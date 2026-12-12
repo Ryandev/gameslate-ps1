@@ -7,11 +7,11 @@ folder under `plugin/<game-id>/` carries its own `README.md` with YAML frontmatt
 
 ```bash
 yarn install
-yarn run check   # typecheck, tests (in the core's own sandbox), build, validate, support
+yarn run check   # typecheck, lint:caps, tests (in the core's own sandbox), build, validate, support
 yarn check-and-commit -m "type(scope): description" <path>...
 ```
 
-Built against `@gameslate/sdk` ^0.4.3.
+Built against `@gameslate/sdk` ^0.4.4.
 
 Each game's registry entry (title, capabilities, location names, hints) is committed in
 `plugin/registry/games/<game-id>/` (generated from `node tools/registry-specs.ts`) and ships in the

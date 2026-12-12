@@ -481,7 +481,7 @@ function readPartyMember(
 
     let hp = savedMaxHp;
     let maxHp = savedMaxHp;
-    let stGauge = 0;
+    const stGauge = 0;
     if (inField && liveActor && liveActor.presence !== 0xff) {
         if (liveActor.maxHp > 0) {
             maxHp = liveActor.maxHp;

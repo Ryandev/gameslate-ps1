@@ -87,13 +87,13 @@ export interface PsxDisc {
     readonly sectorCount: number;
     readonly exe: PsxExeInfo;
     /** Reads `byteLength` user-data bytes (2048 per sector) starting at `lba` (+ optional byte offset). */
-    readRange(lba: number, byteLength: number, byteOffsetInFirstSector?: number): Uint8Array;
+    readRange(this: void, lba: number, byteLength: number, byteOffsetInFirstSector?: number): Uint8Array;
     /** Reads one 2048-byte user-data sector at `lba`. */
-    readSector(lba: number): Uint8Array;
+    readSector(this: void, lba: number): Uint8Array;
     /** Finds a file in the ISO 9660 tree by slash/backslash path (case-insensitive). */
-    findFile(path: string): IsoDirEntry | null;
+    findFile(this: void, path: string): IsoDirEntry | null;
     /** Lists the direct entries of an ISO 9660 directory (or root when `path` is `""` or `"/"`). */
-    listDir(path: string): IsoDirEntry[];
+    listDir(this: void, path: string): IsoDirEntry[];
 }
 
 function detectGeometry(file: InputFile): SectorGeometry | null {
@@ -108,45 +108,43 @@ function detectGeometry(file: InputFile): SectorGeometry | null {
 
 function makeRangeReader(file: InputFile, geom: SectorGeometry) {
     const sectorCount = Math.floor(file.size / geom.stride);
-    return {
-        sectorCount,
-        readRange(lba: number, byteLength: number, byteOffset = 0): Uint8Array {
-            if (byteLength === 0) return new Uint8Array(0);
-            if (lba < 0 || byteLength < 0 || byteOffset < 0)
-                throw new RangeError(`invalid PSX disc read at LBA ${lba} (${byteLength} bytes)`);
-            const startLba = lba + Math.floor(byteOffset / ISO_SECTOR_BYTES);
-            const firstSkip = byteOffset % ISO_SECTOR_BYTES;
-            const totalSectors = Math.ceil((firstSkip + byteLength) / ISO_SECTOR_BYTES);
-            if (startLba + totalSectors > sectorCount) {
-                throw new RangeError(
-                    `PSX disc read past end: LBA ${startLba}+${totalSectors} > ${sectorCount}`,
-                );
+    const readRange = (lba: number, byteLength: number, byteOffset = 0): Uint8Array => {
+        if (byteLength === 0) return new Uint8Array(0);
+        if (lba < 0 || byteLength < 0 || byteOffset < 0)
+            throw new RangeError(`invalid PSX disc read at LBA ${lba} (${byteLength} bytes)`);
+        const startLba = lba + Math.floor(byteOffset / ISO_SECTOR_BYTES);
+        const firstSkip = byteOffset % ISO_SECTOR_BYTES;
+        const totalSectors = Math.ceil((firstSkip + byteLength) / ISO_SECTOR_BYTES);
+        if (startLba + totalSectors > sectorCount) {
+            throw new RangeError(
+                `PSX disc read past end: LBA ${startLba}+${totalSectors} > ${sectorCount}`,
+            );
+        }
+        if (geom.stride === ISO_SECTOR_BYTES && geom.dataOffset === 0) {
+            return file.read(startLba * ISO_SECTOR_BYTES + firstSkip, byteLength);
+        }
+        const out = new Uint8Array(byteLength);
+        let written = 0;
+        let curLba = startLba;
+        let skip = firstSkip;
+        let remainingSectors = totalSectors;
+        while (remainingSectors > 0) {
+            const batch = Math.min(remainingSectors, MAX_BATCH_SECTORS);
+            const raw = file.read(curLba * geom.stride, batch * geom.stride);
+            for (let s = 0; s < batch && written < byteLength; s++) {
+                const secStart = s * geom.stride + geom.dataOffset + skip;
+                const avail = ISO_SECTOR_BYTES - skip;
+                const take = Math.min(avail, byteLength - written);
+                out.set(raw.subarray(secStart, secStart + take), written);
+                written += take;
+                skip = 0;
             }
-            if (geom.stride === ISO_SECTOR_BYTES && geom.dataOffset === 0) {
-                return file.read(startLba * ISO_SECTOR_BYTES + firstSkip, byteLength);
-            }
-            const out = new Uint8Array(byteLength);
-            let written = 0;
-            let curLba = startLba;
-            let skip = firstSkip;
-            let remainingSectors = totalSectors;
-            while (remainingSectors > 0) {
-                const batch = Math.min(remainingSectors, MAX_BATCH_SECTORS);
-                const raw = file.read(curLba * geom.stride, batch * geom.stride);
-                for (let s = 0; s < batch && written < byteLength; s++) {
-                    const secStart = s * geom.stride + geom.dataOffset + skip;
-                    const avail = ISO_SECTOR_BYTES - skip;
-                    const take = Math.min(avail, byteLength - written);
-                    out.set(raw.subarray(secStart, secStart + take), written);
-                    written += take;
-                    skip = 0;
-                }
-                curLba += batch;
-                remainingSectors -= batch;
-            }
-            return out;
-        },
+            curLba += batch;
+            remainingSectors -= batch;
+        }
+        return out;
     };
+    return { sectorCount, readRange };
 }
 
 function parseDirectoryEntries(bytes: Uint8Array): IsoDirEntry[] {

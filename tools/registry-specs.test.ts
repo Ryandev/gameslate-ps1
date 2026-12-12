@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { z } from 'zod';
 import { OVERLAY, SUBMODE } from '../plugin/chrono-cross/addresses.js';
 import { ccSource, ccState, type CcRaw } from '../plugin/chrono-cross/source.js';
 import {
@@ -14,19 +15,27 @@ import { lomSource, lomState, type LomRaw } from '../plugin/legend-of-mana/sourc
 import { VS_BATTLE_MODE, VS_SLOT0, VS_START_STATE } from '../plugin/vagrant-story/addresses.js';
 import { vsSource, vsState, type VsRaw } from '../plugin/vagrant-story/source.js';
 
-interface Spec {
-    capabilities: string[];
-    locations: Record<string, { name: string }>;
-}
+const SpecSchema = z.object({
+    capabilities: z.array(z.string()),
+    locations: z.record(z.object({ name: z.string() })),
+});
+
+const ManifestGamesSchema = z.object({
+    games: z.array(z.object({ id: z.string() })),
+});
+
+type Spec = z.infer<typeof SpecSchema>;
 
 function writeSpecs(): string {
-    const out = fs.mkdtempSync(path.join(os.tmpdir(), 'psx-specs-'));
+    const out = fs.mkdtempSync(path.join(os.tmpdir(), 'ps1-specs-'));
     execFileSync(process.execPath, ['tools/registry-specs.ts', out], { stdio: 'pipe' });
     return out;
 }
 
 function readSpec(out: string, id: string): Spec {
-    return JSON.parse(fs.readFileSync(path.join(out, 'games', id, 'manifest.json'), 'utf8'));
+    return SpecSchema.parse(
+        JSON.parse(fs.readFileSync(path.join(out, 'games', id, 'manifest.json'), 'utf8')),
+    );
 }
 
 const BASE_CC_RAW: CcRaw = {
@@ -146,8 +155,8 @@ describe('tools/registry-specs.ts', () => {
     it('writes a spec for every game in plugin/manifest.json and matches committed files', () => {
         const out = writeSpecs();
         try {
-            const manifest: { games: { id: string }[] } = JSON.parse(
-                fs.readFileSync('plugin/manifest.json', 'utf8'),
+            const manifest = ManifestGamesSchema.parse(
+                JSON.parse(fs.readFileSync('plugin/manifest.json', 'utf8')),
             );
             const expectedIds = manifest.games.map(g => g.id).sort();
             const writtenIds = fs.readdirSync(path.join(out, 'games')).sort();

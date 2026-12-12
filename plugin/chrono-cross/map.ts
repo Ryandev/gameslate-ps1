@@ -27,7 +27,7 @@ import type { RoomChest, RoomWalkmesh } from './walkmesh.js';
  * - MAP-08: core ignores `background`, so walkable floor triangles are explicitly filled.
  */
 
-export const CC_HEADING_SIGN: -1 = -1;
+export const CC_HEADING_SIGN: 1 | -1 = -1;
 export const CC_HEADING_OFFSET_DEG = 270;
 const HYSTERESIS_MS = 250;
 

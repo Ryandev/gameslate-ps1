@@ -34,8 +34,6 @@ export const VS_ADDR = {
     SIGILS_OBTAINED: 0x80061920,
     /** u8[64]: Per-chest opened flags (`0x80061598 + 0x3C0`) */
     CHESTS_OPENED: 0x80061958,
-    /** u16/u8/s8[64][4]: Resident misc item bag (`u16 itemId, u8 count, s8 index`) */
-    INVENTORY_MISC: 0x80060f68,
     /** u32: Overlay Slot 0 first word (`0x8006C684`=BATTLE, `0x30307562`=TITLE, `0x80069794`=ENDING) */
     SLOT0_SIGNATURE: 0x80068800,
     /** s32 (valid in `BATTLE.PRG`): active Zone ID (`0..255`) */

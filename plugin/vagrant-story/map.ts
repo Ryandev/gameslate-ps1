@@ -20,7 +20,7 @@ import { vsLocationForScene, vsLocationName } from './places.js';
  *   Therefore `arrowDeg = +1 * headingDeg + 180`.
  */
 
-export const VS_HEADING_SIGN: 1 = 1;
+export const VS_HEADING_SIGN: 1 | -1 = 1;
 export const VS_HEADING_OFFSET_DEG = 180;
 const TILE_UNITS = 128;
 const HYSTERESIS_MS = 250;

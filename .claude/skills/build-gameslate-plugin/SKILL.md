@@ -48,6 +48,14 @@ went in anyway (gameslate-n64, 2026-12-06). You get:
   and test helpers in `plugin/` never ship.
 - `tools/check-and-commit.mjs` (the `check-and-commit` script) and its test,
   `plugin/check-and-commit.test.ts`: copies of the core's, kept as they are;
+- `eslint.config.mjs`, `tools/lint-caps.mjs` and `lint-caps.json`: the core's type-safety rules
+  (no `any`, no `as` outside tests, no `!`, exhaustive switches) and its ratchet. `check` runs
+  `yarn lint:caps`, which lints the tracked files and fails when a top folder's errors or warnings
+  rise above its cap; a new scaffold is at 0/0, so keep it there. After fixing warnings, `yarn
+  lint:caps --update` lowers the caps; commit `lint-caps.json` with the fix. Caps never rise. A
+  cast goes away through a zod parse or a type guard, never through a different cast. Why: until
+  2026-12-11 the template had no lint, and a plugin scaffolded from it shipped `as` casts the
+  core refuses;
 - CI, and `.claude/skills/`: this skill and `verify-gameslate-plugin`.
 
 Each manifest game has:
@@ -202,8 +210,8 @@ manifest lists no build that no source matches, since a stray build still asks e
 
 **Memory is read only from games launched through GameSlate.** The core reads a process only
 when it descends from a `gameslate run --` launch wrapper that is connected to the daemon
-(Steam launch options `~/.local/bin/gameslate run -- %command%`, or `n64-gameslate` for
-ChimeraOS's N64 launcher). A game started any other way shows "Launch <game> through GameSlate
+(Steam launch options `~/.local/bin/gameslate run -- %command%`, or `n64-gameslate` and
+`ps1-gameslate` for ChimeraOS's N64 and PS1 launchers). A game started any other way shows "Launch <game> through GameSlate
 to read it" in the app instead. Test live runs that way too: `gameslate-plugin verify` starts
 the emulator through the spec's `gameslate` wrapper by default.
 
@@ -1792,7 +1800,7 @@ the plugin repos) in the same change as the fix. The next game should not have t
   - `savestate_file_compression = "false"` is set.
 
   Then send `SAVE_STATE` over the network port. The state lands in a `Mupen64Plus-Next/` folder
-  under `savestate_directory`. Draw it with `rdramFromState` (`packages/drive/src/retroarch-state.ts`)
+  under `savestate_directory`. Draw it with `rdramFromState` (`packages/drive/src/n64/retroarch-state.ts`)
   and `readScreen`. GLideN64 doesn't write the framebuffer to RDRAM, so this needs angrylion.
   Kill RetroArch by pid: `pkill -f <rom>` also matches the shell running it.
 - **A HUD slot can change meaning.** Before calling a read wrong because the HUD disagrees, read
@@ -2549,3 +2557,33 @@ the plugin repos) in the same change as the fix. The next game should not have t
   minute, and wrote stale screenshots; its snapshots landed in the movie's folder and would have
   changed counts a gated test pins. Snapshot every 30+ frames, about 20 at a time, and move a
   window's snapshots to their own folder.
+- **PS1 build IDs, `.m3u` multi-disc playlists, and raw CD-ROM XA sector geometry.** A PS1 build ID
+  is `<SERIAL>.<8-hex-exe-crc32>` (from `SYSTEM.CNF`'s `BOOT = cdrom:\SLUS_010.41;1` path and the
+  full IEEE CRC-32 of that boot `PS-X EXE` file). Detect CD sector geometry from LBA 16's ISO-9660
+  Primary Volume Descriptor (`\x01CD001`) rather than file extension: raw dumps use 2,352-byte
+  sectors (24-byte Mode 2 Form 1 header + 2,048-byte payload, or 16-byte Mode 1 header), while `.iso`
+  images use cooked 2,048-byte sectors. When launched via an `.m3u` playlist, the session keeps
+  Disc 1's `buildId` even after swapping to Disc 2, so read the live disc number from RAM (and
+  validate it is `1` or `2` rather than defaulting failed reads to `1`) when room IDs reuse slots
+  across discs (gameslate-ps1, 2026-12-12).
+- **PS1 KSEG addressing, runtime overlays, and attract-demo traps.** PS1 main RAM is 2 MiB
+  (`0x00000000..0x001FFFFF`) mirrored into `KSEG0` (`0x80000000..0x801FFFFF`) and `KSEG1`
+  (`0xA0000000..0xA01FFFFF`), little-endian. Almost every PS1 RPG swaps code and `.bss` overlays at
+  fixed base addresses (`0x800A3308` in Chrono Cross, `0x80068800` in Vagrant Story, `0x8004FC70`
+  primary + `0x80140000` secondary in Legend of Mana), stamping a deterministic 32-bit overlay ID or
+  entry word at the slot's first word. Never trust a field/battle overlay tag alone as proof of play:
+  Chrono Cross runs its opening movie (`room 8`) and title attract demos (`rooms 10..21`) inside
+  `field.prg` (`overlay 6`) with pre-seeded save defaults (`20` stars, `100` G), and Vagrant Story
+  runs attract demos (`vs_main_startState` `3` and `4`) inside `BATTLE.PRG`. Conversely, verify
+  decomp enum names against control flow before gating on them: Legend of Mana's `g_game_state == 9`
+  (misnamed `ATTRACT_1` in early decomp headers) is actually the player's real opening session in
+  Home after `POST.STR`, and `g_game_state == 7` remains set after `CLOAD` loads `FIELD.BIN` until
+  first exiting to the World Map (gameslate-ps1, 2026-12-12).
+- **PS1 on-disc compression, TIM/CLUT sprites, and local label tables.** Square PS1 titles often
+  split pixel sheets and 16-bit `STP+BGR555` CLUT palettes across separate archive chunks (`0x0000`
+  is transparent sprite black; `0x8000` is opaque STP black), or store room names and door lock
+  tables in separate overlays (`SMALL/SCEN*.ARM` room titles and `MENU/MENU5.PRG` `connectingMaps` +
+  `doors` lock tables in Vagrant Story; `0x01`-prefixed 17-opcode RLE/delta/LZ streams in Legend of
+  Mana's `BIN/MENU.BIN` and `MAP/**/*.PRS`). Extract all icons, room names, and quest titles locally
+  in QuickJS, and preserve third-party decomp notices in built bundles with `/*! ... */` comments
+  (gameslate-ps1, 2026-12-12).

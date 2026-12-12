@@ -20,7 +20,7 @@ import { LOM_WORLD_MAP_TARGET, type LomRoomFloorplan } from './skmap.js';
  *   `headingSign = 1` and `headingOffsetDeg = 0`.
  */
 
-export const LOM_HEADING_SIGN: 1 = 1;
+export const LOM_HEADING_SIGN: 1 | -1 = 1;
 export const LOM_HEADING_OFFSET_DEG = 0;
 export const LOM_WMAP_CELL_SIZE = 100;
 export const LOM_WMAP_GRID_CELLS = 6;
