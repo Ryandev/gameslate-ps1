@@ -1,0 +1,58 @@
+{
+  "game": "chrono-cross",
+  "gameslate": "${GAMESLATE}",
+  "emulator": {
+    "command": [
+      "${RETROARCH}",
+      "--config",
+      "${RETROARCH_CONFIG}",
+      "--appendconfig",
+      "${RETROARCH_PAD_CONFIG}",
+      "-L",
+      "${PSX_LIBRETRO_CORE}",
+      "${CC_CD1_ROM}"
+    ]
+  },
+  "steps": [
+    {
+      "waitFor": {
+        "peek": "0x80071894:1",
+        "equals": 5,
+        "times": 2
+      },
+      "timeoutMs": 60000,
+      "everyMs": 1000
+    },
+    {
+      "press": [
+        "pad:START",
+        "pad:B"
+      ],
+      "holdMs": 150,
+      "until": {
+        "state": {
+          "phase": "in_stage",
+          "locationId": "fort-dragonia"
+        },
+        "times": 3
+      },
+      "maxTries": 160
+    }
+  ],
+  "settleMs": 0,
+  "expect": {
+    "phase": "in_stage",
+    "locationId": "fort-dragonia",
+    "counters": {
+      "stars": 1,
+      "hp": {
+        "min": 1,
+        "max": 999
+      },
+      "disc": 1
+    },
+    "flags": {
+      "inBattle": false
+    }
+  }
+}

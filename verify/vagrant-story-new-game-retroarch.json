@@ -1,0 +1,57 @@
+{
+  "game": "vagrant-story",
+  "gameslate": "${GAMESLATE}",
+  "emulator": {
+    "command": [
+      "${RETROARCH}",
+      "--config",
+      "${RETROARCH_CONFIG}",
+      "--appendconfig",
+      "${RETROARCH_PAD_CONFIG}",
+      "-L",
+      "${PSX_LIBRETRO_CORE}",
+      "${VS_ROM}"
+    ]
+  },
+  "steps": [
+    {
+      "waitFor": {
+        "peek": "0x800f22c0:4",
+        "equals": 131072,
+        "times": 2
+      },
+      "timeoutMs": 60000,
+      "everyMs": 1000
+    },
+    {
+      "press": [
+        "pad:START",
+        "pad:B"
+      ],
+      "holdMs": 150,
+      "until": {
+        "state": {
+          "phase": "in_stage",
+          "locationId": "wine-cellar"
+        },
+        "times": 3
+      },
+      "maxTries": 180
+    }
+  ],
+  "settleMs": 0,
+  "expect": {
+    "phase": "in_stage",
+    "locationId": "wine-cellar",
+    "counters": {
+      "hp": {
+        "min": 1,
+        "max": 999
+      },
+      "risk": 0
+    },
+    "flags": {
+      "gameOver": false
+    }
+  }
+}

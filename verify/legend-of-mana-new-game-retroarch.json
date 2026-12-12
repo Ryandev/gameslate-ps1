@@ -1,0 +1,59 @@
+{
+  "game": "legend-of-mana",
+  "gameslate": "${GAMESLATE}",
+  "emulator": {
+    "command": [
+      "${RETROARCH}",
+      "--config",
+      "${RETROARCH_CONFIG}",
+      "--appendconfig",
+      "${RETROARCH_PAD_CONFIG}",
+      "-L",
+      "${PSX_LIBRETRO_CORE}",
+      "${LOM_ROM}"
+    ]
+  },
+  "steps": [
+    {
+      "waitFor": {
+        "peek": "0x8004fc70:4",
+        "equals": 16,
+        "times": 2
+      },
+      "timeoutMs": 60000,
+      "everyMs": 1000
+    },
+    {
+      "press": [
+        "pad:B",
+        "pad:START"
+      ],
+      "holdMs": 150,
+      "until": {
+        "state": {
+          "phase": "in_stage",
+          "locationId": "home"
+        },
+        "times": 3
+      },
+      "maxTries": 220
+    }
+  ],
+  "settleMs": 0,
+  "expect": {
+    "phase": "in_stage",
+    "locationId": "home",
+    "counters": {
+      "level": 1,
+      "landsPlaced": 1,
+      "hp": {
+        "min": 1,
+        "max": 999
+      }
+    },
+    "flags": {
+      "inBattle": false,
+      "gameOver": false
+    }
+  }
+}
