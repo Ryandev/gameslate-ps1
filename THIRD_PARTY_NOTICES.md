@@ -12,6 +12,21 @@ Source: https://github.com/ser-pounce/rood-reverse
 License: CC0 1.0 Universal (Public Domain Dedication)
 -------------------------------------------------------------------------------
 
+RAM symbol addresses, saved-game / battle actor struct layouts, and `.MPD` / `.ZND` /
+`.ARM` / `MENU5.PRG` binary format specifications in:
+- `plugin/vagrant-story/addresses.ts`
+- `plugin/vagrant-story/addresses.test.ts`
+- `plugin/vagrant-story/assets.ts`
+- `plugin/vagrant-story/icons.ts`
+- `plugin/vagrant-story/items.ts`
+- `plugin/vagrant-story/map.ts`
+- `plugin/vagrant-story/mpd.ts`
+- `plugin/vagrant-story/mpd.test.ts`
+- `plugin/vagrant-story/pack.ts`
+- `plugin/vagrant-story/places.ts`
+- `plugin/vagrant-story/source.ts`
+were derived from https://github.com/ser-pounce/rood-reverse (CC0-1.0).
+
 Creative Commons Legal Code
 
 CC0 1.0 Universal
@@ -142,9 +157,21 @@ License: MIT License
 
 RAM symbol addresses, saved-game data structure layouts, on-disc scene/map/icon
 binary format specifications, and the `0x01` byte-stream decompressor
-(`plugin/legend-of-mana/decompress.ts`, ported from `tools/compression/decompress.py`)
-for the Legend of Mana (`SLUS-01013`) plugin (`plugin/legend-of-mana/`) were
-derived from https://github.com/celophi/lom-decomp (commit 5db075b). Per
+(ported from `tools/compression/decompress.py`) in:
+- `plugin/legend-of-mana/addresses.ts`
+- `plugin/legend-of-mana/addresses.test.ts`
+- `plugin/legend-of-mana/assets.ts`
+- `plugin/legend-of-mana/decompress.ts`
+- `plugin/legend-of-mana/decompress.test.ts`
+- `plugin/legend-of-mana/icons.ts`
+- `plugin/legend-of-mana/items.ts`
+- `plugin/legend-of-mana/map.ts`
+- `plugin/legend-of-mana/pack.ts`
+- `plugin/legend-of-mana/places.ts`
+- `plugin/legend-of-mana/skmap.ts`
+- `plugin/legend-of-mana/skmap.test.ts`
+- `plugin/legend-of-mana/source.ts`
+were derived from https://github.com/celophi/lom-decomp (commit 5db075b). Per
 upstream's THIRD_PARTY_NOTICES.md, this MIT License grant covers only the
 original expression, symbol naming, documentation, and tooling authored by the
 decompilation contributors and does not grant rights to Square Enix game
