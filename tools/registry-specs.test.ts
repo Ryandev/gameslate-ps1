@@ -5,6 +5,12 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { OVERLAY, SUBMODE } from '../plugin/chrono-cross/addresses.js';
 import { ccSource, ccState, type CcRaw } from '../plugin/chrono-cross/source.js';
+import {
+    LOM_OVERLAY_FIELD,
+    LOM_OVERLAY_TITLE,
+    LOM_OVERLAY_WMAP,
+} from '../plugin/legend-of-mana/addresses.js';
+import { lomSource, lomState, type LomRaw } from '../plugin/legend-of-mana/source.js';
 import { VS_BATTLE_MODE, VS_SLOT0, VS_START_STATE } from '../plugin/vagrant-story/addresses.js';
 import { vsSource, vsState, type VsRaw } from '../plugin/vagrant-story/source.js';
 
@@ -80,6 +86,62 @@ const BASE_VS_RAW: VsRaw = {
     actors: [],
 };
 
+const BASE_LOM_RAW: LomRaw = {
+    bootSentinelA: 11,
+    bootSentinelB: 19,
+    gameState: 0,
+    primaryOverlay: LOM_OVERLAY_FIELD,
+    secondaryOverlay: 0,
+    saveTag: 0xff,
+    movieEndState: 2,
+    currentLand: 0,
+    sceneId: 18,
+    savedOptions: 0,
+    lucre: 100,
+    playtimeMs: 1000,
+    techniquesLearned: 1,
+    abilitiesLearned: 2,
+    corralPets: 0,
+    ownedGolems: 0,
+    cactusDiaries: 0,
+    enemiesDefeated: 0,
+    hero: {
+        name: 'Shiloh',
+        kind: 0,
+        level: 1,
+        exp: 0,
+        hp: 55,
+        maxHp: 55,
+        stGauge: 0,
+        weaponPower: 12,
+        weaponName: 'MenosSword',
+        power: 5,
+        skill: 5,
+        defense: 5,
+        magic: 5,
+        con: 5,
+        spirit: 5,
+        charm: 5,
+        luck: 5,
+    },
+    guest: null,
+    companion: null,
+    lands: Array.from({ length: 34 }, () => ({ flags: 0, cell: 0xff })),
+    eventStages: Array.from({ length: 78 }, () => 0),
+    wmapCursorCol: 0,
+    wmapCursorRow: 0,
+    fieldGoverCountdown: 0,
+    fieldModalState: 0,
+    fieldTitlePrompt: 0,
+    fieldTextSession: 0,
+    fieldScenePending: 0,
+    fieldTransition: 0,
+    fieldRuntimeFlags: 0,
+    fieldBattlePtr: 0,
+    fieldActiveGroup: 0,
+    fieldActors: [],
+};
+
 describe('tools/registry-specs.ts', () => {
     it('writes a spec for every game in plugin/manifest.json and matches committed files', () => {
         const out = writeSpecs();
@@ -104,7 +166,7 @@ describe('tools/registry-specs.ts', () => {
         }
     });
 
-    it('covers every locationId Chrono Cross and Vagrant Story can report', () => {
+    it('covers every locationId Chrono Cross, Vagrant Story, and Legend of Mana can report', () => {
         const out = writeSpecs();
         try {
             const ccSpec = readSpec(out, ccSource.gameId);
@@ -130,6 +192,26 @@ describe('tools/registry-specs.ts', () => {
             );
             expect(vsSpec.locations).toHaveProperty(
                 vsState({ ...BASE_VS_RAW, slot0Sig: VS_SLOT0.TITLE_PRG, inGame: 0 }, 0).locationId,
+            );
+
+            const lomSpec = readSpec(out, lomSource.gameId);
+            expect([...lomSpec.capabilities].sort()).toEqual([...lomSource.capabilities].sort());
+            for (let currentLand = 0; currentLand <= 64; currentLand++) {
+                const state = lomState({ ...BASE_LOM_RAW, currentLand }, 0);
+                expect(lomSpec.locations).toHaveProperty(state.locationId);
+            }
+            for (const orchardScene of [22, 707, 776]) {
+                const state = lomState({ ...BASE_LOM_RAW, currentLand: 0, sceneId: orchardScene }, 0);
+                expect(lomSpec.locations).toHaveProperty(state.locationId);
+            }
+            expect(lomSpec.locations).toHaveProperty(
+                lomState({ ...BASE_LOM_RAW, primaryOverlay: LOM_OVERLAY_WMAP }, 0).locationId,
+            );
+            expect(lomSpec.locations).toHaveProperty(
+                lomState({ ...BASE_LOM_RAW, primaryOverlay: LOM_OVERLAY_TITLE }, 0).locationId,
+            );
+            expect(lomSpec.locations).toHaveProperty(
+                lomState({ ...BASE_LOM_RAW, gameState: 9, primaryOverlay: 0 }, 0).locationId,
             );
         } finally {
             fs.rmSync(out, { recursive: true, force: true });

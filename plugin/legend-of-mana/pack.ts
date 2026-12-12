@@ -1,0 +1,252 @@
+import type { Catalogue, GamePack, GameState, StatusStripView } from '@gameslate/sdk';
+import { psxTheme } from '../psx-theme.js';
+import { LOM_ARTIFACTS, LOM_EVENTS, LOM_MANA_SPIRITS } from './items.js';
+import { LOM_LANDS, lomLocationName } from './places.js';
+import { LOM_GAME_ID } from './source.js';
+
+const catalogue: Catalogue = {
+    items: LOM_ARTIFACTS.map(art => ({
+        id: art.id,
+        label: `${art.label} (${art.landName})`,
+        short: art.short,
+        icon: art.iconId,
+        category: 'Artifact',
+    })),
+    counters: [
+        { id: 'hp', label: 'Hero HP', role: 'health', max: 'maxHp' },
+        { id: 'maxHp', label: 'Hero Max HP' },
+        { id: 'level', label: 'Hero Level', max: 99 },
+        { id: 'exp', label: 'Experience' },
+        { id: 'stGauge', label: 'ST Gauge (%)', max: 100 },
+        { id: 'weaponPower', label: 'Weapon Power' },
+        { id: 'power', label: 'Power', max: 99 },
+        { id: 'skill', label: 'Skill', max: 99 },
+        { id: 'defense', label: 'Defense', max: 99 },
+        { id: 'magic', label: 'Magic', max: 99 },
+        { id: 'con', label: 'Constitution', max: 99 },
+        { id: 'spirit', label: 'Spirit', max: 99 },
+        { id: 'charm', label: 'Charm', max: 99 },
+        { id: 'luck', label: 'Luck', max: 99 },
+        { id: 'guestHp', label: 'Partner HP', max: 'guestMaxHp' },
+        { id: 'guestMaxHp', label: 'Partner Max HP' },
+        { id: 'guestLevel', label: 'Partner Level', max: 99 },
+        { id: 'companionHp', label: 'Pet / Golem HP', max: 'companionMaxHp' },
+        { id: 'companionMaxHp', label: 'Pet / Golem Max HP' },
+        { id: 'companionLevel', label: 'Pet / Golem Level', max: 99 },
+        { id: 'lucre', label: 'Lucre' },
+        { id: 'landsPlaced', label: 'Lands Placed', max: 26 },
+        { id: 'artifactsObtained', label: 'Artifacts Found', max: 26 },
+        { id: 'artifactsInBag', label: 'Artifacts Ready to Place' },
+        { id: 'eventsCompleted', label: 'Events Completed', max: 68 },
+        { id: 'eventsActive', label: 'Active Events' },
+        { id: 'eventsFailed', label: 'Missed Events' },
+        { id: 'cactusDiaries', label: 'Cactus Diaries', max: 70 },
+        { id: 'techniquesLearned', label: 'Weapon Techniques' },
+        { id: 'abilitiesLearned', label: 'Abilities Learned', max: 88 },
+        { id: 'corralPets', label: 'Monster Corral Pets', max: 5 },
+        { id: 'ownedGolems', label: 'Workshop Golems', max: 3 },
+        { id: 'enemiesInRoom', label: 'Foes in Battle' },
+        { id: 'enemyHp', label: 'Target Enemy HP', max: 'enemyMaxHp' },
+        { id: 'enemyMaxHp', label: 'Target Enemy Max HP' },
+        { id: 'enemiesDefeated', label: 'Total Enemies Defeated' },
+        { id: 'playtimeMs', label: 'Play Time', format: 'duration' },
+    ],
+    flagSets: [],
+    counterRow: [
+        { kind: 'count', counter: 'landsPlaced', label: 'Lands' },
+        { kind: 'count', counter: 'eventsCompleted', label: 'Events' },
+        { kind: 'count', counter: 'lucre', label: 'Lucre' },
+        { kind: 'count', counter: 'level', label: 'Lv' },
+    ],
+    inventoryLayouts: [
+        {
+            kind: 'counters',
+            id: 'hero_vitals',
+            title: 'Hero Vitals & Stats',
+            counters: [
+                'hp',
+                'level',
+                'stGauge',
+                'weaponPower',
+                'power',
+                'skill',
+                'defense',
+                'magic',
+                'con',
+                'spirit',
+                'charm',
+                'luck',
+            ],
+            hideMissing: true,
+        },
+        {
+            kind: 'counters',
+            id: 'party_and_battle',
+            title: 'Companions, Crafts & Progress',
+            counters: [
+                'guestHp',
+                'guestLevel',
+                'companionHp',
+                'companionLevel',
+                'enemyHp',
+                'enemiesInRoom',
+                'landsPlaced',
+                'artifactsInBag',
+                'eventsCompleted',
+                'eventsActive',
+                'cactusDiaries',
+                'techniquesLearned',
+                'abilitiesLearned',
+                'corralPets',
+                'ownedGolems',
+                'lucre',
+                'playtimeMs',
+            ],
+            hideMissing: true,
+        },
+        {
+            kind: 'slotGrid',
+            id: 'fadiel_artifacts',
+            title: 'Land Make Artifacts (26)',
+            columns: 7,
+            slots: LOM_ARTIFACTS.map(art => art.id),
+        },
+    ],
+    missions: LOM_EVENTS.map(ev => ({
+        id: ev.id,
+        title: ev.fallbackTitle,
+        group: 'main',
+        done: { flag: ev.doneFlagId },
+    })),
+    collectibles: [],
+    reference: [
+        {
+            id: 'land_make_and_mana',
+            title: 'Land Make & Mana Levels',
+            defaultOpen: false,
+            entries: [
+                {
+                    id: 'land_make_basics',
+                    title: 'Placing Artifacts on the 6x6 Grid',
+                    summary:
+                        'Every Artifact you place onto the Fa\'Diel grid turns into a playable Land and radiates elemental Mana to adjacent tiles. Lands placed farther from Home raise monster levels, shop tiers, and rare material drops.',
+                },
+                {
+                    id: 'mana_spirits',
+                    title: 'The 8 Mana Spirits',
+                    summary: LOM_MANA_SPIRITS.map(s => `${s.name} (${s.element})`).join(' · '),
+                },
+                {
+                    id: 'lil_cactus_diaries',
+                    title: "Li'l Cactus & Teardrop Crystal",
+                    summary:
+                        "After completing an Event, return to your upstairs bedroom in Home and talk to Li'l Cactus so he writes it into the Cactus Diary.",
+                },
+            ],
+        },
+        {
+            id: 'fadiel_lands',
+            title: "Fa'Diel Lands & Artifacts",
+            defaultOpen: false,
+            entries: LOM_ARTIFACTS.map(art => ({
+                id: art.id,
+                title: `${art.landName} — ${art.label}`,
+            })),
+        },
+        {
+            id: 'all_locations',
+            title: 'Mapped Locations',
+            defaultOpen: false,
+            entries: LOM_LANDS.map(land => ({ id: land.id, title: land.name })),
+        },
+    ],
+    chips: [
+        {
+            id: 'place_artifact',
+            label: 'Where should I place my Artifact?',
+            prompt: "In Legend of Mana I have {counter:artifactsInBag} unplaced Artifact(s) ready for Land Make ({counter:landsPlaced}/26 Lands placed). How should I place my next Artifact to keep key quests and Mana levels accessible?",
+            when: { counter: 'artifactsInBag', gte: 1 },
+        },
+        {
+            id: 'active_event_help',
+            label: 'Help with my active Event',
+            prompt: 'In Legend of Mana I am in {location} (Lv {counter:level}, {counter:eventsCompleted}/68 Events completed, {counter:eventsActive} active). Without spoiling later story arcs, what should I look for next here?',
+            when: { not: { at: 'menus' } },
+        },
+        {
+            id: 'battle_tips',
+            label: 'Combat & ST tips',
+            prompt: 'I am fighting in {location} in Legend of Mana (HP {counter:hp}/{counter:maxHp}, ST {counter:stGauge}%). What movement, Special Technique, or companion tips help here?',
+            when: { flag: 'inBattle' },
+        },
+    ],
+    pinRules: [],
+    variants: [],
+};
+
+function buildLomStatusStrip(state: GameState): StatusStripView | null {
+    if (state.locationId === 'menus') return null;
+    const c = state.counters ?? {};
+    const right = state.flags.inBattle
+        ? 'Battle'
+        : state.locationId === 'world-map'
+          ? 'Land Make'
+          : `Lands ${c.landsPlaced ?? 0}/26`;
+    return {
+        label: lomLocationName(state.locationId),
+        detail: `Lv ${c.level ?? '?'} · HP ${c.hp ?? '?'}/${c.maxHp ?? '?'} · Events ${c.eventsCompleted ?? 0}/68`,
+        detailShort: `HP ${c.hp ?? '?'} · Lv ${c.level ?? '?'}`,
+        right,
+        tone:
+            c.hp !== undefined && c.maxHp !== undefined && c.maxHp > 0 && c.hp * 4 <= c.maxHp
+                ? 'warning'
+                : 'normal',
+    };
+}
+
+export const lomPack: GamePack = {
+    /* Fa'Diel storybook watercolor: twilight mulberry plum, Mana blossom rose & warm rose-vellum paper */
+    theme: psxTheme({
+        base: '#211022',
+        accent: '#f28ca6',
+        page: ['#f6e6ea', '#d9bac3'],
+        tabIcons: {
+            map: 'lom_artifact_0', // Home Mailbox
+            inventory: 'lom_icon_sword',
+            missions: 'lom_icon_sunburst',
+            reference: 'lom_artifact_5', // Tome of Magic
+            chat: 'lom_icon_heart',
+        },
+    }),
+    id: LOM_GAME_ID,
+    title: 'Legend of Mana',
+    world: { unitsPerMeter: 32, northIsPositiveZ: true },
+    catalogue,
+    ui: {
+        statusStrip: buildLomStatusStrip,
+    },
+    describeState: state => {
+        if (state.locationId === 'menus') return [];
+        const c = state.counters ?? {};
+        const unplacedArtifacts = LOM_ARTIFACTS.filter(
+            art => state.inventory?.includes(art.id) && !state.flags[`placed_${art.id}`],
+        ).map(art => `${art.label} (${art.landName})`);
+        const placedLands = LOM_ARTIFACTS.filter(art => state.flags[`placed_${art.id}`]).map(
+            art => art.landName,
+        );
+        const activeEventNums = LOM_EVENTS.filter(ev => state.flags[ev.activeFlagId]).map(
+            ev => ev.fallbackTitle,
+        );
+
+        return [
+            `in ${lomLocationName(state.locationId)}${state.position?.roomId !== undefined ? ` (scene ${state.position.roomId})` : ''}${state.flags.inBattle ? ', in battle' : ''}`,
+            `Hero Lv ${c.level ?? '?'}, HP ${c.hp ?? '?'}/${c.maxHp ?? '?'}, ST ${c.stGauge ?? 0}%, Weapon Power ${c.weaponPower ?? '?'}, Lucre ${c.lucre ?? 0}`,
+            `${c.landsPlaced ?? 0}/26 Lands placed, ${c.eventsCompleted ?? 0}/68 Events completed (${c.eventsActive ?? 0} active), ${c.cactusDiaries ?? 0}/70 Cactus Diaries, ${c.techniquesLearned ?? 0} techniques & ${c.abilitiesLearned ?? 0} abilities learned`,
+            ...(unplacedArtifacts.length > 0
+                ? [`unplaced Artifacts in bag: ${unplacedArtifacts.join(', ')}`]
+                : []),
+            ...(placedLands.length > 0 ? [`placed Lands: ${placedLands.join(', ')}`] : []),
+            ...(activeEventNums.length > 0 ? [`active Events: ${activeEventNums.join(', ')}`] : []),
+        ];
+    },
+};

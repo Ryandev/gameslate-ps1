@@ -1,0 +1,758 @@
+import type { EnemyActor, GameState } from '@gameslate/sdk';
+import type { GameMemory, GamePlugin } from '@gameslate/sdk/plugin';
+import {
+    LOM_ADDR_ABILITY_BITS,
+    LOM_ADDR_BOOT_SENTINEL_A,
+    LOM_ADDR_BOOT_SENTINEL_B,
+    LOM_ADDR_CURRENT_LAND,
+    LOM_ADDR_ENCYCLOPEDIA_BITS,
+    LOM_ADDR_ENEMIES_DEFEATED,
+    LOM_ADDR_EVENT_WORDS,
+    LOM_ADDR_FIELD_ACTIVE_GROUP,
+    LOM_ADDR_FIELD_ACTORS,
+    LOM_ADDR_FIELD_BATTLE_PTR,
+    LOM_ADDR_FIELD_ENTRY_SCENE,
+    LOM_ADDR_FIELD_GOVER_COUNTDOWN,
+    LOM_ADDR_FIELD_MODAL_STATE,
+    LOM_ADDR_FIELD_OBJECT_STATES,
+    LOM_ADDR_FIELD_RUNTIME_FLAGS,
+    LOM_ADDR_FIELD_SCENE_PENDING,
+    LOM_ADDR_FIELD_TEXT_SESSION,
+    LOM_ADDR_FIELD_TITLE_PROMPT,
+    LOM_ADDR_FIELD_TRANSITION,
+    LOM_ADDR_GAME_STATE,
+    LOM_ADDR_GOLEM_COUNT,
+    LOM_ADDR_HERO_RECORD,
+    LOM_ADDR_LANDS,
+    LOM_ADDR_LUCRE,
+    LOM_ADDR_MOVIE_END_STATE,
+    LOM_ADDR_PARTY_STRIDE,
+    LOM_ADDR_PETS,
+    LOM_ADDR_PLAY_TIME,
+    LOM_ADDR_PRIMARY_OVERLAY,
+    LOM_ADDR_SAVE_COMPAT_TAG,
+    LOM_ADDR_SAVED_OPTIONS,
+    LOM_ADDR_SECONDARY_OVERLAY,
+    LOM_ADDR_TECHNIQUE_BITS,
+    LOM_ADDR_WMAP_CURSOR_COL,
+    LOM_ADDR_WMAP_CURSOR_ROW,
+    LOM_FIELD_ACTOR_SLOTS,
+    LOM_FIELD_ACTOR_STRIDE,
+    LOM_FIELD_STATE_STRIDE,
+    LOM_LAND_STRIDE,
+    LOM_OVERLAY_CHECKPS,
+    LOM_OVERLAY_FIELD,
+    LOM_OVERLAY_GOVER,
+    LOM_OVERLAY_TITLE,
+    LOM_OVERLAY_WMAP,
+    LOM_OVERLAY_WSEL,
+    LOM_PARTY_SLOTS,
+    LOM_PET_STRIDE,
+    LOM_US_BUILD,
+} from './addresses.js';
+import { decodeLomText } from './decompress.js';
+import { LOM_ARTIFACTS, LOM_EVENTS } from './items.js';
+import { lomDirectionToHeadingDeg, lomWorldMapCellToWorld } from './map.js';
+import { lomResolveFieldLocation } from './places.js';
+
+export const LOM_GAME_ID = 'legend-of-mana';
+
+const BOOT_SENTINEL_A_READY = 11;
+const BOOT_SENTINEL_B_READY = 19;
+const SAVE_TAG_STARTUP = 7;
+const LAND_SLOT_COUNT = 34;
+const EVENT_SLOT_COUNT = 78;
+const PSX_RAM_MIN = 0x80010000;
+const PSX_RAM_MAX = 0x801f0000;
+
+export interface LomRawPartyMember {
+    readonly name: string;
+    readonly kind: number; // 0=Male Hero, 1=Female Hero, 2=Guest, 3=Pet, 4=Golem
+    readonly level: number;
+    readonly exp: number;
+    readonly hp: number;
+    readonly maxHp: number;
+    readonly stGauge: number; // 0..100%
+    readonly weaponPower: number;
+    readonly weaponName: string;
+    readonly power: number;
+    readonly skill: number;
+    readonly defense: number;
+    readonly magic: number;
+    readonly con: number;
+    readonly spirit: number;
+    readonly charm: number;
+    readonly luck: number;
+}
+
+export interface LomRawFieldActor {
+    readonly slot: number;
+    readonly presence: number; // 0x00=visible, 0xFE=hidden, 0xFF=unused
+    readonly resourceIndex: number; // 8 = common chest / fixed prop
+    readonly x: number; // 24.8 fixed-point world X
+    readonly y: number; // 24.8 fixed-point vertical height (-y = elevation up)
+    readonly z: number; // 24.8 fixed-point world Z (+Z = North)
+    readonly direction: number; // 0..255 clockwise (0=E, 64=S, 128=W, 192=N)
+    readonly hp: number;
+    readonly maxHp: number;
+    readonly isBoss: boolean;
+    readonly stateFlags: number; // bit 9 (0x200) = KO
+    readonly key: number;
+    readonly enabledEvents: number;
+    readonly contact: number; // bit 5 (0x20) = no_hit_test
+    readonly label: string;
+}
+
+export interface LomRawLandSlot {
+    readonly flags: number; // bit 0=obtained, bit 1=placed, bit 2=cleared
+    readonly cell: number; // col = cell & 0xF, row = cell >>> 4 (0xFF = unplaced)
+}
+
+export interface LomRaw {
+    readonly bootSentinelA: number;
+    readonly bootSentinelB: number;
+    readonly gameState: number;
+    readonly primaryOverlay: number;
+    readonly secondaryOverlay: number;
+    readonly saveTag: number;
+    readonly movieEndState: number;
+    readonly currentLand: number;
+    readonly sceneId: number;
+    readonly savedOptions: number;
+    readonly lucre: number;
+    readonly playtimeMs: number;
+    readonly techniquesLearned: number;
+    readonly abilitiesLearned: number;
+    readonly corralPets: number;
+    readonly ownedGolems: number;
+    readonly cactusDiaries: number;
+    readonly enemiesDefeated: number;
+    readonly hero: LomRawPartyMember | null;
+    readonly guest: LomRawPartyMember | null;
+    readonly companion: LomRawPartyMember | null;
+    readonly lands: readonly LomRawLandSlot[];
+    readonly eventStages: readonly number[];
+    readonly wmapCursorCol: number;
+    readonly wmapCursorRow: number;
+    readonly fieldGoverCountdown: number;
+    readonly fieldModalState: number;
+    readonly fieldTitlePrompt: number;
+    readonly fieldTextSession: number;
+    readonly fieldScenePending: number;
+    readonly fieldTransition: number;
+    readonly fieldRuntimeFlags: number;
+    readonly fieldBattlePtr: number;
+    readonly fieldActiveGroup: number;
+    readonly fieldActors: readonly LomRawFieldActor[];
+}
+
+function emptyMenuState(phase: 'loading' | 'title', asOf: number): GameState {
+    return {
+        phase,
+        provenance: { source: 'ram', asOf },
+        locationId: 'menus',
+        position: null,
+        objectives: {},
+        flags: {},
+        counters: {},
+    };
+}
+
+function combinedLandFlags(lands: readonly LomRawLandSlot[], landId: number): number {
+    const base = lands[landId]?.flags ?? 0;
+    if (landId === 24) {
+        return base | (lands[33]?.flags ?? 0);
+    }
+    if (landId === 16) {
+        return base | (lands[23]?.flags ?? 0);
+    }
+    return base;
+}
+
+export function lomState(raw: LomRaw, asOf: number): GameState {
+    /* 1. BIOS / Kernel / CHECKPS piracy splash */
+    if (
+        raw.bootSentinelA !== BOOT_SENTINEL_A_READY ||
+        raw.bootSentinelB !== BOOT_SENTINEL_B_READY ||
+        raw.primaryOverlay === LOM_OVERLAY_CHECKPS
+    ) {
+        return emptyMenuState('loading', asOf);
+    }
+
+    /*
+     * 2. Intro/Title-Idle FMV (`gameState === 8`, `OPEN.STR`), Title Screen (`TITLE.BIN`),
+     *    `CLOAD.BIN` before `FIELD.BIN` loads, and pre-game New Game naming / World Select.
+     *    CRITICAL: Never gate `gameState === 9` (Home opening gameplay after `POST.STR`),
+     *    `gameState === 7` once `primaryOverlay === 4` (`FIELD.BIN` after Continue load),
+     *    or `gameState === 10` (Game Clear field session).
+     */
+    if (
+        raw.gameState === 8 ||
+        raw.gameState === 2 ||
+        raw.gameState === 4 ||
+        raw.primaryOverlay === LOM_OVERLAY_TITLE ||
+        (raw.gameState === 7 && raw.primaryOverlay !== LOM_OVERLAY_FIELD) ||
+        raw.gameState === 3 ||
+        (raw.primaryOverlay === LOM_OVERLAY_WSEL &&
+            raw.gameState === 5 &&
+            (raw.saveTag === SAVE_TAG_STARTUP || raw.hero === null)) ||
+        raw.saveTag === SAVE_TAG_STARTUP ||
+        raw.hero === null
+    ) {
+        return emptyMenuState('title', asOf);
+    }
+
+    /* Assemble persistent Artifacts, Events, & Party counters from `g_saved_game` */
+    const inventory: string[] = [];
+    let artifactsObtained = 0;
+    let artifactsInBag = 0;
+    let landsPlaced = 0;
+    const artifactFlags: Record<string, boolean> = {};
+
+    for (const art of LOM_ARTIFACTS) {
+        const flags = combinedLandFlags(raw.lands, art.landId);
+        const obtained = (flags & 0x01) !== 0;
+        const placed = (flags & 0x02) !== 0;
+        if (obtained || placed) {
+            inventory.push(art.id);
+            artifactsObtained += 1;
+        }
+        if (obtained && !placed) {
+            artifactsInBag += 1;
+        }
+        if (placed) {
+            landsPlaced += 1;
+        }
+        artifactFlags[`placed_${art.id}`] = placed;
+    }
+
+    let eventsCompleted = 0;
+    let eventsActive = 0;
+    let eventsFailed = 0;
+    const eventFlags: Record<string, boolean> = {};
+
+    for (const ev of LOM_EVENTS) {
+        const stage = raw.eventStages[ev.eventId] ?? 0;
+        const isDone = stage === 0x0f;
+        const isActive = stage >= 2 && stage <= 7;
+        const isFailed = stage >= 8 && stage <= 14;
+        if (isDone) eventsCompleted += 1;
+        if (isActive) eventsActive += 1;
+        if (isFailed) eventsFailed += 1;
+        eventFlags[ev.doneFlagId] = isDone;
+        eventFlags[ev.activeFlagId] = isActive;
+    }
+
+    const counters: Record<string, number> = {
+        hp: raw.hero.hp,
+        maxHp: raw.hero.maxHp,
+        level: raw.hero.level,
+        exp: raw.hero.exp,
+        stGauge: raw.hero.stGauge,
+        weaponPower: raw.hero.weaponPower,
+        power: raw.hero.power,
+        skill: raw.hero.skill,
+        defense: raw.hero.defense,
+        magic: raw.hero.magic,
+        con: raw.hero.con,
+        spirit: raw.hero.spirit,
+        charm: raw.hero.charm,
+        luck: raw.hero.luck,
+        lucre: raw.lucre,
+        playtimeMs: raw.playtimeMs,
+        artifactsObtained,
+        artifactsInBag,
+        landsPlaced,
+        eventsCompleted,
+        eventsActive,
+        eventsFailed,
+        cactusDiaries: raw.cactusDiaries,
+        techniquesLearned: raw.techniquesLearned,
+        abilitiesLearned: raw.abilitiesLearned,
+        corralPets: raw.corralPets,
+        ownedGolems: raw.ownedGolems,
+        enemiesDefeated: raw.enemiesDefeated,
+    };
+
+    if (raw.guest) {
+        counters.guestHp = raw.guest.hp;
+        counters.guestMaxHp = raw.guest.maxHp;
+        counters.guestLevel = raw.guest.level;
+    }
+    if (raw.companion) {
+        counters.companionHp = raw.companion.hp;
+        counters.companionMaxHp = raw.companion.maxHp;
+        counters.companionLevel = raw.companion.level;
+    }
+
+    const baseFlags: Record<string, boolean> = {
+        newGamePlus: (raw.savedOptions & 0x04) !== 0,
+        hasGuest: raw.guest !== null,
+        hasCompanion: raw.companion !== null,
+        inBattle: false,
+        gameOver: false,
+        ...artifactFlags,
+        ...eventFlags,
+    };
+
+    /* 3. Story FMV (`POST.STR` / `END1..FIN.STR`) before `FIELD.BIN` takes over */
+    if (
+        (raw.gameState === 9 || raw.gameState === 10) &&
+        raw.primaryOverlay !== LOM_OVERLAY_FIELD &&
+        raw.primaryOverlay !== LOM_OVERLAY_WMAP
+    ) {
+        return {
+            phase: 'cutscene',
+            provenance: { source: 'ram', asOf },
+            locationId: 'cutscene',
+            position: null,
+            inventory,
+            objectives: {},
+            flags: baseFlags,
+            counters,
+        };
+    }
+
+    /* 4. Fa'Diel World Map / Land Make (`WMAP.BIN` or NG+ `WSEL.BIN`) */
+    if (
+        raw.primaryOverlay === LOM_OVERLAY_WMAP ||
+        raw.primaryOverlay === LOM_OVERLAY_WSEL
+    ) {
+        const [wx, wy, wz] = lomWorldMapCellToWorld(raw.wmapCursorCol, raw.wmapCursorRow);
+        counters.wmapCol = raw.wmapCursorCol;
+        counters.wmapRow = raw.wmapCursorRow;
+        return {
+            phase: 'in_stage',
+            provenance: { source: 'ram', asOf },
+            locationId: 'world-map',
+            position: { x: wx, y: wy, z: wz, headingDeg: 0 },
+            inventory,
+            objectives: {},
+            flags: { ...baseFlags, onWorldMap: true },
+            counters,
+        };
+    }
+
+    /* 5. Streaming transition between overlays */
+    if (raw.primaryOverlay !== LOM_OVERLAY_FIELD) {
+        return {
+            phase: 'loading',
+            provenance: { source: 'ram', asOf },
+            locationId: lomResolveFieldLocation(raw.currentLand, raw.sceneId),
+            position: null,
+            inventory,
+            objectives: {},
+            flags: baseFlags,
+            counters,
+        };
+    }
+
+    /* 6. Active `FIELD.BIN` exploration, sub-menus, or real-time battle */
+    const locationId = lomResolveFieldLocation(raw.currentLand, raw.sceneId);
+    const isGameOver =
+        raw.fieldGoverCountdown > 0 || raw.secondaryOverlay === LOM_OVERLAY_GOVER;
+    const isLoading =
+        raw.fieldScenePending !== 0 || (raw.fieldTransition & 0xc0000000) !== 0;
+    const isPaused =
+        (raw.fieldModalState >= 1 && raw.fieldModalState <= 5) ||
+        raw.fieldTitlePrompt !== 0 ||
+        raw.fieldTextSession !== 0;
+    const inBattle =
+        (raw.fieldRuntimeFlags & 0x00010000) !== 0 ||
+        raw.fieldBattlePtr !== 0 ||
+        raw.fieldActiveGroup !== 0;
+
+    const phase: GameState['phase'] = isLoading
+        ? 'loading'
+        : isGameOver
+          ? 'cutscene'
+          : isPaused
+            ? 'paused'
+            : 'in_stage';
+
+    const heroActor = raw.fieldActors[0];
+    const position: GameState['position'] =
+        !isLoading && heroActor && heroActor.presence !== 0xff
+            ? {
+                  x: heroActor.x / 256,
+                  y: -heroActor.y / 256 || 0,
+                  z: heroActor.z / 256,
+                  headingDeg: lomDirectionToHeadingDeg(heroActor.direction),
+                  roomId: raw.sceneId,
+              }
+            : null;
+
+    const enemies: EnemyActor[] = [];
+    const npcs: EnemyActor[] = [];
+    let leadEnemyHp = 0;
+    let leadEnemyMaxHp = 0;
+
+    if (!isLoading) {
+        for (const actor of raw.fieldActors) {
+            if (actor.slot < 3 || actor.presence !== 0x00) continue;
+            const entry: EnemyActor = {
+                id: `actor-${actor.slot}`,
+                label:
+                    actor.resourceIndex === 8 && actor.key < 0x14
+                        ? 'Treasure Chest'
+                        : actor.label || (inBattle ? 'Monster' : 'NPC'),
+                x: actor.x / 256,
+                y: -actor.y / 256 || 0,
+                z: actor.z / 256,
+                headingDeg: lomDirectionToHeadingDeg(actor.direction),
+                roomId: raw.sceneId,
+            };
+
+            const isLiveCombatant =
+                inBattle &&
+                actor.maxHp > 0 &&
+                (actor.stateFlags & 0x0200) === 0 &&
+                (actor.contact & 0x20) === 0;
+
+            if (isLiveCombatant) {
+                enemies.push(entry);
+                if (leadEnemyMaxHp === 0 || actor.isBoss) {
+                    leadEnemyHp = actor.hp;
+                    leadEnemyMaxHp = actor.maxHp;
+                }
+            } else if (!inBattle && ((actor.enabledEvents & 0x03) !== 0 || actor.resourceIndex === 8)) {
+                npcs.push(entry);
+            }
+        }
+    }
+
+    counters.enemiesInRoom = enemies.length;
+    if (leadEnemyMaxHp > 0) {
+        counters.enemyHp = leadEnemyHp;
+        counters.enemyMaxHp = leadEnemyMaxHp;
+    }
+
+    return {
+        phase,
+        provenance: { source: 'ram', asOf },
+        locationId,
+        position,
+        ...(!isLoading ? { enemies, npcs } : {}),
+        inventory,
+        objectives: {},
+        flags: {
+            ...baseFlags,
+            inBattle,
+            gameOver: isGameOver,
+        },
+        counters,
+    };
+}
+
+const addr = (guest: number): bigint => BigInt(guest >>> 0);
+
+function popcount32(word: number): number {
+    let v = word >>> 0;
+    let c = 0;
+    while (v !== 0) {
+        v &= v - 1;
+        c += 1;
+    }
+    return c;
+}
+
+function readPartyMember(
+    partyBuf: Uint8Array,
+    partyView: DataView,
+    slot: number,
+    liveActor: LomRawFieldActor | undefined,
+    inField: boolean,
+): LomRawPartyMember | null {
+    const base = slot * LOM_ADDR_PARTY_STRIDE;
+    if (base + LOM_ADDR_PARTY_STRIDE > partyBuf.byteLength) return null;
+    if ((partyBuf[base] ?? 0) === 0) return null;
+
+    const name = decodeLomText(partyBuf, base, 24);
+    if (name.length === 0) return null;
+
+    const kind = (partyBuf[base + 0x18] ?? 0) & 0x7f;
+    const progress = partyView.getUint32(base + 0x20, true);
+    const level = Math.max(1, progress & 0xff);
+    const exp = progress >>> 8;
+    const savedMaxHp = Math.max(1, partyView.getUint16(base + 0x24, true));
+    const weaponPower = partyView.getUint16(base + 0x26, true);
+    const weaponName = decodeLomText(partyBuf, base + 0x50, 20);
+
+    let hp = savedMaxHp;
+    let maxHp = savedMaxHp;
+    let stGauge = 0;
+    if (inField && liveActor && liveActor.presence !== 0xff) {
+        if (liveActor.maxHp > 0) {
+            maxHp = liveActor.maxHp;
+            hp = Math.min(maxHp, liveActor.hp);
+        }
+    }
+
+    return {
+        name,
+        kind,
+        level,
+        exp,
+        hp,
+        maxHp,
+        stGauge,
+        weaponPower,
+        weaponName,
+        power: partyView.getUint16(base + 0x30, true) >>> 9,
+        skill: partyView.getUint16(base + 0x32, true) >>> 9,
+        defense: partyView.getUint16(base + 0x34, true) >>> 9,
+        magic: partyView.getUint16(base + 0x36, true) >>> 9,
+        con: partyView.getUint16(base + 0x38, true) >>> 9,
+        spirit: partyView.getUint16(base + 0x3a, true) >>> 9,
+        charm: partyView.getUint16(base + 0x3c, true) >>> 9,
+        luck: partyView.getUint16(base + 0x3e, true) >>> 9,
+    };
+}
+
+export function readLomRaw(memory: GameMemory): LomRaw | null {
+    const bootSentinelA = memory.read(addr(LOM_ADDR_BOOT_SENTINEL_A), 4)?.readUInt32LE(0);
+    const bootSentinelB = memory.read(addr(LOM_ADDR_BOOT_SENTINEL_B), 4)?.readUInt32LE(0);
+    const gameState = memory.read(addr(LOM_ADDR_GAME_STATE), 4)?.readInt32LE(0);
+    const primaryOverlay = memory.read(addr(LOM_ADDR_PRIMARY_OVERLAY), 4)?.readUInt32LE(0);
+    const secondaryOverlay = memory.read(addr(LOM_ADDR_SECONDARY_OVERLAY), 4)?.readUInt32LE(0);
+    const saveTag = memory.read(addr(LOM_ADDR_SAVE_COMPAT_TAG), 1)?.readUInt8(0);
+    const movieEndState = memory.read(addr(LOM_ADDR_MOVIE_END_STATE), 1)?.readUInt8(0);
+    const currentLand = memory.read(addr(LOM_ADDR_CURRENT_LAND), 2)?.readUInt16LE(0);
+    const entrySceneWord = memory.read(addr(LOM_ADDR_FIELD_ENTRY_SCENE), 4)?.readUInt32LE(0);
+
+    if (
+        bootSentinelA === undefined ||
+        bootSentinelB === undefined ||
+        gameState === undefined ||
+        primaryOverlay === undefined ||
+        secondaryOverlay === undefined ||
+        saveTag === undefined ||
+        movieEndState === undefined ||
+        currentLand === undefined ||
+        entrySceneWord === undefined
+    ) {
+        return null;
+    }
+
+    const savedOptions = memory.read(addr(LOM_ADDR_SAVED_OPTIONS), 4)?.readUInt32LE(0) ?? 0;
+    const lucre = memory.read(addr(LOM_ADDR_LUCRE), 4)?.readUInt32LE(0) ?? 0;
+    const playFrames = memory.read(addr(LOM_ADDR_PLAY_TIME), 4)?.readInt32LE(0) ?? 0;
+    const playtimeMs = Math.max(0, Math.round((playFrames * 1000) / 60));
+
+    const techBuf = memory.read(addr(LOM_ADDR_TECHNIQUE_BITS), 11 * 4);
+    let techniquesLearned = 0;
+    if (techBuf) {
+        for (let i = 0; i < 11; i++) {
+            techniquesLearned += popcount32(techBuf.readUInt32LE(i * 4) & 0x00ffffff);
+        }
+    }
+
+    const abilBuf = memory.read(addr(LOM_ADDR_ABILITY_BITS), 3 * 4);
+    let abilitiesLearned = 0;
+    if (abilBuf) {
+        for (let i = 0; i < 3; i++) {
+            const mask = i === 2 ? 0x00ffffff : 0xffffffff;
+            abilitiesLearned += popcount32(abilBuf.readUInt32LE(i * 4) & mask);
+        }
+    }
+
+    const petsBuf = memory.read(addr(LOM_ADDR_PETS), 5 * LOM_PET_STRIDE);
+    let corralPets = 0;
+    if (petsBuf) {
+        for (let i = 0; i < 5; i++) {
+            if (petsBuf.readUInt8(i * LOM_PET_STRIDE) !== 0) corralPets += 1;
+        }
+    }
+    const ownedGolems =
+        (memory.read(addr(LOM_ADDR_GOLEM_COUNT), 1)?.readUInt8(0) ?? 0) & 0x0f;
+
+    const encycBuf = memory.read(addr(LOM_ADDR_ENCYCLOPEDIA_BITS), 32 * 4);
+    let cactusDiaries = 0;
+    if (encycBuf) {
+        for (let diaryId = 0; diaryId <= 77; diaryId++) {
+            const bit = 200 + diaryId;
+            const word = encycBuf.readUInt32LE((bit >>> 5) * 4);
+            if (((word >>> (bit & 31)) & 1) !== 0) cactusDiaries += 1;
+        }
+    }
+
+    const enemiesDefeated = Math.max(
+        0,
+        memory.read(addr(LOM_ADDR_ENEMIES_DEFEATED), 4)?.readInt32LE(0) ?? 0,
+    );
+
+    const landsBuf = memory.read(addr(LOM_ADDR_LANDS), LAND_SLOT_COUNT * LOM_LAND_STRIDE);
+    const lands: LomRawLandSlot[] = [];
+    for (let i = 0; i < LAND_SLOT_COUNT; i++) {
+        const off = i * LOM_LAND_STRIDE;
+        lands.push({
+            flags: landsBuf ? landsBuf.readUInt8(off) : 0,
+            cell: landsBuf ? landsBuf.readUInt8(off + 1) : 0xff,
+        });
+    }
+
+    const eventBuf = memory.read(addr(LOM_ADDR_EVENT_WORDS), 16 * 4);
+    const eventStages: number[] = [];
+    for (let evId = 0; evId < EVENT_SLOT_COUNT; evId++) {
+        const word = eventBuf ? eventBuf.readUInt32LE((evId >>> 3) * 4) : 0;
+        eventStages.push((word >>> ((evId & 7) * 4)) & 0x0f);
+    }
+
+    let wmapCursorCol = 0;
+    let wmapCursorRow = 0;
+    if (primaryOverlay === LOM_OVERLAY_WMAP) {
+        wmapCursorCol = memory.read(addr(LOM_ADDR_WMAP_CURSOR_COL), 4)?.readInt32LE(0) ?? 0;
+        wmapCursorRow = memory.read(addr(LOM_ADDR_WMAP_CURSOR_ROW), 4)?.readInt32LE(0) ?? 0;
+    }
+
+    const inField = primaryOverlay === LOM_OVERLAY_FIELD;
+    let fieldGoverCountdown = 0;
+    let fieldModalState = 0;
+    let fieldTitlePrompt = 0;
+    let fieldTextSession = 0;
+    let fieldScenePending = 0;
+    let fieldTransition = 0;
+    let fieldRuntimeFlags = 0;
+    let fieldBattlePtr = 0;
+    let fieldActiveGroup = 0;
+    const fieldActors: LomRawFieldActor[] = [];
+    let heroStGauge = 0;
+
+    if (inField) {
+        fieldGoverCountdown =
+            memory.read(addr(LOM_ADDR_FIELD_GOVER_COUNTDOWN), 4)?.readInt32LE(0) ?? 0;
+        fieldModalState =
+            memory.read(addr(LOM_ADDR_FIELD_MODAL_STATE), 4)?.readInt32LE(0) ?? 0;
+        fieldTitlePrompt =
+            memory.read(addr(LOM_ADDR_FIELD_TITLE_PROMPT), 4)?.readInt32LE(0) ?? 0;
+        fieldTextSession =
+            memory.read(addr(LOM_ADDR_FIELD_TEXT_SESSION), 4)?.readInt32LE(0) ?? 0;
+        fieldScenePending =
+            memory.read(addr(LOM_ADDR_FIELD_SCENE_PENDING), 4)?.readInt32LE(0) ?? 0;
+        fieldTransition =
+            memory.read(addr(LOM_ADDR_FIELD_TRANSITION), 4)?.readUInt32LE(0) ?? 0;
+        fieldRuntimeFlags =
+            memory.read(addr(LOM_ADDR_FIELD_RUNTIME_FLAGS), 4)?.readUInt32LE(0) ?? 0;
+        fieldBattlePtr =
+            memory.read(addr(LOM_ADDR_FIELD_BATTLE_PTR), 4)?.readUInt32LE(0) ?? 0;
+        fieldActiveGroup =
+            memory.read(addr(LOM_ADDR_FIELD_ACTIVE_GROUP), 4)?.readInt32LE(0) ?? 0;
+
+        const actorsBuf = memory.read(
+            addr(LOM_ADDR_FIELD_ACTORS),
+            LOM_FIELD_ACTOR_SLOTS * LOM_FIELD_ACTOR_STRIDE,
+        );
+        const statesBuf = memory.read(
+            addr(LOM_ADDR_FIELD_OBJECT_STATES),
+            LOM_FIELD_ACTOR_SLOTS * LOM_FIELD_STATE_STRIDE,
+        );
+
+        if (actorsBuf && statesBuf) {
+            heroStGauge = Math.round((statesBuf.readUInt16LE(0x48) * 100) / 255);
+            for (let slot = 0; slot < LOM_FIELD_ACTOR_SLOTS; slot++) {
+                const aOff = slot * LOM_FIELD_ACTOR_STRIDE;
+                const sOff = slot * LOM_FIELD_STATE_STRIDE;
+                const presence = actorsBuf.readUInt8(aOff + 0x26);
+                const labelPtr = statesBuf.readUInt32LE(sOff + 0x64);
+                let label = '';
+                if (
+                    slot >= 3 &&
+                    presence === 0x00 &&
+                    labelPtr >= PSX_RAM_MIN &&
+                    labelPtr + 24 <= PSX_RAM_MAX
+                ) {
+                    const strBuf = memory.read(addr(labelPtr), 24);
+                    if (strBuf) label = decodeLomText(strBuf.data, 0, 24);
+                }
+                fieldActors.push({
+                    slot,
+                    presence,
+                    resourceIndex: actorsBuf.readUInt8(aOff + 0x15),
+                    x: actorsBuf.readInt32LE(aOff + 0x00),
+                    y: actorsBuf.readInt32LE(aOff + 0x04),
+                    z: actorsBuf.readInt32LE(aOff + 0x08),
+                    direction: actorsBuf.readUInt8(aOff + 0x17),
+                    maxHp: statesBuf.readUInt32LE(sOff + 0x00),
+                    hp: statesBuf.readUInt32LE(sOff + 0x04) & 0x00ffffff,
+                    isBoss: (statesBuf.readUInt32LE(sOff + 0x08) >>> 31) === 1,
+                    stateFlags: statesBuf.readUInt32LE(sOff + 0x0c),
+                    key: statesBuf.readInt32LE(sOff + 0x14),
+                    enabledEvents: statesBuf.readUInt16LE(sOff + 0x18),
+                    contact: statesBuf.readUInt32LE(sOff + 0x178),
+                    label,
+                });
+            }
+        }
+    }
+
+    const partyMem = memory.read(
+        addr(LOM_ADDR_HERO_RECORD),
+        LOM_PARTY_SLOTS * LOM_ADDR_PARTY_STRIDE,
+    );
+    let hero: LomRawPartyMember | null = null;
+    let guest: LomRawPartyMember | null = null;
+    let companion: LomRawPartyMember | null = null;
+    if (partyMem) {
+        const pBytes = partyMem.data;
+        const pView = new DataView(pBytes.buffer, pBytes.byteOffset, pBytes.byteLength);
+        const h = readPartyMember(pBytes, pView, 0, fieldActors[0], inField);
+        hero = h ? { ...h, stGauge: heroStGauge } : null;
+        guest = readPartyMember(pBytes, pView, 1, fieldActors[1], inField);
+        companion = readPartyMember(pBytes, pView, 2, fieldActors[2], inField);
+    }
+
+    return {
+        bootSentinelA,
+        bootSentinelB,
+        gameState,
+        primaryOverlay,
+        secondaryOverlay,
+        saveTag,
+        movieEndState,
+        currentLand,
+        sceneId: entrySceneWord & 0x7fff,
+        savedOptions,
+        lucre,
+        playtimeMs,
+        techniquesLearned,
+        abilitiesLearned,
+        corralPets,
+        ownedGolems,
+        cactusDiaries,
+        enemiesDefeated,
+        hero,
+        guest,
+        companion,
+        lands,
+        eventStages,
+        wmapCursorCol,
+        wmapCursorRow,
+        fieldGoverCountdown,
+        fieldModalState,
+        fieldTitlePrompt,
+        fieldTextSession,
+        fieldScenePending,
+        fieldTransition,
+        fieldRuntimeFlags,
+        fieldBattlePtr,
+        fieldActiveGroup,
+        fieldActors,
+    };
+}
+
+export const lomSource: GamePlugin = {
+    gameId: LOM_GAME_ID,
+    stateSchemaVersion: 2,
+    capabilities: ['location', 'map_2d', 'inventory', 'objectives', 'stats', 'chat_chips'],
+    supportedBuildIds: new Map([
+        [LOM_US_BUILD, { region: 'Legend of Mana (US, SLUS-01013, lom-decomp matching)' }],
+    ]),
+    executableHints: [],
+    createSession: memory => ({
+        poll: () => {
+            const raw = readLomRaw(memory);
+            return raw ? lomState(raw, Date.now()) : null;
+        },
+        close: () => undefined,
+    }),
+};

@@ -1,0 +1,107 @@
+{
+  "schemaVersion": 1,
+  "gameId": "legend-of-mana",
+  "requiresStateSchema": 2,
+  "title": "Legend of Mana",
+  "capabilities": [
+    "location",
+    "map_2d",
+    "inventory",
+    "objectives",
+    "stats",
+    "chat_chips"
+  ],
+  "locations": {
+    "home": {
+      "name": "Home"
+    },
+    "orchard": {
+      "name": "Orchard"
+    },
+    "domina": {
+      "name": "Domina"
+    },
+    "luon-highway": {
+      "name": "Luon Highway"
+    },
+    "mekiv-caverns": {
+      "name": "Mekiv Caverns"
+    },
+    "gato-grottoes": {
+      "name": "Gato Grottoes"
+    },
+    "lake-kilma": {
+      "name": "Lake Kilma"
+    },
+    "jungle": {
+      "name": "Jungle"
+    },
+    "junkyard": {
+      "name": "Junkyard"
+    },
+    "lumina": {
+      "name": "Lumina"
+    },
+    "duma-desert": {
+      "name": "Duma Desert"
+    },
+    "madora-beach": {
+      "name": "Madora Beach"
+    },
+    "polpota-harbor": {
+      "name": "Polpota Harbor"
+    },
+    "ss-buccaneer": {
+      "name": "SS Buccaneer"
+    },
+    "ulkan-mines": {
+      "name": "Ulkan Mines"
+    },
+    "underworld": {
+      "name": "The Underworld"
+    },
+    "the-flames": {
+      "name": "The Flames"
+    },
+    "geo": {
+      "name": "Geo"
+    },
+    "mindas-ruins": {
+      "name": "Mindas Ruins"
+    },
+    "norn-peaks": {
+      "name": "Norn Peaks"
+    },
+    "bone-fortress": {
+      "name": "The Bone Fortress"
+    },
+    "white-forest": {
+      "name": "The White Forest"
+    },
+    "tower-of-leires": {
+      "name": "Tower of Leires"
+    },
+    "fieg-snowfields": {
+      "name": "Fieg Snowfields"
+    },
+    "lucemia": {
+      "name": "Lucemia"
+    },
+    "bejeweled-city": {
+      "name": "Bejeweled City"
+    },
+    "tree-of-mana": {
+      "name": "Tree of Mana"
+    },
+    "world-map": {
+      "name": "Fa'Diel World Map"
+    },
+    "cutscene": {
+      "name": "Story Scene"
+    },
+    "menus": {
+      "name": "Menus"
+    }
+  },
+  "items": {}
+}

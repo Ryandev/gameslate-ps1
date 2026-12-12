@@ -1,6 +1,8 @@
 import type { PluginAssetsModule } from '@gameslate/sdk/plugin';
 import { ccExtractor } from './chrono-cross/assets.js';
 import { GAME_ID as CC_GAME_ID } from './chrono-cross/source.js';
+import { lomExtractor } from './legend-of-mana/assets.js';
+import { LOM_GAME_ID } from './legend-of-mana/source.js';
 import { vsExtractor } from './vagrant-story/assets.js';
 import { VS_GAME_ID } from './vagrant-story/source.js';
 
@@ -9,6 +11,7 @@ const assets: PluginAssetsModule = {
     extractors: new Map([
         [CC_GAME_ID, ccExtractor],
         [VS_GAME_ID, vsExtractor],
+        [LOM_GAME_ID, lomExtractor],
     ]),
 };
 export default assets;

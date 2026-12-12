@@ -53,6 +53,29 @@
           "name": "SLUS-01040 (Vagrant Story US)"
         }
       ]
+    },
+    {
+      "id": "legend-of-mana",
+      "title": "Legend of Mana",
+      "aliases": ["lom"],
+      "inputs": [
+        {
+          "label": "Legend of Mana (US Disc, SLUS-01013)",
+          "folders": [
+            "~/.local/share/chimera/content/ps1",
+            "~/Emulation/roms/psx",
+            "~/ROMs/psx",
+            "~/Games/PSX"
+          ],
+          "extensions": [".bin", ".cue", ".iso", ".img"]
+        }
+      ],
+      "builds": [
+        {
+          "id": "SLUS-01013.f8c50409",
+          "name": "SLUS-01013 (Legend of Mana US)"
+        }
+      ]
     }
   ]
 }

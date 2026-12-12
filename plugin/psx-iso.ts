@@ -92,6 +92,8 @@ export interface PsxDisc {
     readSector(lba: number): Uint8Array;
     /** Finds a file in the ISO 9660 tree by slash/backslash path (case-insensitive). */
     findFile(path: string): IsoDirEntry | null;
+    /** Lists the direct entries of an ISO 9660 directory (or root when `path` is `""` or `"/"`). */
+    listDir(path: string): IsoDirEntry[];
 }
 
 function detectGeometry(file: InputFile): SectorGeometry | null {
@@ -218,6 +220,21 @@ function parsePsxExe(bytes: Uint8Array): PsxExeInfo | null {
     };
 }
 
+function listInIso(
+    readRange: (lba: number, byteLength: number) => Uint8Array,
+    rootLba: number,
+    rootSize: number,
+    targetDir: string,
+): IsoDirEntry[] {
+    const clean = targetDir.replace(/;.*$/, '').replace(/^[\\/]+|[\\/]+$/g, '');
+    if (clean.length === 0) {
+        return parseDirectoryEntries(readRange(rootLba, rootSize));
+    }
+    const entry = findInIso(readRange, rootLba, rootSize, clean);
+    if (!entry || !entry.isDirectory || entry.size === 0) return [];
+    return parseDirectoryEntries(readRange(entry.lba, entry.size));
+}
+
 /** Cheap header + boot EXE read for `listAssets`; null when `file` isn't a PlayStation disc. */
 export function openPsxDisc(file: InputFile): PsxDisc | null {
     const geom = detectGeometry(file);
@@ -231,6 +248,7 @@ export function openPsxDisc(file: InputFile): PsxDisc | null {
     if (rootLba === 0 || rootSize === 0 || rootLba >= sectorCount) return null;
 
     const findFile = (p: string) => findInIso(readRange, rootLba, rootSize, p);
+    const listDir = (p: string) => listInIso(readRange, rootLba, rootSize, p);
     const sysEntry = findFile('SYSTEM.CNF');
     if (!sysEntry || sysEntry.size === 0 || sysEntry.size > 16384) return null;
     const sysText = new Bytes(readRange(sysEntry.lba, sysEntry.size)).toString('ascii');
@@ -254,6 +272,7 @@ export function openPsxDisc(file: InputFile): PsxDisc | null {
         readRange,
         readSector: (lba: number) => readRange(lba, ISO_SECTOR_BYTES),
         findFile,
+        listDir,
     };
 }
 
