@@ -1,5 +1,5 @@
 {
-  "name": "gameslate-psx",
+  "name": "gameslate-ps1",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -8,9 +8,9 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "build": "gameslate-plugin build plugin --out dist/psx --tested-with 2.3.0",
-    "validate": "gameslate-plugin validate dist/psx",
-    "support": "gameslate-plugin support plugin --built dist/psx",
+    "build": "gameslate-plugin build plugin --out dist/ps1 --tested-with 2.3.0",
+    "validate": "gameslate-plugin validate dist/ps1",
+    "support": "gameslate-plugin support plugin --built dist/ps1",
     "check": "yarn typecheck && yarn test && yarn build && yarn validate && yarn support",
     "check-and-commit": "node tools/check-and-commit.mjs",
     "postinstall": "git config core.hooksPath .githooks || true"

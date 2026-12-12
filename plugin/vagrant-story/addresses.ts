@@ -1,3 +1,4 @@
+/*! Derived from ser-pounce/rood-reverse (CC0-1.0) */
 /*
  * Verified US PlayStation RAM addresses and struct offsets for Vagrant Story (`SLUS-01040.130240e8`),
  * derived from `ser-pounce/rood-reverse` (CC0-1.0) and verified byte-for-byte against `SLUS_010.40`

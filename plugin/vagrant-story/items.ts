@@ -1,3 +1,4 @@
+/*! Derived from ser-pounce/rood-reverse (CC0-1.0) */
 /*
  * Vagrant Story (SLUS-01040) 8 Keys (`vs_main_stateFlags + 0x380`), 24 Sigils (`+ 0x388`),
  * stackable misc consumables (`ITEMNAME.BIN` IDs 320..350), and major boss `enemyKillFlags`

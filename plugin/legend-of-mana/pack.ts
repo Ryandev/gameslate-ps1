@@ -1,3 +1,4 @@
+/*! Derived from celophi/lom-decomp (MIT, Copyright (c) 2026 Christopher Harris) */
 import type { Catalogue, GamePack, GameState, StatusStripView } from '@gameslate/sdk';
 import { psxTheme } from '../psx-theme.js';
 import { LOM_ARTIFACTS, LOM_EVENTS, LOM_MANA_SPIRITS } from './items.js';

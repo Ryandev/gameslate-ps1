@@ -1,3 +1,4 @@
+/*! Derived from ser-pounce/rood-reverse (CC0-1.0) */
 /*
  * Vagrant Story (SLUS-01040) Lea Monde areas (`sceneId` 1..30, excluding unused dev slot 18).
  * Kept free of `.js`-suffixed relative imports so plain `node tools/registry-specs.ts` can load it.

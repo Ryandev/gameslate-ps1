@@ -1,3 +1,4 @@
+/*! Derived from celophi/lom-decomp (MIT, Copyright (c) 2026 Christopher Harris) */
 import type { MissionLabels } from '@gameslate/sdk';
 import type { PsxDisc } from '../psx-iso.js';
 import type { Vec3 } from '../topdown.js';

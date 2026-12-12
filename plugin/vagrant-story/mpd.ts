@@ -1,3 +1,4 @@
+/*! Derived from ser-pounce/rood-reverse (CC0-1.0) */
 import type { Vec3 } from '../topdown.js';
 import { VS_EXE_ZONE_MAP_FILE_OFFSET } from './addresses.js';
 import { decodeVsString } from './items.js';

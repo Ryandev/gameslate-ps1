@@ -1,6 +1,6 @@
-# gameslate-psx
+# gameslate-ps1
 
-A [GameSlate](https://www.npmjs.com/package/@gameslate/sdk) plugin for PlayStation (PSX) games in an
+A [GameSlate](https://www.npmjs.com/package/@gameslate/sdk) plugin for PlayStation (PS1) games in an
 emulator (Beetle PSX / `mednafen_psx_hw`, SwanStation / DuckStation, PCSX-ReARMed). Each game's
 folder under `plugin/<game-id>/` carries its own `README.md` with YAML frontmatter validated against
 `GameSupportSchema`.

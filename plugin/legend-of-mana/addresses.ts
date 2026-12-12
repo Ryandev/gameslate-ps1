@@ -1,3 +1,4 @@
+/*! Derived from celophi/lom-decomp (MIT, Copyright (c) 2026 Christopher Harris) */
 /*
  * Verified PlayStation 1 RAM addresses for Legend of Mana (North America, SLUS-01013.f8c50409).
  * Derived from `celophi/lom-decomp` (MIT License, credited in THIRD_PARTY_NOTICES.md).

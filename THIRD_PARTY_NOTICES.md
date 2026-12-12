@@ -140,12 +140,16 @@ Source: https://github.com/celophi/lom-decomp (commit 5db075b)
 License: MIT License
 -------------------------------------------------------------------------------
 
-RAM symbol addresses, saved-game data structure layouts, overlay compression
-format, and on-disc scene/map/icon binary format documentation for the Legend
-of Mana (`SLUS-01013`) plugin (`plugin/legend-of-mana/`) were derived from
-https://github.com/celophi/lom-decomp (commit 5db075b). Proprietary Sony Psy-Q
-SDK headers (`include/sdk/`) and library reconstructions (`src/psyq/`) were
-excluded.
+RAM symbol addresses, saved-game data structure layouts, on-disc scene/map/icon
+binary format specifications, and the `0x01` byte-stream decompressor
+(`plugin/legend-of-mana/decompress.ts`, ported from `tools/compression/decompress.py`)
+for the Legend of Mana (`SLUS-01013`) plugin (`plugin/legend-of-mana/`) were
+derived from https://github.com/celophi/lom-decomp (commit 5db075b). Per
+upstream's THIRD_PARTY_NOTICES.md, this MIT License grant covers only the
+original expression, symbol naming, documentation, and tooling authored by the
+decompilation contributors and does not grant rights to Square Enix game
+assets/trademarks or third-party SDKs. Proprietary Sony Psy-Q SDK headers
+(`include/sdk/`) and library reconstructions (`src/psyq/`) were excluded.
 
 MIT License
 

@@ -44,11 +44,40 @@ interface LoadedCcDisc {
     readonly lootNames: CcLootNameTables;
 }
 
-function readLootNameTables(disc: PsxDisc): CcLootNameTables {
+const FIELD_PRG_RECORD = 4;
+/* `field.prg` `0x800BB63C..0x800BB648` (`+0x18334..+0x18340`) `0xBB` consumable chest stack payout */
+const FIELD_PRG_STACK_RULE_OFF = 0x18334;
+
+function readConsumableStackRule(
+    fsView: CcDiscFs,
+): CcLootNameTables['consumableStackRule'] {
+    const fieldPrg = fsView.readRecord(FIELD_PRG_RECORD);
+    if (!fieldPrg || FIELD_PRG_STACK_RULE_OFF + 16 > fieldPrg.byteLength) return undefined;
+    const view = new DataView(fieldPrg.buffer, fieldPrg.byteOffset, fieldPrg.byteLength);
+    const addiuWord = view.getUint32(FIELD_PRG_STACK_RULE_OFF, true);
+    const sltiuWord = view.getUint32(FIELD_PRG_STACK_RULE_OFF + 4, true);
+    const liWord = view.getUint32(FIELD_PRG_STACK_RULE_OFF + 12, true);
+    /* Verify MIPS opcodes: addiu $v0,$a0,-minCode (0x2482xxxx), sltiu $v0,$v0,span (0x2C42xxxx), addiu $a1,$zero,qty (0x2405xxxx) */
+    if (
+        addiuWord >>> 16 !== 0x2482 ||
+        sltiuWord >>> 16 !== 0x2c42 ||
+        liWord >>> 16 !== 0x2405
+    ) {
+        return undefined;
+    }
+    const minCode = -view.getInt16(FIELD_PRG_STACK_RULE_OFF, true);
+    const span = view.getUint16(FIELD_PRG_STACK_RULE_OFF + 4, true);
+    const quantity = view.getUint16(FIELD_PRG_STACK_RULE_OFF + 12, true);
+    if (minCode < 0x0200 || span === 0 || quantity <= 1) return undefined;
+    return { minCode, maxCode: minCode + span - 1, quantity };
+}
+
+function readLootNameTables(disc: PsxDisc, fsView: CcDiscFs): CcLootNameTables {
     return {
         equipAndMats: readExeStringTable(disc.exe.bytes, 0),
         elements: readExeStringTable(disc.exe.bytes, 4),
         keyItems: readExeStringTable(disc.exe.bytes, 5),
+        consumableStackRule: readConsumableStackRule(fsView),
     };
 }
 
@@ -94,17 +123,17 @@ export function ccExtractor(): AssetExtractor {
             if (isCoreInput(file.name)) continue;
             if (!cache.has(file)) {
                 const disc = openPsxDisc(file);
-                cache.set(
-                    file,
-                    disc && CC_BUILDS.has(disc.buildId)
-                        ? {
-                              file,
-                              disc,
-                              fs: openCcDiscFs(disc),
-                              lootNames: readLootNameTables(disc),
-                          }
-                        : null,
-                );
+                if (disc && CC_BUILDS.has(disc.buildId)) {
+                    const fsView = openCcDiscFs(disc);
+                    cache.set(file, {
+                        file,
+                        disc,
+                        fs: fsView,
+                        lootNames: readLootNameTables(disc, fsView),
+                    });
+                } else {
+                    cache.set(file, null);
+                }
             }
             const loaded = cache.get(file);
             if (loaded) out.push(loaded);

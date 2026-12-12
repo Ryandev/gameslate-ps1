@@ -47,6 +47,14 @@ export interface CcLootNameTables {
     readonly elements: readonly string[];
     /** SLUS_010.41 String Table 5: Key Items (`0x0401..0x043F`). */
     readonly keyItems: readonly string[];
+    /** Extracted from `field.prg` `0xBB` (`ADD_ITEM_BY_UNIFIED_CODE`) MIPS immediate operands. */
+    readonly consumableStackRule?:
+        | {
+              readonly minCode: number;
+              readonly maxCode: number;
+              readonly quantity: number;
+          }
+        | undefined;
 }
 
 function trianglePath(fit: TopDownFit, vertices: readonly Vec3[], v0: number, v1: number, v2: number): string {
@@ -135,8 +143,11 @@ function resolveChestLabel(chest: RoomChest, lootNames?: CcLootNameTables): stri
         const elemIdx = code - 0x0200;
         const name = lootNames.elements[elemIdx];
         if (!name) return 'Treasure Chest';
-        /* `0x800BB614`: consumable codes `0x0261..0x026B` (elem 97..107) award 5x stacks */
-        return elemIdx >= 97 && elemIdx <= 107 ? `Chest: ${name} x5` : `Chest: ${name}`;
+        const rule = lootNames.consumableStackRule;
+        if (rule && code >= rule.minCode && code <= rule.maxCode) {
+            return `Chest: ${name} x${rule.quantity}`;
+        }
+        return `Chest: ${name}`;
     }
     if (code >= 0x0401 && code < 0x0440) {
         const name = lootNames.keyItems[code - 0x0400];

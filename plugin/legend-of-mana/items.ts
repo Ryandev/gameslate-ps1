@@ -1,3 +1,4 @@
+/*! Derived from celophi/lom-decomp (MIT, Copyright (c) 2026 Christopher Harris) */
 /*
  * Legend of Mana (SLUS-01013) 26 Land Make Artifacts, 8 Mana Spirits, and 68 Teardrop Crystal
  * Events. Event titles are stored as neutral numbered fallbacks in git and overlaid with official

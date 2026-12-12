@@ -7,7 +7,7 @@ import { vsPack } from './vagrant-story/pack.js';
 import { vsSource } from './vagrant-story/source.js';
 
 const plugin: PluginModule = {
-    id: 'psx',
+    id: 'ps1',
     packs: [ccPack, vsPack, lomPack],
     sources: [ccSource, vsSource, lomSource],
 };

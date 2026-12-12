@@ -1,3 +1,4 @@
+/*! Derived from ser-pounce/rood-reverse (CC0-1.0) */
 import {
     isCoreInput,
     type AssetList,

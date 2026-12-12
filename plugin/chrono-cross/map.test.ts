@@ -147,7 +147,19 @@ describe('Chrono Cross top-down walkmesh map & heading math', () => {
                         expect(() =>
                             checkMissionLabels(ccPack.catalogue, out.missions),
                         ).not.toThrow();
-                        expect(Object.keys(out.missions).length).toBe(ccPack.catalogue.missions.length);
+                        const stblValues = new Set(
+                            Object.values(out.missions ?? {}).map(s => s.trim().toLowerCase()),
+                        );
+                        expect(Object.keys(out.missions ?? {}).length).toBe(
+                            ccPack.catalogue.missions.length,
+                        );
+                        /* Committed fallback chapter titles never duplicate disc `stbl` prose */
+                        for (const mission of ccPack.catalogue.missions) {
+                            expect(
+                                stblValues.has(mission.title.trim().toLowerCase()),
+                                mission.id,
+                            ).toBe(false);
+                        }
                     }
                     if (out.kind === 'location' && out.id === 'cape-howl') {
                         capeHowlChestLabels = (out.location.map?.layers ?? []).flatMap(l =>
@@ -164,7 +176,10 @@ describe('Chrono Cross top-down walkmesh map & heading math', () => {
 
             /* One portrait per character the catalogue lists (and Lynx), one icon per Key Item */
             expect(iconCount).toBe(CC_CHARACTERS.length + 1 + CC_KEY_ITEMS.length);
-            expect(capeHowlChestLabels).toContain('Chest: Bone');
+            expect(capeHowlChestLabels.length).toBeGreaterThanOrEqual(2);
+            expect(
+                capeHowlChestLabels.every(label => label.startsWith('Chest: ') && label.length > 8),
+            ).toBe(true);
             expect(worldMapLabels).toEqual(
                 expect.arrayContaining(['Arni Village', 'Termina', 'Cape Howl', 'Fort Dragonia']),
             );

@@ -8,10 +8,24 @@ import { expect, it } from 'vitest';
 import { ADDR, OVERLAY, STAT_REC, SUBMODE } from './chrono-cross/addresses.js';
 import { CC_US_CD1_BUILD } from './chrono-cross/assets.js';
 import { consolePsx } from './fake-psx.js';
+import {
+    LOM_ADDR_BOOT_SENTINEL_A,
+    LOM_ADDR_BOOT_SENTINEL_B,
+    LOM_ADDR_CURRENT_LAND,
+    LOM_ADDR_FIELD_ACTORS,
+    LOM_ADDR_FIELD_ENTRY_SCENE,
+    LOM_ADDR_FIELD_OBJECT_STATES,
+    LOM_ADDR_HERO_RECORD,
+    LOM_ADDR_PRIMARY_OVERLAY,
+    LOM_ADDR_SAVE_COMPAT_TAG,
+    LOM_OVERLAY_FIELD,
+    LOM_US_BUILD,
+} from './legend-of-mana/addresses.js';
+import { VS_ADDR, VS_SLOT0, VS_US_BUILD } from './vagrant-story/addresses.js';
 
 /* The plugin as the core runs it: built, checked and loaded in the core's QuickJS sandbox. */
-it('builds live & asset bundles and decodes Chrono Cross RAM inside QuickJS', async () => {
-    const out = fs.mkdtempSync(path.join(os.tmpdir(), 'psx-'));
+it('builds live & asset bundles, preserves license headers, and decodes all 3 games inside QuickJS', async () => {
+    const out = fs.mkdtempSync(path.join(os.tmpdir(), 'ps1-'));
     try {
         await buildPlugin({
             srcDir: path.resolve(__dirname),
@@ -20,7 +34,16 @@ it('builds live & asset bundles and decodes Chrono Cross RAM inside QuickJS', as
         });
         const read = readPluginManifest(out);
         if ('problem' in read) throw new Error(read.problem);
+        expect(read.manifest.id).toBe('ps1');
         expect(read.manifest.assets).toBeDefined();
+
+        /* Verify built JS bundles preserve third-party `/*!` attribution headers */
+        const liveJs = fs.readFileSync(path.join(out, 'live.js'), 'utf8');
+        const assetsJs = fs.readFileSync(path.join(out, 'assets.js'), 'utf8');
+        expect(liveJs).toContain('ser-pounce/rood-reverse');
+        expect(liveJs).toContain('celophi/lom-decomp');
+        expect(assetsJs).toContain('ser-pounce/rood-reverse');
+        expect(assetsJs).toContain('celophi/lom-decomp');
 
         const plugin = inspectPlugin(await loadQuickJs(), out, read.manifest, {
             coreVersion: 'test',
@@ -28,28 +51,57 @@ it('builds live & asset bundles and decodes Chrono Cross RAM inside QuickJS', as
         });
         if (typeof plugin === 'string') throw new Error(plugin);
 
-        const psx = consolePsx(CC_US_CD1_BUILD);
-        psx.write(ADDR.MASTER_MODE, 1, 0xa0);
-        psx.writeU32(ADDR.OVERLAY_TAG, OVERLAY.FIELD);
-        psx.write(ADDR.SCREEN_SUBMODE, 1, SUBMODE.FIELD);
-        psx.write(ADDR.DISC_NUMBER, 1, 1);
-        psx.write(ADDR.LOADED_ROOM_ID, 2, 22);
-        psx.write(ADDR.TARGET_ROOM_ID, 2, 22);
-        psx.write(ADDR.ROOM_FILES_READY, 1, 1);
-        psx.write(ADDR.STARS_TOTAL, 2, 20);
-        psx.write(ADDR.STARS_AVAILABLE, 2, 20);
-        psx.write(ADDR.ACTIVE_PARTY, 1, 0);
-        psx.write(ADDR.ACTIVE_PARTY + 1, 1, 0xff);
-        psx.write(ADDR.ACTIVE_PARTY + 2, 1, 0xff);
-        psx.write(ADDR.CHAR_STATS + STAT_REC.CURRENT_HP, 2, 430);
-        psx.write(ADDR.CHAR_STATS + STAT_REC.MAX_HP, 2, 430);
+        /* 1. Chrono Cross inside QuickJS */
+        const ccPsx = consolePsx(CC_US_CD1_BUILD);
+        ccPsx.write(ADDR.MASTER_MODE, 1, 0xa0);
+        ccPsx.writeU32(ADDR.OVERLAY_TAG, OVERLAY.FIELD);
+        ccPsx.write(ADDR.SCREEN_SUBMODE, 1, SUBMODE.FIELD);
+        ccPsx.write(ADDR.DISC_NUMBER, 1, 1);
+        ccPsx.write(ADDR.LOADED_ROOM_ID, 2, 22);
+        ccPsx.write(ADDR.TARGET_ROOM_ID, 2, 22);
+        ccPsx.write(ADDR.ROOM_FILES_READY, 1, 1);
+        ccPsx.write(ADDR.STARS_TOTAL, 2, 20);
+        ccPsx.write(ADDR.STARS_AVAILABLE, 2, 20);
+        ccPsx.write(ADDR.ACTIVE_PARTY, 1, 0);
+        ccPsx.write(ADDR.ACTIVE_PARTY + 1, 1, 0xff);
+        ccPsx.write(ADDR.ACTIVE_PARTY + 2, 1, 0xff);
+        ccPsx.write(ADDR.CHAR_STATS + STAT_REC.CURRENT_HP, 2, 430);
+        ccPsx.write(ADDR.CHAR_STATS + STAT_REC.MAX_HP, 2, 430);
 
         const cc = plugin.live.sources.find(s => s.gameId === 'chrono-cross');
         expect(cc).toBeDefined();
-        const state = cc?.createSession(psx.memory)?.poll();
-        expect(state?.locationId).toBe('fort-dragonia-prologue');
-        expect(state?.counters?.hp).toBe(430);
-        expect(state?.counters?.stars).toBe(20);
+        const ccState = cc?.createSession(ccPsx.memory)?.poll();
+        expect(ccState?.locationId).toBe('fort-dragonia-prologue');
+        expect(ccState?.counters?.hp).toBe(430);
+        expect(ccState?.counters?.stars).toBe(20);
+
+        /* 2. Vagrant Story inside QuickJS */
+        const vsPsx = consolePsx(VS_US_BUILD);
+        vsPsx.writeU32(VS_ADDR.SLOT0_SIGNATURE, VS_SLOT0.TITLE_PRG);
+        const vs = plugin.live.sources.find(s => s.gameId === 'vagrant-story');
+        expect(vs).toBeDefined();
+        const vsState = vs?.createSession(vsPsx.memory)?.poll();
+        expect(vsState?.phase).toBe('title');
+
+        /* 3. Legend of Mana inside QuickJS */
+        const lomPsx = consolePsx(LOM_US_BUILD);
+        lomPsx.writeU32(LOM_ADDR_BOOT_SENTINEL_A, 11);
+        lomPsx.writeU32(LOM_ADDR_BOOT_SENTINEL_B, 19);
+        lomPsx.write(LOM_ADDR_SAVE_COMPAT_TAG, 1, 0xff);
+        lomPsx.writeU32(LOM_ADDR_PRIMARY_OVERLAY, LOM_OVERLAY_FIELD);
+        lomPsx.write(LOM_ADDR_CURRENT_LAND, 2, 0);
+        lomPsx.writeU32(LOM_ADDR_FIELD_ENTRY_SCENE, 18);
+        lomPsx.write(LOM_ADDR_HERO_RECORD, 1, 0x53); // 'S'
+        lomPsx.writeU32(LOM_ADDR_HERO_RECORD + 0x20, 5);
+        lomPsx.write(LOM_ADDR_HERO_RECORD + 0x24, 2, 120);
+        lomPsx.writeU32(LOM_ADDR_FIELD_OBJECT_STATES, 120);
+        lomPsx.writeU32(LOM_ADDR_FIELD_OBJECT_STATES + 4, 95);
+        lomPsx.write(LOM_ADDR_FIELD_ACTORS + 0x26, 1, 0x00);
+        const lom = plugin.live.sources.find(s => s.gameId === 'legend-of-mana');
+        expect(lom).toBeDefined();
+        const lomState = lom?.createSession(lomPsx.memory)?.poll();
+        expect(lomState?.locationId).toBe('home');
+        expect(lomState?.counters?.hp).toBe(95);
 
         for (const pack of plugin.live.packs) {
             expect(checkCatalogue(pack.catalogue), pack.id).toEqual([]);

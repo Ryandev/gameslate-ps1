@@ -7,7 +7,7 @@ import { vsExtractor } from './vagrant-story/assets.js';
 import { VS_GAME_ID } from './vagrant-story/source.js';
 
 const assets: PluginAssetsModule = {
-    id: 'psx',
+    id: 'ps1',
     extractors: new Map([
         [CC_GAME_ID, ccExtractor],
         [VS_GAME_ID, vsExtractor],

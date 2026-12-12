@@ -1,3 +1,4 @@
+/*! Derived from celophi/lom-decomp (MIT, Copyright (c) 2026 Christopher Harris) */
 /*
  * All 27 playable Fa'Diel Lands in Legend of Mana (SLUS-01013), plus World Map and Story Scene
  * locations. Kept free of `.js` imports so `node tools/registry-specs.ts` runs directly under Node.

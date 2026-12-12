@@ -1,6 +1,6 @@
 {
-  "id": "psx",
-  "name": "PlayStation (PSX)",
+  "id": "ps1",
+  "name": "PlayStation (PS1)",
   "version": "0.1.0",
   "sdkApi": 4,
   "games": [
