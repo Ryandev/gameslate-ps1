@@ -1,0 +1,105 @@
+import {
+    isCoreInput,
+    type AssetList,
+    type AssetOutput,
+    type InputFile,
+} from '@gameslate/sdk';
+import type { AssetExtractor } from '@gameslate/sdk/plugin';
+import { openPsxDisc, type PsxDisc } from '../psx-iso.js';
+import { VS_US_BUILD } from './addresses.js';
+import { buildVsAreaMap } from './map.js';
+import { parseVsMpdRoom, readVsZoneMapLookup, type VsRoomFloorplan } from './mpd.js';
+import { VS_AREAS } from './places.js';
+
+const VS_SERIAL_RE = /^S[LC][UP][SM]-(?:01040|02377)\./i;
+
+interface ParsedVsDisc {
+    readonly file: InputFile;
+    readonly disc: PsxDisc;
+    readonly roomsByScene: ReadonlyMap<number, readonly VsRoomFloorplan[]>;
+    readonly sceneByMpd: ReadonlyMap<number, number>;
+}
+
+function indexVsDiscRooms(file: InputFile, disc: PsxDisc): ParsedVsDisc {
+    const lookup = readVsZoneMapLookup(disc.exe.bytes);
+    const byScene = new Map<number, VsRoomFloorplan[]>();
+    const sceneByMpd = new Map<number, number>();
+
+    for (const mpdId of lookup.activeMpdIds) {
+        const name = `MAP/MAP${mpdId.toString().padStart(3, '0')}.MPD`;
+        const entry = disc.findFile(name);
+        if (!entry || entry.size === 0) continue;
+        const parsed = parseVsMpdRoom(mpdId, disc.readRange(entry.lba, entry.size), lookup);
+        if (!parsed) continue;
+        sceneByMpd.set(mpdId, parsed.sceneId);
+        const list = byScene.get(parsed.sceneId) ?? [];
+        list.push(parsed);
+        byScene.set(parsed.sceneId, list);
+    }
+
+    return { file, disc, roomsByScene: byScene, sceneByMpd };
+}
+
+export function vsExtractor(): AssetExtractor {
+    let cached: ParsedVsDisc | null = null;
+
+    const loadDisc = (inputs: readonly InputFile[]): ParsedVsDisc | null => {
+        for (const file of inputs) {
+            if (isCoreInput(file.name)) continue;
+            if (cached?.file === file) return cached;
+            const disc = openPsxDisc(file);
+            if (disc && disc.buildId === VS_US_BUILD) {
+                cached = indexVsDiscRooms(file, disc);
+                return cached;
+            }
+        }
+        return null;
+    };
+
+    return {
+        listAssets(inputs): AssetList {
+            const nonCore = inputs.filter(f => !isCoreInput(f.name));
+            const matching = nonCore.find(f => openPsxDisc(f)?.buildId === VS_US_BUILD);
+            if (matching) {
+                return {
+                    assets: VS_AREAS.map(a => ({ id: a.id, label: `${a.name} map` })),
+                    notes: [],
+                };
+            }
+            const other = nonCore
+                .map(f => ({ name: f.name, id: openPsxDisc(f)?.buildId ?? null }))
+                .find(f => f.id && VS_SERIAL_RE.test(f.id));
+            return {
+                assets: [],
+                notes: [
+                    other
+                        ? `${other.name} is Vagrant Story ${other.id}; maps are built from the US disc (${VS_US_BUILD}).`
+                        : 'No Vagrant Story US disc image found: choose your SLUS-01040 .bin or .iso dump.',
+                ],
+            };
+        },
+
+        buildAsset(id, inputs): AssetOutput[] {
+            const area = VS_AREAS.find(a => a.id === id);
+            if (!area) throw new Error(`unknown Vagrant Story area "${id}"`);
+            const parsed = loadDisc(inputs);
+            if (!parsed) throw new Error('no Vagrant Story US disc image in the chosen files');
+            const rooms = parsed.roomsByScene.get(area.sceneId) ?? [];
+            const { drawings, location } = buildVsAreaMap(
+                { id: area.id, name: area.name },
+                rooms,
+                parsed.sceneByMpd,
+            );
+            return [
+                ...drawings.map(
+                    ({ id: drawingId, drawing }): AssetOutput => ({
+                        kind: 'floorplan',
+                        id: drawingId,
+                        drawing,
+                    }),
+                ),
+                { kind: 'location', id: area.id, location },
+            ];
+        },
+    };
+}

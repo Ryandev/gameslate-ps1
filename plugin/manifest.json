@@ -30,6 +30,29 @@
           "name": "CHRONOCROSS (US Disc 2, SLUS-01080)"
         }
       ]
+    },
+    {
+      "id": "vagrant-story",
+      "title": "Vagrant Story",
+      "aliases": ["vs"],
+      "inputs": [
+        {
+          "label": "Vagrant Story (US Disc, SLUS-01040)",
+          "folders": [
+            "~/.local/share/chimera/content/ps1",
+            "~/Emulation/roms/psx",
+            "~/ROMs/psx",
+            "~/Games/PSX"
+          ],
+          "extensions": [".bin", ".cue", ".iso", ".img"]
+        }
+      ],
+      "builds": [
+        {
+          "id": "SLUS-01040.130240e8",
+          "name": "SLUS-01040 (Vagrant Story US)"
+        }
+      ]
     }
   ]
 }

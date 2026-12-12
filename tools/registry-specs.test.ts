@@ -5,6 +5,8 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { OVERLAY, SUBMODE } from '../plugin/chrono-cross/addresses.js';
 import { ccSource, ccState, type CcRaw } from '../plugin/chrono-cross/source.js';
+import { VS_BATTLE_MODE, VS_SLOT0, VS_START_STATE } from '../plugin/vagrant-story/addresses.js';
+import { vsSource, vsState, type VsRaw } from '../plugin/vagrant-story/source.js';
 
 interface Spec {
     capabilities: string[];
@@ -51,6 +53,29 @@ const BASE_CC_RAW: CcRaw = {
     battle: null,
 };
 
+const BASE_VS_RAW: VsRaw = {
+    slot0Sig: VS_SLOT0.BATTLE_PRG,
+    inGame: 1,
+    startState: VS_START_STATE.NEW_GAME,
+    gameOverFlag: 0,
+    battleMode: VS_BATTLE_MODE.FREE_ROAM,
+    roomLoaded: 1,
+    zndId: 9,
+    mapId: 15,
+    sceneId: 1,
+    mpdId: 25,
+    playtimeMs: 1000,
+    maxChain: 0,
+    roomsVisited: 1,
+    chestsOpenedCount: 0,
+    keysHeld: [0, 0, 0, 0, 0, 0, 0, 0],
+    sigilsHeld: Array.from({ length: 24 }, () => 0),
+    chestsOpened: Array.from({ length: 64 }, () => 0),
+    killFlags: Array.from({ length: 9 }, () => 0),
+    ashley: null,
+    actors: [],
+};
+
 describe('tools/registry-specs.ts', () => {
     it('writes a spec for every game in plugin/manifest.json and matches committed files', () => {
         const out = writeSpecs();
@@ -75,29 +100,33 @@ describe('tools/registry-specs.ts', () => {
         }
     });
 
-    it('covers every locationId Chrono Cross can report across rooms 0..559 on Disc 1 and Disc 2', () => {
+    it('covers every locationId Chrono Cross and Vagrant Story can report', () => {
         const out = writeSpecs();
         try {
-            const spec = readSpec(out, ccSource.gameId);
-            expect([...spec.capabilities].sort()).toEqual([...ccSource.capabilities].sort());
-
+            const ccSpec = readSpec(out, ccSource.gameId);
+            expect([...ccSpec.capabilities].sort()).toEqual([...ccSource.capabilities].sort());
             for (const discNumber of [1, 2] as const) {
                 for (let room = 0; room <= 559; room++) {
                     const state = ccState(
-                        {
-                            ...BASE_CC_RAW,
-                            discNumber,
-                            loadedRoomId: room,
-                            targetRoomId: room,
-                        },
+                        { ...BASE_CC_RAW, discNumber, loadedRoomId: room, targetRoomId: room },
                         0,
                     );
-                    expect(
-                        spec.locations,
-                        `disc ${discNumber} room ${room} -> ${state.locationId}`,
-                    ).toHaveProperty(state.locationId);
+                    expect(ccSpec.locations).toHaveProperty(state.locationId);
                 }
             }
+
+            const vsSpec = readSpec(out, vsSource.gameId);
+            expect([...vsSpec.capabilities].sort()).toEqual([...vsSource.capabilities].sort());
+            for (let sceneId = 0; sceneId <= 32; sceneId++) {
+                const state = vsState({ ...BASE_VS_RAW, sceneId }, 0);
+                expect(vsSpec.locations).toHaveProperty(state.locationId);
+            }
+            expect(vsSpec.locations).toHaveProperty(
+                vsState({ ...BASE_VS_RAW, slot0Sig: VS_SLOT0.ENDING_PRG }, 0).locationId,
+            );
+            expect(vsSpec.locations).toHaveProperty(
+                vsState({ ...BASE_VS_RAW, slot0Sig: VS_SLOT0.TITLE_PRG, inGame: 0 }, 0).locationId,
+            );
         } finally {
             fs.rmSync(out, { recursive: true, force: true });
         }

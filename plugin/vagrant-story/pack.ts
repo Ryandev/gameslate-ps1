@@ -1,0 +1,182 @@
+import type { Catalogue, GamePack, GameState, StatusStripView } from '@gameslate/sdk';
+import { psxTheme } from '../psx-theme.js';
+import { VS_BOSS_MISSIONS, VS_KEYS, VS_SIGILS } from './items.js';
+import { VS_AREAS, vsLocationName } from './places.js';
+import { VS_GAME_ID } from './source.js';
+
+const catalogue: Catalogue = {
+    items: [
+        ...VS_KEYS.map(k => ({
+            id: k.id,
+            label: k.label,
+            short: k.short,
+            category: 'Key',
+        })),
+        ...VS_SIGILS.map(s => ({
+            id: s.id,
+            label: s.label,
+            short: s.short,
+            category: 'Sigil',
+        })),
+    ],
+    counters: [
+        { id: 'hp', label: 'HP', role: 'health', max: 'maxHp' },
+        { id: 'maxHp', label: 'Max HP' },
+        { id: 'mp', label: 'MP', role: 'magic', max: 'maxMp' },
+        { id: 'maxMp', label: 'Max MP' },
+        { id: 'risk', label: 'RISK', max: 100 },
+        { id: 'str', label: 'STR' },
+        { id: 'int', label: 'INT' },
+        { id: 'agl', label: 'AGL' },
+        { id: 'weaponDp', label: 'Weapon DP', max: 'weaponMaxDp' },
+        { id: 'weaponMaxDp', label: 'Weapon Max DP' },
+        { id: 'weaponPp', label: 'Weapon PP', max: 'weaponMaxPp' },
+        { id: 'weaponMaxPp', label: 'Weapon Max PP' },
+        { id: 'roomsVisited', label: 'Rooms Visited', max: 409 },
+        { id: 'chestsOpened', label: 'Chests Opened' },
+        { id: 'maxChain', label: 'Best Chain' },
+        { id: 'enemiesInRoom', label: 'Foes in Room' },
+        { id: 'playtimeMs', label: 'Play Time', format: 'duration' },
+    ],
+    flagSets: [],
+    counterRow: [
+        { kind: 'count', counter: 'risk', label: 'RISK' },
+        { kind: 'count', counter: 'roomsVisited', label: 'Rooms' },
+        { kind: 'count', counter: 'chestsOpened', label: 'Chests' },
+        { kind: 'count', counter: 'maxChain', label: 'Max Chain' },
+    ],
+    inventoryLayouts: [
+        {
+            kind: 'counters',
+            id: 'ashley_vitals',
+            title: 'Ashley Riot',
+            counters: ['hp', 'mp', 'risk', 'str', 'int', 'agl'],
+            hideMissing: true,
+        },
+        {
+            kind: 'counters',
+            id: 'equipped_blade',
+            title: 'Equipped Weapon & Exploration',
+            counters: ['weaponDp', 'weaponPp', 'enemiesInRoom', 'roomsVisited', 'chestsOpened', 'playtimeMs'],
+            hideMissing: true,
+        },
+        {
+            kind: 'slotGrid',
+            id: 'lea_monde_keys',
+            title: 'Keys',
+            columns: 8,
+            slots: VS_KEYS.map(k => k.id),
+        },
+        {
+            kind: 'slotGrid',
+            id: 'lea_monde_sigils',
+            title: 'Sigils',
+            columns: 8,
+            slots: VS_SIGILS.map(s => s.id),
+        },
+    ],
+    missions: VS_BOSS_MISSIONS.map(b => ({
+        id: b.id,
+        title: b.title,
+        group: 'main',
+        location: b.location,
+        done: { flag: b.flagId },
+    })),
+    collectibles: [],
+    reference: [
+        {
+            id: 'combat_mechanics',
+            title: 'RISK, Affinity & DP/PP',
+            defaultOpen: false,
+            entries: [
+                {
+                    id: 'risk_meter',
+                    title: 'Managing RISK (0–100)',
+                    summary:
+                        'Chaining attacks raises RISK rapidly. High RISK lowers physical accuracy and defense while raising critical rate and spell/healing potency; sheathing your weapon (Peace Mode) or using Vera items drains RISK.',
+                },
+                {
+                    id: 'damage_types',
+                    title: 'Blade Types, Class & Affinity',
+                    summary:
+                        'Damage depends on Blade Type (Edged, Blunt, Piercing), Enemy Class (Human, Beast, Undead, Phantom, Dragon, Evil), and Elemental Affinity. Keep separate blades tuned to complementary classes rather than hitting everything with one sword.',
+                },
+                {
+                    id: 'dp_and_pp',
+                    title: 'Damage Points (DP) & Phantom Points (PP)',
+                    summary:
+                        'Low DP weakens a blade until repaired at a Workshop; full PP boosts attack power until drained by Break Arts or hits.',
+                },
+            ],
+        },
+        {
+            id: 'lea_monde_areas',
+            title: 'Lea Monde Areas',
+            defaultOpen: false,
+            entries: VS_AREAS.map(a => ({ id: a.id, title: a.name })),
+        },
+    ],
+    chips: [
+        {
+            id: 'high_risk',
+            label: 'My RISK is high',
+            prompt: 'In Vagrant Story my RISK is {counter:risk}/100 at {location} (HP {counter:hp}/{counter:maxHp}). Should I lower it now, and what is the safest way?',
+            when: { counter: 'risk', gte: 50 },
+        },
+        {
+            id: 'where_next',
+            label: 'Where do my keys/sigils lead?',
+            prompt: 'In Vagrant Story I am in {location}. Based on the keys and sigils I hold, which locked doors or areas can I open next?',
+            when: { not: { at: 'menus' } },
+        },
+    ],
+    pinRules: [],
+    variants: [],
+};
+
+function buildVsStatusStrip(state: GameState): StatusStripView | null {
+    if (state.locationId === 'menus') return null;
+    const c = state.counters ?? {};
+    const stance = state.flags.battleMode ? 'Battle' : 'Peace';
+    return {
+        label: vsLocationName(state.locationId),
+        detail: `HP ${c.hp ?? '?'}/${c.maxHp ?? '?'} · MP ${c.mp ?? '?'}/${c.maxMp ?? '?'} · RISK ${c.risk ?? 0}`,
+        detailShort: `HP ${c.hp ?? '?'} · RISK ${c.risk ?? 0}`,
+        right: stance,
+        tone:
+            (c.risk !== undefined && c.risk >= 60) ||
+            (c.hp !== undefined && c.maxHp !== undefined && c.maxHp > 0 && c.hp * 4 <= c.maxHp)
+                ? 'warning'
+                : 'normal',
+    };
+}
+
+export const vsPack: GamePack = {
+    /* Lea Monde's carved sandstone, aged vellum & crimson-gold Rood crest */
+    theme: psxTheme({
+        base: '#16110d',
+        accent: '#e0b36a',
+        page: ['#e8dcc4', '#c5b08b'],
+    }),
+    id: VS_GAME_ID,
+    title: 'Vagrant Story',
+    world: { unitsPerMeter: 128, northIsPositiveZ: true },
+    catalogue,
+    ui: {
+        statusStrip: buildVsStatusStrip,
+    },
+    describeState: state => {
+        if (state.locationId === 'menus') return [];
+        const c = state.counters ?? {};
+        const beaten = VS_BOSS_MISSIONS.filter(b => state.flags[b.flagId]).length;
+        const heldKeys = VS_KEYS.filter(k => state.inventory?.includes(k.id)).map(k => k.label);
+        const heldSigils = VS_SIGILS.filter(s => state.inventory?.includes(s.id)).map(s => s.label);
+        return [
+            `in ${vsLocationName(state.locationId)} (room ${state.position?.roomId ?? '?'}, ${state.flags.battleMode ? 'weapon drawn' : 'weapon sheathed'})`,
+            `HP ${c.hp ?? '?'}/${c.maxHp ?? '?'}, MP ${c.mp ?? '?'}/${c.maxMp ?? '?'}, RISK ${c.risk ?? 0}/100, STR ${c.str ?? '?'}, INT ${c.int ?? '?'}, AGL ${c.agl ?? '?'}`,
+            `weapon DP ${c.weaponDp ?? '?'}/${c.weaponMaxDp ?? '?'}, PP ${c.weaponPp ?? '?'}/${c.weaponMaxPp ?? '?'}, ${beaten}/${VS_BOSS_MISSIONS.length} tracked bosses defeated, ${c.roomsVisited ?? 0}/409 rooms visited`,
+            ...(heldKeys.length > 0 ? [`keys: ${heldKeys.join(', ')}`] : []),
+            ...(heldSigils.length > 0 ? [`sigils: ${heldSigils.join(', ')}`] : []),
+        ];
+    },
+};

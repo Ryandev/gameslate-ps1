@@ -1,0 +1,113 @@
+{
+  "schemaVersion": 1,
+  "gameId": "vagrant-story",
+  "requiresStateSchema": 2,
+  "title": "Vagrant Story",
+  "capabilities": [
+    "location",
+    "map_2d",
+    "inventory",
+    "objectives",
+    "stats",
+    "chat_chips"
+  ],
+  "locations": {
+    "wine-cellar": {
+      "name": "Wine Cellar"
+    },
+    "catacombs": {
+      "name": "Catacombs"
+    },
+    "sanctum": {
+      "name": "Sanctum"
+    },
+    "abandoned-mines-b1": {
+      "name": "Abandoned Mines B1"
+    },
+    "abandoned-mines-b2": {
+      "name": "Abandoned Mines B2"
+    },
+    "limestone-quarry": {
+      "name": "Limestone Quarry"
+    },
+    "temple-of-kiltia": {
+      "name": "Temple of Kiltia"
+    },
+    "great-cathedral-b1": {
+      "name": "Great Cathedral B1"
+    },
+    "great-cathedral-l1": {
+      "name": "Great Cathedral L1"
+    },
+    "great-cathedral-l2": {
+      "name": "Great Cathedral L2"
+    },
+    "great-cathedral-l3": {
+      "name": "Great Cathedral L3"
+    },
+    "great-cathedral-l4": {
+      "name": "Great Cathedral L4"
+    },
+    "forgotten-pathway": {
+      "name": "Forgotten Pathway"
+    },
+    "escapeway": {
+      "name": "Escapeway"
+    },
+    "iron-maiden-b1": {
+      "name": "Iron Maiden B1"
+    },
+    "iron-maiden-b2": {
+      "name": "Iron Maiden B2"
+    },
+    "iron-maiden-b3": {
+      "name": "Iron Maiden B3"
+    },
+    "undercity-west": {
+      "name": "Undercity West"
+    },
+    "undercity-east": {
+      "name": "Undercity East"
+    },
+    "the-keep": {
+      "name": "The Keep"
+    },
+    "city-walls-west": {
+      "name": "City Walls West"
+    },
+    "city-walls-south": {
+      "name": "City Walls South"
+    },
+    "city-walls-east": {
+      "name": "City Walls East"
+    },
+    "city-walls-north": {
+      "name": "City Walls North"
+    },
+    "snowfly-forest": {
+      "name": "Snowfly Forest"
+    },
+    "snowfly-forest-east": {
+      "name": "Snowfly Forest East"
+    },
+    "town-center-west": {
+      "name": "Town Center West"
+    },
+    "town-center-south": {
+      "name": "Town Center South"
+    },
+    "town-center-east": {
+      "name": "Town Center East"
+    },
+    "cutscene": {
+      "name": "Lea Monde (Cutscene)"
+    },
+    "ending": {
+      "name": "Ending"
+    },
+    "menus": {
+      "name": "Menus"
+    }
+  },
+  "items": {}
+}

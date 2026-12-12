@@ -7,6 +7,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { CC_REGISTRY_LOCATIONS } from '../plugin/chrono-cross/places.ts';
+import { VS_REGISTRY_LOCATIONS } from '../plugin/vagrant-story/places.ts';
 
 type Locations = Record<string, { name: string }>;
 
@@ -20,6 +21,12 @@ const SPECS = [
         title: 'Chrono Cross',
         capabilities: ['location', 'map_2d', 'inventory', 'objectives', 'stats', 'chat_chips'],
         locations: named(CC_REGISTRY_LOCATIONS),
+    },
+    {
+        id: 'vagrant-story',
+        title: 'Vagrant Story',
+        capabilities: ['location', 'map_2d', 'inventory', 'objectives', 'stats', 'chat_chips'],
+        locations: named(VS_REGISTRY_LOCATIONS),
     },
 ];
 
