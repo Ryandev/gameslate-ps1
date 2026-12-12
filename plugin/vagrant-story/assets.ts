@@ -50,14 +50,18 @@ function indexVsDiscRooms(file: InputFile, disc: PsxDisc): ParsedVsDisc {
     for (const mpdId of lookup.activeMpdIds) {
         const name = `MAP/MAP${mpdId.toString().padStart(3, '0')}.MPD`;
         const entry = disc.findFile(name);
-        if (!entry || entry.size === 0) continue;
+        if (!entry || entry.size === 0) {
+            throw new Error(`${name} listed in vs_main_locationZoneMapIds is missing on disc`);
+        }
         const parsed = parseVsMpdRoom(
             mpdId,
             disc.readRange(entry.lba, entry.size),
             lookup,
             menu5,
         );
-        if (!parsed) continue;
+        if (!parsed) {
+            throw new Error(`${name} has malformed MPD header or zero walkable tiles`);
+        }
         sceneByMpd.set(mpdId, parsed.sceneId);
         const list = byScene.get(parsed.sceneId) ?? [];
         list.push(parsed);

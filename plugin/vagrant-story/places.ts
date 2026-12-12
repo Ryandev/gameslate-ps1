@@ -54,8 +54,9 @@ export const VS_REGISTRY_LOCATIONS: Readonly<Record<string, string>> = {
 
 const AREA_BY_SCENE_ID = new Map<number, VsAreaSpec>(VS_AREAS.map(a => [a.sceneId, a]));
 
-export function vsLocationForScene(sceneId: number): string {
-    return AREA_BY_SCENE_ID.get(sceneId)?.id ?? 'cutscene';
+export function vsLocationForScene(sceneId: number): string | null {
+    if (sceneId === 0) return 'cutscene';
+    return AREA_BY_SCENE_ID.get(sceneId)?.id ?? null;
 }
 
 export function vsLocationName(locationId: string): string {

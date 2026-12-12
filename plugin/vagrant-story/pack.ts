@@ -39,7 +39,7 @@ const catalogue: Catalogue = {
         { id: 'chestsOpened', label: 'Chests Opened' },
         { id: 'spellsLearned', label: 'Grimoire Spells', max: 80 },
         { id: 'breakArtsLearned', label: 'Break Arts', max: 40 },
-        { id: 'battleAbilitiesLearned', label: 'Chain & Defense Arts', max: 29 },
+        { id: 'battleAbilitiesLearned', label: 'Chain & Defense Arts', max: 28 },
         { id: 'maxChain', label: 'Best Chain' },
         { id: 'enemiesInRoom', label: 'Foes in Room' },
         { id: 'playtimeMs', label: 'Play Time', format: 'duration' },
@@ -154,10 +154,11 @@ function buildVsStatusStrip(state: GameState): StatusStripView | null {
     if (state.locationId === 'menus') return null;
     const c = state.counters ?? {};
     const stance = state.flags.battleMode ? 'Battle' : 'Peace';
+    const riskText = c.risk !== undefined ? `${c.risk}` : '?';
     return {
         label: vsLocationName(state.locationId),
-        detail: `HP ${c.hp ?? '?'}/${c.maxHp ?? '?'} · MP ${c.mp ?? '?'}/${c.maxMp ?? '?'} · RISK ${c.risk ?? 0}`,
-        detailShort: `HP ${c.hp ?? '?'} · RISK ${c.risk ?? 0}`,
+        detail: `HP ${c.hp ?? '?'}/${c.maxHp ?? '?'} · MP ${c.mp ?? '?'}/${c.maxMp ?? '?'} · RISK ${riskText}`,
+        detailShort: `HP ${c.hp ?? '?'} · RISK ${riskText}`,
         right: stance,
         tone:
             (c.risk !== undefined && c.risk >= 60) ||
@@ -196,7 +197,7 @@ export const vsPack: GamePack = {
         const heldSigils = VS_SIGILS.filter(s => state.inventory?.includes(s.id)).map(s => s.label);
         return [
             `in ${vsLocationName(state.locationId)} (room ${state.position?.roomId ?? '?'}, ${state.flags.battleMode ? 'weapon drawn' : 'weapon sheathed'})`,
-            `HP ${c.hp ?? '?'}/${c.maxHp ?? '?'}, MP ${c.mp ?? '?'}/${c.maxMp ?? '?'}, RISK ${c.risk ?? 0}/100, STR ${c.str ?? '?'}, INT ${c.int ?? '?'}, AGL ${c.agl ?? '?'}`,
+            `HP ${c.hp ?? '?'}/${c.maxHp ?? '?'}, MP ${c.mp ?? '?'}/${c.maxMp ?? '?'}, RISK ${c.risk ?? '?'}/100, STR ${c.str ?? '?'}, INT ${c.int ?? '?'}, AGL ${c.agl ?? '?'}`,
             `weapon DP ${c.weaponDp ?? '?'}/${c.weaponMaxDp ?? '?'}, PP ${c.weaponPp ?? '?'}/${c.weaponMaxPp ?? '?'}, ${c.spellsLearned ?? 0} spells / ${c.breakArtsLearned ?? 0} break arts / ${c.battleAbilitiesLearned ?? 0} chain-defense arts learned, ${beaten}/${VS_BOSS_MISSIONS.length} tracked bosses defeated, ${c.roomsVisited ?? 0}/409 rooms visited`,
             ...(heldKeys.length > 0 ? [`keys: ${heldKeys.join(', ')}`] : []),
             ...(heldSigils.length > 0 ? [`sigils: ${heldSigils.join(', ')}`] : []),

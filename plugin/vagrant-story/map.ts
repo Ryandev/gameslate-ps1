@@ -182,7 +182,7 @@ function landmarksForRoom(
             door.destMpdId !== null ? roomTitles?.get(door.destMpdId) : undefined;
         const baseLabel = door.connectingLabel
             ? door.connectingLabel
-            : destAreaId !== areaId && destAreaId !== 'cutscene'
+            : destAreaId !== null && destAreaId !== areaId && destAreaId !== 'cutscene'
               ? `To ${vsLocationName(destAreaId)}`
               : destRoomTitle
                 ? `To ${destRoomTitle}`

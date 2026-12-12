@@ -1,6 +1,6 @@
 /*! Derived from ser-pounce/rood-reverse (CC0-1.0) */
 import type { EnemyActor, GameState } from '@gameslate/sdk';
-import type { GameMemory, GamePlugin } from '@gameslate/sdk/plugin';
+import { seqlockSample, type GameMemory, type GamePlugin } from '@gameslate/sdk/plugin';
 import {
     VS_ACTIONS,
     VS_ACTOR,
@@ -46,7 +46,7 @@ export interface VsRaw {
     readonly zndId: number;
     readonly mapId: number;
     readonly sceneId: number;
-    readonly mpdId: number;
+    readonly mpdId: number | null;
     readonly playtimeMs: number;
     readonly maxChain: number;
     readonly roomsVisited: number;
@@ -86,10 +86,22 @@ function isKillBitSet(words: readonly number[], bit: number): boolean {
     return ((word >>> (bit & 31)) & 1) !== 0;
 }
 
-export function vsState(raw: VsRaw, asOf: number): GameState {
+export function vsState(raw: VsRaw, asOf: number): GameState | null {
+    if (raw.slot0Sig === 0) {
+        return {
+            phase: 'loading',
+            provenance: { source: 'ram', asOf },
+            locationId: 'menus',
+            position: null,
+            objectives: {},
+            flags: {},
+            counters: {},
+        };
+    }
+
     if (
         raw.slot0Sig === VS_SLOT0.TITLE_PRG ||
-        (raw.inGame === 0 && raw.slot0Sig !== VS_SLOT0.ENDING_PRG) ||
+        (raw.inGame === 0 && raw.slot0Sig === VS_SLOT0.BATTLE_PRG) ||
         raw.startState === VS_START_STATE.ATTRACT_DEMO_1 ||
         raw.startState === VS_START_STATE.ATTRACT_DEMO_2
     ) {
@@ -117,20 +129,29 @@ export function vsState(raw: VsRaw, asOf: number): GameState {
     }
 
     if (raw.slot0Sig !== VS_SLOT0.BATTLE_PRG) {
-        return {
-            phase: 'loading',
-            provenance: { source: 'ram', asOf },
-            locationId: 'menus',
-            position: null,
-            objectives: {},
-            flags: {},
-            counters: {},
-        };
+        return null;
+    }
+
+    if (raw.roomsVisited > 512) return null;
+    if (
+        raw.ashley &&
+        (raw.ashley.risk > 100 ||
+            raw.ashley.maxHp > 999 ||
+            raw.ashley.hp > raw.ashley.maxHp ||
+            raw.ashley.maxMp > 999 ||
+            raw.ashley.mp > raw.ashley.maxMp)
+    ) {
+        return null;
     }
 
     const locationId = vsLocationForScene(raw.sceneId);
+    if (locationId === null) return null;
+
     const isLoading =
-        raw.roomLoaded === 0 || !raw.ashley || raw.battleMode === VS_BATTLE_MODE.INIT;
+        raw.roomLoaded === 0 ||
+        !raw.ashley ||
+        raw.mpdId === null ||
+        raw.battleMode === VS_BATTLE_MODE.INIT;
     const isGameOver =
         raw.battleMode === VS_BATTLE_MODE.GAME_OVER || raw.gameOverFlag !== 0;
     const phase: GameState['phase'] = isLoading
@@ -147,7 +168,7 @@ export function vsState(raw: VsRaw, asOf: number): GameState {
     ];
 
     const position: GameState['position'] =
-        !isLoading && raw.ashley?.position
+        !isLoading && raw.ashley?.position && raw.mpdId !== null
             ? {
                   x: raw.ashley.position.x,
                   y: raw.ashley.position.y,
@@ -159,7 +180,7 @@ export function vsState(raw: VsRaw, asOf: number): GameState {
 
     const enemies: EnemyActor[] = [];
     const npcs: EnemyActor[] = [];
-    if (!isLoading) {
+    if (!isLoading && raw.mpdId !== null) {
         for (const actor of raw.actors) {
             const entry: EnemyActor = {
                 id: `actor-${actor.slot}`,
@@ -237,15 +258,20 @@ const addr = (guest: number) => BigInt(guest >>> 0);
 const validPtr = (ptr: number, size: number): boolean =>
     ptr >= VS_HEAP_MIN && ptr + size <= VS_HEAP_MAX;
 
-function resolveMpdFromRam(memory: GameMemory, zndId: number, mapId: number): number {
+function resolveMpdFromRam(
+    memory: GameMemory,
+    zndId: number,
+    mapId: number,
+): { ok: true; mpdId: number | null } | { ok: false } {
     const tbl = memory.read(addr(VS_ADDR.LOCATION_ZONE_MAP_IDS), 1024);
-    if (!tbl) return 0;
+    if (!tbl) return { ok: false };
+    if (zndId <= 0) return { ok: true, mpdId: null };
     for (let locId = 0; locId < 512; locId++) {
         if (tbl.readUInt8(2 * locId) === zndId && tbl.readUInt8(2 * locId + 1) === mapId) {
-            return locId;
+            return { ok: true, mpdId: locId };
         }
     }
-    return 0;
+    return { ok: true, mpdId: null };
 }
 
 function readEntityPos(
@@ -267,14 +293,12 @@ function countLearnedActions(memory: GameMemory): {
     spellsLearned: number;
     breakArtsLearned: number;
     battleAbilitiesLearned: number;
-} {
+} | null {
     const actionsBuf = memory.read(
         addr(VS_ADDR.MAIN_ACTIONS),
         VS_ACTIONS.COUNT * VS_ACTIONS.STRIDE,
     );
-    if (!actionsBuf) {
-        return { spellsLearned: 0, breakArtsLearned: 0, battleAbilitiesLearned: 0 };
-    }
+    if (!actionsBuf) return null;
     let spellsLearned = 0;
     let breakArtsLearned = 0;
     let battleAbilitiesLearned = 0;
@@ -297,149 +321,170 @@ function countLearnedActions(memory: GameMemory): {
 }
 
 export function readVsRaw(memory: GameMemory): VsRaw | null {
-    const slot0Sig = memory.read(addr(VS_ADDR.SLOT0_SIGNATURE), 4)?.readUInt32LE(0);
-    const inGame = memory.read(addr(VS_ADDR.IN_GAME), 4)?.readInt32LE(0);
-    const startState = memory.read(addr(VS_ADDR.START_STATE), 4)?.readInt32LE(0);
-    const gameOverFlag = memory.read(addr(VS_ADDR.GAME_OVER_FLAG), 1)?.readUInt8(0);
-    const clock = memory.read(addr(VS_ADDR.GAMETIME), 4);
-    const maxChain = memory.read(addr(VS_ADDR.MAX_CHAIN), 2)?.readUInt16LE(0);
-    const roomsVisited = memory.read(addr(VS_ADDR.MAP_COMPLETION), 4)?.readUInt32LE(0);
-    const chestsOpenedCount = memory.read(addr(VS_ADDR.OPENED_CHEST_COUNT), 4)?.readUInt32LE(0);
-    const keysBuf = memory.read(addr(VS_ADDR.KEYS_OBTAINED), 8);
-    const sigilsBuf = memory.read(addr(VS_ADDR.SIGILS_OBTAINED), 24);
-    const chestsBuf = memory.read(addr(VS_ADDR.CHESTS_OPENED), CHEST_COUNT);
-    const killBuf = memory.read(addr(VS_ADDR.ENEMY_KILL_FLAGS), KILL_WORDS * 4);
-    if (
-        slot0Sig === undefined ||
-        inGame === undefined ||
-        startState === undefined ||
-        gameOverFlag === undefined ||
-        !clock ||
-        maxChain === undefined ||
-        roomsVisited === undefined ||
-        chestsOpenedCount === undefined ||
-        !keysBuf ||
-        !sigilsBuf ||
-        !chestsBuf ||
-        !killBuf
-    ) {
-        return null;
-    }
+    const readStamp = () => memory.read(addr(VS_ADDR.GAMETIME), 4)?.readUInt32LE(0) ?? null;
 
-    const frames = clock.readUInt8(0);
-    const secs = clock.readUInt8(1);
-    const mins = clock.readUInt8(2);
-    const hours = clock.readUInt8(3);
-    const playtimeMs = ((hours * 3600 + mins * 60 + secs) * 1000) + Math.round((frames * 1000) / 60);
+    const sampled = seqlockSample(readStamp, () => {
+        const slot0Sig = memory.read(addr(VS_ADDR.SLOT0_SIGNATURE), 4)?.readUInt32LE(0);
+        const inGame = memory.read(addr(VS_ADDR.IN_GAME), 4)?.readInt32LE(0);
+        const startState = memory.read(addr(VS_ADDR.START_STATE), 4)?.readInt32LE(0);
+        const gameOverFlag = memory.read(addr(VS_ADDR.GAME_OVER_FLAG), 1)?.readUInt8(0);
+        const clock = memory.read(addr(VS_ADDR.GAMETIME), 4);
+        const maxChain = memory.read(addr(VS_ADDR.MAX_CHAIN), 2)?.readUInt16LE(0);
+        const roomsVisited = memory.read(addr(VS_ADDR.MAP_COMPLETION), 4)?.readUInt32LE(0);
+        const chestsOpenedCount = memory.read(addr(VS_ADDR.OPENED_CHEST_COUNT), 4)?.readUInt32LE(0);
+        const keysBuf = memory.read(addr(VS_ADDR.KEYS_OBTAINED), 8);
+        const sigilsBuf = memory.read(addr(VS_ADDR.SIGILS_OBTAINED), 24);
+        const chestsBuf = memory.read(addr(VS_ADDR.CHESTS_OPENED), CHEST_COUNT);
+        const killBuf = memory.read(addr(VS_ADDR.ENEMY_KILL_FLAGS), KILL_WORDS * 4);
+        const learned = countLearnedActions(memory);
+        if (
+            slot0Sig === undefined ||
+            inGame === undefined ||
+            startState === undefined ||
+            gameOverFlag === undefined ||
+            !clock ||
+            maxChain === undefined ||
+            roomsVisited === undefined ||
+            chestsOpenedCount === undefined ||
+            !keysBuf ||
+            !sigilsBuf ||
+            !chestsBuf ||
+            !killBuf ||
+            !learned
+        ) {
+            return null;
+        }
 
-    let battleMode = 0;
-    let roomLoaded = 0;
-    let zndId = 0;
-    let mapId = 0;
-    let sceneId = 0;
-    let mpdId = 0;
-    let ashley: VsRaw['ashley'] = null;
-    const actors: VsRawActor[] = [];
+        const frames = clock.readUInt8(0);
+        const secs = clock.readUInt8(1);
+        const mins = clock.readUInt8(2);
+        const hours = clock.readUInt8(3);
+        const playtimeMs =
+            (hours * 3600 + mins * 60 + secs) * 1000 + Math.round((frames * 1000) / 60);
 
-    if (slot0Sig === VS_SLOT0.BATTLE_PRG && inGame === 1) {
-        battleMode = memory.read(addr(VS_ADDR.BATTLE_MODE), 4)?.readUInt32LE(0) ?? 0;
-        roomLoaded = memory.read(addr(VS_ADDR.ROOM_LOADED), 1)?.readUInt8(0) ?? 0;
-        zndId = memory.read(addr(VS_ADDR.ZONE_ZND_ID), 4)?.readInt32LE(0) ?? 0;
-        mapId = memory.read(addr(VS_ADDR.ZONE_MAP_ID), 4)?.readInt32LE(0) ?? 0;
-        sceneId = memory.read(addr(VS_ADDR.ZONE_SCENE_ID), 4)?.readInt32LE(0) ?? 0;
-        mpdId = resolveMpdFromRam(memory, zndId, mapId);
+        let battleMode = 0;
+        let roomLoaded = 0;
+        let zndId = 0;
+        let mapId = 0;
+        let sceneId = 0;
+        let mpdId: number | null = null;
+        let ashley: VsRaw['ashley'] = null;
+        const actors: VsRawActor[] = [];
 
-        const actorPtrs = memory.read(addr(VS_ADDR.BATTLE_ACTORS), 16 * 4);
-        const entityPtrs = memory.read(addr(VS_ADDR.ENTITY_PTRS), 16 * 4);
-        const ashleyPtr = memory.read(addr(VS_ADDR.ASHLEY_ACTOR_PTR), 4)?.readUInt32LE(0) ?? 0;
+        if (slot0Sig === VS_SLOT0.BATTLE_PRG && inGame === 1) {
+            const rawMode = memory.read(addr(VS_ADDR.BATTLE_MODE), 4)?.readUInt32LE(0);
+            const rawLoaded = memory.read(addr(VS_ADDR.ROOM_LOADED), 1)?.readUInt8(0);
+            const rawZnd = memory.read(addr(VS_ADDR.ZONE_ZND_ID), 4)?.readInt32LE(0);
+            const rawMap = memory.read(addr(VS_ADDR.ZONE_MAP_ID), 4)?.readInt32LE(0);
+            const rawScene = memory.read(addr(VS_ADDR.ZONE_SCENE_ID), 4)?.readInt32LE(0);
+            if (
+                rawMode === undefined ||
+                rawLoaded === undefined ||
+                rawZnd === undefined ||
+                rawMap === undefined ||
+                rawScene === undefined
+            ) {
+                return null;
+            }
+            battleMode = rawMode;
+            roomLoaded = rawLoaded;
+            zndId = rawZnd;
+            mapId = rawMap;
+            sceneId = rawScene;
+            const resolvedMpd = resolveMpdFromRam(memory, zndId, mapId);
+            if (!resolvedMpd.ok) return null;
+            mpdId = resolvedMpd.mpdId;
 
-        if (roomLoaded === 1 && validPtr(ashleyPtr, VS_ACTOR.SIZE)) {
-            const ashActor = memory.read(addr(ashleyPtr), VS_ACTOR.SIZE);
-            const statsPtr = ashActor?.readUInt32LE(VS_ACTOR.STATS_PTR) ?? 0;
-            if (ashActor && validPtr(statsPtr, VS_STATS.HEADER_READ_BYTES)) {
-                const st = memory.read(addr(statsPtr), VS_STATS.HEADER_READ_BYTES);
-                if (st) {
-                    const entPtr =
-                        (entityPtrs?.readUInt32LE(0) ?? 0) ||
-                        ashActor.readUInt32LE(VS_ACTOR.ENTITY_PTR);
-                    ashley = {
-                        hp: Math.max(0, st.readInt16LE(VS_STATS.CURRENT_HP)),
-                        maxHp: Math.max(1, st.readInt16LE(VS_STATS.MAX_HP)),
-                        mp: Math.max(0, st.readInt16LE(VS_STATS.CURRENT_MP)),
-                        maxMp: Math.max(0, st.readInt16LE(VS_STATS.MAX_MP)),
-                        risk: st.readUInt16LE(VS_STATS.RISK),
-                        str: st.readUInt16LE(VS_STATS.TOTAL_STR),
-                        int: st.readUInt16LE(VS_STATS.TOTAL_INT),
-                        agl: st.readUInt16LE(VS_STATS.TOTAL_AGL),
-                        weaponDrawn: (ashActor.readInt32LE(VS_ACTOR.WEAPON_DRAWN) & 1) !== 0,
-                        weaponName: decodeVsString(st.data, VS_STATS.WEAPON_NAME, 24),
-                        weaponPp: st.readUInt16LE(VS_STATS.WEAPON_CUR_PP),
-                        weaponMaxPp: st.readUInt16LE(VS_STATS.WEAPON_MAX_PP),
-                        weaponDp: st.readUInt16LE(VS_STATS.WEAPON_CUR_DP),
-                        weaponMaxDp: st.readUInt16LE(VS_STATS.WEAPON_MAX_DP),
-                        position: readEntityPos(memory, entPtr),
-                    };
+            const actorPtrs = memory.read(addr(VS_ADDR.BATTLE_ACTORS), 16 * 4);
+            const entityPtrs = memory.read(addr(VS_ADDR.ENTITY_PTRS), 16 * 4);
+            const ashleyPtr = memory.read(addr(VS_ADDR.ASHLEY_ACTOR_PTR), 4)?.readUInt32LE(0);
+            if (!actorPtrs || !entityPtrs || ashleyPtr === undefined) return null;
+
+            if (roomLoaded === 1 && validPtr(ashleyPtr, VS_ACTOR.SIZE)) {
+                const ashActor = memory.read(addr(ashleyPtr), VS_ACTOR.SIZE);
+                const statsPtr = ashActor?.readUInt32LE(VS_ACTOR.STATS_PTR) ?? 0;
+                if (ashActor && validPtr(statsPtr, VS_STATS.HEADER_READ_BYTES)) {
+                    const st = memory.read(addr(statsPtr), VS_STATS.HEADER_READ_BYTES);
+                    if (st) {
+                        const entPtr =
+                            entityPtrs.readUInt32LE(0) || ashActor.readUInt32LE(VS_ACTOR.ENTITY_PTR);
+                        ashley = {
+                            hp: Math.max(0, st.readInt16LE(VS_STATS.CURRENT_HP)),
+                            maxHp: Math.max(1, st.readInt16LE(VS_STATS.MAX_HP)),
+                            mp: Math.max(0, st.readInt16LE(VS_STATS.CURRENT_MP)),
+                            maxMp: Math.max(0, st.readInt16LE(VS_STATS.MAX_MP)),
+                            risk: st.readUInt16LE(VS_STATS.RISK),
+                            str: st.readUInt16LE(VS_STATS.TOTAL_STR),
+                            int: st.readUInt16LE(VS_STATS.TOTAL_INT),
+                            agl: st.readUInt16LE(VS_STATS.TOTAL_AGL),
+                            weaponDrawn: (ashActor.readInt32LE(VS_ACTOR.WEAPON_DRAWN) & 1) !== 0,
+                            weaponName: decodeVsString(st.data, VS_STATS.WEAPON_NAME, 24),
+                            weaponPp: st.readUInt16LE(VS_STATS.WEAPON_CUR_PP),
+                            weaponMaxPp: st.readUInt16LE(VS_STATS.WEAPON_MAX_PP),
+                            weaponDp: st.readUInt16LE(VS_STATS.WEAPON_CUR_DP),
+                            weaponMaxDp: st.readUInt16LE(VS_STATS.WEAPON_MAX_DP),
+                            position: readEntityPos(memory, entPtr),
+                        };
+                    }
+                }
+            }
+
+            if (roomLoaded === 1) {
+                for (let slot = 1; slot < 16; slot++) {
+                    const aPtr = actorPtrs.readUInt32LE(slot * 4);
+                    if (!validPtr(aPtr, VS_ACTOR.SIZE)) continue;
+                    const aBuf = memory.read(addr(aPtr), VS_ACTOR.SIZE);
+                    if (!aBuf || aBuf.readUInt8(VS_ACTOR.DEFEATED) !== 0) continue;
+                    const role = aBuf.readUInt16LE(VS_ACTOR.ROLE);
+                    const ePtr =
+                        entityPtrs.readUInt32LE(slot * 4) || aBuf.readUInt32LE(VS_ACTOR.ENTITY_PTR);
+                    const pos = readEntityPos(memory, ePtr);
+                    if (!pos) continue;
+                    const stPtr = aBuf.readUInt32LE(VS_ACTOR.STATS_PTR);
+                    const stBuf = validPtr(stPtr, 0x24) ? memory.read(addr(stPtr), 0x24) : null;
+                    actors.push({
+                        slot,
+                        role,
+                        name: stBuf ? decodeVsString(stBuf.data, 0, 24) : 'Enemy',
+                        x: pos.x,
+                        y: pos.y,
+                        z: pos.z,
+                        facing: pos.facing,
+                        hp: stBuf ? Math.max(0, stBuf.readInt16LE(VS_STATS.CURRENT_HP)) : 0,
+                        maxHp: stBuf ? Math.max(0, stBuf.readInt16LE(VS_STATS.MAX_HP)) : 0,
+                    });
                 }
             }
         }
 
-        if (roomLoaded === 1 && actorPtrs && entityPtrs) {
-            for (let slot = 1; slot < 16; slot++) {
-                const aPtr = actorPtrs.readUInt32LE(slot * 4);
-                if (!validPtr(aPtr, VS_ACTOR.SIZE)) continue;
-                const aBuf = memory.read(addr(aPtr), VS_ACTOR.SIZE);
-                if (!aBuf || aBuf.readUInt8(VS_ACTOR.DEFEATED) !== 0) continue;
-                const role = aBuf.readUInt16LE(VS_ACTOR.ROLE);
-                const ePtr =
-                    entityPtrs.readUInt32LE(slot * 4) ||
-                    aBuf.readUInt32LE(VS_ACTOR.ENTITY_PTR);
-                const pos = readEntityPos(memory, ePtr);
-                if (!pos) continue;
-                const stPtr = aBuf.readUInt32LE(VS_ACTOR.STATS_PTR);
-                const stBuf = validPtr(stPtr, 0x24) ? memory.read(addr(stPtr), 0x24) : null;
-                actors.push({
-                    slot,
-                    role,
-                    name: stBuf ? decodeVsString(stBuf.data, 0, 24) : 'Enemy',
-                    x: pos.x,
-                    y: pos.y,
-                    z: pos.z,
-                    facing: pos.facing,
-                    hp: stBuf ? Math.max(0, stBuf.readInt16LE(VS_STATS.CURRENT_HP)) : 0,
-                    maxHp: stBuf ? Math.max(0, stBuf.readInt16LE(VS_STATS.MAX_HP)) : 0,
-                });
-            }
-        }
-    }
+        return {
+            slot0Sig,
+            inGame,
+            startState,
+            gameOverFlag,
+            battleMode,
+            roomLoaded,
+            zndId,
+            mapId,
+            sceneId,
+            mpdId,
+            playtimeMs,
+            maxChain,
+            roomsVisited,
+            chestsOpenedCount,
+            spellsLearned: learned.spellsLearned,
+            breakArtsLearned: learned.breakArtsLearned,
+            battleAbilitiesLearned: learned.battleAbilitiesLearned,
+            keysHeld: Array.from({ length: 8 }, (_, i) => keysBuf.readUInt8(i)),
+            sigilsHeld: Array.from({ length: 24 }, (_, i) => sigilsBuf.readUInt8(i)),
+            chestsOpened: Array.from({ length: CHEST_COUNT }, (_, i) => chestsBuf.readUInt8(i)),
+            killFlags: Array.from({ length: KILL_WORDS }, (_, i) => killBuf.readUInt32LE(4 * i)),
+            ashley,
+            actors,
+        };
+    });
 
-    const { spellsLearned, breakArtsLearned, battleAbilitiesLearned } =
-        countLearnedActions(memory);
-
-    return {
-        slot0Sig,
-        inGame,
-        startState,
-        gameOverFlag,
-        battleMode,
-        roomLoaded,
-        zndId,
-        mapId,
-        sceneId,
-        mpdId,
-        playtimeMs,
-        maxChain,
-        roomsVisited,
-        chestsOpenedCount,
-        spellsLearned,
-        breakArtsLearned,
-        battleAbilitiesLearned,
-        keysHeld: Array.from({ length: 8 }, (_, i) => keysBuf.readUInt8(i)),
-        sigilsHeld: Array.from({ length: 24 }, (_, i) => sigilsBuf.readUInt8(i)),
-        chestsOpened: Array.from({ length: CHEST_COUNT }, (_, i) => chestsBuf.readUInt8(i)),
-        killFlags: Array.from({ length: KILL_WORDS }, (_, i) => killBuf.readUInt32LE(4 * i)),
-        ashley,
-        actors,
-    };
+    return sampled?.value ?? null;
 }
 
 export const vsSource: GamePlugin = {

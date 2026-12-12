@@ -180,13 +180,22 @@ describe('tools/registry-specs.ts', () => {
         try {
             const ccSpec = readSpec(out, ccSource.gameId);
             expect([...ccSpec.capabilities].sort()).toEqual([...ccSource.capabilities].sort());
-            for (const discNumber of [1, 2] as const) {
-                for (let room = 0; room <= 559; room++) {
-                    const state = ccState(
-                        { ...BASE_CC_RAW, discNumber, loadedRoomId: room, targetRoomId: room },
-                        0,
-                    );
-                    expect(ccSpec.locations).toHaveProperty(state.locationId);
+            for (let room = 0; room <= 559; room++) {
+                const s1 = ccState(
+                    { ...BASE_CC_RAW, discNumber: 1, loadedRoomId: room, targetRoomId: room },
+                    0,
+                );
+                const s2 = ccState(
+                    { ...BASE_CC_RAW, discNumber: 2, loadedRoomId: room, targetRoomId: room },
+                    0,
+                );
+                if (room < 8 || room > 544) {
+                    expect(s1).toBeNull();
+                    expect(s2).toBeNull();
+                } else {
+                    expect(s1 !== null || s2 !== null, `room ${room}`).toBe(true);
+                    if (s1 !== null) expect(ccSpec.locations).toHaveProperty(s1.locationId);
+                    if (s2 !== null) expect(ccSpec.locations).toHaveProperty(s2.locationId);
                 }
             }
 
@@ -194,33 +203,41 @@ describe('tools/registry-specs.ts', () => {
             expect([...vsSpec.capabilities].sort()).toEqual([...vsSource.capabilities].sort());
             for (let sceneId = 0; sceneId <= 32; sceneId++) {
                 const state = vsState({ ...BASE_VS_RAW, sceneId }, 0);
-                expect(vsSpec.locations).toHaveProperty(state.locationId);
+                if (sceneId === 18 || sceneId > 30) {
+                    expect(state).toBeNull();
+                } else {
+                    expect(state).not.toBeNull();
+                    expect(vsSpec.locations).toHaveProperty(state!.locationId);
+                }
             }
             expect(vsSpec.locations).toHaveProperty(
-                vsState({ ...BASE_VS_RAW, slot0Sig: VS_SLOT0.ENDING_PRG }, 0).locationId,
+                vsState({ ...BASE_VS_RAW, slot0Sig: VS_SLOT0.ENDING_PRG }, 0)!.locationId,
             );
             expect(vsSpec.locations).toHaveProperty(
-                vsState({ ...BASE_VS_RAW, slot0Sig: VS_SLOT0.TITLE_PRG, inGame: 0 }, 0).locationId,
+                vsState({ ...BASE_VS_RAW, slot0Sig: VS_SLOT0.TITLE_PRG, inGame: 0 }, 0)!.locationId,
             );
 
             const lomSpec = readSpec(out, lomSource.gameId);
             expect([...lomSpec.capabilities].sort()).toEqual([...lomSource.capabilities].sort());
             for (let currentLand = 0; currentLand <= 64; currentLand++) {
                 const state = lomState({ ...BASE_LOM_RAW, currentLand }, 0);
-                expect(lomSpec.locations).toHaveProperty(state.locationId);
+                if (state !== null) {
+                    expect(lomSpec.locations).toHaveProperty(state.locationId);
+                }
             }
             for (const orchardScene of [22, 707, 776]) {
                 const state = lomState({ ...BASE_LOM_RAW, currentLand: 0, sceneId: orchardScene }, 0);
-                expect(lomSpec.locations).toHaveProperty(state.locationId);
+                expect(state).not.toBeNull();
+                expect(lomSpec.locations).toHaveProperty(state!.locationId);
             }
             expect(lomSpec.locations).toHaveProperty(
-                lomState({ ...BASE_LOM_RAW, primaryOverlay: LOM_OVERLAY_WMAP }, 0).locationId,
+                lomState({ ...BASE_LOM_RAW, primaryOverlay: LOM_OVERLAY_WMAP }, 0)!.locationId,
             );
             expect(lomSpec.locations).toHaveProperty(
-                lomState({ ...BASE_LOM_RAW, primaryOverlay: LOM_OVERLAY_TITLE }, 0).locationId,
+                lomState({ ...BASE_LOM_RAW, primaryOverlay: LOM_OVERLAY_TITLE }, 0)!.locationId,
             );
             expect(lomSpec.locations).toHaveProperty(
-                lomState({ ...BASE_LOM_RAW, gameState: 9, primaryOverlay: 0 }, 0).locationId,
+                lomState({ ...BASE_LOM_RAW, gameState: 9, primaryOverlay: 0 }, 0)!.locationId,
             );
         } finally {
             fs.rmSync(out, { recursive: true, force: true });

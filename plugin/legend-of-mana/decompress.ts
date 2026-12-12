@@ -4,11 +4,20 @@ import type { PsxDisc } from '../psx-iso.js';
 /*
  * Legend of Mana (US SLUS-01013) `0x01` RLE/delta/LZ byte-stream decompressor, US variable-width
  * dictionary text decoder, and `SKCDPOSE.DAT` BCD resource index reader.
- * Derived from `celophi/lom-decomp` (MIT License, credited in THIRD_PARTY_NOTICES.md).
+ * Ported and derived from `celophi/lom-decomp` (`tools/compression/decompress.py`, MIT License,
+ * credited in THIRD_PARTY_NOTICES.md).
  */
 
 export const CD_RES_FIELD_MAP_BASE = 180;
 export const CD_RES_FIELD_SCENE_BASE = 1548;
+
+function requireBytes(raw: Uint8Array, pos: number, needed: number, op: number): void {
+    if (pos + needed > raw.length) {
+        throw new Error(
+            `LoM 0x01 stream truncated at 0x${pos.toString(16)} for opcode 0x${op.toString(16)}`,
+        );
+    }
+}
 
 export function decompressLomStream(raw: Uint8Array): Uint8Array {
     if (raw.length === 0 || raw[0] !== 0x01) return raw;
@@ -17,17 +26,22 @@ export function decompressLomStream(raw: Uint8Array): Uint8Array {
 
     while (pos < raw.length) {
         const op = raw[pos];
-        if (op === undefined || op === 0xff) break;
+        if (op === undefined) break;
+        if (op === 0xff) {
+            return new Uint8Array(dst);
+        }
         if (op < 0xf0) {
-            pos += 1;
             const n = op + 1;
-            for (let i = 0; i < n && pos < raw.length; i++) {
+            requireBytes(raw, pos, 1 + n, op);
+            pos += 1;
+            for (let i = 0; i < n; i++) {
                 dst.push(raw[pos++] ?? 0);
             }
             continue;
         }
         switch (op) {
             case 0xf0: {
+                requireBytes(raw, pos, 2, op);
                 const p1 = raw[pos + 1] ?? 0;
                 pos += 2;
                 const n = (p1 & 0x0f) + 3;
@@ -36,6 +50,7 @@ export function decompressLomStream(raw: Uint8Array): Uint8Array {
                 break;
             }
             case 0xf1: {
+                requireBytes(raw, pos, 3, op);
                 const n = (raw[pos + 1] ?? 0) + 4;
                 const val = raw[pos + 2] ?? 0;
                 pos += 3;
@@ -43,6 +58,7 @@ export function decompressLomStream(raw: Uint8Array): Uint8Array {
                 break;
             }
             case 0xf2: {
+                requireBytes(raw, pos, 3, op);
                 const n = (raw[pos + 1] ?? 0) + 2;
                 const p1 = raw[pos + 2] ?? 0;
                 pos += 3;
@@ -54,6 +70,7 @@ export function decompressLomStream(raw: Uint8Array): Uint8Array {
                 break;
             }
             case 0xf3: {
+                requireBytes(raw, pos, 4, op);
                 const n = (raw[pos + 1] ?? 0) + 2;
                 const v0 = raw[pos + 2] ?? 0;
                 const v1 = raw[pos + 3] ?? 0;
@@ -62,6 +79,7 @@ export function decompressLomStream(raw: Uint8Array): Uint8Array {
                 break;
             }
             case 0xf4: {
+                requireBytes(raw, pos, 5, op);
                 const n = (raw[pos + 1] ?? 0) + 2;
                 const v0 = raw[pos + 2] ?? 0;
                 const v1 = raw[pos + 3] ?? 0;
@@ -71,30 +89,37 @@ export function decompressLomStream(raw: Uint8Array): Uint8Array {
                 break;
             }
             case 0xf5: {
+                requireBytes(raw, pos, 3, op);
                 const n = (raw[pos + 1] ?? 0) + 4;
                 const c0 = raw[pos + 2] ?? 0;
+                requireBytes(raw, pos, 3 + n, op);
                 pos += 3;
                 for (let i = 0; i < n; i++) dst.push(c0, raw[pos++] ?? 0);
                 break;
             }
             case 0xf6: {
+                requireBytes(raw, pos, 4, op);
                 const n = (raw[pos + 1] ?? 0) + 3;
                 const c0 = raw[pos + 2] ?? 0;
                 const c1 = raw[pos + 3] ?? 0;
+                requireBytes(raw, pos, 4 + n, op);
                 pos += 4;
                 for (let i = 0; i < n; i++) dst.push(c0, c1, raw[pos++] ?? 0);
                 break;
             }
             case 0xf7: {
+                requireBytes(raw, pos, 5, op);
                 const n = (raw[pos + 1] ?? 0) + 2;
                 const c0 = raw[pos + 2] ?? 0;
                 const c1 = raw[pos + 3] ?? 0;
                 const c2 = raw[pos + 4] ?? 0;
+                requireBytes(raw, pos, 5 + n, op);
                 pos += 5;
                 for (let i = 0; i < n; i++) dst.push(c0, c1, c2, raw[pos++] ?? 0);
                 break;
             }
             case 0xf8: {
+                requireBytes(raw, pos, 3, op);
                 const n = (raw[pos + 1] ?? 0) + 4;
                 let val = raw[pos + 2] ?? 0;
                 pos += 3;
@@ -105,6 +130,7 @@ export function decompressLomStream(raw: Uint8Array): Uint8Array {
                 break;
             }
             case 0xf9: {
+                requireBytes(raw, pos, 3, op);
                 const n = (raw[pos + 1] ?? 0) + 4;
                 let val = raw[pos + 2] ?? 0;
                 pos += 3;
@@ -115,6 +141,7 @@ export function decompressLomStream(raw: Uint8Array): Uint8Array {
                 break;
             }
             case 0xfa: {
+                requireBytes(raw, pos, 4, op);
                 const n = (raw[pos + 1] ?? 0) + 5;
                 let val = raw[pos + 2] ?? 0;
                 const step = raw[pos + 3] ?? 0;
@@ -126,6 +153,7 @@ export function decompressLomStream(raw: Uint8Array): Uint8Array {
                 break;
             }
             case 0xfb: {
+                requireBytes(raw, pos, 5, op);
                 const n = (raw[pos + 1] ?? 0) + 3;
                 let val = (raw[pos + 2] ?? 0) | ((raw[pos + 3] ?? 0) << 8);
                 const rawStep = raw[pos + 4] ?? 0;
@@ -138,12 +166,16 @@ export function decompressLomStream(raw: Uint8Array): Uint8Array {
                 break;
             }
             case 0xfc: {
+                requireBytes(raw, pos, 3, op);
                 const p1 = raw[pos + 1] ?? 0;
                 const b2 = raw[pos + 2] ?? 0;
                 pos += 3;
                 const n = (b2 >>> 4) + 4;
                 const off = p1 | ((b2 & 0x0f) << 8);
                 let t = dst.length - off;
+                if (t - 1 < 0) {
+                    throw new Error(`LoM 0xFC LZ back-reference underflow (off=${off}, len=${dst.length})`);
+                }
                 for (let i = 0; i < n; i++) {
                     dst.push(dst[t - 1] ?? 0);
                     t += 1;
@@ -151,10 +183,14 @@ export function decompressLomStream(raw: Uint8Array): Uint8Array {
                 break;
             }
             case 0xfd: {
+                requireBytes(raw, pos, 3, op);
                 const off = raw[pos + 1] ?? 0;
                 const n = (raw[pos + 2] ?? 0) + 0x14;
                 pos += 3;
                 let t = dst.length - off;
+                if (t - 1 < 0) {
+                    throw new Error(`LoM 0xFD LZ back-reference underflow (off=${off}, len=${dst.length})`);
+                }
                 for (let i = 0; i < n; i++) {
                     dst.push(dst[t - 1] ?? 0);
                     t += 1;
@@ -162,11 +198,15 @@ export function decompressLomStream(raw: Uint8Array): Uint8Array {
                 break;
             }
             case 0xfe: {
+                requireBytes(raw, pos, 2, op);
                 const p1 = raw[pos + 1] ?? 0;
                 pos += 2;
                 const n = (p1 & 0x0f) + 3;
                 const off = (p1 & 0xf0) >>> 1;
                 let t = dst.length - off;
+                if (t - 8 < 0) {
+                    throw new Error(`LoM 0xFE LZ back-reference underflow (off=${off + 8}, len=${dst.length})`);
+                }
                 for (let i = 0; i < n; i++) {
                     dst.push(dst[t - 8] ?? 0);
                     t += 1;
@@ -174,11 +214,10 @@ export function decompressLomStream(raw: Uint8Array): Uint8Array {
                 break;
             }
             default:
-                pos += 1;
-                break;
+                throw new Error(`LoM unknown compression opcode 0x${op.toString(16)}`);
         }
     }
-    return new Uint8Array(dst);
+    throw new Error('LoM 0x01 compressed stream ended without 0xFF terminator');
 }
 
 const US_DICT_SINGLE: Readonly<Record<number, string>> = {

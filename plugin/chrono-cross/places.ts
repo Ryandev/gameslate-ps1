@@ -34,7 +34,7 @@ export const CC_MAP_LOCATIONS: readonly CcLocationSpec[] = [
     {
         id: 'arni-village',
         name: 'Arni Village',
-        rooms: range(27, 49),
+        rooms: [...range(27, 36), ...range(39, 49)],
     },
     {
         id: 'lizard-rock',
@@ -134,13 +134,12 @@ export const CC_MAP_LOCATIONS: readonly CcLocationSpec[] = [
     {
         id: 'opassa-beach-home',
         name: 'Opassa Beach (Home World)',
-        rooms: [410],
-        disc: 1,
+        rooms: [37],
     },
     {
         id: 'opassa-beach-another',
         name: 'Opassa Beach (Another World)',
-        rooms: [411],
+        rooms: [38],
     },
     {
         id: 'earth-dragon-isle',
@@ -175,13 +174,13 @@ export const CC_MAP_LOCATIONS: readonly CcLocationSpec[] = [
     {
         id: 'the-dead-sea',
         name: 'The Dead Sea',
-        rooms: [...range(458, 473), 538],
+        rooms: [410, ...range(458, 473), 538],
         disc: 1,
     },
     {
         id: 'sea-of-eden',
         name: 'Sea of Eden',
-        rooms: range(474, 476),
+        rooms: [411, ...range(474, 476)],
         disc: 2,
     },
     {
@@ -235,13 +234,19 @@ for (const loc of CC_MAP_LOCATIONS) {
         if (loc.disc !== 1) DISC2_ROOMS.set(r, loc);
     }
 }
-/* Room 477 (`crn_b01i`, Chronopolis entrance) is present on Disc 1 for flashback scenes too */
+/* Room 477 (Chronopolis entrance) and Room 411 (Sea of Eden outer barrier) exist on Disc 1 too */
 const CHRONOPOLIS_SPEC = CC_MAP_LOCATIONS.find(l => l.id === 'chronopolis');
 if (CHRONOPOLIS_SPEC) DISC1_ROOMS.set(477, CHRONOPOLIS_SPEC);
+const SEA_OF_EDEN_SPEC = CC_MAP_LOCATIONS.find(l => l.id === 'sea-of-eden');
+if (SEA_OF_EDEN_SPEC) DISC1_ROOMS.set(411, SEA_OF_EDEN_SPEC);
 
-/** Resolves `(roomId, discNumber)` to a registered Chrono Cross `locationId`. */
-export function locationIdForRoom(roomId: number, discNumber: number): string {
-    if (isAttractDemoRoom(roomId) || roomId < 8 || roomId > 544) return 'menus';
+/**
+ * Resolves `(roomId, discNumber)` to a registered Chrono Cross `locationId`, or `null` when
+ * `roomId` is outside the valid room table (`8..544`) or unmapped.
+ */
+export function locationIdForRoom(roomId: number, discNumber: 1 | 2): string | null {
+    if (roomId < 8 || roomId > 544) return null;
+    if (isAttractDemoRoom(roomId)) return 'menus';
     if (roomId === 8) return 'opening';
     if (roomId === 533) return 'cutscene';
     if (roomId === 9 || (roomId >= 539 && roomId <= 544)) return 'ending';
@@ -251,8 +256,13 @@ export function locationIdForRoom(roomId: number, discNumber: number): string {
     if (hit) return hit.id;
 
     /* Disc-reused NG+ ending slots (`fin_*` at 488..505 on Disc 1, 459..471 on Disc 2) */
-    if (roomId >= 458 && roomId <= 530) return 'ending';
-    return 'cutscene';
+    if (
+        (discNumber === 1 && roomId >= 478 && roomId <= 530) ||
+        (discNumber === 2 && roomId >= 458 && roomId <= 473)
+    ) {
+        return 'ending';
+    }
+    return null;
 }
 
 export function locationNameOf(locationId: string): string {

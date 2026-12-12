@@ -84,14 +84,22 @@ function seedReadyHero(psx: FakePsx): void {
     }
 }
 
+function mustState(psx: FakePsx, asOf: number) {
+    const raw = readLomRaw(psx.memory);
+    if (!raw) throw new Error('expected readLomRaw sample');
+    const state = lomState(raw, asOf);
+    if (!state) throw new Error('expected lomState');
+    return state;
+}
+
 describe('Legend of Mana RAM reader & phase gating', () => {
     it('gates BIOS boot, CHECKPS splash, Title Screen, OPEN.STR attract FMV, and CLOAD browser', () => {
         const psx = consolePsx(LOM_US_BUILD);
-        expect(lomState(readLomRaw(psx.memory)!, 100).phase).toBe('loading');
+        expect(mustState(psx, 100).phase).toBe('loading');
 
         seedReadyHero(psx);
         psx.writeU32(LOM_ADDR_PRIMARY_OVERLAY, LOM_OVERLAY_CHECKPS);
-        expect(lomState(readLomRaw(psx.memory)!, 100)).toMatchObject({
+        expect(mustState(psx, 100)).toMatchObject({
             phase: 'loading',
             locationId: 'menus',
             counters: {},
@@ -100,7 +108,7 @@ describe('Legend of Mana RAM reader & phase gating', () => {
         /* OPEN.STR title-idle attract FMV (`g_game_state == 8`) */
         psx.writeU32(LOM_ADDR_PRIMARY_OVERLAY, LOM_OVERLAY_TITLE);
         psx.write(LOM_ADDR_GAME_STATE, 4, 8);
-        expect(lomState(readLomRaw(psx.memory)!, 100)).toMatchObject({
+        expect(mustState(psx, 100)).toMatchObject({
             phase: 'title',
             locationId: 'menus',
             counters: {},
@@ -109,7 +117,7 @@ describe('Legend of Mana RAM reader & phase gating', () => {
         /* CLOAD memory card browser from Title before FIELD.BIN loads */
         psx.write(LOM_ADDR_GAME_STATE, 4, 7);
         psx.writeU32(LOM_ADDR_SECONDARY_OVERLAY, LOM_OVERLAY_CLOAD);
-        expect(lomState(readLomRaw(psx.memory)!, 100)).toMatchObject({
+        expect(mustState(psx, 100)).toMatchObject({
             phase: 'title',
             locationId: 'menus',
         });
@@ -122,7 +130,7 @@ describe('Legend of Mana RAM reader & phase gating', () => {
         psx.write(LOM_ADDR_GAME_STATE, 4, 9);
         psx.writeU32(LOM_ADDR_SECONDARY_OVERLAY, LOM_OVERLAY_MOVIE);
         psx.writeU32(LOM_ADDR_PRIMARY_OVERLAY, LOM_OVERLAY_FIELD);
-        const opening = lomState(readLomRaw(psx.memory)!, 200);
+        const opening = mustState(psx, 200);
         expect(opening.phase).toBe('in_stage');
         expect(opening.locationId).toBe('home');
         expect(opening.position).toEqual({
@@ -134,12 +142,13 @@ describe('Legend of Mana RAM reader & phase gating', () => {
         });
         expect(opening.counters?.hp).toBe(140);
         expect(opening.counters?.maxHp).toBe(185);
+        expect(opening.counters?.stGauge).toBe(100);
 
         /* Post-Continue load into FIELD.BIN (`gameState` stays 7 until first exit to World Map!) */
         psx.write(LOM_ADDR_GAME_STATE, 4, 7);
         psx.write(LOM_ADDR_CURRENT_LAND, 2, 1); // Domina
         psx.writeU32(LOM_ADDR_FIELD_ENTRY_SCENE, 36);
-        const loaded = lomState(readLomRaw(psx.memory)!, 300);
+        const loaded = mustState(psx, 300);
         expect(loaded.phase).toBe('in_stage');
         expect(loaded.locationId).toBe('domina');
         expect(loaded.position?.roomId).toBe(36);
@@ -147,7 +156,7 @@ describe('Legend of Mana RAM reader & phase gating', () => {
         /* Orchard scenes (22, 707, 776) resolve to 'orchard' even when currentLand == 0 */
         psx.write(LOM_ADDR_CURRENT_LAND, 2, 0);
         psx.writeU32(LOM_ADDR_FIELD_ENTRY_SCENE, 707);
-        expect(lomState(readLomRaw(psx.memory)!, 350).locationId).toBe('orchard');
+        expect(mustState(psx, 350).locationId).toBe('orchard');
     });
 
     it('tracks World Map cursor, 26 Artifacts (incl. Lucemia slot 33), 68 Events, companions, and combat monsters', () => {
@@ -182,15 +191,18 @@ describe('Legend of Mana RAM reader & phase gating', () => {
         psx.writeU32(LOM_ADDR_PRIMARY_OVERLAY, LOM_OVERLAY_WMAP);
         psx.write(LOM_ADDR_WMAP_CURSOR_COL, 4, 3);
         psx.write(LOM_ADDR_WMAP_CURSOR_ROW, 4, 2);
-        const wmapState = lomState(readLomRaw(psx.memory)!, 400);
-        expect(wmapState.locationId).toBe('world-map');
-        expect(wmapState.position).toEqual({ x: 350, y: 0, z: 350, headingDeg: 0 });
-        expect(wmapState.inventory).toEqual([
+        const wmapState = mustState(psx, 400);
+        /* Off the field (WMAP.BIN), live current HP is omitted rather than fabricated from maxHp */
+        expect(wmapState?.locationId).toBe('world-map');
+        expect(wmapState?.position).toEqual({ x: 350, y: 0, z: 350, headingDeg: 0 });
+        expect(wmapState?.counters?.hp).toBeUndefined();
+        expect(wmapState?.inventory).toEqual([
             'artifact_mailbox',
             'artifact_colorblocks',
             'artifact_brooch_of_love',
         ]);
-        expect(wmapState.counters).toMatchObject({
+        expect(wmapState?.counters).toMatchObject({
+            maxHp: 185,
             landsPlaced: 2,
             artifactsObtained: 3,
             artifactsInBag: 1,
@@ -200,11 +212,11 @@ describe('Legend of Mana RAM reader & phase gating', () => {
             cactusDiaries: 1,
             techniquesLearned: 3,
             abilitiesLearned: 2,
-            guestHp: 210,
-            companionHp: 130,
+            guestMaxHp: 210,
+            companionMaxHp: 130,
         });
-        expect(wmapState.flags.event_done_00).toBe(true);
-        expect(wmapState.flags.event_active_01).toBe(true);
+        expect(wmapState?.flags.event_done_00).toBe(true);
+        expect(wmapState?.flags.event_active_01).toBe(true);
 
         /* Switch back to FIELD.BIN in an active Boss Battle with a named monster in slot 3 */
         psx.writeU32(LOM_ADDR_PRIMARY_OVERLAY, LOM_OVERLAY_FIELD);
@@ -222,7 +234,7 @@ describe('Legend of Mana RAM reader & phase gating', () => {
         psx.writeU32(s3 + 0x08, 0x80000000); // boss bit 31
         psx.writeU32(s3 + 0x64, labelAddr);
 
-        const battleState = lomState(readLomRaw(psx.memory)!, 500);
+        const battleState = mustState(psx, 500);
         expect(battleState.flags.inBattle).toBe(true);
         expect(battleState.enemies).toEqual([
             {
@@ -240,7 +252,7 @@ describe('Legend of Mana RAM reader & phase gating', () => {
 
         /* Shop / Forge modal pauses field exploration */
         psx.write(LOM_ADDR_FIELD_MODAL_STATE, 4, 2); // GOSUB (Forge)
-        expect(lomState(readLomRaw(psx.memory)!, 600).phase).toBe('paused');
+        expect(mustState(psx, 600).phase).toBe('paused');
 
         /* Pack statusStrip and describeState render concise, accurate summaries */
         const strip = lomPack.ui?.statusStrip?.(battleState);

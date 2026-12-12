@@ -115,9 +115,20 @@ type ClassifiedMode =
     | { phase: 'paused'; inGame: true; inBattle: false }
     | { phase: 'in_stage'; inGame: true; inBattle: boolean };
 
-function classifyMode(raw: CcRaw): ClassifiedMode {
+function activeFieldRoomOf(raw: CcRaw): number {
+    if (raw.loadedRoomId > 0 && raw.loadedRoomId !== 0xffff) {
+        return raw.loadedRoomId;
+    }
+    const scriptRoom = (raw.scriptVars[6] ?? 0) | ((raw.scriptVars[7] ?? 0) << 8);
+    if (scriptRoom > 0 && scriptRoom !== 0xffff) {
+        return scriptRoom;
+    }
+    return raw.targetRoomId;
+}
+
+function classifyMode(raw: CcRaw): ClassifiedMode | null {
     const masterHigh = (raw.masterMode >>> 4) & 0x0f;
-    if (raw.overlayTag === OVERLAY.BOOT || masterHigh === 0) {
+    if (raw.overlayTag === OVERLAY.BOOT || raw.overlayTag === OVERLAY.MIYATEST || masterHigh === 0) {
         return { phase: 'loading', inGame: false };
     }
     if (
@@ -127,7 +138,11 @@ function classifyMode(raw: CcRaw): ClassifiedMode {
     ) {
         return { phase: 'title', inGame: false };
     }
-    if (raw.overlayTag === OVERLAY.FIELD && isAttractDemoRoom(raw.targetRoomId)) {
+    /* Opening movie (room 8) and Title attract demos (rooms 10..21) run inside `field.prg` */
+    if (
+        raw.overlayTag === OVERLAY.FIELD &&
+        (raw.targetRoomId === 8 || isAttractDemoRoom(raw.targetRoomId))
+    ) {
         return { phase: 'title', inGame: false };
     }
     if (
@@ -142,16 +157,24 @@ function classifyMode(raw: CcRaw): ClassifiedMode {
         return { phase: 'paused', inGame: true, inBattle: false };
     }
     if (raw.overlayTag === OVERLAY.FIELD) {
-        if (
-            raw.roomFilesReady === 0 ||
-            raw.fieldExitCode !== 0 ||
-            raw.loadedRoomId !== raw.targetRoomId
-        ) {
+        /*
+         * Per `SLUS_010.41` `0x8001ABFC..0x8001AC48` and `field.prg` `0x800A5590..0x800A5594`:
+         * - `0x8007E6A8` (`loadedRoomId`) holds the streaming room ID while CD I/O is in flight
+         *   and resets to `0xFFFF` once unpacked (unit-test fixtures may also set `loaded == target`
+         *   with `roomFilesReady == 1`).
+         * - `0x8007E7B8` (`roomFilesReady`) is `0` when idle/ready and non-zero while CD I/O runs
+         *   (unless `loadedRoomId === targetRoomId` in legacy fixtures).
+         */
+        const legacyReady = raw.roomFilesReady === 1 && raw.loadedRoomId === raw.targetRoomId;
+        const hwIdleReady =
+            raw.roomFilesReady === 0 &&
+            (raw.loadedRoomId === 0xffff || raw.loadedRoomId === raw.targetRoomId);
+        if (raw.fieldExitCode !== 0 || (!legacyReady && !hwIdleReady)) {
             return { phase: 'loading', inGame: true, inBattle: false };
         }
         return { phase: 'in_stage', inGame: true, inBattle: false };
     }
-    return { phase: 'loading', inGame: false };
+    return null;
 }
 
 const isBitSet64 = (lo: number, hi: number, bitIndex: number): boolean =>
@@ -160,11 +183,14 @@ const isBitSet64 = (lo: number, hi: number, bitIndex: number): boolean =>
 const facingToDeg = (facing: number): number =>
     ((facing & ANGLE_MASK) * 360) / ANGLE_UNITS;
 
-function resolveFieldActors(raw: CcRaw): {
+function resolveFieldActors(
+    raw: CcRaw,
+    activeRoom: number,
+): {
     position: GameState['position'];
-    npcs: EnemyActor[];
+    npcs: EnemyActor[] | undefined;
 } {
-    if (!raw.field) return { position: null, npcs: [] };
+    if (!raw.field) return { position: null, npcs: undefined };
     const { controlledEntity, partyEntityIdx, entities } = raw.field;
     const leaderIdx =
         controlledEntity !== FIELD_ENTITY.NO_CONTROLLED && controlledEntity < entities.length
@@ -177,7 +203,7 @@ function resolveFieldActors(raw: CcRaw): {
               y: playerEnt.y,
               z: playerEnt.z,
               headingDeg: facingToDeg(playerEnt.facing),
-              roomId: raw.loadedRoomId,
+              roomId: activeRoom,
           }
         : null;
 
@@ -203,7 +229,7 @@ function resolveFieldActors(raw: CcRaw): {
             y: ent.y,
             z: ent.z,
             headingDeg: facingToDeg(ent.facing),
-            roomId: raw.loadedRoomId,
+            roomId: activeRoom,
         }));
     return { position, npcs };
 }
@@ -269,23 +295,26 @@ function partyStatsOf(
     raw: CcRaw,
     partyIndex: 0 | 1 | 2,
     inBattle: boolean,
-): { charStat: RawCharStat; hp: number; maxHp: number } | null {
+): { charStat: RawCharStat; hp: number | null; maxHp: number | null } | null {
     const charSlot = raw.activeParty[partyIndex];
     if (charSlot === undefined || charSlot === EMPTY_PARTY_SLOT) return null;
     const charStat = raw.chars[charSlot];
     if (!charStat) return null;
-    if (inBattle && raw.battle) {
-        const live = raw.battle.combatants.find(c => c.slot === partyIndex);
+    if (inBattle) {
+        const live = raw.battle?.combatants.find(c => c.slot === partyIndex);
         if (live && live.maxHp > 0) {
             return { charStat, hp: Math.max(0, live.hp), maxHp: live.maxHp };
         }
+        /* In battle without a live combatant table, never present stale saved HP as live HP */
+        return { charStat, hp: null, maxHp: null };
     }
     return { charStat, hp: charStat.hp, maxHp: charStat.maxHp };
 }
 
-/** Pure decoder: turns one sampled `CcRaw` snapshot into a validated `GameState`. */
-export function ccState(raw: CcRaw, asOf: number): GameState {
+/** Pure decoder: turns one sampled `CcRaw` snapshot into a validated `GameState`, or `null` on invalid state. */
+export function ccState(raw: CcRaw, asOf: number): GameState | null {
     const mode = classifyMode(raw);
+    if (!mode) return null;
     if (!mode.inGame) {
         return {
             phase: mode.phase,
@@ -298,18 +327,34 @@ export function ccState(raw: CcRaw, asOf: number): GameState {
         };
     }
 
+    if (
+        raw.starsTotal > 99 ||
+        raw.starsAvailable > raw.starsTotal ||
+        raw.gold > 99_999_999 ||
+        raw.scenario > 500
+    ) {
+        return null;
+    }
+
     const activeRoom =
-        mode.phase === 'loading' ? raw.targetRoomId : raw.loadedRoomId;
+        mode.phase === 'loading' ? raw.targetRoomId : activeFieldRoomOf(raw);
     const locationId = locationIdForRoom(activeRoom, raw.discNumber);
+    if (locationId === null) return null;
+
     const { position, npcs } =
         mode.phase === 'in_stage' && !mode.inBattle
-            ? resolveFieldActors(raw)
-            : { position: null, npcs: [] };
+            ? resolveFieldActors(raw, activeRoom)
+            : { position: null, npcs: undefined };
 
     const { inventory, itemCounters, recruitedCount } = buildInventoryAndCounts(raw);
     const p1 = partyStatsOf(raw, 0, mode.inBattle);
     const p2 = partyStatsOf(raw, 1, mode.inBattle);
     const p3 = partyStatsOf(raw, 2, mode.inBattle);
+    for (const p of [p1, p2, p3]) {
+        if (p && p.hp !== null && p.maxHp !== null && (p.maxHp > 9999 || p.hp > p.maxHp)) {
+            return null;
+        }
+    }
 
     const battleEnemies =
         mode.inBattle && raw.battle
@@ -332,8 +377,10 @@ export function ccState(raw: CcRaw, asOf: number): GameState {
     };
 
     if (p1) {
-        counters.hp = p1.hp;
-        counters.maxHp = p1.maxHp;
+        if (p1.hp !== null && p1.maxHp !== null) {
+            counters.hp = p1.hp;
+            counters.maxHp = p1.maxHp;
+        }
         counters.str = p1.charStat.str;
         counters.res = p1.charStat.res;
         counters.dex = p1.charStat.dex;
@@ -345,15 +392,19 @@ export function ccState(raw: CcRaw, asOf: number): GameState {
         counters.party1Armor = p1.charStat.armorId;
     }
     if (p2) {
-        counters.p2Hp = p2.hp;
-        counters.p2MaxHp = p2.maxHp;
+        if (p2.hp !== null && p2.maxHp !== null) {
+            counters.p2Hp = p2.hp;
+            counters.p2MaxHp = p2.maxHp;
+        }
         counters.p2Str = p2.charStat.str;
         counters.p2Mag = p2.charStat.mag;
         counters.party2Slot = p2.charStat.slot;
     }
     if (p3) {
-        counters.p3Hp = p3.hp;
-        counters.p3MaxHp = p3.maxHp;
+        if (p3.hp !== null && p3.maxHp !== null) {
+            counters.p3Hp = p3.hp;
+            counters.p3MaxHp = p3.maxHp;
+        }
         counters.p3Str = p3.charStat.str;
         counters.p3Mag = p3.charStat.mag;
         counters.party3Slot = p3.charStat.slot;
@@ -377,7 +428,7 @@ export function ccState(raw: CcRaw, asOf: number): GameState {
         provenance: { source: 'ram', asOf },
         locationId,
         position,
-        ...(mode.phase === 'in_stage' && !mode.inBattle ? { npcs } : {}),
+        ...(mode.phase === 'in_stage' && !mode.inBattle && npcs !== undefined ? { npcs } : {}),
         inventory,
         objectives: {},
         flags: {
@@ -593,29 +644,58 @@ export function readCcRaw(memory: GameMemory): CcRaw | null {
 
         const screenSubmode = subDisc.readUInt8(0);
         const rawDisc = subDisc.readUInt8(1);
-        const discNumber: 1 | 2 =
-            rawDisc === 2 || memory.buildId === CC_US_CD2_BUILD ? 2 : 1;
+        const preGameMode =
+            overlayTag === OVERLAY.BOOT ||
+            overlayTag === OVERLAY.MIYATEST ||
+            overlayTag === OVERLAY.TITLE ||
+            screenSubmode === SUBMODE.TITLE ||
+            ((masterMode >>> 4) & 0x0f) === 0 ||
+            ((masterMode >>> 4) & 0x0f) === 5 ||
+            (overlayTag === OVERLAY.FIELD &&
+                (targetRoom === 8 || isAttractDemoRoom(targetRoom)));
+        let discNumber: 1 | 2;
+        if (rawDisc === 1 || rawDisc === 2) {
+            discNumber = rawDisc;
+        } else if (rawDisc === 0 && memory.buildId === CC_US_CD2_BUILD) {
+            discNumber = 2;
+        } else if (rawDisc === 0 && preGameMode) {
+            discNumber = 1;
+        } else {
+            return null;
+        }
 
-        const menuOverlayTag =
-            screenSubmode === SUBMODE.MENU
-                ? (memory.read(addr(ADDR.MENU_OVERLAY_TAG), 4)?.readUInt32LE(0) ?? 0)
-                : 0;
+        let menuOverlayTag = 0;
+        if (screenSubmode === SUBMODE.MENU) {
+            const rawMenuTag = memory.read(addr(ADDR.MENU_OVERLAY_TAG), 4)?.readUInt32LE(0);
+            if (rawMenuTag === undefined) return null;
+            menuOverlayTag = rawMenuTag;
+        }
 
         let fieldGflags = 0;
         let dialogOpen = false;
         let field: CcRaw['field'] = null;
         if (overlayTag === OVERLAY.FIELD) {
-            fieldGflags = memory.read(addr(ADDR.FIELD_GFLAGS), 4)?.readUInt32LE(0) ?? 0;
-            const dlg = memory.read(addr(ADDR.FIELD_DIALOG_OPEN), 4)?.readUInt32LE(0) ?? 0;
+            const rawGflags = memory.read(addr(ADDR.FIELD_GFLAGS), 4)?.readUInt32LE(0);
+            const dlg = memory.read(addr(ADDR.FIELD_DIALOG_OPEN), 4)?.readUInt32LE(0);
+            if (rawGflags === undefined || dlg === undefined) return null;
+            fieldGflags = rawGflags;
             dialogOpen = dlg !== 0;
-            if (roomReady === 1 && fieldExit === 0 && !isAttractDemoRoom(targetRoom)) {
+            const readyInField =
+                fieldExit === 0 &&
+                targetRoom !== 8 &&
+                !isAttractDemoRoom(targetRoom) &&
+                ((roomReady === 1 && loadedRoom === targetRoom) ||
+                    (roomReady === 0 && (loadedRoom === 0xffff || loadedRoom === targetRoom)));
+            if (readyInField) {
                 field = readFieldEntities(memory);
             }
         }
 
         const battle = overlayTag === OVERLAY.BATTLE ? readBattleState(memory) : null;
         const scriptVarsAddr =
-            overlayTag === OVERLAY.FIELD && !isAttractDemoRoom(targetRoom)
+            overlayTag === OVERLAY.FIELD &&
+            targetRoom !== 8 &&
+            !isAttractDemoRoom(targetRoom)
                 ? ADDR.FIELD_SCRIPT_VARS
                 : ADDR.SCENARIO;
         const scriptVarsBuf = memory.read(addr(scriptVarsAddr), SCRIPT_VARS_BYTES);

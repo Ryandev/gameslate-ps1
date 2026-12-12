@@ -193,10 +193,14 @@ function buildLomStatusStrip(state: GameState): StatusStripView | null {
         : state.locationId === 'world-map'
           ? 'Land Make'
           : `Lands ${c.landsPlaced ?? 0}/26`;
+    const hpSegment =
+        c.hp !== undefined
+            ? `HP ${c.hp}/${c.maxHp ?? '?'}`
+            : `Max HP ${c.maxHp ?? '?'}`;
     return {
         label: lomLocationName(state.locationId),
-        detail: `Lv ${c.level ?? '?'} · HP ${c.hp ?? '?'}/${c.maxHp ?? '?'} · Events ${c.eventsCompleted ?? 0}/68`,
-        detailShort: `HP ${c.hp ?? '?'} · Lv ${c.level ?? '?'}`,
+        detail: `Lv ${c.level ?? '?'} · ${hpSegment} · Events ${c.eventsCompleted ?? 0}/68`,
+        detailShort: c.hp !== undefined ? `HP ${c.hp} · Lv ${c.level ?? '?'}` : `Lv ${c.level ?? '?'}`,
         right,
         tone:
             c.hp !== undefined && c.maxHp !== undefined && c.maxHp > 0 && c.hp * 4 <= c.maxHp
@@ -239,9 +243,14 @@ export const lomPack: GamePack = {
             ev => ev.fallbackTitle,
         );
 
+        const hpFact =
+            c.hp !== undefined
+                ? `HP ${c.hp}/${c.maxHp ?? '?'}`
+                : `Max HP ${c.maxHp ?? '?'}`;
+
         return [
             `in ${lomLocationName(state.locationId)}${state.position?.roomId !== undefined ? ` (scene ${state.position.roomId})` : ''}${state.flags.inBattle ? ', in battle' : ''}`,
-            `Hero Lv ${c.level ?? '?'}, HP ${c.hp ?? '?'}/${c.maxHp ?? '?'}, ST ${c.stGauge ?? 0}%, Weapon Power ${c.weaponPower ?? '?'}, Lucre ${c.lucre ?? 0}`,
+            `Hero Lv ${c.level ?? '?'}, ${hpFact}, ST ${c.stGauge ?? 0}%, Weapon Power ${c.weaponPower ?? '?'}, Lucre ${c.lucre ?? 0}`,
             `${c.landsPlaced ?? 0}/26 Lands placed, ${c.eventsCompleted ?? 0}/68 Events completed (${c.eventsActive ?? 0} active), ${c.cactusDiaries ?? 0}/70 Cactus Diaries, ${c.techniquesLearned ?? 0} techniques & ${c.abilitiesLearned ?? 0} abilities learned`,
             ...(unplacedArtifacts.length > 0
                 ? [`unplaced Artifacts in bag: ${unplacedArtifacts.join(', ')}`]

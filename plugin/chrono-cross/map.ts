@@ -179,7 +179,10 @@ function roomLandmarks(
         if (coveredWorldCoords.has(`${door.position[0]}:${door.position[2]}`)) return;
         const destLocId = locationIdForRoom(door.destRoom, discNumber);
         const label =
-            destLocId === locationId
+            destLocId === null ||
+            destLocId === locationId ||
+            destLocId === 'cutscene' ||
+            destLocId === 'menus'
                 ? `To Room ${door.destRoom}`
                 : `To ${locationNameOf(destLocId)}`;
         pins.push({
@@ -191,18 +194,24 @@ function roomLandmarks(
     });
 
     (room.chests ?? []).forEach((chest, idx) => {
+        const baseLabel = resolveChestLabel(chest, lootNames);
+        const tracked = chest.byteIndex !== null && chest.mask !== null;
         pins.push({
             id: `chest_r${room.roomId}_${idx}`,
-            label: resolveChestLabel(chest, lootNames),
+            label: tracked ? baseLabel : `${baseLabel} (untracked)`,
             world: chest.position,
             kind: 'poi',
-            collectedBy: {
-                bit: {
-                    set: 'scriptVars',
-                    index: chest.byteIndex,
-                    mask: chest.mask,
-                },
-            },
+            ...(chest.byteIndex !== null && chest.mask !== null
+                ? {
+                      collectedBy: {
+                          bit: {
+                              set: 'scriptVars',
+                              index: chest.byteIndex,
+                              mask: chest.mask,
+                          },
+                      },
+                  }
+                : {}),
         });
     });
 

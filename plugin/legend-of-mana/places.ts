@@ -81,11 +81,11 @@ export function lomLandBySceneCode(code: string): LomLandSpec | null {
     return PREFIX_TO_PLACE.get(prefix) ?? null;
 }
 
-export function lomResolveFieldLocation(landId: number, sceneId: number): string {
+export function lomResolveFieldLocation(landId: number, sceneId: number): string | null {
     if (ORCHARD_SCENE_IDS.has(sceneId)) return 'orchard';
     const override = STORY_LAND_OVERRIDES[landId];
     if (override) return override;
-    return LAND_ID_TO_PLACE.get(landId)?.id ?? 'cutscene';
+    return LAND_ID_TO_PLACE.get(landId)?.id ?? null;
 }
 
 export function lomLocationName(locationId: string): string {

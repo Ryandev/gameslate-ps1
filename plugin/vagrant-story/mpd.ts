@@ -76,7 +76,8 @@ export function readVsZoneMapLookup(exeBytes: Uint8Array): VsZoneMapLookup {
     for (let locId = 0; locId < 512; locId++) {
         const znd = exeBytes[VS_EXE_ZONE_MAP_FILE_OFFSET + 2 * locId] ?? 0;
         const mpd = exeBytes[VS_EXE_ZONE_MAP_FILE_OFFSET + 2 * locId + 1] ?? 0;
-        if (znd === 0 && mpd === 0 && locId > 0) continue;
+        /* `znd === 0` entries are non-room cutscene/dummy sentinels (`ZONE000.ZND`) */
+        if (znd === 0) continue;
         const key = (znd << 8) | mpd;
         if (!map.has(key)) {
             map.set(key, locId);
@@ -217,14 +218,14 @@ function extractWalkableTiles(
     wallSegments: Array<readonly [Vec3, Vec3]>;
 } {
     if (colSec.length < 8) {
-        return { width: 0, height: 0, lowerTiles: [], upperTiles: [], wallSegments: [] };
+        throw new Error(`Vagrant Story MPD collisionMapSection truncated (${colSec.length} < 8 B)`);
     }
     const colView = new DataView(colSec.buffer, colSec.byteOffset, colSec.byteLength);
     const width = colView.getInt16(0, true);
     const height = colView.getInt16(2, true);
     const numBlocks = colView.getInt16(6, true);
     if (width <= 0 || height <= 0 || width > 64 || height > 64) {
-        return { width: 0, height: 0, lowerTiles: [], upperTiles: [], wallSegments: [] };
+        throw new Error(`Vagrant Story MPD invalid tile dimensions ${width}x${height}`);
     }
 
     const tileView = new DataView(tileSec.buffer, tileSec.byteOffset, tileSec.byteLength);

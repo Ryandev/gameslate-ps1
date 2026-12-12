@@ -49,10 +49,10 @@ export interface RoomChest {
     readonly position: Vec3;
     /** Unified item code passed to Field VM opcode `0xBB` (`0x0001..0x043F`), or null if dynamic. */
     readonly lootCode: number | null;
-    /** Byte offset (`0..1023`) inside the 1,024-byte little-endian `scriptVars` flagSet. */
-    readonly byteIndex: number;
-    /** Single-bit mask (`1 << bit`) inside `scriptVars[byteIndex]`. */
-    readonly mask: number;
+    /** Byte offset (`0..1023`) inside the 1,024-byte `scriptVars` flagSet, or null if untracked. */
+    readonly byteIndex: number | null;
+    /** Single-bit mask (`1 << bit`) inside `scriptVars[byteIndex]`, or null if untracked. */
+    readonly mask: number | null;
 }
 
 export interface WorldMapNode {
@@ -117,6 +117,11 @@ function parseTriangles(
         const n1 = view.getInt16(off + 8, true);
         const n2 = view.getInt16(off + 10, true);
         const attrIndex = view.getInt16(off + 12, true);
+        if (attrIndex < 0 || attrIndex >= attrFlags.length) {
+            throw new Error(
+                `triangle ${i} attrIndex ${attrIndex} outside 0..${attrFlags.length - 1}`,
+            );
+        }
         const flags = attrFlags[attrIndex] ?? 0;
         const walkable = (flags & ATTR_BLOCKED_BIT) === 0;
         return {
@@ -369,11 +374,12 @@ function scanEntityInit(
     triangles: readonly WalkmeshTriangle[],
     varVals: ReadonlyMap<number, number>,
     varFlags: ReadonlyMap<number, number>,
-): { position: Vec3 | null; initPackedFlag: number | null } {
+): { position: Vec3 | null; initPackedFlag: number | null; hasFlagGate: boolean } {
     let pc = startPc;
     let maxJumpPc = startPc;
     let position: Vec3 | null = null;
     let initPackedFlag: number | null = null;
+    let hasFlagGate = false;
     while (pc < endPc) {
         const op = script[pc];
         if (op === undefined) break;
@@ -410,7 +416,9 @@ function scanEntityInit(
                 position = triangleCentroid(vertices, triangles[rawTri & LITERAL_U16_MASK]);
             }
         } else if (op === 0x02 && pc + 8 <= endPc) {
-            const mapped = varFlags.get(view.getUint16(pc + 1, true));
+            const varRef = view.getUint16(pc + 1, true);
+            if ((varRef & LITERAL_U16_BIT) === 0) hasFlagGate = true;
+            const mapped = varFlags.get(varRef);
             if (mapped !== undefined && packedFlagToScriptVarBit(mapped) !== null) {
                 initPackedFlag = mapped;
             }
@@ -419,6 +427,7 @@ function scanEntityInit(
             ((script[pc + 3] ?? 0) & 0x80) !== 0 &&
             pc + len <= endPc
         ) {
+            hasFlagGate = true;
             const packed = view.getUint16(pc + 1, true);
             if (packedFlagToScriptVarBit(packed) !== null) {
                 initPackedFlag = packed;
@@ -426,7 +435,7 @@ function scanEntityInit(
         }
         pc += len;
     }
-    return { position, initPackedFlag };
+    return { position, initPackedFlag, hasFlagGate };
 }
 
 function scanHandlerDoorways(
@@ -563,13 +572,17 @@ function parseScriptEntities(
 } {
     const script = maybeDecompressSszl(sub3Raw);
     if (script.length < 0x84) {
-        return { entrances: [], doorways: [], chests: [], worldNodes: [] };
+        throw new Error(
+            `room ${currentRoomId} script subfile too short (${script.length} < 132 bytes)`,
+        );
     }
     const view = new DataView(script.buffer, script.byteOffset, script.byteLength);
     const entityCount = view.getUint32(0x80, true);
     const codeBase = 0x84 + 0x40 * entityCount;
     if (entityCount < 1 || entityCount > 128 || codeBase >= script.length) {
-        return { entrances: [], doorways: [], chests: [], worldNodes: [] };
+        throw new Error(
+            `room ${currentRoomId} invalid script header (entities=${entityCount}, codeBase=${codeBase}, len=${script.length})`,
+        );
     }
 
     const slotRels: number[][] = [];
@@ -626,7 +639,7 @@ function parseScriptEntities(
         const slots = slotRels[e];
         if (!slots) continue;
         const initRel = slots[0] ?? 0;
-        const { position: entityPos, initPackedFlag } =
+        const { position: entityPos, initPackedFlag, hasFlagGate } =
             e > 0 && initRel > 0
                 ? scanEntityInit(
                       script,
@@ -639,7 +652,7 @@ function parseScriptEntities(
                       varVals,
                       varFlags,
                   )
-                : { position: null, initPackedFlag: null };
+                : { position: null, initPackedFlag: null, hasFlagGate: false };
 
         const entityDoors: RoomDoorway[] = [];
         for (const s of [1, 2, 3]) {
@@ -706,17 +719,15 @@ function parseScriptEntities(
             }
             if (found.setPackedFlag !== null) packedFlag = found.setPackedFlag;
         }
-        if (hasAddItem && packedFlag !== null) {
-            const bitRef = packedFlagToScriptVarBit(packedFlag);
-            if (bitRef) {
-                chests.push({
-                    entityIndex: e,
-                    position: entityPos,
-                    lootCode,
-                    byteIndex: bitRef.byteIndex,
-                    mask: bitRef.mask,
-                });
-            }
+        if (hasAddItem && (packedFlag !== null || hasFlagGate)) {
+            const bitRef = packedFlag !== null ? packedFlagToScriptVarBit(packedFlag) : null;
+            chests.push({
+                entityIndex: e,
+                position: entityPos,
+                lootCode,
+                byteIndex: bitRef ? bitRef.byteIndex : null,
+                mask: bitRef ? bitRef.mask : null,
+            });
         }
     }
 
