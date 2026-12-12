@@ -4,7 +4,7 @@ title: Chrono Cross
 builds:
   - id: SLUS-01041.3d7086f2
     label: US Disc 1 (SLUS_010.41)
-    verification: unit_only
+    verification: live_route
   - id: SLUS-01080.3d7086f2
     label: US Disc 2 (SLUS_010.80)
     verification: unit_only
@@ -60,13 +60,13 @@ panels:
 - **Supported Builds**:
   - `SLUS-01041.3d7086f2`: North American PlayStation Disc 1 (`SLUS_010.41;1`, 606,208 bytes).
   - `SLUS-01080.3d7086f2`: North American PlayStation Disc 2 (`SLUS_010.80;1`, 606,208 bytes — byte-identical executable and `.prg` overlays to Disc 1).
-  - Decomp search (`2026-12-11`): inspected public Chrono Cross repositories (`OpenCross` is GPL-3.0 and `jdperos/chrono-cross-decomp` has no license); neither was imported or copied. Using a **two-agent clean room**, an isolated researcher agent inspected those repositories and retail `SLUS_010.41` / `SLUS_010.80` MIPS disassembly to write a zero-code, zero-pseudocode English prose format specification; the implementing agent read only that prose specification to write `sszl.ts`, `disc-fs.ts`, and `walkmesh.ts`. RAM addresses come from static disassembly/symbol facts and are **unverified in live gameplay** (`verification: unit_only`).
+  - Decomp search (`2026-12-11`): inspected public Chrono Cross repositories (`OpenCross` is GPL-3.0 and `jdperos/chrono-cross-decomp` has no license); neither was imported or copied. Using a **two-agent clean room**, an isolated researcher agent inspected those repositories and retail `SLUS_010.41` / `SLUS_010.80` MIPS disassembly to write a zero-code, zero-pseudocode English prose format specification; the implementing agent read only that prose specification to write `sszl.ts`, `disc-fs.ts`, and `walkmesh.ts`. Disc 1 (`SLUS-01041.3d7086f2`) is verified via BizHawk 2.9.1 New Game + Party Menu poke runs (`verify/chrono-cross-new-game.steps`, `verify/chrono-cross-menu.pokes`) and RetroArch attract/4-direction runs; Disc 2 (`SLUS-01080.3d7086f2`) shares byte-identical executable and `.prg` overlays (`unit_only`).
 - **Asset Extraction (`gameslate extract-assets chrono-cross`)**: Reads the hidden Master LBA File Table (`LBA 24..35`) and Disc Identity sector (`LBA 37`), decompresses `sszl` LZSS streams, decodes all 45 painted character face portraits (records `50..93` and `99`) and all 56 Key Item painted illustrations (records `153..205` and `213..215`) from `.TIM` textures into `64x64` lossless WebP icons, builds top-down 2D walkmesh floorplans (`Subfiles 4..6`), doorway exit pins, World Map island/landmark pins (`Subfile 3` `0x62 + 0xE0` -> `Subfile 8` `UsaGlyphs` place names), and auto-hiding treasure chest pins (`Subfile 3` `0xBB` loot + `0x71/0x73` `scriptVars` bit, labelled locally from `SLUS_010.41` string tables `0/4/5`) across all 36 playable El Nido & Sea of Eden locations, and extracts the player's own `"stbl"` save-slot chapter labels from `menu/menutest.prd` (record `42`). Works with Disc 1, Disc 2, or both discs in the same folder.
 
 ## Map
 
-- **Geometry & Layers**: Per-room walkable triangle floorplans (`vector_surfaces`, `per_room` keyed by `g_loaded_room_id` at `0x8007E6A8`) with shaded conditional bridge/gate surfaces (`0x00600000` attribute masks) and outer walkable-perimeter walls, plus pan/zoom and 2D rotation.
-- **Live Entities**: Controlled character 3D world position (`+0x3E/+0x42/+0x46`), 12-bit facing angle (`+0xFA`, mapped via `headingSign = -1`, `headingOffsetDeg = 270`), active room ID, and visible room NPCs (`(flags38 & 0x4030) == 0`, excluding active party entities).
+- **Geometry & Layers**: Per-room North-up (`+Z` north, `+X` east) walkable triangle floorplans (`vector_surfaces`, `per_room` keyed by active room ID) with shaded conditional bridge/gate surfaces (`0x00600000` attribute masks) and outer walkable-perimeter walls, plus pan/zoom and 2D rotation.
+- **Live Entities**: Controlled character 3D world position (`+0x3E/+0x42/+0x46`), 12-bit facing angle (`+0xFA`, mapped via `headingSign = 1`, `headingOffsetDeg = 90` matching `(dx, dz) = (+cos θ, -sin θ)`), active room ID, and visible room NPCs (`(flags38 & 0x4030) == 0`, excluding active party entities).
 - **Pins**: Scripted zone-polled and entity-collision doorway warps (`0x5A` `SET_NEXT_ROOM` and `0xDC` `MAP_JUMP_DC`), World Map island & dungeon nodes (`Arni Village`, `Termina`, `Cape Howl`, `Fort Dragonia`, `Chronopolis`, etc.), 160+ treasure chest POI pins that auto-hide as soon as their persistent `scriptVars` bit flips in live Field RAM (`0x800E57A0` / `0x80070ED8`), and custom player map notes.
 
 ## Vitals, Inventory, Missions & Reference
@@ -82,19 +82,29 @@ panels:
 - **Not tracked:** sidequests and optional character recruitment branches do not have dedicated side-mission checklists; recruitment is reflected once a character joins the roster bitmask.
 - **Not shown:** unboxed field pickup sparkles (e.g., Komodo Scales or loose bone pickups that do not use the `0xBB` chest opener) are not pinned on room floorplans.
 - **Not shown:** battle enemies are reported as live combat counters and status-strip facts rather than 2D map dots, because battles run in separate 3D battle stages (`battle.prg`).
-- **Can be wrong:** RAM addresses come from static `SLUS_010.41` / `field.prg` disassembly (`unit_only`) and have not yet been verified in a live play session; Disc 2 (`SLUS-01080.3d7086f2`) has likewise not been driven past the Disc 2 start prompt.
+- **Can be wrong:** `battle.prg` combatant HP overrides (`0x800DB078`), mid-game Key Item/Material/Consumable pickups, chest `scriptVars` auto-hide transitions, and Disc 2 (`SLUS-01080.3d7086f2`) gameplay are checked against `SLUS_010.41` / `.prg` MIPS disassembly (`addresses.test.ts`) and unit tests, not yet observed in a live battle or Disc 2 save.
 - **Not supported:** Japanese (`SLPS-02364` / `SLPM-87395`) and demo (`SCUS-94640`) releases.
 
 ## Verification
 
-- **Unverified live (`unit_only`)**: RAM offsets come from static `SLUS_010.41` / `field.prg` disassembly (with `PLAYTIME_FRAMES` `0x8006B488` and `TARGET_ROOM_ID` `0x8007E6E8` observed across attract-demo frames) and have not yet been verified in an interactive playthrough.
-- Tested `sszl` decompression against synthetic bit-packed streams and retail Disc 1 room packages (`sszl.test.ts`; setting `CC_SSZL_ORACLE=/path/to/decompressor` optionally runs an external `<in> <out>` command-line decompressor for differential testing), tested all 36 location maps and `"stbl"` chapter labels across US Disc 1 and Disc 2 (`map.test.ts`), and checked character, key item, consumable, material, and equipment names against `SLUS_010.41` embedded string tables (`source.test.ts`).
+- **Verified (`2026-12-12`, Disc 1 `SLUS-01041.3d7086f2`)**:
+  - **BizHawk 2.9.1 (`Nymashock`, `SCPH-5501`, disc hash `99E6AE41`)**: driven from power-on via `verify/chrono-cross-new-game.steps` + `verify/chrono-cross-menu.pokes` (`002451` Opening FMV, `002905` Title Screen, `003897` Name Entry `"Serge"`, `007635` unpoked Fort Dragonia Room 22 `HP 243/243, Star 20, 100 G` with Serge/Kid/Poshul via `FIELD_ACTIVE_PARTY` `0x8007E6C0`, `007690` Northward walk (`z` rising, `rawDeg` turning from 270° to 0° North), and `008130` Triangle Party Menu `menutest.prg` `0x0A` `phase: 'paused'` displaying poked `HP 177/243`, `★20/37`, `Time 000:01:23`, and `777G` alongside Kid `214/214` and Poshul `257/257`).
+  - **RetroArch (`pcsx_rearmed`, `SCPH-1001`)**: 30,000-frame attract-demo run (`001502..030000`, gating `room 8` and `dem_01..12` rooms `10..21` as `title`) plus live 4-direction walk test in Fort Dragonia Room 22 confirming North-up `+Z` north / `+X` east (`Up`: `dz > 0, raw 270° -> 0°`; `Right`: `dx > 0, raw 0° -> 90°`; `Down`: `dz < 0, raw 90° -> 180°`; `Left`: `dx < 0, raw 180° -> 270°`).
+- **Unverified live (`unit_only`, Disc 2 `SLUS-01080.3d7086f2`)**: `SLUS_010.80` and its `.prg` overlays are byte-identical to Disc 1 (`map.test.ts`, `addresses.test.ts`), not yet booted with a Disc 2 save.
 
 ### Feature checks
 
-| Feature | How checked | Result |
-|---|---|---|
-| Disc 1 & Disc 2 map & icon extraction | `map.test.ts` against `SLUS-01041.3d7086f2` & `SLUS-01080.3d7086f2` | 36/36 locations, 101 WebP icons, chest & World Map pins, and `"stbl"` labels pass `AssetOutputSchema` |
-| Heading & coordinate transform | `map.test.ts` walking `(-cos θ, +sin θ)` through `affineOf` | Matches `headingSign = -1, headingOffsetDeg = 270` across all quadrants |
-| String tables & catalogue IDs | `source.test.ts` against `SLUS_010.41` `0x8005783C` | All 45 characters, 56 key items, 11 consumables, 22 materials, and gear match |
-| Phase & attract-demo gating | `source.test.ts` synthetic console snapshots | BIOS, Title, and `dem_01..12` attract demos omit save inventory & progress |
+| Feature | Checked by | Evidence | Test |
+|---|---|---|---|
+| Vitals: Serge HP / Max HP, Star Level, Unspent Stars, Gold | TAS (poked) | `2026-12-12`, BizHawk 2.9.1 (`verify/chrono-cross-new-game.steps` + `verify/chrono-cross-menu.pokes`): unpoked `243/243`, `20`, `100` at `7635..7705`; poked `177`, `37`, `777` at `7710` shown on Party Menu screen at `8130` (`HP 177 / 243`, `★20 / 37`, `777G`) | `source.test.ts`, `addresses.test.ts` |
+| Vitals: STR, RES, ACC (DEX), AGI, MAG, M.RES, Play Time & Party Slots 1..3 | attract | `2026-12-12`, BizHawk `8130` Party Menu screen matches every stat of Serge (`26, 21, 87, 11, 16, 13`), Kid (`214/214, STR 20, MAG 14`), Poshul (`257/257, STR 28, MAG 7`) via `0x8007E6C0`, and `Time 000:01:23` | `source.test.ts`, `addresses.test.ts` |
+| Phase: Opening FMV, Title, Attract Demos (`10..21`), Name Entry, Dialogue Lock & Triangle Party Menu (`paused`) | attract | `2026-12-12`, BizHawk `2451..4965` (`title`), `6437..6920` (`dialogOpen: true, cutsceneLock: true`), `8130` (`FIELD_SUBMENU_OPEN` `0x800E41D8 == 1` -> `paused`); RetroArch 30,000-frame attract run | `source.test.ts` |
+| Location & Map: Fort Dragonia Prologue (`room 22`), player position & North-up 4-way heading | attract | `2026-12-12`, BizHawk `7635 -> 7690` (`Up` walk, `z` rising, `rawDeg` turning from 270° to 0° North) + RetroArch 4-cardinal walk in Room 22; switched `map.ts` to North-up (`+Z` up, `+X` right, `headingSign = 1, headingOffsetDeg = 90`) | `map.test.ts`, `source.test.ts` |
+| Map: all 36 location floorplans, doorway warps, World Map pins, chest pins & 101 icons (Disc 1 & Disc 2) | not checked | ROM extraction & MIPS instruction checks across `SLUS-01041` and `SLUS-01080` (`36/36` locations pass `AssetOutputSchema`; World Map coordinates confirm `+Z` North, `+X` East) | `map.test.ts`, `sszl.test.ts` |
+| Battle: `battle.prg` live combatant HP override (`0x800DB078`) & enemy counters | not checked | `battle.prg` MIPS decoder assertions (`0x800B722C..0x800B7238`) and synthetic RAM unit tests only (boot route stops before first encounter) | `addresses.test.ts`, `source.test.ts` |
+| Inventory & Missions: Key Items, Consumables, Materials, Lynx form, & 27 `SCENARIO` chapters | not checked | `SLUS_010.41` embedded string-table census, `"stbl"` chapter extraction, MIPS instruction checks, and unit tests (`SCENARIO = 1` observed in Room 22) | `source.test.ts`, `addresses.test.ts`, `map.test.ts` |
+
+**What a PC run would settle:**
+- **Battle HP override (`battle.prg`)**: walk forward in Fort Dragonia Room 22 into the first encounter, take a hit or attack, and verify Serge's HP and lead enemy HP update live during combat.
+- **Chest `scriptVars` auto-hide & item inventory**: open a chest in Arni Village / Lizard Rock on the PC and confirm its map pin disappears immediately while the item appears in Inventory.
+- **World Map (`world-map-home`) & Shop (`shopOpen`)**: step outside Arni Village onto the El Nido World Map to verify World Map pin alignment, and talk to an Arni merchant to confirm `shopOpen` pauses cleanly.

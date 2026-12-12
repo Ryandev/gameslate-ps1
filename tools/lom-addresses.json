@@ -14,7 +14,9 @@
     "overlays/movie/movie_state.h",
     "overlays/field/field_actor_records.h",
     "src/overlays/field/internal/field_actor.h",
-    "src/overlays/field/internal/field_records.h"
+    "src/overlays/field/internal/field_records.h",
+    "src/overlays/wmap/internal/wmap_cells.h",
+    "src/overlays/wmap/internal/wmap_main.h"
   ],
   "stubHeaders": [],
   "clang": {
@@ -46,6 +48,7 @@
     "g_overlay_load_base",
     "g_wmap_cursor_column",
     "g_wmap_cursor_row",
+    "g_wmap_view",
     "g_field_return_to_title_prompt_state",
     "g_field_gover_load_countdown",
     "g_field_actors",
@@ -105,7 +108,9 @@
     "FieldRuntimeContext.transition",
     "SceneState.map_id",
     "SceneState.object_index",
-    "MovieState.end_state"
+    "MovieState.end_state",
+    "WmapView.x",
+    "WmapView.y"
   ],
   "sizes": [
     "FieldLandRecord",
@@ -131,6 +136,7 @@
     "SAVED_MONEY_MAX": "SAVED_MONEY_MAX",
     "FIELD_PARTY_SIZE": "FIELD_PARTY_SIZE",
     "FIELD_ACTOR_COUNT": "FIELD_ACTOR_COUNT",
-    "FIELD_STATE_BATTLE_ACTIVE": "FIELD_STATE_BATTLE_ACTIVE"
+    "FIELD_STATE_BATTLE_ACTIVE": "FIELD_STATE_BATTLE_ACTIVE",
+    "WMAP_CELL_SPACING": "WMAP_CELL_SPACING"
   }
 }

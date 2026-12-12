@@ -2,13 +2,15 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { checkMissionLabels, type InputFile } from '@gameslate/sdk';
-import { pxAt, type Vec3 } from '../topdown.js';
+import { type Vec3 } from '../topdown.js';
 import { validOutput } from '../valid-output.js';
 import { CC_US_CD1_BUILD, CC_US_CD2_BUILD, ccExtractor } from './assets.js';
 import {
     buildCcLocationMap,
     CC_HEADING_OFFSET_DEG,
     CC_HEADING_SIGN,
+    ccAffineOf,
+    ccPxAt,
     roomToDrawing,
 } from './map.js';
 import { ccPack } from './pack.js';
@@ -30,7 +32,7 @@ function fileInput(filePath: string): InputFile {
 }
 
 describe('Chrono Cross top-down walkmesh map & heading math', () => {
-    it('rotates the map arrow in the exact screen direction of (-cos theta, +sin theta)', () => {
+    it('projects North (+Z) up and rotates the map arrow along live (+cos theta, -sin theta) motion', () => {
         const room: RoomWalkmesh = {
             roomId: 27,
             vertices: [
@@ -74,20 +76,25 @@ describe('Chrono Cross top-down walkmesh map & heading math', () => {
         };
 
         const { fit } = roomToDrawing(room);
+        const [a, b, tx, c, d, ty] = ccAffineOf(fit);
         const start: Vec3 = [0, 0, 0];
-        const [u0, w0] = pxAt(fit, start);
+        const [u0, w0] = ccPxAt(fit, start);
+        expect(a * 250 + b * 125 + tx).toBeCloseTo(ccPxAt(fit, [250, 0, 125])[0], 6);
+        expect(c * 250 + d * 125 + ty).toBeCloseTo(ccPxAt(fit, [250, 0, 125])[1], 6);
 
-        /* Check every 45 deg around the compass (0..315 deg) */
+        /* Check every 45 deg around the compass, including the 4 live Room 22 walk bearings:
+         * 270° -> North (+Z, arrow 0°), 0° -> East (+X, arrow 90°),
+         * 90° -> South (-Z, arrow 180°), 180° -> West (-X, arrow 270°). */
         for (const thetaUnits of [0, 512, 1024, 1536, 2048, 2560, 3072, 3584]) {
             const rad = (thetaUnits * 2 * Math.PI) / 4096;
-            const stepped: Vec3 = [-Math.cos(rad) * 100, 0, Math.sin(rad) * 100];
-            const [u1, w1] = pxAt(fit, stepped);
+            const stepped: Vec3 = [Math.cos(rad) * 100, 0, -Math.sin(rad) * 100];
+            const [u1, w1] = ccPxAt(fit, stepped);
             const du = u1 - u0;
             const dw = w1 - w0;
             const len = Math.hypot(du, dw);
 
             const headingDeg = (thetaUnits * 360) / 4096;
-            const arrowDeg = CC_HEADING_SIGN * headingDeg + CC_HEADING_OFFSET_DEG;
+            const arrowDeg = (CC_HEADING_SIGN * headingDeg + CC_HEADING_OFFSET_DEG) % 360;
             const arrowRad = (arrowDeg * Math.PI) / 180;
             /* Screen vector of an arrow pointing up (0, -1) at 0 deg rotated CW by arrowDeg */
             const arrowU = Math.sin(arrowRad);

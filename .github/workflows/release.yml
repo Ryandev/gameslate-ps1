@@ -1,7 +1,7 @@
 name: Release
 
 # Tag vX.Y.Z (matching package.json and plugin/manifest.json) to publish the built plugin. The
-# release carries psx-X.Y.Z.zip, its .sha256 and manifest.json, the published manifest naming
+# release carries ps1-X.Y.Z.zip, its .sha256 and manifest.json, the published manifest naming
 # the zip and its sha256. Players add the plugin in GameSlate's settings by this URL, and their
 # GameSlate checks it for updates:
 #   https://github.com/<owner>/<repo>/releases/latest/download/manifest.json
@@ -21,8 +21,11 @@ jobs:
         with:
           node-version: 22
       - run: corepack enable
-      - run: yarn install
-      - run: yarn typecheck && yarn test
+      # the committed yarn.lock, as checked in: a dependency that moved fails here, not later
+      - run: yarn install --immutable
+      # the whole check, so a tag can't publish what a commit would be refused for (lint caps,
+      # support docs); `yarn run`, since Yarn 1's built-in `yarn check` runs no tests
+      - run: yarn run check
       - name: Check the tag matches the plugin's version
         run: |
           v="${GITHUB_REF_NAME#v}"
@@ -34,5 +37,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: >-
           gh release create "$GITHUB_REF_NAME"
-          release/psx-*.zip release/psx-*.zip.sha256 release/manifest.json
-          --title "psx $GITHUB_REF_NAME" --generate-notes
+          release/ps1-*.zip release/ps1-*.zip.sha256 release/manifest.json
+          --title "ps1 $GITHUB_REF_NAME" --generate-notes

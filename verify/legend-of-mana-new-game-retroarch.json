@@ -17,7 +17,7 @@
     {
       "waitFor": {
         "peek": "0x8004fc70:4",
-        "equals": 16,
+        "equals": 14,
         "times": 2
       },
       "timeoutMs": 60000,
@@ -25,16 +25,83 @@
     },
     {
       "press": [
+        "pad:START",
+        "pad:B"
+      ],
+      "holdMs": 90,
+      "until": {
+        "peek": "0x80140000:4",
+        "equals": 5,
+        "times": 2
+      },
+      "maxTries": 50
+    },
+    {
+      "waitMs": 900
+    },
+    {
+      "press": [
+        "pad:B"
+      ],
+      "holdMs": 80
+    },
+    {
+      "waitMs": 400
+    },
+    {
+      "press": [
+        "pad:UP"
+      ],
+      "holdMs": 80
+    },
+    {
+      "waitMs": 400
+    },
+    {
+      "press": [
+        "pad:B"
+      ],
+      "holdMs": 90,
+      "until": {
+        "peek": "0x8004fc70:4",
+        "equals": 15,
+        "times": 2
+      },
+      "maxTries": 60
+    },
+    {
+      "waitMs": 1800
+    },
+    {
+      "press": [
+        "pad:B"
+      ],
+      "holdMs": 90
+    },
+    {
+      "waitMs": 700
+    },
+    {
+      "press": [
+        "pad:Y"
+      ],
+      "holdMs": 90
+    },
+    {
+      "waitMs": 1400
+    },
+    {
+      "press": [
         "pad:B",
         "pad:START"
       ],
-      "holdMs": 150,
+      "holdMs": 90,
       "until": {
         "peek": "0x8003ec90:2",
         "equals": 18,
         "times": 3
       },
-      "maxTries": 240
+      "maxTries": 180
     },
     {
       "waitMs": 2000

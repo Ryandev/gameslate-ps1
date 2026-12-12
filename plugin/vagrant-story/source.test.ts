@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { checkCatalogue, GameStateSchema, packViewsFor } from '@gameslate/sdk';
 import { consolePsx } from '../fake-psx.js';
@@ -259,9 +261,84 @@ describe('Vagrant Story pack & live RAM decoder', () => {
         expect(packViewsFor(vsPack, noAshley).statusStrip?.detail).toContain('RISK ?');
         psx.writeU32(VS_ADDR.ASHLEY_ACTOR_PTR, 0x80120000);
 
-        /* 7. Sanity bounds reject out-of-range RISK (> 100) and failed RAM sub-reads return null */
+        /* 7. Great Cathedral Atrium & Dome (znd 26..27, mpd 100..102) store sceneId 0 -> effective scene 12 (great-cathedral-l4) + Guildenstern kill bit 173 */
+        psx.write(VS_ADDR.ZONE_ZND_ID, 4, 27);
+        psx.write(VS_ADDR.ZONE_MAP_ID, 4, 1);
+        psx.write(VS_ADDR.ZONE_SCENE_ID, 4, 0);
+        psx.write(VS_ADDR.LOCATION_ZONE_MAP_IDS + 101 * 2, 1, 27);
+        psx.write(VS_ADDR.LOCATION_ZONE_MAP_IDS + 101 * 2 + 1, 1, 1);
+        psx.writeU32(VS_ADDR.ENEMY_KILL_FLAGS + 5 * 4, 1 << (173 - 160));
+        const dome = session?.poll();
+        expect(dome?.phase).toBe('in_stage');
+        expect(dome?.locationId).toBe('great-cathedral-l4');
+        expect(dome?.position?.roomId).toBe(101);
+        expect(dome?.flags.beaten_guildenstern).toBe(true);
+        psx.write(VS_ADDR.ZONE_ZND_ID, 4, 9);
+        psx.write(VS_ADDR.ZONE_MAP_ID, 4, 15);
+        psx.write(VS_ADDR.ZONE_SCENE_ID, 4, 1);
+
+        /* 8. Sanity bounds reject out-of-range RISK (> 100) and failed RAM sub-reads return null */
         psx.write(0x80121000 + VS_STATS.RISK, 2, 150);
         expect(session?.poll()).toBeNull();
         expect(vsSource.createSession({ ...psx.memory, read: () => null })?.poll()).toBeNull();
     });
+
+    const vsSnapshotsDir = process.env.VS_SNAPSHOTS;
+    it.runIf(Boolean(vsSnapshotsDir))(
+        'decodes real BizHawk TAS 6315M snapshots across title, cutscenes, bosses, and Great Cathedral Dome',
+        () => {
+            const loadFrame = (frame: string) => {
+                const psx = consolePsx(VS_US_BUILD);
+                psx.ram.set(fs.readFileSync(path.join(vsSnapshotsDir ?? '', frame, 'ram.bin')));
+                const state = vsSource.createSession(psx.memory)?.poll();
+                expect(state, `frame ${frame}`).not.toBeNull();
+                expect(GameStateSchema.safeParse(state).success, `schema ${frame}`).toBe(true);
+                return state!;
+            };
+
+            expect(loadFrame('001800')).toMatchObject({ phase: 'title', locationId: 'menus' });
+            expect(loadFrame('018000').phase).toBe('cutscene');
+
+            const wineCellar = loadFrame('024000');
+            expect(wineCellar.phase).toBe('in_stage');
+            expect(wineCellar.locationId).toBe('wine-cellar');
+
+            expect(loadFrame('060000').counters).toMatchObject({
+                hp: 115,
+                maxHp: 250,
+                mp: 53,
+                maxMp: 53,
+                risk: 41,
+            });
+            expect(loadFrame('090000').counters).toMatchObject({
+                hp: 104,
+                maxHp: 250,
+                mp: 61,
+                maxMp: 61,
+                risk: 83,
+            });
+            expect(loadFrame('180000').counters).toMatchObject({
+                hp: 50,
+                maxHp: 250,
+                mp: 2,
+                maxMp: 75,
+                risk: 62,
+            });
+
+            const dome = loadFrame('285000');
+            expect(dome.phase).toBe('in_stage');
+            expect(dome.locationId).toBe('great-cathedral-l4');
+            expect(dome.counters).toMatchObject({
+                hp: 10,
+                maxHp: 281,
+                mp: 75,
+                maxMp: 75,
+                risk: 100,
+            });
+
+            const afterFinalBoss = loadFrame('293000');
+            expect(afterFinalBoss.flags.beaten_guildenstern).toBe(true);
+            expect(loadFrame('294500').phase).toBe('loading');
+        },
+    );
 });

@@ -52,6 +52,7 @@ import {
     LOM_ADDR_WEEKDAY,
     LOM_ADDR_WMAP_CURSOR_COL,
     LOM_ADDR_WMAP_CURSOR_ROW,
+    LOM_ADDR_WMAP_VIEW,
     LOM_CHARACTER,
     LOM_FIELD_ACTOR,
     LOM_FIELD_ACTOR_SLOTS,
@@ -61,6 +62,7 @@ import {
     LOM_LAND_STRIDE,
     LOM_PARTY_SLOTS,
     LOM_PET_STRIDE,
+    LOM_WMAP_CELL_SPACING,
 } from './addresses.js';
 
 function probeLomSpec(decompPath: string) {
@@ -230,6 +232,10 @@ describe('Legend of Mana addresses vs celophi/lom-decomp clang-18 probe', () => 
             expect(
                 u32(cst.get('MOVIE_STATE_ADDRESS')) + (off.get('MovieState.end_state') ?? 0),
             ).toBe(LOM_ADDR_MOVIE_END_STATE);
+            expect(sym.get('g_wmap_view')).toBe(LOM_ADDR_WMAP_VIEW);
+            expect(off.get('WmapView.x')).toBe(0);
+            expect(off.get('WmapView.y')).toBe(4);
+            expect(cst.get('WMAP_CELL_SPACING')).toBe(LOM_WMAP_CELL_SPACING);
         },
     );
 });

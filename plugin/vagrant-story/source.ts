@@ -144,7 +144,7 @@ export function vsState(raw: VsRaw, asOf: number): GameState | null {
         return null;
     }
 
-    const locationId = vsLocationForScene(raw.sceneId);
+    const locationId = vsLocationForScene(raw.sceneId, raw.mpdId);
     if (locationId === null) return null;
 
     const isLoading =

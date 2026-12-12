@@ -54,9 +54,18 @@ export const VS_REGISTRY_LOCATIONS: Readonly<Record<string, string>> = {
 
 const AREA_BY_SCENE_ID = new Map<number, VsAreaSpec>(VS_AREAS.map(a => [a.sceneId, a]));
 
-export function vsLocationForScene(sceneId: number): string | null {
-    if (sceneId === 0) return 'cutscene';
-    return AREA_BY_SCENE_ID.get(sceneId)?.id ?? null;
+/** Great Cathedral Atrium & Dome boss rooms (`MAP100..102.MPD`, `znd 26..27`) omit `MENU5` `sceneId` (`0`), belonging to `Great Cathedral L4` (`12`). */
+export function vsEffectiveSceneId(sceneId: number, mpdId: number | null): number {
+    if (sceneId === 0 && (mpdId === 100 || mpdId === 101 || mpdId === 102)) {
+        return 12;
+    }
+    return sceneId;
+}
+
+export function vsLocationForScene(sceneId: number, mpdId: number | null = null): string | null {
+    const effective = vsEffectiveSceneId(sceneId, mpdId);
+    if (effective === 0) return 'cutscene';
+    return AREA_BY_SCENE_ID.get(effective)?.id ?? null;
 }
 
 export function vsLocationName(locationId: string): string {

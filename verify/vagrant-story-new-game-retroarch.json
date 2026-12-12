@@ -30,7 +30,7 @@
       ],
       "holdMs": 150,
       "until": {
-        "peek": "0x800f1bf8:1",
+        "peek": "0x800f196c:4",
         "equals": 1,
         "times": 3
       },

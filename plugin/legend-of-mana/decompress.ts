@@ -280,6 +280,11 @@ export function decodeLomText(bytes: Uint8Array, start = 0, maxBytes = bytes.len
             out += US_DICT_1F[sub] ?? '';
         } else if (b >= 0x20 && b <= 0x7e) {
             out += String.fromCharCode(b);
+        } else if (b >= 0x80 && b <= 0xde) {
+            const mapped = US_DICT_SINGLE[b];
+            out += mapped ?? String.fromCharCode(b - 0x60);
+        } else if (b === 0xdf) {
+            out += '"';
         } else {
             const mapped = US_DICT_SINGLE[b];
             if (mapped !== undefined) out += mapped;

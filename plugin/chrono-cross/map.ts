@@ -1,35 +1,31 @@
-import type {
-    FloorplanDrawing,
-    FloorplanLayer,
-    LocalManifest,
-    MapLandmark,
-} from '@gameslate/sdk';
 import {
-    affineOf,
-    fitTopDownSquare,
-    padWithCalibration,
-    svgAt,
-    VIEW_WIDTH,
-    type TopDownFit,
-    type Vec3,
-} from '../topdown.js';
+    extent,
+    type FloorplanDrawing,
+    type FloorplanLayer,
+    type LocalManifest,
+    type MapLandmark,
+} from '@gameslate/sdk';
+import { PADDING, VIEW_WIDTH, type Vec3 } from '../topdown.js';
 import { locationIdForRoom, locationNameOf } from './places.js';
 import type { RoomChest, RoomWalkmesh } from './walkmesh.js';
 
 /*
  * Top-down 2D walkmesh floorplans for Chrono Cross:
- * - One `per_room` layer per Field / World-Map room (`rooms: [roomId]`), world +X right and +Z down.
- * - Facing angle `theta` (0..4095, `headingDeg = theta * 360 / 4096`) moves along
- *   `(dx, dz) = (-cos(theta), +sin(theta))`:
- *   theta = 0 deg (-X, left) -> 270 deg CW from up; theta = 90 deg (+Z, down) -> 180 deg CW from up;
- *   theta = 180 deg (+X, right) -> 90 deg CW from up; theta = 270 deg (-Z, up) -> 0 deg CW from up.
- *   Therefore `arrowDeg = -1 * headingDeg + 270`.
+ * - One `per_room` layer per Field / World-Map room (`rooms: [roomId]`), oriented North-up:
+ *   world `+X` East (right) and `+Z` North (up, `affine = [+scale, 0, dx, 0, -scale, dz]`),
+ *   matching El Nido geography (Earth Dragon Isle and Viper Manor lie North, the El Nido
+ *   Triangle and Marbule South, Guldove West and the Dead Sea East).
+ * - Live entity facing `theta` (`0..4095`, `headingDeg = theta * 360 / 4096`) moves along
+ *   `(dx, dz) = (+cos(theta), -sin(theta))` (proven live in Room 22: North `+Z` = `270°`,
+ *   East `+X` = `0°`, South `-Z` = `90°`, West `-X` = `180°`).
+ *   Therefore `arrowDeg = (+1 * headingDeg + 90) % 360`.
  * - MAP-08: core ignores `background`, so walkable floor triangles are explicitly filled.
  */
 
-export const CC_HEADING_SIGN: 1 | -1 = -1;
-export const CC_HEADING_OFFSET_DEG = 270;
+export const CC_HEADING_SIGN: 1 | -1 = 1;
+export const CC_HEADING_OFFSET_DEG = 90;
 const HYSTERESIS_MS = 250;
+const MIN_LANDMARKS = 3;
 
 export const CC_MAP_COLOURS = {
     floor: '#1a3a47',
@@ -57,12 +53,74 @@ export interface CcLootNameTables {
         | undefined;
 }
 
-function trianglePath(fit: TopDownFit, vertices: readonly Vec3[], v0: number, v1: number, v2: number): string {
+export interface CcNorthUpFit {
+    readonly scale: number;
+    readonly dx: number;
+    readonly dz: number;
+    readonly width: number;
+    readonly height: number;
+}
+
+const fmt = (n: number): string => (Math.round(n * 10) / 10).toString();
+
+export const ccPxAt = (f: CcNorthUpFit, [x, , z]: Vec3): [number, number] => [
+    x * f.scale + f.dx,
+    -z * f.scale + f.dz,
+];
+
+const ccSvgAt = (f: CcNorthUpFit, v: Vec3): string => {
+    const [u, w] = ccPxAt(f, v);
+    return `${fmt(u)} ${fmt(w)}`;
+};
+
+export const ccAffineOf = (
+    f: CcNorthUpFit,
+): [number, number, number, number, number, number] => [f.scale, 0, f.dx, 0, -f.scale, f.dz];
+
+function fitCcNorthUp(points: readonly Vec3[]): CcNorthUpFit {
+    const x = extent(
+        points.map(p => p[0]),
+        'x values to frame the Chrono Cross room on',
+    );
+    const z = extent(
+        points.map(p => p[2]),
+        'z values to frame the Chrono Cross room on',
+    );
+    const span = Math.max(1, x.max - x.min, z.max - z.min);
+    const scale = (VIEW_WIDTH - 2 * PADDING) / span;
+    const dx = VIEW_WIDTH / 2 - scale * ((x.min + x.max) / 2);
+    const dz = VIEW_WIDTH / 2 + scale * ((z.min + z.max) / 2);
+    return { scale, dx, dz, width: VIEW_WIDTH, height: VIEW_WIDTH };
+}
+
+function padCcLandmarks(
+    f: CcNorthUpFit,
+    pins: readonly MapLandmark[],
+    prefix: string,
+): MapLandmark[] {
+    const missing = Math.max(0, MIN_LANDMARKS - pins.length);
+    if (missing === 0) return [...pins];
+    const toWorld = (u: number, w: number): Vec3 => [(u - f.dx) / f.scale, 0, (f.dz - w) / f.scale];
+    const corners: Vec3[] = [toWorld(0, 0), toWorld(f.width, 0), toWorld(0, f.height)];
+    return [
+        ...pins,
+        ...corners.slice(0, missing).map(
+            (world, i): MapLandmark => ({
+                id: `${prefix}_${i}`,
+                label: 'Map corner',
+                world,
+                kind: 'calibration',
+            }),
+        ),
+    ];
+}
+
+function trianglePath(fit: CcNorthUpFit, vertices: readonly Vec3[], v0: number, v1: number, v2: number): string {
     const a = vertices[v0];
     const b = vertices[v1];
     const c = vertices[v2];
     if (!a || !b || !c) return '';
-    return `M${svgAt(fit, a)}L${svgAt(fit, b)}L${svgAt(fit, c)}Z`;
+    return `M${ccSvgAt(fit, a)}L${ccSvgAt(fit, b)}L${ccSvgAt(fit, c)}Z`;
 }
 
 function framingPointsOf(room: RoomWalkmesh): Vec3[] {
@@ -81,8 +139,8 @@ function framingPointsOf(room: RoomWalkmesh): Vec3[] {
     return pts;
 }
 
-export function roomToDrawing(room: RoomWalkmesh): { fit: TopDownFit; drawing: FloorplanDrawing } {
-    const fit = fitTopDownSquare(framingPointsOf(room));
+export function roomToDrawing(room: RoomWalkmesh): { fit: CcNorthUpFit; drawing: FloorplanDrawing } {
+    const fit = fitCcNorthUp(framingPointsOf(room));
     const walkSource = room.triangles.some(t => t.walkable)
         ? room.triangles.filter(t => t.walkable)
         : room.triangles;
@@ -96,7 +154,7 @@ export function roomToDrawing(room: RoomWalkmesh): { fit: TopDownFit; drawing: F
         else mainFloorPaths.push(path);
     }
 
-    const wallPaths = room.boundaryEdges.map(([a, b]) => `M${svgAt(fit, a)}L${svgAt(fit, b)}`);
+    const wallPaths = room.boundaryEdges.map(([a, b]) => `M${ccSvgAt(fit, a)}L${ccSvgAt(fit, b)}`);
     const layers: FloorplanLayer[] = [];
     if (mainFloorPaths.length > 0) {
         layers.push({ fill: CC_MAP_COLOURS.floor, paths: mainFloorPaths });
@@ -240,10 +298,10 @@ export function buildCcLocationMap(
                 priority: index + 1,
                 rooms: [room.roomId],
                 svg: `maps/${id}.svg`,
-                affine: affineOf(fit),
+                affine: ccAffineOf(fit),
                 headingOffsetDeg: CC_HEADING_OFFSET_DEG,
                 headingSign: CC_HEADING_SIGN,
-                landmarks: padWithCalibration(
+                landmarks: padCcLandmarks(
                     fit,
                     roomLandmarks(opts.id, room, opts.discNumber, opts.lootNames),
                     `cal_r${room.roomId}`,

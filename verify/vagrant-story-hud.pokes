@@ -1,0 +1,6 @@
+# Vagrant Story (US, SLUS-01040.130240e8), TASVideos 6315M on BizHawk 2.9.1 (Nymashock),
+# resumed at frame 60000 in Sanctum (Golem boss fight; unpoked HUD shows HP 115/250, MP 53/53, RISK 41
+# via vs_battle_characterState -> stats = 0x8011fa40).
+60010:u16@0x8011fa58=222:hold  Ashley currentHP -> 222 (HUD HP 222.250)
+60010:u16@0x8011fa5c=37:hold   Ashley currentMP -> 37  (HUD MP 37.53)
+60010:u16@0x8011fa60=77:hold   Ashley risk      -> 77  (HUD RISK 77)

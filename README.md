@@ -11,7 +11,7 @@ yarn run check   # typecheck, lint:caps, tests (in the core's own sandbox), buil
 yarn check-and-commit -m "type(scope): description" <path>...
 ```
 
-Built against `@gameslate/sdk` ^0.4.4.
+Built against `@gameslate/sdk` ^0.4.5.
 
 Each game's registry entry (title, capabilities, location names, hints) is committed in
 `plugin/registry/games/<game-id>/` (generated from `node tools/registry-specs.ts`) and ships in the
@@ -24,9 +24,9 @@ from their own PlayStation disc dumps and never committed.
 
 | Game | Builds | Map & Layers | Camera | Live on Map | Pins & Wayfind | Inventory & Missions | Ref & AI |
 |---|---|---|---|---|---|---|---|
-| [Chrono Cross](plugin/chrono-cross/README.md) | `SLUS-01041.3d7086f2` (unit), `SLUS-01080.3d7086f2` (unit) | 2D surfaces · per-room | pan/zoom, 2D rotate | player (heading+room), NPCs (dots) | exits, POIs, auto-hide, notes | items (full)+gear+game icons; missions (main) | ref (2), chips |
-| [Vagrant Story](plugin/vagrant-story/README.md) | `SLUS-01040.130240e8` (unit) | 2D surfaces · per-room | pan/zoom, 2D rotate | player (heading+room), enemies (dots), NPCs (dots) | exits, items, auto-hide, notes | items (full)+gear+game icons; missions (main) | ref (2), chips |
-| [Legend of Mana](plugin/legend-of-mana/README.md) | `SLUS-01013.f8c50409` (unit) | 2D surfaces · per-room | pan/zoom, 2D rotate | player (heading+room), enemies (dots), NPCs (dots) | exits, items, POIs, notes | items (partial)+gear+game icons; missions (main) | ref (3), chips |
+| [Chrono Cross](plugin/chrono-cross/README.md) | `SLUS-01041.3d7086f2` (live route), `SLUS-01080.3d7086f2` (unit) | 2D surfaces · per-room | pan/zoom, 2D rotate | player (heading+room), NPCs (dots) | exits, POIs, auto-hide, notes | items (full)+gear+game icons; missions (main) | ref (2), chips |
+| [Vagrant Story](plugin/vagrant-story/README.md) | `SLUS-01040.130240e8` (TAS) | 2D surfaces · per-room | pan/zoom, 2D rotate | player (heading+room), enemies (dots), NPCs (dots) | exits, items, auto-hide, notes | items (full)+gear+game icons; missions (main) | ref (2), chips |
+| [Legend of Mana](plugin/legend-of-mana/README.md) | `SLUS-01013.f8c50409` (live route) | 2D surfaces · per-room | pan/zoom, 2D rotate | player (heading+room), enemies (dots), NPCs (dots) | exits, items, POIs, notes | items (partial)+gear+game icons; missions (main) | ref (3), chips |
 
 <!-- gameslate:support-table:end -->
 
@@ -48,4 +48,6 @@ Optional real-disc tests run when the corresponding disc path is set:
 ```sh
 CC_CD1_ROM="/path/to/Chrono.Cross.CD1.English.bin" yarn test
 CC_CD2_ROM="/path/to/Chrono.Cross.CD2.English.bin" yarn test
+VS_ROM="/path/to/Vagrant.Story.English.bin" yarn test
+LOM_ROM="/path/to/Legend.of.Mana.English.bin" yarn test
 ```

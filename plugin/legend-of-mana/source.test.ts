@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { consolePsx } from '../fake-psx.js';
 import {
@@ -7,6 +9,7 @@ import {
     LOM_ADDR_CURRENT_LAND,
     LOM_ADDR_ENCYCLOPEDIA_BITS,
     LOM_ADDR_EVENT_WORDS,
+    LOM_ADDR_FIELD_ACTOR_HEAP,
     LOM_ADDR_FIELD_ACTORS,
     LOM_ADDR_FIELD_ENTRY_SCENE,
     LOM_ADDR_FIELD_GOVER_COUNTDOWN,
@@ -25,11 +28,14 @@ import {
     LOM_ADDR_PLAY_TIME,
     LOM_ADDR_PRIMARY_OVERLAY,
     LOM_ADDR_SAVE_COMPAT_TAG,
+    LOM_ADDR_SAVED_OPTIONS,
     LOM_ADDR_SECONDARY_OVERLAY,
     LOM_ADDR_TECHNIQUE_BITS,
     LOM_ADDR_WMAP_CURSOR_COL,
     LOM_ADDR_WMAP_CURSOR_ROW,
+    LOM_ADDR_WMAP_VIEW,
     LOM_FIELD_ACTOR,
+    LOM_FIELD_ACTOR_HEAP_ACTIVE,
     LOM_FIELD_ACTOR_STRIDE,
     LOM_FIELD_STATE,
     LOM_FIELD_STATE_STRIDE,
@@ -38,6 +44,8 @@ import {
     LOM_OVERLAY_CLOAD,
     LOM_OVERLAY_FIELD,
     LOM_OVERLAY_GNAME,
+    LOM_OVERLAY_GOVER,
+    LOM_OVERLAY_MENU,
     LOM_OVERLAY_MOVIE,
     LOM_OVERLAY_TITLE,
     LOM_OVERLAY_WMAP,
@@ -350,4 +358,155 @@ describe('Legend of Mana RAM reader & phase gating', () => {
 
         expect(lomSource.createSession({ ...psx.memory, read: () => null })?.poll()).toBeNull();
     });
+
+    it('covers BizHawk hardware regressions: saveTag 7, wide-glyph GNAME, g_wmap_view, POST.STR/hidden hero, and MENU.BIN actor heap', () => {
+        const psx = consolePsx(LOM_US_BUILD);
+        seedReadyHero(psx);
+
+        /* 1. g_save_compatibility_tag stays 7 (SAVE_TAG_STARTUP) throughout real New Games and saves */
+        psx.write(LOM_ADDR_SAVE_COMPAT_TAG, 1, 7);
+        /* 2. GNAME.BIN player-entered wide glyphs 0x80..0xDF ("YOU" = [0xB9, 0xAF, 0xB5, 0x00]) */
+        psx.write(LOM_ADDR_HERO_RECORD + 0, 1, 0xb9);
+        psx.write(LOM_ADDR_HERO_RECORD + 1, 1, 0xaf);
+        psx.write(LOM_ADDR_HERO_RECORD + 2, 1, 0xb5);
+        psx.write(LOM_ADDR_HERO_RECORD + 3, 1, 0x00);
+        psx.writeU32(LOM_ADDR_FIELD_ACTOR_HEAP, LOM_FIELD_ACTOR_HEAP_ACTIVE);
+
+        const activeNewGame = mustState(psx, 100);
+        expect(activeNewGame.phase).toBe('in_stage');
+        expect(activeNewGame.locationId).toBe('home');
+
+        /* Pre-game WSEL.BIN (gameState == 5, GAME_CLEARED bit 0x04 unset) still gates as title; NG+ stays world-map */
+        psx.writeU32(LOM_ADDR_PRIMARY_OVERLAY, LOM_OVERLAY_WSEL);
+        psx.write(LOM_ADDR_GAME_STATE, 4, 5);
+        psx.writeU32(LOM_ADDR_SAVED_OPTIONS, 0);
+        expect(mustState(psx, 110).phase).toBe('title');
+        psx.writeU32(LOM_ADDR_SAVED_OPTIONS, 0x04);
+        expect(mustState(psx, 115)).toMatchObject({ phase: 'in_stage', locationId: 'world-map' });
+        psx.writeU32(LOM_ADDR_SAVED_OPTIONS, 0);
+
+        /* 3. WMAP.BIN full 6x6 grid coordinates add g_wmap_view.{x,y} / 48 to g_wmap_cursor_{col,row} */
+        psx.writeU32(LOM_ADDR_PRIMARY_OVERLAY, LOM_OVERLAY_WMAP);
+        psx.write(LOM_ADDR_GAME_STATE, 4, 1);
+        psx.write(LOM_ADDR_WMAP_VIEW + 0, 4, 96); // +2 cols
+        psx.write(LOM_ADDR_WMAP_VIEW + 4, 4, 144); // +3 rows
+        psx.write(LOM_ADDR_WMAP_CURSOR_COL, 4, 2); // -> col 4
+        psx.write(LOM_ADDR_WMAP_CURSOR_ROW, 4, 1); // -> row 4
+        const wmap = mustState(psx, 120);
+        expect(wmap.locationId).toBe('world-map');
+        expect(wmap.counters?.wmapCol).toBe(4);
+        expect(wmap.counters?.wmapRow).toBe(4);
+
+        /* 4. POST.STR pre-loads FIELD.BIN (4) + MOVIE.BIN (14) before actors initialize (maxHp == 0 -> cutscene) */
+        psx.writeU32(LOM_ADDR_PRIMARY_OVERLAY, LOM_OVERLAY_FIELD);
+        psx.writeU32(LOM_ADDR_SECONDARY_OVERLAY, LOM_OVERLAY_MOVIE);
+        psx.write(LOM_ADDR_GAME_STATE, 4, 9);
+        psx.writeU32(LOM_ADDR_FIELD_OBJECT_STATES + LOM_FIELD_STATE.MAXIMUM_HP, 0);
+        expect(mustState(psx, 130)).toMatchObject({ phase: 'cutscene', locationId: 'cutscene' });
+
+        /* Hidden prologue hero actor (presence == 0xFE in scene 857) omits position while reporting in_stage */
+        psx.writeU32(LOM_ADDR_FIELD_OBJECT_STATES + LOM_FIELD_STATE.MAXIMUM_HP, 50);
+        psx.writeU32(LOM_ADDR_FIELD_OBJECT_STATES + LOM_FIELD_STATE.CURRENT_HP, 50);
+        psx.write(LOM_ADDR_FIELD_ACTORS + LOM_FIELD_ACTOR.PRESENCE, 1, 0xfe);
+        const poem = mustState(psx, 140);
+        expect(poem.phase).toBe('in_stage');
+        expect(poem.position).toBeNull();
+        psx.write(LOM_ADDR_FIELD_ACTORS + LOM_FIELD_ACTOR.PRESENCE, 1, 0x00);
+
+        /* 5. Synchronous MENU.BIN (6) pauses while overwriting 0x80158000, and unpauses once 0x80401800 returns */
+        psx.writeU32(LOM_ADDR_SECONDARY_OVERLAY, LOM_OVERLAY_MENU);
+        psx.writeU32(LOM_ADDR_FIELD_ACTOR_HEAP, 0x0529051d);
+        expect(mustState(psx, 150).phase).toBe('paused');
+
+        /* Actor CD stream starting with 6 or 10 while actor heap is active (0x80401800) must NOT false-trigger pause/GOVER */
+        psx.writeU32(LOM_ADDR_FIELD_ACTOR_HEAP, LOM_FIELD_ACTOR_HEAP_ACTIVE);
+        expect(mustState(psx, 160).phase).toBe('in_stage');
+        psx.writeU32(LOM_ADDR_SECONDARY_OVERLAY, LOM_OVERLAY_GOVER);
+        expect(mustState(psx, 170).flags.gameOver).toBe(false);
+    });
+
+    const lomSnapshotsDir = process.env.LOM_SNAPSHOTS;
+    it.runIf(Boolean(lomSnapshotsDir))(
+        'verifies real BizHawk 2.9.1 snapshots across boot, GNAME, WSEL, WMAP, POST.STR, Home bedroom walk, and MENU.BIN pokes',
+        () => {
+            const snapState = (frame: string) => {
+                const ram = new Uint8Array(
+                    fs.readFileSync(path.join(lomSnapshotsDir!, frame, 'ram.bin')),
+                );
+                const psx = consolePsx(LOM_US_BUILD);
+                psx.ram.set(ram);
+                return mustState(psx, Number(frame));
+            };
+
+            /* OPEN.STR, TITLE.BIN, GNAME.BIN ("YOU"), and pre-game WSEL.BIN gate cleanly */
+            expect(snapState('002551').phase).toBe('loading');
+            expect(snapState('003055').phase).toBe('title');
+            expect(snapState('004067').phase).toBe('title');
+            expect(snapState('004771').phase).toBe('title');
+
+            /* WMAP.BIN Land Make: (3, 4) -> press Right -> (4, 4) */
+            const wmap0 = snapState('006800');
+            expect(wmap0.phase).toBe('in_stage');
+            expect(wmap0.locationId).toBe('world-map');
+            expect([wmap0.counters?.wmapCol, wmap0.counters?.wmapRow]).toEqual([3, 4]);
+
+            const wmap1 = snapState('006980');
+            expect([wmap1.counters?.wmapCol, wmap1.counters?.wmapRow]).toEqual([4, 4]);
+
+            /* POST.STR FMV -> cutscene; Mana Tree prologue poem (scene 857, presence 0xFE) -> position: null */
+            const postStr = snapState('008850');
+            expect(postStr).toMatchObject({ phase: 'cutscene', locationId: 'cutscene' });
+            expect(postStr.counters?.landsPlaced).toBe(1);
+            expect(postStr.inventory).toContain('artifact_mailbox');
+
+            const poem = snapState('011561');
+            expect(poem.phase).toBe('in_stage');
+            expect(poem.locationId).toBe('home');
+            expect(poem.position).toBeNull();
+
+            /* Home 2F bedroom (scene 19): unpoked standing -> walk South (-Z, 180 deg) -> walk East (+X, 90 deg) */
+            const rug = snapState('015850');
+            expect(rug.phase).toBe('in_stage');
+            expect(rug.locationId).toBe('home');
+            expect(rug.position).toMatchObject({ x: 0, y: 0, z: 0, roomId: 19 });
+            expect(rug.counters).toMatchObject({ hp: 50, maxHp: 50, level: 1, lucre: 0 });
+
+            const south = snapState('015915');
+            expect(south.position).toEqual({
+                x: 0,
+                y: 0,
+                z: 0,
+                headingDeg: 180,
+                roomId: 19,
+            });
+
+            const east = snapState('015995');
+            expect(east.position).toEqual({
+                x: 0,
+                y: 0,
+                z: 0,
+                headingDeg: 90,
+                roomId: 19,
+            });
+
+            /* Poked MENU.BIN Status page (016360): phase 'paused', 777 Lucre & 8 core stats = 5 */
+            const menu = snapState('016360');
+            expect(menu.phase).toBe('paused');
+            expect(menu.locationId).toBe('home');
+            expect(menu.counters).toMatchObject({
+                hp: 37,
+                maxHp: 50,
+                level: 1,
+                lucre: 777,
+                power: 5,
+                skill: 5,
+                defense: 5,
+                magic: 5,
+                con: 5,
+                spirit: 5,
+                charm: 5,
+                luck: 5,
+            });
+        },
+    );
 });

@@ -101,6 +101,11 @@ describe('decodeLomText & openLomCdIndex', () => {
             0x42, 0x41, 0x44,
         ]);
         expect(decodeLomText(encoded)).toBe("Nic's Sword of the Mana");
+        /* GNAME.BIN player-entered wide glyph range (`0x80..0xDF` = `0x20..0x7F` + `0x60`, e.g. "YOU" = 0xB9, 0xAF, 0xB5) */
+        expect(decodeLomText(new Uint8Array([0xb9, 0xaf, 0xb5, 0x00]))).toBe('YOU');
+        expect(decodeLomText(new Uint8Array([0xa1, 0xcc, 0xc5, 0xd8, 0x91, 0xdf, 0x00]))).toBe(
+            'Alex1"',
+        );
     });
 
     it('skips multi-byte formatting control codes and decodes BCD SKCDPOSE.DAT MSF entries', () => {

@@ -4,7 +4,7 @@ title: Legend of Mana
 builds:
   - id: SLUS-01013.f8c50409
     label: US Disc (SLUS_010.13, lom-decomp matching)
-    verification: unit_only
+    verification: live_route
 map:
   status: partial
   assetSource: local_rom
@@ -54,7 +54,7 @@ panels:
 
 ## Builds & Asset Extraction
 
-- **Supported Build (`SLUS-01013.f8c50409`)**: North American PlayStation release (`SLUS_010.13;1`, 194,560 bytes, SHA-1 `d11dfdd5…`), matched across all 17 runtime overlays of `celophi/lom-decomp` (`MIT License`, credited in `THIRD_PARTY_NOTICES.md`). RAM offsets are taken from the decompilation and are **unverified in live gameplay** (`verification: unit_only`).
+- **Supported Build (`SLUS-01013.f8c50409`)**: North American PlayStation release (`SLUS_010.13;1`, 194,560 bytes, SHA-1 `d11dfdd5…`), matched across all 17 runtime overlays of `celophi/lom-decomp` (`MIT License`, credited in `THIRD_PARTY_NOTICES.md`) and verified from power-on in BizHawk 2.9.1 (`verification: live_route`).
   - Decomp search (`2026-12-11`): matched `celophi/lom-decomp` (`MIT License`); excluded proprietary Sony Psy-Q SDK headers (`include/sdk/`) and library routines (`src/psyq/`).
 - **Asset Extraction (`gameslate extract-assets legend-of-mana`)**: Decompresses `BIN/WMAP.BIN` and `BIN/MENU.BIN` (`0x01` RLE/delta/LZ stream) and reads `WM/WMAP/WM1.TIM`, `WM/WMAP/WM2.TIM`, `SKCDPOSE.DAT`, `ANA/*/*.IMG`, and `MAP/MAP0..4/*.PRS` (`"SKmapDat"`) locally inside QuickJS to extract:
   - All **26 painted 8bpp Artifact icons**, all **8 Mana Spirit icons**, and **3 HUD tab icons** (`37` lossless WebP icons).
@@ -78,19 +78,28 @@ panels:
 
 - **Not tracked:** loose crafting materials, produce, seeds, and unequipped gear in the 100-slot equipment bag are not listed individually in the Inventory slot grid (the grid tracks all 26 Land Make Artifacts).
 - **Not tracked:** static room treasure chest pins do not auto-hide after opening because chest persistence is stored inside per-scene dynamic script variables rather than a single global chest bitfield.
-- **Can be wrong:** RAM addresses and struct offsets come from `celophi/lom-decomp` symbols/headers (`unit_only`) and have not yet been observed in a live emulator playthrough.
+- **Can be wrong:** real-time combat monster dots/HP (`g_field_actors[3..12]`), Story Partner and Pet/Golem companion slots (`characters[1..2]`), Teardrop Crystal quest nibble transitions (`0x800430DC`), and multi-Artifact Land Make placements come from `celophi/lom-decomp` `clang-18` struct probes (`addresses.test.ts`) and unit tests, not yet observed in a mid-game save or live PC playthrough.
 - **Not supported:** Japanese (`SLPS-02170`) release.
 
 ## Verification
 
-- **Unverified live (`unit_only`)**: RAM offsets come from `celophi/lom-decomp` symbols and struct definitions, not yet observed in a running emulator session.
-- Tested `0x01` RLE/delta/LZ stream decompression, US dictionary text decoding, all 37 WebP icons, all 68 Event titles, and all 27 Fa'Diel Land `"SKmapDat"` room walkmeshes, doorway exits, and chests against retail `Legend.of.Mana.English.bin` (`SLUS-01013.f8c50409`, `decompress.test.ts`, `map.test.ts`), and unit-tested phase gating (`CHECKPS.BIN`, `OPEN.STR` attract FMV `gameState == 8`, `TITLE.BIN`, `CLOAD.BIN`, while preserving `gameState == 9` Home opening and `gameState == 7` post-load `FIELD.BIN` sessions), live actors, Artifacts, and 68 Events (`source.test.ts`).
+- **Verified (`2026-12-12`, `SLUS-01013.f8c50409`)**:
+  - **BizHawk 2.9.1 (`Nymashock`, `SCPH-5501`, disc hash `F86DEDA2`)**: driven from power-on via `verify/legend-of-mana-new-game.steps` + `verify/legend-of-mana-hud.pokes` across `CHECKPS.BIN` / `OPEN.STR` (`002551`, `loading`), `TITLE.BIN` (`003055`, `title`), `GNAME.BIN` (`004067`, `title`, wide-glyph `"YOU"` `[0xB9, 0xAF, 0xB5]`), 4-stage `WSEL.BIN` (`004771..005103`, `title`), `WMAP.BIN` Land Make (`006800 -> 006980`, `world-map` cursor `(3, 4) -> (4, 4)` via `g_wmap_view / 48` and Mailbox placement at cell `0x44`), `POST.STR` cinematic (`008850`, `cutscene`), Mana Tree prologue poem (`011561`, `scene 857`, hidden hero `presence = 0xFE -> position: null`), Home 2F bedroom (`015850 -> 015915 -> 015995`, `scene 19`, unpoked `HP 50/50, Lv 1, 0 Lucre`, South walk `z falling, direction = 64 -> 180°` and East walk `x rising, direction = 0 -> 90°`), and `MENU.BIN` Status screen (`016360`, `paused` via `secondaryOverlay = 6` + `g_field_actor_heap != 0x80401800`, rendering `"YOU"`, `Level 1`, `HP 50`, `EXP 0 -> 10`, all 8 stats `5`, and poked `777 Lucre`).
+  - **Disc extraction & `clang-18` struct probes**: tested `0x01` RLE/delta/LZ decompression, US dictionary + wide-glyph text decoding, all 37 WebP icons, all 68 Event titles, and all 27 Fa'Diel Land `"SKmapDat"` room walkmeshes, doorway exits, and chests against retail `Legend.of.Mana.English.bin` (`decompress.test.ts`, `map.test.ts`, `addresses.test.ts`).
 
 ### Feature checks
 
-| Feature | How checked | Result |
-|---|---|---|
-| `SKmapDat` & icon extraction | `map.test.ts` + QuickJS `extract-assets` on `SLUS-01013.f8c50409` | All 27 Lands + World Map + 37 icons + 68 Event labels pass `AssetOutputSchema` |
-| North-up heading & affine math | `map.test.ts` testing all 8 compass bearings (`direction` `0..255`) | Matches `headingSign = 1, headingOffsetDeg = 0` across all bearings |
-| Phase & attract-FMV gating | `source.test.ts` (`OPEN.STR` `8`, `TITLE` `16`, `POST.STR`->`FIELD` `9`, `CLOAD`->`FIELD` `7`) | `OPEN.STR` & Title gated; `gameState` `9` & `7` `FIELD.BIN` gameplay preserved |
-| Party vitals, 26 Artifacts & 68 Events | `source.test.ts` against `lom-decomp` `SavedGameLayout` & `FIELD` offsets | Hero/Partner/Pet HP, 8 stats, Lucre, 26 Artifacts, and 68 Events decode cleanly |
+| Feature | Checked by | Evidence | Test |
+|---|---|---|---|
+| Vitals: Lucre (`0x80043004`) | TAS (poked) | `2026-12-12`, BizHawk 2.9.1 (`verify/legend-of-mana-new-game.steps` + `verify/legend-of-mana-hud.pokes`): unpoked `0` at `15850..15995`; poked `777` at `16005` rendered as `777 Lucre` on `MENU.BIN` Status screen at `16360` | `source.test.ts`, `addresses.test.ts` |
+| Vitals: Hero Name (`"YOU"`), Level, Live HP / Max HP, EXP & 8 Core Stats (`Power..Luck`) | attract | `2026-12-12`, BizHawk `15850..15995` (`HP 50/50, Lv 1`) and `16360` `MENU.BIN` Status screen (`YOU`, `Level 1`, `HP 50`, `EXP 0 -> 10`, all 8 stats `5`, matching wide-glyph `GNAME.BIN` decode `[0xB9, 0xAF, 0xB5]`) | `source.test.ts`, `decompress.test.ts`, `addresses.test.ts` |
+| Phase: `CHECKPS`/`OPEN.STR` (`loading`), `TITLE`/`GNAME`/pre-game `WSEL` (`title`), `POST.STR` (`cutscene`), `MENU.BIN` (`paused`) | attract | `2026-12-12`, BizHawk `2551` (`loading`), `3055..4771` (`title`, fixing `g_save_compatibility_tag == 7` staying set throughout real New Games), `8850` (`cutscene`), `15850` (`in_stage`), `16360` (`MENU.BIN` `0x80140000 == 6` overwriting `0x80158000` -> `paused`) | `source.test.ts` |
+| World Map (`WMAP.BIN`): `6x6` Land Make cursor & Mailbox Artifact placement | attract | `2026-12-12`, BizHawk `6800 -> 6980 -> 8850`: `g_wmap_view / 48 + g_wmap_cursor` moves `(3, 4) -> (4, 4)` on `Right` press and places `artifact_mailbox` (`landsPlaced = 1`) at cell `0x44` | `source.test.ts`, `addresses.test.ts` |
+| Location & Map: Home bedroom (`scene 19`), player position & North-up compass heading | attract | `2026-12-12`, BizHawk `15850 -> 15915` (`Down` walk `z` falling, `direction 64 -> 180° South`) and `15915 -> 15995` (`Right` walk `x` rising, `direction 0 -> 90° East`), matching `g_field_direction_offsets` (`0x800EB254`); hidden poem hero (`11561`, `presence 0xFE`) reports `position: null` | `map.test.ts`, `source.test.ts` |
+| Map: all 27 Fa'Diel Land `"SKmapDat"` floorplans, doorway exits, chests & 37 icons | not checked | ROM extraction & QuickJS sandbox checks against `SLUS-01013.f8c50409` (`27` Lands + World Map + `37` WebP icons + `68` Event titles pass `AssetOutputSchema`) | `map.test.ts`, `decompress.test.ts`, `assets.sandbox.test.ts` |
+| Battle, Companions & 68 Events: combat monster dots/HP, Partner/Pet slots & quest nibbles | not checked | `celophi/lom-decomp` `clang-18` struct/symbol probes (`tools/lom-addresses.json`) and synthetic RAM unit tests only (New Game route stops in Home before first battle/quest) | `addresses.test.ts`, `source.test.ts` |
+
+**What a PC run would settle:**
+- **Real-time combat HP & monster map dots**: enter Mekiv Caverns or Luon Highway on the PC, take a hit and strike a Rabite/boss, and confirm Hero live HP (`0x80105AE4`), ST gauge, and enemy map dots/HP update in real time.
+- **Story Partner & Pet/Golem companion slots (`characters[1..2]`)**: recruit Niccolo or Elazul and hatch a Monster Egg on the PC to confirm partner/pet vitals appear in the panel.
+- **Teardrop Crystal Events (`0x800430DC`)**: trigger and complete an opening Domina or Mekiv Caverns Event on the PC and verify the mission transitions from active (`2..7`) to completed (`15`).

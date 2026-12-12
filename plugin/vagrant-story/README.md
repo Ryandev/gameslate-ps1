@@ -4,7 +4,7 @@ title: Vagrant Story
 builds:
   - id: SLUS-01040.130240e8
     label: US Disc (SLUS_010.40, rood-reverse matching)
-    verification: unit_only
+    verification: tas_verified
 map:
   status: partial
   assetSource: local_rom
@@ -54,7 +54,7 @@ panels:
 
 ## Builds & Asset Extraction
 
-- **Supported Build (`SLUS-01040.130240e8`)**: North American PlayStation release (`SLUS_010.40;1`, 337,920 bytes, SHA-1 `fababcfd…`), matched by `ser-pounce/rood-reverse` (`CC0-1.0 Universal`, credited in `THIRD_PARTY_NOTICES.md`). RAM offsets are taken from the decompilation and are **unverified in live gameplay** (`verification: unit_only`).
+- **Supported Build (`SLUS-01040.130240e8`)**: North American PlayStation release (`SLUS_010.40;1`, 337,920 bytes, SHA-1 `fababcfd…`), matched by `ser-pounce/rood-reverse` (`CC0-1.0 Universal`, credited in `THIRD_PARTY_NOTICES.md`) and verified end-to-end against TASVideos `6315M` (295,114 frames, BizHawk 2.9.1 `Nymashock`, `SCPH-5501`) and poked HUD snapshots (`verify/vagrant-story-hud.pokes`).
   - Decomp search (`2026-12-11`): matched `ser-pounce/rood-reverse` (`CC0-1.0 Universal`); excluded proprietary Psy-Q SDK headers (`include/psx/*`) and `lib*` directories.
 - **Asset Extraction (`gameslate extract-assets vagrant-story`)**: Reads `vs_main_locationZoneMapIds` (`SLUS_010.40` offset `0x3F8CC`), `SMALL/SCEN001..030.ARM` (all 354 official English room titles), `MENU/MENU5.PRG` (`connectingMaps` & `doors` lock tables), `BATTLE/SYSTEM.DAT` + `MENU/MCDATA.BIN` (8 golden `16x16` -> `64x64` lossless WebP HUD/key/sigil icons), and `MAP/MAP000.MPD`..`MAP511.MPD` to build North-up top-down walkmesh floorplans (`collisionMapSection` + `tileMap`), named doorway & lock-requirement pins (`doorSection` `vs_Warp` + `sectionF` `points`), and auto-hiding treasure chest pins (`section13` keyed to `vs_main_stateFlags.chestsOpened`) across all 29 Lea Monde areas.
 
@@ -76,19 +76,32 @@ panels:
 - **Not tracked:** loose consumables, gems, and Workshop storage container contents are not shown in the Inventory slot grids (the grids track all 8 Keys and 24 Sigils).
 - **Not tracked:** individual learned Grimoire spell, Break Art, and Chain/Defense Ability names are summarised as live learned counts (`spellsLearned`, `breakArtsLearned`, `battleAbilitiesLearned`) rather than listed in separate ability grids.
 - **Not shown:** pushable puzzle cubes and Cloudstone platforms are not drawn on the static room floorplans.
-- **Can be wrong:** RAM addresses and `enemyKillFlags` (`0x8005FF3C`) come from `rood-reverse` symbols/headers (`unit_only`) and have not yet been observed in a live emulator playthrough.
+- **Can be wrong:** no live gaming-PC run has checked pause-menu transitions (`MAIN_MENU`) or friendly `ROLE_NPC` map dots yet (the PC wrapper attachment OOM is tracked in core; TASVideos `6315M` never pauses in-stage).
 - **Not supported:** Japanese (`SLPS-02377`) and PAL (`SLES-02754` / `02755` / `02756`) releases.
 
 ## Verification
 
-- **Unverified live (`unit_only`)**: RAM offsets come from `ser-pounce/rood-reverse` symbols and struct definitions, not yet observed in a running emulator session.
-- Tested all 29 Lea Monde area floorplan, doorway, and chest extractions against retail `Vagrant.Story.English.bin` (`SLUS-01040.130240e8`, `map.test.ts`), checked North-up heading and coordinate transforms, and unit-tested phase/attract-demo gating (`vs_main_startState` `3` & `4`), live actors, RISK/DP/PP vitals, keys/sigils, and chest auto-hide flags (`source.test.ts`).
+- **Verified (`2026-12-12`, `SLUS-01040.130240e8`)**:
+  - **TASVideos `6315M`** (Darko, BizHawk 2.9.1 `Nymashock`, disc hash `074DD6D9`, 295,114 frames): replayed from Sony boot (`600`) and title (`1800`), opening cutscenes (`3600..18000`), Wine Cellar (`24000..30000`), Sanctum Golem fight (`60000`), Abandoned Mines B1 (`90000`), Snowfly Forest (`120000`), Town Center East (`150000`), Limestone Quarry (`180000`), Great Cathedral B1/L3 (`210000..270000`), Great Cathedral Dome (`285000`, catching `MAP100..102` `sceneId = 0 -> 12`), Guildenstern Form 1 & Final Form (`290000..293000`, bits `171` & `173`), white-out transition (`294500`), and ending cutscene (`295100`).
+  - **HUD poke run (`verify/vagrant-story-hud.pokes`)**: resumed `6315M` at frame `60000` (`HP 115·250`, `MP 53·53`, `RISK 41`) and poked `0x8011fa58=222`, `0x8011fa5c=37`, `0x8011fa60=77` (`vs_battle_characterState -> stats`); BizHawk's HUD digits and bars redrew `HP 222·250`, `MP 37·53`, `RISK 77` at frames `60040..60130`.
+  - **Attract run (`2026-12-11`, RetroArch `pcsx_rearmed`, 3,600 frames)**: verified `SLOT0_SIGNATURE`, intro/title gating, and VSync counter `0x80030FE8`.
 
 ### Feature checks
 
-| Feature | How checked | Result |
-|---|---|---|
-| Lea Monde `.MPD` map extraction | `map.test.ts` + QuickJS `extract-assets` on `SLUS-01040.130240e8` | 29/29 areas (all active `.MPD` rooms, doors, chests) pass `AssetOutputSchema` |
-| North-up heading & affine math | `map.test.ts` testing North/East/South/West & diagonals | Matches `headingSign = 1, headingOffsetDeg = 180` across all bearings |
-| Overlay & attract-demo gating | `source.test.ts` (`TITLE.PRG`, `BATTLE.PRG` + `startState` 3/4) | Attract cutscenes inside `BATTLE.PRG` cleanly report `title` / `menus` |
-| Vitals, RISK, keys, sigils & chests | `source.test.ts` against `rood-reverse` struct offsets | HP/MP/RISK/DP/PP, 8 keys, 24 sigils, and 64 chest flags decode cleanly |
+| Feature | Checked by | Evidence | Test |
+|---|---|---|---|
+| Vitals: Ashley HP, Max HP, MP, Max MP, RISK | TAS (poked) | `2026-12-12`, TASVideos `6315M` matched HUD at `60000` (`115/250`, `53/53`, `41`), `90000` (`104/250`, `61/61`, `83`), `180000` (`50/250`, `2/75`, `62`), `285000` (`10/281`, `75/75`, `100`); poking `222`, `37`, `77` (`verify/vagrant-story-hud.pokes`) redrew HUD digits and bars at `60040..60130` | `source.test.ts`, `addresses.test.ts` |
+| Vitals: STR, INT, AGL, Weapon DP/PP, Play Time | TAS | `2026-12-12`, `6315M` frames `24000..285000` read monotonically advancing `vs_main_gametime` (`0x80061074`) and `vs_battle_characterState` weapon/stat fields | `source.test.ts`, `addresses.test.ts` |
+| Location & per-room `.MPD` map layers (29 Lea Monde areas, incl. Great Cathedral Dome) | TAS | `2026-12-12`, `6315M` across 9 playable zones (`24000..285000`); fixed `znd 26..27` (`MAP100..102`) storing `sceneId = 0` so Dome maps to `great-cathedral-l4` | `map.test.ts`, `mpd.test.ts`, `source.test.ts` |
+| Map: Ashley position & North-up compass heading | TAS | `2026-12-12`, `6315M` all playable frames project inside `viewBox` (`20..980`); `24000 -> 24030` (`dx=0, dz=+72` due North, `rawDeg=180° -> 0°`) and `90000 -> 90030` (`dx=+90, dz=0` due East, `rawDeg=270.2° -> 90.2°`) match step-to-step motion | `map.test.ts`, `source.test.ts` |
+| Map: enemy dots & active room foe count | TAS | `2026-12-12`, `6315M` boss & room encounters (`60000` Golem, `180000`, `285000` Guildenstern) place undefeated `ROLE_ENEMY` actors inside room floorplans | `source.test.ts` |
+| Map: doorway exit pins & chest pins (`chest_0..63` auto-hide) | TAS | `2026-12-12`, `6315M` sets `chest_48, 49, 54, 57, 59` matching `chestsOpened = 5`; all 29 area extractions checked against retail `SLUS_010.40` | `map.test.ts`, `source.test.ts` |
+| Inventory: 8 Lea Monde Keys & 24 Sigils | TAS | `2026-12-12`, `6315M` acquires 4 keys (`Iron`, `Crimson`, `Silver`, `Gold`) and 15 sigils (`Chamomile`..`Tearose`) matching progression doors crossed | `source.test.ts` |
+| Missions: 10 Lea Monde boss milestones (`enemyKillFlags`) | TAS | `2026-12-12`, `6315M` sets all 9 route bosses (`Minotaur`..`Arch Dragon`) by `285000` and Guildenstern (`bit 171` Form 1 at `290000`, `bit 173` Final Form at `293000`) | `source.test.ts` |
+| Counters: rooms visited, chests opened, max chain, learned spells/arts/abilities | TAS | `2026-12-12`, `6315M` rises monotonically to `roomsVisited = 199`, `chestsOpened = 5`, `maxChain = 32`, `spellsLearned = 1`, `breakArtsLearned = 1`, `battleAbilitiesLearned = 17` | `source.test.ts`, `addresses.test.ts` |
+| Phase: boot/loading, title, attract cutscenes, story cutscenes | TAS | `2026-12-12`, `6315M` frames `600` (`loading`), `1800` (`title`), `3600..18000` & `290000..295100` (`cutscene`), `294500` (`loading`); RetroArch 3,600-frame attract run | `source.test.ts` |
+| Phase: `paused` (`MAIN_MENU`) & friendly `ROLE_NPC` dots | not checked | `rood-reverse` `clang-18` struct/enum offsets + unit tests only (`6315M` never opens the triangle menu or stops in NPC dialogue rooms) | `source.test.ts`, `addresses.test.ts` |
+
+**What a PC run would settle:**
+- **In-game pause menu (`phase: 'paused'`)**: press Triangle during exploration in Wine Cellar and confirm the app pauses updates without clearing location or inventory, then returns to `in_stage` on exit.
+- **Friendly `ROLE_NPC` map dots**: visit a Workshop or Merlose cutscene-adjacent room on the PC and compare NPC dot coordinates against the 3D room.

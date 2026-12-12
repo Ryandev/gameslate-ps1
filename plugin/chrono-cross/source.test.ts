@@ -346,7 +346,27 @@ describe('Chrono Cross pack & live RAM decoder', () => {
             expect(evaluate(catEntry!.done, atDone)).toBe('met');
         }
 
-        /* 7. Sanity bounds reject corrupt stars (> 99) or hp > maxHp, and failed RAM reads return null */
+        /* 7. Live Field party fallback (`FIELD_ACTIVE_PARTY` u32[3] when `ACTIVE_PARTY` is 0xFF) & Triangle submenu pause (`FIELD_SUBMENU_OPEN == 1` while `SCREEN_SUBMODE == 0`) */
+        psx.write(ADDR.TARGET_ROOM_ID, 2, 22);
+        psx.write(ADDR.FIELD_SCRIPT_VARS + 6, 2, 22);
+        psx.writeBytes(ADDR.ACTIVE_PARTY, new Uint8Array([0xff, 0xff, 0xff]));
+        psx.writeU32(ADDR.FIELD_ACTIVE_PARTY + 0, 0);
+        psx.writeU32(ADDR.FIELD_ACTIVE_PARTY + 4, 1);
+        psx.writeU32(ADDR.FIELD_ACTIVE_PARTY + 8, 12);
+        psx.write(ADDR.SCREEN_SUBMODE, 1, SUBMODE.FIELD);
+        psx.write(ADDR.FIELD_SUBMENU_OPEN, 1, 1);
+        psx.writeU32(ADDR.MENU_OVERLAY_TAG, 0x0a);
+        const triMenu = session?.poll();
+        expect(triMenu?.phase).toBe('paused');
+        expect(triMenu?.locationId).toBe('fort-dragonia-prologue');
+        expect(triMenu?.counters).toMatchObject({
+            party1Slot: 0,
+            party2Slot: 1,
+            party3Slot: 12,
+        });
+        psx.write(ADDR.FIELD_SUBMENU_OPEN, 1, 0);
+
+        /* 8. Sanity bounds reject corrupt stars (> 99) or hp > maxHp, and failed RAM reads return null */
         psx.write(ADDR.STARS_TOTAL, 2, 250);
         expect(session?.poll()).toBeNull();
         psx.write(ADDR.STARS_TOTAL, 2, 5);
@@ -354,6 +374,40 @@ describe('Chrono Cross pack & live RAM decoder', () => {
         expect(session?.poll()).toBeNull();
         expect(ccSource.createSession({ ...psx.memory, read: () => null })?.poll()).toBeNull();
     });
+
+    const ccSnapshotsDir = process.env.CC_SNAPSHOTS;
+    it.runIf(Boolean(ccSnapshotsDir))(
+        'decodes real BizHawk snapshots across Title, Name Entry, Fort Dragonia movement, and poked Party Menu',
+        () => {
+            const loadFrame = (frame: string) => {
+                const psx = consolePsx(CC_US_CD1_BUILD);
+                psx.ram.set(fs.readFileSync(path.join(ccSnapshotsDir ?? '', frame, 'ram.bin')));
+                const state = ccSource.createSession(psx.memory)?.poll();
+                expect(state, `frame ${frame}`).not.toBeNull();
+                expect(GameStateSchema.safeParse(state).success, `schema ${frame}`).toBe(true);
+                return state!;
+            };
+
+            expect(loadFrame('002905')).toMatchObject({ phase: 'title', locationId: 'menus' });
+            expect(loadFrame('003897')).toMatchObject({ phase: 'title', locationId: 'menus' });
+
+            const stand = loadFrame('007635');
+            expect(stand.phase).toBe('in_stage');
+            expect(stand.locationId).toBe('fort-dragonia-prologue');
+            expect(stand.position).toMatchObject({ headingDeg: 90, roomId: 22 });
+            expect(stand.position?.z).toBeDefined();
+            expect(stand.counters).toMatchObject({ hp: 243, maxHp: 243, stars: 20, gold: 100 });
+
+            const walkedNorth = loadFrame('007690');
+            expect(walkedNorth.position?.z).toBeGreaterThan(stand.position?.z ?? 0);
+            expect(walkedNorth.position?.headingDeg).toBe(270);
+
+            const menu = loadFrame('008130');
+            expect(menu.phase).toBe('paused');
+            expect(menu.locationId).toBe('fort-dragonia-prologue');
+            expect(menu.counters).toMatchObject({ hp: 177, maxHp: 243, stars: 37, gold: 777 });
+        },
+    );
 
     const cd1Path = process.env.CC_CD1_ROM;
     it.runIf(Boolean(cd1Path))(

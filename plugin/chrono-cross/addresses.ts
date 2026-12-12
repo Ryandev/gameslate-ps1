@@ -52,6 +52,8 @@ export const ADDR = {
     FIELD_EXIT_CODE: 0x8007252c,
     /** u16: Streaming Room ID during CD load (`0xFFFF` once unpacked, `SLUS_010.41` `0x8001AC48` `sh`) */
     LOADED_ROOM_ID: 0x8007e6a8,
+    /** u32[3]: Live Field party character slot IDs (`0..43` or `0xFF`, `SLUS_010.41` `0x8001AE50` & `field.prg` `0x800A91F0` `addiu`) */
+    FIELD_ACTIVE_PARTY: 0x8007e6c0,
     /** u16 (low half of u32): Target Field / World-Map Room ID (`SLUS_010.41` `0x8001AA94` `sw`) */
     TARGET_ROOM_ID: 0x8007e6e8,
     /** u8: CD room I/O busy flag (`0` = idle/ready, non-zero = streaming, `SLUS_010.41` `0x8001ABFC` `lbu`) */
@@ -72,9 +74,11 @@ export const ADDR = {
     FIELD_CONTROLLED_ENTITY: 0x800e3cca,
     /** u32 (valid when `OVERLAY_TAG == 6`): global Field VM state bitmask (`field.prg` `0x800A7A0C` `lw`) */
     FIELD_GFLAGS: 0x800e411c,
+    /** u8 (valid when `OVERLAY_TAG == 6`): `1` while in-game Party/Shop/Save sub-overlay at `0x801D2800` is open (`field.prg` `0x800A8FB8` `sb`) */
+    FIELD_SUBMENU_OPEN: 0x800e41d8,
     /** u8[0x400] (valid when `OVERLAY_TAG == 6`): working copy of `g_script_vars` (`field.prg` `0x800A6468` `addiu`) */
     FIELD_SCRIPT_VARS: 0x800e57a0,
-    /** u32 (valid when `SCREEN_SUBMODE == 2`): menu overlay load slot & tag (`field.prg` `0x800E21E4` data word) */
+    /** u32 (valid when `SCREEN_SUBMODE == 2` or `FIELD_SUBMENU_OPEN != 0`): menu overlay load slot & tag (`field.prg` `0x800E21E4` data word) */
     MENU_OVERLAY_TAG: 0x801d2800,
 } as const;
 

@@ -1,0 +1,83 @@
+# Chrono Cross (US Disc 1, SLUS-01041.3d7086f2) on BizHawk 2.9.1 (Nymashock, SCPH-5501):
+# Self-contained power-on recipe (--steps-at 1 on a 9000-frame idle .bk2):
+#   0..2400f: Sony SCPH-5501 BIOS + Square Electronic Arts logo -> opening movie
+#   2450f:    Start skips the opening movie -> title screen ready by 2905f
+#   2905f:    Start loads the new game / continue choice (ready by 3273f)
+wait 2450f
+Start           # skip the opening movie to the title screen
+wait 450f
+Start           # load the new game / continue choice (cursor on new game)
+wait 380f
+Cross           # select new game -> vibration setting screen
+wait 150f
+Cross           # confirm vibration -> load namemenu.prg (default name, cursor on the rename option)
+wait 450f
+Down            # highlight the confirm option
+wait 60f
+Cross           # keep the default name -> load the prologue (Room 22)
+wait 1000f
+Cross           # advance the intro dialogue boxes in Room 22
+wait 100f
+Cross
+wait 100f
+Cross
+wait 100f
+Cross
+wait 100f
+Cross
+wait 100f
+Cross
+wait 100f
+Cross
+wait 100f
+Cross
+wait 100f
+Cross
+wait 100f
+Cross
+wait 100f
+Cross
+wait 100f
+Cross
+wait 100f
+Cross
+wait 100f
+Cross
+wait 100f
+Cross
+wait 100f
+Cross
+wait 100f
+Cross
+wait 100f
+Cross
+wait 90f
+Cross
+wait 90f
+Cross
+wait 90f
+Cross
+wait 90f
+Cross
+wait 90f
+Cross
+wait 90f
+Cross
+wait 90f
+Cross
+wait 90f
+Cross
+wait 150f
+Up              # walk North in Room 22 (heading + North-up projection check)
+Up
+Up
+Up
+Up
+Up
+Up
+Up
+Up
+Up
+wait 60f
+Triangle        # open Party Menu (menutest.prg 0x0A: shows Serge HP, Star Level, Gold)
+wait 400f

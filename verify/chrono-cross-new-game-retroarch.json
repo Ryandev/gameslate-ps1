@@ -16,8 +16,8 @@
   "steps": [
     {
       "waitFor": {
-        "peek": "0x800a3308:4",
-        "equals": 9,
+        "peek": "0x8007e6e8:2",
+        "equals": 8,
         "times": 2
       },
       "timeoutMs": 60000,
@@ -28,7 +28,31 @@
         "pad:START",
         "pad:B"
       ],
-      "holdMs": 150,
+      "holdMs": 80,
+      "until": {
+        "peek": "0x801d2800:4",
+        "equals": 11,
+        "times": 2
+      },
+      "maxTries": 40
+    },
+    {
+      "waitMs": 1200
+    },
+    {
+      "press": [
+        "pad:DOWN"
+      ],
+      "holdMs": 70
+    },
+    {
+      "waitMs": 400
+    },
+    {
+      "press": [
+        "pad:B"
+      ],
+      "holdMs": 80,
       "until": {
         "peek": "0x8007e6e8:2",
         "equals": 22,

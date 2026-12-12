@@ -130,6 +130,13 @@ export const VS_BOSS_MISSIONS: readonly VsBossMissionSpec[] = [
         flagId: 'beaten_arch_dragon',
         killBits: [162, 163],
     },
+    {
+        id: 'boss_guildenstern',
+        title: 'Great Cathedral Dome',
+        location: 'great-cathedral-l4',
+        flagId: 'beaten_guildenstern',
+        killBits: [170, 171, 172, 173],
+    },
 ];
 
 /* Custom Vagrant Story `vsString` decoder (`0xE7` terminator, `0xFA <px>` proportional space) */

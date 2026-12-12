@@ -77,9 +77,11 @@ export const LOM_PET_STRIDE = 0x60; // sizeof(PetRecord)
 export const LOM_ADDR_ENCYCLOPEDIA_BITS = 0x800460ac; // SavedGameLayout.encyclopedia_bits (+0x30D4, u32[32])
 export const LOM_ADDR_ENEMIES_DEFEATED = 0x80046130; // SavedGameLayout.enemies_defeated (+0x3158)
 
-/* `WMAP.BIN` live cursor globals (`config/us/symbols/wmap_symbol_addrs.txt`, valid when primaryOverlay === 15) */
-export const LOM_ADDR_WMAP_CURSOR_COL = 0x800dceec; // s32 g_wmap_cursor_column (0..5)
-export const LOM_ADDR_WMAP_CURSOR_ROW = 0x800dcef0; // s32 g_wmap_cursor_row (0..5)
+/* `WMAP.BIN` live cursor & viewport globals (`config/us/symbols/wmap_symbol_addrs.txt`, valid when primaryOverlay === 15) */
+export const LOM_ADDR_WMAP_CURSOR_COL = 0x800dceec; // s32 g_wmap_cursor_column (0..2 viewport offset)
+export const LOM_ADDR_WMAP_CURSOR_ROW = 0x800dcef0; // s32 g_wmap_cursor_row (0..2 viewport offset)
+export const LOM_ADDR_WMAP_VIEW = 0x80139950; // WmapView g_wmap_view (.x +0x00, .y +0x04)
+export const LOM_WMAP_CELL_SPACING = 48; // WMAP_CELL_SPACING (map_x = view.x / 48 + cursor_col)
 
 /* `FIELD.BIN` live globals & actor arrays (`config/us/symbols/field_symbol_addrs.txt`, valid when primaryOverlay === 4) */
 export const LOM_ADDR_FIELD_TITLE_PROMPT = 0x800f22b4; // s32 g_field_return_to_title_prompt_state
@@ -97,6 +99,9 @@ export const LOM_ADDR_FIELD_RUNTIME_CTX = 0x80122c00; // FieldRuntimeContext (g_
 export const LOM_ADDR_FIELD_RUNTIME_FLAGS = 0x80123000; // FieldRuntimeContext.state (+0x400, bit 16 = FIELD_STATE_BATTLE_ACTIVE)
 export const LOM_ADDR_FIELD_TRANSITION = 0x80123018; // FieldRuntimeContext.transition (+0x418, bits 30..31 = transition pending)
 export const LOM_ADDR_FIELD_BATTLE_PTR = 0x80123fb0; // FieldBattleContext* g_field_battle
+export const LOM_ADDR_FIELD_ACTOR_HEAP = 0x80158000; // FIELD_ACTOR_HEAP_AREA (SECONDARY_OVERLAY_AT(0x18000))
+/** First block header written by `field_reset_actor_resources()` (`used=1, tag=0x04, size=0x1800`). */
+export const LOM_FIELD_ACTOR_HEAP_ACTIVE = 0x80401800;
 
 /** `struct FieldActor` (`src/overlays/field/internal/field_actor.h`, `sizeof == 0x54`). */
 export const LOM_FIELD_ACTOR = {

@@ -1,0 +1,8 @@
+# Chrono Cross (US Disc 1, SLUS-01041.3d7086f2) on BizHawk 2.9.1 (Nymashock, SCPH-5501),
+# paired with `--steps-file verify/chrono-cross-new-game.steps --steps-at 1`:
+# Pokes Serge's HP, Star Level, and Gold at frame 7710 in Fort Dragonia Room 22 (after the
+# unpoked 7635..7690 walk snapshots where Serge has 243/243 HP, Star 20, 100 G) just before
+# Triangle opens `menutest.prg` (0x0A) Party Menu.
+7710:u16@0x8006ec80=177:hold  Serge currentHP  -> 177 (Party Menu HP 177/243)
+7710:u16@0x80071c74=37:hold   starsTotal       -> 37  (Party Menu Star 37)
+7710:u32@0x800719a8=777:hold  gold             -> 777 (Party Menu 777 G)

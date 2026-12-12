@@ -127,6 +127,8 @@ describe('Chrono Cross RAM addresses & struct offsets vs decoded disc instructio
                 ['PARTY_ENTITY_IDX', exeWord, 0x8001ae00, 0x8001ae04, 'addiu', ADDR.PARTY_ENTITY_IDX],
                 ['FIELD_EXIT_CODE', exeWord, 0x8001aa04, 0x8001aa10, 'sw', ADDR.FIELD_EXIT_CODE],
                 ['LOADED_ROOM_ID', exeWord, 0x8001ac30, 0x8001ac48, 'sh', ADDR.LOADED_ROOM_ID],
+                ['FIELD_ACTIVE_PARTY', exeWord, 0x8001ae4c, 0x8001ae50, 'addiu', ADDR.FIELD_ACTIVE_PARTY],
+                ['FIELD_ACTIVE_PARTY (field.prg)', fieldWord, 0x800a91ec, 0x800a91f0, 'addiu', ADDR.FIELD_ACTIVE_PARTY],
                 ['TARGET_ROOM_ID', exeWord, 0x8001aa88, 0x8001aa94, 'sw', ADDR.TARGET_ROOM_ID],
                 ['ROOM_FILES_READY', exeWord, 0x8001abf8, 0x8001abfc, 'lbu', ADDR.ROOM_FILES_READY],
                 ['NEW_GAME_PLUS_MODE', fieldWord, 0x800cdfdc, 0x800cdfe4, 'sh', ADDR.NEW_GAME_PLUS_MODE],
@@ -140,6 +142,7 @@ describe('Chrono Cross RAM addresses & struct offsets vs decoded disc instructio
                 ['FIELD_DIALOG_OPEN', fieldWord, 0x800cf194, 0x800cf198, 'addiu', ADDR.FIELD_DIALOG_OPEN],
                 ['FIELD_CONTROLLED_ENTITY', fieldWord, 0x800beabc, 0x800beacc, 'sh', ADDR.FIELD_CONTROLLED_ENTITY],
                 ['FIELD_GFLAGS', fieldWord, 0x800a7a08, 0x800a7a0c, 'lw', ADDR.FIELD_GFLAGS],
+                ['FIELD_SUBMENU_OPEN', fieldWord, 0x800a8fb0, 0x800a8fb8, 'sb', ADDR.FIELD_SUBMENU_OPEN],
                 ['FIELD_SCRIPT_VARS', fieldWord, 0x800a6464, 0x800a6468, 'addiu', ADDR.FIELD_SCRIPT_VARS],
             ];
             for (const [name, reader, luiAt, useAt, op, expected] of directPairs) {

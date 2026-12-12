@@ -1,0 +1,6 @@
+# Legend of Mana (US, SLUS-01013.f8c50409) on BizHawk 2.9.1 (Nymashock, SCPH-5501),
+# paired with `--steps-file verify/legend-of-mana-new-game.steps --steps-at 1`:
+# Pokes Hero live Current HP (`g_field_object_states[0].current_hp`) and Lucre (`g_saved_game.layout.money`)
+# in Home bedroom after the unpoked walk snapshots and just before Triangle opens MENU.BIN.
+16005:u32@0x80105ae4=37:hold   Hero current_hp -> 37
+16005:u32@0x80043004=777:hold  SavedGame.money -> 777 (Status page shows 777)

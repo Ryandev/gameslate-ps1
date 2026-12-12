@@ -10,6 +10,7 @@ import {
     LOM_ADDR_ENEMIES_DEFEATED,
     LOM_ADDR_EVENT_WORDS,
     LOM_ADDR_FIELD_ACTIVE_GROUP,
+    LOM_ADDR_FIELD_ACTOR_HEAP,
     LOM_ADDR_FIELD_ACTORS,
     LOM_ADDR_FIELD_BATTLE_PTR,
     LOM_ADDR_FIELD_ENTRY_SCENE,
@@ -37,8 +38,10 @@ import {
     LOM_ADDR_TECHNIQUE_BITS,
     LOM_ADDR_WMAP_CURSOR_COL,
     LOM_ADDR_WMAP_CURSOR_ROW,
+    LOM_ADDR_WMAP_VIEW,
     LOM_CHARACTER,
     LOM_FIELD_ACTOR,
+    LOM_FIELD_ACTOR_HEAP_ACTIVE,
     LOM_FIELD_ACTOR_SLOTS,
     LOM_FIELD_ACTOR_STRIDE,
     LOM_FIELD_STATE,
@@ -46,13 +49,18 @@ import {
     LOM_LAND_STRIDE,
     LOM_OVERLAY_CHECKPS,
     LOM_OVERLAY_FIELD,
+    LOM_OVERLAY_GOLEM,
     LOM_OVERLAY_GOVER,
+    LOM_OVERLAY_MENU,
+    LOM_OVERLAY_MOVIE,
     LOM_OVERLAY_TITLE,
     LOM_OVERLAY_WMAP,
     LOM_OVERLAY_WSEL,
+    LOM_OVERLAY_ZUKAN,
     LOM_PARTY_SLOTS,
     LOM_PET_STRIDE,
     LOM_US_BUILD,
+    LOM_WMAP_CELL_SPACING,
 } from './addresses.js';
 import { decodeLomText } from './decompress.js';
 import { LOM_ARTIFACTS, LOM_EVENTS } from './items.js';
@@ -63,7 +71,7 @@ export const LOM_GAME_ID = 'legend-of-mana';
 
 const BOOT_SENTINEL_A_READY = 11;
 const BOOT_SENTINEL_B_READY = 19;
-const SAVE_TAG_STARTUP = 7;
+const SAVED_OPTION_GAME_CLEARED = 0x04;
 const LAND_SLOT_COUNT = 34;
 const EVENT_SLOT_COUNT = 78;
 const PSX_RAM_MIN = 0x80010000;
@@ -150,6 +158,7 @@ export interface LomRaw {
     readonly fieldRuntimeFlags: number;
     readonly fieldBattlePtr: number;
     readonly fieldActiveGroup: number;
+    readonly fieldActorHeapWord: number;
     readonly fieldActors: readonly LomRawFieldActor[];
 }
 
@@ -202,8 +211,7 @@ export function lomState(raw: LomRaw, asOf: number): GameState | null {
         raw.gameState === 3 ||
         (raw.primaryOverlay === LOM_OVERLAY_WSEL &&
             raw.gameState === 5 &&
-            (raw.saveTag === SAVE_TAG_STARTUP || raw.hero === null)) ||
-        raw.saveTag === SAVE_TAG_STARTUP ||
+            ((raw.savedOptions & SAVED_OPTION_GAME_CLEARED) === 0 || raw.hero === null)) ||
         raw.hero === null
     ) {
         return emptyMenuState('title', asOf);
@@ -316,11 +324,13 @@ export function lomState(raw: LomRaw, asOf: number): GameState | null {
         ...eventFlags,
     };
 
-    /* 3. Story FMV (`POST.STR` / `END1..FIN.STR`) before `FIELD.BIN` takes over */
+    /* 3. Story FMV (`POST.STR` / `END1..FIN.STR`) before `run_field_scene()` populates field actors */
     if (
         (raw.gameState === 9 || raw.gameState === 10) &&
-        raw.primaryOverlay !== LOM_OVERLAY_FIELD &&
-        raw.primaryOverlay !== LOM_OVERLAY_WMAP
+        raw.primaryOverlay !== LOM_OVERLAY_WMAP &&
+        (raw.primaryOverlay !== LOM_OVERLAY_FIELD ||
+            (raw.secondaryOverlay === LOM_OVERLAY_MOVIE &&
+                (raw.fieldActors[0]?.maxHp ?? 0) === 0))
     ) {
         return {
             phase: 'cutscene',
@@ -376,12 +386,24 @@ export function lomState(raw: LomRaw, asOf: number): GameState | null {
     /* 6. Active `FIELD.BIN` exploration, sub-menus, or real-time battle */
     const locationId = lomResolveFieldLocation(raw.currentLand, raw.sceneId);
     if (locationId === null) return null;
+    /*
+     * `FIELD.BIN` reuses `0x80140000` (`FIELD_CD_BUFFER_AREA`) for actor CD streams while
+     * `g_field_actor_heap` (`0x80158000`) holds `0x80401800` (`field_reset_actor_resources`).
+     * Synchronous secondary overlays (`MENU.BIN` 6, `ZUKAN.BIN` 8, `GOLEM.BIN` 9) overwrite
+     * `0x80158000` while open and restore `0x80401800` immediately on exit.
+     */
+    const secondaryOverlayActive = raw.fieldActorHeapWord !== LOM_FIELD_ACTOR_HEAP_ACTIVE;
     const isGameOver =
-        raw.fieldGoverCountdown > 0 || raw.secondaryOverlay === LOM_OVERLAY_GOVER;
+        raw.fieldGoverCountdown > 0 ||
+        (secondaryOverlayActive && raw.secondaryOverlay === LOM_OVERLAY_GOVER);
     const isLoading =
         raw.fieldScenePending !== 0 || (raw.fieldTransition & 0xc0000000) !== 0;
     const isPaused =
         (raw.fieldModalState >= 1 && raw.fieldModalState <= 5) ||
+        (secondaryOverlayActive &&
+            (raw.secondaryOverlay === LOM_OVERLAY_MENU ||
+                raw.secondaryOverlay === LOM_OVERLAY_ZUKAN ||
+                raw.secondaryOverlay === LOM_OVERLAY_GOLEM)) ||
         raw.fieldTitlePrompt !== 0 ||
         raw.fieldTextSession !== 0;
     const inBattle =
@@ -399,7 +421,7 @@ export function lomState(raw: LomRaw, asOf: number): GameState | null {
 
     const heroActor = raw.fieldActors[0];
     const position: GameState['position'] =
-        !isLoading && heroActor && heroActor.presence !== 0xff
+        !isLoading && heroActor && heroActor.presence === 0x00
             ? {
                   x: heroActor.x / 256,
                   y: -heroActor.y / 256 || 0,
@@ -638,18 +660,17 @@ export function readLomRaw(memory: GameMemory): LomRaw | null {
         if (primaryOverlay === LOM_OVERLAY_WMAP) {
             const rawCol = memory.read(addr(LOM_ADDR_WMAP_CURSOR_COL), 4)?.readInt32LE(0);
             const rawRow = memory.read(addr(LOM_ADDR_WMAP_CURSOR_ROW), 4)?.readInt32LE(0);
-            if (
-                rawCol === undefined ||
-                rawRow === undefined ||
-                rawCol < 0 ||
-                rawCol > 5 ||
-                rawRow < 0 ||
-                rawRow > 5
-            ) {
+            const viewBuf = memory.read(addr(LOM_ADDR_WMAP_VIEW), 8);
+            if (rawCol === undefined || rawRow === undefined || !viewBuf) {
                 return null;
             }
-            wmapCursorCol = rawCol;
-            wmapCursorRow = rawRow;
+            const mapX = Math.trunc(viewBuf.readInt32LE(0) / LOM_WMAP_CELL_SPACING) + rawCol;
+            const mapY = Math.trunc(viewBuf.readInt32LE(4) / LOM_WMAP_CELL_SPACING) + rawRow;
+            if (mapX < 0 || mapX > 5 || mapY < 0 || mapY > 5) {
+                return null;
+            }
+            wmapCursorCol = mapX;
+            wmapCursorRow = mapY;
         }
 
         const inField = primaryOverlay === LOM_OVERLAY_FIELD;
@@ -662,6 +683,7 @@ export function readLomRaw(memory: GameMemory): LomRaw | null {
         let fieldRuntimeFlags = 0;
         let fieldBattlePtr = 0;
         let fieldActiveGroup = 0;
+        let fieldActorHeapWord = 0;
         const fieldActors: LomRawFieldActor[] = [];
         let heroStGauge = 0;
 
@@ -675,6 +697,7 @@ export function readLomRaw(memory: GameMemory): LomRaw | null {
             const rawFlags = memory.read(addr(LOM_ADDR_FIELD_RUNTIME_FLAGS), 4)?.readUInt32LE(0);
             const rawBtlPtr = memory.read(addr(LOM_ADDR_FIELD_BATTLE_PTR), 4)?.readUInt32LE(0);
             const rawGroup = memory.read(addr(LOM_ADDR_FIELD_ACTIVE_GROUP), 4)?.readInt32LE(0);
+            const rawHeapWord = memory.read(addr(LOM_ADDR_FIELD_ACTOR_HEAP), 4)?.readUInt32LE(0);
             const actorsBuf = memory.read(
                 addr(LOM_ADDR_FIELD_ACTORS),
                 LOM_FIELD_ACTOR_SLOTS * LOM_FIELD_ACTOR_STRIDE,
@@ -693,6 +716,7 @@ export function readLomRaw(memory: GameMemory): LomRaw | null {
                 rawFlags === undefined ||
                 rawBtlPtr === undefined ||
                 rawGroup === undefined ||
+                rawHeapWord === undefined ||
                 !actorsBuf ||
                 !statesBuf
             ) {
@@ -707,6 +731,7 @@ export function readLomRaw(memory: GameMemory): LomRaw | null {
             fieldRuntimeFlags = rawFlags;
             fieldBattlePtr = rawBtlPtr;
             fieldActiveGroup = rawGroup;
+            fieldActorHeapWord = rawHeapWord;
 
             heroStGauge = Math.round(
                 (statesBuf.readUInt16LE(LOM_FIELD_STATE.TECHNIQUE_GAUGE) * 100) / 255,
@@ -788,6 +813,7 @@ export function readLomRaw(memory: GameMemory): LomRaw | null {
             fieldRuntimeFlags,
             fieldBattlePtr,
             fieldActiveGroup,
+            fieldActorHeapWord,
             fieldActors,
         };
     });

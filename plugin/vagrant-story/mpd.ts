@@ -2,6 +2,7 @@
 import type { Vec3 } from '../topdown.js';
 import { VS_EXE_ZONE_MAP_FILE_OFFSET } from './addresses.js';
 import { decodeVsString } from './items.js';
+import { vsEffectiveSceneId } from './places.js';
 
 /*
  * Vagrant Story (`SLUS-01040`) `MAP/MAP000.MPD`..`MAP511.MPD`, `SMALL/SCEN001..030.ARM`, and
@@ -384,7 +385,7 @@ export function parseVsMpdRoom(
     if (!secB || secB.length < 0x52) return null;
     const secBView = new DataView(secB.buffer, secB.byteOffset, secB.byteLength);
     const isWorkshop = (secB[0x30] ?? 0) !== 0;
-    const sceneId = secBView.getInt16(0x50, true);
+    const sceneId = vsEffectiveSceneId(secBView.getInt16(0x50, true), mpdId);
 
     const { width, height, lowerTiles, upperTiles, wallSegments } = extractWalkableTiles(
         subfiles[1] ?? new Uint8Array(0),

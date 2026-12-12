@@ -77,6 +77,7 @@ export interface CcRaw {
     readonly roomFilesReady: number;
     readonly fieldExitCode: number;
     readonly fieldGflags: number;
+    readonly fieldSubmenuOpen?: boolean;
     readonly dialogOpen: boolean;
     readonly scenario: number;
     readonly newGamePlusMode: number;
@@ -153,7 +154,10 @@ function classifyMode(raw: CcRaw): ClassifiedMode | null {
     ) {
         return { phase: 'in_stage', inGame: true, inBattle: true };
     }
-    if (raw.overlayTag === OVERLAY.FIELD && raw.screenSubmode === SUBMODE.MENU) {
+    if (
+        raw.overlayTag === OVERLAY.FIELD &&
+        (raw.screenSubmode === SUBMODE.MENU || raw.fieldSubmenuOpen === true)
+    ) {
         return { phase: 'paused', inGame: true, inBattle: false };
     }
     if (raw.overlayTag === OVERLAY.FIELD) {
@@ -664,22 +668,41 @@ export function readCcRaw(memory: GameMemory): CcRaw | null {
             return null;
         }
 
-        let menuOverlayTag = 0;
-        if (screenSubmode === SUBMODE.MENU) {
-            const rawMenuTag = memory.read(addr(ADDR.MENU_OVERLAY_TAG), 4)?.readUInt32LE(0);
-            if (rawMenuTag === undefined) return null;
-            menuOverlayTag = rawMenuTag;
-        }
-
         let fieldGflags = 0;
+        let fieldSubmenuOpen = false;
         let dialogOpen = false;
         let field: CcRaw['field'] = null;
+        let liveFieldParty: readonly [number, number, number] | null = null;
         if (overlayTag === OVERLAY.FIELD) {
             const rawGflags = memory.read(addr(ADDR.FIELD_GFLAGS), 4)?.readUInt32LE(0);
+            const rawSubmenu = memory.read(addr(ADDR.FIELD_SUBMENU_OPEN), 1)?.readUInt8(0);
             const dlg = memory.read(addr(ADDR.FIELD_DIALOG_OPEN), 4)?.readUInt32LE(0);
-            if (rawGflags === undefined || dlg === undefined) return null;
+            const fieldPartyBuf = memory.read(addr(ADDR.FIELD_ACTIVE_PARTY), 12);
+            if (
+                rawGflags === undefined ||
+                rawSubmenu === undefined ||
+                dlg === undefined ||
+                !fieldPartyBuf
+            ) {
+                return null;
+            }
             fieldGflags = rawGflags;
+            fieldSubmenuOpen = rawSubmenu !== 0;
             dialogOpen = dlg !== 0;
+            const fp0 = fieldPartyBuf.readUInt32LE(0);
+            const fp1 = fieldPartyBuf.readUInt32LE(4);
+            const fp2 = fieldPartyBuf.readUInt32LE(8);
+            if (
+                targetRoom !== 8 &&
+                !isAttractDemoRoom(targetRoom) &&
+                (fp0 < STAT_REC.COUNT || fp1 < STAT_REC.COUNT || fp2 < STAT_REC.COUNT)
+            ) {
+                liveFieldParty = [
+                    fp0 < STAT_REC.COUNT ? fp0 : 0xff,
+                    fp1 < STAT_REC.COUNT ? fp1 : 0xff,
+                    fp2 < STAT_REC.COUNT ? fp2 : 0xff,
+                ];
+            }
             const readyInField =
                 fieldExit === 0 &&
                 targetRoom !== 8 &&
@@ -689,6 +712,13 @@ export function readCcRaw(memory: GameMemory): CcRaw | null {
             if (readyInField) {
                 field = readFieldEntities(memory);
             }
+        }
+
+        let menuOverlayTag = 0;
+        if (screenSubmode === SUBMODE.MENU || fieldSubmenuOpen) {
+            const rawMenuTag = memory.read(addr(ADDR.MENU_OVERLAY_TAG), 4)?.readUInt32LE(0);
+            if (rawMenuTag === undefined) return null;
+            menuOverlayTag = rawMenuTag;
         }
 
         const battle = overlayTag === OVERLAY.BATTLE ? readBattleState(memory) : null;
@@ -714,17 +744,20 @@ export function readCcRaw(memory: GameMemory): CcRaw | null {
             roomFilesReady: roomReady,
             fieldExitCode: fieldExit,
             fieldGflags,
+            fieldSubmenuOpen,
             dialogOpen,
             scenario,
             newGamePlusMode: ngPlus,
             gold: goldParty.readUInt32LE(0),
             starsTotal: stars.readUInt16LE(0),
             starsAvailable: stars.readUInt16LE(2),
-            activeParty: [
-                goldParty.readUInt8(4),
-                goldParty.readUInt8(5),
-                goldParty.readUInt8(6),
-            ] as const,
+            activeParty:
+                liveFieldParty ??
+                ([
+                    goldParty.readUInt8(4),
+                    goldParty.readUInt8(5),
+                    goldParty.readUInt8(6),
+                ] as const),
             recruitedLo: recMask.readUInt32LE(0),
             recruitedHi: recMask.readUInt32LE(4),
             keyItemsLo: keyMask.readUInt32LE(0),
