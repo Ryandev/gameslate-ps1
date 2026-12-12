@@ -18,6 +18,7 @@ import {
     LOM_ADDR_HERO_RECORD,
     LOM_ADDR_PRIMARY_OVERLAY,
     LOM_ADDR_SAVE_COMPAT_TAG,
+    LOM_FIELD_ACTOR,
     LOM_OVERLAY_FIELD,
     LOM_US_BUILD,
 } from './legend-of-mana/addresses.js';
@@ -96,7 +97,7 @@ it('builds live & asset bundles, preserves license headers, and decodes all 3 ga
         lomPsx.write(LOM_ADDR_HERO_RECORD + 0x24, 2, 120);
         lomPsx.writeU32(LOM_ADDR_FIELD_OBJECT_STATES, 120);
         lomPsx.writeU32(LOM_ADDR_FIELD_OBJECT_STATES + 4, 95);
-        lomPsx.write(LOM_ADDR_FIELD_ACTORS + 0x26, 1, 0x00);
+        lomPsx.write(LOM_ADDR_FIELD_ACTORS + LOM_FIELD_ACTOR.PRESENCE, 1, 0x00);
         const lom = plugin.live.sources.find(s => s.gameId === 'legend-of-mana');
         expect(lom).toBeDefined();
         const lomState = lom?.createSession(lomPsx.memory)?.poll();

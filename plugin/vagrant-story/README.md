@@ -68,7 +68,7 @@ panels:
 
 - **Vitals & Counters**: Ashley's HP/maxHP, MP/maxMP, RISK (`0..100`), effective STR/INT/AGL, equipped weapon DP/maxDP and PP/maxPP, learned Grimoire Spells (`0..80`), Weapon Break Arts (`0..40`), and Chain/Defense Battle Abilities (`0..29`) from `vs_main_actions` (`0x8004B9DC`), Battle vs. Peace stance, active room foe count, rooms visited (`0..409`), chests opened, best chain streak, and play time (`0x80061074`).
 - **Keys & Sigils**: All 8 Lea Monde Keys (`Bronze`..`Chest Key`, `0x80061918`) and all 24 Sigils (`Chamomile`..`Mandrake`, `0x80061920`).
-- **Boss Missions**: 10 major Lea Monde boss milestones tracked via `vs_main_scoredata.enemyKillFlags` (`0x8005FF38`).
+- **Boss Missions**: 10 major Lea Monde boss milestones tracked via `vs_main_scoredata.enemyKillFlags` (`0x8005FF3C`).
 - **Reference & AI**: RISK, Blade Type/Class/Affinity, and DP/PP combat guide, Lea Monde areas directory, status strip with high-RISK warning tone, live state facts, and contextual prompt chips.
 
 ## Limitations
@@ -76,7 +76,7 @@ panels:
 - **Not tracked:** loose consumables, gems, and Workshop storage container contents are not shown in the Inventory slot grids (the grids track all 8 Keys and 24 Sigils).
 - **Not tracked:** individual learned Grimoire spell, Break Art, and Chain/Defense Ability names are summarised as live learned counts (`spellsLearned`, `breakArtsLearned`, `battleAbilitiesLearned`) rather than listed in separate ability grids.
 - **Not shown:** pushable puzzle cubes and Cloudstone platforms are not drawn on the static room floorplans.
-- **Can be wrong:** RAM addresses and `enemyKillFlags` (`0x8005FF38`) come from `rood-reverse` symbols/headers (`unit_only`) and have not yet been observed in a live emulator playthrough.
+- **Can be wrong:** RAM addresses and `enemyKillFlags` (`0x8005FF3C`) come from `rood-reverse` symbols/headers (`unit_only`) and have not yet been observed in a live emulator playthrough.
 - **Not supported:** Japanese (`SLPS-02377`) and PAL (`SLES-02754` / `02755` / `02756`) releases.
 
 ## Verification

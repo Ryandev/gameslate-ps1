@@ -29,7 +29,9 @@ import {
     LOM_ADDR_TECHNIQUE_BITS,
     LOM_ADDR_WMAP_CURSOR_COL,
     LOM_ADDR_WMAP_CURSOR_ROW,
+    LOM_FIELD_ACTOR,
     LOM_FIELD_ACTOR_STRIDE,
+    LOM_FIELD_STATE,
     LOM_FIELD_STATE_STRIDE,
     LOM_LAND_STRIDE,
     LOM_OVERLAY_CHECKPS,
@@ -76,18 +78,22 @@ function seedReadyHero(psx: FakePsx): void {
     }
 
     /* Live Hero actor in FIELD.BIN slot 0 */
-    psx.write(LOM_ADDR_FIELD_ACTORS + 0x00, 4, 200 * 256);
-    psx.write(LOM_ADDR_FIELD_ACTORS + 0x04, 4, -40 * 256);
-    psx.write(LOM_ADDR_FIELD_ACTORS + 0x08, 4, 300 * 256);
-    psx.write(LOM_ADDR_FIELD_ACTORS + 0x17, 1, 192); // North (0 deg)
-    psx.write(LOM_ADDR_FIELD_ACTORS + 0x26, 1, 0x00); // visible
-    psx.writeU32(LOM_ADDR_FIELD_OBJECT_STATES + 0x00, 185); // live Max HP
-    psx.writeU32(LOM_ADDR_FIELD_OBJECT_STATES + 0x04, 140); // live Current HP
-    psx.write(LOM_ADDR_FIELD_OBJECT_STATES + 0x48, 2, 255); // 100% ST gauge
+    psx.write(LOM_ADDR_FIELD_ACTORS + LOM_FIELD_ACTOR.X, 4, 200 * 256);
+    psx.write(LOM_ADDR_FIELD_ACTORS + LOM_FIELD_ACTOR.Y, 4, -40 * 256);
+    psx.write(LOM_ADDR_FIELD_ACTORS + LOM_FIELD_ACTOR.Z, 4, 300 * 256);
+    psx.write(LOM_ADDR_FIELD_ACTORS + LOM_FIELD_ACTOR.DIRECTION, 1, 192); // North (0 deg)
+    psx.write(LOM_ADDR_FIELD_ACTORS + LOM_FIELD_ACTOR.PRESENCE, 1, 0x00); // visible
+    psx.writeU32(LOM_ADDR_FIELD_OBJECT_STATES + LOM_FIELD_STATE.MAXIMUM_HP, 185);
+    psx.writeU32(LOM_ADDR_FIELD_OBJECT_STATES + LOM_FIELD_STATE.CURRENT_HP, 140);
+    psx.write(LOM_ADDR_FIELD_OBJECT_STATES + LOM_FIELD_STATE.TECHNIQUE_GAUGE, 2, 255);
 
     /* Mark slots 1..12 unused by default */
     for (let slot = 1; slot < 13; slot++) {
-        psx.write(LOM_ADDR_FIELD_ACTORS + slot * LOM_FIELD_ACTOR_STRIDE + 0x26, 1, 0xff);
+        psx.write(
+            LOM_ADDR_FIELD_ACTORS + slot * LOM_FIELD_ACTOR_STRIDE + LOM_FIELD_ACTOR.PRESENCE,
+            1,
+            0xff,
+        );
     }
 }
 
@@ -232,14 +238,14 @@ describe('Legend of Mana RAM reader & phase gating', () => {
         writeAscii(psx, labelAddr, 'Mantis Ant');
         const a3 = LOM_ADDR_FIELD_ACTORS + 3 * LOM_FIELD_ACTOR_STRIDE;
         const s3 = LOM_ADDR_FIELD_OBJECT_STATES + 3 * LOM_FIELD_STATE_STRIDE;
-        psx.write(a3 + 0x00, 4, 300 * 256);
-        psx.write(a3 + 0x08, 4, 250 * 256);
-        psx.write(a3 + 0x17, 1, 64); // South (180 deg)
-        psx.write(a3 + 0x26, 1, 0x00); // visible
-        psx.writeU32(s3 + 0x00, 650); // maxHp
-        psx.writeU32(s3 + 0x04, 420); // currentHp
-        psx.writeU32(s3 + 0x08, 0x80000000); // boss bit 31
-        psx.writeU32(s3 + 0x64, labelAddr);
+        psx.write(a3 + LOM_FIELD_ACTOR.X, 4, 300 * 256);
+        psx.write(a3 + LOM_FIELD_ACTOR.Z, 4, 250 * 256);
+        psx.write(a3 + LOM_FIELD_ACTOR.DIRECTION, 1, 64); // South (180 deg)
+        psx.write(a3 + LOM_FIELD_ACTOR.PRESENCE, 1, 0x00); // visible
+        psx.writeU32(s3 + LOM_FIELD_STATE.MAXIMUM_HP, 650); // maxHp
+        psx.writeU32(s3 + LOM_FIELD_STATE.CURRENT_HP, 420); // currentHp
+        psx.writeU32(s3 + LOM_FIELD_STATE.HP_DISPLAY, 0x80000000); // boss bit 31
+        psx.writeU32(s3 + LOM_FIELD_STATE.LABEL, labelAddr);
 
         const battleState = mustState(psx, 500);
         expect(battleState.flags.inBattle).toBe(true);

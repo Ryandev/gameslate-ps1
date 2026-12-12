@@ -376,13 +376,13 @@ export function readVsRaw(memory: GameMemory): VsRaw | null {
             const rawLoaded = memory.read(addr(VS_ADDR.ROOM_LOADED), 1)?.readUInt8(0);
             const rawZnd = memory.read(addr(VS_ADDR.ZONE_ZND_ID), 4)?.readInt32LE(0);
             const rawMap = memory.read(addr(VS_ADDR.ZONE_MAP_ID), 4)?.readInt32LE(0);
-            const rawScene = memory.read(addr(VS_ADDR.ZONE_SCENE_ID), 4)?.readInt32LE(0);
+            const rawSceneWord = memory.read(addr(VS_ADDR.ZONE_SCENE_ID), 2)?.readUInt16LE(0);
             if (
                 rawMode === undefined ||
                 rawLoaded === undefined ||
                 rawZnd === undefined ||
                 rawMap === undefined ||
-                rawScene === undefined
+                rawSceneWord === undefined
             ) {
                 return null;
             }
@@ -390,7 +390,7 @@ export function readVsRaw(memory: GameMemory): VsRaw | null {
             roomLoaded = rawLoaded;
             zndId = rawZnd;
             mapId = rawMap;
-            sceneId = rawScene;
+            sceneId = rawSceneWord & 0x03ff;
             const resolvedMpd = resolveMpdFromRam(memory, zndId, mapId);
             if (!resolvedMpd.ok) return null;
             mpdId = resolvedMpd.mpdId;

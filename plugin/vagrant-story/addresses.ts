@@ -1,56 +1,61 @@
 /*! Derived from ser-pounce/rood-reverse (CC0-1.0) */
 /*
  * Verified US PlayStation RAM addresses and struct offsets for Vagrant Story (`SLUS-01040.130240e8`),
- * derived from `ser-pounce/rood-reverse` (CC0-1.0) and verified byte-for-byte against `SLUS_010.40`
- * and `BATTLE/BATTLE.PRG`.
+ * derived from `ser-pounce/rood-reverse` (CC0-1.0, `tools/vs-addresses.json` probed by `clang-18`)
+ * and verified against `SLUS_010.40`, `BATTLE/BATTLE.PRG`, and `MENU/MENU9.PRG`.
  */
 
 export const VS_US_BUILD = 'SLUS-01040.130240e8';
 
+/** Base `.bss` address of `vs_Scoredata vs_main_scoredata` (`SLUS_010.40` / `MENU9.PRG` `0x8006C028`). */
+export const VS_SCOREDATA_BASE = 0x8005fea0;
+/** Base `.bss` address of `vs_Flags vs_main_stateFlags` (`BATTLE.PRG` `0x8008AAA8`). */
+export const VS_STATE_FLAGS_BASE = 0x80061598;
+
 export const VS_ADDR = {
-    /** vs_main_actions[256] (`256 * 52` B): `+0x02` `(b>>1)&7` type, `+0x0D` bit 7 (`0x80`) unlocked */
+    /** `vs_Action vs_main_actions[256]` (`256 * 0x34` B, `SLUS_010.40` `0x80042D18`) */
     MAIN_ACTIONS: 0x8004b9dc,
-    /** u8[1024] (512 `(zndId, mapId)` pairs): maps `(zndId, mapId)` -> `mpdId` (`0..511`) */
+    /** `u_char vs_main_locationZoneMapIds[1024]` (512 `(zndId, mapId)` pairs, `BATTLE.PRG` `0x8007C6B0`) */
     LOCATION_ZONE_MAP_IDS: 0x8004f0cc,
-    /** s32: 0=New Game, 1=Continue init, 3=Attract Demo 1, 4=Attract Demo 2, 5=Active Continue */
+    /** `int vs_main_startState`: 0=New Game, 1=Continue init, 3=Demo 1, 4=Demo 2, 5=Active (`0x800424BC`) */
     START_STATE: 0x80050470,
-    /** s32: 1 while `BATTLE.PRG` is active, 0 in boot / `TITLE.PRG` / `ENDING.PRG` */
+    /** `int inGame`: 1 while `BATTLE.PRG` is active, 0 in boot / `TITLE.PRG` / `ENDING.PRG` (`0x800424EC`) */
     IN_GAME: 0x8005e240,
-    /** u16: Highest combat chain streak achieved (`vs_main_scoredata + 0x84`) */
-    MAX_CHAIN: 0x8005ff24,
-    /** u32: Visited room count (`409` = 100% map completion) (`vs_main_scoredata + 0x90`) */
-    MAP_COMPLETION: 0x8005ff30,
-    /** u32: Opened treasure chest count (`vs_main_scoredata + 0x94`) */
-    OPENED_CHEST_COUNT: 0x8005ff34,
-    /** u32[26]: 832-bit defeated monster/boss `subType` bitset (`vs_main_scoredata + 0x98`) */
-    ENEMY_KILL_FLAGS: 0x8005ff38,
-    /** u8[4]: Play time clock (`+0`=frames 0..59, `+1`=seconds, `+2`=minutes, `+3`=hours) */
+    /** `u_short vs_main_scoredata.maxChain` (`vs_Scoredata + 0x88`, `MENU9.PRG` `+0x55B4`) */
+    MAX_CHAIN: 0x8005ff28,
+    /** `u_int vs_main_scoredata.mapCompletion` (`vs_Scoredata + 0x94`, `MENU9.PRG` `+0xAE0`) */
+    MAP_COMPLETION: 0x8005ff34,
+    /** `u_int vs_main_scoredata.openedChestCount` (`vs_Scoredata + 0x98`, `MENU9.PRG` `+0xAE8`) */
+    OPENED_CHEST_COUNT: 0x8005ff38,
+    /** `int vs_main_scoredata.enemyKillFlags[26]` (`vs_Scoredata + 0x9C`, 832-bit `subType` mask) */
+    ENEMY_KILL_FLAGS: 0x8005ff3c,
+    /** `vs_Gametime vs_main_gametime` (`u8[4]`: `+0`=frames, `+1`=s, `+2`=m, `+3`=h, `0x80042654`) */
     GAMETIME: 0x80061074,
-    /** u8: Game Over flag inside `vs_main_stateFlags` (`0x80061598 + 0xA4`) */
+    /** `char vs_main_stateFlags.gameOver` (`vs_Flags + 0xA4`) */
     GAME_OVER_FLAG: 0x8006163c,
-    /** u8[8]: All 8 Keys obtained (`0x80061598 + 0x380`, Bronze..Chest Key) */
+    /** `char vs_main_stateFlags.bronzeKeyObtained..chestKeyObtained` (`vs_Flags + 0x380`, `u8[8]`) */
     KEYS_OBTAINED: 0x80061918,
-    /** u8[24]: All 24 Sigils obtained/used (`0x80061598 + 0x388`, Chamomile..Mandrake) */
+    /** `char vs_main_stateFlags.chamomileSigilUsed..mandrakeSigilUsed` (`vs_Flags + 0x388`, `u8[24]`) */
     SIGILS_OBTAINED: 0x80061920,
-    /** u8[64]: Per-chest opened flags (`0x80061598 + 0x3C0`) */
+    /** `char vs_main_stateFlags.chestsOpened[64]` (`vs_Flags + 0x3C0`, `u8[64]`) */
     CHESTS_OPENED: 0x80061958,
-    /** u32: Overlay Slot 0 first word (`0x8006C684`=BATTLE, `0x30307562`=TITLE, `0x80069794`=ENDING) */
+    /** `u32` Overlay Slot 0 first word (`0x8006C684`=BATTLE, `0x30307562`=TITLE, `0x80069794`=ENDING) */
     SLOT0_SIGNATURE: 0x80068800,
-    /** s32 (valid in `BATTLE.PRG`): active Zone ID (`0..255`) */
+    /** `int zoneContext.zndId` (`ZoneContext + 0x00` in `BATTLE.PRG`) */
     ZONE_ZND_ID: 0x800f1880,
-    /** s32 (valid in `BATTLE.PRG`): active 0-based MPD index inside the Zone */
+    /** `int zoneContext.mapId` (`ZoneContext + 0x34` in `BATTLE.PRG`) */
     ZONE_MAP_ID: 0x800f18b4,
-    /** s32 (valid in `BATTLE.PRG`): active Lea Monde Area `sceneId` (`0..30`) */
+    /** `D_800F18E8_t D_800F18E8` (`u16` bits `0..9` `unk0_0` = Lea Monde `sceneId` `0..30`, `0x80042D8C`) */
     ZONE_SCENE_ID: 0x800f18e8,
-    /** u32[16] (valid in `BATTLE.PRG`): `Actor*` pointer table (slot 0 = Ashley, 1..15 = room actors) */
+    /** `Actor* vs_battle_actors[16]` (slot 0 = Ashley, 1..15 = room actors, `BATTLE.PRG`) */
     BATTLE_ACTORS: 0x800f1928,
-    /** u32 (valid in `BATTLE.PRG`): gameplay state (`1`=free-roam, `2`=combat sphere, `3`=cutscene, `4`=menu) */
+    /** `u32` `BATTLE.PRG` gameplay mode (`1`=free-roam, `2`=combat sphere, `3`=cutscene, `4`=menu, `0x8006E170`) */
     BATTLE_MODE: 0x800f196c,
-    /** u32 (valid in `BATTLE.PRG`): `Actor*` pointer to Ashley Riot (`== BATTLE_ACTORS[0]`) */
+    /** `Actor* vs_battle_characterState` (pointer to Ashley Riot, `SLUS_010.40` `0x80042E08`) */
     ASHLEY_ACTOR_PTR: 0x800f19fc,
-    /** u8 (valid in `BATTLE.PRG`): `1` when current `.MPD` room is allocated and parsed in RAM */
+    /** `u8 vs_battle_roomData` (`1` when current `.MPD` room is allocated in RAM, `BATTLE.PRG` `0x8008A9E0`) */
     ROOM_LOADED: 0x800f1bf8,
-    /** u32[16] (valid in `BATTLE.PRG`): 3D `EntityBase*` character pointer array */
+    /** `D_800F4538_t* D_800F4538[17]` (`EntityBase` character pointer array, `BATTLE.PRG` `0x8009AC2C`) */
     ENTITY_PTRS: 0x800f4538,
 } as const;
 
@@ -86,55 +91,59 @@ export const VS_BATTLE_MODE = {
     GAME_OVER: 12,
 } as const;
 
+/** `struct Actor` (`src/BATTLE/BATTLE.PRG/actor.h`, `sizeof(Actor) == 0x50`). */
 export const VS_ACTOR = {
     SIZE: 0x50,
-    SUB_TYPE: 0x1a,
-    ROLE: 0x1c,
-    WEAPON_DRAWN: 0x20,
-    WEAPON_CATEGORY: 0x25,
-    DEFEATED: 0x28,
-    STATS_PTR: 0x3c,
-    ENTITY_PTR: 0x44,
-    ROLE_ASHLEY: 0x01,
-    ROLE_NPC: 0x02,
-    ROLE_ENEMY_MASK: 0x0c,
+    SUB_TYPE: 0x1a, // Actor.subType
+    ROLE: 0x1c, // Actor.role
+    WEAPON_DRAWN: 0x20, // Actor.weaponDrawn
+    WEAPON_CATEGORY: 0x25, // Actor.equippedWeaponCategory
+    DEFEATED: 0x28, // Actor.defeated
+    STATS_PTR: 0x3c, // Actor.stats
+    ENTITY_PTR: 0x44, // Actor.unk44
+    ROLE_ASHLEY: 0x01, // actorRoleAshley
+    ROLE_NPC: 0x02, // actorRoleFriendly
+    ROLE_ENEMY_MASK: 0x0c, // actorRoleEngagedEnemy | actorRoleDisengagedEnemy
 } as const;
 
+/** `EntityBase` (`src/BATTLE/BATTLE.PRG/entity.h`, `sizeof(EntityBase) == 0x6C`). */
 export const VS_ENTITY = {
     SIZE: 0x6c,
-    POS_X: 0x1c,
-    POS_Y: 0x1e,
-    POS_Z: 0x20,
-    FACING: 0x26,
+    POS_X: 0x1c, // EntityBase.position.vx
+    POS_Y: 0x1e, // EntityBase.position.vy
+    POS_Z: 0x20, // EntityBase.position.vz
+    FACING: 0x26, // EntityBase.facing
 } as const;
 
+/** `vs_ActorStats` (`actor.h`) + embedded `vs_UiWeapon weapon` (`uiEquipment.h`) at `+0x3C`. */
 export const VS_STATS = {
     HEADER_READ_BYTES: 0x200,
-    NAME: 0x00,
-    CURRENT_HP: 0x18,
-    MAX_HP: 0x1a,
-    CURRENT_MP: 0x1c,
-    MAX_MP: 0x1e,
-    RISK: 0x20,
-    TOTAL_STR: 0x24,
-    TOTAL_INT: 0x28,
-    TOTAL_AGL: 0x2c,
-    WEAPON_NAME: 0x3c,
-    WEAPON_CUR_PP: 0x3c + 0x110,
-    WEAPON_MAX_PP: 0x3c + 0x112,
-    WEAPON_CUR_DP: 0x3c + 0x114,
-    WEAPON_MAX_DP: 0x3c + 0x116,
+    NAME: 0x00, // vs_ActorStats.name
+    CURRENT_HP: 0x18, // vs_ActorStats.currentHP
+    MAX_HP: 0x1a, // vs_ActorStats.maxHP
+    CURRENT_MP: 0x1c, // vs_ActorStats.currentMP
+    MAX_MP: 0x1e, // vs_ActorStats.maxMP
+    RISK: 0x20, // vs_ActorStats.risk
+    TOTAL_STR: 0x24, // vs_ActorStats.totalStrength
+    TOTAL_INT: 0x28, // vs_ActorStats.totalIntelligence
+    TOTAL_AGL: 0x2c, // vs_ActorStats.totalAgility
+    WEAPON_NAME: 0x3c, // vs_ActorStats.weapon.name
+    WEAPON_CUR_PP: 0x3c + 0x110, // vs_ActorStats.weapon + vs_UiWeapon.currentPp
+    WEAPON_MAX_PP: 0x3c + 0x112, // vs_ActorStats.weapon + vs_UiWeapon.maxPp
+    WEAPON_CUR_DP: 0x3c + 0x114, // vs_ActorStats.weapon + vs_UiWeapon.currentDp
+    WEAPON_MAX_DP: 0x3c + 0x116, // vs_ActorStats.weapon + vs_UiWeapon.maxDp
 } as const;
 
+/** `vs_Action` (`src/SLUS_010.40/actions.h`, `sizeof(vs_Action) == 52` = `0x34`). */
 export const VS_ACTIONS = {
     COUNT: 256,
     STRIDE: 52,
-    TYPE_BYTE: 0x02,
-    UNLOCKED_BYTE: 0x0d,
+    TYPE_BYTE: 0x02, // byte before vs_Action.cost (+0x03): bits 1..3 = vs_Action.type
+    UNLOCKED_BYTE: 0x0d, // byte before vs_Action.flagsE (+0x0E): bit 7 = vs_Action.unlocked
     UNLOCKED_MASK: 0x80,
-    TYPE_SPELL: 1,
-    TYPE_BATTLE_ABILITY: 2,
-    TYPE_BREAK_ART: 3,
+    TYPE_SPELL: 1, // actionTypeSpell
+    TYPE_BATTLE_ABILITY: 2, // actionTypeAbility
+    TYPE_BREAK_ART: 3, // actionTypeBreakArt
 } as const;
 
 export const VS_HEAP_MIN = 0x80060000;

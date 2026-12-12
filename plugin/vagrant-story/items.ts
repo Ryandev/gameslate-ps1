@@ -2,7 +2,7 @@
 /*
  * Vagrant Story (SLUS-01040) 8 Keys (`vs_main_stateFlags + 0x380`), 24 Sigils (`+ 0x388`),
  * stackable misc consumables (`ITEMNAME.BIN` IDs 320..350), and major boss `enemyKillFlags`
- * (`SMALL/MON.BIN` `subType` bit indices at `0x8005FF38`).
+ * (`SMALL/MON.BIN` `subType` bit indices at `0x8005FF3C`).
  */
 
 export interface VsFlagItemSpec {
@@ -55,7 +55,7 @@ export interface VsBossMissionSpec {
     readonly title: string;
     readonly location: string;
     readonly flagId: string;
-    /** Bit indices in `vs_main_scoredata.enemyKillFlags` (`0x8005FF38`) any of which marks victory. */
+    /** Bit indices in `vs_main_scoredata.enemyKillFlags` (`0x8005FF3C`) any of which marks victory. */
     readonly killBits: readonly number[];
 }
 

@@ -37,8 +37,11 @@ import {
     LOM_ADDR_TECHNIQUE_BITS,
     LOM_ADDR_WMAP_CURSOR_COL,
     LOM_ADDR_WMAP_CURSOR_ROW,
+    LOM_CHARACTER,
+    LOM_FIELD_ACTOR,
     LOM_FIELD_ACTOR_SLOTS,
     LOM_FIELD_ACTOR_STRIDE,
+    LOM_FIELD_STATE,
     LOM_FIELD_STATE_STRIDE,
     LOM_LAND_STRIDE,
     LOM_OVERLAY_CHECKPS,
@@ -491,16 +494,16 @@ function readPartyMember(
     if (base + LOM_ADDR_PARTY_STRIDE > partyBuf.byteLength) return null;
     if ((partyBuf[base] ?? 0) === 0) return null;
 
-    const name = decodeLomText(partyBuf, base, 24);
+    const name = decodeLomText(partyBuf, base + LOM_CHARACTER.NAME, 24);
     if (name.length === 0) return null;
 
-    const kind = (partyBuf[base + 0x18] ?? 0) & 0x7f;
-    const progress = partyView.getUint32(base + 0x20, true);
+    const kind = (partyBuf[base + LOM_CHARACTER.INFO] ?? 0) & 0x7f;
+    const progress = partyView.getUint32(base + LOM_CHARACTER.PROGRESS, true);
     const level = Math.max(1, progress & 0xff);
     const exp = progress >>> 8;
-    const savedMaxHp = Math.max(1, partyView.getUint16(base + 0x24, true));
-    const weaponPower = partyView.getUint16(base + 0x26, true);
-    const weaponName = decodeLomText(partyBuf, base + 0x50, 20);
+    const savedMaxHp = Math.max(1, partyView.getUint16(base + LOM_CHARACTER.HP, true));
+    const weaponPower = partyView.getUint16(base + LOM_CHARACTER.POWER, true);
+    const weaponName = decodeLomText(partyBuf, base + LOM_CHARACTER.EQUIPMENT, 20);
 
     let hp: number | null = null;
     let maxHp = savedMaxHp;
@@ -520,14 +523,14 @@ function readPartyMember(
         stGauge,
         weaponPower,
         weaponName,
-        power: partyView.getUint16(base + 0x30, true) >>> 9,
-        skill: partyView.getUint16(base + 0x32, true) >>> 9,
-        defense: partyView.getUint16(base + 0x34, true) >>> 9,
-        magic: partyView.getUint16(base + 0x36, true) >>> 9,
-        con: partyView.getUint16(base + 0x38, true) >>> 9,
-        spirit: partyView.getUint16(base + 0x3a, true) >>> 9,
-        charm: partyView.getUint16(base + 0x3c, true) >>> 9,
-        luck: partyView.getUint16(base + 0x3e, true) >>> 9,
+        power: partyView.getUint16(base + LOM_CHARACTER.STATS + 0, true) >>> 9,
+        skill: partyView.getUint16(base + LOM_CHARACTER.STATS + 2, true) >>> 9,
+        defense: partyView.getUint16(base + LOM_CHARACTER.STATS + 4, true) >>> 9,
+        magic: partyView.getUint16(base + LOM_CHARACTER.STATS + 6, true) >>> 9,
+        con: partyView.getUint16(base + LOM_CHARACTER.STATS + 8, true) >>> 9,
+        spirit: partyView.getUint16(base + LOM_CHARACTER.STATS + 10, true) >>> 9,
+        charm: partyView.getUint16(base + LOM_CHARACTER.STATS + 12, true) >>> 9,
+        luck: partyView.getUint16(base + LOM_CHARACTER.STATS + 14, true) >>> 9,
     };
 }
 
@@ -705,12 +708,14 @@ export function readLomRaw(memory: GameMemory): LomRaw | null {
             fieldBattlePtr = rawBtlPtr;
             fieldActiveGroup = rawGroup;
 
-            heroStGauge = Math.round((statesBuf.readUInt16LE(0x48) * 100) / 255);
+            heroStGauge = Math.round(
+                (statesBuf.readUInt16LE(LOM_FIELD_STATE.TECHNIQUE_GAUGE) * 100) / 255,
+            );
             for (let slot = 0; slot < LOM_FIELD_ACTOR_SLOTS; slot++) {
                 const aOff = slot * LOM_FIELD_ACTOR_STRIDE;
                 const sOff = slot * LOM_FIELD_STATE_STRIDE;
-                const presence = actorsBuf.readUInt8(aOff + 0x26);
-                const labelPtr = statesBuf.readUInt32LE(sOff + 0x64);
+                const presence = actorsBuf.readUInt8(aOff + LOM_FIELD_ACTOR.PRESENCE);
+                const labelPtr = statesBuf.readUInt32LE(sOff + LOM_FIELD_STATE.LABEL);
                 let label = '';
                 if (
                     slot >= 3 &&
@@ -724,18 +729,18 @@ export function readLomRaw(memory: GameMemory): LomRaw | null {
                 fieldActors.push({
                     slot,
                     presence,
-                    resourceIndex: actorsBuf.readUInt8(aOff + 0x15),
-                    x: actorsBuf.readInt32LE(aOff + 0x00),
-                    y: actorsBuf.readInt32LE(aOff + 0x04),
-                    z: actorsBuf.readInt32LE(aOff + 0x08),
-                    direction: actorsBuf.readUInt8(aOff + 0x17),
-                    maxHp: statesBuf.readUInt32LE(sOff + 0x00),
-                    hp: statesBuf.readUInt32LE(sOff + 0x04) & 0x00ffffff,
-                    isBoss: (statesBuf.readUInt32LE(sOff + 0x08) >>> 31) === 1,
-                    stateFlags: statesBuf.readUInt32LE(sOff + 0x0c),
-                    key: statesBuf.readInt32LE(sOff + 0x14),
-                    enabledEvents: statesBuf.readUInt16LE(sOff + 0x18),
-                    contact: statesBuf.readUInt32LE(sOff + 0x178),
+                    resourceIndex: actorsBuf.readUInt8(aOff + LOM_FIELD_ACTOR.RESOURCE_INDEX),
+                    x: actorsBuf.readInt32LE(aOff + LOM_FIELD_ACTOR.X),
+                    y: actorsBuf.readInt32LE(aOff + LOM_FIELD_ACTOR.Y),
+                    z: actorsBuf.readInt32LE(aOff + LOM_FIELD_ACTOR.Z),
+                    direction: actorsBuf.readUInt8(aOff + LOM_FIELD_ACTOR.DIRECTION),
+                    maxHp: statesBuf.readUInt32LE(sOff + LOM_FIELD_STATE.MAXIMUM_HP),
+                    hp: statesBuf.readUInt32LE(sOff + LOM_FIELD_STATE.CURRENT_HP) & 0x00ffffff,
+                    isBoss: (statesBuf.readUInt32LE(sOff + LOM_FIELD_STATE.HP_DISPLAY) >>> 31) === 1,
+                    stateFlags: statesBuf.readUInt32LE(sOff + LOM_FIELD_STATE.FLAGS),
+                    key: statesBuf.readInt32LE(sOff + LOM_FIELD_STATE.KEY),
+                    enabledEvents: statesBuf.readUInt16LE(sOff + LOM_FIELD_STATE.ENABLED_EVENTS),
+                    contact: statesBuf.readUInt32LE(sOff + LOM_FIELD_STATE.CONTACT),
                     label,
                 });
             }

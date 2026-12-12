@@ -1,0 +1,100 @@
+{
+  "decomp": "${ROOD_REVERSE_DECOMP}",
+  "symbolFiles": [
+    "config/SLUS_010.40/symbol_addrs.txt",
+    "config/BATTLE/BATTLE.PRG/symbol_addrs.txt"
+  ],
+  "includes": [
+    "src/SLUS_010.40/actions.h",
+    "src/SLUS_010.40/gameState.h",
+    "src/SLUS_010.40/gameFlags.h",
+    "src/BATTLE/BATTLE.PRG/actor.h",
+    "src/BATTLE/BATTLE.PRG/entity.h",
+    "src/BATTLE/BATTLE.PRG/uiEquipment.h",
+    "src/BATTLE/BATTLE.PRG/zone.h"
+  ],
+  "stubHeaders": [],
+  "clang": {
+    "binary": "clang-18",
+    "args": [
+      "--target=mipsel-unknown-linux-gnu",
+      "-mabi=32",
+      "-fno-pic",
+      "-std=gnu89",
+      "-ffreestanding",
+      "-nostdinc",
+      "-isystem",
+      "${CLANG_INCLUDE}",
+      "-I.",
+      "-Iinclude/psx",
+      "-Isrc/include",
+      "-Isrc/SLUS_010.40",
+      "-Isrc/BATTLE/BATTLE.PRG",
+      "-Wno-everything"
+    ]
+  },
+  "symbols": [
+    "zoneContext",
+    "D_800F18E8",
+    "vs_battle_actors",
+    "vs_battle_characterState",
+    "vs_battle_roomData",
+    "D_800F4538"
+  ],
+  "offsets": [
+    "vs_Action.cost",
+    "vs_Action.flagsE",
+    "vs_Scoredata.maxChain",
+    "vs_Scoredata.mapCompletion",
+    "vs_Scoredata.openedChestCount",
+    "vs_Scoredata.enemyKillFlags",
+    "vs_Flags.gameOver",
+    "vs_Flags.bronzeKeyObtained",
+    "vs_Flags.chamomileSigilUsed",
+    "vs_Flags.chestsOpened",
+    "ZoneContext.zndId",
+    "ZoneContext.mapId",
+    "Actor.subType",
+    "Actor.role",
+    "Actor.weaponDrawn",
+    "Actor.equippedWeaponCategory",
+    "Actor.defeated",
+    "Actor.stats",
+    "Actor.unk44",
+    "EntityBase.position",
+    "EntityBase.facing",
+    "vs_ActorStats.name",
+    "vs_ActorStats.currentHP",
+    "vs_ActorStats.maxHP",
+    "vs_ActorStats.currentMP",
+    "vs_ActorStats.maxMP",
+    "vs_ActorStats.risk",
+    "vs_ActorStats.totalStrength",
+    "vs_ActorStats.totalIntelligence",
+    "vs_ActorStats.totalAgility",
+    "vs_ActorStats.weapon",
+    "vs_UiWeapon.currentPp",
+    "vs_UiWeapon.maxPp",
+    "vs_UiWeapon.currentDp",
+    "vs_UiWeapon.maxDp"
+  ],
+  "sizes": [
+    "vs_Action",
+    "Actor",
+    "EntityBase"
+  ],
+  "expectSizes": {
+    "vs_Action": "0x34",
+    "Actor": "0x50",
+    "EntityBase": "0x6c"
+  },
+  "constants": {
+    "actionTypeSpell": "actionTypeSpell",
+    "actionTypeAbility": "actionTypeAbility",
+    "actionTypeBreakArt": "actionTypeBreakArt",
+    "actorRoleAshley": "actorRoleAshley",
+    "actorRoleFriendly": "actorRoleFriendly",
+    "actorRoleEngagedEnemy": "actorRoleEngagedEnemy",
+    "actorRoleDisengagedEnemy": "actorRoleDisengagedEnemy"
+  }
+}
