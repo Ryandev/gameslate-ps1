@@ -126,22 +126,48 @@ describe('Chrono Cross top-down walkmesh map & heading math', () => {
             const extractor = ccExtractor();
             const listed = extractor.listAssets(inputs, 'folder');
             expect(listed.notes).toEqual([]);
-            /* 1 chapters labels asset + all 36 playable map locations */
-            expect(listed.assets).toHaveLength(1 + CC_MAP_LOCATIONS.length);
+            /* 1 icons asset + 1 chapters labels asset + all 36 playable map locations */
+            expect(listed.assets).toHaveLength(2 + CC_MAP_LOCATIONS.length);
+
+            let iconCount = 0;
+            let capeHowlChestLabels: string[] = [];
+            let worldMapLabels: string[] = [];
 
             for (const asset of listed.assets) {
                 const outputs = extractor.buildAsset(asset.id, inputs);
                 expect(outputs.length, asset.id).toBeGreaterThan(0);
                 for (const out of outputs) {
                     expect(validOutput(out), `${asset.id} -> ${out.kind}:${out.id}`).toBe(true);
+                    if (out.kind === 'image') {
+                        iconCount += 1;
+                        expect(out.width).toBe(64);
+                        expect(out.height).toBe(64);
+                    }
                     if (out.kind === 'labels') {
                         expect(() =>
                             checkMissionLabels(ccPack.catalogue, out.missions),
                         ).not.toThrow();
                         expect(Object.keys(out.missions).length).toBe(ccPack.catalogue.missions.length);
                     }
+                    if (out.kind === 'location' && out.id === 'cape-howl') {
+                        capeHowlChestLabels = (out.location.map?.layers ?? []).flatMap(l =>
+                            l.landmarks.filter(p => p.collectedBy !== undefined).map(p => p.label),
+                        );
+                    }
+                    if (out.kind === 'location' && out.id === 'world-map-home') {
+                        worldMapLabels = (out.location.map?.layers ?? []).flatMap(l =>
+                            l.landmarks.map(p => p.label),
+                        );
+                    }
                 }
             }
+
+            /* One portrait per character the catalogue lists (and Lynx), one icon per Key Item */
+            expect(iconCount).toBe(CC_CHARACTERS.length + 1 + CC_KEY_ITEMS.length);
+            expect(capeHowlChestLabels).toContain('Chest: Bone');
+            expect(worldMapLabels).toEqual(
+                expect.arrayContaining(['Arni Village', 'Termina', 'Cape Howl', 'Fort Dragonia']),
+            );
         },
     );
 

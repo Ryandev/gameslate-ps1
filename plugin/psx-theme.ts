@@ -13,6 +13,10 @@ export interface PsxThemeSeed {
     accent: string;
     /** a section's page, top to bottom */
     page: readonly [string, string];
+    logo?: string;
+    headingFont?: PackTheme['headingFont'];
+    tabTitles?: PackTheme['tabTitles'];
+    tabIcons?: PackTheme['tabIcons'];
 }
 
 const INK = '#f4f1e6';
@@ -20,7 +24,15 @@ const WHITE = '#ffffff';
 const BLACK = '#000000';
 const LIGHT_PAGE_INK = '#fff8e6';
 
-export function psxTheme({ base, accent, page }: PsxThemeSeed): PackTheme {
+export function psxTheme({
+    base,
+    accent,
+    page,
+    logo,
+    headingFont,
+    tabTitles,
+    tabIcons,
+}: PsxThemeSeed): PackTheme {
     const [pageTop, pageBottom] = page;
     return {
         colors: {
@@ -45,6 +57,10 @@ export function psxTheme({ base, accent, page }: PsxThemeSeed): PackTheme {
             highlight: mix(accent, WHITE, 0.2),
         },
         frame: 'page',
+        ...(logo !== undefined ? { logo } : {}),
+        ...(headingFont !== undefined ? { headingFont } : {}),
+        ...(tabTitles !== undefined ? { tabTitles } : {}),
+        ...(tabIcons !== undefined ? { tabIcons } : {}),
     };
 }
 

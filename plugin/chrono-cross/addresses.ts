@@ -72,9 +72,13 @@ export const ADDR = {
     FIELD_CONTROLLED_ENTITY: 0x800e3cca,
     /** u32 (valid when `OVERLAY_TAG == 6`): global Field VM state bitmask (`0x0002` = input lock) */
     FIELD_GFLAGS: 0x800e411c,
+    /** u8[0x400] (valid when `OVERLAY_TAG == 6`): working copy of persistent `g_script_vars[0..511]` */
+    FIELD_SCRIPT_VARS: 0x800e57a0,
     /** u32 (valid when `SCREEN_SUBMODE == 2`): `0x0A`=menutest, `0x0B`=namemenu, `0x0C`=shopmenu */
     MENU_OVERLAY_TAG: 0x801d2800,
 } as const;
+
+export const SCRIPT_VARS_BYTES = 0x400;
 
 export const OVERLAY = {
     BOOT: 0,

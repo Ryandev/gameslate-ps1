@@ -11,10 +11,12 @@ import {
     MENU_PRD_RECORD,
     openCcDiscFs,
     parseDrp,
+    readExeStringTable,
     readStblChapters,
     type CcDiscFs,
 } from './disc-fs.js';
-import { buildCcLocationMap } from './map.js';
+import { extractCcIcons } from './icons.js';
+import { buildCcLocationMap, type CcLootNameTables } from './map.js';
 import { CC_MISSIONS } from './missions.js';
 import { CC_MAP_LOCATIONS, type CcLocationSpec } from './places.js';
 import { parseRoomWalkmesh, type RoomWalkmesh } from './walkmesh.js';
@@ -33,11 +35,21 @@ export const CC_US_CD2_BUILD = 'SLUS-01080.3d7086f2';
 const CC_BUILDS = new Set([CC_US_CD1_BUILD, CC_US_CD2_BUILD]);
 const CC_SERIAL_RE = /^S[LC][UP][SM]-(?:01041|01080|94640|94641|02364)\./i;
 const CHAPTERS_ASSET_ID = 'chapters';
+const ICONS_ASSET_ID = 'icons';
 
 interface LoadedCcDisc {
     readonly file: InputFile;
     readonly disc: PsxDisc;
     readonly fs: CcDiscFs;
+    readonly lootNames: CcLootNameTables;
+}
+
+function readLootNameTables(disc: PsxDisc): CcLootNameTables {
+    return {
+        equipAndMats: readExeStringTable(disc.exe.bytes, 0),
+        elements: readExeStringTable(disc.exe.bytes, 4),
+        keyItems: readExeStringTable(disc.exe.bytes, 5),
+    };
 }
 
 function pickRoomBytes(
@@ -85,7 +97,12 @@ export function ccExtractor(): AssetExtractor {
                 cache.set(
                     file,
                     disc && CC_BUILDS.has(disc.buildId)
-                        ? { file, disc, fs: openCcDiscFs(disc) }
+                        ? {
+                              file,
+                              disc,
+                              fs: openCcDiscFs(disc),
+                              lootNames: readLootNameTables(disc),
+                          }
                         : null,
                 );
             }
@@ -132,6 +149,7 @@ export function ccExtractor(): AssetExtractor {
             );
             return {
                 assets: [
+                    { id: ICONS_ASSET_ID, label: 'Character portraits and key item icons' },
                     { id: CHAPTERS_ASSET_ID, label: 'Story chapter titles' },
                     ...mapAssets,
                 ],
@@ -144,6 +162,9 @@ export function ccExtractor(): AssetExtractor {
             const firstDisc = discs[0];
             if (!firstDisc) {
                 throw new Error('no Chrono Cross US disc image in the chosen files');
+            }
+            if (id === ICONS_ASSET_ID) {
+                return extractCcIcons(firstDisc.fs);
             }
             if (id === CHAPTERS_ASSET_ID) {
                 return [
@@ -167,7 +188,12 @@ export function ccExtractor(): AssetExtractor {
                 rooms.push(parseRoomWalkmesh(roomId, picked.bytes));
             }
             const { drawings, location } = buildCcLocationMap(
-                { id: spec.id, name: spec.name, discNumber: chosenDisc },
+                {
+                    id: spec.id,
+                    name: spec.name,
+                    discNumber: chosenDisc,
+                    lootNames: firstDisc.lootNames,
+                },
                 rooms,
             );
             return [

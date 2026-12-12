@@ -24,7 +24,7 @@ from their own PlayStation disc dumps and never committed.
 
 | Game | Builds | Map & Layers | Camera | Live on Map | Pins & Wayfind | Inventory & Missions | Ref & AI |
 |---|---|---|---|---|---|---|---|
-| [Chrono Cross](plugin/chrono-cross/README.md) | `SLUS-01041.3d7086f2` (unit), `SLUS-01080.3d7086f2` (unit) | 2D surfaces · per-room | pan/zoom, 2D rotate | player (heading+room), NPCs (dots) | exits, notes | items (full)+gear; missions (main) | ref (2), chips |
+| [Chrono Cross](plugin/chrono-cross/README.md) | `SLUS-01041.3d7086f2` (unit), `SLUS-01080.3d7086f2` (unit) | 2D surfaces · per-room | pan/zoom, 2D rotate | player (heading+room), NPCs (dots) | exits, POIs, auto-hide, notes | items (full)+gear+game icons; missions (main) | ref (2), chips |
 | [Vagrant Story](plugin/vagrant-story/README.md) | `SLUS-01040.130240e8` (unit) | 2D surfaces · per-room | pan/zoom, 2D rotate | player (heading+room), enemies (dots), NPCs (dots) | exits, items, auto-hide, notes | items (full)+gear; missions (main) | ref (2), chips |
 
 <!-- gameslate:support-table:end -->

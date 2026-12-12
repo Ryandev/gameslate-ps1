@@ -49,6 +49,7 @@ const BASE_CC_RAW: CcRaw = {
     chars: [],
     itemQuantities: {},
     elemStockQuantities: {},
+    scriptVars: new Array<number>(0x400).fill(0),
     field: null,
     battle: null,
 };

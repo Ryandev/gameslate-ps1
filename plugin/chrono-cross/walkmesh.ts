@@ -1,21 +1,26 @@
 import type { Vec3 } from '../topdown.js';
-import { parseCpt } from './disc-fs.js';
+import { decodeUsaGlyphs, parseCpt } from './disc-fs.js';
+import { isWorldMapRoom } from './places.js';
 import { maybeDecompressSszl } from './sszl.js';
 
 /*
- * Extracts 3D walkmesh triangles, surface flags, trigger zones, entrance spawns, and doorway
- * warps from a Chrono Cross `<room>.bin` CPT scene package:
+ * Extracts 3D walkmesh triangles, surface flags, trigger zones, entrance spawns, doorway warps,
+ * treasure chests, and World Map island nodes from a Chrono Cross `<room>.bin` CPT scene package:
  * - Subfile 2 (sszl): 24-byte 4-corner trigger zones
- * - Subfile 3 (sszl): Field VM script module (0xFF entrance spawns + 0x5A / 0xDC room warps)
+ * - Subfile 3 (sszl): Field VM script module (0xFF entrance spawns, 0x5A / 0xDC room warps,
+ *                     0xBB treasure chest loot + 0x71/0x73 persistent scriptVars bit, and
+ *                     0x62 + 0xE0 World Map island popup labels)
  * - Subfile 4 (raw):  Walkmesh 14-byte triangle records (v0, v1, v2, n0, n1, n2, attrIndex)
  * - Subfile 5 (raw):  Walkmesh 8-byte vertex records (s16 x, y, z, pad; +Y is downward)
  * - Subfile 6 (raw):  Walkmesh u32 surface attribute flags (bit 23 = 0x00800000 blocked)
+ * - Subfile 8 (sszl): Room dialogue table (8-byte header records + UsaGlyphs strings)
  */
 
 const ATTR_BLOCKED_BIT = 0x00800000;
 const ATTR_CONDITIONAL_MASK = 0x00600000;
 const LITERAL_U16_BIT = 0x8000;
 const LITERAL_U16_MASK = 0x7fff;
+const PERSISTENT_VAR_LIMIT = 0x400;
 
 export interface WalkmeshTriangle {
     readonly v0: number;
@@ -39,6 +44,24 @@ export interface RoomDoorway {
     readonly position: Vec3;
 }
 
+export interface RoomChest {
+    readonly entityIndex: number;
+    readonly position: Vec3;
+    /** Unified item code passed to Field VM opcode `0xBB` (`0x0001..0x043F`), or null if dynamic. */
+    readonly lootCode: number | null;
+    /** Byte offset (`0..1023`) inside the 1,024-byte little-endian `scriptVars` flagSet. */
+    readonly byteIndex: number;
+    /** Single-bit mask (`1 << bit`) inside `scriptVars[byteIndex]`. */
+    readonly mask: number;
+}
+
+export interface WorldMapNode {
+    readonly entityIndex: number;
+    readonly label: string;
+    readonly position: Vec3;
+    readonly destRoom: number | null;
+}
+
 export interface RoomWalkmesh {
     readonly roomId: number;
     readonly vertices: readonly Vec3[];
@@ -47,6 +70,8 @@ export interface RoomWalkmesh {
     readonly boundaryEdges: ReadonlyArray<readonly [Vec3, Vec3]>;
     readonly entrances: readonly RoomEntrance[];
     readonly doorways: readonly RoomDoorway[];
+    readonly chests?: readonly RoomChest[];
+    readonly worldNodes?: readonly WorldMapNode[];
 }
 
 function parseVertices(sub5: Uint8Array): Vec3[] {
@@ -150,6 +175,30 @@ function parseZoneCenters(sub2Raw: Uint8Array): Vec3[] {
     });
 }
 
+/** Decodes Subfile 8's 8-byte `(u16 offset, u16 cols, u16 rows, u16 widthPx)` UsaGlyphs table. */
+export function parseRoomDialogStrings(sub8Raw: Uint8Array | undefined): string[] {
+    if (!sub8Raw || sub8Raw.length === 0) return [];
+    const sub8 = maybeDecompressSszl(sub8Raw);
+    if (sub8.length < 8) return [];
+    const view = new DataView(sub8.buffer, sub8.byteOffset, sub8.byteLength);
+    const firstOffset = view.getUint16(0, true);
+    if (firstOffset < 8 || firstOffset % 8 !== 0 || firstOffset > sub8.length) return [];
+    const count = firstOffset / 8;
+    const out: string[] = [];
+    for (let i = 0; i < count; i++) {
+        const start = view.getUint16(8 * i, true);
+        const end = i + 1 < count ? view.getUint16(8 * (i + 1), true) : sub8.length;
+        if (start >= sub8.length || end < start) {
+            out.push('');
+            continue;
+        }
+        const text = decodeUsaGlyphs(sub8, start, { maxBytes: end - start, stripIcons: true });
+        if (text.includes('DUMMY START')) break;
+        out.push(text);
+    }
+    return out;
+}
+
 /* Primary Field VM opcode fixed lengths (-1 marks operand-dependent or 0xFE extended opcodes) */
 const PRIMARY_OP_LEN: readonly number[] = [
     /* 0x00 */ 1, 3, 8, 1, 1, 3, 1, 3, 3, 3, 1, 1, 1, 1, 3, 3,
@@ -170,20 +219,21 @@ const PRIMARY_OP_LEN: readonly number[] = [
     /* 0xF0 */ 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, -1, 1,
 ];
 
+/* Exact total instruction length (including 0xFE and <sub_op>) verified in field.prg */
 const EXT_OP_LEN_00_85: readonly number[] = [
-    /* 0x00 */ 4, 4, 5, 7, 4, 5, 4, 4, 6, 6, 6, 4, 5, 5, 5, 6,
-    /* 0x10 */ 3, 5, 9, 9, 4, 5, 2, 4, 4, 4, 3, 5, 3, 7, 7, 7,
-    /* 0x20 */ 7, 9, 9, 9, 9, 4, 4, 3, 5, 5, 4, 6, 4, 5, 3, 3,
-    /* 0x30 */ 10, 4, 3, 4, 14, 6, 5, 7, 8, 8, 8, 7, 5, 7, 7, 3,
-    /* 0x40 */ 5, 4, 4, 7, 3, -1, 10, 10, 12, 8, 5, 4, 4, 4, 4, 6,
-    /* 0x50 */ 3, 5, 5, 9, 11, 5, 4, 7, 4, 3, 4, 3, 7, 6, 5, 4,
-    /* 0x60 */ 6, 3, 6, 3, 5, -1, 3, 5, 5, 4, 5, 4, 4, 3, 5, 4,
-    /* 0x70 */ 4, 4, 3, 7, 7, 5, 5, 5, 7, 7, 5, 5, 7, 5, 3, 4,
-    /* 0x80 */ 4, 4, 5, 3, 3, 3,
+    /* 0x00 */ 3, 3, 4, 6, 3, 4, 3, 3, 5, 5, 5, 3, 4, 4, 4, 5,
+    /* 0x10 */ 2, 4, 8, 8, 3, 4, 1, 3, 3, 3, 2, 4, 2, 6, 6, 6,
+    /* 0x20 */ 6, 8, 8, 8, 8, 3, 3, 2, 4, 4, 3, 5, 3, 4, 2, 2,
+    /* 0x30 */ 9, 3, 2, 3, 13, 5, 4, 6, 7, 7, 7, 6, 4, 6, 6, 2,
+    /* 0x40 */ 4, 3, 3, 6, 2, -1, 9, 9, 11, 7, 4, 3, 3, 3, 3, 5,
+    /* 0x50 */ 2, 4, 4, 8, 10, 4, 3, 6, 3, 2, 3, 2, 6, 5, 4, 3,
+    /* 0x60 */ 5, 2, 5, 2, 4, -1, 2, 4, 4, 3, 4, 3, 3, 2, 4, 3,
+    /* 0x70 */ 3, 3, 2, 6, 6, 4, 4, 4, 6, 6, 4, 4, 6, 4, 2, 3,
+    /* 0x80 */ 3, 3, 4, 2, 2, 2,
 ];
 
 const EXT_OP_LEN_C2_D3: readonly number[] = [
-    8, 4, 6, 18, 16, 14, 16, 8, 6, 10, 10, 12, 8, 8, 20, 20, 12, 4,
+    7, 3, 5, 17, 15, 13, 15, 7, 5, 9, 9, 11, 7, 7, 19, 19, 11, 3,
 ];
 
 const VARIABLE_PRIMARY_LEN: Readonly<Record<number, (b1: number) => number>> = {
@@ -209,8 +259,8 @@ const VARIABLE_PRIMARY_LEN: Readonly<Record<number, (b1: number) => number>> = {
 };
 
 function extendedOpLength(sub: number, b2: number): number | null {
-    if (sub === 0x45) return b2 === 0 ? 5 : 7;
-    if (sub === 0x65) return b2 === 0 ? 6 : 4;
+    if (sub === 0x45) return b2 === 0 ? 4 : 6;
+    if (sub === 0x65) return b2 === 0 ? 5 : 3;
     if (sub <= 0x85) {
         const len = EXT_OP_LEN_00_85[sub];
         return len !== undefined && len > 0 ? len : null;
@@ -231,6 +281,19 @@ export function fieldOpLength(code: Uint8Array, pc: number): number | null {
     return variable ? variable(b1) : null;
 }
 
+/** Converts a Field VM `0x71/0x73/0x74` packed bit ID (`mode & 0x80`) into `(byteIndex, mask)`. */
+export function packedFlagToScriptVarBit(
+    packed: number,
+): { byteIndex: number; mask: number } | null {
+    const varEvenOffset = (packed >>> 4) & ~1;
+    if (varEvenOffset < 0 || varEvenOffset >= PERSISTENT_VAR_LIMIT) return null;
+    const bit16 = packed & 0x0f;
+    return {
+        byteIndex: varEvenOffset + (bit16 >>> 3),
+        mask: 1 << (bit16 & 7),
+    };
+}
+
 function triangleCentroid(vertices: readonly Vec3[], tri: WalkmeshTriangle | undefined): Vec3 | null {
     if (!tri) return null;
     const a = vertices[tri.v0];
@@ -244,48 +307,132 @@ function triangleCentroid(vertices: readonly Vec3[], tri: WalkmeshTriangle | und
     ];
 }
 
-function scanEntityInitPosition(
+function scanControllerMacroVars(
     script: Uint8Array,
     view: DataView,
     startPc: number,
     endPc: number,
-    vertices: readonly Vec3[],
-    triangles: readonly WalkmeshTriangle[],
-): Vec3 | null {
+): { varVals: Map<number, number>; varFlags: Map<number, number> } {
+    const varVals = new Map<number, number>();
+    const varFlags = new Map<number, number>();
     let pc = startPc;
+    let pendingFlag: number | null = null;
     while (pc < endPc) {
         const op = script[pc];
         if (op === undefined || op === 0x00) break;
         const len = fieldOpLength(script, pc);
         if (len === null || pc + len > endPc) break;
-        /* 0x25 SET_POSITION_XZ: op, s16 x, s16 z, u8 flags, u16 level */
-        if (op === 0x25 && pc + 8 <= endPc) {
-            return [view.getInt16(pc + 1, true), 0, view.getInt16(pc + 3, true)];
+        if (op === 0x10 && script[pc + 5] === 0x40) {
+            const varOff = view.getUint16(pc + 1, true);
+            const val = view.getInt16(pc + 3, true);
+            varVals.set(varOff, val);
+            pendingFlag = null;
+        } else if ((op === 0x73 || op === 0x74) && ((script[pc + 3] ?? 0) & 0x80) !== 0) {
+            pendingFlag = view.getUint16(pc + 1, true);
+        } else if (op === 0x11 && pendingFlag !== null) {
+            varFlags.set(view.getUint16(pc + 1, true), pendingFlag);
+            pendingFlag = null;
+        } else {
+            pendingFlag = null;
         }
-        /* 0x26 SET_POSITION_XYZ: op, s16 x, s16 z, s16 y, u8 flags */
-        if (op === 0x26 && pc + 8 <= endPc) {
-            return [
+        pc += len;
+    }
+    return { varVals, varFlags };
+}
+
+function forwardJumpTarget(
+    script: Uint8Array,
+    view: DataView,
+    codeBase: number,
+    pc: number,
+    endPc: number,
+): number | null {
+    const op = script[pc];
+    if (op === undefined) return null;
+    if (op === 0x01 && pc + 3 <= endPc) return codeBase + view.getUint16(pc + 1, true);
+    if (op === 0x02 && pc + 8 <= endPc) return codeBase + view.getUint16(pc + 6, true);
+    if (op >= 0x55 && op <= 0x58 && pc + 4 <= endPc) return codeBase + view.getUint16(pc + 2, true);
+    if (op === 0x73 && pc + 6 <= endPc) return codeBase + view.getUint16(pc + 4, true);
+    if ((op === 0xce || op === 0x69 || op === 0x6a || op === 0x6b || op === 0x94) && pc + 5 <= endPc) {
+        return codeBase + view.getUint16(pc + 3, true);
+    }
+    return null;
+}
+
+function scanEntityInit(
+    script: Uint8Array,
+    view: DataView,
+    codeBase: number,
+    startPc: number,
+    endPc: number,
+    vertices: readonly Vec3[],
+    triangles: readonly WalkmeshTriangle[],
+    varVals: ReadonlyMap<number, number>,
+    varFlags: ReadonlyMap<number, number>,
+): { position: Vec3 | null; initPackedFlag: number | null } {
+    let pc = startPc;
+    let maxJumpPc = startPc;
+    let position: Vec3 | null = null;
+    let initPackedFlag: number | null = null;
+    while (pc < endPc) {
+        const op = script[pc];
+        if (op === undefined) break;
+        if (op === 0x00) {
+            if (pc >= maxJumpPc) break;
+            pc += 1;
+            continue;
+        }
+        const len = fieldOpLength(script, pc);
+        if (len === null || pc + len > endPc) break;
+        const jmp = forwardJumpTarget(script, view, codeBase, pc, endPc);
+        if (jmp !== null && jmp > maxJumpPc) maxJumpPc = jmp;
+        /* 0x25 SET_POSITION_XZ: op, s16/var x, s16/var z, u8 modeFlags, u16 level */
+        if (op === 0x25 && position === null && pc + 8 <= endPc) {
+            const modeFlags = script[pc + 5] ?? 0;
+            if ((modeFlags & 0xc0) === 0) {
+                const vx = varVals.get(view.getUint16(pc + 1, true));
+                const vz = varVals.get(view.getUint16(pc + 3, true));
+                if (vx !== undefined && vz !== undefined) {
+                    position = [vx, 0, vz];
+                }
+            } else {
+                position = [view.getInt16(pc + 1, true), 0, view.getInt16(pc + 3, true)];
+            }
+        } else if (op === 0x26 && position === null && pc + 8 <= endPc) {
+            position = [
                 view.getInt16(pc + 1, true),
                 view.getInt16(pc + 5, true),
                 view.getInt16(pc + 3, true),
             ];
-        }
-        /* 0x27 SET_ON_TRIANGLE: op, u16 literalTriIdx */
-        if (op === 0x27 && pc + 3 <= endPc) {
+        } else if (op === 0x27 && position === null && pc + 3 <= endPc) {
             const rawTri = view.getUint16(pc + 1, true);
             if ((rawTri & LITERAL_U16_BIT) !== 0) {
-                const pos = triangleCentroid(vertices, triangles[rawTri & LITERAL_U16_MASK]);
-                if (pos) return pos;
+                position = triangleCentroid(vertices, triangles[rawTri & LITERAL_U16_MASK]);
+            }
+        } else if (op === 0x02 && pc + 8 <= endPc) {
+            const mapped = varFlags.get(view.getUint16(pc + 1, true));
+            if (mapped !== undefined && packedFlagToScriptVarBit(mapped) !== null) {
+                initPackedFlag = mapped;
+            }
+        } else if (
+            (op === 0x73 || op === 0x74) &&
+            ((script[pc + 3] ?? 0) & 0x80) !== 0 &&
+            pc + len <= endPc
+        ) {
+            const packed = view.getUint16(pc + 1, true);
+            if (packedFlagToScriptVarBit(packed) !== null) {
+                initPackedFlag = packed;
             }
         }
         pc += len;
     }
-    return null;
+    return { position, initPackedFlag };
 }
 
 function scanHandlerDoorways(
     script: Uint8Array,
     view: DataView,
+    codeBase: number,
     startPc: number,
     endPc: number,
     entityPos: Vec3 | null,
@@ -293,12 +440,20 @@ function scanHandlerDoorways(
     out: RoomDoorway[],
 ): void {
     let pc = startPc;
+    let maxJumpPc = startPc;
     let activeZonePos: Vec3 | null = null;
     while (pc < endPc) {
         const op = script[pc];
-        if (op === undefined || op === 0x00) break;
+        if (op === undefined) break;
+        if (op === 0x00) {
+            if (pc >= maxJumpPc) break;
+            pc += 1;
+            continue;
+        }
         const len = fieldOpLength(script, pc);
         if (len === null || pc + len > endPc) break;
+        const jmp = forwardJumpTarget(script, view, codeBase, pc, endPc);
+        if (jmp !== null && jmp > maxJumpPc) maxJumpPc = jmp;
         /* 0x55..0x58 region trigger zone checks: op, u8 zoneIdx, u16 jumpTarget */
         if (op >= 0x55 && op <= 0x58) {
             const zIdx = script[pc + 1] ?? 0;
@@ -321,20 +476,100 @@ function scanHandlerDoorways(
     }
 }
 
-function parseScriptSpawnsAndDoors(
+function scanHandlerChest(
+    script: Uint8Array,
+    view: DataView,
+    codeBase: number,
+    startPc: number,
+    endPc: number,
+    varVals: ReadonlyMap<number, number>,
+): { hasAddItem: boolean; lootCode: number | null; setPackedFlag: number | null } {
+    let pc = startPc;
+    let maxJumpPc = startPc;
+    let hasAddItem = false;
+    let lootCode: number | null = null;
+    let setPackedFlag: number | null = null;
+    while (pc < endPc) {
+        const op = script[pc];
+        if (op === undefined) break;
+        if (op === 0x00) {
+            if (pc >= maxJumpPc) break;
+            pc += 1;
+            continue;
+        }
+        const len = fieldOpLength(script, pc);
+        if (len === null || pc + len > endPc) break;
+        const jmp = forwardJumpTarget(script, view, codeBase, pc, endPc);
+        if (jmp !== null && jmp > maxJumpPc) maxJumpPc = jmp;
+        /* 0xBB 0x00 <u16 itemArg>: ADD_ITEM_BY_UNIFIED_CODE (`0x800BB8A0` -> `0x800BB614`) */
+        if (op === 0xbb && script[pc + 1] === 0x00 && pc + 4 <= endPc) {
+            hasAddItem = true;
+            const rawArg = view.getUint16(pc + 2, true);
+            if ((rawArg & LITERAL_U16_BIT) !== 0) {
+                lootCode = rawArg & LITERAL_U16_MASK;
+            } else {
+                const macroVal = varVals.get(rawArg);
+                if (macroVal !== undefined) lootCode = macroVal & 0xffff;
+            }
+        } else if (op === 0x71 && ((script[pc + 3] ?? 0) & 0x80) !== 0 && pc + 4 <= endPc) {
+            const packed = view.getUint16(pc + 1, true);
+            if (packedFlagToScriptVarBit(packed) !== null) {
+                setPackedFlag = packed;
+            }
+        }
+        pc += len;
+    }
+    return { hasAddItem, lootCode, setPackedFlag };
+}
+
+function scanWorldMapNodeLabel(
+    script: Uint8Array,
+    view: DataView,
+    startPc: number,
+    endPc: number,
+    dialogStrings: readonly string[],
+): string | null {
+    let pc = startPc;
+    let sawWindowSetup = false;
+    while (pc < endPc) {
+        const op = script[pc];
+        if (op === undefined || op === 0x00) break;
+        const len = fieldOpLength(script, pc);
+        if (len === null || pc + len > endPc) break;
+        if (op === 0x62) {
+            sawWindowSetup = true;
+        } else if (op === 0xe0 && sawWindowSetup && script[pc + 3] === 0x00 && pc + 4 <= endPc) {
+            const idx = view.getUint16(pc + 1, true);
+            const label = dialogStrings[idx];
+            if (label && label.length > 0) return label;
+        }
+        pc += len;
+    }
+    return null;
+}
+
+function parseScriptEntities(
     sub3Raw: Uint8Array,
     zones: readonly Vec3[],
     vertices: readonly Vec3[],
     triangles: readonly WalkmeshTriangle[],
+    dialogStrings: readonly string[],
     currentRoomId: number,
-): { entrances: RoomEntrance[]; doorways: RoomDoorway[] } {
+): {
+    entrances: RoomEntrance[];
+    doorways: RoomDoorway[];
+    chests: RoomChest[];
+    worldNodes: WorldMapNode[];
+} {
     const script = maybeDecompressSszl(sub3Raw);
-    if (script.length < 0x84) return { entrances: [], doorways: [] };
+    if (script.length < 0x84) {
+        return { entrances: [], doorways: [], chests: [], worldNodes: [] };
+    }
     const view = new DataView(script.buffer, script.byteOffset, script.byteLength);
     const entityCount = view.getUint32(0x80, true);
     const codeBase = 0x84 + 0x40 * entityCount;
     if (entityCount < 1 || entityCount > 128 || codeBase >= script.length) {
-        return { entrances: [], doorways: [] };
+        return { entrances: [], doorways: [], chests: [], worldNodes: [] };
     }
 
     const slotRels: number[][] = [];
@@ -376,50 +611,128 @@ function parseScriptSpawnsAndDoors(
         return Math.min(script.length, codeBase + next);
     };
 
+    const e0InitRel = slotRels[0]?.[0] ?? 0;
+    const { varVals, varFlags } =
+        e0InitRel > 0
+            ? scanControllerMacroVars(script, view, codeBase + e0InitRel, endOfSlot(e0InitRel))
+            : { varVals: new Map<number, number>(), varFlags: new Map<number, number>() };
+
+    const worldMap = isWorldMapRoom(currentRoomId);
     const rawDoors: RoomDoorway[] = [];
+    const chests: RoomChest[] = [];
+    const worldNodes: WorldMapNode[] = [];
+
     for (let e = 0; e < entityCount; e++) {
         const slots = slotRels[e];
         if (!slots) continue;
         const initRel = slots[0] ?? 0;
-        const entityPos =
+        const { position: entityPos, initPackedFlag } =
             e > 0 && initRel > 0
-                ? scanEntityInitPosition(
+                ? scanEntityInit(
                       script,
                       view,
+                      codeBase,
                       codeBase + initRel,
                       endOfSlot(initRel),
                       vertices,
                       triangles,
+                      varVals,
+                      varFlags,
                   )
-                : null;
+                : { position: null, initPackedFlag: null };
+
+        const entityDoors: RoomDoorway[] = [];
         for (const s of [1, 2, 3]) {
             const rel = slots[s] ?? 0;
             if (rel > 0) {
                 scanHandlerDoorways(
                     script,
                     view,
+                    codeBase,
                     codeBase + rel,
                     endOfSlot(rel),
                     entityPos,
                     zones,
-                    rawDoors,
+                    entityDoors,
                 );
+            }
+        }
+        for (const d of entityDoors) rawDoors.push(d);
+
+        if (e === 0 || !entityPos) continue;
+
+        if (worldMap) {
+            const s1Rel = slots[1] ?? 0;
+            const nodeLabel =
+                s1Rel > 0
+                    ? scanWorldMapNodeLabel(
+                          script,
+                          view,
+                          codeBase + s1Rel,
+                          endOfSlot(s1Rel),
+                          dialogStrings,
+                      )
+                    : null;
+            if (nodeLabel) {
+                const warpDest =
+                    entityDoors.find(d => d.destRoom !== currentRoomId)?.destRoom ?? null;
+                worldNodes.push({
+                    entityIndex: e,
+                    label: nodeLabel,
+                    position: entityPos,
+                    destRoom: warpDest,
+                });
+            }
+            continue;
+        }
+
+        let hasAddItem = false;
+        let lootCode: number | null = null;
+        let packedFlag = initPackedFlag;
+        for (const s of [2, 3]) {
+            const rel = slots[s] ?? 0;
+            if (rel <= 0) continue;
+            const found = scanHandlerChest(
+                script,
+                view,
+                codeBase,
+                codeBase + rel,
+                endOfSlot(rel),
+                varVals,
+            );
+            if (found.hasAddItem) {
+                hasAddItem = true;
+                if (found.lootCode !== null) lootCode = found.lootCode;
+            }
+            if (found.setPackedFlag !== null) packedFlag = found.setPackedFlag;
+        }
+        if (hasAddItem && packedFlag !== null) {
+            const bitRef = packedFlagToScriptVarBit(packedFlag);
+            if (bitRef) {
+                chests.push({
+                    entityIndex: e,
+                    position: entityPos,
+                    lootCode,
+                    byteIndex: bitRef.byteIndex,
+                    mask: bitRef.mask,
+                });
             }
         }
     }
 
-    const seen = new Set<string>();
+    const seenDoors = new Set<string>();
     const doorways = rawDoors.filter(d => {
         if (d.destRoom === currentRoomId) return false;
         const key = `${d.destRoom}:${d.position[0]}:${d.position[2]}`;
-        if (seen.has(key)) return false;
-        seen.add(key);
+        if (seenDoors.has(key)) return false;
+        seenDoors.add(key);
         return true;
     });
-    return { entrances, doorways };
+
+    return { entrances, doorways, chests, worldNodes };
 }
 
-/** Extracts a Chrono Cross room's walkmesh, boundary walls, spawns, and exits from `<room>.bin`. */
+/** Extracts a Chrono Cross room's walkmesh, boundary walls, spawns, exits, chests, and nodes. */
 export function parseRoomWalkmesh(roomId: number, roomBinBytes: Uint8Array): RoomWalkmesh {
     const subfiles = parseCpt(roomBinBytes);
     const sub2 = subfiles[2];
@@ -435,11 +748,13 @@ export function parseRoomWalkmesh(roomId: number, roomBinBytes: Uint8Array): Roo
     const triangles = parseTriangles(sub4, vertices.length, attrFlags);
     const boundaryEdges = computeBoundaryEdges(vertices, triangles);
     const zones = parseZoneCenters(sub2);
-    const { entrances, doorways } = parseScriptSpawnsAndDoors(
+    const dialogStrings = isWorldMapRoom(roomId) ? parseRoomDialogStrings(subfiles[8]) : [];
+    const { entrances, doorways, chests, worldNodes } = parseScriptEntities(
         sub3,
         zones,
         vertices,
         triangles,
+        dialogStrings,
         roomId,
     );
     return {
@@ -449,5 +764,7 @@ export function parseRoomWalkmesh(roomId: number, roomBinBytes: Uint8Array): Roo
         boundaryEdges,
         entrances,
         doorways,
+        chests,
+        worldNodes,
     };
 }

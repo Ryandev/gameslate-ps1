@@ -6,6 +6,7 @@ import {
     FIELD_ENTITY,
     INVENTORY_LIMITS,
     OVERLAY,
+    SCRIPT_VARS_BYTES,
     STAT_REC,
     SUBMODE,
 } from './addresses.js';
@@ -92,6 +93,8 @@ export interface CcRaw {
     readonly itemQuantities: Readonly<Record<number, number>>;
     /** Element ID -> unallocated stock quantity. */
     readonly elemStockQuantities: Readonly<Record<number, number>>;
+    /** 1,024-byte (`0x400`) persistent Field VM `g_script_vars` bit/variable array. */
+    readonly scriptVars: readonly number[];
     /** Present only when `field.prg` is loaded and room files are ready (`FIELD_EXIT_CODE == 0`). */
     readonly field: {
         readonly controlledEntity: number;
@@ -387,6 +390,9 @@ export function ccState(raw: CcRaw, asOf: number): GameState {
             shopOpen:
                 mode.phase === 'paused' && raw.menuOverlayTag === 0x0c,
         },
+        flagSets: {
+            scriptVars: [...raw.scriptVars],
+        },
         counters,
     };
 }
@@ -608,6 +614,13 @@ export function readCcRaw(memory: GameMemory): CcRaw | null {
         }
 
         const battle = overlayTag === OVERLAY.BATTLE ? readBattleState(memory) : null;
+        const scriptVarsAddr =
+            overlayTag === OVERLAY.FIELD && !isAttractDemoRoom(targetRoom)
+                ? ADDR.FIELD_SCRIPT_VARS
+                : ADDR.SCENARIO;
+        const scriptVarsBuf = memory.read(addr(scriptVarsAddr), SCRIPT_VARS_BYTES);
+        if (!scriptVarsBuf) return null;
+        const scriptVars = Array.from(scriptVarsBuf.data);
 
         return {
             masterMode,
@@ -639,6 +652,7 @@ export function readCcRaw(memory: GameMemory): CcRaw | null {
             chars,
             itemQuantities,
             elemStockQuantities,
+            scriptVars,
             field,
             battle,
         };

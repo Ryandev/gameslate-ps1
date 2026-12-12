@@ -14,15 +14,15 @@ import {
     type Vec3,
 } from '../topdown.js';
 import { locationIdForRoom, locationNameOf } from './places.js';
-import type { RoomWalkmesh } from './walkmesh.js';
+import type { RoomChest, RoomWalkmesh } from './walkmesh.js';
 
 /*
  * Top-down 2D walkmesh floorplans for Chrono Cross:
  * - One `per_room` layer per Field / World-Map room (`rooms: [roomId]`), world +X right and +Z down.
  * - Facing angle `theta` (0..4095, `headingDeg = theta * 360 / 4096`) moves along
  *   `(dx, dz) = (-cos(theta), +sin(theta))`:
- *   theta = 0° (-X, left) -> 270° CW from up; theta = 90° (+Z, down) -> 180° CW from up;
- *   theta = 180° (+X, right) -> 90° CW from up; theta = 270° (-Z, up) -> 0° CW from up.
+ *   theta = 0 deg (-X, left) -> 270 deg CW from up; theta = 90 deg (+Z, down) -> 180 deg CW from up;
+ *   theta = 180 deg (+X, right) -> 90 deg CW from up; theta = 270 deg (-Z, up) -> 0 deg CW from up.
  *   Therefore `arrowDeg = -1 * headingDeg + 270`.
  * - MAP-08: core ignores `background`, so walkable floor triangles are explicitly filled.
  */
@@ -39,6 +39,15 @@ export const CC_MAP_COLOURS = {
 } as const;
 
 export type CcLocationMeta = LocalManifest['locations'][string];
+
+export interface CcLootNameTables {
+    /** SLUS_010.41 String Table 0: Equipment & Materials (`0x0001..0x00FF`). */
+    readonly equipAndMats: readonly string[];
+    /** SLUS_010.41 String Table 4: Elements & Consumables (`0x0200..0x03FF`). */
+    readonly elements: readonly string[];
+    /** SLUS_010.41 String Table 5: Key Items (`0x0401..0x043F`). */
+    readonly keyItems: readonly string[];
+}
 
 function trianglePath(fit: TopDownFit, vertices: readonly Vec3[], v0: number, v1: number, v2: number): string {
     const a = vertices[v0];
@@ -59,6 +68,8 @@ function framingPointsOf(room: RoomWalkmesh): Vec3[] {
     }
     const pts = walkablePts.length > 0 ? walkablePts : [...room.vertices];
     for (const door of room.doorways) pts.push(door.position);
+    for (const chest of room.chests ?? []) pts.push(chest.position);
+    for (const node of room.worldNodes ?? []) pts.push(node.position);
     return pts;
 }
 
@@ -113,28 +124,82 @@ export function roomToDrawing(room: RoomWalkmesh): { fit: TopDownFit; drawing: F
     };
 }
 
-function doorLandmarks(
+function resolveChestLabel(chest: RoomChest, lootNames?: CcLootNameTables): string {
+    const code = chest.lootCode;
+    if (code === null || !lootNames) return 'Treasure Chest';
+    if (code >= 0x0001 && code < 0x0200) {
+        const name = lootNames.equipAndMats[code];
+        return name ? `Chest: ${name}` : 'Treasure Chest';
+    }
+    if (code >= 0x0200 && code < 0x0400) {
+        const elemIdx = code - 0x0200;
+        const name = lootNames.elements[elemIdx];
+        if (!name) return 'Treasure Chest';
+        /* `0x800BB614`: consumable codes `0x0261..0x026B` (elem 97..107) award 5x stacks */
+        return elemIdx >= 97 && elemIdx <= 107 ? `Chest: ${name} x5` : `Chest: ${name}`;
+    }
+    if (code >= 0x0401 && code < 0x0440) {
+        const name = lootNames.keyItems[code - 0x0400];
+        return name ? `Chest: ${name}` : 'Treasure Chest';
+    }
+    return 'Treasure Chest';
+}
+
+function roomLandmarks(
     locationId: string,
     room: RoomWalkmesh,
     discNumber: 1 | 2,
+    lootNames?: CcLootNameTables,
 ): MapLandmark[] {
-    return room.doorways.map((door, idx): MapLandmark => {
+    const pins: MapLandmark[] = [];
+    const coveredWorldCoords = new Set<string>();
+
+    for (const [idx, node] of (room.worldNodes ?? []).entries()) {
+        coveredWorldCoords.add(`${node.position[0]}:${node.position[2]}`);
+        pins.push({
+            id: `node_r${room.roomId}_${idx}`,
+            label: node.label,
+            world: node.position,
+            kind: node.destRoom !== null ? 'exit' : 'poi',
+        });
+    }
+
+    room.doorways.forEach((door, idx) => {
+        if (coveredWorldCoords.has(`${door.position[0]}:${door.position[2]}`)) return;
         const destLocId = locationIdForRoom(door.destRoom, discNumber);
         const label =
             destLocId === locationId
                 ? `To Room ${door.destRoom}`
                 : `To ${locationNameOf(destLocId)}`;
-        return {
+        pins.push({
             id: `exit_r${room.roomId}_${idx}`,
             label,
             world: door.position,
             kind: 'exit',
-        };
+        });
     });
+
+    (room.chests ?? []).forEach((chest, idx) => {
+        pins.push({
+            id: `chest_r${room.roomId}_${idx}`,
+            label: resolveChestLabel(chest, lootNames),
+            world: chest.position,
+            kind: 'poi',
+            collectedBy: {
+                bit: {
+                    set: 'scriptVars',
+                    index: chest.byteIndex,
+                    mask: chest.mask,
+                },
+            },
+        });
+    });
+
+    return pins;
 }
 
 export function buildCcLocationMap(
-    opts: { id: string; name: string; discNumber: 1 | 2 },
+    opts: { id: string; name: string; discNumber: 1 | 2; lootNames?: CcLootNameTables },
     rooms: readonly RoomWalkmesh[],
 ): { drawings: Array<{ id: string; drawing: FloorplanDrawing }>; location: CcLocationMeta } {
     if (rooms.length === 0) {
@@ -160,7 +225,7 @@ export function buildCcLocationMap(
                 headingSign: CC_HEADING_SIGN,
                 landmarks: padWithCalibration(
                     fit,
-                    doorLandmarks(opts.id, room, opts.discNumber),
+                    roomLandmarks(opts.id, room, opts.discNumber, opts.lootNames),
                     `cal_r${room.roomId}`,
                 ),
             },

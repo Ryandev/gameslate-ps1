@@ -3,6 +3,7 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
     checkCatalogue,
+    evaluate,
     GameStateSchema,
     packViewsFor,
     type InputFile,
@@ -23,6 +24,7 @@ import { readExeStringTable } from './disc-fs.js';
 import { CC_CONSUMABLES, CC_GEAR_NAMES, CC_KEY_ITEMS, CC_MATERIALS } from './items.js';
 import { ccPack } from './pack.js';
 import { ccSource } from './source.js';
+import { packedFlagToScriptVarBit } from './walkmesh.js';
 
 function fileInput(filePath: string): InputFile {
     const fd = fs.openSync(filePath, 'r');
@@ -193,6 +195,19 @@ describe('Chrono Cross pack & live RAM decoder', () => {
         expect(views.statusStrip?.detail).toContain('Serge 180/210 HP');
         expect(views.facts.join('\n')).toContain('Copper Swallow, Bronze Mail');
         expect(views.facts.join('\n')).toContain('Astral Amulet');
+
+        /* Live chest auto-hide via FIELD_SCRIPT_VARS (`0x800E57A0`) packed flag `0x1941` */
+        const chestBit = packedFlagToScriptVarBit(0x1941);
+        expect(chestBit).toEqual({ byteIndex: 0x194, mask: 0x02 });
+        if (!chestBit) throw new Error('expected chestBit');
+        const cond = {
+            bit: { set: 'scriptVars', index: chestBit.byteIndex, mask: chestBit.mask },
+        };
+        expect(evaluate(cond, state)).toBe('unmet');
+        psx.write(ADDR.FIELD_SCRIPT_VARS + chestBit.byteIndex, 1, chestBit.mask);
+        const afterOpen = session?.poll();
+        if (!afterOpen) throw new Error('expected state after chest open');
+        expect(evaluate(cond, afterOpen)).toBe('met');
     });
 
     it('handles room loading transitions, Lynx body-swap form, Disc 2 slot reuse, and live Battle HP', () => {
