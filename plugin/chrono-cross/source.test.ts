@@ -22,6 +22,7 @@ import { CC_US_CD1_BUILD, CC_US_CD2_BUILD } from './assets.js';
 import { CC_CHARACTERS, LYNX_MODEL_ID, LYNX_SPEC } from './characters.js';
 import { readExeStringTable } from './disc-fs.js';
 import { CC_CONSUMABLES, CC_GEAR_NAMES, CC_KEY_ITEMS, CC_MATERIALS } from './items.js';
+import { CC_MISSIONS } from './missions.js';
 import { ccPack } from './pack.js';
 import { ccSource } from './source.js';
 import { packedFlagToScriptVarBit } from './walkmesh.js';
@@ -250,6 +251,108 @@ describe('Chrono Cross pack & live RAM decoder', () => {
         expect(battle?.counters?.battleEnemies).toBe(1);
         expect(battle?.counters?.enemyHp).toBe(2400);
         expect(battle?.counters?.enemyMaxHp).toBe(3000);
+    });
+
+    it('covers BIOS boot, Room 8 pre-title movie, hardware 0xFFFF idle-ready, menu/shop/dialog/NG+ flags, battle fallbacks, sanity bounds, and all 27 chapter boundaries', () => {
+        /* 1. Real BIOS cold boot (zeroed RAM: OVERLAY.BOOT == 0, masterMode == 0) */
+        const cold = consolePsx(CC_US_CD1_BUILD);
+        expect(ccSource.createSession(cold.memory)?.poll()).toMatchObject({
+            phase: 'loading',
+            locationId: 'menus',
+            counters: {},
+        });
+
+        const psx = seedActiveFieldConsole();
+        const session = ccSource.createSession(psx.memory);
+
+        /* 2. Pre-title opening movie (`field.prg` running Room 8) gates as title without leaking initial save stats */
+        psx.write(ADDR.LOADED_ROOM_ID, 2, 0xffff);
+        psx.write(ADDR.TARGET_ROOM_ID, 2, 8);
+        psx.write(ADDR.ROOM_FILES_READY, 1, 0);
+        expect(session?.poll()).toMatchObject({
+            phase: 'title',
+            locationId: 'menus',
+            counters: {},
+        });
+
+        /* 3. Real hardware idle-ready (`loadedRoomId = 0xFFFF, roomFilesReady = 0`) resolves room from g_script_vars[3] */
+        psx.write(ADDR.TARGET_ROOM_ID, 2, 37);
+        psx.write(ADDR.SCENARIO + 6, 2, 37);
+        psx.write(ADDR.FIELD_SCRIPT_VARS + 6, 2, 37);
+        const hwReady = session?.poll();
+        expect(hwReady?.phase).toBe('in_stage');
+        expect(hwReady?.locationId).toBe('opassa-beach-home');
+        expect(hwReady?.position?.roomId).toBe(37);
+
+        /* 4. Menu / Shop (`paused`), Dialog / Cutscene lock, World Map, and New Game+ flags */
+        psx.writeU32(ADDR.FIELD_GFLAGS, 0x0002);
+        psx.write(ADDR.FIELD_DIALOG_OPEN, 1, 1);
+        psx.write(ADDR.NEW_GAME_PLUS_MODE, 2, 2);
+        psx.write(ADDR.TARGET_ROOM_ID, 2, 250);
+        psx.write(ADDR.FIELD_SCRIPT_VARS + 6, 2, 250);
+        const wm = session?.poll();
+        expect(wm?.locationId).toBe('world-map-home');
+        expect(wm?.flags).toMatchObject({
+            dialogOpen: true,
+            cutsceneLock: true,
+            newGamePlus: true,
+            worldMap: true,
+            shopOpen: false,
+        });
+
+        psx.write(ADDR.SCREEN_SUBMODE, 1, SUBMODE.MENU);
+        psx.writeU32(ADDR.MENU_OVERLAY_TAG, 0x0c);
+        const shop = session?.poll();
+        expect(shop?.phase).toBe('paused');
+        expect(shop?.flags.shopOpen).toBe(true);
+
+        /* 5. Battle without live combatants omits stale saved HP AND preserves scriptVars chest bits from ADDR.SCENARIO */
+        const chestBit = packedFlagToScriptVarBit(0x1941);
+        if (!chestBit) throw new Error('expected chestBit');
+        psx.write(ADDR.SCENARIO + chestBit.byteIndex, 1, chestBit.mask);
+        psx.write(ADDR.FIELD_SCRIPT_VARS + chestBit.byteIndex, 1, 0); /* battle overwrote 0x800E57A0 */
+        psx.writeU32(ADDR.OVERLAY_TAG, OVERLAY.BATTLE);
+        psx.write(ADDR.SCREEN_SUBMODE, 1, SUBMODE.BATTLE);
+        psx.write(ADDR.BATTLE_SLOT_MASK, 2, 0); /* combatants not populated yet */
+        const preCombatants = session?.poll();
+        expect(preCombatants?.flags.inBattle).toBe(true);
+        expect(preCombatants?.counters?.hp).toBeUndefined();
+        if (!preCombatants) throw new Error('expected battle state');
+        expect(
+            evaluate(
+                { bit: { set: 'scriptVars', index: chestBit.byteIndex, mask: chestBit.mask } },
+                preCombatants,
+            ),
+        ).toBe('met');
+
+        /* 6. Chapter boundary table test across all 27 CC_MISSIONS */
+        psx.writeU32(ADDR.OVERLAY_TAG, OVERLAY.FIELD);
+        psx.write(ADDR.SCREEN_SUBMODE, 1, SUBMODE.FIELD);
+        for (const mission of CC_MISSIONS) {
+            psx.write(ADDR.SCENARIO, 2, mission.startScenario);
+            psx.write(ADDR.FIELD_SCRIPT_VARS, 2, mission.startScenario);
+            const atStart = session?.poll();
+            if (!atStart) throw new Error(`expected state at scenario ${mission.startScenario}`);
+            const startViews = packViewsFor(ccPack, atStart);
+            expect(startViews.statusStrip?.label).toBe(mission.title);
+            const catEntry = ccPack.catalogue.missions.find(m => m.id === mission.id);
+            expect(catEntry).toBeDefined();
+            expect(evaluate(catEntry!.done, atStart)).toBe('unmet');
+
+            psx.write(ADDR.SCENARIO, 2, mission.doneScenario);
+            psx.write(ADDR.FIELD_SCRIPT_VARS, 2, mission.doneScenario);
+            const atDone = session?.poll();
+            if (!atDone) throw new Error(`expected state at scenario ${mission.doneScenario}`);
+            expect(evaluate(catEntry!.done, atDone)).toBe('met');
+        }
+
+        /* 7. Sanity bounds reject corrupt stars (> 99) or hp > maxHp, and failed RAM reads return null */
+        psx.write(ADDR.STARS_TOTAL, 2, 250);
+        expect(session?.poll()).toBeNull();
+        psx.write(ADDR.STARS_TOTAL, 2, 5);
+        psx.write(ADDR.CHAR_STATS + STAT_REC.CURRENT_HP, 2, 500);
+        expect(session?.poll()).toBeNull();
+        expect(ccSource.createSession({ ...psx.memory, read: () => null })?.poll()).toBeNull();
     });
 
     const cd1Path = process.env.CC_CD1_ROM;

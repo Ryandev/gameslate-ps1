@@ -134,10 +134,15 @@ describe('PSX ISO 9660 and raw Mode 2 disc reader', () => {
         expect(dRaw?.readRange(30, 1200, 1900)).toEqual(payload.subarray(1900, 3100));
     });
 
-    it('normalizes SYSTEM.CNF BOOT lines and rejects non-PSX files cleanly', () => {
+    it('normalizes SYSTEM.CNF BOOT lines, pins <SERIAL>.<crc32> build-id vectors, and rejects non-PSX files', () => {
         expect(parseSystemCnfBoot('BOOT\t= cdrom:\\SLUS_010.41;1\r\n')).toBe('SLUS_010.41');
         expect(parseSystemCnfBoot('BOOT = cdrom0:SCUS_941.63;1\n')).toBe('SCUS_941.63');
         expect(bootPathToSerial('BIN\\SLPS_023.64;1')).toBe('SLPS-02364');
+        /* Pin standard IEEE 802.3 CRC-32 ("123456789" -> 0xCBF43926) and zero-padded 8-hex-digit buildId */
+        const checkBytes = Uint8Array.from('123456789', c => c.charCodeAt(0));
+        expect(crc32(checkBytes)).toBe(0xcbf43926);
+        expect(psxBuildId('SLUS-01041', 0xcbf43926)).toBe('SLUS-01041.cbf43926');
+        expect(psxBuildId('SLUS-01040', 0x0041ab09)).toBe('SLUS-01040.0041ab09');
         const junk: InputFile = {
             name: 'notes.txt',
             size: 128,

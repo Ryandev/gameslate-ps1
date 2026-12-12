@@ -180,4 +180,88 @@ describe('Vagrant Story pack & live RAM decoder', () => {
         expect(views.statusStrip?.right).toBe('Battle');
         expect(views.facts.join('\n')).toContain('Bronze Key, Iron Key');
     });
+
+    it('covers BIOS boot, ENDING.PRG, all BATTLE.PRG mode transitions, unresolved MPD guard, NPCs, and sanity bounds', () => {
+        /* 1. BIOS cold boot (zeroed RAM: slot0Sig == 0) */
+        const cold = consolePsx(VS_US_BUILD);
+        expect(vsSource.createSession(cold.memory)?.poll()).toMatchObject({
+            phase: 'loading',
+            locationId: 'menus',
+            counters: {},
+        });
+
+        const psx = seedWineCellarConsole();
+        const session = vsSource.createSession(psx.memory);
+
+        /* 2. ENDING.PRG overlay */
+        psx.writeU32(VS_ADDR.SLOT0_SIGNATURE, VS_SLOT0.ENDING_PRG);
+        expect(session?.poll()).toMatchObject({
+            phase: 'cutscene',
+            locationId: 'ending',
+            counters: {},
+        });
+        psx.writeU32(VS_ADDR.SLOT0_SIGNATURE, VS_SLOT0.BATTLE_PRG);
+
+        /* 3. Mode table: INIT -> loading, MAIN_MENU -> paused, CUTSCENE -> cutscene, GAME_OVER -> cutscene+gameOver, COMBAT_TARGET -> combatSphere */
+        const modeTable: ReadonlyArray<{
+            battleMode: number;
+            gameOverFlag?: number;
+            phase: string;
+            gameOver?: boolean;
+            combatSphere?: boolean;
+        }> = [
+            { battleMode: VS_BATTLE_MODE.INIT, phase: 'loading' },
+            { battleMode: VS_BATTLE_MODE.MAIN_MENU, phase: 'paused' },
+            { battleMode: VS_BATTLE_MODE.CUTSCENE, phase: 'cutscene', gameOver: false },
+            { battleMode: VS_BATTLE_MODE.GAME_OVER, phase: 'cutscene', gameOver: true },
+            { battleMode: VS_BATTLE_MODE.FREE_ROAM, gameOverFlag: 1, phase: 'cutscene', gameOver: true },
+            { battleMode: VS_BATTLE_MODE.COMBAT_TARGET, phase: 'in_stage', combatSphere: true },
+        ];
+        for (const row of modeTable) {
+            psx.writeU32(VS_ADDR.BATTLE_MODE, row.battleMode);
+            psx.write(VS_ADDR.GAME_OVER_FLAG, 1, row.gameOverFlag ?? 0);
+            const st = session?.poll();
+            expect(st?.phase, `mode ${row.battleMode}`).toBe(row.phase);
+            if (row.gameOver !== undefined) expect(st?.flags.gameOver).toBe(row.gameOver);
+            if (row.combatSphere !== undefined) expect(st?.flags.combatSphere).toBe(row.combatSphere);
+        }
+        psx.writeU32(VS_ADDR.BATTLE_MODE, VS_BATTLE_MODE.FREE_ROAM);
+        psx.write(VS_ADDR.GAME_OVER_FLAG, 1, 0);
+
+        /* 4. Defeated enemy is excluded while friendly ROLE_NPC is classified into state.npcs */
+        const foeActor = 0x80123000;
+        psx.write(foeActor + VS_ACTOR.DEFEATED, 1, 1);
+        const npcActor = 0x80125000;
+        const npcEnt = 0x80126000;
+        psx.writeU32(VS_ADDR.BATTLE_ACTORS + 8, npcActor);
+        psx.write(npcActor + VS_ACTOR.ROLE, 2, VS_ACTOR.ROLE_NPC);
+        psx.writeU32(npcActor + VS_ACTOR.ENTITY_PTR, npcEnt);
+        psx.write(npcEnt + VS_ENTITY.POS_X, 2, 320);
+        psx.write(npcEnt + VS_ENTITY.POS_Z, 2, 640);
+        const withNpc = session?.poll();
+        expect(withNpc?.enemies).toEqual([]);
+        expect(withNpc?.npcs).toHaveLength(1);
+        expect(withNpc?.npcs?.[0]).toMatchObject({ x: 320, z: 640, roomId: 25 });
+
+        /* 5. Unresolved (zndId, mapId) yields phase: 'loading' and position: null (never MAP000) */
+        psx.write(VS_ADDR.ZONE_ZND_ID, 4, 99);
+        const unresolved = session?.poll();
+        expect(unresolved?.phase).toBe('loading');
+        expect(unresolved?.position).toBeNull();
+        psx.write(VS_ADDR.ZONE_ZND_ID, 4, 9);
+
+        /* 6. Null Ashley pointer reports 'RISK ?' rather than 'RISK 0' */
+        psx.writeU32(VS_ADDR.ASHLEY_ACTOR_PTR, 0);
+        const noAshley = session?.poll();
+        expect(noAshley?.phase).toBe('loading');
+        expect(noAshley?.counters?.risk).toBeUndefined();
+        if (!noAshley) throw new Error('expected loading state');
+        expect(packViewsFor(vsPack, noAshley).statusStrip?.detail).toContain('RISK ?');
+        psx.writeU32(VS_ADDR.ASHLEY_ACTOR_PTR, 0x80120000);
+
+        /* 7. Sanity bounds reject out-of-range RISK (> 100) and failed RAM sub-reads return null */
+        psx.write(0x80121000 + VS_STATS.RISK, 2, 150);
+        expect(session?.poll()).toBeNull();
+        expect(vsSource.createSession({ ...psx.memory, read: () => null })?.poll()).toBeNull();
+    });
 });

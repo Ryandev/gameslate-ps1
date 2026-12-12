@@ -9,9 +9,14 @@ import {
     LOM_ADDR_EVENT_WORDS,
     LOM_ADDR_FIELD_ACTORS,
     LOM_ADDR_FIELD_ENTRY_SCENE,
+    LOM_ADDR_FIELD_GOVER_COUNTDOWN,
     LOM_ADDR_FIELD_MODAL_STATE,
     LOM_ADDR_FIELD_OBJECT_STATES,
     LOM_ADDR_FIELD_RUNTIME_FLAGS,
+    LOM_ADDR_FIELD_SCENE_PENDING,
+    LOM_ADDR_FIELD_TEXT_SESSION,
+    LOM_ADDR_FIELD_TITLE_PROMPT,
+    LOM_ADDR_FIELD_TRANSITION,
     LOM_ADDR_GAME_STATE,
     LOM_ADDR_HERO_RECORD,
     LOM_ADDR_LANDS,
@@ -30,13 +35,15 @@ import {
     LOM_OVERLAY_CHECKPS,
     LOM_OVERLAY_CLOAD,
     LOM_OVERLAY_FIELD,
+    LOM_OVERLAY_GNAME,
     LOM_OVERLAY_MOVIE,
     LOM_OVERLAY_TITLE,
     LOM_OVERLAY_WMAP,
+    LOM_OVERLAY_WSEL,
     LOM_US_BUILD,
 } from './addresses.js';
 import { lomPack } from './pack.js';
-import { lomState, readLomRaw } from './source.js';
+import { lomSource, lomState, readLomRaw } from './source.js';
 
 type FakePsx = ReturnType<typeof consolePsx>;
 
@@ -259,5 +266,82 @@ describe('Legend of Mana RAM reader & phase gating', () => {
         expect(strip?.right).toBe('Battle');
         const facts = lomPack.describeState?.(wmapState) ?? [];
         expect(facts.join('\n')).toContain('Colorblocks (Domina)');
+    });
+
+    it('covers GNAME, pre-game vs NG+ WSEL, pre-field POST.STR/END cutscenes, GOVER, field transitions/prompts, and sanity bounds', () => {
+        const psx = consolePsx(LOM_US_BUILD);
+        seedReadyHero(psx);
+
+        /* Pre-game GNAME (3) and pre-game WSEL (5 with startup saveTag 7) gate as title */
+        psx.writeU32(LOM_ADDR_PRIMARY_OVERLAY, LOM_OVERLAY_GNAME);
+        psx.write(LOM_ADDR_GAME_STATE, 4, 3);
+        expect(mustState(psx, 10)).toMatchObject({ phase: 'title', locationId: 'menus' });
+
+        psx.writeU32(LOM_ADDR_PRIMARY_OVERLAY, LOM_OVERLAY_WSEL);
+        psx.write(LOM_ADDR_GAME_STATE, 4, 5);
+        psx.write(LOM_ADDR_SAVE_COMPAT_TAG, 1, 7);
+        expect(mustState(psx, 20)).toMatchObject({ phase: 'title', locationId: 'menus' });
+        psx.write(LOM_ADDR_SAVE_COMPAT_TAG, 1, 0xff);
+
+        /* NG+ WSEL (`gameState == 13`, `WSEL.BIN` overlay 13) stays in-game on world-map */
+        psx.write(LOM_ADDR_GAME_STATE, 4, 13);
+        expect(mustState(psx, 30)).toMatchObject({
+            phase: 'in_stage',
+            locationId: 'world-map',
+        });
+
+        /* Pre-field POST.STR (`gameState == 9` before FIELD.BIN) and END FMVs (`10`) report cutscene */
+        psx.writeU32(LOM_ADDR_PRIMARY_OVERLAY, LOM_OVERLAY_MOVIE);
+        psx.write(LOM_ADDR_GAME_STATE, 4, 9);
+        expect(mustState(psx, 40)).toMatchObject({
+            phase: 'cutscene',
+            locationId: 'cutscene',
+        });
+
+        psx.write(LOM_ADDR_GAME_STATE, 4, 10);
+        expect(mustState(psx, 50)).toMatchObject({
+            phase: 'cutscene',
+            locationId: 'cutscene',
+        });
+
+        /* FIELD.BIN sub-phase table: GOVER -> cutscene+gameOver, titlePrompt/textSession -> paused, scenePending/transition -> loading */
+        psx.writeU32(LOM_ADDR_PRIMARY_OVERLAY, LOM_OVERLAY_FIELD);
+        psx.write(LOM_ADDR_GAME_STATE, 4, 0);
+
+        psx.writeU32(LOM_ADDR_FIELD_GOVER_COUNTDOWN, 120);
+        const gover = mustState(psx, 60);
+        expect(gover.phase).toBe('cutscene');
+        expect(gover.flags.gameOver).toBe(true);
+        psx.writeU32(LOM_ADDR_FIELD_GOVER_COUNTDOWN, 0);
+
+        psx.writeU32(LOM_ADDR_FIELD_TITLE_PROMPT, 1);
+        expect(mustState(psx, 70).phase).toBe('paused');
+        psx.writeU32(LOM_ADDR_FIELD_TITLE_PROMPT, 0);
+
+        psx.writeU32(LOM_ADDR_FIELD_TEXT_SESSION, 0x80140000);
+        expect(mustState(psx, 80).phase).toBe('paused');
+        psx.writeU32(LOM_ADDR_FIELD_TEXT_SESSION, 0);
+
+        psx.write(LOM_ADDR_FIELD_SCENE_PENDING, 1, 1);
+        expect(mustState(psx, 90).phase).toBe('loading');
+        psx.write(LOM_ADDR_FIELD_SCENE_PENDING, 1, 0);
+
+        psx.writeU32(LOM_ADDR_FIELD_TRANSITION, 0x80000000);
+        expect(mustState(psx, 100).phase).toBe('loading');
+        psx.writeU32(LOM_ADDR_FIELD_TRANSITION, 0);
+
+        /* Sanity bounds reject out-of-range Lucre (> 10,000,000) or live HP > maxHp, and dead memory returns null */
+        psx.writeU32(LOM_ADDR_LUCRE, 99_999_999);
+        const rawBadLucre = readLomRaw(psx.memory);
+        expect(rawBadLucre).not.toBeNull();
+        expect(lomState(rawBadLucre!, 110)).toBeNull();
+        psx.writeU32(LOM_ADDR_LUCRE, 2450);
+
+        psx.write(LOM_ADDR_HERO_RECORD + 0x24, 2, 2500);
+        psx.writeU32(LOM_ADDR_FIELD_OBJECT_STATES + 0x00, 2500);
+        const rawBadHp = readLomRaw(psx.memory);
+        expect(lomState(rawBadHp!, 120)).toBeNull();
+
+        expect(lomSource.createSession({ ...psx.memory, read: () => null })?.poll()).toBeNull();
     });
 });

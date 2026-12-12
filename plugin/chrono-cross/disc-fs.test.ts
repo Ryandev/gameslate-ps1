@@ -3,8 +3,10 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { InputFile } from '@gameslate/sdk';
 import { openPsxDisc } from '../psx-iso.js';
+import { validOutput } from '../valid-output.js';
 import {
     decodeUsaGlyphs,
+    EXE_STRING_TABLES_OFFSET,
     isDummyPayload,
     MENU_PRD_RECORD,
     openCcDiscFs,
@@ -12,7 +14,9 @@ import {
     parseDrp,
     readExeStringTable,
     readStblChapters,
+    type CcDiscFs,
 } from './disc-fs.js';
+import { downsample4xRgba, extractCcIcons } from './icons.js';
 
 function fileInput(filePath: string): InputFile {
     const fd = fs.openSync(filePath, 'r');
@@ -85,8 +89,71 @@ describe('Chrono Cross disc archive & text formats', () => {
 
         /* "Lynx" in UsaGlyphs: L=0x3D, y=0x64, n=0x59, x=0x63, NUL=0x00 */
         expect(decodeUsaGlyphs(new Uint8Array([0x3d, 0x64, 0x59, 0x63, 0x00]))).toBe('Lynx');
-        /* Item with leading 0x80 category icon + "Sea Swallow" */
+        /* Item with leading 0x80 category icon + "Sea" */
         expect(decodeUsaGlyphs(new Uint8Array([0x80, 0x44, 0x50, 0x4c, 0x00]))).toBe('Sea');
+        expect(() => parseDrp(new Uint8Array([0x00, 0x01, 0x02]))).toThrow(/drp/);
+    });
+
+    it('parses synthetic stbl chapter tables, EXE string tables, and portrait/key-item TIM icons', () => {
+        /* Synthetic stbl: 2 entries -> firstOffset = 8, entry 0 at 8 (scenario 0, "Act 1\r\nPart A\0"), entry 1 at 23 (scenario 8, "Act 2\0") */
+        const s0 = Uint8Array.from('\x00Act 1\r\nPart A\0', c => c.charCodeAt(0));
+        const s1 = Uint8Array.from('\x08Act 2\0', c => c.charCodeAt(0));
+        const stbl = new Uint8Array(8 + s0.length + s1.length);
+        const stblView = new DataView(stbl.buffer);
+        stblView.setUint32(0, 8, true);
+        stblView.setUint32(4, 8 + s0.length, true);
+        stbl.set(s0, 8);
+        stbl.set(s1, 8 + s0.length);
+        expect(readStblChapters(stbl)).toEqual([
+            { scenario: 0, title: 'Act 1 — Part A' },
+            { scenario: 8, title: 'Act 2' },
+        ]);
+        expect(() => readStblChapters(new Uint8Array(2))).toThrow(/too short/);
+
+        /* Synthetic EXE string table at EXE_STRING_TABLES_OFFSET: 1 table with 1 entry "Sea" */
+        const exe = new Uint8Array(EXE_STRING_TABLES_OFFSET + 32);
+        const exeView = new DataView(exe.buffer);
+        exeView.setUint32(EXE_STRING_TABLES_OFFSET, 1, true);
+        exeView.setUint32(EXE_STRING_TABLES_OFFSET + 4, 8, true);
+        /* Table base = EXE_STRING_TABLES_OFFSET + 8; offsetCount = 2 -> firstRel = 4, secondRel = 8 */
+        exeView.setUint16(EXE_STRING_TABLES_OFFSET + 8, 4, true);
+        exeView.setUint16(EXE_STRING_TABLES_OFFSET + 10, 8, true);
+        exe.set([0x44, 0x50, 0x4c, 0x00], EXE_STRING_TABLES_OFFSET + 12);
+        expect(readExeStringTable(exe, 0)).toEqual(['Sea']);
+        expect(() => readExeStringTable(exe, 5)).toThrow(/outside/);
+
+        /* Premultiplied-alpha 4x4 downsample preserves opaque RGB without transparent-black fringe */
+        const patch = new Uint8Array(4 * 4 * 4);
+        patch.set([200, 100, 50, 255], 0);
+        const down = downsample4xRgba(patch, 4, 4);
+        expect([...down]).toEqual([200, 100, 50, 16]);
+        expect(() => downsample4xRgba(new Uint8Array(36), 3, 3)).toThrow(/divisible by 4/);
+
+        /* Synthetic 16bpp portrait TIM (64x80 with backdrop 0x6F7B and foreground pixel at y=16) + 256x256 key-item TIM */
+        const make16BppTim = (w: number, h: number, fillWord: number, fgY?: number): Uint8Array => {
+            const buf = new Uint8Array(20 + w * h * 2);
+            const v = new DataView(buf.buffer);
+            v.setUint32(0, 0x10, true);
+            v.setUint32(4, 2, true);
+            v.setUint32(8, 12 + w * h * 2, true);
+            v.setUint16(16, w, true);
+            v.setUint16(18, h, true);
+            for (let i = 0; i < w * h; i++) v.setUint16(20 + i * 2, fillWord, true);
+            if (fgY !== undefined) v.setUint16(20 + (fgY * w + 10) * 2, 0x001f, true);
+            return buf;
+        };
+        const portraitTim = make16BppTim(64, 80, 0x6f7b, 16);
+        const keyTim = make16BppTim(256, 256, 0x03e0);
+        const fakeFs: CcDiscFs = {
+            discNumber: 1,
+            entries: [],
+            readRecord: idx => (idx < 152 ? portraitTim : keyTim),
+            readRoomBin: () => null,
+        };
+        const icons = extractCcIcons(fakeFs);
+        expect(icons.length).toBeGreaterThan(90);
+        expect(validOutput(icons[0]!)).toBe(true);
+        expect(validOutput(icons[icons.length - 1]!)).toBe(true);
     });
 
     const cd1Path = process.env.CC_CD1_ROM;
