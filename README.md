@@ -1,0 +1,49 @@
+# gameslate-psx
+
+A [GameSlate](https://www.npmjs.com/package/@gameslate/sdk) plugin for PlayStation (PSX) games in an
+emulator (Beetle PSX / `mednafen_psx_hw`, SwanStation / DuckStation, PCSX-ReARMed). Each game's
+folder under `plugin/<game-id>/` carries its own `README.md` with YAML frontmatter validated against
+`GameSupportSchema`.
+
+```bash
+yarn install
+yarn run check   # typecheck, tests (in the core's own sandbox), build, validate, support
+yarn check-and-commit -m "type(scope): description" <path>...
+```
+
+Built against `@gameslate/sdk` ^0.4.3.
+
+Each game's registry entry (title, capabilities, location names, hints) is committed in
+`plugin/registry/games/<game-id>/` (generated from `node tools/registry-specs.ts`) and ships in the
+build; walkmesh floorplans and anything extracted from the game are built locally on the player's PC
+from their own PlayStation disc dumps and never committed.
+
+## Support Matrix
+
+<!-- gameslate:support-table:start -->
+
+| Game | Builds | Map & Layers | Camera | Live on Map | Pins & Wayfind | Inventory & Missions | Ref & AI |
+|---|---|---|---|---|---|---|---|
+| [Chrono Cross](plugin/chrono-cross/README.md) | `SLUS-01041.3d7086f2` (unit), `SLUS-01080.3d7086f2` (unit) | 2D surfaces · per-room | pan/zoom, 2D rotate | player (heading+room), NPCs (dots) | exits, notes | items (full)+gear; missions (main) | ref (2), chips |
+
+<!-- gameslate:support-table:end -->
+
+## Themes
+
+Every game sets four seed colours from its own screens (`psxTheme({...})` in `pack.ts`);
+`plugin/psx-theme.ts` derives surfaces, borders and page lettering, and `plugin/psx-theme.test.ts`
+holds every text pair to WCAG 4.5:1 contrast on a dark base.
+
+## Maps & Local Extraction
+
+Map floorplans and location manifests are extracted on the player's PC from their own PlayStation
+disc images (`.bin`/`.cue` or `.iso`, via the cog's Build button or
+`gameslate extract-assets <game-id>`) inside GameSlate's QuickJS asset sandbox. Nothing derived from
+a disc is committed to this repository.
+
+Optional real-disc tests run when the corresponding disc path is set:
+
+```sh
+CC_CD1_ROM="/path/to/Chrono.Cross.CD1.English.bin" yarn test
+CC_CD2_ROM="/path/to/Chrono.Cross.CD2.English.bin" yarn test
+```

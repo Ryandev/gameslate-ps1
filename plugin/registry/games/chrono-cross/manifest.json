@@ -1,0 +1,137 @@
+{
+  "schemaVersion": 1,
+  "gameId": "chrono-cross",
+  "requiresStateSchema": 2,
+  "title": "Chrono Cross",
+  "capabilities": [
+    "location",
+    "map_2d",
+    "inventory",
+    "objectives",
+    "stats",
+    "chat_chips"
+  ],
+  "locations": {
+    "fort-dragonia-prologue": {
+      "name": "Fort Dragonia (Prologue)"
+    },
+    "arni-village": {
+      "name": "Arni Village"
+    },
+    "lizard-rock": {
+      "name": "Lizard Rock"
+    },
+    "cape-howl": {
+      "name": "Cape Howl"
+    },
+    "fossil-valley": {
+      "name": "Fossil Valley"
+    },
+    "termina": {
+      "name": "Termina"
+    },
+    "shadow-forest": {
+      "name": "Shadow Forest"
+    },
+    "viper-manor-sewers": {
+      "name": "Viper Manor Sewers"
+    },
+    "viper-manor": {
+      "name": "Viper Manor & Bluffs"
+    },
+    "guldove": {
+      "name": "Guldove"
+    },
+    "hydra-marshes": {
+      "name": "Hydra Marshes"
+    },
+    "world-map-home": {
+      "name": "World Map (Home World)"
+    },
+    "world-map-another": {
+      "name": "World Map (Another World)"
+    },
+    "ss-invincible": {
+      "name": "S.S. Invincible"
+    },
+    "hermits-hideaway": {
+      "name": "Hermit's Hideaway"
+    },
+    "water-dragon-isle": {
+      "name": "Water Dragon Isle"
+    },
+    "mount-pyre": {
+      "name": "Mount Pyre"
+    },
+    "fort-dragonia": {
+      "name": "Fort Dragonia"
+    },
+    "ss-zelbess": {
+      "name": "S.S. Zelbess"
+    },
+    "temporal-vortex": {
+      "name": "Temporal Vortex"
+    },
+    "marbule": {
+      "name": "Marbule"
+    },
+    "opassa-beach-home": {
+      "name": "Opassa Beach (Home World)"
+    },
+    "opassa-beach-another": {
+      "name": "Opassa Beach (Another World)"
+    },
+    "earth-dragon-isle": {
+      "name": "Earth Dragon Isle"
+    },
+    "isle-of-the-damned": {
+      "name": "Isle of the Damned"
+    },
+    "deaths-door": {
+      "name": "Death's Door"
+    },
+    "sky-dragon-isle": {
+      "name": "Sky Dragon Isle"
+    },
+    "el-nido-triangle": {
+      "name": "El Nido Triangle"
+    },
+    "gaeas-navel": {
+      "name": "Gaea's Navel"
+    },
+    "the-dead-sea": {
+      "name": "The Dead Sea"
+    },
+    "sea-of-eden": {
+      "name": "Sea of Eden"
+    },
+    "chronopolis": {
+      "name": "Chronopolis"
+    },
+    "forbidden-island": {
+      "name": "Forbidden Island"
+    },
+    "terra-tower": {
+      "name": "Terra Tower"
+    },
+    "bend-of-time": {
+      "name": "The Bend of Time"
+    },
+    "darkness-beyond-time": {
+      "name": "Darkness Beyond Time"
+    },
+    "opening": {
+      "name": "Opening"
+    },
+    "ending": {
+      "name": "Ending"
+    },
+    "cutscene": {
+      "name": "Cutscene"
+    },
+    "menus": {
+      "name": "Menus"
+    }
+  },
+  "items": {}
+}

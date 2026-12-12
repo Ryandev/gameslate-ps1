@@ -1,0 +1,165 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { checkMissionLabels, type InputFile } from '@gameslate/sdk';
+import { pxAt, type Vec3 } from '../topdown.js';
+import { validOutput } from '../valid-output.js';
+import { CC_US_CD1_BUILD, CC_US_CD2_BUILD, ccExtractor } from './assets.js';
+import {
+    buildCcLocationMap,
+    CC_HEADING_OFFSET_DEG,
+    CC_HEADING_SIGN,
+    roomToDrawing,
+} from './map.js';
+import { ccPack } from './pack.js';
+import { CC_MAP_LOCATIONS } from './places.js';
+import type { RoomWalkmesh } from './walkmesh.js';
+
+function fileInput(filePath: string): InputFile {
+    const fd = fs.openSync(filePath, 'r');
+    const size = fs.fstatSync(fd).size;
+    return {
+        name: path.basename(filePath),
+        size,
+        read(offset, length) {
+            const buf = new Uint8Array(length);
+            const got = fs.readSync(fd, buf, 0, length, offset);
+            return got === length ? buf : buf.subarray(0, got);
+        },
+    };
+}
+
+describe('Chrono Cross top-down walkmesh map & heading math', () => {
+    it('rotates the map arrow in the exact screen direction of (-cos theta, +sin theta)', () => {
+        const room: RoomWalkmesh = {
+            roomId: 27,
+            vertices: [
+                [-500, 0, -500],
+                [500, 0, -500],
+                [500, 0, 500],
+                [-500, 0, 500],
+            ],
+            triangles: [
+                {
+                    v0: 0,
+                    v1: 1,
+                    v2: 2,
+                    neighbors: [-1, -1, 1],
+                    attrFlags: 0,
+                    walkable: true,
+                    conditional: false,
+                },
+                {
+                    v0: 0,
+                    v1: 2,
+                    v2: 3,
+                    neighbors: [0, -1, -1],
+                    attrFlags: 0,
+                    walkable: true,
+                    conditional: false,
+                },
+            ],
+            boundaryEdges: [
+                [
+                    [-500, 0, -500],
+                    [500, 0, -500],
+                ],
+                [
+                    [500, 0, -500],
+                    [500, 0, 500],
+                ],
+            ],
+            entrances: [{ index: 0, position: [0, 0, 0], level: 0 }],
+            doorways: [{ destRoom: 252, destEntrance: 0, position: [450, 0, 0] }],
+        };
+
+        const { fit } = roomToDrawing(room);
+        const start: Vec3 = [0, 0, 0];
+        const [u0, w0] = pxAt(fit, start);
+
+        /* Check every 45 deg around the compass (0..315 deg) */
+        for (const thetaUnits of [0, 512, 1024, 1536, 2048, 2560, 3072, 3584]) {
+            const rad = (thetaUnits * 2 * Math.PI) / 4096;
+            const stepped: Vec3 = [-Math.cos(rad) * 100, 0, Math.sin(rad) * 100];
+            const [u1, w1] = pxAt(fit, stepped);
+            const du = u1 - u0;
+            const dw = w1 - w0;
+            const len = Math.hypot(du, dw);
+
+            const headingDeg = (thetaUnits * 360) / 4096;
+            const arrowDeg = CC_HEADING_SIGN * headingDeg + CC_HEADING_OFFSET_DEG;
+            const arrowRad = (arrowDeg * Math.PI) / 180;
+            /* Screen vector of an arrow pointing up (0, -1) at 0 deg rotated CW by arrowDeg */
+            const arrowU = Math.sin(arrowRad);
+            const arrowW = -Math.cos(arrowRad);
+
+            expect(du / len).toBeCloseTo(arrowU, 6);
+            expect(dw / len).toBeCloseTo(arrowW, 6);
+        }
+
+        const built = buildCcLocationMap(
+            { id: 'arni-village', name: 'Arni Village', discNumber: 1 },
+            [room],
+        );
+        expect(built.drawings).toHaveLength(1);
+        expect(
+            validOutput({
+                kind: 'floorplan',
+                id: built.drawings[0]?.id ?? 'x',
+                drawing: built.drawings[0]?.drawing ?? { width: 1, height: 1, layers: [] },
+            }),
+        ).toBe(true);
+        expect(validOutput({ kind: 'location', id: 'arni-village', location: built.location })).toBe(
+            true,
+        );
+        expect(built.location.map?.layers[0]?.landmarks[0]?.label).toBe(
+            'To World Map (Home World)',
+        );
+    });
+
+    const cd1Path = process.env.CC_CD1_ROM;
+    const cd2Path = process.env.CC_CD2_ROM;
+    it.runIf(Boolean(cd1Path && cd2Path))(
+        'extracts all 36 Chrono Cross location maps and stbl chapter labels across US Disc 1 & Disc 2',
+        () => {
+            const inputs = [fileInput(cd1Path ?? ''), fileInput(cd2Path ?? '')];
+            const extractor = ccExtractor();
+            const listed = extractor.listAssets(inputs, 'folder');
+            expect(listed.notes).toEqual([]);
+            /* 1 chapters labels asset + all 36 playable map locations */
+            expect(listed.assets).toHaveLength(1 + CC_MAP_LOCATIONS.length);
+
+            for (const asset of listed.assets) {
+                const outputs = extractor.buildAsset(asset.id, inputs);
+                expect(outputs.length, asset.id).toBeGreaterThan(0);
+                for (const out of outputs) {
+                    expect(validOutput(out), `${asset.id} -> ${out.kind}:${out.id}`).toBe(true);
+                    if (out.kind === 'labels') {
+                        expect(() =>
+                            checkMissionLabels(ccPack.catalogue, out.missions),
+                        ).not.toThrow();
+                        expect(Object.keys(out.missions).length).toBe(ccPack.catalogue.missions.length);
+                    }
+                }
+            }
+        },
+    );
+
+    it('reports helpful notes when no Chrono Cross US disc is supplied', () => {
+        const extractor = ccExtractor();
+        const res = extractor.listAssets(
+            [
+                {
+                    name: 'readme.txt',
+                    size: 4,
+                    read: () => new Uint8Array([1, 2, 3, 4]),
+                },
+            ],
+            'folder',
+        );
+        expect(res.assets).toEqual([]);
+        expect(res.notes[0]).toMatch(/No Chrono Cross US disc/);
+        expect(CC_US_CD1_BUILD).toBe('SLUS-01041.3d7086f2');
+        expect(CC_US_CD2_BUILD).toBe('SLUS-01080.3d7086f2');
+    });
+});

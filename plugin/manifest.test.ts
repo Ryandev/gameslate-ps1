@@ -1,0 +1,112 @@
+import fs from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import type { GamePack } from '@gameslate/sdk';
+import assets from './assets.js';
+import plugin from './live.js';
+
+interface Manifest {
+    version: string;
+    games: {
+        id: string;
+        inputs?: { folders: string[]; extensions?: string[] }[];
+        builds?: { id: string; name: string }[];
+    }[];
+}
+const manifest: Manifest = JSON.parse(
+    fs.readFileSync(new URL('./manifest.json', import.meta.url), 'utf8'),
+);
+const pkg: { version: string } = JSON.parse(
+    fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8'),
+);
+const repoReadme = fs.readFileSync(new URL('../README.md', import.meta.url), 'utf8');
+
+const REQUIRED_HEADINGS = [
+    '## Builds & Asset Extraction',
+    '## Map',
+    '## Vitals, Inventory, Missions & Reference',
+    '## Limitations',
+    '## Verification',
+];
+
+const showsRomPictures = (pack: GamePack) =>
+    pack.theme?.tabIcons !== undefined ||
+    [...pack.catalogue.counters, ...pack.catalogue.items].some(c => c.icon !== undefined);
+
+describe('plugin manifest', () => {
+    /* ChimeraOS's /usr/bin/ps1 sets CONTENT_DIR to ~/.local/share/chimera/content/ps1 */
+    it("offers ChimeraOS's PS1 content folder for every disc input", () => {
+        const inputs = manifest.games.flatMap(g => g.inputs ?? []);
+        expect(inputs.length).toBeGreaterThan(0);
+        for (const input of inputs) {
+            expect(input.folders).toContain('~/.local/share/chimera/content/ps1');
+        }
+    });
+
+    it('SOURCE-01: names the PSX disc file types every input takes', () => {
+        for (const input of manifest.games.flatMap(g => g.inputs ?? [])) {
+            expect(input.extensions).toEqual(['.bin', '.cue', '.iso', '.img']);
+        }
+    });
+
+    it('gives every game the assets module builds a disc input to build from', () => {
+        for (const gameId of assets.extractors.keys()) {
+            const game = manifest.games.find(g => g.id === gameId);
+            expect(game?.inputs?.length ?? 0, gameId).toBeGreaterThan(0);
+        }
+    });
+
+    it('carries the package version (the release checks the tag against both)', () => {
+        expect(manifest.version).toBe(pkg.version);
+    });
+
+    it("lists exactly the builds each game's sources read", () => {
+        for (const game of manifest.games) {
+            const read = plugin.sources
+                .filter(s => s.gameId === game.id)
+                .flatMap(s => [...s.supportedBuildIds.keys()]);
+            expect((game.builds ?? []).map(b => b.id).sort(), game.id).toEqual(read.sort());
+        }
+    });
+
+    it('SKIN-03: ships a schema-aligned per-game README and summary row for every game', () => {
+        const tableMatch =
+            /<!-- gameslate:support-table:start -->([\s\S]*?)<!-- gameslate:support-table:end -->/.exec(
+                repoReadme,
+            );
+        expect(tableMatch).not.toBeNull();
+        const tableBlock = tableMatch?.[1] ?? '';
+
+        for (const game of manifest.games) {
+            const relPath = `plugin/${game.id}/README.md`;
+            const md = fs.readFileSync(new URL(`../${relPath}`, import.meta.url), 'utf8');
+            const fmMatch = /^---\r?\n([\s\S]*?)\r?\n---\r?\n([\s\S]*)$/.exec(md);
+            expect(fmMatch, `${relPath} frontmatter`).not.toBeNull();
+            const [, fm = '', body = ''] = fmMatch ?? [];
+            expect(fm).toContain(`gameId: ${game.id}`);
+
+            const sources = plugin.sources.filter(s => s.gameId === game.id);
+            for (const source of sources) {
+                for (const buildId of source.supportedBuildIds.keys()) {
+                    expect(fm, `${game.id} build ${buildId}`).toContain(`- id: ${buildId}`);
+                }
+            }
+            if (/^\s*status:\s*(done|partial)\s*$/m.test(fm)) {
+                const hasMapCap = sources.some(s => s.capabilities.includes('map_2d'));
+                expect(hasMapCap, `${game.id} source declares map_2d`).toBe(true);
+            }
+
+            const icons = /^\s*icons:\s*(\S+)\s*$/m.exec(fm)?.[1];
+            const pack = plugin.packs.find(p => p.id === game.id);
+            expect(pack, `${game.id} has a pack`).toBeDefined();
+            expect(icons, `${relPath} icons`).toBe(pack && showsRomPictures(pack) ? 'rom' : 'none');
+
+            let lastPos = -1;
+            for (const heading of REQUIRED_HEADINGS) {
+                const idx = body.indexOf(heading);
+                expect(idx, `${relPath} missing ${heading}`).toBeGreaterThan(lastPos);
+                lastPos = idx;
+            }
+            expect(tableBlock).toContain(`(${relPath})`);
+        }
+    });
+});

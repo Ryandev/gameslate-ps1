@@ -1,0 +1,13 @@
+node_modules/
+dist/
+# yarn build --release release: the zip and published manifest the release workflow uploads
+release/
+.env
+.env.*
+# Yarn's generated install files (Plug'n'Play)
+.pnp.*
+.yarn/install-state.gz
+# frames from gameslate-plugin verify: game-derived, keep them local
+verify/*.png
+# guides and saves read for fact-checking, and drafts built from them: local only (data-licensing.md)
+private/

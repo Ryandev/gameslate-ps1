@@ -1,0 +1,671 @@
+import type { EnemyActor, GameState } from '@gameslate/sdk';
+import { seqlockSample, type GameMemory, type GamePlugin } from '@gameslate/sdk/plugin';
+import {
+    ADDR,
+    BATTLE_COMBATANT,
+    FIELD_ENTITY,
+    INVENTORY_LIMITS,
+    OVERLAY,
+    STAT_REC,
+    SUBMODE,
+} from './addresses.js';
+import { CC_US_CD1_BUILD, CC_US_CD2_BUILD } from './assets.js';
+import {
+    CC_CHARACTERS,
+    characterNameForSlot,
+    EMPTY_PARTY_SLOT,
+    LYNX_MODEL_ID,
+    LYNX_SPEC,
+} from './characters.js';
+import { CC_CONSUMABLES, CC_GEAR_NAMES, CC_KEY_ITEMS, CC_MATERIALS } from './items.js';
+import { isAttractDemoRoom, isWorldMapRoom, locationIdForRoom } from './places.js';
+
+export const GAME_ID = 'chrono-cross';
+
+const ANGLE_UNITS = 4096;
+const ANGLE_MASK = 0x0fff;
+const INPUT_LOCK_BIT = 0x0002;
+const ELEM_ID_MASK = 0x01ff;
+const ELEM_ALLOCATED_BIT = 0x4000;
+
+export interface RawCharStat {
+    readonly slot: number;
+    readonly modelId: number;
+    readonly innateBit: number;
+    readonly hp: number;
+    readonly maxHp: number;
+    readonly str: number;
+    readonly res: number;
+    readonly dex: number;
+    readonly agl: number;
+    readonly mag: number;
+    readonly mres: number;
+    readonly weaponId: number;
+    readonly armorId: number;
+    readonly accessories: readonly [number, number, number];
+    /** Total equipped consumable counts on this character's 48-cell Element Grid (elementId -> qty). */
+    readonly gridConsumables: Readonly<Record<number, number>>;
+}
+
+export interface RawFieldActor {
+    readonly index: number;
+    readonly actorId: number;
+    readonly x: number;
+    readonly y: number;
+    readonly z: number;
+    readonly facing: number;
+    readonly visibleActor: boolean;
+}
+
+export interface RawBattleCombatant {
+    readonly slot: number;
+    readonly hp: number;
+    readonly maxHp: number;
+    readonly stamina: number;
+}
+
+export interface CcRaw {
+    readonly masterMode: number;
+    readonly overlayTag: number;
+    readonly screenSubmode: number;
+    readonly menuOverlayTag: number;
+    readonly discNumber: 1 | 2;
+    readonly playtimeFrames: number;
+    readonly loadedRoomId: number;
+    readonly targetRoomId: number;
+    readonly roomFilesReady: number;
+    readonly fieldExitCode: number;
+    readonly fieldGflags: number;
+    readonly dialogOpen: boolean;
+    readonly scenario: number;
+    readonly newGamePlusMode: number;
+    readonly gold: number;
+    readonly starsTotal: number;
+    readonly starsAvailable: number;
+    readonly activeParty: readonly [number, number, number];
+    readonly recruitedLo: number;
+    readonly recruitedHi: number;
+    readonly keyItemsLo: number;
+    readonly keyItemsHi: number;
+    readonly chars: readonly RawCharStat[];
+    /** Material & equipment item ID -> total unequipped inventory quantity. */
+    readonly itemQuantities: Readonly<Record<number, number>>;
+    /** Element ID -> unallocated stock quantity. */
+    readonly elemStockQuantities: Readonly<Record<number, number>>;
+    /** Present only when `field.prg` is loaded and room files are ready (`FIELD_EXIT_CODE == 0`). */
+    readonly field: {
+        readonly controlledEntity: number;
+        readonly partyEntityIdx: readonly [number, number, number];
+        readonly entities: readonly RawFieldActor[];
+    } | null;
+    /** Present only when `battle.prg` is active (`OVERLAY_TAG == 8`). */
+    readonly battle: {
+        readonly groupId: number;
+        readonly combatants: readonly RawBattleCombatant[];
+    } | null;
+}
+
+type ClassifiedMode =
+    | { phase: 'loading'; inGame: false }
+    | { phase: 'title'; inGame: false }
+    | { phase: 'loading'; inGame: true; inBattle: false }
+    | { phase: 'paused'; inGame: true; inBattle: false }
+    | { phase: 'in_stage'; inGame: true; inBattle: boolean };
+
+function classifyMode(raw: CcRaw): ClassifiedMode {
+    const masterHigh = (raw.masterMode >>> 4) & 0x0f;
+    if (raw.overlayTag === OVERLAY.BOOT || masterHigh === 0) {
+        return { phase: 'loading', inGame: false };
+    }
+    if (
+        raw.overlayTag === OVERLAY.TITLE ||
+        raw.screenSubmode === SUBMODE.TITLE ||
+        masterHigh === 5
+    ) {
+        return { phase: 'title', inGame: false };
+    }
+    if (raw.overlayTag === OVERLAY.FIELD && isAttractDemoRoom(raw.targetRoomId)) {
+        return { phase: 'title', inGame: false };
+    }
+    if (
+        raw.overlayTag === OVERLAY.BATTLE ||
+        raw.screenSubmode === SUBMODE.BATTLE ||
+        masterHigh === 8 ||
+        masterHigh === 9
+    ) {
+        return { phase: 'in_stage', inGame: true, inBattle: true };
+    }
+    if (raw.overlayTag === OVERLAY.FIELD && raw.screenSubmode === SUBMODE.MENU) {
+        return { phase: 'paused', inGame: true, inBattle: false };
+    }
+    if (raw.overlayTag === OVERLAY.FIELD) {
+        if (
+            raw.roomFilesReady === 0 ||
+            raw.fieldExitCode !== 0 ||
+            raw.loadedRoomId !== raw.targetRoomId
+        ) {
+            return { phase: 'loading', inGame: true, inBattle: false };
+        }
+        return { phase: 'in_stage', inGame: true, inBattle: false };
+    }
+    return { phase: 'loading', inGame: false };
+}
+
+const isBitSet64 = (lo: number, hi: number, bitIndex: number): boolean =>
+    bitIndex < 32 ? ((lo >>> bitIndex) & 1) !== 0 : ((hi >>> (bitIndex - 32)) & 1) !== 0;
+
+const facingToDeg = (facing: number): number =>
+    ((facing & ANGLE_MASK) * 360) / ANGLE_UNITS;
+
+function resolveFieldActors(raw: CcRaw): {
+    position: GameState['position'];
+    npcs: EnemyActor[];
+} {
+    if (!raw.field) return { position: null, npcs: [] };
+    const { controlledEntity, partyEntityIdx, entities } = raw.field;
+    const leaderIdx =
+        controlledEntity !== FIELD_ENTITY.NO_CONTROLLED && controlledEntity < entities.length
+            ? controlledEntity
+            : partyEntityIdx[0];
+    const playerEnt = leaderIdx < entities.length ? entities[leaderIdx] : undefined;
+    const position: GameState['position'] = playerEnt
+        ? {
+              x: playerEnt.x,
+              y: playerEnt.y,
+              z: playerEnt.z,
+              headingDeg: facingToDeg(playerEnt.facing),
+              roomId: raw.loadedRoomId,
+          }
+        : null;
+
+    const partyIndices = new Set<number>([
+        controlledEntity,
+        partyEntityIdx[0],
+        partyEntityIdx[1],
+        partyEntityIdx[2],
+    ]);
+    const slot0Model = raw.chars[0]?.modelId ?? 0;
+    const npcs: EnemyActor[] = entities
+        .filter(ent => ent.visibleActor && !partyIndices.has(ent.index))
+        .map(ent => ({
+            id: `npc-${ent.index}`,
+            label:
+                ent.actorId < CC_CHARACTERS.length || ent.actorId === LYNX_MODEL_ID
+                    ? characterNameForSlot(
+                          ent.actorId === LYNX_MODEL_ID ? 0 : ent.actorId,
+                          ent.actorId === LYNX_MODEL_ID ? LYNX_MODEL_ID : slot0Model,
+                      )
+                    : 'Resident',
+            x: ent.x,
+            y: ent.y,
+            z: ent.z,
+            headingDeg: facingToDeg(ent.facing),
+            roomId: raw.loadedRoomId,
+        }));
+    return { position, npcs };
+}
+
+function buildInventoryAndCounts(raw: CcRaw): {
+    inventory: string[];
+    itemCounters: Record<string, number>;
+    recruitedCount: number;
+} {
+    const inventory: string[] = [];
+    const itemCounters: Record<string, number> = {};
+    const slot0Model = raw.chars[0]?.modelId ?? 0;
+
+    /* 1. Key items (64-bit bitmask at 0x800712D8) */
+    for (const keyItem of CC_KEY_ITEMS) {
+        if (isBitSet64(raw.keyItemsLo, raw.keyItemsHi, keyItem.code - 1)) {
+            inventory.push(keyItem.id);
+        }
+    }
+
+    /* 2. Recruited characters (44-bit bitmask at 0x800719A0 + Active Party fallback) */
+    const recruitedSlots = new Set<number>();
+    for (let slot = 0; slot < CC_CHARACTERS.length; slot++) {
+        if (isBitSet64(raw.recruitedLo, raw.recruitedHi, slot)) recruitedSlots.add(slot);
+    }
+    for (const partySlot of raw.activeParty) {
+        if (partySlot < CC_CHARACTERS.length) recruitedSlots.add(partySlot);
+    }
+    for (const charSpec of CC_CHARACTERS) {
+        if (!recruitedSlots.has(charSpec.slot)) continue;
+        if (charSpec.slot === 0 && slot0Model === LYNX_MODEL_ID) {
+            inventory.push(LYNX_SPEC.id);
+        } else {
+            inventory.push(charSpec.id);
+        }
+    }
+
+    /* 3. Consumable elements (unallocated stock + recruited characters' Element Grids) */
+    for (const cons of CC_CONSUMABLES) {
+        let total = raw.elemStockQuantities[cons.elementId] ?? 0;
+        for (const slot of recruitedSlots) {
+            total += raw.chars[slot]?.gridConsumables[cons.elementId] ?? 0;
+        }
+        if (total > 0) {
+            inventory.push(cons.id);
+            itemCounters[cons.countId] = total;
+        }
+    }
+
+    /* 4. Smithing materials */
+    for (const mat of CC_MATERIALS) {
+        const qty = raw.itemQuantities[mat.itemId] ?? 0;
+        if (qty > 0) {
+            inventory.push(mat.id);
+            itemCounters[mat.countId] = qty;
+        }
+    }
+
+    return { inventory, itemCounters, recruitedCount: recruitedSlots.size };
+}
+
+function partyStatsOf(
+    raw: CcRaw,
+    partyIndex: 0 | 1 | 2,
+    inBattle: boolean,
+): { charStat: RawCharStat; hp: number; maxHp: number } | null {
+    const charSlot = raw.activeParty[partyIndex];
+    if (charSlot === undefined || charSlot === EMPTY_PARTY_SLOT) return null;
+    const charStat = raw.chars[charSlot];
+    if (!charStat) return null;
+    if (inBattle && raw.battle) {
+        const live = raw.battle.combatants.find(c => c.slot === partyIndex);
+        if (live && live.maxHp > 0) {
+            return { charStat, hp: Math.max(0, live.hp), maxHp: live.maxHp };
+        }
+    }
+    return { charStat, hp: charStat.hp, maxHp: charStat.maxHp };
+}
+
+/** Pure decoder: turns one sampled `CcRaw` snapshot into a validated `GameState`. */
+export function ccState(raw: CcRaw, asOf: number): GameState {
+    const mode = classifyMode(raw);
+    if (!mode.inGame) {
+        return {
+            phase: mode.phase,
+            provenance: { source: 'ram', asOf },
+            locationId: 'menus',
+            position: null,
+            objectives: {},
+            flags: {},
+            counters: {},
+        };
+    }
+
+    const activeRoom =
+        mode.phase === 'loading' ? raw.targetRoomId : raw.loadedRoomId;
+    const locationId = locationIdForRoom(activeRoom, raw.discNumber);
+    const { position, npcs } =
+        mode.phase === 'in_stage' && !mode.inBattle
+            ? resolveFieldActors(raw)
+            : { position: null, npcs: [] };
+
+    const { inventory, itemCounters, recruitedCount } = buildInventoryAndCounts(raw);
+    const p1 = partyStatsOf(raw, 0, mode.inBattle);
+    const p2 = partyStatsOf(raw, 1, mode.inBattle);
+    const p3 = partyStatsOf(raw, 2, mode.inBattle);
+
+    const battleEnemies =
+        mode.inBattle && raw.battle
+            ? raw.battle.combatants.filter(
+                  c => c.slot >= BATTLE_COMBATANT.PARTY_SLOTS && c.hp > 0 && c.maxHp > 0,
+              )
+            : [];
+    const leadEnemy = battleEnemies[0];
+    const slot0Model = raw.chars[0]?.modelId ?? 0;
+
+    const counters: Record<string, number> = {
+        stars: raw.starsTotal,
+        starsAvailable: raw.starsAvailable,
+        gold: raw.gold,
+        recruitedCount,
+        scenario: raw.scenario,
+        disc: raw.discNumber,
+        playtimeMs: Math.round((raw.playtimeFrames * 1000) / 60),
+        ...itemCounters,
+    };
+
+    if (p1) {
+        counters.hp = p1.hp;
+        counters.maxHp = p1.maxHp;
+        counters.str = p1.charStat.str;
+        counters.res = p1.charStat.res;
+        counters.dex = p1.charStat.dex;
+        counters.agl = p1.charStat.agl;
+        counters.mag = p1.charStat.mag;
+        counters.mres = p1.charStat.mres;
+        counters.party1Slot = p1.charStat.slot;
+        counters.party1Weapon = p1.charStat.weaponId;
+        counters.party1Armor = p1.charStat.armorId;
+    }
+    if (p2) {
+        counters.p2Hp = p2.hp;
+        counters.p2MaxHp = p2.maxHp;
+        counters.p2Str = p2.charStat.str;
+        counters.p2Mag = p2.charStat.mag;
+        counters.party2Slot = p2.charStat.slot;
+    }
+    if (p3) {
+        counters.p3Hp = p3.hp;
+        counters.p3MaxHp = p3.maxHp;
+        counters.p3Str = p3.charStat.str;
+        counters.p3Mag = p3.charStat.mag;
+        counters.party3Slot = p3.charStat.slot;
+    }
+    if (mode.inBattle) {
+        counters.battleEnemies = battleEnemies.length;
+        if (raw.battle) counters.battleGroupId = raw.battle.groupId;
+        if (leadEnemy) {
+            counters.enemyHp = leadEnemy.hp;
+            counters.enemyMaxHp = leadEnemy.maxHp;
+        }
+    }
+
+    const cutsceneLock =
+        !mode.inBattle &&
+        mode.phase === 'in_stage' &&
+        ((raw.fieldGflags & INPUT_LOCK_BIT) !== 0 || raw.dialogOpen);
+
+    return {
+        phase: mode.phase,
+        provenance: { source: 'ram', asOf },
+        locationId,
+        position,
+        ...(mode.phase === 'in_stage' && !mode.inBattle ? { npcs } : {}),
+        inventory,
+        objectives: {},
+        flags: {
+            inBattle: mode.inBattle,
+            worldMap: isWorldMapRoom(activeRoom),
+            lynxForm: slot0Model === LYNX_MODEL_ID,
+            newGamePlus: raw.newGamePlusMode === 2,
+            dialogOpen: raw.dialogOpen,
+            cutsceneLock,
+            shopOpen:
+                mode.phase === 'paused' && raw.menuOverlayTag === 0x0c,
+        },
+        counters,
+    };
+}
+
+const addr = (guest: number) => BigInt(guest >>> 0);
+
+function readGridConsumables(
+    statBytes: { readUInt16LE(o: number): number },
+    statBase: number,
+    nibbleBytes: { readUInt8(o: number): number },
+    nibbleBase: number,
+): Record<number, number> {
+    const counts: Record<number, number> = {};
+    for (let cell = 0; cell < STAT_REC.GRID_SLOTS; cell++) {
+        const word = statBytes.readUInt16LE(statBase + STAT_REC.ELEMENT_GRID + 2 * cell);
+        if ((word & ELEM_ALLOCATED_BIT) === 0) continue;
+        const elemId = word & ELEM_ID_MASK;
+        if (elemId < 97 || elemId > 107) continue;
+        const packed = nibbleBytes.readUInt8(nibbleBase + (cell >>> 1));
+        const qty = (cell & 1) === 0 ? packed & 0x0f : (packed >>> 4) & 0x0f;
+        if (qty > 0) counts[elemId] = (counts[elemId] ?? 0) + qty;
+    }
+    return counts;
+}
+
+function readChars(memory: GameMemory): RawCharStat[] | null {
+    const statBlock = memory.read(addr(ADDR.CHAR_STATS), STAT_REC.COUNT * STAT_REC.STRIDE);
+    const gridQtyBlock = memory.read(
+        addr(ADDR.GRID_CONSUMABLE_QTY),
+        STAT_REC.COUNT * INVENTORY_LIMITS.GRID_NIBBLE_BYTES_PER_CHAR,
+    );
+    if (!statBlock || !gridQtyBlock) return null;
+    return Array.from({ length: STAT_REC.COUNT }, (_, slot): RawCharStat => {
+        const base = slot * STAT_REC.STRIDE;
+        const nibBase = slot * INVENTORY_LIMITS.GRID_NIBBLE_BYTES_PER_CHAR;
+        return {
+            slot,
+            modelId: statBlock.readUInt8(base + STAT_REC.MODEL_ID),
+            innateBit: statBlock.readUInt8(base + STAT_REC.INNATE_COLOR),
+            hp: statBlock.readUInt16LE(base + STAT_REC.CURRENT_HP),
+            maxHp: statBlock.readUInt16LE(base + STAT_REC.MAX_HP),
+            str: statBlock.readUInt8(base + STAT_REC.STRENGTH),
+            res: statBlock.readUInt8(base + STAT_REC.RESILIENCE),
+            dex: statBlock.readUInt8(base + STAT_REC.DEXTERITY),
+            agl: statBlock.readUInt8(base + STAT_REC.AGILITY),
+            mag: statBlock.readUInt8(base + STAT_REC.MAGIC),
+            mres: statBlock.readUInt8(base + STAT_REC.MAGIC_RES),
+            weaponId: statBlock.readUInt16LE(base + STAT_REC.WEAPON_ID),
+            armorId: statBlock.readUInt16LE(base + STAT_REC.ARMOR_ID),
+            accessories: [
+                statBlock.readUInt16LE(base + STAT_REC.ACCESSORY_1),
+                statBlock.readUInt16LE(base + STAT_REC.ACCESSORY_2),
+                statBlock.readUInt16LE(base + STAT_REC.ACCESSORY_3),
+            ],
+            gridConsumables: readGridConsumables(statBlock, base, gridQtyBlock, nibBase),
+        };
+    });
+}
+
+function readIdQtyTable(
+    memory: GameMemory,
+    idsAddr: number,
+    qtyAddr: number,
+    slotCount: number,
+): Record<number, number> | null {
+    const ids = memory.read(addr(idsAddr), slotCount * 2);
+    const qtys = memory.read(addr(qtyAddr), slotCount);
+    if (!ids || !qtys) return null;
+    const out: Record<number, number> = {};
+    for (let i = 0; i < slotCount; i++) {
+        const id = ids.readUInt16LE(2 * i);
+        const qty = qtys.readUInt8(i);
+        if (id > 0 && qty > 0) out[id] = (out[id] ?? 0) + qty;
+    }
+    return out;
+}
+
+function readFieldEntities(memory: GameMemory): CcRaw['field'] {
+    const count = memory.read(addr(ADDR.FIELD_ENTITY_COUNT), 4)?.readUInt32LE(0);
+    const arrayPtr = memory.read(addr(ADDR.FIELD_ENTITY_ARRAY_PTR), 4)?.readUInt32LE(0);
+    const controlled = memory.read(addr(ADDR.FIELD_CONTROLLED_ENTITY), 2)?.readUInt16LE(0);
+    const partyIdxBuf = memory.read(addr(ADDR.PARTY_ENTITY_IDX), 12);
+    if (
+        count === undefined ||
+        arrayPtr === undefined ||
+        controlled === undefined ||
+        !partyIdxBuf ||
+        count < 1 ||
+        count > FIELD_ENTITY.MAX_COUNT ||
+        arrayPtr < FIELD_ENTITY.MIN_HEAP_PTR ||
+        arrayPtr + count * FIELD_ENTITY.STRIDE > FIELD_ENTITY.MAX_HEAP_PTR
+    ) {
+        return null;
+    }
+    const entityBuf = memory.read(addr(arrayPtr), count * FIELD_ENTITY.STRIDE);
+    if (!entityBuf) return null;
+
+    const entities: RawFieldActor[] = Array.from({ length: count }, (_, index) => {
+        const base = index * FIELD_ENTITY.STRIDE;
+        const flags38 = entityBuf.readUInt32LE(base + FIELD_ENTITY.FLAGS38);
+        return {
+            index,
+            actorId: entityBuf.readUInt16LE(base + FIELD_ENTITY.ACTOR_ID),
+            x: entityBuf.readInt16LE(base + FIELD_ENTITY.POS_X_S16),
+            y: entityBuf.readInt16LE(base + FIELD_ENTITY.POS_Y_S16),
+            z: entityBuf.readInt16LE(base + FIELD_ENTITY.POS_Z_S16),
+            facing: entityBuf.readUInt16LE(base + FIELD_ENTITY.FACING_U16),
+            visibleActor: (flags38 & FIELD_ENTITY.HIDDEN_OR_CONTROLLER_MASK) === 0,
+        };
+    });
+
+    return {
+        controlledEntity: controlled,
+        partyEntityIdx: [
+            partyIdxBuf.readUInt32LE(0),
+            partyIdxBuf.readUInt32LE(4),
+            partyIdxBuf.readUInt32LE(8),
+        ],
+        entities,
+    };
+}
+
+function readBattleState(memory: GameMemory): CcRaw['battle'] {
+    const groupId = memory.read(addr(ADDR.BATTLE_GROUP_ID), 2)?.readUInt16LE(0);
+    const slotMask = memory.read(addr(ADDR.BATTLE_SLOT_MASK), 2)?.readUInt16LE(0);
+    const buf = memory.read(
+        addr(ADDR.BATTLE_COMBATANTS),
+        BATTLE_COMBATANT.SLOTS * BATTLE_COMBATANT.STRIDE,
+    );
+    if (groupId === undefined || slotMask === undefined || !buf) return null;
+    const combatants: RawBattleCombatant[] = [];
+    for (let slot = 0; slot < BATTLE_COMBATANT.SLOTS; slot++) {
+        if (((slotMask >>> slot) & 1) === 0) continue;
+        const base = slot * BATTLE_COMBATANT.STRIDE;
+        combatants.push({
+            slot,
+            hp: buf.readInt16LE(base + BATTLE_COMBATANT.CURRENT_HP),
+            maxHp: buf.readUInt16LE(base + BATTLE_COMBATANT.MAX_HP),
+            stamina: buf.readInt16LE(base + BATTLE_COMBATANT.STAMINA),
+        });
+    }
+    return { groupId, combatants };
+}
+
+export function readCcRaw(memory: GameMemory): CcRaw | null {
+    const readFrame = () =>
+        memory.read(addr(ADDR.PLAYTIME_FRAMES), 4)?.readUInt32LE(0) ?? null;
+
+    const sampled = seqlockSample(readFrame, () => {
+        const subDisc = memory.read(addr(ADDR.SCREEN_SUBMODE), 2);
+        const playtime = memory.read(addr(ADDR.PLAYTIME_FRAMES), 4)?.readUInt32LE(0);
+        const masterMode = memory.read(addr(ADDR.MASTER_MODE), 1)?.readUInt8(0);
+        const overlayTag = memory.read(addr(ADDR.OVERLAY_TAG), 4)?.readUInt32LE(0);
+        const loadedRoom = memory.read(addr(ADDR.LOADED_ROOM_ID), 2)?.readUInt16LE(0);
+        const targetRoom = memory.read(addr(ADDR.TARGET_ROOM_ID), 2)?.readUInt16LE(0);
+        const roomReady = memory.read(addr(ADDR.ROOM_FILES_READY), 1)?.readUInt8(0);
+        const fieldExit = memory.read(addr(ADDR.FIELD_EXIT_CODE), 4)?.readUInt32LE(0);
+        const scenario = memory.read(addr(ADDR.SCENARIO), 2)?.readUInt16LE(0);
+        const ngPlus = memory.read(addr(ADDR.NEW_GAME_PLUS_MODE), 2)?.readUInt16LE(0);
+        const keyMask = memory.read(addr(ADDR.KEY_ITEMS_MASK), 8);
+        const recMask = memory.read(addr(ADDR.RECRUITED_MASK), 8);
+        const goldParty = memory.read(addr(ADDR.GOLD), 7);
+        const stars = memory.read(addr(ADDR.STARS_TOTAL), 4);
+        const chars = readChars(memory);
+        const itemQuantities = readIdQtyTable(
+            memory,
+            ADDR.ITEM_INV_IDS,
+            ADDR.ITEM_INV_QTY,
+            INVENTORY_LIMITS.ITEM_SLOTS,
+        );
+        const elemStockQuantities = readIdQtyTable(
+            memory,
+            ADDR.ELEM_STOCK_IDS,
+            ADDR.ELEM_STOCK_QTY,
+            INVENTORY_LIMITS.ELEM_STOCK_SLOTS,
+        );
+        if (
+            !subDisc ||
+            playtime === undefined ||
+            masterMode === undefined ||
+            overlayTag === undefined ||
+            loadedRoom === undefined ||
+            targetRoom === undefined ||
+            roomReady === undefined ||
+            fieldExit === undefined ||
+            scenario === undefined ||
+            ngPlus === undefined ||
+            !keyMask ||
+            !recMask ||
+            !goldParty ||
+            !stars ||
+            !chars ||
+            !itemQuantities ||
+            !elemStockQuantities
+        ) {
+            return null;
+        }
+
+        const screenSubmode = subDisc.readUInt8(0);
+        const rawDisc = subDisc.readUInt8(1);
+        const discNumber: 1 | 2 =
+            rawDisc === 2 || memory.buildId === CC_US_CD2_BUILD ? 2 : 1;
+
+        const menuOverlayTag =
+            screenSubmode === SUBMODE.MENU
+                ? (memory.read(addr(ADDR.MENU_OVERLAY_TAG), 4)?.readUInt32LE(0) ?? 0)
+                : 0;
+
+        let fieldGflags = 0;
+        let dialogOpen = false;
+        let field: CcRaw['field'] = null;
+        if (overlayTag === OVERLAY.FIELD) {
+            fieldGflags = memory.read(addr(ADDR.FIELD_GFLAGS), 4)?.readUInt32LE(0) ?? 0;
+            const dlg = memory.read(addr(ADDR.FIELD_DIALOG_OPEN), 4)?.readUInt32LE(0) ?? 0;
+            dialogOpen = dlg !== 0;
+            if (roomReady === 1 && fieldExit === 0 && !isAttractDemoRoom(targetRoom)) {
+                field = readFieldEntities(memory);
+            }
+        }
+
+        const battle = overlayTag === OVERLAY.BATTLE ? readBattleState(memory) : null;
+
+        return {
+            masterMode,
+            overlayTag,
+            screenSubmode,
+            menuOverlayTag,
+            discNumber,
+            playtimeFrames: playtime,
+            loadedRoomId: loadedRoom,
+            targetRoomId: targetRoom,
+            roomFilesReady: roomReady,
+            fieldExitCode: fieldExit,
+            fieldGflags,
+            dialogOpen,
+            scenario,
+            newGamePlusMode: ngPlus,
+            gold: goldParty.readUInt32LE(0),
+            starsTotal: stars.readUInt16LE(0),
+            starsAvailable: stars.readUInt16LE(2),
+            activeParty: [
+                goldParty.readUInt8(4),
+                goldParty.readUInt8(5),
+                goldParty.readUInt8(6),
+            ] as const,
+            recruitedLo: recMask.readUInt32LE(0),
+            recruitedHi: recMask.readUInt32LE(4),
+            keyItemsLo: keyMask.readUInt32LE(0),
+            keyItemsHi: keyMask.readUInt32LE(4),
+            chars,
+            itemQuantities,
+            elemStockQuantities,
+            field,
+            battle,
+        };
+    });
+
+    return sampled?.value ?? null;
+}
+
+export function gearNameOf(itemId: number): string | null {
+    if (itemId <= 0) return null;
+    return CC_GEAR_NAMES[itemId] ?? null;
+}
+
+export const ccSource: GamePlugin = {
+    gameId: GAME_ID,
+    stateSchemaVersion: 2,
+    capabilities: ['location', 'map_2d', 'inventory', 'objectives', 'stats', 'chat_chips'],
+    supportedBuildIds: new Map([
+        [CC_US_CD1_BUILD, { region: 'Chrono Cross (US, Disc 1 SLUS-01041)' }],
+        [CC_US_CD2_BUILD, { region: 'Chrono Cross (US, Disc 2 SLUS-01080)' }],
+    ]),
+    executableHints: [],
+    createSession: memory => ({
+        poll: () => {
+            const raw = readCcRaw(memory);
+            return raw ? ccState(raw, Date.now()) : null;
+        },
+        close: () => undefined,
+    }),
+};

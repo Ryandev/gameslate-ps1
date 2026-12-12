@@ -1,0 +1,35 @@
+{
+  "id": "psx",
+  "name": "PlayStation (PSX)",
+  "version": "0.1.0",
+  "sdkApi": 4,
+  "games": [
+    {
+      "id": "chrono-cross",
+      "title": "Chrono Cross",
+      "aliases": ["cc"],
+      "inputs": [
+        {
+          "label": "Chrono Cross (US Disc 1 & Disc 2)",
+          "folders": [
+            "~/.local/share/chimera/content/ps1",
+            "~/Emulation/roms/psx",
+            "~/ROMs/psx",
+            "~/Games/PSX"
+          ],
+          "extensions": [".bin", ".cue", ".iso", ".img"]
+        }
+      ],
+      "builds": [
+        {
+          "id": "SLUS-01041.3d7086f2",
+          "name": "CHRONOCROSS (US Disc 1, SLUS-01041)"
+        },
+        {
+          "id": "SLUS-01080.3d7086f2",
+          "name": "CHRONOCROSS (US Disc 2, SLUS-01080)"
+        }
+      ]
+    }
+  ]
+}

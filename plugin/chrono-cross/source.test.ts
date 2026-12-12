@@ -1,0 +1,270 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { describe, expect, it } from 'vitest';
+import {
+    checkCatalogue,
+    GameStateSchema,
+    packViewsFor,
+    type InputFile,
+} from '@gameslate/sdk';
+import { consolePsx } from '../fake-psx.js';
+import { openPsxDisc } from '../psx-iso.js';
+import {
+    ADDR,
+    BATTLE_COMBATANT,
+    FIELD_ENTITY,
+    OVERLAY,
+    STAT_REC,
+    SUBMODE,
+} from './addresses.js';
+import { CC_US_CD1_BUILD, CC_US_CD2_BUILD } from './assets.js';
+import { CC_CHARACTERS, LYNX_MODEL_ID, LYNX_SPEC } from './characters.js';
+import { readExeStringTable } from './disc-fs.js';
+import { CC_CONSUMABLES, CC_GEAR_NAMES, CC_KEY_ITEMS, CC_MATERIALS } from './items.js';
+import { ccPack } from './pack.js';
+import { ccSource } from './source.js';
+
+function fileInput(filePath: string): InputFile {
+    const fd = fs.openSync(filePath, 'r');
+    const size = fs.fstatSync(fd).size;
+    return {
+        name: path.basename(filePath),
+        size,
+        read(offset, length) {
+            const buf = new Uint8Array(length);
+            const got = fs.readSync(fd, buf, 0, length, offset);
+            return got === length ? buf : buf.subarray(0, got);
+        },
+    };
+}
+
+function seedActiveFieldConsole(buildId = CC_US_CD1_BUILD) {
+    const psx = consolePsx(buildId);
+    psx.write(ADDR.MASTER_MODE, 1, 0xa0);
+    psx.writeU32(ADDR.OVERLAY_TAG, OVERLAY.FIELD);
+    psx.write(ADDR.SCREEN_SUBMODE, 1, SUBMODE.FIELD);
+    psx.write(ADDR.DISC_NUMBER, 1, 1);
+    psx.writeU32(ADDR.PLAYTIME_FRAMES, 3600);
+    psx.write(ADDR.LOADED_ROOM_ID, 2, 27);
+    psx.write(ADDR.TARGET_ROOM_ID, 2, 27);
+    psx.write(ADDR.ROOM_FILES_READY, 1, 1);
+    psx.writeU32(ADDR.FIELD_EXIT_CODE, 0);
+    psx.write(ADDR.SCENARIO, 2, 16);
+    psx.writeU32(ADDR.GOLD, 1450);
+    psx.write(ADDR.STARS_TOTAL, 2, 5);
+    psx.write(ADDR.STARS_AVAILABLE, 2, 4);
+
+    /* Party: Serge (0), Kid (1), empty (0xFF) */
+    psx.write(ADDR.ACTIVE_PARTY, 1, 0);
+    psx.write(ADDR.ACTIVE_PARTY + 1, 1, 1);
+    psx.write(ADDR.ACTIVE_PARTY + 2, 1, 0xff);
+    psx.writeU32(ADDR.RECRUITED_MASK, 0b0011);
+
+    /* Serge stats */
+    psx.write(ADDR.CHAR_STATS + STAT_REC.CURRENT_HP, 2, 180);
+    psx.write(ADDR.CHAR_STATS + STAT_REC.MAX_HP, 2, 210);
+    psx.write(ADDR.CHAR_STATS + STAT_REC.STRENGTH, 1, 19);
+    psx.write(ADDR.CHAR_STATS + STAT_REC.RESILIENCE, 1, 15);
+    psx.write(ADDR.CHAR_STATS + STAT_REC.DEXTERITY, 1, 92);
+    psx.write(ADDR.CHAR_STATS + STAT_REC.AGILITY, 1, 18);
+    psx.write(ADDR.CHAR_STATS + STAT_REC.MAGIC, 1, 14);
+    psx.write(ADDR.CHAR_STATS + STAT_REC.MAGIC_RES, 1, 12);
+    psx.write(ADDR.CHAR_STATS + STAT_REC.WEAPON_ID, 2, 33); /* Copper Swallow */
+    psx.write(ADDR.CHAR_STATS + STAT_REC.ARMOR_ID, 2, 151); /* Bronze Mail */
+    /* Equipped 4x Medicine (elem 97) on grid slot 0 */
+    psx.write(ADDR.CHAR_STATS + STAT_REC.ELEMENT_GRID, 2, 0x4000 | 97);
+    psx.write(ADDR.GRID_CONSUMABLE_QTY, 1, 4);
+
+    /* Kid stats */
+    const kidBase = ADDR.CHAR_STATS + STAT_REC.STRIDE;
+    psx.write(kidBase + STAT_REC.MODEL_ID, 1, 1);
+    psx.write(kidBase + STAT_REC.CURRENT_HP, 2, 155);
+    psx.write(kidBase + STAT_REC.MAX_HP, 2, 170);
+    psx.write(kidBase + STAT_REC.STRENGTH, 1, 17);
+    psx.write(kidBase + STAT_REC.MAGIC, 1, 16);
+
+    /* Key Items: Astral Amulet (3 -> bit 2) and Tele-Porter (1 -> bit 0) */
+    psx.writeU32(ADDR.KEY_ITEMS_MASK, (1 << 0) | (1 << 2));
+    /* Unallocated stock: 3x Medicine (97), Materials: 2x Copper (2) */
+    psx.write(ADDR.ELEM_STOCK_IDS, 2, 97);
+    psx.write(ADDR.ELEM_STOCK_QTY, 1, 3);
+    psx.write(ADDR.ITEM_INV_IDS, 2, 2);
+    psx.write(ADDR.ITEM_INV_QTY, 1, 2);
+
+    /* Field entity array at 0x80100000: 0 = controller, 1 = Serge, 2 = Kid, 3 = Villager NPC */
+    const heapBase = 0x80100000;
+    psx.writeU32(ADDR.FIELD_ENTITY_COUNT, 4);
+    psx.writeU32(ADDR.FIELD_ENTITY_ARRAY_PTR, heapBase);
+    psx.write(ADDR.FIELD_CONTROLLED_ENTITY, 2, 1);
+    psx.writeU32(ADDR.PARTY_ENTITY_IDX, 1);
+    psx.writeU32(ADDR.PARTY_ENTITY_IDX + 4, 2);
+    psx.writeU32(ADDR.PARTY_ENTITY_IDX + 8, 0xff);
+
+    /* Entity 0: invisible controller (0x4000) */
+    psx.writeU32(heapBase + FIELD_ENTITY.FLAGS38, 0x4000);
+    /* Entity 1: Serge at (-200, -10, 1400), facing 1024 (+Z = 90 deg) */
+    const sergeEnt = heapBase + FIELD_ENTITY.STRIDE;
+    psx.write(sergeEnt + FIELD_ENTITY.POS_X_S16, 2, -200);
+    psx.write(sergeEnt + FIELD_ENTITY.POS_Y_S16, 2, -10);
+    psx.write(sergeEnt + FIELD_ENTITY.POS_Z_S16, 2, 1400);
+    psx.write(sergeEnt + FIELD_ENTITY.FACING_U16, 2, 1024);
+    psx.write(sergeEnt + FIELD_ENTITY.ACTOR_ID, 2, 0);
+    /* Entity 2: Kid */
+    const kidEnt = heapBase + 2 * FIELD_ENTITY.STRIDE;
+    psx.write(kidEnt + FIELD_ENTITY.ACTOR_ID, 2, 1);
+    /* Entity 3: visible Arni villager NPC at (120, 0, 900) */
+    const npcEnt = heapBase + 3 * FIELD_ENTITY.STRIDE;
+    psx.write(npcEnt + FIELD_ENTITY.POS_X_S16, 2, 120);
+    psx.write(npcEnt + FIELD_ENTITY.POS_Y_S16, 2, 0);
+    psx.write(npcEnt + FIELD_ENTITY.POS_Z_S16, 2, 900);
+    psx.write(npcEnt + FIELD_ENTITY.FACING_U16, 2, 2048);
+    psx.write(npcEnt + FIELD_ENTITY.ACTOR_ID, 2, 200);
+
+    return psx;
+}
+
+describe('Chrono Cross pack & live RAM decoder', () => {
+    it('passes the SDK catalogue contract check cleanly', () => {
+        expect(checkCatalogue(ccPack.catalogue)).toEqual([]);
+    });
+
+    it('gates BIOS boot, Title Screen, and Attract Demos (`dem_01..12`) without leaking save inventory', () => {
+        const psx = seedActiveFieldConsole();
+        const session = ccSource.createSession(psx.memory);
+        expect(session).not.toBeNull();
+
+        /* Title Screen */
+        psx.writeU32(ADDR.OVERLAY_TAG, OVERLAY.TITLE);
+        psx.write(ADDR.SCREEN_SUBMODE, 1, SUBMODE.TITLE);
+        const atTitle = session?.poll();
+        expect(atTitle?.phase).toBe('title');
+        expect(atTitle?.locationId).toBe('menus');
+        expect(atTitle?.position).toBeNull();
+        expect(atTitle?.inventory).toBeUndefined();
+        expect(atTitle?.counters).toEqual({});
+
+        /* Attract Demo running inside field.prg (room 14 = dem_05) */
+        psx.writeU32(ADDR.OVERLAY_TAG, OVERLAY.FIELD);
+        psx.write(ADDR.SCREEN_SUBMODE, 1, SUBMODE.FIELD);
+        psx.write(ADDR.LOADED_ROOM_ID, 2, 14);
+        psx.write(ADDR.TARGET_ROOM_ID, 2, 14);
+        const atDemo = session?.poll();
+        expect(atDemo?.phase).toBe('title');
+        expect(atDemo?.locationId).toBe('menus');
+        expect(atDemo?.inventory).toBeUndefined();
+    });
+
+    it('decodes active Field exploration, party vitals, stacked consumables, NPCs, and pack views', () => {
+        const psx = seedActiveFieldConsole();
+        const session = ccSource.createSession(psx.memory);
+        const state = session?.poll();
+        expect(state).not.toBeNull();
+        expect(GameStateSchema.safeParse(state).success).toBe(true);
+
+        expect(state?.phase).toBe('in_stage');
+        expect(state?.locationId).toBe('arni-village');
+        expect(state?.position).toEqual({
+            x: -200,
+            y: -10,
+            z: 1400,
+            headingDeg: 90,
+            roomId: 27,
+        });
+        expect(state?.npcs).toHaveLength(1);
+        expect(state?.npcs?.[0]).toMatchObject({ x: 120, z: 900, headingDeg: 180, roomId: 27 });
+
+        /* 4 equipped on Serge's grid + 3 in unallocated stock = 7 Medicine */
+        expect(state?.counters?.held_medicine).toBe(7);
+        expect(state?.counters?.held_mat_copper).toBe(2);
+        expect(state?.inventory).toEqual(
+            expect.arrayContaining([
+                'key_tele_porter',
+                'key_astral_amulet',
+                'char_serge',
+                'char_kid',
+                'cons_medicine',
+                'mat_copper',
+            ]),
+        );
+
+        if (!state) throw new Error('expected state');
+        const views = packViewsFor(ccPack, state);
+        expect(views.statusStrip?.label).toBe('Chapter 3: Lizard Rock & Opassa Beach');
+        expect(views.statusStrip?.detail).toContain('Serge 180/210 HP');
+        expect(views.facts.join('\n')).toContain('Copper Swallow, Bronze Mail');
+        expect(views.facts.join('\n')).toContain('Astral Amulet');
+    });
+
+    it('handles room loading transitions, Lynx body-swap form, Disc 2 slot reuse, and live Battle HP', () => {
+        const psx = seedActiveFieldConsole(CC_US_CD2_BUILD);
+        psx.write(ADDR.DISC_NUMBER, 1, 2);
+        /* Lynx form on Slot 0 (`model_id == 49`) */
+        psx.write(ADDR.CHAR_STATS + STAT_REC.MODEL_ID, 1, LYNX_MODEL_ID);
+        /* Room transition to Chronopolis (480 on Disc 2): roomFilesReady = 0 */
+        psx.write(ADDR.LOADED_ROOM_ID, 2, 251);
+        psx.write(ADDR.TARGET_ROOM_ID, 2, 480);
+        psx.write(ADDR.ROOM_FILES_READY, 1, 0);
+
+        const session = ccSource.createSession(psx.memory);
+        const loading = session?.poll();
+        expect(loading?.phase).toBe('loading');
+        expect(loading?.locationId).toBe('chronopolis');
+        expect(loading?.position).toBeNull();
+        expect(loading?.flags.lynxForm).toBe(true);
+        expect(loading?.inventory).toContain(LYNX_SPEC.id);
+        expect(loading?.inventory).not.toContain('char_serge');
+
+        /* Enter Battle (`battle.prg` tag 8) at Chronopolis with live combatant HP override */
+        psx.write(ADDR.LOADED_ROOM_ID, 2, 480);
+        psx.write(ADDR.ROOM_FILES_READY, 1, 1);
+        psx.writeU32(ADDR.OVERLAY_TAG, OVERLAY.BATTLE);
+        psx.write(ADDR.SCREEN_SUBMODE, 1, SUBMODE.BATTLE);
+        psx.write(ADDR.BATTLE_GROUP_ID, 2, 386); /* Fate */
+        psx.write(ADDR.BATTLE_SLOT_MASK, 2, (1 << 0) | (1 << 1) | (1 << 3));
+        /* Slot 0 (Lynx) live battle HP = 95/210; Slot 3 (Enemy 0) live HP = 2400/3000 */
+        psx.write(ADDR.BATTLE_COMBATANTS + BATTLE_COMBATANT.CURRENT_HP, 2, 95);
+        psx.write(ADDR.BATTLE_COMBATANTS + BATTLE_COMBATANT.MAX_HP, 2, 210);
+        const foeBase = ADDR.BATTLE_COMBATANTS + 3 * BATTLE_COMBATANT.STRIDE;
+        psx.write(foeBase + BATTLE_COMBATANT.CURRENT_HP, 2, 2400);
+        psx.write(foeBase + BATTLE_COMBATANT.MAX_HP, 2, 3000);
+
+        const battle = session?.poll();
+        expect(battle?.phase).toBe('in_stage');
+        expect(battle?.flags.inBattle).toBe(true);
+        expect(battle?.counters?.hp).toBe(95);
+        expect(battle?.counters?.battleEnemies).toBe(1);
+        expect(battle?.counters?.enemyHp).toBe(2400);
+        expect(battle?.counters?.enemyMaxHp).toBe(3000);
+    });
+
+    const cd1Path = process.env.CC_CD1_ROM;
+    it.runIf(Boolean(cd1Path))(
+        'matches every character, key item, consumable, material, and equipment name against SLUS_010.41',
+        () => {
+            const disc = openPsxDisc(fileInput(cd1Path ?? ''));
+            if (!disc) throw new Error('failed to open CC_CD1_ROM');
+            const equipAndMats = readExeStringTable(disc.exe.bytes, 0);
+            const charNames = readExeStringTable(disc.exe.bytes, 1);
+            const elemNames = readExeStringTable(disc.exe.bytes, 4);
+            const keyItemNames = readExeStringTable(disc.exe.bytes, 5);
+
+            for (const ch of CC_CHARACTERS) {
+                expect(charNames[ch.slot], `char slot ${ch.slot}`).toBe(ch.name);
+            }
+            expect(charNames[LYNX_MODEL_ID]).toBe(LYNX_SPEC.name);
+
+            for (const k of CC_KEY_ITEMS) {
+                expect(keyItemNames[k.code], `key item ${k.code}`).toBe(k.label);
+            }
+            for (const c of CC_CONSUMABLES) {
+                expect(elemNames[c.elementId], `consumable ${c.elementId}`).toBe(c.label);
+            }
+            for (const m of CC_MATERIALS) {
+                expect(equipAndMats[m.itemId], `material ${m.itemId}`).toBe(m.label);
+            }
+            for (const [idStr, gearName] of Object.entries(CC_GEAR_NAMES)) {
+                expect(equipAndMats[Number(idStr)], `gear ${idStr}`).toBe(gearName);
+            }
+        },
+    );
+});

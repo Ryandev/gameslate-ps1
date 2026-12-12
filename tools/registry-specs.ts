@@ -1,0 +1,48 @@
+#!/usr/bin/env node
+/*
+ * Writes the committed registry entry (`plugin/registry/games/<id>/manifest.json` and an empty
+ * `hints.json` when none exists) for every PSX game pack. Kept free of package imports so plain
+ * `node tools/registry-specs.ts` runs directly under Node's built-in TypeScript stripping.
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import { CC_REGISTRY_LOCATIONS } from '../plugin/chrono-cross/places.ts';
+
+type Locations = Record<string, { name: string }>;
+
+function named(places: Readonly<Record<string, string>>): Locations {
+    return Object.fromEntries(Object.entries(places).map(([id, name]) => [id, { name }]));
+}
+
+const SPECS = [
+    {
+        id: 'chrono-cross',
+        title: 'Chrono Cross',
+        capabilities: ['location', 'map_2d', 'inventory', 'objectives', 'stats', 'chat_chips'],
+        locations: named(CC_REGISTRY_LOCATIONS),
+    },
+];
+
+const out = process.argv[2] ?? 'plugin/registry';
+for (const spec of SPECS) {
+    const dir = path.join(out, 'games', spec.id);
+    fs.mkdirSync(dir, { recursive: true });
+    const manifest = {
+        schemaVersion: 1,
+        gameId: spec.id,
+        requiresStateSchema: 2,
+        title: spec.title,
+        capabilities: spec.capabilities,
+        locations: { ...spec.locations, menus: { name: 'Menus' } },
+        items: {},
+    };
+    fs.writeFileSync(path.join(dir, 'manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`);
+    const hints = path.join(dir, 'hints.json');
+    if (!fs.existsSync(hints)) {
+        fs.writeFileSync(
+            hints,
+            `${JSON.stringify({ schemaVersion: 1, gameId: spec.id, hints: [] }, null, 2)}\n`,
+        );
+    }
+}
+console.log(`wrote ${SPECS.length} registry entries to ${out}`);
