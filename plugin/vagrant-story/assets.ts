@@ -7,21 +7,42 @@ import {
 import type { AssetExtractor } from '@gameslate/sdk/plugin';
 import { openPsxDisc, type PsxDisc } from '../psx-iso.js';
 import { VS_US_BUILD } from './addresses.js';
+import { extractVsIcons } from './icons.js';
 import { buildVsAreaMap } from './map.js';
-import { parseVsMpdRoom, readVsZoneMapLookup, type VsRoomFloorplan } from './mpd.js';
+import {
+    parseVsArmRoomTitles,
+    parseVsMenu5DoorTables,
+    parseVsMpdRoom,
+    readVsZoneMapLookup,
+    type VsRoomFloorplan,
+} from './mpd.js';
 import { VS_AREAS } from './places.js';
 
 const VS_SERIAL_RE = /^S[LC][UP][SM]-(?:01040|02377)\./i;
+const ICONS_ASSET_ID = 'icons';
 
 interface ParsedVsDisc {
     readonly file: InputFile;
     readonly disc: PsxDisc;
     readonly roomsByScene: ReadonlyMap<number, readonly VsRoomFloorplan[]>;
     readonly sceneByMpd: ReadonlyMap<number, number>;
+    readonly roomTitles: ReadonlyMap<number, string>;
 }
 
 function indexVsDiscRooms(file: InputFile, disc: PsxDisc): ParsedVsDisc {
     const lookup = readVsZoneMapLookup(disc.exe.bytes);
+    const menu5Entry = disc.findFile('MENU/MENU5.PRG');
+    const menu5 = menu5Entry
+        ? parseVsMenu5DoorTables(disc.readRange(menu5Entry.lba, menu5Entry.size))
+        : undefined;
+
+    const roomTitles = new Map<number, string>();
+    for (let sceneId = 1; sceneId <= 30; sceneId++) {
+        const armEntry = disc.findFile(`SMALL/SCEN${sceneId.toString().padStart(3, '0')}.ARM`);
+        if (!armEntry || armEntry.size === 0) continue;
+        parseVsArmRoomTitles(disc.readRange(armEntry.lba, armEntry.size), lookup, roomTitles);
+    }
+
     const byScene = new Map<number, VsRoomFloorplan[]>();
     const sceneByMpd = new Map<number, number>();
 
@@ -29,7 +50,12 @@ function indexVsDiscRooms(file: InputFile, disc: PsxDisc): ParsedVsDisc {
         const name = `MAP/MAP${mpdId.toString().padStart(3, '0')}.MPD`;
         const entry = disc.findFile(name);
         if (!entry || entry.size === 0) continue;
-        const parsed = parseVsMpdRoom(mpdId, disc.readRange(entry.lba, entry.size), lookup);
+        const parsed = parseVsMpdRoom(
+            mpdId,
+            disc.readRange(entry.lba, entry.size),
+            lookup,
+            menu5,
+        );
         if (!parsed) continue;
         sceneByMpd.set(mpdId, parsed.sceneId);
         const list = byScene.get(parsed.sceneId) ?? [];
@@ -37,7 +63,7 @@ function indexVsDiscRooms(file: InputFile, disc: PsxDisc): ParsedVsDisc {
         byScene.set(parsed.sceneId, list);
     }
 
-    return { file, disc, roomsByScene: byScene, sceneByMpd };
+    return { file, disc, roomsByScene: byScene, sceneByMpd, roomTitles };
 }
 
 export function vsExtractor(): AssetExtractor {
@@ -62,7 +88,10 @@ export function vsExtractor(): AssetExtractor {
             const matching = nonCore.find(f => openPsxDisc(f)?.buildId === VS_US_BUILD);
             if (matching) {
                 return {
-                    assets: VS_AREAS.map(a => ({ id: a.id, label: `${a.name} map` })),
+                    assets: [
+                        { id: ICONS_ASSET_ID, label: 'HUD, key, and sigil icons' },
+                        ...VS_AREAS.map(a => ({ id: a.id, label: `${a.name} map` })),
+                    ],
                     notes: [],
                 };
             }
@@ -80,15 +109,19 @@ export function vsExtractor(): AssetExtractor {
         },
 
         buildAsset(id, inputs): AssetOutput[] {
-            const area = VS_AREAS.find(a => a.id === id);
-            if (!area) throw new Error(`unknown Vagrant Story area "${id}"`);
             const parsed = loadDisc(inputs);
             if (!parsed) throw new Error('no Vagrant Story US disc image in the chosen files');
+            if (id === ICONS_ASSET_ID) {
+                return extractVsIcons(parsed.disc);
+            }
+            const area = VS_AREAS.find(a => a.id === id);
+            if (!area) throw new Error(`unknown Vagrant Story area "${id}"`);
             const rooms = parsed.roomsByScene.get(area.sceneId) ?? [];
             const { drawings, location } = buildVsAreaMap(
                 { id: area.id, name: area.name },
                 rooms,
                 parsed.sceneByMpd,
+                parsed.roomTitles,
             );
             return [
                 ...drawings.map(

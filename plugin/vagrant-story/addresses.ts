@@ -7,6 +7,8 @@
 export const VS_US_BUILD = 'SLUS-01040.130240e8';
 
 export const VS_ADDR = {
+    /** vs_main_actions[256] (`256 * 52` B): `+0x02` `(b>>1)&7` type, `+0x0D` bit 7 (`0x80`) unlocked */
+    MAIN_ACTIONS: 0x8004b9dc,
     /** u8[1024] (512 `(zndId, mapId)` pairs): maps `(zndId, mapId)` -> `mpdId` (`0..511`) */
     LOCATION_ZONE_MAP_IDS: 0x8004f0cc,
     /** s32: 0=New Game, 1=Continue init, 3=Attract Demo 1, 4=Attract Demo 2, 5=Active Continue */
@@ -123,6 +125,17 @@ export const VS_STATS = {
     WEAPON_MAX_PP: 0x3c + 0x112,
     WEAPON_CUR_DP: 0x3c + 0x114,
     WEAPON_MAX_DP: 0x3c + 0x116,
+} as const;
+
+export const VS_ACTIONS = {
+    COUNT: 256,
+    STRIDE: 52,
+    TYPE_BYTE: 0x02,
+    UNLOCKED_BYTE: 0x0d,
+    UNLOCKED_MASK: 0x80,
+    TYPE_SPELL: 1,
+    TYPE_BATTLE_ABILITY: 2,
+    TYPE_BREAK_ART: 3,
 } as const;
 
 export const VS_HEAP_MIN = 0x80060000;

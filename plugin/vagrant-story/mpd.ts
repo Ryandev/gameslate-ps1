@@ -1,14 +1,16 @@
 import type { Vec3 } from '../topdown.js';
 import { VS_EXE_ZONE_MAP_FILE_OFFSET } from './addresses.js';
+import { decodeVsString } from './items.js';
 
 /*
- * Vagrant Story (`SLUS-01040`) `MAP/MAP000.MPD`..`MAP511.MPD` walkmesh, doorway, and treasure-chest
- * binary parser:
- * - 48-byte top-level header (`roomSectionOffset = 0x30`), followed by 24 u32 sub-section lengths.
+ * Vagrant Story (`SLUS-01040`) `MAP/MAP000.MPD`..`MAP511.MPD`, `SMALL/SCEN001..030.ARM`, and
+ * `MENU/MENU5.PRG` walkmesh, room-title, doorway, lock-requirement, and treasure-chest parser:
+ * - 48-byte `.MPD` top-level header (`roomSectionOffset = 0x30`), followed by 24 u32 sub-lengths.
  * - Sub-section 1 (`collisionMapSection`): `width x height` 128x128-unit tiles + 4x4 sub-cell void mask.
  * - Sub-section 2 (`tileMap`): per-tile shape (`(word >> 10) & 7`, 5 = blocked obstacle).
  * - Sub-section 3 (`doorSection`): 12-byte `vs_Warp` trigger tiles & destination `(zndId, mpdIndex)`.
  * - Sub-section 10 (`sectionB`): `+0x30` `isWorkshop`, `+0x50` `s16 sceneId` (1..30 Lea Monde area).
+ * - Sub-section 14 (`sectionF`): embedded `scene_arm` (`rooms[0].points[warp.doorId]` lock & exit IDs).
  * - Sub-section 18 (`section13`): 564-byte treasure chest placements + `chestFlagIndex` (`0..63`).
  */
 
@@ -21,9 +23,20 @@ const DOOR_WARP_BYTES = 12;
 const CHEST_RECORD_BYTES = 0x234;
 const SHAPE_BLOCKED = 5;
 
+const MENU5_CONNECTING_MAPS_OFFSET = 0x5e30;
+const MENU5_DOORS_OFFSET = 0x60b0;
+const ARM_POINT_CROSS_AREA_FLAG = 0x04;
+
+export interface VsMenu5DoorTables {
+    readonly connectingAreas: readonly string[];
+    readonly doorLocks: readonly string[];
+}
+
 export interface VsDoorExit {
     readonly destMpdId: number | null;
     readonly position: Vec3;
+    readonly connectingLabel?: string;
+    readonly lockLabel?: string;
 }
 
 export interface VsChestPin {
@@ -73,6 +86,100 @@ export function readVsZoneMapLookup(exeBytes: Uint8Array): VsZoneMapLookup {
         resolveMpdId: (zndId, mapIndex) => map.get((zndId << 8) | mapIndex) ?? null,
         activeMpdIds: active,
     };
+}
+
+function readVsWordOffsetStringTable(bytes: Uint8Array, baseOffset: number): string[] {
+    if (baseOffset + 2 > bytes.length) return [];
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    const count = view.getUint16(baseOffset, true);
+    if (count < 1 || count > 256 || baseOffset + 2 * count > bytes.length) return [];
+    return Array.from({ length: count }, (_, i) => {
+        const wordOff = view.getUint16(baseOffset + 2 * i, true);
+        const strOff = baseOffset + wordOff * 2;
+        return strOff < bytes.length ? decodeVsString(bytes, strOff, 48) : '';
+    });
+}
+
+/** Reads `connectingMaps` (`0x5E30`) and `doors` (`0x60B0`) lock names from `MENU/MENU5.PRG`. */
+export function parseVsMenu5DoorTables(menu5Bytes: Uint8Array): VsMenu5DoorTables {
+    return {
+        connectingAreas: readVsWordOffsetStringTable(menu5Bytes, MENU5_CONNECTING_MAPS_OFFSET),
+        doorLocks: readVsWordOffsetStringTable(menu5Bytes, MENU5_DOORS_OFFSET),
+    };
+}
+
+/** Reads official English room titles (`mpdId -> title`) from `SMALL/SCEN001..030.ARM`. */
+export function parseVsArmRoomTitles(
+    armBytes: Uint8Array,
+    lookup: VsZoneMapLookup,
+    into = new Map<number, string>(),
+): Map<number, string> {
+    if (armBytes.length < 4) return into;
+    const view = new DataView(armBytes.buffer, armBytes.byteOffset, armBytes.byteLength);
+    const numRooms = view.getUint32(0, true);
+    if (numRooms < 1 || numRooms > 128 || 4 + 12 * numRooms > armBytes.length) return into;
+
+    const headers: Array<{ gfxLen: number; zndId: number; map1Based: number }> = [];
+    let gfxTotal = 0;
+    for (let r = 0; r < numRooms; r++) {
+        const off = 4 + 12 * r;
+        const gfxLen = view.getUint32(off + 4, true);
+        const zndId = view.getUint16(off + 8, true);
+        const map1Based = view.getUint16(off + 10, true);
+        headers.push({ gfxLen, zndId, map1Based });
+        gfxTotal += gfxLen;
+    }
+
+    const infoBase = 4 + 12 * numRooms + gfxTotal;
+    if (infoBase + 36 * numRooms > armBytes.length) return into;
+
+    headers.forEach((hdr, r) => {
+        if (hdr.map1Based === 0) return;
+        const mpdId = lookup.resolveMpdId(hdr.zndId, hdr.map1Based - 1);
+        if (mpdId === null) return;
+        const title = decodeVsString(armBytes, infoBase + 36 * r, 32);
+        if (title.length > 0) into.set(mpdId, title);
+    });
+    return into;
+}
+
+interface ArmDoorPoint {
+    readonly pointId: number;
+    readonly flags: number;
+    readonly lock: number;
+}
+
+function parseSectionFRoom0Points(secF: Uint8Array): ArmDoorPoint[] {
+    if (secF.length < 16) return [];
+    const view = new DataView(secF.buffer, secF.byteOffset, secF.byteLength);
+    const numRooms = view.getUint32(0, true);
+    if (numRooms < 1 || numRooms > 64 || 4 + 12 * numRooms > secF.length) return [];
+    const gfx0Len = view.getUint32(8, true);
+    const gfx0Start = 4 + 12 * numRooms;
+    if (gfx0Start + gfx0Len > secF.length || gfx0Len < 24) return [];
+
+    let pos = gfx0Start;
+    const end = gfx0Start + gfx0Len;
+    const nv = view.getUint32(pos, true);
+    pos += 4 + 8 * nv;
+    for (let block = 0; block < 4; block++) {
+        if (pos + 4 > end) return [];
+        const count = view.getUint32(pos, true);
+        pos += 4 + 4 * count;
+    }
+    if (pos + 4 > end) return [];
+    const numPoints = view.getUint32(pos, true);
+    pos += 4;
+    if (pos + 4 * numPoints > end) return [];
+
+    return Array.from({ length: numPoints }, (_, i): ArmDoorPoint => {
+        const pOff = pos + 4 * i;
+        return {
+            pointId: secF[pOff + 1] ?? 0,
+            flags: secF[pOff + 2] ?? 0,
+            lock: secF[pOff + 3] ?? 0,
+        };
+    });
 }
 
 function tileHasFloor(
@@ -163,10 +270,29 @@ function extractWalkableTiles(
     return { width, height, lowerTiles, upperTiles, wallSegments };
 }
 
-function parseDoors(doorSec: Uint8Array, lookup: VsZoneMapLookup): VsDoorExit[] {
+function cleanMenu5Label(raw: string | undefined): string | undefined {
+    if (!raw || raw.length === 0 || raw === 'Unknown') return undefined;
+    return raw === 'Oneway' ? 'One-way' : raw;
+}
+
+function parseDoors(
+    doorSec: Uint8Array,
+    secF: Uint8Array,
+    lookup: VsZoneMapLookup,
+    menu5?: VsMenu5DoorTables,
+): VsDoorExit[] {
     const view = new DataView(doorSec.buffer, doorSec.byteOffset, doorSec.byteLength);
     const count = Math.floor(doorSec.length / DOOR_WARP_BYTES);
-    const grouped = new Map<string, { destMpdId: number | null; xs: number[]; zs: number[] }>();
+    const points = parseSectionFRoom0Points(secF);
+    const grouped = new Map<
+        string,
+        {
+            destMpdId: number | null;
+            doorId: number;
+            xs: number[];
+            zs: number[];
+        }
+    >();
     for (let i = 0; i < count; i++) {
         const off = i * DOOR_WARP_BYTES;
         const destZnd = doorSec[off] ?? 0;
@@ -178,6 +304,7 @@ function parseDoors(doorSec: Uint8Array, lookup: VsZoneMapLookup): VsDoorExit[] 
         const key = `${destZnd}:${destMap}:${doorId}`;
         const existing = grouped.get(key) ?? {
             destMpdId: lookup.resolveMpdId(destZnd, destMap),
+            doorId,
             xs: [],
             zs: [],
         };
@@ -185,14 +312,25 @@ function parseDoors(doorSec: Uint8Array, lookup: VsZoneMapLookup): VsDoorExit[] 
         existing.zs.push(tileZ * TILE_UNITS + HALF_TILE);
         grouped.set(key, existing);
     }
-    return [...grouped.values()].map(g => ({
-        destMpdId: g.destMpdId,
-        position: [
-            Math.round(g.xs.reduce((a, b) => a + b, 0) / g.xs.length),
-            0,
-            Math.round(g.zs.reduce((a, b) => a + b, 0) / g.zs.length),
-        ],
-    }));
+    return [...grouped.values()].map((g): VsDoorExit => {
+        const pt = points[g.doorId];
+        const connectingLabel =
+            pt && (pt.flags & ARM_POINT_CROSS_AREA_FLAG) !== 0
+                ? cleanMenu5Label(menu5?.connectingAreas[pt.pointId])
+                : undefined;
+        const lockLabel =
+            pt && pt.lock > 0 ? cleanMenu5Label(menu5?.doorLocks[pt.lock - 1]) : undefined;
+        return {
+            destMpdId: g.destMpdId,
+            position: [
+                Math.round(g.xs.reduce((a, b) => a + b, 0) / g.xs.length),
+                0,
+                Math.round(g.zs.reduce((a, b) => a + b, 0) / g.zs.length),
+            ],
+            ...(connectingLabel ? { connectingLabel } : {}),
+            ...(lockLabel ? { lockLabel } : {}),
+        };
+    });
 }
 
 function parseChests(chestSec: Uint8Array): VsChestPin[] {
@@ -215,6 +353,7 @@ export function parseVsMpdRoom(
     mpdId: number,
     mpdBytes: Uint8Array,
     lookup: VsZoneMapLookup,
+    menu5?: VsMenu5DoorTables,
 ): VsRoomFloorplan | null {
     if (mpdBytes.length < MPD_HEADER_BYTES + ROOM_SUBHEADER_BYTES) return null;
     const view = new DataView(mpdBytes.buffer, mpdBytes.byteOffset, mpdBytes.byteLength);
@@ -260,7 +399,12 @@ export function parseVsMpdRoom(
         lowerTiles,
         upperTiles,
         wallSegments,
-        doors: parseDoors(subfiles[3] ?? new Uint8Array(0), lookup),
+        doors: parseDoors(
+            subfiles[3] ?? new Uint8Array(0),
+            subfiles[14] ?? new Uint8Array(0),
+            lookup,
+            menu5,
+        ),
         chests: parseChests(subfiles[18] ?? new Uint8Array(0)),
     };
 }

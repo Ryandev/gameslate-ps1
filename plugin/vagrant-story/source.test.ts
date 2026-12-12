@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { checkCatalogue, GameStateSchema, packViewsFor } from '@gameslate/sdk';
 import { consolePsx } from '../fake-psx.js';
 import {
+    VS_ACTIONS,
     VS_ACTOR,
     VS_ADDR,
     VS_BATTLE_MODE,
@@ -42,6 +43,18 @@ function seedWineCellarConsole() {
     psx.write(VS_ADDR.CHESTS_OPENED + 3, 1, 1);
     /* Boss Minotaur (bit 114 -> word 3 bit 18) defeated */
     psx.writeU32(VS_ADDR.ENEMY_KILL_FLAGS + 3 * 4, 1 << (114 - 96));
+
+    /* Learned actions in vs_main_actions: Heal (65, spell), Whistle Sting (184, break art), Heavy Shot (22, chain) */
+    for (const [actionId, actionType] of [
+        [65, VS_ACTIONS.TYPE_SPELL],
+        [92, VS_ACTIONS.TYPE_SPELL],
+        [184, VS_ACTIONS.TYPE_BREAK_ART],
+        [22, VS_ACTIONS.TYPE_BATTLE_ABILITY],
+    ] as const) {
+        const actionBase = VS_ADDR.MAIN_ACTIONS + actionId * VS_ACTIONS.STRIDE;
+        psx.write(actionBase + VS_ACTIONS.TYPE_BYTE, 1, actionType << 1);
+        psx.write(actionBase + VS_ACTIONS.UNLOCKED_BYTE, 1, VS_ACTIONS.UNLOCKED_MASK);
+    }
 
     /* Ashley Actor @ 0x80120000, Stats @ 0x80121000, Entity @ 0x80122000 */
     const ashActor = 0x80120000;
@@ -152,6 +165,9 @@ describe('Vagrant Story pack & live RAM decoder', () => {
             weaponMaxPp: 100,
             roomsVisited: 18,
             chestsOpened: 3,
+            spellsLearned: 2,
+            breakArtsLearned: 1,
+            battleAbilitiesLearned: 1,
             maxChain: 12,
         });
         expect(state?.inventory).toEqual(['key_bronze', 'key_iron', 'sigil_chamomile']);

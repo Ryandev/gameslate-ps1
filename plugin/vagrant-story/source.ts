@@ -1,6 +1,7 @@
 import type { EnemyActor, GameState } from '@gameslate/sdk';
 import type { GameMemory, GamePlugin } from '@gameslate/sdk/plugin';
 import {
+    VS_ACTIONS,
     VS_ACTOR,
     VS_ADDR,
     VS_BATTLE_MODE,
@@ -49,6 +50,9 @@ export interface VsRaw {
     readonly maxChain: number;
     readonly roomsVisited: number;
     readonly chestsOpenedCount: number;
+    readonly spellsLearned: number;
+    readonly breakArtsLearned: number;
+    readonly battleAbilitiesLearned: number;
     readonly keysHeld: readonly number[];
     readonly sigilsHeld: readonly number[];
     readonly chestsOpened: readonly number[];
@@ -195,6 +199,9 @@ export function vsState(raw: VsRaw, asOf: number): GameState {
         maxChain: raw.maxChain,
         roomsVisited: raw.roomsVisited,
         chestsOpened: raw.chestsOpenedCount,
+        spellsLearned: raw.spellsLearned,
+        breakArtsLearned: raw.breakArtsLearned,
+        battleAbilitiesLearned: raw.battleAbilitiesLearned,
         enemiesInRoom: enemies.length,
     };
     if (raw.ashley) {
@@ -253,6 +260,39 @@ function readEntityPos(
         z: ent.readInt16LE(VS_ENTITY.POS_Z),
         facing: ent.readUInt16LE(VS_ENTITY.FACING),
     };
+}
+
+function countLearnedActions(memory: GameMemory): {
+    spellsLearned: number;
+    breakArtsLearned: number;
+    battleAbilitiesLearned: number;
+} {
+    const actionsBuf = memory.read(
+        addr(VS_ADDR.MAIN_ACTIONS),
+        VS_ACTIONS.COUNT * VS_ACTIONS.STRIDE,
+    );
+    if (!actionsBuf) {
+        return { spellsLearned: 0, breakArtsLearned: 0, battleAbilitiesLearned: 0 };
+    }
+    let spellsLearned = 0;
+    let breakArtsLearned = 0;
+    let battleAbilitiesLearned = 0;
+    for (let id = 22; id <= 223; id++) {
+        const base = id * VS_ACTIONS.STRIDE;
+        const unlocked =
+            (actionsBuf.readUInt8(base + VS_ACTIONS.UNLOCKED_BYTE) & VS_ACTIONS.UNLOCKED_MASK) !==
+            0;
+        if (!unlocked) continue;
+        const actionType = (actionsBuf.readUInt8(base + VS_ACTIONS.TYPE_BYTE) >>> 1) & 0x07;
+        if (id >= 54 && id <= 133 && actionType === VS_ACTIONS.TYPE_SPELL) {
+            spellsLearned += 1;
+        } else if (id >= 184 && id <= 223 && actionType === VS_ACTIONS.TYPE_BREAK_ART) {
+            breakArtsLearned += 1;
+        } else if (id >= 22 && id <= 53 && actionType === VS_ACTIONS.TYPE_BATTLE_ABILITY) {
+            battleAbilitiesLearned += 1;
+        }
+    }
+    return { spellsLearned, breakArtsLearned, battleAbilitiesLearned };
 }
 
 export function readVsRaw(memory: GameMemory): VsRaw | null {
@@ -371,6 +411,9 @@ export function readVsRaw(memory: GameMemory): VsRaw | null {
         }
     }
 
+    const { spellsLearned, breakArtsLearned, battleAbilitiesLearned } =
+        countLearnedActions(memory);
+
     return {
         slot0Sig,
         inGame,
@@ -386,6 +429,9 @@ export function readVsRaw(memory: GameMemory): VsRaw | null {
         maxChain,
         roomsVisited,
         chestsOpenedCount,
+        spellsLearned,
+        breakArtsLearned,
+        battleAbilitiesLearned,
         keysHeld: Array.from({ length: 8 }, (_, i) => keysBuf.readUInt8(i)),
         sigilsHeld: Array.from({ length: 24 }, (_, i) => sigilsBuf.readUInt8(i)),
         chestsOpened: Array.from({ length: CHEST_COUNT }, (_, i) => chestsBuf.readUInt8(i)),

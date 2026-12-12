@@ -170,18 +170,25 @@ function landmarksForRoom(
     areaId: string,
     room: VsRoomFloorplan,
     sceneByMpd: ReadonlyMap<number, number>,
+    roomTitles?: ReadonlyMap<number, string>,
 ): MapLandmark[] {
     const pins: MapLandmark[] = [];
     room.doors.forEach((door, idx) => {
         const destScene =
             door.destMpdId !== null ? sceneByMpd.get(door.destMpdId) : undefined;
         const destAreaId = destScene !== undefined ? vsLocationForScene(destScene) : areaId;
-        const label =
-            destAreaId !== areaId && destAreaId !== 'cutscene'
-                ? `To ${vsLocationName(destAreaId)}`
+        const destRoomTitle =
+            door.destMpdId !== null ? roomTitles?.get(door.destMpdId) : undefined;
+        const baseLabel = door.connectingLabel
+            ? door.connectingLabel
+            : destAreaId !== areaId && destAreaId !== 'cutscene'
+              ? `To ${vsLocationName(destAreaId)}`
+              : destRoomTitle
+                ? `To ${destRoomTitle}`
                 : door.destMpdId !== null
                   ? `To Room ${door.destMpdId}`
                   : 'Doorway';
+        const label = door.lockLabel ? `${baseLabel} (${door.lockLabel})` : baseLabel;
         pins.push({
             id: `door_m${room.mpdId}_${idx}`,
             label,
@@ -206,6 +213,7 @@ export function buildVsAreaMap(
     opts: { id: string; name: string },
     rooms: readonly VsRoomFloorplan[],
     sceneByMpd: ReadonlyMap<number, number>,
+    roomTitles?: ReadonlyMap<number, string>,
 ): { drawings: Array<{ id: string; drawing: FloorplanDrawing }>; location: VsLocationMeta } {
     if (rooms.length === 0) {
         throw new Error(`${opts.id}: no rooms found on Vagrant Story disc`);
@@ -215,13 +223,23 @@ export function buildVsAreaMap(
     const built = rooms.map((room, index) => {
         const { fit, drawing } = vsRoomToDrawing(room);
         const id = layerIdOf(room.mpdId);
-        const suffix = room.isWorkshop ? `Workshop (Room ${room.mpdId})` : `Room ${room.mpdId}`;
+        const roomTitle = roomTitles?.get(room.mpdId);
+        const suffix = roomTitle
+            ? room.isWorkshop
+                ? `${roomTitle} (Workshop)`
+                : roomTitle
+            : room.isWorkshop
+              ? `Workshop (Room ${room.mpdId})`
+              : `Room ${room.mpdId}`;
         return {
             id,
             drawing,
             layer: {
                 id,
-                name: rooms.length === 1 ? opts.name : `${opts.name} — ${suffix}`,
+                name:
+                    rooms.length === 1 && !roomTitle
+                        ? opts.name
+                        : `${opts.name} — ${suffix}`,
                 priority: index + 1,
                 rooms: [room.mpdId],
                 svg: `maps/${id}.svg`,
@@ -230,7 +248,7 @@ export function buildVsAreaMap(
                 headingSign: VS_HEADING_SIGN,
                 landmarks: padNorthUpLandmarks(
                     fit,
-                    landmarksForRoom(opts.id, room, sceneByMpd),
+                    landmarksForRoom(opts.id, room, sceneByMpd, roomTitles),
                     room.mpdId,
                 ),
             },

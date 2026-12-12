@@ -102,15 +102,35 @@ describe('Vagrant Story North-up walkmesh floorplan & heading math', () => {
             const extractor = vsExtractor();
             const listed = extractor.listAssets(inputs, 'folder');
             expect(listed.notes).toEqual([]);
-            expect(listed.assets).toHaveLength(VS_AREAS.length);
+            expect(listed.assets).toHaveLength(1 + VS_AREAS.length);
+
+            let iconCount = 0;
+            let wineCellarLayerNames: string[] = [];
+            let wineCellarPinLabels: string[] = [];
 
             for (const asset of listed.assets) {
                 const outputs = extractor.buildAsset(asset.id, inputs);
                 expect(outputs.length, asset.id).toBeGreaterThan(1);
                 for (const out of outputs) {
                     expect(validOutput(out), `${asset.id} -> ${out.kind}:${out.id}`).toBe(true);
+                    if (out.kind === 'image') {
+                        iconCount += 1;
+                        expect(out.width).toBe(64);
+                        expect(out.height).toBe(64);
+                    }
+                    if (out.kind === 'location' && out.id === 'wine-cellar') {
+                        wineCellarLayerNames = (out.location.map?.layers ?? []).map(l => l.name);
+                        wineCellarPinLabels = (out.location.map?.layers ?? []).flatMap(l =>
+                            l.landmarks.map(p => p.label),
+                        );
+                    }
                 }
             }
+            expect(iconCount).toBe(8);
+            expect(wineCellarLayerNames).toContain("Wine Cellar — The Hero's Winehall");
+            expect(wineCellarPinLabels).toContain(
+                'To Room of Cheap Red Wine (Chamomile Sigil)',
+            );
             expect(VS_US_BUILD).toBe('SLUS-01040.130240e8');
         },
     );
