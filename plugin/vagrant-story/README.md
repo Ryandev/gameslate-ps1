@@ -6,7 +6,7 @@ builds:
     label: US Disc (SLUS_010.40, rood-reverse matching)
     verification: unit_only
 map:
-  status: done
+  status: partial
   assetSource: local_rom
   geometry: vector_surfaces
   layers: per_room
@@ -54,7 +54,7 @@ panels:
 
 ## Builds & Asset Extraction
 
-- **Supported Build (`SLUS-01040.130240e8`)**: North American PlayStation release (`SLUS_010.40;1`, 337,920 bytes, SHA-1 `fababcfd…`), verified byte-for-byte across all 141 targets of `ser-pounce/rood-reverse` (`CC0-1.0 Universal`, credited in `THIRD_PARTY_NOTICES.md`).
+- **Supported Build (`SLUS-01040.130240e8`)**: North American PlayStation release (`SLUS_010.40;1`, 337,920 bytes, SHA-1 `fababcfd…`), matched by `ser-pounce/rood-reverse` (`CC0-1.0 Universal`, credited in `THIRD_PARTY_NOTICES.md`). RAM offsets are taken from the decompilation and are **unverified in live gameplay** (`verification: unit_only`).
   - Decomp search (`2026-12-11`): matched `ser-pounce/rood-reverse` (`CC0-1.0 Universal`); excluded proprietary Psy-Q SDK headers (`include/psx/*`) and `lib*` directories.
 - **Asset Extraction (`gameslate extract-assets vagrant-story`)**: Reads `vs_main_locationZoneMapIds` (`SLUS_010.40` offset `0x3F8CC`), `SMALL/SCEN001..030.ARM` (all 354 official English room titles), `MENU/MENU5.PRG` (`connectingMaps` & `doors` lock tables), `BATTLE/SYSTEM.DAT` + `MENU/MCDATA.BIN` (8 golden `16x16` -> `64x64` lossless WebP HUD/key/sigil icons), and `MAP/MAP000.MPD`..`MAP511.MPD` to build North-up top-down walkmesh floorplans (`collisionMapSection` + `tileMap`), named doorway & lock-requirement pins (`doorSection` `vs_Warp` + `sectionF` `points`), and auto-hiding treasure chest pins (`section13` keyed to `vs_main_stateFlags.chestsOpened`) across all 29 Lea Monde areas.
 
@@ -76,12 +76,13 @@ panels:
 - **Not tracked:** loose consumables, gems, and Workshop storage container contents are not shown in the Inventory slot grids (the grids track all 8 Keys and 24 Sigils).
 - **Not tracked:** individual learned Grimoire spell, Break Art, and Chain/Defense Ability names are summarised as live learned counts (`spellsLearned`, `breakArtsLearned`, `battleAbilitiesLearned`) rather than listed in separate ability grids.
 - **Not shown:** pushable puzzle cubes and Cloudstone platforms are not drawn on the static room floorplans.
-- **Can be wrong:** boss defeat missions read `enemyKillFlags` (`0x8005FF38`) verified from `rood-reverse` disassembly and `SMALL/MON.BIN`, not yet observed toggling live during a full playthrough.
+- **Can be wrong:** RAM addresses and `enemyKillFlags` (`0x8005FF38`) come from `rood-reverse` symbols/headers (`unit_only`) and have not yet been observed in a live emulator playthrough.
 - **Not supported:** Japanese (`SLPS-02377`) and PAL (`SLES-02754` / `02755` / `02756`) releases.
 
 ## Verification
 
-- Verified all 29 Lea Monde area floorplan, doorway, and chest extractions against retail `Vagrant.Story.English.bin` (`SLUS-01040.130240e8`, `map.test.ts`), verified North-up heading and coordinate transforms, and tested phase/attract-demo gating (`vs_main_startState` `3` & `4`), live actors, RISK/DP/PP vitals, keys/sigils, and chest auto-hide flags (`source.test.ts`).
+- **Unverified live (`unit_only`)**: RAM offsets come from `ser-pounce/rood-reverse` symbols and struct definitions, not yet observed in a running emulator session.
+- Tested all 29 Lea Monde area floorplan, doorway, and chest extractions against retail `Vagrant.Story.English.bin` (`SLUS-01040.130240e8`, `map.test.ts`), checked North-up heading and coordinate transforms, and unit-tested phase/attract-demo gating (`vs_main_startState` `3` & `4`), live actors, RISK/DP/PP vitals, keys/sigils, and chest auto-hide flags (`source.test.ts`).
 
 ### Feature checks
 

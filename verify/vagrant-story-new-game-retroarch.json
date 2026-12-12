@@ -16,8 +16,8 @@
   "steps": [
     {
       "waitFor": {
-        "peek": "0x800f22c0:4",
-        "equals": 131072,
+        "peek": "0x80068800:4",
+        "equals": 808482146,
         "times": 2
       },
       "timeoutMs": 60000,
@@ -30,13 +30,14 @@
       ],
       "holdMs": 150,
       "until": {
-        "state": {
-          "phase": "in_stage",
-          "locationId": "wine-cellar"
-        },
+        "peek": "0x800f1bf8:1",
+        "equals": 1,
         "times": 3
       },
-      "maxTries": 180
+      "maxTries": 200
+    },
+    {
+      "waitMs": 2000
     }
   ],
   "settleMs": 0,

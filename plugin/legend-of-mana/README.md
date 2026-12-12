@@ -6,7 +6,7 @@ builds:
     label: US Disc (SLUS_010.13, lom-decomp matching)
     verification: unit_only
 map:
-  status: done
+  status: partial
   assetSource: local_rom
   geometry: vector_surfaces
   layers: per_room
@@ -54,7 +54,7 @@ panels:
 
 ## Builds & Asset Extraction
 
-- **Supported Build (`SLUS-01013.f8c50409`)**: North American PlayStation release (`SLUS_010.13;1`, 194,560 bytes, SHA-1 `d11dfdd5…`), verified against all 17 decompressed runtime overlays of `celophi/lom-decomp` (`MIT License`, credited in `THIRD_PARTY_NOTICES.md`).
+- **Supported Build (`SLUS-01013.f8c50409`)**: North American PlayStation release (`SLUS_010.13;1`, 194,560 bytes, SHA-1 `d11dfdd5…`), matched across all 17 runtime overlays of `celophi/lom-decomp` (`MIT License`, credited in `THIRD_PARTY_NOTICES.md`). RAM offsets are taken from the decompilation and are **unverified in live gameplay** (`verification: unit_only`).
   - Decomp search (`2026-12-11`): matched `celophi/lom-decomp` (`MIT License`); excluded proprietary Sony Psy-Q SDK headers (`include/sdk/`) and library routines (`src/psyq/`).
 - **Asset Extraction (`gameslate extract-assets legend-of-mana`)**: Decompresses `BIN/WMAP.BIN` and `BIN/MENU.BIN` (`0x01` RLE/delta/LZ stream) and reads `WM/WMAP/WM1.TIM`, `WM/WMAP/WM2.TIM`, `SKCDPOSE.DAT`, `ANA/*/*.IMG`, and `MAP/MAP0..4/*.PRS` (`"SKmapDat"`) locally inside QuickJS to extract:
   - All **26 painted 8bpp Artifact icons**, all **8 Mana Spirit icons**, and **3 HUD tab icons** (`37` lossless WebP icons).
@@ -78,11 +78,13 @@ panels:
 
 - **Not tracked:** loose crafting materials, produce, seeds, and unequipped gear in the 100-slot equipment bag are not listed individually in the Inventory slot grid (the grid tracks all 26 Land Make Artifacts).
 - **Not tracked:** static room treasure chest pins do not auto-hide after opening because chest persistence is stored inside per-scene dynamic script variables rather than a single global chest bitfield.
+- **Can be wrong:** RAM addresses and struct offsets come from `celophi/lom-decomp` symbols/headers (`unit_only`) and have not yet been observed in a live emulator playthrough.
 - **Not supported:** Japanese (`SLPS-02170`) release.
 
 ## Verification
 
-- Verified `0x01` RLE/delta/LZ stream decompression, US dictionary text decoding, all 37 WebP icons, all 68 Event titles, and all 27 Fa'Diel Land `"SKmapDat"` room walkmeshes, doorway exits, and chests against retail `Legend.of.Mana.English.bin` (`SLUS-01013.f8c50409`, `decompress.test.ts`, `map.test.ts`), and tested phase gating (`CHECKPS.BIN`, `OPEN.STR` attract FMV `gameState == 8`, `TITLE.BIN`, `CLOAD.BIN`, while preserving `gameState == 9` Home opening and `gameState == 7` post-load `FIELD.BIN` sessions), live actors, Artifacts, and 68 Events (`source.test.ts`).
+- **Unverified live (`unit_only`)**: RAM offsets come from `celophi/lom-decomp` symbols and struct definitions, not yet observed in a running emulator session.
+- Tested `0x01` RLE/delta/LZ stream decompression, US dictionary text decoding, all 37 WebP icons, all 68 Event titles, and all 27 Fa'Diel Land `"SKmapDat"` room walkmeshes, doorway exits, and chests against retail `Legend.of.Mana.English.bin` (`SLUS-01013.f8c50409`, `decompress.test.ts`, `map.test.ts`), and unit-tested phase gating (`CHECKPS.BIN`, `OPEN.STR` attract FMV `gameState == 8`, `TITLE.BIN`, `CLOAD.BIN`, while preserving `gameState == 9` Home opening and `gameState == 7` post-load `FIELD.BIN` sessions), live actors, Artifacts, and 68 Events (`source.test.ts`).
 
 ### Feature checks
 

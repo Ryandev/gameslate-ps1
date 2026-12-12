@@ -16,8 +16,8 @@
   "steps": [
     {
       "waitFor": {
-        "peek": "0x80071894:1",
-        "equals": 5,
+        "peek": "0x800a3308:4",
+        "equals": 9,
         "times": 2
       },
       "timeoutMs": 60000,
@@ -30,21 +30,22 @@
       ],
       "holdMs": 150,
       "until": {
-        "state": {
-          "phase": "in_stage",
-          "locationId": "fort-dragonia"
-        },
+        "peek": "0x8007e6e8:2",
+        "equals": 22,
         "times": 3
       },
-      "maxTries": 160
+      "maxTries": 180
+    },
+    {
+      "waitMs": 2500
     }
   ],
   "settleMs": 0,
   "expect": {
     "phase": "in_stage",
-    "locationId": "fort-dragonia",
+    "locationId": "fort-dragonia-prologue",
     "counters": {
-      "stars": 1,
+      "stars": 20,
       "hp": {
         "min": 1,
         "max": 999

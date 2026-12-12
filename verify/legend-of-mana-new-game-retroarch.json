@@ -30,13 +30,14 @@
       ],
       "holdMs": 150,
       "until": {
-        "state": {
-          "phase": "in_stage",
-          "locationId": "home"
-        },
+        "peek": "0x8003ec90:2",
+        "equals": 18,
         "times": 3
       },
-      "maxTries": 220
+      "maxTries": 240
+    },
+    {
+      "waitMs": 2000
     }
   ],
   "settleMs": 0,
