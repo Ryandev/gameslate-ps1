@@ -1,0 +1,587 @@
+import type {
+    Catalogue,
+    CollectibleSet,
+    GamePack,
+    GameState,
+    ReferenceEntry,
+    StatusStripView,
+    Walkthrough,
+} from '@gameslate/sdk';
+import { psxTheme } from '../psx-theme.js';
+import { CT_GAME_ID } from './addresses.js';
+import {
+    CT_CHARACTERS,
+    CT_ELEMENTAL_ROCKS,
+    CT_ENDGAME_QUESTS,
+    CT_KEY_ITEMS,
+    CT_MAIN_CHAPTERS,
+    type CtChapterSpec,
+} from './items.js';
+import { PIN_CATEGORIES } from './pin-categories.js';
+import { CT_ERA_WORLDS, ctLocationName } from './places.js';
+
+function usesOf(summary: string): string[] {
+    return summary
+        .split(/(?<=\.)\s+/)
+        .map(s => s.replace(/\.$/, ''))
+        .filter(s => s.length > 0);
+}
+
+const SECTION_LABELS: Readonly<Record<CtChapterSpec['section'], string>> = {
+    act1_time_gates: 'Act I — Millennial Fair & First Time Gates',
+    act2_magus_war: 'Act II — The Masamune, Magus & Prehistory',
+    act3_zeal_antiquity: 'Act III — Kingdom of Zeal & Ocean Palace',
+    act4_endgame: 'Act IV — Reviving Crono & Facing Lavos',
+};
+const ENDGAME_SECTION = 'Endgame — Era Side Quests';
+
+const itemGuide: ReferenceEntry[] = [
+    ...CT_CHARACTERS.map(
+        (ch): ReferenceEntry => ({
+            id: ch.id,
+            title: `${ch.label} (${ch.era} · ${ch.element})`,
+            item: ch.id,
+            where: ch.where,
+            uses: usesOf(ch.summary),
+            locationId: ch.locationId,
+        }),
+    ),
+    ...CT_KEY_ITEMS.map(
+        (k): ReferenceEntry => ({
+            id: k.id,
+            title: k.label,
+            item: k.id,
+            where: k.where,
+            uses: usesOf(k.summary),
+            ...(k.locationId ? { locationId: k.locationId } : {}),
+        }),
+    ),
+    ...CT_ELEMENTAL_ROCKS.map(
+        (r): ReferenceEntry => ({
+            id: r.id,
+            title: r.label,
+            item: r.id,
+            where: r.where,
+            uses: usesOf(r.summary),
+            ...(r.locationId ? { locationId: r.locationId } : {}),
+        }),
+    ),
+];
+
+const walkthrough: Walkthrough = {
+    chapters: [
+        {
+            id: 'wt_millennial_fair_600ad',
+            title: '1. Millennial Fair & Queen Leene Rescue (1000 A.D. → 600 A.D.)',
+            locationId: 'leene-square',
+            steps: [
+                {
+                    id: 'step_fair_pendant',
+                    title: 'Meet Marle at Leene Bell & Test Lucca’s Telepod',
+                    text: 'Bump into Marle at Leene Bell Plaza, return her Pendant cleanly (avoiding stealing lunches or selling the Pendant for an innocent jury verdict later!), then follow her into Lucca’s Telepod portal.',
+                    done: { counter: 'chapter', gte: 1 },
+                    locationId: 'leene-square',
+                },
+                {
+                    id: 'step_cathedral_yakra',
+                    title: 'Recruit Frog in Manoria Cathedral & Defeat Yakra',
+                    text: 'Inspect the shiny Naga-ette Bromide/hairpin in Manoria Cathedral’s left nuns’ chapel to reveal the hidden organ switch, team up with Frog, and defeat Yakra with X-Strike.',
+                    done: { any: [{ has: 'item_gate_key' }, { counter: 'chapter', gte: 3 }] },
+                    locationId: 'cathedral',
+                },
+                {
+                    id: 'step_trial_prison',
+                    title: 'Escape Guardia Prison Towers & Cross into 2300 A.D.',
+                    text: 'Break out of Guardia Castle’s execution cell (or wait for Lucca’s rescue), defeat the Dragon Tank by destroying its Grinder head first so it cannot heal, and dive through the Guardia Forest Time Gate.',
+                    done: { counter: 'chapter', gte: 5 },
+                    locationId: 'guardia-castle-1000',
+                },
+            ],
+        },
+        {
+            id: 'wt_ruined_future_end_of_time',
+            title: '2. Ruined Future & The End of Time (2300 A.D.)',
+            locationId: 'arris-dome',
+            steps: [
+                {
+                    id: 'step_arris_seed',
+                    title: 'Defeat Guardian in Arris Dome & Watch the 1999 A.D. Recording',
+                    text: 'Catch the scurrying rat in Arris Dome’s rafters to learn the console password (L+R, then A/X), destroy Guardian’s two Bits before hitting its core, and deliver the Seed to Doan for the Bike Key.',
+                    done: { any: [{ has: 'item_bike_key' }, { counter: 'chapter', gte: 6 }] },
+                    locationId: 'arris-dome',
+                },
+                {
+                    id: 'step_factory_end_of_time',
+                    title: 'Repair Robo at Proto Dome & Reach The End of Time',
+                    text: 'Race Johnny across Lab 32, power up Proto Dome’s portal via the Factory Ruins security cranes (X-A-B-Y / Cross-Circle-Square-Triangle), and step into the End of Time to unlock Magic from Spekkio.',
+                    done: { counter: 'chapter', gte: 7 },
+                    locationId: 'end-of-time',
+                },
+            ],
+        },
+        {
+            id: 'wt_masamune_magus',
+            title: '3. Reforging the Masamune & Magus’s Castle (600 A.D. & 65M B.C.)',
+            locationId: 'magus-castle',
+            steps: [
+                {
+                    id: 'step_heckran_zenan',
+                    title: 'Clear Heckran Cave & Deliver Rations to Zenan Bridge',
+                    text: 'Use magic-only attacks inside Heckran Cave, ask Guardia Castle’s 600 A.D. Chef for Spiced Jerky rations (plus a Power Tab), and defeat Zombor on Zenan Bridge.',
+                    done: { counter: 'chapter', gte: 10 },
+                    locationId: 'zenan-dorino-600',
+                },
+                {
+                    id: 'step_masamune_reforge',
+                    title: 'Claim Bent Sword, Bent Hilt & Prehistoric Dreamstone',
+                    text: 'Win the Bent Sword atop Denadoro Mountains, retrieve the Hero Medal from Tata and Bent Hilt from Frog’s chest, then win Ayla’s Dreamstone and defeat Nizbel in Reptite Lair so Melchior reforges the Masamune.',
+                    done: {
+                        any: [
+                            { has: 'item_masamune_key' },
+                            { has: 'item_masamune' },
+                            { counter: 'chapter', gte: 14 },
+                        ],
+                    },
+                    locationId: 'cursed-woods',
+                },
+                {
+                    id: 'step_magus_keep',
+                    title: 'Storm Magus’s Castle & Survive Tyrano Lair',
+                    text: 'Defeat Ozzie, Slash, and Flea inside Magus’s Castle, break Magus’s barrier shifts by matching whichever element he casts, then ride the Dactyls in 65,000,000 B.C. to bring down Azala and Black Tyrano.',
+                    done: { counter: 'chapter', gte: 17 },
+                    locationId: 'tyrano-lair',
+                },
+            ],
+        },
+        {
+            id: 'wt_zeal_ocean_palace',
+            title: '4. Kingdom of Zeal, Epoch & Ocean Palace (12,000 B.C.)',
+            locationId: 'zeal-palace',
+            steps: [
+                {
+                    id: 'step_zeal_pendant',
+                    title: 'Charge Marle’s Pendant & Claim the Epoch in Keeper’s Dome',
+                    text: 'Charge Marle’s Pendant at Zeal Palace’s Mammon Machine, return through the sealed Prehistoric gate to 2300 A.D., and open Keeper’s Dome’s sealed inner vault to pilot Balthasar’s Epoch.',
+                    done: { any: [{ flag: 'epochUnlocked' }, { counter: 'chapter', gte: 19 }] },
+                    locationId: 'keepers-dome-death-peak',
+                },
+                {
+                    id: 'step_woe_ocean_palace',
+                    title: 'Free Melchior on Mt. Woe & Descend the Ocean Palace',
+                    text: 'Shatter Giga Gaia’s arms on the Mountain of Woe, carry Melchior’s Ruby Knife into the Ocean Palace, escape Dalton’s Blackbird prison, and meet Magus on North Cape (decline combat to recruit him!).',
+                    done: { any: [{ flag: 'endgameUnlocked' }, { counter: 'chapter', gte: 23 }] },
+                    locationId: 'ocean-palace',
+                },
+            ],
+        },
+        {
+            id: 'wt_endgame_lavos',
+            title: '5. Endgame Side Quests & Lavos (All Eras)',
+            locationId: 'end-of-time',
+            steps: [
+                {
+                    id: 'step_death_peak_revive',
+                    title: 'Hatch the Time Egg atop Death Peak to Revive Crono',
+                    text: 'Win Crono’s Clone at Bekkler’s Tent of Horrors, consult Belthasar’s Nu in Keeper’s Dome for the three Poyozo dolls, and brace behind Death Peak’s trees during wind gusts to restore Crono.',
+                    done: { flag: 'questCronoRevived' },
+                    locationId: 'keepers-dome-death-peak',
+                },
+                {
+                    id: 'step_endgame_mastery',
+                    title: 'Complete Gaspar’s Era Quests & Ascend the Black Omen',
+                    text: 'Speak with Gaspar at The End of Time to track all seven endgame quests (Rainbow Shell, Sun Stone, Fiona’s Forest, Geno Dome, Cyrus’s Ghost, Ozzie’s Fort), then breach the Black Omen and defeat Lavos’s Core (target the Right Bit first!).',
+                    done: { flag: 'questBlackOmen' },
+                    locationId: 'black-omen',
+                },
+            ],
+        },
+    ],
+};
+
+const collectibles: CollectibleSet[] = [
+    {
+        id: 'time_travelers',
+        title: 'Recruited Time Travelers (7)',
+        noun: 'Time Traveler',
+        icon: 'ct_char_crono',
+        counter: 'recruitedCount',
+        entries: CT_CHARACTERS.map(ch => ({
+            id: ch.id,
+            name: `${ch.label} (${ch.era})`,
+            locationId: ch.locationId,
+            locationName: ctLocationName(ch.locationId),
+            collectedBy: { has: ch.id },
+        })),
+    },
+    {
+        id: 'key_items_relics',
+        title: 'Key Items & Legendary Relics (23)',
+        noun: 'Key Item',
+        icon: 'ct_icon_katana',
+        counter: 'keyItemsHeld',
+        entries: CT_KEY_ITEMS.map(k => ({
+            id: k.id,
+            name: `${k.label} — ${k.where}`,
+            ...(k.locationId
+                ? { locationId: k.locationId, locationName: ctLocationName(k.locationId) }
+                : {}),
+            collectedBy: { has: k.id },
+        })),
+    },
+    {
+        id: 'elemental_rocks',
+        title: 'Triple-Tech Elemental Rocks (5)',
+        noun: 'Elemental Rock',
+        icon: 'ct_icon_star',
+        counter: 'rocksHeld',
+        entries: CT_ELEMENTAL_ROCKS.map(r => ({
+            id: r.id,
+            name: `${r.label} — ${r.where}`,
+            ...(r.locationId
+                ? { locationId: r.locationId, locationName: ctLocationName(r.locationId) }
+                : {}),
+            collectedBy: { has: r.id },
+        })),
+    },
+];
+
+const catalogue: Catalogue = {
+    items: [
+        ...CT_CHARACTERS.map(ch => ({
+            id: ch.id,
+            label: ch.label,
+            icon: ch.iconId,
+            category: 'Time Traveler',
+            source: ch.where,
+        })),
+        ...CT_KEY_ITEMS.map(k => ({
+            id: k.id,
+            label: k.label,
+            icon: k.iconId,
+            category: 'Key Item & Relic',
+            source: k.where,
+        })),
+        ...CT_ELEMENTAL_ROCKS.map(r => ({
+            id: r.id,
+            label: r.label,
+            icon: r.iconId,
+            category: 'Elemental Rock',
+            source: r.where,
+        })),
+    ],
+    counters: [
+        { id: 'hp', label: 'Leader HP', role: 'health', max: 'maxHp' },
+        { id: 'maxHp', label: 'Leader Max HP' },
+        { id: 'mp', label: 'Leader MP', role: 'magic', max: 'maxMp' },
+        { id: 'maxMp', label: 'Leader Max MP' },
+        { id: 'level', label: 'Leader Level', max: 99 },
+        { id: 'pow', label: 'Power', max: 99 },
+        { id: 'sta', label: 'Stamina', max: 99 },
+        { id: 'spd', label: 'Speed', max: 16 },
+        { id: 'mag', label: 'Magic', max: 99 },
+        { id: 'mdef', label: 'Magic Defense', role: 'armor', max: 99 },
+        { id: 'gold', label: 'Gold (G)' },
+        { id: 'silverPoints', label: 'Silver Points', max: 200 },
+        { id: 'chapter', label: 'Chapter Index', max: 25 },
+        { id: 'storyline', label: 'Storyline Step', max: 255 },
+        { id: 'recruitedCount', label: 'Recruited Allies', max: 7, icon: 'ct_char_crono' },
+        { id: 'keyItemsHeld', label: 'Key Items Held', role: 'keys', max: 23, icon: 'ct_icon_katana' },
+        { id: 'rocksHeld', label: 'Elemental Rocks', max: 5, icon: 'ct_icon_star' },
+        { id: 'techsLearned', label: 'Techs Learned', max: 116 },
+        { id: 'chestsOpened', label: 'Treasure Chests Opened', max: 249 },
+        { id: 'endgameQuestsDone', label: 'Endgame Quests', max: 8 },
+        { id: 'playtimeMs', label: 'Play Time', format: 'duration' },
+    ],
+    flagSets: ['chests'],
+    counterRow: [
+        { kind: 'count', counter: 'level', label: 'Lv' },
+        { kind: 'count', counter: 'gold', label: 'G' },
+        { kind: 'count', counter: 'chestsOpened', label: 'Chests' },
+        { kind: 'count', counter: 'techsLearned', label: 'Techs' },
+    ],
+    inventoryLayouts: [
+        {
+            kind: 'counters',
+            id: 'leader_combat_vitals',
+            title: 'Party Leader Vitals & Stats',
+            counters: [
+                'hp',
+                'mp',
+                'level',
+                'pow',
+                'sta',
+                'spd',
+                'mag',
+                'mdef',
+                'techsLearned',
+            ],
+            hideMissing: true,
+        },
+        {
+            kind: 'counters',
+            id: 'chronicle_progress',
+            title: 'Timeline Progress & Funds',
+            counters: [
+                'chapter',
+                'storyline',
+                'recruitedCount',
+                'chestsOpened',
+                'endgameQuestsDone',
+                'gold',
+                'silverPoints',
+                'playtimeMs',
+            ],
+            hideMissing: true,
+        },
+        {
+            kind: 'slotGrid',
+            id: 'roster_grid',
+            title: 'Time Travelers (7 Heroes)',
+            columns: 7,
+            slots: CT_CHARACTERS.map(ch => ch.id),
+        },
+        {
+            kind: 'slotGrid',
+            id: 'key_items_grid',
+            title: 'Key Items & Quest Relics (23)',
+            columns: 6,
+            slots: CT_KEY_ITEMS.map(k => k.id),
+        },
+        {
+            kind: 'slotGrid',
+            id: 'rocks_grid',
+            title: 'Triple-Tech Elemental Rocks (5)',
+            columns: 5,
+            slots: CT_ELEMENTAL_ROCKS.map(r => r.id),
+        },
+    ],
+    missions: [
+        ...CT_MAIN_CHAPTERS.map(ch => ({
+            id: ch.id,
+            title: ch.fallbackTitle,
+            group: 'main' as const,
+            section: SECTION_LABELS[ch.section],
+            done:
+                ch.chapterIndex < 25
+                    ? { counter: 'chapter', gte: ch.chapterIndex + 1 }
+                    : { flag: 'questBlackOmen' },
+        })),
+        ...CT_ENDGAME_QUESTS.map(q => ({
+            id: q.id,
+            title: q.title,
+            group: 'side' as const,
+            section: ENDGAME_SECTION,
+            done: { flag: q.flagKey },
+        })),
+    ],
+    missionSections: [
+        {
+            section: SECTION_LABELS.act1_time_gates,
+            note: 'Crono, Marle, Lucca, and Robo cross from 1000 A.D. through 600 A.D. and 2300 A.D. to The End of Time.',
+        },
+        {
+            section: SECTION_LABELS.act2_magus_war,
+            note: 'Reforging the Masamune across 65,000,000 B.C. and storming Magus’s Keep & Tyrano Lair.',
+        },
+        {
+            section: SECTION_LABELS.act3_zeal_antiquity,
+            note: 'The floating Kingdom of Zeal in 12,000 B.C., the Wings of Time (Epoch), and the Ocean Palace disaster.',
+        },
+        {
+            section: SECTION_LABELS.act4_endgame,
+            note: 'Hatching the Time Egg atop Death Peak and challenging Lavos across time.',
+        },
+        {
+            section: ENDGAME_SECTION,
+            note: 'Gaspar’s endgame quests across every era for ultimate weapons, Prism armor, and character resolutions.',
+        },
+    ],
+    collectibles,
+    walkthrough,
+    itemGuide,
+    reference: [
+        {
+            id: 'mysterious_sealed_chests',
+            title: 'Sealed Mysterious Chests — 600 A.D. → 1000 A.D. Upgrade Rule',
+            defaultOpen: true,
+            entries: [
+                {
+                    id: 'rule_pendant_upgrade',
+                    title: 'Touch in 600 A.D. (Say NO!), Loot in 1000 A.D., Then Return to 600 A.D.',
+                    summary:
+                        'Once Marle’s Pendant is charged in Zeal (12,000 B.C.), examine every sealed chest in 600 A.D. first and decline when the game asks whether to break the seal. Travel to 1000 A.D. to claim the upgraded treasure, then return to 600 A.D. to open the original chest too—netting TWO treasures per pair!',
+                },
+                {
+                    id: 'sealed_locations_list',
+                    title: 'Upgradable Chest Pairs (Truce Inn, Guardia Castle, Porre, Northern Ruins)',
+                    summary:
+                        'Truce Inn (Blue Vest → Blue Mail), Guardia Castle (Red Vest → Red Mail), Porre Elder’s House (Black Vest & White Vest → Black Mail & White Mail), and Northern Ruins (Nova Armor → Moon Armor, Kali Blade → Shiva Edge, Siren → Valkerye). Magic Cave, Heckran Cave, and Guardia Forest chests only exist in one era and can be opened immediately.',
+                },
+            ],
+        },
+        {
+            id: 'rock_triple_techs',
+            title: 'Elemental Rock Triple Techs & Party Requirements',
+            defaultOpen: false,
+            entries: [
+                {
+                    id: 'tech_dark_eternal',
+                    title: 'Black Rock — Dark Eternal (Marle + Lucca + Magus)',
+                    summary:
+                        'Requires Ice 2, Fire 2, and Dark Matter learned; equip Black Rock on any of the three casters for massive room-wide Shadow damage.',
+                },
+                {
+                    id: 'tech_omega_flare',
+                    title: 'Blue Rock — Omega Flare (Lucca + Robo + Magus)',
+                    summary:
+                        'Requires Flare, Laser Spin, and Dark Bomb; focuses an overwhelming laser-flare beam onto a single boss.',
+                },
+                {
+                    id: 'tech_spin_strike',
+                    title: 'SilverRock — Spin Strike (Robo + Frog + Ayla)',
+                    summary:
+                        'Requires Robo Tackle, Leap Slash, and Dino Tail; devastating single-target physical dive.',
+                },
+                {
+                    id: 'tech_poyozo_dance',
+                    title: 'White Rock — Poyozo Dance (Marle + Lucca + Ayla)',
+                    summary:
+                        'Requires Provoke, Hypno Wave, and Tail Spin; inflicts heavy magic damage plus Chaos confusion on all foes.',
+                },
+                {
+                    id: 'tech_grand_dream',
+                    title: 'Gold Rock — Grand Dream (Marle + Robo + Frog)',
+                    summary:
+                        'Requires Arise, Cure Beam, and Frog Squash; Frog’s ultimate attack whose power scales higher the lower Frog’s current HP is.',
+                },
+            ],
+        },
+        {
+            id: 'era_time_gates',
+            title: 'Time Gates & Era Overview (All 8 Overworlds)',
+            defaultOpen: false,
+            entries: CT_ERA_WORLDS.map(w => ({
+                id: `era_ref_${w.id}`,
+                title: w.name,
+                locationId: w.id,
+                summary:
+                    w.id === '1000-ad'
+                        ? 'Present-day Guardia. Gates at Leene Square (→ 600 A.D. Truce Canyon), Guardia Forest (→ 2300 A.D. Bangor Dome), Medina Elder’s House (→ 600 A.D. Magic Cave / End of Time).'
+                        : w.id === '600-ad'
+                          ? 'Middle Ages war against Magus. Gates at Truce Canyon (→ 1000 A.D.) and Magic Cave / Ozzie’s Fort aftermath.'
+                          : w.id === '2300-ad'
+                            ? 'Post-Lavos wasteland. Gates at Bangor Dome (→ 1000 A.D.) and Proto Dome (→ The End of Time).'
+                            : w.id === '65000000-bc'
+                              ? 'Prehistoric struggle between Ayla’s Ioka Tribe and Azala’s Reptites. Gates at Mystic Mountains (→ End of Time) and Tyrano Lair crater (→ 12,000 B.C.).'
+                              : w.id === '12000-bc-zeal'
+                                ? 'Floating Magic Kingdom of Zeal above the ice-covered Earthbound continent prior to the Ocean Palace disaster.'
+                                : w.id === '12000-bc-dark-ages'
+                                  ? 'Surface Dark Ages after Zeal falls beneath the waves and the Black Omen rises.'
+                                  : w.id === '1999-ad'
+                                    ? 'The 1999 A.D. apocalypse — reachable via the End of Time bucket, Lavos portal, or flying the Epoch directly into 1999 A.D.'
+                                    : 'Antiquity surface transition map during the Ocean Palace crisis.',
+            })),
+        },
+    ],
+    chips: [
+        {
+            id: 'ct_where_next',
+            label: 'Where do I go next in time?',
+            prompt: 'In Chrono Trigger I am at {location} (Chapter index {counter:chapter}, storyline step {counter:storyline}, Leader Lv {counter:level} HP {counter:hp}/{counter:maxHp}, {counter:recruitedCount}/7 allies, {counter:gold} G). Which Time Gate or objective should I head to next, and are there any missable items or sealed chests nearby?',
+            when: { not: { at: 'menus' } },
+        },
+        {
+            id: 'ct_boss_tech_strategy',
+            label: 'Best party & Double/Triple Techs here',
+            prompt: 'In Chrono Trigger I am exploring {location} (Leader Lv {counter:level}, MP {counter:mp}/{counter:maxMp}, {counter:techsLearned} Techs learned, {counter:rocksHeld}/5 Elemental Rocks). Which 3-person party lineup, elemental resistances, and Double/Triple Techs work best for bosses in this area?',
+            when: { not: { at: 'menus' } },
+        },
+        {
+            id: 'ct_endgame_checklist',
+            label: 'Endgame side quests & ultimate gear',
+            prompt: 'I have reached the endgame side quests in Chrono Trigger ({counter:endgameQuestsDone}/8 endgame quests completed, {counter:chestsOpened} chests opened) and am currently at {location}. Which remaining Gaspar side quests, sealed chest upgrades, or Black Omen Charm steals should I prioritize before fighting Lavos?',
+            when: { flag: 'endgameUnlocked' },
+        },
+    ],
+    pinRules: [],
+    pinCategories: [
+        { id: PIN_CATEGORIES.chests, label: 'Treasure Chests', shownByDefault: true, icon: 'bonus' },
+        { id: PIN_CATEGORIES.exits, label: 'Doors & Exits', shownByDefault: true, icon: 'door' },
+        { id: PIN_CATEGORIES.time_gates, label: 'Time Gates', shownByDefault: true, icon: 'secret' },
+        { id: PIN_CATEGORIES.towns, label: 'Towns & Domes', shownByDefault: true, icon: 'npc' },
+        { id: PIN_CATEGORIES.dungeons, label: 'Dungeons & Ruins', shownByDefault: true, icon: 'enemy' },
+        { id: PIN_CATEGORIES.objectives, label: 'Objectives', shownByDefault: true, icon: 'armor' },
+    ],
+};
+
+function buildCtStatusStrip(state: GameState): StatusStripView | null {
+    if (state.locationId === 'menus') return null;
+    const c = state.counters ?? {};
+    const right = state.flags.endgameUnlocked
+        ? `Quests ${c.endgameQuestsDone ?? 0}/8 · Chests ${c.chestsOpened ?? 0}`
+        : `Ch.${(c.chapter ?? 0) + 1} · Chests ${c.chestsOpened ?? 0}`;
+    const detail = `Lv ${c.level ?? 1} · HP ${c.hp ?? 0}/${c.maxHp ?? 1} · MP ${c.mp ?? 0}/${c.maxMp ?? 1} · ${(c.gold ?? 0).toLocaleString('en-US')} G`;
+    const detailShort = `Lv ${c.level ?? 1} · HP ${c.hp ?? 0}/${c.maxHp ?? 1}`;
+
+    return {
+        label: ctLocationName(state.locationId),
+        detail,
+        detailShort,
+        right,
+        tone:
+            c.hp !== undefined && c.maxHp !== undefined && c.maxHp > 0 && c.hp * 4 <= c.maxHp
+                ? 'warning'
+                : 'normal',
+    };
+}
+
+export const ctPack: GamePack = {
+    /* Chrono Trigger box-art Crono/Lucca flame-vermilion & pendulum copper-parchment */
+    theme: psxTheme({
+        base: '#23110b',
+        accent: '#ff8c5a',
+        page: ['#fbede4', '#e0bfa8'],
+        tabTitles: { inventory: 'Relics', reference: 'Epochs' },
+        tabIcons: {
+            map: 'ct_icon_star',
+            inventory: 'ct_icon_katana',
+            missions: 'ct_char_crono',
+            reference: 'ct_icon_broadsword',
+            chat: 'ct_char_lucca',
+        },
+    }),
+    id: CT_GAME_ID,
+    title: 'Chrono Trigger',
+    world: { unitsPerMeter: 16, northIsPositiveZ: true },
+    catalogue,
+    ui: {
+        statusStrip: buildCtStatusStrip,
+    },
+    describeState: state => {
+        if (state.locationId === 'menus') return [];
+        const c = state.counters ?? {};
+        const allies = CT_CHARACTERS.filter(ch => state.inventory?.includes(ch.id)).map(
+            ch => ch.label,
+        );
+        const keyItems = CT_KEY_ITEMS.filter(k => state.inventory?.includes(k.id)).map(
+            k => k.label,
+        );
+        const rocks = CT_ELEMENTAL_ROCKS.filter(r => state.inventory?.includes(r.id)).map(
+            r => r.label,
+        );
+        const mode = state.flags.inBattle
+            ? `in battle at ${ctLocationName(state.locationId)}`
+            : state.flags.onOverworld
+              ? `traveling across ${ctLocationName(state.locationId)}`
+              : `exploring ${ctLocationName(state.locationId)}`;
+
+        return [
+            `Chapter ${(c.chapter ?? 0) + 1}/26 (storyline step ${c.storyline ?? 0}), ${mode}`,
+            `Leader Lv ${c.level ?? 1}: HP ${c.hp ?? 0}/${c.maxHp ?? 1}, MP ${c.mp ?? 0}/${c.maxMp ?? 1}, Pow ${c.pow ?? 0}, Sta ${c.sta ?? 0}, Spd ${c.spd ?? 0}, Mag ${c.mag ?? 0}, MDef ${c.mdef ?? 0}`,
+            `${c.gold ?? 0} G, ${c.silverPoints ?? 0} Silver Points, ${c.techsLearned ?? 0} Techs learned, ${c.chestsOpened ?? 0}/249 chests opened, ${c.endgameQuestsDone ?? 0}/8 endgame quests done`,
+            ...(allies.length > 0 ? [`Recruited Time Travelers: ${allies.join(', ')}`] : []),
+            ...(keyItems.length > 0 ? [`Key Items held: ${keyItems.join(', ')}`] : []),
+            ...(rocks.length > 0 ? [`Elemental Rocks held: ${rocks.join(', ')}`] : []),
+        ];
+    },
+};

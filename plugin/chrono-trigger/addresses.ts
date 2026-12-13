@@ -1,0 +1,302 @@
+/*
+ * PlayStation 1 Main RAM (`0x80000000..0x801FFFFF`, `2 MiB`) and ISO 9660 disc file offsets for
+ * Chrono Trigger US (`Final Fantasy Chronicles - Chrono Trigger`, `SLUS-01363`, PS-X EXE CRC-32
+ * `0x12d8bb23`, data-track SHA-1 `d169c65f4d2ed543ac9bcb961e429c04a2674f28`).
+ *
+ * All addresses and formats were derived via clean-room binary inspection and MIPS R3000A
+ * disassembly of `SLUS_013.63`, `GAME1/*.BIN`, `GAME2/*.BIN`, `ROM.BIN`, `DATA/SUBMAP.DAT`, and
+ * `IMAI/*.TIM`.
+ *
+ * Non-contiguous 3-segment SNES WRAM layout in PS1 Main RAM:
+ * - `0x80010000..0x8001FFFF` (`64 KB`) -> SNES WRAM Bank `$7F:0000..$7F:FFFF`
+ * - `0x80020000..0x8002DFFF` (`56 KB`) -> SNES WRAM Bank `$7E:2000..$7E:FFFF`
+ * - `0x8002E000..0x8002FFFF` (`8 KB`)  -> SNES WRAM Bank `$7E:0000..$7E:1FFF`
+ */
+
+export const CT_GAME_ID = 'chrono-trigger';
+export const CT_US_BUILD = 'SLUS-01363.12d8bb23';
+export const CT_US_DATA_SHA1 = 'd169c65f4d2ed543ac9bcb961e429c04a2674f28';
+
+export const PSX_KSEG0_BASE = 0x80000000;
+export const PSX_RAM_BYTES = 0x200000;
+
+export const psxOffset = (va: number): number => (va - PSX_KSEG0_BASE) >>> 0;
+
+/** Translates a 24-bit SNES WRAM address (`0x7E0000..0x7FFFFF`) to its PS1 KSEG0 virtual address. */
+export function snesWramToPs1(snesAddr: number): number {
+    const bank = (snesAddr >>> 16) & 0xff;
+    const off = snesAddr & 0xffff;
+    if (bank === 0x7f) return (0x80010000 + off) >>> 0;
+    if (bank === 0x7e) return (off < 0x2000 ? 0x8002e000 + off : 0x8001e000 + off) >>> 0;
+    throw new RangeError(`Address 0x${snesAddr.toString(16)} is outside SNES WRAM ($7E..$7F)`);
+}
+
+export const CT_EXE_LOAD_VA = 0x80034500;
+export const CT_EXE_TEXT_SIZE = 0x2e800;
+/** `"GAME1\\KAZ.BIN\0\0\0"` stored at the very start of `SLUS_013.63` (`0x80034500`). */
+export const CT_RESIDENT_SIG_WORD0 = 0x454d4147; // "GAME"
+export const CT_RESIDENT_SIG_WORD1 = 0x414b5c31; // "1\\KA"
+
+export const CT_OVERLAY = {
+    NONE: 0x00,
+    FIELD_KOK: 0x04, // GAME1/KOK.BIN
+    WARP: 0x05, // GAME2/WARP.BIN (Time Gate tunnel)
+    OVERWORLD_KAZ: 0x06, // GAME1/KAZ.BIN
+    BATTLE_BTL: 0x07, // GAME1/BTL.BIN
+    MENU: 0x08, // GAME1/MENU.BIN
+    MINIGAME_MODE7: 0x09, // GAME2/MINIGAME.BIN (Title mode=2, GameOver mode=7|8, Epoch/Jetbike)
+    MOVIE_FMV: 0x0a, // GAME2/MOVIE.BIN
+    OMAKE_EXTRAS: 0x0b, // GAME2/OMAKE.BIN
+    MC_READ: 0x0c, // GAME2/MC_READ.BIN
+    MC_WRITE: 0x0d, // GAME2/MC_WRITE.BIN
+    MC_SYSTM: 0x0e, // GAME2/MC_SYSTM.BIN
+    SYSDEMO: 0x0f, // GAME2/SYSDEMO.BIN
+    STAFF_CREDITS: 0x10, // GAME2/STAFF.BIN
+} as const;
+
+export const CT_RAM = {
+    /* Resident supervisor & active overlay dispatch */
+    residentSig0: 0x80034500, // u32 LE == 0x454d4147 ("GAME")
+    residentSig1: 0x80034504, // u32 LE == 0x414b5c31 ("1\KA")
+    masterMode: 0x8006255c, // u32 LE: 0=Overworld, 1=Field, 2=Mode7, 0xFD=Title FileSelect, 0xFF=Boot/OP
+    mode7Mirror: 0x80062640, // u16 LE mirror of Mode-7 sub-mode
+    prevFieldMapId: 0x8006268c, // u16 LE previous Field mapId cached on exit to Overworld
+    battleActive: 0x80062758, // u16 LE: 1 during active battle
+    overlayId: 0x8009fc00, // u32 LE: 0x04..0x10 active overlay ID
+
+    /* Segment 1: SNES $7F:0000..$7F:FFFF -> 0x80010000..0x8001FFFF */
+    storyline: 0x80010000, // u8 monotonic main storyline progression (0x00..0xFF; >=0xD2 endgame side quests open)
+    chestFlagsBase: 0x80010001, // u8[32] (256 bits) for all 249 treasure chests (LSB-first)
+    chestFlagsBytes: 32,
+    questSunStoneAddr: 0x8001003a, // bit 6 (0x40): Sun Stone charged in Sun Keep 2300 A.D.
+    questGenoDomeAddr: 0x8001003b, // bit 4 (0x10): Mother Brain defeated in Geno Dome
+    silverPoints: 0x8001005f, // u8 (0..200) Millennial Fair Silver Points
+    chapterIndex: 0x80010061, // u8 (0..25) current save-file chapter title index
+    questNorthernRuinsAddr: 0x8001009e, // bit 1 (0x02): Cyrus's Ghost / Masamune II awakened
+    questOzziesFortAddr: 0x800100a1, // bit 7 (0x80): Ozzie's Fort cleared
+    questRainbowShellAddr: 0x800100a3, // bit 4 (0x10): Rainbow Shell & King's Trial completed
+    questFionasForestAddr: 0x800100a7, // bit 6 (0x40): Sunken Desert & Fiona's Forest restored
+    questCronoRevivalAddr: 0x800100d8, // bit 4 (0x10): Crono revived atop Death Peak
+    questBlackOmenAddr: 0x800101ed, // bit 7 (0x80): Queen Zeal defeated / Black Omen destroyed
+
+    /* Segment 2: SNES $7E:2000..$7E:FFFF -> 0x80020000..0x8002DFFF */
+    inventoryIdsBase: 0x80020400, // u8[256] item IDs (0x00 = empty, 0x01..0xF1)
+    inventoryQtysBase: 0x80020500, // u8[256] item quantities (1..99)
+    inventorySlots: 256,
+
+    charStatsBase: 0x80020600, // 7 * 0x50 bytes (0=Crono..6=Magus)
+    charStatsStride: 0x50,
+    charCount: 7,
+
+    singleTechCountBase: 0x80020830, // u8[7] count (0..8)
+    singleTechMaskBase: 0x80020837, // u8[7] bitmasks (bit 0..7)
+    doubleTechMaskBase: 0x8002083e, // u8[20] Double Tech bitmasks
+    doubleTechBytes: 20,
+    tripleTechMaskBase: 0x80020852, // u8[12] Triple Tech bitmasks (incl. 5 Rock techs)
+    tripleTechBytes: 12,
+
+    partySlot1: 0x80020980, // u8 (0..6, or >=7 / 0x80 = empty)
+    partySlot2: 0x80020981, // u8
+    partySlot3: 0x80020982, // u8
+    reserveSlotsBase: 0x80020983, // u8[6]
+    recruitedMask: 0x800209af, // u8 MSB-first: 0x80=Crono, 0x40=Marle, 0x20=Lucca, 0x10=Robo, 0x08=Frog, 0x04=Ayla, 0x02=Magus
+
+    customNamesBase: 0x80020c23, // 8 entries * 6B (5 chars 0xA0-based + 0x00): 0..6=PCs, 7=Epoch
+    customNameStride: 6,
+    goldU24: 0x80020c53, // u24 LE (0..9,999,999 G)
+
+    /* Segment 3: SNES $7E:0000..$7E:1FFF -> 0x8002E000..0x8002FFFF */
+    mapId: 0x8002e100, // u16 LE (& 0x01FF): 0x000..0x1EF Field, 0x1F0..0x1F7 Overworld
+    spawnTileX: 0x8002e102, // u8 saved/transition tile X
+    spawnTileY: 0x8002e103, // u8 saved/transition tile Y
+    spawnFacing: 0x8002e104, // u8 (& 3): 0=Up, 1=Down, 2=Left, 3=Right
+    leadPcSlotOffset: 0x8002e16d, // u8 byte_off = slot * 2 (0x00..0x7E)
+    pc2SlotOffset: 0x8002e16f, // u8
+    pc3SlotOffset: 0x8002e171, // u8
+
+    epochFlags: 0x8002e27e, // u16 LE (0x0002 = Wings of Time flight unlocked)
+    overworldPixelX: 0x8002e283, // u16 LE (0..1535 px)
+    overworldPixelY: 0x8002e285, // u16 LE (0..1023 px)
+    epochMapId: 0x8002e298, // u16 LE (& 0x01FF) parked Era Overworld mapId
+    epochPixelX: 0x8002e29a, // u16 LE
+    epochPixelY: 0x8002e29c, // u16 LE
+    epochStatus: 0x8002e29e, // u8 (0x80 = Epoch obtained/active)
+
+    mode7SubMode: 0x8002e384, // u8 (& 0x0F): 2=Pendulum Title, 7=Party Wipe GameOver, 8=1999 GameOver
+
+    playTimeFrames: 0x8002e400, // u8 binary (0..59)
+    playTimeSecs: 0x8002e401, // u8 binary (0..59)
+    playTimeMins: 0x8002e402, // u8 binary (0..59)
+    playTimeHours: 0x8002e403, // u16 LE binary (0..999)
+
+    /* 32-slot Field Entity SoA (`KOK.BIN`, stride = 2 bytes, off = slot * 2 in 0x00..0x3E) */
+    fieldEntitySlots: 32,
+    fieldEntityActiveBase: 0x8002f000, // u8 (bit 0 / != 0 when active)
+    fieldEntityTypeBase: 0x8002f200, // u8 entity priority / type
+    fieldEntityColClassBase: 0x8002f500, // u8 collision / monster interaction class
+    fieldEntityFacingBase: 0x8002f600, // u8 (& 3): 0=Up, 1=Down, 2=Left, 3=Right
+    fieldEntityX88Base: 0x8002f800, // u16 LE 8.8 fixed-point tiles (pixelX = u16 >>> 4)
+    fieldEntityY88Base: 0x8002f880, // u16 LE 8.8 fixed-point tiles (pixelY = u16 >>> 4)
+} as const;
+
+export const CT_CHAR_OFF = {
+    charId: 0x00, // u8
+    ailments: 0x01, // u8 (0x80 = KO)
+    hp: 0x03, // u16 LE
+    maxHp: 0x05, // u16 LE
+    mp: 0x07, // u16 LE
+    maxMp: 0x09, // u16 LE
+    basePow: 0x0b, // u8
+    baseSta: 0x0c, // u8
+    baseSpd: 0x0d, // u8
+    baseMag: 0x0e, // u8
+    baseHit: 0x0f, // u8
+    baseEva: 0x10, // u8
+    baseMDef: 0x11, // u8
+    level: 0x12, // u8
+    expU24: 0x13, // u24 LE
+    nextTechTp: 0x17, // u16 LE
+    helmId: 0x27, // u8
+    armorId: 0x28, // u8
+    weaponId: 0x29, // u8
+    accessoryId: 0x2a, // u8
+    nextLevelExp: 0x2b, // u16 LE
+    effPow: 0x37, // u8
+    effSta: 0x38, // u8
+    effSpd: 0x39, // u8
+    effMag: 0x3a, // u8
+    effHit: 0x3b, // u8
+    effEva: 0x3c, // u8
+    effMDef: 0x3d, // u8
+    attack: 0x3e, // u16 LE
+} as const;
+
+export const CT_DISC_FILES = {
+    ROM_BIN: 'ROM.BIN',
+    K_NEW3_BIN: 'GAME1/K_NEW3.BIN',
+    KAZ_ROM_BIN: 'GAME1/KAZ_ROM.BIN',
+    MC_WRITE_BIN: 'GAME2/MC_WRITE.BIN',
+    SUBMAP_DAT: 'DATA/SUBMAP.DAT',
+    PICCHARA_BIN: 'IMAI/PICCHARA.BIN',
+    FONT8_TIM: 'IMAI/FONT8.TIM',
+    ICONS_8X8E_TIM: 'IMAI/8X8E.TIM',
+    AGE_TIM: 'IMAI/AGE.TIM',
+} as const;
+
+export const CT_DISC_OFFSETS = {
+    /* GAME1/K_NEW3.BIN (184,320 B) */
+    kNew3ItemNamesOff: 0x12400, // 244 * 11 B (byte 0 = icon glyph, bytes 1..10 = Encoding A name)
+    kNew3ItemCount: 244,
+    kNew3ItemEntryBytes: 11,
+    kNew3TechNamesOff: 0x12e66, // 117 * 11 B (0 = blank, 1..116 = Player Techs)
+    kNew3TechCount: 117,
+    kNew3ChestPtrsOff: 0x1b000, // 513 * u16 (ptr - 0xF000 + 0x1B000 -> 249 * 4 B chests at 0x1B402)
+    kNew3MapHeadersOff: 0x1d000, // 496 * 14 B Field Map Headers (bytes 10..13 = room tile bounds)
+
+    /* ROM.BIN (4,194,304 B) */
+    romExitPtrsOff: 0x250000, // 513 * u16 (0x250000 + ptr -> 814 * 7 B Field Exits at 0x250402)
+    romExitTableBytes: 0x1a44,
+
+    /* GAME1/KAZ_ROM.BIN (655,360 B) */
+    kazOverworldHdrPtrsOff: 0x7fd00, // 8 * u16 (+ 0x70000 -> 23 B Era Overworld headers)
+    kazOverworldTilemapPtrsOff: 0x7ff20, // 8 * 3 B SNES-LZ pointers (12,288 B = 96x64 L2 + 96x64 L1)
+    kazOverworldPropsPtrsOff: 0x7ff80, // 7 * 3 B SNES-LZ pointers (512 B terrain walkability)
+
+    /* GAME2/MC_WRITE.BIN (63,024 B, loaded at 0x8009FC00) */
+    mcWriteLoadVa: 0x8009fc00,
+    mcWriteChapterPtrsOff: 0x0d85c, // 26 * u32 VAs -> 0x80 0xFF-terminated Encoding C strings
+    mcWriteChapterCount: 26,
+
+    /* DATA/SUBMAP.DAT (22,319,104 B = 496 * 0xB000 B) */
+    submapPackageBytes: 0x0b000,
+    submapTrailerOff: 0x0a800, // 12 * u16 LE sub-chunk offsets (`u16[9]` = tilemap + RLE collision)
+    fieldMapCount: 496,
+
+    /* IMAI/PICCHARA.BIN (16 * 0x40800 B uncompressed 8bpp TIMs; 0..6 = Crono..Magus) */
+    piccharaStrideBytes: 0x40800,
+} as const;
+
+export const CT_DEFAULT_PC_NAMES = [
+    'Crono',
+    'Marle',
+    'Lucca',
+    'Robo',
+    'Frog',
+    'Ayla',
+    'Magus',
+] as const;
+
+/** Decodes Chrono Trigger's `0x80`-based fixed table encoding (Encoding A: `K_NEW3.BIN`). */
+export function decodeCtFixedText(bytes: Uint8Array): string {
+    const chars: string[] = [];
+    for (const b of bytes) {
+        if (b === 0x00) break;
+        if (b >= 0x80 && b <= 0x99) chars.push(String.fromCharCode(65 + (b - 0x80)));
+        else if (b >= 0x9a && b <= 0xb3) chars.push(String.fromCharCode(97 + (b - 0x9a)));
+        else if (b >= 0xb4 && b <= 0xbd) chars.push(String.fromCharCode(48 + (b - 0xb4)));
+        else if (b === 0xbe) chars.push('!');
+        else if (b === 0xbf) chars.push('?');
+        else if (b === 0xc0) chars.push('/');
+        else if (b === 0xc1) chars.push('"');
+        else if (b === 0xc2) chars.push(':');
+        else if (b === 0xc3) chars.push("'");
+        else if (b === 0xc4) chars.push('&');
+        else if (b === 0xc5) chars.push('.');
+        else if (b === 0xc6) chars.push(',');
+        else if (b === 0xc7) chars.push('(');
+        else if (b === 0xc8) chars.push(')');
+        else if (b === 0xcb) chars.push('-');
+        else if (b === 0xcc) chars.push('+');
+        else if (b === 0xcd) chars.push('%');
+        else if (b === 0xd8 || b === 0xef || b === 0xff) chars.push(' ');
+    }
+    return chars.join('').trim();
+}
+
+/**
+ * Decodes Chrono Trigger PS1's `0x80`-based WRAM custom character/Epoch name encoding at
+ * `0x80020C23..0x80020C52` (`0x80..0x99` = `A..Z`, `0x9A..0xB3` = `a..z`, `0xB4..0xBD` = `0..9`,
+ * verified live in BizHawk 2.10 where `"Crono"` is `[0x82, 0xAB, 0xA8, 0xA7, 0xA8, 0x00]`).
+ */
+export function decodeCtWramName(bytes: Uint8Array, fallback: string): string {
+    const chars: string[] = [];
+    for (const b of bytes) {
+        if (b === 0x00) break;
+        if (b >= 0x80 && b <= 0x99) chars.push(String.fromCharCode(65 + (b - 0x80)));
+        else if (b >= 0x9a && b <= 0xb3) chars.push(String.fromCharCode(97 + (b - 0x9a)));
+        else if (b >= 0xb4 && b <= 0xbd) chars.push(String.fromCharCode(48 + (b - 0xb4)));
+        else if (b === 0xbe) chars.push('!');
+        else if (b === 0xbf) chars.push('?');
+        else if (b === 0xc0) chars.push('/');
+        else if (b === 0xc2) chars.push(':');
+        else if (b === 0xc3) chars.push("'");
+        else if (b === 0xc5) chars.push('.');
+        else if (b === 0xcb) chars.push('-');
+        else if (b === 0xd8 || b === 0xef || b === 0xff) chars.push(' ');
+        else return fallback;
+    }
+    const trimmed = chars.join('').trim();
+    return trimmed.length > 0 ? trimmed : fallback;
+}
+
+/** Decodes PS1 proportional menu strings (`0x00`-based Encoding C, `0x80 0xFF`-terminated). */
+export function decodeCtMenuText(bytes: Uint8Array, startOffset = 0): string {
+    const chars: string[] = [];
+    for (let i = startOffset; i < bytes.length; i++) {
+        const b = bytes[i] ?? 0x80;
+        if (b === 0x80 && (bytes[i + 1] ?? 0) === 0xff) break;
+        if (b <= 0x19) chars.push(String.fromCharCode(65 + b));
+        else if (b >= 0x1a && b <= 0x33) chars.push(String.fromCharCode(97 + (b - 0x1a)));
+        else if (b >= 0x34 && b <= 0x3d) chars.push(String.fromCharCode(48 + (b - 0x34)));
+        else if (b === 0x3e) chars.push('!');
+        else if (b === 0x3f) chars.push('?');
+        else if (b === 0x40) chars.push('/');
+        else if (b === 0x42) chars.push(':');
+        else if (b === 0x43) chars.push("'");
+        else if (b === 0x45) chars.push('.');
+        else if (b === 0x46) chars.push(',');
+        else if (b === 0x4b) chars.push('-');
+        else if (b === 0x58) chars.push(' ');
+    }
+    return chars.join('').trim();
+}

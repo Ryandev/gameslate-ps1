@@ -1,0 +1,503 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { checkCatalogue, evaluate, GameStateSchema, packViewsFor } from '@gameslate/sdk';
+import { describe, expect, it } from 'vitest';
+import { consolePsx } from '../fake-psx.js';
+import {
+    CT_CHAR_OFF,
+    CT_OVERLAY,
+    CT_RAM,
+    CT_RESIDENT_SIG_WORD0,
+    CT_RESIDENT_SIG_WORD1,
+    CT_US_BUILD,
+} from './addresses.js';
+import { CT_ENDGAME_QUESTS } from './items.js';
+import { ctPack } from './pack.js';
+import { classifyCtPhase, ctSource, readCtRaw } from './source.js';
+
+function encodeCtWramName(name: string): Uint8Array {
+    const out = new Uint8Array(5);
+    for (let i = 0; i < Math.min(5, name.length); i++) {
+        const code = name.charCodeAt(i);
+        if (code >= 65 && code <= 90) out[i] = 0x80 + (code - 65);
+        else if (code >= 97 && code <= 122) out[i] = 0x9a + (code - 97);
+        else out[i] = 0xff;
+    }
+    return out;
+}
+
+function seedCtFieldConsole() {
+    const psx = consolePsx(CT_US_BUILD);
+
+    /* Resident `SLUS_013.63` signature + active `KOK.BIN` Field overlay */
+    psx.writeU32(CT_RAM.residentSig0, CT_RESIDENT_SIG_WORD0);
+    psx.writeU32(CT_RAM.residentSig1, CT_RESIDENT_SIG_WORD1);
+    psx.writeU32(CT_RAM.overlayId, CT_OVERLAY.FIELD_KOK);
+    psx.writeU32(CT_RAM.masterMode, 1);
+    psx.write(CT_RAM.battleActive, 2, 0);
+
+    /* Storyline (`0xD8` = endgame + Crono revived), chapter index 24, Silver Points */
+    psx.write(CT_RAM.storyline, 1, 0xd8);
+    psx.write(CT_RAM.chapterIndex, 1, 24);
+    psx.write(CT_RAM.silverPoints, 1, 145);
+
+    /* Open chests 0, 1, and 9 (`byte 0 = 0x03`, `byte 1 = 0x02` -> 3 chests opened) */
+    psx.write(CT_RAM.chestFlagsBase, 1, 0x03);
+    psx.write(CT_RAM.chestFlagsBase + 1, 1, 0x02);
+
+    /* Complete 3 endgame quests: Sun Stone, Rainbow Shell, Crono Revival */
+    psx.write(CT_RAM.questSunStoneAddr, 1, 0x40);
+    psx.write(CT_RAM.questRainbowShellAddr, 1, 0x10);
+    psx.write(CT_RAM.questCronoRevivalAddr, 1, 0x10);
+
+    /* Gold (`54,321 G`) and custom names (`Crono`, `Marle`, `Lucca`, ..., `Epoch`) */
+    const cronoBytes = encodeCtWramName('Crono');
+    for (let i = 0; i < 5; i++) psx.write(CT_RAM.customNamesBase + i, 1, cronoBytes[i]!);
+    const marleBytes = encodeCtWramName('Marle');
+    for (let i = 0; i < 5; i++) psx.write(CT_RAM.customNamesBase + 6 + i, 1, marleBytes[i]!);
+    const epochBytes = encodeCtWramName('Wings');
+    for (let i = 0; i < 5; i++) psx.write(CT_RAM.customNamesBase + 7 * 6 + i, 1, epochBytes[i]!);
+    psx.write(CT_RAM.goldU24, 2, 54321 & 0xffff);
+    psx.write(CT_RAM.goldU24 + 2, 1, (54321 >>> 16) & 0xff);
+
+    /* Bag items: Pendant (`0xD6`), Chrono Trigger (`0xD9`), Gold Rock (`0xB2`) */
+    psx.write(CT_RAM.inventoryIdsBase + 0, 1, 0xd6);
+    psx.write(CT_RAM.inventoryQtysBase + 0, 1, 1);
+    psx.write(CT_RAM.inventoryIdsBase + 1, 1, 0xd9);
+    psx.write(CT_RAM.inventoryQtysBase + 1, 1, 1);
+    psx.write(CT_RAM.inventoryIdsBase + 2, 1, 0xb2);
+    psx.write(CT_RAM.inventoryQtysBase + 2, 1, 1);
+
+    /* Active party: Crono (0), Marle (1), Frog (4); recruited Crono+Marle+Lucca+Robo+Frog (`0xF8`) */
+    psx.write(CT_RAM.partySlot1, 1, 0);
+    psx.write(CT_RAM.partySlot2, 1, 1);
+    psx.write(CT_RAM.partySlot3, 1, 4);
+    psx.write(CT_RAM.recruitedMask, 1, 0xf8);
+
+    /* Techs learned: Crono all 8 singles (`0xFF`), Marle 4 singles (`0x0F`), 3 doubles (`0x07`), 1 triple (`0x01`) = 16 */
+    psx.write(CT_RAM.singleTechMaskBase + 0, 1, 0xff);
+    psx.write(CT_RAM.singleTechMaskBase + 1, 1, 0x0f);
+    psx.write(CT_RAM.doubleTechMaskBase + 0, 1, 0x07);
+    psx.write(CT_RAM.tripleTechMaskBase + 0, 1, 0x01);
+
+    /* Crono stats (slot 0): Lv 42, HP 120/780 (low HP <= 25% -> warning strip!), MP 64/85, Rainbow (`0x33`) equipped */
+    const cronoBase = CT_RAM.charStatsBase;
+    psx.write(cronoBase + CT_CHAR_OFF.hp, 2, 120);
+    psx.write(cronoBase + CT_CHAR_OFF.maxHp, 2, 780);
+    psx.write(cronoBase + CT_CHAR_OFF.mp, 2, 64);
+    psx.write(cronoBase + CT_CHAR_OFF.maxMp, 2, 85);
+    psx.write(cronoBase + CT_CHAR_OFF.level, 1, 42);
+    psx.write(cronoBase + CT_CHAR_OFF.effPow, 1, 74);
+    psx.write(cronoBase + CT_CHAR_OFF.effSta, 1, 68);
+    psx.write(cronoBase + CT_CHAR_OFF.effSpd, 1, 16);
+    psx.write(cronoBase + CT_CHAR_OFF.effMag, 1, 45);
+    psx.write(cronoBase + CT_CHAR_OFF.effMDef, 1, 62);
+    psx.write(cronoBase + CT_CHAR_OFF.weaponId, 1, 0x55); // Rainbow equipped
+    psx.write(cronoBase + CT_CHAR_OFF.accessoryId, 1, 0xaf); // Blue Rock equipped
+
+    /* Marle (slot 1) & Frog (slot 4) HP + Frog Masamune II (`0x42`) equipped */
+    const marleBase = CT_RAM.charStatsBase + 1 * CT_RAM.charStatsStride;
+    psx.write(marleBase + CT_CHAR_OFF.hp, 2, 510);
+    psx.write(marleBase + CT_CHAR_OFF.maxHp, 2, 510);
+    const frogBase = CT_RAM.charStatsBase + 4 * CT_RAM.charStatsStride;
+    psx.write(frogBase + CT_CHAR_OFF.hp, 2, 640);
+    psx.write(frogBase + CT_CHAR_OFF.maxHp, 2, 640);
+    psx.write(frogBase + CT_CHAR_OFF.weaponId, 1, 0x42); // Masamune II
+
+    /* Binary Playtime: 12h 34m 56s + 30 frames = 45,296,500 ms */
+    psx.write(CT_RAM.playTimeFrames, 1, 30);
+    psx.write(CT_RAM.playTimeSecs, 1, 56);
+    psx.write(CT_RAM.playTimeMins, 1, 34);
+    psx.write(CT_RAM.playTimeHours, 2, 12);
+
+    /* Field map `0x001` (`cronos-house`, Crono's House 1F) */
+    psx.write(CT_RAM.mapId, 2, 0x001);
+    psx.write(CT_RAM.spawnTileX, 1, 8);
+    psx.write(CT_RAM.spawnTileY, 1, 10);
+    psx.write(CT_RAM.spawnFacing, 1, 1); // South -> 180 deg
+    psx.write(CT_RAM.leadPcSlotOffset, 1, 0x02); // slot 1 (`off = 2`)
+    psx.write(CT_RAM.pc2SlotOffset, 1, 0x04); // slot 2 (`off = 4`)
+    psx.write(CT_RAM.pc3SlotOffset, 1, 0x06); // slot 3 (`off = 6`)
+
+    /* Seed 4 Field SoA entities: Crono (`off=2`), Marle (`off=4`), Frog (`off=6`), Mom NPC (`off=16`) */
+    const writeEntity = (off: number, px: number, py: number, facing: number) => {
+        psx.write(0x8002ef00 + off, 1, 0x80);
+        psx.write(CT_RAM.fieldEntityActiveBase + off, 1, 1);
+        psx.write(0x8002f100 + off, 1, 0x01);
+        psx.write(CT_RAM.fieldEntityFacingBase + off, 1, facing);
+        psx.write(CT_RAM.fieldEntityX88Base + off, 2, px << 4);
+        psx.write(CT_RAM.fieldEntityY88Base + off, 2, py << 4);
+    };
+    writeEntity(0x02, 160, 192, 3); // Crono facing East (90 deg)
+    writeEntity(0x04, 144, 192, 3); // Marle
+    writeEntity(0x06, 128, 192, 0); // Frog facing North (0 deg)
+    writeEntity(0x10, 176, 144, 1); // Mom NPC facing South (180 deg)
+
+    return psx;
+}
+
+describe('chrono-trigger PS1 live RAM source and pack views', () => {
+    it('decodes Field entity SoA, stats, BCD playtime, equipped & bag relics, chests bitfield, endgame quests, and pack views', () => {
+        const psx = seedCtFieldConsole();
+        const session = ctSource.createSession(psx.memory);
+        const state = session?.poll();
+        expect(state).not.toBeNull();
+        expect(GameStateSchema.safeParse(state).success).toBe(true);
+
+        expect(state).toMatchObject({
+            phase: 'in_stage',
+            locationId: 'cronos-house',
+            position: {
+                x: 160,
+                y: 0,
+                z: -192,
+                headingDeg: 90,
+                roomId: 1,
+            },
+            flags: {
+                gameOver: false,
+                onOverworld: false,
+                inBattle: false,
+                inTimeWarp: false,
+                endgameUnlocked: true,
+                questSunStone: true,
+                questRainbowShell: true,
+                questCronoRevived: true,
+                questOzziesFort: false,
+            },
+            counters: {
+                hp: 120,
+                maxHp: 780,
+                mp: 64,
+                maxMp: 85,
+                level: 42,
+                pow: 74,
+                sta: 68,
+                spd: 16,
+                mag: 45,
+                mdef: 62,
+                gold: 54321,
+                silverPoints: 145,
+                storyline: 0xd8,
+                chapter: 24,
+                recruitedCount: 5,
+                keyItemsHeld: 4, // Pendant, C. Trigger, equipped Rainbow, equipped Masamune II
+                rocksHeld: 2, // Gold Rock in bag + equipped Blue Rock
+                techsLearned: 16,
+                chestsOpened: 3,
+                endgameQuestsDone: 3,
+                playtimeMs: 45_296_500,
+            },
+        });
+
+        expect(state?.flagSets?.chests?.slice(0, 4)).toEqual([0x03, 0x02, 0x00, 0x00]);
+        expect(state?.inventory).toEqual(
+            expect.arrayContaining([
+                'char_crono',
+                'char_marle',
+                'char_lucca',
+                'char_robo',
+                'char_frog',
+                'item_pendant',
+                'item_c_trigger',
+                'item_rainbow',
+                'item_masamune_2',
+                'rock_gold',
+                'rock_blue',
+            ]),
+        );
+
+        /* Companion & NPC Field dots */
+        expect(state?.npcs).toHaveLength(3);
+        expect(state?.npcs?.map(n => n.label)).toEqual([
+            'Marle (HP 510/510)',
+            'Frog (HP 640/640)',
+            'Field Actor #8',
+        ]);
+
+        /* Pack views & catalogue check: warning status strip (120/780 <= 25%), describeState, chest auto-hide */
+        expect(checkCatalogue(ctPack.catalogue)).toEqual([]);
+        const views = packViewsFor(ctPack, state!);
+        expect(views.statusStrip).toMatchObject({
+            label: "Crono's House",
+            tone: 'warning',
+            right: 'Quests 3/8 · Chests 3',
+        });
+        expect(views.statusStrip?.detail).toContain('54,321 G');
+        expect(views.facts.join('\n')).toContain("exploring Crono's House");
+        expect(views.facts.join('\n')).toContain('Rainbow');
+        expect(views.facts.join('\n')).toContain('Blue Rock');
+        expect(evaluate({ bit: { set: 'chests', index: 0, mask: 1 } }, state!)).toBe('met');
+        expect(evaluate({ bit: { set: 'chests', index: 0, mask: 4 } }, state!)).toBe('unmet');
+    });
+
+    it('decodes Era Overworld coordinates, parked Epoch Time Machine dot, and all 8 endgame quest flags', () => {
+        const psx = seedCtFieldConsole();
+        psx.writeU32(CT_RAM.overlayId, CT_OVERLAY.OVERWORLD_KAZ);
+        psx.writeU32(CT_RAM.masterMode, 0);
+        psx.write(CT_RAM.mapId, 2, 0x1f2); // 2300 A.D. Overworld
+        psx.write(CT_RAM.overworldPixelX, 2, 640);
+        psx.write(CT_RAM.overworldPixelY, 2, 480);
+        psx.write(CT_RAM.spawnFacing, 1, 2); // West -> 270 deg
+
+        /* Parked flying Epoch ("Wings") on 2300 A.D. (`0x1F2`) at `(700, 500)` */
+        psx.write(CT_RAM.epochStatus, 1, 0x80);
+        psx.write(CT_RAM.epochFlags, 2, 0x0002);
+        psx.write(CT_RAM.epochMapId, 2, 0x1f2);
+        psx.write(CT_RAM.epochPixelX, 2, 700);
+        psx.write(CT_RAM.epochPixelY, 2, 500);
+
+        /* Turn on all 8 endgame quest bits */
+        for (const q of CT_ENDGAME_QUESTS) {
+            const cur = psx.ram[q.ramVa - 0x80000000] ?? 0;
+            psx.write(q.ramVa, 1, cur | q.bitMask);
+        }
+
+        const state = ctSource.createSession(psx.memory)?.poll();
+        if (!state) throw new Error('expected state');
+        expect(GameStateSchema.safeParse(state).success).toBe(true);
+        expect(state).toMatchObject({
+            phase: 'in_stage',
+            locationId: '2300-ad',
+            position: {
+                x: 640,
+                y: 0,
+                z: -480,
+                headingDeg: 270,
+            },
+            flags: {
+                onOverworld: true,
+                epochUnlocked: true,
+                epochFlying: true,
+            },
+            counters: {
+                endgameQuestsDone: 8,
+            },
+        });
+        expect(state.npcs).toEqual([
+            {
+                id: 'epoch_wings_of_time',
+                label: 'Wings (Wings of Time)',
+                x: 700,
+                y: 0,
+                z: -500,
+            },
+        ]);
+    });
+
+    it('classifies every resident overlay and sub-mode transition cleanly (loading, title, paused, cutscene, gameOver, in_stage)', () => {
+        const psx = seedCtFieldConsole();
+        const pollPhase = () => {
+            const raw = readCtRaw(psx.memory);
+            const state = ctSource.createSession(psx.memory)?.poll();
+            if (!raw || !state) throw new Error('expected raw and state');
+            return {
+                classified: classifyCtPhase(raw),
+                state,
+            };
+        };
+
+        /* Pre-boot / invalid resident signature -> loading */
+        psx.writeU32(CT_RAM.residentSig0, 0);
+        expect(pollPhase().state).toMatchObject({ phase: 'loading', locationId: 'menus' });
+        psx.writeU32(CT_RAM.residentSig0, CT_RESIDENT_SIG_WORD0);
+
+        /* Boot MC_SYSTM (`0x0E`) -> loading */
+        psx.writeU32(CT_RAM.overlayId, CT_OVERLAY.MC_SYSTM);
+        expect(pollPhase().state).toMatchObject({ phase: 'loading', locationId: 'menus' });
+
+        /* Opening FMV (`MOVIE.BIN` `0x0A`, `master == 0xFF`) -> title */
+        psx.writeU32(CT_RAM.overlayId, CT_OVERLAY.MOVIE_FMV);
+        psx.writeU32(CT_RAM.masterMode, 0xff);
+        expect(pollPhase().state).toMatchObject({ phase: 'title', locationId: 'menus' });
+
+        /* Pendulum Title (`MINIGAME.BIN` `0x09`, `mode7 == 2`) -> title */
+        psx.writeU32(CT_RAM.overlayId, CT_OVERLAY.MINIGAME_MODE7);
+        psx.write(CT_RAM.mode7SubMode, 1, 2);
+        expect(pollPhase().state).toMatchObject({ phase: 'title', locationId: 'menus' });
+
+        /* File Select / Title Menu (`MENU.BIN` `0x08`, `master == 0xFD`) & New Game Setup (`mapId == 0`) -> title */
+        psx.writeU32(CT_RAM.overlayId, CT_OVERLAY.MENU);
+        psx.writeU32(CT_RAM.masterMode, 0xfd);
+        expect(pollPhase().state).toMatchObject({ phase: 'title', locationId: 'menus' });
+        psx.writeU32(CT_RAM.masterMode, 1);
+        psx.write(CT_RAM.mapId, 2, 0x000);
+        expect(pollPhase().state).toMatchObject({ phase: 'title', locationId: 'menus' });
+        psx.writeU32(CT_RAM.overlayId, CT_OVERLAY.FIELD_KOK);
+        expect(pollPhase().state).toMatchObject({ phase: 'title', locationId: 'menus' });
+        psx.write(CT_RAM.mapId, 2, 0x001);
+
+        /* Omake Extras (`0x0B`) & Memory Card Read (`0x0C`) -> title */
+        psx.writeU32(CT_RAM.overlayId, CT_OVERLAY.OMAKE_EXTRAS);
+        expect(pollPhase().state.phase).toBe('title');
+        psx.writeU32(CT_RAM.overlayId, CT_OVERLAY.MC_READ);
+        expect(pollPhase().state.phase).toBe('title');
+
+        /* In-game Party Menu (`MENU.BIN` `0x08`, `master == 1`) & Memory Card Save (`0x0D`) -> paused */
+        psx.writeU32(CT_RAM.overlayId, CT_OVERLAY.MENU);
+        psx.writeU32(CT_RAM.masterMode, 1);
+        expect(pollPhase().state).toMatchObject({
+            phase: 'paused',
+            locationId: 'cronos-house',
+        });
+        psx.writeU32(CT_RAM.overlayId, CT_OVERLAY.MC_WRITE);
+        expect(pollPhase().state.phase).toBe('paused');
+
+        /* Active Battle (`BTL.BIN` `0x07`) & Time Gate Warp (`WARP.BIN` `0x05`) -> in_stage */
+        psx.writeU32(CT_RAM.overlayId, CT_OVERLAY.BATTLE_BTL);
+        expect(pollPhase().state).toMatchObject({
+            phase: 'in_stage',
+            flags: expect.objectContaining({ inBattle: true }),
+        });
+        psx.writeU32(CT_RAM.overlayId, CT_OVERLAY.WARP);
+        expect(pollPhase().state).toMatchObject({
+            phase: 'in_stage',
+            flags: expect.objectContaining({ inTimeWarp: true }),
+        });
+
+        /* Mid-story Anime FMV (`MOVIE.BIN` `0x0A`, `master == 1`) & Staff Roll (`0x10`) -> cutscene */
+        psx.writeU32(CT_RAM.overlayId, CT_OVERLAY.MOVIE_FMV);
+        psx.writeU32(CT_RAM.masterMode, 1);
+        expect(pollPhase().state).toMatchObject({
+            phase: 'cutscene',
+            flags: expect.objectContaining({ gameOver: false }),
+        });
+        psx.writeU32(CT_RAM.overlayId, CT_OVERLAY.STAFF_CREDITS);
+        expect(pollPhase().state.phase).toBe('cutscene');
+
+        /* Party Wipe (`mode7 == 7`) & 1999 A.D. Lavos Apocalypse (`mode7 == 8`) -> cutscene + gameOver */
+        psx.writeU32(CT_RAM.overlayId, CT_OVERLAY.MINIGAME_MODE7);
+        psx.write(CT_RAM.mode7SubMode, 1, 7);
+        expect(pollPhase().state).toMatchObject({
+            phase: 'cutscene',
+            flags: expect.objectContaining({ gameOver: true }),
+        });
+        psx.write(CT_RAM.mode7SubMode, 1, 8);
+        expect(pollPhase().state).toMatchObject({
+            phase: 'cutscene',
+            flags: expect.objectContaining({ gameOver: true }),
+        });
+    });
+
+    const snapshotsDir = process.env.CT_SNAPSHOTS;
+    it.runIf(Boolean(snapshotsDir))(
+        'decodes real BizHawk 2.10 New Game snapshots across boot, Pendulum Title, 1000 A.D. Overworld, Crono Bedroom/House 1F, Party Menu, and poked HUD state',
+        () => {
+            const loadFrame = (frame: string) => {
+                const psx = consolePsx(CT_US_BUILD);
+                psx.ram.set(fs.readFileSync(path.join(snapshotsDir ?? '', frame, 'ram.bin')));
+                const state = ctSource.createSession(psx.memory)?.poll();
+                expect(state, `frame ${frame}`).not.toBeNull();
+                expect(GameStateSchema.safeParse(state).success, `schema ${frame}`).toBe(true);
+                return state!;
+            };
+
+            const frames = fs
+                .readdirSync(snapshotsDir ?? '')
+                .filter(f => fs.existsSync(path.join(snapshotsDir ?? '', f, 'ram.bin')))
+                .sort();
+            expect(frames.length).toBeGreaterThanOrEqual(15);
+            for (const f of frames) {
+                loadFrame(f);
+            }
+
+            /* 1. SCPH-5501 BIOS & SLUS_013.63 pre-overlay boot -> loading */
+            expect(loadFrame('000121')).toMatchObject({ phase: 'loading', locationId: 'menus' });
+            expect(loadFrame('001200')).toMatchObject({ phase: 'loading', locationId: 'menus' });
+
+            /* 2. Opening FMV (MOVIE.BIN), Pendulum Title (MINIGAME.BIN), File Select (MC_READ.BIN), Name Entry (MENU.BIN mapId=0) -> title */
+            expect(loadFrame('001950')).toMatchObject({ phase: 'title', locationId: 'menus' });
+            expect(loadFrame('002121')).toMatchObject({ phase: 'title', locationId: 'menus' });
+            expect(loadFrame('002950')).toMatchObject({ phase: 'title', locationId: 'menus' });
+            expect(loadFrame('004250')).toMatchObject({ phase: 'title', locationId: 'menus' });
+
+            /* 3. 1000 A.D. Overworld (KAZ.BIN, mapId 0x1F0) */
+            const ow = loadFrame('005400');
+            expect(ow).toMatchObject({
+                phase: 'in_stage',
+                locationId: '1000-ad',
+                position: { x: 0, y: 0, z: 0 },
+                flags: { onOverworld: true, gameOver: false },
+                counters: { hp: 70, maxHp: 70, gold: 400, recruitedCount: 1 },
+            });
+            expect(ow.inventory).toContain('char_crono');
+
+            /* 4. Crono's Bedroom (KOK.BIN, mapId 0x002): 3 cardinal headings as Crono walks to the stairs */
+            expect(loadFrame('011120')).toMatchObject({
+                phase: 'in_stage',
+                locationId: 'cronos-house',
+                position: { x: 0, y: 0, z: 0, headingDeg: 180, roomId: 2 },
+                counters: { hp: 70, maxHp: 70, level: 1, gold: 400, chestsOpened: 0 },
+            });
+            expect(loadFrame('011190').position).toMatchObject({
+                x: 0,
+                z: 0,
+                headingDeg: 270,
+                roomId: 2,
+            });
+            expect(loadFrame('011250').position).toMatchObject({
+                x: 0,
+                z: 0,
+                headingDeg: 180,
+                roomId: 2,
+            });
+            expect(loadFrame('011310').position).toMatchObject({
+                x: 0,
+                z: 0,
+                headingDeg: 90,
+                roomId: 2,
+            });
+
+            /* 5. Crono's House 1F (KOK.BIN, mapId 0x001) with Mom & Cat actor dots */
+            const house1F = loadFrame('012450');
+            expect(house1F).toMatchObject({
+                phase: 'in_stage',
+                locationId: 'cronos-house',
+                position: { x: 0, y: 0, z: 0, headingDeg: 90, roomId: 1 },
+                counters: { hp: 70, maxHp: 70, gold: 400, silverPoints: 0, chestsOpened: 0 },
+            });
+            expect((house1F.npcs ?? []).length).toBeGreaterThanOrEqual(1);
+            expect(house1F.counters?.playtimeMs).toBeGreaterThan(90_000);
+
+            /* 6. Poked HUD state (12560 in_stage & 12950 MENU.BIN paused) */
+            const pokedField = loadFrame('012560');
+            expect(pokedField).toMatchObject({
+                phase: 'in_stage',
+                locationId: 'cronos-house',
+                counters: {
+                    hp: 55,
+                    maxHp: 70,
+                    gold: 7777,
+                    silverPoints: 120,
+                    chestsOpened: 1,
+                    keyItemsHeld: 2,
+                    rocksHeld: 1,
+                },
+            });
+            expect(pokedField.inventory).toEqual(
+                expect.arrayContaining([
+                    'char_crono',
+                    'item_pendant',
+                    'item_c_trigger',
+                    'rock_gold',
+                ]),
+            );
+            expect(evaluate({ bit: { set: 'chests', index: 0, mask: 1 } }, pokedField)).toBe('met');
+
+            const pausedMenu = loadFrame('012950');
+            expect(pausedMenu).toMatchObject({
+                phase: 'paused',
+                locationId: 'cronos-house',
+                position: { x: 0, y: 0, z: 0, headingDeg: 90, roomId: 1 },
+                counters: {
+                    hp: 55,
+                    maxHp: 70,
+                    gold: 7777,
+                    silverPoints: 120,
+                    chestsOpened: 1,
+                },
+            });
+        },
+        30_000,
+    );
+});

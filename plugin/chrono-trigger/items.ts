@@ -1,0 +1,508 @@
+/*
+ * Recruited Time Travelers, Key Items & Quest Relics, Triple-Tech Elemental Rocks, 26 Main Story
+ * Chapters, and 8 endgame side quests for Chrono Trigger (`SLUS-01363`).
+ *
+ * All item IDs (`0x01..0xE3`), roster bitmasks (`0x800209AF`), storyline thresholds (`0x80010000`),
+ * chapter indices (`0x80010061`), and endgame quest bits (`0x8001003A..0x800101ED`) match the
+ * retail US PlayStation binary (`GAME1/K_NEW3.BIN`, `GAME2/MC_WRITE.BIN`, `ROM.BIN`).
+ */
+
+export interface CtCharacterSpec {
+    readonly id: string;
+    readonly charIndex: number; // 0..6
+    readonly recruitMask: number; // MSB-first in 0x800209AF: 0x80 >> charIndex
+    readonly label: string;
+    readonly era: string;
+    readonly element: string;
+    readonly iconId: string;
+    readonly where: string;
+    readonly summary: string;
+    readonly locationId: string;
+}
+
+export interface CtKeyItemSpec {
+    readonly id: string;
+    readonly itemId: number; // GAME1/K_NEW3.BIN @ 0x12400 + itemId * 11
+    readonly label: string;
+    readonly iconId: string;
+    readonly where: string;
+    readonly summary: string;
+    readonly locationId?: string;
+}
+
+export interface CtChapterSpec {
+    readonly id: string;
+    readonly chapterIndex: number; // 0..25 at 0x80010061
+    readonly fallbackTitle: string;
+    readonly section: 'act1_time_gates' | 'act2_magus_war' | 'act3_zeal_antiquity' | 'act4_endgame';
+    readonly locationId: string;
+}
+
+export interface CtSideQuestSpec {
+    readonly id: string;
+    readonly flagKey: string;
+    readonly ramVa: number;
+    readonly bitMask: number;
+    readonly title: string;
+    readonly locationId: string;
+    readonly rewardSummary: string;
+}
+
+export const CT_CHARACTERS: readonly CtCharacterSpec[] = [
+    {
+        id: 'char_crono',
+        charIndex: 0,
+        recruitMask: 0x80,
+        label: 'Crono',
+        era: '1000 A.D.',
+        element: 'Lightning',
+        iconId: 'ct_char_crono',
+        where: "Crono's House in Truce (1000 A.D.), and revived atop Death Peak during the endgame",
+        summary: 'Katana wielder and Lightning caster whose Luminaire clears entire battlefields. Temporarily lost at the Ocean Palace until revived with the Chrono Trigger and Clone on Death Peak.',
+        locationId: 'cronos-house',
+    },
+    {
+        id: 'char_marle',
+        charIndex: 1,
+        recruitMask: 0x40,
+        label: 'Marle',
+        era: '1000 A.D.',
+        element: 'Ice / Water',
+        iconId: 'ct_char_marle',
+        where: 'Leene Square Bell Plaza (1000 A.D.)',
+        summary: 'Princess Nadia of Guardia. Crossbow sharpshooter and Ice/Water healer with Haste, Cure II, Arise, and Antipode combo techs with Lucca.',
+        locationId: 'leene-square',
+    },
+    {
+        id: 'char_lucca',
+        charIndex: 2,
+        recruitMask: 0x20,
+        label: 'Lucca',
+        era: '1000 A.D.',
+        element: 'Fire',
+        iconId: 'ct_char_lucca',
+        where: 'Truce Canyon / Guardia Castle Prison escape (1000 A.D.)',
+        summary: 'Genius inventor of the Telepod and Gate Key. High-Magic Fire caster armed with guns, Flare, Protect, and the Taban Vest/Suit.',
+        locationId: 'luccas-house',
+    },
+    {
+        id: 'char_robo',
+        charIndex: 3,
+        recruitMask: 0x10,
+        label: 'Robo',
+        era: '2300 A.D.',
+        element: 'Shadow / Laser (Non-Elemental)',
+        iconId: 'ct_char_robo',
+        where: 'Repaired by Lucca inside Proto Dome (2300 A.D.)',
+        summary: 'Unit R-66Y Prometheus. Combines heavy physical Rocket/Uzzi Punch damage, Laser Spin/Shock shadow beams, and party-wide Heal Beam.',
+        locationId: 'lab32-proto-dome',
+    },
+    {
+        id: 'char_frog',
+        charIndex: 4,
+        recruitMask: 0x08,
+        label: 'Frog',
+        era: '600 A.D.',
+        element: 'Water',
+        iconId: 'ct_char_frog',
+        where: "Manoria Cathedral (600 A.D.), permanently rejoining at Cursed Woods with the reforged Masamune",
+        summary: 'Glenn, squire to Cyrus. Wields the legendary Masamune against fiends and Magus alongside Water magic, Heal, Leap Slash, and Frog Squash.',
+        locationId: 'cursed-woods',
+    },
+    {
+        id: 'char_ayla',
+        charIndex: 5,
+        recruitMask: 0x04,
+        label: 'Ayla',
+        era: '65,000,000 B.C.',
+        element: 'Physical (Unarmed)',
+        iconId: 'ct_char_ayla',
+        where: 'Ioka Village Feast & Reptite Lair (65,000,000 B.C.)',
+        summary: 'Chief of Ioka Tribe. Fights unarmed with automatically scaling Iron/Bronze Fist criticals, Charm item stealing, Kiss healing, and Triple Kick.',
+        locationId: 'ioka-prehistory',
+    },
+    {
+        id: 'char_magus',
+        charIndex: 6,
+        recruitMask: 0x02,
+        label: 'Magus',
+        era: '12,000 B.C. / 600 A.D.',
+        element: 'Shadow (All Elements)',
+        iconId: 'ct_char_magus',
+        where: 'North Cape (12,000 B.C.) — decline to duel him after the fall of Ocean Palace',
+        summary: 'Prince Janus of Zeal. Scythe master commanding Lightning 2, Ice 2, Fire 2, Dark Bomb, Dark Matter, and Black Hole/Eternal Darkness rock Triple Techs.',
+        locationId: 'zeal-palace',
+    },
+];
+
+export const CT_KEY_ITEMS: readonly CtKeyItemSpec[] = [
+    {
+        id: 'item_pendant',
+        itemId: 0xd6,
+        label: 'Pendant',
+        iconId: 'ct_icon_accessory',
+        where: 'Dropped by Marle at Leene Square; charged by the Mammon Machine in Zeal Palace (12,000 B.C.)',
+        summary: 'Royal Schala heirloom of Guardia. Once charged in Zeal, unseals glowing Mysterious Chests and doors across 600 A.D., 1000 A.D., and 2300 A.D.',
+        locationId: 'leene-square',
+    },
+    {
+        id: 'item_gate_key',
+        itemId: 0xd7,
+        label: 'Gate Key',
+        iconId: 'ct_icon_consumable',
+        where: 'Built by Lucca at Truce Canyon after rescuing Queen Leene in 600 A.D.',
+        summary: 'Stabilizes and opens dormant Time Gates across every era. Stolen briefly by Azala’s Reptites in 65,000,000 B.C. Forest Maze.',
+        locationId: 'truce-canyon',
+    },
+    {
+        id: 'item_c_trigger',
+        itemId: 0xd9,
+        label: 'C. Trigger (Time Egg)',
+        iconId: 'ct_icon_star',
+        where: 'Given by Gaspar at The End of Time once the Wings of Time are unlocked',
+        summary: 'Miraculous Time Egg holding potentiality to rewrite history. Hatch it atop Death Peak with a Crono Clone to save Crono from Lavos.',
+        locationId: 'end-of-time',
+    },
+    {
+        id: 'item_clone',
+        itemId: 0xe2,
+        label: 'Clone',
+        iconId: 'ct_char_crono',
+        where: "Won from Bekkler's mimic game inside the Tent of Horrors at Leene Square",
+        summary: 'Lifelike dummy of Crono kept in his bedroom. Essential for swapping Crono out at the exact instant of his sacrifice on Death Peak.',
+        locationId: 'leene-square',
+    },
+    {
+        id: 'item_bent_sword',
+        itemId: 0x50,
+        label: 'Bent Sword',
+        iconId: 'ct_icon_broadsword',
+        where: 'Guarded by Masa & Mune at the summit of Denadoro Mountains (600 A.D.)',
+        summary: 'Shattered blade half of Cyrus’s Masamune. Bring it with the Bent Hilt and Prehistoric Dreamstone to Melchior.',
+        locationId: 'denadoro-mts',
+    },
+    {
+        id: 'item_bent_hilt',
+        itemId: 0x51,
+        label: 'Bent Hilt',
+        iconId: 'ct_icon_broadsword',
+        where: "Kept inside Frog's chest in Cursed Woods after receiving the Hero Medal from Tata",
+        summary: 'Hilt half of the broken Masamune, inscribed with Melchior’s name.',
+        locationId: 'cursed-woods',
+    },
+    {
+        id: 'item_dreamstone',
+        itemId: 0xdc,
+        label: 'Dreamstone',
+        iconId: 'ct_icon_accessory',
+        where: 'Awarded by Ayla for out-drinking her at the Ioka Village Soup Feast (65,000,000 B.C.)',
+        summary: 'Crimson prehistoric mineral extinct in modern eras; required by Melchior to reforge the Masamune and later craft the Ruby Knife.',
+        locationId: 'ioka-prehistory',
+    },
+    {
+        id: 'item_hero_medal',
+        itemId: 0xb3,
+        label: 'Hero Medal',
+        iconId: 'ct_icon_accessory',
+        where: "Handed over by Tata at Tata's House in Porre / Dorino (600 A.D.) after Denadoro Mountains",
+        summary: 'Cyrus’s Knight Captain badge. Proves your resolve to Frog and raises Masamune critical-hit rate when equipped.',
+        locationId: 'zenan-dorino-600',
+    },
+    {
+        id: 'item_masamune_key',
+        itemId: 0x52,
+        label: 'Masamune (Reforged)',
+        iconId: 'ct_icon_broadsword',
+        where: "Reforged by Melchior & Lucca at Melchior's Hut (1000 A.D.)",
+        summary: 'Key-item state of the reforged Masamune before delivering it to Frog in Cursed Woods to cleave the Magic Cave cliff.',
+        locationId: 'medina-village',
+    },
+    {
+        id: 'item_masamune',
+        itemId: 0x3d,
+        label: 'Masamune (Equipped)',
+        iconId: 'ct_icon_broadsword',
+        where: 'Equipped by Frog upon rejoining at Cursed Woods (600 A.D.)',
+        summary: 'Legendary broadsword of Masa & Mune that lowers Magus’s Magic Defense in battle.',
+        locationId: 'magus-castle',
+    },
+    {
+        id: 'item_masamune_2',
+        itemId: 0x42,
+        label: 'Masamune II (Awakened)',
+        iconId: 'ct_icon_broadsword',
+        where: "Laid to rest Cyrus's Ghost at Northern Ruins (600 A.D. / 1000 A.D.)",
+        summary: 'True form of Frog’s Masamune, unlocked with extra power against magic and fiend enemies once Cyrus finds peace.',
+        locationId: 'northern-ruins',
+    },
+    {
+        id: 'item_ruby_knife',
+        itemId: 0xe0,
+        label: 'Ruby Knife',
+        iconId: 'ct_icon_katana',
+        where: 'Crafted by Melchior on the Mountain of Woe / Terra Cave from the Dreamstone (12,000 B.C.)',
+        summary: 'Dreamstone dagger capable of disrupting the Mammon Machine inside the Ocean Palace, transforming into the Masamune across time.',
+        locationId: 'ocean-palace',
+    },
+    {
+        id: 'item_tomas_pop',
+        itemId: 0xe3,
+        label: "Toma's Pop",
+        iconId: 'ct_icon_consumable',
+        where: 'Given by Toma the explorer inside Choras Cafe (600 A.D.)',
+        summary: 'Pour on Toma’s Grave at West Cape (1000 A.D.) so Toma’s spirit pinpoints the Giant’s Claw cavern in 600 A.D.',
+        locationId: 'choras-1000',
+    },
+    {
+        id: 'item_prism_shard',
+        itemId: 0xd8,
+        label: 'PrismShard',
+        iconId: 'ct_icon_star',
+        where: 'Chipped from the Rainbow Shell inside Guardia Castle Basement (1000 A.D.) after clearing Giant’s Claw',
+        summary: 'Iridescent shard proving Chancellor Yakra XIII’s plot at King Guardia XXXIII’s Trial and enabling Melchior to forge the Rainbow.',
+        locationId: 'guardia-castle-1000',
+    },
+    {
+        id: 'item_moon_stone',
+        itemId: 0xde,
+        label: 'Moon Stone',
+        iconId: 'ct_icon_accessory',
+        where: 'Dropped by Son of Sun inside the Sun Palace (2300 A.D.)',
+        summary: 'Faded solar stone. Leave it inside the Prehistoric Sun Keep (65,000,000 B.C.) to charge across 65 million years.',
+        locationId: 'sun-palace',
+    },
+    {
+        id: 'item_sun_stone',
+        itemId: 0xdf,
+        label: 'Sun Stone',
+        iconId: 'ct_icon_star',
+        where: 'Sun Keep (2300 A.D.) after returning the stolen Moon Stone from Porre Mayor’s Manor (1000 A.D.)',
+        summary: 'Fully charged stone of pure sunlight; Lucca crafts the Wondershot & Sun Shades while Melchior forges Crono’s Rainbow.',
+        locationId: 'sun-palace',
+    },
+    {
+        id: 'item_rainbow',
+        itemId: 0x55,
+        label: 'Rainbow',
+        iconId: 'ct_icon_katana',
+        where: 'Forged by Melchior in Guardia Castle Basement (1000 A.D.) from the Rainbow Shell + Sun Stone',
+        summary: 'Crono’s ultimate high-critical katana.',
+        locationId: 'guardia-castle-1000',
+    },
+    {
+        id: 'item_seed',
+        itemId: 0xd4,
+        label: 'Seed',
+        iconId: 'ct_icon_consumable',
+        where: 'Found in the cold storage vault beneath Arris Dome after defeating Guardian (2300 A.D.)',
+        summary: 'Last surviving sprout in 2300 A.D.; gives Doan’s survivors hope and earns you the Bike Key for Lab 32.',
+        locationId: 'arris-dome',
+    },
+    {
+        id: 'item_bike_key',
+        itemId: 0xd5,
+        label: 'Bike Key',
+        iconId: 'ct_icon_consumable',
+        where: 'Given by Doan at Arris Dome after delivering the Seed (2300 A.D.)',
+        summary: 'Ignites the Jetbike in Lab 32 to race Johnny across the ruined highway to Proto Dome.',
+        locationId: 'lab32-proto-dome',
+    },
+    {
+        id: 'item_race_log',
+        itemId: 0xdd,
+        label: 'Race Log',
+        iconId: 'ct_icon_consumable',
+        where: 'Optional Lab 32 score tracker robot (2300 A.D.)',
+        summary: 'Records high-speed Jetbike race scores against Johnny in Lab 32 for Ether/Tab prizes.',
+        locationId: 'lab32-proto-dome',
+    },
+    {
+        id: 'item_jerky',
+        itemId: 0xdb,
+        label: 'Jerky',
+        iconId: 'ct_icon_consumable',
+        where: 'Purchased at Snail Stop in Porre (1000 A.D.) or received from Guardia Castle Chef (1000 A.D.)',
+        summary: 'Give freely to the Mayor’s wife in Porre (600 A.D.) so her descendants become generous and return the stolen Moon Stone in 1000 A.D.',
+        locationId: 'porre-1000',
+    },
+    {
+        id: 'item_tools',
+        itemId: 0xda,
+        label: 'Tools',
+        iconId: 'ct_icon_consumable',
+        where: 'Borrowed from the carpenter’s wife in Choras Residence (1000 A.D.)',
+        summary: 'Deliver to the carpenter inside Choras Cafe (600 A.D.) so his crew repairs the Northern Ruins.',
+        locationId: 'choras-1000',
+    },
+    {
+        id: 'item_yakra_key',
+        itemId: 0xe1,
+        label: 'Yakra Key',
+        iconId: 'ct_icon_consumable',
+        where: 'Dropped by Yakra XIII after the Rainbow Shell Trial in Guardia Castle (1000 A.D.)',
+        summary: 'Unlocks the chest in Guardia Castle Courtroom tower holding the real Chancellor.',
+        locationId: 'guardia-castle-1000',
+    },
+];
+
+export const CT_ELEMENTAL_ROCKS: readonly CtKeyItemSpec[] = [
+    {
+        id: 'rock_black',
+        itemId: 0xae,
+        label: 'Black Rock',
+        iconId: 'ct_icon_accessory',
+        where: 'Secret Nu scratch-point door inside Kajar (12,000 B.C.)',
+        summary: 'Enables Dark Eternal (`Marle + Lucca + Magus`).',
+        locationId: 'zeal-palace',
+    },
+    {
+        id: 'rock_blue',
+        itemId: 0xaf,
+        label: 'Blue Rock',
+        iconId: 'ct_icon_accessory',
+        where: "Giant's Claw cavern chest (600 A.D.)",
+        summary: 'Enables Omega Flare (`Lucca + Robo + Magus`).',
+        locationId: 'giants-claw',
+    },
+    {
+        id: 'rock_silver',
+        itemId: 0xb0,
+        label: 'SilverRock',
+        iconId: 'ct_icon_accessory',
+        where: 'Gift from the Nu in Laruba Ruins (65,000,000 B.C.) during the endgame',
+        summary: 'Enables Spin Strike (`Robo + Frog + Ayla`).',
+        locationId: 'ioka-prehistory',
+    },
+    {
+        id: 'rock_white',
+        itemId: 0xb1,
+        label: 'White Rock',
+        iconId: 'ct_icon_accessory',
+        where: 'Dropped by Krawlie inside the Black Omen (any era)',
+        summary: 'Enables Poyozo Dance (`Marle + Lucca + Ayla`).',
+        locationId: 'black-omen',
+    },
+    {
+        id: 'rock_gold',
+        itemId: 0xb2,
+        label: 'Gold Rock',
+        iconId: 'ct_icon_accessory',
+        where: 'Catch four thrown rocks from Masa & Mune in Denadoro Mountains with Frog leading (600 A.D.)',
+        summary: 'Enables Grand Dream (`Marle + Robo + Frog`).',
+        locationId: 'denadoro-mts',
+    },
+];
+
+/**
+ * 26 save-file chapters (`0x80010061` = `0..25`). Generic milestone summaries live here while the
+ * exact on-disc chapter titles are extracted locally from `GAME2/MC_WRITE.BIN` via the `chapters`
+ * `labels` asset (`data-licensing.md`).
+ */
+export const CT_MAIN_CHAPTERS: readonly CtChapterSpec[] = [
+    { id: 'chapter_00', chapterIndex: 0, fallbackTitle: 'Chapter 1 — Millennial Fair Celebration', section: 'act1_time_gates', locationId: 'leene-square' },
+    { id: 'chapter_01', chapterIndex: 1, fallbackTitle: 'Chapter 2 — Royal Escort in Truce', section: 'act1_time_gates', locationId: 'guardia-castle-600' },
+    { id: 'chapter_02', chapterIndex: 2, fallbackTitle: 'Chapter 3 — Disappearance in 600 A.D.', section: 'act1_time_gates', locationId: 'cathedral' },
+    { id: 'chapter_03', chapterIndex: 3, fallbackTitle: 'Chapter 4 — Return to 1000 A.D.', section: 'act1_time_gates', locationId: 'truce-canyon' },
+    { id: 'chapter_04', chapterIndex: 4, fallbackTitle: 'Chapter 5 — Royal Courtroom Trial', section: 'act1_time_gates', locationId: 'guardia-castle-1000' },
+    { id: 'chapter_05', chapterIndex: 5, fallbackTitle: 'Chapter 6 — Escape into 2300 A.D.', section: 'act1_time_gates', locationId: 'arris-dome' },
+    { id: 'chapter_06', chapterIndex: 6, fallbackTitle: 'Chapter 7 — Proto Dome & Derelict Factory', section: 'act1_time_gates', locationId: 'factory-ruins' },
+    { id: 'chapter_07', chapterIndex: 7, fallbackTitle: 'Chapter 8 — Pillars at the End of Time', section: 'act1_time_gates', locationId: 'end-of-time' },
+    { id: 'chapter_08', chapterIndex: 8, fallbackTitle: 'Chapter 9 — Medina & Heckran Cave', section: 'act2_magus_war', locationId: 'heckran-cave' },
+    { id: 'chapter_09', chapterIndex: 9, fallbackTitle: 'Chapter 10 — Defense of Zenan Bridge', section: 'act2_magus_war', locationId: 'zenan-dorino-600' },
+    { id: 'chapter_10', chapterIndex: 10, fallbackTitle: 'Chapter 11 — Denadoro Mts. & Broken Blade', section: 'act2_magus_war', locationId: 'denadoro-mts' },
+    { id: 'chapter_11', chapterIndex: 11, fallbackTitle: 'Chapter 12 — Search for Prehistoric Dreamstone', section: 'act2_magus_war', locationId: 'ioka-prehistory' },
+    { id: 'chapter_12', chapterIndex: 12, fallbackTitle: 'Chapter 13 — Forest Maze & Reptite Lair', section: 'act2_magus_war', locationId: 'reptite-lair' },
+    { id: 'chapter_13', chapterIndex: 13, fallbackTitle: 'Chapter 14 — Reforging the Legendary Sword', section: 'act2_magus_war', locationId: 'cursed-woods' },
+    { id: 'chapter_14', chapterIndex: 14, fallbackTitle: 'Chapter 15 — Assault on the Fiendlord Keep', section: 'act2_magus_war', locationId: 'magus-castle' },
+    { id: 'chapter_15', chapterIndex: 15, fallbackTitle: 'Chapter 16 — Awakening in Prehistory', section: 'act2_magus_war', locationId: 'ioka-prehistory' },
+    { id: 'chapter_16', chapterIndex: 16, fallbackTitle: 'Chapter 17 — Dactyl Flight & Tyrano Fortress', section: 'act2_magus_war', locationId: 'tyrano-lair' },
+    { id: 'chapter_17', chapterIndex: 17, fallbackTitle: 'Chapter 18 — Floating Kingdom of Antiquity', section: 'act3_zeal_antiquity', locationId: 'zeal-palace' },
+    { id: 'chapter_18', chapterIndex: 18, fallbackTitle: 'Chapter 19 — Charged Pendant & Keeper Dome', section: 'act3_zeal_antiquity', locationId: 'keepers-dome-death-peak' },
+    { id: 'chapter_19', chapterIndex: 19, fallbackTitle: 'Chapter 20 — Prisoner atop Mountain of Woe', section: 'act3_zeal_antiquity', locationId: 'mountain-of-woe' },
+    { id: 'chapter_20', chapterIndex: 20, fallbackTitle: 'Chapter 21 — Ruby Knife & Dalton Ambush', section: 'act3_zeal_antiquity', locationId: 'zeal-palace' },
+    { id: 'chapter_21', chapterIndex: 21, fallbackTitle: 'Chapter 22 — Descent into the Ocean Palace', section: 'act3_zeal_antiquity', locationId: 'ocean-palace' },
+    { id: 'chapter_22', chapterIndex: 22, fallbackTitle: 'Chapter 23 — Escape from the Blackbird', section: 'act3_zeal_antiquity', locationId: 'blackbird' },
+    { id: 'chapter_23', chapterIndex: 23, fallbackTitle: 'Chapter 24 — North Cape & The Time Egg', section: 'act4_endgame', locationId: 'keepers-dome-death-peak' },
+    { id: 'chapter_24', chapterIndex: 24, fallbackTitle: 'Chapter 25 — Quests Across All Eras', section: 'act4_endgame', locationId: 'end-of-time' },
+    { id: 'chapter_25', chapterIndex: 25, fallbackTitle: 'Chapter 26 — Showdown with Lavos', section: 'act4_endgame', locationId: 'lavos' },
+];
+
+export const CT_ENDGAME_QUESTS: readonly CtSideQuestSpec[] = [
+    {
+        id: 'side_crono_revival',
+        flagKey: 'questCronoRevived',
+        ramVa: 0x800100d8,
+        bitMask: 0x10,
+        title: 'Beyond the Ruins — Revive Crono atop Death Peak',
+        locationId: 'keepers-dome-death-peak',
+        rewardSummary: 'Restores Crono permanently to the party using the Time Egg (C. Trigger), Clone, and Keeper’s Dome Poyozo trees.',
+    },
+    {
+        id: 'side_ozzies_fort',
+        flagKey: 'questOzziesFort',
+        ramVa: 0x800100a1,
+        bitMask: 0x80,
+        title: "Ozzie's Fort — Defeat Ozzie, Flea & Slash (600 A.D.)",
+        locationId: 'ozzies-fort',
+        rewardSummary: 'Unlocks Magus’s ultimate gear (DoomSickle, Gloom Helm, Gloom Cape) inside a secret wall chamber.',
+    },
+    {
+        id: 'side_fionas_forest',
+        flagKey: 'questFionasForest',
+        ramVa: 0x800100a7,
+        bitMask: 0x40,
+        title: "Fiona's Forest — Slay Retinite & Replant the Desert",
+        locationId: 'sunken-desert',
+        rewardSummary: 'Restores Fiona’s lush forest in 1000 A.D., unlocks Lucca’s campfire memory (L-A-R-A), and grants GreenDream.',
+    },
+    {
+        id: 'side_sun_stone',
+        flagKey: 'questSunStone',
+        ramVa: 0x8001003a,
+        bitMask: 0x40,
+        title: 'The Sun Stone — Defeat Son of Sun & Charge Across 65M Years',
+        locationId: 'sun-palace',
+        rewardSummary: 'Charges the Moon Stone into the Sun Stone for Lucca’s Wondershot, Sun Shades, and Crono’s Rainbow.',
+    },
+    {
+        id: 'side_rainbow_shell',
+        flagKey: 'questRainbowShell',
+        ramVa: 0x800100a3,
+        bitMask: 0x10,
+        title: "The Rainbow Shell — Giant's Claw & King Guardia's Trial",
+        locationId: 'giants-claw',
+        rewardSummary: 'Defeats Rust Tyrano & Yakra XIII, yielding Prism Dress (x3) or Prism Helm (x1) + PrismSpecs and Crono’s Rainbow.',
+    },
+    {
+        id: 'side_geno_dome',
+        flagKey: 'questGenoDome',
+        ramVa: 0x8001003b,
+        bitMask: 0x10,
+        title: 'Geno Dome — Confront Atropos XR & Mother Brain (2300 A.D.)',
+        locationId: 'geno-dome',
+        rewardSummary: 'Permanently boosts Robo’s Speed and Magic Defense, and awards Robo’s Tera Arm & Crisis Arm.',
+    },
+    {
+        id: 'side_northern_ruins',
+        flagKey: 'questNorthernRuins',
+        ramVa: 0x8001009e,
+        bitMask: 0x02,
+        title: "Northern Ruins — Repair Hero's Grave & Awaken Masamune II",
+        locationId: 'northern-ruins',
+        rewardSummary: 'Lays Cyrus’s Ghost to rest, upgrades Frog’s Masamune to Masamune II, and unlocks Nova Armor, Moon Armor, Valkerye & Shiva Edge.',
+    },
+    {
+        id: 'side_black_omen',
+        flagKey: 'questBlackOmen',
+        ramVa: 0x800101ed,
+        bitMask: 0x80,
+        title: 'The Black Omen — Ascend Queen Zeal’s Sky Fortress',
+        locationId: 'black-omen',
+        rewardSummary: 'Can be cleared in 1000 A.D., 600 A.D., then 12,000 B.C. to charm 3x Prism Dresses & Prism Helms before facing Lavos.',
+    },
+];
+
+export const CT_TRACKED_ITEM_BY_RAW_ID: ReadonlyMap<number, string> = new Map([
+    ...CT_KEY_ITEMS.map(k => [k.itemId, k.id] as const),
+    ...CT_ELEMENTAL_ROCKS.map(r => [r.itemId, r.id] as const),
+]);

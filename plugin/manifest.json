@@ -1,7 +1,7 @@
 {
   "id": "ps1",
   "name": "PlayStation (PS1)",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "sdkApi": 5,
   "games": [
     {
@@ -132,6 +132,31 @@
           "name": "SCUS-94221 (Final Fantasy Tactics US)",
           "kind": "image",
           "sha1": "2b5d4db3229cdc7bbd0358b95fcba33dddae8bba"
+        }
+      ]
+    },
+    {
+      "id": "chrono-trigger",
+      "title": "Chrono Trigger",
+      "aliases": ["ct"],
+      "inputs": [
+        {
+          "label": "Chrono Trigger (US Disc, SLUS-01363 / Final Fantasy Chronicles)",
+          "folders": [
+            "~/.local/share/chimera/content/ps1",
+            "~/Emulation/roms/psx",
+            "~/ROMs/psx",
+            "~/Games/PSX"
+          ],
+          "extensions": [".bin", ".cue", ".iso", ".img"]
+        }
+      ],
+      "builds": [
+        {
+          "id": "SLUS-01363.12d8bb23",
+          "name": "SLUS-01363 (Chrono Trigger US)",
+          "kind": "image",
+          "sha1": "d169c65f4d2ed543ac9bcb961e429c04a2674f28"
         }
       ]
     }

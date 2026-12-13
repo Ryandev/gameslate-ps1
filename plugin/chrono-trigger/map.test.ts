@@ -1,0 +1,116 @@
+import fs from 'node:fs';
+import { isValidAssetOutput } from '@gameslate/sdk';
+import { describe, expect, it } from 'vitest';
+import { CT_US_BUILD } from './addresses.js';
+import { ctExtractor } from './assets.js';
+import {
+    buildCtFieldLocationMap,
+    ctFacingToHeadingDeg,
+    ctFieldTileToWorld,
+    ctPxAt,
+} from './map.js';
+import { CT_ERA_WORLDS, CT_FIELD_LOCATIONS } from './places.js';
+import type { CtFieldRoomGrid } from './terrain.js';
+
+describe('Chrono Trigger Field floorplan, Era Overworld & ROM icon extraction', () => {
+    it('projects North-up Field coordinates, 4-way facing bearings, and collectedBy chest pins accurately', () => {
+        expect(ctFacingToHeadingDeg(0)).toBe(0); // North
+        expect(ctFacingToHeadingDeg(3)).toBe(90); // East
+        expect(ctFacingToHeadingDeg(1)).toBe(180); // South
+        expect(ctFacingToHeadingDeg(2)).toBe(270); // West
+
+        const room: CtFieldRoomGrid = {
+            mapId: 0x070,
+            title: 'Truce Canyon Gate',
+            fullWidth: 32,
+            fullHeight: 32,
+            minX: 0,
+            minY: 0,
+            maxX: 15,
+            maxY: 15,
+            tiles: new Array<'floor'>(256).fill('floor'),
+            chests: [
+                {
+                    chestIndex: 27,
+                    mapId: 0x070,
+                    tileX: 6,
+                    tileY: 5,
+                    label: 'Chest: Tonic',
+                },
+            ],
+            exits: [
+                {
+                    exitIndex: 0,
+                    srcMapId: 0x070,
+                    tileX: 8,
+                    tileY: 15,
+                    destMapId: 0x1f1,
+                    destTileX: 55,
+                    destTileY: 27,
+                    label: 'To 600 A.D. — Middle Ages',
+                    toLocationId: '600-ad',
+                },
+            ],
+        };
+
+        const { drawings, location } = buildCtFieldLocationMap(
+            { id: 'truce-canyon', name: 'Truce Canyon' },
+            [room],
+        );
+        expect(drawings).toHaveLength(1);
+        const layer = location.map?.layers[0];
+        expect(layer?.rooms).toEqual([0x070]);
+        expect(layer?.landmarks).toHaveLength(5);
+        const chestPin = layer?.landmarks.find(l => l.id === 'chest_27');
+        expect(chestPin?.collectedBy).toEqual({
+            bit: { set: 'chests', index: 3, mask: 1 << 3 },
+        });
+
+        const [a, , dx, , negScale, dz] = layer!.affine;
+        expect(negScale).toBeCloseTo(-a, 5);
+        const [px, py] = ctPxAt({ scale: a, dx, dz }, ctFieldTileToWorld(6, 5));
+        expect(px).toBeGreaterThan(0);
+        expect(px).toBeLessThan(drawings[0]!.drawing.width);
+        expect(py).toBeGreaterThan(0);
+        expect(py).toBeLessThan(drawings[0]!.drawing.height);
+    });
+
+    const romPath = process.env.CT_ROM;
+    it.skipIf(!romPath)(
+        'extracts all 19 ROM icons, 26 chapter labels, 8 Era World Maps, and all 38 Field locations (496 rooms) from retail CT_ROM',
+        () => {
+            const fd = fs.openSync(romPath ?? '', 'r');
+            try {
+                const stat = fs.fstatSync(fd);
+                const inputFile = {
+                    name: 'Final Fantasy Chronicles - Chrono Trigger (USA) (Rev 1).bin',
+                    size: stat.size,
+                    read(offset: number, length: number): Uint8Array {
+                        const buf = Buffer.alloc(length);
+                        const n = fs.readSync(fd, buf, 0, length, offset);
+                        return new Uint8Array(buf.buffer, buf.byteOffset, n);
+                    },
+                };
+                const extractor = ctExtractor();
+                const listed = extractor.listAssets([inputFile], 'folder');
+                expect(listed.notes).toEqual([]);
+                expect(listed.assets.length).toBe(
+                    2 + CT_ERA_WORLDS.length + CT_FIELD_LOCATIONS.length,
+                );
+
+                for (const asset of listed.assets) {
+                    const outputs = extractor.buildAsset(asset.id, [inputFile]);
+                    expect(outputs.length, `${CT_US_BUILD} ${asset.id}`).toBeGreaterThan(0);
+                    for (const out of outputs) {
+                        expect(isValidAssetOutput(out), `${asset.id}:${out.kind}:${out.id}`).toBe(
+                            true,
+                        );
+                    }
+                }
+            } finally {
+                fs.closeSync(fd);
+            }
+        },
+        60_000,
+    );
+});

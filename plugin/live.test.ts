@@ -22,6 +22,14 @@ import {
 } from './castlevania-sotn/addresses.js';
 import { ADDR, OVERLAY, STAT_REC, SUBMODE } from './chrono-cross/addresses.js';
 import { CC_US_CD1_BUILD } from './chrono-cross/assets.js';
+import {
+    CT_CHAR_OFF,
+    CT_OVERLAY,
+    CT_RAM,
+    CT_RESIDENT_SIG_WORD0,
+    CT_RESIDENT_SIG_WORD1,
+    CT_US_BUILD,
+} from './chrono-trigger/addresses.js';
 import { consolePsx } from './fake-psx.js';
 import {
     FFT_ADDR_EXE_BASE,
@@ -168,10 +176,32 @@ it('builds live & asset bundles, preserves license headers, and decodes all PS1 
         expect(fftState?.counters?.gil).toBe(4500);
         expect(fftState?.counters?.ramzaLevel).toBe(8);
 
+        /* 6. Chrono Trigger inside QuickJS */
+        const ctPsx = consolePsx(CT_US_BUILD);
+        ctPsx.writeU32(CT_RAM.residentSig0, CT_RESIDENT_SIG_WORD0);
+        ctPsx.writeU32(CT_RAM.residentSig1, CT_RESIDENT_SIG_WORD1);
+        ctPsx.writeU32(CT_RAM.overlayId, CT_OVERLAY.FIELD_KOK);
+        ctPsx.writeU32(CT_RAM.masterMode, 1);
+        ctPsx.write(CT_RAM.mapId, 2, 0x01b); // Leene Square
+        ctPsx.write(CT_RAM.partySlot1, 1, 0);
+        ctPsx.write(CT_RAM.partySlot2, 1, 0x80);
+        ctPsx.write(CT_RAM.partySlot3, 1, 0x80);
+        ctPsx.write(CT_RAM.recruitedMask, 1, 0x80);
+        ctPsx.write(CT_RAM.charStatsBase + CT_CHAR_OFF.hp, 2, 70);
+        ctPsx.write(CT_RAM.charStatsBase + CT_CHAR_OFF.maxHp, 2, 70);
+        ctPsx.write(CT_RAM.charStatsBase + CT_CHAR_OFF.level, 1, 1);
+        ctPsx.write(CT_RAM.goldU24, 2, 400);
+        const ct = plugin.live.sources.find(s => s.gameId === 'chrono-trigger');
+        expect(ct).toBeDefined();
+        const ctState = ct?.createSession(ctPsx.memory)?.poll();
+        expect(ctState?.locationId).toBe('leene-square');
+        expect(ctState?.counters?.hp).toBe(70);
+        expect(ctState?.counters?.gold).toBe(400);
+
         for (const pack of plugin.live.packs) {
             expect(checkCatalogue(pack.catalogue), pack.id).toEqual([]);
         }
     } finally {
         fs.rmSync(out, { recursive: true, force: true });
     }
-});
+}, 120_000);

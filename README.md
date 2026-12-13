@@ -11,7 +11,7 @@ yarn run check   # typecheck, lint:caps, tests (in the core's own sandbox), buil
 yarn check-and-commit -m "type(scope): description" <path>...
 ```
 
-Built against `@gameslate/sdk` ^0.4.5.
+Built against `@gameslate/sdk` ^0.5.0.
 
 Each game's registry entry (title, capabilities, location names, hints) is committed in
 `plugin/registry/games/<game-id>/` (generated from `node tools/registry-specs.ts`) and ships in the
@@ -29,6 +29,7 @@ from their own PlayStation disc dumps and never committed.
 | [Legend of Mana](plugin/legend-of-mana/README.md) | `SLUS-01013.f8c50409` (live route) | 2D surfaces · per-room | pan/zoom, 2D rotate | player (heading+room), enemies (dots), NPCs (dots) | exits, items, POIs, notes | items (partial)+gear+game icons; missions (main) | ref (3), chips |
 | [Castlevania: Symphony of the Night](plugin/castlevania-sotn/README.md) | `SLUS-00067.f9c90ea5` (TAS) | 2D surfaces · per-mode | pan/zoom, 2D rotate | player (heading+room), enemies (dots), NPCs (dots) | exits, items, objectives, POIs, auto-hide, wayfind, notes | items (full)+gear+game icons; missions (main+side+collectibles) | ref (4), chips, wayfind UI |
 | [Final Fantasy Tactics](plugin/final-fantasy-tactics/README.md) | `SCUS-94221.62bf6c0a` (live route) | 2D surfaces · per-room | pan/zoom, 2D rotate | player (heading+room), enemies (dots), NPCs (dots) | exits, items, objectives, POIs, wayfind, notes | items (partial)+gear+game icons; missions (main+side+collectibles) | ref (4), chips, wayfind UI |
+| [Chrono Trigger](plugin/chrono-trigger/README.md) | `SLUS-01363.12d8bb23` (live route) | 2D surfaces · per-room | pan/zoom, 2D rotate | player (heading+room), NPCs (dots) | exits, items, objectives, POIs, auto-hide, wayfind, notes | items (partial)+gear+game icons; missions (main+side+collectibles) | ref (3), chips, wayfind UI |
 
 <!-- gameslate:support-table:end -->
 

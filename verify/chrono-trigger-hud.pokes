@@ -1,0 +1,17 @@
+# Chrono Trigger (US Rev 1, SLUS-01363.12d8bb23) on BizHawk 2.10 (Nymashock, SCPH-5501),
+# paired with `--steps-file verify/chrono-trigger-new-game.steps --steps-at 1`:
+# Pokes Crono's current HP (55/70), Gold (7777 G = 0x1E61 LE at odd SNES WRAM offset 0x80020C53),
+# Silver Points (120), Chest 0 bit (0x01), and bag items (Pendant 0xD6, C. Trigger 0xD9,
+# Gold Rock 0xB2) at frame 12500 just before Triangle opens MENU.BIN Party Menu.
+12500:u8@0x80020603=55:hold     Crono current HP low byte -> 55 (Party Menu HP 55/70)
+12500:u8@0x80020c53=97:hold     Party Gold low byte  (0x61 = 97)
+12500:u8@0x80020c54=30:hold     Party Gold mid byte  (0x1E = 30 -> 30*256 + 97 = 7777 G)
+12500:u8@0x80020c55=0:hold      Party Gold high byte (0x00)
+12500:u8@0x8001005f=120:hold    Millennial Fair Silver Points -> 120
+12500:u8@0x80010001=1:hold      Treasure Chest #0 opened bit (0x01)
+12500:u8@0x80020410=214:hold    Inventory slot 16 ID -> Pendant (0xD6)
+12500:u8@0x80020510=1:hold      Inventory slot 16 qty -> 1
+12500:u8@0x80020411=217:hold    Inventory slot 17 ID -> C. Trigger (0xD9)
+12500:u8@0x80020511=1:hold      Inventory slot 17 qty -> 1
+12500:u8@0x80020412=178:hold    Inventory slot 18 ID -> Gold Rock (0xB2)
+12500:u8@0x80020512=1:hold      Inventory slot 18 qty -> 1

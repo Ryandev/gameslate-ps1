@@ -1,0 +1,158 @@
+{
+  "schemaVersion": 1,
+  "gameId": "chrono-trigger",
+  "requiresStateSchema": 2,
+  "title": "Chrono Trigger",
+  "capabilities": [
+    "location",
+    "map_2d",
+    "inventory",
+    "objectives",
+    "stats",
+    "chat_chips"
+  ],
+  "locations": {
+    "1000-ad": {
+      "name": "1000 A.D. — Present"
+    },
+    "600-ad": {
+      "name": "600 A.D. — Middle Ages"
+    },
+    "2300-ad": {
+      "name": "2300 A.D. — Future"
+    },
+    "65000000-bc": {
+      "name": "65,000,000 B.C. — Prehistory"
+    },
+    "12000-bc-dark-ages": {
+      "name": "12,000 B.C. — Dark Ages"
+    },
+    "12000-bc-zeal": {
+      "name": "12,000 B.C. — Kingdom of Zeal"
+    },
+    "1999-ad": {
+      "name": "1999 A.D. — Apocalypse"
+    },
+    "12000-bc-antiquity": {
+      "name": "12,000 B.C. — Antiquity Surface"
+    },
+    "cronos-house": {
+      "name": "Crono's House"
+    },
+    "luccas-house": {
+      "name": "Lucca's House"
+    },
+    "truce-town": {
+      "name": "Truce Town & Market (1000 A.D.)"
+    },
+    "leene-square": {
+      "name": "Leene Square & Millennial Fair"
+    },
+    "guardia-forest-1000": {
+      "name": "Guardia Forest (1000 A.D.)"
+    },
+    "guardia-castle-1000": {
+      "name": "Guardia Castle & Prison Towers (1000 A.D.)"
+    },
+    "heckran-cave": {
+      "name": "Heckran Cave"
+    },
+    "medina-village": {
+      "name": "Medina Village & Melchior's Hut"
+    },
+    "porre-1000": {
+      "name": "Porre Town & Snail Stop (1000 A.D.)"
+    },
+    "choras-1000": {
+      "name": "Choras & West Cape (1000 A.D.)"
+    },
+    "northern-ruins": {
+      "name": "Northern Ruins (Hero's Grave)"
+    },
+    "truce-canyon": {
+      "name": "Truce Canyon & Truce (600 A.D.)"
+    },
+    "guardia-castle-600": {
+      "name": "Guardia Castle (600 A.D.)"
+    },
+    "cathedral": {
+      "name": "Manoria Cathedral"
+    },
+    "zenan-dorino-600": {
+      "name": "Zenan Bridge, Dorino & Porre (600 A.D.)"
+    },
+    "cursed-woods": {
+      "name": "Cursed Woods & Frog's Burrow"
+    },
+    "denadoro-mts": {
+      "name": "Denadoro Mountains"
+    },
+    "sunken-desert": {
+      "name": "Sunken Desert & Fiona's Shrine"
+    },
+    "magus-castle": {
+      "name": "Magic Cave & Magus's Castle"
+    },
+    "ozzies-fort": {
+      "name": "Ozzie's Fort"
+    },
+    "giants-claw": {
+      "name": "Giant's Claw"
+    },
+    "bangor-trann-lab16": {
+      "name": "Bangor Dome, Trann Dome & Lab 16"
+    },
+    "arris-dome": {
+      "name": "Arris Dome"
+    },
+    "lab32-proto-dome": {
+      "name": "Lab 32, Sewer Access & Proto Dome"
+    },
+    "factory-ruins": {
+      "name": "Factory Ruins"
+    },
+    "keepers-dome-death-peak": {
+      "name": "Keeper's Dome & Death Peak"
+    },
+    "sun-palace": {
+      "name": "Sun Palace & Sun Keep"
+    },
+    "geno-dome": {
+      "name": "Geno Dome"
+    },
+    "ioka-prehistory": {
+      "name": "Mystic Mts., Ioka Village & Hunting Range"
+    },
+    "reptite-lair": {
+      "name": "Forest Maze & Reptite Lair"
+    },
+    "tyrano-lair": {
+      "name": "Dactyl Nest & Tyrano Lair"
+    },
+    "zeal-palace": {
+      "name": "Enhasa, Kajar & Zeal Palace"
+    },
+    "mountain-of-woe": {
+      "name": "Terra Cave & Mountain of Woe"
+    },
+    "ocean-palace": {
+      "name": "Ocean Palace"
+    },
+    "blackbird": {
+      "name": "The Blackbird"
+    },
+    "black-omen": {
+      "name": "The Black Omen"
+    },
+    "end-of-time": {
+      "name": "The End of Time"
+    },
+    "lavos": {
+      "name": "Apocalypse (1999 A.D.)"
+    },
+    "menus": {
+      "name": "Menus"
+    }
+  },
+  "items": {}
+}

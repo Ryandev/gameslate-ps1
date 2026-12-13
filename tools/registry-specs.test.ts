@@ -11,6 +11,8 @@ import {
 } from '../plugin/castlevania-sotn/addresses.js';
 import { sotnSource, sotnState, type SotnRaw } from '../plugin/castlevania-sotn/source.js';
 import { OVERLAY, SUBMODE } from '../plugin/chrono-cross/addresses.js';
+import { CT_OVERLAY } from '../plugin/chrono-trigger/addresses.js';
+import { ctSource, ctState, type CtRaw } from '../plugin/chrono-trigger/source.js';
 import {
     FFT_EXE_MAGIC_0,
     FFT_EXE_MAGIC_1,
@@ -285,6 +287,44 @@ const BASE_FFT_RAW: FftRaw = {
     battleUnits: [],
 };
 
+const BASE_CT_RAW: CtRaw = {
+    residentValid: true,
+    overlayId: CT_OVERLAY.FIELD_KOK,
+    masterMode: 1,
+    mode7SubMode: 0,
+    battleActive: 0,
+    mapId: 0x002,
+    prevFieldMapId: 0x002,
+    spawnTileX: 20,
+    spawnTileY: 8,
+    spawnFacing: 1,
+    leadPcSlotOffset: 0,
+    pc2SlotOffset: 2,
+    pc3SlotOffset: 4,
+    overworldPixelX: 0,
+    overworldPixelY: 0,
+    epochUnlocked: false,
+    epochFlying: false,
+    epochMapId: 0x1f0,
+    epochPixelX: 0,
+    epochPixelY: 0,
+    epochName: 'Epoch',
+    storyline: 1,
+    chapterIndex: 0,
+    silverPoints: 0,
+    gold: 200,
+    playtimeMs: 1000,
+    chestBytes: new Array<number>(32).fill(0),
+    chestsOpenedCount: 0,
+    questFlags: {},
+    partySlots: [0, 0x80, 0x80],
+    recruitedMask: 0x80,
+    chars: [],
+    totalTechsLearned: 0,
+    ownedRawItemCounts: new Map(),
+    fieldEntities: [],
+};
+
 describe('tools/registry-specs.ts', () => {
     it('writes a spec for every game in plugin/manifest.json and matches committed files', () => {
         const out = writeSpecs();
@@ -392,6 +432,17 @@ describe('tools/registry-specs.ts', () => {
                     { ...BASE_FFT_RAW, mainOverlayMagic: FFT_OVERLAY_WLDCORE_MAGIC },
                     0,
                 ).locationId,
+            );
+
+            const ctSpec = readSpec(out, ctSource.gameId);
+            expect([...ctSpec.capabilities].sort()).toEqual([...ctSource.capabilities].sort());
+            for (let mapId = 0; mapId <= 0x1ff; mapId++) {
+                const state = ctState({ ...BASE_CT_RAW, mapId }, 0);
+                expect(ctSpec.locations).toHaveProperty(state.locationId);
+            }
+            expect(ctSpec.locations).toHaveProperty(
+                ctState({ ...BASE_CT_RAW, overlayId: CT_OVERLAY.MINIGAME_MODE7, mode7SubMode: 2 }, 0)
+                    .locationId,
             );
         } finally {
             fs.rmSync(out, { recursive: true, force: true });

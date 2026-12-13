@@ -1,0 +1,68 @@
+# Chrono Trigger (US Rev 1, SLUS-01363.12d8bb23) on BizHawk 2.10 (Nymashock, SCPH-5501):
+# Self-contained power-on recipe (--steps-at 1 on ct-idle-36000.bk2, disc hash 2043840D):
+#   0..2000f:    SCPH-5501 BIOS + SLUS_013.63 boot -> MOVIE.BIN (OP.STR opening anime FMV)
+#   2001..4435f: Pendulum Title (MINIGAME.BIN) -> File Select (MC_READ.BIN) -> Battle Mode & Name Entry
+#   5400..7400f: 1000 A.D. Overworld seagull flyover (0x1F0) & Leene Bell Plaza intro
+#   8400..11100f: Crono's Bedroom (0x002) wakeup scene with Mom -> free player control by 11100f
+#   11150..12450f: Walk West (270 deg), South (180 deg), and East (90 deg) down the stairs into Crono's House 1F (0x001)
+#   12620..13000f: Press Triangle to open the in-game Party Menu (MENU.BIN, phase: 'paused')
+wait 2000f
+Start           # 2001: skip OP.STR opening anime FMV -> load Pendulum Title (MINIGAME.BIN)
+wait 550f
+Start           # 2555: Pendulum Title -> load Title Menu (MC_READ.BIN, cursor starts on SLOT 1)
+wait 380f
+Up              # 2939: move gloved cursor from SLOT 1 -> NEW GAME
+wait 60f
+Cross           # 3003: select NEW GAME -> load Battle Mode screen (ready by 3950)
+wait 950f
+Cross           # 3957: Battle Mode: confirm the default -> open Name Entry (with its instruction box)
+wait 350f
+Cross           # 4311: dismiss the Name Entry instruction box
+wait 120f
+Start           # 4435: push START to keep the default name -> start the new game
+wait 1000f
+Cross           # 5439..10395: advance Leene Bell intro & Mom waking Crono in Bedroom (0x002)
+wait 350f
+Cross
+wait 350f
+Cross
+wait 350f
+Cross
+wait 350f
+Cross
+wait 350f
+Cross
+wait 350f
+Cross
+wait 350f
+Cross
+wait 350f
+Cross
+wait 350f
+Cross
+wait 350f
+Cross
+wait 350f
+Cross
+wait 350f
+Cross
+wait 350f
+Cross
+wait 350f
+Cross
+wait 750f
+# 11149: Crono in Bedroom (0x002): walk West -> South -> East down the stairs
+Left, Left, Left, Left, Left, Left, Left, Left, Left, Left, Left, Left, Left, Left
+Down, Down, Down, Down, Down, Down, Down, Down, Down, Down, Down, Down, Down, Down, Down, Down
+Right, Right, Right, Right, Right, Right, Right, Right, Right, Right, Right, Right
+wait 350f
+Cross           # advance any downstairs greeting from Mom in Crono's House 1F (0x001)
+wait 200f
+Cross
+wait 200f
+Cross
+wait 200f
+Cross
+wait 350f
+Triangle        # open in-game Party Menu (MENU.BIN, masterMode=1 -> phase: 'paused')
+wait 350f
