@@ -59,6 +59,13 @@ import {
     LOM_US_BUILD,
 } from './legend-of-mana/addresses.js';
 import { VS_ADDR, VS_SLOT0, VS_US_BUILD } from './vagrant-story/addresses.js';
+import {
+    XG_CHAR_OFF,
+    XG_OVERLAY,
+    XG_RAM,
+    XG_SIG,
+    XG_US_CD1_BUILD,
+} from './xenogears/addresses.js';
 
 /* The plugin as the core runs it: built, checked and loaded in the core's QuickJS sandbox. */
 it('builds live & asset bundles, preserves license headers, and decodes all PS1 games inside QuickJS', async () => {
@@ -79,8 +86,10 @@ it('builds live & asset bundles, preserves license headers, and decodes all PS1 
         const assetsJs = fs.readFileSync(path.join(out, 'assets.js'), 'utf8');
         expect(liveJs).toContain('ser-pounce/rood-reverse');
         expect(liveJs).toContain('celophi/lom-decomp');
+        expect(liveJs).toContain('yaz0r/Noah');
         expect(assetsJs).toContain('ser-pounce/rood-reverse');
         expect(assetsJs).toContain('celophi/lom-decomp');
+        expect(assetsJs).toContain('yaz0r/Noah');
 
         const plugin = inspectPlugin(await loadQuickJs(), out, read.manifest, {
             coreVersion: 'test',
@@ -197,6 +206,34 @@ it('builds live & asset bundles, preserves license headers, and decodes all PS1 
         expect(ctState?.locationId).toBe('leene-square');
         expect(ctState?.counters?.hp).toBe(70);
         expect(ctState?.counters?.gold).toBe(400);
+
+        /* 7. Xenogears inside QuickJS */
+        const xgPsx = consolePsx(XG_US_CD1_BUILD);
+        xgPsx.write(XG_SIG.discNumberAddr, 2, 1);
+        xgPsx.writeU32(XG_SIG.overlayLoadPtrAddr, XG_SIG.overlayLoadExpected);
+        xgPsx.writeU32(XG_SIG.pc0Addr, XG_SIG.pc0Word0Expected);
+        xgPsx.writeU32(XG_SIG.pc0Addr + 4, XG_SIG.pc0Word1Expected);
+        xgPsx.writeU32(XG_RAM.activeOverlay, XG_OVERLAY.field);
+        xgPsx.writeU32(XG_RAM.fieldMapNumber, 14); // Fei's House (Lahan Village)
+        xgPsx.write(XG_RAM.inMenuCleared, 1, 1);
+        xgPsx.write(XG_RAM.fieldTransitionDone, 1, 1);
+        xgPsx.write(XG_RAM.partyMemberBits, 2, 0x0001);
+        xgPsx.write(XG_RAM.currentParty, 1, 0);
+        xgPsx.write(XG_RAM.currentParty + 1, 1, 0xff);
+        xgPsx.write(XG_RAM.currentParty + 2, 1, 0xff);
+        xgPsx.write(XG_RAM.charactersBase + XG_CHAR_OFF.hp, 2, 50);
+        xgPsx.write(XG_RAM.charactersBase + XG_CHAR_OFF.maxHp, 2, 50);
+        xgPsx.write(XG_RAM.charactersBase + XG_CHAR_OFF.ep, 2, 10);
+        xgPsx.write(XG_RAM.charactersBase + XG_CHAR_OFF.maxEp, 2, 10);
+        xgPsx.write(XG_RAM.charactersBase + XG_CHAR_OFF.level, 1, 1);
+        xgPsx.write(XG_RAM.charactersBase + XG_CHAR_OFF.gearNum, 1, 0xff);
+        xgPsx.writeU32(XG_RAM.gold, 100);
+        const xg = plugin.live.sources.find(s => s.gameId === 'xenogears');
+        expect(xg).toBeDefined();
+        const xgState = xg?.createSession(xgPsx.memory)?.poll();
+        expect(xgState?.locationId).toBe('lahan-village');
+        expect(xgState?.counters?.hp).toBe(50);
+        expect(xgState?.counters?.gold).toBe(100);
 
         for (const pack of plugin.live.packs) {
             expect(checkCatalogue(pack.catalogue), pack.id).toEqual([]);

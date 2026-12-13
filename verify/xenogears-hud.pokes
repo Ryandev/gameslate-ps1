@@ -1,0 +1,14 @@
+# Xenogears (US Disc 1, SLUS-00664.25adc86e) on BizHawk 2.10 (Nymashock, SCPH-5501),
+# paired with `--steps-file verify/xenogears-new-game.steps --steps-at 1`:
+# Pokes Fei's current HP (35/50 @ 0x8006D8EC), Gold (7777 G @ 0x8006EF58), Key Items
+# (RPS Badge 0x4C = 76 & Mermaid Tear 0x4F = 79 in sGameState item table @ 0x8006F65A / 0x8006F5C4),
+# and Mountain Path chest bit (fieldVars byte 448 = 0x1C0 mask 0x04) at frame 26300 while Fei is
+# in free 3D Field gameplay, just before Triangle opens the in-game Main Menu at frame 26400.
+26300:u16@0x8006d8ec=35:hold      Fei current HP -> 35 (Main Menu HP 35/50)
+26300:u32@0x8006ef58=7777:hold    Party Gold -> 7777 G
+26300:u8@0x8006f66a=76:hold       Item slot 16 ID -> RPS Badge (0x4C)
+26300:u8@0x8006f5d4=1:hold        Item slot 16 qty -> 1
+26300:u8@0x8006f66b=79:hold       Item slot 17 ID -> Mermaid Tear (0x4F)
+26300:u8@0x8006f5d5=1:hold        Item slot 17 qty -> 1
+26300:u8@0x8006f124=4:hold        fieldVarsBackup[0x1C0] -> 0x04 (Mountain Path Aquasol chest opened)
+26300:u8@0x800c3c28=4:hold        fieldVarsLive[0x1C0] -> 0x04

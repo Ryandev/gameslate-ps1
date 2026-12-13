@@ -29,6 +29,8 @@ import {
 import { lomSource, lomState, type LomRaw } from '../plugin/legend-of-mana/source.js';
 import { VS_BATTLE_MODE, VS_SLOT0, VS_START_STATE } from '../plugin/vagrant-story/addresses.js';
 import { vsSource, vsState, type VsRaw } from '../plugin/vagrant-story/source.js';
+import { XG_OVERLAY } from '../plugin/xenogears/addresses.js';
+import { xenogearsSource, xgState, type XgRaw } from '../plugin/xenogears/source.js';
 
 const SpecSchema = z.object({
     capabilities: z.array(z.string()),
@@ -325,6 +327,40 @@ const BASE_CT_RAW: CtRaw = {
     fieldEntities: [],
 };
 
+const BASE_XG_RAW: XgRaw = {
+    residentValid: true,
+    discNumber: 1,
+    activeOverlay: XG_OVERLAY.field,
+    fieldMapNumber: 14,
+    savedFieldId: 14,
+    isWorldMapLoaded: false,
+    inMenu: false,
+    menuToEnter: 0,
+    fieldTransitionDone: 1,
+    fieldMenuDisabled: 0,
+    fieldCompassDisabled: 0,
+    battlePartyWipeFlag: 0,
+    playtimeMs: 1000,
+    gold: 100,
+    storyProgress: 6,
+    partyMemberBits: 1,
+    partyFrameMask: 0,
+    currentParty: [0, 0xff, 0xff],
+    isOnGear: [0, 0, 0],
+    characters: [],
+    gears: [],
+    itemCounts: new Map(),
+    charAccCounts: new Map(),
+    gearPartCounts: new Map(),
+    fieldVarBytes: new Array<number>(1024).fill(0),
+    fieldPlayerActorIdx: 1,
+    fieldActors: [],
+    worldmapGearMode: 1,
+    worldmapWx: 29800,
+    worldmapWz: 10600,
+    worldmapYaw: 1024,
+};
+
 describe('tools/registry-specs.ts', () => {
     it('writes a spec for every game in plugin/manifest.json and matches committed files', () => {
         const out = writeSpecs();
@@ -443,6 +479,16 @@ describe('tools/registry-specs.ts', () => {
             expect(ctSpec.locations).toHaveProperty(
                 ctState({ ...BASE_CT_RAW, overlayId: CT_OVERLAY.MINIGAME_MODE7, mode7SubMode: 2 }, 0)
                     .locationId,
+            );
+
+            const xgSpec = readSpec(out, xenogearsSource.gameId);
+            expect([...xgSpec.capabilities].sort()).toEqual([...xenogearsSource.capabilities].sort());
+            for (let fieldId = 0; fieldId < 730; fieldId++) {
+                const state = xgState({ ...BASE_XG_RAW, fieldMapNumber: fieldId }, 0);
+                expect(xgSpec.locations).toHaveProperty(state.locationId);
+            }
+            expect(xgSpec.locations).toHaveProperty(
+                xgState({ ...BASE_XG_RAW, activeOverlay: XG_OVERLAY.worldmap }, 0).locationId,
             );
         } finally {
             fs.rmSync(out, { recursive: true, force: true });

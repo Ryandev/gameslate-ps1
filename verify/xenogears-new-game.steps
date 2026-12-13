@@ -1,0 +1,151 @@
+# Xenogears (US Disc 1, SLUS-00664.25adc86e) on BizHawk 2.10 (Nymashock, SCPH-5501):
+# Self-contained power-on recipe (--steps-at 1 on xenogears-cd1-idle-42000.bk2, disc hash 7B3D34BE):
+#   0..3600f:      SCPH-5501 BIOS + SLUS_006.64 boot -> Title Screen (field.ovl fieldId = 490)
+#   3601..3985f:   Title Menu (Cross -> Up -> Cross selects NewGame)
+#   4000..7250f:   Opening STR movies (movie.ovl == 8, skipped via Start)
+#   7255..25800f:  prologue and intro dialogue (cutscene)
+#   26000..26500f: Free 3D walkmesh gameplay in Fei's Painting Studio (Field 14)
+#   25495..25895f: Walk East/South-East, North-East, and South-West across Fei's Painting Studio (Field 14)
+#   26400..26850f: Press Square to open the in-game Main Menu overlay (0x801C5000, phase: 'paused', showing poked HP 35/50 & 7777 G)
+wait 3600f
+Cross           # bring up Title Menu (NewGame / Continue / Sound, cursor starts on Continue)
+wait 300f
+Up              # move red arrow from Continue -> NewGame
+wait 80f
+Cross           # select NewGame -> opening narration text -> opening movie 1
+wait 1750f
+Start           # skip opening movie 1
+wait 450f
+Start           # skip opening movie 2
+wait 550f
+Start           # skip opening movie 3 into the prologue (fieldId = 4)
+wait 500f
+Cross           # 7255..25800: advance the prologue and intro dialogue
+wait 300f
+Cross
+wait 300f
+Cross
+wait 300f
+Cross
+wait 300f
+Cross
+wait 300f
+Cross
+wait 300f
+Cross
+wait 300f
+Cross
+wait 300f
+Cross
+wait 300f
+Cross
+wait 300f
+Cross
+wait 300f
+Cross
+wait 300f
+Cross
+wait 300f
+Cross
+wait 300f
+Cross
+wait 300f
+Cross
+wait 300f
+Cross
+wait 300f
+Cross
+wait 300f
+Cross
+wait 300f
+Cross
+wait 300f
+Cross
+wait 300f
+Cross
+wait 300f
+Cross
+wait 300f
+Cross
+wait 300f
+Cross
+wait 300f
+Cross
+wait 300f
+Cross
+wait 300f
+Cross
+wait 300f
+Cross
+wait 300f
+Cross
+wait 300f
+Cross
+wait 300f
+Cross
+wait 300f
+Cross
+wait 300f
+Cross
+wait 300f
+Cross
+wait 300f
+Cross
+wait 300f
+Cross
+wait 300f
+Cross
+wait 300f
+Cross
+wait 300f
+Cross
+wait 300f
+Cross
+wait 300f
+Cross
+wait 300f
+Cross
+wait 300f
+Cross
+wait 300f
+Cross
+wait 300f
+Cross
+wait 300f
+Cross
+wait 300f
+Cross
+wait 300f
+Cross
+wait 300f
+Cross
+wait 300f
+Cross
+wait 300f
+Cross
+wait 300f
+Cross
+wait 300f
+Cross
+wait 300f
+Cross
+wait 300f
+Cross
+wait 300f
+Cross
+wait 300f
+Cross
+wait 300f
+Cross
+wait 300f
+Cross
+wait 300f
+# ~25495f: Fei in free 3D walkmesh control in Studio (Field 14) facing South (180 deg)
+# Walk West (-X), South (-Z), West (-X), and North (+Z) across the 3D walkmesh:
+Left, Left, Left, Left, Left, Left, Left, Left, Left, Left, Left, Left, Left, Left, Left, Left, Left, Left, Left, Left, Left, Left, Left, Left, Left, Left, Left, Left, Left, Left, Left, Left, Left, Left, Left
+Down, Down, Down, Down, Down, Down, Down, Down, Down, Down, Down, Down, Down, Down, Down, Down, Down, Down, Down, Down
+Left, Left, Left, Left, Left, Left, Left, Left, Left, Left, Left, Left, Left, Left, Left, Left, Left, Left, Left, Left, Left, Left, Left, Left, Left
+Up, Up, Up, Up, Up, Up, Up, Up, Up, Up, Up, Up, Up, Up, Up, Up, Up, Up, Up, Up
+wait 505f
+Square          # ~26400f: open in-game Main Menu overlay (0x801C5000 -> phase: 'paused', visibly showing poked HP 35/50 & 7777 G)
+wait 450f

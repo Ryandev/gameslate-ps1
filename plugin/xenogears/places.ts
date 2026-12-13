@@ -1,0 +1,258 @@
+/*! Derived from yaz0r/Noah (MIT, 2024 Noah authors) */
+
+const XG_TITLE_FIELD_ID = 490;
+
+export const XG_WORLD_MAP_ID = 'ignis-world-map';
+export const XG_MENUS_ID = 'menus';
+
+export interface XgLocationSpec {
+    readonly id: string;
+    readonly name: string;
+    readonly region: string;
+    /** Inclusive `[minFieldId, maxFieldId]` spans in `Dir 4` (`0..729`, excluding `490` Title Screen). */
+    readonly fieldRanges: ReadonlyArray<readonly [number, number]>;
+}
+
+function expandRanges(ranges: ReadonlyArray<readonly [number, number]>): number[] {
+    const out: number[] = [];
+    for (const [lo, hi] of ranges) {
+        for (let id = lo; id <= hi; id++) out.push(id);
+    }
+    return out;
+}
+
+/*
+ * Clean-room partition of all 729 playable Xenogears Field IDs (`0..729` minus `490` Title Screen)
+ * derived solely from the disc's World Map entrance table (`Dir 0x24`), save-block scenario
+ * chapter boundaries (`Dir 0x11 File 1`), and Field doorway transition graph (`OP 0x98/0x47/0x12`).
+ */
+export const XG_FIELD_LOCATIONS: readonly XgLocationSpec[] = [
+    {
+        id: 'lahan-village',
+        name: "Lahan Village & Fei's House",
+        region: 'Ignas',
+        fieldRanges: [[1, 14]],
+    },
+    {
+        id: 'mountain-path',
+        name: 'Mountain Path',
+        region: 'Ignas',
+        fieldRanges: [[15, 16]],
+    },
+    {
+        id: 'citans-house',
+        name: "Citan's House & Workshop",
+        region: 'Ignas',
+        fieldRanges: [[17, 21]],
+    },
+    {
+        id: 'blackmoon-forest',
+        name: 'Blackmoon Forest',
+        region: 'Ignas',
+        fieldRanges: [[22, 34]],
+    },
+    {
+        id: 'dazil-desert',
+        name: 'Dazil, Aveh Desert & Duneman Isle',
+        region: 'Ignas (Aveh)',
+        fieldRanges: [[35, 63]],
+    },
+    {
+        id: 'stalactite-cave',
+        name: 'Stalactite Cave',
+        region: 'Ignas (Aveh)',
+        fieldRanges: [[64, 73]],
+    },
+    {
+        id: 'pirates-lair',
+        name: "Bart's Lair",
+        region: 'Ignas (Aveh)',
+        fieldRanges: [[74, 85]],
+    },
+    {
+        id: 'nisan-sanctuary',
+        name: 'Nisan & Road to Nisan',
+        region: 'Ignas (Nisan)',
+        fieldRanges: [[86, 100]],
+    },
+    {
+        id: 'bledavik-aveh',
+        name: 'Bledavik & Fatima Castle',
+        region: 'Ignas (Aveh)',
+        fieldRanges: [[101, 171]],
+    },
+    {
+        id: 'kislev-border',
+        name: 'Aveh-Kislev Border & Mountain Fleet',
+        region: 'Ignas',
+        fieldRanges: [[172, 193]],
+    },
+    {
+        id: 'nortune-kislev',
+        name: 'Nortune (Kislev Capital)',
+        region: 'Ignas (Kislev)',
+        fieldRanges: [[194, 238]],
+    },
+    {
+        id: 'nortune-sewers',
+        name: 'Nortune D-Block Sewers',
+        region: 'Ignas (Kislev)',
+        fieldRanges: [[239, 250]],
+    },
+    {
+        id: 'gear-dock-goliath',
+        name: 'Kislev Gear Dock & Goliath Factory',
+        region: 'Ignas (Kislev)',
+        fieldRanges: [[251, 271]],
+    },
+    {
+        id: 'yggdrasil',
+        name: 'Sand Cruiser Yggdrasil',
+        region: 'Yggdrasil',
+        fieldRanges: [[272, 311]],
+    },
+    {
+        id: 'thames-aquvy',
+        name: 'Thames (Sea Supply Ship)',
+        region: 'Aquvy',
+        fieldRanges: [[312, 325]],
+    },
+    {
+        id: 'ethos-orphanage',
+        name: "Orphanage & Reaper's Ship",
+        region: 'Aquvy',
+        fieldRanges: [[326, 338]],
+    },
+    {
+        id: 'ethos-hq',
+        name: "The 'Ethos' H.Q.",
+        region: 'Aquvy',
+        fieldRanges: [[339, 360]],
+    },
+    {
+        id: 'zeboim-dig-site',
+        name: "'Ethos' Dig Site & Zeboim Lighthouse",
+        region: 'Aquvy',
+        fieldRanges: [[361, 404]],
+    },
+    {
+        id: 'babel-tower',
+        name: 'Babel Tower',
+        region: 'Shevat',
+        fieldRanges: [[405, 422]],
+    },
+    {
+        id: 'shevat',
+        name: 'Sky City Shevat',
+        region: 'Shevat',
+        fieldRanges: [[423, 473]],
+    },
+    {
+        id: 'ft-jasper',
+        name: 'Nisan Mausoleum & Ft. Jasper',
+        region: 'Ignas (Nisan)',
+        fieldRanges: [
+            [474, 489],
+            [491, 493],
+        ],
+    },
+    {
+        id: 'sargasso-gate-caves',
+        name: "Hermit's Hole, Sargasso & Gate Caves",
+        region: 'Aquvy',
+        fieldRanges: [[494, 508]],
+    },
+    {
+        id: 'solaris-etrenank',
+        name: 'Etrenank (Solaris Capital)',
+        region: 'Solaris',
+        fieldRanges: [[509, 554]],
+    },
+    {
+        id: 'soylent-krelian-lab',
+        name: "Soylent System & Krelian's Lab",
+        region: 'Solaris',
+        fieldRanges: [[555, 611]],
+    },
+    {
+        id: 'tauras-house-mahanon',
+        name: "Taura's House & Mahanon",
+        region: 'Disc 2 Sanctuary',
+        fieldRanges: [[612, 626]],
+    },
+    {
+        id: 'anima-dungeon-1',
+        name: 'Anima Relic 1',
+        region: 'Ignas',
+        fieldRanges: [[627, 641]],
+    },
+    {
+        id: 'anima-dungeon-2',
+        name: 'Anima Relic 2',
+        region: 'Aquvy',
+        fieldRanges: [[642, 653]],
+    },
+    {
+        id: 'golgoda-merkava',
+        name: 'Golgoda, Point Bethlehem & Merkava',
+        region: 'Merkava',
+        fieldRanges: [[654, 684]],
+    },
+    {
+        id: 'snowfield-hideout',
+        name: 'Snowfield Hideout & Mass Driver',
+        region: 'Snowfield',
+        fieldRanges: [[685, 701]],
+    },
+    {
+        id: 'deus',
+        name: 'Deus',
+        region: 'Bethlehem',
+        fieldRanges: [[702, 719]],
+    },
+    {
+        id: 'scenario-chambers',
+        name: 'Scenario & Debug Chambers',
+        region: 'Special',
+        fieldRanges: [
+            [0, 0],
+            [720, 729],
+        ],
+    },
+];
+
+const FIELD_TO_LOCATION = new Map<number, XgLocationSpec>();
+for (const loc of XG_FIELD_LOCATIONS) {
+    for (const fid of expandRanges(loc.fieldRanges)) {
+        FIELD_TO_LOCATION.set(fid, loc);
+    }
+}
+
+export const XG_LOCATION_BY_ID: ReadonlyMap<string, XgLocationSpec> = new Map(
+    XG_FIELD_LOCATIONS.map(l => [l.id, l] as const),
+);
+
+export function xgFieldIdsForLocation(loc: XgLocationSpec): number[] {
+    return expandRanges(loc.fieldRanges);
+}
+
+export function xgLocationForField(fieldId: number): string {
+    if (fieldId === XG_TITLE_FIELD_ID) return XG_MENUS_ID;
+    return FIELD_TO_LOCATION.get(fieldId)?.id ?? XG_MENUS_ID;
+}
+
+export function xgRoomId(fieldId: number): string {
+    return `field_${String(fieldId).padStart(3, '0')}`;
+}
+
+export function xgLocationName(locationId: string): string {
+    if (locationId === XG_WORLD_MAP_ID) return 'World of Xenogears';
+    if (locationId === XG_MENUS_ID) return 'Menus';
+    return XG_LOCATION_BY_ID.get(locationId)?.name ?? locationId;
+}
+
+export const XG_REGISTRY_LOCATIONS: Readonly<Record<string, string>> = {
+    [XG_WORLD_MAP_ID]: 'World of Xenogears',
+    ...Object.fromEntries(XG_FIELD_LOCATIONS.map(l => [l.id, l.name])),
+};
+

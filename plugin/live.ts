@@ -11,10 +11,12 @@ import { lomPack } from './legend-of-mana/pack.js';
 import { lomSource } from './legend-of-mana/source.js';
 import { vsPack } from './vagrant-story/pack.js';
 import { vsSource } from './vagrant-story/source.js';
+import { xenogearsPack } from './xenogears/pack.js';
+import { xenogearsSource } from './xenogears/source.js';
 
 const plugin: PluginModule = {
     id: 'ps1',
-    packs: [ccPack, vsPack, lomPack, sotnPack, fftPack, ctPack],
-    sources: [ccSource, vsSource, lomSource, sotnSource, fftSource, ctSource],
+    packs: [ccPack, vsPack, lomPack, sotnPack, fftPack, ctPack, xenogearsPack],
+    sources: [ccSource, vsSource, lomSource, sotnSource, fftSource, ctSource, xenogearsSource],
 };
 export default plugin;

@@ -199,3 +199,45 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+-------------------------------------------------------------------------------
+yaz0r/Noah (Xenogears PS1 Re-Implementation Reference)
+Source: https://github.com/yaz0r/Noah (commit d725fe2)
+License: MIT License
+-------------------------------------------------------------------------------
+
+RAM symbol addresses, `sGameState` / `sFieldEntity` / `sFieldScriptEntity` struct layouts,
+hidden LBA 0x18/0x28 filesystem & LZSS compression specifications, and 3D walkmesh / field
+opcode / worldmap exit binary formats in:
+- `plugin/xenogears/addresses.ts`
+- `plugin/xenogears/assets.ts`
+- `plugin/xenogears/icons.ts`
+- `plugin/xenogears/items.ts`
+- `plugin/xenogears/map.ts`
+- `plugin/xenogears/places.ts`
+- `plugin/xenogears/source.ts`
+- `plugin/xenogears/walkmesh.ts`
+were derived from https://github.com/yaz0r/Noah (commit d725fe2). Non-MIT third-party debug
+strings (`NoahLib/field/fieldDebugger/fieldNames.cpp`) were excluded.
+
+MIT License
+
+Copyright (c) 2024 Noah authors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

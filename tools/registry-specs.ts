@@ -12,6 +12,7 @@ import { CT_REGISTRY_LOCATIONS } from '../plugin/chrono-trigger/places.ts';
 import { FFT_REGISTRY_LOCATIONS } from '../plugin/final-fantasy-tactics/places.ts';
 import { LOM_REGISTRY_LOCATIONS } from '../plugin/legend-of-mana/places.ts';
 import { VS_REGISTRY_LOCATIONS } from '../plugin/vagrant-story/places.ts';
+import { XG_REGISTRY_LOCATIONS } from '../plugin/xenogears/places.ts';
 
 type Locations = Record<string, { name: string }>;
 
@@ -55,6 +56,12 @@ const SPECS = [
         title: 'Chrono Trigger',
         capabilities: ['location', 'map_2d', 'inventory', 'objectives', 'stats', 'chat_chips'],
         locations: named(CT_REGISTRY_LOCATIONS),
+    },
+    {
+        id: 'xenogears',
+        title: 'Xenogears',
+        capabilities: ['location', 'map_2d', 'inventory', 'objectives', 'stats', 'chat_chips'],
+        locations: named(XG_REGISTRY_LOCATIONS),
     },
 ];
 

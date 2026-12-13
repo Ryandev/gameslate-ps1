@@ -11,6 +11,8 @@ import { lomExtractor } from './legend-of-mana/assets.js';
 import { LOM_GAME_ID } from './legend-of-mana/source.js';
 import { vsExtractor } from './vagrant-story/assets.js';
 import { VS_GAME_ID } from './vagrant-story/source.js';
+import { xgExtractor } from './xenogears/assets.js';
+import { XG_GAME_ID } from './xenogears/source.js';
 
 const assets: PluginAssetsModule = {
     id: 'ps1',
@@ -21,6 +23,7 @@ const assets: PluginAssetsModule = {
         [SOTN_GAME_ID, sotnExtractor],
         [FFT_GAME_ID, fftExtractor],
         [CT_GAME_ID, ctExtractor],
+        [XG_GAME_ID, xgExtractor],
     ]),
 };
 export default assets;

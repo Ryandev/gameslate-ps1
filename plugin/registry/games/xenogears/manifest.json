@@ -1,0 +1,116 @@
+{
+  "schemaVersion": 1,
+  "gameId": "xenogears",
+  "requiresStateSchema": 2,
+  "title": "Xenogears",
+  "capabilities": [
+    "location",
+    "map_2d",
+    "inventory",
+    "objectives",
+    "stats",
+    "chat_chips"
+  ],
+  "locations": {
+    "ignis-world-map": {
+      "name": "World of Xenogears"
+    },
+    "lahan-village": {
+      "name": "Lahan Village & Fei's House"
+    },
+    "mountain-path": {
+      "name": "Mountain Path"
+    },
+    "citans-house": {
+      "name": "Citan's House & Workshop"
+    },
+    "blackmoon-forest": {
+      "name": "Blackmoon Forest"
+    },
+    "dazil-desert": {
+      "name": "Dazil, Aveh Desert & Duneman Isle"
+    },
+    "stalactite-cave": {
+      "name": "Stalactite Cave"
+    },
+    "pirates-lair": {
+      "name": "Bart's Lair"
+    },
+    "nisan-sanctuary": {
+      "name": "Nisan & Road to Nisan"
+    },
+    "bledavik-aveh": {
+      "name": "Bledavik & Fatima Castle"
+    },
+    "kislev-border": {
+      "name": "Aveh-Kislev Border & Mountain Fleet"
+    },
+    "nortune-kislev": {
+      "name": "Nortune (Kislev Capital)"
+    },
+    "nortune-sewers": {
+      "name": "Nortune D-Block Sewers"
+    },
+    "gear-dock-goliath": {
+      "name": "Kislev Gear Dock & Goliath Factory"
+    },
+    "yggdrasil": {
+      "name": "Sand Cruiser Yggdrasil"
+    },
+    "thames-aquvy": {
+      "name": "Thames (Sea Supply Ship)"
+    },
+    "ethos-orphanage": {
+      "name": "Orphanage & Reaper's Ship"
+    },
+    "ethos-hq": {
+      "name": "The 'Ethos' H.Q."
+    },
+    "zeboim-dig-site": {
+      "name": "'Ethos' Dig Site & Zeboim Lighthouse"
+    },
+    "babel-tower": {
+      "name": "Babel Tower"
+    },
+    "shevat": {
+      "name": "Sky City Shevat"
+    },
+    "ft-jasper": {
+      "name": "Nisan Mausoleum & Ft. Jasper"
+    },
+    "sargasso-gate-caves": {
+      "name": "Hermit's Hole, Sargasso & Gate Caves"
+    },
+    "solaris-etrenank": {
+      "name": "Etrenank (Solaris Capital)"
+    },
+    "soylent-krelian-lab": {
+      "name": "Soylent System & Krelian's Lab"
+    },
+    "tauras-house-mahanon": {
+      "name": "Taura's House & Mahanon"
+    },
+    "anima-dungeon-1": {
+      "name": "Anima Relic 1"
+    },
+    "anima-dungeon-2": {
+      "name": "Anima Relic 2"
+    },
+    "golgoda-merkava": {
+      "name": "Golgoda, Point Bethlehem & Merkava"
+    },
+    "snowfield-hideout": {
+      "name": "Snowfield Hideout & Mass Driver"
+    },
+    "deus": {
+      "name": "Deus"
+    },
+    "scenario-chambers": {
+      "name": "Scenario & Debug Chambers"
+    },
+    "menus": {
+      "name": "Menus"
+    }
+  },
+  "items": {}
+}
