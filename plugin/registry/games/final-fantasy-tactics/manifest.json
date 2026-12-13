@@ -1,0 +1,155 @@
+{
+  "schemaVersion": 1,
+  "gameId": "final-fantasy-tactics",
+  "requiresStateSchema": 2,
+  "title": "Final Fantasy Tactics",
+  "capabilities": [
+    "location",
+    "map_2d",
+    "inventory",
+    "objectives",
+    "stats",
+    "chat_chips"
+  ],
+  "locations": {
+    "ivalice-world-map": {
+      "name": "Ivalice World Map"
+    },
+    "ivalice-interlude": {
+      "name": "Ivalice Interiors & Tutorials"
+    },
+    "lesalia-imperial-capital": {
+      "name": "Lesalia Imperial Capital"
+    },
+    "riovanes-castle": {
+      "name": "Riovanes Castle"
+    },
+    "igros-castle": {
+      "name": "Igros Castle"
+    },
+    "lionel-castle": {
+      "name": "Lionel Castle"
+    },
+    "limberry-castle": {
+      "name": "Limberry Castle"
+    },
+    "zeltennia-castle": {
+      "name": "Zeltennia Castle"
+    },
+    "magic-city-gariland": {
+      "name": "Magic City Gariland"
+    },
+    "yardow-fort-city": {
+      "name": "Yardow Fort City"
+    },
+    "goland-coal-city": {
+      "name": "Goland Coal City"
+    },
+    "dorter-trade-city": {
+      "name": "Dorter Trade City"
+    },
+    "zaland-fort-city": {
+      "name": "Zaland Fort City"
+    },
+    "goug-machine-city": {
+      "name": "Goug Machine City"
+    },
+    "warjilis-trade-city": {
+      "name": "Warjilis Trade City"
+    },
+    "bervenia-free-city": {
+      "name": "Bervenia Free City"
+    },
+    "zarghidas-trade-city": {
+      "name": "Zarghidas Trade City"
+    },
+    "fort-zeakden": {
+      "name": "Fort Zeakden"
+    },
+    "murond-holy-place": {
+      "name": "Murond Holy Place"
+    },
+    "thieves-fort": {
+      "name": "Thieves Fort"
+    },
+    "orbonne-monastery": {
+      "name": "Orbonne Monastery"
+    },
+    "golgorand-execution-site": {
+      "name": "Golgorand Execution Site"
+    },
+    "murond-death-city": {
+      "name": "Murond Death City"
+    },
+    "bethla-garrison": {
+      "name": "Bethla Garrison"
+    },
+    "deep-dungeon": {
+      "name": "Deep Dungeon"
+    },
+    "nelveska-temple": {
+      "name": "Nelveska Temple"
+    },
+    "mandalia-plains": {
+      "name": "Mandalia Plains"
+    },
+    "fovoham-plains": {
+      "name": "Fovoham Plains"
+    },
+    "sweegy-woods": {
+      "name": "Sweegy Woods"
+    },
+    "bervenia-volcano": {
+      "name": "Bervenia Volcano"
+    },
+    "zeklaus-desert": {
+      "name": "Zeklaus Desert"
+    },
+    "lenalia-plateau": {
+      "name": "Lenalia Plateau"
+    },
+    "zigolis-swamp": {
+      "name": "Zigolis Swamp"
+    },
+    "yuguo-woods": {
+      "name": "Yuguo Woods"
+    },
+    "araguay-woods": {
+      "name": "Araguay Woods"
+    },
+    "grog-hill": {
+      "name": "Grog Hill"
+    },
+    "bed-desert": {
+      "name": "Bed Desert"
+    },
+    "zirekile-falls": {
+      "name": "Zirekile Falls"
+    },
+    "dolbodar-swamp": {
+      "name": "Dolbodar Swamp"
+    },
+    "bariaus-hill": {
+      "name": "Bariaus Hill"
+    },
+    "doguola-pass": {
+      "name": "Doguola Pass"
+    },
+    "bariaus-valley": {
+      "name": "Bariaus Valley"
+    },
+    "finath-river": {
+      "name": "Finath River"
+    },
+    "poeskas-lake": {
+      "name": "Poeskas Lake"
+    },
+    "germinas-peak": {
+      "name": "Germinas Peak"
+    },
+    "menus": {
+      "name": "Menus"
+    }
+  },
+  "items": {}
+}

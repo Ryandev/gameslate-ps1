@@ -8,6 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { SOTN_REGISTRY_LOCATIONS } from '../plugin/castlevania-sotn/places.ts';
 import { CC_REGISTRY_LOCATIONS } from '../plugin/chrono-cross/places.ts';
+import { FFT_REGISTRY_LOCATIONS } from '../plugin/final-fantasy-tactics/places.ts';
 import { LOM_REGISTRY_LOCATIONS } from '../plugin/legend-of-mana/places.ts';
 import { VS_REGISTRY_LOCATIONS } from '../plugin/vagrant-story/places.ts';
 
@@ -41,6 +42,12 @@ const SPECS = [
         title: 'Castlevania: Symphony of the Night',
         capabilities: ['location', 'map_2d', 'inventory', 'objectives', 'stats', 'chat_chips'],
         locations: named(SOTN_REGISTRY_LOCATIONS),
+    },
+    {
+        id: 'final-fantasy-tactics',
+        title: 'Final Fantasy Tactics',
+        capabilities: ['location', 'map_2d', 'inventory', 'objectives', 'stats', 'chat_chips'],
+        locations: named(FFT_REGISTRY_LOCATIONS),
     },
 ];
 

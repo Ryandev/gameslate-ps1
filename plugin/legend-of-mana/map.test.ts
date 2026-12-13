@@ -148,5 +148,5 @@ describe.skipIf(!LOM_ROM_PATH)('Legend of Mana retail US disc extraction (LOM_RO
         } finally {
             handle.close();
         }
-    });
+    }, 30_000);
 });

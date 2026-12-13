@@ -1,0 +1,855 @@
+import type { EnemyActor, GameState, NpcActor } from '@gameslate/sdk';
+import { seqlockSample, type GameMemory, type GamePlugin } from '@gameslate/sdk/plugin';
+import {
+    FFT_ADDR_BATTLE_COMPANION_STATE,
+    FFT_ADDR_BATTLE_DEPLOY_FINISHED,
+    FFT_ADDR_BATTLE_DEPLOY_SKIPPED,
+    FFT_ADDR_BATTLE_INIT_STEP,
+    FFT_ADDR_BATTLE_MAP_ID,
+    FFT_ADDR_BATTLE_STATE,
+    FFT_ADDR_BATTLE_STATUS_OPEN,
+    FFT_ADDR_BATTLE_UNITS,
+    FFT_ADDR_CASUALTIES_COUNT,
+    FFT_ADDR_CD_DEST,
+    FFT_ADDR_CD_STATE,
+    FFT_ADDR_CURRENT_EVENT,
+    FFT_ADDR_DAY,
+    FFT_ADDR_DEPLOY_SQUAD_COUNT,
+    FFT_ADDR_EXE_BASE,
+    FFT_ADDR_GIL,
+    FFT_ADDR_INJURED_COUNT,
+    FFT_ADDR_ITEM_QUANTITIES,
+    FFT_ADDR_MONTH,
+    FFT_ADDR_OPEN_DEPTH,
+    FFT_ADDR_OPEN_HANDLERS,
+    FFT_ADDR_OVERLAY_COMPANION,
+    FFT_ADDR_OVERLAY_MAIN,
+    FFT_ADDR_OVERLAY_WORLD,
+    FFT_ADDR_PARTY_UNITS,
+    FFT_ADDR_PLAYTIME_FRAMES,
+    FFT_ADDR_SCENARIO_FINISH_OPS,
+    FFT_ADDR_SCRIPT_MAP_ID,
+    FFT_ADDR_STORY_PROGRESS,
+    FFT_ADDR_TERRAIN_WIDTH,
+    FFT_ADDR_TREASURE_BITS,
+    FFT_ADDR_UNEXPLORED_LANDS,
+    FFT_ADDR_WLD_MENU_DEPTH,
+    FFT_ADDR_WLD_MENU_TYPES,
+    FFT_ADDR_WLD_SELECTED_LOC,
+    FFT_ADDR_WLD_TRAVEL,
+    FFT_ADDR_WORLD_FORMATION_ACTIVE,
+    FFT_ADDR_WORLD_LOCATION,
+    FFT_ADDR_WORLD_MAP_FLAGS,
+    FFT_ADDR_WORLD_SCREEN_REQ,
+    FFT_ADDR_WORLD_SHOP_STEP,
+    FFT_BATTLE_UNIT,
+    FFT_BATTLE_UNIT_SLOTS,
+    FFT_BATTLE_UNIT_STRIDE,
+    FFT_COMPANION_ATTACK_MAGIC_4,
+    FFT_COMPANION_OPTION_MAGIC,
+    FFT_EXE_MAGIC_0,
+    FFT_EXE_MAGIC_1,
+    FFT_GAME_ID,
+    FFT_ITEM_TABLE_COUNT,
+    FFT_OVERLAY_BATTLE_MAGIC,
+    FFT_OVERLAY_OPEN_MAGIC,
+    FFT_OVERLAY_WLDCORE_MAGIC,
+    FFT_OVERLAY_WORLD_MAGIC,
+    FFT_PARTY_REGULAR_SLOTS,
+    FFT_PARTY_SLOTS,
+    FFT_PARTY_STRIDE,
+    FFT_PARTY_UNIT,
+    FFT_US_BUILD,
+} from './addresses.js';
+import {
+    FFT_GENERIC_JOBS,
+    FFT_JOB_NAMES,
+    FFT_LEGENDARY_ARMS,
+    FFT_SCRIPTURES_AND_NOVELS,
+    FFT_ZODIAC_SIGNS,
+    FFT_ZODIAC_STONES,
+} from './items.js';
+import { fftFacingToHeadingDeg, fftGridTileToWorld, fftWorldCoordsToVec3 } from './map.js';
+import {
+    FFT_WORLD_MAP_LOCATION_ID,
+    fftLocationForBattleMap,
+    fftNodeForWorldId,
+} from './places.js';
+import { decodeFftText } from './terrain.js';
+
+export { FFT_GAME_ID } from './addresses.js';
+
+const WLD_IN_STAGE_MENU_TYPES = new Set([0, 2, 3, 4, 35, 50, 53, 54]);
+
+export interface FftRawBattleActor {
+    readonly slot: number;
+    readonly isPlayerLeader: boolean;
+    readonly allegiance: 'ally' | 'enemy' | 'crystal' | 'chest';
+    readonly name: string;
+    readonly jobName: string;
+    readonly hp: number;
+    readonly maxHp: number;
+    readonly mp: number;
+    readonly maxMp: number;
+    readonly ct: number;
+    readonly level: number;
+    readonly brave: number;
+    readonly faith: number;
+    readonly pa: number;
+    readonly ma: number;
+    readonly speed: number;
+    readonly gridX: number;
+    readonly gridY: number;
+    readonly facing: number;
+    readonly hasTurn: boolean;
+}
+
+export interface FftRaw {
+    readonly exeMagic0: number;
+    readonly exeMagic1: number;
+    readonly cdState: number;
+    readonly cdDest: number;
+    readonly mainOverlayMagic: number;
+    readonly worldOverlayMagic: number;
+    readonly companionMagic0: number;
+    readonly companionMagic4: number;
+    readonly openHandler: number;
+    readonly worldMapFlags: number;
+    readonly wldMenuType: number;
+    readonly wldSelectedLoc: number;
+    readonly travelActive: boolean;
+    readonly travelX: number;
+    readonly travelY: number;
+    readonly worldFormationActive: number;
+    readonly worldScreenReq: number;
+    readonly worldShopStep: number;
+    readonly battleInitStep: number;
+    readonly battleState: number;
+    readonly battleDeploySkipped: number;
+    readonly battleDeployFinished: number;
+    readonly battleCompanionState: number;
+    readonly battleStatusOpen: number;
+    readonly battleMapId: number;
+    readonly terrainWidth: number;
+    readonly terrainDepth: number;
+    readonly scenarioFinishOp: number;
+    readonly currentEvent: number;
+    readonly deploySquadCount: number;
+    readonly gil: number;
+    readonly month: number;
+    readonly day: number;
+    readonly worldLocationId: number;
+    readonly scriptMapId: number;
+    readonly injuredCount: number;
+    readonly casualtiesCount: number;
+    readonly storyProgress: number;
+    readonly playtimeMs: number;
+    readonly treasureBytes: readonly number[];
+    readonly unexploredLandsMask: number;
+    readonly ramzaSpriteSet: number;
+    readonly ramzaName: string;
+    readonly ramzaJobId: number;
+    readonly ramzaZodiac: number;
+    readonly ramzaLevel: number;
+    readonly ramzaExp: number;
+    readonly ramzaBrave: number;
+    readonly ramzaFaith: number;
+    readonly ramzaUnlockedJobs24: number;
+    readonly partyCount: number;
+    readonly guestCount: number;
+    readonly highestPartyLevel: number;
+    readonly ownedItemIds: ReadonlySet<number>;
+    readonly battleUnits: readonly FftRawBattleActor[];
+}
+
+const addr = (guest: number): bigint => BigInt(guest >>> 0);
+
+export function fftChapterForProgress(
+    storyProgress: number,
+    ramzaSpriteSet: number,
+    currentEvent: number,
+): number {
+    if (storyProgress <= 14) return currentEvent > 0 && currentEvent < 8 && storyProgress === 0 ? 1 : 1;
+    if (storyProgress <= 30) return 2;
+    if (storyProgress <= 40 || (storyProgress === 41 && ramzaSpriteSet !== 3)) return 3;
+    return 4;
+}
+
+export function fftHasTreasure(treasureBytes: readonly number[], treasureIndex: number): boolean {
+    const byteOffset = (treasureIndex + 1) >>> 3;
+    const bitMask = 1 << ((treasureIndex + 1) & 7);
+    return ((treasureBytes[byteOffset] ?? 0) & bitMask) !== 0;
+}
+
+function popcount16(x: number): number {
+    let v = x & 0xffff;
+    let c = 0;
+    while (v !== 0) {
+        c += v & 1;
+        v >>>= 1;
+    }
+    return c;
+}
+
+export function fftState(raw: FftRaw, asOf: number): GameState {
+    /* 1. BIOS / Boot Logos / Active CD Overlay Transfer */
+    const loadingMainOverlay =
+        raw.cdState !== 0 &&
+        (raw.cdDest === FFT_ADDR_OVERLAY_MAIN || raw.cdDest === FFT_ADDR_OVERLAY_WORLD);
+    const knownMainOverlay =
+        raw.mainOverlayMagic === FFT_OVERLAY_OPEN_MAGIC ||
+        raw.mainOverlayMagic === FFT_OVERLAY_WLDCORE_MAGIC ||
+        raw.mainOverlayMagic === FFT_OVERLAY_BATTLE_MAGIC;
+
+    if (
+        raw.exeMagic0 !== FFT_EXE_MAGIC_0 ||
+        raw.exeMagic1 !== FFT_EXE_MAGIC_1 ||
+        loadingMainOverlay ||
+        !knownMainOverlay
+    ) {
+        return {
+            phase: 'loading',
+            provenance: { source: 'ram', asOf },
+            locationId: 'menus',
+            position: null,
+            objectives: {},
+            flags: {},
+            counters: {},
+        };
+    }
+
+    /* 2. `OPEN/OPEN.BIN`: Opening FMVs, Title Screen, Birthday/Name Setup, Ending Credits */
+    if (raw.mainOverlayMagic === FFT_OVERLAY_OPEN_MAGIC) {
+        const isEnding = raw.openHandler === 9 || raw.openHandler === 10;
+        return {
+            phase: isEnding ? 'cutscene' : 'title',
+            provenance: { source: 'ram', asOf },
+            locationId: 'menus',
+            position: null,
+            objectives: {},
+            flags: {},
+            counters: {},
+        };
+    }
+
+    /* Build shared persistent campaign counters, inventory & flags */
+    const chapter = fftChapterForProgress(
+        raw.storyProgress,
+        raw.ramzaSpriteSet,
+        raw.currentEvent,
+    );
+    const inventory: string[] = [];
+    const flags: Record<string, boolean> = {};
+
+    let zodiacStonesHeld = 0;
+    for (const stone of FFT_ZODIAC_STONES) {
+        const held = fftHasTreasure(raw.treasureBytes, stone.treasureIndex);
+        flags[`held_${stone.id}`] = held;
+        if (held) {
+            inventory.push(stone.id);
+            zodiacStonesHeld++;
+        }
+    }
+
+    let scripturesAndNovelsHeld = 0;
+    for (const doc of FFT_SCRIPTURES_AND_NOVELS) {
+        const held = fftHasTreasure(raw.treasureBytes, doc.treasureIndex);
+        flags[`held_${doc.id}`] = held;
+        if (held) {
+            inventory.push(doc.id);
+            scripturesAndNovelsHeld++;
+        }
+    }
+
+    let rareTreasuresHeld = 0;
+    for (let t = 0; t <= 30; t++) {
+        if (t >= 17 && t <= 20) continue; // sound novels counted above
+        if (fftHasTreasure(raw.treasureBytes, t)) rareTreasuresHeld++;
+    }
+
+    for (const arm of FFT_LEGENDARY_ARMS) {
+        if (raw.ownedItemIds.has(arm.itemId)) {
+            inventory.push(arm.id);
+        }
+    }
+
+    let unlockedJobsCount = 0;
+    for (const job of FFT_GENERIC_JOBS) {
+        const unlocked =
+            job.careerSlot <= 1 ||
+            ((raw.ramzaUnlockedJobs24 >>> (23 - job.careerSlot)) & 1) !== 0;
+        flags[`job_${job.careerSlot}`] = unlocked;
+        if (unlocked) unlockedJobsCount++;
+    }
+
+    const unexploredLandsFound = popcount16(raw.unexploredLandsMask);
+    const counters: Record<string, number> = {
+        chapter,
+        storyProgress: Math.max(0, raw.storyProgress),
+        ramzaLevel: Math.max(1, raw.ramzaLevel),
+        ramzaExp: Math.max(0, raw.ramzaExp),
+        ramzaBrave: Math.max(0, raw.ramzaBrave),
+        ramzaFaith: Math.max(0, raw.ramzaFaith),
+        partySize: Math.max(1, raw.partyCount),
+        guestsInCompany: Math.max(0, raw.guestCount),
+        highestLevel: Math.max(1, raw.highestPartyLevel),
+        unlockedJobs: unlockedJobsCount,
+        zodiacStones: zodiacStonesHeld,
+        scripturesAndNovels: scripturesAndNovelsHeld,
+        rareTreasures: rareTreasuresHeld,
+        unexploredLands: unexploredLandsFound,
+        gil: Math.max(0, raw.gil),
+        injured: Math.max(0, raw.injuredCount),
+        casualties: Math.max(0, raw.casualtiesCount),
+        playtimeMs: Math.max(0, raw.playtimeMs),
+    };
+
+    /* 3. `WORLD/WLDCORE.BIN`: Ivalice World Map, Formation, Towns, Shops, Brave Story */
+    if (raw.mainOverlayMagic === FFT_OVERLAY_WLDCORE_MAGIC) {
+        if ((raw.worldMapFlags & 1) === 0) {
+            return {
+                phase: 'loading',
+                provenance: { source: 'ram', asOf },
+                locationId: FFT_WORLD_MAP_LOCATION_ID,
+                position: null,
+                inventory,
+                objectives: {},
+                flags,
+                counters,
+            };
+        }
+
+        const worldOverlayLoaded = raw.worldOverlayMagic === FFT_OVERLAY_WORLD_MAGIC;
+        const inWorldSubmenu =
+            (worldOverlayLoaded &&
+                (raw.worldFormationActive !== 0 ||
+                    raw.worldScreenReq !== 0 ||
+                    raw.worldShopStep >= 0)) ||
+            !WLD_IN_STAGE_MENU_TYPES.has(raw.wldMenuType);
+
+        const activeNodeId =
+            raw.wldSelectedLoc >= 1 && raw.wldSelectedLoc <= 43
+                ? raw.wldSelectedLoc - 1
+                : raw.worldLocationId;
+        const node = fftNodeForWorldId(activeNodeId) ?? fftNodeForWorldId(raw.worldLocationId);
+        const [wx, wy, wz] = raw.travelActive
+            ? fftWorldCoordsToVec3(raw.travelX, raw.travelY)
+            : node
+              ? fftWorldCoordsToVec3(node.worldX, node.worldY)
+              : [0, 0, 0];
+
+        flags.onWorldMap = true;
+        flags.inTacticalBattle = false;
+
+        return {
+            phase: inWorldSubmenu ? 'paused' : 'in_stage',
+            provenance: { source: 'ram', asOf },
+            locationId: FFT_WORLD_MAP_LOCATION_ID,
+            position: { x: wx, y: wy, z: wz, headingDeg: 0 },
+            enemies: [],
+            npcs: [],
+            inventory,
+            objectives: {},
+            flags,
+            counters,
+        };
+    }
+
+    /* 4. `BATTLE.BIN`: Deployment, Tactical Combat, Event Scenes, In-Battle Menus & Game Over */
+    const effectiveMapId = raw.battleMapId > 0 ? raw.battleMapId : raw.scriptMapId;
+    const locationId = fftLocationForBattleMap(effectiveMapId, raw.worldLocationId);
+
+    if (raw.battleInitStep < 13) {
+        const onDeploymentScreen =
+            raw.battleDeploySkipped === 0 &&
+            raw.battleDeployFinished === 0 &&
+            raw.companionMagic4 === FFT_COMPANION_ATTACK_MAGIC_4;
+        flags.onDeployment = onDeploymentScreen;
+        return {
+            phase: onDeploymentScreen ? 'paused' : 'loading',
+            provenance: { source: 'ram', asOf },
+            locationId,
+            position: null,
+            inventory,
+            objectives: {},
+            flags,
+            counters,
+        };
+    }
+
+    const isGameOver =
+        raw.battleState === 52 &&
+        raw.currentEvent !== 0x12c &&
+        (raw.currentEvent === 0x190 ||
+            raw.currentEvent === 0x194 ||
+            (raw.scenarioFinishOp >>> 8) === 0x82);
+
+    const isBattleMenu =
+        (raw.battleCompanionState >= 2 && raw.battleCompanionState <= 5) ||
+        raw.battleStatusOpen !== 0 ||
+        (raw.companionMagic0 === FFT_COMPANION_OPTION_MAGIC &&
+            (raw.battleState === 8 || raw.battleState === 10));
+
+    let phase: GameState['phase'] = 'in_stage';
+    if (isGameOver) {
+        phase = 'cutscene';
+        flags.gameOver = true;
+    } else if (raw.battleState === 52) {
+        phase = 'cutscene';
+    } else if (isBattleMenu) {
+        phase = 'paused';
+    }
+
+    const enemies: EnemyActor[] = [];
+    const npcs: NpcActor[] = [];
+    let leader: FftRawBattleActor | undefined;
+    let alliesDeployed = 0;
+
+    for (const unit of raw.battleUnits) {
+        if (unit.isPlayerLeader && !leader) {
+            leader = unit;
+        }
+        const [ux, uy, uz] = fftGridTileToWorld(unit.gridX, unit.gridY);
+        const headingDeg = fftFacingToHeadingDeg(unit.facing);
+        if (unit.allegiance === 'enemy') {
+            enemies.push({
+                id: `bunit_${unit.slot}`,
+                label: `${unit.name} (${unit.jobName} ${unit.hp}/${unit.maxHp})`,
+                x: ux,
+                y: uy,
+                z: uz,
+                headingDeg,
+                roomId: effectiveMapId,
+            });
+        } else if (unit.allegiance === 'crystal' || unit.allegiance === 'chest') {
+            npcs.push({
+                id: `bdrop_${unit.slot}`,
+                label: unit.allegiance === 'crystal' ? 'Unit Crystal' : 'Battle Treasure Chest',
+                x: ux,
+                y: uy,
+                z: uz,
+                roomId: effectiveMapId,
+            });
+        } else {
+            alliesDeployed++;
+            if (unit !== leader) {
+                npcs.push({
+                    id: `bally_${unit.slot}`,
+                    label: `${unit.name} (${unit.jobName} ${unit.hp}/${unit.maxHp})`,
+                    x: ux,
+                    y: uy,
+                    z: uz,
+                    headingDeg,
+                    roomId: effectiveMapId,
+                });
+            }
+        }
+    }
+
+    if (!leader) {
+        leader = raw.battleUnits.find(u => u.allegiance === 'ally');
+    }
+
+    let position: GameState['position'] = null;
+    if (leader && raw.terrainWidth > 0 && raw.terrainDepth > 0) {
+        const [lx, ly, lz] = fftGridTileToWorld(leader.gridX, leader.gridY);
+        position = {
+            x: lx,
+            y: ly,
+            z: lz,
+            headingDeg: fftFacingToHeadingDeg(leader.facing),
+            roomId: effectiveMapId,
+        };
+        counters.hp = leader.hp;
+        counters.maxHp = Math.max(1, leader.maxHp);
+        counters.mp = leader.mp;
+        counters.maxMp = Math.max(1, leader.maxMp);
+        counters.ct = Math.min(100, leader.ct);
+        counters.pa = leader.pa;
+        counters.ma = leader.ma;
+        counters.speed = leader.speed;
+        counters.ramzaBrave = leader.brave;
+        counters.ramzaFaith = leader.faith;
+        counters.ramzaLevel = Math.max(1, leader.level);
+    }
+
+    counters.alliesDeployed = alliesDeployed;
+    counters.enemiesRemaining = enemies.length;
+    flags.onWorldMap = false;
+    flags.inTacticalBattle = phase === 'in_stage' && (enemies.length > 0 || raw.deploySquadCount > 0);
+
+    return {
+        phase,
+        provenance: { source: 'ram', asOf },
+        locationId,
+        position,
+        enemies,
+        npcs,
+        inventory,
+        objectives: {},
+        flags,
+        counters,
+    };
+}
+
+export function readFftRaw(memory: GameMemory): FftRaw | null {
+    const readFrame = (): number | null => {
+        const b = memory.read(addr(FFT_ADDR_PLAYTIME_FRAMES), 4);
+        return b ? b.readInt32LE(0) : null;
+    };
+
+    const sampled = seqlockSample(readFrame, () => {
+        const exeBuf = memory.read(addr(FFT_ADDR_EXE_BASE), 8);
+        const playtimeBuf = memory.read(addr(FFT_ADDR_PLAYTIME_FRAMES), 16);
+        const wldFlagsBuf = memory.read(addr(FFT_ADDR_WORLD_MAP_FLAGS), 4);
+        const cdBuf = memory.read(addr(FFT_ADDR_CD_STATE), 0x20);
+        const mainOvlBuf = memory.read(addr(FFT_ADDR_OVERLAY_MAIN), 4);
+        const worldOvlBuf = memory.read(addr(FFT_ADDR_OVERLAY_WORLD), 4);
+        const compOvlBuf = memory.read(addr(FFT_ADDR_OVERLAY_COMPANION), 8);
+        const scriptBuf = memory.read(addr(FFT_ADDR_CURRENT_EVENT), 0x210);
+        const partyBuf = memory.read(addr(FFT_ADDR_PARTY_UNITS), FFT_PARTY_SLOTS * FFT_PARTY_STRIDE);
+        const itemsBuf = memory.read(addr(FFT_ADDR_ITEM_QUANTITIES), FFT_ITEM_TABLE_COUNT);
+
+        if (
+            !exeBuf ||
+            !playtimeBuf ||
+            !wldFlagsBuf ||
+            !cdBuf ||
+            !mainOvlBuf ||
+            !worldOvlBuf ||
+            !compOvlBuf ||
+            !scriptBuf ||
+            !partyBuf ||
+            !itemsBuf
+        ) {
+            return null;
+        }
+
+        const exeMagic0 = exeBuf.readUInt32LE(0);
+        const exeMagic1 = exeBuf.readUInt32LE(4);
+        const cdState = cdBuf.readInt32LE(0);
+        const cdDest = cdBuf.readUInt32LE(FFT_ADDR_CD_DEST - FFT_ADDR_CD_STATE);
+        const mainOverlayMagic = mainOvlBuf.readUInt32LE(0);
+        const worldOverlayMagic = worldOvlBuf.readUInt32LE(0);
+        const companionMagic0 = compOvlBuf.readUInt32LE(0);
+        const companionMagic4 = compOvlBuf.readUInt32LE(4);
+
+        const sOff = (target: number): number => target - FFT_ADDR_CURRENT_EVENT;
+        const currentEvent = scriptBuf.readInt32LE(0);
+        const gil = scriptBuf.readInt32LE(sOff(FFT_ADDR_GIL));
+        const month = scriptBuf.readInt32LE(sOff(FFT_ADDR_MONTH));
+        const day = scriptBuf.readInt32LE(sOff(FFT_ADDR_DAY));
+        const worldLocationId = scriptBuf.readInt32LE(sOff(FFT_ADDR_WORLD_LOCATION));
+        const scriptMapId = scriptBuf.readInt32LE(sOff(FFT_ADDR_SCRIPT_MAP_ID));
+        const deploySquadCount = scriptBuf.readInt32LE(sOff(FFT_ADDR_DEPLOY_SQUAD_COUNT));
+        const injuredCount = scriptBuf.readInt32LE(sOff(FFT_ADDR_INJURED_COUNT));
+        const casualtiesCount = scriptBuf.readInt32LE(sOff(FFT_ADDR_CASUALTIES_COUNT));
+        const storyProgress = scriptBuf.readInt32LE(sOff(FFT_ADDR_STORY_PROGRESS));
+
+        const treasureBytes: number[] = [];
+        for (let i = 0; i < 6; i++) {
+            treasureBytes.push(scriptBuf.readUInt8(sOff(FFT_ADDR_TREASURE_BITS) + i));
+        }
+        const unexploredLandsMask = scriptBuf.readUInt16LE(sOff(FFT_ADDR_UNEXPLORED_LANDS));
+
+        const frames = Math.max(0, playtimeBuf.readInt32LE(0));
+        const secs = Math.max(0, playtimeBuf.readInt32LE(4));
+        const mins = Math.max(0, playtimeBuf.readInt32LE(8));
+        const hours = Math.max(0, playtimeBuf.readInt32LE(12));
+        const playtimeMs =
+            ((hours * 3600 + mins * 60 + secs) * 1000) + Math.round((frames * 1000) / 60);
+
+        /* Owned items across stock (`0x800596e0`) + equipped gear on all 20 party/guest slots */
+        const ownedItemIds = new Set<number>();
+        for (let id = 1; id < 254; id++) {
+            if (itemsBuf.readUInt8(id) > 0) ownedItemIds.add(id);
+        }
+
+        let partyCount = 0;
+        let guestCount = 0;
+        let highestPartyLevel = 1;
+        for (let slot = 0; slot < FFT_PARTY_SLOTS; slot++) {
+            const base = slot * FFT_PARTY_STRIDE;
+            const spriteSet = partyBuf.readUInt8(base + FFT_PARTY_UNIT.spriteSet);
+            const partyId = partyBuf.readUInt8(base + FFT_PARTY_UNIT.partyId);
+            if (spriteSet === 0 || partyId === 0xff) continue;
+            const lv = partyBuf.readUInt8(base + FFT_PARTY_UNIT.level);
+            if (slot < FFT_PARTY_REGULAR_SLOTS) {
+                partyCount++;
+                if (lv > highestPartyLevel) highestPartyLevel = lv;
+            } else {
+                guestCount++;
+            }
+            for (let eq = 0; eq < 7; eq++) {
+                const eqId = partyBuf.readUInt8(base + FFT_PARTY_UNIT.equipment + eq);
+                if (eqId > 0 && eqId < 254) ownedItemIds.add(eqId);
+            }
+        }
+
+        /* Slot 0 is always Ramza Beoulve */
+        const ramzaSpriteSet = partyBuf.readUInt8(FFT_PARTY_UNIT.spriteSet);
+        const ramzaJobId = partyBuf.readUInt8(FFT_PARTY_UNIT.jobId);
+        const ramzaZodiac = partyBuf.readUInt8(FFT_PARTY_UNIT.zodiacByte) >>> 4;
+        const ramzaExp = partyBuf.readUInt8(FFT_PARTY_UNIT.exp);
+        const ramzaLevel = Math.max(1, partyBuf.readUInt8(FFT_PARTY_UNIT.level));
+        const ramzaBrave = partyBuf.readUInt8(FFT_PARTY_UNIT.brave);
+        const ramzaFaith = partyBuf.readUInt8(FFT_PARTY_UNIT.faith);
+        const ramzaUnlockedJobs24 =
+            (partyBuf.readUInt8(FFT_PARTY_UNIT.unlockedJobs) << 16) |
+            (partyBuf.readUInt8(FFT_PARTY_UNIT.unlockedJobs + 1) << 8) |
+            partyBuf.readUInt8(FFT_PARTY_UNIT.unlockedJobs + 2);
+        const nameSlice = new Uint8Array(16);
+        for (let i = 0; i < 16; i++) nameSlice[i] = partyBuf.readUInt8(FFT_PARTY_UNIT.name + i);
+        const ramzaName = decodeFftText(nameSlice) || 'Ramza';
+
+        /* Mode-specific reads */
+        let openHandler = 0;
+        if (mainOverlayMagic === FFT_OVERLAY_OPEN_MAGIC) {
+            const openBuf = memory.read(addr(FFT_ADDR_OPEN_HANDLERS), 0x18);
+            if (openBuf) {
+                const depth = Math.max(
+                    1,
+                    Math.min(4, openBuf.readInt32LE(FFT_ADDR_OPEN_DEPTH - FFT_ADDR_OPEN_HANDLERS)),
+                );
+                openHandler = openBuf.readInt32LE((depth - 1) * 4);
+            }
+        }
+
+        let wldMenuType = 0;
+        let wldSelectedLoc = 0;
+        let travelActive = false;
+        let travelX = 0;
+        let travelY = 0;
+        let worldFormationActive = 0;
+        let worldScreenReq = 0;
+        let worldShopStep = -1;
+
+        if (mainOverlayMagic === FFT_OVERLAY_WLDCORE_MAGIC) {
+            const depthBuf = memory.read(addr(FFT_ADDR_WLD_MENU_DEPTH), 4);
+            const typesBuf = memory.read(addr(FFT_ADDR_WLD_MENU_TYPES), 32);
+            const selBuf = memory.read(addr(FFT_ADDR_WLD_SELECTED_LOC), 4);
+            const travBuf = memory.read(addr(FFT_ADDR_WLD_TRAVEL), 0x88);
+            if (depthBuf && typesBuf) {
+                const d = Math.max(1, Math.min(8, depthBuf.readInt32LE(0)));
+                wldMenuType = typesBuf.readInt32LE((d - 1) * 4);
+            }
+            if (selBuf) wldSelectedLoc = selBuf.readInt32LE(0);
+            if (travBuf) {
+                travelActive = (travBuf.readInt32LE(0) & 1) !== 0;
+                travelX = travBuf.readInt16LE(0x80);
+                travelY = travBuf.readInt16LE(0x82);
+            }
+            if (worldOverlayMagic === FFT_OVERLAY_WORLD_MAGIC) {
+                const reqBuf = memory.read(addr(FFT_ADDR_WORLD_SCREEN_REQ), 2);
+                const formBuf = memory.read(addr(FFT_ADDR_WORLD_FORMATION_ACTIVE), 1);
+                const shopBuf = memory.read(addr(FFT_ADDR_WORLD_SHOP_STEP), 2);
+                if (reqBuf) worldScreenReq = reqBuf.readInt16LE(0);
+                if (formBuf) worldFormationActive = formBuf.readUInt8(0);
+                if (shopBuf) worldShopStep = shopBuf.readInt16LE(0);
+            }
+        }
+
+        let battleInitStep = 0;
+        let battleState = 0;
+        let battleDeploySkipped = 0;
+        let battleDeployFinished = 0;
+        let battleCompanionState = 0;
+        let battleStatusOpen = 0;
+        let battleMapId = 0;
+        let terrainWidth = 0;
+        let terrainDepth = 0;
+        let scenarioFinishOp = 0;
+        const battleUnits: FftRawBattleActor[] = [];
+
+        if (mainOverlayMagic === FFT_OVERLAY_BATTLE_MAGIC) {
+            const bCtrlBuf = memory.read(addr(FFT_ADDR_BATTLE_STATE), 0x28);
+            const tDimBuf = memory.read(addr(FFT_ADDR_TERRAIN_WIDTH), 8);
+            const depFinBuf = memory.read(addr(FFT_ADDR_BATTLE_DEPLOY_FINISHED), 4);
+            const compStBuf = memory.read(addr(FFT_ADDR_BATTLE_COMPANION_STATE), 4);
+            const finishOpBuf = memory.read(
+                addr(FFT_ADDR_SCENARIO_FINISH_OPS + (currentEvent & 0x1ff) * 2),
+                2,
+            );
+            if (bCtrlBuf) {
+                battleState = bCtrlBuf.readInt32LE(0);
+                battleInitStep = bCtrlBuf.readInt32LE(
+                    FFT_ADDR_BATTLE_INIT_STEP - FFT_ADDR_BATTLE_STATE,
+                );
+                battleStatusOpen = bCtrlBuf.readInt32LE(
+                    FFT_ADDR_BATTLE_STATUS_OPEN - FFT_ADDR_BATTLE_STATE,
+                );
+                battleMapId = bCtrlBuf.readInt32LE(FFT_ADDR_BATTLE_MAP_ID - FFT_ADDR_BATTLE_STATE);
+                battleDeploySkipped = bCtrlBuf.readInt32LE(
+                    FFT_ADDR_BATTLE_DEPLOY_SKIPPED - FFT_ADDR_BATTLE_STATE,
+                );
+            }
+            if (tDimBuf) {
+                terrainWidth = tDimBuf.readUInt8(0);
+                terrainDepth = tDimBuf.readUInt8(4);
+            }
+            if (depFinBuf) battleDeployFinished = depFinBuf.readInt32LE(0);
+            if (compStBuf) battleCompanionState = compStBuf.readInt32LE(0);
+            if (finishOpBuf) scenarioFinishOp = finishOpBuf.readUInt16LE(0);
+
+            if (battleInitStep === 13) {
+                const unitsBuf = memory.read(
+                    addr(FFT_ADDR_BATTLE_UNITS),
+                    FFT_BATTLE_UNIT_SLOTS * FFT_BATTLE_UNIT_STRIDE,
+                );
+                if (unitsBuf) {
+                    for (let slot = 0; slot < FFT_BATTLE_UNIT_SLOTS; slot++) {
+                        const base = slot * FFT_BATTLE_UNIT_STRIDE;
+                        const existence = unitsBuf.readUInt8(base + FFT_BATTLE_UNIT.existence);
+                        const activeId = unitsBuf.readUInt8(base + FFT_BATTLE_UNIT.activeId);
+                        if (existence !== 1 || activeId === 0xff) continue;
+
+                        const status0 = unitsBuf.readUInt8(base + FFT_BATTLE_UNIT.currentStatus);
+                        const status1 = unitsBuf.readUInt8(
+                            base + FFT_BATTLE_UNIT.currentStatus + 1,
+                        );
+                        const isCrystal = (status0 & 0x40) !== 0;
+                        const isChest = (status1 & 0x01) !== 0;
+                        const isDead = (status0 & 0x20) !== 0;
+
+                        const identity = unitsBuf.readUInt8(base + FFT_BATTLE_UNIT.identity);
+                        const teamFlags = unitsBuf.readUInt8(base + FFT_BATTLE_UNIT.teamFlags);
+                        const teamBits = teamFlags & 0x30;
+                        const isAllyTeam = teamBits === 0x00 || teamBits === 0x30;
+
+                        /* Skip dead enemies that haven't crystallized/dropped chest yet */
+                        if (!isCrystal && !isChest && isDead && !isAllyTeam) continue;
+
+                        const uNameBytes = new Uint8Array(16);
+                        const jNameBytes = new Uint8Array(16);
+                        for (let k = 0; k < 16; k++) {
+                            uNameBytes[k] = unitsBuf.readUInt8(base + FFT_BATTLE_UNIT.name + k);
+                            jNameBytes[k] = unitsBuf.readUInt8(base + FFT_BATTLE_UNIT.jobName + k);
+                        }
+                        const jobId = unitsBuf.readUInt8(base + FFT_BATTLE_UNIT.jobId);
+                        const decodedJob =
+                            decodeFftText(jNameBytes) || FFT_JOB_NAMES[jobId] || `Job #${jobId}`;
+                        const decodedName = decodeFftText(uNameBytes) || decodedJob;
+
+                        for (let eq = 0; eq < 7; eq++) {
+                            const eqId = unitsBuf.readUInt8(base + FFT_BATTLE_UNIT.equipment + eq);
+                            if (eqId > 0 && eqId < 254 && isAllyTeam) ownedItemIds.add(eqId);
+                        }
+
+                        battleUnits.push({
+                            slot,
+                            isPlayerLeader:
+                                !isCrystal &&
+                                !isChest &&
+                                isAllyTeam &&
+                                (identity >= 1 && identity <= 3),
+                            allegiance: isCrystal
+                                ? 'crystal'
+                                : isChest
+                                  ? 'chest'
+                                  : isAllyTeam
+                                    ? 'ally'
+                                    : 'enemy',
+                            name: decodedName,
+                            jobName: decodedJob,
+                            hp: unitsBuf.readUInt16LE(base + FFT_BATTLE_UNIT.hp),
+                            maxHp: unitsBuf.readUInt16LE(base + FFT_BATTLE_UNIT.maxHp),
+                            mp: unitsBuf.readUInt16LE(base + FFT_BATTLE_UNIT.mp),
+                            maxMp: unitsBuf.readUInt16LE(base + FFT_BATTLE_UNIT.maxMp),
+                            ct: unitsBuf.readUInt8(base + FFT_BATTLE_UNIT.ct),
+                            level: unitsBuf.readUInt8(base + FFT_BATTLE_UNIT.level),
+                            brave: unitsBuf.readUInt8(base + FFT_BATTLE_UNIT.brave),
+                            faith: unitsBuf.readUInt8(base + FFT_BATTLE_UNIT.faith),
+                            pa: unitsBuf.readUInt8(base + FFT_BATTLE_UNIT.pa),
+                            ma: unitsBuf.readUInt8(base + FFT_BATTLE_UNIT.ma),
+                            speed: unitsBuf.readUInt8(base + FFT_BATTLE_UNIT.speed),
+                            gridX: unitsBuf.readUInt8(base + FFT_BATTLE_UNIT.gridX),
+                            gridY: unitsBuf.readUInt8(base + FFT_BATTLE_UNIT.gridY),
+                            facing: unitsBuf.readUInt8(base + FFT_BATTLE_UNIT.posFlags) & 0x0f,
+                            hasTurn: unitsBuf.readUInt8(base + FFT_BATTLE_UNIT.hasTurn) !== 0,
+                        });
+                    }
+                }
+            }
+        }
+
+        return {
+            exeMagic0,
+            exeMagic1,
+            cdState,
+            cdDest,
+            mainOverlayMagic,
+            worldOverlayMagic,
+            companionMagic0,
+            companionMagic4,
+            openHandler,
+            worldMapFlags: wldFlagsBuf.readUInt32LE(0),
+            wldMenuType,
+            wldSelectedLoc,
+            travelActive,
+            travelX,
+            travelY,
+            worldFormationActive,
+            worldScreenReq,
+            worldShopStep,
+            battleInitStep,
+            battleState,
+            battleDeploySkipped,
+            battleDeployFinished,
+            battleCompanionState,
+            battleStatusOpen,
+            battleMapId,
+            terrainWidth,
+            terrainDepth,
+            scenarioFinishOp,
+            currentEvent,
+            deploySquadCount,
+            gil,
+            month,
+            day,
+            worldLocationId,
+            scriptMapId,
+            injuredCount,
+            casualtiesCount,
+            storyProgress,
+            playtimeMs,
+            treasureBytes,
+            unexploredLandsMask,
+            ramzaSpriteSet,
+            ramzaName,
+            ramzaJobId,
+            ramzaZodiac,
+            ramzaLevel,
+            ramzaExp,
+            ramzaBrave,
+            ramzaFaith,
+            ramzaUnlockedJobs24,
+            partyCount,
+            guestCount,
+            highestPartyLevel,
+            ownedItemIds,
+            battleUnits,
+        };
+    });
+
+    const raw = sampled?.value ?? null;
+    if (!raw) return null;
+    void FFT_ZODIAC_SIGNS;
+    return raw;
+}
+
+export const fftSource: GamePlugin = {
+    gameId: FFT_GAME_ID,
+    stateSchemaVersion: 2,
+    capabilities: ['location', 'map_2d', 'inventory', 'objectives', 'stats', 'chat_chips'],
+    supportedBuildIds: new Map([
+        [FFT_US_BUILD, { region: 'Final Fantasy Tactics (US, SCUS-94221)' }],
+    ]),
+    executableHints: [],
+    createSession: memory => ({
+        poll: () => {
+            const raw = readFftRaw(memory);
+            return raw ? fftState(raw, Date.now()) : null;
+        },
+        close: () => undefined,
+    }),
+};

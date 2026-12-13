@@ -1,0 +1,254 @@
+# Final Fantasy Tactics (US, SCUS-94221.62bf6c0a) on BizHawk 2.10 (Nymashock, SCPH-5501):
+# Power-on recipe (--steps-at 1 on a 42000-frame centered-stick idle .bk2):
+wait 2300f
+Start           # 2301: skip FFTST.STR logo movie -> FFTOP.STR opening movie
+wait 550f
+Start           # 2855: skip FFTOP.STR -> Title Menu (new game / continue)
+wait 480f
+Circle          # 3339: select new game -> sound type menu
+wait 160f
+Circle          # 3503: confirm the sound type -> prologue narration pages (~3503..21050)
+wait 9400f
+Up
+wait 60f
+Left
+wait 60f
+Circle          # 13035: advance the first narration page to the second
+wait 300f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 1900f
+Circle          # 15571..20983: advance the remaining narration pages to Name Entry (default name)
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle          # 20983: last Circle before Name Entry opens at ~21050 (default name)
+wait 260f
+Up              # 21247: Name Entry (default name): move cursor from 'A' (row 1, col 0) to '<-' (row 0, col 0)
+wait 60f
+Left            # 21311: wrap cursor on row 0 from col 0 ('<-') directly to col 5 ('END')
+wait 60f
+Circle          # 21375: confirm 'END' (default name) -> birthday screen (Jan 1)
+wait 300f
+Circle          # 21679: advance Birthday Month (Jan) -> Day (1)
+wait 160f
+Circle          # 21843: advance Day (1) -> OK
+wait 160f
+Circle          # 22007: confirm Birthday OK -> load BATTLE.BIN (Orbonne Monastery MAP062 -> MAP056!)
+wait 1900f
+Circle          # 23911..36200: advance Orbonne Chapel (MAP062) & Gate (MAP056) dialogue into tactical battle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle

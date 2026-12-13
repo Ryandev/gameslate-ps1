@@ -24,6 +24,19 @@ import { ADDR, OVERLAY, STAT_REC, SUBMODE } from './chrono-cross/addresses.js';
 import { CC_US_CD1_BUILD } from './chrono-cross/assets.js';
 import { consolePsx } from './fake-psx.js';
 import {
+    FFT_ADDR_EXE_BASE,
+    FFT_ADDR_GIL,
+    FFT_ADDR_OVERLAY_MAIN,
+    FFT_ADDR_PARTY_UNITS,
+    FFT_ADDR_WORLD_LOCATION,
+    FFT_ADDR_WORLD_MAP_FLAGS,
+    FFT_EXE_MAGIC_0,
+    FFT_EXE_MAGIC_1,
+    FFT_OVERLAY_WLDCORE_MAGIC,
+    FFT_PARTY_UNIT,
+    FFT_US_BUILD,
+} from './final-fantasy-tactics/addresses.js';
+import {
     LOM_ADDR_BOOT_SENTINEL_A,
     LOM_ADDR_BOOT_SENTINEL_B,
     LOM_ADDR_CURRENT_LAND,
@@ -136,6 +149,24 @@ it('builds live & asset bundles, preserves license headers, and decodes all PS1 
         const sotnState = sotn?.createSession(sotnPsx.memory)?.poll();
         expect(sotnState?.locationId).toBe('alchemy-laboratory');
         expect(sotnState?.counters?.hp).toBe(110);
+
+        /* 5. Final Fantasy Tactics inside QuickJS */
+        const fftPsx = consolePsx(FFT_US_BUILD);
+        fftPsx.writeU32(FFT_ADDR_EXE_BASE, FFT_EXE_MAGIC_0);
+        fftPsx.writeU32(FFT_ADDR_EXE_BASE + 4, FFT_EXE_MAGIC_1);
+        fftPsx.writeU32(FFT_ADDR_OVERLAY_MAIN, FFT_OVERLAY_WLDCORE_MAGIC);
+        fftPsx.writeU32(FFT_ADDR_WORLD_MAP_FLAGS, 1);
+        fftPsx.writeU32(FFT_ADDR_WORLD_LOCATION, 6); // Magic City Gariland
+        fftPsx.writeU32(FFT_ADDR_GIL, 4500);
+        fftPsx.write(FFT_ADDR_PARTY_UNITS + FFT_PARTY_UNIT.spriteSet, 1, 1);
+        fftPsx.write(FFT_ADDR_PARTY_UNITS + FFT_PARTY_UNIT.partyId, 1, 0);
+        fftPsx.write(FFT_ADDR_PARTY_UNITS + FFT_PARTY_UNIT.level, 1, 8);
+        const fft = plugin.live.sources.find(s => s.gameId === 'final-fantasy-tactics');
+        expect(fft).toBeDefined();
+        const fftState = fft?.createSession(fftPsx.memory)?.poll();
+        expect(fftState?.locationId).toBe('ivalice-world-map');
+        expect(fftState?.counters?.gil).toBe(4500);
+        expect(fftState?.counters?.ramzaLevel).toBe(8);
 
         for (const pack of plugin.live.packs) {
             expect(checkCatalogue(pack.catalogue), pack.id).toEqual([]);

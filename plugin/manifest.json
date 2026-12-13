@@ -2,7 +2,7 @@
   "id": "ps1",
   "name": "PlayStation (PS1)",
   "version": "0.2.0",
-  "sdkApi": 4,
+  "sdkApi": 5,
   "games": [
     {
       "id": "chrono-cross",
@@ -23,11 +23,15 @@
       "builds": [
         {
           "id": "SLUS-01041.3d7086f2",
-          "name": "CHRONOCROSS (US Disc 1, SLUS-01041)"
+          "name": "CHRONOCROSS (US Disc 1, SLUS-01041)",
+          "kind": "image",
+          "sha1": "91ce7726d264111c068a0bee89784f6ebd42ac54"
         },
         {
           "id": "SLUS-01080.3d7086f2",
-          "name": "CHRONOCROSS (US Disc 2, SLUS-01080)"
+          "name": "CHRONOCROSS (US Disc 2, SLUS-01080)",
+          "kind": "image",
+          "sha1": "0ad65d093b36ae9ecf02aa9abb15952503cb5adf"
         }
       ]
     },
@@ -50,7 +54,9 @@
       "builds": [
         {
           "id": "SLUS-01040.130240e8",
-          "name": "SLUS-01040 (Vagrant Story US)"
+          "name": "SLUS-01040 (Vagrant Story US)",
+          "kind": "image",
+          "sha1": "38c63db6c49a06b91d87cd5a4e31b1ec68fe212c"
         }
       ]
     },
@@ -73,7 +79,9 @@
       "builds": [
         {
           "id": "SLUS-01013.f8c50409",
-          "name": "SLUS-01013 (Legend of Mana US)"
+          "name": "SLUS-01013 (Legend of Mana US)",
+          "kind": "image",
+          "sha1": "c1b536c99f0d390584eb30462a7e37f2bbef3902"
         }
       ]
     },
@@ -96,7 +104,34 @@
       "builds": [
         {
           "id": "SLUS-00067.f9c90ea5",
-          "name": "SLUS-00067 (Castlevania: Symphony of the Night US)"
+          "name": "SLUS-00067 (Castlevania: Symphony of the Night US)",
+          "kind": "image",
+          "sha1": "f967119e006695a59a6442237f9fc7c7811cf7bf"
+        }
+      ]
+    },
+    {
+      "id": "final-fantasy-tactics",
+      "title": "Final Fantasy Tactics",
+      "aliases": ["fft"],
+      "inputs": [
+        {
+          "label": "Final Fantasy Tactics (US Disc, SCUS-94221)",
+          "folders": [
+            "~/.local/share/chimera/content/ps1",
+            "~/Emulation/roms/psx",
+            "~/ROMs/psx",
+            "~/Games/PSX"
+          ],
+          "extensions": [".bin", ".cue", ".iso", ".img"]
+        }
+      ],
+      "builds": [
+        {
+          "id": "SCUS-94221.62bf6c0a",
+          "name": "SCUS-94221 (Final Fantasy Tactics US)",
+          "kind": "image",
+          "sha1": "2b5d4db3229cdc7bbd0358b95fcba33dddae8bba"
         }
       ]
     }

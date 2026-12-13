@@ -1,0 +1,133 @@
+import {
+    isCoreInput,
+    type AssetList,
+    type AssetOutput,
+    type InputFile,
+} from '@gameslate/sdk';
+import type { AssetExtractor } from '@gameslate/sdk/plugin';
+import { openPsxDisc, type PsxDisc } from '../psx-iso.js';
+import { FFT_US_BUILD } from './addresses.js';
+import { extractFftIcons } from './icons.js';
+import { buildFftBattleLocationMap, buildFftIvaliceWorldMap } from './map.js';
+import {
+    FFT_INTERLUDE_LOCATION_ID,
+    FFT_INTERLUDE_MAP_IDS,
+    FFT_WORLD_MAP_LOCATION_ID,
+    FFT_WORLD_NODES,
+} from './places.js';
+import {
+    parseFftIvaliceWorldGraph,
+    parseFftTacticalGrid,
+    readFftBattleMapTitles,
+    type FftIvaliceWorldGraph,
+} from './terrain.js';
+
+const FFT_SERIAL_RE = /^S[LC][UP][SM]-(?:94221|00770)\./i;
+const ICONS_ASSET_ID = 'icons';
+
+interface CachedFftDisc {
+    readonly file: InputFile;
+    readonly disc: PsxDisc;
+    readonly mapTitles: ReadonlyMap<number, string>;
+    readonly worldGraph: FftIvaliceWorldGraph;
+}
+
+export function fftExtractor(): AssetExtractor {
+    let cached: CachedFftDisc | null = null;
+
+    const loadDisc = (inputs: readonly InputFile[]): CachedFftDisc | null => {
+        for (const file of inputs) {
+            if (isCoreInput(file.name)) continue;
+            if (cached?.file === file) return cached;
+            const disc = openPsxDisc(file);
+            if (disc && disc.buildId === FFT_US_BUILD) {
+                cached = {
+                    file,
+                    disc,
+                    mapTitles: readFftBattleMapTitles(disc),
+                    worldGraph: parseFftIvaliceWorldGraph(disc),
+                };
+                return cached;
+            }
+        }
+        return null;
+    };
+
+    return {
+        listAssets(inputs): AssetList {
+            const nonCore = inputs.filter(f => !isCoreInput(f.name));
+            const matching = nonCore.find(f => openPsxDisc(f)?.buildId === FFT_US_BUILD);
+            if (matching) {
+                return {
+                    assets: [
+                        { id: ICONS_ASSET_ID, label: 'Zodiac Stone, Scripture, and Legendary Arm icons' },
+                        { id: FFT_WORLD_MAP_LOCATION_ID, label: 'Ivalice World Map (43 locations & 48 routes)' },
+                        ...FFT_WORLD_NODES.map(n => ({ id: n.id, label: `${n.name} tactical battlefields` })),
+                        { id: FFT_INTERLUDE_LOCATION_ID, label: 'Ivalice Interiors & Tutorial tactical grids' },
+                    ],
+                    notes: [],
+                };
+            }
+            const other = nonCore
+                .map(f => ({ name: f.name, id: openPsxDisc(f)?.buildId ?? null }))
+                .find(f => f.id && FFT_SERIAL_RE.test(f.id));
+            return {
+                assets: [],
+                notes: [
+                    other
+                        ? `${other.name} is Final Fantasy Tactics ${other.id}; assets are built from the US disc (${FFT_US_BUILD}).`
+                        : 'No Final Fantasy Tactics US disc image found: choose your SCUS-94221 .bin or .iso dump.',
+                ],
+            };
+        },
+
+        buildAsset(id, inputs): AssetOutput[] {
+            const parsed = loadDisc(inputs);
+            if (!parsed) {
+                throw new Error('no Final Fantasy Tactics US disc image in the chosen files');
+            }
+            if (id === ICONS_ASSET_ID) {
+                return extractFftIcons(parsed.disc);
+            }
+            if (id === FFT_WORLD_MAP_LOCATION_ID) {
+                const { drawings, location } = buildFftIvaliceWorldMap(parsed.worldGraph);
+                return [
+                    ...drawings.map(
+                        (d): AssetOutput => ({ kind: 'floorplan', id: d.id, drawing: d.drawing }),
+                    ),
+                    { kind: 'location', id, location },
+                ];
+            }
+            if (id === FFT_INTERLUDE_LOCATION_ID) {
+                const grids = FFT_INTERLUDE_MAP_IDS.map(m =>
+                    parseFftTacticalGrid(parsed.disc, m, parsed.mapTitles),
+                );
+                const { drawings, location } = buildFftBattleLocationMap(
+                    { id, name: 'Ivalice Interiors & Tutorials' },
+                    grids,
+                );
+                return [
+                    ...drawings.map(
+                        (d): AssetOutput => ({ kind: 'floorplan', id: d.id, drawing: d.drawing }),
+                    ),
+                    { kind: 'location', id, location },
+                ];
+            }
+            const node = FFT_WORLD_NODES.find(n => n.id === id);
+            if (!node) throw new Error(`unknown Final Fantasy Tactics location "${id}"`);
+            const grids = node.mapIds.map(m =>
+                parseFftTacticalGrid(parsed.disc, m, parsed.mapTitles),
+            );
+            const { drawings, location } = buildFftBattleLocationMap(
+                { id: node.id, name: node.name },
+                grids,
+            );
+            return [
+                ...drawings.map(
+                    (d): AssetOutput => ({ kind: 'floorplan', id: d.id, drawing: d.drawing }),
+                ),
+                { kind: 'location', id: node.id, location },
+            ];
+        },
+    };
+}

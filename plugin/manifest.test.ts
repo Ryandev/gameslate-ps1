@@ -6,10 +6,11 @@ import plugin from './live.js';
 
 interface Manifest {
     version: string;
+    sdkApi: number;
     games: {
         id: string;
         inputs?: { folders: string[]; extensions?: string[] }[];
-        builds?: { id: string; name: string }[];
+        builds?: { id: string; name: string; kind?: string; sha1?: string }[];
     }[];
 }
 const manifest: Manifest = JSON.parse(
@@ -59,12 +60,17 @@ describe('plugin manifest', () => {
         expect(manifest.version).toBe(pkg.version);
     });
 
-    it("lists exactly the builds each game's sources read", () => {
+    it("lists exactly the builds each game's sources read, pinned as contract 5 disc images", () => {
+        expect(manifest.sdkApi).toBe(5);
         for (const game of manifest.games) {
             const read = plugin.sources
                 .filter(s => s.gameId === game.id)
                 .flatMap(s => [...s.supportedBuildIds.keys()]);
             expect((game.builds ?? []).map(b => b.id).sort(), game.id).toEqual(read.sort());
+            for (const build of game.builds ?? []) {
+                expect(build.kind, `${game.id} ${build.id} kind`).toBe('image');
+                expect(build.sha1, `${game.id} ${build.id} sha1`).toMatch(/^[0-9a-f]{40}$/);
+            }
         }
     });
 

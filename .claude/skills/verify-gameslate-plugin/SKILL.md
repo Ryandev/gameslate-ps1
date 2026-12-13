@@ -158,8 +158,18 @@ had no network pad, so its presses went nowhere). Instead:
    menu may read only the stick (`Stick Down`: Bomberman Hero's file screen), and a shared pak
    the game calls abnormal may only need its ID block's check words rewritten (the doc has the
    sum). Trace the game's state id per snapshot to see which press moved it on.
-   **A PS1 disc** has no TAS route here (BizHawk's PS1 core needs a BIOS file, and none may be
-   downloaded): `drive attract <disc.cue|.m3u> <frames> --every <n> --retroarch <AppImage>
+   **A PS1 disc with a TASVideos movie** replays like an N64 one: `drive tas <movie.bk2>
+   <disc.cue> <frames> --emulator bizhawk`, on the BIOS dumped from the maintainer's own console
+   (`PSX_BIOS` in `.env.local`; never download one, and never print its path or a disc's: name
+   them by hash, build id or serial). The run refuses a disc whose BizHawk hash isn't the movie's
+   header `SHA1` and a BIOS that isn't the movie's `PSX_Firmware_U`; `--other-bios allow` plays
+   it on yours anyway, and then the run's own screens must show it in sync at every frame your
+   evidence names (read them after the run). Its frames are exact, its snapshots are in the
+   attract layout below, and `--poke` (MainRAM, little-endian) and `--press`/`--steps` (the pad:
+   Cross, Circle, Start…) work as on the N64 (docs/emulator-driving.md (in the core repo), "PS1
+   TAS replays"). Follow a pointer the pack reads (an actor, its stats) in `ram.bin` at a frame
+   whose screen shows the value: Vagrant Story's HUD HP is the quickest check.
+   **A PS1 disc without one**: `drive attract <disc.cue|.m3u> <frames> --every <n> --retroarch <AppImage>
    --core <pcsx_rearmed_libretro.so>` plays it in RetroArch on pcsx_rearmed's HLE BIOS with no
    input and, at each sample, pauses it, reads the 2 MB RAM through `/proc` (the daemon's own
    attach) and has RetroArch shoot that paused frame. Snapshots key on the build id
@@ -171,7 +181,7 @@ had no network pad, so its presses went nowhere). Instead:
    EXE's text at its load address (Vagrant Story: 91.8% equal at 0x80010000, 2026-12-11) and
    `screen.png` showing the game (docs/emulator-driving.md (in the core repo), "PS1"). No PS1 address ships from
    snapshots yet: the route is proposed, not decided (docs/platforms.md (in the core repo), "Proposed: verifying a
-   PS1 address"), and a PS1 run can't poke or press.
+   PS1 address"); an attract run can't poke or press, a TAS replay can.
 2. **Attract demos on the PC:** launch the game with `gs-game`, send no input, and sample the
    daemon's state and position while the demos play. SM64's demos alone covered seven courses.
    Packs report a demo as `menu` or `cutscene` with no position, so read the same addresses
@@ -455,8 +465,8 @@ puts their terminal in front and stalls the run.
 1. Build the plugin: `yarn run check`.
 2. Start a local GameSlate daemon with your build:
    `GAMESLATE_PLUGINS_DIR=$PWD/dist node <gameslate>/dist/gameslate.mjs`.
-   Beside a daemon that's already running, give yours its own `GAMESLATE_PORT`, a `HOME` holding
-   `.config/gameslate/config.json` (a `pairingToken`), and a short `GAMESLATE_SOCK`: a UNIX
+   Beside a daemon that's already running, give yours its own `GAMESLATE_PORT`, its own `HOME`
+   (it keeps its config and pins in `.config/gameslate/`), and a short `GAMESLATE_SOCK`: a UNIX
    socket path over 107 bytes fails with `EINVAL`, and a scratch folder's often is. Then set the
    spec's `"daemon": { "url": "ws://localhost:<port>/ws" }`; `verify` reads 4310 otherwise.
 3. `yarn dlx -p @gameslate/sdk gameslate-plugin verify verify/<moment>.json`
@@ -474,13 +484,11 @@ The JSON checks what you predicted. The screenshots catch what you didn't: a pin
 room, a counter shown under the wrong label, a menu reported as gameplay. Open both and compare
 them with the game's screen. Write down anything odd as a finding, even if the JSON passed.
 
-At the moment, `verify` also screenshots the web app's tabs when the spec has `ui`: a URL with
-its pairing token (`"ui": "http://localhost:4310/#token=${GAMESLATE_TOKEN}"` opens Map,
-Inventory, Missions and Ref in turn) or `{ "url": …, "tabs": ["Inventory"] }`. Look at each: the
-counters, the item lit in a grid, the mission list, the map's arrow against the game's minimap.
-A local daemon's token is in its config:
-`export GAMESLATE_TOKEN=$(node -p "require('$HOME/.config/gameslate/config.json').pairingToken")`
-(don't paste it anywhere else). To see extracted maps, run the daemon with `GAMESLATE_LOCAL_ASSETS_DIR`; a registry entry
+At the moment, `verify` also screenshots the web app's tabs when the spec has `ui`: the page's
+URL (`"ui": "http://localhost:4310/"` opens Map, Inventory, Missions and Ref in turn; there is no
+pairing token since GameSlate 2026-12-12) or `{ "url": …, "tabs": ["Inventory"] }`. Look at
+each: the counters, the item lit in a grid, the mission list, the map's arrow against the game's
+minimap. To see extracted maps, run the daemon with `GAMESLATE_LOCAL_ASSETS_DIR`; a registry entry
 not deployed yet comes with the plugin build (`GAMESLATE_PLUGINS_DIR` pointing at your `dist/`).
 "Couldn't load this game's map data from the registry" means the plugin carries no
 `registry/games/<id>/manifest.json` for the game.

@@ -1,0 +1,610 @@
+import type {
+    Catalogue,
+    CollectibleSet,
+    GamePack,
+    GameState,
+    ReferenceEntry,
+    StatusStripView,
+    Walkthrough,
+} from '@gameslate/sdk';
+import { psxTheme } from '../psx-theme.js';
+import { FFT_GAME_ID } from './addresses.js';
+import {
+    FFT_GENERIC_JOBS,
+    FFT_LEGENDARY_ARMS,
+    FFT_SCRIPTURES_AND_NOVELS,
+    FFT_STORY_MILESTONES,
+    FFT_ZODIAC_STONES,
+} from './items.js';
+import { PIN_CATEGORIES } from './pin-categories.js';
+import { FFT_WORLD_MAP_LOCATION_ID, FFT_WORLD_NODES, fftLocationName } from './places.js';
+
+function usesOf(summary: string): string[] {
+    return summary
+        .split(/(?<=\.)\s+/)
+        .map(s => s.replace(/\.$/, ''))
+        .filter(s => s.length > 0);
+}
+
+const itemGuide: ReferenceEntry[] = [
+    ...FFT_ZODIAC_STONES.map(
+        (s): ReferenceEntry => ({
+            id: s.id,
+            title: s.label,
+            item: s.id,
+            where: s.where,
+            uses: usesOf(s.summary),
+            ...(s.locationId
+                ? { pinId: `wld_${s.locationId}`, locationId: FFT_WORLD_MAP_LOCATION_ID }
+                : {}),
+        }),
+    ),
+    ...FFT_SCRIPTURES_AND_NOVELS.map(
+        (d): ReferenceEntry => ({
+            id: d.id,
+            title: d.label,
+            item: d.id,
+            where: d.where,
+            uses: usesOf(d.summary),
+            ...(d.locationId
+                ? { pinId: `wld_${d.locationId}`, locationId: FFT_WORLD_MAP_LOCATION_ID }
+                : {}),
+        }),
+    ),
+    ...FFT_LEGENDARY_ARMS.map(
+        (a): ReferenceEntry => ({
+            id: a.id,
+            title: a.label,
+            item: a.id,
+            where: a.where,
+            uses: usesOf(a.summary),
+        }),
+    ),
+];
+
+const walkthrough: Walkthrough = {
+    chapters: [
+        {
+            id: 'chapter_1',
+            title: 'Chapter 1',
+            locationId: 'magic-city-gariland',
+            steps: [
+                {
+                    id: 'step_gariland_mandalia',
+                    title: 'Clear Gariland & Save Algus at Mandalia Plains',
+                    text: 'Equip Chemists with Potions at Gariland, then choose to save Algus at Mandalia Plains for an immediate Brave boost to your squad.',
+                    done: { counter: 'storyProgress', gte: 4 },
+                    locationId: 'mandalia-plains',
+                },
+                {
+                    id: 'step_dorter_ambush',
+                    title: 'Survive the Rooftop Archers at Dorter Trade City',
+                    text: 'Send two fighters up the northern rooftop ladder with Delita and Algus to neutralize the high-ground Wizard and Archer before engaging the Knight below.',
+                    done: { counter: 'storyProgress', gte: 6 },
+                    locationId: 'dorter-trade-city',
+                },
+                {
+                    id: 'step_zeakden_finale',
+                    title: 'Defeat Wiegraf at Fovoham & Algus at Fort Zeakden',
+                    text: 'Unlock Monk, Wizard, and Auto-Potion before marching across Lenalia Plateau and Fovoham Plains to Fort Zeakden.',
+                    done: { counter: 'storyProgress', gte: 15 },
+                    locationId: 'fort-zeakden',
+                },
+            ],
+        },
+        {
+            id: 'chapter_2',
+            title: 'Chapter 2',
+            locationId: 'lionel-castle',
+            steps: [
+                {
+                    id: 'step_mustadio_goug',
+                    title: 'Save Mustadio at Zaland & Reach Goug Machine City',
+                    text: 'After Gafgarion betrays the company at Zirekile Falls, aid Mustadio in Zaland and escort him south through Bariaus Hill to Goug.',
+                    done: { counter: 'storyProgress', gte: 25 },
+                    locationId: 'goug-machine-city',
+                },
+                {
+                    id: 'step_golgorand_lionel_gate',
+                    title: 'Break Golgorand’s Trap & Duel Gafgarion at Lionel Gate',
+                    text: 'Keep a Thief or Knight with Weapon Break ready for Gafgarion’s Blood Sword, or send a high-Jump unit over the castle wall to flip the gate lever.',
+                    done: { counter: 'storyProgress', gte: 29 },
+                    locationId: 'lionel-castle',
+                },
+                {
+                    id: 'step_queklain_scorpio',
+                    title: 'Defeat Impure King Queklain for Scorpio',
+                    text: 'Equip Sleep/Doom immunity accessories (or high Speed/Holy burst) inside Lionel Keep to slay Cardinal Draclau’s Lucavi form and claim Scorpio.',
+                    done: { any: [{ has: 'stone_scorpio' }, { counter: 'storyProgress', gte: 31 }] },
+                    locationId: 'lionel-castle',
+                },
+            ],
+        },
+        {
+            id: 'chapter_3',
+            title: 'Chapter 3',
+            locationId: 'riovanes-castle',
+            steps: [
+                {
+                    id: 'step_orbonne_germonik',
+                    title: 'Descend Orbonne’s Book Vaults for Germonik Scriptures',
+                    text: 'Fight down three floors of Orbonne’s Underground Book Storage against Izlude and Wiegraf to recover the Germonik Scriptures.',
+                    done: {
+                        any: [{ has: 'treasure_germonik' }, { counter: 'storyProgress', gte: 37 }],
+                    },
+                    locationId: 'orbonne-monastery',
+                },
+                {
+                    id: 'step_riovanes_keep_roof',
+                    title: 'Conquer Wiegraf, Velius & Riovanes Roof',
+                    text: 'Keep a separate save outside Riovanes Castle: Ramza duels Wiegraf 1-on-1 (Squire Yell/Accumulate or Auto-Potion + Chameleon Robe) before facing Velius and saving Rafa on the roof.',
+                    done: { any: [{ has: 'stone_aries' }, { counter: 'storyProgress', gte: 41 }] },
+                    locationId: 'riovanes-castle',
+                },
+            ],
+        },
+        {
+            id: 'chapter_4',
+            title: 'Chapter 4',
+            locationId: 'murond-death-city',
+            steps: [
+                {
+                    id: 'step_bethla_cid',
+                    title: 'Open Bethla Garrison Sluice & Recruit Orlandu',
+                    text: 'Capture both northern sluice levers at Bethla Garrison to flood the basin and welcome Count Cidolfas Orlandu (with Excalibur) into your roster.',
+                    done: { counter: 'storyProgress', gte: 46 },
+                    locationId: 'bethla-garrison',
+                },
+                {
+                    id: 'step_limberry_igros',
+                    title: 'Claim Gemini at Limberry & Capricorn at Igros',
+                    text: 'Defeat Elmdor/Zalera beneath Limberry Castle for Gemini, then defeat Dycedarg/Adramelk at Igros Citadel for Capricorn.',
+                    done: {
+                        all: [
+                            { has: 'stone_gemini' },
+                            { has: 'stone_capricorn' },
+                        ],
+                    },
+                    locationId: 'igros-castle',
+                },
+                {
+                    id: 'step_murond_altima',
+                    title: 'Enter Murond Death City & Defeat Altima',
+                    text: 'Stock up before diving into the one-way St. Murond portal sequence through Lost Sacred Precincts to the Graveyard of Airships.',
+                    done: { counter: 'storyProgress', gte: 99 },
+                    locationId: 'murond-death-city',
+                },
+            ],
+        },
+    ],
+};
+
+const collectibles: CollectibleSet[] = [
+    {
+        id: 'auracite_zodiac_stones',
+        title: 'Zodiac Stones (13)',
+        noun: 'Zodiac Stone',
+        icon: 'fft_stone_aries',
+        counter: 'zodiacStones',
+        entries: FFT_ZODIAC_STONES.map(s => ({
+            id: s.id,
+            name: `${s.label} — ${s.where}`,
+            ...(s.locationId
+                ? {
+                      locationId: FFT_WORLD_MAP_LOCATION_ID,
+                      locationName: fftLocationName(s.locationId),
+                      pinId: `wld_${s.locationId}`,
+                  }
+                : {}),
+            collectedBy: { has: s.id },
+        })),
+    },
+    {
+        id: 'brave_story_scriptures',
+        title: 'Scriptures & Sound Novels (5)',
+        noun: 'Scripture / Novel',
+        icon: 'fft_treasure_germonik',
+        counter: 'scripturesAndNovels',
+        entries: FFT_SCRIPTURES_AND_NOVELS.map(d => ({
+            id: d.id,
+            name: `${d.label} — ${d.where}`,
+            collectedBy: { has: d.id },
+        })),
+    },
+    {
+        id: 'legendary_arms_set',
+        title: 'Legendary Weapons & Relics (14)',
+        noun: 'Legendary Arm',
+        icon: 'fft_item_35',
+        entries: FFT_LEGENDARY_ARMS.map(a => ({
+            id: a.id,
+            name: `${a.label} — ${a.where}`,
+            collectedBy: { has: a.id },
+        })),
+    },
+];
+
+const catalogue: Catalogue = {
+    items: [
+        ...FFT_ZODIAC_STONES.map(s => ({
+            id: s.id,
+            label: s.label,
+            short: s.short,
+            icon: s.iconId,
+            category: 'Zodiac Stone',
+            source: s.where,
+        })),
+        ...FFT_SCRIPTURES_AND_NOVELS.map(d => ({
+            id: d.id,
+            label: d.label,
+            short: d.short,
+            icon: d.iconId,
+            category: 'Brave Story Chronicle',
+            source: d.where,
+        })),
+        ...FFT_LEGENDARY_ARMS.map(a => ({
+            id: a.id,
+            label: a.label,
+            short: a.short,
+            icon: a.iconId,
+            category: 'Legendary Equipment',
+            source: a.where,
+        })),
+    ],
+    counters: [
+        { id: 'hp', label: 'Leader HP', role: 'health', max: 'maxHp' },
+        { id: 'maxHp', label: 'Leader Max HP' },
+        { id: 'mp', label: 'Leader MP', role: 'magic', max: 'maxMp' },
+        { id: 'maxMp', label: 'Leader Max MP' },
+        { id: 'ct', label: 'Charge Time (CT)', max: 100 },
+        { id: 'chapter', label: 'Chapter', max: 4 },
+        { id: 'storyProgress', label: 'Story Step', max: 53 },
+        { id: 'ramzaLevel', label: 'Ramza Level', max: 99 },
+        { id: 'ramzaExp', label: 'Ramza EXP', max: 99 },
+        { id: 'ramzaBrave', label: 'Ramza Brave', max: 100 },
+        { id: 'ramzaFaith', label: 'Ramza Faith', max: 100 },
+        { id: 'pa', label: 'Physical Attack (PA)' },
+        { id: 'ma', label: 'Magic Attack (MA)' },
+        { id: 'speed', label: 'Speed' },
+        { id: 'partySize', label: 'Company Roster', max: 16 },
+        { id: 'guestsInCompany', label: 'Guests Joined', max: 4 },
+        { id: 'highestLevel', label: 'Highest Unit Lv', max: 99 },
+        { id: 'unlockedJobs', label: 'Ramza Unlocked Jobs', max: 20 },
+        { id: 'alliesDeployed', label: 'Allies on Field' },
+        { id: 'enemiesRemaining', label: 'Hostiles on Field' },
+        { id: 'zodiacStones', label: 'Zodiac Stones', max: 13, icon: 'fft_stone_aries' },
+        {
+            id: 'scripturesAndNovels',
+            label: 'Scriptures & Novels',
+            max: 5,
+            icon: 'fft_treasure_germonik',
+        },
+        { id: 'rareTreasures', label: 'Proposition Treasures', max: 27 },
+        { id: 'unexploredLands', label: 'Unexplored Lands', max: 16 },
+        { id: 'gil', label: 'Gil (War Funds)' },
+        { id: 'injured', label: 'Total K.O.s' },
+        { id: 'casualties', label: 'Casualties' },
+        { id: 'playtimeMs', label: 'Play Time', format: 'duration' },
+    ],
+    flagSets: [],
+    counterRow: [
+        { kind: 'count', counter: 'zodiacStones', label: 'Stones' },
+        { kind: 'count', counter: 'chapter', label: 'Ch' },
+        { kind: 'count', counter: 'unlockedJobs', label: 'Jobs' },
+        { kind: 'count', counter: 'partySize', label: 'Squad' },
+    ],
+    inventoryLayouts: [
+        {
+            kind: 'counters',
+            id: 'ramza_and_battle_vitals',
+            title: 'Ramza & Active Battle Vitals',
+            counters: [
+                'hp',
+                'mp',
+                'ct',
+                'ramzaLevel',
+                'ramzaExp',
+                'ramzaBrave',
+                'ramzaFaith',
+                'pa',
+                'ma',
+                'speed',
+                'alliesDeployed',
+                'enemiesRemaining',
+            ],
+            hideMissing: true,
+        },
+        {
+            kind: 'counters',
+            id: 'company_and_chronicle',
+            title: 'Company & Brave Story Chronicle',
+            counters: [
+                'chapter',
+                'storyProgress',
+                'partySize',
+                'guestsInCompany',
+                'highestLevel',
+                'unlockedJobs',
+                'zodiacStones',
+                'scripturesAndNovels',
+                'rareTreasures',
+                'unexploredLands',
+                'gil',
+                'injured',
+                'casualties',
+                'playtimeMs',
+            ],
+            hideMissing: true,
+        },
+        {
+            kind: 'slotGrid',
+            id: 'zodiac_stones_grid',
+            title: 'The 13 Zodiac Stones (Auracite)',
+            columns: 7,
+            slots: FFT_ZODIAC_STONES.map(s => s.id),
+        },
+        {
+            kind: 'slotGrid',
+            id: 'scriptures_novels_grid',
+            title: 'Germonik Scriptures & Sound Novels (5)',
+            columns: 5,
+            slots: FFT_SCRIPTURES_AND_NOVELS.map(d => d.id),
+        },
+        {
+            kind: 'slotGrid',
+            id: 'legendary_arms_grid',
+            title: 'Legendary Weapons, Shields & Relics (14)',
+            columns: 7,
+            slots: FFT_LEGENDARY_ARMS.map(a => a.id),
+        },
+    ],
+    missions: [
+        ...FFT_STORY_MILESTONES.map(m => ({
+            id: m.id,
+            title: m.title,
+            group: 'main' as const,
+            section: m.section,
+            done: { counter: 'storyProgress', gte: m.minStoryProgress },
+        })),
+        {
+            id: 'side_beowulf_reis_goland',
+            title: 'Recruit Beowulf & Holy Dragon Reis in Goland Colliery (Libra & Cancer)',
+            group: 'side',
+            section: 'Chapter 4 Side Quests & Deep Dungeon',
+            done: { all: [{ has: 'stone_libra' }, { has: 'stone_cancer' }] },
+        },
+        {
+            id: 'side_nelveska_temple',
+            title: 'Defeat Construct 7 at Nelveska Temple for Aquarius & Restore Human Reis',
+            group: 'side',
+            section: 'Chapter 4 Side Quests & Deep Dungeon',
+            done: { has: 'stone_aquarius' },
+        },
+        {
+            id: 'side_cloud_materia_blade',
+            title: 'Summon Cloud Strife at Goug & Claim Materia Blade atop Bervenia Volcano',
+            group: 'side',
+            section: 'Chapter 4 Side Quests & Deep Dungeon',
+            done: { has: 'item_materia_blade' },
+        },
+        {
+            id: 'side_deep_dungeon_serpentarius',
+            title: 'Conquer Deep Dungeon Floor 10 ("end") & Defeat Elidibs for Serpentarius',
+            group: 'side',
+            section: 'Chapter 4 Side Quests & Deep Dungeon',
+            done: { has: 'stone_serpentarius' },
+        },
+        {
+            id: 'side_unexplored_lands',
+            title: 'Discover All 16 Unexplored Lands via Tavern Propositions',
+            group: 'side',
+            section: 'Chapter 4 Side Quests & Deep Dungeon',
+            done: { counter: 'unexploredLands', gte: 16 },
+        },
+        {
+            id: 'side_sound_novels',
+            title: 'Collect All 4 Playable Sound Novels via Tavern Propositions',
+            group: 'side',
+            section: 'Chapter 4 Side Quests & Deep Dungeon',
+            done: {
+                all: [
+                    { has: 'novel_m_fiction' },
+                    { has: 'novel_nanai' },
+                    { has: 'novel_wyuvle' },
+                    { has: 'novel_enavia' },
+                ],
+            },
+        },
+    ],
+    missionSections: [
+        {
+            section: 'Chapter 1',
+            note: 'Ramza and Delita’s cadet campaign against the Death Corps across Gallione.',
+        },
+        {
+            section: 'Chapter 2',
+            note: 'The kidnapping of Princess Ovelia, Mustadio’s Taurus stone, and Cardinal Draclau.',
+        },
+        {
+            section: 'Chapter 3',
+            note: 'The War of the Lions escalates from Orbonne’s underground vaults to Riovanes Castle.',
+        },
+        {
+            section: 'Chapter 4',
+            note: 'Unmasking the Shrine Knights, gathering the Zodiac Stones, and storming Murond.',
+        },
+        {
+            section: 'Chapter 4 Side Quests & Deep Dungeon',
+            note: 'Optional Chapter 4 quests unlocked via Goland rumors, Goug’s machines, and Warjilis.',
+        },
+    ],
+    collectibles,
+    itemGuide,
+    walkthrough,
+    reference: [
+        {
+            id: 'job_unlock_tree',
+            title: 'Ivalice Job Tree & Prerequisites (20 Jobs)',
+            intro: 'Rows cross off automatically as Ramza unlocks each job in his career wheel. Allies share spillover JP (25% of earned JP) across the squad.',
+            defaultOpen: true,
+            entries: FFT_GENERIC_JOBS.map(j => ({
+                id: `ref_job_${j.careerSlot}`,
+                title: j.name,
+                summary: j.prereq,
+                done: { flag: `job_${j.careerSlot}` },
+            })),
+        },
+        {
+            id: 'zodiac_compatibility',
+            title: 'Zodiac Sign Compatibility Rules',
+            defaultOpen: false,
+            entries: [
+                {
+                    id: 'zodiac_good_bad',
+                    title: 'Good (+25%) & Bad (-25%) Sign Angles',
+                    summary:
+                        'Signs 4 steps apart in the same element triad (Fire: Aries/Leo/Sagittarius, Earth: Taurus/Virgo/Capricorn, Air: Gemini/Libra/Aquarius, Water: Cancer/Scorpio/Pisces) have Good (+25%) compatibility; 3 steps apart (90° square) have Bad (-25%).',
+                },
+                {
+                    id: 'zodiac_best_worst',
+                    title: 'Opposite Signs (6 Steps Apart: Best +50% or Worst -50%)',
+                    summary:
+                        'Opposite signs (Aries↔Libra, Taurus↔Scorpio, Gemini↔Sagittarius, Cancer↔Capricorn, Leo↔Aquarius, Virgo↔Pisces) give Best (+50%) between opposite genders, Worst (-50%) between same genders, and Bad (-25%) with monsters. Serpentarius is Neutral with all signs.',
+                },
+            ],
+        },
+        {
+            id: 'brave_faith_move_find',
+            title: 'Brave, Faith & Move-Find Item Mechanics',
+            defaultOpen: false,
+            entries: [
+                {
+                    id: 'mech_brave',
+                    title: 'Brave (Reaction Trigger % & Move-Find Rare Rate)',
+                    summary:
+                        'Most Reaction abilities trigger at Brave% probability, and Knightswords/Katanas/Bare Hands scale directly with Brave. Every +4 Brave in battle adds +1 permanent Brave (keep ≤ 97; < 10 causes Chicken). Conversely, Move-Find Item finds the RARE buried item at (100 - Brave)% chance!',
+                },
+                {
+                    id: 'mech_faith',
+                    title: 'Faith (Magic Power & Desertion Threshold)',
+                    summary:
+                        'All spell damage, healing, and status accuracy multiply by both caster Faith and target Faith. Every +4 Faith in battle adds +1 permanent Faith, but units (other than Ramza) permanently leave the party at 95+ permanent Faith!',
+                },
+            ],
+        },
+        {
+            id: 'ivalice_gazetteer',
+            title: 'Ivalice Locations (43 World Map Nodes)',
+            defaultOpen: false,
+            entries: FFT_WORLD_NODES.map(n => ({
+                id: `node_${n.id}`,
+                title: n.name,
+                pinId: `wld_${n.id}`,
+                locationId: FFT_WORLD_MAP_LOCATION_ID,
+            })),
+        },
+    ],
+    chips: [
+        {
+            id: 'fft_tactical_advice',
+            label: 'Tactical advice for this battle',
+            prompt: 'In Final Fantasy Tactics (Chapter {counter:chapter}) I am fighting in {location} with {counter:alliesDeployed} allies against {counter:enemiesRemaining} hostiles (Leader HP {counter:hp}/{counter:maxHp}, CT {counter:ct}, Lv {counter:ramzaLevel}). What terrain positioning, job skills, or priority targets should I focus on here?',
+            when: { flag: 'inTacticalBattle' },
+        },
+        {
+            id: 'fft_job_builds',
+            label: 'What Jobs should I unlock next?',
+            prompt: 'In Final Fantasy Tactics I am in Chapter {counter:chapter} (Ramza Lv {counter:ramzaLevel}, Brave {counter:ramzaBrave}, Faith {counter:ramzaFaith}, {counter:unlockedJobs}/20 Jobs unlocked, {counter:gil} Gil). Which Job prerequisites and Reaction/Support abilities will help most for upcoming Chapter {counter:chapter} battles?',
+            when: { not: { at: 'menus' } },
+        },
+        {
+            id: 'fft_sidequests',
+            label: 'Chapter 4 sidequests & Zodiac Stones',
+            prompt: 'I am in Chapter 4 of Final Fantasy Tactics with {counter:zodiacStones}/13 Zodiac Stones ({counter:unexploredLands}/16 Unexplored Lands). Which optional Chapter 4 quests (Beowulf, Reis, Cloud, Worker 8, Nelveska Temple, Deep Dungeon) can I tackle right now from {location}?',
+            when: { counter: 'chapter', gte: 4 },
+        },
+    ],
+    pinRules: [],
+    pinCategories: [
+        { id: PIN_CATEGORIES.castles, label: 'Castles', shownByDefault: true, icon: 'armor' },
+        { id: PIN_CATEGORIES.towns, label: 'Towns & Cities', shownByDefault: true, icon: 'npc' },
+        { id: PIN_CATEGORIES.objectives, label: 'Story Sites', shownByDefault: true, icon: 'enemy' },
+        { id: PIN_CATEGORIES.dungeons, label: 'Dungeons & Temples', shownByDefault: true, icon: 'secret' },
+        { id: PIN_CATEGORIES.wilderness, label: 'Wilderness', shownByDefault: true, icon: 'exit' },
+    ],
+};
+
+function buildFftStatusStrip(state: GameState): StatusStripView | null {
+    if (state.locationId === 'menus') return null;
+    const c = state.counters ?? {};
+    const inBattle = Boolean(state.flags.inTacticalBattle) || c.hp !== undefined;
+    const right = state.flags.onWorldMap
+        ? `Ch.${c.chapter ?? 1} · Stones ${c.zodiacStones ?? 0}/13`
+        : `Foes ${c.enemiesRemaining ?? 0} · Ch.${c.chapter ?? 1}`;
+    const detail = inBattle
+        ? `Lv ${c.ramzaLevel ?? '?'} · HP ${c.hp ?? '?'}/${c.maxHp ?? '?'} · CT ${c.ct ?? 0}`
+        : `Ramza Lv ${c.ramzaLevel ?? '?'} · Squad ${c.partySize ?? 1} · ${c.gil ?? 0} Gil`;
+    const detailShort = inBattle
+        ? `HP ${c.hp ?? '?'} · CT ${c.ct ?? 0}`
+        : `Lv ${c.ramzaLevel ?? '?'} · Ch.${c.chapter ?? 1}`;
+
+    return {
+        label: fftLocationName(state.locationId),
+        detail,
+        detailShort,
+        right,
+        tone:
+            c.hp !== undefined && c.maxHp !== undefined && c.maxHp > 0 && c.hp * 4 <= c.maxHp
+                ? 'warning'
+                : 'normal',
+    };
+}
+
+export const fftPack: GamePack = {
+    /* War of the Lions heraldic burgundy, Zodiac gold crest & Brave Story chronicle vellum */
+    theme: psxTheme({
+        base: '#240d14',
+        accent: '#ffc857',
+        page: ['#fbf0d9', '#dfc496'],
+        tabTitles: { inventory: 'Chronicle', reference: 'Jobs' },
+        tabIcons: {
+            map: 'fft_stone_leo',
+            inventory: 'fft_item_35', // Excalibur
+            missions: 'fft_stone_aries',
+            reference: 'fft_treasure_germonik',
+            chat: 'fft_stone_virgo',
+        },
+    }),
+    id: FFT_GAME_ID,
+    title: 'Final Fantasy Tactics',
+    world: { unitsPerMeter: 50, northIsPositiveZ: true },
+    catalogue,
+    ui: {
+        statusStrip: buildFftStatusStrip,
+    },
+    describeState: state => {
+        if (state.locationId === 'menus') return [];
+        const c = state.counters ?? {};
+        const heldStones = FFT_ZODIAC_STONES.filter(s => state.inventory?.includes(s.id)).map(
+            s => s.label,
+        );
+        const heldArms = FFT_LEGENDARY_ARMS.filter(a => state.inventory?.includes(a.id)).map(
+            a => a.label,
+        );
+        const mode = state.flags.onWorldMap
+            ? 'on the Ivalice World Map'
+            : state.flags.inTacticalBattle
+              ? `in tactical combat at ${fftLocationName(state.locationId)} (${c.alliesDeployed ?? 0} allies vs ${c.enemiesRemaining ?? 0} hostiles)`
+              : `at ${fftLocationName(state.locationId)}`;
+
+        return [
+            `Chapter ${c.chapter ?? 1} (story step ${c.storyProgress ?? 0}), ${mode}`,
+            c.hp !== undefined
+                ? `Leader Lv ${c.ramzaLevel ?? '?'}, HP ${c.hp}/${c.maxHp ?? '?'}, MP ${c.mp ?? 0}/${c.maxMp ?? '?'}, CT ${c.ct ?? 0}, Brave ${c.ramzaBrave ?? '?'}, Faith ${c.ramzaFaith ?? '?'}, PA ${c.pa ?? '?'}, MA ${c.ma ?? '?'}, Speed ${c.speed ?? '?'}`
+                : `Ramza Lv ${c.ramzaLevel ?? '?'} (EXP ${c.ramzaExp ?? 0}), Brave ${c.ramzaBrave ?? '?'}, Faith ${c.ramzaFaith ?? '?'}, ${c.unlockedJobs ?? 2}/20 Jobs unlocked, ${c.partySize ?? 1} roster members, ${c.gil ?? 0} Gil`,
+            `${c.zodiacStones ?? 0}/13 Zodiac Stones, ${c.scripturesAndNovels ?? 0}/5 Scriptures & Sound Novels, ${c.rareTreasures ?? 0}/27 Proposition Treasures, ${c.unexploredLands ?? 0}/16 Unexplored Lands`,
+            ...(heldStones.length > 0 ? [`Zodiac Stones held: ${heldStones.join(', ')}`] : []),
+            ...(heldArms.length > 0 ? [`Legendary Arms owned: ${heldArms.join(', ')}`] : []),
+        ];
+    },
+};

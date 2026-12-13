@@ -3,6 +3,8 @@ import { sotnPack } from './castlevania-sotn/pack.js';
 import { sotnSource } from './castlevania-sotn/source.js';
 import { ccPack } from './chrono-cross/pack.js';
 import { ccSource } from './chrono-cross/source.js';
+import { fftPack } from './final-fantasy-tactics/pack.js';
+import { fftSource } from './final-fantasy-tactics/source.js';
 import { lomPack } from './legend-of-mana/pack.js';
 import { lomSource } from './legend-of-mana/source.js';
 import { vsPack } from './vagrant-story/pack.js';
@@ -10,7 +12,7 @@ import { vsSource } from './vagrant-story/source.js';
 
 const plugin: PluginModule = {
     id: 'ps1',
-    packs: [ccPack, vsPack, lomPack, sotnPack],
-    sources: [ccSource, vsSource, lomSource, sotnSource],
+    packs: [ccPack, vsPack, lomPack, sotnPack, fftPack],
+    sources: [ccSource, vsSource, lomSource, sotnSource, fftSource],
 };
 export default plugin;

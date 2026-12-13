@@ -3,6 +3,8 @@ import { sotnExtractor } from './castlevania-sotn/assets.js';
 import { SOTN_GAME_ID } from './castlevania-sotn/source.js';
 import { ccExtractor } from './chrono-cross/assets.js';
 import { GAME_ID as CC_GAME_ID } from './chrono-cross/source.js';
+import { fftExtractor } from './final-fantasy-tactics/assets.js';
+import { FFT_GAME_ID } from './final-fantasy-tactics/source.js';
 import { lomExtractor } from './legend-of-mana/assets.js';
 import { LOM_GAME_ID } from './legend-of-mana/source.js';
 import { vsExtractor } from './vagrant-story/assets.js';
@@ -15,6 +17,7 @@ const assets: PluginAssetsModule = {
         [VS_GAME_ID, vsExtractor],
         [LOM_GAME_ID, lomExtractor],
         [SOTN_GAME_ID, sotnExtractor],
+        [FFT_GAME_ID, fftExtractor],
     ]),
 };
 export default assets;

@@ -18,6 +18,16 @@ import { maybeDecompressSszl } from './sszl.js';
 
 const ATTR_BLOCKED_BIT = 0x00800000;
 const ATTR_CONDITIONAL_MASK = 0x00600000;
+/*
+ * Subfile 6 (`u32[83]`) reserves `attrIndex == 0` for permanent impassable walls/pits, while
+ * `attrIndex` `72..75` are script-switched multi-level floors, bridges, and elevators toggled at
+ * runtime by Field VM opcodes `0x75..0x78` (`setWalkmeshAttrByte` @ `0x800BF458`, `bytePos = 2`).
+ * Across all rooms on US Disc 1 and Disc 2, `0` and `72..75` are the only slots with `0x00800000`
+ * set on disc; drawing `72..75` as conditional floor keeps multi-level rooms (such as Fort Dragonia
+ * Room 22's elevator and Room 23's upper and lower walkways) complete on 2D floorplans.
+ */
+const ATTR_SWITCHABLE_MIN = 72;
+const ATTR_SWITCHABLE_MAX = 75;
 const LITERAL_U16_BIT = 0x8000;
 const LITERAL_U16_MASK = 0x7fff;
 const PERSISTENT_VAR_LIMIT = 0x400;
@@ -123,7 +133,11 @@ function parseTriangles(
             );
         }
         const flags = attrFlags[attrIndex] ?? 0;
-        const walkable = (flags & ATTR_BLOCKED_BIT) === 0;
+        const switchableFloor =
+            (flags & ATTR_BLOCKED_BIT) !== 0 &&
+            attrIndex >= ATTR_SWITCHABLE_MIN &&
+            attrIndex <= ATTR_SWITCHABLE_MAX;
+        const walkable = (flags & ATTR_BLOCKED_BIT) === 0 || switchableFloor;
         return {
             v0,
             v1,
@@ -131,7 +145,7 @@ function parseTriangles(
             neighbors: [n0, n1, n2],
             attrFlags: flags,
             walkable,
-            conditional: walkable && (flags & ATTR_CONDITIONAL_MASK) !== 0,
+            conditional: walkable && ((flags & ATTR_CONDITIONAL_MASK) !== 0 || switchableFloor),
         };
     });
 }

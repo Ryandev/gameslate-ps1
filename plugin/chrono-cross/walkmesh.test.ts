@@ -158,12 +158,17 @@ describe('Chrono Cross CPT room walkmesh & Field VM parser (disc-free)', () => {
             [100, 0, 100],
             [-100, 0, 100],
         ]);
-        /* attr 0 = walkable, attr 1 = conditional (0x00200000), attr 2 = blocked (0x00800000) */
-        const sub6 = buildAttrSub6([0x00000000, 0x00200000, 0x00800000]);
+        /* attr 0 = walkable, attr 1 = conditional (0x00200000), attr 2 = blocked (0x00800000), attr 73 = switchable floor (0x00800000) */
+        const attrList = Array.from({ length: 76 }, () => 0);
+        attrList[1] = 0x00200000;
+        attrList[2] = 0x00800000;
+        attrList[73] = 0x00800000;
+        const sub6 = buildAttrSub6(attrList);
         const sub4 = buildTrianglesSub4([
             { v0: 0, v1: 1, v2: 2, n0: -1, n1: 2, n2: 1, attrIndex: 0 },
             { v0: 0, v1: 2, v2: 3, n0: 0, n1: -1, n2: -1, attrIndex: 1 },
             { v0: 1, v1: 2, v2: 3, n0: 0, n1: -1, n2: -1, attrIndex: 2 },
+            { v0: 0, v1: 1, v2: 3, n0: -1, n1: -1, n2: -1, attrIndex: 73 },
         ]);
 
         /* Entity 0 (controller): var 0x0040 = 97 (Medicine); var 0x0050 <- packed flag 0x1941 */
@@ -221,12 +226,13 @@ describe('Chrono Cross CPT room walkmesh & Field VM parser (disc-free)', () => {
         const room = parseRoomWalkmesh(27, cpt);
         expect(room.roomId).toBe(27);
         expect(room.vertices).toHaveLength(4);
-        expect(room.triangles).toHaveLength(3);
+        expect(room.triangles).toHaveLength(4);
         expect(room.triangles[0]).toMatchObject({ walkable: true, conditional: false });
         expect(room.triangles[1]).toMatchObject({ walkable: true, conditional: true });
         expect(room.triangles[2]).toMatchObject({ walkable: false, conditional: false });
-        /* Neighbor 2 is blocked, so tri 0's edge (v1->v2) is treated as an outer boundary wall */
-        expect(room.boundaryEdges).toHaveLength(4);
+        expect(room.triangles[3]).toMatchObject({ walkable: true, conditional: true });
+        /* Neighbor 2 is blocked, so tri 0's edge (v1->v2) + tri 3's 3 unshared edges = 7 boundary edges */
+        expect(room.boundaryEdges).toHaveLength(7);
         expect(room.entrances).toEqual([{ index: 0, position: [10, -5, 20], level: 1 }]);
         expect(room.doorways).toEqual([{ destRoom: 252, destEntrance: 3, position: [200, 0, -100] }]);
         expect(room.chests).toEqual([

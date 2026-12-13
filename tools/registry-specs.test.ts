@@ -11,6 +11,13 @@ import {
 } from '../plugin/castlevania-sotn/addresses.js';
 import { sotnSource, sotnState, type SotnRaw } from '../plugin/castlevania-sotn/source.js';
 import { OVERLAY, SUBMODE } from '../plugin/chrono-cross/addresses.js';
+import {
+    FFT_EXE_MAGIC_0,
+    FFT_EXE_MAGIC_1,
+    FFT_OVERLAY_BATTLE_MAGIC,
+    FFT_OVERLAY_WLDCORE_MAGIC,
+} from '../plugin/final-fantasy-tactics/addresses.js';
+import { fftSource, fftState, type FftRaw } from '../plugin/final-fantasy-tactics/source.js';
 import { ccSource, ccState, type CcRaw } from '../plugin/chrono-cross/source.js';
 import {
     LOM_OVERLAY_FIELD,
@@ -220,6 +227,64 @@ const BASE_SOTN_RAW: SotnRaw = {
     actors: [],
 };
 
+const BASE_FFT_RAW: FftRaw = {
+    exeMagic0: FFT_EXE_MAGIC_0,
+    exeMagic1: FFT_EXE_MAGIC_1,
+    cdState: 0,
+    cdDest: 0,
+    mainOverlayMagic: FFT_OVERLAY_BATTLE_MAGIC,
+    worldOverlayMagic: 0,
+    companionMagic0: 0,
+    companionMagic4: 0,
+    openHandler: 0,
+    worldMapFlags: 1,
+    wldMenuType: 0,
+    wldSelectedLoc: 0,
+    travelActive: false,
+    travelX: 0,
+    travelY: 0,
+    worldFormationActive: 0,
+    worldScreenReq: 0,
+    worldShopStep: -1,
+    battleInitStep: 13,
+    battleState: 1,
+    battleDeploySkipped: 1,
+    battleDeployFinished: 1,
+    battleCompanionState: 0,
+    battleStatusOpen: 0,
+    battleMapId: 56,
+    terrainWidth: 10,
+    terrainDepth: 14,
+    scenarioFinishOp: 0,
+    currentEvent: 1,
+    deploySquadCount: 5,
+    gil: 1000,
+    month: 1,
+    day: 1,
+    worldLocationId: 18,
+    scriptMapId: 56,
+    injuredCount: 0,
+    casualtiesCount: 0,
+    storyProgress: 1,
+    playtimeMs: 1000,
+    treasureBytes: [0, 0, 0, 0, 0, 0],
+    unexploredLandsMask: 0,
+    ramzaSpriteSet: 1,
+    ramzaName: 'Ramza',
+    ramzaJobId: 1,
+    ramzaZodiac: 9,
+    ramzaLevel: 1,
+    ramzaExp: 0,
+    ramzaBrave: 70,
+    ramzaFaith: 70,
+    ramzaUnlockedJobs24: 0xc00000,
+    partyCount: 6,
+    guestCount: 1,
+    highestPartyLevel: 1,
+    ownedItemIds: new Set<number>(),
+    battleUnits: [],
+};
+
 describe('tools/registry-specs.ts', () => {
     it('writes a spec for every game in plugin/manifest.json and matches committed files', () => {
         const out = writeSpecs();
@@ -315,6 +380,19 @@ describe('tools/registry-specs.ts', () => {
                 const state = sotnState({ ...BASE_SOTN_RAW, stageId }, 0);
                 expect(sotnSpec.locations).toHaveProperty(state.locationId);
             }
+
+            const fftSpec = readSpec(out, fftSource.gameId);
+            expect([...fftSpec.capabilities].sort()).toEqual([...fftSource.capabilities].sort());
+            for (let mapId = 1; mapId <= 125; mapId++) {
+                const state = fftState({ ...BASE_FFT_RAW, battleMapId: mapId }, 0);
+                expect(fftSpec.locations).toHaveProperty(state.locationId);
+            }
+            expect(fftSpec.locations).toHaveProperty(
+                fftState(
+                    { ...BASE_FFT_RAW, mainOverlayMagic: FFT_OVERLAY_WLDCORE_MAGIC },
+                    0,
+                ).locationId,
+            );
         } finally {
             fs.rmSync(out, { recursive: true, force: true });
         }
