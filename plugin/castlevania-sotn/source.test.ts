@@ -1,0 +1,350 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { GameStateSchema, packViewsFor } from '@gameslate/sdk';
+import { describe, expect, it } from 'vitest';
+import { consolePsx } from '../fake-psx.js';
+import {
+    SOTN_ADDR_API_OVERLAY,
+    SOTN_ADDR_API_ROOMS_PTR,
+    SOTN_ADDR_CURRENT_ROOM_LOAD_PTR,
+    SOTN_ADDR_DEMO_MODE,
+    SOTN_ADDR_ENTITIES,
+    SOTN_ADDR_GAME_ENGINE_STEP,
+    SOTN_ADDR_GAME_STATE,
+    SOTN_ADDR_GAME_STEP,
+    SOTN_ADDR_PLAYABLE_CHARACTER,
+    SOTN_ADDR_PLAYER_STATUS_BITS,
+    SOTN_ADDR_PLAYER_X,
+    SOTN_ADDR_PLAYER_Y,
+    SOTN_ADDR_ROOM_COUNT,
+    SOTN_ADDR_STAGE_ID,
+    SOTN_ADDR_STATUS,
+    SOTN_ADDR_TILEMAP,
+    SOTN_ADDR_TIME_ATTACK,
+    SOTN_DRA_EQUIP_DEFS_OFF,
+    SOTN_DRA_LOAD_ADDR,
+    SOTN_ENGINE_CUTSCENE,
+    SOTN_ENGINE_DEATH,
+    SOTN_ENGINE_MAP,
+    SOTN_ENGINE_MENU,
+    SOTN_ENGINE_NORMAL,
+    SOTN_ENTITY,
+    SOTN_ENTITY_STRIDE,
+    SOTN_PLAY_STEP_DEFAULT,
+    SOTN_PLAYER_FORM_BAT,
+    SOTN_PLAYER_STATUS_POISON,
+    SOTN_STAGE_ENTITY_START,
+    SOTN_STATE_GAME_OVER,
+    SOTN_STATE_MAIN_MENU,
+    SOTN_STATE_PLAY,
+    SOTN_STATE_TITLE,
+    SOTN_STATUS,
+    SOTN_TILEMAP,
+    SOTN_US_BUILD,
+} from './addresses.js';
+import { sotnPack } from './pack.js';
+import { decodeSotnMenuString, sotnSource } from './source.js';
+
+function seedAlucardConsole() {
+    const psx = consolePsx(SOTN_US_BUILD);
+    psx.writeU32(
+        SOTN_ADDR_API_OVERLAY + (0x8003c830 - SOTN_ADDR_API_OVERLAY),
+        SOTN_DRA_LOAD_ADDR + SOTN_DRA_EQUIP_DEFS_OFF,
+    );
+    psx.writeU32(SOTN_ADDR_GAME_STATE, SOTN_STATE_PLAY);
+    psx.writeU32(SOTN_ADDR_GAME_STEP, SOTN_PLAY_STEP_DEFAULT);
+    psx.writeU32(SOTN_ADDR_GAME_ENGINE_STEP, SOTN_ENGINE_NORMAL);
+    psx.writeU32(SOTN_ADDR_DEMO_MODE, 0);
+    psx.writeU32(SOTN_ADDR_PLAYABLE_CHARACTER, 0);
+    psx.writeU32(SOTN_ADDR_STAGE_ID, 0x07); // Castle Entrance (NP3)
+    psx.writeU32(SOTN_ADDR_ROOM_COUNT, 471); // 50.0%
+    psx.writeU32(SOTN_ADDR_API_ROOMS_PTR, 0x80180100);
+    psx.writeU32(SOTN_ADDR_CURRENT_ROOM_LOAD_PTR, 0x80180100 + 3 * 8 + 4); // roomIndex 3
+
+    /* Tilemap: 4x1 room at (2, 38)..(5, 38) */
+    psx.write(SOTN_ADDR_TILEMAP + SOTN_TILEMAP.scrollXHi, 2, 256);
+    psx.write(SOTN_ADDR_TILEMAP + SOTN_TILEMAP.scrollYHi, 2, 0);
+    psx.writeU32(SOTN_ADDR_TILEMAP + SOTN_TILEMAP.hSize, 4);
+    psx.writeU32(SOTN_ADDR_TILEMAP + SOTN_TILEMAP.vSize, 1);
+    psx.writeU32(SOTN_ADDR_TILEMAP + SOTN_TILEMAP.left, 2);
+    psx.writeU32(SOTN_ADDR_TILEMAP + SOTN_TILEMAP.top, 38);
+    psx.writeU32(SOTN_ADDR_TILEMAP + SOTN_TILEMAP.right, 5);
+    psx.writeU32(SOTN_ADDR_TILEMAP + SOTN_TILEMAP.bottom, 38);
+
+    psx.writeU32(SOTN_ADDR_PLAYER_X, 320);
+    psx.writeU32(SOTN_ADDR_PLAYER_Y, 180);
+    psx.write(SOTN_ADDR_ENTITIES + SOTN_ENTITY.facingLeft, 2, 0); // facing Right -> 90 deg
+
+    /* Vitals & RPG stats */
+    psx.writeU32(SOTN_ADDR_STATUS + SOTN_STATUS.hp, 45);
+    psx.writeU32(SOTN_ADDR_STATUS + SOTN_STATUS.hpMax, 240);
+    psx.writeU32(SOTN_ADDR_STATUS + SOTN_STATUS.mp, 68);
+    psx.writeU32(SOTN_ADDR_STATUS + SOTN_STATUS.mpMax, 90);
+    psx.writeU32(SOTN_ADDR_STATUS + SOTN_STATUS.hearts, 75);
+    psx.writeU32(SOTN_ADDR_STATUS + SOTN_STATUS.heartsMax, 120);
+    psx.writeU32(SOTN_ADDR_STATUS + SOTN_STATUS.statsTotal, 24);
+    psx.writeU32(SOTN_ADDR_STATUS + SOTN_STATUS.statsTotal + 4, 21);
+    psx.writeU32(SOTN_ADDR_STATUS + SOTN_STATUS.statsTotal + 8, 26);
+    psx.writeU32(SOTN_ADDR_STATUS + SOTN_STATUS.statsTotal + 12, 18);
+    psx.writeU32(SOTN_ADDR_STATUS + SOTN_STATUS.attackHands, 52);
+    psx.writeU32(SOTN_ADDR_STATUS + SOTN_STATUS.attackHands + 4, 14);
+    psx.writeU32(SOTN_ADDR_STATUS + SOTN_STATUS.defenseEquip, 31);
+    psx.writeU32(SOTN_ADDR_STATUS + SOTN_STATUS.level, 19);
+    psx.writeU32(SOTN_ADDR_STATUS + SOTN_STATUS.exp, 14500);
+    psx.writeU32(SOTN_ADDR_STATUS + SOTN_STATUS.gold, 3420);
+    psx.writeU32(SOTN_ADDR_STATUS + SOTN_STATUS.killCount, 285);
+    psx.writeU32(SOTN_ADDR_STATUS + SOTN_STATUS.subWeapon, 4); // Cross
+    psx.writeU32(SOTN_ADDR_STATUS + SOTN_STATUS.timerHours, 1);
+    psx.writeU32(SOTN_ADDR_STATUS + SOTN_STATUS.timerMinutes, 20);
+    psx.writeU32(SOTN_ADDR_STATUS + SOTN_STATUS.timerSeconds, 30);
+    psx.writeU32(SOTN_ADDR_STATUS + SOTN_STATUS.timerFrames, 30);
+
+    /* Relics: Soul of Bat (0), Form of Mist (7), Jewel of Open (16), Heart of Vlad (25) */
+    psx.write(SOTN_ADDR_STATUS + SOTN_STATUS.relics + 0, 1, 3);
+    psx.write(SOTN_ADDR_STATUS + SOTN_STATUS.relics + 7, 1, 3);
+    psx.write(SOTN_ADDR_STATUS + SOTN_STATUS.relics + 16, 1, 3);
+    psx.write(SOTN_ADDR_STATUS + SOTN_STATUS.relics + 25, 1, 3);
+
+    /* Key Gear: Gold Ring (body 72 in bag), Silver Ring (body 73 equipped in acc1), Alucard Sword (hand 123 equipped right) */
+    psx.write(SOTN_ADDR_STATUS + SOTN_STATUS.equipBodyCount + 72, 1, 1);
+    psx.writeU32(SOTN_ADDR_STATUS + SOTN_STATUS.wornEquipment + 3 * 4, 73);
+    psx.writeU32(SOTN_ADDR_STATUS + SOTN_STATUS.equipment + 4, 123);
+
+    /* Spells: Hellfire (bit 0) & Soul Steal (bit 4) */
+    psx.writeU32(SOTN_ADDR_STATUS + SOTN_STATUS.spellsLearnt, (1 << 0) | (1 << 4));
+
+    /* Time Attack milestones: Prologue Dracula (0) & Slogra/Gaibon (6) */
+    psx.writeU32(SOTN_ADDR_TIME_ATTACK + 0 * 4, 142);
+    psx.writeU32(SOTN_ADDR_TIME_ATTACK + 6 * 4, 835);
+
+    /* Active Enemy in slot 64 + Pickup in slot 65 */
+    const foeBase = SOTN_ADDR_ENTITIES + SOTN_STAGE_ENTITY_START * SOTN_ENTITY_STRIDE;
+    psx.write(foeBase + SOTN_ENTITY.posXHi, 2, 140);
+    psx.write(foeBase + SOTN_ENTITY.posYHi, 2, 176);
+    psx.write(foeBase + SOTN_ENTITY.entityId, 2, 0x22);
+    psx.writeU32(foeBase + SOTN_ENTITY.pfnUpdate, 0x80182340);
+    psx.write(foeBase + SOTN_ENTITY.enemyId, 2, 24);
+    psx.write(foeBase + SOTN_ENTITY.hitPoints, 2, 35);
+
+    const dropBase = foeBase + SOTN_ENTITY_STRIDE;
+    psx.write(dropBase + SOTN_ENTITY.posXHi, 2, 90);
+    psx.write(dropBase + SOTN_ENTITY.posYHi, 2, 168);
+    psx.write(dropBase + SOTN_ENTITY.entityId, 2, 0x0c);
+    psx.writeU32(dropBase + SOTN_ENTITY.pfnUpdate, 0x800b4100);
+    psx.write(dropBase + SOTN_ENTITY.enemyId, 2, 1);
+
+    return psx;
+}
+
+describe('Castlevania: Symphony of the Night live PS1 RAM decoder', () => {
+    it('decodes 0xFF-terminated 8x8 menu strings where 0x00 is ASCII space', () => {
+        const raw = Uint8Array.from([
+            0x21, 0x4c, 0x55, 0x43, 0x41, 0x52, 0x44, 0x00, 0x53, 0x48, 0x49, 0x45, 0x4c, 0x44,
+            0xff, 0x22,
+        ]);
+        expect(decodeSotnMenuString(raw)).toBe('Alucard shield');
+    });
+
+    it('decodes Alucard gameplay state, relics, rings, spells, entities, and pack views', () => {
+        const psx = seedAlucardConsole();
+        psx.writeU32(
+            SOTN_ADDR_PLAYER_STATUS_BITS,
+            SOTN_PLAYER_FORM_BAT | SOTN_PLAYER_STATUS_POISON,
+        );
+        const state = sotnSource.createSession(psx.memory)?.poll();
+        expect(state).not.toBeNull();
+        expect(GameStateSchema.safeParse(state).success).toBe(true);
+        expect(state).toMatchObject({
+            phase: 'in_stage',
+            variant: 'alucard',
+            locationId: 'castle-entrance',
+            position: {
+                x: 2 * 256 + 320,
+                y: 0,
+                z: -(38 * 256 + 180),
+                headingDeg: 90,
+                roomId: 3,
+            },
+        });
+        expect(state!.counters).toMatchObject({
+            hp: 45,
+            maxHp: 240,
+            mp: 68,
+            maxMp: 90,
+            hearts: 75,
+            maxHearts: 120,
+            level: 19,
+            str: 24,
+            con: 21,
+            int: 26,
+            lck: 18,
+            attRight: 52,
+            attLeft: 14,
+            def: 31,
+            gold: 3420,
+            relicsFound: 4,
+            vladRelics: 1,
+            spellsKnown: 2,
+            roomsExplored: 471,
+            mapCoveragePct: 50,
+            bossesDefeated: 2,
+            enemiesInRoom: 1,
+            playtimeMs: 4_830_500,
+        });
+        expect(state!.inventory).toEqual(
+            expect.arrayContaining([
+                'relic_soul_of_bat',
+                'relic_form_of_mist',
+                'relic_jewel_of_open',
+                'relic_heart_of_vlad',
+                'subwpn_cross',
+                'gear_gold_ring',
+                'gear_silver_ring',
+                'gear_alucard_sword',
+            ]),
+        );
+        expect(state!.flags).toMatchObject({
+            isRichter: false,
+            inInvertedCastle: false,
+            formBat: true,
+            poisoned: true,
+            spell_0: true,
+            spell_4: true,
+            ta_0: true,
+            ta_6: true,
+        });
+        expect(state!.enemies).toHaveLength(1);
+        expect(state!.npcs).toHaveLength(1);
+
+        const views = packViewsFor(sotnPack, state!);
+        expect(views.statusStrip?.tone).toBe('warning'); // 45 * 4 <= 240
+        expect(views.statusStrip?.right).toBe('Relics 4/28 · 50.0%');
+        expect(views.facts.join('\n')).toContain('Bat form');
+        expect(views.facts.join('\n')).toContain('Soul of Bat');
+        expect(views.facts.join('\n')).toContain('Poisoned');
+    });
+
+    it('covers BIOS boot, title attract demo filter, menus, map screen, cutscene, Inverted Castle, and Game Over', () => {
+        const cold = consolePsx(SOTN_US_BUILD);
+        expect(sotnSource.createSession(cold.memory)?.poll()).toMatchObject({
+            phase: 'loading',
+            locationId: 'menus',
+            counters: {},
+        });
+
+        const psx = seedAlucardConsole();
+        const session = sotnSource.createSession(psx.memory);
+
+        /* Attract demo (`g_DemoMode != 0`) reports title rather than fake gameplay */
+        psx.writeU32(SOTN_ADDR_DEMO_MODE, 1);
+        expect(session?.poll()).toMatchObject({ phase: 'title', locationId: 'menus' });
+        psx.writeU32(SOTN_ADDR_DEMO_MODE, 0);
+
+        /* Title & File Select */
+        psx.writeU32(SOTN_ADDR_GAME_STATE, SOTN_STATE_TITLE);
+        expect(session?.poll()?.phase).toBe('title');
+        psx.writeU32(SOTN_ADDR_GAME_STATE, SOTN_STATE_MAIN_MENU);
+        expect(session?.poll()?.phase).toBe('title');
+
+        /* Top-level Game Over */
+        psx.writeU32(SOTN_ADDR_GAME_STATE, SOTN_STATE_GAME_OVER);
+        expect(session?.poll()).toMatchObject({
+            phase: 'cutscene',
+            flags: { gameOver: true },
+        });
+        psx.writeU32(SOTN_ADDR_GAME_STATE, SOTN_STATE_PLAY);
+
+        /* Subscreen Menu, Map Screen, Cutscene, Death, and Inverted Castle */
+        psx.writeU32(SOTN_ADDR_GAME_ENGINE_STEP, SOTN_ENGINE_MENU);
+        expect(session?.poll()?.phase).toBe('paused');
+        psx.writeU32(SOTN_ADDR_GAME_ENGINE_STEP, SOTN_ENGINE_MAP);
+        expect(session?.poll()).toMatchObject({
+            phase: 'paused',
+            flags: expect.objectContaining({ inMapScreen: true }),
+        });
+        psx.writeU32(SOTN_ADDR_GAME_ENGINE_STEP, SOTN_ENGINE_CUTSCENE);
+        expect(session?.poll()?.phase).toBe('cutscene');
+        psx.writeU32(SOTN_ADDR_GAME_ENGINE_STEP, SOTN_ENGINE_DEATH);
+        expect(session?.poll()).toMatchObject({
+            phase: 'cutscene',
+            flags: expect.objectContaining({ gameOver: true }),
+        });
+
+        psx.writeU32(SOTN_ADDR_GAME_ENGINE_STEP, SOTN_ENGINE_NORMAL);
+        psx.writeU32(SOTN_ADDR_STAGE_ID, 0x26); // Anti-Chapel
+        expect(session?.poll()).toMatchObject({
+            phase: 'in_stage',
+            locationId: 'anti-chapel',
+            flags: expect.objectContaining({ inInvertedCastle: true }),
+        });
+    });
+
+    const snapshotsDir = process.env.SOTN_SNAPSHOTS;
+    it.runIf(Boolean(snapshotsDir))(
+        'decodes real BizHawk 2.10 TAS 6684M snapshots across boot, File Select, Alchemy Lab Axe Knight, and Royal Chapel',
+        () => {
+            const loadFrame = (frame: string) => {
+                const psx = consolePsx(SOTN_US_BUILD);
+                psx.ram.set(fs.readFileSync(path.join(snapshotsDir ?? '', frame, 'ram.bin')));
+                const state = sotnSource.createSession(psx.memory)?.poll();
+                expect(state, `frame ${frame}`).not.toBeNull();
+                expect(GameStateSchema.safeParse(state).success, `schema ${frame}`).toBe(true);
+                return state!;
+            };
+
+            const frames = fs
+                .readdirSync(snapshotsDir ?? '')
+                .filter(f => fs.existsSync(path.join(snapshotsDir ?? '', f, 'ram.bin')))
+                .sort();
+            expect(frames.length).toBeGreaterThanOrEqual(8);
+            for (const f of frames) {
+                loadFrame(f);
+            }
+
+            /* 000400: PS1 BIOS / Konami boot */
+            expect(loadFrame('000400')).toMatchObject({
+                phase: 'loading',
+                locationId: 'menus',
+            });
+
+            /* 002000: File Select ("Checking Memory Card") */
+            expect(loadFrame('002000')).toMatchObject({
+                phase: 'title',
+                locationId: 'menus',
+            });
+
+            /* 007000: Richter Blade Dashing right (90 deg) in Alchemy Laboratory with 37 Hearts on HUD facing Axe Knight */
+            const alchemy = loadFrame('007000');
+            expect(alchemy).toMatchObject({
+                phase: 'in_stage',
+                variant: 'richter',
+                locationId: 'alchemy-laboratory',
+            });
+            expect(alchemy.position?.headingDeg).toBe(90);
+            expect(alchemy.counters?.hearts).toBe(37);
+            expect(alchemy.enemies?.some(e => e.label === 'Axe Knight')).toBe(true);
+            expect(alchemy.enemies?.some(e => e.label === 'Spittle Bone')).toBe(true);
+
+            /* 015000: Richter crossing Olrox's Quarters outer roof left (270 deg) with 66 Hearts and Holy Water on HUD */
+            const olroxRoof = loadFrame('015000');
+            expect(olroxRoof).toMatchObject({
+                phase: 'in_stage',
+                variant: 'richter',
+                locationId: 'olroxs-quarters',
+            });
+            expect(olroxRoof.position?.headingDeg).toBe(270);
+            expect(olroxRoof.counters?.hearts).toBe(66);
+            expect(olroxRoof.inventory).toContain('subwpn_holy_water');
+
+            /* 018000: Richter climbing Royal Chapel bell-tower stairs (83 Hearts, 144 rooms explored) */
+            const chapel = loadFrame('018000');
+            expect(chapel).toMatchObject({
+                phase: 'in_stage',
+                variant: 'richter',
+                locationId: 'royal-chapel',
+            });
+            expect(chapel.counters?.hearts).toBe(83);
+            expect(chapel.counters?.roomsExplored).toBe(144);
+        },
+    );
+});

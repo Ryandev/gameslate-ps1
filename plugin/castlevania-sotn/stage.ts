@@ -1,0 +1,394 @@
+import type { PsxDisc } from '../psx-iso.js';
+import {
+    SOTN_DRA_ROOM_TELEPORTS_OFF,
+    SOTN_STAGE_OVERLAY_ADDR,
+} from './addresses.js';
+import { SOTN_ZONES, sotnZoneForStageId, type SotnZoneSpec } from './places.js';
+
+/*
+ * Parses Castlevania: Symphony of the Night (`SLUS-00067`) uncompressed disc map geometry:
+ * - `F_MAP.BIN` (`256x256` 4bpp, `64x64` Castle grid @ 4px stride, 5x5 block per cell with shared
+ *   1px perimeter walls and open doorways; cell types: 1/2 = room, 4 = Save Room, 5 = Warp Room).
+ * - `DRA.BIN` `RoomTeleport[]` (`0x245C`, 131 * 10 B) for inter-zone exit targets.
+ * - `ST/<STAGE>/<STAGE>.BIN` overlays (loaded at `0x80180000`):
+ *   - `Overlay + 0x10` -> `RoomHeader[]` (`{ left, top, right, bottom, tileLayoutId, tilesetId,
+ *     objGfxId, objLayoutId }`, terminated by `left === 0x40`).
+ *   - `Overlay + 0x1C` -> `objLayoutHorizontal` (`LayoutEntity**`, `{ s16 px, s16 py, u16 eid,
+ *     u16 roomFlagIdx, u16 params }` for static Relic Orbs `eid & 0x3ff === 0x0b`).
+ *   - `Overlay + 0x20` -> `RoomDef[]` (`{ LayerDef* fg, LayerDef* bg }`) with uncompressed 16x16
+ *     `u16` foreground tile indices and `TileDefinition.collision` byte tables.
+ */
+
+export const SOTN_CELL_PX = 256;
+export const SOTN_TILE_PX = 16;
+const FMAP_SIZE_BYTES = 0x8000;
+const FMAP_ROW_BYTES = 128; // 256 px @ 4bpp
+
+export interface SotnMergedSpan {
+    readonly x0: number; // castlePxX
+    readonly y0: number; // castlePxY
+    readonly x1: number;
+    readonly y1: number;
+}
+
+export interface SotnParsedRoom {
+    readonly roomIndex: number;
+    readonly left: number;
+    readonly top: number;
+    readonly right: number;
+    readonly bottom: number;
+    readonly isSaveRoom: boolean;
+    readonly isTransitionRoom: boolean;
+    readonly isHiddenRoom: boolean;
+    readonly isWarpRoom: boolean;
+    readonly solidSpans: readonly SotnMergedSpan[];
+    readonly platformSpans: readonly SotnMergedSpan[];
+    readonly waterSpans: readonly SotnMergedSpan[];
+    readonly hazardSpans: readonly SotnMergedSpan[];
+}
+
+export interface SotnZoneExit {
+    readonly castleX: number;
+    readonly castleY: number;
+    readonly destZoneId: string;
+    readonly destZoneName: string;
+}
+
+export interface SotnRelicPlacement {
+    readonly relicIndex: number;
+    readonly castleX: number;
+    readonly castleY: number;
+}
+
+export interface SotnParsedZone {
+    readonly spec: SotnZoneSpec;
+    readonly rooms: readonly SotnParsedRoom[];
+    readonly exits: readonly SotnZoneExit[];
+    readonly relics: readonly SotnRelicPlacement[];
+}
+
+export interface SotnCastleBlueprintCell {
+    readonly tileX: number;
+    readonly tileY: number;
+    /** 1 = standard/secret room, 4 = Save Room, 5 = Warp Room */
+    readonly kind: 1 | 4 | 5;
+    readonly openTop: boolean;
+    readonly openBottom: boolean;
+    readonly openLeft: boolean;
+    readonly openRight: boolean;
+}
+
+/* 6 ceiling-water cells in Reverse Caverns that are playable in Inverted Castle despite 0 in F_MAP */
+const INVERTED_EXTRA_WATER_CELLS: ReadonlyArray<readonly [number, number]> = [
+];
+
+function fmapPixel(fmap: Uint8Array, px: number, py: number): number {
+    if (px < 0 || px >= 256 || py < 0 || py >= 256) return 0;
+    const b = fmap[py * FMAP_ROW_BYTES + (px >>> 1)] ?? 0;
+    return (px & 1) === 0 ? b & 0x0f : (b >>> 4) & 0x0f;
+}
+
+export function parseSotnCastleBlueprint(
+    fmap: Uint8Array,
+    inverted: boolean,
+): SotnCastleBlueprintCell[] {
+    if (fmap.length < FMAP_SIZE_BYTES) {
+        throw new Error(`F_MAP.BIN truncated (${fmap.length} < ${FMAP_SIZE_BYTES})`);
+    }
+    const extraSet = new Set(
+        inverted ? INVERTED_EXTRA_WATER_CELLS.map(([x, y]) => `${x},${y}`) : [],
+    );
+    const cells: SotnCastleBlueprintCell[] = [];
+
+    for (let ty = 0; ty < 64; ty++) {
+        for (let tx = 0; tx < 64; tx++) {
+            const sample = (lx: number, ly: number): number => {
+                if (!inverted) {
+                    return fmapPixel(fmap, tx * 4 + lx, ty * 4 + ly);
+                }
+                return fmapPixel(fmap, (63 - tx) * 4 + (4 - lx), (63 - ty) * 4 + (4 - ly));
+            };
+
+            const center = sample(2, 2);
+            const isExtra = extraSet.has(`${tx},${ty}`);
+            if (center === 0 && !isExtra) continue;
+
+            const kind: 1 | 4 | 5 = center === 4 ? 4 : center === 5 ? 5 : 1;
+            cells.push({
+                tileX: tx,
+                tileY: ty,
+                kind,
+                openTop: sample(2, 0) !== 0,
+                openBottom: sample(2, 4) !== 0,
+                openLeft: sample(0, 2) !== 0,
+                openRight: sample(4, 2) !== 0,
+            });
+        }
+    }
+    return cells;
+}
+
+type TileClass = 0 | 1 | 2 | 3 | 4; // 0=air, 1=solid/slope, 2=one-way platform, 3=water, 4=spike/grate
+
+function classifyCollisionByte(colType: number): TileClass {
+    if ((colType & 0x80) === 0) {
+        return (colType & 0x03) !== 0 ? 1 : 0;
+    }
+    const s = colType & 0x7f;
+    if (s <= 0x27) return 1; // slopes & slope supports
+    if (s >= 0x65 && s <= 0x68) return 2; // jump-through / drop-through platforms
+    if (s === 0x6a || s === 0x6d || s === 0x79) return 3; // water
+    if (s >= 0x74 && s <= 0x78) return 4; // spikes (0x74..0x77) & mist grate (0x78)
+    if ((s >= 0x6e && s <= 0x73) || (s >= 0x7c && s <= 0x7f)) return 1; // half/full solid blocks
+    return 0;
+}
+
+function readTeleportDestStage(draView: DataView, teleIdx: number, inverted: boolean): number | null {
+    const off = SOTN_DRA_ROOM_TELEPORTS_OFF + teleIdx * 10;
+    if (teleIdx < 0 || teleIdx >= 131 || off + 10 > draView.byteLength) return null;
+    const rawStage = draView.getUint16(off + 8, true);
+    return inverted && rawStage < 0x20 ? rawStage | 0x20 : rawStage;
+}
+
+function parseStageBinaryInto(
+    spec: SotnZoneSpec,
+    buf: Uint8Array,
+    draView: DataView,
+    seenRoomKeys: Set<string>,
+    roomsOut: SotnParsedRoom[],
+    exitsOut: SotnZoneExit[],
+    relicsOut: SotnRelicPlacement[],
+): void {
+    if (buf.length < 0x2c) return;
+    const view = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+    const toOff = (ptr: number): number => ptr - SOTN_STAGE_OVERLAY_ADDR;
+
+    const roomsOff = toOff(view.getUint32(0x10, true));
+    const objHorizOff = toOff(view.getUint32(0x1c, true));
+    const tileLayersOff = toOff(view.getUint32(0x20, true));
+    if (roomsOff < 0 || roomsOff >= buf.length || tileLayersOff < 0 || tileLayersOff >= buf.length) {
+        return;
+    }
+
+    const seenExitKeys = new Set(exitsOut.map(e => `${e.destZoneId}:${e.castleX},${e.castleY}`));
+    const seenRelics = new Set(relicsOut.map(r => r.relicIndex));
+
+    for (let rIdx = 0; roomsOff + rIdx * 8 + 8 <= buf.length; rIdx++) {
+        const ro = roomsOff + rIdx * 8;
+        const left = buf[ro] ?? 0x40;
+        if (left === 0x40) break;
+        const top = buf[ro + 1] ?? 0;
+        const right = buf[ro + 2] ?? left;
+        const bottom = buf[ro + 3] ?? top;
+        const tileLayoutId = buf[ro + 4] ?? 0;
+        const tilesetId = buf[ro + 5] ?? 0xff;
+        const objLayoutId = buf[ro + 7] ?? 0xff;
+
+        /* Inter-stage transition portal entry */
+        if (tilesetId === 0xff) {
+            const destStage = readTeleportDestStage(draView, tileLayoutId, spec.inverted);
+            const destZone = destStage !== null ? sotnZoneForStageId(destStage) : null;
+            if (destZone && destZone.id !== spec.id) {
+                const cx = Math.round(((left + right + 1) * SOTN_CELL_PX) / 2);
+                const cy = Math.round(((top + bottom + 1) * SOTN_CELL_PX) / 2);
+                const key = `${destZone.id}:${cx},${cy}`;
+                if (!seenExitKeys.has(key)) {
+                    seenExitKeys.add(key);
+                    exitsOut.push({
+                        castleX: cx,
+                        castleY: cy,
+                        destZoneId: destZone.id,
+                        destZoneName: destZone.name,
+                    });
+                }
+            }
+            continue;
+        }
+
+        const roomKey = `${left},${top},${right},${bottom}`;
+        if (seenRoomKeys.has(roomKey)) continue;
+
+        /* Resolve foreground LayerDef */
+        let resolvedLayoutId = tileLayoutId;
+        let rectU32 = 0;
+        let fgOff = -1;
+        for (let hop = 0; hop < 2; hop++) {
+            const rdOff = tileLayersOff + resolvedLayoutId * 8;
+            if (rdOff < 0 || rdOff + 8 > buf.length) break;
+            const fgPtr = view.getUint32(rdOff, true);
+            const candidate = toOff(fgPtr);
+            if (candidate < 0 || candidate + 16 > buf.length) break;
+            const ru = view.getUint32(candidate + 8, true);
+            const params = (ru >>> 24) & 0xff;
+            if ((params & 0x80) !== 0 && hop === 0) {
+                const redirectRoomIdx = params & 0x7f;
+                const redirOff = roomsOff + redirectRoomIdx * 8;
+                if (redirOff + 8 <= buf.length && (buf[redirOff] ?? 0x40) < 0x40) {
+                    resolvedLayoutId = buf[redirOff + 4] ?? resolvedLayoutId;
+                    continue;
+                }
+            }
+            fgOff = candidate;
+            rectU32 = ru;
+            break;
+        }
+
+        const params = fgOff >= 0 ? (rectU32 >>> 24) & 0xff : 0;
+        const isSaveRoom = (params & 0x20) !== 0;
+        const isTransitionRoom = (params & 0x40) !== 0;
+        const isHiddenRoom = (params & 0x10) !== 0;
+        const isWarpRoom =
+            (spec.stageDir === 'WRP' || spec.stageDir === 'RWRP') && !isTransitionRoom;
+
+        const solidSpans: SotnMergedSpan[] = [];
+        const platformSpans: SotnMergedSpan[] = [];
+        const waterSpans: SotnMergedSpan[] = [];
+        const hazardSpans: SotnMergedSpan[] = [];
+
+        if (fgOff >= 0) {
+            const layoutOff = toOff(view.getUint32(fgOff, true));
+            const tileDefOff = toOff(view.getUint32(fgOff + 4, true));
+            const rLeft = rectU32 & 0x3f;
+            const rTop = (rectU32 >>> 6) & 0x3f;
+            const rRight = (rectU32 >>> 12) & 0x3f;
+            const rBottom = (rectU32 >>> 18) & 0x3f;
+            const cellsW = Math.max(1, rRight - rLeft + 1);
+            const cellsH = Math.max(1, rBottom - rTop + 1);
+            const tileW = cellsW * 16;
+            const tileH = cellsH * 16;
+
+            if (
+                layoutOff >= 0 &&
+                layoutOff + tileW * tileH * 2 <= buf.length &&
+                tileDefOff >= 0 &&
+                tileDefOff + 16 <= buf.length
+            ) {
+                const collisionOff = toOff(view.getUint32(tileDefOff + 12, true));
+                if (collisionOff >= 0 && collisionOff < buf.length) {
+                    const basePxX = left * SOTN_CELL_PX;
+                    const basePxY = top * SOTN_CELL_PX;
+                    /* Clip to this RoomHeader's own cell span when sharing a larger LayerDef */
+                    const subOffTilesX = Math.max(0, (left - rLeft) * 16);
+                    const subOffTilesY = Math.max(0, (top - rTop) * 16);
+                    const roomTilesW = Math.min(tileW - subOffTilesX, (right - left + 1) * 16);
+                    const roomTilesH = Math.min(tileH - subOffTilesY, (bottom - top + 1) * 16);
+
+                    for (let ty = 0; ty < roomTilesH; ty++) {
+                        let runKind: TileClass = 0;
+                        let runStart = 0;
+                        const flush = (endTx: number) => {
+                            if (runKind === 0 || endTx <= runStart) return;
+                            const span: SotnMergedSpan = {
+                                x0: basePxX + runStart * SOTN_TILE_PX,
+                                y0: basePxY + ty * SOTN_TILE_PX,
+                                x1: basePxX + endTx * SOTN_TILE_PX,
+                                y1: basePxY + (ty + 1) * SOTN_TILE_PX,
+                            };
+                            if (runKind === 1) solidSpans.push(span);
+                            else if (runKind === 2) platformSpans.push(span);
+                            else if (runKind === 3) waterSpans.push(span);
+                            else hazardSpans.push(span);
+                        };
+
+                        for (let tx = 0; tx < roomTilesW; tx++) {
+                            const idxOff =
+                                layoutOff + ((subOffTilesY + ty) * tileW + (subOffTilesX + tx)) * 2;
+                            const tileIdx = view.getUint16(idxOff, true);
+                            const colByte =
+                                tileIdx === 0 || collisionOff + tileIdx >= buf.length
+                                    ? 0
+                                    : (buf[collisionOff + tileIdx] ?? 0);
+                            const cls = tileIdx === 0 ? 0 : classifyCollisionByte(colByte);
+                            if (cls !== runKind) {
+                                flush(tx);
+                                runKind = cls;
+                                runStart = tx;
+                            }
+                        }
+                        flush(roomTilesW);
+                    }
+                }
+            }
+        }
+
+        /* Static Relic Orbs in `objLayoutHorizontal` (`eid & 0x3ff === 0x0b`, `params < 30`) */
+        if (objLayoutId !== 0xff && objHorizOff >= 0 && objHorizOff + objLayoutId * 4 + 4 <= buf.length) {
+            const listOff = toOff(view.getUint32(objHorizOff + objLayoutId * 4, true));
+            if (listOff >= 0 && listOff + 10 <= buf.length && view.getInt16(listOff, true) === -2) {
+                for (let e = 1; listOff + e * 10 + 10 <= buf.length; e++) {
+                    const eo = listOff + e * 10;
+                    const px = view.getInt16(eo, true);
+                    if (px === -1) break;
+                    const py = view.getInt16(eo + 2, true);
+                    const eid = view.getUint16(eo + 4, true) & 0x3ff;
+                    const relicId = view.getUint16(eo + 8, true) & 0xff;
+                    if (eid === 0x0b && relicId < 30 && !seenRelics.has(relicId)) {
+                        seenRelics.add(relicId);
+                        relicsOut.push({
+                            relicIndex: relicId,
+                            castleX: left * SOTN_CELL_PX + px,
+                            castleY: top * SOTN_CELL_PX + py,
+                        });
+                    }
+                }
+            }
+        }
+
+        seenRoomKeys.add(roomKey);
+        roomsOut.push({
+            roomIndex: rIdx,
+            left,
+            top,
+            right,
+            bottom,
+            isSaveRoom,
+            isTransitionRoom,
+            isHiddenRoom,
+            isWarpRoom,
+            solidSpans,
+            platformSpans,
+            waterSpans,
+            hazardSpans,
+        });
+    }
+}
+
+export function parseSotnZone(
+    disc: PsxDisc,
+    draBytes: Uint8Array,
+    spec: SotnZoneSpec,
+): SotnParsedZone {
+    const draView = new DataView(draBytes.buffer, draBytes.byteOffset, draBytes.byteLength);
+    const dirs = [spec.stageDir, ...(spec.extraStageDirs ?? [])];
+    const seenRoomKeys = new Set<string>();
+    const rooms: SotnParsedRoom[] = [];
+    const exits: SotnZoneExit[] = [];
+    const relics: SotnRelicPlacement[] = [];
+
+    for (const dir of dirs) {
+        const path = `ST/${dir}/${dir}.BIN`;
+        const entry = disc.findFile(path);
+        if (!entry || entry.size <= 0) {
+            throw new Error(`${path} missing on Castlevania: Symphony of the Night disc`);
+        }
+        const buf = disc.readRange(entry.lba, entry.size);
+        parseStageBinaryInto(spec, buf, draView, seenRoomKeys, rooms, exits, relics);
+    }
+
+    if (rooms.length === 0) {
+        throw new Error(`${spec.id} (${spec.stageDir}): no playable rooms found on disc`);
+    }
+
+    return { spec, rooms, exits, relics };
+}
+
+export function parseAllSotnZones(
+    disc: PsxDisc,
+    draBytes: Uint8Array,
+): ReadonlyMap<string, SotnParsedZone> {
+    const out = new Map<string, SotnParsedZone>();
+    for (const spec of SOTN_ZONES) {
+        out.set(spec.id, parseSotnZone(disc, draBytes, spec));
+    }
+    return out;
+}

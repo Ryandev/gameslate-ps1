@@ -1,0 +1,471 @@
+import {
+    append,
+    extent,
+    type FloorplanDrawing,
+    type FloorplanLayer,
+    type LocalManifest,
+    type MapLandmark,
+} from '@gameslate/sdk';
+import { PADDING, VIEW_WIDTH, type Vec3 } from '../topdown.js';
+import { SOTN_MILESTONES, SOTN_RELICS } from './items.js';
+import { PIN_CATEGORIES } from './pin-categories.js';
+import {
+    SOTN_CELL_PX,
+    type SotnCastleBlueprintCell,
+    type SotnMergedSpan,
+    type SotnParsedZone,
+} from './stage.js';
+
+/*
+ * 2D side-view Metroidvania floorplans for Castlevania: Symphony of the Night (`SLUS-00067`):
+ * - Continuous Castle world coordinates: `x = castlePxX` (`+X` = East / Right) and `z = -castlePxY`
+ *   (`+Z` = Up / Top of Castle), so `affine = [+scale, 0, dx, 0, -scale, dz]` maps `+castlePxY`
+ *   downwards on screen just like the in-game Castle Map (`SELECT`).
+ * - Player `facingLeft` (`0` = facing Right / 90° CW, `1` = facing Left / 270° CW) uses
+ *   `headingDeg = facingLeft ? 270 : 90`, `headingSign = 1`, `headingOffsetDeg = 0`.
+ * - Every Castle zone builds two coordinated layers in the exact same coordinate space:
+ *   1. `priority: 2` (`rooms: [...all zone room indices]`): High-detail Zone Architectural Map
+ *      showing every room's 16x16 solid walls/slopes, one-way platforms, water pools, spikes/mist
+ *      grates, Save Rooms, Warp Rooms, inter-zone exits, Boss pins, and Relic pins.
+ *   2. `priority: 1` (`rooms: []`): Full `64x64` Normal Castle or Inverted Castle blueprint map
+ *      decoded from `F_MAP.BIN`, selectable anytime from the layer switcher.
+ */
+
+export const SOTN_HEADING_SIGN: 1 | -1 = 1;
+export const SOTN_HEADING_OFFSET_DEG = 0;
+export const SOTN_NORMAL_OVERVIEW_ID = 'sotn-normal-castle';
+export const SOTN_INVERTED_OVERVIEW_ID = 'sotn-inverted-castle';
+const HYSTERESIS_MS = 200;
+const MIN_LANDMARKS = 3;
+
+export const SOTN_MAP_COLOURS = {
+    roomFill: '#1a2346',
+    saveRoomFill: '#6b1d2f',
+    warpRoomFill: '#6e4718',
+    transitionFill: '#151b33',
+    solidFill: '#394878',
+    platformFill: '#7a8ec9',
+    waterFill: '#1d4d73',
+    hazardFill: '#8f3a52',
+    roomBorder: '#9cb0f0',
+    castleWall: '#dfe6ff',
+} as const;
+
+export type SotnLocationMeta = LocalManifest['locations'][string];
+
+export interface SotnFit {
+    readonly scale: number;
+    readonly dx: number;
+    readonly dz: number;
+}
+
+const fmt = (n: number): string => (Math.round(n * 10) / 10).toString();
+
+export function sotnCastlePxToWorld(castlePxX: number, castlePxY: number): Vec3 {
+    return [castlePxX, 0, -castlePxY];
+}
+
+export function sotnCellCenterToWorld(tileX: number, tileY: number): Vec3 {
+    return sotnCastlePxToWorld(
+        tileX * SOTN_CELL_PX + SOTN_CELL_PX / 2,
+        tileY * SOTN_CELL_PX + SOTN_CELL_PX / 2,
+    );
+}
+
+export const sotnPxAt = (f: SotnFit, [x, , z]: Vec3): [number, number] => [
+    x * f.scale + f.dx,
+    -z * f.scale + f.dz,
+];
+
+const fmtAt = (f: SotnFit, v: Vec3): string => {
+    const [u, w] = sotnPxAt(f, v);
+    return `${fmt(u)} ${fmt(w)}`;
+};
+
+export const sotnAffineOf = (
+    f: SotnFit,
+): [number, number, number, number, number, number] => [f.scale, 0, f.dx, 0, -f.scale, f.dz];
+
+function fitCastleBounds(minCx: number, maxCx: number, minCy: number, maxCy: number): SotnFit {
+    const minX = minCx;
+    const maxX = maxCx;
+    const minZ = -maxCy;
+    const maxZ = -minCy;
+    const span = Math.max(SOTN_CELL_PX, maxX - minX, maxZ - minZ);
+    const scale = (VIEW_WIDTH - 2 * PADDING) / span;
+    return {
+        scale,
+        dx: VIEW_WIDTH / 2 - scale * ((minX + maxX) / 2),
+        dz: VIEW_WIDTH / 2 + scale * ((minZ + maxZ) / 2),
+    };
+}
+
+function castleRectPath(
+    fit: SotnFit,
+    cx0: number,
+    cy0: number,
+    cx1: number,
+    cy1: number,
+): string {
+    const a = sotnCastlePxToWorld(cx0, cy0);
+    const b = sotnCastlePxToWorld(cx1, cy0);
+    const c = sotnCastlePxToWorld(cx1, cy1);
+    const d = sotnCastlePxToWorld(cx0, cy1);
+    return `M${fmtAt(fit, a)}L${fmtAt(fit, b)}L${fmtAt(fit, c)}L${fmtAt(fit, d)}Z`;
+}
+
+function spansToPaths(fit: SotnFit, spans: readonly SotnMergedSpan[]): string[] {
+    return spans.map(s => castleRectPath(fit, s.x0, s.y0, s.x1, s.y1));
+}
+
+function padLandmarks(
+    fit: SotnFit,
+    pins: readonly MapLandmark[],
+    prefix: string,
+): MapLandmark[] {
+    const out: MapLandmark[] = [];
+    append(out, pins);
+    const missing = Math.max(0, MIN_LANDMARKS - out.length);
+    if (missing === 0) return out;
+    const toWorld = (u: number, w: number): Vec3 => [
+        (u - fit.dx) / fit.scale,
+        0,
+        (fit.dz - w) / fit.scale,
+    ];
+    const corners: Vec3[] = [
+        toWorld(0, 0),
+        toWorld(VIEW_WIDTH, 0),
+        toWorld(0, VIEW_WIDTH),
+    ];
+    for (let i = 0; i < missing; i++) {
+        const world = corners[i];
+        if (!world) continue;
+        out.push({
+            id: `cal_${prefix}_${i}`,
+            label: 'Map corner',
+            world,
+            kind: 'calibration',
+        });
+    }
+    return out;
+}
+
+export function buildSotnCastleOverview(
+    cells: readonly SotnCastleBlueprintCell[],
+    inverted: boolean,
+): {
+    id: string;
+    name: string;
+    fit: SotnFit;
+    drawing: FloorplanDrawing;
+    landmarks: MapLandmark[];
+} {
+    const id = inverted ? SOTN_INVERTED_OVERVIEW_ID : SOTN_NORMAL_OVERVIEW_ID;
+    const name = inverted ? 'Full Inverted Castle (64x64)' : 'Full Normal Castle (64x64)';
+    const xs = extent(
+        cells.flatMap(c => [c.tileX * SOTN_CELL_PX, (c.tileX + 1) * SOTN_CELL_PX]),
+        `${id} X bounds`,
+    );
+    const ys = extent(
+        cells.flatMap(c => [c.tileY * SOTN_CELL_PX, (c.tileY + 1) * SOTN_CELL_PX]),
+        `${id} Y bounds`,
+    );
+    const fit = fitCastleBounds(xs.min, xs.max, ys.min, ys.max);
+
+    const normalRooms: string[] = [];
+    const saveRooms: string[] = [];
+    const warpRooms: string[] = [];
+    const wallSegments: string[] = [];
+    const landmarks: MapLandmark[] = [];
+
+    for (const cell of cells) {
+        const x0 = cell.tileX * SOTN_CELL_PX;
+        const y0 = cell.tileY * SOTN_CELL_PX;
+        const x1 = x0 + SOTN_CELL_PX;
+        const y1 = y0 + SOTN_CELL_PX;
+        const rect = castleRectPath(fit, x0, y0, x1, y1);
+        if (cell.kind === 4) {
+            saveRooms.push(rect);
+            landmarks.push({
+                id: `ov_save_${cell.tileX}_${cell.tileY}`,
+                label: 'Save Room',
+                world: sotnCellCenterToWorld(cell.tileX, cell.tileY),
+                kind: 'poi',
+                category: PIN_CATEGORIES.saves,
+            });
+        } else if (cell.kind === 5) {
+            warpRooms.push(rect);
+            landmarks.push({
+                id: `ov_warp_${cell.tileX}_${cell.tileY}`,
+                label: 'Warp Room',
+                world: sotnCellCenterToWorld(cell.tileX, cell.tileY),
+                kind: 'poi',
+                category: PIN_CATEGORIES.warps,
+            });
+        } else {
+            normalRooms.push(rect);
+        }
+
+        const seg = (ax: number, ay: number, bx: number, by: number): string =>
+            `M${fmtAt(fit, sotnCastlePxToWorld(ax, ay))}L${fmtAt(fit, sotnCastlePxToWorld(bx, by))}`;
+        if (!cell.openTop) wallSegments.push(seg(x0, y0, x1, y0));
+        if (!cell.openBottom) wallSegments.push(seg(x0, y1, x1, y1));
+        if (!cell.openLeft) wallSegments.push(seg(x0, y0, x0, y1));
+        if (!cell.openRight) wallSegments.push(seg(x1, y0, x1, y1));
+    }
+
+    for (const relic of SOTN_RELICS) {
+        if (relic.group === 'extra') continue;
+        const isInvRelic =
+            relic.group === 'vlad' ||
+            relic.id === 'relic_force_of_echo' ||
+            relic.id === 'relic_gas_cloud';
+        if (isInvRelic !== inverted) continue;
+        landmarks.push({
+            id: `ov_${relic.id}`,
+            label: `Relic: ${relic.label}`,
+            world: sotnCellCenterToWorld(relic.mapCell[0], relic.mapCell[1]),
+            kind: 'poi',
+            category: PIN_CATEGORIES.relics,
+            collectedBy: { has: relic.id },
+            context: `${relic.summary} ${relic.where}`,
+        });
+    }
+
+    for (const ms of SOTN_MILESTONES) {
+        if (!ms.mapCell) continue;
+        const isInvMs =
+            ms.locationId.startsWith('reverse-') ||
+            ms.locationId === 'anti-chapel' ||
+            ms.locationId === 'death-wings-lair' ||
+            ms.locationId === 'cave' ||
+            ms.locationId === 'floating-catacombs' ||
+            ms.locationId === 'necromancy-laboratory';
+        if (isInvMs !== inverted) continue;
+        landmarks.push({
+            id: `ov_${ms.id}`,
+            label: ms.title,
+            world: sotnCellCenterToWorld(ms.mapCell[0], ms.mapCell[1]),
+            kind: 'objective',
+            category: PIN_CATEGORIES.bosses,
+            collectedBy: { flag: ms.flagId },
+        });
+    }
+
+    const layers: FloorplanLayer[] = [];
+    if (normalRooms.length > 0) layers.push({ fill: SOTN_MAP_COLOURS.roomFill, paths: normalRooms });
+    if (saveRooms.length > 0) layers.push({ fill: SOTN_MAP_COLOURS.saveRoomFill, paths: saveRooms });
+    if (warpRooms.length > 0) layers.push({ fill: SOTN_MAP_COLOURS.warpRoomFill, paths: warpRooms });
+    if (wallSegments.length > 0) {
+        layers.push({
+            stroke: SOTN_MAP_COLOURS.castleWall,
+            strokeWidth: 1.5,
+            lineCap: 'square',
+            paths: wallSegments,
+        });
+    }
+
+    return {
+        id,
+        name,
+        fit,
+        drawing: { width: VIEW_WIDTH, height: VIEW_WIDTH, layers },
+        landmarks: padLandmarks(fit, landmarks, id),
+    };
+}
+
+export function buildSotnZoneMap(
+    zone: SotnParsedZone,
+    overview?: {
+        readonly id: string;
+        readonly name: string;
+        readonly fit: SotnFit;
+        readonly landmarks: readonly MapLandmark[];
+    },
+): {
+    drawing: FloorplanDrawing;
+    location: SotnLocationMeta;
+} {
+    const cxValues: number[] = [];
+    const cyValues: number[] = [];
+    for (const room of zone.rooms) {
+        cxValues.push(room.left * SOTN_CELL_PX, (room.right + 1) * SOTN_CELL_PX);
+        cyValues.push(room.top * SOTN_CELL_PX, (room.bottom + 1) * SOTN_CELL_PX);
+    }
+    for (const ex of zone.exits) {
+        cxValues.push(ex.castleX);
+        cyValues.push(ex.castleY);
+    }
+    const xs = extent(cxValues, `${zone.spec.id} X bounds`);
+    const ys = extent(cyValues, `${zone.spec.id} Y bounds`);
+    const fit = fitCastleBounds(xs.min, xs.max, ys.min, ys.max);
+
+    const stdRooms: string[] = [];
+    const saveRooms: string[] = [];
+    const warpRooms: string[] = [];
+    const transRooms: string[] = [];
+    const solidPaths: string[] = [];
+    const platformPaths: string[] = [];
+    const waterPaths: string[] = [];
+    const hazardPaths: string[] = [];
+    const roomOutlines: string[] = [];
+    const landmarks: MapLandmark[] = [];
+
+    for (const room of zone.rooms) {
+        const x0 = room.left * SOTN_CELL_PX;
+        const y0 = room.top * SOTN_CELL_PX;
+        const x1 = (room.right + 1) * SOTN_CELL_PX;
+        const y1 = (room.bottom + 1) * SOTN_CELL_PX;
+        const box = castleRectPath(fit, x0, y0, x1, y1);
+        roomOutlines.push(box);
+
+        if (room.isSaveRoom) {
+            saveRooms.push(box);
+            landmarks.push({
+                id: `save_${zone.spec.id}_r${room.roomIndex}`,
+                label: 'Save Room',
+                world: sotnCastlePxToWorld((x0 + x1) / 2, (y0 + y1) / 2),
+                kind: 'poi',
+                category: PIN_CATEGORIES.saves,
+            });
+        } else if (room.isWarpRoom) {
+            warpRooms.push(box);
+            landmarks.push({
+                id: `warp_${zone.spec.id}_r${room.roomIndex}`,
+                label: 'Warp Room',
+                world: sotnCastlePxToWorld((x0 + x1) / 2, (y0 + y1) / 2),
+                kind: 'poi',
+                category: PIN_CATEGORIES.warps,
+            });
+        } else if (room.isTransitionRoom) {
+            transRooms.push(box);
+        } else {
+            stdRooms.push(box);
+        }
+
+        append(solidPaths, spansToPaths(fit, room.solidSpans));
+        append(platformPaths, spansToPaths(fit, room.platformSpans));
+        append(waterPaths, spansToPaths(fit, room.waterSpans));
+        append(hazardPaths, spansToPaths(fit, room.hazardSpans));
+    }
+
+    zone.exits.forEach((ex, idx) => {
+        landmarks.push({
+            id: `exit_${zone.spec.id}_${idx}`,
+            label: `To ${ex.destZoneName}`,
+            world: sotnCastlePxToWorld(ex.castleX, ex.castleY),
+            kind: 'exit',
+            category: PIN_CATEGORIES.exits,
+        });
+    });
+
+    /* Relic pins: exact `LayoutEntity` coordinates when present in `objLayoutHorizontal`, else `mapCell` */
+    const exactByRelic = new Map(zone.relics.map(r => [r.relicIndex, r]));
+    for (const relic of SOTN_RELICS) {
+        if (relic.group === 'extra' || relic.locationId !== zone.spec.id) continue;
+        const exact = exactByRelic.get(relic.relicIndex);
+        const world = exact
+            ? sotnCastlePxToWorld(exact.castleX, exact.castleY)
+            : sotnCellCenterToWorld(relic.mapCell[0], relic.mapCell[1]);
+        landmarks.push({
+            id: `pin_${relic.id}`,
+            label: `Relic: ${relic.label}`,
+            world,
+            kind: 'poi',
+            category: PIN_CATEGORIES.relics,
+            collectedBy: { has: relic.id },
+            context: `${relic.summary} ${relic.where}`,
+        });
+    }
+
+    for (const ms of SOTN_MILESTONES) {
+        if (ms.locationId !== zone.spec.id || !ms.mapCell) continue;
+        landmarks.push({
+            id: `pin_${ms.id}`,
+            label: ms.title,
+            world: sotnCellCenterToWorld(ms.mapCell[0], ms.mapCell[1]),
+            kind: 'objective',
+            category: PIN_CATEGORIES.bosses,
+            collectedBy: { flag: ms.flagId },
+        });
+    }
+
+    const drawingLayers: FloorplanLayer[] = [];
+    if (stdRooms.length > 0) drawingLayers.push({ fill: SOTN_MAP_COLOURS.roomFill, paths: stdRooms });
+    if (transRooms.length > 0) {
+        drawingLayers.push({ fill: SOTN_MAP_COLOURS.transitionFill, paths: transRooms });
+    }
+    if (saveRooms.length > 0) {
+        drawingLayers.push({ fill: SOTN_MAP_COLOURS.saveRoomFill, paths: saveRooms });
+    }
+    if (warpRooms.length > 0) {
+        drawingLayers.push({ fill: SOTN_MAP_COLOURS.warpRoomFill, paths: warpRooms });
+    }
+    if (waterPaths.length > 0) {
+        drawingLayers.push({ fill: SOTN_MAP_COLOURS.waterFill, paths: waterPaths });
+    }
+    if (solidPaths.length > 0) {
+        drawingLayers.push({ fill: SOTN_MAP_COLOURS.solidFill, paths: solidPaths });
+    }
+    if (platformPaths.length > 0) {
+        drawingLayers.push({ fill: SOTN_MAP_COLOURS.platformFill, paths: platformPaths });
+    }
+    if (hazardPaths.length > 0) {
+        drawingLayers.push({ fill: SOTN_MAP_COLOURS.hazardFill, paths: hazardPaths });
+    }
+    if (roomOutlines.length > 0) {
+        drawingLayers.push({
+            stroke: SOTN_MAP_COLOURS.roomBorder,
+            strokeWidth: 1.6,
+            strokeOpacity: 0.75,
+            paths: roomOutlines,
+        });
+    }
+
+    const roomIds: number[] = [];
+    for (let i = 0; i < 64; i++) roomIds.push(i);
+
+    const mapLayers: SotnLocationMeta['map'] extends infer M
+        ? M extends { layers: infer L }
+            ? L
+            : never
+        : never = [
+        {
+            id: zone.spec.id,
+            name: `${zone.spec.name} (Zone Architecture)`,
+            priority: 2,
+            rooms: roomIds,
+            svg: `maps/${zone.spec.id}.svg`,
+            affine: sotnAffineOf(fit),
+            headingOffsetDeg: SOTN_HEADING_OFFSET_DEG,
+            headingSign: SOTN_HEADING_SIGN,
+            landmarks: padLandmarks(fit, landmarks, zone.spec.id),
+        },
+    ];
+
+    if (overview && zone.spec.id !== 'prologue-bloodlines' && zone.spec.id !== 'nightmare') {
+        mapLayers.push({
+            id: `${zone.spec.id}-castle`,
+            name: overview.name,
+            priority: 1,
+            rooms: [],
+            svg: `maps/${overview.id}.svg`,
+            affine: sotnAffineOf(overview.fit),
+            headingOffsetDeg: SOTN_HEADING_OFFSET_DEG,
+            headingSign: SOTN_HEADING_SIGN,
+            landmarks: [...overview.landmarks],
+        });
+    }
+
+    return {
+        drawing: { width: VIEW_WIDTH, height: VIEW_WIDTH, layers: drawingLayers },
+        location: {
+            name: zone.spec.name,
+            map: {
+                viewBox: [VIEW_WIDTH, VIEW_WIDTH],
+                hysteresisMs: HYSTERESIS_MS,
+                layers: mapLayers,
+            },
+        },
+    };
+}

@@ -6,6 +6,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import { SOTN_REGISTRY_LOCATIONS } from '../plugin/castlevania-sotn/places.ts';
 import { CC_REGISTRY_LOCATIONS } from '../plugin/chrono-cross/places.ts';
 import { LOM_REGISTRY_LOCATIONS } from '../plugin/legend-of-mana/places.ts';
 import { VS_REGISTRY_LOCATIONS } from '../plugin/vagrant-story/places.ts';
@@ -34,6 +35,12 @@ const SPECS = [
         title: 'Legend of Mana',
         capabilities: ['location', 'map_2d', 'inventory', 'objectives', 'stats', 'chat_chips'],
         locations: named(LOM_REGISTRY_LOCATIONS),
+    },
+    {
+        id: 'castlevania-sotn',
+        title: 'Castlevania: Symphony of the Night',
+        capabilities: ['location', 'map_2d', 'inventory', 'objectives', 'stats', 'chat_chips'],
+        locations: named(SOTN_REGISTRY_LOCATIONS),
     },
 ];
 

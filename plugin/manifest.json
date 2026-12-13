@@ -1,7 +1,7 @@
 {
   "id": "ps1",
   "name": "PlayStation (PS1)",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "sdkApi": 4,
   "games": [
     {
@@ -74,6 +74,29 @@
         {
           "id": "SLUS-01013.f8c50409",
           "name": "SLUS-01013 (Legend of Mana US)"
+        }
+      ]
+    },
+    {
+      "id": "castlevania-sotn",
+      "title": "Castlevania: Symphony of the Night",
+      "aliases": ["sotn"],
+      "inputs": [
+        {
+          "label": "Castlevania: Symphony of the Night (US Disc, SLUS-00067)",
+          "folders": [
+            "~/.local/share/chimera/content/ps1",
+            "~/Emulation/roms/psx",
+            "~/ROMs/psx",
+            "~/Games/PSX"
+          ],
+          "extensions": [".bin", ".cue", ".iso", ".img"]
+        }
+      ],
+      "builds": [
+        {
+          "id": "SLUS-00067.f9c90ea5",
+          "name": "SLUS-00067 (Castlevania: Symphony of the Night US)"
         }
       ]
     }

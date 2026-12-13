@@ -1,0 +1,116 @@
+{
+  "schemaVersion": 1,
+  "gameId": "castlevania-sotn",
+  "requiresStateSchema": 2,
+  "title": "Castlevania: Symphony of the Night",
+  "capabilities": [
+    "location",
+    "map_2d",
+    "inventory",
+    "objectives",
+    "stats",
+    "chat_chips"
+  ],
+  "locations": {
+    "prologue-bloodlines": {
+      "name": "Prologue (Richter, 1792)"
+    },
+    "castle-entrance": {
+      "name": "Castle Entrance"
+    },
+    "alchemy-laboratory": {
+      "name": "Alchemy Laboratory"
+    },
+    "marble-gallery": {
+      "name": "Marble Gallery"
+    },
+    "outer-wall": {
+      "name": "Outer Wall"
+    },
+    "long-library": {
+      "name": "Long Library"
+    },
+    "olroxs-quarters": {
+      "name": "Olrox's Quarters"
+    },
+    "royal-chapel": {
+      "name": "Royal Chapel"
+    },
+    "colosseum": {
+      "name": "Colosseum"
+    },
+    "castle-keep": {
+      "name": "Castle Keep"
+    },
+    "clock-tower": {
+      "name": "Clock Tower"
+    },
+    "underground-caverns": {
+      "name": "Underground Caverns"
+    },
+    "nightmare": {
+      "name": "Nightmare"
+    },
+    "abandoned-mine": {
+      "name": "Abandoned Mine"
+    },
+    "catacombs": {
+      "name": "Catacombs"
+    },
+    "center-cube": {
+      "name": "Castle Center"
+    },
+    "castle-warp": {
+      "name": "Castle Warp Rooms"
+    },
+    "reverse-entrance": {
+      "name": "Reverse Entrance"
+    },
+    "necromancy-laboratory": {
+      "name": "Necromancy Laboratory"
+    },
+    "black-marble-gallery": {
+      "name": "Black Marble Gallery"
+    },
+    "reverse-outer-wall": {
+      "name": "Reverse Outer Wall"
+    },
+    "forbidden-library": {
+      "name": "Forbidden Library"
+    },
+    "death-wings-lair": {
+      "name": "Death Wing's Lair"
+    },
+    "anti-chapel": {
+      "name": "Anti-Chapel"
+    },
+    "reverse-colosseum": {
+      "name": "Reverse Colosseum"
+    },
+    "reverse-keep": {
+      "name": "Reverse Keep"
+    },
+    "reverse-clock-tower": {
+      "name": "Reverse Clock Tower"
+    },
+    "reverse-caverns": {
+      "name": "Reverse Caverns"
+    },
+    "cave": {
+      "name": "Cave"
+    },
+    "floating-catacombs": {
+      "name": "Floating Catacombs"
+    },
+    "reverse-center": {
+      "name": "Reverse Castle Center"
+    },
+    "reverse-warp": {
+      "name": "Reverse Warp Rooms"
+    },
+    "menus": {
+      "name": "Menus"
+    }
+  },
+  "items": {}
+}

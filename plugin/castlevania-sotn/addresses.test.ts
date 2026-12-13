@@ -1,0 +1,233 @@
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { AddressSpecSchema, buildAddressTable, expandEnv } from '@gameslate/sdk/host';
+import { describe, expect, it } from 'vitest';
+import { openPsxDisc } from '../psx-iso.js';
+import {
+    SOTN_ADDR_API_OVERLAY,
+    SOTN_ADDR_CASTLE_FLAGS,
+    SOTN_ADDR_CASTLE_MAP,
+    SOTN_ADDR_CUTSCENE_CONTROL,
+    SOTN_ADDR_DEMO_MODE,
+    SOTN_ADDR_ENDING_VARIANT,
+    SOTN_ADDR_ENTITIES,
+    SOTN_ADDR_GAME_CLEAR_FLAG,
+    SOTN_ADDR_GAME_ENGINE_STEP,
+    SOTN_ADDR_GAME_STATE,
+    SOTN_ADDR_GAME_STEP,
+    SOTN_ADDR_GAME_TIMER,
+    SOTN_ADDR_IS_MOVIE_PLAYING,
+    SOTN_ADDR_IS_USING_CD,
+    SOTN_ADDR_MENU_STEP,
+    SOTN_ADDR_PLAYABLE_CHARACTER,
+    SOTN_ADDR_PLAYER_STATE,
+    SOTN_ADDR_PLAYER_STATUS_BITS,
+    SOTN_ADDR_PLAYER_X,
+    SOTN_ADDR_PLAYER_Y,
+    SOTN_ADDR_ROOM_COUNT,
+    SOTN_ADDR_SERVANT,
+    SOTN_ADDR_SETTINGS,
+    SOTN_ADDR_STAGE_ID,
+    SOTN_ADDR_STATUS,
+    SOTN_ADDR_TILEMAP,
+    SOTN_ADDR_TIME_ATTACK,
+    SOTN_ADDR_TIMER,
+    SOTN_DRA_ACCESSORY_STRIDE,
+    SOTN_DRA_EQUIP_STRIDE,
+    SOTN_DRA_RELIC_DEFS_OFF,
+    SOTN_DRA_RELIC_STRIDE,
+    SOTN_ENTITY,
+    SOTN_ENTITY_STRIDE,
+    SOTN_STATUS,
+    SOTN_STATUS_SIZE,
+    SOTN_TILEMAP,
+    SOTN_TILEMAP_SIZE,
+    SOTN_US_BUILD,
+} from './addresses.js';
+import { SOTN_RELICS } from './items.js';
+
+function probeSotnSpec(decompPath: string) {
+    const absSpec = path.resolve('tools/sotn-addresses.json');
+    const spec = AddressSpecSchema.parse(
+        expandEnv(JSON.parse(fs.readFileSync(absSpec, 'utf8')), {
+            ...process.env,
+            SOTN_DECOMP: decompPath,
+            CLANG_INCLUDE: process.env.CLANG_INCLUDE ?? '/usr/lib/llvm-18/lib/clang/18/include',
+        }),
+    );
+    const decomp = path.resolve(path.dirname(absSpec), spec.decomp);
+    return buildAddressTable(spec, {
+        read: file => fs.readFileSync(path.join(decomp, file), 'utf8'),
+        compile: source => {
+            const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'sotn-probe-'));
+            try {
+                const probe = path.join(tmp, 'probe.c');
+                fs.writeFileSync(probe, source);
+                return execFileSync(
+                    spec.clang.binary,
+                    [...spec.clang.args, '-S', '-o', '-', probe],
+                    {
+                        cwd: decomp,
+                        encoding: 'utf8',
+                    },
+                );
+            } finally {
+                fs.rmSync(tmp, { recursive: true, force: true });
+            }
+        },
+    });
+}
+
+describe('Castlevania: Symphony of the Night addresses & binary tables', () => {
+    const decompDir = process.env.SOTN_DECOMP;
+    const romPath = process.env.SOTN_ROM;
+
+    it('keeps tools/sotn-addresses.json schema-valid with placeholder env expansion', () => {
+        const parsed = AddressSpecSchema.safeParse(
+            expandEnv(JSON.parse(fs.readFileSync(path.resolve('tools/sotn-addresses.json'), 'utf8')), {
+                SOTN_DECOMP: '/tmp/sotn-decomp',
+                CLANG_INCLUDE: '/usr/lib/llvm-18/lib/clang/18/include',
+            }),
+        );
+        expect(parsed.success).toBe(true);
+    });
+
+    it.skipIf(!decompDir)(
+        'matches symbol addresses and clang-18 MIPS32 struct offsets/sizes against SOTN_DECOMP',
+        () => {
+            const table = probeSotnSpec(decompDir ?? '');
+            expect(table.symbols.g_GameClearFlag).toBe(SOTN_ADDR_GAME_CLEAR_FLAG);
+            expect(table.symbols.g_CastleFlags).toBe(SOTN_ADDR_CASTLE_FLAGS);
+            expect(table.symbols.g_CutsceneHasControl).toBe(SOTN_ADDR_CUTSCENE_CONTROL);
+            expect(table.symbols.g_IsMoviePlaying).toBe(SOTN_ADDR_IS_MOVIE_PLAYING);
+            expect(table.symbols.g_GameState).toBe(SOTN_ADDR_GAME_STATE);
+            expect(table.symbols.g_RoomCount).toBe(SOTN_ADDR_ROOM_COUNT);
+            expect(table.symbols.g_api).toBe(SOTN_ADDR_API_OVERLAY);
+            expect(table.symbols.g_GameTimer).toBe(SOTN_ADDR_GAME_TIMER);
+            expect(table.symbols.g_Timer).toBe(SOTN_ADDR_TIMER);
+            expect(table.symbols.g_PlayableCharacter).toBe(SOTN_ADDR_PLAYABLE_CHARACTER);
+            expect(table.symbols.g_GameEngineStep).toBe(SOTN_ADDR_GAME_ENGINE_STEP);
+            expect(table.symbols.g_Settings).toBe(SOTN_ADDR_SETTINGS);
+            expect(table.symbols['GameSettings.timeAttackRecords']).toBeUndefined();
+            expect(SOTN_ADDR_SETTINGS + (table.offsets['GameSettings.timeAttackRecords'] ?? 0)).toBe(
+                SOTN_ADDR_TIME_ATTACK,
+            );
+            expect(table.symbols.g_CastleMap).toBe(SOTN_ADDR_CASTLE_MAP);
+            expect(table.symbols.g_IsUsingCd).toBe(SOTN_ADDR_IS_USING_CD);
+            expect(table.symbols.g_Servant).toBe(SOTN_ADDR_SERVANT);
+            expect(table.symbols.g_Player).toBe(SOTN_ADDR_PLAYER_STATE);
+            expect(SOTN_ADDR_PLAYER_STATE + (table.offsets['PlayerState.status'] ?? 0)).toBe(
+                SOTN_ADDR_PLAYER_STATUS_BITS,
+            );
+            expect(table.symbols.g_GameStep).toBe(SOTN_ADDR_GAME_STEP);
+            expect(table.symbols.g_Tilemap).toBe(SOTN_ADDR_TILEMAP);
+            expect(table.symbols.g_Entities).toBe(SOTN_ADDR_ENTITIES);
+            expect(table.symbols.g_PlayerX).toBe(SOTN_ADDR_PLAYER_X);
+            expect(table.symbols.g_PlayerY).toBe(SOTN_ADDR_PLAYER_Y);
+            expect(table.symbols.g_StageId).toBe(SOTN_ADDR_STAGE_ID);
+            expect(table.symbols.g_EndingVariant).toBe(SOTN_ADDR_ENDING_VARIANT);
+            expect(table.symbols.g_MenuStep).toBe(SOTN_ADDR_MENU_STEP);
+            expect(table.symbols.g_DemoMode).toBe(SOTN_ADDR_DEMO_MODE);
+            expect(table.symbols.g_Status).toBe(SOTN_ADDR_STATUS);
+
+            expect(table.sizes.PlayerStatus).toBe(SOTN_STATUS_SIZE);
+            expect(table.sizes.Entity).toBe(SOTN_ENTITY_STRIDE);
+            expect(table.sizes.Tilemap).toBe(SOTN_TILEMAP_SIZE);
+            expect(table.sizes.Equipment).toBe(SOTN_DRA_EQUIP_STRIDE);
+            expect(table.sizes.Accessory).toBe(SOTN_DRA_ACCESSORY_STRIDE);
+            expect(table.sizes.RelicDesc).toBe(SOTN_DRA_RELIC_STRIDE);
+
+            expect(table.offsets['PlayerStatus.relics']).toBe(SOTN_STATUS.relics);
+            expect(table.offsets['PlayerStatus.spells']).toBe(SOTN_STATUS.spells);
+            expect(table.offsets['PlayerStatus.equipHandCount']).toBe(SOTN_STATUS.equipHandCount);
+            expect(table.offsets['PlayerStatus.equipBodyCount']).toBe(SOTN_STATUS.equipBodyCount);
+            expect(table.offsets['PlayerStatus.spellsLearnt']).toBe(SOTN_STATUS.spellsLearnt);
+            expect(table.offsets['PlayerStatus.hp']).toBe(SOTN_STATUS.hp);
+            expect(table.offsets['PlayerStatus.hpMax']).toBe(SOTN_STATUS.hpMax);
+            expect(table.offsets['PlayerStatus.hearts']).toBe(SOTN_STATUS.hearts);
+            expect(table.offsets['PlayerStatus.heartsMax']).toBe(SOTN_STATUS.heartsMax);
+            expect(table.offsets['PlayerStatus.mp']).toBe(SOTN_STATUS.mp);
+            expect(table.offsets['PlayerStatus.mpMax']).toBe(SOTN_STATUS.mpMax);
+            expect(table.offsets['PlayerStatus.statsTotal']).toBe(SOTN_STATUS.statsTotal);
+            expect(table.offsets['PlayerStatus.level']).toBe(SOTN_STATUS.level);
+            expect(table.offsets['PlayerStatus.exp']).toBe(SOTN_STATUS.exp);
+            expect(table.offsets['PlayerStatus.gold']).toBe(SOTN_STATUS.gold);
+            expect(table.offsets['PlayerStatus.killCount']).toBe(SOTN_STATUS.killCount);
+            expect(table.offsets['PlayerStatus.subWeapon']).toBe(SOTN_STATUS.subWeapon);
+            expect(table.offsets['PlayerStatus.equipment']).toBe(SOTN_STATUS.equipment);
+            expect(table.offsets['PlayerStatus.wornEquipment']).toBe(SOTN_STATUS.wornEquipment);
+            expect(table.offsets['PlayerStatus.attackHands']).toBe(SOTN_STATUS.attackHands);
+            expect(table.offsets['PlayerStatus.defenseEquip']).toBe(SOTN_STATUS.defenseEquip);
+            expect(table.offsets['PlayerStatus.timerHours']).toBe(SOTN_STATUS.timerHours);
+            expect(table.offsets['PlayerStatus.statsFamiliars']).toBe(SOTN_STATUS.statsFamiliars);
+
+            expect(table.offsets['Entity.facingLeft']).toBe(SOTN_ENTITY.facingLeft);
+            expect(table.offsets['Entity.entityId']).toBe(SOTN_ENTITY.entityId);
+            expect(table.offsets['Entity.pfnUpdate']).toBe(SOTN_ENTITY.pfnUpdate);
+            expect(table.offsets['Entity.params']).toBe(SOTN_ENTITY.params);
+            expect(table.offsets['Entity.flags']).toBe(SOTN_ENTITY.flags);
+            expect(table.offsets['Entity.enemyId']).toBe(SOTN_ENTITY.enemyId);
+            expect(table.offsets['Entity.hitPoints']).toBe(SOTN_ENTITY.hitPoints);
+            expect(table.offsets['Entity.unk68']).toBe(SOTN_ENTITY.unk68);
+
+            expect(table.offsets['Tilemap.hSize']).toBe(SOTN_TILEMAP.hSize);
+            expect(table.offsets['Tilemap.vSize']).toBe(SOTN_TILEMAP.vSize);
+            expect(table.offsets['Tilemap.left']).toBe(SOTN_TILEMAP.left);
+            expect(table.offsets['Tilemap.top']).toBe(SOTN_TILEMAP.top);
+            expect(table.offsets['Tilemap.right']).toBe(SOTN_TILEMAP.right);
+            expect(table.offsets['Tilemap.bottom']).toBe(SOTN_TILEMAP.bottom);
+        },
+    );
+
+    it.skipIf(!romPath)(
+        'verifies DRA.BIN Relic table icons/names and SLUS_000.67 g_GameState load on retail SOTN_ROM',
+        () => {
+            const fd = fs.openSync(romPath ?? '', 'r');
+            try {
+                const stat = fs.fstatSync(fd);
+                const disc = openPsxDisc({
+                    name: 'sotn.bin',
+                    size: stat.size,
+                    read(offset, length) {
+                        const buf = Buffer.alloc(length);
+                        const n = fs.readSync(fd, buf, 0, length, offset);
+                        return new Uint8Array(buf.buffer, buf.byteOffset, n);
+                    },
+                });
+                expect(disc?.buildId).toBe(SOTN_US_BUILD);
+                const exeView = new DataView(
+                    disc!.exe.bytes.buffer,
+                    disc!.exe.bytes.byteOffset,
+                    disc!.exe.bytes.byteLength,
+                );
+                /* At vaddr 0x80010f14 (PS-EXE offset 0x800 + 0x0f14 = 0x1714): lui v0, 0x8004; lw .., -0x38cc(v0) -> 0x8003c734 */
+                expect(exeView.getUint32(0x1714, true)).toBe(0x3c028004);
+                expect(exeView.getUint32(0x1718, true) & 0xffff).toBe(0xc734);
+
+                const draEntry = disc!.findFile('DRA.BIN');
+                expect(draEntry).not.toBeNull();
+                const dra = disc!.readRange(draEntry!.lba, draEntry!.size);
+                const draView = new DataView(dra.buffer, dra.byteOffset, dra.byteLength);
+
+                for (const relic of SOTN_RELICS) {
+                    const off = SOTN_DRA_RELIC_DEFS_OFF + relic.relicIndex * SOTN_DRA_RELIC_STRIDE;
+                    const nameOff = draView.getUint32(off, true) - 0x800a0000;
+                    const icon = draView.getUint16(off + 8, true);
+                    const pal = draView.getUint16(off + 10, true);
+                    expect(icon).toBe(relic.draIconIndex);
+                    expect(pal).toBe(relic.draPaletteIndex);
+
+                    const chars: string[] = [];
+                    for (let i = nameOff; i < dra.length && dra[i] !== 0; i++) {
+                        chars.push(String.fromCharCode(dra[i] ?? 0));
+                    }
+                    expect(chars.join('').trim()).toBe(relic.label);
+                }
+            } finally {
+                fs.closeSync(fd);
+            }
+        },
+    );
+});

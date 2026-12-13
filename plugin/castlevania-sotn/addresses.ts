@@ -1,0 +1,171 @@
+/*
+ * Clean-room PS1 RAM addresses, struct offsets, and disc binary table constants for
+ * Castlevania: Symphony of the Night (US retail `SLUS-00067.f9c90ea5`).
+ *
+ * Verified directly against the US retail executable (`SLUS_000.67`), engine overlay (`DRA.BIN`),
+ * stage overlays (`ST/<STAGE>/<STAGE>.BIN`), and `tools/sotn-addresses.json` (`clang-18` MIPS32 LE
+ * offsetof/sizeof checks).
+ */
+
+export const SOTN_GAME_ID = 'castlevania-sotn';
+export const SOTN_US_BUILD = 'SLUS-00067.f9c90ea5';
+
+/* Core engine globals (`SLUS_000.67` `.bss` + `DRA.BIN` `.bss`) */
+export const SOTN_ADDR_GAME_CLEAR_FLAG = 0x8003bde0;
+export const SOTN_ADDR_CASTLE_FLAGS = 0x8003bdec; // u8[0x300]
+export const SOTN_CASTLE_FLAGS_BYTES = 0x300;
+export const SOTN_ADDR_CUTSCENE_CONTROL = 0x8003c704;
+export const SOTN_ADDR_IS_MOVIE_PLAYING = 0x8003c728;
+export const SOTN_ADDR_GAME_STATE = 0x8003c734;
+export const SOTN_ADDR_ROOM_COUNT = 0x8003c760;
+export const SOTN_ADDR_API_OVERLAY = 0x8003c774;
+export const SOTN_ADDR_API_ROOMS_PTR = 0x8003c784;
+export const SOTN_ADDR_GAME_TIMER = 0x8003c8c4;
+export const SOTN_ADDR_TIMER = 0x8003c998;
+export const SOTN_ADDR_PLAYABLE_CHARACTER = 0x8003c9a0;
+export const SOTN_ADDR_GAME_ENGINE_STEP = 0x8003c9a4;
+export const SOTN_ADDR_SETTINGS = 0x8003c9f8;
+export const SOTN_ADDR_TIME_ATTACK = 0x8003ca28; // s32[32] inside g_Settings (+0x30)
+export const SOTN_TIME_ATTACK_COUNT = 32;
+export const SOTN_ADDR_CASTLE_MAP = 0x8006bb74; // u8[0x800] (64x64 Normal + 64x64 Inverted, 2b/cell)
+export const SOTN_CASTLE_MAP_BYTES = 0x800;
+export const SOTN_ADDR_IS_USING_CD = 0x8006c3b0;
+export const SOTN_ADDR_SERVANT = 0x8006cbc4; // active Familiar 0..7
+export const SOTN_ADDR_PLAYER_STATE = 0x80072bd0; // g_Player (sizeof 0x3d0)
+export const SOTN_ADDR_PLAYER_STATUS_BITS = 0x80072f2c; // g_Player.status (+0x35c)
+export const SOTN_ADDR_GAME_STEP = 0x80073060;
+export const SOTN_ADDR_TILEMAP = 0x80073084; // g_Tilemap (sizeof 0x54)
+export const SOTN_ADDR_ENTITIES = 0x800733d8; // g_Entities[256] (stride 0xbc)
+export const SOTN_ADDR_MENU_ACTIVE = 0x800973ec;
+export const SOTN_ADDR_PLAYER_X = 0x800973f0; // room-local pixel X
+export const SOTN_ADDR_PLAYER_Y = 0x800973f4; // room-local pixel Y
+export const SOTN_ADDR_STAGE_ID = 0x800974a0;
+export const SOTN_ADDR_MAP_OPEN = 0x800974a4;
+export const SOTN_ADDR_ENDING_VARIANT = 0x800978b4;
+export const SOTN_ADDR_MENU_STEP = 0x800978f8;
+export const SOTN_ADDR_DEMO_MODE = 0x80097914;
+export const SOTN_ADDR_STATUS = 0x80097964; // g_Status (sizeof 0x334)
+export const SOTN_ADDR_CURRENT_ROOM_LOAD_PTR = 0x801375bc; // &g_api.o.rooms[idx].load
+
+/* Top-level `g_GameState` values */
+export const SOTN_STATE_INIT = 0;
+export const SOTN_STATE_TITLE = 1;
+export const SOTN_STATE_PLAY = 2;
+export const SOTN_STATE_GAME_OVER = 3;
+export const SOTN_STATE_NOW_LOADING = 4;
+export const SOTN_STATE_VIDEO = 5;
+export const SOTN_STATE_PROLOGUE_END = 7;
+export const SOTN_STATE_MAIN_MENU = 8; // ST/SEL File Select
+export const SOTN_STATE_ENDING = 9;
+export const SOTN_STATE_BOOT = 10;
+
+/* `g_GameStep` values inside `SOTN_STATE_PLAY` */
+export const SOTN_PLAY_STEP_DEFAULT = 3;
+
+/* `g_GameEngineStep` values inside `SOTN_PLAY_STEP_DEFAULT` */
+export const SOTN_ENGINE_INIT = 0;
+export const SOTN_ENGINE_NORMAL = 1;
+export const SOTN_ENGINE_MENU = 2;
+export const SOTN_ENGINE_ROOM_TRANSITION = 3;
+export const SOTN_ENGINE_CUTSCENE = 5;
+export const SOTN_ENGINE_DEATH = 10;
+export const SOTN_ENGINE_MAP = 20;
+export const SOTN_ENGINE_RICHTER_PAUSE = 0x70;
+
+/* `PlayerStatus` (`g_Status` @ `0x80097964`, `sizeof = 0x334`) field offsets */
+export const SOTN_STATUS_SIZE = 0x334;
+export const SOTN_STATUS = {
+    relics: 0x000, // u8[30] (0=uncollected, 1=owned/off, 3=owned/on)
+    spells: 0x01e, // u8[8] (0x80=learned)
+    equipHandCount: 0x026, // u8[169]
+    equipBodyCount: 0x0cf, // u8[90]
+    spellsLearnt: 0x238, // u32 bitmask
+    hp: 0x23c, // s32
+    hpMax: 0x240, // s32
+    hearts: 0x244, // s32
+    heartsMax: 0x248, // s32
+    mp: 0x24c, // s32
+    mpMax: 0x250, // s32
+    statsTotal: 0x274, // s32[4] [STR, CON, INT, LCK]
+    level: 0x284, // s32
+    exp: 0x288, // u32
+    gold: 0x28c, // s32
+    killCount: 0x290, // s32
+    subWeapon: 0x298, // u32 (0..9)
+    equipment: 0x29c, // u32[2] [leftHand, rightHand]
+    wornEquipment: 0x2a4, // u32[5] [head, armor, cape, acc1, acc2]
+    attackHands: 0x2b8, // u32[2] [rightAtt, leftAtt]
+    defenseEquip: 0x2c0, // s32
+    timerHours: 0x2cc, // s32
+    timerMinutes: 0x2d0, // s32
+    timerSeconds: 0x2d4, // s32
+    timerFrames: 0x2d8, // s32
+    statsFamiliars: 0x2e0, // 7 * { s32 level, s32 exp, s32 unk } (12 B each)
+} as const;
+
+export const SOTN_RELIC_COUNT = 30;
+export const SOTN_SPELL_COUNT = 8;
+export const SOTN_HAND_ITEM_COUNT = 169;
+export const SOTN_BODY_ITEM_COUNT = 90;
+export const SOTN_FAMILIAR_STRIDE = 12;
+
+/* `Tilemap` (`g_Tilemap` @ `0x80073084`, `sizeof = 0x54`) field offsets */
+export const SOTN_TILEMAP_SIZE = 0x54;
+export const SOTN_TILEMAP = {
+    scrollXHi: 0x0a, // s16 camera scroll X (room px)
+    scrollYHi: 0x0e, // s16 camera scroll Y (room px)
+    hSize: 0x20, // u32 width in 256px cells
+    vSize: 0x24, // u32 height in 256px cells
+    left: 0x2c, // s32 64x64 castle grid X
+    top: 0x30, // s32 64x64 castle grid Y
+    right: 0x34, // s32 64x64 castle grid X
+    bottom: 0x38, // s32 64x64 castle grid Y
+} as const;
+
+/* `Entity` (`g_Entities` @ `0x800733D8`, `256` slots, `sizeof = 0xbc`) field offsets */
+export const SOTN_ENTITY_STRIDE = 0xbc;
+export const SOTN_ENTITY_TOTAL_SLOTS = 256;
+export const SOTN_STAGE_ENTITY_START = 64;
+export const SOTN_STAGE_ENTITY_COUNT = 192; // slots 64..255
+export const SOTN_ENTITY = {
+    posXHi: 0x02, // s16 screen-relative X
+    posYHi: 0x06, // s16 screen-relative Y
+    facingLeft: 0x14, // u16 (0=Right, 1=Left for PLAYER)
+    entityId: 0x26, // u16 (0=inactive)
+    pfnUpdate: 0x28, // u32 callback ptr
+    params: 0x30, // u16
+    flags: 0x34, // s32 (0x100=DEAD, 0x01000000=NOT_AN_ENEMY)
+    enemyId: 0x3a, // u16 (0=breakable, 1=pickup/relic, 5=NPC/door/save, 6..399=enemy/boss)
+    hitPoints: 0x3e, // s16
+    unk68: 0x68, // u16 parallax flag (0=1:1 world space)
+} as const;
+
+export const SOTN_ENTITY_FLAG_DEAD = 0x00000100;
+export const SOTN_ENTITY_FLAG_NOT_ENEMY = 0x01000000;
+
+/* `g_Player.status` transformation & ailment bits (`0x80072F2C`) */
+export const SOTN_PLAYER_FORM_BAT = 0x00000001;
+export const SOTN_PLAYER_FORM_MIST = 0x00000002;
+export const SOTN_PLAYER_FORM_WOLF = 0x00000004;
+export const SOTN_PLAYER_STATUS_STONE = 0x00000080;
+export const SOTN_PLAYER_STATUS_POISON = 0x00004000;
+export const SOTN_PLAYER_STATUS_CURSE = 0x00008000;
+export const SOTN_PLAYER_FORM_AXE_ARMOR = 0x01000000;
+
+/* `DRA.BIN` (loaded raw at `0x800A0000`) & stage overlay (`0x80180000`) binary offsets */
+export const SOTN_DRA_LOAD_ADDR = 0x800a0000;
+export const SOTN_STAGE_OVERLAY_ADDR = 0x80180000;
+export const SOTN_DRA_ROOM_TELEPORTS_OFF = 0x0245c; // 131 * 10 B
+export const SOTN_DRA_BOSS_TELEPORTS_OFF = 0x0297c; // 28 * 20 B
+export const SOTN_DRA_SECRET_WALLS_OFF = 0x02bc0; // 15 * 5 B
+export const SOTN_DRA_EQUIP_DEFS_OFF = 0x04b04; // 217 * 0x34 B
+export const SOTN_DRA_EQUIP_STRIDE = 0x34;
+export const SOTN_DRA_ACCESSORY_DEFS_OFF = 0x07718; // 90 * 0x20 B
+export const SOTN_DRA_ACCESSORY_STRIDE = 0x20;
+export const SOTN_DRA_RELIC_DEFS_OFF = 0x08720; // 30 * 0x10 B
+export const SOTN_DRA_RELIC_STRIDE = 0x10;
+export const SOTN_DRA_SUBWPN_ICONS_OFF = 0x24cec; // 10 * 0x84 B (4 B hdr + 128 B 4bpp 16x16)
+export const SOTN_DRA_SUBWPN_ICON_STRIDE = 0x84;
+export const SOTN_DRA_EQUIP_ICON_GFX_OFF = 0x25324; // 320 * 0x80 B (16x16 4bpp)
+export const SOTN_DRA_EQUIP_ICON_PAL_OFF = 0x388d4; // 320 * 0x20 B (16 * u16 RGB5551)
+export const SOTN_FGAME_SUBWPN_CLUT_OFF = 0x40e60; // CLUT 0x0173 in BIN/F_GAME.BIN (32 B)

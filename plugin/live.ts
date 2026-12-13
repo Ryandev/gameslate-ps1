@@ -1,4 +1,6 @@
 import type { PluginModule } from '@gameslate/sdk/plugin';
+import { sotnPack } from './castlevania-sotn/pack.js';
+import { sotnSource } from './castlevania-sotn/source.js';
 import { ccPack } from './chrono-cross/pack.js';
 import { ccSource } from './chrono-cross/source.js';
 import { lomPack } from './legend-of-mana/pack.js';
@@ -8,7 +10,7 @@ import { vsSource } from './vagrant-story/source.js';
 
 const plugin: PluginModule = {
     id: 'ps1',
-    packs: [ccPack, vsPack, lomPack],
-    sources: [ccSource, vsSource, lomSource],
+    packs: [ccPack, vsPack, lomPack, sotnPack],
+    sources: [ccSource, vsSource, lomSource, sotnSource],
 };
 export default plugin;

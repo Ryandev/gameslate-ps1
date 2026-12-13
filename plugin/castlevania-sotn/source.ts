@@ -1,0 +1,822 @@
+import type { EnemyActor, GameState, NpcActor } from '@gameslate/sdk';
+import { seqlockSample, type GameMemory, type GamePlugin } from '@gameslate/sdk/plugin';
+import {
+    SOTN_ADDR_API_OVERLAY,
+    SOTN_ADDR_API_ROOMS_PTR,
+    SOTN_ADDR_CURRENT_ROOM_LOAD_PTR,
+    SOTN_ADDR_CUTSCENE_CONTROL,
+    SOTN_ADDR_DEMO_MODE,
+    SOTN_ADDR_ENTITIES,
+    SOTN_ADDR_GAME_ENGINE_STEP,
+    SOTN_ADDR_GAME_STATE,
+    SOTN_ADDR_GAME_STEP,
+    SOTN_ADDR_IS_MOVIE_PLAYING,
+    SOTN_ADDR_IS_USING_CD,
+    SOTN_ADDR_MAP_OPEN,
+    SOTN_ADDR_MENU_ACTIVE,
+    SOTN_ADDR_PLAYABLE_CHARACTER,
+    SOTN_ADDR_PLAYER_STATUS_BITS,
+    SOTN_ADDR_PLAYER_X,
+    SOTN_ADDR_PLAYER_Y,
+    SOTN_ADDR_ROOM_COUNT,
+    SOTN_ADDR_SERVANT,
+    SOTN_ADDR_STAGE_ID,
+    SOTN_ADDR_STATUS,
+    SOTN_ADDR_TILEMAP,
+    SOTN_ADDR_TIME_ATTACK,
+    SOTN_ADDR_TIMER,
+    SOTN_BODY_ITEM_COUNT,
+    SOTN_DRA_ACCESSORY_DEFS_OFF,
+    SOTN_DRA_ACCESSORY_STRIDE,
+    SOTN_DRA_EQUIP_DEFS_OFF,
+    SOTN_DRA_EQUIP_STRIDE,
+    SOTN_DRA_LOAD_ADDR,
+    SOTN_ENGINE_CUTSCENE,
+    SOTN_ENGINE_DEATH,
+    SOTN_ENGINE_INIT,
+    SOTN_ENGINE_MAP,
+    SOTN_ENGINE_MENU,
+    SOTN_ENGINE_RICHTER_PAUSE,
+    SOTN_ENTITY,
+    SOTN_ENTITY_FLAG_DEAD,
+    SOTN_ENTITY_FLAG_NOT_ENEMY,
+    SOTN_ENTITY_STRIDE,
+    SOTN_FAMILIAR_STRIDE,
+    SOTN_GAME_ID,
+    SOTN_HAND_ITEM_COUNT,
+    SOTN_PLAY_STEP_DEFAULT,
+    SOTN_PLAYER_FORM_BAT,
+    SOTN_PLAYER_FORM_MIST,
+    SOTN_PLAYER_FORM_WOLF,
+    SOTN_PLAYER_STATUS_CURSE,
+    SOTN_PLAYER_STATUS_POISON,
+    SOTN_PLAYER_STATUS_STONE,
+    SOTN_RELIC_COUNT,
+    SOTN_SPELL_COUNT,
+    SOTN_STAGE_ENTITY_COUNT,
+    SOTN_STAGE_ENTITY_START,
+    SOTN_STAGE_OVERLAY_ADDR,
+    SOTN_STATE_BOOT,
+    SOTN_STATE_ENDING,
+    SOTN_STATE_GAME_OVER,
+    SOTN_STATE_INIT,
+    SOTN_STATE_MAIN_MENU,
+    SOTN_STATE_NOW_LOADING,
+    SOTN_STATE_PLAY,
+    SOTN_STATE_PROLOGUE_END,
+    SOTN_STATE_TITLE,
+    SOTN_STATE_VIDEO,
+    SOTN_STATUS,
+    SOTN_STATUS_SIZE,
+    SOTN_TILEMAP,
+    SOTN_TILEMAP_SIZE,
+    SOTN_TIME_ATTACK_COUNT,
+    SOTN_US_BUILD,
+} from './addresses.js';
+import {
+    SOTN_KEY_GEAR,
+    SOTN_MILESTONES,
+    SOTN_RELICS,
+    SOTN_SPELLS,
+    SOTN_SUBWEAPONS,
+} from './items.js';
+import { sotnCastlePxToWorld } from './map.js';
+import { sotnIsInvertedStage, sotnZoneForStageId } from './places.js';
+import { SOTN_CELL_PX } from './stage.js';
+
+export { SOTN_GAME_ID } from './addresses.js';
+
+const API_EQUIP_DEFS_OFFSET = 0x8003c830 - SOTN_ADDR_API_OVERLAY; // +0xbc
+const EXPECTED_API_EQUIP_PTR = SOTN_DRA_LOAD_ADDR + SOTN_DRA_EQUIP_DEFS_OFF; // 0x800a4b04
+const DRA_ENEMY_DEFS_ADDR = 0x800a8900;
+const DRA_ENEMY_STRIDE = 0x28;
+const DRA_RODATA_MIN = 0x800a0000;
+const DRA_RODATA_MAX = 0x800f0000;
+const TOTAL_NORMAL_ROOMS = 942;
+
+export interface SotnRawActor {
+    readonly slot: number;
+    readonly kind: 'enemy' | 'npc';
+    readonly name: string;
+    readonly castlePxX: number;
+    readonly castlePxY: number;
+    readonly hp: number;
+}
+
+export interface SotnRaw {
+    readonly apiEquipDefsPtr: number;
+    readonly gameState: number;
+    readonly gameStep: number;
+    readonly engineStep: number;
+    readonly demoMode: number;
+    readonly playableCharacter: number;
+    readonly stageId: number;
+    readonly cutsceneControl: number;
+    readonly isMoviePlaying: number;
+    readonly isUsingCd: number;
+    readonly menuActive: number;
+    readonly mapOpen: number;
+    readonly roomCount: number;
+    readonly roomIndex: number | null;
+    readonly tilemapLeft: number;
+    readonly tilemapTop: number;
+    readonly tilemapRight: number;
+    readonly tilemapBottom: number;
+    readonly tilemapHSize: number;
+    readonly tilemapVSize: number;
+    readonly playerRoomPxX: number;
+    readonly playerRoomPxY: number;
+    readonly playerFacingLeft: boolean;
+    readonly playerStatusBits: number;
+    readonly activeFamiliar: number;
+    readonly activeFamiliarLevel: number;
+    readonly hp: number;
+    readonly maxHp: number;
+    readonly mp: number;
+    readonly maxMp: number;
+    readonly hearts: number;
+    readonly maxHearts: number;
+    readonly str: number;
+    readonly con: number;
+    readonly int: number;
+    readonly lck: number;
+    readonly attRight: number;
+    readonly attLeft: number;
+    readonly def: number;
+    readonly level: number;
+    readonly exp: number;
+    readonly gold: number;
+    readonly kills: number;
+    readonly subWeapon: number;
+    readonly playtimeMs: number;
+    readonly leftHandId: number;
+    readonly rightHandId: number;
+    readonly wornIds: readonly number[];
+    readonly rightHandName: string;
+    readonly leftHandName: string;
+    readonly armorName: string;
+    readonly helmName: string;
+    readonly cloakName: string;
+    readonly relics: readonly number[];
+    readonly spellsLearntMask: number;
+    readonly spellBytes: readonly number[];
+    readonly ownedKeyGearIds: readonly string[];
+    readonly timeAttack: readonly number[];
+    readonly actors: readonly SotnRawActor[];
+}
+
+const addr = (guest: number): bigint => BigInt(guest >>> 0);
+
+/** Decodes `0xFF`-terminated 8x8 SotN menu font strings (`0x00` = `' '`, `byte + 0x20`). */
+export function decodeSotnMenuString(bytes: Uint8Array): string {
+    const chars: string[] = [];
+    for (let i = 0; i < bytes.length; i++) {
+        const b = bytes[i] ?? 0xff;
+        if (b === 0xff) break;
+        if (b === 0x02 || b === 0x07) chars.push("'");
+        else if (b <= 0x5e) chars.push(String.fromCharCode(b + 0x20));
+    }
+    return chars.join('').trim();
+}
+
+/** Decodes NUL-terminated ASCII enemy/relic names from `DRA.BIN` `.rodata`. */
+export function decodeSotnAsciiString(bytes: Uint8Array): string {
+    const chars: string[] = [];
+    for (let i = 0; i < bytes.length; i++) {
+        const b = bytes[i] ?? 0;
+        if (b === 0) break;
+        if (b >= 0x20 && b <= 0x7e) chars.push(String.fromCharCode(b));
+    }
+    return chars.join('').trim();
+}
+
+function readMenuNameAtPtr(memory: GameMemory, strPtr: number): string {
+    if (strPtr < DRA_RODATA_MIN || strPtr >= DRA_RODATA_MAX) return '';
+    const buf = memory.read(addr(strPtr), 24);
+    if (!buf) return '';
+    const bytes = new Uint8Array(24);
+    for (let i = 0; i < 24; i++) bytes[i] = buf.readUInt8(i);
+    return decodeSotnMenuString(bytes);
+}
+
+function readHandEquipName(memory: GameMemory, itemId: number): string {
+    if (itemId < 0 || itemId >= SOTN_HAND_ITEM_COUNT) return '';
+    const defBuf = memory.read(
+        addr(SOTN_DRA_LOAD_ADDR + SOTN_DRA_EQUIP_DEFS_OFF + itemId * SOTN_DRA_EQUIP_STRIDE),
+        4,
+    );
+    if (!defBuf) return '';
+    return readMenuNameAtPtr(memory, defBuf.readUInt32LE(0));
+}
+
+function readBodyEquipName(memory: GameMemory, itemId: number): string {
+    if (itemId < 0 || itemId >= SOTN_BODY_ITEM_COUNT) return '';
+    const defBuf = memory.read(
+        addr(SOTN_DRA_LOAD_ADDR + SOTN_DRA_ACCESSORY_DEFS_OFF + itemId * SOTN_DRA_ACCESSORY_STRIDE),
+        4,
+    );
+    if (!defBuf) return '';
+    return readMenuNameAtPtr(memory, defBuf.readUInt32LE(0));
+}
+
+function readEnemyName(memory: GameMemory, enemyId: number): string {
+    if (enemyId < 6 || enemyId >= 400) return 'Enemy';
+    const defBuf = memory.read(addr(DRA_ENEMY_DEFS_ADDR + enemyId * DRA_ENEMY_STRIDE), 4);
+    if (!defBuf) return `Enemy #${enemyId}`;
+    const strPtr = defBuf.readUInt32LE(0);
+    if (strPtr < DRA_RODATA_MIN || strPtr >= DRA_RODATA_MAX) return `Enemy #${enemyId}`;
+    const strBuf = memory.read(addr(strPtr), 24);
+    if (!strBuf) return `Enemy #${enemyId}`;
+    const bytes = new Uint8Array(24);
+    for (let i = 0; i < 24; i++) bytes[i] = strBuf.readUInt8(i);
+    const decoded = decodeSotnMenuString(bytes);
+    return decoded.length > 0 ? decoded : `Enemy #${enemyId}`;
+}
+
+export function sotnState(raw: SotnRaw, asOf: number): GameState {
+    /* Before `DRA.BIN` initializes `g_api.equipDefs`, PS1 is in BIOS / Konami / KCEK boot */
+    if (raw.apiEquipDefsPtr !== EXPECTED_API_EQUIP_PTR) {
+        return {
+            phase: 'loading',
+            provenance: { source: 'ram', asOf },
+            locationId: 'menus',
+            position: null,
+            objectives: {},
+            flags: {},
+            counters: {},
+        };
+    }
+
+    /* Title-screen attract demos run inside `SOTN_STATE_PLAY` with `g_DemoMode != 0` */
+    if (raw.demoMode !== 0) {
+        return {
+            phase: 'title',
+            provenance: { source: 'ram', asOf },
+            locationId: 'menus',
+            position: null,
+            objectives: {},
+            flags: {},
+            counters: {},
+        };
+    }
+
+    if (
+        raw.gameState === SOTN_STATE_INIT ||
+        raw.gameState === SOTN_STATE_NOW_LOADING ||
+        raw.gameState === SOTN_STATE_BOOT
+    ) {
+        return {
+            phase: 'loading',
+            provenance: { source: 'ram', asOf },
+            locationId: 'menus',
+            position: null,
+            objectives: {},
+            flags: {},
+            counters: {},
+        };
+    }
+
+    if (raw.gameState === SOTN_STATE_TITLE || raw.gameState === SOTN_STATE_MAIN_MENU) {
+        return {
+            phase: 'title',
+            provenance: { source: 'ram', asOf },
+            locationId: 'menus',
+            position: null,
+            objectives: {},
+            flags: {},
+            counters: {},
+        };
+    }
+
+    if (raw.gameState === SOTN_STATE_GAME_OVER) {
+        return {
+            phase: 'cutscene',
+            provenance: { source: 'ram', asOf },
+            locationId: 'menus',
+            position: null,
+            objectives: {},
+            flags: { gameOver: true },
+            counters: {},
+        };
+    }
+
+    const zone = sotnZoneForStageId(raw.stageId);
+    const isRichter = raw.playableCharacter === 1 || raw.stageId === 0x1f;
+    const variant = isRichter ? 'richter' : 'alucard';
+
+    if (
+        raw.gameState === SOTN_STATE_VIDEO ||
+        raw.gameState === SOTN_STATE_PROLOGUE_END ||
+        raw.gameState === SOTN_STATE_ENDING
+    ) {
+        return {
+            phase: 'cutscene',
+            variant,
+            provenance: { source: 'ram', asOf },
+            locationId: zone?.id ?? 'menus',
+            position: null,
+            objectives: {},
+            flags: {},
+            counters: {},
+        };
+    }
+
+    const isStageLoading =
+        raw.gameState !== SOTN_STATE_PLAY ||
+        raw.gameStep !== SOTN_PLAY_STEP_DEFAULT ||
+        raw.engineStep === SOTN_ENGINE_INIT ||
+        (raw.isUsingCd !== 0 && raw.tilemapHSize === 0) ||
+        zone === null;
+
+    let phase: GameState['phase'] = 'in_stage';
+    let gameOver = false;
+    if (isStageLoading) {
+        phase = 'loading';
+    } else if (raw.engineStep === SOTN_ENGINE_DEATH) {
+        phase = 'cutscene';
+        gameOver = true;
+    } else if (
+        raw.engineStep === SOTN_ENGINE_MENU ||
+        raw.engineStep === SOTN_ENGINE_MAP ||
+        raw.engineStep === SOTN_ENGINE_RICHTER_PAUSE ||
+        raw.menuActive !== 0 ||
+        raw.mapOpen !== 0
+    ) {
+        phase = 'paused';
+    } else if (
+        raw.engineStep === SOTN_ENGINE_CUTSCENE ||
+        raw.cutsceneControl !== 0 ||
+        raw.isMoviePlaying !== 0 ||
+        raw.stageId === 0x17
+    ) {
+        phase = 'cutscene';
+    }
+
+    const locationId = zone?.id ?? 'menus';
+    const hasValidTilemap =
+        !isStageLoading &&
+        raw.tilemapHSize > 0 &&
+        raw.tilemapVSize > 0 &&
+        raw.tilemapLeft >= 0 &&
+        raw.tilemapLeft < 64 &&
+        raw.tilemapTop >= 0 &&
+        raw.tilemapTop < 64;
+
+    const castlePxX = raw.tilemapLeft * SOTN_CELL_PX + raw.playerRoomPxX;
+    const castlePxY = raw.tilemapTop * SOTN_CELL_PX + raw.playerRoomPxY;
+    const [wx, wy, wz] = sotnCastlePxToWorld(castlePxX, castlePxY);
+    const headingDeg = raw.playerFacingLeft ? 270 : 90;
+
+    const position = hasValidTilemap
+        ? {
+              x: wx,
+              y: wy,
+              z: wz,
+              headingDeg,
+              ...(raw.roomIndex !== null ? { roomId: raw.roomIndex } : {}),
+          }
+        : null;
+
+    const inventory: string[] = [];
+    const flags: Record<string, boolean> = {
+        isRichter,
+        inInvertedCastle: sotnIsInvertedStage(raw.stageId),
+        inMapScreen: raw.engineStep === SOTN_ENGINE_MAP || raw.mapOpen !== 0,
+        formBat: (raw.playerStatusBits & SOTN_PLAYER_FORM_BAT) !== 0,
+        formWolf: (raw.playerStatusBits & SOTN_PLAYER_FORM_WOLF) !== 0,
+        formMist: (raw.playerStatusBits & SOTN_PLAYER_FORM_MIST) !== 0,
+        poisoned: (raw.playerStatusBits & SOTN_PLAYER_STATUS_POISON) !== 0,
+        cursed: (raw.playerStatusBits & SOTN_PLAYER_STATUS_CURSE) !== 0,
+        petrified: (raw.playerStatusBits & SOTN_PLAYER_STATUS_STONE) !== 0,
+        ...(gameOver ? { gameOver: true } : {}),
+    };
+
+    let relicsFound = 0;
+    let vladRelicsFound = 0;
+    for (const relic of SOTN_RELICS) {
+        const val = raw.relics[relic.relicIndex] ?? 0;
+        const owned = (val & 0x01) !== 0;
+        const active = (val & 0x02) !== 0;
+        flags[`owned_${relic.id}`] = owned;
+        flags[`active_${relic.id}`] = owned && active;
+        if (owned) {
+            inventory.push(relic.id);
+            if (relic.group !== 'extra') relicsFound++;
+            if (relic.group === 'vlad') vladRelicsFound++;
+        }
+    }
+
+    for (const sub of SOTN_SUBWEAPONS) {
+        if (raw.subWeapon === sub.subWeaponId) {
+            inventory.push(sub.id);
+        }
+    }
+
+    for (const gearId of raw.ownedKeyGearIds) {
+        inventory.push(gearId);
+    }
+
+    let spellsKnown = 0;
+    for (const sp of SOTN_SPELLS) {
+        const known =
+            ((raw.spellsLearntMask >>> sp.spellIndex) & 1) !== 0 ||
+            ((raw.spellBytes[sp.spellIndex] ?? 0) & 0x80) !== 0;
+        flags[sp.flagId] = known;
+        if (known) spellsKnown++;
+    }
+
+    let bossesDefeated = 0;
+    for (const ms of SOTN_MILESTONES) {
+        const rec = raw.timeAttack[ms.eventIndex] ?? 0;
+        const done = rec > 0;
+        flags[ms.flagId] = done;
+        if (done && ms.id.startsWith('boss_')) bossesDefeated++;
+    }
+
+    const enemies: EnemyActor[] = [];
+    const npcs: NpcActor[] = [];
+    if (hasValidTilemap) {
+        for (const actor of raw.actors) {
+            const [ax, ay, az] = sotnCastlePxToWorld(actor.castlePxX, actor.castlePxY);
+            if (actor.kind === 'enemy') {
+                enemies.push({
+                    id: `ent_${actor.slot}`,
+                    label: actor.name,
+                    x: ax,
+                    y: ay,
+                    z: az,
+                    ...(raw.roomIndex !== null ? { roomId: raw.roomIndex } : {}),
+                });
+            } else {
+                npcs.push({
+                    id: `npc_${actor.slot}`,
+                    label: actor.name,
+                    x: ax,
+                    y: ay,
+                    z: az,
+                    ...(raw.roomIndex !== null ? { roomId: raw.roomIndex } : {}),
+                });
+            }
+        }
+    }
+
+    const mapPercent = Math.min(200, Math.round((raw.roomCount * 100) / TOTAL_NORMAL_ROOMS));
+    const counters: Record<string, number> = {
+        hp: Math.max(0, raw.hp),
+        maxHp: Math.max(1, raw.maxHp),
+        hearts: Math.max(0, raw.hearts),
+        maxHearts: Math.max(1, raw.maxHearts),
+        roomsExplored: Math.max(0, raw.roomCount),
+        mapCoveragePct: Math.max(0, mapPercent),
+        kills: Math.max(0, raw.kills),
+        bossesDefeated,
+        enemiesInRoom: enemies.length,
+        playtimeMs: Math.max(0, raw.playtimeMs),
+    };
+
+    if (!isRichter) {
+        counters.mp = Math.max(0, raw.mp);
+        counters.maxMp = Math.max(1, raw.maxMp);
+        counters.level = Math.max(1, raw.level);
+        counters.exp = Math.max(0, raw.exp);
+        counters.gold = Math.max(0, raw.gold);
+        counters.str = Math.max(0, raw.str);
+        counters.con = Math.max(0, raw.con);
+        counters.int = Math.max(0, raw.int);
+        counters.lck = Math.max(0, raw.lck);
+        counters.attRight = Math.max(0, raw.attRight);
+        counters.attLeft = Math.max(0, raw.attLeft);
+        counters.def = Math.max(0, raw.def);
+        counters.relicsFound = relicsFound;
+        counters.vladRelics = vladRelicsFound;
+        counters.spellsKnown = spellsKnown;
+        if (raw.activeFamiliar > 0) {
+            counters.familiarLevel = Math.max(1, raw.activeFamiliarLevel);
+        }
+    }
+
+    return {
+        phase,
+        variant,
+        provenance: { source: 'ram', asOf },
+        locationId,
+        position,
+        ...(!isStageLoading ? { enemies, npcs } : {}),
+        inventory,
+        objectives: {},
+        flags,
+        counters,
+    };
+}
+
+export function readSotnRaw(memory: GameMemory): SotnRaw | null {
+    const readFrame = (): number | null => {
+        const b = memory.read(addr(SOTN_ADDR_TIMER), 4);
+        return b ? b.readUInt32LE(0) : null;
+    };
+    const sampled = seqlockSample(readFrame, () => {
+        const timerBuf = memory.read(addr(SOTN_ADDR_TIMER), 16);
+        const stateBuf = memory.read(addr(SOTN_ADDR_CUTSCENE_CONTROL), 0x60);
+        const apiEquipBuf = memory.read(addr(SOTN_ADDR_API_OVERLAY + API_EQUIP_DEFS_OFFSET), 4);
+        const apiRoomsBuf = memory.read(addr(SOTN_ADDR_API_ROOMS_PTR), 4);
+        const curRoomLoadBuf = memory.read(addr(SOTN_ADDR_CURRENT_ROOM_LOAD_PTR), 4);
+        const timeAttackBuf = memory.read(addr(SOTN_ADDR_TIME_ATTACK), SOTN_TIME_ATTACK_COUNT * 4);
+        const cdBuf = memory.read(addr(SOTN_ADDR_IS_USING_CD), 4);
+        const servantBuf = memory.read(addr(SOTN_ADDR_SERVANT), 4);
+        const playerStatusBuf = memory.read(addr(SOTN_ADDR_PLAYER_STATUS_BITS), 4);
+        const gameStepBuf = memory.read(addr(SOTN_ADDR_GAME_STEP), 4);
+        const tilemapBuf = memory.read(addr(SOTN_ADDR_TILEMAP), SOTN_TILEMAP_SIZE);
+        const playerEntityBuf = memory.read(addr(SOTN_ADDR_ENTITIES), 0x20);
+        const hudPosBuf = memory.read(addr(SOTN_ADDR_MENU_ACTIVE), 0xc0);
+        const demoBuf = memory.read(addr(SOTN_ADDR_DEMO_MODE), 4);
+        const statusBuf = memory.read(addr(SOTN_ADDR_STATUS), SOTN_STATUS_SIZE);
+
+        if (
+            !timerBuf ||
+            !stateBuf ||
+            !apiEquipBuf ||
+            !apiRoomsBuf ||
+            !curRoomLoadBuf ||
+            !timeAttackBuf ||
+            !cdBuf ||
+            !servantBuf ||
+            !playerStatusBuf ||
+            !gameStepBuf ||
+            !tilemapBuf ||
+            !playerEntityBuf ||
+            !hudPosBuf ||
+            !demoBuf ||
+            !statusBuf
+        ) {
+            return null;
+        }
+
+        const apiEquipDefsPtr = apiEquipBuf.readUInt32LE(0);
+        const cutsceneControl = stateBuf.readInt32LE(0);
+        const isMoviePlaying = stateBuf.readInt32LE(
+            SOTN_ADDR_IS_MOVIE_PLAYING - SOTN_ADDR_CUTSCENE_CONTROL,
+        );
+        const gameState = stateBuf.readInt32LE(SOTN_ADDR_GAME_STATE - SOTN_ADDR_CUTSCENE_CONTROL);
+        const roomCount = stateBuf.readUInt32LE(SOTN_ADDR_ROOM_COUNT - SOTN_ADDR_CUTSCENE_CONTROL);
+
+        const playableCharacter = timerBuf.readInt32LE(
+            SOTN_ADDR_PLAYABLE_CHARACTER - SOTN_ADDR_TIMER,
+        );
+        const engineStep = timerBuf.readUInt32LE(SOTN_ADDR_GAME_ENGINE_STEP - SOTN_ADDR_TIMER);
+        const gameStep = gameStepBuf.readUInt32LE(0);
+        const demoMode = demoBuf.readInt32LE(0);
+
+        const menuActive = hudPosBuf.readInt32LE(0);
+        const playerRoomPxX = hudPosBuf.readInt32LE(SOTN_ADDR_PLAYER_X - SOTN_ADDR_MENU_ACTIVE);
+        const playerRoomPxY = hudPosBuf.readInt32LE(SOTN_ADDR_PLAYER_Y - SOTN_ADDR_MENU_ACTIVE);
+        const stageId = hudPosBuf.readInt32LE(SOTN_ADDR_STAGE_ID - SOTN_ADDR_MENU_ACTIVE);
+        const mapOpen = hudPosBuf.readInt32LE(SOTN_ADDR_MAP_OPEN - SOTN_ADDR_MENU_ACTIVE);
+
+        const scrollXHi = tilemapBuf.readInt16LE(SOTN_TILEMAP.scrollXHi);
+        const scrollYHi = tilemapBuf.readInt16LE(SOTN_TILEMAP.scrollYHi);
+        const tilemapHSize = tilemapBuf.readUInt32LE(SOTN_TILEMAP.hSize);
+        const tilemapVSize = tilemapBuf.readUInt32LE(SOTN_TILEMAP.vSize);
+        const tilemapLeft = tilemapBuf.readInt32LE(SOTN_TILEMAP.left);
+        const tilemapTop = tilemapBuf.readInt32LE(SOTN_TILEMAP.top);
+        const tilemapRight = tilemapBuf.readInt32LE(SOTN_TILEMAP.right);
+        const tilemapBottom = tilemapBuf.readInt32LE(SOTN_TILEMAP.bottom);
+
+        /* Compute active room index within `g_api.o.rooms` */
+        const roomsPtr = apiRoomsBuf.readUInt32LE(0);
+        const roomLoadPtr = curRoomLoadBuf.readUInt32LE(0);
+        let roomIndex: number | null = null;
+        if (
+            roomsPtr >= SOTN_STAGE_OVERLAY_ADDR &&
+            roomLoadPtr >= roomsPtr + 4 &&
+            ((roomLoadPtr - 4 - roomsPtr) & 7) === 0
+        ) {
+            const idx = (roomLoadPtr - 4 - roomsPtr) >>> 3;
+            if (idx >= 0 && idx < 64) roomIndex = idx;
+        }
+
+        const relics: number[] = [];
+        for (let i = 0; i < SOTN_RELIC_COUNT; i++) {
+            relics.push(statusBuf.readUInt8(SOTN_STATUS.relics + i));
+        }
+
+        const spellBytes: number[] = [];
+        for (let i = 0; i < SOTN_SPELL_COUNT; i++) {
+            spellBytes.push(statusBuf.readUInt8(SOTN_STATUS.spells + i));
+        }
+
+        const leftHandId = statusBuf.readUInt32LE(SOTN_STATUS.equipment);
+        const rightHandId = statusBuf.readUInt32LE(SOTN_STATUS.equipment + 4);
+        const wornIds: number[] = [];
+        for (let i = 0; i < 5; i++) {
+            wornIds.push(statusBuf.readUInt32LE(SOTN_STATUS.wornEquipment + i * 4));
+        }
+
+        const ownedKeyGearIds: string[] = [];
+        for (const gear of SOTN_KEY_GEAR) {
+            if (gear.kind === 'hand') {
+                const bagCount = statusBuf.readUInt8(SOTN_STATUS.equipHandCount + gear.tableIndex);
+                if (
+                    bagCount > 0 ||
+                    leftHandId === gear.tableIndex ||
+                    rightHandId === gear.tableIndex
+                ) {
+                    ownedKeyGearIds.push(gear.id);
+                }
+            } else {
+                const bagCount = statusBuf.readUInt8(SOTN_STATUS.equipBodyCount + gear.tableIndex);
+                if (bagCount > 0 || wornIds.includes(gear.tableIndex)) {
+                    ownedKeyGearIds.push(gear.id);
+                }
+            }
+        }
+
+        const hours = Math.max(0, statusBuf.readInt32LE(SOTN_STATUS.timerHours));
+        const mins = Math.max(0, statusBuf.readInt32LE(SOTN_STATUS.timerMinutes));
+        const secs = Math.max(0, statusBuf.readInt32LE(SOTN_STATUS.timerSeconds));
+        const frames = Math.max(0, statusBuf.readInt32LE(SOTN_STATUS.timerFrames));
+        const playtimeMs =
+            ((hours * 3600 + mins * 60 + secs) * 1000) + Math.round((frames * 1000) / 60);
+
+        const activeFamiliar = servantBuf.readInt32LE(0);
+        let activeFamiliarLevel = 1;
+        if (activeFamiliar >= 1 && activeFamiliar <= 7) {
+            activeFamiliarLevel = statusBuf.readInt32LE(
+                SOTN_STATUS.statsFamiliars + (activeFamiliar - 1) * SOTN_FAMILIAR_STRIDE,
+            );
+        }
+
+        const timeAttack: number[] = [];
+        for (let i = 0; i < SOTN_TIME_ATTACK_COUNT; i++) {
+            timeAttack.push(timeAttackBuf.readInt32LE(i * 4));
+        }
+
+        const rightHandName =
+            apiEquipDefsPtr === EXPECTED_API_EQUIP_PTR ? readHandEquipName(memory, rightHandId) : '';
+        const leftHandName =
+            apiEquipDefsPtr === EXPECTED_API_EQUIP_PTR ? readHandEquipName(memory, leftHandId) : '';
+        const helmName =
+            apiEquipDefsPtr === EXPECTED_API_EQUIP_PTR
+                ? readBodyEquipName(memory, wornIds[0] ?? -1)
+                : '';
+        const armorName =
+            apiEquipDefsPtr === EXPECTED_API_EQUIP_PTR
+                ? readBodyEquipName(memory, wornIds[1] ?? -1)
+                : '';
+        const cloakName =
+            apiEquipDefsPtr === EXPECTED_API_EQUIP_PTR
+                ? readBodyEquipName(memory, wornIds[2] ?? -1)
+                : '';
+
+        /* Scan active stage entities `g_Entities[64..255]` when in a valid stage */
+        const actors: SotnRawActor[] = [];
+        if (
+            apiEquipDefsPtr === EXPECTED_API_EQUIP_PTR &&
+            gameState === SOTN_STATE_PLAY &&
+            gameStep === SOTN_PLAY_STEP_DEFAULT &&
+            demoMode === 0 &&
+            tilemapHSize > 0
+        ) {
+            const stageEntsBuf = memory.read(
+                addr(SOTN_ADDR_ENTITIES + SOTN_STAGE_ENTITY_START * SOTN_ENTITY_STRIDE),
+                SOTN_STAGE_ENTITY_COUNT * SOTN_ENTITY_STRIDE,
+            );
+            if (stageEntsBuf) {
+                const maxRoomW = tilemapHSize * SOTN_CELL_PX + 64;
+                const maxRoomH = tilemapVSize * SOTN_CELL_PX + 64;
+                for (let i = 0; i < SOTN_STAGE_ENTITY_COUNT; i++) {
+                    const base = i * SOTN_ENTITY_STRIDE;
+                    const entityId = stageEntsBuf.readUInt16LE(base + SOTN_ENTITY.entityId);
+                    if (entityId === 0) continue;
+                    const pfnUpdate = stageEntsBuf.readUInt32LE(base + SOTN_ENTITY.pfnUpdate);
+                    if (pfnUpdate === 0) continue;
+                    const entFlags = stageEntsBuf.readInt32LE(base + SOTN_ENTITY.flags);
+                    if ((entFlags & SOTN_ENTITY_FLAG_DEAD) !== 0) continue;
+                    const parallax = stageEntsBuf.readUInt16LE(base + SOTN_ENTITY.unk68);
+                    if (parallax !== 0) continue;
+
+                    const enemyId = stageEntsBuf.readUInt16LE(base + SOTN_ENTITY.enemyId);
+                    const hitPoints = stageEntsBuf.readInt16LE(base + SOTN_ENTITY.hitPoints);
+                    const entRoomX = scrollXHi + stageEntsBuf.readInt16LE(base + SOTN_ENTITY.posXHi);
+                    const entRoomY = scrollYHi + stageEntsBuf.readInt16LE(base + SOTN_ENTITY.posYHi);
+                    if (
+                        entRoomX < -64 ||
+                        entRoomX > maxRoomW ||
+                        entRoomY < -64 ||
+                        entRoomY > maxRoomH
+                    ) {
+                        continue;
+                    }
+                    const castlePxX = tilemapLeft * SOTN_CELL_PX + entRoomX;
+                    const castlePxY = tilemapTop * SOTN_CELL_PX + entRoomY;
+                    const slot = SOTN_STAGE_ENTITY_START + i;
+
+                    if (
+                        enemyId >= 6 &&
+                        enemyId < 400 &&
+                        hitPoints > 0 &&
+                        (entFlags & SOTN_ENTITY_FLAG_NOT_ENEMY) === 0
+                    ) {
+                        actors.push({
+                            slot,
+                            kind: 'enemy',
+                            name: readEnemyName(memory, enemyId),
+                            castlePxX,
+                            castlePxY,
+                            hp: hitPoints,
+                        });
+                    } else if (enemyId === 1) {
+                        actors.push({
+                            slot,
+                            kind: 'npc',
+                            name: 'Pickup',
+                            castlePxX,
+                            castlePxY,
+                            hp: 0,
+                        });
+                    }
+                }
+            }
+        }
+
+        return {
+            apiEquipDefsPtr,
+            gameState,
+            gameStep,
+            engineStep,
+            demoMode,
+            playableCharacter,
+            stageId,
+            cutsceneControl,
+            isMoviePlaying,
+            isUsingCd: cdBuf.readInt32LE(0),
+            menuActive,
+            mapOpen,
+            roomCount,
+            roomIndex,
+            tilemapLeft,
+            tilemapTop,
+            tilemapRight,
+            tilemapBottom,
+            tilemapHSize,
+            tilemapVSize,
+            playerRoomPxX,
+            playerRoomPxY,
+            playerFacingLeft: playerEntityBuf.readUInt16LE(SOTN_ENTITY.facingLeft) !== 0,
+            playerStatusBits: playerStatusBuf.readUInt32LE(0),
+            activeFamiliar,
+            activeFamiliarLevel,
+            hp: statusBuf.readInt32LE(SOTN_STATUS.hp),
+            maxHp: statusBuf.readInt32LE(SOTN_STATUS.hpMax),
+            mp: statusBuf.readInt32LE(SOTN_STATUS.mp),
+            maxMp: statusBuf.readInt32LE(SOTN_STATUS.mpMax),
+            hearts: statusBuf.readInt32LE(SOTN_STATUS.hearts),
+            maxHearts: statusBuf.readInt32LE(SOTN_STATUS.heartsMax),
+            str: statusBuf.readInt32LE(SOTN_STATUS.statsTotal),
+            con: statusBuf.readInt32LE(SOTN_STATUS.statsTotal + 4),
+            int: statusBuf.readInt32LE(SOTN_STATUS.statsTotal + 8),
+            lck: statusBuf.readInt32LE(SOTN_STATUS.statsTotal + 12),
+            attRight: statusBuf.readUInt32LE(SOTN_STATUS.attackHands),
+            attLeft: statusBuf.readUInt32LE(SOTN_STATUS.attackHands + 4),
+            def: statusBuf.readInt32LE(SOTN_STATUS.defenseEquip),
+            level: statusBuf.readInt32LE(SOTN_STATUS.level),
+            exp: statusBuf.readUInt32LE(SOTN_STATUS.exp),
+            gold: statusBuf.readInt32LE(SOTN_STATUS.gold),
+            kills: statusBuf.readInt32LE(SOTN_STATUS.killCount),
+            subWeapon: statusBuf.readUInt32LE(SOTN_STATUS.subWeapon),
+            playtimeMs,
+            leftHandId,
+            rightHandId,
+            wornIds,
+            rightHandName,
+            leftHandName,
+            armorName,
+            helmName,
+            cloakName,
+            relics,
+            spellsLearntMask: statusBuf.readUInt32LE(SOTN_STATUS.spellsLearnt),
+            spellBytes,
+            ownedKeyGearIds,
+            timeAttack,
+            actors,
+        };
+    });
+
+    return sampled?.value ?? null;
+}
+
+export const sotnSource: GamePlugin = {
+    gameId: SOTN_GAME_ID,
+    stateSchemaVersion: 2,
+    capabilities: ['location', 'map_2d', 'inventory', 'objectives', 'stats', 'chat_chips'],
+    supportedBuildIds: new Map([
+        [SOTN_US_BUILD, { region: 'Castlevania: Symphony of the Night (US, SLUS-00067)' }],
+    ]),
+    executableHints: [],
+    createSession: memory => ({
+        poll: () => {
+            const raw = readSotnRaw(memory);
+            return raw ? sotnState(raw, Date.now()) : null;
+        },
+        close: () => undefined,
+    }),
+};

@@ -5,6 +5,21 @@ import { checkCatalogue } from '@gameslate/sdk';
 import { buildPlugin } from '@gameslate/sdk/build';
 import { inspectPlugin, loadQuickJs, readPluginManifest } from '@gameslate/sdk/host';
 import { expect, it } from 'vitest';
+import {
+    SOTN_ADDR_API_OVERLAY,
+    SOTN_ADDR_GAME_ENGINE_STEP,
+    SOTN_ADDR_GAME_STATE,
+    SOTN_ADDR_GAME_STEP,
+    SOTN_ADDR_STAGE_ID,
+    SOTN_ADDR_STATUS,
+    SOTN_DRA_EQUIP_DEFS_OFF,
+    SOTN_DRA_LOAD_ADDR,
+    SOTN_ENGINE_NORMAL,
+    SOTN_PLAY_STEP_DEFAULT,
+    SOTN_STATE_PLAY,
+    SOTN_STATUS,
+    SOTN_US_BUILD,
+} from './castlevania-sotn/addresses.js';
 import { ADDR, OVERLAY, STAT_REC, SUBMODE } from './chrono-cross/addresses.js';
 import { CC_US_CD1_BUILD } from './chrono-cross/assets.js';
 import { consolePsx } from './fake-psx.js';
@@ -25,7 +40,7 @@ import {
 import { VS_ADDR, VS_SLOT0, VS_US_BUILD } from './vagrant-story/addresses.js';
 
 /* The plugin as the core runs it: built, checked and loaded in the core's QuickJS sandbox. */
-it('builds live & asset bundles, preserves license headers, and decodes all 3 games inside QuickJS', async () => {
+it('builds live & asset bundles, preserves license headers, and decodes all PS1 games inside QuickJS', async () => {
     const out = fs.mkdtempSync(path.join(os.tmpdir(), 'ps1-'));
     try {
         await buildPlugin({
@@ -103,6 +118,24 @@ it('builds live & asset bundles, preserves license headers, and decodes all 3 ga
         const lomState = lom?.createSession(lomPsx.memory)?.poll();
         expect(lomState?.locationId).toBe('home');
         expect(lomState?.counters?.hp).toBe(95);
+
+        /* 4. Castlevania: Symphony of the Night inside QuickJS */
+        const sotnPsx = consolePsx(SOTN_US_BUILD);
+        sotnPsx.writeU32(
+            SOTN_ADDR_API_OVERLAY + (0x8003c830 - SOTN_ADDR_API_OVERLAY),
+            SOTN_DRA_LOAD_ADDR + SOTN_DRA_EQUIP_DEFS_OFF,
+        );
+        sotnPsx.writeU32(SOTN_ADDR_GAME_STATE, SOTN_STATE_PLAY);
+        sotnPsx.writeU32(SOTN_ADDR_GAME_STEP, SOTN_PLAY_STEP_DEFAULT);
+        sotnPsx.writeU32(SOTN_ADDR_GAME_ENGINE_STEP, SOTN_ENGINE_NORMAL);
+        sotnPsx.writeU32(SOTN_ADDR_STAGE_ID, 0x0c); // Alchemy Laboratory
+        sotnPsx.writeU32(SOTN_ADDR_STATUS + SOTN_STATUS.hp, 110);
+        sotnPsx.writeU32(SOTN_ADDR_STATUS + SOTN_STATUS.hpMax, 110);
+        const sotn = plugin.live.sources.find(s => s.gameId === 'castlevania-sotn');
+        expect(sotn).toBeDefined();
+        const sotnState = sotn?.createSession(sotnPsx.memory)?.poll();
+        expect(sotnState?.locationId).toBe('alchemy-laboratory');
+        expect(sotnState?.counters?.hp).toBe(110);
 
         for (const pack of plugin.live.packs) {
             expect(checkCatalogue(pack.catalogue), pack.id).toEqual([]);

@@ -1,4 +1,6 @@
 import type { PluginAssetsModule } from '@gameslate/sdk/plugin';
+import { sotnExtractor } from './castlevania-sotn/assets.js';
+import { SOTN_GAME_ID } from './castlevania-sotn/source.js';
 import { ccExtractor } from './chrono-cross/assets.js';
 import { GAME_ID as CC_GAME_ID } from './chrono-cross/source.js';
 import { lomExtractor } from './legend-of-mana/assets.js';
@@ -12,6 +14,7 @@ const assets: PluginAssetsModule = {
         [CC_GAME_ID, ccExtractor],
         [VS_GAME_ID, vsExtractor],
         [LOM_GAME_ID, lomExtractor],
+        [SOTN_GAME_ID, sotnExtractor],
     ]),
 };
 export default assets;

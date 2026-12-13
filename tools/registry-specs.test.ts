@@ -4,6 +4,12 @@ import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
+import {
+    SOTN_ENGINE_NORMAL,
+    SOTN_PLAY_STEP_DEFAULT,
+    SOTN_STATE_PLAY,
+} from '../plugin/castlevania-sotn/addresses.js';
+import { sotnSource, sotnState, type SotnRaw } from '../plugin/castlevania-sotn/source.js';
 import { OVERLAY, SUBMODE } from '../plugin/chrono-cross/addresses.js';
 import { ccSource, ccState, type CcRaw } from '../plugin/chrono-cross/source.js';
 import {
@@ -152,6 +158,68 @@ const BASE_LOM_RAW: LomRaw = {
     fieldActors: [],
 };
 
+const BASE_SOTN_RAW: SotnRaw = {
+    apiEquipDefsPtr: 0x800a4b04,
+    gameState: SOTN_STATE_PLAY,
+    gameStep: SOTN_PLAY_STEP_DEFAULT,
+    engineStep: SOTN_ENGINE_NORMAL,
+    demoMode: 0,
+    playableCharacter: 0,
+    stageId: 0x07,
+    cutsceneControl: 0,
+    isMoviePlaying: 0,
+    isUsingCd: 0,
+    menuActive: 0,
+    mapOpen: 0,
+    roomCount: 10,
+    roomIndex: 0,
+    tilemapLeft: 2,
+    tilemapTop: 38,
+    tilemapRight: 5,
+    tilemapBottom: 38,
+    tilemapHSize: 4,
+    tilemapVSize: 1,
+    playerRoomPxX: 128,
+    playerRoomPxY: 160,
+    playerFacingLeft: false,
+    playerStatusBits: 0,
+    activeFamiliar: 0,
+    activeFamiliarLevel: 1,
+    hp: 100,
+    maxHp: 100,
+    mp: 30,
+    maxMp: 30,
+    hearts: 50,
+    maxHearts: 50,
+    str: 10,
+    con: 10,
+    int: 10,
+    lck: 10,
+    attRight: 15,
+    attLeft: 0,
+    def: 5,
+    level: 1,
+    exp: 0,
+    gold: 0,
+    kills: 0,
+    subWeapon: 0,
+    playtimeMs: 1000,
+    leftHandId: 0,
+    rightHandId: 0,
+    wornIds: [0, 0, 0, 0, 0],
+    rightHandName: '',
+    leftHandName: '',
+    armorName: '',
+    helmName: '',
+    cloakName: '',
+    relics: Array.from({ length: 30 }, () => 0),
+    spellsLearntMask: 0,
+    spellBytes: Array.from({ length: 8 }, () => 0),
+    ownedKeyGearIds: [],
+    timeAttack: Array.from({ length: 32 }, () => 0),
+    actors: [],
+};
+
 describe('tools/registry-specs.ts', () => {
     it('writes a spec for every game in plugin/manifest.json and matches committed files', () => {
         const out = writeSpecs();
@@ -240,6 +308,13 @@ describe('tools/registry-specs.ts', () => {
             expect(lomSpec.locations).toHaveProperty(
                 lomState({ ...BASE_LOM_RAW, gameState: 9, primaryOverlay: 0 }, 0)!.locationId,
             );
+
+            const sotnSpec = readSpec(out, sotnSource.gameId);
+            expect([...sotnSpec.capabilities].sort()).toEqual([...sotnSource.capabilities].sort());
+            for (let stageId = 0; stageId <= 0x50; stageId++) {
+                const state = sotnState({ ...BASE_SOTN_RAW, stageId }, 0);
+                expect(sotnSpec.locations).toHaveProperty(state.locationId);
+            }
         } finally {
             fs.rmSync(out, { recursive: true, force: true });
         }
