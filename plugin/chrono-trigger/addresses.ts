@@ -161,14 +161,16 @@ export const CT_CHAR_OFF = {
     weaponId: 0x29, // u8
     accessoryId: 0x2a, // u8
     nextLevelExp: 0x2b, // u16 LE
-    effPow: 0x37, // u8
-    effSta: 0x38, // u8
-    effSpd: 0x39, // u8
-    effMag: 0x3a, // u8
-    effHit: 0x3b, // u8
-    effEva: 0x3c, // u8
-    effMDef: 0x3d, // u8
-    attack: 0x3e, // u16 LE
+    effPow: 0x36, // u8 (verified on 013350/screen.png & all 7 character structs at 0x80020600)
+    effSta: 0x37, // u8 (`STAM 8` on 013350/screen.png)
+    effSpd: 0x38, // u8 (`SPD 13` = base 12 + Bandana 1 on 013350/screen.png)
+    effMag: 0x39, // u8 (`MGC 5` on 013350/screen.png)
+    effHit: 0x3a, // u8 (`HIT 8` on 013350/screen.png)
+    effEva: 0x3b, // u8 (`EV 8` on 013350/screen.png)
+    effMDef: 0x3c, // u8 (`M DEF 2` on 013350/screen.png)
+    attack: 0x3d, // u8 (`8` on 013350/screen.png)
+    defense: 0x3e, // u8 (`16` on 013350/screen.png)
+    effMaxHp: 0x3f, // u16 LE (`70` on 013350/screen.png)
 } as const;
 
 export const CT_DISC_FILES = {

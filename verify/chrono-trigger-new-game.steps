@@ -64,5 +64,9 @@ Cross
 wait 200f
 Cross
 wait 350f
-Triangle        # open in-game Party Menu (MENU.BIN, masterMode=1 -> phase: 'paused')
-wait 350f
+Triangle        # 12633: open in-game Party Menu (MENU.BIN, masterMode=1 -> phase: 'paused', unoccluded at 13350)
+wait 760f
+Right           # 13397: move ring cursor from EQUIP -> ITEM
+wait 40f
+Cross           # 13441: open ITEM subscreen showing poked Pendant, C. Trigger & Gold Rock (@ 13800)
+wait 400f

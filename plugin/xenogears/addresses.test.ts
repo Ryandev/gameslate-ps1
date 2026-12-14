@@ -94,8 +94,8 @@ describe.skipIf(!hasCd1)('xenogears retail US Disc 1 (SLUS-00664)', () => {
             expect(xgFs.discNumber).toBe(1);
 
             const chaptersRaw = xgFs.readFile(XG_DISC_DIRS.textTables, 1);
-            expect(chaptersRaw).not.toBeNull();
-            const runs = parseXgChapterRuns(chaptersRaw!);
+            if (!chaptersRaw) throw new Error('missing Dir 0x11 File 1');
+            const runs = parseXgChapterRuns(chaptersRaw);
             expect(runs).toHaveLength(68);
             expect(runs[0]).toMatchObject({
                 index: 0,
@@ -111,9 +111,11 @@ describe.skipIf(!hasCd1)('xenogears retail US Disc 1 (SLUS-00664)', () => {
             expect(runs[67]?.title.length).toBeGreaterThan(3);
 
             const itemBundle = xgFs.readFile(XG_DISC_DIRS.textTables, 5);
-            expect(itemBundle).not.toBeNull();
-            const subs = splitXgArchive(itemBundle!);
-            const itemsAndKeys = parseXgStringTable(subs[22]!);
+            if (!itemBundle) throw new Error('missing Dir 0x11 File 5');
+            const subs = splitXgArchive(itemBundle);
+            const sub22 = subs[22];
+            if (!sub22) throw new Error('missing sub-archive 22');
+            const itemsAndKeys = parseXgStringTable(sub22);
             expect(itemsAndKeys[1]).toBe('Aquasol');
             expect(itemsAndKeys[0x4c]).toBe('RPS Badge');
             expect(itemsAndKeys[0x4d]).toBe('H&S Badge');

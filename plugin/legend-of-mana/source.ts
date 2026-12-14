@@ -87,7 +87,8 @@ export interface LomRawPartyMember {
     /** Live Current HP when `FIELD.BIN` is active; `null` off the field (`g_saved_game` holds Max HP only). */
     readonly hp: number | null;
     readonly maxHp: number;
-    readonly stGauge: number; // 0..100%
+    /** Live ST Gauge (`0..100%`) when `FIELD.BIN` is active; `null` off the field. */
+    readonly stGauge: number | null;
     readonly weaponPower: number;
     readonly weaponName: string;
     readonly power: number;
@@ -274,7 +275,6 @@ export function lomState(raw: LomRaw, asOf: number): GameState | null {
         maxHp: raw.hero.maxHp,
         level: raw.hero.level,
         exp: raw.hero.exp,
-        stGauge: raw.hero.stGauge,
         weaponPower: raw.hero.weaponPower,
         power: raw.hero.power,
         skill: raw.hero.skill,
@@ -301,6 +301,9 @@ export function lomState(raw: LomRaw, asOf: number): GameState | null {
     };
     if (raw.hero.hp !== null) {
         counters.hp = raw.hero.hp;
+    }
+    if (raw.hero.stGauge !== null) {
+        counters.stGauge = raw.hero.stGauge;
     }
 
     if (raw.guest) {
@@ -529,7 +532,7 @@ function readPartyMember(
 
     let hp: number | null = null;
     let maxHp = savedMaxHp;
-    const stGauge = 0;
+    const stGauge: number | null = null;
     if (inField && liveActor && liveActor.presence !== 0xff && liveActor.maxHp > 0) {
         maxHp = liveActor.maxHp;
         hp = Math.min(maxHp, liveActor.hp);
@@ -685,7 +688,7 @@ export function readLomRaw(memory: GameMemory): LomRaw | null {
         let fieldActiveGroup = 0;
         let fieldActorHeapWord = 0;
         const fieldActors: LomRawFieldActor[] = [];
-        let heroStGauge = 0;
+        let heroStGauge: number | null = null;
 
         if (inField) {
             const rawGover = memory.read(addr(LOM_ADDR_FIELD_GOVER_COUNTDOWN), 4)?.readInt32LE(0);
@@ -749,7 +752,8 @@ export function readLomRaw(memory: GameMemory): LomRaw | null {
                     labelPtr + 24 <= PSX_RAM_MAX
                 ) {
                     const strBuf = memory.read(addr(labelPtr), 24);
-                    if (strBuf) label = decodeLomText(strBuf.data, 0, 24);
+                    if (!strBuf) return null;
+                    label = decodeLomText(strBuf.data, 0, 24);
                 }
                 fieldActors.push({
                     slot,

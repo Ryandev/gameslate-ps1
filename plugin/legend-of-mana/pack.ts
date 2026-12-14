@@ -192,16 +192,29 @@ function buildLomStatusStrip(state: GameState): StatusStripView | null {
         ? 'Battle'
         : state.locationId === 'world-map'
           ? 'Land Make'
-          : `Lands ${c.landsPlaced ?? 0}/26`;
+          : c.landsPlaced !== undefined
+            ? `Lands ${c.landsPlaced}/26`
+            : undefined;
     const hpSegment =
         c.hp !== undefined
             ? `HP ${c.hp}/${c.maxHp ?? '?'}`
-            : `Max HP ${c.maxHp ?? '?'}`;
+            : c.maxHp !== undefined
+              ? `Max HP ${c.maxHp}`
+              : undefined;
+    const detailParts = [
+        c.level !== undefined ? `Lv ${c.level}` : '',
+        hpSegment ?? '',
+        c.eventsCompleted !== undefined ? `Events ${c.eventsCompleted}/68` : '',
+    ].filter(Boolean);
+    const shortParts = [
+        c.hp !== undefined ? `HP ${c.hp}` : '',
+        c.level !== undefined ? `Lv ${c.level}` : '',
+    ].filter(Boolean);
     return {
         label: lomLocationName(state.locationId),
-        detail: `Lv ${c.level ?? '?'} · ${hpSegment} · Events ${c.eventsCompleted ?? 0}/68`,
-        detailShort: c.hp !== undefined ? `HP ${c.hp} · Lv ${c.level ?? '?'}` : `Lv ${c.level ?? '?'}`,
-        right,
+        ...(detailParts.length > 0 ? { detail: detailParts.join(' · ') } : {}),
+        ...(shortParts.length > 0 ? { detailShort: shortParts.join(' · ') } : {}),
+        ...(right !== undefined ? { right } : {}),
         tone:
             c.hp !== undefined && c.maxHp !== undefined && c.maxHp > 0 && c.hp * 4 <= c.maxHp
                 ? 'warning'
@@ -246,12 +259,15 @@ export const lomPack: GamePack = {
         const hpFact =
             c.hp !== undefined
                 ? `HP ${c.hp}/${c.maxHp ?? '?'}`
-                : `Max HP ${c.maxHp ?? '?'}`;
+                : c.maxHp !== undefined
+                  ? `Max HP ${c.maxHp}`
+                  : undefined;
+        const stFact = c.stGauge !== undefined ? `, ST ${c.stGauge}%` : '';
 
         return [
             `in ${lomLocationName(state.locationId)}${state.position?.roomId !== undefined ? ` (scene ${state.position.roomId})` : ''}${state.flags.inBattle ? ', in battle' : ''}`,
-            `Hero Lv ${c.level ?? '?'}, ${hpFact}, ST ${c.stGauge ?? 0}%, Weapon Power ${c.weaponPower ?? '?'}, Lucre ${c.lucre ?? 0}`,
-            `${c.landsPlaced ?? 0}/26 Lands placed, ${c.eventsCompleted ?? 0}/68 Events completed (${c.eventsActive ?? 0} active), ${c.cactusDiaries ?? 0}/70 Cactus Diaries, ${c.techniquesLearned ?? 0} techniques & ${c.abilitiesLearned ?? 0} abilities learned`,
+            `Hero Lv ${c.level ?? '?'}${hpFact ? `, ${hpFact}` : ''}${stFact}, Weapon Power ${c.weaponPower ?? '?'}, Lucre ${c.lucre ?? '?'}`,
+            `${c.landsPlaced ?? '?'}/26 Lands placed, ${c.eventsCompleted ?? '?'}/68 Events completed (${c.eventsActive ?? '?'} active), ${c.cactusDiaries ?? '?'}/70 Cactus Diaries, ${c.techniquesLearned ?? '?'} techniques & ${c.abilitiesLearned ?? '?'} abilities learned`,
             ...(unplacedArtifacts.length > 0
                 ? [`unplaced Artifacts in bag: ${unplacedArtifacts.join(', ')}`]
                 : []),

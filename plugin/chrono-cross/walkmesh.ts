@@ -104,7 +104,7 @@ function parseAttrFlags(sub6: Uint8Array): number[] {
     return Array.from({ length: count }, (_, i) => view.getUint32(4 * i, true));
 }
 
-function parseTriangles(
+export function parseTriangles(
     sub4: Uint8Array,
     vertexCount: number,
     attrFlags: readonly number[],

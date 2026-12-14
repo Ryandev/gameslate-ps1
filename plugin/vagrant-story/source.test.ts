@@ -181,6 +181,11 @@ describe('Vagrant Story pack & live RAM decoder', () => {
         expect(views.statusStrip?.tone).toBe('warning'); /* RISK 64 >= 60 */
         expect(views.statusStrip?.right).toBe('Battle');
         expect(views.facts.join('\n')).toContain('Bronze Key, Iron Key');
+
+        const emptyViews = packViewsFor(vsPack, { ...state, counters: {} });
+        expect(emptyViews.facts).not.toEqual(
+            expect.arrayContaining([expect.stringMatching(/0 spells|0\/409/)]),
+        );
     });
 
     it('covers BIOS boot, ENDING.PRG, all BATTLE.PRG mode transitions, unresolved MPD guard, NPCs, and sanity bounds', () => {
@@ -290,10 +295,10 @@ describe('Vagrant Story pack & live RAM decoder', () => {
             const loadFrame = (frame: string) => {
                 const psx = consolePsx(VS_US_BUILD);
                 psx.ram.set(fs.readFileSync(path.join(vsSnapshotsDir ?? '', frame, 'ram.bin')));
-                const state = vsSource.createSession(psx.memory)?.poll();
-                expect(state, `frame ${frame}`).not.toBeNull();
+                const state = vsSource.createSession(psx.memory)?.poll() ?? null;
+                if (!state) throw new Error(`expected state at frame ${frame}`);
                 expect(GameStateSchema.safeParse(state).success, `schema ${frame}`).toBe(true);
-                return state!;
+                return state;
             };
 
             expect(loadFrame('001800')).toMatchObject({ phase: 'title', locationId: 'menus' });

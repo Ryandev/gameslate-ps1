@@ -49,6 +49,7 @@ export const FFT_ADDR_WORLD_SHOP_STEP = 0x801cd784; // s16 (-1 = none)
 
 /* `BATTLE.BIN` state machine, terrain dimensions, and battle unit array */
 export const FFT_ADDR_BATTLE_STATE = 0x800960e4; // s32 (52 = event scene)
+export const FFT_ADDR_BATTLE_STATUS_SELECTED = 0x800960f0; // s32 (g_menu_status_screen_selected)
 export const FFT_ADDR_BATTLE_INIT_STEP = 0x800960f4; // s32 (13 = live battlefield ready)
 export const FFT_ADDR_BATTLE_STATUS_OPEN = 0x800960fc; // s32
 export const FFT_ADDR_BATTLE_MAP_ID = 0x80096104; // s32 (1..119)

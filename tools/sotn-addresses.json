@@ -38,6 +38,8 @@
     "g_GameState",
     "g_RoomCount",
     "g_api",
+    "g_api_o_rooms",
+    "g_api_equipDefs",
     "g_GameTimer",
     "g_Timer",
     "g_PlayableCharacter",
@@ -56,9 +58,12 @@
     "g_EndingVariant",
     "g_MenuStep",
     "g_DemoMode",
-    "g_Status"
+    "g_Status",
+    "g_StageOverlay"
   ],
   "offsets": [
+    "GameApi.o.rooms",
+    "GameApi.equipDefs",
     "PlayerStatus.relics",
     "PlayerStatus.spells",
     "PlayerStatus.equipHandCount",
@@ -86,7 +91,9 @@
     "PlayerStatus.timerFrames",
     "PlayerStatus.statsFamiliars",
     "Entity.posX",
+    "Entity.posX.i.hi",
     "Entity.posY",
+    "Entity.posY.i.hi",
     "Entity.facingLeft",
     "Entity.entityId",
     "Entity.pfnUpdate",
@@ -97,7 +104,9 @@
     "Entity.unk68",
     "PlayerState.status",
     "Tilemap.scrollX",
+    "Tilemap.scrollX.i.hi",
     "Tilemap.scrollY",
+    "Tilemap.scrollY.i.hi",
     "Tilemap.hSize",
     "Tilemap.vSize",
     "Tilemap.left",
@@ -107,22 +116,26 @@
     "GameSettings.timeAttackRecords"
   ],
   "sizes": [
+    "GameApi",
     "PlayerStatus",
     "Entity",
     "PlayerState",
     "Tilemap",
     "Equipment",
     "Accessory",
-    "RelicDesc"
+    "RelicDesc",
+    "EnemyDef"
   ],
   "expectSizes": {
+    "GameApi": "0x140",
     "PlayerStatus": "0x334",
     "Entity": "0xbc",
     "PlayerState": "0x3d0",
     "Tilemap": "0x54",
     "Equipment": "0x34",
     "Accessory": "0x20",
-    "RelicDesc": "0x10"
+    "RelicDesc": "0x10",
+    "EnemyDef": "0x28"
   },
   "constants": {}
 }

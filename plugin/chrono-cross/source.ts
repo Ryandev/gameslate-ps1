@@ -525,7 +525,9 @@ function readIdQtyTable(
     return out;
 }
 
-function readFieldEntities(memory: GameMemory): CcRaw['field'] {
+function readFieldEntities(
+    memory: GameMemory,
+): { ok: true; field: CcRaw['field'] } | { ok: false } {
     const count = memory.read(addr(ADDR.FIELD_ENTITY_COUNT), 4)?.readUInt32LE(0);
     const arrayPtr = memory.read(addr(ADDR.FIELD_ENTITY_ARRAY_PTR), 4)?.readUInt32LE(0);
     const controlled = memory.read(addr(ADDR.FIELD_CONTROLLED_ENTITY), 2)?.readUInt16LE(0);
@@ -534,16 +536,20 @@ function readFieldEntities(memory: GameMemory): CcRaw['field'] {
         count === undefined ||
         arrayPtr === undefined ||
         controlled === undefined ||
-        !partyIdxBuf ||
+        !partyIdxBuf
+    ) {
+        return { ok: false };
+    }
+    if (
         count < 1 ||
         count > FIELD_ENTITY.MAX_COUNT ||
         arrayPtr < FIELD_ENTITY.MIN_HEAP_PTR ||
         arrayPtr + count * FIELD_ENTITY.STRIDE > FIELD_ENTITY.MAX_HEAP_PTR
     ) {
-        return null;
+        return { ok: true, field: null };
     }
     const entityBuf = memory.read(addr(arrayPtr), count * FIELD_ENTITY.STRIDE);
-    if (!entityBuf) return null;
+    if (!entityBuf) return { ok: false };
 
     const entities: RawFieldActor[] = Array.from({ length: count }, (_, index) => {
         const base = index * FIELD_ENTITY.STRIDE;
@@ -560,13 +566,16 @@ function readFieldEntities(memory: GameMemory): CcRaw['field'] {
     });
 
     return {
-        controlledEntity: controlled,
-        partyEntityIdx: [
-            partyIdxBuf.readUInt32LE(0),
-            partyIdxBuf.readUInt32LE(4),
-            partyIdxBuf.readUInt32LE(8),
-        ],
-        entities,
+        ok: true,
+        field: {
+            controlledEntity: controlled,
+            partyEntityIdx: [
+                partyIdxBuf.readUInt32LE(0),
+                partyIdxBuf.readUInt32LE(4),
+                partyIdxBuf.readUInt32LE(8),
+            ],
+            entities,
+        },
     };
 }
 
@@ -710,7 +719,9 @@ export function readCcRaw(memory: GameMemory): CcRaw | null {
                 ((roomReady === 1 && loadedRoom === targetRoom) ||
                     (roomReady === 0 && (loadedRoom === 0xffff || loadedRoom === targetRoom)));
             if (readyInField) {
-                field = readFieldEntities(memory);
+                const fieldRead = readFieldEntities(memory);
+                if (!fieldRead.ok) return null;
+                field = fieldRead.field;
             }
         }
 
@@ -721,7 +732,11 @@ export function readCcRaw(memory: GameMemory): CcRaw | null {
             menuOverlayTag = rawMenuTag;
         }
 
-        const battle = overlayTag === OVERLAY.BATTLE ? readBattleState(memory) : null;
+        let battle: CcRaw['battle'] = null;
+        if (overlayTag === OVERLAY.BATTLE) {
+            battle = readBattleState(memory);
+            if (!battle) return null;
+        }
         const scriptVarsAddr =
             overlayTag === OVERLAY.FIELD &&
             targetRoom !== 8 &&

@@ -94,6 +94,10 @@ had no network pad, so its presses went nowhere). Instead:
    never does, so its idle run sat on the file menu. A blind new-game recipe instead (the empty
    GAME 1 file, then no input; `verify/conkers-bad-fur-day-new-game.steps`) plays the game's own
    opening, which placed Conker in four levels over about 25000 frames (2026-12-07).
+   An attract loop may never reach gameplay: Star Fox 64's is the logo, a cutscene, the title and
+   the ranking, with no flight demo. Such a loop verifies the boot and title phases only; the
+   in-flight fields (level, position, HUD, actors) need a TAS movie made on that build, and the
+   README says they are unchecked until one runs (US 1.1, 2026-12-13).
    Before calling a replay desynced, count the RAM bytes that change between late snapshots: a
    hundred or two means the emulator hung (Pokémon Stadium's "desync in the castle's hall" was
    its first battle, frozen: BizHawk 2.9.1's mupen64plus stalls at the start of its battles with
@@ -179,9 +183,10 @@ had no network pad, so its presses went nowhere). Instead:
    name, never read a frame number as exact. Never `--watch` a timer (the run refuses one that
    changes at every poll): `--every` it. Check a first run's RAM is the console's: the boot PS-X
    EXE's text at its load address (Vagrant Story: 91.8% equal at 0x80010000, 2026-12-11) and
-   `screen.png` showing the game (docs/emulator-driving.md (in the core repo), "PS1"). No PS1 address ships from
-   snapshots yet: the route is proposed, not decided (docs/platforms.md (in the core repo), "Proposed: verifying a
-   PS1 address"); an attract run can't poke or press, a TAS replay can.
+   `screen.png` showing the game (docs/emulator-driving.md (in the core repo), "PS1"). Which run a PS1 address needs
+   is the PS1 row in `memory-offsets.md`: a TAS replay where there's a movie (frame numbers in the
+   evidence), an attract run where there isn't (snapshot folders); an attract run can't poke or
+   press, a TAS replay can.
 2. **Attract demos on the PC:** launch the game with `gs-game`, send no input, and sample the
    daemon's state and position while the demos play. SM64's demos alone covered seven courses.
    Packs report a demo as `menu` or `cutscene` with no position, so read the same addresses

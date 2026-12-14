@@ -152,8 +152,11 @@ describe('Chrono Cross disc archive & text formats', () => {
         };
         const icons = extractCcIcons(fakeFs);
         expect(icons.length).toBeGreaterThan(90);
-        expect(validOutput(icons[0]!)).toBe(true);
-        expect(validOutput(icons[icons.length - 1]!)).toBe(true);
+        const firstIcon = icons[0];
+        const lastIcon = icons[icons.length - 1];
+        if (!firstIcon || !lastIcon) throw new Error('expected extracted icons');
+        expect(validOutput(firstIcon)).toBe(true);
+        expect(validOutput(lastIcon)).toBe(true);
     });
 
     const cd1Path = process.env.CC_CD1_ROM;

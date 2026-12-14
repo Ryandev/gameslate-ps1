@@ -172,9 +172,8 @@ export function ctState(raw: CtRaw, asOf: number): GameState {
             provenance: { source: 'ram', asOf },
             locationId: 'menus',
             position: null,
-            inventory: [],
             objectives: {},
-            flags: { gameOver: false },
+            flags: {},
             counters: {},
         };
     }
@@ -226,16 +225,6 @@ export function ctState(raw: CtRaw, asOf: number): GameState {
     ).length;
 
     const counters: Record<string, number> = {
-        hp: leader?.hp ?? 0,
-        maxHp: Math.max(1, leader?.maxHp ?? 1),
-        mp: leader?.mp ?? 0,
-        maxMp: Math.max(1, leader?.maxMp ?? 1),
-        level: Math.max(1, leader?.level ?? 1),
-        pow: leader?.pow ?? 0,
-        sta: leader?.sta ?? 0,
-        spd: leader?.spd ?? 0,
-        mag: leader?.mag ?? 0,
-        mdef: leader?.mdef ?? 0,
         gold: raw.gold,
         silverPoints: raw.silverPoints,
         storyline: raw.storyline,
@@ -248,6 +237,18 @@ export function ctState(raw: CtRaw, asOf: number): GameState {
         endgameQuestsDone,
         playtimeMs: raw.playtimeMs,
     };
+    if (leader && leader.maxHp > 0) {
+        counters.hp = leader.hp;
+        counters.maxHp = leader.maxHp;
+        counters.mp = leader.mp;
+        counters.maxMp = Math.max(1, leader.maxMp);
+        counters.level = Math.max(1, leader.level);
+        counters.pow = leader.pow;
+        counters.sta = leader.sta;
+        counters.spd = leader.spd;
+        counters.mag = leader.mag;
+        counters.mdef = leader.mdef;
+    }
 
     const flags: Record<string, boolean> = {
         gameOver,

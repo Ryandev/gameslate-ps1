@@ -517,17 +517,38 @@ const catalogue: Catalogue = {
 function buildCtStatusStrip(state: GameState): StatusStripView | null {
     if (state.locationId === 'menus') return null;
     const c = state.counters ?? {};
-    const right = state.flags.endgameUnlocked
-        ? `Quests ${c.endgameQuestsDone ?? 0}/8 · Chests ${c.chestsOpened ?? 0}`
-        : `Ch.${(c.chapter ?? 0) + 1} · Chests ${c.chestsOpened ?? 0}`;
-    const detail = `Lv ${c.level ?? 1} · HP ${c.hp ?? 0}/${c.maxHp ?? 1} · MP ${c.mp ?? 0}/${c.maxMp ?? 1} · ${(c.gold ?? 0).toLocaleString('en-US')} G`;
-    const detailShort = `Lv ${c.level ?? 1} · HP ${c.hp ?? 0}/${c.maxHp ?? 1}`;
+    const rightParts: string[] = [];
+    if (state.flags.endgameUnlocked) {
+        if (c.endgameQuestsDone !== undefined) {
+            rightParts.push(`Quests ${c.endgameQuestsDone}/8`);
+        }
+    } else if (c.chapter !== undefined) {
+        rightParts.push(`Ch.${c.chapter + 1}`);
+    }
+    if (c.chestsOpened !== undefined) rightParts.push(`Chests ${c.chestsOpened}`);
+
+    const detailParts: string[] = [];
+    const shortParts: string[] = [];
+    if (c.level !== undefined) {
+        detailParts.push(`Lv ${c.level}`);
+        shortParts.push(`Lv ${c.level}`);
+    }
+    if (c.hp !== undefined && c.maxHp !== undefined) {
+        detailParts.push(`HP ${c.hp}/${c.maxHp}`);
+        shortParts.push(`HP ${c.hp}/${c.maxHp}`);
+    }
+    if (c.mp !== undefined && c.maxMp !== undefined) {
+        detailParts.push(`MP ${c.mp}/${c.maxMp}`);
+    }
+    if (c.gold !== undefined) {
+        detailParts.push(`${c.gold.toLocaleString('en-US')} G`);
+    }
 
     return {
         label: ctLocationName(state.locationId),
-        detail,
-        detailShort,
-        right,
+        ...(detailParts.length > 0 ? { detail: detailParts.join(' · ') } : {}),
+        ...(shortParts.length > 0 ? { detailShort: shortParts.join(' · ') } : {}),
+        ...(rightParts.length > 0 ? { right: rightParts.join(' · ') } : {}),
         tone:
             c.hp !== undefined && c.maxHp !== undefined && c.maxHp > 0 && c.hp * 4 <= c.maxHp
                 ? 'warning'
@@ -575,13 +596,40 @@ export const ctPack: GamePack = {
               ? `traveling across ${ctLocationName(state.locationId)}`
               : `exploring ${ctLocationName(state.locationId)}`;
 
-        return [
-            `Chapter ${(c.chapter ?? 0) + 1}/26 (storyline step ${c.storyline ?? 0}), ${mode}`,
-            `Leader Lv ${c.level ?? 1}: HP ${c.hp ?? 0}/${c.maxHp ?? 1}, MP ${c.mp ?? 0}/${c.maxMp ?? 1}, Pow ${c.pow ?? 0}, Sta ${c.sta ?? 0}, Spd ${c.spd ?? 0}, Mag ${c.mag ?? 0}, MDef ${c.mdef ?? 0}`,
-            `${c.gold ?? 0} G, ${c.silverPoints ?? 0} Silver Points, ${c.techsLearned ?? 0} Techs learned, ${c.chestsOpened ?? 0}/249 chests opened, ${c.endgameQuestsDone ?? 0}/8 endgame quests done`,
-            ...(allies.length > 0 ? [`Recruited Time Travelers: ${allies.join(', ')}`] : []),
-            ...(keyItems.length > 0 ? [`Key Items held: ${keyItems.join(', ')}`] : []),
-            ...(rocks.length > 0 ? [`Elemental Rocks held: ${rocks.join(', ')}`] : []),
-        ];
+        const lines: string[] = [];
+        const headerParts: string[] = [];
+        if (c.chapter !== undefined) {
+            const stepNote =
+                c.storyline !== undefined ? ` (storyline step ${c.storyline})` : '';
+            headerParts.push(`Chapter ${c.chapter + 1}/26${stepNote}`);
+        }
+        headerParts.push(mode);
+        lines.push(headerParts.join(', '));
+
+        const vitals: string[] = [];
+        if (c.level !== undefined) vitals.push(`Leader Lv ${c.level}`);
+        if (c.hp !== undefined && c.maxHp !== undefined) vitals.push(`HP ${c.hp}/${c.maxHp}`);
+        if (c.mp !== undefined && c.maxMp !== undefined) vitals.push(`MP ${c.mp}/${c.maxMp}`);
+        if (c.pow !== undefined) vitals.push(`Pow ${c.pow}`);
+        if (c.sta !== undefined) vitals.push(`Sta ${c.sta}`);
+        if (c.spd !== undefined) vitals.push(`Spd ${c.spd}`);
+        if (c.mag !== undefined) vitals.push(`Mag ${c.mag}`);
+        if (c.mdef !== undefined) vitals.push(`MDef ${c.mdef}`);
+        if (vitals.length > 0) lines.push(vitals.join(', '));
+
+        const progress: string[] = [];
+        if (c.gold !== undefined) progress.push(`${c.gold} G`);
+        if (c.silverPoints !== undefined) progress.push(`${c.silverPoints} Silver Points`);
+        if (c.techsLearned !== undefined) progress.push(`${c.techsLearned} Techs learned`);
+        if (c.chestsOpened !== undefined) progress.push(`${c.chestsOpened}/249 chests opened`);
+        if (c.endgameQuestsDone !== undefined) {
+            progress.push(`${c.endgameQuestsDone}/8 endgame quests done`);
+        }
+        if (progress.length > 0) lines.push(progress.join(', '));
+
+        if (allies.length > 0) lines.push(`Recruited Time Travelers: ${allies.join(', ')}`);
+        if (keyItems.length > 0) lines.push(`Key Items held: ${keyItems.join(', ')}`);
+        if (rocks.length > 0) lines.push(`Elemental Rocks held: ${rocks.join(', ')}`);
+        return lines;
     },
 };

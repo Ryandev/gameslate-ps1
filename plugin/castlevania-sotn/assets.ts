@@ -16,9 +16,11 @@ import {
 } from './map.js';
 import { SOTN_ZONES } from './places.js';
 import {
+    parseAllSotnZones,
     parseSotnCastleBlueprint,
-    parseSotnZone,
     type SotnCastleBlueprintCell,
+    type SotnParsedZone,
+    type SotnRelicPlacement,
 } from './stage.js';
 
 const SOTN_SERIAL_RE = /^S[LC][UP][SM]-(?:00067|00524|86023)\./i;
@@ -29,6 +31,7 @@ interface CachedSotnDisc {
     readonly file: InputFile;
     readonly disc: PsxDisc;
     readonly draBytes: Uint8Array;
+    readonly zones: ReadonlyMap<string, SotnParsedZone>;
     readonly normalBlueprint: readonly SotnCastleBlueprintCell[];
     readonly invertedBlueprint: readonly SotnCastleBlueprintCell[];
     readonly normalOverview: ReturnType<typeof buildSotnCastleOverview>;
@@ -46,16 +49,39 @@ function readRequiredFile(disc: PsxDisc, path: string): Uint8Array {
 function openCachedSotn(file: InputFile, disc: PsxDisc): CachedSotnDisc {
     const draBytes = readRequiredFile(disc, 'DRA.BIN');
     const fmapBytes = readRequiredFile(disc, 'F_MAP.BIN');
+    const zones = parseAllSotnZones(disc, draBytes);
+    const normalRelics: SotnRelicPlacement[] = [];
+    const invertedRelics: SotnRelicPlacement[] = [];
+    const invertedRoomCells: Array<{ tileX: number; tileY: number }> = [];
+
+    for (const z of zones.values()) {
+        if (z.spec.id === 'prologue-bloodlines' || z.spec.id === 'nightmare') continue;
+        if (z.spec.inverted) {
+            for (const rel of z.relics) invertedRelics.push(rel);
+            for (const r of z.rooms) {
+                if (r.isTransitionRoom) continue;
+                for (let ty = r.top; ty <= r.bottom; ty++) {
+                    for (let tx = r.left; tx <= r.right; tx++) {
+                        invertedRoomCells.push({ tileX: tx, tileY: ty });
+                    }
+                }
+            }
+        } else {
+            for (const rel of z.relics) normalRelics.push(rel);
+        }
+    }
+
     const normalBlueprint = parseSotnCastleBlueprint(fmapBytes, false);
-    const invertedBlueprint = parseSotnCastleBlueprint(fmapBytes, true);
+    const invertedBlueprint = parseSotnCastleBlueprint(fmapBytes, true, invertedRoomCells);
     return {
         file,
         disc,
         draBytes,
+        zones,
         normalBlueprint,
         invertedBlueprint,
-        normalOverview: buildSotnCastleOverview(normalBlueprint, false),
-        invertedOverview: buildSotnCastleOverview(invertedBlueprint, true),
+        normalOverview: buildSotnCastleOverview(normalBlueprint, false, normalRelics),
+        invertedOverview: buildSotnCastleOverview(invertedBlueprint, true, invertedRelics),
     };
 }
 
@@ -131,7 +157,8 @@ export function sotnExtractor(): AssetExtractor {
             }
             const zoneSpec = SOTN_ZONES.find(z => z.id === id);
             if (!zoneSpec) throw new Error(`unknown Castlevania: SotN zone "${id}"`);
-            const parsedZone = parseSotnZone(parsed.disc, parsed.draBytes, zoneSpec);
+            const parsedZone = parsed.zones.get(zoneSpec.id);
+            if (!parsedZone) throw new Error(`unparsed Castlevania: SotN zone "${id}"`);
             const overview = zoneSpec.inverted ? parsed.invertedOverview : parsed.normalOverview;
             const { drawing, location } = buildSotnZoneMap(parsedZone, overview);
             return [

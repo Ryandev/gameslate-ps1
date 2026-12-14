@@ -66,13 +66,15 @@ describe('Chrono Trigger Field floorplan, Era Overworld & ROM icon extraction', 
             bit: { set: 'chests', index: 3, mask: 1 << 3 },
         });
 
-        const [a, , dx, , negScale, dz] = layer!.affine;
+        const firstDrawing = drawings[0];
+        if (!layer || !firstDrawing) throw new Error('expected layer and drawing');
+        const [a, , dx, , negScale, dz] = layer.affine;
         expect(negScale).toBeCloseTo(-a, 5);
         const [px, py] = ctPxAt({ scale: a, dx, dz }, ctFieldTileToWorld(6, 5));
         expect(px).toBeGreaterThan(0);
-        expect(px).toBeLessThan(drawings[0]!.drawing.width);
+        expect(px).toBeLessThan(firstDrawing.drawing.width);
         expect(py).toBeGreaterThan(0);
-        expect(py).toBeLessThan(drawings[0]!.drawing.height);
+        expect(py).toBeLessThan(firstDrawing.drawing.height);
     });
 
     const romPath = process.env.CT_ROM;

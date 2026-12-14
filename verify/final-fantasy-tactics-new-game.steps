@@ -1,5 +1,5 @@
 # Final Fantasy Tactics (US, SCUS-94221.62bf6c0a) on BizHawk 2.10 (Nymashock, SCPH-5501):
-# Power-on recipe (--steps-at 1 on a 42000-frame centered-stick idle .bk2):
+# Blind power-on boot recipe (--steps-at 1 on a 52000-frame centered-stick idle .bk2):
 wait 2300f
 Start           # 2301: skip FFTST.STR logo movie -> FFTOP.STR opening movie
 wait 550f
@@ -87,7 +87,7 @@ Circle
 wait 160f
 Circle
 wait 160f
-Circle          # 20983: last Circle before Name Entry opens at ~21050 (default name)
+Circle
 wait 260f
 Up              # 21247: Name Entry (default name): move cursor from 'A' (row 1, col 0) to '<-' (row 0, col 0)
 wait 60f
@@ -99,156 +99,140 @@ Circle          # 21679: advance Birthday Month (Jan) -> Day (1)
 wait 160f
 Circle          # 21843: advance Day (1) -> OK
 wait 160f
-Circle          # 22007: confirm Birthday OK -> load BATTLE.BIN (Orbonne Monastery MAP062 -> MAP056!)
-wait 1900f
-Circle          # 23911..36200: advance Orbonne Chapel (MAP062) & Gate (MAP056) dialogue into tactical battle
-wait 160f
+Circle          # 22007: confirm Birthday OK -> Opening Credits -> BATTLE.BIN (Orbonne MAP062 -> MAP056)
+wait 11500f
+Circle          # 33511..45751: advance the dialogue on MAP062 and MAP056 into live combat
+wait 200f
 Circle
-wait 160f
+wait 200f
 Circle
-wait 160f
+wait 200f
 Circle
-wait 160f
+wait 200f
 Circle
-wait 160f
+wait 200f
 Circle
-wait 160f
+wait 200f
 Circle
-wait 160f
+wait 200f
 Circle
-wait 160f
+wait 200f
 Circle
-wait 160f
+wait 200f
 Circle
-wait 160f
+wait 200f
 Circle
-wait 160f
+wait 200f
 Circle
-wait 160f
+wait 200f
 Circle
-wait 160f
+wait 200f
 Circle
-wait 160f
+wait 200f
 Circle
-wait 160f
+wait 200f
 Circle
-wait 160f
+wait 200f
 Circle
-wait 160f
+wait 200f
 Circle
-wait 160f
+wait 200f
 Circle
-wait 160f
+wait 200f
 Circle
-wait 160f
+wait 200f
 Circle
-wait 160f
+wait 200f
 Circle
-wait 160f
+wait 200f
 Circle
-wait 160f
+wait 200f
 Circle
-wait 160f
+wait 200f
 Circle
-wait 160f
+wait 200f
 Circle
-wait 160f
+wait 200f
 Circle
-wait 160f
+wait 200f
 Circle
-wait 160f
+wait 200f
 Circle
-wait 160f
+wait 200f
 Circle
-wait 160f
+wait 200f
 Circle
-wait 160f
+wait 200f
 Circle
-wait 160f
+wait 200f
 Circle
-wait 160f
+wait 200f
 Circle
-wait 160f
+wait 200f
 Circle
-wait 160f
+wait 200f
 Circle
-wait 160f
+wait 200f
 Circle
-wait 160f
+wait 200f
 Circle
-wait 160f
+wait 200f
 Circle
-wait 160f
+wait 200f
 Circle
-wait 160f
+wait 200f
 Circle
-wait 160f
+wait 200f
 Circle
-wait 160f
+wait 200f
 Circle
-wait 160f
+wait 200f
 Circle
-wait 160f
+wait 200f
 Circle
-wait 160f
+wait 200f
 Circle
-wait 160f
+wait 200f
 Circle
-wait 160f
+wait 200f
 Circle
-wait 160f
+wait 200f
 Circle
-wait 160f
+wait 200f
 Circle
-wait 160f
+wait 200f
 Circle
-wait 160f
+wait 200f
 Circle
-wait 160f
+wait 200f
 Circle
-wait 160f
+wait 200f
 Circle
-wait 160f
+wait 200f
 Circle
-wait 160f
+wait 200f
 Circle
-wait 160f
+wait 200f
 Circle
-wait 160f
+wait 200f
 Circle
-wait 160f
+wait 200f
 Circle
-wait 160f
+wait 200f
 Circle
-wait 160f
+wait 200f
 Circle
-wait 160f
-Circle
-wait 160f
-Circle
-wait 160f
-Circle
-wait 160f
-Circle
-wait 160f
-Circle
-wait 160f
-Circle
-wait 160f
-Circle
-wait 160f
-Circle
-wait 160f
-Circle
-wait 160f
-Circle
-wait 160f
-Circle
-wait 160f
-Circle
-wait 160f
-Circle
-wait 160f
-Circle
-wait 160f
-Circle
+wait 1850f
+Down            # 47605: Ramza turn Menu (Move -> Act)
+wait 40f
+Down            # 47649: Act -> Wait
+wait 40f
+Down            # 47693: Wait -> Status
+wait 40f
+Circle          # 47737: open Ramza Status Screen (unpoked @ 48000)
+wait 560f
+Cross           # 48301: close Status Screen back to Menu (cursor remains on Status)
+wait 500f
+Circle          # 48805: re-open Ramza Status Screen after 48600 poke (poked HP 99, MP 11, Excalibur @ 49200)
+wait 750f
+Cross           # 49559: return to live MAP056 Battle HUD showing poked HP 099/155 & MP 011/025 (@ 50000)

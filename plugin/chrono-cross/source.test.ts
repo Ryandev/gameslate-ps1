@@ -197,6 +197,13 @@ describe('Chrono Cross pack & live RAM decoder', () => {
         expect(views.facts.join('\n')).toContain('Copper Swallow, Bronze Mail');
         expect(views.facts.join('\n')).toContain('Astral Amulet');
 
+        /* Fail-loud check: empty counters must never invent Disc 1 or 0 G */
+        const emptyViews = packViewsFor(ccPack, { ...state, counters: {} });
+        expect(emptyViews.statusStrip?.right).toBeUndefined();
+        expect(emptyViews.facts).not.toEqual(
+            expect.arrayContaining([expect.stringMatching(/Disc 1|0 G/)]),
+        );
+
         /* Live chest auto-hide via FIELD_SCRIPT_VARS (`0x800E57A0`) packed flag `0x1941` */
         const chestBit = packedFlagToScriptVarBit(0x1941);
         expect(chestBit).toEqual({ byteIndex: 0x194, mask: 0x02 });
@@ -336,14 +343,14 @@ describe('Chrono Cross pack & live RAM decoder', () => {
             const startViews = packViewsFor(ccPack, atStart);
             expect(startViews.statusStrip?.label).toBe(mission.title);
             const catEntry = ccPack.catalogue.missions.find(m => m.id === mission.id);
-            expect(catEntry).toBeDefined();
-            expect(evaluate(catEntry!.done, atStart)).toBe('unmet');
+            if (!catEntry) throw new Error(`missing mission ${mission.id}`);
+            expect(evaluate(catEntry.done, atStart)).toBe('unmet');
 
             psx.write(ADDR.SCENARIO, 2, mission.doneScenario);
             psx.write(ADDR.FIELD_SCRIPT_VARS, 2, mission.doneScenario);
             const atDone = session?.poll();
             if (!atDone) throw new Error(`expected state at scenario ${mission.doneScenario}`);
-            expect(evaluate(catEntry!.done, atDone)).toBe('met');
+            expect(evaluate(catEntry.done, atDone)).toBe('met');
         }
 
         /* 7. Live Field party fallback (`FIELD_ACTIVE_PARTY` u32[3] when `ACTIVE_PARTY` is 0xFF) & Triangle submenu pause (`FIELD_SUBMENU_OPEN == 1` while `SCREEN_SUBMODE == 0`) */
@@ -382,10 +389,10 @@ describe('Chrono Cross pack & live RAM decoder', () => {
             const loadFrame = (frame: string) => {
                 const psx = consolePsx(CC_US_CD1_BUILD);
                 psx.ram.set(fs.readFileSync(path.join(ccSnapshotsDir ?? '', frame, 'ram.bin')));
-                const state = ccSource.createSession(psx.memory)?.poll();
-                expect(state, `frame ${frame}`).not.toBeNull();
+                const state = ccSource.createSession(psx.memory)?.poll() ?? null;
+                if (!state) throw new Error(`expected state at frame ${frame}`);
                 expect(GameStateSchema.safeParse(state).success, `schema ${frame}`).toBe(true);
-                return state!;
+                return state;
             };
 
             expect(loadFrame('002905')).toMatchObject({ phase: 'title', locationId: 'menus' });

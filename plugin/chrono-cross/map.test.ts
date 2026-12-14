@@ -17,7 +17,7 @@ import {
 import { ccPack } from './pack.js';
 import { CC_MAP_LOCATIONS } from './places.js';
 import { ccSource } from './source.js';
-import type { RoomWalkmesh } from './walkmesh.js';
+import { parseTriangles, type RoomWalkmesh } from './walkmesh.js';
 
 function fileInput(filePath: string): InputFile {
     const fd = fs.openSync(filePath, 'r');
@@ -124,6 +124,47 @@ describe('Chrono Cross top-down walkmesh map & heading math', () => {
         expect(built.location.map?.layers[0]?.landmarks[0]?.label).toBe(
             'To World Map (Home World)',
         );
+    });
+
+    it('treats switchable walkmesh attrIndex 72..75 as conditional floor while keeping 0, 71, and 76 blocked', () => {
+        const attrFlags = new Array<number>(83).fill(0);
+        const blocked = 0x00800000;
+        for (const idx of [0, 71, 72, 75, 76]) {
+            attrFlags[idx] = blocked;
+        }
+        attrFlags[5] = 0x00200000; // ATTR_CONDITIONAL_MASK without blocked bit
+
+        const testIndices = [0, 1, 5, 71, 72, 75, 76];
+        const sub4 = new Uint8Array(4 + 14 * testIndices.length);
+        const view = new DataView(sub4.buffer);
+        view.setUint32(0, testIndices.length, true);
+        testIndices.forEach((attrIndex, i) => {
+            const off = 4 + 14 * i;
+            view.setUint16(off + 0, 0, true);
+            view.setUint16(off + 2, 1, true);
+            view.setUint16(off + 4, 2, true);
+            view.setInt16(off + 6, -1, true);
+            view.setInt16(off + 8, -1, true);
+            view.setInt16(off + 10, -1, true);
+            view.setInt16(off + 12, attrIndex, true);
+        });
+
+        const tris = parseTriangles(sub4, 3, attrFlags);
+        expect(
+            tris.map((t, i) => ({
+                attrIndex: testIndices[i],
+                walkable: t.walkable,
+                conditional: t.conditional,
+            })),
+        ).toEqual([
+            { attrIndex: 0, walkable: false, conditional: false },
+            { attrIndex: 1, walkable: true, conditional: false },
+            { attrIndex: 5, walkable: true, conditional: true },
+            { attrIndex: 71, walkable: false, conditional: false },
+            { attrIndex: 72, walkable: true, conditional: true },
+            { attrIndex: 75, walkable: true, conditional: true },
+            { attrIndex: 76, walkable: false, conditional: false },
+        ]);
     });
 
     const cd1Path = process.env.CC_CD1_ROM;
@@ -250,12 +291,11 @@ describe('Chrono Cross top-down walkmesh map & heading math', () => {
             /* Fort Dragonia Room 23: live PC position `(x: 0, y: 0, z: 0, roomId: 23)` */
             const r23Layer = locOut.location.map?.layers.find(l => l.rooms?.includes(23));
             const r23Drawing = drawingsById.get('fort-dragonia-prologue-r23');
-            expect(r23Layer).toBeDefined();
-            expect(r23Drawing).toBeDefined();
-            const r23Tris = parseDrawnTriangles(r23Drawing!);
+            if (!r23Layer || !r23Drawing) throw new Error('missing r23 layer or drawing');
+            const r23Tris = parseDrawnTriangles(r23Drawing);
             /* 0 main floor + 0 conditional + 0 switchable (`attr[72..75]`) = 0 triangles */
             expect(r23Tris).toHaveLength(0);
-            const [a23, b23, tx23, c23, d23, ty23] = r23Layer!.affine;
+            const [a23, b23, tx23, c23, d23, ty23] = r23Layer.affine;
             const u23 = a23 * 0 + b23 * 0 + tx23;
             const w23 = c23 * 0 + d23 * 0 + ty23;
             expect(pointInsideDrawnFloor(u23, w23, r23Tris)).toBe(true);
@@ -263,8 +303,9 @@ describe('Chrono Cross top-down walkmesh map & heading math', () => {
             /* Fort Dragonia Room 22: crystal arrival elevator `(x: 0, y: 0, z: 0, roomId: 22)` */
             const r22Layer = locOut.location.map?.layers.find(l => l.rooms?.includes(22));
             const r22Drawing = drawingsById.get('fort-dragonia-prologue-r22');
-            const r22Tris = parseDrawnTriangles(r22Drawing!);
-            const [a22, b22, tx22, c22, d22, ty22] = r22Layer!.affine;
+            if (!r22Layer || !r22Drawing) throw new Error('missing r22 layer or drawing');
+            const r22Tris = parseDrawnTriangles(r22Drawing);
+            const [a22, b22, tx22, c22, d22, ty22] = r22Layer.affine;
             expect(pointInsideDrawnFloor(a22 * 0 + b22 * 0 + tx22, c22 * 0 + d22 * 0 + ty22, r22Tris)).toBe(
                 true,
             );
@@ -337,8 +378,9 @@ describe('Chrono Cross top-down walkmesh map & heading math', () => {
                 ) {
                     continue;
                 }
+                const roomId = state.position.roomId;
                 const { layers, trisByLayerId } = getBuiltLocation(state.locationId);
-                const layer = layers.find(l => l.rooms?.includes(state.position!.roomId!));
+                const layer = layers.find(l => l.rooms?.includes(roomId));
                 if (!layer || !layer.affine) {
                     outsideSamples.push(`${frame}: missing layer for ${state.locationId} room ${state.position.roomId}`);
                     continue;

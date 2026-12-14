@@ -225,7 +225,6 @@ const BASE_SOTN_RAW: SotnRaw = {
     cloakName: '',
     relics: Array.from({ length: 30 }, () => 0),
     spellsLearntMask: 0,
-    spellBytes: Array.from({ length: 8 }, () => 0),
     ownedKeyGearIds: [],
     timeAttack: Array.from({ length: 32 }, () => 0),
     actors: [],
@@ -255,6 +254,7 @@ const BASE_FFT_RAW: FftRaw = {
     battleDeploySkipped: 1,
     battleDeployFinished: 1,
     battleCompanionState: 0,
+    battleStatusSelected: 0,
     battleStatusOpen: 0,
     battleMapId: 56,
     terrainWidth: 10,
@@ -416,16 +416,15 @@ describe('tools/registry-specs.ts', () => {
                 if (sceneId === 18 || sceneId > 30) {
                     expect(state).toBeNull();
                 } else {
-                    expect(state).not.toBeNull();
-                    expect(vsSpec.locations).toHaveProperty(state!.locationId);
+                    if (!state) throw new Error(`expected state for scene ${sceneId}`);
+                    expect(vsSpec.locations).toHaveProperty(state.locationId);
                 }
             }
-            expect(vsSpec.locations).toHaveProperty(
-                vsState({ ...BASE_VS_RAW, slot0Sig: VS_SLOT0.ENDING_PRG }, 0)!.locationId,
-            );
-            expect(vsSpec.locations).toHaveProperty(
-                vsState({ ...BASE_VS_RAW, slot0Sig: VS_SLOT0.TITLE_PRG, inGame: 0 }, 0)!.locationId,
-            );
+            const vsEnding = vsState({ ...BASE_VS_RAW, slot0Sig: VS_SLOT0.ENDING_PRG }, 0);
+            const vsTitle = vsState({ ...BASE_VS_RAW, slot0Sig: VS_SLOT0.TITLE_PRG, inGame: 0 }, 0);
+            if (!vsEnding || !vsTitle) throw new Error('expected VS ending/title states');
+            expect(vsSpec.locations).toHaveProperty(vsEnding.locationId);
+            expect(vsSpec.locations).toHaveProperty(vsTitle.locationId);
 
             const lomSpec = readSpec(out, lomSource.gameId);
             expect([...lomSpec.capabilities].sort()).toEqual([...lomSource.capabilities].sort());
@@ -437,38 +436,44 @@ describe('tools/registry-specs.ts', () => {
             }
             for (const orchardScene of [22, 707, 776]) {
                 const state = lomState({ ...BASE_LOM_RAW, currentLand: 0, sceneId: orchardScene }, 0);
-                expect(state).not.toBeNull();
-                expect(lomSpec.locations).toHaveProperty(state!.locationId);
+                if (!state) throw new Error(`expected orchard state for scene ${orchardScene}`);
+                expect(lomSpec.locations).toHaveProperty(state.locationId);
             }
-            expect(lomSpec.locations).toHaveProperty(
-                lomState({ ...BASE_LOM_RAW, primaryOverlay: LOM_OVERLAY_WMAP }, 0)!.locationId,
-            );
-            expect(lomSpec.locations).toHaveProperty(
-                lomState({ ...BASE_LOM_RAW, primaryOverlay: LOM_OVERLAY_TITLE }, 0)!.locationId,
-            );
-            expect(lomSpec.locations).toHaveProperty(
-                lomState({ ...BASE_LOM_RAW, gameState: 9, primaryOverlay: 0 }, 0)!.locationId,
-            );
+            const lomWmap = lomState({ ...BASE_LOM_RAW, primaryOverlay: LOM_OVERLAY_WMAP }, 0);
+            const lomTitle = lomState({ ...BASE_LOM_RAW, primaryOverlay: LOM_OVERLAY_TITLE }, 0);
+            const lomCut = lomState({ ...BASE_LOM_RAW, gameState: 9, primaryOverlay: 0 }, 0);
+            if (!lomWmap || !lomTitle || !lomCut) throw new Error('expected LoM states');
+            expect(lomSpec.locations).toHaveProperty(lomWmap.locationId);
+            expect(lomSpec.locations).toHaveProperty(lomTitle.locationId);
+            expect(lomSpec.locations).toHaveProperty(lomCut.locationId);
 
             const sotnSpec = readSpec(out, sotnSource.gameId);
             expect([...sotnSpec.capabilities].sort()).toEqual([...sotnSource.capabilities].sort());
             for (let stageId = 0; stageId <= 0x50; stageId++) {
                 const state = sotnState({ ...BASE_SOTN_RAW, stageId }, 0);
-                expect(sotnSpec.locations).toHaveProperty(state.locationId);
+                if (state !== null) {
+                    expect(sotnSpec.locations).toHaveProperty(state.locationId);
+                }
             }
+            expect(sotnState({ ...BASE_SOTN_RAW, stageId: 0x50 }, 0)).toBeNull();
 
             const fftSpec = readSpec(out, fftSource.gameId);
             expect([...fftSpec.capabilities].sort()).toEqual([...fftSource.capabilities].sort());
             for (let mapId = 1; mapId <= 125; mapId++) {
                 const state = fftState({ ...BASE_FFT_RAW, battleMapId: mapId }, 0);
-                expect(fftSpec.locations).toHaveProperty(state.locationId);
+                if (mapId > 119) {
+                    expect(state).toBeNull();
+                } else {
+                    expect(state).not.toBeNull();
+                    if (state) expect(fftSpec.locations).toHaveProperty(state.locationId);
+                }
             }
-            expect(fftSpec.locations).toHaveProperty(
-                fftState(
-                    { ...BASE_FFT_RAW, mainOverlayMagic: FFT_OVERLAY_WLDCORE_MAGIC },
-                    0,
-                ).locationId,
+            const fftWorld = fftState(
+                { ...BASE_FFT_RAW, mainOverlayMagic: FFT_OVERLAY_WLDCORE_MAGIC },
+                0,
             );
+            expect(fftWorld).not.toBeNull();
+            if (fftWorld) expect(fftSpec.locations).toHaveProperty(fftWorld.locationId);
 
             const ctSpec = readSpec(out, ctSource.gameId);
             expect([...ctSpec.capabilities].sort()).toEqual([...ctSource.capabilities].sort());
@@ -485,11 +490,12 @@ describe('tools/registry-specs.ts', () => {
             expect([...xgSpec.capabilities].sort()).toEqual([...xenogearsSource.capabilities].sort());
             for (let fieldId = 0; fieldId < 730; fieldId++) {
                 const state = xgState({ ...BASE_XG_RAW, fieldMapNumber: fieldId }, 0);
+                if (!state) throw new Error(`expected Xenogears state for field ${fieldId}`);
                 expect(xgSpec.locations).toHaveProperty(state.locationId);
             }
-            expect(xgSpec.locations).toHaveProperty(
-                xgState({ ...BASE_XG_RAW, activeOverlay: XG_OVERLAY.worldmap }, 0).locationId,
-            );
+            const xgWmap = xgState({ ...BASE_XG_RAW, activeOverlay: XG_OVERLAY.worldmap }, 0);
+            if (!xgWmap) throw new Error('expected Xenogears worldmap state');
+            expect(xgSpec.locations).toHaveProperty(xgWmap.locationId);
         } finally {
             fs.rmSync(out, { recursive: true, force: true });
         }

@@ -213,10 +213,11 @@ describe('Legend of Mana RAM reader & phase gating', () => {
         psx.write(LOM_ADDR_WMAP_CURSOR_COL, 4, 3);
         psx.write(LOM_ADDR_WMAP_CURSOR_ROW, 4, 2);
         const wmapState = mustState(psx, 400);
-        /* Off the field (WMAP.BIN), live current HP is omitted rather than fabricated from maxHp */
+        /* Off the field (WMAP.BIN), live current HP & ST gauge are omitted rather than fabricated */
         expect(wmapState?.locationId).toBe('world-map');
         expect(wmapState?.position).toEqual({ x: 350, y: 0, z: 350, headingDeg: 0 });
         expect(wmapState?.counters?.hp).toBeUndefined();
+        expect(wmapState?.counters?.stGauge).toBeUndefined();
         expect(wmapState?.inventory).toEqual([
             'artifact_mailbox',
             'artifact_colorblocks',
@@ -280,6 +281,15 @@ describe('Legend of Mana RAM reader & phase gating', () => {
         expect(strip?.right).toBe('Battle');
         const facts = lomPack.describeState?.(wmapState) ?? [];
         expect(facts.join('\n')).toContain('Colorblocks (Domina)');
+
+        /* Fail-loud check: empty counters must never invent Lands 0/26, Events 0/68, or ST 0% */
+        const emptyStrip = lomPack.ui?.statusStrip?.({ ...battleState, flags: {}, counters: {} });
+        expect(emptyStrip?.right).toBeUndefined();
+        expect(emptyStrip?.detail).toBeUndefined();
+        const emptyFacts = lomPack.describeState?.({ ...battleState, flags: {}, counters: {} }) ?? [];
+        expect(emptyFacts).not.toEqual(
+            expect.arrayContaining([expect.stringMatching(/0\/26|0\/68|ST 0%|Lucre 0/)]),
+        );
     });
 
     it('covers GNAME, pre-game vs NG+ WSEL, pre-field POST.STR/END cutscenes, GOVER, field transitions/prompts, and sanity bounds', () => {
@@ -347,14 +357,15 @@ describe('Legend of Mana RAM reader & phase gating', () => {
         /* Sanity bounds reject out-of-range Lucre (> 10,000,000) or live HP > maxHp, and dead memory returns null */
         psx.writeU32(LOM_ADDR_LUCRE, 99_999_999);
         const rawBadLucre = readLomRaw(psx.memory);
-        expect(rawBadLucre).not.toBeNull();
-        expect(lomState(rawBadLucre!, 110)).toBeNull();
+        if (!rawBadLucre) throw new Error('expected rawBadLucre');
+        expect(lomState(rawBadLucre, 110)).toBeNull();
         psx.writeU32(LOM_ADDR_LUCRE, 2450);
 
         psx.write(LOM_ADDR_HERO_RECORD + 0x24, 2, 2500);
         psx.writeU32(LOM_ADDR_FIELD_OBJECT_STATES + 0x00, 2500);
         const rawBadHp = readLomRaw(psx.memory);
-        expect(lomState(rawBadHp!, 120)).toBeNull();
+        if (!rawBadHp) throw new Error('expected rawBadHp');
+        expect(lomState(rawBadHp, 120)).toBeNull();
 
         expect(lomSource.createSession({ ...psx.memory, read: () => null })?.poll()).toBeNull();
     });
@@ -431,7 +442,7 @@ describe('Legend of Mana RAM reader & phase gating', () => {
         () => {
             const snapState = (frame: string) => {
                 const ram = new Uint8Array(
-                    fs.readFileSync(path.join(lomSnapshotsDir!, frame, 'ram.bin')),
+                    fs.readFileSync(path.join(lomSnapshotsDir ?? '', frame, 'ram.bin')),
                 );
                 const psx = consolePsx(LOM_US_BUILD);
                 psx.ram.set(ram);

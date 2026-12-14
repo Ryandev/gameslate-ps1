@@ -38,6 +38,7 @@ import {
     SOTN_STATE_MAIN_MENU,
     SOTN_STATE_PLAY,
     SOTN_STATE_TITLE,
+    SOTN_STATE_VIDEO,
     SOTN_STATUS,
     SOTN_TILEMAP,
     SOTN_US_BUILD,
@@ -151,8 +152,18 @@ describe('Castlevania: Symphony of the Night live PS1 RAM decoder', () => {
             SOTN_ADDR_PLAYER_STATUS_BITS,
             SOTN_PLAYER_FORM_BAT | SOTN_PLAYER_STATUS_POISON,
         );
+        /* Spells: Soul Steal alone (bit 4) while g_Status.spells[0] holds 0x84 (learned-order slot 0) */
+        psx.write(SOTN_ADDR_STATUS + SOTN_STATUS.spells, 1, 0x84);
+        psx.writeU32(SOTN_ADDR_STATUS + SOTN_STATUS.spellsLearnt, 1 << 4);
+        const stateSoulOnly = sotnSource.createSession(psx.memory)?.poll();
+        expect(stateSoulOnly?.flags.spell_0).toBe(false); // Hellfire NOT falsely marked!
+        expect(stateSoulOnly?.flags.spell_4).toBe(true);
+
+        /* Restore Hellfire (bit 0) + Soul Steal (bit 4) */
+        psx.writeU32(SOTN_ADDR_STATUS + SOTN_STATUS.spellsLearnt, (1 << 0) | (1 << 4));
         const state = sotnSource.createSession(psx.memory)?.poll();
         expect(state).not.toBeNull();
+        if (!state) return;
         expect(GameStateSchema.safeParse(state).success).toBe(true);
         expect(state).toMatchObject({
             phase: 'in_stage',
@@ -166,7 +177,7 @@ describe('Castlevania: Symphony of the Night live PS1 RAM decoder', () => {
                 roomId: 3,
             },
         });
-        expect(state!.counters).toMatchObject({
+        expect(state.counters).toMatchObject({
             hp: 45,
             maxHp: 240,
             mp: 68,
@@ -191,7 +202,7 @@ describe('Castlevania: Symphony of the Night live PS1 RAM decoder', () => {
             enemiesInRoom: 1,
             playtimeMs: 4_830_500,
         });
-        expect(state!.inventory).toEqual(
+        expect(state.inventory).toEqual(
             expect.arrayContaining([
                 'relic_soul_of_bat',
                 'relic_form_of_mist',
@@ -203,7 +214,7 @@ describe('Castlevania: Symphony of the Night live PS1 RAM decoder', () => {
                 'gear_alucard_sword',
             ]),
         );
-        expect(state!.flags).toMatchObject({
+        expect(state.flags).toMatchObject({
             isRichter: false,
             inInvertedCastle: false,
             formBat: true,
@@ -213,10 +224,10 @@ describe('Castlevania: Symphony of the Night live PS1 RAM decoder', () => {
             ta_0: true,
             ta_6: true,
         });
-        expect(state!.enemies).toHaveLength(1);
-        expect(state!.npcs).toHaveLength(1);
+        expect(state.enemies).toHaveLength(1);
+        expect(state.npcs).toHaveLength(1);
 
-        const views = packViewsFor(sotnPack, state!);
+        const views = packViewsFor(sotnPack, state);
         expect(views.statusStrip?.tone).toBe('warning'); // 45 * 4 <= 240
         expect(views.statusStrip?.right).toBe('Relics 4/28 · 50.0%');
         expect(views.facts.join('\n')).toContain('Bat form');
@@ -277,6 +288,42 @@ describe('Castlevania: Symphony of the Night live PS1 RAM decoder', () => {
             locationId: 'anti-chapel',
             flags: expect.objectContaining({ inInvertedCastle: true }),
         });
+
+        /* Unknown live stageId returns null rather than pretending to be 'loading' at 'menus' */
+        psx.writeU32(SOTN_ADDR_STAGE_ID, 0x50);
+        expect(session?.poll()).toBeNull();
+        psx.writeU32(SOTN_ADDR_STAGE_ID, 0x07);
+
+        /* Video cutscene in a real zone with empty counters omits unknown counters instead of showing 0/28 or 0.0% */
+        psx.writeU32(SOTN_ADDR_GAME_STATE, SOTN_STATE_VIDEO);
+        const videoState = session?.poll();
+        expect(videoState).toMatchObject({
+            phase: 'cutscene',
+            locationId: 'castle-entrance',
+            counters: {},
+        });
+        if (videoState) {
+            const cutsceneViews = packViewsFor(sotnPack, videoState);
+            expect(cutsceneViews.statusStrip?.right).toBeUndefined();
+            expect(cutsceneViews.statusStrip?.detail).toBeUndefined();
+            expect(cutsceneViews.facts.join('\n')).not.toMatch(/0\/28|0\.0%|0 bosses|Gold 0/);
+        }
+        psx.writeU32(SOTN_ADDR_GAME_STATE, SOTN_STATE_PLAY);
+
+        /* Failed stage entity read aborts the sample (returns null) instead of reporting 0 enemies */
+        const failingEntityMemory = {
+            ...psx.memory,
+            read(guest: bigint, length: number) {
+                if (
+                    Number(guest) ===
+                    SOTN_ADDR_ENTITIES + SOTN_STAGE_ENTITY_START * SOTN_ENTITY_STRIDE
+                ) {
+                    return null;
+                }
+                return psx.memory.read(guest, length);
+            },
+        };
+        expect(sotnSource.createSession(failingEntityMemory)?.poll()).toBeNull();
     });
 
     const snapshotsDir = process.env.SOTN_SNAPSHOTS;
@@ -288,8 +335,9 @@ describe('Castlevania: Symphony of the Night live PS1 RAM decoder', () => {
                 psx.ram.set(fs.readFileSync(path.join(snapshotsDir ?? '', frame, 'ram.bin')));
                 const state = sotnSource.createSession(psx.memory)?.poll();
                 expect(state, `frame ${frame}`).not.toBeNull();
+                if (!state) throw new Error(`null state at ${frame}`);
                 expect(GameStateSchema.safeParse(state).success, `schema ${frame}`).toBe(true);
-                return state!;
+                return state;
             };
 
             const frames = fs
@@ -311,6 +359,28 @@ describe('Castlevania: Symphony of the Night live PS1 RAM decoder', () => {
             expect(loadFrame('002000')).toMatchObject({
                 phase: 'title',
                 locationId: 'menus',
+            });
+
+            /* 002800..003600: Castle Entrance progression (HP 50/50, 30 Hearts, roomsExplored 5 -> 15) */
+            expect(loadFrame('002800')).toMatchObject({
+                phase: 'in_stage',
+                variant: 'richter',
+                locationId: 'castle-entrance',
+                counters: expect.objectContaining({ hp: 50, maxHp: 50, hearts: 30, roomsExplored: 5 }),
+            });
+            expect(loadFrame('003600')).toMatchObject({
+                phase: 'in_stage',
+                variant: 'richter',
+                locationId: 'castle-entrance',
+                counters: expect.objectContaining({ hp: 50, maxHp: 50, hearts: 30, roomsExplored: 15 }),
+            });
+
+            /* 009500: Marble Gallery (99 Hearts, 73 rooms explored) */
+            expect(loadFrame('009500')).toMatchObject({
+                phase: 'in_stage',
+                variant: 'richter',
+                locationId: 'marble-gallery',
+                counters: expect.objectContaining({ hearts: 99, roomsExplored: 73 }),
             });
 
             /* 007000: Richter Blade Dashing right (90 deg) in Alchemy Laboratory with 37 Hearts on HUD facing Axe Knight */

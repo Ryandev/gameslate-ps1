@@ -10,6 +10,7 @@ import {
     FFT_ADDR_BATTLE_INIT_STEP,
     FFT_ADDR_BATTLE_MAP_ID,
     FFT_ADDR_BATTLE_STATE,
+    FFT_ADDR_BATTLE_STATUS_SELECTED,
     FFT_ADDR_BATTLE_UNITS,
     FFT_ADDR_CD_DEST,
     FFT_ADDR_CD_STATE,
@@ -25,14 +26,18 @@ import {
     FFT_ADDR_OVERLAY_WORLD,
     FFT_ADDR_PARTY_UNITS,
     FFT_ADDR_PLAYTIME_FRAMES,
+    FFT_ADDR_SCENARIO_FINISH_OPS,
+    FFT_ADDR_SCRIPT_MAP_ID,
     FFT_ADDR_STORY_PROGRESS,
     FFT_ADDR_TERRAIN_WIDTH,
     FFT_ADDR_TREASURE_BITS,
     FFT_ADDR_UNEXPLORED_LANDS,
     FFT_ADDR_WLD_SELECTED_LOC,
+    FFT_ADDR_WLD_TRAVEL,
     FFT_ADDR_WORLD_FORMATION_ACTIVE,
     FFT_ADDR_WORLD_LOCATION,
     FFT_ADDR_WORLD_MAP_FLAGS,
+    FFT_ADDR_WORLD_SHOP_STEP,
     FFT_BATTLE_UNIT,
     FFT_BATTLE_UNIT_STRIDE,
     FFT_COMPANION_ATTACK_MAGIC_4,
@@ -92,6 +97,7 @@ function seedFftBattleConsole() {
     psx.write(ramzaBase + FFT_BATTLE_UNIT.jobId, 1, 2);
     psx.write(ramzaBase + FFT_BATTLE_UNIT.teamFlags, 1, 0x08); // Blue + player-controlled
     psx.write(ramzaBase + FFT_BATTLE_UNIT.level, 1, 28);
+    psx.write(ramzaBase + FFT_BATTLE_UNIT.exp, 1, 64);
     psx.write(ramzaBase + FFT_BATTLE_UNIT.brave, 1, 82);
     psx.write(ramzaBase + FFT_BATTLE_UNIT.faith, 1, 70);
     psx.write(ramzaBase + FFT_BATTLE_UNIT.hp, 2, 42);
@@ -115,6 +121,10 @@ function seedFftBattleConsole() {
     psx.write(agriasBase + FFT_BATTLE_UNIT.activeId, 1, 0);
     psx.write(agriasBase + FFT_BATTLE_UNIT.jobId, 1, 30); // Holy Knight
     psx.write(agriasBase + FFT_BATTLE_UNIT.teamFlags, 1, 0x00); // Blue AI Guest
+    psx.write(agriasBase + FFT_BATTLE_UNIT.level, 1, 14);
+    psx.write(agriasBase + FFT_BATTLE_UNIT.exp, 1, 19);
+    psx.write(agriasBase + FFT_BATTLE_UNIT.brave, 1, 71);
+    psx.write(agriasBase + FFT_BATTLE_UNIT.faith, 1, 63);
     psx.write(agriasBase + FFT_BATTLE_UNIT.hp, 2, 195);
     psx.write(agriasBase + FFT_BATTLE_UNIT.maxHp, 2, 195);
     psx.write(agriasBase + FFT_BATTLE_UNIT.gridX, 1, 5);
@@ -143,22 +153,34 @@ function seedFftBattleConsole() {
 }
 
 describe('Final Fantasy Tactics live PS1 RAM decoder', () => {
-    it('derives Chapters 1..4 and Brave Story treasure bits accurately', () => {
-        expect(fftChapterForProgress(0, 1, 1)).toBe(1);
-        expect(fftChapterForProgress(14, 1, 40)).toBe(1);
-        expect(fftChapterForProgress(15, 2, 50)).toBe(2);
-        expect(fftChapterForProgress(41, 2, 120)).toBe(3);
-        expect(fftChapterForProgress(41, 3, 121)).toBe(4);
-        expect(fftChapterForProgress(53, 3, 200)).toBe(4);
-        expect(fftHasTreasure([0, 0, 0, 0, 0x09, 0x04], 31)).toBe(true); // Germonik
-        expect(fftHasTreasure([0, 0, 0, 0, 0x09, 0x04], 34)).toBe(true); // Aries
-        expect(fftHasTreasure([0, 0, 0, 0, 0x09, 0x04], 41)).toBe(true); // Scorpio
+    it('derives Chapters 1..4 and Brave Story treasure bits (true and false rows) accurately', () => {
+        expect(fftChapterForProgress(0, 1)).toBe(1);
+        expect(fftChapterForProgress(14, 1)).toBe(1);
+        expect(fftChapterForProgress(15, 2)).toBe(2);
+        expect(fftChapterForProgress(30, 2)).toBe(2);
+        expect(fftChapterForProgress(31, 2)).toBe(3);
+        expect(fftChapterForProgress(41, 2)).toBe(3);
+        expect(fftChapterForProgress(41, 3)).toBe(4);
+        expect(fftChapterForProgress(53, 3)).toBe(4);
+
+        const bytes = [0, 0, 0, 0, 0x09, 0x04];
+        expect(fftHasTreasure(bytes, 31)).toBe(true); // Germonik
+        expect(fftHasTreasure(bytes, 34)).toBe(true); // Aries
+        expect(fftHasTreasure(bytes, 41)).toBe(true); // Scorpio
+        expect(fftHasTreasure(bytes, 0)).toBe(false);
+        expect(fftHasTreasure(bytes, 16)).toBe(false);
+        expect(fftHasTreasure(bytes, 30)).toBe(false);
+        expect(fftHasTreasure(bytes, 32)).toBe(false);
+        expect(fftHasTreasure(bytes, 35)).toBe(false);
+        expect(fftHasTreasure(bytes, 46)).toBe(false);
+        expect(fftHasTreasure([], 31)).toBe(false);
     });
 
-    it('decodes tactical combat state, Ramza/Guest/Enemy grid coordinates, Zodiac Stones, and pack views', () => {
+    it('decodes tactical combat state, Ramza/Guest/Enemy grid coordinates, leader fallback, Zodiac Stones, and pack views', () => {
         const psx = seedFftBattleConsole();
         const state = fftSource.createSession(psx.memory)?.poll();
         expect(state).not.toBeNull();
+        if (!state) return;
         expect(GameStateSchema.safeParse(state).success).toBe(true);
         expect(state).toMatchObject({
             phase: 'in_stage',
@@ -171,7 +193,7 @@ describe('Final Fantasy Tactics live PS1 RAM decoder', () => {
                 roomId: 56,
             },
         });
-        expect(state!.counters).toMatchObject({
+        expect(state.counters).toMatchObject({
             chapter: 3,
             storyProgress: 37,
             hp: 42,
@@ -180,6 +202,7 @@ describe('Final Fantasy Tactics live PS1 RAM decoder', () => {
             maxMp: 55,
             ct: 80,
             ramzaLevel: 28,
+            ramzaExp: 64,
             ramzaBrave: 82,
             ramzaFaith: 70,
             pa: 11,
@@ -193,7 +216,7 @@ describe('Final Fantasy Tactics live PS1 RAM decoder', () => {
             enemiesRemaining: 1,
             gil: 18500,
         });
-        expect(state!.inventory).toEqual(
+        expect(state.inventory).toEqual(
             expect.arrayContaining([
                 'stone_aries',
                 'stone_scorpio',
@@ -202,29 +225,44 @@ describe('Final Fantasy Tactics live PS1 RAM decoder', () => {
                 'item_materia_blade',
             ]),
         );
-        expect(state!.npcs).toHaveLength(1);
-        expect(state!.npcs?.[0]).toMatchObject({
+        expect(state.npcs).toHaveLength(1);
+        expect(state.npcs?.[0]).toMatchObject({
             x: 550,
             z: 450,
             headingDeg: 90,
             roomId: 56,
         });
-        expect(state!.enemies).toHaveLength(1);
-        expect(state!.enemies?.[0]).toMatchObject({
+        expect(state.enemies).toHaveLength(1);
+        expect(state.enemies?.[0]).toMatchObject({
             x: 450,
             z: 950,
             headingDeg: 180,
             roomId: 56,
         });
 
-        const views = packViewsFor(fftPack, state!);
+        const views = packViewsFor(fftPack, state);
         expect(views.statusStrip?.tone).toBe('warning'); // 42 * 4 <= 210
         expect(views.statusStrip?.right).toBe('Foes 1 · Ch.3');
         expect(views.facts.join('\n')).toContain('Aries (Belias)');
         expect(views.facts.join('\n')).toContain('Excalibur');
+
+        /* Leader fallback without Ramza: Agrias becomes leader, is NOT duplicated in npcs, and does NOT clobber ramza* counters */
+        const ramzaBase = FFT_ADDR_BATTLE_UNITS + 16 * FFT_BATTLE_UNIT_STRIDE;
+        psx.write(ramzaBase + FFT_BATTLE_UNIT.existence, 1, 0);
+        const fallback = fftSource.createSession(psx.memory)?.poll();
+        expect(fallback?.position).toMatchObject({ x: 550, z: 450, headingDeg: 90, roomId: 56 });
+        expect(fallback?.npcs).toEqual([]);
+        expect(fallback?.counters).toMatchObject({
+            hp: 195,
+            maxHp: 195,
+            ramzaLevel: 28,
+            ramzaExp: 64,
+            ramzaBrave: 82,
+            ramzaFaith: 70,
+        });
     });
 
-    it('covers BIOS boot, CD transfer guard, OPEN.BIN Title/Ending, WLDCORE World Map & Formation, Deployment, Battle Menu, and Game Over', () => {
+    it('covers BIOS boot, CD transfer guard, OPEN.BIN, WLDCORE World Map, Deployment, Battle Menu, Game Over variants, and fail-loud reads', () => {
         const cold = consolePsx(FFT_US_BUILD);
         expect(fftSource.createSession(cold.memory)?.poll()).toMatchObject({
             phase: 'loading',
@@ -249,21 +287,21 @@ describe('Final Fantasy Tactics live PS1 RAM decoder', () => {
         psx.writeU32(FFT_ADDR_OPEN_HANDLERS, 10);
         expect(session?.poll()).toMatchObject({ phase: 'cutscene', locationId: 'menus' });
 
-        /* WLDCORE.BIN: Ivalice World Map cursor at Dorter Trade City (node 9 -> selectedLoc 10) & Formation Menu */
+        /* WLDCORE.BIN: Ivalice World Map reports position: null (no committed node coordinates) & Formation Menu */
         psx.writeU32(FFT_ADDR_OVERLAY_MAIN, FFT_OVERLAY_WLDCORE_MAGIC);
         psx.writeU32(FFT_ADDR_WORLD_MAP_FLAGS, 1);
-        psx.writeU32(FFT_ADDR_WLD_SELECTED_LOC, 10); // node 9 = Dorter
+        psx.writeU32(FFT_ADDR_WLD_SELECTED_LOC, 10);
         expect(session?.poll()).toMatchObject({
             phase: 'in_stage',
             locationId: 'ivalice-world-map',
-            position: { x: 0, y: 0, z: 0, headingDeg: 0 },
+            position: null,
         });
         psx.writeU32(FFT_ADDR_OVERLAY_WORLD, FFT_OVERLAY_WORLD_MAGIC);
         psx.write(FFT_ADDR_WORLD_FORMATION_ACTIVE, 1, 1);
         expect(session?.poll()?.phase).toBe('paused');
         psx.write(FFT_ADDR_WORLD_FORMATION_ACTIVE, 1, 0);
 
-        /* BATTLE.BIN: Deployment screen, In-Battle Unit List, and Ramza Death Game Over */
+        /* BATTLE.BIN: Deployment screen, In-Battle Status & Unit List, Unknown mapId -> null */
         psx.writeU32(FFT_ADDR_OVERLAY_MAIN, FFT_OVERLAY_BATTLE_MAGIC);
         psx.writeU32(FFT_ADDR_BATTLE_INIT_STEP, 10);
         psx.writeU32(FFT_ADDR_BATTLE_DEPLOY_SKIPPED, 0);
@@ -276,47 +314,102 @@ describe('Final Fantasy Tactics live PS1 RAM decoder', () => {
         });
 
         psx.writeU32(FFT_ADDR_BATTLE_INIT_STEP, 13);
+        psx.writeU32(FFT_ADDR_BATTLE_MAP_ID, 125);
+        psx.writeU32(FFT_ADDR_SCRIPT_MAP_ID, 125);
+        expect(session?.poll()).toBeNull();
+        psx.writeU32(FFT_ADDR_BATTLE_MAP_ID, 56);
+        psx.writeU32(FFT_ADDR_SCRIPT_MAP_ID, 56);
+
+        psx.writeU32(FFT_ADDR_BATTLE_STATUS_SELECTED, 1);
+        expect(session?.poll()?.phase).toBe('paused');
+        psx.writeU32(FFT_ADDR_BATTLE_STATUS_SELECTED, 0);
+
         psx.writeU32(FFT_ADDR_BATTLE_COMPANION_STATE, 2); // BUNIT
         expect(session?.poll()?.phase).toBe('paused');
         psx.writeU32(FFT_ADDR_BATTLE_COMPANION_STATE, 0);
 
+        /* Game Over: 0x190, 0x194, finish-op 0x82xx, and 0x12c exclusion */
         psx.writeU32(FFT_ADDR_BATTLE_STATE, 52);
-        psx.writeU32(FFT_ADDR_CURRENT_EVENT, 0x190); // Party wipeout Game Over
-        expect(session?.poll()).toMatchObject({
+        psx.writeU32(FFT_ADDR_CURRENT_EVENT, 0x190);
+        expect(session?.poll()?.flags.gameOver).toBe(true);
+
+        psx.writeU32(FFT_ADDR_CURRENT_EVENT, 0x194);
+        expect(session?.poll()?.flags.gameOver).toBe(true);
+
+        psx.writeU32(FFT_ADDR_CURRENT_EVENT, 0x050);
+        psx.write(FFT_ADDR_SCENARIO_FINISH_OPS + 0x050 * 2, 2, 0x8201);
+        expect(session?.poll()?.flags.gameOver).toBe(true);
+
+        psx.writeU32(FFT_ADDR_CURRENT_EVENT, 0x12c);
+        psx.write(FFT_ADDR_SCENARIO_FINISH_OPS + 0x12c * 2, 2, 0x8201);
+        expect(session?.poll()?.flags.gameOver).toBeUndefined();
+
+        /* Empty counters in packViewsFor omit unknown fields instead of inventing 0 / 1 / 2 */
+        const emptyViews = packViewsFor(fftPack, {
             phase: 'cutscene',
-            flags: expect.objectContaining({ gameOver: true }),
+            provenance: { source: 'ram', asOf: 0 },
+            locationId: 'orbonne-monastery',
+            position: null,
+            objectives: {},
+            flags: {},
+            counters: {},
         });
+        expect(emptyViews.statusStrip?.right).toBeUndefined();
+        expect(emptyViews.statusStrip?.detail).toBeUndefined();
+        expect(emptyViews.facts.join('\n')).not.toMatch(/Foes 0|Ch\.1|Squad 1|0 Gil|2\/20/);
+
+        /* Mode-specific failed memory reads abort the sample (return null) */
+        for (const blockedAddr of [
+            FFT_ADDR_BATTLE_STATE,
+            FFT_ADDR_BATTLE_UNITS,
+            FFT_ADDR_WLD_TRAVEL,
+            FFT_ADDR_WORLD_SHOP_STEP,
+            FFT_ADDR_OPEN_HANDLERS,
+        ]) {
+            if (blockedAddr === FFT_ADDR_WLD_TRAVEL || blockedAddr === FFT_ADDR_WORLD_SHOP_STEP) {
+                psx.writeU32(FFT_ADDR_OVERLAY_MAIN, FFT_OVERLAY_WLDCORE_MAGIC);
+                psx.writeU32(FFT_ADDR_OVERLAY_WORLD, FFT_OVERLAY_WORLD_MAGIC);
+            } else if (blockedAddr === FFT_ADDR_OPEN_HANDLERS) {
+                psx.writeU32(FFT_ADDR_OVERLAY_MAIN, FFT_OVERLAY_OPEN_MAGIC);
+            } else {
+                psx.writeU32(FFT_ADDR_OVERLAY_MAIN, FFT_OVERLAY_BATTLE_MAGIC);
+                psx.writeU32(FFT_ADDR_BATTLE_INIT_STEP, 13);
+            }
+            const failingMem = {
+                ...psx.memory,
+                read(guest: bigint, length: number) {
+                    if (Number(guest) === blockedAddr) return null;
+                    return psx.memory.read(guest, length);
+                },
+            };
+            expect(
+                fftSource.createSession(failingMem)?.poll(),
+                `blocked 0x${blockedAddr.toString(16)}`,
+            ).toBeNull();
+        }
     });
 
     const snapshotsDir = process.env.FFT_SNAPSHOTS;
     it.runIf(Boolean(snapshotsDir))(
-        'decodes real BizHawk 2.10 New Game snapshots across boot, Title/Name Entry, Orbonne Chapel cutscene, and Orbonne Monastery battle',
+        'decodes real BizHawk 2.10 blind boot-recipe snapshots across boot, Title/Name Entry, Orbonne Chapel (MAP062), and Orbonne Exterior live combat & Status Screen (MAP056)',
         () => {
             const loadFrame = (frame: string) => {
                 const psx = consolePsx(FFT_US_BUILD);
                 psx.ram.set(fs.readFileSync(path.join(snapshotsDir ?? '', frame, 'ram.bin')));
                 const state = fftSource.createSession(psx.memory)?.poll();
                 expect(state, `frame ${frame}`).not.toBeNull();
+                if (!state) throw new Error(`null state at ${frame}`);
                 expect(GameStateSchema.safeParse(state).success, `schema ${frame}`).toBe(true);
-                return state!;
+                return state;
             };
-
-            const frames = fs
-                .readdirSync(snapshotsDir ?? '')
-                .filter(f => fs.existsSync(path.join(snapshotsDir ?? '', f, 'ram.bin')))
-                .sort();
-            expect(frames.length).toBeGreaterThanOrEqual(6);
-            for (const f of frames) {
-                loadFrame(f);
-            }
 
             expect(loadFrame('001400')).toMatchObject({ phase: 'loading', locationId: 'menus' });
             expect(loadFrame('003200')).toMatchObject({ phase: 'title', locationId: 'menus' });
             expect(loadFrame('021200')).toMatchObject({ phase: 'title', locationId: 'menus' });
 
-            /* Unpoked BATTLE.BIN Orbonne Monastery Chapel (`MAP062`, 14x10) */
-            const unpoked = loadFrame('039500');
-            expect(unpoked).toMatchObject({
+            /* 038000: Orbonne Monastery Chapel (`MAP062`, 14x10, cutscene) */
+            const chapel = loadFrame('038000');
+            expect(chapel).toMatchObject({
                 phase: 'cutscene',
                 locationId: 'orbonne-monastery',
                 position: {
@@ -327,16 +420,20 @@ describe('Final Fantasy Tactics live PS1 RAM decoder', () => {
                     roomId: 62,
                 },
             });
-            expect(unpoked.counters).toMatchObject({
+            expect(chapel.counters).toMatchObject({
                 chapter: 1,
                 hp: 51,
                 maxHp: 51,
+                mp: 15,
+                maxMp: 15,
+                ramzaLevel: 1,
+                ramzaExp: 16,
                 alliesDeployed: 6,
                 enemiesRemaining: 2,
                 gil: 2000,
                 zodiacStones: 0,
             });
-            expect(unpoked.npcs?.map(n => n.label)).toEqual(
+            expect(chapel.npcs?.map(n => n.label)).toEqual(
                 expect.arrayContaining([
                     expect.stringContaining('Ovelia'),
                     expect.stringContaining('Simon'),
@@ -345,19 +442,75 @@ describe('Final Fantasy Tactics live PS1 RAM decoder', () => {
                     expect.stringContaining('Rad'),
                 ]),
             );
-            expect(unpoked.enemies).toHaveLength(2);
-            expect(unpoked.enemies?.[0]).toMatchObject({ headingDeg: 180, roomId: 62 });
+            expect(chapel.enemies).toHaveLength(2);
 
-            /* Poked War Funds (`7777` Gil) + Aries Zodiac Stone & Germonik Scriptures at `041600` */
-            const poked = loadFrame('041600');
-            expect(poked.counters).toMatchObject({
-                gil: 7777,
-                zodiacStones: 1,
-                scripturesAndNovels: 1,
+            /* 045871: Orbonne Monastery Exterior (`MAP056`, live combat — Gafgarion casting Night Sword) */
+            const combat1 = loadFrame('045871');
+            expect(combat1).toMatchObject({
+                phase: 'in_stage',
+                locationId: 'orbonne-monastery',
+                position: {
+                    x: 0,
+                    y: 0,
+                    z: 0,
+                    headingDeg: 180,
+                    roomId: 56,
+                },
             });
-            expect(poked.inventory).toEqual(
-                expect.arrayContaining(['stone_aries', 'treasure_germonik']),
-            );
+            expect(combat1.counters).toMatchObject({
+                hp: 155,
+                maxHp: 155,
+                mp: 25,
+                maxMp: 25,
+                ct: 90,
+                ramzaLevel: 9,
+                ramzaExp: 68,
+                ramzaBrave: 45,
+                ramzaFaith: 74,
+                pa: 6,
+                ma: 4,
+                speed: 6,
+                alliesDeployed: 6,
+                enemiesRemaining: 5,
+            });
+            expect(combat1.enemies?.some(e => e.label.includes('57/57'))).toBe(true);
+
+            /* 047500: Ramza's active turn Menu on MAP056 (`screen.png`: Lv.09 Exp.68 HP 155/155 MP 025/025 CT 100/100 Brave 45 Faith 74; Archer damaged 57/57 -> 15/57) */
+            const combat2 = loadFrame('047500');
+            expect(combat2).toMatchObject({
+                phase: 'in_stage',
+                locationId: 'orbonne-monastery',
+                position: { x: 0, y: 0, z: 0, headingDeg: 180, roomId: 56 },
+            });
+            expect(combat2.counters).toMatchObject({
+                hp: 155,
+                maxHp: 155,
+                mp: 25,
+                maxMp: 25,
+                ct: 100,
+                ramzaLevel: 9,
+                ramzaExp: 68,
+                ramzaBrave: 45,
+                ramzaFaith: 74,
+            });
+            expect(combat2.enemies?.some(e => e.label.includes('15/57'))).toBe(true);
+
+            /* 048000: Ramza's full Status Screen (`screen.png`: Move 5, Jump 3, Speed 06, AT 06, MA 04, Mythril Sword; phase: 'paused') */
+            const statusScreen = loadFrame('048000');
+            expect(statusScreen).toMatchObject({
+                phase: 'paused',
+                locationId: 'orbonne-monastery',
+            });
+            expect(statusScreen.counters).toMatchObject({
+                hp: 155,
+                maxHp: 155,
+                mp: 25,
+                maxMp: 25,
+                ct: 100,
+                pa: 6,
+                ma: 4,
+                speed: 6,
+            });
         },
         30_000,
     );

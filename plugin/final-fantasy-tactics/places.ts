@@ -2,6 +2,9 @@
  * All 43 Ivalice World Map locations (`0..42`), the `ivalice-world-map` overview location,
  * `ivalice-interlude` for generic interior event maps, and deterministic `MAP001..MAP119` ->
  * Ivalice location assignment for Final Fantasy Tactics (`SCUS-94221`).
+ *
+ * World Map node coordinates are extracted locally from `WORLD/WLDCORE.BIN` (`terrain.ts`) rather
+ * than committed here (`data-licensing.md`).
  */
 
 export const FFT_WORLD_MAP_LOCATION_ID = 'ivalice-world-map';
@@ -12,9 +15,6 @@ export interface FftWorldNodeSpec {
     readonly id: string;
     readonly name: string;
     readonly kind: 'castle' | 'town' | 'story' | 'dungeon' | 'wilderness';
-    /** Exact retail `WLDCORE.BIN` (`0x2ddfc`) world coordinates in `[-256..256, -192..192]`. */
-    readonly worldX: number;
-    readonly worldY: number;
     /** `MAP###` (`1..119`) battlefields belonging to this location. */
     readonly mapIds: readonly number[];
 }
@@ -25,8 +25,6 @@ export const FFT_WORLD_NODES: readonly FftWorldNodeSpec[] = [
         id: 'lesalia-imperial-capital',
         name: 'Lesalia Imperial Capital',
         kind: 'castle',
-        worldX: 0,
-        worldY: 0,
         mapIds: [2, 4, 97, 98, 99, 100],
     },
     {
@@ -34,8 +32,6 @@ export const FFT_WORLD_NODES: readonly FftWorldNodeSpec[] = [
         id: 'riovanes-castle',
         name: 'Riovanes Castle',
         kind: 'castle',
-        worldX: 0,
-        worldY: 0,
         mapIds: [5, 6, 7, 8],
     },
     {
@@ -43,8 +39,6 @@ export const FFT_WORLD_NODES: readonly FftWorldNodeSpec[] = [
         id: 'igros-castle',
         name: 'Igros Castle',
         kind: 'castle',
-        worldX: 0,
-        worldY: 0,
         mapIds: [1, 9, 10, 11, 92],
     },
     {
@@ -52,8 +46,6 @@ export const FFT_WORLD_NODES: readonly FftWorldNodeSpec[] = [
         id: 'lionel-castle',
         name: 'Lionel Castle',
         kind: 'castle',
-        worldX: 0,
-        worldY: 0,
         mapIds: [12, 13, 14],
     },
     {
@@ -61,8 +53,6 @@ export const FFT_WORLD_NODES: readonly FftWorldNodeSpec[] = [
         id: 'limberry-castle',
         name: 'Limberry Castle',
         kind: 'castle',
-        worldX: 0,
-        worldY: 0,
         mapIds: [15, 16, 17, 18, 19],
     },
     {
@@ -70,8 +60,6 @@ export const FFT_WORLD_NODES: readonly FftWorldNodeSpec[] = [
         id: 'zeltennia-castle',
         name: 'Zeltennia Castle',
         kind: 'castle',
-        worldX: 0,
-        worldY: 0,
         mapIds: [20, 21, 45],
     },
     {
@@ -79,8 +67,6 @@ export const FFT_WORLD_NODES: readonly FftWorldNodeSpec[] = [
         id: 'magic-city-gariland',
         name: 'Magic City Gariland',
         kind: 'town',
-        worldX: 0,
-        worldY: 0,
         mapIds: [22, 23, 24, 104],
     },
     {
@@ -88,8 +74,6 @@ export const FFT_WORLD_NODES: readonly FftWorldNodeSpec[] = [
         id: 'yardow-fort-city',
         name: 'Yardow Fort City',
         kind: 'town',
-        worldX: 0,
-        worldY: 0,
         mapIds: [25, 26],
     },
     {
@@ -97,8 +81,6 @@ export const FFT_WORLD_NODES: readonly FftWorldNodeSpec[] = [
         id: 'goland-coal-city',
         name: 'Goland Coal City',
         kind: 'town',
-        worldX: 0,
-        worldY: 0,
         mapIds: [27, 28, 29, 30, 39],
     },
     {
@@ -106,8 +88,6 @@ export const FFT_WORLD_NODES: readonly FftWorldNodeSpec[] = [
         id: 'dorter-trade-city',
         name: 'Dorter Trade City',
         kind: 'town',
-        worldX: 0,
-        worldY: 0,
         mapIds: [31, 32, 33, 34],
     },
     {
@@ -115,8 +95,6 @@ export const FFT_WORLD_NODES: readonly FftWorldNodeSpec[] = [
         id: 'zaland-fort-city',
         name: 'Zaland Fort City',
         kind: 'town',
-        worldX: 0,
-        worldY: 0,
         mapIds: [35, 36, 37],
     },
     {
@@ -124,8 +102,6 @@ export const FFT_WORLD_NODES: readonly FftWorldNodeSpec[] = [
         id: 'goug-machine-city',
         name: 'Goug Machine City',
         kind: 'town',
-        worldX: 0,
-        worldY: 0,
         mapIds: [38, 40, 41],
     },
     {
@@ -133,8 +109,6 @@ export const FFT_WORLD_NODES: readonly FftWorldNodeSpec[] = [
         id: 'warjilis-trade-city',
         name: 'Warjilis Trade City',
         kind: 'town',
-        worldX: 0,
-        worldY: 0,
         mapIds: [42, 43],
     },
     {
@@ -142,8 +116,6 @@ export const FFT_WORLD_NODES: readonly FftWorldNodeSpec[] = [
         id: 'bervenia-free-city',
         name: 'Bervenia Free City',
         kind: 'town',
-        worldX: 0,
-        worldY: 0,
         mapIds: [44, 46],
     },
     {
@@ -151,8 +123,6 @@ export const FFT_WORLD_NODES: readonly FftWorldNodeSpec[] = [
         id: 'zarghidas-trade-city',
         name: 'Zarghidas Trade City',
         kind: 'town',
-        worldX: 0,
-        worldY: 0,
         mapIds: [47, 48],
     },
     {
@@ -160,8 +130,6 @@ export const FFT_WORLD_NODES: readonly FftWorldNodeSpec[] = [
         id: 'fort-zeakden',
         name: 'Fort Zeakden',
         kind: 'story',
-        worldX: 0,
-        worldY: 0,
         mapIds: [49, 115],
     },
     {
@@ -169,8 +137,6 @@ export const FFT_WORLD_NODES: readonly FftWorldNodeSpec[] = [
         id: 'murond-holy-place',
         name: 'Murond Holy Place',
         kind: 'story',
-        worldX: 0,
-        worldY: 0,
         mapIds: [3, 50, 51, 52],
     },
     {
@@ -178,8 +144,6 @@ export const FFT_WORLD_NODES: readonly FftWorldNodeSpec[] = [
         id: 'thieves-fort',
         name: 'Thieves Fort',
         kind: 'story',
-        worldX: 0,
-        worldY: 0,
         mapIds: [91],
     },
     {
@@ -187,8 +151,6 @@ export const FFT_WORLD_NODES: readonly FftWorldNodeSpec[] = [
         id: 'orbonne-monastery',
         name: 'Orbonne Monastery',
         kind: 'story',
-        worldX: 0,
-        worldY: 0,
         mapIds: [56, 57, 58, 59, 60, 61, 62],
     },
     {
@@ -196,8 +158,6 @@ export const FFT_WORLD_NODES: readonly FftWorldNodeSpec[] = [
         id: 'golgorand-execution-site',
         name: 'Golgorand Execution Site',
         kind: 'story',
-        worldX: 0,
-        worldY: 0,
         mapIds: [63],
     },
     {
@@ -205,8 +165,6 @@ export const FFT_WORLD_NODES: readonly FftWorldNodeSpec[] = [
         id: 'murond-death-city',
         name: 'Murond Death City',
         kind: 'story',
-        worldX: 0,
-        worldY: 0,
         mapIds: [53, 54, 55, 69],
     },
     {
@@ -214,8 +172,6 @@ export const FFT_WORLD_NODES: readonly FftWorldNodeSpec[] = [
         id: 'bethla-garrison',
         name: 'Bethla Garrison',
         kind: 'story',
-        worldX: 0,
-        worldY: 0,
         mapIds: [64, 65, 66, 67, 68],
     },
     {
@@ -223,8 +179,6 @@ export const FFT_WORLD_NODES: readonly FftWorldNodeSpec[] = [
         id: 'deep-dungeon',
         name: 'Deep Dungeon',
         kind: 'dungeon',
-        worldX: 0,
-        worldY: 0,
         mapIds: [105, 106, 107, 108, 109, 110, 111, 112, 113, 114],
     },
     {
@@ -232,8 +186,6 @@ export const FFT_WORLD_NODES: readonly FftWorldNodeSpec[] = [
         id: 'nelveska-temple',
         name: 'Nelveska Temple',
         kind: 'dungeon',
-        worldX: 0,
-        worldY: 0,
         mapIds: [70],
     },
     {
@@ -241,8 +193,6 @@ export const FFT_WORLD_NODES: readonly FftWorldNodeSpec[] = [
         id: 'mandalia-plains',
         name: 'Mandalia Plains',
         kind: 'wilderness',
-        worldX: 0,
-        worldY: 0,
         mapIds: [85],
     },
     {
@@ -250,8 +200,6 @@ export const FFT_WORLD_NODES: readonly FftWorldNodeSpec[] = [
         id: 'fovoham-plains',
         name: 'Fovoham Plains',
         kind: 'wilderness',
-        worldX: 0,
-        worldY: 0,
         mapIds: [72, 73, 103],
     },
     {
@@ -259,8 +207,6 @@ export const FFT_WORLD_NODES: readonly FftWorldNodeSpec[] = [
         id: 'sweegy-woods',
         name: 'Sweegy Woods',
         kind: 'wilderness',
-        worldX: 0,
-        worldY: 0,
         mapIds: [74],
     },
     {
@@ -268,8 +214,6 @@ export const FFT_WORLD_NODES: readonly FftWorldNodeSpec[] = [
         id: 'bervenia-volcano',
         name: 'Bervenia Volcano',
         kind: 'wilderness',
-        worldX: 0,
-        worldY: 0,
         mapIds: [75],
     },
     {
@@ -277,8 +221,6 @@ export const FFT_WORLD_NODES: readonly FftWorldNodeSpec[] = [
         id: 'zeklaus-desert',
         name: 'Zeklaus Desert',
         kind: 'wilderness',
-        worldX: 0,
-        worldY: 0,
         mapIds: [76],
     },
     {
@@ -286,8 +228,6 @@ export const FFT_WORLD_NODES: readonly FftWorldNodeSpec[] = [
         id: 'lenalia-plateau',
         name: 'Lenalia Plateau',
         kind: 'wilderness',
-        worldX: 0,
-        worldY: 0,
         mapIds: [77],
     },
     {
@@ -295,8 +235,6 @@ export const FFT_WORLD_NODES: readonly FftWorldNodeSpec[] = [
         id: 'zigolis-swamp',
         name: 'Zigolis Swamp',
         kind: 'wilderness',
-        worldX: 0,
-        worldY: 0,
         mapIds: [78],
     },
     {
@@ -304,8 +242,6 @@ export const FFT_WORLD_NODES: readonly FftWorldNodeSpec[] = [
         id: 'yuguo-woods',
         name: 'Yuguo Woods',
         kind: 'wilderness',
-        worldX: 0,
-        worldY: 0,
         mapIds: [79],
     },
     {
@@ -313,8 +249,6 @@ export const FFT_WORLD_NODES: readonly FftWorldNodeSpec[] = [
         id: 'araguay-woods',
         name: 'Araguay Woods',
         kind: 'wilderness',
-        worldX: 0,
-        worldY: 0,
         mapIds: [80],
     },
     {
@@ -322,8 +256,6 @@ export const FFT_WORLD_NODES: readonly FftWorldNodeSpec[] = [
         id: 'grog-hill',
         name: 'Grog Hill',
         kind: 'wilderness',
-        worldX: 0,
-        worldY: 0,
         mapIds: [81],
     },
     {
@@ -331,8 +263,6 @@ export const FFT_WORLD_NODES: readonly FftWorldNodeSpec[] = [
         id: 'bed-desert',
         name: 'Bed Desert',
         kind: 'wilderness',
-        worldX: 0,
-        worldY: 0,
         mapIds: [82],
     },
     {
@@ -340,8 +270,6 @@ export const FFT_WORLD_NODES: readonly FftWorldNodeSpec[] = [
         id: 'zirekile-falls',
         name: 'Zirekile Falls',
         kind: 'wilderness',
-        worldX: 0,
-        worldY: 0,
         mapIds: [83],
     },
     {
@@ -349,8 +277,6 @@ export const FFT_WORLD_NODES: readonly FftWorldNodeSpec[] = [
         id: 'dolbodar-swamp',
         name: 'Dolbodar Swamp',
         kind: 'wilderness',
-        worldX: 0,
-        worldY: 0,
         mapIds: [71],
     },
     {
@@ -358,8 +284,6 @@ export const FFT_WORLD_NODES: readonly FftWorldNodeSpec[] = [
         id: 'bariaus-hill',
         name: 'Bariaus Hill',
         kind: 'wilderness',
-        worldX: 0,
-        worldY: 0,
         mapIds: [84],
     },
     {
@@ -367,8 +291,6 @@ export const FFT_WORLD_NODES: readonly FftWorldNodeSpec[] = [
         id: 'doguola-pass',
         name: 'Doguola Pass',
         kind: 'wilderness',
-        worldX: 0,
-        worldY: 0,
         mapIds: [86],
     },
     {
@@ -376,8 +298,6 @@ export const FFT_WORLD_NODES: readonly FftWorldNodeSpec[] = [
         id: 'bariaus-valley',
         name: 'Bariaus Valley',
         kind: 'wilderness',
-        worldX: 0,
-        worldY: 0,
         mapIds: [87],
     },
     {
@@ -385,8 +305,6 @@ export const FFT_WORLD_NODES: readonly FftWorldNodeSpec[] = [
         id: 'finath-river',
         name: 'Finath River',
         kind: 'wilderness',
-        worldX: 0,
-        worldY: 0,
         mapIds: [88],
     },
     {
@@ -394,8 +312,6 @@ export const FFT_WORLD_NODES: readonly FftWorldNodeSpec[] = [
         id: 'poeskas-lake',
         name: 'Poeskas Lake',
         kind: 'wilderness',
-        worldX: 0,
-        worldY: 0,
         mapIds: [89],
     },
     {
@@ -403,14 +319,14 @@ export const FFT_WORLD_NODES: readonly FftWorldNodeSpec[] = [
         id: 'germinas-peak',
         name: 'Germinas Peak',
         kind: 'wilderness',
-        worldX: 0,
-        worldY: 0,
         mapIds: [90],
     },
 ];
 
 /* Generic interior/tutorial maps (`93..96`, `101..102`, `116..119`) */
-export const FFT_INTERLUDE_MAP_IDS: readonly number[] = [93, 94, 95, 96, 101, 102, 116, 117, 118, 119];
+export const FFT_INTERLUDE_MAP_IDS: readonly number[] = [
+    93, 94, 95, 96, 101, 102, 116, 117, 118, 119,
+];
 
 const NODE_BY_ID = new Map<number, FftWorldNodeSpec>();
 const NAME_BY_LOC_ID = new Map<string, string>([
@@ -438,10 +354,8 @@ export function fftNodeForWorldId(nodeId: number): FftWorldNodeSpec | null {
     return NODE_BY_ID.get(nodeId) ?? null;
 }
 
-export function fftLocationForBattleMap(mapId: number, fallbackWorldNodeId: number): string {
-    const direct = LOC_BY_MAP_ID.get(mapId);
-    if (direct) return direct;
-    return NODE_BY_ID.get(fallbackWorldNodeId)?.id ?? FFT_INTERLUDE_LOCATION_ID;
+export function fftLocationForBattleMap(mapId: number): string | null {
+    return LOC_BY_MAP_ID.get(mapId) ?? null;
 }
 
 export function fftLocationName(locationId: string): string {

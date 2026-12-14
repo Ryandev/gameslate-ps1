@@ -95,10 +95,18 @@ export function decodeFftText(bytes: Uint8Array, startOffset = 0, maxBytes = byt
 
 export function readFftBattleMapTitles(disc: PsxDisc): ReadonlyMap<number, string> {
     const entry = disc.findFile('EVENT/WORLD.LZW');
-    if (!entry || entry.size < 0x80) return new Map();
+    if (!entry || entry.size < 0x80) {
+        throw new Error('EVENT/WORLD.LZW missing or truncated on Final Fantasy Tactics disc');
+    }
     const buf = disc.readRange(entry.lba, entry.size);
+    if (buf.length < 0x80) {
+        throw new Error('EVENT/WORLD.LZW read truncated before pointer table');
+    }
     const view = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
     let p = 0x80 + view.getUint32(21 * 4, true);
+    if (p >= buf.length) {
+        throw new Error('EVENT/WORLD.LZW battle map title pointer out of bounds');
+    }
     const titles = new Map<number, string>();
     for (let mapId = 1; mapId <= 119 && p < buf.length; mapId++) {
         const start = p;
@@ -115,43 +123,32 @@ export function readFftBattleMapTitles(disc: PsxDisc): ReadonlyMap<number, strin
     return titles;
 }
 
-export function parseFftTacticalGrid(
-    disc: PsxDisc,
-    mapId: number,
-    mapTitles: ReadonlyMap<number, string>,
-): FftTacticalGrid {
-    const gnsName = `MAP/MAP${mapId.toString().padStart(3, '0')}.GNS`;
-    const gnsEntry = disc.findFile(gnsName);
-    if (!gnsEntry || gnsEntry.size <= 0) {
-        throw new Error(`${gnsName} missing on Final Fantasy Tactics disc`);
-    }
-    const gns = disc.readRange(gnsEntry.lba, gnsEntry.size);
+export function findFftPrimaryMeshRecord(
+    gns: Uint8Array,
+    gnsName = 'GNS',
+): { meshLba: number; meshLen: number } {
     const gnsView = new DataView(gns.buffer, gns.byteOffset, gns.byteLength);
-
-    let meshLba = 0;
-    let meshLen = 0;
     for (let off = 0; off + 20 <= gns.length; off += 20) {
         const rtype = gns[off + 5] ?? 0;
         if (rtype === 0x80 || rtype === 0) break;
         const len = gnsView.getUint32(off + 12, true);
         if ((rtype === 0x2e || rtype === 0x2f || rtype === 0x30) && len >= 4300) {
-            meshLba = gnsView.getUint32(off + 8, true);
-            meshLen = len;
-            break;
+            const meshLba = gnsView.getUint32(off + 8, true);
+            if (meshLba > 0) return { meshLba, meshLen: len };
         }
     }
-    if (meshLba <= 0) {
-        throw new Error(`${gnsName} contains no primary mesh record`);
-    }
+    throw new Error(`${gnsName} contains no primary mesh record`);
+}
 
-    const meshHdr = disc.readRange(meshLba, 0x70);
-    const hdrView = new DataView(meshHdr.buffer, meshHdr.byteOffset, meshHdr.byteLength);
-    const terrainOff = hdrView.getUint32(0x68, true);
-    if (terrainOff <= 0 || terrainOff + 4098 > meshLen) {
-        throw new Error(`${gnsName} mesh terrain offset 0x${terrainOff.toString(16)} out of bounds`);
+export function parseFftTerrainResourceBytes(
+    mapId: number,
+    title: string,
+    terrain: Uint8Array,
+    gnsName = 'GNS',
+): FftTacticalGrid {
+    if (terrain.length < 4098) {
+        throw new Error(`${gnsName} terrain resource truncated (${terrain.length} < 4098)`);
     }
-
-    const terrain = disc.readRange(meshLba, 4098, terrainOff);
     const width = terrain[0] ?? 0;
     const depth = terrain[1] ?? 0;
     if (width <= 0 || width > 24 || depth <= 0 || depth > 24) {
@@ -222,11 +219,36 @@ export function parseFftTacticalGrid(
 
     return {
         mapId,
-        title: mapTitles.get(mapId) ?? `Battlefield MAP${mapId.toString().padStart(3, '0')}`,
+        title,
         width,
         depth,
         tiles,
     };
+}
+
+export function parseFftTacticalGrid(
+    disc: PsxDisc,
+    mapId: number,
+    mapTitles: ReadonlyMap<number, string>,
+): FftTacticalGrid {
+    const gnsName = `MAP/MAP${mapId.toString().padStart(3, '0')}.GNS`;
+    const gnsEntry = disc.findFile(gnsName);
+    if (!gnsEntry || gnsEntry.size <= 0) {
+        throw new Error(`${gnsName} missing on Final Fantasy Tactics disc`);
+    }
+    const gns = disc.readRange(gnsEntry.lba, gnsEntry.size);
+    const { meshLba, meshLen } = findFftPrimaryMeshRecord(gns, gnsName);
+
+    const meshHdr = disc.readRange(meshLba, 0x70);
+    const hdrView = new DataView(meshHdr.buffer, meshHdr.byteOffset, meshHdr.byteLength);
+    const terrainOff = hdrView.getUint32(0x68, true);
+    if (terrainOff <= 0 || terrainOff + 4098 > meshLen) {
+        throw new Error(`${gnsName} mesh terrain offset 0x${terrainOff.toString(16)} out of bounds`);
+    }
+
+    const terrain = disc.readRange(meshLba, 4098, terrainOff);
+    const title = mapTitles.get(mapId) ?? `Battlefield MAP${mapId.toString().padStart(3, '0')}`;
+    return parseFftTerrainResourceBytes(mapId, title, terrain, gnsName);
 }
 
 export function parseFftIvaliceWorldGraph(disc: PsxDisc): FftIvaliceWorldGraph {

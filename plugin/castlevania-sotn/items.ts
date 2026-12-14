@@ -14,7 +14,6 @@ export interface SotnRelicSpec {
     readonly group: 'movement' | 'ability' | 'familiar' | 'vlad' | 'extra';
     readonly locationId: string;
     /** Fallback 64x64 Castle grid cell `(tileX, tileY)` when obtained via shop/boss rather than static orb. */
-    readonly mapCell: readonly [number, number];
     readonly summary: string;
     readonly where: string;
     readonly needs?: readonly string[];
@@ -31,7 +30,6 @@ export const SOTN_RELICS: readonly SotnRelicSpec[] = [
         draPaletteIndex: 256,
         group: 'movement',
         locationId: 'long-library',
-        mapCell: [0, 0],
         summary: 'Transforms Alucard into a bat (R1) so he can fly freely across vertical shafts and chasms.',
         where: 'Long Library, behind the mist-grate barrier in the lower western archives.',
         needs: ['relic_form_of_mist'],
@@ -46,7 +44,6 @@ export const SOTN_RELICS: readonly SotnRelicSpec[] = [
         draPaletteIndex: 257,
         group: 'movement',
         locationId: 'clock-tower',
-        mapCell: [0, 0],
         summary: 'Lets Alucard breathe fireballs while flying in Bat form.',
         where: 'Clock Tower, high in the upper-right alcove of the large gear hall.',
         needs: ['relic_soul_of_bat'],
@@ -61,7 +58,6 @@ export const SOTN_RELICS: readonly SotnRelicSpec[] = [
         draPaletteIndex: 258,
         group: 'movement',
         locationId: 'olroxs-quarters',
-        mapCell: [0, 0],
         summary: 'Emits sonar pulses in Bat form, illuminating pitch-black rooms like the Catacombs spike hall.',
         where: "Olrox's Quarters, directly beyond Olrox's boss chamber.",
         needs: ['relic_soul_of_bat'],
@@ -76,7 +72,6 @@ export const SOTN_RELICS: readonly SotnRelicSpec[] = [
         draPaletteIndex: 259,
         group: 'movement',
         locationId: 'reverse-caverns',
-        mapCell: [0, 0],
         summary: 'Turns Bat sonar waves into damaging shockwaves.',
         where: 'Reverse Caverns, at the far western chamber beyond the inverted waterfall.',
     },
@@ -90,7 +85,6 @@ export const SOTN_RELICS: readonly SotnRelicSpec[] = [
         draPaletteIndex: 260,
         group: 'movement',
         locationId: 'outer-wall',
-        mapCell: [0, 0],
         summary: 'Transforms Alucard into a swift wolf (R2) for high-speed dashes and long running jumps.',
         where: 'Outer Wall, atop the eastern elevator shaft.',
     },
@@ -104,7 +98,6 @@ export const SOTN_RELICS: readonly SotnRelicSpec[] = [
         draPaletteIndex: 261,
         group: 'movement',
         locationId: 'castle-entrance',
-        mapCell: [0, 0],
         summary: 'Grants an unstoppable high-speed sprint in Wolf form that damages enemies on contact.',
         where: 'Castle Entrance, perched on the high ceiling ledge right above the castle drawbridge.',
         needs: ['relic_soul_of_bat'],
@@ -119,7 +112,6 @@ export const SOTN_RELICS: readonly SotnRelicSpec[] = [
         draPaletteIndex: 262,
         group: 'movement',
         locationId: 'alchemy-laboratory',
-        mapCell: [0, 0],
         summary: 'Allows Wolf form to swim cleanly across water and execute the Wolf Charge spell.',
         where: 'Alchemy Laboratory, in a lower western side chamber.',
     },
@@ -133,7 +125,6 @@ export const SOTN_RELICS: readonly SotnRelicSpec[] = [
         draPaletteIndex: 263,
         group: 'movement',
         locationId: 'colosseum',
-        mapCell: [0, 0],
         summary: 'Briefly turns Alucard into intangible mist (L1 + R1) to pass through iron grates and enemy attacks.',
         where: 'Colosseum, behind the arena after defeating Minotaur and Werewolf.',
     },
@@ -147,7 +138,6 @@ export const SOTN_RELICS: readonly SotnRelicSpec[] = [
         draPaletteIndex: 264,
         group: 'movement',
         locationId: 'castle-keep',
-        mapCell: [0, 0],
         summary: 'Extends Mist form into continuous flight for as long as MP holds out.',
         where: 'Castle Keep, high in the open exterior tower beneath the keep roof.',
         needs: ['relic_soul_of_bat'],
@@ -162,7 +152,6 @@ export const SOTN_RELICS: readonly SotnRelicSpec[] = [
         draPaletteIndex: 265,
         group: 'movement',
         locationId: 'floating-catacombs',
-        mapCell: [0, 0],
         summary: 'Turns Alucard’s Mist form into poisonous acid gas that damages every enemy inside it.',
         where: 'Floating Catacombs, beyond Galamoth’s chamber at the top of the Inverted Castle.',
     },
@@ -176,7 +165,6 @@ export const SOTN_RELICS: readonly SotnRelicSpec[] = [
         draPaletteIndex: 266,
         group: 'ability',
         locationId: 'castle-entrance',
-        mapCell: [0, 0],
         summary: 'Materializes hearts, gold, and sub-weapons inside candles and torches across the castle.',
         where: 'Castle Entrance, at the base of the central vertical hall before entering Alchemy Laboratory.',
     },
@@ -190,7 +178,6 @@ export const SOTN_RELICS: readonly SotnRelicSpec[] = [
         draPaletteIndex: 267,
         group: 'ability',
         locationId: 'marble-gallery',
-        mapCell: [0, 0],
         summary: 'Displays floating damage numbers whenever an attack strikes an enemy.',
         where: 'Marble Gallery, down the lower stairwell below the main corridor.',
     },
@@ -204,7 +191,6 @@ export const SOTN_RELICS: readonly SotnRelicSpec[] = [
         draPaletteIndex: 268,
         group: 'movement',
         locationId: 'marble-gallery',
-        mapCell: [0, 0],
         summary: 'Unlocks the super-jump input (Down, Up + Jump) to launch straight up tall shafts.',
         where: 'Marble Gallery, in the high vault above the central clock chamber.',
         needs: ['relic_soul_of_bat'],
@@ -219,7 +205,6 @@ export const SOTN_RELICS: readonly SotnRelicSpec[] = [
         draPaletteIndex: 269,
         group: 'movement',
         locationId: 'castle-keep',
-        mapCell: [0, 0],
         summary: 'Grants a mid-air double jump, opening high ledges throughout the early castle.',
         where: 'Castle Keep, inside the lower keep tower reachable via Royal Chapel after buying Jewel of Open.',
         needs: ['relic_jewel_of_open'],
@@ -234,7 +219,6 @@ export const SOTN_RELICS: readonly SotnRelicSpec[] = [
         draPaletteIndex: 270,
         group: 'ability',
         locationId: 'underground-caverns',
-        mapCell: [0, 0],
         summary: 'Prevents running water from damaging Alucard, letting you explore flooded caverns freely.',
         where: 'Underground Caverns, past the Ferryman’s eastern boat ride.',
         needs: ['relic_merman_statue'],
@@ -249,7 +233,6 @@ export const SOTN_RELICS: readonly SotnRelicSpec[] = [
         draPaletteIndex: 271,
         group: 'ability',
         locationId: 'long-library',
-        mapCell: [0, 0],
         summary: 'Reveals enemy names across the top of the screen whenever you strike them.',
         where: 'Long Library, on the upper-right bookshelf balcony.',
     },
@@ -263,7 +246,6 @@ export const SOTN_RELICS: readonly SotnRelicSpec[] = [
         draPaletteIndex: 273,
         group: 'ability',
         locationId: 'long-library',
-        mapCell: [0, 0],
         summary: 'Unseals every glowing blue magic door in the castle, opening the route to Royal Chapel and Underground Caverns.',
         where: 'Long Library, purchased from the Master Librarian’s shop.',
     },
@@ -277,7 +259,6 @@ export const SOTN_RELICS: readonly SotnRelicSpec[] = [
         draPaletteIndex: 279,
         group: 'ability',
         locationId: 'underground-caverns',
-        mapCell: [0, 0],
         summary: 'Summons the Ferryman at underground docks so he rows you across to the Holy Symbol.',
         where: 'Underground Caverns, at the western dock beyond Scylla.',
     },
@@ -291,7 +272,6 @@ export const SOTN_RELICS: readonly SotnRelicSpec[] = [
         draPaletteIndex: 272,
         group: 'familiar',
         locationId: 'alchemy-laboratory',
-        mapCell: [0, 0],
         summary: 'Summons the Bat Familiar, which swoops at nearby foes and flocks around you while in Bat form.',
         where: 'Alchemy Laboratory, high ledge past Slogra and Gaibon (reachable with Leap Stone or Bat).',
         needs: ['relic_leap_stone'],
@@ -306,7 +286,6 @@ export const SOTN_RELICS: readonly SotnRelicSpec[] = [
         draPaletteIndex: 272,
         group: 'familiar',
         locationId: 'castle-keep',
-        mapCell: [0, 0],
         summary: 'Summons the Ghost Familiar, which latches onto enemies and drains HP back to Alucard.',
         where: 'Castle Keep, tucked into an upper-right alcove near the broken parapet.',
         needs: ['relic_soul_of_bat'],
@@ -321,7 +300,6 @@ export const SOTN_RELICS: readonly SotnRelicSpec[] = [
         draPaletteIndex: 272,
         group: 'familiar',
         locationId: 'long-library',
-        mapCell: [0, 0],
         summary: 'Summons the Faerie Familiar, who automatically uses restorative potions/hammers and points out breakable walls.',
         where: 'Long Library, upper bookcase jump requiring Leap Stone or Gravity Boots.',
         needs: ['relic_leap_stone'],
@@ -336,7 +314,6 @@ export const SOTN_RELICS: readonly SotnRelicSpec[] = [
         draPaletteIndex: 272,
         group: 'familiar',
         locationId: 'abandoned-mine',
-        mapCell: [0, 0],
         summary: 'Summons the Demon Familiar, who fights with elemental spears and presses hidden floor switches.',
         where: 'Abandoned Mine, halfway down the main shaft below Cerberus.',
     },
@@ -350,7 +327,6 @@ export const SOTN_RELICS: readonly SotnRelicSpec[] = [
         draPaletteIndex: 272,
         group: 'familiar',
         locationId: 'olroxs-quarters',
-        mapCell: [0, 0],
         summary: 'Summons the Sword Familiar, unlocking the Sword Brothers spell and eventually becoming an equippable blade as the Familiar levels up.',
         where: "Olrox's Quarters, hidden behind a breakable ceiling in the central hallway.",
     },
@@ -364,7 +340,6 @@ export const SOTN_RELICS: readonly SotnRelicSpec[] = [
         draPaletteIndex: 272,
         group: 'extra',
         locationId: 'long-library',
-        mapCell: [0, 0],
         summary: 'Alternate Faerie Familiar variant retained in the disc table (accessible only in modded or randomized runs).',
         where: 'Unused in standard North American play (present in randomizers/mods).',
     },
@@ -378,7 +353,6 @@ export const SOTN_RELICS: readonly SotnRelicSpec[] = [
         draPaletteIndex: 272,
         group: 'extra',
         locationId: 'abandoned-mine',
-        mapCell: [0, 0],
         summary: 'Alternate Demon Familiar variant retained in the disc table (accessible only in modded or randomized runs).',
         where: 'Unused in standard North American play (present in randomizers/mods).',
     },
@@ -392,7 +366,6 @@ export const SOTN_RELICS: readonly SotnRelicSpec[] = [
         draPaletteIndex: 275,
         group: 'vlad',
         locationId: 'anti-chapel',
-        mapCell: [0, 0],
         summary: 'One of the five Relics of Vlad needed to unseal Reverse Castle Center; also grants Curse immunity.',
         where: 'Anti-Chapel, awarded after defeating Medusa.',
     },
@@ -406,7 +379,6 @@ export const SOTN_RELICS: readonly SotnRelicSpec[] = [
         draPaletteIndex: 277,
         group: 'vlad',
         locationId: 'reverse-outer-wall',
-        mapCell: [0, 0],
         summary: 'One of the five Relics of Vlad needed to unseal Reverse Castle Center; boosts STR while held.',
         where: 'Reverse Outer Wall, awarded after defeating The Creature.',
     },
@@ -420,7 +392,6 @@ export const SOTN_RELICS: readonly SotnRelicSpec[] = [
         draPaletteIndex: 274,
         group: 'vlad',
         locationId: 'death-wings-lair',
-        mapCell: [0, 0],
         summary: 'One of the five Relics of Vlad needed to unseal Reverse Castle Center; boosts CON while held.',
         where: "Death Wing's Lair, awarded after defeating Akmodan II.",
     },
@@ -434,7 +405,6 @@ export const SOTN_RELICS: readonly SotnRelicSpec[] = [
         draPaletteIndex: 278,
         group: 'vlad',
         locationId: 'reverse-clock-tower',
-        mapCell: [0, 0],
         summary: 'One of the five Relics of Vlad needed to unseal Reverse Castle Center; boosts INT while held.',
         where: 'Reverse Clock Tower, dropped immediately upon defeating Darkwing Bat on the bridge.',
     },
@@ -448,7 +418,6 @@ export const SOTN_RELICS: readonly SotnRelicSpec[] = [
         draPaletteIndex: 276,
         group: 'vlad',
         locationId: 'cave',
-        mapCell: [0, 0],
         summary: 'One of the five Relics of Vlad needed to unseal Reverse Castle Center; boosts LCK while held.',
         where: 'Cave, awarded after defeating Death.',
     },
@@ -680,7 +649,6 @@ export interface SotnSpellSpec {
     readonly id: string;
     readonly flagId: string;
     readonly title: string;
-    readonly mpCost: number;
     readonly sequence: readonly string[];
     readonly inputText: string;
     readonly effect: string;
@@ -692,7 +660,6 @@ export const SOTN_SPELLS: readonly SotnSpellSpec[] = [
         id: 'spell_hellfire',
         flagId: 'spell_0',
         title: 'Hellfire',
-        mpCost: 0,
         sequence: ['up', 'down', 'down-right', 'right', 'a'],
         inputText: '↑, ↓, ↘, → + Attack (hold ↑ during teleport for 2 large meteors)',
         effect: 'Teleports Alucard in Dracula’s cloak and fires three spread fireballs or two heavy dark meteors.',
@@ -702,7 +669,6 @@ export const SOTN_SPELLS: readonly SotnSpellSpec[] = [
         id: 'spell_summon_spirit',
         flagId: 'spell_1',
         title: 'Summon Spirit',
-        mpCost: 0,
         sequence: ['left', 'right', 'up', 'down', 'a'],
         inputText: '←, →, ↑, ↓ + Attack',
         effect: 'Releases a homing ectoplasmic spirit that tracks an enemy anywhere on screen.',
@@ -712,7 +678,6 @@ export const SOTN_SPELLS: readonly SotnSpellSpec[] = [
         id: 'spell_dark_metamorphosis',
         flagId: 'spell_2',
         title: 'Dark Metamorphosis',
-        mpCost: 0,
         sequence: ['left', 'up-left', 'up', 'up-right', 'right', 'a'],
         inputText: '←, ↖, ↑, ↗, → + Attack',
         effect: 'Bathes Alucard in dark aura for several seconds so sprayed enemy blood restores HP.',
@@ -722,7 +687,6 @@ export const SOTN_SPELLS: readonly SotnSpellSpec[] = [
         id: 'spell_tetra_spirit',
         flagId: 'spell_3',
         title: 'Tetra Spirit',
-        mpCost: 0,
         sequence: ['up', 'up-right', 'right', 'down-right', 'down', 'a'],
         inputText: 'Hold ↑ (2 sec), ↗, →, ↘, ↓ + Attack',
         effect: 'Unleashes four homing spirits simultaneously for heavy burst damage against bosses.',
@@ -732,7 +696,6 @@ export const SOTN_SPELLS: readonly SotnSpellSpec[] = [
         id: 'spell_soul_steal',
         flagId: 'spell_4',
         title: 'Soul Steal',
-        mpCost: 0,
         sequence: ['left', 'right', 'down-right', 'down', 'down-left', 'left', 'right', 'a'],
         inputText: '←, →, ↘, ↓, ↙, ←, → + Attack',
         effect: 'Drains life from every enemy and destructible projectile on screen, healing Alucard per hit.',
@@ -742,7 +705,6 @@ export const SOTN_SPELLS: readonly SotnSpellSpec[] = [
         id: 'spell_wolf_charge',
         flagId: 'spell_5',
         title: 'Wolf Charge',
-        mpCost: 0,
         sequence: ['down', 'down-right', 'right', 'a'],
         inputText: '(In Wolf form with Skill of Wolf) ↓, ↘, → + Attack',
         effect: 'Lunges forward in Wolf form with a high-damage invulnerable bite.',
@@ -752,7 +714,6 @@ export const SOTN_SPELLS: readonly SotnSpellSpec[] = [
         id: 'spell_sword_brothers',
         flagId: 'spell_6',
         title: 'Sword Brothers',
-        mpCost: 0,
         sequence: ['down', 'down-right', 'right', 'up-right', 'up', 'down', 'a'],
         inputText: '(With Sword Familiar active) ↓, ↘, →, ↗, ↑, hold ↓ (2 sec) + Attack',
         effect: 'Spins the Sword Familiar across the entire screen, striking every foe in the room.',
@@ -762,7 +723,6 @@ export const SOTN_SPELLS: readonly SotnSpellSpec[] = [
         id: 'spell_wing_smash',
         flagId: 'spell_7',
         title: 'Wing Smash',
-        mpCost: 0,
         sequence: ['up', 'up-left', 'left', 'down-left', 'down', 'down-right', 'right'],
         inputText: '(In Bat form) Hold Jump + ↑, ↖, ←, ↙, ↓, ↘, →, release Jump',
         effect: 'Rockets across long corridors in Bat form while fully invulnerable.',
@@ -776,8 +736,6 @@ export interface SotnMilestoneSpec {
     readonly title: string;
     readonly group: 'main' | 'side';
     readonly locationId: string;
-    /** 64x64 Castle grid cell `(tileX, tileY)` for boss/event map pin. */
-    readonly mapCell?: readonly [number, number];
 }
 
 export const SOTN_MILESTONES: readonly SotnMilestoneSpec[] = [
@@ -797,7 +755,6 @@ export const SOTN_MILESTONES: readonly SotnMilestoneSpec[] = [
         title: 'Encounter Death in Castle Entrance',
         group: 'main',
         locationId: 'castle-entrance',
-        mapCell: [0, 0],
     },
     {
         eventIndex: 6,
@@ -806,7 +763,6 @@ export const SOTN_MILESTONES: readonly SotnMilestoneSpec[] = [
         title: 'Defeat Slogra & Gaibon in Alchemy Laboratory',
         group: 'main',
         locationId: 'alchemy-laboratory',
-        mapCell: [0, 0],
     },
     {
         eventIndex: 26,
@@ -815,7 +771,6 @@ export const SOTN_MILESTONES: readonly SotnMilestoneSpec[] = [
         title: 'Meet Maria Renard in the Marble Gallery Clock Chamber',
         group: 'main',
         locationId: 'marble-gallery',
-        mapCell: [0, 0],
     },
     {
         eventIndex: 2,
@@ -824,7 +779,6 @@ export const SOTN_MILESTONES: readonly SotnMilestoneSpec[] = [
         title: 'Defeat Doppleganger10 on the Outer Wall',
         group: 'main',
         locationId: 'outer-wall',
-        mapCell: [0, 0],
     },
     {
         eventIndex: 25,
@@ -833,7 +787,6 @@ export const SOTN_MILESTONES: readonly SotnMilestoneSpec[] = [
         title: 'Visit the Master Librarian in Long Library',
         group: 'main',
         locationId: 'long-library',
-        mapCell: [0, 0],
     },
     {
         eventIndex: 7,
@@ -842,7 +795,6 @@ export const SOTN_MILESTONES: readonly SotnMilestoneSpec[] = [
         title: 'Defeat Hippogryph in Royal Chapel',
         group: 'main',
         locationId: 'royal-chapel',
-        mapCell: [0, 0],
     },
     {
         eventIndex: 4,
@@ -851,7 +803,6 @@ export const SOTN_MILESTONES: readonly SotnMilestoneSpec[] = [
         title: 'Defeat Minotaur & Werewolf in Colosseum (Form of Mist)',
         group: 'main',
         locationId: 'colosseum',
-        mapCell: [0, 0],
     },
     {
         eventIndex: 1,
@@ -860,7 +811,6 @@ export const SOTN_MILESTONES: readonly SotnMilestoneSpec[] = [
         title: "Defeat Olrox in Olrox's Quarters (Echo of Bat)",
         group: 'main',
         locationId: 'olroxs-quarters',
-        mapCell: [0, 0],
     },
     {
         eventIndex: 5,
@@ -869,7 +819,6 @@ export const SOTN_MILESTONES: readonly SotnMilestoneSpec[] = [
         title: 'Defeat Scylla in Underground Caverns',
         group: 'main',
         locationId: 'underground-caverns',
-        mapCell: [0, 0],
     },
     {
         eventIndex: 9,
@@ -878,7 +827,6 @@ export const SOTN_MILESTONES: readonly SotnMilestoneSpec[] = [
         title: 'Defeat Succubus in Nightmare (Gold Ring)',
         group: 'main',
         locationId: 'underground-caverns',
-        mapCell: [0, 0],
     },
     {
         eventIndex: 13,
@@ -887,7 +835,6 @@ export const SOTN_MILESTONES: readonly SotnMilestoneSpec[] = [
         title: 'Defeat Cerberus in Abandoned Mine',
         group: 'main',
         locationId: 'abandoned-mine',
-        mapCell: [0, 0],
     },
     {
         eventIndex: 3,
@@ -896,7 +843,6 @@ export const SOTN_MILESTONES: readonly SotnMilestoneSpec[] = [
         title: 'Defeat Granfaloon (Legion) in Catacombs',
         group: 'main',
         locationId: 'catacombs',
-        mapCell: [0, 0],
     },
     {
         eventIndex: 24,
@@ -905,7 +851,6 @@ export const SOTN_MILESTONES: readonly SotnMilestoneSpec[] = [
         title: 'Receive Holy Glasses from Maria in Castle Center',
         group: 'main',
         locationId: 'center-cube',
-        mapCell: [0, 0],
     },
     {
         eventIndex: 14,
@@ -914,7 +859,6 @@ export const SOTN_MILESTONES: readonly SotnMilestoneSpec[] = [
         title: 'Free Richter Belmont from Shaft’s Orb in Castle Keep',
         group: 'main',
         locationId: 'castle-keep',
-        mapCell: [0, 0],
     },
     {
         eventIndex: 20,
@@ -923,7 +867,6 @@ export const SOTN_MILESTONES: readonly SotnMilestoneSpec[] = [
         title: 'Defeat Darkwing Bat in Reverse Clock Tower (Ring of Vlad)',
         group: 'main',
         locationId: 'reverse-clock-tower',
-        mapCell: [0, 0],
     },
     {
         eventIndex: 15,
@@ -932,7 +875,6 @@ export const SOTN_MILESTONES: readonly SotnMilestoneSpec[] = [
         title: 'Defeat Medusa in Anti-Chapel (Heart of Vlad)',
         group: 'main',
         locationId: 'anti-chapel',
-        mapCell: [0, 0],
     },
     {
         eventIndex: 16,
@@ -941,7 +883,6 @@ export const SOTN_MILESTONES: readonly SotnMilestoneSpec[] = [
         title: 'Defeat The Creature on Reverse Outer Wall (Tooth of Vlad)',
         group: 'main',
         locationId: 'reverse-outer-wall',
-        mapCell: [0, 0],
     },
     {
         eventIndex: 19,
@@ -950,7 +891,6 @@ export const SOTN_MILESTONES: readonly SotnMilestoneSpec[] = [
         title: "Defeat Akmodan II in Death Wing's Lair (Rib of Vlad)",
         group: 'main',
         locationId: 'death-wings-lair',
-        mapCell: [0, 0],
     },
     {
         eventIndex: 12,
@@ -959,7 +899,6 @@ export const SOTN_MILESTONES: readonly SotnMilestoneSpec[] = [
         title: 'Defeat Death in Cave (Eye of Vlad)',
         group: 'main',
         locationId: 'cave',
-        mapCell: [0, 0],
     },
     {
         eventIndex: 22,
@@ -968,7 +907,6 @@ export const SOTN_MILESTONES: readonly SotnMilestoneSpec[] = [
         title: 'Reach the Final Save Room before Reverse Castle Center',
         group: 'main',
         locationId: 'reverse-center',
-        mapCell: [0, 0],
     },
     {
         eventIndex: 28,
@@ -977,7 +915,6 @@ export const SOTN_MILESTONES: readonly SotnMilestoneSpec[] = [
         title: 'Defeat Shaft & True Dracula in Reverse Castle Center',
         group: 'main',
         locationId: 'reverse-center',
-        mapCell: [0, 0],
     },
     /* Optional Inverted & Normal Castle Bosses */
     {
@@ -987,7 +924,6 @@ export const SOTN_MILESTONES: readonly SotnMilestoneSpec[] = [
         title: 'Defeat Lesser Demon in Long Library',
         group: 'side',
         locationId: 'long-library',
-        mapCell: [0, 0],
     },
     {
         eventIndex: 10,
@@ -996,7 +932,6 @@ export const SOTN_MILESTONES: readonly SotnMilestoneSpec[] = [
         title: 'Defeat Karasuman at the Clock Tower Bridge',
         group: 'side',
         locationId: 'clock-tower',
-        mapCell: [0, 0],
     },
     {
         eventIndex: 8,
@@ -1005,7 +940,6 @@ export const SOTN_MILESTONES: readonly SotnMilestoneSpec[] = [
         title: 'Defeat Beelzebub in Necromancy Laboratory',
         group: 'side',
         locationId: 'necromancy-laboratory',
-        mapCell: [0, 0],
     },
     {
         eventIndex: 11,
@@ -1014,7 +948,6 @@ export const SOTN_MILESTONES: readonly SotnMilestoneSpec[] = [
         title: 'Defeat Fake Trevor, Grant & Sypha in Reverse Colosseum',
         group: 'side',
         locationId: 'reverse-colosseum',
-        mapCell: [0, 0],
     },
     {
         eventIndex: 18,
@@ -1023,7 +956,6 @@ export const SOTN_MILESTONES: readonly SotnMilestoneSpec[] = [
         title: 'Defeat Doppleganger40 in Reverse Caverns',
         group: 'side',
         locationId: 'reverse-caverns',
-        mapCell: [0, 0],
     },
     {
         eventIndex: 21,
@@ -1032,7 +964,6 @@ export const SOTN_MILESTONES: readonly SotnMilestoneSpec[] = [
         title: 'Defeat Galamoth in Floating Catacombs (Gas Cloud)',
         group: 'side',
         locationId: 'floating-catacombs',
-        mapCell: [0, 0],
     },
 ];
 

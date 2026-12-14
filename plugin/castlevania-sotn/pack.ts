@@ -33,6 +33,9 @@ function usesOf(summary: string): string[] {
         .filter(s => s.length > 0);
 }
 
+const hasStaticOrbPin = (r: (typeof OBTAINABLE_RELICS)[number]): boolean =>
+    r.id !== 'relic_jewel_of_open' && r.group !== 'vlad';
+
 const itemGuide: ReferenceEntry[] = [
     ...OBTAINABLE_RELICS.map(
         (r): ReferenceEntry => ({
@@ -41,7 +44,7 @@ const itemGuide: ReferenceEntry[] = [
             item: r.id,
             where: r.where,
             uses: usesOf(r.summary),
-            pinId: `pin_${r.id}`,
+            ...(hasStaticOrbPin(r) ? { pinId: `pin_${r.id}` } : {}),
             locationId: r.locationId,
             ...(r.needs ? { needs: [...r.needs] } : {}),
         }),
@@ -93,7 +96,6 @@ const walkthrough: Walkthrough = {
                     title: 'Defeat Slogra & Gaibon in Alchemy Laboratory',
                     text: 'Press up through the laboratory vats and defeat Death’s twin lieutenants to reach Marble Gallery.',
                     done: { flag: 'ta_6' },
-                    pinId: 'pin_boss_slogra_gaibon',
                     locationId: 'alchemy-laboratory',
                 },
             ],
@@ -108,7 +110,6 @@ const walkthrough: Walkthrough = {
                     title: 'Speak with Maria in the Central Clock Chamber',
                     text: 'Cross the long Marble Gallery corridor to the giant pendulum clock to meet Maria Renard, then continue east to the Outer Wall.',
                     done: { flag: 'ta_26' },
-                    pinId: 'pin_event_first_maria',
                     locationId: 'marble-gallery',
                 },
                 {
@@ -124,7 +125,6 @@ const walkthrough: Walkthrough = {
                     title: 'Buy Jewel of Open from the Master Librarian',
                     text: 'Enter Long Library from the upper Outer Wall and buy Jewel of Open from the Master Librarian so glowing blue doors across the castle unseal.',
                     done: { has: 'relic_jewel_of_open' },
-                    pinId: 'pin_relic_jewel_of_open',
                     locationId: 'long-library',
                 },
             ],
@@ -181,7 +181,6 @@ const walkthrough: Walkthrough = {
                     title: 'Defeat Succubus for the Gold Ring',
                     text: 'Enter Underground Caverns, find the rosy save portal into Nightmare, and defeat Succubus for the Gold Ring.',
                     done: { any: [{ has: 'gear_gold_ring' }, { flag: 'ta_9' }] },
-                    pinId: 'pin_boss_succubus',
                     locationId: 'underground-caverns',
                 },
                 {
@@ -206,7 +205,6 @@ const walkthrough: Walkthrough = {
                     text: 'Equip Gold Ring and Silver Ring together in Marble Gallery’s central clock room to open the floor into Castle Center, where Maria hands you Holy Glasses.',
                     done: { any: [{ has: 'gear_holy_glasses' }, { flag: 'ta_24' }] },
                     needs: ['gear_gold_ring', 'gear_silver_ring'],
-                    pinId: 'pin_event_holy_glasses',
                     locationId: 'center-cube',
                 },
                 {
@@ -215,7 +213,6 @@ const walkthrough: Walkthrough = {
                     text: 'Equip Holy Glasses before entering Castle Keep’s throne room, then strike the floating green orb above Richter Belmont to break Shaft’s spell and unveil the Inverted Castle.',
                     done: { flag: 'ta_14' },
                     needs: ['gear_holy_glasses'],
-                    pinId: 'pin_boss_save_richter',
                     locationId: 'castle-keep',
                 },
             ],
@@ -230,7 +227,6 @@ const walkthrough: Walkthrough = {
                     title: 'Defeat Darkwing Bat for Ring of Vlad',
                     text: 'Cross Reverse Clock Tower and defeat Darkwing Bat for Ring of Vlad.',
                     done: { has: 'relic_ring_of_vlad' },
-                    pinId: 'pin_relic_ring_of_vlad',
                     locationId: 'reverse-clock-tower',
                 },
                 {
@@ -238,7 +234,6 @@ const walkthrough: Walkthrough = {
                     title: 'Defeat Medusa for Heart of Vlad',
                     text: 'Descend Anti-Chapel and slay Medusa to recover Heart of Vlad.',
                     done: { has: 'relic_heart_of_vlad' },
-                    pinId: 'pin_relic_heart_of_vlad',
                     locationId: 'anti-chapel',
                 },
                 {
@@ -246,7 +241,6 @@ const walkthrough: Walkthrough = {
                     title: 'Defeat The Creature for Tooth of Vlad',
                     text: 'Enter Reverse Outer Wall’s boss chamber and defeat The Creature for Tooth of Vlad.',
                     done: { has: 'relic_tooth_of_vlad' },
-                    pinId: 'pin_relic_tooth_of_vlad',
                     locationId: 'reverse-outer-wall',
                 },
                 {
@@ -254,7 +248,6 @@ const walkthrough: Walkthrough = {
                     title: "Defeat Akmodan II for Rib of Vlad",
                     text: "Explore Death Wing's Lair and defeat Akmodan II for Rib of Vlad.",
                     done: { has: 'relic_rib_of_vlad' },
-                    pinId: 'pin_relic_rib_of_vlad',
                     locationId: 'death-wings-lair',
                 },
                 {
@@ -262,7 +255,6 @@ const walkthrough: Walkthrough = {
                     title: 'Defeat Death in Cave for Eye of Vlad',
                     text: 'Climb Cave and defeat Death to secure Eye of Vlad, completing all five Relics.',
                     done: { has: 'relic_eye_of_vlad' },
-                    pinId: 'pin_relic_eye_of_vlad',
                     locationId: 'cave',
                 },
                 {
@@ -277,7 +269,6 @@ const walkthrough: Walkthrough = {
                         'relic_ring_of_vlad',
                         'relic_eye_of_vlad',
                     ],
-                    pinId: 'pin_boss_shaft_dracula',
                     locationId: 'reverse-center',
                 },
             ],
@@ -297,7 +288,7 @@ const collectibles: CollectibleSet[] = [
             name: `${r.label} — ${r.where}`,
             locationId: r.locationId,
             locationName: sotnLocationName(r.locationId),
-            pinId: `pin_${r.id}`,
+            ...(hasStaticOrbPin(r) ? { pinId: `pin_${r.id}` } : {}),
             collectedBy: { has: r.id },
         })),
     },
@@ -312,7 +303,6 @@ const collectibles: CollectibleSet[] = [
             name: `${r.label} — ${r.where}`,
             locationId: r.locationId,
             locationName: sotnLocationName(r.locationId),
-            pinId: `pin_${r.id}`,
             collectedBy: { has: r.id },
         })),
     },
@@ -323,7 +313,7 @@ const collectibles: CollectibleSet[] = [
         counter: 'spellsKnown',
         entries: SOTN_SPELLS.map(s => ({
             id: s.id,
-            name: `${s.title} (${s.mpCost} MP) — ${s.inputText}`,
+            name: `${s.title} — ${s.inputText}`,
             collectedBy: { flag: s.flagId },
         })),
     },
@@ -502,7 +492,7 @@ const catalogue: Catalogue = {
             defaultOpen: true,
             entries: SOTN_SPELLS.map(sp => ({
                 id: `ref_${sp.id}`,
-                title: `${sp.title} (${sp.mpCost} MP)`,
+                title: sp.title,
                 summary: `${sp.inputText} — ${sp.effect}`,
                 sequence: [...sp.sequence],
                 done: { flag: sp.flagId },
@@ -614,7 +604,6 @@ const catalogue: Catalogue = {
     pinRules: [],
     pinCategories: [
         { id: PIN_CATEGORIES.relics, label: 'Relics', shownByDefault: true, icon: 'powerup' },
-        { id: PIN_CATEGORIES.bosses, label: 'Bosses & Events', shownByDefault: true, icon: 'enemy' },
         { id: PIN_CATEGORIES.saves, label: 'Save Rooms', shownByDefault: true, icon: 'health' },
         { id: PIN_CATEGORIES.warps, label: 'Warp Rooms', shownByDefault: true, icon: 'switch' },
         { id: PIN_CATEGORIES.exits, label: 'Zone Exits', shownByDefault: true, icon: 'exit' },
@@ -628,24 +617,46 @@ function buildSotnStatusStrip(state: GameState): StatusStripView | null {
     const pct =
         c.roomsExplored !== undefined
             ? `${((c.roomsExplored * 100) / 942).toFixed(1)}%`
-            : '0.0%';
-    const right = isRichter
-        ? `Richter · ${pct}`
-        : state.flags.inInvertedCastle
-          ? `Vlad ${c.vladRelics ?? 0}/5 · ${pct}`
-          : `Relics ${c.relicsFound ?? 0}/28 · ${pct}`;
-    const detail = isRichter
-        ? `HP ${c.hp ?? '?'}/${c.maxHp ?? '?'} · Hearts ${c.hearts ?? 0}`
-        : `Lv ${c.level ?? '?'} · HP ${c.hp ?? '?'}/${c.maxHp ?? '?'} · MP ${c.mp ?? '?'}/${c.maxMp ?? '?'}`;
-    const detailShort = isRichter
-        ? `HP ${c.hp ?? '?'} · ♥ ${c.hearts ?? 0}`
-        : `HP ${c.hp ?? '?'} · MP ${c.mp ?? '?'}`;
+            : undefined;
+
+    const rightParts: string[] = [];
+    if (isRichter) {
+        rightParts.push('Richter');
+    } else if (state.flags.inInvertedCastle) {
+        if (c.vladRelics !== undefined) rightParts.push(`Vlad ${c.vladRelics}/5`);
+    } else if (c.relicsFound !== undefined) {
+        rightParts.push(`Relics ${c.relicsFound}/28`);
+    }
+    if (pct !== undefined) rightParts.push(pct);
+
+    const detailParts: string[] = [];
+    const shortParts: string[] = [];
+    if (isRichter) {
+        if (c.hp !== undefined && c.maxHp !== undefined) {
+            detailParts.push(`HP ${c.hp}/${c.maxHp}`);
+            shortParts.push(`HP ${c.hp}`);
+        }
+        if (c.hearts !== undefined) {
+            detailParts.push(`Hearts ${c.hearts}`);
+            shortParts.push(`♥ ${c.hearts}`);
+        }
+    } else {
+        if (c.level !== undefined) detailParts.push(`Lv ${c.level}`);
+        if (c.hp !== undefined && c.maxHp !== undefined) {
+            detailParts.push(`HP ${c.hp}/${c.maxHp}`);
+            shortParts.push(`HP ${c.hp}`);
+        }
+        if (c.mp !== undefined && c.maxMp !== undefined) {
+            detailParts.push(`MP ${c.mp}/${c.maxMp}`);
+            shortParts.push(`MP ${c.mp}`);
+        }
+    }
 
     return {
         label: sotnLocationName(state.locationId),
-        detail,
-        detailShort,
-        right,
+        ...(detailParts.length > 0 ? { detail: detailParts.join(' · ') } : {}),
+        ...(shortParts.length > 0 ? { detailShort: shortParts.join(' · ') } : {}),
+        ...(rightParts.length > 0 ? { right: rightParts.join(' · ') } : {}),
         tone:
             c.hp !== undefined && c.maxHp !== undefined && c.maxHp > 0 && c.hp * 4 <= c.maxHp
                 ? 'warning'
@@ -682,11 +693,11 @@ export const sotnPack: GamePack = {
         const pct =
             c.roomsExplored !== undefined
                 ? `${((c.roomsExplored * 100) / 942).toFixed(1)}%`
-                : '0.0%';
+                : undefined;
         const ownedRelics = OBTAINABLE_RELICS.filter(r => state.inventory?.includes(r.id)).map(
             r => r.label,
         );
-        const activeSub = SOTN_SUBWEAPONS.find(s => state.inventory?.includes(s.id))?.label ?? 'None';
+        const activeSub = SOTN_SUBWEAPONS.find(s => state.inventory?.includes(s.id))?.label;
         const ailments: string[] = [];
         if (state.flags.poisoned) ailments.push('Poisoned');
         if (state.flags.cursed) ailments.push('Cursed');
@@ -700,19 +711,61 @@ export const sotnPack: GamePack = {
                 : '';
 
         if (isRichter) {
-            return [
+            const lines = [
                 `playing as Richter Belmont in ${sotnLocationName(state.locationId)}${state.flags.inInvertedCastle ? ' (Inverted Castle)' : ''}`,
-                `HP ${c.hp ?? '?'}/${c.maxHp ?? '?'}, Hearts ${c.hearts ?? 0}/${c.maxHearts ?? '?'}, Sub-weapon: ${activeSub}`,
-                `${c.roomsExplored ?? 0} rooms explored (${pct}), ${c.bossesDefeated ?? 0} bosses defeated`,
             ];
+            const vitals: string[] = [];
+            if (c.hp !== undefined && c.maxHp !== undefined) vitals.push(`HP ${c.hp}/${c.maxHp}`);
+            if (c.hearts !== undefined && c.maxHearts !== undefined) {
+                vitals.push(`Hearts ${c.hearts}/${c.maxHearts}`);
+            }
+            if (activeSub) vitals.push(`Sub-weapon: ${activeSub}`);
+            if (vitals.length > 0) lines.push(vitals.join(', '));
+
+            const progress: string[] = [];
+            if (c.roomsExplored !== undefined && pct !== undefined) {
+                progress.push(`${c.roomsExplored} rooms explored (${pct})`);
+            }
+            if (c.bossesDefeated !== undefined) {
+                progress.push(`${c.bossesDefeated} bosses defeated`);
+            }
+            if (progress.length > 0) lines.push(progress.join(', '));
+            return lines;
         }
 
-        return [
+        const lines = [
             `playing as Alucard${form} in ${sotnLocationName(state.locationId)}${state.flags.inInvertedCastle ? ' (Inverted Castle)' : ''}`,
-            `Lv ${c.level ?? '?'}, HP ${c.hp ?? '?'}/${c.maxHp ?? '?'}, MP ${c.mp ?? '?'}/${c.maxMp ?? '?'}, Hearts ${c.hearts ?? 0}/${c.maxHearts ?? '?'}, ATT ${c.attRight ?? '?'}/${c.attLeft ?? '?'}, DEF ${c.def ?? '?'}, Gold ${c.gold ?? 0}, Sub-weapon: ${activeSub}`,
-            `${c.roomsExplored ?? 0} rooms explored (${pct}), ${c.relicsFound ?? 0}/28 Relics (${c.vladRelics ?? 0}/5 Vlad Relics), ${c.spellsKnown ?? 0}/8 Spells, ${c.bossesDefeated ?? 0} bosses defeated`,
-            ...(ownedRelics.length > 0 ? [`owned Relics: ${ownedRelics.join(', ')}`] : []),
-            ...(ailments.length > 0 ? [`status ailments: ${ailments.join(', ')}`] : []),
         ];
+        const vitals: string[] = [];
+        if (c.level !== undefined) vitals.push(`Lv ${c.level}`);
+        if (c.hp !== undefined && c.maxHp !== undefined) vitals.push(`HP ${c.hp}/${c.maxHp}`);
+        if (c.mp !== undefined && c.maxMp !== undefined) vitals.push(`MP ${c.mp}/${c.maxMp}`);
+        if (c.hearts !== undefined && c.maxHearts !== undefined) {
+            vitals.push(`Hearts ${c.hearts}/${c.maxHearts}`);
+        }
+        if (c.attRight !== undefined && c.attLeft !== undefined) {
+            vitals.push(`ATT ${c.attRight}/${c.attLeft}`);
+        }
+        if (c.def !== undefined) vitals.push(`DEF ${c.def}`);
+        if (c.gold !== undefined) vitals.push(`Gold ${c.gold}`);
+        if (activeSub) vitals.push(`Sub-weapon: ${activeSub}`);
+        if (vitals.length > 0) lines.push(vitals.join(', '));
+
+        const progress: string[] = [];
+        if (c.roomsExplored !== undefined && pct !== undefined) {
+            progress.push(`${c.roomsExplored} rooms explored (${pct})`);
+        }
+        if (c.relicsFound !== undefined) {
+            const vladNote =
+                c.vladRelics !== undefined ? ` (${c.vladRelics}/5 Vlad Relics)` : '';
+            progress.push(`${c.relicsFound}/28 Relics${vladNote}`);
+        }
+        if (c.spellsKnown !== undefined) progress.push(`${c.spellsKnown}/8 Spells`);
+        if (c.bossesDefeated !== undefined) progress.push(`${c.bossesDefeated} bosses defeated`);
+        if (progress.length > 0) lines.push(progress.join(', '));
+
+        if (ownedRelics.length > 0) lines.push(`owned Relics: ${ownedRelics.join(', ')}`);
+        if (ailments.length > 0) lines.push(`status ailments: ${ailments.join(', ')}`);
+        return lines;
     },
 };

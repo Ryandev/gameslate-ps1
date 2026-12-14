@@ -370,10 +370,15 @@ describe('Chrono Cross CPT room walkmesh & Field VM parser (disc-free)', () => {
                     if (n.destRoom !== null) dests.add(n.destRoom);
                 }
             }
-            const r37 = parseRoomWalkmesh(37, fsView.readRoomBin(37)!);
-            const r38 = parseRoomWalkmesh(38, fsView.readRoomBin(38)!);
-            const r410 = parseRoomWalkmesh(410, fsView.readRoomBin(410)!);
-            const r411 = parseRoomWalkmesh(411, fsView.readRoomBin(411)!);
+            const mustRoom = (id: number) => {
+                const bytes = fsView.readRoomBin(id);
+                if (!bytes) throw new Error(`missing room ${id}`);
+                return parseRoomWalkmesh(id, bytes);
+            };
+            const r37 = mustRoom(37);
+            const r38 = mustRoom(38);
+            const r410 = mustRoom(410);
+            const r411 = mustRoom(411);
             expect(r37.triangles.length).toBeGreaterThan(0);
             expect(r38.triangles.length).toBeGreaterThan(0);
             expect(r410.triangles.length).toBeGreaterThan(0);

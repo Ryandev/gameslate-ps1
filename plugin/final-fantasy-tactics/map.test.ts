@@ -10,7 +10,13 @@ import {
     fftPxAt,
 } from './map.js';
 import { FFT_WORLD_NODES } from './places.js';
-import { decodeFftText, type FftTacticalGrid } from './terrain.js';
+import {
+    decodeFftText,
+    findFftPrimaryMeshRecord,
+    parseFftTerrainResourceBytes,
+    readFftBattleMapTitles,
+    type FftTacticalGrid,
+} from './terrain.js';
 
 describe('Final Fantasy Tactics tactical battlefield & Ivalice World Map extraction', () => {
     it('decodes custom FFT text bytes including 2-byte punctuation and spaces', () => {
@@ -44,13 +50,108 @@ describe('Final Fantasy Tactics tactical battlefield & Ivalice World Map extract
         expect(drawings).toHaveLength(1);
         const layer = location.map?.layers[0];
         expect(layer?.rooms).toEqual([56]);
-        const [a, , dx, , negScale, dz] = layer!.affine;
+        const [a, , dx, , negScale, dz] = layer?.affine ?? [1, 0, 0, 0, -1, 0];
         expect(negScale).toBeCloseTo(-a, 5);
         const [px, py] = fftPxAt({ scale: a, dx, dz }, fftGridTileToWorld(5, 7));
         expect(px).toBeGreaterThan(0);
-        expect(px).toBeLessThan(drawings[0]!.drawing.width);
+        expect(px).toBeLessThan(drawings[0]?.drawing.width ?? 0);
         expect(py).toBeGreaterThan(0);
-        expect(py).toBeLessThan(drawings[0]!.drawing.height);
+        expect(py).toBeLessThan(drawings[0]?.drawing.height ?? 0);
+        /* Exact-pixel projection: tile center (x=5 -> 550, y=7 -> 750) maps directly via scale*x+dx, -scale*z+dz */
+        expect(px).toBeCloseTo(550 * a + dx, 5);
+        expect(py).toBeCloseTo(-750 * a + dz, 5);
+    });
+
+    it('parses GNS primary mesh records (0x2e/0x2f/0x30), terrain surface/bridge/elevation kinds, and throws on truncated files', () => {
+        for (const rtype of [0x2e, 0x2f, 0x30]) {
+            const gns = new Uint8Array(40);
+            const gv = new DataView(gns.buffer);
+            /* First record: non-mesh texture (0x17) */
+            gns[5] = 0x17;
+            gv.setUint32(8, 120, true);
+            gv.setUint32(12, 8192, true);
+            /* Second record: primary mesh */
+            gns[20 + 5] = rtype;
+            gv.setUint32(20 + 8, 456, true);
+            gv.setUint32(20 + 12, 12000, true);
+            expect(findFftPrimaryMeshRecord(gns, 'MAP056.GNS')).toEqual({
+                meshLba: 456,
+                meshLen: 12000,
+            });
+        }
+        expect(() => findFftPrimaryMeshRecord(new Uint8Array(20), 'EMPTY.GNS')).toThrow(
+            /no primary mesh record/,
+        );
+
+        const terrain = new Uint8Array(4098);
+        terrain[0] = 3; // width
+        terrain[1] = 2; // depth
+        const setTile = (
+            layer: 0 | 1,
+            idx: number,
+            surface: number,
+            h: number,
+            waterDepth: number,
+            blocked: number,
+        ) => {
+            const off = 2 + (layer * 256 + idx) * 8;
+            terrain[off] = surface;
+            terrain[off + 2] = h;
+            terrain[off + 3] = waterDepth << 5;
+            terrain[off + 6] = blocked;
+        };
+        setTile(0, 0, 0x01, 0, 0, 0); // low (h=0)
+        setTile(0, 1, 0x01, 3, 0, 0); // mid (h=3 of 0..6)
+        setTile(0, 2, 0x01, 6, 0, 0); // high (h=6)
+        setTile(0, 3, 0x09, 1, 2, 0); // water
+        setTile(0, 4, 0x12, 1, 0, 0); // lava
+        setTile(0, 5, 0x01, 2, 0, 1); // blocked lower, but upper bridge at h=5!
+        setTile(1, 5, 0x01, 5, 0, 0); // upper bridge
+
+        const parsed = parseFftTerrainResourceBytes(56, 'Orbonne', terrain, 'MAP056.GNS');
+        expect(parsed.tiles.map(t => t.kind)).toEqual([
+            'low',
+            'mid',
+            'high',
+            'water',
+            'lava',
+            'bridge',
+        ]);
+        expect(parsed.tiles[5]?.height).toBe(5);
+
+        setTile(1, 5, 0x01, 5, 0, 1); // block upper layer too -> 'blocked'
+        expect(parseFftTerrainResourceBytes(56, 'Orbonne', terrain).tiles[5]?.kind).toBe('blocked');
+
+        expect(() => parseFftTerrainResourceBytes(1, 'Short', new Uint8Array(100))).toThrow(
+            /truncated/,
+        );
+        const badDim = new Uint8Array(4098);
+        badDim[0] = 0;
+        badDim[1] = 10;
+        expect(() => parseFftTerrainResourceBytes(1, 'BadDim', badDim)).toThrow(
+            /invalid terrain dimensions/,
+        );
+
+        expect(() =>
+            readFftBattleMapTitles({
+                buildId: FFT_US_BUILD,
+                serial: 'SCUS-94221',
+                volumeId: 'FFT',
+                bootPath: 'SCUS_942.21',
+                sectorCount: 100,
+                exe: {
+                    pc0: 0x80010000,
+                    loadAddress: 0x80010000,
+                    textSize: 1,
+                    crc32: 0x62bf6c0a,
+                    bytes: new Uint8Array(1),
+                },
+                findFile: () => ({ name: 'WORLD.LZW', lba: 10, size: 32, isDirectory: false }),
+                listDir: () => [],
+                readSector: () => new Uint8Array(2048),
+                readRange: () => new Uint8Array(32),
+            }),
+        ).toThrow(/missing or truncated/);
     });
 
     const romPath = process.env.FFT_ROM;

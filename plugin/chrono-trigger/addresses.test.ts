@@ -80,19 +80,20 @@ describe('Chrono Trigger WRAM address translation, text decoders & disc binary o
                         return new Uint8Array(buf.buffer, buf.byteOffset, n);
                     },
                 });
-                expect(disc?.buildId).toBe(CT_US_BUILD);
-                expect(disc?.exe.loadAddress).toBe(CT_EXE_LOAD_VA);
-                expect(disc?.exe.textSize).toBe(CT_EXE_TEXT_SIZE);
+                if (!disc) throw new Error('expected Chrono Trigger PS1 disc');
+                expect(disc.buildId).toBe(CT_US_BUILD);
+                expect(disc.exe.loadAddress).toBe(CT_EXE_LOAD_VA);
+                expect(disc.exe.textSize).toBe(CT_EXE_TEXT_SIZE);
 
                 const exeView = new DataView(
-                    disc!.exe.bytes.buffer,
-                    disc!.exe.bytes.byteOffset,
-                    disc!.exe.bytes.byteLength,
+                    disc.exe.bytes.buffer,
+                    disc.exe.bytes.byteOffset,
+                    disc.exe.bytes.byteLength,
                 );
                 expect(exeView.getUint32(0x800, true)).toBe(CT_RESIDENT_SIG_WORD0);
                 expect(exeView.getUint32(0x804, true)).toBe(CT_RESIDENT_SIG_WORD1);
 
-                const meta = parseCtDiscMetadata(disc!);
+                const meta = parseCtDiscMetadata(disc);
                 expect(meta.itemNames[0x01]).toBe('Wood Sword');
                 expect(meta.itemNames[0x55]).toBe('Rainbow');
                 expect(meta.itemNames[0xd6]).toBe('Pendant');
@@ -107,7 +108,7 @@ describe('Chrono Trigger WRAM address translation, text decoders & disc binary o
                     expect(meta.itemNames[k.itemId]?.length ?? 0, k.id).toBeGreaterThan(0);
                 }
 
-                /* Verify all 26 Chapter Titles extracted from MC_WRITE.BIN */
+                /* Verify all 26 Chapter Titles extracted from MC_WRITE.BIN are non-empty ASCII strings distinct from numbered fallbacks */
                 expect(Object.keys(meta.chapterLabels)).toHaveLength(CT_MAIN_CHAPTERS.length);
                 for (const ch of CT_MAIN_CHAPTERS) {
                     const label = meta.chapterLabels[ch.id] ?? '';

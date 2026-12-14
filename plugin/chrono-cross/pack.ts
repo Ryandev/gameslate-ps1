@@ -281,6 +281,7 @@ function buildStatusStrip(
         c.stars !== undefined
             ? `★${c.starsAvailable ?? c.stars}/${c.stars}`
             : '';
+    const right = c.disc !== undefined ? `Disc ${c.disc}` : undefined;
     return {
         label: chapterTitle,
         detail: [hpText, starText, c.gold !== undefined ? `${c.gold} G` : '']
@@ -292,7 +293,7 @@ function buildStatusStrip(
         ]
             .filter(Boolean)
             .join(' · '),
-        right: `Disc ${c.disc ?? 1}`,
+        ...(right !== undefined ? { right } : {}),
         tone:
             c.hp !== undefined && c.maxHp !== undefined && c.maxHp > 0 && c.hp * 4 <= c.maxHp
                 ? 'warning'
@@ -329,8 +330,9 @@ export const ccPack: GamePack = {
             : state.flags.worldMap
               ? ' (on the World Map)'
               : '';
+        const discNote = c.disc !== undefined ? `, Disc ${c.disc}` : '';
         facts.push(
-            `at ${locationNameOf(state.locationId)}${modeNote}, Disc ${c.disc ?? 1}${state.flags.newGamePlus ? ' (New Game+)' : ''}`,
+            `at ${locationNameOf(state.locationId)}${modeNote}${discNote}${state.flags.newGamePlus ? ' (New Game+)' : ''}`,
         );
         if (c.scenario !== undefined) {
             const chapter = activeMissionForScenario(c.scenario);

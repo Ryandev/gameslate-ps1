@@ -1,5 +1,0 @@
-# Final Fantasy Tactics (US, SCUS-94221.62bf6c0a) on BizHawk 2.10 (Nymashock, SCPH-5501),
-# paired with `--steps-file verify/final-fantasy-tactics-new-game.steps --steps-at 1`:
-# Pokes War Funds (Gil @ 0x800577cc) and Aries Zodiac Stone (0x80057974 bit 3) after unpoked battle snapshots.
-41200:u32@0x800577cc=7777:hold  Gil (War Funds) -> 7777
-41200:u8@0x80057974=9:hold      Germonik Scriptures (bit 0) + Aries Zodiac Stone (bit 3)

@@ -4,7 +4,7 @@ title: Chrono Trigger
 builds:
   - id: SLUS-01363.12d8bb23
     label: US Disc (SLUS_013.63 / Final Fantasy Chronicles)
-    verification: live_route
+    verification: attract_only
 map:
   status: done
   assetSource: local_rom
@@ -54,7 +54,7 @@ panels:
 
 ## Builds & Asset Extraction
 
-- **Supported Build (`SLUS-01363.12d8bb23`)**: North American PlayStation release (`Final Fantasy Chronicles — Chrono Trigger`, `SLUS_013.63;1`, 192,512 bytes, data track SHA-1 `d169c65f…`), verified from power-on in BizHawk 2.10 (`Nymashock`, `SCPH-5501` BIOS) (`verification: live_route`).
+- **Supported Build (`SLUS-01363.12d8bb23`)**: North American PlayStation release (`Final Fantasy Chronicles — Chrono Trigger`, `SLUS_013.63;1` boot executable, 192,512 bytes), with data-track SHA-1 `d169c65f4d2ed543ac9bcb961e429c04a2674f28` from `gameslate drive sha1` (`2026-12-13`), verified from power-on in BizHawk 2.10 (`Nymashock`, `SCPH-5501` BIOS) (`verification: attract_only`).
   - Decomp search (`2026-12-13`): no permissive or open-source Chrono Trigger PlayStation decompilation exists; every PS1 RAM address, non-contiguous 3-segment SNES WRAM translation (`0x80010000` `$7F`, `0x80020000` `$7E:2000..FFFF`, `0x8002E000` `$7E:0000..1FFF`), overlay ID tag (`0x8009FC00`), multi-chunk SNES-LZ stream, and RLE collision format was derived clean-room from `SLUS_013.63`, `GAME1/KOK.BIN`, `GAME1/KAZ.BIN`, `GAME1/K_NEW3.BIN`, `GAME1/KAZ_ROM.BIN`, `GAME2/MC_WRITE.BIN`, `ROM.BIN`, `DATA/SUBMAP.DAT`, and `IMAI/*.TIM`.
 - **Asset Extraction (`gameslate extract-assets chrono-trigger`)**: Extracts all visual and structural assets locally inside QuickJS from the player's disc:
   - **19 lossless WebP ROM icons**: all **7 Playable Character Portraits** (`Crono`, `Marle`, `Lucca`, `Robo`, `Frog`, `Ayla`, `Magus`) from `IMAI/PICCHARA.BIN` 8bpp PS1 TIMs (`64x64`), plus **12 Equipment, Item & Magic Tech Type Icons** from `IMAI/FONT8.TIM` (`48x48`).
@@ -84,19 +84,25 @@ panels:
 
 ## Verification
 
-- **Verified (`2026-12-13`, `SLUS-01363.12d8bb23`)**:
-  - **BizHawk 2.10 (`Nymashock`, `SCPH-5501`, disc hash `2043840D`)**: driven from power-on via `verify/chrono-trigger-new-game.steps` + `verify/chrono-trigger-hud.pokes` across SCPH-5501 BIOS / `SLUS_013.63` pre-overlay boot (`000121..001200`, `loading`), Opening Anime FMV (`001950`, `MOVIE.BIN`) / Pendulum Title (`002121`, `MINIGAME.BIN` `mode7 == 2`) / File Select (`002950`, `MC_READ.BIN`) / Battle Mode & `"Crono"` Name Entry (`004250`, `MENU.BIN` `mapId == 0`) (`title`), 1000 A.D. Overworld (`005400`, `KAZ.BIN` `0x1F0`, `1000-ad`), Crono's Bedroom (`011120..011310`, `KOK.BIN` `0x002` walking South `180°` -> West `270°` -> South `180°` -> East `90°` down the stairs), Crono's House 1F (`012450`, `KOK.BIN` `0x001` with Mom & Cat NPC actor dots, unpoked `HP 70/70`, `400 G`), poked HUD state (`012560`, `HP 55/70`, `7777 G`, `120` Silver Points, `Pendant` + `C. Trigger` + `Gold Rock`, `Chest #0` bit `0x01`), and in-game Party Menu (`012950`, `GAME1/MENU.BIN` `masterMode == 1` -> `paused`).
+- **Verified (`2026-12-14`, `SLUS-01363.12d8bb23`, `verification: attract_only`)**:
+  - **No TASVideos movie exists for PlayStation Chrono Trigger**, and no live PC `verify/*.json` route has run yet (`attract_only` under the PS1 verification rubric). Live PS1 RAM evidence comes from a **self-contained blind power-on boot recipe** (`verify/chrono-trigger-new-game.steps` + `verify/chrono-trigger-hud.pokes` replayed on an idle BizHawk 2.10 `Nymashock` `.bk2` with US BIOS `SCPH-5501`, BizHawk disc hash `2043840D`, snapshot folder `SLUS-01363.12d8bb23/e305a123db3f-bizhawk-2.10-bios-0555c6fa-poke-e514f262`):
+    - `000031`, `000121`, `000500`: SCPH-5501 BIOS & `SLUS_013.63` pre-overlay boot (`phase: 'loading'`, `locationId: 'menus'`).
+    - `002001`, `002121`, `002400`, `003200`, `004311`: Opening Anime FMV (`MOVIE.BIN`), Pendulum Title (`MINIGAME.BIN` `mode7 == 2`), File Select (`MC_READ.BIN`), and Battle Mode / `"Crono"` Name Entry (`MENU.BIN` `mapId == 0`) (`phase: 'title'`, `locationId: 'menus'`).
+    - `005900`: 1000 A.D. Overworld (`KAZ.BIN` `0x1F0`, `locationId: '1000-ad'`, `phase: 'in_stage'`).
+    - `011120`, `011189`, `011220`, `011310`: Crono's Bedroom (`KOK.BIN` `0x002`, `locationId: 'cronos-house'`), walking south, west, south, then east down the stairs, the position moving the way he walks and the heading following.
+    - `012450`, `012560`: Crono's House 1F (`KOK.BIN` `0x001` with Mom & Cat NPC actor dots; unpoked `HP 70/70`, `400 G` at `012450`, then poked at `012500`).
+    - `013350`, `013800`: In-game Party Menu (`GAME1/MENU.BIN` `masterMode == 1` -> `phase: 'paused'`), where `013350/screen.png` visibly renders `Crono LV 1`, poked `HP 55/70`, `MP 8/8`, `SPD 13`, `MGC 5`, `STAM 8`, `M DEF 2`, `TIME 00:02`, and poked `7777G`, and `013800/screen.png` opens the `ITEM` submenu visibly listing poked `Pendant : 1`, `C. Trigger : 1`, and `Gold Rock : 1`.
   - **Disc extraction & binary verification**: verified `SLUS_013.63` header & resident signature, `GAME1/K_NEW3.BIN` 244 item & 117 tech names + 249 chests, `GAME2/MC_WRITE.BIN` 26 chapter titles, all 8 `GAME1/KAZ_ROM.BIN` Era Overworlds, all 496 `DATA/SUBMAP.DAT` room floorplans, and all 19 lossless WebP ROM icons (`addresses.test.ts`, `map.test.ts`).
 
 ### Feature checks
 
 | Feature | Checked by | Evidence | Test |
 |---|---|---|---|
-| Vitals & Relics: Leader HP/MP/Lv, Gold (`0x80020C53`), Silver Points (`0x8001005F`), Key Items/Rocks (`0x80020400`) & Chest bitfield (`0x80010001`) | TAS (poked) | `2026-12-13`, BizHawk 2.10 (`verify/chrono-trigger-new-game.steps` + `verify/chrono-trigger-hud.pokes`): unpoked Crono `Lv 1 HP 70/70 MP 8/8`, `400 G`, `0` chests at `5400..12450`; poked `HP 55/70`, `7777 G`, `120` Silver Points, `Pendant` (`0xD6`), `C. Trigger` (`0xD9`), `Gold Rock` (`0xB2`) & `Chest #0` (`0x01`) decoded at `12560` & `12950` | `source.test.ts`, `addresses.test.ts` |
-| Phase: BIOS/boot (`loading`), `OP.STR` / Pendulum Title / File Select / Name Entry (`title`), Field & Overworld (`in_stage`), Party Menu (`paused`) | attract | `2026-12-13`, BizHawk 2.10 `121..1200` (`loading`), `1950..4250` (`0x0A` / `0x09` / `0x0C` / `0x08` `mapId == 0` -> `title`), `5400` (`0x06` `KAZ.BIN` -> `in_stage`), `11120..12560` (`0x04` `KOK.BIN` -> `in_stage`), and `12950` (`0x08` `MENU.BIN` `master == 1` -> `paused`) | `source.test.ts` |
-| Field & Overworld Coordinates: `KOK.BIN` 32-slot `8.8` sub-tile player & NPC positions/facing + `KAZ.BIN` 1000 A.D. Overworld pixel tracking | attract | `2026-12-13`, BizHawk 2.10 `5400` (`1000-ad` `0x1F0`), `11120..11310` (`cronos-house` `0x002` Bedroom: south, west, south, east, position and heading following), and `12450` (`0x001` 1F, facing east, + Mom/Cat NPC dots) | `source.test.ts`, `map.test.ts` |
+| Vitals & Relics: Leader HP/MP/Lv, Stats, Play Time (`0x8002E400..0x8002E404`), Gold (`0x80020C53`) & Key Items/Rocks (`0x80020400`) | attract (boot recipe, poked) | `2026-12-14`, BizHawk 2.10 (`SLUS-01363.12d8bb23/e305a123db3f-…-poke-e514f262`): unpoked Crono `Lv 1 HP 70/70 MP 8/8`, `400 G` at `005900..012450`; poked `HP 55/70` and `7777G` + `TIME 00:02` rendered on `013350/screen.png`, and poked `Pendant` (`0xD6`), `C. Trigger` (`0xD9`) & `Gold Rock` (`0xB2`) rendered in the `ITEM` menu on `013800/screen.png`. One screen each: shipped untracked (`vitals`, `gold`, `playtime`, `items`, Untracked below) | `source.test.ts`, `addresses.test.ts` |
+| Phase: BIOS/boot (`loading`), `OP.STR` / Pendulum Title / File Select / Name Entry (`title`), Field & Overworld (`in_stage`), Party & Item Menus (`paused`) | attract (boot recipe) | `2026-12-14`, BizHawk 2.10 `000031..000500` (`loading`), `002001..004311` (`0x0A` / `0x09` / `0x0C` / `0x08` `mapId == 0` -> `title`), `005900` (`0x06` `KAZ.BIN` -> `in_stage`), `011120..012560` (`0x04` `KOK.BIN` -> `in_stage`), and `013350..013800` (`0x08` `MENU.BIN` `master == 1` -> `paused`) | `source.test.ts` |
+| Field & Overworld Coordinates: `KOK.BIN` 32-slot `8.8` sub-tile player & NPC positions/facing + `KAZ.BIN` 1000 A.D. Overworld pixel tracking | attract (boot recipe) | `2026-12-14`, BizHawk 2.10 `005900` (`1000-ad` `0x1F0`), `011120..011310` (`cronos-house` `0x002` Bedroom: south, west, south, east, position and heading following), and `012450` (`0x001` 1F, facing east, + Mom/Cat NPC dots) | `source.test.ts`, `map.test.ts` |
 | Map, Chapter Labels & Icons: 8 Era Overworlds, 38 Field locations (`496` rooms, `249` chests, `814` exits), 26 Chapter labels & 19 WebP icons | not checked | ROM extraction & QuickJS sandbox checks against `SLUS-01363.12d8bb23` (`48` assets pass `isValidAssetOutput`) | `map.test.ts`, `addresses.test.ts`, `assets.sandbox.test.ts` |
-| Endgame endgame quest bits, parked Epoch marker & Mode-7 Game Over (`mode7 == 7 \| 8`) | not checked | Retail `KOK.BIN` / `KAZ.BIN` / `MINIGAME.BIN` disassembly and synthetic RAM unit tests | `addresses.test.ts`, `source.test.ts` |
+| Chest bitfield (`0x80010001`), Silver Points (`0x8001005F`), endgame side-quest bits, parked Epoch marker & Mode-7 Game Over (`mode7 == 7 \| 8`) | not checked | Retail `KOK.BIN` / `KAZ.BIN` / `MINIGAME.BIN` disassembly and synthetic RAM unit tests. Shipped untracked (Untracked below) | `addresses.test.ts`, `source.test.ts` |
 
 **What a PC run would settle:**
 - **Time Gate transition (`WARP.BIN`), Active Battle (`BTL.BIN`), and Sealed Chests**: step onto Lucca's Telepod at Leene Square on the PC to cross through `WARP.BIN` into 600 A.D. Truce Canyon (`0x070`), fight an Imp battle (`0x8009FC00 == 0x07`), and open Truce Canyon's `Tonic` and `PowerGlove` chests to watch their floorplan pins auto-hide live.

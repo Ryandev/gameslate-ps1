@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -6,9 +7,12 @@ import { AddressSpecSchema, buildAddressTable, expandEnv } from '@gameslate/sdk/
 import { describe, expect, it } from 'vitest';
 import { openPsxDisc } from '../psx-iso.js';
 import {
+    SOTN_ADDR_API_EQUIP_DEFS,
     SOTN_ADDR_API_OVERLAY,
+    SOTN_ADDR_API_ROOMS_PTR,
     SOTN_ADDR_CASTLE_FLAGS,
     SOTN_ADDR_CASTLE_MAP,
+    SOTN_ADDR_CURRENT_ROOM_LOAD_PTR,
     SOTN_ADDR_CUTSCENE_CONTROL,
     SOTN_ADDR_DEMO_MODE,
     SOTN_ADDR_ENDING_VARIANT,
@@ -20,6 +24,8 @@ import {
     SOTN_ADDR_GAME_TIMER,
     SOTN_ADDR_IS_MOVIE_PLAYING,
     SOTN_ADDR_IS_USING_CD,
+    SOTN_ADDR_MAP_OPEN,
+    SOTN_ADDR_MENU_ACTIVE,
     SOTN_ADDR_MENU_STEP,
     SOTN_ADDR_PLAYABLE_CHARACTER,
     SOTN_ADDR_PLAYER_STATE,
@@ -35,11 +41,13 @@ import {
     SOTN_ADDR_TIME_ATTACK,
     SOTN_ADDR_TIMER,
     SOTN_DRA_ACCESSORY_STRIDE,
+    SOTN_DRA_ENEMY_STRIDE,
     SOTN_DRA_EQUIP_STRIDE,
     SOTN_DRA_RELIC_DEFS_OFF,
     SOTN_DRA_RELIC_STRIDE,
     SOTN_ENTITY,
     SOTN_ENTITY_STRIDE,
+    SOTN_STAGE_OVERLAY_ADDR,
     SOTN_STATUS,
     SOTN_STATUS_SIZE,
     SOTN_TILEMAP,
@@ -105,6 +113,15 @@ describe('Castlevania: Symphony of the Night addresses & binary tables', () => {
             expect(table.symbols.g_GameState).toBe(SOTN_ADDR_GAME_STATE);
             expect(table.symbols.g_RoomCount).toBe(SOTN_ADDR_ROOM_COUNT);
             expect(table.symbols.g_api).toBe(SOTN_ADDR_API_OVERLAY);
+            expect(table.symbols.g_api_o_rooms).toBe(SOTN_ADDR_API_ROOMS_PTR);
+            expect(table.symbols.g_api_equipDefs).toBe(SOTN_ADDR_API_EQUIP_DEFS);
+            expect(SOTN_ADDR_API_OVERLAY + (table.offsets['GameApi.o.rooms'] ?? 0)).toBe(
+                SOTN_ADDR_API_ROOMS_PTR,
+            );
+            expect(SOTN_ADDR_API_OVERLAY + (table.offsets['GameApi.equipDefs'] ?? 0)).toBe(
+                SOTN_ADDR_API_EQUIP_DEFS,
+            );
+            expect(table.symbols.g_StageOverlay).toBe(SOTN_STAGE_OVERLAY_ADDR);
             expect(table.symbols.g_GameTimer).toBe(SOTN_ADDR_GAME_TIMER);
             expect(table.symbols.g_Timer).toBe(SOTN_ADDR_TIMER);
             expect(table.symbols.g_PlayableCharacter).toBe(SOTN_ADDR_PLAYABLE_CHARACTER);
@@ -138,6 +155,7 @@ describe('Castlevania: Symphony of the Night addresses & binary tables', () => {
             expect(table.sizes.Equipment).toBe(SOTN_DRA_EQUIP_STRIDE);
             expect(table.sizes.Accessory).toBe(SOTN_DRA_ACCESSORY_STRIDE);
             expect(table.sizes.RelicDesc).toBe(SOTN_DRA_RELIC_STRIDE);
+            expect(table.sizes.EnemyDef).toBe(SOTN_DRA_ENEMY_STRIDE);
 
             expect(table.offsets['PlayerStatus.relics']).toBe(SOTN_STATUS.relics);
             expect(table.offsets['PlayerStatus.spells']).toBe(SOTN_STATUS.spells);
@@ -161,8 +179,13 @@ describe('Castlevania: Symphony of the Night addresses & binary tables', () => {
             expect(table.offsets['PlayerStatus.attackHands']).toBe(SOTN_STATUS.attackHands);
             expect(table.offsets['PlayerStatus.defenseEquip']).toBe(SOTN_STATUS.defenseEquip);
             expect(table.offsets['PlayerStatus.timerHours']).toBe(SOTN_STATUS.timerHours);
+            expect(table.offsets['PlayerStatus.timerMinutes']).toBe(SOTN_STATUS.timerMinutes);
+            expect(table.offsets['PlayerStatus.timerSeconds']).toBe(SOTN_STATUS.timerSeconds);
+            expect(table.offsets['PlayerStatus.timerFrames']).toBe(SOTN_STATUS.timerFrames);
             expect(table.offsets['PlayerStatus.statsFamiliars']).toBe(SOTN_STATUS.statsFamiliars);
 
+            expect(table.offsets['Entity.posX.i.hi']).toBe(SOTN_ENTITY.posXHi);
+            expect(table.offsets['Entity.posY.i.hi']).toBe(SOTN_ENTITY.posYHi);
             expect(table.offsets['Entity.facingLeft']).toBe(SOTN_ENTITY.facingLeft);
             expect(table.offsets['Entity.entityId']).toBe(SOTN_ENTITY.entityId);
             expect(table.offsets['Entity.pfnUpdate']).toBe(SOTN_ENTITY.pfnUpdate);
@@ -172,12 +195,30 @@ describe('Castlevania: Symphony of the Night addresses & binary tables', () => {
             expect(table.offsets['Entity.hitPoints']).toBe(SOTN_ENTITY.hitPoints);
             expect(table.offsets['Entity.unk68']).toBe(SOTN_ENTITY.unk68);
 
+            expect(table.offsets['Tilemap.scrollX.i.hi']).toBe(SOTN_TILEMAP.scrollXHi);
+            expect(table.offsets['Tilemap.scrollY.i.hi']).toBe(SOTN_TILEMAP.scrollYHi);
             expect(table.offsets['Tilemap.hSize']).toBe(SOTN_TILEMAP.hSize);
             expect(table.offsets['Tilemap.vSize']).toBe(SOTN_TILEMAP.vSize);
             expect(table.offsets['Tilemap.left']).toBe(SOTN_TILEMAP.left);
             expect(table.offsets['Tilemap.top']).toBe(SOTN_TILEMAP.top);
             expect(table.offsets['Tilemap.right']).toBe(SOTN_TILEMAP.right);
             expect(table.offsets['Tilemap.bottom']).toBe(SOTN_TILEMAP.bottom);
+
+            /* Splat implicit D_<ADDR> symbols in game.h & src/dra/5087C.c */
+            const gameHeader = fs.readFileSync(path.join(decompDir ?? '', 'include/game.h'), 'utf8');
+            const roomEngine = fs.readFileSync(
+                path.join(decompDir ?? '', 'src/dra/5087C.c'),
+                'utf8',
+            );
+            expect(gameHeader).toContain(
+                `D_${SOTN_ADDR_MENU_ACTIVE.toString(16).toUpperCase()}`,
+            );
+            expect(gameHeader).toContain(`D_${SOTN_ADDR_MAP_OPEN.toString(16).toUpperCase()}`);
+            expect(roomEngine).toContain(
+                `D_${SOTN_ADDR_CURRENT_ROOM_LOAD_PTR.toString(16).toUpperCase()}`,
+            );
+            expect(SOTN_ADDR_PLAYER_X - 4).toBe(SOTN_ADDR_MENU_ACTIVE);
+            expect(SOTN_ADDR_STAGE_ID + 4).toBe(SOTN_ADDR_MAP_OPEN);
         },
     );
 
@@ -196,19 +237,36 @@ describe('Castlevania: Symphony of the Night addresses & binary tables', () => {
                         return new Uint8Array(buf.buffer, buf.byteOffset, n);
                     },
                 });
-                expect(disc?.buildId).toBe(SOTN_US_BUILD);
+                if (!disc) throw new Error('expected SotN US disc');
+                expect(disc.buildId).toBe(SOTN_US_BUILD);
+                /* Verify byte-identical SHA-1 match with Xeeynamo/sotn-decomp config/check.us.sha */
+                const exeSha1 = crypto
+                    .createHash('sha1')
+                    .update(disc.exe.bytes)
+                    .digest('hex');
+                expect(exeSha1).toBe('54828d4e44ea9575f2a0917ff63def42a304abff');
                 const exeView = new DataView(
-                    disc!.exe.bytes.buffer,
-                    disc!.exe.bytes.byteOffset,
-                    disc!.exe.bytes.byteLength,
+                    disc.exe.bytes.buffer,
+                    disc.exe.bytes.byteOffset,
+                    disc.exe.bytes.byteLength,
                 );
                 /* At vaddr 0x80010f14 (PS-EXE offset 0x800 + 0x0f14 = 0x1714): lui v0, 0x8004; lw .., -0x38cc(v0) -> 0x8003c734 */
                 expect(exeView.getUint32(0x1714, true)).toBe(0x3c028004);
                 expect(exeView.getUint32(0x1718, true) & 0xffff).toBe(0xc734);
 
-                const draEntry = disc!.findFile('DRA.BIN');
-                expect(draEntry).not.toBeNull();
-                const dra = disc!.readRange(draEntry!.lba, draEntry!.size);
+                const draEntry = disc.findFile('DRA.BIN');
+                if (!draEntry) throw new Error('missing DRA.BIN');
+                const dra = disc.readRange(draEntry.lba, draEntry.size);
+                const draSha1 = crypto.createHash('sha1').update(dra).digest('hex');
+                expect(draSha1).toBe('2eac5f7162e77416166c2511c787995488f01c37');
+                if (decompDir) {
+                    const checkSha = fs.readFileSync(
+                        path.join(decompDir, 'config/check.us.sha'),
+                        'utf8',
+                    );
+                    expect(checkSha).toContain(`${exeSha1}  build/us/main.exe`);
+                    expect(checkSha).toContain(`${draSha1}  build/us/DRA.BIN`);
+                }
                 const draView = new DataView(dra.buffer, dra.byteOffset, dra.byteLength);
 
                 for (const relic of SOTN_RELICS) {

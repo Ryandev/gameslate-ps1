@@ -10,6 +10,24 @@ network, no Node APIs) and gets only what the core hands it: a game's memory (`G
 state (plus `memory.log?.(...)` for session-deduplicated diagnostic lines), and the player's own files (`InputFile`s) for assets. Work through the steps in order. Don't
 skip verification: a wrong address that looks plausible is worse than no address.
 
+## Before every release
+
+1. **Review** everything since the last tag: `/review v<last>..HEAD` (`.claude/commands/review.md`;
+   without slash commands, apply each `.claude/agents/review-*.md` yourself). Fix every high
+   finding: committed game text, traced positions or table values, unknown shown as 0, an
+   untraced address.
+2. **`yarn audit:deps`**, and accept nothing without a reason and an expiry (§8).
+3. **Pins traced**: every `image` build's `sha1` is from `gameslate drive sha1` (or a run's
+   `run.json` `dataTrackSha1`), named in full in the game's README on a line saying so (§4, "Pin
+   the build"; `plugin/pin-provenance.test.ts` checks the line).
+4. **Labels match the evidence**: each build's `verification` is the run the README's
+   `## Verification` names, as the console's row in `memory-offsets.md` requires (§7); nothing
+   above `attract_only` for a console without a row.
+5. **States within the bounds** (sdk ≥0.5.3): every fixture or golden state the tests decode
+   passes `GameStateSchema`, and its JSON is at most a quarter of `STATE_LIMITS.stateJsonChars`
+   (the core refuses a poll over the limit, it never cuts one down). A state near a bound is a
+   question for the core, not a reason to trim what the player sees.
+
 ## 1. Pick the state source
 
 Decide before writing code, and write the decision in the README.
@@ -18,7 +36,7 @@ Decide before writing code, and write the decision in the README.
 |---|---|---|
 | an open-source port (Ship of Harkinian, dsda-doom) | its process memory | `offsetof` / `sizeof` from its own headers, compiled for its ABI |
 | a console game in an emulator (N64) | the emulated RAM (the core finds it; big-endian, KSEG0 `0x80…` addresses) | a decompilation built **byte-identical** to the player's ROM; else a TAS replay's snapshots against the screen (`memory-offsets.md`) |
-| a console game in an emulator (PS1) | the emulated 2 MB RAM (the core's psx platform finds it by the boot EXE's code; **little-endian**, KSEG0 `0x80…` or KSEG1 `0xA0…` addresses) | a decomp building the boot EXE byte-identical (an `offsetof` probe for `mipsel`); else leads (GameShark, RA) checked against attract-demo snapshots. The PS1 verification route is proposed, not decided (`docs/platforms.md` (in the core repo), "Proposed: verifying a PS1 address"): no PS1 address ships until it is |
+| a console game in an emulator (PS1) | the emulated 2 MB RAM (the core's psx platform finds it by the boot EXE's code; **little-endian**, KSEG0 `0x80…` or KSEG1 `0xA0…` addresses) | a decomp building the boot EXE byte-identical (an `offsetof` probe for `mipsel`); else leads (GameShark, RA) checked against a TAS replay's snapshots in BizHawk where TASVideos has a movie for the build, an attract run's where it hasn't (`memory-offsets.md`, the PS1 row) |
 | a closed PC game | its process memory | leads (LiveSplit autosplitters, RetroAchievements code notes), verified live, read by signature (`memory.scan()`) |
 | protected by anti-cheat (VAC, EAC) | **nothing** | don't: use its mods or console, or skip it |
 
@@ -1894,6 +1912,10 @@ the plugin repos) in the same change as the fix. The next game should not have t
   delta (Star Fox 64: US 1.1 = US 1.0 + 0xA190), and add a test pinning each lead plus the delta
   to the decomp's own symbol. Give the extractor each build's ROM table offset, not one
   hard-coded.
+- **A revision can move level data, not just code.** When a second build's map is built at the
+  other revision's offsets, compare its object lists, list by list, against the first build's,
+  and name every difference in the test: Star Fox 64 US 1.1 moved three of Venom 1's objects,
+  which a "same shift everywhere" check would have drawn in 1.0's places (2026-12-13).
 - **"Racing" is more than one state.** Wave Race 64 runs the race in its race state, then in five
   more after the finish line, a retire or a quit, until the results (0x29-0x2D): reading only the
   named race state dropped the final place as it was decided. Find the function that dispatches

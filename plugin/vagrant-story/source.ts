@@ -32,8 +32,6 @@ export interface VsRawActor {
     readonly y: number;
     readonly z: number;
     readonly facing: number;
-    readonly hp: number;
-    readonly maxHp: number;
 }
 
 export interface VsRaw {
@@ -277,15 +275,18 @@ function resolveMpdFromRam(
 function readEntityPos(
     memory: GameMemory,
     entityPtr: number,
-): { x: number; y: number; z: number; facing: number } | null {
-    if (!validPtr(entityPtr, VS_ENTITY.SIZE)) return null;
+): { ok: true; pos: { x: number; y: number; z: number; facing: number } | null } | { ok: false } {
+    if (!validPtr(entityPtr, VS_ENTITY.SIZE)) return { ok: true, pos: null };
     const ent = memory.read(addr(entityPtr), VS_ENTITY.SIZE);
-    if (!ent) return null;
+    if (!ent) return { ok: false };
     return {
-        x: ent.readInt16LE(VS_ENTITY.POS_X),
-        y: ent.readInt16LE(VS_ENTITY.POS_Y),
-        z: ent.readInt16LE(VS_ENTITY.POS_Z),
-        facing: ent.readUInt16LE(VS_ENTITY.FACING),
+        ok: true,
+        pos: {
+            x: ent.readInt16LE(VS_ENTITY.POS_X),
+            y: ent.readInt16LE(VS_ENTITY.POS_Y),
+            z: ent.readInt16LE(VS_ENTITY.POS_Z),
+            facing: ent.readUInt16LE(VS_ENTITY.FACING),
+        },
     };
 }
 
@@ -402,30 +403,32 @@ export function readVsRaw(memory: GameMemory): VsRaw | null {
 
             if (roomLoaded === 1 && validPtr(ashleyPtr, VS_ACTOR.SIZE)) {
                 const ashActor = memory.read(addr(ashleyPtr), VS_ACTOR.SIZE);
-                const statsPtr = ashActor?.readUInt32LE(VS_ACTOR.STATS_PTR) ?? 0;
-                if (ashActor && validPtr(statsPtr, VS_STATS.HEADER_READ_BYTES)) {
+                if (!ashActor) return null;
+                const statsPtr = ashActor.readUInt32LE(VS_ACTOR.STATS_PTR);
+                if (validPtr(statsPtr, VS_STATS.HEADER_READ_BYTES)) {
                     const st = memory.read(addr(statsPtr), VS_STATS.HEADER_READ_BYTES);
-                    if (st) {
-                        const entPtr =
-                            entityPtrs.readUInt32LE(0) || ashActor.readUInt32LE(VS_ACTOR.ENTITY_PTR);
-                        ashley = {
-                            hp: Math.max(0, st.readInt16LE(VS_STATS.CURRENT_HP)),
-                            maxHp: Math.max(1, st.readInt16LE(VS_STATS.MAX_HP)),
-                            mp: Math.max(0, st.readInt16LE(VS_STATS.CURRENT_MP)),
-                            maxMp: Math.max(0, st.readInt16LE(VS_STATS.MAX_MP)),
-                            risk: st.readUInt16LE(VS_STATS.RISK),
-                            str: st.readUInt16LE(VS_STATS.TOTAL_STR),
-                            int: st.readUInt16LE(VS_STATS.TOTAL_INT),
-                            agl: st.readUInt16LE(VS_STATS.TOTAL_AGL),
-                            weaponDrawn: (ashActor.readInt32LE(VS_ACTOR.WEAPON_DRAWN) & 1) !== 0,
-                            weaponName: decodeVsString(st.data, VS_STATS.WEAPON_NAME, 24),
-                            weaponPp: st.readUInt16LE(VS_STATS.WEAPON_CUR_PP),
-                            weaponMaxPp: st.readUInt16LE(VS_STATS.WEAPON_MAX_PP),
-                            weaponDp: st.readUInt16LE(VS_STATS.WEAPON_CUR_DP),
-                            weaponMaxDp: st.readUInt16LE(VS_STATS.WEAPON_MAX_DP),
-                            position: readEntityPos(memory, entPtr),
-                        };
-                    }
+                    if (!st) return null;
+                    const entPtr =
+                        entityPtrs.readUInt32LE(0) || ashActor.readUInt32LE(VS_ACTOR.ENTITY_PTR);
+                    const entRead = readEntityPos(memory, entPtr);
+                    if (!entRead.ok) return null;
+                    ashley = {
+                        hp: Math.max(0, st.readInt16LE(VS_STATS.CURRENT_HP)),
+                        maxHp: Math.max(1, st.readInt16LE(VS_STATS.MAX_HP)),
+                        mp: Math.max(0, st.readInt16LE(VS_STATS.CURRENT_MP)),
+                        maxMp: Math.max(0, st.readInt16LE(VS_STATS.MAX_MP)),
+                        risk: st.readUInt16LE(VS_STATS.RISK),
+                        str: st.readUInt16LE(VS_STATS.TOTAL_STR),
+                        int: st.readUInt16LE(VS_STATS.TOTAL_INT),
+                        agl: st.readUInt16LE(VS_STATS.TOTAL_AGL),
+                        weaponDrawn: (ashActor.readInt32LE(VS_ACTOR.WEAPON_DRAWN) & 1) !== 0,
+                        weaponName: decodeVsString(st.data, VS_STATS.WEAPON_NAME, 24),
+                        weaponPp: st.readUInt16LE(VS_STATS.WEAPON_CUR_PP),
+                        weaponMaxPp: st.readUInt16LE(VS_STATS.WEAPON_MAX_PP),
+                        weaponDp: st.readUInt16LE(VS_STATS.WEAPON_CUR_DP),
+                        weaponMaxDp: st.readUInt16LE(VS_STATS.WEAPON_MAX_DP),
+                        position: entRead.pos,
+                    };
                 }
             }
 
@@ -434,24 +437,29 @@ export function readVsRaw(memory: GameMemory): VsRaw | null {
                     const aPtr = actorPtrs.readUInt32LE(slot * 4);
                     if (!validPtr(aPtr, VS_ACTOR.SIZE)) continue;
                     const aBuf = memory.read(addr(aPtr), VS_ACTOR.SIZE);
-                    if (!aBuf || aBuf.readUInt8(VS_ACTOR.DEFEATED) !== 0) continue;
+                    if (!aBuf) return null;
+                    if (aBuf.readUInt8(VS_ACTOR.DEFEATED) !== 0) continue;
                     const role = aBuf.readUInt16LE(VS_ACTOR.ROLE);
                     const ePtr =
                         entityPtrs.readUInt32LE(slot * 4) || aBuf.readUInt32LE(VS_ACTOR.ENTITY_PTR);
-                    const pos = readEntityPos(memory, ePtr);
-                    if (!pos) continue;
+                    const posRead = readEntityPos(memory, ePtr);
+                    if (!posRead.ok) return null;
+                    if (!posRead.pos) continue;
                     const stPtr = aBuf.readUInt32LE(VS_ACTOR.STATS_PTR);
-                    const stBuf = validPtr(stPtr, 0x24) ? memory.read(addr(stPtr), 0x24) : null;
+                    let actorName = 'Enemy';
+                    if (validPtr(stPtr, 0x24)) {
+                        const stBuf = memory.read(addr(stPtr), 0x24);
+                        if (!stBuf) return null;
+                        actorName = decodeVsString(stBuf.data, 0, 24);
+                    }
                     actors.push({
                         slot,
                         role,
-                        name: stBuf ? decodeVsString(stBuf.data, 0, 24) : 'Enemy',
-                        x: pos.x,
-                        y: pos.y,
-                        z: pos.z,
-                        facing: pos.facing,
-                        hp: stBuf ? Math.max(0, stBuf.readInt16LE(VS_STATS.CURRENT_HP)) : 0,
-                        maxHp: stBuf ? Math.max(0, stBuf.readInt16LE(VS_STATS.MAX_HP)) : 0,
+                        name: actorName,
+                        x: posRead.pos.x,
+                        y: posRead.pos.y,
+                        z: posRead.pos.z,
+                        facing: posRead.pos.facing,
                     });
                 }
             }

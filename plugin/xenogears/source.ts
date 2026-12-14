@@ -207,7 +207,7 @@ export function classifyXgPhase(raw: XgRaw): {
     return { phase: 'in_stage', gameOver: false };
 }
 
-export function xgState(raw: XgRaw, asOf: number): GameState {
+export function xgState(raw: XgRaw, asOf: number): GameState | null {
     const { phase, gameOver } = classifyXgPhase(raw);
 
     if (phase === 'loading' || phase === 'title') {
@@ -218,7 +218,7 @@ export function xgState(raw: XgRaw, asOf: number): GameState {
             position: null,
             inventory: [],
             objectives: {},
-            flags: { gameOver: false },
+            flags: {},
             counters: {},
         };
     }
@@ -239,6 +239,10 @@ export function xgState(raw: XgRaw, asOf: number): GameState {
                 raw.savedFieldId !== XG_TITLE_FIELD_ID
               ? raw.savedFieldId
               : null;
+
+    if (!onWorldMap && activeFieldId === null && raw.activeOverlay !== XG_OVERLAY.movie) {
+        return null;
+    }
 
     const locationId = onWorldMap
         ? XG_WORLD_MAP_ID
@@ -352,20 +356,6 @@ export function xgState(raw: XgRaw, asOf: number): GameState {
     );
 
     const counters: Record<string, number> = {
-        hp: leader?.hp ?? 0,
-        maxHp: Math.max(1, leader?.maxHp ?? 1),
-        ep: leader?.ep ?? 0,
-        maxEp: Math.max(0, leader?.maxEp ?? 0),
-        level: Math.max(1, leader?.level ?? 1),
-        atk: leader?.atk ?? 0,
-        def: leader?.def ?? 0,
-        agi: leader?.agi ?? 0,
-        eth: leader?.eth ?? 0,
-        ethDef: leader?.ethDef ?? 0,
-        gearHp: leaderGear?.hp ?? 0,
-        gearMaxHp: leaderGear?.maxHp ?? 0,
-        gearFuel: leaderGear?.fuel ?? 0,
-        gearMaxFuel: leaderGear?.maxFuel ?? 0,
         gold: raw.gold,
         disc: raw.discNumber,
         storyProgress: raw.storyProgress,
@@ -377,6 +367,24 @@ export function xgState(raw: XgRaw, asOf: number): GameState {
         deathblowsLearned,
         playtimeMs: raw.playtimeMs,
     };
+    if (leader && leader.maxHp > 0) {
+        counters.hp = leader.hp;
+        counters.maxHp = leader.maxHp;
+        counters.ep = leader.ep;
+        counters.maxEp = Math.max(0, leader.maxEp);
+        counters.level = Math.max(1, leader.level);
+        counters.atk = leader.atk;
+        counters.def = leader.def;
+        counters.agi = leader.agi;
+        counters.eth = leader.eth;
+        counters.ethDef = leader.ethDef;
+    }
+    if (leaderGear && leaderGear.maxHp > 0) {
+        counters.gearHp = leaderGear.hp;
+        counters.gearMaxHp = leaderGear.maxHp;
+        counters.gearFuel = leaderGear.fuel;
+        counters.gearMaxFuel = leaderGear.maxFuel;
+    }
 
     const flags: Record<string, boolean> = {
         gameOver,

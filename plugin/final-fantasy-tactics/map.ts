@@ -262,12 +262,13 @@ export function buildFftIvaliceWorldMap(graph: FftIvaliceWorldGraph): {
     const landmarks: MapLandmark[] = [];
     for (const spec of FFT_WORLD_NODES) {
         const pt = nodeById.get(spec.nodeId);
-        const wx = pt ? pt.x : spec.worldX;
-        const wy = pt ? pt.y : spec.worldY;
+        if (!pt) {
+            throw new Error(`WORLD/WLDCORE.BIN missing coordinates for node ${spec.nodeId}`);
+        }
         const base = {
             id: `wld_${spec.id}`,
             label: spec.name,
-            world: fftWorldCoordsToVec3(wx, wy),
+            world: fftWorldCoordsToVec3(pt.x, pt.y),
         };
         if (spec.kind === 'castle') {
             landmarks.push({ ...base, kind: 'poi', category: PIN_CATEGORIES.castles });

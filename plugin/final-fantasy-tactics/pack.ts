@@ -538,21 +538,43 @@ function buildFftStatusStrip(state: GameState): StatusStripView | null {
     if (state.locationId === 'menus') return null;
     const c = state.counters ?? {};
     const inBattle = Boolean(state.flags.inTacticalBattle) || c.hp !== undefined;
-    const right = state.flags.onWorldMap
-        ? `Ch.${c.chapter ?? 1} · Stones ${c.zodiacStones ?? 0}/13`
-        : `Foes ${c.enemiesRemaining ?? 0} · Ch.${c.chapter ?? 1}`;
-    const detail = inBattle
-        ? `Lv ${c.ramzaLevel ?? '?'} · HP ${c.hp ?? '?'}/${c.maxHp ?? '?'} · CT ${c.ct ?? 0}`
-        : `Ramza Lv ${c.ramzaLevel ?? '?'} · Squad ${c.partySize ?? 1} · ${c.gil ?? 0} Gil`;
-    const detailShort = inBattle
-        ? `HP ${c.hp ?? '?'} · CT ${c.ct ?? 0}`
-        : `Lv ${c.ramzaLevel ?? '?'} · Ch.${c.chapter ?? 1}`;
+
+    const rightParts: string[] = [];
+    if (state.flags.onWorldMap) {
+        if (c.chapter !== undefined) rightParts.push(`Ch.${c.chapter}`);
+        if (c.zodiacStones !== undefined) rightParts.push(`Stones ${c.zodiacStones}/13`);
+    } else {
+        if (c.enemiesRemaining !== undefined) rightParts.push(`Foes ${c.enemiesRemaining}`);
+        if (c.chapter !== undefined) rightParts.push(`Ch.${c.chapter}`);
+    }
+
+    const detailParts: string[] = [];
+    const shortParts: string[] = [];
+    if (inBattle) {
+        if (c.ramzaLevel !== undefined) detailParts.push(`Lv ${c.ramzaLevel}`);
+        if (c.hp !== undefined && c.maxHp !== undefined) {
+            detailParts.push(`HP ${c.hp}/${c.maxHp}`);
+            shortParts.push(`HP ${c.hp}`);
+        }
+        if (c.ct !== undefined) {
+            detailParts.push(`CT ${c.ct}`);
+            shortParts.push(`CT ${c.ct}`);
+        }
+    } else {
+        if (c.ramzaLevel !== undefined) {
+            detailParts.push(`Ramza Lv ${c.ramzaLevel}`);
+            shortParts.push(`Lv ${c.ramzaLevel}`);
+        }
+        if (c.partySize !== undefined) detailParts.push(`Squad ${c.partySize}`);
+        if (c.gil !== undefined) detailParts.push(`${c.gil} Gil`);
+        if (c.chapter !== undefined) shortParts.push(`Ch.${c.chapter}`);
+    }
 
     return {
         label: fftLocationName(state.locationId),
-        detail,
-        detailShort,
-        right,
+        ...(detailParts.length > 0 ? { detail: detailParts.join(' · ') } : {}),
+        ...(shortParts.length > 0 ? { detailShort: shortParts.join(' · ') } : {}),
+        ...(rightParts.length > 0 ? { right: rightParts.join(' · ') } : {}),
         tone:
             c.hp !== undefined && c.maxHp !== undefined && c.maxHp > 0 && c.hp * 4 <= c.maxHp
                 ? 'warning'
@@ -591,20 +613,70 @@ export const fftPack: GamePack = {
         const heldArms = FFT_LEGENDARY_ARMS.filter(a => state.inventory?.includes(a.id)).map(
             a => a.label,
         );
+        const battleCountNote =
+            c.alliesDeployed !== undefined && c.enemiesRemaining !== undefined
+                ? ` (${c.alliesDeployed} allies vs ${c.enemiesRemaining} hostiles)`
+                : '';
         const mode = state.flags.onWorldMap
             ? 'on the Ivalice World Map'
             : state.flags.inTacticalBattle
-              ? `in tactical combat at ${fftLocationName(state.locationId)} (${c.alliesDeployed ?? 0} allies vs ${c.enemiesRemaining ?? 0} hostiles)`
+              ? `in tactical combat at ${fftLocationName(state.locationId)}${battleCountNote}`
               : `at ${fftLocationName(state.locationId)}`;
 
-        return [
-            `Chapter ${c.chapter ?? 1} (story step ${c.storyProgress ?? 0}), ${mode}`,
-            c.hp !== undefined
-                ? `Leader Lv ${c.ramzaLevel ?? '?'}, HP ${c.hp}/${c.maxHp ?? '?'}, MP ${c.mp ?? 0}/${c.maxMp ?? '?'}, CT ${c.ct ?? 0}, Brave ${c.ramzaBrave ?? '?'}, Faith ${c.ramzaFaith ?? '?'}, PA ${c.pa ?? '?'}, MA ${c.ma ?? '?'}, Speed ${c.speed ?? '?'}`
-                : `Ramza Lv ${c.ramzaLevel ?? '?'} (EXP ${c.ramzaExp ?? 0}), Brave ${c.ramzaBrave ?? '?'}, Faith ${c.ramzaFaith ?? '?'}, ${c.unlockedJobs ?? 2}/20 Jobs unlocked, ${c.partySize ?? 1} roster members, ${c.gil ?? 0} Gil`,
-            `${c.zodiacStones ?? 0}/13 Zodiac Stones, ${c.scripturesAndNovels ?? 0}/5 Scriptures & Sound Novels, ${c.rareTreasures ?? 0}/27 Proposition Treasures, ${c.unexploredLands ?? 0}/16 Unexplored Lands`,
-            ...(heldStones.length > 0 ? [`Zodiac Stones held: ${heldStones.join(', ')}`] : []),
-            ...(heldArms.length > 0 ? [`Legendary Arms owned: ${heldArms.join(', ')}`] : []),
-        ];
+        const lines: string[] = [];
+        const headerParts: string[] = [];
+        if (c.chapter !== undefined) {
+            const stepNote =
+                c.storyProgress !== undefined ? ` (story step ${c.storyProgress})` : '';
+            headerParts.push(`Chapter ${c.chapter}${stepNote}`);
+        }
+        headerParts.push(mode);
+        lines.push(headerParts.join(', '));
+
+        if (c.hp !== undefined && c.maxHp !== undefined) {
+            const battleStats = [`HP ${c.hp}/${c.maxHp}`];
+            if (c.ramzaLevel !== undefined) battleStats.unshift(`Leader Lv ${c.ramzaLevel}`);
+            if (c.mp !== undefined && c.maxMp !== undefined) {
+                battleStats.push(`MP ${c.mp}/${c.maxMp}`);
+            }
+            if (c.ct !== undefined) battleStats.push(`CT ${c.ct}`);
+            if (c.ramzaBrave !== undefined) battleStats.push(`Brave ${c.ramzaBrave}`);
+            if (c.ramzaFaith !== undefined) battleStats.push(`Faith ${c.ramzaFaith}`);
+            if (c.pa !== undefined) battleStats.push(`PA ${c.pa}`);
+            if (c.ma !== undefined) battleStats.push(`MA ${c.ma}`);
+            if (c.speed !== undefined) battleStats.push(`Speed ${c.speed}`);
+            lines.push(battleStats.join(', '));
+        } else {
+            const companyParts: string[] = [];
+            if (c.ramzaLevel !== undefined) {
+                const expNote = c.ramzaExp !== undefined ? ` (EXP ${c.ramzaExp})` : '';
+                companyParts.push(`Ramza Lv ${c.ramzaLevel}${expNote}`);
+            }
+            if (c.ramzaBrave !== undefined) companyParts.push(`Brave ${c.ramzaBrave}`);
+            if (c.ramzaFaith !== undefined) companyParts.push(`Faith ${c.ramzaFaith}`);
+            if (c.unlockedJobs !== undefined) {
+                companyParts.push(`${c.unlockedJobs}/20 Jobs unlocked`);
+            }
+            if (c.partySize !== undefined) companyParts.push(`${c.partySize} roster members`);
+            if (c.gil !== undefined) companyParts.push(`${c.gil} Gil`);
+            if (companyParts.length > 0) lines.push(companyParts.join(', '));
+        }
+
+        const tallyParts: string[] = [];
+        if (c.zodiacStones !== undefined) tallyParts.push(`${c.zodiacStones}/13 Zodiac Stones`);
+        if (c.scripturesAndNovels !== undefined) {
+            tallyParts.push(`${c.scripturesAndNovels}/5 Scriptures & Sound Novels`);
+        }
+        if (c.rareTreasures !== undefined) {
+            tallyParts.push(`${c.rareTreasures}/27 Proposition Treasures`);
+        }
+        if (c.unexploredLands !== undefined) {
+            tallyParts.push(`${c.unexploredLands}/16 Unexplored Lands`);
+        }
+        if (tallyParts.length > 0) lines.push(tallyParts.join(', '));
+
+        if (heldStones.length > 0) lines.push(`Zodiac Stones held: ${heldStones.join(', ')}`);
+        if (heldArms.length > 0) lines.push(`Legendary Arms owned: ${heldArms.join(', ')}`);
+        return lines;
     },
 };

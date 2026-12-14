@@ -7,13 +7,14 @@ import {
     type MapLandmark,
 } from '@gameslate/sdk';
 import { PADDING, VIEW_WIDTH, type Vec3 } from '../topdown.js';
-import { SOTN_MILESTONES, SOTN_RELICS } from './items.js';
+import { SOTN_RELICS } from './items.js';
 import { PIN_CATEGORIES } from './pin-categories.js';
 import {
     SOTN_CELL_PX,
     type SotnCastleBlueprintCell,
     type SotnMergedSpan,
     type SotnParsedZone,
+    type SotnRelicPlacement,
 } from './stage.js';
 
 /*
@@ -153,6 +154,7 @@ function padLandmarks(
 export function buildSotnCastleOverview(
     cells: readonly SotnCastleBlueprintCell[],
     inverted: boolean,
+    relicPlacements: readonly SotnRelicPlacement[] = [],
 ): {
     id: string;
     name: string;
@@ -214,41 +216,19 @@ export function buildSotnCastleOverview(
         if (!cell.openRight) wallSegments.push(seg(x1, y0, x1, y1));
     }
 
+    const exactByRelic = new Map(relicPlacements.map(r => [r.relicIndex, r]));
     for (const relic of SOTN_RELICS) {
         if (relic.group === 'extra') continue;
-        const isInvRelic =
-            relic.group === 'vlad' ||
-            relic.id === 'relic_force_of_echo' ||
-            relic.id === 'relic_gas_cloud';
-        if (isInvRelic !== inverted) continue;
+        const exact = exactByRelic.get(relic.relicIndex);
+        if (!exact) continue;
         landmarks.push({
             id: `ov_${relic.id}`,
             label: `Relic: ${relic.label}`,
-            world: sotnCellCenterToWorld(relic.mapCell[0], relic.mapCell[1]),
+            world: sotnCastlePxToWorld(exact.castleX, exact.castleY),
             kind: 'poi',
             category: PIN_CATEGORIES.relics,
             collectedBy: { has: relic.id },
             context: `${relic.summary} ${relic.where}`,
-        });
-    }
-
-    for (const ms of SOTN_MILESTONES) {
-        if (!ms.mapCell) continue;
-        const isInvMs =
-            ms.locationId.startsWith('reverse-') ||
-            ms.locationId === 'anti-chapel' ||
-            ms.locationId === 'death-wings-lair' ||
-            ms.locationId === 'cave' ||
-            ms.locationId === 'floating-catacombs' ||
-            ms.locationId === 'necromancy-laboratory';
-        if (isInvMs !== inverted) continue;
-        landmarks.push({
-            id: `ov_${ms.id}`,
-            label: ms.title,
-            world: sotnCellCenterToWorld(ms.mapCell[0], ms.mapCell[1]),
-            kind: 'objective',
-            category: PIN_CATEGORIES.bosses,
-            collectedBy: { flag: ms.flagId },
         });
     }
 
@@ -359,34 +339,20 @@ export function buildSotnZoneMap(
         });
     });
 
-    /* Relic pins: exact `LayoutEntity` coordinates when present in `objLayoutHorizontal`, else `mapCell` */
+    /* Relic pins: placed strictly from on-disc `objLayoutHorizontal` `LayoutEntity` coordinates */
     const exactByRelic = new Map(zone.relics.map(r => [r.relicIndex, r]));
     for (const relic of SOTN_RELICS) {
         if (relic.group === 'extra' || relic.locationId !== zone.spec.id) continue;
         const exact = exactByRelic.get(relic.relicIndex);
-        const world = exact
-            ? sotnCastlePxToWorld(exact.castleX, exact.castleY)
-            : sotnCellCenterToWorld(relic.mapCell[0], relic.mapCell[1]);
+        if (!exact) continue;
         landmarks.push({
             id: `pin_${relic.id}`,
             label: `Relic: ${relic.label}`,
-            world,
+            world: sotnCastlePxToWorld(exact.castleX, exact.castleY),
             kind: 'poi',
             category: PIN_CATEGORIES.relics,
             collectedBy: { has: relic.id },
             context: `${relic.summary} ${relic.where}`,
-        });
-    }
-
-    for (const ms of SOTN_MILESTONES) {
-        if (ms.locationId !== zone.spec.id || !ms.mapCell) continue;
-        landmarks.push({
-            id: `pin_${ms.id}`,
-            label: ms.title,
-            world: sotnCellCenterToWorld(ms.mapCell[0], ms.mapCell[1]),
-            kind: 'objective',
-            category: PIN_CATEGORIES.bosses,
-            collectedBy: { flag: ms.flagId },
         });
     }
 

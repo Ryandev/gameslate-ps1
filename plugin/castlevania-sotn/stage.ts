@@ -78,10 +78,6 @@ export interface SotnCastleBlueprintCell {
     readonly openRight: boolean;
 }
 
-/* 6 ceiling-water cells in Reverse Caverns that are playable in Inverted Castle despite 0 in F_MAP */
-const INVERTED_EXTRA_WATER_CELLS: ReadonlyArray<readonly [number, number]> = [
-];
-
 function fmapPixel(fmap: Uint8Array, px: number, py: number): number {
     if (px < 0 || px >= 256 || py < 0 || py >= 256) return 0;
     const b = fmap[py * FMAP_ROW_BYTES + (px >>> 1)] ?? 0;
@@ -91,13 +87,12 @@ function fmapPixel(fmap: Uint8Array, px: number, py: number): number {
 export function parseSotnCastleBlueprint(
     fmap: Uint8Array,
     inverted: boolean,
+    extraRoomCells: ReadonlyArray<{ readonly tileX: number; readonly tileY: number }> = [],
 ): SotnCastleBlueprintCell[] {
     if (fmap.length < FMAP_SIZE_BYTES) {
         throw new Error(`F_MAP.BIN truncated (${fmap.length} < ${FMAP_SIZE_BYTES})`);
     }
-    const extraSet = new Set(
-        inverted ? INVERTED_EXTRA_WATER_CELLS.map(([x, y]) => `${x},${y}`) : [],
-    );
+    const extraSet = new Set(extraRoomCells.map(c => `${c.tileX},${c.tileY}`));
     const cells: SotnCastleBlueprintCell[] = [];
 
     for (let ty = 0; ty < 64; ty++) {
@@ -128,9 +123,9 @@ export function parseSotnCastleBlueprint(
     return cells;
 }
 
-type TileClass = 0 | 1 | 2 | 3 | 4; // 0=air, 1=solid/slope, 2=one-way platform, 3=water, 4=spike/grate
+export type SotnTileClass = 0 | 1 | 2 | 3 | 4; // 0=air, 1=solid/slope, 2=one-way platform, 3=water, 4=spike/grate
 
-function classifyCollisionByte(colType: number): TileClass {
+export function classifyCollisionByte(colType: number): SotnTileClass {
     if ((colType & 0x80) === 0) {
         return (colType & 0x03) !== 0 ? 1 : 0;
     }
@@ -152,6 +147,7 @@ function readTeleportDestStage(draView: DataView, teleIdx: number, inverted: boo
 
 function parseStageBinaryInto(
     spec: SotnZoneSpec,
+    stagePath: string,
     buf: Uint8Array,
     draView: DataView,
     seenRoomKeys: Set<string>,
@@ -159,7 +155,9 @@ function parseStageBinaryInto(
     exitsOut: SotnZoneExit[],
     relicsOut: SotnRelicPlacement[],
 ): void {
-    if (buf.length < 0x2c) return;
+    if (buf.length < 0x2c) {
+        throw new Error(`${stagePath} truncated (${buf.length} < 0x2c)`);
+    }
     const view = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
     const toOff = (ptr: number): number => ptr - SOTN_STAGE_OVERLAY_ADDR;
 
@@ -167,7 +165,7 @@ function parseStageBinaryInto(
     const objHorizOff = toOff(view.getUint32(0x1c, true));
     const tileLayersOff = toOff(view.getUint32(0x20, true));
     if (roomsOff < 0 || roomsOff >= buf.length || tileLayersOff < 0 || tileLayersOff >= buf.length) {
-        return;
+        throw new Error(`${stagePath} invalid overlay header pointers`);
     }
 
     const seenExitKeys = new Set(exitsOut.map(e => `${e.destZoneId}:${e.castleX},${e.castleY}`));
@@ -274,7 +272,7 @@ function parseStageBinaryInto(
                     const roomTilesH = Math.min(tileH - subOffTilesY, (bottom - top + 1) * 16);
 
                     for (let ty = 0; ty < roomTilesH; ty++) {
-                        let runKind: TileClass = 0;
+                        let runKind: SotnTileClass = 0;
                         let runStart = 0;
                         const flush = (endTx: number) => {
                             if (runKind === 0 || endTx <= runStart) return;
@@ -372,7 +370,7 @@ export function parseSotnZone(
             throw new Error(`${path} missing on Castlevania: Symphony of the Night disc`);
         }
         const buf = disc.readRange(entry.lba, entry.size);
-        parseStageBinaryInto(spec, buf, draView, seenRoomKeys, rooms, exits, relics);
+        parseStageBinaryInto(spec, path, buf, draView, seenRoomKeys, rooms, exits, relics);
     }
 
     if (rooms.length === 0) {

@@ -198,7 +198,7 @@ export const vsPack: GamePack = {
         return [
             `in ${vsLocationName(state.locationId)} (room ${state.position?.roomId ?? '?'}, ${state.flags.battleMode ? 'weapon drawn' : 'weapon sheathed'})`,
             `HP ${c.hp ?? '?'}/${c.maxHp ?? '?'}, MP ${c.mp ?? '?'}/${c.maxMp ?? '?'}, RISK ${c.risk ?? '?'}/100, STR ${c.str ?? '?'}, INT ${c.int ?? '?'}, AGL ${c.agl ?? '?'}`,
-            `weapon DP ${c.weaponDp ?? '?'}/${c.weaponMaxDp ?? '?'}, PP ${c.weaponPp ?? '?'}/${c.weaponMaxPp ?? '?'}, ${c.spellsLearned ?? 0} spells / ${c.breakArtsLearned ?? 0} break arts / ${c.battleAbilitiesLearned ?? 0} chain-defense arts learned, ${beaten}/${VS_BOSS_MISSIONS.length} tracked bosses defeated, ${c.roomsVisited ?? 0}/409 rooms visited`,
+            `weapon DP ${c.weaponDp ?? '?'}/${c.weaponMaxDp ?? '?'}, PP ${c.weaponPp ?? '?'}/${c.weaponMaxPp ?? '?'}, ${c.spellsLearned ?? '?'} spells / ${c.breakArtsLearned ?? '?'} break arts / ${c.battleAbilitiesLearned ?? '?'} chain-defense arts learned, ${beaten}/${VS_BOSS_MISSIONS.length} tracked bosses defeated, ${c.roomsVisited ?? '?'}/409 rooms visited`,
             ...(heldKeys.length > 0 ? [`keys: ${heldKeys.join(', ')}`] : []),
             ...(heldSigils.length > 0 ? [`sigils: ${heldSigils.join(', ')}`] : []),
         ];

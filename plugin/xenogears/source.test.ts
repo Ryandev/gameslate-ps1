@@ -23,7 +23,7 @@ const SCRIPT_ARRAY_ADDR = 0x80114000;
 
 function writeBytes(psx: ReturnType<typeof consolePsx>, baseAddr: number, bytes: Uint8Array): void {
     for (let i = 0; i < bytes.byteLength; i++) {
-        psx.write(baseAddr + i, 1, bytes[i]!);
+        psx.write(baseAddr + i, 1, bytes[i] ?? 0);
     }
 }
 
@@ -458,17 +458,19 @@ describe('xenogears PS1 live RAM source and pack views', () => {
                             return n === length ? b : b.subarray(0, n);
                         },
                     });
-                    const xgFs = openXgDiscFs(disc!);
-                    const room14 = parseXgFieldRoom(
-                        14,
-                        xgFs.readFile(XG_DISC_DIRS.field, 184 + 14 * 2)!,
-                    )!;
+                    if (!disc) throw new Error('failed to open XG_CD1_ROM');
+                    const xgFs = openXgDiscFs(disc);
+                    const room14Bytes = xgFs.readFile(XG_DISC_DIRS.field, 184 + 14 * 2);
+                    if (!room14Bytes) throw new Error('missing Field 14 archive');
+                    const room14 = parseXgFieldRoom(14, room14Bytes);
+                    if (!room14) throw new Error('failed to parse Field 14 walkmesh');
                     const pointInRoom14 = (px: number, pz: number): boolean =>
                         room14.triangles.some(tri => {
                             if (!tri.walkable) return false;
-                            const a = room14.vertices[tri.v0]!;
-                            const b = room14.vertices[tri.v1]!;
-                            const c = room14.vertices[tri.v2]!;
+                            const a = room14.vertices[tri.v0];
+                            const b = room14.vertices[tri.v1];
+                            const c = room14.vertices[tri.v2];
+                            if (!a || !b || !c) return false;
                             const cross = (
                                 ax: number,
                                 az: number,
@@ -486,8 +488,9 @@ describe('xenogears PS1 live RAM source and pack views', () => {
                             return !(hasNeg && hasPos);
                         });
                     for (const st of [s25450, s25580, s25680, s25950]) {
+                        if (!st.position) throw new Error('expected Field 14 position');
                         expect(
-                            pointInRoom14(st.position!.x, st.position!.z),
+                            pointInRoom14(st.position.x, st.position.z),
                             `pos ${JSON.stringify(st.position)} on Field 14 walkmesh`,
                         ).toBe(true);
                     }

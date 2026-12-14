@@ -52,11 +52,13 @@ function seedCtFieldConsole() {
 
     /* Gold (`54,321 G`) and custom names (`Crono`, `Marle`, `Lucca`, ..., `Epoch`) */
     const cronoBytes = encodeCtWramName('Crono');
-    for (let i = 0; i < 5; i++) psx.write(CT_RAM.customNamesBase + i, 1, cronoBytes[i]!);
+    for (let i = 0; i < 5; i++) psx.write(CT_RAM.customNamesBase + i, 1, cronoBytes[i] ?? 0xff);
     const marleBytes = encodeCtWramName('Marle');
-    for (let i = 0; i < 5; i++) psx.write(CT_RAM.customNamesBase + 6 + i, 1, marleBytes[i]!);
+    for (let i = 0; i < 5; i++) psx.write(CT_RAM.customNamesBase + 6 + i, 1, marleBytes[i] ?? 0xff);
     const epochBytes = encodeCtWramName('Wings');
-    for (let i = 0; i < 5; i++) psx.write(CT_RAM.customNamesBase + 7 * 6 + i, 1, epochBytes[i]!);
+    for (let i = 0; i < 5; i++) {
+        psx.write(CT_RAM.customNamesBase + 7 * 6 + i, 1, epochBytes[i] ?? 0xff);
+    }
     psx.write(CT_RAM.goldU24, 2, 54321 & 0xffff);
     psx.write(CT_RAM.goldU24 + 2, 1, (54321 >>> 16) & 0xff);
 
@@ -217,7 +219,8 @@ describe('chrono-trigger PS1 live RAM source and pack views', () => {
 
         /* Pack views & catalogue check: warning status strip (120/780 <= 25%), describeState, chest auto-hide */
         expect(checkCatalogue(ctPack.catalogue)).toEqual([]);
-        const views = packViewsFor(ctPack, state!);
+        if (!state) throw new Error('expected state');
+        const views = packViewsFor(ctPack, state);
         expect(views.statusStrip).toMatchObject({
             label: "Crono's House",
             tone: 'warning',
@@ -227,8 +230,18 @@ describe('chrono-trigger PS1 live RAM source and pack views', () => {
         expect(views.facts.join('\n')).toContain("exploring Crono's House");
         expect(views.facts.join('\n')).toContain('Rainbow');
         expect(views.facts.join('\n')).toContain('Blue Rock');
-        expect(evaluate({ bit: { set: 'chests', index: 0, mask: 1 } }, state!)).toBe('met');
-        expect(evaluate({ bit: { set: 'chests', index: 0, mask: 4 } }, state!)).toBe('unmet');
+        expect(evaluate({ bit: { set: 'chests', index: 0, mask: 1 } }, state)).toBe('met');
+        expect(evaluate({ bit: { set: 'chests', index: 0, mask: 4 } }, state)).toBe('unmet');
+
+        /* Fail-loud check: empty counters must never invent 0 HP, Lv 1, or 0 G */
+        const emptyViews = packViewsFor(ctPack, { ...state, counters: {} });
+        expect(emptyViews.statusStrip).toEqual({
+            label: "Crono's House",
+            tone: 'normal',
+        });
+        expect(emptyViews.facts).not.toEqual(
+            expect.arrayContaining([expect.stringMatching(/HP 0|0 G|Lv 1|Chests 0/)]),
+        );
     });
 
     it('decodes Era Overworld coordinates, parked Epoch Time Machine dot, and all 8 endgame quest flags', () => {
@@ -381,15 +394,15 @@ describe('chrono-trigger PS1 live RAM source and pack views', () => {
 
     const snapshotsDir = process.env.CT_SNAPSHOTS;
     it.runIf(Boolean(snapshotsDir))(
-        'decodes real BizHawk 2.10 New Game snapshots across boot, Pendulum Title, 1000 A.D. Overworld, Crono Bedroom/House 1F, Party Menu, and poked HUD state',
+        'decodes real BizHawk 2.10 New Game snapshots across boot, Pendulum Title, 1000 A.D. Overworld, Crono Bedroom/House 1F, and screen-verified Party & ITEM Menus',
         () => {
             const loadFrame = (frame: string) => {
                 const psx = consolePsx(CT_US_BUILD);
                 psx.ram.set(fs.readFileSync(path.join(snapshotsDir ?? '', frame, 'ram.bin')));
-                const state = ctSource.createSession(psx.memory)?.poll();
-                expect(state, `frame ${frame}`).not.toBeNull();
+                const state = ctSource.createSession(psx.memory)?.poll() ?? null;
+                if (!state) throw new Error(`expected state at frame ${frame}`);
                 expect(GameStateSchema.safeParse(state).success, `schema ${frame}`).toBe(true);
-                return state!;
+                return state;
             };
 
             const frames = fs
@@ -402,17 +415,19 @@ describe('chrono-trigger PS1 live RAM source and pack views', () => {
             }
 
             /* 1. SCPH-5501 BIOS & SLUS_013.63 pre-overlay boot -> loading */
-            expect(loadFrame('000121')).toMatchObject({ phase: 'loading', locationId: 'menus' });
-            expect(loadFrame('001200')).toMatchObject({ phase: 'loading', locationId: 'menus' });
+            expect(loadFrame('000031')).toMatchObject({ phase: 'loading', locationId: 'menus', flags: {} });
+            expect(loadFrame('000121')).toMatchObject({ phase: 'loading', locationId: 'menus', flags: {} });
+            expect(loadFrame('000500')).toMatchObject({ phase: 'loading', locationId: 'menus', flags: {} });
 
             /* 2. Opening FMV (MOVIE.BIN), Pendulum Title (MINIGAME.BIN), File Select (MC_READ.BIN), Name Entry (MENU.BIN mapId=0) -> title */
-            expect(loadFrame('001950')).toMatchObject({ phase: 'title', locationId: 'menus' });
-            expect(loadFrame('002121')).toMatchObject({ phase: 'title', locationId: 'menus' });
-            expect(loadFrame('002950')).toMatchObject({ phase: 'title', locationId: 'menus' });
-            expect(loadFrame('004250')).toMatchObject({ phase: 'title', locationId: 'menus' });
+            expect(loadFrame('002001')).toMatchObject({ phase: 'title', locationId: 'menus', flags: {} });
+            expect(loadFrame('002121')).toMatchObject({ phase: 'title', locationId: 'menus', flags: {} });
+            expect(loadFrame('002400')).toMatchObject({ phase: 'title', locationId: 'menus', flags: {} });
+            expect(loadFrame('003200')).toMatchObject({ phase: 'title', locationId: 'menus', flags: {} });
+            expect(loadFrame('004311')).toMatchObject({ phase: 'title', locationId: 'menus', flags: {} });
 
             /* 3. 1000 A.D. Overworld (KAZ.BIN, mapId 0x1F0) */
-            const ow = loadFrame('005400');
+            const ow = loadFrame('005900');
             expect(ow).toMatchObject({
                 phase: 'in_stage',
                 locationId: '1000-ad',
@@ -422,20 +437,20 @@ describe('chrono-trigger PS1 live RAM source and pack views', () => {
             });
             expect(ow.inventory).toContain('char_crono');
 
-            /* 4. Crono's Bedroom (KOK.BIN, mapId 0x002): 3 cardinal headings as Crono walks to the stairs */
+            /* 4. Crono's Bedroom (KOK.BIN, mapId 0x002): walking to the stairs */
             expect(loadFrame('011120')).toMatchObject({
                 phase: 'in_stage',
                 locationId: 'cronos-house',
                 position: { x: 0, y: 0, z: 0, headingDeg: 180, roomId: 2 },
                 counters: { hp: 70, maxHp: 70, level: 1, gold: 400, chestsOpened: 0 },
             });
-            expect(loadFrame('011190').position).toMatchObject({
+            expect(loadFrame('011189').position).toMatchObject({
                 x: 0,
                 z: 0,
                 headingDeg: 270,
                 roomId: 2,
             });
-            expect(loadFrame('011250').position).toMatchObject({
+            expect(loadFrame('011220').position).toMatchObject({
                 x: 0,
                 z: 0,
                 headingDeg: 180,
@@ -459,7 +474,7 @@ describe('chrono-trigger PS1 live RAM source and pack views', () => {
             expect((house1F.npcs ?? []).length).toBeGreaterThanOrEqual(1);
             expect(house1F.counters?.playtimeMs).toBeGreaterThan(90_000);
 
-            /* 6. Poked HUD state (12560 in_stage & 12950 MENU.BIN paused) */
+            /* 6. Screen-verified Party Menu (`013350/screen.png`: Crono LV 1, HP 55/70, MP 8/8, SPD 13, MGC 5, STAM 8, M DEF 2, TIME 00:02, 7777G) & ITEM Menu (`013800/screen.png`: Pendant, C. Trigger, Gold Rock) */
             const pokedField = loadFrame('012560');
             expect(pokedField).toMatchObject({
                 phase: 'in_stage',
@@ -467,14 +482,47 @@ describe('chrono-trigger PS1 live RAM source and pack views', () => {
                 counters: {
                     hp: 55,
                     maxHp: 70,
+                    mp: 8,
+                    maxMp: 8,
                     gold: 7777,
-                    silverPoints: 120,
-                    chestsOpened: 1,
                     keyItemsHeld: 2,
                     rocksHeld: 1,
                 },
             });
-            expect(pokedField.inventory).toEqual(
+
+            const pausedPartyMenu = loadFrame('013350');
+            expect(pausedPartyMenu).toMatchObject({
+                phase: 'paused',
+                locationId: 'cronos-house',
+                position: { x: 0, y: 0, z: 0, headingDeg: 90, roomId: 1 },
+                counters: {
+                    level: 1,
+                    hp: 55,
+                    maxHp: 70,
+                    mp: 8,
+                    maxMp: 8,
+                    spd: 13,
+                    mag: 5,
+                    sta: 8,
+                    mdef: 2,
+                    gold: 7777,
+                },
+            });
+            expect(Math.floor((pausedPartyMenu.counters?.playtimeMs ?? 0) / 60_000)).toBe(2);
+
+            const pausedItemMenu = loadFrame('013800');
+            expect(pausedItemMenu).toMatchObject({
+                phase: 'paused',
+                locationId: 'cronos-house',
+                counters: {
+                    hp: 55,
+                    maxHp: 70,
+                    gold: 7777,
+                    keyItemsHeld: 2,
+                    rocksHeld: 1,
+                },
+            });
+            expect(pausedItemMenu.inventory).toEqual(
                 expect.arrayContaining([
                     'char_crono',
                     'item_pendant',
@@ -482,21 +530,6 @@ describe('chrono-trigger PS1 live RAM source and pack views', () => {
                     'rock_gold',
                 ]),
             );
-            expect(evaluate({ bit: { set: 'chests', index: 0, mask: 1 } }, pokedField)).toBe('met');
-
-            const pausedMenu = loadFrame('012950');
-            expect(pausedMenu).toMatchObject({
-                phase: 'paused',
-                locationId: 'cronos-house',
-                position: { x: 0, y: 0, z: 0, headingDeg: 90, roomId: 1 },
-                counters: {
-                    hp: 55,
-                    maxHp: 70,
-                    gold: 7777,
-                    silverPoints: 120,
-                    chestsOpened: 1,
-                },
-            });
         },
         30_000,
     );

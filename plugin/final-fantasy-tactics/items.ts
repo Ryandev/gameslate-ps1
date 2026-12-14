@@ -486,22 +486,6 @@ export const FFT_JOB_NAMES: Readonly<Record<number, string>> = {
     151: 'Serpentarius',
 };
 
-export const FFT_ZODIAC_SIGNS: readonly string[] = [
-    'Aries',
-    'Taurus',
-    'Gemini',
-    'Cancer',
-    'Leo',
-    'Virgo',
-    'Libra',
-    'Scorpio',
-    'Sagittarius',
-    'Capricorn',
-    'Aquarius',
-    'Pisces',
-    'Serpentarius',
-];
-
 export interface FftStoryMilestone {
     readonly id: string;
     readonly title: string;

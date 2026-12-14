@@ -25,7 +25,7 @@ map:
   pins:
     exits: true
     collectiblesOrItems: true
-    objectives: true
+    objectives: false
     pointsOfInterest: true
     autoHideCollected: true
     customNotes: true
@@ -54,8 +54,8 @@ panels:
 
 ## Builds & Asset Extraction
 
-- **Supported Build (`SLUS-00067.f9c90ea5`)**: North American PlayStation release (`SLUS_000.67;1`, 563,200 bytes, SHA-1 `54828d4e…`), verified against TASVideos publication `6684M` (`despoa,forgonemoos-castlevaniasotn-richter_allbosses.bk2`) on BizHawk 2.10 (`Nymashock`, `SCPH-5501` BIOS) (`verification: tas_verified`).
-  - Decomp search (`2026-12-12`): found `Xeeynamo/sotn-decomp` (`AGPL-3.0`); zero code was copied or ported, and only uncopyrightable PS1 RAM symbol addresses, struct `offsetof`/`sizeof` layouts (`tools/sotn-addresses.json` `clang-18` probe), and retail binary formats were checked.
+- **Supported Build (`SLUS-00067.f9c90ea5`)**: North American PlayStation release (`SLUS_000.67;1` boot executable, 563,200 bytes, EXE SHA-1 `54828d4e44ea9575f2a0917ff63def42a304abff`), with data-track SHA-1 `f967119e006695a59a6442237f9fc7c7811cf7bf` from `gameslate drive sha1` (`2026-12-13`), verified against TASVideos publication `6684M` (`despoa,forgonemoos-castlevaniasotn-richter_allbosses.bk2`) on BizHawk 2.10 (`Nymashock`, `SCPH-5501` BIOS) (`verification: tas_verified`).
+  - Decomp search (`2026-12-12`): found `Xeeynamo/sotn-decomp` (`AGPL-3.0`), whose `us` target (`config/check.us.sha`) builds `SLUS_000.67` (`54828d4e44ea9575f2a0917ff63def42a304abff`, CRC-32 `f9c90ea5`) and `DRA.BIN` (`2eac5f7162e77416166c2511c787995488f01c37`) byte-for-byte identical to the pinned US disc (`addresses.test.ts`). Zero code was copied or ported; only uncopyrightable PS1 RAM symbol addresses, struct `offsetof`/`sizeof` layouts (`tools/sotn-addresses.json` `clang-18` MIPS32 LE probe), and retail binary formats were checked.
 - **Asset Extraction (`gameslate extract-assets castlevania-sotn`)**: Reads uncompressed binary tables and 4bpp graphics from `DRA.BIN`, `F_MAP.BIN`, `BIN/F_GAME.BIN`, and all `ST/<STAGE>/<STAGE>.BIN` overlays inside QuickJS to extract:
   - All **30 Relic icons**, all **9 Sub-Weapon HUD icons**, and **10 key progression & Alucard heirloom equipment icons** (`49` lossless `64x64` WebP icons).
   - Interconnected architectural 2D collision floorplans (`16x16` solid floors/walls/slopes, one-way platforms, water pools, spikes & mist grates) across all **32 playable Normal Castle, Inverted Castle, Warp, Nightmare, and Prologue zones**, paired with **Full `64x64` Normal Castle and Inverted Castle overview layers** from `F_MAP.BIN` in the same continuous Castle coordinate space.
@@ -64,27 +64,27 @@ panels:
 
 - **Geometry & Layers**: Mode-switched two-layer Metroidvania maps (`mode_switched`): every Castle zone defaults to a high-detail interconnected Zone Architectural Floorplan (`ST/<STAGE>/<STAGE>.BIN` foreground collision tiles, Save Rooms in crimson, Warp Rooms in amber) and lets the player switch anytime to the full `64x64` Normal or Inverted Castle blueprint (`F_MAP.BIN`).
 - **Live Entities**: Alucard's and Richter's continuous Castle pixel position (`g_Tilemap.left * 256 + g_PlayerX`, `g_Tilemap.top * 256 + g_PlayerY`), horizontal facing (`90°` East / `270°` West), active stage room index (`0..63`), live damageable enemies & bosses (`g_Entities[64..255]` labelled directly from `g_EnemyDefs` in RAM, e.g. `Warg`, `Bloody Zombie`, `Axe Knight`, `Spittle Bone`), and active item/pickup drops.
-- **Pins**: Auto-hiding Relic pins (`collectedBy: { has: relicId }` with exact `objLayoutHorizontal` orb coordinates), auto-hiding Boss & Story event pins (`collectedBy: { flag: ta_<id> }`), Save Rooms, Warp Rooms, inter-zone exits (`DRA.BIN` `RoomTeleport[]`), custom notes, and walkthrough/item-guide wayfinding pins.
+- **Pins**: Auto-hiding static Relic Orb pins (`collectedBy: { has: relicId }` placed strictly from on-disc `ST/<STAGE>/<STAGE>.BIN` `objLayoutHorizontal` `LayoutEntity` coordinates, with zero committed coordinates), Save Rooms, Warp Rooms, inter-zone exits (`DRA.BIN` `RoomTeleport[]`), custom notes, and walkthrough/item-guide wayfinding pins.
 
 ## Vitals, Inventory, Missions & Reference
 
 - **Vitals & Counters**: Live HP/maxHP, MP/maxMP, Hearts/maxHearts, Level (`1..99`), EXP, Gold, effective `STR`/`CON`/`INT`/`LCK`, Right/Left Hand `ATT`, `DEF`, active Familiar Level, Rooms Explored (`0..1890`), Castle Coverage percentage (`0..200%`), Bosses Defeated, Total Kills, active room enemy count, and Play Time (`g_Status` @ `0x80097964`). Supports both `alucard` and `richter` playable variants.
 - **Relics, Sub-Weapons & Key Gear**: All 28 obtainable Relics (`Form, Movement & Ability`, `Familiar Cards`, and `5 Relics of Vlad`), active Sub-Weapon (`pick: 'one'` across all 9 Sub-Weapons), and 10 key progression & heirloom items (`Gold Ring`, `Silver Ring`, `Holy Glasses`, `Spike Breaker`, `Alucard Sword`, `Alucard Shield`, `Alucard Mail`, `Dragon Helm`, `Twilight Cloak`, `Shield Rod`), each wired to tap-to-open `itemGuide` locations and map pins.
 - **Walkthrough, Missions & Collectibles**: 5-chapter spoiler-light `walkthrough` from the prologue (Richter, 1792) through *Holy Glasses* and *Reverse Castle Center*, 22 Main Story & 6 Optional Boss missions tracked via `g_Settings.timeAttackRecords` (`0x8003CA28`), and 3 Collectible checklists (`28 Castle Relics`, `5 Relics of Vlad`, `8 Alucard Spells`).
-- **Reference & AI**: Alucard Spells directional input table (`sequence` glyphs + MP cost + learned cross-off), Metroidvania Gate & Inverted Castle unlock guide, Richter secret movement inputs, nocturnal castle `psxTheme`, low-HP status strip, live state facts (including Bat/Wolf/Mist transformations and Poison/Curse/Stone ailments), and situational prompt chips.
+- **Reference & AI**: Alucard Spells directional input table (`sequence` glyphs + learned cross-off via `g_Status.spellsLearnt`), Metroidvania Gate & Inverted Castle unlock guide, Richter secret movement inputs, nocturnal castle `psxTheme`, low-HP status strip, live state facts (including Bat/Wolf/Mist transformations and Poison/Curse/Stone ailments), and situational prompt chips.
 
 ## Limitations
 
 - **Not tracked:** common consumable food/potions and non-key weapons/armors outside the 10 progression rings, glasses, and Alucard heirlooms are not shown as individual Inventory grid slots.
-- **Not shown:** individual Life Max-Up and Heart Max-Up vessel rooms are not pinned separately on the zone maps (Relics, Bosses, Save Rooms, Warp Rooms, and Zone Exits are pinned).
+- **Not shown:** individual Life Max-Up / Heart Max-Up vessels and non-orb shop or boss-drop Relics (`Jewel of Open` and the five Relics of Vlad) are not pinned on the zone maps (static Relic Orbs, Save Rooms, Warp Rooms, and Zone Exits are pinned from disc data).
 - **Can be wrong:** Alucard-only RPG counters (`MP`, `Level`, `STR`/`CON`/`INT`/`LCK`, `Relics`, `Spells`, `Gold Ring`/`Silver Ring`/`Holy Glasses`) come from `clang-18` struct layout probes (`addresses.test.ts`), retail `DRA.BIN` checks, and unit tests because TASVideos `6684M` is a Richter Belmont all-bosses run.
 - **Not supported:** Japanese (`SLPM-86023`), European PAL (`SLES-00524`), and Sega Saturn releases.
 
 ## Verification
 
 - **Verified (`2026-12-12`, `SLUS-00067.f9c90ea5`)**:
-  - **BizHawk 2.10 TAS Replay (`6684M`, `despoa,forgonemoos-castlevaniasotn-richter_allbosses.bk2`, `Nymashock`, `SCPH-5501`, disc SHA-1 `E3396BC5`)**: replayed 18,000 frames across PS1 BIOS/Konami boot (`000400`, `loading`), `ST/SEL` File Select (`002000`, `title`), Castle Entrance Warg hall (`002800..003600`, `in_stage`, `castle-entrance`, `HP 50/50`, `30 Hearts`, live `Warg` enemy dots), Alchemy Laboratory (`005000..007000`, `alchemy-laboratory`, `37 Hearts` matching HUD, `90°` East Blade Dash facing live `Axe knight` and `Spittle bone`), Marble Gallery (`009500`, `marble-gallery`, `99 Hearts`, `Holy Water`), Olrox's Quarters outer roof (`012000..015000`, `olroxs-quarters`, `66 Hearts` and `Holy Water` matching HUD, `270°` West), and Royal Chapel bell-tower stairs (`018000`, `royal-chapel`, `83 Hearts`, `144` rooms explored).
-  - **Disc extraction & `clang-18` MIPS32 struct probes**: verified all 26 global symbol addresses and 33 struct field offsets/sizes (`PlayerStatus = 0x334`, `Entity = 0xBC`, `Tilemap = 0x54`, `Equipment = 0x34`, `Accessory = 0x20`, `RelicDesc = 0x10`), all 30 `DRA.BIN` Relic definitions, all 49 WebP icons, both `64x64` Castle overviews, and all 32 Zone architectural floorplans (`addresses.test.ts`, `map.test.ts`).
+  - **BizHawk 2.10 TAS Replay (`6684M`, `despoa,forgonemoos-castlevaniasotn-richter_allbosses.bk2`, snapshot folder `SLUS-00067.f9c90ea5/6555d12e0ae2-bizhawk-2.10-bios-0555c6fa`)**: movie `Header.txt` specifies `emuVersion Version 2.10`, `Core Nymashock`, BizHawk disc hash `SHA1 E3396BC5`, and `PSX_Firmware_U 0555C6FAE8906F3F09BAF5988F00E55F88E9F30B` (`SCPH-5501`, matching `PSX_BIOS` directly with zero BIOS mismatch). Replayed in sync across frames `0..18,000`: PS1 BIOS/Konami boot (`000400`, `loading`), `ST/SEL` File Select (`002000`, `title`), Castle Entrance Warg hall (`002800..003600`, `in_stage`, `castle-entrance`, `HP 50/50`, `30 Hearts`, live `Warg` enemy dots), Alchemy Laboratory (`005000..007000`, `alchemy-laboratory`, `37 Hearts` matching HUD, `90°` East Blade Dash facing live `Axe Knight` and `Spittle Bone`), Marble Gallery (`009500`, `marble-gallery`, `99 Hearts`, `Holy Water`), Olrox's Quarters outer roof (`012000..015000`, `olroxs-quarters`, `66 Hearts` and `Holy Water` matching HUD, `270°` West), and Royal Chapel bell-tower stairs (`018000`, `royal-chapel`, `83 Hearts`, `144` rooms explored).
+  - **Disc extraction & `clang-18` MIPS32 struct probes**: verified byte-identical `SLUS_000.67` (`54828d4e44ea9575f2a0917ff63def42a304abff`) and `DRA.BIN` (`2eac5f7162e77416166c2511c787995488f01c37`) hashes against `Xeeynamo/sotn-decomp` `config/check.us.sha`, all 29 global symbols + `D_800973EC` / `D_800974A4` / `D_801375BC` (`g_MenuActive`, `g_MapOpen`, `RoomLoadDefHolder`), and all 40 struct field offsets/sizes (`GameApi = 0x140`, `PlayerStatus = 0x334`, `Entity = 0xBC`, `PlayerState = 0x3D0`, `Tilemap = 0x54`, `Equipment = 0x34`, `Accessory = 0x20`, `RelicDesc = 0x10`, `EnemyDef = 0x28`), plus all 30 `DRA.BIN` Relic definitions, all 49 WebP icons, both `64x64` Castle overviews, and all 32 Zone architectural floorplans (`addresses.test.ts`, `map.test.ts`).
 
 ### Feature checks
 

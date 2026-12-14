@@ -1,7 +1,7 @@
 import type { EnemyActor, GameState, NpcActor } from '@gameslate/sdk';
 import { seqlockSample, type GameMemory, type GamePlugin } from '@gameslate/sdk/plugin';
 import {
-    SOTN_ADDR_API_OVERLAY,
+    SOTN_ADDR_API_EQUIP_DEFS,
     SOTN_ADDR_API_ROOMS_PTR,
     SOTN_ADDR_CURRENT_ROOM_LOAD_PTR,
     SOTN_ADDR_CUTSCENE_CONTROL,
@@ -28,6 +28,8 @@ import {
     SOTN_BODY_ITEM_COUNT,
     SOTN_DRA_ACCESSORY_DEFS_OFF,
     SOTN_DRA_ACCESSORY_STRIDE,
+    SOTN_DRA_ENEMY_DEFS_OFF,
+    SOTN_DRA_ENEMY_STRIDE,
     SOTN_DRA_EQUIP_DEFS_OFF,
     SOTN_DRA_EQUIP_STRIDE,
     SOTN_DRA_LOAD_ADDR,
@@ -52,7 +54,6 @@ import {
     SOTN_PLAYER_STATUS_POISON,
     SOTN_PLAYER_STATUS_STONE,
     SOTN_RELIC_COUNT,
-    SOTN_SPELL_COUNT,
     SOTN_STAGE_ENTITY_COUNT,
     SOTN_STAGE_ENTITY_START,
     SOTN_STAGE_OVERLAY_ADDR,
@@ -86,10 +87,8 @@ import { SOTN_CELL_PX } from './stage.js';
 
 export { SOTN_GAME_ID } from './addresses.js';
 
-const API_EQUIP_DEFS_OFFSET = 0x8003c830 - SOTN_ADDR_API_OVERLAY; // +0xbc
 const EXPECTED_API_EQUIP_PTR = SOTN_DRA_LOAD_ADDR + SOTN_DRA_EQUIP_DEFS_OFF; // 0x800a4b04
-const DRA_ENEMY_DEFS_ADDR = 0x800a8900;
-const DRA_ENEMY_STRIDE = 0x28;
+const DRA_ENEMY_DEFS_ADDR = SOTN_DRA_LOAD_ADDR + SOTN_DRA_ENEMY_DEFS_OFF; // 0x800a8900
 const DRA_RODATA_MIN = 0x800a0000;
 const DRA_RODATA_MAX = 0x800f0000;
 const TOTAL_NORMAL_ROOMS = 942;
@@ -159,7 +158,6 @@ export interface SotnRaw {
     readonly cloakName: string;
     readonly relics: readonly number[];
     readonly spellsLearntMask: number;
-    readonly spellBytes: readonly number[];
     readonly ownedKeyGearIds: readonly string[];
     readonly timeAttack: readonly number[];
     readonly actors: readonly SotnRawActor[];
@@ -221,7 +219,7 @@ function readBodyEquipName(memory: GameMemory, itemId: number): string {
 
 function readEnemyName(memory: GameMemory, enemyId: number): string {
     if (enemyId < 6 || enemyId >= 400) return 'Enemy';
-    const defBuf = memory.read(addr(DRA_ENEMY_DEFS_ADDR + enemyId * DRA_ENEMY_STRIDE), 4);
+    const defBuf = memory.read(addr(DRA_ENEMY_DEFS_ADDR + enemyId * SOTN_DRA_ENEMY_STRIDE), 4);
     if (!defBuf) return `Enemy #${enemyId}`;
     const strPtr = defBuf.readUInt32LE(0);
     if (strPtr < DRA_RODATA_MIN || strPtr >= DRA_RODATA_MAX) return `Enemy #${enemyId}`;
@@ -233,7 +231,7 @@ function readEnemyName(memory: GameMemory, enemyId: number): string {
     return decoded.length > 0 ? decoded : `Enemy #${enemyId}`;
 }
 
-export function sotnState(raw: SotnRaw, asOf: number): GameState {
+export function sotnState(raw: SotnRaw, asOf: number): GameState | null {
     /* Before `DRA.BIN` initializes `g_api.equipDefs`, PS1 is in BIOS / Konami / KCEK boot */
     if (raw.apiEquipDefsPtr !== EXPECTED_API_EQUIP_PTR) {
         return {
@@ -325,8 +323,11 @@ export function sotnState(raw: SotnRaw, asOf: number): GameState {
         raw.gameState !== SOTN_STATE_PLAY ||
         raw.gameStep !== SOTN_PLAY_STEP_DEFAULT ||
         raw.engineStep === SOTN_ENGINE_INIT ||
-        (raw.isUsingCd !== 0 && raw.tilemapHSize === 0) ||
-        zone === null;
+        (raw.isUsingCd !== 0 && raw.tilemapHSize === 0);
+
+    if (!isStageLoading && zone === null) {
+        return null;
+    }
 
     let phase: GameState['phase'] = 'in_stage';
     let gameOver = false;
@@ -418,9 +419,7 @@ export function sotnState(raw: SotnRaw, asOf: number): GameState {
 
     let spellsKnown = 0;
     for (const sp of SOTN_SPELLS) {
-        const known =
-            ((raw.spellsLearntMask >>> sp.spellIndex) & 1) !== 0 ||
-            ((raw.spellBytes[sp.spellIndex] ?? 0) & 0x80) !== 0;
+        const known = ((raw.spellsLearntMask >>> sp.spellIndex) & 1) !== 0;
         flags[sp.flagId] = known;
         if (known) spellsKnown++;
     }
@@ -517,7 +516,7 @@ export function readSotnRaw(memory: GameMemory): SotnRaw | null {
     const sampled = seqlockSample(readFrame, () => {
         const timerBuf = memory.read(addr(SOTN_ADDR_TIMER), 16);
         const stateBuf = memory.read(addr(SOTN_ADDR_CUTSCENE_CONTROL), 0x60);
-        const apiEquipBuf = memory.read(addr(SOTN_ADDR_API_OVERLAY + API_EQUIP_DEFS_OFFSET), 4);
+        const apiEquipBuf = memory.read(addr(SOTN_ADDR_API_EQUIP_DEFS), 4);
         const apiRoomsBuf = memory.read(addr(SOTN_ADDR_API_ROOMS_PTR), 4);
         const curRoomLoadBuf = memory.read(addr(SOTN_ADDR_CURRENT_ROOM_LOAD_PTR), 4);
         const timeAttackBuf = memory.read(addr(SOTN_ADDR_TIME_ATTACK), SOTN_TIME_ATTACK_COUNT * 4);
@@ -599,11 +598,6 @@ export function readSotnRaw(memory: GameMemory): SotnRaw | null {
             relics.push(statusBuf.readUInt8(SOTN_STATUS.relics + i));
         }
 
-        const spellBytes: number[] = [];
-        for (let i = 0; i < SOTN_SPELL_COUNT; i++) {
-            spellBytes.push(statusBuf.readUInt8(SOTN_STATUS.spells + i));
-        }
-
         const leftHandId = statusBuf.readUInt32LE(SOTN_STATUS.equipment);
         const rightHandId = statusBuf.readUInt32LE(SOTN_STATUS.equipment + 4);
         const wornIds: number[] = [];
@@ -680,7 +674,8 @@ export function readSotnRaw(memory: GameMemory): SotnRaw | null {
                 addr(SOTN_ADDR_ENTITIES + SOTN_STAGE_ENTITY_START * SOTN_ENTITY_STRIDE),
                 SOTN_STAGE_ENTITY_COUNT * SOTN_ENTITY_STRIDE,
             );
-            if (stageEntsBuf) {
+            if (!stageEntsBuf) return null;
+            {
                 const maxRoomW = tilemapHSize * SOTN_CELL_PX + 64;
                 const maxRoomH = tilemapVSize * SOTN_CELL_PX + 64;
                 for (let i = 0; i < SOTN_STAGE_ENTITY_COUNT; i++) {
@@ -794,7 +789,6 @@ export function readSotnRaw(memory: GameMemory): SotnRaw | null {
             cloakName,
             relics,
             spellsLearntMask: statusBuf.readUInt32LE(SOTN_STATUS.spellsLearnt),
-            spellBytes,
             ownedKeyGearIds,
             timeAttack,
             actors,
