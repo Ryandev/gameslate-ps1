@@ -4,7 +4,7 @@ title: Legend of Mana
 builds:
   - id: SLUS-01013.f8c50409
     label: US Disc (SLUS_010.13, lom-decomp matching)
-    verification: live_route
+    verification: attract_only
 map:
   status: partial
   assetSource: local_rom
@@ -54,7 +54,7 @@ panels:
 
 ## Builds & Asset Extraction
 
-- **Supported Build (`SLUS-01013.f8c50409`)**: North American PlayStation release (`SLUS_010.13;1` boot executable, 194,560 bytes, EXE SHA-1 `d11dfdd5…`), with data-track SHA-1 `c1b536c99f0d390584eb30462a7e37f2bbef3902` from `gameslate drive sha1` (`2026-12-13`), matched across all 17 runtime overlays of `celophi/lom-decomp` (`MIT License`, credited in `THIRD_PARTY_NOTICES.md`) and verified from power-on in BizHawk 2.9.1 (`verification: live_route`).
+- **Supported Build (`SLUS-01013.f8c50409`)**: North American PlayStation release (`SLUS_010.13;1` boot executable, 194,560 bytes, EXE SHA-1 `d11dfdd5…`), with data-track SHA-1 `c1b536c99f0d390584eb30462a7e37f2bbef3902` from `gameslate drive sha1` (`2026-12-13`), matched across all 17 runtime overlays of `celophi/lom-decomp` (`MIT License`, credited in `THIRD_PARTY_NOTICES.md`) and driven from power-on in BizHawk 2.9.1 by a boot recipe (`verification: attract_only`: no route run is recorded).
   - Decomp search (`2026-12-11`): matched `celophi/lom-decomp` (`MIT License`); excluded proprietary Sony Psy-Q SDK headers (`include/sdk/`) and library routines (`src/psyq/`).
 - **Asset Extraction (`gameslate extract-assets legend-of-mana`)**: Decompresses `BIN/WMAP.BIN` and `BIN/MENU.BIN` (`0x01` RLE/delta/LZ stream) and reads `WM/WMAP/WM1.TIM`, `WM/WMAP/WM2.TIM`, `SKCDPOSE.DAT`, `ANA/*/*.IMG`, and `MAP/MAP0..4/*.PRS` (`"SKmapDat"`) locally inside QuickJS to extract:
   - All **26 painted 8bpp Artifact icons**, all **8 Mana Spirit icons**, and **3 HUD tab icons** (`37` lossless WebP icons).
@@ -84,7 +84,7 @@ panels:
 ## Verification
 
 - **Verified (`2026-12-12`, `SLUS-01013.f8c50409`)**:
-  - **BizHawk 2.9.1 (`Nymashock`, `SCPH-5501`, disc hash `F86DEDA2`, snapshot folder `SLUS-01013.f8c50409/aa5f9bdb6990-bizhawk-2.9.1-bios-0555c6fa-poke-1c64a02a`, whose `run.json` records `dataTrackSha1` `c1b536c99f0d390584eb30462a7e37f2bbef3902`, the pinned sha1; `verify/legend-of-mana-new-game-retroarch.json` is written but no run of it is recorded, so the build is `attract_only` until one is)**: driven from power-on via `verify/legend-of-mana-new-game.steps` + `verify/legend-of-mana-hud.pokes` across `CHECKPS.BIN` / `OPEN.STR` (`002551`, `loading`), `TITLE.BIN` (`003055`, `title`), `GNAME.BIN` (`004067`, `title`, wide-glyph `"YOU"` `[0xB9, 0xAF, 0xB5]`), 4-stage `WSEL.BIN` (`004771..005103`, `title`), `WMAP.BIN` Land Make (`006800 -> 006980`, `world-map` cursor `(3, 4) -> (4, 4)` via `g_wmap_view / 48` and Mailbox placement at cell `0x44`), `POST.STR` cinematic (`008850`, `cutscene`), Mana Tree prologue poem (`011561`, `scene 857`, hidden hero `presence = 0xFE -> position: null`), Home 2F bedroom (`015850 -> 015915 -> 015995`, `scene 19`, unpoked `HP 50/50, Lv 1, 0 Lucre`, South walk (`z` falling, `direction = 64 -> 180°`) and East walk (`x` rising, `direction = 0 -> 90°`), and `MENU.BIN` Status screen (`016360`, `paused` via `secondaryOverlay = 6` + `g_field_actor_heap != 0x80401800`, rendering `"YOU"`, `Level 1`, `HP 50`, `EXP 0 -> 10`, all 8 stats `5`, and poked `777 Lucre`).
+  - **BizHawk 2.9.1 (`Nymashock`, `SCPH-5501`, disc hash `F86DEDA2`, snapshot folder `SLUS-01013.f8c50409/aa5f9bdb6990-bizhawk-2.9.1-bios-0555c6fa-poke-1c64a02a`, whose `run.json` records `dataTrackSha1` `c1b536c99f0d390584eb30462a7e37f2bbef3902`, the pinned sha1; `verify/legend-of-mana-new-game-retroarch.json` is written but no run of it is recorded, so the build is `attract_only` until one is)**: driven from power-on via `verify/legend-of-mana-new-game.steps` + `verify/legend-of-mana-hud.pokes` across `CHECKPS.BIN` / `OPEN.STR` (`002551`, `loading`), `TITLE.BIN` (`003055`, `title`), `GNAME.BIN` (`004067`, `title`, wide-glyph `"YOU"` `[0xB9, 0xAF, 0xB5]`), 4-stage `WSEL.BIN` (`004771..005103`, `title`), `WMAP.BIN` Land Make (`006800 -> 006980`, `world-map` cursor `(3, 4) -> (4, 4)` via `g_wmap_view / 48` and Mailbox placement at cell `0x44`), `POST.STR` cinematic (`008850`, `cutscene`), Mana Tree prologue poem (`011561`, `scene 857`, hidden hero `presence = 0xFE -> position: null`), Home 2F bedroom (`015850 -> 015915 -> 015995`, `scene 19`, unpoked `HP 50/50, Lv 1, 0 Lucre`, South walk `z falling, direction = 64 -> 180°` and East walk `x rising, direction = 0 -> 90°`), and `MENU.BIN` Status screen (`016360`, `paused` via `secondaryOverlay = 6` + `g_field_actor_heap != 0x80401800`, rendering `"YOU"`, `Level 1`, `HP 50`, `EXP 0 -> 10`, all 8 stats `5`, and poked `777 Lucre`).
   - **Disc extraction & `clang-18` struct probes**: tested `0x01` RLE/delta/LZ decompression, US dictionary + wide-glyph text decoding, all 37 WebP icons, all 68 Event titles, and all 27 Fa'Diel Land `"SKmapDat"` room walkmeshes, doorway exits, and chests against retail `Legend.of.Mana.English.bin` (`decompress.test.ts`, `map.test.ts`, `addresses.test.ts`).
 
 ### Feature checks

@@ -4,7 +4,7 @@ title: Chrono Cross
 builds:
   - id: SLUS-01041.3d7086f2
     label: US Disc 1 (SLUS_010.41)
-    verification: live_route
+    verification: attract_only
   - id: SLUS-01080.3d7086f2
     label: US Disc 2 (SLUS_010.80)
     verification: unit_only
@@ -88,9 +88,10 @@ panels:
 ## Verification
 
 - **Verified (`2026-12-12`, Disc 1 `SLUS-01041.3d7086f2`)**:
-  - **BizHawk 2.9.1 (`Nymashock`, `SCPH-5501`, disc hash `99E6AE41`, snapshot folder `SLUS-01041.3d7086f2/4ed3b3b4502c-bizhawk-2.9.1-bios-0555c6fa-poke-d80f8f71`) & live route (`verify/chrono-cross-new-game-retroarch.json`)**: driven from power-on via `verify/chrono-cross-new-game.steps` + `verify/chrono-cross-menu.pokes` (`002451` Opening FMV, `002905` Title Screen, `003897` Name Entry `"Serge"`, `007635` unpoked Fort Dragonia Room 22 `HP 243/243, Star 20, 100 G` with Serge/Kid/Poshul via `FIELD_ACTIVE_PARTY` `0x8007E6C0`, `007690` Northward walk (`z` rising, `rawDeg` turning from 270° to 0° North), and `008130` Triangle Party Menu `menutest.prg` `0x0A` `phase: 'paused'` displaying poked `HP 177/243`, `★20/37`, `Time 000:01:23`, and `777G` alongside Kid `214/214` and Poshul `257/257`).
+  - **BizHawk 2.9.1 (`Nymashock`, `SCPH-5501`, disc hash `99E6AE41`, snapshot folder `SLUS-01041.3d7086f2/4ed3b3b4502c-bizhawk-2.9.1-bios-0555c6fa-poke-d80f8f71`, whose `run.json` records `dataTrackSha1` `91ce7726d264111c068a0bee89784f6ebd42ac54`, the pinned Disc 1 sha1)**: driven from power-on via `verify/chrono-cross-new-game.steps` + `verify/chrono-cross-menu.pokes` (`002451` Opening FMV, `002905` Title Screen, `003897` Name Entry `"Serge"`, `007635` unpoked Fort Dragonia Room 22 `HP 243/243, Star 20, 100 G` with Serge/Kid/Poshul via `FIELD_ACTIVE_PARTY` `0x8007E6C0`, `007690` Northward walk (`z` rising, `rawDeg` turning from 270° to 0° North), and `008130` Triangle Party Menu `menutest.prg` `0x0A` `phase: 'paused'` displaying poked `HP 177/243`, `★20/37`, `Time 000:01:23`, and `777G` alongside Kid `214/214` and Poshul `257/257`).
   - **RetroArch (`pcsx_rearmed`, `SCPH-1001`)**: 30,000-frame attract-demo run (`001502..030000`, gating `room 8` and `dem_01..12` rooms `10..21` as `title`) plus live 4-direction walk test in Fort Dragonia Room 22 confirming North-up `+Z` north / `+X` east (`Up`: `dz > 0, raw 270° -> 0°`; `Right`: `dx > 0, raw 0° -> 90°`; `Down`: `dz < 0, raw 90° -> 180°`; `Left`: `dx < 0, raw 180° -> 270°`).
-- **Unverified live (`unit_only`, Disc 2 `SLUS-01080.3d7086f2`)**: `SLUS_010.80` and its `.prg` overlays are byte-identical to Disc 1 (`map.test.ts`, `addresses.test.ts`), not yet booted with a Disc 2 save.
+- **No route run (`attract_only`, `2026-12-14`)**: `verify/chrono-cross-new-game-retroarch.json` is written but no run of it is recorded (the RetroArch folders are attract runs), and the Room 23 check on the PC left no snapshots; until a recorded route run, Disc 1 is `attract_only`.
+- **Unverified live (`unit_only`, Disc 2 `SLUS-01080.3d7086f2`)**: no run of Disc 2 is recorded, so its pinned sha1 is waiting on one; `SLUS_010.80` and its `.prg` overlays are byte-identical to Disc 1 (`map.test.ts`, `addresses.test.ts`), not yet booted with a Disc 2 save.
 
 ### Feature checks
 

@@ -83,6 +83,7 @@ panels:
 
 - **Verified (`2026-12-12`, `SLUS-01040.130240e8`)**:
   - **TASVideos `6315M`** (Darko, BizHawk 2.9.1 `Nymashock`, disc hash `074DD6D9`, 295,114 frames): replayed from Sony boot (`600`) and title (`1800`), opening cutscenes (`3600..18000`), Wine Cellar (`24000..30000`), Sanctum Golem fight (`60000`), Abandoned Mines B1 (`90000`), Snowfly Forest (`120000`), Town Center East (`150000`), Limestone Quarry (`180000`), Great Cathedral B1/L3 (`210000..270000`), Great Cathedral Dome (`285000`, catching `MAP100..102` `sceneId = 0 -> 12`), Guildenstern Form 1 & Final Form (`290000..293000`, bits `171` & `173`), white-out transition (`294500`), and ending cutscene (`295100`).
+  - The replay's snapshot folders (`SLUS-01040.130240e8/535158e5bdbc-bizhawk-2.9.1-bios-10155d8d` and its `-poke-72568d7b` sibling) record `dataTrackSha1` `38c63db6c49a06b91d87cd5a4e31b1ec68fe212c` in `run.json`, the pinned sha1. The RetroArch attract folders predate `dataTrackSha1` and record none.
   - **HUD poke run (`verify/vagrant-story-hud.pokes`)**: resumed `6315M` at frame `60000` (`HP 115·250`, `MP 53·53`, `RISK 41`) and poked `0x8011fa58=222`, `0x8011fa5c=37`, `0x8011fa60=77` (`vs_battle_characterState -> stats`); BizHawk's HUD digits and bars redrew `HP 222·250`, `MP 37·53`, `RISK 77` at frames `60040..60130`.
   - **Attract run (`2026-12-11`, RetroArch `pcsx_rearmed`, 3,600 frames)**: verified `SLOT0_SIGNATURE`, intro/title gating, and VSync counter `0x80030FE8`.
 

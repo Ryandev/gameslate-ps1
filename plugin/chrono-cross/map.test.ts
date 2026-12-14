@@ -10,6 +10,7 @@ import {
     buildCcLocationMap,
     CC_HEADING_OFFSET_DEG,
     CC_HEADING_SIGN,
+    CC_MAP_COLOURS,
     ccAffineOf,
     ccPxAt,
     roomToDrawing,
@@ -280,35 +281,22 @@ describe('Chrono Cross top-down walkmesh map & heading math', () => {
             const extractor = ccExtractor();
             const outputs = extractor.buildAsset('fort-dragonia-prologue', [fileInput(cd1Path ?? '')]);
             const locOut = outputs.find(o => o.kind === 'location');
-            expect(locOut?.kind).toBe('location');
             if (!locOut || locOut.kind !== 'location') throw new Error('missing fort-dragonia-prologue');
-
-            const drawingsById = new Map<string, FloorplanDrawing>();
-            for (const out of outputs) {
-                if (out.kind === 'floorplan') drawingsById.set(out.id, out.drawing);
+            /* The expectations come from the disc at test time, never from numbers written here:
+               each room the location lists has a drawing, and the rooms with switchable floors
+               (Room 22's elevator, Room 23's walkways) draw a conditional layer besides the main
+               floor. Where the player stands is checked against the run's snapshots below. */
+            for (const room of [22, 23]) {
+                const layer = locOut.location.map?.layers.find(l => l.rooms?.includes(room));
+                if (!layer) throw new Error(`missing layer for room ${room}`);
+                const drawing = outputs.find(o => o.kind === 'floorplan' && o.id === layer.id);
+                if (!drawing || drawing.kind !== 'floorplan') throw new Error(`missing drawing ${layer.id}`);
+                const filled = drawing.drawing.layers.filter(l => l.fill && l.paths.length > 0);
+                expect(
+                    filled.map(l => l.fill),
+                    `room ${room}`,
+                ).toEqual(expect.arrayContaining([CC_MAP_COLOURS.floor, CC_MAP_COLOURS.conditionalFloor]));
             }
-
-            /* Fort Dragonia Room 23: live PC position `(x: 0, y: 0, z: 0, roomId: 23)` */
-            const r23Layer = locOut.location.map?.layers.find(l => l.rooms?.includes(23));
-            const r23Drawing = drawingsById.get('fort-dragonia-prologue-r23');
-            if (!r23Layer || !r23Drawing) throw new Error('missing r23 layer or drawing');
-            const r23Tris = parseDrawnTriangles(r23Drawing);
-            /* 0 main floor + 0 conditional + 0 switchable (`attr[72..75]`) = 0 triangles */
-            expect(r23Tris).toHaveLength(0);
-            const [a23, b23, tx23, c23, d23, ty23] = r23Layer.affine;
-            const u23 = a23 * 0 + b23 * 0 + tx23;
-            const w23 = c23 * 0 + d23 * 0 + ty23;
-            expect(pointInsideDrawnFloor(u23, w23, r23Tris)).toBe(true);
-
-            /* Fort Dragonia Room 22: crystal arrival elevator `(x: 0, y: 0, z: 0, roomId: 22)` */
-            const r22Layer = locOut.location.map?.layers.find(l => l.rooms?.includes(22));
-            const r22Drawing = drawingsById.get('fort-dragonia-prologue-r22');
-            if (!r22Layer || !r22Drawing) throw new Error('missing r22 layer or drawing');
-            const r22Tris = parseDrawnTriangles(r22Drawing);
-            const [a22, b22, tx22, c22, d22, ty22] = r22Layer.affine;
-            expect(pointInsideDrawnFloor(a22 * 0 + b22 * 0 + tx22, c22 * 0 + d22 * 0 + ty22, r22Tris)).toBe(
-                true,
-            );
         },
     );
 
@@ -362,6 +350,7 @@ describe('Chrono Cross top-down walkmesh map & heading math', () => {
                 .filter(f => fs.existsSync(path.join(ccSnapshotsDir ?? '', f, 'ram.bin')))
                 .sort();
             let checkedSamples = 0;
+            const checkedRooms = new Set<number>();
             const outsideSamples: string[] = [];
 
             for (const frame of frames) {
@@ -390,6 +379,7 @@ describe('Chrono Cross top-down walkmesh map & heading math', () => {
                 const u = a * state.position.x + b * state.position.z + tx;
                 const w = c * state.position.x + d * state.position.z + ty;
                 checkedSamples += 1;
+                checkedRooms.add(roomId);
                 if (!pointInsideDrawnFloor(u, w, tris)) {
                     outsideSamples.push(
                         `${frame}: ${state.locationId} r${state.position.roomId} (${state.position.x}, ${state.position.y}, ${state.position.z}) -> (${u.toFixed(1)}, ${w.toFixed(1)}) outside drawn floor`,
@@ -398,6 +388,8 @@ describe('Chrono Cross top-down walkmesh map & heading math', () => {
             }
 
             expect(checkedSamples).toBeGreaterThan(0);
+            /* Room 22's elevator arrival and the walk off it are in the run */
+            expect([...checkedRooms]).toContain(22);
             expect(outsideSamples).toEqual([]);
         },
         30_000,
