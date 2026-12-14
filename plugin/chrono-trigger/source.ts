@@ -1,4 +1,4 @@
-import type { EnemyActor, GameState, NpcActor } from '@gameslate/sdk';
+import type { GameState, NpcActor } from '@gameslate/sdk';
 import { seqlockSample, type GameMemory, type GamePlugin } from '@gameslate/sdk/plugin';
 import {
     CT_CHAR_OFF,
@@ -21,12 +21,22 @@ import {
 import {
     ctFacingToHeadingDeg,
     ctFieldPixelToWorld,
-    ctFieldTileToWorld,
     ctOverworldPixelToWorld,
 } from './map.js';
-import { ctPlaceForMapId } from './places.js';
+import { CT_TRACKED, type CtEvidenceGroup } from './evidence.js';
+import { getCtPlaceForMapId } from './places.js';
 
 export { CT_GAME_ID } from './addresses.js';
+
+/* A field object's byte offset is `slot * 2` over 64 slots */
+const CT_FIELD_SLOT_OFFSET_MASK = 0x7e;
+/* Chapter indices run 0..25 (26 chapters) */
+const CT_CHAPTER_INDEX_MAX = 25;
+/* The storyline byte from which the endgame side quests open */
+const CT_ENDGAME_STORYLINE = 0xd2;
+/* Bounds from the fields' widths (u16 MP, u8 level), not game rules: past them the read is wrong */
+const CT_U16_MAX = 0xffff;
+const CT_LEVEL_MAX = 0xff;
 
 export interface CtRawCharStats {
     readonly charIndex: number;
@@ -56,7 +66,7 @@ export interface CtRawCharStats {
 }
 
 export interface CtRawFieldEntity {
-    readonly slotOffset: number; // 0x00..0x7E (`slot * 2`)
+    readonly slotOffset: number; // 0x00..0x7E (`slot * 2`, 64 slots)
     readonly pixelX: number;
     readonly pixelY: number;
     readonly facing: number;
@@ -90,7 +100,8 @@ export interface CtRaw {
     readonly chapterIndex: number;
     readonly silverPoints: number;
     readonly gold: number;
-    readonly playtimeMs: number;
+    /** Null when a clock field is out of its range (memory not yet a running game). */
+    readonly playtimeMs: number | null;
     readonly chestBytes: readonly number[];
     readonly chestsOpenedCount: number;
     readonly questFlags: Readonly<Record<string, boolean>>;
@@ -112,7 +123,10 @@ function popcount8(v: number): number {
     return c;
 }
 
-export function classifyCtPhase(raw: CtRaw): {
+export function classifyCtPhase(
+    raw: CtRaw,
+    tracked: ReadonlySet<CtEvidenceGroup> = CT_TRACKED,
+): {
     phase: GameState['phase'];
     gameOver: boolean;
 } {
@@ -129,7 +143,11 @@ export function classifyCtPhase(raw: CtRaw): {
     }
 
     /* 2. Party Wipe (`mode7 == 7`) or 1999 A.D. Lavos Apocalypse (`mode7 == 8`) Game Over */
-    if (ovl === CT_OVERLAY.MINIGAME_MODE7 && (mode7 === 7 || mode7 === 8)) {
+    if (
+        tracked.has('gameOver') &&
+        ovl === CT_OVERLAY.MINIGAME_MODE7 &&
+        (mode7 === 7 || mode7 === 8)
+    ) {
         return { phase: 'cutscene', gameOver: true };
     }
 
@@ -163,8 +181,12 @@ export function classifyCtPhase(raw: CtRaw): {
     return { phase: 'in_stage', gameOver: false };
 }
 
-export function ctState(raw: CtRaw, asOf: number): GameState {
-    const { phase, gameOver } = classifyCtPhase(raw);
+export function ctState(
+    raw: CtRaw,
+    asOf: number,
+    tracked: ReadonlySet<CtEvidenceGroup> = CT_TRACKED,
+): GameState {
+    const { phase, gameOver } = classifyCtPhase(raw, tracked);
 
     if (phase === 'loading' || phase === 'title') {
         return {
@@ -179,7 +201,57 @@ export function ctState(raw: CtRaw, asOf: number): GameState {
     }
 
     const effectiveMapId = raw.mapId & 0x01ff;
-    const place = ctPlaceForMapId(effectiveMapId);
+    const place = getCtPlaceForMapId(effectiveMapId);
+    const owned = ctOwned(raw);
+
+    /* The active party's lead slot, or null when it is empty: never Crono by default */
+    const leaderIdx = raw.partySlots[0] < CT_RAM.charCount ? raw.partySlots[0] : null;
+    const leader =
+        tracked.has('party') && leaderIdx !== null ? raw.chars[leaderIdx] : undefined;
+
+    const flags: Record<string, boolean> = { onOverworld: place.isOverworld };
+    if (tracked.has('gameOver')) flags['gameOver'] = gameOver;
+    if (tracked.has('battle')) {
+        flags['inBattle'] = raw.overlayId === CT_OVERLAY.BATTLE_BTL || raw.battleActive !== 0;
+    }
+    if (tracked.has('warp')) flags['inTimeWarp'] = raw.overlayId === CT_OVERLAY.WARP;
+    if (tracked.has('epoch')) {
+        flags['epochUnlocked'] = raw.epochUnlocked;
+        flags['epochFlying'] = raw.epochFlying;
+    }
+    if (tracked.has('story')) flags['endgameUnlocked'] = raw.storyline >= CT_ENDGAME_STORYLINE;
+    if (tracked.has('quests')) Object.assign(flags, raw.questFlags);
+
+    const { position, npcs } = place.isOverworld
+        ? ctOverworldActors(raw, tracked, effectiveMapId)
+        : ctFieldActors(raw, tracked, effectiveMapId);
+
+    /* The inventory is one list: it ships only when all of it is tracked, because an item left
+       off it reads as "not held" (unmet), not unknown. */
+    const inventoryTracked = tracked.has('party') && tracked.has('items');
+
+    return {
+        phase,
+        provenance: { source: 'ram', asOf },
+        locationId: place.id,
+        position,
+        ...(npcs ? { npcs } : {}),
+        ...(inventoryTracked ? { inventory: owned.inventory } : {}),
+        objectives: {},
+        flags,
+        ...(tracked.has('chests') ? { flagSets: { chests: [...raw.chestBytes] } } : {}),
+        counters: ctCounters(raw, tracked, owned, leader),
+    };
+}
+
+interface CtOwned {
+    readonly inventory: string[];
+    readonly recruitedCount: number;
+    readonly keyItemsHeld: number;
+    readonly rocksHeld: number;
+}
+
+function ctOwned(raw: CtRaw): CtOwned {
     const inventory: string[] = [];
 
     /* Recruited playable characters (`0x800209AF`) + equipped gear */
@@ -187,199 +259,175 @@ export function ctState(raw: CtRaw, asOf: number): GameState {
     let recruitedCount = 0;
     for (const chSpec of CT_CHARACTERS) {
         const st = raw.chars[chSpec.charIndex];
-        if (st?.recruited) {
+        if (!st) continue;
+        if (st.recruited) {
             inventory.push(chSpec.id);
             recruitedCount++;
         }
-        if (st) {
-            if (st.weaponId > 0) equippedRawIds.add(st.weaponId);
-            if (st.helmId > 0) equippedRawIds.add(st.helmId);
-            if (st.armorId > 0) equippedRawIds.add(st.armorId);
-            if (st.accessoryId > 0) equippedRawIds.add(st.accessoryId);
+        for (const id of [st.weaponId, st.helmId, st.armorId, st.accessoryId]) {
+            if (id > 0) equippedRawIds.add(id);
         }
     }
 
     /* Key Items & Elemental Rocks across 256-slot bag (`0x80020400`) + equipped weapons/accessories */
+    const held = (itemId: number): boolean =>
+        (raw.ownedRawItemCounts.get(itemId) ?? 0) > 0 || equippedRawIds.has(itemId);
     let keyItemsHeld = 0;
-    let rocksHeld = 0;
     for (const k of CT_KEY_ITEMS) {
-        if ((raw.ownedRawItemCounts.get(k.itemId) ?? 0) > 0 || equippedRawIds.has(k.itemId)) {
+        if (held(k.itemId)) {
             inventory.push(k.id);
             keyItemsHeld++;
         }
     }
+    let rocksHeld = 0;
     for (const r of CT_ELEMENTAL_ROCKS) {
-        if ((raw.ownedRawItemCounts.get(r.itemId) ?? 0) > 0 || equippedRawIds.has(r.itemId)) {
+        if (held(r.itemId)) {
             inventory.push(r.id);
             rocksHeld++;
         }
     }
+    return { inventory, recruitedCount, keyItemsHeld, rocksHeld };
+}
 
-    /* Active party leader (`0x80020980`, fallback to Crono slot 0) */
-    const leaderIdx =
-        raw.partySlots[0] < CT_RAM.charCount ? raw.partySlots[0] : 0;
-    const leader = raw.chars[leaderIdx] ?? raw.chars[0];
+/** Throws when a value the game can't hold turns up: the address or the build is wrong. */
+function ctBounded(name: string, value: number, min: number, max: number): number {
+    if (!Number.isInteger(value) || value < min || value > max) {
+        throw new Error(`chrono-trigger: ${name} ${value} is outside ${min}..${max}`);
+    }
+    return value;
+}
 
+function ctCounters(
+    raw: CtRaw,
+    tracked: ReadonlySet<CtEvidenceGroup>,
+    owned: CtOwned,
+    leader: CtRawCharStats | undefined,
+): Record<string, number> {
+    const counters: Record<string, number> = {};
+    if (tracked.has('gold')) counters['gold'] = raw.gold;
+    if (tracked.has('silverPoints')) counters['silverPoints'] = raw.silverPoints;
+    if (tracked.has('story')) {
+        counters['storyline'] = raw.storyline;
+        counters['chapter'] = ctBounded('chapter', raw.chapterIndex, 0, CT_CHAPTER_INDEX_MAX);
+    }
+    if (tracked.has('party')) counters['recruitedCount'] = owned.recruitedCount;
+    if (tracked.has('items') && tracked.has('party')) {
+        counters['keyItemsHeld'] = owned.keyItemsHeld;
+        counters['rocksHeld'] = owned.rocksHeld;
+    }
+    if (tracked.has('techs')) counters['techsLearned'] = raw.totalTechsLearned;
+    if (tracked.has('chests')) counters['chestsOpened'] = raw.chestsOpenedCount;
+    if (tracked.has('quests')) {
         counters['endgameQuestsDone'] = CT_ENDGAME_QUESTS.filter(
-        q => raw.questFlags[q.flagKey] === true,
-    ).length;
+            q => raw.questFlags[q.flagKey] === true,
+        ).length;
+    }
+    if (tracked.has('playtime')) {
+        if (raw.playtimeMs === null) throw new Error('chrono-trigger: play time clock out of range');
+        counters['playtimeMs'] = raw.playtimeMs;
+    }
+    if (tracked.has('vitals') && leader && leader.maxHp > 0) {
+        counters['hp'] = ctBounded('hp', leader.hp, 0, leader.maxHp);
+        counters['maxHp'] = leader.maxHp;
+        counters['maxMp'] = ctBounded('maxMp', leader.maxMp, 1, CT_U16_MAX);
+        counters['mp'] = ctBounded('mp', leader.mp, 0, leader.maxMp);
+        counters['level'] = ctBounded('level', leader.level, 1, CT_LEVEL_MAX);
+        /* The effective stats only: 0 means the game hasn't computed them, so they stay out */
+        const stats = { pow: leader.pow, sta: leader.sta, spd: leader.spd, mag: leader.mag, mdef: leader.mdef };
+        for (const [id, value] of Object.entries(stats)) {
+            if (value > 0) counters[id] = value;
+        }
+    }
+    return counters;
+}
 
-    const counters: Record<string, number> = {
-        gold: raw.gold,
-        silverPoints: raw.silverPoints,
-        storyline: raw.storyline,
-        chapter: Math.min(25, Math.max(0, raw.chapterIndex)),
-        recruitedCount,
-        keyItemsHeld,
-        rocksHeld,
-        techsLearned: raw.totalTechsLearned,
-        chestsOpened: raw.chestsOpenedCount,
-        endgameQuestsDone,
-        playtimeMs: raw.playtimeMs,
-    };
-    if (leader && leader.maxHp > 0) {
-        counters.hp = leader.hp;
-        counters.maxHp = leader.maxHp;
-        counters.mp = leader.mp;
-        counters.maxMp = Math.max(1, leader.maxMp);
-        counters.level = Math.max(1, leader.level);
-        counters.pow = leader.pow;
-        counters.sta = leader.sta;
-        counters.spd = leader.spd;
-        counters.mag = leader.mag;
-        counters.mdef = leader.mdef;
+function ctOverworldActors(
+    raw: CtRaw,
+    tracked: ReadonlySet<CtEvidenceGroup>,
+    mapId: number,
+): { position: GameState['position']; npcs: NpcActor[] | undefined } {
+    /* (0, 0) is the unset pixel: no position from the spawn tile instead */
+    const hasPixel = raw.overworldPixelX > 0 || raw.overworldPixelY > 0;
+    let position: GameState['position'] = null;
+    if (tracked.has('overworld') && hasPixel) {
+        const [wx, wy, wz] = ctOverworldPixelToWorld(raw.overworldPixelX, raw.overworldPixelY);
+        position = { x: wx, y: wy, z: wz, headingDeg: ctFacingToHeadingDeg(raw.spawnFacing) };
     }
 
-    const flags: Record<string, boolean> = {
-        gameOver,
-        onOverworld: place.isOverworld,
-        inBattle: raw.overlayId === CT_OVERLAY.BATTLE_BTL || raw.battleActive !== 0,
-        inTimeWarp: raw.overlayId === CT_OVERLAY.WARP,
-        epochUnlocked: raw.epochUnlocked,
-        epochFlying: raw.epochFlying,
-        endgameUnlocked: raw.storyline >= 0xd2,
-        ...raw.questFlags,
-    };
-
-    /* Live player position & companion / NPC / monster / parked Epoch actor dots */
-    let position: GameState['position'] = null;
+    /* The parked Epoch is the only Overworld dot: untracked, the list is left out */
+    if (!tracked.has('epoch')) return { position, npcs: undefined };
     const npcs: NpcActor[] = [];
-    const enemies: EnemyActor[] = [];
+    if (
+        raw.epochUnlocked &&
+        raw.epochMapId === mapId &&
+        (raw.epochPixelX > 0 || raw.epochPixelY > 0)
+    ) {
+        const [ex, ey, ez] = ctOverworldPixelToWorld(raw.epochPixelX, raw.epochPixelY);
+        npcs.push({
+            id: 'epoch_wings_of_time',
+            label: raw.epochFlying
+                ? `${raw.epochName} (Wings of Time)`
+                : `${raw.epochName} (Time Machine)`,
+            x: ex,
+            y: ey,
+            z: ez,
+        });
+    }
+    return { position, npcs };
+}
 
-    if (place.isOverworld) {
-        const px =
-            raw.overworldPixelX > 0 || raw.overworldPixelY > 0
-                ? raw.overworldPixelX
-                : raw.spawnTileX * 8 + 4;
-        const py =
-            raw.overworldPixelX > 0 || raw.overworldPixelY > 0
-                ? raw.overworldPixelY
-                : raw.spawnTileY * 8 + 4;
-        const [wx, wy, wz] = ctOverworldPixelToWorld(px, py);
+function ctFieldActors(
+    raw: CtRaw,
+    tracked: ReadonlySet<CtEvidenceGroup>,
+    mapId: number,
+): { position: GameState['position']; npcs: NpcActor[] | undefined } {
+    const leadOff = raw.leadPcSlotOffset & CT_FIELD_SLOT_OFFSET_MASK;
+    /* Only the lead's own object: no position from the room's spawn tile when it's missing */
+    const leadEntity = raw.fieldEntities.find(e => e.slotOffset === leadOff);
+    let position: GameState['position'] = null;
+    if (leadEntity) {
+        const [wx, wy, wz] = ctFieldPixelToWorld(leadEntity.pixelX, leadEntity.pixelY);
         position = {
             x: wx,
             y: wy,
             z: wz,
-            headingDeg: ctFacingToHeadingDeg(raw.spawnFacing),
+            headingDeg: ctFacingToHeadingDeg(leadEntity.facing),
+            roomId: mapId,
         };
-
-        if (
-            raw.epochUnlocked &&
-            raw.epochMapId === effectiveMapId &&
-            (raw.epochPixelX > 0 || raw.epochPixelY > 0)
-        ) {
-            const [ex, ey, ez] = ctOverworldPixelToWorld(raw.epochPixelX, raw.epochPixelY);
-            npcs.push({
-                id: 'epoch_wings_of_time',
-                label: raw.epochFlying
-                    ? `${raw.epochName} (Wings of Time)`
-                    : `${raw.epochName} (Time Machine)`,
-                x: ex,
-                y: ey,
-                z: ez,
-            });
-        }
-    } else {
-        const leadOff = raw.leadPcSlotOffset & 0x3e;
-        const leadEntity = raw.fieldEntities.find(e => e.slotOffset === leadOff);
-        if (leadEntity) {
-            const [wx, wy, wz] = ctFieldPixelToWorld(leadEntity.pixelX, leadEntity.pixelY);
-            position = {
-                x: wx,
-                y: wy,
-                z: wz,
-                headingDeg: ctFacingToHeadingDeg(leadEntity.facing),
-                roomId: effectiveMapId,
-            };
-        } else {
-            const [wx, wy, wz] = ctFieldTileToWorld(raw.spawnTileX, raw.spawnTileY);
-            position = {
-                x: wx,
-                y: wy,
-                z: wz,
-                headingDeg: ctFacingToHeadingDeg(raw.spawnFacing),
-                roomId: effectiveMapId,
-            };
-        }
-
-        const pc2Off = raw.partySlots[1] < CT_RAM.charCount ? raw.pc2SlotOffset & 0x3e : -1;
-        const pc3Off = raw.partySlots[2] < CT_RAM.charCount ? raw.pc3SlotOffset & 0x3e : -1;
-
-        for (const ent of raw.fieldEntities) {
-            if (ent.slotOffset === leadOff) continue;
-            const [ex, ey, ez] = ctFieldPixelToWorld(ent.pixelX, ent.pixelY);
-            const headingDeg = ctFacingToHeadingDeg(ent.facing);
-            if (ent.slotOffset === pc2Off) {
-                const c2 = raw.chars[raw.partySlots[1]];
-                npcs.push({
-                    id: `pc2_${ent.slotOffset}`,
-                    label: c2 ? `${c2.name} (HP ${c2.hp}/${c2.maxHp})` : 'Party Member 2',
-                    x: ex,
-                    y: ey,
-                    z: ez,
-                    headingDeg,
-                    roomId: effectiveMapId,
-                });
-            } else if (ent.slotOffset === pc3Off) {
-                const c3 = raw.chars[raw.partySlots[2]];
-                npcs.push({
-                    id: `pc3_${ent.slotOffset}`,
-                    label: c3 ? `${c3.name} (HP ${c3.hp}/${c3.maxHp})` : 'Party Member 3',
-                    x: ex,
-                    y: ey,
-                    z: ez,
-                    headingDeg,
-                    roomId: effectiveMapId,
-                });
-            } else {
-                npcs.push({
-                    id: `ent_${ent.slotOffset >>> 1}`,
-                    label: `Field Actor #${ent.slotOffset >>> 1}`,
-                    x: ex,
-                    y: ey,
-                    z: ez,
-                    headingDeg,
-                    roomId: effectiveMapId,
-                });
-            }
-        }
     }
+    if (!tracked.has('fieldActors')) return { position, npcs: undefined };
+    const npcs: NpcActor[] = [];
 
-    return {
-        phase,
-        provenance: { source: 'ram', asOf },
-        locationId: place.id,
-        position,
-        enemies,
-        npcs,
-        inventory,
-        objectives: {},
-        flags,
-        flagSets: {
-            chests: [...raw.chestBytes],
-        },
-        counters,
-    };
+    const companions = tracked.has('party')
+        ? [
+              { slot: raw.partySlots[1], off: raw.pc2SlotOffset, n: 2 },
+              { slot: raw.partySlots[2], off: raw.pc3SlotOffset, n: 3 },
+          ].filter(c => c.slot < CT_RAM.charCount)
+        : [];
+
+    for (const ent of raw.fieldEntities) {
+        if (ent.slotOffset === leadOff) continue;
+        const [ex, ey, ez] = ctFieldPixelToWorld(ent.pixelX, ent.pixelY);
+        const companion = companions.find(
+            c => (c.off & CT_FIELD_SLOT_OFFSET_MASK) === ent.slotOffset,
+        );
+        const member = companion ? raw.chars[companion.slot] : undefined;
+        const label = !companion
+            ? `Field Actor #${ent.slotOffset >>> 1}`
+            : member && tracked.has('vitals')
+              ? `${member.name} (HP ${member.hp}/${member.maxHp})`
+              : `Party Member ${companion.n}`;
+        npcs.push({
+            id: companion ? `pc${companion.n}_${ent.slotOffset}` : `ent_${ent.slotOffset >>> 1}`,
+            label,
+            x: ex,
+            y: ey,
+            z: ez,
+            headingDeg: ctFacingToHeadingDeg(ent.facing),
+            roomId: mapId,
+        });
+    }
+    return { position, npcs };
 }
 
 const addr = (guest: number): bigint => BigInt(guest >>> 0);
@@ -429,7 +477,9 @@ export function readCtRaw(memory: GameMemory): CtRaw | null {
         for (let i = 0; i < CT_RAM.chestFlagsBytes; i++) {
             const b = seg7fBuf.readUInt8(1 + i);
             chestBytes.push(b);
-            chestsOpenedCount += popcount8(b);
+            /* Bits 0..248 are the 249 chests; the last byte's top bits are not chests */
+            const chestBitsHere = Math.max(0, Math.min(8, CT_RAM.chestCount - i * 8));
+            chestsOpenedCount += popcount8(b & ((1 << chestBitsHere) - 1));
         }
         const silverPoints = seg7fBuf.readUInt8(CT_RAM.silverPoints - CT_RAM.storyline);
         const chapterIndex = seg7fBuf.readUInt8(CT_RAM.chapterIndex - CT_RAM.storyline);
@@ -508,7 +558,7 @@ export function readCtRaw(memory: GameMemory): CtRaw | null {
                 charIndex: c,
                 name: customNames[c] ?? CT_DEFAULT_PC_NAMES[c] ?? `PC${c}`,
                 recruited: (recruitedMask & (0x80 >>> c)) !== 0,
-                level: Math.max(1, invBuf.readUInt8(b + CT_CHAR_OFF.level)),
+                level: invBuf.readUInt8(b + CT_CHAR_OFF.level),
                 hp: invBuf.readUInt16LE(b + CT_CHAR_OFF.hp),
                 maxHp: invBuf.readUInt16LE(b + CT_CHAR_OFF.maxHp),
                 mp: invBuf.readUInt16LE(b + CT_CHAR_OFF.mp),
@@ -519,13 +569,13 @@ export function readCtRaw(memory: GameMemory): CtRaw | null {
                     (invBuf.readUInt8(b + CT_CHAR_OFF.expU24 + 2) << 16),
                 nextLevelExp: invBuf.readUInt16LE(b + CT_CHAR_OFF.nextLevelExp),
                 nextTechTp: invBuf.readUInt16LE(b + CT_CHAR_OFF.nextTechTp),
-                pow: effPow || invBuf.readUInt8(b + CT_CHAR_OFF.basePow),
-                sta: effSta || invBuf.readUInt8(b + CT_CHAR_OFF.baseSta),
-                spd: effSpd || invBuf.readUInt8(b + CT_CHAR_OFF.baseSpd),
-                mag: effMag || invBuf.readUInt8(b + CT_CHAR_OFF.baseMag),
-                hit: effHit || invBuf.readUInt8(b + CT_CHAR_OFF.baseHit),
-                eva: effEva || invBuf.readUInt8(b + CT_CHAR_OFF.baseEva),
-                mdef: effMDef || invBuf.readUInt8(b + CT_CHAR_OFF.baseMDef),
+                pow: effPow,
+                sta: effSta,
+                spd: effSpd,
+                mag: effMag,
+                hit: effHit,
+                eva: effEva,
+                mdef: effMDef,
                 attack: invBuf.readUInt16LE(b + CT_CHAR_OFF.attack),
                 helmId: invBuf.readUInt8(b + CT_CHAR_OFF.helmId),
                 armorId: invBuf.readUInt8(b + CT_CHAR_OFF.armorId),
@@ -554,17 +604,20 @@ export function readCtRaw(memory: GameMemory): CtRaw | null {
         const epochStatus = dpBuf.readUInt8(dOff(CT_RAM.epochStatus));
         const mode7SubMode = dpBuf.readUInt8(dOff(CT_RAM.mode7SubMode)) & 0x0f;
 
-        const frames = Math.min(59, dpBuf.readUInt8(dOff(CT_RAM.playTimeFrames)));
-        const secs = Math.min(59, dpBuf.readUInt8(dOff(CT_RAM.playTimeSecs)));
-        const mins = Math.min(59, dpBuf.readUInt8(dOff(CT_RAM.playTimeMins)));
+        const frames = dpBuf.readUInt8(dOff(CT_RAM.playTimeFrames));
+        const secs = dpBuf.readUInt8(dOff(CT_RAM.playTimeSecs));
+        const mins = dpBuf.readUInt8(dOff(CT_RAM.playTimeMins));
         const hrs = dpBuf.readUInt16LE(dOff(CT_RAM.playTimeHours));
         const playtimeMs =
-            (hrs * 3600 + mins * 60 + secs) * 1000 + Math.round((frames * 1000) / 60);
+            frames < 60 && secs < 60 && mins < 60
+                ? (hrs * 3600 + mins * 60 + secs) * 1000 + Math.round((frames * 1000) / 60)
+                : null;
 
-        /* 32-slot Field Entity SoA (`0x8002EF00..0x8002F8FF`, `off = slot * 2` in `0x00..0x3E`) */
+        /* 64-slot Field Entity SoA (`0x8002EF00..0x8002F9FF`, `off = slot * 2` in `0x00..0x7E`):
+           the X and Y arrays sit 0x80 apart, so each holds 64 u16 slots */
         const fieldEntities: CtRawFieldEntity[] = [];
         if (overlayId === CT_OVERLAY.FIELD_KOK) {
-            const leadOff = leadPcSlotOffset & 0x3e;
+            const leadOff = leadPcSlotOffset & CT_FIELD_SLOT_OFFSET_MASK;
             for (let slot = 0; slot < CT_RAM.fieldEntitySlots; slot++) {
                 const off = slot * 2;
                 const presence = soaBuf.readUInt8(off); // 0x8002EF00 + off (`0x80` = active sprite)

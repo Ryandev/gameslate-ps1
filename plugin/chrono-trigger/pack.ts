@@ -28,8 +28,8 @@ function usesOf(summary: string): string[] {
 }
 
 const SECTION_LABELS: Readonly<Record<CtChapterSpec['section'], string>> = {
-    act1_time_gates: 'Act I — Millennial Fair & First Time Gates',
-    act2_magus_war: 'Act II — The Masamune, Magus & Prehistory',
+    act1_time_gates: 'Act I — Leene Square & the First Time Gates',
+    act2_magus_war: 'Act II — Reforging the Sword, Magus & Prehistory',
     act3_zeal_antiquity: 'Act III — Kingdom of Zeal & Ocean Palace',
     act4_endgame: 'Act IV — Reviving Crono & Facing Lavos',
 };
@@ -72,7 +72,7 @@ const walkthrough: Walkthrough = {
     chapters: [
         {
             id: 'wt_millennial_fair_600ad',
-            title: '1. Millennial Fair & Queen Leene Rescue (1000 A.D. → 600 A.D.)',
+            title: '1. Leene Square & Rescuing Queen Leene (1000 A.D. → 600 A.D.)',
             locationId: 'leene-square',
             steps: [
                 {

@@ -6,7 +6,7 @@ import {
     decodeCtMenuText,
 } from './addresses.js';
 import { CT_MAIN_CHAPTERS } from './items.js';
-import { CT_ERA_WORLDS, ctPlaceForMapId, ctRoomTitle } from './places.js';
+import { CT_ERA_WORLDS, ctRoomTitle, getCtPlaceForMapId } from './places.js';
 
 /*
  * Clean-room binary decoders for Chrono Trigger US (`SLUS-01363`):
@@ -233,7 +233,7 @@ export function parseCtDiscMetadata(disc: PsxDisc): CtDiscMetadata {
             const destMapId = destWord & 0x01ff;
             const destX = exitBuf[p + 5] ?? 0;
             const destY = exitBuf[p + 6] ?? 0;
-            const destPlace = ctPlaceForMapId(destMapId);
+            const destPlace = getCtPlaceForMapId(destMapId);
             const destLabel = destPlace.isOverworld
                 ? `To ${destPlace.name}`
                 : `To ${ctRoomTitle(destMapId)}`;
@@ -251,7 +251,7 @@ export function parseCtDiscMetadata(disc: PsxDisc): CtDiscMetadata {
             });
 
             if (destMapId >= 0x1f0 && destMapId <= 0x1f7) {
-                const srcPlace = ctPlaceForMapId(mapId);
+                const srcPlace = getCtPlaceForMapId(mapId);
                 let byCoord = overworldMap.get(destMapId);
                 if (!byCoord) {
                     byCoord = new Map();

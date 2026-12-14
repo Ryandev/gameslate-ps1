@@ -49,6 +49,19 @@ export interface CtFit {
 
 const fmt = (n: number): string => (Math.round(n * 10) / 10).toString();
 
+/*
+ * Objective pins: which room holds each is ours to say (map ids commit), but no position is
+ * traced from the game. The pin sits at the centre of the room's floorplan as the player's disc
+ * builds it, so nothing here is a game coordinate (.claude/rules/data-licensing.md).
+ */
+const CT_OBJECTIVE_ROOMS: ReadonlyMap<number, { readonly id: string; readonly label: string }> =
+    new Map([
+        [0x01b, { id: 'obj_telepod_exhibit', label: "Lucca's Telepod Time Portal" }],
+        [0x1d0, { id: 'obj_end_of_time_gaspar', label: 'Gaspar & Pillars of Light' }],
+        [0x10c, { id: 'obj_mother_brain', label: 'Mother Brain Core' }],
+        [0x0b5, { id: 'obj_ozzie_throne', label: 'Ozzie, Flea & Slash Showdown' }],
+    ]);
+
 export function ctFacingToHeadingDeg(facing: number): number {
     const f = facing & 0x03;
     if (f === 0) return 0; // Up (North)
@@ -216,35 +229,11 @@ export function buildCtFieldLocationMap(
         layers.push({ stroke: CT_MAP_COLOURS.fieldOutline, strokeWidth: 2, paths: [border] });
 
         const landmarks: MapLandmark[] = [];
-        if (room.mapId === 0x01b) {
+        const objective = CT_OBJECTIVE_ROOMS.get(room.mapId);
+        if (objective) {
             landmarks.push({
-                id: 'obj_telepod_exhibit',
-                label: "Lucca's Telepod Time Portal",
-                world: ctFieldTileToWorld(0, 0),
-                kind: 'objective',
-                category: PIN_CATEGORIES.objectives,
-            });
-        } else if (room.mapId === 0x1d0) {
-            landmarks.push({
-                id: 'obj_end_of_time_gaspar',
-                label: 'Gaspar & Pillars of Light',
-                world: ctFieldTileToWorld(0, 0),
-                kind: 'objective',
-                category: PIN_CATEGORIES.objectives,
-            });
-        } else if (room.mapId === 0x10c) {
-            landmarks.push({
-                id: 'obj_mother_brain',
-                label: 'Mother Brain Core',
-                world: ctFieldTileToWorld(0, 0),
-                kind: 'objective',
-                category: PIN_CATEGORIES.objectives,
-            });
-        } else if (room.mapId === 0x0b5) {
-            landmarks.push({
-                id: 'obj_ozzie_throne',
-                label: 'Ozzie, Flea & Slash Showdown',
-                world: ctFieldTileToWorld(0, 0),
+                ...objective,
+                world: ctFieldTileToWorld((room.minX + room.maxX) / 2, (room.minY + room.maxY) / 2),
                 kind: 'objective',
                 category: PIN_CATEGORIES.objectives,
             });

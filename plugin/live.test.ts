@@ -204,8 +204,9 @@ it('builds live & asset bundles, preserves license headers, and decodes all PS1 
         expect(ct).toBeDefined();
         const ctState = ct?.createSession(ctPsx.memory)?.poll();
         expect(ctState?.locationId).toBe('leene-square');
-        expect(ctState?.counters?.hp).toBe(70);
-        expect(ctState?.counters?.gold).toBe(400);
+        expect(ctState?.phase).toBe('in_stage');
+        /* The bundle ships vitals and gold untracked until their runs (chrono-trigger/evidence.ts) */
+        expect(ctState?.counters).toEqual({});
 
         /* 7. Xenogears inside QuickJS */
         const xgPsx = consolePsx(XG_US_CD1_BUILD);

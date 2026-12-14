@@ -66,25 +66,26 @@ panels:
 
 - **Geometry & Layers**: Per-room 2D vector collision floorplans (`per_room` keyed by `roomId = mapId` `0x000..0x1EF`) across 38 Field locations plus 8 full-era `1536 x 1024` Overworld maps (`0x1F0..0x1F7`), unified in pixel-exact `[pixelX, 0, -pixelY]` coordinates.
 - **Live Entities**: Controlled party leader sub-tile pixel coordinates (`0x8002F800` / `0x8002F880` `8.8` fixed-point tiles on Field maps; `0x8002E283` / `0x8002E285` on Era Overworlds) and 4-way cardinal facing (`0: North -> 0°`, `3: East -> 90°`, `1: South -> 180°`, `2: West -> 270°`), live trailing party companions (`PC2`, `PC3`) with decoded custom names and HP, visible Field NPCs/actors as `npcs` dots, and the parked **Epoch (Wings of Time)** (`0x8002E298..0x8002E29E`) on whichever Era World Map it is stationed.
-- **Pins**: Auto-hiding treasure chest pins (`249` chests labeled with decoded item names or Gold amounts), clickable inter-location doorway/Overworld exit pins (`814` exits), story objective pins (*Telepod Exhibit*, *End of Time Pillars*, *Mother Brain*, *Ozzie's Fort*), custom notes, and wayfinding links.
+- **Pins**: Auto-hiding treasure chest pins (`249` chests labeled with decoded item names or Gold amounts), clickable inter-location doorway/Overworld exit pins (`814` exits), story objective pins (*Telepod Exhibit*, *End of Time Pillars*, *Mother Brain*, *Ozzie's Fort*; we chose their rooms by hand, and each pin sits at the centre of its room's floorplan as the player's disc builds it, so no game coordinate is committed), custom notes, and wayfinding links.
 
 ## Vitals, Inventory, Missions & Reference
 
 - **Vitals & Counters** (read by the decoder but shipped untracked until their runs: Verification, "Untracked"): Active Party Leader Level, HP/maxHP, MP/maxMP, effective Power/Stamina/Speed/Magic/Magic Defense (with gear bonuses), Gold (`0x80020C53`), Millennial Fair Silver Points (`0x8001005F`), Chapter (`1..26`), Storyline Step (`0x80010000`), Recruited Time Travelers (`1..7`), Key Items Held, Elemental Rocks Held (`0..5`), Total Single/Double/Triple Techs Learned (`0..116`), Treasure Chests Opened (`0..249`), Endgame Side Quests Completed (`0..8`), and Play Time (`0x8002E400..0x8002E404`).
-- **Time Travelers, Key Items & Rocks**: All **7 Playable Heroes** (`0x800209AF`), **23 Key Items & Legendary Relics** (`Pendant`, `Gate Key`, `C. Trigger`, `Clone`, `Bent Sword`, `Bent Hilt`, `Dreamstone`, `Hero Medal`, `Masamune`, `Masamune II`, `Ruby Knife`, `Toma's Pop`, `PrismShard`, `Moon Stone`, `Sun Stone`, `Rainbow`, `Seed`, `Bike Key`, `Race Log`, `Jerky`, `Tools`, `Yakra Key`), and **5 Triple-Tech Elemental Rocks** (`Black`, `Blue`, `Silver`, `White`, `Gold Rock`) scanned across both the 256-slot inventory (`0x80020400`) and equipped character slots.
+- **Time Travelers, Key Items & Rocks** (untracked likewise): All **7 Playable Heroes** (`0x800209AF`), **23 Key Items & Legendary Relics** (`Pendant`, `Gate Key`, `C. Trigger`, `Clone`, `Bent Sword`, `Bent Hilt`, `Dreamstone`, `Hero Medal`, `Masamune`, `Masamune II`, `Ruby Knife`, `Toma's Pop`, `PrismShard`, `Moon Stone`, `Sun Stone`, `Rainbow`, `Seed`, `Bike Key`, `Race Log`, `Jerky`, `Tools`, `Yakra Key`), and **5 Triple-Tech Elemental Rocks** (`Black`, `Blue`, `Silver`, `White`, `Gold Rock`) scanned across both the 256-slot inventory (`0x80020400`) and equipped character slots.
 - **Walkthrough, Missions & Collectibles**: 5-act `walkthrough` (from Leene Square to the endgame and Lavos), 26 Main Story chapters + 8 Gaspar endgame side quests (`0x8001003A..0x800101ED`), and 3 Collectible checklists.
 - **Reference & AI**: Mysterious Sealed Chests `600 A.D. -> 1000 A.D.` double-loot upgrade guide, Elemental Rock Triple Tech combinations, all 8 Era Time Gate routes, flame-vermilion & copper-parchment `psxTheme`, low-HP status strip, live state facts, and era-aware prompt chips.
 
 ## Limitations
 
 - **Not tracked:** standard shop consumables (`Tonic`, `Heal`, `Revive`, `Shelter`) and non-relic store-bought weapons/armors are not listed individually in the Inventory slot grids.
+- **Not tracked:** until a run backs them, every counter, the inventory, the chest bitfield, the Overworld position, the field NPC and companion dots and most flags (the Untracked table under Verification). The decoder reads them (clean-room disassembly: leads, not sources), but the state leaves them out, so the app shows them as not tracked rather than as 0 or missing.
 - **Not shown:** sealed Mysterious Chests (which are Event-Script objects rather than entries in the 249-chest tile table) are documented in the Reference guide rather than auto-hidden via `0x80010001..0x80010020`; Field actors share `npcs` dots without separating hostile encounter sprites from townsfolk.
-- **Can be wrong:** late-game endgame quest completion bits (`0x8001003A..0x800101ED`), Epoch parked Overworld marker (`0x8002E298..0x8002E29E`), and Mode-7 Game Over sub-modes (`mode7 == 7 | 8`) come from retail `KOK.BIN` / `KAZ.BIN` / `MINIGAME.BIN` disassembly and unit tests (`source.test.ts`), as the power-on verification route covers 1000 A.D. opening exploration.
 - **Not supported:** Japanese (`SLPM-86332`) PS1 pressing.
 
 ## Verification
 
 - **Verified (`2026-12-14`, `SLUS-01363.12d8bb23`, `verification: attract_only`)**:
+  - The run's `run.json` records `dataTrackSha1` `d169c65f4d2ed543ac9bcb961e429c04a2674f28`, the pinned sha1.
   - **No TASVideos movie exists for PlayStation Chrono Trigger**, and no live PC `verify/*.json` route has run yet (`attract_only` under the PS1 verification rubric). Live PS1 RAM evidence comes from a **self-contained blind power-on boot recipe** (`verify/chrono-trigger-new-game.steps` + `verify/chrono-trigger-hud.pokes` replayed on an idle BizHawk 2.10 `Nymashock` `.bk2` with US BIOS `SCPH-5501`, BizHawk disc hash `2043840D`, snapshot folder `SLUS-01363.12d8bb23/e305a123db3f-bizhawk-2.10-bios-0555c6fa-poke-e514f262`):
     - `000031`, `000121`, `000500`: SCPH-5501 BIOS & `SLUS_013.63` pre-overlay boot (`phase: 'loading'`, `locationId: 'menus'`).
     - `002001`, `002121`, `002400`, `003200`, `004311`: Opening Anime FMV (`MOVIE.BIN`), Pendulum Title (`MINIGAME.BIN` `mode7 == 2`), File Select (`MC_READ.BIN`), and Battle Mode / `"Crono"` Name Entry (`MENU.BIN` `mapId == 0`) (`phase: 'title'`, `locationId: 'menus'`).
@@ -100,9 +101,32 @@ panels:
 |---|---|---|---|
 | Vitals & Relics: Leader HP/MP/Lv, Stats, Play Time (`0x8002E400..0x8002E404`), Gold (`0x80020C53`) & Key Items/Rocks (`0x80020400`) | attract (boot recipe, poked) | `2026-12-14`, BizHawk 2.10 (`SLUS-01363.12d8bb23/e305a123db3f-…-poke-e514f262`): unpoked Crono `Lv 1 HP 70/70 MP 8/8`, `400 G` at `005900..012450`; poked `HP 55/70` and `7777G` + `TIME 00:02` rendered on `013350/screen.png`, and poked `Pendant` (`0xD6`), `C. Trigger` (`0xD9`) & `Gold Rock` (`0xB2`) rendered in the `ITEM` menu on `013800/screen.png`. One screen each: shipped untracked (`vitals`, `gold`, `playtime`, `items`, Untracked below) | `source.test.ts`, `addresses.test.ts` |
 | Phase: BIOS/boot (`loading`), `OP.STR` / Pendulum Title / File Select / Name Entry (`title`), Field & Overworld (`in_stage`), Party & Item Menus (`paused`) | attract (boot recipe) | `2026-12-14`, BizHawk 2.10 `000031..000500` (`loading`), `002001..004311` (`0x0A` / `0x09` / `0x0C` / `0x08` `mapId == 0` -> `title`), `005900` (`0x06` `KAZ.BIN` -> `in_stage`), `011120..012560` (`0x04` `KOK.BIN` -> `in_stage`), and `013350..013800` (`0x08` `MENU.BIN` `master == 1` -> `paused`) | `source.test.ts` |
-| Field & Overworld Coordinates: `KOK.BIN` 32-slot `8.8` sub-tile player & NPC positions/facing + `KAZ.BIN` 1000 A.D. Overworld pixel tracking | attract (boot recipe) | `2026-12-14`, BizHawk 2.10 `005900` (`1000-ad` `0x1F0`), `011120..011310` (`cronos-house` `0x002` Bedroom: south, west, south, east, position and heading following), and `012450` (`0x001` 1F, facing east, + Mom/Cat NPC dots) | `source.test.ts`, `map.test.ts` |
+| Field & Overworld Coordinates: `KOK.BIN` 64-slot `8.8` sub-tile player & NPC positions/facing + `KAZ.BIN` 1000 A.D. Overworld pixel tracking | attract (boot recipe) | `2026-12-14`, BizHawk 2.10 `005900` (`1000-ad` `0x1F0`), `011120..011310` (`cronos-house` `0x002` Bedroom: south, west, south, east, position and heading following), and `012450` (`0x001` 1F, facing east, + Mom/Cat NPC dots). The Overworld position (one snapshot) and the NPC dots (two) ship untracked | `source.test.ts`, `map.test.ts` |
 | Map, Chapter Labels & Icons: 8 Era Overworlds, 38 Field locations (`496` rooms, `249` chests, `814` exits), 26 Chapter labels & 19 WebP icons | not checked | ROM extraction & QuickJS sandbox checks against `SLUS-01363.12d8bb23` (`48` assets pass `isValidAssetOutput`) | `map.test.ts`, `addresses.test.ts`, `assets.sandbox.test.ts` |
 | Chest bitfield (`0x80010001`), Silver Points (`0x8001005F`), endgame side-quest bits, parked Epoch marker & Mode-7 Game Over (`mode7 == 7 \| 8`) | not checked | Retail `KOK.BIN` / `KAZ.BIN` / `MINIGAME.BIN` disassembly and synthetic RAM unit tests. Shipped untracked (Untracked below) | `addresses.test.ts`, `source.test.ts` |
+
+### Untracked
+
+`plugin/chrono-trigger/evidence.ts` lists these groups; `CT_TRACKED` turns one on once its evidence is recorded here, in the same change (`source.test.ts` checks this table lists every group still off). Until then the state leaves the group's fields out. The route: three snapshots whose screen shows the value, one of them a change, and a stride on two instances (`.claude/rules/memory-offsets.md`). Whether a BizHawk boot recipe with pokes counts as a PS1 run is with the maintainer; the runs below are named by what they must show, not by their type. What stays tracked: the phase (without the game over), the location, and the lead's field position and facing (`011120..011310`, `012450`).
+
+| Group | Fields left out | Why | What would lift it |
+|---|---|---|---|
+| `vitals` | `hp`, `maxHp`, `mp`, `maxMp`, `level`, `pow`, `sta`, `spd`, `mag`, `mdef`; companion HP on the map | One screen (`013350`), one character, so the `0x50` stats stride rests on one instance | Two more Party-menu screens, one after an HP change or level up, and a second character's stats (Marle after she joins) |
+| `gold` | `gold` | One screen (`013350`) | Two more screens, one after a purchase |
+| `playtime` | `playtimeMs` | One screen (`013350`) | Two more menu screens at later times |
+| `items` | `keyItemsHeld`, `rocksHeld`, key items and rocks in the inventory | One ITEM screen (`013800`) | Two more ITEM screens, one after a key item is picked up (the Pendant at the Fair) |
+| `party` | `recruitedCount`, the heroes in the inventory, which leader the vitals are for, companion dots' identity | The party slots and recruited mask never changed on screen | Marle joining and Lucca joining, each across a menu screen |
+| `story` | `storyline`, `chapter`, `endgameUnlocked` | Never on screen | Three chapter title cards (a save's chapter shows on the load screen), the bytes stepping at each |
+| `silverPoints` | `silverPoints` | Never on screen | The Fair's Silver Point counter shown changing across three snapshots |
+| `quests` | the eight `quest*` flags, `endgameQuestsDone` | Never on screen | A late save: each side quest's checkmark at Gaspar against its bit |
+| `chests` | `flagSets.chests`, `chestsOpened` (chest pins stop hiding themselves) | No chest opened in the run | Three chests opened on screen (Truce Canyon's), each bit watched |
+| `techs` | `techsLearned` | Never on screen | The Techs menu before and after a tech is learned |
+| `epoch` | `epochUnlocked`, `epochFlying`, the parked Epoch dot | Never reached | A late save with the Epoch parked on two Overworlds |
+| `overworld` | the Overworld position | One Overworld snapshot (`005900`) | A walk on an Overworld across three snapshots |
+| `fieldActors` | field NPC and companion dots | Two snapshots (`012450`, `012560`) | A third snapshot with the dots moving (a party member following) |
+| `battle` | `inBattle` | No battle in the run | A battle (Truce Canyon's Imps) across three snapshots |
+| `warp` | `inTimeWarp` | Never reached | The Telepod's warp at the Fair |
+| `gameOver` | `gameOver` (a wipe stays in play) | Never seen | A lost battle reaching the Game Over screen |
 
 **What a PC run would settle:**
 - **Time Gate transition (`WARP.BIN`), Active Battle (`BTL.BIN`), and Sealed Chests**: step onto Lucca's Telepod at Leene Square on the PC to cross through `WARP.BIN` into 600 A.D. Truce Canyon (`0x070`), fight an Imp battle (`0x8009FC00 == 0x07`), and open Truce Canyon's `Tonic` and `PowerGlove` chests to watch their floorplan pins auto-hide live.

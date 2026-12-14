@@ -77,6 +77,28 @@ describe('Chrono Trigger Field floorplan, Era Overworld & ROM icon extraction', 
         expect(py).toBeLessThan(firstDrawing.drawing.height);
     });
 
+    it("places an objective pin at its room's extracted centre, not at a committed game tile", () => {
+        const room = (minX: number, minY: number, maxX: number, maxY: number): CtFieldRoomGrid => ({
+            mapId: 0x10c,
+            title: 'Geno Dome core',
+            fullWidth: 64,
+            fullHeight: 64,
+            minX,
+            minY,
+            maxX,
+            maxY,
+            tiles: new Array<'floor'>((maxX - minX + 1) * (maxY - minY + 1)).fill('floor'),
+            chests: [],
+            exits: [],
+        });
+        const pinFor = (r: CtFieldRoomGrid) =>
+            buildCtFieldLocationMap({ id: 'geno-dome', name: 'Geno Dome' }, [r]).location.map
+                ?.layers[0]?.landmarks.find(l => l.id === 'obj_mother_brain');
+        /* Two room shapes, two positions: the pin follows the player's disc */
+        expect(pinFor(room(0, 0, 10, 20))?.world).toEqual(ctFieldTileToWorld(5, 10));
+        expect(pinFor(room(4, 2, 30, 12))?.world).toEqual(ctFieldTileToWorld(17, 7));
+    });
+
     const romPath = process.env.CT_ROM;
     it.skipIf(!romPath)(
         'extracts all 19 ROM icons, 26 chapter labels, 8 Era World Maps, and all 38 Field locations (496 rooms) from retail CT_ROM',

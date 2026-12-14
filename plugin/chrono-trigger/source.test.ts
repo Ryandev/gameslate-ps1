@@ -13,7 +13,16 @@ import {
 } from './addresses.js';
 import { CT_ENDGAME_QUESTS } from './items.js';
 import { ctPack } from './pack.js';
-import { classifyCtPhase, ctSource, readCtRaw } from './source.js';
+import { CT_ALL_GROUPS, CT_EVIDENCE_GROUPS, CT_TRACKED } from './evidence.js';
+import { findCtPlaceForMapId, getCtPlaceForMapId } from './places.js';
+import { classifyCtPhase, ctSource, ctState, readCtRaw } from './source.js';
+
+/* The decoder with every evidence group on: what the evidence runs will turn on */
+function decodeAll(memory: Parameters<typeof readCtRaw>[0]) {
+    const raw = readCtRaw(memory);
+    if (!raw) throw new Error('expected raw');
+    return ctState(raw, 0, CT_ALL_GROUPS);
+}
 
 function encodeCtWramName(name: string): Uint8Array {
     const out = new Uint8Array(5);
@@ -141,8 +150,7 @@ function seedCtFieldConsole() {
 describe('chrono-trigger PS1 live RAM source and pack views', () => {
     it('decodes Field entity SoA, stats, BCD playtime, equipped & bag relics, chests bitfield, endgame quests, and pack views', () => {
         const psx = seedCtFieldConsole();
-        const session = ctSource.createSession(psx.memory);
-        const state = session?.poll();
+        const state = decodeAll(psx.memory);
         expect(state).not.toBeNull();
         expect(GameStateSchema.safeParse(state).success).toBe(true);
 
@@ -266,8 +274,7 @@ describe('chrono-trigger PS1 live RAM source and pack views', () => {
             psx.write(q.ramVa, 1, cur | q.bitMask);
         }
 
-        const state = ctSource.createSession(psx.memory)?.poll();
-        if (!state) throw new Error('expected state');
+        const state = decodeAll(psx.memory);
         expect(GameStateSchema.safeParse(state).success).toBe(true);
         expect(state).toMatchObject({
             phase: 'in_stage',
@@ -302,10 +309,10 @@ describe('chrono-trigger PS1 live RAM source and pack views', () => {
         const psx = seedCtFieldConsole();
         const pollPhase = () => {
             const raw = readCtRaw(psx.memory);
-            const state = ctSource.createSession(psx.memory)?.poll();
-            if (!raw || !state) throw new Error('expected raw and state');
+            const state = decodeAll(psx.memory);
+            if (!raw) throw new Error('expected raw');
             return {
-                classified: classifyCtPhase(raw),
+                classified: classifyCtPhase(raw, CT_ALL_GROUPS),
                 state,
             };
         };
@@ -392,6 +399,124 @@ describe('chrono-trigger PS1 live RAM source and pack views', () => {
         });
     });
 
+    it('ships every value without its route evidence untracked: left out, never false or 0', () => {
+        expect([...CT_TRACKED]).toEqual([]);
+        const psx = seedCtFieldConsole();
+        const state = ctSource.createSession(psx.memory)?.poll();
+        if (!state) throw new Error('expected state');
+        expect(GameStateSchema.safeParse(state).success).toBe(true);
+
+        /* What the attract run backs: phase, location, the lead's field position */
+        expect(state).toMatchObject({
+            phase: 'in_stage',
+            locationId: 'cronos-house',
+            position: { x: 160, z: -192, headingDeg: 90, roomId: 1 },
+            flags: { onOverworld: false },
+        });
+        expect(state.counters).toEqual({});
+        expect(state.npcs).toBeUndefined();
+        expect(state.inventory).toBeUndefined();
+        expect(state.flagSets).toBeUndefined();
+        for (const flag of ['gameOver', 'inBattle', 'inTimeWarp', 'endgameUnlocked', 'questSunStone']) {
+            expect(state.flags[flag], flag).toBeUndefined();
+        }
+        expect(evaluate({ has: 'item_pendant' }, state)).toBe('unknown');
+        expect(evaluate({ bit: { set: 'chests', index: 0, mask: 1 } }, state)).toBe('unknown');
+
+        /* A Mode-7 party wipe isn't read: no game over */
+        psx.writeU32(CT_RAM.overlayId, CT_OVERLAY.MINIGAME_MODE7);
+        psx.write(CT_RAM.mode7SubMode, 1, 7);
+        expect(ctSource.createSession(psx.memory)?.poll()?.phase).toBe('in_stage');
+
+        /* The Overworld pixel rests on one snapshot: no position there yet */
+        psx.writeU32(CT_RAM.overlayId, CT_OVERLAY.OVERWORLD_KAZ);
+        psx.write(CT_RAM.mapId, 2, 0x1f2);
+        psx.write(CT_RAM.overworldPixelX, 2, 640);
+        expect(ctSource.createSession(psx.memory)?.poll()).toMatchObject({
+            locationId: '2300-ad',
+            position: null,
+        });
+    });
+
+    it("lists every untracked evidence group in the README's Untracked table", () => {
+        const readme = fs.readFileSync(path.join(import.meta.dirname, 'README.md'), 'utf8');
+        const table = readme.slice(readme.indexOf('### Untracked'));
+        for (const group of CT_EVIDENCE_GROUPS) {
+            if (CT_TRACKED.has(group)) continue;
+            expect(table, group).toContain(`| \`${group}\` |`);
+        }
+    });
+
+    it('invents no leader, position, enemy list or place', () => {
+        const psx = seedCtFieldConsole();
+
+        /* Empty lead slot: no vitals, not Crono's */
+        psx.write(CT_RAM.partySlot1, 1, 0x80);
+        const noLead = decodeAll(psx.memory);
+        expect(noLead.counters?.['hp']).toBeUndefined();
+        expect(noLead.counters?.['level']).toBeUndefined();
+        /* Chrono Trigger shows no field enemies here: the list is left out, not empty */
+        expect(noLead.enemies).toBeUndefined();
+        psx.write(CT_RAM.partySlot1, 1, 0);
+
+        /* The lead's object missing: no position from the spawn tile */
+        psx.write(CT_RAM.leadPcSlotOffset, 1, 0x20);
+        expect(decodeAll(psx.memory).position).toBeNull();
+        psx.write(CT_RAM.leadPcSlotOffset, 1, 0x02);
+
+        /* The Overworld pixel unset: no position from the spawn tile */
+        psx.writeU32(CT_RAM.overlayId, CT_OVERLAY.OVERWORLD_KAZ);
+        psx.writeU32(CT_RAM.masterMode, 0);
+        psx.write(CT_RAM.mapId, 2, 0x1f0);
+        expect(decodeAll(psx.memory)).toMatchObject({ locationId: '1000-ad', position: null });
+
+        /* A map id no place lists throws rather than reading as the End of Time */
+        expect(findCtPlaceForMapId(0x1f8)).toBeUndefined();
+        expect(() => getCtPlaceForMapId(0x1f8)).toThrow(/0x1f8/);
+        psx.write(CT_RAM.mapId, 2, 0x1f8);
+        expect(() => decodeAll(psx.memory)).toThrow(/is in no place/);
+    });
+
+    it('reads the 64-slot field object table: a lead at slot 32 or above', () => {
+        const psx = seedCtFieldConsole();
+        /* Slot 40 (`off = 0x50`): `& 0x3e` would fold it onto slot 8 (`0x10`, the Mom NPC) */
+        psx.write(0x8002ef00 + 0x50, 1, 0x80);
+        psx.write(CT_RAM.fieldEntityActiveBase + 0x50, 1, 1);
+        psx.write(CT_RAM.fieldEntityFacingBase + 0x50, 1, 0);
+        psx.write(CT_RAM.fieldEntityX88Base + 0x50, 2, 300 << 4);
+        psx.write(CT_RAM.fieldEntityY88Base + 0x50, 2, 250 << 4);
+        psx.write(CT_RAM.leadPcSlotOffset, 1, 0x50);
+        const state = decodeAll(psx.memory);
+        expect(state.position).toMatchObject({ x: 300, z: -250, headingDeg: 0 });
+        /* The old lead (slot 1) and the Mom NPC (slot 8) are both still dots */
+        expect(state.npcs?.map(n => n.id)).toContain('ent_8');
+        expect(state.npcs?.map(n => n.id)).toContain('ent_1');
+    });
+
+    it('throws on values the fields cannot hold, and counts only the 249 chest bits', () => {
+        const psx = seedCtFieldConsole();
+        psx.write(CT_RAM.chapterIndex, 1, 26);
+        expect(() => decodeAll(psx.memory)).toThrow(/chapter 26/);
+        psx.write(CT_RAM.chapterIndex, 1, 24);
+
+        psx.write(CT_RAM.charStatsBase + CT_CHAR_OFF.level, 1, 0);
+        expect(() => decodeAll(psx.memory)).toThrow(/level 0/);
+        psx.write(CT_RAM.charStatsBase + CT_CHAR_OFF.level, 1, 42);
+
+        psx.write(CT_RAM.playTimeSecs, 1, 61);
+        expect(() => decodeAll(psx.memory)).toThrow(/play time/);
+        psx.write(CT_RAM.playTimeSecs, 1, 56);
+
+        /* An effective stat not yet computed (0) stays out: no base stat in its place */
+        psx.write(CT_RAM.charStatsBase + CT_CHAR_OFF.effPow, 1, 0);
+        psx.write(CT_RAM.charStatsBase + CT_CHAR_OFF.basePow, 1, 33);
+        expect(decodeAll(psx.memory).counters?.['pow']).toBeUndefined();
+
+        /* Bits 249..255 of the last chest byte are not chests */
+        psx.write(CT_RAM.chestFlagsBase + 31, 1, 0xff);
+        expect(decodeAll(psx.memory).counters?.['chestsOpened']).toBe(3 + 1);
+    });
+
     const snapshotsDir = process.env.CT_SNAPSHOTS;
     it.runIf(Boolean(snapshotsDir))(
         'decodes real BizHawk 2.10 New Game snapshots across boot, Pendulum Title, 1000 A.D. Overworld, Crono Bedroom/House 1F, and screen-verified Party & ITEM Menus',
@@ -399,8 +524,7 @@ describe('chrono-trigger PS1 live RAM source and pack views', () => {
             const loadFrame = (frame: string) => {
                 const psx = consolePsx(CT_US_BUILD);
                 psx.ram.set(fs.readFileSync(path.join(snapshotsDir ?? '', frame, 'ram.bin')));
-                const state = ctSource.createSession(psx.memory)?.poll() ?? null;
-                if (!state) throw new Error(`expected state at frame ${frame}`);
+                const state = decodeAll(psx.memory);
                 expect(GameStateSchema.safeParse(state).success, `schema ${frame}`).toBe(true);
                 return state;
             };
@@ -494,7 +618,8 @@ describe('chrono-trigger PS1 live RAM source and pack views', () => {
             expect(pausedPartyMenu).toMatchObject({
                 phase: 'paused',
                 locationId: 'cronos-house',
-                position: { x: 0, y: 0, z: 0, headingDeg: 90, roomId: 1 },
+                /* The menu overlay reads no field objects: no position from the spawn tile */
+                position: null,
                 counters: {
                     level: 1,
                     hp: 55,

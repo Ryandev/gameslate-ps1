@@ -435,17 +435,16 @@ for (const loc of CT_FIELD_LOCATIONS) {
     }
 }
 
-export function ctPlaceForMapId(mapId: number): CtResolvedPlace {
-    const masked = mapId & 0x01ff;
-    return (
-        MAP_ID_TO_PLACE.get(masked) ?? {
-            id: 'end-of-time',
-            name: 'The End of Time',
-            era: 'end-of-time',
-            eraLabel: 'End of Time',
-            isOverworld: false,
-        }
-    );
+/** The place a map id belongs to, or undefined when no place lists it. */
+export function findCtPlaceForMapId(mapId: number): CtResolvedPlace | undefined {
+    return MAP_ID_TO_PLACE.get(mapId & 0x01ff);
+}
+
+/** As `findCtPlaceForMapId`, but a live map id no place lists throws: the table or the read is wrong. */
+export function getCtPlaceForMapId(mapId: number): CtResolvedPlace {
+    const place = findCtPlaceForMapId(mapId);
+    if (!place) throw new Error(`chrono-trigger: map 0x${mapId.toString(16)} is in no place`);
+    return place;
 }
 
 /** Room subtitle inside multi-room Field locations so `statusStrip` and floorplan titles stay specific. */
@@ -521,7 +520,7 @@ export const CT_NOTABLE_ROOM_TITLES: Readonly<Record<number, string>> = {
 
 export function ctRoomTitle(mapId: number): string {
     const masked = mapId & 0x01ff;
-    return CT_NOTABLE_ROOM_TITLES[masked] ?? `${ctPlaceForMapId(masked).name} (0x${masked.toString(16).toUpperCase().padStart(3, '0')})`;
+    return CT_NOTABLE_ROOM_TITLES[masked] ?? `${getCtPlaceForMapId(masked).name} (0x${masked.toString(16).toUpperCase().padStart(3, '0')})`;
 }
 
 export const CT_REGISTRY_LOCATIONS: Readonly<Record<string, string>> = Object.fromEntries([

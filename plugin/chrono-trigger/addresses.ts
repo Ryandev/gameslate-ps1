@@ -54,6 +54,12 @@ export const CT_OVERLAY = {
     STAFF_CREDITS: 0x10, // GAME2/STAFF.BIN
 } as const;
 
+/*
+ * Sources: clean-room disassembly of the retail overlays, which is a lead, not evidence
+ * (memory-offsets.md, "The route without a usable decomp"). The run that confirmed an address is
+ * named in the README's Verification; `evidence.ts` keeps every other address's values out of
+ * the state until its run is recorded.
+ */
 export const CT_RAM = {
     /* Resident supervisor & active overlay dispatch */
     residentSig0: 0x80034500, // u32 LE == 0x454d4147 ("GAME")
@@ -68,6 +74,7 @@ export const CT_RAM = {
     storyline: 0x80010000, // u8 monotonic main storyline progression (0x00..0xFF; >=0xD2 endgame side quests open)
     chestFlagsBase: 0x80010001, // u8[32] (256 bits) for all 249 treasure chests (LSB-first)
     chestFlagsBytes: 32,
+    chestCount: 249, // chests in GAME1/K_NEW3.BIN (addresses.test.ts counts them on the disc)
     questSunStoneAddr: 0x8001003a, // bit 6 (0x40): Sun Stone charged in Sun Keep 2300 A.D.
     questGenoDomeAddr: 0x8001003b, // bit 4 (0x10): Mother Brain defeated in Geno Dome
     silverPoints: 0x8001005f, // u8 (0..200) Millennial Fair Silver Points
@@ -129,8 +136,9 @@ export const CT_RAM = {
     playTimeMins: 0x8002e402, // u8 binary (0..59)
     playTimeHours: 0x8002e403, // u16 LE binary (0..999)
 
-    /* 32-slot Field Entity SoA (`KOK.BIN`, stride = 2 bytes, off = slot * 2 in 0x00..0x3E) */
-    fieldEntitySlots: 32,
+    /* 64-slot Field Entity SoA (`KOK.BIN`, stride = 2 bytes, off = slot * 2 in 0x00..0x7E; the
+       X and Y arrays are 0x80 bytes apart) */
+    fieldEntitySlots: 64,
     fieldEntityActiveBase: 0x8002f000, // u8 (bit 0 / != 0 when active)
     fieldEntityTypeBase: 0x8002f200, // u8 entity priority / type
     fieldEntityColClassBase: 0x8002f500, // u8 collision / monster interaction class

@@ -13,7 +13,7 @@ import {
     snesWramToPs1,
 } from './addresses.js';
 import { CT_ELEMENTAL_ROCKS, CT_KEY_ITEMS, CT_MAIN_CHAPTERS } from './items.js';
-import { CT_ERA_WORLDS, CT_FIELD_LOCATIONS, ctPlaceForMapId } from './places.js';
+import { CT_ERA_WORLDS, CT_FIELD_LOCATIONS, getCtPlaceForMapId } from './places.js';
 import { parseCtDiscMetadata } from './terrain.js';
 
 describe('Chrono Trigger WRAM address translation, text decoders & disc binary offsets', () => {
@@ -36,13 +36,13 @@ describe('Chrono Trigger WRAM address translation, text decoders & disc binary o
         for (const w of CT_ERA_WORLDS) {
             expect(seen.has(w.mapId)).toBe(false);
             seen.add(w.mapId);
-            expect(ctPlaceForMapId(w.mapId).id).toBe(w.id);
+            expect(getCtPlaceForMapId(w.mapId).id).toBe(w.id);
         }
         for (const loc of CT_FIELD_LOCATIONS) {
             for (const m of loc.mapIds) {
                 expect(seen.has(m), `duplicate mapId 0x${m.toString(16)}`).toBe(false);
                 seen.add(m);
-                expect(ctPlaceForMapId(m).id).toBe(loc.id);
+                expect(getCtPlaceForMapId(m).id).toBe(loc.id);
             }
         }
         expect(seen.size).toBe(504); // 496 Field (0x000..0x1EF) + 8 Overworld (0x1F0..0x1F7)
