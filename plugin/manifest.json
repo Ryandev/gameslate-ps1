@@ -1,6 +1,7 @@
 {
   "id": "ps1",
   "name": "PlayStation (PS1)",
+  "author": "Ryandev",
   "version": "0.3.1",
   "sdkApi": 5,
   "games": [
@@ -190,6 +191,73 @@
           "sha1": "0a4c56e6c64db11f8eada43545c2af08e948665c"
         }
       ]
+    }
+  ],
+  "credits": [
+    {
+      "name": "rood-reverse (ser-pounce)",
+      "for": "Vagrant Story decompilation: RAM addresses, struct layouts and map formats",
+      "url": "https://github.com/ser-pounce/rood-reverse"
+    },
+    {
+      "name": "lom-decomp (celophi)",
+      "for": "Legend of Mana decompilation: addresses, struct layouts and map formats",
+      "url": "https://github.com/celophi/lom-decomp"
+    },
+    {
+      "name": "Noah (yaz0r)",
+      "for": "Xenogears re-implementation: struct offsets used as address leads",
+      "url": "https://github.com/yaz0r/Noah"
+    },
+    {
+      "name": "sotn-decomp (Xeeynamo)",
+      "for": "Castlevania: Symphony of the Night decompilation: addresses and struct layouts (facts only)",
+      "url": "https://github.com/Xeeynamo/sotn-decomp"
+    },
+    {
+      "name": "fft_decomp (adamrt)",
+      "for": "Final Fantasy Tactics decompilation: symbol addresses and struct layouts (facts only)",
+      "url": "https://github.com/adamrt/fft_decomp"
+    },
+    {
+      "name": "RetroArch",
+      "for": "the emulator the plugin reads live on the PC, with its PS1 cores",
+      "url": "https://github.com/libretro/RetroArch"
+    },
+    {
+      "name": "Beetle PSX",
+      "for": "a PS1 emulator core the plugin reads live",
+      "url": "https://github.com/libretro/beetle-psx-libretro"
+    },
+    {
+      "name": "SwanStation",
+      "for": "a PS1 emulator core the plugin reads live",
+      "url": "https://github.com/libretro/swanstation"
+    },
+    {
+      "name": "PCSX-ReARMed",
+      "for": "a PS1 emulator core the plugin reads live and runs attract checks in",
+      "url": "https://github.com/libretro/pcsx_rearmed"
+    },
+    {
+      "name": "BizHawk",
+      "for": "the emulator the TAS movies and boot recipes are replayed in to verify addresses",
+      "url": "https://github.com/TASEmulators/BizHawk"
+    },
+    {
+      "name": "Darko",
+      "for": "TAS movie replayed to verify addresses: Vagrant Story (6315M)",
+      "url": "https://tasvideos.org/6315M"
+    },
+    {
+      "name": "despoa and forgonemoos",
+      "for": "TAS movie replayed to verify addresses: Castlevania: Symphony of the Night (6684M)",
+      "url": "https://tasvideos.org/6684M"
+    },
+    {
+      "name": "Zod",
+      "for": "data validation, bundled in the plugin's code",
+      "url": "https://github.com/colinhacks/zod"
     }
   ]
 }
