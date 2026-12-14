@@ -1,7 +1,7 @@
 {
   "id": "ps1",
   "name": "PlayStation (PS1)",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "sdkApi": 5,
   "games": [
     {
