@@ -45,3 +45,31 @@ export function consolePsx(buildId: string) {
     const writeBytes = (guest: number, bytes: Uint8Array) => ram.set(bytes, at(guest));
     return { ram, memory, write, writeU32, writeBytes };
 }
+
+/**
+ * Every guest address `decode` reads, each blocked alone: returns the ones whose failed read
+ * didn't abort the sample (decode didn't return null). A decoder that keeps defaults past a
+ * failed read shows up here; an empty list means every read fails loud.
+ */
+export function readsThatDontAbort(
+    memory: GameMemory,
+    decode: (memory: GameMemory) => unknown,
+): { reads: number[]; survivors: number[] } {
+    const reads: number[] = [];
+    decode({
+        ...memory,
+        read: (address, n) => {
+            const guest = Number(address);
+            if (!reads.includes(guest)) reads.push(guest);
+            return memory.read(address, n);
+        },
+    });
+    const survivors = reads.filter(
+        blocked =>
+            decode({
+                ...memory,
+                read: (address, n) => (Number(address) === blocked ? null : memory.read(address, n)),
+            }) !== null,
+    );
+    return { reads, survivors };
+}

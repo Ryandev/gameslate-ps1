@@ -8,7 +8,7 @@ import {
     packViewsFor,
     type InputFile,
 } from '@gameslate/sdk';
-import { consolePsx } from '../fake-psx.js';
+import { consolePsx, readsThatDontAbort } from '../fake-psx.js';
 import { openPsxDisc } from '../psx-iso.js';
 import {
     ADDR,
@@ -258,6 +258,12 @@ describe('Chrono Cross pack & live RAM decoder', () => {
         expect(battle?.counters?.battleEnemies).toBe(1);
         expect(battle?.counters?.enemyHp).toBe(2400);
         expect(battle?.counters?.enemyMaxHp).toBe(3000);
+
+        /* Each read in battle, failing alone, aborts the sample: no stale or default value */
+        const decode = (m: typeof psx.memory) => ccSource.createSession(m)?.poll() ?? null;
+        const inBattle = readsThatDontAbort(psx.memory, decode);
+        expect(inBattle.reads).toContain(ADDR.BATTLE_SLOT_MASK);
+        expect(inBattle.survivors.map(a => a.toString(16))).toEqual([]);
     });
 
     it('covers BIOS boot, Room 8 pre-title movie, hardware 0xFFFF idle-ready, menu/shop/dialog/NG+ flags, battle fallbacks, sanity bounds, and all 27 chapter boundaries', () => {
@@ -312,6 +318,14 @@ describe('Chrono Cross pack & live RAM decoder', () => {
         const shop = session?.poll();
         expect(shop?.phase).toBe('paused');
         expect(shop?.flags.shopOpen).toBe(true);
+
+        /* Each read in the menu, the overlay tag's included, failing alone aborts the sample */
+        const inMenu = readsThatDontAbort(
+            psx.memory,
+            m => ccSource.createSession(m)?.poll() ?? null,
+        );
+        expect(inMenu.reads).toContain(ADDR.MENU_OVERLAY_TAG);
+        expect(inMenu.survivors.map(a => a.toString(16))).toEqual([]);
 
         /* 5. Battle without live combatants omits stale saved HP AND preserves scriptVars chest bits from ADDR.SCENARIO */
         const chestBit = packedFlagToScriptVarBit(0x1941);

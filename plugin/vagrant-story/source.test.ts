@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { checkCatalogue, GameStateSchema, packViewsFor } from '@gameslate/sdk';
-import { consolePsx } from '../fake-psx.js';
+import { consolePsx, readsThatDontAbort } from '../fake-psx.js';
 import {
     VS_ACTIONS,
     VS_ACTOR,
@@ -141,6 +141,17 @@ describe('Vagrant Story pack & live RAM decoder', () => {
         const session = vsSource.createSession(psx.memory);
         const state = session?.poll();
         expect(state).not.toBeNull();
+
+        /* Each read (actor tables, Ashley's actor and stats, the enemies'), failing alone,
+           aborts the sample: no default vitals or positions */
+        const reads = readsThatDontAbort(
+            psx.memory,
+            m => vsSource.createSession(m)?.poll() ?? null,
+        );
+        expect(reads.reads).toEqual(
+            expect.arrayContaining([VS_ADDR.ASHLEY_ACTOR_PTR, VS_ADDR.BATTLE_ACTORS]),
+        );
+        expect(reads.survivors.map(a => a.toString(16))).toEqual([]);
         expect(GameStateSchema.safeParse(state).success).toBe(true);
 
         expect(state?.phase).toBe('in_stage');

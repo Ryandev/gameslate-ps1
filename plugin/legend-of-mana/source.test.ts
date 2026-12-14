@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { consolePsx } from '../fake-psx.js';
+import { consolePsx, readsThatDontAbort } from '../fake-psx.js';
 import {
     LOM_ADDR_ABILITY_BITS,
     LOM_ADDR_BOOT_SENTINEL_A,
@@ -258,6 +258,14 @@ describe('Legend of Mana RAM reader & phase gating', () => {
 
         const battleState = mustState(psx, 500);
         expect(battleState.flags.inBattle).toBe(true);
+
+        /* Each read, the monster's label among them, failing alone aborts the sample */
+        const reads = readsThatDontAbort(
+            psx.memory,
+            m => lomSource.createSession(m)?.poll() ?? null,
+        );
+        expect(reads.reads).toContain(labelAddr);
+        expect(reads.survivors.map(a => a.toString(16))).toEqual([]);
         expect(battleState.enemies).toEqual([
             {
                 id: 'actor-3',
