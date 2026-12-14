@@ -423,10 +423,15 @@ describe('chrono-trigger PS1 live RAM source and pack views', () => {
         expect(evaluate({ has: 'item_pendant' }, state)).toBe('unknown');
         expect(evaluate({ bit: { set: 'chests', index: 0, mask: 1 } }, state)).toBe('unknown');
 
-        /* A Mode-7 party wipe isn't read: no game over */
+        /* The Mode-7 game-over screens are no play: a cutscene, with no game-over flag until a
+           run backs it */
         psx.writeU32(CT_RAM.overlayId, CT_OVERLAY.MINIGAME_MODE7);
-        psx.write(CT_RAM.mode7SubMode, 1, 7);
-        expect(ctSource.createSession(psx.memory)?.poll()?.phase).toBe('in_stage');
+        for (const subMode of [7, 8]) {
+            psx.write(CT_RAM.mode7SubMode, 1, subMode);
+            const over = ctSource.createSession(psx.memory)?.poll();
+            expect(over?.phase, `mode7 ${subMode}`).toBe('cutscene');
+            expect(over?.flags['gameOver'], `mode7 ${subMode}`).toBeUndefined();
+        }
 
         /* The Overworld pixel rests on one snapshot: no position there yet */
         psx.writeU32(CT_RAM.overlayId, CT_OVERLAY.OVERWORLD_KAZ);
@@ -436,6 +441,37 @@ describe('chrono-trigger PS1 live RAM source and pack views', () => {
             locationId: '2300-ad',
             position: null,
         });
+    });
+
+    it('turns on one group at a time: only its counters, and no inventory until both its parts are', () => {
+        const raw = readCtRaw(seedCtFieldConsole().memory);
+        if (!raw) throw new Error('expected raw');
+        /* Vitals and the held-item counts hang on the active party, so alone they add nothing */
+        const alone: Record<string, readonly string[]> = {
+            vitals: [],
+            gold: ['gold'],
+            playtime: ['playtimeMs'],
+            items: [],
+            party: ['recruitedCount'],
+            story: ['chapter', 'storyline'],
+            silverPoints: ['silverPoints'],
+            quests: ['endgameQuestsDone'],
+            chests: ['chestsOpened'],
+            techs: ['techsLearned'],
+            epoch: [],
+            overworld: [],
+            fieldActors: [],
+            battle: [],
+            warp: [],
+            gameOver: [],
+        };
+        expect(Object.keys(alone).sort()).toEqual([...CT_EVIDENCE_GROUPS].sort());
+        for (const group of CT_EVIDENCE_GROUPS) {
+            const state = ctState(raw, 0, new Set([group]));
+            expect(Object.keys(state?.counters ?? {}).sort(), group).toEqual(alone[group]);
+            expect(state?.inventory, group).toBeUndefined();
+        }
+        expect(ctState(raw, 0, new Set(['party', 'items'] as const))?.inventory).toBeDefined();
     });
 
     it("lists every untracked evidence group in the README's Untracked table", () => {

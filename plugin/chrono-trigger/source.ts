@@ -142,13 +142,10 @@ export function classifyCtPhase(
         return { phase: 'loading', gameOver: false };
     }
 
-    /* 2. Party Wipe (`mode7 == 7`) or 1999 A.D. Lavos Apocalypse (`mode7 == 8`) Game Over */
-    if (
-        tracked.has('gameOver') &&
-        ovl === CT_OVERLAY.MINIGAME_MODE7 &&
-        (mode7 === 7 || mode7 === 8)
-    ) {
-        return { phase: 'cutscene', gameOver: true };
+    /* 2. Party Wipe (`mode7 == 7`) or 1999 A.D. Lavos Apocalypse (`mode7 == 8`) Game Over. Untracked,
+       the screen is still a cutscene (not play); only the game-over flag waits on a run. */
+    if (ovl === CT_OVERLAY.MINIGAME_MODE7 && (mode7 === 7 || mode7 === 8)) {
+        return { phase: 'cutscene', gameOver: tracked.has('gameOver') };
     }
 
     /* 3. Pendulum Title, File Select, New Game Setup (`mapId == 0`), Omake, MC Load, Opening FMV */

@@ -94,6 +94,11 @@ describe('Chrono Trigger WRAM address translation, text decoders & disc binary o
                 expect(exeView.getUint32(0x804, true)).toBe(CT_RESIDENT_SIG_WORD1);
 
                 const meta = parseCtDiscMetadata(disc);
+                /* Every exit leads to a map a place lists (0x000..0x1F7): none into 0x1F8..0x1FF, so
+                   the extraction never meets a destination it can't name */
+                const exits = [...meta.exitsByMap.values()].flat();
+                expect(exits.length).toBeGreaterThan(0);
+                expect(exits.filter(e => e.destMapId > 0x1f7)).toEqual([]);
                 expect(meta.itemNames[0x01]).toBe('Wood Sword');
                 expect(meta.itemNames[0x55]).toBe('Rainbow');
                 expect(meta.itemNames[0xd6]).toBe('Pendant');
