@@ -184,8 +184,8 @@ export function classifyXgPhase(
     if (
         raw.activeOverlay === XG_OVERLAY.movie &&
         raw.storyProgress === 0 &&
-        raw.playtimeMs !== null &&
-        raw.playtimeMs < 5000
+        /* A clock out of range is no evidence of a loaded save: still the boot movies */
+        (raw.playtimeMs === null || raw.playtimeMs < 5000)
     ) {
         return { phase: 'title', gameOver: false };
     }
@@ -241,15 +241,24 @@ export function xgState(
         };
     }
 
+    /* The saved slot says "on the World Map" (a battle or menu over it): only the worldMap
+       group may believe it. Untracked, the field number is stale there, so neither it nor
+       onWorldMap is reported. */
+    const savedSlotSaysWorldMap =
+        raw.activeOverlay !== XG_OVERLAY.field && raw.isWorldMapLoaded && raw.savedFieldId === 0;
+    const worldMapUnknown =
+        !tracked.has('worldMap') && raw.activeOverlay !== XG_OVERLAY.worldmap && savedSlotSaysWorldMap;
     const onWorldMap =
         raw.activeOverlay === XG_OVERLAY.worldmap ||
-        (tracked.has('worldMap') &&
-            raw.activeOverlay !== XG_OVERLAY.field &&
-            raw.isWorldMapLoaded &&
-            raw.savedFieldId === 0);
-    const activeFieldId = xgActiveFieldId(raw, tracked);
+        (tracked.has('worldMap') && savedSlotSaysWorldMap);
+    const activeFieldId = worldMapUnknown ? null : xgActiveFieldId(raw, tracked);
 
-    if (!onWorldMap && activeFieldId === null && raw.activeOverlay !== XG_OVERLAY.movie) {
+    if (
+        !worldMapUnknown &&
+        !onWorldMap &&
+        activeFieldId === null &&
+        raw.activeOverlay !== XG_OVERLAY.movie
+    ) {
         return null;
     }
 
@@ -263,10 +272,8 @@ export function xgState(
     const owned = xgOwned(raw, party);
     const counters = xgCounters(raw, tracked, party, owned);
 
-    const flags: Record<string, boolean> = {
-        onWorldMap,
-        inBattle: raw.activeOverlay === XG_OVERLAY.battle,
-    };
+    const flags: Record<string, boolean> = { inBattle: raw.activeOverlay === XG_OVERLAY.battle };
+    if (!worldMapUnknown) flags['onWorldMap'] = onWorldMap;
     if (tracked.has('partyWipe')) flags['gameOver'] = gameOver;
     if (tracked.has('arena')) flags['inBattlingArena'] = raw.activeOverlay === XG_OVERLAY.battling;
     if (tracked.has('gears') && tracked.has('worldMap') && tracked.has('party')) {
@@ -468,7 +475,8 @@ function xgCounters(
         tracked.has('party') && party.leaderSlot !== null
             ? raw.characters[party.leaderSlot]
             : undefined;
-    if (tracked.has('vitals') && leader) {
+    /* A zeroed record is one the game hasn't computed yet (as in Chrono Trigger): no vitals */
+    if (tracked.has('vitals') && leader && leader.maxHp > 0) {
         const maxHp = xgBounded('maxHp', leader.maxHp, 1, XG_CHAR_HP_MAX);
         counters['hp'] = xgBounded('hp', leader.hp, 0, maxHp);
         counters['maxHp'] = maxHp;

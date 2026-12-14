@@ -375,18 +375,17 @@ describe('xenogears PS1 live RAM source and pack views', () => {
 
     it('leaves inventory out while loading and on the title, so nothing reads as missing', () => {
         const psx = seedXgFieldConsole();
-        const poll = () => xenogearsSource.createSession(psx.memory)?.poll() ?? null;
 
         /* A room transition (`fieldTransitionDone == 0`) is `loading`: the bag isn't read then */
         psx.write(XG_RAM.fieldTransitionDone, 1, 0);
-        const loading = poll();
+        const loading = decodeAll(psx.memory);
         expect(loading?.phase).toBe('loading');
         expect(loading?.inventory).toBeUndefined();
         expect(loading && evaluate({ has: 'char_fei' }, loading)).toBe('unknown');
 
         psx.write(XG_RAM.fieldTransitionDone, 1, 1);
         psx.writeU32(XG_RAM.fieldMapNumber, XG_TITLE_FIELD_ID);
-        const title = poll();
+        const title = decodeAll(psx.memory);
         expect(title?.phase).toBe('title');
         expect(title?.inventory).toBeUndefined();
     });
@@ -431,6 +430,76 @@ describe('xenogears PS1 live RAM source and pack views', () => {
         psx.writeU32(XG_RAM.activeOverlay, XG_OVERLAY.worldmap);
         const world = xenogearsSource.createSession(psx.memory)?.poll() ?? null;
         expect(world).toMatchObject({ locationId: XG_WORLD_MAP_ID, position: null });
+    });
+
+    it('turns on one group at a time: only its counters, and no inventory until all its parts are', () => {
+        const psx = seedXgFieldConsole();
+        const raw = readXgRaw(psx.memory);
+        if (!raw) throw new Error('expected raw');
+        /* What each group alone adds. Vitals, Gear values, rare equipment and deathblows hang
+           on the active party, so alone they add nothing. */
+        const alone: Record<string, readonly string[]> = {
+            vitals: [],
+            gold: ['gold'],
+            playtime: ['playtimeMs'],
+            story: ['chapter', 'storyProgress'],
+            party: ['heroesRecruited'],
+            gears: [],
+            keyItems: ['keyItemsHeld'],
+            rareEquip: [],
+            deathblows: [],
+            fieldVars: [],
+            worldMap: [],
+            arena: [],
+            partyWipe: [],
+            disc: ['disc'],
+        };
+        expect(Object.keys(alone).sort()).toEqual([...XG_EVIDENCE_GROUPS].sort());
+        for (const group of XG_EVIDENCE_GROUPS) {
+            const state = xgState(raw, 0, new Set([group]));
+            expect(Object.keys(state?.counters ?? {}).sort(), group).toEqual(alone[group]);
+            expect(state?.inventory, group).toBeUndefined();
+        }
+        /* All four parts of the bag on: the inventory ships */
+        const bag = xgState(raw, 0, new Set(['party', 'gears', 'keyItems', 'rareEquip'] as const));
+        expect(bag?.inventory).toContain('char_fei');
+    });
+
+    it('leaves the World Map and the stale field out when only the saved slot says World Map', () => {
+        const psx = seedXgFieldConsole();
+        /* A battle over the World Map: the field number still names the last field */
+        psx.writeU32(XG_RAM.activeOverlay, XG_OVERLAY.battle);
+        psx.write(XG_RAM.isWorldMapLoaded, 1, 1);
+        psx.write(XG_RAM.savedFieldId, 2, 0);
+        const shipped = xenogearsSource.createSession(psx.memory)?.poll() ?? null;
+        if (!shipped) throw new Error('expected a state');
+        expect(shipped.locationId).toBe('menus');
+        expect(shipped.flags['onWorldMap']).toBeUndefined();
+        expect(decodeAll(psx.memory)).toMatchObject({
+            locationId: XG_WORLD_MAP_ID,
+            flags: { onWorldMap: true },
+        });
+    });
+
+    it('keeps the boot movies on the title while the clock is out of range', () => {
+        const raw = readXgRaw(seedXgFieldConsole().memory);
+        if (!raw) throw new Error('expected raw');
+        const boot = { ...raw, activeOverlay: XG_OVERLAY.movie, storyProgress: 0 };
+        expect(classifyXgPhase({ ...boot, playtimeMs: null }, XG_ALL_GROUPS).phase).toBe('title');
+        expect(classifyXgPhase({ ...boot, playtimeMs: 1000 }, XG_ALL_GROUPS).phase).toBe('title');
+        expect(classifyXgPhase({ ...boot, playtimeMs: 60_000 }, XG_ALL_GROUPS).phase).toBe(
+            'cutscene',
+        );
+    });
+
+    it('leaves vitals out while the leader record is zeroed (not computed yet)', () => {
+        const psx = seedXgFieldConsole();
+        psx.write(XG_RAM.charactersBase + XG_CHAR_OFF.maxHp, 2, 0);
+        psx.write(XG_RAM.charactersBase + XG_CHAR_OFF.hp, 2, 0);
+        const state = decodeAll(psx.memory);
+        expect(state?.counters?.['hp']).toBeUndefined();
+        expect(state?.counters?.['maxHp']).toBeUndefined();
+        expect(state?.counters?.['gold']).toBeDefined();
     });
 
     it("lists every untracked evidence group in the README's Untracked table", () => {
@@ -501,6 +570,14 @@ describe('xenogears PS1 live RAM source and pack views', () => {
                 return state;
             };
 
+            /* Every snapshot of the run decodes to a valid state, not only the ones named below */
+            const frames = fs
+                .readdirSync(snapshotsDir)
+                .filter(f => fs.existsSync(path.join(snapshotsDir, f, 'ram.bin')))
+                .sort();
+            expect(frames.length).toBeGreaterThanOrEqual(10);
+            for (const f of frames) snapAt(f);
+
             /* 1. SCPH-5501 BIOS / pre-overlay boot (`000120`, `000600`) -> `loading` */
             expect(snapAt('000120')).toMatchObject({ phase: 'loading', locationId: 'menus' });
             expect(snapAt('000600')).toMatchObject({ phase: 'loading', locationId: 'menus' });
@@ -529,39 +606,28 @@ describe('xenogears PS1 live RAM source and pack views', () => {
             const s25680 = snapAt('025680');
             const s25950 = snapAt('025950');
 
+            /* Room, facing and the direction of each step, never positions from the run */
             expect(s25450).toMatchObject({
                 phase: 'in_stage',
                 locationId: 'lahan-village',
-                position: { x: 0, y: 0, z: 0, headingDeg: 225, roomId: 14 },
+                position: { y: 0, headingDeg: 225, roomId: 14 },
                 counters: { level: 1, hp: 50, maxHp: 50, ep: 10, maxEp: 10, gold: 100 },
             });
             expect(s25450.inventory).toContain('char_fei');
             expect(s25450.inventory).not.toContain('gear_weltall');
-            expect(s25450.npcs?.some(n => n.id === 'npc_10' && n.x === 0 && n.z === 0)).toBe(
-                true,
-            );
+            expect(s25450.npcs?.some(n => n.id === 'npc_10')).toBe(true);
 
-            expect(s25580.position).toEqual({
-                x: 0,
-                y: 0,
-                z: 0,
-                headingDeg: 135,
-                roomId: 14,
-            });
-            expect(s25680.position).toEqual({
-                x: 0,
-                y: 0,
-                z: 0,
-                headingDeg: 45,
-                roomId: 14,
-            });
-            expect(s25950.position).toEqual({
-                x: 0,
-                y: 0,
-                z: 0,
-                headingDeg: 225,
-                roomId: 14,
-            });
+            const p25450 = s25450.position;
+            const p25580 = s25580.position;
+            const p25680 = s25680.position;
+            const p25950 = s25950.position;
+            if (!p25450 || !p25580 || !p25680 || !p25950) throw new Error('expected Field 14 positions');
+            expect(p25580).toMatchObject({ headingDeg: 135, roomId: 14 });
+            expect(p25580.x).toBeGreaterThan(p25450.x);
+            expect(p25680).toMatchObject({ headingDeg: 45, roomId: 14, x: p25580.x });
+            expect(p25680.z).toBeGreaterThan(p25580.z);
+            expect(p25950).toMatchObject({ headingDeg: 225, roomId: 14 });
+            expect(p25950.x).toBeLessThan(p25680.x);
 
             /* 6. Verify all 4 live Fei `(x, z)` positions lie on Field 14's extracted walkmesh triangles */
             if (cd1Path.length > 0 && fs.existsSync(cd1Path)) {
