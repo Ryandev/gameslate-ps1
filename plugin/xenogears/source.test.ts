@@ -15,7 +15,7 @@ import {
     encodeXgCustomName,
 } from './addresses.js';
 import { xenogearsPack } from './pack.js';
-import { XG_WORLD_MAP_ID } from './places.js';
+import { XG_LOCATION_BY_ID, XG_MENUS_ID, XG_WORLD_MAP_ID } from './places.js';
 import { XG_ALL_GROUPS, XG_EVIDENCE_GROUPS, XG_TRACKED } from './evidence.js';
 import { findXgLocationForField, getXgLocationForField } from './places.js';
 import { classifyXgPhase, readXgRaw, xenogearsSource, xgState } from './source.js';
@@ -576,7 +576,37 @@ describe('xenogears PS1 live RAM source and pack views', () => {
                 .filter(f => fs.existsSync(path.join(snapshotsDir, f, 'ram.bin')))
                 .sort();
             expect(frames.length).toBeGreaterThanOrEqual(10);
-            for (const f of frames) snapAt(f);
+            /* Each frame must also make sense on its own and against the run: a phase the run
+               showed, a location the catalogue knows, a room that belongs to that location,
+               vitals within their maxima, and a clock that never runs backwards */
+            const runPhases = new Set(['loading', 'title', 'cutscene', 'in_stage', 'paused']);
+            let lastPlaytimeMs = 0;
+            for (const f of frames) {
+                const st = snapAt(f);
+                expect(runPhases.has(st.phase), `${f} phase ${st.phase}`).toBe(true);
+                expect(
+                    st.locationId === XG_MENUS_ID ||
+                        st.locationId === XG_WORLD_MAP_ID ||
+                        XG_LOCATION_BY_ID.has(st.locationId),
+                    `${f} location ${st.locationId}`,
+                ).toBe(true);
+                const roomId = st.position?.roomId;
+                if (typeof roomId === 'number') {
+                    expect(findXgLocationForField(roomId), `${f} room ${roomId}`).toBe(st.locationId);
+                }
+                const c = st.counters ?? {};
+                if (c['hp'] !== undefined) {
+                    expect(c['hp'], `${f} hp`).toBeLessThanOrEqual(c['maxHp'] ?? -1);
+                }
+                if (c['ep'] !== undefined) {
+                    expect(c['ep'], `${f} ep`).toBeLessThanOrEqual(c['maxEp'] ?? -1);
+                }
+                if (c['gold'] !== undefined) expect(c['gold'], `${f} gold`).toBeGreaterThanOrEqual(0);
+                if (c['playtimeMs'] !== undefined) {
+                    expect(c['playtimeMs'], `${f} clock`).toBeGreaterThanOrEqual(lastPlaytimeMs);
+                    lastPlaytimeMs = c['playtimeMs'];
+                }
+            }
 
             /* 1. SCPH-5501 BIOS / pre-overlay boot (`000120`, `000600`) -> `loading` */
             expect(snapAt('000120')).toMatchObject({ phase: 'loading', locationId: 'menus' });
