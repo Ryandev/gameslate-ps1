@@ -555,44 +555,41 @@ describe('chrono-trigger PS1 live RAM source and pack views', () => {
             expect(ow).toMatchObject({
                 phase: 'in_stage',
                 locationId: '1000-ad',
-                position: { x: 0, y: 0, z: 0 },
                 flags: { onOverworld: true, gameOver: false },
                 counters: { hp: 70, maxHp: 70, gold: 400, recruitedCount: 1 },
             });
+            expect(ow.position).toMatchObject({ y: 0 });
             expect(ow.inventory).toContain('char_crono');
 
             /* 4. Crono's Bedroom (KOK.BIN, mapId 0x002): walking to the stairs */
-            expect(loadFrame('011120')).toMatchObject({
+            /* Positions are checked by the walk's direction, never by numbers from the run:
+               the recipe walks West, then South, then East */
+            const atStairs = loadFrame('011120');
+            expect(atStairs).toMatchObject({
                 phase: 'in_stage',
                 locationId: 'cronos-house',
-                position: { x: 0, y: 0, z: 0, headingDeg: 180, roomId: 2 },
+                position: { y: 0, headingDeg: 180, roomId: 2 },
                 counters: { hp: 70, maxHp: 70, level: 1, gold: 400, chestsOpened: 0 },
             });
-            expect(loadFrame('011189').position).toMatchObject({
-                x: 0,
-                z: 0,
-                headingDeg: 270,
-                roomId: 2,
-            });
-            expect(loadFrame('011220').position).toMatchObject({
-                x: 0,
-                z: 0,
-                headingDeg: 180,
-                roomId: 2,
-            });
-            expect(loadFrame('011310').position).toMatchObject({
-                x: 0,
-                z: 0,
-                headingDeg: 90,
-                roomId: 2,
-            });
+            const walkWest = loadFrame('011189').position;
+            const walkSouth = loadFrame('011220').position;
+            const walkEast = loadFrame('011310').position;
+            if (!atStairs.position || !walkWest || !walkSouth || !walkEast) {
+                throw new Error('expected positions along the bedroom walk');
+            }
+            expect(walkWest).toMatchObject({ headingDeg: 270, roomId: 2, z: atStairs.position.z });
+            expect(walkWest.x).toBeLessThan(atStairs.position.x);
+            expect(walkSouth).toMatchObject({ headingDeg: 180, roomId: 2 });
+            expect(walkSouth.z).toBeLessThan(walkWest.z);
+            expect(walkEast).toMatchObject({ headingDeg: 90, roomId: 2 });
+            expect(walkEast.x).toBeGreaterThan(walkSouth.x);
 
             /* 5. Crono's House 1F (KOK.BIN, mapId 0x001) with Mom & Cat actor dots */
             const house1F = loadFrame('012450');
             expect(house1F).toMatchObject({
                 phase: 'in_stage',
                 locationId: 'cronos-house',
-                position: { x: 0, y: 0, z: 0, headingDeg: 90, roomId: 1 },
+                position: { y: 0, headingDeg: 90, roomId: 1 },
                 counters: { hp: 70, maxHp: 70, gold: 400, silverPoints: 0, chestsOpened: 0 },
             });
             expect((house1F.npcs ?? []).length).toBeGreaterThanOrEqual(1);

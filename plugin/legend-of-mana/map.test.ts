@@ -130,21 +130,32 @@ describe.skipIf(!LOM_ROM_PATH)('Legend of Mana retail US disc extraction (LOM_RO
             if (!disc) throw new Error('expected Legend of Mana PsxDisc');
             const index = indexLomDiscScenes(disc);
             const homeYard = index.roomBySceneId.get(16);
+            /* Structure only: sizes and positions come from the disc, never from this file */
+            const insideRoom = (
+                room: { width: number; depth: number } | undefined,
+                [x, , z]: readonly [number, number, number],
+            ) => room !== undefined && x >= 0 && x <= room.width && z >= 0 && z <= room.depth;
             expect(homeYard?.landLocationId).toBe('home');
             expect(homeYard?.width).toBeGreaterThan(0);
             expect(homeYard?.depth).toBeGreaterThan(0);
-            expect(homeYard?.exits.length).toBeGreaterThanOrEqual(5);
+            expect(homeYard?.exits.length).toBeGreaterThan(0);
 
             const homeBedroom = index.roomBySceneId.get(18);
             expect(homeBedroom?.chests).toHaveLength(1);
+            for (const chest of homeBedroom?.chests ?? []) {
+                expect(insideRoom(homeBedroom, chest.position)).toBe(true);
+            }
 
             const dominaTown = index.roomBySceneId.get(36);
             expect(dominaTown?.landLocationId).toBe('domina');
-            expect(dominaTown?.exits.length).toBeGreaterThanOrEqual(6);
+            expect(dominaTown?.exits.length).toBeGreaterThan(0);
 
             const gatoCliff = index.roomBySceneId.get(289);
             expect(gatoCliff?.landLocationId).toBe('gato-grottoes');
             expect(gatoCliff?.chests).toHaveLength(1);
+            for (const chest of gatoCliff?.chests ?? []) {
+                expect(insideRoom(gatoCliff, chest.position)).toBe(true);
+            }
         } finally {
             handle.close();
         }

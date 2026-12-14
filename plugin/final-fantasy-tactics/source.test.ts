@@ -537,13 +537,8 @@ describe('Final Fantasy Tactics live PS1 RAM decoder', () => {
             expect(chapel).toMatchObject({
                 phase: 'cutscene',
                 locationId: 'orbonne-monastery',
-                position: {
-                    x: 0,
-                    y: 0,
-                    z: 0,
-                    headingDeg: 90,
-                    roomId: 62,
-                },
+                /* Room and facing only: no tile positions from the run in this file */
+                position: { y: 0, headingDeg: 90, roomId: 62 },
             });
             expect(chapel.counters).toMatchObject({
                 chapter: 1,
@@ -574,13 +569,7 @@ describe('Final Fantasy Tactics live PS1 RAM decoder', () => {
             expect(combat1).toMatchObject({
                 phase: 'in_stage',
                 locationId: 'orbonne-monastery',
-                position: {
-                    x: 0,
-                    y: 0,
-                    z: 0,
-                    headingDeg: 180,
-                    roomId: 56,
-                },
+                position: { y: 0, headingDeg: 180, roomId: 56 },
             });
             expect(combat1.counters).toMatchObject({
                 hp: 155,
@@ -605,8 +594,9 @@ describe('Final Fantasy Tactics live PS1 RAM decoder', () => {
             expect(combat2).toMatchObject({
                 phase: 'in_stage',
                 locationId: 'orbonne-monastery',
-                position: { x: 0, y: 0, z: 0, headingDeg: 180, roomId: 56 },
             });
+            /* Ramza hasn't moved between the two combat frames */
+            expect(combat2.position).toEqual(combat1.position);
             expect(combat2.counters).toMatchObject({
                 hp: 155,
                 maxHp: 155,

@@ -487,26 +487,19 @@ describe('Legend of Mana RAM reader & phase gating', () => {
             const rug = snapState('015850');
             expect(rug.phase).toBe('in_stage');
             expect(rug.locationId).toBe('home');
-            expect(rug.position).toMatchObject({ x: 0, y: 0, z: 0, roomId: 19 });
+            /* Checked by the walk's direction, never by positions from the run written here */
+            expect(rug.position).toMatchObject({ y: 0, roomId: 19 });
             expect(rug.counters).toMatchObject({ hp: 50, maxHp: 50, level: 1, lucre: 0 });
 
             const south = snapState('015915');
-            expect(south.position).toEqual({
-                x: 0,
-                y: 0,
-                z: 0,
-                headingDeg: 180,
-                roomId: 19,
-            });
-
             const east = snapState('015995');
-            expect(east.position).toEqual({
-                x: 0,
-                y: 0,
-                z: 0,
-                headingDeg: 90,
-                roomId: 19,
-            });
+            if (!rug.position || !south.position || !east.position) {
+                throw new Error('expected positions along the bedroom walk');
+            }
+            expect(south.position).toMatchObject({ headingDeg: 180, roomId: 19, x: rug.position.x });
+            expect(south.position.z).toBeLessThan(rug.position.z);
+            expect(east.position).toMatchObject({ headingDeg: 90, roomId: 19, z: south.position.z });
+            expect(east.position.x).toBeGreaterThan(south.position.x);
 
             /* Poked MENU.BIN Status page (016360): phase 'paused', 777 Lucre & 8 core stats = 5 */
             const menu = snapState('016360');

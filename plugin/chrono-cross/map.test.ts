@@ -16,6 +16,8 @@ import {
     roomToDrawing,
 } from './map.js';
 import { ccPack } from './pack.js';
+import { CC_CHARACTERS } from './characters.js';
+import { CC_KEY_ITEMS } from './items.js';
 import { CC_MAP_LOCATIONS } from './places.js';
 import { ccSource } from './source.js';
 import { parseTriangles, type RoomWalkmesh } from './walkmesh.js';
@@ -285,7 +287,8 @@ describe('Chrono Cross top-down walkmesh map & heading math', () => {
             /* The expectations come from the disc at test time, never from numbers written here:
                each room the location lists has a drawing, and the rooms with switchable floors
                (Room 22's elevator, Room 23's walkways) draw a conditional layer besides the main
-               floor. Where the player stands is checked against the run's snapshots below. */
+               floor. Where the player stands is checked against the run's snapshots below: Room
+               22 is; Room 23 waits on a run that reaches it. */
             for (const room of [22, 23]) {
                 const layer = locOut.location.map?.layers.find(l => l.rooms?.includes(room));
                 if (!layer) throw new Error(`missing layer for room ${room}`);
@@ -388,8 +391,10 @@ describe('Chrono Cross top-down walkmesh map & heading math', () => {
             }
 
             expect(checkedSamples).toBeGreaterThan(0);
-            /* Room 22's elevator arrival and the walk off it are in the run */
-            expect([...checkedRooms]).toContain(22);
+            /* Room 22's elevator arrival and the walk off it are in the run. The run never reaches
+               Room 23, so no position there is checked: that waits on a run that walks into it
+               (README, Verification), and then 23 joins this list */
+            expect([...checkedRooms].sort((x, y) => x - y)).toEqual([22]);
             expect(outsideSamples).toEqual([]);
         },
         30_000,
