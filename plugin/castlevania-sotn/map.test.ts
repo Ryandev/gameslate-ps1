@@ -3,10 +3,11 @@ import { isValidAssetOutput } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
 import { SOTN_US_BUILD } from './addresses.js';
 import { sotnExtractor } from './assets.js';
-import { buildSotnZoneMap, sotnCastlePxToWorld, sotnPxAt } from './map.js';
+import { buildSotnCastleOverview, buildSotnZoneMap, sotnCastlePxToWorld, sotnPxAt } from './map.js';
 import { SOTN_ZONES } from './places.js';
 import {
     classifyCollisionByte,
+    parseSotnCastleBlueprint,
     parseSotnZone,
     type SotnParsedZone,
 } from './stage.js';
@@ -130,6 +131,58 @@ describe('Castlevania: Symphony of the Night map & icon extraction', () => {
         expect(layer.landmarks.some(p => p.id === 'pin_relic_cube_of_zoe')).toBe(true);
         expect(layer.landmarks.some(p => p.label === 'Save Room')).toBe(true);
         expect(layer.landmarks.some(p => p.label === 'To Alchemy Laboratory')).toBe(true);
+    });
+
+    it('mirrors the Inverted Castle blueprint and keeps its extra room cells, without a disc', () => {
+        /* A hand-made F_MAP.BIN: one lit 4x4 cell at tile (10, 20), open to its right */
+        const fmap = new Uint8Array(0x8000);
+        const setPx = (px: number, py: number, v: number) => {
+            const i = py * 128 + (px >>> 1);
+            fmap[i] = (px & 1) === 0 ? ((fmap[i] ?? 0) & 0xf0) | v : ((fmap[i] ?? 0) & 0x0f) | (v << 4);
+        };
+        setPx(10 * 4 + 2, 20 * 4 + 2, 1);
+        setPx(10 * 4 + 4, 20 * 4 + 2, 1);
+
+        const normal = parseSotnCastleBlueprint(fmap, false);
+        expect(normal).toEqual([
+            expect.objectContaining({ tileX: 10, tileY: 20, kind: 1, openRight: true, openLeft: false }),
+        ]);
+
+        /* Inverted: the same cell turned half a turn, its right opening now on the left */
+        const extra = { tileX: 40, tileY: 5 };
+        const inverted = parseSotnCastleBlueprint(fmap, true, [extra]);
+        expect(inverted).toEqual([
+            expect.objectContaining({ tileX: 40, tileY: 5, kind: 1 }),
+            expect.objectContaining({ tileX: 53, tileY: 43, kind: 1, openLeft: true, openRight: false }),
+        ]);
+        /* Without the zone's room cells the dark cell isn't drawn */
+        expect(parseSotnCastleBlueprint(fmap, true).map(c => `${c.tileX},${c.tileY}`)).toEqual(['53,43']);
+        expect(() => parseSotnCastleBlueprint(fmap.slice(0, 100), true)).toThrow(/truncated/);
+    });
+
+    it("pins each relic at its disc placement on the castle overview, and only those", () => {
+        const cells = [
+            { tileX: 0, tileY: 0, kind: 1 as const, openTop: false, openBottom: false, openLeft: false, openRight: true },
+            { tileX: 1, tileY: 0, kind: 4 as const, openTop: false, openBottom: false, openLeft: true, openRight: false },
+        ];
+        const overview = buildSotnCastleOverview(cells, true, [
+            { relicIndex: 10, castleX: 300, castleY: 120 } /* Cube of Zoe */,
+            { relicIndex: 23, castleX: 40, castleY: 40 } /* Sprite Card: unused in play */,
+        ]);
+        expect(overview.id).toBe('sotn-inverted-castle');
+        const relicPins = overview.landmarks.filter(l => l.label.startsWith('Relic: '));
+        expect(relicPins).toEqual([
+            expect.objectContaining({
+                id: 'ov_relic_cube_of_zoe',
+                world: sotnCastlePxToWorld(300, 120),
+                collectedBy: { has: 'relic_cube_of_zoe' },
+            }),
+        ]);
+        expect(overview.landmarks.filter(l => l.label === 'Save Room')).toHaveLength(1);
+        /* A relic with no placement on the disc gets no pin, rather than a guessed one */
+        expect(buildSotnCastleOverview(cells, false).landmarks.some(l => l.label.startsWith('Relic: '))).toBe(
+            false,
+        );
     });
 
     const romPath = process.env.SOTN_ROM;

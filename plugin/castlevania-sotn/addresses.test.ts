@@ -210,10 +210,17 @@ describe('Castlevania: Symphony of the Night addresses & binary tables', () => {
                 path.join(decompDir ?? '', 'src/dra/5087C.c'),
                 'utf8',
             );
-            expect(gameHeader).toContain(
-                `D_${SOTN_ADDR_MENU_ACTIVE.toString(16).toUpperCase()}`,
-            );
-            expect(gameHeader).toContain(`D_${SOTN_ADDR_MAP_OPEN.toString(16).toUpperCase()}`);
+            /* The decomp leaves both unnamed; its declarations' comments are what say what they
+               are, and the menu code is what sets the menu flag (a lead: no run has opened the
+               menu yet, README "Verification") */
+            const declaration = (address: number) =>
+                new RegExp(`^extern s32 D_${address.toString(16).toUpperCase()}; // (.+)$`, 'm').exec(
+                    gameHeader,
+                )?.[1];
+            expect(declaration(SOTN_ADDR_MENU_ACTIVE)).toBe('flag to check if the menu is shown');
+            expect(declaration(SOTN_ADDR_MAP_OPEN)).toBe('map open');
+            const menuCode = fs.readFileSync(path.join(decompDir ?? '', 'src/dra/menu.c'), 'utf8');
+            expect(menuCode).toContain(`D_${SOTN_ADDR_MENU_ACTIVE.toString(16).toUpperCase()} = 1;`);
             expect(roomEngine).toContain(
                 `D_${SOTN_ADDR_CURRENT_ROOM_LOAD_PTR.toString(16).toUpperCase()}`,
             );

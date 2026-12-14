@@ -308,6 +308,22 @@ describe('Castlevania: Symphony of the Night live PS1 RAM decoder', () => {
             expect(cutsceneViews.statusStrip?.detail).toBeUndefined();
             expect(cutsceneViews.facts.join('\n')).not.toMatch(/0\/28|0\.0%|0 bosses|Gold 0/);
         }
+
+        /* The same with Richter and in the Inverted Castle: no "Vlad 0/5", "HP 0" or "Hearts 0" */
+        const flagRows: Array<Record<string, boolean>> = [{ isRichter: true }, { inInvertedCastle: true }];
+        for (const flags of flagRows) {
+            const views = packViewsFor(sotnPack, {
+                phase: 'in_stage',
+                locationId: 'castle-entrance',
+                provenance: { source: 'ram', asOf: 0 },
+                position: null,
+                objectives: {},
+                counters: {},
+                flags,
+            });
+            const text = [views.statusStrip?.right, views.statusStrip?.detail, ...views.facts].join('\n');
+            expect(text, JSON.stringify(flags)).not.toMatch(/0\/5|0\/28|0\.0%|HP 0|Hearts 0|♥ 0|Gold 0/);
+        }
         psx.writeU32(SOTN_ADDR_GAME_STATE, SOTN_STATE_PLAY);
 
         /* Failed stage entity read aborts the sample (returns null) instead of reporting 0 enemies */
