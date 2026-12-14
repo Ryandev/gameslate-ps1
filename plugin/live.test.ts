@@ -182,8 +182,9 @@ it('builds live & asset bundles, preserves license headers, and decodes all PS1 
         expect(fft).toBeDefined();
         const fftState = fft?.createSession(fftPsx.memory)?.poll();
         expect(fftState?.locationId).toBe('ivalice-world-map');
-        expect(fftState?.counters?.gil).toBe(4500);
-        expect(fftState?.counters?.ramzaLevel).toBe(8);
+        /* The bundle ships the decomp-only campaign and roster counters untracked
+           (final-fantasy-tactics/evidence.ts) */
+        expect(fftState?.counters).toEqual({});
 
         /* 6. Chrono Trigger inside QuickJS */
         const ctPsx = consolePsx(CT_US_BUILD);

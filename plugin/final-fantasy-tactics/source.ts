@@ -74,6 +74,7 @@ import {
     FFT_WORLD_MAP_LOCATION_ID,
     fftLocationForBattleMap,
 } from './places.js';
+import { FFT_TRACKED, type FftEvidenceGroup } from './evidence.js';
 import { decodeFftText } from './terrain.js';
 
 export { FFT_GAME_ID } from './addresses.js';
@@ -144,7 +145,8 @@ export interface FftRaw {
     readonly injuredCount: number;
     readonly casualtiesCount: number;
     readonly storyProgress: number;
-    readonly playtimeMs: number;
+    /** Null when a clock field is out of its range (memory not yet a running game). */
+    readonly playtimeMs: number | null;
     readonly treasureBytes: readonly number[];
     readonly unexploredLandsMask: number;
     readonly ramzaSpriteSet: number;
@@ -191,7 +193,106 @@ function popcount16(x: number): number {
     return c;
 }
 
-export function fftState(raw: FftRaw, asOf: number): GameState | null {
+/** Throws when a value the game can't hold turns up: the address or the build is wrong. */
+function fftBounded(name: string, value: number, min: number, max: number): number {
+    if (!Number.isInteger(value) || value < min || value > max) {
+        throw new Error(`final-fantasy-tactics: ${name} ${value} is outside ${min}..${max}`);
+    }
+    return value;
+}
+
+/** The campaign counters, flags and inventory: each group only once it is tracked. */
+function fftCampaign(
+    raw: FftRaw,
+    tracked: ReadonlySet<FftEvidenceGroup>,
+): {
+    counters: Record<string, number>;
+    flags: Record<string, boolean>;
+    inventory: string[] | undefined;
+} {
+    const counters: Record<string, number> = {};
+    const flags: Record<string, boolean> = {};
+    const inventory: string[] = [];
+
+    if (tracked.has('campaign')) {
+        counters['chapter'] = fftChapterForProgress(raw.storyProgress, raw.ramzaSpriteSet);
+        counters['storyProgress'] = fftBounded('storyProgress', raw.storyProgress, 0, 0xff);
+        counters['unexploredLands'] = popcount16(raw.unexploredLandsMask);
+        counters['gil'] = fftBounded('gil', raw.gil, 0, 0x7fffffff);
+        counters['injured'] = fftBounded('injured', raw.injuredCount, 0, 0x7fffffff);
+        counters['casualties'] = fftBounded('casualties', raw.casualtiesCount, 0, 0x7fffffff);
+        if (raw.playtimeMs === null) {
+            throw new Error('final-fantasy-tactics: play time clock out of range');
+        }
+        counters['playtimeMs'] = raw.playtimeMs;
+    }
+
+    if (tracked.has('treasures')) {
+        let zodiacStonesHeld = 0;
+        for (const stone of FFT_ZODIAC_STONES) {
+            const held = fftHasTreasure(raw.treasureBytes, stone.treasureIndex);
+            flags[`held_${stone.id}`] = held;
+            if (held) {
+                inventory.push(stone.id);
+                zodiacStonesHeld++;
+            }
+        }
+        let scripturesAndNovelsHeld = 0;
+        for (const doc of FFT_SCRIPTURES_AND_NOVELS) {
+            const held = fftHasTreasure(raw.treasureBytes, doc.treasureIndex);
+            flags[`held_${doc.id}`] = held;
+            if (held) {
+                inventory.push(doc.id);
+                scripturesAndNovelsHeld++;
+            }
+        }
+        let rareTreasuresHeld = 0;
+        for (let t = 0; t <= 30; t++) {
+            if (t >= 17 && t <= 20) continue; // sound novels counted above
+            if (fftHasTreasure(raw.treasureBytes, t)) rareTreasuresHeld++;
+        }
+        counters['zodiacStones'] = zodiacStonesHeld;
+        counters['scripturesAndNovels'] = scripturesAndNovelsHeld;
+        counters['rareTreasures'] = rareTreasuresHeld;
+    }
+
+    if (tracked.has('arms')) {
+        for (const arm of FFT_LEGENDARY_ARMS) {
+            if (raw.ownedItemIds.has(arm.itemId)) inventory.push(arm.id);
+        }
+    }
+
+    if (tracked.has('roster')) {
+        let unlockedJobsCount = 0;
+        for (const job of FFT_GENERIC_JOBS) {
+            const unlocked =
+                job.careerSlot <= 1 ||
+                ((raw.ramzaUnlockedJobs24 >>> (23 - job.careerSlot)) & 1) !== 0;
+            flags[`job_${job.careerSlot}`] = unlocked;
+            if (unlocked) unlockedJobsCount++;
+        }
+        /* Ramza is always slot 0: an empty roster means the read is wrong */
+        counters['partySize'] = fftBounded('partySize', raw.partyCount, 1, FFT_PARTY_REGULAR_SLOTS);
+        counters['guestsInCompany'] = raw.guestCount;
+        counters['highestLevel'] = fftBounded('highestLevel', raw.highestPartyLevel, 1, 99);
+        counters['unlockedJobs'] = unlockedJobsCount;
+        counters['ramzaLevel'] = fftBounded('ramzaLevel', raw.ramzaLevel, 1, 99);
+        counters['ramzaExp'] = raw.ramzaExp;
+        counters['ramzaBrave'] = raw.ramzaBrave;
+        counters['ramzaFaith'] = raw.ramzaFaith;
+    }
+
+    /* The inventory is one list: it ships only when all of it is tracked, because an item left
+       off it reads as "not held" (unmet), not unknown. */
+    const inventoryTracked = tracked.has('treasures') && tracked.has('arms');
+    return { counters, flags, inventory: inventoryTracked ? inventory : undefined };
+}
+
+export function fftState(
+    raw: FftRaw,
+    asOf: number,
+    tracked: ReadonlySet<FftEvidenceGroup> = FFT_TRACKED,
+): GameState | null {
     /* 1. BIOS / Boot Logos / Active CD Overlay Transfer */
     const loadingMainOverlay =
         raw.cdState !== 0 &&
@@ -232,73 +333,7 @@ export function fftState(raw: FftRaw, asOf: number): GameState | null {
         };
     }
 
-    /* Build shared persistent campaign counters, inventory & flags */
-    const chapter = fftChapterForProgress(raw.storyProgress, raw.ramzaSpriteSet);
-    const inventory: string[] = [];
-    const flags: Record<string, boolean> = {};
-
-    let zodiacStonesHeld = 0;
-    for (const stone of FFT_ZODIAC_STONES) {
-        const held = fftHasTreasure(raw.treasureBytes, stone.treasureIndex);
-        flags[`held_${stone.id}`] = held;
-        if (held) {
-            inventory.push(stone.id);
-            zodiacStonesHeld++;
-        }
-    }
-
-    let scripturesAndNovelsHeld = 0;
-    for (const doc of FFT_SCRIPTURES_AND_NOVELS) {
-        const held = fftHasTreasure(raw.treasureBytes, doc.treasureIndex);
-        flags[`held_${doc.id}`] = held;
-        if (held) {
-            inventory.push(doc.id);
-            scripturesAndNovelsHeld++;
-        }
-    }
-
-    let rareTreasuresHeld = 0;
-    for (let t = 0; t <= 30; t++) {
-        if (t >= 17 && t <= 20) continue; // sound novels counted above
-        if (fftHasTreasure(raw.treasureBytes, t)) rareTreasuresHeld++;
-    }
-
-    for (const arm of FFT_LEGENDARY_ARMS) {
-        if (raw.ownedItemIds.has(arm.itemId)) {
-            inventory.push(arm.id);
-        }
-    }
-
-    let unlockedJobsCount = 0;
-    for (const job of FFT_GENERIC_JOBS) {
-        const unlocked =
-            job.careerSlot <= 1 ||
-            ((raw.ramzaUnlockedJobs24 >>> (23 - job.careerSlot)) & 1) !== 0;
-        flags[`job_${job.careerSlot}`] = unlocked;
-        if (unlocked) unlockedJobsCount++;
-    }
-
-    const unexploredLandsFound = popcount16(raw.unexploredLandsMask);
-    const counters: Record<string, number> = {
-        chapter,
-        storyProgress: Math.max(0, raw.storyProgress),
-        ramzaLevel: Math.max(1, raw.ramzaLevel),
-        ramzaExp: Math.max(0, raw.ramzaExp),
-        ramzaBrave: Math.max(0, raw.ramzaBrave),
-        ramzaFaith: Math.max(0, raw.ramzaFaith),
-        partySize: Math.max(1, raw.partyCount),
-        guestsInCompany: Math.max(0, raw.guestCount),
-        highestLevel: Math.max(1, raw.highestPartyLevel),
-        unlockedJobs: unlockedJobsCount,
-        zodiacStones: zodiacStonesHeld,
-        scripturesAndNovels: scripturesAndNovelsHeld,
-        rareTreasures: rareTreasuresHeld,
-        unexploredLands: unexploredLandsFound,
-        gil: Math.max(0, raw.gil),
-        injured: Math.max(0, raw.injuredCount),
-        casualties: Math.max(0, raw.casualtiesCount),
-        playtimeMs: Math.max(0, raw.playtimeMs),
-    };
+    const { counters, flags, inventory } = fftCampaign(raw, tracked);
 
     /* 3. `WORLD/WLDCORE.BIN`: Ivalice World Map, Formation, Towns, Shops, Brave Story */
     if (raw.mainOverlayMagic === FFT_OVERLAY_WLDCORE_MAGIC) {
@@ -308,7 +343,7 @@ export function fftState(raw: FftRaw, asOf: number): GameState | null {
                 provenance: { source: 'ram', asOf },
                 locationId: FFT_WORLD_MAP_LOCATION_ID,
                 position: null,
-                inventory,
+                ...(inventory ? { inventory } : {}),
                 objectives: {},
                 flags,
                 counters,
@@ -323,17 +358,15 @@ export function fftState(raw: FftRaw, asOf: number): GameState | null {
                     raw.worldShopStep >= 0)) ||
             !WLD_IN_STAGE_MENU_TYPES.has(raw.wldMenuType);
 
-        flags.onWorldMap = true;
-        flags.inTacticalBattle = false;
+        if (tracked.has('worldMap')) flags['onWorldMap'] = true;
+        flags['inTacticalBattle'] = false;
 
         return {
             phase: inWorldSubmenu ? 'paused' : 'in_stage',
             provenance: { source: 'ram', asOf },
             locationId: FFT_WORLD_MAP_LOCATION_ID,
             position: null,
-            enemies: [],
-            npcs: [],
-            inventory,
+            ...(inventory ? { inventory } : {}),
             objectives: {},
             flags,
             counters,
@@ -363,13 +396,13 @@ export function fftState(raw: FftRaw, asOf: number): GameState | null {
             }
             return null;
         }
-        flags.onDeployment = onDeploymentScreen;
+        if (tracked.has('deployment')) flags['onDeployment'] = onDeploymentScreen;
         return {
             phase: onDeploymentScreen ? 'paused' : 'loading',
             provenance: { source: 'ram', asOf },
             locationId,
             position: null,
-            inventory,
+            ...(inventory ? { inventory } : {}),
             objectives: {},
             flags,
             counters,
@@ -379,6 +412,7 @@ export function fftState(raw: FftRaw, asOf: number): GameState | null {
     if (locationId === null) return null;
 
     const isGameOver =
+        tracked.has('gameOver') &&
         raw.battleState === 52 &&
         raw.currentEvent !== 0x12c &&
         (raw.currentEvent === 0x190 ||
@@ -395,7 +429,7 @@ export function fftState(raw: FftRaw, asOf: number): GameState | null {
     let phase: GameState['phase'] = 'in_stage';
     if (isGameOver) {
         phase = 'cutscene';
-        flags.gameOver = true;
+        flags['gameOver'] = true;
     } else if (raw.battleState === 52) {
         phase = 'cutscene';
     } else if (isBattleMenu) {
@@ -404,9 +438,8 @@ export function fftState(raw: FftRaw, asOf: number): GameState | null {
 
     const enemies: EnemyActor[] = [];
     const npcs: NpcActor[] = [];
-    const leader =
-        raw.battleUnits.find(u => u.isPlayerLeader) ??
-        raw.battleUnits.find(u => u.allegiance === 'ally');
+    /* Only the player's own leader: with none on the field there is no marker and no vitals */
+    const leader = raw.battleUnits.find(u => u.isPlayerLeader);
     let alliesDeployed = 0;
 
     for (const unit of raw.battleUnits) {
@@ -457,26 +490,27 @@ export function fftState(raw: FftRaw, asOf: number): GameState | null {
             headingDeg: fftFacingToHeadingDeg(leader.facing),
             roomId: effectiveMapId,
         };
-        counters.hp = leader.hp;
-        counters.maxHp = Math.max(1, leader.maxHp);
-        counters.mp = leader.mp;
-        counters.maxMp = Math.max(1, leader.maxMp);
-        counters.ct = leader.hasTurn ? 100 : Math.min(100, leader.ct);
-        counters.pa = leader.pa;
-        counters.ma = leader.ma;
-        counters.speed = leader.speed;
-        if (leader.isPlayerLeader) {
-            counters.ramzaBrave = leader.brave;
-            counters.ramzaFaith = leader.faith;
-            counters.ramzaLevel = Math.max(1, leader.level);
-            counters.ramzaExp = leader.exp;
-        }
+        const maxHp = fftBounded('maxHp', leader.maxHp, 1, 999);
+        counters['hp'] = fftBounded('hp', leader.hp, 0, maxHp);
+        counters['maxHp'] = maxHp;
+        counters['mp'] = leader.mp;
+        counters['maxMp'] = leader.maxMp;
+        /* The CT gauge shows 100 on the unit's turn, whatever the counter holds */
+        counters['ct'] = leader.hasTurn ? 100 : Math.min(100, leader.ct);
+        counters['pa'] = leader.pa;
+        counters['ma'] = leader.ma;
+        counters['speed'] = leader.speed;
+        counters['ramzaBrave'] = leader.brave;
+        counters['ramzaFaith'] = leader.faith;
+        counters['ramzaLevel'] = fftBounded('ramzaLevel', leader.level, 1, 99);
+        counters['ramzaExp'] = leader.exp;
     }
 
-    counters.alliesDeployed = alliesDeployed;
-    counters.enemiesRemaining = enemies.length;
-    flags.onWorldMap = false;
-    flags.inTacticalBattle = phase === 'in_stage' && (enemies.length > 0 || raw.deploySquadCount > 0);
+    counters['alliesDeployed'] = alliesDeployed;
+    counters['enemiesRemaining'] = enemies.length;
+    if (tracked.has('worldMap')) flags['onWorldMap'] = false;
+    flags['inTacticalBattle'] =
+        phase === 'in_stage' && (enemies.length > 0 || raw.deploySquadCount > 0);
 
     return {
         phase,
@@ -485,7 +519,7 @@ export function fftState(raw: FftRaw, asOf: number): GameState | null {
         position,
         enemies,
         npcs,
-        inventory,
+        ...(inventory ? { inventory } : {}),
         objectives: {},
         flags,
         counters,
@@ -552,12 +586,15 @@ export function readFftRaw(memory: GameMemory): FftRaw | null {
         }
         const unexploredLandsMask = scriptBuf.readUInt16LE(sOff(FFT_ADDR_UNEXPLORED_LANDS));
 
-        const frames = Math.max(0, playtimeBuf.readInt32LE(0));
-        const secs = Math.max(0, playtimeBuf.readInt32LE(4));
-        const mins = Math.max(0, playtimeBuf.readInt32LE(8));
-        const hours = Math.max(0, playtimeBuf.readInt32LE(12));
+        const frames = playtimeBuf.readInt32LE(0);
+        const secs = playtimeBuf.readInt32LE(4);
+        const mins = playtimeBuf.readInt32LE(8);
+        const hours = playtimeBuf.readInt32LE(12);
+        const inRange = (v: number, max: number): boolean => v >= 0 && v < max;
         const playtimeMs =
-            ((hours * 3600 + mins * 60 + secs) * 1000) + Math.round((frames * 1000) / 60);
+            inRange(frames, 60) && inRange(secs, 60) && inRange(mins, 60) && hours >= 0
+                ? (hours * 3600 + mins * 60 + secs) * 1000 + Math.round((frames * 1000) / 60)
+                : null;
 
         /* Owned items across stock (`0x800596e0`) + equipped gear on all 20 party/guest slots */
         const ownedItemIds = new Set<number>();
@@ -567,7 +604,7 @@ export function readFftRaw(memory: GameMemory): FftRaw | null {
 
         let partyCount = 0;
         let guestCount = 0;
-        let highestPartyLevel = 1;
+        let highestPartyLevel = 0;
         for (let slot = 0; slot < FFT_PARTY_SLOTS; slot++) {
             const base = slot * FFT_PARTY_STRIDE;
             const spriteSet = partyBuf.readUInt8(base + FFT_PARTY_UNIT.spriteSet);
@@ -591,7 +628,7 @@ export function readFftRaw(memory: GameMemory): FftRaw | null {
         const ramzaJobId = partyBuf.readUInt8(FFT_PARTY_UNIT.jobId);
         const ramzaZodiac = partyBuf.readUInt8(FFT_PARTY_UNIT.zodiacByte) >>> 4;
         const ramzaExp = partyBuf.readUInt8(FFT_PARTY_UNIT.exp);
-        const ramzaLevel = Math.max(1, partyBuf.readUInt8(FFT_PARTY_UNIT.level));
+        const ramzaLevel = partyBuf.readUInt8(FFT_PARTY_UNIT.level);
         const ramzaBrave = partyBuf.readUInt8(FFT_PARTY_UNIT.brave);
         const ramzaFaith = partyBuf.readUInt8(FFT_PARTY_UNIT.faith);
         const ramzaUnlockedJobs24 =

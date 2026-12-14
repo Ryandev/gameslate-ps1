@@ -51,7 +51,19 @@ import {
     FFT_US_BUILD,
 } from './addresses.js';
 import { fftPack } from './pack.js';
-import { fftChapterForProgress, fftHasTreasure, fftSource } from './source.js';
+import { FFT_ALL_GROUPS, FFT_EVIDENCE_GROUPS, FFT_TRACKED } from './evidence.js';
+import { fftChapterForProgress, fftHasTreasure, fftSource, fftState, readFftRaw } from './source.js';
+
+/* The decoder with every evidence group on: what the evidence runs will turn on */
+function decodeAll(memory: Parameters<typeof readFftRaw>[0]) {
+    const raw = readFftRaw(memory);
+    if (!raw) return null;
+    return fftState(raw, 0, FFT_ALL_GROUPS);
+}
+
+function sessionWithAll(memory: Parameters<typeof readFftRaw>[0]) {
+    return { poll: () => decodeAll(memory) };
+}
 
 function seedFftBattleConsole() {
     const psx = consolePsx(FFT_US_BUILD);
@@ -84,10 +96,11 @@ function seedFftBattleConsole() {
     psx.write(FFT_ADDR_PARTY_UNITS + FFT_PARTY_UNIT.partyId, 1, 0);
     psx.write(FFT_ADDR_PARTY_UNITS + FFT_PARTY_UNIT.jobId, 1, 2);
     psx.write(FFT_ADDR_PARTY_UNITS + FFT_PARTY_UNIT.equipment + 3, 1, 32); // Materia Blade
-    psx.write(FFT_ADDR_PARTY_UNITS + FFT_PARTY_UNIT.level, 1, 28);
-    psx.write(FFT_ADDR_PARTY_UNITS + FFT_PARTY_UNIT.exp, 1, 64);
-    psx.write(FFT_ADDR_PARTY_UNITS + FFT_PARTY_UNIT.brave, 1, 82);
-    psx.write(FFT_ADDR_PARTY_UNITS + FFT_PARTY_UNIT.faith, 1, 70);
+    /* The record before the battle differs from the battle unit, so a test tells which was read */
+    psx.write(FFT_ADDR_PARTY_UNITS + FFT_PARTY_UNIT.level, 1, 27);
+    psx.write(FFT_ADDR_PARTY_UNITS + FFT_PARTY_UNIT.exp, 1, 12);
+    psx.write(FFT_ADDR_PARTY_UNITS + FFT_PARTY_UNIT.brave, 1, 60);
+    psx.write(FFT_ADDR_PARTY_UNITS + FFT_PARTY_UNIT.faith, 1, 55);
     psx.write(FFT_ADDR_PARTY_UNITS + FFT_PARTY_UNIT.unlockedJobs, 1, 0xfc); // 6 jobs
 
     /* Battle unit slot 16: Ramza at (4, 3) facing North (2 -> 0 deg) */
@@ -176,9 +189,9 @@ describe('Final Fantasy Tactics live PS1 RAM decoder', () => {
         expect(fftHasTreasure([], 31)).toBe(false);
     });
 
-    it('decodes tactical combat state, Ramza/Guest/Enemy grid coordinates, leader fallback, Zodiac Stones, and pack views', () => {
+    it('decodes tactical combat state, Ramza/Guest/Enemy grid coordinates, no leader fallback, Zodiac Stones, and pack views', () => {
         const psx = seedFftBattleConsole();
-        const state = fftSource.createSession(psx.memory)?.poll();
+        const state = decodeAll(psx.memory);
         expect(state).not.toBeNull();
         if (!state) return;
         expect(GameStateSchema.safeParse(state).success).toBe(true);
@@ -246,20 +259,78 @@ describe('Final Fantasy Tactics live PS1 RAM decoder', () => {
         expect(views.facts.join('\n')).toContain('Aries (Belias)');
         expect(views.facts.join('\n')).toContain('Excalibur');
 
-        /* Leader fallback without Ramza: Agrias becomes leader, is NOT duplicated in npcs, and does NOT clobber ramza* counters */
+        /* Without Ramza on the field there is no leader: no marker, no vitals, Agrias stays a dot,
+           and Ramza's counters come from his record (27/12/60/55), not from a guest */
         const ramzaBase = FFT_ADDR_BATTLE_UNITS + 16 * FFT_BATTLE_UNIT_STRIDE;
         psx.write(ramzaBase + FFT_BATTLE_UNIT.existence, 1, 0);
-        const fallback = fftSource.createSession(psx.memory)?.poll();
-        expect(fallback?.position).toMatchObject({ x: 550, z: 450, headingDeg: 90, roomId: 56 });
-        expect(fallback?.npcs).toEqual([]);
-        expect(fallback?.counters).toMatchObject({
-            hp: 195,
-            maxHp: 195,
-            ramzaLevel: 28,
-            ramzaExp: 64,
-            ramzaBrave: 82,
-            ramzaFaith: 70,
+        const noLeader = decodeAll(psx.memory);
+        expect(noLeader?.position).toBeNull();
+        expect(noLeader?.npcs?.map(n => n.id)).toEqual(['bally_0']);
+        expect(noLeader?.counters?.['hp']).toBeUndefined();
+        expect(noLeader?.counters).toMatchObject({
+            ramzaLevel: 27,
+            ramzaExp: 12,
+            ramzaBrave: 60,
+            ramzaFaith: 55,
         });
+
+        /* On his turn the CT gauge reads 100 whatever the counter holds */
+        psx.write(ramzaBase + FFT_BATTLE_UNIT.existence, 1, 1);
+        psx.write(ramzaBase + FFT_BATTLE_UNIT.hasTurn, 1, 1);
+        expect(decodeAll(psx.memory)?.counters?.['ct']).toBe(100);
+        psx.write(ramzaBase + FFT_BATTLE_UNIT.hasTurn, 1, 0);
+        expect(decodeAll(psx.memory)?.counters?.['ct']).toBe(80);
+    });
+
+    it('ships the decomp-only values untracked: left out, never false or 0', () => {
+        expect([...FFT_TRACKED]).toEqual([]);
+        const psx = seedFftBattleConsole();
+        const state = fftSource.createSession(psx.memory)?.poll();
+        if (!state) throw new Error('expected state');
+        /* The battle units the run's screens show stay tracked */
+        expect(state.counters).toMatchObject({ hp: 42, maxHp: 210, ct: 80, ramzaLevel: 28 });
+        for (const id of ['gil', 'chapter', 'storyProgress', 'zodiacStones', 'partySize', 'playtimeMs']) {
+            expect(state.counters?.[id], id).toBeUndefined();
+        }
+        expect(state.inventory).toBeUndefined();
+        expect(state.flags['held_stone_aries']).toBeUndefined();
+        expect(state.flags['onWorldMap']).toBeUndefined();
+
+        /* A game-over event isn't read: the scene stays a cutscene with no game over */
+        psx.writeU32(FFT_ADDR_BATTLE_STATE, 52);
+        psx.writeU32(FFT_ADDR_CURRENT_EVENT, 0x190);
+        const scene = fftSource.createSession(psx.memory)?.poll();
+        expect(scene?.phase).toBe('cutscene');
+        expect(scene?.flags['gameOver']).toBeUndefined();
+    });
+
+    it("lists every untracked evidence group in the README's Untracked table", () => {
+        const readme = fs.readFileSync(path.join(import.meta.dirname, 'README.md'), 'utf8');
+        const table = readme.slice(readme.indexOf('### Untracked'));
+        for (const group of FFT_EVIDENCE_GROUPS) {
+            if (FFT_TRACKED.has(group)) continue;
+            expect(table, group).toContain(`| \`${group}\` |`);
+        }
+    });
+
+    it('throws on values the fields cannot hold instead of clamping them', () => {
+        const psx = seedFftBattleConsole();
+        /* An empty roster (Ramza is always slot 0) */
+        psx.write(FFT_ADDR_PARTY_UNITS + FFT_PARTY_UNIT.spriteSet, 1, 0);
+        expect(() => decodeAll(psx.memory)).toThrow(/partySize 0/);
+        psx.write(FFT_ADDR_PARTY_UNITS + FFT_PARTY_UNIT.spriteSet, 1, 2);
+
+        const ramzaBase = FFT_ADDR_BATTLE_UNITS + 16 * FFT_BATTLE_UNIT_STRIDE;
+        psx.write(ramzaBase + FFT_BATTLE_UNIT.level, 1, 0);
+        expect(() => decodeAll(psx.memory)).toThrow(/ramzaLevel 0/);
+        psx.write(ramzaBase + FFT_BATTLE_UNIT.level, 1, 28);
+
+        psx.write(ramzaBase + FFT_BATTLE_UNIT.maxHp, 2, 0);
+        expect(() => decodeAll(psx.memory)).toThrow(/maxHp 0/);
+        psx.write(ramzaBase + FFT_BATTLE_UNIT.maxHp, 2, 210);
+
+        psx.writeU32(FFT_ADDR_PLAYTIME_FRAMES + 4, 75);
+        expect(() => decodeAll(psx.memory)).toThrow(/play time/);
     });
 
     it('covers BIOS boot, CD transfer guard, OPEN.BIN, WLDCORE World Map, Deployment, Battle Menu, Game Over variants, and fail-loud reads', () => {
@@ -271,7 +342,7 @@ describe('Final Fantasy Tactics live PS1 RAM decoder', () => {
         });
 
         const psx = seedFftBattleConsole();
-        const session = fftSource.createSession(psx.memory);
+        const session = sessionWithAll(psx.memory);
 
         /* Active CD overlay read into 0x80067000 forces loading */
         psx.writeU32(FFT_ADDR_CD_STATE, 3);
@@ -313,6 +384,29 @@ describe('Final Fantasy Tactics live PS1 RAM decoder', () => {
             flags: expect.objectContaining({ onDeployment: true }),
         });
 
+        /* Deployment steps: skipped or finished -> still loading the battle, not the screen */
+        psx.writeU32(FFT_ADDR_BATTLE_DEPLOY_SKIPPED, 1);
+        expect(session?.poll()).toMatchObject({
+            phase: 'loading',
+            locationId: 'orbonne-monastery',
+            flags: expect.objectContaining({ onDeployment: false }),
+        });
+        psx.writeU32(FFT_ADDR_BATTLE_DEPLOY_SKIPPED, 0);
+        psx.writeU32(FFT_ADDR_BATTLE_DEPLOY_FINISHED, 1);
+        expect(session?.poll()?.flags['onDeployment']).toBe(false);
+        psx.writeU32(FFT_ADDR_BATTLE_DEPLOY_FINISHED, 0);
+
+        /* An unknown map before the battle starts: the deployment screen can't be placed (null),
+           anything else is a load into the menus */
+        psx.writeU32(FFT_ADDR_BATTLE_MAP_ID, 125);
+        psx.writeU32(FFT_ADDR_SCRIPT_MAP_ID, 125);
+        expect(session?.poll()).toBeNull();
+        psx.writeU32(FFT_ADDR_BATTLE_DEPLOY_SKIPPED, 1);
+        expect(session?.poll()).toMatchObject({ phase: 'loading', locationId: 'menus' });
+        psx.writeU32(FFT_ADDR_BATTLE_DEPLOY_SKIPPED, 0);
+        psx.writeU32(FFT_ADDR_BATTLE_MAP_ID, 56);
+        psx.writeU32(FFT_ADDR_SCRIPT_MAP_ID, 56);
+
         psx.writeU32(FFT_ADDR_BATTLE_INIT_STEP, 13);
         psx.writeU32(FFT_ADDR_BATTLE_MAP_ID, 125);
         psx.writeU32(FFT_ADDR_SCRIPT_MAP_ID, 125);
@@ -342,7 +436,10 @@ describe('Final Fantasy Tactics live PS1 RAM decoder', () => {
 
         psx.writeU32(FFT_ADDR_CURRENT_EVENT, 0x12c);
         psx.write(FFT_ADDR_SCENARIO_FINISH_OPS + 0x12c * 2, 2, 0x8201);
-        expect(session?.poll()?.flags.gameOver).toBeUndefined();
+        const notOver = session?.poll();
+        if (!notOver) throw new Error('expected a decoded 0x12c scene');
+        expect(notOver.phase).toBe('cutscene');
+        expect(notOver.flags['gameOver']).toBeUndefined();
 
         /* Empty counters in packViewsFor omit unknown fields instead of inventing 0 / 1 / 2 */
         const emptyViews = packViewsFor(fftPack, {
@@ -357,6 +454,27 @@ describe('Final Fantasy Tactics live PS1 RAM decoder', () => {
         expect(emptyViews.statusStrip?.right).toBeUndefined();
         expect(emptyViews.statusStrip?.detail).toBeUndefined();
         expect(emptyViews.facts.join('\n')).not.toMatch(/Foes 0|Ch\.1|Squad 1|0 Gil|2\/20/);
+
+        /* The same on the World Map and in a live battle */
+        const rows: Array<{ phase: 'in_stage'; locationId: string; flags: Record<string, boolean> }> = [
+            { phase: 'in_stage', locationId: 'ivalice-world-map', flags: { onWorldMap: true } },
+            {
+                phase: 'in_stage',
+                locationId: 'orbonne-monastery',
+                flags: { onWorldMap: false, inTacticalBattle: true },
+            },
+        ];
+        for (const row of rows) {
+            const views = packViewsFor(fftPack, {
+                ...row,
+                provenance: { source: 'ram', asOf: 0 },
+                position: null,
+                objectives: {},
+                counters: {},
+            });
+            const text = [views.statusStrip?.right, views.statusStrip?.detail, ...views.facts].join('\n');
+            expect(text, row.locationId).not.toMatch(/Foes 0|Ch\.1|Squad 1|0 Gil|2\/20|HP 0|Lv 1/);
+        }
 
         /* Mode-specific failed memory reads abort the sample (return null) */
         for (const blockedAddr of [
@@ -382,10 +500,7 @@ describe('Final Fantasy Tactics live PS1 RAM decoder', () => {
                     return psx.memory.read(guest, length);
                 },
             };
-            expect(
-                fftSource.createSession(failingMem)?.poll(),
-                `blocked 0x${blockedAddr.toString(16)}`,
-            ).toBeNull();
+            expect(decodeAll(failingMem), `blocked 0x${blockedAddr.toString(16)}`).toBeNull();
         }
     });
 
@@ -396,12 +511,22 @@ describe('Final Fantasy Tactics live PS1 RAM decoder', () => {
             const loadFrame = (frame: string) => {
                 const psx = consolePsx(FFT_US_BUILD);
                 psx.ram.set(fs.readFileSync(path.join(snapshotsDir ?? '', frame, 'ram.bin')));
-                const state = fftSource.createSession(psx.memory)?.poll();
+                const state = decodeAll(psx.memory);
                 expect(state, `frame ${frame}`).not.toBeNull();
                 if (!state) throw new Error(`null state at ${frame}`);
                 expect(GameStateSchema.safeParse(state).success, `schema ${frame}`).toBe(true);
                 return state;
             };
+
+            /* Every snapshot of the run decodes to a valid state, not only the ones named below */
+            const frames = fs
+                .readdirSync(snapshotsDir ?? '')
+                .filter(f => fs.existsSync(path.join(snapshotsDir ?? '', f, 'ram.bin')))
+                .sort();
+            expect(frames.length).toBeGreaterThanOrEqual(6);
+            for (const f of frames) {
+                loadFrame(f);
+            }
 
             expect(loadFrame('001400')).toMatchObject({ phase: 'loading', locationId: 'menus' });
             expect(loadFrame('003200')).toMatchObject({ phase: 'title', locationId: 'menus' });

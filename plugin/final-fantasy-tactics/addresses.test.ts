@@ -263,7 +263,7 @@ describe('Final Fantasy Tactics decomp addresses, binary signatures & disc offse
     );
 
     it.skipIf(!romPath)(
-        'verifies byte-identical SCUS_942.21 & overlay SHA-256s, magic words, and WLDCORE.BIN 43-node bounds on retail FFT_ROM',
+        'verifies SCUS_942.21 & overlay SHA-256s against the decomp targets, magic words, and WLDCORE.BIN 43-node bounds on retail FFT_ROM',
         () => {
             const fd = fs.openSync(romPath ?? '', 'r');
             try {

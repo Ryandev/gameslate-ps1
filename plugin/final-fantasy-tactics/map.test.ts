@@ -5,6 +5,7 @@ import { FFT_US_BUILD } from './addresses.js';
 import { fftExtractor } from './assets.js';
 import {
     buildFftBattleLocationMap,
+    buildFftIvaliceWorldMap,
     fftFacingToHeadingDeg,
     fftGridTileToWorld,
     fftPxAt,
@@ -19,6 +20,19 @@ import {
 } from './terrain.js';
 
 describe('Final Fantasy Tactics tactical battlefield & Ivalice World Map extraction', () => {
+    it('throws when WLDCORE.BIN lacks a node the gazetteer lists, instead of dropping its pin', () => {
+        const nodes = FFT_WORLD_NODES.map((n, i) => ({ nodeId: n.nodeId, x: i * 4 - 80, y: i * 2 - 40 }));
+        expect(() => buildFftIvaliceWorldMap({ nodes, routes: [] })).not.toThrow();
+        const missing = FFT_WORLD_NODES[3];
+        if (!missing) throw new Error('expected a fourth node');
+        expect(() =>
+            buildFftIvaliceWorldMap({
+                nodes: nodes.filter(n => n.nodeId !== missing.nodeId),
+                routes: [],
+            }),
+        ).toThrow(`missing coordinates for node ${missing.nodeId}`);
+    });
+
     it('decodes custom FFT text bytes including 2-byte punctuation and spaces', () => {
         const bytes = Uint8Array.from([
             0x11, 0x2c, 0xd1, 0x1d, 0x19, 0x32, 0x37, 0x2c, 0x32, 0x31, 0xfe,
