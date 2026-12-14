@@ -22,6 +22,12 @@ no run behind them, and decoders inventing a leader, a position or an empty enem
   and checks an untracked value is `undefined` in a shipped poll; one test checks the README's
   `### Untracked` table has a `| \`group\` |` row for each group still off, saying why and what run
   lifts it.
+- A table turns on each group **alone** and checks only its counters appear and the inventory
+  stays out; a test that decodes the shipped set alone can't fail while that set is empty, so
+  tests of what a decoder omits decode with every group on.
+- A group covers more than counters: a location, a phase split (World Map submenus, a
+  deployment screen) or a flag that rests on its addresses stays out too. Leave the phase at
+  what the backed reads say (a load, a cutscene), never at a stale field or `in_stage`.
 - `inventory` is all or nothing: emit it only when every group that feeds it is tracked, or a
   `has` reads `unmet` for an item that was never read. On a loading or title screen leave it out.
 - The README's `## Limitations` says so in a `**Not tracked:**` bullet (support enforces the
