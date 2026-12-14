@@ -5,6 +5,7 @@ import assets from './assets.js';
 import plugin from './live.js';
 
 interface Manifest {
+    name: string;
     version: string;
     sdkApi: number;
     games: {
@@ -33,7 +34,18 @@ const showsRomPictures = (pack: GamePack) =>
     pack.theme?.tabIcons !== undefined ||
     [...pack.catalogue.counters, ...pack.catalogue.items].some(c => c.icon !== undefined);
 
+/* a word in capitals with no lower case ("N64", "PS1", "GC") is an abbreviation */
+const ABBREVIATION = /^(?=.*[A-Z])[A-Z0-9]{2,}$/;
+
 describe('plugin manifest', () => {
+    /* `name` heads the plugin's card in Settings: what the player knows it as, the console in full
+     * or the game or port, with no bracketed note and no bare abbreviation (the maintainer,
+     * 2026-12-14: "N64 (emulator)" and "PlayStation (PS1)" sat beside "GameCube") */
+    it('is named as the player knows it', () => {
+        expect(manifest.name).not.toMatch(/[()[\]{}]/);
+        expect(manifest.name.split(/\s+/).filter(w => ABBREVIATION.test(w))).toEqual([]);
+    });
+
     /* ChimeraOS's /usr/bin/ps1 sets CONTENT_DIR to ~/.local/share/chimera/content/ps1 */
     it("offers ChimeraOS's PS1 content folder for every disc input", () => {
         const inputs = manifest.games.flatMap(g => g.inputs ?? []);
