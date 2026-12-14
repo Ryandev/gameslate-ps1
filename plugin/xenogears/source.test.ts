@@ -364,6 +364,24 @@ describe('xenogears PS1 live RAM source and pack views', () => {
         });
     });
 
+    it('leaves inventory out while loading and on the title, so nothing reads as missing', () => {
+        const psx = seedXgFieldConsole();
+        const poll = () => xenogearsSource.createSession(psx.memory)?.poll() ?? null;
+
+        /* A room transition (`fieldTransitionDone == 0`) is `loading`: the bag isn't read then */
+        psx.write(XG_RAM.fieldTransitionDone, 1, 0);
+        const loading = poll();
+        expect(loading?.phase).toBe('loading');
+        expect(loading?.inventory).toBeUndefined();
+        expect(loading && evaluate({ has: 'char_fei' }, loading)).toBe('unknown');
+
+        psx.write(XG_RAM.fieldTransitionDone, 1, 1);
+        psx.writeU32(XG_RAM.fieldMapNumber, XG_TITLE_FIELD_ID);
+        const title = poll();
+        expect(title?.phase).toBe('title');
+        expect(title?.inventory).toBeUndefined();
+    });
+
     const snapshotsDir = process.env['XG_SNAPSHOTS'] ?? '';
     const cd1Path = process.env['XG_CD1_ROM'] ?? '';
     const hasSnapshots = snapshotsDir.length > 0 && fs.existsSync(snapshotsDir);

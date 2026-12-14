@@ -216,7 +216,6 @@ export function xgState(raw: XgRaw, asOf: number): GameState | null {
             provenance: { source: 'ram', asOf },
             locationId: XG_MENUS_ID,
             position: null,
-            inventory: [],
             objectives: {},
             flags: {},
             counters: {},
