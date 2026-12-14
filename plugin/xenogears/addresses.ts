@@ -38,6 +38,12 @@ export const XG_OVERLAY = {
     movie: 8,
 } as const;
 
+/*
+ * Sources: `yaz0r/Noah`'s structs and the retail overlays' disassembly, which are leads, not
+ * evidence (memory-offsets.md, "The route without a usable decomp"). The run that confirmed an
+ * address is named in the README's Verification; `evidence.ts` keeps every other address's
+ * values out of the state until its run is recorded.
+ */
 export const XG_RAM = {
     /* Kernel & resident globals */
     fieldMapNumber: 0x8004f34c, // s32 LE (`0..729`, `490` = Title Screen)

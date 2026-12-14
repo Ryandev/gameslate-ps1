@@ -12,7 +12,7 @@ import { PIN_CATEGORIES } from './pin-categories.js';
 import {
     XG_MENUS_ID,
     XG_WORLD_MAP_ID,
-    xgLocationForField,
+    findXgLocationForField,
     xgLocationName,
     type XgLocationSpec,
 } from './places.js';
@@ -254,8 +254,9 @@ function buildRoomLandmarks(
 
     room.doorways.forEach((door, idx) => {
         const destLocId =
-            door.destField === -1 ? XG_WORLD_MAP_ID : xgLocationForField(door.destField);
-        const crossLocation = destLocId !== locationId && destLocId !== XG_MENUS_ID;
+            door.destField === -1 ? XG_WORLD_MAP_ID : findXgLocationForField(door.destField);
+        const crossLocation =
+            destLocId !== undefined && destLocId !== locationId && destLocId !== XG_MENUS_ID;
         const label =
             door.destField === -1
                 ? `To ${xgLocationName(XG_WORLD_MAP_ID)}`
@@ -431,9 +432,11 @@ export function buildXgWorldMap(wm: XgWorldMapData): {
 
     const pins: MapLandmark[] = [];
     wm.exits.forEach((ex, idx) => {
-        const destLocId = xgLocationForField(ex.destField);
+        const destLocId = findXgLocationForField(ex.destField);
         const links =
-            destLocId !== XG_MENUS_ID ? [{ label: `Enter ${ex.label}`, to: destLocId }] : undefined;
+            destLocId !== undefined && destLocId !== XG_MENUS_ID
+                ? [{ label: `Enter ${ex.label}`, to: destLocId }]
+                : undefined;
         if (ex.isDungeon) {
             pins.push({
                 id: `wm_exit_${idx}`,

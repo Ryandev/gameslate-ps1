@@ -15,7 +15,7 @@ import {
     XG_MENUS_ID,
     XG_WORLD_MAP_ID,
     xgFieldIdsForLocation,
-    xgLocationForField,
+    findXgLocationForField,
 } from './places.js';
 
 const CD1_PATH = process.env['XG_CD1_ROM'] ?? '';
@@ -50,11 +50,11 @@ describe('xenogears field partition & map math', () => {
             }
         }
         expect(seen.has(XG_TITLE_FIELD_ID)).toBe(false);
-        expect(xgLocationForField(XG_TITLE_FIELD_ID)).toBe(XG_MENUS_ID);
+        expect(findXgLocationForField(XG_TITLE_FIELD_ID)).toBe(XG_MENUS_ID);
         expect(seen.size).toBe(729);
         for (let fid = 0; fid < 730; fid++) {
             if (fid === XG_TITLE_FIELD_ID) continue;
-            expect(xgLocationForField(fid)).not.toBe(XG_MENUS_ID);
+            expect(findXgLocationForField(fid)).not.toBe(XG_MENUS_ID);
         }
     });
 

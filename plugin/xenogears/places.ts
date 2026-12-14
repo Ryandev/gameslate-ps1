@@ -236,9 +236,17 @@ export function xgFieldIdsForLocation(loc: XgLocationSpec): number[] {
     return expandRanges(loc.fieldRanges);
 }
 
-export function xgLocationForField(fieldId: number): string {
+/** The location a field belongs to: the title screen's is menus; a field no location lists is undefined. */
+export function findXgLocationForField(fieldId: number): string | undefined {
     if (fieldId === XG_TITLE_FIELD_ID) return XG_MENUS_ID;
-    return FIELD_TO_LOCATION.get(fieldId)?.id ?? XG_MENUS_ID;
+    return FIELD_TO_LOCATION.get(fieldId)?.id;
+}
+
+/** As `findXgLocationForField`, but a live field no location lists throws: the table or the read is wrong. */
+export function getXgLocationForField(fieldId: number): string {
+    const id = findXgLocationForField(fieldId);
+    if (id === undefined) throw new Error(`xenogears: field ${fieldId} is in no location`);
+    return id;
 }
 
 export function xgRoomId(fieldId: number): string {

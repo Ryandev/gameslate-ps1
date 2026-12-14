@@ -1,6 +1,6 @@
 /*! Derived from yaz0r/Noah (MIT, 2024 Noah authors) */
 
-import type { Bytes, EnemyActor, GameState, NpcActor } from '@gameslate/sdk';
+import type { Bytes, GameState, NpcActor } from '@gameslate/sdk';
 import { seqlockSample, type GameMemory, type GamePlugin } from '@gameslate/sdk/plugin';
 import {
     XG_CHAR_OFF,
@@ -16,7 +16,6 @@ import {
     decodeXgText,
 } from './addresses.js';
 import {
-    XG_CHAPTER_MISSIONS,
     XG_GEARS,
     XG_HEROES,
     XG_KEY_ITEMS,
@@ -28,9 +27,16 @@ import {
     xgWorldmapToWorld,
     xgWorldmapYawToHeadingDeg,
 } from './map.js';
-import { XG_MENUS_ID, XG_WORLD_MAP_ID, xgLocationForField } from './places.js';
+import { XG_TRACKED, type XgEvidenceGroup } from './evidence.js';
+import { XG_MENUS_ID, XG_WORLD_MAP_ID, getXgLocationForField } from './places.js';
 
 export { XG_GAME_ID } from './addresses.js';
+
+/* Field ids run 0..729 (490 is the title screen) */
+const XG_FIELD_COUNT = 730;
+/* Bounds from the fields' widths (s16 HP/EP, u8 level), not game rules: past them the read is wrong */
+const XG_CHAR_HP_MAX = 0x7fff;
+const XG_LEVEL_MAX = 0xff;
 
 const DEFAULT_CHAR_NAMES: readonly string[] = [
     'Fei',
@@ -111,7 +117,7 @@ export interface XgRawFieldActor {
 
 export interface XgRaw {
     readonly residentValid: boolean;
-    readonly discNumber: 1 | 2;
+    readonly discNumber: number;
     readonly activeOverlay: number;
     readonly fieldMapNumber: number;
     readonly savedFieldId: number;
@@ -122,7 +128,8 @@ export interface XgRaw {
     readonly fieldMenuDisabled: number;
     readonly fieldCompassDisabled: number;
     readonly battlePartyWipeFlag: number;
-    readonly playtimeMs: number;
+    /** Null when a clock field is out of its range (memory not yet a running game). */
+    readonly playtimeMs: number | null;
     readonly gold: number;
     readonly storyProgress: number;
     readonly partyMemberBits: number;
@@ -153,7 +160,10 @@ function popcount16(v: number): number {
     return count;
 }
 
-export function classifyXgPhase(raw: XgRaw): {
+export function classifyXgPhase(
+    raw: XgRaw,
+    tracked: ReadonlySet<XgEvidenceGroup> = XG_TRACKED,
+): {
     phase: GameState['phase'];
     gameOver: boolean;
 } {
@@ -174,13 +184,18 @@ export function classifyXgPhase(raw: XgRaw): {
     if (
         raw.activeOverlay === XG_OVERLAY.movie &&
         raw.storyProgress === 0 &&
+        raw.playtimeMs !== null &&
         raw.playtimeMs < 5000
     ) {
         return { phase: 'title', gameOver: false };
     }
 
     /* 3. Party Wipe in Battle (`*(u8*)0x800C48EA === 0x81`) */
-    if (raw.activeOverlay === XG_OVERLAY.battle && raw.battlePartyWipeFlag === 0x81) {
+    if (
+        tracked.has('partyWipe') &&
+        raw.activeOverlay === XG_OVERLAY.battle &&
+        raw.battlePartyWipeFlag === 0x81
+    ) {
         return { phase: 'cutscene', gameOver: true };
     }
 
@@ -207,8 +222,12 @@ export function classifyXgPhase(raw: XgRaw): {
     return { phase: 'in_stage', gameOver: false };
 }
 
-export function xgState(raw: XgRaw, asOf: number): GameState | null {
-    const { phase, gameOver } = classifyXgPhase(raw);
+export function xgState(
+    raw: XgRaw,
+    asOf: number,
+    tracked: ReadonlySet<XgEvidenceGroup> = XG_TRACKED,
+): GameState | null {
+    const { phase, gameOver } = classifyXgPhase(raw, tracked);
 
     if (phase === 'loading' || phase === 'title') {
         return {
@@ -224,20 +243,11 @@ export function xgState(raw: XgRaw, asOf: number): GameState | null {
 
     const onWorldMap =
         raw.activeOverlay === XG_OVERLAY.worldmap ||
-        (raw.activeOverlay !== XG_OVERLAY.field &&
+        (tracked.has('worldMap') &&
+            raw.activeOverlay !== XG_OVERLAY.field &&
             raw.isWorldMapLoaded &&
             raw.savedFieldId === 0);
-
-    const activeFieldId: number | null =
-        raw.fieldMapNumber >= 0 &&
-        raw.fieldMapNumber < 730 &&
-        raw.fieldMapNumber !== XG_TITLE_FIELD_ID
-            ? raw.fieldMapNumber
-            : raw.savedFieldId > 0 &&
-                raw.savedFieldId < 730 &&
-                raw.savedFieldId !== XG_TITLE_FIELD_ID
-              ? raw.savedFieldId
-              : null;
+    const activeFieldId = xgActiveFieldId(raw, tracked);
 
     if (!onWorldMap && activeFieldId === null && raw.activeOverlay !== XG_OVERLAY.movie) {
         return null;
@@ -246,22 +256,105 @@ export function xgState(raw: XgRaw, asOf: number): GameState | null {
     const locationId = onWorldMap
         ? XG_WORLD_MAP_ID
         : activeFieldId !== null
-          ? xgLocationForField(activeFieldId)
+          ? getXgLocationForField(activeFieldId)
           : XG_MENUS_ID;
 
-    /* Unlocked character slots (`0..10`) */
-    let effectivePartyBits = raw.partyMemberBits;
-    for (const slot of raw.currentParty) {
-        if (slot < XG_RAM.characterCount) {
-            effectivePartyBits |= 1 << slot;
-        }
-    }
-    if (effectivePartyBits === 0) effectivePartyBits = 1; // Fei slot 0 fallback
+    const party = xgParty(raw);
+    const owned = xgOwned(raw, party);
+    const counters = xgCounters(raw, tracked, party, owned);
 
+    const flags: Record<string, boolean> = {
+        onWorldMap,
+        inBattle: raw.activeOverlay === XG_OVERLAY.battle,
+    };
+    if (tracked.has('partyWipe')) flags['gameOver'] = gameOver;
+    if (tracked.has('arena')) flags['inBattlingArena'] = raw.activeOverlay === XG_OVERLAY.battling;
+    if (tracked.has('gears') && tracked.has('worldMap') && tracked.has('party')) {
+        flags['onGear'] =
+            raw.isOnGear[0] !== 0 || (onWorldMap && raw.worldmapGearMode === 2);
+    }
+    if (tracked.has('worldMap')) {
+        flags['onYggdrasil'] = onWorldMap && raw.worldmapGearMode >= 4;
+        flags['yggdrasilFlying'] = onWorldMap && raw.worldmapGearMode === 7;
+    }
+    if (tracked.has('party')) {
+        flags['citanSwordUnlocked'] = (party.bits & (1 << 9)) !== 0;
+        flags['emeraldaAdultUnlocked'] = (party.bits & (1 << 10)) !== 0;
+    }
+    if (tracked.has('keyItems')) {
+        const held = owned.heldKeyCodes;
+        flags['hasAllBadges'] = held.has(0x4c) && held.has(0x4d) && held.has(0x4e);
+        flags['hasSteppingStones'] = held.has(0x65) && held.has(0x66) && held.has(0x67);
+        flags['hasThreeBooks'] = held.has(0x54) && held.has(0x55) && held.has(0x56);
+    }
+
+    const { position, npcs } = xgActors(raw, tracked, onWorldMap, activeFieldId);
+
+    /* The inventory is one list: it ships only when every part of it is tracked, because an
+       item left off it reads as "not held" (unmet), not unknown. */
+    const inventoryTracked = (['party', 'gears', 'keyItems', 'rareEquip'] as const).every(g =>
+        tracked.has(g),
+    );
+
+    return {
+        phase,
+        provenance: { source: 'ram', asOf },
+        locationId,
+        position,
+        npcs,
+        ...(inventoryTracked ? { inventory: [...owned.inventory] } : {}),
+        objectives: {},
+        flags,
+        ...(tracked.has('fieldVars') ? { flagSets: { fieldVars: [...raw.fieldVarBytes] } } : {}),
+        counters,
+    };
+}
+
+/** The live field number, or (with the World Map's saved slot tracked) the saved one. */
+function xgActiveFieldId(raw: XgRaw, tracked: ReadonlySet<XgEvidenceGroup>): number | null {
+    const isField = (id: number): boolean =>
+        id >= 0 && id < XG_FIELD_COUNT && id !== XG_TITLE_FIELD_ID;
+    if (isField(raw.fieldMapNumber)) return raw.fieldMapNumber;
+    if (tracked.has('worldMap') && raw.savedFieldId > 0 && isField(raw.savedFieldId)) {
+        return raw.savedFieldId;
+    }
+    return null;
+}
+
+interface XgParty {
+    /** Unlocked roster bits, with the active party's slots added. */
+    readonly bits: number;
+    /** The active party's first slot, or null when it is empty (`0xFF`). */
+    readonly leaderSlot: number | null;
+}
+
+function xgParty(raw: XgRaw): XgParty {
+    let bits = raw.partyMemberBits;
+    for (const slot of raw.currentParty) {
+        if (slot < XG_RAM.characterCount) bits |= 1 << slot;
+    }
+    const lead = raw.currentParty[0];
+    return { bits, leaderSlot: lead < XG_RAM.characterCount ? lead : null };
+}
+
+interface XgOwned {
+    readonly inventory: readonly string[];
+    readonly heroesRecruited: number;
+    readonly gearsUnlocked: number;
+    readonly keyItemsHeld: number;
+    readonly rareEquipHeld: number;
+    readonly deathblowsLearned: number;
+    readonly heldKeyCodes: ReadonlySet<number>;
+    readonly activeGearSlots: ReadonlySet<number>;
+}
+
+function xgOwned(raw: XgRaw, party: XgParty): XgOwned {
     const inventory: string[] = [];
+    const unlocked = (c: number): boolean => (party.bits & (1 << c)) !== 0;
+
     let heroesRecruited = 0;
     for (const hero of XG_HEROES) {
-        if (hero.slots.some(s => (effectivePartyBits & (1 << s)) !== 0)) {
+        if (hero.slots.some(unlocked)) {
             inventory.push(hero.id);
             heroesRecruited++;
         }
@@ -270,17 +363,13 @@ export function xgState(raw: XgRaw, asOf: number): GameState | null {
     /* Unlocked Gears & Omnigears in the party hangar */
     const activeGearSlots = new Set<number>();
     for (let c = 0; c < XG_RAM.characterCount; c++) {
-        if ((effectivePartyBits & (1 << c)) === 0) continue;
+        if (!unlocked(c)) continue;
         const ch = raw.characters[c];
         if (!ch || ch.gearNum < 0 || ch.gearNum >= XG_RAM.gearCount) continue;
-        const mounted =
-            (raw.currentParty[0] === c && raw.isOnGear[0] !== 0) ||
-            (raw.currentParty[1] === c && raw.isOnGear[1] !== 0) ||
-            (raw.currentParty[2] === c && raw.isOnGear[2] !== 0);
+        const mounted = raw.currentParty.some((slot, i) => slot === c && raw.isOnGear[i] !== 0);
         const frameUnlocked = c === 0 || (raw.partyFrameMask & (1 << c)) !== 0 || mounted;
         if (frameUnlocked) activeGearSlots.add(ch.gearNum);
     }
-
     let gearsUnlocked = 0;
     for (const gSpec of XG_GEARS) {
         const direct = gSpec.gearSlots.some(s => activeGearSlots.has(s));
@@ -293,12 +382,10 @@ export function xgState(raw: XgRaw, asOf: number): GameState | null {
 
     /* Key Items (`0x4C..0x6C`) */
     const heldKeyCodes = new Set<number>();
-    let keyItemsHeld = 0;
     for (const k of XG_KEY_ITEMS) {
         if ((raw.itemCounts.get(k.itemCode) ?? 0) > 0) {
             inventory.push(k.id);
             heldKeyCodes.add(k.itemCode);
-            keyItemsHeld++;
         }
     }
 
@@ -306,24 +393,15 @@ export function xgState(raw: XgRaw, asOf: number): GameState | null {
     const equippedAccIds = new Set<number>();
     let deathblowsLearned = 0;
     for (let c = 0; c < XG_RAM.characterCount; c++) {
-        if ((effectivePartyBits & (1 << c)) === 0) continue;
         const ch = raw.characters[c];
-        if (!ch) continue;
+        if (!unlocked(c) || !ch) continue;
         deathblowsLearned += popcount16(ch.deathblowMask);
-        for (const acc of ch.accIds) {
-            if (acc > 0) equippedAccIds.add(acc);
-        }
+        for (const acc of ch.accIds) if (acc > 0) equippedAccIds.add(acc);
     }
-
     const equippedGearParts = new Set<number>();
     for (const gSlot of activeGearSlots) {
-        const g = raw.gears[gSlot];
-        if (!g) continue;
-        for (const p of g.partIds) {
-            if (p > 0) equippedGearParts.add(p);
-        }
+        for (const p of raw.gears[gSlot]?.partIds ?? []) if (p > 0) equippedGearParts.add(p);
     }
-
     let rareEquipHeld = 0;
     for (const eq of XG_RARE_EQUIP) {
         const owned =
@@ -336,145 +414,140 @@ export function xgState(raw: XgRaw, asOf: number): GameState | null {
         }
     }
 
-    /* Active party leader & assigned Gear */
-    const leaderSlot =
-        raw.currentParty[0] < XG_RAM.characterCount ? raw.currentParty[0] : 0;
-    const leader = raw.characters[leaderSlot] ?? raw.characters[0];
+    return {
+        inventory,
+        heroesRecruited,
+        gearsUnlocked,
+        keyItemsHeld: heldKeyCodes.size,
+        rareEquipHeld,
+        deathblowsLearned,
+        heldKeyCodes,
+        activeGearSlots,
+    };
+}
+
+/** Throws when a value the game can't hold turns up: the address or the build is wrong. */
+function xgBounded(name: string, value: number, min: number, max: number): number {
+    if (!Number.isInteger(value) || value < min || value > max) {
+        throw new Error(`xenogears: ${name} ${value} is outside ${min}..${max}`);
+    }
+    return value;
+}
+
+function xgCounters(
+    raw: XgRaw,
+    tracked: ReadonlySet<XgEvidenceGroup>,
+    party: XgParty,
+    owned: XgOwned,
+): Record<string, number> {
+    const counters: Record<string, number> = {};
+    if (tracked.has('gold')) counters['gold'] = raw.gold;
+    if (tracked.has('disc')) counters['disc'] = xgBounded('disc', raw.discNumber, 1, 2);
+    if (tracked.has('playtime')) {
+        if (raw.playtimeMs === null) throw new Error('xenogears: play time clock out of range');
+        counters['playtimeMs'] = raw.playtimeMs;
+    }
+    if (tracked.has('story')) {
+        counters['storyProgress'] = raw.storyProgress;
+        counters['chapter'] = xgChapterIndexForProgress(raw.storyProgress);
+    }
+    if (tracked.has('party')) counters['heroesRecruited'] = owned.heroesRecruited;
+    if (tracked.has('gears') && tracked.has('party')) {
+        counters['gearsUnlocked'] = owned.gearsUnlocked;
+    }
+    if (tracked.has('keyItems')) counters['keyItemsHeld'] = owned.keyItemsHeld;
+    if (tracked.has('rareEquip') && tracked.has('party')) {
+        counters['rareEquipHeld'] = owned.rareEquipHeld;
+    }
+    if (tracked.has('deathblows') && tracked.has('party')) {
+        counters['deathblowsLearned'] = owned.deathblowsLearned;
+    }
+
+    /* The leader's vitals need the active party read too: an empty lead slot has none */
+    const leader =
+        tracked.has('party') && party.leaderSlot !== null
+            ? raw.characters[party.leaderSlot]
+            : undefined;
+    if (tracked.has('vitals') && leader) {
+        const maxHp = xgBounded('maxHp', leader.maxHp, 1, XG_CHAR_HP_MAX);
+        counters['hp'] = xgBounded('hp', leader.hp, 0, maxHp);
+        counters['maxHp'] = maxHp;
+        const maxEp = xgBounded('maxEp', leader.maxEp, 0, XG_CHAR_HP_MAX);
+        counters['ep'] = xgBounded('ep', leader.ep, 0, maxEp);
+        counters['maxEp'] = maxEp;
+        counters['level'] = xgBounded('level', leader.level, 1, XG_LEVEL_MAX);
+        counters['atk'] = leader.atk;
+        counters['def'] = leader.def;
+        counters['agi'] = leader.agi;
+        counters['eth'] = leader.eth;
+        counters['ethDef'] = leader.ethDef;
+    }
     const leaderGear =
         leader && leader.gearNum >= 0 && leader.gearNum < XG_RAM.gearCount
             ? raw.gears[leader.gearNum]
             : undefined;
-
-    const leaderOnGear =
-        raw.isOnGear[0] !== 0 ||
-        (onWorldMap && raw.worldmapGearMode === 2);
-
-    const chapterIndex = Math.min(
-        XG_CHAPTER_MISSIONS.length - 1,
-        xgChapterIndexForProgress(raw.storyProgress),
-    );
-
-    const counters: Record<string, number> = {
-        gold: raw.gold,
-        disc: raw.discNumber,
-        storyProgress: raw.storyProgress,
-        chapter: chapterIndex,
-        heroesRecruited,
-        gearsUnlocked,
-        keyItemsHeld,
-        rareEquipHeld,
-        deathblowsLearned,
-        playtimeMs: raw.playtimeMs,
-    };
-    if (leader && leader.maxHp > 0) {
-        counters.hp = leader.hp;
-        counters.maxHp = leader.maxHp;
-        counters.ep = leader.ep;
-        counters.maxEp = Math.max(0, leader.maxEp);
-        counters.level = Math.max(1, leader.level);
-        counters.atk = leader.atk;
-        counters.def = leader.def;
-        counters.agi = leader.agi;
-        counters.eth = leader.eth;
-        counters.ethDef = leader.ethDef;
+    if (tracked.has('gears') && leaderGear && leaderGear.maxHp > 0) {
+        counters['gearHp'] = xgBounded('gearHp', leaderGear.hp, 0, leaderGear.maxHp);
+        counters['gearMaxHp'] = leaderGear.maxHp;
+        counters['gearFuel'] = xgBounded('gearFuel', leaderGear.fuel, 0, leaderGear.maxFuel);
+        counters['gearMaxFuel'] = leaderGear.maxFuel;
     }
-    if (leaderGear && leaderGear.maxHp > 0) {
-        counters.gearHp = leaderGear.hp;
-        counters.gearMaxHp = leaderGear.maxHp;
-        counters.gearFuel = leaderGear.fuel;
-        counters.gearMaxFuel = leaderGear.maxFuel;
-    }
+    return counters;
+}
 
-    const flags: Record<string, boolean> = {
-        gameOver,
-        onWorldMap,
-        inBattle: raw.activeOverlay === XG_OVERLAY.battle,
-        inBattlingArena: raw.activeOverlay === XG_OVERLAY.battling,
-        onGear: leaderOnGear,
-        onYggdrasil: onWorldMap && raw.worldmapGearMode >= 4,
-        yggdrasilFlying: onWorldMap && raw.worldmapGearMode === 7,
-        citanSwordUnlocked: (effectivePartyBits & (1 << 9)) !== 0,
-        emeraldaAdultUnlocked: (effectivePartyBits & (1 << 10)) !== 0,
-        hasAllBadges:
-            heldKeyCodes.has(0x4c) && heldKeyCodes.has(0x4d) && heldKeyCodes.has(0x4e),
-        hasSteppingStones:
-            heldKeyCodes.has(0x65) && heldKeyCodes.has(0x66) && heldKeyCodes.has(0x67),
-        hasThreeBooks:
-            heldKeyCodes.has(0x54) && heldKeyCodes.has(0x55) && heldKeyCodes.has(0x56),
-    };
-
-    let position: GameState['position'] = null;
+function xgActors(
+    raw: XgRaw,
+    tracked: ReadonlySet<XgEvidenceGroup>,
+    onWorldMap: boolean,
+    activeFieldId: number | null,
+): { position: GameState['position']; npcs: NpcActor[] } {
     const npcs: NpcActor[] = [];
-    const enemies: EnemyActor[] = [];
-
     if (onWorldMap) {
+        /* The radar X/Z are live, but the heading comes from the saved slot: until a World Map
+           run shows all three updating live, no position ships there (README, "Untracked"). */
+        if (!tracked.has('worldMap')) return { position: null, npcs };
         const [wx, wy, wz] = xgWorldmapToWorld(raw.worldmapWx, raw.worldmapWz);
-        position = {
-            x: wx,
-            y: wy,
-            z: wz,
-            headingDeg: xgWorldmapYawToHeadingDeg(raw.worldmapYaw),
-        };
-    } else if (raw.activeOverlay === XG_OVERLAY.field && activeFieldId !== null) {
-        const playerEnt =
-            raw.fieldActors.find(a => a.actorIndex === raw.fieldPlayerActorIdx) ??
-            raw.fieldActors.find(a => a.pcCharId === leaderSlot);
-        if (playerEnt) {
-            position = {
-                x: playerEnt.x,
-                y: playerEnt.y,
-                z: playerEnt.z,
-                headingDeg: xgFieldRotationToHeadingDeg(playerEnt.rot4096),
-                roomId: activeFieldId,
-            };
-        }
-
-        for (const ent of raw.fieldActors) {
-            if (playerEnt && ent.actorIndex === playerEnt.actorIndex) continue;
-            if (!ent.visibleSprite) continue;
-            const headingDeg = xgFieldRotationToHeadingDeg(ent.rot4096);
-            if (ent.pcCharId >= 0 && ent.pcCharId < XG_RAM.characterCount) {
-                const comp = raw.characters[ent.pcCharId];
-                npcs.push({
-                    id: `pc_${ent.pcCharId}_${ent.actorIndex}`,
-                    label: comp
-                        ? `${comp.name} (HP ${comp.hp}/${comp.maxHp})`
-                        : `Companion #${ent.pcCharId}`,
-                    x: ent.x,
-                    y: ent.y,
-                    z: ent.z,
-                    headingDeg,
-                    roomId: activeFieldId,
-                });
-            } else {
-                npcs.push({
-                    id: `npc_${ent.actorIndex}`,
-                    label: `NPC #${ent.actorIndex}`,
-                    x: ent.x,
-                    y: ent.y,
-                    z: ent.z,
-                    headingDeg,
-                    roomId: activeFieldId,
-                });
-            }
-        }
+        const headingDeg = xgWorldmapYawToHeadingDeg(raw.worldmapYaw);
+        return { position: { x: wx, y: wy, z: wz, headingDeg }, npcs };
+    }
+    if (raw.activeOverlay !== XG_OVERLAY.field || activeFieldId === null) {
+        return { position: null, npcs };
     }
 
-    return {
-        phase,
-        provenance: { source: 'ram', asOf },
-        locationId,
-        position,
-        enemies,
-        npcs,
-        inventory,
-        objectives: {},
-        flags,
-        flagSets: {
-            fieldVars: [...raw.fieldVarBytes],
-        },
-        counters,
-    };
+    /* Only the actor the field names as the player's: no guess from party ids */
+    const playerEnt = raw.fieldActors.find(a => a.actorIndex === raw.fieldPlayerActorIdx);
+    const position: GameState['position'] = playerEnt
+        ? {
+              x: playerEnt.x,
+              y: playerEnt.y,
+              z: playerEnt.z,
+              headingDeg: xgFieldRotationToHeadingDeg(playerEnt.rot4096),
+              roomId: activeFieldId,
+          }
+        : null;
+
+    for (const ent of raw.fieldActors) {
+        if (ent === playerEnt || !ent.visibleSprite) continue;
+        const companion =
+            tracked.has('party') && ent.pcCharId < XG_RAM.characterCount
+                ? raw.characters[ent.pcCharId]
+                : undefined;
+        const label = !companion
+            ? `NPC #${ent.actorIndex}`
+            : tracked.has('vitals')
+              ? `${companion.name} (HP ${companion.hp}/${companion.maxHp})`
+              : `Party member #${ent.pcCharId}`;
+        npcs.push({
+            id: companion ? `pc_${ent.pcCharId}_${ent.actorIndex}` : `npc_${ent.actorIndex}`,
+            label,
+            x: ent.x,
+            y: ent.y,
+            z: ent.z,
+            headingDeg: xgFieldRotationToHeadingDeg(ent.rot4096),
+            roomId: activeFieldId,
+        });
+    }
+    return { position, npcs };
 }
 
 const addr = (guest: number): bigint => BigInt(guest >>> 0);
@@ -523,8 +596,7 @@ export function readXgRaw(memory: GameMemory): XgRaw | null {
             return null;
         }
 
-        const rawDisc = discBuf.readUInt16LE(0);
-        const discNumber: 1 | 2 = rawDisc === 2 ? 2 : 1;
+        const discNumber = discBuf.readUInt16LE(0);
         const overlayPtr = discBuf.readUInt32LE(XG_SIG.overlayLoadPtrAddr - XG_SIG.discNumberAddr);
         const pc0Word0 = pc0Buf.readUInt32LE(0);
         const pc0Word1 = pc0Buf.readUInt32LE(4);
@@ -539,13 +611,15 @@ export function readXgRaw(memory: GameMemory): XgRaw | null {
         const sOff = (va: number): number => va - XG_RAM.inMenuCleared;
         const inMenuCleared = sysBuf.readUInt8(0);
         const isWorldMapLoaded = sysBuf.readUInt8(sOff(XG_RAM.isWorldMapLoaded)) !== 0;
-        const frames = Math.min(59, sysBuf.readUInt8(sOff(XG_RAM.timeVsyncMod60)));
-        const secs = Math.min(59, sysBuf.readUInt8(sOff(XG_RAM.playTimeSeconds)));
-        const mins = Math.min(59, sysBuf.readUInt8(sOff(XG_RAM.playTimeMinutes)));
+        const frames = sysBuf.readUInt8(sOff(XG_RAM.timeVsyncMod60));
+        const secs = sysBuf.readUInt8(sOff(XG_RAM.playTimeSeconds));
+        const mins = sysBuf.readUInt8(sOff(XG_RAM.playTimeMinutes));
         const menuToEnter = sysBuf.readUInt8(sOff(XG_RAM.menuToEnter));
         const hrs = sysBuf.readUInt8(sOff(XG_RAM.playTimeHours));
         const playtimeMs =
-            (hrs * 3600 + mins * 60 + secs) * 1000 + Math.round((frames * 1000) / 60);
+            frames < 60 && secs < 60 && mins < 60
+                ? (hrs * 3600 + mins * 60 + secs) * 1000 + Math.round((frames * 1000) / 60)
+                : null;
         const menuOverlayGuard = menuGuardBuf.readUInt32LE(0);
         const inMenu = inMenuCleared === 0 && menuOverlayGuard !== 0;
 
@@ -570,12 +644,12 @@ export function readXgRaw(memory: GameMemory): XgRaw | null {
             characters.push({
                 slot: c,
                 name: customNames[c] || DEFAULT_CHAR_NAMES[c] || `Hero ${c}`,
-                level: Math.max(1, gsBuf.readUInt8(cb + XG_CHAR_OFF.level)),
+                level: gsBuf.readUInt8(cb + XG_CHAR_OFF.level),
                 exp: gsBuf.readUInt32LE(cb + XG_CHAR_OFF.exp),
-                hp: Math.max(0, gsBuf.readInt16LE(cb + XG_CHAR_OFF.hp)),
-                maxHp: Math.max(0, gsBuf.readInt16LE(cb + XG_CHAR_OFF.maxHp)),
-                ep: Math.max(0, gsBuf.readInt16LE(cb + XG_CHAR_OFF.ep)),
-                maxEp: Math.max(0, gsBuf.readInt16LE(cb + XG_CHAR_OFF.maxEp)),
+                hp: gsBuf.readInt16LE(cb + XG_CHAR_OFF.hp),
+                maxHp: gsBuf.readInt16LE(cb + XG_CHAR_OFF.maxHp),
+                ep: gsBuf.readInt16LE(cb + XG_CHAR_OFF.ep),
+                maxEp: gsBuf.readInt16LE(cb + XG_CHAR_OFF.maxEp),
                 atk: gsBuf.readUInt8(cb + XG_CHAR_OFF.atk),
                 def: gsBuf.readUInt8(cb + XG_CHAR_OFF.def),
                 agi: gsBuf.readUInt8(cb + XG_CHAR_OFF.agi),
@@ -599,8 +673,8 @@ export function readXgRaw(memory: GameMemory): XgRaw | null {
             gears.push({
                 slot: g,
                 name: customNames[11 + g] || DEFAULT_GEAR_NAMES[g] || `Gear ${g}`,
-                hp: Math.max(0, gsBuf.readInt32LE(gb + XG_GEAR_OFF.hp)),
-                maxHp: Math.max(0, gsBuf.readInt32LE(gb + XG_GEAR_OFF.maxHp)),
+                hp: gsBuf.readInt32LE(gb + XG_GEAR_OFF.hp),
+                maxHp: gsBuf.readInt32LE(gb + XG_GEAR_OFF.maxHp),
                 fuel: gsBuf.readUInt16LE(gb + XG_GEAR_OFF.fuel),
                 maxFuel: gsBuf.readUInt16LE(gb + XG_GEAR_OFF.maxFuel),
                 partIds: [

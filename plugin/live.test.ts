@@ -232,8 +232,9 @@ it('builds live & asset bundles, preserves license headers, and decodes all PS1 
         expect(xg).toBeDefined();
         const xgState = xg?.createSession(xgPsx.memory)?.poll();
         expect(xgState?.locationId).toBe('lahan-village');
-        expect(xgState?.counters?.hp).toBe(50);
-        expect(xgState?.counters?.gold).toBe(100);
+        expect(xgState?.phase).toBe('in_stage');
+        /* The bundle ships vitals and gold untracked until their runs (xenogears/evidence.ts) */
+        expect(xgState?.counters).toEqual({});
 
         for (const pack of plugin.live.packs) {
             expect(checkCatalogue(pack.catalogue), pack.id).toEqual([]);

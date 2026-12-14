@@ -16,7 +16,16 @@ import {
 } from './addresses.js';
 import { xenogearsPack } from './pack.js';
 import { XG_WORLD_MAP_ID } from './places.js';
-import { classifyXgPhase, readXgRaw, xenogearsSource } from './source.js';
+import { XG_ALL_GROUPS, XG_EVIDENCE_GROUPS, XG_TRACKED } from './evidence.js';
+import { findXgLocationForField, getXgLocationForField } from './places.js';
+import { classifyXgPhase, readXgRaw, xenogearsSource, xgState } from './source.js';
+
+/* The decoder with every evidence group on: what the evidence runs will turn on */
+function decodeAll(memory: Parameters<typeof readXgRaw>[0]) {
+    const raw = readXgRaw(memory);
+    if (!raw) throw new Error('expected raw');
+    return xgState(raw, 0, XG_ALL_GROUPS);
+}
 
 const ACTOR_ARRAY_ADDR = 0x80110000;
 const SCRIPT_ARRAY_ADDR = 0x80114000;
@@ -174,7 +183,7 @@ describe('xenogears PS1 live RAM source and pack views', () => {
         const psx = seedXgFieldConsole();
         const session = xenogearsSource.createSession(psx.memory);
         if (!session) throw new Error('expected Xenogears session');
-        const state = session.poll();
+        const state = decodeAll(psx.memory);
         if (!state) throw new Error('expected decoded Xenogears GameState');
         expect(GameStateSchema.safeParse(state).success).toBe(true);
 
@@ -290,7 +299,7 @@ describe('xenogears PS1 live RAM source and pack views', () => {
         );
 
         psx.write(XG_RAM.isOnGear, 1, 1);
-        const gearState = session.poll();
+        const gearState = decodeAll(psx.memory);
         if (!gearState) throw new Error('expected Gear state');
         const gearViews = packViewsFor(xenogearsPack, gearState);
         expect(gearViews.statusStrip?.detail).toContain('Gear HP 15200/17700');
@@ -312,9 +321,9 @@ describe('xenogears PS1 live RAM source and pack views', () => {
         const poll = () => {
             const raw = readXgRaw(psx.memory);
             if (!raw) throw new Error('expected raw');
-            const s = xenogearsSource.createSession(psx.memory)?.poll() ?? null;
+            const s = decodeAll(psx.memory);
             if (!s) throw new Error('expected state');
-            return { raw, phase: classifyXgPhase(raw), state: s };
+            return { raw, phase: classifyXgPhase(raw, XG_ALL_GROUPS), state: s };
         };
 
         /* 1. Title Screen (`Field 490`) stays `title` even when Load Game menu overlay is open! */
@@ -382,6 +391,101 @@ describe('xenogears PS1 live RAM source and pack views', () => {
         expect(title?.inventory).toBeUndefined();
     });
 
+    it('ships every value without its route evidence untracked: left out, never false or 0', () => {
+        expect([...XG_TRACKED]).toEqual([]);
+        const psx = seedXgFieldConsole();
+        const state = xenogearsSource.createSession(psx.memory)?.poll() ?? null;
+        if (!state) throw new Error('expected state');
+        expect(GameStateSchema.safeParse(state).success).toBe(true);
+
+        /* What the attract run backs: phase, location, the player's field position, NPC dots */
+        expect(state).toMatchObject({
+            phase: 'in_stage',
+            locationId: 'shevat',
+            position: { x: 240, z: -380, headingDeg: 90, roomId: 423 },
+            flags: { onWorldMap: false, inBattle: false },
+        });
+        expect(state.npcs?.map(n => n.label)).toEqual(['NPC #2', 'NPC #4']);
+
+        /* Everything else is unknown */
+        expect(state.counters).toEqual({});
+        expect(state.inventory).toBeUndefined();
+        expect(state.flagSets).toBeUndefined();
+        for (const flag of ['gameOver', 'onGear', 'citanSwordUnlocked', 'hasAllBadges']) {
+            expect(state.flags[flag], flag).toBeUndefined();
+        }
+        expect(evaluate({ has: 'char_fei' }, state)).toBe('unknown');
+        expect(evaluate({ bit: { set: 'fieldVars', index: 448, mask: 4 } }, state)).toBe(
+            'unknown',
+        );
+        expect(evaluate({ counter: 'chapter', gte: 1 }, state)).toBe('unknown');
+
+        /* A party wipe isn't read either: the battle stays a battle */
+        psx.writeU32(XG_RAM.activeOverlay, XG_OVERLAY.battle);
+        psx.write(XG_RAM.battlePartyWipeFlag, 1, 0x81);
+        const battle = xenogearsSource.createSession(psx.memory)?.poll() ?? null;
+        expect(battle?.phase).toBe('in_stage');
+        expect(battle?.flags['gameOver']).toBeUndefined();
+
+        /* On the World Map the heading is the saved slot's, so no position ships there */
+        psx.writeU32(XG_RAM.activeOverlay, XG_OVERLAY.worldmap);
+        const world = xenogearsSource.createSession(psx.memory)?.poll() ?? null;
+        expect(world).toMatchObject({ locationId: XG_WORLD_MAP_ID, position: null });
+    });
+
+    it("lists every untracked evidence group in the README's Untracked table", () => {
+        const readme = fs.readFileSync(path.join(import.meta.dirname, 'README.md'), 'utf8');
+        const table = readme.slice(readme.indexOf('### Untracked'));
+        for (const group of XG_EVIDENCE_GROUPS) {
+            if (XG_TRACKED.has(group)) continue;
+            expect(table, group).toContain(`| \`${group}\` |`);
+        }
+    });
+
+    it('invents no party member, leader, enemy list or location', () => {
+        const psx = seedXgFieldConsole();
+
+        /* No roster bits and an empty party: nobody is recruited (no Fei fallback) */
+        psx.write(XG_RAM.partyMemberBits, 2, 0);
+        psx.write(XG_RAM.partyFrameMask, 2, 0);
+        for (let i = 0; i < 3; i++) psx.write(XG_RAM.currentParty + i, 1, 0xff);
+        const empty = decodeAll(psx.memory);
+        expect(empty?.inventory).not.toContain('char_fei');
+        expect(empty?.counters?.['heroesRecruited']).toBe(0);
+        /* No leader, so no vitals: not character 0's */
+        expect(empty?.counters?.['hp']).toBeUndefined();
+        expect(empty?.counters?.['level']).toBeUndefined();
+        /* Xenogears shows no enemies on the field: the list is left out, not empty */
+        expect(empty?.enemies).toBeUndefined();
+
+        /* The player's actor unreadable: no position borrowed from a party-member actor */
+        psx.writeU32(XG_RAM.fieldPlayerActorIdx, 9);
+        expect(decodeAll(psx.memory)?.position).toBeNull();
+
+        /* A field no location lists throws rather than showing the menus */
+        expect(findXgLocationForField(730)).toBeUndefined();
+        expect(() => getXgLocationForField(730)).toThrow(/field 730/);
+        expect(getXgLocationForField(XG_TITLE_FIELD_ID)).toBe('menus');
+    });
+
+    it('throws on values the fields cannot hold instead of clamping them', () => {
+        const psx = seedXgFieldConsole();
+        psx.write(XG_SIG.discNumberAddr, 2, 3);
+        expect(() => decodeAll(psx.memory)).toThrow(/disc 3/);
+        psx.write(XG_SIG.discNumberAddr, 2, 1);
+
+        psx.write(XG_RAM.charactersBase + XG_CHAR_OFF.level, 1, 0);
+        expect(() => decodeAll(psx.memory)).toThrow(/level 0/);
+        psx.write(XG_RAM.charactersBase + XG_CHAR_OFF.level, 1, 58);
+
+        psx.write(XG_RAM.charactersBase + XG_CHAR_OFF.hp, 2, 0xfff0);
+        expect(() => decodeAll(psx.memory)).toThrow(/hp -16/);
+        psx.write(XG_RAM.charactersBase + XG_CHAR_OFF.hp, 2, 110);
+
+        psx.write(XG_RAM.playTimeSeconds, 1, 75);
+        expect(() => decodeAll(psx.memory)).toThrow(/play time/);
+    });
+
     const snapshotsDir = process.env['XG_SNAPSHOTS'] ?? '';
     const cd1Path = process.env['XG_CD1_ROM'] ?? '';
     const hasSnapshots = snapshotsDir.length > 0 && fs.existsSync(snapshotsDir);
@@ -391,7 +495,7 @@ describe('xenogears PS1 live RAM source and pack views', () => {
             const snapAt = (folder: string) => {
                 const psx = consolePsx(XG_US_CD1_BUILD);
                 psx.ram.set(fs.readFileSync(path.join(snapshotsDir, folder, 'ram.bin')));
-                const state = xenogearsSource.createSession(psx.memory)?.poll() ?? null;
+                const state = decodeAll(psx.memory);
                 if (!state) throw new Error(`null state at snapshot ${folder}`);
                 expect(GameStateSchema.safeParse(state).success, `schema ${folder}`).toBe(true);
                 return state;
