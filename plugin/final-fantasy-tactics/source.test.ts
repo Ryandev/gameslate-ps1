@@ -304,6 +304,67 @@ describe('Final Fantasy Tactics live PS1 RAM decoder', () => {
         expect(scene?.flags['gameOver']).toBeUndefined();
     });
 
+    it('turns on one group at a time: only its counters, and no inventory until both its parts are', () => {
+        const psx = seedFftBattleConsole();
+        psx.writeU32(FFT_ADDR_OVERLAY_MAIN, FFT_OVERLAY_WLDCORE_MAGIC);
+        psx.writeU32(FFT_ADDR_WORLD_MAP_FLAGS, 1);
+        const raw = readFftRaw(psx.memory);
+        if (!raw) throw new Error('expected raw');
+        const alone: Record<string, readonly string[]> = {
+            campaign: ['casualties', 'chapter', 'gil', 'injured', 'playtimeMs', 'storyProgress', 'unexploredLands'],
+            treasures: ['rareTreasures', 'scripturesAndNovels', 'zodiacStones'],
+            arms: [],
+            roster: ['guestsInCompany', 'highestLevel', 'partySize', 'ramzaBrave', 'ramzaExp', 'ramzaFaith', 'ramzaLevel', 'unlockedJobs'],
+            worldMap: [],
+            deployment: [],
+            gameOver: [],
+        };
+        expect(Object.keys(alone).sort()).toEqual([...FFT_EVIDENCE_GROUPS].sort());
+        for (const group of FFT_EVIDENCE_GROUPS) {
+            const state = fftState(raw, 0, new Set([group]));
+            expect(Object.keys(state?.counters ?? {}).sort(), group).toEqual(alone[group]);
+            expect(state?.inventory, group).toBeUndefined();
+        }
+        expect(fftState(raw, 0, new Set(['treasures', 'arms'] as const))?.inventory).toBeDefined();
+    });
+
+    it('leaves the World Map, its submenu split and the deployment screen out while untracked', () => {
+        const psx = seedFftBattleConsole();
+        const shipped = () => fftSource.createSession(psx.memory)?.poll();
+
+        /* Between battles: only "loading into the menus", no World Map location or flags */
+        psx.writeU32(FFT_ADDR_OVERLAY_MAIN, FFT_OVERLAY_WLDCORE_MAGIC);
+        psx.writeU32(FFT_ADDR_WORLD_MAP_FLAGS, 1);
+        const world = shipped();
+        expect(world).toMatchObject({ phase: 'loading', locationId: 'menus' });
+        expect(world?.flags['onWorldMap']).toBeUndefined();
+        expect(world?.flags['inTacticalBattle']).toBeUndefined();
+        expect(decodeAll(psx.memory)).toMatchObject({
+            locationId: 'ivalice-world-map',
+            flags: { onWorldMap: true },
+        });
+
+        /* Before a battle starts, on what the decomp calls the deployment screen: a load */
+        psx.writeU32(FFT_ADDR_OVERLAY_MAIN, FFT_OVERLAY_BATTLE_MAGIC);
+        psx.writeU32(FFT_ADDR_BATTLE_INIT_STEP, 10);
+        psx.writeU32(FFT_ADDR_BATTLE_DEPLOY_SKIPPED, 0);
+        psx.writeU32(FFT_ADDR_BATTLE_DEPLOY_FINISHED, 0);
+        psx.writeU32(FFT_ADDR_OVERLAY_COMPANION + 4, FFT_COMPANION_ATTACK_MAGIC_4);
+        const deploy = shipped();
+        expect(deploy?.phase).toBe('loading');
+        expect(deploy?.flags['onDeployment']).toBeUndefined();
+        expect(decodeAll(psx.memory)?.phase).toBe('paused');
+    });
+
+    it('throws on a CT gauge past 100 off the unit turn instead of capping it', () => {
+        const psx = seedFftBattleConsole();
+        const ramzaBase = FFT_ADDR_BATTLE_UNITS + 16 * FFT_BATTLE_UNIT_STRIDE;
+        psx.write(ramzaBase + FFT_BATTLE_UNIT.ct, 1, 120);
+        expect(() => decodeAll(psx.memory)).toThrow(/ct 120/);
+        psx.write(ramzaBase + FFT_BATTLE_UNIT.hasTurn, 1, 1);
+        expect(decodeAll(psx.memory)?.counters?.['ct']).toBe(100);
+    });
+
     it("lists every untracked evidence group in the README's Untracked table", () => {
         const readme = fs.readFileSync(path.join(import.meta.dirname, 'README.md'), 'utf8');
         const table = readme.slice(readme.indexOf('### Untracked'));

@@ -181,9 +181,9 @@ it('builds live & asset bundles, preserves license headers, and decodes all PS1 
         const fft = plugin.live.sources.find(s => s.gameId === 'final-fantasy-tactics');
         expect(fft).toBeDefined();
         const fftState = fft?.createSession(fftPsx.memory)?.poll();
-        expect(fftState?.locationId).toBe('ivalice-world-map');
-        /* The bundle ships the decomp-only campaign and roster counters untracked
-           (final-fantasy-tactics/evidence.ts) */
+        /* The bundle ships the decomp-only World Map, campaign and roster values untracked
+           (final-fantasy-tactics/evidence.ts): between battles reads as a load into the menus */
+        expect(fftState).toMatchObject({ phase: 'loading', locationId: 'menus' });
         expect(fftState?.counters).toEqual({});
 
         /* 6. Chrono Trigger inside QuickJS */

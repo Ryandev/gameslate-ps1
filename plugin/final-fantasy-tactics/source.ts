@@ -337,6 +337,20 @@ export function fftState(
 
     /* 3. `WORLD/WLDCORE.BIN`: Ivalice World Map, Formation, Towns, Shops, Brave Story */
     if (raw.mainOverlayMagic === FFT_OVERLAY_WLDCORE_MAGIC) {
+        /* Where the World Map is and its play/submenu split rest on the decomp alone: untracked,
+           the state says only that the game is between battles (README, "Untracked") */
+        if (!tracked.has('worldMap')) {
+            return {
+                phase: 'loading',
+                provenance: { source: 'ram', asOf },
+                locationId: 'menus',
+                position: null,
+                ...(inventory ? { inventory } : {}),
+                objectives: {},
+                flags,
+                counters,
+            };
+        }
         if ((raw.worldMapFlags & 1) === 0) {
             return {
                 phase: 'loading',
@@ -358,7 +372,7 @@ export function fftState(
                     raw.worldShopStep >= 0)) ||
             !WLD_IN_STAGE_MENU_TYPES.has(raw.wldMenuType);
 
-        if (tracked.has('worldMap')) flags['onWorldMap'] = true;
+        flags['onWorldMap'] = true;
         flags['inTacticalBattle'] = false;
 
         return {
@@ -378,7 +392,9 @@ export function fftState(
     const locationId = fftLocationForBattleMap(effectiveMapId);
 
     if (raw.battleInitStep < 13) {
+        /* Untracked, the deployment reads aren't made: before the battle starts is a load */
         const onDeploymentScreen =
+            tracked.has('deployment') &&
             raw.battleDeploySkipped === 0 &&
             raw.battleDeployFinished === 0 &&
             raw.companionMagic4 === FFT_COMPANION_ATTACK_MAGIC_4;
@@ -496,7 +512,7 @@ export function fftState(
         counters['mp'] = leader.mp;
         counters['maxMp'] = leader.maxMp;
         /* The CT gauge shows 100 on the unit's turn, whatever the counter holds */
-        counters['ct'] = leader.hasTurn ? 100 : Math.min(100, leader.ct);
+        counters['ct'] = leader.hasTurn ? 100 : fftBounded('ct', leader.ct, 0, 100);
         counters['pa'] = leader.pa;
         counters['ma'] = leader.ma;
         counters['speed'] = leader.speed;

@@ -79,7 +79,7 @@ panels:
 - **Not tracked:** common shop consumables and standard store-bought weapons/armors outside the 14 Legendary Arms, 13 Zodiac Stones, and 5 Brave Story Chronicles/Novels are not shown in the Inventory slot grids; the live player position dot is omitted (`position: null`) while on the `WLDCORE.BIN` Ivalice World Map.
 - **Not tracked:** until a run backs them, the campaign counters (Gil, chapter, story step, play time and the rest), the treasures and legendary arms (the whole inventory), the roster counters, and the World Map, deployment and game-over flags (the Untracked table under Verification).
 - **Not shown:** buried *Move-Find Item* tile coordinates are not pinned individually on the 119 battlefield grids.
-- **Can be wrong:** on the World Map (`WLDCORE.BIN`) the paused/in-play split between submenus, and before a battle the deployment-screen/loading split, rest on the decomp's addresses alone; the phase still uses them, so a submenu can read as in play until a run backs them.
+- **Can be wrong:** between battles the app shows only "loading" into the menus, and before a battle starts only "loading": the World Map's location and its submenu split, and the deployment screen, rest on the decomp's addresses alone and stay out until a run backs them.
 - **Not supported:** Japanese (`SLPS-00770`) and PSP *War of the Lions* releases.
 
 ## Verification
@@ -108,8 +108,8 @@ panels:
 | `treasures` | `zodiacStones`, `scripturesAndNovels`, `rareTreasures`, the `held_*` flags, those items in the inventory | Decomp only | The Brave Story's treasure list before and after a Zodiac Stone is won |
 | `arms` | legendary arms in the inventory | Decomp only | The Outfitter's stock list with a legendary arm in it, and an equip screen |
 | `roster` | `partySize`, `guestsInCompany`, `highestLevel`, `unlockedJobs`, the `job_*` flags, Ramza's record outside battle | Decomp only | The Formation screen before and after a unit joins, and the job tree after a job unlocks |
-| `worldMap` | `onWorldMap` | The run never left the prologue for the World Map | Three World Map snapshots after Gariland, with Formation opened |
-| `deployment` | `onDeployment` | The run's battles started without a deployment screen | A battle with manual placement across three snapshots |
+| `worldMap` | the World Map location, its play/submenu phase split, `onWorldMap` and `inTacticalBattle` there (between battles reads as loading into the menus) | The run never left the prologue for the World Map | Three World Map snapshots after Gariland, with Formation opened |
+| `deployment` | `onDeployment` and the deployment screen's `paused` phase (before a battle starts reads as loading) | The run's battles started without a deployment screen | A battle with manual placement across three snapshots |
 | `gameOver` | `gameOver` (a lost battle stays a cutscene) | Never seen | A lost battle reaching the Game Over screen |
 
 **What a PC run would settle:**
