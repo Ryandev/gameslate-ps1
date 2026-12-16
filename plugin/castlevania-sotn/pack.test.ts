@@ -19,6 +19,23 @@ describe('Castlevania: Symphony of the Night pack', () => {
         }
     });
 
+    it('SOTN-09: the Silver Ring needs Spike Breaker and Form of Mist, in its row, details and walkthrough', () => {
+        const both = ['gear_spike_breaker', 'relic_form_of_mist'];
+        expect(guide('gear_silver_ring')?.needs).toEqual(both);
+        expect(guide('gear_silver_ring')?.needsText).toBeUndefined();
+        const step = sotnPack.catalogue.walkthrough?.chapters
+            .flatMap(c => c.steps)
+            .find(s => s.id === 'claim_silver_ring');
+        expect(step?.needs).toEqual(both);
+    });
+
+    it('SOTN-10: the heirlooms name the zone the decomp files them under, unhedged', () => {
+        expect(guide('gear_alucard_sword')?.where).toBe('Cave.');
+        expect(guide('gear_alucard_mail')?.where).toBe("Death Wing's Lair.");
+        for (const g of sotnPack.catalogue.itemGuide ?? [])
+            expect(g.where ?? '', g.id).not.toMatch(/\bor\b|\/|\?/);
+    });
+
     it('FACTS-02: Holy Glasses and the sub-weapons give their needs on the Needs line, not in Where', () => {
         const glasses = guide('gear_holy_glasses');
         expect(glasses?.needs).toEqual(['gear_gold_ring', 'gear_silver_ring']);
@@ -55,8 +72,9 @@ describe('Castlevania: Symphony of the Night pack', () => {
             "Alucard's stats",
             'Boss records, kills and play time',
             'Pause and map screens',
+            'Story flags',
         ])
             expect(caveatAbout(readme, topic), topic).toContain('(untested)');
-        expect(caveatsIn(readme)).toHaveLength(6);
+        expect(caveatsIn(readme)).toHaveLength(7);
     });
 });

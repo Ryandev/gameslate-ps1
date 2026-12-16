@@ -48,6 +48,52 @@ export const SOTN_ADDR_DEMO_MODE = 0x80097914;
 export const SOTN_ADDR_STATUS = 0x80097964; // g_Status (sizeof 0x334)
 export const SOTN_ADDR_CURRENT_ROOM_LOAD_PTR = 0x801375bc; // &g_api.o.rooms[idx].load
 
+/*
+ * `g_CastleFlags[]` bytes the story turns on (sotn-decomp `include/castle_flags.h`
+ * `CastleFlagOffsets`). Each is a byte the game sets to 1 and tests for non-zero; the line after
+ * each names the code that sets it.
+ */
+export const SOTN_CASTLE_FLAG = {
+    /* `st/no0/clock_room.c`: both rings worn in the clock room open the floor */
+    cenOpen: 0x00,
+    /* `st/lib/e_shop.c`: the Librarian's first talk, and the castle map bought from him */
+    metLibrarian: 0x72,
+    boughtCastleMap: 0x73,
+    /* `boss/bo6/e_cutscene_dialogue.c`: the throne room's fight won the right way */
+    shaftOrbDefeated: 0x95,
+    /* `st/top/cutscene.c`: set after that fight; `dra/game_handlers.c` sets it for Richter's game */
+    invertedCastleUnlocked: 0x96,
+    /* `st/cen/cutscene.c`: the Holy Glasses scene in Castle Center */
+    metMariaInCen: 0xd8,
+    /* `st/rno0/e_clock_room.c`: the five relics in the second clock room open its floor */
+    rcenOpen: 0xe4,
+} as const;
+export type SotnCastleFlagName = keyof typeof SOTN_CASTLE_FLAG;
+
+/*
+ * The byte each first-castle zone sets the first time its name card shows
+ * (`st/e_stage_name_us.h`: `g_CastleFlags[STAGE_FLAG] = true`, `STAGE_FLAG` per
+ * `st/<stage>/e_stage_name.c`). Marble Gallery's is `NULL_STAGE_FLAG` (2), which Castle Center
+ * and two second-castle zones share; Castle Center is reached only through Marble Gallery, so
+ * before the second castle it still means Marble Gallery was entered.
+ */
+export const SOTN_NAME_CARD_FLAG: Readonly<Record<string, number>> = {
+    'marble-gallery': 0x02,
+    'outer-wall': 0x15,
+    'olroxs-quarters': 0x22,
+    'castle-entrance': 0x36,
+    catacombs: 0x43,
+    'abandoned-mine': 0x54,
+    'royal-chapel': 0x61,
+    'long-library': 0x71,
+    'alchemy-laboratory': 0x80,
+    'castle-keep': 0x90,
+    'clock-tower': 0xa0,
+    colosseum: 0xb0,
+    'underground-caverns': 0xc0,
+    nightmare: 0xd5,
+};
+
 /* Top-level `g_GameState` values */
 export const SOTN_STATE_INIT = 0;
 export const SOTN_STATE_TITLE = 1;

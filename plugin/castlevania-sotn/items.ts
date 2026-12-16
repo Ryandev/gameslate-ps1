@@ -4,6 +4,14 @@
  */
 
 import type { EntryFactSpec } from '../entry-facts.js';
+import { SOTN_ZONES } from './places.js';
+
+const SECOND_CASTLE_ZONES: ReadonlySet<string> = new Set(
+    SOTN_ZONES.filter(z => z.inverted).map(z => z.id),
+);
+
+/** Whether a place is in the castle that opens after the throne room. */
+export const inSecondCastle = (locationId: string): boolean => SECOND_CASTLE_ZONES.has(locationId);
 
 export interface SotnRelicSpec extends EntryFactSpec {
     readonly relicIndex: number;
@@ -513,6 +521,8 @@ export interface SotnKeyGearSpec extends EntryFactSpec {
     readonly short: string;
     readonly iconId: string;
     readonly kind: 'hand' | 'body';
+    /** the zone it's found in */
+    readonly locationId: string;
     /** Index in `equipHandCount[0..168]` or `equipBodyCount[0..89]` in `g_Status`. */
     readonly tableIndex: number;
     readonly draIconIndex: number;
@@ -527,6 +537,7 @@ export const SOTN_KEY_GEAR: readonly SotnKeyGearSpec[] = [
         short: 'Gold',
         iconId: 'sotn_gear_gold_ring',
         kind: 'body',
+        locationId: 'underground-caverns',
         tableIndex: 72,
         draIconIndex: 239,
         draPaletteIndex: 239,
@@ -539,13 +550,16 @@ export const SOTN_KEY_GEAR: readonly SotnKeyGearSpec[] = [
         short: 'Slvr',
         iconId: 'sotn_gear_silver_ring',
         kind: 'body',
+        locationId: 'royal-chapel',
         tableIndex: 73,
         draIconIndex: 238,
         draPaletteIndex: 238,
         summary: 'Completes the Gold Ring’s clock-chamber clue; wear both rings together in Marble Gallery’s clock room to open Castle Center.',
         where: 'Royal Chapel, beyond the dark spike corridor at the top-left of the bell towers.',
-        needs: ['gear_spike_breaker'],
-        needsText: 'Echo of Bat or Mist',
+        /* SOTN-09: the disc's Royal Chapel layout (`ST/DAI/DAI.BIN`) puts the ring (`PrizeDrops[2]`)
+         * in the room west of a one-cell corridor with spikes at both ends and a mist door
+         * (`EntityMistDoor`) between them */
+        needs: ['gear_spike_breaker', 'relic_form_of_mist'],
     },
     {
         id: 'gear_holy_glasses',
@@ -553,10 +567,11 @@ export const SOTN_KEY_GEAR: readonly SotnKeyGearSpec[] = [
         short: 'Glss',
         iconId: 'sotn_gear_holy_glasses',
         kind: 'body',
+        locationId: 'center-cube',
         tableIndex: 34,
         draIconIndex: 167,
         draPaletteIndex: 167,
-        summary: 'Reveals the green mind-control orb floating above Richter Belmont in Castle Keep so you can shatter it instead of killing him.',
+        summary: 'Lets you see what others can’t. Wear them where it matters.',
         where: 'Castle Center, below the Marble Gallery clock chamber, from Maria.',
         needs: ['gear_gold_ring', 'gear_silver_ring'],
     },
@@ -566,6 +581,7 @@ export const SOTN_KEY_GEAR: readonly SotnKeyGearSpec[] = [
         short: 'Spke',
         iconId: 'sotn_gear_spike_breaker',
         kind: 'body',
+        locationId: 'catacombs',
         tableIndex: 14,
         draIconIndex: 198,
         draPaletteIndex: 198,
@@ -579,11 +595,13 @@ export const SOTN_KEY_GEAR: readonly SotnKeyGearSpec[] = [
         short: 'ASwd',
         iconId: 'sotn_gear_alucard_sword',
         kind: 'hand',
+        locationId: 'cave',
         tableIndex: 123,
         draIconIndex: 123,
         draPaletteIndex: 123,
-        summary: 'Alucard’s true heirloom blade, confiscated by Death at the entrance and reclaimed in the Inverted Castle.',
-        where: 'Abandoned Mine -> Cave (Inverted Castle), reclaimed in the lower Demon Switch secret passage or Cave.',
+        summary: 'Alucard’s own heirloom blade, one of the gear Death took from him at the entrance.',
+        /* SOTN-10: sotn-decomp `castle_flags.h` files it under the Cave's collectibles (`RCHI_ALUCARD_SWORD`) */
+        where: 'Cave.',
     },
     {
         id: 'gear_alucard_shield',
@@ -591,6 +609,7 @@ export const SOTN_KEY_GEAR: readonly SotnKeyGearSpec[] = [
         short: 'AShd',
         iconId: 'sotn_gear_alucard_shield',
         kind: 'hand',
+        locationId: 'reverse-caverns',
         tableIndex: 16,
         draIconIndex: 4,
         draPaletteIndex: 4,
@@ -603,11 +622,13 @@ export const SOTN_KEY_GEAR: readonly SotnKeyGearSpec[] = [
         short: 'AMal',
         iconId: 'sotn_gear_alucard_mail',
         kind: 'body',
+        locationId: 'death-wings-lair',
         tableIndex: 15,
         draIconIndex: 199,
         draPaletteIndex: 199,
-        summary: 'Alucard’s true armor, resisting Fire, Ice, and Thunder attacks across the Inverted Castle.',
-        where: 'Necromancy Laboratory, in an upper side vault.',
+        summary: 'Alucard’s own armor, resisting Fire, Ice and Thunder attacks.',
+        /* SOTN-10: `RNO2_ALUCARD_MAIL` in sotn-decomp `castle_flags.h`: Death Wing's Lair, not the laboratory */
+        where: "Death Wing's Lair.",
     },
     {
         id: 'gear_dragon_helm',
@@ -615,6 +636,7 @@ export const SOTN_KEY_GEAR: readonly SotnKeyGearSpec[] = [
         short: 'Dhlm',
         iconId: 'sotn_gear_dragon_helm',
         kind: 'body',
+        locationId: 'reverse-clock-tower',
         tableIndex: 45,
         draIconIndex: 178,
         draPaletteIndex: 178,
@@ -627,10 +649,11 @@ export const SOTN_KEY_GEAR: readonly SotnKeyGearSpec[] = [
         short: 'Clok',
         iconId: 'sotn_gear_twilight_cloak',
         kind: 'body',
+        locationId: 'anti-chapel',
         tableIndex: 56,
         draIconIndex: 223,
         draPaletteIndex: 223,
-        summary: 'Alucard’s jet-black heirloom cloak reclaimed in the Inverted Castle.',
+        summary: 'Alucard’s jet-black heirloom cloak, one of the gear Death took from him at the entrance.',
         where: 'Anti-Chapel, high in the inverted bell tower.',
     },
     {
@@ -639,6 +662,7 @@ export const SOTN_KEY_GEAR: readonly SotnKeyGearSpec[] = [
         short: 'SRod',
         iconId: 'sotn_gear_shield_rod',
         kind: 'hand',
+        locationId: 'colosseum',
         tableIndex: 4,
         draIconIndex: 5,
         draPaletteIndex: 5,
@@ -856,7 +880,7 @@ export const SOTN_MILESTONES: readonly SotnMilestoneSpec[] = [
         eventIndex: 24,
         id: 'event_holy_glasses',
         flagId: 'ta_24',
-        title: 'Receive Holy Glasses from Maria',
+        title: 'Holy Glasses',
         group: 'main',
         locationId: 'center-cube',
     },
@@ -864,7 +888,7 @@ export const SOTN_MILESTONES: readonly SotnMilestoneSpec[] = [
         eventIndex: 14,
         id: 'boss_save_richter',
         flagId: 'ta_14',
-        title: 'Free Richter Belmont from Shaft’s orb',
+        title: 'The throne room',
         group: 'main',
         locationId: 'castle-keep',
     },
@@ -920,11 +944,11 @@ export const SOTN_MILESTONES: readonly SotnMilestoneSpec[] = [
         eventIndex: 28,
         id: 'boss_shaft_dracula',
         flagId: 'ta_28',
-        title: 'Defeat Shaft & Dracula',
+        title: 'The final battle',
         group: 'main',
         locationId: 'reverse-center',
     },
-    /* Optional Inverted & Normal Castle Bosses */
+    /* Optional bosses */
     {
         eventIndex: 17,
         id: 'boss_lesser_demon',

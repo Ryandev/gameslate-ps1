@@ -41,7 +41,7 @@ panels:
     main: true
     side: true
     collectibles: true
-  reference: [spells_commands, movement_gates, richter_moves, castle_zones_ref]
+  reference: [spells_commands, movement_gates, richter_moves]
   timelines: false
   ai:
     stateFacts: true
@@ -68,9 +68,9 @@ panels:
 
 ## Vitals, Inventory, Missions & Reference
 
-- **Vitals & Counters**: Live HP/maxHP, MP/maxMP, Hearts/maxHearts, Level (`1..99`), EXP, Gold, effective `STR`/`CON`/`INT`/`LCK`, Right/Left Hand `ATT`, `DEF`, active Familiar Level, Rooms Explored (`0..1890`), Castle Coverage percentage (`0..200%`), Bosses Defeated, Total Kills, active room enemy count, and Play Time (`g_Status` @ `0x80097964`). Supports both `alucard` and `richter` playable variants.
-- **Relics, Sub-Weapons & Key Gear**: All 28 obtainable Relics (`Form, Movement & Ability`, `Familiar Cards`, and `5 Relics of Vlad`), active Sub-Weapon (`pick: 'one'` across all 9 Sub-Weapons), and 10 key progression & heirloom items (`Gold Ring`, `Silver Ring`, `Holy Glasses`, `Spike Breaker`, `Alucard Sword`, `Alucard Shield`, `Alucard Mail`, `Dragon Helm`, `Twilight Cloak`, `Shield Rod`), each wired to tap-to-open `itemGuide` locations and map pins.
-- **Walkthrough, Missions & Collectibles**: 5-chapter spoiler-light `walkthrough` from the prologue (Richter, 1792) through *Holy Glasses* and *Reverse Castle Center*, 22 Main Story & 6 Optional Boss missions tracked via `g_Settings.timeAttackRecords` (`0x8003CA28`), and 3 Collectible checklists (`28 Castle Relics`, `5 Relics of Vlad`, `8 Alucard Spells`). Each row is named for the thing alone, with its Where, Needs and Reward on their own lines, the same as its item details (`docs/specs/facts.md`); a spell's row is named for the spell, its input drawn once, as glyphs, in Reference. Missions are named for the boss or the event, with the zone as their place.
+- **Vitals & Counters**: Live HP/maxHP, MP/maxMP, Hearts/maxHearts, Level (`1..99`), EXP, Gold, effective `STR`/`CON`/`INT`/`LCK`, Right/Left Hand `ATT`, `DEF`, active Familiar Level, Rooms Explored (`0..1890`), Castle Coverage percentage (the game's own tenths, `0..200.6`), Bosses Defeated, Total Kills, active room enemy count, and Play Time (`g_Status` @ `0x80097964`). Supports both `alucard` and `richter` playable variants.
+- **Relics, Sub-Weapons & Key Gear**: All 28 obtainable Relics (`Form, Movement & Ability`, `Familiar Cards`, and the second castle's, shown once it opens), active Sub-Weapon (`pick: 'one'` across all 9 Sub-Weapons), and 10 key progression & heirloom items (`Gold Ring`, `Silver Ring`, `Holy Glasses`, `Spike Breaker`, `Alucard Sword`, `Alucard Shield`, `Alucard Mail`, `Dragon Helm`, `Twilight Cloak`, `Shield Rod`), each wired to tap-to-open `itemGuide` locations and map pins.
+- **Walkthrough, Missions & Collectibles**: 5-chapter spoiler-light `walkthrough` from the prologue (Richter, 1792) through *Holy Glasses* to the end, its titles naming places, not twists (`docs/specs/sotn.md`), 22 Main Story & 6 Optional Boss missions tracked via `g_Settings.timeAttackRecords` (`0x8003CA28`), and 3 Collectible checklists (`21 Castle Relics`, the second castle's `7`, shown once it opens, and `8 Alucard Spells`). A mission shows once its zone's name card has (Hide quests not reached yet), and the bosses beaten list the game's own clear times. Each row is named for the thing alone, with its Where, Needs and Reward on their own lines, the same as its item details (`docs/specs/facts.md`); a spell's row is named for the spell, its input drawn once, as glyphs, in Reference. Missions are named for the boss or the event, with the zone as their place.
 - **Reference & AI**: Alucard Spells directional input table (`sequence` glyphs, with a held button or the form a spell needs on its Needs line, + learned cross-off via `g_Status.spellsLearnt`), Metroidvania Gate & Inverted Castle unlock guide, Richter secret movement inputs, nocturnal castle `psxTheme`, low-HP status strip, live state facts (including Bat/Wolf/Mist transformations and Poison/Curse/Stone ailments), and situational prompt chips.
 
 ## Caveats
@@ -93,6 +93,12 @@ and Hearts. The TAS run plays Richter, so none of Alucard's own values has been 
 - **Pause and map screens (untested):** paused, from the engine steps the game's START and SELECT
   code sets (`Engine_Menu`, `Engine_Map`, Richter's `0x70`) and the pause menu's shown flag; the
   map screen from `Engine_Map` alone.
+- **Story flags (untested):** which missions show, when the second castle's relics, slots, counts
+  and guide entries appear, the relic and room totals, and the AI's story so far, from
+  `g_CastleFlags` (`0x8003BDEC`, 0x300 bytes) at the indices the decomp's `castle_flags.h` and
+  stage headers name (`CEN_OPEN`, `MET_LIBRARIAN`, `BOUGHT_CASTLE_MAP`, `SHAFT_ORB_DEFEATED`,
+  `INVERTED_CASTLE_UNLOCKED`, `MET_MARIA_IN_CEN`, `RCEN_OPEN` and each zone's `*_STAGE_FLAG`),
+  checked by the `clang-18` probe; no run has shown one change yet.
 
 ## Limitations
 

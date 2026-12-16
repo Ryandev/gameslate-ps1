@@ -1,0 +1,42 @@
+import type { Condition } from '@gameslate/sdk';
+import { SOTN_CASTLE_FLAG, SOTN_NAME_CARD_FLAG } from './addresses.js';
+
+/*
+ * How far into the story the save is, from the castle's own flags (`g_CastleFlags`), and the
+ * totals that depend on it: until the second castle opens, relics and rooms count against the
+ * first castle alone, so no total tells of a second one.
+ */
+
+/** Cells the first castle's map counts (the game's own divisor: sotn-decomp `save_mgr.h`, `select.c`). */
+export const SOTN_FIRST_CASTLE_ROOMS = 942;
+/** Both castles' cells: 200.6% of the first's, the game's highest figure. */
+export const SOTN_BOTH_CASTLES_ROOMS = 1890;
+
+/** The state flag a zone's name card sets, shown the first time the player walks in. */
+export const zoneSeenFlag = (zoneId: string): string => `seen_${zoneId}`;
+
+export const SECOND_CASTLE_OPEN: Condition = { flag: 'invertedCastleUnlocked' };
+
+/** Each story byte as a flag named for it, and each name card as `seen_<zone>`. */
+export function castleFlagsToState(bytes: Uint8Array): Record<string, boolean> {
+    const flags: Record<string, boolean> = {};
+    for (const [name, index] of Object.entries(SOTN_CASTLE_FLAG))
+        flags[name] = readByte(bytes, index) !== 0;
+    for (const [zone, index] of Object.entries(SOTN_NAME_CARD_FLAG))
+        flags[zoneSeenFlag(zone)] = readByte(bytes, index) !== 0;
+    return flags;
+}
+
+function readByte(bytes: Uint8Array, index: number): number {
+    const value = bytes[index];
+    if (value === undefined) throw new RangeError(`g_CastleFlags[0x${index.toString(16)}] outside the read`);
+    return value;
+}
+
+/**
+ * The game's own percentage, in tenths, truncated as its file screen does
+ * (sotn-decomp `st/sel/select.c`: `rooms * 1000 / 942`, then the tenths digit apart).
+ */
+export function roomsToPercent(rooms: number): number {
+    return Math.floor((rooms * 1000) / SOTN_FIRST_CASTLE_ROOMS) / 10;
+}

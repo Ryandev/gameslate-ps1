@@ -3,6 +3,7 @@ import { seqlockSample, type GameMemory, type GamePlugin } from '@gameslate/sdk/
 import {
     SOTN_ADDR_API_EQUIP_DEFS,
     SOTN_ADDR_API_ROOMS_PTR,
+    SOTN_ADDR_CASTLE_FLAGS,
     SOTN_ADDR_CURRENT_ROOM_LOAD_PTR,
     SOTN_ADDR_CUTSCENE_CONTROL,
     SOTN_ADDR_DEMO_MODE,
@@ -26,6 +27,7 @@ import {
     SOTN_ADDR_TIME_ATTACK,
     SOTN_ADDR_TIMER,
     SOTN_BODY_ITEM_COUNT,
+    SOTN_CASTLE_FLAGS_BYTES,
     SOTN_DRA_ACCESSORY_DEFS_OFF,
     SOTN_DRA_ACCESSORY_STRIDE,
     SOTN_DRA_ENEMY_DEFS_OFF,
@@ -75,6 +77,7 @@ import {
     SOTN_US_BUILD,
 } from './addresses.js';
 import {
+    inSecondCastle,
     SOTN_KEY_GEAR,
     SOTN_MILESTONES,
     SOTN_RELICS,
@@ -84,6 +87,12 @@ import {
 import { sotnCastlePxToWorld } from './map.js';
 import { sotnIsInvertedStage, sotnZoneForStageId } from './places.js';
 import { SOTN_CELL_PX } from './stage.js';
+import {
+    castleFlagsToState,
+    roomsToPercent,
+    SOTN_BOTH_CASTLES_ROOMS,
+    SOTN_FIRST_CASTLE_ROOMS,
+} from './story.js';
 
 export { SOTN_GAME_ID } from './addresses.js';
 
@@ -91,7 +100,6 @@ const EXPECTED_API_EQUIP_PTR = SOTN_DRA_LOAD_ADDR + SOTN_DRA_EQUIP_DEFS_OFF; // 
 const DRA_ENEMY_DEFS_ADDR = SOTN_DRA_LOAD_ADDR + SOTN_DRA_ENEMY_DEFS_OFF; // 0x800a8900
 const DRA_RODATA_MIN = 0x800a0000;
 const DRA_RODATA_MAX = 0x800f0000;
-const TOTAL_NORMAL_ROOMS = 942;
 
 export interface SotnRawActor {
     readonly slot: number;
@@ -160,6 +168,8 @@ export interface SotnRaw {
     readonly spellsLearntMask: number;
     readonly ownedKeyGearIds: readonly string[];
     readonly timeAttack: readonly number[];
+    /** `g_CastleFlags[0x300]`: the story's progress, read whole */
+    readonly castleFlags: Uint8Array;
     readonly actors: readonly SotnRawActor[];
 }
 
@@ -392,9 +402,12 @@ export function sotnState(raw: SotnRaw, asOf: number): GameState | null {
         cursed: (raw.playerStatusBits & SOTN_PLAYER_STATUS_CURSE) !== 0,
         petrified: (raw.playerStatusBits & SOTN_PLAYER_STATUS_STONE) !== 0,
         ...(gameOver ? { gameOver: true } : {}),
+        ...castleFlagsToState(raw.castleFlags),
     };
+    const secondCastleOpen = flags.invertedCastleUnlocked === true;
 
     let relicsFound = 0;
+    let secondCastleRelicsFound = 0;
     let vladRelicsFound = 0;
     for (const relic of SOTN_RELICS) {
         const val = raw.relics[relic.relicIndex] ?? 0;
@@ -404,7 +417,9 @@ export function sotnState(raw: SotnRaw, asOf: number): GameState | null {
         flags[`active_${relic.id}`] = owned && active;
         if (owned) {
             inventory.push(relic.id);
-            if (relic.group !== 'extra') relicsFound++;
+            if (relic.group === 'extra') continue;
+            if (inSecondCastle(relic.locationId)) secondCastleRelicsFound++;
+            else relicsFound++;
             if (relic.group === 'vlad') vladRelicsFound++;
         }
     }
@@ -427,10 +442,13 @@ export function sotnState(raw: SotnRaw, asOf: number): GameState | null {
     }
 
     let bossesDefeated = 0;
+    /* the play clock at each first clear, for the clear-times list (SOTN-08) */
+    const clearTimes: Record<string, number> = {};
     for (const ms of SOTN_MILESTONES) {
         const rec = raw.timeAttack[ms.eventIndex] ?? 0;
         const done = rec > 0;
         flags[ms.flagId] = done;
+        if (done) clearTimes[`clear_${ms.flagId}`] = rec;
         if (done && ms.id.startsWith('boss_')) bossesDefeated++;
     }
 
@@ -461,18 +479,23 @@ export function sotnState(raw: SotnRaw, asOf: number): GameState | null {
         }
     }
 
-    const mapPercent = Math.min(200, Math.round((raw.roomCount * 100) / TOTAL_NORMAL_ROOMS));
+    if (raw.roomCount < 0 || raw.roomCount > SOTN_BOTH_CASTLES_ROOMS) {
+        throw new RangeError(`g_RoomCount ${raw.roomCount} outside 0..${SOTN_BOTH_CASTLES_ROOMS}`);
+    }
     const counters: Record<string, number> = {
         hp: Math.max(0, raw.hp),
         maxHp: Math.max(1, raw.maxHp),
         hearts: Math.max(0, raw.hearts),
         maxHearts: Math.max(1, raw.maxHearts),
-        roomsExplored: Math.max(0, raw.roomCount),
-        mapCoveragePct: Math.max(0, mapPercent),
+        roomsExplored: raw.roomCount,
+        /* until the second castle opens, rooms count against the first's alone (SOTN-04) */
+        roomsTotal: secondCastleOpen ? SOTN_BOTH_CASTLES_ROOMS : SOTN_FIRST_CASTLE_ROOMS,
+        mapCoveragePct: roomsToPercent(raw.roomCount),
         kills: Math.max(0, raw.kills),
         bossesDefeated,
         enemiesInRoom: enemies.length,
         playtimeMs: Math.max(0, raw.playtimeMs),
+        ...clearTimes,
     };
 
     if (!isRichter) {
@@ -489,7 +512,11 @@ export function sotnState(raw: SotnRaw, asOf: number): GameState | null {
         counters.attLeft = Math.max(0, raw.attLeft);
         counters.def = Math.max(0, raw.def);
         counters.relicsFound = relicsFound;
-        counters.vladRelics = vladRelicsFound;
+        /* the second castle's relics, Vlad's among them, are counted once it's open (SOTN-04) */
+        if (secondCastleOpen) {
+            counters.secondCastleRelics = secondCastleRelicsFound;
+            counters.vladRelics = vladRelicsFound;
+        }
         counters.spellsKnown = spellsKnown;
         if (raw.activeFamiliar > 0) {
             counters.familiarLevel = Math.max(1, raw.activeFamiliarLevel);
@@ -531,6 +558,7 @@ export function readSotnRaw(memory: GameMemory): SotnRaw | null {
         const hudPosBuf = memory.read(addr(SOTN_ADDR_MENU_ACTIVE), 0xc0);
         const demoBuf = memory.read(addr(SOTN_ADDR_DEMO_MODE), 4);
         const statusBuf = memory.read(addr(SOTN_ADDR_STATUS), SOTN_STATUS_SIZE);
+        const castleFlagsBuf = memory.read(addr(SOTN_ADDR_CASTLE_FLAGS), SOTN_CASTLE_FLAGS_BYTES);
 
         if (
             !timerBuf ||
@@ -547,7 +575,8 @@ export function readSotnRaw(memory: GameMemory): SotnRaw | null {
             !playerEntityBuf ||
             !hudPosBuf ||
             !demoBuf ||
-            !statusBuf
+            !statusBuf ||
+            !castleFlagsBuf
         ) {
             return null;
         }
@@ -793,6 +822,7 @@ export function readSotnRaw(memory: GameMemory): SotnRaw | null {
             spellsLearntMask: statusBuf.readUInt32LE(SOTN_STATUS.spellsLearnt),
             ownedKeyGearIds,
             timeAttack,
+            castleFlags: castleFlagsBuf.data.slice(),
             actors,
         };
     });

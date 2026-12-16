@@ -2,10 +2,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { GameStateSchema, packViewsFor } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
-import { consolePsx } from '../fake-psx.js';
+import { consolePsx, readsThatDontAbort } from '../fake-psx.js';
 import {
     SOTN_ADDR_API_OVERLAY,
     SOTN_ADDR_API_ROOMS_PTR,
+    SOTN_ADDR_CASTLE_FLAGS,
     SOTN_ADDR_CURRENT_ROOM_LOAD_PTR,
     SOTN_ADDR_DEMO_MODE,
     SOTN_ADDR_ENTITIES,
@@ -22,6 +23,7 @@ import {
     SOTN_ADDR_STATUS,
     SOTN_ADDR_TILEMAP,
     SOTN_ADDR_TIME_ATTACK,
+    SOTN_CASTLE_FLAG,
     SOTN_DRA_EQUIP_DEFS_OFF,
     SOTN_DRA_LOAD_ADDR,
     SOTN_ENGINE_CUTSCENE,
@@ -195,10 +197,11 @@ describe('Castlevania: Symphony of the Night live PS1 RAM decoder', () => {
             attLeft: 14,
             def: 31,
             gold: 3420,
-            relicsFound: 4,
-            vladRelics: 1,
+            /* SOTN-04: Heart of Vlad waits for the second castle; the first's relics count alone */
+            relicsFound: 3,
             spellsKnown: 2,
             roomsExplored: 471,
+            roomsTotal: 942,
             mapCoveragePct: 50,
             bossesDefeated: 2,
             enemiesInRoom: 1,
@@ -231,10 +234,99 @@ describe('Castlevania: Symphony of the Night live PS1 RAM decoder', () => {
 
         const views = packViewsFor(sotnPack, state);
         expect(views.statusStrip?.tone).toBe('warning'); // 45 * 4 <= 240
-        expect(views.statusStrip?.right).toBe('Relics 4/28 · 50.0%');
+        expect(state.counters?.vladRelics).toBeUndefined();
+        expect(views.statusStrip?.right).toBe('Relics 3/21 · 50.0%');
         expect(views.facts.join('\n')).toContain('Bat form');
         expect(views.facts.join('\n')).toContain('Soul of Bat');
         expect(views.facts.join('\n')).toContain('Poisoned');
+    });
+
+    it('SOTN-01: a failed read of the castle flags aborts the sample', () => {
+        const psx = seedAlucardConsole();
+        const decode = (memory: typeof psx.memory) => sotnSource.createSession(memory)?.poll() ?? null;
+        const { reads, survivors } = readsThatDontAbort(psx.memory, decode);
+        expect(reads).toContain(SOTN_ADDR_CASTLE_FLAGS);
+        expect(survivors).not.toContain(SOTN_ADDR_CASTLE_FLAGS);
+    });
+
+    it('SOTN-01: story flags and name cards come from g_CastleFlags', () => {
+        const psx = seedAlucardConsole();
+        psx.write(SOTN_ADDR_CASTLE_FLAGS + SOTN_CASTLE_FLAG.cenOpen, 1, 1);
+        psx.write(SOTN_ADDR_CASTLE_FLAGS + 0x90, 1, 1); // TOP_STAGE_FLAG: Castle Keep's name card
+        const state = sotnSource.createSession(psx.memory)?.poll();
+        expect(state).not.toBeNull();
+        expect(state?.flags).toMatchObject({
+            cenOpen: true,
+            metMariaInCen: false,
+            invertedCastleUnlocked: false,
+            'seen_castle-keep': true,
+            'seen_clock-tower': false,
+        });
+    });
+
+    it('SOTN-04: once the second castle opens, its relics and rooms count too', () => {
+        const psx = seedAlucardConsole();
+        psx.write(SOTN_ADDR_CASTLE_FLAGS + SOTN_CASTLE_FLAG.invertedCastleUnlocked, 1, 1);
+        psx.writeU32(SOTN_ADDR_ROOM_COUNT, 1890);
+        const state = sotnSource.createSession(psx.memory)?.poll();
+        expect(state).not.toBeNull();
+        if (!state) return;
+        expect(state.counters).toMatchObject({
+            relicsFound: 3,
+            secondCastleRelics: 1,
+            vladRelics: 1,
+            roomsExplored: 1890,
+            roomsTotal: 1890,
+            mapCoveragePct: 200.6,
+        });
+        const views = packViewsFor(sotnPack, state);
+        expect(views.statusStrip?.right).toBe('Relics 4/28 · 200.6%');
+        expect(views.facts.join('\n')).toContain('1/5 Relics of Vlad');
+    });
+
+    it('SOTN-04, SOTN-07: before it opens, nothing counts or names the second castle', () => {
+        const psx = seedAlucardConsole();
+        const state = sotnSource.createSession(psx.memory)?.poll();
+        expect(state).not.toBeNull();
+        if (!state) return;
+        const facts = packViewsFor(sotnPack, state).facts.join('\n');
+        expect(facts).toContain('471 of 942 rooms explored (50.0%)');
+        expect(facts).toContain('3/21 Castle Relics');
+        expect(facts).not.toMatch(/Vlad|Inverted|Reverse/);
+        expect(facts).toContain('nothing past the Castle Keep throne room is open yet');
+        expect(facts).toMatch(/walkthrough: chapter "[^"]+", next step "[^"]+"/);
+    });
+
+    it('SOTN-07: the story so far reaches the AI', () => {
+        const psx = seedAlucardConsole();
+        psx.write(SOTN_ADDR_CASTLE_FLAGS + SOTN_CASTLE_FLAG.metLibrarian, 1, 1);
+        psx.write(SOTN_ADDR_CASTLE_FLAGS + SOTN_CASTLE_FLAG.cenOpen, 1, 1);
+        const state = sotnSource.createSession(psx.memory)?.poll();
+        expect(state).not.toBeNull();
+        if (!state) return;
+        const facts = packViewsFor(sotnPack, state).facts.join('\n');
+        expect(facts).toContain(
+            'story so far: the player has met the Master Librarian; has opened Castle Center with both rings',
+        );
+    });
+
+    it('SOTN-06: the room count past both castles fails loud', () => {
+        const psx = seedAlucardConsole();
+        psx.writeU32(SOTN_ADDR_ROOM_COUNT, 1891);
+        expect(() => sotnSource.createSession(psx.memory)?.poll()).toThrow(RangeError);
+    });
+
+    it('SOTN-08: beaten bosses list their clear times, in the order beaten', () => {
+        const psx = seedAlucardConsole();
+        const state = sotnSource.createSession(psx.memory)?.poll();
+        expect(state).not.toBeNull();
+        if (!state) return;
+        const [clears, ...rest] = packViewsFor(sotnPack, state).timelines;
+        expect(rest).toEqual([]);
+        expect(clears?.entries.map(e => [e.when, e.status])).toEqual([
+            ['0:01:42', 'done'],
+            ['0:08:35', 'done'],
+        ]);
     });
 
     it("reads Richter's pause as paused, not as the map, though it sets the map-open word too", () => {

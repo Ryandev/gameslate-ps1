@@ -12,6 +12,8 @@ import {
     SOTN_ADDR_API_ROOMS_PTR,
     SOTN_ADDR_CASTLE_FLAGS,
     SOTN_ADDR_CASTLE_MAP,
+    SOTN_CASTLE_FLAG,
+    SOTN_CASTLE_FLAGS_BYTES,
     SOTN_ADDR_CURRENT_ROOM_LOAD_PTR,
     SOTN_ADDR_CUTSCENE_CONTROL,
     SOTN_ADDR_DEMO_MODE,
@@ -46,6 +48,7 @@ import {
     SOTN_DRA_RELIC_DEFS_OFF,
     SOTN_DRA_RELIC_STRIDE,
     SOTN_ENTITY,
+    SOTN_NAME_CARD_FLAG,
     SOTN_ENTITY_STRIDE,
     SOTN_STAGE_OVERLAY_ADDR,
     SOTN_STATUS,
@@ -148,6 +151,37 @@ describe('Castlevania: Symphony of the Night addresses & binary tables', () => {
             expect(table.symbols.g_MenuStep).toBe(SOTN_ADDR_MENU_STEP);
             expect(table.symbols.g_DemoMode).toBe(SOTN_ADDR_DEMO_MODE);
             expect(table.symbols.g_Status).toBe(SOTN_ADDR_STATUS);
+
+            /* SOTN-03: the story's castle flags at the decomp's own `CastleFlagOffsets` */
+            expect(table.constants.sizeof_g_CastleFlags).toBe(SOTN_CASTLE_FLAGS_BYTES);
+            expect(table.constants.CEN_OPEN).toBe(SOTN_CASTLE_FLAG.cenOpen);
+            expect(table.constants.MET_LIBRARIAN).toBe(SOTN_CASTLE_FLAG.metLibrarian);
+            expect(table.constants.BOUGHT_CASTLE_MAP).toBe(SOTN_CASTLE_FLAG.boughtCastleMap);
+            expect(table.constants.SHAFT_ORB_DEFEATED).toBe(SOTN_CASTLE_FLAG.shaftOrbDefeated);
+            expect(table.constants.INVERTED_CASTLE_UNLOCKED).toBe(
+                SOTN_CASTLE_FLAG.invertedCastleUnlocked,
+            );
+            expect(table.constants.MET_MARIA_IN_CEN).toBe(SOTN_CASTLE_FLAG.metMariaInCen);
+            expect(table.constants.RCEN_OPEN).toBe(SOTN_CASTLE_FLAG.rcenOpen);
+            const nameCards: Record<string, string> = {
+                'marble-gallery': 'NO0',
+                'outer-wall': 'NO1',
+                'olroxs-quarters': 'NO2',
+                'castle-entrance': 'NO3',
+                catacombs: 'CAT',
+                'abandoned-mine': 'CHI',
+                'royal-chapel': 'DAI',
+                'long-library': 'LIB',
+                'alchemy-laboratory': 'NZ0',
+                'castle-keep': 'TOP',
+                'clock-tower': 'NZ1',
+                colosseum: 'ARE',
+                'underground-caverns': 'NO4',
+                nightmare: 'DRE',
+            };
+            expect(Object.keys(SOTN_NAME_CARD_FLAG).sort()).toEqual(Object.keys(nameCards).sort());
+            for (const [zone, stage] of Object.entries(nameCards))
+                expect(table.constants[`${stage}_STAGE_FLAG`], zone).toBe(SOTN_NAME_CARD_FLAG[zone]);
 
             expect(table.sizes.PlayerStatus).toBe(SOTN_STATUS_SIZE);
             expect(table.sizes.Entity).toBe(SOTN_ENTITY_STRIDE);

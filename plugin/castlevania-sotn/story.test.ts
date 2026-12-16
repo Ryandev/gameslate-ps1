@@ -1,0 +1,59 @@
+import { describe, expect, it } from 'vitest';
+import { SOTN_CASTLE_FLAG, SOTN_CASTLE_FLAGS_BYTES, SOTN_NAME_CARD_FLAG } from './addresses.js';
+import { castleFlagsToState, roomsToPercent } from './story.js';
+import { timeAttackToClock } from './views.js';
+
+describe('SOTN-01: the castle flags the story reads', () => {
+    it.each(Object.entries(SOTN_CASTLE_FLAG))('%s reads its own byte', (name, index) => {
+        const bytes = new Uint8Array(SOTN_CASTLE_FLAGS_BYTES);
+        expect(castleFlagsToState(bytes)[name]).toBe(false);
+        bytes[index] = 1;
+        const flags = castleFlagsToState(bytes);
+        expect(flags[name]).toBe(true);
+        /* no other story flag shares the byte */
+        const others = Object.keys(SOTN_CASTLE_FLAG).filter(n => n !== name && flags[n]);
+        expect(others).toEqual([]);
+    });
+
+    it.each(Object.entries(SOTN_NAME_CARD_FLAG))('a name card seen in %s sets seen_%s', (zone, index) => {
+        const bytes = new Uint8Array(SOTN_CASTLE_FLAGS_BYTES);
+        bytes[index] = 1;
+        expect(castleFlagsToState(bytes)[`seen_${zone}`]).toBe(true);
+    });
+
+    it('takes any non-zero byte as set (the game tests flags for non-zero)', () => {
+        const bytes = new Uint8Array(SOTN_CASTLE_FLAGS_BYTES);
+        bytes[SOTN_CASTLE_FLAG.invertedCastleUnlocked] = 0x80;
+        expect(castleFlagsToState(bytes).invertedCastleUnlocked).toBe(true);
+    });
+
+    it('throws on a short read rather than calling the missing flags unset', () => {
+        expect(() => castleFlagsToState(new Uint8Array(0x10))).toThrow(RangeError);
+    });
+});
+
+describe('SOTN-06: the percentage as the game shows it', () => {
+    it.each([
+        [0, 0],
+        [471, 50],
+        [941, 99.8],
+        [942, 100],
+        [1890, 200.6],
+    ])('%i rooms show %f%%', (rooms, pct) => {
+        expect(roomsToPercent(rooms)).toBe(pct);
+    });
+});
+
+describe('SOTN-08: time-attack records as a clock', () => {
+    it.each([
+        [142, '0:01:42'],
+        [10_203, '1:02:03'],
+        [125_959, '12:59:59'],
+    ])('%i reads %s', (record, clock) => {
+        expect(timeAttackToClock(record)).toBe(clock);
+    });
+
+    it('throws on a record that is no clock', () => {
+        expect(() => timeAttackToClock(170)).toThrow(RangeError);
+    });
+});

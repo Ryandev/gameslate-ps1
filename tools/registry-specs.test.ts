@@ -228,6 +228,7 @@ const BASE_SOTN_RAW: SotnRaw = {
     spellsLearntMask: 0,
     ownedKeyGearIds: [],
     timeAttack: Array.from({ length: 32 }, () => 0),
+    castleFlags: new Uint8Array(0x300),
     actors: [],
 };
 

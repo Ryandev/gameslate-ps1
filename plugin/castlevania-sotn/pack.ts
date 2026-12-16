@@ -1,24 +1,28 @@
 import type {
     Catalogue,
+    CatalogueMission,
     CollectibleSet,
+    Condition,
     GamePack,
-    GameState,
     ReferenceEntry,
-    StatusStripView,
     Walkthrough,
 } from '@gameslate/sdk';
 import { specToChecklistFacts, specToGuideFacts } from '../entry-facts.js';
 import { psxTheme } from '../psx-theme.js';
-import { SOTN_GAME_ID } from './addresses.js';
+import { SOTN_GAME_ID, SOTN_NAME_CARD_FLAG } from './addresses.js';
 import {
+    inSecondCastle,
     SOTN_KEY_GEAR,
     SOTN_MILESTONES,
     SOTN_RELICS,
     SOTN_SPELLS,
     SOTN_SUBWEAPONS,
+    type SotnMilestoneSpec,
 } from './items.js';
 import { PIN_CATEGORIES } from './pin-categories.js';
-import { SOTN_ZONES, sotnLocationName } from './places.js';
+import { sotnLocationName } from './places.js';
+import { SECOND_CASTLE_OPEN, zoneSeenFlag } from './story.js';
+import { bossClearTimes, buildSotnStatusStrip, describeSotnState } from './views.js';
 
 const OBTAINABLE_RELICS = SOTN_RELICS.filter(r => r.group !== 'extra');
 const MOVEMENT_AND_ABILITY_RELICS = OBTAINABLE_RELICS.filter(
@@ -26,6 +30,15 @@ const MOVEMENT_AND_ABILITY_RELICS = OBTAINABLE_RELICS.filter(
 );
 const FAMILIAR_RELICS = OBTAINABLE_RELICS.filter(r => r.group === 'familiar');
 const VLAD_RELICS = OBTAINABLE_RELICS.filter(r => r.group === 'vlad');
+export const FIRST_CASTLE_RELICS = OBTAINABLE_RELICS.filter(r => !inSecondCastle(r.locationId));
+export const SECOND_CASTLE_RELICS = OBTAINABLE_RELICS.filter(r => inSecondCastle(r.locationId));
+
+/** What the second castle holds stays out of sight until it opens (SOTN-02). */
+const revealedWith = (locationId: string): { revealWhen?: Condition } =>
+    inSecondCastle(locationId) ? { revealWhen: SECOND_CASTLE_OPEN } : {};
+/** A slot for a thing found in the second castle is drawn once it opens (SOTN-02). */
+const slotFor = (id: string, locationId: string) =>
+    inSecondCastle(locationId) ? { id, when: SECOND_CASTLE_OPEN } : id;
 
 function usesOf(summary: string): string[] {
     return summary
@@ -47,6 +60,7 @@ const itemGuide: ReferenceEntry[] = [
             uses: usesOf(r.summary),
             ...(hasStaticOrbPin(r) ? { pinId: `pin_${r.id}` } : {}),
             locationId: r.locationId,
+            ...revealedWith(r.locationId),
         }),
     ),
     ...SOTN_KEY_GEAR.map(
@@ -56,6 +70,7 @@ const itemGuide: ReferenceEntry[] = [
             item: g.id,
             ...specToGuideFacts(g),
             uses: usesOf(g.summary),
+            ...revealedWith(g.locationId),
         }),
     ),
     ...SOTN_SUBWEAPONS.map(
@@ -165,7 +180,7 @@ const walkthrough: Walkthrough = {
         },
         {
             id: 'two_rings_and_holy_glasses',
-            title: 'The Two Rings & Holy Glasses',
+            title: 'The two rings',
             locationId: 'marble-gallery',
             steps: [
                 {
@@ -195,7 +210,7 @@ const walkthrough: Walkthrough = {
                 {
                     id: 'claim_silver_ring',
                     title: 'Cross Royal Chapel’s Spike Corridor for Silver Ring',
-                    text: 'Equip Spike Breaker and Form of Mist at the top-left of Royal Chapel to walk past the spike hallway and claim Maria’s Silver Ring.',
+                    text: 'Wear Spike Breaker and take Form of Mist to the top-left of Royal Chapel: walk the spike hallway, pass its door as mist, and claim the Silver Ring.',
                     done: { has: 'gear_silver_ring' },
                     needs: ['gear_spike_breaker', 'relic_form_of_mist'],
                     locationId: 'royal-chapel',
@@ -210,7 +225,7 @@ const walkthrough: Walkthrough = {
                 },
                 {
                     id: 'free_richter_belmont',
-                    title: 'Shatter Shaft’s Orb in Castle Keep',
+                    title: 'The Keep’s throne room',
                     text: 'Equip Holy Glasses before entering Castle Keep’s throne room, then strike the floating green orb above Richter Belmont to break Shaft’s spell and unveil the Inverted Castle.',
                     done: { flag: 'ta_14' },
                     needs: ['gear_holy_glasses'],
@@ -220,47 +235,47 @@ const walkthrough: Walkthrough = {
         },
         {
             id: 'inverted_castle_and_vlad',
-            title: 'Inverted Castle & Five Relics of Vlad',
+            title: 'Beyond the throne room',
             locationId: 'reverse-center',
             steps: [
                 {
                     id: 'collect_ring_of_vlad',
-                    title: 'Defeat Darkwing Bat for Ring of Vlad',
+                    title: 'Defeat Darkwing Bat',
                     text: 'Cross Reverse Clock Tower and defeat Darkwing Bat for Ring of Vlad.',
                     done: { has: 'relic_ring_of_vlad' },
                     locationId: 'reverse-clock-tower',
                 },
                 {
                     id: 'collect_heart_of_vlad',
-                    title: 'Defeat Medusa for Heart of Vlad',
+                    title: 'Defeat Medusa',
                     text: 'Descend Anti-Chapel and slay Medusa to recover Heart of Vlad.',
                     done: { has: 'relic_heart_of_vlad' },
                     locationId: 'anti-chapel',
                 },
                 {
                     id: 'collect_tooth_of_vlad',
-                    title: 'Defeat The Creature for Tooth of Vlad',
+                    title: 'Defeat The Creature',
                     text: 'Enter Reverse Outer Wall’s boss chamber and defeat The Creature for Tooth of Vlad.',
                     done: { has: 'relic_tooth_of_vlad' },
                     locationId: 'reverse-outer-wall',
                 },
                 {
                     id: 'collect_rib_of_vlad',
-                    title: "Defeat Akmodan II for Rib of Vlad",
+                    title: 'Defeat Akmodan II',
                     text: "Explore Death Wing's Lair and defeat Akmodan II for Rib of Vlad.",
                     done: { has: 'relic_rib_of_vlad' },
                     locationId: 'death-wings-lair',
                 },
                 {
                     id: 'collect_eye_of_vlad',
-                    title: 'Defeat Death in Cave for Eye of Vlad',
+                    title: 'Defeat Death',
                     text: 'Climb Cave and defeat Death to secure Eye of Vlad, completing all five Relics.',
                     done: { has: 'relic_eye_of_vlad' },
                     locationId: 'cave',
                 },
                 {
                     id: 'defeat_shaft_and_dracula',
-                    title: 'Confront Shaft & Dracula in Reverse Castle Center',
+                    title: 'The last chamber',
                     text: 'Bring all five Relics of Vlad to the central clock chamber of Black Marble Gallery to unseal Reverse Castle Center and defeat Shaft and Dracula.',
                     done: { flag: 'ta_28' },
                     needs: [
@@ -280,11 +295,11 @@ const walkthrough: Walkthrough = {
 const collectibles: CollectibleSet[] = [
     {
         id: 'castle_relics',
-        title: 'Castle Relics (28)',
+        title: 'Castle Relics',
         noun: 'Relic',
         icon: 'sotn_relic_0',
         counter: 'relicsFound',
-        entries: OBTAINABLE_RELICS.map(r => ({
+        entries: FIRST_CASTLE_RELICS.map(r => ({
             id: r.id,
             name: r.label,
             ...specToChecklistFacts(r),
@@ -295,17 +310,19 @@ const collectibles: CollectibleSet[] = [
         })),
     },
     {
-        id: 'vlad_relics',
-        title: 'Relics of Vlad (5)',
-        noun: 'Relic of Vlad',
-        icon: 'sotn_relic_25',
-        counter: 'vladRelics',
-        entries: VLAD_RELICS.map(r => ({
-            id: `vlad_${r.id}`,
+        /* opened from its counter, which the decoder gives only once the second castle is open */
+        id: 'second_castle_relics',
+        title: 'Inverted Castle Relics',
+        noun: 'Relic',
+        icon: 'sotn_relic_9',
+        counter: 'secondCastleRelics',
+        entries: SECOND_CASTLE_RELICS.map(r => ({
+            id: `second_${r.id}`,
             name: r.label,
             ...specToChecklistFacts(r),
             locationId: r.locationId,
             locationName: sotnLocationName(r.locationId),
+            ...(hasStaticOrbPin(r) ? { pinId: `pin_${r.id}` } : {}),
             collectedBy: { has: r.id },
         })),
     },
@@ -322,6 +339,48 @@ const collectibles: CollectibleSet[] = [
     },
 ];
 
+/**
+ * In the Keep, before its throne-room fight, without the Holy Glasses: the fight there can end
+ * the game early (SOTN-05). Richter's own game has no such fight.
+ */
+export const BAD_ENDING_RISK: Condition = {
+    all: [
+        { at: 'castle-keep' },
+        { not: { flag: 'ta_14' } },
+        { not: { has: 'gear_holy_glasses' } },
+        { not: { flag: 'isRichter' } },
+    ],
+};
+
+/** Richter's own moves: once he's played, or the game is beaten and his mode is open (SOTN-02). */
+const RICHTER_PLAYED: Condition = { any: [{ flag: 'isRichter' }, { flag: 'ta_28' }] };
+
+/*
+ * A mission is reached once its place is (MISSIONS-21's "a visited place in the quest's rule"):
+ * a first-castle zone by the name card it shows on the first visit, Castle Center by its floor
+ * opening, and the second castle's by that castle opening (SOTN-01).
+ */
+function missionReachedWhen(ms: SotnMilestoneSpec): Condition | undefined {
+    if (inSecondCastle(ms.locationId)) return SECOND_CASTLE_OPEN;
+    if (ms.locationId === 'center-cube') return { flag: 'cenOpen' };
+    return SOTN_NAME_CARD_FLAG[ms.locationId] !== undefined
+        ? { flag: zoneSeenFlag(ms.locationId) }
+        : undefined;
+}
+
+function milestoneToMission(ms: SotnMilestoneSpec): CatalogueMission {
+    const reachedWhen = missionReachedWhen(ms);
+    return {
+        id: ms.id,
+        title: ms.title,
+        location: sotnLocationName(ms.locationId),
+        group: ms.group,
+        section: ms.group === 'main' ? 'Castle Progression & Guardians' : 'Optional Castle Bosses',
+        done: { flag: ms.flagId },
+        ...(reachedWhen ? { availableWhen: reachedWhen } : {}),
+    };
+}
+
 const catalogue: Catalogue = {
     variants: [
         { id: 'alucard', label: 'Alucard' },
@@ -334,7 +393,7 @@ const catalogue: Catalogue = {
             short: r.short,
             icon: r.iconId,
             category: 'Relic',
-            source: r.where,
+            ...(inSecondCastle(r.locationId) ? {} : { source: r.where }),
         })),
         ...SOTN_SUBWEAPONS.map(s => ({
             id: s.id,
@@ -349,7 +408,7 @@ const catalogue: Catalogue = {
             short: g.short,
             icon: g.iconId,
             category: 'Heirloom & Key Gear',
-            source: g.where,
+            ...(inSecondCastle(g.locationId) ? {} : { source: g.where }),
         })),
     ],
     counters: [
@@ -369,13 +428,25 @@ const catalogue: Catalogue = {
         { id: 'attRight', label: 'Right Hand ATT' },
         { id: 'attLeft', label: 'Left Hand ATT' },
         { id: 'def', label: 'DEF', role: 'armor' },
-        { id: 'relicsFound', label: 'Relics Found', max: 28, icon: 'sotn_relic_0' },
-        { id: 'vladRelics', label: 'Relics of Vlad', max: 5, icon: 'sotn_relic_25' },
+        {
+            id: 'relicsFound',
+            label: 'Castle Relics',
+            max: FIRST_CASTLE_RELICS.length,
+            icon: 'sotn_relic_0',
+        },
+        {
+            id: 'secondCastleRelics',
+            label: 'Inverted Castle Relics',
+            max: SECOND_CASTLE_RELICS.length,
+            icon: 'sotn_relic_9',
+        },
+        { id: 'vladRelics', label: 'Relics of Vlad', max: VLAD_RELICS.length, icon: 'sotn_relic_25' },
         { id: 'spellsKnown', label: 'Spells Learned', max: 8 },
         { id: 'familiarLevel', label: 'Active Familiar Lv', max: 99 },
-        { id: 'roomsExplored', label: 'Rooms Explored', max: 1890 },
+        { id: 'roomsExplored', label: 'Rooms Explored', max: 'roomsTotal' },
+        { id: 'roomsTotal', label: 'Rooms to Explore' },
         { id: 'mapCoveragePct', label: 'Castle Coverage (%)' },
-        { id: 'bossesDefeated', label: 'Bosses Defeated', max: 23 },
+        { id: 'bossesDefeated', label: 'Bosses Defeated' },
         { id: 'enemiesInRoom', label: 'Enemies in Room' },
         { id: 'kills', label: 'Total Kills' },
         { id: 'playtimeMs', label: 'Play Time', format: 'duration' },
@@ -383,6 +454,7 @@ const catalogue: Catalogue = {
     flagSets: [],
     counterRow: [
         { kind: 'count', counter: 'relicsFound', label: 'Relics' },
+        { kind: 'count', counter: 'secondCastleRelics', label: 'Inverted' },
         { kind: 'count', counter: 'vladRelics', label: 'Vlad' },
         { kind: 'count', counter: 'mapCoveragePct', label: 'Map %' },
         { kind: 'count', counter: 'hearts', label: 'Hearts' },
@@ -416,6 +488,7 @@ const catalogue: Catalogue = {
                 'roomsExplored',
                 'mapCoveragePct',
                 'relicsFound',
+                'secondCastleRelics',
                 'vladRelics',
                 'spellsKnown',
                 'bossesDefeated',
@@ -438,21 +511,21 @@ const catalogue: Catalogue = {
         {
             kind: 'slotGrid',
             id: 'vlad_relics_grid',
-            title: 'Relics of Vlad (5)',
+            title: 'Relics of Vlad',
             columns: 5,
-            slots: VLAD_RELICS.map(r => r.id),
+            slots: VLAD_RELICS.map(r => slotFor(r.id, r.locationId)),
         },
         {
             kind: 'slotGrid',
             id: 'movement_ability_relics_grid',
-            title: 'Form, Movement & Ability Relics (18)',
+            title: 'Form, Movement & Ability Relics',
             columns: 6,
-            slots: MOVEMENT_AND_ABILITY_RELICS.map(r => r.id),
+            slots: MOVEMENT_AND_ABILITY_RELICS.map(r => slotFor(r.id, r.locationId)),
         },
         {
             kind: 'slotGrid',
             id: 'familiar_cards_grid',
-            title: 'Familiar Cards (5)',
+            title: 'Familiar Cards',
             columns: 5,
             slots: FAMILIAR_RELICS.map(r => r.id),
         },
@@ -461,28 +534,18 @@ const catalogue: Catalogue = {
             id: 'key_gear_grid',
             title: 'Progression Rings, Glasses & Alucard Heirlooms',
             columns: 5,
-            slots: SOTN_KEY_GEAR.map(g => g.id),
+            slots: SOTN_KEY_GEAR.map(g => slotFor(g.id, g.locationId)),
         },
     ],
-    missions: SOTN_MILESTONES.map(ms => ({
-        id: ms.id,
-        title: ms.title,
-        location: sotnLocationName(ms.locationId),
-        group: ms.group,
-        section:
-            ms.group === 'main'
-                ? 'Castle Progression & Guardians'
-                : 'Optional Castle Bosses',
-        done: { flag: ms.flagId },
-    })),
+    missions: SOTN_MILESTONES.map(milestoneToMission),
     missionSections: [
         {
             section: 'Castle Progression & Guardians',
-            note: 'Key bosses and story milestones from the prologue through Reverse Castle Center.',
+            note: 'Key bosses and story milestones from the prologue to the end.',
         },
         {
             section: 'Optional Castle Bosses',
-            note: 'Optional castle guardians, including Galamoth at the summit of Floating Catacombs.',
+            note: 'Bosses the story doesn’t need you to beat.',
         },
     ],
     collectibles,
@@ -507,7 +570,7 @@ const catalogue: Catalogue = {
         },
         {
             id: 'movement_gates',
-            title: 'Metroidvania Gates & True Castle Unlocks',
+            title: 'Gates',
             defaultOpen: false,
             entries: [
                 {
@@ -536,70 +599,73 @@ const catalogue: Catalogue = {
                     needs: ['relic_echo_of_bat', 'gear_spike_breaker'],
                 },
                 {
+                    /* the throne room's secret waits for the glasses (SOTN-02) */
                     id: 'gate_inverted_castle',
-                    title: 'Unlocking the Inverted Castle (200.6% Route)',
-                    summary: 'Wear Gold Ring and Silver Ring in Marble Gallery’s clock chamber to receive Holy Glasses, then equip Holy Glasses during the Richter fight in Castle Keep and destroy the green orb.',
+                    title: 'The throne room',
+                    summary: 'Wear the Holy Glasses for the fight in Castle Keep’s throne room, and strike what they let you see instead of Richter: the castle has more to show you after.',
                     done: { flag: 'ta_14' },
-                    needs: ['gear_gold_ring', 'gear_silver_ring', 'gear_holy_glasses'],
+                    needs: ['gear_holy_glasses'],
+                    revealWhen: { has: 'gear_holy_glasses' },
                 },
             ],
         },
         {
             id: 'richter_moves',
-            title: 'Richter Belmont Secret Techniques',
+            title: 'Richter’s Moves',
             defaultOpen: false,
             entries: [
                 {
                     id: 'ric_blade_dash',
                     title: 'Air / Ground Blade Dash',
                     summary: '↑, ↓, ↘, → + Whip — invincible horizontal lunge usable repeatedly in mid-air to reach any ceiling in the castle without Relics.',
+                    revealWhen: RICHTER_PLAYED,
                 },
                 {
                     id: 'ric_uppercut',
                     title: 'High Jump Uppercut',
                     summary: '↓, ↑ + Jump — launches Richter straight upward through vertical shafts with full startup invincibility.',
+                    revealWhen: RICHTER_PLAYED,
                 },
                 {
                     id: 'ric_slide_crash',
                     title: 'Slide Kick & Item Crash',
                     summary: '↓ + Jump slides through low passages (tap Jump again for a vaulting kick); press Triangle to unleash your sub-weapon’s Item Crash.',
+                    revealWhen: RICHTER_PLAYED,
                 },
             ],
-        },
-        {
-            id: 'castle_zones_ref',
-            title: 'Normal & Inverted Castle Zones',
-            defaultOpen: false,
-            entries: SOTN_ZONES.map(z => ({
-                id: `zone_${z.id}`,
-                title: `${z.name}${z.inverted ? ' (Inverted Castle)' : ''}`,
-            })),
         },
     ],
     chips: [
         {
             id: 'sotn_where_next',
             label: 'Where can my Relics take me next?',
-            prompt: 'In Castlevania: Symphony of the Night I am in {location} ({counter:roomsExplored} rooms, {counter:relicsFound}/28 Relics, {counter:vladRelics}/5 Vlad Relics). Based on the Relics and Rings I currently hold, what newly unlocked gate or boss should I head to next?',
+            prompt: 'In Castlevania: Symphony of the Night I am in {location} ({counter:roomsExplored} rooms explored, {counter:relicsFound} Castle Relics). Based on the Relics and Rings I currently hold, what newly unlocked gate or boss should I head to next? Name nothing I haven’t seen yet.',
             when: { all: [{ not: { at: 'menus' } }, { not: { flag: 'isRichter' } }] },
         },
         {
             id: 'sotn_holy_glasses_ready',
-            label: 'How do I unlock the Inverted Castle?',
-            prompt: 'I have both the Gold Ring and Silver Ring in Castlevania: Symphony of the Night! Walk me through opening Castle Center from {location} and saving Richter without spoiling the Inverted Castle.',
+            label: 'We have both rings: what now?',
+            prompt: 'I have both the Gold Ring and the Silver Ring in Castlevania: Symphony of the Night and I am in {location}. What should I do with them? Name nothing I haven’t seen yet.',
             when: {
                 all: [
                     { has: 'gear_gold_ring' },
                     { has: 'gear_silver_ring' },
-                    { not: { flag: 'ta_14' } },
+                    { not: { has: 'gear_holy_glasses' } },
                 ],
             },
+        },
+        {
+            /* the bad ending's guard: the Keep before its fight, without the glasses (SOTN-05) */
+            id: 'sotn_before_throne_room',
+            label: 'Anything to do before the throne room?',
+            prompt: 'In Castlevania: Symphony of the Night I am in Castle Keep and haven’t been through its throne room yet. Is there anything I should do or find first? Answer as a gentle nudge and name nothing I haven’t seen yet.',
+            when: BAD_ENDING_RISK,
         },
         {
             id: 'sotn_vlad_hunt',
             label: 'Remaining Relics of Vlad',
             prompt: 'I am exploring the Inverted Castle in {location} with {counter:vladRelics}/5 Relics of Vlad. Which Vlad Relic guardians am I still missing and which Inverted zone holds the nearest one?',
-            when: { all: [{ flag: 'inInvertedCastle' }, { not: { flag: 'isRichter' } }] },
+            when: { all: [SECOND_CASTLE_OPEN, { flag: 'inInvertedCastle' }, { not: { flag: 'isRichter' } }] },
         },
         {
             id: 'sotn_richter_route',
@@ -617,60 +683,6 @@ const catalogue: Catalogue = {
     ],
 };
 
-function buildSotnStatusStrip(state: GameState): StatusStripView | null {
-    if (state.locationId === 'menus') return null;
-    const c = state.counters ?? {};
-    const isRichter = Boolean(state.flags.isRichter);
-    const pct =
-        c.roomsExplored !== undefined
-            ? `${((c.roomsExplored * 100) / 942).toFixed(1)}%`
-            : undefined;
-
-    const rightParts: string[] = [];
-    if (isRichter) {
-        rightParts.push('Richter');
-    } else if (state.flags.inInvertedCastle) {
-        if (c.vladRelics !== undefined) rightParts.push(`Vlad ${c.vladRelics}/5`);
-    } else if (c.relicsFound !== undefined) {
-        rightParts.push(`Relics ${c.relicsFound}/28`);
-    }
-    if (pct !== undefined) rightParts.push(pct);
-
-    const detailParts: string[] = [];
-    const shortParts: string[] = [];
-    if (isRichter) {
-        if (c.hp !== undefined && c.maxHp !== undefined) {
-            detailParts.push(`HP ${c.hp}/${c.maxHp}`);
-            shortParts.push(`HP ${c.hp}`);
-        }
-        if (c.hearts !== undefined) {
-            detailParts.push(`Hearts ${c.hearts}`);
-            shortParts.push(`♥ ${c.hearts}`);
-        }
-    } else {
-        if (c.level !== undefined) detailParts.push(`Lv ${c.level}`);
-        if (c.hp !== undefined && c.maxHp !== undefined) {
-            detailParts.push(`HP ${c.hp}/${c.maxHp}`);
-            shortParts.push(`HP ${c.hp}`);
-        }
-        if (c.mp !== undefined && c.maxMp !== undefined) {
-            detailParts.push(`MP ${c.mp}/${c.maxMp}`);
-            shortParts.push(`MP ${c.mp}`);
-        }
-    }
-
-    return {
-        label: sotnLocationName(state.locationId),
-        ...(detailParts.length > 0 ? { detail: detailParts.join(' · ') } : {}),
-        ...(shortParts.length > 0 ? { detailShort: shortParts.join(' · ') } : {}),
-        ...(rightParts.length > 0 ? { right: rightParts.join(' · ') } : {}),
-        tone:
-            c.hp !== undefined && c.maxHp !== undefined && c.maxHp > 0 && c.hp * 4 <= c.maxHp
-                ? 'warning'
-                : 'normal',
-    };
-}
-
 export const sotnPack: GamePack = {
     /* Nocturnal moonlit castle keep: deep midnight indigo, silver-periwinkle trim & pale moonstone vellum */
     theme: psxTheme({
@@ -681,7 +693,7 @@ export const sotnPack: GamePack = {
         tabIcons: {
             map: 'sotn_relic_15', // Faerie Scroll
             inventory: 'sotn_gear_alucard_sword',
-            missions: 'sotn_relic_25', // Heart of Vlad
+            missions: 'sotn_relic_10', // Cube of Zoe
             reference: 'sotn_subwpn_5', // Bible
             chat: 'sotn_relic_20', // Faerie Card
         },
@@ -692,87 +704,7 @@ export const sotnPack: GamePack = {
     catalogue,
     ui: {
         statusStrip: buildSotnStatusStrip,
+        timelines: bossClearTimes,
     },
-    describeState: state => {
-        if (state.locationId === 'menus') return [];
-        const c = state.counters ?? {};
-        const isRichter = Boolean(state.flags.isRichter);
-        const pct =
-            c.roomsExplored !== undefined
-                ? `${((c.roomsExplored * 100) / 942).toFixed(1)}%`
-                : undefined;
-        const ownedRelics = OBTAINABLE_RELICS.filter(r => state.inventory?.includes(r.id)).map(
-            r => r.label,
-        );
-        const activeSub = SOTN_SUBWEAPONS.find(s => state.inventory?.includes(s.id))?.label;
-        const ailments: string[] = [];
-        if (state.flags.poisoned) ailments.push('Poisoned');
-        if (state.flags.cursed) ailments.push('Cursed');
-        if (state.flags.petrified) ailments.push('Petrified');
-        const form = state.flags.formBat
-            ? ' (Bat form)'
-            : state.flags.formWolf
-              ? ' (Wolf form)'
-              : state.flags.formMist
-                ? ' (Mist form)'
-                : '';
-
-        if (isRichter) {
-            const lines = [
-                `playing as Richter Belmont in ${sotnLocationName(state.locationId)}${state.flags.inInvertedCastle ? ' (Inverted Castle)' : ''}`,
-            ];
-            const vitals: string[] = [];
-            if (c.hp !== undefined && c.maxHp !== undefined) vitals.push(`HP ${c.hp}/${c.maxHp}`);
-            if (c.hearts !== undefined && c.maxHearts !== undefined) {
-                vitals.push(`Hearts ${c.hearts}/${c.maxHearts}`);
-            }
-            if (activeSub) vitals.push(`Sub-weapon: ${activeSub}`);
-            if (vitals.length > 0) lines.push(vitals.join(', '));
-
-            const progress: string[] = [];
-            if (c.roomsExplored !== undefined && pct !== undefined) {
-                progress.push(`${c.roomsExplored} rooms explored (${pct})`);
-            }
-            if (c.bossesDefeated !== undefined) {
-                progress.push(`${c.bossesDefeated} bosses defeated`);
-            }
-            if (progress.length > 0) lines.push(progress.join(', '));
-            return lines;
-        }
-
-        const lines = [
-            `playing as Alucard${form} in ${sotnLocationName(state.locationId)}${state.flags.inInvertedCastle ? ' (Inverted Castle)' : ''}`,
-        ];
-        const vitals: string[] = [];
-        if (c.level !== undefined) vitals.push(`Lv ${c.level}`);
-        if (c.hp !== undefined && c.maxHp !== undefined) vitals.push(`HP ${c.hp}/${c.maxHp}`);
-        if (c.mp !== undefined && c.maxMp !== undefined) vitals.push(`MP ${c.mp}/${c.maxMp}`);
-        if (c.hearts !== undefined && c.maxHearts !== undefined) {
-            vitals.push(`Hearts ${c.hearts}/${c.maxHearts}`);
-        }
-        if (c.attRight !== undefined && c.attLeft !== undefined) {
-            vitals.push(`ATT ${c.attRight}/${c.attLeft}`);
-        }
-        if (c.def !== undefined) vitals.push(`DEF ${c.def}`);
-        if (c.gold !== undefined) vitals.push(`Gold ${c.gold}`);
-        if (activeSub) vitals.push(`Sub-weapon: ${activeSub}`);
-        if (vitals.length > 0) lines.push(vitals.join(', '));
-
-        const progress: string[] = [];
-        if (c.roomsExplored !== undefined && pct !== undefined) {
-            progress.push(`${c.roomsExplored} rooms explored (${pct})`);
-        }
-        if (c.relicsFound !== undefined) {
-            const vladNote =
-                c.vladRelics !== undefined ? ` (${c.vladRelics}/5 Vlad Relics)` : '';
-            progress.push(`${c.relicsFound}/28 Relics${vladNote}`);
-        }
-        if (c.spellsKnown !== undefined) progress.push(`${c.spellsKnown}/8 Spells`);
-        if (c.bossesDefeated !== undefined) progress.push(`${c.bossesDefeated} bosses defeated`);
-        if (progress.length > 0) lines.push(progress.join(', '));
-
-        if (ownedRelics.length > 0) lines.push(`owned Relics: ${ownedRelics.join(', ')}`);
-        if (ailments.length > 0) lines.push(`status ailments: ${ailments.join(', ')}`);
-        return lines;
-    },
+    describeState: state => describeSotnState(state, catalogue),
 };
