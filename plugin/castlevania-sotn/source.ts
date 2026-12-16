@@ -4,6 +4,7 @@ import {
     SOTN_ADDR_API_EQUIP_DEFS,
     SOTN_ADDR_API_ROOMS_PTR,
     SOTN_ADDR_CASTLE_FLAGS,
+    SOTN_ADDR_CASTLE_MAP,
     SOTN_ADDR_CURRENT_ROOM_LOAD_PTR,
     SOTN_ADDR_CUTSCENE_CONTROL,
     SOTN_ADDR_DEMO_MODE,
@@ -28,6 +29,7 @@ import {
     SOTN_ADDR_TIMER,
     SOTN_BODY_ITEM_COUNT,
     SOTN_CASTLE_FLAGS_BYTES,
+    SOTN_CASTLE_MAP_BYTES,
     SOTN_DRA_ACCESSORY_DEFS_OFF,
     SOTN_DRA_ACCESSORY_STRIDE,
     SOTN_DRA_ENEMY_DEFS_OFF,
@@ -87,6 +89,7 @@ import {
 import { sotnCastlePxToWorld } from './map.js';
 import { sotnIsInvertedStage, sotnZoneForStageId } from './places.js';
 import { SOTN_CELL_PX } from './stage.js';
+import { parseRoomHeaders, roomsExploredHere, SOTN_CASTLE_MAP_SET } from './castle-map.js';
 import {
     castleFlagsToState,
     roomsToPercent,
@@ -99,6 +102,8 @@ export { SOTN_GAME_ID } from './addresses.js';
 const EXPECTED_API_EQUIP_PTR = SOTN_DRA_LOAD_ADDR + SOTN_DRA_EQUIP_DEFS_OFF; // 0x800a4b04
 const DRA_ENEMY_DEFS_ADDR = SOTN_DRA_LOAD_ADDR + SOTN_DRA_ENEMY_DEFS_OFF; // 0x800a8900
 const DRA_RODATA_MIN = 0x800a0000;
+/* a stage's room list read whole: 256 headers, past any stage's (the extractor's widest is NO3) */
+const SOTN_ROOM_LIST_MAX_BYTES = 0x800;
 const DRA_RODATA_MAX = 0x800f0000;
 
 export interface SotnRawActor {
@@ -170,6 +175,10 @@ export interface SotnRaw {
     readonly timeAttack: readonly number[];
     /** `g_CastleFlags[0x300]`: the story's progress, read whole */
     readonly castleFlags: Uint8Array;
+    /** `g_CastleMap[0x800]`: two bits a cell, entered and shown by the bought map */
+    readonly castleMap: readonly number[];
+    /** `g_api.o.rooms`, read while a stage is loaded; null before one is */
+    readonly roomHeaders: Uint8Array | null;
     readonly actors: readonly SotnRawActor[];
 }
 
@@ -497,6 +506,15 @@ export function sotnState(raw: SotnRaw, asOf: number): GameState | null {
         playtimeMs: Math.max(0, raw.playtimeMs),
         ...clearTimes,
     };
+    if (hasValidTilemap && !isStageLoading && raw.roomHeaders) {
+        const here = roomsExploredHere(
+            raw.castleMap,
+            parseRoomHeaders(raw.roomHeaders),
+            sotnIsInvertedStage(raw.stageId),
+        );
+        counters.roomsHere = here.explored;
+        counters.roomsHereTotal = here.total;
+    }
 
     if (!isRichter) {
         counters.mp = Math.max(0, raw.mp);
@@ -512,11 +530,9 @@ export function sotnState(raw: SotnRaw, asOf: number): GameState | null {
         counters.attLeft = Math.max(0, raw.attLeft);
         counters.def = Math.max(0, raw.def);
         counters.relicsFound = relicsFound;
-        /* the second castle's relics, Vlad's among them, are counted once it's open (SOTN-04) */
-        if (secondCastleOpen) {
-            counters.secondCastleRelics = secondCastleRelicsFound;
-            counters.vladRelics = vladRelicsFound;
-        }
+        /* the pack's revealWhen keeps these back until the second castle opens (SOTN-04) */
+        counters.secondCastleRelics = secondCastleRelicsFound;
+        counters.vladRelics = vladRelicsFound;
         counters.spellsKnown = spellsKnown;
         if (raw.activeFamiliar > 0) {
             counters.familiarLevel = Math.max(1, raw.activeFamiliarLevel);
@@ -534,6 +550,7 @@ export function sotnState(raw: SotnRaw, asOf: number): GameState | null {
         objectives: {},
         flags,
         counters,
+        flagSets: { [SOTN_CASTLE_MAP_SET]: [...raw.castleMap] },
     };
 }
 
@@ -559,6 +576,7 @@ export function readSotnRaw(memory: GameMemory): SotnRaw | null {
         const demoBuf = memory.read(addr(SOTN_ADDR_DEMO_MODE), 4);
         const statusBuf = memory.read(addr(SOTN_ADDR_STATUS), SOTN_STATUS_SIZE);
         const castleFlagsBuf = memory.read(addr(SOTN_ADDR_CASTLE_FLAGS), SOTN_CASTLE_FLAGS_BYTES);
+        const castleMapBuf = memory.read(addr(SOTN_ADDR_CASTLE_MAP), SOTN_CASTLE_MAP_BYTES);
 
         if (
             !timerBuf ||
@@ -576,7 +594,8 @@ export function readSotnRaw(memory: GameMemory): SotnRaw | null {
             !hudPosBuf ||
             !demoBuf ||
             !statusBuf ||
-            !castleFlagsBuf
+            !castleFlagsBuf ||
+            !castleMapBuf
         ) {
             return null;
         }
@@ -622,6 +641,14 @@ export function readSotnRaw(memory: GameMemory): SotnRaw | null {
         ) {
             const idx = (roomLoadPtr - 4 - roomsPtr) >>> 3;
             if (idx >= 0 && idx < 64) roomIndex = idx;
+        }
+
+        /* the stage's room list, for the rooms explored here (SOTN-12) */
+        let roomHeaders: Uint8Array | null = null;
+        if (roomsPtr >= SOTN_STAGE_OVERLAY_ADDR) {
+            const headersBuf = memory.read(addr(roomsPtr), SOTN_ROOM_LIST_MAX_BYTES);
+            if (!headersBuf) return null;
+            roomHeaders = headersBuf.data.slice();
         }
 
         const relics: number[] = [];
@@ -823,6 +850,8 @@ export function readSotnRaw(memory: GameMemory): SotnRaw | null {
             ownedKeyGearIds,
             timeAttack,
             castleFlags: castleFlagsBuf.data.slice(),
+            castleMap: [...castleMapBuf.data],
+            roomHeaders,
             actors,
         };
     });

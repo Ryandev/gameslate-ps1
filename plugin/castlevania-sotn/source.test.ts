@@ -7,6 +7,7 @@ import {
     SOTN_ADDR_API_OVERLAY,
     SOTN_ADDR_API_ROOMS_PTR,
     SOTN_ADDR_CASTLE_FLAGS,
+    SOTN_ADDR_CASTLE_MAP,
     SOTN_ADDR_CURRENT_ROOM_LOAD_PTR,
     SOTN_ADDR_DEMO_MODE,
     SOTN_ADDR_ENTITIES,
@@ -65,6 +66,19 @@ function seedAlucardConsole() {
     psx.writeU32(SOTN_ADDR_ROOM_COUNT, 471); // 50.0%
     psx.writeU32(SOTN_ADDR_API_ROOMS_PTR, 0x80180100);
     psx.writeU32(SOTN_ADDR_CURRENT_ROOM_LOAD_PTR, 0x80180100 + 3 * 8 + 4); // roomIndex 3
+    /* the stage's rooms: two one-cell rooms, a load zone (no cells), the 4x1 room the player is in */
+    psx.writeBytes(
+        0x80180100,
+        Uint8Array.from([
+            1, 38, 1, 38, 0, 0, 0, 0,
+            6, 38, 6, 38, 0, 0, 0, 0,
+            7, 38, 7, 38, 0, 0xff, 0, 0,
+            2, 38, 5, 38, 0, 0, 0, 0,
+            0x40,
+        ]),
+    );
+    /* g_CastleMap: (2, 38) and (3, 38) entered; (1, 38) only shown by the bought map */
+    psx.write(SOTN_ADDR_CASTLE_MAP + (2 >> 2) + 38 * 16, 1, (1 << 2) | 1 | (2 << 4));
 
     /* Tilemap: 4x1 room at (2, 38)..(5, 38) */
     psx.write(SOTN_ADDR_TILEMAP + SOTN_TILEMAP.scrollXHi, 2, 256);
@@ -234,7 +248,8 @@ describe('Castlevania: Symphony of the Night live PS1 RAM decoder', () => {
 
         const views = packViewsFor(sotnPack, state);
         expect(views.statusStrip?.tone).toBe('warning'); // 45 * 4 <= 240
-        expect(state.counters?.vladRelics).toBeUndefined();
+        /* read, but the pack's revealWhen keeps them back until the second castle opens */
+        expect(state.counters).toMatchObject({ secondCastleRelics: 1, vladRelics: 1 });
         expect(views.statusStrip?.right).toBe('Relics 3/21 · 50.0%');
         expect(views.facts.join('\n')).toContain('Bat form');
         expect(views.facts.join('\n')).toContain('Soul of Bat');
@@ -327,6 +342,24 @@ describe('Castlevania: Symphony of the Night live PS1 RAM decoder', () => {
             ['0:01:42', 'done'],
             ['0:08:35', 'done'],
         ]);
+    });
+
+    it('SOTN-12: rooms explored here count the stage’s cells the game marks entered', () => {
+        const psx = seedAlucardConsole();
+        const state = sotnSource.createSession(psx.memory)?.poll();
+        expect(state).not.toBeNull();
+        expect(state?.counters).toMatchObject({ roomsHere: 2, roomsHereTotal: 6 });
+        expect(state?.flagSets?.castleMap).toHaveLength(0x800);
+        expect(state?.flagSets?.castleMap?.[608]).toBe(0x25);
+    });
+
+    it('SOTN-12: a failed read of the castle map or the room list aborts the sample', () => {
+        const psx = seedAlucardConsole();
+        const decode = (memory: typeof psx.memory) => sotnSource.createSession(memory)?.poll() ?? null;
+        const { reads, survivors } = readsThatDontAbort(psx.memory, decode);
+        expect(reads).toEqual(expect.arrayContaining([SOTN_ADDR_CASTLE_MAP, 0x80180100]));
+        expect(survivors).not.toContain(SOTN_ADDR_CASTLE_MAP);
+        expect(survivors).not.toContain(0x80180100);
     });
 
     it("reads Richter's pause as paused, not as the map, though it sets the map-open word too", () => {

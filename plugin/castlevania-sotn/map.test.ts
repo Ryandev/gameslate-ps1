@@ -131,6 +131,22 @@ describe('Castlevania: Symphony of the Night map & icon extraction', () => {
         expect(layer.landmarks.some(p => p.id === 'pin_relic_cube_of_zoe')).toBe(true);
         expect(layer.landmarks.some(p => p.label === 'Save Room')).toBe(true);
         expect(layer.landmarks.some(p => p.label === 'To Alchemy Laboratory')).toBe(true);
+
+        /* SOTN-12: pins wait for their area and, a relic's, for its cell on the game's own map */
+        const pin = (id: string) => layer.landmarks.find(p => p.id === id);
+        expect(pin('pin_relic_cube_of_zoe')).toMatchObject({
+            area: zoneSpec.id,
+            revealWhen: { bit: { set: 'castleMap', index: (3 >> 2) + 38 * 16, mask: 0b11 } },
+        });
+        expect(layer.landmarks.find(p => p.label === 'To Alchemy Laboratory')?.area).toBe('alchemy-laboratory');
+        expect(pin(`unexplored_${zoneSpec.id}_r0`)).toMatchObject({
+            category: 'unexplored',
+            hiddenWhen: {
+                all: [2, 3, 4, 5].map(x => ({
+                    bit: { set: 'castleMap', index: (x >> 2) + 38 * 16, mask: 1 << ((3 - (x & 3)) * 2) },
+                })),
+            },
+        });
     });
 
     it('mirrors the Inverted Castle blueprint and keeps its extra room cells, without a disc', () => {
@@ -170,6 +186,8 @@ describe('Castlevania: Symphony of the Night map & icon extraction', () => {
             { relicIndex: 23, castleX: 40, castleY: 40 } /* Sprite Card: unused in play */,
         ]);
         expect(overview.id).toBe('sotn-inverted-castle');
+        /* SOTN-02: the layer switch names no second castle */
+        expect(overview.name).toBe('Whole castle');
         const relicPins = overview.landmarks.filter(l => l.label.startsWith('Relic: '));
         expect(relicPins).toEqual([
             expect.objectContaining({

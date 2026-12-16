@@ -229,6 +229,8 @@ const BASE_SOTN_RAW: SotnRaw = {
     ownedKeyGearIds: [],
     timeAttack: Array.from({ length: 32 }, () => 0),
     castleFlags: new Uint8Array(0x300),
+    castleMap: Array.from({ length: 0x800 }, () => 0),
+    roomHeaders: null,
     actors: [],
 };
 

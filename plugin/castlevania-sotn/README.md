@@ -99,11 +99,15 @@ and Hearts. The TAS run plays Richter, so none of Alucard's own values has been 
   stage headers name (`CEN_OPEN`, `MET_LIBRARIAN`, `BOUGHT_CASTLE_MAP`, `SHAFT_ORB_DEFEATED`,
   `INVERTED_CASTLE_UNLOCKED`, `MET_MARIA_IN_CEN`, `RCEN_OPEN` and each zone's `*_STAGE_FLAG`),
   checked by the `clang-18` probe; no run has shown one change yet.
+- **Map memory (untested):** Rooms Explored Here, the relic pins' names and the Rooms Not Explored
+  pins, from `g_CastleMap` (`0x8006BB74`, 0x800 bytes, two bits a cell as `func_800F2014` sets
+  them) and the stage's room list at `g_api.o.rooms`; no run has shown a cell change yet.
 
 ## Limitations
 
 - **Not tracked:** common consumable food/potions and non-key weapons/armors outside the 10 progression rings, glasses, and Alucard heirlooms are not shown as individual Inventory grid slots.
 - **Not shown:** individual Life Max-Up / Heart Max-Up vessels and non-orb shop or boss-drop Relics (`Jewel of Open` and the five Relics of Vlad) are not pinned on the zone maps (static Relic Orbs, Save Rooms, Warp Rooms, and Zone Exits are pinned from disc data).
+- **Not shown:** rooms the player hasn't explored are still drawn on the floorplans: a map layer takes no condition, so unexplored rooms are marked by the optional Rooms Not Explored pins instead, and the relic pins in them stay a "?" until the game's own map shows their cell.
 - **Not shown:** the Hearts counter has no picture. The HUD's heart is part of the HUD frame's texture (`DrawHud`, tpage `0x1B`), not a sprite of its own, and the extractor doesn't read that texture's place in `F_GAME.BIN` yet.
 - **Can be wrong:** Alucard's values (relics, spells, key gear, stats), the boss records and the pause and map screens ship untested ([Caveats](#caveats)): they come from the decomp's named `PlayerStatus` fields and engine steps, `clang-18` struct layout probes (`addresses.test.ts`), retail `DRA.BIN` checks and unit tests, because TASVideos `6684M` is a Richter Belmont all-bosses run.
 - **Not supported:** Japanese (`SLPM-86023`), European PAL (`SLES-00524`), and Sega Saturn releases.

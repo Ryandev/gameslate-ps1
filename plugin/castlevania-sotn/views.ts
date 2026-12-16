@@ -36,7 +36,7 @@ function stripRight(state: GameState): string[] {
     const c = state.counters ?? {};
     const parts: string[] = [];
     if (state.flags.isRichter) parts.push('Richter');
-    else if (state.flags.inInvertedCastle && c.vladRelics !== undefined)
+    else if (state.flags.inInvertedCastle && secondCastleOpen(state) && c.vladRelics !== undefined)
         parts.push(`Vlad ${c.vladRelics}/${VLAD_RELIC_COUNT}`);
     else {
         const relics = relicsText(state);
@@ -123,9 +123,10 @@ function progressLine(state: GameState): string | undefined {
         );
     if (c.relicsFound !== undefined) parts.push(`${c.relicsFound}/${FIRST_CASTLE_RELIC_COUNT} Castle Relics`);
     /* the second castle's relics, Vlad's too, only once it's open (SOTN-07) */
-    if (c.secondCastleRelics !== undefined)
+    if (secondCastleOpen(state) && c.secondCastleRelics !== undefined)
         parts.push(`${c.secondCastleRelics}/${ALL_RELIC_COUNT - FIRST_CASTLE_RELIC_COUNT} Inverted Castle Relics`);
-    if (c.vladRelics !== undefined) parts.push(`${c.vladRelics}/${VLAD_RELIC_COUNT} Relics of Vlad`);
+    if (secondCastleOpen(state) && c.vladRelics !== undefined)
+        parts.push(`${c.vladRelics}/${VLAD_RELIC_COUNT} Relics of Vlad`);
     if (c.spellsKnown !== undefined) parts.push(`${c.spellsKnown}/8 Spells`);
     if (c.bossesDefeated !== undefined) parts.push(`${c.bossesDefeated} bosses defeated`);
     return parts.length > 0 ? parts.join(', ') : undefined;

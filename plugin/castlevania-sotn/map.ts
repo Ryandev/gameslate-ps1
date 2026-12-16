@@ -7,12 +7,14 @@ import {
     type MapLandmark,
 } from '@gameslate/sdk';
 import { PADDING, VIEW_WIDTH, type Vec3 } from '../topdown.js';
-import { SOTN_RELICS } from './items.js';
+import { cellOnGameMap, roomCells, castleMapCellBits, SOTN_CASTLE_MAP_SET } from './castle-map.js';
+import { inSecondCastle, SOTN_RELICS } from './items.js';
 import { PIN_CATEGORIES } from './pin-categories.js';
 import {
     SOTN_CELL_PX,
     type SotnCastleBlueprintCell,
     type SotnMergedSpan,
+    type SotnParsedRoom,
     type SotnParsedZone,
     type SotnRelicPlacement,
 } from './stage.js';
@@ -163,7 +165,8 @@ export function buildSotnCastleOverview(
     landmarks: MapLandmark[];
 } {
     const id = inverted ? SOTN_INVERTED_OVERVIEW_ID : SOTN_NORMAL_OVERVIEW_ID;
-    const name = inverted ? 'Full Inverted Castle (64x64)' : 'Full Normal Castle (64x64)';
+    /* one name for both: the layer switch shows its own castle's, and names no other (SOTN-02) */
+    const name = 'Whole castle';
     const xs = extent(
         cells.flatMap(c => [c.tileX * SOTN_CELL_PX, (c.tileX + 1) * SOTN_CELL_PX]),
         `${id} X bounds`,
@@ -229,6 +232,7 @@ export function buildSotnCastleOverview(
             category: PIN_CATEGORIES.relics,
             collectedBy: { has: relic.id },
             context: `${relic.summary} ${relic.where}`,
+            ...relicPinReveal(relic.locationId, exact),
         });
     }
 
@@ -251,6 +255,46 @@ export function buildSotnCastleOverview(
         fit,
         drawing: { width: VIEW_WIDTH, height: VIEW_WIDTH, layers },
         landmarks: padLandmarks(fit, landmarks, id),
+    };
+}
+
+/*
+ * A relic's pin is named once the game's own map shows its cell (entered, or the bought map), and
+ * it sits in its zone, unseen until the player has been there (SOTN-12, SPOILERS-12).
+ */
+function relicPinReveal(
+    locationId: string,
+    at: { castleX: number; castleY: number },
+): Pick<MapLandmark, 'area' | 'revealWhen'> {
+    return {
+        area: locationId,
+        revealWhen: cellOnGameMap({
+            tileX: Math.floor(at.castleX / SOTN_CELL_PX),
+            tileY: Math.floor(at.castleY / SOTN_CELL_PX),
+            inverted: inSecondCastle(locationId),
+        }),
+    };
+}
+
+/* a room the game's map hasn't marked entered: hidden once every cell of it is (SOTN-12) */
+function unexploredRoomPin(
+    zone: SotnParsedZone,
+    room: SotnParsedRoom,
+    castleX: number,
+    castleY: number,
+): MapLandmark {
+    const entered = roomCells([room], zone.spec.inverted).map(cell => {
+        const { index, shift } = castleMapCellBits(cell);
+        return { bit: { set: SOTN_CASTLE_MAP_SET, index, mask: 1 << shift } };
+    });
+    return {
+        id: `unexplored_${zone.spec.id}_r${room.roomIndex}`,
+        label: 'Room not explored',
+        world: sotnCastlePxToWorld(castleX, castleY),
+        kind: 'poi',
+        category: PIN_CATEGORIES.unexplored,
+        area: zone.spec.id,
+        hiddenWhen: { all: entered },
     };
 }
 
@@ -307,6 +351,7 @@ export function buildSotnZoneMap(
                 world: sotnCastlePxToWorld((x0 + x1) / 2, (y0 + y1) / 2),
                 kind: 'poi',
                 category: PIN_CATEGORIES.saves,
+                area: zone.spec.id,
             });
         } else if (room.isWarpRoom) {
             warpRooms.push(box);
@@ -316,12 +361,14 @@ export function buildSotnZoneMap(
                 world: sotnCastlePxToWorld((x0 + x1) / 2, (y0 + y1) / 2),
                 kind: 'poi',
                 category: PIN_CATEGORIES.warps,
+                area: zone.spec.id,
             });
         } else if (room.isTransitionRoom) {
             transRooms.push(box);
         } else {
             stdRooms.push(box);
         }
+        if (!room.isTransitionRoom) landmarks.push(unexploredRoomPin(zone, room, (x0 + x1) / 2, (y0 + y1) / 2));
 
         append(solidPaths, spansToPaths(fit, room.solidSpans));
         append(platformPaths, spansToPaths(fit, room.platformSpans));
@@ -336,6 +383,7 @@ export function buildSotnZoneMap(
             world: sotnCastlePxToWorld(ex.castleX, ex.castleY),
             kind: 'exit',
             category: PIN_CATEGORIES.exits,
+            area: ex.destZoneId,
         });
     });
 
@@ -353,6 +401,7 @@ export function buildSotnZoneMap(
             category: PIN_CATEGORIES.relics,
             collectedBy: { has: relic.id },
             context: `${relic.summary} ${relic.where}`,
+            ...relicPinReveal(relic.locationId, exact),
         });
     }
 

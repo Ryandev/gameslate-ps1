@@ -73,8 +73,9 @@ describe('Castlevania: Symphony of the Night pack', () => {
             'Boss records, kills and play time',
             'Pause and map screens',
             'Story flags',
+            'Map memory',
         ])
             expect(caveatAbout(readme, topic), topic).toContain('(untested)');
-        expect(caveatsIn(readme)).toHaveLength(7);
+        expect(caveatsIn(readme)).toHaveLength(8);
     });
 });

@@ -10,14 +10,17 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
 - **SOTN-02** What shows before the throne room names no twist: no mission title, section note,
   chapter or step title, Ref or item entry, grid, counter or chip names Shaft, the possession,
   the second castle ("Inverted", "Reverse"), Vlad's relics or the 200.6% figure. The second
-  castle's slots, relic checklist and guide entries wait for it to open; the throne room's Ref
-  entry waits for the glasses. _(the audit, item 2)_
-- **SOTN-03** A mission shows once its place is reached: a first-castle zone once its name card
-  has shown, Castle Center once its floor opens, the second castle's once it opens, so "Hide
-  quests not reached yet" hides what lies ahead. _(the audit, item 3)_
+  castle's items, relic checklist, counters, Vlad grid, last chapter and guide entries carry its
+  opening as their `revealWhen` (sdk 0.6.0), the throne room's Ref entry the glasses, the map's
+  layer switch names one "Whole castle", and `spoilerProblems` finds nothing. _(the audit, item 2;
+  the coordinator, 2026-12-16: sdk 0.6.0)_
+- **SOTN-03** A mission and a walkthrough step are named once their place is reached (their
+  `revealWhen`): a first-castle zone once its name card has shown, Castle Center once its floor
+  opens, the second castle's once it opens, so the spoiler level keeps back what lies ahead.
+  _(the audit, item 3)_
 - **SOTN-04** Until the second castle opens, relics and rooms count against the first castle
-  alone (21 relics, 942 rooms); after, its relics and Vlad's get their own counters and rooms
-  count against both (1,890). _(the audit, items 3 and 6)_
+  alone (21 relics, 942 rooms); its relics and Vlad's have their own counters, kept back until
+  it opens, and rooms then count against both (1,890). _(the audit, items 3 and 6)_
 - **SOTN-05** In Castle Keep, before its throne-room fight and without the Holy Glasses, a chip
   asks for a gentle word on what to do first, naming nothing; the walkthrough's step is titled
   for the room, not the fight. _(the audit, item 4)_
@@ -37,3 +40,9 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   Jewel of Open, Form of Mist, Soul of Bat, Gravity Boots, the Holy Symbol, Spike Breaker, both
   rings, the floor they open), each offered only where it applies and until it's done; the
   throne-room one is a plot spoiler, so never past tier 2. _(the audit, items 4 and 8)_
+- **SOTN-12** The game's own map memory (`g_CastleMap`) is read: Items counts the rooms explored
+  in the stage the player is in against its rooms (from the stage's room list in RAM); a relic's
+  pin is named once its cell is on the game's map (entered, or shown by the bought map); every
+  zone pin carries its zone as its `area`, an exit the zone it leads to; and an optional "Rooms
+  Not Explored" pin category marks each room not yet entered. A failed read aborts the sample.
+  _(the audit, item 5)_

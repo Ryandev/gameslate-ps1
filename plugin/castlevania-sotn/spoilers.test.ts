@@ -5,7 +5,7 @@ import {
     filterHintGraph,
     getActiveChips,
     HintGraphSchema,
-    isMissionAvailable,
+    spoilerProblems,
     type Condition,
     type GameState,
 } from '@gameslate/sdk';
@@ -48,56 +48,51 @@ const prose = (value: unknown): string[] =>
             ? Object.entries(value).flatMap(([k, v]) => (NOT_TEXT.has(k) ? [] : prose(v)))
             : [];
 
-const mentionsSecondCastle = (c: Condition | undefined): boolean =>
-    c !== undefined && JSON.stringify(c).includes(JSON.stringify(SECOND_CASTLE_OPEN));
-
 const { catalogue } = sotnPack;
 const HINTS = HintGraphSchema.parse(
     JSON.parse(
         fs.readFileSync(new URL('../registry/games/castlevania-sotn/hints.json', import.meta.url), 'utf8'),
     ),
 );
-const GATED_COUNTERS: ReadonlySet<string> = new Set(['secondCastleRelics', 'vladRelics']);
 const label = (where: string) => (t: string): [string, string] => [where, t];
-const itemLabel = (id: string) => catalogue.items.find(i => i.id === id)?.label ?? id;
+const ungated = <T extends { revealWhen?: Condition }>(x: T) => !x.revealWhen;
+const shownItem = (id: string) => catalogue.items.find(i => i.id === id && !i.revealWhen);
+const chipGated = (c: Condition | undefined) =>
+    c !== undefined && JSON.stringify(c).includes(JSON.stringify(SECOND_CASTLE_OPEN));
 
+/* the text drawn before the second castle opens, at the default level and above it */
 export const SHOWN: readonly [string, string][] = [
+    /* a first-castle mission shows at level 2 whether reached or not */
     ...catalogue.missions
-        .filter(m => !mentionsSecondCastle(m.availableWhen))
+        .filter(m => !chipGated(m.revealWhen))
         .flatMap(m => prose(m).map(label(`mission ${m.id}`))),
     ...prose(catalogue.missionSections).map(label('mission section')),
-    ...(catalogue.walkthrough?.chapters ?? []).flatMap(c => [
+    ...(catalogue.walkthrough?.chapters ?? []).filter(ungated).flatMap(c => [
         [`chapter ${c.id}`, c.title] as [string, string],
-        ...c.steps.map(s => [`step ${s.id}`, s.title] as [string, string]),
+        ...c.steps.filter(ungated).map(s => [`step ${s.id}`, s.title] as [string, string]),
     ]),
     ...(catalogue.reference ?? []).flatMap(r => [
         [`ref ${r.id}`, r.title] as [string, string],
-        ...r.entries.filter(e => !e.revealWhen).flatMap(e => prose(e).map(label(`ref ${e.id}`))),
+        ...r.entries.filter(ungated).flatMap(e => prose(e).map(label(`ref ${e.id}`))),
     ]),
-    ...(catalogue.itemGuide ?? [])
-        .filter(g => !g.revealWhen)
-        .flatMap(g => prose(g).map(label(`item guide ${g.id}`))),
-    ...catalogue.items.flatMap(i => (i.source ? [[`item ${i.id}`, i.source] as [string, string]] : [])),
-    ...(catalogue.collectibles ?? [])
-        .filter(set => !set.counter || !GATED_COUNTERS.has(set.counter))
-        .flatMap(set => prose(set).map(label(`set ${set.id}`))),
-    /* a grid whose every slot waits for the second castle is left out until one shows */
-    ...(catalogue.inventoryLayouts ?? [])
-        .filter(l => l.kind !== 'slotGrid' || l.slots.some(s => typeof s === 'string'))
-        .flatMap(l => [
+    ...(catalogue.itemGuide ?? []).filter(ungated).flatMap(g => prose(g).map(label(`item guide ${g.id}`))),
+    ...catalogue.items
+        .filter(ungated)
+        .flatMap(i => [[`item ${i.id}`, i.label] as [string, string], ...(i.source ? [[`item ${i.id}`, i.source] as [string, string]] : [])]),
+    ...(catalogue.collectibles ?? []).filter(ungated).flatMap(set => prose(set).map(label(`set ${set.id}`))),
+    ...(catalogue.inventoryLayouts ?? []).filter(ungated).flatMap(l => [
         [`layout ${l.id}`, l.title ?? ''] as [string, string],
         ...(l.kind === 'slotGrid'
-            ? l.slots.flatMap(s => (typeof s === 'string' ? [[`slot ${s}`, itemLabel(s)] as [string, string]] : []))
+            ? l.slots.flatMap(s => {
+                  const item = typeof s === 'string' ? shownItem(s) : undefined;
+                  return item ? [[`slot ${item.id}`, item.label] as [string, string]] : [];
+              })
             : []),
     ]),
-    ...catalogue.counters
-        .filter(c => !GATED_COUNTERS.has(c.id))
-        .map(c => [`counter ${c.id}`, c.label] as [string, string]),
-    ...(catalogue.counterRow ?? []).flatMap(c =>
-        c.kind === 'count' && GATED_COUNTERS.has(c.counter) ? [] : [[`counter row`, c.label ?? ''] as [string, string]],
-    ),
+    ...catalogue.counters.filter(ungated).map(c => [`counter ${c.id}`, c.label] as [string, string]),
+    ...(catalogue.counterRow ?? []).map(c => [`counter row`, c.label ?? ''] as [string, string]),
     ...(catalogue.chips ?? [])
-        .filter(c => !mentionsSecondCastle(c.when))
+        .filter(c => !chipGated(c.when))
         .flatMap(c => [label(`chip ${c.id}`)(c.label), label(`chip ${c.id}`)(c.prompt)]),
     ...HINTS.hints.flatMap(h => Object.values(h.tiers).map(label(`hint ${h.id}`))),
 ];
@@ -106,7 +101,7 @@ describe('SOTN-02: always-shown text names no twist', () => {
     it('reads the text it checks', () => {
         expect(SHOWN.length).toBeGreaterThan(200);
         const texts = SHOWN.map(([, t]) => t);
-        expect(texts).toContain('The throne room');
+        expect(texts).toContain('The Keep’s throne room');
         expect(texts).toContain('Soul of Bat');
     });
 
@@ -150,7 +145,7 @@ const mission = (id: string) => {
     return m;
 };
 
-describe('SOTN-03: a mission shows once its place is reached', () => {
+describe('SOTN-03: a mission is named once its place is reached', () => {
     const throneRoom = SOTN_MILESTONES.find(ms => ms.flagId === 'ta_14');
     const glasses = SOTN_MILESTONES.find(ms => ms.flagId === 'ta_24');
     const finale = SOTN_MILESTONES.find(ms => ms.flagId === 'ta_28');
@@ -163,41 +158,43 @@ describe('SOTN-03: a mission shows once its place is reached', () => {
         ['the Holy Glasses, floor open', glasses.id, { cenOpen: true }, true],
         ['the finale, second castle shut', finale.id, { 'seen_castle-keep': true, cenOpen: true }, false],
         ['the finale, second castle open', finale.id, { invertedCastleUnlocked: true }, true],
-    ])('%s', (_, id, flags, shown) =>
-        expect(isMissionAvailable(mission(id), state({ flags }), ctx(state({ flags })))).toBe(shown),
-    );
+    ])('%s', (_, id, flags, shown) => {
+        const reveal = mission(id).revealWhen;
+        expect(reveal).toBeDefined();
+        if (reveal) expect(evaluate(reveal, state({ flags })) === 'met').toBe(shown);
+    });
 
     it('every mission but the prologue waits on a place', () => {
-        const always = catalogue.missions.filter(m => !m.availableWhen).map(m => m.id);
+        const always = catalogue.missions.filter(m => !m.revealWhen).map(m => m.id);
         expect(always).toEqual(SOTN_MILESTONES.filter(ms => ms.locationId === 'prologue-bloodlines').map(ms => ms.id));
     });
 
     it('every second-castle mission waits on the second castle', () => {
         for (const ms of SOTN_MILESTONES.filter(m => inSecondCastle(m.locationId)))
-            expect(mission(ms.id).availableWhen, ms.id).toEqual(SECOND_CASTLE_OPEN);
+            expect(mission(ms.id).revealWhen, ms.id).toEqual(SECOND_CASTLE_OPEN);
     });
 });
 
-describe('SOTN-02: second-castle slots and guide entries wait for it', () => {
-    const slotsShown = (open: boolean) =>
-        (catalogue.inventoryLayouts ?? []).flatMap(l =>
-            l.kind === 'slotGrid'
-                ? l.slots.flatMap(s =>
-                      typeof s === 'string'
-                          ? [s]
-                          : 'id' in s && evaluate(s.when, state({ flags: { invertedCastleUnlocked: open } })) === 'met'
-                            ? [s.id]
-                            : [],
-                  )
-                : [],
-        );
+describe('SOTN-02: second-castle things wait for it', () => {
+    const SECOND = [...SOTN_RELICS, ...SOTN_KEY_GEAR].filter(r => inSecondCastle(r.locationId));
 
-    it('a relic or heirloom from the second castle has no slot until it opens', () => {
-        const second = [...SOTN_RELICS, ...SOTN_KEY_GEAR].filter(r => inSecondCastle(r.locationId)).map(r => r.id);
-        expect(second.length).toBeGreaterThan(10);
-        expect(slotsShown(false).filter(id => second.includes(id))).toEqual([]);
-        expect(second.filter(id => !slotsShown(true).includes(id) && catalogue.inventoryLayouts?.some(l => l.kind === 'slotGrid' && l.slots.some(s => typeof s !== 'string' && 'id' in s && s.id === id)))).toEqual([]);
+    it('a relic or heirloom from the second castle is revealed with it', () => {
+        expect(SECOND.length).toBeGreaterThan(10);
+        for (const r of SECOND)
+            expect(catalogue.items.find(i => i.id === r.id)?.revealWhen, r.id).toEqual(SECOND_CASTLE_OPEN);
     });
+
+    it("the second castle's set, counters, grid and chapter are revealed with it", () => {
+        const gate = (x: { revealWhen?: Condition } | undefined) => x?.revealWhen;
+        expect(gate(catalogue.collectibles.find(c => c.id === 'second_castle_relics'))).toEqual(SECOND_CASTLE_OPEN);
+        for (const id of ['secondCastleRelics', 'vladRelics'])
+            expect(gate(catalogue.counters.find(c => c.id === id)), id).toEqual(SECOND_CASTLE_OPEN);
+        expect(gate(catalogue.inventoryLayouts.find(l => l.id === 'vlad_relics_grid'))).toEqual(SECOND_CASTLE_OPEN);
+        expect(gate(catalogue.walkthrough?.chapters.at(-1))).toEqual(SECOND_CASTLE_OPEN);
+    });
+
+    it('SOTN-02: spoilerProblems finds no always-drawn title or chip names what a reveal keeps back', () =>
+        expect(spoilerProblems(catalogue)).toEqual([]));
 
     it('their item-guide entries open with the second castle', () => {
         for (const g of catalogue.itemGuide ?? []) {

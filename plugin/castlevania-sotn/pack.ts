@@ -21,6 +21,7 @@ import {
 } from './items.js';
 import { PIN_CATEGORIES } from './pin-categories.js';
 import { sotnLocationName } from './places.js';
+import { SOTN_CASTLE_MAP_SET } from './castle-map.js';
 import { SECOND_CASTLE_OPEN, zoneSeenFlag } from './story.js';
 import { bossClearTimes, buildSotnStatusStrip, describeSotnState } from './views.js';
 
@@ -36,9 +37,6 @@ export const SECOND_CASTLE_RELICS = OBTAINABLE_RELICS.filter(r => inSecondCastle
 /** What the second castle holds stays out of sight until it opens (SOTN-02). */
 const revealedWith = (locationId: string): { revealWhen?: Condition } =>
     inSecondCastle(locationId) ? { revealWhen: SECOND_CASTLE_OPEN } : {};
-/** A slot for a thing found in the second castle is drawn once it opens (SOTN-02). */
-const slotFor = (id: string, locationId: string) =>
-    inSecondCastle(locationId) ? { id, when: SECOND_CASTLE_OPEN } : id;
 
 function usesOf(summary: string): string[] {
     return summary
@@ -85,7 +83,7 @@ const itemGuide: ReferenceEntry[] = [
     ),
 ];
 
-const walkthrough: Walkthrough = {
+const WALKTHROUGH: Walkthrough = {
     chapters: [
         {
             id: 'prologue_and_entrance',
@@ -161,7 +159,7 @@ const walkthrough: Walkthrough = {
                 },
                 {
                     id: 'claim_form_of_mist',
-                    title: 'Win Form of Mist in Colosseum',
+                    title: 'Take Form of Mist from the Colosseum',
                     text: 'Enter Colosseum via Olrox’s Quarters or Royal Chapel, defeat Minotaur and Werewolf, and collect Form of Mist behind the arena.',
                     done: { has: 'relic_form_of_mist' },
                     pinId: 'pin_relic_form_of_mist',
@@ -194,7 +192,7 @@ const walkthrough: Walkthrough = {
                 },
                 {
                     id: 'claim_gold_ring',
-                    title: 'Defeat Succubus for the Gold Ring',
+                    title: 'Win the Gold Ring',
                     text: 'Enter Underground Caverns, find the rosy save portal into Nightmare, and defeat Succubus for the Gold Ring.',
                     done: { any: [{ has: 'gear_gold_ring' }, { flag: 'ta_9' }] },
                     locationId: 'underground-caverns',
@@ -235,6 +233,7 @@ const walkthrough: Walkthrough = {
         },
         {
             id: 'inverted_castle_and_vlad',
+            revealWhen: SECOND_CASTLE_OPEN,
             title: 'Beyond the throne room',
             locationId: 'reverse-center',
             steps: [
@@ -310,8 +309,8 @@ const collectibles: CollectibleSet[] = [
         })),
     },
     {
-        /* opened from its counter, which the decoder gives only once the second castle is open */
         id: 'second_castle_relics',
+        revealWhen: SECOND_CASTLE_OPEN,
         title: 'Inverted Castle Relics',
         noun: 'Relic',
         icon: 'sotn_relic_9',
@@ -356,20 +355,34 @@ export const BAD_ENDING_RISK: Condition = {
 const RICHTER_PLAYED: Condition = { any: [{ flag: 'isRichter' }, { flag: 'ta_28' }] };
 
 /*
- * A mission is reached once its place is (MISSIONS-21's "a visited place in the quest's rule"):
- * a first-castle zone by the name card it shows on the first visit, Castle Center by its floor
- * opening, and the second castle's by that castle opening (SOTN-01).
+ * A place's quests and steps are safe to name once it's reached (SPOILERS-06): a first-castle
+ * zone by the name card it shows on the first visit, Castle Center by its floor opening, and the
+ * second castle's by that castle opening (SOTN-03). The prologue is always named.
  */
-function missionReachedWhen(ms: SotnMilestoneSpec): Condition | undefined {
-    if (inSecondCastle(ms.locationId)) return SECOND_CASTLE_OPEN;
-    if (ms.locationId === 'center-cube') return { flag: 'cenOpen' };
-    return SOTN_NAME_CARD_FLAG[ms.locationId] !== undefined
-        ? { flag: zoneSeenFlag(ms.locationId) }
+function placeReachedWhen(locationId: string): Condition | undefined {
+    if (inSecondCastle(locationId)) return SECOND_CASTLE_OPEN;
+    if (locationId === 'center-cube') return { flag: 'cenOpen' };
+    return SOTN_NAME_CARD_FLAG[locationId] !== undefined
+        ? { flag: zoneSeenFlag(locationId) }
         : undefined;
 }
 
+/* a step names the boss or the find of its place, so it waits for the place as its quest does */
+function withStepReveals(w: Walkthrough): Walkthrough {
+    return {
+        ...w,
+        chapters: w.chapters.map(c => ({
+            ...c,
+            steps: c.steps.map(st => {
+                const reveal = st.locationId ? placeReachedWhen(st.locationId) : undefined;
+                return reveal ? { ...st, revealWhen: reveal } : st;
+            }),
+        })),
+    };
+}
+
 function milestoneToMission(ms: SotnMilestoneSpec): CatalogueMission {
-    const reachedWhen = missionReachedWhen(ms);
+    const reachedWhen = placeReachedWhen(ms.locationId);
     return {
         id: ms.id,
         title: ms.title,
@@ -377,7 +390,7 @@ function milestoneToMission(ms: SotnMilestoneSpec): CatalogueMission {
         group: ms.group,
         section: ms.group === 'main' ? 'Castle Progression & Guardians' : 'Optional Castle Bosses',
         done: { flag: ms.flagId },
-        ...(reachedWhen ? { availableWhen: reachedWhen } : {}),
+        ...(reachedWhen ? { revealWhen: reachedWhen } : {}),
     };
 }
 
@@ -393,7 +406,8 @@ const catalogue: Catalogue = {
             short: r.short,
             icon: r.iconId,
             category: 'Relic',
-            ...(inSecondCastle(r.locationId) ? {} : { source: r.where }),
+            source: r.where,
+            ...revealedWith(r.locationId),
         })),
         ...SOTN_SUBWEAPONS.map(s => ({
             id: s.id,
@@ -408,7 +422,8 @@ const catalogue: Catalogue = {
             short: g.short,
             icon: g.iconId,
             category: 'Heirloom & Key Gear',
-            ...(inSecondCastle(g.locationId) ? {} : { source: g.where }),
+            source: g.where,
+            ...revealedWith(g.locationId),
         })),
     ],
     counters: [
@@ -437,25 +452,34 @@ const catalogue: Catalogue = {
         {
             id: 'secondCastleRelics',
             label: 'Inverted Castle Relics',
+            revealWhen: SECOND_CASTLE_OPEN,
             max: SECOND_CASTLE_RELICS.length,
             icon: 'sotn_relic_9',
         },
-        { id: 'vladRelics', label: 'Relics of Vlad', max: VLAD_RELICS.length, icon: 'sotn_relic_25' },
+        {
+            id: 'vladRelics',
+            label: 'Relics of Vlad',
+            max: VLAD_RELICS.length,
+            icon: 'sotn_relic_25',
+            revealWhen: SECOND_CASTLE_OPEN,
+        },
         { id: 'spellsKnown', label: 'Spells Learned', max: 8 },
         { id: 'familiarLevel', label: 'Active Familiar Lv', max: 99 },
         { id: 'roomsExplored', label: 'Rooms Explored', max: 'roomsTotal' },
         { id: 'roomsTotal', label: 'Rooms to Explore' },
+        { id: 'roomsHere', label: 'Rooms Explored Here', max: 'roomsHereTotal' },
+        { id: 'roomsHereTotal', label: 'Rooms Here' },
         { id: 'mapCoveragePct', label: 'Castle Coverage (%)' },
         { id: 'bossesDefeated', label: 'Bosses Defeated' },
         { id: 'enemiesInRoom', label: 'Enemies in Room' },
         { id: 'kills', label: 'Total Kills' },
         { id: 'playtimeMs', label: 'Play Time', format: 'duration' },
     ],
-    flagSets: [],
+    flagSets: [SOTN_CASTLE_MAP_SET],
     counterRow: [
         { kind: 'count', counter: 'relicsFound', label: 'Relics' },
-        { kind: 'count', counter: 'secondCastleRelics', label: 'Inverted' },
-        { kind: 'count', counter: 'vladRelics', label: 'Vlad' },
+        /* the counter row draws whatever is read, revealWhen or not (sdk 0.6.0), so the second
+         * castle's counts stay in the Items cards, which honour it */
         { kind: 'count', counter: 'mapCoveragePct', label: 'Map %' },
         { kind: 'count', counter: 'hearts', label: 'Hearts' },
     ],
@@ -486,6 +510,7 @@ const catalogue: Catalogue = {
             title: 'Castle Exploration & Records',
             counters: [
                 'roomsExplored',
+                'roomsHere',
                 'mapCoveragePct',
                 'relicsFound',
                 'secondCastleRelics',
@@ -512,15 +537,16 @@ const catalogue: Catalogue = {
             kind: 'slotGrid',
             id: 'vlad_relics_grid',
             title: 'Relics of Vlad',
+            revealWhen: SECOND_CASTLE_OPEN,
             columns: 5,
-            slots: VLAD_RELICS.map(r => slotFor(r.id, r.locationId)),
+            slots: VLAD_RELICS.map(r => r.id),
         },
         {
             kind: 'slotGrid',
             id: 'movement_ability_relics_grid',
             title: 'Form, Movement & Ability Relics',
             columns: 6,
-            slots: MOVEMENT_AND_ABILITY_RELICS.map(r => slotFor(r.id, r.locationId)),
+            slots: MOVEMENT_AND_ABILITY_RELICS.map(r => r.id),
         },
         {
             kind: 'slotGrid',
@@ -534,7 +560,7 @@ const catalogue: Catalogue = {
             id: 'key_gear_grid',
             title: 'Progression Rings, Glasses & Alucard Heirlooms',
             columns: 5,
-            slots: SOTN_KEY_GEAR.map(g => slotFor(g.id, g.locationId)),
+            slots: SOTN_KEY_GEAR.map(g => g.id),
         },
     ],
     missions: SOTN_MILESTONES.map(milestoneToMission),
@@ -550,7 +576,7 @@ const catalogue: Catalogue = {
     ],
     collectibles,
     itemGuide,
-    walkthrough,
+    walkthrough: withStepReveals(WALKTHROUGH),
     reference: [
         {
             id: 'spells_commands',
@@ -601,7 +627,7 @@ const catalogue: Catalogue = {
                 {
                     /* the throne room's secret waits for the glasses (SOTN-02) */
                     id: 'gate_inverted_castle',
-                    title: 'The throne room',
+                    title: 'Holy Glasses in the Keep',
                     summary: 'Wear the Holy Glasses for the fight in Castle Keep’s throne room, and strike what they let you see instead of Richter: the castle has more to show you after.',
                     done: { flag: 'ta_14' },
                     needs: ['gear_holy_glasses'],
@@ -680,6 +706,12 @@ const catalogue: Catalogue = {
         { id: PIN_CATEGORIES.saves, label: 'Save Rooms', shownByDefault: true, icon: 'health' },
         { id: PIN_CATEGORIES.warps, label: 'Warp Rooms', shownByDefault: true, icon: 'switch' },
         { id: PIN_CATEGORIES.exits, label: 'Zone Exits', shownByDefault: true, icon: 'exit' },
+        {
+            id: PIN_CATEGORIES.unexplored,
+            label: 'Rooms Not Explored',
+            shownByDefault: false,
+            icon: 'secret',
+        },
     ],
 };
 
