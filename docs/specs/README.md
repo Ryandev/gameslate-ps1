@@ -13,3 +13,4 @@ to these games is here.
 |---|---|
 | `sources.md` | Which folders a map build is offered |
 | `skins.md` | Every game's theme, and whether icons come from the player's disc |
+| `facts.md` | Checklist rows and item details: Where, Needs and Reward apart |

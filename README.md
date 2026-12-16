@@ -11,7 +11,7 @@ yarn run check   # typecheck, lint:caps, tests (in the core's own sandbox), buil
 yarn check-and-commit -m "type(scope): description" <path>...
 ```
 
-Built against `@gameslate/sdk` ^0.5.0.
+Built against `@gameslate/sdk` ^0.5.16.
 
 Each game's registry entry (title, capabilities, location names, hints) is committed in
 `plugin/registry/games/<game-id>/` (generated from `node tools/registry-specs.ts`) and ships in the

@@ -7,6 +7,7 @@ import type {
     StatusStripView,
     Walkthrough,
 } from '@gameslate/sdk';
+import { specToChecklistFacts, specToGuideFacts } from '../entry-facts.js';
 import { psxTheme } from '../psx-theme.js';
 import { XG_GAME_ID } from './addresses.js';
 import {
@@ -44,7 +45,7 @@ const itemGuide: ReferenceEntry[] = [
             id: h.id,
             title: `${h.label} (${h.defaultGear})`,
             item: h.id,
-            where: h.where,
+            ...specToGuideFacts(h),
             uses: usesOf(h.summary),
             locationId: h.locationId,
         }),
@@ -54,7 +55,7 @@ const itemGuide: ReferenceEntry[] = [
             id: g.id,
             title: g.label,
             item: g.id,
-            where: g.where,
+            ...specToGuideFacts(g),
             uses: usesOf(g.summary),
             locationId: g.locationId,
         }),
@@ -64,7 +65,7 @@ const itemGuide: ReferenceEntry[] = [
             id: k.id,
             title: k.label,
             item: k.id,
-            where: k.where,
+            ...specToGuideFacts(k),
             uses: usesOf(k.summary),
             locationId: k.locationId,
         }),
@@ -74,7 +75,7 @@ const itemGuide: ReferenceEntry[] = [
             id: eq.id,
             title: eq.label,
             item: eq.id,
-            where: eq.where,
+            ...specToGuideFacts(eq),
             uses: usesOf(eq.summary),
             locationId: eq.locationId,
         }),
@@ -235,7 +236,8 @@ const collectibles: CollectibleSet[] = [
         counter: 'heroesRecruited',
         entries: XG_HEROES.map(h => ({
             id: h.id,
-            name: `${h.label} (${h.homeland})`,
+            name: h.label,
+            ...specToChecklistFacts(h),
             locationId: h.locationId,
             locationName: xgLocationName(h.locationId),
             collectedBy: { has: h.id },
@@ -249,7 +251,8 @@ const collectibles: CollectibleSet[] = [
         counter: 'gearsUnlocked',
         entries: XG_GEARS.map(g => ({
             id: g.id,
-            name: `${g.label} — ${g.where}`,
+            name: g.label,
+            ...specToChecklistFacts(g),
             locationId: g.locationId,
             locationName: xgLocationName(g.locationId),
             collectedBy: { has: g.id },
@@ -263,7 +266,8 @@ const collectibles: CollectibleSet[] = [
         counter: 'keyItemsHeld',
         entries: XG_KEY_ITEMS.map(k => ({
             id: k.id,
-            name: `${k.label} — ${k.where}`,
+            name: k.label,
+            ...specToChecklistFacts(k),
             locationId: k.locationId,
             locationName: xgLocationName(k.locationId),
             collectedBy: { has: k.id },
@@ -277,7 +281,8 @@ const collectibles: CollectibleSet[] = [
         counter: 'rareEquipHeld',
         entries: XG_RARE_EQUIP.map(eq => ({
             id: eq.id,
-            name: `${eq.label} — ${eq.where}`,
+            name: eq.label,
+            ...specToChecklistFacts(eq),
             locationId: eq.locationId,
             locationName: xgLocationName(eq.locationId),
             collectedBy: { has: eq.id },

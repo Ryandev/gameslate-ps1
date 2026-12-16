@@ -3,7 +3,9 @@
  * Familiars, and Time Attack Boss / Story Milestones for Castlevania: Symphony of the Night.
  */
 
-export interface SotnRelicSpec {
+import type { EntryFactSpec } from '../entry-facts.js';
+
+export interface SotnRelicSpec extends EntryFactSpec {
     readonly relicIndex: number;
     readonly id: string;
     readonly label: string;
@@ -15,8 +17,6 @@ export interface SotnRelicSpec {
     readonly locationId: string;
     /** Fallback 64x64 Castle grid cell `(tileX, tileY)` when obtained via shop/boss rather than static orb. */
     readonly summary: string;
-    readonly where: string;
-    readonly needs?: readonly string[];
 }
 
 export const SOTN_RELICS: readonly SotnRelicSpec[] = [
@@ -206,7 +206,7 @@ export const SOTN_RELICS: readonly SotnRelicSpec[] = [
         group: 'movement',
         locationId: 'castle-keep',
         summary: 'Grants a mid-air double jump, opening high ledges throughout the early castle.',
-        where: 'Castle Keep, inside the lower keep tower reachable via Royal Chapel after buying Jewel of Open.',
+        where: 'Castle Keep, inside the lower keep tower reachable via Royal Chapel.',
         needs: ['relic_jewel_of_open'],
     },
     {
@@ -273,8 +273,8 @@ export const SOTN_RELICS: readonly SotnRelicSpec[] = [
         group: 'familiar',
         locationId: 'alchemy-laboratory',
         summary: 'Summons the Bat Familiar, which swoops at nearby foes and flocks around you while in Bat form.',
-        where: 'Alchemy Laboratory, high ledge past Slogra and Gaibon (reachable with Leap Stone or Bat).',
-        needs: ['relic_leap_stone'],
+        where: 'Alchemy Laboratory, high ledge past Slogra and Gaibon.',
+        needsText: 'Leap Stone or Bat',
     },
     {
         relicIndex: 19,
@@ -301,8 +301,8 @@ export const SOTN_RELICS: readonly SotnRelicSpec[] = [
         group: 'familiar',
         locationId: 'long-library',
         summary: 'Summons the Faerie Familiar, who automatically uses restorative potions/hammers and points out breakable walls.',
-        where: 'Long Library, upper bookcase jump requiring Leap Stone or Gravity Boots.',
-        needs: ['relic_leap_stone'],
+        where: 'Long Library, upper bookcase jump.',
+        needsText: 'Leap Stone or Gravity Boots',
     },
     {
         relicIndex: 21,
@@ -507,7 +507,7 @@ export const SOTN_SUBWEAPONS: readonly SotnSubWeaponSpec[] = [
     },
 ];
 
-export interface SotnKeyGearSpec {
+export interface SotnKeyGearSpec extends EntryFactSpec {
     readonly id: string;
     readonly label: string;
     readonly short: string;
@@ -518,7 +518,6 @@ export interface SotnKeyGearSpec {
     readonly draIconIndex: number;
     readonly draPaletteIndex: number;
     readonly summary: string;
-    readonly where: string;
 }
 
 export const SOTN_KEY_GEAR: readonly SotnKeyGearSpec[] = [
@@ -544,7 +543,9 @@ export const SOTN_KEY_GEAR: readonly SotnKeyGearSpec[] = [
         draIconIndex: 238,
         draPaletteIndex: 238,
         summary: 'Completes the Gold Ring’s clock-chamber clue; wear both rings together in Marble Gallery’s clock room to open Castle Center.',
-        where: 'Royal Chapel, beyond the dark spike corridor at the top-left of the bell towers (use Spike Breaker + Echo of Bat or Mist).',
+        where: 'Royal Chapel, beyond the dark spike corridor at the top-left of the bell towers.',
+        needs: ['gear_spike_breaker'],
+        needsText: 'Echo of Bat or Mist',
     },
     {
         id: 'gear_holy_glasses',
@@ -557,6 +558,7 @@ export const SOTN_KEY_GEAR: readonly SotnKeyGearSpec[] = [
         draPaletteIndex: 167,
         summary: 'Reveals the green mind-control orb floating above Richter Belmont in Castle Keep so you can shatter it instead of killing him.',
         where: 'Castle Center, given by Maria after equipping Gold Ring and Silver Ring in the Marble Gallery clock chamber.',
+        needs: ['gear_gold_ring', 'gear_silver_ring'],
     },
     {
         id: 'gear_spike_breaker',
@@ -568,7 +570,8 @@ export const SOTN_KEY_GEAR: readonly SotnKeyGearSpec[] = [
         draIconIndex: 198,
         draPaletteIndex: 198,
         summary: 'Heavy armor that shatters floor and ceiling spikes on contact, opening the Royal Chapel spike hall to the Silver Ring.',
-        where: 'Catacombs, at the far eastern end beyond the pitch-black spike maze (navigate using Echo of Bat).',
+        where: 'Catacombs, at the far eastern end beyond the pitch-black spike maze.',
+        needs: ['relic_echo_of_bat'],
     },
     {
         id: 'gear_alucard_sword',

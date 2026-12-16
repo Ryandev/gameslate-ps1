@@ -7,6 +7,7 @@ import type {
     StatusStripView,
     Walkthrough,
 } from '@gameslate/sdk';
+import { specToChecklistFacts, specToGuideFacts } from '../entry-facts.js';
 import { psxTheme } from '../psx-theme.js';
 import { FFT_GAME_ID } from './addresses.js';
 import {
@@ -32,7 +33,7 @@ const itemGuide: ReferenceEntry[] = [
             id: s.id,
             title: s.label,
             item: s.id,
-            where: s.where,
+            ...specToGuideFacts(s),
             uses: usesOf(s.summary),
             ...(s.locationId
                 ? { pinId: `wld_${s.locationId}`, locationId: FFT_WORLD_MAP_LOCATION_ID }
@@ -44,7 +45,7 @@ const itemGuide: ReferenceEntry[] = [
             id: d.id,
             title: d.label,
             item: d.id,
-            where: d.where,
+            ...specToGuideFacts(d),
             uses: usesOf(d.summary),
             ...(d.locationId
                 ? { pinId: `wld_${d.locationId}`, locationId: FFT_WORLD_MAP_LOCATION_ID }
@@ -56,7 +57,7 @@ const itemGuide: ReferenceEntry[] = [
             id: a.id,
             title: a.label,
             item: a.id,
-            where: a.where,
+            ...specToGuideFacts(a),
             uses: usesOf(a.summary),
         }),
     ),
@@ -188,7 +189,8 @@ const collectibles: CollectibleSet[] = [
         counter: 'zodiacStones',
         entries: FFT_ZODIAC_STONES.map(s => ({
             id: s.id,
-            name: `${s.label} — ${s.where}`,
+            name: s.label,
+            ...specToChecklistFacts(s),
             ...(s.locationId
                 ? {
                       locationId: FFT_WORLD_MAP_LOCATION_ID,
@@ -207,7 +209,8 @@ const collectibles: CollectibleSet[] = [
         counter: 'scripturesAndNovels',
         entries: FFT_SCRIPTURES_AND_NOVELS.map(d => ({
             id: d.id,
-            name: `${d.label} — ${d.where}`,
+            name: d.label,
+            ...specToChecklistFacts(d),
             collectedBy: { has: d.id },
         })),
     },
@@ -218,7 +221,8 @@ const collectibles: CollectibleSet[] = [
         icon: 'fft_item_35',
         entries: FFT_LEGENDARY_ARMS.map(a => ({
             id: a.id,
-            name: `${a.label} — ${a.where}`,
+            name: a.label,
+            ...specToChecklistFacts(a),
             collectedBy: { has: a.id },
         })),
     },

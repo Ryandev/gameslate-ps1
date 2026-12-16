@@ -4,7 +4,9 @@
  * Side-Quest Milestones for Final Fantasy Tactics (`SCUS-94221`).
  */
 
-export interface FftTreasureSpec {
+import type { EntryFactSpec } from '../entry-facts.js';
+
+export interface FftTreasureSpec extends EntryFactSpec {
     /** Index `0..46` in `SCRIPT_VAR_TREASURE_FIRST` (`0x80057970 + ((t + 1) >> 3)`, `1 << ((t + 1) & 7)`). */
     readonly treasureIndex: number;
     readonly id: string;
@@ -15,7 +17,6 @@ export interface FftTreasureSpec {
     readonly wldpicSectorOffset: number;
     readonly group: 'zodiac' | 'scripture';
     readonly summary: string;
-    readonly where: string;
     readonly locationId?: string;
 }
 
@@ -173,7 +174,8 @@ export const FFT_ZODIAC_STONES: readonly FftTreasureSpec[] = [
         wldpicSectorOffset: 353,
         group: 'zodiac',
         summary: 'Forbidden thirteenth Zodiac Stone guarded by Elidibs at the bottom floor ("END") of Deep Dungeon.',
-        where: 'Deep Dungeon Floor 10 ("end", Chapter 4), dropped upon defeating Elidibs (also learn Zodiac summon there).',
+        where: 'Deep Dungeon Floor 10 ("end", Chapter 4), dropped upon defeating Elidibs.',
+        reward: 'The Zodiac summon can be learned in the same fight.',
         locationId: 'deep-dungeon',
     },
 ];
@@ -237,14 +239,13 @@ export const FFT_SCRIPTURES_AND_NOVELS: readonly FftTreasureSpec[] = [
     },
 ];
 
-export interface FftKeyItemSpec {
+export interface FftKeyItemSpec extends EntryFactSpec {
     readonly itemId: number;
     readonly id: string;
     readonly label: string;
     readonly short: string;
     readonly iconId: string;
     readonly summary: string;
-    readonly where: string;
 }
 
 export const FFT_LEGENDARY_ARMS: readonly FftKeyItemSpec[] = [

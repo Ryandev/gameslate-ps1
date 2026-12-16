@@ -7,6 +7,7 @@ import type {
     StatusStripView,
     Walkthrough,
 } from '@gameslate/sdk';
+import { specToChecklistFacts, specToGuideFacts } from '../entry-facts.js';
 import { psxTheme } from '../psx-theme.js';
 import { CT_GAME_ID } from './addresses.js';
 import {
@@ -41,7 +42,7 @@ const itemGuide: ReferenceEntry[] = [
             id: ch.id,
             title: `${ch.label} (${ch.era} · ${ch.element})`,
             item: ch.id,
-            where: ch.where,
+            ...specToGuideFacts(ch),
             uses: usesOf(ch.summary),
             locationId: ch.locationId,
         }),
@@ -51,7 +52,7 @@ const itemGuide: ReferenceEntry[] = [
             id: k.id,
             title: k.label,
             item: k.id,
-            where: k.where,
+            ...specToGuideFacts(k),
             uses: usesOf(k.summary),
             ...(k.locationId ? { locationId: k.locationId } : {}),
         }),
@@ -61,7 +62,7 @@ const itemGuide: ReferenceEntry[] = [
             id: r.id,
             title: r.label,
             item: r.id,
-            where: r.where,
+            ...specToGuideFacts(r),
             uses: usesOf(r.summary),
             ...(r.locationId ? { locationId: r.locationId } : {}),
         }),
@@ -207,7 +208,8 @@ const collectibles: CollectibleSet[] = [
         counter: 'recruitedCount',
         entries: CT_CHARACTERS.map(ch => ({
             id: ch.id,
-            name: `${ch.label} (${ch.era})`,
+            name: ch.label,
+            ...specToChecklistFacts(ch),
             locationId: ch.locationId,
             locationName: ctLocationName(ch.locationId),
             collectedBy: { has: ch.id },
@@ -221,7 +223,8 @@ const collectibles: CollectibleSet[] = [
         counter: 'keyItemsHeld',
         entries: CT_KEY_ITEMS.map(k => ({
             id: k.id,
-            name: `${k.label} — ${k.where}`,
+            name: k.label,
+            ...specToChecklistFacts(k),
             ...(k.locationId
                 ? { locationId: k.locationId, locationName: ctLocationName(k.locationId) }
                 : {}),
@@ -236,7 +239,8 @@ const collectibles: CollectibleSet[] = [
         counter: 'rocksHeld',
         entries: CT_ELEMENTAL_ROCKS.map(r => ({
             id: r.id,
-            name: `${r.label} — ${r.where}`,
+            name: r.label,
+            ...specToChecklistFacts(r),
             ...(r.locationId
                 ? { locationId: r.locationId, locationName: ctLocationName(r.locationId) }
                 : {}),
@@ -427,32 +431,39 @@ const catalogue: Catalogue = {
                 {
                     id: 'tech_dark_eternal',
                     title: 'Black Rock — Dark Eternal (Marle + Lucca + Magus)',
+                    needs: ['rock_black'],
+                    needsText: 'Ice 2, Fire 2, and Dark Matter learned',
                     summary:
-                        'Requires Ice 2, Fire 2, and Dark Matter learned; equip Black Rock on any of the three casters for massive room-wide Shadow damage.',
+                        'Equip Black Rock on any of the three casters for massive room-wide Shadow damage.',
                 },
                 {
                     id: 'tech_omega_flare',
                     title: 'Blue Rock — Omega Flare (Lucca + Robo + Magus)',
-                    summary:
-                        'Requires Flare, Laser Spin, and Dark Bomb; focuses an overwhelming laser-flare beam onto a single boss.',
+                    needs: ['rock_blue'],
+                    needsText: 'Flare, Laser Spin, and Dark Bomb',
+                    summary: 'Focuses an overwhelming laser-flare beam onto a single boss.',
                 },
                 {
                     id: 'tech_spin_strike',
                     title: 'SilverRock — Spin Strike (Robo + Frog + Ayla)',
-                    summary:
-                        'Requires Robo Tackle, Leap Slash, and Dino Tail; devastating single-target physical dive.',
+                    needs: ['rock_silver'],
+                    needsText: 'Robo Tackle, Leap Slash, and Dino Tail',
+                    summary: 'Devastating single-target physical dive.',
                 },
                 {
                     id: 'tech_poyozo_dance',
                     title: 'White Rock — Poyozo Dance (Marle + Lucca + Ayla)',
-                    summary:
-                        'Requires Provoke, Hypno Wave, and Tail Spin; inflicts heavy magic damage plus Chaos confusion on all foes.',
+                    needs: ['rock_white'],
+                    needsText: 'Provoke, Hypno Wave, and Tail Spin',
+                    summary: 'Inflicts heavy magic damage plus Chaos confusion on all foes.',
                 },
                 {
                     id: 'tech_grand_dream',
                     title: 'Gold Rock — Grand Dream (Marle + Robo + Frog)',
+                    needs: ['rock_gold'],
+                    needsText: 'Arise, Cure Beam, and Frog Squash',
                     summary:
-                        'Requires Arise, Cure Beam, and Frog Squash; Frog’s ultimate attack whose power scales higher the lower Frog’s current HP is.',
+                        'Frog’s ultimate attack whose power scales higher the lower Frog’s current HP is.',
                 },
             ],
         },

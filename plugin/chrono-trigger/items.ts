@@ -7,7 +7,9 @@
  * retail US PlayStation binary (`GAME1/K_NEW3.BIN`, `GAME2/MC_WRITE.BIN`, `ROM.BIN`).
  */
 
-export interface CtCharacterSpec {
+import type { EntryFactSpec } from '../entry-facts.js';
+
+export interface CtCharacterSpec extends EntryFactSpec {
     readonly id: string;
     readonly charIndex: number; // 0..6
     readonly recruitMask: number; // MSB-first in 0x800209AF: 0x80 >> charIndex
@@ -15,17 +17,15 @@ export interface CtCharacterSpec {
     readonly era: string;
     readonly element: string;
     readonly iconId: string;
-    readonly where: string;
     readonly summary: string;
     readonly locationId: string;
 }
 
-export interface CtKeyItemSpec {
+export interface CtKeyItemSpec extends EntryFactSpec {
     readonly id: string;
     readonly itemId: number; // GAME1/K_NEW3.BIN @ 0x12400 + itemId * 11
     readonly label: string;
     readonly iconId: string;
-    readonly where: string;
     readonly summary: string;
     readonly locationId?: string;
 }
@@ -186,7 +186,8 @@ export const CT_KEY_ITEMS: readonly CtKeyItemSpec[] = [
         itemId: 0x51,
         label: 'Bent Hilt',
         iconId: 'ct_icon_broadsword',
-        where: "Kept inside Frog's chest in Cursed Woods after receiving the Hero Medal from Tata",
+        where: "Kept inside Frog's chest in Cursed Woods",
+        needs: ['item_hero_medal'],
         summary: 'Hilt half of the broken Masamune, inscribed with Melchior’s name.',
         locationId: 'cursed-woods',
     },
@@ -240,7 +241,8 @@ export const CT_KEY_ITEMS: readonly CtKeyItemSpec[] = [
         itemId: 0xe0,
         label: 'Ruby Knife',
         iconId: 'ct_icon_katana',
-        where: 'Crafted by Melchior on the Mountain of Woe / Terra Cave from the Dreamstone (12,000 B.C.)',
+        where: 'Crafted by Melchior on the Mountain of Woe / Terra Cave (12,000 B.C.)',
+        needs: ['item_dreamstone'],
         summary: 'Dreamstone dagger capable of disrupting the Mammon Machine inside the Ocean Palace, transforming into the Masamune across time.',
         locationId: 'ocean-palace',
     },
@@ -277,6 +279,7 @@ export const CT_KEY_ITEMS: readonly CtKeyItemSpec[] = [
         label: 'Sun Stone',
         iconId: 'ct_icon_star',
         where: 'Sun Keep (2300 A.D.) after returning the stolen Moon Stone from Porre Mayor’s Manor (1000 A.D.)',
+        needs: ['item_moon_stone'],
         summary: 'Fully charged stone of pure sunlight; Lucca crafts the Wondershot & Sun Shades while Melchior forges Crono’s Rainbow.',
         locationId: 'sun-palace',
     },
@@ -285,7 +288,9 @@ export const CT_KEY_ITEMS: readonly CtKeyItemSpec[] = [
         itemId: 0x55,
         label: 'Rainbow',
         iconId: 'ct_icon_katana',
-        where: 'Forged by Melchior in Guardia Castle Basement (1000 A.D.) from the Rainbow Shell + Sun Stone',
+        where: 'Forged by Melchior in Guardia Castle Basement (1000 A.D.)',
+        needs: ['item_sun_stone'],
+        needsText: 'The Rainbow Shell',
         summary: 'Crono’s ultimate high-critical katana.',
         locationId: 'guardia-castle-1000',
     },
@@ -303,7 +308,8 @@ export const CT_KEY_ITEMS: readonly CtKeyItemSpec[] = [
         itemId: 0xd5,
         label: 'Bike Key',
         iconId: 'ct_icon_consumable',
-        where: 'Given by Doan at Arris Dome after delivering the Seed (2300 A.D.)',
+        where: 'Given by Doan at Arris Dome (2300 A.D.)',
+        needs: ['item_seed'],
         summary: 'Ignites the Jetbike in Lab 32 to race Johnny across the ruined highway to Proto Dome.',
         locationId: 'lab32-proto-dome',
     },

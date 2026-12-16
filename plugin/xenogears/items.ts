@@ -11,7 +11,9 @@
  * - 6 Major Side Quests
  */
 
-export interface XgHeroSpec {
+import type { EntryFactSpec } from '../entry-facts.js';
+
+export interface XgHeroSpec extends EntryFactSpec {
     readonly id: string;
     readonly label: string;
     readonly slots: readonly number[];
@@ -19,7 +21,6 @@ export interface XgHeroSpec {
     readonly homeland: string;
     readonly defaultGear: string;
     readonly locationId: string;
-    readonly where: string;
     readonly summary: string;
 }
 
@@ -134,7 +135,7 @@ export const XG_HEROES: readonly XgHeroSpec[] = [
     },
 ];
 
-export interface XgGearSpec {
+export interface XgGearSpec extends EntryFactSpec {
     readonly id: string;
     readonly label: string;
     readonly gearSlots: readonly number[];
@@ -143,7 +144,6 @@ export interface XgGearSpec {
     readonly impliedByGearSlots?: readonly number[];
     readonly iconId: string;
     readonly locationId: string;
-    readonly where: string;
     readonly summary: string;
 }
 
@@ -322,12 +322,11 @@ export const XG_GEARS: readonly XgGearSpec[] = [
     },
 ];
 
-export interface XgKeyItemSpec {
+export interface XgKeyItemSpec extends EntryFactSpec {
     readonly id: string;
     readonly itemCode: number; // `0x4C..0x6C` in `sGameState` itemIds (`0x8006F65A`)
     readonly label: string;
     readonly locationId: string;
-    readonly where: string;
     readonly summary: string;
 }
 
@@ -604,13 +603,12 @@ export const XG_KEY_ITEMS: readonly XgKeyItemSpec[] = [
     },
 ];
 
-export interface XgRareEquipSpec {
+export interface XgRareEquipSpec extends EntryFactSpec {
     readonly id: string;
     readonly kind: 'char_acc' | 'gear_part';
     readonly code: number;
     readonly label: string;
     readonly locationId: string;
-    readonly where: string;
     readonly summary: string;
 }
 
@@ -687,6 +685,7 @@ export const XG_RARE_EQUIP: readonly XgRareEquipSpec[] = [
         label: 'Mermaid Ring',
         locationId: 'thames-aquvy',
         where: 'Reward from the Mermaid Tear / Aquvy trade quest.',
+        needs: ['key_mermaid_tear'],
         summary: 'Provides elite water/Ether defense and agility.',
     },
     {

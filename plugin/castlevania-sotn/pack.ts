@@ -7,6 +7,7 @@ import type {
     StatusStripView,
     Walkthrough,
 } from '@gameslate/sdk';
+import { specToChecklistFacts, specToGuideFacts } from '../entry-facts.js';
 import { psxTheme } from '../psx-theme.js';
 import { SOTN_GAME_ID } from './addresses.js';
 import {
@@ -42,11 +43,10 @@ const itemGuide: ReferenceEntry[] = [
             id: r.id,
             title: r.label,
             item: r.id,
-            where: r.where,
+            ...specToGuideFacts(r),
             uses: usesOf(r.summary),
             ...(hasStaticOrbPin(r) ? { pinId: `pin_${r.id}` } : {}),
             locationId: r.locationId,
-            ...(r.needs ? { needs: [...r.needs] } : {}),
         }),
     ),
     ...SOTN_KEY_GEAR.map(
@@ -54,7 +54,7 @@ const itemGuide: ReferenceEntry[] = [
             id: g.id,
             title: g.label,
             item: g.id,
-            where: g.where,
+            ...specToGuideFacts(g),
             uses: usesOf(g.summary),
         }),
     ),
@@ -285,7 +285,8 @@ const collectibles: CollectibleSet[] = [
         counter: 'relicsFound',
         entries: OBTAINABLE_RELICS.map(r => ({
             id: r.id,
-            name: `${r.label} — ${r.where}`,
+            name: r.label,
+            ...specToChecklistFacts(r),
             locationId: r.locationId,
             locationName: sotnLocationName(r.locationId),
             ...(hasStaticOrbPin(r) ? { pinId: `pin_${r.id}` } : {}),
@@ -300,7 +301,8 @@ const collectibles: CollectibleSet[] = [
         counter: 'vladRelics',
         entries: VLAD_RELICS.map(r => ({
             id: `vlad_${r.id}`,
-            name: `${r.label} — ${r.where}`,
+            name: r.label,
+            ...specToChecklistFacts(r),
             locationId: r.locationId,
             locationName: sotnLocationName(r.locationId),
             collectedBy: { has: r.id },
