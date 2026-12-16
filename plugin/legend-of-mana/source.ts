@@ -300,7 +300,7 @@ export function lomState(
         artifactsInBag,
         landsPlaced,
         ...(tracked.has('events') ? { eventsCompleted, eventsActive, eventsFailed } : {}),
-        cactusDiaries: raw.cactusDiaries,
+        ...(tracked.has('diaries') ? { cactusDiaries: raw.cactusDiaries } : {}),
         techniquesLearned: raw.techniquesLearned,
         abilitiesLearned: raw.abilitiesLearned,
         corralPets: raw.corralPets,

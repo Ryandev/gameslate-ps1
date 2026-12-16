@@ -563,7 +563,7 @@ describe('Legend of Mana evidence groups (HONEST-01, HONEST-02)', () => {
         enemies: state.enemies !== undefined,
     });
 
-    it('HONEST-02: ships no lead group on: the Events, the companions and the combat are left out, never false or 0', () => {
+    it('HONEST-02: ships no lead group on: the Events, the companions, the combat and the Cactus Diaries are left out, never false or 0', () => {
         expect([...LOM_TRACKED]).toEqual([]);
         const shipped = mustState(seededBattle(), 1, LOM_TRACKED);
         for (const id of [
@@ -575,6 +575,7 @@ describe('Legend of Mana evidence groups (HONEST-01, HONEST-02)', () => {
             'companionMaxHp',
             'enemyHp',
             'enemiesInRoom',
+            'cactusDiaries',
         ])
             expect(shipped.counters?.[id], id).toBeUndefined();
         for (const flag of ['event_done_00', 'event_active_01', 'hasGuest', 'hasCompanion', 'inBattle'])
@@ -595,6 +596,7 @@ describe('Legend of Mana evidence groups (HONEST-01, HONEST-02)', () => {
             },
         ],
         ['combat', { counters: ['enemiesInRoom', 'enemyHp', 'enemyMaxHp'], flags: ['inBattle'], enemies: true }],
+        ['diaries', { counters: ['cactusDiaries'] }],
     ])('HONEST-02: %s alone adds only its own values', (group, added) => {
         const base = valuesOf(mustState(seededBattle(), 1, new Set()));
         const alone = valuesOf(mustState(seededBattle(), 1, new Set([group])));
@@ -615,6 +617,19 @@ describe('Legend of Mana evidence groups (HONEST-01, HONEST-02)', () => {
         const readme = readReadme(new URL('./README.md', import.meta.url));
         expect(caveatAbout(readme, 'Lands Placed')).toMatch(/\(untested\)/);
     });
+
+    /* Shipped on, the decomp naming each read (a SavedGameLayout or FieldObjectState field and
+     * the code that sets it), but no run's screen has shown one change */
+    it.each(['techniquesLearned', 'abilitiesLearned', 'corralPets', 'ownedGolems', 'enemiesDefeated', 'stGauge'])(
+        "HONEST-01: %s ships in the shipped state, with an (untested) Caveats line under its own label",
+        id => {
+            expect(mustState(seededBattle(), 1, LOM_TRACKED).counters?.[id], id).toBeTypeOf('number');
+            const label = lomPack.catalogue.counters.find(c => c.id === id)?.label;
+            if (label === undefined) throw new Error(`no counter ${id} in the catalogue`);
+            const readme = readReadme(new URL('./README.md', import.meta.url));
+            expect(caveatAbout(readme, label)).toMatch(/\(untested\)/);
+        },
+    );
 });
 
 describe('Legend of Mana pictures and names', () => {

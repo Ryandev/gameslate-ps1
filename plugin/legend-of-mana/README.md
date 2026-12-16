@@ -69,7 +69,7 @@ panels:
 
 ## Vitals, Inventory, Missions & Reference
 
-- **Vitals & Counters**: Hero live HP/maxHP (`FieldObjectState` live override in `FIELD.BIN`), Level (`1..99`), EXP, Special Technique (ST) gauge (`0..100%`), equipped Weapon Power, all 8 core stats (`Power`, `Skill`, `Defense`, `Magic`, `Constitution`, `Spirit`, `Charm`, `Luck`), active Story Partner and Pet/Golem companion HP/maxHP/Level, target combat enemy HP/maxHP, Lucre (`0x80043004`), learned Weapon Techniques & Abilities, Monster Corral pets (`0..5`), Workshop golems (`0..3`), Cactus Diaries (`0..70`), and play time (`0x80043008`).
+- **Vitals & Counters**: Hero live HP/maxHP (`FieldObjectState` live override in `FIELD.BIN`), Level (`1..99`), EXP, Special Technique (ST) gauge (`0..100%`), equipped Weapon Power, all 8 core stats (`Power`, `Skill`, `Defense`, `Magic`, `Constitution`, `Spirit`, `Charm`, `Luck`), active Story Partner and Pet/Golem companion HP/maxHP/Level, target combat enemy HP/maxHP, Lucre (`0x80043004`), learned Weapon Techniques & Abilities, Monster Corral pets (`0..5`), Workshop golems (`0..3`), total enemies defeated, and play time (`0x80043008`). The ST gauge, techniques, abilities, pets, golems and enemies defeated are untested ([Caveats](#caveats)); the partner, the pet or golem, the target's HP and the Cactus Diaries are not tracked yet ([Untracked](#untracked)).
 - **Artifacts**: All 26 Land Make Artifacts tracked via `g_saved_game.layout.lands[0..33]` (`0x800432C8`, handling *Lucemia*'s cleared slot `33` and *The Underworld* / *The Flames* slot `23`), distinguishing unplaced Artifacts in the bag (`artifactsInBag`) from placed Lands (`landsPlaced`).
 - **Events (68 Quests)**: All 68 Teardrop Crystal quests tracked via the 4-bit nibble array `words[8..23]` (`0x800430DC`), reporting active (`2..7`), missed/failed (`8..14`), and completed (`15`) quests.
 - **Reference & AI**: Land Make & 8 Mana Spirits guide, Fa'Diel Lands & Artifacts directory, status strip with low-HP warning tone, live state facts (including unplaced Artifacts in bag and placed Lands), and contextual prompt chips.
@@ -79,12 +79,19 @@ panels:
 What ships with a known gap, a line each. [Limitations](#limitations) has the detail.
 
 - **Lands Placed past the first (untested):** the count reads each Land's placed bit in the save; a run saw it step from 0 to 1 with the Mailbox, but no run has placed a second Artifact, nor the Brooch of Love or the Trembling Spoon, whose Lands share save slots with others.
+- **ST Gauge (%) (untested):** the hero's `FieldObjectState.technique_gauge` (object 0, `0xFF` full, `FIELD_TECHNIQUE_GAUGE_FULL`, raised by hits in `field_action_setup.c`), shown as a percentage; no run has been in a battle, so no screen has shown it fill.
+- **Weapon Techniques (untested):** counts the set bits in the low 24 bits of each of the 11 `SavedGameLayout.technique_bits` words (`FIELD_TECHNIQUES_PER_WEAPON`); no run has learned one.
+- **Abilities Learned (untested):** counts the 88 bits of `SavedGameLayout.ability_bits` (`FIELD_ABILITY_COUNT`); no run has learned one.
+- **Monster Corral Pets (untested):** counts the in-use records of `SavedGameLayout.pets` (a nonzero first name byte, as the decomp says), so an egg and the pet in the party count too; no run has hatched one.
+- **Workshop Golems (untested):** the low nibble of `SavedGameLayout.golem_count` (`GOLEM_COUNT_MASK`, stepped by the golem menu code); no run has built one.
+- **Total Enemies Defeated (untested):** `SavedGameLayout.enemies_defeated`, a field the decomp names and documents but whose writer isn't decompiled yet; no run has fought.
 
 ## Limitations
 
 - **Not tracked:** loose crafting materials, produce, seeds, and unequipped gear in the 100-slot equipment bag are not listed individually in the Inventory slot grid (the grid tracks all 26 Land Make Artifacts).
 - **Not tracked:** static room treasure chest pins do not auto-hide after opening because chest persistence is stored inside per-scene dynamic script variables rather than a single global chest bitfield.
 - **Not tracked:** the 68 Events (done, active and missed, so the Missions tab and the Events counts), the partner and the pet or golem, and battles (the battle flag, the monster dots and the target's HP) are left out of the state until a run shows them, so the app shows them as not tracked, never as missing ([Untracked](#untracked)).
+- **Not tracked:** the Cactus Diaries count: which encyclopedia entries are diaries is the disc's ZUKAN display order, which the pack hasn't read ([Untracked](#untracked)).
 - **Not tracked:** the eight Mana Spirits have pictures on Reference but no read, so each reads as not tracked.
 - **Not supported:** Japanese (`SLPS-02170`) release.
 
@@ -115,6 +122,7 @@ What ships with a known gap, a line each. [Limitations](#limitations) has the de
 | `events` | the `event_done_*` and `event_active_*` flags (so the Events in Missions), `eventsCompleted`, `eventsActive`, `eventsFailed` | The stages are nibbles of the save's generic `words` array: which nibble is which Event, and which values mean active, missed or done, is the pack's reading, and no run has started an Event | An Event (Domina's first) started and finished across three snapshots, its nibble stepping, against the Cactus Diary |
 | `companions` | `guestHp`, `guestMaxHp`, `guestLevel`, `companionHp`, `companionMaxHp`, `companionLevel`, `hasGuest`, `hasCompanion` | Party slots 1 and 2 share the hero's record layout, but which holds the partner and which the pet or golem was never seen | A partner joining (Niccolo, Elazul) and a pet hatched, each shown on the Status screen |
 | `combat` | `inBattle`, the monster dots, `enemiesInRoom`, `enemyHp`, `enemyMaxHp` | Which actors count as live monsters rests on object-state bits whose meaning is the pack's reading; no battle in the runs | A battle (Luon Highway's) across three snapshots, a monster's HP falling |
+| `diaries` | `cactusDiaries` | The decomp names the bits (ZUKAN's Cactus Diaries, entries 640 to 739 at encyclopedia bit 200 on), but which entries are diaries is the disc's display-order table, not in its source; the 70 ids counted (the Event ids less eight) are the pack's reading | Li'l Cactus writing an Event into the diary across three snapshots, the count stepping, against the encyclopedia's Cactus Diaries list; or the ids read from ZUKAN.BIN's display order at extraction |
 
 **What a PC run would settle:**
 - **Real-time combat HP & monster map dots**: enter Mekiv Caverns or Luon Highway on the PC, take a hit and strike a Rabite/boss, and confirm Hero live HP (`0x80105AE4`), ST gauge, and enemy map dots/HP update in real time.

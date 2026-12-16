@@ -16,6 +16,11 @@ export const LOM_EVIDENCE_GROUPS = [
     /* Battle: the battle flag, the combat dots and the target's HP, picked by object-state bits
      * whose meaning is the pack's reading; no battle in the runs */
     'combat',
+    /* The Cactus Diaries count: the decomp names the bits (encyclopedia entries 640 to 739 at bit
+     * 200 on, `ZUKAN_CACTUS_DIARY_BIT`), but which of those entries are diaries is the disc's ZUKAN
+     * display order, not in its source; the 70 ids counted are the pack's reading (the Event ids
+     * less eight) */
+    'diaries',
 ] as const;
 
 export type LomEvidenceGroup = (typeof LOM_EVIDENCE_GROUPS)[number];
