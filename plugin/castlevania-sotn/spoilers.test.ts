@@ -1,7 +1,10 @@
+import fs from 'node:fs';
 import {
     createEvaluationContext,
     evaluate,
+    filterHintGraph,
     getActiveChips,
+    HintGraphSchema,
     isMissionAvailable,
     type Condition,
     type GameState,
@@ -49,6 +52,11 @@ const mentionsSecondCastle = (c: Condition | undefined): boolean =>
     c !== undefined && JSON.stringify(c).includes(JSON.stringify(SECOND_CASTLE_OPEN));
 
 const { catalogue } = sotnPack;
+const HINTS = HintGraphSchema.parse(
+    JSON.parse(
+        fs.readFileSync(new URL('../registry/games/castlevania-sotn/hints.json', import.meta.url), 'utf8'),
+    ),
+);
 const GATED_COUNTERS: ReadonlySet<string> = new Set(['secondCastleRelics', 'vladRelics']);
 const label = (where: string) => (t: string): [string, string] => [where, t];
 const itemLabel = (id: string) => catalogue.items.find(i => i.id === id)?.label ?? id;
@@ -91,6 +99,7 @@ export const SHOWN: readonly [string, string][] = [
     ...(catalogue.chips ?? [])
         .filter(c => !mentionsSecondCastle(c.when))
         .flatMap(c => [label(`chip ${c.id}`)(c.label), label(`chip ${c.id}`)(c.prompt)]),
+    ...HINTS.hints.flatMap(h => Object.values(h.tiers).map(label(`hint ${h.id}`))),
 ];
 
 describe('SOTN-02: always-shown text names no twist', () => {
@@ -226,4 +235,31 @@ describe('SOTN-05: a gentle word before the throne room', () => {
         const step = catalogue.walkthrough?.chapters.flatMap(c => c.steps).find(s => s.done && JSON.stringify(s.done).includes('ta_14'));
         expect(step?.title).toBe('The Keep’s throne room');
     });
+});
+
+describe('SOTN-11: tiered hints for the classic stuck points', () => {
+    const known = new Set([...catalogue.items.map(i => i.id), ...Object.keys(UNSET)]);
+    it('each hint names only items and flags the pack knows', () => {
+        expect(HINTS.gameId).toBe(sotnPack.id);
+        expect(HINTS.hints.length).toBeGreaterThanOrEqual(8);
+        for (const h of HINTS.hints)
+            for (const id of [
+                ...(h.requires.inventory ?? []),
+                ...(h.requires.flags ?? []),
+                ...(h.excludes.inventory ?? []),
+                ...(h.excludes.flags ?? []),
+            ])
+                expect(known.has(id), `${h.id}: ${id}`).toBe(true);
+    });
+
+    const offered = (s: GameState) =>
+        filterHintGraph(HINTS, s, 3, { shuffled: false }).map(h => [h.id, Object.keys(h.availableTiers).length]);
+
+    it.each<[string, GameState, [string, number][]]>([
+        ['SOTN-05: in the Keep, before its fight, without the glasses', state({ locationId: 'castle-keep' }), [['sotn-throne-room', 2]]],
+        ['glasses held', state({ locationId: 'castle-keep', inventory: ['gear_holy_glasses'] }), []],
+        ['fight done', state({ locationId: 'castle-keep', flags: { ta_14: true } }), []],
+        ['both rings, floor shut', state({ locationId: 'clock-tower', inventory: ['gear_gold_ring', 'gear_silver_ring'] }), [['sotn-two-rings', 3]]],
+        ['both rings, floor open', state({ locationId: 'clock-tower', inventory: ['gear_gold_ring', 'gear_silver_ring'], flags: { cenOpen: true } }), []],
+    ])('%s', (_, s, want) => expect(offered(s)).toEqual(want));
 });

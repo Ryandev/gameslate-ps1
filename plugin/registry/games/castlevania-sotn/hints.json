@@ -1,5 +1,242 @@
 {
   "schemaVersion": 1,
   "gameId": "castlevania-sotn",
-  "hints": []
+  "hints": [
+    {
+      "id": "sotn-jewel-of-open",
+      "locationIds": [
+        "castle-entrance",
+        "alchemy-laboratory",
+        "marble-gallery",
+        "outer-wall",
+        "long-library"
+      ],
+      "requires": {},
+      "excludes": {
+        "inventory": [
+          "relic_jewel_of_open"
+        ]
+      },
+      "reveals": [],
+      "isPlotSpoiler": false,
+      "tiers": {
+        "1": "Some doors here stay shut however hard you hit them. Something you can buy opens them.",
+        "2": "The Master Librarian in the Long Library keeps a shop. Look through what he sells.",
+        "3": "Buy the Jewel of Open from the Master Librarian’s shop in the Long Library, and the doors that wouldn’t open will."
+      }
+    },
+    {
+      "id": "sotn-form-of-mist",
+      "locationIds": [
+        "colosseum"
+      ],
+      "requires": {},
+      "excludes": {
+        "inventory": [
+          "relic_form_of_mist"
+        ]
+      },
+      "reveals": [],
+      "isPlotSpoiler": false,
+      "tiers": {
+        "1": "The arena is guarded, and what it guards is worth the fight.",
+        "2": "Two guardians wait in the Colosseum’s arena. Behind them is a way to pass through what blocks you.",
+        "3": "Beat Minotaur and Werewolf in the Colosseum’s arena; Form of Mist lies behind it."
+      }
+    },
+    {
+      "id": "sotn-soul-of-bat",
+      "locationIds": [
+        "long-library"
+      ],
+      "requires": {
+        "inventory": [
+          "relic_form_of_mist"
+        ]
+      },
+      "excludes": {
+        "inventory": [
+          "relic_soul_of_bat"
+        ]
+      },
+      "reveals": [],
+      "isPlotSpoiler": false,
+      "tiers": {
+        "1": "Now that you can turn to mist, the Long Library has more to give.",
+        "2": "Search the lower western archives for a barrier only mist can pass.",
+        "3": "Soul of Bat is in the Long Library’s lower western archives, behind the barrier you cross as mist."
+      }
+    },
+    {
+      "id": "sotn-gravity-boots",
+      "locationIds": [
+        "marble-gallery"
+      ],
+      "requires": {
+        "inventory": [
+          "relic_soul_of_bat"
+        ]
+      },
+      "excludes": {
+        "inventory": [
+          "relic_gravity_boots"
+        ]
+      },
+      "reveals": [],
+      "isPlotSpoiler": false,
+      "tiers": {
+        "1": "The clock chamber isn’t as high as Marble Gallery goes.",
+        "2": "Fly up above the central clock chamber.",
+        "3": "Gravity Boots are in the vault above Marble Gallery’s clock chamber; you need to fly to reach it."
+      }
+    },
+    {
+      "id": "sotn-holy-symbol",
+      "locationIds": [
+        "underground-caverns"
+      ],
+      "requires": {
+        "inventory": [
+          "relic_merman_statue"
+        ]
+      },
+      "excludes": {
+        "inventory": [
+          "relic_holy_symbol"
+        ]
+      },
+      "reveals": [],
+      "isPlotSpoiler": false,
+      "tiers": {
+        "1": "Somewhere in the Caverns the water is too much to swim alone.",
+        "2": "With the Merman Statue, the Ferryman will row you somewhere new.",
+        "3": "Holy Symbol is past the Ferryman’s eastern boat ride."
+      }
+    },
+    {
+      "id": "sotn-spike-breaker",
+      "locationIds": [
+        "catacombs"
+      ],
+      "requires": {},
+      "excludes": {
+        "inventory": [
+          "gear_spike_breaker"
+        ]
+      },
+      "reveals": [],
+      "isPlotSpoiler": false,
+      "tiers": {
+        "1": "The far end of the Catacombs is dark and thorny, and something there makes thorns harmless.",
+        "2": "Cross the pitch-black spike maze at the Catacombs’ eastern end. Echo of Bat lets you find your way in the dark.",
+        "3": "Spike Breaker lies beyond the spike maze at the far east of the Catacombs."
+      }
+    },
+    {
+      "id": "sotn-silver-ring",
+      "locationIds": [
+        "royal-chapel"
+      ],
+      "requires": {
+        "inventory": [
+          "gear_spike_breaker",
+          "relic_form_of_mist"
+        ]
+      },
+      "excludes": {
+        "inventory": [
+          "gear_silver_ring"
+        ]
+      },
+      "reveals": [],
+      "isPlotSpoiler": false,
+      "tiers": {
+        "1": "A dark corridor of spikes in the Royal Chapel needn’t hurt you any more.",
+        "2": "Go to the top-left of the bell towers. Wear Spike Breaker, and cross as mist where nothing else gets through.",
+        "3": "The Silver Ring lies beyond the spike corridor at the top-left of Royal Chapel’s bell towers."
+      }
+    },
+    {
+      "id": "sotn-gold-ring",
+      "locationIds": [
+        "underground-caverns",
+        "nightmare"
+      ],
+      "requires": {},
+      "excludes": {
+        "inventory": [
+          "gear_gold_ring"
+        ]
+      },
+      "reveals": [],
+      "isPlotSpoiler": false,
+      "tiers": {
+        "1": "Something in the Caverns can only be won in a dream.",
+        "2": "Find the way into Nightmare and face what waits there.",
+        "3": "Beat Succubus in Nightmare for the Gold Ring."
+      }
+    },
+    {
+      "id": "sotn-two-rings",
+      "locationIds": [
+        "castle-entrance",
+        "alchemy-laboratory",
+        "marble-gallery",
+        "outer-wall",
+        "long-library",
+        "royal-chapel",
+        "colosseum",
+        "castle-keep",
+        "clock-tower",
+        "underground-caverns",
+        "abandoned-mine",
+        "catacombs",
+        "castle-warp"
+      ],
+      "requires": {
+        "inventory": [
+          "gear_gold_ring",
+          "gear_silver_ring"
+        ]
+      },
+      "excludes": {
+        "inventory": [
+          "gear_holy_glasses"
+        ],
+        "flags": [
+          "cenOpen"
+        ]
+      },
+      "reveals": [],
+      "isPlotSpoiler": false,
+      "tiers": {
+        "1": "Two rings found far apart belong together. Wear them both somewhere you’ve passed many times.",
+        "2": "Try the clock chamber in Marble Gallery with both rings on.",
+        "3": "Wear the Gold Ring and the Silver Ring in Marble Gallery’s clock chamber, and the floor opens to Castle Center."
+      }
+    },
+    {
+      "id": "sotn-throne-room",
+      "locationIds": [
+        "castle-keep"
+      ],
+      "requires": {},
+      "excludes": {
+        "inventory": [
+          "gear_holy_glasses"
+        ],
+        "flags": [
+          "ta_14",
+          "isRichter"
+        ]
+      },
+      "reveals": [],
+      "isPlotSpoiler": true,
+      "tiers": {
+        "1": "There’s no hurry to reach the top of the Keep. If the castle still has places you couldn’t get into, see to them first.",
+        "2": "Two rings found in different corners of the castle open the way to something you’ll want for the fight at the top.",
+        "3": "Wear the Holy Glasses for the throne-room fight: they show you what to strike instead of the man you face."
+      }
+    }
+  ]
 }

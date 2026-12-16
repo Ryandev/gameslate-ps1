@@ -46,7 +46,7 @@ panels:
   ai:
     stateFacts: true
     chips: true
-    curatedHints: false
+    curatedHints: true
     wayfindNudges: true
 ---
 

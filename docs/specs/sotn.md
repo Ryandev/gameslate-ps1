@@ -33,3 +33,7 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   its details and the walkthrough alike. _(the audit's accuracy fault)_
 - **SOTN-10** The heirlooms' Where lines name the zone the decomp files them under
   (`castle_flags.h`), with no hedge. _(the audit's accuracy fault)_
+- **SOTN-11** The AI has tiered hints, in our own words, for the classic stuck points (the
+  Jewel of Open, Form of Mist, Soul of Bat, Gravity Boots, the Holy Symbol, Spike Breaker, both
+  rings, the floor they open), each offered only where it applies and until it's done; the
+  throne-room one is a plot spoiler, so never past tier 2. _(the audit, items 4 and 8)_
