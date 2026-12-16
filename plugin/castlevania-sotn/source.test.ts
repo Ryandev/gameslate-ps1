@@ -49,7 +49,11 @@ import {
     SOTN_US_BUILD,
 } from './addresses.js';
 import { sotnPack } from './pack.js';
+import { SOTN_SPELLS } from './items.js';
 import { decodeSotnMenuString, sotnSource } from './source.js';
+
+/* `PlayerStatus.statsTotal`: the damage formulas' stats, which the screens don't show */
+const SOTN_STATUS_STATS_TOTAL = 0x274;
 
 function seedAlucardConsole() {
     const psx = consolePsx(SOTN_US_BUILD);
@@ -101,10 +105,19 @@ function seedAlucardConsole() {
     psx.writeU32(SOTN_ADDR_STATUS + SOTN_STATUS.mpMax, 90);
     psx.writeU32(SOTN_ADDR_STATUS + SOTN_STATUS.hearts, 75);
     psx.writeU32(SOTN_ADDR_STATUS + SOTN_STATUS.heartsMax, 120);
-    psx.writeU32(SOTN_ADDR_STATUS + SOTN_STATUS.statsTotal, 24);
-    psx.writeU32(SOTN_ADDR_STATUS + SOTN_STATUS.statsTotal + 4, 21);
-    psx.writeU32(SOTN_ADDR_STATUS + SOTN_STATUS.statsTotal + 8, 26);
-    psx.writeU32(SOTN_ADDR_STATUS + SOTN_STATUS.statsTotal + 12, 18);
+    /* base STR 20, CON 17, INT 22, LCK 19, gear +4, +4, +4, -1: shown 24, 21, 26, 18 */
+    for (const [i, base, gear] of [
+        [0, 20, 4],
+        [1, 17, 4],
+        [2, 22, 4],
+        [3, 19, -1],
+    ] as const) {
+        psx.writeU32(SOTN_ADDR_STATUS + SOTN_STATUS.statsBase + i * 4, base);
+        psx.writeU32(SOTN_ADDR_STATUS + SOTN_STATUS.statsEquip + i * 4, gear >>> 0);
+    }
+    /* `statsTotal` (0x274) as the game keeps it, CON's gear times 8 and INT's times 4 */
+    psx.writeU32(SOTN_ADDR_STATUS + SOTN_STATUS_STATS_TOTAL + 4, 17 + 4 * 8);
+    psx.writeU32(SOTN_ADDR_STATUS + SOTN_STATUS_STATS_TOTAL + 8, 22 + 4 * 4);
     psx.writeU32(SOTN_ADDR_STATUS + SOTN_STATUS.attackHands, 52);
     psx.writeU32(SOTN_ADDR_STATUS + SOTN_STATUS.attackHands + 4, 14);
     psx.writeU32(SOTN_ADDR_STATUS + SOTN_STATUS.defenseEquip, 31);
@@ -130,7 +143,7 @@ function seedAlucardConsole() {
     psx.writeU32(SOTN_ADDR_STATUS + SOTN_STATUS.equipment + 4, 123);
 
     /* Spells: Hellfire (bit 0) & Soul Steal (bit 4) */
-    psx.writeU32(SOTN_ADDR_STATUS + SOTN_STATUS.spellsLearnt, (1 << 0) | (1 << 4));
+    psx.writeU32(SOTN_ADDR_STATUS + SOTN_STATUS.spellsLearnt, (1 << 2) | (1 << 5)); // Hellfire, Soul Steal
 
     /* Time Attack milestones: Prologue Dracula (0) & Slogra/Gaibon (6) */
     psx.writeU32(SOTN_ADDR_TIME_ATTACK + 0 * 4, 142);
@@ -170,15 +183,15 @@ describe('Castlevania: Symphony of the Night live PS1 RAM decoder', () => {
             SOTN_ADDR_PLAYER_STATUS_BITS,
             SOTN_PLAYER_FORM_BAT | SOTN_PLAYER_STATUS_POISON,
         );
-        /* Spells: Soul Steal alone (bit 4) while g_Status.spells[0] holds 0x84 (learned-order slot 0) */
-        psx.write(SOTN_ADDR_STATUS + SOTN_STATUS.spells, 1, 0x84);
-        psx.writeU32(SOTN_ADDR_STATUS + SOTN_STATUS.spellsLearnt, 1 << 4);
+        /* Spells: Soul Steal alone (bit 5) while g_Status.spells[0] holds 0x85 (learned-order slot 0) */
+        psx.write(SOTN_ADDR_STATUS + SOTN_STATUS.spells, 1, 0x85);
+        psx.writeU32(SOTN_ADDR_STATUS + SOTN_STATUS.spellsLearnt, 1 << 5);
         const stateSoulOnly = sotnSource.createSession(psx.memory)?.poll();
-        expect(stateSoulOnly?.flags.spell_0).toBe(false); // Hellfire NOT falsely marked!
-        expect(stateSoulOnly?.flags.spell_4).toBe(true);
+        expect(stateSoulOnly?.flags.spell_2).toBe(false); // Hellfire NOT falsely marked!
+        expect(stateSoulOnly?.flags.spell_5).toBe(true);
 
-        /* Restore Hellfire (bit 0) + Soul Steal (bit 4) */
-        psx.writeU32(SOTN_ADDR_STATUS + SOTN_STATUS.spellsLearnt, (1 << 0) | (1 << 4));
+        /* Restore Hellfire (bit 2) + Soul Steal (bit 5) */
+        psx.writeU32(SOTN_ADDR_STATUS + SOTN_STATUS.spellsLearnt, (1 << 2) | (1 << 5));
         const state = sotnSource.createSession(psx.memory)?.poll();
         expect(state).not.toBeNull();
         if (!state) return;
@@ -238,8 +251,8 @@ describe('Castlevania: Symphony of the Night live PS1 RAM decoder', () => {
             inInvertedCastle: false,
             formBat: true,
             poisoned: true,
-            spell_0: true,
-            spell_4: true,
+            spell_2: true,
+            spell_5: true,
             ta_0: true,
             ta_6: true,
         });
@@ -360,6 +373,24 @@ describe('Castlevania: Symphony of the Night live PS1 RAM decoder', () => {
         expect(reads).toEqual(expect.arrayContaining([SOTN_ADDR_CASTLE_MAP, 0x80180100]));
         expect(survivors).not.toContain(SOTN_ADDR_CASTLE_MAP);
         expect(survivors).not.toContain(0x80180100);
+    });
+
+    it.each([
+        /* sotn-decomp `SpellIds`; a shared save's Special Moves list showed Soul Steal for bit 5 */
+        [0, 'Dark Metamorphosis'],
+        [1, 'Summon Spirit'],
+        [2, 'Hellfire'],
+        [3, 'Tetra Spirit'],
+        [4, 'Wolf Charge'],
+        [5, 'Soul Steal'],
+        [6, 'Wing Smash'],
+        [7, 'Sword Brothers'],
+    ])('reads spellsLearnt bit %i as %s alone', (bit, title) => {
+        const psx = seedAlucardConsole();
+        psx.writeU32(SOTN_ADDR_STATUS + SOTN_STATUS.spellsLearnt, 1 << bit);
+        const state = sotnSource.createSession(psx.memory)?.poll();
+        expect(state).not.toBeNull();
+        expect(SOTN_SPELLS.filter(sp => state?.flags[sp.flagId]).map(sp => sp.title)).toEqual([title]);
     });
 
     it("reads Richter's pause as paused, not as the map, though it sets the map-open word too", () => {

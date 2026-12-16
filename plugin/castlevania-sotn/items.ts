@@ -672,6 +672,7 @@ export const SOTN_KEY_GEAR: readonly SotnKeyGearSpec[] = [
 ];
 
 export interface SotnSpellSpec {
+    /** the bit in `g_Status.spellsLearnt`: sotn-decomp's `SpellIds` (Dark Metamorphosis 0 … Sword Brothers 7) */
     readonly spellIndex: number;
     readonly id: string;
     readonly flagId: string;
@@ -687,9 +688,9 @@ export interface SotnSpellSpec {
 
 export const SOTN_SPELLS: readonly SotnSpellSpec[] = [
     {
-        spellIndex: 0,
+        spellIndex: 2,
         id: 'spell_hellfire',
-        flagId: 'spell_0',
+        flagId: 'spell_2',
         title: 'Hellfire',
         sequence: ['up', 'down', 'down-right', 'right', 'a'],
         castNote: 'Hold ↑ during the teleport for two large meteors instead.',
@@ -704,9 +705,9 @@ export const SOTN_SPELLS: readonly SotnSpellSpec[] = [
         effect: 'Releases a homing ectoplasmic spirit that tracks an enemy anywhere on screen.',
     },
     {
-        spellIndex: 2,
+        spellIndex: 0,
         id: 'spell_dark_metamorphosis',
-        flagId: 'spell_2',
+        flagId: 'spell_0',
         title: 'Dark Metamorphosis',
         sequence: ['left', 'up-left', 'up', 'up-right', 'right', 'a'],
         effect: 'Bathes Alucard in dark aura for several seconds so sprayed enemy blood restores HP.',
@@ -721,17 +722,17 @@ export const SOTN_SPELLS: readonly SotnSpellSpec[] = [
         effect: 'Unleashes four homing spirits simultaneously for heavy burst damage against bosses.',
     },
     {
-        spellIndex: 4,
+        spellIndex: 5,
         id: 'spell_soul_steal',
-        flagId: 'spell_4',
+        flagId: 'spell_5',
         title: 'Soul Steal',
         sequence: ['left', 'right', 'down-right', 'down', 'down-left', 'left', 'right', 'a'],
         effect: 'Drains life from every enemy and destructible projectile on screen, healing Alucard per hit.',
     },
     {
-        spellIndex: 5,
+        spellIndex: 4,
         id: 'spell_wolf_charge',
-        flagId: 'spell_5',
+        flagId: 'spell_4',
         title: 'Wolf Charge',
         sequence: ['down', 'down-right', 'right', 'a'],
         needs: ['relic_skill_of_wolf'],
@@ -739,9 +740,9 @@ export const SOTN_SPELLS: readonly SotnSpellSpec[] = [
         effect: 'Lunges forward in Wolf form with a high-damage invulnerable bite.',
     },
     {
-        spellIndex: 6,
+        spellIndex: 7,
         id: 'spell_sword_brothers',
-        flagId: 'spell_6',
+        flagId: 'spell_7',
         title: 'Sword Brothers',
         sequence: ['down', 'down-right', 'right', 'up-right', 'up', 'down', 'a'],
         needs: ['relic_sword_card'],
@@ -750,9 +751,9 @@ export const SOTN_SPELLS: readonly SotnSpellSpec[] = [
         effect: 'Spins the Sword Familiar across the entire screen, striking every foe in the room.',
     },
     {
-        spellIndex: 7,
+        spellIndex: 6,
         id: 'spell_wing_smash',
-        flagId: 'spell_7',
+        flagId: 'spell_6',
         title: 'Wing Smash',
         sequence: ['up', 'up-left', 'left', 'down-left', 'down', 'down-right', 'right'],
         needsText: 'Bat form',

@@ -75,33 +75,20 @@ panels:
 
 ## Caveats
 
-What ships before a screen has shown it, read where the decomp names it beyond doubt (a
-`PlayerStatus` field, or the code that sets it) at the base address the TAS run checked through HP
-and Hearts. The TAS run plays Richter, so none of Alucard's own values has been on screen yet.
+What ships before a screen has shown it. Seven shared saves have shown Alucard's values on the
+game's own screens ([Feature checks](#feature-checks)); these are what they couldn't show.
 [Limitations](#limitations) has the detail.
 
-- **Alucard's relics (untested):** the Inventory's relic grids, Castle Relics, Relics of Vlad and
-  the relic pins' hiding, from `g_Status.relics` and its `RELIC_FLAG_FOUND` bit.
-- **Alucard's spells (untested):** Alucard Spells and the Ref's crossing off, from
-  `g_Status.spellsLearnt`.
-- **Rings, Holy Glasses and heirlooms (untested):** the key gear grid, from
-  `g_Status.equipHandCount` and `equipBodyCount` at the disc's own item numbers.
-- **Alucard's stats (untested):** MP, Level, Experience, Gold, STR, CON, INT, LCK, attack,
-  defence and the familiar's level, from their `g_Status` fields.
-- **Boss records, kills and play time (untested):** Missions' ticks, Bosses Defeated, Total Kills
-  and Play Time, from `g_Settings.timeAttackRecords`, `g_Status.killCount` and its timer.
-- **Pause and map screens (untested):** paused, from the engine steps the game's START and SELECT
-  code sets (`Engine_Menu`, `Engine_Map`, Richter's `0x70`) and the pause menu's shown flag; the
-  map screen from `Engine_Map` alone.
-- **Story flags (untested):** which missions show, when the second castle's relics, slots, counts
-  and guide entries appear, the relic and room totals, and the AI's story so far, from
-  `g_CastleFlags` (`0x8003BDEC`, 0x300 bytes) at the indices the decomp's `castle_flags.h` and
-  stage headers name (`CEN_OPEN`, `MET_LIBRARIAN`, `BOUGHT_CASTLE_MAP`, `SHAFT_ORB_DEFEATED`,
-  `INVERTED_CASTLE_UNLOCKED`, `MET_MARIA_IN_CEN`, `RCEN_OPEN` and each zone's `*_STAGE_FLAG`),
-  checked by the `clang-18` probe; no run has shown one change yet.
-- **Map memory (untested):** Rooms Explored Here, the relic pins' names and the Rooms Not Explored
-  pins, from `g_CastleMap` (`0x8006BB74`, 0x800 bytes, two bits a cell as `func_800F2014` sets
-  them) and the stage's room list at `g_api.o.rooms`; no run has shown a cell change yet.
+- **The last boss's record (untested):** no save had Shaft and Dracula's time-attack record set,
+  so its mission tick and clear time come from `g_Settings.timeAttackRecords` at the index the
+  other 27 records bore out, not from a screen.
+- **Story flags changing (untested):** every save's `g_CastleFlags` read as its card holds them,
+  and each fits its screens (the Holy Glasses save has met Maria and not opened the second castle;
+  the second-castle saves stand in it), but no run has seen one change while playing.
+- **Map memory against the game's map (untested):** `g_CastleMap` read as each card holds it, and
+  its entered cells count exactly the rooms explored, but Rooms Explored Here, the relic pins'
+  names and the Rooms Not Explored pins haven't been held up against the game's map screen cell by
+  cell, and no run has seen a cell change.
 
 ## Limitations
 
@@ -109,14 +96,15 @@ and Hearts. The TAS run plays Richter, so none of Alucard's own values has been 
 - **Not shown:** individual Life Max-Up / Heart Max-Up vessels and non-orb shop or boss-drop Relics (`Jewel of Open` and the five Relics of Vlad) are not pinned on the zone maps (static Relic Orbs, Save Rooms, Warp Rooms, and Zone Exits are pinned from disc data).
 - **Not shown:** rooms the player hasn't explored are still drawn on the floorplans: a map layer takes no condition, so unexplored rooms are marked by the optional Rooms Not Explored pins instead, and the relic pins in them stay a "?" until the game's own map shows their cell.
 - **Not shown:** the Hearts counter has no picture. The HUD's heart is part of the HUD frame's texture (`DrawHud`, tpage `0x1B`), not a sprite of its own, and the extractor doesn't read that texture's place in `F_GAME.BIN` yet.
-- **Can be wrong:** Alucard's values (relics, spells, key gear, stats), the boss records and the pause and map screens ship untested ([Caveats](#caveats)): they come from the decomp's named `PlayerStatus` fields and engine steps, `clang-18` struct layout probes (`addresses.test.ts`), retail `DRA.BIN` checks and unit tests, because TASVideos `6684M` is a Richter Belmont all-bosses run.
+- **Can be wrong:** the last boss's record, a story flag or map cell as it changes in play, and the map memory against the game's own map ([Caveats](#caveats)): the shared saves show each at load, not as it changes.
+- **Can be wrong:** a save edited past the game's limits. A shared 208% save (1960 rooms, stats past 999) fails loud on its room count, which is held to the two castles' 1890 (SOTN-06).
 - **Not supported:** Japanese (`SLPM-86023`), European PAL (`SLES-00524`), and Sega Saturn releases.
 
 ## Verification
 
 - **Verified (`2026-12-12`, `SLUS-00067.f9c90ea5`)**:
   - **BizHawk 2.10 TAS Replay (`6684M`, `despoa,forgonemoos-castlevaniasotn-richter_allbosses.bk2`, snapshot folder `SLUS-00067.f9c90ea5/6555d12e0ae2-bizhawk-2.10-bios-0555c6fa`, whose `run.json` records `dataTrackSha1` `f967119e006695a59a6442237f9fc7c7811cf7bf`, the pinned sha1)**: movie `Header.txt` specifies `emuVersion Version 2.10`, `Core Nymashock`, BizHawk disc hash `SHA1 E3396BC5`, and `PSX_Firmware_U 0555C6FAE8906F3F09BAF5988F00E55F88E9F30B` (`SCPH-5501`, matching `PSX_BIOS` directly with zero BIOS mismatch). Replayed in sync across frames `0..18,000`: PS1 BIOS/Konami boot (`000400`, `loading`), `ST/SEL` File Select (`002000`, `title`), Castle Entrance Warg hall (`002800..003600`, `in_stage`, `castle-entrance`, `HP 50/50`, `30 Hearts`, live `Warg` enemy dots), Alchemy Laboratory (`005000..007000`, `alchemy-laboratory`, `37 Hearts` matching HUD, `90°` East Blade Dash facing live `Axe Knight` and `Spittle Bone`), Marble Gallery (`009500`, `marble-gallery`, `99 Hearts`, `Holy Water`), Olrox's Quarters outer roof (`012000..015000`, `olroxs-quarters`, `66 Hearts` and `Holy Water` matching HUD, `270°` West), and Royal Chapel bell-tower stairs (`018000`, `royal-chapel`, `83 Hearts`, `144` rooms explored).
-  - **Disc extraction & `clang-18` MIPS32 struct probes**: the disc's `SLUS_000.67` (`54828d4e44ea9575f2a0917ff63def42a304abff`) and `DRA.BIN` (`2eac5f7162e77416166c2511c787995488f01c37`) hashes match `Xeeynamo/sotn-decomp`'s target checksums (`config/check.us.sha`; no build recorded), all 29 global symbols + `D_800973EC` / `D_800974A4` / `D_801375BC` (unnamed in the decomp: its declarations' comments call the first two the menu-shown flag and map open, and the menu code sets the first; the third holds the room load definition). The pause menu's code sets the first (`menu.c`), and START and SELECT set the second for Richter's pause and for the map alike (`5087C.c`), so the map screen is read from `Engine_Map` alone; no run has opened a menu yet ([Caveats](#caveats)), and all 40 struct field offsets/sizes (`GameApi = 0x140`, `PlayerStatus = 0x334`, `Entity = 0xBC`, `PlayerState = 0x3D0`, `Tilemap = 0x54`, `Equipment = 0x34`, `Accessory = 0x20`, `RelicDesc = 0x10`, `EnemyDef = 0x28`), plus all 30 `DRA.BIN` Relic definitions, all 49 WebP icons, both `64x64` Castle overviews, and all 32 Zone architectural floorplans (`addresses.test.ts`, `map.test.ts`).
+  - **Disc extraction & `clang-18` MIPS32 struct probes**: the disc's `SLUS_000.67` (`54828d4e44ea9575f2a0917ff63def42a304abff`) and `DRA.BIN` (`2eac5f7162e77416166c2511c787995488f01c37`) hashes match `Xeeynamo/sotn-decomp`'s target checksums (`config/check.us.sha`; no build recorded), all 29 global symbols + `D_800973EC` / `D_800974A4` / `D_801375BC` (unnamed in the decomp: its declarations' comments call the first two the menu-shown flag and map open, and the menu code sets the first; the third holds the room load definition). The pause menu's code sets the first (`menu.c`), and START and SELECT set the second for Richter's pause and for the map alike (`5087C.c`), so the map screen is read from `Engine_Map` alone (the shared saves' menus bear it out, [Feature checks](#feature-checks)), and all 40 struct field offsets/sizes (`GameApi = 0x140`, `PlayerStatus = 0x334`, `Entity = 0xBC`, `PlayerState = 0x3D0`, `Tilemap = 0x54`, `Equipment = 0x34`, `Accessory = 0x20`, `RelicDesc = 0x10`, `EnemyDef = 0x28`), plus all 30 `DRA.BIN` Relic definitions, all 49 WebP icons, both `64x64` Castle overviews, and all 32 Zone architectural floorplans (`addresses.test.ts`, `map.test.ts`).
 
 ### Feature checks
 
@@ -126,8 +114,20 @@ and Hearts. The TAS run plays Richter, so none of Alucard's own values has been 
 | Phase & Variant: BIOS boot (`loading`), File Select (`title`), Richter gameplay (`in_stage`, `variant: richter`) & attract demo filter | TAS | `2026-12-12`, BizHawk 2.10 `6684M`: `000400` (`loading` before `g_api.equipDefs` init), `002000` (`ST/SEL` Memory Card check -> `title`), `002800..018000` (`in_stage`, `variant: richter`) | `source.test.ts` |
 | Location, Map Coordinates, Facing & Live Enemy Dots (`Warg`, `Bloody zombie`, `Axe knight`) | TAS | `2026-12-12`, BizHawk 2.10 `6684M`: `002800` `castle-entrance` (`Warg`), `005000..007000` `alchemy-laboratory` (`90°` East facing `Axe knight` & `Spittle bone` via `0xFF`-terminated `g_EnemyDefs` decode), `009500` `marble-gallery`, `015000` `olroxs-quarters` (`270°` West), `018000` `royal-chapel` | `source.test.ts`, `map.test.ts` |
 | Map & Icons: all 32 Zone collision floorplans, Normal & Inverted `64x64` overviews, auto-hide pins & 49 ROM icons | not checked | ROM extraction & QuickJS sandbox checks against `SLUS-00067.f9c90ea5` (`32` zones + `2` castle overviews + `49` lossless WebP icons pass `isValidAssetOutput`) | `map.test.ts`, `assets.sandbox.test.ts` |
-| Alucard RPG Stats, Relics (`0..29`), Spells (`0..7`), Key Rings/Heirlooms & Subscreen Pause/Map phases | not checked | `clang-18` MIPS32 struct probes (`tools/sotn-addresses.json`), retail `DRA.BIN` item/relic table verification, and synthetic RAM unit tests (`6684M` plays Richter mode) | `addresses.test.ts`, `source.test.ts` |
+| Alucard's stats: HP, MP, Hearts, Level, EXP, Gold, STR/CON/INT/LCK (base plus gear), ATT both hands, DEF, Rooms, Kills, Play Time | shared saves | `2026-12-16`, BizHawk 2.10, the US disc, each save's Status screen: 3% ([https://fantasyanime.com/valhalla/castlevaniasotn/saves/csotnsave01-Alch_Laboratory.zip](https://fantasyanime.com/valhalla/castlevaniasotn/saves/csotnsave01-Alch_Laboratory.zip)) L2, CON 6, 30 rooms, 12 kills, 0:08:11; 15% (`csotnsave03-Long_Library.zip`) L11, 148 rooms; 44% (`csotnsave08-Long_Library2.zip`) CON 18+4, INT 15+4, LCK 19-1; 97% (`csotnsave14-Second_Castle.zip`) L27, 922 rooms, 5:25:17; 169% (`csotnsave16-Second_Castle3.zip`) STR 31+24, 1597 rooms; 192% ([retromaggedon.com](https://retromaggedon.com/wp-content/uploads/2021/11/CastlevaniaSoTNSaves.zip)) L51, 233798 EXP, 9:54:02 | `save-runs.test.ts`, `source.test.ts` |
+| Castle Coverage: the game's tenths, cut not rounded | shared saves | `2026-12-16`: the 3% save's File Select shows 3.1% for 30 rooms; the saves' own card titles 97% (922 rooms) and 169% (1597) | `story.test.ts`, `save-runs.test.ts` |
+| Relics found and their ON/OFF (Inventory grids, Castle Relics, Relics of Vlad) | shared saves | `2026-12-16`, Relics screens: the 97% save's 21 relics; the 169% save's five Relics of Vlad; the 192% save without the Sword Card, Bat, Ghost and Faerie Cards OFF and the rest ON; the 15% save's Cube of Zoe ON | `save-runs.test.ts` |
+| Alucard's spells, by the decomp's `SpellIds` bits | shared saves | `2026-12-16`, Special Moves list: the 192% save (bits 0, 1, 2, 5) lists Hellfire, Summon Spirit, Soul Steal and Dark Metamorphosis; the 97% and 169% saves (bits 0, 1, 2) Dark Metamorphosis, Hellfire, Summon Spirit | `source.test.ts` |
+| Rings, Holy Glasses and heirlooms (the key gear grid) | shared saves | `2026-12-16`, Equip screen and its lists: Holy Glasses and Spike Breaker worn, both rings in Other (97%); Alucard Sword and Mail, Dragon Helm, Twilight Cloak (169%); Shield Rod held (192%); Alucard Shield in the hand list of a 208% save from [gamebanana.com](https://gamebanana.com/dl/1599157) | `save-runs.test.ts` |
+| Familiar level | shared saves | `2026-12-16`, Familiars screen: Sword LEVEL 10 (97%), 28 (169%); Demon 56 (192%) | `save-runs.test.ts` |
+| Boss records: mission ticks, Bosses Defeated and the clear times | shared saves | `2026-12-16`, the 192% save's Time Attack screen: all 27 entries' names and times match the records at the pack's indices 0..26 | `save-runs.test.ts` |
+| Pause and map screens for Alucard: `paused` in each menu, `inMapScreen` on the map, `in_stage` once closed | shared saves | `2026-12-16`, every save: Status, Equip, Relics, System, Spells and Familiars screens, the SELECT map, then play | `save-runs.test.ts` |
+| Story flags and map memory at load | shared saves | `2026-12-16`: every snapshot's `g_CastleFlags` and `g_CastleMap` equal the card's `SaveData.castleFlags` and `castleMap`; the entered cells count the rooms explored | `save-runs.test.ts` |
+
+**How the saves ran:** each card loads through `verify/castlevania-sotn-load-save.steps` in an
+idle movie whose SaveRAM is the card, and `verify/castlevania-sotn-pause-screens.steps` opens the
+screens. `SOTN_SAVE_RUNS` names the folder of runs `save-runs.test.ts` decodes (`.env.local.example`).
 
 **What a PC run would settle:**
-- **Alucard Relics, Spells & Pause/Map screens**: start an Alucard save on the PC, collect *Cube of Zoe*, open the `START` Equip/Relics menu and `SELECT` Castle Map screen, and confirm `paused` / `inMapScreen` and Relic auto-hide pins update live.
+- **Story flags and map cells changing**: play past a story event and into a new room, and confirm the flag, Rooms Explored Here and the map pins move with the game's own map.
 - **Inverted Castle transition**: enter an Inverted Castle save (`g_StageId >= 0x20`) on the PC and verify live player projection across both the Inverted Zone architecture layer and the `64x64` Inverted Castle overview layer.

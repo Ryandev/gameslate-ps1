@@ -1,0 +1,201 @@
+# Castlevania: Symphony of the Night (US): the pause menu's screens, after castlevania-sotn-load-save.steps.
+# Each "# shot <label>" marks a snapshot frame. Confirm is Cross, back Triangle. Spells and
+# Familiars refuse to open on a save with none, and a Triangle then closes the menu: this pass
+# leaves them out, and a save that has them gets them in a second pass.
+# Proven 2026-12-16 on BizHawk 2.10. The menu keeps the cursors the save holds (MenuNavigation),
+# so Equip may open on another slot and System on another line: the save-runs check took those
+# from each card before its run.
+wait 1000f # the save room, Alucard standing by about 3800f
+# shot loaded
+Start      # pause: the status screen
+wait 2s
+# shot status
+Down
+wait 8f
+Down       # Relics (cursor 2)
+wait 0.5s
+Cross
+wait 1.5s
+# shot relics1
+Down
+wait 8f
+Down
+wait 8f
+Down
+wait 8f
+Down
+wait 8f
+Down
+wait 8f
+Down
+wait 8f
+Down
+wait 8f
+Down
+wait 8f
+Down
+wait 8f
+Down
+wait 8f
+Down
+wait 8f
+Down
+wait 8f
+Down
+wait 8f
+Down
+wait 8f
+wait 1s
+# shot relics2
+Triangle   # back to the list (on Relics)
+wait 1s
+Up
+wait 8f
+Up         # Equip (cursor 0)
+wait 0.5s
+Cross
+wait 1.5s
+# shot equip
+Down
+wait 8f
+Down
+wait 8f
+Down
+wait 8f
+Down
+wait 8f
+Down
+wait 8f
+wait 0.5s
+# shot equip-other
+Cross      # the accessories owned
+wait 1s
+# shot acc1
+Down
+wait 8f
+Down
+wait 8f
+Down
+wait 8f
+Down
+wait 8f
+Down
+wait 8f
+Down
+wait 8f
+Down
+wait 8f
+Down
+wait 8f
+Down
+wait 8f
+Down
+wait 8f
+wait 0.5s
+# shot acc2
+Down
+wait 8f
+Down
+wait 8f
+Down
+wait 8f
+Down
+wait 8f
+Down
+wait 8f
+Down
+wait 8f
+Down
+wait 8f
+Down
+wait 8f
+Down
+wait 8f
+Down
+wait 8f
+wait 0.5s
+# shot acc3
+Triangle
+wait 0.5s
+Triangle   # back to the list (on Equip)
+wait 1s
+Down
+wait 8f
+Down
+wait 8f
+Down
+wait 8f
+wait 0.5s
+Cross      # System (cursor 3)
+wait 1s
+# shot system
+Up         # Time Attack, the last of six
+wait 0.5s
+Cross
+wait 1.5s
+# shot timeattack1
+Down
+wait 8f
+Down
+wait 8f
+Down
+wait 8f
+Down
+wait 8f
+Down
+wait 8f
+Down
+wait 8f
+Down
+wait 8f
+Down
+wait 8f
+Down
+wait 8f
+Down
+wait 8f
+Down
+wait 8f
+Down
+wait 8f
+wait 0.5s
+# shot timeattack2
+Down
+wait 8f
+Down
+wait 8f
+Down
+wait 8f
+Down
+wait 8f
+Down
+wait 8f
+Down
+wait 8f
+Down
+wait 8f
+Down
+wait 8f
+Down
+wait 8f
+Down
+wait 8f
+Down
+wait 8f
+Down
+wait 8f
+wait 0.5s
+# shot timeattack3
+Triangle
+wait 0.5s
+Triangle   # back to the list (on System)
+wait 1s
+Triangle   # close the pause menu
+wait 2s
+# shot unpaused
+Select     # the castle map
+wait 2s
+# shot map
+Select
+wait 2s
+# shot unmapped

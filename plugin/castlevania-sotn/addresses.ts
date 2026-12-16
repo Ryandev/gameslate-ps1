@@ -133,7 +133,8 @@ export const SOTN_STATUS = {
     heartsMax: 0x248, // s32
     mp: 0x24c, // s32
     mpMax: 0x250, // s32
-    statsTotal: 0x274, // s32[4] [STR, CON, INT, LCK]
+    statsBase: 0x254, // s32[4] [STR, CON, INT, LCK] before gear
+    statsEquip: 0x264, // s32[4] gear, stones, Vlad relics and buffs, capped at 99
     level: 0x284, // s32
     exp: 0x288, // u32
     gold: 0x28c, // s32

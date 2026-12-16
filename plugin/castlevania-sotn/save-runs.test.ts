@@ -1,0 +1,189 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { GameStateSchema } from '@gameslate/sdk';
+import type { GameState } from '@gameslate/sdk';
+import { describe, expect, it } from 'vitest';
+import { consolePsx } from '../fake-psx.js';
+import { SOTN_STATUS, SOTN_US_BUILD } from './addresses.js';
+import { SOTN_KEY_GEAR, SOTN_MILESTONES, SOTN_RELICS, SOTN_SPELLS } from './items.js';
+import { SOTN_CASTLE_MAP_SET } from './castle-map.js';
+import { sotnSource } from './source.js';
+import { castleFlagsToState } from './story.js';
+
+/*
+ * Shared memory-card saves, loaded with a boot recipe (`verify/castlevania-sotn-load-save.steps`)
+ * and replayed in BizHawk (`gameslate drive tas`, an idle movie whose SaveRAM is the card). Each
+ * folder of `SOTN_SAVE_RUNS` holds one save's run:
+ *   card.mcr        the raw 128 KiB card the run started from
+ *   shots.txt       "<frame> <label>" for each screen the recipe opened (`# shot <label>`)
+ *   snapshots/<frame>/ram.bin
+ * Every expectation comes from the card and the recipe at test time: the card's own `SaveData`
+ * (sotn-decomp `include/game.h`: `SaveInfo` at 0x200, `PlayerStatus` at 0x238, `GameSettings` at
+ * 0x5B8, whose `timeAttackRecords` sit at +0x30) is what the game copies into `g_Status` and
+ * `g_Settings` when the file loads, and its `castleFlags` and `castleMap` (after `GameSettings`)
+ * are what it copies into `g_CastleFlags` and `g_CastleMap`.
+ */
+const CARD_BYTES = 128 * 1024;
+const CARD_BLOCK_BYTES = 0x2000;
+const CARD_DIR_ENTRY_BYTES = 0x80;
+const CARD_DIR_IN_USE_FIRST = 0x51;
+const SAVE_ROOMS_EXPLORED = 0x200 + 0x2a; /* SaveInfo.nRoomsExplored, u16 */
+const SAVE_STATUS = 0x238;
+const SAVE_TIME_ATTACK = 0x5b8 + 0x30;
+const SAVE_CASTLE_FLAGS = 0x6c8; /* u8[0x300] */
+const SAVE_CASTLE_MAP = 0x9c8; /* u8[0x800], right after the flags */
+const SOTN_SAVE_NAME = 'BASLUS-00067DRAX';
+
+/** The first SotN save block on a raw card: the file the recipe loads (file 1). */
+function firstSotnSave(card: Buffer): Buffer {
+    expect(card.length).toBe(CARD_BYTES);
+    for (let slot = 1; slot < 16; slot++) {
+        const entry = card.subarray(slot * CARD_DIR_ENTRY_BYTES, (slot + 1) * CARD_DIR_ENTRY_BYTES);
+        const name = entry.subarray(10, 30).toString('latin1');
+        if (entry.readUInt32LE(0) === CARD_DIR_IN_USE_FIRST && name.startsWith(SOTN_SAVE_NAME))
+            return card.subarray(slot * CARD_BLOCK_BYTES, (slot + 1) * CARD_BLOCK_BYTES);
+    }
+    throw new Error('the card holds no Castlevania: Symphony of the Night (US) save');
+}
+
+function decode(ramFile: string): GameState {
+    const psx = consolePsx(SOTN_US_BUILD);
+    psx.ram.set(fs.readFileSync(ramFile));
+    const state = sotnSource.createSession(psx.memory)?.poll();
+    expect(state, ramFile).not.toBeNull();
+    if (!state) throw new Error(`null state at ${ramFile}`);
+    expect(GameStateSchema.safeParse(state).success, `schema ${ramFile}`).toBe(true);
+    return state;
+}
+
+/** What the loaded file must show, read from the card's `PlayerStatus` and time-attack table. */
+function expectMatchesSave(state: GameState, save: Buffer, at: string) {
+    const status = (field: keyof typeof SOTN_STATUS, i = 0) =>
+        save.readInt32LE(SAVE_STATUS + SOTN_STATUS[field] + i * 4);
+    expect(state.flags?.isRichter, at).toBe(false);
+    expect(state.counters, at).toMatchObject({
+        hp: status('hp'),
+        maxHp: status('hpMax'),
+        hearts: status('hearts'),
+        maxHearts: status('heartsMax'),
+        maxMp: status('mpMax'),
+        level: status('level'),
+        exp: status('exp'),
+        gold: status('gold'),
+        kills: status('killCount'),
+        str: status('statsBase', 0) + status('statsEquip', 0),
+        con: status('statsBase', 1) + status('statsEquip', 1),
+        int: status('statsBase', 2) + status('statsEquip', 2),
+        lck: status('statsBase', 3) + status('statsEquip', 3),
+        attRight: status('attackHands', 0),
+        attLeft: status('attackHands', 1),
+        def: status('defenseEquip'),
+        roomsExplored: save.readUInt16LE(SAVE_ROOMS_EXPLORED),
+        /* File Select's own sum (sotn-decomp `select.c`), in tenths */
+        mapCoveragePct: Math.floor((save.readUInt16LE(SAVE_ROOMS_EXPLORED) * 1000) / 942) / 10,
+    });
+    /* MP refills while the game runs; it never passes its maximum */
+    expect(state.counters?.mp, at).toBeGreaterThanOrEqual(status('mp'));
+    expect(state.counters?.mp, at).toBeLessThanOrEqual(status('mpMax'));
+    const savedMs =
+        ((status('timerHours') * 60 + status('timerMinutes')) * 60 + status('timerSeconds')) * 1000;
+    expect(state.counters?.playtimeMs, at).toBeGreaterThanOrEqual(savedMs);
+    for (const relic of SOTN_RELICS) {
+        const saved = save.readUInt8(SAVE_STATUS + SOTN_STATUS.relics + relic.relicIndex);
+        expect(state.flags?.[`owned_${relic.id}`], `${at} ${relic.id}`).toBe((saved & 1) !== 0);
+        /* RELIC_FLAG_ACTIVE: the Relics screen's ON/OFF */
+        expect(state.flags?.[`active_${relic.id}`], `${at} ${relic.id} on`).toBe((saved & 3) === 3);
+    }
+    const spells = save.readUInt32LE(SAVE_STATUS + SOTN_STATUS.spellsLearnt);
+    for (const spell of SOTN_SPELLS)
+        expect(state.flags?.[spell.flagId], `${at} ${spell.flagId}`).toBe(
+            ((spells >>> spell.spellIndex) & 1) !== 0,
+        );
+    for (const ms of SOTN_MILESTONES) {
+        const record = save.readInt32LE(SAVE_TIME_ATTACK + ms.eventIndex * 4);
+        expect(state.flags?.[ms.flagId], `${at} ${ms.flagId}`).toBe(record > 0);
+        expect(state.counters?.[`clear_${ms.flagId}`], `${at} clear_${ms.flagId}`).toBe(
+            record > 0 ? record : undefined,
+        );
+    }
+    const castleFlags = castleFlagsToState(save.subarray(SAVE_CASTLE_FLAGS, SAVE_CASTLE_FLAGS + 0x300));
+    expect(Object.keys(castleFlags).length, at).toBeGreaterThan(0);
+    expect(state.flags, at).toMatchObject(castleFlags);
+    /* idle in the save room, the player enters no new cell */
+    const castleMap = [...save.subarray(SAVE_CASTLE_MAP, SAVE_CASTLE_MAP + 0x800)];
+    expect(state.flagSets?.[SOTN_CASTLE_MAP_SET], at).toEqual(castleMap);
+    /* the low bit of each cell's pair is the one `g_RoomCount` counts (`func_800F2014`) */
+    const entered = castleMap.reduce(
+        (n, byte) => n + [0, 2, 4, 6].filter(shift => ((byte >> shift) & 1) !== 0).length,
+        0,
+    );
+    expect(entered, at).toBe(state.counters?.roomsExplored);
+    /* the save room the file loads in is one of this stage's entered cells */
+    const { roomsHere, roomsHereTotal } = state.counters ?? {};
+    expect(roomsHere, at).toBeGreaterThanOrEqual(1);
+    expect(roomsHere, at).toBeLessThanOrEqual(roomsHereTotal ?? 0);
+    const worn = [0, 1, 2, 3, 4].map(i => status('wornEquipment', i));
+    const hands = [0, 1].map(i => status('equipment', i));
+    for (const gear of SOTN_KEY_GEAR) {
+        const counts = gear.kind === 'hand' ? SOTN_STATUS.equipHandCount : SOTN_STATUS.equipBodyCount;
+        const held = (gear.kind === 'hand' ? hands : worn).includes(gear.tableIndex);
+        const owned = save.readUInt8(SAVE_STATUS + counts + gear.tableIndex) > 0 || held;
+        expect(state.inventory?.includes(gear.id), `${at} ${gear.id}`).toBe(owned);
+    }
+}
+
+/* what each screen the recipe opened must read as */
+const SCREEN_PHASES: Readonly<Record<string, { phase: GameState['phase']; map: boolean }>> = {
+    loaded: { phase: 'in_stage', map: false },
+    unpaused: { phase: 'in_stage', map: false },
+    unmapped: { phase: 'in_stage', map: false },
+    map: { phase: 'paused', map: true },
+};
+const PAUSE_SCREEN = { phase: 'paused', map: false } as const;
+
+describe('Castlevania: SotN shared saves', () => {
+    const runsDir = process.env.SOTN_SAVE_RUNS;
+    it.runIf(Boolean(runsDir))(
+        'decodes every snapshot of every save run, as the card and the recipe say',
+        () => {
+            const runs = fs
+                .readdirSync(runsDir ?? '')
+                .filter(r => fs.existsSync(path.join(runsDir ?? '', r, 'card.mcr')));
+            expect(runs.length).toBeGreaterThan(0);
+            for (const run of runs) {
+                const dir = path.join(runsDir ?? '', run);
+                const save = firstSotnSave(fs.readFileSync(path.join(dir, 'card.mcr')));
+                const shots = new Map(
+                    fs
+                        .readFileSync(path.join(dir, 'shots.txt'), 'utf8')
+                        .trim()
+                        .split('\n')
+                        .map(l => l.split(' '))
+                        .map(([frame, label]) => [Number(frame), label ?? '']),
+                );
+                const frames = fs
+                    .readdirSync(path.join(dir, 'snapshots'))
+                    .filter(f => /^\d+$/.test(f))
+                    .map(Number)
+                    .sort((a, b) => a - b);
+                const loadedAt = [...shots].find(([, label]) => label === 'loaded')?.[0];
+                expect(loadedAt, `${run}: the recipe's "loaded" shot`).toBeDefined();
+                for (const frame of shots.keys()) expect(frames, `${run} ${frame}`).toContain(frame);
+                for (const frame of frames) {
+                    const at = `${run} ${frame}`;
+                    const state = decode(path.join(dir, 'snapshots', String(frame).padStart(6, '0'), 'ram.bin'));
+                    if (frame < (loadedAt ?? Infinity)) continue;
+                    expectMatchesSave(state, save, at);
+                    const label = shots.get(frame);
+                    if (label === undefined) continue;
+                    const want = SCREEN_PHASES[label] ?? PAUSE_SCREEN;
+                    expect(state.phase, `${at} ${label}`).toBe(want.phase);
+                    expect(state.flags?.inMapScreen, `${at} ${label}`).toBe(want.map);
+                }
+            }
+        },
+        /* not a budget: about 500 snapshots of 2 MiB each take 10 s on an idle machine and two
+         * minutes beside other agents' builds */
+        600_000,
+    );
+});

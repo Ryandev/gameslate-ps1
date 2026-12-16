@@ -1,0 +1,11 @@
+# Castlevania: Symphony of the Night (US, SLUS-00067.f9c90ea5): power-on to file 1 of memory card 1
+# loaded. Proven 2026-12-16 on BizHawk 2.10 (Nymashock, SCPH-5501) on seven shared saves:
+# `gameslate drive tas <idle movie> <disc.cue> <frames> --emulator bizhawk --steps-file <this> --steps-at 1`,
+# the idle movie a copy of TAS 6684M's header with neutral input and the card as its SaveRAM
+# (MovieSaveRam.bin, zstd, as BizHawk's Nymashock keeps it). Then pause-screens.steps.
+wait 2550f # Sony, PlayStation and Konami logos; the title's PRESS START BUTTON from about 2400f
+Start      # title -> main menu
+wait 330f  # the menu fades in about 2800f, the cursor on File Select
+Cross      # File Select: checks the card, file 1 under the cursor by about 3040f
+wait 270f
+Cross      # load file 1: Now Loading, then the save room by about 3800f

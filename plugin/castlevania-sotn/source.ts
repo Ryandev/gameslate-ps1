@@ -1,4 +1,4 @@
-import type { EnemyActor, GameState, NpcActor } from '@gameslate/sdk';
+import type { Bytes, EnemyActor, GameState, NpcActor } from '@gameslate/sdk';
 import { seqlockSample, type GameMemory, type GamePlugin } from '@gameslate/sdk/plugin';
 import {
     SOTN_ADDR_API_EQUIP_DEFS,
@@ -554,6 +554,18 @@ export function sotnState(raw: SotnRaw, asOf: number): GameState | null {
     };
 }
 
+/*
+ * A stat as the status and equip screens show it: base plus gear. Not `statsTotal`, which the game
+ * keeps for its damage formulas with CON's gear bonus times 8 and INT's times 4 (sotn-decomp
+ * `UpdateEquipStatBonuses`): a save showing CON 18+4 (22) holds 50 there.
+ */
+function shownStat(statusBuf: Bytes, stat: number): number {
+    return (
+        statusBuf.readInt32LE(SOTN_STATUS.statsBase + stat * 4) +
+        statusBuf.readInt32LE(SOTN_STATUS.statsEquip + stat * 4)
+    );
+}
+
 export function readSotnRaw(memory: GameMemory): SotnRaw | null {
     const readFrame = (): number | null => {
         const b = memory.read(addr(SOTN_ADDR_TIMER), 4);
@@ -824,10 +836,10 @@ export function readSotnRaw(memory: GameMemory): SotnRaw | null {
             maxMp: statusBuf.readInt32LE(SOTN_STATUS.mpMax),
             hearts: statusBuf.readInt32LE(SOTN_STATUS.hearts),
             maxHearts: statusBuf.readInt32LE(SOTN_STATUS.heartsMax),
-            str: statusBuf.readInt32LE(SOTN_STATUS.statsTotal),
-            con: statusBuf.readInt32LE(SOTN_STATUS.statsTotal + 4),
-            int: statusBuf.readInt32LE(SOTN_STATUS.statsTotal + 8),
-            lck: statusBuf.readInt32LE(SOTN_STATUS.statsTotal + 12),
+            str: shownStat(statusBuf, 0),
+            con: shownStat(statusBuf, 1),
+            int: shownStat(statusBuf, 2),
+            lck: shownStat(statusBuf, 3),
             attRight: statusBuf.readUInt32LE(SOTN_STATUS.attackHands),
             attLeft: statusBuf.readUInt32LE(SOTN_STATUS.attackHands + 4),
             def: statusBuf.readInt32LE(SOTN_STATUS.defenseEquip),

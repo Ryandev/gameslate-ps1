@@ -65,17 +65,31 @@ describe('Castlevania: Symphony of the Night pack', () => {
 
     it("HONEST-01: the README's Caveats mark each of Alucard's unseen values untested", () => {
         const readme = readReadme(new URL('./README.md', import.meta.url));
-        for (const topic of [
-            "Alucard's relics",
+        const unseen = ["The last boss's record", 'Story flags changing', "Map memory against the game's map"];
+        for (const topic of unseen) expect(caveatAbout(readme, topic), topic).toContain('(untested)');
+        expect(caveatsIn(readme)).toHaveLength(unseen.length);
+    });
+
+    it('HONEST-01: each value the shared saves showed has a Feature checks row naming them', () => {
+        const readme = readReadme(new URL('./README.md', import.meta.url));
+        const rows = readme
+            .slice(readme.indexOf('### Feature checks'))
+            .split('\n')
+            .filter(line => line.includes('| shared saves |'));
+        for (const feature of [
+            "Alucard's stats",
+            'Castle Coverage',
+            'Relics found',
             "Alucard's spells",
             'Rings, Holy Glasses and heirlooms',
-            "Alucard's stats",
-            'Boss records, kills and play time',
+            'Familiar level',
+            'Boss records',
             'Pause and map screens',
-            'Story flags',
-            'Map memory',
+            'Story flags and map memory at load',
         ])
-            expect(caveatAbout(readme, topic), topic).toContain('(untested)');
-        expect(caveatsIn(readme)).toHaveLength(8);
+            expect(
+                rows.filter(row => row.startsWith(`| ${feature}`)),
+                feature,
+            ).toHaveLength(1);
     });
 });

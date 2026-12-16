@@ -202,7 +202,8 @@ describe('Castlevania: Symphony of the Night addresses & binary tables', () => {
             expect(table.offsets['PlayerStatus.heartsMax']).toBe(SOTN_STATUS.heartsMax);
             expect(table.offsets['PlayerStatus.mp']).toBe(SOTN_STATUS.mp);
             expect(table.offsets['PlayerStatus.mpMax']).toBe(SOTN_STATUS.mpMax);
-            expect(table.offsets['PlayerStatus.statsTotal']).toBe(SOTN_STATUS.statsTotal);
+            expect(table.offsets['PlayerStatus.statsBase']).toBe(SOTN_STATUS.statsBase);
+            expect(table.offsets['PlayerStatus.statsEquip']).toBe(SOTN_STATUS.statsEquip);
             expect(table.offsets['PlayerStatus.level']).toBe(SOTN_STATUS.level);
             expect(table.offsets['PlayerStatus.exp']).toBe(SOTN_STATUS.exp);
             expect(table.offsets['PlayerStatus.gold']).toBe(SOTN_STATUS.gold);
