@@ -14,6 +14,7 @@ import {
     VS_STATS,
     VS_US_BUILD,
 } from './addresses.js';
+import { VS_TRACKED, type VsEvidenceGroup } from './evidence.js';
 import { decodeVsString, VS_BOSS_MISSIONS, VS_KEYS, VS_SIGILS } from './items.js';
 import { vsLocationForScene } from './places.js';
 
@@ -84,7 +85,11 @@ function isKillBitSet(words: readonly number[], bit: number): boolean {
     return ((word >>> (bit & 31)) & 1) !== 0;
 }
 
-export function vsState(raw: VsRaw, asOf: number): GameState | null {
+export function vsState(
+    raw: VsRaw,
+    asOf: number,
+    tracked: ReadonlySet<VsEvidenceGroup> = VS_TRACKED,
+): GameState | null {
     if (raw.slot0Sig === 0) {
         return {
             phase: 'loading',
@@ -154,7 +159,7 @@ export function vsState(raw: VsRaw, asOf: number): GameState | null {
         raw.battleMode === VS_BATTLE_MODE.GAME_OVER || raw.gameOverFlag !== 0;
     const phase: GameState['phase'] = isLoading
         ? 'loading'
-        : raw.battleMode === VS_BATTLE_MODE.MAIN_MENU
+        : raw.battleMode === VS_BATTLE_MODE.MAIN_MENU && tracked.has('pauseMenu')
           ? 'paused'
           : raw.battleMode === VS_BATTLE_MODE.CUTSCENE || isGameOver
             ? 'cutscene'

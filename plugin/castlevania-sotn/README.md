@@ -70,21 +70,43 @@ panels:
 
 - **Vitals & Counters**: Live HP/maxHP, MP/maxMP, Hearts/maxHearts, Level (`1..99`), EXP, Gold, effective `STR`/`CON`/`INT`/`LCK`, Right/Left Hand `ATT`, `DEF`, active Familiar Level, Rooms Explored (`0..1890`), Castle Coverage percentage (`0..200%`), Bosses Defeated, Total Kills, active room enemy count, and Play Time (`g_Status` @ `0x80097964`). Supports both `alucard` and `richter` playable variants.
 - **Relics, Sub-Weapons & Key Gear**: All 28 obtainable Relics (`Form, Movement & Ability`, `Familiar Cards`, and `5 Relics of Vlad`), active Sub-Weapon (`pick: 'one'` across all 9 Sub-Weapons), and 10 key progression & heirloom items (`Gold Ring`, `Silver Ring`, `Holy Glasses`, `Spike Breaker`, `Alucard Sword`, `Alucard Shield`, `Alucard Mail`, `Dragon Helm`, `Twilight Cloak`, `Shield Rod`), each wired to tap-to-open `itemGuide` locations and map pins.
-- **Walkthrough, Missions & Collectibles**: 5-chapter spoiler-light `walkthrough` from the prologue (Richter, 1792) through *Holy Glasses* and *Reverse Castle Center*, 22 Main Story & 6 Optional Boss missions tracked via `g_Settings.timeAttackRecords` (`0x8003CA28`), and 3 Collectible checklists (`28 Castle Relics`, `5 Relics of Vlad`, `8 Alucard Spells`). Each row is named for the thing alone, with its Where, Needs and Reward on their own lines, the same as its item details (`docs/specs/facts.md`); a spell's row keeps its command.
-- **Reference & AI**: Alucard Spells directional input table (`sequence` glyphs + learned cross-off via `g_Status.spellsLearnt`), Metroidvania Gate & Inverted Castle unlock guide, Richter secret movement inputs, nocturnal castle `psxTheme`, low-HP status strip, live state facts (including Bat/Wolf/Mist transformations and Poison/Curse/Stone ailments), and situational prompt chips.
+- **Walkthrough, Missions & Collectibles**: 5-chapter spoiler-light `walkthrough` from the prologue (Richter, 1792) through *Holy Glasses* and *Reverse Castle Center*, 22 Main Story & 6 Optional Boss missions tracked via `g_Settings.timeAttackRecords` (`0x8003CA28`), and 3 Collectible checklists (`28 Castle Relics`, `5 Relics of Vlad`, `8 Alucard Spells`). Each row is named for the thing alone, with its Where, Needs and Reward on their own lines, the same as its item details (`docs/specs/facts.md`); a spell's row is named for the spell, its input drawn once, as glyphs, in Reference. Missions are named for the boss or the event, with the zone as their place.
+- **Reference & AI**: Alucard Spells directional input table (`sequence` glyphs, with a held button or the form a spell needs on its Needs line, + learned cross-off via `g_Status.spellsLearnt`), Metroidvania Gate & Inverted Castle unlock guide, Richter secret movement inputs, nocturnal castle `psxTheme`, low-HP status strip, live state facts (including Bat/Wolf/Mist transformations and Poison/Curse/Stone ailments), and situational prompt chips.
+
+## Caveats
+
+What ships before a screen has shown it, read where the decomp names it beyond doubt (a
+`PlayerStatus` field, or the code that sets it) at the base address the TAS run checked through HP
+and Hearts. The TAS run plays Richter, so none of Alucard's own values has been on screen yet.
+[Limitations](#limitations) has the detail.
+
+- **Alucard's relics (untested):** the Inventory's relic grids, Castle Relics, Relics of Vlad and
+  the relic pins' hiding, from `g_Status.relics` and its `RELIC_FLAG_FOUND` bit.
+- **Alucard's spells (untested):** Alucard Spells and the Ref's crossing off, from
+  `g_Status.spellsLearnt`.
+- **Rings, Holy Glasses and heirlooms (untested):** the key gear grid, from
+  `g_Status.equipHandCount` and `equipBodyCount` at the disc's own item numbers.
+- **Alucard's stats (untested):** MP, Level, Experience, Gold, STR, CON, INT, LCK, attack,
+  defence and the familiar's level, from their `g_Status` fields.
+- **Boss records, kills and play time (untested):** Missions' ticks, Bosses Defeated, Total Kills
+  and Play Time, from `g_Settings.timeAttackRecords`, `g_Status.killCount` and its timer.
+- **Pause and map screens (untested):** paused, from the engine steps the game's START and SELECT
+  code sets (`Engine_Menu`, `Engine_Map`, Richter's `0x70`) and the pause menu's shown flag; the
+  map screen from `Engine_Map` alone.
 
 ## Limitations
 
 - **Not tracked:** common consumable food/potions and non-key weapons/armors outside the 10 progression rings, glasses, and Alucard heirlooms are not shown as individual Inventory grid slots.
 - **Not shown:** individual Life Max-Up / Heart Max-Up vessels and non-orb shop or boss-drop Relics (`Jewel of Open` and the five Relics of Vlad) are not pinned on the zone maps (static Relic Orbs, Save Rooms, Warp Rooms, and Zone Exits are pinned from disc data).
-- **Can be wrong:** Alucard-only RPG counters (`MP`, `Level`, `STR`/`CON`/`INT`/`LCK`, `Relics`, `Spells`, `Gold Ring`/`Silver Ring`/`Holy Glasses`) come from `clang-18` struct layout probes (`addresses.test.ts`), retail `DRA.BIN` checks, and unit tests because TASVideos `6684M` is a Richter Belmont all-bosses run.
+- **Not shown:** the Hearts counter has no picture. The HUD's heart is part of the HUD frame's texture (`DrawHud`, tpage `0x1B`), not a sprite of its own, and the extractor doesn't read that texture's place in `F_GAME.BIN` yet.
+- **Can be wrong:** Alucard's values (relics, spells, key gear, stats), the boss records and the pause and map screens ship untested ([Caveats](#caveats)): they come from the decomp's named `PlayerStatus` fields and engine steps, `clang-18` struct layout probes (`addresses.test.ts`), retail `DRA.BIN` checks and unit tests, because TASVideos `6684M` is a Richter Belmont all-bosses run.
 - **Not supported:** Japanese (`SLPM-86023`), European PAL (`SLES-00524`), and Sega Saturn releases.
 
 ## Verification
 
 - **Verified (`2026-12-12`, `SLUS-00067.f9c90ea5`)**:
   - **BizHawk 2.10 TAS Replay (`6684M`, `despoa,forgonemoos-castlevaniasotn-richter_allbosses.bk2`, snapshot folder `SLUS-00067.f9c90ea5/6555d12e0ae2-bizhawk-2.10-bios-0555c6fa`, whose `run.json` records `dataTrackSha1` `f967119e006695a59a6442237f9fc7c7811cf7bf`, the pinned sha1)**: movie `Header.txt` specifies `emuVersion Version 2.10`, `Core Nymashock`, BizHawk disc hash `SHA1 E3396BC5`, and `PSX_Firmware_U 0555C6FAE8906F3F09BAF5988F00E55F88E9F30B` (`SCPH-5501`, matching `PSX_BIOS` directly with zero BIOS mismatch). Replayed in sync across frames `0..18,000`: PS1 BIOS/Konami boot (`000400`, `loading`), `ST/SEL` File Select (`002000`, `title`), Castle Entrance Warg hall (`002800..003600`, `in_stage`, `castle-entrance`, `HP 50/50`, `30 Hearts`, live `Warg` enemy dots), Alchemy Laboratory (`005000..007000`, `alchemy-laboratory`, `37 Hearts` matching HUD, `90°` East Blade Dash facing live `Axe Knight` and `Spittle Bone`), Marble Gallery (`009500`, `marble-gallery`, `99 Hearts`, `Holy Water`), Olrox's Quarters outer roof (`012000..015000`, `olroxs-quarters`, `66 Hearts` and `Holy Water` matching HUD, `270°` West), and Royal Chapel bell-tower stairs (`018000`, `royal-chapel`, `83 Hearts`, `144` rooms explored).
-  - **Disc extraction & `clang-18` MIPS32 struct probes**: the disc's `SLUS_000.67` (`54828d4e44ea9575f2a0917ff63def42a304abff`) and `DRA.BIN` (`2eac5f7162e77416166c2511c787995488f01c37`) hashes match `Xeeynamo/sotn-decomp`'s target checksums (`config/check.us.sha`; no build recorded), all 29 global symbols + `D_800973EC` / `D_800974A4` / `D_801375BC` (unnamed in the decomp: its declarations' comments call the first two the menu-shown flag and map open, and the menu code sets the first; the third holds the room load definition). The menu flag puts the phase to `paused`, but no run has opened a menu yet, so that rests on the decomp's comment alone, and all 40 struct field offsets/sizes (`GameApi = 0x140`, `PlayerStatus = 0x334`, `Entity = 0xBC`, `PlayerState = 0x3D0`, `Tilemap = 0x54`, `Equipment = 0x34`, `Accessory = 0x20`, `RelicDesc = 0x10`, `EnemyDef = 0x28`), plus all 30 `DRA.BIN` Relic definitions, all 49 WebP icons, both `64x64` Castle overviews, and all 32 Zone architectural floorplans (`addresses.test.ts`, `map.test.ts`).
+  - **Disc extraction & `clang-18` MIPS32 struct probes**: the disc's `SLUS_000.67` (`54828d4e44ea9575f2a0917ff63def42a304abff`) and `DRA.BIN` (`2eac5f7162e77416166c2511c787995488f01c37`) hashes match `Xeeynamo/sotn-decomp`'s target checksums (`config/check.us.sha`; no build recorded), all 29 global symbols + `D_800973EC` / `D_800974A4` / `D_801375BC` (unnamed in the decomp: its declarations' comments call the first two the menu-shown flag and map open, and the menu code sets the first; the third holds the room load definition). The pause menu's code sets the first (`menu.c`), and START and SELECT set the second for Richter's pause and for the map alike (`5087C.c`), so the map screen is read from `Engine_Map` alone; no run has opened a menu yet ([Caveats](#caveats)), and all 40 struct field offsets/sizes (`GameApi = 0x140`, `PlayerStatus = 0x334`, `Entity = 0xBC`, `PlayerState = 0x3D0`, `Tilemap = 0x54`, `Equipment = 0x34`, `Accessory = 0x20`, `RelicDesc = 0x10`, `EnemyDef = 0x28`), plus all 30 `DRA.BIN` Relic definitions, all 49 WebP icons, both `64x64` Castle overviews, and all 32 Zone architectural floorplans (`addresses.test.ts`, `map.test.ts`).
 
 ### Feature checks
 

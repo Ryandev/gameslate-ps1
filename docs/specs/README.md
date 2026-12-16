@@ -13,4 +13,6 @@ to these games is here.
 |---|---|
 | `sources.md` | Which folders a map build is offered |
 | `skins.md` | Every game's theme, and whether icons come from the player's disc |
-| `facts.md` | Checklist rows and item details: Where, Needs and Reward apart |
+| `facts.md` | Checklist rows, item details, missions and Ref: Where, Needs and Reward apart |
+| `honesty.md` | What ships untested says so; what rests on a lead ships off |
+| `pictures.md` | One thing, one picture |

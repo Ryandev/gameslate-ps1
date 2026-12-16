@@ -83,6 +83,8 @@ panels:
 
 - **Not tracked:** standard shop consumables (`Aquasol`, `Rosesol`, `Omegasol`) and common store-bought weapons/armors are omitted from the Inventory slot grids (though every chest carrying them still renders its decoded item name on the room floorplan).
 - **Not tracked:** until a run backs them, every counter, the inventory, the field variables and most flags (the table under Verification). The decoder reads them (from `yaz0r/Noah` and the overlay disassembly, which are leads, not sources), but the state leaves them out, so the app shows them as not tracked rather than as 0 or missing.
+- **Not shown:** Gears, key items, accessories and Gear parts have no picture: the asset code builds no Gear or item picture from the disc, so their slots and rows show the app's "?" frame rather than a pilot's portrait or a menu emblem standing in (one thing, one picture).
+- **Not shown:** 29 heroes', Gears' and items' Where lines (Emeralda, El-Andvari, Xenogears, 11 key items, 15 of the 16 accessories and Gear parts) are left out: they hedged between places ("A / B", "late-game") and no guide source in this repo says which.
 - **Not shown:** Xenogears triggers random turn-based encounters on Field walkmeshes and the World Map rather than spawning visible roaming enemy sprites on the field (`actors.enemies: none`).
 - **Not supported:** Japanese (`SLPS-01160` / `SLPS-01161`) and Square Millennium Collection (`SLPM-86613` / `SLPM-86614`) pressings.
 

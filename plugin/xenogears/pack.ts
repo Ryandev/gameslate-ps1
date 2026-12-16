@@ -18,9 +18,22 @@ import {
     XG_RARE_EQUIP,
     XG_SIDE_QUESTS,
     type XgActSection,
+    type XgFactSpec,
 } from './items.js';
 import { PIN_CATEGORIES } from './pin-categories.js';
 import { xgLocationName } from './places.js';
+
+/* The shared spec helpers want a Where; an entry no source places has none (FACTS-05), so its
+ * row and details leave the line out rather than show a guess. */
+function checklistFacts(s: XgFactSpec) {
+    const { where, ...rest } = specToChecklistFacts({ ...s, where: s.where ?? '' });
+    return s.where === undefined ? rest : { where, ...rest };
+}
+
+function guideFacts(s: XgFactSpec) {
+    const { where, ...rest } = specToGuideFacts({ ...s, where: s.where ?? '' });
+    return s.where === undefined ? rest : { where, ...rest };
+}
 
 function usesOf(summary: string): string[] {
     return summary
@@ -43,9 +56,10 @@ const itemGuide: ReferenceEntry[] = [
     ...XG_HEROES.map(
         (h): ReferenceEntry => ({
             id: h.id,
-            title: `${h.label} (${h.defaultGear})`,
+            title: h.label,
             item: h.id,
-            ...specToGuideFacts(h),
+            ...guideFacts(h),
+            rows: [{ label: 'Gear', detail: h.defaultGear }],
             uses: usesOf(h.summary),
             locationId: h.locationId,
         }),
@@ -55,7 +69,7 @@ const itemGuide: ReferenceEntry[] = [
             id: g.id,
             title: g.label,
             item: g.id,
-            ...specToGuideFacts(g),
+            ...guideFacts(g),
             uses: usesOf(g.summary),
             locationId: g.locationId,
         }),
@@ -65,7 +79,7 @@ const itemGuide: ReferenceEntry[] = [
             id: k.id,
             title: k.label,
             item: k.id,
-            ...specToGuideFacts(k),
+            ...guideFacts(k),
             uses: usesOf(k.summary),
             locationId: k.locationId,
         }),
@@ -75,7 +89,7 @@ const itemGuide: ReferenceEntry[] = [
             id: eq.id,
             title: eq.label,
             item: eq.id,
-            ...specToGuideFacts(eq),
+            ...guideFacts(eq),
             uses: usesOf(eq.summary),
             locationId: eq.locationId,
         }),
@@ -237,7 +251,7 @@ const collectibles: CollectibleSet[] = [
         entries: XG_HEROES.map(h => ({
             id: h.id,
             name: h.label,
-            ...specToChecklistFacts(h),
+            ...checklistFacts(h),
             locationId: h.locationId,
             locationName: xgLocationName(h.locationId),
             collectedBy: { has: h.id },
@@ -252,7 +266,7 @@ const collectibles: CollectibleSet[] = [
         entries: XG_GEARS.map(g => ({
             id: g.id,
             name: g.label,
-            ...specToChecklistFacts(g),
+            ...checklistFacts(g),
             locationId: g.locationId,
             locationName: xgLocationName(g.locationId),
             collectedBy: { has: g.id },
@@ -267,7 +281,7 @@ const collectibles: CollectibleSet[] = [
         entries: XG_KEY_ITEMS.map(k => ({
             id: k.id,
             name: k.label,
-            ...specToChecklistFacts(k),
+            ...checklistFacts(k),
             locationId: k.locationId,
             locationName: xgLocationName(k.locationId),
             collectedBy: { has: k.id },
@@ -282,7 +296,7 @@ const collectibles: CollectibleSet[] = [
         entries: XG_RARE_EQUIP.map(eq => ({
             id: eq.id,
             name: eq.label,
-            ...specToChecklistFacts(eq),
+            ...checklistFacts(eq),
             locationId: eq.locationId,
             locationName: xgLocationName(eq.locationId),
             collectedBy: { has: eq.id },
@@ -297,28 +311,25 @@ const catalogue: Catalogue = {
             label: h.label,
             icon: h.iconId,
             category: 'Playable Hero',
-            source: h.where,
+            ...(h.where === undefined ? {} : { source: h.where }),
         })),
         ...XG_GEARS.map(g => ({
             id: g.id,
             label: g.label,
-            icon: g.iconId,
             category: 'Gear & Omnigear',
-            source: g.where,
+            ...(g.where === undefined ? {} : { source: g.where }),
         })),
         ...XG_KEY_ITEMS.map(k => ({
             id: k.id,
             label: k.label,
-            icon: 'icon_zohar_emblem',
             category: 'Key Item',
-            source: k.where,
+            ...(k.where === undefined ? {} : { source: k.where }),
         })),
         ...XG_RARE_EQUIP.map(eq => ({
             id: eq.id,
             label: eq.label,
-            icon: eq.kind === 'char_acc' ? 'icon_equip_badge_a' : 'icon_equip_badge_b',
             category: eq.kind === 'char_acc' ? 'Rare Accessory' : 'Ultimate Gear Part',
-            source: eq.where,
+            ...(eq.where === undefined ? {} : { source: eq.where }),
         })),
     ],
     counters: [
@@ -350,9 +361,9 @@ const catalogue: Catalogue = {
     flagSets: ['fieldVars'],
     counterRow: [
         { kind: 'count', counter: 'level', label: 'Lv' },
-        { kind: 'count', counter: 'gold', label: 'G' },
+        { kind: 'count', counter: 'gold', label: 'Gold' },
         { kind: 'count', counter: 'gearsUnlocked', label: 'Gears' },
-        { kind: 'count', counter: 'deathblowsLearned', label: 'DBs' },
+        { kind: 'count', counter: 'deathblowsLearned', label: 'Deathblows' },
     ],
     inventoryLayouts: [
         {

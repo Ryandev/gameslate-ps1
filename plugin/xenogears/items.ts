@@ -13,7 +13,11 @@
 
 import type { EntryFactSpec } from '../entry-facts.js';
 
-export interface XgHeroSpec extends EntryFactSpec {
+/* An entry's facts, its Where left out where no source says where it is (FACTS-05): the lines
+ * that hedged between places ("A / B", "late-game") were dropped rather than guessed. */
+export type XgFactSpec = Omit<EntryFactSpec, 'where'> & { readonly where?: string };
+
+export interface XgHeroSpec extends XgFactSpec {
     readonly id: string;
     readonly label: string;
     readonly slots: readonly number[];
@@ -105,7 +109,6 @@ export const XG_HEROES: readonly XgHeroSpec[] = [
         homeland: 'Zeboim Civilization',
         defaultGear: 'Crescens',
         locationId: 'zeboim-dig-site',
-        where: 'Rescued after the Ethos Dig Site / Babel Tower arc; matures into her adult form (slot 10) via the Zeboim Lighthouse side quest on Disc 2.',
         summary:
             'Nanomachine colony created by Kim and Elly in the ancient Zeboim era. Completing the Zeboim Lighthouse side quest permanently boosts her growth curves and Ether multipliers into the strongest caster/striker hybrid in the game.',
     },
@@ -135,14 +138,13 @@ export const XG_HEROES: readonly XgHeroSpec[] = [
     },
 ];
 
-export interface XgGearSpec extends EntryFactSpec {
+export interface XgGearSpec extends XgFactSpec {
     readonly id: string;
     readonly label: string;
     readonly gearSlots: readonly number[];
     readonly ownerCharSlots: readonly number[];
     /** Later-tier Gear slots whose presence implies this earlier frame was unlocked. */
     readonly impliedByGearSlots?: readonly number[];
-    readonly iconId: string;
     readonly locationId: string;
     readonly summary: string;
 }
@@ -154,7 +156,6 @@ export const XG_GEARS: readonly XgGearSpec[] = [
         gearSlots: [0],
         ownerCharSlots: [0],
         impliedByGearSlots: [1, 15],
-        iconId: 'icon_fei',
         locationId: 'lahan-village',
         where: 'Boarded by Fei during the night raid on Lahan Village (Chapter 4).',
         summary:
@@ -166,7 +167,6 @@ export const XG_GEARS: readonly XgGearSpec[] = [
         gearSlots: [1],
         ownerCharSlots: [0],
         impliedByGearSlots: [15],
-        iconId: 'icon_fei',
         locationId: 'tauras-house-mahanon',
         where: 'Rebuilt by Isaac (Balthasar) and Taura Melchior at Taura’s House at the start of Disc 2.',
         summary:
@@ -178,7 +178,6 @@ export const XG_GEARS: readonly XgGearSpec[] = [
         gearSlots: [2],
         ownerCharSlots: [1],
         impliedByGearSlots: [10],
-        iconId: 'icon_elly',
         locationId: 'blackmoon-forest',
         where: 'Piloted by Elly upon joining the party.',
         summary:
@@ -190,7 +189,6 @@ export const XG_GEARS: readonly XgGearSpec[] = [
         gearSlots: [3, 16],
         ownerCharSlots: [2, 9],
         impliedByGearSlots: [11],
-        iconId: 'icon_citan',
         locationId: 'dazil-desert',
         where: 'Delivered from Yui via the crane at Citan’s workshop and deployed in the Aveh Desert outside Dazil.',
         summary:
@@ -202,7 +200,6 @@ export const XG_GEARS: readonly XgGearSpec[] = [
         gearSlots: [4],
         ownerCharSlots: [3],
         impliedByGearSlots: [12],
-        iconId: 'icon_bart',
         locationId: 'stalactite-cave',
         where: 'Piloted by Bart from Stalactite Cave and the Sand Cruiser Hilda.',
         summary:
@@ -214,7 +211,6 @@ export const XG_GEARS: readonly XgGearSpec[] = [
         gearSlots: [5],
         ownerCharSlots: [4],
         impliedByGearSlots: [13],
-        iconId: 'icon_billy',
         locationId: 'ethos-orphanage',
         where: "Deployed by Billy aboard the Reaper's Ship in Aquvy.",
         summary:
@@ -226,7 +222,6 @@ export const XG_GEARS: readonly XgGearSpec[] = [
         gearSlots: [6],
         ownerCharSlots: [5],
         impliedByGearSlots: [14],
-        iconId: 'icon_rico',
         locationId: 'gear-dock-goliath',
         where: 'Claimed by Rico during the Kislev Nortune Battling tournament and Gear Dock Raid.',
         summary:
@@ -237,7 +232,6 @@ export const XG_GEARS: readonly XgGearSpec[] = [
         label: 'Giant Chu-Chu',
         gearSlots: [7],
         ownerCharSlots: [7],
-        iconId: 'icon_chuchu',
         locationId: 'shevat',
         where: 'Awakened when Shevat lifts Chu-Chu’s physical limiter during Achtzehn’s attack.',
         summary:
@@ -248,7 +242,6 @@ export const XG_GEARS: readonly XgGearSpec[] = [
         label: 'Seibzehn',
         gearSlots: [8],
         ownerCharSlots: [8],
-        iconId: 'icon_maria',
         locationId: 'shevat',
         where: 'Entrusted to Maria by Balthasar and awakened during the Raid of Shevat.',
         summary:
@@ -259,7 +252,6 @@ export const XG_GEARS: readonly XgGearSpec[] = [
         label: 'Crescens',
         gearSlots: [9],
         ownerCharSlots: [6, 10],
-        iconId: 'icon_emeralda',
         locationId: 'babel-tower',
         where: 'Piloted by Emeralda upon joining the Yggdrasil crew.',
         summary:
@@ -270,9 +262,7 @@ export const XG_GEARS: readonly XgGearSpec[] = [
         label: 'El-Andvari',
         gearSlots: [12],
         ownerCharSlots: [3],
-        iconId: 'icon_bart',
         locationId: 'ft-jasper',
-        where: 'Awakened inside Nisan Mausoleum / Ft. Jasper during Gate 1 when Brigandier aligns with the Dinah Anima Relic.',
         summary:
             'First party Omnigear, forged from the 500-year-old Fatima Anima Relic hidden beneath Nisan Mausoleum.',
     },
@@ -281,7 +271,6 @@ export const XG_GEARS: readonly XgGearSpec[] = [
         label: 'El-Fenrir',
         gearSlots: [11],
         ownerCharSlots: [2, 9],
-        iconId: 'icon_citan',
         locationId: 'anima-dungeon-1',
         where: 'Aligned with the Zebulun Anima Relic inside Anima Relic Dungeon 1 on Disc 2.',
         summary:
@@ -292,7 +281,6 @@ export const XG_GEARS: readonly XgGearSpec[] = [
         label: 'El-Renmazuo',
         gearSlots: [13],
         ownerCharSlots: [4],
-        iconId: 'icon_billy',
         locationId: 'anima-dungeon-2',
         where: 'Aligned with the Gad Anima Relic inside Anima Relic Dungeon 2 on Disc 2.',
         summary:
@@ -303,7 +291,6 @@ export const XG_GEARS: readonly XgGearSpec[] = [
         label: 'El-Stier',
         gearSlots: [14],
         ownerCharSlots: [5],
-        iconId: 'icon_rico',
         locationId: 'tauras-house-mahanon',
         where: 'Aligned with the Reuben Anima Relic during Disc 2.',
         summary:
@@ -314,15 +301,13 @@ export const XG_GEARS: readonly XgGearSpec[] = [
         label: 'Xenogears',
         gearSlots: [15],
         ownerCharSlots: [0],
-        iconId: 'icon_fei',
         locationId: 'snowfield-hideout',
-        where: 'Manifested inside Bethlehem / Snowfield when Fei makes contact with the Wave Existence inside the Zohar (Chapter 66).',
         summary:
             'Ultimate Gear powered directly by the Wave Existence, boasting near-guaranteed Hyper Mode activation and unrivaled attack, fuel efficiency, and agility.',
     },
 ];
 
-export interface XgKeyItemSpec extends EntryFactSpec {
+export interface XgKeyItemSpec extends XgFactSpec {
     readonly id: string;
     readonly itemCode: number; // `0x4C..0x6C` in `sGameState` itemIds (`0x8006F65A`)
     readonly label: string;
@@ -363,7 +348,6 @@ export const XG_KEY_ITEMS: readonly XgKeyItemSpec[] = [
         itemCode: 0x4f,
         label: 'Mermaid Tear',
         locationId: 'lahan-village',
-        where: 'Examine the bar barrel / talk to Alice during wedding preparations in Lahan Village, or fish at Bledavik.',
         summary:
             'Keepsake jewel tied to Lahan’s wedding tragedy and tradable later for high-tier equipment.',
     },
@@ -380,7 +364,6 @@ export const XG_KEY_ITEMS: readonly XgKeyItemSpec[] = [
         itemCode: 0x51,
         label: 'Master Key',
         locationId: 'bledavik-aveh',
-        where: 'Obtained inside Fatima Castle / Kislev infiltration to unlock sealed security doors.',
         summary: 'Security passkey unlocking restricted military doors.',
     },
     {
@@ -404,7 +387,6 @@ export const XG_KEY_ITEMS: readonly XgKeyItemSpec[] = [
         itemCode: 0x54,
         label: 'Book 1',
         locationId: 'shevat',
-        where: 'Found during the Shevat secret library / Stepping Stones side puzzle.',
         summary: 'First tome of the three-volume Shevat / Nisan lore collection.',
     },
     {
@@ -445,7 +427,6 @@ export const XG_KEY_ITEMS: readonly XgKeyItemSpec[] = [
         itemCode: 0x59,
         label: 'Dog Food',
         locationId: 'bledavik-aveh',
-        where: 'Picked up in Bledavik’s kitchen / street stalls.',
         summary: 'Distracts guard dogs in Bledavik to reach hidden alleyways.',
     },
     {
@@ -453,7 +434,6 @@ export const XG_KEY_ITEMS: readonly XgKeyItemSpec[] = [
         itemCode: 0x5a,
         label: 'Gold Nugget',
         locationId: 'nortune-kislev',
-        where: 'Found during Kislev prisoner/mining duties or dungeon chests.',
         summary: 'Valuable raw ore exchangeable for G.',
     },
     {
@@ -469,7 +449,6 @@ export const XG_KEY_ITEMS: readonly XgKeyItemSpec[] = [
         itemCode: 0x5c,
         label: 'M Disk',
         locationId: 'solaris-etrenank',
-        where: 'Found inside Solaris / Kislev recording terminals.',
         summary: 'Allows playback of unlocked soundtrack cues at jukebox terminals.',
     },
     {
@@ -550,7 +529,7 @@ export const XG_KEY_ITEMS: readonly XgKeyItemSpec[] = [
         itemCode: 0x66,
         label: 'Dusk Rock',
         locationId: 'shevat',
-        where: 'Second Stepping Stone hidden in Sky City Shevat (check the fish fountain / children clues).',
+        where: 'Second Stepping Stone hidden in Sky City Shevat.',
         summary: 'Second of the three Stepping Stones opening Shevat’s floating platform.',
     },
     {
@@ -558,7 +537,6 @@ export const XG_KEY_ITEMS: readonly XgKeyItemSpec[] = [
         itemCode: 0x67,
         label: 'Dark Rock',
         locationId: 'dazil-desert',
-        where: 'Dropped by or traded via Duneman Isle / Sandworm in the Aveh Desert or Shevat questline.',
         summary: 'Final Stepping Stone required to complete the Shevat secret walkway.',
     },
     {
@@ -566,7 +544,6 @@ export const XG_KEY_ITEMS: readonly XgKeyItemSpec[] = [
         itemCode: 0x68,
         label: 'Gold Bullion',
         locationId: 'zeboim-dig-site',
-        where: 'Looted from ancient Zeboim ruins and late-game vaults.',
         summary: 'High-value gold bar sold to fund costly late-game Gear engines and GNRS50 parts.',
     },
     {
@@ -574,7 +551,6 @@ export const XG_KEY_ITEMS: readonly XgKeyItemSpec[] = [
         itemCode: 0x69,
         label: 'Ivory',
         locationId: 'dazil-desert',
-        where: 'Rare desert trophy item.',
         summary: 'High-value trade commodity.',
     },
     {
@@ -582,7 +558,6 @@ export const XG_KEY_ITEMS: readonly XgKeyItemSpec[] = [
         itemCode: 0x6a,
         label: 'Army Cardkey',
         locationId: 'kislev-border',
-        where: 'Confiscated from Gebler/Kislev military officers.',
         summary: 'Opens military bulkhead lifts and supply caches.',
     },
     {
@@ -598,12 +573,11 @@ export const XG_KEY_ITEMS: readonly XgKeyItemSpec[] = [
         itemCode: 0x6c,
         label: 'Dirty Badge',
         locationId: 'bledavik-aveh',
-        where: 'Fished up or traded in Bledavik before polishing.',
         summary: 'Tarnished badge curio from Bledavik.',
     },
 ];
 
-export interface XgRareEquipSpec extends EntryFactSpec {
+export interface XgRareEquipSpec extends XgFactSpec {
     readonly id: string;
     readonly kind: 'char_acc' | 'gear_part';
     readonly code: number;
@@ -619,7 +593,6 @@ export const XG_RARE_EQUIP: readonly XgRareEquipSpec[] = [
         code: 124,
         label: 'Speed Shoes',
         locationId: 'babel-tower',
-        where: 'Babel Tower chest, Battling Arena prize shop, or Disc 2 Snowfield badge trade.',
         summary:
             'Grants permanent Booster/Haste combat speed on foot—arguably the single strongest turn-economy accessory for character bosses.',
     },
@@ -629,7 +602,6 @@ export const XG_RARE_EQUIP: readonly XgRareEquipSpec[] = [
         code: 126,
         label: 'EtherDoubler',
         locationId: 'nisan-sanctuary',
-        where: 'Sold in Nisan Shop on Disc 1 BEFORE Solaris (missable shop stock!) and dropped once late-game.',
         summary:
             'Doubles all Ether damage output at double EP cost—AND boosts Vierge Aerod / Gear Special Option Ether scaling with zero Fuel penalty!',
     },
@@ -639,7 +611,6 @@ export const XG_RARE_EQUIP: readonly XgRareEquipSpec[] = [
         code: 135,
         label: 'Fei Jr.Doll',
         locationId: 'snowfield-hideout',
-        where: 'Late-game boss / badge-trade miniature doll.',
         summary: 'Reduces EP consumption and enhances character combat attributes.',
     },
     {
@@ -648,7 +619,6 @@ export const XG_RARE_EQUIP: readonly XgRareEquipSpec[] = [
         code: 136,
         label: 'Bart Jr.Doll',
         locationId: 'dazil-desert',
-        where: 'Rare Duneman Isle / late-game collectible doll.',
         summary: 'Boosts hit accuracy and Deathblow consistency.',
     },
     {
@@ -657,7 +627,6 @@ export const XG_RARE_EQUIP: readonly XgRareEquipSpec[] = [
         code: 137,
         label: 'BillyJr.Doll',
         locationId: 'ethos-orphanage',
-        where: 'Rare Aquvy / late-game collectible doll.',
         summary: 'Sharpens critical and firearm performance.',
     },
     {
@@ -666,7 +635,6 @@ export const XG_RARE_EQUIP: readonly XgRareEquipSpec[] = [
         code: 138,
         label: 'Elly Jr.Doll',
         locationId: 'solaris-etrenank',
-        where: 'Rare Solaris / late-game collectible doll.',
         summary: 'Halves EP spell costs for sustained Ether casting.',
     },
     {
@@ -675,7 +643,6 @@ export const XG_RARE_EQUIP: readonly XgRareEquipSpec[] = [
         code: 139,
         label: 'Emer Jr.Doll',
         locationId: 'zeboim-dig-site',
-        where: 'Zeboim / late-game collectible doll.',
         summary: 'Amplifies Ether power for spellcasters.',
     },
     {
@@ -684,7 +651,6 @@ export const XG_RARE_EQUIP: readonly XgRareEquipSpec[] = [
         code: 140,
         label: 'Mermaid Ring',
         locationId: 'thames-aquvy',
-        where: 'Reward from the Mermaid Tear / Aquvy trade quest.',
         needs: ['key_mermaid_tear'],
         summary: 'Provides elite water/Ether defense and agility.',
     },
@@ -703,7 +669,6 @@ export const XG_RARE_EQUIP: readonly XgRareEquipSpec[] = [
         code: 143,
         label: 'MomentoChain',
         locationId: 'lahan-village',
-        where: 'Inherited keepsake necklace.',
         summary: 'Boosts defensive resilience against status ailments.',
     },
     {
@@ -712,7 +677,6 @@ export const XG_RARE_EQUIP: readonly XgRareEquipSpec[] = [
         code: 94,
         label: 'Frame HP90',
         locationId: 'snowfield-hideout',
-        where: 'Sold at Joe’s Shop in Zeboim Lighthouse or Snowfield Hideout Gear hangar.',
         summary:
             'Restores nearly all of a Gear’s maximum HP per Charge command in combat at a high Fuel cost—essential sustain against Deus and its four pillars.',
     },
@@ -722,7 +686,6 @@ export const XG_RARE_EQUIP: readonly XgRareEquipSpec[] = [
         code: 96,
         label: 'DeathBlower1',
         locationId: 'babel-tower',
-        where: 'Babel Tower / Shevat Gear engineering shops.',
         summary: 'Unlocks Gear Attack Level 1 X-button finisher combos immediately without waiting an extra turn.',
     },
     {
@@ -731,7 +694,6 @@ export const XG_RARE_EQUIP: readonly XgRareEquipSpec[] = [
         code: 97,
         label: 'DeathBlower2',
         locationId: 'shevat',
-        where: 'Sky City Shevat / Solaris Gear part shops.',
         summary: 'Unlocks Gear Attack Level 2 X-button finisher combos for rapid Hyper Mode buildup.',
     },
     {
@@ -740,7 +702,6 @@ export const XG_RARE_EQUIP: readonly XgRareEquipSpec[] = [
         code: 98,
         label: 'DeathBlower3',
         locationId: 'snowfield-hideout',
-        where: 'Disc 2 late-game Gear shop / dungeon chest.',
         summary: 'Unlocks Gear Attack Level 3 X-button finishers.',
     },
     {
@@ -749,7 +710,6 @@ export const XG_RARE_EQUIP: readonly XgRareEquipSpec[] = [
         code: 100,
         label: 'GNRS50',
         locationId: 'zeboim-dig-site',
-        where: 'Sold by Big Joe’s hidden shop inside Zeboim Lighthouse or dropped by Alpha Weltall / Dragons.',
         summary:
             'Substantially increases Gear engine output (physical attack power)—stacking multiple GNRS50 units turns Fenrir, Weltall-2, and Xenogears into boss-shredders.',
     },
@@ -759,7 +719,6 @@ export const XG_RARE_EQUIP: readonly XgRareEquipSpec[] = [
         code: 103,
         label: 'X Charger',
         locationId: 'deus',
-        where: 'Late-game Disc 2 chest / boss drop (paired with S Charger from Opiomorph).',
         summary: 'Recovers massive Gear Fuel every time the Charge command is used in battle.',
     },
 ];
@@ -916,3 +875,40 @@ export const XG_SIDE_QUESTS: readonly XgSideQuestSpec[] = [
         locationId: 'snowfield-hideout',
     },
 ];
+
+/*
+ * The rows left with no Where (FACTS-05): each line they had named two places or none ("A / B",
+ * "late-game", "Rare desert trophy item."), and no guide source in this repo says which. A row
+ * comes off this list in the change that gives it a sourced Where.
+ */
+export const XG_NO_SOURCE_WHERE: Readonly<Record<string, string>> = {
+    char_emeralda: 'named two arcs: "Ethos Dig Site / Babel Tower"',
+    gear_andvari: 'named two places: "Nisan Mausoleum / Ft. Jasper"',
+    gear_xenogears: 'named two places: "Bethlehem / Snowfield"',
+    key_mermaid_tear: 'named three ways to get it, in two towns',
+    key_master_key: 'named two places: "Fatima Castle / Kislev"',
+    key_book_1: 'named two puzzles: "secret library / Stepping Stones"',
+    key_dog_food: 'named two places: "kitchen / street stalls"',
+    key_gold_nugget: 'named "mining duties or dungeon chests"',
+    key_m_disk: 'named two cities: "Solaris / Kislev"',
+    key_dark_rock: 'named four sources across two regions',
+    key_gold_bullion: 'named "Zeboim ruins and late-game vaults"',
+    key_ivory: 'said nothing checkable: "Rare desert trophy item."',
+    key_army_cardkey: 'named two armies: "Gebler/Kislev"',
+    key_dirty_badge: 'named "fished up or traded"',
+    acc_speed_shoes: 'named three sources',
+    acc_ether_doubler: 'named a shop "and dropped once late-game"',
+    acc_fei_jr_doll: 'named "late-game boss / badge-trade"',
+    acc_bart_jr_doll: 'named "Duneman Isle / late-game"',
+    acc_billy_jr_doll: 'named "Aquvy / late-game"',
+    acc_elly_jr_doll: 'named "Solaris / late-game"',
+    acc_emer_jr_doll: 'named "Zeboim / late-game"',
+    acc_mermaid_ring: 'named a quest by two names: "Mermaid Tear / Aquvy trade"',
+    acc_momento_chain: 'said nothing checkable: "Inherited keepsake necklace."',
+    part_frame_hp90: 'named two shops',
+    part_deathblower_1: 'named two shops: "Babel Tower / Shevat"',
+    part_deathblower_2: 'named two shops: "Shevat / Solaris"',
+    part_deathblower_3: 'named "Gear shop / dungeon chest"',
+    part_gnrs50: 'named a shop or two drops',
+    part_x_charger: 'named "chest / boss drop"',
+};

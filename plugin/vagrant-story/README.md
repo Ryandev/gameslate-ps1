@@ -71,12 +71,21 @@ panels:
 - **Boss Missions**: 10 major Lea Monde boss milestones tracked via `vs_main_scoredata.enemyKillFlags` (`0x8005FF3C`).
 - **Reference & AI**: RISK, Blade Type/Class/Affinity, and DP/PP combat guide, Lea Monde areas directory, status strip with high-RISK warning tone, live state facts, and contextual prompt chips.
 
+## Caveats
+
+What ships with a known gap, in a line each. [Limitations](#limitations) has the detail.
+
+- **Friendly NPC dots (untested):** the map's NPC dots come from the decomp's named friendly role (`actorRoleFriendly`) on the same actor list whose enemy dots the replay checked, but no run has stopped in a room with an NPC yet.
+- **The pause menu** isn't shown: the app reads the menu as play until a run shows which mode value it is (Verification, "Untracked").
+
 ## Limitations
 
 - **Not tracked:** loose consumables, gems, and Workshop storage container contents are not shown in the Inventory slot grids (the grids track all 8 Keys and 24 Sigils).
 - **Not tracked:** individual learned Grimoire spell, Break Art, and Chain/Defense Ability names are summarised as live learned counts (`spellsLearned`, `breakArtsLearned`, `battleAbilitiesLearned`) rather than listed in separate ability grids.
+- **Not tracked:** the pause menu (`phase: 'paused'`). `BATTLE.PRG`'s mode word is unnamed in the decomp (`D_800F196C`) and the one place that sets it to 4 issues an action effect, so "4 is the menu" is a lead; the shipped set reads mode 4 as play (`evidence.ts`, `pauseMenu`).
 - **Not shown:** pushable puzzle cubes and Cloudstone platforms are not drawn on the static room floorplans.
-- **Can be wrong:** no live gaming-PC run has checked pause-menu transitions (`MAIN_MENU`) or friendly `ROLE_NPC` map dots yet (the PC wrapper attachment OOM is tracked in core; TASVideos `6315M` never pauses in-stage).
+- **Not shown:** a picture per Key or Sigil: every Key shows the menu's one key glyph and every Sigil its one sigil glyph (`BATTLE/SYSTEM.DAT`), told apart by name: no picture per key or sigil is known on the disc (`MENU/MCDATA.BIN`, where the audit suggested looking, holds only the memory-card save data, 0xBE0 bytes, per `rood-reverse`'s `saveData.h`).
+- **Can be wrong:** friendly `ROLE_NPC` map dots ship untested ([Caveats](#caveats)): TASVideos `6315M` never stops in an NPC room.
 - **Not supported:** Japanese (`SLPS-02377`) and PAL (`SLES-02754` / `02755` / `02756`) releases.
 
 ## Verification
@@ -101,7 +110,15 @@ panels:
 | Missions: 10 Lea Monde boss milestones (`enemyKillFlags`) | TAS | `2026-12-12`, `6315M` sets all 9 route bosses (`Minotaur`..`Arch Dragon`) by `285000` and Guildenstern (`bit 171` Form 1 at `290000`, `bit 173` Final Form at `293000`) | `source.test.ts` |
 | Counters: rooms visited, chests opened, max chain, learned spells/arts/abilities | TAS | `2026-12-12`, `6315M` rises monotonically to `roomsVisited = 199`, `chestsOpened = 5`, `maxChain = 32`, `spellsLearned = 1`, `breakArtsLearned = 1`, `battleAbilitiesLearned = 17` | `source.test.ts`, `addresses.test.ts` |
 | Phase: boot/loading, title, attract cutscenes, story cutscenes | TAS | `2026-12-12`, `6315M` frames `600` (`loading`), `1800` (`title`), `3600..18000` & `290000..295100` (`cutscene`), `294500` (`loading`); RetroArch 3,600-frame attract run | `source.test.ts` |
-| Phase: `paused` (`MAIN_MENU`) & friendly `ROLE_NPC` dots | not checked | `rood-reverse` `clang-18` struct/enum offsets + unit tests only (`6315M` never opens the triangle menu or stops in NPC dialogue rooms) | `source.test.ts`, `addresses.test.ts` |
+| Phase: `paused` (`MAIN_MENU`, off: Untracked) & friendly `ROLE_NPC` dots (untested) | not checked | `rood-reverse` `clang-18` struct/enum offsets + unit tests only (`6315M` never opens the triangle menu or stops in NPC dialogue rooms) | `source.test.ts`, `addresses.test.ts` |
+
+### Untracked
+
+`plugin/vagrant-story/evidence.ts` lists these groups; `VS_TRACKED` turns one on once its evidence is recorded here, in the same change (`source.test.ts` checks this table lists every group still off).
+
+| Group | Fields left out | Why | What would lift it |
+|---|---|---|---|
+| `pauseMenu` | `phase: 'paused'` (mode 4 reads as `in_stage`) | The mode word is unnamed in the decomp and its one write of 4 is in an action-effect call, so its meaning is a guess | The Triangle menu opened and closed in the Wine Cellar across three snapshots, the word reading 4 only while it shows |
 
 **What a PC run would settle:**
 - **In-game pause menu (`phase: 'paused'`)**: press Triangle during exploration in Wine Cellar and confirm the app pauses updates without clearing location or inventory, then returns to `in_stage` on exit.

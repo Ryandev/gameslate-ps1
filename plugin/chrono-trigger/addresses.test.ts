@@ -2,6 +2,8 @@ import fs from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { openPsxDisc } from '../psx-iso.js';
 import {
+    CT_DISC_FILES,
+    CT_DISC_OFFSETS,
     CT_EXE_LOAD_VA,
     CT_EXE_TEXT_SIZE,
     CT_RESIDENT_SIG_WORD0,
@@ -12,7 +14,7 @@ import {
     decodeCtWramName,
     snesWramToPs1,
 } from './addresses.js';
-import { CT_ELEMENTAL_ROCKS, CT_KEY_ITEMS, CT_MAIN_CHAPTERS } from './items.js';
+import { CT_ELEMENTAL_ROCKS, CT_KEY_ITEMS, CT_MAIN_CHAPTERS, ctItemIdsOf } from './items.js';
 import { CT_ERA_WORLDS, CT_FIELD_LOCATIONS, getCtPlaceForMapId } from './places.js';
 import { parseCtDiscMetadata } from './terrain.js';
 
@@ -111,6 +113,17 @@ describe('Chrono Trigger WRAM address translation, text decoders & disc binary o
                 /* Verify every tracked Key Item & Elemental Rock raw ID matches K_NEW3.BIN */
                 for (const k of [...CT_KEY_ITEMS, ...CT_ELEMENTAL_ROCKS]) {
                     expect(meta.itemNames[k.itemId]?.length ?? 0, k.id).toBeGreaterThan(0);
+                }
+
+                /* PICS-01: each tracked item's picture is the type glyph its own K_NEW3.BIN name
+                   carries (byte 0), under every item id it is held as */
+                const kNew3Entry = disc.findFile(CT_DISC_FILES.K_NEW3_BIN);
+                if (!kNew3Entry) throw new Error('expected K_NEW3.BIN');
+                const kNew3 = disc.readRange(kNew3Entry.lba, kNew3Entry.size);
+                const glyphOf = (itemId: number) =>
+                    kNew3[CT_DISC_OFFSETS.kNew3ItemNamesOff + itemId * CT_DISC_OFFSETS.kNew3ItemEntryBytes];
+                for (const k of [...CT_KEY_ITEMS, ...CT_ELEMENTAL_ROCKS]) {
+                    for (const itemId of ctItemIdsOf(k)) expect(glyphOf(itemId), k.id).toBe(k.menuGlyph);
                 }
 
                 /* Verify all 26 Chapter Titles extracted from MC_WRITE.BIN are non-empty ASCII strings distinct from numbered fallbacks */

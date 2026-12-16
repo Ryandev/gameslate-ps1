@@ -63,7 +63,8 @@ import {
     LOM_WMAP_CELL_SPACING,
 } from './addresses.js';
 import { decodeLomText } from './decompress.js';
-import { LOM_ARTIFACTS, LOM_EVENTS } from './items.js';
+import { LOM_TRACKED, type LomEvidenceGroup } from './evidence.js';
+import { LOM_ARTIFACTS, LOM_EVENTS, LOM_MANA_SPIRITS, lomSpiritItemId } from './items.js';
 import { lomDirectionToHeadingDeg, lomWorldMapCellToWorld } from './map.js';
 import { lomResolveFieldLocation } from './places.js';
 
@@ -186,7 +187,14 @@ function combinedLandFlags(lands: readonly LomRawLandSlot[], landId: number): nu
     return base;
 }
 
-export function lomState(raw: LomRaw, asOf: number): GameState | null {
+/* The Mana Spirits have pictures but no read: listed so their Ref rows read unknown, never not held */
+const SPIRITS_UNREAD = LOM_MANA_SPIRITS.map(lomSpiritItemId);
+
+export function lomState(
+    raw: LomRaw,
+    asOf: number,
+    tracked: ReadonlySet<LomEvidenceGroup> = LOM_TRACKED,
+): GameState | null {
     /* 1. BIOS / Kernel / CHECKPS piracy splash */
     if (
         raw.bootSentinelA !== BOOT_SENTINEL_A_READY ||
@@ -267,8 +275,10 @@ export function lomState(raw: LomRaw, asOf: number): GameState | null {
         if (isDone) eventsCompleted += 1;
         if (isActive) eventsActive += 1;
         if (isFailed) eventsFailed += 1;
-        eventFlags[ev.doneFlagId] = isDone;
-        eventFlags[ev.activeFlagId] = isActive;
+        if (tracked.has('events')) {
+            eventFlags[ev.doneFlagId] = isDone;
+            eventFlags[ev.activeFlagId] = isActive;
+        }
     }
 
     const counters: Record<string, number> = {
@@ -289,9 +299,7 @@ export function lomState(raw: LomRaw, asOf: number): GameState | null {
         artifactsObtained,
         artifactsInBag,
         landsPlaced,
-        eventsCompleted,
-        eventsActive,
-        eventsFailed,
+        ...(tracked.has('events') ? { eventsCompleted, eventsActive, eventsFailed } : {}),
         cactusDiaries: raw.cactusDiaries,
         techniquesLearned: raw.techniquesLearned,
         abilitiesLearned: raw.abilitiesLearned,
@@ -306,12 +314,12 @@ export function lomState(raw: LomRaw, asOf: number): GameState | null {
         counters.stGauge = raw.hero.stGauge;
     }
 
-    if (raw.guest) {
+    if (raw.guest && tracked.has('companions')) {
         if (raw.guest.hp !== null) counters.guestHp = raw.guest.hp;
         counters.guestMaxHp = raw.guest.maxHp;
         counters.guestLevel = raw.guest.level;
     }
-    if (raw.companion) {
+    if (raw.companion && tracked.has('companions')) {
         if (raw.companion.hp !== null) counters.companionHp = raw.companion.hp;
         counters.companionMaxHp = raw.companion.maxHp;
         counters.companionLevel = raw.companion.level;
@@ -319,9 +327,10 @@ export function lomState(raw: LomRaw, asOf: number): GameState | null {
 
     const baseFlags: Record<string, boolean> = {
         newGamePlus: (raw.savedOptions & 0x04) !== 0,
-        hasGuest: raw.guest !== null,
-        hasCompanion: raw.companion !== null,
-        inBattle: false,
+        ...(tracked.has('companions')
+            ? { hasGuest: raw.guest !== null, hasCompanion: raw.companion !== null }
+            : {}),
+        ...(tracked.has('combat') ? { inBattle: false } : {}),
         gameOver: false,
         ...artifactFlags,
         ...eventFlags,
@@ -341,6 +350,7 @@ export function lomState(raw: LomRaw, asOf: number): GameState | null {
             locationId: 'cutscene',
             position: null,
             inventory,
+            inventoryUnread: SPIRITS_UNREAD,
             objectives: {},
             flags: baseFlags,
             counters,
@@ -361,6 +371,7 @@ export function lomState(raw: LomRaw, asOf: number): GameState | null {
             locationId: 'world-map',
             position: { x: wx, y: wy, z: wz, headingDeg: 0 },
             inventory,
+            inventoryUnread: SPIRITS_UNREAD,
             objectives: {},
             flags: { ...baseFlags, onWorldMap: true },
             counters,
@@ -380,6 +391,7 @@ export function lomState(raw: LomRaw, asOf: number): GameState | null {
             locationId: pendingLoc,
             position: null,
             inventory,
+            inventoryUnread: SPIRITS_UNREAD,
             objectives: {},
             flags: baseFlags,
             counters,
@@ -473,8 +485,9 @@ export function lomState(raw: LomRaw, asOf: number): GameState | null {
         }
     }
 
-    counters.enemiesInRoom = enemies.length;
-    if (leadEnemyMaxHp > 0) {
+    const combat = tracked.has('combat');
+    if (combat) counters.enemiesInRoom = enemies.length;
+    if (combat && leadEnemyMaxHp > 0) {
         counters.enemyHp = leadEnemyHp;
         counters.enemyMaxHp = leadEnemyMaxHp;
     }
@@ -484,12 +497,13 @@ export function lomState(raw: LomRaw, asOf: number): GameState | null {
         provenance: { source: 'ram', asOf },
         locationId,
         position,
-        ...(!isLoading ? { enemies, npcs } : {}),
+        ...(!isLoading ? { ...(combat ? { enemies } : {}), npcs } : {}),
         inventory,
+        inventoryUnread: SPIRITS_UNREAD,
         objectives: {},
         flags: {
             ...baseFlags,
-            inBattle,
+            ...(tracked.has('combat') ? { inBattle } : {}),
             gameOver: isGameOver,
         },
         counters,
@@ -825,6 +839,17 @@ export function readLomRaw(memory: GameMemory): LomRaw | null {
     return sampled?.value ?? null;
 }
 
+/** A session decoding `tracked` groups: the shipped set, or every group for tests and evidence runs. */
+export function lomSession(memory: GameMemory, tracked: ReadonlySet<LomEvidenceGroup>) {
+    return {
+        poll: () => {
+            const raw = readLomRaw(memory);
+            return raw ? lomState(raw, Date.now(), tracked) : null;
+        },
+        close: () => undefined,
+    };
+}
+
 export const lomSource: GamePlugin = {
     gameId: LOM_GAME_ID,
     stateSchemaVersion: 2,
@@ -833,11 +858,5 @@ export const lomSource: GamePlugin = {
         [LOM_US_BUILD, { region: 'Legend of Mana (US, SLUS-01013, lom-decomp matching)' }],
     ]),
     executableHints: [],
-    createSession: memory => ({
-        poll: () => {
-            const raw = readLomRaw(memory);
-            return raw ? lomState(raw, Date.now()) : null;
-        },
-        close: () => undefined,
-    }),
+    createSession: memory => lomSession(memory, LOM_TRACKED),
 };

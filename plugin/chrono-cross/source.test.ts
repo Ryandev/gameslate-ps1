@@ -24,7 +24,14 @@ import { readExeStringTable } from './disc-fs.js';
 import { CC_CONSUMABLES, CC_GEAR_NAMES, CC_KEY_ITEMS, CC_MATERIALS } from './items.js';
 import { CC_MISSIONS } from './missions.js';
 import { ccPack } from './pack.js';
-import { ccSource } from './source.js';
+import { CC_ALL_GROUPS, CC_EVIDENCE_GROUPS, CC_TRACKED, type CcEvidenceGroup } from './evidence.js';
+import { readReadme, untrackedGroupsIn } from '../readme-sections.js';
+import type { GameMemory } from '@gameslate/sdk/plugin';
+import { ccSession } from './source.js';
+
+/* Decodes with every evidence group on, so a test of a read can fail while the shipped set is empty */
+const allGroups = (memory: GameMemory) =>
+    ccSession(memory, CC_ALL_GROUPS);
 import { packedFlagToScriptVarBit } from './walkmesh.js';
 
 function fileInput(filePath: string): InputFile {
@@ -133,7 +140,7 @@ describe('Chrono Cross pack & live RAM decoder', () => {
 
     it('gates BIOS boot, Title Screen, and Attract Demos (`dem_01..12`) without leaking save inventory', () => {
         const psx = seedActiveFieldConsole();
-        const session = ccSource.createSession(psx.memory);
+        const session = allGroups(psx.memory);
         expect(session).not.toBeNull();
 
         /* Title Screen */
@@ -159,7 +166,7 @@ describe('Chrono Cross pack & live RAM decoder', () => {
 
     it('decodes active Field exploration, party vitals, stacked consumables, NPCs, and pack views', () => {
         const psx = seedActiveFieldConsole();
-        const session = ccSource.createSession(psx.memory);
+        const session = allGroups(psx.memory);
         const state = session?.poll();
         expect(state).not.toBeNull();
         expect(GameStateSchema.safeParse(state).success).toBe(true);
@@ -228,7 +235,7 @@ describe('Chrono Cross pack & live RAM decoder', () => {
         psx.write(ADDR.TARGET_ROOM_ID, 2, 480);
         psx.write(ADDR.ROOM_FILES_READY, 1, 0);
 
-        const session = ccSource.createSession(psx.memory);
+        const session = allGroups(psx.memory);
         const loading = session?.poll();
         expect(loading?.phase).toBe('loading');
         expect(loading?.locationId).toBe('chronopolis');
@@ -260,7 +267,7 @@ describe('Chrono Cross pack & live RAM decoder', () => {
         expect(battle?.counters?.enemyMaxHp).toBe(3000);
 
         /* Each read in battle, failing alone, aborts the sample: no stale or default value */
-        const decode = (m: typeof psx.memory) => ccSource.createSession(m)?.poll() ?? null;
+        const decode = (m: typeof psx.memory) => allGroups(m)?.poll() ?? null;
         const inBattle = readsThatDontAbort(psx.memory, decode);
         expect(inBattle.reads).toContain(ADDR.BATTLE_SLOT_MASK);
         expect(inBattle.survivors.map(a => a.toString(16))).toEqual([]);
@@ -269,14 +276,14 @@ describe('Chrono Cross pack & live RAM decoder', () => {
     it('covers BIOS boot, Room 8 pre-title movie, hardware 0xFFFF idle-ready, menu/shop/dialog/NG+ flags, battle fallbacks, sanity bounds, and all 27 chapter boundaries', () => {
         /* 1. Real BIOS cold boot (zeroed RAM: OVERLAY.BOOT == 0, masterMode == 0) */
         const cold = consolePsx(CC_US_CD1_BUILD);
-        expect(ccSource.createSession(cold.memory)?.poll()).toMatchObject({
+        expect(allGroups(cold.memory)?.poll()).toMatchObject({
             phase: 'loading',
             locationId: 'menus',
             counters: {},
         });
 
         const psx = seedActiveFieldConsole();
-        const session = ccSource.createSession(psx.memory);
+        const session = allGroups(psx.memory);
 
         /* 2. Pre-title opening movie (`field.prg` running Room 8) gates as title without leaking initial save stats */
         psx.write(ADDR.LOADED_ROOM_ID, 2, 0xffff);
@@ -322,7 +329,7 @@ describe('Chrono Cross pack & live RAM decoder', () => {
         /* Each read in the menu, the overlay tag's included, failing alone aborts the sample */
         const inMenu = readsThatDontAbort(
             psx.memory,
-            m => ccSource.createSession(m)?.poll() ?? null,
+            m => allGroups(m)?.poll() ?? null,
         );
         expect(inMenu.reads).toContain(ADDR.MENU_OVERLAY_TAG);
         expect(inMenu.survivors.map(a => a.toString(16))).toEqual([]);
@@ -393,7 +400,7 @@ describe('Chrono Cross pack & live RAM decoder', () => {
         psx.write(ADDR.STARS_TOTAL, 2, 5);
         psx.write(ADDR.CHAR_STATS + STAT_REC.CURRENT_HP, 2, 500);
         expect(session?.poll()).toBeNull();
-        expect(ccSource.createSession({ ...psx.memory, read: () => null })?.poll()).toBeNull();
+        expect(allGroups({ ...psx.memory, read: () => null })?.poll()).toBeNull();
     });
 
     const ccSnapshotsDir = process.env.CC_SNAPSHOTS;
@@ -403,7 +410,7 @@ describe('Chrono Cross pack & live RAM decoder', () => {
             const loadFrame = (frame: string) => {
                 const psx = consolePsx(CC_US_CD1_BUILD);
                 psx.ram.set(fs.readFileSync(path.join(ccSnapshotsDir ?? '', frame, 'ram.bin')));
-                const state = ccSource.createSession(psx.memory)?.poll() ?? null;
+                const state = allGroups(psx.memory)?.poll() ?? null;
                 if (!state) throw new Error(`expected state at frame ${frame}`);
                 expect(GameStateSchema.safeParse(state).success, `schema ${frame}`).toBe(true);
                 return state;
@@ -460,4 +467,109 @@ describe('Chrono Cross pack & live RAM decoder', () => {
             }
         },
     );
+});
+
+describe('Chrono Cross evidence groups (HONEST-02)', () => {
+    const decodeWith = (
+        psx: ReturnType<typeof seedActiveFieldConsole>,
+        tracked: ReadonlySet<CcEvidenceGroup>,
+    ) => ccSession(psx.memory, tracked).poll();
+
+    /* A field sample holding something for every group: a key item, a recruit, a stack of each,
+     * NG+, a chest bit, Lynx's body and the shop's menu tag left to the rows that set them */
+    const seededField = () => {
+        const psx = seedActiveFieldConsole();
+        psx.write(ADDR.NEW_GAME_PLUS_MODE, 2, 2);
+        return psx;
+    };
+
+    /* The values each group, alone, adds to a field sample */
+    const valuesOf = (state: ReturnType<typeof decodeWith>) => {
+        if (!state) throw new Error('no state');
+        return {
+            counters: Object.keys(state.counters ?? {}).sort(),
+            flags: Object.keys(state.flags).sort(),
+            flagSets: Object.keys(state.flagSets ?? {}),
+            inventory: state.inventory ?? null,
+        };
+    };
+
+    it('HONEST-02: ships no group on: every lead is left out of the state, never false or 0', () => {
+        expect([...CC_TRACKED]).toEqual([]);
+        const shipped = decodeWith(seededField(), CC_TRACKED);
+        expect(shipped).not.toBeNull();
+        expect(shipped?.inventory).toBeUndefined();
+        expect(shipped?.inventoryUnread).toBeUndefined();
+        expect(shipped?.flagSets).toBeUndefined();
+        for (const id of ['scenario', 'disc', 'recruitedCount', 'held_medicine'])
+            expect(shipped?.counters?.[id], id).toBeUndefined();
+        for (const flag of ['inBattle', 'worldMap', 'lynxForm', 'newGamePlus', 'shopOpen'])
+            expect(shipped?.flags[flag], flag).toBeUndefined();
+        /* what the runs showed stays */
+        expect(shipped?.counters).toMatchObject({ hp: 180, maxHp: 210, gold: 1450, stars: 5 });
+        expect(shipped?.position).not.toBeNull();
+    });
+
+    it.each<[CcEvidenceGroup, Partial<ReturnType<typeof valuesOf>>]>([
+        ['keyItems', { inventory: ['key_tele_porter', 'key_astral_amulet'] }],
+        ['roster', { counters: ['recruitedCount'], flags: ['lynxForm'], inventory: ['char_serge', 'char_kid'] }],
+        ['elements', { counters: ['held_medicine'], inventory: ['cons_medicine'] }],
+        ['materials', { counters: ['held_mat_copper'], inventory: ['mat_copper'] }],
+        ['story', { counters: ['scenario'], flags: ['newGamePlus'] }],
+        ['battle', { flags: ['inBattle'] }],
+        ['chests', { flagSets: ['scriptVars'] }],
+        ['worldMap', { flags: ['worldMap'] }],
+        ['shop', { flags: ['shopOpen'] }],
+        ['disc2', { counters: ['disc'] }],
+    ])('HONEST-02: %s alone adds only its own values', (group, added) => {
+        const base = valuesOf(decodeWith(seededField(), new Set()));
+        const alone = valuesOf(decodeWith(seededField(), new Set([group])));
+        expect(alone.counters).toEqual([...base.counters, ...(added.counters ?? [])].sort());
+        expect(alone.flags).toEqual([...base.flags, ...(added.flags ?? [])].sort());
+        expect(alone.flagSets).toEqual(added.flagSets ?? []);
+        expect(alone.inventory).toEqual(added.inventory ?? null);
+    });
+
+    it('HONEST-02: lists the items of the groups still off as unread, never as not held', () => {
+        const state = decodeWith(seededField(), new Set(['keyItems']));
+        expect(state?.inventoryUnread).toContain('cons_medicine');
+        expect(state?.inventoryUnread).toContain('char_serge');
+        expect(state?.inventoryUnread).not.toContain('key_astral_amulet');
+        expect(decodeWith(seededField(), CC_ALL_GROUPS)?.inventoryUnread).toBeUndefined();
+    });
+
+    it('HONEST-02: in battle with the battle table untracked, leaves the party HP out, not the stale saved HP', () => {
+        const psx = seededField();
+        psx.writeU32(ADDR.OVERLAY_TAG, OVERLAY.BATTLE);
+        psx.write(ADDR.SCREEN_SUBMODE, 1, SUBMODE.BATTLE);
+        psx.write(ADDR.BATTLE_SLOT_MASK, 2, 1 << 0);
+        psx.write(ADDR.BATTLE_COMBATANTS + BATTLE_COMBATANT.CURRENT_HP, 2, 95);
+        psx.write(ADDR.BATTLE_COMBATANTS + BATTLE_COMBATANT.MAX_HP, 2, 210);
+        const shipped = decodeWith(psx, CC_TRACKED);
+        expect(shipped?.counters?.['hp']).toBeUndefined();
+        expect(shipped?.counters?.['str']).toBe(19);
+        expect(decodeWith(psx, new Set(['battle']))?.counters?.['hp']).toBe(95);
+    });
+
+    it("HONEST-02: on Disc 2, untracked, a room slot Disc 2 uses for its own place is no place, not Disc 1's", () => {
+        const psx = seedActiveFieldConsole(CC_US_CD2_BUILD);
+        psx.write(ADDR.DISC_NUMBER, 1, 2);
+        psx.write(ADDR.LOADED_ROOM_ID, 2, 480);
+        psx.write(ADDR.TARGET_ROOM_ID, 2, 480);
+        expect(decodeWith(psx, new Set(['disc2']))?.locationId).toBe('chronopolis');
+        expect(decodeWith(psx, CC_TRACKED)).toBeNull();
+        /* a room both discs agree on still resolves */
+        psx.write(ADDR.LOADED_ROOM_ID, 2, 27);
+        psx.write(ADDR.TARGET_ROOM_ID, 2, 27);
+        expect(decodeWith(psx, CC_TRACKED)?.locationId).toBe(
+            decodeWith(seedActiveFieldConsole(), CC_TRACKED)?.locationId,
+        );
+    });
+
+    it("HONEST-02: lists every untracked evidence group in the README's Untracked table", () => {
+        const readme = readReadme(new URL('./README.md', import.meta.url));
+        expect(untrackedGroupsIn(readme).sort()).toEqual(
+            CC_EVIDENCE_GROUPS.filter(g => !CC_TRACKED.has(g)).sort(),
+        );
+    });
 });

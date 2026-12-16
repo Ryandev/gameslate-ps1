@@ -30,13 +30,13 @@ map:
     collectiblesOrItems: false
     objectives: false
     pointsOfInterest: true
-    autoHideCollected: true
+    autoHideCollected: false
     customNotes: true
     wayfinding: false
 panels:
   vitals: [hp, str, res, mag, mres, dex, agl, stars, gold, playtimeMs]
   inventory:
-    items: full
+    items: partial
     equipment: true
     counters: true
     icons: rom
@@ -80,9 +80,10 @@ panels:
 
 - **Not tracked:** non-consumable combat Elements (`AquaBeam`, `Fireball`, Techs) equipped on character Element Grids are not listed individually in the Inventory grids.
 - **Not tracked:** sidequests and optional character recruitment branches do not have dedicated side-mission checklists; recruitment is reflected once a character joins the roster bitmask.
+- **Not tracked:** the key items, Consumable Elements, Smithing Materials, the recruited roster and Lynx's body, the story chapters and New Game+, everything read in battle (the party's HP there, the enemies, the encounter), the chests' opened bits (chest pins don't hide themselves), the World Map, the shop and which disc is in: every address comes from a clean-room reading of the disassembly, and no run has shown these on screen yet. They're left out of the state, so the app shows them as not tracked, never as missing ([Untracked](#untracked)).
 - **Not shown:** unboxed field pickup sparkles (e.g., Komodo Scales or loose bone pickups that do not use the `0xBB` chest opener) are not pinned on room floorplans.
 - **Not shown:** battle enemies are reported as live combat counters and status-strip facts rather than 2D map dots, because battles run in separate 3D battle stages (`battle.prg`).
-- **Can be wrong:** `battle.prg` combatant HP overrides (`0x800DB078`), mid-game Key Item/Material/Consumable pickups, chest `scriptVars` auto-hide transitions, and Disc 2 (`SLUS-01080.3d7086f2`) gameplay are checked against `SLUS_010.41` / `.prg` MIPS disassembly (`addresses.test.ts`) and unit tests, not yet observed in a live battle or Disc 2 save.
+- **Not shown:** the Consumable Elements and Smithing Materials have no pictures, only their short names: the Element grid's coloured tiles are drawn from a menu texture whose layout no source describes, and the smith's menu lists materials by name with no picture.
 - **Not supported:** Japanese (`SLPS-02364` / `SLPM-87395`) and demo (`SCUS-94640`) releases.
 
 ## Verification
@@ -104,6 +105,23 @@ panels:
 | Map: all 36 location floorplans, doorway warps, World Map pins, chest pins & 101 icons (Disc 1 & Disc 2) | not checked | ROM extraction & MIPS instruction checks across `SLUS-01041` and `SLUS-01080` (`36/36` locations pass `AssetOutputSchema`; World Map coordinates confirm `+Z` North, `+X` East) | `map.test.ts`, `sszl.test.ts` |
 | Battle: `battle.prg` live combatant HP override (`0x800DB078`) & enemy counters | not checked | `battle.prg` MIPS decoder assertions (`0x800B722C..0x800B7238`) and synthetic RAM unit tests only (boot route stops before first encounter) | `addresses.test.ts`, `source.test.ts` |
 | Inventory & Missions: Key Items, Consumables, Materials, Lynx form, & 27 `SCENARIO` chapters | not checked | `SLUS_010.41` embedded string-table census, `"stbl"` chapter extraction, MIPS instruction checks, and unit tests (`SCENARIO = 1` observed in Room 22) | `source.test.ts`, `addresses.test.ts`, `map.test.ts` |
+
+### Untracked
+
+`plugin/chrono-cross/evidence.ts` lists these groups; `CC_TRACKED` turns one on once its evidence is recorded here, in the same change (`source.test.ts` checks this table lists every group still off). Until then the state leaves the group's fields out. Every address in this pack is a lead (clean-room disassembly; the public decomps were read only by the clean-room researcher, under the decomp search above), so a group needs a run: three snapshots whose screen shows the value, one of them a change (`.claude/rules/memory-offsets.md`). What stays tracked is what the runs above showed: the phase (the Party Menu as paused, dialogue and cutscene locks), the location, the leader's position and facing, the NPC dots, the three party slots with their HP and stats, Star Level, Summon Stars, Gold and play time.
+
+| Group | Fields left out | Why | What would lift it |
+|---|---|---|---|
+| `keyItems` | key items in the inventory | Never picked up or shown on a menu | The Key Items menu before and after a pickup (Arni's Komodo Scales quest) |
+| `elements` | Consumable Elements in the inventory, their counts | No Element screen in the runs | The Element menu before and after buying or using a Medicine |
+| `materials` | Smithing Materials in the inventory, their counts | Never on screen | The smith's material list before and after a drop |
+| `roster` | `recruitedCount`, the characters in the inventory, `lynxForm` | The recruited mask never changed on screen; Lynx's body never seen | The roster before and after a recruit (Kid, Poshul), and a save in Lynx's body |
+| `story` | `scenario` (so the chapter missions), `newGamePlus` | One value seen (1, Fort Dragonia), never a step | Three chapter steps, each against the save screen's chapter title |
+| `battle` | `inBattle`, the party's HP in battle, `battleEnemies`, `enemyHp`, `battleGroupId` | No battle in the runs | A battle (Fort Dragonia's first encounter) across three snapshots, HP changing |
+| `chests` | `flagSets.scriptVars` (chest pins stop hiding themselves) | No chest opened in the runs | Three chests opened on screen, each bit watched |
+| `worldMap` | `worldMap` | Never reached | Walking El Nido's World Map across three snapshots |
+| `shop` | `shopOpen` | Never opened | An Arni merchant's shop, opened and closed |
+| `disc2` | `disc`; on Disc 2, the room slots Disc 2 uses for its own places resolve to no place | No Disc 2 run | A Disc 2 save across three rooms, one of them in the Sea of Eden |
 
 **What a PC run would settle:**
 - **Battle HP override (`battle.prg`)**: walk forward in Fort Dragonia Room 22 into the first encounter, take a hit or attack, and verify Serge's HP and lead enemy HP update live during combat.

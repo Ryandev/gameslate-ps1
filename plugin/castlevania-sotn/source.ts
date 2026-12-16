@@ -382,7 +382,9 @@ export function sotnState(raw: SotnRaw, asOf: number): GameState | null {
     const flags: Record<string, boolean> = {
         isRichter,
         inInvertedCastle: sotnIsInvertedStage(raw.stageId),
-        inMapScreen: raw.engineStep === SOTN_ENGINE_MAP || raw.mapOpen !== 0,
+        /* `D_800974A4` is set by Richter's pause as well as the map (sotn-decomp `5087C.c`), so
+         * only the map's own engine step says the map is open */
+        inMapScreen: raw.engineStep === SOTN_ENGINE_MAP,
         formBat: (raw.playerStatusBits & SOTN_PLAYER_FORM_BAT) !== 0,
         formWolf: (raw.playerStatusBits & SOTN_PLAYER_FORM_WOLF) !== 0,
         formMist: (raw.playerStatusBits & SOTN_PLAYER_FORM_MIST) !== 0,

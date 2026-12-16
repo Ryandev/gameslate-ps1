@@ -19,7 +19,7 @@ map:
     heading: true
     roomOrFloor: true
   actors:
-    enemies: dots
+    enemies: none
     npcs: dots
     rivalsOrPlayers: none
   pins:
@@ -41,7 +41,7 @@ panels:
     main: true
     side: false
     collectibles: false
-  reference: [land_make_and_mana, fadiel_lands, all_locations]
+  reference: [land_make_and_mana, mana_spirits, fadiel_lands, all_locations]
   timelines: false
   ai:
     stateFacts: true
@@ -74,11 +74,18 @@ panels:
 - **Events (68 Quests)**: All 68 Teardrop Crystal quests tracked via the 4-bit nibble array `words[8..23]` (`0x800430DC`), reporting active (`2..7`), missed/failed (`8..14`), and completed (`15`) quests.
 - **Reference & AI**: Land Make & 8 Mana Spirits guide, Fa'Diel Lands & Artifacts directory, status strip with low-HP warning tone, live state facts (including unplaced Artifacts in bag and placed Lands), and contextual prompt chips.
 
+## Caveats
+
+What ships with a known gap, a line each. [Limitations](#limitations) has the detail.
+
+- **Lands Placed past the first (untested):** the count reads each Land's placed bit in the save; a run saw it step from 0 to 1 with the Mailbox, but no run has placed a second Artifact, nor the Brooch of Love or the Trembling Spoon, whose Lands share save slots with others.
+
 ## Limitations
 
 - **Not tracked:** loose crafting materials, produce, seeds, and unequipped gear in the 100-slot equipment bag are not listed individually in the Inventory slot grid (the grid tracks all 26 Land Make Artifacts).
 - **Not tracked:** static room treasure chest pins do not auto-hide after opening because chest persistence is stored inside per-scene dynamic script variables rather than a single global chest bitfield.
-- **Can be wrong:** real-time combat monster dots/HP (`g_field_actors[3..12]`), Story Partner and Pet/Golem companion slots (`characters[1..2]`), Teardrop Crystal quest nibble transitions (`0x800430DC`), and multi-Artifact Land Make placements come from `celophi/lom-decomp` `clang-18` struct probes (`addresses.test.ts`) and unit tests, not yet observed in a mid-game save or live PC playthrough.
+- **Not tracked:** the 68 Events (done, active and missed, so the Missions tab and the Events counts), the partner and the pet or golem, and battles (the battle flag, the monster dots and the target's HP) are left out of the state until a run shows them, so the app shows them as not tracked, never as missing ([Untracked](#untracked)).
+- **Not tracked:** the eight Mana Spirits have pictures on Reference but no read, so each reads as not tracked.
 - **Not supported:** Japanese (`SLPS-02170`) release.
 
 ## Verification
@@ -98,6 +105,16 @@ panels:
 | Location & Map: Home bedroom (`scene 19`), player position & North-up compass heading | attract | `2026-12-12`, BizHawk `15850 -> 15915` (`Down` walk `z` falling, `direction 64 -> 180° South`) and `15915 -> 15995` (`Right` walk `x` rising, `direction 0 -> 90° East`), matching `g_field_direction_offsets` (`0x800EB254`); hidden poem hero (`11561`, `presence 0xFE`) reports `position: null` | `map.test.ts`, `source.test.ts` |
 | Map: all 27 Fa'Diel Land `"SKmapDat"` floorplans, doorway exits, chests & 37 icons | not checked | ROM extraction & QuickJS sandbox checks against `SLUS-01013.f8c50409` (`27` Lands + World Map + `37` WebP icons + `68` Event titles pass `AssetOutputSchema`) | `map.test.ts`, `decompress.test.ts`, `assets.sandbox.test.ts` |
 | Battle, Companions & 68 Events: combat monster dots/HP, Partner/Pet slots & quest nibbles | not checked | `celophi/lom-decomp` `clang-18` struct/symbol probes (`tools/lom-addresses.json`) and synthetic RAM unit tests only (New Game route stops in Home before first battle/quest) | `addresses.test.ts`, `source.test.ts` |
+
+### Untracked
+
+`plugin/legend-of-mana/evidence.ts` lists these groups; `LOM_TRACKED` turns one on once its evidence is recorded here, in the same change (`source.test.ts` checks this table lists every group still off). Until then the state leaves the group's fields out. Each rests on a reading the decomp leaves open, so it needs a run: three snapshots whose screen shows the value, one of them a change (`.claude/rules/memory-offsets.md`).
+
+| Group | Fields left out | Why | What would lift it |
+|---|---|---|---|
+| `events` | the `event_done_*` and `event_active_*` flags (so the Events in Missions), `eventsCompleted`, `eventsActive`, `eventsFailed` | The stages are nibbles of the save's generic `words` array: which nibble is which Event, and which values mean active, missed or done, is the pack's reading, and no run has started an Event | An Event (Domina's first) started and finished across three snapshots, its nibble stepping, against the Cactus Diary |
+| `companions` | `guestHp`, `guestMaxHp`, `guestLevel`, `companionHp`, `companionMaxHp`, `companionLevel`, `hasGuest`, `hasCompanion` | Party slots 1 and 2 share the hero's record layout, but which holds the partner and which the pet or golem was never seen | A partner joining (Niccolo, Elazul) and a pet hatched, each shown on the Status screen |
+| `combat` | `inBattle`, the monster dots, `enemiesInRoom`, `enemyHp`, `enemyMaxHp` | Which actors count as live monsters rests on object-state bits whose meaning is the pack's reading; no battle in the runs | A battle (Luon Highway's) across three snapshots, a monster's HP falling |
 
 **What a PC run would settle:**
 - **Real-time combat HP & monster map dots**: enter Mekiv Caverns or Luon Highway on the PC, take a hit and strike a Rabite/boss, and confirm Hero live HP (`0x80105AE4`), ST gauge, and enemy map dots/HP update in real time.

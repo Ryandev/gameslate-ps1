@@ -17,6 +17,7 @@ import {
     CT_ENDGAME_QUESTS,
     CT_KEY_ITEMS,
     CT_TRACKED_ITEM_BY_RAW_ID,
+    ctItemIdsOf,
 } from './items.js';
 import {
     ctFacingToHeadingDeg,
@@ -271,7 +272,7 @@ function ctOwned(raw: CtRaw): CtOwned {
         (raw.ownedRawItemCounts.get(itemId) ?? 0) > 0 || equippedRawIds.has(itemId);
     let keyItemsHeld = 0;
     for (const k of CT_KEY_ITEMS) {
-        if (held(k.itemId)) {
+        if (ctItemIdsOf(k).some(held)) {
             inventory.push(k.id);
             keyItemsHeld++;
         }

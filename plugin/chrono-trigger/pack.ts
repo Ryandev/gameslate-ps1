@@ -36,13 +36,22 @@ const SECTION_LABELS: Readonly<Record<CtChapterSpec['section'], string>> = {
 };
 const ENDGAME_SECTION = 'Endgame — Era Side Quests';
 
+/* A set and its counter show the glyph the game draws on the items they count: key items are
+ * items (0xD8, as Tonic), the rocks accessories (0x29) (PICS-01). */
+const KEY_ITEMS_ICON = 'ct_icon_consumable';
+const ROCKS_ICON = 'ct_icon_accessory';
+
 const itemGuide: ReferenceEntry[] = [
     ...CT_CHARACTERS.map(
         (ch): ReferenceEntry => ({
             id: ch.id,
-            title: `${ch.label} (${ch.era} · ${ch.element})`,
+            title: ch.label,
             item: ch.id,
             ...specToGuideFacts(ch),
+            rows: [
+                { label: 'Era', detail: ch.era },
+                { label: 'Element', detail: ch.element },
+            ],
             uses: usesOf(ch.summary),
             locationId: ch.locationId,
         }),
@@ -138,7 +147,6 @@ const walkthrough: Walkthrough = {
                     text: 'Win the Bent Sword atop Denadoro Mountains, retrieve the Hero Medal from Tata and Bent Hilt from Frog’s chest, then win Ayla’s Dreamstone and defeat Nizbel in Reptite Lair so Melchior reforges the Masamune.',
                     done: {
                         any: [
-                            { has: 'item_masamune_key' },
                             { has: 'item_masamune' },
                             { counter: 'chapter', gte: 14 },
                         ],
@@ -217,9 +225,9 @@ const collectibles: CollectibleSet[] = [
     },
     {
         id: 'key_items_relics',
-        title: 'Key Items & Legendary Relics (23)',
+        title: 'Key Items & Legendary Relics (22)',
         noun: 'Key Item',
-        icon: 'ct_icon_katana',
+        icon: KEY_ITEMS_ICON,
         counter: 'keyItemsHeld',
         entries: CT_KEY_ITEMS.map(k => ({
             id: k.id,
@@ -235,7 +243,7 @@ const collectibles: CollectibleSet[] = [
         id: 'elemental_rocks',
         title: 'Triple-Tech Elemental Rocks (5)',
         noun: 'Elemental Rock',
-        icon: 'ct_icon_star',
+        icon: ROCKS_ICON,
         counter: 'rocksHeld',
         entries: CT_ELEMENTAL_ROCKS.map(r => ({
             id: r.id,
@@ -289,8 +297,8 @@ const catalogue: Catalogue = {
         { id: 'chapter', label: 'Chapter Index', max: 25 },
         { id: 'storyline', label: 'Storyline Step', max: 255 },
         { id: 'recruitedCount', label: 'Recruited Allies', max: 7, icon: 'ct_char_crono' },
-        { id: 'keyItemsHeld', label: 'Key Items Held', role: 'keys', max: 23, icon: 'ct_icon_katana' },
-        { id: 'rocksHeld', label: 'Elemental Rocks', max: 5, icon: 'ct_icon_star' },
+        { id: 'keyItemsHeld', label: 'Key Items Held', role: 'keys', max: CT_KEY_ITEMS.length, icon: KEY_ITEMS_ICON },
+        { id: 'rocksHeld', label: 'Elemental Rocks', max: 5, icon: ROCKS_ICON },
         { id: 'techsLearned', label: 'Techs Learned', max: 116 },
         { id: 'chestsOpened', label: 'Treasure Chests Opened', max: 249 },
         { id: 'endgameQuestsDone', label: 'Endgame Quests', max: 8 },
@@ -347,7 +355,7 @@ const catalogue: Catalogue = {
         {
             kind: 'slotGrid',
             id: 'key_items_grid',
-            title: 'Key Items & Quest Relics (23)',
+            title: 'Key Items & Quest Relics (22)',
             columns: 6,
             slots: CT_KEY_ITEMS.map(k => k.id),
         },
@@ -375,6 +383,8 @@ const catalogue: Catalogue = {
             title: q.title,
             group: 'side' as const,
             section: ENDGAME_SECTION,
+            location: ctLocationName(q.locationId),
+            detail: q.rewardSummary,
             done: { flag: q.flagKey },
         })),
     ],
@@ -430,37 +440,37 @@ const catalogue: Catalogue = {
             entries: [
                 {
                     id: 'tech_dark_eternal',
-                    title: 'Black Rock — Dark Eternal (Marle + Lucca + Magus)',
-                    needs: ['rock_black'],
+                    title: 'Dark Eternal',
+                    needs: ['rock_black', 'char_marle', 'char_lucca', 'char_magus'],
                     needsText: 'Ice 2, Fire 2, and Dark Matter learned',
                     summary:
                         'Equip Black Rock on any of the three casters for massive room-wide Shadow damage.',
                 },
                 {
                     id: 'tech_omega_flare',
-                    title: 'Blue Rock — Omega Flare (Lucca + Robo + Magus)',
-                    needs: ['rock_blue'],
+                    title: 'Omega Flare',
+                    needs: ['rock_blue', 'char_lucca', 'char_robo', 'char_magus'],
                     needsText: 'Flare, Laser Spin, and Dark Bomb',
                     summary: 'Focuses an overwhelming laser-flare beam onto a single boss.',
                 },
                 {
                     id: 'tech_spin_strike',
-                    title: 'SilverRock — Spin Strike (Robo + Frog + Ayla)',
-                    needs: ['rock_silver'],
+                    title: 'Spin Strike',
+                    needs: ['rock_silver', 'char_robo', 'char_frog', 'char_ayla'],
                     needsText: 'Robo Tackle, Leap Slash, and Dino Tail',
                     summary: 'Devastating single-target physical dive.',
                 },
                 {
                     id: 'tech_poyozo_dance',
-                    title: 'White Rock — Poyozo Dance (Marle + Lucca + Ayla)',
-                    needs: ['rock_white'],
+                    title: 'Poyozo Dance',
+                    needs: ['rock_white', 'char_marle', 'char_lucca', 'char_ayla'],
                     needsText: 'Provoke, Hypno Wave, and Tail Spin',
                     summary: 'Inflicts heavy magic damage plus Chaos confusion on all foes.',
                 },
                 {
                     id: 'tech_grand_dream',
-                    title: 'Gold Rock — Grand Dream (Marle + Robo + Frog)',
-                    needs: ['rock_gold'],
+                    title: 'Grand Dream',
+                    needs: ['rock_gold', 'char_marle', 'char_robo', 'char_frog'],
                     needsText: 'Arise, Cure Beam, and Frog Squash',
                     summary:
                         'Frog’s ultimate attack whose power scales higher the lower Frog’s current HP is.',

@@ -63,7 +63,8 @@ const itemGuide: ReferenceEntry[] = [
             id: s.id,
             title: s.label,
             item: s.id,
-            where: 'Dropped by candles across the castle once Cube of Zoe is collected.',
+            where: 'Candles across the castle.',
+            needs: ['relic_cube_of_zoe'],
             uses: usesOf(s.summary),
         }),
     ),
@@ -315,7 +316,7 @@ const collectibles: CollectibleSet[] = [
         counter: 'spellsKnown',
         entries: SOTN_SPELLS.map(s => ({
             id: s.id,
-            name: `${s.title} — ${s.inputText}`,
+            name: s.title,
             collectedBy: { flag: s.flagId },
         })),
     },
@@ -466,6 +467,7 @@ const catalogue: Catalogue = {
     missions: SOTN_MILESTONES.map(ms => ({
         id: ms.id,
         title: ms.title,
+        location: sotnLocationName(ms.locationId),
         group: ms.group,
         section:
             ms.group === 'main'
@@ -495,8 +497,11 @@ const catalogue: Catalogue = {
             entries: SOTN_SPELLS.map(sp => ({
                 id: `ref_${sp.id}`,
                 title: sp.title,
-                summary: `${sp.inputText} — ${sp.effect}`,
+                summary: sp.effect,
                 sequence: [...sp.sequence],
+                ...(sp.needs ? { needs: [...sp.needs] } : {}),
+                ...(sp.needsText ? { needsText: sp.needsText } : {}),
+                ...(sp.castNote ? { notes: [sp.castNote] } : {}),
                 done: { flag: sp.flagId },
             })),
         },

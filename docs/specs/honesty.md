@@ -1,0 +1,15 @@
+# Honesty
+
+What ships as tracked is what a run has shown, or what the decomp names beyond doubt, said so.
+The core's rule: `gameslate/.claude/rules/memory-offsets.md`, "ship untested with a caveat".
+
+- **HONEST-01** A value the decomp names unambiguously (a symbol or struct field, an `offsetof`
+  probe that passed, the code that sets it) but no screen has shown yet ships with a line marked
+  "(untested)" in its game README's `## Caveats`, before `## Limitations` and linking to it, and a
+  test requires each line. _(the maintainer, 2026-12-16; the design audit, 2026-12-16)_
+- **HONEST-02** A value from a lead (clean-room disassembly, a decomp's comment on an unnamed
+  symbol, a guess at what a value means) that no run has backed ships off: its evidence group
+  leaves it out of the state, never `0` or `false` (an inventory's untracked items go in
+  `inventoryUnread`, never read as not held), and the README's `### Untracked` table has a
+  row for the group. _(the design audit, 2026-12-16: Chrono Cross and Legend of Mana shipped such
+  groups as tracked)_

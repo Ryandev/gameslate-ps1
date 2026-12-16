@@ -64,6 +64,9 @@ export const LOM_MANA_SPIRITS: readonly LomManaSpiritSpec[] = [
     { index: 7, id: 'undine', name: 'Undine', element: 'Water', menuIconIndex: 0x3c, iconId: 'lom_spirit_undine' },
 ];
 
+/** A Mana Spirit's catalogue item: its picture on its Ref entry (PICS-02) */
+export const lomSpiritItemId = (spirit: LomManaSpiritSpec): string => `spirit_${spirit.id}`;
+
 const UNUSED_EVENT_IDS = new Set<number>([21, 27, 35, 45, 46, 48, 50, 70, 74, 75]);
 
 export interface LomEventMissionSpec {

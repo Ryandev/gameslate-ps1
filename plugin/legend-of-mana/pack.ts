@@ -1,18 +1,27 @@
 /*! Derived from celophi/lom-decomp (MIT, Copyright (c) 2026 Christopher Harris) */
 import type { Catalogue, GamePack, GameState, StatusStripView } from '@gameslate/sdk';
 import { psxTheme } from '../psx-theme.js';
-import { LOM_ARTIFACTS, LOM_EVENTS, LOM_MANA_SPIRITS } from './items.js';
+import { LOM_ARTIFACTS, LOM_EVENTS, LOM_MANA_SPIRITS, lomSpiritItemId } from './items.js';
 import { LOM_LANDS, lomLocationName } from './places.js';
 import { LOM_GAME_ID } from './source.js';
 
 const catalogue: Catalogue = {
-    items: LOM_ARTIFACTS.map(art => ({
-        id: art.id,
-        label: `${art.label} (${art.landName})`,
-        short: art.short,
-        icon: art.iconId,
-        category: 'Artifact',
-    })),
+    items: [
+        /* an Artifact is named alone, one way everywhere; the Land it makes is in its Ref entry (FACTS-04) */
+        ...LOM_ARTIFACTS.map(art => ({
+            id: art.id,
+            label: art.label,
+            short: art.short,
+            icon: art.iconId,
+            category: 'Artifact',
+        })),
+        ...LOM_MANA_SPIRITS.map(spirit => ({
+            id: lomSpiritItemId(spirit),
+            label: spirit.name,
+            icon: spirit.iconId,
+            category: 'Mana Spirit',
+        })),
+    ],
     counters: [
         { id: 'hp', label: 'Hero HP', role: 'health', max: 'maxHp' },
         { id: 'maxHp', label: 'Hero Max HP' },
@@ -133,11 +142,6 @@ const catalogue: Catalogue = {
                         'Every Artifact you place onto the Fa\'Diel grid turns into a playable Land and radiates elemental Mana to adjacent tiles. Lands placed farther from Home raise monster levels, shop tiers, and rare material drops.',
                 },
                 {
-                    id: 'mana_spirits',
-                    title: 'The 8 Mana Spirits',
-                    summary: LOM_MANA_SPIRITS.map(s => `${s.name} (${s.element})`).join(' · '),
-                },
-                {
                     id: 'lil_cactus_diaries',
                     title: "Li'l Cactus & Teardrop Crystal",
                     summary:
@@ -146,12 +150,27 @@ const catalogue: Catalogue = {
             ],
         },
         {
+            /* each spirit by its own picture (PICS-02) */
+            id: 'mana_spirits',
+            title: 'The 8 Mana Spirits',
+            defaultOpen: false,
+            slots: { columns: 4 },
+            entries: LOM_MANA_SPIRITS.map(spirit => ({
+                id: lomSpiritItemId(spirit),
+                title: spirit.name,
+                item: lomSpiritItemId(spirit),
+                summary: `${spirit.element} Mana`,
+            })),
+        },
+        {
             id: 'fadiel_lands',
             title: "Fa'Diel Lands & Artifacts",
             defaultOpen: false,
             entries: LOM_ARTIFACTS.map(art => ({
                 id: art.id,
-                title: `${art.landName} — ${art.label}`,
+                title: art.label,
+                item: art.id,
+                uses: [`Placed on the Land Make map, it becomes ${art.landName}.`],
             })),
         },
         {

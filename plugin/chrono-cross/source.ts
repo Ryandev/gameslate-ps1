@@ -18,6 +18,7 @@ import {
     LYNX_MODEL_ID,
     LYNX_SPEC,
 } from './characters.js';
+import { CC_TRACKED, type CcEvidenceGroup } from './evidence.js';
 import { CC_CONSUMABLES, CC_GEAR_NAMES, CC_KEY_ITEMS, CC_MATERIALS } from './items.js';
 import { isAttractDemoRoom, isWorldMapRoom, locationIdForRoom } from './places.js';
 
@@ -238,19 +239,46 @@ function resolveFieldActors(
     return { position, npcs };
 }
 
-function buildInventoryAndCounts(raw: CcRaw): {
-    inventory: string[];
+/* Which evidence group each part of the inventory rests on */
+const INVENTORY_GROUPS = ['keyItems', 'roster', 'elements', 'materials'] as const;
+type InventoryGroup = (typeof INVENTORY_GROUPS)[number];
+
+function inventoryIdsOf(group: InventoryGroup): string[] {
+    switch (group) {
+        case 'keyItems':
+            return CC_KEY_ITEMS.map(k => k.id);
+        case 'roster':
+            return [...CC_CHARACTERS.map(ch => ch.id), LYNX_SPEC.id];
+        case 'elements':
+            return CC_CONSUMABLES.map(c => c.id);
+        case 'materials':
+            return CC_MATERIALS.map(m => m.id);
+    }
+}
+
+function buildInventoryAndCounts(
+    raw: CcRaw,
+    tracked: ReadonlySet<CcEvidenceGroup>,
+): {
+    /** absent when no part of the inventory is tracked */
+    inventory: string[] | undefined;
+    unread: string[];
     itemCounters: Record<string, number>;
     recruitedCount: number;
 } {
-    const inventory: string[] = [];
+    const held: Record<InventoryGroup, string[]> = {
+        keyItems: [],
+        roster: [],
+        elements: [],
+        materials: [],
+    };
     const itemCounters: Record<string, number> = {};
     const slot0Model = raw.chars[0]?.modelId ?? 0;
 
     /* 1. Key items (64-bit bitmask at 0x800712D8) */
     for (const keyItem of CC_KEY_ITEMS) {
         if (isBitSet64(raw.keyItemsLo, raw.keyItemsHi, keyItem.code - 1)) {
-            inventory.push(keyItem.id);
+            held.keyItems.push(keyItem.id);
         }
     }
 
@@ -265,9 +293,9 @@ function buildInventoryAndCounts(raw: CcRaw): {
     for (const charSpec of CC_CHARACTERS) {
         if (!recruitedSlots.has(charSpec.slot)) continue;
         if (charSpec.slot === 0 && slot0Model === LYNX_MODEL_ID) {
-            inventory.push(LYNX_SPEC.id);
+            held.roster.push(LYNX_SPEC.id);
         } else {
-            inventory.push(charSpec.id);
+            held.roster.push(charSpec.id);
         }
     }
 
@@ -278,8 +306,8 @@ function buildInventoryAndCounts(raw: CcRaw): {
             total += raw.chars[slot]?.gridConsumables[cons.elementId] ?? 0;
         }
         if (total > 0) {
-            inventory.push(cons.id);
-            itemCounters[cons.countId] = total;
+            held.elements.push(cons.id);
+            if (tracked.has('elements')) itemCounters[cons.countId] = total;
         }
     }
 
@@ -287,24 +315,35 @@ function buildInventoryAndCounts(raw: CcRaw): {
     for (const mat of CC_MATERIALS) {
         const qty = raw.itemQuantities[mat.itemId] ?? 0;
         if (qty > 0) {
-            inventory.push(mat.id);
-            itemCounters[mat.countId] = qty;
+            held.materials.push(mat.id);
+            if (tracked.has('materials')) itemCounters[mat.countId] = qty;
         }
     }
 
-    return { inventory, itemCounters, recruitedCount: recruitedSlots.size };
+    /* A part not tracked reads unknown (`inventoryUnread`), never not held */
+    const on = INVENTORY_GROUPS.filter(g => tracked.has(g));
+    const off = INVENTORY_GROUPS.filter(g => !tracked.has(g));
+    return {
+        inventory: on.length > 0 ? on.flatMap(g => held[g]) : undefined,
+        unread: on.length > 0 ? off.flatMap(inventoryIdsOf) : [],
+        itemCounters,
+        recruitedCount: recruitedSlots.size,
+    };
 }
 
 function partyStatsOf(
     raw: CcRaw,
     partyIndex: 0 | 1 | 2,
     inBattle: boolean,
+    battleTracked: boolean,
 ): { charStat: RawCharStat; hp: number | null; maxHp: number | null } | null {
     const charSlot = raw.activeParty[partyIndex];
     if (charSlot === undefined || charSlot === EMPTY_PARTY_SLOT) return null;
     const charStat = raw.chars[charSlot];
     if (!charStat) return null;
     if (inBattle) {
+        /* In battle the HP is the battle table's (untracked: left out, never the stale saved HP) */
+        if (!battleTracked) return { charStat, hp: null, maxHp: null };
         const live = raw.battle?.combatants.find(c => c.slot === partyIndex);
         if (live && live.maxHp > 0) {
             return { charStat, hp: Math.max(0, live.hp), maxHp: live.maxHp };
@@ -316,7 +355,23 @@ function partyStatsOf(
 }
 
 /** Pure decoder: turns one sampled `CcRaw` snapshot into a validated `GameState`, or `null` on invalid state. */
-export function ccState(raw: CcRaw, asOf: number): GameState | null {
+/* Disc 2 reuses room slots 458..530 for its own places. Untracked, only a room both discs' tables
+ * agree on resolves; the others are no place (a null sample), never Disc 1's place for the slot. */
+function locationOf(
+    room: number,
+    disc: 1 | 2,
+    tracked: ReadonlySet<CcEvidenceGroup>,
+): string | null {
+    if (disc === 1 || tracked.has('disc2')) return locationIdForRoom(room, disc);
+    const onDisc1 = locationIdForRoom(room, 1);
+    return onDisc1 === locationIdForRoom(room, 2) ? onDisc1 : null;
+}
+
+export function ccState(
+    raw: CcRaw,
+    asOf: number,
+    tracked: ReadonlySet<CcEvidenceGroup> = CC_TRACKED,
+): GameState | null {
     const mode = classifyMode(raw);
     if (!mode) return null;
     if (!mode.inGame) {
@@ -342,7 +397,7 @@ export function ccState(raw: CcRaw, asOf: number): GameState | null {
 
     const activeRoom =
         mode.phase === 'loading' ? raw.targetRoomId : activeFieldRoomOf(raw);
-    const locationId = locationIdForRoom(activeRoom, raw.discNumber);
+    const locationId = locationOf(activeRoom, raw.discNumber, tracked);
     if (locationId === null) return null;
 
     const { position, npcs } =
@@ -350,10 +405,14 @@ export function ccState(raw: CcRaw, asOf: number): GameState | null {
             ? resolveFieldActors(raw, activeRoom)
             : { position: null, npcs: undefined };
 
-    const { inventory, itemCounters, recruitedCount } = buildInventoryAndCounts(raw);
-    const p1 = partyStatsOf(raw, 0, mode.inBattle);
-    const p2 = partyStatsOf(raw, 1, mode.inBattle);
-    const p3 = partyStatsOf(raw, 2, mode.inBattle);
+    const { inventory, unread, itemCounters, recruitedCount } = buildInventoryAndCounts(
+        raw,
+        tracked,
+    );
+    const battleTracked = tracked.has('battle');
+    const p1 = partyStatsOf(raw, 0, mode.inBattle, battleTracked);
+    const p2 = partyStatsOf(raw, 1, mode.inBattle, battleTracked);
+    const p3 = partyStatsOf(raw, 2, mode.inBattle, battleTracked);
     for (const p of [p1, p2, p3]) {
         if (p && p.hp !== null && p.maxHp !== null && (p.maxHp > 9999 || p.hp > p.maxHp)) {
             return null;
@@ -373,9 +432,9 @@ export function ccState(raw: CcRaw, asOf: number): GameState | null {
         stars: raw.starsTotal,
         starsAvailable: raw.starsAvailable,
         gold: raw.gold,
-        recruitedCount,
-        scenario: raw.scenario,
-        disc: raw.discNumber,
+        ...(tracked.has('roster') ? { recruitedCount } : {}),
+        ...(tracked.has('story') ? { scenario: raw.scenario } : {}),
+        ...(tracked.has('disc2') ? { disc: raw.discNumber } : {}),
         playtimeMs: Math.round((raw.playtimeFrames * 1000) / 60),
         ...itemCounters,
     };
@@ -413,7 +472,7 @@ export function ccState(raw: CcRaw, asOf: number): GameState | null {
         counters.p3Mag = p3.charStat.mag;
         counters.party3Slot = p3.charStat.slot;
     }
-    if (mode.inBattle) {
+    if (mode.inBattle && battleTracked) {
         counters.battleEnemies = battleEnemies.length;
         if (raw.battle) counters.battleGroupId = raw.battle.groupId;
         if (leadEnemy) {
@@ -433,21 +492,21 @@ export function ccState(raw: CcRaw, asOf: number): GameState | null {
         locationId,
         position,
         ...(mode.phase === 'in_stage' && !mode.inBattle && npcs !== undefined ? { npcs } : {}),
-        inventory,
+        ...(inventory !== undefined ? { inventory } : {}),
+        ...(unread.length > 0 ? { inventoryUnread: unread } : {}),
         objectives: {},
         flags: {
-            inBattle: mode.inBattle,
-            worldMap: isWorldMapRoom(activeRoom),
-            lynxForm: slot0Model === LYNX_MODEL_ID,
-            newGamePlus: raw.newGamePlusMode === 2,
+            ...(battleTracked ? { inBattle: mode.inBattle } : {}),
+            ...(tracked.has('worldMap') ? { worldMap: isWorldMapRoom(activeRoom) } : {}),
+            ...(tracked.has('roster') ? { lynxForm: slot0Model === LYNX_MODEL_ID } : {}),
+            ...(tracked.has('story') ? { newGamePlus: raw.newGamePlusMode === 2 } : {}),
             dialogOpen: raw.dialogOpen,
             cutsceneLock,
-            shopOpen:
-                mode.phase === 'paused' && raw.menuOverlayTag === 0x0c,
+            ...(tracked.has('shop')
+                ? { shopOpen: mode.phase === 'paused' && raw.menuOverlayTag === 0x0c }
+                : {}),
         },
-        flagSets: {
-            scriptVars: [...raw.scriptVars],
-        },
+        ...(tracked.has('chests') ? { flagSets: { scriptVars: [...raw.scriptVars] } } : {}),
         counters,
     };
 }
@@ -794,6 +853,17 @@ export function gearNameOf(itemId: number): string | null {
     return CC_GEAR_NAMES[itemId] ?? null;
 }
 
+/** A session decoding `tracked` groups: the shipped set, or every group for tests and evidence runs. */
+export function ccSession(memory: GameMemory, tracked: ReadonlySet<CcEvidenceGroup>) {
+    return {
+        poll: () => {
+            const raw = readCcRaw(memory);
+            return raw ? ccState(raw, Date.now(), tracked) : null;
+        },
+        close: () => undefined,
+    };
+}
+
 export const ccSource: GamePlugin = {
     gameId: GAME_ID,
     stateSchemaVersion: 2,
@@ -803,11 +873,5 @@ export const ccSource: GamePlugin = {
         [CC_US_CD2_BUILD, { region: 'Chrono Cross (US, Disc 2 SLUS-01080)' }],
     ]),
     executableHints: [],
-    createSession: memory => ({
-        poll: () => {
-            const raw = readCcRaw(memory);
-            return raw ? ccState(raw, Date.now()) : null;
-        },
-        close: () => undefined,
-    }),
+    createSession: memory => ccSession(memory, CC_TRACKED),
 };

@@ -20,6 +20,7 @@ import {
     FFT_OVERLAY_WLDCORE_MAGIC,
 } from '../plugin/final-fantasy-tactics/addresses.js';
 import { fftSource, fftState, type FftRaw } from '../plugin/final-fantasy-tactics/source.js';
+import { CC_ALL_GROUPS } from '../plugin/chrono-cross/evidence.js';
 import { ccSource, ccState, type CcRaw } from '../plugin/chrono-cross/source.js';
 import {
     LOM_OVERLAY_FIELD,
@@ -394,10 +395,14 @@ describe('tools/registry-specs.ts', () => {
                 const s1 = ccState(
                     { ...BASE_CC_RAW, discNumber: 1, loadedRoomId: room, targetRoomId: room },
                     0,
+                    /* every place a lifted group could report, Disc 2's own rooms included */
+                    CC_ALL_GROUPS,
                 );
                 const s2 = ccState(
                     { ...BASE_CC_RAW, discNumber: 2, loadedRoomId: room, targetRoomId: room },
                     0,
+                    /* every place a lifted group could report, Disc 2's own rooms included */
+                    CC_ALL_GROUPS,
                 );
                 if (room < 8 || room > 544) {
                     expect(s1).toBeNull();

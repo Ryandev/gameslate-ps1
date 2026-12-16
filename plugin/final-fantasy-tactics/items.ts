@@ -265,7 +265,8 @@ export const FFT_LEGENDARY_ARMS: readonly FftKeyItemSpec[] = [
         short: 'Chao',
         iconId: 'fft_item_37',
         summary: 'Strongest Knight Sword in Ivalice with innate Regen and Petrify strike.',
-        where: 'Deep Dungeon Floor 10 ("end") via Move-Find Item on a low-Brave chemist/hunter.',
+        where: 'Deep Dungeon Floor 10 ("end").',
+        needsText: 'Move-Find Item, on a low-Brave Chemist or Hunter',
     },
     {
         itemId: 34,
@@ -283,7 +284,8 @@ export const FFT_LEGENDARY_ARMS: readonly FftKeyItemSpec[] = [
         short: 'Ragn',
         iconId: 'fft_item_36',
         summary: 'Heavy Knight Sword granting permanent Shell.',
-        where: 'Deep Dungeon ("voyage") Move-Find Item or caught from high-level Ninjas.',
+        where: 'Deep Dungeon ("voyage"), or caught from high-level Ninjas.',
+        needsText: 'Move-Find Item, for the Deep Dungeon one',
     },
     {
         itemId: 32,
@@ -292,7 +294,8 @@ export const FFT_LEGENDARY_ARMS: readonly FftKeyItemSpec[] = [
         short: 'Matr',
         iconId: 'fft_item_32',
         summary: 'Unique sword required for Cloud Strife to execute every Soldier Limit skill.',
-        where: 'Bervenia Volcano summit peak (highest tile on MAP075 via Move-Find Item).',
+        where: 'Bervenia Volcano, the highest tile of its summit (MAP075).',
+        needsText: 'Move-Find Item',
     },
     {
         itemId: 31,
@@ -310,7 +313,8 @@ export const FFT_LEGENDARY_ARMS: readonly FftKeyItemSpec[] = [
         short: 'Chri',
         iconId: 'fft_item_47',
         summary: 'Supreme Katana for Draw Out and physical strikes.',
-        where: 'Deep Dungeon Floor 10 ("end") Move-Find Item.',
+        where: 'Deep Dungeon Floor 10 ("end").',
+        needsText: 'Move-Find Item',
     },
     {
         itemId: 46,
@@ -328,7 +332,8 @@ export const FFT_LEGENDARY_ARMS: readonly FftKeyItemSpec[] = [
         short: 'FRod',
         iconId: 'fft_item_58',
         summary: 'Rod granting permanent Faith status to the wielder and targets struck.',
-        where: 'Deep Dungeon ("valkyries") Move-Find Item.',
+        where: 'Deep Dungeon ("valkyries").',
+        needsText: 'Move-Find Item',
     },
     {
         itemId: 91,
@@ -337,7 +342,8 @@ export const FFT_LEGENDARY_ARMS: readonly FftKeyItemSpec[] = [
         short: 'PrsB',
         iconId: 'fft_item_91',
         summary: 'Strongest Longbow in Ivalice.',
-        where: 'Deep Dungeon ("horror") Move-Find Item.',
+        where: 'Deep Dungeon ("horror").',
+        needsText: 'Move-Find Item',
     },
     {
         itemId: 106,
@@ -346,7 +352,8 @@ export const FFT_LEGENDARY_ARMS: readonly FftKeyItemSpec[] = [
         short: 'Jav2',
         iconId: 'fft_item_106',
         summary: 'Supreme Spear concealed atop a column inside Nelveska Temple.',
-        where: 'Nelveska Temple (MAP070), climb atop a monster to reach the high pillar with low-Brave Move-Find Item.',
+        where: 'Nelveska Temple (MAP070), atop the high pillar, reached by climbing on a monster.',
+        needsText: 'Move-Find Item, low Brave',
     },
     {
         itemId: 143,
@@ -355,7 +362,8 @@ export const FFT_LEGENDARY_ARMS: readonly FftKeyItemSpec[] = [
         short: 'Esc2',
         iconId: 'fft_item_143',
         summary: 'Legendary high-evasion Shield guarding against both physical and magical attacks.',
-        where: 'Nelveska Temple (MAP070), atop the second high pillar via low-Brave Move-Find Item.',
+        where: 'Nelveska Temple (MAP070), atop the second high pillar.',
+        needsText: 'Move-Find Item, low Brave',
     },
     {
         itemId: 183,

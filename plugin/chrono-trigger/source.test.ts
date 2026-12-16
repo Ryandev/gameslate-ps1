@@ -443,6 +443,18 @@ describe('chrono-trigger PS1 live RAM source and pack views', () => {
         });
     });
 
+    it.each([
+        ['as the reforged key item', 0x52],
+        ['as Frog’s sword', 0x3d],
+    ])('PICS-01: holds the one Masamune %s', (_, itemId) => {
+        const psx = seedCtFieldConsole();
+        psx.write(CT_RAM.inventoryIdsBase + 3, 1, itemId);
+        psx.write(CT_RAM.inventoryQtysBase + 3, 1, 1);
+        const state = decodeAll(psx.memory);
+        expect(state?.inventory).toContain('item_masamune');
+        expect(state?.inventory?.filter(i => i === 'item_masamune')).toHaveLength(1);
+    });
+
     it('turns on one group at a time: only its counters, and no inventory until both its parts are', () => {
         const raw = readCtRaw(seedCtFieldConsole().memory);
         if (!raw) throw new Error('expected raw');

@@ -12,6 +12,7 @@ import {
     SOTN_ADDR_GAME_ENGINE_STEP,
     SOTN_ADDR_GAME_STATE,
     SOTN_ADDR_GAME_STEP,
+    SOTN_ADDR_MAP_OPEN,
     SOTN_ADDR_PLAYABLE_CHARACTER,
     SOTN_ADDR_PLAYER_STATUS_BITS,
     SOTN_ADDR_PLAYER_X,
@@ -28,6 +29,7 @@ import {
     SOTN_ENGINE_MAP,
     SOTN_ENGINE_MENU,
     SOTN_ENGINE_NORMAL,
+    SOTN_ENGINE_RICHTER_PAUSE,
     SOTN_ENTITY,
     SOTN_ENTITY_STRIDE,
     SOTN_PLAY_STEP_DEFAULT,
@@ -233,6 +235,17 @@ describe('Castlevania: Symphony of the Night live PS1 RAM decoder', () => {
         expect(views.facts.join('\n')).toContain('Bat form');
         expect(views.facts.join('\n')).toContain('Soul of Bat');
         expect(views.facts.join('\n')).toContain('Poisoned');
+    });
+
+    it("reads Richter's pause as paused, not as the map, though it sets the map-open word too", () => {
+        const psx = seedAlucardConsole();
+        const session = sotnSource.createSession(psx.memory);
+        /* the game's START for Richter (sotn-decomp `5087C.c`): `D_800974A4 = 1`, step 0x70 */
+        psx.writeU32(SOTN_ADDR_MAP_OPEN, 1);
+        psx.writeU32(SOTN_ADDR_GAME_ENGINE_STEP, SOTN_ENGINE_RICHTER_PAUSE);
+        const state = session?.poll();
+        expect(state?.phase).toBe('paused');
+        expect(state?.flags['inMapScreen']).toBe(false);
     });
 
     it('covers BIOS boot, title attract demo filter, menus, map screen, cutscene, Inverted Castle, and Game Over', () => {

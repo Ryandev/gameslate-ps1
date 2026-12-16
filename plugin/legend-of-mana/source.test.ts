@@ -52,8 +52,11 @@ import {
     LOM_OVERLAY_WSEL,
     LOM_US_BUILD,
 } from './addresses.js';
+import { LOM_ARTIFACTS, LOM_MANA_SPIRITS, lomSpiritItemId } from './items.js';
 import { lomPack } from './pack.js';
-import { lomSource, lomState, readLomRaw } from './source.js';
+import { readReadme, caveatAbout, untrackedGroupsIn } from '../readme-sections.js';
+import { LOM_ALL_GROUPS, LOM_EVIDENCE_GROUPS, LOM_TRACKED, type LomEvidenceGroup } from './evidence.js';
+import { lomSession, lomSource, lomState, readLomRaw } from './source.js';
 
 type FakePsx = ReturnType<typeof consolePsx>;
 
@@ -105,10 +108,15 @@ function seedReadyHero(psx: FakePsx): void {
     }
 }
 
-function mustState(psx: FakePsx, asOf: number) {
+/* Decodes with every evidence group on, so a test of a read can fail while the shipped set is empty */
+function mustState(
+    psx: FakePsx,
+    asOf: number,
+    tracked: ReadonlySet<LomEvidenceGroup> = LOM_ALL_GROUPS,
+) {
     const raw = readLomRaw(psx.memory);
     if (!raw) throw new Error('expected readLomRaw sample');
-    const state = lomState(raw, asOf);
+    const state = lomState(raw, asOf, tracked);
     if (!state) throw new Error('expected lomState');
     return state;
 }
@@ -262,7 +270,7 @@ describe('Legend of Mana RAM reader & phase gating', () => {
         /* Each read, the monster's label among them, failing alone aborts the sample */
         const reads = readsThatDontAbort(
             psx.memory,
-            m => lomSource.createSession(m)?.poll() ?? null,
+            m => lomSession(m, LOM_ALL_GROUPS).poll(),
         );
         expect(reads.reads).toContain(labelAddr);
         expect(reads.survivors.map(a => a.toString(16))).toEqual([]);
@@ -521,4 +529,122 @@ describe('Legend of Mana RAM reader & phase gating', () => {
             });
         },
     );
+});
+
+describe('Legend of Mana evidence groups (HONEST-01, HONEST-02)', () => {
+    /* A battle on the field with something for every group: an Event done, a partner and a pet,
+     * a boss in slot 3 */
+    function seededBattle(): FakePsx {
+        const psx = consolePsx(LOM_US_BUILD);
+        seedReadyHero(psx);
+        psx.write(LOM_ADDR_LANDS, 1, 0x03);
+        psx.writeU32(LOM_ADDR_EVENT_WORDS, 0x0000083f);
+        writeAscii(psx, LOM_ADDR_HERO_RECORD + LOM_ADDR_PARTY_STRIDE, 'Elazul');
+        psx.writeU32(LOM_ADDR_HERO_RECORD + LOM_ADDR_PARTY_STRIDE + 0x20, 14);
+        psx.write(LOM_ADDR_HERO_RECORD + LOM_ADDR_PARTY_STRIDE + 0x24, 2, 210);
+        writeAscii(psx, LOM_ADDR_HERO_RECORD + 2 * LOM_ADDR_PARTY_STRIDE, 'Rabite');
+        psx.writeU32(LOM_ADDR_HERO_RECORD + 2 * LOM_ADDR_PARTY_STRIDE + 0x20, 9);
+        psx.write(LOM_ADDR_HERO_RECORD + 2 * LOM_ADDR_PARTY_STRIDE + 0x24, 2, 130);
+        psx.writeU32(LOM_ADDR_FIELD_RUNTIME_FLAGS, 0x00010000);
+        const a3 = LOM_ADDR_FIELD_ACTORS + 3 * LOM_FIELD_ACTOR_STRIDE;
+        const s3 = LOM_ADDR_FIELD_OBJECT_STATES + 3 * LOM_FIELD_STATE_STRIDE;
+        psx.write(a3 + LOM_FIELD_ACTOR.PRESENCE, 1, 0x00);
+        psx.writeU32(s3 + LOM_FIELD_STATE.MAXIMUM_HP, 650);
+        psx.writeU32(s3 + LOM_FIELD_STATE.CURRENT_HP, 420);
+        return psx;
+    }
+
+    const valuesOf = (state: ReturnType<typeof mustState>) => ({
+        counters: Object.keys(state.counters ?? {}).sort(),
+        flags: Object.keys(state.flags)
+            .filter(f => !f.startsWith('event_'))
+            .sort(),
+        eventFlags: Object.keys(state.flags).some(f => f.startsWith('event_')),
+        enemies: state.enemies !== undefined,
+    });
+
+    it('HONEST-02: ships no lead group on: the Events, the companions and the combat are left out, never false or 0', () => {
+        expect([...LOM_TRACKED]).toEqual([]);
+        const shipped = mustState(seededBattle(), 1, LOM_TRACKED);
+        for (const id of [
+            'eventsCompleted',
+            'eventsActive',
+            'eventsFailed',
+            'guestHp',
+            'guestMaxHp',
+            'companionMaxHp',
+            'enemyHp',
+            'enemiesInRoom',
+        ])
+            expect(shipped.counters?.[id], id).toBeUndefined();
+        for (const flag of ['event_done_00', 'event_active_01', 'hasGuest', 'hasCompanion', 'inBattle'])
+            expect(shipped.flags[flag], flag).toBeUndefined();
+        expect(shipped.enemies).toBeUndefined();
+        /* what the runs showed stays */
+        expect(shipped.counters).toMatchObject({ hp: 140, maxHp: 185, lucre: 2450, landsPlaced: 1 });
+        expect(shipped.inventory).toEqual(['artifact_mailbox']);
+    });
+
+    it.each<[LomEvidenceGroup, { counters?: string[]; flags?: string[]; eventFlags?: boolean; enemies?: boolean }]>([
+        ['events', { counters: ['eventsActive', 'eventsCompleted', 'eventsFailed'], eventFlags: true }],
+        [
+            'companions',
+            {
+                counters: ['companionLevel', 'companionMaxHp', 'guestLevel', 'guestMaxHp'],
+                flags: ['hasCompanion', 'hasGuest'],
+            },
+        ],
+        ['combat', { counters: ['enemiesInRoom', 'enemyHp', 'enemyMaxHp'], flags: ['inBattle'], enemies: true }],
+    ])('HONEST-02: %s alone adds only its own values', (group, added) => {
+        const base = valuesOf(mustState(seededBattle(), 1, new Set()));
+        const alone = valuesOf(mustState(seededBattle(), 1, new Set([group])));
+        expect(alone.counters).toEqual([...base.counters, ...(added.counters ?? [])].sort());
+        expect(alone.flags).toEqual([...base.flags, ...(added.flags ?? [])].sort());
+        expect(alone.eventFlags).toBe(added.eventFlags ?? false);
+        expect(alone.enemies).toBe(added.enemies ?? false);
+    });
+
+    it("HONEST-02: lists every untracked evidence group in the README's Untracked table", () => {
+        const readme = readReadme(new URL('./README.md', import.meta.url));
+        expect(untrackedGroupsIn(readme).sort()).toEqual(
+            LOM_EVIDENCE_GROUPS.filter(g => !LOM_TRACKED.has(g)).sort(),
+        );
+    });
+
+    it("HONEST-01: the README's Caveats mark Lands Placed past the first as untested", () => {
+        const readme = readReadme(new URL('./README.md', import.meta.url));
+        expect(caveatAbout(readme, 'Lands Placed')).toMatch(/\(untested\)/);
+    });
+});
+
+describe('Legend of Mana pictures and names', () => {
+    const items = lomPack.catalogue.items;
+    const refEntries = (sectionId: string) =>
+        lomPack.catalogue.reference?.find(s => s.id === sectionId)?.entries ?? [];
+
+    it('PICS-02: each Mana Spirit the asset code pictures is an item with its picture, shown on its own Ref entry, and reads unknown', () => {
+        const spirits = refEntries('mana_spirits');
+        expect(spirits).toHaveLength(LOM_MANA_SPIRITS.length);
+        for (const spirit of LOM_MANA_SPIRITS) {
+            const item = items.find(i => i.icon === spirit.iconId);
+            expect(item?.label, spirit.name).toBe(spirit.name);
+            expect(spirits.find(e => e.item === item?.id)?.title).toBe(spirit.name);
+        }
+        const psx = consolePsx(LOM_US_BUILD);
+        seedReadyHero(psx);
+        expect(mustState(psx, 1, LOM_TRACKED).inventoryUnread).toEqual(
+            LOM_MANA_SPIRITS.map(lomSpiritItemId),
+        );
+    });
+
+    it('FACTS-04: an Artifact is named alone, one way, with its picture on its Ref entry and the Land it makes out of its name', () => {
+        const lands = refEntries('fadiel_lands');
+        for (const art of LOM_ARTIFACTS) {
+            expect(items.find(i => i.id === art.id)?.label).toBe(art.label);
+            const entry = lands.find(e => e.id === art.id);
+            expect(entry?.title).toBe(art.label);
+            expect(entry?.item).toBe(art.id);
+            expect(entry?.uses?.join(' ')).toContain(art.landName);
+        }
+    });
 });

@@ -16,7 +16,9 @@ import {
 } from './addresses.js';
 import { decodeVsString } from './items.js';
 import { vsPack } from './pack.js';
-import { vsSource } from './source.js';
+import { VS_ALL_GROUPS, VS_EVIDENCE_GROUPS, VS_TRACKED } from './evidence.js';
+import { caveatAbout, readReadme, untrackedGroupsIn } from '../readme-sections.js';
+import { readVsRaw, vsSource, vsState } from './source.js';
 
 function seedWineCellarConsole() {
     const psx = consolePsx(VS_US_BUILD);
@@ -220,7 +222,7 @@ describe('Vagrant Story pack & live RAM decoder', () => {
         });
         psx.writeU32(VS_ADDR.SLOT0_SIGNATURE, VS_SLOT0.BATTLE_PRG);
 
-        /* 3. Mode table: INIT -> loading, MAIN_MENU -> paused, CUTSCENE -> cutscene, GAME_OVER -> cutscene+gameOver, COMBAT_TARGET -> combatSphere */
+        /* 3. Mode table: INIT -> loading, MAIN_MENU -> in play while `pauseMenu` is off (HONEST-02), CUTSCENE -> cutscene, GAME_OVER -> cutscene+gameOver, COMBAT_TARGET -> combatSphere */
         const modeTable: ReadonlyArray<{
             battleMode: number;
             gameOverFlag?: number;
@@ -229,7 +231,7 @@ describe('Vagrant Story pack & live RAM decoder', () => {
             combatSphere?: boolean;
         }> = [
             { battleMode: VS_BATTLE_MODE.INIT, phase: 'loading' },
-            { battleMode: VS_BATTLE_MODE.MAIN_MENU, phase: 'paused' },
+            { battleMode: VS_BATTLE_MODE.MAIN_MENU, phase: 'in_stage' },
             { battleMode: VS_BATTLE_MODE.CUTSCENE, phase: 'cutscene', gameOver: false },
             { battleMode: VS_BATTLE_MODE.GAME_OVER, phase: 'cutscene', gameOver: true },
             { battleMode: VS_BATTLE_MODE.FREE_ROAM, gameOverFlag: 1, phase: 'cutscene', gameOver: true },
@@ -357,4 +359,29 @@ describe('Vagrant Story pack & live RAM decoder', () => {
             expect(loadFrame('294500').phase).toBe('loading');
         },
     );
+
+    describe('what ships untested, and what stays off', () => {
+        const readme = readReadme(new URL('./README.md', import.meta.url));
+
+        it('HONEST-02: the pause menu rests on an unnamed mode word, so the shipped set reads it as play; every group on reads paused', () => {
+            const psx = seedWineCellarConsole();
+            psx.writeU32(VS_ADDR.BATTLE_MODE, VS_BATTLE_MODE.MAIN_MENU);
+            const raw = readVsRaw(psx.memory);
+            expect(raw).not.toBeNull();
+            if (!raw) return;
+            expect(VS_TRACKED.has('pauseMenu')).toBe(false);
+            expect(vsState(raw, 0)?.phase).toBe('in_stage');
+            expect(vsState(raw, 0, VS_ALL_GROUPS)?.phase).toBe('paused');
+        });
+
+        it('HONEST-02: the README has an Untracked row for each group still off', () => {
+            expect(untrackedGroupsIn(readme).sort()).toEqual(
+                VS_EVIDENCE_GROUPS.filter(g => !VS_TRACKED.has(g)).sort(),
+            );
+        });
+
+        it("HONEST-01: the README's Caveats mark the friendly NPC dots untested", () => {
+            expect(caveatAbout(readme, 'Friendly NPC dots')).toMatch(/\(untested\)/);
+        });
+    });
 });

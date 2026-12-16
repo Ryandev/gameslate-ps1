@@ -24,7 +24,11 @@ export interface CtCharacterSpec extends EntryFactSpec {
 export interface CtKeyItemSpec extends EntryFactSpec {
     readonly id: string;
     readonly itemId: number; // GAME1/K_NEW3.BIN @ 0x12400 + itemId * 11
+    /** the same thing under another item id (the Masamune as a key item, then as Frog's sword) */
+    readonly alsoItemIds?: readonly number[];
     readonly label: string;
+    /** byte 0 of its K_NEW3.BIN name: the menu's type glyph drawn before the name */
+    readonly menuGlyph: number;
     readonly iconId: string;
     readonly summary: string;
     readonly locationId?: string;
@@ -47,6 +51,19 @@ export interface CtSideQuestSpec {
     readonly locationId: string;
     readonly rewardSummary: string;
 }
+
+/*
+ * The menu's type glyph (byte 0 of an item's K_NEW3.BIN name) to the FONT8 icon drawn for it. The
+ * kinds follow the item ranges that carry each byte: 0x20 Crono's swords (Wood Sword, Rainbow),
+ * 0x24 Frog's (Masamune), 0x29 the accessories (Hero Medal), 0xD8 the items from Tonic on, key
+ * items included. `addresses.test.ts` reads every tracked item's byte off the player's disc.
+ */
+export const CT_MENU_GLYPH_ICONS: ReadonlyMap<number, string> = new Map([
+    [0x20, 'ct_icon_katana'],
+    [0x24, 'ct_icon_broadsword'],
+    [0x29, 'ct_icon_accessory'],
+    [0xd8, 'ct_icon_consumable'],
+]);
 
 export const CT_CHARACTERS: readonly CtCharacterSpec[] = [
     {
@@ -139,8 +156,9 @@ export const CT_KEY_ITEMS: readonly CtKeyItemSpec[] = [
     {
         id: 'item_pendant',
         itemId: 0xd6,
+        menuGlyph: 0xd8,
         label: 'Pendant',
-        iconId: 'ct_icon_accessory',
+        iconId: 'ct_icon_consumable',
         where: 'Dropped by Marle at Leene Square; charged by the Mammon Machine in Zeal Palace (12,000 B.C.)',
         summary: 'Royal Schala heirloom of Guardia. Once charged in Zeal, unseals glowing Mysterious Chests and doors across 600 A.D., 1000 A.D., and 2300 A.D.',
         locationId: 'leene-square',
@@ -148,6 +166,7 @@ export const CT_KEY_ITEMS: readonly CtKeyItemSpec[] = [
     {
         id: 'item_gate_key',
         itemId: 0xd7,
+        menuGlyph: 0xd8,
         label: 'Gate Key',
         iconId: 'ct_icon_consumable',
         where: 'Built by Lucca at Truce Canyon after rescuing Queen Leene in 600 A.D.',
@@ -157,8 +176,9 @@ export const CT_KEY_ITEMS: readonly CtKeyItemSpec[] = [
     {
         id: 'item_c_trigger',
         itemId: 0xd9,
+        menuGlyph: 0xd8,
         label: 'C. Trigger (Time Egg)',
-        iconId: 'ct_icon_star',
+        iconId: 'ct_icon_consumable',
         where: 'Given by Gaspar at The End of Time once the Wings of Time are unlocked',
         summary: 'Miraculous Time Egg holding potentiality to rewrite history. Hatch it atop Death Peak with a Crono Clone to save Crono from Lavos.',
         locationId: 'end-of-time',
@@ -166,8 +186,9 @@ export const CT_KEY_ITEMS: readonly CtKeyItemSpec[] = [
     {
         id: 'item_clone',
         itemId: 0xe2,
+        menuGlyph: 0xd8,
         label: 'Clone',
-        iconId: 'ct_char_crono',
+        iconId: 'ct_icon_consumable',
         where: "Won from Bekkler's mimic game inside the Tent of Horrors at Leene Square",
         summary: 'Lifelike dummy of Crono kept in his bedroom. Essential for swapping Crono out at the exact instant of his sacrifice on Death Peak.',
         locationId: 'leene-square',
@@ -175,6 +196,7 @@ export const CT_KEY_ITEMS: readonly CtKeyItemSpec[] = [
     {
         id: 'item_bent_sword',
         itemId: 0x50,
+        menuGlyph: 0x24,
         label: 'Bent Sword',
         iconId: 'ct_icon_broadsword',
         where: 'Guarded by Masa & Mune at the summit of Denadoro Mountains (600 A.D.)',
@@ -184,6 +206,7 @@ export const CT_KEY_ITEMS: readonly CtKeyItemSpec[] = [
     {
         id: 'item_bent_hilt',
         itemId: 0x51,
+        menuGlyph: 0x24,
         label: 'Bent Hilt',
         iconId: 'ct_icon_broadsword',
         where: "Kept inside Frog's chest in Cursed Woods",
@@ -194,8 +217,9 @@ export const CT_KEY_ITEMS: readonly CtKeyItemSpec[] = [
     {
         id: 'item_dreamstone',
         itemId: 0xdc,
+        menuGlyph: 0xd8,
         label: 'Dreamstone',
-        iconId: 'ct_icon_accessory',
+        iconId: 'ct_icon_consumable',
         where: 'Awarded by Ayla for out-drinking her at the Ioka Village Soup Feast (65,000,000 B.C.)',
         summary: 'Crimson prehistoric mineral extinct in modern eras; required by Melchior to reforge the Masamune and later craft the Ruby Knife.',
         locationId: 'ioka-prehistory',
@@ -203,6 +227,7 @@ export const CT_KEY_ITEMS: readonly CtKeyItemSpec[] = [
     {
         id: 'item_hero_medal',
         itemId: 0xb3,
+        menuGlyph: 0x29,
         label: 'Hero Medal',
         iconId: 'ct_icon_accessory',
         where: "Handed over by Tata at Tata's House in Porre / Dorino (600 A.D.) after Denadoro Mountains",
@@ -210,26 +235,21 @@ export const CT_KEY_ITEMS: readonly CtKeyItemSpec[] = [
         locationId: 'zenan-dorino-600',
     },
     {
-        id: 'item_masamune_key',
-        itemId: 0x52,
-        label: 'Masamune (Reforged)',
-        iconId: 'ct_icon_broadsword',
-        where: "Reforged by Melchior & Lucca at Melchior's Hut (1000 A.D.)",
-        summary: 'Key-item state of the reforged Masamune before delivering it to Frog in Cursed Woods to cleave the Magic Cave cliff.',
-        locationId: 'medina-village',
-    },
-    {
         id: 'item_masamune',
         itemId: 0x3d,
-        label: 'Masamune (Equipped)',
+        alsoItemIds: [0x52],
+        menuGlyph: 0x24,
+        label: 'Masamune',
         iconId: 'ct_icon_broadsword',
-        where: 'Equipped by Frog upon rejoining at Cursed Woods (600 A.D.)',
-        summary: 'Legendary broadsword of Masa & Mune that lowers Magus’s Magic Defense in battle.',
-        locationId: 'magus-castle',
+        where: "Reforged by Melchior & Lucca at Melchior's Hut (1000 A.D.), then taken to Frog at Cursed Woods (600 A.D.)",
+        needs: ['item_bent_sword', 'item_bent_hilt', 'item_dreamstone'],
+        summary: 'Legendary broadsword of Masa & Mune. A key item until Frog takes it at Cursed Woods to cleave the Magic Cave cliff, then his sword, which lowers Magus’s Magic Defense in battle.',
+        locationId: 'medina-village',
     },
     {
         id: 'item_masamune_2',
         itemId: 0x42,
+        menuGlyph: 0x24,
         label: 'Masamune II (Awakened)',
         iconId: 'ct_icon_broadsword',
         where: "Laid to rest Cyrus's Ghost at Northern Ruins (600 A.D. / 1000 A.D.)",
@@ -239,8 +259,9 @@ export const CT_KEY_ITEMS: readonly CtKeyItemSpec[] = [
     {
         id: 'item_ruby_knife',
         itemId: 0xe0,
+        menuGlyph: 0xd8,
         label: 'Ruby Knife',
-        iconId: 'ct_icon_katana',
+        iconId: 'ct_icon_consumable',
         where: 'Crafted by Melchior on the Mountain of Woe / Terra Cave (12,000 B.C.)',
         needs: ['item_dreamstone'],
         summary: 'Dreamstone dagger capable of disrupting the Mammon Machine inside the Ocean Palace, transforming into the Masamune across time.',
@@ -249,6 +270,7 @@ export const CT_KEY_ITEMS: readonly CtKeyItemSpec[] = [
     {
         id: 'item_tomas_pop',
         itemId: 0xe3,
+        menuGlyph: 0xd8,
         label: "Toma's Pop",
         iconId: 'ct_icon_consumable',
         where: 'Given by Toma the explorer inside Choras Cafe (600 A.D.)',
@@ -258,17 +280,20 @@ export const CT_KEY_ITEMS: readonly CtKeyItemSpec[] = [
     {
         id: 'item_prism_shard',
         itemId: 0xd8,
+        menuGlyph: 0xd8,
         label: 'PrismShard',
-        iconId: 'ct_icon_star',
-        where: 'Chipped from the Rainbow Shell inside Guardia Castle Basement (1000 A.D.) after clearing Giant’s Claw',
+        iconId: 'ct_icon_consumable',
+        where: 'Chipped from the Rainbow Shell inside Guardia Castle Basement (1000 A.D.)',
+        needsText: 'Giant’s Claw cleared',
         summary: 'Iridescent shard proving Chancellor Yakra XIII’s plot at King Guardia XXXIII’s Trial and enabling Melchior to forge the Rainbow.',
         locationId: 'guardia-castle-1000',
     },
     {
         id: 'item_moon_stone',
         itemId: 0xde,
+        menuGlyph: 0xd8,
         label: 'Moon Stone',
-        iconId: 'ct_icon_accessory',
+        iconId: 'ct_icon_consumable',
         where: 'Dropped by Son of Sun inside the Sun Palace (2300 A.D.)',
         summary: 'Faded solar stone. Leave it inside the Prehistoric Sun Keep (65,000,000 B.C.) to charge across 65 million years.',
         locationId: 'sun-palace',
@@ -276,9 +301,11 @@ export const CT_KEY_ITEMS: readonly CtKeyItemSpec[] = [
     {
         id: 'item_sun_stone',
         itemId: 0xdf,
+        menuGlyph: 0xd8,
         label: 'Sun Stone',
-        iconId: 'ct_icon_star',
-        where: 'Sun Keep (2300 A.D.) after returning the stolen Moon Stone from Porre Mayor’s Manor (1000 A.D.)',
+        iconId: 'ct_icon_consumable',
+        where: 'Sun Keep (2300 A.D.)',
+        needsText: 'The stolen Moon Stone taken back from Porre Mayor’s Manor (1000 A.D.)',
         needs: ['item_moon_stone'],
         summary: 'Fully charged stone of pure sunlight; Lucca crafts the Wondershot & Sun Shades while Melchior forges Crono’s Rainbow.',
         locationId: 'sun-palace',
@@ -286,6 +313,7 @@ export const CT_KEY_ITEMS: readonly CtKeyItemSpec[] = [
     {
         id: 'item_rainbow',
         itemId: 0x55,
+        menuGlyph: 0x20,
         label: 'Rainbow',
         iconId: 'ct_icon_katana',
         where: 'Forged by Melchior in Guardia Castle Basement (1000 A.D.)',
@@ -297,6 +325,7 @@ export const CT_KEY_ITEMS: readonly CtKeyItemSpec[] = [
     {
         id: 'item_seed',
         itemId: 0xd4,
+        menuGlyph: 0xd8,
         label: 'Seed',
         iconId: 'ct_icon_consumable',
         where: 'Found in the cold storage vault beneath Arris Dome after defeating Guardian (2300 A.D.)',
@@ -306,6 +335,7 @@ export const CT_KEY_ITEMS: readonly CtKeyItemSpec[] = [
     {
         id: 'item_bike_key',
         itemId: 0xd5,
+        menuGlyph: 0xd8,
         label: 'Bike Key',
         iconId: 'ct_icon_consumable',
         where: 'Given by Doan at Arris Dome (2300 A.D.)',
@@ -316,6 +346,7 @@ export const CT_KEY_ITEMS: readonly CtKeyItemSpec[] = [
     {
         id: 'item_race_log',
         itemId: 0xdd,
+        menuGlyph: 0xd8,
         label: 'Race Log',
         iconId: 'ct_icon_consumable',
         where: 'Optional Lab 32 score tracker robot (2300 A.D.)',
@@ -325,6 +356,7 @@ export const CT_KEY_ITEMS: readonly CtKeyItemSpec[] = [
     {
         id: 'item_jerky',
         itemId: 0xdb,
+        menuGlyph: 0xd8,
         label: 'Jerky',
         iconId: 'ct_icon_consumable',
         where: 'Purchased at Snail Stop in Porre (1000 A.D.) or received from Guardia Castle Chef (1000 A.D.)',
@@ -334,6 +366,7 @@ export const CT_KEY_ITEMS: readonly CtKeyItemSpec[] = [
     {
         id: 'item_tools',
         itemId: 0xda,
+        menuGlyph: 0xd8,
         label: 'Tools',
         iconId: 'ct_icon_consumable',
         where: 'Borrowed from the carpenter’s wife in Choras Residence (1000 A.D.)',
@@ -343,6 +376,7 @@ export const CT_KEY_ITEMS: readonly CtKeyItemSpec[] = [
     {
         id: 'item_yakra_key',
         itemId: 0xe1,
+        menuGlyph: 0xd8,
         label: 'Yakra Key',
         iconId: 'ct_icon_consumable',
         where: 'Dropped by Yakra XIII after the Rainbow Shell Trial in Guardia Castle (1000 A.D.)',
@@ -355,6 +389,7 @@ export const CT_ELEMENTAL_ROCKS: readonly CtKeyItemSpec[] = [
     {
         id: 'rock_black',
         itemId: 0xae,
+        menuGlyph: 0x29,
         label: 'Black Rock',
         iconId: 'ct_icon_accessory',
         where: 'Secret Nu scratch-point door inside Kajar (12,000 B.C.)',
@@ -364,6 +399,7 @@ export const CT_ELEMENTAL_ROCKS: readonly CtKeyItemSpec[] = [
     {
         id: 'rock_blue',
         itemId: 0xaf,
+        menuGlyph: 0x29,
         label: 'Blue Rock',
         iconId: 'ct_icon_accessory',
         where: "Giant's Claw cavern chest (600 A.D.)",
@@ -373,6 +409,7 @@ export const CT_ELEMENTAL_ROCKS: readonly CtKeyItemSpec[] = [
     {
         id: 'rock_silver',
         itemId: 0xb0,
+        menuGlyph: 0x29,
         label: 'SilverRock',
         iconId: 'ct_icon_accessory',
         where: 'Gift from the Nu in Laruba Ruins (65,000,000 B.C.) during the endgame',
@@ -382,6 +419,7 @@ export const CT_ELEMENTAL_ROCKS: readonly CtKeyItemSpec[] = [
     {
         id: 'rock_white',
         itemId: 0xb1,
+        menuGlyph: 0x29,
         label: 'White Rock',
         iconId: 'ct_icon_accessory',
         where: 'Dropped by Krawlie inside the Black Omen (any era)',
@@ -391,9 +429,11 @@ export const CT_ELEMENTAL_ROCKS: readonly CtKeyItemSpec[] = [
     {
         id: 'rock_gold',
         itemId: 0xb2,
+        menuGlyph: 0x29,
         label: 'Gold Rock',
         iconId: 'ct_icon_accessory',
-        where: 'Catch four thrown rocks from Masa & Mune in Denadoro Mountains with Frog leading (600 A.D.)',
+        where: 'Catch four thrown rocks from Masa & Mune in Denadoro Mountains (600 A.D.)',
+        needsText: 'Frog leading the party',
         summary: 'Enables Grand Dream (`Marle + Robo + Frog`).',
         locationId: 'denadoro-mts',
     },
@@ -477,7 +517,7 @@ export const CT_ENDGAME_QUESTS: readonly CtSideQuestSpec[] = [
         bitMask: 0x10,
         title: "The Rainbow Shell — Giant's Claw & King Guardia's Trial",
         locationId: 'giants-claw',
-        rewardSummary: 'Defeats Rust Tyrano & Yakra XIII, yielding Prism Dress (x3) or Prism Helm (x1) + PrismSpecs and Crono’s Rainbow.',
+        rewardSummary: 'Defeats Rust Tyrano & Yakra XIII, yielding Prism Dresses or a Prism Helm, PrismSpecs and Crono’s Rainbow.',
     },
     {
         id: 'side_geno_dome',
@@ -504,11 +544,13 @@ export const CT_ENDGAME_QUESTS: readonly CtSideQuestSpec[] = [
         bitMask: 0x80,
         title: 'The Black Omen — Ascend Queen Zeal’s Sky Fortress',
         locationId: 'black-omen',
-        rewardSummary: 'Can be cleared in 1000 A.D., 600 A.D., then 12,000 B.C. to charm 3x Prism Dresses & Prism Helms before facing Lavos.',
+        rewardSummary: 'Can be cleared in 1000 A.D., 600 A.D., then 12,000 B.C., charming Prism Dresses & Prism Helms each time, before facing Lavos.',
     },
 ];
 
-export const CT_TRACKED_ITEM_BY_RAW_ID: ReadonlyMap<number, string> = new Map([
-    ...CT_KEY_ITEMS.map(k => [k.itemId, k.id] as const),
-    ...CT_ELEMENTAL_ROCKS.map(r => [r.itemId, r.id] as const),
-]);
+/** Every item id a tracked item is held under: the Masamune has two. */
+export const ctItemIdsOf = (k: CtKeyItemSpec): readonly number[] => [k.itemId, ...(k.alsoItemIds ?? [])];
+
+export const CT_TRACKED_ITEM_BY_RAW_ID: ReadonlyMap<number, string> = new Map(
+    [...CT_KEY_ITEMS, ...CT_ELEMENTAL_ROCKS].flatMap(k => ctItemIdsOf(k).map(i => [i, k.id] as const)),
+);

@@ -2,8 +2,9 @@ import type { CollectibleEntry, GamePack, ReferenceEntry } from '@gameslate/sdk'
 import { describe, expect, it } from 'vitest';
 import { specToChecklistFacts, specToGuideFacts } from './entry-facts.js';
 import plugin from './live.js';
+import { XG_NO_SOURCE_WHERE } from './xenogears/items.js';
 
-/* Sets whose rows aren't things found somewhere: a spell's row is its command input. */
+/* Sets whose rows aren't things found somewhere: a spell is cast, not found. */
 const SETS_WITHOUT_A_PLACE = new Set(['alucard_spells']);
 
 const rows = (pack: GamePack) =>
@@ -47,7 +48,9 @@ describe('entry facts', () => {
                 const at = `${pack.id} ${set}/${entry.id}`;
                 if (SETS_WITHOUT_A_PLACE.has(set)) continue;
                 checked++;
-                if (!entry.where) problems.push(`${at}: no where`);
+                /* a row no source places is left with no Where (FACTS-05), each listed with why */
+                const unplaced = pack.id === 'xenogears' && entry.id in XG_NO_SOURCE_WHERE;
+                if (!entry.where && !unplaced) problems.push(`${at}: no where`);
                 if (entry.where && entry.name.includes(entry.where))
                     problems.push(`${at}: its where is in its name`);
                 if (entry.locationName && entry.name.includes(entry.locationName))
