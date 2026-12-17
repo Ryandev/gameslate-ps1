@@ -3,6 +3,7 @@ import { roomsToTenthsOfPercent, SECOND_CASTLE_OPEN } from '../story.js';
 import {
     CENTER_OPEN,
     has,
+    heldOrDone,
     MET_LIBRARIAN,
     RICHTER_PLAYED,
     SECOND_CENTER_OPEN,
@@ -43,7 +44,8 @@ export const relicRoute: ReferenceSection = {
             summary: 'The Spike Breaker lets you walk through floor and ceiling spikes.',
             notes: ['The Royal Chapel’s corridor, with the Silver Ring beyond, needs it and Mist for the grate halfway; crossing it unprotected kills.', 'The Catacombs’ spike room is a different test: bat sonar and a careful route.'],
             needs: ['relic_echo_of_bat', 'gear_spike_breaker'],
-            done: has('gear_silver_ring'),
+            /* the ring can be sold; the centre opening needs it, so either counts */
+            done: heldOrDone('gear_silver_ring', CENTER_OPEN),
         },
         {
             id: 'gate_clock_floor',

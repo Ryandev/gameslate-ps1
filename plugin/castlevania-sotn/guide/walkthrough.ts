@@ -38,6 +38,21 @@ const relic = (id: string, locationId: string, title: string, text: string, need
 /** a relic of Vlad, dropped by its zone's guardian: done once picked up, which the clock room counts */
 const vlad = (part: string, locationId: string, title: string, text: string): WalkthroughStep =>
     step({ id: `${part}_of_vlad`, title, text, locationId, done: has(`relic_${part}_of_vlad`) });
+/**
+ * The last step of a chapter taken in any order: done once every step above it is, so the chapter
+ * stays open (and the next-step card on it) until the last of them, whichever that is.
+ */
+function closing(id: string, title: string, text: string, locationId: string, before: readonly WalkthroughStep[]): WalkthroughStep {
+    const all = before.flatMap(st => (st.done ? [st.done] : []));
+    return step({ id, title, text, locationId, done: { all } });
+}
+const withClosing = (
+    steps: WalkthroughStep[],
+    id: string,
+    title: string,
+    text: string,
+    locationId: string,
+): WalkthroughStep[] => [...steps, closing(id, title, text, locationId, steps)];
 const boss = (id: string, ta: number, locationId: string, title: string, text: string, needs?: string[]): WalkthroughStep =>
     step({ id, title, text, locationId, done: timeAttack(ta), ...(needs ? { needs } : {}) });
 
@@ -47,7 +62,7 @@ export const walkthrough: Walkthrough = {
             id: 'prologue',
             title: 'Prologue',
             locationId: 'prologue-bloodlines',
-            steps: [boss('prologue_dracula', TA.dracula, 'prologue-bloodlines', 'Win the prologue as Richter', 'Climb the stairs to the throne room and win. How you finish it (hearts kept or spent, saved by Maria or not) decides an item or two Alucard starts with.')],
+            steps: [boss('prologue_dracula', TA.dracula, 'prologue-bloodlines', 'Win the prologue as Richter', 'Climb the stairs to the throne room and win. How you finish it (hearts kept or spent, saved by Maria or not) decides Alucard’s starting stats and an item or two.')],
         },
         {
             id: 'entrance_and_laboratory',
@@ -135,6 +150,7 @@ export const walkthrough: Walkthrough = {
             title: 'Underground Caverns',
             locationId: 'underground-caverns',
             steps: [
+                boss('scylla', TA.scylla, 'underground-caverns', 'Scylla', 'The gallery’s blue-door switch opens the floor into the Caverns. From the shaft’s bottom take the lower-right exit: the Wyrm, a rising-water room, then Scylla.'),
                 step({
                     id: 'gold_ring',
                     title: 'Gold Ring from the Succubus',
@@ -143,7 +159,6 @@ export const walkthrough: Walkthrough = {
                     needs: ['relic_jewel_of_open'],
                     done: heldOrDone('gear_gold_ring', timeAttack(TA.succubus)),
                 }),
-                boss('scylla', TA.scylla, 'underground-caverns', 'Scylla', 'The gallery’s blue-door switch opens the floor into the Caverns. From the shaft’s bottom take the lower-right exit: the Wyrm, a rising-water room, then Scylla.'),
             ],
         },
         {
@@ -206,48 +221,66 @@ export const walkthrough: Walkthrough = {
             id: 'first_castle_finds',
             title: 'The castle’s optional relics',
             locationId: 'castle-entrance',
-            steps: [
-                relic('relic_power_of_wolf', 'castle-entrance', 'Power of Wolf', 'Above the drawbridge, a small turret holds it. Fly up, or use a Gravity Boots jump.', ['relic_soul_of_bat']),
-                relic('relic_skill_of_wolf', 'alchemy-laboratory', 'Skill of Wolf', 'In the hall by the lower save room, fly up through the opening at the top left. Smash the glowing orb on the apparatus.', ['relic_soul_of_bat']),
-                relic('relic_bat_card', 'alchemy-laboratory', 'Bat Card', 'In Slogra and Gaibon’s arena fly to the top right and enter the side room. Smash the orb on its table.', ['relic_soul_of_bat']),
-                relic('relic_faerie_scroll', 'long-library', 'Faerie Scroll', 'At the first fork past the entrance, take the upward branch to its dead end.'),
-                relic('relic_faerie_card', 'long-library', 'Faerie Card', 'Go right from the save room, then fly to the platform at the top left and enter its room.', ['relic_soul_of_bat']),
-                relic('relic_fire_of_bat', 'clock-tower', 'Fire of Bat', 'In the open-air hall before the tower, fly up at the top right into a hidden room.', ['relic_soul_of_bat']),
-                boss('karasuman', TA.karasuman, 'clock-tower', 'Karasuman', 'Cross the broken bridge and climb the gear rooms. At the top, cross the two ram pendulums to the arena.'),
-                relic('relic_power_of_mist', 'castle-keep', 'Power of Mist', 'In the ruined stair hall below the throne room, fly left beneath the broken stairs to the far end of the ledge.', ['relic_soul_of_bat']),
-                relic('relic_ghost_card', 'castle-keep', 'Ghost Card', 'In the same hall fly up at the top right and enter the room. It sits in the lower-right corner.', ['relic_soul_of_bat']),
-                relic('relic_sword_card', 'olroxs-quarters', 'Sword Card', 'Break the unmarked ceiling stretch in the zombie hallway left of the save room, and fly up to the room above.'),
-                relic('relic_merman_statue', 'underground-caverns', 'Merman Statue', 'Take the western ferry, which needs nothing, all the way across.'),
-                relic('relic_holy_symbol', 'underground-caverns', 'Holy Symbol', 'With the statue held, the boatman at the eastern dock takes you to the far-right cavern.', ['relic_merman_statue']),
-                relic('relic_demon_card', 'abandoned-mine', 'Demon Card', 'Below Cerberus, in the deepest tunnel, at its far left.'),
-            ],
+            steps: withClosing(
+                [
+                    relic('relic_power_of_wolf', 'castle-entrance', 'Power of Wolf', 'Above the drawbridge, a small turret holds it. Fly up, or use a Gravity Boots jump.', ['relic_soul_of_bat']),
+                    relic('relic_skill_of_wolf', 'alchemy-laboratory', 'Skill of Wolf', 'In the hall by the lower save room, fly up through the opening at the top left. Smash the glowing orb on the apparatus.', ['relic_soul_of_bat']),
+                    relic('relic_bat_card', 'alchemy-laboratory', 'Bat Card', 'In Slogra and Gaibon’s arena fly to the top right and enter the side room. Smash the orb on its table.', ['relic_soul_of_bat']),
+                    relic('relic_faerie_scroll', 'long-library', 'Faerie Scroll', 'At the first fork past the entrance, take the upward branch to its dead end.'),
+                    relic('relic_faerie_card', 'long-library', 'Faerie Card', 'Go right from the save room, then fly to the platform at the top left and enter its room.', ['relic_soul_of_bat']),
+                    relic('relic_fire_of_bat', 'clock-tower', 'Fire of Bat', 'In the open-air hall before the tower, fly up at the top right into a hidden room.', ['relic_soul_of_bat']),
+                    boss('karasuman', TA.karasuman, 'clock-tower', 'Karasuman', 'Cross the broken bridge and climb the gear rooms. At the top, cross the two ram pendulums to the arena.'),
+                    relic('relic_power_of_mist', 'castle-keep', 'Power of Mist', 'In the ruined stair hall below the throne room, fly left beneath the broken stairs to the far end of the ledge.', ['relic_soul_of_bat']),
+                    relic('relic_ghost_card', 'castle-keep', 'Ghost Card', 'In the same hall fly up at the top right and enter the room. It sits in the lower-right corner.', ['relic_soul_of_bat']),
+                    relic('relic_sword_card', 'olroxs-quarters', 'Sword Card', 'Break the unmarked ceiling stretch in the zombie hallway left of the save room, and fly up to the room above.'),
+                    relic('relic_merman_statue', 'underground-caverns', 'Merman Statue', 'Take the western ferry, which needs nothing, all the way across.'),
+                    relic('relic_holy_symbol', 'underground-caverns', 'Holy Symbol', 'With the statue held, the boatman at the eastern dock takes you to the far-right cavern.', ['relic_merman_statue']),
+                    relic('relic_demon_card', 'abandoned-mine', 'Demon Card', 'Below Cerberus, in the deepest tunnel, at its far left.'),
+                ],
+                'every_first_castle_find',
+                'Every first-castle find',
+                'Ticks once every relic and boss above is done, in whatever order you took them.',
+                'castle-entrance',
+            ),
         },
         {
             id: 'second_castle_relics',
             title: 'Five guardians, five relics',
             revealWhen: SECOND_CASTLE_OPEN,
             locationId: 'black-marble-gallery',
-            steps: [
-                vlad('ring', 'reverse-clock-tower', 'Ring of Vlad from Darkwing Bat', 'Through the Medusa Head tower and the gear rooms, descend to the bottom right. The bat drops it.'),
-                vlad('heart', 'anti-chapel', 'Heart of Vlad from Medusa', 'Climb the small tower and take the right exit to the long corridor; Medusa waits at its end.'),
-                vlad('tooth', 'reverse-outer-wall', 'Tooth of Vlad from the Creature', 'Run right past the Paranthropus; in the two-exit room, the right door saves and the lower left leads to the arena.'),
-                vlad('rib', 'death-wings-lair', 'Rib of Vlad from Akmodan II', 'Cross the open ruins and the dim hall to the yellow door, then exit right.'),
-                vlad('eye', 'cave', 'Eye of Vlad from Death', 'Ascend the Reverse Caverns shaft to the wolf’s maw and fight through the Slogra corridor.'),
-            ],
+            steps: withClosing(
+                [
+                    vlad('ring', 'reverse-clock-tower', 'Ring of Vlad from Darkwing Bat', 'Through the Medusa Head tower and the gear rooms, descend to the bottom right. The bat drops it.'),
+                    vlad('heart', 'anti-chapel', 'Heart of Vlad from Medusa', 'Climb the small tower and take the right exit to the long corridor; Medusa waits at its end.'),
+                    vlad('tooth', 'reverse-outer-wall', 'Tooth of Vlad from the Creature', 'Run right past the Paranthropus; in the two-exit room, the right door saves and the lower left leads to the arena.'),
+                    vlad('rib', 'death-wings-lair', 'Rib of Vlad from Akmodan II', 'Cross the open ruins and the dim hall to the yellow door, then exit right.'),
+                    vlad('eye', 'cave', 'Eye of Vlad from Death', 'Ascend the Reverse Caverns shaft to the wolf’s maw and fight through the Slogra corridor.'),
+                ],
+                'all_five_relics',
+                'All five relics held',
+                'Ticks once all five are held, whichever guardian fell last.',
+                'black-marble-gallery',
+            ),
         },
         {
             id: 'second_castle_finds',
             title: 'Reverse Castle: the other finds',
             revealWhen: SECOND_CASTLE_OPEN,
             locationId: 'floating-catacombs',
-            steps: [
-                boss('beelzebub', TA.beelzebub, 'necromancy-laboratory', 'Beelzebub', 'Red door at the far right of Black Marble Gallery. Leave the first big room by the right section’s exit, then take the top-right exit of the next room (top left saves). The globe at the arena’s lower-left exit holds the Ring of Arcana.'),
-                boss('trevor_grant_sypha', TA.trevorGrantSypha, 'reverse-colosseum', 'Trevor, Grant and Sypha', 'In the Reverse Colosseum, drop from the Gram room and go right.'),
-                boss('doppleganger40', TA.doppleganger40, 'reverse-caverns', 'The second Doppleganger', 'Ascend to the caverns’ upper save room and go left to the arena.'),
-                relic('relic_force_of_echo', 'reverse-caverns', 'Force of Echo', 'Smash the ceiling on the right side of that arena’s room, climb, then go left through three rooms to a closed cave.'),
-                boss('galamoth', TA.galamoth, 'floating-catacombs', 'Galamoth', 'From the Floating Catacombs’ last save room go three rooms right.'),
-                relic('relic_gas_cloud', 'floating-catacombs', 'Gas Cloud', 'Two rooms right of Galamoth’s arena, then down and left, beside a ruby item.'),
-            ],
+            steps: withClosing(
+                [
+                    boss('beelzebub', TA.beelzebub, 'necromancy-laboratory', 'Beelzebub', 'Red door at the far right of Black Marble Gallery. Leave the first big room by the right section’s exit, then take the top-right exit of the next room (top left saves). The globe at the arena’s lower-left exit holds the Ring of Arcana.'),
+                    boss('trevor_grant_sypha', TA.trevorGrantSypha, 'reverse-colosseum', 'Trevor, Grant and Sypha', 'In the Reverse Colosseum, drop from the Gram room and go right.'),
+                    boss('doppleganger40', TA.doppleganger40, 'reverse-caverns', 'The second Doppleganger', 'Ascend to the caverns’ upper save room and go left to the arena.'),
+                    relic('relic_force_of_echo', 'reverse-caverns', 'Force of Echo', 'Smash the ceiling on the right side of that arena’s room, climb, then go left through three rooms to a closed cave.'),
+                    boss('galamoth', TA.galamoth, 'floating-catacombs', 'Galamoth', 'From the Floating Catacombs’ last save room go three rooms right.'),
+                    relic('relic_gas_cloud', 'floating-catacombs', 'Gas Cloud', 'Two rooms right of Galamoth’s arena, then down and left, beside a ruby item.'),
+                ],
+                'every_second_castle_find',
+                'Every Reverse Castle find',
+                'Ticks once every boss and relic above is done, in whatever order you took them.',
+                'floating-catacombs',
+            ),
         },
         {
             id: 'last_chamber',
@@ -269,7 +302,6 @@ export const walkthrough: Walkthrough = {
                         'relic_eye_of_vlad',
                     ],
                 }),
-                boss('final_save', TA.finalSavepoint, 'reverse-center', 'Last save room', 'Right of the opening, the next room is the last save. Top up before the lift.'),
                 boss('final_battle', TA.finalBoss, 'reverse-center', 'Shaft, then Dracula', 'Take the lift and climb the great structure. The two fights come back to back.'),
             ],
         },

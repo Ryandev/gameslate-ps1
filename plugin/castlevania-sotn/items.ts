@@ -939,7 +939,8 @@ export const SOTN_MILESTONES: readonly SotnMilestoneSpec[] = [
         flagId: 'ta_22',
         title: 'Reach the last save room',
         group: 'main',
-        locationId: 'reverse-center',
+        /* dra func_800F24F4 sets it on RNO0 cell (32,36), the gallery's save room */
+        locationId: 'black-marble-gallery',
     },
     {
         eventIndex: 28,

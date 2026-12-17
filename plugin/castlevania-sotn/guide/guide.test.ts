@@ -1,6 +1,8 @@
+import fs from 'node:fs';
 import {
     createEvaluationContext,
     evaluate,
+    findNextStep,
     getActiveChips,
     type Condition,
     type GameState,
@@ -10,9 +12,12 @@ import { SOTN_CASTLE_FLAG } from '../addresses.js';
 import { inSecondCastle, SOTN_KEY_GEAR, SOTN_MILESTONES, SOTN_RELICS } from '../items.js';
 import { sotnPack } from '../pack.js';
 import { SOTN_ZONES, sotnLocationName } from '../places.js';
+import { openPsxDisc } from '../../psx-iso.js';
+import { parseAllSotnZones } from '../stage.js';
 import { roomsToTenthsOfPercent, SECOND_CASTLE_OPEN } from '../story.js';
-import { chapterDone, chapterChips } from './chips.js';
-import { MARIA_FOLLOWS_ROOMS, mariaFollowsFigure } from './reference.js';
+import { CHAPTERS_WITHOUT_CHIP, chapterDone, chapterChips } from './chips.js';
+import { RICHTER_PLAYED } from './conditions.js';
+import { guideReference, MARIA_FOLLOWS_ROOMS, mariaFollowsFigure } from './reference.js';
 import { walkthrough } from './walkthrough.js';
 
 const { catalogue } = sotnPack;
@@ -77,8 +82,35 @@ describe('SOTN-30: the walkthrough covers both castles, each step crossed off by
             for (const s of c.steps) expect(inSecondCastle(s.locationId ?? ''), s.id).toBe(false);
     });
 
+    it('puts the first castle’s optional finds after the rings, so the next step never points at one first', () => {
+        const order = walkthrough.chapters.map(c => c.id);
+        expect(order.indexOf('first_castle_finds')).toBe(order.indexOf('rings_and_glasses') + 1);
+        /* the story chapters' relics are the ones the route needs; the rest wait in the finds */
+        const storyRelics = walkthrough.chapters
+            .filter(c => c.id !== 'first_castle_finds' && !c.revealWhen)
+            .flatMap(c => c.steps.flatMap(st => namesIn(st.done).items))
+            .filter(id => id.startsWith('relic_'));
+        expect(storyRelics).toEqual([
+            'relic_cube_of_zoe',
+            'relic_spirit_orb',
+            'relic_soul_of_wolf',
+            'relic_jewel_of_open',
+            'relic_leap_stone',
+            'relic_form_of_mist',
+            'relic_soul_of_bat',
+            'relic_gravity_boots',
+            'relic_echo_of_bat',
+        ]);
+    });
+
     it('titles a first-castle chapter by places, never by a boss', () => {
-        const bosses = SOTN_MILESTONES.map(ms => ms.title.replace(/^Defeat /, ''));
+        /* every boss the castle has, as the guide writes them (milestone titles join pairs with &) */
+        const bosses = [
+            'Dracula', 'Death', 'Slogra', 'Gaibon', 'Doppleganger', 'Hippogryph', 'Minotaur', 'Werewolf',
+            'Olrox', 'Scylla', 'Succubus', 'Cerberus', 'Granfaloon', 'Lesser Demon', 'Karasuman',
+            'Richter', 'Medusa', 'Creature', 'Akmodan', 'Darkwing', 'Beelzebub', 'Galamoth', 'Trevor',
+            'Grant', 'Sypha', 'Shaft',
+        ];
         /* a zone named for its lord (Olrox’s Quarters) is a place */
         const places = SOTN_ZONES.map(z => z.name.replace(/'/g, '’'));
         for (const c of walkthrough.chapters.filter(ch => !ch.revealWhen)) {
@@ -88,15 +120,72 @@ describe('SOTN-30: the walkthrough covers both castles, each step crossed off by
     });
 });
 
+/* the heirlooms the decomp files under a zone with no guide agreeing on the room (SOTN-10) */
+const ZONE_ONLY: ReadonlySet<string> = new Set(['gear_alucard_sword', 'gear_alucard_mail', 'gear_alucard_shield']);
+
 describe('SOTN-31: every relic and key gear’s Where line starts at its zone, one place', () => {
-    it.each([...obtainable, ...SOTN_KEY_GEAR].map(r => [r.id, r] as const))('%s', (_, r) => {
-        expect(r.where.startsWith(sotnLocationName(r.locationId)), r.where).toBe(true);
-        expect(r.where).not.toMatch(/\bor\b|\/|\?|TODO/);
+    it.each([...obtainable, ...SOTN_KEY_GEAR].map(r => [r.id, r] as const))('%s', (id, r) => {
+        const zone = sotnLocationName(r.locationId);
+        if (ZONE_ONLY.has(id)) expect(r.where).toBe(`${zone}.`);
+        else expect(r.where.startsWith(`${zone}: `) && r.where.length > zone.length + 12, r.where).toBe(true);
+        expect(r.where).not.toMatch(/\bor\b|\/|\?|TODO|\b(near|around|somewhere|probably|maybe|possibly)\b/i);
+    });
+
+    const romPath = process.env.SOTN_ROM;
+    it.skipIf(!romPath)('puts each relic the disc places in the zone whose layout holds its orb', () => {
+        const fd = fs.openSync(romPath ?? '', 'r');
+        try {
+            const file = {
+                name: 'Castlevania - Symphony of the Night (USA) (Track 1).bin',
+                size: fs.fstatSync(fd).size,
+                read(offset: number, length: number): Uint8Array {
+                    const buf = Buffer.alloc(length);
+                    const n = fs.readSync(fd, buf, 0, length, offset);
+                    return new Uint8Array(buf.buffer, buf.byteOffset, n);
+                },
+            };
+            const disc = openPsxDisc(file);
+            if (!disc) throw new Error('SOTN_ROM is not a PS1 disc');
+            const dra = disc.findFile('DRA.BIN');
+            if (!dra) throw new Error('no DRA.BIN');
+            const zones = parseAllSotnZones(disc, disc.readRange(dra.lba, dra.size));
+            const placed = [...zones].flatMap(([zoneId, z]) => z.relics.map(r => [r.relicIndex, zoneId] as const));
+            expect(placed.length).toBeGreaterThanOrEqual(20);
+            for (const [index, zoneId] of placed) {
+                const spec = SOTN_RELICS.find(r => r.relicIndex === index);
+                expect(spec?.locationId, spec?.id).toBe(zoneId);
+            }
+        } finally {
+            fs.closeSync(fd);
+        }
     });
 });
 
 describe('SOTN-32: Ref has what opens what, the second castle, the endings and the Librarian', () => {
     const section = (id: string) => catalogue.reference?.find(r => r.id === id);
+
+    it('lists the gates in the order the castle asks for them', () =>
+        expect(section('movement_gates')?.entries.map(e => e.id)).toEqual([
+            'gate_blue_doors',
+            'gate_high_ledges',
+            'gate_iron_grates',
+            'gate_vertical_shafts',
+            'gate_dark_rooms',
+            'gate_ferry',
+            'gate_deep_water',
+            'gate_dark_spikes',
+            'gate_clock_floor',
+            'gate_inverted_castle',
+        ]));
+
+    it('names only flags and items the pack knows in its conditions', () => {
+        for (const e of guideReference.flatMap(r => r.entries))
+            for (const c of [e.done, e.revealWhen]) {
+                const { flags, items } = namesIn(c);
+                for (const f of flags) expect(KNOWN_FLAGS.has(f), `${e.id}: ${f}`).toBe(true);
+                for (const i of [...items, ...(e.needs ?? [])]) expect(KNOWN_ITEMS.has(i), `${e.id}: ${i}`).toBe(true);
+            }
+    });
 
     it('has each section, written', () => {
         for (const id of ['movement_gates', 'second_castle', 'endings', 'librarian']) {
@@ -108,7 +197,7 @@ describe('SOTN-32: Ref has what opens what, the second castle, the endings and t
 
     it('keeps everything past the throne room back until the second castle opens', () => {
         for (const e of [...(section('second_castle')?.entries ?? []), ...(section('endings')?.entries ?? [])])
-            expect(e.revealWhen, e.id).toBeDefined();
+            expect(e.revealWhen, e.id).toEqual(e.id === 'ending_richter' ? RICHTER_PLAYED : SECOND_CASTLE_OPEN);
     });
 
     it('gives the map figure for Maria’s ending from the game’s own room count', () => {
@@ -142,6 +231,28 @@ const offered = (s: GameState) =>
     getActiveChips(catalogue, s, { location: sotnLocationName(s.locationId ?? '') }, createEvaluationContext(catalogue, s)).map(c => c.id);
 
 describe('SOTN-33: a chip per chapter, in its zones while the chapter is open', () => {
+    it('every story chapter has its chip', () =>
+        expect(chapterChips.map(c => c.id)).toEqual(
+            walkthrough.chapters.filter(c => !CHAPTERS_WITHOUT_CHIP.has(c.id)).map(c => `sotn_chapter_${c.id}`),
+        ));
+
+    it('names only flags and items the pack knows in its conditions', () => {
+        for (const c of chapterChips)
+            for (const cond of [c.when, c.revealWhen]) {
+                const { flags, items } = namesIn(cond);
+                for (const f of flags) expect(KNOWN_FLAGS.has(f), `${c.id}: ${f}`).toBe(true);
+                for (const i of items) expect(KNOWN_ITEMS.has(i), `${c.id}: ${i}`).toBe(true);
+            }
+    });
+
+    it.each<[string, string, GameState, boolean]>([
+        ['Marble Gallery at the start: not the flight chapter', 'taking_flight', state('marble-gallery'), false],
+        ['Marble Gallery at the start: not the rings chapter', 'rings_and_glasses', state('marble-gallery'), false],
+        ['the laboratory at the start: not the chapel chapter', 'chapel_and_keep', state('alchemy-laboratory'), false],
+        ['the laboratory, Jewel of Open bought', 'chapel_and_keep', state('alchemy-laboratory', { ta_25: true }, ['relic_jewel_of_open']), true],
+        ['Marble Gallery, Form of Mist held', 'taking_flight', state('marble-gallery', {}, ['relic_form_of_mist']), true],
+    ])('%s', (_, chapter, s, shown) => expect(offered(s).includes(`sotn_chapter_${chapter}`)).toBe(shown));
+
     it('every chip is written and in the catalogue', () => {
         for (const c of chapterChips) {
             expect(`${c.label} ${c.prompt}`, c.id).not.toMatch(/TODO/);
@@ -150,10 +261,10 @@ describe('SOTN-33: a chip per chapter, in its zones while the chapter is open', 
     });
 
     it.each<[string, GameState, boolean]>([
-        ['Olrox’s Quarters, Olrox ahead', state('olroxs-quarters'), true],
-        ['Olrox’s Quarters, Echo of Bat held', state('olroxs-quarters', { ta_1: true }, ['relic_echo_of_bat']), false],
-        ['elsewhere', state('clock-tower'), false],
-        ['Richter’s game', state('olroxs-quarters', { isRichter: true }), false],
+        ['Olrox’s Quarters, Olrox ahead', state('olroxs-quarters', {}, ['relic_gravity_boots']), true],
+        ['Olrox’s Quarters, Echo of Bat held', state('olroxs-quarters', { ta_1: true }, ['relic_gravity_boots', 'relic_echo_of_bat']), false],
+        ['elsewhere', state('clock-tower', {}, ['relic_gravity_boots']), false],
+        ['Richter’s game', state('olroxs-quarters', { isRichter: true }, ['relic_gravity_boots']), false],
     ])('%s', (_, s, shown) => expect(offered(s).includes('sotn_chapter_olroxs_quarters')).toBe(shown));
 
     it('a chapter’s chip goes once its last tracked step is done', () => {
@@ -167,5 +278,40 @@ describe('SOTN-33: a chip per chapter, in its zones while the chapter is open', 
             expect(c.revealWhen, c.id).toEqual(chapter?.revealWhen);
         }
         expect(chapterChips.filter(c => c.revealWhen).length).toBeGreaterThan(0);
+    });
+});
+
+describe('SOTN-30: the next step waits on a chapter until all of it is done, whatever the order', () => {
+    /* everything the castle tracks done, then the named flags and items taken back */
+    const allDoneBut = (flags: string[], items: string[]): GameState =>
+        state(
+            'black-marble-gallery',
+            Object.fromEntries(Object.keys(UNSET).map(f => [f, !flags.includes(f)])),
+            [...KNOWN_ITEMS].filter(i => !items.includes(i)),
+        );
+    const next = (s: GameState) => findNextStep(catalogue.walkthrough ?? { chapters: [] }, s, createEvaluationContext(catalogue, s));
+    const VLAD = ['relic_heart_of_vlad', 'relic_tooth_of_vlad', 'relic_rib_of_vlad', 'relic_ring_of_vlad', 'relic_eye_of_vlad'];
+
+    it.each<[string, GameState, string, string]>([
+        ['Scylla beaten before the Gold Ring', allDoneBut(['cenOpen', 'rcenOpen', 'ta_9', 'ta_28'], ['gear_gold_ring']), 'caverns', 'gold_ring'],
+        ['the Eye of Vlad first, the other four still out', allDoneBut(['rcenOpen', 'ta_28'], VLAD.slice(0, 4)), 'second_castle_relics', 'ring_of_vlad'],
+        ['the Demon Card early, a first-castle relic still out', allDoneBut(['rcenOpen', 'ta_28'], ['relic_fire_of_bat']), 'first_castle_finds', 'get_fire_of_bat'],
+        ['all five relics held', allDoneBut(['rcenOpen', 'ta_28'], []), 'last_chamber', 'second_clock_room'],
+    ])('%s', (_, s, chapter, stepId) => {
+        const n = next(s);
+        expect(n?.chapter.id).toBe(chapter);
+        expect(n?.step.id).toBe(stepId);
+    });
+});
+
+describe('the spike corridor gate', () => {
+    it.each<[string, Record<string, boolean>, string[], boolean]>([
+        ['the Silver Ring held', {}, ['gear_silver_ring'], true],
+        ['the ring sold after the centre opened', { cenOpen: true }, [], true],
+        ['neither', {}, [], false],
+    ])('%s', (_, flags, inventory, done) => {
+        const gate = guideReference.flatMap(r => r.entries).find(e => e.id === 'gate_dark_spikes');
+        const s = state('royal-chapel', flags, inventory);
+        expect(gate?.done && evaluate(gate.done, s, createEvaluationContext(catalogue, s))).toBe(done ? 'met' : 'unmet');
     });
 });

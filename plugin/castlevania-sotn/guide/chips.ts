@@ -27,6 +27,23 @@ export function chapterDone(chapterId: string): Condition {
     return last;
 }
 
+/** The chapters with no chip: the prologue plays before any choice, and the optional finds
+ * span the castle, where the castle-wide chips serve. */
+export const CHAPTERS_WITHOUT_CHIP: ReadonlySet<string> = new Set([
+    'prologue',
+    'first_castle_finds',
+    'second_castle_finds',
+]);
+
+/** The story chapter before this one: its last step done, this chapter has begun. */
+function previousStoryChapter(chapterId: string): string {
+    const story = walkthrough.chapters.filter(c => c.id === 'prologue' || !CHAPTERS_WITHOUT_CHIP.has(c.id));
+    const at = story.findIndex(c => c.id === chapterId);
+    const previous = story[at - 1];
+    if (at < 1 || !previous) throw new Error(`no story chapter before ${chapterId}`);
+    return previous.id;
+}
+
 function chapterChip(c: ChapterChip): CatalogueChip {
     const chapter = walkthrough.chapters.find(ch => ch.id === c.chapter);
     const reveal = chapter?.revealWhen;
@@ -34,7 +51,15 @@ function chapterChip(c: ChapterChip): CatalogueChip {
         id: `sotn_chapter_${c.chapter}`,
         label: c.label,
         prompt: c.prompt,
-        when: { all: [atAny(c.zones), { not: chapterDone(c.chapter) }, { not: { flag: 'isRichter' } }] },
+        /* open: begun (the chapter before it done) and not yet done */
+        when: {
+            all: [
+                atAny(c.zones),
+                chapterDone(previousStoryChapter(c.chapter)),
+                { not: chapterDone(c.chapter) },
+                { not: { flag: 'isRichter' } },
+            ],
+        },
         ...(reveal ? { revealWhen: reveal } : {}),
     };
 }
