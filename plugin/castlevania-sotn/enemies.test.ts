@@ -16,6 +16,7 @@ import {
 import {
     enemyListEntered,
     enemyListKey,
+    sotnEnemyPictureIds,
     rareDropHad,
     readSotnEnemyDefs,
     readSotnEnemyList,
@@ -270,7 +271,7 @@ describe("SOTN-23: Ref's Enemies, the game's own Enemy List", () => {
         expect(() => rareDropHad(-1)).toThrow(/outside/);
     });
 
-    it("SOTN-24: names each entry's own picture, and a name's card the first entry's of that name", () => {
+    it("SOTN-24, SOTN-38: names each entry's own picture, the first of a name under the name's actor key, which the map's dots take", () => {
         const defs = readSotnEnemyDefs(
             handDra([
                 { id: 10, name: 'Merman', hp: 10 },
@@ -278,21 +279,38 @@ describe("SOTN-23: Ref's Enemies, the game's own Enemy List", () => {
                 { id: 12, name: 'Bat', hp: 1 },
                 /* a boss's part: in the table, in no list entry */
                 { id: 13, name: 'Claw', hp: 5 },
+                { id: 14, name: "Slogra's Spear", hp: 2 },
             ]),
         );
-        const notes = sotnActorNotes(defs, [12, 11, 10, ...listOf(12).slice(3)]);
+        const list = [12, 11, 10, 14, ...listOf(12).slice(4)];
+        const notes = sotnActorNotes(defs, list);
         expect(ActorNotesFileSchema.safeParse(notes).success).toBe(true);
-        expect([0, 1, 2].map(i => notes.actors[enemyListKey(i)]?.picture)).toEqual([
-            enemyListKey(0),
-            enemyListKey(1),
+        /* the first Merman and the Bat file under their names' keys, the second Merman under its own */
+        expect([0, 1, 2, 3].map(i => notes.actors[enemyListKey(i)]?.picture)).toEqual([
+            'bat',
+            'merman',
             enemyListKey(2),
+            'slogras_spear',
         ]);
+        const ids = sotnEnemyPictureIds(defs, list);
+        expect(ids.slice(0, 4)).toEqual(['bat', 'merman', enemyListKey(2), 'slogras_spear']);
+        /* the rest of the list repeats the Bat: each keeps its own page under its list key */
+        expect(ids[4]).toBe(enemyListKey(4));
+        expect(new Set(ids).size).toBe(ids.length);
+        /* a live dot labelled with the enemy's name finds its token under the key the core takes */
+        expect(ids).toContain(actorLabelToSlug("Slogra's Spear"));
         /* the Mermen's rows disagree on HP: the name's card leaves it out, and takes the first's picture */
         expect(notes.actors.merman?.hp).toBeUndefined();
-        expect(notes.actors.merman?.picture).toBe(enemyListKey(1));
-        expect(notes.actors.bat?.picture).toBe(enemyListKey(0));
+        expect(notes.actors.merman?.picture).toBe('merman');
+        expect(notes.actors.bat?.picture).toBe('bat');
         expect(notes.actors.claw?.hp).toBe(5);
         expect(notes.actors.claw?.picture).toBeUndefined();
+        expect(ids).not.toContain('claw');
+    });
+
+    it('SOTN-38: picture ids throw on a list entry naming an enemy the table has no name for', () => {
+        const defs = readSotnEnemyDefs(handDra([{ id: 10, name: 'Bat' }]));
+        expect(() => sotnEnemyPictureIds(defs, [10, 99])).toThrow(/entry 1 names enemy 99/);
     });
 
     it("throws on a list entry naming an enemy the table has no name for, an empty slot among them", () => {

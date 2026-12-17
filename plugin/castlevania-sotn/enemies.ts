@@ -218,6 +218,34 @@ export const enemyListKey = (index: number): string =>
     `enemy-list-${String(index + 1).padStart(3, '0')}`;
 
 /*
+ * Each list entry with its row and its picture id (SOTN-24, SOTN-38). The first entry of a name
+ * files its picture under the name's actor key, the key the core's map draws a live dot's or
+ * pin's token from (`local-assets/<game>/actors/<actorLabelToSlug(label)>`), so an enemy's dot
+ * is its picture; a later entry of the name (a palette swap, a second Merman) keeps its own
+ * under its list key.
+ */
+function listEntries(
+    defs: readonly SotnEnemyDef[],
+    list: readonly number[],
+): Array<{ def: SotnEnemyDef; picture: string }> {
+    const byId = new Map(defs.map(d => [d.id, d]));
+    const named = new Set<string>();
+    return list.map((enemyId, index) => {
+        const def = byId.get(enemyId);
+        /* an id the enemy table doesn't name is a list read gone wrong */
+        if (!def) throw new RangeError(`Enemy List entry ${index} names enemy ${enemyId}, which has no name`);
+        const key = actorLabelToSlug(def.name);
+        if (named.has(key)) return { def, picture: enemyListKey(index) };
+        named.add(key);
+        return { def, picture: key };
+    });
+}
+
+/** Each list entry's picture id, in list order: the ids its pictures are built under. */
+export const sotnEnemyPictureIds = (defs: readonly SotnEnemyDef[], list: readonly number[]): string[] =>
+    listEntries(defs, list).map(e => e.picture);
+
+/*
  * Ref's Enemies (QUEST-09, SOTN-23): each entry of the game's Enemy List, in its order, named
  * as the game names it and with its own row's facts (two Mermen are two entries, each with its
  * own numbers), named below spoiler level 3 once the game's list does (`seenWhen`).
@@ -229,18 +257,14 @@ function enemyListActors(
     /* a short or long list is a read gone wrong, not the game's whole list */
     if (list.length !== SOTN_ENEMY_LIST_ENTRIES)
         throw new RangeError(`the Enemy List has ${list.length} entries, not ${SOTN_ENEMY_LIST_ENTRIES}`);
-    const byId = new Map(defs.map(d => [d.id, d]));
     const actors: Record<string, ActorFacts> = {};
-    list.forEach((enemyId, index) => {
-        const def = byId.get(enemyId);
-        /* an id the enemy table doesn't name is a list read gone wrong */
-        if (!def) throw new RangeError(`Enemy List entry ${index} names enemy ${enemyId}, which has no name`);
+    listEntries(defs, list).forEach(({ def, picture }, index) => {
         const dropped = dropsOfEntry(def, index);
         actors[enemyListKey(index)] = {
             name: def.name,
             seenWhen: enemyListEntered(index),
             /* the page the list draws of this entry (`pictures.ts`, SOTN-24) */
-            picture: enemyListKey(index),
+            picture,
             ...def.facts,
             ...(dropped ? { drops: dropped } : {}),
         };
@@ -279,9 +303,9 @@ export function sotnActorNotes(
 }
 
 /*
- * A live dot's card shows the picture of the first list entry of its name (SOTN-24): entries of
- * one name are one enemy drawn alike or a palette swap, and a name no entry has (a boss's part)
- * has none.
+ * A live dot's card shows the picture of the first list entry of its name (SOTN-24), filed under
+ * the name's key (`sotnEnemyPictureIds`): entries of one name are one enemy drawn alike or a
+ * palette swap, and a name no entry has (a boss's part) has none.
  */
 function listPicturesByKey(
     defs: readonly SotnEnemyDef[],
@@ -289,12 +313,10 @@ function listPicturesByKey(
 ): Map<string, string> {
     const byId = new Map(defs.map(d => [d.id, d]));
     const pictures = new Map<string, string>();
-    list.forEach((enemyId, index) => {
+    for (const enemyId of list) {
         const def = byId.get(enemyId);
-        if (!def) return;
-        const key = actorLabelToSlug(def.name);
-        if (!pictures.has(key)) pictures.set(key, enemyListKey(index));
-    });
+        if (def) pictures.set(actorLabelToSlug(def.name), actorLabelToSlug(def.name));
+    }
     return pictures;
 }
 

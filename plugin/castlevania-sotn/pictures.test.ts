@@ -100,17 +100,17 @@ describe("SOTN-24: the Enemy List's pictures", () => {
         expect(() => readSotnEnemyPicture(bin.subarray(0, W * SOTN_MONSTER_HEIGHT * 2 - 1), 0)).toThrow(/no page/);
     });
 
-    it("files every entry's picture under its list key, as an actor picture", () => {
+    it("SOTN-38: files each entry's picture under the id it's given, as an actor picture", () => {
         const full = handMonster(SOTN_ENEMY_LIST_ENTRIES, (page, set) => set(page % W, 0, RED));
-        const outputs = sotnEnemyPictureOutputs(full);
-        expect(outputs.map(o => o.id)).toEqual(
-            Array.from({ length: SOTN_ENEMY_LIST_ENTRIES }, (_, i) => enemyListKey(i)),
-        );
+        const ids = Array.from({ length: SOTN_ENEMY_LIST_ENTRIES }, (_, i) => (i === 0 ? 'bat' : enemyListKey(i)));
+        const outputs = sotnEnemyPictureOutputs(full, ids);
+        expect(outputs.map(o => o.id)).toEqual(ids);
         expect(builtAssetProblems([{ id: 'enemies', outputs }])).toEqual([]);
         expect(outputs.every(o => o.kind === 'image' && o.purpose === 'actor')).toBe(true);
-        expect(() => sotnEnemyPictureOutputs(full.subarray(0, full.length - SOTN_MONSTER_ENTRY_BYTES))).toThrow(
+        expect(() => sotnEnemyPictureOutputs(full.subarray(0, full.length - SOTN_MONSTER_ENTRY_BYTES), ids)).toThrow(
             /entry 145/,
         );
+        expect(() => sotnEnemyPictureOutputs(full, ids.slice(1))).toThrow(/145 picture ids/);
     });
 
     const romPath = process.env.SOTN_ROM;
@@ -133,7 +133,10 @@ describe("SOTN-24: the Enemy List's pictures", () => {
                 if (!entry) throw new Error(`${SOTN_MONSTER_PATH} missing`);
                 expect(entry.lba).toBe(SOTN_MONSTER_LBA);
                 expect(entry.size).toBeGreaterThanOrEqual(SOTN_ENEMY_LIST_ENTRIES * SOTN_MONSTER_ENTRY_BYTES);
-                const outputs = sotnEnemyPictureOutputs(disc.readRange(entry.lba, entry.size));
+                const outputs = sotnEnemyPictureOutputs(
+                    disc.readRange(entry.lba, entry.size),
+                    Array.from({ length: SOTN_ENEMY_LIST_ENTRIES }, (_, i) => enemyListKey(i)),
+                );
                 expect(outputs).toHaveLength(SOTN_ENEMY_LIST_ENTRIES);
                 expect(builtAssetProblems([{ id: 'enemies', outputs }])).toEqual([]);
                 /* each cut to its enemy: a page left whole would mean no surround was found */

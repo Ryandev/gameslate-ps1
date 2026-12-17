@@ -215,3 +215,10 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   that is also the uncommon one (`enemies.test.ts`,
   `source.test.ts`). _(the lead's brief, 2026-12-17, from the completionist audit: "rare drops on
   enemy cards with a tick once had, only if the game records it")_
+- **SOTN-38** A live enemy on the map is drawn as its Enemy List picture (SOTN-24), not a dot:
+  the first entry of each name files its picture under the name's actor key, the key the core's
+  map takes a live dot's token from, so every dot of that name shows it; a later entry of the
+  name keeps its own picture under its list key, and a name no entry has (a boss's part) stays a
+  dot (`enemies.test.ts`, `pictures.test.ts`). Built from the player's disc, never committed.
+  _(the lead's brief, 2026-12-17, from the gaps issue: "the Enemy List pictures (SOTN-24) could
+  be their tokens")_

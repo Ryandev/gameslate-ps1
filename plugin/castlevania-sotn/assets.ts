@@ -13,6 +13,7 @@ import {
     readSotnEnemyDefs,
     readSotnEnemyList,
     sotnActorNotes,
+    sotnEnemyPictureIds,
 } from './enemies.js';
 import { extractSotnIcons } from './icons.js';
 import {
@@ -171,14 +172,12 @@ export function sotnExtractor(): AssetExtractor {
             }
             if (id === ENEMIES_ASSET_ID) {
                 const read = discFileReader(parsed.disc);
-                const notes = sotnActorNotes(
-                    readSotnEnemyDefs(parsed.draBytes),
-                    readSotnEnemyList(read(SOTN_LIB_PATH)),
-                );
+                const defs = readSotnEnemyDefs(parsed.draBytes);
+                const list = readSotnEnemyList(read(SOTN_LIB_PATH));
                 return [
-                    { kind: 'notes', id: ENEMIES_ASSET_ID, json: JSON.stringify(notes) },
-                    /* the pictures the notes name (SOTN-24) */
-                    ...sotnEnemyPictureOutputs(read(SOTN_MONSTER_PATH)),
+                    { kind: 'notes', id: ENEMIES_ASSET_ID, json: JSON.stringify(sotnActorNotes(defs, list)) },
+                    /* the pictures the notes name (SOTN-24), and the map's enemy tokens (SOTN-38) */
+                    ...sotnEnemyPictureOutputs(read(SOTN_MONSTER_PATH), sotnEnemyPictureIds(defs, list)),
                 ];
             }
             if (id === ROOMS_ASSET_ID) {

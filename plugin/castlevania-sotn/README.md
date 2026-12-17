@@ -19,7 +19,7 @@ map:
     heading: true
     roomOrFloor: true
   actors:
-    enemies: dots
+    enemies: tokens
     npcs: dots
     rivalsOrPlayers: none
   pins:
@@ -86,6 +86,7 @@ panels:
 - **Familiars (SOTN-26)**: each familiar's level and EXP as its Familiars screen shows them (`g_Status.statsFamiliars`, the EXP `exp % 100`, toward the next level), each once its card is held; the active familiar's level stays in Vitals.
 - **Max-Ups and items (SOTN-25)**: Life Max-Ups and Heart Max-Ups count the bits set against the castle's own (17 and 16 in the first castle, 32 and 33 once the second opens) and open the Max-Ups checklist; Items Found counts the room items the same way and opens the ones left. A row is named once its zone is reached; the second castle's join when it opens.
 - **Enemies (Ref)**: the Master Librarian's Enemy List, in its order, each entry opening its card (HP, the game's numbers, what hurts it, what it drops). Below spoiler level 3 an entry is named once the game's list names it, by its bit in `g_CastleFlags[0x190..0x1A2]`, and the heading counts the list's entries named (SOTN-23). Each entry shows the picture the game's own list draws of it, small before its name and above its card, and a live enemy's card shows the first entry's of its name (SOTN-24): the page `LoadMonsterLibrarianPreview` loads from the player's `BIN/MONSTER.BIN` (96 x 112, 15-bit colour), its black surround made clear and cut away, all 146 drawn, about 140 KB in all.
+- **Enemies on the map (SOTN-38)**: a live enemy is drawn as its Enemy List picture rather than a dot: the first entry of each name files its picture under the name's actor key, the key the map takes a dot's token from, so every enemy of that name shows it. A name no list entry has (a boss's part, Dracula's forms the list doesn't keep) stays a dot.
 - **Rare drops seen (SOTN-37)**: an enemy's card, on Ref's Enemies or on its dots, ticks its rare drop once the game records it fell for you (`g_CastleFlags[0x1B0..0x1C2]`, one bit an Enemy List entry, the bit the Librarian reads before he names a rare drop); the game keeps no record of the pickup itself. The uncommon drop has no record, so it has no tick, nor has a rare drop that is also the enemy's uncommon one, and a drop not seen has no mark. A name the list gives several entries (two Mermen) ticks only on Ref, each entry by its own bit.
 - **Reference & AI**: Alucard Spells directional input table (`sequence` glyphs, with a held button or the form a spell needs on its Needs line, + learned cross-off via `g_Status.spellsLearnt`), what each relic opens in the order the castle asks, the second castle (kept back until it opens: the Vlad relics' bonuses and the clock room), the five endings with Maria's map figure from the game's own room count, and the Master Librarian (`guide/reference.ts`, SOTN-32), a chip per chapter while it's open (SOTN-33), Richter secret movement inputs, nocturnal castle `psxTheme`, low-HP status strip, live state facts (including Bat/Wolf/Mist transformations and Poison/Curse/Stone ailments), and situational prompt chips.
 

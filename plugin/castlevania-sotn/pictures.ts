@@ -6,7 +6,6 @@ import {
     SOTN_MONSTER_HEIGHT,
     SOTN_MONSTER_WIDTH,
 } from './addresses.js';
-import { enemyListKey } from './enemies.js';
 
 /*
  * The picture the Master Librarian's Enemy List draws of each entry (SOTN-24), read from the
@@ -102,11 +101,17 @@ export function readSotnEnemyPicture(monster: Uint8Array, index: number): SotnPi
 /* lossless: a few kilobytes a picture, and no blur around single pixels */
 const PICTURE_ENCODING = { format: 'webp', lossless: true } as const;
 
-/** Every Enemy List entry's picture, filed under its list key (`enemyListKey`). */
-export function sotnEnemyPictureOutputs(monster: Uint8Array): AssetOutput[] {
-    return Array.from({ length: SOTN_ENEMY_LIST_ENTRIES }, (_, index) => ({
+/**
+ * Every Enemy List entry's picture, filed under the id `sotnEnemyPictureIds` gives it: its name's
+ * actor key for the first entry of a name (the map's token for its dots), else its list key.
+ */
+export function sotnEnemyPictureOutputs(monster: Uint8Array, ids: readonly string[]): AssetOutput[] {
+    /* ids for another count of entries are a list read gone wrong */
+    if (ids.length !== SOTN_ENEMY_LIST_ENTRIES)
+        throw new RangeError(`${ids.length} picture ids for the Enemy List's ${SOTN_ENEMY_LIST_ENTRIES} entries`);
+    return ids.map((id, index) => ({
         kind: 'image' as const,
-        id: enemyListKey(index),
+        id,
         purpose: 'actor' as const,
         encoding: PICTURE_ENCODING,
         ...readSotnEnemyPicture(monster, index),

@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import {
     ActorNotesFileSchema,
+    actorLabelToSlug,
     builtAssetProblems,
     CollectibleEntrySchema,
     FloorplanDrawingSchema,
@@ -544,6 +545,10 @@ describe('Castlevania: Symphony of the Night map & icon extraction', () => {
                         expect(inList.filter(a => a.picture === undefined)).toEqual([]);
                         const named = Object.values(notes.actors).flatMap(a => (a.picture ? [a.picture] : []));
                         expect(named.filter(pic => !pictures.has(pic))).toEqual([]);
+                        /* SOTN-38: a name's dots draw the picture built under the name's own key */
+                        const byName = Object.entries(notes.actors).filter(([key]) => !key.startsWith('enemy-list-'));
+                        expect(byName.filter(([key, a]) => a.picture !== undefined && a.picture !== key)).toEqual([]);
+                        expect(inList.flatMap(a => (a.name && !pictures.has(actorLabelToSlug(a.name)) ? [a.name] : []))).toEqual([]);
                     }
                 }
                 /* as the core's writer takes them, together: 0.4.3 built 4 of 34 for want of this */
