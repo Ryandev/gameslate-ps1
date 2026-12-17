@@ -11,7 +11,9 @@ yarn run check   # typecheck, lint:caps, tests (in the core's own sandbox), buil
 yarn check-and-commit -m "type(scope): description" <path>...
 ```
 
-Built against `@gameslate/sdk` ^0.5.16.
+Built against `@gameslate/sdk` ^0.7.3. Castlevania: Symphony of the Night's zone maps draw each
+castle's whole-castle map from its own asset (MAP-21), so they need a GameSlate core at sdk 0.7.3's
+(`de17333`) or later; an older core fails every zone asset with a castle layer.
 
 Each game's registry entry (title, capabilities, location names, hints) is committed in
 `plugin/registry/games/<game-id>/` (generated from `node tools/registry-specs.ts`) and ships in the

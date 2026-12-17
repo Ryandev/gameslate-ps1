@@ -47,10 +47,10 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   zone pin carries its zone as its `area`, an exit the zone it leads to; and an optional "Rooms
   Not Explored" pin category marks each room not yet entered. A failed read aborts the sample.
   _(the audit, item 5)_
-- **SOTN-13** Every asset the extractor lists builds on the US disc: a zone's asset builds its
-  castle's whole-castle drawing beside its own, since the core writes a location only with every
-  floorplan its layers draw from the same asset. _(the coordinator, 2026-12-17: ps1 0.4.3 built 4
-  of 34 assets, on Linux and Windows)_
+- **SOTN-13** Every asset the extractor lists builds on the US disc: each castle's whole-castle
+  drawing is built once, by its own asset, and every zone's castle layer draws it (MAP-21, sdk
+  0.7.3). _(the coordinator, 2026-12-17: ps1 0.4.3 built 4 of 34 assets, on Linux and Windows;
+  the lead, 2026-12-17: one build of each castle's drawing, not 30)_
 - **SOTN-14** Each castle's whole-castle layer pins its own relics only, whatever placements it
   is handed. _(the 2026-12-16 overnight backlog: overview pins on both castles)_
 - **SOTN-15** The map draws a room or a castle cell only once the player has entered it, below

@@ -1,6 +1,6 @@
+import { isValidAssetOutput } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
 import { cropRgba, decodePsxTim, psxIconOutput } from './psx-tim.js';
-import { validOutput } from './valid-output.js';
 
 describe('PS1 TIM texture decoder & icon output', () => {
     it('decodes 4bpp CLUT TIM textures with PS1 0x0000 transparency and 0x8000 opaque black', () => {
@@ -38,7 +38,7 @@ describe('PS1 TIM texture decoder & icon output', () => {
 
         const cropped = cropRgba(tim.pixels, 4, 2, 1, 0, 2, 2);
         const icon = psxIconOutput('test_icon', cropped, 2, 2);
-        expect(validOutput(icon)).toBe(true);
+        expect(isValidAssetOutput(icon)).toBe(true);
     });
 
     it('decodes 16bpp direct TIM textures and refuses completely transparent icons', () => {
@@ -59,6 +59,6 @@ describe('PS1 TIM texture decoder & icon output', () => {
         view.setUint16(20, 0x7c00, true);
         const blueTim = decodePsxTim(buf);
         expect([...blueTim.pixels.slice(0, 4)]).toEqual([0, 0, 255, 255]);
-        expect(validOutput(psxIconOutput('blue_icon', blueTim.pixels, 2, 2))).toBe(true);
+        expect(isValidAssetOutput(psxIconOutput('blue_icon', blueTim.pixels, 2, 2))).toBe(true);
     });
 });

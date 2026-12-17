@@ -1,10 +1,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { checkMissionLabels, type FloorplanDrawing, type InputFile } from '@gameslate/sdk';
+import { checkMissionLabels, isValidAssetOutput, type FloorplanDrawing, type InputFile } from '@gameslate/sdk';
 import { consolePsx } from '../fake-psx.js';
 import { type Vec3 } from '../topdown.js';
-import { validOutput } from '../valid-output.js';
 import { CC_US_CD1_BUILD, CC_US_CD2_BUILD, ccExtractor } from './assets.js';
 import {
     buildCcLocationMap,
@@ -115,13 +114,13 @@ describe('Chrono Cross top-down walkmesh map & heading math', () => {
         );
         expect(built.drawings).toHaveLength(1);
         expect(
-            validOutput({
+            isValidAssetOutput({
                 kind: 'floorplan',
                 id: built.drawings[0]?.id ?? 'x',
                 drawing: built.drawings[0]?.drawing ?? { width: 1, height: 1, layers: [] },
             }),
         ).toBe(true);
-        expect(validOutput({ kind: 'location', id: 'arni-village', location: built.location })).toBe(
+        expect(isValidAssetOutput({ kind: 'location', id: 'arni-village', location: built.location })).toBe(
             true,
         );
         expect(built.location.map?.layers[0]?.landmarks[0]?.label).toBe(
@@ -190,7 +189,7 @@ describe('Chrono Cross top-down walkmesh map & heading math', () => {
                 const outputs = extractor.buildAsset(asset.id, inputs);
                 expect(outputs.length, asset.id).toBeGreaterThan(0);
                 for (const out of outputs) {
-                    expect(validOutput(out), `${asset.id} -> ${out.kind}:${out.id}`).toBe(true);
+                    expect(isValidAssetOutput(out), `${asset.id} -> ${out.kind}:${out.id}`).toBe(true);
                     if (out.kind === 'image') {
                         iconCount += 1;
                         expect(out.width).toBe(64);

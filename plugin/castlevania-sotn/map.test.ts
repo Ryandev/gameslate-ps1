@@ -1,19 +1,17 @@
 import fs from 'node:fs';
 import {
     ActorNotesFileSchema,
-    evaluate,
-    isValidAssetOutput,
+    builtAssetProblems,
+    cellViewFor,
     SPOILER_LEVELS,
-    spoilerView,
+    type AssetBuild,
     type GameState,
     type MapLayer,
-    type SpoilerLevel,
     type SpoilerView,
 } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
 import { SOTN_US_BUILD } from './addresses.js';
-import { assetProblems } from '../valid-output.js';
-import { sotnExtractor, sotnZoneOutputs } from './assets.js';
+import { sotnCastleOutputs, sotnExtractor, sotnZoneOutputs } from './assets.js';
 import { buildSotnCastleOverview, buildSotnZoneMap, sotnCastlePxToWorld, sotnPxAt } from './map.js';
 import { SOTN_ZONES } from './places.js';
 import {
@@ -260,22 +258,25 @@ describe('Castlevania: Symphony of the Night map & icon extraction', () => {
         expect(Object.keys(buildSotnCastleOverview(twoCells, false).exploredWhen).sort()).toEqual(['n0_0', 'n1_0']);
     });
 
-    it("SOTN-13: builds the whole-castle floorplan its zone's castle layer draws, in the zone's own asset", () => {
-        /* the core writes a location only with every layer's floorplan from the same asset */
+    it("SOTN-13: builds each castle's whole-castle drawing once, in its own asset, for every zone's castle layer", () => {
         const overview = buildSotnCastleOverview(twoCells, false);
-        const outputs = sotnZoneOutputs(handZone(), overview);
-        expect(assetProblems(outputs)).toEqual([]);
-        expect(outputs.map(o => `${o.kind}:${o.id}`)).toEqual([
-            'floorplan:sotn-normal-castle',
+        const castle: AssetBuild = { id: overview.id, outputs: sotnCastleOutputs(overview) };
+        const zone: AssetBuild = { id: handZone().spec.id, outputs: sotnZoneOutputs(handZone(), overview) };
+        expect(castle.outputs.map(o => `${o.kind}:${o.id}`)).toEqual(['floorplan:sotn-normal-castle']);
+        expect(zone.outputs.map(o => `${o.kind}:${o.id}`)).toEqual([
             `floorplan:${handZone().spec.id}`,
             `location:${handZone().spec.id}`,
         ]);
-        /* the prologue has no castle layer, so it builds no castle drawing */
+        expect(builtAssetProblems([castle, zone])).toEqual([]);
+        /* without the castle's asset, the zone's castle layer draws a floorplan nothing builds */
+        expect(builtAssetProblems([zone])).toEqual([
+            `${handZone().spec.id}: a map layer draws maps/sotn-normal-castle.svg, which no asset builds`,
+        ]);
+        /* the prologue has no castle layer, so it needs no castle drawing */
         const prologue = SOTN_ZONES.find(z => z.id === 'prologue-bloodlines');
         if (!prologue) throw new Error('no prologue zone');
         const prologueOutputs = sotnZoneOutputs({ ...handZone(), spec: prologue }, overview);
-        expect(assetProblems(prologueOutputs)).toEqual([]);
-        expect(prologueOutputs.some(o => o.id === overview.id)).toBe(false);
+        expect(builtAssetProblems([{ id: prologue.id, outputs: prologueOutputs }])).toEqual([]);
     });
 
     describe('SOTN-15: a zone draws only the rooms the game has marked entered, below level 3', () => {
@@ -298,13 +299,6 @@ describe('Castlevania: Symphony of the Night map & icon extraction', () => {
             flags: {},
             ...(map ? { flagSets: { castleMap: map } } : {}),
         });
-        /* a copy of the core's cellViewFor (packages/web/src/mapCells.ts, sdk 0.7.0), which the sdk
-         * doesn't export: the plugin's conditions, under the rule the map draws them by */
-        const cellView = (layer: MapLayer, state: GameState, level: SpoilerLevel, cell: string): SpoilerView => {
-            const when = layer.exploredWhen?.[cell];
-            if (!when || level === 'all') return 'shown';
-            return spoilerView(level, { found: evaluate(when, state), kind: 'find' });
-        };
         const zoneLayer = (): MapLayer => {
             const layer = buildSotnZoneMap(handZone()).location.map?.layers[0];
             if (!layer) throw new Error('no zone layer');
@@ -312,7 +306,7 @@ describe('Castlevania: Symphony of the Night map & icon extraction', () => {
         };
         const room0 = `${handZone().spec.id}-r0`;
         const views = (state: GameState) =>
-            SPOILER_LEVELS.map(level => cellView(zoneLayer(), state, level, room0));
+            SPOILER_LEVELS.map(level => cellViewFor(zoneLayer(), state, level)(room0));
 
         it('tags every shape of a room with the room, outline and floors alike', () => {
             const drawing = buildSotnZoneMap(handZone()).drawing;
@@ -325,7 +319,7 @@ describe('Castlevania: Symphony of the Night map & icon extraction', () => {
         it('draws a passage between stages always: the game never marks it entered', () => {
             const passage = `${handZone().spec.id}-r2`;
             expect(zoneLayer().exploredWhen).not.toHaveProperty(passage);
-            expect(SPOILER_LEVELS.map(level => cellView(zoneLayer(), stateWith(castleMap()), level, passage))).toEqual([
+            expect(SPOILER_LEVELS.map(level => cellViewFor(zoneLayer(), stateWith(castleMap()), level)(passage))).toEqual([
                 'shown',
                 'shown',
                 'shown',
@@ -360,7 +354,7 @@ describe('Castlevania: Symphony of the Night map & icon extraction', () => {
 
     const romPath = process.env.SOTN_ROM;
     it.skipIf(!romPath)(
-        'extracts valid icons and every zone floorplan, each with its castle overview, from retail SOTN_ROM',
+        'builds every listed asset from retail SOTN_ROM as the core takes them: icons, enemy cards, both castles and every zone',
         () => {
             const fd = fs.openSync(romPath ?? '', 'r');
             try {
@@ -377,25 +371,31 @@ describe('Castlevania: Symphony of the Night map & icon extraction', () => {
                 const extractor = sotnExtractor();
                 const listed = extractor.listAssets([inputFile], 'folder');
                 expect(listed.notes).toEqual([]);
-                /* the icons, the enemy cards and each zone */
-                expect(listed.assets.length).toBe(2 + SOTN_ZONES.length);
+                /* the icons, the enemy cards, each castle and each zone */
+                expect(listed.assets.length).toBe(4 + SOTN_ZONES.length);
 
-                for (const asset of listed.assets) {
-                    const outputs = extractor.buildAsset(asset.id, [inputFile]);
-                    expect(outputs.length, `${SOTN_US_BUILD} ${asset.id}`).toBeGreaterThan(0);
-                    for (const out of outputs) {
-                        expect(isValidAssetOutput(out), `${asset.id}:${out.kind}:${out.id}`).toBe(
-                            true,
-                        );
-                    }
-                    /* as the core's writer takes it: 0.4.3 built 4 of 34 for want of this */
-                    expect(assetProblems(outputs), asset.id).toEqual([]);
+                const built: AssetBuild[] = listed.assets.map(asset => ({
+                    id: asset.id,
+                    outputs: extractor.buildAsset(asset.id, [inputFile]),
+                }));
+                for (const { id, outputs } of built) {
+                    expect(outputs.length, `${SOTN_US_BUILD} ${id}`).toBeGreaterThan(0);
                     for (const out of outputs) {
                         if (out.kind !== 'notes') continue;
                         const notes = ActorNotesFileSchema.parse(JSON.parse(out.json));
                         expect(Object.keys(notes.actors).length, out.id).toBeGreaterThan(0);
                     }
                 }
+                /* as the core's writer takes them, together: 0.4.3 built 4 of 34 for want of this */
+                expect(builtAssetProblems(built)).toEqual([]);
+                /* each castle's drawing is built once, by its own asset */
+                const castleDrawings = built.flatMap(({ id, outputs }) =>
+                    outputs.flatMap(o => (o.kind === 'floorplan' && o.id.endsWith('-castle') ? [`${id}:${o.id}`] : [])),
+                );
+                expect(castleDrawings.sort()).toEqual([
+                    'sotn-inverted-castle:sotn-inverted-castle',
+                    'sotn-normal-castle:sotn-normal-castle',
+                ]);
             } finally {
                 fs.closeSync(fd);
             }

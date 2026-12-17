@@ -9,7 +9,13 @@ import { openPsxDisc, type PsxDisc } from '../psx-iso.js';
 import { SOTN_US_BUILD } from './addresses.js';
 import { ENEMIES_ASSET_ID, readSotnEnemyDefs, sotnActorNotes } from './enemies.js';
 import { extractSotnIcons } from './icons.js';
-import { buildSotnCastleOverview, buildSotnZoneMap, type SotnCastleOverview } from './map.js';
+import {
+    buildSotnCastleOverview,
+    buildSotnZoneMap,
+    SOTN_INVERTED_OVERVIEW_ID,
+    SOTN_NORMAL_OVERVIEW_ID,
+    type SotnCastleOverview,
+} from './map.js';
 import { SOTN_ZONES } from './places.js';
 import {
     parseAllSotnZones,
@@ -105,6 +111,8 @@ export function sotnExtractor(): AssetExtractor {
                     assets: [
                         { id: ICONS_ASSET_ID, label: 'Relic, sub-weapon, and heirloom equipment icons' },
                         { id: ENEMIES_ASSET_ID, label: "Enemies' HP, elements and drops" },
+                        { id: SOTN_NORMAL_OVERVIEW_ID, label: 'Whole castle map' },
+                        { id: SOTN_INVERTED_OVERVIEW_ID, label: 'Whole inverted castle map' },
                         ...SOTN_ZONES.map(z => ({ id: z.id, label: `${z.name} architectural map` })),
                     ],
                     notes: [],
@@ -137,6 +145,8 @@ export function sotnExtractor(): AssetExtractor {
                 const notes = sotnActorNotes(readSotnEnemyDefs(parsed.draBytes));
                 return [{ kind: 'notes', id: ENEMIES_ASSET_ID, json: JSON.stringify(notes) }];
             }
+            if (id === SOTN_NORMAL_OVERVIEW_ID) return sotnCastleOutputs(parsed.normalOverview);
+            if (id === SOTN_INVERTED_OVERVIEW_ID) return sotnCastleOutputs(parsed.invertedOverview);
             const zoneSpec = SOTN_ZONES.find(z => z.id === id);
             if (!zoneSpec) throw new Error(`unknown Castlevania: SotN zone "${id}"`);
             const parsedZone = parsed.zones.get(zoneSpec.id);
@@ -147,17 +157,18 @@ export function sotnExtractor(): AssetExtractor {
     };
 }
 
+/** A castle's whole-castle drawing, built once in its own asset for every zone's castle layer. */
+export function sotnCastleOutputs(overview: SotnCastleOverview): AssetOutput[] {
+    return [{ kind: 'floorplan', id: overview.id, drawing: overview.drawing }];
+}
+
 /**
- * A zone's map, with its castle's whole-castle drawing beside it: the core takes a location only
- * with every floorplan its layers name built by the same asset (its `writer.ts`), so each zone
- * builds its castle's too. Every zone of a castle writes the same file.
+ * A zone's map. Its castle layer draws the whole-castle drawing its castle's own asset builds
+ * (`sotnCastleOutputs`): the core writes the zone once that drawing is written (MAP-21, sdk 0.7.3).
  */
 export function sotnZoneOutputs(zone: SotnParsedZone, overview: SotnCastleOverview): AssetOutput[] {
-    const { drawing, location, usesOverview } = buildSotnZoneMap(zone, overview);
+    const { drawing, location } = buildSotnZoneMap(zone, overview);
     return [
-        ...(usesOverview
-            ? [{ kind: 'floorplan' as const, id: overview.id, drawing: overview.drawing }]
-            : []),
         { kind: 'floorplan', id: zone.spec.id, drawing },
         { kind: 'location', id: zone.spec.id, location },
     ];

@@ -1,9 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import type { InputFile } from '@gameslate/sdk';
+import { isValidAssetOutput, type InputFile } from '@gameslate/sdk';
 import { openPsxDisc } from '../psx-iso.js';
-import { validOutput } from '../valid-output.js';
 import {
     decodeUsaGlyphs,
     EXE_STRING_TABLES_OFFSET,
@@ -155,8 +154,8 @@ describe('Chrono Cross disc archive & text formats', () => {
         const firstIcon = icons[0];
         const lastIcon = icons[icons.length - 1];
         if (!firstIcon || !lastIcon) throw new Error('expected extracted icons');
-        expect(validOutput(firstIcon)).toBe(true);
-        expect(validOutput(lastIcon)).toBe(true);
+        expect(isValidAssetOutput(firstIcon)).toBe(true);
+        expect(isValidAssetOutput(lastIcon)).toBe(true);
     });
 
     const cd1Path = process.env.CC_CD1_ROM;

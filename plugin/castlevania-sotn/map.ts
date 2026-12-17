@@ -352,8 +352,6 @@ export function buildSotnZoneMap(
 ): {
     drawing: FloorplanDrawing;
     location: SotnLocationMeta;
-    /** whether a layer draws `overview`'s floorplan, which the zone's asset must then build */
-    usesOverview: boolean;
 } {
     const cxValues: number[] = [];
     const cyValues: number[] = [];
@@ -502,8 +500,7 @@ export function buildSotnZoneMap(
         },
     ];
 
-    const usesOverview = overview !== undefined && onCastleMap(zone);
-    if (overview && usesOverview) {
+    if (overview && onCastleMap(zone)) {
         mapLayers.push({
             id: `${zone.spec.id}-castle`,
             name: overview.name,
@@ -519,7 +516,6 @@ export function buildSotnZoneMap(
     }
 
     return {
-        usesOverview,
         drawing: { width: VIEW_WIDTH, height: VIEW_WIDTH, layers: drawingLayers },
         location: {
             name: zone.spec.name,

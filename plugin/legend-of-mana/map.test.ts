@@ -1,9 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import type { AssetOutput, InputFile } from '@gameslate/sdk';
+import { isValidAssetOutput, type AssetOutput, type InputFile } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
 import { openPsxDisc } from '../psx-iso.js';
-import { validOutput } from '../valid-output.js';
 import { LOM_US_BUILD } from './addresses.js';
 import { lomExtractor } from './assets.js';
 import { LOM_ARTIFACTS, LOM_EVENTS, LOM_MANA_SPIRITS } from './items.js';
@@ -39,7 +38,7 @@ function openNodeInputFile(filePath: string): { file: InputFile; close: () => vo
 
 function assertAllValid(outputs: readonly AssetOutput[], label: string): void {
     for (const out of outputs) {
-        expect(validOutput(out), `${label} -> ${out.kind}:${out.id}`).toBe(true);
+        expect(isValidAssetOutput(out), `${label} -> ${out.kind}:${out.id}`).toBe(true);
     }
 }
 

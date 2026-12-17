@@ -1,9 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import type { InputFile } from '@gameslate/sdk';
+import { isValidAssetOutput, type InputFile } from '@gameslate/sdk';
 import type { Vec3 } from '../topdown.js';
-import { validOutput } from '../valid-output.js';
 import { VS_US_BUILD } from './addresses.js';
 import { vsExtractor } from './assets.js';
 import {
@@ -89,7 +88,7 @@ describe('Vagrant Story North-up walkmesh floorplan & heading math', () => {
         expect(built.location.map?.layers[0]?.landmarks[1]?.collectedBy).toEqual({
             flag: 'chest_3',
         });
-        expect(validOutput({ kind: 'location', id: 'wine-cellar', location: built.location })).toBe(
+        expect(isValidAssetOutput({ kind: 'location', id: 'wine-cellar', location: built.location })).toBe(
             true,
         );
     });
@@ -115,7 +114,7 @@ describe('Vagrant Story North-up walkmesh floorplan & heading math', () => {
                 const outputs = extractor.buildAsset(asset.id, inputs);
                 expect(outputs.length, asset.id).toBeGreaterThan(1);
                 for (const out of outputs) {
-                    expect(validOutput(out), `${asset.id} -> ${out.kind}:${out.id}`).toBe(true);
+                    expect(isValidAssetOutput(out), `${asset.id} -> ${out.kind}:${out.id}`).toBe(true);
                     if (out.kind === 'image') {
                         iconCount += 1;
                         expect(out.width).toBe(64);
