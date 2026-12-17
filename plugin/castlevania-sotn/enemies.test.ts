@@ -244,13 +244,15 @@ describe("SOTN-23: Ref's Enemies, the game's own Enemy List", () => {
                     { id: 12, name: 'Bat', rare: 0x80 + 5, uncommon: 0x80 + SOTN_HAND_ITEM_COUNT + 2 },
                     /* a prize as its rare drop: listed nowhere, so nothing to tick */
                     { id: 13, name: 'Ghost', rare: 0x12, uncommon: 0x80 + SOTN_HAND_ITEM_COUNT + 2 },
+                    /* rare and uncommon the same piece: the uncommon one is recorded nowhere, so no tick */
+                    { id: 14, name: 'Twin', rare: 0x80 + 5, uncommon: 0x80 + 5 },
                 ],
                 { 5: 'Test Sword' },
                 { 2: 'Test Ring' },
             ),
         );
-        /* entries 0 and 1 the Mermen, 2 the Bat, the rest Ghosts */
-        const notes = sotnActorNotes(defs, [10, 11, 12, ...listOf(13).slice(3)]);
+        /* entries 0 and 1 the Mermen, 2 the Bat, 3 the Twin, the rest Ghosts */
+        const notes = sotnActorNotes(defs, [10, 11, 12, 14, ...listOf(13).slice(4)]);
         expect(ActorNotesFileSchema.safeParse(notes).success).toBe(true);
         const drops = (key: string) => notes.actors[key]?.drops;
         expect(drops(enemyListKey(1))).toEqual([
@@ -258,7 +260,8 @@ describe("SOTN-23: Ref's Enemies, the game's own Enemy List", () => {
             { item: 'Test Ring' },
         ]);
         expect(drops(enemyListKey(2))?.[0]?.hadWhen).toEqual(rareDropHad(2));
-        expect(drops(enemyListKey(3))).toEqual([{ item: 'Test Ring' }]);
+        expect(drops(enemyListKey(3))).toEqual([{ item: 'Test Sword' }]);
+        expect(drops(enemyListKey(4))).toEqual([{ item: 'Test Ring' }]);
         /* the Bat is one entry: its dots' card ticks by that entry's bit; two Mermen, no one bit */
         expect(drops('bat')?.[0]?.hadWhen).toEqual(rareDropHad(2));
         expect(drops('merman')).toEqual([{ item: 'Test Sword' }, { item: 'Test Ring' }]);

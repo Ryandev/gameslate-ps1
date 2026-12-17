@@ -582,8 +582,16 @@ describe('Castlevania: Symphony of the Night live PS1 RAM decoder', () => {
         const owned = state.flagSets?.equipOwned ?? [];
         expect(owned).toHaveLength(169 + 90);
         expect([owned[30], owned[31], owned[169 + 12], owned[29], owned[169 + 11]]).toEqual([2, 1, 1, 0, 0]);
+        /* the other three rules, one at a time, each one more */
+        const stock = () => sotnSource.createSession(psx.memory)?.poll()?.counters?.librarianStock;
+        psx.write(SOTN_ADDR_CASTLE_FLAGS + SOTN_CASTLE_FLAG.metMariaAfterHippogryph, 1, 1);
+        expect(stock()).toBe(5);
+        psx.write(SOTN_ADDR_CASTLE_FLAGS + SOTN_CASTLE_FLAG.richterSceneAfterMinotaurWerewolf, 1, 1);
+        expect(stock()).toBe(6);
+        psx.write(SOTN_ADDR_CASTLE_FLAGS + SOTN_CASTLE_FLAG.invertedCastleUnlocked, 1, 1);
+        expect(stock()).toBe(7);
         psx.writeU32(SOTN_ADDR_GAME_CLEAR_FLAG, 1);
-        expect(sotnSource.createSession(psx.memory)?.poll()?.counters?.librarianStock).toBe(8);
+        expect(stock()).toBe(8);
     });
 
     it('SOTN-08: beaten bosses list their clear times, in the order beaten', () => {

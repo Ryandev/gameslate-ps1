@@ -78,7 +78,8 @@ export interface SotnEnemyDef {
     readonly id: number;
     readonly name: string;
     readonly facts: ActorFacts;
-    /** the name of its rare drop, when that is a piece of equipment the card lists */
+    /** the name of its rare drop, when that is a piece of equipment the card lists and not also
+     * its uncommon drop (that one the game records nowhere, so a tick would miss it) */
     readonly rareItem?: string;
 }
 
@@ -161,11 +162,14 @@ export function readSotnEnemyDefs(dra: Uint8Array): SotnEnemyDef[] {
         const immuneTo = elementWords(u16(DEF.immunes));
         const absorbs = elementWords(u16(DEF.absorbs));
         const rareId = u16(DEF.rareItemId);
-        const dropped = drops(dra, [rareId, u16(DEF.uncommonItemId)]);
+        const uncommonId = u16(DEF.uncommonItemId);
+        const dropped = drops(dra, [rareId, uncommonId]);
         defs.push({
             id,
             name,
-            ...(rareId >= EQUIP_DROP_BASE ? { rareItem: equipName(dra, rareId - EQUIP_DROP_BASE) } : {}),
+            ...(rareId >= EQUIP_DROP_BASE && rareId !== uncommonId
+                ? { rareItem: equipName(dra, rareId - EQUIP_DROP_BASE) }
+                : {}),
             facts: {
                 ...facts,
                 ...(weakTo ? { weakTo } : {}),
@@ -197,14 +201,14 @@ export function readSotnEnemyList(lib: Uint8Array): number[] {
     );
 }
 
-/** The player has picked up the rare drop of an enemy of list entry `index` (SOTN-37). */
+/** The game has seen the rare drop of an enemy of list entry `index` fall, picked up or not (SOTN-37). */
 export function rareDropHad(index: number): Condition {
     if (index < 0 || index >= SOTN_ENEMY_LIST_ENTRIES)
         throw new RangeError(`enemy list entry ${index} outside 0..${SOTN_ENEMY_LIST_ENTRIES - 1}`);
     return { bit: { set: SOTN_RARE_DROP_SET, index: index >> 3, mask: 1 << (index & 7) } };
 }
 
-/* the entry's drops, its rare one ticked by the game's record of it had (SOTN-37) */
+/* the entry's drops, its rare one ticked by the game's record of it dropped (SOTN-37) */
 function dropsOfEntry(def: SotnEnemyDef, index: number): ActorFacts['drops'] {
     return def.facts.drops?.map(d => (d.item === def.rareItem ? { ...d, hadWhen: rareDropHad(index) } : d));
 }
