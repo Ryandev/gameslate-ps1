@@ -20,6 +20,7 @@ const BYTES_PER_PIXEL = 2;
 /* the two words the game's sprite draws as black: 0x0000 (clear) and 0x8000 (opaque black) */
 const STP_BIT = 0x8000;
 const isBlack = (word: number): boolean => (word & ~STP_BIT) === 0;
+const OPAQUE = 0xff;
 
 export interface SotnPicture {
     readonly width: number;
@@ -89,7 +90,10 @@ export function readSotnEnemyPicture(monster: Uint8Array, index: number): SotnPi
         for (let x = 0; x < w; x++) {
             const from = (top + y) * width + left + x;
             if (clear[from] === 1) continue;
-            pixels.set(rgba.subarray(from * 4, from * 4 + 4), (y * w + x) * 4);
+            const to = (y * w + x) * 4;
+            /* a clear word inside the enemy draws the list's black panel through it: black */
+            if ((words[from] ?? 0) === 0) pixels[to + 3] = OPAQUE;
+            else pixels.set(rgba.subarray(from * 4, from * 4 + 4), to);
         }
     }
     return { width: w, height: h, pixels };

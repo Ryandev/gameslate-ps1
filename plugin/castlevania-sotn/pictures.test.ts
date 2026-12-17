@@ -62,6 +62,29 @@ describe("SOTN-24: the Enemy List's pictures", () => {
         expect([...p.pixels]).toEqual([0, 0xff, 0, 0xff]);
     });
 
+    it('keeps a clear word (0x0000) inside the enemy as opaque black, as the list panel shows it', () => {
+        const ring = handMonster(1, (_, set) => {
+            for (let y = 0; y <= 2; y++) for (let x = 0; x <= 2; x++) set(x + 5, y + 5, x === 1 && y === 1 ? 0 : RED);
+        });
+        const p = readSotnEnemyPicture(ring, 0);
+        expect([alphaAt(p, 1, 1), redAt(p, 1, 1)]).toEqual([0xff, 0]);
+    });
+
+    it('clears the surround that reaches into the cut box (between legs), not only around it', () => {
+        /* a U: two red legs joined at the top, black open to the page's edge between them */
+        const u = handMonster(1, (_, set) => {
+            for (let x = 10; x <= 14; x++) set(x, 10, RED);
+            for (let y = 11; y <= 14; y++) {
+                set(10, y, RED);
+                set(14, y, RED);
+            }
+        });
+        const p = readSotnEnemyPicture(u, 0);
+        expect([p.width, p.height]).toEqual([5, 5]);
+        expect(alphaAt(p, 2, 4)).toBe(0);
+        expect(alphaAt(p, 0, 4)).toBe(0xff);
+    });
+
     it('takes a clear word (0x0000) as black too', () => {
         const clear = handMonster(1, (_, set) => {
             set(0, 0, 0);
@@ -114,10 +137,24 @@ describe("SOTN-24: the Enemy List's pictures", () => {
                 expect(outputs).toHaveLength(SOTN_ENEMY_LIST_ENTRIES);
                 expect(builtAssetProblems([{ id: 'enemies', outputs }])).toEqual([]);
                 /* each cut to its enemy: a page left whole would mean no surround was found */
-                const whole = outputs.filter(
-                    o => o.kind === 'image' && o.width === SOTN_MONSTER_WIDTH && o.height === SOTN_MONSTER_HEIGHT,
-                );
-                expect(whole.length).toBeLessThan(outputs.length);
+                /* each page with black on its edge has a surround, so its picture has a clear pixel */
+                const monster = disc.readRange(entry.lba, entry.size);
+                const edgeBlack = (index: number) => {
+                    const v = new DataView(monster.buffer, monster.byteOffset + index * SOTN_MONSTER_ENTRY_BYTES);
+                    const word = (x: number, y: number) => v.getUint16((y * SOTN_MONSTER_WIDTH + x) * 2, true) & 0x7fff;
+                    for (let x = 0; x < SOTN_MONSTER_WIDTH; x++)
+                        if (word(x, 0) === 0 || word(x, SOTN_MONSTER_HEIGHT - 1) === 0) return true;
+                    for (let y = 0; y < SOTN_MONSTER_HEIGHT; y++)
+                        if (word(0, y) === 0 || word(SOTN_MONSTER_WIDTH - 1, y) === 0) return true;
+                    return false;
+                };
+                const noSurround = outputs.flatMap((o, index) => {
+                    if (o.kind !== 'image' || !edgeBlack(index)) return [];
+                    const cut = o.width < SOTN_MONSTER_WIDTH || o.height < SOTN_MONSTER_HEIGHT;
+                    const clearPixel = o.pixels.some((b, i) => i % 4 === 3 && b === 0);
+                    return cut || clearPixel ? [] : [o.id];
+                });
+                expect(noSurround).toEqual([]);
             } finally {
                 fs.closeSync(fd);
             }
