@@ -21,6 +21,7 @@ import {
 } from './assets.js';
 import { buildSotnCastleOverview, buildSotnZoneMap, sotnCastlePxToWorld, sotnPxAt } from './map.js';
 import { SOTN_ZONES } from './places.js';
+import { oneCell, overlay } from './render.fixtures.js';
 import {
     classifyCollisionByte,
     parseSotnCastleBlueprint,
@@ -28,14 +29,23 @@ import {
     type SotnParsedZone,
 } from './stage.js';
 
+/* no tiles: the hand-made rooms' one empty layer draws them black */
+const blankVram = (): Uint16Array => new Uint16Array(1024 * 512);
+const handStage = overlay([{ tiles: oneCell(0), defs: [[0, 0, 0]], rect: [0, 0, 0, 0], zPriority: 0x60, flags: 1 }]);
+const handFg = handStage.refs[0] ?? null;
+
 /* a hand-made Castle Entrance: two rooms (one a Save Room), a passage out, an exit and Cube of Zoe */
 function handZone(): SotnParsedZone {
     const zoneSpec = SOTN_ZONES[1];
     if (!zoneSpec) throw new Error('missing zone spec');
     return {
         spec: zoneSpec,
+        stageBins: new Map([['NP3', handStage.bin]]),
         rooms: [
             {
+                stageDir: 'NP3',
+                fg: handFg,
+                bg: null,
                 roomIndex: 0,
                 left: 2,
                 top: 38,
@@ -51,6 +61,9 @@ function handZone(): SotnParsedZone {
                 hazardSpans: [],
             },
             {
+                stageDir: 'NP3',
+                fg: handFg,
+                bg: null,
                 roomIndex: 1,
                 left: 6,
                 top: 38,
@@ -66,6 +79,9 @@ function handZone(): SotnParsedZone {
                 hazardSpans: [],
             },
             {
+                stageDir: 'NP3',
+                fg: handFg,
+                bg: null,
                 roomIndex: 2,
                 left: 7,
                 top: 38,
@@ -268,11 +284,12 @@ describe('Castlevania: Symphony of the Night map & icon extraction', () => {
     it("SOTN-13: builds each castle's whole-castle drawing once, in its own asset, for every zone's castle layer", () => {
         const overview = buildSotnCastleOverview(twoCells, false);
         const castle: AssetBuild = { id: overview.id, outputs: sotnCastleOutputs(overview) };
-        const zone: AssetBuild = { id: handZone().spec.id, outputs: sotnZoneOutputs(handZone(), overview) };
+        const zone: AssetBuild = { id: handZone().spec.id, outputs: sotnZoneOutputs(handZone(), overview, blankVram) };
         expect(castle.outputs.map(o => `${o.kind}:${o.id}`)).toEqual(['floorplan:sotn-normal-castle']);
         expect(zone.outputs.map(o => `${o.kind}:${o.id}`)).toEqual([
             `floorplan:${handZone().spec.id}`,
             `location:${handZone().spec.id}`,
+            `image:${handZone().spec.id}`,
         ]);
         expect(builtAssetProblems([castle, zone])).toEqual([]);
         /* without the castle's asset, the zone's castle layer draws a floorplan nothing builds */
@@ -282,7 +299,7 @@ describe('Castlevania: Symphony of the Night map & icon extraction', () => {
         /* the prologue has no castle layer, so it needs no castle drawing */
         const prologue = SOTN_ZONES.find(z => z.id === 'prologue-bloodlines');
         if (!prologue) throw new Error('no prologue zone');
-        const prologueOutputs = sotnZoneOutputs({ ...handZone(), spec: prologue }, overview);
+        const prologueOutputs = sotnZoneOutputs({ ...handZone(), spec: prologue }, overview, blankVram);
         expect(builtAssetProblems([{ id: prologue.id, outputs: prologueOutputs }])).toEqual([]);
     });
 
@@ -291,13 +308,18 @@ describe('Castlevania: Symphony of the Night map & icon extraction', () => {
             zones: new Map(SOTN_ZONES.map(spec => [spec.id, { ...handZone(), spec }])),
             normalOverview: buildSotnCastleOverview(twoCells, false),
             invertedOverview: buildSotnCastleOverview(twoCells, true),
+            vramFor: blankVram,
         };
+        /* built once: drawing each zone's picture takes a while on a loaded machine */
+        let builtOnce: AssetBuild[] | undefined;
         const built = (): AssetBuild[] =>
-            SOTN_MAP_ASSETS.map(({ id }) => ({ id, outputs: sotnMapAssetOutputs(id, parsed) }));
+            (builtOnce ??= SOTN_MAP_ASSETS.map(({ id }) => ({ id, outputs: sotnMapAssetOutputs(id, parsed) })));
+        /* room, not a budget: 34 pictures took 11-40 s in loaded checks */
+        const BUILD_TIMEOUT_MS = 120_000;
 
         it('builds every zone and both castles as the core takes them together', () => {
             expect(builtAssetProblems(built())).toEqual([]);
-        });
+        }, BUILD_TIMEOUT_MS);
 
         it("builds each castle's drawing once, by its own asset", () => {
             const castleDrawings = built().flatMap(({ id, outputs }) =>
@@ -307,7 +329,7 @@ describe('Castlevania: Symphony of the Night map & icon extraction', () => {
                 'sotn-inverted-castle:sotn-inverted-castle',
                 'sotn-normal-castle:sotn-normal-castle',
             ]);
-        });
+        }, BUILD_TIMEOUT_MS);
 
         it('fails an id it neither lists nor knows', () => {
             expect(() => sotnMapAssetOutputs('not-a-zone', parsed)).toThrow('unknown Castlevania: SotN zone');

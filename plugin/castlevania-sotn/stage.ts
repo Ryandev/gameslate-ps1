@@ -31,8 +31,31 @@ export interface SotnMergedSpan {
     readonly y1: number;
 }
 
+/**
+ * A room's tile layer as its `LayerDef` gives it (sotn-decomp `game.h`: `{ u16* layout;
+ * TileDefinition* tileDef; LayoutRect rect; u16 zPriority; u16 flags }`), as offsets into its
+ * stage's overlay. The renderer reads the tiles through it (`render.ts`).
+ */
+export interface SotnLayerRef {
+    readonly layoutOff: number;
+    readonly tileDefOff: number;
+    /** the layout's own rect, in cells: a foreground layout may span more than its room */
+    readonly left: number;
+    readonly top: number;
+    readonly right: number;
+    readonly bottom: number;
+    /** `LayoutRect.params`: a background's scroll kind */
+    readonly params: number;
+    readonly zPriority: number;
+    readonly flags: number;
+}
+
 export interface SotnParsedRoom {
     readonly roomIndex: number;
+    /** the `ST/<dir>` overlay the room's header and layers are read from */
+    readonly stageDir: string;
+    readonly fg: SotnLayerRef | null;
+    readonly bg: SotnLayerRef | null;
     readonly left: number;
     readonly top: number;
     readonly right: number;
@@ -62,6 +85,8 @@ export interface SotnRelicPlacement {
 
 export interface SotnParsedZone {
     readonly spec: SotnZoneSpec;
+    /** each `ST/<dir>/<dir>.BIN` the zone's rooms came from, by dir */
+    readonly stageBins: ReadonlyMap<string, Uint8Array>;
     readonly rooms: readonly SotnParsedRoom[];
     readonly exits: readonly SotnZoneExit[];
     readonly relics: readonly SotnRelicPlacement[];
@@ -145,8 +170,31 @@ function readTeleportDestStage(draView: DataView, teleIdx: number, inverted: boo
     return inverted && rawStage < 0x20 ? rawStage | 0x20 : rawStage;
 }
 
+/* `LayerDef` at `off`, or null for a null pointer or a layer with no tiles (`tileDef == 0`) */
+function readLayerRef(view: DataView, ptr: number): SotnLayerRef | null {
+    if (ptr === 0) return null;
+    const off = ptr - SOTN_STAGE_OVERLAY_ADDR;
+    if (off < 0 || off + 16 > view.byteLength) throw new RangeError(`LayerDef 0x${ptr.toString(16)} outside the overlay`);
+    const layout = view.getUint32(off, true);
+    const tileDef = view.getUint32(off + 4, true);
+    if (tileDef === 0 || layout === 0) return null;
+    const rect = view.getUint32(off + 8, true);
+    return {
+        layoutOff: layout - SOTN_STAGE_OVERLAY_ADDR,
+        tileDefOff: tileDef - SOTN_STAGE_OVERLAY_ADDR,
+        left: rect & 0x3f,
+        top: (rect >>> 6) & 0x3f,
+        right: (rect >>> 12) & 0x3f,
+        bottom: (rect >>> 18) & 0x3f,
+        params: rect >>> 24,
+        zPriority: view.getUint16(off + 12, true),
+        flags: view.getUint16(off + 14, true),
+    };
+}
+
 function parseStageBinaryInto(
     spec: SotnZoneSpec,
+    stageDir: string,
     stagePath: string,
     buf: Uint8Array,
     draView: DataView,
@@ -265,13 +313,17 @@ function parseStageBinaryInto(
                 if (collisionOff >= 0 && collisionOff < buf.length) {
                     const basePxX = left * SOTN_CELL_PX;
                     const basePxY = top * SOTN_CELL_PX;
-                    /* Clip to this RoomHeader's own cell span when sharing a larger LayerDef */
-                    const subOffTilesX = Math.max(0, (left - rLeft) * 16);
-                    const subOffTilesY = Math.max(0, (top - rTop) * 16);
-                    const roomTilesW = Math.min(tileW - subOffTilesX, (right - left + 1) * 16);
-                    const roomTilesH = Math.min(tileH - subOffTilesY, (bottom - top + 1) * 16);
+                    /* The layout lies at its own rect, as the game sets `g_Tilemap.left/top`
+                     * from it (`SetRoomForegroundLayer`): read this RoomHeader's cells of it, and
+                     * none where the two don't overlap (the rendered rooms do the same) */
+                    const subOffTilesX = (left - rLeft) * 16;
+                    const subOffTilesY = (top - rTop) * 16;
+                    const roomTilesW = (right - left + 1) * 16;
+                    const roomTilesH = (bottom - top + 1) * 16;
 
                     for (let ty = 0; ty < roomTilesH; ty++) {
+                        const ly = subOffTilesY + ty;
+                        if (ly < 0 || ly >= tileH) continue;
                         let runKind: SotnTileClass = 0;
                         let runStart = 0;
                         const flush = (endTx: number) => {
@@ -289,9 +341,11 @@ function parseStageBinaryInto(
                         };
 
                         for (let tx = 0; tx < roomTilesW; tx++) {
-                            const idxOff =
-                                layoutOff + ((subOffTilesY + ty) * tileW + (subOffTilesX + tx)) * 2;
-                            const tileIdx = view.getUint16(idxOff, true);
+                            const lx = subOffTilesX + tx;
+                            const tileIdx =
+                                lx < 0 || lx >= tileW
+                                    ? 0
+                                    : view.getUint16(layoutOff + (ly * tileW + lx) * 2, true);
                             const colByte =
                                 tileIdx === 0 || collisionOff + tileIdx >= buf.length
                                     ? 0
@@ -332,9 +386,16 @@ function parseStageBinaryInto(
             }
         }
 
+        const rdOff = tileLayersOff + resolvedLayoutId * 8;
+        const fg = fgOff >= 0 ? readLayerRef(view, view.getUint32(rdOff, true)) : null;
+        const bg = fgOff >= 0 ? readLayerRef(view, view.getUint32(rdOff + 4, true)) : null;
+
         seenRoomKeys.add(roomKey);
         roomsOut.push({
             roomIndex: rIdx,
+            stageDir,
+            fg,
+            bg,
             left,
             top,
             right,
@@ -362,6 +423,7 @@ export function parseSotnZone(
     const rooms: SotnParsedRoom[] = [];
     const exits: SotnZoneExit[] = [];
     const relics: SotnRelicPlacement[] = [];
+    const stageBins = new Map<string, Uint8Array>();
 
     for (const dir of dirs) {
         const path = `ST/${dir}/${dir}.BIN`;
@@ -370,14 +432,15 @@ export function parseSotnZone(
             throw new Error(`${path} missing on Castlevania: Symphony of the Night disc`);
         }
         const buf = disc.readRange(entry.lba, entry.size);
-        parseStageBinaryInto(spec, path, buf, draView, seenRoomKeys, rooms, exits, relics);
+        stageBins.set(dir, buf);
+        parseStageBinaryInto(spec, dir, path, buf, draView, seenRoomKeys, rooms, exits, relics);
     }
 
     if (rooms.length === 0) {
         throw new Error(`${spec.id} (${spec.stageDir}): no playable rooms found on disc`);
     }
 
-    return { spec, rooms, exits, relics };
+    return { spec, stageBins, rooms, exits, relics };
 }
 
 export function parseAllSotnZones(

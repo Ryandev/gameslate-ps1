@@ -352,6 +352,8 @@ export function buildSotnZoneMap(
 ): {
     drawing: FloorplanDrawing;
     location: SotnLocationMeta;
+    /** castle pixels to the drawing's: what the zone's rendered picture is framed by */
+    fit: SotnFit;
 } {
     const cxValues: number[] = [];
     const cyValues: number[] = [];
@@ -516,6 +518,7 @@ export function buildSotnZoneMap(
     }
 
     return {
+        fit,
         drawing: { width: VIEW_WIDTH, height: VIEW_WIDTH, layers: drawingLayers },
         location: {
             name: zone.spec.name,

@@ -1,0 +1,307 @@
+import { extent } from '@gameslate/sdk';
+import { VIEW_WIDTH } from '../topdown.js';
+import { SOTN_STAGE_OVERLAY_ADDR } from './addresses.js';
+import type { SotnFit } from './map.js';
+import { SOTN_CELL_PX, SOTN_TILE_PX, type SotnLayerRef, type SotnParsedRoom, type SotnParsedZone } from './stage.js';
+
+/*
+ * A zone's rooms drawn as the game draws them, from the player's disc: each room's background
+ * and foreground tile layers (sotn-decomp `dra/4CE2C.c`, read for the formats only), laid on the
+ * castle's pixel grid so the picture lines up with the zone's floorplan, its pins and the player.
+ *
+ * - The tiles' pixels and colour tables are where the game puts them in video memory: a stage's
+ *   `F_<STAGE>.BIN` fills x 0x200..0x3FF, y 0..0xFF in 32 strips of 32x128 halfwords (the CD
+ *   loader's strip table, `cd.c` `D_800AC998`), its colour tables at y 0xF0..0xFF among them;
+ *   `BIN/F_GAME.BIN` fills the same columns at y 0x100..0x1FF (save rooms' and passages' shared
+ *   tiles) and its 33rd strip the colour tables at x 0, y 0xF0 (`D_800AC958`).
+ * - A tile `t` of a layer is drawn from texture page `gfxPage[t] + 8`, at u = gfxIndex[t] << 4,
+ *   v = gfxIndex[t] & 0xF0, in colour table `clut[t]` (+ 0x100 when the layer's flags carry
+ *   `LAYER_CLUT_ALT`); tile 0 and colour 0x0000 are empty.
+ * - The inverted castle's stages are their own files, their layouts and tile pictures already
+ *   turned over, so they're drawn the same way (RNZ0 room 16 is NZ0 room 16 rotated half a turn).
+ * - A background scrolls slower than the room in play; on the map it's laid from the room's
+ *   corner, repeated to fill the room. Doors, candles and other objects aren't tiles: not drawn.
+ */
+
+const VRAM_W = 1024;
+const VRAM_H = 512;
+const STRIP_BYTES = 0x2000;
+const STRIP_W = 0x20;
+const STRIP_H = 0x80;
+/* `cd.c` `D_800AC998` and `D_800AC958`: the same x for each strip of a 0x40000-byte chunk */
+const STRIP_X = [
+    0x200, 0x220, 0x200, 0x220, 0x240, 0x260, 0x240, 0x260, 0x280, 0x2a0, 0x280, 0x2a0, 0x2c0,
+    0x2e0, 0x2c0, 0x2e0, 0x300, 0x320, 0x300, 0x320, 0x340, 0x360, 0x340, 0x360, 0x380, 0x3a0,
+    0x380, 0x3a0, 0x3c0, 0x3e0, 0x3c0, 0x3e0,
+] as const;
+const STAGE_STRIPS = STRIP_X.length;
+/* F_GAME.BIN: strip 0x1A is loaded a row lower and a row shorter; strip 0x20 is colour tables */
+const GAME_SHORT_STRIP = 0x1a;
+const GAME_CLUT_STRIP = 0x20;
+const GAME_Y = 0x100;
+const CLUT_ROW = 0xf0;
+const STAGE_CLUT_X = 0x200;
+
+const LAYER_SHOW = 0x1;
+const LAYER_TPAGE_ID = 0x60;
+const LAYER_SEMI_TRANS = 0x80;
+const LAYER_TPAGE_ALT = 0x100;
+const LAYER_CLUT_ALT = 0x200;
+const TPAGE_BASE = 8;
+
+/** Halfwords of the PlayStation's video memory, 1024 x 512, as a stage loads it. */
+export type SotnVram = Uint16Array;
+
+function loadRect(vram: SotnVram, src: Uint8Array, at: number, x: number, y: number, w: number, h: number): void {
+    if (at + w * h * 2 > src.length) throw new RangeError(`video memory strip at 0x${at.toString(16)} past the file's end`);
+    for (let r = 0; r < h; r++) {
+        const row = (y + r) * VRAM_W + x;
+        const from = at + r * w * 2;
+        for (let c = 0; c < w; c++) vram[row + c] = (src[from + c * 2] ?? 0) | ((src[from + c * 2 + 1] ?? 0) << 8);
+    }
+}
+
+const stripY = (n: number): number => ((n << 6) & 0x80);
+
+/** Video memory as the game holds it in a stage: `F_GAME.BIN`, then the stage's `F_<STAGE>.BIN`. */
+export function sotnStageVram(stageChr: Uint8Array, gameChr: Uint8Array): SotnVram {
+    if (stageChr.length < STAGE_STRIPS * STRIP_BYTES) throw new RangeError(`stage tiles are ${stageChr.length} bytes, not ${STAGE_STRIPS * STRIP_BYTES}`);
+    if (gameChr.length < (GAME_CLUT_STRIP + 1) * STRIP_BYTES) throw new RangeError(`F_GAME.BIN is ${gameChr.length} bytes, short of its colour tables`);
+    const vram = new Uint16Array(VRAM_W * VRAM_H);
+    STRIP_X.forEach((x, n) => {
+        const at = n * STRIP_BYTES;
+        if (n === GAME_SHORT_STRIP) loadRect(vram, gameChr, at, x, GAME_Y + stripY(n) + 1, STRIP_W, STRIP_H - 1);
+        else loadRect(vram, gameChr, at, x, GAME_Y + stripY(n), STRIP_W, STRIP_H);
+    });
+    loadRect(vram, gameChr, GAME_CLUT_STRIP * STRIP_BYTES, 0, CLUT_ROW, 0x100, 0x10);
+    STRIP_X.forEach((x, n) => loadRect(vram, stageChr, n * STRIP_BYTES, x, stripY(n), STRIP_W, STRIP_H));
+    return vram;
+}
+
+/** A picture of `width` x `height` RGBA pixels. */
+export interface SotnImage {
+    readonly width: number;
+    readonly height: number;
+    readonly pixels: Uint8Array;
+}
+
+/* One tile layer's tables, read from its stage's overlay. */
+interface LayerTables {
+    readonly ref: SotnLayerRef;
+    readonly bin: Uint8Array;
+    readonly view: DataView;
+    readonly page: number;
+    readonly index: number;
+    readonly clut: number;
+    readonly tilesW: number;
+    readonly tilesH: number;
+}
+
+function layerTables(bin: Uint8Array, ref: SotnLayerRef): LayerTables {
+    const view = new DataView(bin.buffer, bin.byteOffset, bin.byteLength);
+    const ptr = (at: number): number => {
+        if (at < 0 || at + 4 > bin.length) throw new RangeError(`tile definition at 0x${at.toString(16)} outside the overlay`);
+        return view.getUint32(at, true) - SOTN_STAGE_OVERLAY_ADDR;
+    };
+    const tilesW = (ref.right - ref.left + 1) * 16;
+    const tilesH = (ref.bottom - ref.top + 1) * 16;
+    if (ref.layoutOff < 0 || ref.layoutOff + tilesW * tilesH * 2 > bin.length) throw new RangeError(`layout at 0x${ref.layoutOff.toString(16)} outside the overlay`);
+    return {
+        ref,
+        bin,
+        view,
+        page: ptr(ref.tileDefOff),
+        index: ptr(ref.tileDefOff + 4),
+        clut: ptr(ref.tileDefOff + 8),
+        tilesW,
+        tilesH,
+    };
+}
+
+function tableByte(t: LayerTables, table: number, tile: number): number {
+    const b = t.bin[table + tile];
+    if (b === undefined) throw new RangeError(`tile ${tile}'s entry past the overlay's end`);
+    return b;
+}
+
+/* PlayStation semi-transparency: the four ways a pixel mixes with what's under it */
+function blend(mode: number, under: number, over: number): number {
+    if (mode === 0) return (under + over) >> 1;
+    if (mode === 1) return Math.min(255, under + over);
+    if (mode === 2) return Math.max(0, under - over);
+    return Math.min(255, under + (over >> 2));
+}
+
+/** Draws one layer's tiles over a room's pixels (`room` cells wide and high, from its corner). */
+function drawLayer(
+    out: Uint8Array,
+    room: SotnParsedRoom,
+    t: LayerTables,
+    vram: SotnVram,
+    repeat: boolean,
+): void {
+    const { flags } = t.ref;
+    if ((flags & LAYER_SHOW) === 0) return;
+    const roomW = (room.right - room.left + 1) * SOTN_CELL_PX;
+    const roomTilesW = roomW / SOTN_TILE_PX;
+    const roomTilesH = ((room.bottom - room.top + 1) * SOTN_CELL_PX) / SOTN_TILE_PX;
+    /* A foreground layout lies at its own rect (the game sets `g_Tilemap.left/top` from it), which
+     * may span more cells than its room, or, in the US disc's two castle entrances' first rooms,
+     * fewer: the room's cells outside it have no tiles (the floorplan reads them alike, stage.ts) */
+    const subX = repeat ? 0 : (room.left - t.ref.left) * 16;
+    const subY = repeat ? 0 : (room.top - t.ref.top) * 16;
+    const clutAlt = (flags & LAYER_CLUT_ALT) !== 0 ? 0x100 : 0;
+    /* 8-bit texture pages: no layer on the US disc has them, so none is drawn as 4-bit by mistake */
+    if ((flags & LAYER_TPAGE_ALT) !== 0) throw new Error(`room ${room.roomIndex}: a layer of 8-bit tiles (flags 0x${flags.toString(16)})`);
+    const semi = (flags & LAYER_SEMI_TRANS) !== 0;
+    const mode = (flags & LAYER_TPAGE_ID) >> 5;
+    for (let ty = 0; ty < roomTilesH; ty++) {
+        for (let tx = 0; tx < roomTilesW; tx++) {
+            const lx = repeat ? tx % t.tilesW : subX + tx;
+            const ly = repeat ? ty % t.tilesH : subY + ty;
+            if (lx < 0 || ly < 0 || lx >= t.tilesW || ly >= t.tilesH) continue;
+            const tile = t.view.getUint16(t.ref.layoutOff + (ly * t.tilesW + lx) * 2, true);
+            if (tile === 0) continue;
+            const tpage = tableByte(t, t.page, tile) + TPAGE_BASE;
+            const gfx = tableByte(t, t.index, tile);
+            const clut = tableByte(t, t.clut, tile) + clutAlt;
+            const pageX = (tpage & 15) * 64;
+            const pageY = (tpage & 16) !== 0 ? 256 : 0;
+            const u0 = (gfx << 4) & 0xff;
+            const v0 = gfx & 0xf0;
+            const clutAt = (CLUT_ROW + ((clut & 0xff) >> 4)) * VRAM_W + ((clut & 0x100) !== 0 ? 0 : STAGE_CLUT_X) + (clut & 15) * 16;
+            for (let py = 0; py < SOTN_TILE_PX; py++) {
+                const vy = pageY + v0 + py;
+                let o = ((ty * SOTN_TILE_PX + py) * roomW + tx * SOTN_TILE_PX) * 4;
+                for (let px = 0; px < SOTN_TILE_PX; px++, o += 4) {
+                    const u = u0 + px;
+                    const word = vram[vy * VRAM_W + pageX + (u >> 2)] ?? 0;
+                    const texel = (word >> ((u & 3) * 4)) & 15;
+                    const colour = vram[clutAt + texel] ?? 0;
+                    if (colour === 0) continue;
+                    const r = (colour & 31) << 3;
+                    const g = ((colour >> 5) & 31) << 3;
+                    const b = ((colour >> 10) & 31) << 3;
+                    if (semi && (colour & 0x8000) !== 0) {
+                        out[o] = blend(mode, out[o] ?? 0, r);
+                        out[o + 1] = blend(mode, out[o + 1] ?? 0, g);
+                        out[o + 2] = blend(mode, out[o + 2] ?? 0, b);
+                    } else {
+                        out[o] = r;
+                        out[o + 1] = g;
+                        out[o + 2] = b;
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * A room as the game draws it, at one pixel a castle pixel: black where no tile is, as the game's
+ * screen is, then its layers from the back (lowest `zPriority`) forward.
+ */
+export function renderSotnRoom(
+    room: SotnParsedRoom,
+    bin: Uint8Array,
+    vram: SotnVram,
+): SotnImage {
+    /* every room on the US disc has a foreground: one without is a misread, not an empty room */
+    if (!room.fg) throw new Error(`room ${room.roomIndex} (${room.stageDir}) has no foreground layer`);
+    const width = (room.right - room.left + 1) * SOTN_CELL_PX;
+    const height = (room.bottom - room.top + 1) * SOTN_CELL_PX;
+    const pixels = new Uint8Array(width * height * 4);
+    for (let i = 3; i < pixels.length; i += 4) pixels[i] = 255;
+    const layers: Array<{ ref: SotnLayerRef; repeat: boolean }> = [];
+    if (room.bg) layers.push({ ref: room.bg, repeat: true });
+    if (room.fg) layers.push({ ref: room.fg, repeat: false });
+    layers.sort((a, b) => a.ref.zPriority - b.ref.zPriority);
+    for (const { ref, repeat } of layers) drawLayer(pixels, room, layerTables(bin, ref), vram, repeat);
+    return { width, height, pixels };
+}
+
+/** The largest side of a zone's picture, in pixels: a phone decodes it whole. */
+export const SOTN_RENDER_MAX_PX = 3072;
+
+/**
+ * The picture's side: one pixel a castle pixel where that fits under `SOTN_RENDER_MAX_PX`, so the
+ * picture is never drawn larger than the game draws it.
+ */
+export function sotnRenderSize(fit: SotnFit): number {
+    return Math.min(SOTN_RENDER_MAX_PX, Math.floor(VIEW_WIDTH / fit.scale));
+}
+
+/**
+ * The zone's picture framed as its floorplan is (`fit`, a `VIEW_WIDTH` square), each room's
+ * castle pixels averaged into the picture's; clear outside the rooms, so the page shows through
+ * (MAP-08).
+ */
+export function renderSotnZone(
+    zone: SotnParsedZone,
+    fit: SotnFit,
+    vramFor: (stageDir: string) => SotnVram,
+): SotnImage {
+    const size = sotnRenderSize(fit);
+    const toPx = size / VIEW_WIDTH;
+    /* at most this many castle pixels fall in one picture pixel: their sums fit 16 bits */
+    const perPx = Math.ceil(1 / (fit.scale * toPx) + 1) ** 2;
+    if (perPx > 0xff) throw new RangeError(`${zone.spec.id}: ${perPx} castle pixels a picture pixel`);
+    const pxX = (cx: number): number => Math.floor((cx * fit.scale + fit.dx) * toPx);
+    const pxY = (cy: number): number => Math.floor((cy * fit.scale + fit.dz) * toPx);
+    /* the sums cover the rooms' box, not the whole square */
+    const xs = extent(zone.rooms.flatMap(r => [pxX(r.left * SOTN_CELL_PX), pxX((r.right + 1) * SOTN_CELL_PX) + 1]), `${zone.spec.id} picture columns`);
+    const ys = extent(zone.rooms.flatMap(r => [pxY(r.top * SOTN_CELL_PX), pxY((r.bottom + 1) * SOTN_CELL_PX) + 1]), `${zone.spec.id} picture rows`);
+    /* the fit frames these rooms: one outside the picture means the fit is wrong, not the room */
+    if (xs.min < 0 || ys.min < 0 || xs.max > size + 1 || ys.max > size + 1)
+        throw new RangeError(`${zone.spec.id}: rooms span picture pixels ${xs.min}..${xs.max} x ${ys.min}..${ys.max}, outside ${size}`);
+    const bx0 = xs.min;
+    const by0 = ys.min;
+    const bw = Math.min(size, xs.max) - bx0;
+    const bh = Math.min(size, ys.max) - by0;
+    const sums = new Uint16Array(bw * bh * 3);
+    const counts = new Uint8Array(bw * bh);
+    for (const room of zone.rooms) {
+        const bin = zone.stageBins.get(room.stageDir);
+        if (!bin) throw new Error(`${zone.spec.id} room ${room.roomIndex}: no ${room.stageDir}.BIN`);
+        const pic = renderSotnRoom(room, bin, vramFor(room.stageDir));
+        const x0 = room.left * SOTN_CELL_PX;
+        const y0 = room.top * SOTN_CELL_PX;
+        const cols = new Int32Array(pic.width);
+        for (let x = 0; x < pic.width; x++) {
+            const ix = pxX(x0 + x);
+            cols[x] = ix - bx0 < bw ? ix - bx0 : -1;
+        }
+        const src = pic.pixels;
+        for (let y = 0; y < pic.height; y++) {
+            const iy = pxY(y0 + y) - by0;
+            if (iy >= bh) continue;
+            const rowAt = iy * bw;
+            for (let x = 0, o = y * pic.width * 4; x < pic.width; x++, o += 4) {
+                const ix = cols[x] ?? -1;
+                if (ix < 0) continue;
+                const k = rowAt + ix;
+                /* two rooms overlapping in the castle would add up past the counts' 8 bits */
+                if ((counts[k] ?? 0) === 0xff) throw new RangeError(`${zone.spec.id}: rooms overlap at picture pixel ${ix + bx0},${iy + by0}`);
+                const s = k * 3;
+                sums[s] = (sums[s] ?? 0) + (src[o] ?? 0);
+                sums[s + 1] = (sums[s + 1] ?? 0) + (src[o + 1] ?? 0);
+                sums[s + 2] = (sums[s + 2] ?? 0) + (src[o + 2] ?? 0);
+                counts[k] = (counts[k] ?? 0) + 1;
+            }
+        }
+    }
+    const pixels = new Uint8Array(size * size * 4);
+    for (let iy = 0; iy < bh; iy++) {
+        for (let ix = 0; ix < bw; ix++) {
+            const k = iy * bw + ix;
+            const n = counts[k] ?? 0;
+            if (n === 0) continue;
+            const o = ((iy + by0) * size + ix + bx0) * 4;
+            pixels[o] = Math.round((sums[k * 3] ?? 0) / n);
+            pixels[o + 1] = Math.round((sums[k * 3 + 1] ?? 0) / n);
+            pixels[o + 2] = Math.round((sums[k * 3 + 2] ?? 0) / n);
+            pixels[o + 3] = 255;
+        }
+    }
+    return { width: size, height: size, pixels };
+}

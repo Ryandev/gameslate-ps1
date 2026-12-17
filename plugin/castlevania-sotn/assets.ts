@@ -17,6 +17,7 @@ import {
     type SotnCastleOverview,
 } from './map.js';
 import { SOTN_ZONES } from './places.js';
+import { renderSotnZone, sotnStageVram, type SotnVram } from './render.js';
 import {
     parseAllSotnZones,
     parseSotnCastleBlueprint,
@@ -32,6 +33,8 @@ interface CachedSotnDisc {
     readonly file: InputFile;
     readonly disc: PsxDisc;
     readonly draBytes: Uint8Array;
+    /** the video memory a stage's tiles are drawn from, read from the disc each time */
+    readonly vramFor: (stageDir: string) => SotnVram;
     readonly zones: ReadonlyMap<string, SotnParsedZone>;
     readonly normalBlueprint: readonly SotnCastleBlueprintCell[];
     readonly invertedBlueprint: readonly SotnCastleBlueprintCell[];
@@ -50,6 +53,9 @@ function readRequiredFile(disc: PsxDisc, path: string): Uint8Array {
 function openCachedSotn(file: InputFile, disc: PsxDisc): CachedSotnDisc {
     const draBytes = readRequiredFile(disc, 'DRA.BIN');
     const fmapBytes = readRequiredFile(disc, 'F_MAP.BIN');
+    const gameChr = readRequiredFile(disc, 'BIN/F_GAME.BIN');
+    const vramFor = (dir: string): SotnVram =>
+        sotnStageVram(readRequiredFile(disc, `ST/${dir}/F_${dir}.BIN`), gameChr);
     const zones = parseAllSotnZones(disc, draBytes);
     const normalRelics: SotnRelicPlacement[] = [];
     const invertedRelics: SotnRelicPlacement[] = [];
@@ -78,6 +84,7 @@ function openCachedSotn(file: InputFile, disc: PsxDisc): CachedSotnDisc {
         file,
         disc,
         draBytes,
+        vramFor,
         zones,
         normalBlueprint,
         invertedBlueprint,
@@ -156,7 +163,7 @@ export const SOTN_MAP_ASSETS: readonly { id: string; label: string }[] = [
 ];
 
 /** What the disc's parsed stages give the map assets. */
-export type SotnParsedMaps = Pick<CachedSotnDisc, 'zones' | 'normalOverview' | 'invertedOverview'>;
+export type SotnParsedMaps = Pick<CachedSotnDisc, 'zones' | 'normalOverview' | 'invertedOverview' | 'vramFor'>;
 
 /** One map asset's outputs (`SOTN_MAP_ASSETS`), from the disc's parsed stages. */
 export function sotnMapAssetOutputs(id: string, parsed: SotnParsedMaps): AssetOutput[] {
@@ -167,7 +174,7 @@ export function sotnMapAssetOutputs(id: string, parsed: SotnParsedMaps): AssetOu
     const parsedZone = parsed.zones.get(zoneSpec.id);
     if (!parsedZone) throw new Error(`unparsed Castlevania: SotN zone "${id}"`);
     const overview = zoneSpec.inverted ? parsed.invertedOverview : parsed.normalOverview;
-    return sotnZoneOutputs(parsedZone, overview);
+    return sotnZoneOutputs(parsedZone, overview, parsed.vramFor);
 }
 
 /** A castle's whole-castle drawing, built once in its own asset for every zone's castle layer. */
@@ -175,14 +182,32 @@ export function sotnCastleOutputs(overview: SotnCastleOverview): AssetOutput[] {
     return [{ kind: 'floorplan', id: overview.id, drawing: overview.drawing }];
 }
 
+/* a picture drawn from tiles: lossy WebP keeps a zone's picture small on a phone */
+const RENDER_ENCODING = { format: 'webp', quality: 90 } as const;
+
 /**
- * A zone's map. Its castle layer draws the whole-castle drawing its castle's own asset builds
- * (`sotnCastleOutputs`): the core writes the zone once that drawing is written (MAP-21, sdk 0.7.3).
+ * A zone's map: its floorplan, its place, and its rooms drawn as the game draws them, which the
+ * map shows in place of the floorplan when the player picks the picture. Its castle layer draws
+ * the whole-castle drawing its castle's own asset builds (`sotnCastleOutputs`): the core writes
+ * the zone once that drawing is written (MAP-21, sdk 0.7.3).
  */
-export function sotnZoneOutputs(zone: SotnParsedZone, overview: SotnCastleOverview): AssetOutput[] {
-    const { drawing, location } = buildSotnZoneMap(zone, overview);
+export function sotnZoneOutputs(
+    zone: SotnParsedZone,
+    overview: SotnCastleOverview,
+    vramFor: (stageDir: string) => SotnVram,
+): AssetOutput[] {
+    const { drawing, location, fit } = buildSotnZoneMap(zone, overview);
+    const vrams = new Map<string, SotnVram>();
+    const picture = renderSotnZone(zone, fit, dir => {
+        const known = vrams.get(dir);
+        if (known) return known;
+        const vram = vramFor(dir);
+        vrams.set(dir, vram);
+        return vram;
+    });
     return [
         { kind: 'floorplan', id: zone.spec.id, drawing },
         { kind: 'location', id: zone.spec.id, location },
+        { kind: 'image', id: zone.spec.id, purpose: 'map', encoding: RENDER_ENCODING, ...picture },
     ];
 }
