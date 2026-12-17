@@ -46,7 +46,10 @@ describe('SOTN-06: the percentage as the game shows it', () => {
             flags: {},
             counters: { [SOTN_MAP_COVERAGE_COUNTER.id]: roomsToTenthsOfPercent(rooms) },
         };
-        return getCounterView(SOTN_MAP_COVERAGE_COUNTER, state)?.text;
+        /* the counter the pack ships, not the constant it was built from */
+        const counter = sotnPack.catalogue.counters.find(c => c.id === SOTN_MAP_COVERAGE_COUNTER.id);
+        if (!counter) throw new Error('no coverage counter in the catalogue');
+        return getCounterView(counter, state)?.text;
     };
 
     /* truncated to tenths as the file screen does: 30 rooms are 3.18%, shown 3.1%, not 3.2% */

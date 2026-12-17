@@ -23,7 +23,7 @@ import {
     type SotnParsedZone,
 } from './stage.js';
 
-/* a hand-made Castle Entrance: two rooms (one a Save Room), an exit and Cube of Zoe */
+/* a hand-made Castle Entrance: two rooms (one a Save Room), a passage out, an exit and Cube of Zoe */
 function handZone(): SotnParsedZone {
     const zoneSpec = SOTN_ZONES[1];
     if (!zoneSpec) throw new Error('missing zone spec');
@@ -56,6 +56,21 @@ function handZone(): SotnParsedZone {
                 isHiddenRoom: false,
                 isWarpRoom: false,
                 solidSpans: [{ x0: 1536, y0: 9952, x1: 1792, y1: 9984 }],
+                platformSpans: [],
+                waterSpans: [],
+                hazardSpans: [],
+            },
+            {
+                roomIndex: 2,
+                left: 7,
+                top: 38,
+                right: 7,
+                bottom: 38,
+                isSaveRoom: false,
+                isTransitionRoom: true,
+                isHiddenRoom: false,
+                isWarpRoom: false,
+                solidSpans: [],
                 platformSpans: [],
                 waterSpans: [],
                 hazardSpans: [],
@@ -283,7 +298,8 @@ describe('Castlevania: Symphony of the Night map & icon extraction', () => {
             flags: {},
             ...(map ? { flagSets: { castleMap: map } } : {}),
         });
-        /* as the core's map draws a cell (packages/web/src/mapCells.ts) */
+        /* a copy of the core's cellViewFor (packages/web/src/mapCells.ts, sdk 0.7.0), which the sdk
+         * doesn't export: the plugin's conditions, under the rule the map draws them by */
         const cellView = (layer: MapLayer, state: GameState, level: SpoilerLevel, cell: string): SpoilerView => {
             const when = layer.exploredWhen?.[cell];
             if (!when || level === 'all') return 'shown';
@@ -302,8 +318,27 @@ describe('Castlevania: Symphony of the Night map & icon extraction', () => {
             const drawing = buildSotnZoneMap(handZone()).drawing;
             for (const layer of drawing.layers) expect(layer.cells).toHaveLength(layer.paths.length);
             expect(new Set(drawing.layers.flatMap(l => l.cells ?? []))).toEqual(
-                new Set([room0, `${handZone().spec.id}-r1`]),
+                new Set([room0, `${handZone().spec.id}-r1`, `${handZone().spec.id}-r2`]),
             );
+        });
+
+        it('draws a passage between stages always: the game never marks it entered', () => {
+            const passage = `${handZone().spec.id}-r2`;
+            expect(zoneLayer().exploredWhen).not.toHaveProperty(passage);
+            expect(SPOILER_LEVELS.map(level => cellView(zoneLayer(), stateWith(castleMap()), level, passage))).toEqual([
+                'shown',
+                'shown',
+                'shown',
+            ]);
+        });
+
+        it('draws the prologue and the nightmare always: they are off the castle map', () => {
+            for (const id of ['prologue-bloodlines', 'nightmare']) {
+                const spec = SOTN_ZONES.find(z => z.id === id);
+                if (!spec) throw new Error(`no zone ${id}`);
+                const layer = buildSotnZoneMap({ ...handZone(), spec }).location.map?.layers[0];
+                expect(layer?.exploredWhen, id).toEqual({});
+            }
         });
 
         it.each<[string, GameState, SpoilerView[]]>([

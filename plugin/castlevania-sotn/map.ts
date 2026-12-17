@@ -278,6 +278,10 @@ export function buildSotnCastleOverview(
 export const castleCellId = (cell: SotnCell): string =>
     `${cell.inverted ? 'i' : 'n'}${cell.tileX}_${cell.tileY}`;
 
+/** Whether the zone is drawn on the game's castle map: the prologue and the nightmare aren't. */
+const onCastleMap = (zone: SotnParsedZone): boolean =>
+    zone.spec.id !== 'prologue-bloodlines' && zone.spec.id !== 'nightmare';
+
 /** A zone room's id in its drawing: the room is drawn once the player has entered any of its cells. */
 const roomCellId = (zone: SotnParsedZone, room: SotnParsedRoom): string =>
     `${zone.spec.id}-r${room.roomIndex}`;
@@ -385,9 +389,13 @@ export function buildSotnZoneMap(
         const box = castleRectPath(fit, x0, y0, x1, y1);
         const cellId = roomCellId(zone, room);
         roomOutlines.add(cellId, box);
-        /* a passage between stages isn't on the game's map (no cell of it is counted): always drawn */
-        if (!room.isTransitionRoom)
-            exploredWhen[cellId] = { any: roomCells([room], zone.spec.inverted).map(cellEntered) };
+        /* a passage between stages, and a stage off the castle map (the prologue, the
+         * nightmare), isn't on the game's map, so nothing would ever show it: always drawn */
+        if (!room.isTransitionRoom && onCastleMap(zone)) {
+            const cells = roomCells([room], zone.spec.inverted);
+            if (cells.length === 0) throw new RangeError(`${cellId} covers no cell`);
+            exploredWhen[cellId] = { any: cells.map(cellEntered) };
+        }
 
         if (room.isSaveRoom) {
             saveRooms.add(cellId, box);
@@ -494,8 +502,7 @@ export function buildSotnZoneMap(
         },
     ];
 
-    const usesOverview =
-        overview !== undefined && zone.spec.id !== 'prologue-bloodlines' && zone.spec.id !== 'nightmare';
+    const usesOverview = overview !== undefined && onCastleMap(zone);
     if (overview && usesOverview) {
         mapLayers.push({
             id: `${zone.spec.id}-castle`,

@@ -8,6 +8,7 @@ import {
     SOTN_DRA_EQUIP_DEFS_OFF,
     SOTN_DRA_EQUIP_STRIDE,
     SOTN_DRA_LOAD_ADDR,
+    SOTN_BODY_ITEM_COUNT,
     SOTN_HAND_ITEM_COUNT,
 } from './addresses.js';
 import { readSotnEnemyDefs, sotnActorNotes, type SotnEnemyDef } from './enemies.js';
@@ -103,9 +104,34 @@ describe('SOTN-16: enemy facts from the game\'s own enemy table', () => {
         expect(byName(readSotnEnemyDefs(dra), 'Test Knight')?.drops?.map(d => d.item)).toEqual(expected);
     });
 
-    it('skips unnamed rows and the ids below the first enemy, as the live read does', () => {
-        const defs = readSotnEnemyDefs(handDra([{ id: 3, name: 'Not An Enemy' }, { id: 6, name: 'First' }]));
-        expect(defs.map(d => d.name)).toEqual(['First']);
+    it('throws on a read that went astray, rather than drawing it as a plausible card', () => {
+        /* a negative HP: not shown as 0 */
+        expect(() => readSotnEnemyDefs(handDra([{ id: 8, name: 'Sunk', hp: -1 }]))).toThrow(/-1 HP/);
+        /* equipment with no name */
+        expect(() => readSotnEnemyDefs(handDra([{ id: 8, name: 'Thief', rare: 0x80 + 9 }], { 9: '' }))).toThrow(
+            /has no name/,
+        );
+        /* an accessory id past the table, at the edge and inside it */
+        const lastAccessory = 0x80 + SOTN_HAND_ITEM_COUNT + SOTN_BODY_ITEM_COUNT - 1;
+        const edge = handDra([{ id: 8, name: 'Edge', rare: lastAccessory }], {}, { [SOTN_BODY_ITEM_COUNT - 1]: 'Last Ring' });
+        expect(byName(readSotnEnemyDefs(edge), 'Edge')?.drops).toEqual([{ item: 'Last Ring' }]);
+        expect(() => readSotnEnemyDefs(handDra([{ id: 8, name: 'Past', rare: lastAccessory + 1 }]))).toThrow(
+            /past the accessory table/,
+        );
+        /* a name the actor key keeps nothing of */
+        expect(() => sotnActorNotes(readSotnEnemyDefs(handDra([{ id: 8, name: '!!' }])))).toThrow(/no key/);
+    });
+
+    it('skips unnamed rows, unused ones and the ids below the first enemy, as the live read does', () => {
+        const dra = handDra([{ id: 3, name: 'Not An Enemy' }, { id: 6, name: 'First' }, { id: 9, name: 'Unused' }]);
+        /* an unused row: no name pointer at all */
+        new DataView(dra.buffer).setUint32(SOTN_DRA_ENEMY_DEFS_OFF + 9 * SOTN_DRA_ENEMY_STRIDE, 0, true);
+        expect(readSotnEnemyDefs(dra).map(d => d.name)).toEqual(['First']);
+    });
+
+    it('lists a drop once when the rare and the uncommon are the same item', () => {
+        const dra = handDra([{ id: 50, name: 'Twice', rare: 0x80 + 5, uncommon: 0x80 + 5 }], { 5: 'Test Sword' });
+        expect(byName(readSotnEnemyDefs(dra), 'Twice')?.drops).toEqual([{ item: 'Test Sword' }]);
     });
 
     it('throws on a name pointer outside DRA.BIN and on a short file, rather than naming nothing', () => {
@@ -120,9 +146,9 @@ describe('SOTN-16: enemy facts from the game\'s own enemy table', () => {
             readSotnEnemyDefs(
                 handDra([
                     { id: 10, name: "Spittle Bone", hp: 18, weak: 0x1000 },
-                    { id: 11, name: 'Twin Knight', hp: 40, weak: 0x8000 },
+                    { id: 11, name: 'Twin Knight', hp: 40, weak: 0x8000, strong: 0x40, rare: 0x80 + 5 },
                     { id: 12, name: 'Twin Knight', hp: 60, weak: 0x8000 },
-                ]),
+                ], { 5: 'Test Sword' }),
             ),
         );
         expect(ActorNotesFileSchema.safeParse(notes).success).toBe(true);
@@ -131,5 +157,8 @@ describe('SOTN-16: enemy facts from the game\'s own enemy table', () => {
         /* two rows, two HPs: no HP rather than one row's; the weakness both give stays */
         expect(notes.actors.twin_knight).not.toHaveProperty('hp');
         expect(notes.actors.twin_knight?.weakTo).toEqual(['Fire']);
+        /* a fact only one row gives isn't agreed: no row's resistance or drop on the other's card */
+        expect(notes.actors.twin_knight).not.toHaveProperty('resists');
+        expect(notes.actors.twin_knight).not.toHaveProperty('drops');
     });
 });

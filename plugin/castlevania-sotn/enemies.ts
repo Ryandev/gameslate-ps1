@@ -27,6 +27,7 @@ const ENEMY_DEF_COUNT = 400;
 /* ids below this aren't enemies: the live read names them "Enemy" too (`source.ts`) */
 const FIRST_ENEMY_ID = 6;
 const NAME_BYTES = 24;
+const UNUSED_ROW = 0;
 
 const DEF = {
     name: 0x00,
@@ -100,15 +101,25 @@ function equipName(dra: Uint8Array, equipId: number): string {
               };
     if (table.index >= SOTN_BODY_ITEM_COUNT && equipId >= SOTN_HAND_ITEM_COUNT)
         throw new RangeError(`drop equipment id ${equipId} past the accessory table`);
-    return nameAt(dra, view(dra).getUint32(table.off + table.index * table.stride, true));
+    const name = nameAt(dra, view(dra).getUint32(table.off + table.index * table.stride, true));
+    /* equipment always has a name: none means the read went astray */
+    if (name.length === 0) throw new RangeError(`drop equipment id ${equipId} has no name`);
+    return name;
 }
 
 function drops(dra: Uint8Array, ids: readonly number[]): ActorFacts['drops'] {
     const names = ids
         .filter(id => id >= EQUIP_DROP_BASE)
-        .map(id => equipName(dra, id - EQUIP_DROP_BASE))
-        .filter(name => name.length > 0);
-    return names.length > 0 ? names.map(item => ({ item })) : undefined;
+        .map(id => equipName(dra, id - EQUIP_DROP_BASE));
+    /* a rare drop that is also the uncommon one is one item */
+    const unique = names.filter((name, i) => names.indexOf(name) === i);
+    return unique.length > 0 ? unique.map(item => ({ item })) : undefined;
+}
+
+/* a negative HP is no enemy's: a wrong offset, not a value to show as 0 */
+function hitPoints(id: number, hp: number): number {
+    if (hp < 0) throw new RangeError(`g_EnemyDefs[${id}] has ${hp} HP`);
+    return hp;
 }
 
 /** Every named enemy of `g_EnemyDefs`, with what the table says of it. */
@@ -119,12 +130,15 @@ export function readSotnEnemyDefs(dra: Uint8Array): SotnEnemyDef[] {
     const defs: SotnEnemyDef[] = [];
     for (let id = FIRST_ENEMY_ID; id < ENEMY_DEF_COUNT; id++) {
         const at = SOTN_DRA_ENEMY_DEFS_OFF + id * SOTN_DRA_ENEMY_STRIDE;
-        const name = nameAt(dra, v.getUint32(at + DEF.name, true));
+        const pointer = v.getUint32(at + DEF.name, true);
+        /* an unused row names nothing; any other pointer outside the file still throws */
+        if (pointer === UNUSED_ROW) continue;
+        const name = nameAt(dra, pointer);
         if (name.length === 0) continue;
         const u16 = (field: number) => v.getUint16(at + field, true);
         const s16 = (field: number) => v.getInt16(at + field, true);
         const facts: ActorFacts = {
-            hp: Math.max(0, s16(DEF.hitPoints)),
+            hp: hitPoints(id, s16(DEF.hitPoints)),
             stats: [
                 { label: 'Level', value: String(u16(DEF.level)) },
                 { label: 'Attack', value: String(s16(DEF.attack)) },
@@ -162,7 +176,8 @@ export function sotnActorNotes(defs: readonly SotnEnemyDef[]): ActorNotesFile {
     const byKey = new Map<string, ActorFacts[]>();
     for (const def of defs) {
         const key = actorLabelToSlug(def.name);
-        if (key.length === 0) continue;
+        /* a name of only characters the key drops is a decode gone wrong */
+        if (key.length === 0) throw new RangeError(`g_EnemyDefs[${def.id}] "${def.name}" has no key`);
         byKey.set(key, [...(byKey.get(key) ?? []), def.facts]);
     }
     const actors: Record<string, ActorFacts> = {};
