@@ -66,3 +66,10 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   resists, is immune to and absorbs, and the equipment it drops; built on the player's PC, never
   committed. A name several rows share keeps only the facts they agree on (sdk 0.7.0, MAP-20).
   _(the coordinator, 2026-12-17)_
+- **SOTN-17** Each zone's map layer has a picture of its rooms as the game draws their tiles, built
+  on the player's PC from their disc and never committed: each room's foreground and background
+  layouts from its stage, its tiles and colour tables where the CD loader puts them in video
+  memory (the stage's own, and `F_GAME.BIN`'s shared ones), framed as the zone's floorplan so
+  pins and the player line up. A room's layout lies at its own cells, on the picture and the line
+  plan alike. A layer or file the drawing can't read fails the asset. _(the lead, 2026-12-17: "Can
+  we have the map actually rendered", the maintainer's ask)_
