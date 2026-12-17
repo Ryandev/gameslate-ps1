@@ -11,7 +11,14 @@ import {
 } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
 import { SOTN_US_BUILD } from './addresses.js';
-import { sotnCastleOutputs, sotnExtractor, sotnZoneOutputs } from './assets.js';
+import {
+    SOTN_MAP_ASSETS,
+    sotnCastleOutputs,
+    sotnExtractor,
+    sotnMapAssetOutputs,
+    sotnZoneOutputs,
+    type SotnParsedMaps,
+} from './assets.js';
 import { buildSotnCastleOverview, buildSotnZoneMap, sotnCastlePxToWorld, sotnPxAt } from './map.js';
 import { SOTN_ZONES } from './places.js';
 import {
@@ -277,6 +284,34 @@ describe('Castlevania: Symphony of the Night map & icon extraction', () => {
         if (!prologue) throw new Error('no prologue zone');
         const prologueOutputs = sotnZoneOutputs({ ...handZone(), spec: prologue }, overview);
         expect(builtAssetProblems([{ id: prologue.id, outputs: prologueOutputs }])).toEqual([]);
+    });
+
+    describe('SOTN-13: the listed map assets, built from hand-made stages', () => {
+        const parsed: SotnParsedMaps = {
+            zones: new Map(SOTN_ZONES.map(spec => [spec.id, { ...handZone(), spec }])),
+            normalOverview: buildSotnCastleOverview(twoCells, false),
+            invertedOverview: buildSotnCastleOverview(twoCells, true),
+        };
+        const built = (): AssetBuild[] =>
+            SOTN_MAP_ASSETS.map(({ id }) => ({ id, outputs: sotnMapAssetOutputs(id, parsed) }));
+
+        it('builds every zone and both castles as the core takes them together', () => {
+            expect(builtAssetProblems(built())).toEqual([]);
+        });
+
+        it("builds each castle's drawing once, by its own asset", () => {
+            const castleDrawings = built().flatMap(({ id, outputs }) =>
+                outputs.flatMap(o => (o.kind === 'floorplan' && o.id.endsWith('-castle') ? [`${id}:${o.id}`] : [])),
+            );
+            expect(castleDrawings.sort()).toEqual([
+                'sotn-inverted-castle:sotn-inverted-castle',
+                'sotn-normal-castle:sotn-normal-castle',
+            ]);
+        });
+
+        it('fails an id it neither lists nor knows', () => {
+            expect(() => sotnMapAssetOutputs('not-a-zone', parsed)).toThrow('unknown Castlevania: SotN zone');
+        });
     });
 
     describe('SOTN-15: a zone draws only the rooms the game has marked entered, below level 3', () => {

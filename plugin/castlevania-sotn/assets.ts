@@ -111,9 +111,7 @@ export function sotnExtractor(): AssetExtractor {
                     assets: [
                         { id: ICONS_ASSET_ID, label: 'Relic, sub-weapon, and heirloom equipment icons' },
                         { id: ENEMIES_ASSET_ID, label: "Enemies' HP, elements and drops" },
-                        { id: SOTN_NORMAL_OVERVIEW_ID, label: 'Whole castle map' },
-                        { id: SOTN_INVERTED_OVERVIEW_ID, label: 'Whole inverted castle map' },
-                        ...SOTN_ZONES.map(z => ({ id: z.id, label: `${z.name} architectural map` })),
+                        ...SOTN_MAP_ASSETS,
                     ],
                     notes: [],
                 };
@@ -145,16 +143,31 @@ export function sotnExtractor(): AssetExtractor {
                 const notes = sotnActorNotes(readSotnEnemyDefs(parsed.draBytes));
                 return [{ kind: 'notes', id: ENEMIES_ASSET_ID, json: JSON.stringify(notes) }];
             }
-            if (id === SOTN_NORMAL_OVERVIEW_ID) return sotnCastleOutputs(parsed.normalOverview);
-            if (id === SOTN_INVERTED_OVERVIEW_ID) return sotnCastleOutputs(parsed.invertedOverview);
-            const zoneSpec = SOTN_ZONES.find(z => z.id === id);
-            if (!zoneSpec) throw new Error(`unknown Castlevania: SotN zone "${id}"`);
-            const parsedZone = parsed.zones.get(zoneSpec.id);
-            if (!parsedZone) throw new Error(`unparsed Castlevania: SotN zone "${id}"`);
-            const overview = zoneSpec.inverted ? parsed.invertedOverview : parsed.normalOverview;
-            return sotnZoneOutputs(parsedZone, overview);
+            return sotnMapAssetOutputs(id, parsed);
         },
     };
+}
+
+/** The map assets the extractor lists: each castle's whole-castle drawing, then each zone. */
+export const SOTN_MAP_ASSETS: readonly { id: string; label: string }[] = [
+    { id: SOTN_NORMAL_OVERVIEW_ID, label: 'Whole castle map' },
+    { id: SOTN_INVERTED_OVERVIEW_ID, label: 'Whole inverted castle map' },
+    ...SOTN_ZONES.map(z => ({ id: z.id, label: `${z.name} architectural map` })),
+];
+
+/** What the disc's parsed stages give the map assets. */
+export type SotnParsedMaps = Pick<CachedSotnDisc, 'zones' | 'normalOverview' | 'invertedOverview'>;
+
+/** One map asset's outputs (`SOTN_MAP_ASSETS`), from the disc's parsed stages. */
+export function sotnMapAssetOutputs(id: string, parsed: SotnParsedMaps): AssetOutput[] {
+    if (id === SOTN_NORMAL_OVERVIEW_ID) return sotnCastleOutputs(parsed.normalOverview);
+    if (id === SOTN_INVERTED_OVERVIEW_ID) return sotnCastleOutputs(parsed.invertedOverview);
+    const zoneSpec = SOTN_ZONES.find(z => z.id === id);
+    if (!zoneSpec) throw new Error(`unknown Castlevania: SotN zone "${id}"`);
+    const parsedZone = parsed.zones.get(zoneSpec.id);
+    if (!parsedZone) throw new Error(`unparsed Castlevania: SotN zone "${id}"`);
+    const overview = zoneSpec.inverted ? parsed.invertedOverview : parsed.normalOverview;
+    return sotnZoneOutputs(parsedZone, overview);
 }
 
 /** A castle's whole-castle drawing, built once in its own asset for every zone's castle layer. */
