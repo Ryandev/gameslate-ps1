@@ -94,6 +94,9 @@ describe('Vagrant Story North-up walkmesh floorplan & heading math', () => {
         );
     });
 
+    /* reads the whole disc and builds 30 assets, synchronously: 5.8 s in a loaded full check
+     * (2026-12-17), past vitest's 5 s. Room, not a budget (testing.md, "Time under load") */
+    const VS_EXTRACT_TIMEOUT_MS = 60_000;
     const vsPath = process.env.VS_ROM;
     it.runIf(Boolean(vsPath))(
         'extracts all 29 Lea Monde area maps from retail Vagrant Story (SLUS-01040.130240e8)',
@@ -137,5 +140,6 @@ describe('Vagrant Story North-up walkmesh floorplan & heading math', () => {
             ).toBe(true);
             expect(VS_US_BUILD).toBe('SLUS-01040.130240e8');
         },
+        VS_EXTRACT_TIMEOUT_MS,
     );
 });
