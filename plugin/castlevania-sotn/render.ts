@@ -92,7 +92,9 @@ export function sotnChrVram(chr: Uint8Array): SotnVram {
 
 /** The halfword at (`x`, `y`) of video memory. */
 export function sotnVramWord(vram: SotnVram, x: number, y: number): number {
-    return vram[y * VRAM_W + x] ?? 0;
+    const word = x >= 0 && x < VRAM_W && y >= 0 && y < VRAM_H ? vram[y * VRAM_W + x] : undefined;
+    if (word === undefined) throw new RangeError(`(0x${x.toString(16)}, 0x${y.toString(16)}) is outside video memory`);
+    return word;
 }
 
 /** A picture of `width` x `height` RGBA pixels. */

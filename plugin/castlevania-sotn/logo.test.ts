@@ -66,6 +66,18 @@ describe('the title logo (header theme.logo, SOTN-35)', () => {
         expect(rgbaAt(logo, 0, 3)).toEqual([0, 0, 0, 0]);
     });
 
+    it("clears by the colour 0x0000, not by index 0", () => {
+        const file = titleFile();
+        setColour(file, 0, RED);
+        /* index 4 is left 0x0000 */
+        setTexel(file, LOGO_STRIP, 12, 5, 4);
+        const logo = readSotnTitleLogo(file);
+        /* index 0 is now drawn, so the cut is the four pages whole */
+        expect([logo.width, logo.height]).toEqual([DRAWN_W, DRAWN_H]);
+        expect(rgbaAt(logo, 0, 0)).toEqual([255, 0, 0, 255]);
+        expect(rgbaAt(logo, 12, 5)).toEqual([0, 0, 0, 0]);
+    });
+
     it("reads all four pages and every row the title draws, and no row past them", () => {
         const file = titleFile();
         setTexel(file, LAST_LOWER_STRIP, 2 * STRIP_W - 1, DRAWN_H - 1 - STRIP_H, 1);
