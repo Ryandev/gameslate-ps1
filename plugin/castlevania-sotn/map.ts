@@ -407,7 +407,7 @@ function unexploredRoomPin(
 
 /*
  * The zone's castle cells as areas the map never draws (sdk `cellAreas`): the Local map draws a
- * room whole, but the game counts its rooms cell by cell, so "Rooms left" and a Rooms row mark
+ * room whole, but the game counts its rooms cell by cell, so "Areas not explored" and a Rooms row mark
  * the very cell, under the id the whole map gives it (SOTN-34, MAP-29). A zone off the castle
  * map counts no cells.
  */

@@ -188,7 +188,7 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   _(the same; per chapter as The Wind Waker's are, the lead's brief)_
 - **SOTN-34** Each Rooms row (SOTN-22) is its castle cell on the map (the core's MAP-29, MAP-30,
   ITEMS-45): the whole map tags the cell, and each zone's Local map names each castle cell its
-  rooms cover in a layer it doesn't draw, so Map Options' "Rooms left" marks the very cells not
+  rooms cover in a layer it doesn't draw, so Map Options' "Areas not explored" marks the very cells not
   yet entered on both maps, a row opens the map on its cell and a zone's heading on its cells
   left. A zone off the castle map (the prologue, the nightmare) names none: the game counts none
   of its rooms. All 945 cells a castle's map draws are marked, though the first castle counts

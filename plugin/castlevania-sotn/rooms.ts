@@ -66,7 +66,7 @@ function castleRooms(
         return {
             id: castleCellId(here),
             name: sotnRoomName(cell.tileX, cell.tileY),
-            /* the cell on both maps: its row opens the map on it, and "Rooms left" veils it (SOTN-34) */
+            /* the cell on both maps: its row opens the map on it, and "Areas not explored" veils it (SOTN-34) */
             mapCell: castleCellId(here),
             locationId: at.zone.spec.id,
             locationName: at.zone.spec.name,
