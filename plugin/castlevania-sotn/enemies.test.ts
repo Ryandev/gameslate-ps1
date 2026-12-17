@@ -10,8 +10,17 @@ import {
     SOTN_DRA_LOAD_ADDR,
     SOTN_BODY_ITEM_COUNT,
     SOTN_HAND_ITEM_COUNT,
+    SOTN_ENEMY_LIST_ENTRIES,
+    SOTN_LIB_ENEMY_LIST_OFF,
 } from './addresses.js';
-import { readSotnEnemyDefs, sotnActorNotes, type SotnEnemyDef } from './enemies.js';
+import {
+    enemyListEntered,
+    enemyListKey,
+    readSotnEnemyDefs,
+    readSotnEnemyList,
+    sotnActorNotes,
+    type SotnEnemyDef,
+} from './enemies.js';
 
 /*
  * A hand-made DRA.BIN: made-up enemies and items in the layout `EnemyDef` gives (sotn-decomp
@@ -119,7 +128,7 @@ describe('SOTN-16: enemy facts from the game\'s own enemy table', () => {
             /past the accessory table/,
         );
         /* a name the actor key keeps nothing of */
-        expect(() => sotnActorNotes(readSotnEnemyDefs(handDra([{ id: 8, name: '!!' }])))).toThrow(/no key/);
+        expect(() => sotnActorNotes(readSotnEnemyDefs(handDra([{ id: 8, name: '!!' }])), listOf(8))).toThrow(/no key/);
     });
 
     it('skips unnamed rows, unused ones and the ids below the first enemy, as the live read does', () => {
@@ -150,9 +159,12 @@ describe('SOTN-16: enemy facts from the game\'s own enemy table', () => {
                     { id: 12, name: 'Twin Knight', hp: 60, weak: 0x8000 },
                 ], { 5: 'Test Sword' }),
             ),
+            listOf(10),
         );
         expect(ActorNotesFileSchema.safeParse(notes).success).toBe(true);
-        expect(Object.keys(notes.actors).sort()).toEqual([actorLabelToSlug('Spittle Bone'), 'twin_knight'].sort());
+        /* the name-keyed cards, the live dots' (the list's entries carry a name) */
+        const nameKeyed = Object.entries(notes.actors).filter(([, a]) => a.name === undefined);
+        expect(nameKeyed.map(([k]) => k).sort()).toEqual([actorLabelToSlug('Spittle Bone'), 'twin_knight'].sort());
         expect(notes.actors.spittle_bone?.hp).toBe(18);
         /* two rows, two HPs: no HP rather than one row's; the weakness both give stays */
         expect(notes.actors.twin_knight).not.toHaveProperty('hp');
@@ -160,5 +172,77 @@ describe('SOTN-16: enemy facts from the game\'s own enemy table', () => {
         /* a fact only one row gives isn't agreed: no row's resistance or drop on the other's card */
         expect(notes.actors.twin_knight).not.toHaveProperty('resists');
         expect(notes.actors.twin_knight).not.toHaveProperty('drops');
+    });
+});
+
+/* a whole Enemy List naming one enemy each entry */
+const listOf = (id: number): number[] => new Array<number>(SOTN_ENEMY_LIST_ENTRIES).fill(id);
+
+/* a LIB.BIN whose Enemy List table holds these ids */
+function handLib(ids: readonly number[]): Uint8Array {
+    const lib = new Uint8Array(SOTN_LIB_ENEMY_LIST_OFF + SOTN_ENEMY_LIST_ENTRIES * 2);
+    const v = new DataView(lib.buffer);
+    ids.forEach((id, i) => v.setUint16(SOTN_LIB_ENEMY_LIST_OFF + i * 2, id, true));
+    return lib;
+}
+
+describe("SOTN-23: Ref's Enemies, the game's own Enemy List", () => {
+    it.each([
+        [0, 0, 0b1],
+        [7, 0, 0b1000_0000],
+        [8, 1, 0b1],
+        [145, 18, 0b10],
+    ])('entry %i is bit %i/%i of the list flags, low bit first', (index, byte, mask) => {
+        expect(enemyListEntered(index)).toEqual({ bit: { set: 'enemyList', index: byte, mask } });
+    });
+
+    it('refuses an entry past the list', () => {
+        expect(() => enemyListEntered(SOTN_ENEMY_LIST_ENTRIES)).toThrow(/outside/);
+        expect(() => enemyListEntered(-1)).toThrow(/outside/);
+    });
+
+    it("reads the list's enemy ids in its order, and throws on a short file", () => {
+        expect(readSotnEnemyList(handLib([0x40, 0x6e])).slice(0, 3)).toEqual([0x40, 0x6e, 0]);
+        expect(readSotnEnemyList(handLib([]))).toHaveLength(SOTN_ENEMY_LIST_ENTRIES);
+        const end = SOTN_LIB_ENEMY_LIST_OFF + SOTN_ENEMY_LIST_ENTRIES * 2;
+        expect(() => readSotnEnemyList(new Uint8Array(end - 1))).toThrow(/truncated/);
+        expect(readSotnEnemyList(new Uint8Array(end))).toHaveLength(SOTN_ENEMY_LIST_ENTRIES);
+    });
+
+    it('gives each list entry its own name, numbers and bit, in the list order, two of a name apart', () => {
+        const defs = readSotnEnemyDefs(
+            handDra([
+                { id: 10, name: 'Merman', hp: 10 },
+                { id: 11, name: 'Merman', hp: 20 },
+                { id: 12, name: 'Bat', hp: 1 },
+            ]),
+        );
+        const list = [12, 11, 10, ...listOf(12).slice(3)];
+        const notes = sotnActorNotes(defs, list);
+        expect(ActorNotesFileSchema.safeParse(notes).success).toBe(true);
+        const listed = Object.entries(notes.actors).filter(([, a]) => a.name !== undefined);
+        expect(listed).toHaveLength(SOTN_ENEMY_LIST_ENTRIES);
+        expect(listed.slice(0, 3).map(([key, a]) => [key, a.name, a.hp])).toEqual([
+            [enemyListKey(0), 'Bat', 1],
+            [enemyListKey(1), 'Merman', 20],
+            [enemyListKey(2), 'Merman', 10],
+        ]);
+        expect(notes.actors[enemyListKey(1)]?.seenWhen).toEqual(enemyListEntered(1));
+        /* the live dots' cards keep their name keys, with no name, so Ref lists each entry once */
+        expect(notes.actors.bat?.hp).toBe(1);
+        expect(notes.actors.bat?.name).toBeUndefined();
+        expect(enemyListKey(0)).toBe('enemy-list-001');
+    });
+
+    it("throws on a list entry naming an enemy the table has no name for, an empty slot among them", () => {
+        const defs = readSotnEnemyDefs(handDra([{ id: 10, name: 'Bat' }]));
+        expect(() => sotnActorNotes(defs, [99, ...listOf(10).slice(1)])).toThrow(/entry 0 names enemy 99/);
+        expect(() => sotnActorNotes(defs, [...listOf(10).slice(1), 0xffff])).toThrow(/entry 145 names enemy 65535/);
+    });
+
+    it('throws on a list that is not the whole list', () => {
+        const defs = readSotnEnemyDefs(handDra([{ id: 10, name: 'Bat' }]));
+        expect(() => sotnActorNotes(defs, [])).toThrow(/0 entries, not 146/);
+        expect(() => sotnActorNotes(defs, listOf(10).slice(1))).toThrow(/145 entries/);
     });
 });

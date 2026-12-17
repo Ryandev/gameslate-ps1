@@ -1,4 +1,9 @@
-import { actorLabelToSlug, type ActorFacts, type ActorNotesFile } from '@gameslate/sdk';
+import {
+    actorLabelToSlug,
+    type ActorFacts,
+    type ActorNotesFile,
+    type Condition,
+} from '@gameslate/sdk';
 import {
     SOTN_DRA_ACCESSORY_DEFS_OFF,
     SOTN_DRA_ACCESSORY_STRIDE,
@@ -9,8 +14,11 @@ import {
     SOTN_DRA_LOAD_ADDR,
     SOTN_BODY_ITEM_COUNT,
     SOTN_HAND_ITEM_COUNT,
+    SOTN_ENEMY_LIST_ENTRIES,
+    SOTN_LIB_ENEMY_LIST_OFF,
 } from './addresses.js';
 import { decodeSotnMenuString } from './source.js';
+import { SOTN_ENEMY_LIST_SET } from './story.js';
 
 /*
  * What the game's own enemy table says of each enemy (MAP-20), read from the player's `DRA.BIN`
@@ -167,12 +175,64 @@ export function readSotnEnemyDefs(dra: Uint8Array): SotnEnemyDef[] {
     return defs;
 }
 
+
+/** The player has hit an enemy of list entry `index`: the game then names it in the list. */
+export function enemyListEntered(index: number): Condition {
+    if (index < 0 || index >= SOTN_ENEMY_LIST_ENTRIES)
+        throw new RangeError(`enemy list entry ${index} outside 0..${SOTN_ENEMY_LIST_ENTRIES - 1}`);
+    return { bit: { set: SOTN_ENEMY_LIST_SET, index: index >> 3, mask: 1 << (index & 7) } };
+}
+
+/** The Enemy List's enemy ids, in its order, from the player's `ST/LIB/LIB.BIN`. */
+export function readSotnEnemyList(lib: Uint8Array): number[] {
+    const end = SOTN_LIB_ENEMY_LIST_OFF + SOTN_ENEMY_LIST_ENTRIES * 2;
+    if (lib.length < end) throw new RangeError(`LIB.BIN truncated (${lib.length} < ${end})`);
+    const v = view(lib);
+    return Array.from({ length: SOTN_ENEMY_LIST_ENTRIES }, (_, i) =>
+        v.getUint16(SOTN_LIB_ENEMY_LIST_OFF + i * 2, true),
+    );
+}
+
+/** A list entry's key in the notes: its number in the game's list, apart from the name keys. */
+export const enemyListKey = (index: number): string =>
+    `enemy-list-${String(index + 1).padStart(3, '0')}`;
+
+/*
+ * Ref's Enemies (QUEST-09, SOTN-23): each entry of the game's Enemy List, in its order, named
+ * as the game names it and with its own row's facts (two Mermen are two entries, each with its
+ * own numbers), named below spoiler level 3 once the game's list does (`seenWhen`).
+ */
+function enemyListActors(
+    defs: readonly SotnEnemyDef[],
+    list: readonly number[],
+): Record<string, ActorFacts> {
+    /* a short or long list is a read gone wrong, not the game's whole list */
+    if (list.length !== SOTN_ENEMY_LIST_ENTRIES)
+        throw new RangeError(`the Enemy List has ${list.length} entries, not ${SOTN_ENEMY_LIST_ENTRIES}`);
+    const byId = new Map(defs.map(d => [d.id, d]));
+    const actors: Record<string, ActorFacts> = {};
+    list.forEach((enemyId, index) => {
+        const def = byId.get(enemyId);
+        /* an id the enemy table doesn't name is a list read gone wrong */
+        if (!def) throw new RangeError(`Enemy List entry ${index} names enemy ${enemyId}, which has no name`);
+        actors[enemyListKey(index)] = {
+            name: def.name,
+            seenWhen: enemyListEntered(index),
+            ...def.facts,
+        };
+    });
+    return actors;
+}
+
 /**
  * The actor notes file: one entry a name, as the live dot is labelled. Several table rows share
  * a name (a boss's parts, a palette swap with other numbers); a name whose rows disagree keeps
  * only the facts they all give alike, so no card shows one row's numbers for another's enemy.
  */
-export function sotnActorNotes(defs: readonly SotnEnemyDef[]): ActorNotesFile {
+export function sotnActorNotes(
+    defs: readonly SotnEnemyDef[],
+    list: readonly number[],
+): ActorNotesFile {
     const byKey = new Map<string, ActorFacts[]>();
     for (const def of defs) {
         const key = actorLabelToSlug(def.name);
@@ -185,7 +245,7 @@ export function sotnActorNotes(defs: readonly SotnEnemyDef[]): ActorNotesFile {
         const agreed = factsAllAgree(rows);
         if (Object.keys(agreed).length > 0) actors[key] = agreed;
     }
-    return { actors };
+    return { actors: { ...enemyListActors(defs, list), ...actors } };
 }
 
 function factsAllAgree(rows: readonly ActorFacts[]): ActorFacts {

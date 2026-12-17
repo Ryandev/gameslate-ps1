@@ -41,7 +41,7 @@ panels:
     main: true
     side: true
     collectibles: true
-  reference: [spells_commands, movement_gates, richter_moves]
+  reference: [spells_commands, movement_gates, richter_moves, enemies]
   timelines: false
   ai:
     stateFacts: true
@@ -59,7 +59,8 @@ panels:
 - **Asset Extraction (`gameslate extract-assets castlevania-sotn`)**: Reads uncompressed binary tables and 4bpp graphics from `DRA.BIN`, `F_MAP.BIN`, `BIN/F_GAME.BIN`, and all `ST/<STAGE>/<STAGE>.BIN` overlays inside QuickJS to extract:
   - All **30 Relic icons**, all **9 Sub-Weapon HUD icons**, and **10 key progression & Alucard heirloom equipment icons** (`49` lossless `64x64` WebP icons).
   - Interconnected architectural 2D collision floorplans (`16x16` solid floors/walls/slopes, one-way platforms, water pools, spikes & mist grates) across all **32 playable Normal Castle, Inverted Castle, Warp, Nightmare, and Prologue zones**, paired with **Full `64x64` Normal Castle and Inverted Castle overview layers** from `F_MAP.BIN` in the same continuous Castle coordinate space. Each castle's overview is built once, in its own asset, and every zone's castle layer draws it (MAP-21, sdk 0.7.3: the core writes a zone once its castle's drawing is written; a core older than that fails those zones, and 0.4.3, before each zone built its own copy, built 4 of 34 assets; SOTN-13).
-  - **Enemy cards** (`notes/enemies.json`, the catalogue's `actorNotes`): each named enemy's HP, level, attack, defense, EXP, the elements it's weak to, resists, is immune to and absorbs, and the equipment it drops, read from `g_EnemyDefs` in the player's `DRA.BIN` by the decomp's `EnemyDef` layout (SOTN-16). Nothing of it is committed.
+  - **Enemy cards** (`notes/enemies.json`, the catalogue's `actorNotes`): each named enemy's HP, level, attack, defense, EXP, the elements it's weak to, resists, is immune to and absorbs, and the equipment it drops, read from `g_EnemyDefs` in the player's `DRA.BIN` by the decomp's `EnemyDef` layout (SOTN-16), and the game's own Enemy List: its 146 entries in order, from the table at 0xE90 in `ST/LIB/LIB.BIN`, each with its own card (SOTN-23). Nothing of it is committed.
+  - **Rooms** (`notes/rooms.json`, the Rooms checklist): every cell of both castles' maps (`F_MAP.BIN`, 945 a castle, 1,890 in all), under the zone whose stage rooms cover it, with its Rooms Not Explored pin (SOTN-22). Nothing of it is committed.
 
 ## Map
 
@@ -75,6 +76,8 @@ panels:
 - **Vitals & Counters**: Live HP/maxHP, MP/maxMP, Hearts/maxHearts, Level (`1..99`), EXP, Gold, effective `STR`/`CON`/`INT`/`LCK`, Right/Left Hand `ATT`, `DEF`, active Familiar Level, Rooms Explored (`0..1890`), Castle Coverage percentage (the game's own tenths, truncated as it does, `0..200.6`: a `percent` counter with `decimals: 1`), Bosses Defeated, Total Kills, active room enemy count, and Play Time (`g_Status` @ `0x80097964`). Supports both `alucard` and `richter` playable variants.
 - **Relics, Sub-Weapons & Key Gear**: All 28 obtainable Relics (`Form, Movement & Ability`, `Familiar Cards`, and the second castle's, shown once it opens), active Sub-Weapon (`pick: 'one'` across all 9 Sub-Weapons), and 10 key progression & heirloom items (`Gold Ring`, `Silver Ring`, `Holy Glasses`, `Spike Breaker`, `Alucard Sword`, `Alucard Shield`, `Alucard Mail`, `Dragon Helm`, `Twilight Cloak`, `Shield Rod`), each wired to tap-to-open `itemGuide` locations and map pins.
 - **Walkthrough, Missions & Collectibles**: 5-chapter spoiler-light `walkthrough` from the prologue (Richter, 1792) through *Holy Glasses* to the end, its titles naming places, not twists (`docs/specs/sotn.md`), 22 Main Story & 6 Optional Boss missions tracked via `g_Settings.timeAttackRecords` (`0x8003CA28`), and 3 Collectible checklists (`21 Castle Relics`, the second castle's `7`, shown once it opens, and `8 Alucard Spells`). A mission shows once its zone's name card has (Hide quests not reached yet), and the bosses beaten list the game's own clear times. Each row is named for the thing alone, with its Where, Needs and Reward on their own lines, the same as its item details (`docs/specs/facts.md`); a spell's row is named for the spell, its input drawn once, as glyphs, in Reference. Missions are named for the boss or the event, with the zone as their place.
+- **Rooms left (design rule 12)**: Rooms Explored, Rooms Explored Here and Castle Coverage open the rooms not yet explored, grouped by zone and named by their column and row on the castle grid (the game names no room), each opening the map at its pin. A room is named once its zone is reached (a zone with no name card: once one of its rooms is entered); below spoiler level 3 the rest is one count. The second castle's rooms join the list when it opens (SOTN-22). Every other count toward a whole opens its checklist: Relics, the second castle's relics and Vlad's, and Spells.
+- **Enemies (Ref)**: the Master Librarian's Enemy List, in its order, each entry opening its card (HP, the game's numbers, what hurts it, what it drops). Below spoiler level 3 an entry is named once the game's list names it, by its bit in `g_CastleFlags[0x190..0x1A2]`, and the heading counts the list's entries named (SOTN-23).
 - **Reference & AI**: Alucard Spells directional input table (`sequence` glyphs, with a held button or the form a spell needs on its Needs line, + learned cross-off via `g_Status.spellsLearnt`), Metroidvania Gate & Inverted Castle unlock guide, Richter secret movement inputs, nocturnal castle `psxTheme`, low-HP status strip, live state facts (including Bat/Wolf/Mist transformations and Poison/Curse/Stone ailments), and situational prompt chips.
 
 ## Caveats
@@ -93,6 +96,15 @@ game's own screens ([Feature checks](#feature-checks)); these are what they coul
   its entered cells count exactly the rooms explored, but Rooms Explored Here, the relic pins'
   names and the Rooms Not Explored pins haven't been held up against the game's map screen cell by
   cell, and no run has seen a cell change. The map's explored cells (SOTN-15) read the same bits.
+- **The Enemy List's bits (untested):** not yet checked on screen: the decomp sets an entry's bit when the
+  player's hit lands on that enemy (`st/collision.h`, `HitDetection`), before the kill; the shared
+  saves' bit counts (3 at 3%, 142 at 192%) fit, but no run has opened the Librarian's list
+  beside the app.
+- **The rooms list against the game's map (untested):** every entered bit the shared saves hold
+  is a row of the list, and the list has 1,890 rows, the game's highest count, but no run has
+  held a zone's rows up against the map screen. Each castle's map draws 945 cells, but the first
+  castle's count is out of 942 (the game's percentage divisor), so a player at 942 of 942 may
+  still see three rooms left; which three, if any, the game never counts is unchecked.
 - **Enemy cards (untested):** read from `DRA.BIN` by the decomp's `EnemyDef` layout, whose name
   field already labels the live enemy dots; no run has held the cards' numbers up against the
   game's own Library enemy list.

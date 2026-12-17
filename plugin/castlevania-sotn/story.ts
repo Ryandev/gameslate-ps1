@@ -1,5 +1,6 @@
 import type { CatalogueCounter, Condition } from '@gameslate/sdk';
 import { SOTN_CASTLE_FLAG, SOTN_NAME_CARD_FLAG } from './addresses.js';
+import { inSecondCastle } from './items.js';
 
 /*
  * How far into the story the save is, from the castle's own flags (`g_CastleFlags`), and the
@@ -16,6 +17,19 @@ export const SOTN_BOTH_CASTLES_ROOMS = 1890;
 export const zoneSeenFlag = (zoneId: string): string => `seen_${zoneId}`;
 
 export const SECOND_CASTLE_OPEN: Condition = { flag: 'invertedCastleUnlocked' };
+
+/*
+ * A place's quests, steps and rooms are safe to name once it's reached (SPOILERS-06): a
+ * first-castle zone by the name card it shows on the first visit, Castle Center by its floor
+ * opening, and the second castle's by that castle opening (SOTN-03). The prologue is always named.
+ */
+export function placeReachedWhen(locationId: string): Condition | undefined {
+    if (inSecondCastle(locationId)) return SECOND_CASTLE_OPEN;
+    if (locationId === 'center-cube') return { flag: 'cenOpen' };
+    return SOTN_NAME_CARD_FLAG[locationId] !== undefined
+        ? { flag: zoneSeenFlag(locationId) }
+        : undefined;
+}
 
 /** Each story byte as a flag named for it, and each name card as `seen_<zone>`. */
 export function castleFlagsToState(bytes: Uint8Array): Record<string, boolean> {
@@ -45,6 +59,12 @@ export function roomsToTenthsOfPercent(rooms: number): number {
     return Math.floor((rooms * TENTHS_IN_WHOLE) / SOTN_FIRST_CASTLE_ROOMS);
 }
 
+/** The flag set holding the Enemy List's bits, `g_CastleFlags[0x190..0x1A2]` (SOTN-23). */
+export const SOTN_ENEMY_LIST_SET = 'enemyList';
+
+/** The rooms checklist Rooms Explored, Rooms Explored Here and the map figure open (SOTN-22). */
+export const SOTN_ROOMS_SET = 'castle_rooms';
+
 /** The map figure: tenths of a percent, shown to one decimal as the game shows it (SOTN-06). */
 export const SOTN_MAP_COVERAGE_COUNTER = {
     id: 'mapCoverage',
@@ -52,4 +72,5 @@ export const SOTN_MAP_COVERAGE_COUNTER = {
     format: 'percent',
     max: TENTHS_IN_WHOLE,
     decimals: 1,
+    opens: { checklist: SOTN_ROOMS_SET },
 } as const satisfies CatalogueCounter;

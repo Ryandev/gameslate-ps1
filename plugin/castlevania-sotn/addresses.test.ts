@@ -13,6 +13,9 @@ import {
     SOTN_ADDR_CASTLE_FLAGS,
     SOTN_ADDR_CASTLE_MAP,
     SOTN_CASTLE_FLAG,
+    SOTN_ENEMY_LIST_ENTRIES,
+    SOTN_ENEMY_LIST_FLAG_BYTES,
+    SOTN_ENEMY_LIST_FLAGS_OFF,
     SOTN_CASTLE_FLAGS_BYTES,
     SOTN_ADDR_CURRENT_ROOM_LOAD_PTR,
     SOTN_ADDR_CUTSCENE_CONTROL,
@@ -168,6 +171,13 @@ describe('Castlevania: Symphony of the Night addresses & binary tables', () => {
             expect(table.constants.MET_FERRYMAN_1).toBe(SOTN_CASTLE_FLAG.metFerrymanLeft);
             expect(table.constants.MET_FERRYMAN_2).toBe(SOTN_CASTLE_FLAG.metFerrymanRight);
             expect(table.constants.RCEN_OPEN).toBe(SOTN_CASTLE_FLAG.rcenOpen);
+            /* SOTN-23: the Enemy List's bits, first and last byte */
+            expect(table.constants.ENEMY_LIST_190).toBe(SOTN_ENEMY_LIST_FLAGS_OFF);
+            expect(table.constants.ENEMY_LIST_1A2).toBe(
+                SOTN_ENEMY_LIST_FLAGS_OFF + SOTN_ENEMY_LIST_FLAG_BYTES - 1,
+            );
+            /* every entry's bit lies in those bytes */
+            expect(Math.ceil(SOTN_ENEMY_LIST_ENTRIES / 8)).toBeLessThanOrEqual(SOTN_ENEMY_LIST_FLAG_BYTES);
             const nameCards: Record<string, string> = {
                 'marble-gallery': 'NO0',
                 'outer-wall': 'NO1',

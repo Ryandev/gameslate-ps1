@@ -99,3 +99,22 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   whose button reads "Local map" (MAP-15), and the castle's, "Whole map", or "Whole map (Inverted
   Castle)" in the second castle. _(the maintainer, 2026-12-17: "a better name instead of 'Zone
   Architecture' ... maybe 'Local Map/Whole Map'"; the lead picked those)_
+- **SOTN-22** Rooms Explored, Rooms Explored Here and the map's percentage open the rooms not yet
+  explored (design rule 12, ITEMS-41): every cell of each castle's own map (`F_MAP.BIN`), 945 a
+  castle and 1,890 in all, grouped under the zone whose stage rooms cover it, ticked off by the
+  cell's entered bit in `g_CastleMap` (the bit `g_RoomCount` counts). The game names no room, so
+  a room is its column and row on the castle grid, and opens the map at its Rooms Not Explored
+  pin where it has one (a stage's own room before a passage between stages). A room is named
+  once its zone is reached (SOTN-03), or, in a zone with no name card (the Colosseum, the
+  Catacombs, the warp rooms), once any of that zone's rooms is entered; the rest is a count below
+  spoiler level 3 (ITEMS-44). The second castle's rooms join the list when it opens
+  (ITEMS-43). Built from the player's disc, never committed. _(the maintainer, 2026-12-17: "The
+  'Rooms Explored' would be handy if you could tap this & it tell you what rooms have not been
+  explored?")_
+- **SOTN-23** Ref has the game's own Enemy List as "Enemies" (QUEST-09): its 146 entries in its
+  order (`D_us_80180E90`, at 0xE90 in the player's `ST/LIB/LIB.BIN`), each named as the game names
+  it, with that entry's own card (SOTN-16), so two entries of one name are two rows. Below spoiler
+  level 3 an entry is named once the game's list names it: its bit in
+  `g_CastleFlags[ENEMY_LIST_190 ..]` (`st/lib/e_shop.c`), streamed from the castle flags already
+  read (QUEST-10). Built from the player's disc, never committed. _(the maintainer, 2026-12-17:
+  "can we add an enemies section under Ref?")_

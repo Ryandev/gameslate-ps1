@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { GameStateSchema, packViewsFor } from '@gameslate/sdk';
+import { evaluate, GameStateSchema, packViewsFor } from '@gameslate/sdk';
+import { enemyListEntered } from './enemies.js';
 import { describe, expect, it } from 'vitest';
 import { consolePsx, readsThatDontAbort } from '../fake-psx.js';
 import {
@@ -26,6 +27,8 @@ import {
     SOTN_ADDR_TILEMAP,
     SOTN_ADDR_TIME_ATTACK,
     SOTN_CASTLE_FLAG,
+    SOTN_ENEMY_LIST_FLAG_BYTES,
+    SOTN_ENEMY_LIST_FLAGS_OFF,
     SOTN_DRA_EQUIP_DEFS_OFF,
     SOTN_DRA_LOAD_ADDR,
     SOTN_ENGINE_CUTSCENE,
@@ -291,6 +294,29 @@ describe('Castlevania: Symphony of the Night live PS1 RAM decoder', () => {
             'seen_castle-keep': true,
             'seen_clock-tower': false,
         });
+    });
+
+    it("SOTN-23: streams the Enemy List's bits, from the castle flags' own bytes", () => {
+        const psx = seedAlucardConsole();
+        /* the byte before and the byte after the list's, seeded apart, must not be in it */
+        psx.write(SOTN_ADDR_CASTLE_FLAGS + SOTN_ENEMY_LIST_FLAGS_OFF - 1, 1, 0xee);
+        psx.write(SOTN_ADDR_CASTLE_FLAGS + SOTN_ENEMY_LIST_FLAGS_OFF, 1, 0x05);
+        psx.write(SOTN_ADDR_CASTLE_FLAGS + SOTN_ENEMY_LIST_FLAGS_OFF + SOTN_ENEMY_LIST_FLAG_BYTES - 1, 1, 0x02);
+        psx.write(SOTN_ADDR_CASTLE_FLAGS + SOTN_ENEMY_LIST_FLAGS_OFF + SOTN_ENEMY_LIST_FLAG_BYTES, 1, 0xdd);
+        const state = sotnSource.createSession(psx.memory)?.poll();
+        expect(state).not.toBeNull();
+        const list = state?.flagSets?.enemyList;
+        expect(list).toHaveLength(SOTN_ENEMY_LIST_FLAG_BYTES);
+        expect(list?.[0]).toBe(0x05);
+        expect(list?.at(-1)).toBe(0x02);
+        if (!state) throw new Error('no state');
+        /* entries 0 and 2 met, 1 not; the last entry, 145, is bit 1 of the last byte */
+        expect([0, 1, 2, 145].map(i => evaluate(enemyListEntered(i), state))).toEqual([
+            'met',
+            'unmet',
+            'met',
+            'met',
+        ]);
     });
 
     it('SOTN-04: once the second castle opens, its relics and rooms count too', () => {

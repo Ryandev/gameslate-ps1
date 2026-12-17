@@ -30,6 +30,8 @@ import {
     SOTN_BODY_ITEM_COUNT,
     SOTN_CASTLE_FLAGS_BYTES,
     SOTN_CASTLE_MAP_BYTES,
+    SOTN_ENEMY_LIST_FLAG_BYTES,
+    SOTN_ENEMY_LIST_FLAGS_OFF,
     SOTN_DRA_ACCESSORY_DEFS_OFF,
     SOTN_DRA_ACCESSORY_STRIDE,
     SOTN_DRA_ENEMY_DEFS_OFF,
@@ -96,6 +98,7 @@ import {
     SOTN_MAP_COVERAGE_COUNTER,
     SOTN_BOTH_CASTLES_ROOMS,
     SOTN_FIRST_CASTLE_ROOMS,
+    SOTN_ENEMY_LIST_SET,
 } from './story.js';
 
 export { SOTN_GAME_ID } from './addresses.js';
@@ -551,7 +554,16 @@ export function sotnState(raw: SotnRaw, asOf: number): GameState | null {
         objectives: {},
         flags,
         counters,
-        flagSets: { [SOTN_CASTLE_MAP_SET]: [...raw.castleMap] },
+        flagSets: {
+            [SOTN_CASTLE_MAP_SET]: [...raw.castleMap],
+            /* the Enemy List's bits, from the castle flags already read (SOTN-23) */
+            [SOTN_ENEMY_LIST_SET]: [
+                ...raw.castleFlags.subarray(
+                    SOTN_ENEMY_LIST_FLAGS_OFF,
+                    SOTN_ENEMY_LIST_FLAGS_OFF + SOTN_ENEMY_LIST_FLAG_BYTES,
+                ),
+            ],
+        },
     };
 }
 

@@ -1,3 +1,4 @@
+import { findCounterChecklist, progressCountProblems } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
 import { caveatAbout, caveatsIn, readReadme } from '../readme-sections.js';
 import { SOTN_MILESTONES, SOTN_SPELLS, SOTN_SUBWEAPONS } from './items.js';
@@ -70,6 +71,8 @@ describe('Castlevania: Symphony of the Night pack', () => {
             'Story flags changing',
             "Map memory against the game's map",
             'Enemy cards',
+            "The Enemy List's bits",
+            "The rooms list against the game's map",
         ];
         for (const topic of unseen) expect(caveatAbout(readme, topic), topic).toContain('(untested)');
         expect(caveatsIn(readme)).toHaveLength(unseen.length);
@@ -96,5 +99,36 @@ describe('Castlevania: Symphony of the Night pack', () => {
                 rows.filter(row => row.startsWith(`| ${feature}`)),
                 feature,
             ).toHaveLength(1);
+    });
+});
+
+describe('design rule 12: every progress count opens what is left (SOTN-22, SOTN-23)', () => {
+    const cat = sotnPack.catalogue;
+
+    it('ITEMS-42: no count toward a whole opens nothing', () => {
+        expect(progressCountProblems(cat)).toEqual([]);
+    });
+
+    it.each([
+        ['roomsExplored', 'castle_rooms'],
+        ['roomsHere', 'castle_rooms'],
+        ['mapCoverage', 'castle_rooms'],
+        ['relicsFound', 'castle_relics'],
+        ['secondCastleRelics', 'second_castle_relics'],
+        ['vladRelics', 'second_castle_relics'],
+        ['spellsKnown', 'alucard_spells'],
+    ])('%s opens %s', (counter, set) => {
+        expect(findCounterChecklist(cat, counter)?.id).toBe(set);
+    });
+
+    it('lists the rooms from the file the disc builds, only what is left', () => {
+        const rooms = cat.collectibles.find(s => s.id === 'castle_rooms');
+        expect(rooms?.localSource).toEqual({ file: 'notes/rooms.json', key: 'rooms' });
+        expect(rooms?.rows).toBe('left');
+    });
+
+    it("draws the enemy notes as Ref's Enemies, and streams the list's bits", () => {
+        expect(cat.actorNotes?.reference?.title).toBe('Enemies');
+        expect(cat.flagSets).toContain('enemyList');
     });
 });

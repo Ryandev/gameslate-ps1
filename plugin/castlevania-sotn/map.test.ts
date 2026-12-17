@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import {
     ActorNotesFileSchema,
     builtAssetProblems,
+    CollectibleEntrySchema,
     cellViewFor,
     SPOILER_LEVELS,
     type AssetBuild,
@@ -10,7 +11,8 @@ import {
     type SpoilerView,
 } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
-import { SOTN_US_BUILD } from './addresses.js';
+import { z } from 'zod';
+import { SOTN_ENEMY_LIST_ENTRIES, SOTN_US_BUILD } from './addresses.js';
 import {
     SOTN_MAP_ASSETS,
     sotnCastleOutputs,
@@ -23,6 +25,8 @@ import { buildSotnCastleOverview, buildSotnZoneMap, sotnCastlePxToWorld, sotnPxA
 import { SOTN_NPC_PIN_IDS } from './npcs.fixtures.js';
 import { SOTN_ZONES } from './places.js';
 import { oneCell, overlay } from './render.fixtures.js';
+import { ROOMS_ASSET_ID, SOTN_ROOMS_KEY } from './rooms.js';
+import { SOTN_BOTH_CASTLES_ROOMS } from './story.js';
 import {
     classifyCollisionByte,
     parseSotnCastleBlueprint,
@@ -456,8 +460,8 @@ describe('Castlevania: Symphony of the Night map & icon extraction', () => {
                 const extractor = sotnExtractor();
                 const listed = extractor.listAssets([inputFile], 'folder');
                 expect(listed.notes).toEqual([]);
-                /* the icons, the enemy cards, each castle and each zone */
-                expect(listed.assets.length).toBe(4 + SOTN_ZONES.length);
+                /* the icons, the enemy cards, the rooms list, each castle and each zone */
+                expect(listed.assets.length).toBe(5 + SOTN_ZONES.length);
 
                 const built: AssetBuild[] = listed.assets.map(asset => ({
                     id: asset.id,
@@ -467,8 +471,18 @@ describe('Castlevania: Symphony of the Night map & icon extraction', () => {
                     expect(outputs.length, `${SOTN_US_BUILD} ${id}`).toBeGreaterThan(0);
                     for (const out of outputs) {
                         if (out.kind !== 'notes') continue;
+                        if (out.id === ROOMS_ASSET_ID) {
+                            /* as the web app reads a set's localSource: entries at its key */
+                            const file = z.record(z.string(), z.array(CollectibleEntrySchema)).parse(JSON.parse(out.json));
+                            expect(file[SOTN_ROOMS_KEY]).toHaveLength(SOTN_BOTH_CASTLES_ROOMS);
+                            continue;
+                        }
                         const notes = ActorNotesFileSchema.parse(JSON.parse(out.json));
                         expect(Object.keys(notes.actors).length, out.id).toBeGreaterThan(0);
+                        /* SOTN-23: the Enemy List, every entry named, each gated on its own bit */
+                        const inList = Object.values(notes.actors).filter(a => a.name !== undefined);
+                        expect(inList).toHaveLength(SOTN_ENEMY_LIST_ENTRIES);
+                        expect(new Set(inList.map(a => JSON.stringify(a.seenWhen))).size).toBe(SOTN_ENEMY_LIST_ENTRIES);
                     }
                 }
                 /* as the core's writer takes them, together: 0.4.3 built 4 of 34 for want of this */

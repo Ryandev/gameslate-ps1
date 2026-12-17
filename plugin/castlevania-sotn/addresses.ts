@@ -80,6 +80,21 @@ export const SOTN_CASTLE_FLAG = {
 export type SotnCastleFlagName = keyof typeof SOTN_CASTLE_FLAG;
 
 /*
+ * The Master Librarian's Enemy List (sotn-decomp `st/lib/e_shop.c`): entry i is named once
+ * `g_CastleFlags[ENEMY_LIST_190 + (i >> 3)] & (1 << (i & 7))` (`include/castle_flags.h`), which
+ * every stage's `HitDetection` sets when the player's hit lands on an enemy of that entry
+ * (`st/collision.h`). The list has 0x92 entries (the cursor's bound in `e_shop.c`), each an
+ * enemy id from the u16 table `D_us_80180E90`, at 0xE90 in `ST/LIB/LIB.BIN`
+ * (`config/splat.us.stlib.yaml`).
+ */
+export const SOTN_ENEMY_LIST_FLAGS_OFF = 0x190;
+export const SOTN_ENEMY_LIST_ENTRIES = 0x92;
+/** bytes of `g_CastleFlags` the list's bits take: ENEMY_LIST_190 to ENEMY_LIST_1A2 */
+export const SOTN_ENEMY_LIST_FLAG_BYTES = 0x13;
+export const SOTN_LIB_ENEMY_LIST_OFF = 0xe90;
+export const SOTN_LIB_PATH = 'ST/LIB/LIB.BIN';
+
+/*
  * The byte each first-castle zone sets the first time its name card shows
  * (`st/e_stage_name_us.h`: `g_CastleFlags[STAGE_FLAG] = true`, `STAGE_FLAG` per
  * `st/<stage>/e_stage_name.c`). Marble Gallery's is `NULL_STAGE_FLAG` (2), which Castle Center

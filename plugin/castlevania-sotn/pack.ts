@@ -9,7 +9,7 @@ import type {
 } from '@gameslate/sdk';
 import { specToChecklistFacts, specToGuideFacts } from '../entry-facts.js';
 import { psxTheme } from '../psx-theme.js';
-import { SOTN_GAME_ID, SOTN_NAME_CARD_FLAG } from './addresses.js';
+import { SOTN_GAME_ID } from './addresses.js';
 import {
     inSecondCastle,
     SOTN_KEY_GEAR,
@@ -23,7 +23,14 @@ import { PIN_CATEGORIES } from './pin-categories.js';
 import { sotnLocationName } from './places.js';
 import { SOTN_CASTLE_MAP_SET } from './castle-map.js';
 import { SOTN_ENEMY_NOTES_FILE } from './enemies.js';
-import { SECOND_CASTLE_OPEN, SOTN_MAP_COVERAGE_COUNTER, zoneSeenFlag } from './story.js';
+import { SOTN_ROOMS_FILE, SOTN_ROOMS_KEY } from './rooms.js';
+import {
+    placeReachedWhen,
+    SECOND_CASTLE_OPEN,
+    SOTN_ENEMY_LIST_SET,
+    SOTN_MAP_COVERAGE_COUNTER,
+    SOTN_ROOMS_SET,
+} from './story.js';
 import { bossClearTimes, buildSotnStatusStrip, describeSotnState } from './views.js';
 
 const OBTAINABLE_RELICS = SOTN_RELICS.filter(r => r.group !== 'extra');
@@ -327,6 +334,15 @@ const collectibles: CollectibleSet[] = [
         })),
     },
     {
+        /* Rooms Explored opens what's left (design rule 12, SOTN-22), built from the disc */
+        id: SOTN_ROOMS_SET,
+        title: 'Rooms',
+        noun: 'Room',
+        counter: 'roomsExplored',
+        localSource: { file: SOTN_ROOMS_FILE, key: SOTN_ROOMS_KEY },
+        rows: 'left',
+    },
+    {
         id: 'alucard_spells',
         title: 'Alucard Spells (8)',
         noun: 'Spell',
@@ -355,18 +371,6 @@ export const BAD_ENDING_RISK: Condition = {
 /** Richter's own moves: once he's played, or the game is beaten and his mode is open (SOTN-02). */
 const RICHTER_PLAYED: Condition = { any: [{ flag: 'isRichter' }, { flag: 'ta_28' }] };
 
-/*
- * A place's quests and steps are safe to name once it's reached (SPOILERS-06): a first-castle
- * zone by the name card it shows on the first visit, Castle Center by its floor opening, and the
- * second castle's by that castle opening (SOTN-03). The prologue is always named.
- */
-function placeReachedWhen(locationId: string): Condition | undefined {
-    if (inSecondCastle(locationId)) return SECOND_CASTLE_OPEN;
-    if (locationId === 'center-cube') return { flag: 'cenOpen' };
-    return SOTN_NAME_CARD_FLAG[locationId] !== undefined
-        ? { flag: zoneSeenFlag(locationId) }
-        : undefined;
-}
 
 /* a step names the boss or the find of its place, so it waits for the place as its quest does */
 function withStepReveals(w: Walkthrough): Walkthrough {
@@ -432,9 +436,9 @@ const catalogue: Catalogue = {
         { id: 'maxHp', label: 'Max HP' },
         { id: 'mp', label: 'MP', role: 'magic', max: 'maxMp' },
         { id: 'maxMp', label: 'Max MP' },
-        { id: 'hearts', label: 'Hearts', max: 'maxHearts' },
+        { id: 'hearts', label: 'Hearts', max: 'maxHearts', amount: true },
         { id: 'maxHearts', label: 'Max Hearts' },
-        { id: 'level', label: 'Level', max: 99 },
+        { id: 'level', label: 'Level', max: 99, amount: true },
         { id: 'exp', label: 'Experience' },
         { id: 'gold', label: 'Gold' },
         { id: 'str', label: 'STR' },
@@ -463,12 +467,19 @@ const catalogue: Catalogue = {
             max: VLAD_RELICS.length,
             icon: 'sotn_relic_25',
             revealWhen: SECOND_CASTLE_OPEN,
+            /* Vlad's relics are among the second castle's (design rule 12) */
+            opens: { checklist: 'second_castle_relics' },
         },
         { id: 'spellsKnown', label: 'Spells Learned', max: 8 },
-        { id: 'familiarLevel', label: 'Active Familiar Lv', max: 99 },
+        { id: 'familiarLevel', label: 'Active Familiar Lv', max: 99, amount: true },
         { id: 'roomsExplored', label: 'Rooms Explored', max: 'roomsTotal' },
         { id: 'roomsTotal', label: 'Rooms to Explore' },
-        { id: 'roomsHere', label: 'Rooms Explored Here', max: 'roomsHereTotal' },
+        {
+            id: 'roomsHere',
+            label: 'Rooms Explored Here',
+            max: 'roomsHereTotal',
+            opens: { checklist: SOTN_ROOMS_SET },
+        },
         { id: 'roomsHereTotal', label: 'Rooms Here' },
         SOTN_MAP_COVERAGE_COUNTER,
         { id: 'bossesDefeated', label: 'Bosses Defeated' },
@@ -476,7 +487,7 @@ const catalogue: Catalogue = {
         { id: 'kills', label: 'Total Kills' },
         { id: 'playtimeMs', label: 'Play Time', format: 'duration' },
     ],
-    flagSets: [SOTN_CASTLE_MAP_SET],
+    flagSets: [SOTN_CASTLE_MAP_SET, SOTN_ENEMY_LIST_SET],
     counterRow: [
         { kind: 'count', counter: 'relicsFound', label: 'Relics' },
         /* the counter row draws whatever is read, revealWhen or not (sdk 0.6.0), so the second
@@ -629,7 +640,7 @@ const catalogue: Catalogue = {
                     /* the throne room's secret waits for the glasses (SOTN-02) */
                     id: 'gate_inverted_castle',
                     title: 'Holy Glasses in the Keep',
-                    summary: 'Wear the Holy Glasses for the fight in Castle Keep’s throne room, and strike what they let you see instead of Richter: the castle has more to show you after.',
+                    summary: 'Wear the Holy Glasses for the fight in Castle Keep, and strike what they let you see instead of Richter: the castle has more to show you after.',
                     done: { flag: 'ta_14' },
                     needs: ['gear_holy_glasses'],
                     revealWhen: { has: 'gear_holy_glasses' },
@@ -715,7 +726,15 @@ const catalogue: Catalogue = {
         },
     ],
     /* the game's own enemy table, read from the player's disc (MAP-20, `enemies.ts`) */
-    actorNotes: { file: SOTN_ENEMY_NOTES_FILE },
+    actorNotes: {
+        file: SOTN_ENEMY_NOTES_FILE,
+        /* QUEST-09, SOTN-23: the game's own Enemy List, named as its list names them */
+        reference: {
+            id: 'enemies',
+            title: 'Enemies',
+            intro: "The Master Librarian's Enemy List, in its order, read from your disc. An enemy is named here once the game's list names it.",
+        },
+    },
 };
 
 export const sotnPack: GamePack = {

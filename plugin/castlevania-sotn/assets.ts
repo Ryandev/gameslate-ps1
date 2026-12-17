@@ -6,8 +6,13 @@ import {
 } from '@gameslate/sdk';
 import type { AssetExtractor } from '@gameslate/sdk/plugin';
 import { openPsxDisc, type PsxDisc } from '../psx-iso.js';
-import { SOTN_US_BUILD } from './addresses.js';
-import { ENEMIES_ASSET_ID, readSotnEnemyDefs, sotnActorNotes } from './enemies.js';
+import { SOTN_LIB_PATH, SOTN_US_BUILD } from './addresses.js';
+import {
+    ENEMIES_ASSET_ID,
+    readSotnEnemyDefs,
+    readSotnEnemyList,
+    sotnActorNotes,
+} from './enemies.js';
 import { extractSotnIcons } from './icons.js';
 import {
     buildSotnCastleOverview,
@@ -21,6 +26,7 @@ import {
 import { discFileReader, findSotnNpcs, type SotnNpcPlacement } from './npcs.js';
 import { SOTN_ZONES } from './places.js';
 import { renderSotnCastle, renderSotnZone, sotnStageVram, type SotnVram } from './render.js';
+import { ROOMS_ASSET_ID, sotnRoomsFile } from './rooms.js';
 import {
     parseAllSotnZones,
     parseSotnCastleBlueprint,
@@ -45,6 +51,8 @@ interface CachedSotnDisc {
     readonly invertedOverview: SotnCastleOverview;
     /** where the castle's people stand */
     readonly npcs: readonly SotnNpcPlacement[];
+    /** the second castle's cells as its map draws them, without the stage rooms the overview adds */
+    readonly invertedMapCells: readonly SotnCastleBlueprintCell[];
 }
 
 function openCachedSotn(file: InputFile, disc: PsxDisc): CachedSotnDisc {
@@ -91,6 +99,7 @@ function openCachedSotn(file: InputFile, disc: PsxDisc): CachedSotnDisc {
         normalOverview: buildSotnCastleOverview(normalBlueprint, false, normalRelics, allZones),
         invertedOverview: buildSotnCastleOverview(invertedBlueprint, true, invertedRelics, allZones),
         npcs,
+        invertedMapCells: parseSotnCastleBlueprint(fmapBytes, true),
     };
 }
 
@@ -119,6 +128,7 @@ export function sotnExtractor(): AssetExtractor {
                     assets: [
                         { id: ICONS_ASSET_ID, label: 'Relic, sub-weapon, and heirloom equipment icons' },
                         { id: ENEMIES_ASSET_ID, label: "Enemies' HP, elements and drops" },
+                        { id: ROOMS_ASSET_ID, label: 'Every room of both castles, by zone' },
                         ...SOTN_MAP_ASSETS,
                     ],
                     notes: [],
@@ -148,8 +158,19 @@ export function sotnExtractor(): AssetExtractor {
                 return extractSotnIcons(parsed.disc);
             }
             if (id === ENEMIES_ASSET_ID) {
-                const notes = sotnActorNotes(readSotnEnemyDefs(parsed.draBytes));
+                const notes = sotnActorNotes(
+                    readSotnEnemyDefs(parsed.draBytes),
+                    readSotnEnemyList(discFileReader(parsed.disc)(SOTN_LIB_PATH)),
+                );
                 return [{ kind: 'notes', id: ENEMIES_ASSET_ID, json: JSON.stringify(notes) }];
+            }
+            if (id === ROOMS_ASSET_ID) {
+                const rooms = sotnRoomsFile(
+                    [...parsed.zones.values()],
+                    parsed.normalBlueprint,
+                    parsed.invertedMapCells,
+                );
+                return [{ kind: 'notes', id: ROOMS_ASSET_ID, json: JSON.stringify(rooms) }];
             }
             return sotnMapAssetOutputs(id, parsed);
         },
