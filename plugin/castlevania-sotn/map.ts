@@ -171,12 +171,6 @@ export interface SotnCastleOverview {
     readonly exploredWhen: Readonly<Record<string, Condition>>;
 }
 
-/** What the whole map pins besides its rooms: each zone's name, and the castle's people. */
-export interface SotnOverviewPlaces {
-    readonly zones?: readonly SotnParsedZone[];
-    readonly npcs?: readonly SotnNpcPlacement[];
-}
-
 /*
  * The whole map's layer name: the first castle's names no other castle (SOTN-02); the second's
  * shows only in its own zones, whose names already say where the player is (SOTN-21).
@@ -187,8 +181,9 @@ export const sotnWholeMapName = (inverted: boolean): string =>
 export function buildSotnCastleOverview(
     cells: readonly SotnCastleBlueprintCell[],
     inverted: boolean,
-    relicPlacements: readonly SotnRelicPlacement[] = [],
-    places: SotnOverviewPlaces = {},
+    relicPlacements: readonly SotnRelicPlacement[],
+    /* each named over its rooms (SOTN-20) */
+    zones: readonly SotnParsedZone[],
 ): SotnCastleOverview {
     const id = inverted ? SOTN_INVERTED_OVERVIEW_ID : SOTN_NORMAL_OVERVIEW_ID;
     const name = sotnWholeMapName(inverted);
@@ -266,9 +261,11 @@ export function buildSotnCastleOverview(
         });
     }
 
-    const castleZones = sotnCastleZones(places.zones ?? [], inverted);
-    append(landmarks, zoneNamePins(castleZones, inverted));
-    append(landmarks, sotnNpcPins(places.npcs ?? [], new Set(castleZones.map(z => z.spec.id)), sotnCastlePxToWorld, 'ov_'));
+    /*
+     * The castle's people stay on their zones' maps: on the whole map, three would stand on a
+     * zone's name, and nine like tokens read as nothing at that size (the UI review, 2026-12-17).
+     */
+    append(landmarks, zoneNamePins(sotnCastleZones(zones, inverted), inverted));
 
     const layers: FloorplanLayer[] = [];
     if (!normalRooms.empty) layers.push({ fill: SOTN_MAP_COLOURS.roomFill, ...normalRooms.layer() });
@@ -406,8 +403,8 @@ function unexploredRoomPin(
 
 export function buildSotnZoneMap(
     zone: SotnParsedZone,
-    overview?: SotnCastleOverview,
-    npcs: readonly SotnNpcPlacement[] = [],
+    overview: SotnCastleOverview | undefined,
+    npcs: readonly SotnNpcPlacement[],
 ): {
     drawing: FloorplanDrawing;
     location: SotnLocationMeta;

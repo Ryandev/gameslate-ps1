@@ -302,6 +302,15 @@ function renderSotnRooms(
     /* a zone's fit frames its rooms: one outside the picture means the fit is wrong, not the room */
     if (outside === 'fails' && (xs.min < 0 || ys.min < 0 || xs.max > size + 1 || ys.max > size + 1))
         throw new RangeError(`${name}: rooms span picture pixels ${xs.min}..${xs.max} x ${ys.min}..${ys.max}, outside ${size}`);
+    /* a castle cuts a room reaching past its map, but one with nothing inside means a wrong fit */
+    for (const { room: r } of rooms) {
+        const x0 = pxX(r.left * SOTN_CELL_PX);
+        const x1 = pxX((r.right + 1) * SOTN_CELL_PX);
+        const y0 = pxY(r.top * SOTN_CELL_PX);
+        const y1 = pxY((r.bottom + 1) * SOTN_CELL_PX);
+        if (x1 <= 0 || y1 <= 0 || x0 >= size || y0 >= size)
+            throw new RangeError(`${name}: ${r.stageDir} room ${r.roomIndex} lies wholly outside the picture (${x0}..${x1} x ${y0}..${y1} of ${size})`);
+    }
     const bx0 = Math.max(0, xs.min);
     const by0 = Math.max(0, ys.min);
     const bw = Math.min(size, xs.max) - bx0;

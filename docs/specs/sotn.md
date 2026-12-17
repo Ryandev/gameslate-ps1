@@ -80,7 +80,8 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   the picture is filed under. Below spoiler level 3 it shows only the cells the level draws
   (MAP-27); a room reaching past the game's map (the Outer Wall's outside) is cut at its frame.
   _(the maintainer, 2026-12-17: "next can we have that option apply under the whole castle?")_
-- **SOTN-19** The castle's people are NPC pins, on their zone's map and the whole map: the
+- **SOTN-19** The castle's people are NPC pins on their zone's own map (not the whole map, where
+  three would stand on a zone's name and nine alike tokens tell nothing): the
   Librarian, the Ferryman at each landing of both lakes, and Maria where each of her scenes plays
   (the Alchemy Laboratory, the Royal Chapel and after its Hippogryph, the Holy Glasses in Castle
   Center), each where the player's disc places them (the entity their stage's layout puts in the

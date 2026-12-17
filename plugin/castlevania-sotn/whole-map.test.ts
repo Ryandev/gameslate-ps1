@@ -42,7 +42,7 @@ const cells = [cell(10, 20), cell(2, 30), cell(60, 60)];
 const npcs = [{ npcId: 'librarian', castleX: 10 * 256 + 40, castleY: 20 * 256 + 100 }];
 
 describe('SOTN-20: each zone named on the whole map', () => {
-    const overview = buildSotnCastleOverview(cells, false, [], { zones: [library, lab, warps, prologue, reverse], npcs });
+    const overview = buildSotnCastleOverview(cells, false, [], [library, lab, warps, prologue, reverse]);
     const names = overview.landmarks.filter(l => l.id.startsWith('ov_zone_'));
 
     it("names every zone of the castle on the game's map, and no other", () => {
@@ -60,14 +60,20 @@ describe('SOTN-20: each zone named on the whole map', () => {
         for (const l of names) expect(l).toMatchObject({ kind: 'poi' });
     });
 
-    it("names the second castle's zones on its own whole map", () => {
-        const inverted = buildSotnCastleOverview(cells, true, [], { zones: [library, reverse] });
-        expect(inverted.landmarks.filter(l => l.id.startsWith('ov_zone_')).map(l => l.label)).toEqual(['Reverse Entrance']);
+    it("names the second castle's zones on its own whole map, over its own rooms", () => {
+        const inverted = buildSotnCastleOverview(cells, true, [], [library, reverse]);
+        const own = inverted.landmarks.filter(l => l.id.startsWith('ov_zone_'));
+        expect(own.map(l => [l.label, l.world])).toEqual([['Reverse Entrance', sotnCellCenterToWorld(60, 60)]]);
+    });
+
+    it('fails a zone with only passages to name it by', () => {
+        const passages = zone('long-library', [room({ left: 10, top: 20, right: 10, bottom: 20, isTransitionRoom: true })]);
+        expect(() => buildSotnCastleOverview(cells, false, [], [passages])).toThrow('long-library has no rooms to name');
     });
 });
 
 describe('SOTN-18, SOTN-21: the layers a zone offers', () => {
-    const overview = buildSotnCastleOverview(cells, false, [], { zones: [library, lab], npcs });
+    const overview = buildSotnCastleOverview(cells, false, [], [library, lab]);
     const layersOf = (z: SotnParsedZone) => buildSotnZoneMap(z, overview, npcs).location.map?.layers ?? [];
 
     it('names the zone\'s own layer for the zone, its button reading "Local map"', () => {
@@ -80,12 +86,13 @@ describe('SOTN-18, SOTN-21: the layers a zone offers', () => {
         expect(b?.id).toBe(a?.id);
         expect(a?.svg).toBe('maps/sotn-normal-castle.svg');
         expect(a?.name).toBe('Whole map');
-        expect(buildSotnCastleOverview(cells, true).name).toBe('Whole map (Inverted Castle)');
+        expect(buildSotnCastleOverview(cells, true, [], []).name).toBe('Whole map (Inverted Castle)');
     });
 
     it("SOTN-19: pins a person on their zone's own layer and on the whole map, not on another zone's", () => {
         expect(layersOf(library)[0]?.landmarks.filter(l => l.kind === 'npc').map(l => l.id)).toEqual(['npc_librarian']);
         expect(layersOf(lab)[0]?.landmarks.filter(l => l.kind === 'npc')).toEqual([]);
-        expect(layersOf(lab)[1]?.landmarks.filter(l => l.kind === 'npc').map(l => l.id)).toEqual(['ov_npc_librarian']);
+        /* people stay on their zone's own map: on the whole map they'd stand on zones' names */
+        for (const z of [library, lab]) expect(layersOf(z)[1]?.landmarks.filter(l => l.kind === 'npc')).toEqual([]);
     });
 });

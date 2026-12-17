@@ -34,7 +34,7 @@ const discOf = (overrides: Record<string, Uint8Array> = {}): SotnDiscFile => pat
     const over = overrides[path];
     if (over) return over;
     const boss = /^BOSS\/(\w+)\//.exec(path);
-    if (boss) return stageOverlay({ room: BOSS_ROOM });
+    if (boss) return stageOverlay({ room: BOSS_ROOM, emptyRoom: false });
     const stage = /^ST\/(\w+)\//.exec(path)?.[1] ?? '';
     /* a stranger nobody asked for, in every stage: only the pack's ids are read */
     return stageOverlay({ room: ROOM, entries: [...entriesFor(stage), { px: 5, py: 5, entityId: 0x7f, params: 0 }] });
@@ -96,6 +96,12 @@ describe("SOTN-19: the castle's people, where the disc places them", () => {
         expect(() => findSotnNpcs(discOf({ [lib]: stageOverlay({ room: ROOM }) }), zones())).toThrow('0 times, not 1');
         const elsewhere = stageOverlay({ room: [40, 40, 40, 40], entries: entriesFor('LIB') });
         expect(() => findSotnNpcs(discOf({ [lib]: elsewhere }), zones())).toThrow("outside long-library's rooms");
+        /* every person is in the first castle: a zone of the second is a wrong table */
+        const inverted = zones();
+        const library = inverted.get('long-library');
+        if (!library) throw new Error('no long-library');
+        inverted.set('long-library', { ...library, spec: { ...library.spec, inverted: true } });
+        expect(() => findSotnNpcs(discOf(), inverted)).toThrow('librarian: long-library is in the second castle');
     });
 
     const pins = sotnNpcPins(findSotnNpcs(discOf(), zones()), new Set(SOTN_ZONES.map(z => z.id)), sotnCastlePxToWorld, '');
@@ -140,6 +146,31 @@ describe("SOTN-19: the castle's people, where the disc places them", () => {
     it('waits on flags the pack reads, each one the game sets for that meeting', () => {
         for (const spec of SOTN_NPCS) expect(SOTN_CASTLE_FLAG).toHaveProperty(spec.met);
         expect(new Set(SOTN_NPCS.map(s => s.met)).size).toBe(SOTN_NPCS.length);
+    });
+
+    /* each person's own meeting, written out, so two swapped flags fail: the decomp's enum names */
+    const MET: Record<string, string> = {
+        librarian: 'metLibrarian',
+        'ferryman-left': 'metFerrymanLeft',
+        'ferryman-right': 'metFerrymanRight',
+        'maria-laboratory': 'metMariaInNz0',
+        'maria-chapel': 'metMariaInDai',
+        'maria-hippogryph': 'metMariaAfterHippogryph',
+        'maria-center': 'metMariaInCen',
+    };
+    it.each(SOTN_NPCS.map(s => [s.id] as const))('names %s on its own meeting, not on the others', id => {
+        const ids = pins.filter(p => p.id === `npc_${id}` || p.id.startsWith(`npc_${id}_`));
+        expect(ids.length).toBeGreaterThan(0);
+        const own = MET[id];
+        if (!own) throw new Error(`no meeting for ${id}`);
+        for (const p of ids) {
+            const reveal = p.revealWhen;
+            if (!reveal) throw new Error(`${p.id} has no reveal`);
+            /* the room unseen, so only a flag can name them */
+            expect(evaluate(reveal, state({ [own]: true }, mapWith(0)))).toBe('met');
+            for (const other of Object.values(MET).filter(f => f !== own))
+                expect(evaluate(reveal, state({ [other]: true }, mapWith(0))), `${p.id} on ${other}`).toBe('unmet');
+        }
     });
 
     it('SOTN-02: no name or card names a twist', () => {

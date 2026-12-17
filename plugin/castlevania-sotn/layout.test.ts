@@ -5,9 +5,10 @@ import { readSotnLayoutEntities, readSotnRoomHeaders } from './layout.js';
 
 describe('SOTN-19: the entities a stage places, read from its layouts', () => {
     it("lists the rooms its header gives, passages too", () => {
-        expect(readSotnRoomHeaders(stageOverlay(), 'TST').map(r => [r.left, r.top, r.right, r.bottom, r.tilesetId])).toEqual([
-            [2, 3, 3, 3, 1],
-            [4, 3, 4, 3, 0xff],
+        expect(readSotnRoomHeaders(stageOverlay(), 'TST').map(r => [r.left, r.top, r.right, r.bottom, r.tilesetId, r.objLayoutId])).toEqual([
+            [2, 3, 3, 3, 1, 1],
+            [4, 3, 4, 3, 0xff, 0],
+            [5, 3, 5, 3, 2, 0xff],
         ]);
     });
 
@@ -29,7 +30,8 @@ describe('SOTN-19: the entities a stage places, read from its layouts', () => {
         const buf = stageOverlay({ header: false, entries: [{ px: 1, py: 2, entityId: 0x16, params: 0 }] });
         expect(() => readSotnLayoutEntities(buf, 'TST')).toThrow('TST: no layout table');
         const cen = new Uint8Array(buf);
-        new DataView(cen.buffer).setUint32(0x1ec, SOTN_STAGE_OVERLAY_ADDR + LIST_AT, true);
+        /* its rooms' layout is the table's second entry */
+        new DataView(cen.buffer).setUint32(0x1ec + 4, SOTN_STAGE_OVERLAY_ADDR + LIST_AT, true);
         expect(readSotnLayoutEntities(cen, 'CEN')).toEqual([
             { roomIndex: 0, entityId: 0x16, params: 0, castleX: 513, castleY: 770 },
         ]);
@@ -37,6 +39,6 @@ describe('SOTN-19: the entities a stage places, read from its layouts', () => {
 
     it('fails a layout without its start marker, or one running past the file', () => {
         expect(() => readSotnLayoutEntities(stageOverlay({ marker: 0 }), 'TST')).toThrow("doesn't start with its marker");
-        expect(() => readSotnLayoutEntities(stageOverlay({ end: false }), 'TST')).toThrow("past the overlay's end");
+        expect(() => readSotnLayoutEntities(stageOverlay({ end: false }), 'TST')).toThrow("runs past the overlay's end");
     });
 });

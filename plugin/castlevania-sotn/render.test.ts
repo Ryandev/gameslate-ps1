@@ -270,5 +270,8 @@ describe("SOTN-17: zone pictures, framed as the zone's floorplan", () => {
         expect(px(cut, 155, 20)).toEqual([0, 248, 0, 255]);
         expect(px(cut, 156, 20)).toEqual([0, 0, 0, 0]);
         expect(() => renderSotnZone(zone([striped]), past, () => vram)).toThrow('outside 1000');
+        /* but a room with nothing inside the frame means the fit is wrong */
+        const gone = { scale: 1, dx: -3 * 256 - 300, dz: -5 * 256 + 20 };
+        expect(() => renderSotnCastle('sotn-normal-castle', [zone([striped])], gone, () => vram)).toThrow('lies wholly outside the picture');
     });
 });

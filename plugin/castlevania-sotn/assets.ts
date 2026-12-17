@@ -79,7 +79,7 @@ function openCachedSotn(file: InputFile, disc: PsxDisc): CachedSotnDisc {
     const normalBlueprint = parseSotnCastleBlueprint(fmapBytes, false);
     const invertedBlueprint = parseSotnCastleBlueprint(fmapBytes, true, invertedRoomCells);
     const npcs = findSotnNpcs(readRequiredFile, zones);
-    const places = { zones: [...zones.values()], npcs };
+    const allZones = [...zones.values()];
     return {
         file,
         disc,
@@ -88,8 +88,8 @@ function openCachedSotn(file: InputFile, disc: PsxDisc): CachedSotnDisc {
         zones,
         normalBlueprint,
         invertedBlueprint,
-        normalOverview: buildSotnCastleOverview(normalBlueprint, false, normalRelics, places),
-        invertedOverview: buildSotnCastleOverview(invertedBlueprint, true, invertedRelics, places),
+        normalOverview: buildSotnCastleOverview(normalBlueprint, false, normalRelics, allZones),
+        invertedOverview: buildSotnCastleOverview(invertedBlueprint, true, invertedRelics, allZones),
         npcs,
     };
 }
@@ -226,7 +226,7 @@ export function sotnZoneOutputs(
     zone: SotnParsedZone,
     overview: SotnCastleOverview,
     vramFor: (stageDir: string) => SotnVram,
-    npcs: readonly SotnNpcPlacement[] = [],
+    npcs: readonly SotnNpcPlacement[],
 ): AssetOutput[] {
     const { drawing, location, fit } = buildSotnZoneMap(zone, overview, npcs);
     const picture = renderSotnZone(zone, fit, cachedVram(vramFor));
