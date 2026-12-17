@@ -159,6 +159,21 @@ export const SOTN_TITLE_CLUT_X = 0x200;
 export const SOTN_TITLE_CLUT_Y = 0xf0;
 
 /*
+ * The HUD's heart, beside the Hearts count (SOTN-39). `dra/5F60C.c`'s `DrawHud` draws the HUD as
+ * 14 sprites from tpage 0x1F (4-bit, x 0x3C0, y 0x100: where the CD loader puts
+ * `BIN/F_GAME.BIN`, `render.ts`); sprite 3, the HP and Hearts frame, is u 0x20, v 0, 72 x 24
+ * (`g_HudSpriteU/V/W/H[3]`) in colour table 0x172 (`g_HudSpriteClut[3]`), which
+ * `func_800EAD7C`'s `g_ClutIds` makes the 16 colours at (0x20, 0xF7). The heart is that frame's
+ * one patch of colour 1 (the HUD's red), outlined in the frame's dark colour 9, left of the
+ * digits `DrawHudSubweapon` writes at x 59.
+ */
+export const SOTN_HUD_TPAGE_X = 0x3c0;
+export const SOTN_HUD_TPAGE_Y = 0x100;
+export const SOTN_HUD_FRAME = { u: 0x20, v: 0, width: 72, height: 24, clutX: 0x20, clutY: 0xf7 } as const;
+export const SOTN_HUD_HEART_COLOUR = 1;
+export const SOTN_HUD_OUTLINE_COLOUR = 9;
+
+/*
  * The byte each first-castle zone sets the first time its name card shows
  * (`st/e_stage_name_us.h`: `g_CastleFlags[STAGE_FLAG] = true`, `STAGE_FLAG` per
  * `st/<stage>/e_stage_name.c`). Marble Gallery's is `NULL_STAGE_FLAG` (2), which Castle Center

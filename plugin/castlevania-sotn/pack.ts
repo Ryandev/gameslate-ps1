@@ -280,7 +280,7 @@ const catalogue: Catalogue = {
         { id: 'maxHp', label: 'Max HP' },
         { id: 'mp', label: 'MP', role: 'magic', max: 'maxMp' },
         { id: 'maxMp', label: 'Max MP' },
-        { id: 'hearts', label: 'Hearts', max: 'maxHearts', amount: true },
+        { id: 'hearts', label: 'Hearts', max: 'maxHearts', amount: true, icon: 'sotn_hud_heart' }, // the HUD's heart, built from the disc (hud.ts)
         { id: 'maxHearts', label: 'Max Hearts' },
         { id: 'level', label: 'Level', max: 99, amount: true },
         { id: 'exp', label: 'Experience' },

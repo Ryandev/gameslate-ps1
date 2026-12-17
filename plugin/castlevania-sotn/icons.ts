@@ -10,6 +10,7 @@ import {
     SOTN_TITLE_PATH,
 } from './addresses.js';
 import { SOTN_KEY_GEAR, SOTN_RELICS, SOTN_SUBWEAPONS } from './items.js';
+import { sotnHudHeartOutput } from './hud.js';
 import { sotnTitleLogoOutput } from './logo.js';
 
 /*
@@ -22,6 +23,7 @@ import { sotnTitleLogoOutput } from './logo.js';
  *   `Spike Breaker`, `Alucard Sword`, `Alucard Shield`, `Alucard Mail`, `Dragon Helm`,
  *   `Twilight Cloak`, `Shield Rod`) plus `sotn_icon_map` (`Castle Map` scroll icon `264/271`).
  * - The title screen's logo, for the header (`logo.ts`).
+ * - The HUD's heart, for the Hearts counter (`hud.ts`).
  */
 
 const ICON_SIZE = 16;
@@ -104,6 +106,8 @@ export function extractSotnIcons(disc: PsxDisc): AssetOutput[] {
 
     /* the header's logo (theme.logo) */
     outputs.push(sotnTitleLogoOutput(readDiscFile(disc, SOTN_TITLE_PATH)));
+    /* the Hearts counter's icon (SOTN-39) */
+    outputs.push(sotnHudHeartOutput(fGame));
 
     return outputs;
 }

@@ -222,3 +222,10 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   dot (`enemies.test.ts`, `pictures.test.ts`). Built from the player's disc, never committed.
   _(the lead's brief, 2026-12-17, from the gaps issue: "the Enemy List pictures (SOTN-24) could
   be their tokens")_
+- **SOTN-39** The Hearts counter shows the heart the game's HUD draws beside its Hearts count:
+  `DrawHud`'s HP and Hearts frame (sprite 3: tpage 0x1F, u 0x20, v 0, 72 x 24, colour table
+  0x172, `dra/5F60C.c`), read where the CD loader puts the player's `BIN/F_GAME.BIN` in video
+  memory, cut to the frame's one red patch and the dark outline touching it. A frame with no red
+  patch, or two, fails the build (`hud.test.ts`). Built with the icons, never committed.
+  _(the lead's brief, 2026-12-17, from the gaps issue: "the HUD heart is part of the HUD frame's
+  texture, not read yet")_

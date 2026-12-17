@@ -66,6 +66,13 @@ const stripY = (n: number): number => ((n << 6) & 0x80);
 /** Video memory as the game holds it in a stage: `F_GAME.BIN`, then the stage's `F_<STAGE>.BIN`. */
 export function sotnStageVram(stageChr: Uint8Array, gameChr: Uint8Array): SotnVram {
     if (stageChr.length < STAGE_STRIPS * STRIP_BYTES) throw new RangeError(`stage tiles are ${stageChr.length} bytes, not ${STAGE_STRIPS * STRIP_BYTES}`);
+    const vram = sotnGameVram(gameChr);
+    loadChrStrips(vram, stageChr);
+    return vram;
+}
+
+/** Video memory holding `F_GAME.BIN` alone: the HUD, shared tiles and their colour tables. */
+export function sotnGameVram(gameChr: Uint8Array): SotnVram {
     if (gameChr.length < (GAME_CLUT_STRIP + 1) * STRIP_BYTES) throw new RangeError(`F_GAME.BIN is ${gameChr.length} bytes, short of its colour tables`);
     const vram = new Uint16Array(VRAM_W * VRAM_H);
     STRIP_X.forEach((x, n) => {
@@ -74,7 +81,6 @@ export function sotnStageVram(stageChr: Uint8Array, gameChr: Uint8Array): SotnVr
         else loadRect(vram, gameChr, at, x, GAME_Y + stripY(n), STRIP_W, STRIP_H);
     });
     loadRect(vram, gameChr, GAME_CLUT_STRIP * STRIP_BYTES, 0, CLUT_ROW, 0x100, 0x10);
-    loadChrStrips(vram, stageChr);
     return vram;
 }
 
