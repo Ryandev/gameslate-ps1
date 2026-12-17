@@ -9,6 +9,7 @@ import { openPsxDisc, type PsxDisc } from '../psx-iso.js';
 import { SOTN_LIB_PATH, SOTN_US_BUILD } from './addresses.js';
 import {
     ENEMIES_ASSET_ID,
+    equipName,
     readSotnEnemyDefs,
     readSotnEnemyList,
     sotnActorNotes,
@@ -24,6 +25,7 @@ import {
     type SotnCastleOverview,
 } from './map.js';
 import { discFileReader, findSotnNpcs, type SotnNpcPlacement } from './npcs.js';
+import { findSotnPickups, PICKUPS_ASSET_ID, sotnPickupsFile, type SotnPickup } from './pickups.js';
 import { SOTN_ZONES } from './places.js';
 import { renderSotnCastle, renderSotnZone, sotnStageVram, type SotnVram } from './render.js';
 import { ROOMS_ASSET_ID, sotnRoomsFile } from './rooms.js';
@@ -51,6 +53,8 @@ interface CachedSotnDisc {
     readonly invertedOverview: SotnCastleOverview;
     /** where the castle's people stand */
     readonly npcs: readonly SotnNpcPlacement[];
+    /** the fixed pickups, what each is and where it lies */
+    readonly pickups: readonly SotnPickup[];
     /** the second castle's cells as its map draws them, without the stage rooms the overview adds */
     readonly invertedMapCells: readonly SotnCastleBlueprintCell[];
 }
@@ -99,6 +103,7 @@ function openCachedSotn(file: InputFile, disc: PsxDisc): CachedSotnDisc {
         normalOverview: buildSotnCastleOverview(normalBlueprint, false, normalRelics, allZones),
         invertedOverview: buildSotnCastleOverview(invertedBlueprint, true, invertedRelics, allZones),
         npcs,
+        pickups: findSotnPickups(readRequiredFile, equipId => equipName(draBytes, equipId)),
         invertedMapCells: parseSotnCastleBlueprint(fmapBytes, true),
     };
 }
@@ -129,6 +134,7 @@ export function sotnExtractor(): AssetExtractor {
                         { id: ICONS_ASSET_ID, label: 'Relic, sub-weapon, and heirloom equipment icons' },
                         { id: ENEMIES_ASSET_ID, label: "Enemies' HP, elements and drops" },
                         { id: ROOMS_ASSET_ID, label: 'Every room of both castles, by zone' },
+                        { id: PICKUPS_ASSET_ID, label: 'The items lying in every room' },
                         ...SOTN_MAP_ASSETS,
                     ],
                     notes: [],
@@ -172,6 +178,9 @@ export function sotnExtractor(): AssetExtractor {
                 );
                 return [{ kind: 'notes', id: ROOMS_ASSET_ID, json: JSON.stringify(rooms) }];
             }
+            if (id === PICKUPS_ASSET_ID) {
+                return [{ kind: 'notes', id: PICKUPS_ASSET_ID, json: JSON.stringify(sotnPickupsFile(parsed.pickups)) }];
+            }
             return sotnMapAssetOutputs(id, parsed);
         },
     };
@@ -187,7 +196,7 @@ export const SOTN_MAP_ASSETS: readonly { id: string; label: string }[] = [
 /** What the disc's parsed stages give the map assets. */
 export type SotnParsedMaps = Pick<
     CachedSotnDisc,
-    'zones' | 'normalOverview' | 'invertedOverview' | 'vramFor' | 'npcs'
+    'zones' | 'normalOverview' | 'invertedOverview' | 'vramFor' | 'npcs' | 'pickups'
 >;
 
 /** One map asset's outputs (`SOTN_MAP_ASSETS`), from the disc's parsed stages. */
@@ -202,7 +211,7 @@ export function sotnMapAssetOutputs(id: string, parsed: SotnParsedMaps): AssetOu
     const parsedZone = parsed.zones.get(zoneSpec.id);
     if (!parsedZone) throw new Error(`unparsed Castlevania: SotN zone "${id}"`);
     const overview = zoneSpec.inverted ? parsed.invertedOverview : parsed.normalOverview;
-    return sotnZoneOutputs(parsedZone, overview, parsed.vramFor, parsed.npcs);
+    return sotnZoneOutputs(parsedZone, overview, parsed.vramFor, parsed.npcs, parsed.pickups);
 }
 
 /* a picture drawn from tiles: lossy WebP keeps a zone's picture small on a phone */
@@ -248,8 +257,9 @@ export function sotnZoneOutputs(
     overview: SotnCastleOverview,
     vramFor: (stageDir: string) => SotnVram,
     npcs: readonly SotnNpcPlacement[],
+    pickups: readonly SotnPickup[],
 ): AssetOutput[] {
-    const { drawing, location, fit } = buildSotnZoneMap(zone, overview, npcs);
+    const { drawing, location, fit } = buildSotnZoneMap(zone, overview, npcs, pickups);
     const picture = renderSotnZone(zone, fit, cachedVram(vramFor));
     return [
         { kind: 'floorplan', id: zone.spec.id, drawing },

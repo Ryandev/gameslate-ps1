@@ -79,6 +79,8 @@ import {
     SOTN_TILEMAP_SIZE,
     SOTN_TIME_ATTACK_COUNT,
     SOTN_US_BUILD,
+    SOTN_PICKUP_FLAG_BYTES,
+    SOTN_PICKUP_FLAGS_OFF,
 } from './addresses.js';
 import {
     inSecondCastle,
@@ -89,6 +91,7 @@ import {
     SOTN_SUBWEAPONS,
 } from './items.js';
 import { sotnCastlePxToWorld } from './map.js';
+import { countPickupsTaken, maxUpsIn, SOTN_PICKUP_SET } from './pickups.js';
 import { sotnIsInvertedStage, sotnZoneForStageId } from './places.js';
 import { SOTN_CELL_PX } from './stage.js';
 import { parseRoomHeaders, roomsExploredHere, SOTN_CASTLE_MAP_SET } from './castle-map.js';
@@ -506,6 +509,7 @@ export function sotnState(raw: SotnRaw, asOf: number): GameState | null {
         [SOTN_MAP_COVERAGE_COUNTER.id]: roomsToTenthsOfPercent(raw.roomCount),
         kills: raw.kills,
         bossesDefeated,
+        ...pickupCounters(raw.castleFlags, secondCastleOpen),
         enemiesInRoom: enemies.length,
         playtimeMs: raw.playtimeMs,
         ...clearTimes,
@@ -556,6 +560,8 @@ export function sotnState(raw: SotnRaw, asOf: number): GameState | null {
         counters,
         flagSets: {
             [SOTN_CASTLE_MAP_SET]: [...raw.castleMap],
+            /* the fixed pickups' bits, from the castle flags already read (SOTN-25) */
+            [SOTN_PICKUP_SET]: [...pickupFlags(raw.castleFlags)],
             /* the Enemy List's bits, from the castle flags already read (SOTN-23) */
             [SOTN_ENEMY_LIST_SET]: [
                 ...raw.castleFlags.subarray(
@@ -564,6 +570,29 @@ export function sotnState(raw: SotnRaw, asOf: number): GameState | null {
                 ),
             ],
         },
+    };
+}
+
+const pickupFlags = (castleFlags: Uint8Array): Uint8Array =>
+    castleFlags.subarray(SOTN_PICKUP_FLAGS_OFF, SOTN_PICKUP_FLAGS_OFF + SOTN_PICKUP_FLAG_BYTES);
+
+/*
+ * The Max-Ups and room items taken, by the game's bit for each, against what the castles open so
+ * far hold: until the second castle opens, the first's alone (SOTN-04, SOTN-25).
+ */
+function pickupCounters(castleFlags: Uint8Array, secondCastleOpen: boolean): Record<string, number> {
+    const flags = pickupFlags(castleFlags);
+    const first = maxUpsIn(false);
+    const second = maxUpsIn(true);
+    const total = (kind: 'life' | 'heart' | 'items'): number =>
+        first[kind] + (secondCastleOpen ? second[kind] : 0);
+    return {
+        lifeMaxUps: countPickupsTaken(flags, 'life'),
+        lifeMaxUpsTotal: total('life'),
+        heartMaxUps: countPickupsTaken(flags, 'heart'),
+        heartMaxUpsTotal: total('heart'),
+        roomItems: countPickupsTaken(flags, 'item'),
+        roomItemsTotal: total('items'),
     };
 }
 

@@ -23,11 +23,25 @@ const LAYOUT_ENTRY_BYTES = 10;
 const ENTITY_ID_MASK = 0x3ff;
 const NO_ENTRY = 0xff;
 /*
- * Castle Center's header has no `objLayoutHorizontal` (NULL in `st/cen/header.c`): its code reads
- * the table by symbol, which the US build's splat config puts at 0x1EC (`splat.us.stcen.yaml`,
- * `gen/e_laydef`). The probe of the US disc found its one cutscene entity there.
+ * A stage whose header has no `objLayoutHorizontal` (NULL in `st/cen/header.c`, `st/rnz0/header.c`
+ * and the rest) reads the table by symbol, which the US build's splat config puts at its
+ * `gen/e_laydef` (`config/splat.us.st<stage>.yaml`). Where a header has the pointer, it equals that
+ * offset on the US disc, for every stage (checked 2026-12-17); the pickups (`pickups.ts`) found in
+ * these tables are bits the game names (`include/castle_flags.h`).
  */
-const LAYOUT_TABLE_WITHOUT_HEADER: Readonly<Record<string, number>> = { CEN: 0x1ec };
+const LAYOUT_TABLE_WITHOUT_HEADER: Readonly<Record<string, number>> = {
+    CEN: 0x1ec,
+    CHI: 0x3b4,
+    DRE: 0x220,
+    NZ1: 0x820,
+    WRP: 0x23c,
+    RCEN: 0x2b0,
+    RNO4: 0x7b8,
+    RNZ0: 0x6f0,
+    RNZ1: 0x840,
+    RTOP: 0x2fc,
+    RWRP: 0x23c,
+};
 
 /** A room as its header gives it, in castle cells. */
 export interface SotnRoomHeader {

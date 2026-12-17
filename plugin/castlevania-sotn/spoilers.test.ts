@@ -79,7 +79,12 @@ export const SHOWN: readonly [string, string][] = [
     ...catalogue.items
         .filter(ungated)
         .flatMap(i => [[`item ${i.id}`, i.label] as [string, string], ...(i.source ? [[`item ${i.id}`, i.source] as [string, string]] : [])]),
-    ...(catalogue.collectibles ?? []).filter(ungated).flatMap(set => prose(set).map(label(`set ${set.id}`))),
+    /* a row whose `when` is the second castle opening isn't in the list until it opens (ITEMS-43) */
+    ...(catalogue.collectibles ?? [])
+        .filter(ungated)
+        .flatMap(set =>
+            prose({ ...set, entries: set.entries?.filter(e => !chipGated(e.when)) }).map(label(`set ${set.id}`)),
+        ),
     ...(catalogue.inventoryLayouts ?? []).filter(ungated).flatMap(l => [
         [`layout ${l.id}`, l.title ?? ''] as [string, string],
         ...(l.kind === 'slotGrid'

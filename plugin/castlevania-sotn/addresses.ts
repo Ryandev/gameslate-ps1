@@ -95,6 +95,15 @@ export const SOTN_LIB_ENEMY_LIST_OFF = 0xe90;
 export const SOTN_LIB_PATH = 'ST/LIB/LIB.BIN';
 
 /*
+ * The castle's fixed pickups (`pickups.ts`): pickup `i` of a stage is bit
+ * `HEART_DROP_CASTLE_FLAG + i` of `g_CastleFlags[CASTLE_COLLECTIBLES_100 ..]`, low bit first
+ * (`st/e_collect.h`, `EntityPersistentItemDrop`); the highest stage base, RWRP's 0x2F8, ends in
+ * byte 0x15F.
+ */
+export const SOTN_PICKUP_FLAGS_OFF = 0x100;
+export const SOTN_PICKUP_FLAG_BYTES = 0x60;
+
+/*
  * The byte each first-castle zone sets the first time its name card shows
  * (`st/e_stage_name_us.h`: `g_CastleFlags[STAGE_FLAG] = true`, `STAGE_FLAG` per
  * `st/<stage>/e_stage_name.c`). Marble Gallery's is `NULL_STAGE_FLAG` (2), which Castle Center

@@ -118,3 +118,15 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   `g_CastleFlags[ENEMY_LIST_190 ..]` (`st/lib/e_shop.c`), streamed from the castle flags already
   read (QUEST-10). Built from the player's disc, never committed. _(the maintainer, 2026-12-17:
   "can we add an enemies section under Ref?")_
+- **SOTN-25** Every Life Max-Up, Heart Max-Up and item lying in a room that the game keeps a bit
+  for (`g_CastleFlags[0x100 .. 0x15F]`: a stage's `HEART_DROP_CASTLE_FLAG` plus the pickup's
+  index, `st/e_collect.h`) is a pin on its zone's Local map, where its stage's layout places it or
+  places the urn, jug, bust, coffin, table or container that drops it, named from the stage's
+  `PrizeDrops` (equipment named from `DRA.BIN`), ticked off and hidden by Collected pins once its
+  bit is set. Life Max-Ups, Heart Max-Ups and Items Found count the bits set against each
+  castle's own (the second castle's join when it opens, ITEMS-43); the Max-Ups open their
+  checklist and Items Found the items not yet taken (design rule 12). A pickup's name, row and
+  pin show per spoiler level once its zone is reached (SOTN-03). Places and item names are built
+  from the player's disc, never committed; the bits each stage keeps match the decomp's
+  `castle_flags.h`. _(the lead's brief, 2026-12-17, from the completionist audit; "do them all",
+  the maintainer)_

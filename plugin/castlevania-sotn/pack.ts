@@ -23,6 +23,14 @@ import { PIN_CATEGORIES } from './pin-categories.js';
 import { sotnLocationName } from './places.js';
 import { SOTN_CASTLE_MAP_SET } from './castle-map.js';
 import { SOTN_ENEMY_NOTES_FILE } from './enemies.js';
+import {
+    SOTN_MAX_UPS_SET,
+    SOTN_PICKUP_ITEMS_KEY,
+    SOTN_PICKUP_SET,
+    SOTN_PICKUPS_FILE,
+    SOTN_ROOM_ITEMS_SET,
+    sotnMaxUpEntries,
+} from './pickups.js';
 import { SOTN_ROOMS_FILE, SOTN_ROOMS_KEY } from './rooms.js';
 import {
     placeReachedWhen,
@@ -343,6 +351,23 @@ const collectibles: CollectibleSet[] = [
         rows: 'left',
     },
     {
+        /* Life and Heart Max-Ups, ticked by the game's bit for each (SOTN-25, design rule 12) */
+        id: SOTN_MAX_UPS_SET,
+        title: 'Max-Ups',
+        noun: 'Max-Up',
+        counter: 'lifeMaxUps',
+        entries: sotnMaxUpEntries(),
+    },
+    {
+        /* every other fixed item in a room, named from the player's disc (SOTN-25) */
+        id: SOTN_ROOM_ITEMS_SET,
+        title: 'Items in Rooms',
+        noun: 'Item',
+        counter: 'roomItems',
+        localSource: { file: SOTN_PICKUPS_FILE, key: SOTN_PICKUP_ITEMS_KEY },
+        rows: 'left',
+    },
+    {
         id: 'alucard_spells',
         title: 'Alucard Spells (8)',
         noun: 'Spell',
@@ -471,6 +496,17 @@ const catalogue: Catalogue = {
             opens: { checklist: 'second_castle_relics' },
         },
         { id: 'spellsKnown', label: 'Spells Learned', max: 8 },
+        { id: 'lifeMaxUps', label: 'Life Max-Ups', max: 'lifeMaxUpsTotal' },
+        { id: 'lifeMaxUpsTotal', label: 'Life Max-Ups to Find' },
+        {
+            id: 'heartMaxUps',
+            label: 'Heart Max-Ups',
+            max: 'heartMaxUpsTotal',
+            opens: { checklist: SOTN_MAX_UPS_SET },
+        },
+        { id: 'heartMaxUpsTotal', label: 'Heart Max-Ups to Find' },
+        { id: 'roomItems', label: 'Items Found', max: 'roomItemsTotal' },
+        { id: 'roomItemsTotal', label: 'Items to Find' },
         { id: 'familiarLevel', label: 'Active Familiar Lv', max: 99, amount: true },
         { id: 'roomsExplored', label: 'Rooms Explored', max: 'roomsTotal' },
         { id: 'roomsTotal', label: 'Rooms to Explore' },
@@ -487,7 +523,7 @@ const catalogue: Catalogue = {
         { id: 'kills', label: 'Total Kills' },
         { id: 'playtimeMs', label: 'Play Time', format: 'duration' },
     ],
-    flagSets: [SOTN_CASTLE_MAP_SET, SOTN_ENEMY_LIST_SET],
+    flagSets: [SOTN_CASTLE_MAP_SET, SOTN_ENEMY_LIST_SET, SOTN_PICKUP_SET],
     counterRow: [
         { kind: 'count', counter: 'relicsFound', label: 'Relics' },
         /* the counter row draws whatever is read, revealWhen or not (sdk 0.6.0), so the second
@@ -527,6 +563,9 @@ const catalogue: Catalogue = {
                 'relicsFound',
                 'secondCastleRelics',
                 'vladRelics',
+                'lifeMaxUps',
+                'heartMaxUps',
+                'roomItems',
                 'spellsKnown',
                 'bossesDefeated',
                 'enemiesInRoom',
@@ -718,6 +757,8 @@ const catalogue: Catalogue = {
         { id: PIN_CATEGORIES.saves, label: 'Save Rooms', shownByDefault: true, icon: 'health' },
         { id: PIN_CATEGORIES.warps, label: 'Warp Rooms', shownByDefault: true, icon: 'switch' },
         { id: PIN_CATEGORIES.exits, label: 'Zone Exits', shownByDefault: true, icon: 'exit' },
+        { id: PIN_CATEGORIES.maxUps, label: 'Max-Ups', shownByDefault: true, icon: 'bonus' },
+        { id: PIN_CATEGORIES.items, label: 'Items', shownByDefault: true, icon: 'item' },
         {
             id: PIN_CATEGORIES.unexplored,
             label: 'Rooms Not Explored',

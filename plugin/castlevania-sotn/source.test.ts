@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { evaluate, GameStateSchema, packViewsFor } from '@gameslate/sdk';
 import { enemyListEntered } from './enemies.js';
+import { maxUpsIn, SOTN_PICKUP_SET } from './pickups.js';
 import { describe, expect, it } from 'vitest';
 import { consolePsx, readsThatDontAbort } from '../fake-psx.js';
 import {
@@ -29,6 +30,8 @@ import {
     SOTN_CASTLE_FLAG,
     SOTN_ENEMY_LIST_FLAG_BYTES,
     SOTN_ENEMY_LIST_FLAGS_OFF,
+    SOTN_PICKUP_FLAG_BYTES,
+    SOTN_PICKUP_FLAGS_OFF,
     SOTN_DRA_EQUIP_DEFS_OFF,
     SOTN_DRA_LOAD_ADDR,
     SOTN_ENGINE_CUTSCENE,
@@ -317,6 +320,38 @@ describe('Castlevania: Symphony of the Night live PS1 RAM decoder', () => {
             'met',
             'met',
         ]);
+    });
+
+    it("SOTN-25: streams the pickups' bits and counts the Max-Ups and items taken against the castles open", () => {
+        const psx = seedAlucardConsole();
+        /* the bytes either side of the pickups', seeded apart, must not be in them */
+        psx.write(SOTN_ADDR_CASTLE_FLAGS + SOTN_PICKUP_FLAGS_OFF - 1, 1, 0xff);
+        psx.write(SOTN_ADDR_CASTLE_FLAGS + SOTN_PICKUP_FLAGS_OFF + SOTN_PICKUP_FLAG_BYTES, 1, 0xff);
+        /* NO0's pickups 0 (a Life Max-Up), 1 (an item) and 2 (a Heart Max-Up): bits 0..2 */
+        psx.write(SOTN_ADDR_CASTLE_FLAGS + SOTN_PICKUP_FLAGS_OFF, 1, 0b111);
+        /* RNZ1's pickup 10, a Heart Max-Up at bit 0x2e2: the second castle's, counted though it's shut */
+        psx.write(SOTN_ADDR_CASTLE_FLAGS + SOTN_PICKUP_FLAGS_OFF + (0x2e2 >> 3), 1, 1 << (0x2e2 & 7));
+        const closed = sotnSource.createSession(psx.memory)?.poll();
+        if (!closed) throw new Error('no state');
+        const bits = closed.flagSets?.[SOTN_PICKUP_SET];
+        expect(bits).toHaveLength(SOTN_PICKUP_FLAG_BYTES);
+        expect(bits?.[0]).toBe(0b111);
+        expect(bits?.at(-1)).toBe(0);
+        expect(closed.counters).toMatchObject({
+            lifeMaxUps: 1,
+            heartMaxUps: 2,
+            roomItems: 1,
+            lifeMaxUpsTotal: maxUpsIn(false).life,
+            heartMaxUpsTotal: maxUpsIn(false).heart,
+            roomItemsTotal: maxUpsIn(false).items,
+        });
+        psx.write(SOTN_ADDR_CASTLE_FLAGS + SOTN_CASTLE_FLAG.invertedCastleUnlocked, 1, 1);
+        const open = sotnSource.createSession(psx.memory)?.poll();
+        expect(open?.counters).toMatchObject({
+            lifeMaxUpsTotal: maxUpsIn(false).life + maxUpsIn(true).life,
+            heartMaxUpsTotal: maxUpsIn(false).heart + maxUpsIn(true).heart,
+            roomItemsTotal: maxUpsIn(false).items + maxUpsIn(true).items,
+        });
     });
 
     it('SOTN-04: once the second castle opens, its relics and rooms count too', () => {

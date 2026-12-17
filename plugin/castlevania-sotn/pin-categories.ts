@@ -4,4 +4,6 @@ export const PIN_CATEGORIES = {
     warps: 'warps',
     exits: 'exits',
     unexplored: 'unexplored',
+    maxUps: 'max_ups',
+    items: 'items',
 } as const;

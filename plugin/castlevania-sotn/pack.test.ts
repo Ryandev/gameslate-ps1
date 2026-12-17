@@ -73,6 +73,7 @@ describe('Castlevania: Symphony of the Night pack', () => {
             'Enemy cards',
             "The Enemy List's bits",
             "The rooms list against the game's map",
+            'Max-Up and item pins',
         ];
         for (const topic of unseen) expect(caveatAbout(readme, topic), topic).toContain('(untested)');
         expect(caveatsIn(readme)).toHaveLength(unseen.length);
@@ -117,6 +118,10 @@ describe('design rule 12: every progress count opens what is left (SOTN-22, SOTN
         ['secondCastleRelics', 'second_castle_relics'],
         ['vladRelics', 'second_castle_relics'],
         ['spellsKnown', 'alucard_spells'],
+        /* SOTN-25 */
+        ['lifeMaxUps', 'max_ups'],
+        ['heartMaxUps', 'max_ups'],
+        ['roomItems', 'room_items'],
     ])('%s opens %s', (counter, set) => {
         expect(findCounterChecklist(cat, counter)?.id).toBe(set);
     });
@@ -125,6 +130,13 @@ describe('design rule 12: every progress count opens what is left (SOTN-22, SOTN
         const rooms = cat.collectibles.find(s => s.id === 'castle_rooms');
         expect(rooms?.localSource).toEqual({ file: 'notes/rooms.json', key: 'rooms' });
         expect(rooms?.rows).toBe('left');
+    });
+
+    it('SOTN-25: lists the room items from the file the disc builds, only what is left, and streams the pickup bits', () => {
+        const items = cat.collectibles.find(s => s.id === 'room_items');
+        expect(items?.localSource).toEqual({ file: 'notes/pickups.json', key: 'items' });
+        expect(items?.rows).toBe('left');
+        expect(cat.flagSets).toContain('pickups');
     });
 
     it("draws the enemy notes as Ref's Enemies, and streams the list's bits", () => {

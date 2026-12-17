@@ -16,6 +16,7 @@ import {
 } from './castle-map.js';
 import { inSecondCastle, SOTN_RELICS } from './items.js';
 import { sotnNpcPins, type SotnNpcPlacement } from './npcs.js';
+import { sotnPickupPins, type SotnPickup } from './pickups.js';
 import { PIN_CATEGORIES } from './pin-categories.js';
 import {
     SOTN_CELL_PX,
@@ -405,6 +406,8 @@ export function buildSotnZoneMap(
     zone: SotnParsedZone,
     overview: SotnCastleOverview | undefined,
     npcs: readonly SotnNpcPlacement[],
+    /* the Max-Ups and items its rooms hold, from the disc (SOTN-25) */
+    pickups: readonly SotnPickup[],
 ): {
     drawing: FloorplanDrawing;
     location: SotnLocationMeta;
@@ -498,6 +501,7 @@ export function buildSotnZoneMap(
     });
 
     append(landmarks, sotnNpcPins(npcs, new Set([zone.spec.id]), sotnCastlePxToWorld, ''));
+    append(landmarks, sotnPickupPins(pickups, zone.spec.id, sotnCastlePxToWorld));
 
     /* Relic pins: placed strictly from on-disc `objLayoutHorizontal` `LayoutEntity` coordinates */
     const exactByRelic = new Map(zone.relics.map(r => [r.relicIndex, r]));

@@ -74,7 +74,7 @@ describe('SOTN-20: each zone named on the whole map', () => {
 
 describe('SOTN-18, SOTN-21: the layers a zone offers', () => {
     const overview = buildSotnCastleOverview(cells, false, [], [library, lab]);
-    const layersOf = (z: SotnParsedZone) => buildSotnZoneMap(z, overview, npcs).location.map?.layers ?? [];
+    const layersOf = (z: SotnParsedZone) => buildSotnZoneMap(z, overview, npcs, []).location.map?.layers ?? [];
 
     it('names the zone\'s own layer for the zone, its button reading "Local map"', () => {
         expect(layersOf(library)[0]?.name).toBe('Long Library (Local map)');

@@ -98,7 +98,7 @@ function elementWords(mask: number): string[] | undefined {
 }
 
 /** An equipment drop's name, from the same tables the inventory names come from. */
-function equipName(dra: Uint8Array, equipId: number): string {
+export function equipName(dra: Uint8Array, equipId: number): string {
     const table =
         equipId < SOTN_HAND_ITEM_COUNT
             ? { off: SOTN_DRA_EQUIP_DEFS_OFF, stride: SOTN_DRA_EQUIP_STRIDE, index: equipId }

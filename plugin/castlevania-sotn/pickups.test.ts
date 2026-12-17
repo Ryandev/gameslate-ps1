@@ -1,0 +1,347 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { CollectibleEntrySchema, evaluate, type GameState } from '@gameslate/sdk';
+import { describe, expect, it } from 'vitest';
+import { openPsxDisc } from '../psx-iso.js';
+import { SOTN_PICKUP_FLAG_BYTES } from './addresses.js';
+import { equipName } from './enemies.js';
+import { stageOverlay, type Entry } from './layout.fixtures.js';
+import { sotnCastlePxToWorld } from './map.js';
+import type { SotnDiscFile } from './npcs.js';
+import {
+    countPickupsTaken,
+    EQUIP_PRIZE_BASE,
+    findSotnPickups,
+    maxUpsIn,
+    pickupBit,
+    pickupTaken,
+    SOTN_PICKUP_SET,
+    SOTN_PICKUP_STAGES,
+    sotnMaxUpEntries,
+    sotnPickupPins,
+    sotnPickupsFile,
+    type SotnPickupStage,
+} from './pickups.js';
+import { SOTN_CELL_PX } from './stage.js';
+
+/* Nothing here comes from the game: the made-up disc names its items "Made-up <id>". */
+
+const ROOM: [number, number, number, number] = [10, 20, 12, 21];
+const madeUpName = (equipId: number) => `Made-up ${equipId}`;
+const getStage = (dir: string): SotnPickupStage => {
+    const stage = SOTN_PICKUP_STAGES.find(s => s.stageDir === dir);
+    if (!stage) throw new Error(dir);
+    return stage;
+};
+
+/** A stage's overlay, its `PrizeDrops` written as its lists say (an item is equipment 0x80 + its index). */
+function stageFile(stage: SotnPickupStage, entries: Entry[], prize: (i: number) => number = i => defaultPrize(stage, i)): Uint8Array {
+    const overlay = stageOverlay({ room: ROOM, entries });
+    const buf = new Uint8Array(Math.max(overlay.length, stage.prizeOff + stage.prizeCount * 2, 0x1000));
+    buf.set(overlay);
+    const view = new DataView(buf.buffer);
+    for (let i = 0; i < stage.prizeCount; i++) view.setUint16(stage.prizeOff + i * 2, prize(i), true);
+    return buf;
+}
+
+function defaultPrize(stage: SotnPickupStage, i: number): number {
+    const lists = stage.sameBitsAs ? getStage(stage.sameBitsAs) : stage;
+    if (lists.life.includes(i)) return 0x17;
+    if (lists.heart.includes(i)) return 0x0c;
+    return EQUIP_PRIZE_BASE + i;
+}
+
+const discOf = (overrides: Record<string, Uint8Array> = {}): SotnDiscFile => file => {
+    const dir = /^ST\/(\w+)\//.exec(file)?.[1] ?? '';
+    return overrides[dir] ?? stageFile(getStage(dir), []);
+};
+
+const stateWith = (bits: Array<{ stage: SotnPickupStage; index: number }>): GameState => {
+    const flags = new Array<number>(SOTN_PICKUP_FLAG_BYTES).fill(0);
+    for (const { stage, index } of bits) {
+        const { byte, mask } = pickupBit(stage, index);
+        flags[byte] = (flags[byte] ?? 0) | mask;
+    }
+    return {
+        phase: 'in_stage',
+        provenance: { source: 'ram', asOf: 0 },
+        locationId: 'castle-entrance',
+        position: null,
+        inventory: [],
+        objectives: {},
+        flags: {},
+        counters: {},
+        flagSets: { [SOTN_PICKUP_SET]: flags },
+    };
+};
+
+describe('SOTN-25: the castle’s fixed pickups', () => {
+    it.each<[string, number, number, number]>([
+        /* stage, pickup, byte, mask: bit base + i of g_CastleFlags[0x100 ..], low bit first */
+        ['NO0', 0, 0x00, 0x01],
+        ['NO0', 9, 0x01, 0x02],
+        ['NO1', 5, 0x02, 0x20],
+        ['RNZ1', 11, 0x5c, 0x08],
+    ])('%s pickup %i is byte 0x%s', (dir, index, byte, mask) => {
+        expect(pickupBit(getStage(dir), index)).toEqual({ byte, mask });
+    });
+
+    it('throws on a pickup past the flags the game keeps for them', () => {
+        expect(() => pickupBit({ base: 0x2f8 }, 8)).toThrow(/outside g_CastleFlags/);
+        expect(() => pickupBit({ base: 0 }, -1)).toThrow(/outside g_CastleFlags/);
+    });
+
+    it('ticks a pickup by its own bit only', () => {
+        const no0 = getStage('NO0');
+        const state = stateWith([{ stage: no0, index: 8 }]);
+        expect(evaluate(pickupTaken(no0, 8), state)).toBe('met');
+        expect(evaluate(pickupTaken(no0, 9), state)).toBe('unmet');
+        expect(evaluate(pickupTaken(no0, 0), state)).toBe('unmet');
+    });
+
+    it('counts each kind by its own bits', () => {
+        const flags = new Uint8Array(SOTN_PICKUP_FLAG_BYTES);
+        /* NO0 0 and 8 Life, 2 Heart, 1 an item; RTOP 6 a Heart */
+        for (const [dir, index] of [['NO0', 0], ['NO0', 8], ['NO0', 2], ['NO0', 1], ['RTOP', 6]] as const) {
+            const { byte, mask } = pickupBit(getStage(dir), index);
+            flags[byte] = (flags[byte] ?? 0) | mask;
+        }
+        expect(countPickupsTaken(flags, 'life')).toBe(2);
+        expect(countPickupsTaken(flags, 'heart')).toBe(2);
+        expect(countPickupsTaken(flags, 'item')).toBe(1);
+        expect(() => countPickupsTaken(new Uint8Array(4), 'life')).toThrow(/not 96/);
+    });
+
+    it('lists every bit once, and each castle’s Max-Ups', () => {
+        const bits = SOTN_PICKUP_STAGES.flatMap(s => [...s.life, ...s.heart, ...s.items].map(i => s.base + i));
+        expect(new Set(bits).size).toBe(bits.length);
+        const entries = sotnMaxUpEntries();
+        expect(entries).toHaveLength(maxUpsIn(false).life + maxUpsIn(false).heart + maxUpsIn(true).life + maxUpsIn(true).heart);
+        for (const e of entries) CollectibleEntrySchema.parse(e);
+        /* the second castle's join when it opens, and wait for it to be named */
+        const second = entries.filter(e => e.when !== undefined);
+        expect(second).toHaveLength(maxUpsIn(true).life + maxUpsIn(true).heart);
+        expect(entries.filter(e => e.revealWhen === undefined).map(e => e.locationId)).toEqual([]);
+    });
+
+    describe('read from a made-up disc', () => {
+        it('names each pickup, and places it where its stage’s rooms drop it', () => {
+            const no1 = getStage('NO1');
+            const nz0 = getStage('NZ0');
+            const nz0Bin = stageFile(nz0, [
+                /* container 1 drops table[1] = 3; container 2 is a relic's, and drops none */
+                { px: 10, py: 20, entityId: 0x37, params: 1 },
+                { px: 11, py: 21, entityId: 0x37, params: 2 },
+            ]);
+            new DataView(nz0Bin.buffer).setUint16(0xf9c + 2, 3, true);
+            const pickups = findSotnPickups(
+                discOf({
+                    NO1: stageFile(no1, [
+                        { px: 40, py: 50, entityId: 0x0c, params: 0 },
+                        /* an urn drops params & 0x1FF; NO1's jug drops pickup 3 whatever its params */
+                        { px: 60, py: 70, entityId: 0x01, params: 0x7000 | 0x204 },
+                        { px: 80, py: 90, entityId: 0x01, params: 0x8000 | 0x55 },
+                        /* a candle (type 0) drops nothing the game keeps */
+                        { px: 99, py: 99, entityId: 0x01, params: 0x0000 | 0x06 },
+                    ]),
+                    NZ0: nz0Bin,
+                }),
+                madeUpName,
+            );
+            const at = (dir: string, index: number) => pickups.find(p => p.stageDir === dir && p.index === index);
+            const x0 = ROOM[0] * SOTN_CELL_PX;
+            const y0 = ROOM[1] * SOTN_CELL_PX;
+            expect(at('NO1', 0)).toMatchObject({ name: 'Made-up 0', kind: 'item', zoneId: 'outer-wall', places: [{ castleX: x0 + 40, castleY: y0 + 50 }] });
+            expect(at('NO1', 4)?.places).toEqual([{ castleX: x0 + 60, castleY: y0 + 70 }]);
+            expect(at('NO1', 3)?.places).toEqual([{ castleX: x0 + 80, castleY: y0 + 90 }]);
+            expect(at('NO1', 5)).toMatchObject({ name: 'Life Max Up', kind: 'life', places: [] });
+            expect(at('NO1', 6)?.places).toEqual([]);
+            expect(at('NZ0', 3)).toMatchObject({ name: 'Life Max Up', places: [{ castleX: x0 + 10, castleY: y0 + 20 }] });
+            /* every listed pickup once */
+            const listed = SOTN_PICKUP_STAGES.reduce((n, s) => n + s.life.length + s.heart.length + s.items.length, 0);
+            expect(pickups).toHaveLength(listed);
+        });
+
+        it('merges the places of a stage that shares another’s bits (NO3 and NP3)', () => {
+            const pickups = findSotnPickups(
+                discOf({
+                    NP3: stageFile(getStage('NP3'), [{ px: 40, py: 50, entityId: 0x0c, params: 1 }]),
+                    /* the same place in the other version, and one of its own */
+                    NO3: stageFile(getStage('NO3'), [
+                        { px: 40, py: 50, entityId: 0x0c, params: 1 },
+                        { px: 70, py: 50, entityId: 0x0c, params: 2 },
+                    ]),
+                }),
+                madeUpName,
+            );
+            expect(pickups.filter(p => p.stageDir === 'NO3')).toEqual([]);
+            expect(pickups.find(p => p.stageDir === 'NP3' && p.index === 1)?.places).toHaveLength(1);
+            expect(pickups.find(p => p.stageDir === 'NP3' && p.index === 2)?.places).toHaveLength(1);
+        });
+
+        it('keeps one place a room: a table’s parts drop one pickup', () => {
+            const lib = getStage('LIB');
+            const pickups = findSotnPickups(
+                discOf({
+                    LIB: stageFile(lib, [
+                        { px: 10, py: 20, entityId: 0x3d, params: 0 },
+                        { px: 40, py: 20, entityId: 0x3d, params: 0 },
+                    ]),
+                }),
+                madeUpName,
+            );
+            expect(pickups.find(p => p.stageDir === 'LIB' && p.index === 1)?.places).toHaveLength(1);
+        });
+
+        it.each<[string, Record<string, Uint8Array>, RegExp]>([
+            ['a placed pickup the game keeps no bit for', { NO1: stageFile(getStage('NO1'), [{ px: 1, py: 1, entityId: 0x0c, params: 6 + 1 }]) }, /keeps no bit for/],
+            ['a Life Max-Up whose prize is something else', { NO1: stageFile(getStage('NO1'), [], i => (i === 5 ? 0x0c : EQUIP_PRIZE_BASE + i)) }, /not a Life Max Up/],
+            ['an item whose prize isn’t equipment', { NO1: stageFile(getStage('NO1'), [], i => (i === 0 ? 0x05 : defaultPrize(getStage('NO1'), i))) }, /not equipment/],
+            ['a file too short for its prizes', { NO1: new Uint8Array(0x400) }, /truncated/],
+        ])('throws on %s', (_name, overrides, error) => {
+            expect(() => findSotnPickups(discOf(overrides), madeUpName)).toThrow(error);
+        });
+    });
+
+    it('pins each place in its zone, ticked by the bit and named once the game’s map shows its cell', () => {
+        const pickups = findSotnPickups(
+            discOf({ NO1: stageFile(getStage('NO1'), [{ px: 40, py: 50, entityId: 0x0c, params: 5 }]) }),
+            madeUpName,
+        );
+        const pins = sotnPickupPins(pickups, 'outer-wall', sotnCastlePxToWorld);
+        expect(pins).toHaveLength(1);
+        expect(pins[0]).toMatchObject({ id: 'pickup_15', label: 'Life Max Up', category: 'max_ups', area: 'outer-wall' });
+        expect(sotnPickupPins(pickups, 'long-library', sotnCastlePxToWorld)).toEqual([]);
+        const taken = stateWith([{ stage: getStage('NO1'), index: 5 }]);
+        expect(evaluate(pins[0]?.collectedBy ?? { flag: 'none' }, taken)).toBe('met');
+        expect(evaluate(pins[0]?.collectedBy ?? { flag: 'none' }, stateWith([]))).toBe('unmet');
+    });
+
+    it('lists the room items, with the pin only where one is placed', () => {
+        const pickups = findSotnPickups(
+            discOf({ NO1: stageFile(getStage('NO1'), [{ px: 40, py: 50, entityId: 0x0c, params: 0 }]) }),
+            madeUpName,
+        );
+        const items = sotnPickupsFile(pickups).items;
+        expect(items).toHaveLength(maxUpsIn(false).items + maxUpsIn(true).items);
+        for (const e of items) CollectibleEntrySchema.parse(e);
+        expect(items.find(e => e.id === 'pickup_10')).toMatchObject({ name: 'Made-up 0', pinId: 'pickup_10', locationId: 'outer-wall' });
+        expect(items.find(e => e.id === 'pickup_11')?.pinId).toBeUndefined();
+    });
+
+    /* the game's own records, where this machine has them */
+    const decomp = process.env.SOTN_DECOMP;
+    it.skipIf(!decomp)('lists exactly the bits the decomp names, each kind as it names it, at each stage’s base', () => {
+        const root = decomp ?? '';
+        const names = readCollectibleNames(fs.readFileSync(path.join(root, 'include/castle_flags.h'), 'utf8'));
+        const ours = new Map<number, string>();
+        for (const s of SOTN_PICKUP_STAGES) {
+            if (s.sameBitsAs) continue;
+            for (const kind of ['life', 'heart', 'items'] as const) for (const i of s[kind]) ours.set(s.base + i, `${s.stageDir}:${kind}`);
+            /* CHI keeps it in `en_collect.c`, the rest in `e_collect.c` */
+            const dir = path.join(root, 'src/st', s.stageDir.toLowerCase());
+            const define = fs
+                .readdirSync(dir)
+                .filter(f => f.endsWith('.c'))
+                .map(f => /#define HEART_DROP_CASTLE_FLAG (\w+)/.exec(fs.readFileSync(path.join(dir, f), 'utf8'))?.[1])
+                .find(v => v !== undefined);
+            expect(Number(define), s.stageDir).toBe(s.base);
+        }
+        const theirs = new Map(
+            [...names].map(([bit, name]) => {
+                const stage = name.split('_')[0] ?? '';
+                const kind = /LIFE_(VESSEL|UP)/.test(name) ? 'life' : /HEART_(VESSEL|UP)/.test(name) ? 'heart' : 'items';
+                return [bit, `${stage}:${kind}`];
+            }),
+        );
+        expect([...ours].sort()).toEqual([...theirs].sort());
+    });
+
+    const rom = process.env.SOTN_ROM;
+    it.skipIf(!rom)(
+        'from the retail disc: every pickup named, every Max-Up placed, and the items with no place are the known few',
+        () => {
+            const fd = fs.openSync(rom ?? '', 'r');
+            try {
+                const disc = openPsxDisc({
+                    name: 'sotn.bin',
+                    size: fs.fstatSync(fd).size,
+                    read(offset: number, length: number): Uint8Array {
+                        const buf = Buffer.alloc(length);
+                        const n = fs.readSync(fd, buf, 0, length, offset);
+                        return new Uint8Array(buf.buffer, buf.byteOffset, n);
+                    },
+                });
+                if (!disc) throw new Error('SOTN_ROM is no PS1 disc');
+                const read: SotnDiscFile = file => {
+                    const e = disc.findFile(file);
+                    if (!e) throw new Error(`${file} missing`);
+                    return disc.readRange(e.lba, e.size);
+                };
+                const dra = read('DRA.BIN');
+                const pickups = findSotnPickups(read, id => equipName(dra, id));
+                expect(pickups.filter(p => p.kind !== 'item' && p.places.length === 0)).toEqual([]);
+                /* dropped by a wall or a container this reads no rule for: listed, not pinned (README) */
+                expect(pickups.filter(p => p.places.length === 0).map(p => `${p.stageDir}:${p.index}`).sort()).toEqual(
+                    UNPLACED.slice().sort(),
+                );
+                expect(pickups.every(p => p.name.length > 0)).toBe(true);
+            } finally {
+                fs.closeSync(fd);
+            }
+        },
+        60_000,
+    );
+
+    const saves = process.env.SOTN_SAVE_RUNS;
+    it.skipIf(!saves)('every pickup bit a shared save holds is one the list has', () => {
+        const listed = new Set(SOTN_PICKUP_STAGES.flatMap(s => [...s.life, ...s.heart, ...s.items].map(i => s.base + i)));
+        const runs = fs.readdirSync(saves ?? '').filter(d => fs.existsSync(path.join(saves ?? '', d, 'card.mcr')));
+        expect(runs.length).toBeGreaterThan(0);
+        let held = 0;
+        for (const run of runs) {
+            const flags = savedPickupFlags(fs.readFileSync(path.join(saves ?? '', run, 'card.mcr')));
+            for (let bit = 0; bit < SOTN_PICKUP_FLAG_BYTES * 8; bit++)
+                if (((flags[bit >> 3] ?? 0) >> (bit & 7)) & 1) {
+                    held++;
+                    expect(listed.has(bit), `${run} bit 0x${bit.toString(16)}`).toBe(true);
+                }
+        }
+        /* the saves reach deep into both castles: a check of nothing proves nothing */
+        expect(held).toBeGreaterThan(100);
+    });
+});
+
+/* pickups the stages drop from something no rule here reads (a wall, a container), by stage:index */
+const UNPLACED = [
+    'CAT:0', 'CAT:4', 'NZ0:7', 'NZ0:8', 'TOP:1', 'TOP:2',
+    'RCAT:1', 'RCAT:8', 'RTOP:0', 'RTOP:1', 'RNZ0:4',
+];
+
+/* `castle_flags.h`: under each `CASTLE_COLLECTIBLES_1xx`, a line a bit, its picture's one 1 the bit (leftmost: bit 0) */
+function readCollectibleNames(header: string): Map<number, string> {
+    const names = new Map<number, string>();
+    let byte: number | null = null;
+    for (const line of header.split('\n')) {
+        const field = /\/\* 0x([0-9A-F]+) \*\/ (\w+) =/.exec(line);
+        if (field) {
+            byte = field[2]?.startsWith('CASTLE_COLLECTIBLES_') ? Number.parseInt(field[1] ?? '', 16) : null;
+            continue;
+        }
+        const bit = /\/\* ([01]{8}) \*\/ \/\/ (\w+)/.exec(line);
+        if (bit && byte !== null) names.set((byte - 0x100) * 8 + (bit[1] ?? '').indexOf('1'), bit[2] ?? '');
+    }
+    return names;
+}
+
+/* a raw card's first SotN save (`save-runs.test.ts`): `castleFlags` at 0x6C8, the pickups' 0x100 on */
+function savedPickupFlags(card: Buffer): Buffer {
+    for (let slot = 1; slot < 16; slot++) {
+        const entry = card.subarray(slot * 0x80, (slot + 1) * 0x80);
+        if (entry[0] === 0x51 && entry.includes(Buffer.from('BASLUS-00067DRAX'))) {
+            const save = card.subarray(slot * 0x2000, (slot + 1) * 0x2000);
+            return save.subarray(0x6c8 + 0x100, 0x6c8 + 0x100 + SOTN_PICKUP_FLAG_BYTES);
+        }
+    }
+    throw new Error('no Symphony of the Night save on the card');
+}
