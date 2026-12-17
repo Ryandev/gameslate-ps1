@@ -1,4 +1,4 @@
-import type { Condition } from '@gameslate/sdk';
+import type { CatalogueCounter, Condition } from '@gameslate/sdk';
 import { SOTN_CASTLE_FLAG, SOTN_NAME_CARD_FLAG } from './addresses.js';
 
 /*
@@ -33,10 +33,23 @@ function readByte(bytes: Uint8Array, index: number): number {
     return value;
 }
 
+/** Tenths of a percent in a whole castle: the game's map figure counts in tenths. */
+const TENTHS_IN_WHOLE = 1000;
+
 /**
- * The game's own percentage, in tenths, truncated as its file screen does
- * (sotn-decomp `st/sel/select.c`: `rooms * 1000 / 942`, then the tenths digit apart).
+ * The game's own percentage as a count of tenths, truncated as its file screen does
+ * (sotn-decomp `st/sel/select.c`: `rooms * 1000 / 942`, then the tenths digit apart): 30 rooms
+ * are 31 tenths, 3.1%, where rounding would show 3.2%.
  */
-export function roomsToPercent(rooms: number): number {
-    return Math.floor((rooms * 1000) / SOTN_FIRST_CASTLE_ROOMS) / 10;
+export function roomsToTenthsOfPercent(rooms: number): number {
+    return Math.floor((rooms * TENTHS_IN_WHOLE) / SOTN_FIRST_CASTLE_ROOMS);
 }
+
+/** The map figure: tenths of a percent, shown to one decimal as the game shows it (SOTN-06). */
+export const SOTN_MAP_COVERAGE_COUNTER = {
+    id: 'mapCoverage',
+    label: 'Castle Coverage',
+    format: 'percent',
+    max: TENTHS_IN_WHOLE,
+    decimals: 1,
+} as const satisfies CatalogueCounter;

@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { SOTN_CASTLE_FLAG, SOTN_CASTLE_FLAGS_BYTES, SOTN_NAME_CARD_FLAG } from './addresses.js';
-import { castleFlagsToState, roomsToPercent } from './story.js';
+import { getCounterView, packViewsFor, type GameState } from '@gameslate/sdk';
+import { sotnPack } from './pack.js';
+import { castleFlagsToState, roomsToTenthsOfPercent, SOTN_MAP_COVERAGE_COUNTER } from './story.js';
 import { timeAttackToClock } from './views.js';
 
 describe('SOTN-01: the castle flags the story reads', () => {
@@ -33,14 +35,46 @@ describe('SOTN-01: the castle flags the story reads', () => {
 });
 
 describe('SOTN-06: the percentage as the game shows it', () => {
+    const shown = (rooms: number): string | undefined => {
+        const state: GameState = {
+            phase: 'in_stage',
+            provenance: { source: 'ram', asOf: 0 },
+            locationId: 'castle-entrance',
+            position: null,
+            inventory: [],
+            objectives: {},
+            flags: {},
+            counters: { [SOTN_MAP_COVERAGE_COUNTER.id]: roomsToTenthsOfPercent(rooms) },
+        };
+        return getCounterView(SOTN_MAP_COVERAGE_COUNTER, state)?.text;
+    };
+
+    /* truncated to tenths as the file screen does: 30 rooms are 3.18%, shown 3.1%, not 3.2% */
     it.each([
-        [0, 0],
-        [471, 50],
-        [941, 99.8],
-        [942, 100],
-        [1890, 200.6],
-    ])('%i rooms show %f%%', (rooms, pct) => {
-        expect(roomsToPercent(rooms)).toBe(pct);
+        [0, '0.0%'],
+        [30, '3.1%'],
+        [471, '50.0%'],
+        [941, '99.8%'],
+        [942, '100.0%'],
+        [1890, '200.6%'],
+    ])('%i rooms show %s', (rooms, text) => {
+        expect(shown(rooms)).toBe(text);
+    });
+
+    it('reads the same in the status strip and the AI facts', () => {
+        const state: GameState = {
+            phase: 'in_stage',
+            provenance: { source: 'ram', asOf: 0 },
+            locationId: 'alchemy-laboratory',
+            position: null,
+            inventory: [],
+            objectives: {},
+            flags: { invertedCastleUnlocked: false },
+            counters: { roomsExplored: 30, roomsTotal: 942, [SOTN_MAP_COVERAGE_COUNTER.id]: roomsToTenthsOfPercent(30) },
+        };
+        const views = packViewsFor(sotnPack, state);
+        expect(views.statusStrip?.right).toContain('3.1%');
+        expect(views.facts.join('\n')).toContain('30 of 942 rooms explored (3.1%)');
     });
 });
 

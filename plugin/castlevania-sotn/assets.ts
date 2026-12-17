@@ -7,13 +7,9 @@ import {
 import type { AssetExtractor } from '@gameslate/sdk/plugin';
 import { openPsxDisc, type PsxDisc } from '../psx-iso.js';
 import { SOTN_US_BUILD } from './addresses.js';
+import { ENEMIES_ASSET_ID, readSotnEnemyDefs, sotnActorNotes } from './enemies.js';
 import { extractSotnIcons } from './icons.js';
-import {
-    buildSotnCastleOverview,
-    buildSotnZoneMap,
-    SOTN_INVERTED_OVERVIEW_ID,
-    SOTN_NORMAL_OVERVIEW_ID,
-} from './map.js';
+import { buildSotnCastleOverview, buildSotnZoneMap, type SotnCastleOverview } from './map.js';
 import { SOTN_ZONES } from './places.js';
 import {
     parseAllSotnZones,
@@ -25,7 +21,6 @@ import {
 
 const SOTN_SERIAL_RE = /^S[LC][UP][SM]-(?:00067|00524|86023)\./i;
 const ICONS_ASSET_ID = 'icons';
-const CASTLE_OVERVIEWS_ASSET_ID = 'castle-overviews';
 
 interface CachedSotnDisc {
     readonly file: InputFile;
@@ -34,8 +29,8 @@ interface CachedSotnDisc {
     readonly zones: ReadonlyMap<string, SotnParsedZone>;
     readonly normalBlueprint: readonly SotnCastleBlueprintCell[];
     readonly invertedBlueprint: readonly SotnCastleBlueprintCell[];
-    readonly normalOverview: ReturnType<typeof buildSotnCastleOverview>;
-    readonly invertedOverview: ReturnType<typeof buildSotnCastleOverview>;
+    readonly normalOverview: SotnCastleOverview;
+    readonly invertedOverview: SotnCastleOverview;
 }
 
 function readRequiredFile(disc: PsxDisc, path: string): Uint8Array {
@@ -109,10 +104,7 @@ export function sotnExtractor(): AssetExtractor {
                 return {
                     assets: [
                         { id: ICONS_ASSET_ID, label: 'Relic, sub-weapon, and heirloom equipment icons' },
-                        {
-                            id: CASTLE_OVERVIEWS_ASSET_ID,
-                            label: 'Full Normal & Inverted Castle 64x64 overview floorplans',
-                        },
+                        { id: ENEMIES_ASSET_ID, label: "Enemies' HP, elements and drops" },
                         ...SOTN_ZONES.map(z => ({ id: z.id, label: `${z.name} architectural map` })),
                     ],
                     notes: [],
@@ -141,30 +133,32 @@ export function sotnExtractor(): AssetExtractor {
             if (id === ICONS_ASSET_ID) {
                 return extractSotnIcons(parsed.disc);
             }
-            if (id === CASTLE_OVERVIEWS_ASSET_ID) {
-                return [
-                    {
-                        kind: 'floorplan',
-                        id: SOTN_NORMAL_OVERVIEW_ID,
-                        drawing: parsed.normalOverview.drawing,
-                    },
-                    {
-                        kind: 'floorplan',
-                        id: SOTN_INVERTED_OVERVIEW_ID,
-                        drawing: parsed.invertedOverview.drawing,
-                    },
-                ];
+            if (id === ENEMIES_ASSET_ID) {
+                const notes = sotnActorNotes(readSotnEnemyDefs(parsed.draBytes));
+                return [{ kind: 'notes', id: ENEMIES_ASSET_ID, json: JSON.stringify(notes) }];
             }
             const zoneSpec = SOTN_ZONES.find(z => z.id === id);
             if (!zoneSpec) throw new Error(`unknown Castlevania: SotN zone "${id}"`);
             const parsedZone = parsed.zones.get(zoneSpec.id);
             if (!parsedZone) throw new Error(`unparsed Castlevania: SotN zone "${id}"`);
             const overview = zoneSpec.inverted ? parsed.invertedOverview : parsed.normalOverview;
-            const { drawing, location } = buildSotnZoneMap(parsedZone, overview);
-            return [
-                { kind: 'floorplan', id: zoneSpec.id, drawing },
-                { kind: 'location', id: zoneSpec.id, location },
-            ];
+            return sotnZoneOutputs(parsedZone, overview);
         },
     };
+}
+
+/**
+ * A zone's map, with its castle's whole-castle drawing beside it: the core takes a location only
+ * with every floorplan its layers name built by the same asset (its `writer.ts`), so each zone
+ * builds its castle's too. Every zone of a castle writes the same file.
+ */
+export function sotnZoneOutputs(zone: SotnParsedZone, overview: SotnCastleOverview): AssetOutput[] {
+    const { drawing, location, usesOverview } = buildSotnZoneMap(zone, overview);
+    return [
+        ...(usesOverview
+            ? [{ kind: 'floorplan' as const, id: overview.id, drawing: overview.drawing }]
+            : []),
+        { kind: 'floorplan', id: zone.spec.id, drawing },
+        { kind: 'location', id: zone.spec.id, location },
+    ];
 }

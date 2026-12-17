@@ -80,7 +80,7 @@ function expectMatchesSave(state: GameState, save: Buffer, at: string) {
         def: status('defenseEquip'),
         roomsExplored: save.readUInt16LE(SAVE_ROOMS_EXPLORED),
         /* File Select's own sum (sotn-decomp `select.c`), in tenths */
-        mapCoveragePct: Math.floor((save.readUInt16LE(SAVE_ROOMS_EXPLORED) * 1000) / 942) / 10,
+        mapCoverage: Math.floor((save.readUInt16LE(SAVE_ROOMS_EXPLORED) * 1000) / 942),
     });
     /* MP refills while the game runs; it never passes its maximum */
     expect(state.counters?.mp, at).toBeGreaterThanOrEqual(status('mp'));

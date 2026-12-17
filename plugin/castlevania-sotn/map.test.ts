@@ -1,8 +1,19 @@
 import fs from 'node:fs';
-import { isValidAssetOutput } from '@gameslate/sdk';
+import {
+    ActorNotesFileSchema,
+    evaluate,
+    isValidAssetOutput,
+    SPOILER_LEVELS,
+    spoilerView,
+    type GameState,
+    type MapLayer,
+    type SpoilerLevel,
+    type SpoilerView,
+} from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
 import { SOTN_US_BUILD } from './addresses.js';
-import { sotnExtractor } from './assets.js';
+import { assetProblems } from '../valid-output.js';
+import { sotnExtractor, sotnZoneOutputs } from './assets.js';
 import { buildSotnCastleOverview, buildSotnZoneMap, sotnCastlePxToWorld, sotnPxAt } from './map.js';
 import { SOTN_ZONES } from './places.js';
 import {
@@ -11,6 +22,62 @@ import {
     parseSotnZone,
     type SotnParsedZone,
 } from './stage.js';
+
+/* a hand-made Castle Entrance: two rooms (one a Save Room), an exit and Cube of Zoe */
+function handZone(): SotnParsedZone {
+    const zoneSpec = SOTN_ZONES[1];
+    if (!zoneSpec) throw new Error('missing zone spec');
+    return {
+        spec: zoneSpec,
+        rooms: [
+            {
+                roomIndex: 0,
+                left: 2,
+                top: 38,
+                right: 5,
+                bottom: 38,
+                isSaveRoom: false,
+                isTransitionRoom: false,
+                isHiddenRoom: false,
+                isWarpRoom: false,
+                solidSpans: [{ x0: 512, y0: 9952, x1: 1536, y1: 9984 }],
+                platformSpans: [{ x0: 768, y0: 9856, x1: 1024, y1: 9872 }],
+                waterSpans: [],
+                hazardSpans: [],
+            },
+            {
+                roomIndex: 1,
+                left: 6,
+                top: 38,
+                right: 6,
+                bottom: 38,
+                isSaveRoom: true,
+                isTransitionRoom: false,
+                isHiddenRoom: false,
+                isWarpRoom: false,
+                solidSpans: [{ x0: 1536, y0: 9952, x1: 1792, y1: 9984 }],
+                platformSpans: [],
+                waterSpans: [],
+                hazardSpans: [],
+            },
+        ],
+        exits: [
+            {
+                castleX: 1792,
+                castleY: 9856,
+                destZoneId: 'alchemy-laboratory',
+                destZoneName: 'Alchemy Laboratory',
+            },
+        ],
+        relics: [
+            {
+                relicIndex: 10, // Cube of Zoe
+                castleX: 900,
+                castleY: 9880,
+            },
+        ],
+    };
+}
 
 describe('Castlevania: Symphony of the Night map & icon extraction', () => {
     it('classifies foreground collision bytes across air, slopes, platforms, water, hazards, and solid blocks', () => {
@@ -60,58 +127,8 @@ describe('Castlevania: Symphony of the Night map & icon extraction', () => {
     });
 
     it('projects room-local and castle coordinates inside the extracted SVG viewBox', () => {
-        const zoneSpec = SOTN_ZONES[1];
-        if (!zoneSpec) throw new Error('missing zone spec');
-        const fakeZone: SotnParsedZone = {
-            spec: zoneSpec,
-            rooms: [
-                {
-                    roomIndex: 0,
-                    left: 2,
-                    top: 38,
-                    right: 5,
-                    bottom: 38,
-                    isSaveRoom: false,
-                    isTransitionRoom: false,
-                    isHiddenRoom: false,
-                    isWarpRoom: false,
-                    solidSpans: [{ x0: 512, y0: 9952, x1: 1536, y1: 9984 }],
-                    platformSpans: [{ x0: 768, y0: 9856, x1: 1024, y1: 9872 }],
-                    waterSpans: [],
-                    hazardSpans: [],
-                },
-                {
-                    roomIndex: 1,
-                    left: 6,
-                    top: 38,
-                    right: 6,
-                    bottom: 38,
-                    isSaveRoom: true,
-                    isTransitionRoom: false,
-                    isHiddenRoom: false,
-                    isWarpRoom: false,
-                    solidSpans: [{ x0: 1536, y0: 9952, x1: 1792, y1: 9984 }],
-                    platformSpans: [],
-                    waterSpans: [],
-                    hazardSpans: [],
-                },
-            ],
-            exits: [
-                {
-                    castleX: 1792,
-                    castleY: 9856,
-                    destZoneId: 'alchemy-laboratory',
-                    destZoneName: 'Alchemy Laboratory',
-                },
-            ],
-            relics: [
-                {
-                    relicIndex: 10, // Cube of Zoe
-                    castleX: 900,
-                    castleY: 9880,
-                },
-            ],
-        };
+        const fakeZone = handZone();
+        const zoneSpec = fakeZone.spec;
 
         const { drawing, location } = buildSotnZoneMap(fakeZone);
         expect(drawing.layers.length).toBeGreaterThan(2);
@@ -176,20 +193,27 @@ describe('Castlevania: Symphony of the Night map & icon extraction', () => {
         expect(() => parseSotnCastleBlueprint(fmap.slice(0, 100), true)).toThrow(/truncated/);
     });
 
-    it("pins each relic at its disc placement on the castle overview, and only those", () => {
-        const cells = [
-            { tileX: 0, tileY: 0, kind: 1 as const, openTop: false, openBottom: false, openLeft: false, openRight: true },
-            { tileX: 1, tileY: 0, kind: 4 as const, openTop: false, openBottom: false, openLeft: true, openRight: false },
-        ];
-        const overview = buildSotnCastleOverview(cells, true, [
-            { relicIndex: 10, castleX: 300, castleY: 120 } /* Cube of Zoe */,
-            { relicIndex: 23, castleX: 40, castleY: 40 } /* Sprite Card: unused in play */,
-        ]);
-        expect(overview.id).toBe('sotn-inverted-castle');
+    const twoCells = [
+        { tileX: 0, tileY: 0, kind: 1 as const, openTop: false, openBottom: false, openLeft: false, openRight: true },
+        { tileX: 1, tileY: 0, kind: 4 as const, openTop: false, openBottom: false, openLeft: true, openRight: false },
+    ];
+    /* both castles' placements, as the disc's stages give them */
+    const bothCastles = [
+        { relicIndex: 10, castleX: 300, castleY: 120 } /* Cube of Zoe: first castle */,
+        { relicIndex: 25, castleX: 200, castleY: 60 } /* Heart of Vlad: second castle */,
+        { relicIndex: 23, castleX: 40, castleY: 40 } /* Sprite Card: unused in play */,
+    ];
+    const relicPinIds = (inverted: boolean) =>
+        buildSotnCastleOverview(twoCells, inverted, bothCastles)
+            .landmarks.filter(l => l.label.startsWith('Relic: '))
+            .map(l => l.id);
+
+    it('pins each relic at its disc placement on its own castle\'s overview, and only those', () => {
+        const overview = buildSotnCastleOverview(twoCells, false, bothCastles);
+        expect(overview.id).toBe('sotn-normal-castle');
         /* SOTN-02: the layer switch names no second castle */
         expect(overview.name).toBe('Whole castle');
-        const relicPins = overview.landmarks.filter(l => l.label.startsWith('Relic: '));
-        expect(relicPins).toEqual([
+        expect(overview.landmarks.filter(l => l.label.startsWith('Relic: '))).toEqual([
             expect.objectContaining({
                 id: 'ov_relic_cube_of_zoe',
                 world: sotnCastlePxToWorld(300, 120),
@@ -198,14 +222,110 @@ describe('Castlevania: Symphony of the Night map & icon extraction', () => {
         ]);
         expect(overview.landmarks.filter(l => l.label === 'Save Room')).toHaveLength(1);
         /* A relic with no placement on the disc gets no pin, rather than a guessed one */
-        expect(buildSotnCastleOverview(cells, false).landmarks.some(l => l.label.startsWith('Relic: '))).toBe(
+        expect(buildSotnCastleOverview(twoCells, false).landmarks.some(l => l.label.startsWith('Relic: '))).toBe(
             false,
         );
     });
 
+    it("SOTN-14: keeps each castle's relic pins to that castle, whatever placements it's handed", () => {
+        expect(relicPinIds(false)).toEqual(['ov_relic_cube_of_zoe']);
+        expect(relicPinIds(true)).toEqual(['ov_relic_heart_of_vlad']);
+    });
+
+    it('SOTN-15: tags every cell the overview draws, explored once the game marks it entered', () => {
+        const inverted = buildSotnCastleOverview(twoCells, true);
+        const drawn = new Set(inverted.drawing.layers.flatMap(l => l.cells ?? []));
+        expect([...drawn].sort()).toEqual(['i0_0', 'i1_0']);
+        for (const layer of inverted.drawing.layers) expect(layer.cells).toHaveLength(layer.paths.length);
+        /* the low bit of the cell's pair, in the second castle's half (0x400 on) */
+        expect(inverted.exploredWhen).toEqual({
+            i0_0: { bit: { set: 'castleMap', index: 0x400, mask: 1 << 6 } },
+            i1_0: { bit: { set: 'castleMap', index: 0x400, mask: 1 << 4 } },
+        });
+        expect(Object.keys(buildSotnCastleOverview(twoCells, false).exploredWhen).sort()).toEqual(['n0_0', 'n1_0']);
+    });
+
+    it("SOTN-13: builds the whole-castle floorplan its zone's castle layer draws, in the zone's own asset", () => {
+        /* the core writes a location only with every layer's floorplan from the same asset */
+        const overview = buildSotnCastleOverview(twoCells, false);
+        const outputs = sotnZoneOutputs(handZone(), overview);
+        expect(assetProblems(outputs)).toEqual([]);
+        expect(outputs.map(o => `${o.kind}:${o.id}`)).toEqual([
+            'floorplan:sotn-normal-castle',
+            `floorplan:${handZone().spec.id}`,
+            `location:${handZone().spec.id}`,
+        ]);
+        /* the prologue has no castle layer, so it builds no castle drawing */
+        const prologue = SOTN_ZONES.find(z => z.id === 'prologue-bloodlines');
+        if (!prologue) throw new Error('no prologue zone');
+        const prologueOutputs = sotnZoneOutputs({ ...handZone(), spec: prologue }, overview);
+        expect(assetProblems(prologueOutputs)).toEqual([]);
+        expect(prologueOutputs.some(o => o.id === overview.id)).toBe(false);
+    });
+
+    describe('SOTN-15: a zone draws only the rooms the game has marked entered, below level 3', () => {
+        const castleMap = (...entered: Array<[number, number]>): number[] => {
+            const map = new Array<number>(0x800).fill(0);
+            for (const [x, y] of entered) {
+                const at = (x >> 2) + y * 16;
+                map[at] = (map[at] ?? 0) | (1 << ((3 - (x & 3)) * 2));
+            }
+            return map;
+        };
+        const stateWith = (map: number[] | undefined): GameState => ({
+            phase: 'in_stage',
+            provenance: { source: 'ram', asOf: 0 },
+            locationId: 'castle-entrance',
+            position: null,
+            inventory: [],
+            counters: {},
+            objectives: {},
+            flags: {},
+            ...(map ? { flagSets: { castleMap: map } } : {}),
+        });
+        /* as the core's map draws a cell (packages/web/src/mapCells.ts) */
+        const cellView = (layer: MapLayer, state: GameState, level: SpoilerLevel, cell: string): SpoilerView => {
+            const when = layer.exploredWhen?.[cell];
+            if (!when || level === 'all') return 'shown';
+            return spoilerView(level, { found: evaluate(when, state), kind: 'find' });
+        };
+        const zoneLayer = (): MapLayer => {
+            const layer = buildSotnZoneMap(handZone()).location.map?.layers[0];
+            if (!layer) throw new Error('no zone layer');
+            return layer;
+        };
+        const room0 = `${handZone().spec.id}-r0`;
+        const views = (state: GameState) =>
+            SPOILER_LEVELS.map(level => cellView(zoneLayer(), state, level, room0));
+
+        it('tags every shape of a room with the room, outline and floors alike', () => {
+            const drawing = buildSotnZoneMap(handZone()).drawing;
+            for (const layer of drawing.layers) expect(layer.cells).toHaveLength(layer.paths.length);
+            expect(new Set(drawing.layers.flatMap(l => l.cells ?? []))).toEqual(
+                new Set([room0, `${handZone().spec.id}-r1`]),
+            );
+        });
+
+        it.each<[string, GameState, SpoilerView[]]>([
+            /* levels found, left, all */
+            ['not entered: left out, an outline, drawn', stateWith(castleMap()), ['withheld', 'masked', 'shown']],
+            ['one of its four cells entered: drawn at every level', stateWith(castleMap([4, 38])), ['shown', 'shown', 'shown']],
+            /* the bought map's high bit is not the player's visit */
+            [
+                'shown by the bought map alone: not explored',
+                stateWith(castleMap().map((b, i) => (i === (2 >> 2) + 38 * 16 ? b | (2 << ((3 - (2 & 3)) * 2)) : b))),
+                ['withheld', 'masked', 'shown'],
+            ],
+            /* unknown is never "not explored" */
+            ['the map memory not read: drawn', stateWith(undefined), ['shown', 'shown', 'shown']],
+        ])('%s', (_name, state, expected) => {
+            expect(views(state)).toEqual(expected);
+        });
+    });
+
     const romPath = process.env.SOTN_ROM;
     it.skipIf(!romPath)(
-        'extracts valid icons, 64x64 castle overviews, and all 32 zone floorplans from retail SOTN_ROM',
+        'extracts valid icons and every zone floorplan, each with its castle overview, from retail SOTN_ROM',
         () => {
             const fd = fs.openSync(romPath ?? '', 'r');
             try {
@@ -222,6 +342,7 @@ describe('Castlevania: Symphony of the Night map & icon extraction', () => {
                 const extractor = sotnExtractor();
                 const listed = extractor.listAssets([inputFile], 'folder');
                 expect(listed.notes).toEqual([]);
+                /* the icons, the enemy cards and each zone */
                 expect(listed.assets.length).toBe(2 + SOTN_ZONES.length);
 
                 for (const asset of listed.assets) {
@@ -231,6 +352,13 @@ describe('Castlevania: Symphony of the Night map & icon extraction', () => {
                         expect(isValidAssetOutput(out), `${asset.id}:${out.kind}:${out.id}`).toBe(
                             true,
                         );
+                    }
+                    /* as the core's writer takes it: 0.4.3 built 4 of 34 for want of this */
+                    expect(assetProblems(outputs), asset.id).toEqual([]);
+                    for (const out of outputs) {
+                        if (out.kind !== 'notes') continue;
+                        const notes = ActorNotesFileSchema.parse(JSON.parse(out.json));
+                        expect(Object.keys(notes.actors).length, out.id).toBeGreaterThan(0);
                     }
                 }
             } finally {

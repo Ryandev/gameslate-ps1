@@ -229,7 +229,7 @@ describe('Castlevania: Symphony of the Night live PS1 RAM decoder', () => {
             spellsKnown: 2,
             roomsExplored: 471,
             roomsTotal: 942,
-            mapCoveragePct: 50,
+            mapCoverage: 500,
             bossesDefeated: 2,
             enemiesInRoom: 1,
             playtimeMs: 4_830_500,
@@ -305,7 +305,7 @@ describe('Castlevania: Symphony of the Night live PS1 RAM decoder', () => {
             vladRelics: 1,
             roomsExplored: 1890,
             roomsTotal: 1890,
-            mapCoveragePct: 200.6,
+            mapCoverage: 2006,
         });
         const views = packViewsFor(sotnPack, state);
         expect(views.statusStrip?.right).toBe('Relics 4/28 · 200.6%');

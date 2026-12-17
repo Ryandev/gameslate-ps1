@@ -22,7 +22,8 @@ import {
 import { PIN_CATEGORIES } from './pin-categories.js';
 import { sotnLocationName } from './places.js';
 import { SOTN_CASTLE_MAP_SET } from './castle-map.js';
-import { SECOND_CASTLE_OPEN, zoneSeenFlag } from './story.js';
+import { SOTN_ENEMY_NOTES_FILE } from './enemies.js';
+import { SECOND_CASTLE_OPEN, SOTN_MAP_COVERAGE_COUNTER, zoneSeenFlag } from './story.js';
 import { bossClearTimes, buildSotnStatusStrip, describeSotnState } from './views.js';
 
 const OBTAINABLE_RELICS = SOTN_RELICS.filter(r => r.group !== 'extra');
@@ -469,7 +470,7 @@ const catalogue: Catalogue = {
         { id: 'roomsTotal', label: 'Rooms to Explore' },
         { id: 'roomsHere', label: 'Rooms Explored Here', max: 'roomsHereTotal' },
         { id: 'roomsHereTotal', label: 'Rooms Here' },
-        { id: 'mapCoveragePct', label: 'Castle Coverage (%)' },
+        SOTN_MAP_COVERAGE_COUNTER,
         { id: 'bossesDefeated', label: 'Bosses Defeated' },
         { id: 'enemiesInRoom', label: 'Enemies in Room' },
         { id: 'kills', label: 'Total Kills' },
@@ -480,7 +481,7 @@ const catalogue: Catalogue = {
         { kind: 'count', counter: 'relicsFound', label: 'Relics' },
         /* the counter row draws whatever is read, revealWhen or not (sdk 0.6.0), so the second
          * castle's counts stay in the Items cards, which honour it */
-        { kind: 'count', counter: 'mapCoveragePct', label: 'Map %' },
+        { kind: 'count', counter: SOTN_MAP_COVERAGE_COUNTER.id, label: 'Map' },
         { kind: 'count', counter: 'hearts', label: 'Hearts' },
     ],
     inventoryLayouts: [
@@ -511,7 +512,7 @@ const catalogue: Catalogue = {
             counters: [
                 'roomsExplored',
                 'roomsHere',
-                'mapCoveragePct',
+                SOTN_MAP_COVERAGE_COUNTER.id,
                 'relicsFound',
                 'secondCastleRelics',
                 'vladRelics',
@@ -713,6 +714,8 @@ const catalogue: Catalogue = {
             icon: 'secret',
         },
     ],
+    /* the game's own enemy table, read from the player's disc (MAP-20, `enemies.ts`) */
+    actorNotes: { file: SOTN_ENEMY_NOTES_FILE },
 };
 
 export const sotnPack: GamePack = {

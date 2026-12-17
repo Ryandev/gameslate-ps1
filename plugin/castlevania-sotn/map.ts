@@ -1,13 +1,19 @@
 import {
     append,
     extent,
+    type Condition,
     type FloorplanDrawing,
     type FloorplanLayer,
     type LocalManifest,
     type MapLandmark,
 } from '@gameslate/sdk';
 import { PADDING, VIEW_WIDTH, type Vec3 } from '../topdown.js';
-import { cellOnGameMap, roomCells, castleMapCellBits, SOTN_CASTLE_MAP_SET } from './castle-map.js';
+import {
+    cellEntered,
+    cellOnGameMap,
+    roomCells,
+    type SotnCell,
+} from './castle-map.js';
 import { inSecondCastle, SOTN_RELICS } from './items.js';
 import { PIN_CATEGORIES } from './pin-categories.js';
 import {
@@ -153,17 +159,21 @@ function padLandmarks(
     return out;
 }
 
+export interface SotnCastleOverview {
+    readonly id: string;
+    readonly name: string;
+    readonly fit: SotnFit;
+    readonly drawing: FloorplanDrawing;
+    readonly landmarks: readonly MapLandmark[];
+    /** each cell's drawing waits for the player to enter it (MAP-19) */
+    readonly exploredWhen: Readonly<Record<string, Condition>>;
+}
+
 export function buildSotnCastleOverview(
     cells: readonly SotnCastleBlueprintCell[],
     inverted: boolean,
     relicPlacements: readonly SotnRelicPlacement[] = [],
-): {
-    id: string;
-    name: string;
-    fit: SotnFit;
-    drawing: FloorplanDrawing;
-    landmarks: MapLandmark[];
-} {
+): SotnCastleOverview {
     const id = inverted ? SOTN_INVERTED_OVERVIEW_ID : SOTN_NORMAL_OVERVIEW_ID;
     /* one name for both: the layer switch shows its own castle's, and names no other (SOTN-02) */
     const name = 'Whole castle';
@@ -177,11 +187,12 @@ export function buildSotnCastleOverview(
     );
     const fit = fitCastleBounds(xs.min, xs.max, ys.min, ys.max);
 
-    const normalRooms: string[] = [];
-    const saveRooms: string[] = [];
-    const warpRooms: string[] = [];
-    const wallSegments: string[] = [];
+    const normalRooms = new CellPaths();
+    const saveRooms = new CellPaths();
+    const warpRooms = new CellPaths();
+    const wallSegments = new CellPaths();
     const landmarks: MapLandmark[] = [];
+    const exploredWhen: Record<string, Condition> = {};
 
     for (const cell of cells) {
         const x0 = cell.tileX * SOTN_CELL_PX;
@@ -189,8 +200,11 @@ export function buildSotnCastleOverview(
         const x1 = x0 + SOTN_CELL_PX;
         const y1 = y0 + SOTN_CELL_PX;
         const rect = castleRectPath(fit, x0, y0, x1, y1);
+        const at: SotnCell = { tileX: cell.tileX, tileY: cell.tileY, inverted };
+        const cellId = castleCellId(at);
+        exploredWhen[cellId] = cellEntered(at);
         if (cell.kind === 4) {
-            saveRooms.push(rect);
+            saveRooms.add(cellId, rect);
             landmarks.push({
                 id: `ov_save_${cell.tileX}_${cell.tileY}`,
                 label: 'Save Room',
@@ -199,7 +213,7 @@ export function buildSotnCastleOverview(
                 category: PIN_CATEGORIES.saves,
             });
         } else if (cell.kind === 5) {
-            warpRooms.push(rect);
+            warpRooms.add(cellId, rect);
             landmarks.push({
                 id: `ov_warp_${cell.tileX}_${cell.tileY}`,
                 label: 'Warp Room',
@@ -208,20 +222,21 @@ export function buildSotnCastleOverview(
                 category: PIN_CATEGORIES.warps,
             });
         } else {
-            normalRooms.push(rect);
+            normalRooms.add(cellId, rect);
         }
 
         const seg = (ax: number, ay: number, bx: number, by: number): string =>
             `M${fmtAt(fit, sotnCastlePxToWorld(ax, ay))}L${fmtAt(fit, sotnCastlePxToWorld(bx, by))}`;
-        if (!cell.openTop) wallSegments.push(seg(x0, y0, x1, y0));
-        if (!cell.openBottom) wallSegments.push(seg(x0, y1, x1, y1));
-        if (!cell.openLeft) wallSegments.push(seg(x0, y0, x0, y1));
-        if (!cell.openRight) wallSegments.push(seg(x1, y0, x1, y1));
+        if (!cell.openTop) wallSegments.add(cellId, seg(x0, y0, x1, y0));
+        if (!cell.openBottom) wallSegments.add(cellId, seg(x0, y1, x1, y1));
+        if (!cell.openLeft) wallSegments.add(cellId, seg(x0, y0, x0, y1));
+        if (!cell.openRight) wallSegments.add(cellId, seg(x1, y0, x1, y1));
     }
 
     const exactByRelic = new Map(relicPlacements.map(r => [r.relicIndex, r]));
     for (const relic of SOTN_RELICS) {
-        if (relic.group === 'extra') continue;
+        /* each castle pins its own relics, whatever placements it's handed */
+        if (relic.group === 'extra' || inSecondCastle(relic.locationId) !== inverted) continue;
         const exact = exactByRelic.get(relic.relicIndex);
         if (!exact) continue;
         landmarks.push({
@@ -237,15 +252,15 @@ export function buildSotnCastleOverview(
     }
 
     const layers: FloorplanLayer[] = [];
-    if (normalRooms.length > 0) layers.push({ fill: SOTN_MAP_COLOURS.roomFill, paths: normalRooms });
-    if (saveRooms.length > 0) layers.push({ fill: SOTN_MAP_COLOURS.saveRoomFill, paths: saveRooms });
-    if (warpRooms.length > 0) layers.push({ fill: SOTN_MAP_COLOURS.warpRoomFill, paths: warpRooms });
-    if (wallSegments.length > 0) {
+    if (!normalRooms.empty) layers.push({ fill: SOTN_MAP_COLOURS.roomFill, ...normalRooms.layer() });
+    if (!saveRooms.empty) layers.push({ fill: SOTN_MAP_COLOURS.saveRoomFill, ...saveRooms.layer() });
+    if (!warpRooms.empty) layers.push({ fill: SOTN_MAP_COLOURS.warpRoomFill, ...warpRooms.layer() });
+    if (!wallSegments.empty) {
         layers.push({
             stroke: SOTN_MAP_COLOURS.castleWall,
             strokeWidth: 1.5,
             lineCap: 'square',
-            paths: wallSegments,
+            ...wallSegments.layer(),
         });
     }
 
@@ -255,7 +270,39 @@ export function buildSotnCastleOverview(
         fit,
         drawing: { width: VIEW_WIDTH, height: VIEW_WIDTH, layers },
         landmarks: padLandmarks(fit, landmarks, id),
+        exploredWhen,
     };
+}
+
+/** A castle cell's id in a drawing (`data-cell`) and its layer's `exploredWhen` (MAP-19). */
+export const castleCellId = (cell: SotnCell): string =>
+    `${cell.inverted ? 'i' : 'n'}${cell.tileX}_${cell.tileY}`;
+
+/** A zone room's id in its drawing: the room is drawn once the player has entered any of its cells. */
+const roomCellId = (zone: SotnParsedZone, room: SotnParsedRoom): string =>
+    `${zone.spec.id}-r${room.roomIndex}`;
+
+/** Paths and the cell each draws, kept in step for a floorplan layer's `cells` (MAP-19). */
+class CellPaths {
+    private readonly paths: string[] = [];
+    private readonly cells: string[] = [];
+
+    add(cell: string, path: string): void {
+        this.paths.push(path);
+        this.cells.push(cell);
+    }
+
+    addAll(cell: string, paths: readonly string[]): void {
+        for (const path of paths) this.add(cell, path);
+    }
+
+    get empty(): boolean {
+        return this.paths.length === 0;
+    }
+
+    layer(): { paths: string[]; cells: string[] } {
+        return { paths: [...this.paths], cells: [...this.cells] };
+    }
 }
 
 /*
@@ -283,10 +330,7 @@ function unexploredRoomPin(
     castleX: number,
     castleY: number,
 ): MapLandmark {
-    const entered = roomCells([room], zone.spec.inverted).map(cell => {
-        const { index, shift } = castleMapCellBits(cell);
-        return { bit: { set: SOTN_CASTLE_MAP_SET, index, mask: 1 << shift } };
-    });
+    const entered = roomCells([room], zone.spec.inverted).map(cellEntered);
     return {
         id: `unexplored_${zone.spec.id}_r${room.roomIndex}`,
         label: 'Room not explored',
@@ -300,15 +344,12 @@ function unexploredRoomPin(
 
 export function buildSotnZoneMap(
     zone: SotnParsedZone,
-    overview?: {
-        readonly id: string;
-        readonly name: string;
-        readonly fit: SotnFit;
-        readonly landmarks: readonly MapLandmark[];
-    },
+    overview?: SotnCastleOverview,
 ): {
     drawing: FloorplanDrawing;
     location: SotnLocationMeta;
+    /** whether a layer draws `overview`'s floorplan, which the zone's asset must then build */
+    usesOverview: boolean;
 } {
     const cxValues: number[] = [];
     const cyValues: number[] = [];
@@ -324,16 +365,17 @@ export function buildSotnZoneMap(
     const ys = extent(cyValues, `${zone.spec.id} Y bounds`);
     const fit = fitCastleBounds(xs.min, xs.max, ys.min, ys.max);
 
-    const stdRooms: string[] = [];
-    const saveRooms: string[] = [];
-    const warpRooms: string[] = [];
-    const transRooms: string[] = [];
-    const solidPaths: string[] = [];
-    const platformPaths: string[] = [];
-    const waterPaths: string[] = [];
-    const hazardPaths: string[] = [];
-    const roomOutlines: string[] = [];
+    const stdRooms = new CellPaths();
+    const saveRooms = new CellPaths();
+    const warpRooms = new CellPaths();
+    const transRooms = new CellPaths();
+    const solidPaths = new CellPaths();
+    const platformPaths = new CellPaths();
+    const waterPaths = new CellPaths();
+    const hazardPaths = new CellPaths();
+    const roomOutlines = new CellPaths();
     const landmarks: MapLandmark[] = [];
+    const exploredWhen: Record<string, Condition> = {};
 
     for (const room of zone.rooms) {
         const x0 = room.left * SOTN_CELL_PX;
@@ -341,10 +383,14 @@ export function buildSotnZoneMap(
         const x1 = (room.right + 1) * SOTN_CELL_PX;
         const y1 = (room.bottom + 1) * SOTN_CELL_PX;
         const box = castleRectPath(fit, x0, y0, x1, y1);
-        roomOutlines.push(box);
+        const cellId = roomCellId(zone, room);
+        roomOutlines.add(cellId, box);
+        /* a passage between stages isn't on the game's map (no cell of it is counted): always drawn */
+        if (!room.isTransitionRoom)
+            exploredWhen[cellId] = { any: roomCells([room], zone.spec.inverted).map(cellEntered) };
 
         if (room.isSaveRoom) {
-            saveRooms.push(box);
+            saveRooms.add(cellId, box);
             landmarks.push({
                 id: `save_${zone.spec.id}_r${room.roomIndex}`,
                 label: 'Save Room',
@@ -354,7 +400,7 @@ export function buildSotnZoneMap(
                 area: zone.spec.id,
             });
         } else if (room.isWarpRoom) {
-            warpRooms.push(box);
+            warpRooms.add(cellId, box);
             landmarks.push({
                 id: `warp_${zone.spec.id}_r${room.roomIndex}`,
                 label: 'Warp Room',
@@ -364,16 +410,16 @@ export function buildSotnZoneMap(
                 area: zone.spec.id,
             });
         } else if (room.isTransitionRoom) {
-            transRooms.push(box);
+            transRooms.add(cellId, box);
         } else {
-            stdRooms.push(box);
+            stdRooms.add(cellId, box);
         }
         if (!room.isTransitionRoom) landmarks.push(unexploredRoomPin(zone, room, (x0 + x1) / 2, (y0 + y1) / 2));
 
-        append(solidPaths, spansToPaths(fit, room.solidSpans));
-        append(platformPaths, spansToPaths(fit, room.platformSpans));
-        append(waterPaths, spansToPaths(fit, room.waterSpans));
-        append(hazardPaths, spansToPaths(fit, room.hazardSpans));
+        solidPaths.addAll(cellId, spansToPaths(fit, room.solidSpans));
+        platformPaths.addAll(cellId, spansToPaths(fit, room.platformSpans));
+        waterPaths.addAll(cellId, spansToPaths(fit, room.waterSpans));
+        hazardPaths.addAll(cellId, spansToPaths(fit, room.hazardSpans));
     }
 
     zone.exits.forEach((ex, idx) => {
@@ -406,34 +452,23 @@ export function buildSotnZoneMap(
     }
 
     const drawingLayers: FloorplanLayer[] = [];
-    if (stdRooms.length > 0) drawingLayers.push({ fill: SOTN_MAP_COLOURS.roomFill, paths: stdRooms });
-    if (transRooms.length > 0) {
-        drawingLayers.push({ fill: SOTN_MAP_COLOURS.transitionFill, paths: transRooms });
-    }
-    if (saveRooms.length > 0) {
-        drawingLayers.push({ fill: SOTN_MAP_COLOURS.saveRoomFill, paths: saveRooms });
-    }
-    if (warpRooms.length > 0) {
-        drawingLayers.push({ fill: SOTN_MAP_COLOURS.warpRoomFill, paths: warpRooms });
-    }
-    if (waterPaths.length > 0) {
-        drawingLayers.push({ fill: SOTN_MAP_COLOURS.waterFill, paths: waterPaths });
-    }
-    if (solidPaths.length > 0) {
-        drawingLayers.push({ fill: SOTN_MAP_COLOURS.solidFill, paths: solidPaths });
-    }
-    if (platformPaths.length > 0) {
-        drawingLayers.push({ fill: SOTN_MAP_COLOURS.platformFill, paths: platformPaths });
-    }
-    if (hazardPaths.length > 0) {
-        drawingLayers.push({ fill: SOTN_MAP_COLOURS.hazardFill, paths: hazardPaths });
-    }
-    if (roomOutlines.length > 0) {
+    const fills: ReadonlyArray<[CellPaths, string]> = [
+        [stdRooms, SOTN_MAP_COLOURS.roomFill],
+        [transRooms, SOTN_MAP_COLOURS.transitionFill],
+        [saveRooms, SOTN_MAP_COLOURS.saveRoomFill],
+        [warpRooms, SOTN_MAP_COLOURS.warpRoomFill],
+        [waterPaths, SOTN_MAP_COLOURS.waterFill],
+        [solidPaths, SOTN_MAP_COLOURS.solidFill],
+        [platformPaths, SOTN_MAP_COLOURS.platformFill],
+        [hazardPaths, SOTN_MAP_COLOURS.hazardFill],
+    ];
+    for (const [paths, fill] of fills) if (!paths.empty) drawingLayers.push({ fill, ...paths.layer() });
+    if (!roomOutlines.empty) {
         drawingLayers.push({
             stroke: SOTN_MAP_COLOURS.roomBorder,
             strokeWidth: 1.6,
             strokeOpacity: 0.75,
-            paths: roomOutlines,
+            ...roomOutlines.layer(),
         });
     }
 
@@ -455,10 +490,13 @@ export function buildSotnZoneMap(
             headingOffsetDeg: SOTN_HEADING_OFFSET_DEG,
             headingSign: SOTN_HEADING_SIGN,
             landmarks: padLandmarks(fit, landmarks, zone.spec.id),
+            exploredWhen,
         },
     ];
 
-    if (overview && zone.spec.id !== 'prologue-bloodlines' && zone.spec.id !== 'nightmare') {
+    const usesOverview =
+        overview !== undefined && zone.spec.id !== 'prologue-bloodlines' && zone.spec.id !== 'nightmare';
+    if (overview && usesOverview) {
         mapLayers.push({
             id: `${zone.spec.id}-castle`,
             name: overview.name,
@@ -469,10 +507,12 @@ export function buildSotnZoneMap(
             headingOffsetDeg: SOTN_HEADING_OFFSET_DEG,
             headingSign: SOTN_HEADING_SIGN,
             landmarks: [...overview.landmarks],
+            exploredWhen: { ...overview.exploredWhen },
         });
     }
 
     return {
+        usesOverview,
         drawing: { width: VIEW_WIDTH, height: VIEW_WIDTH, layers: drawingLayers },
         location: {
             name: zone.spec.name,

@@ -25,8 +25,9 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   asks for a gentle word on what to do first, naming nothing; the walkthrough's step is titled
   for the room, not the fight. _(the audit, item 4)_
 - **SOTN-06** The percentage is the game's own figure, `rooms × 1000 / 942` truncated to tenths,
-  the same in the strip and the AI's facts (200.6 shows as 200.6). A room count past both castles
-  fails loud. _(the audit, item 6)_
+  the same in the strip, the counter row, Items and the AI's facts (200.6 shows as 200.6, 30 rooms
+  as 3.1): one `percent` counter of tenths with `decimals: 1` (sdk 0.7.0, ITEMS-37). A room count
+  past both castles fails loud. _(the audit, item 6; the coordinator, 2026-12-17: sdk 0.7.0)_
 - **SOTN-07** The AI's facts tell the story so far from the castle flags and the walkthrough's
   chapter and next step, and say nothing of the second castle or Vlad's relics until it opens.
   _(the audit, item 8)_
@@ -46,3 +47,19 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   zone pin carries its zone as its `area`, an exit the zone it leads to; and an optional "Rooms
   Not Explored" pin category marks each room not yet entered. A failed read aborts the sample.
   _(the audit, item 5)_
+- **SOTN-13** Every asset the extractor lists builds on the US disc: a zone's asset builds its
+  castle's whole-castle drawing beside its own, since the core writes a location only with every
+  floorplan its layers draw from the same asset. _(the coordinator, 2026-12-17: ps1 0.4.3 built 4
+  of 34 assets, on Linux and Windows)_
+- **SOTN-14** Each castle's whole-castle layer pins its own relics only, whatever placements it
+  is handed. _(the 2026-12-16 overnight backlog: overview pins on both castles)_
+- **SOTN-15** The map draws a room or a castle cell only once the player has entered it, below
+  spoiler level 3: each shape of the zone drawing carries its room and each of the whole-castle
+  drawing its cell, explored by the low bit of the cell's pair in `g_CastleMap` (the bought map's
+  bit doesn't count). A passage between stages, which the game's map doesn't count, is always
+  drawn, and an unread map draws everything (sdk 0.7.0, MAP-19). _(the coordinator, 2026-12-17)_
+- **SOTN-16** An enemy's card gives what the game's own enemy table (`g_EnemyDefs` in the
+  player's `DRA.BIN`) says of it: HP, level, attack, defense, EXP, the elements it is weak to,
+  resists, is immune to and absorbs, and the equipment it drops; built on the player's PC, never
+  committed. A name several rows share keeps only the facts they agree on (sdk 0.7.0, MAP-20).
+  _(the coordinator, 2026-12-17)_

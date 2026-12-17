@@ -33,7 +33,17 @@ export function cellOnGameMap(cell: SotnCell): Condition {
     return { bit: { set: SOTN_CASTLE_MAP_SET, index, mask: 0b11 << shift } };
 }
 
-function cellEntered(map: readonly number[], cell: SotnCell): boolean {
+/**
+ * The player has entered the cell: the pair's low bit alone, which counts `g_RoomCount` (the
+ * 2026-12-16 shared saves: the low bits set matched `nRoomsExplored` on every save), so the
+ * bought map's cells don't count as explored.
+ */
+export function cellEntered(cell: SotnCell): Condition {
+    const { index, shift } = castleMapCellBits(cell);
+    return { bit: { set: SOTN_CASTLE_MAP_SET, index, mask: 1 << shift } };
+}
+
+function cellEnteredIn(map: readonly number[], cell: SotnCell): boolean {
     const { index, shift } = castleMapCellBits(cell);
     const byte = map[index];
     if (byte === undefined) throw new RangeError(`g_CastleMap[0x${index.toString(16)}] outside the read`);
@@ -71,7 +81,7 @@ export function roomsExploredHere(
     if (map.length !== SOTN_CASTLE_MAP_BYTES)
         throw new RangeError(`g_CastleMap read ${map.length} bytes, not ${SOTN_CASTLE_MAP_BYTES}`);
     const cells = roomCells(rooms, inverted);
-    return { explored: cells.filter(c => cellEntered(map, c)).length, total: cells.length };
+    return { explored: cells.filter(c => cellEnteredIn(map, c)).length, total: cells.length };
 }
 
 const ROOM_HEADER_BYTES = 8;

@@ -1,6 +1,7 @@
 import {
     createEvaluationContext,
     findNextStep,
+    getCounterView,
     type Catalogue,
     type GameState,
     type StatusStripView,
@@ -8,6 +9,7 @@ import {
 } from '@gameslate/sdk';
 import { SOTN_MILESTONES, SOTN_RELICS, SOTN_SUBWEAPONS, inSecondCastle } from './items.js';
 import { sotnLocationName } from './places.js';
+import { SOTN_MAP_COVERAGE_COUNTER } from './story.js';
 
 /*
  * What the pack computes over the live state: the status strip, the AI's facts and the boss
@@ -20,8 +22,9 @@ const FIRST_CASTLE_RELIC_COUNT = OBTAINABLE.filter(r => !inSecondCastle(r.locati
 const ALL_RELIC_COUNT = OBTAINABLE.length;
 const VLAD_RELIC_COUNT = OBTAINABLE.filter(r => r.group === 'vlad').length;
 
-/** The game's own figure, at tenths as its file screen shows it (SOTN-06). */
-const percentText = (pct: number): string => `${pct.toFixed(1)}%`;
+/** The game's own figure, at tenths as its file screen shows it, as its counter draws it (SOTN-06). */
+const coverageText = (state: GameState): string | undefined =>
+    getCounterView(SOTN_MAP_COVERAGE_COUNTER, state)?.text;
 
 const secondCastleOpen = (state: GameState): boolean => state.flags.invertedCastleUnlocked === true;
 
@@ -42,7 +45,8 @@ function stripRight(state: GameState): string[] {
         const relics = relicsText(state);
         if (relics) parts.push(relics);
     }
-    if (c.mapCoveragePct !== undefined) parts.push(percentText(c.mapCoveragePct));
+    const coverage = coverageText(state);
+    if (coverage !== undefined) parts.push(coverage);
     return parts;
 }
 
@@ -117,10 +121,9 @@ function vitalsLine(state: GameState): string | undefined {
 function progressLine(state: GameState): string | undefined {
     const c = state.counters ?? {};
     const parts: string[] = [];
-    if (c.roomsExplored !== undefined && c.roomsTotal !== undefined && c.mapCoveragePct !== undefined)
-        parts.push(
-            `${c.roomsExplored} of ${c.roomsTotal} rooms explored (${percentText(c.mapCoveragePct)})`,
-        );
+    const coverage = coverageText(state);
+    if (c.roomsExplored !== undefined && c.roomsTotal !== undefined && coverage !== undefined)
+        parts.push(`${c.roomsExplored} of ${c.roomsTotal} rooms explored (${coverage})`);
     if (c.relicsFound !== undefined) parts.push(`${c.relicsFound}/${FIRST_CASTLE_RELIC_COUNT} Castle Relics`);
     /* the second castle's relics, Vlad's too, only once it's open (SOTN-07) */
     if (secondCastleOpen(state) && c.secondCastleRelics !== undefined)

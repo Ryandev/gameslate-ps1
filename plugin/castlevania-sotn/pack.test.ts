@@ -65,7 +65,12 @@ describe('Castlevania: Symphony of the Night pack', () => {
 
     it("HONEST-01: the README's Caveats mark each of Alucard's unseen values untested", () => {
         const readme = readReadme(new URL('./README.md', import.meta.url));
-        const unseen = ["The last boss's record", 'Story flags changing', "Map memory against the game's map"];
+        const unseen = [
+            "The last boss's record",
+            'Story flags changing',
+            "Map memory against the game's map",
+            'Enemy cards',
+        ];
         for (const topic of unseen) expect(caveatAbout(readme, topic), topic).toContain('(untested)');
         expect(caveatsIn(readme)).toHaveLength(unseen.length);
     });

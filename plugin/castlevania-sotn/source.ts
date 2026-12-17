@@ -92,7 +92,8 @@ import { SOTN_CELL_PX } from './stage.js';
 import { parseRoomHeaders, roomsExploredHere, SOTN_CASTLE_MAP_SET } from './castle-map.js';
 import {
     castleFlagsToState,
-    roomsToPercent,
+    roomsToTenthsOfPercent,
+    SOTN_MAP_COVERAGE_COUNTER,
     SOTN_BOTH_CASTLES_ROOMS,
     SOTN_FIRST_CASTLE_ROOMS,
 } from './story.js';
@@ -499,7 +500,7 @@ export function sotnState(raw: SotnRaw, asOf: number): GameState | null {
         roomsExplored: raw.roomCount,
         /* until the second castle opens, rooms count against the first's alone (SOTN-04) */
         roomsTotal: secondCastleOpen ? SOTN_BOTH_CASTLES_ROOMS : SOTN_FIRST_CASTLE_ROOMS,
-        mapCoveragePct: roomsToPercent(raw.roomCount),
+        [SOTN_MAP_COVERAGE_COUNTER.id]: roomsToTenthsOfPercent(raw.roomCount),
         kills: Math.max(0, raw.kills),
         bossesDefeated,
         enemiesInRoom: enemies.length,
