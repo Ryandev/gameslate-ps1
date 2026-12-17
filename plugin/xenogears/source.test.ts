@@ -485,7 +485,10 @@ describe('xenogears PS1 live RAM source and pack views', () => {
         const raw = readXgRaw(seedXgFieldConsole().memory);
         if (!raw) throw new Error('expected raw');
         const boot = { ...raw, activeOverlay: XG_OVERLAY.movie, storyProgress: 0 };
-        expect(classifyXgPhase({ ...boot, playtimeMs: null }, XG_ALL_GROUPS).phase).toBe('title');
+        expect(
+            classifyXgPhase({ ...boot, playtimeMs: 60_000, playtimeClockInRange: false }, XG_ALL_GROUPS)
+                .phase,
+        ).toBe('title');
         expect(classifyXgPhase({ ...boot, playtimeMs: 1000 }, XG_ALL_GROUPS).phase).toBe('title');
         expect(classifyXgPhase({ ...boot, playtimeMs: 60_000 }, XG_ALL_GROUPS).phase).toBe(
             'cutscene',
@@ -537,22 +540,18 @@ describe('xenogears PS1 live RAM source and pack views', () => {
         expect(getXgLocationForField(XG_TITLE_FIELD_ID)).toBe('menus');
     });
 
-    it('throws on values the fields cannot hold instead of clamping them', () => {
+    it('shows a hacked save as the game holds it instead of blanking the state', () => {
+        /* fail-loud.md, "The game's own value" (decided 2026-12-17) */
         const psx = seedXgFieldConsole();
         psx.write(XG_SIG.discNumberAddr, 2, 3);
-        expect(() => decodeAll(psx.memory)).toThrow(/disc 3/);
-        psx.write(XG_SIG.discNumberAddr, 2, 1);
-
         psx.write(XG_RAM.charactersBase + XG_CHAR_OFF.level, 1, 0);
-        expect(() => decodeAll(psx.memory)).toThrow(/level 0/);
-        psx.write(XG_RAM.charactersBase + XG_CHAR_OFF.level, 1, 58);
-
         psx.write(XG_RAM.charactersBase + XG_CHAR_OFF.hp, 2, 0xfff0);
-        expect(() => decodeAll(psx.memory)).toThrow(/hp -16/);
-        psx.write(XG_RAM.charactersBase + XG_CHAR_OFF.hp, 2, 110);
-
         psx.write(XG_RAM.playTimeSeconds, 1, 75);
-        expect(() => decodeAll(psx.memory)).toThrow(/play time/);
+        const hacked = decodeAll(psx.memory);
+        expect(hacked).not.toBeNull();
+        expect(hacked?.counters).toMatchObject({ disc: 3, level: 0, hp: -16 });
+        /* the seed's 24:15, a clock's 75 s and 30 frames, summed as held */
+        expect(hacked?.counters?.['playtimeMs']).toBe(((24 * 60 + 15) * 60 + 75) * 1000 + 500);
     });
 
     const snapshotsDir = process.env['XG_SNAPSHOTS'] ?? '';

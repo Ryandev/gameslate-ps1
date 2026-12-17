@@ -273,7 +273,7 @@ describe('Chrono Cross pack & live RAM decoder', () => {
         expect(inBattle.survivors.map(a => a.toString(16))).toEqual([]);
     });
 
-    it('covers BIOS boot, Room 8 pre-title movie, hardware 0xFFFF idle-ready, menu/shop/dialog/NG+ flags, battle fallbacks, sanity bounds, and all 27 chapter boundaries', () => {
+    it('covers BIOS boot, Room 8 pre-title movie, hardware 0xFFFF idle-ready, menu/shop/dialog/NG+ flags, battle fallbacks, a hacked save shown as held, and all 27 chapter boundaries', () => {
         /* 1. Real BIOS cold boot (zeroed RAM: OVERLAY.BOOT == 0, masterMode == 0) */
         const cold = consolePsx(CC_US_CD1_BUILD);
         expect(allGroups(cold.memory)?.poll()).toMatchObject({
@@ -394,12 +394,25 @@ describe('Chrono Cross pack & live RAM decoder', () => {
         });
         psx.write(ADDR.FIELD_SUBMENU_OPEN, 1, 0);
 
-        /* 8. Sanity bounds reject corrupt stars (> 99) or hp > maxHp, and failed RAM reads return null */
+        /* 8. A hacked save shows as the game holds it (fail-loud.md, decided 2026-12-17): stars
+         * past 99, gold past 99,999,999, a story past 500 and HP over its maximum and over 9,999 */
         psx.write(ADDR.STARS_TOTAL, 2, 250);
-        expect(session?.poll()).toBeNull();
-        psx.write(ADDR.STARS_TOTAL, 2, 5);
-        psx.write(ADDR.CHAR_STATS + STAT_REC.CURRENT_HP, 2, 500);
-        expect(session?.poll()).toBeNull();
+        psx.write(ADDR.STARS_AVAILABLE, 2, 251);
+        psx.writeU32(ADDR.GOLD, 150_000_000);
+        psx.write(ADDR.SCENARIO, 2, 600);
+        psx.write(ADDR.CHAR_STATS + STAT_REC.CURRENT_HP, 2, 12_000);
+        psx.write(ADDR.CHAR_STATS + STAT_REC.MAX_HP, 2, 11_000);
+        const hacked = session?.poll();
+        expect(hacked).not.toBeNull();
+        expect(hacked?.counters).toMatchObject({
+            stars: 250,
+            starsAvailable: 251,
+            gold: 150_000_000,
+            scenario: 600,
+            hp: 12_000,
+            maxHp: 11_000,
+        });
+        /* and failed RAM reads return null */
         expect(allGroups({ ...psx.memory, read: () => null })?.poll()).toBeNull();
     });
 

@@ -680,7 +680,7 @@ function buildXgStatusStrip(state: GameState): StatusStripView | null {
     }
 
     const hp = c['hp'];
-    const maxHp = Math.max(1, c['maxHp']);
+    const maxHp = c['maxHp'];
     const parts: string[] = [];
     const shortParts: string[] = [];
     if (c['level'] !== undefined) {
@@ -699,7 +699,7 @@ function buildXgStatusStrip(state: GameState): StatusStripView | null {
         detail: parts.join(' · '),
         detailShort: shortParts.join(' · '),
         ...(right !== undefined ? { right } : {}),
-        tone: hp * 4 <= maxHp ? 'warning' : 'normal',
+        tone: maxHp > 0 && hp * 4 <= maxHp ? 'warning' : 'normal',
     };
 }
 

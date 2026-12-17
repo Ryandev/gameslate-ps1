@@ -146,7 +146,7 @@ export interface FftRaw {
     readonly casualtiesCount: number;
     readonly storyProgress: number;
     /** Null when a clock field is out of its range (memory not yet a running game). */
-    readonly playtimeMs: number | null;
+    readonly playtimeMs: number;
     readonly treasureBytes: readonly number[];
     readonly unexploredLandsMask: number;
     readonly ramzaSpriteSet: number;
@@ -193,13 +193,8 @@ function popcount16(x: number): number {
     return c;
 }
 
-/** Throws when a value the game can't hold turns up: the address or the build is wrong. */
-function fftBounded(name: string, value: number, min: number, max: number): number {
-    if (!Number.isInteger(value) || value < min || value > max) {
-        throw new Error(`final-fantasy-tactics: ${name} ${value} is outside ${min}..${max}`);
-    }
-    return value;
-}
+/* Every count, stat and clock is shown as the game holds it, a hacked save's included
+ * (fail-loud.md, "The game's own value", decided 2026-12-17): no range check blanks the state. */
 
 /** The campaign counters, flags and inventory: each group only once it is tracked. */
 function fftCampaign(
@@ -216,14 +211,11 @@ function fftCampaign(
 
     if (tracked.has('campaign')) {
         counters['chapter'] = fftChapterForProgress(raw.storyProgress, raw.ramzaSpriteSet);
-        counters['storyProgress'] = fftBounded('storyProgress', raw.storyProgress, 0, 0xff);
+        counters['storyProgress'] = raw.storyProgress;
         counters['unexploredLands'] = popcount16(raw.unexploredLandsMask);
-        counters['gil'] = fftBounded('gil', raw.gil, 0, 0x7fffffff);
-        counters['injured'] = fftBounded('injured', raw.injuredCount, 0, 0x7fffffff);
-        counters['casualties'] = fftBounded('casualties', raw.casualtiesCount, 0, 0x7fffffff);
-        if (raw.playtimeMs === null) {
-            throw new Error('final-fantasy-tactics: play time clock out of range');
-        }
+        counters['gil'] = raw.gil;
+        counters['injured'] = raw.injuredCount;
+        counters['casualties'] = raw.casualtiesCount;
         counters['playtimeMs'] = raw.playtimeMs;
     }
 
@@ -271,12 +263,11 @@ function fftCampaign(
             flags[`job_${job.careerSlot}`] = unlocked;
             if (unlocked) unlockedJobsCount++;
         }
-        /* Ramza is always slot 0: an empty roster means the read is wrong */
-        counters['partySize'] = fftBounded('partySize', raw.partyCount, 1, FFT_PARTY_REGULAR_SLOTS);
+        counters['partySize'] = raw.partyCount;
         counters['guestsInCompany'] = raw.guestCount;
-        counters['highestLevel'] = fftBounded('highestLevel', raw.highestPartyLevel, 1, 99);
+        counters['highestLevel'] = raw.highestPartyLevel;
         counters['unlockedJobs'] = unlockedJobsCount;
-        counters['ramzaLevel'] = fftBounded('ramzaLevel', raw.ramzaLevel, 1, 99);
+        counters['ramzaLevel'] = raw.ramzaLevel;
         counters['ramzaExp'] = raw.ramzaExp;
         counters['ramzaBrave'] = raw.ramzaBrave;
         counters['ramzaFaith'] = raw.ramzaFaith;
@@ -506,19 +497,18 @@ export function fftState(
             headingDeg: fftFacingToHeadingDeg(leader.facing),
             roomId: effectiveMapId,
         };
-        const maxHp = fftBounded('maxHp', leader.maxHp, 1, 999);
-        counters['hp'] = fftBounded('hp', leader.hp, 0, maxHp);
-        counters['maxHp'] = maxHp;
+        counters['hp'] = leader.hp;
+        counters['maxHp'] = leader.maxHp;
         counters['mp'] = leader.mp;
         counters['maxMp'] = leader.maxMp;
         /* The CT gauge shows 100 on the unit's turn, whatever the counter holds */
-        counters['ct'] = leader.hasTurn ? 100 : fftBounded('ct', leader.ct, 0, 100);
+        counters['ct'] = leader.hasTurn ? 100 : leader.ct;
         counters['pa'] = leader.pa;
         counters['ma'] = leader.ma;
         counters['speed'] = leader.speed;
         counters['ramzaBrave'] = leader.brave;
         counters['ramzaFaith'] = leader.faith;
-        counters['ramzaLevel'] = fftBounded('ramzaLevel', leader.level, 1, 99);
+        counters['ramzaLevel'] = leader.level;
         counters['ramzaExp'] = leader.exp;
     }
 
@@ -606,11 +596,8 @@ export function readFftRaw(memory: GameMemory): FftRaw | null {
         const secs = playtimeBuf.readInt32LE(4);
         const mins = playtimeBuf.readInt32LE(8);
         const hours = playtimeBuf.readInt32LE(12);
-        const inRange = (v: number, max: number): boolean => v >= 0 && v < max;
         const playtimeMs =
-            inRange(frames, 60) && inRange(secs, 60) && inRange(mins, 60) && hours >= 0
-                ? (hours * 3600 + mins * 60 + secs) * 1000 + Math.round((frames * 1000) / 60)
-                : null;
+            (hours * 3600 + mins * 60 + secs) * 1000 + Math.round((frames * 1000) / 60);
 
         /* Owned items across stock (`0x800596e0`) + equipped gear on all 20 party/guest slots */
         const ownedItemIds = new Set<number>();

@@ -20,6 +20,7 @@ import {
     SOTN_ADDR_PLAYER_X,
     SOTN_ADDR_PLAYER_Y,
     SOTN_ADDR_ROOM_COUNT,
+    SOTN_ADDR_SERVANT,
     SOTN_ADDR_STAGE_ID,
     SOTN_ADDR_STATUS,
     SOTN_ADDR_TILEMAP,
@@ -338,10 +339,76 @@ describe('Castlevania: Symphony of the Night live PS1 RAM decoder', () => {
         );
     });
 
-    it('SOTN-06: the room count past both castles fails loud', () => {
+    it('SOTN-06: a hacked save past both castles and past 999 shows as the game holds it', () => {
         const psx = seedAlucardConsole();
-        psx.writeU32(SOTN_ADDR_ROOM_COUNT, 1891);
-        expect(() => sotnSource.createSession(psx.memory)?.poll()).toThrow(RangeError);
+        const status = (field: keyof typeof SOTN_STATUS, value: number, i = 0) =>
+            psx.writeU32(SOTN_ADDR_STATUS + SOTN_STATUS[field] + i * 4, value);
+        psx.writeU32(SOTN_ADDR_ROOM_COUNT, 1960);
+        status('hp', 1500);
+        status('hpMax', 9999);
+        status('mp', 1200);
+        status('mpMax', 1300);
+        status('hearts', 2000);
+        status('heartsMax', 2500);
+        status('level', 1234);
+        status('exp', 12_345_678);
+        status('gold', 1_500_000);
+        status('killCount', 99_999);
+        for (let i = 0; i < 4; i++) {
+            status('statsBase', 1100 + i, i);
+            status('statsEquip', 10, i);
+        }
+        status('attackHands', 1450, 0);
+        status('attackHands', 1460, 1);
+        status('defenseEquip', 1999);
+        const state = sotnSource.createSession(psx.memory)?.poll();
+        expect(state).not.toBeNull();
+        if (!state) return;
+        expect(state.counters).toMatchObject({
+            roomsExplored: 1960,
+            mapCoverage: 2080,
+            hp: 1500,
+            maxHp: 9999,
+            mp: 1200,
+            maxMp: 1300,
+            hearts: 2000,
+            maxHearts: 2500,
+            level: 1234,
+            exp: 12_345_678,
+            gold: 1_500_000,
+            kills: 99_999,
+            str: 1110,
+            con: 1111,
+            int: 1112,
+            lck: 1113,
+            attRight: 1450,
+            attLeft: 1460,
+            def: 1999,
+        });
+        expect(GameStateSchema.safeParse(state).success).toBe(true);
+        const views = packViewsFor(sotnPack, state);
+        /* the game's own figure past 200.6% */
+        expect(views.statusStrip?.right).toBe('Relics 3/21 · 208.0%');
+        expect(views.statusStrip?.detail).toBe('Lv 1234 · HP 1500/9999 · MP 1200/1300');
+    });
+
+    it('SOTN-06: a value is shown as read, never lifted by a clamp', () => {
+        const psx = seedAlucardConsole();
+        for (const field of ['hpMax', 'heartsMax', 'mpMax', 'level'] as const)
+            psx.writeU32(SOTN_ADDR_STATUS + SOTN_STATUS[field], 0);
+        psx.writeU32(SOTN_ADDR_STATUS + SOTN_STATUS.gold, -5 >>> 0);
+        const state = sotnSource.createSession(psx.memory)?.poll();
+        expect(state).not.toBeNull();
+        expect(state?.counters).toMatchObject({ maxHp: 0, maxHearts: 0, maxMp: 0, level: 0, gold: -5 });
+    });
+
+    it('SOTN-06: a familiar id past the familiar table leaves out its level alone', () => {
+        const psx = seedAlucardConsole();
+        psx.writeU32(SOTN_ADDR_SERVANT, 9);
+        const state = sotnSource.createSession(psx.memory)?.poll();
+        expect(state).not.toBeNull();
+        expect(state?.counters?.familiarLevel).toBeUndefined();
+        expect(state?.counters?.hp).toBe(45);
     });
 
     it('SOTN-08: beaten bosses list their clear times, in the order beaten', () => {

@@ -541,18 +541,31 @@ describe('chrono-trigger PS1 live RAM source and pack views', () => {
         expect(state.npcs?.map(n => n.id)).toContain('ent_1');
     });
 
-    it('throws on values the fields cannot hold, and counts only the 249 chest bits', () => {
+    it('shows a hacked save as the game holds it, and counts only the 249 chest bits', () => {
         const psx = seedCtFieldConsole();
+        /* fail-loud.md, "The game's own value" (decided 2026-12-17): past the 26 chapter titles,
+         * level 0, HP and MP over their maximums and over 999, a clock's 61 seconds */
         psx.write(CT_RAM.chapterIndex, 1, 26);
-        expect(() => decodeAll(psx.memory)).toThrow(/chapter 26/);
-        psx.write(CT_RAM.chapterIndex, 1, 24);
-
         psx.write(CT_RAM.charStatsBase + CT_CHAR_OFF.level, 1, 0);
-        expect(() => decodeAll(psx.memory)).toThrow(/level 0/);
-        psx.write(CT_RAM.charStatsBase + CT_CHAR_OFF.level, 1, 42);
-
+        psx.write(CT_RAM.charStatsBase + CT_CHAR_OFF.hp, 2, 5000);
+        psx.write(CT_RAM.charStatsBase + CT_CHAR_OFF.maxHp, 2, 4000);
+        psx.write(CT_RAM.charStatsBase + CT_CHAR_OFF.mp, 2, 1200);
+        psx.write(CT_RAM.charStatsBase + CT_CHAR_OFF.maxMp, 2, 0);
         psx.write(CT_RAM.playTimeSecs, 1, 61);
-        expect(() => decodeAll(psx.memory)).toThrow(/play time/);
+        const hacked = decodeAll(psx.memory);
+        expect(hacked).not.toBeNull();
+        expect(hacked?.counters).toMatchObject({
+            chapter: 26,
+            level: 0,
+            hp: 5000,
+            maxHp: 4000,
+            mp: 1200,
+            maxMp: 0,
+        });
+        /* the seed's 12:34, 61 s and 30 frames, summed as held */
+        expect(hacked?.counters?.['playtimeMs']).toBe(((12 * 60 + 34) * 60 + 61) * 1000 + 500);
+        psx.write(CT_RAM.chapterIndex, 1, 24);
+        psx.write(CT_RAM.charStatsBase + CT_CHAR_OFF.level, 1, 42);
         psx.write(CT_RAM.playTimeSecs, 1, 56);
 
         /* An effective stat not yet computed (0) stays out: no base stat in its place */

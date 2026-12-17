@@ -356,11 +356,11 @@ describe('Final Fantasy Tactics live PS1 RAM decoder', () => {
         expect(decodeAll(psx.memory)?.phase).toBe('paused');
     });
 
-    it('throws on a CT gauge past 100 off the unit turn instead of capping it', () => {
+    it('shows a CT gauge past 100 off the unit turn as the game holds it, never capped', () => {
         const psx = seedFftBattleConsole();
         const ramzaBase = FFT_ADDR_BATTLE_UNITS + 16 * FFT_BATTLE_UNIT_STRIDE;
         psx.write(ramzaBase + FFT_BATTLE_UNIT.ct, 1, 120);
-        expect(() => decodeAll(psx.memory)).toThrow(/ct 120/);
+        expect(decodeAll(psx.memory)?.counters?.['ct']).toBe(120);
         psx.write(ramzaBase + FFT_BATTLE_UNIT.hasTurn, 1, 1);
         expect(decodeAll(psx.memory)?.counters?.['ct']).toBe(100);
     });
@@ -374,24 +374,20 @@ describe('Final Fantasy Tactics live PS1 RAM decoder', () => {
         }
     });
 
-    it('throws on values the fields cannot hold instead of clamping them', () => {
+    it('shows a hacked save as the game holds it instead of blanking the state', () => {
+        /* fail-loud.md, "The game's own value" (decided 2026-12-17) */
         const psx = seedFftBattleConsole();
-        /* An empty roster (Ramza is always slot 0) */
         psx.write(FFT_ADDR_PARTY_UNITS + FFT_PARTY_UNIT.spriteSet, 1, 0);
-        expect(() => decodeAll(psx.memory)).toThrow(/partySize 0/);
-        psx.write(FFT_ADDR_PARTY_UNITS + FFT_PARTY_UNIT.spriteSet, 1, 2);
-
         const ramzaBase = FFT_ADDR_BATTLE_UNITS + 16 * FFT_BATTLE_UNIT_STRIDE;
         psx.write(ramzaBase + FFT_BATTLE_UNIT.level, 1, 0);
-        expect(() => decodeAll(psx.memory)).toThrow(/ramzaLevel 0/);
-        psx.write(ramzaBase + FFT_BATTLE_UNIT.level, 1, 28);
-
-        psx.write(ramzaBase + FFT_BATTLE_UNIT.maxHp, 2, 0);
-        expect(() => decodeAll(psx.memory)).toThrow(/maxHp 0/);
-        psx.write(ramzaBase + FFT_BATTLE_UNIT.maxHp, 2, 210);
-
+        psx.write(ramzaBase + FFT_BATTLE_UNIT.hp, 2, 1500);
+        psx.write(ramzaBase + FFT_BATTLE_UNIT.maxHp, 2, 1200);
         psx.writeU32(FFT_ADDR_PLAYTIME_FRAMES + 4, 75);
-        expect(() => decodeAll(psx.memory)).toThrow(/play time/);
+        const hacked = decodeAll(psx.memory);
+        expect(hacked).not.toBeNull();
+        expect(hacked?.counters).toMatchObject({ partySize: 0, ramzaLevel: 0, hp: 1500, maxHp: 1200 });
+        /* the seed's 5:12 and a clock's 75 s, summed as held */
+        expect(hacked?.counters?.['playtimeMs']).toBe(((5 * 60 + 12) * 60 + 75) * 1000);
     });
 
     it('covers BIOS boot, CD transfer guard, OPEN.BIN, WLDCORE World Map, Deployment, Battle Menu, Game Over variants, and fail-loud reads', () => {

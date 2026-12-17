@@ -26,8 +26,11 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   for the room, not the fight. _(the audit, item 4)_
 - **SOTN-06** The percentage is the game's own figure, `rooms × 1000 / 942` truncated to tenths,
   the same in the strip, the counter row, Items and the AI's facts (200.6 shows as 200.6, 30 rooms
-  as 3.1): one `percent` counter of tenths with `decimals: 1` (sdk 0.7.0, ITEMS-37). A room count
-  past both castles fails loud. _(the audit, item 6; the coordinator, 2026-12-17: sdk 0.7.0)_
+  as 3.1): one `percent` counter of tenths with `decimals: 1` (sdk 0.7.0, ITEMS-37). A hacked
+  save shows as the game holds it: 1,960 rooms as 208.0%, stats past 999, never a blank state; a
+  familiar id past the familiar table leaves out its level alone. _(the audit, item 6; the
+  coordinator, 2026-12-17: sdk 0.7.0; the maintainer, 2026-12-17: "if they have stats above 999
+  show it, if they have explored 9000 rooms, just show it")_
 - **SOTN-07** The AI's facts tell the story so far from the castle flags and the walkthrough's
   chapter and next step, and say nothing of the second castle or Vlad's relics until it opens.
   _(the audit, item 8)_

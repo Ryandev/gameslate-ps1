@@ -135,17 +135,8 @@ export function vsState(
         return null;
     }
 
-    if (raw.roomsVisited > 512) return null;
-    if (
-        raw.ashley &&
-        (raw.ashley.risk > 100 ||
-            raw.ashley.maxHp > 999 ||
-            raw.ashley.hp > raw.ashley.maxHp ||
-            raw.ashley.maxMp > 999 ||
-            raw.ashley.mp > raw.ashley.maxMp)
-    ) {
-        return null;
-    }
+    /* rooms, Risk, HP and MP as the game holds them, a hacked save's included (fail-loud.md,
+     * "The game's own value", decided 2026-12-17) */
 
     const locationId = vsLocationForScene(raw.sceneId, raw.mpdId);
     if (locationId === null) return null;
@@ -418,10 +409,10 @@ export function readVsRaw(memory: GameMemory): VsRaw | null {
                     const entRead = readEntityPos(memory, entPtr);
                     if (!entRead.ok) return null;
                     ashley = {
-                        hp: Math.max(0, st.readInt16LE(VS_STATS.CURRENT_HP)),
-                        maxHp: Math.max(1, st.readInt16LE(VS_STATS.MAX_HP)),
-                        mp: Math.max(0, st.readInt16LE(VS_STATS.CURRENT_MP)),
-                        maxMp: Math.max(0, st.readInt16LE(VS_STATS.MAX_MP)),
+                        hp: st.readInt16LE(VS_STATS.CURRENT_HP),
+                        maxHp: st.readInt16LE(VS_STATS.MAX_HP),
+                        mp: st.readInt16LE(VS_STATS.CURRENT_MP),
+                        maxMp: st.readInt16LE(VS_STATS.MAX_MP),
                         risk: st.readUInt16LE(VS_STATS.RISK),
                         str: st.readUInt16LE(VS_STATS.TOTAL_STR),
                         int: st.readUInt16LE(VS_STATS.TOTAL_INT),

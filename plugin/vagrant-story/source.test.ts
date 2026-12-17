@@ -201,7 +201,7 @@ describe('Vagrant Story pack & live RAM decoder', () => {
         );
     });
 
-    it('covers BIOS boot, ENDING.PRG, all BATTLE.PRG mode transitions, unresolved MPD guard, NPCs, and sanity bounds', () => {
+    it('covers BIOS boot, ENDING.PRG, all BATTLE.PRG mode transitions, unresolved MPD guard, NPCs, and a hacked save shown as held', () => {
         /* 1. BIOS cold boot (zeroed RAM: slot0Sig == 0) */
         const cold = consolePsx(VS_US_BUILD);
         expect(vsSource.createSession(cold.memory)?.poll()).toMatchObject({
@@ -295,9 +295,25 @@ describe('Vagrant Story pack & live RAM decoder', () => {
         psx.write(VS_ADDR.ZONE_MAP_ID, 4, 15);
         psx.write(VS_ADDR.ZONE_SCENE_ID, 4, 1);
 
-        /* 8. Sanity bounds reject out-of-range RISK (> 100) and failed RAM sub-reads return null */
+        /* 8. A hacked save shows as the game holds it (fail-loud.md, "The game's own value",
+         * decided 2026-12-17): RISK past 100, rooms past 512, HP and MP past 999 and their maximums */
         psx.write(0x80121000 + VS_STATS.RISK, 2, 150);
-        expect(session?.poll()).toBeNull();
+        psx.writeU32(VS_ADDR.MAP_COMPLETION, 600);
+        psx.write(0x80121000 + VS_STATS.CURRENT_HP, 2, 1500);
+        psx.write(0x80121000 + VS_STATS.MAX_HP, 2, 1200);
+        psx.write(0x80121000 + VS_STATS.CURRENT_MP, 2, 1300);
+        psx.write(0x80121000 + VS_STATS.MAX_MP, 2, 1000);
+        const hacked = session?.poll();
+        expect(hacked).not.toBeNull();
+        expect(hacked?.counters).toMatchObject({
+            risk: 150,
+            roomsVisited: 600,
+            hp: 1500,
+            maxHp: 1200,
+            mp: 1300,
+            maxMp: 1000,
+        });
+        /* and failed RAM sub-reads return null */
         expect(vsSource.createSession({ ...psx.memory, read: () => null })?.poll()).toBeNull();
     });
 

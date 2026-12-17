@@ -31,13 +31,8 @@ export { CT_GAME_ID } from './addresses.js';
 
 /* A field object's byte offset is `slot * 2` over 64 slots */
 const CT_FIELD_SLOT_OFFSET_MASK = 0x7e;
-/* Chapter indices run 0..25 (26 chapters) */
-const CT_CHAPTER_INDEX_MAX = 25;
 /* The storyline byte from which the endgame side quests open */
 const CT_ENDGAME_STORYLINE = 0xd2;
-/* Bounds from the fields' widths (u16 MP, u8 level), not game rules: past them the read is wrong */
-const CT_U16_MAX = 0xffff;
-const CT_LEVEL_MAX = 0xff;
 
 export interface CtRawCharStats {
     readonly charIndex: number;
@@ -102,7 +97,7 @@ export interface CtRaw {
     readonly silverPoints: number;
     readonly gold: number;
     /** Null when a clock field is out of its range (memory not yet a running game). */
-    readonly playtimeMs: number | null;
+    readonly playtimeMs: number;
     readonly chestBytes: readonly number[];
     readonly chestsOpenedCount: number;
     readonly questFlags: Readonly<Record<string, boolean>>;
@@ -287,14 +282,6 @@ function ctOwned(raw: CtRaw): CtOwned {
     return { inventory, recruitedCount, keyItemsHeld, rocksHeld };
 }
 
-/** Throws when a value the game can't hold turns up: the address or the build is wrong. */
-function ctBounded(name: string, value: number, min: number, max: number): number {
-    if (!Number.isInteger(value) || value < min || value > max) {
-        throw new Error(`chrono-trigger: ${name} ${value} is outside ${min}..${max}`);
-    }
-    return value;
-}
-
 function ctCounters(
     raw: CtRaw,
     tracked: ReadonlySet<CtEvidenceGroup>,
@@ -306,7 +293,8 @@ function ctCounters(
     if (tracked.has('silverPoints')) counters['silverPoints'] = raw.silverPoints;
     if (tracked.has('story')) {
         counters['storyline'] = raw.storyline;
-        counters['chapter'] = ctBounded('chapter', raw.chapterIndex, 0, CT_CHAPTER_INDEX_MAX);
+        /* past the 26 chapter titles, the raw index for this field alone (fail-loud.md) */
+        counters['chapter'] = raw.chapterIndex;
     }
     if (tracked.has('party')) counters['recruitedCount'] = owned.recruitedCount;
     if (tracked.has('items') && tracked.has('party')) {
@@ -321,15 +309,16 @@ function ctCounters(
         ).length;
     }
     if (tracked.has('playtime')) {
-        if (raw.playtimeMs === null) throw new Error('chrono-trigger: play time clock out of range');
         counters['playtimeMs'] = raw.playtimeMs;
     }
+    /* every value as the game holds it, a hacked save's included (fail-loud.md, "The game's own
+     * value", decided 2026-12-17) */
     if (tracked.has('vitals') && leader && leader.maxHp > 0) {
-        counters['hp'] = ctBounded('hp', leader.hp, 0, leader.maxHp);
+        counters['hp'] = leader.hp;
         counters['maxHp'] = leader.maxHp;
-        counters['maxMp'] = ctBounded('maxMp', leader.maxMp, 1, CT_U16_MAX);
-        counters['mp'] = ctBounded('mp', leader.mp, 0, leader.maxMp);
-        counters['level'] = ctBounded('level', leader.level, 1, CT_LEVEL_MAX);
+        counters['maxMp'] = leader.maxMp;
+        counters['mp'] = leader.mp;
+        counters['level'] = leader.level;
         /* The effective stats only: 0 means the game hasn't computed them, so they stay out */
         const stats = { pow: leader.pow, sta: leader.sta, spd: leader.spd, mag: leader.mag, mdef: leader.mdef };
         for (const [id, value] of Object.entries(stats)) {
@@ -607,9 +596,7 @@ export function readCtRaw(memory: GameMemory): CtRaw | null {
         const mins = dpBuf.readUInt8(dOff(CT_RAM.playTimeMins));
         const hrs = dpBuf.readUInt16LE(dOff(CT_RAM.playTimeHours));
         const playtimeMs =
-            frames < 60 && secs < 60 && mins < 60
-                ? (hrs * 3600 + mins * 60 + secs) * 1000 + Math.round((frames * 1000) / 60)
-                : null;
+            (hrs * 3600 + mins * 60 + secs) * 1000 + Math.round((frames * 1000) / 60);
 
         /* 64-slot Field Entity SoA (`0x8002EF00..0x8002F9FF`, `off = slot * 2` in `0x00..0x7E`):
            the X and Y arrays sit 0x80 apart, so each holds 64 u16 slots */

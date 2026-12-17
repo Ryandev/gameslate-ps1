@@ -34,9 +34,6 @@ export { XG_GAME_ID } from './addresses.js';
 
 /* Field ids run 0..729 (490 is the title screen) */
 const XG_FIELD_COUNT = 730;
-/* Bounds from the fields' widths (s16 HP/EP, u8 level), not game rules: past them the read is wrong */
-const XG_CHAR_HP_MAX = 0x7fff;
-const XG_LEVEL_MAX = 0xff;
 
 const DEFAULT_CHAR_NAMES: readonly string[] = [
     'Fei',
@@ -129,7 +126,9 @@ export interface XgRaw {
     readonly fieldCompassDisabled: number;
     readonly battlePartyWipeFlag: number;
     /** Null when a clock field is out of its range (memory not yet a running game). */
-    readonly playtimeMs: number | null;
+    readonly playtimeMs: number;
+    /** seconds, minutes and frames each under 60: for the boot movies' phase test only */
+    readonly playtimeClockInRange: boolean;
     readonly gold: number;
     readonly storyProgress: number;
     readonly partyMemberBits: number;
@@ -184,8 +183,10 @@ export function classifyXgPhase(
     if (
         raw.activeOverlay === XG_OVERLAY.movie &&
         raw.storyProgress === 0 &&
-        /* A clock out of range is no evidence of a loaded save: still the boot movies */
-        (raw.playtimeMs === null || raw.playtimeMs < 5000)
+        /* A clock out of range is no evidence of a loaded save: still the boot movies. This range
+         * only tells the boot movies from a loaded save (beside the overlay and story bytes); in
+         * play the clock is shown as held */
+        (!raw.playtimeClockInRange || raw.playtimeMs < 5000)
     ) {
         return { phase: 'title', gameOver: false };
     }
@@ -433,14 +434,6 @@ function xgOwned(raw: XgRaw, party: XgParty): XgOwned {
     };
 }
 
-/** Throws when a value the game can't hold turns up: the address or the build is wrong. */
-function xgBounded(name: string, value: number, min: number, max: number): number {
-    if (!Number.isInteger(value) || value < min || value > max) {
-        throw new Error(`xenogears: ${name} ${value} is outside ${min}..${max}`);
-    }
-    return value;
-}
-
 function xgCounters(
     raw: XgRaw,
     tracked: ReadonlySet<XgEvidenceGroup>,
@@ -449,9 +442,10 @@ function xgCounters(
 ): Record<string, number> {
     const counters: Record<string, number> = {};
     if (tracked.has('gold')) counters['gold'] = raw.gold;
-    if (tracked.has('disc')) counters['disc'] = xgBounded('disc', raw.discNumber, 1, 2);
+    /* every value as the game holds it, a hacked save's included (fail-loud.md, "The game's own
+     * value", decided 2026-12-17) */
+    if (tracked.has('disc')) counters['disc'] = raw.discNumber;
     if (tracked.has('playtime')) {
-        if (raw.playtimeMs === null) throw new Error('xenogears: play time clock out of range');
         counters['playtimeMs'] = raw.playtimeMs;
     }
     if (tracked.has('story')) {
@@ -477,13 +471,11 @@ function xgCounters(
             : undefined;
     /* A zeroed record is one the game hasn't computed yet (as in Chrono Trigger): no vitals */
     if (tracked.has('vitals') && leader && leader.maxHp > 0) {
-        const maxHp = xgBounded('maxHp', leader.maxHp, 1, XG_CHAR_HP_MAX);
-        counters['hp'] = xgBounded('hp', leader.hp, 0, maxHp);
-        counters['maxHp'] = maxHp;
-        const maxEp = xgBounded('maxEp', leader.maxEp, 0, XG_CHAR_HP_MAX);
-        counters['ep'] = xgBounded('ep', leader.ep, 0, maxEp);
-        counters['maxEp'] = maxEp;
-        counters['level'] = xgBounded('level', leader.level, 1, XG_LEVEL_MAX);
+        counters['hp'] = leader.hp;
+        counters['maxHp'] = leader.maxHp;
+        counters['ep'] = leader.ep;
+        counters['maxEp'] = leader.maxEp;
+        counters['level'] = leader.level;
         counters['atk'] = leader.atk;
         counters['def'] = leader.def;
         counters['agi'] = leader.agi;
@@ -495,9 +487,9 @@ function xgCounters(
             ? raw.gears[leader.gearNum]
             : undefined;
     if (tracked.has('gears') && leaderGear && leaderGear.maxHp > 0) {
-        counters['gearHp'] = xgBounded('gearHp', leaderGear.hp, 0, leaderGear.maxHp);
+        counters['gearHp'] = leaderGear.hp;
         counters['gearMaxHp'] = leaderGear.maxHp;
-        counters['gearFuel'] = xgBounded('gearFuel', leaderGear.fuel, 0, leaderGear.maxFuel);
+        counters['gearFuel'] = leaderGear.fuel;
         counters['gearMaxFuel'] = leaderGear.maxFuel;
     }
     return counters;
@@ -624,10 +616,9 @@ export function readXgRaw(memory: GameMemory): XgRaw | null {
         const mins = sysBuf.readUInt8(sOff(XG_RAM.playTimeMinutes));
         const menuToEnter = sysBuf.readUInt8(sOff(XG_RAM.menuToEnter));
         const hrs = sysBuf.readUInt8(sOff(XG_RAM.playTimeHours));
+        const playtimeClockInRange = frames < 60 && secs < 60 && mins < 60;
         const playtimeMs =
-            frames < 60 && secs < 60 && mins < 60
-                ? (hrs * 3600 + mins * 60 + secs) * 1000 + Math.round((frames * 1000) / 60)
-                : null;
+            (hrs * 3600 + mins * 60 + secs) * 1000 + Math.round((frames * 1000) / 60);
         const menuOverlayGuard = menuGuardBuf.readUInt32LE(0);
         const inMenu = inMenuCleared === 0 && menuOverlayGuard !== 0;
 
@@ -856,6 +847,7 @@ export function readXgRaw(memory: GameMemory): XgRaw | null {
             fieldCompassDisabled,
             battlePartyWipeFlag,
             playtimeMs,
+            playtimeClockInRange,
             gold,
             storyProgress,
             partyMemberBits,

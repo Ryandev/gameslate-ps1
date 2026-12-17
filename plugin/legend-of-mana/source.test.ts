@@ -308,7 +308,7 @@ describe('Legend of Mana RAM reader & phase gating', () => {
         );
     });
 
-    it('covers GNAME, pre-game vs NG+ WSEL, pre-field POST.STR/END cutscenes, GOVER, field transitions/prompts, and sanity bounds', () => {
+    it('covers GNAME, pre-game vs NG+ WSEL, pre-field POST.STR/END cutscenes, GOVER, field transitions/prompts, and a hacked save shown as held', () => {
         const psx = consolePsx(LOM_US_BUILD);
         seedReadyHero(psx);
 
@@ -370,18 +370,23 @@ describe('Legend of Mana RAM reader & phase gating', () => {
         expect(mustState(psx, 100).phase).toBe('loading');
         psx.writeU32(LOM_ADDR_FIELD_TRANSITION, 0);
 
-        /* Sanity bounds reject out-of-range Lucre (> 10,000,000) or live HP > maxHp, and dead memory returns null */
+        /* A hacked save shows as the game holds it (fail-loud.md, "The game's own value", decided
+         * 2026-12-17): Lucre past 10,000,000, level 0 and past 99, HP past 999 and over its maximum */
         psx.writeU32(LOM_ADDR_LUCRE, 99_999_999);
-        const rawBadLucre = readLomRaw(psx.memory);
-        if (!rawBadLucre) throw new Error('expected rawBadLucre');
-        expect(lomState(rawBadLucre, 110)).toBeNull();
-        psx.writeU32(LOM_ADDR_LUCRE, 2450);
-
         psx.write(LOM_ADDR_HERO_RECORD + 0x24, 2, 2500);
         psx.writeU32(LOM_ADDR_FIELD_OBJECT_STATES + 0x00, 2500);
-        const rawBadHp = readLomRaw(psx.memory);
-        if (!rawBadHp) throw new Error('expected rawBadHp');
-        expect(lomState(rawBadHp, 120)).toBeNull();
+        psx.writeU32(LOM_ADDR_FIELD_OBJECT_STATES + 0x04, 3000);
+        psx.write(LOM_ADDR_HERO_RECORD + 0x20, 1, 150);
+        expect(mustState(psx, 110).counters).toMatchObject({
+            lucre: 99_999_999,
+            level: 150,
+            maxHp: 2500,
+            hp: 3000,
+        });
+        psx.write(LOM_ADDR_HERO_RECORD + 0x20, 1, 0);
+        expect(mustState(psx, 120).counters).toMatchObject({ level: 0 });
+
+        /* dead memory returns null */
 
         expect(lomSource.createSession({ ...psx.memory, read: () => null })?.poll()).toBeNull();
     });

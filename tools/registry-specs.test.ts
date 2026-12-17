@@ -345,6 +345,7 @@ const BASE_XG_RAW: XgRaw = {
     fieldCompassDisabled: 0,
     battlePartyWipeFlag: 0,
     playtimeMs: 1000,
+    playtimeClockInRange: true,
     gold: 100,
     storyProgress: 6,
     partyMemberBits: 1,

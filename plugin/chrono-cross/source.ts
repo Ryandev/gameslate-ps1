@@ -346,7 +346,7 @@ function partyStatsOf(
         if (!battleTracked) return { charStat, hp: null, maxHp: null };
         const live = raw.battle?.combatants.find(c => c.slot === partyIndex);
         if (live && live.maxHp > 0) {
-            return { charStat, hp: Math.max(0, live.hp), maxHp: live.maxHp };
+            return { charStat, hp: live.hp, maxHp: live.maxHp };
         }
         /* In battle without a live combatant table, never present stale saved HP as live HP */
         return { charStat, hp: null, maxHp: null };
@@ -386,15 +386,6 @@ export function ccState(
         };
     }
 
-    if (
-        raw.starsTotal > 99 ||
-        raw.starsAvailable > raw.starsTotal ||
-        raw.gold > 99_999_999 ||
-        raw.scenario > 500
-    ) {
-        return null;
-    }
-
     const activeRoom =
         mode.phase === 'loading' ? raw.targetRoomId : activeFieldRoomOf(raw);
     const locationId = locationOf(activeRoom, raw.discNumber, tracked);
@@ -413,11 +404,8 @@ export function ccState(
     const p1 = partyStatsOf(raw, 0, mode.inBattle, battleTracked);
     const p2 = partyStatsOf(raw, 1, mode.inBattle, battleTracked);
     const p3 = partyStatsOf(raw, 2, mode.inBattle, battleTracked);
-    for (const p of [p1, p2, p3]) {
-        if (p && p.hp !== null && p.maxHp !== null && (p.maxHp > 9999 || p.hp > p.maxHp)) {
-            return null;
-        }
-    }
+    /* stars, gold, the story and HP as the game holds them, a hacked save's included
+     * (fail-loud.md, "The game's own value", decided 2026-12-17) */
 
     const battleEnemies =
         mode.inBattle && raw.battle

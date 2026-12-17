@@ -142,7 +142,8 @@ export interface SotnRaw {
     readonly playerFacingLeft: boolean;
     readonly playerStatusBits: number;
     readonly activeFamiliar: number;
-    readonly activeFamiliarLevel: number;
+    /** null when the servant id is past the familiar table: that one counter is left out */
+    readonly activeFamiliarLevel: number | null;
     readonly hp: number;
     readonly maxHp: number;
     readonly mp: number;
@@ -489,22 +490,21 @@ export function sotnState(raw: SotnRaw, asOf: number): GameState | null {
         }
     }
 
-    if (raw.roomCount < 0 || raw.roomCount > SOTN_BOTH_CASTLES_ROOMS) {
-        throw new RangeError(`g_RoomCount ${raw.roomCount} outside 0..${SOTN_BOTH_CASTLES_ROOMS}`);
-    }
+    /* every count and stat as the game holds it, a hacked save's 1,960 rooms or stats past 999
+     * included (fail-loud.md, "The game's own value", decided 2026-12-17; SOTN-06) */
     const counters: Record<string, number> = {
-        hp: Math.max(0, raw.hp),
-        maxHp: Math.max(1, raw.maxHp),
-        hearts: Math.max(0, raw.hearts),
-        maxHearts: Math.max(1, raw.maxHearts),
+        hp: raw.hp,
+        maxHp: raw.maxHp,
+        hearts: raw.hearts,
+        maxHearts: raw.maxHearts,
         roomsExplored: raw.roomCount,
         /* until the second castle opens, rooms count against the first's alone (SOTN-04) */
         roomsTotal: secondCastleOpen ? SOTN_BOTH_CASTLES_ROOMS : SOTN_FIRST_CASTLE_ROOMS,
         [SOTN_MAP_COVERAGE_COUNTER.id]: roomsToTenthsOfPercent(raw.roomCount),
-        kills: Math.max(0, raw.kills),
+        kills: raw.kills,
         bossesDefeated,
         enemiesInRoom: enemies.length,
-        playtimeMs: Math.max(0, raw.playtimeMs),
+        playtimeMs: raw.playtimeMs,
         ...clearTimes,
     };
     if (hasValidTilemap && !isStageLoading && raw.roomHeaders) {
@@ -518,25 +518,25 @@ export function sotnState(raw: SotnRaw, asOf: number): GameState | null {
     }
 
     if (!isRichter) {
-        counters.mp = Math.max(0, raw.mp);
-        counters.maxMp = Math.max(1, raw.maxMp);
-        counters.level = Math.max(1, raw.level);
-        counters.exp = Math.max(0, raw.exp);
-        counters.gold = Math.max(0, raw.gold);
-        counters.str = Math.max(0, raw.str);
-        counters.con = Math.max(0, raw.con);
-        counters.int = Math.max(0, raw.int);
-        counters.lck = Math.max(0, raw.lck);
-        counters.attRight = Math.max(0, raw.attRight);
-        counters.attLeft = Math.max(0, raw.attLeft);
-        counters.def = Math.max(0, raw.def);
+        counters.mp = raw.mp;
+        counters.maxMp = raw.maxMp;
+        counters.level = raw.level;
+        counters.exp = raw.exp;
+        counters.gold = raw.gold;
+        counters.str = raw.str;
+        counters.con = raw.con;
+        counters.int = raw.int;
+        counters.lck = raw.lck;
+        counters.attRight = raw.attRight;
+        counters.attLeft = raw.attLeft;
+        counters.def = raw.def;
         counters.relicsFound = relicsFound;
         /* the pack's revealWhen keeps these back until the second castle opens (SOTN-04) */
         counters.secondCastleRelics = secondCastleRelicsFound;
         counters.vladRelics = vladRelicsFound;
         counters.spellsKnown = spellsKnown;
-        if (raw.activeFamiliar > 0) {
-            counters.familiarLevel = Math.max(1, raw.activeFamiliarLevel);
+        if (raw.activeFamiliarLevel !== null) {
+            counters.familiarLevel = raw.activeFamiliarLevel;
         }
     }
 
@@ -695,15 +695,15 @@ export function readSotnRaw(memory: GameMemory): SotnRaw | null {
             }
         }
 
-        const hours = Math.max(0, statusBuf.readInt32LE(SOTN_STATUS.timerHours));
-        const mins = Math.max(0, statusBuf.readInt32LE(SOTN_STATUS.timerMinutes));
-        const secs = Math.max(0, statusBuf.readInt32LE(SOTN_STATUS.timerSeconds));
-        const frames = Math.max(0, statusBuf.readInt32LE(SOTN_STATUS.timerFrames));
+        const hours = statusBuf.readInt32LE(SOTN_STATUS.timerHours);
+        const mins = statusBuf.readInt32LE(SOTN_STATUS.timerMinutes);
+        const secs = statusBuf.readInt32LE(SOTN_STATUS.timerSeconds);
+        const frames = statusBuf.readInt32LE(SOTN_STATUS.timerFrames);
         const playtimeMs =
             ((hours * 3600 + mins * 60 + secs) * 1000) + Math.round((frames * 1000) / 60);
 
         const activeFamiliar = servantBuf.readInt32LE(0);
-        let activeFamiliarLevel = 1;
+        let activeFamiliarLevel: number | null = null;
         if (activeFamiliar >= 1 && activeFamiliar <= 7) {
             activeFamiliarLevel = statusBuf.readInt32LE(
                 SOTN_STATUS.statsFamiliars + (activeFamiliar - 1) * SOTN_FAMILIAR_STRIDE,

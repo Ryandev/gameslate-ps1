@@ -226,18 +226,8 @@ export function lomState(
         return emptyMenuState('title', asOf);
     }
 
-    /* Sanity bounds on core save & hero values */
-    if (
-        raw.lucre > 10_000_000 ||
-        raw.hero.level < 1 ||
-        raw.hero.level > 99 ||
-        raw.hero.maxHp < 1 ||
-        raw.hero.maxHp > 999 ||
-        (raw.hero.hp !== null && (raw.hero.hp < 0 || raw.hero.hp > raw.hero.maxHp))
-    ) {
-        return null;
-    }
-
+    /* Lucre, levels and HP as the game holds them, a hacked save's included (fail-loud.md, "The
+     * game's own value", decided 2026-12-17) */
     /* Assemble persistent Artifacts, Events, & Party counters from `g_saved_game` */
     const inventory: string[] = [];
     let artifactsObtained = 0;
@@ -538,9 +528,9 @@ function readPartyMember(
 
     const kind = (partyBuf[base + LOM_CHARACTER.INFO] ?? 0) & 0x7f;
     const progress = partyView.getUint32(base + LOM_CHARACTER.PROGRESS, true);
-    const level = Math.max(1, progress & 0xff);
+    const level = progress & 0xff;
     const exp = progress >>> 8;
-    const savedMaxHp = Math.max(1, partyView.getUint16(base + LOM_CHARACTER.HP, true));
+    const savedMaxHp = partyView.getUint16(base + LOM_CHARACTER.HP, true);
     const weaponPower = partyView.getUint16(base + LOM_CHARACTER.POWER, true);
     const weaponName = decodeLomText(partyBuf, base + LOM_CHARACTER.EQUIPMENT, 20);
 
@@ -549,7 +539,7 @@ function readPartyMember(
     const stGauge: number | null = null;
     if (inField && liveActor && liveActor.presence !== 0xff && liveActor.maxHp > 0) {
         maxHp = liveActor.maxHp;
-        hp = Math.min(maxHp, liveActor.hp);
+        hp = liveActor.hp;
     }
 
     return {
@@ -628,7 +618,7 @@ export function readLomRaw(memory: GameMemory): LomRaw | null {
             return null;
         }
 
-        const playtimeMs = Math.max(0, Math.round((playFrames * 1000) / 60));
+        const playtimeMs = Math.round((playFrames * 1000) / 60);
 
         let techniquesLearned = 0;
         for (let i = 0; i < 11; i++) {
@@ -655,7 +645,7 @@ export function readLomRaw(memory: GameMemory): LomRaw | null {
             if (((word >>> (bit & 31)) & 1) !== 0) cactusDiaries += 1;
         }
 
-        const enemiesDefeated = Math.max(0, rawEnemiesDefeated);
+        const enemiesDefeated = rawEnemiesDefeated;
 
         const lands: LomRawLandSlot[] = [];
         for (let i = 0; i < LAND_SLOT_COUNT; i++) {
