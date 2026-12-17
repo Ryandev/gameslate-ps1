@@ -18,7 +18,7 @@ import {
     SOTN_LIB_ENEMY_LIST_OFF,
 } from './addresses.js';
 import { decodeSotnMenuString } from './source.js';
-import { SOTN_ENEMY_LIST_SET } from './story.js';
+import { SOTN_ENEMY_LIST_SET, SOTN_RARE_DROP_SET } from './story.js';
 
 /*
  * What the game's own enemy table says of each enemy (MAP-20), read from the player's `DRA.BIN`
@@ -78,6 +78,8 @@ export interface SotnEnemyDef {
     readonly id: number;
     readonly name: string;
     readonly facts: ActorFacts;
+    /** the name of its rare drop, when that is a piece of equipment the card lists */
+    readonly rareItem?: string;
 }
 
 function view(bytes: Uint8Array): DataView {
@@ -158,10 +160,12 @@ export function readSotnEnemyDefs(dra: Uint8Array): SotnEnemyDef[] {
         const resists = elementWords(u16(DEF.strengths));
         const immuneTo = elementWords(u16(DEF.immunes));
         const absorbs = elementWords(u16(DEF.absorbs));
-        const dropped = drops(dra, [u16(DEF.rareItemId), u16(DEF.uncommonItemId)]);
+        const rareId = u16(DEF.rareItemId);
+        const dropped = drops(dra, [rareId, u16(DEF.uncommonItemId)]);
         defs.push({
             id,
             name,
+            ...(rareId >= EQUIP_DROP_BASE ? { rareItem: equipName(dra, rareId - EQUIP_DROP_BASE) } : {}),
             facts: {
                 ...facts,
                 ...(weakTo ? { weakTo } : {}),
@@ -193,6 +197,18 @@ export function readSotnEnemyList(lib: Uint8Array): number[] {
     );
 }
 
+/** The player has picked up the rare drop of an enemy of list entry `index` (SOTN-37). */
+export function rareDropHad(index: number): Condition {
+    if (index < 0 || index >= SOTN_ENEMY_LIST_ENTRIES)
+        throw new RangeError(`enemy list entry ${index} outside 0..${SOTN_ENEMY_LIST_ENTRIES - 1}`);
+    return { bit: { set: SOTN_RARE_DROP_SET, index: index >> 3, mask: 1 << (index & 7) } };
+}
+
+/* the entry's drops, its rare one ticked by the game's record of it had (SOTN-37) */
+function dropsOfEntry(def: SotnEnemyDef, index: number): ActorFacts['drops'] {
+    return def.facts.drops?.map(d => (d.item === def.rareItem ? { ...d, hadWhen: rareDropHad(index) } : d));
+}
+
 /** A list entry's key in the notes: its number in the game's list, apart from the name keys. */
 export const enemyListKey = (index: number): string =>
     `enemy-list-${String(index + 1).padStart(3, '0')}`;
@@ -215,12 +231,14 @@ function enemyListActors(
         const def = byId.get(enemyId);
         /* an id the enemy table doesn't name is a list read gone wrong */
         if (!def) throw new RangeError(`Enemy List entry ${index} names enemy ${enemyId}, which has no name`);
+        const dropped = dropsOfEntry(def, index);
         actors[enemyListKey(index)] = {
             name: def.name,
             seenWhen: enemyListEntered(index),
             /* the page the list draws of this entry (`pictures.ts`, SOTN-24) */
             picture: enemyListKey(index),
             ...def.facts,
+            ...(dropped ? { drops: dropped } : {}),
         };
     });
     return actors;
@@ -243,10 +261,14 @@ export function sotnActorNotes(
         byKey.set(key, [...(byKey.get(key) ?? []), def.facts]);
     }
     const pictures = listPicturesByKey(defs, list);
+    const onlyEntries = onlyEntryByKey(defs, list);
     const actors: Record<string, ActorFacts> = {};
     for (const [key, rows] of byKey) {
         const picture = pictures.get(key);
-        const agreed = { ...factsAllAgree(rows), ...(picture ? { picture } : {}) };
+        const only = onlyEntries.get(key);
+        /* a name the list gives one entry ticks that entry's rare drop on its dots' cards too */
+        const had = only && factsAllAgree(rows).drops ? dropsOfEntry(only.def, only.index) : undefined;
+        const agreed = { ...factsAllAgree(rows), ...(had ? { drops: had } : {}), ...(picture ? { picture } : {}) };
         if (Object.keys(agreed).length > 0) actors[key] = agreed;
     }
     return { actors: { ...enemyListActors(defs, list), ...actors } };
@@ -270,6 +292,24 @@ function listPicturesByKey(
         if (!pictures.has(key)) pictures.set(key, enemyListKey(index));
     });
     return pictures;
+}
+
+/* the one list entry of each name that has exactly one, with its row (SOTN-37) */
+function onlyEntryByKey(
+    defs: readonly SotnEnemyDef[],
+    list: readonly number[],
+): Map<string, { def: SotnEnemyDef; index: number }> {
+    const byId = new Map(defs.map(d => [d.id, d]));
+    const entries = new Map<string, { def: SotnEnemyDef; index: number }[]>();
+    list.forEach((enemyId, index) => {
+        const def = byId.get(enemyId);
+        if (!def) return;
+        const key = actorLabelToSlug(def.name);
+        entries.set(key, [...(entries.get(key) ?? []), { def, index }]);
+    });
+    const only = new Map<string, { def: SotnEnemyDef; index: number }>();
+    for (const [key, list_] of entries) if (list_.length === 1 && list_[0]) only.set(key, list_[0]);
+    return only;
 }
 
 function factsAllAgree(rows: readonly ActorFacts[]): ActorFacts {

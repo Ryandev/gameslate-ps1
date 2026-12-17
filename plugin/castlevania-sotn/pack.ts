@@ -50,6 +50,7 @@ import {
     placeReachedWhen,
     SECOND_CASTLE_OPEN,
     SOTN_ENEMY_LIST_SET,
+    SOTN_RARE_DROP_SET,
     SOTN_MAP_COVERAGE_COUNTER,
     SOTN_ROOMS_SET,
 } from './story.js';
@@ -367,7 +368,7 @@ const catalogue: Catalogue = {
         { id: 'kills', label: 'Total Kills' },
         { id: 'playtimeMs', label: 'Play Time', format: 'duration' },
     ],
-    flagSets: [SOTN_CASTLE_MAP_SET, SOTN_ENEMY_LIST_SET, SOTN_PICKUP_SET, SOTN_EQUIP_OWNED_SET],
+    flagSets: [SOTN_CASTLE_MAP_SET, SOTN_ENEMY_LIST_SET, SOTN_RARE_DROP_SET, SOTN_PICKUP_SET, SOTN_EQUIP_OWNED_SET],
     counterRow: [
         { kind: 'count', counter: 'relicsFound', label: 'Relics' },
         /* the counter row draws whatever is read, revealWhen or not (sdk 0.6.0), so the second

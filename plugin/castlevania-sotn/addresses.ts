@@ -106,6 +106,16 @@ export const SOTN_ENEMY_LIST_ENTRIES = 0x92;
 /** bytes of `g_CastleFlags` the list's bits take: ENEMY_LIST_190 to ENEMY_LIST_1A2 */
 export const SOTN_ENEMY_LIST_FLAG_BYTES = 0x13;
 export const SOTN_LIB_ENEMY_LIST_OFF = 0xe90;
+/*
+ * An entry's rare drop had (SOTN-37): `g_CastleFlags[ENEMY_LIST_RAREDROP_1B0 + (i >> 3)] &
+ * (1 << (i & 7))`, set as the player picks up the rare item an enemy of entry i dropped
+ * (`st/e_collect.h`, `EntityEquipItemDrop`), keyed as the list's own bits (`st/collision.h`
+ * stores `g_testCollEnemyLookup[enemyId]` with the drop). The Librarian names the rare drop on
+ * the entry's page only once it's set (`st/lib/e_shop.c`).
+ */
+export const SOTN_RARE_DROP_FLAGS_OFF = 0x1b0;
+/** bytes the rare-drop bits take: ENEMY_LIST_RAREDROP_1B0 to ENEMY_LIST_RAREDROP_1C2 */
+export const SOTN_RARE_DROP_FLAG_BYTES = 0x13;
 export const SOTN_LIB_PATH = 'ST/LIB/LIB.BIN';
 
 /*

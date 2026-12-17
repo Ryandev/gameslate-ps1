@@ -21,6 +21,8 @@ import {
     SOTN_PICKUP_FLAGS_OFF,
     SOTN_ENEMY_LIST_FLAG_BYTES,
     SOTN_ENEMY_LIST_FLAGS_OFF,
+    SOTN_RARE_DROP_FLAG_BYTES,
+    SOTN_RARE_DROP_FLAGS_OFF,
     SOTN_CASTLE_FLAGS_BYTES,
     SOTN_ADDR_CURRENT_ROOM_LOAD_PTR,
     SOTN_ADDR_CUTSCENE_CONTROL,
@@ -185,6 +187,9 @@ describe('Castlevania: Symphony of the Night addresses & binary tables', () => {
             expect(table.constants.ENEMY_LIST_1A2).toBe(
                 SOTN_ENEMY_LIST_FLAGS_OFF + SOTN_ENEMY_LIST_FLAG_BYTES - 1,
             );
+            /* SOTN-37: the rare drops' bits, first and last byte */
+            expect(table.constants.ENEMY_LIST_RAREDROP_1B0).toBe(SOTN_RARE_DROP_FLAGS_OFF);
+            expect(table.constants.ENEMY_LIST_RAREDROP_1C2).toBe(SOTN_RARE_DROP_FLAGS_OFF + SOTN_RARE_DROP_FLAG_BYTES - 1);
             /* SOTN-25: the pickups' bits start at the first collectibles byte, and its last named byte lies inside them */
             expect(table.constants.CASTLE_COLLECTIBLES_100).toBe(SOTN_PICKUP_FLAGS_OFF);
             expect(table.constants.CASTLE_COLLECTIBLES_15C).toBeLessThan(SOTN_PICKUP_FLAGS_OFF + SOTN_PICKUP_FLAG_BYTES);

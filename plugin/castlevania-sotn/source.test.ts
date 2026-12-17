@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { evaluate, GameStateSchema, packViewsFor } from '@gameslate/sdk';
-import { enemyListEntered } from './enemies.js';
+import { enemyListEntered, rareDropHad } from './enemies.js';
 import { maxUpsIn, SOTN_PICKUP_SET } from './pickups.js';
 import { describe, expect, it } from 'vitest';
 import { consolePsx, readsThatDontAbort } from '../fake-psx.js';
@@ -31,6 +31,8 @@ import {
     SOTN_ADDR_GAME_CLEAR_FLAG,
     SOTN_CASTLE_FLAG,
     SOTN_ENEMY_LIST_FLAG_BYTES,
+    SOTN_RARE_DROP_FLAG_BYTES,
+    SOTN_RARE_DROP_FLAGS_OFF,
     SOTN_ENEMY_LIST_FLAGS_OFF,
     SOTN_PICKUP_FLAG_BYTES,
     SOTN_PICKUP_FLAGS_OFF,
@@ -301,6 +303,21 @@ describe('Castlevania: Symphony of the Night live PS1 RAM decoder', () => {
             'seen_castle-keep': true,
             'seen_clock-tower': false,
         });
+    });
+
+    it("SOTN-37: streams each entry's rare-drop bit, from the castle flags' own bytes, apart from the list's", () => {
+        const psx = seedAlucardConsole();
+        /* the bytes either side, and the list's own, seeded apart, must not be in it */
+        psx.write(SOTN_ADDR_CASTLE_FLAGS + SOTN_RARE_DROP_FLAGS_OFF - 1, 1, 0xee);
+        psx.write(SOTN_ADDR_CASTLE_FLAGS + SOTN_ENEMY_LIST_FLAGS_OFF, 1, 0xff);
+        psx.write(SOTN_ADDR_CASTLE_FLAGS + SOTN_RARE_DROP_FLAGS_OFF, 1, 0x04);
+        psx.write(SOTN_ADDR_CASTLE_FLAGS + SOTN_RARE_DROP_FLAGS_OFF + SOTN_RARE_DROP_FLAG_BYTES - 1, 1, 0x02);
+        psx.write(SOTN_ADDR_CASTLE_FLAGS + SOTN_RARE_DROP_FLAGS_OFF + SOTN_RARE_DROP_FLAG_BYTES, 1, 0xdd);
+        const state = sotnSource.createSession(psx.memory)?.poll();
+        if (!state) throw new Error('no state');
+        expect(state.flagSets?.rareDrops).toHaveLength(SOTN_RARE_DROP_FLAG_BYTES);
+        /* entry 2's rare drop had, 0's and 1's not (the list's own byte is all set); the last, 145, had */
+        expect([0, 1, 2, 145].map(i => evaluate(rareDropHad(i), state))).toEqual(['unmet', 'unmet', 'met', 'met']);
     });
 
     it("SOTN-23: streams the Enemy List's bits, from the castle flags' own bytes", () => {

@@ -16,6 +16,7 @@ import {
 import {
     enemyListEntered,
     enemyListKey,
+    rareDropHad,
     readSotnEnemyDefs,
     readSotnEnemyList,
     sotnActorNotes,
@@ -232,6 +233,38 @@ describe("SOTN-23: Ref's Enemies, the game's own Enemy List", () => {
         expect(notes.actors.bat?.hp).toBe(1);
         expect(notes.actors.bat?.name).toBeUndefined();
         expect(enemyListKey(0)).toBe('enemy-list-001');
+    });
+
+    it("SOTN-37: ticks an entry's rare drop by its own bit, the uncommon one by none, and a one-entry name's dots alike", () => {
+        const defs = readSotnEnemyDefs(
+            handDra(
+                [
+                    { id: 10, name: 'Merman', rare: 0x80 + 5, uncommon: 0x80 + SOTN_HAND_ITEM_COUNT + 2 },
+                    { id: 11, name: 'Merman', rare: 0x80 + 5, uncommon: 0x80 + SOTN_HAND_ITEM_COUNT + 2 },
+                    { id: 12, name: 'Bat', rare: 0x80 + 5, uncommon: 0x80 + SOTN_HAND_ITEM_COUNT + 2 },
+                    /* a prize as its rare drop: listed nowhere, so nothing to tick */
+                    { id: 13, name: 'Ghost', rare: 0x12, uncommon: 0x80 + SOTN_HAND_ITEM_COUNT + 2 },
+                ],
+                { 5: 'Test Sword' },
+                { 2: 'Test Ring' },
+            ),
+        );
+        /* entries 0 and 1 the Mermen, 2 the Bat, the rest Ghosts */
+        const notes = sotnActorNotes(defs, [10, 11, 12, ...listOf(13).slice(3)]);
+        expect(ActorNotesFileSchema.safeParse(notes).success).toBe(true);
+        const drops = (key: string) => notes.actors[key]?.drops;
+        expect(drops(enemyListKey(1))).toEqual([
+            { item: 'Test Sword', hadWhen: rareDropHad(1) },
+            { item: 'Test Ring' },
+        ]);
+        expect(drops(enemyListKey(2))?.[0]?.hadWhen).toEqual(rareDropHad(2));
+        expect(drops(enemyListKey(3))).toEqual([{ item: 'Test Ring' }]);
+        /* the Bat is one entry: its dots' card ticks by that entry's bit; two Mermen, no one bit */
+        expect(drops('bat')?.[0]?.hadWhen).toEqual(rareDropHad(2));
+        expect(drops('merman')).toEqual([{ item: 'Test Sword' }, { item: 'Test Ring' }]);
+        expect(rareDropHad(9)).toEqual({ bit: { set: 'rareDrops', index: 1, mask: 2 } });
+        expect(() => rareDropHad(SOTN_ENEMY_LIST_ENTRIES)).toThrow(/outside/);
+        expect(() => rareDropHad(-1)).toThrow(/outside/);
     });
 
     it("SOTN-24: names each entry's own picture, and a name's card the first entry's of that name", () => {

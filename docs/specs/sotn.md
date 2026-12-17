@@ -205,3 +205,9 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   found fails the build rather than lose its orbs (`stage.test.ts`). _(the lead, 2026-12-17, from
   the guide pass: "the disc's map parser finds no relic orb for Fire of Bat, Skill of Wolf, Bat
   Card, Demon Card, Force of Echo, or the Rib and Ring of Vlad")_
+- **SOTN-37** An enemy's card ticks its rare drop once the game records the player picked it up
+  (`g_CastleFlags[0x1B0 + entry / 8]`, the bit the Librarian reads before naming a rare drop):
+  each Enemy List entry by its own bit on Ref, and a name the list gives one entry on its dots'
+  cards too. The uncommon drop, which the game keeps no record of, has no tick (`enemies.test.ts`,
+  `source.test.ts`). _(the lead's brief, 2026-12-17, from the completionist audit: "rare drops on
+  enemy cards with a tick once had, only if the game records it")_

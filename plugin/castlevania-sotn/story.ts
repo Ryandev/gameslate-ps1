@@ -62,6 +62,9 @@ export function roomsToTenthsOfPercent(rooms: number): number {
 /** The flag set holding the Enemy List's bits, `g_CastleFlags[0x190..0x1A2]` (SOTN-23). */
 export const SOTN_ENEMY_LIST_SET = 'enemyList';
 
+/** The flag set holding each Enemy List entry's rare-drop bit, `g_CastleFlags[0x1B0..0x1C2]` (SOTN-37). */
+export const SOTN_RARE_DROP_SET = 'rareDrops';
+
 /** The rooms checklist Rooms Explored, Rooms Explored Here and the map figure open (SOTN-22). */
 export const SOTN_ROOMS_SET = 'castle_rooms';
 

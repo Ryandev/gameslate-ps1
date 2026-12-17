@@ -77,6 +77,7 @@ describe('Castlevania: Symphony of the Night pack', () => {
             'Bosses met but not beaten',
             'Familiar EXP',
             'Max-Up and item pins',
+            'Rare drops had',
         ];
         for (const topic of unseen) expect(caveatAbout(readme, topic), topic).toContain('(untested)');
         expect(caveatsIn(readme)).toHaveLength(unseen.length);
@@ -147,5 +148,7 @@ describe('design rule 12: every progress count opens what is left (SOTN-22, SOTN
     it("draws the enemy notes as Ref's Enemies, and streams the list's bits", () => {
         expect(cat.actorNotes?.reference?.title).toBe('Enemies');
         expect(cat.flagSets).toContain('enemyList');
+        /* SOTN-37: and each entry's rare drop had */
+        expect(cat.flagSets).toContain('rareDrops');
     });
 });

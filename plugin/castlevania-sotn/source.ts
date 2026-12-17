@@ -34,6 +34,8 @@ import {
     SOTN_CASTLE_MAP_BYTES,
     SOTN_ENEMY_LIST_FLAG_BYTES,
     SOTN_ENEMY_LIST_FLAGS_OFF,
+    SOTN_RARE_DROP_FLAG_BYTES,
+    SOTN_RARE_DROP_FLAGS_OFF,
     SOTN_DRA_ACCESSORY_DEFS_OFF,
     SOTN_DRA_ACCESSORY_STRIDE,
     SOTN_DRA_ENEMY_DEFS_OFF,
@@ -112,6 +114,7 @@ import {
     SOTN_BOTH_CASTLES_ROOMS,
     SOTN_FIRST_CASTLE_ROOMS,
     SOTN_ENEMY_LIST_SET,
+    SOTN_RARE_DROP_SET,
 } from './story.js';
 
 export { SOTN_GAME_ID } from './addresses.js';
@@ -601,6 +604,10 @@ export function sotnState(raw: SotnRaw, asOf: number): GameState | null {
                     SOTN_ENEMY_LIST_FLAGS_OFF,
                     SOTN_ENEMY_LIST_FLAGS_OFF + SOTN_ENEMY_LIST_FLAG_BYTES,
                 ),
+            ],
+            /* each entry's rare drop had, from the castle flags already read (SOTN-37) */
+            [SOTN_RARE_DROP_SET]: [
+                ...raw.castleFlags.subarray(SOTN_RARE_DROP_FLAGS_OFF, SOTN_RARE_DROP_FLAGS_OFF + SOTN_RARE_DROP_FLAG_BYTES),
             ],
         },
     };
