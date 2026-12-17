@@ -6,6 +6,7 @@ import {
     type FloorplanLayer,
     type LocalManifest,
     type MapLandmark,
+    type PlaceName,
 } from '@gameslate/sdk';
 import { PADDING, VIEW_WIDTH, type Vec3 } from '../topdown.js';
 import {
@@ -171,6 +172,8 @@ export interface SotnCastleOverview {
     readonly fit: SotnFit;
     readonly drawing: FloorplanDrawing;
     readonly landmarks: readonly MapLandmark[];
+    /** each zone's name, drawn as text over its rooms (SOTN-20, MAP-31) */
+    readonly placeNames: readonly PlaceName[];
     /** each cell's drawing waits for the player to enter it (MAP-19) */
     readonly exploredWhen: Readonly<Record<string, Condition>>;
 }
@@ -269,7 +272,6 @@ export function buildSotnCastleOverview(
      * The castle's people stay on their zones' maps: on the whole map, three would stand on a
      * zone's name, and nine like tokens read as nothing at that size (the UI review, 2026-12-17).
      */
-    append(landmarks, zoneNamePins(sotnCastleZones(zones, inverted), inverted));
 
     const layers: FloorplanLayer[] = [];
     if (!normalRooms.empty) layers.push({ fill: SOTN_MAP_COLOURS.roomFill, ...normalRooms.layer() });
@@ -290,6 +292,7 @@ export function buildSotnCastleOverview(
         fit,
         drawing: { width: VIEW_WIDTH, height: VIEW_WIDTH, layers },
         landmarks: padLandmarks(fit, landmarks, id),
+        placeNames: zoneNames(sotnCastleZones(zones, inverted), inverted),
         exploredWhen,
     };
 }
@@ -303,10 +306,12 @@ const WARP_ZONES: ReadonlySet<string> = new Set(['castle-warp', 'reverse-warp'])
 
 /*
  * Each zone's name over its zone on the whole map, at the cell of its rooms nearest their middle
- * (a middle can fall outside an L-shaped zone). It carries the zone as its `area`, so below level
- * 3 it waits, as the zone's own pins do, for the player to reach the zone (SOTN-20).
+ * (a middle can fall outside an L-shaped zone). A place name, not a pin: the core draws it as text,
+ * never grouped into a count at the overview zoom, as the pins it was until 0.4.13 were (MAP-31,
+ * the maintainer 2026-12-17: "under the Whole map I didnt see the area names"). It carries the
+ * zone as its `area`, so below level 3 it waits for the player to reach the zone (SOTN-20).
  */
-function zoneNamePins(zones: readonly SotnParsedZone[], inverted: boolean): MapLandmark[] {
+function zoneNames(zones: readonly SotnParsedZone[], inverted: boolean): PlaceName[] {
     return zones.flatMap(zone => {
         if (WARP_ZONES.has(zone.spec.id)) return [];
         const cells = roomCells(
@@ -323,10 +328,8 @@ function zoneNamePins(zones: readonly SotnParsedZone[], inverted: boolean): MapL
         );
         return [
             {
-                id: `ov_zone_${zone.spec.id}`,
                 label: zone.spec.name,
                 world: sotnCellCenterToWorld(nearest.tileX, nearest.tileY),
-                kind: 'poi',
                 area: zone.spec.id,
             },
         ];
@@ -597,6 +600,7 @@ export function buildSotnZoneMap(
             headingOffsetDeg: SOTN_HEADING_OFFSET_DEG,
             headingSign: SOTN_HEADING_SIGN,
             landmarks: [...overview.landmarks],
+            placeNames: [...overview.placeNames],
             exploredWhen: { ...overview.exploredWhen },
         });
     }

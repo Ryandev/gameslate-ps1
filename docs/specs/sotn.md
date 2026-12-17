@@ -92,9 +92,11 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   the game records it outside the castle flags. _(the maintainer, 2026-12-17: "can we have NPCs
   rendered? or atleast an option on the map?")_
 - **SOTN-20** Each zone's name is drawn on its castle's whole map, over the zone (at the cell of
-  its rooms nearest their middle), carrying the zone as its `area`: below level 3 it waits for
-  the player to reach the zone, a "?" at level 2. The warp rooms, scattered over the castle, get
-  no name. _(the maintainer, 2026-12-17: "can we have these area names on the whole map too")_
+  its rooms nearest their middle), as text, the layer's place names (the core's MAP-31), never a
+  pin: carrying the zone as its `area`, below level 3 it waits for the player to reach the zone.
+  The warp rooms, scattered over the castle, get no name. _(the maintainer, 2026-12-17: "can we
+  have these area names on the whole map too"; corrected the same day, live: "under the Whole map
+  I didnt see the area names": as pins they were folded into count bubbles)_
 - **SOTN-21** A zone's two layers are named for what they show: its own, "<zone> (Local map)",
   whose button reads "Local map" (MAP-15), and the castle's, "Whole map", or "Whole map (Inverted
   Castle)" in the second castle. _(the maintainer, 2026-12-17: "a better name instead of 'Zone
