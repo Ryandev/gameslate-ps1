@@ -9,11 +9,14 @@ import {
 } from '@gameslate/sdk';
 import { PADDING, VIEW_WIDTH, type Vec3 } from '../topdown.js';
 import {
+    castleCellId,
     cellEntered,
     cellOnGameMap,
     roomCells,
     type SotnCell,
 } from './castle-map.js';
+
+export { castleCellId } from './castle-map.js';
 import { inSecondCastle, SOTN_RELICS } from './items.js';
 import { sotnNpcPins, type SotnNpcPlacement } from './npcs.js';
 import { sotnPickupPins, type SotnPickup } from './pickups.js';
@@ -330,9 +333,6 @@ function zoneNamePins(zones: readonly SotnParsedZone[], inverted: boolean): MapL
     });
 }
 
-/** A castle cell's id in a drawing (`data-cell`) and its layer's `exploredWhen` (MAP-19). */
-export const castleCellId = (cell: SotnCell): string =>
-    `${cell.inverted ? 'i' : 'n'}${cell.tileX}_${cell.tileY}`;
 
 /** Whether the zone is drawn on the game's castle map: the prologue and the nightmare aren't. */
 export const onCastleMap = (zone: SotnParsedZone): boolean =>
@@ -400,6 +400,23 @@ function unexploredRoomPin(
         area: zone.spec.id,
         hiddenWhen: { all: entered },
     };
+}
+
+/*
+ * The zone's castle cells as areas the map never draws (sdk `cellAreas`): the Local map draws a
+ * room whole, but the game counts its rooms cell by cell, so "Rooms left" and a Rooms row mark
+ * the very cell, under the id the whole map gives it (SOTN-34, MAP-29). A zone off the castle
+ * map counts no cells.
+ */
+function castleCellAreas(zone: SotnParsedZone, fit: SotnFit): FloorplanLayer | null {
+    if (!onCastleMap(zone)) return null;
+    const areas = new CellPaths();
+    for (const cell of roomCells(zone.rooms, zone.spec.inverted)) {
+        const x0 = cell.tileX * SOTN_CELL_PX;
+        const y0 = cell.tileY * SOTN_CELL_PX;
+        areas.add(castleCellId(cell), castleRectPath(fit, x0, y0, x0 + SOTN_CELL_PX, y0 + SOTN_CELL_PX));
+    }
+    return areas.empty ? null : { cellAreas: true, ...areas.layer() };
 }
 
 export function buildSotnZoneMap(
@@ -541,6 +558,9 @@ export function buildSotnZoneMap(
             ...roomOutlines.layer(),
         });
     }
+
+    const areas = castleCellAreas(zone, fit);
+    if (areas) drawingLayers.push(areas);
 
     const roomIds: number[] = [];
     for (let i = 0; i < 64; i++) roomIds.push(i);

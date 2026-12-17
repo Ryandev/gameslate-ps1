@@ -18,6 +18,13 @@ export interface SotnCell {
     readonly inverted: boolean;
 }
 
+/**
+ * A castle cell's id, one for the cell wherever it's drawn: the whole map's cell, its area on a
+ * zone's Local map (MAP-19, MAP-29), and the Rooms list's `mapCell` (SOTN-34).
+ */
+export const castleCellId = (cell: SotnCell): string =>
+    `${cell.inverted ? 'i' : 'n'}${cell.tileX}_${cell.tileY}`;
+
 /** The byte holding a cell's pair and the pair's shift within it. */
 export function castleMapCellBits(cell: SotnCell): { index: number; shift: number } {
     if (cell.tileX < 0 || cell.tileX > 63 || cell.tileY < 0 || cell.tileY > 63)

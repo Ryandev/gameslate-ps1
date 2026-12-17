@@ -3,6 +3,7 @@ import {
     ActorNotesFileSchema,
     builtAssetProblems,
     CollectibleEntrySchema,
+    FloorplanDrawingSchema,
     cellViewFor,
     SPOILER_LEVELS,
     type AssetBuild,
@@ -21,6 +22,7 @@ import {
     sotnZoneOutputs,
     type SotnParsedMaps,
 } from './assets.js';
+import { castleCellId, roomCells } from './castle-map.js';
 import { buildSotnCastleOverview, buildSotnZoneMap, sotnCastlePxToWorld, sotnPxAt } from './map.js';
 import { SOTN_NPC_PIN_IDS } from './npcs.fixtures.js';
 import { SOTN_ZONES } from './places.js';
@@ -413,9 +415,33 @@ describe('Castlevania: Symphony of the Night map & icon extraction', () => {
         it('tags every shape of a room with the room, outline and floors alike', () => {
             const drawing = buildSotnZoneMap(handZone(), undefined, [], []).drawing;
             for (const layer of drawing.layers) expect(layer.cells).toHaveLength(layer.paths.length);
-            expect(new Set(drawing.layers.flatMap(l => l.cells ?? []))).toEqual(
+            /* the cell areas aren't drawn (SOTN-34) */
+            const drawn = drawing.layers.filter(l => l.cellAreas !== true);
+            expect(new Set(drawn.flatMap(l => l.cells ?? []))).toEqual(
                 new Set([room0, `${handZone().spec.id}-r1`, `${handZone().spec.id}-r2`]),
             );
+        });
+
+        it("SOTN-34: gives each castle cell of the zone's rooms its area, by the id the whole map tags it with", () => {
+            const zone = handZone();
+            const areas = buildSotnZoneMap(zone, undefined, [], []).drawing.layers.filter(l => l.cellAreas === true);
+            expect(areas).toHaveLength(1);
+            const cells = roomCells(zone.rooms, zone.spec.inverted).map(castleCellId);
+            expect(areas[0]?.cells).toEqual(cells);
+            /* room 0 spans columns 2 to 5 of row 38: four cells, not one room */
+            expect(cells.slice(0, 4)).toEqual(['n2_38', 'n3_38', 'n4_38', 'n5_38']);
+            /* the core takes it: one path a cell, each a closed box */
+            expect(FloorplanDrawingSchema.safeParse(buildSotnZoneMap(zone, undefined, [], []).drawing).success).toBe(true);
+            for (const d of areas[0]?.paths ?? []) expect(d).toMatch(/^M[^M]*Z$/);
+        });
+
+        it('SOTN-34: a zone off the castle map has no cell areas: the game counts none of its rooms', () => {
+            for (const id of ['prologue-bloodlines', 'nightmare']) {
+                const spec = SOTN_ZONES.find(z => z.id === id);
+                if (!spec) throw new Error(`no zone ${id}`);
+                const layers = buildSotnZoneMap({ ...handZone(), spec }, undefined, [], []).drawing.layers;
+                expect(layers.some(l => l.cellAreas === true), id).toBe(false);
+            }
         });
 
         it('draws a passage between stages always: the game never marks it entered', () => {

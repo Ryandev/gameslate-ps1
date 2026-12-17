@@ -173,3 +173,12 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   before it done, this one not yet), not in
   Richter's game, and a second-castle chapter's chip waits for the second castle (SPOILERS-26).
   _(the same; per chapter as The Wind Waker's are, the lead's brief)_
+- **SOTN-34** Each Rooms row (SOTN-22) is its castle cell on the map (the core's MAP-29, MAP-30,
+  ITEMS-45): the whole map tags the cell, and each zone's Local map names each castle cell its
+  rooms cover in a layer it doesn't draw, so Map Options' "Rooms left" marks the very cells not
+  yet entered on both maps, a row opens the map on its cell and a zone's heading on its cells
+  left. A zone off the castle map (the prologue, the nightmare) names none: the game counts none
+  of its rooms. All 945 cells a castle's map draws are marked, though the first castle counts
+  942: the decomp leaves the three uncounted cells unnamed (the README). _(the maintainer,
+  2026-12-17: "a togglable overlay that slightly dimmed that square ... so the user can see what
+  parts of the map are counted (like the hud/mini-map)")_

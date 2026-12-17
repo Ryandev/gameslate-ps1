@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import { evaluate, type GameState } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
 import { openPsxDisc } from '../psx-iso.js';
-import { castleMapCellBits } from './castle-map.js';
+import { castleCellId, castleMapCellBits } from './castle-map.js';
 import { SOTN_ZONES } from './places.js';
 import { sotnRoomName, sotnRoomsFile } from './rooms.js';
 import { parseAllSotnZones, parseSotnCastleBlueprint, type SotnParsedRoom, type SotnParsedZone } from './stage.js';
@@ -71,6 +71,11 @@ describe('the rooms list (SOTN-22)', () => {
             ['i30_30', 'necromancy-laboratory', sotnRoomName(30, 30)],
         ]);
         expect(sotnRoomName(10, 10)).toBe('Column 10, row 10');
+    });
+
+    it('SOTN-34: each row is its cell on the map, by the id both maps tag it with', () => {
+        expect(file.rooms.map(r => r.mapCell)).toEqual(file.rooms.map(r => r.id));
+        expect(byId.get('i30_30')?.mapCell).toBe(castleCellId({ tileX: 30, tileY: 30, inverted: true }));
     });
 
     it("points a room at its stage room's Rooms Not Explored pin, and a passage between stages at none", () => {

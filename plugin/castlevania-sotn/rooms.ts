@@ -1,5 +1,5 @@
 import type { CollectibleEntry, Condition } from '@gameslate/sdk';
-import { cellEntered, roomCells } from './castle-map.js';
+import { castleCellId, cellEntered, roomCells } from './castle-map.js';
 import type { SotnCastleBlueprintCell, SotnParsedZone } from './stage.js';
 import { placeReachedWhen, SECOND_CASTLE_OPEN } from './story.js';
 
@@ -62,9 +62,12 @@ function castleRooms(
     const reveals = zoneReveals(placed, inverted);
     return placed.map(({ cell, at }) => {
         const reveal = reveals.get(at.zone.spec.id);
+        const here = { tileX: cell.tileX, tileY: cell.tileY, inverted };
         return {
-            id: `${inverted ? 'i' : 'n'}${cell.tileX}_${cell.tileY}`,
+            id: castleCellId(here),
             name: sotnRoomName(cell.tileX, cell.tileY),
+            /* the cell on both maps: its row opens the map on it, and "Rooms left" veils it (SOTN-34) */
+            mapCell: castleCellId(here),
             locationId: at.zone.spec.id,
             locationName: at.zone.spec.name,
             collectedBy: cellEntered({ tileX: cell.tileX, tileY: cell.tileY, inverted }),
