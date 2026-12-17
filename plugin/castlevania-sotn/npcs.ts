@@ -12,9 +12,9 @@ import { SOTN_CELL_PX, type SotnParsedZone } from './stage.js';
  * for a scene a boss overlay plays, that overlay's one room. Nothing of where they stand is
  * committed; the extractor reads it on the player's PC.
  *
- * Maria's clock-room scene in the Marble Gallery isn't pinned: the game records it in
- * `g_Settings` (`boss/mar/cutscene.c`), not the castle flags the pack reads, so nothing could
- * say when it's safe to name.
+ * Maria's clock-room scene in the Marble Gallery sets no castle flag: its end
+ * (`boss/mar/cutscene.c`, step 7) records the time-attack event `TIMEATTACK_EVENT_FIRST_MARIA_MEET`
+ * in `g_Settings`, which the pack reads as the milestone `ta_26` (`items.ts`), so that names her.
  */
 
 /** Where a person is read from: a stage's layout entity, or the one room of a boss overlay. */
@@ -29,8 +29,9 @@ export interface SotnNpcSpec {
     readonly source: SotnNpcSource;
     /** how many places the disc gives them: more or fewer is a misread */
     readonly places: number;
-    /** the castle flag the game sets when the player meets them */
-    readonly met: SotnCastleFlagName;
+    /** the flag the game sets when the player meets them: a castle flag, or a time-attack
+     * record's milestone flag (`ta_<event>`, `SOTN_MILESTONES`) */
+    readonly met: SotnCastleFlagName | `ta_${number}`;
     /** when the name may show: met, or (for someone who's always there) their room on the map */
     readonly reveal: 'met' | 'met-or-seen';
     /** our own words for their card */
@@ -79,6 +80,17 @@ export const SOTN_NPCS: readonly SotnNpcSpec[] = [
         source: { stageDir: 'NZ0', entityId: 0x4b },
         places: 1,
         met: 'metMariaInNz0',
+        reveal: 'met',
+        context: 'Maria appears here in a scene.',
+    },
+    {
+        id: 'maria-clock-room',
+        label: 'Maria',
+        zoneId: 'marble-gallery',
+        /* `boss/mar/cutscene.c`: her first scene, in the clock room the MAR overlay loads */
+        source: { bossDir: 'MAR' },
+        places: 1,
+        met: 'ta_26',
         reveal: 'met',
         context: 'Maria appears here in a scene.',
     },

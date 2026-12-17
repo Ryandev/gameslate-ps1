@@ -6,6 +6,7 @@ import { sotnCastlePxToWorld } from './map.js';
 import { findSotnNpcs, sotnNpcPins, SOTN_NPCS, type SotnDiscFile } from './npcs.js';
 import { SOTN_NPC_PIN_IDS } from './npcs.fixtures.js';
 import { SOTN_ZONES } from './places.js';
+import { SOTN_MILESTONES } from './items.js';
 import { room } from './render.fixtures.js';
 import type { SotnParsedZone } from './stage.js';
 import { castleFlagsToState } from './story.js';
@@ -67,7 +68,11 @@ const state = (flags: Record<string, boolean>, castleMap?: number[]): GameState 
     counters: {},
     objectives: {},
     /* every flag read, as the source gives them: none set but these */
-    flags: { ...castleFlagsToState(new Uint8Array(SOTN_CASTLE_FLAGS_BYTES)), ...flags },
+    flags: {
+        ...castleFlagsToState(new Uint8Array(SOTN_CASTLE_FLAGS_BYTES)),
+        ...Object.fromEntries(SOTN_MILESTONES.map(m => [m.flagId, false])),
+        ...flags,
+    },
     ...(castleMap ? { flagSets: { castleMap } } : {}),
 });
 
@@ -137,6 +142,8 @@ describe("SOTN-19: the castle's people, where the disc places them", () => {
         ['Maria, after the scene', 'npc_maria-laboratory', state({ metMariaInNz0: true }), true],
         ['Maria at the Holy Glasses, before', 'npc_maria-center', state({ metMariaInNz0: true }), false],
         ['Maria at the Holy Glasses, after', 'npc_maria-center', state({ metMariaInCen: true }), true],
+        ['Maria in the clock room, before her first scene', 'npc_maria-clock-room', state({ ta_26: false }), false],
+        ['Maria in the clock room, after her first scene', 'npc_maria-clock-room', state({ ta_26: true }), true],
     ])('names %s: %s', (_name, id, s, named) => {
         const reveal = pin(id).revealWhen;
         if (!reveal) throw new Error(`${id} has no reveal`);
@@ -144,7 +151,13 @@ describe("SOTN-19: the castle's people, where the disc places them", () => {
     });
 
     it('waits on flags the pack reads, each one the game sets for that meeting', () => {
-        for (const spec of SOTN_NPCS) expect(SOTN_CASTLE_FLAG).toHaveProperty(spec.met);
+        const milestones = new Set(SOTN_MILESTONES.map(m => m.flagId));
+        for (const spec of SOTN_NPCS)
+            expect(Object.hasOwn(SOTN_CASTLE_FLAG, spec.met) || milestones.has(spec.met), spec.id).toBe(true);
+        /* the clock room's: the milestone of TIMEATTACK_EVENT_FIRST_MARIA_MEET, the event its scene records */
+        expect(SOTN_MILESTONES.find(m => m.flagId === SOTN_NPCS.find(s => s.id === 'maria-clock-room')?.met)?.id).toBe(
+            'event_first_maria',
+        );
         expect(new Set(SOTN_NPCS.map(s => s.met)).size).toBe(SOTN_NPCS.length);
     });
 
@@ -154,6 +167,7 @@ describe("SOTN-19: the castle's people, where the disc places them", () => {
         'ferryman-left': 'metFerrymanLeft',
         'ferryman-right': 'metFerrymanRight',
         'maria-laboratory': 'metMariaInNz0',
+        'maria-clock-room': 'ta_26',
         'maria-chapel': 'metMariaInDai',
         'maria-hippogryph': 'metMariaAfterHippogryph',
         'maria-center': 'metMariaInCen',

@@ -83,13 +83,13 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
 - **SOTN-19** The castle's people are NPC pins on their zone's own map (not the whole map, where
   three would stand on a zone's name and nine alike tokens tell nothing): the
   Librarian, the Ferryman at each landing of both lakes, and Maria where each of her scenes plays
-  (the Alchemy Laboratory, the Royal Chapel and after its Hippogryph, the Holy Glasses in Castle
-  Center), each where the player's disc places them (the entity their stage's layout puts in the
+  (the Marble Gallery's clock room, the Alchemy Laboratory, the Royal Chapel and after its
+  Hippogryph, the Holy Glasses in Castle Center), each where the player's disc places them (the entity their stage's layout puts in the
   room, or a boss overlay's room), never committed. Each is named once met (the castle flag the
-  game sets), the Librarian and the Ferryman also once their room is on the game's map; until
+  game sets; for the clock room, which sets none, the time-attack record its scene writes,
+  `TIMEATTACK_EVENT_FIRST_MARIA_MEET`, `boss/mar/cutscene.c`), the Librarian and the Ferryman also once their room is on the game's map; until
   then the map keeps them back (SPOILERS-12). A person the disc places more or fewer times than
-  the game does, or outside their zone, fails the asset. Maria's clock-room scene isn't pinned:
-  the game records it outside the castle flags. _(the maintainer, 2026-12-17: "can we have NPCs
+  the game does, or outside their zone, fails the asset. _(the maintainer, 2026-12-17: "can we have NPCs
   rendered? or atleast an option on the map?")_
 - **SOTN-20** Each zone's name is drawn on its castle's whole map, over the zone (at the cell of
   its rooms nearest their middle), as text, the layer's place names (the core's MAP-31), never a

@@ -7,6 +7,7 @@ export const SOTN_NPC_PIN_IDS = [
     'npc_librarian',
     'npc_maria-center',
     'npc_maria-chapel',
+    'npc_maria-clock-room',
     'npc_maria-hippogryph',
     'npc_maria-laboratory',
 ];
