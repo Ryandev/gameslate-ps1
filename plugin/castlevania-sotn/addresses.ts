@@ -65,6 +65,15 @@ export const SOTN_CASTLE_FLAG = {
     invertedCastleUnlocked: 0x96,
     /* `st/cen/cutscene.c`: the Holy Glasses scene in Castle Center */
     metMariaInCen: 0xd8,
+    /* `st/nz0/cutscene.c`: Maria's scene in the Alchemy Laboratory (`boss/bo5` sets it too) */
+    metMariaInNz0: 0x85,
+    /* `st/dai/e_cutscene_dialogue.c`: Maria's scene in the Royal Chapel */
+    metMariaInDai: 0x63,
+    /* `boss/bo5/e_cutscene_dialogue.c`: Maria's scene after the Hippogryph */
+    metMariaAfterHippogryph: 0x62,
+    /* `st/no4/cutscene.c`: the ferryman met on the lake's left side (params 1), and its right */
+    metFerrymanLeft: 0xc9,
+    metFerrymanRight: 0xc8,
     /* `st/rno0/e_clock_room.c`: the five relics in the second clock room open its floor */
     rcenOpen: 0xe4,
 } as const;

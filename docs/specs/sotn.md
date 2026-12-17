@@ -11,8 +11,9 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   chapter or step title, Ref or item entry, grid, counter or chip names Shaft, the possession,
   the second castle ("Inverted", "Reverse"), Vlad's relics or the 200.6% figure. The second
   castle's items, relic checklist, counters, Vlad grid, last chapter and guide entries carry its
-  opening as their `revealWhen` (sdk 0.6.0), the throne room's Ref entry the glasses, the map's
-  layer switch names one "Whole castle", and `spoilerProblems` finds nothing. _(the audit, item 2;
+  opening as their `revealWhen` (sdk 0.6.0), the throne room's Ref entry the glasses, the first
+  castle's whole-map layer is "Whole map" (the second's, shown only in its own zones, names it:
+  SOTN-21), and `spoilerProblems` finds nothing. _(the audit, item 2;
   the coordinator, 2026-12-16: sdk 0.6.0)_
 - **SOTN-03** A mission and a walkthrough step are named once their place is reached (their
   `revealWhen`): a first-castle zone once its name card has shown, Castle Center once its floor
@@ -73,3 +74,27 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   pins and the player line up. A room's layout lies at its own cells, on the picture and the line
   plan alike. A layer or file the drawing can't read fails the asset. _(the lead, 2026-12-17: "Can
   we have the map actually rendered", the maintainer's ask)_
+- **SOTN-18** Each castle's whole map has a picture of its zones' rooms as the game draws them,
+  built once by the castle's own asset on the player's PC (one 3072 px picture, as light as a
+  zone's), and every zone's whole-map layer shows it: the layers share one id, the castle's, which
+  the picture is filed under. Below spoiler level 3 it shows only the cells the level draws
+  (MAP-27); a room reaching past the game's map (the Outer Wall's outside) is cut at its frame.
+  _(the maintainer, 2026-12-17: "next can we have that option apply under the whole castle?")_
+- **SOTN-19** The castle's people are NPC pins, on their zone's map and the whole map: the
+  Librarian, the Ferryman at each landing of both lakes, and Maria where each of her scenes plays
+  (the Alchemy Laboratory, the Royal Chapel and after its Hippogryph, the Holy Glasses in Castle
+  Center), each where the player's disc places them (the entity their stage's layout puts in the
+  room, or a boss overlay's room), never committed. Each is named once met (the castle flag the
+  game sets), the Librarian and the Ferryman also once their room is on the game's map; until
+  then the map keeps them back (SPOILERS-12). A person the disc places more or fewer times than
+  the game does, or outside their zone, fails the asset. Maria's clock-room scene isn't pinned:
+  the game records it outside the castle flags. _(the maintainer, 2026-12-17: "can we have NPCs
+  rendered? or atleast an option on the map?")_
+- **SOTN-20** Each zone's name is drawn on its castle's whole map, over the zone (at the cell of
+  its rooms nearest their middle), carrying the zone as its `area`: below level 3 it waits for
+  the player to reach the zone, a "?" at level 2. The warp rooms, scattered over the castle, get
+  no name. _(the maintainer, 2026-12-17: "can we have these area names on the whole map too")_
+- **SOTN-21** A zone's two layers are named for what they show: its own, "<zone> (Local map)",
+  whose button reads "Local map" (MAP-15), and the castle's, "Whole map", or "Whole map (Inverted
+  Castle)" in the second castle. _(the maintainer, 2026-12-17: "a better name instead of 'Zone
+  Architecture' ... maybe 'Local Map/Whole Map'"; the lead picked those)_

@@ -231,6 +231,19 @@ export function sotnRenderSize(fit: SotnFit): number {
     return Math.min(SOTN_RENDER_MAX_PX, Math.floor(VIEW_WIDTH / fit.scale));
 }
 
+/** A room and the stage overlay its layers are read from. */
+export interface SotnRoomToDraw {
+    readonly room: SotnParsedRoom;
+    readonly bin: Uint8Array;
+}
+
+const roomsOf = (zone: SotnParsedZone): SotnRoomToDraw[] =>
+    zone.rooms.map(room => {
+        const bin = zone.stageBins.get(room.stageDir);
+        if (!bin) throw new Error(`${zone.spec.id} room ${room.roomIndex}: no ${room.stageDir}.BIN`);
+        return { room, bin };
+    });
+
 /**
  * The zone's picture framed as its floorplan is (`fit`, a `VIEW_WIDTH` square), each room's
  * castle pixels averaged into the picture's; clear outside the rooms, so the page shows through
@@ -241,47 +254,80 @@ export function renderSotnZone(
     fit: SotnFit,
     vramFor: (stageDir: string) => SotnVram,
 ): SotnImage {
+    return renderSotnRooms(zone.spec.id, roomsOf(zone), fit, vramFor, 'fails');
+}
+
+/**
+ * A castle's picture, every room of `zones` framed as the castle's whole map is (SOTN-18). A
+ * passage two zones both list is drawn once. The frame is the game's map's, and some rooms reach
+ * past it (the Outer Wall's outside, the road up to the Castle Entrance): those are cut at it.
+ */
+export function renderSotnCastle(
+    name: string,
+    zones: readonly SotnParsedZone[],
+    fit: SotnFit,
+    vramFor: (stageDir: string) => SotnVram,
+): SotnImage {
+    const seen = new Set<string>();
+    const rooms = zones.flatMap(roomsOf).filter(({ room: r }) => {
+        const key = `${r.left},${r.top},${r.right},${r.bottom}`;
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+    });
+    return renderSotnRooms(name, rooms, fit, vramFor, 'cut');
+}
+
+/**
+ * Rooms laid on the castle's pixel grid, framed by `fit`, as one picture named `name` in errors.
+ * A room past the frame fails it, or, for a castle (`'cut'`), is cut at the frame.
+ */
+function renderSotnRooms(
+    name: string,
+    rooms: readonly SotnRoomToDraw[],
+    fit: SotnFit,
+    vramFor: (stageDir: string) => SotnVram,
+    outside: 'fails' | 'cut',
+): SotnImage {
     const size = sotnRenderSize(fit);
     const toPx = size / VIEW_WIDTH;
     /* at most this many castle pixels fall in one picture pixel: their sums fit 16 bits */
     const perPx = Math.ceil(1 / (fit.scale * toPx) + 1) ** 2;
-    if (perPx > 0xff) throw new RangeError(`${zone.spec.id}: ${perPx} castle pixels a picture pixel`);
+    if (perPx > 0xff) throw new RangeError(`${name}: ${perPx} castle pixels a picture pixel`);
     const pxX = (cx: number): number => Math.floor((cx * fit.scale + fit.dx) * toPx);
     const pxY = (cy: number): number => Math.floor((cy * fit.scale + fit.dz) * toPx);
     /* the sums cover the rooms' box, not the whole square */
-    const xs = extent(zone.rooms.flatMap(r => [pxX(r.left * SOTN_CELL_PX), pxX((r.right + 1) * SOTN_CELL_PX) + 1]), `${zone.spec.id} picture columns`);
-    const ys = extent(zone.rooms.flatMap(r => [pxY(r.top * SOTN_CELL_PX), pxY((r.bottom + 1) * SOTN_CELL_PX) + 1]), `${zone.spec.id} picture rows`);
-    /* the fit frames these rooms: one outside the picture means the fit is wrong, not the room */
-    if (xs.min < 0 || ys.min < 0 || xs.max > size + 1 || ys.max > size + 1)
-        throw new RangeError(`${zone.spec.id}: rooms span picture pixels ${xs.min}..${xs.max} x ${ys.min}..${ys.max}, outside ${size}`);
-    const bx0 = xs.min;
-    const by0 = ys.min;
+    const xs = extent(rooms.flatMap(({ room: r }) => [pxX(r.left * SOTN_CELL_PX), pxX((r.right + 1) * SOTN_CELL_PX) + 1]), `${name} picture columns`);
+    const ys = extent(rooms.flatMap(({ room: r }) => [pxY(r.top * SOTN_CELL_PX), pxY((r.bottom + 1) * SOTN_CELL_PX) + 1]), `${name} picture rows`);
+    /* a zone's fit frames its rooms: one outside the picture means the fit is wrong, not the room */
+    if (outside === 'fails' && (xs.min < 0 || ys.min < 0 || xs.max > size + 1 || ys.max > size + 1))
+        throw new RangeError(`${name}: rooms span picture pixels ${xs.min}..${xs.max} x ${ys.min}..${ys.max}, outside ${size}`);
+    const bx0 = Math.max(0, xs.min);
+    const by0 = Math.max(0, ys.min);
     const bw = Math.min(size, xs.max) - bx0;
     const bh = Math.min(size, ys.max) - by0;
     const sums = new Uint16Array(bw * bh * 3);
     const counts = new Uint8Array(bw * bh);
-    for (const room of zone.rooms) {
-        const bin = zone.stageBins.get(room.stageDir);
-        if (!bin) throw new Error(`${zone.spec.id} room ${room.roomIndex}: no ${room.stageDir}.BIN`);
+    for (const { room, bin } of rooms) {
         const pic = renderSotnRoom(room, bin, vramFor(room.stageDir));
         const x0 = room.left * SOTN_CELL_PX;
         const y0 = room.top * SOTN_CELL_PX;
         const cols = new Int32Array(pic.width);
         for (let x = 0; x < pic.width; x++) {
             const ix = pxX(x0 + x);
-            cols[x] = ix - bx0 < bw ? ix - bx0 : -1;
+            cols[x] = ix >= bx0 && ix - bx0 < bw ? ix - bx0 : -1;
         }
         const src = pic.pixels;
         for (let y = 0; y < pic.height; y++) {
             const iy = pxY(y0 + y) - by0;
-            if (iy >= bh) continue;
+            if (iy < 0 || iy >= bh) continue;
             const rowAt = iy * bw;
             for (let x = 0, o = y * pic.width * 4; x < pic.width; x++, o += 4) {
                 const ix = cols[x] ?? -1;
                 if (ix < 0) continue;
                 const k = rowAt + ix;
                 /* two rooms overlapping in the castle would add up past the counts' 8 bits */
-                if ((counts[k] ?? 0) === 0xff) throw new RangeError(`${zone.spec.id}: rooms overlap at picture pixel ${ix + bx0},${iy + by0}`);
+                if ((counts[k] ?? 0) === 0xff) throw new RangeError(`${name}: rooms overlap at picture pixel ${ix + bx0},${iy + by0}`);
                 const s = k * 3;
                 sums[s] = (sums[s] ?? 0) + (src[o] ?? 0);
                 sums[s + 1] = (sums[s + 1] ?? 0) + (src[o + 1] ?? 0);

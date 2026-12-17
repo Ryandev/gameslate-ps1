@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { SOTN_ZONES } from './places.js';
-import { renderSotnRoom, renderSotnZone, SOTN_RENDER_MAX_PX, sotnRenderSize, sotnStageVram } from './render.js';
+import { renderSotnCastle, renderSotnRoom, renderSotnZone, SOTN_RENDER_MAX_PX, sotnRenderSize, sotnStageVram } from './render.js';
 import { BLUE, fillTile, gameChr, GREEN, GREY, overlay, oneCell, poke, px, RED, room, setStageColour, SHOW, STRIP, stageChr } from './render.fixtures.js';
 import type { SotnParsedRoom, SotnParsedZone } from './stage.js';
 
@@ -245,5 +245,30 @@ describe("SOTN-17: zone pictures, framed as the zone's floorplan", () => {
     it('fails a room outside the frame the fit gives, and a room whose stage file the zone lacks', () => {
         expect(() => renderSotnZone(zone([striped]), { scale: 1, dx: 0, dz: 0 }, () => vram)).toThrow('outside 1000');
         expect(() => renderSotnZone(zone([room({ stageDir: 'XXX', fg: refs[0] ?? null })]), { scale: 1, dx: -768, dz: -1280 }, () => vram)).toThrow('no XXX.BIN');
+    });
+
+    it("SOTN-18: draws a castle's zones in one picture, a passage two zones list once", () => {
+        /* the same striped room at 3,5 in two zones, and one more at 4,5 in the second */
+        const fit = { scale: 1, dx: -3 * 256 + 10, dz: -5 * 256 + 20 };
+        const second = { ...zone([striped, room({ left: 4, right: 4, fg: refs[0] ?? null, roomIndex: 1 })]), spec: SOTN_ZONES[2] ?? spec };
+        let drawn = 0;
+        const pic = renderSotnCastle('sotn-normal-castle', [zone([striped]), second], fit, () => {
+            drawn++;
+            return vram;
+        });
+        /* three rooms listed, two drawn: the shared one isn't averaged with itself */
+        expect(drawn).toBe(2);
+        expect(px(pic, 10, 20)).toEqual([248, 0, 0, 255]);
+        /* the second zone's own room, from castle pixel 4 * 256 on: its layout lies a cell left, so black */
+        expect(px(pic, 10 + 256, 20)).toEqual([0, 0, 0, 255]);
+        expect(px(pic, 10 + 512, 20)).toEqual([0, 0, 0, 0]);
+        expect(() => renderSotnCastle('sotn-normal-castle', [], fit, () => vram)).toThrow('sotn-normal-castle');
+        /* a room reaching past the game's map is cut at the frame, where a zone's would fail */
+        const past = { scale: 1, dx: -3 * 256 - 100, dz: -5 * 256 + 20 };
+        const cut = renderSotnCastle('sotn-normal-castle', [zone([striped])], past, () => vram);
+        expect(px(cut, 0, 20)).toEqual([248, 0, 0, 255]);
+        expect(px(cut, 155, 20)).toEqual([0, 248, 0, 255]);
+        expect(px(cut, 156, 20)).toEqual([0, 0, 0, 0]);
+        expect(() => renderSotnZone(zone([striped]), past, () => vram)).toThrow('outside 1000');
     });
 });

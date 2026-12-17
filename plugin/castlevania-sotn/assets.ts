@@ -14,10 +14,13 @@ import {
     buildSotnZoneMap,
     SOTN_INVERTED_OVERVIEW_ID,
     SOTN_NORMAL_OVERVIEW_ID,
+    sotnCastleZones,
+    sotnWholeMapName,
     type SotnCastleOverview,
 } from './map.js';
+import { discFileReader, findSotnNpcs, type SotnNpcPlacement } from './npcs.js';
 import { SOTN_ZONES } from './places.js';
-import { renderSotnZone, sotnStageVram, type SotnVram } from './render.js';
+import { renderSotnCastle, renderSotnZone, sotnStageVram, type SotnVram } from './render.js';
 import {
     parseAllSotnZones,
     parseSotnCastleBlueprint,
@@ -40,22 +43,17 @@ interface CachedSotnDisc {
     readonly invertedBlueprint: readonly SotnCastleBlueprintCell[];
     readonly normalOverview: SotnCastleOverview;
     readonly invertedOverview: SotnCastleOverview;
-}
-
-function readRequiredFile(disc: PsxDisc, path: string): Uint8Array {
-    const entry = disc.findFile(path);
-    if (!entry || entry.size <= 0) {
-        throw new Error(`${path} missing on Castlevania: Symphony of the Night disc`);
-    }
-    return disc.readRange(entry.lba, entry.size);
+    /** where the castle's people stand */
+    readonly npcs: readonly SotnNpcPlacement[];
 }
 
 function openCachedSotn(file: InputFile, disc: PsxDisc): CachedSotnDisc {
-    const draBytes = readRequiredFile(disc, 'DRA.BIN');
-    const fmapBytes = readRequiredFile(disc, 'F_MAP.BIN');
-    const gameChr = readRequiredFile(disc, 'BIN/F_GAME.BIN');
+    const readRequiredFile = discFileReader(disc);
+    const draBytes = readRequiredFile('DRA.BIN');
+    const fmapBytes = readRequiredFile('F_MAP.BIN');
+    const gameChr = readRequiredFile('BIN/F_GAME.BIN');
     const vramFor = (dir: string): SotnVram =>
-        sotnStageVram(readRequiredFile(disc, `ST/${dir}/F_${dir}.BIN`), gameChr);
+        sotnStageVram(readRequiredFile(`ST/${dir}/F_${dir}.BIN`), gameChr);
     const zones = parseAllSotnZones(disc, draBytes);
     const normalRelics: SotnRelicPlacement[] = [];
     const invertedRelics: SotnRelicPlacement[] = [];
@@ -80,6 +78,8 @@ function openCachedSotn(file: InputFile, disc: PsxDisc): CachedSotnDisc {
 
     const normalBlueprint = parseSotnCastleBlueprint(fmapBytes, false);
     const invertedBlueprint = parseSotnCastleBlueprint(fmapBytes, true, invertedRoomCells);
+    const npcs = findSotnNpcs(readRequiredFile, zones);
+    const places = { zones: [...zones.values()], npcs };
     return {
         file,
         disc,
@@ -88,8 +88,9 @@ function openCachedSotn(file: InputFile, disc: PsxDisc): CachedSotnDisc {
         zones,
         normalBlueprint,
         invertedBlueprint,
-        normalOverview: buildSotnCastleOverview(normalBlueprint, false, normalRelics),
-        invertedOverview: buildSotnCastleOverview(invertedBlueprint, true, invertedRelics),
+        normalOverview: buildSotnCastleOverview(normalBlueprint, false, normalRelics, places),
+        invertedOverview: buildSotnCastleOverview(invertedBlueprint, true, invertedRelics, places),
+        npcs,
     };
 }
 
@@ -157,33 +158,63 @@ export function sotnExtractor(): AssetExtractor {
 
 /** The map assets the extractor lists: each castle's whole-castle drawing, then each zone. */
 export const SOTN_MAP_ASSETS: readonly { id: string; label: string }[] = [
-    { id: SOTN_NORMAL_OVERVIEW_ID, label: 'Whole castle map' },
-    { id: SOTN_INVERTED_OVERVIEW_ID, label: 'Whole inverted castle map' },
-    ...SOTN_ZONES.map(z => ({ id: z.id, label: `${z.name} architectural map` })),
+    { id: SOTN_NORMAL_OVERVIEW_ID, label: sotnWholeMapName(false) },
+    { id: SOTN_INVERTED_OVERVIEW_ID, label: sotnWholeMapName(true) },
+    ...SOTN_ZONES.map(z => ({ id: z.id, label: `${z.name} local map` })),
 ];
 
 /** What the disc's parsed stages give the map assets. */
-export type SotnParsedMaps = Pick<CachedSotnDisc, 'zones' | 'normalOverview' | 'invertedOverview' | 'vramFor'>;
+export type SotnParsedMaps = Pick<
+    CachedSotnDisc,
+    'zones' | 'normalOverview' | 'invertedOverview' | 'vramFor' | 'npcs'
+>;
 
 /** One map asset's outputs (`SOTN_MAP_ASSETS`), from the disc's parsed stages. */
 export function sotnMapAssetOutputs(id: string, parsed: SotnParsedMaps): AssetOutput[] {
-    if (id === SOTN_NORMAL_OVERVIEW_ID) return sotnCastleOutputs(parsed.normalOverview);
-    if (id === SOTN_INVERTED_OVERVIEW_ID) return sotnCastleOutputs(parsed.invertedOverview);
+    const zones = [...parsed.zones.values()];
+    if (id === SOTN_NORMAL_OVERVIEW_ID)
+        return sotnCastleOutputs(parsed.normalOverview, sotnCastleZones(zones, false), parsed.vramFor);
+    if (id === SOTN_INVERTED_OVERVIEW_ID)
+        return sotnCastleOutputs(parsed.invertedOverview, sotnCastleZones(zones, true), parsed.vramFor);
     const zoneSpec = SOTN_ZONES.find(z => z.id === id);
     if (!zoneSpec) throw new Error(`unknown Castlevania: SotN zone "${id}"`);
     const parsedZone = parsed.zones.get(zoneSpec.id);
     if (!parsedZone) throw new Error(`unparsed Castlevania: SotN zone "${id}"`);
     const overview = zoneSpec.inverted ? parsed.invertedOverview : parsed.normalOverview;
-    return sotnZoneOutputs(parsedZone, overview, parsed.vramFor);
-}
-
-/** A castle's whole-castle drawing, built once in its own asset for every zone's castle layer. */
-export function sotnCastleOutputs(overview: SotnCastleOverview): AssetOutput[] {
-    return [{ kind: 'floorplan', id: overview.id, drawing: overview.drawing }];
+    return sotnZoneOutputs(parsedZone, overview, parsed.vramFor, parsed.npcs);
 }
 
 /* a picture drawn from tiles: lossy WebP keeps a zone's picture small on a phone */
 const RENDER_ENCODING = { format: 'webp', quality: 90 } as const;
+
+/**
+ * A castle's whole map, built once in its own asset for every zone's whole-map layer: its
+ * drawing, and its zones' rooms drawn as the game draws them, one picture every zone's layer
+ * shows, since they share the layer id it's filed under (SOTN-18).
+ */
+export function sotnCastleOutputs(
+    overview: SotnCastleOverview,
+    zones: readonly SotnParsedZone[],
+    vramFor: (stageDir: string) => SotnVram,
+): AssetOutput[] {
+    const picture = renderSotnCastle(overview.id, zones, overview.fit, cachedVram(vramFor));
+    return [
+        { kind: 'floorplan', id: overview.id, drawing: overview.drawing },
+        { kind: 'image', id: overview.id, purpose: 'map', encoding: RENDER_ENCODING, ...picture },
+    ];
+}
+
+/* each stage's video memory read once per picture: a castle's zones share stages */
+function cachedVram(vramFor: (stageDir: string) => SotnVram): (stageDir: string) => SotnVram {
+    const vrams = new Map<string, SotnVram>();
+    return dir => {
+        const known = vrams.get(dir);
+        if (known) return known;
+        const vram = vramFor(dir);
+        vrams.set(dir, vram);
+        return vram;
+    };
+}
 
 /**
  * A zone's map: its floorplan, its place, and its rooms drawn as the game draws them, which the
@@ -195,16 +226,10 @@ export function sotnZoneOutputs(
     zone: SotnParsedZone,
     overview: SotnCastleOverview,
     vramFor: (stageDir: string) => SotnVram,
+    npcs: readonly SotnNpcPlacement[] = [],
 ): AssetOutput[] {
-    const { drawing, location, fit } = buildSotnZoneMap(zone, overview);
-    const vrams = new Map<string, SotnVram>();
-    const picture = renderSotnZone(zone, fit, dir => {
-        const known = vrams.get(dir);
-        if (known) return known;
-        const vram = vramFor(dir);
-        vrams.set(dir, vram);
-        return vram;
-    });
+    const { drawing, location, fit } = buildSotnZoneMap(zone, overview, npcs);
+    const picture = renderSotnZone(zone, fit, cachedVram(vramFor));
     return [
         { kind: 'floorplan', id: zone.spec.id, drawing },
         { kind: 'location', id: zone.spec.id, location },

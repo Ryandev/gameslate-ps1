@@ -15,6 +15,7 @@ import {
     type SotnCell,
 } from './castle-map.js';
 import { inSecondCastle, SOTN_RELICS } from './items.js';
+import { sotnNpcPins, type SotnNpcPlacement } from './npcs.js';
 import { PIN_CATEGORIES } from './pin-categories.js';
 import {
     SOTN_CELL_PX,
@@ -33,11 +34,11 @@ import {
  * - Player `facingLeft` (`0` = facing Right / 90° CW, `1` = facing Left / 270° CW) uses
  *   `headingDeg = facingLeft ? 270 : 90`, `headingSign = 1`, `headingOffsetDeg = 0`.
  * - Every Castle zone builds two coordinated layers in the exact same coordinate space:
- *   1. `priority: 2` (`rooms: [...all zone room indices]`): High-detail Zone Architectural Map
+ *   1. `priority: 2` (`rooms: [...all zone room indices]`): the zone's Local map
  *      showing every room's 16x16 solid walls/slopes, one-way platforms, water pools, spikes/mist
  *      grates, Save Rooms, Warp Rooms, inter-zone exits, Boss pins, and Relic pins.
  *   2. `priority: 1` (`rooms: []`): Full `64x64` Normal Castle or Inverted Castle blueprint map
- *      decoded from `F_MAP.BIN`, selectable anytime from the layer switcher.
+ *      decoded from `F_MAP.BIN`, the Whole map, selectable anytime from the layer switcher.
  */
 
 export const SOTN_HEADING_SIGN: 1 | -1 = 1;
@@ -160,6 +161,7 @@ function padLandmarks(
 }
 
 export interface SotnCastleOverview {
+    /** the asset, the drawing, the picture and every zone's whole-map layer share it */
     readonly id: string;
     readonly name: string;
     readonly fit: SotnFit;
@@ -169,14 +171,27 @@ export interface SotnCastleOverview {
     readonly exploredWhen: Readonly<Record<string, Condition>>;
 }
 
+/** What the whole map pins besides its rooms: each zone's name, and the castle's people. */
+export interface SotnOverviewPlaces {
+    readonly zones?: readonly SotnParsedZone[];
+    readonly npcs?: readonly SotnNpcPlacement[];
+}
+
+/*
+ * The whole map's layer name: the first castle's names no other castle (SOTN-02); the second's
+ * shows only in its own zones, whose names already say where the player is (SOTN-21).
+ */
+export const sotnWholeMapName = (inverted: boolean): string =>
+    inverted ? 'Whole map (Inverted Castle)' : 'Whole map';
+
 export function buildSotnCastleOverview(
     cells: readonly SotnCastleBlueprintCell[],
     inverted: boolean,
     relicPlacements: readonly SotnRelicPlacement[] = [],
+    places: SotnOverviewPlaces = {},
 ): SotnCastleOverview {
     const id = inverted ? SOTN_INVERTED_OVERVIEW_ID : SOTN_NORMAL_OVERVIEW_ID;
-    /* one name for both: the layer switch shows its own castle's, and names no other (SOTN-02) */
-    const name = 'Whole castle';
+    const name = sotnWholeMapName(inverted);
     const xs = extent(
         cells.flatMap(c => [c.tileX * SOTN_CELL_PX, (c.tileX + 1) * SOTN_CELL_PX]),
         `${id} X bounds`,
@@ -251,6 +266,10 @@ export function buildSotnCastleOverview(
         });
     }
 
+    const castleZones = sotnCastleZones(places.zones ?? [], inverted);
+    append(landmarks, zoneNamePins(castleZones, inverted));
+    append(landmarks, sotnNpcPins(places.npcs ?? [], new Set(castleZones.map(z => z.spec.id)), sotnCastlePxToWorld, 'ov_'));
+
     const layers: FloorplanLayer[] = [];
     if (!normalRooms.empty) layers.push({ fill: SOTN_MAP_COLOURS.roomFill, ...normalRooms.layer() });
     if (!saveRooms.empty) layers.push({ fill: SOTN_MAP_COLOURS.saveRoomFill, ...saveRooms.layer() });
@@ -274,12 +293,51 @@ export function buildSotnCastleOverview(
     };
 }
 
+/** The zones a castle's whole map draws: its own, on the game's castle map. */
+export const sotnCastleZones = (zones: readonly SotnParsedZone[], inverted: boolean): SotnParsedZone[] =>
+    zones.filter(z => z.spec.inverted === inverted && onCastleMap(z));
+
+/* Warp rooms stand apart across the castle: one name at their middle would sit in another zone. */
+const WARP_ZONES: ReadonlySet<string> = new Set(['castle-warp', 'reverse-warp']);
+
+/*
+ * Each zone's name over its zone on the whole map, at the cell of its rooms nearest their middle
+ * (a middle can fall outside an L-shaped zone). It carries the zone as its `area`, so below level
+ * 3 it waits, as the zone's own pins do, for the player to reach the zone (SOTN-20).
+ */
+function zoneNamePins(zones: readonly SotnParsedZone[], inverted: boolean): MapLandmark[] {
+    return zones.flatMap(zone => {
+        if (WARP_ZONES.has(zone.spec.id)) return [];
+        const cells = roomCells(
+            zone.rooms.filter(r => !r.isTransitionRoom),
+            inverted,
+        );
+        if (cells.length === 0) throw new RangeError(`${zone.spec.id} has no rooms to name`);
+        const midX = cells.reduce((sum, c) => sum + c.tileX, 0) / cells.length;
+        const midY = cells.reduce((sum, c) => sum + c.tileY, 0) / cells.length;
+        const nearest = cells.reduce((best, c) =>
+            (c.tileX - midX) ** 2 + (c.tileY - midY) ** 2 < (best.tileX - midX) ** 2 + (best.tileY - midY) ** 2
+                ? c
+                : best,
+        );
+        return [
+            {
+                id: `ov_zone_${zone.spec.id}`,
+                label: zone.spec.name,
+                world: sotnCellCenterToWorld(nearest.tileX, nearest.tileY),
+                kind: 'poi',
+                area: zone.spec.id,
+            },
+        ];
+    });
+}
+
 /** A castle cell's id in a drawing (`data-cell`) and its layer's `exploredWhen` (MAP-19). */
 export const castleCellId = (cell: SotnCell): string =>
     `${cell.inverted ? 'i' : 'n'}${cell.tileX}_${cell.tileY}`;
 
 /** Whether the zone is drawn on the game's castle map: the prologue and the nightmare aren't. */
-const onCastleMap = (zone: SotnParsedZone): boolean =>
+export const onCastleMap = (zone: SotnParsedZone): boolean =>
     zone.spec.id !== 'prologue-bloodlines' && zone.spec.id !== 'nightmare';
 
 /** A zone room's id in its drawing: the room is drawn once the player has entered any of its cells. */
@@ -349,6 +407,7 @@ function unexploredRoomPin(
 export function buildSotnZoneMap(
     zone: SotnParsedZone,
     overview?: SotnCastleOverview,
+    npcs: readonly SotnNpcPlacement[] = [],
 ): {
     drawing: FloorplanDrawing;
     location: SotnLocationMeta;
@@ -441,6 +500,8 @@ export function buildSotnZoneMap(
         });
     });
 
+    append(landmarks, sotnNpcPins(npcs, new Set([zone.spec.id]), sotnCastlePxToWorld, ''));
+
     /* Relic pins: placed strictly from on-disc `objLayoutHorizontal` `LayoutEntity` coordinates */
     const exactByRelic = new Map(zone.relics.map(r => [r.relicIndex, r]));
     for (const relic of SOTN_RELICS) {
@@ -490,7 +551,8 @@ export function buildSotnZoneMap(
         : never = [
         {
             id: zone.spec.id,
-            name: `${zone.spec.name} (Zone Architecture)`,
+            /* the floor button drops the place's name, so it reads "Local map" (MAP-15, SOTN-21) */
+            name: `${zone.spec.name} (Local map)`,
             priority: 2,
             rooms: roomIds,
             svg: `maps/${zone.spec.id}.svg`,
@@ -503,8 +565,9 @@ export function buildSotnZoneMap(
     ];
 
     if (overview && onCastleMap(zone)) {
+        /* one id in every zone, so the castle's one picture serves them all (maps/<id>, SOTN-18) */
         mapLayers.push({
-            id: `${zone.spec.id}-castle`,
+            id: overview.id,
             name: overview.name,
             priority: 1,
             rooms: [],

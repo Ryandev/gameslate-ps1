@@ -162,6 +162,11 @@ describe('Castlevania: Symphony of the Night addresses & binary tables', () => {
                 SOTN_CASTLE_FLAG.invertedCastleUnlocked,
             );
             expect(table.constants.MET_MARIA_IN_CEN).toBe(SOTN_CASTLE_FLAG.metMariaInCen);
+            expect(table.constants.MET_MARIA_IN_NZ0).toBe(SOTN_CASTLE_FLAG.metMariaInNz0);
+            expect(table.constants.MET_MARIA_IN_DAI).toBe(SOTN_CASTLE_FLAG.metMariaInDai);
+            expect(table.constants.MET_MARIA_AFTER_HIPPOGRYPH).toBe(SOTN_CASTLE_FLAG.metMariaAfterHippogryph);
+            expect(table.constants.MET_FERRYMAN_1).toBe(SOTN_CASTLE_FLAG.metFerrymanLeft);
+            expect(table.constants.MET_FERRYMAN_2).toBe(SOTN_CASTLE_FLAG.metFerrymanRight);
             expect(table.constants.RCEN_OPEN).toBe(SOTN_CASTLE_FLAG.rcenOpen);
             const nameCards: Record<string, string> = {
                 'marble-gallery': 'NO0',
