@@ -197,3 +197,11 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   the Night"), cut from the player's `BIN/F_TITLE0.BIN` where the title screen draws it, clear
   round its letters, built with the icons and never committed (`logo.test.ts`). _(the maintainer,
   2026-12-17: "I didn't see the logo on the header for castlevania")_
+- **SOTN-36** Every relic the game places is pinned where the disc places it, in its own zone:
+  Relic Orbs from each room's entity list, read from the stage's own table where its header
+  leaves the pointer NULL, and the Alchemy Laboratory's glass cases through their relic table.
+  The two no stage places, the Jewel of Open (bought) and the Ring of Vlad (a boss's reward),
+  have none, and the README says so. A stage whose rooms list entities and whose table isn't
+  found fails the build rather than lose its orbs (`stage.test.ts`). _(the lead, 2026-12-17, from
+  the guide pass: "the disc's map parser finds no relic orb for Fire of Bat, Skill of Wolf, Bat
+  Card, Demon Card, Force of Echo, or the Rib and Ring of Vlad")_

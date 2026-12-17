@@ -431,6 +431,13 @@ export const SOTN_RELICS: readonly SotnRelicSpec[] = [
     },
 ];
 
+/*
+ * The relics in play that no stage places (SOTN-36): the Jewel of Open is bought from the
+ * Librarian, and the Ring of Vlad is Darkwing Bat's reward, the orb its fight spawns
+ * (`st/rnz1/bossfight.c`). Neither has a disc placement to pin.
+ */
+export const SOTN_RELICS_NOT_PLACED = ['relic_jewel_of_open', 'relic_ring_of_vlad'] as const;
+
 export interface SotnSubWeaponSpec {
     readonly subWeaponId: number;
     readonly id: string;

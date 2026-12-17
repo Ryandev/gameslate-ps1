@@ -1,6 +1,8 @@
 import type { PsxDisc } from '../psx-iso.js';
 import {
     SOTN_DRA_ROOM_TELEPORTS_OFF,
+    SOTN_RELIC_CONTAINER,
+    SOTN_STAGE_LAYOUT_TABLE_OFF,
     SOTN_STAGE_OVERLAY_ADDR,
 } from './addresses.js';
 import { SOTN_ZONES, sotnZoneForStageId, type SotnZoneSpec } from './places.js';
@@ -14,7 +16,9 @@ import { SOTN_ZONES, sotnZoneForStageId, type SotnZoneSpec } from './places.js';
  *   - `Overlay + 0x10` -> `RoomHeader[]` (`{ left, top, right, bottom, tileLayoutId, tilesetId,
  *     objGfxId, objLayoutId }`, terminated by `left === 0x40`).
  *   - `Overlay + 0x1C` -> `objLayoutHorizontal` (`LayoutEntity**`, `{ s16 px, s16 py, u16 eid,
- *     u16 roomFlagIdx, u16 params }` for static Relic Orbs `eid & 0x3ff === 0x0b`).
+ *     u16 roomFlagIdx, u16 params }` for static Relic Orbs `eid & 0x3ff === 0x0b`, and the
+ *     Alchemy Laboratory's relic cases); NULL in some stages, which read their own table
+ *     (`SOTN_STAGE_LAYOUT_TABLE_OFF`).
  *   - `Overlay + 0x20` -> `RoomDef[]` (`{ LayerDef* fg, LayerDef* bg }`) with uncompressed 16x16
  *     `u16` foreground tile indices and `TileDefinition.collision` byte tables.
  */
@@ -171,6 +175,18 @@ function readTeleportDestStage(draView: DataView, teleIdx: number, inverted: boo
 }
 
 /* `LayerDef` at `off`, or null for a null pointer or a layer with no tiles (`tileDef == 0`) */
+const RELIC_ORB_ENTITY = 0x0b;
+
+/* The relic a placed entity gives: a Relic Orb's own, or the one a stage's glass case breaks into */
+function relicOfEntity(stageDir: string, eid: number, params: number, view: DataView): number | null {
+    if (eid === RELIC_ORB_ENTITY) return params & 0xff;
+    const c = SOTN_RELIC_CONTAINER;
+    if (stageDir !== c.stageDir || eid !== c.entityId || params < c.firstRelicParams) return null;
+    /* params past the table would read past it: a misread, not a case */
+    if (params >= c.entries) throw new RangeError(`${stageDir} relic case params ${params} past its ${c.entries}-entry table`);
+    return view.getUint16(c.relicTableOff + params * 2, true);
+}
+
 function readLayerRef(view: DataView, ptr: number): SotnLayerRef | null {
     if (ptr === 0) return null;
     const off = ptr - SOTN_STAGE_OVERLAY_ADDR;
@@ -210,7 +226,9 @@ function parseStageBinaryInto(
     const toOff = (ptr: number): number => ptr - SOTN_STAGE_OVERLAY_ADDR;
 
     const roomsOff = toOff(view.getUint32(0x10, true));
-    const objHorizOff = toOff(view.getUint32(0x1c, true));
+    const objHorizPtr = view.getUint32(0x1c, true);
+    /* a NULL header pointer: the stage reads its own table (SOTN_STAGE_LAYOUT_TABLE_OFF) */
+    const objHorizOff = objHorizPtr !== 0 ? toOff(objHorizPtr) : (SOTN_STAGE_LAYOUT_TABLE_OFF[stageDir] ?? null);
     const tileLayersOff = toOff(view.getUint32(0x20, true));
     if (roomsOff < 0 || roomsOff >= buf.length || tileLayersOff < 0 || tileLayersOff >= buf.length) {
         throw new Error(`${stagePath} invalid overlay header pointers`);
@@ -363,8 +381,11 @@ function parseStageBinaryInto(
             }
         }
 
+        /* a stage whose rooms place entities, and no table found for them, would lose its orbs */
+        if (objLayoutId !== 0xff && objHorizOff === null)
+            throw new Error(`${stagePath}: no entity layout table (header NULL, none pinned for ${stageDir})`);
         /* Static Relic Orbs in `objLayoutHorizontal` (`eid & 0x3ff === 0x0b`, `params < 30`) */
-        if (objLayoutId !== 0xff && objHorizOff >= 0 && objHorizOff + objLayoutId * 4 + 4 <= buf.length) {
+        if (objLayoutId !== 0xff && objHorizOff !== null && objHorizOff >= 0 && objHorizOff + objLayoutId * 4 + 4 <= buf.length) {
             const listOff = toOff(view.getUint32(objHorizOff + objLayoutId * 4, true));
             if (listOff >= 0 && listOff + 10 <= buf.length && view.getInt16(listOff, true) === -2) {
                 for (let e = 1; listOff + e * 10 + 10 <= buf.length; e++) {
@@ -373,8 +394,9 @@ function parseStageBinaryInto(
                     if (px === -1) break;
                     const py = view.getInt16(eo + 2, true);
                     const eid = view.getUint16(eo + 4, true) & 0x3ff;
-                    const relicId = view.getUint16(eo + 8, true) & 0xff;
-                    if (eid === 0x0b && relicId < 30 && !seenRelics.has(relicId)) {
+                    const params = view.getUint16(eo + 8, true);
+                    const relicId = relicOfEntity(stageDir, eid, params, view);
+                    if (relicId !== null && relicId < 30 && !seenRelics.has(relicId)) {
                         seenRelics.add(relicId);
                         relicsOut.push({
                             relicIndex: relicId,

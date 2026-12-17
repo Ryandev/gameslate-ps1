@@ -283,6 +283,37 @@ export const SOTN_PLAYER_FORM_AXE_ARMOR = 0x01000000;
 /* `DRA.BIN` (loaded raw at `0x800A0000`) & stage overlay (`0x80180000`) binary offsets */
 export const SOTN_DRA_LOAD_ADDR = 0x800a0000;
 export const SOTN_STAGE_OVERLAY_ADDR = 0x80180000;
+/*
+ * The stages whose overlay header leaves `objLayoutHorizontal` NULL (`.objLayoutHorizontal =
+ * NULL` in their header .c): `InitRoomEntities` reads `entityLayoutHorizontal` straight, at the
+ * stage's `e_laydef` data (`config/splat.us.st<stage>.yaml`). Where the header has the pointer,
+ * it points at that same `e_laydef`.
+ */
+export const SOTN_STAGE_LAYOUT_TABLE_OFF: Readonly<Record<string, number>> = {
+    CEN: 0x1ec,
+    CHI: 0x3b4,
+    DRE: 0x220,
+    NZ1: 0x820,
+    RCEN: 0x2b0,
+    RNO4: 0x7b8,
+    RNZ0: 0x6f0,
+    RNZ1: 0x840,
+    RTOP: 0x2fc,
+    RWRP: 0x23c,
+    WRP: 0x23c,
+};
+/*
+ * The Alchemy Laboratory's breakable glass case (`EntityRelicContainer`, `st/nz0/
+ * e_blue_flame_table.c`, `E_RELIC_CONTAINER` 0x37 in `nz0.h`): params 2 and up break into a
+ * Relic Orb of relic `D_80180F9C[params]` (u16, 0xF9C in `ST/NZ0/NZ0.BIN`); 0 and 1 drop items.
+ */
+export const SOTN_RELIC_CONTAINER = {
+    stageDir: 'NZ0',
+    entityId: 0x37,
+    relicTableOff: 0xf9c,
+    entries: 4,
+    firstRelicParams: 2,
+} as const;
 export const SOTN_DRA_ROOM_TELEPORTS_OFF = 0x0245c; // 131 * 10 B
 export const SOTN_DRA_BOSS_TELEPORTS_OFF = 0x0297c; // 28 * 20 B
 export const SOTN_DRA_SECRET_WALLS_OFF = 0x02bc0; // 15 * 5 B
