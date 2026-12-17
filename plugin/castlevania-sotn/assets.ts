@@ -12,8 +12,6 @@ import {
     equipName,
     readSotnEnemyDefs,
     readSotnEnemyList,
-    sotnActorNotes,
-    sotnEnemyPictureIds,
 } from './enemies.js';
 import { extractSotnIcons } from './icons.js';
 import {
@@ -30,7 +28,7 @@ import { findSotnPickups, PICKUPS_ASSET_ID, sotnPickupsFile, type SotnPickup } f
 import { SHOP_ASSET_ID, sotnShopFile } from './shop.js';
 import { SOTN_ZONES } from './places.js';
 import { renderSotnCastle, renderSotnZone, sotnStageVram, type SotnVram } from './render.js';
-import { sotnEnemyPictureOutputs } from './pictures.js';
+import { sotnEnemyAssetOutputs } from './pictures.js';
 import { ROOMS_ASSET_ID, sotnRoomsFile } from './rooms.js';
 import {
     parseAllSotnZones,
@@ -174,11 +172,7 @@ export function sotnExtractor(): AssetExtractor {
                 const read = discFileReader(parsed.disc);
                 const defs = readSotnEnemyDefs(parsed.draBytes);
                 const list = readSotnEnemyList(read(SOTN_LIB_PATH));
-                return [
-                    { kind: 'notes', id: ENEMIES_ASSET_ID, json: JSON.stringify(sotnActorNotes(defs, list)) },
-                    /* the pictures the notes name (SOTN-24), and the map's enemy tokens (SOTN-38) */
-                    ...sotnEnemyPictureOutputs(read(SOTN_MONSTER_PATH), sotnEnemyPictureIds(defs, list)),
-                ];
+                return sotnEnemyAssetOutputs(defs, list, read(SOTN_MONSTER_PATH));
             }
             if (id === ROOMS_ASSET_ID) {
                 const rooms = sotnRoomsFile(

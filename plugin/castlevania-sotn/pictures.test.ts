@@ -1,5 +1,5 @@
 import fs from 'node:fs';
-import { builtAssetProblems } from '@gameslate/sdk';
+import { ActorNotesFileSchema, actorLabelToSlug, builtAssetProblems } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
 import { openPsxDisc } from '../psx-iso.js';
 import {
@@ -10,8 +10,8 @@ import {
     SOTN_MONSTER_PATH,
     SOTN_MONSTER_WIDTH,
 } from './addresses.js';
-import { enemyListKey } from './enemies.js';
-import { readSotnEnemyPicture, sotnEnemyPictureOutputs } from './pictures.js';
+import { enemyListKey, type SotnEnemyDef } from './enemies.js';
+import { readSotnEnemyPicture, sotnEnemyAssetOutputs, sotnEnemyPictureOutputs } from './pictures.js';
 
 /*
  * Hand-made MONSTER.BIN pages: made-up 15-bit words in the game's layout (a 0x60 x 0x70 page an
@@ -111,6 +111,23 @@ describe("SOTN-24: the Enemy List's pictures", () => {
             /entry 145/,
         );
         expect(() => sotnEnemyPictureOutputs(full, ids.slice(1))).toThrow(/145 picture ids/);
+    });
+
+    it("SOTN-38: the enemies asset builds every picture its notes name, and each name's under the key its dots take", () => {
+        const full = handMonster(SOTN_ENEMY_LIST_ENTRIES, (page, set) => set(page % W, 0, RED));
+        const def = (id: number, name: string): SotnEnemyDef => ({ id, name, facts: { hp: id } });
+        const defs = [def(10, 'Bat'), def(11, 'Merman'), def(12, 'Merman')];
+        const list = Array.from({ length: SOTN_ENEMY_LIST_ENTRIES }, (_, i) => [10, 11, 12][i % 3] ?? 10);
+        const outputs = sotnEnemyAssetOutputs(defs, list, full);
+        const notesOut = outputs.find(o => o.kind === 'notes');
+        if (notesOut?.kind !== 'notes') throw new Error('no notes');
+        const notes = ActorNotesFileSchema.parse(JSON.parse(notesOut.json));
+        const built = new Set(outputs.flatMap(o => (o.kind === 'image' && o.purpose === 'actor' ? [o.id] : [])));
+        expect(built.size).toBe(SOTN_ENEMY_LIST_ENTRIES);
+        const named = Object.values(notes.actors).flatMap(a => (a.picture ? [a.picture] : []));
+        expect(named.filter(pic => !built.has(pic))).toEqual([]);
+        for (const name of ['Bat', 'Merman']) expect(built.has(actorLabelToSlug(name)), name).toBe(true);
+        expect(builtAssetProblems([{ id: 'enemies', outputs }])).toEqual([]);
     });
 
     const romPath = process.env.SOTN_ROM;

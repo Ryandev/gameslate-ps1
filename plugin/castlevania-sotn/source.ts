@@ -483,7 +483,7 @@ export function sotnState(raw: SotnRaw, asOf: number): GameState | null {
     /* the play clock at each first clear, for the clear-times list (SOTN-08) */
     const clearTimes: Record<string, number> = {};
     for (const ms of SOTN_MILESTONES) {
-        const rec = raw.timeAttack[ms.eventIndex] ?? 0;
+        const rec = timeAttackRecord(raw.timeAttack, ms.eventIndex);
         const done = rec > 0;
         flags[ms.flagId] = done;
         /* SOTN-27: the fight begun, for the mission's step */
@@ -568,7 +568,7 @@ export function sotnState(raw: SotnRaw, asOf: number): GameState | null {
             metMariaInCen: flags.metMariaInCen === true,
             invertedCastleUnlocked: flags.invertedCastleUnlocked === true,
             deathFightScene: flags.deathFightScene === true,
-            galamothBeaten: (raw.timeAttack[GALAMOTH_EVENT] ?? 0) > 0,
+            galamothBeaten: timeAttackRecord(raw.timeAttack, GALAMOTH_EVENT) > 0,
             gameCleared: raw.gameClear !== 0,
         });
         /* the pack's revealWhen keeps these back until the second castle opens (SOTN-04) */
@@ -1024,3 +1024,10 @@ export const sotnSource: GamePlugin = {
         close: () => undefined,
     }),
 };
+
+/** A time-attack record the read holds; an event past the read is a misread table, not "not done". */
+function timeAttackRecord(records: readonly number[], event: number): number {
+    const rec = records[event];
+    if (rec === undefined) throw new RangeError(`time-attack event ${event} past the ${records.length} records read`);
+    return rec;
+}

@@ -10,7 +10,7 @@ import type {
 } from '@gameslate/sdk';
 import { specToChecklistFacts, specToGuideFacts } from '../entry-facts.js';
 import { psxTheme } from '../psx-theme.js';
-import { SOTN_GAME_ID } from './addresses.js';
+import { SOTN_GAME_ID, SOTN_HEART_ICON_ID } from './addresses.js';
 import {
     inSecondCastle,
     SOTN_KEY_GEAR,
@@ -280,7 +280,7 @@ const catalogue: Catalogue = {
         { id: 'maxHp', label: 'Max HP' },
         { id: 'mp', label: 'MP', role: 'magic', max: 'maxMp' },
         { id: 'maxMp', label: 'Max MP' },
-        { id: 'hearts', label: 'Hearts', max: 'maxHearts', amount: true, icon: 'sotn_hud_heart' }, // the HUD's heart, built from the disc (hud.ts)
+        { id: 'hearts', label: 'Hearts', max: 'maxHearts', amount: true, icon: SOTN_HEART_ICON_ID }, // the HUD's heart, built from the disc (hud.ts)
         { id: 'maxHearts', label: 'Max Hearts' },
         { id: 'level', label: 'Level', max: 99, amount: true },
         { id: 'exp', label: 'Experience' },

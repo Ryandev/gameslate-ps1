@@ -66,6 +66,7 @@ import {
     SOTN_TILEMAP,
     SOTN_TILEMAP_SIZE,
     SOTN_US_BUILD,
+    SOTN_TIME_ATTACK_COUNT,
 } from './addresses.js';
 import { hasMetStep, SOTN_FAMILIARS, SOTN_MET_EVENTS_NOT_DECOMPILED, SOTN_MILESTONES, SOTN_RELICS } from './items.js';
 
@@ -104,6 +105,10 @@ function probeSotnSpec(decompPath: string) {
 describe('Castlevania: Symphony of the Night addresses & binary tables', () => {
     const decompDir = process.env.SOTN_DECOMP;
     const romPath = process.env.SOTN_ROM;
+
+    it('reads every milestone\'s time-attack record: no event past the records read', () => {
+        expect(SOTN_MILESTONES.filter(ms => ms.eventIndex < 0 || ms.eventIndex >= SOTN_TIME_ATTACK_COUNT)).toEqual([]);
+    });
 
     it('keeps tools/sotn-addresses.json schema-valid with placeholder env expansion', () => {
         const parsed = AddressSpecSchema.safeParse(

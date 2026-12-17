@@ -127,9 +127,9 @@ game's own screens ([Feature checks](#feature-checks)); these are what they coul
   (`rooms.test.ts`). Fan sources give the first castle 942 rooms and the second 948, which sum to
   the list's 1,890; so three cells the first castle's map draws are likely never entered, and
   the second castle counts three its map doesn't draw. The shared saves leave the same five
-  first-castle cells unentered, the 208% glitched one too: the Castle Entrance's 2,41, 2,42 and
-  the save room at 3,42 (`NP3`), and the Colosseum's 19,20 and 20,20. Naming the three needs a
-  200.6% save or run, which none of them is.
+  first-castle cells unentered, the 208% glitched one too: three in the Castle Entrance (one of
+  them a save room) and two in the Colosseum. Naming the three needs a 200.6% save or run, which
+  none of them is.
 - **Enemy cards (untested):** read from `DRA.BIN` by the decomp's `EnemyDef` layout, whose name
   field already labels the live enemy dots; no run has held the cards' numbers up against the
   game's own Library enemy list.

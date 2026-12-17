@@ -172,6 +172,8 @@ export const SOTN_HUD_TPAGE_Y = 0x100;
 export const SOTN_HUD_FRAME = { u: 0x20, v: 0, width: 72, height: 24, clutX: 0x20, clutY: 0xf7 } as const;
 export const SOTN_HUD_HEART_COLOUR = 1;
 export const SOTN_HUD_OUTLINE_COLOUR = 9;
+/** the Hearts counter's icon, the heart `hud.ts` cuts */
+export const SOTN_HEART_ICON_ID = 'sotn_hud_heart';
 
 /*
  * The byte each first-castle zone sets the first time its name card shows

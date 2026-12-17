@@ -1,4 +1,5 @@
 import type { AssetOutput } from '@gameslate/sdk';
+import { ENEMIES_ASSET_ID, sotnActorNotes, sotnEnemyPictureIds, type SotnEnemyDef } from './enemies.js';
 import { psxBgr555ToRgba } from '../psx-tim.js';
 import {
     SOTN_ENEMY_LIST_ENTRIES,
@@ -116,4 +117,16 @@ export function sotnEnemyPictureOutputs(monster: Uint8Array, ids: readonly strin
         encoding: PICTURE_ENCODING,
         ...readSotnEnemyPicture(monster, index),
     }));
+}
+
+/** The enemies asset: the notes, and the pictures they and the map's tokens name (SOTN-24, SOTN-38). */
+export function sotnEnemyAssetOutputs(
+    defs: readonly SotnEnemyDef[],
+    list: readonly number[],
+    monster: Uint8Array,
+): AssetOutput[] {
+    return [
+        { kind: 'notes', id: ENEMIES_ASSET_ID, json: JSON.stringify(sotnActorNotes(defs, list)) },
+        ...sotnEnemyPictureOutputs(monster, sotnEnemyPictureIds(defs, list)),
+    ];
 }

@@ -153,7 +153,7 @@ describe('the rooms list (SOTN-22)', () => {
                 expect(rooms.filter(r => r.id.startsWith('i') !== secondCastle.has(r.locationId ?? ''))).toEqual([]);
                 expect(rooms.filter(r => r.revealWhen === undefined)).toEqual([]);
                 /*
-                 * The cells a hidden-on-map layer covers (LAYOUT_RECT_PARAMS_HIDEONMAP clears
+                 * SOTN-34: the cells a hidden-on-map layer covers (LAYOUT_RECT_PARAMS_HIDEONMAP clears
                  * g_canRevealMap, src/dra/4CE2C.c) are none of the map's: that flag isn't what
                  * leaves the first castle's count at 942 of the 945 cells drawn (the README).
                  */

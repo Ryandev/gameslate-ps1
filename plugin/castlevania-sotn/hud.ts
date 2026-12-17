@@ -1,6 +1,7 @@
 import type { AssetOutput } from '@gameslate/sdk';
 import { psxBgr555ToRgba, psxIconOutput } from '../psx-tim.js';
 import {
+    SOTN_HEART_ICON_ID,
     SOTN_HUD_FRAME,
     SOTN_HUD_HEART_COLOUR,
     SOTN_HUD_OUTLINE_COLOUR,
@@ -10,19 +11,21 @@ import {
 import { sotnGameVram, sotnVramWord } from './render.js';
 import type { SotnPicture } from './pictures.js';
 
+export { SOTN_HEART_ICON_ID };
+
 /*
  * The heart the game's HUD draws beside the Hearts count (SOTN-39), read from the player's
  * `BIN/F_GAME.BIN` at asset-build time (addresses.ts, `SOTN_HUD_FRAME`), never committed
  * (data-licensing.md): the frame's red patch and the dark outline touching it, the rest clear.
  */
 
-export const SOTN_HEART_ICON_ID = 'sotn_hud_heart';
 
 const CLUT_COLOURS = 16;
 const PIXELS_PER_WORD = 4;
 const BITS_PER_PIXEL = 4;
 /* the heart is about 8 pixels a side: drawn 8x, about the 64 px of the other icons */
 const ICON_SCALE = 8;
+const NEIGHBOURS = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const;
 
 /** The HUD frame's colour index at (`x`, `y`) of the frame. */
 function frameIndex(vram: Uint16Array, x: number, y: number): number {
@@ -31,8 +34,11 @@ function frameIndex(vram: Uint16Array, x: number, y: number): number {
     return (word >> ((u % PIXELS_PER_WORD) * BITS_PER_PIXEL)) & 0xf;
 }
 
-/** The HUD's heart, cut to its outline; throws unless the frame has exactly one red patch. */
-export function readSotnHudHeart(gameChr: Uint8Array): SotnPicture {
+/**
+ * The HUD's heart, cut to its outline, with where its cut starts in the frame (`frameX`, `frameY`);
+ * throws unless the frame has exactly one red patch.
+ */
+export function readSotnHudHeart(gameChr: Uint8Array): SotnPicture & { frameX: number; frameY: number } {
     const vram = sotnGameVram(gameChr);
     const { width: fw, height: fh } = SOTN_HUD_FRAME;
     const index = (x: number, y: number): number =>
@@ -42,19 +48,21 @@ export function readSotnHudHeart(gameChr: Uint8Array): SotnPicture {
     if (red.length === 0) throw new RangeError('the HUD frame has no red: F_GAME.BIN read wrong');
     /* one patch: every red pixel reached from the first through red neighbours */
     const key = (x: number, y: number) => y * fw + x;
-    const isRed = new Set(red.map(([x, y]) => key(x, y)));
+    const redKeys = new Set(red.map(([x, y]) => key(x, y)));
+    /* off the frame is never red: a key past a row's end would name the next row's first pixel */
+    const isRed = (x: number, y: number) => x >= 0 && y >= 0 && x < fw && y < fh && redKeys.has(key(x, y));
     const [first] = red;
     const seen = new Set<number>();
     const stack = first ? [first] : [];
     for (let at = stack.pop(); at; at = stack.pop()) {
         const [x, y] = at;
-        if (seen.has(key(x, y)) || !isRed.has(key(x, y))) continue;
+        if (seen.has(key(x, y)) || !isRed(x, y)) continue;
         seen.add(key(x, y));
-        stack.push([x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]);
+        for (const [dx, dy] of NEIGHBOURS) stack.push([x + dx, y + dy]);
     }
     if (seen.size !== red.length) throw new RangeError('the HUD frame has more than one red patch: not the heart');
     const near = (x: number, y: number) =>
-        [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx = 0, dy = 0]) => isRed.has(key(x + dx, y + dy)));
+        NEIGHBOURS.some(([dx, dy]) => isRed(x + dx, y + dy));
     const drawn = (x: number, y: number) =>
         index(x, y) === SOTN_HUD_HEART_COLOUR || (index(x, y) === SOTN_HUD_OUTLINE_COLOUR && near(x, y));
     let minX: number = fw;
@@ -84,7 +92,7 @@ export function readSotnHudHeart(gameChr: Uint8Array): SotnPicture {
             const c = index(left + x, top + y) * 4;
             pixels.set(colours.subarray(c, c + 4), (y * w + x) * 4);
         }
-    return { width: w, height: h, pixels };
+    return { width: w, height: h, pixels, frameX: left, frameY: top };
 }
 
 /** The Hearts counter's icon. */

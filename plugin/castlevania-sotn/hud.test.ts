@@ -60,7 +60,7 @@ const rgbaAt = (p: { width: number; pixels: Uint8Array }, x: number, y: number) 
 describe('SOTN-39: the HUD heart, the Hearts counter icon', () => {
     it("is the frame's red patch and the outline touching it, in table 0x172's colours", () => {
         const heart = readSotnHudHeart(gameFile());
-        expect([heart.width, heart.height]).toEqual([4, 4]);
+        expect([heart.width, heart.height, heart.frameX, heart.frameY]).toEqual([4, 4, 19, 11]);
         expect(rgbaAt(heart, 1, 1)).toEqual([255, 0, 0, 255]);
         /* the outline beside the red: drawn; the corners touch no red: clear */
         expect(rgbaAt(heart, 1, 0)[3]).toBe(255);
@@ -73,6 +73,12 @@ describe('SOTN-39: the HUD heart, the Hearts counter icon', () => {
     it('throws on a frame with no red, or with two red patches', () => {
         expect(() => readSotnHudHeart(new Uint8Array((CLUT_STRIP + 1) * STRIP_BYTES))).toThrow(/no red/);
         expect(() => readSotnHudHeart(gameFile([40, 20]))).toThrow(/more than one red patch/);
+        /* red at a row's right edge and the next row's left edge: two patches, not one across the wrap */
+        const edges = gameFile();
+        for (const [x, y] of [[20, 12], [21, 12], [20, 13], [21, 13]] as const) setTexel(edges, x, y, 0);
+        setTexel(edges, 71, 11, 1);
+        setTexel(edges, 0, 12, 1);
+        expect(() => readSotnHudHeart(edges)).toThrow(/more than one red patch/);
         expect(() => readSotnHudHeart(new Uint8Array(STRIP_BYTES))).toThrow(/colour tables/);
     });
 
@@ -102,8 +108,8 @@ describe('SOTN-39: the HUD heart, the Hearts counter icon', () => {
                 const entry = disc.findFile('BIN/F_GAME.BIN');
                 if (!entry) throw new Error('BIN/F_GAME.BIN missing');
                 const heart = readSotnHudHeart(disc.readRange(entry.lba, entry.size));
-                /* the digits start at screen x 59, the frame at 34 (g_HudSpriteX): the heart is narrower than the gap */
-                expect(heart.width).toBeLessThanOrEqual(59 - 34);
+                /* the digits start at screen x 59, the frame at 34 (g_HudSpriteX): the heart lies left of them */
+                expect(heart.frameX + heart.width).toBeLessThanOrEqual(59 - 34);
                 const opaque = heart.pixels.filter((b, i) => i % 4 === 3 && b === 255).length;
                 expect(opaque).toBeGreaterThan(0);
                 expect(extractSotnIcons(disc).filter(o => o.id === SOTN_HEART_ICON_ID)).toHaveLength(1);
