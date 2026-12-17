@@ -1,0 +1,127 @@
+import fs from 'node:fs';
+import { builtAssetProblems } from '@gameslate/sdk';
+import { describe, expect, it } from 'vitest';
+import { openPsxDisc } from '../psx-iso.js';
+import {
+    SOTN_ENEMY_LIST_ENTRIES,
+    SOTN_MONSTER_ENTRY_BYTES,
+    SOTN_MONSTER_HEIGHT,
+    SOTN_MONSTER_LBA,
+    SOTN_MONSTER_PATH,
+    SOTN_MONSTER_WIDTH,
+} from './addresses.js';
+import { enemyListKey } from './enemies.js';
+import { readSotnEnemyPicture, sotnEnemyPictureOutputs } from './pictures.js';
+
+/*
+ * Hand-made MONSTER.BIN pages: made-up 15-bit words in the game's layout (a 0x60 x 0x70 page an
+ * entry, 11 sectors apart), never the game's pictures.
+ */
+const W = SOTN_MONSTER_WIDTH;
+const BLACK = 0x8000;
+const RED = 0x801f;
+const GREEN = 0x83e0;
+
+function handMonster(pages: number, paint: (page: number, set: (x: number, y: number, w: number) => void) => void) {
+    const bin = new Uint8Array(pages * SOTN_MONSTER_ENTRY_BYTES);
+    const v = new DataView(bin.buffer);
+    for (let page = 0; page < pages; page++) {
+        const at = page * SOTN_MONSTER_ENTRY_BYTES;
+        for (let i = 0; i < W * SOTN_MONSTER_HEIGHT; i++) v.setUint16(at + i * 2, BLACK, true);
+        paint(page, (x, y, word) => v.setUint16(at + (y * W + x) * 2, word, true));
+    }
+    return bin;
+}
+
+const alphaAt = (p: { width: number; pixels: Uint8Array }, x: number, y: number) => p.pixels[(y * p.width + x) * 4 + 3];
+const redAt = (p: { width: number; pixels: Uint8Array }, x: number, y: number) => p.pixels[(y * p.width + x) * 4];
+
+describe("SOTN-24: the Enemy List's pictures", () => {
+    /* page 0: a red ring at 10..14 x 20..24 round a black hole; page 1: one green pixel */
+    const bin = handMonster(2, (page, set) => {
+        if (page === 1) {
+            set(50, 60, GREEN);
+            return;
+        }
+        for (let y = 20; y <= 24; y++)
+            for (let x = 10; x <= 14; x++) if (x === 10 || x === 14 || y === 20 || y === 24) set(x, y, RED);
+    });
+
+    it('cuts the page to the enemy, its black surround clear and the black inside it kept', () => {
+        const p = readSotnEnemyPicture(bin, 0);
+        expect([p.width, p.height]).toEqual([5, 5]);
+        expect(p.pixels).toHaveLength(5 * 5 * 4);
+        expect([alphaAt(p, 0, 0), redAt(p, 0, 0)]).toEqual([0xff, 0xff]);
+        /* the hole is closed in by the ring: opaque black, as the game draws it */
+        expect([alphaAt(p, 2, 2), redAt(p, 2, 2)]).toEqual([0xff, 0]);
+    });
+
+    it("reads each entry's own page, 11 sectors apart", () => {
+        const p = readSotnEnemyPicture(bin, 1);
+        expect([p.width, p.height]).toEqual([1, 1]);
+        expect([...p.pixels]).toEqual([0, 0xff, 0, 0xff]);
+    });
+
+    it('takes a clear word (0x0000) as black too', () => {
+        const clear = handMonster(1, (_, set) => {
+            set(0, 0, 0);
+            set(1, 0, 0);
+            set(2, 0, RED);
+        });
+        expect(readSotnEnemyPicture(clear, 0).width).toBe(1);
+    });
+
+    it('throws on an all-black page and on a page past the file', () => {
+        expect(() => readSotnEnemyPicture(handMonster(1, () => undefined), 0)).toThrow(/all black/);
+        expect(() => readSotnEnemyPicture(bin, 2)).toThrow(/no page for Enemy List entry 2/);
+        expect(() => readSotnEnemyPicture(bin.subarray(0, W * SOTN_MONSTER_HEIGHT * 2 - 1), 0)).toThrow(/no page/);
+    });
+
+    it("files every entry's picture under its list key, as an actor picture", () => {
+        const full = handMonster(SOTN_ENEMY_LIST_ENTRIES, (page, set) => set(page % W, 0, RED));
+        const outputs = sotnEnemyPictureOutputs(full);
+        expect(outputs.map(o => o.id)).toEqual(
+            Array.from({ length: SOTN_ENEMY_LIST_ENTRIES }, (_, i) => enemyListKey(i)),
+        );
+        expect(builtAssetProblems([{ id: 'enemies', outputs }])).toEqual([]);
+        expect(outputs.every(o => o.kind === 'image' && o.purpose === 'actor')).toBe(true);
+        expect(() => sotnEnemyPictureOutputs(full.subarray(0, full.length - SOTN_MONSTER_ENTRY_BYTES))).toThrow(
+            /entry 145/,
+        );
+    });
+
+    const romPath = process.env.SOTN_ROM;
+    it.skipIf(!romPath)(
+        "from the retail disc: MONSTER.BIN sits where the game reads it, and every entry has a picture smaller than its page",
+        () => {
+            const fd = fs.openSync(romPath ?? '', 'r');
+            try {
+                const disc = openPsxDisc({
+                    name: 'sotn.bin',
+                    size: fs.fstatSync(fd).size,
+                    read(offset: number, length: number): Uint8Array {
+                        const buf = Buffer.alloc(length);
+                        const n = fs.readSync(fd, buf, 0, length, offset);
+                        return new Uint8Array(buf.buffer, buf.byteOffset, n);
+                    },
+                });
+                if (!disc) throw new Error('SOTN_ROM is no PS1 disc');
+                const entry = disc.findFile(SOTN_MONSTER_PATH);
+                if (!entry) throw new Error(`${SOTN_MONSTER_PATH} missing`);
+                expect(entry.lba).toBe(SOTN_MONSTER_LBA);
+                expect(entry.size).toBeGreaterThanOrEqual(SOTN_ENEMY_LIST_ENTRIES * SOTN_MONSTER_ENTRY_BYTES);
+                const outputs = sotnEnemyPictureOutputs(disc.readRange(entry.lba, entry.size));
+                expect(outputs).toHaveLength(SOTN_ENEMY_LIST_ENTRIES);
+                expect(builtAssetProblems([{ id: 'enemies', outputs }])).toEqual([]);
+                /* each cut to its enemy: a page left whole would mean no surround was found */
+                const whole = outputs.filter(
+                    o => o.kind === 'image' && o.width === SOTN_MONSTER_WIDTH && o.height === SOTN_MONSTER_HEIGHT,
+                );
+                expect(whole.length).toBeLessThan(outputs.length);
+            } finally {
+                fs.closeSync(fd);
+            }
+        },
+        60_000,
+    );
+});

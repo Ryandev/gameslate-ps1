@@ -504,6 +504,13 @@ describe('Castlevania: Symphony of the Night map & icon extraction', () => {
                         const inList = Object.values(notes.actors).filter(a => a.name !== undefined);
                         expect(inList).toHaveLength(SOTN_ENEMY_LIST_ENTRIES);
                         expect(new Set(inList.map(a => JSON.stringify(a.seenWhen))).size).toBe(SOTN_ENEMY_LIST_ENTRIES);
+                        /* SOTN-24: every entry has its picture, and every picture a note names is built beside it */
+                        const pictures = new Set(
+                            outputs.flatMap(o => (o.kind === 'image' && o.purpose === 'actor' ? [o.id] : [])),
+                        );
+                        expect(inList.filter(a => a.picture === undefined)).toEqual([]);
+                        const named = Object.values(notes.actors).flatMap(a => (a.picture ? [a.picture] : []));
+                        expect(named.filter(pic => !pictures.has(pic))).toEqual([]);
                     }
                 }
                 /* as the core's writer takes them, together: 0.4.3 built 4 of 34 for want of this */

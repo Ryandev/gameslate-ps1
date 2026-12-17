@@ -104,6 +104,20 @@ export const SOTN_PICKUP_FLAGS_OFF = 0x100;
 export const SOTN_PICKUP_FLAG_BYTES = 0x60;
 
 /*
+ * The picture the Enemy List draws of entry i (SOTN-24): `LoadMonsterLibrarianPreview(i)`
+ * (`dra/66590.c`) reads 11 sectors from `g_LbaBinMonster` (`dra/cd.c`: `OFF_BIN_MONSTER` 0x6BF6
+ * in `include/lba_us.h`, at `g_LoadOvlIdx * 11`), and `CopyMonsterPreviewCallback` loads them as
+ * a 0x60 x 0x70 page of 15-bit direct colour (`LoadTPage(g_Pix[0], 2, 0, 0x20, 0x100, 0x60,
+ * 0x70)`), which `e_shop.c`'s `func_us_801B8234` draws whole (its SPRT at tpage 0x110, u 0x20,
+ * 0x60 x 0x70).
+ */
+export const SOTN_MONSTER_PATH = 'BIN/MONSTER.BIN';
+export const SOTN_MONSTER_LBA = 0x6bf6;
+export const SOTN_MONSTER_ENTRY_BYTES = 11 * 2048;
+export const SOTN_MONSTER_WIDTH = 0x60;
+export const SOTN_MONSTER_HEIGHT = 0x70;
+
+/*
  * The byte each first-castle zone sets the first time its name card shows
  * (`st/e_stage_name_us.h`: `g_CastleFlags[STAGE_FLAG] = true`, `STAGE_FLAG` per
  * `st/<stage>/e_stage_name.c`). Marble Gallery's is `NULL_STAGE_FLAG` (2), which Castle Center

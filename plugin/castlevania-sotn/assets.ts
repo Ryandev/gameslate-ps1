@@ -6,7 +6,7 @@ import {
 } from '@gameslate/sdk';
 import type { AssetExtractor } from '@gameslate/sdk/plugin';
 import { openPsxDisc, type PsxDisc } from '../psx-iso.js';
-import { SOTN_LIB_PATH, SOTN_US_BUILD } from './addresses.js';
+import { SOTN_LIB_PATH, SOTN_MONSTER_PATH, SOTN_US_BUILD } from './addresses.js';
 import {
     ENEMIES_ASSET_ID,
     equipName,
@@ -28,6 +28,7 @@ import { discFileReader, findSotnNpcs, type SotnNpcPlacement } from './npcs.js';
 import { findSotnPickups, PICKUPS_ASSET_ID, sotnPickupsFile, type SotnPickup } from './pickups.js';
 import { SOTN_ZONES } from './places.js';
 import { renderSotnCastle, renderSotnZone, sotnStageVram, type SotnVram } from './render.js';
+import { sotnEnemyPictureOutputs } from './pictures.js';
 import { ROOMS_ASSET_ID, sotnRoomsFile } from './rooms.js';
 import {
     parseAllSotnZones,
@@ -132,7 +133,10 @@ export function sotnExtractor(): AssetExtractor {
                 return {
                     assets: [
                         { id: ICONS_ASSET_ID, label: 'Relic, sub-weapon, and heirloom equipment icons' },
-                        { id: ENEMIES_ASSET_ID, label: "Enemies' HP, elements and drops" },
+                        {
+                            id: ENEMIES_ASSET_ID,
+                            label: "Enemies' HP, elements, drops and Enemy List pictures",
+                        },
                         { id: ROOMS_ASSET_ID, label: 'Every room of both castles, by zone' },
                         { id: PICKUPS_ASSET_ID, label: 'The items lying in every room' },
                         ...SOTN_MAP_ASSETS,
@@ -164,11 +168,16 @@ export function sotnExtractor(): AssetExtractor {
                 return extractSotnIcons(parsed.disc);
             }
             if (id === ENEMIES_ASSET_ID) {
+                const read = discFileReader(parsed.disc);
                 const notes = sotnActorNotes(
                     readSotnEnemyDefs(parsed.draBytes),
-                    readSotnEnemyList(discFileReader(parsed.disc)(SOTN_LIB_PATH)),
+                    readSotnEnemyList(read(SOTN_LIB_PATH)),
                 );
-                return [{ kind: 'notes', id: ENEMIES_ASSET_ID, json: JSON.stringify(notes) }];
+                return [
+                    { kind: 'notes', id: ENEMIES_ASSET_ID, json: JSON.stringify(notes) },
+                    /* the pictures the notes name (SOTN-24) */
+                    ...sotnEnemyPictureOutputs(read(SOTN_MONSTER_PATH)),
+                ];
             }
             if (id === ROOMS_ASSET_ID) {
                 const rooms = sotnRoomsFile(

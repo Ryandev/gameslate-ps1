@@ -231,6 +231,25 @@ evaluator in the SDK decides "done", "collected" and "available". Rules:
   A row with none of them shows nothing when opened, which the maintainer called
   unhelpful (The Wind Waker's figurines, 2026-12-15), so give every row its where. Pieces of Heart and other "where is it" sets follow Ocarina of Time:
   a checklist opened from their counter, each entry with its place, needs and map pin.
+  **Every progress count opens what's left** (design rule 12, sdk 0.8.0): a counter Items draws
+  with a maximum (rooms, relics, enemies, spells) opens a checklist, by a set's `counter` or its
+  own `opens: { checklist }` (several counts may open one list); a quantity held (hearts, ammo,
+  money, a level) says `amount: true`. `progressCountProblems` lists the rest: a warning in
+  `validate`, and the pack test asserts none. A list of hundreds (a castle's rooms) sets
+  `rows: 'left'` (only what's left is listed, and below level 3 what's kept back is one count);
+  a row that joins the list later (a second castle's rooms) takes `when` (ITEMS-41 to ITEMS-44).
+  Rows built from the player's files go in a `localSource` file the asset code writes. An enemy
+  list is the `actorNotes` file with each actor's `name` and the game's own record of meeting it
+  (`seenWhen`), drawn as a Ref section by `actorNotes.reference` (QUEST-09, QUEST-10).
+  Give each actor its `picture` (sdk 0.9.0, QUEST-11): an `image` output of `purpose: 'actor'`
+  the same asset builds, which its Ref row and its card show; a live dot's name note can name the
+  first list entry's picture. **Before rebuilding an enemy from its sprite and animation tables,
+  read how the game's own bestiary screen draws it:** Symphony of the Night's Librarian loads a
+  ready-made 96 x 112 page per list entry (`LoadMonsterLibrarianPreview`, `BIN/MONSTER.BIN`, 15-bit
+  colour), so 146 pictures, bosses and palette swaps included, came from one file with no sprite
+  assembly (gameslate-ps1 SOTN-24). Clear only the black joined to the page's edge, never every
+  black pixel (outlines are black too), and crop to what's left so a 40 px row thumbnail shows
+  the enemy, not its frame.
   A row's `pinId` and `collectedBy` come from the same function the map's pin builder uses
   (gameslate-gamecube's `pin-ids.ts`), and a gated test on the player's files checks each row's
   pin exists with the same condition and every pin of that kind has a row. Where the files can't
@@ -328,7 +347,8 @@ evaluator in the SDK decides "done", "collected" and "available". Rules:
     back with it, so a title that gives a boss away hides itself at levels 1 and 2.
   - The template's pack test asserts `spoilerProblems(catalogue)` is empty: it lists always-drawn
     text naming a gated item, mission, chapter, step, Ref entry or checklist entry. Since sdk
-    0.7.0 it reads mission section headings and section notes (always drawn), a set's and a
+    0.7.0 it reads mission section headings and section notes (drawn under the section's
+    `revealWhen` when it has one, sdk 0.7.6), a set's and a
     layout's title as drawn under its own `revealWhen`, and a chip under its `when`. A chip that
     names a gated thing takes that thing's condition as its `revealWhen` (offered below level 3
     only once it holds), or a `when` equal to it. Keep a
@@ -348,6 +368,17 @@ evaluator in the SDK decides "done", "collected" and "available". Rules:
     `revealWhen`. A counter that fills before the quest starts (Wind Waker's pearls, before the
     Master Sword quest) shows it early: give the quest its real start as `availableWhen`, which
     keeps it out until it holds (SPOILERS-23; gameslate-gamecube `2318b9d`, 2026-12-16).
+  - **A heading that is itself the spoiler gets the section's own reveal.** A Missions section's
+    heading is drawn whatever its quests gate, so a heading naming a late place or twist ("Tower
+    of the Gods") takes `missionSections: [{ section, revealWhen }]` (sdk 0.7.6, SPOILERS-29; the
+    note is optional beside it). Below level 3 the whole section, counts included, stays out
+    until it holds, and `spoilerProblems` reads the heading, note and the section's quest titles
+    as drawn under it. Give the section the condition of the thing its heading names (the gated
+    chapter's), and its quests the same as `availableWhen` where their progress would read them
+    reached early (gameslate-gamecube, 2026-12-17). The held-back heading and its quests' titles
+    become unseen names, so other text naming them hides too and `spoilerProblems` names any
+    always-drawn text that gives them away: gate only a heading that is a specific name ("Tower
+    of the Gods"), never a generic one ("Dungeons") that would hide every text holding the word.
 - **Reference and chips:** tables the game's code defines (cups, points, routes), in your own
   words; chips that ask about the current location.
 - **A guide (sdk >= 0.4.1):** a story game can carry a `walkthrough` (chapters of short steps,
@@ -3169,6 +3200,36 @@ the plugin repos) in the same change as the fix. The next game should not have t
   the core's writer's own rule, never a copy of it). `isValidAssetOutput` checks one output at a
   time and can't see a layer's floorplan: ps1 0.4.3 passed it and built 4 of Symphony of the
   Night's 34 assets, on Linux and Windows alike.
+- **A layer that hides cells can still have a rendered picture.** A `map` image with the layer's
+  id is shown, when the map's switch is on the picture, cut to the shapes of the cells the spoiler
+  level draws whole (MAP-27). A shape with no `data-cell` uncovers nothing (it's drawn as on the
+  line plan), and lines and open polylines cut nothing out, so give every cell a
+  filled or closed shape covering its whole area (Symphony of the Night: each room's rectangle),
+  or its part of the picture never shows. Frame the picture as the layer's floorplan (the same
+  viewBox square), so pins and the player line up; draw a 2D game's tiles at no more than one
+  picture pixel a game pixel, averaged down to a size a phone decodes whole (gameslate-ps1 caps
+  at 3072 px). Read the tiles where the game puts them in video memory (its loader's strip table),
+  not where a file seems to hold them: SotN's colour tables sit among the stage's tile strips,
+  and a save room's walls come from `F_GAME.BIN` (gameslate-ps1, 2026-12-17). Lay a room's
+  layout at its own rect (SotN's `LayerDef.rect`, which the game takes as the room's), for the
+  line plan's walls and the picture alike: a review found the two reading one room differently.
+- **One picture for a layer many places show: give their layers one id.** A layer's picture is
+  `maps/<layer id>.<ext>`, so a whole-castle layer with an id per zone would need a copy of the
+  picture per zone (30 for SotN, 0.7 MB each). Give every place's copy of the shared layer the
+  shared id (layer ids need only be unique within a location), and have the asset that draws the
+  shared floorplan write the picture too. A picture framed as a whole game's map must cut what
+  reaches past that map (SotN's Outer Wall outside, the road up to the entrance), where a single
+  place's picture fails such a room (gameslate-ps1 SOTN-18, 2026-12-17).
+- **People from the stage's own entity layout, not from a guide's screenshot.** A PS1 stage
+  overlay lists each room's entities (`LayoutEntity`: x, y, id, slot, params); the id is the
+  `EntityUpdates` table index plus one, and sotn-decomp's `e_init.c` comments count from 0 in
+  some stages and from 1 in others, so compute the index, don't read the comment. A header
+  without a layout pointer (SotN's Castle Center) has its table where the build's splat config
+  names it; a boss overlay's room header gives a scene's room. Expect the count the game has,
+  inside the zone's rooms, and fail the asset otherwise: a params filter left out found the
+  Ferryman twice as often. Name a person once the game's own met flag is set (gameslate-ps1
+  SOTN-19, 2026-12-17). Names over a whole map are `poi` pins with the area as `area`, so they
+  wait for the area like its pins (as Wind Waker's sea sectors).
 - **Tell an actor's kind by what its own files do, not by its name.** Five ship names share
   `daObj_Ikada_c`, which picks its collision by a params field; the submarines are the kind whose
   collision on the disc carries the exit the decomp sends into the submarine stage

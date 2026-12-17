@@ -234,6 +234,31 @@ describe("SOTN-23: Ref's Enemies, the game's own Enemy List", () => {
         expect(enemyListKey(0)).toBe('enemy-list-001');
     });
 
+    it("SOTN-24: names each entry's own picture, and a name's card the first entry's of that name", () => {
+        const defs = readSotnEnemyDefs(
+            handDra([
+                { id: 10, name: 'Merman', hp: 10 },
+                { id: 11, name: 'Merman', hp: 20 },
+                { id: 12, name: 'Bat', hp: 1 },
+                /* a boss's part: in the table, in no list entry */
+                { id: 13, name: 'Claw', hp: 5 },
+            ]),
+        );
+        const notes = sotnActorNotes(defs, [12, 11, 10, ...listOf(12).slice(3)]);
+        expect(ActorNotesFileSchema.safeParse(notes).success).toBe(true);
+        expect([0, 1, 2].map(i => notes.actors[enemyListKey(i)]?.picture)).toEqual([
+            enemyListKey(0),
+            enemyListKey(1),
+            enemyListKey(2),
+        ]);
+        /* the Mermen's rows disagree on HP: the name's card leaves it out, and takes the first's picture */
+        expect(notes.actors.merman?.hp).toBeUndefined();
+        expect(notes.actors.merman?.picture).toBe(enemyListKey(1));
+        expect(notes.actors.bat?.picture).toBe(enemyListKey(0));
+        expect(notes.actors.claw?.hp).toBe(5);
+        expect(notes.actors.claw?.picture).toBeUndefined();
+    });
+
     it("throws on a list entry naming an enemy the table has no name for, an empty slot among them", () => {
         const defs = readSotnEnemyDefs(handDra([{ id: 10, name: 'Bat' }]));
         expect(() => sotnActorNotes(defs, [99, ...listOf(10).slice(1)])).toThrow(/entry 0 names enemy 99/);

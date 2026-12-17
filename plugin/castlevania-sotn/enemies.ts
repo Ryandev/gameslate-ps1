@@ -218,6 +218,8 @@ function enemyListActors(
         actors[enemyListKey(index)] = {
             name: def.name,
             seenWhen: enemyListEntered(index),
+            /* the page the list draws of this entry (`pictures.ts`, SOTN-24) */
+            picture: enemyListKey(index),
             ...def.facts,
         };
     });
@@ -240,12 +242,34 @@ export function sotnActorNotes(
         if (key.length === 0) throw new RangeError(`g_EnemyDefs[${def.id}] "${def.name}" has no key`);
         byKey.set(key, [...(byKey.get(key) ?? []), def.facts]);
     }
+    const pictures = listPicturesByKey(defs, list);
     const actors: Record<string, ActorFacts> = {};
     for (const [key, rows] of byKey) {
-        const agreed = factsAllAgree(rows);
+        const picture = pictures.get(key);
+        const agreed = { ...factsAllAgree(rows), ...(picture ? { picture } : {}) };
         if (Object.keys(agreed).length > 0) actors[key] = agreed;
     }
     return { actors: { ...enemyListActors(defs, list), ...actors } };
+}
+
+/*
+ * A live dot's card shows the picture of the first list entry of its name (SOTN-24): entries of
+ * one name are one enemy drawn alike or a palette swap, and a name no entry has (a boss's part)
+ * has none.
+ */
+function listPicturesByKey(
+    defs: readonly SotnEnemyDef[],
+    list: readonly number[],
+): Map<string, string> {
+    const byId = new Map(defs.map(d => [d.id, d]));
+    const pictures = new Map<string, string>();
+    list.forEach((enemyId, index) => {
+        const def = byId.get(enemyId);
+        if (!def) return;
+        const key = actorLabelToSlug(def.name);
+        if (!pictures.has(key)) pictures.set(key, enemyListKey(index));
+    });
+    return pictures;
 }
 
 function factsAllAgree(rows: readonly ActorFacts[]): ActorFacts {

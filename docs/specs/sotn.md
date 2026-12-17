@@ -118,6 +118,14 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   `g_CastleFlags[ENEMY_LIST_190 ..]` (`st/lib/e_shop.c`), streamed from the castle flags already
   read (QUEST-10). Built from the player's disc, never committed. _(the maintainer, 2026-12-17:
   "can we add an enemies section under Ref?")_
+- **SOTN-24** Each Enemies entry (SOTN-23) has the picture the game's own Enemy List draws of it
+  (QUEST-11): the 96 x 112 page of 15-bit colour `LoadMonsterLibrarianPreview(i)` loads from
+  `BIN/MONSTER.BIN` (`dra/66590.c`, `dra/cd.c`: 11 sectors an entry), its black surround (the black
+  joined to the page's edge) clear and cut away, the black inside the enemy kept. A live enemy's
+  card shows the picture of the first entry of its name; a name no entry has (a boss's part) has
+  none. An entry the list keeps back below spoiler level 3 shows no picture. All 146 are drawn, or
+  the asset fails. Built from the player's disc, never committed. _(the maintainer, 2026-12-17,
+  testing the Enemy List live: "we could of had rendered images for the enemy list?")_
 - **SOTN-25** Every Life Max-Up, Heart Max-Up and item lying in a room that the game keeps a bit
   for (`g_CastleFlags[0x100 .. 0x15F]`: a stage's `HEART_DROP_CASTLE_FLAG` plus the pickup's
   index, `st/e_collect.h`) is a pin on its zone's Local map, where its stage's layout places it or
