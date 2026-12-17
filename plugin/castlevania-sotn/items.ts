@@ -39,7 +39,7 @@ export const SOTN_RELICS: readonly SotnRelicSpec[] = [
         group: 'movement',
         locationId: 'long-library',
         summary: 'Transforms Alucard into a bat (R1) so he can fly freely across vertical shafts and chasms.',
-        where: 'Long Library, behind the mist-grate barrier in the lower western archives.',
+        where: 'Long Library: past the Lesser Demon, behind a grate only Mist passes.',
         needs: ['relic_form_of_mist'],
     },
     {
@@ -53,7 +53,7 @@ export const SOTN_RELICS: readonly SotnRelicSpec[] = [
         group: 'movement',
         locationId: 'clock-tower',
         summary: 'Lets Alucard breathe fireballs while flying in Bat form.',
-        where: 'Clock Tower, high in the upper-right alcove of the large gear hall.',
+        where: 'Clock Tower: fly up at the top right of the open-air hall before the tower, into a hidden room.',
         needs: ['relic_soul_of_bat'],
     },
     {
@@ -67,7 +67,7 @@ export const SOTN_RELICS: readonly SotnRelicSpec[] = [
         group: 'movement',
         locationId: 'olroxs-quarters',
         summary: 'Emits sonar pulses in Bat form, illuminating pitch-black rooms like the Catacombs spike hall.',
-        where: "Olrox's Quarters, directly beyond Olrox's boss chamber.",
+        where: "Olrox's Quarters: in the last room on the left past Olrox’s arena.",
         needs: ['relic_soul_of_bat'],
     },
     {
@@ -81,7 +81,7 @@ export const SOTN_RELICS: readonly SotnRelicSpec[] = [
         group: 'movement',
         locationId: 'reverse-caverns',
         summary: 'Turns Bat sonar waves into damaging shockwaves.',
-        where: 'Reverse Caverns, at the far western chamber beyond the inverted waterfall.',
+        where: 'Reverse Caverns: smash the ceiling in the second Doppleganger’s room, east side, climb, then go left through three rooms to a closed cave.',
     },
     {
         relicIndex: 4,
@@ -94,7 +94,7 @@ export const SOTN_RELICS: readonly SotnRelicSpec[] = [
         group: 'movement',
         locationId: 'outer-wall',
         summary: 'Transforms Alucard into a swift wolf (R2) for high-speed dashes and long running jumps.',
-        where: 'Outer Wall, atop the eastern elevator shaft.',
+        where: 'Outer Wall: in the elevator past the Doppleganger’s room, once the lever above the long stair has started it.',
     },
     {
         relicIndex: 5,
@@ -107,7 +107,7 @@ export const SOTN_RELICS: readonly SotnRelicSpec[] = [
         group: 'movement',
         locationId: 'castle-entrance',
         summary: 'Grants an unstoppable high-speed sprint in Wolf form that damages enemies on contact.',
-        where: 'Castle Entrance, perched on the high ceiling ledge right above the castle drawbridge.',
+        where: 'Castle Entrance: in the small turret above the drawbridge, high out of reach on foot.',
         needs: ['relic_soul_of_bat'],
     },
     {
@@ -121,7 +121,7 @@ export const SOTN_RELICS: readonly SotnRelicSpec[] = [
         group: 'movement',
         locationId: 'alchemy-laboratory',
         summary: 'Allows Wolf form to swim cleanly across water and execute the Wolf Charge spell.',
-        where: 'Alchemy Laboratory, in a lower western side chamber.',
+        where: 'Alchemy Laboratory: fly up through the opening in the upper-left corner of the hall by the lower save room; smash the glowing orb on the apparatus.',
     },
     {
         relicIndex: 7,
@@ -134,7 +134,7 @@ export const SOTN_RELICS: readonly SotnRelicSpec[] = [
         group: 'movement',
         locationId: 'colosseum',
         summary: 'Briefly turns Alucard into intangible mist (L1 + R1) to pass through iron grates and enemy attacks.',
-        where: 'Colosseum, behind the arena after defeating Minotaur and Werewolf.',
+        where: 'Colosseum: past the Minotaur and Werewolf, on the ledge across the gap; the edge switch opens an elevator up to it.',
     },
     {
         relicIndex: 8,
@@ -147,7 +147,7 @@ export const SOTN_RELICS: readonly SotnRelicSpec[] = [
         group: 'movement',
         locationId: 'castle-keep',
         summary: 'Extends Mist form into continuous flight for as long as MP holds out.',
-        where: 'Castle Keep, high in the open exterior tower beneath the keep roof.',
+        where: 'Castle Keep: in the ruined stair hall below the throne room, at the far left of a ledge under the broken stairs.',
         needs: ['relic_soul_of_bat'],
     },
     {
@@ -161,7 +161,7 @@ export const SOTN_RELICS: readonly SotnRelicSpec[] = [
         group: 'movement',
         locationId: 'floating-catacombs',
         summary: 'Turns Alucard’s Mist form into poisonous acid gas that damages every enemy inside it.',
-        where: 'Floating Catacombs, beyond Galamoth’s chamber at the top of the Inverted Castle.',
+        where: 'Floating Catacombs: two rooms right of Galamoth’s arena, then down and left, beside a ruby item.',
     },
     {
         relicIndex: 10,
@@ -174,7 +174,7 @@ export const SOTN_RELICS: readonly SotnRelicSpec[] = [
         group: 'ability',
         locationId: 'castle-entrance',
         summary: 'Materializes hearts, gold, and sub-weapons inside candles and torches across the castle.',
-        where: 'Castle Entrance, at the base of the central vertical hall before entering Alchemy Laboratory.',
+        where: 'Castle Entrance: at the top of the great hall with five doorways, above its save room.',
     },
     {
         relicIndex: 11,
@@ -187,7 +187,7 @@ export const SOTN_RELICS: readonly SotnRelicSpec[] = [
         group: 'ability',
         locationId: 'marble-gallery',
         summary: 'Displays floating damage numbers whenever an attack strikes an enemy.',
-        where: 'Marble Gallery, down the lower stairwell below the main corridor.',
+        where: 'Marble Gallery: in the secluded corner at the far left of the lower route, guarded by two Marionettes.',
     },
     {
         relicIndex: 12,
@@ -200,7 +200,7 @@ export const SOTN_RELICS: readonly SotnRelicSpec[] = [
         group: 'movement',
         locationId: 'marble-gallery',
         summary: 'Unlocks the super-jump input (Down, Up + Jump) to launch straight up tall shafts.',
-        where: 'Marble Gallery, in the high vault above the central clock chamber.',
+        where: 'Marble Gallery: fly up from the centre of the Clock Room; in the wide room above, on the right.',
         needs: ['relic_soul_of_bat'],
     },
     {
@@ -214,7 +214,7 @@ export const SOTN_RELICS: readonly SotnRelicSpec[] = [
         group: 'movement',
         locationId: 'castle-keep',
         summary: 'Grants a mid-air double jump, opening high ledges throughout the early castle.',
-        where: 'Castle Keep, inside the lower keep tower reachable via Royal Chapel.',
+        where: 'Castle Keep: at the far left of the ruined courtyard past the elevators, among the Flea Riders.',
         needs: ['relic_jewel_of_open'],
     },
     {
@@ -228,7 +228,7 @@ export const SOTN_RELICS: readonly SotnRelicSpec[] = [
         group: 'ability',
         locationId: 'underground-caverns',
         summary: 'Prevents running water from damaging Alucard, letting you explore flooded caverns freely.',
-        where: 'Underground Caverns, past the Ferryman’s eastern boat ride.',
+        where: 'Underground Caverns: in the far-right cavern at the end of the eastern ferry ride.',
         needs: ['relic_merman_statue'],
     },
     {
@@ -241,8 +241,8 @@ export const SOTN_RELICS: readonly SotnRelicSpec[] = [
         draPaletteIndex: 271,
         group: 'ability',
         locationId: 'long-library',
-        summary: 'Reveals enemy names across the top of the screen whenever you strike them.',
-        where: 'Long Library, on the upper-right bookshelf balcony.',
+        summary: 'Shows an enemy’s name along the screen’s upper edge whenever you strike it.',
+        where: 'Long Library: at the dead end of the upward branch past the first fork.',
     },
     {
         relicIndex: 16,
@@ -255,7 +255,7 @@ export const SOTN_RELICS: readonly SotnRelicSpec[] = [
         group: 'ability',
         locationId: 'long-library',
         summary: 'Unseals every glowing blue magic door in the castle, opening the route to Royal Chapel and Underground Caverns.',
-        where: 'Long Library, purchased from the Master Librarian’s shop.',
+        where: 'Long Library: sold for 500 gold in the Master Librarian’s room.',
     },
     {
         relicIndex: 17,
@@ -268,7 +268,7 @@ export const SOTN_RELICS: readonly SotnRelicSpec[] = [
         group: 'ability',
         locationId: 'underground-caverns',
         summary: 'Summons the Ferryman at underground docks so he rows you across to the Holy Symbol.',
-        where: 'Underground Caverns, at the western dock beyond Scylla.',
+        where: 'Underground Caverns: in the far-left area at the end of the western ferry ride.',
     },
     {
         relicIndex: 18,
@@ -281,7 +281,7 @@ export const SOTN_RELICS: readonly SotnRelicSpec[] = [
         group: 'familiar',
         locationId: 'alchemy-laboratory',
         summary: 'Summons the Bat Familiar, which swoops at nearby foes and flocks around you while in Bat form.',
-        where: 'Alchemy Laboratory, high ledge past Slogra and Gaibon.',
+        where: 'Alchemy Laboratory: in the side room at the top right of Slogra and Gaibon’s arena; smash the orb on the table.',
         needsText: 'Leap Stone or Bat',
     },
     {
@@ -295,7 +295,7 @@ export const SOTN_RELICS: readonly SotnRelicSpec[] = [
         group: 'familiar',
         locationId: 'castle-keep',
         summary: 'Summons the Ghost Familiar, which latches onto enemies and drains HP back to Alucard.',
-        where: 'Castle Keep, tucked into an upper-right alcove near the broken parapet.',
+        where: 'Castle Keep: in the room at the top right of the ruined stair hall, in its lower-right corner.',
         needs: ['relic_soul_of_bat'],
     },
     {
@@ -309,7 +309,7 @@ export const SOTN_RELICS: readonly SotnRelicSpec[] = [
         group: 'familiar',
         locationId: 'long-library',
         summary: 'Summons the Faerie Familiar, who automatically uses restorative potions/hammers and points out breakable walls.',
-        where: 'Long Library, upper bookcase jump.',
+        where: 'Long Library: in the room off the platform at the top left, right of the save room.',
         needsText: 'Leap Stone or Gravity Boots',
     },
     {
@@ -323,7 +323,7 @@ export const SOTN_RELICS: readonly SotnRelicSpec[] = [
         group: 'familiar',
         locationId: 'abandoned-mine',
         summary: 'Summons the Demon Familiar, who fights with elemental spears and presses hidden floor switches.',
-        where: 'Abandoned Mine, halfway down the main shaft below Cerberus.',
+        where: 'Abandoned Mine: in the deepest tunnel below Cerberus, at its far left.',
     },
     {
         relicIndex: 22,
@@ -336,7 +336,7 @@ export const SOTN_RELICS: readonly SotnRelicSpec[] = [
         group: 'familiar',
         locationId: 'olroxs-quarters',
         summary: 'Summons the Sword Familiar, unlocking the Sword Brothers spell and eventually becoming an equippable blade as the Familiar levels up.',
-        where: "Olrox's Quarters, hidden behind a breakable ceiling in the central hallway.",
+        where: "Olrox's Quarters: in a room above the zombie hallway, behind an unmarked stretch of ceiling.",
     },
     {
         relicIndex: 23,
@@ -375,7 +375,7 @@ export const SOTN_RELICS: readonly SotnRelicSpec[] = [
         group: 'vlad',
         locationId: 'anti-chapel',
         summary: 'One of the five Relics of Vlad needed to unseal Reverse Castle Center; also grants Curse immunity.',
-        where: 'Anti-Chapel, awarded after defeating Medusa.',
+        where: 'Anti-Chapel: dropped by Medusa in the room past the long corridor.',
     },
     {
         relicIndex: 26,
@@ -388,7 +388,7 @@ export const SOTN_RELICS: readonly SotnRelicSpec[] = [
         group: 'vlad',
         locationId: 'reverse-outer-wall',
         summary: 'One of the five Relics of Vlad needed to unseal Reverse Castle Center; boosts STR while held.',
-        where: 'Reverse Outer Wall, awarded after defeating The Creature.',
+        where: 'Reverse Outer Wall: dropped by the Creature, in the arena below and left of the save-point room.',
     },
     {
         relicIndex: 27,
@@ -401,7 +401,7 @@ export const SOTN_RELICS: readonly SotnRelicSpec[] = [
         group: 'vlad',
         locationId: 'death-wings-lair',
         summary: 'One of the five Relics of Vlad needed to unseal Reverse Castle Center; boosts CON while held.',
-        where: "Death Wing's Lair, awarded after defeating Akmodan II.",
+        where: "Death Wing's Lair: dropped by Akmodan II beyond the yellow door.",
     },
     {
         relicIndex: 28,
@@ -414,7 +414,7 @@ export const SOTN_RELICS: readonly SotnRelicSpec[] = [
         group: 'vlad',
         locationId: 'reverse-clock-tower',
         summary: 'One of the five Relics of Vlad needed to unseal Reverse Castle Center; boosts INT while held.',
-        where: 'Reverse Clock Tower, dropped immediately upon defeating Darkwing Bat on the bridge.',
+        where: 'Reverse Clock Tower: dropped by Darkwing Bat at the bottom right of the tower.',
     },
     {
         relicIndex: 29,
@@ -427,7 +427,7 @@ export const SOTN_RELICS: readonly SotnRelicSpec[] = [
         group: 'vlad',
         locationId: 'cave',
         summary: 'One of the five Relics of Vlad needed to unseal Reverse Castle Center; boosts LCK while held.',
-        where: 'Cave, awarded after defeating Death.',
+        where: 'Cave: dropped by Death, past the wolf’s maw at the top of the shaft.',
     },
 ];
 
@@ -542,7 +542,7 @@ export const SOTN_KEY_GEAR: readonly SotnKeyGearSpec[] = [
         draIconIndex: 239,
         draPaletteIndex: 239,
         summary: 'Carries half of a clock-chamber clue; wear together with the Silver Ring beneath Marble Gallery’s central pendulum.',
-        where: 'Underground Caverns, awarded after defeating Succubus inside the Nightmare dream portal.',
+        where: 'Underground Caverns: on the floor of the Nightmare room, the coffin room right of the urn rooms, after the Succubus.',
     },
     {
         id: 'gear_silver_ring',
@@ -555,7 +555,7 @@ export const SOTN_KEY_GEAR: readonly SotnKeyGearSpec[] = [
         draIconIndex: 238,
         draPaletteIndex: 238,
         summary: 'Completes the Gold Ring’s clock-chamber clue; wear both rings together in Marble Gallery’s clock room to open Castle Center.',
-        where: 'Royal Chapel, beyond the dark spike corridor at the top-left of the bell towers.',
+        where: 'Royal Chapel: in the room beyond the spike corridor under the rafters of the first bell tower.',
         /* SOTN-09: the disc's Royal Chapel layout (`ST/DAI/DAI.BIN`) puts the ring (`PrizeDrops[2]`)
          * in the room west of a one-cell corridor with spikes at both ends and a mist door
          * (`EntityMistDoor`) between them */
@@ -572,7 +572,7 @@ export const SOTN_KEY_GEAR: readonly SotnKeyGearSpec[] = [
         draIconIndex: 167,
         draPaletteIndex: 167,
         summary: 'Lets you see what others can’t. Wear them where it matters.',
-        where: 'Castle Center, below the Marble Gallery clock chamber, from Maria.',
+        where: 'Castle Center: given by Maria in the room below the clock room of the Marble Gallery.',
         needs: ['gear_gold_ring', 'gear_silver_ring'],
     },
     {
@@ -586,7 +586,7 @@ export const SOTN_KEY_GEAR: readonly SotnKeyGearSpec[] = [
         draIconIndex: 198,
         draPaletteIndex: 198,
         summary: 'Heavy armor that shatters floor and ceiling spikes on contact, opening the Royal Chapel spike hall to the Silver Ring.',
-        where: 'Catacombs, at the far eastern end beyond the pitch-black spike maze.',
+        where: 'Catacombs: past the pitch-black spike room, in a small room further down and to the left.',
         needs: ['relic_echo_of_bat'],
     },
     {
@@ -614,7 +614,7 @@ export const SOTN_KEY_GEAR: readonly SotnKeyGearSpec[] = [
         draIconIndex: 4,
         draPaletteIndex: 4,
         summary: 'Blocks every elemental affinity and unleashes an invulnerable contact-damage aura when invoked with the Shield Rod.',
-        where: 'Reverse Caverns, at the far underwater western alcove.',
+        where: 'Reverse Caverns.',
     },
     {
         id: 'gear_alucard_mail',
@@ -641,7 +641,7 @@ export const SOTN_KEY_GEAR: readonly SotnKeyGearSpec[] = [
         draIconIndex: 178,
         draPaletteIndex: 178,
         summary: 'Intimidating dragon-crested helm that halves enemy physical DEFENSE on every strike.',
-        where: 'Reverse Clock Tower, tucked past the western gear hall.',
+        where: 'Reverse Clock Tower: in the room at the far left, off the bottom path from the tower’s entrance.',
     },
     {
         id: 'gear_twilight_cloak',
@@ -654,7 +654,7 @@ export const SOTN_KEY_GEAR: readonly SotnKeyGearSpec[] = [
         draIconIndex: 223,
         draPaletteIndex: 223,
         summary: 'Alucard’s jet-black heirloom cloak, one of the gear Death took from him at the entrance.',
-        where: 'Anti-Chapel, high in the inverted bell tower.',
+        where: 'Anti-Chapel: at the end of the spiked room where the Silver Ring lay in the first castle; cross it in the Spike Breaker.',
     },
     {
         id: 'gear_shield_rod',
@@ -667,7 +667,7 @@ export const SOTN_KEY_GEAR: readonly SotnKeyGearSpec[] = [
         draIconIndex: 5,
         draPaletteIndex: 5,
         summary: 'Press Left-Hand + Right-Hand together while holding any shield to invoke that shield’s hidden spell.',
-        where: 'Colosseum, in the lower western armory corridor.',
+        where: 'Colosseum: in the lowest room on the left side of the map.',
     },
 ];
 

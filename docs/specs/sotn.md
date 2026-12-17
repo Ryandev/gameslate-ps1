@@ -144,3 +144,21 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   `g_Status` read already made, as the game holds them. A familiar shows once its card is held,
   as the game's screen lists only those. The Japanese build's two (rows 5 and 6) have no card in
   the US build and aren't shown. _(the lead's brief, 2026-12-17)_
+- **SOTN-30** The walkthrough covers both castles as chapters of short steps, written for a player
+  chasing every relic: each step is crossed off by the game's own record the decoder writes (a
+  relic or ring held, a time-attack clear, a castle flag), every relic either castle holds has a
+  step, the first castle's optional finds are a chapter after the rings so the next step never
+  points at one first, the second castle's chapters wait for it, and a first-castle chapter is
+  titled by places, never a boss. _(the maintainer, 2026-12-17: "do the guide pass for SotN
+  too", to match The Wind Waker's guide)_
+- **SOTN-31** Every relic's and key gear's Where line starts with its zone's name and names one
+  place, with no hedge, checked against two guides and, where the disc places it, the relic orb
+  in the zone's own layout. _(the same)_
+- **SOTN-32** Ref has what opens what, relic by relic in the order the castle asks for them; what
+  the second castle asks and gives (kept back until it opens); the endings and what decides them,
+  the map figure for Maria's ending taken from the game's own room count (sotn-decomp
+  `boss/rbo6/e_conclude_fight.c`: more than 1,846 rooms, which the map shows as 196.0%); and the
+  Master Librarian. _(the same)_
+- **SOTN-33** Each story chapter has a chip, offered in its zones while the chapter is open, not in
+  Richter's game, and a second-castle chapter's chip waits for the second castle (SPOILERS-26).
+  _(the same; per chapter as The Wind Waker's are, the lead's brief)_

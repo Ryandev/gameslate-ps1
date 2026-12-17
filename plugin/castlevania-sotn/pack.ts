@@ -44,6 +44,10 @@ import {
     SOTN_ROOMS_SET,
 } from './story.js';
 import { bossClearTimes, buildSotnStatusStrip, describeSotnState } from './views.js';
+import { chapterChips } from './guide/chips.js';
+import { RICHTER_PLAYED } from './guide/conditions.js';
+import { guideReference } from './guide/reference.js';
+import { walkthrough } from './guide/walkthrough.js';
 
 const OBTAINABLE_RELICS = SOTN_RELICS.filter(r => r.group !== 'extra');
 const MOVEMENT_AND_ABILITY_RELICS = OBTAINABLE_RELICS.filter(
@@ -102,214 +106,6 @@ const itemGuide: ReferenceEntry[] = [
         }),
     ),
 ];
-
-const WALKTHROUGH: Walkthrough = {
-    chapters: [
-        {
-            id: 'prologue_and_entrance',
-            title: 'Prologue & Castle Entrance',
-            locationId: 'castle-entrance',
-            steps: [
-                {
-                    id: 'beat_prologue_dracula',
-                    title: 'Defeat Dracula as Richter in the prologue',
-                    text: 'Whip the throne-room pillars for Holy Water or Cross, dodge Dracula’s fireballs, and strike his head until his demon form falls.',
-                    done: { flag: 'ta_0' },
-                    locationId: 'prologue-bloodlines',
-                },
-                {
-                    id: 'collect_cube_of_zoe',
-                    title: 'Claim Cube of Zoe before Alchemy Laboratory',
-                    text: 'After Death strips Alucard’s heirloom gear in Castle Entrance, climb to the base of the central shaft and touch the Relic orb so candles drop hearts and sub-weapons.',
-                    done: { has: 'relic_cube_of_zoe' },
-                    pinId: 'pin_relic_cube_of_zoe',
-                    locationId: 'castle-entrance',
-                },
-                {
-                    id: 'beat_slogra_gaibon',
-                    title: 'Defeat Slogra & Gaibon in Alchemy Laboratory',
-                    text: 'Press up through the laboratory vats and defeat Death’s twin lieutenants to reach Marble Gallery.',
-                    done: { flag: 'ta_6' },
-                    locationId: 'alchemy-laboratory',
-                },
-            ],
-        },
-        {
-            id: 'outer_wall_and_library',
-            title: 'Marble Gallery, Outer Wall & Long Library',
-            locationId: 'long-library',
-            steps: [
-                {
-                    id: 'meet_maria_clock',
-                    title: 'Speak with Maria in the Central Clock Chamber',
-                    text: 'Cross the long Marble Gallery corridor to the giant pendulum clock to meet Maria Renard, then continue east to the Outer Wall.',
-                    done: { flag: 'ta_26' },
-                    locationId: 'marble-gallery',
-                },
-                {
-                    id: 'claim_soul_of_wolf',
-                    title: 'Defeat Doppleganger10 & take Soul of Wolf',
-                    text: 'Defeat your shadow double on the Outer Wall, activate the elevator switch, and ride or climb to the top cage for Soul of Wolf.',
-                    done: { has: 'relic_soul_of_wolf' },
-                    pinId: 'pin_relic_soul_of_wolf',
-                    locationId: 'outer-wall',
-                },
-                {
-                    id: 'buy_jewel_of_open',
-                    title: 'Buy Jewel of Open from the Master Librarian',
-                    text: 'Enter Long Library from the upper Outer Wall and buy Jewel of Open from the Master Librarian so glowing blue doors across the castle unseal.',
-                    done: { has: 'relic_jewel_of_open' },
-                    locationId: 'long-library',
-                },
-            ],
-        },
-        {
-            id: 'mist_and_bat',
-            title: 'Double Jump, Form of Mist & Soul of Bat',
-            locationId: 'colosseum',
-            steps: [
-                {
-                    id: 'claim_leap_stone',
-                    title: 'Climb Royal Chapel to Castle Keep for Leap Stone',
-                    text: 'Unseal the blue door in Alchemy Laboratory to enter Royal Chapel, defeat Hippogryph, and grab Leap Stone inside the lower Keep tower for double-jump.',
-                    done: { has: 'relic_leap_stone' },
-                    needs: ['relic_jewel_of_open'],
-                    pinId: 'pin_relic_leap_stone',
-                    locationId: 'castle-keep',
-                },
-                {
-                    id: 'claim_form_of_mist',
-                    title: 'Take Form of Mist from the Colosseum',
-                    text: 'Enter Colosseum via Olrox’s Quarters or Royal Chapel, defeat Minotaur and Werewolf, and collect Form of Mist behind the arena.',
-                    done: { has: 'relic_form_of_mist' },
-                    pinId: 'pin_relic_form_of_mist',
-                    locationId: 'colosseum',
-                },
-                {
-                    id: 'claim_soul_of_bat',
-                    title: 'Pass the Library Mist Grate for Soul of Bat',
-                    text: 'Return to Long Library, drift through the iron grate in Mist form, and take Soul of Bat to unlock full flight across the castle.',
-                    done: { has: 'relic_soul_of_bat' },
-                    needs: ['relic_form_of_mist'],
-                    pinId: 'pin_relic_soul_of_bat',
-                    locationId: 'long-library',
-                },
-            ],
-        },
-        {
-            id: 'two_rings_and_holy_glasses',
-            title: 'The two rings',
-            locationId: 'marble-gallery',
-            steps: [
-                {
-                    id: 'claim_echo_of_bat',
-                    title: "Defeat Olrox for Echo of Bat",
-                    text: "Fly into the upper halls of Olrox's Quarters, defeat Olrox, and claim Echo of Bat so sonar lights up pitch-black rooms.",
-                    done: { has: 'relic_echo_of_bat' },
-                    needs: ['relic_soul_of_bat'],
-                    pinId: 'pin_relic_echo_of_bat',
-                    locationId: 'olroxs-quarters',
-                },
-                {
-                    id: 'claim_gold_ring',
-                    title: 'Win the Gold Ring',
-                    text: 'Enter Underground Caverns, find the rosy save portal into Nightmare, and defeat Succubus for the Gold Ring.',
-                    done: { any: [{ has: 'gear_gold_ring' }, { flag: 'ta_9' }] },
-                    locationId: 'underground-caverns',
-                },
-                {
-                    id: 'claim_spike_breaker',
-                    title: 'Recover Spike Breaker in Catacombs',
-                    text: 'Descend through Abandoned Mine into Catacombs and use Echo of Bat across the dark eastern spike corridor to reach Spike Breaker armor.',
-                    done: { has: 'gear_spike_breaker' },
-                    needs: ['relic_soul_of_bat', 'relic_echo_of_bat'],
-                    locationId: 'catacombs',
-                },
-                {
-                    id: 'claim_silver_ring',
-                    title: 'Cross Royal Chapel’s Spike Corridor for Silver Ring',
-                    text: 'Wear Spike Breaker and take Form of Mist to the top-left of Royal Chapel: walk the spike hallway, pass its door as mist, and claim the Silver Ring.',
-                    done: { has: 'gear_silver_ring' },
-                    needs: ['gear_spike_breaker', 'relic_form_of_mist'],
-                    locationId: 'royal-chapel',
-                },
-                {
-                    id: 'claim_holy_glasses',
-                    title: 'Wear Both Rings in the Clock Chamber for Holy Glasses',
-                    text: 'Equip Gold Ring and Silver Ring together in Marble Gallery’s central clock room to open the floor into Castle Center, where Maria hands you Holy Glasses.',
-                    done: { any: [{ has: 'gear_holy_glasses' }, { flag: 'ta_24' }] },
-                    needs: ['gear_gold_ring', 'gear_silver_ring'],
-                    locationId: 'center-cube',
-                },
-                {
-                    id: 'free_richter_belmont',
-                    title: 'The Keep’s throne room',
-                    text: 'Equip Holy Glasses before entering Castle Keep’s throne room, then strike the floating green orb above Richter Belmont to break Shaft’s spell and unveil the Inverted Castle.',
-                    done: { flag: 'ta_14' },
-                    needs: ['gear_holy_glasses'],
-                    locationId: 'castle-keep',
-                },
-            ],
-        },
-        {
-            id: 'inverted_castle_and_vlad',
-            revealWhen: SECOND_CASTLE_OPEN,
-            title: 'Beyond the throne room',
-            locationId: 'reverse-center',
-            steps: [
-                {
-                    id: 'collect_ring_of_vlad',
-                    title: 'Defeat Darkwing Bat',
-                    text: 'Cross Reverse Clock Tower and defeat Darkwing Bat for Ring of Vlad.',
-                    done: { has: 'relic_ring_of_vlad' },
-                    locationId: 'reverse-clock-tower',
-                },
-                {
-                    id: 'collect_heart_of_vlad',
-                    title: 'Defeat Medusa',
-                    text: 'Descend Anti-Chapel and slay Medusa to recover Heart of Vlad.',
-                    done: { has: 'relic_heart_of_vlad' },
-                    locationId: 'anti-chapel',
-                },
-                {
-                    id: 'collect_tooth_of_vlad',
-                    title: 'Defeat The Creature',
-                    text: 'Enter Reverse Outer Wall’s boss chamber and defeat The Creature for Tooth of Vlad.',
-                    done: { has: 'relic_tooth_of_vlad' },
-                    locationId: 'reverse-outer-wall',
-                },
-                {
-                    id: 'collect_rib_of_vlad',
-                    title: 'Defeat Akmodan II',
-                    text: "Explore Death Wing's Lair and defeat Akmodan II for Rib of Vlad.",
-                    done: { has: 'relic_rib_of_vlad' },
-                    locationId: 'death-wings-lair',
-                },
-                {
-                    id: 'collect_eye_of_vlad',
-                    title: 'Defeat Death',
-                    text: 'Climb Cave and defeat Death to secure Eye of Vlad, completing all five Relics.',
-                    done: { has: 'relic_eye_of_vlad' },
-                    locationId: 'cave',
-                },
-                {
-                    id: 'defeat_shaft_and_dracula',
-                    title: 'The last chamber',
-                    text: 'Bring all five Relics of Vlad to the central clock chamber of Black Marble Gallery to unseal Reverse Castle Center and defeat Shaft and Dracula.',
-                    done: { flag: 'ta_28' },
-                    needs: [
-                        'relic_heart_of_vlad',
-                        'relic_tooth_of_vlad',
-                        'relic_rib_of_vlad',
-                        'relic_ring_of_vlad',
-                        'relic_eye_of_vlad',
-                    ],
-                    locationId: 'reverse-center',
-                },
-            ],
-        },
-    ],
-};
 
 const collectibles: CollectibleSet[] = [
     {
@@ -397,8 +193,6 @@ export const BAD_ENDING_RISK: Condition = {
     ],
 };
 
-/** Richter's own moves: once he's played, or the game is beaten and his mode is open (SOTN-02). */
-const RICHTER_PLAYED: Condition = { any: [{ flag: 'isRichter' }, { flag: 'ta_28' }] };
 
 
 /* a step names the boss or the find of its place, so it waits for the place as its quest does */
@@ -649,7 +443,7 @@ const catalogue: Catalogue = {
     ],
     collectibles,
     itemGuide,
-    walkthrough: withStepReveals(WALKTHROUGH),
+    walkthrough: withStepReveals(walkthrough),
     reference: [
         {
             id: 'spells_commands',
@@ -667,47 +461,7 @@ const catalogue: Catalogue = {
                 done: { flag: sp.flagId },
             })),
         },
-        {
-            id: 'movement_gates',
-            title: 'Gates',
-            defaultOpen: false,
-            entries: [
-                {
-                    id: 'gate_blue_doors',
-                    title: 'Glowing Blue Magic Doors',
-                    summary: 'Purchase Jewel of Open from the Master Librarian’s shop in Long Library.',
-                    done: { has: 'relic_jewel_of_open' },
-                },
-                {
-                    id: 'gate_iron_grates',
-                    title: 'Iron Mist Grates',
-                    summary: 'Win Form of Mist in Colosseum; add Power of Mist from Castle Keep for sustained flight through long grates.',
-                    done: { has: 'relic_form_of_mist' },
-                },
-                {
-                    id: 'gate_vertical_shafts',
-                    title: 'High Ceilings & Vertical Chasms',
-                    summary: 'Leap Stone grants double-jump, Gravity Boots add the ↓, ↑ + Jump super-jump, and Soul of Bat unlocks full flight.',
-                    done: { has: 'relic_soul_of_bat' },
-                },
-                {
-                    id: 'gate_dark_spikes',
-                    title: 'Catacombs & Royal Chapel Spike Corridors',
-                    summary: 'Use Echo of Bat to see in Catacombs’ pitch-black maze for Spike Breaker armor, then wear Spike Breaker through Royal Chapel’s spike hall for Silver Ring.',
-                    done: { has: 'gear_silver_ring' },
-                    needs: ['relic_echo_of_bat', 'gear_spike_breaker'],
-                },
-                {
-                    /* the throne room's secret waits for the glasses (SOTN-02) */
-                    id: 'gate_inverted_castle',
-                    title: 'Holy Glasses in the Keep',
-                    summary: 'Wear the Holy Glasses for the fight in Castle Keep, and strike what they let you see instead of Richter: the castle has more to show you after.',
-                    done: { flag: 'ta_14' },
-                    needs: ['gear_holy_glasses'],
-                    revealWhen: { has: 'gear_holy_glasses' },
-                },
-            ],
-        },
+        ...guideReference,
         {
             id: 'richter_moves',
             title: 'Richter’s Moves',
@@ -772,6 +526,7 @@ const catalogue: Catalogue = {
             prompt: 'I am playing as Richter Belmont in {location} (HP {counter:hp}/{counter:maxHp}, Hearts {counter:hearts}, {counter:bossesDefeated} bosses defeated). Which movement combos or sub-weapon Item Crashes work best here?',
             when: { all: [{ flag: 'isRichter' }, { not: { at: 'menus' } }] },
         },
+        ...chapterChips,
     ],
     pinRules: [],
     pinCategories: [
