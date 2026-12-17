@@ -79,11 +79,16 @@ export const SHOWN: readonly [string, string][] = [
     ...catalogue.items
         .filter(ungated)
         .flatMap(i => [[`item ${i.id}`, i.label] as [string, string], ...(i.source ? [[`item ${i.id}`, i.source] as [string, string]] : [])]),
-    /* a row whose `when` is the second castle opening isn't in the list until it opens (ITEMS-43) */
+    /*
+     * a row whose `when` is the second castle opening isn't in the list until it opens (ITEMS-43);
+     * one also behind a revealWhen stays unnamed where `when` can't be read (the test below)
+     */
     ...(catalogue.collectibles ?? [])
         .filter(ungated)
         .flatMap(set =>
-            prose({ ...set, entries: set.entries?.filter(e => !chipGated(e.when)) }).map(label(`set ${set.id}`)),
+            prose({ ...set, entries: set.entries?.filter(e => !(chipGated(e.when) && e.revealWhen)) }).map(
+                label(`set ${set.id}`),
+            ),
         ),
     ...(catalogue.inventoryLayouts ?? []).filter(ungated).flatMap(l => [
         [`layout ${l.id}`, l.title ?? ''] as [string, string],
@@ -103,6 +108,24 @@ export const SHOWN: readonly [string, string][] = [
 ];
 
 describe('SOTN-02: always-shown text names no twist', () => {
+    it('SOTN-25: every row held back for the second castle is also named only once reached, and unmet while it is shut', () => {
+        const held = (catalogue.collectibles ?? []).flatMap(s => (s.entries ?? []).filter(e => chipGated(e.when)));
+        expect(held.length).toBeGreaterThan(0);
+        expect(held.filter(e => !e.revealWhen).map(e => e.id)).toEqual([]);
+        const shut = { ...castleFlagsToState(new Uint8Array(SOTN_CASTLE_FLAGS_BYTES)) };
+        const state: GameState = {
+            phase: 'in_stage',
+            provenance: { source: 'ram', asOf: 0 },
+            locationId: 'castle-entrance',
+            position: null,
+            inventory: [],
+            objectives: {},
+            flags: shut,
+            counters: {},
+        };
+        expect(held.filter(e => e.when && evaluate(e.when, state) !== 'unmet').map(e => e.id)).toEqual([]);
+    });
+
     it('reads the text it checks', () => {
         expect(SHOWN.length).toBeGreaterThan(200);
         const texts = SHOWN.map(([, t]) => t);

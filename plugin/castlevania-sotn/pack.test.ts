@@ -73,6 +73,7 @@ describe('Castlevania: Symphony of the Night pack', () => {
             'Enemy cards',
             "The Enemy List's bits",
             "The rooms list against the game's map",
+            'Familiar EXP',
             'Max-Up and item pins',
         ];
         for (const topic of unseen) expect(caveatAbout(readme, topic), topic).toContain('(untested)');
@@ -119,6 +120,7 @@ describe('design rule 12: every progress count opens what is left (SOTN-22, SOTN
         ['vladRelics', 'second_castle_relics'],
         ['spellsKnown', 'alucard_spells'],
         /* SOTN-25 */
+        ['maxUps', 'max_ups'],
         ['lifeMaxUps', 'max_ups'],
         ['heartMaxUps', 'max_ups'],
         ['roomItems', 'room_items'],

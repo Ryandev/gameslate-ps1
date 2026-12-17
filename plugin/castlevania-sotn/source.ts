@@ -552,7 +552,7 @@ export function sotnState(raw: SotnRaw, asOf: number): GameState | null {
         if (raw.activeFamiliarLevel !== null) {
             counters.familiarLevel = raw.activeFamiliarLevel;
         }
-        Object.assign(counters, familiarCounters(raw.familiars));
+        Object.assign(counters, familiarCounters(raw.familiars, new Set(inventory)));
     }
 
     return {
@@ -581,12 +581,17 @@ export function sotnState(raw: SotnRaw, asOf: number): GameState | null {
     };
 }
 
-/* each familiar's level and the EXP its menu shows, `exp % 100` (C's remainder, as JS's, keeps a hacked negative's sign) (SOTN-26) */
-function familiarCounters(familiars: SotnRaw['familiars']): Record<string, number> {
+/*
+ * each familiar's level and the EXP its menu shows, `exp % 100` (C's remainder, as JS's, keeps a
+ * hacked negative's sign), only for a familiar whose card is held: the Familiars screen lists no
+ * other (`dra/menu.c`), and a spoiler gate alone shows them all at level 3 (SOTN-26)
+ */
+function familiarCounters(familiars: SotnRaw['familiars'], held: ReadonlySet<string>): Record<string, number> {
     const counters: Record<string, number> = {};
     SOTN_FAMILIARS.forEach((f, i) => {
         const stats = familiars[i];
         if (!stats) throw new Error(`no statsFamiliars row read for the ${f.label} familiar`);
+        if (!held.has(f.cardRelicId)) return;
         counters[familiarLevelCounter(f)] = stats.level;
         counters[familiarExpCounter(f)] = stats.exp % SOTN_FAMILIAR_EXP_PER_LEVEL;
     });
@@ -606,10 +611,15 @@ function pickupCounters(castleFlags: Uint8Array, secondCastleOpen: boolean): Rec
     const second = maxUpsIn(true);
     const total = (kind: 'life' | 'heart' | 'items'): number =>
         first[kind] + (secondCastleOpen ? second[kind] : 0);
+    const life = countPickupsTaken(flags, 'life');
+    const heart = countPickupsTaken(flags, 'heart');
     return {
-        lifeMaxUps: countPickupsTaken(flags, 'life'),
+        /* the Max-Ups checklist lists both kinds, so its count is both */
+        maxUps: life + heart,
+        maxUpsTotal: total('life') + total('heart'),
+        lifeMaxUps: life,
         lifeMaxUpsTotal: total('life'),
-        heartMaxUps: countPickupsTaken(flags, 'heart'),
+        heartMaxUps: heart,
         heartMaxUpsTotal: total('heart'),
         roomItems: countPickupsTaken(flags, 'item'),
         roomItemsTotal: total('items'),

@@ -340,6 +340,8 @@ describe('Castlevania: Symphony of the Night live PS1 RAM decoder', () => {
         expect(bits?.[0]).toBe(0b111);
         expect(bits?.at(-1)).toBe(0);
         expect(closed.counters).toMatchObject({
+            maxUps: 3,
+            maxUpsTotal: maxUpsIn(false).life + maxUpsIn(false).heart,
             lifeMaxUps: 1,
             heartMaxUps: 2,
             roomItems: 1,
@@ -481,13 +483,18 @@ describe('Castlevania: Symphony of the Night live PS1 RAM decoder', () => {
             psx.writeU32(at + SOTN_FAMILIAR.level, level >>> 0);
             psx.writeU32(at + SOTN_FAMILIAR.exp, exp >>> 0);
         }
+        /* every card held but the Ghost's: its row, though read, isn't shown */
+        for (const f of SOTN_FAMILIARS) {
+            const relic = SOTN_RELICS.find(r => r.id === f.cardRelicId);
+            if (relic && f.id !== 'ghost') psx.write(SOTN_ADDR_STATUS + SOTN_STATUS.relics + relic.relicIndex, 1, 1);
+        }
         const state = sotnSource.createSession(psx.memory)?.poll();
         expect(state).not.toBeNull();
+        expect(state?.counters?.familiar_ghost_level).toBeUndefined();
+        expect(state?.counters?.familiar_ghost_exp).toBeUndefined();
         expect(state?.counters).toMatchObject({
             familiar_bat_level: 3,
             familiar_bat_exp: 45,
-            familiar_ghost_level: 1,
-            familiar_ghost_exp: 7,
             familiar_faerie_level: 120,
             familiar_faerie_exp: 45,
             familiar_demon_level: -2,

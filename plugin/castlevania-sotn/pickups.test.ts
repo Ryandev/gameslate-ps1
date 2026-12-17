@@ -3,9 +3,10 @@ import path from 'node:path';
 import { CollectibleEntrySchema, evaluate, type GameState } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
 import { openPsxDisc } from '../psx-iso.js';
-import { SOTN_PICKUP_FLAG_BYTES } from './addresses.js';
+import { SOTN_PICKUP_FLAG_BYTES, SOTN_PICKUP_FLAGS_OFF } from './addresses.js';
 import { equipName } from './enemies.js';
 import { stageOverlay, type Entry } from './layout.fixtures.js';
+import { cellOnGameMap } from './castle-map.js';
 import { sotnCastlePxToWorld } from './map.js';
 import type { SotnDiscFile } from './npcs.js';
 import {
@@ -179,6 +180,39 @@ describe('SOTN-25: the castle’s fixed pickups', () => {
             expect(pickups.find(p => p.stageDir === 'NP3' && p.index === 2)?.places).toHaveLength(1);
         });
 
+        it('pins a pickup with two places twice, the first under the checklist row’s pin id', () => {
+            const pickups = findSotnPickups(
+                discOf({
+                    NP3: stageFile(getStage('NP3'), [{ px: 40, py: 50, entityId: 0x0c, params: 1 }]),
+                    NO3: stageFile(getStage('NO3'), [{ px: 70, py: 50, entityId: 0x0c, params: 1 }]),
+                }),
+                madeUpName,
+            );
+            const pins = sotnPickupPins(pickups, 'castle-entrance', sotnCastlePxToWorld);
+            expect(pins.map(p => p.id)).toEqual(['pickup_31', 'pickup_31_1']);
+            expect(sotnMaxUpEntries().find(e => e.id === 'pickup_31')?.pinId).toBe('pickup_31');
+        });
+
+        it('reads a coffin by its low byte, a skeleton’s (0) dropping none, and a spawner by its params', () => {
+            const pickups = findSotnPickups(
+                discOf({
+                    CAT: stageFile(getStage('CAT'), [
+                        /* the high byte is the coffin's facing: 0x01xx and 0x00xx drop the same */
+                        { px: 10, py: 20, entityId: 0x2c, params: 0x0100 },
+                        { px: 30, py: 20, entityId: 0x2c, params: 0x0107 },
+                    ]),
+                    RNZ0: stageFile(getStage('RNZ0'), [{ px: 50, py: 60, entityId: 0x28, params: 2 }]),
+                }),
+                madeUpName,
+            );
+            const at = (dir: string, index: number) => pickups.find(p => p.stageDir === dir && p.index === index)?.places;
+            const x0 = ROOM[0] * SOTN_CELL_PX;
+            const y0 = ROOM[1] * SOTN_CELL_PX;
+            expect(at('CAT', 0)).toEqual([]);
+            expect(at('CAT', 7)).toEqual([{ castleX: x0 + 30, castleY: y0 + 20 }]);
+            expect(at('RNZ0', 2)).toEqual([{ castleX: x0 + 50, castleY: y0 + 60 }]);
+        });
+
         it('keeps one place a room: a table’s parts drop one pickup', () => {
             const lib = getStage('LIB');
             const pickups = findSotnPickups(
@@ -211,6 +245,8 @@ describe('SOTN-25: the castle’s fixed pickups', () => {
         const pins = sotnPickupPins(pickups, 'outer-wall', sotnCastlePxToWorld);
         expect(pins).toHaveLength(1);
         expect(pins[0]).toMatchObject({ id: 'pickup_15', label: 'Life Max Up', category: 'max_ups', area: 'outer-wall' });
+        /* named once the game's map has the cell it lies in */
+        expect(pins[0]?.revealWhen).toEqual(cellOnGameMap({ tileX: ROOM[0], tileY: ROOM[1], inverted: false }));
         expect(sotnPickupPins(pickups, 'long-library', sotnCastlePxToWorld)).toEqual([]);
         const taken = stateWith([{ stage: getStage('NO1'), index: 5 }]);
         expect(evaluate(pins[0]?.collectedBy ?? { flag: 'none' }, taken)).toBe('met');
@@ -329,7 +365,7 @@ function readCollectibleNames(header: string): Map<number, string> {
             continue;
         }
         const bit = /\/\* ([01]{8}) \*\/ \/\/ (\w+)/.exec(line);
-        if (bit && byte !== null) names.set((byte - 0x100) * 8 + (bit[1] ?? '').indexOf('1'), bit[2] ?? '');
+        if (bit && byte !== null) names.set((byte - SOTN_PICKUP_FLAGS_OFF) * 8 + (bit[1] ?? '').indexOf('1'), bit[2] ?? '');
     }
     return names;
 }
@@ -340,7 +376,7 @@ function savedPickupFlags(card: Buffer): Buffer {
         const entry = card.subarray(slot * 0x80, (slot + 1) * 0x80);
         if (entry[0] === 0x51 && entry.includes(Buffer.from('BASLUS-00067DRAX'))) {
             const save = card.subarray(slot * 0x2000, (slot + 1) * 0x2000);
-            return save.subarray(0x6c8 + 0x100, 0x6c8 + 0x100 + SOTN_PICKUP_FLAG_BYTES);
+            return save.subarray(0x6c8 + SOTN_PICKUP_FLAGS_OFF, 0x6c8 + SOTN_PICKUP_FLAGS_OFF + SOTN_PICKUP_FLAG_BYTES);
         }
     }
     throw new Error('no Symphony of the Night save on the card');

@@ -340,13 +340,18 @@ function stagePlaces(stage: SotnPickupStage, bin: Uint8Array): Map<number, Array
 
 /** What a prize id names, or throws on one the listed kind doesn't match. */
 function nameOfPrize(stage: SotnPickupStage, index: number, kind: SotnPickupKind, prize: number, equipName: (id: number) => string): string {
-    const expected = kind === 'life' ? LIFE_VESSEL : kind === 'heart' ? HEART_VESSEL : undefined;
-    if (expected !== undefined) {
-        if (prize !== expected) throw new RangeError(`${stage.stageDir} pickup ${index} is prize 0x${prize.toString(16)}, not a ${MAX_UP_NAMES[kind === 'life' ? 'life' : 'heart']}`);
-        return MAX_UP_NAMES[kind === 'life' ? 'life' : 'heart'];
+    const what = `${stage.stageDir} pickup ${index} is prize 0x${prize.toString(16)}`;
+    switch (kind) {
+        case 'life':
+            if (prize !== LIFE_VESSEL) throw new RangeError(`${what}, not a ${MAX_UP_NAMES.life}`);
+            return MAX_UP_NAMES.life;
+        case 'heart':
+            if (prize !== HEART_VESSEL) throw new RangeError(`${what}, not a ${MAX_UP_NAMES.heart}`);
+            return MAX_UP_NAMES.heart;
+        case 'item':
+            if (prize < EQUIP_PRIZE_BASE) throw new RangeError(`${what}, not equipment`);
+            return equipName(prize - EQUIP_PRIZE_BASE);
     }
-    if (prize < EQUIP_PRIZE_BASE) throw new RangeError(`${stage.stageDir} pickup ${index} is prize 0x${prize.toString(16)}, not equipment`);
-    return equipName(prize - EQUIP_PRIZE_BASE);
 }
 
 /**
@@ -362,9 +367,13 @@ export function findSotnPickups(read: SotnDiscFile, equipName: (id: number) => s
         const view = new DataView(bin.buffer, bin.byteOffset, bin.byteLength);
         const zone = getPickupZone(stage.stageDir);
         const places = stagePlaces(stage, bin);
-        for (const index of [...stage.life, ...stage.heart, ...stage.items]) {
+        const listed: Array<[SotnPickupKind, number]> = [
+            ...stage.life.map((i): [SotnPickupKind, number] => ['life', i]),
+            ...stage.heart.map((i): [SotnPickupKind, number] => ['heart', i]),
+            ...stage.items.map((i): [SotnPickupKind, number] => ['item', i]),
+        ];
+        for (const [kind, index] of listed) {
             if (index >= stage.prizeCount) throw new RangeError(`${stage.stageDir} pickup ${index} past its ${stage.prizeCount} prizes`);
-            const kind = kindOfPickup(stage, index) ?? 'item';
             const id = pickupId(stage, index);
             const found = (places.get(index) ?? []).map(p => ({ castleX: p.castleX, castleY: p.castleY }));
             const known = byId.get(id);

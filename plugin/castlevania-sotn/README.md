@@ -112,6 +112,9 @@ game's own screens ([Feature checks](#feature-checks)); these are what they coul
 - **Enemy cards (untested):** read from `DRA.BIN` by the decomp's `EnemyDef` layout, whose name
   field already labels the live enemy dots; no run has held the cards' numbers up against the
   game's own Library enemy list.
+- **Familiar EXP (untested):** each familiar's EXP is `exp % 100`, as the decomp's Familiars
+  screen draws it (`dra/menu.c`), but no save's EXP has been held up against that screen yet;
+  the levels have.
 - **Max-Up and item pins (untested):** every pickup bit the shared saves hold is one the pack
   lists, and the disc places every Max-Up, but no run has stood at a pin to see the item there,
   or watched its bit set as it's taken.
@@ -119,7 +122,7 @@ game's own screens ([Feature checks](#feature-checks)); these are what they coul
 ## Limitations
 
 - **Not tracked:** common consumable food/potions and non-key weapons/armors outside the 10 progression rings, glasses, and Alucard heirlooms are not shown as individual Inventory grid slots.
-- **Not shown:** a pin for 11 room items the game keeps a bit for, each dropped by something no rule here reads yet (a breakable wall, a container whose stage isn't decompiled): the Catacombs' Cat-Eye Circlet and Library Card, the Castle Keep's Wall Turkey and Fire Mail, the Alchemy Laboratory's Leather Shield and Resist Thunder, and five in the second castle. They're counted and listed in Items in Rooms, but have no pin. A Max-Up a boss drops (a `BOSS/` overlay's) isn't one the castle flags count, so it isn't listed.
+- **Not shown:** a pin for 11 room items the game keeps a bit for, each dropped by something no rule here reads yet (a breakable wall, a container whose stage isn't decompiled): two in the Catacombs, two in the Castle Keep, two in the Alchemy Laboratory and five in the second castle. They're counted and listed in Items in Rooms, but have no pin. A Max-Up a boss drops (a `BOSS/` overlay's) isn't one the castle flags count, so it isn't listed.
 - **Not shown:** non-orb shop or boss-drop Relics (`Jewel of Open` and the five Relics of Vlad) are not pinned on the zone maps (static Relic Orbs, Save Rooms, Warp Rooms, and Zone Exits are pinned from disc data).
 - **Not shown:** an enemy's prize drops (hearts, gold, sub-weapons: drop ids below `0x80`), which the game names nowhere, and any drop's chance, which the game works out from the player's luck and the Ring of Arcana at each kill (`func_800FF494`). A name several table rows share (a boss's parts, a palette swap) keeps only the facts all its rows agree on.
 - **Not shown:** in the rendered rooms, anything that isn't a tile: doors, candles, breakable walls, save coffins, moving platforms, enemies and some rooms' back walls (the Alchemy Laboratory's red lattice) are objects the game places at run time; where they'd be, the picture is black. A background that scrolls slower than the room in play is laid from the room's corner and repeated, not where any one camera would show it.
@@ -150,7 +153,7 @@ game's own screens ([Feature checks](#feature-checks)); these are what they coul
 | Relics found and their ON/OFF (Inventory grids, Castle Relics, Relics of Vlad) | shared saves | `2026-12-16`, Relics screens: the 97% save's 21 relics; the 169% save's five Relics of Vlad; the 192% save without the Sword Card, Bat, Ghost and Faerie Cards OFF and the rest ON; the 15% save's Cube of Zoe ON | `save-runs.test.ts` |
 | Alucard's spells, by the decomp's `SpellIds` bits | shared saves | `2026-12-16`, Special Moves list: the 192% save (bits 0, 1, 2, 5) lists Hellfire, Summon Spirit, Soul Steal and Dark Metamorphosis; the 97% and 169% saves (bits 0, 1, 2) Dark Metamorphosis, Hellfire, Summon Spirit | `source.test.ts` |
 | Rings, Holy Glasses and heirlooms (the key gear grid) | shared saves | `2026-12-16`, Equip screen and its lists: Holy Glasses and Spike Breaker worn, both rings in Other (97%); Alucard Sword and Mail, Dragon Helm, Twilight Cloak (169%); Shield Rod held (192%); Alucard Shield in the hand list of a 208% save from [gamebanana.com](https://gamebanana.com/dl/1599157) | `save-runs.test.ts` |
-| Familiar level | shared saves | `2026-12-16`, Familiars screen: Sword LEVEL 10 (97%), 28 (169%); Demon 56 (192%); every familiar's LEVEL and EXP read as the save holds them (SOTN-26) | `save-runs.test.ts` |
+| Familiar level | shared saves | `2026-12-16`, Familiars screen: Sword LEVEL 10 (97%), 28 (169%); Demon 56 (192%); every familiar's LEVEL read as the save holds it; EXP (`exp % 100`, SOTN-26) not yet held up against the screen | `save-runs.test.ts` |
 | Boss records: mission ticks, Bosses Defeated and the clear times | shared saves | `2026-12-16`, the 192% save's Time Attack screen: all 27 entries' names and times match the records at the pack's indices 0..26 | `save-runs.test.ts` |
 | Pause and map screens for Alucard: `paused` in each menu, `inMapScreen` on the map, `in_stage` once closed | shared saves | `2026-12-16`, every save: Status, Equip, Relics, System, Spells and Familiars screens, the SELECT map, then play | `save-runs.test.ts` |
 | Story flags and map memory at load | shared saves | `2026-12-16`: every snapshot's `g_CastleFlags` and `g_CastleMap` equal the card's `SaveData.castleFlags` and `castleMap`; the entered cells count the rooms explored | `save-runs.test.ts` |

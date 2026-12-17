@@ -155,7 +155,7 @@ const collectibles: CollectibleSet[] = [
         id: SOTN_MAX_UPS_SET,
         title: 'Max-Ups',
         noun: 'Max-Up',
-        counter: 'lifeMaxUps',
+        counter: 'maxUps',
         entries: sotnMaxUpEntries(),
     },
     {
@@ -305,7 +305,14 @@ const catalogue: Catalogue = {
                 revealWhen: { has: f.cardRelicId },
             },
         ]),
-        { id: 'lifeMaxUps', label: 'Life Max-Ups', max: 'lifeMaxUpsTotal' },
+        { id: 'maxUps', label: 'Max-Ups', max: 'maxUpsTotal' },
+        { id: 'maxUpsTotal', label: 'Max-Ups to Find' },
+        {
+            id: 'lifeMaxUps',
+            label: 'Life Max-Ups',
+            max: 'lifeMaxUpsTotal',
+            opens: { checklist: SOTN_MAX_UPS_SET },
+        },
         { id: 'lifeMaxUpsTotal', label: 'Life Max-Ups to Find' },
         {
             id: 'heartMaxUps',

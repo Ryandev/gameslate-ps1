@@ -16,6 +16,8 @@ import {
     SOTN_ENEMY_LIST_ENTRIES,
     SOTN_FAMILIAR,
     SOTN_FAMILIAR_STRIDE,
+    SOTN_PICKUP_FLAG_BYTES,
+    SOTN_PICKUP_FLAGS_OFF,
     SOTN_ENEMY_LIST_FLAG_BYTES,
     SOTN_ENEMY_LIST_FLAGS_OFF,
     SOTN_CASTLE_FLAGS_BYTES,
@@ -178,6 +180,9 @@ describe('Castlevania: Symphony of the Night addresses & binary tables', () => {
             expect(table.constants.ENEMY_LIST_1A2).toBe(
                 SOTN_ENEMY_LIST_FLAGS_OFF + SOTN_ENEMY_LIST_FLAG_BYTES - 1,
             );
+            /* SOTN-25: the pickups' bits start at the first collectibles byte, and its last named byte lies inside them */
+            expect(table.constants.CASTLE_COLLECTIBLES_100).toBe(SOTN_PICKUP_FLAGS_OFF);
+            expect(table.constants.CASTLE_COLLECTIBLES_15C).toBeLessThan(SOTN_PICKUP_FLAGS_OFF + SOTN_PICKUP_FLAG_BYTES);
             /* every entry's bit lies in those bytes */
             expect(Math.ceil(SOTN_ENEMY_LIST_ENTRIES / 8)).toBeLessThanOrEqual(SOTN_ENEMY_LIST_FLAG_BYTES);
             const nameCards: Record<string, string> = {

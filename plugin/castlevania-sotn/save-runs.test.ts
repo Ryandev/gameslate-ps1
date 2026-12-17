@@ -104,6 +104,12 @@ function expectMatchesSave(state: GameState, save: Buffer, at: string) {
     }
     /* SOTN-26: the Familiars screen's LEVEL and EXP, each familiar's own row */
     for (const f of SOTN_FAMILIARS) {
+        const card = SOTN_RELICS.find(r => r.id === f.cardRelicId);
+        if (!card) throw new Error(`no relic ${f.cardRelicId}`);
+        if ((save.readUInt8(SAVE_STATUS + SOTN_STATUS.relics + card.relicIndex) & 1) === 0) {
+            expect(state.counters?.[familiarLevelCounter(f)], `${at} ${f.id} without its card`).toBeUndefined();
+            continue;
+        }
         const row = SAVE_STATUS + SOTN_STATUS.statsFamiliars + f.statsIndex * SOTN_FAMILIAR_STRIDE;
         expect(state.counters?.[familiarLevelCounter(f)], `${at} ${f.id}`).toBe(save.readInt32LE(row + SOTN_FAMILIAR.level));
         expect(state.counters?.[familiarExpCounter(f)], `${at} ${f.id} exp`).toBe(
