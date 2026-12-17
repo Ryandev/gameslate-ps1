@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import { evaluate, type GameState } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
 import { openPsxDisc } from '../psx-iso.js';
-import { castleCellId, castleMapCellBits } from './castle-map.js';
+import { castleCellId, castleMapCellBits, roomCells } from './castle-map.js';
 import { SOTN_ZONES } from './places.js';
 import { sotnRoomName, sotnRoomsFile } from './rooms.js';
 import { parseAllSotnZones, parseSotnCastleBlueprint, type SotnParsedRoom, type SotnParsedZone } from './stage.js';
@@ -152,6 +152,21 @@ describe('the rooms list (SOTN-22)', () => {
                 const secondCastle = new Set(SOTN_ZONES.filter(z => z.inverted).map(z => z.id));
                 expect(rooms.filter(r => r.id.startsWith('i') !== secondCastle.has(r.locationId ?? ''))).toEqual([]);
                 expect(rooms.filter(r => r.revealWhen === undefined)).toEqual([]);
+                /*
+                 * The cells a hidden-on-map layer covers (LAYOUT_RECT_PARAMS_HIDEONMAP clears
+                 * g_canRevealMap, src/dra/4CE2C.c) are none of the map's: that flag isn't what
+                 * leaves the first castle's count at 942 of the 945 cells drawn (the README).
+                 */
+                const zones = [...parseAllSotnZones(disc, read('DRA.BIN')).values()];
+                for (const inverted of [false, true]) {
+                    const drawn = new Set(parseSotnCastleBlueprint(fmap, inverted).map(c => `${c.tileX},${c.tileY}`));
+                    const hidden = zones
+                        .filter(z => z.spec.inverted === inverted)
+                        .flatMap(z => z.rooms.filter(r => r.isHiddenRoom))
+                        .flatMap(r => roomCells([r], inverted));
+                    expect(hidden.length, inverted ? 'second castle' : 'first castle').toBeGreaterThan(0);
+                    expect(hidden.filter(c => drawn.has(`${c.tileX},${c.tileY}`))).toEqual([]);
+                }
             } finally {
                 fs.closeSync(fd);
             }

@@ -192,7 +192,8 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   yet entered on both maps, a row opens the map on its cell and a zone's heading on its cells
   left. A zone off the castle map (the prologue, the nightmare) names none: the game counts none
   of its rooms. All 945 cells a castle's map draws are marked, though the first castle counts
-  942: the decomp leaves the three uncounted cells unnamed (the README). _(the maintainer,
+  942: the decomp leaves the three uncounted cells unnamed, and its hidden-on-map flag covers none
+  of the map's cells (`rooms.test.ts`, the README). _(the maintainer,
   2026-12-17: "a togglable overlay that slightly dimmed that square ... so the user can see what
   parts of the map are counted (like the hud/mini-map)")_
 - **SOTN-35** The header shows the game's own title-screen logo ("Castlevania" over "Symphony of

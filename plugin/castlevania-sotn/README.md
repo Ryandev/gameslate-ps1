@@ -120,10 +120,16 @@ game's own screens ([Feature checks](#feature-checks)); these are what they coul
   held a zone's rows up against the map screen. Each castle's map draws 945 cells, but the first
   castle's count is out of 942 (the game's percentage divisor, `src/save_mgr.h`), so a player at
   942 of 942 may still see three rooms left, in the list and as "Areas not explored" marks on the map.
-  The decomp names no excluded cells: `g_RoomCount` counts a cell when the room's layer lets the
-  map reveal it (`func_800F2014`, `src/dra/5087C.c`; a layer flagged `LAYOUT_RECT_PARAMS_HIDEONMAP`
-  clears `g_canRevealMap`, `src/dra/4CE2C.c`), so the three are likely cells only such rooms
-  cover; reading that flag from the disc's stage layers would name them, and no run has.
+  The decomp names no excluded cells, and the hidden-on-map flag isn't it: a layer flagged
+  `LAYOUT_RECT_PARAMS_HIDEONMAP` clears `g_canRevealMap` (`src/dra/4CE2C.c`), so its cells never
+  count (`func_800F2014`, `src/dra/5087C.c`), but on the disc every such room (the Castle
+  Entrance's and the Center's hidden rooms, the nightmare) lies off both castles' drawn maps
+  (`rooms.test.ts`). Fan sources give the first castle 942 rooms and the second 948, which sum to
+  the list's 1,890; so three cells the first castle's map draws are likely never entered, and
+  the second castle counts three its map doesn't draw. The shared saves leave the same five
+  first-castle cells unentered, the 208% glitched one too: the Castle Entrance's 2,41, 2,42 and
+  the save room at 3,42 (`NP3`), and the Colosseum's 19,20 and 20,20. Naming the three needs a
+  200.6% save or run, which none of them is.
 - **Enemy cards (untested):** read from `DRA.BIN` by the decomp's `EnemyDef` layout, whose name
   field already labels the live enemy dots; no run has held the cards' numbers up against the
   game's own Library enemy list.
