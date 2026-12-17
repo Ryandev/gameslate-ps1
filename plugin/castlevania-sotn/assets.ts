@@ -26,6 +26,7 @@ import {
 } from './map.js';
 import { discFileReader, findSotnNpcs, type SotnNpcPlacement } from './npcs.js';
 import { findSotnPickups, PICKUPS_ASSET_ID, sotnPickupsFile, type SotnPickup } from './pickups.js';
+import { SHOP_ASSET_ID, sotnShopFile } from './shop.js';
 import { SOTN_ZONES } from './places.js';
 import { renderSotnCastle, renderSotnZone, sotnStageVram, type SotnVram } from './render.js';
 import { sotnEnemyPictureOutputs } from './pictures.js';
@@ -139,6 +140,7 @@ export function sotnExtractor(): AssetExtractor {
                         },
                         { id: ROOMS_ASSET_ID, label: 'Every room of both castles, by zone' },
                         { id: PICKUPS_ASSET_ID, label: 'The items lying in every room' },
+                        { id: SHOP_ASSET_ID, label: "The Librarian's shop" },
                         ...SOTN_MAP_ASSETS,
                     ],
                     notes: [],
@@ -186,6 +188,12 @@ export function sotnExtractor(): AssetExtractor {
                     parsed.invertedMapCells,
                 );
                 return [{ kind: 'notes', id: ROOMS_ASSET_ID, json: JSON.stringify(rooms) }];
+            }
+            if (id === SHOP_ASSET_ID) {
+                const shop = sotnShopFile(discFileReader(parsed.disc)(SOTN_LIB_PATH), equipId =>
+                    equipName(parsed.draBytes, equipId),
+                );
+                return [{ kind: 'notes', id: SHOP_ASSET_ID, json: JSON.stringify(shop) }];
             }
             if (id === PICKUPS_ASSET_ID) {
                 return [{ kind: 'notes', id: PICKUPS_ASSET_ID, json: JSON.stringify(sotnPickupsFile(parsed.pickups)) }];

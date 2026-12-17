@@ -166,6 +166,8 @@ describe('Castlevania: Symphony of the Night addresses & binary tables', () => {
             expect(table.constants.sizeof_g_CastleFlags).toBe(SOTN_CASTLE_FLAGS_BYTES);
             expect(table.constants.CEN_OPEN).toBe(SOTN_CASTLE_FLAG.cenOpen);
             expect(table.constants.MET_LIBRARIAN).toBe(SOTN_CASTLE_FLAG.metLibrarian);
+            expect(table.constants.RICHTER_CS_AFTER_M_AND_W).toBe(SOTN_CASTLE_FLAG.richterSceneAfterMinotaurWerewolf);
+            expect(table.constants.DEATH_FIGHT_CS).toBe(SOTN_CASTLE_FLAG.deathFightScene);
             expect(table.constants.BOUGHT_CASTLE_MAP).toBe(SOTN_CASTLE_FLAG.boughtCastleMap);
             expect(table.constants.SHAFT_ORB_DEFEATED).toBe(SOTN_CASTLE_FLAG.shaftOrbDefeated);
             expect(table.constants.INVERTED_CASTLE_UNLOCKED).toBe(
@@ -319,7 +321,7 @@ describe('Castlevania: Symphony of the Night addresses & binary tables', () => {
         walk(root);
         const bosses = SOTN_MILESTONES.filter(hasMetStep).map(ms => ms.eventIndex);
         expect(bosses.filter(e => !visited.has(e)).sort((a, b) => a - b)).toEqual([...SOTN_MET_EVENTS_NOT_DECOMPILED]);
-    });
+    }, /* room, not a budget: it reads every source file of the decomp, 7 s in a loaded check */ 120_000);
 
     it.skipIf(!romPath)(
         'verifies DRA.BIN Relic table icons/names and SLUS_000.67 g_GameState load on retail SOTN_ROM',

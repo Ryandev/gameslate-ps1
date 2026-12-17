@@ -28,6 +28,7 @@ import {
     SOTN_ADDR_TILEMAP,
     SOTN_ADDR_TIME_ATTACK,
     SOTN_ADDR_BOSSES_MET,
+    SOTN_ADDR_GAME_CLEAR_FLAG,
     SOTN_CASTLE_FLAG,
     SOTN_ENEMY_LIST_FLAG_BYTES,
     SOTN_ENEMY_LIST_FLAGS_OFF,
@@ -544,6 +545,28 @@ describe('Castlevania: Symphony of the Night live PS1 RAM decoder', () => {
         expect(stepDone('boss_karasuman')).toBe('unmet');
         expect(evaluate(mission('boss_beelzebub').done, state)).toBe('unmet');
         expect(mission('event_meet_death').steps).toBeUndefined();
+    });
+
+    it("SOTN-28: the Librarian's stock counts the game's rules, the game beaten making it 8; owned pieces count held and worn", () => {
+        const psx = seedAlucardConsole();
+        /* the seed holds Soul of Bat, one rule; three more below */
+        expect(sotnSource.createSession(psx.memory)?.poll()?.counters?.librarianStock).toBe(1);
+        psx.write(SOTN_ADDR_CASTLE_FLAGS + SOTN_CASTLE_FLAG.metMariaInCen, 1, 1);
+        psx.write(SOTN_ADDR_CASTLE_FLAGS + SOTN_CASTLE_FLAG.deathFightScene, 1, 1);
+        /* Galamoth's clear time */
+        psx.writeU32(SOTN_ADDR_TIME_ATTACK + 21 * 4, 50_000);
+        /* a hand item in the bag twice, another held, a worn piece, and none of the rest */
+        psx.write(SOTN_ADDR_STATUS + SOTN_STATUS.equipHandCount + 30, 1, 2);
+        psx.writeU32(SOTN_ADDR_STATUS + SOTN_STATUS.equipment, 31);
+        psx.writeU32(SOTN_ADDR_STATUS + SOTN_STATUS.wornEquipment, 12);
+        const state = sotnSource.createSession(psx.memory)?.poll();
+        if (!state) throw new Error('no state');
+        expect(state.counters?.librarianStock).toBe(4);
+        const owned = state.flagSets?.equipOwned ?? [];
+        expect(owned).toHaveLength(169 + 90);
+        expect([owned[30], owned[31], owned[169 + 12], owned[29], owned[169 + 11]]).toEqual([2, 1, 1, 0, 0]);
+        psx.writeU32(SOTN_ADDR_GAME_CLEAR_FLAG, 1);
+        expect(sotnSource.createSession(psx.memory)?.poll()?.counters?.librarianStock).toBe(8);
     });
 
     it('SOTN-08: beaten bosses list their clear times, in the order beaten', () => {

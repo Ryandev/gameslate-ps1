@@ -73,6 +73,7 @@ describe('Castlevania: Symphony of the Night pack', () => {
             'Enemy cards',
             "The Enemy List's bits",
             "The rooms list against the game's map",
+            "The Librarian's shop",
             'Bosses met but not beaten',
             'Familiar EXP',
             'Max-Up and item pins',
@@ -125,6 +126,7 @@ describe('design rule 12: every progress count opens what is left (SOTN-22, SOTN
         ['lifeMaxUps', 'max_ups'],
         ['heartMaxUps', 'max_ups'],
         ['roomItems', 'room_items'],
+        ['librarianStock', 'librarian_shop'],
     ])('%s opens %s', (counter, set) => {
         expect(findCounterChecklist(cat, counter)?.id).toBe(set);
     });

@@ -154,6 +154,16 @@ function expectMatchesSave(state: GameState, save: Buffer, at: string) {
     expect(roomsHere, at).toBeLessThanOrEqual(roomsHereTotal ?? 0);
     const worn = [0, 1, 2, 3, 4].map(i => status('wornEquipment', i));
     const hands = [0, 1].map(i => status('equipment', i));
+    /* SOTN-28: each piece's owned count as the card holds it, one more where held or worn */
+    const owned = state.flagSets?.equipOwned ?? [];
+    for (let i = 0; i < 169; i++)
+        expect(owned[i], `${at} hand ${i}`).toBe(
+            Math.min(0xff, save.readUInt8(SAVE_STATUS + SOTN_STATUS.equipHandCount + i) + (hands.includes(i) ? 1 : 0)),
+        );
+    for (let i = 0; i < 90; i++)
+        expect(owned[169 + i], `${at} worn ${i}`).toBe(
+            Math.min(0xff, save.readUInt8(SAVE_STATUS + SOTN_STATUS.equipBodyCount + i) + (worn.includes(i) ? 1 : 0)),
+        );
     for (const gear of SOTN_KEY_GEAR) {
         const counts = gear.kind === 'hand' ? SOTN_STATUS.equipHandCount : SOTN_STATUS.equipBodyCount;
         const held = (gear.kind === 'hand' ? hands : worn).includes(gear.tableIndex);

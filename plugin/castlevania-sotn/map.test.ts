@@ -29,6 +29,7 @@ import { SOTN_ZONES } from './places.js';
 import { oneCell, overlay } from './render.fixtures.js';
 import { maxUpsIn, PICKUPS_ASSET_ID, SOTN_PICKUP_ITEMS_KEY, sotnMaxUpEntries } from './pickups.js';
 import { ROOMS_ASSET_ID, SOTN_ROOMS_KEY } from './rooms.js';
+import { SHOP_ASSET_ID, SOTN_SHOP_KEY } from './shop.js';
 import { SOTN_BOTH_CASTLES_ROOMS } from './story.js';
 import {
     classifyCollisionByte,
@@ -499,8 +500,8 @@ describe('Castlevania: Symphony of the Night map & icon extraction', () => {
                 const extractor = sotnExtractor();
                 const listed = extractor.listAssets([inputFile], 'folder');
                 expect(listed.notes).toEqual([]);
-                /* the icons, the enemy cards, the rooms list, the room items, each castle and each zone */
-                expect(listed.assets.length).toBe(6 + SOTN_ZONES.length);
+                /* the icons, the enemy cards, the rooms list, the room items, the shop, each castle and each zone */
+                expect(listed.assets.length).toBe(7 + SOTN_ZONES.length);
 
                 const built: AssetBuild[] = listed.assets.map(asset => ({
                     id: asset.id,
@@ -514,6 +515,12 @@ describe('Castlevania: Symphony of the Night map & icon extraction', () => {
                             /* as the web app reads a set's localSource: entries at its key */
                             const file = z.record(z.string(), z.array(CollectibleEntrySchema)).parse(JSON.parse(out.json));
                             expect(file[SOTN_ROOMS_KEY]).toHaveLength(SOTN_BOTH_CASTLES_ROOMS);
+                            continue;
+                        }
+                        if (out.id === SHOP_ASSET_ID) {
+                            /* SOTN-28: the shop's rows, as the web app reads a set's localSource */
+                            const file = z.record(z.string(), z.array(CollectibleEntrySchema)).parse(JSON.parse(out.json));
+                            expect((file[SOTN_SHOP_KEY] ?? []).length).toBeGreaterThan(0);
                             continue;
                         }
                         if (out.id === PICKUPS_ASSET_ID) {

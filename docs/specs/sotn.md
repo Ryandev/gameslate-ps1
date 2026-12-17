@@ -152,6 +152,17 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   to those already there, so a boss fought in another file since power-on reads met. Events that
   aren't fights get no step. _(the lead's brief, 2026-12-17; design call
   `sotn-comp5-bosses.png`)_
+- **SOTN-28** Items has "Librarian's Stock": how far the Librarian's stock has grown, the count
+  `func_us_801B29C4` (`st/lib/e_shop.c`) makes from seven of the game's records (Maria after the
+  Hippogryph, Richter's scene after Minotaur & Werewolf, Soul of Bat, Maria in Castle Center, the
+  second castle open, the scene in Death's fight, Galamoth beaten), 8 once the game is beaten,
+  out of 8. It opens "Librarian's Shop", what he sells now: each row of his stock table
+  (`D_us_8018134C`, 0x134C in the player's `ST/LIB/LIB.BIN`, its last row unsold) listed while
+  the same rule stocks it (its tier reached; the Jewel of Open until owned; the castle map until
+  bought; a magic scroll at its own tier until its spell is learnt), with its price, ticked once
+  the player owns one (the bag's count, or held or worn). Both are named once the Librarian is
+  met. Names and prices are built from the player's disc, never committed. _(the lead's brief,
+  2026-12-17; design call `sotn-comp5-shop.png`)_
 - **SOTN-30** The walkthrough covers both castles as chapters of short steps, written for a player
   chasing every relic: each step is crossed off by the game's own record the decoder writes (a
   relic or ring held, a time-attack clear, a castle flag), every relic either castle holds has a

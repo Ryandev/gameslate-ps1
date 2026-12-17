@@ -39,6 +39,14 @@ import {
 } from './pickups.js';
 import { SOTN_ROOMS_FILE, SOTN_ROOMS_KEY } from './rooms.js';
 import {
+    SOTN_EQUIP_OWNED_SET,
+    SOTN_SHOP_FILE,
+    SOTN_SHOP_KEY,
+    SOTN_SHOP_LEVEL_COUNTER,
+    SOTN_SHOP_SET,
+    SOTN_SHOP_TOP_LEVEL,
+} from './shop.js';
+import {
     placeReachedWhen,
     SECOND_CASTLE_OPEN,
     SOTN_ENEMY_LIST_SET,
@@ -159,6 +167,14 @@ const collectibles: CollectibleSet[] = [
         noun: 'Max-Up',
         counter: 'maxUps',
         entries: sotnMaxUpEntries(),
+    },
+    {
+        /* what the Librarian sells now, ticked once owned, from the player's disc (SOTN-28) */
+        id: SOTN_SHOP_SET,
+        title: "Librarian's Shop",
+        noun: 'Shop item',
+        localSource: { file: SOTN_SHOP_FILE, key: SOTN_SHOP_KEY },
+        revealWhen: { flag: 'metLibrarian' },
     },
     {
         /* every other fixed item in a room, named from the player's disc (SOTN-25) */
@@ -326,6 +342,14 @@ const catalogue: Catalogue = {
         },
         { id: 'heartMaxUpsTotal', label: 'Heart Max-Ups to Find' },
         { id: 'roomItems', label: 'Items Found', max: 'roomItemsTotal' },
+        {
+            /* the stock rule's count (SOTN-28): it opens what he sells now */
+            id: SOTN_SHOP_LEVEL_COUNTER,
+            label: "Librarian's Stock",
+            max: SOTN_SHOP_TOP_LEVEL,
+            opens: { checklist: SOTN_SHOP_SET },
+            revealWhen: { flag: 'metLibrarian' },
+        },
         { id: 'roomItemsTotal', label: 'Items to Find' },
         { id: 'familiarLevel', label: 'Active Familiar Lv', max: 99, amount: true },
         { id: 'roomsExplored', label: 'Rooms Explored', max: 'roomsTotal' },
@@ -343,7 +367,7 @@ const catalogue: Catalogue = {
         { id: 'kills', label: 'Total Kills' },
         { id: 'playtimeMs', label: 'Play Time', format: 'duration' },
     ],
-    flagSets: [SOTN_CASTLE_MAP_SET, SOTN_ENEMY_LIST_SET, SOTN_PICKUP_SET],
+    flagSets: [SOTN_CASTLE_MAP_SET, SOTN_ENEMY_LIST_SET, SOTN_PICKUP_SET, SOTN_EQUIP_OWNED_SET],
     counterRow: [
         { kind: 'count', counter: 'relicsFound', label: 'Relics' },
         /* the counter row draws whatever is read, revealWhen or not (sdk 0.6.0), so the second
@@ -386,6 +410,7 @@ const catalogue: Catalogue = {
                 'lifeMaxUps',
                 'heartMaxUps',
                 'roomItems',
+                SOTN_SHOP_LEVEL_COUNTER,
                 'spellsKnown',
                 'bossesDefeated',
                 'enemiesInRoom',

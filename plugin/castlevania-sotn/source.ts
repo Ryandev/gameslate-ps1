@@ -27,6 +27,7 @@ import {
     SOTN_ADDR_TILEMAP,
     SOTN_ADDR_TIME_ATTACK,
     SOTN_ADDR_BOSSES_MET,
+    SOTN_ADDR_GAME_CLEAR_FLAG,
     SOTN_ADDR_TIMER,
     SOTN_BODY_ITEM_COUNT,
     SOTN_CASTLE_FLAGS_BYTES,
@@ -100,6 +101,7 @@ import {
 } from './items.js';
 import { sotnCastlePxToWorld } from './map.js';
 import { countPickupsTaken, maxUpsIn, SOTN_PICKUP_SET } from './pickups.js';
+import { shopLevel, SOTN_EQUIP_OWNED_SET, SOTN_SHOP_LEVEL_COUNTER } from './shop.js';
 import { sotnIsInvertedStage, sotnZoneForStageId } from './places.js';
 import { SOTN_CELL_PX } from './stage.js';
 import { parseRoomHeaders, roomsExploredHere, SOTN_CASTLE_MAP_SET } from './castle-map.js';
@@ -193,6 +195,10 @@ export interface SotnRaw {
     readonly timeAttack: readonly number[];
     /** `g_Settings.D_8003CB00`: bit `eventIndex` once that boss fight has begun */
     readonly bossesMet: number;
+    /** `g_GameClearFlag`: non-zero once the game is beaten (the Librarian then stocks everything) */
+    readonly gameClear: number;
+    /** each hand item's owned count, then each worn piece's, one more where held or worn (SOTN-28) */
+    readonly equipOwned: readonly number[];
     /** `g_CastleFlags[0x300]`: the story's progress, read whole */
     readonly castleFlags: Uint8Array;
     /** `g_CastleMap[0x800]`: two bits a cell, entered and shown by the bought map */
@@ -552,6 +558,16 @@ export function sotnState(raw: SotnRaw, asOf: number): GameState | null {
         counters.attLeft = raw.attLeft;
         counters.def = raw.def;
         counters.relicsFound = relicsFound;
+        counters[SOTN_SHOP_LEVEL_COUNTER] = shopLevel({
+            metMariaAfterHippogryph: flags.metMariaAfterHippogryph === true,
+            richterSceneAfterMinotaurWerewolf: flags.richterSceneAfterMinotaurWerewolf === true,
+            ownsSoulOfBat: flags.owned_relic_soul_of_bat === true,
+            metMariaInCen: flags.metMariaInCen === true,
+            invertedCastleUnlocked: flags.invertedCastleUnlocked === true,
+            deathFightScene: flags.deathFightScene === true,
+            galamothBeaten: (raw.timeAttack[GALAMOTH_EVENT] ?? 0) > 0,
+            gameCleared: raw.gameClear !== 0,
+        });
         /* the pack's revealWhen keeps these back until the second castle opens (SOTN-04) */
         counters.secondCastleRelics = secondCastleRelicsFound;
         counters.vladRelics = vladRelicsFound;
@@ -577,6 +593,8 @@ export function sotnState(raw: SotnRaw, asOf: number): GameState | null {
             [SOTN_CASTLE_MAP_SET]: [...raw.castleMap],
             /* the fixed pickups' bits, from the castle flags already read (SOTN-25) */
             [SOTN_PICKUP_SET]: [...pickupFlags(raw.castleFlags)],
+            /* what the player owns of each piece, for the shop's ticks (SOTN-28) */
+            [SOTN_EQUIP_OWNED_SET]: [...raw.equipOwned],
             /* the Enemy List's bits, from the castle flags already read (SOTN-23) */
             [SOTN_ENEMY_LIST_SET]: [
                 ...raw.castleFlags.subarray(
@@ -604,6 +622,13 @@ function familiarCounters(familiars: SotnRaw['familiars'], held: ReadonlySet<str
     });
     return counters;
 }
+
+/* `TIMEATTACK_EVENT_GALAMOTH_DEFEAT`, one of the Librarian's stock rules: the milestone's own index */
+const GALAMOTH_EVENT = (() => {
+    const ms = SOTN_MILESTONES.find(m => m.id === 'boss_galamoth');
+    if (!ms) throw new Error('the pack lists no boss_galamoth milestone');
+    return ms.eventIndex;
+})();
 
 const pickupFlags = (castleFlags: Uint8Array): Uint8Array =>
     castleFlags.subarray(SOTN_PICKUP_FLAGS_OFF, SOTN_PICKUP_FLAGS_OFF + SOTN_PICKUP_FLAG_BYTES);
@@ -658,6 +683,7 @@ export function readSotnRaw(memory: GameMemory): SotnRaw | null {
         const curRoomLoadBuf = memory.read(addr(SOTN_ADDR_CURRENT_ROOM_LOAD_PTR), 4);
         const timeAttackBuf = memory.read(addr(SOTN_ADDR_TIME_ATTACK), SOTN_TIME_ATTACK_COUNT * 4);
         const bossesMetBuf = memory.read(addr(SOTN_ADDR_BOSSES_MET), 4);
+        const gameClearBuf = memory.read(addr(SOTN_ADDR_GAME_CLEAR_FLAG), 4);
         const cdBuf = memory.read(addr(SOTN_ADDR_IS_USING_CD), 4);
         const servantBuf = memory.read(addr(SOTN_ADDR_SERVANT), 4);
         const playerStatusBuf = memory.read(addr(SOTN_ADDR_PLAYER_STATUS_BITS), 4);
@@ -678,6 +704,7 @@ export function readSotnRaw(memory: GameMemory): SotnRaw | null {
             !curRoomLoadBuf ||
             !timeAttackBuf ||
             !bossesMetBuf ||
+            !gameClearBuf ||
             !cdBuf ||
             !servantBuf ||
             !playerStatusBuf ||
@@ -755,6 +782,16 @@ export function readSotnRaw(memory: GameMemory): SotnRaw | null {
         for (let i = 0; i < 5; i++) {
             wornIds.push(statusBuf.readUInt32LE(SOTN_STATUS.wornEquipment + i * 4));
         }
+
+        /* a held or worn piece isn't in the bag's count: one more for it, as owned */
+        const equipOwned = [
+            ...Array.from({ length: SOTN_HAND_ITEM_COUNT }, (_, i) =>
+                Math.min(0xff, statusBuf.readUInt8(SOTN_STATUS.equipHandCount + i) + (leftHandId === i || rightHandId === i ? 1 : 0)),
+            ),
+            ...Array.from({ length: SOTN_BODY_ITEM_COUNT }, (_, i) =>
+                Math.min(0xff, statusBuf.readUInt8(SOTN_STATUS.equipBodyCount + i) + (wornIds.includes(i) ? 1 : 0)),
+            ),
+        ];
 
         const ownedKeyGearIds: string[] = [];
         for (const gear of SOTN_KEY_GEAR) {
@@ -952,6 +989,8 @@ export function readSotnRaw(memory: GameMemory): SotnRaw | null {
             ownedKeyGearIds,
             timeAttack,
             bossesMet: bossesMetBuf.readUInt32LE(0),
+            gameClear: gameClearBuf.readInt32LE(0),
+            equipOwned,
             castleFlags: castleFlagsBuf.data.slice(),
             castleMap: [...castleMapBuf.data],
             roomHeaders,

@@ -78,6 +78,13 @@ export const SOTN_CASTLE_FLAG = {
     metMariaInDai: 0x63,
     /* `boss/bo5/e_cutscene_dialogue.c`: Maria's scene after the Hippogryph */
     metMariaAfterHippogryph: 0x62,
+    /*
+     * set where the decomp hasn't reached yet (`boss/bo2`, `boss/rbo2`); `st/lib/e_shop.c` counts
+     * each toward the Librarian's stock (SOTN-28): Richter's scene after Minotaur & Werewolf, and
+     * the scene in the fight with Death
+     */
+    richterSceneAfterMinotaurWerewolf: 0xb4,
+    deathFightScene: 0xdc,
     /* `st/no4/cutscene.c`: the ferryman met on the lake's left side (params 1), and its right */
     metFerrymanLeft: 0xc9,
     metFerrymanRight: 0xc8,
