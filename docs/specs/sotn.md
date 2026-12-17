@@ -130,3 +130,9 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   from the player's disc, never committed; the bits each stage keeps match the decomp's
   `castle_flags.h`. _(the lead's brief, 2026-12-17, from the completionist audit; "do them all",
   the maintainer)_
+- **SOTN-26** Items has a Familiars card: each of the five familiars' level and the EXP its
+  Familiars screen shows (`exp % 100`, toward the next level), read from its own row of
+  `g_Status.statsFamiliars` (`FamiliarStats`, `FAM_STATS_BAT` .. `FAM_STATS_SWORD`) in the
+  `g_Status` read already made, as the game holds them. A familiar shows once its card is held,
+  as the game's screen lists only those. The Japanese build's two (rows 5 and 6) have no card in
+  the US build and aren't shown. _(the lead's brief, 2026-12-17)_

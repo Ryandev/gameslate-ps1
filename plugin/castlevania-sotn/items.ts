@@ -1010,3 +1010,23 @@ export const SOTN_FAMILIAR_NAMES: Readonly<Record<number, string>> = {
     6: 'Sprite Familiar',
     7: 'Nosedevil Familiar',
 };
+
+/** a familiar the US build has, by its `statsFamiliars` row (`FAM_STATS_*`), shown once its card is held (`dra/menu.c`) */
+export interface SotnFamiliar {
+    readonly id: 'bat' | 'ghost' | 'faerie' | 'demon' | 'sword';
+    readonly label: string;
+    readonly statsIndex: number;
+    readonly cardRelicId: string;
+}
+
+/* the Japanese build's Yousei and Nose Demon (rows 5 and 6) have no card in the US build */
+export const SOTN_FAMILIARS: readonly SotnFamiliar[] = [
+    { id: 'bat', label: 'Bat', statsIndex: 0, cardRelicId: 'relic_bat_card' },
+    { id: 'ghost', label: 'Ghost', statsIndex: 1, cardRelicId: 'relic_ghost_card' },
+    { id: 'faerie', label: 'Faerie', statsIndex: 2, cardRelicId: 'relic_faerie_card' },
+    { id: 'demon', label: 'Demon', statsIndex: 3, cardRelicId: 'relic_demon_card' },
+    { id: 'sword', label: 'Sword', statsIndex: 4, cardRelicId: 'relic_sword_card' },
+];
+
+export const familiarLevelCounter = (f: SotnFamiliar): string => `familiar_${f.id}_level`;
+export const familiarExpCounter = (f: SotnFamiliar): string => `familiar_${f.id}_exp`;

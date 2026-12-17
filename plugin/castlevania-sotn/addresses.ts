@@ -189,6 +189,9 @@ export const SOTN_SPELL_COUNT = 8;
 export const SOTN_HAND_ITEM_COUNT = 169;
 export const SOTN_BODY_ITEM_COUNT = 90;
 export const SOTN_FAMILIAR_STRIDE = 12;
+/* `FamiliarStats`: the menu draws `level` and `exp % 100` (`dra/menu.c`); exp stops at 9899 and level is exp / 100 + 1 (`dra/5D5BC.c`) */
+export const SOTN_FAMILIAR = { level: 0x0, exp: 0x4 } as const;
+export const SOTN_FAMILIAR_EXP_PER_LEVEL = 100;
 
 /* `Tilemap` (`g_Tilemap` @ `0x80073084`, `sizeof = 0x54`) field offsets */
 export const SOTN_TILEMAP_SIZE = 0x54;

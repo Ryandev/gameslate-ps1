@@ -1,5 +1,6 @@
 import type {
     Catalogue,
+    CatalogueCounter,
     CatalogueMission,
     CollectibleSet,
     Condition,
@@ -17,6 +18,9 @@ import {
     SOTN_RELICS,
     SOTN_SPELLS,
     SOTN_SUBWEAPONS,
+    familiarExpCounter,
+    familiarLevelCounter,
+    SOTN_FAMILIARS,
     type SotnMilestoneSpec,
 } from './items.js';
 import { PIN_CATEGORIES } from './pin-categories.js';
@@ -496,6 +500,17 @@ const catalogue: Catalogue = {
             opens: { checklist: 'second_castle_relics' },
         },
         { id: 'spellsKnown', label: 'Spells Learned', max: 8 },
+        /* SOTN-26: each familiar as its menu shows it, once its card is held */
+        ...SOTN_FAMILIARS.flatMap((f): CatalogueCounter[] => [
+            { id: familiarLevelCounter(f), label: `${f.label} Lv`, max: 99, amount: true, revealWhen: { has: f.cardRelicId } },
+            {
+                id: familiarExpCounter(f),
+                label: `${f.label} EXP`,
+                max: 100,
+                amount: true,
+                revealWhen: { has: f.cardRelicId },
+            },
+        ]),
         { id: 'lifeMaxUps', label: 'Life Max-Ups', max: 'lifeMaxUpsTotal' },
         { id: 'lifeMaxUpsTotal', label: 'Life Max-Ups to Find' },
         {
@@ -605,6 +620,13 @@ const catalogue: Catalogue = {
             title: 'Familiar Cards',
             columns: 5,
             slots: FAMILIAR_RELICS.map(r => r.id),
+        },
+        {
+            kind: 'counters',
+            id: 'familiars',
+            title: 'Familiars',
+            counters: SOTN_FAMILIARS.flatMap(f => [familiarLevelCounter(f), familiarExpCounter(f)]),
+            hideMissing: true,
         },
         {
             kind: 'slotGrid',

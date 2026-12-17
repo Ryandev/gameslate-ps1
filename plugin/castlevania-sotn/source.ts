@@ -49,6 +49,8 @@ import {
     SOTN_ENTITY_FLAG_DEAD,
     SOTN_ENTITY_FLAG_NOT_ENEMY,
     SOTN_ENTITY_STRIDE,
+    SOTN_FAMILIAR,
+    SOTN_FAMILIAR_EXP_PER_LEVEL,
     SOTN_FAMILIAR_STRIDE,
     SOTN_GAME_ID,
     SOTN_HAND_ITEM_COUNT,
@@ -89,6 +91,9 @@ import {
     SOTN_RELICS,
     SOTN_SPELLS,
     SOTN_SUBWEAPONS,
+    familiarExpCounter,
+    familiarLevelCounter,
+    SOTN_FAMILIARS,
 } from './items.js';
 import { sotnCastlePxToWorld } from './map.js';
 import { countPickupsTaken, maxUpsIn, SOTN_PICKUP_SET } from './pickups.js';
@@ -150,6 +155,8 @@ export interface SotnRaw {
     readonly activeFamiliar: number;
     /** null when the servant id is past the familiar table: that one counter is left out */
     readonly activeFamiliarLevel: number | null;
+    /** each US familiar's `statsFamiliars` row, in `SOTN_FAMILIARS`' order */
+    readonly familiars: readonly { readonly level: number; readonly exp: number }[];
     readonly hp: number;
     readonly maxHp: number;
     readonly mp: number;
@@ -545,6 +552,7 @@ export function sotnState(raw: SotnRaw, asOf: number): GameState | null {
         if (raw.activeFamiliarLevel !== null) {
             counters.familiarLevel = raw.activeFamiliarLevel;
         }
+        Object.assign(counters, familiarCounters(raw.familiars));
     }
 
     return {
@@ -571,6 +579,18 @@ export function sotnState(raw: SotnRaw, asOf: number): GameState | null {
             ],
         },
     };
+}
+
+/* each familiar's level and the EXP its menu shows, `exp % 100` (C's remainder, as JS's, keeps a hacked negative's sign) (SOTN-26) */
+function familiarCounters(familiars: SotnRaw['familiars']): Record<string, number> {
+    const counters: Record<string, number> = {};
+    SOTN_FAMILIARS.forEach((f, i) => {
+        const stats = familiars[i];
+        if (!stats) throw new Error(`no statsFamiliars row read for the ${f.label} familiar`);
+        counters[familiarLevelCounter(f)] = stats.level;
+        counters[familiarExpCounter(f)] = stats.exp % SOTN_FAMILIAR_EXP_PER_LEVEL;
+    });
+    return counters;
 }
 
 const pickupFlags = (castleFlags: Uint8Array): Uint8Array =>
@@ -751,6 +771,14 @@ export function readSotnRaw(memory: GameMemory): SotnRaw | null {
             );
         }
 
+        const familiars = SOTN_FAMILIARS.map(f => {
+            const row = SOTN_STATUS.statsFamiliars + f.statsIndex * SOTN_FAMILIAR_STRIDE;
+            return {
+                level: statusBuf.readInt32LE(row + SOTN_FAMILIAR.level),
+                exp: statusBuf.readInt32LE(row + SOTN_FAMILIAR.exp),
+            };
+        });
+
         const timeAttack: number[] = [];
         for (let i = 0; i < SOTN_TIME_ATTACK_COUNT; i++) {
             timeAttack.push(timeAttackBuf.readInt32LE(i * 4));
@@ -872,6 +900,7 @@ export function readSotnRaw(memory: GameMemory): SotnRaw | null {
             playerStatusBits: playerStatusBuf.readUInt32LE(0),
             activeFamiliar,
             activeFamiliarLevel,
+            familiars,
             hp: statusBuf.readInt32LE(SOTN_STATUS.hp),
             maxHp: statusBuf.readInt32LE(SOTN_STATUS.hpMax),
             mp: statusBuf.readInt32LE(SOTN_STATUS.mp),

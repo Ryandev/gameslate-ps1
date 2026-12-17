@@ -4,8 +4,16 @@ import { GameStateSchema } from '@gameslate/sdk';
 import type { GameState } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
 import { consolePsx } from '../fake-psx.js';
-import { SOTN_STATUS, SOTN_US_BUILD } from './addresses.js';
-import { SOTN_KEY_GEAR, SOTN_MILESTONES, SOTN_RELICS, SOTN_SPELLS } from './items.js';
+import { SOTN_FAMILIAR, SOTN_FAMILIAR_EXP_PER_LEVEL, SOTN_FAMILIAR_STRIDE, SOTN_STATUS, SOTN_US_BUILD } from './addresses.js';
+import {
+    familiarExpCounter,
+    familiarLevelCounter,
+    SOTN_FAMILIARS,
+    SOTN_KEY_GEAR,
+    SOTN_MILESTONES,
+    SOTN_RELICS,
+    SOTN_SPELLS,
+} from './items.js';
 import { SOTN_CASTLE_MAP_SET } from './castle-map.js';
 import { sotnSource } from './source.js';
 import { castleFlagsToState } from './story.js';
@@ -93,6 +101,14 @@ function expectMatchesSave(state: GameState, save: Buffer, at: string) {
         expect(state.flags?.[`owned_${relic.id}`], `${at} ${relic.id}`).toBe((saved & 1) !== 0);
         /* RELIC_FLAG_ACTIVE: the Relics screen's ON/OFF */
         expect(state.flags?.[`active_${relic.id}`], `${at} ${relic.id} on`).toBe((saved & 3) === 3);
+    }
+    /* SOTN-26: the Familiars screen's LEVEL and EXP, each familiar's own row */
+    for (const f of SOTN_FAMILIARS) {
+        const row = SAVE_STATUS + SOTN_STATUS.statsFamiliars + f.statsIndex * SOTN_FAMILIAR_STRIDE;
+        expect(state.counters?.[familiarLevelCounter(f)], `${at} ${f.id}`).toBe(save.readInt32LE(row + SOTN_FAMILIAR.level));
+        expect(state.counters?.[familiarExpCounter(f)], `${at} ${f.id} exp`).toBe(
+            save.readInt32LE(row + SOTN_FAMILIAR.exp) % SOTN_FAMILIAR_EXP_PER_LEVEL,
+        );
     }
     const spells = save.readUInt32LE(SAVE_STATUS + SOTN_STATUS.spellsLearnt);
     for (const spell of SOTN_SPELLS)

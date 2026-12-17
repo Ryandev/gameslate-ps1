@@ -91,6 +91,8 @@
     "PlayerStatus.timerSeconds",
     "PlayerStatus.timerFrames",
     "PlayerStatus.statsFamiliars",
+    "FamiliarStats.level",
+    "FamiliarStats.exp",
     "Entity.posX",
     "Entity.posX.i.hi",
     "Entity.posY",
@@ -125,7 +127,8 @@
     "Equipment",
     "Accessory",
     "RelicDesc",
-    "EnemyDef"
+    "EnemyDef",
+    "FamiliarStats"
   ],
   "expectSizes": {
     "GameApi": "0x140",
@@ -136,7 +139,8 @@
     "Equipment": "0x34",
     "Accessory": "0x20",
     "RelicDesc": "0x10",
-    "EnemyDef": "0x28"
+    "EnemyDef": "0x28",
+    "FamiliarStats": "0xc"
   },
   "constants": {
     "CEN_OPEN": "CEN_OPEN",
@@ -152,6 +156,11 @@
     "MET_FERRYMAN_2": "MET_FERRYMAN_2",
     "RCEN_OPEN": "RCEN_OPEN",
     "ENEMY_LIST_190": "ENEMY_LIST_190",
+    "FAM_STATS_BAT": "FAM_STATS_BAT",
+    "FAM_STATS_GHOST": "FAM_STATS_GHOST",
+    "FAM_STATS_FAERIE": "FAM_STATS_FAERIE",
+    "FAM_STATS_DEMON": "FAM_STATS_DEMON",
+    "FAM_STATS_SWORD": "FAM_STATS_SWORD",
     "ENEMY_LIST_1A2": "ENEMY_LIST_1A2",
     "NO0_STAGE_FLAG": "NO0_STAGE_FLAG",
     "NO1_STAGE_FLAG": "NO1_STAGE_FLAG",

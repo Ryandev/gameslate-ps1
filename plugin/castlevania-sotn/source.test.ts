@@ -51,12 +51,14 @@ import {
     SOTN_STATE_PLAY,
     SOTN_STATE_TITLE,
     SOTN_STATE_VIDEO,
+    SOTN_FAMILIAR,
+    SOTN_FAMILIAR_STRIDE,
     SOTN_STATUS,
     SOTN_TILEMAP,
     SOTN_US_BUILD,
 } from './addresses.js';
 import { sotnPack } from './pack.js';
-import { SOTN_SPELLS } from './items.js';
+import { familiarExpCounter, familiarLevelCounter, SOTN_FAMILIARS, SOTN_RELICS, SOTN_SPELLS } from './items.js';
 import { decodeSotnMenuString, sotnSource } from './source.js';
 
 /* `PlayerStatus.statsTotal`: the damage formulas' stats, which the screens don't show */
@@ -461,6 +463,46 @@ describe('Castlevania: Symphony of the Night live PS1 RAM decoder', () => {
         const state = sotnSource.createSession(psx.memory)?.poll();
         expect(state).not.toBeNull();
         expect(state?.counters).toMatchObject({ maxHp: 0, maxHearts: 0, maxMp: 0, level: 0, gold: -5 });
+    });
+
+    it("SOTN-26: each familiar's level and the EXP its screen shows, from its own row, as the game holds them", () => {
+        const psx = seedAlucardConsole();
+        /* rows seeded apart; the Faerie's hacked past the game's cap, the Demon's negative */
+        const rows: Record<string, [number, number]> = {
+            bat: [3, 245],
+            ghost: [1, 7],
+            faerie: [120, 12_345],
+            demon: [-2, -150],
+            sword: [99, 9899],
+        };
+        for (const f of SOTN_FAMILIARS) {
+            const at = SOTN_ADDR_STATUS + SOTN_STATUS.statsFamiliars + f.statsIndex * SOTN_FAMILIAR_STRIDE;
+            const [level, exp] = rows[f.id] ?? [0, 0];
+            psx.writeU32(at + SOTN_FAMILIAR.level, level >>> 0);
+            psx.writeU32(at + SOTN_FAMILIAR.exp, exp >>> 0);
+        }
+        const state = sotnSource.createSession(psx.memory)?.poll();
+        expect(state).not.toBeNull();
+        expect(state?.counters).toMatchObject({
+            familiar_bat_level: 3,
+            familiar_bat_exp: 45,
+            familiar_ghost_level: 1,
+            familiar_ghost_exp: 7,
+            familiar_faerie_level: 120,
+            familiar_faerie_exp: 45,
+            familiar_demon_level: -2,
+            familiar_demon_exp: -50,
+            familiar_sword_level: 99,
+            familiar_sword_exp: 99,
+        });
+    });
+
+    it("SOTN-26: a familiar's counters show once its card is held", () => {
+        const counters = new Map(sotnPack.catalogue.counters.map(c => [c.id, c]));
+        for (const f of SOTN_FAMILIARS)
+            for (const id of [familiarLevelCounter(f), familiarExpCounter(f)])
+                expect(counters.get(id)?.revealWhen, id).toEqual({ has: f.cardRelicId });
+        expect(SOTN_FAMILIARS.map(f => f.cardRelicId).filter(id => !SOTN_RELICS.some(r => r.id === id))).toEqual([]);
     });
 
     it('SOTN-06: a familiar id past the familiar table leaves out its level alone', () => {

@@ -14,6 +14,8 @@ import {
     SOTN_ADDR_CASTLE_MAP,
     SOTN_CASTLE_FLAG,
     SOTN_ENEMY_LIST_ENTRIES,
+    SOTN_FAMILIAR,
+    SOTN_FAMILIAR_STRIDE,
     SOTN_ENEMY_LIST_FLAG_BYTES,
     SOTN_ENEMY_LIST_FLAGS_OFF,
     SOTN_CASTLE_FLAGS_BYTES,
@@ -60,7 +62,7 @@ import {
     SOTN_TILEMAP_SIZE,
     SOTN_US_BUILD,
 } from './addresses.js';
-import { SOTN_RELICS } from './items.js';
+import { SOTN_FAMILIARS, SOTN_RELICS } from './items.js';
 
 function probeSotnSpec(decompPath: string) {
     const absSpec = path.resolve('tools/sotn-addresses.json');
@@ -233,6 +235,13 @@ describe('Castlevania: Symphony of the Night addresses & binary tables', () => {
             expect(table.offsets['PlayerStatus.timerSeconds']).toBe(SOTN_STATUS.timerSeconds);
             expect(table.offsets['PlayerStatus.timerFrames']).toBe(SOTN_STATUS.timerFrames);
             expect(table.offsets['PlayerStatus.statsFamiliars']).toBe(SOTN_STATUS.statsFamiliars);
+            expect(table.sizes.FamiliarStats).toBe(SOTN_FAMILIAR_STRIDE);
+            expect(table.offsets['FamiliarStats.level']).toBe(SOTN_FAMILIAR.level);
+            expect(table.offsets['FamiliarStats.exp']).toBe(SOTN_FAMILIAR.exp);
+            /* SOTN-26: each familiar's row of statsFamiliars */
+            expect(SOTN_FAMILIARS.map(f => table.constants[`FAM_STATS_${f.id.toUpperCase()}`])).toEqual(
+                SOTN_FAMILIARS.map(f => f.statsIndex),
+            );
 
             expect(table.offsets['Entity.posX.i.hi']).toBe(SOTN_ENTITY.posXHi);
             expect(table.offsets['Entity.posY.i.hi']).toBe(SOTN_ENTITY.posYHi);
