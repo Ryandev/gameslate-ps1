@@ -144,6 +144,14 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   `g_Status` read already made, as the game holds them. A familiar shows once its card is held,
   as the game's screen lists only those. The Japanese build's two (rows 5 and 6) have no card in
   the US build and aren't shown. _(the lead's brief, 2026-12-17)_
+- **SOTN-27** Each boss mission has one step, "Fight started", struck through once the game marks
+  that fight begun (bit `eventId` of `g_Settings.D_8003CB00`, set by
+  `TimeAttackController(eventId, TIMEATTACK_SET_VISITED)` as the fight starts), so a boss reads
+  not met, met but not beaten, or beaten (done, its step hidden as any done mission's). The bit is
+  shown as the game holds it: a power-on or a new game clears it, and a loaded save adds its bits
+  to those already there, so a boss fought in another file since power-on reads met. Events that
+  aren't fights get no step. _(the lead's brief, 2026-12-17; design call
+  `sotn-comp5-bosses.png`)_
 - **SOTN-30** The walkthrough covers both castles as chapters of short steps, written for a player
   chasing every relic: each step is crossed off by the game's own record the decoder writes (a
   relic or ring held, a time-attack clear, a castle flag), every relic either castle holds has a

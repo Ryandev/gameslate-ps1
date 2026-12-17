@@ -28,6 +28,13 @@ export const SOTN_ADDR_GAME_ENGINE_STEP = 0x8003c9a4;
 export const SOTN_ADDR_SETTINGS = 0x8003c9f8;
 export const SOTN_ADDR_TIME_ATTACK = 0x8003ca28; // s32[32] inside g_Settings (+0x30)
 export const SOTN_TIME_ATTACK_COUNT = 32;
+/*
+ * `g_Settings.D_8003CB00` (+0x108): bit `eventId` set by `TimeAttackController(eventId,
+ * TIMEATTACK_SET_VISITED)` as a boss fight begins (`dra/timeattack.c`; e.g. `nz0/bossfight.c`
+ * once the doors close and the player walks in). Cleared on power-on and a new game; a loaded save
+ * ORs its bits into those already there (`save_mgr.h`), so they outlast a game over (SOTN-27)
+ */
+export const SOTN_ADDR_BOSSES_MET = 0x8003cb00;
 export const SOTN_ADDR_CASTLE_MAP = 0x8006bb74; // u8[0x800] (64x64 Normal + 64x64 Inverted, 2b/cell)
 export const SOTN_CASTLE_MAP_BYTES = 0x800;
 export const SOTN_ADDR_IS_USING_CD = 0x8006c3b0;

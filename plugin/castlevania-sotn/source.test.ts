@@ -27,6 +27,7 @@ import {
     SOTN_ADDR_STATUS,
     SOTN_ADDR_TILEMAP,
     SOTN_ADDR_TIME_ATTACK,
+    SOTN_ADDR_BOSSES_MET,
     SOTN_CASTLE_FLAG,
     SOTN_ENEMY_LIST_FLAG_BYTES,
     SOTN_ENEMY_LIST_FLAGS_OFF,
@@ -519,6 +520,30 @@ describe('Castlevania: Symphony of the Night live PS1 RAM decoder', () => {
         expect(state).not.toBeNull();
         expect(state?.counters?.familiarLevel).toBeUndefined();
         expect(state?.counters?.hp).toBe(45);
+    });
+
+    it('SOTN-27: a boss fight begun and not won reads met; its step strikes through; beaten stays done', () => {
+        const psx = seedAlucardConsole();
+        /* the seed has beaten events 0 and 6; Beelzebub (8) begun; Karasuman (10) neither */
+        psx.writeU32(SOTN_ADDR_BOSSES_MET, (1 << 0) | (1 << 6) | (1 << 8));
+        /* the words either side, seeded apart, aren't the bits */
+        psx.writeU32(SOTN_ADDR_BOSSES_MET - 4, 0xffffffff);
+        psx.writeU32(SOTN_ADDR_BOSSES_MET + 4, 0xffffffff);
+        const state = sotnSource.createSession(psx.memory)?.poll();
+        if (!state) throw new Error('no state');
+        expect(state.flags).toMatchObject({ ta_8: false, ta_8_met: true, ta_10: false, ta_10_met: false, ta_6: true, ta_6_met: true });
+        /* events that aren't bosses get no met flag */
+        expect(state.flags?.ta_23_met).toBeUndefined();
+        const mission = (id: string) => {
+            const m = sotnPack.catalogue.missions.find(x => x.id === id);
+            if (!m) throw new Error(id);
+            return m;
+        };
+        const stepDone = (id: string) => evaluate(mission(id).steps?.[0]?.done ?? { flag: 'none' }, state);
+        expect(stepDone('boss_beelzebub')).toBe('met');
+        expect(stepDone('boss_karasuman')).toBe('unmet');
+        expect(evaluate(mission('boss_beelzebub').done, state)).toBe('unmet');
+        expect(mission('event_meet_death').steps).toBeUndefined();
     });
 
     it('SOTN-08: beaten bosses list their clear times, in the order beaten', () => {

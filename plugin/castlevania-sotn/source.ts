@@ -26,6 +26,7 @@ import {
     SOTN_ADDR_STATUS,
     SOTN_ADDR_TILEMAP,
     SOTN_ADDR_TIME_ATTACK,
+    SOTN_ADDR_BOSSES_MET,
     SOTN_ADDR_TIMER,
     SOTN_BODY_ITEM_COUNT,
     SOTN_CASTLE_FLAGS_BYTES,
@@ -88,6 +89,8 @@ import {
     inSecondCastle,
     SOTN_KEY_GEAR,
     SOTN_MILESTONES,
+    hasMetStep,
+    metFlagId,
     SOTN_RELICS,
     SOTN_SPELLS,
     SOTN_SUBWEAPONS,
@@ -188,6 +191,8 @@ export interface SotnRaw {
     readonly spellsLearntMask: number;
     readonly ownedKeyGearIds: readonly string[];
     readonly timeAttack: readonly number[];
+    /** `g_Settings.D_8003CB00`: bit `eventIndex` once that boss fight has begun */
+    readonly bossesMet: number;
     /** `g_CastleFlags[0x300]`: the story's progress, read whole */
     readonly castleFlags: Uint8Array;
     /** `g_CastleMap[0x800]`: two bits a cell, entered and shown by the bought map */
@@ -472,6 +477,8 @@ export function sotnState(raw: SotnRaw, asOf: number): GameState | null {
         const rec = raw.timeAttack[ms.eventIndex] ?? 0;
         const done = rec > 0;
         flags[ms.flagId] = done;
+        /* SOTN-27: the fight begun, for the mission's step */
+        if (hasMetStep(ms)) flags[metFlagId(ms)] = ((raw.bossesMet >>> ms.eventIndex) & 1) !== 0;
         if (done) clearTimes[`clear_${ms.flagId}`] = rec;
         if (done && ms.id.startsWith('boss_')) bossesDefeated++;
     }
@@ -650,6 +657,7 @@ export function readSotnRaw(memory: GameMemory): SotnRaw | null {
         const apiRoomsBuf = memory.read(addr(SOTN_ADDR_API_ROOMS_PTR), 4);
         const curRoomLoadBuf = memory.read(addr(SOTN_ADDR_CURRENT_ROOM_LOAD_PTR), 4);
         const timeAttackBuf = memory.read(addr(SOTN_ADDR_TIME_ATTACK), SOTN_TIME_ATTACK_COUNT * 4);
+        const bossesMetBuf = memory.read(addr(SOTN_ADDR_BOSSES_MET), 4);
         const cdBuf = memory.read(addr(SOTN_ADDR_IS_USING_CD), 4);
         const servantBuf = memory.read(addr(SOTN_ADDR_SERVANT), 4);
         const playerStatusBuf = memory.read(addr(SOTN_ADDR_PLAYER_STATUS_BITS), 4);
@@ -669,6 +677,7 @@ export function readSotnRaw(memory: GameMemory): SotnRaw | null {
             !apiRoomsBuf ||
             !curRoomLoadBuf ||
             !timeAttackBuf ||
+            !bossesMetBuf ||
             !cdBuf ||
             !servantBuf ||
             !playerStatusBuf ||
@@ -942,6 +951,7 @@ export function readSotnRaw(memory: GameMemory): SotnRaw | null {
             spellsLearntMask: statusBuf.readUInt32LE(SOTN_STATUS.spellsLearnt),
             ownedKeyGearIds,
             timeAttack,
+            bossesMet: bossesMetBuf.readUInt32LE(0),
             castleFlags: castleFlagsBuf.data.slice(),
             castleMap: [...castleMapBuf.data],
             roomHeaders,

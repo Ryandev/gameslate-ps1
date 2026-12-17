@@ -1030,3 +1030,13 @@ export const SOTN_FAMILIARS: readonly SotnFamiliar[] = [
 
 export const familiarLevelCounter = (f: SotnFamiliar): string => `familiar_${f.id}_level`;
 export const familiarExpCounter = (f: SotnFamiliar): string => `familiar_${f.id}_exp`;
+
+/*
+ * A boss whose fight the game marks begun: every `boss_` milestone. The decomp's
+ * `TimeAttackController(.., TIMEATTACK_SET_VISITED)` calls name all but three, whose overlays
+ * aren't decompiled yet (Minotaur & Werewolf `bo2`, Cerberus `bo7`, Galamoth `rbo8`); the shared
+ * saves set those three's bits alongside their records (SOTN-27)
+ */
+export const hasMetStep = (ms: SotnMilestoneSpec): boolean => ms.id.startsWith('boss_');
+export const metFlagId = (ms: SotnMilestoneSpec): string => `${ms.flagId}_met`;
+export const SOTN_MET_EVENTS_NOT_DECOMPILED: readonly number[] = [4, 13, 21];

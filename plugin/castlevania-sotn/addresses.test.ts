@@ -7,6 +7,7 @@ import { AddressSpecSchema, buildAddressTable, expandEnv } from '@gameslate/sdk/
 import { describe, expect, it } from 'vitest';
 import { openPsxDisc } from '../psx-iso.js';
 import {
+    SOTN_ADDR_BOSSES_MET,
     SOTN_ADDR_API_EQUIP_DEFS,
     SOTN_ADDR_API_OVERLAY,
     SOTN_ADDR_API_ROOMS_PTR,
@@ -64,7 +65,7 @@ import {
     SOTN_TILEMAP_SIZE,
     SOTN_US_BUILD,
 } from './addresses.js';
-import { SOTN_FAMILIARS, SOTN_RELICS } from './items.js';
+import { hasMetStep, SOTN_FAMILIARS, SOTN_MET_EVENTS_NOT_DECOMPILED, SOTN_MILESTONES, SOTN_RELICS } from './items.js';
 
 function probeSotnSpec(decompPath: string) {
     const absSpec = path.resolve('tools/sotn-addresses.json');
@@ -141,6 +142,8 @@ describe('Castlevania: Symphony of the Night addresses & binary tables', () => {
             expect(SOTN_ADDR_SETTINGS + (table.offsets['GameSettings.timeAttackRecords'] ?? 0)).toBe(
                 SOTN_ADDR_TIME_ATTACK,
             );
+            /* SOTN-27: the bosses-met bits */
+            expect(SOTN_ADDR_SETTINGS + (table.offsets['GameSettings.D_8003CB00'] ?? 0)).toBe(SOTN_ADDR_BOSSES_MET);
             expect(table.symbols.g_CastleMap).toBe(SOTN_ADDR_CASTLE_MAP);
             expect(table.symbols.g_IsUsingCd).toBe(SOTN_ADDR_IS_USING_CD);
             expect(table.symbols.g_Servant).toBe(SOTN_ADDR_SERVANT);
@@ -292,6 +295,31 @@ describe('Castlevania: Symphony of the Night addresses & binary tables', () => {
             expect(SOTN_ADDR_STAGE_ID + 4).toBe(SOTN_ADDR_MAP_OPEN);
         },
     );
+
+    it.skipIf(!decompDir)("SOTN-27: each boss's fight is marked begun by a SET_VISITED call the decomp has, but the three not decompiled", () => {
+        const root = path.join(decompDir ?? '', 'src');
+        const events = path.join(decompDir ?? '', 'include/game.h');
+        const names = [...fs.readFileSync(events, 'utf8').matchAll(/^\s+(TIMEATTACK_EVENT_\w+|NUM_TIMEATTACK_EVENTS)(?: = (\d+))?,/gm)];
+        const indexOf = new Map<string, number>();
+        let next = 0;
+        for (const [, name = '', at] of names) {
+            next = at === undefined ? next : Number(at);
+            indexOf.set(name, next++);
+        }
+        const visited = new Set<number>();
+        const walk = (dir: string): void => {
+            for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+                const p = path.join(dir, e.name);
+                if (e.isDirectory()) walk(p);
+                else if (e.name.endsWith('.c'))
+                    for (const m of fs.readFileSync(p, 'utf8').matchAll(/TimeAttackController\(\s*(\w+),\s*TIMEATTACK_SET_VISITED/g))
+                        visited.add(indexOf.get(m[1] ?? '') ?? -1);
+            }
+        };
+        walk(root);
+        const bosses = SOTN_MILESTONES.filter(hasMetStep).map(ms => ms.eventIndex);
+        expect(bosses.filter(e => !visited.has(e)).sort((a, b) => a - b)).toEqual([...SOTN_MET_EVENTS_NOT_DECOMPILED]);
+    });
 
     it.skipIf(!romPath)(
         'verifies DRA.BIN Relic table icons/names and SLUS_000.67 g_GameState load on retail SOTN_ROM',

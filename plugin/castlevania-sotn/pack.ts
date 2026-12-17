@@ -20,6 +20,8 @@ import {
     SOTN_SUBWEAPONS,
     familiarExpCounter,
     familiarLevelCounter,
+    hasMetStep,
+    metFlagId,
     SOTN_FAMILIARS,
     type SotnMilestoneSpec,
 } from './items.js';
@@ -219,6 +221,8 @@ function milestoneToMission(ms: SotnMilestoneSpec): CatalogueMission {
         section: ms.group === 'main' ? 'Castle Progression & Guardians' : 'Optional Castle Bosses',
         done: { flag: ms.flagId },
         ...(reachedWhen ? { revealWhen: reachedWhen } : {}),
+        /* SOTN-27: met but not beaten reads as this step struck through */
+        ...(hasMetStep(ms) ? { steps: [{ id: 'fight_started', label: 'Fight started', done: { flag: metFlagId(ms) } }] } : {}),
     };
 }
 

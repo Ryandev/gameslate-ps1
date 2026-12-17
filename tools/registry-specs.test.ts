@@ -197,6 +197,7 @@ const BASE_SOTN_RAW: SotnRaw = {
     playerStatusBits: 0,
     activeFamiliar: 0,
     activeFamiliarLevel: 1,
+    bossesMet: 0,
     familiars: [1, 2, 3, 4, 5].map(level => ({ level, exp: (level - 1) * 100 })),
     hp: 100,
     maxHp: 100,

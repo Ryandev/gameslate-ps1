@@ -116,7 +116,8 @@
     "Tilemap.top",
     "Tilemap.right",
     "Tilemap.bottom",
-    "GameSettings.timeAttackRecords"
+    "GameSettings.timeAttackRecords",
+    "GameSettings.D_8003CB00"
   ],
   "sizes": [
     "GameApi",

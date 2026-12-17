@@ -4,10 +4,12 @@ import { GameStateSchema } from '@gameslate/sdk';
 import type { GameState } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
 import { consolePsx } from '../fake-psx.js';
-import { SOTN_FAMILIAR, SOTN_FAMILIAR_EXP_PER_LEVEL, SOTN_FAMILIAR_STRIDE, SOTN_STATUS, SOTN_US_BUILD } from './addresses.js';
+import { SOTN_ADDR_BOSSES_MET, SOTN_ADDR_SETTINGS, SOTN_FAMILIAR, SOTN_FAMILIAR_EXP_PER_LEVEL, SOTN_FAMILIAR_STRIDE, SOTN_STATUS, SOTN_US_BUILD } from './addresses.js';
 import {
     familiarExpCounter,
     familiarLevelCounter,
+    hasMetStep,
+    metFlagId,
     SOTN_FAMILIARS,
     SOTN_KEY_GEAR,
     SOTN_MILESTONES,
@@ -37,7 +39,9 @@ const CARD_DIR_ENTRY_BYTES = 0x80;
 const CARD_DIR_IN_USE_FIRST = 0x51;
 const SAVE_ROOMS_EXPLORED = 0x200 + 0x2a; /* SaveInfo.nRoomsExplored, u16 */
 const SAVE_STATUS = 0x238;
-const SAVE_TIME_ATTACK = 0x5b8 + 0x30;
+const SAVE_SETTINGS = 0x5b8;
+const SAVE_TIME_ATTACK = SAVE_SETTINGS + 0x30;
+const SOTN_SETTINGS_BOSSES_MET = SOTN_ADDR_BOSSES_MET - SOTN_ADDR_SETTINGS;
 const SAVE_CASTLE_FLAGS = 0x6c8; /* u8[0x300] */
 const SAVE_CASTLE_MAP = 0x9c8; /* u8[0x800], right after the flags */
 const SOTN_SAVE_NAME = 'BASLUS-00067DRAX';
@@ -121,6 +125,10 @@ function expectMatchesSave(state: GameState, save: Buffer, at: string) {
         expect(state.flags?.[spell.flagId], `${at} ${spell.flagId}`).toBe(
             ((spells >>> spell.spellIndex) & 1) !== 0,
         );
+    /* SOTN-27: g_Settings.D_8003CB00, as the card holds it (the loaded file's bits OR those before) */
+    const met = save.readUInt32LE(SAVE_SETTINGS + SOTN_SETTINGS_BOSSES_MET);
+    for (const ms of SOTN_MILESTONES.filter(hasMetStep))
+        expect(state.flags?.[metFlagId(ms)], `${at} ${metFlagId(ms)}`).toBe(((met >>> ms.eventIndex) & 1) !== 0);
     for (const ms of SOTN_MILESTONES) {
         const record = save.readInt32LE(SAVE_TIME_ATTACK + ms.eventIndex * 4);
         expect(state.flags?.[ms.flagId], `${at} ${ms.flagId}`).toBe(record > 0);

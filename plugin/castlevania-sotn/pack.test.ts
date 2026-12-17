@@ -73,6 +73,7 @@ describe('Castlevania: Symphony of the Night pack', () => {
             'Enemy cards',
             "The Enemy List's bits",
             "The rooms list against the game's map",
+            'Bosses met but not beaten',
             'Familiar EXP',
             'Max-Up and item pins',
         ];
