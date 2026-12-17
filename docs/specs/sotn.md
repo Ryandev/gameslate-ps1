@@ -193,3 +193,7 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   942: the decomp leaves the three uncounted cells unnamed (the README). _(the maintainer,
   2026-12-17: "a togglable overlay that slightly dimmed that square ... so the user can see what
   parts of the map are counted (like the hud/mini-map)")_
+- **SOTN-35** The header shows the game's own title-screen logo ("Castlevania" over "Symphony of
+  the Night"), cut from the player's `BIN/F_TITLE0.BIN` where the title screen draws it, clear
+  round its letters, built with the icons and never committed (`logo.test.ts`). _(the maintainer,
+  2026-12-17: "I didn't see the logo on the header for castlevania")_

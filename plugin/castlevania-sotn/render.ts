@@ -74,8 +74,25 @@ export function sotnStageVram(stageChr: Uint8Array, gameChr: Uint8Array): SotnVr
         else loadRect(vram, gameChr, at, x, GAME_Y + stripY(n), STRIP_W, STRIP_H);
     });
     loadRect(vram, gameChr, GAME_CLUT_STRIP * STRIP_BYTES, 0, CLUT_ROW, 0x100, 0x10);
-    STRIP_X.forEach((x, n) => loadRect(vram, stageChr, n * STRIP_BYTES, x, stripY(n), STRIP_W, STRIP_H));
+    loadChrStrips(vram, stageChr);
     return vram;
+}
+
+function loadChrStrips(vram: SotnVram, chr: Uint8Array): void {
+    STRIP_X.forEach((x, n) => loadRect(vram, chr, n * STRIP_BYTES, x, stripY(n), STRIP_W, STRIP_H));
+}
+
+/** Video memory holding one 0x40000-byte chunk of 32 strips, as `cd.c` loads a stage's or the title's. */
+export function sotnChrVram(chr: Uint8Array): SotnVram {
+    if (chr.length < STAGE_STRIPS * STRIP_BYTES) throw new RangeError(`tiles are ${chr.length} bytes, not ${STAGE_STRIPS * STRIP_BYTES}`);
+    const vram = new Uint16Array(VRAM_W * VRAM_H);
+    loadChrStrips(vram, chr);
+    return vram;
+}
+
+/** The halfword at (`x`, `y`) of video memory. */
+export function sotnVramWord(vram: SotnVram, x: number, y: number): number {
+    return vram[y * VRAM_W + x] ?? 0;
 }
 
 /** A picture of `width` x `height` RGBA pixels. */

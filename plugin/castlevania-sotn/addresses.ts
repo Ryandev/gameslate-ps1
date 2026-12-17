@@ -132,6 +132,22 @@ export const SOTN_MONSTER_WIDTH = 0x60;
 export const SOTN_MONSTER_HEIGHT = 0x70;
 
 /*
+ * The title screen's logo. `cd.c`'s `g_LbaBinTitle` (`OFF_BIN_FTITLE` 0x63D6, the disc's
+ * `BIN/F_TITLE0.BIN`) loads as 32 strips of 0x20 x 0x80 halfwords, strip n at `D_800AC998[n]`,
+ * y `(n << 6) & 0x80` (`func_801080DC`, `CdCallback_0`), the same layout as a stage's tiles.
+ * `sel/title.c`'s `HandleTitleScreen` draws the logo as four SPRTs at tpages 0x8C..0x8F (8-bit
+ * pages at x 0x300, 0x340, 0x380, 0x3C0), each 0x80 wide and, on the US disc, 0x88 tall from v 0;
+ * their clut is 0, which `func_800EAD7C` makes the 256 colours at (0x200, 0xF0).
+ */
+export const SOTN_TITLE_PATH = 'BIN/F_TITLE0.BIN';
+export const SOTN_TITLE_LBA = 0x63d6;
+export const SOTN_TITLE_LOGO_X = 0x300;
+export const SOTN_TITLE_LOGO_WIDTH = 4 * 0x80;
+export const SOTN_TITLE_LOGO_HEIGHT = 0x88;
+export const SOTN_TITLE_CLUT_X = 0x200;
+export const SOTN_TITLE_CLUT_Y = 0xf0;
+
+/*
  * The byte each first-castle zone sets the first time its name card shows
  * (`st/e_stage_name_us.h`: `g_CastleFlags[STAGE_FLAG] = true`, `STAGE_FLAG` per
  * `st/<stage>/e_stage_name.c`). Marble Gallery's is `NULL_STAGE_FLAG` (2), which Castle Center

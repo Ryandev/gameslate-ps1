@@ -7,8 +7,10 @@ import {
     SOTN_DRA_SUBWPN_ICON_STRIDE,
     SOTN_DRA_SUBWPN_ICONS_OFF,
     SOTN_FGAME_SUBWPN_CLUT_OFF,
+    SOTN_TITLE_PATH,
 } from './addresses.js';
 import { SOTN_KEY_GEAR, SOTN_RELICS, SOTN_SUBWEAPONS } from './items.js';
+import { sotnTitleLogoOutput } from './logo.js';
 
 /*
  * Extracts lossless 64x64 (4x nearest-neighbour scaled 16x16) WebP icons directly from the
@@ -19,6 +21,7 @@ import { SOTN_KEY_GEAR, SOTN_RELICS, SOTN_SUBWEAPONS } from './items.js';
  * - All 10 Key Progression Equipment icons (`Holy Glasses`, `Gold Ring`, `Silver Ring`,
  *   `Spike Breaker`, `Alucard Sword`, `Alucard Shield`, `Alucard Mail`, `Dragon Helm`,
  *   `Twilight Cloak`, `Shield Rod`) plus `sotn_icon_map` (`Castle Map` scroll icon `264/271`).
+ * - The title screen's logo, for the header (`logo.ts`).
  */
 
 const ICON_SIZE = 16;
@@ -98,6 +101,9 @@ export function extractSotnIcons(disc: PsxDisc): AssetOutput[] {
             extractEquipSheetIcon(dra, gear.iconId, gear.draIconIndex, gear.draPaletteIndex),
         );
     }
+
+    /* the header's logo (theme.logo) */
+    outputs.push(sotnTitleLogoOutput(readDiscFile(disc, SOTN_TITLE_PATH)));
 
     return outputs;
 }
