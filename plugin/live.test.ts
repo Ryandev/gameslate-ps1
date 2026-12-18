@@ -96,6 +96,18 @@ function counterIdIn(problem: string): string {
     return id;
 }
 
+/*
+ * The labels a README's design rule 12 line names, between "Not shown:" and " on Items open no
+ * checklist", or none when it has no such line; throws on two.
+ */
+function labelsNamedOpeningNothing(readme: string): string[] {
+    const lines = readme.split('\n').filter(l => l.includes("open no checklist of what's left (design rule 12)"));
+    if (lines.length > 1) throw new Error('two design rule 12 lines');
+    const names = /^- \*\*Not shown:\*\* (.+) on Items open no checklist/.exec(lines[0] ?? '')?.[1];
+    if (lines.length === 1 && names === undefined) throw new Error(`can't read: ${lines[0]}`);
+    return names === undefined ? [] : names.split(/, | and /);
+}
+
 it('builds live & asset bundles, preserves license headers, and decodes all PS1 games inside QuickJS', async () => {
     const out = fs.mkdtempSync(path.join(os.tmpdir(), 'ps1-'));
     try {
@@ -272,6 +284,10 @@ it('builds live & asset bundles, preserves license headers, and decodes all PS1 
             /* design rule 12: the counts that open nothing yet, which only shrink */
             const open = progressCountProblems(pack.catalogue).map(counterIdIn);
             expect(open, pack.id).toEqual(COUNTS_OPENING_NOTHING[pack.id] ?? []);
+            /* ...and the pack's README Limitations names the same counts, by their labels */
+            const readme = fs.readFileSync(path.join(__dirname, pack.id, 'README.md'), 'utf8');
+            const labels = open.map(id => pack.catalogue.counters?.find(c => c.id === id)?.label);
+            expect(labelsNamedOpeningNothing(readme), pack.id).toEqual(labels);
             /* no always-drawn title or chip names what a reveal keeps back */
             expect(spoilerProblems(pack.catalogue), pack.id).toEqual([]);
         }
