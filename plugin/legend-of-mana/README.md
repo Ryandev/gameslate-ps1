@@ -93,6 +93,7 @@ What ships with a known gap, a line each. [Limitations](#limitations) has the de
 - **Not tracked:** the 68 Events (done, active and missed, so the Missions tab and the Events counts), the partner and the pet or golem, and battles (the battle flag, the monster dots and the target's HP) are left out of the state until a run shows them, so the app shows them as not tracked, never as missing ([Untracked](#untracked)).
 - **Not tracked:** the Cactus Diaries count: which encyclopedia entries are diaries is the disc's ZUKAN display order, which the pack hasn't read ([Untracked](#untracked)).
 - **Not tracked:** the eight Mana Spirits have pictures on Reference but no read, so each reads as not tracked.
+- **Not shown:** Lands Placed, Events Completed, Cactus Diaries and Abilities Learned on Items open no checklist of what's left (design rule 12): the pack has no checklist for them yet (`plugin/live.test.ts` names them; the list only shrinks).
 - **Not supported:** Japanese (`SLPS-02170`) release.
 
 ## Verification

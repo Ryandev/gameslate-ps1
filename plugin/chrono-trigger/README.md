@@ -79,6 +79,7 @@ panels:
 
 - **Not tracked:** standard shop consumables (`Tonic`, `Heal`, `Revive`, `Shelter`) and non-relic store-bought weapons/armors are not listed individually in the Inventory slot grids.
 - **Not tracked:** until a run backs them, every counter, the inventory, the chest bitfield, the Overworld position, the field NPC and companion dots and most flags (the Untracked table under Verification). The decoder reads them (clean-room disassembly: leads, not sources), but the state leaves them out, so the app shows them as not tracked rather than as 0 or missing.
+- **Not shown:** Techs Learned, Treasure Chests Opened and Endgame Quests on Items open no checklist of what's left (design rule 12): the pack has no checklist for them yet (`plugin/live.test.ts` names them; the list only shrinks).
 - **Not shown:** sealed Mysterious Chests (which are Event-Script objects rather than entries in the 249-chest tile table) are documented in the Reference guide rather than auto-hidden via `0x80010001..0x80010020`; Field actors share `npcs` dots without separating hostile encounter sprites from townsfolk.
 - **Not supported:** Japanese (`SLPM-86332`) PS1 pressing.
 

@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { checkCatalogue, progressCountProblems } from '@gameslate/sdk';
+import { checkCatalogue, progressCountProblems, spoilerProblems } from '@gameslate/sdk';
 import { buildPlugin } from '@gameslate/sdk/build';
 import { inspectPlugin, loadQuickJs, readPluginManifest } from '@gameslate/sdk/host';
 import { expect, it } from 'vitest';
@@ -76,18 +76,25 @@ const stillClock = (): number => 0;
 
 /* The plugin as the core runs it: built, checked and loaded in the core's QuickJS sandbox. */
 /*
- * Counts toward a whole that open nothing yet (design rule 12, ITEMS-42), per pack, as of sdk
- * 0.8.0 (2026-12-17): each is a checklist to build or an `amount` to mark. Only shrinks; a pack
+ * Counts toward a whole that open nothing yet (design rule 12, ITEMS-42), per pack: each is a
+ * checklist to build (its README's Limitations says so). Levels, stats, HP, meters and where the
+ * story stands are amounts held (`amount: true`, sdk 0.13.2, 2026-12-18). Only shrinks; a pack
  * not listed has none.
  */
 const COUNTS_OPENING_NOTHING: Readonly<Record<string, readonly string[]>> = {
-    'chrono-cross': ['p2Hp', 'p3Hp', 'starsAvailable', 'enemyHp'],
-    'vagrant-story': ['risk', 'weaponDp', 'weaponPp', 'roomsVisited', 'spellsLearned', 'breakArtsLearned', 'battleAbilitiesLearned'],
-    'legend-of-mana': ['level', 'stGauge', 'power', 'skill', 'defense', 'magic', 'con', 'spirit', 'charm', 'luck', 'guestHp', 'guestLevel', 'companionHp', 'companionLevel', 'landsPlaced', 'eventsCompleted', 'cactusDiaries', 'abilitiesLearned', 'corralPets', 'ownedGolems', 'enemyHp'],
-    'final-fantasy-tactics': ['ct', 'chapter', 'storyProgress', 'ramzaLevel', 'ramzaExp', 'ramzaBrave', 'ramzaFaith', 'partySize', 'guestsInCompany', 'highestLevel', 'unlockedJobs', 'rareTreasures', 'unexploredLands'],
-    'chrono-trigger': ['level', 'pow', 'sta', 'spd', 'mag', 'silverPoints', 'chapter', 'storyline', 'techsLearned', 'chestsOpened', 'endgameQuestsDone'],
-    xenogears: ['level', 'atk', 'agi', 'eth', 'ethDef', 'gearHp', 'gearFuel', 'disc', 'chapter', 'storyProgress', 'deathblowsLearned'],
+    'vagrant-story': ['roomsVisited', 'spellsLearned', 'breakArtsLearned', 'battleAbilitiesLearned'],
+    'legend-of-mana': ['landsPlaced', 'eventsCompleted', 'cactusDiaries', 'abilitiesLearned'],
+    'final-fantasy-tactics': ['guestsInCompany', 'unlockedJobs', 'rareTreasures', 'unexploredLands'],
+    'chrono-trigger': ['techsLearned', 'chestsOpened', 'endgameQuestsDone'],
+    xenogears: ['deathblowsLearned'],
 };
+
+/** The counter id a `progressCountProblems` line names; throws on a line it can't read. */
+function counterIdIn(problem: string): string {
+    const id = /^counter "([^"]+)"/.exec(problem)?.[1];
+    if (id === undefined) throw new Error(`not a counter problem: ${problem}`);
+    return id;
+}
 
 it('builds live & asset bundles, preserves license headers, and decodes all PS1 games inside QuickJS', async () => {
     const out = fs.mkdtempSync(path.join(os.tmpdir(), 'ps1-'));
@@ -263,8 +270,10 @@ it('builds live & asset bundles, preserves license headers, and decodes all PS1 
         for (const pack of plugin.live.packs) {
             expect(checkCatalogue(pack.catalogue), pack.id).toEqual([]);
             /* design rule 12: the counts that open nothing yet, which only shrink */
-            const open = progressCountProblems(pack.catalogue).map(p => /"([^"]+)"/.exec(p)?.[1]);
+            const open = progressCountProblems(pack.catalogue).map(counterIdIn);
             expect(open, pack.id).toEqual(COUNTS_OPENING_NOTHING[pack.id] ?? []);
+            /* no always-drawn title or chip names what a reveal keeps back */
+            expect(spoilerProblems(pack.catalogue), pack.id).toEqual([]);
         }
     } finally {
         fs.rmSync(out, { recursive: true, force: true });

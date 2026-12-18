@@ -78,6 +78,7 @@ panels:
 
 - **Not tracked:** common shop consumables and standard store-bought weapons/armors outside the 14 Legendary Arms, 13 Zodiac Stones, and 5 Brave Story Chronicles/Novels are not shown in the Inventory slot grids; the live player position dot is omitted (`position: null`) while on the `WLDCORE.BIN` Ivalice World Map.
 - **Not tracked:** until a run backs them, the campaign counters (Gil, chapter, story step, play time and the rest), the treasures and legendary arms (the whole inventory), the roster counters, and the World Map, deployment and game-over flags (the Untracked table under Verification).
+- **Not shown:** Guests Joined, Ramza Unlocked Jobs, Proposition Treasures and Unexplored Lands on Items open no checklist of what's left (design rule 12): the pack has no checklist for them yet (`plugin/live.test.ts` names them; the list only shrinks).
 - **Not shown:** buried *Move-Find Item* tile coordinates are not pinned individually on the 119 battlefield grids.
 - **Can be wrong:** between battles the app shows only "loading" into the menus, and before a battle starts only "loading": the World Map's location and its submenu split, and the deployment screen, rest on the decomp's addresses alone and stay out until a run backs them.
 - **Not supported:** Japanese (`SLPS-00770`) and PSP *War of the Lions* releases.
