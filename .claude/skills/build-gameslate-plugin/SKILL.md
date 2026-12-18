@@ -910,6 +910,17 @@ Anything with a place to move through, a track or a board still gets one.
   every row of the name agrees on, and never pick a row. Leave out a drop the game names nowhere
   (a heart, gold) and a `chance` the game works out at each kill from the player's luck: an
   invented one is worse than none (gameslate-ps1 `enemies.ts`, SOTN-16).
+- **An actor's picture is its map token too:** the map draws a live dot or an actor pin as
+  `actors/<actorLabelToSlug(label)>` when that `purpose: 'actor'` image is built, no contract
+  needed. A bestiary that keys its pictures by entry (`enemy-list-001`) draws none on the map:
+  file the first entry of each name under the name's key, and let a later entry of the name keep
+  its own id (gameslate-ps1 `sotnEnemyPictureIds`, SOTN-38). A token is 28 px, so a tall, thin
+  bestiary page reads small: show the maintainer a before and after first.
+- **Check a gap's proposed cause against the disc before building it.** A ticket's "the game
+  skips cells flagged X" is a guess until the files bear it out: SotN's 942-of-945 rooms was put
+  down to the hidden-on-map layer flag, and every room with that flag lies off the drawn map, so
+  the fix would have dropped nothing. Hold the finding in a disc-gated test (gameslate-ps1
+  `rooms.test.ts`) and say what is still unknown, rather than tune a filter to hit the number.
 - **Name a map's places as text, not pins (sdk 0.12.0):** a place's name over a map that spans
   several (a castle's zones, a sea's squares, a world's regions) goes in the map layer's
   `placeNames` (`{ label, world, area }`, the area its location id), never as a `poi` pin. A pin
@@ -1371,7 +1382,11 @@ bundles; a package without a licence file fails the build) and copies the repo's
    Before writing that the game has no picture of something, find every loader of that kind of
    picture (grep the decomp for each table and function that opens one), not just the first one
    you read: Mario Golf's menu strip has Bowser's face in Metal Mario's place, but the round's HUD
-   loads a face of his own (2026-12-10). Prefer the table in the pack's own order to a reordering
+   loads a face of his own (2026-12-10). The other way round, before naming a picture every
+   player's files have, check it against the game's own data, not a free stand-in: idtech1 named
+   the Pistol's `PISTA0` from Freedoom, which draws one, but id's IWADs never had it (the engine's
+   sprite list has no `PIST`), so every Doom player's pictures failed to build (2026-12-17). A
+   picture only some copies carry is optional, with a note saying which slot keeps its name. Prefer the table in the pack's own order to a reordering
    you copy by hand, and pin each copied table in the ROM-gated test.
    **A disc's archives (The Wind Waker in gameslate-gamecube, 2026-12-15).** A GameCube game's
    menu pictures are BTI files in a RARC archive (`res/Msg/itemicon.arc`); the decomp's tables
@@ -1646,6 +1661,16 @@ the plugin repos) in the same change as the fix. The next game should not have t
   holding the hacked values, proved to fail with the old check. Why: gameslate-ps1's SotN
   refused all state past 1,890 rooms (SOTN-06), so a shared hacked save (stats over 999, 1,960
   rooms, 208%) showed nothing (`fail-loud.md`, "The game's own value").
+  A slot holding another container's item (a hacked save's Father's Letter among the spoils)
+  lists that item as unread, unless its own container holds it: dropped, it reads as not held.
+  A number no item has names nothing and adds nothing (gameslate-gamecube `readBags`, 2026-12-17).
+- **Raise the sdk past several minors in one change, then read the build's warnings too.** A
+  raise brings checks the pack never met: The Wind Waker's move from 0.7 to 0.12 failed
+  `spoilerProblems` on a Missions heading and a chip naming a held-back chapter, and `validate`
+  printed design rule 12 warnings (`progressCountProblems`) on rupees, arrows and bombs while
+  the check still exited 0. Fix both in the same raise (a section `revealWhen`, `amount: true`)
+  and hold each with a pack test asserting the list empty. Copy the new template's `.claude/`
+  files in too: they carry the rules the new checks enforce.
 - **A GameCube decomp's probe is C++ and its symbols are dtk's.** `gameslate-plugin addresses`
   reads ld maps and splat files, not dtk's `symbols.txt` (`name = .bss:0x…; // size:0x…`), so
   The Wind Waker got its own runner (gameslate-gamecube's `tools/probes/tww-probe.mjs`, 2026-12-14):

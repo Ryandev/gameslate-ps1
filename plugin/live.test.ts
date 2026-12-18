@@ -67,6 +67,13 @@ import {
     XG_US_CD1_BUILD,
 } from './xenogears/addresses.js';
 
+/*
+ * A clock that never moves: this test isn't about the sandbox's time budgets, and on the real
+ * clock a load or poll slow on a loaded machine was cut off as over its budget (2026-12-18).
+ * The core holds each budget with its own test. The plugin's code here must end by itself.
+ */
+const stillClock = (): number => 0;
+
 /* The plugin as the core runs it: built, checked and loaded in the core's QuickJS sandbox. */
 /*
  * Counts toward a whole that open nothing yet (design rule 12, ITEMS-42), per pack, as of sdk
@@ -108,6 +115,7 @@ it('builds live & asset bundles, preserves license headers, and decodes all PS1 
         const plugin = inspectPlugin(await loadQuickJs(), out, read.manifest, {
             coreVersion: 'test',
             log: () => {},
+            now: stillClock,
         });
         if (typeof plugin === 'string') throw new Error(plugin);
 
