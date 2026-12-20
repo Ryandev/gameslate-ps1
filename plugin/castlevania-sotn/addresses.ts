@@ -31,7 +31,7 @@ export const SOTN_TIME_ATTACK_COUNT = 32;
 /*
  * The records a new Richter game sets as it starts in the Castle Entrance, to mark the events
  * Richter can't play ("Eliminate the time attacks that Richter can't do", `dra/5F60C.c`): each
- * holds his play clock at that moment, not a clear (18 seconds each in the 6684M TAS). By event:
+ * holds his play clock at that moment, not a clear (set on every Richter frame of the 6684M TAS). By event:
  * Minotaur & Werewolf (4), Succubus (9), Death (12), Richter saved (14), Maria first met (26)
  * (SOTN-41)
  */

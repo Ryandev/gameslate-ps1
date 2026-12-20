@@ -218,12 +218,13 @@ describe('SOTN-25: the castle’s fixed pickups', () => {
             ['RCAT', 0x2e, 1, 8],
             ['TOP', 0x1b, 2, 1],
             ['RTOP', 0x1b, 1, 0],
-        ])('places %s’s secret walls (entity 0x%s): params 0 drops pickup %i, any other %i', (dir, entityId, ifZero, otherwise) => {
+        ])('places %s’s secret walls (entity %i): params 0 drops pickup %i, any other %i', (dir, entityId, ifZero, otherwise) => {
             const pickups = findSotnPickups(
                 discOf({
                     [dir]: stageFile(getStage(dir), [
                         { px: 10, py: 20, entityId, params: 0 },
-                        { px: 30, py: 40, entityId, params: 1 },
+                        /* any params but 0, not only 1 or an odd one (one place a room: one wall here) */
+                        { px: 30, py: 40, entityId, params: 0x100 },
                     ]),
                 }),
                 madeUpName,
@@ -248,6 +249,9 @@ describe('SOTN-25: the castle’s fixed pickups', () => {
             const y0 = ROOM[1] * SOTN_CELL_PX;
             expect(at('NZ0', 8)).toEqual([{ castleX: x0 + 10, castleY: y0 + 20 }]);
             expect(at('RNZ0', 4)).toEqual([{ castleX: x0 + 30, castleY: y0 + 40 }]);
+            /* `D_80180F9C` has four entries: a table past them is a layout read gone wrong */
+            const past = stageFile(getStage('NZ0'), [{ px: 10, py: 20, entityId: 0x36, params: 4 }]);
+            expect(() => findSotnPickups(discOf({ NZ0: past }), madeUpName)).toThrow(/past the 4-entry pickup table/);
         });
 
         it('keeps one place a room: a table’s parts drop one pickup', () => {
@@ -356,8 +360,11 @@ describe('SOTN-25: the castle’s fixed pickups', () => {
             const [a, b] = [Number(m?.[2]), Number(m?.[3])];
             expect(rule(dir, id), `${dir} ${fn} 0x${id.toString(16)}`).toEqual(m?.[1] === '!' ? { ifZero: a, otherwise: b } : { ifZero: b, otherwise: a });
         }
-        /* NZ0's table drops `D_80180F9C[params]`, the containers' table; RNZ0's its params */
-        expect(rule('NZ0', entityId('NZ0', 'EntityBlueFlameTable'))).toEqual(rule('NZ0', entityId('NZ0', 'EntityRelicContainer')));
+        /* NZ0's table drops `D_80180F9C[params]`, the containers' table, of the length the rule bounds; RNZ0's its params */
+        const nz0Table = /static u16 D_80180F9C\[\] = \{([^}]*)\}/.exec(fs.readFileSync(path.join(root, 'src/st/nz0/e_blue_flame_table.c'), 'utf8'))?.[1] ?? '';
+        expect(rule('NZ0', entityId('NZ0', 'EntityBlueFlameTable'))).toMatchObject({ length: nz0Table.split(',').filter(w => w.trim()).length });
+        expect(rule('NZ0', entityId('NZ0', 'EntityBlueFlameTable'))).toMatchObject({ table: 0xf9c });
+        expect(rule('NZ0', entityId('NZ0', 'EntityRelicContainer'))).toMatchObject({ table: 0xf9c });
         const nz0 = fs.readFileSync(path.join(root, 'src/st/nz0/e_blue_flame_table.c'), 'utf8');
         expect(nz0.slice(nz0.indexOf('void EntityBlueFlameTable('))).toContain('newEntity->params = D_80180F9C[self->params];');
         const rnz0 = fs.readFileSync(path.join(root, 'src/st/rnz0/e_blue_flame_table.c'), 'utf8');

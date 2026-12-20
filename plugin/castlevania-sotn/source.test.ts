@@ -687,7 +687,11 @@ describe('Castlevania: Symphony of the Night live PS1 RAM decoder', () => {
             /* the seed's real clears still count */
             expect(richter.flags['ta_0']).toBe(true);
             expect(richter.flags['ta_6']).toBe(true);
-            /* the prologue (stage 0x1F) is Richter played at the start of Alucard's game: a clear there counts */
+            /*
+             * the prologue (stage 0x1F) is Richter played at the start of Alucard's game, with the
+             * playable character still Alucard: a new file is Richter's only when named RICHTER
+             * (`st/sel/select.c`), and `dra/5F60C.c` tells the prologue by its stage. A clear there counts.
+             */
             const prologue = (() => {
                 const psx = seedAlucardConsole();
                 psx.writeU32(SOTN_ADDR_TIME_ATTACK + event * 4, 18);

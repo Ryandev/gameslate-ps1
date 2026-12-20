@@ -52,8 +52,8 @@ type PickupIndexRule =
     | 'low8'
     /** always this pickup, whatever its params */
     | number
-    /** `table[params]`, a u16 table at this file offset of the stage */
-    | { readonly table: number }
+    /** `table[params]`, a u16 table at this file offset of the stage, of `length` entries when known */
+    | { readonly table: number; readonly length?: number }
     /** one pickup for params 0, another for any other: a secret wall's two places */
     | { readonly ifZero: number; readonly otherwise: number };
 
@@ -152,7 +152,7 @@ export const SOTN_PICKUP_STAGES: readonly SotnPickupStage[] = [
             /* `nz0/e_blue_flame_table.c`: containers 0 and 1 drop `D_80180F9C[params]`; above, a relic */
             { entityId: 0x37, index: { table: 0xf9c }, maxParams: 1 },
             /* the same file's `EntityBlueFlameTable`: `D_80180F9C[params]` too */
-            { entityId: 0x36, index: { table: 0xf9c } },
+            { entityId: 0x36, index: { table: 0xf9c, length: 4 } },
             /* `nz0/e_life_max_tank.c`, `nz0/e_nz0_room2.c` */
             { entityId: 0x35, index: { table: 0xf4c } },
             { entityId: 0x34, index: { table: 0xf10 } },
@@ -327,6 +327,9 @@ function indexOf(rule: PickupIndexRule, params: number, table: (at: number, i: n
     if (rule === 'low8') return params & 0xff;
     if (typeof rule === 'number') return rule;
     if ('ifZero' in rule) return params === 0 ? rule.ifZero : rule.otherwise;
+    /* a params past the table's end would read the next words as a pickup: a layout gone wrong */
+    if (rule.length !== undefined && params >= rule.length)
+        throw new RangeError(`params ${params} past the ${rule.length}-entry pickup table at 0x${rule.table.toString(16)}`);
     return table(rule.table, params);
 }
 
