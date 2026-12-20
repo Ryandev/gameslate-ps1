@@ -1,11 +1,12 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { evaluate, GameStateSchema, packViewsFor } from '@gameslate/sdk';
+import { evaluate, GameStateSchema, packViewsFor, type GameState } from '@gameslate/sdk';
 import { enemyListEntered, rareDropHad } from './enemies.js';
 import { maxUpsIn, SOTN_PICKUP_SET } from './pickups.js';
 import { describe, expect, it } from 'vitest';
 import { consolePsx, readsThatDontAbort } from '../fake-psx.js';
 import {
+    SOTN_ADDR_API_EQUIP_DEFS,
     SOTN_ADDR_API_OVERLAY,
     SOTN_ADDR_API_ROOMS_PTR,
     SOTN_ADDR_CASTLE_FLAGS,
@@ -16,6 +17,7 @@ import {
     SOTN_ADDR_GAME_ENGINE_STEP,
     SOTN_ADDR_GAME_STATE,
     SOTN_ADDR_GAME_STEP,
+    SOTN_ADDR_IS_MOVIE_PLAYING,
     SOTN_ADDR_MAP_OPEN,
     SOTN_ADDR_PLAYABLE_CHARACTER,
     SOTN_ADDR_PLAYER_STATUS_BITS,
@@ -50,9 +52,14 @@ import {
     SOTN_PLAYER_FORM_BAT,
     SOTN_PLAYER_STATUS_POISON,
     SOTN_STAGE_ENTITY_START,
+    SOTN_STATE_BOOT,
+    SOTN_STATE_ENDING,
     SOTN_STATE_GAME_OVER,
+    SOTN_STATE_INIT,
     SOTN_STATE_MAIN_MENU,
+    SOTN_STATE_NOW_LOADING,
     SOTN_STATE_PLAY,
+    SOTN_STATE_PROLOGUE_END,
     SOTN_STATE_TITLE,
     SOTN_STATE_VIDEO,
     SOTN_FAMILIAR,
@@ -654,10 +661,138 @@ describe('Castlevania: Symphony of the Night live PS1 RAM decoder', () => {
         expect(state?.flags['inMapScreen']).toBe(false);
     });
 
+    /*
+     * Each row starts from a console left in play (Alucard in the Castle Entrance), as RAM is after
+     * an emulator reset, and changes only the words the boot or the scene writes, so a row that
+     * reads the play state instead of the boot's words fails
+     */
+    const bootRows: ReadonlyArray<{
+        readonly name: string;
+        readonly write: (psx: ReturnType<typeof seedAlucardConsole>) => void;
+        readonly phase: GameState['phase'];
+    }> = [
+        {
+            name: "BIOS boot: the BIOS shell's code over g_api, a play state left beside it",
+            write: psx => psx.writeU32(SOTN_ADDR_API_EQUIP_DEFS, 0x27bdffe8),
+            phase: 'title',
+        },
+        {
+            name: "the boot executable loading DRA.BIN: g_api cleared, g_GameState holding a sector count",
+            write: psx => {
+                psx.writeU32(SOTN_ADDR_API_EQUIP_DEFS, 0);
+                psx.writeU32(SOTN_ADDR_GAME_STATE, SOTN_STATE_PLAY);
+            },
+            phase: 'title',
+        },
+        {
+            name: "the engine up before Game_Init: g_api set, g_GameState still F_MAP.BIN's sector count, stage 0",
+            write: psx => {
+                /* main.c's last count: F_MAP.BIN's 32 KB in 2 KB sectors */
+                psx.writeU32(SOTN_ADDR_GAME_STATE, 0x8000 / 0x800);
+                psx.writeU32(SOTN_ADDR_STAGE_ID, 0);
+            },
+            phase: 'title',
+        },
+        {
+            name: "Game_Boot, main.c's count before DRA.BIN is up",
+            write: psx => psx.writeU32(SOTN_ADDR_GAME_STATE, SOTN_STATE_BOOT),
+            phase: 'title',
+        },
+        {
+            name: "Game_99, the EU's return to the title",
+            write: psx => psx.writeU32(SOTN_ADDR_GAME_STATE, 99),
+            phase: 'title',
+        },
+        {
+            name: 'the intro movie before any save: Game_Init, a movie playing',
+            write: psx => {
+                psx.writeU32(SOTN_ADDR_GAME_STATE, SOTN_STATE_INIT);
+                psx.writeU32(SOTN_ADDR_IS_MOVIE_PLAYING, 1);
+            },
+            phase: 'title',
+        },
+        {
+            name: 'Game_Init loading the title overlay, no movie yet',
+            write: psx => psx.writeU32(SOTN_ADDR_GAME_STATE, SOTN_STATE_INIT),
+            phase: 'title',
+        },
+        {
+            name: 'the title screen',
+            write: psx => psx.writeU32(SOTN_ADDR_GAME_STATE, SOTN_STATE_TITLE),
+            phase: 'title',
+        },
+        {
+            name: 'the File Select',
+            write: psx => psx.writeU32(SOTN_ADDR_GAME_STATE, SOTN_STATE_MAIN_MENU),
+            phase: 'title',
+        },
+        {
+            name: 'loading a save from the File Select',
+            write: psx => psx.writeU32(SOTN_ADDR_GAME_STATE, SOTN_STATE_NOW_LOADING),
+            phase: 'loading',
+        },
+        {
+            name: "a new game's opening movie (Game_VideoPlayback)",
+            write: psx => {
+                psx.writeU32(SOTN_ADDR_GAME_STATE, SOTN_STATE_VIDEO);
+                psx.writeU32(SOTN_ADDR_IS_MOVIE_PLAYING, 1);
+            },
+            phase: 'cutscene',
+        },
+        {
+            name: "the prologue's end",
+            write: psx => psx.writeU32(SOTN_ADDR_GAME_STATE, SOTN_STATE_PROLOGUE_END),
+            phase: 'cutscene',
+        },
+        {
+            name: 'the ending',
+            write: psx => psx.writeU32(SOTN_ADDR_GAME_STATE, SOTN_STATE_ENDING),
+            phase: 'cutscene',
+        },
+        {
+            name: 'a movie in play',
+            write: psx => psx.writeU32(SOTN_ADDR_IS_MOVIE_PLAYING, 1),
+            phase: 'cutscene',
+        },
+        {
+            name: 'a scene in a stage',
+            write: psx => psx.writeU32(SOTN_ADDR_GAME_ENGINE_STEP, SOTN_ENGINE_CUTSCENE),
+            phase: 'cutscene',
+        },
+    ];
+
+    it('SOTN-40: the console left in play reads in_stage, so each boot row starts from play', () => {
+        const state = sotnSource.createSession(seedAlucardConsole().memory)?.poll();
+        expect(state).not.toBeNull();
+        expect(state?.phase).toBe('in_stage');
+    });
+
+    it('SOTN-40: a negative g_GameState word, which nothing writes, refuses the sample', () => {
+        const psx = seedAlucardConsole();
+        psx.writeU32(SOTN_ADDR_GAME_STATE, 0xfffffffe);
+        expect(sotnSource.createSession(psx.memory)?.poll()).toBeNull();
+    });
+
+    it.each(bootRows)('SOTN-40: $name reads $phase', ({ write, phase }) => {
+        const psx = seedAlucardConsole();
+        write(psx);
+        const state = sotnSource.createSession(psx.memory)?.poll();
+        expect(state).not.toBeNull();
+        expect(state?.phase).toBe(phase);
+        if (phase === 'title') {
+            /* nothing of the play state left in RAM is told as the title's */
+            expect(state?.locationId).toBe('menus');
+            expect(state?.position).toBeNull();
+            expect(state?.counters).toEqual({});
+            expect(state?.flags).toEqual({});
+            expect(state?.variant).toBeUndefined();
+        }
+    });
+
     it('covers BIOS boot, title attract demo filter, menus, map screen, cutscene, Inverted Castle, and Game Over', () => {
         const cold = consolePsx(SOTN_US_BUILD);
         expect(sotnSource.createSession(cold.memory)?.poll()).toMatchObject({
-            phase: 'loading',
+            phase: 'title',
             locationId: 'menus',
             counters: {},
         });
@@ -780,13 +915,23 @@ describe('Castlevania: Symphony of the Night live PS1 RAM decoder', () => {
                 .filter(f => fs.existsSync(path.join(snapshotsDir ?? '', f, 'ram.bin')))
                 .sort();
             expect(frames.length).toBeGreaterThanOrEqual(8);
-            for (const f of frames) {
-                loadFrame(f);
+            /* SOTN-40: no frame before the run's first stage reads as a scene or as play */
+            const phases = frames.map(f => loadFrame(f).phase);
+            const firstStage = phases.indexOf('in_stage');
+            expect(firstStage).toBeGreaterThan(0);
+            for (const phase of phases.slice(0, firstStage)) {
+                expect(['title', 'loading']).toContain(phase);
             }
 
-            /* 000400: PS1 BIOS / Konami boot */
+            /* 000400: the PS1 BIOS boot, read as the title (SOTN-40) */
             expect(loadFrame('000400')).toMatchObject({
-                phase: 'loading',
+                phase: 'title',
+                locationId: 'menus',
+            });
+
+            /* 001200: the boot executable loading DRA.BIN, g_api still cleared (SOTN-40) */
+            expect(loadFrame('001200')).toMatchObject({
+                phase: 'title',
                 locationId: 'menus',
             });
 

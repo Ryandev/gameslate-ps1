@@ -209,6 +209,10 @@ export const SOTN_STATE_VIDEO = 5;
 export const SOTN_STATE_PROLOGUE_END = 7;
 export const SOTN_STATE_MAIN_MENU = 8; // ST/SEL File Select
 export const SOTN_STATE_ENDING = 9;
+/*
+ * `Game_Boot`: written only by `main/main.c`'s loop before `DRA.BIN` is up. DRA's states are 0..9
+ * (6, `Game_Unk6`, runs nothing and nothing sets it) and `Game_99`, the EU's return to the title
+ */
 export const SOTN_STATE_BOOT = 10;
 
 /* `g_GameStep` values inside `SOTN_STATE_PLAY` */

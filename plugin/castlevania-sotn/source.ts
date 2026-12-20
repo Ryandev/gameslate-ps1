@@ -280,10 +280,16 @@ function readEnemyName(memory: GameMemory, enemyId: number): string {
 }
 
 export function sotnState(raw: SotnRaw, asOf: number): GameState | null {
-    /* Before `DRA.BIN` initializes `g_api.equipDefs`, PS1 is in BIOS / Konami / KCEK boot */
+    /*
+     * Before `DRA.BIN` copies `g_ApiInit` into `g_api` (`dra/42398.c`), the BIOS shell's code sits
+     * over this word, then the boot executable's cleared `.bss`, which reads 0 while it loads
+     * `DRA.BIN` (`main/main.c`). Read as the title, not loading: an emulator reset after play
+     * reaches it again with the game still running, and the core keeps a run's non-title states
+     * once it has reached play (core #111)
+     */
     if (raw.apiEquipDefsPtr !== EXPECTED_API_EQUIP_PTR) {
         return {
-            phase: 'loading',
+            phase: 'title',
             provenance: { source: 'ram', asOf },
             locationId: 'menus',
             position: null,
@@ -306,11 +312,7 @@ export function sotnState(raw: SotnRaw, asOf: number): GameState | null {
         };
     }
 
-    if (
-        raw.gameState === SOTN_STATE_INIT ||
-        raw.gameState === SOTN_STATE_NOW_LOADING ||
-        raw.gameState === SOTN_STATE_BOOT
-    ) {
+    if (raw.gameState === SOTN_STATE_NOW_LOADING) {
         return {
             phase: 'loading',
             provenance: { source: 'ram', asOf },
@@ -322,7 +324,25 @@ export function sotnState(raw: SotnRaw, asOf: number): GameState | null {
         };
     }
 
-    if (raw.gameState === SOTN_STATE_TITLE || raw.gameState === SOTN_STATE_MAIN_MENU) {
+    /* no writer leaves a negative word here (`SetGameState`'s states, `main/main.c`'s counts) */
+    if (raw.gameState < SOTN_STATE_INIT) {
+        return null;
+    }
+
+    /*
+     * `g_api` is set before `MainGame` sets `Game_Init` (`dra/42398.c`, after the sound bank
+     * loads), and until then `g_GameState` still holds the sector count `main/main.c` left in it,
+     * `F_MAP.BIN`'s 16 (32 KB): no state of DRA's, which are 0..9 and the EU's 99 (`HandleTitle`). `Game_Init` follows only start-up and the ending (`HandleEnding` step 10),
+     * both back to the title: `HandleTitle` loads `ST/SEL`, whose `InitSel` (`st/sel/logo.c`)
+     * plays the intro movie (stream 0) before setting `Game_Title`. All of it is the title's, not
+     * a load or a cutscene the core would keep after a reset
+     */
+    if (
+        raw.gameState >= SOTN_STATE_BOOT ||
+        raw.gameState === SOTN_STATE_INIT ||
+        raw.gameState === SOTN_STATE_TITLE ||
+        raw.gameState === SOTN_STATE_MAIN_MENU
+    ) {
         return {
             phase: 'title',
             provenance: { source: 'ram', asOf },

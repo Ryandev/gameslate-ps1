@@ -230,3 +230,13 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   patch, or two, fails the build (`hud.test.ts`). Built with the icons, never committed.
   _(the lead's brief, 2026-12-17, from the gaps issue: "the HUD heart is part of the HUD frame's
   texture, not read yet")_
+- **SOTN-40** Everything before the title screen reads as the title, so an emulator reset after
+  play isn't kept as the player's session (the core keeps a run's other phases once it has
+  reached play): the BIOS boot and the boot executable loading `DRA.BIN` (`g_api.equipDefs` not
+  yet set, `dra/42398.c`), the engine starting up before it sets `Game_Init` (`g_GameState` still
+  holding the boot's sector count, no state of DRA's), and `Game_Init`, which loads `ST/SEL` and
+  plays the intro movie (`st/sel/logo.c`) and follows only start-up and the ending, both back to
+  the title. A new game's opening movie
+  (`Game_VideoPlayback`), the prologue's end, the ending and a scene or movie in play stay
+  `cutscene`; loading a save stays `loading` (`source.test.ts`). _(gameslate-ps1#2, from core
+  #111: "read the BIOS boot and the intro movie before any save is loaded as `title`")_
