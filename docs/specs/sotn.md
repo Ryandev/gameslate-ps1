@@ -131,7 +131,7 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
 - **SOTN-25** Every Life Max-Up, Heart Max-Up and item lying in a room that the game keeps a bit
   for (`g_CastleFlags[0x100 .. 0x15F]`: a stage's `HEART_DROP_CASTLE_FLAG` plus the pickup's
   index, `st/e_collect.h`) is a pin on its zone's Local map, where its stage's layout places it or
-  places the urn, jug, bust, coffin, table or container that drops it, named from the stage's
+  places the urn, jug, bust, coffin, table, container or breakable wall that drops it, named from the stage's
   `PrizeDrops` (equipment named from `DRA.BIN`), ticked off and hidden by Collected pins once its
   bit is set. Life Max-Ups, Heart Max-Ups and Items Found count the bits set against each
   castle's own (the second castle's join when it opens, ITEMS-43); the Max-Ups open their

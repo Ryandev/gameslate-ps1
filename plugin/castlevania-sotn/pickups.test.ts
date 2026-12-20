@@ -213,6 +213,43 @@ describe('SOTN-25: the castle’s fixed pickups', () => {
             expect(at('RNZ0', 2)).toEqual([{ castleX: x0 + 50, castleY: y0 + 60 }]);
         });
 
+        it.each<[string, number, number, number]>([
+            ['CAT', 0x25, 0, 4],
+            ['RCAT', 0x2e, 1, 8],
+            ['TOP', 0x1b, 2, 1],
+            ['RTOP', 0x1b, 1, 0],
+        ])('places %s’s secret walls (entity 0x%s): params 0 drops pickup %i, any other %i', (dir, entityId, ifZero, otherwise) => {
+            const pickups = findSotnPickups(
+                discOf({
+                    [dir]: stageFile(getStage(dir), [
+                        { px: 10, py: 20, entityId, params: 0 },
+                        { px: 30, py: 40, entityId, params: 1 },
+                    ]),
+                }),
+                madeUpName,
+            );
+            const at = (index: number) => pickups.find(p => p.stageDir === dir && p.index === index)?.places;
+            const x0 = ROOM[0] * SOTN_CELL_PX;
+            const y0 = ROOM[1] * SOTN_CELL_PX;
+            expect(at(ifZero)).toEqual([{ castleX: x0 + 10, castleY: y0 + 20 }]);
+            expect(at(otherwise)).toEqual([{ castleX: x0 + 30, castleY: y0 + 40 }]);
+        });
+
+        it('places the Alchemy Laboratories’ blue flame tables: NZ0’s by its table, RNZ0’s by its params', () => {
+            const nz0Bin = stageFile(getStage('NZ0'), [{ px: 10, py: 20, entityId: 0x36, params: 1 }]);
+            /* table[1] = 8: a table entry the container rule (params 0 and 1 only) shares */
+            new DataView(nz0Bin.buffer).setUint16(0xf9c + 2, 8, true);
+            const pickups = findSotnPickups(
+                discOf({ NZ0: nz0Bin, RNZ0: stageFile(getStage('RNZ0'), [{ px: 30, py: 40, entityId: 0x29, params: 4 }]) }),
+                madeUpName,
+            );
+            const at = (dir: string, index: number) => pickups.find(p => p.stageDir === dir && p.index === index)?.places;
+            const x0 = ROOM[0] * SOTN_CELL_PX;
+            const y0 = ROOM[1] * SOTN_CELL_PX;
+            expect(at('NZ0', 8)).toEqual([{ castleX: x0 + 10, castleY: y0 + 20 }]);
+            expect(at('RNZ0', 4)).toEqual([{ castleX: x0 + 30, castleY: y0 + 40 }]);
+        });
+
         it('keeps one place a room: a table’s parts drop one pickup', () => {
             const lib = getStage('LIB');
             const pickups = findSotnPickups(
@@ -293,9 +330,44 @@ describe('SOTN-25: the castle’s fixed pickups', () => {
         expect([...ours].sort()).toEqual([...theirs].sort());
     });
 
+    it.skipIf(!decomp)('each wall’s and table’s rule is the decomp’s: its id the place of its code, its pickups the ones it drops', () => {
+        const root = decomp ?? '';
+        /* a layout's entity id is the place of its code in the stage's EntityUpdates[], counted from 1 */
+        const entityId = (dir: string, fn: string): number => {
+            const init = fs.readFileSync(path.join(root, `src/st/${dir.toLowerCase()}/e_init.c`), 'utf8');
+            const table = /EntityUpdates\)?\[\] = \{([\s\S]*?)\n\};/.exec(init)?.[1] ?? '';
+            const names = table.split(',').map(n => n.trim()).filter(n => /^\w+$/.test(n));
+            return names.indexOf(fn) + 1;
+        };
+        const rule = (dir: string, id: number) => getStage(dir).spawners.find(sp => sp.entityId === id)?.index;
+        /* the wall turns into the pickup: `if ([!]self->params) { self->params = a; } else { self->params = b; }` */
+        for (const [dir, fn, file] of [
+            ['CAT', 'EntitySecretWall', 'e_secrets.c'],
+            ['RCAT', 'EntitySecretWall', 'e_secrets.c'],
+            ['TOP', 'EntityBreakableWall', 'e_breakable_wall.c'],
+            ['RTOP', 'EntityBreakableWall', 'e_breakable_wall.c'],
+        ] as const) {
+            const id = entityId(dir, fn);
+            const code = fs.readFileSync(path.join(root, `src/st/${dir.toLowerCase()}/${file}`), 'utf8');
+            const body = code.slice(code.indexOf(`void ${fn}(`));
+            const drop = body.slice(body.indexOf('self->pfnUpdate = EntityPersistentItemDrop;'));
+            const m = /if \((!?)self->params\) \{\s*(?:\/\/[^\n]*\s*)?self->params = (\w+);\s*\} else \{\s*(?:\/\/[^\n]*\s*)?self->params = (\w+);/.exec(drop);
+            expect(m, dir).not.toBeNull();
+            const [a, b] = [Number(m?.[2]), Number(m?.[3])];
+            expect(rule(dir, id), `${dir} ${fn} 0x${id.toString(16)}`).toEqual(m?.[1] === '!' ? { ifZero: a, otherwise: b } : { ifZero: b, otherwise: a });
+        }
+        /* NZ0's table drops `D_80180F9C[params]`, the containers' table; RNZ0's its params */
+        expect(rule('NZ0', entityId('NZ0', 'EntityBlueFlameTable'))).toEqual(rule('NZ0', entityId('NZ0', 'EntityRelicContainer')));
+        const nz0 = fs.readFileSync(path.join(root, 'src/st/nz0/e_blue_flame_table.c'), 'utf8');
+        expect(nz0.slice(nz0.indexOf('void EntityBlueFlameTable('))).toContain('newEntity->params = D_80180F9C[self->params];');
+        const rnz0 = fs.readFileSync(path.join(root, 'src/st/rnz0/e_blue_flame_table.c'), 'utf8');
+        expect(rnz0.slice(rnz0.indexOf('void EntityBlueFlameTable('))).toContain('newEntity->params = self->params;');
+        expect(rule('RNZ0', entityId('RNZ0', 'EntityBlueFlameTable'))).toBe('params');
+    });
+
     const rom = process.env.SOTN_ROM;
     it.skipIf(!rom)(
-        'from the retail disc: every pickup named, every Max-Up placed, and the items with no place are the known few',
+        'from the retail disc: every pickup named and placed, each secret wall’s twin in the other castle mirrored',
         () => {
             const fd = fs.openSync(rom ?? '', 'r');
             try {
@@ -316,11 +388,22 @@ describe('SOTN-25: the castle’s fixed pickups', () => {
                 };
                 const dra = read('DRA.BIN');
                 const pickups = findSotnPickups(read, id => equipName(dra, id));
-                expect(pickups.filter(p => p.kind !== 'item' && p.places.length === 0)).toEqual([]);
-                /* dropped by a wall or a container this reads no rule for: listed, not pinned (README) */
-                expect(pickups.filter(p => p.places.length === 0).map(p => `${p.stageDir}:${p.index}`).sort()).toEqual(
-                    UNPLACED.slice().sort(),
-                );
+                expect(pickups.filter(p => p.places.length === 0).map(p => `${p.stageDir}:${p.index}`)).toEqual([]);
+                /*
+                 * the walls and tables these rules read stand mirrored in the second castle, so
+                 * each first-castle pickup they drop has its twin at the mirrored place
+                 */
+                const castlePx = 64 * SOTN_CELL_PX;
+                const placeOf = (dir: string, index: number) => {
+                    const places = pickups.find(p => p.stageDir === dir && p.index === index)?.places ?? [];
+                    expect(places, `${dir}:${index}`).toHaveLength(1);
+                    return places[0];
+                };
+                for (const [first, second] of MIRRORED_WALL_PICKUPS) {
+                    const a = placeOf(...first);
+                    const b = placeOf(...second);
+                    expect([castlePx - (a?.castleX ?? 0), castlePx - (a?.castleY ?? 0)], `${first.join(':')}`).toEqual([b?.castleX, b?.castleY]);
+                }
                 expect(pickups.every(p => p.name.length > 0)).toBe(true);
             } finally {
                 fs.closeSync(fd);
@@ -348,10 +431,13 @@ describe('SOTN-25: the castle’s fixed pickups', () => {
     });
 });
 
-/* pickups the stages drop from something no rule here reads (a wall, a container), by stage:index */
-const UNPLACED = [
-    'CAT:0', 'CAT:4', 'NZ0:7', 'NZ0:8', 'TOP:1', 'TOP:2',
-    'RCAT:1', 'RCAT:8', 'RTOP:0', 'RTOP:1', 'RNZ0:4',
+/* each secret wall's and flame table's pickup in the first castle, and its twin's in the second */
+const MIRRORED_WALL_PICKUPS: ReadonlyArray<readonly [readonly [string, number], readonly [string, number]]> = [
+    [['CAT', 0], ['RCAT', 1]],
+    [['CAT', 4], ['RCAT', 8]],
+    [['TOP', 1], ['RTOP', 0]],
+    [['TOP', 2], ['RTOP', 1]],
+    [['NZ0', 8], ['RNZ0', 4]],
 ];
 
 /* `castle_flags.h`: under each `CASTLE_COLLECTIBLES_1xx`, a line a bit, its picture's one 1 the bit (leftmost: bit 0) */

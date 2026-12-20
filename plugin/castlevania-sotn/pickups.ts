@@ -53,7 +53,9 @@ type PickupIndexRule =
     /** always this pickup, whatever its params */
     | number
     /** `table[params]`, a u16 table at this file offset of the stage */
-    | { readonly table: number };
+    | { readonly table: number }
+    /** one pickup for params 0, another for any other: a secret wall's two places */
+    | { readonly ifZero: number; readonly otherwise: number };
 
 export interface SotnPickupSpawner {
     readonly entityId: number;
@@ -98,6 +100,14 @@ const BUST_URN_JUG3 = [breakable(BUST, 'low9'), breakable(URN, 'low9'), breakabl
 const URN_JUG29 = [breakable(URN, 'low9'), breakable(JUG, 0x29)];
 /* `are/e_breakable.h`, `nz1/e_breakable.c`: an urn pickup 0x28, a jug 0x29 */
 const URN28_JUG29 = [breakable(URN, 0x28), breakable(JUG, 0x29)];
+/*
+ * A breakable wall that turns into the pickup once broken (`self->pfnUpdate =
+ * EntityPersistentItemDrop`), one pickup for its params 0 and another for the rest
+ */
+const secretWall = (entityId: number, ifZero: number, otherwise: number): SotnPickupSpawner => ({
+    entityId,
+    index: { ifZero, otherwise },
+});
 
 /*
  * Every stage with pickups. NO3 is the first visit's Castle Entrance and shares NP3's bits
@@ -121,7 +131,12 @@ export const SOTN_PICKUP_STAGES: readonly SotnPickupStage[] = [
     { stageDir: 'CAT', base: 0x080, prizeOff: 0x174c, prizeCount: 21, life: [9], heart: [6, 10],
         items: [0, 1, 2, 3, 4, 7, 8, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20],
         /* `cat/e_coffin.c`: a coffin drops `params & 0xFF`, or a skeleton for 0 */
-        spawners: [...BUST_URN_JUG3, { entityId: 0x2c, index: 'low8', nonZero: true }] },
+        spawners: [
+            ...BUST_URN_JUG3,
+            { entityId: 0x2c, index: 'low8', nonZero: true },
+            /* `cat/e_secrets.c` `EntitySecretWall`: the Cat-Eye Circlet's wall, pickup 0; the wall behind the Spike Breaker, 4 */
+            secretWall(0x25, 0, 4),
+        ] },
     { stageDir: 'DAI', base: 0x098, prizeOff: 0x0ec0, prizeCount: 16, life: [12], heart: [], items: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 14, 15], spawners: URN_AND_JUG },
     { stageDir: 'CHI', base: 0x0b0, prizeOff: 0x09e4, prizeCount: 13, life: [], heart: [], items: [0, 1, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
         /* `chi/en_breakable_wall.c`: pickup 3 behind the wall */
@@ -130,11 +145,14 @@ export const SOTN_PICKUP_STAGES: readonly SotnPickupStage[] = [
     { stageDir: 'TOP', base: 0x0e0, prizeOff: 0x0d10, prizeCount: 19, life: [13, 14], heart: [15, 16, 18],
         items: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
         /* `e_breakable_with_debris.h`: TOP's busts drop by params too */
-        spawners: [...URN_AND_JUG, breakable(BUST, 'low9')] },
+        /* `top/e_breakable_wall.c`: the wall by the Leap Stone, pickup 2; by the Power of Mist, 1 */
+        spawners: [...URN_AND_JUG, breakable(BUST, 'low9'), secretWall(0x1b, 2, 1)] },
     { stageDir: 'NZ0', base: 0x0f8, prizeOff: 0x13b0, prizeCount: 11, life: [3], heart: [1], items: [0, 2, 6, 7, 8, 9, 10],
         spawners: [
             /* `nz0/e_blue_flame_table.c`: containers 0 and 1 drop `D_80180F9C[params]`; above, a relic */
             { entityId: 0x37, index: { table: 0xf9c }, maxParams: 1 },
+            /* the same file's `EntityBlueFlameTable`: `D_80180F9C[params]` too */
+            { entityId: 0x36, index: { table: 0xf9c } },
             /* `nz0/e_life_max_tank.c`, `nz0/e_nz0_room2.c` */
             { entityId: 0x35, index: { table: 0xf4c } },
             { entityId: 0x34, index: { table: 0xf10 } },
@@ -154,7 +172,9 @@ export const SOTN_PICKUP_STAGES: readonly SotnPickupStage[] = [
         /* `rlib/e_candle_table.c`: pickup 6 */
         spawners: [...BUST_URN_JUG3, { entityId: 0x29, index: 6 }] },
     { stageDir: 'RCAT', base: 0x1f8, prizeOff: 0x13c8, prizeCount: 32, life: [9, 16], heart: [10, 15],
-        items: [0, 1, 2, 3, 4, 5, 6, 7, 8, 11, 12, 13, 14, 17], spawners: BUST_URN_JUG3 },
+        items: [0, 1, 2, 3, 4, 5, 6, 7, 8, 11, 12, 13, 14, 17],
+        /* `rcat/e_secrets.c` `EntitySecretWall`: the wall behind Firebrand, pickup 1; behind the Elixir, 8 */
+        spawners: [...BUST_URN_JUG3, secretWall(0x2e, 1, 8)] },
     { stageDir: 'RDAI', base: 0x218, prizeOff: 0x0d2c, prizeCount: 21, life: [12], heart: [5, 17],
         items: [2, 3, 4, 6, 7, 8, 9, 10, 11, 13, 14, 15, 16], spawners: URN_AND_JUG },
     { stageDir: 'RCHI', base: 0x238, prizeOff: 0x07cc, prizeCount: 15, life: [], heart: [], items: [0, 1, 2, 3, 4, 6, 7],
@@ -162,11 +182,14 @@ export const SOTN_PICKUP_STAGES: readonly SotnPickupStage[] = [
         spawners: [{ entityId: 0x20, index: 3 }] },
     { stageDir: 'RARE', base: 0x278, prizeOff: 0x0a3c, prizeCount: 16, life: [6], heart: [5, 7], items: [0, 1, 2, 3, 4], spawners: URN28_JUG29 },
     { stageDir: 'RTOP', base: 0x298, prizeOff: 0x07c8, prizeCount: 32, life: [5, 7, 9], heart: [6, 8, 10],
-        items: [0, 1, 2, 4, 11, 17, 18, 19, 20, 21, 22, 23, 24], spawners: [...URN_AND_JUG, breakable(BUST, 'low9')] },
+        items: [0, 1, 2, 4, 11, 17, 18, 19, 20, 21, 22, 23, 24],
+        /* `rtop/e_breakable_wall.c`: pickup 1 for params 0, else 0 */
+        spawners: [...URN_AND_JUG, breakable(BUST, 'low9'), secretWall(0x1b, 1, 0)] },
     { stageDir: 'RNZ0', base: 0x2b8, prizeOff: 0x0cc8, prizeCount: 16, life: [2], heart: [1], items: [3, 4, 5, 6, 7, 8, 9],
-        /* `rnz0/e_blue_flame_table.c`, `e_life_max_tank.c`, `e_globe_table.c`: each drops its params */
+        /* `rnz0/e_blue_flame_table.c` (the container and the table), `e_life_max_tank.c`, `e_globe_table.c`: each drops its params */
         spawners: [
             { entityId: 0x2a, index: 'params' },
+            { entityId: 0x29, index: 'params' },
             { entityId: 0x28, index: 'params' },
             { entityId: 0x27, index: 'params' },
         ] },
@@ -303,6 +326,7 @@ function indexOf(rule: PickupIndexRule, params: number, table: (at: number, i: n
     if (rule === 'low9') return params & 0x1ff;
     if (rule === 'low8') return params & 0xff;
     if (typeof rule === 'number') return rule;
+    if ('ifZero' in rule) return params === 0 ? rule.ifZero : rule.otherwise;
     return table(rule.table, params);
 }
 
