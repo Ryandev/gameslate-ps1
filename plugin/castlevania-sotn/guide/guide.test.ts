@@ -29,6 +29,7 @@ const KNOWN_FLAGS = new Set<string>([
     ...Object.keys(SOTN_CASTLE_FLAG),
     ...SOTN_MILESTONES.map(ms => ms.flagId),
     'isRichter',
+    'richterGame',
     'invertedCastleUnlocked',
 ]);
 const KNOWN_ITEMS = new Set(catalogue.items.map(i => i.id));

@@ -145,7 +145,7 @@ export const SOTN_PICKUP_STAGES: readonly SotnPickupStage[] = [
     { stageDir: 'TOP', base: 0x0e0, prizeOff: 0x0d10, prizeCount: 19, life: [13, 14], heart: [15, 16, 18],
         items: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
         /* `e_breakable_with_debris.h`: TOP's busts drop by params too */
-        /* `top/e_breakable_wall.c`: the wall by the Leap Stone, pickup 2; by the Power of Mist, 1 */
+        /* `top/e_breakable_wall.c` (the walls behind the Leap Stone and the Power of Mist): pickup 2 for params 0, else 1 */
         spawners: [...URN_AND_JUG, breakable(BUST, 'low9'), secretWall(0x1b, 2, 1)] },
     { stageDir: 'NZ0', base: 0x0f8, prizeOff: 0x13b0, prizeCount: 11, life: [3], heart: [1], items: [0, 2, 6, 7, 8, 9, 10],
         spawners: [

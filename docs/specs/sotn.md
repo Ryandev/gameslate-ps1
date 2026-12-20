@@ -245,7 +245,7 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   Maria's first meeting: "Eliminate the time attacks that Richter can't do", `dra/5F60C.c`), are
   not clears: their missions are hidden in his game, they aren't counted in Bosses Defeated, they
   have no clear time, and the walkthrough steps and the clock-room pin they tick stay open. The
-  same records in Alucard's game are clears as before (`source.test.ts`, `pack.test.ts`,
+  same records in Alucard's game, its Richter prologue included, are clears as before (`source.test.ts`, `pack.test.ts`,
   `addresses.test.ts`). _(gameslate-ps1#1, section 3: "a new Richter save pre-sets some
   time-attack records, so a few first-castle walkthrough steps show done"; the 6684M TAS's
   Richter frames read 4 bosses beaten in the Castle Entrance's first room)_

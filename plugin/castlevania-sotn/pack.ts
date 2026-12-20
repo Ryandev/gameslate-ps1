@@ -228,7 +228,8 @@ function withStepReveals(w: Walkthrough): Walkthrough {
     };
 }
 
-const NOT_RICHTER: Condition = { not: { flag: 'isRichter' } };
+/* Richter's own game: the prologue, Richter's too, is the start of Alucard's (SOTN-41) */
+const NOT_RICHTER: Condition = { not: { flag: 'richterGame' } };
 
 function milestoneToMission(ms: SotnMilestoneSpec): CatalogueMission {
     const reachedWhen = placeReachedWhen(ms.locationId);

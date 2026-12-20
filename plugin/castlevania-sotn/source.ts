@@ -450,6 +450,8 @@ export function sotnState(raw: SotnRaw, asOf: number): GameState | null {
     const inventory: string[] = [];
     const flags: Record<string, boolean> = {
         isRichter,
+        /* SOTN-41: Richter's own game, not the prologue, which is Alucard's game's start */
+        richterGame: raw.playableCharacter === 1,
         inInvertedCastle: sotnIsInvertedStage(raw.stageId),
         /* `D_800974A4` is set by Richter's pause as well as the map (sotn-decomp `5087C.c`), so
          * only the map's own engine step says the map is open */
@@ -506,7 +508,7 @@ export function sotnState(raw: SotnRaw, asOf: number): GameState | null {
     for (const ms of SOTN_MILESTONES) {
         const rec = timeAttackRecord(raw.timeAttack, ms.eventIndex);
         /* SOTN-41: in Richter's game these records mark what he can't play, not a clear */
-        const eliminated = isRichter && SOTN_RICHTER_ELIMINATED_EVENTS.includes(ms.eventIndex);
+        const eliminated = raw.playableCharacter === 1 && SOTN_RICHTER_ELIMINATED_EVENTS.includes(ms.eventIndex);
         const done = rec > 0 && !eliminated;
         flags[ms.flagId] = done;
         /* SOTN-27: the fight begun, for the mission's step */

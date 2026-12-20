@@ -30,7 +30,7 @@ describe('Castlevania: Symphony of the Night pack', () => {
             position: null,
             inventory: [],
             objectives: {},
-            flags: { isRichter },
+            flags: { isRichter, richterGame: isRichter },
             counters: {},
         });
         const hiddenFor = (state: GameState) =>
@@ -42,6 +42,8 @@ describe('Castlevania: Symphony of the Night pack', () => {
         expect(eliminated).toHaveLength(SOTN_RICHTER_ELIMINATED_EVENTS.length);
         expect(hiddenFor(play(true))).toEqual(eliminated.map(ms => ms.id).sort());
         expect(hiddenFor(play(false))).toEqual([]);
+        /* the prologue: Richter played, Alucard's game */
+        expect(hiddenFor({ ...play(true), flags: { isRichter: true, richterGame: false } })).toEqual([]);
     });
 
     it('SOTN-09: the Silver Ring needs Spike Breaker and Form of Mist, in its row, details and walkthrough', () => {
