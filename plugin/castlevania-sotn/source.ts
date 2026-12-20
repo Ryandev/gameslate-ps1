@@ -83,6 +83,7 @@ import {
     SOTN_STATUS_SIZE,
     SOTN_TILEMAP,
     SOTN_TILEMAP_SIZE,
+    SOTN_RICHTER_ELIMINATED_EVENTS,
     SOTN_TIME_ATTACK_COUNT,
     SOTN_US_BUILD,
     SOTN_PICKUP_FLAG_BYTES,
@@ -504,7 +505,9 @@ export function sotnState(raw: SotnRaw, asOf: number): GameState | null {
     const clearTimes: Record<string, number> = {};
     for (const ms of SOTN_MILESTONES) {
         const rec = timeAttackRecord(raw.timeAttack, ms.eventIndex);
-        const done = rec > 0;
+        /* SOTN-41: in Richter's game these records mark what he can't play, not a clear */
+        const eliminated = isRichter && SOTN_RICHTER_ELIMINATED_EVENTS.includes(ms.eventIndex);
+        const done = rec > 0 && !eliminated;
         flags[ms.flagId] = done;
         /* SOTN-27: the fight begun, for the mission's step */
         if (hasMetStep(ms)) flags[metFlagId(ms)] = ((raw.bossesMet >>> ms.eventIndex) & 1) !== 0;

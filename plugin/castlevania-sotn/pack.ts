@@ -10,7 +10,7 @@ import type {
 } from '@gameslate/sdk';
 import { specToChecklistFacts, specToGuideFacts } from '../entry-facts.js';
 import { psxTheme } from '../psx-theme.js';
-import { SOTN_GAME_ID, SOTN_HEART_ICON_ID } from './addresses.js';
+import { SOTN_GAME_ID, SOTN_HEART_ICON_ID, SOTN_RICHTER_ELIMINATED_EVENTS } from './addresses.js';
 import {
     inSecondCastle,
     SOTN_KEY_GEAR,
@@ -228,6 +228,8 @@ function withStepReveals(w: Walkthrough): Walkthrough {
     };
 }
 
+const NOT_RICHTER: Condition = { not: { flag: 'isRichter' } };
+
 function milestoneToMission(ms: SotnMilestoneSpec): CatalogueMission {
     const reachedWhen = placeReachedWhen(ms.locationId);
     return {
@@ -238,6 +240,8 @@ function milestoneToMission(ms: SotnMilestoneSpec): CatalogueMission {
         section: ms.group === 'main' ? 'Castle Progression & Guardians' : 'Optional Castle Bosses',
         done: { flag: ms.flagId },
         ...(reachedWhen ? { revealWhen: reachedWhen } : {}),
+        /* SOTN-41: an event Richter's game can't play isn't one of his missions */
+        ...(SOTN_RICHTER_ELIMINATED_EVENTS.includes(ms.eventIndex) ? { availableWhen: NOT_RICHTER } : {}),
         /* SOTN-27: met but not beaten reads as this step struck through */
         ...(hasMetStep(ms) ? { steps: [{ id: 'fight_started', label: 'Fight started', done: { flag: metFlagId(ms) } }] } : {}),
     };

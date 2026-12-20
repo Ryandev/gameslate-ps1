@@ -29,6 +29,14 @@ export const SOTN_ADDR_SETTINGS = 0x8003c9f8;
 export const SOTN_ADDR_TIME_ATTACK = 0x8003ca28; // s32[32] inside g_Settings (+0x30)
 export const SOTN_TIME_ATTACK_COUNT = 32;
 /*
+ * The records a new Richter game sets as it starts in the Castle Entrance, to mark the events
+ * Richter can't play ("Eliminate the time attacks that Richter can't do", `dra/5F60C.c`): each
+ * holds his play clock at that moment, not a clear (18 seconds each in the 6684M TAS). By event:
+ * Minotaur & Werewolf (4), Succubus (9), Death (12), Richter saved (14), Maria first met (26)
+ * (SOTN-41)
+ */
+export const SOTN_RICHTER_ELIMINATED_EVENTS: readonly number[] = [4, 9, 12, 14, 26];
+/*
  * `g_Settings.D_8003CB00` (+0x108): bit `eventId` set by `TimeAttackController(eventId,
  * TIMEATTACK_SET_VISITED)` as a boss fight begins (`dra/timeattack.c`; e.g. `nz0/bossfight.c`
  * once the doors close and the player walks in). Cleared on power-on and a new game; a loaded save

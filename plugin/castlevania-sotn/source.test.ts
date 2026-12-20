@@ -64,12 +64,20 @@ import {
     SOTN_STATE_VIDEO,
     SOTN_FAMILIAR,
     SOTN_FAMILIAR_STRIDE,
+    SOTN_RICHTER_ELIMINATED_EVENTS,
     SOTN_STATUS,
     SOTN_TILEMAP,
     SOTN_US_BUILD,
 } from './addresses.js';
 import { sotnPack } from './pack.js';
-import { familiarExpCounter, familiarLevelCounter, SOTN_FAMILIARS, SOTN_RELICS, SOTN_SPELLS } from './items.js';
+import {
+    familiarExpCounter,
+    familiarLevelCounter,
+    SOTN_FAMILIARS,
+    SOTN_MILESTONES,
+    SOTN_RELICS,
+    SOTN_SPELLS,
+} from './items.js';
 import { decodeSotnMenuString, sotnSource } from './source.js';
 
 /* `PlayerStatus.statsTotal`: the damage formulas' stats, which the screens don't show */
@@ -650,6 +658,40 @@ describe('Castlevania: Symphony of the Night live PS1 RAM decoder', () => {
         expect(SOTN_SPELLS.filter(sp => state?.flags[sp.flagId]).map(sp => sp.title)).toEqual([title]);
     });
 
+    /*
+     * SOTN-41: the records a Richter game sets at its start, each at his clock then, beside two real
+     * clears (Prologue Dracula 0, Slogra and Gaibon 6, from the seed); a row per event, so each is
+     * shown to drop alone
+     */
+    it.each(SOTN_RICHTER_ELIMINATED_EVENTS.map(e => [e]))(
+        "SOTN-41: in Richter's game, record %i marks what he can't play: not done, not a boss beaten, no clear time",
+        event => {
+            const ms = SOTN_MILESTONES.find(m => m.eventIndex === event);
+            if (!ms) throw new Error(`no milestone for event ${event}`);
+            const read = (character: number) => {
+                const psx = seedAlucardConsole();
+                psx.writeU32(SOTN_ADDR_TIME_ATTACK + event * 4, 18);
+                psx.writeU32(SOTN_ADDR_PLAYABLE_CHARACTER, character);
+                const state = sotnSource.createSession(psx.memory)?.poll();
+                expect(state).not.toBeNull();
+                if (!state) throw new Error('null state');
+                return state;
+            };
+            const alucard = read(0);
+            expect(alucard.flags[ms.flagId]).toBe(true);
+            expect(alucard.counters?.[`clear_${ms.flagId}`]).toBe(18);
+            const richter = read(1);
+            expect(richter.variant).toBe('richter');
+            expect(richter.flags[ms.flagId]).toBe(false);
+            expect(richter.counters?.[`clear_${ms.flagId}`]).toBeUndefined();
+            /* the seed's real clears still count */
+            expect(richter.flags['ta_0']).toBe(true);
+            expect(richter.flags['ta_6']).toBe(true);
+            const bosses = (s: GameState) => s.counters?.['bossesDefeated'];
+            expect(bosses(alucard)).toBe((bosses(richter) ?? 0) + (ms.id.startsWith('boss_') ? 1 : 0));
+        },
+    );
+
     it("reads Richter's pause as paused, not as the map, though it sets the map-open word too", () => {
         const psx = seedAlucardConsole();
         const session = sotnSource.createSession(psx.memory);
@@ -985,6 +1027,24 @@ describe('Castlevania: Symphony of the Night live PS1 RAM decoder', () => {
             expect(olroxRoof.position?.headingDeg).toBe(270);
             expect(olroxRoof.counters?.hearts).toBe(66);
             expect(olroxRoof.inventory).toContain('subwpn_holy_water');
+
+            /*
+             * SOTN-41: no Richter frame counts the records his game set at its start: every boss
+             * beaten is one whose record the frame holds and the start didn't set, read here
+             */
+            for (const frame of frames) {
+                const state = loadFrame(frame);
+                if (state.variant !== 'richter' || state.phase !== 'in_stage') continue;
+                const ram = fs.readFileSync(path.join(snapshotsDir ?? '', frame, 'ram.bin'));
+                const record = (e: number) => ram.readInt32LE((SOTN_ADDR_TIME_ATTACK & 0x1fffff) + e * 4);
+                const set = SOTN_RICHTER_ELIMINATED_EVENTS.filter(e => record(e) !== 0);
+                expect(set, frame).toEqual([...SOTN_RICHTER_ELIMINATED_EVENTS]);
+                for (const e of SOTN_RICHTER_ELIMINATED_EVENTS) expect(state.flags?.[`ta_${e}`], `${frame} ta_${e}`).toBe(false);
+                const beaten = SOTN_MILESTONES.filter(
+                    ms => ms.id.startsWith('boss_') && record(ms.eventIndex) > 0 && !SOTN_RICHTER_ELIMINATED_EVENTS.includes(ms.eventIndex),
+                );
+                expect(state.counters?.['bossesDefeated'], frame).toBe(beaten.length);
+            }
 
             /* 018000: Richter climbing Royal Chapel bell-tower stairs (83 Hearts, 144 rooms explored) */
             const chapel = loadFrame('018000');

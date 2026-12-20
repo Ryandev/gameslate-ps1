@@ -67,6 +67,7 @@ import {
     SOTN_TILEMAP_SIZE,
     SOTN_US_BUILD,
     SOTN_TIME_ATTACK_COUNT,
+    SOTN_RICHTER_ELIMINATED_EVENTS,
 } from './addresses.js';
 import { hasMetStep, SOTN_FAMILIARS, SOTN_MET_EVENTS_NOT_DECOMPILED, SOTN_MILESTONES, SOTN_RELICS } from './items.js';
 
@@ -332,6 +333,24 @@ describe('Castlevania: Symphony of the Night addresses & binary tables', () => {
         const bosses = SOTN_MILESTONES.filter(hasMetStep).map(ms => ms.eventIndex);
         expect(bosses.filter(e => !visited.has(e)).sort((a, b) => a - b)).toEqual([...SOTN_MET_EVENTS_NOT_DECOMPILED]);
     }, /* room, not a budget: it reads every source file of the decomp, 7 s in a loaded check */ 120_000);
+
+    it.skipIf(!decompDir)("SOTN-41: the records a Richter game sets at its start are the decomp's, by its event names", () => {
+        const events = fs.readFileSync(path.join(decompDir ?? '', 'include/game.h'), 'utf8');
+        const indexOf = new Map<string, number>();
+        let next = 0;
+        for (const [, name = '', at] of events.matchAll(/^\s+(TIMEATTACK_EVENT_\w+)(?: = (\d+))?,/gm)) {
+            next = at === undefined ? next : Number(at);
+            indexOf.set(name, next++);
+        }
+        const code = fs.readFileSync(path.join(decompDir ?? '', 'src/dra/5F60C.c'), 'utf8');
+        /* the Richter branch's own block, from its comment to the stage check that ends it */
+        const block = code.match(/Eliminate the time attacks that Richter can't do[\s\S]*?if \(g_StageId == STAGE_NO3\) \{([\s\S]*?)\n\s*\}/)?.[1];
+        expect(block).toBeDefined();
+        const set = [...(block ?? '').matchAll(/TimeAttackController\(\s*(\w+),\s*TIMEATTACK_SET_RECORD\)/g)].map(
+            m => indexOf.get(m[1] ?? '') ?? -1,
+        );
+        expect(set.sort((a, b) => a - b)).toEqual([...SOTN_RICHTER_ELIMINATED_EVENTS]);
+    });
 
     it.skipIf(!romPath)(
         'verifies DRA.BIN Relic table icons/names and SLUS_000.67 g_GameState load on retail SOTN_ROM',

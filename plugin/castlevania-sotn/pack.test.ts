@@ -1,6 +1,7 @@
-import { findCounterChecklist, progressCountProblems } from '@gameslate/sdk';
+import { evaluate, findCounterChecklist, progressCountProblems, type GameState } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
 import { caveatAbout, caveatsIn, readReadme } from '../readme-sections.js';
+import { SOTN_RICHTER_ELIMINATED_EVENTS } from './addresses.js';
 import { SOTN_MILESTONES, SOTN_SPELLS, SOTN_SUBWEAPONS } from './items.js';
 import { sotnPack } from './pack.js';
 import { sotnLocationName } from './places.js';
@@ -18,6 +19,29 @@ describe('Castlevania: Symphony of the Night pack', () => {
             expect(m.title, m.id).not.toContain(m.location ?? '');
             expect(m.title, m.id).not.toMatch(/\(|\b(in|on|at) the\b|\bin [A-Z]/);
         }
+    });
+
+    it("SOTN-41: the five events a Richter game marks as not his are hidden in his game, and only those", () => {
+        const play = (isRichter: boolean): GameState => ({
+            phase: 'in_stage',
+            variant: isRichter ? 'richter' : 'alucard',
+            provenance: { source: 'ram', asOf: 0 },
+            locationId: 'castle-entrance',
+            position: null,
+            inventory: [],
+            objectives: {},
+            flags: { isRichter },
+            counters: {},
+        });
+        const hiddenFor = (state: GameState) =>
+            sotnPack.catalogue.missions
+                .filter(m => m.availableWhen && evaluate(m.availableWhen, state) !== 'met')
+                .map(m => m.id)
+                .sort();
+        const eliminated = SOTN_MILESTONES.filter(ms => SOTN_RICHTER_ELIMINATED_EVENTS.includes(ms.eventIndex));
+        expect(eliminated).toHaveLength(SOTN_RICHTER_ELIMINATED_EVENTS.length);
+        expect(hiddenFor(play(true))).toEqual(eliminated.map(ms => ms.id).sort());
+        expect(hiddenFor(play(false))).toEqual([]);
     });
 
     it('SOTN-09: the Silver Ring needs Spike Breaker and Form of Mist, in its row, details and walkthrough', () => {
