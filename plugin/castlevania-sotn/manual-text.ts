@@ -11,7 +11,7 @@
  * Limitations).
  */
 
-/** A part of the story, in the order the game tells it. */
+/** A part of the story, in the order most saves reach it. */
 export type SotnStoryStage =
     | 'bloodlines'
     | 'arrival'
@@ -31,15 +31,19 @@ export interface SotnManualText {
 }
 
 /** Someone in the story: `met` in manual.ts says when they are safe to name. */
+export type SotnPersonId = 'alucard' | 'richter' | 'maria' | 'librarian' | 'dracula' | 'lisa' | 'death' | 'shaft';
+
 export interface SotnPerson {
-    readonly id: string;
+    readonly id: SotnPersonId;
     readonly title: string;
     readonly summary: string;
     readonly notes?: readonly string[];
 }
 
+export type SotnHowToId = 'controls' | 'double-jump' | 'bat' | 'wolf' | 'mist' | 'hearts' | 'relics' | 'spells' | 'levels' | 'map';
+
 export interface SotnHowTo {
-    readonly id: string;
+    readonly id: SotnHowToId;
     readonly title: string;
     readonly summary?: string;
     readonly rows?: ReadonlyArray<{ readonly label: string; readonly detail: string }>;
@@ -52,8 +56,8 @@ export const SOTN_BACKSTORY: ReadonlyArray<{ readonly id: string } & SotnManualT
         title: 'The castle',
         summary: 'Dracula’s dark home comes back into the world about once a century.',
         notes: [
-            'It is a maze of grand halls, grim corridors and twisted tunnels.',
-            'Five years ago a Belmont tore it down. It has come back with no warning.',
+            'Its rooms join up in every direction, and many stay out of reach until you hold the right relic.',
+            'A Belmont brought it down five years ago. Now it stands again.',
         ],
     },
     {
@@ -68,11 +72,8 @@ export const SOTN_BACKSTORY: ReadonlyArray<{ readonly id: string } & SotnManualT
     {
         id: 'alucard',
         title: 'Who you play',
-        summary: 'You are Alucard, a son caught between a vampire father and a human mother.',
-        notes: [
-            'Your father’s hunger and your mother’s kindness pull at you every day.',
-            'Your mission is to bring the castle down and bury what it holds, in it and in you.',
-        ],
+        summary: 'You are Alucard: half vampire through his father, half human through his mother.',
+        notes: ['He has come to destroy his father’s castle.'],
     },
 ];
 
@@ -97,8 +98,8 @@ export const SOTN_STORY: Readonly<Record<SotnStoryStage, SotnManualText>> = {
     },
     lord: {
         title: 'A familiar face',
-        summary: 'A man greets Alucard, calls himself Richter and claims the castle as his.',
-        notes: ['He sets a werewolf and a minotaur on Alucard.'],
+        summary: 'In the Colosseum a man named Richter speaks to Alucard as if the castle were his.',
+        notes: ['The Colosseum is also where a werewolf and a minotaur fight Alucard together.'],
     },
     dream: {
         title: 'A dream of home',
@@ -112,11 +113,11 @@ export const SOTN_STORY: Readonly<Record<SotnStoryStage, SotnManualText>> = {
     },
     'throne-room': {
         title: 'Richter in the Keep',
-        summary: 'Richter plans to bring Dracula back. The glasses let Alucard free him.',
+        summary: 'In the Keep, Richter means to raise Dracula again. With the glasses on, Alucard sees what holds him.',
         notes: [
-            'Alucard wears them and breaks the green orb that hangs above Richter.',
-            'Shaft, Dracula’s priest, shows himself. A copy of the castle, upside down, appears in the sky.',
-            'Alucard follows Shaft into it.',
+            'Breaking the green orb above Richter sets him free.',
+            'Shaft, a priest who serves Dracula, appears. Overhead hangs the castle again, upside down.',
+            'Alucard goes up after him.',
         ],
     },
     remains: {
@@ -130,16 +131,16 @@ export const SOTN_STORY: Readonly<Record<SotnStoryStage, SotnManualText>> = {
     shaft: {
         title: 'Shaft’s plan',
         summary: 'Shaft waits at the centre of the upturned castle.',
-        notes: ['Alucard beats him, and Dracula rises.'],
+        notes: [],
     },
     father: {
         title: 'Father and son',
-        summary: 'Dracula rises and blames all humans for Lisa’s death.',
+        summary: 'Dracula wakes, still bitter at the humans who killed Lisa.',
         notes: [
-            'Alucard will not join him, and wins.',
-            'He tells his father that losing love is why he keeps failing, and that Lisa’s last words begged them not to hate people.',
-            'Dracula asks her forgiveness and dies. The castle falls.',
-            'Alucard means to vanish because of his blood. How much of the castle you explored decides whether Maria chases him or stays with Richter.',
+            'Alucard turns his father down and beats him.',
+            'He reminds Dracula what Lisa wanted of them both: no hatred for humankind.',
+            'Dracula begs Lisa’s pardon, then dies, and the castle crumbles.',
+            'Alucard decides to disappear because of the blood he carries. How much of the castle you explored decides whether Maria chases him or stays with Richter.',
         ],
     },
 };
@@ -149,53 +150,38 @@ export const SOTN_PEOPLE: readonly SotnPerson[] = [
     {
         id: 'alucard',
         title: 'Alucard',
-        summary: 'Dracula’s son by a human woman, about 400 years old.',
-        notes: [
-            'Strong beyond human limits, with dark magic of his own.',
-            'He fights with swords, takes the shape of a wolf, a bat or mist, and leans on old relics.',
-        ],
+        summary: 'Son of Dracula and a human mother, some four centuries old.',
+        notes: ['A swordsman with magic of his own.', 'Relics give him his powers, among them three other shapes: bat, wolf and mist.'],
     },
     {
         id: 'richter',
         title: 'Richter Belmont',
-        summary: 'A 24-year-old vampire hunter, the best his family has produced.',
-        notes: [
-            'He beat Dracula five years ago with the family’s holy whip.',
-            'A year ago he vanished under a full moon.',
-        ],
+        summary: 'Vampire hunter of the whip-carrying family, aged 24.',
+        notes: ['Five years ago he defeated Dracula.', 'One full-moon night a year ago he disappeared.'],
     },
     {
         id: 'maria',
         title: 'Maria Renard',
-        summary: 'A 17-year-old hunter, Richter’s sister-in-law, not a Belmont by blood.',
-        notes: [
-            'She fought beside him five years ago and swore to find him.',
-            'When the castle came back she went in alone.',
-        ],
+        summary: 'Aged 17, related to Richter by marriage.',
+        notes: ['She was at his side in the fight against Dracula five years ago.', 'Now she is looking for him inside the castle.'],
     },
     {
         id: 'librarian',
         title: 'Master Librarian',
-        summary: 'Keeps the castle’s library and sells items to travellers.',
-        notes: ['Centuries of study have given him a store of knowledge and a few rare goods.'],
+        summary: 'Runs the castle’s library, and trades with anyone who can pay.',
+        notes: ['He has been there for centuries.'],
     },
     {
         id: 'dracula',
         title: 'Dracula',
-        summary: 'Master of the castle and father of Alucard, about 800 years old.',
-        notes: [
-            'The castle is said to surface once every hundred years.',
-            'It was destroyed five years ago, yet it has returned without warning.',
-        ],
+        summary: 'Ruler of the castle and Alucard’s father, some eight centuries old.',
+        notes: ['Legend says his castle rises once a century.', 'Richter brought it down five years ago; it is standing again already.'],
     },
     {
         id: 'lisa',
         title: 'Lisa',
-        summary: 'Alucard’s mother and the only woman Dracula ever loved.',
-        notes: [
-            'He chose not to turn her into a vampire.',
-            'She was kind-hearted. She made medicine for the sick and was put to death as a witch.',
-        ],
+        summary: 'Alucard’s mother, a human woman Dracula married and loved.',
+        notes: ['She healed the sick with her medicines.', 'People took her for a witch and killed her.'],
     },
     {
         id: 'death',
@@ -257,9 +243,8 @@ export const SOTN_HOW_TO_PLAY: readonly SotnHowTo[] = [
         title: 'Hearts and sub-weapons',
         summary: 'Hearts pay for sub-weapons. Candles and enemies drop them.',
         notes: [
-            'Each sub-weapon costs a number of hearts per use.',
-            'You hold one at a time. A new pick-up knocks the old one aside.',
-            'It lingers a moment, so you can grab it back if you change your mind.',
+            'How many hearts a throw spends depends on the sub-weapon.',
+            'You carry only one. Grab another and your old one falls to the floor, where it stays for a short time.',
         ],
     },
     {
@@ -267,9 +252,9 @@ export const SOTN_HOW_TO_PLAY: readonly SotnHowTo[] = [
         title: 'Relics',
         summary: 'Relics give you new powers, and you can switch each on or off.',
         notes: [
-            'Use the Relics menu to turn one on or off. An off relic does nothing.',
-            'Some rooms stay shut until you hold the right relic.',
-            'The Cube of Zoe is usually the first you find. It makes candles drop items.',
+            'Each relic has a switch in the Relics menu.',
+            'Many rooms open only once you hold a certain relic.',
+            'The Cube of Zoe usually comes first: with it, broken candles leave items.',
         ],
     },
     {
@@ -277,8 +262,8 @@ export const SOTN_HOW_TO_PLAY: readonly SotnHowTo[] = [
         title: 'Spells',
         summary: 'Spells are cast with a pad motion and an attack button, for MP.',
         notes: [
-            'They drain magic, not hearts.',
-            'Work out each motion by trying. Once done, the spell is listed in the Spells menu.',
+            'Hearts are not spent.',
+            'The game doesn’t list the motions; one you pull off joins the Spells menu.',
             'The Master Librarian can sell you help.',
         ],
     },
@@ -287,8 +272,7 @@ export const SOTN_HOW_TO_PLAY: readonly SotnHowTo[] = [
         title: 'Levels and stats',
         summary: 'Kills earn experience, and enough of it raises Alucard’s level.',
         notes: [
-            'STR sets the power of your plain attacks. CON sets how well you shrug off hits.',
-            'INT sets the power of magic attacks. LCK affects critical hits.',
+            'STR: weapon damage. CON: defence. INT: magic damage. LCK: critical hits.',
         ],
     },
     {

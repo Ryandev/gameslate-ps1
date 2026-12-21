@@ -87,7 +87,15 @@ const PAST: ReadonlyArray<readonly [SotnStoryStage, GameState]> = [
 
 describe("SOTN-42: Ref reads like the game's manual", () => {
     it('SOTN-42: keeps the pack’s own sections, then the manual’s in a manual’s order', () =>
-        expect((cat.reference ?? []).map(s => s.id).slice(-4)).toEqual(MANUAL_IDS));
+        expect((cat.reference ?? []).map(s => s.id)).toEqual([
+            'spells_commands',
+            'movement_gates',
+            'second_castle',
+            'endings',
+            'librarian',
+            'richter_moves',
+            ...MANUAL_IDS,
+        ]));
 
     it('SOTN-42: leaves no TODO in any entry', () => expect(ALL_TEXT.filter(t => /TODO/.test(t))).toEqual([]));
 
@@ -95,8 +103,11 @@ describe("SOTN-42: Ref reads like the game's manual", () => {
         const people = section('people').entries;
         expect(people.length).toBe(8);
         for (const e of people) expect(e.summary, e.id).toMatch(/^[^\n]{1,80}$/);
-        const own = (e: ReferenceEntry) => (e.title.split(',')[0] ?? e.title).split(' ')[0] ?? e.title;
-        expect(people.filter(e => (e.summary ?? '').includes(own(e))).map(e => e.id)).toEqual([]);
+        /* every word of the name before the comma, longer than three letters, in any case */
+        const names = (e: ReferenceEntry) => (e.title.split(',')[0] ?? e.title).split(' ').filter(w => w.length > 3);
+        const naming = (e: ReferenceEntry) => names(e).some(w => (e.summary ?? '').toLowerCase().includes(w.toLowerCase()));
+        expect(people.filter(naming).map(e => e.id)).toEqual([]);
+        expect(naming({ id: 'x', title: 'Master Librarian', summary: 'The librarian keeps books.' })).toBe(true);
     });
 });
 
@@ -132,6 +143,16 @@ describe('SOTN-43: the story so far opens by the save’s own records', () => {
         },
     );
 
+    it('SOTN-43: the last two parts wait for the centre’s floor, whatever the relics and the last record read', () => {
+        for (const stage of ['shaft', 'father'] as const)
+            expect(reveal(entry(SOTN_STORY_SECTION_ID, storyEntryId(stage)), save({ invertedCastleUnlocked: true, ta_28: true }, VLAD)), stage).toBe(
+                'unmet',
+            );
+    });
+
+    it('SOTN-43: the remains wait for the second castle, whatever relic reads held', () =>
+        expect(reveal(entry(SOTN_STORY_SECTION_ID, storyEntryId('remains')), save({}, ['relic_heart_of_vlad']))).toBe('unmet'));
+
     it('SOTN-43: the last two parts wait for all five Relics of Vlad, whatever their own records read', () => {
         const fourHeld = VLAD.slice(1);
         for (const stage of ['shaft', 'father'] as const)
@@ -143,16 +164,25 @@ describe('SOTN-43: the story so far opens by the save’s own records', () => {
 
     /* the turns the always-shown text keeps back: the throne room's truth, the second castle, its bosses */
     const TWISTS =
-        /Shaft|Invert|Reverse|upside|second castle|Vlad|remains|\borb\b|possess|controll|mind control|puppet|lord of|resurrect|Holy Glasses|Succubus|succubus|Galamoth|Medusa|Akmodan|Darkwing|Creature|200(\.6)?%|\bending\b|follows him|stays with/i;
+        /Shaft|raise Dracula|Dracula back|behind the scenes|no hatred|Dracula (wakes|rises)|\bdies\b|crumbles|decides to disappear|upturned|Dracula’s body|Heart, Tooth|Invert|Reverse|upside|second castle|Vlad|remains|\borb\b|possess|controll|mind control|puppet|lord of|resurrect|Holy Glasses|Succubus|succubus|Galamoth|Medusa|Akmodan|Darkwing|Creature|200(\.6)?%|\bending\b|follows him|stays with/i;
 
     it('SOTN-43: names no twist in the always-shown text (backstory, the opening, the manual’s people, how to play)', () => {
         const shown = MANUAL.flatMap(s => [s.title, s.intro ?? '', ...s.entries.filter(e => !e.revealWhen).flatMap(textOf)]);
         expect(shown.filter(t => TWISTS.test(t))).toEqual([]);
     });
 
-    it('SOTN-43: the twist list does catch each part from the throne room on, and Shaft’s entry', () => {
-        for (const e of [...story.slice(6), entry('people', 'person_shaft')])
-            expect(textOf(e).some(t => TWISTS.test(t)), e.id).toBe(true);
+    /* every line of the held-back parts, but these, which tell no turn on their own */
+    const NEUTRAL = new Set([
+        'Richter in the Keep',
+        'Alucard goes up after him.',
+        'Collect all five and the road to its heart opens.',
+        'Father and son',
+        'Alucard turns his father down and beats him.',
+    ]);
+
+    it('SOTN-43: the twist list catches every line of each part from the throne room on, and of Shaft’s entry', () => {
+        const lines = [...story.slice(6), entry('people', 'person_shaft')].flatMap(e => textOf(e).filter(t => t !== '').map(t => [e.id, t] as const));
+        expect(lines.filter(([, t]) => !NEUTRAL.has(t) && !TWISTS.test(t))).toEqual([]);
     });
 });
 

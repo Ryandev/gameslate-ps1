@@ -1,7 +1,15 @@
 import type { Condition, ReferenceEntry, ReferenceSection } from '@gameslate/sdk';
 import { has, SECOND_CENTER_OPEN, TA, timeAttack } from './guide/conditions.js';
 import { SOTN_RELICS } from './items.js';
-import { SOTN_BACKSTORY, SOTN_HOW_TO_PLAY, SOTN_PEOPLE, SOTN_STORY, type SotnStoryStage } from './manual-text.js';
+import {
+    SOTN_BACKSTORY,
+    SOTN_HOW_TO_PLAY,
+    SOTN_PEOPLE,
+    SOTN_STORY,
+    type SotnHowToId,
+    type SotnPersonId,
+    type SotnStoryStage,
+} from './manual-text.js';
 import { SECOND_CASTLE_OPEN } from './story.js';
 
 /*
@@ -17,7 +25,7 @@ import { SECOND_CASTLE_OPEN } from './story.js';
  * hold the part back.
  */
 
-/** The story's parts, in the order the game tells them. */
+/** The story's parts, in the order most saves reach them (the Succubus is optional, and can come earlier). */
 export const SOTN_STORY_ORDER: readonly SotnStoryStage[] = [
     'bloodlines',
     'arrival',
@@ -42,7 +50,7 @@ export const SOTN_STORY_REACH: Readonly<Record<SotnStoryStage, Condition | undef
     arrival: undefined,
     /* Maria's clock-room scene writes its own record (npcs.ts) */
     maria: timeAttack(TA.firstMaria),
-    /* the figure on the Colosseum's balcony speaks before that fight */
+    /* the Colosseum's scene and its pair's fight come together; guides differ on which is first, so the fight's own record */
     lord: timeAttack(TA.minotaurWerewolf),
     dream: timeAttack(TA.succubus),
     glasses: timeAttack(TA.holyGlasses),
@@ -53,14 +61,14 @@ export const SOTN_STORY_REACH: Readonly<Record<SotnStoryStage, Condition | undef
 };
 
 /** When each person is safe to name: the US manual's six and Death from the start, Shaft once the throne room shows him. */
-export const SOTN_PERSON_MET: Readonly<Record<string, Condition | undefined>> = {
+export const SOTN_PERSON_MET: Readonly<Partial<Record<SotnPersonId, Condition>>> = {
     shaft: SECOND_CASTLE_OPEN,
 };
 
 const withReveal = (c: Condition | undefined) => (c ? { revealWhen: c } : {});
 
 /** What shows once its relic is found: each form's button with the relic that grants it. */
-const HOW_TO_NEEDS: Readonly<Record<string, string>> = {
+const HOW_TO_NEEDS: Readonly<Partial<Record<SotnHowToId, string>>> = {
     'double-jump': 'relic_leap_stone',
     bat: 'relic_soul_of_bat',
     wolf: 'relic_soul_of_wolf',
