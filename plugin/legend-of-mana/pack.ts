@@ -2,6 +2,7 @@
 import type { Catalogue, GamePack, GameState, StatusStripView } from '@gameslate/sdk';
 import { psxTheme } from '../psx-theme.js';
 import { LOM_ARTIFACTS, LOM_EVENTS, LOM_MANA_SPIRITS, lomSpiritItemId } from './items.js';
+import { LOM_MANUAL } from './manual.js';
 import { LOM_LANDS, lomLocationName } from './places.js';
 import { LOM_GAME_ID } from './source.js';
 
@@ -179,6 +180,8 @@ const catalogue: Catalogue = {
             defaultOpen: false,
             entries: LOM_LANDS.map(land => ({ id: land.id, title: land.name })),
         },
+        /* the game's manual, after the pack's own sections (manual.ts) */
+        ...LOM_MANUAL,
     ],
     chips: [
         {

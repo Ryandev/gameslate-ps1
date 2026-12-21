@@ -1,0 +1,20 @@
+# Legend of Mana
+
+What the maintainer's Ref trial (2026-12-21) asked of the pack, after Ship of Harkinian's and
+Sonic Unleashed's: Ref read like the manuals that used to come with games.
+
+- **LOM-01** Ref keeps the pack's own sections (Land Make, the Mana Spirits, the Lands and the
+  mapped places), then reads like the game's manual, in its order: Backstory, The Story So Far,
+  Characters and How to Play, in our own words from three sources or more, each person with a
+  one-line summary. (2026-12-21, the maintainer's Ref trial)
+- **LOM-02** The Story So Far tells the opening at Home from the start, then the three arcs (the
+  Jumi, the four friends of Gato, the dragoons) and the final story. No flag the README calls
+  proven says an arc has begun (the Events' stages are untracked), so each later part waits for
+  the final story's Event to be done, which while the Events are unread never holds: until then
+  each is drawn as the spoiler level says (a "?" at level 2, nothing at level 1). The
+  always-shown text names no arc's turns.
+- **LOM-03** Characters are the people the game's own manual introduces (Li'l Cactus and the
+  nine it names as party members), shown from the start with no more than the manual tells.
+- **LOM-04** How to Play gives the PlayStation's buttons: only those the US manual names in
+  words or that our own runs pressed to the same effect; the moves on the face buttons the
+  manual's scan doesn't name legibly are left out and named in the README.

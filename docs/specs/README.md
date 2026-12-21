@@ -16,4 +16,5 @@ to these games is here.
 | `facts.md` | Checklist rows, item details, missions and Ref: Where, Needs and Reward apart |
 | `honesty.md` | What ships untested says so; what rests on a lead ships off |
 | `pictures.md` | One thing, one picture |
+| `legend-of-mana.md` | Legend of Mana: Ref read like the game's manual |
 | `sotn.md` | Symphony of the Night: twists kept back, story flags, the percentage, the AI's facts |

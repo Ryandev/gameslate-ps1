@@ -41,7 +41,7 @@ panels:
     main: true
     side: false
     collectibles: false
-  reference: [land_make_and_mana, mana_spirits, fadiel_lands, all_locations]
+  reference: [land_make_and_mana, mana_spirits, fadiel_lands, all_locations, backstory, story_so_far, people, how_to_play]
   timelines: false
   ai:
     stateFacts: true
@@ -73,6 +73,7 @@ panels:
 - **Artifacts**: All 26 Land Make Artifacts tracked via `g_saved_game.layout.lands[0..33]` (`0x800432C8`, handling *Lucemia*'s cleared slot `33` and *The Underworld* / *The Flames* slot `23`), distinguishing unplaced Artifacts in the bag (`artifactsInBag`) from placed Lands (`landsPlaced`).
 - **Events (68 Quests)**: All 68 Teardrop Crystal quests tracked via the 4-bit nibble array `words[8..23]` (`0x800430DC`), reporting active (`2..7`), missed/failed (`8..14`), and completed (`15`) quests.
 - **Reference & AI**: Land Make & 8 Mana Spirits guide, Fa'Diel Lands & Artifacts directory, status strip with low-HP warning tone, live state facts (including unplaced Artifacts in bag and placed Lands), and contextual prompt chips.
+- **The manual (LOM-01 to LOM-04)**: after the pack's own sections, Ref reads like the game's manual: Backstory (the Mana Tree, the Artifacts, you; shown from the start), The Story So Far (the opening at Home from the start, then the Jumi, the four friends of Gato, the dragoons and the final story), Characters (Li'l Cactus and the nine party members the game's own manual introduces, shown from the start with no more than it tells) and How to Play (the PlayStation's buttons, Land Make, Mana, battles, Home). The arcs can be played in any order and the only record of one is its Events' stages, which are untracked ([Untracked](#untracked)), so each part after the opening waits for the final story's Event (id 20) to be done: while the Events are unread that never holds, so each stays a "?" until the player reveals it, and opens by itself once a run lifts the `events` group. The text is ours, from the US manual, Wikipedia (English, French, Japanese) and the Legend of Mana Miraheze wiki, three agreeing for every fact.
 
 ## Caveats
 
@@ -94,6 +95,8 @@ What ships with a known gap, a line each. [Limitations](#limitations) has the de
 - **Not tracked:** the Cactus Diaries count: which encyclopedia entries are diaries is the disc's ZUKAN display order, which the pack hasn't read ([Untracked](#untracked)).
 - **Not tracked:** the eight Mana Spirits have pictures on Reference but no read, so each reads as not tracked.
 - **Not shown:** Lands Placed, Events Completed, Cactus Diaries and Abilities Learned on Items open no checklist of what's left (design rule 12): the pack has no checklist for them yet (`plugin/live.test.ts` names them; the list only shrinks).
+- **Not shown:** in How to Play, the moves on Circle, Square and Triangle (run, cancel, the World Map's travel and Mana view, the battle's power attack and abilities): the US manual's scan prints those buttons as signs no source pairs with a button, and only Cross is backed by our own runs (it confirms on every screen `verify/legend-of-mana-new-game.steps` drives). No picture in the manual's sections: the asset build draws Artifact, spirit and tab icons, not people.
+- **Not shown:** an Enemies section: the sources name only a few of the series' monsters, and the game keeps no record of the ones met. The Story So Far's arcs can't open as each begins: no proven flag says an arc has begun, and three sources don't agree on which Event opens the faerie and dragon arcs.
 - **Not supported:** Japanese (`SLPS-02170`) release.
 
 ## Verification
@@ -112,6 +115,7 @@ What ships with a known gap, a line each. [Limitations](#limitations) has the de
 | World Map (`WMAP.BIN`): `6x6` Land Make cursor & Mailbox Artifact placement | attract | `2026-12-12`, BizHawk `6800 -> 6980 -> 8850`: `g_wmap_view / 48 + g_wmap_cursor` moves `(3, 4) -> (4, 4)` on `Right` press and places `artifact_mailbox` (`landsPlaced = 1`) at cell `0x44` | `source.test.ts`, `addresses.test.ts` |
 | Location & Map: Home bedroom (`scene 19`), player position & North-up compass heading | attract | `2026-12-12`, BizHawk `15850 -> 15915` (`Down` walk `z` falling, `direction 64 -> 180° South`) and `15915 -> 15995` (`Right` walk `x` rising, `direction 0 -> 90° East`), matching `g_field_direction_offsets` (`0x800EB254`); hidden poem hero (`11561`, `presence 0xFE`) reports `position: null` | `map.test.ts`, `source.test.ts` |
 | Map: all 27 Fa'Diel Land `"SKmapDat"` floorplans, doorway exits, chests & 37 icons | not checked | ROM extraction & QuickJS sandbox checks against `SLUS-01013.f8c50409` (`27` Lands + World Map + `37` WebP icons + `68` Event titles pass `AssetOutputSchema`) | `map.test.ts`, `decompress.test.ts`, `assets.sandbox.test.ts` |
+| Ref: the manual (Backstory, The Story So Far, Characters, How to Play) | written text | LOM-01 to LOM-04; the story's later parts wait for the final story's Event (unread, so they stay back until revealed) | `manual.test.ts` |
 | Battle, Companions & 68 Events: combat monster dots/HP, Partner/Pet slots & quest nibbles | not checked | `celophi/lom-decomp` `clang-18` struct/symbol probes (`tools/lom-addresses.json`) and synthetic RAM unit tests only (New Game route stops in Home before first battle/quest) | `addresses.test.ts`, `source.test.ts` |
 
 ### Untracked
