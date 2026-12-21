@@ -249,3 +249,20 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   `addresses.test.ts`). _(gameslate-ps1#1, section 3: "a new Richter save pre-sets some
   time-attack records, so a few first-castle walkthrough steps show done"; the 6684M TAS's
   Richter frames read 4 bosses beaten in the Castle Entrance's first room)_
+- **SOTN-42** Ref keeps the pack's own sections, then reads like the game's manual, in its order:
+  Backstory, The Story So Far, Characters and How to Play, in our own words from three sources or
+  more, each person with a one-line summary that doesn't repeat their name (`manual.test.ts`).
+  _(2026-12-21, the maintainer's Ref trial)_
+- **SOTN-43** The Story So Far tells the prologue and Alucard's arrival from the start, and each
+  later part once the save holds the game's own record of the scene that tells it: Maria's
+  clock-room meeting, the Colosseum's pair, the Succubus, the Holy Glasses (time-attack records),
+  the second castle opening, a Relic of Vlad held. The two last parts, whose own records no save
+  has shown set, also wait for all five Relics of Vlad. Always-shown text names no twist (the
+  throne room's truth, the second castle, its bosses, the ending) (`manual.test.ts`).
+- **SOTN-44** Characters are the six people the US manual introduces and Death, whom its Rooms
+  page names, shown from the start at the manual's depth; Shaft once the second castle opens
+  (`manual.test.ts`).
+- **SOTN-45** How to Play gives the PlayStation's default buttons that three sources agree on
+  (the decomp's button settings, the US manual, the guides); each form and the double jump only
+  once its relic is found; the sub-weapon's button pair, with two sources, is left out and named
+  in the README (`manual.test.ts`).

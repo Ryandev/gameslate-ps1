@@ -58,6 +58,7 @@ import { bossClearTimes, buildSotnStatusStrip, describeSotnState } from './views
 import { chapterChips } from './guide/chips.js';
 import { RICHTER_PLAYED } from './guide/conditions.js';
 import { guideReference } from './guide/reference.js';
+import { SOTN_MANUAL } from './manual.js';
 import { walkthrough } from './guide/walkthrough.js';
 
 const OBTAINABLE_RELICS = SOTN_RELICS.filter(r => r.group !== 'extra');
@@ -529,6 +530,8 @@ const catalogue: Catalogue = {
                 },
             ],
         },
+        /* the game's manual, after the pack's own sections (manual.ts) */
+        ...SOTN_MANUAL,
     ],
     chips: [
         {
