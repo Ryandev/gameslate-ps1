@@ -8,8 +8,8 @@ import {
 } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
 import { LOM_STORY_ORDER, LOM_STORY_REACH, LOM_STORY_SECTION_ID, storyEntryId } from './manual.js';
+import { LOM_TRACKED } from './evidence.js';
 import { LOM_EVENTS } from './items.js';
-import { LOM_HOW_TO_PLAY, LOM_PEOPLE } from './manual-text.js';
 import { lomPack } from './pack.js';
 
 const cat = lomPack.catalogue;
@@ -86,13 +86,10 @@ describe("LOM-01: Ref reads like the game's manual", () => {
         for (const e of section('people').entries) expect(e.summary, e.id).toMatch(/^[^\n]{1,80}$/);
     });
 
-    it('LOM-01: repeats no three words of a person’s name line in their summary', () => {
-        const words = (t: string) => t.toLowerCase().split(/[^a-z’']+/).filter(Boolean);
-        for (const e of section('people').entries) {
-            const title = words(e.title);
-            const summary = words(e.summary ?? '').join(' ');
-            for (let i = 0; i + 3 <= title.length; i++) expect(summary, e.id).not.toContain(title.slice(i, i + 3).join(' '));
-        }
+    it('LOM-01: names no person in their own summary (the title is drawn above it)', () => {
+        const people = section('people').entries;
+        expect(people.length).toBe(10);
+        expect(people.filter(e => (e.summary ?? '').toLowerCase().includes(e.title.toLowerCase())).map(e => e.id)).toEqual([]);
     });
 });
 
@@ -105,7 +102,18 @@ describe('LOM-02: the story so far waits for a proven read', () => {
             undefined,
             ...LOM_STORY_ORDER.slice(1).map(() => ({ flag: 'event_done_20' })),
         ]);
-        expect([...LOM_STORY_REACH.keys()]).toEqual(LOM_STORY_ORDER);
+        expect(Object.keys(LOM_STORY_REACH)).toEqual([...LOM_STORY_ORDER]);
+    });
+
+    /* the shared gate opens all three arcs at the end, played or not: fine while it never holds,
+     * wrong once the Events are read, so lifting the group fails here until each arc has its own */
+    it('LOM-02: uses the one shared gate only while the Events are unread', () => {
+        const arcs = story.slice(1, 4).map(e => JSON.stringify(e.revealWhen));
+        expect({
+            eventsTracked: LOM_TRACKED.has('events'),
+            arcsShareOneGate: new Set(arcs).size === 1,
+            introSaysUnread: /can’t yet tell/.test(section(LOM_STORY_SECTION_ID).intro ?? ''),
+        }).toEqual({ eventsTracked: false, arcsShareOneGate: true, introSaysUnread: true });
     });
 
     it('LOM-02: as shipped (the Events unread), holds every later part back: "?" at level 2, nothing at level 1', () => {
@@ -137,11 +145,15 @@ describe('LOM-02: the story so far waits for a proven read', () => {
         ];
         expect(shown.filter(t => TWISTS.test(t))).toEqual([]);
     });
+
+    it('LOM-02: the twist list does catch the held-back parts (each arc and the last story)', () => {
+        for (const e of story.filter(x => x.revealWhen)) expect(textOf(e).some(t => TWISTS.test(t)), e.id).toBe(true);
+    });
 });
 
 describe('LOM-03: characters are the manual’s own', () => {
     it('LOM-03: names Li’l Cactus and the manual’s nine party members, in its order', () =>
-        expect(LOM_PEOPLE.map(p => p.title)).toEqual([
+        expect(section('people').entries.map(e => e.title)).toEqual([
             'Li’l Cactus',
             'Niccolo',
             'Daena',
@@ -167,9 +179,9 @@ describe('LOM-04: how to play names the PlayStation’s buttons the sources agre
     const howText = section('how_to_play').entries.flatMap(textOf);
 
     it('LOM-04: gives exactly the agreed rows, no more', () =>
-        expect(LOM_HOW_TO_PLAY.map(h => [h.id, h.rows?.map(r => `${r.label}: ${r.detail}`) ?? []])).toEqual([
+        expect(section('how_to_play').entries.map(h => [h.id, h.rows?.map(r => `${r.label}: ${r.detail}`) ?? []])).toEqual([
             [
-                'controls',
+                'how_controls',
                 [
                     'Move: Directional buttons or left stick',
                     'Talk, look, choose: Cross',
@@ -180,13 +192,14 @@ describe('LOM-04: how to play names the PlayStation’s buttons the sources agre
                     'Back to the title screen: L1, L2, R1, R2, Start and Select together',
                 ],
             ],
-            ['land-make', []],
-            ['mana', []],
-            ['battles', []],
-            ['home', []],
+            ['how_land-make', []],
+            ['how_mana', []],
+            ['how_battles', []],
+            ['how_home', []],
         ]));
 
     /* the face buttons the manual's scan doesn't name legibly (README, Limitations) */
     it('LOM-04: names no Circle, Square or Triangle anywhere in How to Play', () =>
-        expect(howText.filter(t => /Circle|Square|Triangle/.test(t))).toEqual([]));
+        /* lower-case "square" stays allowed: Land Make's grid has squares */
+        expect(howText.filter(t => /Circle|Square|Triangle|circle|triangle|square button|[○△□◯]/.test(t))).toEqual([]));
 });

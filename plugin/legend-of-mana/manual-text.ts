@@ -115,16 +115,16 @@ export const LOM_STORY: Readonly<Record<LomStoryStage, LomManualText>> = {
 
 /* the manual's party members in its order, after Li'l Cactus, who is at Home from the start */
 export const LOM_PEOPLE: readonly LomPerson[] = [
-    { id: 'lil-cactus', title: 'Li’l Cactus', summary: 'A shy little cactus who lives in your Home from the start.' },
-    { id: 'niccolo', title: 'Niccolo', summary: 'A traveling merchant from a long line of them, fond of money.' },
-    { id: 'daena', title: 'Daena', summary: 'A young soldier in training who wants to help a friend.' },
-    { id: 'pearl', title: 'Pearl', summary: 'A gentle, shy Jumi who can get lost in her own thoughts.' },
-    { id: 'elazul', title: 'Elazul', summary: 'A Jumi knight with piercing eyes and a sandy cape.' },
-    { id: 'escad', title: 'Escad', summary: 'A man with a fierce sense of right and wrong.' },
-    { id: 'sierra', title: 'Sierra', summary: 'A dragoon in the White Dragon’s service who won’t compromise.' },
-    { id: 'larc', title: 'Larc', summary: 'A young dragoon whose impulses land him in trouble.' },
-    { id: 'lisa', title: 'Lisa', summary: 'One of a pair of twin sorcerers; keeps her father’s broom.' },
-    { id: 'bud', title: 'Bud', summary: 'Lisa’s twin, a playful bookworm who idolizes magicians.' },
+    { id: 'lil-cactus', title: 'Li’l Cactus', summary: 'Your housemate: a cactus who keeps a diary of what you’ve done.' },
+    { id: 'niccolo', title: 'Niccolo', summary: 'A rabbit merchant who sells his wares across Fa’Diel.' },
+    { id: 'daena', title: 'Daena', summary: 'A cat-like guard of the temple at Gato.' },
+    { id: 'pearl', title: 'Pearl', summary: 'A Jumi guardian, one of the last of her people.' },
+    { id: 'elazul', title: 'Elazul', summary: 'A Jumi knight sworn to keep Pearl safe.' },
+    { id: 'escad', title: 'Escad', summary: 'A holy knight who fights for what he thinks is just.' },
+    { id: 'sierra', title: 'Sierra', summary: 'The dragoon who serves the White Dragon.' },
+    { id: 'larc', title: 'Larc', summary: 'A dragoon in service to a dark dragon.' },
+    { id: 'lisa', title: 'Lisa', summary: 'A young sorceress, Bud’s twin.' },
+    { id: 'bud', title: 'Bud', summary: 'A young sorcerer who dreams of being a great magician.' },
 ];
 
 export const LOM_HOW_TO_PLAY: readonly LomHowTo[] = [

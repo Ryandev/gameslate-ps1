@@ -11,10 +11,11 @@ Sonic Unleashed's: Ref read like the manuals that used to come with games.
   Jumi, the four friends of Gato, the dragoons) and the final story. No flag the README calls
   proven says an arc has begun (the Events' stages are untracked), so each later part waits for
   the final story's Event to be done, which while the Events are unread never holds: until then
-  each is drawn as the spoiler level says (a "?" at level 2, nothing at level 1). The
-  always-shown text names no arc's turns.
+  each is drawn as the spoiler level says (a "?" at level 2, nothing at level 1). That shared gate
+  would open every arc at the end, played or not, so the Events group ships only with a gate per
+  arc. The always-shown text names no arc's turns.
 - **LOM-03** Characters are the people the game's own manual introduces (Li'l Cactus and the
-  nine it names as party members), shown from the start with no more than the manual tells.
+  nine it names as party members), shown from the start, each as who they are, at the depth of the manual's own introduction: no turn of their story.
 - **LOM-04** How to Play gives the PlayStation's buttons: only those the US manual names in
   words or that our own runs pressed to the same effect; the moves on the face buttons the
   manual's scan doesn't name legibly are left out and named in the README.

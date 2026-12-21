@@ -11,14 +11,15 @@ import { LOM_BACKSTORY, LOM_HOW_TO_PLAY, LOM_PEOPLE, LOM_STORY, type LomStorySta
  * game keeps per arc is its Events' stages, which the pack doesn't ship yet (evidence.ts, the
  * `events` group: no run has started one), so no proven flag says an arc has begun. Each arc's
  * part, and the final one, wait for the final story's own Event to be done; until the Events are
- * read that never holds, so every part past the opening waits for the player's Reveal. When a run
- * lifts the `events` group, this gate opens by itself.
+ * read that never holds, so every part past the opening waits for the player's Reveal. The shared
+ * gate can't tell the arcs apart: done, it opens all three, played or not. So before the `events`
+ * group ships, each arc takes its own Events as its gate (manual.test.ts fails until then).
  */
 
 /** The story's parts: the opening at Home, the three arcs (any order), then the final story. */
 export const LOM_STORY_ORDER: readonly LomStoryStage[] = ['home', 'jumi', 'faerie-war', 'dragons', 'mana-tree'];
 
-/* the final story's Event: id 20, the Event the disc titles with the game's own name */
+/* the final story's Event (id 20; the run that lifts `events` confirms it, README, Untracked) */
 const FINAL_EVENT_ID = 20;
 
 function finalStoryDone(): Condition {
@@ -29,15 +30,13 @@ function finalStoryDone(): Condition {
 }
 
 /** When each part of the story is safe to tell: the opening from the start, the rest once the final story is done. */
-export const LOM_STORY_REACH: ReadonlyMap<LomStoryStage, Condition | undefined> = new Map(
-    LOM_STORY_ORDER.map(stage => [stage, stage === 'home' ? undefined : finalStoryDone()] as const),
-);
-
-function reachOf(stage: LomStoryStage): Condition | undefined {
-    /* LOM_STORY_REACH holds every stage (manual.test.ts): a miss is a bug */
-    if (!LOM_STORY_REACH.has(stage)) throw new Error(`legend-of-mana: no reach for ${stage}`);
-    return LOM_STORY_REACH.get(stage);
-}
+export const LOM_STORY_REACH: Readonly<Record<LomStoryStage, Condition | undefined>> = {
+    home: undefined,
+    jumi: finalStoryDone(),
+    'faerie-war': finalStoryDone(),
+    dragons: finalStoryDone(),
+    'mana-tree': finalStoryDone(),
+};
 
 const withReveal = (c: Condition | undefined) => (c ? { revealWhen: c } : {});
 
@@ -48,7 +47,7 @@ export const storyEntryId = (stage: LomStoryStage) => `story_${stage}`;
 export function manualSections(): ReferenceSection[] {
     const story: ReferenceEntry[] = LOM_STORY_ORDER.map(stage => {
         const t = LOM_STORY[stage];
-        return { id: storyEntryId(stage), title: t.title, summary: t.summary, notes: [...t.notes], ...withReveal(reachOf(stage)) };
+        return { id: storyEntryId(stage), title: t.title, summary: t.summary, notes: [...t.notes], ...withReveal(LOM_STORY_REACH[stage]) };
     });
     /* the people the game's own manual introduces: their names and these lines give nothing away */
     const people: ReferenceEntry[] = LOM_PEOPLE.map(p => ({
@@ -67,7 +66,7 @@ export function manualSections(): ReferenceSection[] {
         {
             id: LOM_STORY_SECTION_ID,
             title: 'The Story So Far',
-            intro: 'The three stories can be played in any order. Each waits for your Reveal: GameSlate can’t yet tell which you’ve begun.',
+            intro: 'The opening is told from the start. The three stories after it can be played in any order, and each waits for your Reveal: GameSlate can’t yet tell which you’ve begun.',
             entries: story,
         },
         { id: 'people', title: 'Characters', intro: 'The people the game’s own manual introduces.', entries: people },
