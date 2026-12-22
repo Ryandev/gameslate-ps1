@@ -10,6 +10,7 @@ import {
     type SotnPersonId,
     type SotnStoryStage,
 } from './manual-text.js';
+import { sotnPortraitIconId } from './portraits.js';
 import { SECOND_CASTLE_OPEN } from './story.js';
 
 /*
@@ -88,6 +89,8 @@ export function manualSections(): ReferenceSection[] {
         id: `person_${p.id}`,
         title: p.title,
         summary: p.summary,
+        /* their dialogue portrait (portraits.ts): drawn only where the entry itself is, under its revealWhen */
+        icon: sotnPortraitIconId(p.id),
         ...(p.notes ? { notes: [...p.notes] } : {}),
         ...withReveal(SOTN_PERSON_MET[p.id]),
     }));

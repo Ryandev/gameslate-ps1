@@ -266,3 +266,8 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   (the decomp's button settings, the US manual, the guides); each form and the double jump only
   once its relic is found; the sub-weapon's button pair, with two sources, is left out and named
   in the README (`manual.test.ts`).
+- **SOTN-46** Each of Characters' people has the portrait the game's dialogue box draws of them,
+  cut from the player's disc at asset-build time (each speaker's 48 x 72 page in a stage that
+  tells their scene, in the colour table its cutscene draws them in, from the stage's palette
+  definition), never committed; the picture is the entry's own `icon`, so it shows only where
+  the entry does, and Shaft's is kept back with him (`portraits.test.ts`, `map.test.ts`).

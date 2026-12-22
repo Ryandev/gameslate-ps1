@@ -30,6 +30,7 @@ import { SOTN_ZONES } from './places.js';
 import { oneCell, overlay } from './render.fixtures.js';
 import { maxUpsIn, PICKUPS_ASSET_ID, SOTN_PICKUP_ITEMS_KEY, sotnMaxUpEntries } from './pickups.js';
 import { ROOMS_ASSET_ID, SOTN_ROOMS_KEY } from './rooms.js';
+import { sotnPack } from './pack.js';
 import { SHOP_ASSET_ID, SOTN_SHOP_KEY } from './shop.js';
 import { SOTN_BOTH_CASTLES_ROOMS } from './story.js';
 import {
@@ -501,8 +502,8 @@ describe('Castlevania: Symphony of the Night map & icon extraction', () => {
                 const extractor = sotnExtractor();
                 const listed = extractor.listAssets([inputFile], 'folder');
                 expect(listed.notes).toEqual([]);
-                /* the icons, the enemy cards, the rooms list, the room items, the shop, each castle and each zone */
-                expect(listed.assets.length).toBe(7 + SOTN_ZONES.length);
+                /* the icons, the enemy cards, the rooms list, the room items, the shop, the portraits, each castle and each zone */
+                expect(listed.assets.length).toBe(8 + SOTN_ZONES.length);
 
                 const built: AssetBuild[] = listed.assets.map(asset => ({
                     id: asset.id,
@@ -551,6 +552,11 @@ describe('Castlevania: Symphony of the Night map & icon extraction', () => {
                         expect(inList.flatMap(a => (a.name && !pictures.has(actorLabelToSlug(a.name)) ? [a.name] : []))).toEqual([]);
                     }
                 }
+                /* SOTN-46: every picture a Ref entry names is built, each Characters portrait among them */
+                const icons = new Set(built.flatMap(({ outputs }) => outputs.flatMap(o => (o.kind === 'image' && o.purpose === 'icon' ? [o.id] : []))));
+                const refIcons = (sotnPack.catalogue.reference ?? []).flatMap(sec => sec.entries.flatMap(e => (e.icon ? [e.icon] : [])));
+                expect(refIcons.filter(id => id.startsWith('sotn_portrait_'))).toHaveLength(8);
+                expect(refIcons.filter(id => !icons.has(id))).toEqual([]);
                 /* as the core's writer takes them, together: 0.4.3 built 4 of 34 for want of this */
                 expect(builtAssetProblems(built)).toEqual([]);
                 /* each castle's drawing is built once, by its own asset */

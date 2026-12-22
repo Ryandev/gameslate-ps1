@@ -29,6 +29,7 @@ import { SHOP_ASSET_ID, sotnShopFile } from './shop.js';
 import { SOTN_ZONES } from './places.js';
 import { renderSotnCastle, renderSotnZone, sotnStageVram, type SotnVram } from './render.js';
 import { sotnEnemyAssetOutputs } from './pictures.js';
+import { PORTRAITS_ASSET_ID, sotnPortraitOutputs } from './portraits.js';
 import { ROOMS_ASSET_ID, sotnRoomsFile } from './rooms.js';
 import {
     parseAllSotnZones,
@@ -140,6 +141,7 @@ export function sotnExtractor(): AssetExtractor {
                         { id: ROOMS_ASSET_ID, label: 'Every room of both castles, by zone' },
                         { id: PICKUPS_ASSET_ID, label: 'The items lying in every room' },
                         { id: SHOP_ASSET_ID, label: "The Librarian's shop" },
+                        { id: PORTRAITS_ASSET_ID, label: 'Portraits of the characters, from their dialogue' },
                         ...SOTN_MAP_ASSETS,
                     ],
                     notes: [],
@@ -187,6 +189,9 @@ export function sotnExtractor(): AssetExtractor {
                     equipName(parsed.draBytes, equipId),
                 );
                 return [{ kind: 'notes', id: SHOP_ASSET_ID, json: JSON.stringify(shop) }];
+            }
+            if (id === PORTRAITS_ASSET_ID) {
+                return sotnPortraitOutputs(discFileReader(parsed.disc));
             }
             if (id === PICKUPS_ASSET_ID) {
                 return [{ kind: 'notes', id: PICKUPS_ASSET_ID, json: JSON.stringify(sotnPickupsFile(parsed.pickups)) }];
