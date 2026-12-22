@@ -114,6 +114,7 @@ export const CT_STORY: Readonly<Record<CtStoryStage, CtManualText>> = {
         title: 'On trial, then a gate to 2300 A.D.',
         summary: 'The court says Crono took the princess, and he breaks out of the prison.',
         notes: [
+            'Marle is that princess, Nadia, who had slipped out of the castle to see the fair.',
             'Lucca helps him break out, and Marle joins them.',
             'They flee into the forest of Guardia, and a fresh gate has opened there.',
             'It leads to 2300 A.D., a ruined world where people live in domes.',
@@ -214,8 +215,8 @@ export const CT_PEOPLE: readonly CtPerson[] = [
     {
         id: 'marle',
         title: 'Marle',
-        summary: 'A princess of Guardia who slips out of the castle dressed as a commoner.',
-        notes: ['Nadia is her real name.', 'Fights with a crossbow.', 'Her magic is water: ice and healing.'],
+        summary: 'A lively girl Crono meets at the fair, wearing a pendant.',
+        notes: ['Fights with a crossbow.', 'Her magic is water: ice and healing.'],
     },
     {
         id: 'lucca',
@@ -309,9 +310,7 @@ export const CT_HOW_TO_PLAY: readonly CtHowTo[] = [
         summary: 'Spells come in four elements, and only some fighters can learn them.',
         notes: [
             'No one can learn magic before the End of Time.',
-            'The elements are lightning, water, fire and shadow.',
-            'Crono uses lightning, Lucca fire, and Marle and Frog water.',
-            'Ayla learns no magic.',
+            'Crono uses lightning, Marle water and Lucca fire.',
         ],
     },
     {
@@ -319,7 +318,7 @@ export const CT_HOW_TO_PLAY: readonly CtHowTo[] = [
         title: 'Travelling in time',
         summary: 'Time Gates link the same spot in different ages.',
         notes: [
-            'At the End of Time, pillars of light lead to the gates you have used. More appear as you find more.',
+            'Each gate you’ve been through shows up at the End of Time as a pillar of light.',
             'The old man there gives hints, and they matter most once you own the time machine.',
             'The time machine goes to any age you choose, without a gate.',
         ],

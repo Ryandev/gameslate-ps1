@@ -89,16 +89,21 @@ const views = (e: ReferenceEntry, s: GameState) => {
  * star's fall (17), Zeal and its people (18), Crono's fate and the Prophet (22), the egg's chance
  * (24), the Black Omen (25). Magus's own identity is his entry's, once he has joined.
  */
+/* who Magus is, told at the Ocean Palace: the story's row 22 and CT-05 share it so they can't drift */
+const MAGUS_IS = /Janus|Prophet (was|is) Magus|Magus (was|is) the Prophet|Magus all along|posed as the Prophet|Schala’s brother|brother of Schala|prince of Zeal/i;
+/* Crono's fate, likewise */
+const CRONO_FALLS = /Crono (falls|dies|is killed|is lost|is gone|perish)|Crono’s death|death of Crono|sacrific|reviv|restore Crono|save Crono/i;
+
 const TWISTS: ReadonlyArray<readonly [number, RegExp]> = [
     [3, /ancestor|descend|forebear|rescued/i],
-    [5, /arrest|trial|prison|jail|kidnap/i],
+    [5, /arrest|trial|prison|jail|kidnap|princess|Nadia/i],
     [7, /1999|record/i],
     [11, /\bfake\b|impostor|false hero|broken|Dreamstone|red rock/i],
     [14, /Glenn|Cyrus|squire|reforg/i],
     [15, /summon|calls up|calling up|ritual/i],
-    [17, /red star|from the sky|from space|ice age/i],
+    [17, /red star|from the sky|from space|from the stars|fell to (the )?(earth|planet)|alien|ice age/i],
     [18, /Schala|Prophet|Mammon|Queen Zeal|Kingdom of Zeal/i],
-    [22, /Crono (falls|dies|is killed|is lost|is gone|perish)|Crono’s death|death of Crono|sacrific|sinks|Janus/i],
+    [22, new RegExp(`${CRONO_FALLS.source}|${MAGUS_IS.source}|sinks`, 'i')],
     [24, /Time Egg|Chrono Trigger\b|\begg\b/i],
     [25, /Black Omen/i],
 ];
@@ -213,6 +218,7 @@ describe('CT-02: the story so far opens by the save’s chapter', () => {
     });
 
     it('CT-02: as shipped (the chapter unread), every later part waits for the Reveal: "?" at level 2, nothing at level 1', () => {
+        /* when `story` ships, the Story So Far intro's "can’t read the chapter yet" changes with it */
         expect(CT_TRACKED.has('story')).toBe(false);
         const shipped = decodeSave(25, 0xfe, CT_TRACKED);
         expect(shipped.counters?.['chapter']).toBeUndefined();
@@ -267,6 +273,9 @@ describe('CT-02: the story so far opens by the save’s chapter', () => {
         expect(caught('red-star', 17)).toBe(true);
         expect(caught('zeal', 18)).toBe(true);
         expect(caught('ocean-palace', 22)).toBe(true);
+        const palace = textOf(entry(CT_STORY_SECTION_ID, storyEntryId('ocean-palace')));
+        expect(palace.some(t => MAGUS_IS.test(t))).toBe(true);
+        expect(palace.some(t => CRONO_FALLS.test(t))).toBe(true);
         expect(caught('time-egg', 24)).toBe(true);
         expect(caught('final', 25)).toBe(true);
     });
@@ -330,6 +339,9 @@ describe('CT-04: how to play gives the PlayStation’s buttons the sources agree
     it('CT-04: names no button the sources don’t agree on (Circle)', () =>
         expect(MANUAL.flatMap(s => s.entries.flatMap(textOf)).filter(t => /Circle/i.test(t))).toEqual([]));
 
+    it('CT-04: How to Play, shown from the start, names no companion who joins later', () =>
+        expect(section('how_to_play').entries.flatMap(textOf).filter(t => /Frog|Robo|Ayla|Magus/.test(t))).toEqual([]));
+
     it('CT-04: shows all of How to Play from the start', () =>
         expect(section('how_to_play').entries.filter(e => e.revealWhen).map(e => e.id)).toEqual([]));
 });
@@ -348,9 +360,16 @@ describe('CT-05: the rest of the pack keeps Crono’s fate and Magus’s identit
     }
     const manualIds = new Set(MANUAL_IDS);
     const rest = { ...cat, reference: sections.filter(s => !manualIds.has(s.id)) };
-    const FATE = /reviv|restore Crono|save Crono|sacrific|Crono (falls|dies|is lost)|lost at the Ocean Palace|Janus|disaster|Palace crisis|beneath the waves|Zeal (falls|sinks)/i;
+    const FATE = new RegExp(`${CRONO_FALLS.source}|${MAGUS_IS.source}|lost at the Ocean Palace|disaster|Palace crisis|beneath the waves|Zeal (falls|sinks)`, 'i');
 
     it('CT-05: no mission, section, step, hero or item text names them', () => expect(strings(rest, []).filter(t => FATE.test(t))).toEqual([]));
+
+    /* who Marle is comes with the story's trial part (chapter index 5) */
+    const ROYAL = /princess|Nadia|royal/i;
+    it('CT-05: nothing outside the manual, nor an ungated manual entry, says who Marle is', () => {
+        const open = MANUAL.flatMap(s => s.entries.filter(e => !e.revealWhen).flatMap(textOf));
+        expect([...strings(rest, []), ...open].filter(t => ROYAL.test(t))).toEqual([]);
+    });
 
     it('CT-05: the check reads mission sections and side quests too', () => {
         const all = strings(rest, []);

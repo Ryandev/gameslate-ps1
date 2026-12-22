@@ -87,7 +87,7 @@ export const CT_CHARACTERS: readonly CtCharacterSpec[] = [
         element: 'Ice / Water',
         iconId: 'ct_char_marle',
         where: 'Leene Square Bell Plaza (1000 A.D.)',
-        summary: 'Princess Nadia of Guardia. Crossbow sharpshooter and Ice/Water healer with Haste, Cure II, Arise, and Antipode combo techs with Lucca.',
+        summary: 'Crossbow sharpshooter and Ice/Water healer with Haste, Cure II, Arise, and Antipode combo techs with Lucca.',
         locationId: 'leene-square',
     },
     {
@@ -160,7 +160,7 @@ export const CT_KEY_ITEMS: readonly CtKeyItemSpec[] = [
         label: 'Pendant',
         iconId: 'ct_icon_consumable',
         where: 'Dropped by Marle at Leene Square; charged by the Mammon Machine in Zeal Palace (12,000 B.C.)',
-        summary: 'Marle’s royal heirloom. Once charged in Zeal, unseals glowing Mysterious Chests and doors across 600 A.D., 1000 A.D., and 2300 A.D.',
+        summary: 'Marle’s heirloom. Once charged in Zeal, unseals glowing Mysterious Chests and doors across 600 A.D., 1000 A.D., and 2300 A.D.',
         locationId: 'leene-square',
     },
     {
@@ -180,7 +180,7 @@ export const CT_KEY_ITEMS: readonly CtKeyItemSpec[] = [
         label: 'C. Trigger (Time Egg)',
         iconId: 'ct_icon_consumable',
         where: 'Given by Gaspar at The End of Time once the Wings of Time are unlocked',
-        summary: 'Gaspar’s Time Egg. Take it, with the Clone, to the top of Death Peak.',
+        summary: 'Gaspar’s Time Egg. Take it to the top of Death Peak.',
         locationId: 'end-of-time',
     },
     {
@@ -190,7 +190,7 @@ export const CT_KEY_ITEMS: readonly CtKeyItemSpec[] = [
         label: 'Clone',
         iconId: 'ct_icon_consumable',
         where: "Won from Bekkler's mimic game inside the Tent of Horrors at Leene Square",
-        summary: 'A lifelike copy of Crono. Keep it: it matters late in the story.',
+        summary: 'A lifelike copy of Crono.',
         locationId: 'leene-square',
     },
     {

@@ -57,7 +57,7 @@ export const CT_STORY_CHAPTER: Readonly<Record<CtStoryStage, number | undefined>
     /* chapter 8: the dome's record of 1999, Robo, the factory, the place outside time */
     'end-of-time': 7,
     /* chapter 9: magic learned at the End of Time, and Medina */
-    'medina': 8,
+    medina: 8,
     /* chapter 12: the war in 600 A.D., the false hero, the broken sword, the trip to prehistory */
     masamune: 11,
     /* chapter 15: Ayla and the red rock, the sword whole again, Frog's past */
@@ -143,6 +143,7 @@ export function manualSections(): ReferenceSection[] {
         id: `person_${p.id}`,
         title: p.title,
         summary: p.summary,
+        /* the portrait only: `item` would make owning the hero the entry's done state */
         icon: portraitOf(p.id),
         ...(p.notes ? { notes: [...p.notes] } : {}),
         ...withReveal(personMet(p.id)),

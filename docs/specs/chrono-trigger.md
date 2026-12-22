@@ -20,7 +20,9 @@ Legend of Mana's: Ref read like the manuals that used to come with games.
 - **CT-04** How to Play gives the PlayStation's buttons as the US Final Fantasy Chronicles manual's
   Basic Controls page sets them, read by eye: the buttons it names in words, and a face button
   only where a second source (our own boot recipe, the PlayStation guide) agrees. Circle, which only
-  the manual's page names, is left out and named in the README.
+  the manual's page names, is left out and named in the README. Shown from the start, it names
+  none of the four later companions.
 - **CT-05** The rest of the pack (mission titles and sections, walkthrough steps, the heroes' and
-  items' details, the eras) doesn't tell Crono's fate or Magus's identity either. (the brief of
+  items' details, the eras) doesn't tell Crono's fate or Magus's identity either, and neither it
+  nor an ungated manual entry says who Marle is before the story's trial part does. (the brief of
   2026-12-22: both "stay gated")
