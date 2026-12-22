@@ -57,7 +57,7 @@ export const SOTN_BACKSTORY: ReadonlyArray<{ readonly id: string } & SotnManualT
         summary: 'Dracula’s dark home comes back into the world about once a century.',
         notes: [
             'Its rooms join up in every direction, and many stay out of reach until you hold the right relic.',
-            'A Belmont brought it down five years ago. Now it stands again.',
+            'It stands again only five years after a Belmont last tore it down.',
         ],
     },
     {
@@ -65,14 +65,14 @@ export const SOTN_BACKSTORY: ReadonlyArray<{ readonly id: string } & SotnManualT
         title: 'The missing hunter',
         summary: 'Richter Belmont beat Dracula, then vanished under a full moon.',
         notes: [
-            'That fight was five years ago. He has been gone for a year.',
+            'Nobody has seen him for a year now. His win over Dracula came four years before that.',
             'His sister-in-law Maria went looking for him, and the castle rose soon after.',
         ],
     },
     {
         id: 'alucard',
         title: 'Who you play',
-        summary: 'You are Alucard: half vampire through his father, half human through his mother.',
+        summary: 'You are Alucard, Dracula’s son, whose mother was human.',
         notes: ['He has come to destroy his father’s castle.'],
     },
 ];
@@ -80,25 +80,25 @@ export const SOTN_BACKSTORY: ReadonlyArray<{ readonly id: string } & SotnManualT
 export const SOTN_STORY: Readonly<Record<SotnStoryStage, SotnManualText>> = {
     bloodlines: {
         title: 'The last fight',
-        summary: 'The game opens with Richter Belmont’s final fight against Dracula, in 1792.',
-        notes: ['You play it yourself, as Richter. He wins.'],
+        summary: 'Your first fight is Richter Belmont’s, not Alucard’s: his duel with Dracula in 1792.',
+        notes: ['Win it, and the game jumps five years ahead.'],
     },
     arrival: {
         title: 'The castle returns',
-        summary: 'In 1797 the castle is back, and Richter was last seen a year before.',
+        summary: 'Now you are Alucard, roused from a long sleep because the castle has risen again.',
         notes: [
-            'Alucard wakes from a long sleep and walks in.',
-            'Death stops him at the entrance and takes his gear. It ends up scattered through the castle.',
+            'The year is 1797, and nobody has seen Richter since the year before.',
+            'Death waits just inside the entrance and strips Alucard of his gear; the pieces lie scattered about the castle after that.',
         ],
     },
     maria: {
         title: 'Maria in the gallery',
-        summary: 'Alucard meets Maria in the Marble Gallery. She is searching for Richter.',
+        summary: 'Maria Renard is in the castle too, hunting for Richter; Alucard first crosses her path in the Marble Gallery.',
         notes: [],
     },
     lord: {
         title: 'A familiar face',
-        summary: 'In the Colosseum a man named Richter speaks to Alucard as if the castle were his.',
+        summary: 'Richter turns up in the Colosseum and talks to Alucard like the castle’s new master.',
         notes: ['The Colosseum is also where a werewolf and a minotaur fight Alucard together.'],
     },
     dream: {
@@ -108,39 +108,35 @@ export const SOTN_STORY: Readonly<Record<SotnStoryStage, SotnManualText>> = {
     },
     glasses: {
         title: 'Maria’s gift',
-        summary: 'Maria thinks someone is steering Richter, and begs Alucard not to kill him.',
-        notes: ['She hands Alucard the Holy Glasses, which see through illusions.'],
+        summary: 'Maria gives Alucard the Holy Glasses: with them on, illusions no longer fool him.',
+        notes: ['She is sure Richter is not acting of his own will, and asks Alucard to spare him.'],
     },
     'throne-room': {
         title: 'Richter in the Keep',
-        summary: 'In the Keep, Richter means to raise Dracula again. With the glasses on, Alucard sees what holds him.',
+        summary: 'Fight Richter in the Keep with the glasses on, and a green orb shows over his head: smash that, not him.',
         notes: [
-            'Breaking the green orb above Richter sets him free.',
-            'Shaft, a priest who serves Dracula, appears. Overhead hangs the castle again, upside down.',
-            'Alucard goes up after him.',
+            'He had set out to raise Dracula again; the orb is what bent him to it.',
+            'With Richter himself again, Shaft steps out: the priest who wants his master returned.',
+            'A second castle, upside down, now hangs over the first.',
+            'Alucard goes up after Shaft.',
         ],
     },
     remains: {
         title: 'The five remains',
-        summary: 'Five parts of Dracula’s body are held by guardians in the upturned castle.',
-        notes: [
-            'They are the Heart, Tooth, Rib, Ring and Eye.',
-            'Collect all five and the road to its heart opens.',
-        ],
+        summary: 'Bosses in the upturned castle each keep a piece of Dracula: his Eye, Heart, Rib, Ring and Tooth.',
+        notes: ['Hold all five and the way into the upturned castle’s centre opens.'],
     },
     shaft: {
         title: 'Shaft’s plan',
-        summary: 'Shaft waits at the centre of the upturned castle.',
+        summary: 'At the upturned castle’s centre, Shaft is waiting for Alucard.',
         notes: [],
     },
     father: {
         title: 'Father and son',
-        summary: 'Dracula wakes, still bitter at the humans who killed Lisa.',
+        summary: 'The last fight is with Dracula, and how much of both castles you explored picks the ending.',
         notes: [
-            'Alucard turns his father down and beats him.',
-            'He reminds Dracula what Lisa wanted of them both: no hatred for humankind.',
-            'Dracula begs Lisa’s pardon, then dies, and the castle crumbles.',
-            'Alucard decides to disappear because of the blood he carries. How much of the castle you explored decides whether Maria chases him or stays with Richter.',
+            'Lisa’s wish was no hatred for humankind. Dracula fights to avenge her on them anyway, and Alucard takes her side.',
+            'Once Dracula dies the castle crumbles and Alucard leaves the world. Maria follows him only if your map shows enough of both castles; otherwise she stays with Richter.',
         ],
     },
 };
@@ -157,7 +153,7 @@ export const SOTN_PEOPLE: readonly SotnPerson[] = [
         id: 'richter',
         title: 'Richter Belmont',
         summary: 'Vampire hunter of the whip-carrying family, aged 24.',
-        notes: ['Five years ago he defeated Dracula.', 'One full-moon night a year ago he disappeared.'],
+        notes: ['Dracula’s last defeat was his doing.', 'One full-moon night a year ago he disappeared.'],
     },
     {
         id: 'maria',
@@ -175,7 +171,7 @@ export const SOTN_PEOPLE: readonly SotnPerson[] = [
         id: 'dracula',
         title: 'Dracula',
         summary: 'Ruler of the castle and Alucard’s father, some eight centuries old.',
-        notes: ['Legend says his castle rises once a century.', 'Richter brought it down five years ago; it is standing again already.'],
+        notes: ['Legend says his castle rises once a century.', 'It is back only five years after Richter’s victory.'],
     },
     {
         id: 'lisa',
