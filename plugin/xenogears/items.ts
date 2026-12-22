@@ -39,7 +39,7 @@ export const XG_HEROES: readonly XgHeroSpec[] = [
         locationId: 'lahan-village',
         where: 'Starts in his painting studio in Lahan Village at the beginning of Disc 1.',
         summary:
-            'Martial artist of Lahan and Contact of the Zohar Modifier. Chains rapid 6- and 7-AP Deathblows on foot and pilots Weltall, Weltall-2 (with System Id), and the awakened Xenogears.',
+            'Martial artist and painter of Lahan. Chains rapid 6- and 7-AP Deathblows on foot and pilots Weltall, Weltall-2 and the awakened Xenogears.',
     },
     {
         id: 'char_elly',
@@ -51,19 +51,19 @@ export const XG_HEROES: readonly XgHeroSpec[] = [
         locationId: 'blackmoon-forest',
         where: 'Encountered in Blackmoon Forest during Chapter 6 and joins permanently aboard Thames and Nisan.',
         summary:
-            'Gebler lieutenant and Antitype bound to Fei across incarnations. Excels at high-Ether elemental spells on foot and devastating Aerod funnel barrages in Vierge when equipped with EtherDoubler.',
+            'Gebler lieutenant. Excels at high-Ether elemental spells on foot and devastating Aerod funnel barrages in Vierge when equipped with EtherDoubler.',
     },
     {
         id: 'char_citan',
         label: 'Citan Uzuki',
         slots: [2, 9],
         iconId: 'icon_citan',
-        homeland: 'Solaris (Hyuga Ricdeau)',
+        homeland: 'Solaris',
         defaultGear: 'Heimdal → Fenrir',
         locationId: 'citans-house',
         where: 'Joins at his mountaintop workshop above Lahan; unseals his katana before entering Solaris on Disc 1.',
         summary:
-            'Fastest party tactician and former Guardian Angel of Solaris. Fights barehanded until unsealing his katana (character slot 9), then pilots the Anima-aligned Omnigear Fenrir.',
+            'Fastest party tactician, Lahan’s doctor. Fights barehanded until unsealing his katana (character slot 9), then pilots the Anima-aligned Omnigear Fenrir.',
     },
     {
         id: 'char_bart',
@@ -110,7 +110,7 @@ export const XG_HEROES: readonly XgHeroSpec[] = [
         defaultGear: 'Crescens',
         locationId: 'zeboim-dig-site',
         summary:
-            'Nanomachine colony created by Kim and Elly in the ancient Zeboim era. Completing the Zeboim Lighthouse side quest permanently boosts her growth curves and Ether multipliers into the strongest caster/striker hybrid in the game.',
+            'Nanomachine colony from the ancient Zeboim era. Completing the Zeboim Lighthouse side quest permanently boosts her growth curves and Ether multipliers into the strongest caster/striker hybrid in the game.',
     },
     {
         id: 'char_chuchu',
@@ -159,7 +159,7 @@ export const XG_GEARS: readonly XgGearSpec[] = [
         locationId: 'lahan-village',
         where: 'Boarded by Fei during the night raid on Lahan Village (Chapter 4).',
         summary:
-            'Fei’s dark-blue combat Gear originally built alongside Lacan/Grahf’s lineage, carrying him across Ignas, Aquvy, Shevat, and Solaris.',
+            'Fei’s dark-blue combat Gear, carrying him across Ignas, Aquvy, Shevat, and Solaris.',
     },
     {
         id: 'gear_weltall_2',
@@ -170,7 +170,7 @@ export const XG_GEARS: readonly XgGearSpec[] = [
         locationId: 'tauras-house-mahanon',
         where: 'Rebuilt by Isaac (Balthasar) and Taura Melchior at Taura’s House at the start of Disc 2.',
         summary:
-            'Upgraded crimson-shouldered Weltall equipped with controlled System Id mode (on-demand Attack Level 3 Hyper Mode access at a steep Fuel cost) and Thor Wave / Flaming Hell Special Options.',
+            'Upgraded Weltall with on-demand Attack Level 3 Hyper Mode access at a steep Fuel cost, and Thor Wave / Flaming Hell Special Options.',
     },
     {
         id: 'gear_vierge',
@@ -303,7 +303,7 @@ export const XG_GEARS: readonly XgGearSpec[] = [
         ownerCharSlots: [0],
         locationId: 'snowfield-hideout',
         summary:
-            'Ultimate Gear powered directly by the Wave Existence, boasting near-guaranteed Hyper Mode activation and unrivaled attack, fuel efficiency, and agility.',
+            'Ultimate Gear, boasting near-guaranteed Hyper Mode activation and unrivaled attack, fuel efficiency, and agility.',
     },
 ];
 

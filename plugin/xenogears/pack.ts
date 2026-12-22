@@ -20,6 +20,7 @@ import {
     type XgActSection,
     type XgFactSpec,
 } from './items.js';
+import { XG_MANUAL } from './manual.js';
 import { PIN_CATEGORIES } from './pin-categories.js';
 import { xgLocationName } from './places.js';
 
@@ -190,7 +191,7 @@ const walkthrough: Walkthrough = {
                 {
                     id: 'step_solaris_krelian_lab',
                     title: 'Infiltrate Etrenank, Soylent System & Krelian’s Lab',
-                    text: 'Acquire the Work Permit in Etrenank’s Third-Class block, unseal Citan’s katana, shut down the Soylent System, rescue Elly from Krelian’s Lab, and escape Solaris as Id destroys Etrenank.',
+                    text: 'Acquire the Work Permit in Etrenank’s Third-Class block, unseal Citan’s katana, shut down the Soylent System, rescue Elly from Krelian’s Lab, and escape Solaris.',
                     done: { counter: 'storyProgress', gte: 241 },
                     locationId: 'soylent-krelian-lab',
                 },
@@ -204,14 +205,14 @@ const walkthrough: Walkthrough = {
                 {
                     id: 'step_weltall2_anima_dungeons',
                     title: 'Upgrade to Weltall-2 & Align El-Fenrir and El-Renmazuo',
-                    text: 'Awaken at Taura’s House with Weltall-2 and System Id, solve the elemental water-level puzzle in Anima Relic Dungeon 1 for Citan’s El-Fenrir, and clear Anima Relic Dungeon 2’s boulder/text maze for Billy’s El-Renmazuo.',
+                    text: 'Wake at Taura’s House with Weltall-2, solve the elemental water-level puzzle in Anima Relic Dungeon 1 for Citan’s El-Fenrir, and clear Anima Relic Dungeon 2’s boulder/text maze for Billy’s El-Renmazuo.',
                     done: { counter: 'storyProgress', gte: 285 },
                     locationId: 'anima-dungeon-1',
                 },
                 {
                     id: 'step_mahanon_golgoda',
-                    title: 'Ascend Risen Mahanon & Confront Grahf and Alpha Weltall',
-                    text: 'Board the resurrected Eldridge hull at Mahanon to defeat Deus’s embryonic form and Grahf, then brave Golgoda before Merkava emerges.',
+                    title: 'Ascend Risen Mahanon & Confront Grahf',
+                    text: 'Climb the risen ruins at Mahanon to defeat its bosses and Grahf, then brave Golgoda before Merkava emerges.',
                     done: { counter: 'storyProgress', gte: 298 },
                     locationId: 'tauras-house-mahanon',
                 },
@@ -225,7 +226,7 @@ const walkthrough: Walkthrough = {
                 {
                     id: 'step_merkava_xenogears_wakes',
                     title: 'Storm Merkava & Awaken Xenogears in the Snowfield',
-                    text: 'Assault Ramsus and Miang inside Merkava (picking up the Merkava Map), then descend into Bethlehem in the Snowfield where Fei contacts the Wave Existence and awakens the true Xenogears.',
+                    text: 'Assault Ramsus and Miang inside Merkava (picking up the Merkava Map), then descend into Bethlehem in the Snowfield where the true Xenogears awakens.',
                     done: { counter: 'storyProgress', gte: 340 },
                     locationId: 'snowfield-hideout',
                 },
@@ -568,13 +569,13 @@ const catalogue: Catalogue = {
                     id: 'ref_omnigear_list',
                     title: 'Every Omnigear & Alignment Location',
                     summary:
-                        'Brigandier → El-Andvari (Ft. Jasper / Nisan Mausoleum, Disc 1); Weltall → Weltall-2 with System Id (Taura’s House, Disc 2) → Xenogears (Bethlehem / Snowfield, Chapter 66); Heimdal → El-Fenrir (Anima Relic 1, Disc 2); Renmazuo → El-Renmazuo (Anima Relic 2, Disc 2); Stier → El-Stier (Mahanon/Taura arc, Disc 2).',
+                        'Brigandier → El-Andvari (Ft. Jasper / Nisan Mausoleum, Disc 1); Weltall → Weltall-2 (Taura’s House, Disc 2) → Xenogears (Bethlehem / Snowfield, Chapter 66); Heimdal → El-Fenrir (Anima Relic 1, Disc 2); Renmazuo → El-Renmazuo (Anima Relic 2, Disc 2); Stier → El-Stier (Mahanon/Taura arc, Disc 2).',
                 },
                 {
                     id: 'ref_hyper_mode',
                     title: 'Attack Level 3 & Hyper Mode',
                     summary:
-                        'At Attack Level 3, Gears build Hyper Mode probability (indicated by the gold infinity gauge), unlocking three-turn god-tier X-button finishers. Weltall-2 can force Hyper Mode immediately via System Id at a heavy Fuel cost, while the awakened Xenogears starts with near-guaranteed innate Hyper Mode activation.',
+                        'At Attack Level 3, Gears build Hyper Mode probability (indicated by the gold infinity gauge), unlocking three-turn god-tier X-button finishers. Weltall-2 can force Hyper Mode immediately at a heavy Fuel cost, while the awakened Xenogears starts with near-guaranteed innate Hyper Mode activation.',
                 },
             ],
         },
@@ -597,6 +598,8 @@ const catalogue: Catalogue = {
                 },
             ],
         },
+        /* the game's manual, after the pack's own sections (manual.ts; manual.test.ts holds it) */
+        ...XG_MANUAL,
     ],
     chips: [
         {
