@@ -63,8 +63,8 @@ export const CT_BACKSTORY: ReadonlyArray<{ readonly id: string } & CtManualText>
     {
         id: 'fair',
         title: 'The fair',
-        summary: 'Guardia is holding a fair in Leene Square, in the year 1000.',
-        notes: ['It marks a thousand years, so stalls, games and prizes fill the square.'],
+        summary: 'Leene Square is packed: Guardia is a thousand years old, and the fair is on.',
+        notes: ['Stalls, games and prizes everywhere.'],
     },
     {
         id: 'telepod',
@@ -79,26 +79,25 @@ export const CT_BACKSTORY: ReadonlyArray<{ readonly id: string } & CtManualText>
         id: 'crono',
         title: 'You',
         summary: 'You play Crono, a teenager from Truce who fights with a katana.',
-        notes: ['He lives with his mother.', 'You name him when a new game begins.'],
+        notes: ['He lives with his mother.', 'His name is yours to change at the start.'],
     },
 ];
 
 export const CT_STORY: Readonly<Record<CtStoryStage, CtManualText>> = {
     fair: {
         title: 'Marle and the telepod',
-        summary: 'Crono meets a girl called Marle at the fair, and her try on the telepod goes wrong.',
+        summary: 'Marle’s turn on Lucca’s telepod tears a hole in time, and she vanishes into it.',
         notes: [
-            'He gives back the pendant she dropped, and they look round the stalls together.',
-            'Her pendant upsets the telepod, and a gate to another time opens around her.',
-            'Crono picks up the pendant and follows her through.',
+            'Crono has only just met her, over a pendant she dropped at the fair.',
+            'The pendant was what jammed the machine. Crono takes it and jumps in after her.',
         ],
     },
     queen: {
         title: 'Lost in 600 A.D.',
-        summary: 'The gate drops Crono in the year 600, near Guardia Castle.',
+        summary: 'Four hundred years back, in 600 A.D., Crono finds Marle at Guardia Castle, taken for its missing queen.',
         notes: [
-            'He crosses Truce Canyon and the forest to reach the castle.',
-            'The people there take Marle for Queen Leene, who is missing.',
+            'The missing queen is Leene.',
+            'Getting there means Truce Canyon, then the forest.',
         ],
     },
     homecoming: {
@@ -114,29 +113,25 @@ export const CT_STORY: Readonly<Record<CtStoryStage, CtManualText>> = {
         title: 'On trial, then a gate to 2300 A.D.',
         summary: 'The court says Crono took the princess, and he breaks out of the prison.',
         notes: [
-            'Marle is that princess, Nadia, who had slipped out of the castle to see the fair.',
-            'Lucca helps him break out, and Marle joins them.',
-            'They flee into the forest of Guardia, and a fresh gate has opened there.',
-            'It leads to 2300 A.D., a ruined world where people live in domes.',
+            'The princess is Marle herself: her real name is Nadia, and she had sneaked off to the fair.',
+            'Once Crono and Lucca are out and Marle has joined them, the three make for the forest, where a gate is waiting.',
+            '2300 A.D. is a wrecked future; its survivors live in domes such as Arris Dome.',
         ],
     },
     'end-of-time': {
         title: 'Arris Dome and the old man',
         summary: 'A recording of the year 1999 shows what has to be stopped.',
         notes: [
-            'In Arris Dome the recording shows Lavos rising from the ground and wrecking the world.',
+            'Kept in Arris Dome, it shows Lavos breaking out of the ground in 1999 and ruining the world.',
             'The three decide to change that.',
-            'Lucca repairs Robo, and they cross the factory to a gate.',
-            'The gate ends in the End of Time, home of an old man called Gaspar.',
+            'Robo, a robot Lucca puts back together, comes with them through the factory.',
+            'Its gate leads out of time altogether: to the End of Time, where an old man named Gaspar lives.',
         ],
     },
     medina: {
         title: 'Learning magic, then Medina',
-        summary: 'At the End of Time, Spekkio teaches the party magic.',
-        notes: [
-            'He lives there too, beside Gaspar.',
-            'Back in 1000 A.D., a gate brings the party out in Medina, a village of Mystics.',
-        ],
+        summary: 'Gaspar’s neighbour Spekkio unlocks the party’s magic.',
+        notes: ['One gate from the End of Time comes out in 1000 A.D. among the Mystics, in their village of Medina.'],
     },
     masamune: {
         title: 'A broken sword and a Dreamstone',
@@ -150,13 +145,11 @@ export const CT_STORY: Readonly<Record<CtStoryStage, CtManualText>> = {
     },
     castle: {
         title: 'Ayla, and the way to Magus',
-        summary: 'In prehistory the party meets Ayla, who gives them what the sword needs.',
+        summary: 'The Masamune is whole again, thanks to a Dreamstone from Ayla and Melchior’s forge.',
         notes: [
-            'Ayla is chief of Ioka. Her people are at war with the Reptites, led by Azala.',
-            'Melchior mends the Masamune with her Dreamstone.',
-            'Frog was a human knight named Glenn once, and he was turned into a frog.',
-            'A friend of his, the knight Cyrus, fell to Magus.',
-            'With the sword mended, Frog opens the way to Magus’s castle.',
+            'Ayla leads Ioka, a prehistoric tribe fighting the Reptites and Azala.',
+            'Magus killed Cyrus, a knight and Frog’s old friend. Frog was human then, named Glenn.',
+            'Magus’s castle is reached on foot, through a cave only Frog and the blade can unseal.',
         ],
     },
     summoning: {
@@ -166,40 +159,35 @@ export const CT_STORY: Readonly<Record<CtStoryStage, CtManualText>> = {
     },
     'red-star': {
         title: 'Ayla against the Reptites',
-        summary: 'Ayla’s tribe and the party take on Azala in Tyrano Lair.',
-        notes: [
-            'Lavos falls from the sky onto the lair.',
-            'The Reptites are lost, and an ice age begins.',
-            'Where Lavos landed, a gate opens onto the year 12,000 B.C.',
-        ],
+        summary: 'Tyrano Lair is the end for the Reptites: Azala is beaten, then Lavos comes down from the sky on top of it.',
+        notes: ['The impact starts an ice age.', 'A gate opens in the crater, and on its far side is 12,000 B.C.'],
     },
     zeal: {
         title: 'Queen Zeal’s realm',
         summary: 'The Kingdom of Zeal, in 12,000 B.C., hangs above a frozen world.',
         notes: [
-            'Queen Zeal draws power from Lavos through the Mammon Machine.',
-            'Her daughter Schala lives there, and so does the mysterious Prophet.',
-            'The queen has the party thrown out, and the gate back is sealed.',
+            'Its power is Lavos’s, tapped by the Mammon Machine on Queen Zeal’s orders.',
+            'At court you meet Schala, the queen’s daughter, and a hooded Prophet.',
+            'Before long the party is cast out, and the gate they came by no longer works.',
         ],
     },
     'ocean-palace': {
         title: 'The Epoch and the Ocean Palace',
-        summary: 'A time machine takes the party back to Zeal, and Lavos wakes.',
+        summary: 'Crono falls to Lavos in the Ocean Palace, and the party goes on without him.',
         notes: [
-            'The Epoch waits in Keeper’s Dome in 2300 A.D.',
-            'Melchior needs help on the Mountain of Woe.',
-            'At the Ocean Palace Lavos wakes, and Crono falls before it.',
-            'Zeal sinks. The Prophet was Magus all along.',
+            'The way back to Zeal is the Epoch, a time machine stored in Keeper’s Dome in 2300 A.D.',
+            'Before the Ocean Palace, Melchior needs rescuing on the Mountain of Woe.',
+            'The Prophet was Magus in disguise, and the kingdom sinks.',
         ],
     },
     'time-egg': {
         title: 'Gaspar’s gift',
-        summary: 'Gaspar gives the party the Chrono Trigger, a Time Egg.',
+        summary: 'Gaspar has one last thing for you: the Time Egg he calls the Chrono Trigger.',
         notes: ['It is a chance to undo the loss.'],
     },
     final: {
         title: 'Lavos is within reach',
-        summary: 'Lavos can now be faced, at the Black Omen.',
+        summary: 'From here you can take on Lavos; the Black Omen is one way in.',
         notes: ['The game has several endings. When you beat Lavos, and how, changes which one you get.'],
     },
 };
@@ -228,7 +216,7 @@ export const CT_PEOPLE: readonly CtPerson[] = [
         id: 'frog',
         title: 'Frog, the knight',
         summary: 'A knight of Guardia in 600 A.D., with a strange green shape.',
-        notes: ['Fights with a sword.', 'His magic is water, including healing.'],
+        notes: ['Fights with a sword.', 'Heals, and casts water magic.'],
     },
     {
         id: 'robo',
@@ -247,8 +235,8 @@ export const CT_PEOPLE: readonly CtPerson[] = [
         title: 'Magus, the sorcerer',
         summary: 'The sorcerer who ruled the Mystics in 600 A.D.',
         notes: [
-            'Fights with a scythe and shadow magic.',
-            'He is Janus, a prince of Zeal and Schala’s brother, flung into 600 A.D. as a boy.',
+            'Wields a scythe; his magic is shadow.',
+            'His real name is Janus; Schala is his sister. Zeal’s fall threw him, as a boy, into 600 A.D.',
             'He posed as the Prophet in Zeal.',
             'Having him in the party is optional.',
         ],
@@ -318,7 +306,7 @@ export const CT_HOW_TO_PLAY: readonly CtHowTo[] = [
         title: 'Travelling in time',
         summary: 'Time Gates link the same spot in different ages.',
         notes: [
-            'Each gate you’ve been through shows up at the End of Time as a pillar of light.',
+            'Every gate you’ve used becomes a pillar of light at the End of Time.',
             'The old man there gives hints, and they matter most once you own the time machine.',
             'The time machine goes to any age you choose, without a gate.',
         ],

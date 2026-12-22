@@ -40,29 +40,29 @@ export const LOM_BACKSTORY: ReadonlyArray<{ readonly id: string } & LomManualTex
     {
         id: 'mana-tree',
         title: 'The Mana Tree',
-        summary: 'One great tree gave Fa’Diel its life and magic, until it burned.',
+        summary: 'Fa’Diel once drew all its life and magic from a single tree.',
         notes: [
-            'About nine centuries ago the tree burned, and the Mana it left behind started a war.',
-            'Humans, faeries and others fought over the scraps. When the war ended, the tree was left asleep.',
+            'It has slept since a fire nine centuries ago, and the lands have been sealed in Artifacts nearly as long.',
+            'The war in between was fought over what Mana the fire spared.',
         ],
     },
     {
         id: 'artifacts',
         title: 'Artifacts',
-        summary: 'The war sealed the lands away inside Artifacts.',
+        summary: 'Every land you visit begins as an Artifact you place yourself.',
         notes: [
-            'Each Artifact holds the forgotten memories of one place.',
-            'Set one down on the map and its land returns. You rebuild the world one at a time.',
+            'After the war, Fa’Diel’s lands lay hidden in these objects, each keeping a lost place in memory.',
+            'Pick an empty spot for one and that place grows back around it, so the world you explore is the one you laid out.',
         ],
     },
     {
         id: 'hero',
         title: 'You',
-        summary: 'A hero with no name and no past: you decide who they are.',
+        summary: 'Whoever you like: the game gives your hero no name and no history.',
         notes: [
-            'Choose a boy or a girl. The story is the same either way.',
-            'Pick a name (YOU if you leave it) and one of eleven weapon types.',
-            'Use the Mailbox to put your Home on the map.',
+            'Boy or girl, every tale plays out alike.',
+            'Keep the name it offers and you are YOU. Your first weapon is one of eleven kinds.',
+            'Your Home is the first land you lay down, with the Mailbox Artifact.',
         ],
     },
 ];
@@ -70,45 +70,40 @@ export const LOM_BACKSTORY: ReadonlyArray<{ readonly id: string } & LomManualTex
 export const LOM_STORY: Readonly<Record<LomStoryStage, LomManualText>> = {
     home: {
         title: 'Home and Domina',
-        summary: 'You start at Home with Li’l Cactus, then set out for the town of Domina.',
+        summary: 'Li’l Cactus keeps house with you at Home; Domina is the first town you head for.',
         notes: [
-            'Three big stories wait out in the world, and you can take them in any order.',
-            'Smaller tales are scattered between them, and you don’t have to finish every one.',
+            'No single road runs through the game: three long tales open as you go, in whatever order you meet them.',
+            'Many short ones sit between, and any of those can be skipped.',
         ],
     },
     jumi: {
         title: 'Elazul, Pearl and the Jumi',
-        summary: 'The gem-hearted Jumi are hunted for their gems, and you help two of them.',
-        notes: [
-            'Elazul, a knight, and Pearl, a guardian, are trying to protect what is left of their people.',
-            'The jewel thief Sandra is the one hunting them.',
-        ],
+        summary: 'Two survivors of the Jumi, whose gem cores make them prey, need your help.',
+        notes: ['Pearl is a guardian, and Elazul the knight sworn to her.', 'The one taking Jumi cores is Sandra, a thief of jewels.'],
     },
     'faerie-war': {
         title: 'Matilda, Irwin, Daena and Escad',
-        summary: 'Four childhood friends pulled apart, and a war between humans and faeries.',
+        summary: 'A falling-out among friends from childhood ends with humans and faeries at war.',
         notes: [
-            'Irwin, half demon, loves Matilda, and the world they live in stands between them.',
-            'Escad wants to stop Irwin. Daena tries to keep the peace between them.',
-            'The quarrel grows into open war between humans and faeries.',
+            'Matilda: a holy leader, loved by the part-demon Irwin.',
+            'Escad: a holy knight sworn to stop Irwin.',
+            'Daena: caught between the others, trying to keep the peace.',
         ],
     },
     dragons: {
         title: 'Larc, Sierra and the dragons',
-        summary: 'Larc hunts the dragons of wisdom while Sierra tries to stop him.',
+        summary: 'Larc is the hunter in this one, killing dragons for his dark master Drakonis.',
         notes: [
-            'Drakonis, a dragon with big plans, is the one behind it.',
-            'Sierra is the dragoon of Vadise, the White Dragon.',
-            'In the end Drakonis is beaten for good.',
+            'Sierra: Larc’s sister, dragoon of Vadise, the White Dragon, and on the other side.',
+            'Drakonis: wants Fa’Diel for himself, with no other dragon left in his way. He is beaten for good before the tale is over.',
         ],
     },
     'mana-tree': {
         title: 'The last story',
-        summary: 'Finish any one of the three big stories to open the last one.',
+        summary: 'This opens as soon as any one of the three long tales is done.',
         notes: [
-            'The Mana Tree returns, and you climb it.',
-            'At the top the Mana Goddess turns her dark half against you.',
-            'Beat it, and the rotten tree can be restored.',
+            'It is played on the Mana Tree itself, back in the world and climbed to its crown.',
+            'Waiting up there is the Mana Goddess’s dark half; only beating it lets the rotten tree be made whole.',
         ],
     },
 };
@@ -116,13 +111,13 @@ export const LOM_STORY: Readonly<Record<LomStoryStage, LomManualText>> = {
 /* the manual's party members in its order, after Li'l Cactus, who is at Home from the start */
 export const LOM_PEOPLE: readonly LomPerson[] = [
     { id: 'lil-cactus', title: 'Li’l Cactus', summary: 'Your housemate: a cactus who keeps a diary of what you’ve done.' },
-    { id: 'niccolo', title: 'Niccolo', summary: 'A rabbit merchant who sells his wares across Fa’Diel.' },
+    { id: 'niccolo', title: 'Niccolo', summary: 'A long-eared trader you run into all over Fa’Diel.' },
     { id: 'daena', title: 'Daena', summary: 'A cat-like guard of the temple at Gato.' },
     { id: 'pearl', title: 'Pearl', summary: 'A Jumi guardian, one of the last of her people.' },
     { id: 'elazul', title: 'Elazul', summary: 'A Jumi knight sworn to keep Pearl safe.' },
     { id: 'escad', title: 'Escad', summary: 'A holy knight who fights for what he thinks is just.' },
-    { id: 'sierra', title: 'Sierra', summary: 'The dragoon who serves the White Dragon.' },
-    { id: 'larc', title: 'Larc', summary: 'A dragoon in service to a dark dragon.' },
+    { id: 'sierra', title: 'Sierra', summary: 'Rides for the White Dragon as its dragoon.' },
+    { id: 'larc', title: 'Larc', summary: 'Fights for a dark dragon as its dragoon.' },
     { id: 'lisa', title: 'Lisa', summary: 'A young sorceress, Bud’s twin.' },
     { id: 'bud', title: 'Bud', summary: 'A young sorcerer who dreams of being a great magician.' },
 ];
