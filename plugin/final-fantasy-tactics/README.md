@@ -41,7 +41,7 @@ panels:
     main: true
     side: true
     collectibles: true
-  reference: [job_unlock_tree, zodiac_compatibility, brave_faith_move_find, ivalice_gazetteer]
+  reference: [job_unlock_tree, zodiac_compatibility, brave_faith_move_find, ivalice_gazetteer, backstory, story_so_far, people, how_to_play]
   timelines: false
   ai:
     stateFacts: true
@@ -73,6 +73,7 @@ panels:
 - **Zodiac Stones, Chronicles & Legendary Arms**: All **13 Zodiac Stones**, **5 Brave Story Chronicles & Sound Novels** (`0x80057970` bitfield), and **14 Legendary Weapons/Shields/Armors** (scanned across both the 256-item stock `0x800596E0` and equipped slots on all 20 party/guest units and active battle units), each linked to `itemGuide` locations and map wayfinding.
 - **Walkthrough, Missions & Collectibles**: 4-chapter `walkthrough` (Chapter 1 through Chapter 4, including Riovanes save warnings), 19 Main Story milestones + 6 Chapter 4 Side Quests (*Beowulf & Reis*, *Nelveska Temple*, *Cloud & Materia Blade*, *Deep Dungeon / Elidibs*, *16 Unexplored Lands*, *4 Sound Novels*), and 3 Collectible checklists. Each row is named for the thing alone, with its Where, Needs and Reward on their own lines, the same as its item details (`docs/specs/facts.md`).
 - **Reference & AI**: 20-Job Ivalice career unlock tree with live `done` cross-off for Ramza's unlocked jobs, Zodiac Sign compatibility rules, Brave/Faith/Move-Find Item mechanics, 43-node Ivalice gazetteer, heraldic burgundy & Zodiac gold `psxTheme`, low-HP status strip, live state facts, and situational prompt chips.
+- **The manual (Ref, FFT-01 to FFT-05)**: after the pack's own sections, Ref reads like the game's manual (`manual.ts`, text in `manual-text.ts`): Backstory (who you lead, the two dukes and the throne, House Beoulve), shown from the start; The Story So Far, Chapters 1 to 3 in seven parts, each opening at the Missions' story-value milestone after the last battle it tells, a chapter's last part at the next chapter's first value; Characters, those the US manual and the opening battle introduce and the Beoulves from the start, then each person once the milestone after their first scene is reached; How to Play: the buttons, the battlefield, turns and CT, jobs and JP, ability slots, Brave and Faith, signs, a fallen unit's count, the World Map and saving. The story value is in the untracked `campaign` group, so the story's parts and the later people wait for the player's Reveal until a run lifts it. No string the pack draws tells Chapter 4's turns or the ending, and nothing outside the manual tells a turn the manual opens later (FFT-05). The text is ours, from the US manual, Prima's and Sybex's guides and the English and Japanese Wikipedia, two agreeing for every fact.
 
 ## Limitations
 
@@ -80,7 +81,10 @@ panels:
 - **Not tracked:** until a run backs them, the campaign counters (Gil, chapter, story step, play time and the rest), the treasures and legendary arms (the whole inventory), the roster counters, and the World Map, deployment and game-over flags (the Untracked table under Verification).
 - **Not shown:** Guests Joined, Ramza Unlocked Jobs, Proposition Treasures and Unexplored Lands on Items open no checklist of what's left (design rule 12): the pack has no checklist for them yet (`plugin/live.test.ts` names them; the list only shrinks).
 - **Not shown:** buried *Move-Find Item* tile coordinates are not pinned individually on the 119 battlefield grids.
+- **Not shown:** Chapter 4's story: The Story So Far stops at Riovanes Castle. Chapter 4 is the game's twists and its ending, and its story values (42 to 53, 99) rest on the decomp's leads alone; a later change can add its parts on the same gates.
+- **Not shown:** How to Play names only three buttons (Circle, Cross, Start), the ones a second source (Sybex's guide or our boot recipe) uses for the same act; the rest of the US manual's controls page (the menu, the camera and map turns, zoom, the unit colours, help) has no second source yet.
 - **Can be wrong:** between battles the app shows only "loading" into the menus, and before a battle starts only "loading": the World Map's location and its submenu split, and the deployment screen, rest on the decomp's addresses alone and stay out until a run backs them.
+- **Can be wrong:** the story values each battle sets are the Missions' milestones, from the decomp's leads and a mod's notes (`ivalice-remixed`), never seen step in a run of the US disc; every part opens at least one milestone after what it tells, so a value set early can only hold a part back.
 - **Not supported:** Japanese (`SLPS-00770`) and PSP *War of the Lions* releases.
 
 ## Verification
@@ -96,6 +100,7 @@ panels:
 |---|---|---|---|
 | Phase: BIOS/CD boot (`loading`), `OPEN.BIN` Title / Name Entry (`title`), `BATTLE.BIN` Chapel (`cutscene`), Exterior combat (`in_stage`) & Status Screen (`paused`) | attract (boot recipe) | `2026-12-14`, blind boot recipe `SCUS-94221.62bf6c0a/95eb915be413-bizhawk-2.10-bios-0555c6fa-poke-6f1a0a56`: `001400` (`loading`), `003200` & `021200` (`title`), `038000` (`MAP062` `cutscene`), `045871` & `047500` (`MAP056` `in_stage`), `048000` (`MAP056` Status Screen `paused` via `g_menu_status_screen_selected`) | `source.test.ts`, `addresses.test.ts` |
 | Tactical Battlefield Vitals & Units: Leader `HP`/`MP`/`CT`/`Lv`/`Exp`/`Brave`/`Faith`/`PA`/`MA`/`Speed`, Ally & Enemy grid positions, facing & combat damage (`g_battle_units` @ `0x801908CC`) | attract (boot recipe) | `2026-12-14`, `SCUS-94221.62bf6c0a/95eb915be413-bizhawk-2.10-bios-0555c6fa-poke-6f1a0a56`: `038000` (`MAP062`, Ramza `Lv 1, HP 51/51, MP 15/15` facing `90°` East, 5 Guests, 2 Knights) -> `045871` (`MAP056`, Ramza `Lv 9, HP 155/155, CT 90` facing `180°` South, Enemy Archer `57/57`) -> `047500` (HUD `Lv.09 Exp.68 HP 155/155 MP 025/025 CT 100/100 Brave 45 Faith 74`, Archer `15/57`) -> `048000` (Status `Speed 06, AT 06, MA 04`) | `source.test.ts`, `addresses.test.ts`, `map.test.ts` |
+| Ref: the manual (Backstory, The Story So Far, Characters, How to Play) | written text | FFT-01 to FFT-05; each story part and later person opens at a story value (untracked, so they wait for the Reveal), at the Missions' milestone after what it tells; the buttons read by eye from the US manual's controls page, each with Sybex's guide or the boot recipe | `manual.test.ts` |
 | Map & Icons: Ivalice World Map (`43` nodes, `48` routes), all `119` GNS tactical terrain grids & `32` WebP ROM icons | not checked | ROM extraction & QuickJS sandbox checks against `SCUS-94221.62bf6c0a` (`44` locations, `119` terrain layers, `32` lossless WebP icons pass `isValidAssetOutput`) | `map.test.ts`, `addresses.test.ts`, `assets.sandbox.test.ts` |
 | Campaign Script Variables (`Gil`, `Zodiac Stones`, `Story Step`), World Map (`WLDCORE.BIN`), Deployment & Game Over flags | not checked | `clang-18` MIPS32 LE decomp probes (`tools/fft-addresses.json` against `adamrt/fft_decomp`'s headers, a lead without a recorded build) and synthetic RAM unit tests (blind boot recipe stops in Orbonne Monastery prologue before Chapter 1 World Map). Shipped untracked (Untracked below) | `addresses.test.ts`, `source.test.ts` |
 
@@ -105,7 +110,7 @@ panels:
 
 | Group | Fields left out | Why | What would lift it |
 |---|---|---|---|
-| `campaign` | `chapter`, `storyProgress`, `gil`, `unexploredLands`, `injured`, `casualties`, `playtimeMs` | Decomp only; no screen in the run shows them | The World Map's War Funds and the Brave Story's date across three snapshots, one after a purchase; or a recorded decomp build |
+| `campaign` | `chapter`, `storyProgress`, `gil`, `unexploredLands`, `injured`, `casualties`, `playtimeMs`, and with them the manual’s story parts and the people met on the way (they wait for the Reveal) | Decomp only; no screen in the run shows them | The World Map's War Funds and the Brave Story's date across three snapshots, one after a purchase; or a recorded decomp build |
 | `treasures` | `zodiacStones`, `scripturesAndNovels`, `rareTreasures`, the `held_*` flags, those items in the inventory | Decomp only | The Brave Story's treasure list before and after a Zodiac Stone is won |
 | `arms` | legendary arms in the inventory | Decomp only | The Outfitter's stock list with a legendary arm in it, and an equip screen |
 | `roster` | `partySize`, `guestsInCompany`, `highestLevel`, `unlockedJobs`, the `job_*` flags, Ramza's record outside battle | Decomp only | The Formation screen before and after a unit joins, and the job tree after a job unlocks |

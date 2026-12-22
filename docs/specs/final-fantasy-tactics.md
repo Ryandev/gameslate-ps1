@@ -1,0 +1,28 @@
+# Final Fantasy Tactics
+
+What the maintainer's Ref trial (2026-12-21) asked of the pack, after Vagrant Story's and
+Xenogears': Ref read like the manuals that used to come with games.
+
+- **FFT-01** Ref keeps the pack's own sections (the job tree, zodiac compatibility, Brave and
+  Faith, the gazetteer), then reads like the game's manual, in its order: Backstory, The Story So
+  Far, Characters and How to Play, in our own words from three sources or more (the US manual,
+  Prima's and Sybex's guides, the English and Japanese Wikipedia), each person with a one-line
+  summary. Nothing in it is titled by one of the game's chapter titles, and it quotes none of
+  three words or more. (2026-12-22, the lead's brief)
+- **FFT-02** The Story So Far tells Chapters 1 to 3 in seven parts, each from the pack's story
+  value (`storyProgress`, the Missions' own milestones) at the milestone after the last battle it
+  tells, a chapter's last part at the next chapter's first value. The value is untracked (no run
+  has shown it step), so until a run lifts it each part is drawn as the spoiler level says (a "?"
+  at level 2, nothing at level 1), and opens by itself once the group ships. No text shown at a
+  step of a playthrough tells a turn that step hasn't reached. Chapter 4 isn't told: it is the
+  game's twists, and nothing tells the ending.
+- **FFT-03** Characters are those the manual introduces, from the start, at the manual's depth;
+  each other person once the save has reached the milestone after their first scene.
+- **FFT-04** How to Play gives the PlayStation's buttons as the US manual's controls pages set
+  them, read by eye, a button only where a second source names it for the same act; the battle
+  grid, turns and CT, jobs and JP, ability slots, Brave and Faith, signs, a fallen unit's count,
+  and saving. Shown from the start, it names no one met later.
+- **FFT-05** No string the pack draws outside the manual (walkthrough steps, missions and their
+  headings, item labels and details, chips, the status strip and the AI's state summary) tells a
+  turn of the story: who betrays whom, who dies, who a Zodiac Stone's holder becomes, the church's
+  secret, Ramza's name as a heretic, or the ending.

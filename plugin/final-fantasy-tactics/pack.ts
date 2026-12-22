@@ -17,6 +17,7 @@ import {
     FFT_STORY_MILESTONES,
     FFT_ZODIAC_STONES,
 } from './items.js';
+import { FFT_MANUAL } from './manual.js';
 import { PIN_CATEGORIES } from './pin-categories.js';
 import { FFT_WORLD_MAP_LOCATION_ID, FFT_WORLD_NODES, fftLocationName } from './places.js';
 
@@ -86,7 +87,7 @@ const walkthrough: Walkthrough = {
                 },
                 {
                     id: 'step_zeakden_finale',
-                    title: 'Defeat Wiegraf at Fovoham & Algus at Fort Zeakden',
+                    title: 'Win at Fovoham Plains & Fort Zeakden',
                     text: 'Unlock Monk, Wizard, and Auto-Potion before marching across Lenalia Plateau and Fovoham Plains to Fort Zeakden.',
                     done: { counter: 'storyProgress', gte: 15 },
                     locationId: 'fort-zeakden',
@@ -101,21 +102,21 @@ const walkthrough: Walkthrough = {
                 {
                     id: 'step_mustadio_goug',
                     title: 'Save Mustadio at Zaland & Reach Goug Machine City',
-                    text: 'After Gafgarion betrays the company at Zirekile Falls, aid Mustadio in Zaland and escort him south through Bariaus Hill to Goug.',
+                    text: 'Cross Zirekile Falls, aid Mustadio in Zaland and escort him south through Bariaus Hill to Goug.',
                     done: { counter: 'storyProgress', gte: 25 },
                     locationId: 'goug-machine-city',
                 },
                 {
                     id: 'step_golgorand_lionel_gate',
-                    title: 'Break Golgorand’s Trap & Duel Gafgarion at Lionel Gate',
-                    text: 'Keep a Thief or Knight with Weapon Break ready for Gafgarion’s Blood Sword, or send a high-Jump unit over the castle wall to flip the gate lever.',
+                    title: 'Break Golgorand’s Trap & Take Lionel Castle Gate',
+                    text: 'Keep a Thief or Knight with Weapon Break ready for the swordsman at the gate, or send a high-Jump unit over the castle wall to flip the gate lever.',
                     done: { counter: 'storyProgress', gte: 29 },
                     locationId: 'lionel-castle',
                 },
                 {
                     id: 'step_queklain_scorpio',
-                    title: 'Defeat Impure King Queklain for Scorpio',
-                    text: 'Equip Sleep/Doom immunity accessories (or high Speed/Holy burst) inside Lionel Keep to slay Cardinal Draclau’s Lucavi form and claim Scorpio.',
+                    title: 'Win Scorpio Inside Lionel Castle',
+                    text: 'Bring Sleep and Doom immunity accessories, or high Speed and Holy damage, to the battle inside Lionel Castle, where Scorpio is won.',
                     done: { any: [{ has: 'stone_scorpio' }, { counter: 'storyProgress', gte: 31 }] },
                     locationId: 'lionel-castle',
                 },
@@ -129,7 +130,7 @@ const walkthrough: Walkthrough = {
                 {
                     id: 'step_orbonne_germonik',
                     title: 'Descend Orbonne’s Book Vaults for Germonik Scriptures',
-                    text: 'Fight down three floors of Orbonne’s Underground Book Storage against Izlude and Wiegraf to recover the Germonik Scriptures.',
+                    text: 'Fight down three floors of Orbonne’s Underground Book Storage to recover the Germonik Scriptures.',
                     done: {
                         any: [{ has: 'treasure_germonik' }, { counter: 'storyProgress', gte: 37 }],
                     },
@@ -137,8 +138,8 @@ const walkthrough: Walkthrough = {
                 },
                 {
                     id: 'step_riovanes_keep_roof',
-                    title: 'Conquer Wiegraf, Velius & Riovanes Roof',
-                    text: 'Keep a separate save outside Riovanes Castle: Ramza duels Wiegraf 1-on-1 (Squire Yell/Accumulate or Auto-Potion + Chameleon Robe) before facing Velius and saving Rafa on the roof.',
+                    title: 'Fight Through Riovanes Castle to Its Roof',
+                    text: 'Keep a separate save outside Riovanes Castle: its battles run back to back, and one of them is Ramza alone (Squire Yell and Accumulate, or Auto-Potion with a Chameleon Robe, carry him through).',
                     done: { any: [{ has: 'stone_aries' }, { counter: 'storyProgress', gte: 41 }] },
                     locationId: 'riovanes-castle',
                 },
@@ -159,7 +160,7 @@ const walkthrough: Walkthrough = {
                 {
                     id: 'step_limberry_igros',
                     title: 'Claim Gemini at Limberry & Capricorn at Igros',
-                    text: 'Defeat Elmdor/Zalera beneath Limberry Castle for Gemini, then defeat Dycedarg/Adramelk at Igros Citadel for Capricorn.',
+                    text: 'Win Gemini beneath Limberry Castle, then Capricorn at Igros Castle.',
                     done: {
                         all: [
                             { has: 'stone_gemini' },
@@ -170,7 +171,7 @@ const walkthrough: Walkthrough = {
                 },
                 {
                     id: 'step_murond_altima',
-                    title: 'Enter Murond Death City & Defeat Altima',
+                    title: 'Enter Murond Death City & Win the Last Battle',
                     text: 'Stock up before diving into the one-way St. Murond portal sequence through Lost Sacred Precincts to the Graveyard of Airships.',
                     done: { counter: 'storyProgress', gte: 99 },
                     locationId: 'murond-death-city',
@@ -383,7 +384,7 @@ const catalogue: Catalogue = {
             id: 'side_nelveska_temple',
             title: 'Defeat Construct 7',
             location: 'Nelveska Temple',
-            detail: 'The Aquarius Zodiac Stone, and Reis restored to human form.',
+            detail: 'The Aquarius Zodiac Stone.',
             group: 'side',
             section: 'Chapter 4 Side Quests & Deep Dungeon',
             done: { has: 'stone_aquarius' },
@@ -436,7 +437,7 @@ const catalogue: Catalogue = {
         },
         {
             section: 'Chapter 2',
-            note: 'The kidnapping of Princess Ovelia, Mustadio’s Taurus stone, and Cardinal Draclau.',
+            note: 'Princess Ovelia, Mustadio and the Taurus stone, and the road to Lionel Castle.',
         },
         {
             section: 'Chapter 3',
@@ -444,7 +445,7 @@ const catalogue: Catalogue = {
         },
         {
             section: 'Chapter 4',
-            note: 'Unmasking the Shrine Knights, gathering the Zodiac Stones, and storming Murond.',
+            note: 'Gathering the Zodiac Stones, and the road to Murond.',
         },
         {
             section: 'Chapter 4 Side Quests & Deep Dungeon',
@@ -516,6 +517,8 @@ const catalogue: Catalogue = {
                 locationId: FFT_WORLD_MAP_LOCATION_ID,
             })),
         },
+        /* the game's manual, after the pack's own sections (manual.ts; manual.test.ts holds it) */
+        ...FFT_MANUAL,
     ],
     chips: [
         {
