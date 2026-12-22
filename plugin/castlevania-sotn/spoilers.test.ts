@@ -33,6 +33,9 @@ const REVEALS: readonly RegExp[] = [
     /mind[- ]control/i,
     /green orb|Shaft’s orb/i,
     /\b200(\.6)?%/,
+    /* the game going on past the throne-room fight is the twist itself; more than one ending says so too */
+    /\b(after|past|beyond)\b[^.]*\bthrone[- ]room\b/i,
+    /\bendings\b|\b(other|another|bad|good|true|best|worst|second|alternate)\s+ending\b/i,
 ];
 
 const NOT_TEXT: ReadonlySet<string> = new Set([
@@ -71,8 +74,15 @@ export const SHOWN: readonly [string, string][] = [
         [`chapter ${c.id}`, c.title] as [string, string],
         ...c.steps.filter(ungated).map(s => [`step ${s.id}`, s.title] as [string, string]),
     ]),
+    /*
+     * a Ref section's heading and intro are drawn at every level whatever its entries gate: the
+     * sdk's ReferenceSection has no revealWhen of its own, and the core's ReferenceSections draws
+     * every heading
+     */
     ...(catalogue.reference ?? []).flatMap(r => [
         [`ref ${r.id}`, r.title] as [string, string],
+        ...(r.intro ? [[`ref ${r.id} intro`, r.intro] as [string, string]] : []),
+        ...(r.badge ? [[`ref ${r.id} badge`, r.badge] as [string, string]] : []),
         ...r.entries.filter(ungated).flatMap(e => prose(e).map(label(`ref ${e.id}`))),
     ]),
     ...(catalogue.itemGuide ?? []).filter(ungated).flatMap(g => prose(g).map(label(`item guide ${g.id}`))),
@@ -133,6 +143,39 @@ describe('SOTN-02: always-shown text names no twist', () => {
         expect(texts).toContain('Soul of Bat');
     });
 
+    it('reads every Ref section’s heading, intro and badge, those of sections whose every entry waits on a reveal too', () => {
+        const sections = catalogue.reference ?? [];
+        expect(sections.some(r => r.entries.every(e => e.revealWhen))).toBe(true);
+        const texts = SHOWN.map(([, t]) => t);
+        for (const r of sections) {
+            expect(texts, r.id).toContain(r.title);
+            if (r.intro) expect(texts, r.id).toContain(r.intro);
+            if (r.badge) expect(texts, r.id).toContain(r.badge);
+        }
+    });
+
+    /*
+     * A section whose every entry waits on a reveal still draws its heading, intro and count at
+     * every level, and a reworded heading can tell a twist no word list knows, so they're pinned
+     * here for a reviewer to read. The count is as the core's ReferenceSections (countBadge) draws
+     * it before anything is done or revealed: the pack's badge, else the rows the save ticks off,
+     * else every row.
+     */
+    it('a section held back whole tells nothing by its heading, intro or count', () => {
+        const drawn = (catalogue.reference ?? [])
+            .filter(r => r.entries.every(e => e.revealWhen))
+            .map(r => {
+                const tracked = r.entries.filter(e => e.item ?? e.done).length;
+                const count = r.badge ?? `0/${tracked > 0 ? tracked : r.entries.length}`;
+                return [r.id, r.title, r.intro ?? '', count];
+            });
+        expect(drawn).toEqual([
+            ['second_castle', 'Later on', '', '0/2'],
+            ['endings', 'How it ends', 'Each entry opens as you get there.', ''],
+            ['richter_moves', 'Richter’s Moves', '', '0/3'],
+        ]);
+    });
+
     it.each(REVEALS.map(r => [String(r), r] as const))('names no %s', (_, reveal) =>
         expect(SHOWN.filter(([, t]) => reveal.test(t))).toEqual([]),
     );
@@ -146,6 +189,11 @@ describe('SOTN-02: always-shown text names no twist', () => {
         ['Unlocking the Inverted Castle (200.6% Route)', '/\\bInverted\\b/i,/\\b200(\\.6)?%/'],
         ['Richter is possessed', '/possess/i'],
         ['Shatter the Relic orb in the Long Library', ''],
+        ['After the throne room', '/\\b(after|past|beyond)\\b[^.]*\\bthrone[- ]room\\b/i'],
+        ['Endings', '/\\bendings\\b|\\b(other|another|bad|good|true|best|worst|second|alternate)\\s+ending\\b/i'],
+        ['the true ending', '/\\bendings\\b|\\b(other|another|bad|good|true|best|worst|second|alternate)\\s+ending\\b/i'],
+        ['How it ends', ''],
+        ['The Keep’s throne room', ''],
     ])('flags %j', (line, want) => expect(REVEALS.filter(r => r.test(line)).map(String).join()).toBe(want));
 });
 

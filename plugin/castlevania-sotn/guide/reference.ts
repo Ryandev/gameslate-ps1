@@ -17,7 +17,11 @@ import {
  * Master Librarian. Our own words, cut from the git-ignored private/sotn/master.md and checked
  * with `gameslate-plugin overlap`. Game facts come from sotn-decomp where it decides them (the
  * ending's room count, the Vlad relics' bonuses, the clock room's check), named beside them.
- * Everything past the throne room waits for the second castle (SOTN-02).
+ * Everything past the throne room waits for the second castle (SOTN-02). A section's heading and
+ * intro are drawn at every level whatever its entries gate (a Ref section has no reveal of its
+ * own), so the two sections held back whole are titled to tell nothing: "After the throne room"
+ * said the game goes on past that fight, and "Endings" that it has more than one (and so would
+ * the endings' count).
  */
 
 /** The fewest rooms for Maria's ending: sotn-decomp `boss/rbo6/e_conclude_fight.c` picks it on `g_RoomCount > 1846`. */
@@ -69,7 +73,7 @@ export const relicRoute: ReferenceSection = {
 
 export const afterTheThroneRoom: ReferenceSection = {
     id: 'second_castle',
-    title: 'After the throne room',
+    title: 'Later on',
     defaultOpen: false,
     entries: [
         { id: 'sc_opening', title: 'Opening the Inverted Castle', summary: 'Wear the Holy Glasses for the throne-room fight and break the green orb above Richter instead of beating him.', notes: ['The orb is how Shaft holds Richter; breaking it ends the fight and sends Alucard to the upside-down castle.', 'Win the fight without the glasses and the game simply ends.'], revealWhen: SECOND_CASTLE_OPEN, done: SECOND_CASTLE_OPEN },
@@ -80,8 +84,13 @@ export const afterTheThroneRoom: ReferenceSection = {
 
 export const endings: ReferenceSection = {
     id: 'endings',
-    title: 'Endings',
+    title: 'How it ends',
     intro: 'Each entry opens as you get there.',
+    /*
+     * an empty badge draws none: the core's count would read "0/5" at every level, which says how
+     * many endings there are. Remove once the core's count follows the spoiler level.
+     */
+    badge: '',
     defaultOpen: false,
     entries: [
         { id: 'ending_worst', title: 'Keep fight won the plain way, no glasses', summary: 'Never holding the Holy Glasses and beating the throne-room fight ends the game there.', revealWhen: SECOND_CASTLE_OPEN },
