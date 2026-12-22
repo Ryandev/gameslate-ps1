@@ -44,7 +44,7 @@ panels:
     main: true
     side: false
     collectibles: false
-  reference: [element_affinities, places]
+  reference: [places, backstory, story_so_far, people, bosses, how_to_play]
   timelines: false
   ai:
     stateFacts: true
@@ -74,7 +74,7 @@ panels:
 - **Vitals & Counters**: Active party leader and allies' HP/maxHP, Strength, Resilience, Magic, Magic Defense, Accuracy %, Evade %, Star Level (`0x80071C74`), unspent Summon Stars (`0x80071C76`), Gold (`0x800719A8`), play time (`0x8006B488` VSync counter, sampled with `seqlockSample`), active disc (`0x8006B47A`), and live combatant HP override during `battle.prg` encounters (`0x800DB078`).
 - **Inventory & Roster**: All 56 used Key Items (`0x800712D8` 64-bit bitmask), all 11 stackable Consumable Elements (`Medicine`..`Nostrum`, summing unallocated stock `0x80071760` and equipped character Element Grid nibbles `0x80071F3C`), all 22 Smithing Materials (`0x800712E0`), all 45 playable characters (`0x800719A0` bitmask, distinguishing Serge vs. Lynx via `StatRec[0].model_id == 49`), and equipped leader weapon/armor names (`SLUS_010.41` Table `0`).
 - **Story Chapters**: 27 main story milestones driven by `SCENARIO` (`u16` at `0x80070ED8`), overlaid locally with the disc's `"stbl"` save-chapter titles when assets are extracted.
-- **Reference & AI**: Element color opposition, Field Effect, and Stamina guide, El Nido locations directory, status strip, live state facts, and contextual prompt chips.
+- **Reference & AI**: El Nido locations directory, then Ref read like the game's manual (`manual.ts`, `manual-text.ts`): the Backstory, The Story So Far told only as far as the save's chapter (or all of it on a New Game+ save), the Characters once met, the Bosses once the save is past their fight, and How to Play (the PlayStation's buttons, the Element grid, Stamina and the Field Effect); status strip, live state facts, and contextual prompt chips.
 
 ## Limitations
 
@@ -84,6 +84,8 @@ panels:
 - **Not shown:** unboxed field pickup sparkles (e.g., Komodo Scales or loose bone pickups that do not use the `0xBB` chest opener) are not pinned on room floorplans.
 - **Not shown:** battle enemies are reported as live combat counters and status-strip facts rather than 2D map dots, because battles run in separate 3D battle stages (`battle.prg`).
 - **Not shown:** the Consumable Elements and Smithing Materials have no pictures, only their short names: the Element grid's coloured tiles are drawn from a menu texture whose layout no source describes, and the smith's menu lists materials by name with no picture.
+- **Not shown:** in How to Play, Square (the Key Items window) and running with Circle held: only the US manual's Basic Controls page names them, read by eye, with no second source. The Ref manual covers the original PlayStation release only: none of the 2022 Radical Dreamers Edition's added options.
+- **Not shown:** the Ref manual's Story So Far, Characters and Bosses open by the save's chapter, which is untracked (the `story` group), so until a run lifts it each waits for the player's Reveal; the ending waits for New Game+, untracked too.
 - **Not supported:** Japanese (`SLPS-02364` / `SLPM-87395`) and demo (`SCUS-94640`) releases.
 
 ## Verification

@@ -9,6 +9,7 @@ import {
 import { psxTheme } from '../psx-theme.js';
 import { CC_CHARACTERS, characterNameForSlot, LYNX_MODEL_ID, LYNX_SPEC } from './characters.js';
 import { CC_CONSUMABLES, CC_KEY_ITEMS, CC_MATERIALS } from './items.js';
+import { CC_MANUAL } from './manual.js';
 import { activeMissionForScenario, CC_MISSIONS } from './missions.js';
 import { CC_MAP_LOCATIONS, locationNameOf } from './places.js';
 import { GAME_ID, gearNameOf } from './source.js';
@@ -163,36 +164,14 @@ const catalogue: Catalogue = {
     collectibles: [],
     reference: [
         {
-            id: 'element_affinities',
-            title: 'Element Colors & Field Effect',
-            defaultOpen: false,
-            entries: [
-                {
-                    id: 'opposing_pairs',
-                    title: 'Opposing Color Pairs',
-                    summary:
-                        'White opposes Black, Red opposes Blue, and Yellow opposes Green. Attacks and Elements deal bonus damage against their opposite innate color.',
-                },
-                {
-                    id: 'field_effect',
-                    title: 'Field Effect & Star Summons',
-                    summary:
-                        'The 3-ring Field Effect tracks the last three Elements cast. Turning all three rings one color boosts that color, weakens its opposite, and unlocks Level 7/8 Star Summons (consuming 1 unspent Summon Star; rest at an Inn to restore spent stars).',
-                },
-                {
-                    id: 'stamina_and_elements',
-                    title: 'Stamina & Element Grid',
-                    summary:
-                        'Weak (1), Medium (2), and Strong (3) fierce attacks build Element charge levels while spending 1, 2, or 3 Stamina. Casting an Element spends 7.0 Stamina and drops that slot until the battle ends.',
-                },
-            ],
-        },
-        {
             id: 'places',
             title: 'El Nido Locations',
             defaultOpen: false,
             entries: CC_MAP_LOCATIONS.map(loc => ({ id: loc.id, title: loc.name })),
         },
+        /* the game's manual, after the pack's own places (manual.ts); its How to Play holds the
+           Element colours, the Field Effect and Stamina */
+        ...CC_MANUAL,
     ],
     chips: [
         {

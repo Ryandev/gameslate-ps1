@@ -1,0 +1,33 @@
+# Chrono Cross
+
+What the maintainer's Ref trial (2026-12-21) asked of the pack, after Chrono Trigger's: Ref read
+like the manuals that used to come with games. The original PlayStation release only: nothing
+from the 2022 Radical Dreamers Edition's added options.
+
+- **CC-01** Ref keeps the pack's own mapped places, then reads like the game's manual, in its
+  order: Backstory, The Story So Far, Characters, Bosses and How to Play, in our own words from
+  three sources or more, each person with a one-line summary. Nothing in it is titled by one of
+  the game's own chapter titles (the save screen's text). (2026-12-22, the lead's brief)
+- **CC-02** The Story So Far tells the opening dream from the start, and each later part from
+  the first save-screen chapter that comes after everything it tells, or on a New Game+ save
+  (whose chapter starts over). The last fights, whose chapter sources place differently, wait for
+  New Game+ alone. The chapter (`scenario`) and New Game+ are untracked (no run has shown them
+  step), so until a run lifts the `story` group each later part is drawn as the spoiler level says
+  (a "?" at level 2, nothing at level 1), and opens by itself once the group ships. No text shown
+  at a step of a playthrough tells a turn that step hasn't reached: the body swap waits a chapter
+  past it. Twists fewer than three sources tell (Kid's origin, who Lynx was, who planned it all)
+  are told nowhere.
+- **CC-03** Characters are Serge, Kid and Lynx (the US manual's Main Characters page) and General
+  Viper (who rules El Nido) from the start, at the manual's depth, then the main cast three
+  sources agree on, each from the chapter after the one they're first met in; no entry shown at a
+  step names a person not yet met there.
+- **CC-04** How to Play gives the PlayStation's default buttons as the US manual's Basic
+  Controls page sets them, read by eye from its page image, each face button kept only where a
+  second source (our own boot recipe, the BradyGames guide) agrees; the Element grid, Stamina,
+  the Field Effect and the rest at the depth three sources agree on. Shown from the start, it
+  names no one met later.
+- **CC-05** Bosses (three sources agreeing on each) are named only from the chapter after the one
+  they're fought in, or on a New Game+ save; the last two (atop Terra Tower, and the last fight)
+  only on a New Game+ save.
+- **CC-06** The rest of the pack (mission titles, the places, items, chips and the pack's other
+  Ref text) tells none of the turns CC-02 keeps back.

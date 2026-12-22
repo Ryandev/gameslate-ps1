@@ -16,6 +16,7 @@ to these games is here.
 | `facts.md` | Checklist rows, item details, missions and Ref: Where, Needs and Reward apart |
 | `honesty.md` | What ships untested says so; what rests on a lead ships off |
 | `pictures.md` | One thing, one picture |
+| `chrono-cross.md` | Chrono Cross: Ref read like the game's manual, the body swap and Kid's origin kept back |
 | `chrono-trigger.md` | Chrono Trigger: Ref read like the game's manual, Crono's fate and Magus kept back |
 | `legend-of-mana.md` | Legend of Mana: Ref read like the game's manual |
 | `sotn.md` | Symphony of the Night: twists kept back, story flags, the percentage, the AI's facts |
