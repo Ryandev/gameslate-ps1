@@ -74,8 +74,8 @@ export const CT_CHARACTERS: readonly CtCharacterSpec[] = [
         era: '1000 A.D.',
         element: 'Lightning',
         iconId: 'ct_char_crono',
-        where: "Crono's House in Truce (1000 A.D.), and revived atop Death Peak during the endgame",
-        summary: 'Katana wielder and Lightning caster whose Luminaire clears entire battlefields. Temporarily lost at the Ocean Palace until revived with the Chrono Trigger and Clone on Death Peak.',
+        where: "Crono's House in Truce (1000 A.D.)",
+        summary: 'Katana wielder and Lightning caster whose Luminaire clears entire battlefields.',
         locationId: 'cronos-house',
     },
     {
@@ -123,7 +123,7 @@ export const CT_CHARACTERS: readonly CtCharacterSpec[] = [
         element: 'Water',
         iconId: 'ct_char_frog',
         where: "Manoria Cathedral (600 A.D.), permanently rejoining at Cursed Woods with the reforged Masamune",
-        summary: 'Glenn, squire to Cyrus. Wields the legendary Masamune against fiends and Magus alongside Water magic, Heal, Leap Slash, and Frog Squash.',
+        summary: 'Knight of 600 A.D. Wields the legendary Masamune against fiends and Magus alongside Water magic, Heal, Leap Slash, and Frog Squash.',
         locationId: 'cursed-woods',
     },
     {
@@ -146,8 +146,8 @@ export const CT_CHARACTERS: readonly CtCharacterSpec[] = [
         era: '12,000 B.C. / 600 A.D.',
         element: 'Shadow (All Elements)',
         iconId: 'ct_char_magus',
-        where: 'North Cape (12,000 B.C.) — decline to duel him after the fall of Ocean Palace',
-        summary: 'Prince Janus of Zeal. Scythe master commanding Lightning 2, Ice 2, Fire 2, Dark Bomb, Dark Matter, and Black Hole/Eternal Darkness rock Triple Techs.',
+        where: 'North Cape (12,000 B.C.) — decline to duel him',
+        summary: 'Scythe master commanding Lightning 2, Ice 2, Fire 2, Dark Bomb, Dark Matter, and Black Hole/Eternal Darkness rock Triple Techs.',
         locationId: 'zeal-palace',
     },
 ];
@@ -160,7 +160,7 @@ export const CT_KEY_ITEMS: readonly CtKeyItemSpec[] = [
         label: 'Pendant',
         iconId: 'ct_icon_consumable',
         where: 'Dropped by Marle at Leene Square; charged by the Mammon Machine in Zeal Palace (12,000 B.C.)',
-        summary: 'Royal Schala heirloom of Guardia. Once charged in Zeal, unseals glowing Mysterious Chests and doors across 600 A.D., 1000 A.D., and 2300 A.D.',
+        summary: 'Marle’s royal heirloom. Once charged in Zeal, unseals glowing Mysterious Chests and doors across 600 A.D., 1000 A.D., and 2300 A.D.',
         locationId: 'leene-square',
     },
     {
@@ -180,7 +180,7 @@ export const CT_KEY_ITEMS: readonly CtKeyItemSpec[] = [
         label: 'C. Trigger (Time Egg)',
         iconId: 'ct_icon_consumable',
         where: 'Given by Gaspar at The End of Time once the Wings of Time are unlocked',
-        summary: 'Miraculous Time Egg holding potentiality to rewrite history. Hatch it atop Death Peak with a Crono Clone to save Crono from Lavos.',
+        summary: 'Gaspar’s Time Egg. Take it, with the Clone, to the top of Death Peak.',
         locationId: 'end-of-time',
     },
     {
@@ -190,7 +190,7 @@ export const CT_KEY_ITEMS: readonly CtKeyItemSpec[] = [
         label: 'Clone',
         iconId: 'ct_icon_consumable',
         where: "Won from Bekkler's mimic game inside the Tent of Horrors at Leene Square",
-        summary: 'Lifelike dummy of Crono kept in his bedroom. Essential for swapping Crono out at the exact instant of his sacrifice on Death Peak.',
+        summary: 'A lifelike copy of Crono. Keep it: it matters late in the story.',
         locationId: 'leene-square',
     },
     {
@@ -479,9 +479,9 @@ export const CT_ENDGAME_QUESTS: readonly CtSideQuestSpec[] = [
         flagKey: 'questCronoRevived',
         ramVa: 0x800100d8,
         bitMask: 0x10,
-        title: 'Beyond the Ruins — Revive Crono atop Death Peak',
+        title: 'The Summit of Death Peak',
         locationId: 'keepers-dome-death-peak',
-        rewardSummary: 'Restores Crono permanently to the party using the Time Egg (C. Trigger), Clone, and Keeper’s Dome Poyozo trees.',
+        rewardSummary: 'Climb Death Peak with the Time Egg (C. Trigger) and the Clone, sheltering behind the Poyozo trees from the wind.',
     },
     {
         id: 'side_ozzies_fort',

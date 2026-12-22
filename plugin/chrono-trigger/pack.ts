@@ -18,6 +18,7 @@ import {
     CT_MAIN_CHAPTERS,
     type CtChapterSpec,
 } from './items.js';
+import { CT_MANUAL } from './manual.js';
 import { PIN_CATEGORIES } from './pin-categories.js';
 import { CT_ERA_WORLDS, ctLocationName } from './places.js';
 
@@ -32,7 +33,7 @@ const SECTION_LABELS: Readonly<Record<CtChapterSpec['section'], string>> = {
     act1_time_gates: 'Act I — Leene Square & the First Time Gates',
     act2_magus_war: 'Act II — Reforging the Sword, Magus & Prehistory',
     act3_zeal_antiquity: 'Act III — Kingdom of Zeal & Ocean Palace',
-    act4_endgame: 'Act IV — Reviving Crono & Facing Lavos',
+    act4_endgame: 'Act IV — Death Peak & Facing Lavos',
 };
 const ENDGAME_SECTION = 'Endgame — Era Side Quests';
 
@@ -190,8 +191,8 @@ const walkthrough: Walkthrough = {
             steps: [
                 {
                     id: 'step_death_peak_revive',
-                    title: 'Hatch the Time Egg atop Death Peak to Revive Crono',
-                    text: 'Win Crono’s Clone at Bekkler’s Tent of Horrors, consult Belthasar’s Nu in Keeper’s Dome for the three Poyozo dolls, and brace behind Death Peak’s trees during wind gusts to restore Crono.',
+                    title: 'Hatch the Time Egg atop Death Peak',
+                    text: 'Win Crono’s Clone at Bekkler’s Tent of Horrors, consult Belthasar’s Nu in Keeper’s Dome for the three Poyozo dolls, and brace behind Death Peak’s trees during wind gusts to reach the summit.',
                     done: { flag: 'questCronoRevived' },
                     locationId: 'keepers-dome-death-peak',
                 },
@@ -399,7 +400,7 @@ const catalogue: Catalogue = {
         },
         {
             section: SECTION_LABELS.act3_zeal_antiquity,
-            note: 'The floating Kingdom of Zeal in 12,000 B.C., the Wings of Time (Epoch), and the Ocean Palace disaster.',
+            note: 'The floating Kingdom of Zeal in 12,000 B.C., the Wings of Time (Epoch), and the Ocean Palace.',
         },
         {
             section: SECTION_LABELS.act4_endgame,
@@ -495,14 +496,16 @@ const catalogue: Catalogue = {
                             : w.id === '65000000-bc'
                               ? 'Prehistoric struggle between Ayla’s Ioka Tribe and Azala’s Reptites. Gates at Mystic Mountains (→ End of Time) and Tyrano Lair crater (→ 12,000 B.C.).'
                               : w.id === '12000-bc-zeal'
-                                ? 'Floating Magic Kingdom of Zeal above the ice-covered Earthbound continent prior to the Ocean Palace disaster.'
+                                ? 'Floating Magic Kingdom of Zeal above the ice-covered Earthbound continent.'
                                 : w.id === '12000-bc-dark-ages'
-                                  ? 'Surface Dark Ages after Zeal falls beneath the waves and the Black Omen rises.'
+                                  ? 'The 12,000 B.C. surface in a later age, with its own towns and gates.'
                                   : w.id === '1999-ad'
                                     ? 'The 1999 A.D. apocalypse — reachable via the End of Time bucket, Lavos portal, or flying the Epoch directly into 1999 A.D.'
-                                    : 'Antiquity surface transition map during the Ocean Palace crisis.',
+                                    : 'Antiquity surface transition map.',
             })),
         },
+        /* the game's manual, after the pack's own sections (manual.ts) */
+        ...CT_MANUAL,
     ],
     chips: [
         {
