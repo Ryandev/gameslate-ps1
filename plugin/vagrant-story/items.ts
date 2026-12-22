@@ -104,8 +104,8 @@ export const VS_BOSS_MISSIONS: readonly VsBossMissionSpec[] = [
     },
     {
         id: 'boss_ogre_lord',
-        title: 'Undercity Ogre Lord',
-        location: 'undercity-west',
+        title: 'Limestone Quarry Ogre Lord',
+        location: 'limestone-quarry',
         flagId: 'beaten_ogre_lord',
         killBits: [122, 123],
     },

@@ -2,6 +2,7 @@
 import type { Catalogue, GamePack, GameState, StatusStripView } from '@gameslate/sdk';
 import { psxTheme } from '../psx-theme.js';
 import { VS_BOSS_MISSIONS, VS_KEYS, VS_SIGILS } from './items.js';
+import { VS_MANUAL } from './manual.js';
 import { VS_AREAS, vsLocationName } from './places.js';
 import { VS_GAME_ID } from './source.js';
 
@@ -131,6 +132,8 @@ const catalogue: Catalogue = {
             defaultOpen: false,
             entries: VS_AREAS.map(a => ({ id: a.id, title: a.name })),
         },
+        /* the game's manual, after the pack's own sections (manual.ts; manual.test.ts holds it) */
+        ...VS_MANUAL,
     ],
     chips: [
         {

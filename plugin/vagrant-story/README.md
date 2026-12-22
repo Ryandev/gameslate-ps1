@@ -41,7 +41,7 @@ panels:
     main: true
     side: false
     collectibles: false
-  reference: [combat_mechanics, lea_monde_areas]
+  reference: [combat_mechanics, lea_monde_areas, backstory, story_so_far, people, how_to_play]
   timelines: false
   ai:
     stateFacts: true
@@ -70,6 +70,7 @@ panels:
 - **Keys & Sigils**: All 8 Lea Monde Keys (`Bronze`..`Chest Key`, `0x80061918`) and all 24 Sigils (`Chamomile`..`Mandrake`, `0x80061920`).
 - **Boss Missions**: 10 major Lea Monde boss milestones tracked via `vs_main_scoredata.enemyKillFlags` (`0x8005FF3C`).
 - **Reference & AI**: RISK, Blade Type/Class/Affinity, and DP/PP combat guide, Lea Monde areas directory, status strip with high-RISK warning tone, live state facts, and contextual prompt chips.
+- **The manual (Ref, VS-01 to VS-05)**: after the pack's own sections, Ref reads like the game's manual (`manual.ts`, text in `manual-text.ts`): Backstory (who you play, the Graylands, Leá Monde, the week), shown from the start; The Story So Far in eight parts, each opening once the save has beaten the first route boss after everything it tells (`enemyKillFlags`, the same bits the boss missions read); Characters, Ashley, Callo, Sydney, Guildenstern and the duke from the start, then each person met on the way once the boss after their first scene is beaten; How to Play, the PlayStation's buttons, the two modes, fighting with Chain and Defense Abilities, RISK, Break Arts and spells, workshops, cubes and keys, saving and containers. Nothing waits on the Iron Golem (no run has set its bits), and nothing tells how the last fight ends: Guildenstern's flag sets at his first form. Ashley's false memory, Rosencrantz's past, the Blood-Sin and Samantha's fate stay in their parts; the rest of the pack's text keeps them back too (VS-05). The text is ours, from the US manual, BradyGames' guide and the English and Japanese Wikipedia, two agreeing for every fact.
 
 ## Caveats
 
@@ -111,6 +112,7 @@ What ships with a known gap, in a line each. [Limitations](#limitations) has the
 | Missions: 10 Lea Monde boss milestones (`enemyKillFlags`) | TAS | `2026-12-12`, `6315M` sets all 9 route bosses (`Minotaur`..`Arch Dragon`) by `285000` and Guildenstern (`bit 171` Form 1 at `290000`, `bit 173` Final Form at `293000`) | `source.test.ts` |
 | Counters: rooms visited, chests opened, max chain, learned spells/arts/abilities | TAS | `2026-12-12`, `6315M` rises monotonically to `roomsVisited = 199`, `chestsOpened = 5`, `maxChain = 32`, `spellsLearned = 1`, `breakArtsLearned = 1`, `battleAbilitiesLearned = 17` | `source.test.ts`, `addresses.test.ts` |
 | Phase: boot/loading, title, attract cutscenes, story cutscenes | TAS | `2026-12-12`, `6315M` frames `600` (`loading`), `1800` (`title`), `3600..18000` & `290000..295100` (`cutscene`), `294500` (`loading`); RetroArch 3,600-frame attract run | `source.test.ts` |
+| Ref: the manual (Backstory, The Story So Far, Characters, How to Play) | written text | VS-01 to VS-05; each story part and later person opens on a route boss's beaten bit, the order those bits set in `6315M`'s snapshots and the BradyGames walkthrough; the buttons read by eye from the US manual's Basic Controls pages, each with BradyGames' guide | `manual.test.ts` |
 | Phase: `paused` (`MAIN_MENU`, off: Untracked) & friendly `ROLE_NPC` dots (untested) | not checked | `rood-reverse` `clang-18` struct/enum offsets + unit tests only (`6315M` never opens the triangle menu or stops in NPC dialogue rooms) | `source.test.ts`, `addresses.test.ts` |
 
 ### Untracked
