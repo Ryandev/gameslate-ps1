@@ -2,6 +2,7 @@ import type { AssetOutput } from '@gameslate/sdk';
 import { psxBgr555ToRgba, psxIconOutput } from '../psx-tim.js';
 import { SOTN_STAGE_OVERLAY_ADDR } from './addresses.js';
 import { SOTN_PEOPLE, type SotnPersonId } from './manual-text.js';
+import { SOTN_NPCS } from './npcs.js';
 
 /*
  * Ref's Characters, each with the portrait the game's own dialogue box draws of them, read from
@@ -131,7 +132,25 @@ export function readSotnPortrait(stage: Uint8Array, source: SotnPortraitSource):
     return out;
 }
 
-/** The portraits asset: one icon per person, each from the stage file `read` gives. */
+/* the people the map pins (`npcs.ts`) who have a portrait */
+const SOTN_FACES: ReadonlySet<SotnPersonId> = new Set(SOTN_NPCS.flatMap(n => (n.face ? [n.face] : [])));
+
+/** The icon id of a person's face: the square of their portrait the map's round token shows (SOTN-48). */
+export const sotnFaceIconId = (person: SotnPersonId): string => `sotn_face_${person}`;
+
+/* the face's square, from the portrait's top: below the crown of the head (the Librarian's hat
+ * is cut, his eyes and beard kept), chosen by looking at each portrait built from the US disc */
+const FACE_TOP = 10;
+const FACE_SIZE = SOTN_PORTRAIT_WIDTH;
+
+/** The square of a 48 x 72 portrait a round map token shows: its full width, from FACE_TOP down. */
+export function sotnFaceFromPortrait(portrait: Uint8Array): Uint8Array {
+    if (portrait.length !== PORTRAIT_BYTES * 4) throw new RangeError(`a portrait is ${PORTRAIT_BYTES * 4} bytes, not ${portrait.length}`);
+    const rowBytes = SOTN_PORTRAIT_WIDTH * 4;
+    return portrait.slice(FACE_TOP * rowBytes, (FACE_TOP + FACE_SIZE) * rowBytes);
+}
+
+/** The portraits asset: one icon per person, then each pinned person's face (SOTN-48), each stage file read once. */
 export function sotnPortraitOutputs(read: (path: string) => Uint8Array): AssetOutput[] {
     const stages = new Map<string, Uint8Array>();
     const stage = (path: string): Uint8Array => {
@@ -139,8 +158,15 @@ export function sotnPortraitOutputs(read: (path: string) => Uint8Array): AssetOu
         stages.set(path, known);
         return known;
     };
-    return SOTN_PEOPLE.map(({ id }) => {
+    const portraits = SOTN_PEOPLE.map(({ id }) => {
         const source = SOTN_PORTRAITS[id];
-        return psxIconOutput(sotnPortraitIconId(id), readSotnPortrait(stage(source.path), source), SOTN_PORTRAIT_WIDTH, SOTN_PORTRAIT_HEIGHT, PORTRAIT_SCALE);
+        return { id, rgba: readSotnPortrait(stage(source.path), source) };
     });
+    return [
+        ...portraits.map(({ id, rgba }) => psxIconOutput(sotnPortraitIconId(id), rgba, SOTN_PORTRAIT_WIDTH, SOTN_PORTRAIT_HEIGHT, PORTRAIT_SCALE)),
+        /* SOTN-48: the face of each pinned person with a portrait, for their map token */
+        ...portraits
+            .filter(({ id }) => SOTN_FACES.has(id))
+            .map(({ id, rgba }) => psxIconOutput(sotnFaceIconId(id), sotnFaceFromPortrait(rgba), FACE_SIZE, FACE_SIZE, PORTRAIT_SCALE)),
+    ];
 }

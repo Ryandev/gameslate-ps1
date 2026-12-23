@@ -1,18 +1,20 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { createEvaluationContext, evaluate, isValidAssetOutput, referenceFound, spoilerView, type GameState } from '@gameslate/sdk';
+import { createEvaluationContext, evaluate, findPinIcon, isValidAssetOutput, referenceFound, spoilerView, type GameState } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
 import { openPsxDisc } from '../psx-iso.js';
 import { SOTN_CASTLE_FLAGS_BYTES } from './addresses.js';
 import { SOTN_PEOPLE, type SotnPersonId } from './manual-text.js';
-import { discFileReader } from './npcs.js';
+import { discFileReader, SOTN_NPCS } from './npcs.js';
 import { sotnPack } from './pack.js';
 import {
     readSotnPortrait,
     readSotnStageCluts,
     SOTN_PORTRAITS,
     sotnPortraitIconId,
+    sotnFaceFromPortrait,
+    sotnFaceIconId,
     sotnPortraitOutputs,
     type SotnPortraitSource,
 } from './portraits.js';
@@ -137,8 +139,10 @@ describe('SOTN-46: Characters show the portraits their dialogue draws', () => {
             return file;
         };
 
-        const outs = sotnPortraitOutputs(read);
-        expect(outs.map(o => o.id)).toEqual(SOTN_PEOPLE.map(p => sotnPortraitIconId(p.id)));
+        const all = sotnPortraitOutputs(read);
+        /* the portraits, then the faces (SOTN-48), in the people's order */
+        expect(all.map(o => o.id)).toEqual([...SOTN_PEOPLE.map(p => sotnPortraitIconId(p.id)), sotnFaceIconId('maria'), sotnFaceIconId('librarian')]);
+        const outs = all.filter(o => o.id.startsWith('sotn_portrait_'));
         /* each stage file read once, however many speakers it holds */
         expect([...reads.values()].every(n => n === 1)).toBe(true);
         expect(reads.size).toBe(new Set(Object.values(SOTN_PORTRAITS).map(s => s.path)).size);
@@ -267,7 +271,12 @@ describe('SOTN-46: Characters show the portraits their dialogue draws', () => {
                         o.kind === 'image' ? crypto.createHash('sha256').update(o.pixels).digest('hex').slice(0, 16) : '',
                     ]),
                 );
-                expect(built).toEqual(Object.fromEntries(SOTN_PEOPLE.map(p => [sotnPortraitIconId(p.id), LOOKED_AT[p.id]])));
+                expect(built).toEqual({
+                    ...Object.fromEntries(SOTN_PEOPLE.map(p => [sotnPortraitIconId(p.id), LOOKED_AT[p.id]])),
+                    /* SOTN-48's faces, looked at drawn round on 2026-12-23 */
+                    [sotnFaceIconId('librarian')]: 'f4216d14eccf2174',
+                    [sotnFaceIconId('maria')]: 'b52e957a99ea95cd',
+                });
             } finally {
                 fs.closeSync(fd);
             }
@@ -275,4 +284,70 @@ describe('SOTN-46: Characters show the portraits their dialogue draws', () => {
         /* room, not a budget: six stage files read from the disc */
         60_000,
     );
+});
+
+describe('SOTN-48: a person met is drawn on the map as their face', () => {
+    const NO_STATE: GameState = { phase: 'in_stage', provenance: { source: 'ram', asOf: 0 }, locationId: 'castle-entrance', position: null, inventory: [], counters: {}, objectives: {}, flags: {} };
+    it('cuts the face as the portrait’s full width, a square from row 10 down', () => {
+        /* each row's red is its row number, so the rows taken show */
+        const portrait = new Uint8Array(W * H * 4);
+        for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) portrait.set([y, 0, 0, 255], (y * W + x) * 4);
+        const face = sotnFaceFromPortrait(portrait);
+        expect(face.length).toBe(W * W * 4);
+        expect([face[0], face[(W * W - 1) * 4]]).toEqual([10, 10 + W - 1]);
+        expect(() => sotnFaceFromPortrait(new Uint8Array(W * W * 4))).toThrow(/a portrait is/);
+    });
+
+    it('gives each pinned person with a portrait a pin rule to their face, and no one else', () => {
+        const rules = sotnPack.catalogue.pinRules ?? [];
+        expect(rules.map(r => [r.match.kind, r.match.label, r.icon])).toEqual([
+            ['npc', 'Librarian', sotnFaceIconId('librarian')],
+            ['npc', 'Maria', sotnFaceIconId('maria')],
+        ]);
+        const icon = (label: string) => findPinIcon({ id: 'p', kind: 'npc', label }, rules, NO_STATE);
+        expect([icon('Librarian'), icon('Maria'), icon('Ferryman')]).toEqual([sotnFaceIconId('librarian'), sotnFaceIconId('maria'), undefined]);
+        /* a pin kept back is drawn as "?" (the core's SPOILERS-12): no rule gives it a face */
+        expect(findPinIcon({ id: 'p', kind: 'npc', label: '?' }, rules, NO_STATE)).toBeUndefined();
+        /* not an enemy or a place that shares a name */
+        expect(findPinIcon({ id: 'p', kind: 'poi', label: 'Maria' }, rules, NO_STATE)).toBeUndefined();
+    });
+
+    it('gives every pin of one person the same face: the map draws by name', () => {
+        const byLabel = new Map<string, Set<string | undefined>>();
+        for (const n of SOTN_NPCS) byLabel.set(n.label, (byLabel.get(n.label) ?? new Set()).add(n.face));
+        expect([...byLabel].map(([label, faces]) => [label, [...faces]])).toEqual([
+            ['Librarian', ['librarian']],
+            ['Ferryman', [undefined]],
+            ['Maria', ['maria']],
+        ]);
+    });
+
+    it('builds a face for each of them, from their own portrait, under their face id', () => {
+        /* as SOTN-46's test: every table's index i is red i, each person's page a colour of its own */
+        const PALS_AT = 0x1a000;
+        const read = (p: string) => {
+            const file = new Uint8Array(PALS_AT + 0x3000 * 2);
+            const v = new DataView(file.buffer);
+            v.setUint32(0x18, BASE + CLUTS_AT, true);
+            v.setUint32(CLUTS_AT, BASE + DEF_AT, true);
+            [5, 0, 0x3000, BASE + PALS_AT, 0xffffffff].forEach((w, i) => v.setUint32(DEF_AT + i * 4, w, true));
+            for (let n = 0; n < 0x3000; n++) v.setUint16(PALS_AT + n * 2, colourA(n & 0xf), true);
+            SOTN_PEOPLE.forEach(({ id }, n) => {
+                const src = SOTN_PORTRAITS[id];
+                if (src.path === p) file.fill(n + 1, src.pageOff, src.pageOff + W * H);
+            });
+            return file;
+        };
+        const outs = sotnPortraitOutputs(read).filter(o => o.id.startsWith('sotn_face_'));
+        expect(outs.map(o => o.id)).toEqual([sotnFaceIconId('maria'), sotnFaceIconId('librarian')]);
+        for (const o of outs) {
+            expect(isValidAssetOutput(o), o.id).toBe(true);
+            const person = o.id === sotnFaceIconId('maria') ? 'maria' : 'librarian';
+            const portrait = readSotnPortrait(read(SOTN_PORTRAITS[person].path), SOTN_PORTRAITS[person]);
+            /* the face is that person's own page: its first pixel is their colour, not another's */
+            expect(o.kind === 'image' ? [o.width, o.height] : []).toEqual([W * 2, W * 2]);
+            expect(o.kind === 'image' ? [...o.pixels.subarray(0, 4)] : []).toEqual([...portrait.subarray(0, 4)]);
+        }
+    });
+
 });

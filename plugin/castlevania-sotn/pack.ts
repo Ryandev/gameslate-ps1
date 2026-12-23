@@ -26,7 +26,9 @@ import {
     type SotnMilestoneSpec,
 } from './items.js';
 import { keyGearCountId, SOTN_BAG_GRIDS, SOTN_BAG_ITEMS } from './equipment.js';
+import { SOTN_NPCS } from './npcs.js';
 import { PIN_CATEGORIES } from './pin-categories.js';
+import { sotnFaceIconId } from './portraits.js';
 import { sotnLocationName } from './places.js';
 import { SOTN_CASTLE_MAP_SET } from './castle-map.js';
 import { SOTN_ENEMY_NOTES_FILE } from './enemies.js';
@@ -594,7 +596,10 @@ const catalogue: Catalogue = {
         },
         ...chapterChips,
     ],
-    pinRules: [],
+    /* SOTN-48: a person met is drawn on the map as their dialogue portrait's face */
+    pinRules: [...new Map(SOTN_NPCS.flatMap(n => (n.face ? [[n.label, n.face] as const] : []))).entries()].map(
+        ([label, face]) => ({ id: `face_${face}`, match: { kind: 'npc', label }, icon: sotnFaceIconId(face) }),
+    ),
     pinCategories: [
         { id: PIN_CATEGORIES.relics, label: 'Relics', shownByDefault: true, icon: 'powerup' },
         { id: PIN_CATEGORIES.saves, label: 'Save Rooms', shownByDefault: true, icon: 'health' },

@@ -281,3 +281,8 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   pictures are cut from the player's DRA.BIN (`equipment.test.ts`, `source.test.ts`).
   _(issue #1, section 5: "Common consumables and non-key weapons and armour aren't Inventory
   slots")_
+- **SOTN-48** A person met on the map is drawn as their face: the Librarian's and Maria's NPC pins
+  take as their token a 48 x 48 square of the portrait their dialogue draws (SOTN-46), built with
+  the portraits on the player's PC; a person with no portrait (the Ferryman) keeps the map's
+  person icon, and a pin not yet named shows no face (`portraits.test.ts`).
+  _(issue #1, section 4: "NPCs share the core's generic person icon")_

@@ -3,6 +3,7 @@ import type { PsxDisc } from '../psx-iso.js';
 import type { Vec3 } from '../topdown.js';
 import type { SotnCastleFlagName } from './addresses.js';
 import { cellOnGameMap } from './castle-map.js';
+import type { SotnPersonId } from './manual-text.js';
 import { readSotnLayoutEntities, readSotnRoomHeaders } from './layout.js';
 import { SOTN_CELL_PX, type SotnParsedZone } from './stage.js';
 
@@ -29,6 +30,8 @@ export interface SotnNpcSpec {
     readonly source: SotnNpcSource;
     /** how many places the disc gives them: more or fewer is a misread */
     readonly places: number;
+    /** the person whose dialogue portrait is theirs, when they have one: their pin's token (SOTN-48) */
+    readonly face?: SotnPersonId;
     /** the flag the game sets when the player meets them: a castle flag, or a time-attack
      * record's milestone flag (`ta_<event>`, `SOTN_MILESTONES`) */
     readonly met: SotnCastleFlagName | `ta_${number}`;
@@ -42,6 +45,7 @@ export const SOTN_NPCS: readonly SotnNpcSpec[] = [
     {
         id: 'librarian',
         label: 'Librarian',
+        face: 'librarian',
         zoneId: 'long-library',
         /* `st/lib/e_init.c`: EntityLibrarianChair, the shop he runs from his chair (`e_shop.c`) */
         source: { stageDir: 'LIB', entityId: 0x24 },
@@ -75,6 +79,7 @@ export const SOTN_NPCS: readonly SotnNpcSpec[] = [
     {
         id: 'maria-laboratory',
         label: 'Maria',
+        face: 'maria',
         zoneId: 'alchemy-laboratory',
         /* `st/nz0/e_init.c`: EntityCutscene, Maria's scene (`cutscene.c`) */
         source: { stageDir: 'NZ0', entityId: 0x4b },
@@ -86,6 +91,7 @@ export const SOTN_NPCS: readonly SotnNpcSpec[] = [
     {
         id: 'maria-clock-room',
         label: 'Maria',
+        face: 'maria',
         zoneId: 'marble-gallery',
         /* `boss/mar/cutscene.c`: her first scene, in the clock room the MAR overlay loads */
         source: { bossDir: 'MAR' },
@@ -97,6 +103,7 @@ export const SOTN_NPCS: readonly SotnNpcSpec[] = [
     {
         id: 'maria-chapel',
         label: 'Maria',
+        face: 'maria',
         zoneId: 'royal-chapel',
         /* `st/dai/e_init.c`: EntityCutsceneDialogue, Maria's scene (`e_cutscene_dialogue.c`) */
         source: { stageDir: 'DAI', entityId: 0x45 },
@@ -108,6 +115,7 @@ export const SOTN_NPCS: readonly SotnNpcSpec[] = [
     {
         id: 'maria-hippogryph',
         label: 'Maria',
+        face: 'maria',
         zoneId: 'royal-chapel',
         /* `boss/bo5/e_cutscene_dialogue.c`: her scene once the Hippogryph is beaten, in its room */
         source: { bossDir: 'BO5' },
@@ -119,6 +127,7 @@ export const SOTN_NPCS: readonly SotnNpcSpec[] = [
     {
         id: 'maria-center',
         label: 'Maria',
+        face: 'maria',
         zoneId: 'center-cube',
         /* `st/cen/e_init.c`: EntityCutscene, the Holy Glasses scene (`cutscene.c`) */
         source: { stageDir: 'CEN', entityId: 0x16 },

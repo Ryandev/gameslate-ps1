@@ -141,7 +141,7 @@ export function sotnExtractor(): AssetExtractor {
                         { id: ROOMS_ASSET_ID, label: 'Every room of both castles, by zone' },
                         { id: PICKUPS_ASSET_ID, label: 'The items lying in every room' },
                         { id: SHOP_ASSET_ID, label: "The Librarian's shop" },
-                        { id: PORTRAITS_ASSET_ID, label: 'Portraits of the characters, from their dialogue' },
+                        { id: PORTRAITS_ASSET_ID, label: 'Portraits of the characters, from their dialogue, and their faces for the map' },
                         ...SOTN_MAP_ASSETS,
                     ],
                     notes: [],
