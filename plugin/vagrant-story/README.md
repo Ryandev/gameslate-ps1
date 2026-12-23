@@ -40,7 +40,7 @@ panels:
   missions:
     main: true
     side: false
-    collectibles: false
+    collectibles: true
   reference: [combat_mechanics, lea_monde_areas, backstory, story_so_far, people, how_to_play]
   timelines: false
   ai:
@@ -66,7 +66,8 @@ panels:
 
 ## Vitals, Inventory, Missions & Reference
 
-- **Vitals & Counters**: Ashley's HP/maxHP, MP/maxMP, RISK (`0..100`), effective STR/INT/AGL, equipped weapon DP/maxDP and PP/maxPP, learned Grimoire Spells (`0..80`), Weapon Break Arts (`0..40`), and Chain/Defense Battle Abilities (`0..29`) from `vs_main_actions` (`0x8004B9DC`), Battle vs. Peace stance, active room foe count, rooms visited (`0..409`), chests opened, best chain streak, and play time (`0x80061074`).
+- **Vitals & Counters**: Ashley's HP/maxHP, MP/maxMP, RISK (`0..100`), effective STR/INT/AGL, equipped weapon DP/maxDP and PP/maxPP, learned Grimoire Spells (`0..50`, the menus' four class lists), Weapon Break Arts (`0..40`), and Chain/Defense Battle Abilities (`0..28`) from `vs_main_actions` (`0x8004B9DC`), Battle vs. Peace stance, active room foe count, rooms visited (`0..361`, the rooms the game's own percentage counts), chests opened, best chain streak, and play time (`0x80061074`).
+- **What's left (VS-06 to VS-09)**: Grimoire Spells, Break Arts, Chain & Defense Arts and Rooms Visited each open a checklist, ticked by the save's own bits (`vs_main_actions[].unlocked`, `vs_main_mapStatus.roomFlags`) and built from the player's disc (`checklists.ts`, `notes/checklists.json`): where each spell's grimoire is (room chests and foes' drops, `MAP*.MPD`), the kills each Break Art takes, how abilities come, and every counted room by area with the rooms its doors lead from.
 - **Keys & Sigils**: All 8 Lea Monde Keys (`Bronze`..`Chest Key`, `0x80061918`) and all 24 Sigils (`Chamomile`..`Mandrake`, `0x80061920`).
 - **Boss Missions**: 10 major Lea Monde boss milestones tracked via `vs_main_scoredata.enemyKillFlags` (`0x8005FF3C`).
 - **Reference & AI**: RISK, Blade Type/Class/Affinity, and DP/PP combat guide, Lea Monde areas directory, status strip with high-RISK warning tone, live state facts, and contextual prompt chips.
@@ -82,11 +83,11 @@ What ships with a known gap, in a line each. [Limitations](#limitations) has the
 ## Limitations
 
 - **Not tracked:** loose consumables, gems, and Workshop storage container contents are not shown in the Inventory slot grids (the grids track all 8 Keys and 24 Sigils).
-- **Not tracked:** individual learned Grimoire spell, Break Art, and Chain/Defense Ability names are summarised as live learned counts (`spellsLearned`, `breakArtsLearned`, `battleAbilitiesLearned`) rather than listed in separate ability grids.
 - **Not tracked:** the pause menu (`phase: 'paused'`). `BATTLE.PRG`'s mode word is unnamed in the decomp (`D_800F196C`) and the one place that sets it to 4 issues an action effect, so "4 is the menu" is a lead; the shipped set reads mode 4 as play (`evidence.ts`, `pauseMenu`).
-- **Not shown:** Rooms Visited, Grimoire Spells, Break Arts and Chain & Defense Arts on Items open no checklist of what's left (design rule 12): the pack has no checklist for them yet (`plugin/live.test.ts` names them; the list only shrinks).
+- **Not shown:** the levels of the seven Warlock spells that have them (Explosion, Meteor and the like): the list ticks the spell once it's learned at all, and says each further copy raises it.
 - **Not shown:** pushable puzzle cubes and Cloudstone platforms are not drawn on the static room floorplans.
 - **Not shown:** a picture per Key or Sigil: every Key shows the menu's one key glyph and every Sigil its one sigil glyph (`BATTLE/SYSTEM.DAT`), told apart by name: no picture per key or sigil is known on the disc (`MENU/MCDATA.BIN`, where the audit suggested looking, holds only the memory-card save data, 0xBE0 bytes, per `rood-reverse`'s `saveData.h`).
+- **Can be wrong:** a spell's grimoire names at most three places, and only what the disc puts in chests and on foes; a foe the story brings in late, or once, isn't told apart.
 - **Can be wrong:** friendly `ROLE_NPC` map dots ship untested ([Caveats](#caveats)): TASVideos `6315M` never stops in an NPC room.
 - **Not supported:** Japanese (`SLPS-02377`) and PAL (`SLES-02754` / `02755` / `02756`) releases.
 
@@ -110,7 +111,8 @@ What ships with a known gap, in a line each. [Limitations](#limitations) has the
 | Map: doorway exit pins & chest pins (`chest_0..63` auto-hide) | TAS | `2026-12-12`, `6315M` sets `chest_48, 49, 54, 57, 59` matching `chestsOpened = 5`; all 29 area extractions checked against retail `SLUS_010.40` | `map.test.ts`, `source.test.ts` |
 | Inventory: 8 Lea Monde Keys & 24 Sigils | TAS | `2026-12-12`, `6315M` acquires 4 keys (`Iron`, `Crimson`, `Silver`, `Gold`) and 15 sigils (`Chamomile`..`Tearose`) matching progression doors crossed | `source.test.ts` |
 | Missions: 10 Lea Monde boss milestones (`enemyKillFlags`) | TAS | `2026-12-12`, `6315M` sets all 9 route bosses (`Minotaur`..`Arch Dragon`) by `285000` and Guildenstern (`bit 171` Form 1 at `290000`, `bit 173` Final Form at `293000`) | `source.test.ts` |
-| Counters: rooms visited, chests opened, max chain, learned spells/arts/abilities | TAS | `2026-12-12`, `6315M` rises monotonically to `roomsVisited = 199`, `chestsOpened = 5`, `maxChain = 32`, `spellsLearned = 1`, `breakArtsLearned = 1`, `battleAbilitiesLearned = 17` | `source.test.ts`, `addresses.test.ts` |
+| Counters: chests opened, max chain | TAS | `2026-12-12`, `6315M` rises monotonically to `chestsOpened = 5`, `maxChain = 32` | `source.test.ts`, `addresses.test.ts` |
+| Rooms visited, learned spells, Break Arts and abilities, and their checklists | TAS | `2026-12-23`, over every `6315M` snapshot: the live room count (`roomFlags` under `vs_battle_mapCompletionFlags`) only rises and equals the game's own stored figure at `018000`, `030000`, `150000` and `240000` (the game refreshes that one only when a menu opens); the room Ashley stands in is always marked; Spirit Surge (`102`) is learned by `150000`; the one Break Art (`204`, Staff) between `180000` (19 staff kills) and `210000` (24), the disc asking 20; the six story abilities by `024000`. Addresses from `rood-reverse` (`f26b5573`, `clang-18`) and the disc's own `MENU1`, `MENU9` code; sixteen spells' grimoire rooms read the same in a printed guide's room lists; the other 34 weren't matched in its scan, so nothing outside the disc checks them. No screenshot of the lists beside the game's own menus yet | `checklists.test.ts`, `source.test.ts`, `mpd.test.ts`, `addresses.test.ts` |
 | Phase: boot/loading, title, attract cutscenes, story cutscenes | TAS | `2026-12-12`, `6315M` frames `600` (`loading`), `1800` (`title`), `3600..18000` & `290000..295100` (`cutscene`), `294500` (`loading`); RetroArch 3,600-frame attract run | `source.test.ts` |
 | Ref: the manual (Backstory, The Story So Far, Characters, How to Play) | written text | VS-01 to VS-05; each story part and later person opens on a route boss's beaten bit, the order those bits set in `6315M`'s snapshots and the BradyGames walkthrough; the buttons read by eye from the US manual's Basic Controls pages, each with BradyGames' guide | `manual.test.ts` |
 | Phase: `paused` (`MAIN_MENU`, off: Untracked) & friendly `ROLE_NPC` dots (untested) | not checked | `rood-reverse` `clang-18` struct/enum offsets + unit tests only (`6315M` never opens the triangle menu or stops in NPC dialogue rooms) | `source.test.ts`, `addresses.test.ts` |

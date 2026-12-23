@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { checkCatalogue, GameStateSchema, packViewsFor } from '@gameslate/sdk';
+import { checkCatalogue, evaluate, GameStateSchema, packViewsFor } from '@gameslate/sdk';
 import { consolePsx, readsThatDontAbort } from '../fake-psx.js';
 import {
     VS_ACTOR,
@@ -13,6 +13,7 @@ import {
     VS_STATS,
     VS_US_BUILD,
 } from './addresses.js';
+import { VS_ACTIONS_SET, VS_AREAS_SET, VS_ROOMS_SET, vsBit } from './checklists.js';
 import { decodeVsString, VS_BOSS_MISSIONS } from './items.js';
 import { vsPack } from './pack.js';
 import { VS_ALL_GROUPS, VS_EVIDENCE_GROUPS, VS_TRACKED } from './evidence.js';
@@ -92,13 +93,25 @@ describe('Vagrant Story pack & live RAM decoder', () => {
             weaponMaxDp: 92,
             weaponPp: 65,
             weaponMaxPp: 100,
-            roomsVisited: 18,
+            roomsVisited: 3,
             chestsOpened: 3,
             spellsLearned: 2,
             breakArtsLearned: 1,
             battleAbilitiesLearned: 1,
             maxChain: 12,
+            artKills1: 21,
+            artKills2: 0,
         });
+        /* what each checklist's rows read: the bits, by room, area and action id */
+        const met = (set: string, id: number) =>
+            state ? evaluate(vsBit(set, id), state) : 'no state';
+        expect([3, 25, 26, 27, 54, 55].map(id => met(VS_ROOMS_SET, id))).toEqual([
+            'met', 'met', 'met', 'unmet', 'unmet', 'met',
+        ]);
+        expect([1, 2, 3].map(id => met(VS_AREAS_SET, id))).toEqual(['met', 'unmet', 'met']);
+        expect([22, 23, 92, 96, 184].map(id => met(VS_ACTIONS_SET, id))).toEqual([
+            'met', 'unmet', 'met', 'met', 'met',
+        ]);
         expect(state?.inventory).toEqual(['key_bronze', 'key_iron', 'sigil_chamomile']);
         expect(state?.flags.chest_3).toBe(true);
         expect(state?.flags.beaten_minotaur).toBe(true);
@@ -111,7 +124,7 @@ describe('Vagrant Story pack & live RAM decoder', () => {
 
         const emptyViews = packViewsFor(vsPack, { ...state, counters: {} });
         expect(emptyViews.facts).not.toEqual(
-            expect.arrayContaining([expect.stringMatching(/0 spells|0\/409/)]),
+            expect.arrayContaining([expect.stringMatching(/0 spells|0\/361/)]),
         );
     });
 
@@ -210,9 +223,8 @@ describe('Vagrant Story pack & live RAM decoder', () => {
         psx.write(VS_ADDR.ZONE_SCENE_ID, 4, 1);
 
         /* 8. A hacked save shows as the game holds it (fail-loud.md, "The game's own value",
-         * decided 2026-12-17): RISK past 100, rooms past 512, HP and MP past 999 and their maximums */
+         * decided 2026-12-17): RISK past 100, HP and MP past 999 and their maximums */
         psx.write(0x80121000 + VS_STATS.RISK, 2, 150);
-        psx.writeU32(VS_ADDR.MAP_COMPLETION, 600);
         psx.write(0x80121000 + VS_STATS.CURRENT_HP, 2, 1500);
         psx.write(0x80121000 + VS_STATS.MAX_HP, 2, 1200);
         psx.write(0x80121000 + VS_STATS.CURRENT_MP, 2, 1300);
@@ -221,7 +233,6 @@ describe('Vagrant Story pack & live RAM decoder', () => {
         expect(hacked).not.toBeNull();
         expect(hacked?.counters).toMatchObject({
             risk: 150,
-            roomsVisited: 600,
             hp: 1500,
             maxHp: 1200,
             mp: 1300,
@@ -235,10 +246,13 @@ describe('Vagrant Story pack & live RAM decoder', () => {
     it.runIf(Boolean(vsSnapshotsDir))(
         'decodes real BizHawk TAS 6315M snapshots across title, cutscenes, bosses, and Great Cathedral Dome',
         () => {
-            const loadFrame = (frame: string) => {
+            const pollFrame = (frame: string) => {
                 const psx = consolePsx(VS_US_BUILD);
                 psx.ram.set(fs.readFileSync(path.join(vsSnapshotsDir ?? '', frame, 'ram.bin')));
-                const state = vsSource.createSession(psx.memory)?.poll() ?? null;
+                return vsSource.createSession(psx.memory)?.poll() ?? null;
+            };
+            const loadFrame = (frame: string) => {
+                const state = pollFrame(frame);
                 if (!state) throw new Error(`expected state at frame ${frame}`);
                 expect(GameStateSchema.safeParse(state).success, `schema ${frame}`).toBe(true);
                 return state;
@@ -290,6 +304,36 @@ describe('Vagrant Story pack & live RAM decoder', () => {
             expect(quarry.flags.beaten_ogre_lord).toBe(true);
             expect(quarry.locationId).toBe('limestone-quarry');
             expect(VS_BOSS_MISSIONS.find(b => b.id === 'boss_ogre_lord')?.location).toBe(quarry.locationId);
+
+            /* the live counts, over every snapshot of the run in play, only rise and stay within
+             * their maximum */
+            const counted = ['roomsVisited', 'spellsLearned', 'breakArtsLearned', 'battleAbilitiesLearned'];
+            const last: Record<string, number> = {};
+            const frames = fs.readdirSync(vsSnapshotsDir ?? '').filter(f => /^\d+$/.test(f)).sort();
+            let inPlay = 0;
+            for (const frame of frames) {
+                const state = pollFrame(frame);
+                if (state?.phase !== 'in_stage') continue;
+                inPlay += 1;
+                for (const id of counted) {
+                    const now = state.counters?.[id] ?? -1;
+                    expect(now, `${id} at ${frame}`).toBeGreaterThanOrEqual(last[id] ?? 0);
+                    const max = vsPack.catalogue.counters.find(c => c.id === id)?.max;
+                    expect(now, `${id} at ${frame}`).toBeLessThanOrEqual(typeof max === 'number' ? max : -1);
+                    last[id] = now;
+                }
+                /* the room Ashley stands in is one he has been in, in an area he has entered */
+                const room = state.position?.roomId;
+                if (typeof room === 'number') {
+                    expect(evaluate(vsBit(VS_ROOMS_SET, room), state), `room ${room} at ${frame}`).toBe('met');
+                }
+            }
+            expect(inPlay).toBeGreaterThan(5);
+            /* its one Break Art came once its staff kills reached what the art takes */
+            const learnedArt = loadFrame('210000');
+            expect(evaluate(vsBit(VS_ACTIONS_SET, 204), learnedArt)).toBe('met');
+            expect(loadFrame('180000').counters?.artKills6).toBeLessThan(20);
+            expect(learnedArt.counters?.artKills6).toBeGreaterThanOrEqual(20);
 
             const afterFinalBoss = loadFrame('293000');
             expect(afterFinalBoss.flags.beaten_guildenstern).toBe(true);

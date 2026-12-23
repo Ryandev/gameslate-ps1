@@ -12,12 +12,19 @@ import {
     VS_ACTIONS,
     VS_ACTOR,
     VS_ADDR,
+    VS_ARTS_STATUS,
+    VS_BATTLE_COMPLETION_FLAGS_OFFSET,
     VS_ENTITY,
+    VS_MAP_STATUS,
     VS_SCOREDATA_BASE,
     VS_SLOT0,
     VS_STATE_FLAGS_BASE,
     VS_STATS,
 } from './addresses.js';
+import { VS_COUNTED_ROOM_WORDS, VS_SPELL_CLASSES } from './checklists.js';
+
+/* vs_battle_warlockSpellIds in BATTLE/BATTLE.PRG, its three neighbours after it */
+const VS_BATTLE_SPELL_LISTS_OFFSET = 0x83570;
 
 function fileInput(filePath: string): InputFile {
     const fd = fs.openSync(filePath, 'r');
@@ -101,9 +108,6 @@ describe('Vagrant Story addresses vs rood-reverse clang probe & retail disc code
             expect(VS_SCOREDATA_BASE + (off.get('vs_Scoredata.maxChain') ?? 0)).toBe(
                 VS_ADDR.MAX_CHAIN,
             );
-            expect(VS_SCOREDATA_BASE + (off.get('vs_Scoredata.mapCompletion') ?? 0)).toBe(
-                VS_ADDR.MAP_COMPLETION,
-            );
             expect(VS_SCOREDATA_BASE + (off.get('vs_Scoredata.openedChestCount') ?? 0)).toBe(
                 VS_ADDR.OPENED_CHEST_COUNT,
             );
@@ -159,12 +163,14 @@ describe('Vagrant Story addresses vs rood-reverse clang probe & retail disc code
             expect(wepOff + (off.get('vs_UiWeapon.currentDp') ?? 0)).toBe(VS_STATS.WEAPON_CUR_DP);
             expect(wepOff + (off.get('vs_UiWeapon.maxDp') ?? 0)).toBe(VS_STATS.WEAPON_MAX_DP);
 
+            expect(sz.get('vs_MapStatus')).toBe(VS_MAP_STATUS.SIZE);
+            expect(off.get('vs_MapStatus.areaFlags')).toBe(VS_MAP_STATUS.AREA_FLAGS);
+            expect(VS_MAP_STATUS.ROOM_BYTES).toBe(VS_MAP_STATUS.AREA_FLAGS);
+            expect(sz.get('vs_ArtsStatus')).toBe(VS_ARTS_STATUS.SIZE);
+            expect(off.get('vs_ArtsStatus.kills')).toBe(VS_ARTS_STATUS.KILLS);
             expect(sz.get('vs_Action')).toBe(VS_ACTIONS.STRIDE);
-            expect((off.get('vs_Action.cost') ?? 0) - 1).toBe(VS_ACTIONS.TYPE_BYTE);
+            expect(off.get('vs_Action.name')).toBe(VS_ACTIONS.NAME);
             expect((off.get('vs_Action.flagsE') ?? 0) - 1).toBe(VS_ACTIONS.UNLOCKED_BYTE);
-            expect(cst.get('actionTypeSpell')).toBe(VS_ACTIONS.TYPE_SPELL);
-            expect(cst.get('actionTypeAbility')).toBe(VS_ACTIONS.TYPE_BATTLE_ABILITY);
-            expect(cst.get('actionTypeBreakArt')).toBe(VS_ACTIONS.TYPE_BREAK_ART);
         },
     );
 
@@ -178,7 +184,8 @@ describe('Vagrant Story addresses vs rood-reverse clang probe & retail disc code
             const ttlEntry = disc.findFile('TITLE/TITLE.PRG');
             const endEntry = disc.findFile('ENDING/ENDING.PRG');
             const m9Entry = disc.findFile('MENU/MENU9.PRG');
-            if (!btlEntry || !ttlEntry || !endEntry || !m9Entry) {
+            const m1Entry = disc.findFile('MENU/MENU1.PRG');
+            if (!btlEntry || !ttlEntry || !endEntry || !m9Entry || !m1Entry) {
                 throw new Error('missing Vagrant Story overlay files on disc');
             }
             const btl = disc.readRange(btlEntry.lba, btlEntry.size);
@@ -204,13 +211,8 @@ describe('Vagrant Story addresses vs rood-reverse clang probe & retail disc code
                     decodeItype(m9View.getUint32(0xae0, true)).imm) >>>
                 0;
             expect(scoreBase).toBe(VS_SCOREDATA_BASE);
-            const wMapComp = m9View.getUint32(0xaec, true);
             const wChests = m9View.getUint32(0xb0c, true);
             const wMaxChain = m9View.getUint32(0x55b8, true);
-            expect([opName(wMapComp), scoreBase + decodeItype(wMapComp).imm]).toEqual([
-                'lw',
-                VS_ADDR.MAP_COMPLETION,
-            ]);
             expect([opName(wChests), scoreBase + decodeItype(wChests).imm]).toEqual([
                 'lw',
                 VS_ADDR.OPENED_CHEST_COUNT,
@@ -219,6 +221,30 @@ describe('Vagrant Story addresses vs rood-reverse clang probe & retail disc code
                 'lhu',
                 VS_ADDR.MAX_CHAIN,
             ]);
+
+            /* calculateProgress (MENU9) loads vs_main_mapStatus; the arts menu's points left (MENU1) vs_main_artsStatus */
+            const m1 = disc.readRange(m1Entry.lba, m1Entry.size);
+            const loadedAt = (code: Uint8Array, lui: number, addiu: number): number => {
+                const v = new DataView(code.buffer, code.byteOffset, code.byteLength);
+                const hi = v.getUint32(lui, true);
+                const lo = v.getUint32(addiu, true);
+                expect([opName(hi), opName(lo)]).toEqual(['lui', 'addiu']);
+                return (((decodeItype(hi).imm & 0xffff) << 16) + decodeItype(lo).imm) >>> 0;
+            };
+            expect(loadedAt(m9, 0x9c0, 0x9c8)).toBe(VS_ADDR.MAP_STATUS);
+            expect(loadedAt(m1, 0x158, 0x15c)).toBe(VS_ADDR.ARTS_STATUS);
+
+            /* the game's own lists: the rooms its percentage counts, and the menus' spells */
+            const counted = new DataView(btl.buffer, btl.byteOffset + VS_BATTLE_COMPLETION_FLAGS_OFFSET, 64);
+            expect(VS_COUNTED_ROOM_WORDS).toEqual(
+                Array.from({ length: 16 }, (_, i) => counted.getUint32(4 * i, true)),
+            );
+            /* each class's list is padded to a word */
+            let at = VS_BATTLE_SPELL_LISTS_OFFSET;
+            for (const kind of VS_SPELL_CLASSES) {
+                expect([...btl.subarray(at, at + kind.ids.length)], kind.name).toEqual([...kind.ids]);
+                at += Math.ceil(kind.ids.length / 4) * 4;
+            }
         },
     );
 });

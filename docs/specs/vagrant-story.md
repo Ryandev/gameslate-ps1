@@ -23,3 +23,16 @@ Legend of Mana's and the Chronos': Ref read like the manuals that used to come w
   act. Shown from the start, it names no one met later.
 - **VS-05** The rest of the pack (mission titles, the pack's own Ref, chips) doesn't tell the
   manual's twists either.
+- **VS-06** Grimoire Spells opens the 50 spells the menus list for Ashley, by class, each with where
+  its grimoire is (the chest or foe and the room, from the player's disc: the sure places, or the
+  foes that may drop it when there is no sure one), ticked by the spell's own learned bit. A spell is
+  named once an area that holds its grimoire has been entered.
+  (2026-12-23, design rule 12, the lead's brief)
+- **VS-07** Break Arts opens the 40 arts by weapon type, each with the foes to defeat with that
+  weapon. A type's first art is named once a kill with that weapon has counted, each other once the
+  one before it is learned.
+- **VS-08** Chain & Defense Arts opens the 28 abilities, the six the story gives told apart from the
+  22 the player picks, named once the story has given the first.
+- **VS-09** Rooms Visited counts and opens the rooms the game's own percentage counts (361, not every
+  room on the disc), by area, each with the rooms or areas its doors lead from, named once the area
+  has been entered. The list shows only what's left.

@@ -82,7 +82,6 @@ const stillClock = (): number => 0;
  * not listed has none.
  */
 const COUNTS_OPENING_NOTHING: Readonly<Record<string, readonly string[]>> = {
-    'vagrant-story': ['roomsVisited', 'spellsLearned', 'breakArtsLearned', 'battleAbilitiesLearned'],
     'legend-of-mana': ['landsPlaced', 'eventsCompleted', 'cactusDiaries', 'abilitiesLearned'],
     'final-fantasy-tactics': ['guestsInCompany', 'unlockedJobs', 'rareTreasures', 'unexploredLands'],
     'chrono-trigger': ['techsLearned', 'chestsOpened', 'endgameQuestsDone'],

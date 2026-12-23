@@ -17,6 +17,8 @@ RAM symbol addresses, saved-game / battle actor struct layouts, and `.MPD` / `.Z
 - `plugin/vagrant-story/addresses.ts`
 - `plugin/vagrant-story/addresses.test.ts`
 - `plugin/vagrant-story/assets.ts`
+- `plugin/vagrant-story/checklists.ts`
+- `plugin/vagrant-story/checklists.test.ts`
 - `plugin/vagrant-story/icons.ts`
 - `plugin/vagrant-story/items.ts`
 - `plugin/vagrant-story/map.ts`

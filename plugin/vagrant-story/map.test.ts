@@ -5,6 +5,7 @@ import { isValidAssetOutput, type InputFile } from '@gameslate/sdk';
 import type { Vec3 } from '../topdown.js';
 import { VS_US_BUILD } from './addresses.js';
 import { vsExtractor } from './assets.js';
+import { CHECKLISTS_ASSET_ID } from './checklists.js';
 import {
     buildVsAreaMap,
     VS_HEADING_OFFSET_DEG,
@@ -52,6 +53,7 @@ describe('Vagrant Story North-up walkmesh floorplan & heading math', () => {
             ],
             doors: [{ destMpdId: 26, position: [384, 0, 512] }],
             chests: [{ chestFlagIndex: 3, position: [320, 0, 320] }],
+            items: [],
         };
 
         const { fit } = vsRoomToDrawing(room);
@@ -104,7 +106,7 @@ describe('Vagrant Story North-up walkmesh floorplan & heading math', () => {
             const extractor = vsExtractor();
             const listed = extractor.listAssets(inputs, 'folder');
             expect(listed.notes).toEqual([]);
-            expect(listed.assets).toHaveLength(1 + VS_AREAS.length);
+            expect(listed.assets).toHaveLength(2 + VS_AREAS.length);
 
             let iconCount = 0;
             let wineCellarLayerNames: string[] = [];
@@ -112,7 +114,7 @@ describe('Vagrant Story North-up walkmesh floorplan & heading math', () => {
 
             for (const asset of listed.assets) {
                 const outputs = extractor.buildAsset(asset.id, inputs);
-                expect(outputs.length, asset.id).toBeGreaterThan(1);
+                expect(outputs.length, asset.id).toBeGreaterThan(asset.id === CHECKLISTS_ASSET_ID ? 0 : 1);
                 for (const out of outputs) {
                     expect(isValidAssetOutput(out), `${asset.id} -> ${out.kind}:${out.id}`).toBe(true);
                     if (out.kind === 'image') {

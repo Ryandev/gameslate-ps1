@@ -199,6 +199,56 @@ describe('Vagrant Story MPD, ARM, and MENU5 parsers (disc-free)', () => {
         expect(room?.chests).toEqual([{ chestFlagIndex: 7, position: [64, 0, 192] }]);
     });
 
+    it("reads what a room's chest and foes hold: sure, or a chance", () => {
+        const lookup = readVsZoneMapLookup(new Uint8Array(VS_EXE_ZONE_MAP_FILE_OFFSET + 1024));
+        /* one walkable tile */
+        const colSec = new Uint8Array(8 + 4 + 16);
+        const colView = new DataView(colSec.buffer);
+        [1, 1, 0, 1].forEach((v, i) => colView.setInt16(2 * i, v, true));
+        const room = buildSyntheticMpd({ colSec });
+
+        const loot = new Uint8Array(0x220);
+        const lootView = new DataView(loot.buffer);
+        /* held; no difficulty drops it; none of it */
+        [[401, 3, 1], [402, 0, 1], [403, 3, 0]].forEach(([id = 0, difficulty = 0, count = 0], i) => {
+            lootView.setUint16(0x214 + 4 * i, id, true);
+            loot[0x216 + 4 * i] = difficulty;
+            loot[0x217 + 4 * i] = count;
+        });
+        const foe = (type: number, items: number[], rate: number) => {
+            const b = new Uint8Array(0x28);
+            b[0] = type;
+            items.forEach((id, i) => new DataView(b.buffer).setUint16(0x1a + 2 * i, id, true));
+            b[0x22] = rate;
+            return b;
+        };
+        /* an object (type 1) has other fields where a foe's items are */
+        const foes = [foe(0, [410, 411, 412], 8), foe(0, [0, 0, 413], 255), foe(1, [414, 414, 414], 255)];
+
+        const mpd = new Uint8Array(room.length + 3 * 0x28 + loot.length);
+        mpd.set(room);
+        foes.forEach((f, i) => mpd.set(f, room.length + i * 0x28));
+        mpd.set(loot, room.length + 3 * 0x28);
+        const view = new DataView(mpd.buffer);
+        view.setUint32(0x20, room.length, true);
+        view.setUint32(0x24, 3 * 0x28, true);
+        view.setUint32(0x28, room.length + 3 * 0x28, true);
+        view.setUint32(0x2c, loot.length, true);
+
+        expect(parseVsMpdRoom(1, mpd, lookup)?.items).toEqual([
+            { itemId: 401, from: 'chest' },
+            { itemId: 410, from: 'foe' },
+            { itemId: 411, from: 'foe' },
+            { itemId: 412, from: 'foe-sometimes' },
+            { itemId: 413, from: 'foe' },
+        ]);
+        expect(parseVsMpdRoom(1, room, lookup)?.items).toEqual([]);
+        view.setUint32(0x2c, loot.length + 1, true);
+        expect(() => parseVsMpdRoom(1, mpd, lookup)).toThrow(/runs past its end/);
+        view.setUint32(0x2c, 0x100, true);
+        expect(() => parseVsMpdRoom(1, mpd, lookup)).toThrow(/loot is 256 bytes/);
+    });
+
     it('throws loudly on truncated collisionMapSection or out-of-range MPD tile dimensions', () => {
         const exe = new Uint8Array(VS_EXE_ZONE_MAP_FILE_OFFSET + 1024);
         const lookup = readVsZoneMapLookup(exe);

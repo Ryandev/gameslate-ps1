@@ -23,12 +23,14 @@ export const VS_ADDR = {
     IN_GAME: 0x8005e240,
     /** `u_short vs_main_scoredata.maxChain` (`vs_Scoredata + 0x88`, `MENU9.PRG` `+0x55B4`) */
     MAX_CHAIN: 0x8005ff28,
-    /** `u_int vs_main_scoredata.mapCompletion` (`vs_Scoredata + 0x94`, `MENU9.PRG` `+0xAE0`) */
-    MAP_COMPLETION: 0x8005ff34,
     /** `u_int vs_main_scoredata.openedChestCount` (`vs_Scoredata + 0x98`, `MENU9.PRG` `+0xAE8`) */
     OPENED_CHEST_COUNT: 0x8005ff38,
     /** `int vs_main_scoredata.enemyKillFlags[26]` (`vs_Scoredata + 0x9C`, 832-bit `subType` mask) */
     ENEMY_KILL_FLAGS: 0x8005ff3c,
+    /** `vs_MapStatus vs_main_mapStatus`: `int roomFlags[16]` (bit = `mpdId`), `int areaFlags[2]` (bit = `sceneId`) (`MENU9.PRG` `+0x9C8`) */
+    MAP_STATUS: 0x8005ffd8,
+    /** `vs_ArtsStatus vs_main_artsStatus` (`MENU1.PRG` `+0x15C`) */
+    ARTS_STATUS: 0x80060040,
     /** `vs_Gametime vs_main_gametime` (`u8[4]`: `+0`=frames, `+1`=s, `+2`=m, `+3`=h, `0x80042654`) */
     GAMETIME: 0x80061074,
     /** `char vs_main_stateFlags.gameOver` (`vs_Flags + 0xA4`) */
@@ -60,6 +62,28 @@ export const VS_ADDR = {
 } as const;
 
 export const VS_EXE_ZONE_MAP_FILE_OFFSET = 0x3f8cc;
+/** `vs_main_actions` in `SLUS_010.40` (its names are the spells', arts' and abilities') */
+export const VS_EXE_ACTIONS_FILE_OFFSET = 0x3c1dc;
+/** `u_short vs_main_artsPointsRequirements[10][4]` in `SLUS_010.40` */
+export const VS_EXE_ARTS_POINTS_FILE_OFFSET = 0x405e4;
+/** `u_char vs_mainMenu_miscItemToActionMap[]` in `MENU/MAINMENU.PRG`, by item id less 323 */
+export const VS_MAINMENU_ITEM_ACTIONS_OFFSET = 0x8a14;
+/** `int vs_battle_mapCompletionFlags[16]` in `BATTLE/BATTLE.PRG` */
+export const VS_BATTLE_COMPLETION_FLAGS_OFFSET = 0x7fd08;
+
+/** `vs_MapStatus` (`gameState.h`). */
+export const VS_MAP_STATUS = {
+    SIZE: 0x48,
+    ROOM_BYTES: 0x40, // vs_MapStatus.roomFlags
+    AREA_FLAGS: 0x40, // vs_MapStatus.areaFlags
+} as const;
+
+/** `vs_ArtsStatus` (`gameState.h`). */
+export const VS_ARTS_STATUS = {
+    SIZE: 0x24,
+    KILLS: 0x0c, // vs_ArtsStatus.kills.weaponCategories
+    CATEGORIES: 10,
+} as const;
 
 export const VS_SLOT0 = {
     BATTLE_PRG: 0x8006c684,
@@ -138,12 +162,10 @@ export const VS_STATS = {
 export const VS_ACTIONS = {
     COUNT: 256,
     STRIDE: 52,
-    TYPE_BYTE: 0x02, // byte before vs_Action.cost (+0x03): bits 1..3 = vs_Action.type
+    NAME: 0x1c, // vs_Action.name
+    NAME_BYTES: 24,
     UNLOCKED_BYTE: 0x0d, // byte before vs_Action.flagsE (+0x0E): bit 7 = vs_Action.unlocked
     UNLOCKED_MASK: 0x80,
-    TYPE_SPELL: 1, // actionTypeSpell
-    TYPE_BATTLE_ABILITY: 2, // actionTypeAbility
-    TYPE_BREAK_ART: 3, // actionTypeBreakArt
 } as const;
 
 export const VS_HEAP_MIN = 0x80060000;

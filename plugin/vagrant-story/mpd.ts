@@ -13,6 +13,7 @@ import { vsEffectiveSceneId } from './places.js';
  * - Sub-section 3 (`doorSection`): 12-byte `vs_Warp` trigger tiles & destination `(zndId, mpdIndex)`.
  * - Sub-section 10 (`sectionB`): `+0x30` `isWorkshop`, `+0x50` `s16 sceneId` (1..30 Lea Monde area).
  * - Sub-section 14 (`sectionF`): embedded `scene_arm` (`rooms[0].points[warp.doorId]` lock & exit IDs).
+ * - Header files 4 (`MpdEnemy[]`) and 5 (`vs_Loot`): what the room's foes and chest hold.
  * - Sub-section 18 (`section13`): 564-byte treasure chest placements + `chestFlagIndex` (`0..63`).
  */
 
@@ -23,6 +24,15 @@ const ROOM_SUBHEADER_COUNT = 24;
 const ROOM_SUBHEADER_BYTES = ROOM_SUBHEADER_COUNT * 4;
 const DOOR_WARP_BYTES = 12;
 const CHEST_RECORD_BYTES = 0x234;
+/* the MPD header's fifth and sixth files: who stands in the room, and its chest's loot */
+const HEADER_ENEMIES = 0x20;
+const HEADER_LOOT = 0x28;
+const ENEMY_BYTES = 0x28; // sizeof(MpdEnemy)
+const ENEMY_ITEMS = 0x1a; // MpdEnemy.itemId, item2Id, item3Id
+const ENEMY_ITEM3_RATE = 0x22; // MpdEnemy.item3Count, a chance in 255
+const LOOT_MISC = 0x214; // vs_Loot.misc[3], { u16 id; u8 difficultyFlags; u8 count }
+const LOOT_BYTES = 0x220; // sizeof(vs_Loot)
+const SURE_DROP_RATE = 255;
 const SHAPE_BLOCKED = 5;
 
 const MENU5_CONNECTING_MAPS_OFFSET = 0x5e30;
@@ -46,6 +56,12 @@ export interface VsChestPin {
     readonly position: Vec3;
 }
 
+/** A thing (`ITEMNAME.BIN` id) a room holds: in its chest, or carried by a foe there. */
+export interface VsRoomItem {
+    readonly itemId: number;
+    readonly from: 'chest' | 'foe' | 'foe-sometimes';
+}
+
 export interface VsRoomFloorplan {
     readonly mpdId: number;
     readonly sceneId: number;
@@ -60,6 +76,7 @@ export interface VsRoomFloorplan {
     readonly wallSegments: ReadonlyArray<readonly [Vec3, Vec3]>;
     readonly doors: readonly VsDoorExit[];
     readonly chests: readonly VsChestPin[];
+    readonly items: readonly VsRoomItem[];
 }
 
 export interface VsZoneMapLookup {
@@ -351,6 +368,44 @@ function parseChests(chestSec: Uint8Array): VsChestPin[] {
     });
 }
 
+function headerFile(mpdBytes: Uint8Array, at: number): Uint8Array {
+    const view = new DataView(mpdBytes.buffer, mpdBytes.byteOffset, mpdBytes.byteLength);
+    const offset = view.getUint32(at, true);
+    const length = view.getUint32(at + 4, true);
+    if (offset + length > mpdBytes.length) {
+        throw new RangeError(`Vagrant Story MPD file at header 0x${at.toString(16)} runs past its end`);
+    }
+    return mpdBytes.subarray(offset, offset + length);
+}
+
+/** The consumables, keys and grimoires in the room's chest and on its foes (`dropMisc`, `dropMiscRand`). */
+function parseRoomItems(mpdBytes: Uint8Array): VsRoomItem[] {
+    const items: VsRoomItem[] = [];
+    const loot = headerFile(mpdBytes, HEADER_LOOT);
+    if (loot.length > 0) {
+        if (loot.length < LOOT_BYTES) throw new RangeError(`Vagrant Story MPD loot is ${loot.length} bytes`);
+        const view = new DataView(loot.buffer, loot.byteOffset, loot.byteLength);
+        for (let off = LOOT_MISC; off < LOOT_BYTES; off += 4) {
+            const itemId = view.getUint16(off, true);
+            const held = view.getUint8(off + 2) !== 0 && view.getUint8(off + 3) !== 0;
+            if (itemId !== 0 && held) items.push({ itemId, from: 'chest' });
+        }
+    }
+    const foes = headerFile(mpdBytes, HEADER_ENEMIES);
+    const view = new DataView(foes.buffer, foes.byteOffset, foes.byteLength);
+    for (let off = 0; off + ENEMY_BYTES <= foes.length; off += ENEMY_BYTES) {
+        /* MpdEnemy.type 0 is a foe; the others are objects laid out differently */
+        if (view.getUint8(off) !== 0) continue;
+        for (const slot of [0, 1, 2]) {
+            const itemId = view.getUint16(off + ENEMY_ITEMS + 2 * slot, true);
+            if (itemId === 0) continue;
+            const sure = slot < 2 || view.getUint8(off + ENEMY_ITEM3_RATE) >= SURE_DROP_RATE;
+            items.push({ itemId, from: sure ? 'foe' : 'foe-sometimes' });
+        }
+    }
+    return items;
+}
+
 /** Parses one `MAP/MAPxxx.MPD` file into its walkmesh floorplan, doorways, and chests. */
 export function parseVsMpdRoom(
     mpdId: number,
@@ -409,5 +464,6 @@ export function parseVsMpdRoom(
             menu5,
         ),
         chests: parseChests(subfiles[18] ?? new Uint8Array(0)),
+        items: parseRoomItems(mpdBytes),
     };
 }

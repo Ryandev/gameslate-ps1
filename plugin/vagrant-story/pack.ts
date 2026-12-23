@@ -1,6 +1,22 @@
 /*! Derived from ser-pounce/rood-reverse (CC0-1.0) */
 import type { Catalogue, GamePack, GameState, StatusStripView } from '@gameslate/sdk';
 import { psxTheme } from '../psx-theme.js';
+import {
+    VS_ABILITIES_KEY,
+    VS_ABILITY_IDS,
+    VS_ACTIONS_SET,
+    VS_AREAS_SET,
+    VS_ART_IDS,
+    VS_ART_WEAPONS,
+    VS_ARTS_KEY,
+    VS_CHECKLISTS_FILE,
+    VS_COUNTED_ROOM_IDS,
+    VS_ROOMS_KEY,
+    VS_ROOMS_SET,
+    VS_SPELL_IDS,
+    VS_SPELLS_KEY,
+    vsArtKills,
+} from './checklists.js';
 import { VS_BOSS_MISSIONS, VS_KEYS, VS_SIGILS } from './items.js';
 import { VS_MANUAL } from './manual.js';
 import { VS_AREAS, vsLocationName } from './places.js';
@@ -36,16 +52,20 @@ const catalogue: Catalogue = {
         { id: 'weaponMaxDp', label: 'Weapon Max DP' },
         { id: 'weaponPp', label: 'Weapon PP', max: 'weaponMaxPp', amount: true },
         { id: 'weaponMaxPp', label: 'Weapon Max PP' },
-        { id: 'roomsVisited', label: 'Rooms Visited', max: 409 },
+        { id: 'roomsVisited', label: 'Rooms Visited', max: VS_COUNTED_ROOM_IDS.length },
         { id: 'chestsOpened', label: 'Chests Opened' },
-        { id: 'spellsLearned', label: 'Grimoire Spells', max: 80 },
-        { id: 'breakArtsLearned', label: 'Break Arts', max: 40 },
-        { id: 'battleAbilitiesLearned', label: 'Chain & Defense Arts', max: 28 },
+        { id: 'spellsLearned', label: 'Grimoire Spells', max: VS_SPELL_IDS.length },
+        { id: 'breakArtsLearned', label: 'Break Arts', max: VS_ART_IDS.length },
+        { id: 'battleAbilitiesLearned', label: 'Chain & Defense Arts', max: VS_ABILITY_IDS.length },
         { id: 'maxChain', label: 'Best Chain' },
         { id: 'enemiesInRoom', label: 'Foes in Room' },
         { id: 'playtimeMs', label: 'Play Time', format: 'duration' },
+        ...VS_ART_WEAPONS.map(w => ({
+            id: vsArtKills(w.category),
+            label: `${w.name} kills towards Break Arts`,
+        })),
     ],
-    flagSets: [],
+    flagSets: [VS_ACTIONS_SET, VS_ROOMS_SET, VS_AREAS_SET],
     counterRow: [
         { kind: 'count', counter: 'risk', label: 'RISK' },
         { kind: 'count', counter: 'roomsVisited', label: 'Rooms' },
@@ -99,7 +119,38 @@ const catalogue: Catalogue = {
         location: b.location,
         done: { flag: b.flagId },
     })),
-    collectibles: [],
+    /* what each count opens (design rule 12), built from the player's disc (checklists.ts) */
+    collectibles: [
+        {
+            id: 'grimoire_spells',
+            title: 'Grimoire Spells',
+            noun: 'Spell',
+            counter: 'spellsLearned',
+            localSource: { file: VS_CHECKLISTS_FILE, key: VS_SPELLS_KEY },
+        },
+        {
+            id: 'break_arts',
+            title: 'Break Arts',
+            noun: 'Break Art',
+            counter: 'breakArtsLearned',
+            localSource: { file: VS_CHECKLISTS_FILE, key: VS_ARTS_KEY },
+        },
+        {
+            id: 'battle_abilities',
+            title: 'Chain & Defense Arts',
+            noun: 'Ability',
+            counter: 'battleAbilitiesLearned',
+            localSource: { file: VS_CHECKLISTS_FILE, key: VS_ABILITIES_KEY },
+        },
+        {
+            id: 'rooms',
+            title: 'Rooms',
+            noun: 'Room',
+            counter: 'roomsVisited',
+            localSource: { file: VS_CHECKLISTS_FILE, key: VS_ROOMS_KEY },
+            rows: 'left',
+        },
+    ],
     reference: [
         {
             id: 'combat_mechanics',
@@ -201,7 +252,7 @@ export const vsPack: GamePack = {
         return [
             `in ${vsLocationName(state.locationId)} (room ${state.position?.roomId ?? '?'}, ${state.flags.battleMode ? 'weapon drawn' : 'weapon sheathed'})`,
             `HP ${c.hp ?? '?'}/${c.maxHp ?? '?'}, MP ${c.mp ?? '?'}/${c.maxMp ?? '?'}, RISK ${c.risk ?? '?'}/100, STR ${c.str ?? '?'}, INT ${c.int ?? '?'}, AGL ${c.agl ?? '?'}`,
-            `weapon DP ${c.weaponDp ?? '?'}/${c.weaponMaxDp ?? '?'}, PP ${c.weaponPp ?? '?'}/${c.weaponMaxPp ?? '?'}, ${c.spellsLearned ?? '?'} spells / ${c.breakArtsLearned ?? '?'} break arts / ${c.battleAbilitiesLearned ?? '?'} chain-defense arts learned, ${beaten}/${VS_BOSS_MISSIONS.length} tracked bosses defeated, ${c.roomsVisited ?? '?'}/409 rooms visited`,
+            `weapon DP ${c.weaponDp ?? '?'}/${c.weaponMaxDp ?? '?'}, PP ${c.weaponPp ?? '?'}/${c.weaponMaxPp ?? '?'}, ${c.spellsLearned ?? '?'} spells / ${c.breakArtsLearned ?? '?'} break arts / ${c.battleAbilitiesLearned ?? '?'} chain-defense arts learned, ${beaten}/${VS_BOSS_MISSIONS.length} tracked bosses defeated, ${c.roomsVisited ?? '?'}/${VS_COUNTED_ROOM_IDS.length} rooms visited`,
             ...(heldKeys.length > 0 ? [`keys: ${heldKeys.join(', ')}`] : []),
             ...(heldSigils.length > 0 ? [`sigils: ${heldSigils.join(', ')}`] : []),
         ];

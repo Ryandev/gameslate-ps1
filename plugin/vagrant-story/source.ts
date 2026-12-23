@@ -1,19 +1,32 @@
 /*! Derived from ser-pounce/rood-reverse (CC0-1.0) */
-import type { EnemyActor, GameState } from '@gameslate/sdk';
+import type { Bytes, EnemyActor, GameState } from '@gameslate/sdk';
 import { seqlockSample, type GameMemory, type GamePlugin } from '@gameslate/sdk/plugin';
 import {
     VS_ACTIONS,
     VS_ACTOR,
     VS_ADDR,
+    VS_ARTS_STATUS,
     VS_BATTLE_MODE,
     VS_ENTITY,
     VS_HEAP_MAX,
     VS_HEAP_MIN,
+    VS_MAP_STATUS,
     VS_SLOT0,
     VS_START_STATE,
     VS_STATS,
     VS_US_BUILD,
 } from './addresses.js';
+import {
+    VS_ABILITY_IDS,
+    VS_ACTIONS_SET,
+    VS_AREAS_SET,
+    VS_ART_IDS,
+    VS_ART_WEAPONS,
+    VS_COUNTED_ROOM_IDS,
+    VS_ROOMS_SET,
+    VS_SPELL_IDS,
+    vsArtKills,
+} from './checklists.js';
 import { VS_TRACKED, type VsEvidenceGroup } from './evidence.js';
 import { decodeVsString, VS_BOSS_MISSIONS, VS_KEYS, VS_SIGILS } from './items.js';
 import { vsLocationForScene } from './places.js';
@@ -48,11 +61,14 @@ export interface VsRaw {
     readonly mpdId: number | null;
     readonly playtimeMs: number;
     readonly maxChain: number;
-    readonly roomsVisited: number;
+    /** `vs_main_mapStatus.roomFlags` and `areaFlags`, a byte per 8 ids */
+    readonly visitedRooms: readonly number[];
+    readonly visitedAreas: readonly number[];
     readonly chestsOpenedCount: number;
-    readonly spellsLearned: number;
-    readonly breakArtsLearned: number;
-    readonly battleAbilitiesLearned: number;
+    /** each action's `unlocked` bit, a byte per 8 action ids */
+    readonly actionsLearned: readonly number[];
+    /** `vs_main_artsStatus.kills.weaponCategories` */
+    readonly artKills: readonly number[];
     readonly keysHeld: readonly number[];
     readonly sigilsHeld: readonly number[];
     readonly chestsOpened: readonly number[];
@@ -84,6 +100,12 @@ function isKillBitSet(words: readonly number[], bit: number): boolean {
     const word = words[bit >>> 5] ?? 0;
     return ((word >>> (bit & 31)) & 1) !== 0;
 }
+
+const hasBit = (bytes: readonly number[], id: number): boolean =>
+    (((bytes[id >> 3] ?? 0) >> (id & 7)) & 1) !== 0;
+
+const countBits = (bytes: readonly number[], ids: readonly number[]): number =>
+    ids.filter(id => hasBit(bytes, id)).length;
 
 export function vsState(
     raw: VsRaw,
@@ -213,11 +235,14 @@ export function vsState(
     const counters: Record<string, number> = {
         playtimeMs: raw.playtimeMs,
         maxChain: raw.maxChain,
-        roomsVisited: raw.roomsVisited,
+        roomsVisited: countBits(raw.visitedRooms, VS_COUNTED_ROOM_IDS),
         chestsOpened: raw.chestsOpenedCount,
-        spellsLearned: raw.spellsLearned,
-        breakArtsLearned: raw.breakArtsLearned,
-        battleAbilitiesLearned: raw.battleAbilitiesLearned,
+        spellsLearned: countBits(raw.actionsLearned, VS_SPELL_IDS),
+        breakArtsLearned: countBits(raw.actionsLearned, VS_ART_IDS),
+        battleAbilitiesLearned: countBits(raw.actionsLearned, VS_ABILITY_IDS),
+        ...Object.fromEntries(
+            VS_ART_WEAPONS.map(w => [vsArtKills(w.category), raw.artKills[w.category] ?? 0]),
+        ),
         enemiesInRoom: enemies.length,
     };
     if (raw.ashley) {
@@ -244,6 +269,11 @@ export function vsState(
         inventory,
         objectives: {},
         flags,
+        flagSets: {
+            [VS_ACTIONS_SET]: [...raw.actionsLearned],
+            [VS_ROOMS_SET]: [...raw.visitedRooms],
+            [VS_AREAS_SET]: [...raw.visitedAreas],
+        },
         counters,
     };
 }
@@ -286,35 +316,23 @@ function readEntityPos(
     };
 }
 
-function countLearnedActions(memory: GameMemory): {
-    spellsLearned: number;
-    breakArtsLearned: number;
-    battleAbilitiesLearned: number;
-} | null {
-    const actionsBuf = memory.read(
+const byteList = (bytes: Bytes, at: number, length: number): number[] =>
+    Array.from({ length }, (_, i) => bytes.readUInt8(at + i));
+
+/** The `unlocked` bit of all 256 actions, packed 8 to a byte. */
+function readLearnedActions(memory: GameMemory): number[] | null {
+    const actions = memory.read(
         addr(VS_ADDR.MAIN_ACTIONS),
         VS_ACTIONS.COUNT * VS_ACTIONS.STRIDE,
     );
-    if (!actionsBuf) return null;
-    let spellsLearned = 0;
-    let breakArtsLearned = 0;
-    let battleAbilitiesLearned = 0;
-    for (let id = 22; id <= 223; id++) {
-        const base = id * VS_ACTIONS.STRIDE;
-        const unlocked =
-            (actionsBuf.readUInt8(base + VS_ACTIONS.UNLOCKED_BYTE) & VS_ACTIONS.UNLOCKED_MASK) !==
-            0;
-        if (!unlocked) continue;
-        const actionType = (actionsBuf.readUInt8(base + VS_ACTIONS.TYPE_BYTE) >>> 1) & 0x07;
-        if (id >= 54 && id <= 133 && actionType === VS_ACTIONS.TYPE_SPELL) {
-            spellsLearned += 1;
-        } else if (id >= 184 && id <= 223 && actionType === VS_ACTIONS.TYPE_BREAK_ART) {
-            breakArtsLearned += 1;
-        } else if (id >= 22 && id <= 53 && actionType === VS_ACTIONS.TYPE_BATTLE_ABILITY) {
-            battleAbilitiesLearned += 1;
-        }
+    if (!actions) return null;
+    const learned = Array.from({ length: VS_ACTIONS.COUNT / 8 }, () => 0);
+    for (let id = 0; id < VS_ACTIONS.COUNT; id++) {
+        const flags = actions.readUInt8(id * VS_ACTIONS.STRIDE + VS_ACTIONS.UNLOCKED_BYTE);
+        if ((flags & VS_ACTIONS.UNLOCKED_MASK) === 0) continue;
+        learned[id >> 3] = (learned[id >> 3] ?? 0) | (1 << (id & 7));
     }
-    return { spellsLearned, breakArtsLearned, battleAbilitiesLearned };
+    return learned;
 }
 
 export function readVsRaw(memory: GameMemory): VsRaw | null {
@@ -327,13 +345,14 @@ export function readVsRaw(memory: GameMemory): VsRaw | null {
         const gameOverFlag = memory.read(addr(VS_ADDR.GAME_OVER_FLAG), 1)?.readUInt8(0);
         const clock = memory.read(addr(VS_ADDR.GAMETIME), 4);
         const maxChain = memory.read(addr(VS_ADDR.MAX_CHAIN), 2)?.readUInt16LE(0);
-        const roomsVisited = memory.read(addr(VS_ADDR.MAP_COMPLETION), 4)?.readUInt32LE(0);
+        const mapStatus = memory.read(addr(VS_ADDR.MAP_STATUS), VS_MAP_STATUS.SIZE);
+        const artsStatus = memory.read(addr(VS_ADDR.ARTS_STATUS), VS_ARTS_STATUS.SIZE);
         const chestsOpenedCount = memory.read(addr(VS_ADDR.OPENED_CHEST_COUNT), 4)?.readUInt32LE(0);
         const keysBuf = memory.read(addr(VS_ADDR.KEYS_OBTAINED), 8);
         const sigilsBuf = memory.read(addr(VS_ADDR.SIGILS_OBTAINED), 24);
         const chestsBuf = memory.read(addr(VS_ADDR.CHESTS_OPENED), CHEST_COUNT);
         const killBuf = memory.read(addr(VS_ADDR.ENEMY_KILL_FLAGS), KILL_WORDS * 4);
-        const learned = countLearnedActions(memory);
+        const actionsLearned = readLearnedActions(memory);
         if (
             slot0Sig === undefined ||
             inGame === undefined ||
@@ -341,13 +360,14 @@ export function readVsRaw(memory: GameMemory): VsRaw | null {
             gameOverFlag === undefined ||
             !clock ||
             maxChain === undefined ||
-            roomsVisited === undefined ||
+            !mapStatus ||
+            !artsStatus ||
             chestsOpenedCount === undefined ||
             !keysBuf ||
             !sigilsBuf ||
             !chestsBuf ||
             !killBuf ||
-            !learned
+            !actionsLearned
         ) {
             return null;
         }
@@ -474,11 +494,17 @@ export function readVsRaw(memory: GameMemory): VsRaw | null {
             mpdId,
             playtimeMs,
             maxChain,
-            roomsVisited,
+            visitedRooms: byteList(mapStatus, 0, VS_MAP_STATUS.ROOM_BYTES),
+            visitedAreas: byteList(
+                mapStatus,
+                VS_MAP_STATUS.AREA_FLAGS,
+                VS_MAP_STATUS.SIZE - VS_MAP_STATUS.AREA_FLAGS,
+            ),
             chestsOpenedCount,
-            spellsLearned: learned.spellsLearned,
-            breakArtsLearned: learned.breakArtsLearned,
-            battleAbilitiesLearned: learned.battleAbilitiesLearned,
+            actionsLearned,
+            artKills: Array.from({ length: VS_ARTS_STATUS.CATEGORIES }, (_, i) =>
+                artsStatus.readUInt16LE(VS_ARTS_STATUS.KILLS + 2 * i),
+            ),
             keysHeld: Array.from({ length: 8 }, (_, i) => keysBuf.readUInt8(i)),
             sigilsHeld: Array.from({ length: 24 }, (_, i) => sigilsBuf.readUInt8(i)),
             chestsOpened: Array.from({ length: CHEST_COUNT }, (_, i) => chestsBuf.readUInt8(i)),

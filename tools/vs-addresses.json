@@ -42,10 +42,11 @@
     "D_800F4538"
   ],
   "offsets": [
-    "vs_Action.cost",
     "vs_Action.flagsE",
     "vs_Scoredata.maxChain",
-    "vs_Scoredata.mapCompletion",
+    "vs_Action.name",
+    "vs_MapStatus.areaFlags",
+    "vs_ArtsStatus.kills",
     "vs_Scoredata.openedChestCount",
     "vs_Scoredata.enemyKillFlags",
     "vs_Flags.gameOver",
@@ -80,18 +81,19 @@
   ],
   "sizes": [
     "vs_Action",
+    "vs_MapStatus",
+    "vs_ArtsStatus",
     "Actor",
     "EntityBase"
   ],
   "expectSizes": {
     "vs_Action": "0x34",
+    "vs_MapStatus": "0x48",
+    "vs_ArtsStatus": "0x24",
     "Actor": "0x50",
     "EntityBase": "0x6c"
   },
   "constants": {
-    "actionTypeSpell": "actionTypeSpell",
-    "actionTypeAbility": "actionTypeAbility",
-    "actionTypeBreakArt": "actionTypeBreakArt",
     "actorRoleAshley": "actorRoleAshley",
     "actorRoleFriendly": "actorRoleFriendly",
     "actorRoleEngagedEnemy": "actorRoleEngagedEnemy",

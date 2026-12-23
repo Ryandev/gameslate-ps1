@@ -7,7 +7,8 @@ import {
 } from '@gameslate/sdk';
 import type { AssetExtractor } from '@gameslate/sdk/plugin';
 import { openPsxDisc, type PsxDisc } from '../psx-iso.js';
-import { VS_US_BUILD } from './addresses.js';
+import { VS_MAINMENU_ITEM_ACTIONS_OFFSET, VS_US_BUILD } from './addresses.js';
+import { CHECKLISTS_ASSET_ID, vsChecklistsFile } from './checklists.js';
 import { extractVsIcons } from './icons.js';
 import { buildVsAreaMap } from './map.js';
 import {
@@ -71,6 +72,16 @@ function indexVsDiscRooms(file: InputFile, disc: PsxDisc): ParsedVsDisc {
     return { file, disc, roomsByScene: byScene, sceneByMpd, roomTitles };
 }
 
+/** The end of `vs_mainMenu_miscItemToActionMap`: 135 misc items, ids 323 to 457. */
+const ITEM_ACTIONS_BYTES = 135;
+
+function readItemActions(disc: PsxDisc): Uint8Array {
+    const entry = disc.findFile('MENU/MAINMENU.PRG');
+    const end = VS_MAINMENU_ITEM_ACTIONS_OFFSET + ITEM_ACTIONS_BYTES;
+    if (!entry || entry.size < end) throw new Error('MENU/MAINMENU.PRG is missing or truncated on disc');
+    return disc.readRange(entry.lba, end).subarray(VS_MAINMENU_ITEM_ACTIONS_OFFSET, end);
+}
+
 export function vsExtractor(): AssetExtractor {
     let cached: ParsedVsDisc | null = null;
 
@@ -95,6 +106,7 @@ export function vsExtractor(): AssetExtractor {
                 return {
                     assets: [
                         { id: ICONS_ASSET_ID, label: 'HUD, key, and sigil icons' },
+                        { id: CHECKLISTS_ASSET_ID, label: 'Spells, Break Arts, abilities and rooms still to find' },
                         ...VS_AREAS.map(a => ({ id: a.id, label: `${a.name} map` })),
                     ],
                     notes: [],
@@ -118,6 +130,19 @@ export function vsExtractor(): AssetExtractor {
             if (!parsed) throw new Error('no Vagrant Story US disc image in the chosen files');
             if (id === ICONS_ASSET_ID) {
                 return extractVsIcons(parsed.disc);
+            }
+            if (id === CHECKLISTS_ASSET_ID) {
+                /* scene 0 is no area of Lea Monde: rooms the game never lets you into */
+                const rooms = [...parsed.roomsByScene.entries()].flatMap(([sceneId, inScene]) =>
+                    sceneId === 0 ? [] : inScene,
+                );
+                const lists = vsChecklistsFile({
+                    exe: parsed.disc.exe.bytes,
+                    itemActions: readItemActions(parsed.disc),
+                    rooms,
+                    roomTitles: parsed.roomTitles,
+                });
+                return [{ kind: 'notes', id: CHECKLISTS_ASSET_ID, json: JSON.stringify(lists) }];
             }
             const area = VS_AREAS.find(a => a.id === id);
             if (!area) throw new Error(`unknown Vagrant Story area "${id}"`);
