@@ -41,6 +41,14 @@ interface CachedFftDisc {
     readonly worldGraph: FftIvaliceWorldGraph;
 }
 
+/** The names the lists are drawn with, in the save's own bit order. */
+export function readFftChecklistNames(disc: PsxDisc) {
+    return {
+        treasures: readFftTextSection(disc, FFT_TREASURE_NAMES_SECTION, FFT_TREASURE_JOB_COUNT),
+        lands: readFftTextSection(disc, FFT_LAND_NAMES_SECTION, FFT_LAND_COUNT),
+    };
+}
+
 export function fftExtractor(): AssetExtractor {
     let cached: CachedFftDisc | null = null;
 
@@ -100,10 +108,7 @@ export function fftExtractor(): AssetExtractor {
                 return extractFftIcons(parsed.disc);
             }
             if (id === FFT_CHECKLISTS_ASSET_ID) {
-                const lists = fftChecklistsFile({
-                    treasures: readFftTextSection(parsed.disc, FFT_TREASURE_NAMES_SECTION, FFT_TREASURE_JOB_COUNT),
-                    lands: readFftTextSection(parsed.disc, FFT_LAND_NAMES_SECTION, FFT_LAND_COUNT),
-                });
+                const lists = fftChecklistsFile(readFftChecklistNames(parsed.disc));
                 return [{ kind: 'notes', id, json: JSON.stringify(lists) }];
             }
             if (id === FFT_WORLD_MAP_LOCATION_ID) {

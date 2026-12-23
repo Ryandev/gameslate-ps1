@@ -2,7 +2,7 @@ import { consolePsx } from '../fake-psx.js';
 import { VS_ACTIONS, VS_ACTOR, VS_ADDR, VS_ARTS_STATUS, VS_BATTLE_MODE, VS_ENTITY, VS_MAP_STATUS, VS_SLOT0, VS_START_STATE, VS_STATS, VS_US_BUILD } from './addresses.js';
 
 /** Sets bit `id` of the bit array at `base`. */
-function orByte(psx: ReturnType<typeof consolePsx>, base: number, id: number): void {
+export function orByte(psx: ReturnType<typeof consolePsx>, base: number, id: number): void {
     const at = base + (id >> 3);
     const held = psx.memory.read(BigInt(at), 1)?.readUInt8(0) ?? 0;
     psx.write(at, 1, held | (1 << (id & 7)));

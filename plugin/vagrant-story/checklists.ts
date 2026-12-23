@@ -151,19 +151,24 @@ const PLACED: ReadonlyArray<readonly [VsRoomItem['from'], string]> = [
     ['foe', 'dropped by a foe in'],
     ['foe-sometimes', 'sometimes dropped by a foe in'],
 ];
-const MAX_PLACES = 3;
+const MAX_CHANCES = 3;
 
 function unique<T>(values: readonly T[]): T[] {
     return [...new Set(values)];
 }
 
-/** Where a grimoire is: the sure places when there are any, else the foes that may drop it. */
-function grimoirePlaces(itemId: number, input: VsChecklistInput) {
+/**
+ * Where a grimoire is: every sure place, then the first foes that may drop it, unless one chest
+ * copy is all there is to get. A foe's sure drop isn't enough: the story can take the foe away.
+ */
+function grimoirePlaces(itemId: number, levelled: boolean, input: VsChecklistInput) {
     const all = input.rooms.flatMap(room =>
         room.items.filter(i => i.itemId === itemId).map(i => ({ room, from: i.from })),
     );
     const sure = all.filter(p => p.from !== 'foe-sometimes');
-    const places = (sure.length > 0 ? sure : all).slice(0, MAX_PLACES);
+    const chances = all.filter(p => p.from === 'foe-sometimes').slice(0, MAX_CHANCES);
+    const oneChestIsAll = !levelled && sure.some(p => p.from === 'chest');
+    const places = oneChestIsAll ? sure : [...sure, ...chances];
     const texts = PLACED.flatMap(([from, words]) => {
         const names = unique(
             places.filter(p => p.from === from).map(p => placeName(p.room, input.roomTitles)),
@@ -184,12 +189,10 @@ function spellRows(input: VsChecklistInput): CollectibleEntry[] {
         kind.ids.map((id): CollectibleEntry => {
             const index = input.itemActions.indexOf(id);
             if (index < 0) throw new RangeError(`no grimoire teaches action ${id}`);
-            const { texts, scenes } = grimoirePlaces(FIRST_MISC_ITEM + index, input);
+            const levelled = id >= FIRST_LEVELLED && id <= LAST_LEVELLED;
+            const { texts, scenes } = grimoirePlaces(FIRST_MISC_ITEM + index, levelled, input);
             if (texts.length === 0) throw new RangeError(`the grimoire for action ${id} is in no room`);
-            const levels =
-                id >= FIRST_LEVELLED && id <= LAST_LEVELLED
-                    ? ' Each further copy raises the spell a level.'
-                    : '';
+            const levels = levelled ? ' Each further copy raises the spell a level.' : '';
             return {
                 id: `spell_${id}`,
                 /* "Explosion 1": the level isn't part of the spell's name */
@@ -217,7 +220,7 @@ function artRows(input: VsChecklistInput): CollectibleEntry[] {
                 id: `art_${id}`,
                 name: actionName(input.exe, id),
                 locationName: weapon.name,
-                where: `Defeat ${kills} foes in all with ${weapon.withIt}, then learn it when the game offers.`,
+                where: `Defeat ${kills} foes in all with ${weapon.withIt} (a kill by a spell doesn't count), then learn it when the game offers.`,
                 collectedBy: vsBit(VS_ACTIONS_SET, id),
                 revealWhen:
                     i === 0
@@ -294,7 +297,9 @@ function roomRows(input: VsChecklistInput): CollectibleEntry[] {
 }
 
 /** The checklists file, `VS_CHECKLISTS_FILE`. */
-export function vsChecklistsFile(input: VsChecklistInput): Record<string, CollectibleEntry[]> {
+export function vsChecklistsFile(disc: VsChecklistInput): Record<string, CollectibleEntry[]> {
+    /* scene 0 is no area of Lea Monde: rooms the game never lets you into */
+    const input = { ...disc, rooms: disc.rooms.filter(r => r.sceneId !== 0) };
     return {
         [VS_SPELLS_KEY]: spellRows(input),
         [VS_ARTS_KEY]: artRows(input),

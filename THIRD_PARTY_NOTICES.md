@@ -13,7 +13,8 @@ License: CC0 1.0 Universal (Public Domain Dedication)
 -------------------------------------------------------------------------------
 
 RAM symbol addresses, saved-game / battle actor struct layouts, and `.MPD` / `.ZND` /
-`.ARM` / `MENU5.PRG` binary format specifications in:
+`.ARM` / `MENU5.PRG` binary format specifications, and the ids of the actions the menus list and
+the mask of the rooms the game counts, in:
 - `plugin/vagrant-story/addresses.ts`
 - `plugin/vagrant-story/addresses.test.ts`
 - `plugin/vagrant-story/assets.ts`

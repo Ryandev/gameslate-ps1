@@ -5,15 +5,18 @@ import { openPsxDisc, type PsxDisc } from '../psx-iso.js';
 import { caveatAbout, readReadme } from '../readme-sections.js';
 import {
     FFT_ADDR_ITEM_QUANTITIES,
+    FFT_ADDR_OVERLAY_MAIN,
     FFT_ADDR_PARTY_UNITS,
     FFT_ADDR_TREASURE_BITS,
     FFT_ADDR_UNEXPLORED_LANDS,
     FFT_EXE_JOB_REQUIREMENTS_OFF,
+    FFT_ADDR_WORLD_MAP_FLAGS,
+    FFT_OVERLAY_WLDCORE_MAGIC,
     FFT_PARTY_STRIDE,
     FFT_PARTY_UNIT,
     FFT_WLDCORE_BAR_JOBS_OFF,
 } from './addresses.js';
-import { fftExtractor } from './assets.js';
+import { fftExtractor, readFftChecklistNames } from './assets.js';
 import {
     FFT_BAR_TREASURES,
     FFT_CHECKLISTS_ASSET_ID,
@@ -21,17 +24,20 @@ import {
     FFT_JOB_ENTRIES,
     FFT_LAND_COUNT,
     FFT_LAND_JOB_COUNT,
+    FFT_LAND_NAMES_SECTION,
     FFT_LANDS_KEY,
     FFT_RAMZA_JOBS,
     FFT_TREASURE_JOB_COUNT,
+    FFT_TREASURE_NAMES_SECTION,
     FFT_TREASURES_KEY,
     fftChecklistsFile,
 } from './checklists.js';
 import { FFT_GENERIC_JOBS, FFT_LEGENDARY_ARMS, FFT_SCRIPTURES_AND_NOVELS, FFT_ZODIAC_STONES } from './items.js';
 import { fftPack } from './pack.js';
 import { seedFftBattleConsole } from './source.fixtures.js';
-import { fftSource } from './source.js';
-import { readFftTextSection } from './terrain.js';
+import { FFT_ALL_GROUPS } from './evidence.js';
+import { fftSource, fftState, readFftRaw } from './source.js';
+import { readFftBattleMapTitles, readFftTextSection } from './terrain.js';
 
 const { catalogue } = fftPack;
 const names = {
@@ -80,6 +86,92 @@ describe("Final Fantasy Tactics' checklists (design rule 12)", () => {
         const state = poll(psx.memory);
         expect(ticked(FFT_JOB_ENTRIES, state)).toEqual(['job_0', 'job_1', 'job_3', 'job_19']);
         expect(state.counters?.['unlockedJobs']).toBe(4);
+    });
+
+    it('FFT-06: says what each job takes, and which starting job it grows from', () => {
+        const row = (name: string) => {
+            const found = FFT_JOB_ENTRIES.find(j => j.name === name);
+            return [found?.where, found?.locationName];
+        };
+        expect(row('Lancer')).toEqual(['Thief Lv 3', 'From Squire']);
+        expect(row('Samurai')).toEqual(['Knight Lv 3, Monk Lv 4, Lancer Lv 2', 'From Squire']);
+        expect(row('Mediator')).toEqual(['Oracle Lv 2', 'From Chemist']);
+        const from = (group: string) => FFT_JOB_ENTRIES.filter(j => j.locationName === group).map(j => j.name);
+        expect(from('From Chemist')).toEqual([
+            'Chemist', 'Priest', 'Wizard', 'Time Mage', 'Summoner', 'Mediator', 'Oracle', 'Calculator', 'Bard',
+        ]);
+        expect(from('From Squire and Chemist')).toEqual(['Mime']);
+    });
+
+    it('FFT-06: his level, name and jobs all come from his own slot', () => {
+        const psx = seedFftBattleConsole();
+        psx.writeU32(FFT_ADDR_OVERLAY_MAIN, FFT_OVERLAY_WLDCORE_MAGIC);
+        const fill = (slot: number, spriteSet: number, base: number, jobs: readonly [number, number, number], letter: number) => {
+            const unit = FFT_ADDR_PARTY_UNITS + slot * FFT_PARTY_STRIDE;
+            const put = (field: number, value: number) => psx.write(unit + field, 1, value);
+            put(FFT_PARTY_UNIT.spriteSet, spriteSet);
+            put(FFT_PARTY_UNIT.partyId, slot);
+            put(FFT_PARTY_UNIT.level, base);
+            put(FFT_PARTY_UNIT.exp, base + 1);
+            put(FFT_PARTY_UNIT.brave, base + 2);
+            put(FFT_PARTY_UNIT.faith, base + 3);
+            jobs.forEach((byte, i) => { put(FFT_PARTY_UNIT.unlockedJobs + i, byte); });
+            put(FFT_PARTY_UNIT.name, letter);
+            put(FFT_PARTY_UNIT.name + 1, 0xfe);
+        };
+        /* a woman of the company first, then someone just past Ramza's three sprite sets, then him */
+        fill(0, 0x81, 50, [0xff, 0xff, 0xff], 0x0a);
+        fill(1, 4, 40, [0xff, 0xff, 0xff], 0x0b);
+        fill(2, 3, 20, [0xc0 | (0x80 >> 5), 0x80 >> 1, 0x80 >> 1], 0x1b);
+        const state = poll(psx.memory);
+        expect(state.counters).toMatchObject({
+            ramzaLevel: 20, ramzaExp: 21, ramzaBrave: 22, ramzaFaith: 23, unlockedJobs: 5, partySize: 3,
+        });
+        expect(ticked(FFT_JOB_ENTRIES, state)).toEqual(['job_0', 'job_1', 'job_5', 'job_9', 'job_17']);
+        expect(readFftRaw(psx.memory)?.ramzaName).toBe('R');
+    });
+
+    it('FFT-07, FFT-08: the ticks stay between battles, whatever the World Map is showing', () => {
+        const psx = seedFftBattleConsole();
+        psx.writeU32(FFT_ADDR_OVERLAY_MAIN, FFT_OVERLAY_WLDCORE_MAGIC);
+        psx.write(FFT_ADDR_TREASURE_BITS, 1, 1 << 1);
+        psx.write(FFT_ADDR_UNEXPLORED_LANDS, 2, 1 << 9);
+        const ticks = (state: GameState | null) =>
+            state && [ticked(listOf(FFT_TREASURES_KEY), state), ticked(listOf(FFT_LANDS_KEY), state)];
+        const found = [['treasure_0'], ['land_9']];
+        expect(ticks(poll(psx.memory))).toEqual(found);
+        for (const shown of [0, 1]) {
+            psx.writeU32(FFT_ADDR_WORLD_MAP_FLAGS, shown);
+            const raw = readFftRaw(psx.memory);
+            const state = raw && fftState(raw, 0, FFT_ALL_GROUPS);
+            expect(state?.locationId, `flags ${shown}`).toBe('ivalice-world-map');
+            expect(ticks(state), `flags ${shown}`).toEqual(found);
+        }
+    });
+
+    it('FFT-07, FFT-08: reads each list from its own section of the disc, in order, an empty name kept', () => {
+        const encode = (text: string) =>
+            [...text].map(c => (/[A-Z]/.test(c) ? c.charCodeAt(0) - 65 + 0x0a : /[a-z]/.test(c) ? c.charCodeAt(0) - 97 + 0x24 : Number(c)));
+        const section = (texts: readonly string[]) => texts.flatMap(t => [...encode(t), 0xfe]);
+        const titles = section(['First', '', 'Third']);
+        const lands = section(Array.from({ length: 16 }, (_, i) => `Land${i}`));
+        const treasures = section(Array.from({ length: 31 }, (_, i) => `Find${i}`));
+        const file = new Uint8Array(0x80 + titles.length + lands.length + treasures.length);
+        const view = new DataView(file.buffer);
+        view.setUint32(21 * 4, 0, true);
+        view.setUint32(FFT_LAND_NAMES_SECTION * 4, titles.length, true);
+        view.setUint32(FFT_TREASURE_NAMES_SECTION * 4, titles.length + lands.length, true);
+        file.set([...titles, ...lands, ...treasures], 0x80);
+        const disc = {
+            findFile: (path: string) => (path === 'EVENT/WORLD.LZW' ? { lba: 0, size: file.length } : null),
+            readRange: () => file,
+        } as unknown as PsxDisc;
+
+        expect(readFftTextSection(disc, 21, 3)).toEqual(['First', '', 'Third']);
+        expect([...readFftBattleMapTitles(disc)].slice(0, 2)).toEqual([[1, 'First'], [3, 'Third']]);
+        const read = readFftChecklistNames(disc);
+        expect([read.lands[0], read.lands[15], read.lands.length]).toEqual(['Land0', 'Land15', 16]);
+        expect([read.treasures[0], read.treasures[30], read.treasures.length]).toEqual(['Find0', 'Find30', 31]);
     });
 
     it('FFT-06: finds Ramza by his sprite set, whatever slot he is in, and says nothing with no Ramza', () => {
@@ -138,6 +230,7 @@ describe("Final Fantasy Tactics' checklists (design rule 12)", () => {
     it('FFT-09: the guests are those with you now, an amount that opens no list', () => {
         const guests = catalogue.counters.find(c => c.id === 'guestsInCompany');
         expect(guests).toMatchObject({ label: 'Guests with You', amount: true });
+        expect(catalogue.collectibles.map(c => c.counter)).not.toContain('guestsInCompany');
         const psx = seedFftBattleConsole();
         const guest = FFT_ADDR_PARTY_UNITS + 16 * FFT_PARTY_STRIDE;
         psx.write(guest + FFT_PARTY_UNIT.spriteSet, 1, 30);
@@ -209,19 +302,25 @@ describe.skipIf(!romPath)('against the retail disc', () => {
         expect(FFT_TREASURE_JOB_COUNT).toBe(FFT_BAR_TREASURES.length + novels.length);
     });
 
-    it('FFT-06: each job’s levels are those the game’s own table asks', () => {
+    it('FFT-06: each job’s levels are all those the game’s own table asks, and no others', () => {
         const { disc } = open();
+        /* The table lists what the asked jobs ask in turn; the text names only the last steps */
+        const asks = (slot: number): number[] => {
+            const levels = new Array<number>(20).fill(0);
+            const prereq = FFT_GENERIC_JOBS.find(j => j.careerSlot === slot)?.prereq ?? '';
+            for (const [, name, level] of prereq.matchAll(/([A-Z][a-z]+(?: Mage)?) Lv (\d)/g)) {
+                const asked = FFT_GENERIC_JOBS.find(j => j.name === name)?.careerSlot;
+                if (asked === undefined) throw new Error(`no job is called ${name}`);
+                levels[asked] = Math.max(levels[asked] ?? 0, Number(level));
+                asks(asked).forEach((l, i) => { levels[i] = Math.max(levels[i] ?? 0, l); });
+            }
+            return levels;
+        };
         for (const job of FFT_GENERIC_JOBS.filter(j => j.careerSlot > 0)) {
             /* ten bytes a job after Squire, one nibble a job, the even one high */
             const row = FFT_EXE_JOB_REQUIREMENTS_OFF + (job.careerSlot - 1) * 10;
-            const asked = (slot: number) => {
-                const byte = disc.exe.bytes[row + (slot >> 1)] ?? 0;
-                return slot % 2 === 0 ? byte >> 4 : byte & 0xf;
-            };
-            for (const [, name, level] of job.prereq.matchAll(/([A-Z][a-z]+(?: Mage)?) Lv (\d)/g)) {
-                const slot = FFT_GENERIC_JOBS.find(j => j.name === name)?.careerSlot;
-                expect(asked(slot ?? -1), `${job.name}: ${name}`).toBe(Number(level));
-            }
+            const table = [...disc.exe.bytes.subarray(row, row + 10)].flatMap(b => [b >> 4, b & 0xf]);
+            expect(asks(job.careerSlot), job.name).toEqual(table);
         }
     });
 });

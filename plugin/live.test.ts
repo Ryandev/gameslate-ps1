@@ -224,7 +224,12 @@ it('builds live & asset bundles, preserves license headers, and decodes all PS1 
            Story's lists on (final-fantasy-tactics/evidence.ts): between battles reads as a load */
         expect(fftState).toMatchObject({ phase: 'loading', locationId: 'menus' });
         expect(fftState?.counters).toMatchObject({ partySize: 1, highestLevel: 8, ramzaLevel: 8, unlockedJobs: 2, unexploredLands: 0 });
-        expect(fftState?.counters?.['gil']).toBeUndefined();
+        /* and nothing of the campaign's (gil, chapter, playtime) */
+        expect(Object.keys(fftState?.counters ?? {}).sort()).toEqual([
+            'guestsInCompany', 'highestLevel', 'partySize', 'ramzaBrave',
+            'ramzaExp', 'ramzaFaith', 'ramzaLevel', 'rareTreasures',
+            'scripturesAndNovels', 'unexploredLands', 'unlockedJobs', 'zodiacStones',
+        ]);
 
         /* 6. Chrono Trigger inside QuickJS */
         const ctPsx = consolePsx(CT_US_BUILD);

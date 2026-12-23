@@ -5,20 +5,24 @@ import { checkCatalogue, evaluate, GameStateSchema, packViewsFor } from '@gamesl
 import { consolePsx, readsThatDontAbort } from '../fake-psx.js';
 import {
     VS_ACTOR,
+    VS_ACTIONS,
     VS_ADDR,
+    VS_ARTS_STATUS,
     VS_BATTLE_MODE,
     VS_ENTITY,
+    VS_MAP_STATUS,
     VS_SLOT0,
     VS_START_STATE,
     VS_STATS,
     VS_US_BUILD,
+    VS_EXE_ARTS_POINTS_FILE_OFFSET,
 } from './addresses.js';
 import { VS_ACTIONS_SET, VS_AREAS_SET, VS_ROOMS_SET, vsBit } from './checklists.js';
 import { decodeVsString, VS_BOSS_MISSIONS } from './items.js';
 import { vsPack } from './pack.js';
 import { VS_ALL_GROUPS, VS_EVIDENCE_GROUPS, VS_TRACKED } from './evidence.js';
 import { caveatAbout, readReadme, untrackedGroupsIn } from '../readme-sections.js';
-import { seedWineCellarConsole } from './source.fixtures.js';
+import { orByte, seedWineCellarConsole } from './source.fixtures.js';
 import { readVsRaw, vsSource, vsState } from './source.js';
 
 describe('Vagrant Story pack & live RAM decoder', () => {
@@ -126,6 +130,24 @@ describe('Vagrant Story pack & live RAM decoder', () => {
         expect(emptyViews.facts).not.toEqual(
             expect.arrayContaining([expect.stringMatching(/0 spells|0\/361/)]),
         );
+    });
+
+    it('VS-06, VS-07, VS-09: reads the whole of each bit set, and 16 bits of kills', () => {
+        const psx = seedWineCellarConsole();
+        /* the last room the game counts, an area past the first byte and one past the first word */
+        orByte(psx, VS_ADDR.MAP_STATUS, 411);
+        for (const scene of [9, 33]) orByte(psx, VS_ADDR.MAP_STATUS + VS_MAP_STATUS.AREA_FLAGS, scene);
+        psx.write(VS_ADDR.MAIN_ACTIONS + 223 * VS_ACTIONS.STRIDE + VS_ACTIONS.UNLOCKED_BYTE, 1, VS_ACTIONS.UNLOCKED_MASK);
+        for (const [category, kills] of [[0, 256], [9, 300]] as const) {
+            psx.write(VS_ADDR.ARTS_STATUS + VS_ARTS_STATUS.KILLS + 2 * category, 2, kills);
+        }
+        const state = vsSource.createSession(psx.memory)?.poll();
+        if (!state) throw new Error('expected a state');
+        const met = (set: string, id: number) => evaluate(vsBit(set, id), state);
+        expect([410, 411].map(id => met(VS_ROOMS_SET, id))).toEqual(['unmet', 'met']);
+        expect([8, 9, 32, 33].map(id => met(VS_AREAS_SET, id))).toEqual(['unmet', 'met', 'unmet', 'met']);
+        expect([222, 223].map(id => met(VS_ACTIONS_SET, id))).toEqual(['unmet', 'met']);
+        expect(state.counters).toMatchObject({ roomsVisited: 4, breakArtsLearned: 2, artKills0: 256, artKills9: 300 });
     });
 
     it('covers BIOS boot, ENDING.PRG, all BATTLE.PRG mode transitions, unresolved MPD guard, NPCs, and a hacked save shown as held', () => {
@@ -332,8 +354,14 @@ describe('Vagrant Story pack & live RAM decoder', () => {
             /* its one Break Art came once its staff kills reached what the art takes */
             const learnedArt = loadFrame('210000');
             expect(evaluate(vsBit(VS_ACTIONS_SET, 204), learnedArt)).toBe('met');
-            expect(loadFrame('180000').counters?.artKills6).toBeLessThan(20);
-            expect(learnedArt.counters?.artKills6).toBeGreaterThanOrEqual(20);
+            /* the boot program is in RAM, so the snapshot holds the kills each art takes: four
+               16-bit counts a weapon class, the Staff the seventh */
+            const ram = fs.readFileSync(path.join(vsSnapshotsDir ?? '', '210000', 'ram.bin'));
+            const exeFileInRam = 0x10000 - 0x800;
+            const takes = ram.readUInt16LE(exeFileInRam + VS_EXE_ARTS_POINTS_FILE_OFFSET + 6 * 4 * 2);
+            expect(takes).toBeGreaterThan(0);
+            expect(loadFrame('180000').counters?.artKills6).toBeLessThan(takes);
+            expect(learnedArt.counters?.artKills6).toBeGreaterThanOrEqual(takes);
 
             const afterFinalBoss = loadFrame('293000');
             expect(afterFinalBoss.flags.beaten_guildenstern).toBe(true);

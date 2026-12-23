@@ -132,14 +132,10 @@ export function vsExtractor(): AssetExtractor {
                 return extractVsIcons(parsed.disc);
             }
             if (id === CHECKLISTS_ASSET_ID) {
-                /* scene 0 is no area of Lea Monde: rooms the game never lets you into */
-                const rooms = [...parsed.roomsByScene.entries()].flatMap(([sceneId, inScene]) =>
-                    sceneId === 0 ? [] : inScene,
-                );
                 const lists = vsChecklistsFile({
                     exe: parsed.disc.exe.bytes,
                     itemActions: readItemActions(parsed.disc),
-                    rooms,
+                    rooms: [...parsed.roomsByScene.values()].flat(),
                     roomTitles: parsed.roomTitles,
                 });
                 return [{ kind: 'notes', id: CHECKLISTS_ASSET_ID, json: JSON.stringify(lists) }];

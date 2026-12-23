@@ -15,16 +15,22 @@ import {
     VS_ARTS_STATUS,
     VS_BATTLE_COMPLETION_FLAGS_OFFSET,
     VS_ENTITY,
+    VS_MAINMENU_ITEM_ACTIONS_OFFSET,
     VS_MAP_STATUS,
     VS_SCOREDATA_BASE,
     VS_SLOT0,
     VS_STATE_FLAGS_BASE,
     VS_STATS,
 } from './addresses.js';
-import { VS_COUNTED_ROOM_WORDS, VS_SPELL_CLASSES } from './checklists.js';
+import { VS_ABILITY_KINDS, VS_COUNTED_ROOM_WORDS, VS_SPELL_CLASSES, VS_SPELL_IDS } from './checklists.js';
+import { decodeVsString } from './items.js';
 
 /* vs_battle_warlockSpellIds in BATTLE/BATTLE.PRG, its three neighbours after it */
 const VS_BATTLE_SPELL_LISTS_OFFSET = 0x83570;
+/* vs_battle_chainAbilityOffsets there, vs_battle_defenseAbilityOffsets 16 bytes after it */
+const VS_BATTLE_ABILITY_LISTS_OFFSET = 0x835bc;
+/* unlockableChainAbilities in MENU/MENU2.PRG, unlockableDefenseAbilities 12 bytes after it */
+const VS_MENU2_UNLOCKABLE_OFFSET = 0x2860;
 
 function fileInput(filePath: string): InputFile {
     const fd = fs.openSync(filePath, 'r');
@@ -245,6 +251,35 @@ describe('Vagrant Story addresses vs rood-reverse clang probe & retail disc code
                 expect([...btl.subarray(at, at + kind.ids.length)], kind.name).toEqual([...kind.ids]);
                 at += Math.ceil(kind.ids.length / 4) * 4;
             }
+
+            /* the abilities the menus list, and those of them the unlock menu offers */
+            const fileBytes = (name: string) => {
+                const entry = disc.findFile(name);
+                if (!entry) throw new Error(`no ${name}`);
+                return disc.readRange(entry.lba, entry.size);
+            };
+            const m2 = fileBytes('MENU/MENU2.PRG');
+            const ascending = (ids: Iterable<number>) => [...ids].sort((a, b) => a - b);
+            VS_ABILITY_KINDS.forEach((kind, i) => {
+                const all = VS_BATTLE_ABILITY_LISTS_OFFSET + 16 * i;
+                expect(ascending([...kind.given, ...kind.chosen]), kind.name).toEqual([
+                    ...btl.subarray(all, all + 14),
+                ]);
+                const offered = VS_MENU2_UNLOCKABLE_OFFSET + 12 * i;
+                expect(ascending(kind.chosen), kind.name).toEqual(
+                    ascending(m2.subarray(offered, offered + 11)),
+                );
+            });
+
+            /* the misc items (323 to 457) named a Grimoire are those that teach a listed spell */
+            const itemNames = fileBytes('MENU/ITEMNAME.BIN');
+            const itemActions = fileBytes('MENU/MAINMENU.PRG').subarray(VS_MAINMENU_ITEM_ACTIONS_OFFSET);
+            const misc = Array.from({ length: 135 }, (_, i) => i);
+            const grimoires = misc.filter(i =>
+                decodeVsString(itemNames, (323 + i) * 24, 24).startsWith('Grimoire'),
+            );
+            expect(grimoires).toHaveLength(VS_SPELL_IDS.length);
+            expect(misc.filter(i => VS_SPELL_IDS.includes(itemActions[i] ?? 0))).toEqual(grimoires);
         },
     );
 });

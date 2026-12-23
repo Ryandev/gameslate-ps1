@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { GameStateSchema, packViewsFor } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
-import { consolePsx } from '../fake-psx.js';
+import { consolePsx, readsThatDontAbort } from '../fake-psx.js';
 import {
     FFT_ADDR_BATTLE_COMPANION_STATE,
     FFT_ADDR_BATTLE_DEPLOY_FINISHED,
@@ -15,6 +15,7 @@ import {
     FFT_ADDR_CD_DEST,
     FFT_ADDR_CD_STATE,
     FFT_ADDR_CURRENT_EVENT,
+    FFT_ADDR_ITEM_QUANTITIES,
     FFT_ADDR_OPEN_DEPTH,
     FFT_ADDR_OPEN_HANDLERS,
     FFT_ADDR_OVERLAY_COMPANION,
@@ -449,6 +450,26 @@ describe('Final Fantasy Tactics live PS1 RAM decoder', () => {
                 },
             };
             expect(decodeAll(failingMem), `blocked 0x${blockedAddr.toString(16)}`).toBeNull();
+        }
+    });
+
+    it('every read, failing alone, aborts the sample, in a battle and on the World Map', () => {
+        const psx = seedFftBattleConsole();
+        const modes = {
+            battle: () => undefined,
+            world: () => {
+                psx.writeU32(FFT_ADDR_OVERLAY_MAIN, FFT_OVERLAY_WLDCORE_MAGIC);
+                psx.writeU32(FFT_ADDR_OVERLAY_WORLD, FFT_OVERLAY_WORLD_MAGIC);
+            },
+        };
+        for (const [mode, enter] of Object.entries(modes)) {
+            enter();
+            expect(decodeAll(psx.memory), mode).not.toBeNull();
+            const { reads, survivors } = readsThatDontAbort(psx.memory, decodeAll);
+            expect(reads, mode).toEqual(
+                expect.arrayContaining([FFT_ADDR_PARTY_UNITS, FFT_ADDR_CURRENT_EVENT, FFT_ADDR_ITEM_QUANTITIES]),
+            );
+            expect(survivors.map(a => a.toString(16)), mode).toEqual([]);
         }
     });
 

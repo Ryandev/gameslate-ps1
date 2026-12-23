@@ -27,7 +27,8 @@ function madeUpExe(): Uint8Array {
     for (let id = 0; id < VS_ACTIONS.COUNT; id++) {
         const at = VS_EXE_ACTIONS_FILE_OFFSET + id * VS_ACTIONS.STRIDE + VS_ACTIONS.NAME;
         const digits = [...String(id)].map(Number);
-        exe.set([0x0a, ...digits, 0xe7], at);
+        /* a spell with levels names its first "1", after a space */
+        exe.set([0x0a, ...digits, ...(id === 110 ? [0x8f, 0x01] : []), 0xe7], at);
     }
     for (let i = 0; i < 40; i++) view.setUint16(VS_EXE_ARTS_POINTS_FILE_OFFSET + 2 * i, 100 + i, true);
     return exe;
@@ -129,12 +130,45 @@ describe("Vagrant Story's checklists (design rule 12)", () => {
             locationName: 'Shaman spells',
             where: 'Use its grimoire: in the chest in Room 28 (Catacombs).',
         });
+        /* the levels run from Explosion to the last of its kind: the spells either side have none,
+           and the level the disc puts in the name isn't shown */
+        const levelled = VS_SPELL_IDS.filter(id =>
+            rowOf('spells', `spell_${id}`).where?.includes('raises the spell a level'),
+        );
+        expect(levelled.sort((a, b) => a - b)).toEqual([106, 110, 114, 118, 122, 126, 130]);
+        expect(rowOf('spells', 'spell_110').name).toBe('A110');
         expect(rowOf('spells', 'spell_97').where).toBe(
             'Use its grimoire: sometimes dropped by a foe in Room 10 (Wine Cellar) or Room 11 (Wine Cellar).',
         );
         expect(rowOf('spells', 'spell_106').where).toBe(
             'Use its grimoire: in the chest in Room 28 (Catacombs); dropped by a foe in Room 11 (Wine Cellar). Each further copy raises the spell a level.',
         );
+    });
+
+    it('VS-06: a foe’s sure drop, or a spell with levels, also names the foes that may drop it; every sure place is named', () => {
+        const madeUp = madeUpInput();
+        const at = (spell: number, from: VsRoomItem['from']): VsRoomItem => ({ itemId: itemOf(spell), from });
+        const add: Record<number, VsRoomItem[]> = {
+            /* 97: a foe's sure drop beside its chances; 96: a chest beside them */
+            29: [at(97, 'foe')],
+            /* 106, a spell with levels: five sure places in all, and four chances */
+            31: [at(106, 'chest'), at(106, 'foe-sometimes')],
+            32: [at(106, 'chest'), at(106, 'foe-sometimes')],
+            33: [at(106, 'chest'), at(106, 'foe-sometimes')],
+            34: [at(106, 'foe-sometimes')],
+        };
+        const rows = vsChecklistsFile({
+            ...madeUp,
+            rooms: madeUp.rooms.map(r => ({ ...r, items: [...r.items, ...(add[r.mpdId] ?? [])] })),
+        })['spells'] ?? [];
+        const where = (id: string) => rows.find(r => r.id === id)?.where ?? '';
+        expect(where('spell_97')).toBe(
+            'Use its grimoire: dropped by a foe in Room 29 (Catacombs); sometimes dropped by a foe in Room 10 (Wine Cellar) or Room 11 (Wine Cellar).',
+        );
+        expect(where('spell_96')).not.toContain('sometimes');
+        for (const room of [28, 31, 32, 33, 11]) expect(where('spell_106')).toContain(`Room ${room} (`);
+        const chances = where('spell_106').split('sometimes dropped')[1] ?? '';
+        expect(chances.match(/Room \d+/g)).toEqual(['Room 31', 'Room 32', 'Room 33']);
     });
 
     it('VS-06: a spell is ticked by its own bit, and named once an area holding its grimoire is entered', () => {
@@ -156,9 +190,23 @@ describe("Vagrant Story's checklists (design rule 12)", () => {
         expect(first).toMatchObject({
             name: 'A184',
             locationName: 'Dagger',
-            where: 'Defeat 104 foes in all with a dagger, then learn it when the game offers.',
+            where: "Defeat 104 foes in all with a dagger (a kill by a spell doesn't count), then learn it when the game offers.",
         });
         expect(rowOf('breakArts', 'art_223').where).toContain('103 foes in all with your bare hands');
+        /* the ten types, each with its own first art and its own row of the disc's table */
+        const firsts = (lists.breakArts ?? []).filter((_, i) => i % 4 === 0);
+        expect(firsts.map(r => [r.id, r.locationName, /\d+/.exec(r.where ?? '')?.[0]])).toEqual([
+            ['art_220', 'Bare Hands', '100'],
+            ['art_184', 'Dagger', '104'],
+            ['art_188', 'Sword', '108'],
+            ['art_192', 'Great Sword', '112'],
+            ['art_196', 'Axe & Mace', '116'],
+            ['art_200', 'Great Axe', '120'],
+            ['art_204', 'Staff', '124'],
+            ['art_208', 'Heavy Mace', '128'],
+            ['art_212', 'Polearm', '132'],
+            ['art_216', 'Crossbow', '136'],
+        ]);
         const second = rowOf('breakArts', 'art_185');
         const learned = stateWith({ [VS_ACTIONS_SET]: [184] }, { artKills1: 104, artKills2: 0 });
         expect([collected(first, learned), collected(second, learned)]).toEqual(['met', 'unmet']);
@@ -173,6 +221,8 @@ describe("Vagrant Story's checklists (design rule 12)", () => {
         const picked = rowOf('abilities', 'ability_53');
         expect(given).toMatchObject({ locationName: 'Chain Abilities', where: 'The story gives it to you early on.' });
         expect(picked.locationName).toBe('Defense Abilities');
+        const fromStory = (lists.abilities ?? []).filter(r => r.where === given.where);
+        expect(fromStory.map(r => r.id)).toEqual([22, 23, 28, 40, 43, 46].map(id => `ability_${id}`));
         expect(picked.where).toMatch(/lets you pick a new one/);
         const early = stateWith({ [VS_ACTIONS_SET]: [22, 23, 28, 40, 43, 46] });
         expect([collected(given, early), collected(picked, early), named(picked, early)]).toEqual(['met', 'unmet', 'met']);
@@ -206,6 +256,16 @@ describe("Vagrant Story's checklists (design rule 12)", () => {
         expect(places.filter((p, i) => p !== places[i - 1])).toEqual(['wine-cellar', 'catacombs']);
     });
 
+    it('VS-09: lists only what is left, and leaves out the rooms of no area', () => {
+        expect(vsPack.catalogue.collectibles.find(c => c.counter === 'roomsVisited')?.rows).toBe('left');
+        const input = madeUpInput();
+        const nowhere = room(0, 0, {
+            doors: [door(11)],
+            items: [{ itemId: itemOf(97), from: 'chest' }],
+        });
+        expect(vsChecklistsFile({ ...input, rooms: [nowhere, ...input.rooms] })).toEqual(lists);
+    });
+
     it('throws on a disc whose tables are not the ones it knows', () => {
         const input = madeUpInput();
         const bad: ReadonlyArray<readonly [Partial<VsChecklistInput>, RegExp]> = [
@@ -222,7 +282,7 @@ describe("Vagrant Story's checklists (design rule 12)", () => {
 
     const romPath = process.env.VS_ROM;
     it.skipIf(!romPath)(
-        "from the retail disc: every row's name and place, and the game's own first grimoires where the story puts them",
+        "from the retail disc: every row's name, each list as long as the game's own",
         () => {
             const fd = fs.openSync(romPath ?? '', 'r');
             try {

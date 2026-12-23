@@ -24,8 +24,8 @@ Legend of Mana's and the Chronos': Ref read like the manuals that used to come w
 - **VS-05** The rest of the pack (mission titles, the pack's own Ref, chips) doesn't tell the
   manual's twists either.
 - **VS-06** Grimoire Spells opens the 50 spells the menus list for Ashley, by class, each with where
-  its grimoire is (the chest or foe and the room, from the player's disc: the sure places, or the
-  foes that may drop it when there is no sure one), ticked by the spell's own learned bit. A spell is
+  its grimoire is (the chest or foe and the room, from the player's disc: every sure
+  place, and up to three foes that may drop it unless a chest holds the one copy it takes), ticked by the spell's own learned bit. A spell is
   named once an area that holds its grimoire has been entered.
   (2026-12-23, design rule 12, the lead's brief)
 - **VS-07** Break Arts opens the 40 arts by weapon type, each with the foes to defeat with that
