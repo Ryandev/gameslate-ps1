@@ -84,7 +84,7 @@ panels:
 
 - **Not tracked:** standard shop consumables (`Aquasol`, `Rosesol`, `Omegasol`) and common store-bought weapons/armors are omitted from the Inventory slot grids (though every chest carrying them still renders its decoded item name on the room floorplan).
 - **Not tracked:** until a run backs them, every counter, the inventory, the field variables and most flags (the table under Verification). The decoder reads them (from `yaz0r/Noah` and the overlay disassembly, which are leads, not sources), but the state leaves them out, so the app shows them as not tracked rather than as 0 or missing.
-- **Not shown:** Deathblows Learned on Items open no checklist of what's left (design rule 12): the pack has no checklist for them yet (`plugin/live.test.ts` names them; the list only shrinks).
+- **Not shown:** Deathblows Learned on Items open no checklist of what's left (design rule 12): the learned bits are a lead no run has shown, so the count itself is untracked and a list would tick from a guess (`plugin/live.test.ts` names it; the list only shrinks). A decomp could settle it: Verification, "Untracked".
 - **Not shown:** Gears, key items, accessories and Gear parts have no picture: the asset code builds no Gear or item picture from the disc, so their slots and rows show the app's "?" frame rather than a pilot's portrait or a menu emblem standing in (one thing, one picture).
 - **Not shown:** 29 heroes', Gears' and items' Where lines (Emeralda, El-Andvari, Xenogears, 11 key items, 15 of the 16 accessories and Gear parts) are left out: they hedged between places ("A / B", "late-game") and no guide source in this repo says which.
 - **Not shown:** Xenogears triggers random turn-based encounters on Field walkmeshes and the World Map rather than spawning visible roaming enemy sprites on the field (`actors.enemies: none`).
@@ -120,6 +120,8 @@ panels:
 
 `plugin/xenogears/evidence.ts` lists these groups; `XG_TRACKED` turns one on once its evidence is recorded here, in the same change (`source.test.ts` checks this table lists every group still off). Until then the state leaves the group's fields out. The route: three snapshots whose screen shows the value, one of them a change, and a stride on two instances (`.claude/rules/memory-offsets.md`). Whether a BizHawk boot recipe with pokes counts as a PS1 run is with the maintainer; the runs below are named by what they must show, not by their type.
 
+Decomp search (2026-12-23): `brianblakely/xenogears-ex-machina` (MIT, commit `0bec0a5`) says every program image of both US discs rebuilds byte for byte. It hasn't been built here, so it is a lead until a recorded build matches the discs (`.claude/rules/memory-offsets.md`, "The decomp route"). It names the Deathblow screen's bits: the first 16-bit word of each character's 0x20-byte skill record, thirteen rows, the top bit first, as the decoder reads them. `ladysilverberg/xenogears-decomp` asks that LLMs not use its work: leave it alone.
+
 | Group | Fields left out | Why | What would lift it |
 |---|---|---|---|
 | `vitals` | `hp`, `maxHp`, `ep`, `maxEp`, `level`, `atk`, `def`, `agi`, `eth`, `ethDef`; companion names and HP on the map | Only two screens show them (`026750`, `026850`), and only Fei's record, so the `0xA4` character stride rests on one instance | A third menu screen with a change (an HP loss or a level up), and a second character's Status screen (Elly, or Citan after he joins) |
@@ -130,7 +132,7 @@ panels:
 | `gears` | `gearsUnlocked`, Gears in the inventory, `gearHp`, `gearMaxHp`, `gearFuel`, `gearMaxFuel`, `onGear` | Never on screen (the run's one Gear battle is scripted, no Gear status read) | A Gear battle and the Gear status menu, Fuel shown changing, and a second Gear for the `0xA4` Gear stride |
 | `keyItems` | `keyItemsHeld`, key items in the inventory, `hasAllBadges`, `hasSteppingStones`, `hasThreeBooks` | The Items submenu was never opened | The Items submenu before and after a key item is picked up |
 | `rareEquip` | `rareEquipHeld`, accessories and Gear parts in the inventory | Never on screen | The Accessories and Gear Parts menus, one changing |
-| `deathblows` | `deathblowsLearned` | Never on screen | The Deathblow list before and after one is learned |
+| `deathblows` | `deathblowsLearned` | Never on screen | The Deathblow list before and after one is learned; or a recorded build of the decomp above, with the roster bits (`party`) from it too |
 | `fieldVars` | `flagSets.fieldVars` (chest and event flags; chest pins stop hiding themselves) | Never tied to a screen | Three chests opened on screen (Mountain Path's two Aquasols and the Bird Egg), each byte watched as its chest opens |
 | `worldMap` | the World Map position and heading, `onYggdrasil`, `yggdrasilFlying`, the saved-slot location | Never visited; the heading is the saved slot's, not live | A walk on the Ignas World Map with X, Z and heading all updating live against the radar, then the Gear and Yggdrasil modes |
 | `arena` | `inBattlingArena` | The Battling arena overlay was never loaded | Three Battling arena snapshots |
