@@ -8,39 +8,55 @@
  */
 
 export const XG_EVIDENCE_GROUPS = [
-    /* Leader HP/EP/level/attributes and companion HP labels: two menu screens, one character */
+    /* Leader HP/EP/level and companion HP labels */
     'vitals',
-    /* Gold: two menu screens */
+    /* Attack to Ether Defense: the record holds them before the equipment the Status screen adds */
+    'attributes',
+    /* Gold */
     'gold',
-    /* Play time: two menu screens */
+    /* Play time */
     'playtime',
-    /* Scenario progress and chapter: never on screen */
+    /* Scenario progress and chapter */
     'story',
-    /* Roster bits, active party, party-member actor ids: never changed on screen */
+    /* Roster bits, active party, party-member actor ids */
     'party',
-    /* Gear hangar frame mask, mounted flags, Gear HP and fuel: never on screen */
+    /* Gear hangar frame mask, mounted flags, Gear HP and fuel */
     'gears',
-    /* Key items in the bag: never on screen */
+    /* Key items in the bag */
     'keyItems',
-    /* Signature accessories and Gear parts: never on screen */
+    /* Signature accessories and Gear parts, worn and in the bag */
     'rareEquip',
-    /* Deathblow masks: never on screen */
+    /* Deathblow masks */
     'deathblows',
-    /* Field variables (chest and event flags): never on screen */
+    /* Field variables (chest and event flags): no run has opened a chest */
     'fieldVars',
-    /* World Map radar position, heading, Gear mode, saved-slot location: never visited */
+    /* World Map radar position, heading, saved-slot location, on foot and in a Gear */
     'worldMap',
+    /* The World Map's Yggdrasil modes: never boarded */
+    'yggdrasil',
     /* Battling arena overlay: never visited */
     'arena',
     /* Battle party-wipe byte: never seen */
     'partyWipe',
-    /* Disc number word: Disc 2 never booted */
+    /* Disc number word */
     'disc',
 ] as const;
 
 export type XgEvidenceGroup = (typeof XG_EVIDENCE_GROUPS)[number];
 
-export const XG_TRACKED: ReadonlySet<XgEvidenceGroup> = new Set<XgEvidenceGroup>([]);
+export const XG_TRACKED: ReadonlySet<XgEvidenceGroup> = new Set<XgEvidenceGroup>([
+    'vitals',
+    'gold',
+    'playtime',
+    'story',
+    'party',
+    'gears',
+    'keyItems',
+    'rareEquip',
+    'deathblows',
+    'worldMap',
+    'disc',
+]);
 
 /** Every group on: for decoder tests, and for the evidence runs that will lift them. */
 export const XG_ALL_GROUPS: ReadonlySet<XgEvidenceGroup> = new Set(XG_EVIDENCE_GROUPS);

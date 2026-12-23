@@ -34,7 +34,8 @@ import {
  *   `90°`, `1024` = South `180°`, `2048` = West `270°`, verified across Field 14 walkmesh movement)
  *   maps via `xgFieldRotationToHeadingDeg` to clockwise degrees from North (`headingSign = 1`,
  *   `headingOffsetDeg = 0`).
- * - World Map (`Dir 0x24`) uses `[wx, 0, -wz]` (`wx, wz in 0..32767`, `+X` East, `-wz` North).
+ * - World Map (`Dir 0x24`) uses `[wx, 0, -wz]` (`wx, wz in 0..32767`, `+X` East, `-wz` North); its
+ *   yaw already runs clockwise from North (`0` = North, `1024` = East), on foot and in a Gear.
  */
 
 export const XG_HEADING_SIGN: 1 | -1 = 1;
@@ -70,8 +71,7 @@ export function xgFieldRotationToHeadingDeg(rot4096: number): number {
 }
 
 export function xgWorldmapYawToHeadingDeg(yaw4096: number): number {
-    const r = yaw4096 & 0x0fff;
-    return (((1024 - r) * 360) / 4096 + 360) % 360;
+    return ((yaw4096 & 0x0fff) * 360) / 4096;
 }
 
 export function xgWorldmapToWorld(wx: number, wz: number): Vec3 {

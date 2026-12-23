@@ -3,7 +3,7 @@
  * Chapters, and 8 endgame side quests for Chrono Trigger (`SLUS-01363`).
  *
  * All item IDs (`0x01..0xE3`), roster bitmasks (`0x800209AF`), storyline thresholds (`0x80010000`),
- * chapter indices (`0x80010061`), and endgame quest bits (`0x8001003A..0x800101ED`) match the
+ * chapters' first steps, and endgame quest bits (`0x8001003A..0x800101ED`) match the
  * retail US PlayStation binary (`GAME1/K_NEW3.BIN`, `GAME2/MC_WRITE.BIN`, `ROM.BIN`).
  */
 
@@ -36,7 +36,8 @@ export interface CtKeyItemSpec extends EntryFactSpec {
 
 export interface CtChapterSpec {
     readonly id: string;
-    readonly chapterIndex: number; // 0..25 at 0x80010061
+    readonly chapterIndex: number; // 0..25
+    readonly startStoryline: number; // the storyline step (`0x80010000`) it starts at
     readonly fallbackTitle: string;
     readonly section: 'act1_time_gates' | 'act2_magus_war' | 'act3_zeal_antiquity' | 'act4_endgame';
     readonly locationId: string;
@@ -440,38 +441,48 @@ export const CT_ELEMENTAL_ROCKS: readonly CtKeyItemSpec[] = [
 ];
 
 /**
- * 26 save-file chapters (`0x80010061` = `0..25`). Generic milestone summaries live here while the
- * exact on-disc chapter titles are extracted locally from `GAME2/MC_WRITE.BIN` via the `chapters`
+ * The 26 chapters a save file is titled with. The game keeps no chapter number: its save writer
+ * (`GAME2/MC_WRITE.BIN`) takes the last chapter whose storyline step has been reached, from a
+ * table of the steps below (`addresses.test.ts` checks them against the disc). Generic milestone
+ * summaries live here; the titles are extracted locally from the same file via the `chapters`
  * `labels` asset (`data-licensing.md`).
  */
 export const CT_MAIN_CHAPTERS: readonly CtChapterSpec[] = [
-    { id: 'chapter_00', chapterIndex: 0, fallbackTitle: 'Chapter 1', section: 'act1_time_gates', locationId: 'leene-square' },
-    { id: 'chapter_01', chapterIndex: 1, fallbackTitle: 'Chapter 2', section: 'act1_time_gates', locationId: 'guardia-castle-600' },
-    { id: 'chapter_02', chapterIndex: 2, fallbackTitle: 'Chapter 3', section: 'act1_time_gates', locationId: 'cathedral' },
-    { id: 'chapter_03', chapterIndex: 3, fallbackTitle: 'Chapter 4', section: 'act1_time_gates', locationId: 'truce-canyon' },
-    { id: 'chapter_04', chapterIndex: 4, fallbackTitle: 'Chapter 5', section: 'act1_time_gates', locationId: 'guardia-castle-1000' },
-    { id: 'chapter_05', chapterIndex: 5, fallbackTitle: 'Chapter 6', section: 'act1_time_gates', locationId: 'arris-dome' },
-    { id: 'chapter_06', chapterIndex: 6, fallbackTitle: 'Chapter 7', section: 'act1_time_gates', locationId: 'factory-ruins' },
-    { id: 'chapter_07', chapterIndex: 7, fallbackTitle: 'Chapter 8', section: 'act1_time_gates', locationId: 'end-of-time' },
-    { id: 'chapter_08', chapterIndex: 8, fallbackTitle: 'Chapter 9', section: 'act2_magus_war', locationId: 'heckran-cave' },
-    { id: 'chapter_09', chapterIndex: 9, fallbackTitle: 'Chapter 10', section: 'act2_magus_war', locationId: 'zenan-dorino-600' },
-    { id: 'chapter_10', chapterIndex: 10, fallbackTitle: 'Chapter 11', section: 'act2_magus_war', locationId: 'denadoro-mts' },
-    { id: 'chapter_11', chapterIndex: 11, fallbackTitle: 'Chapter 12', section: 'act2_magus_war', locationId: 'ioka-prehistory' },
-    { id: 'chapter_12', chapterIndex: 12, fallbackTitle: 'Chapter 13', section: 'act2_magus_war', locationId: 'reptite-lair' },
-    { id: 'chapter_13', chapterIndex: 13, fallbackTitle: 'Chapter 14', section: 'act2_magus_war', locationId: 'cursed-woods' },
-    { id: 'chapter_14', chapterIndex: 14, fallbackTitle: 'Chapter 15', section: 'act2_magus_war', locationId: 'magus-castle' },
-    { id: 'chapter_15', chapterIndex: 15, fallbackTitle: 'Chapter 16', section: 'act2_magus_war', locationId: 'ioka-prehistory' },
-    { id: 'chapter_16', chapterIndex: 16, fallbackTitle: 'Chapter 17', section: 'act2_magus_war', locationId: 'tyrano-lair' },
-    { id: 'chapter_17', chapterIndex: 17, fallbackTitle: 'Chapter 18', section: 'act3_zeal_antiquity', locationId: 'zeal-palace' },
-    { id: 'chapter_18', chapterIndex: 18, fallbackTitle: 'Chapter 19', section: 'act3_zeal_antiquity', locationId: 'keepers-dome-death-peak' },
-    { id: 'chapter_19', chapterIndex: 19, fallbackTitle: 'Chapter 20', section: 'act3_zeal_antiquity', locationId: 'mountain-of-woe' },
-    { id: 'chapter_20', chapterIndex: 20, fallbackTitle: 'Chapter 21', section: 'act3_zeal_antiquity', locationId: 'zeal-palace' },
-    { id: 'chapter_21', chapterIndex: 21, fallbackTitle: 'Chapter 22', section: 'act3_zeal_antiquity', locationId: 'ocean-palace' },
-    { id: 'chapter_22', chapterIndex: 22, fallbackTitle: 'Chapter 23', section: 'act3_zeal_antiquity', locationId: 'blackbird' },
-    { id: 'chapter_23', chapterIndex: 23, fallbackTitle: 'Chapter 24', section: 'act4_endgame', locationId: 'keepers-dome-death-peak' },
-    { id: 'chapter_24', chapterIndex: 24, fallbackTitle: 'Chapter 25', section: 'act4_endgame', locationId: 'end-of-time' },
-    { id: 'chapter_25', chapterIndex: 25, fallbackTitle: 'Chapter 26', section: 'act4_endgame', locationId: 'lavos' },
+    { id: 'chapter_00', chapterIndex: 0, startStoryline: 0x00, fallbackTitle: 'Chapter 1', section: 'act1_time_gates', locationId: 'leene-square' },
+    { id: 'chapter_01', chapterIndex: 1, startStoryline: 0x0c, fallbackTitle: 'Chapter 2', section: 'act1_time_gates', locationId: 'guardia-castle-600' },
+    { id: 'chapter_02', chapterIndex: 2, startStoryline: 0x10, fallbackTitle: 'Chapter 3', section: 'act1_time_gates', locationId: 'cathedral' },
+    { id: 'chapter_03', chapterIndex: 3, startStoryline: 0x27, fallbackTitle: 'Chapter 4', section: 'act1_time_gates', locationId: 'truce-canyon' },
+    { id: 'chapter_04', chapterIndex: 4, startStoryline: 0x2d, fallbackTitle: 'Chapter 5', section: 'act1_time_gates', locationId: 'guardia-castle-1000' },
+    { id: 'chapter_05', chapterIndex: 5, startStoryline: 0x33, fallbackTitle: 'Chapter 6', section: 'act1_time_gates', locationId: 'arris-dome' },
+    { id: 'chapter_06', chapterIndex: 6, startStoryline: 0x3c, fallbackTitle: 'Chapter 7', section: 'act1_time_gates', locationId: 'factory-ruins' },
+    { id: 'chapter_07', chapterIndex: 7, startStoryline: 0x49, fallbackTitle: 'Chapter 8', section: 'act1_time_gates', locationId: 'end-of-time' },
+    { id: 'chapter_08', chapterIndex: 8, startStoryline: 0x4e, fallbackTitle: 'Chapter 9', section: 'act2_magus_war', locationId: 'heckran-cave' },
+    { id: 'chapter_09', chapterIndex: 9, startStoryline: 0x54, fallbackTitle: 'Chapter 10', section: 'act2_magus_war', locationId: 'zenan-dorino-600' },
+    { id: 'chapter_10', chapterIndex: 10, startStoryline: 0x5d, fallbackTitle: 'Chapter 11', section: 'act2_magus_war', locationId: 'denadoro-mts' },
+    { id: 'chapter_11', chapterIndex: 11, startStoryline: 0x6c, fallbackTitle: 'Chapter 12', section: 'act2_magus_war', locationId: 'ioka-prehistory' },
+    { id: 'chapter_12', chapterIndex: 12, startStoryline: 0x78, fallbackTitle: 'Chapter 13', section: 'act2_magus_war', locationId: 'reptite-lair' },
+    { id: 'chapter_13', chapterIndex: 13, startStoryline: 0x7e, fallbackTitle: 'Chapter 14', section: 'act2_magus_war', locationId: 'cursed-woods' },
+    { id: 'chapter_14', chapterIndex: 14, startStoryline: 0x88, fallbackTitle: 'Chapter 15', section: 'act2_magus_war', locationId: 'magus-castle' },
+    { id: 'chapter_15', chapterIndex: 15, startStoryline: 0x8d, fallbackTitle: 'Chapter 16', section: 'act2_magus_war', locationId: 'ioka-prehistory' },
+    { id: 'chapter_16', chapterIndex: 16, startStoryline: 0x93, fallbackTitle: 'Chapter 17', section: 'act2_magus_war', locationId: 'tyrano-lair' },
+    { id: 'chapter_17', chapterIndex: 17, startStoryline: 0x9f, fallbackTitle: 'Chapter 18', section: 'act3_zeal_antiquity', locationId: 'zeal-palace' },
+    { id: 'chapter_18', chapterIndex: 18, startStoryline: 0xab, fallbackTitle: 'Chapter 19', section: 'act3_zeal_antiquity', locationId: 'keepers-dome-death-peak' },
+    { id: 'chapter_19', chapterIndex: 19, startStoryline: 0xb1, fallbackTitle: 'Chapter 20', section: 'act3_zeal_antiquity', locationId: 'mountain-of-woe' },
+    { id: 'chapter_20', chapterIndex: 20, startStoryline: 0xba, fallbackTitle: 'Chapter 21', section: 'act3_zeal_antiquity', locationId: 'zeal-palace' },
+    { id: 'chapter_21', chapterIndex: 21, startStoryline: 0xbd, fallbackTitle: 'Chapter 22', section: 'act3_zeal_antiquity', locationId: 'ocean-palace' },
+    { id: 'chapter_22', chapterIndex: 22, startStoryline: 0xcf, fallbackTitle: 'Chapter 23', section: 'act3_zeal_antiquity', locationId: 'blackbird' },
+    { id: 'chapter_23', chapterIndex: 23, startStoryline: 0xd3, fallbackTitle: 'Chapter 24', section: 'act4_endgame', locationId: 'keepers-dome-death-peak' },
+    { id: 'chapter_24', chapterIndex: 24, startStoryline: 0xd5, fallbackTitle: 'Chapter 25', section: 'act4_endgame', locationId: 'end-of-time' },
+    { id: 'chapter_25', chapterIndex: 25, startStoryline: 0xd6, fallbackTitle: 'Chapter 26', section: 'act4_endgame', locationId: 'lavos' },
 ];
+
+/** The chapter a save made at this storyline step is titled with, as the save writer picks it. */
+export function ctChapterForStoryline(storyline: number): number {
+    return CT_MAIN_CHAPTERS.reduce(
+        (chapter, c) => (storyline >= c.startStoryline ? c.chapterIndex : chapter),
+        0,
+    );
+}
 
 export const CT_ENDGAME_QUESTS: readonly CtSideQuestSpec[] = [
     {

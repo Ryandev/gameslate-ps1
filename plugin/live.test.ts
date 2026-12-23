@@ -83,8 +83,7 @@ const stillClock = (): number => 0;
  */
 const COUNTS_OPENING_NOTHING: Readonly<Record<string, readonly string[]>> = {
     'legend-of-mana': ['landsPlaced', 'eventsCompleted', 'cactusDiaries', 'abilitiesLearned'],
-    'chrono-trigger': ['techsLearned', 'chestsOpened', 'endgameQuestsDone'],
-    xenogears: ['deathblowsLearned'],
+    'chrono-trigger': ['endgameQuestsDone'],
 };
 
 /** The counter id a `progressCountProblems` line names; throws on a line it can't read. */
@@ -251,8 +250,9 @@ it('builds live & asset bundles, preserves license headers, and decodes all PS1 
         const ctState = ct?.createSession(ctPsx.memory)?.poll();
         expect(ctState?.locationId).toBe('leene-square');
         expect(ctState?.phase).toBe('in_stage');
-        /* The bundle ships vitals and gold untracked until their runs (chrono-trigger/evidence.ts) */
-        expect(ctState?.counters).toEqual({});
+        /* The bundle ships the values its shared-save runs back (chrono-trigger/evidence.ts) */
+        expect(ctState?.counters).toMatchObject({ hp: 70, maxHp: 70, level: 1, gold: 400 });
+        expect(ctState?.inventory).toContain('char_crono');
 
         /* 7. Xenogears inside QuickJS */
         const xgPsx = consolePsx(XG_US_CD1_BUILD);
@@ -280,8 +280,10 @@ it('builds live & asset bundles, preserves license headers, and decodes all PS1 
         const xgState = xg?.createSession(xgPsx.memory)?.poll();
         expect(xgState?.locationId).toBe('lahan-village');
         expect(xgState?.phase).toBe('in_stage');
-        /* The bundle ships vitals and gold untracked until their runs (xenogears/evidence.ts) */
-        expect(xgState?.counters).toEqual({});
+        /* The bundle ships the values its shared-save runs back (xenogears/evidence.ts) */
+        expect(xgState?.counters).toMatchObject({ hp: 50, maxHp: 50, ep: 10, level: 1, gold: 100, disc: 1 });
+        expect(xgState?.counters?.atk).toBeUndefined();
+        expect(xgState?.inventory).toContain('char_fei');
 
         for (const pack of plugin.live.packs) {
             expect(checkCatalogue(pack.catalogue), pack.id).toEqual([]);

@@ -71,14 +71,13 @@ export const CT_RAM = {
     overlayId: 0x8009fc00, // u32 LE: 0x04..0x10 active overlay ID
 
     /* Segment 1: SNES $7F:0000..$7F:FFFF -> 0x80010000..0x8001FFFF */
-    storyline: 0x80010000, // u8 monotonic main storyline progression (0x00..0xFF; >=0xD2 endgame side quests open)
+    storyline: 0x80010000, // u8 monotonic main storyline progression (0x00..0xFF; >=0xD3 endgame side quests open)
     chestFlagsBase: 0x80010001, // u8[32] (256 bits) for all 249 treasure chests (LSB-first)
     chestFlagsBytes: 32,
-    chestCount: 249, // chests in GAME1/K_NEW3.BIN (addresses.test.ts counts them on the disc)
+    chestCount: 249, // bits, the first map 0's placeholder: the chests in GAME1/K_NEW3.BIN (addresses.test.ts counts them on the disc)
     questSunStoneAddr: 0x8001003a, // bit 6 (0x40): Sun Stone charged in Sun Keep 2300 A.D.
     questGenoDomeAddr: 0x8001003b, // bit 4 (0x10): Mother Brain defeated in Geno Dome
     silverPoints: 0x8001005f, // u8 (0..200) Millennial Fair Silver Points
-    chapterIndex: 0x80010061, // u8 (0..25) current save-file chapter title index
     questNorthernRuinsAddr: 0x8001009e, // bit 1 (0x02): Cyrus's Ghost / Masamune II awakened
     questOzziesFortAddr: 0x800100a1, // bit 7 (0x80): Ozzie's Fort cleared
     questRainbowShellAddr: 0x800100a3, // bit 4 (0x10): Rainbow Shell & King's Trial completed
@@ -96,11 +95,11 @@ export const CT_RAM = {
     charCount: 7,
 
     singleTechCountBase: 0x80020830, // u8[7] count (0..8)
-    singleTechMaskBase: 0x80020837, // u8[7] bitmasks (bit 0..7)
-    doubleTechMaskBase: 0x8002083e, // u8[20] Double Tech bitmasks
-    doubleTechBytes: 20,
-    tripleTechMaskBase: 0x80020852, // u8[12] Triple Tech bitmasks (incl. 5 Rock techs)
-    tripleTechBytes: 12,
+    singleTechMaskBase: 0x80020837, // u8[7], a character each: the first Tech in the top bit
+    doubleTechMaskBase: 0x8002083e, // u8[15], a pair each: its three Dual Techs in the top three bits
+    doubleTechBytes: 15,
+    tripleTechMaskBase: 0x8002084d, // u8[15], a trio each: its one Triple Tech in the top bit
+    tripleTechBytes: 15,
 
     partySlot1: 0x80020980, // u8 (0..6, or >=7 / 0x80 = empty)
     partySlot2: 0x80020981, // u8
@@ -117,34 +116,59 @@ export const CT_RAM = {
     spawnTileX: 0x8002e102, // u8 saved/transition tile X
     spawnTileY: 0x8002e103, // u8 saved/transition tile Y
     spawnFacing: 0x8002e104, // u8 (& 3): 0=Up, 1=Down, 2=Left, 3=Right
-    leadPcSlotOffset: 0x8002e16d, // u8 byte_off = slot * 2 (0x00..0x7E)
-    pc2SlotOffset: 0x8002e16f, // u8
-    pc3SlotOffset: 0x8002e171, // u8
+    leadPcSlotOffset: 0x8002e197, // u8 byte_off = slot * 2 (0x00..0x7E; 0x80 = none)
+    pc2SlotOffset: 0x8002e199, // u8
+    pc3SlotOffset: 0x8002e19b, // u8
 
-    epochFlags: 0x8002e27e, // u16 LE (0x0002 = Wings of Time flight unlocked)
+    epochFlags: 0x8002e27e, // u16 LE (0x0002 = the party is aboard the Epoch)
     overworldPixelX: 0x8002e283, // u16 LE (0..1535 px)
     overworldPixelY: 0x8002e285, // u16 LE (0..1023 px)
-    epochMapId: 0x8002e298, // u16 LE (& 0x01FF) parked Era Overworld mapId
-    epochPixelX: 0x8002e29a, // u16 LE
-    epochPixelY: 0x8002e29c, // u16 LE
-    epochStatus: 0x8002e29e, // u8 (0x80 = Epoch obtained/active)
+    epochPixelX: 0x8002e290, // u16 LE
+    epochPixelY: 0x8002e292, // u16 LE
+    epochStatus: 0x8002e294, // u8 (0x80 = the party has the Epoch); the Dactyls' record follows at 0x8002e29a
+    epochMapId: 0x8002e29f, // u16 LE (& 0x01FF) the map the Epoch is on, the End of Time's included
 
     mode7SubMode: 0x8002e384, // u8 (& 0x0F): 2=Pendulum Title, 7=Party Wipe GameOver, 8=1999 GameOver
 
     playTimeFrames: 0x8002e400, // u8 binary (0..59)
     playTimeSecs: 0x8002e401, // u8 binary (0..59)
-    playTimeMins: 0x8002e402, // u8 binary (0..59)
-    playTimeHours: 0x8002e403, // u16 LE binary (0..999)
+    /* one decimal digit a byte, ones first, as the save writer (GAME2/MC_WRITE.BIN) reads them */
+    playTimeMinOnes: 0x8002e402,
+    playTimeMinTens: 0x8002e403,
+    playTimeHourOnes: 0x8002e404,
+    playTimeHourTens: 0x8002e405,
+
+    /* Overworld objects (`KAZ.BIN`), 14 records; the leader's is the one its handler id names */
+    overworldObjectsBase: 0x8002ec70,
+    overworldObjectBytes: 0x40,
+    overworldObjectCount: 14,
 
     /* 64-slot Field Entity SoA (`KOK.BIN`, stride = 2 bytes, off = slot * 2 in 0x00..0x7E; the
        X and Y arrays are 0x80 bytes apart) */
     fieldEntitySlots: 64,
     fieldEntityActiveBase: 0x8002f000, // u8 (bit 0 / != 0 when active)
+    fieldEntityKindBase: 0x8002f100, // u8 CT_FIELD_KIND (0x80 = none); the byte after it is the character or foe
     fieldEntityTypeBase: 0x8002f200, // u8 entity priority / type
     fieldEntityColClassBase: 0x8002f500, // u8 collision / monster interaction class
     fieldEntityFacingBase: 0x8002f600, // u8 (& 3): 0=Up, 1=Down, 2=Left, 3=Right
     fieldEntityX88Base: 0x8002f800, // u16 LE 8.8 fixed-point tiles (pixelX = u16 >>> 4)
     fieldEntityY88Base: 0x8002f880, // u16 LE 8.8 fixed-point tiles (pixelY = u16 >>> 4)
+} as const;
+
+/** An Overworld object (`KAZ.BIN`): what drives it and which way it faces. */
+export const CT_OVERWORLD_OBJECT = {
+    handler: 0x00, // u16 LE
+    facing: 0x28, // u8 (& 3), as on the field
+    LEADER_HANDLER: 0x3404,
+    EPOCH_HANDLER: 0x42dd,
+} as const;
+
+/** What a field object is (`fieldEntityKindBase`): 0 to 2 are the party, in its order. */
+export const CT_FIELD_KIND = {
+    PARTY_LAST: 2,
+    RESERVE: 3, // a character of yours who isn't in the party, standing about
+    PERSON: 4, // townspeople, and things drawn as objects (a save point)
+    FOE: 5,
 } as const;
 
 export const CT_CHAR_OFF = {
@@ -216,6 +240,8 @@ export const CT_DISC_OFFSETS = {
     mcWriteLoadVa: 0x8009fc00,
     mcWriteChapterPtrsOff: 0x0d85c, // 26 * u32 VAs -> 0x80 0xFF-terminated Encoding C strings
     mcWriteChapterCount: 26,
+    mcWriteChapterStepsOff: 0x104, // 26 * 33 B (byte 0 = the storyline step the chapter starts at)
+    mcWriteChapterStepBytes: 33,
 
     /* DATA/SUBMAP.DAT (22,319,104 B = 496 * 0xB000 B) */
     submapPackageBytes: 0x0b000,

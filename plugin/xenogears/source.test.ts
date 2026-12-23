@@ -11,6 +11,7 @@ import {
     XG_TITLE_FIELD_ID,
     XG_US_CD1_BUILD,
 } from './addresses.js';
+import { XG_DEATHBLOWS_SET } from './checklists.js';
 import { xenogearsPack } from './pack.js';
 import { XG_LOCATION_BY_ID, XG_MENUS_ID, XG_WORLD_MAP_ID } from './places.js';
 import { XG_ALL_GROUPS, XG_EVIDENCE_GROUPS, XG_TRACKED } from './evidence.js';
@@ -197,11 +198,11 @@ describe('xenogears PS1 live RAM source and pack views', () => {
         psx.writeU32(XG_RAM.worldmapGearMode, 7);
         psx.writeU32(XG_RAM.worldmapRadarVx, 29800 << 12);
         psx.writeU32(XG_RAM.worldmapRadarVz, 10600 << 12);
-        psx.write(XG_RAM.worldmapSavedPos + 4, 2, 1024); // North (0 deg)
+        psx.write(XG_RAM.worldmapSavedPos + 4, 2, 1024); // East
         expect(poll().state).toMatchObject({
             phase: 'in_stage',
             locationId: XG_WORLD_MAP_ID,
-            position: { x: 29800, y: 0, z: -10600, headingDeg: 0 },
+            position: { x: 29800, y: 0, z: -10600, headingDeg: 90 },
             flags: {
                 onWorldMap: true,
                 onYggdrasil: true,
@@ -240,46 +241,36 @@ describe('xenogears PS1 live RAM source and pack views', () => {
         expect(title?.inventory).toBeUndefined();
     });
 
-    it('ships every value without its route evidence untracked: left out, never false or 0', () => {
-        expect([...XG_TRACKED]).toEqual([]);
+    it('ships what the runs back, and leaves the rest out: never false or 0', () => {
         const psx = seedXgFieldConsole();
-        const state = xenogearsSource.createSession(psx.memory)?.poll() ?? null;
-        if (!state) throw new Error('expected state');
+        const poll = () => {
+            const state = xenogearsSource.createSession(psx.memory)?.poll() ?? null;
+            if (!state) throw new Error('expected state');
+            return state;
+        };
+        const state = poll();
         expect(GameStateSchema.safeParse(state).success).toBe(true);
+        expect(Object.keys(state.counters ?? {}).sort()).toEqual([
+            'chapter', 'deathblowsLearned', 'disc', 'ep', 'gearFuel', 'gearHp', 'gearMaxFuel',
+            'gearMaxHp', 'gearsUnlocked', 'gold', 'heroesRecruited', 'hp', 'keyItemsHeld', 'level',
+            'maxEp', 'maxHp', 'playtimeMs', 'rareEquipHeld', 'storyProgress',
+        ]);
+        expect(state.inventory).toEqual(decodeAll(psx.memory)?.inventory);
+        expect(state.npcs?.map(n => n.label)).toEqual(['Citan (HP 580/580)', 'NPC #4']);
 
-        /* What the attract run backs: phase, location, the player's field position, NPC dots */
-        expect(state).toMatchObject({
-            phase: 'in_stage',
-            locationId: 'shevat',
-            position: { x: 240, z: -380, headingDeg: 90, roomId: 423 },
-            flags: { onWorldMap: false, inBattle: false },
-        });
-        expect(state.npcs?.map(n => n.label)).toEqual(['NPC #2', 'NPC #4']);
-
-        /* Everything else is unknown */
-        expect(state.counters).toEqual({});
-        expect(state.inventory).toBeUndefined();
-        expect(state.flagSets).toBeUndefined();
-        for (const flag of ['gameOver', 'onGear', 'citanSwordUnlocked', 'hasAllBadges']) {
+        /* No run has seen these */
+        expect(Object.keys(state.flagSets ?? {})).toEqual([XG_DEATHBLOWS_SET]);
+        expect(evaluate({ bit: { set: 'fieldVars', index: 448, mask: 4 } }, state)).toBe('unknown');
+        for (const flag of ['gameOver', 'onYggdrasil', 'yggdrasilFlying', 'inBattlingArena']) {
             expect(state.flags[flag], flag).toBeUndefined();
         }
-        expect(evaluate({ has: 'char_fei' }, state)).toBe('unknown');
-        expect(evaluate({ bit: { set: 'fieldVars', index: 448, mask: 4 } }, state)).toBe(
-            'unknown',
-        );
-        expect(evaluate({ counter: 'chapter', gte: 1 }, state)).toBe('unknown');
 
         /* A party wipe isn't read either: the battle stays a battle */
         psx.writeU32(XG_RAM.activeOverlay, XG_OVERLAY.battle);
         psx.write(XG_RAM.battlePartyWipeFlag, 1, 0x81);
-        const battle = xenogearsSource.createSession(psx.memory)?.poll() ?? null;
-        expect(battle?.phase).toBe('in_stage');
-        expect(battle?.flags['gameOver']).toBeUndefined();
-
-        /* On the World Map the heading is the saved slot's, so no position ships there */
-        psx.writeU32(XG_RAM.activeOverlay, XG_OVERLAY.worldmap);
-        const world = xenogearsSource.createSession(psx.memory)?.poll() ?? null;
-        expect(world).toMatchObject({ locationId: XG_WORLD_MAP_ID, position: null });
+        const battle = poll();
+        expect(battle.phase).toBe('in_stage');
+        expect(battle.flags['gameOver']).toBeUndefined();
     });
 
     it('turns on one group at a time: only its counters, and no inventory until all its parts are', () => {
@@ -290,6 +281,7 @@ describe('xenogears PS1 live RAM source and pack views', () => {
            on the active party, so alone they add nothing. */
         const alone: Record<string, readonly string[]> = {
             vitals: [],
+            attributes: [],
             gold: ['gold'],
             playtime: ['playtimeMs'],
             story: ['chapter', 'storyProgress'],
@@ -300,6 +292,7 @@ describe('xenogears PS1 live RAM source and pack views', () => {
             deathblows: [],
             fieldVars: [],
             worldMap: [],
+            yggdrasil: [],
             arena: [],
             partyWipe: [],
             disc: ['disc'],
@@ -315,20 +308,50 @@ describe('xenogears PS1 live RAM source and pack views', () => {
         expect(bag?.inventory).toContain('char_fei');
     });
 
-    it('leaves the World Map and the stale field out when only the saved slot says World Map', () => {
+    it('XG-07: reads a field number under the marks a loaded save carries above it', () => {
         const psx = seedXgFieldConsole();
-        /* A battle over the World Map: the field number still names the last field */
-        psx.writeU32(XG_RAM.activeOverlay, XG_OVERLAY.battle);
-        psx.write(XG_RAM.isWorldMapLoaded, 1, 1);
-        psx.write(XG_RAM.savedFieldId, 2, 0);
-        const shipped = xenogearsSource.createSession(psx.memory)?.poll() ?? null;
-        if (!shipped) throw new Error('expected a state');
-        expect(shipped.locationId).toBe('menus');
-        expect(shipped.flags['onWorldMap']).toBeUndefined();
+        psx.writeU32(XG_RAM.fieldMapNumber, 0xc000 | 423);
         expect(decodeAll(psx.memory)).toMatchObject({
-            locationId: XG_WORLD_MAP_ID,
-            flags: { onWorldMap: true },
+            locationId: 'shevat',
+            position: { roomId: 423 },
         });
+    });
+
+    it('XG-07: stays on the World Map in a battle there, at the spot it began', () => {
+        const psx = seedXgFieldConsole();
+        /* As the runs have it: the title's field number is still held, the World Map's own
+           flag is off, and the saved slot's field is 0 under its mark */
+        psx.writeU32(XG_RAM.activeOverlay, XG_OVERLAY.battle);
+        psx.writeU32(XG_RAM.fieldMapNumber, XG_TITLE_FIELD_ID);
+        psx.write(XG_RAM.isWorldMapLoaded, 1, 0);
+        psx.write(XG_RAM.savedFieldId, 2, 0x400);
+        psx.write(XG_RAM.worldmapSavedPos, 2, 5376);
+        psx.write(XG_RAM.worldmapSavedPos + 2, 2, 19456);
+        psx.write(XG_RAM.worldmapSavedPos + 4, 2, 512);
+        expect(xenogearsSource.createSession(psx.memory)?.poll()).toMatchObject({
+            phase: 'in_stage',
+            locationId: XG_WORLD_MAP_ID,
+            position: { x: 5376, z: -19456, headingDeg: 45 },
+            flags: { onWorldMap: true, inBattle: true },
+        });
+        /* a battle in a field keeps the field */
+        psx.write(XG_RAM.savedFieldId, 2, 423);
+        psx.writeU32(XG_RAM.fieldMapNumber, 423);
+        expect(decodeAll(psx.memory)).toMatchObject({
+            locationId: 'shevat',
+            flags: { onWorldMap: false, inBattle: true },
+        });
+    });
+
+    it('leaves the World Map and the stale field out while the worldMap group is off', () => {
+        const psx = seedXgFieldConsole();
+        psx.writeU32(XG_RAM.activeOverlay, XG_OVERLAY.battle);
+        psx.write(XG_RAM.savedFieldId, 2, 0);
+        const raw = readXgRaw(psx.memory);
+        if (!raw) throw new Error('expected raw');
+        const without = xgState(raw, 0, new Set([...XG_ALL_GROUPS].filter(g => g !== 'worldMap')));
+        expect(without?.locationId).toBe('menus');
+        expect(without && 'onWorldMap' in without.flags).toBe(false);
     });
 
     it('keeps the boot movies on the title while the clock is out of range', () => {
@@ -336,11 +359,11 @@ describe('xenogears PS1 live RAM source and pack views', () => {
         if (!raw) throw new Error('expected raw');
         const boot = { ...raw, activeOverlay: XG_OVERLAY.movie, storyProgress: 0 };
         expect(
-            classifyXgPhase({ ...boot, playtimeMs: 60_000, playtimeClockInRange: false }, XG_ALL_GROUPS)
+            classifyXgPhase({ ...boot, sinceBootMs: 60_000, sinceBootInRange: false }, XG_ALL_GROUPS)
                 .phase,
         ).toBe('title');
-        expect(classifyXgPhase({ ...boot, playtimeMs: 1000 }, XG_ALL_GROUPS).phase).toBe('title');
-        expect(classifyXgPhase({ ...boot, playtimeMs: 60_000 }, XG_ALL_GROUPS).phase).toBe(
+        expect(classifyXgPhase({ ...boot, sinceBootMs: 1000 }, XG_ALL_GROUPS).phase).toBe('title');
+        expect(classifyXgPhase({ ...boot, sinceBootMs: 60_000 }, XG_ALL_GROUPS).phase).toBe(
             'cutscene',
         );
     });
@@ -396,12 +419,12 @@ describe('xenogears PS1 live RAM source and pack views', () => {
         psx.write(XG_SIG.discNumberAddr, 2, 3);
         psx.write(XG_RAM.charactersBase + XG_CHAR_OFF.level, 1, 0);
         psx.write(XG_RAM.charactersBase + XG_CHAR_OFF.hp, 2, 0xfff0);
-        psx.write(XG_RAM.playTimeSeconds, 1, 75);
+        psx.writeU32(XG_RAM.playTimeInVsync, 0xffffffff);
         const hacked = decodeAll(psx.memory);
         expect(hacked).not.toBeNull();
         expect(hacked?.counters).toMatchObject({ disc: 3, level: 0, hp: -16 });
-        /* the seed's 24:15, a clock's 75 s and 30 frames, summed as held */
-        expect(hacked?.counters?.['playtimeMs']).toBe(((24 * 60 + 15) * 60 + 75) * 1000 + 500);
+        /* unsigned: 19884 hours, not a negative time */
+        expect(hacked?.counters?.['playtimeMs']).toBe(Math.floor((0xffffffff * 1000) / 60));
     });
 
     const snapshotsDir = process.env['XG_SNAPSHOTS'] ?? '';

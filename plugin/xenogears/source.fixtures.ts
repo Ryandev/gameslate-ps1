@@ -29,12 +29,12 @@ export function seedXgFieldConsole() {
     psx.write(XG_RAM.fieldMenuDisabled, 1, 0);
     psx.write(XG_RAM.fieldCompassDisabled, 1, 0);
 
-    /* Playtime: 24h 15m 40s + 30 frames = 87,340,500 ms */
-    psx.write(XG_RAM.timeVsyncMod60, 1, 30);
-    psx.write(XG_RAM.playTimeSeconds, 1, 40);
-    psx.write(XG_RAM.playTimeMinutes, 1, 15);
-    psx.write(XG_RAM.playTimeHours, 1, 24);
-    psx.writeU32(XG_RAM.playTimeInVsync, 24 * 216000);
+    /* A save loaded 1m 37s after power-on. Playtime: 24h 15m 40s + 30 frames = 87,340,500 ms */
+    psx.write(XG_RAM.timeVsyncMod60, 1, 12);
+    psx.write(XG_RAM.sinceBootSeconds, 1, 37);
+    psx.write(XG_RAM.sinceBootMinutes, 1, 1);
+    psx.write(XG_RAM.sinceBootHours, 1, 0);
+    psx.writeU32(XG_RAM.playTimeInVsync, ((24 * 60 + 15) * 60 + 40) * 60 + 30);
 
     /* Custom names: Fei (slot 0), Elly (slot 1), Citan (slot 2), Weltall-2 (slot 11+1 = 12) */
     writeBytes(psx, XG_RAM.customNamesBase + 0 * XG_RAM.customNameStride, encodeXgCustomName('Fei'));
@@ -86,7 +86,7 @@ export function seedXgFieldConsole() {
     psx.write(feiBase + XG_CHAR_OFF.ethDef, 1, 51);
     psx.write(feiBase + XG_CHAR_OFF.accIds, 1, 124); // Speed Shoes equipped
     psx.write(feiBase + XG_CHAR_OFF.gearNum, 1, 1); // Weltall-2 (implies Weltall!)
-    psx.write(XG_RAM.deathblowsBase, 2, 0x01ff); // 9 Deathblows
+    psx.write(XG_RAM.deathblowsBase, 2, 0xff80); // his first 9 Deathblows
 
     /* Elly (slot 1 -> Vierge 2), Sword Citan (slot 9 -> Fenrir 11, implies Heimdal!), Adult Emeralda (slot 10 -> Crescens 9) */
     psx.write(XG_RAM.charactersBase + 1 * XG_RAM.characterStride + XG_CHAR_OFF.gearNum, 1, 2);
@@ -94,7 +94,7 @@ export function seedXgFieldConsole() {
     psx.write(citan9 + XG_CHAR_OFF.hp, 2, 580);
     psx.write(citan9 + XG_CHAR_OFF.maxHp, 2, 580);
     psx.write(citan9 + XG_CHAR_OFF.gearNum, 1, 11); // El-Fenrir
-    psx.write(XG_RAM.deathblowsBase + 9 * XG_RAM.deathblowStride, 2, 0x003f); // 6 Deathblows
+    psx.write(XG_RAM.deathblowsBase + 9 * XG_RAM.deathblowStride, 2, 0xfc00); // his first 6 Deathblows
     psx.write(XG_RAM.charactersBase + 10 * XG_RAM.characterStride + XG_CHAR_OFF.gearNum, 1, 9);
 
     /* Weltall-2 (Gear slot 1): HP 15,200/17,700, Fuel 4,800/6,600, GNRS50 (100) equipped */

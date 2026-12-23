@@ -50,12 +50,13 @@ export const XG_RAM = {
     movieNumber: 0x8004fe45, // u8 active STR FMV index when overlay == 8
     inMenuCleared: 0x80059178, // u8 (`0` while secondary menu overlay at 0x801C5000 is open; `1` otherwise)
     isWorldMapLoaded: 0x800591ae, // u8 (`1` when worldmap.ovl has initialized)
+    /* The clock since power-on: loading a save leaves it running, so it isn't the play time */
     timeVsyncMod60: 0x80059370, // u8 (`0..59`)
-    playTimeSeconds: 0x80059418, // u8 (`0..59`)
-    playTimeMinutes: 0x80059420, // u8 (`0..59`)
+    sinceBootSeconds: 0x80059418, // u8 (`0..59`)
+    sinceBootMinutes: 0x80059420, // u8 (`0..59`)
     menuToEnter: 0x80059460, // u8 (`0`=Main, `1`=Party, `2`=Save/Load, `3`=Rename, `4`=ItemShop, `5`=GearShop, `6`=CD)
-    playTimeHours: 0x80059484, // u8 (`0..255`)
-    playTimeInVsync: 0x80059488, // u32 LE monotonic VSync counter (seqlock anchor)
+    sinceBootHours: 0x80059484, // u8 (`0..255`)
+    playTimeInVsync: 0x80059488, // u32 LE play time in 1/60 s, saved and loaded with the game (seqlock anchor)
     menuOverlayGuard: 0x800625a0, // u32 LE (`!= 0` while in-game menu overlay is active)
 
     /* Persistent `sGameState` (`0x8006D634`, size `0x2358` B) */
@@ -68,7 +69,7 @@ export const XG_RAM = {
     gearsBase: 0x8006dfac, // 20 slots * 0xA4 B
     gearCount: 20,
     gearStride: 0xa4,
-    deathblowsBase: 0x8006ecf4, // 11 slots * 0x20 B (`+0x00 u16` learned bitmask, `+0x17 u8` max AP)
+    deathblowsBase: 0x8006ecf4, // 11 slots * 0x20 B (`+0x00 u16` learned bitmask, the first in the top bit, `+0x17 u8` max AP)
     deathblowStride: 0x20,
     worldmapSavedPos: 0x8006ee54, // s16[3]: `[x, z, yaw4096]` (`yaw` at `0x8006EE58`)
     gold: 0x8006ef58, // u32 LE (`G`)
@@ -370,12 +371,13 @@ export function encodeXgCustomName(name: string, byteLength = 10): Uint8Array {
     return out;
 }
 
-/** Parses a Xenogears indexed string table (`u32 count` at `+0`, `u16 offsets[count]` at `+4`). */
+/** Parses a Xenogears indexed string table (`u32` last index at `+0`, a `u16` offset each at `+4`). */
 export function parseXgStringTable(tableBytes: Uint8Array): string[] {
     if (tableBytes.byteLength < 6) return [];
     const view = new DataView(tableBytes.buffer, tableBytes.byteOffset, tableBytes.byteLength);
-    const count = view.getUint32(0, true);
-    if (count === 0 || count > 1024 || 4 + count * 2 > tableBytes.byteLength) return [];
+    const lastIndex = view.getUint32(0, true);
+    const count = lastIndex + 1;
+    if (lastIndex === 0 || count > 1024 || 4 + count * 2 > tableBytes.byteLength) return [];
     const out: string[] = new Array<string>(count);
     for (let i = 0; i < count; i++) {
         const rel = view.getUint16(4 + i * 2, true);

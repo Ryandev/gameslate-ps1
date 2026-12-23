@@ -7,6 +7,7 @@ import {
 import type { AssetExtractor } from '@gameslate/sdk/plugin';
 import { openPsxDisc, type PsxDisc } from '../psx-iso.js';
 import { CT_DISC_FILES, CT_US_BUILD } from './addresses.js';
+import { CHECKLISTS_ASSET_ID, ctChecklistsFile } from './checklists.js';
 import { extractCtIcons } from './icons.js';
 import { buildCtFieldLocationMap, buildCtOverworldMap } from './map.js';
 import { CT_ERA_WORLDS, CT_FIELD_LOCATIONS } from './places.js';
@@ -62,6 +63,7 @@ export function ctExtractor(): AssetExtractor {
                     assets: [
                         { id: ICONS_ASSET_ID, label: 'Character portraits & equipment/tech icons' },
                         { id: CHAPTER_LABELS_ASSET_ID, label: 'Official Chrono Trigger chapter titles' },
+                        { id: CHECKLISTS_ASSET_ID, label: 'Techs and treasure chests still to find' },
                         ...CT_ERA_WORLDS.map(w => ({ id: w.id, label: `${w.name} world map` })),
                         ...CT_FIELD_LOCATIONS.map(l => ({ id: l.id, label: `${l.name} floorplans` })),
                     ],
@@ -97,6 +99,10 @@ export function ctExtractor(): AssetExtractor {
                         missions: { ...parsed.meta.chapterLabels },
                     },
                 ];
+            }
+            if (id === CHECKLISTS_ASSET_ID) {
+                const lists = ctChecklistsFile(parsed.meta);
+                return [{ kind: 'notes', id: CHECKLISTS_ASSET_ID, json: JSON.stringify(lists) }];
             }
             const eraWorld = CT_ERA_WORLDS.find(w => w.id === id);
             if (eraWorld) {

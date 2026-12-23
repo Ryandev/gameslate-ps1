@@ -5,6 +5,8 @@ import { describe, expect, it } from 'vitest';
 import { consolePsx } from '../fake-psx.js';
 import {
     CT_CHAR_OFF,
+    CT_FIELD_KIND,
+    CT_OVERWORLD_OBJECT,
     CT_OVERLAY,
     CT_RAM,
     CT_RESIDENT_SIG_WORD0,
@@ -35,6 +37,17 @@ function encodeCtWramName(name: string): Uint8Array {
     return out;
 }
 
+function writeOverworldObject(
+    psx: ReturnType<typeof consolePsx>,
+    record: number,
+    handler: number,
+    facing: number,
+): void {
+    const at = CT_RAM.overworldObjectsBase + record * CT_RAM.overworldObjectBytes;
+    psx.write(at + CT_OVERWORLD_OBJECT.handler, 2, handler);
+    psx.write(at + CT_OVERWORLD_OBJECT.facing, 1, facing);
+}
+
 function seedCtFieldConsole() {
     const psx = consolePsx(CT_US_BUILD);
 
@@ -45,13 +58,12 @@ function seedCtFieldConsole() {
     psx.writeU32(CT_RAM.masterMode, 1);
     psx.write(CT_RAM.battleActive, 2, 0);
 
-    /* Storyline (`0xD8` = endgame + Crono revived), chapter index 24, Silver Points */
+    /* Storyline (`0xD8` = endgame + Crono revived, so the last chapter), Silver Points */
     psx.write(CT_RAM.storyline, 1, 0xd8);
-    psx.write(CT_RAM.chapterIndex, 1, 24);
     psx.write(CT_RAM.silverPoints, 1, 145);
 
-    /* Open chests 0, 1, and 9 (`byte 0 = 0x03`, `byte 1 = 0x02` -> 3 chests opened) */
-    psx.write(CT_RAM.chestFlagsBase, 1, 0x03);
+    /* Open chests 1, 3 and 9 (`byte 0 = 0x0a`, `byte 1 = 0x02` -> 3 chests opened) */
+    psx.write(CT_RAM.chestFlagsBase, 1, 0x0a);
     psx.write(CT_RAM.chestFlagsBase + 1, 1, 0x02);
 
     /* Complete 3 endgame quests: Sun Stone, Rainbow Shell, Crono Revival */
@@ -88,8 +100,8 @@ function seedCtFieldConsole() {
     /* Techs learned: Crono all 8 singles (`0xFF`), Marle 4 singles (`0x0F`), 3 doubles (`0x07`), 1 triple (`0x01`) = 16 */
     psx.write(CT_RAM.singleTechMaskBase + 0, 1, 0xff);
     psx.write(CT_RAM.singleTechMaskBase + 1, 1, 0x0f);
-    psx.write(CT_RAM.doubleTechMaskBase + 0, 1, 0x07);
-    psx.write(CT_RAM.tripleTechMaskBase + 0, 1, 0x01);
+    psx.write(CT_RAM.doubleTechMaskBase + 0, 1, 0xe0);
+    psx.write(CT_RAM.tripleTechMaskBase + 0, 1, 0x80);
 
     /* Crono stats (slot 0): Lv 42, HP 120/780 (low HP <= 25% -> warning strip!), MP 64/85, Rainbow (`0x33`) equipped */
     const cronoBase = CT_RAM.charStatsBase;
@@ -118,8 +130,11 @@ function seedCtFieldConsole() {
     /* Binary Playtime: 12h 34m 56s + 30 frames = 45,296,500 ms */
     psx.write(CT_RAM.playTimeFrames, 1, 30);
     psx.write(CT_RAM.playTimeSecs, 1, 56);
-    psx.write(CT_RAM.playTimeMins, 1, 34);
-    psx.write(CT_RAM.playTimeHours, 2, 12);
+    /* 12:34, a decimal digit a byte, ones first */
+    psx.write(CT_RAM.playTimeMinOnes, 1, 4);
+    psx.write(CT_RAM.playTimeMinTens, 1, 3);
+    psx.write(CT_RAM.playTimeHourOnes, 1, 2);
+    psx.write(CT_RAM.playTimeHourTens, 1, 1);
 
     /* Field map `0x001` (`cronos-house`, Crono's House 1F) */
     psx.write(CT_RAM.mapId, 2, 0x001);
@@ -131,18 +146,18 @@ function seedCtFieldConsole() {
     psx.write(CT_RAM.pc3SlotOffset, 1, 0x06); // slot 3 (`off = 6`)
 
     /* Seed 4 Field SoA entities: Crono (`off=2`), Marle (`off=4`), Frog (`off=6`), Mom NPC (`off=16`) */
-    const writeEntity = (off: number, px: number, py: number, facing: number) => {
+    const writeEntity = (off: number, kind: number, px: number, py: number, facing: number) => {
         psx.write(0x8002ef00 + off, 1, 0x80);
         psx.write(CT_RAM.fieldEntityActiveBase + off, 1, 1);
-        psx.write(0x8002f100 + off, 1, 0x01);
+        psx.write(CT_RAM.fieldEntityKindBase + off, 1, kind);
         psx.write(CT_RAM.fieldEntityFacingBase + off, 1, facing);
         psx.write(CT_RAM.fieldEntityX88Base + off, 2, px << 4);
         psx.write(CT_RAM.fieldEntityY88Base + off, 2, py << 4);
     };
-    writeEntity(0x02, 160, 192, 3); // Crono facing East (90 deg)
-    writeEntity(0x04, 144, 192, 3); // Marle
-    writeEntity(0x06, 128, 192, 0); // Frog facing North (0 deg)
-    writeEntity(0x10, 176, 144, 1); // Mom NPC facing South (180 deg)
+    writeEntity(0x02, 0, 160, 192, 3); // Crono facing East (90 deg)
+    writeEntity(0x04, 1, 144, 192, 3); // Marle
+    writeEntity(0x06, 2, 128, 192, 0); // Frog facing North (0 deg)
+    writeEntity(0x10, CT_FIELD_KIND.PERSON, 176, 144, 1); // Mom NPC facing South (180 deg)
 
     return psx;
 }
@@ -189,7 +204,7 @@ describe('chrono-trigger PS1 live RAM source and pack views', () => {
                 gold: 54321,
                 silverPoints: 145,
                 storyline: 0xd8,
-                chapter: 24,
+                chapter: 25,
                 recruitedCount: 5,
                 keyItemsHeld: 4, // Pendant, C. Trigger, equipped Rainbow, equipped Masamune II
                 rocksHeld: 2, // Gold Rock in bag + equipped Blue Rock
@@ -200,7 +215,7 @@ describe('chrono-trigger PS1 live RAM source and pack views', () => {
             },
         });
 
-        expect(state?.flagSets?.chests?.slice(0, 4)).toEqual([0x03, 0x02, 0x00, 0x00]);
+        expect(state?.flagSets?.chests?.slice(0, 4)).toEqual([0x0a, 0x02, 0x00, 0x00]);
         expect(state?.inventory).toEqual(
             expect.arrayContaining([
                 'char_crono',
@@ -222,7 +237,7 @@ describe('chrono-trigger PS1 live RAM source and pack views', () => {
         expect(state?.npcs?.map(n => n.label)).toEqual([
             'Marle (HP 510/510)',
             'Frog (HP 640/640)',
-            'Field Actor #8',
+            'Person or object',
         ]);
 
         /* Pack views & catalogue check: warning status strip (120/780 <= 25%), describeState, chest auto-hide */
@@ -238,7 +253,7 @@ describe('chrono-trigger PS1 live RAM source and pack views', () => {
         expect(views.facts.join('\n')).toContain("exploring Crono's House");
         expect(views.facts.join('\n')).toContain('Rainbow');
         expect(views.facts.join('\n')).toContain('Blue Rock');
-        expect(evaluate({ bit: { set: 'chests', index: 0, mask: 1 } }, state)).toBe('met');
+        expect(evaluate({ bit: { set: 'chests', index: 0, mask: 2 } }, state)).toBe('met');
         expect(evaluate({ bit: { set: 'chests', index: 0, mask: 4 } }, state)).toBe('unmet');
 
         /* Fail-loud check: empty counters must never invent 0 HP, Lv 1, or 0 G */
@@ -252,16 +267,17 @@ describe('chrono-trigger PS1 live RAM source and pack views', () => {
         );
     });
 
-    it('decodes Era Overworld coordinates, parked Epoch Time Machine dot, and all 8 endgame quest flags', () => {
+    it('decodes Era Overworld coordinates, the party aboard the Epoch, and all 8 endgame quest flags', () => {
         const psx = seedCtFieldConsole();
         psx.writeU32(CT_RAM.overlayId, CT_OVERLAY.OVERWORLD_KAZ);
         psx.writeU32(CT_RAM.masterMode, 0);
         psx.write(CT_RAM.mapId, 2, 0x1f2); // 2300 A.D. Overworld
         psx.write(CT_RAM.overworldPixelX, 2, 640);
         psx.write(CT_RAM.overworldPixelY, 2, 480);
-        psx.write(CT_RAM.spawnFacing, 1, 2); // West -> 270 deg
+        psx.write(CT_RAM.spawnFacing, 1, 1); // the way they came out of the last place, not live
+        writeOverworldObject(psx, 9, CT_OVERWORLD_OBJECT.EPOCH_HANDLER, 2); // West -> 270 deg
 
-        /* Parked flying Epoch ("Wings") on 2300 A.D. (`0x1F2`) at `(700, 500)` */
+        /* Aboard the Epoch over 2300 A.D. (`0x1F2`): it is the party's own dot, not a second one */
         psx.write(CT_RAM.epochStatus, 1, 0x80);
         psx.write(CT_RAM.epochFlags, 2, 0x0002);
         psx.write(CT_RAM.epochMapId, 2, 0x1f2);
@@ -294,15 +310,95 @@ describe('chrono-trigger PS1 live RAM source and pack views', () => {
                 endgameQuestsDone: 8,
             },
         });
+        expect(state.npcs).toEqual([]);
+    });
+
+    it('CT-08: on an Overworld, faces the way the leader’s own object does, with the Epoch parked beside them', () => {
+        const psx = seedCtFieldConsole();
+        psx.writeU32(CT_RAM.overlayId, CT_OVERLAY.OVERWORLD_KAZ);
+        psx.write(CT_RAM.mapId, 2, 0x1f0);
+        psx.write(CT_RAM.overworldPixelX, 2, 640);
+        psx.write(CT_RAM.overworldPixelY, 2, 480);
+        psx.write(CT_RAM.spawnFacing, 1, 1);
+        psx.write(CT_RAM.epochStatus, 1, 0xa0);
+        psx.write(CT_RAM.epochMapId, 2, 0x1f0);
+        psx.write(CT_RAM.epochPixelX, 2, 700);
+        psx.write(CT_RAM.epochPixelY, 2, 500);
+        /* the leader's object can sit in any record, the Epoch's too */
+        writeOverworldObject(psx, 6, CT_OVERWORLD_OBJECT.LEADER_HANDLER, 3);
+        writeOverworldObject(psx, 9, CT_OVERWORLD_OBJECT.EPOCH_HANDLER, 1);
+        const state = decodeAll(psx.memory);
+        expect(state.position).toEqual({ x: 640, y: 0, z: -480, headingDeg: 90 });
         expect(state.npcs).toEqual([
-            {
-                id: 'epoch_wings_of_time',
-                label: 'Wings (Wings of Time)',
-                x: 700,
-                y: 0,
-                z: -500,
-            },
+            { id: 'epoch_wings_of_time', label: 'Wings', x: 700, y: 0, z: -500 },
         ]);
+        /* left in another era, it isn't drawn here */
+        psx.write(CT_RAM.epochMapId, 2, 0x1f1);
+        expect(decodeAll(psx.memory).npcs).toEqual([]);
+        /* the time gauge draws neither: no dot rather than a guessed way */
+        writeOverworldObject(psx, 6, 0, 0);
+        expect(decodeAll(psx.memory).position).toBeNull();
+    });
+
+    it('CT-09: names a field dot by the game’s own kind, and draws no trigger or hidden object', () => {
+        const psx = seedCtFieldConsole();
+        const put = (off: number, kind: number, who: number) => {
+            psx.write(0x8002ef00 + off, 1, 0x80);
+            psx.write(CT_RAM.fieldEntityActiveBase + off, 1, 1);
+            psx.write(CT_RAM.fieldEntityKindBase + off, 1, kind);
+            psx.write(CT_RAM.fieldEntityKindBase + off + 1, 1, who);
+            psx.write(CT_RAM.fieldEntityX88Base + off, 2, 100 << 4);
+            psx.write(CT_RAM.fieldEntityY88Base + off, 2, 100 << 4);
+        };
+        put(0x12, CT_FIELD_KIND.FOE, 9);
+        put(0x14, CT_FIELD_KIND.RESERVE, 3); // Robo
+        put(0x16, 7, 0); // a trigger, nothing drawn
+        put(0x18, 0x80 | CT_FIELD_KIND.PERSON, 0); // hidden
+        const labels = new Map(decodeAll(psx.memory).npcs?.map(n => [n.id, n.label]));
+        expect(labels.get('ent_9')).toBe('Foe');
+        expect(labels.get('ent_10')).toBe('Robo');
+        expect(labels.has('ent_11')).toBe(false);
+        expect(labels.has('ent_12')).toBe(false);
+    });
+
+    it('CT-06: counts a Tech by its own bits: three to a pair, one to a trio, nothing past the last', () => {
+        const psx = seedCtFieldConsole();
+        psx.write(CT_RAM.recruitedMask, 1, 0xfe);
+        for (let i = 0; i < 7; i++) psx.write(CT_RAM.singleTechMaskBase + i, 1, 0xff);
+        for (let i = 0; i < CT_RAM.doubleTechBytes; i++) psx.write(CT_RAM.doubleTechMaskBase + i, 1, 0xff);
+        for (let i = 0; i < CT_RAM.tripleTechBytes; i++) psx.write(CT_RAM.tripleTechMaskBase + i, 1, 0xff);
+        /* the bytes after the trios' are 0xff in every save seen */
+        psx.write(CT_RAM.tripleTechMaskBase + CT_RAM.tripleTechBytes, 2, 0xffff);
+        expect(decodeAll(psx.memory).counters?.['techsLearned']).toBe(56 + 45 + 15);
+        /* a New Game holds later heroes' first Techs: nobody's until they join */
+        psx.write(CT_RAM.recruitedMask, 1, 0x80);
+        psx.write(CT_RAM.partySlot2, 1, 0x80);
+        psx.write(CT_RAM.partySlot3, 1, 0x80);
+        expect(decodeAll(psx.memory).counters?.['techsLearned']).toBe(8);
+        psx.write(CT_RAM.recruitedMask, 1, 0xc0); // Crono and Marle: their eights and one pair
+        expect(decodeAll(psx.memory).counters?.['techsLearned']).toBe(8 + 8 + 3);
+        psx.write(CT_RAM.recruitedMask, 1, 0xfe);
+        for (let i = 0; i < 7; i++) psx.write(CT_RAM.singleTechMaskBase + i, 1, 0);
+        for (let i = 0; i < CT_RAM.doubleTechBytes; i++) psx.write(CT_RAM.doubleTechMaskBase + i, 1, 0x1f);
+        for (let i = 0; i < CT_RAM.tripleTechBytes; i++) psx.write(CT_RAM.tripleTechMaskBase + i, 1, 0x7f);
+        expect(decodeAll(psx.memory).counters?.['techsLearned']).toBe(0);
+    });
+
+    it.each([
+        [0x00, 0],
+        [0xd2, 22],
+        [0xd3, 23],
+        [0xd4, 23],
+        [0xd5, 24],
+        [0xd6, 25],
+        [0xff, 25],
+    ])('CT-02: a save at storyline step %i is at chapter index %i', (storyline, chapter) => {
+        const psx = seedCtFieldConsole();
+        psx.write(CT_RAM.storyline, 1, storyline);
+        const state = decodeAll(psx.memory);
+        expect(state.counters?.['chapter']).toBe(chapter);
+        /* the last chapters are the endgame */
+        expect(state.flags['endgameUnlocked']).toBe(chapter >= 23);
     });
 
     it('classifies every resident overlay and sub-mode transition cleanly (loading, title, paused, cutscene, gameOver, in_stage)', () => {
@@ -399,29 +495,27 @@ describe('chrono-trigger PS1 live RAM source and pack views', () => {
         });
     });
 
-    it('ships every value without its route evidence untracked: left out, never false or 0', () => {
-        expect([...CT_TRACKED]).toEqual([]);
+    it('ships what the runs back, and leaves the rest out: never false or 0', () => {
+        const off = CT_EVIDENCE_GROUPS.filter(g => !CT_TRACKED.has(g));
+        expect(off).toEqual(['silverPoints', 'quests', 'warp', 'gameOver']);
         const psx = seedCtFieldConsole();
         const state = ctSource.createSession(psx.memory)?.poll();
         if (!state) throw new Error('expected state');
         expect(GameStateSchema.safeParse(state).success).toBe(true);
-
-        /* What the attract run backs: phase, location, the lead's field position */
         expect(state).toMatchObject({
             phase: 'in_stage',
             locationId: 'cronos-house',
             position: { x: 160, z: -192, headingDeg: 90, roomId: 1 },
-            flags: { onOverworld: false },
+            flags: { onOverworld: false, inBattle: false },
+            counters: { hp: 120, gold: 54_321 },
         });
-        expect(state.counters).toEqual({});
-        expect(state.npcs).toBeUndefined();
-        expect(state.inventory).toBeUndefined();
-        expect(state.flagSets).toBeUndefined();
-        for (const flag of ['gameOver', 'inBattle', 'inTimeWarp', 'endgameUnlocked', 'questSunStone']) {
+        expect(evaluate({ has: 'item_pendant' }, state)).toBe('met');
+        expect(evaluate({ bit: { set: 'chests', index: 0, mask: 4 } }, state)).toBe('unmet');
+        for (const flag of ['gameOver', 'inTimeWarp', 'questSunStone']) {
             expect(state.flags[flag], flag).toBeUndefined();
         }
-        expect(evaluate({ has: 'item_pendant' }, state)).toBe('unknown');
-        expect(evaluate({ bit: { set: 'chests', index: 0, mask: 1 } }, state)).toBe('unknown');
+        expect(state.counters?.['endgameQuestsDone']).toBeUndefined();
+        expect(state.counters?.['silverPoints']).toBeUndefined();
 
         /* The Mode-7 game-over screens are no play: a cutscene, with no game-over flag until a
            run backs it */
@@ -432,15 +526,6 @@ describe('chrono-trigger PS1 live RAM source and pack views', () => {
             expect(over?.phase, `mode7 ${subMode}`).toBe('cutscene');
             expect(over?.flags['gameOver'], `mode7 ${subMode}`).toBeUndefined();
         }
-
-        /* The Overworld pixel rests on one snapshot: no position there yet */
-        psx.writeU32(CT_RAM.overlayId, CT_OVERLAY.OVERWORLD_KAZ);
-        psx.write(CT_RAM.mapId, 2, 0x1f2);
-        psx.write(CT_RAM.overworldPixelX, 2, 640);
-        expect(ctSource.createSession(psx.memory)?.poll()).toMatchObject({
-            locationId: '2300-ad',
-            position: null,
-        });
     });
 
     it.each([
@@ -541,11 +626,9 @@ describe('chrono-trigger PS1 live RAM source and pack views', () => {
         expect(state.npcs?.map(n => n.id)).toContain('ent_1');
     });
 
-    it('shows a hacked save as the game holds it, and counts only the 249 chest bits', () => {
+    it('shows a hacked save as the game holds it, and counts only the 248 chests’ bits', () => {
         const psx = seedCtFieldConsole();
-        /* fail-loud.md, "The game's own value" (decided 2026-12-17): past the 26 chapter titles,
-         * level 0, HP and MP over their maximums and over 999, a clock's 61 seconds */
-        psx.write(CT_RAM.chapterIndex, 1, 26);
+        /* fail-loud.md, "The game's own value" (decided 2026-12-17): level 0, HP and MP over their maximums and over 999, a clock's 61 seconds */
         psx.write(CT_RAM.charStatsBase + CT_CHAR_OFF.level, 1, 0);
         psx.write(CT_RAM.charStatsBase + CT_CHAR_OFF.hp, 2, 5000);
         psx.write(CT_RAM.charStatsBase + CT_CHAR_OFF.maxHp, 2, 4000);
@@ -555,7 +638,6 @@ describe('chrono-trigger PS1 live RAM source and pack views', () => {
         const hacked = decodeAll(psx.memory);
         expect(hacked).not.toBeNull();
         expect(hacked?.counters).toMatchObject({
-            chapter: 26,
             level: 0,
             hp: 5000,
             maxHp: 4000,
@@ -564,7 +646,6 @@ describe('chrono-trigger PS1 live RAM source and pack views', () => {
         });
         /* the seed's 12:34, 61 s and 30 frames, summed as held */
         expect(hacked?.counters?.['playtimeMs']).toBe(((12 * 60 + 34) * 60 + 61) * 1000 + 500);
-        psx.write(CT_RAM.chapterIndex, 1, 24);
         psx.write(CT_RAM.charStatsBase + CT_CHAR_OFF.level, 1, 42);
         psx.write(CT_RAM.playTimeSecs, 1, 56);
 
@@ -573,9 +654,52 @@ describe('chrono-trigger PS1 live RAM source and pack views', () => {
         psx.write(CT_RAM.charStatsBase + CT_CHAR_OFF.basePow, 1, 33);
         expect(decodeAll(psx.memory).counters?.['pow']).toBeUndefined();
 
-        /* Bits 249..255 of the last chest byte are not chests */
+        /* Bits 249..255 of the last chest byte, and map 0's bit 0, are not chests */
         psx.write(CT_RAM.chestFlagsBase + 31, 1, 0xff);
-        expect(decodeAll(psx.memory).counters?.['chestsOpened']).toBe(3 + 1);
+        const before = decodeAll(psx.memory).counters?.['chestsOpened'];
+        expect(before).toBe(3 + 1);
+        psx.write(CT_RAM.chestFlagsBase, 1, 0x0b);
+        expect(decodeAll(psx.memory).counters?.['chestsOpened']).toBe(before);
+    });
+
+    it('CT-08: the Epoch isn’t the party’s while it is on no map (the opening flight)', () => {
+        const psx = seedCtFieldConsole();
+        psx.write(CT_RAM.epochStatus, 1, 0x80);
+        psx.write(CT_RAM.epochMapId, 2, 0);
+        expect(decodeAll(psx.memory).flags['epochUnlocked']).toBe(false);
+        psx.write(CT_RAM.epochMapId, 2, 0x1f0);
+        expect(decodeAll(psx.memory).flags['epochUnlocked']).toBe(true);
+    });
+
+    it('lists Crono by the roster alone, not by the refuted revival bit', () => {
+        const psx = seedCtFieldConsole();
+        psx.write(CT_RAM.partySlot1, 1, 1);
+        psx.write(CT_RAM.partySlot2, 1, 4);
+        psx.write(CT_RAM.partySlot3, 1, 2);
+        psx.write(CT_RAM.recruitedMask, 1, 0x78);
+        const state = decodeAll(psx.memory);
+        expect(state.flags['questCronoRevived']).toBe(true);
+        expect(state.inventory).toContain('char_marle');
+        expect(state.inventory).not.toContain('char_crono');
+    });
+
+    it('aborts the sample when any one read fails', () => {
+        for (const overlay of [CT_OVERLAY.OVERWORLD_KAZ, null]) {
+            const psx = seedCtFieldConsole();
+            if (overlay !== null) {
+                psx.writeU32(CT_RAM.overlayId, overlay);
+                psx.write(CT_RAM.mapId, 2, 0x1f0);
+            }
+            const reads: bigint[] = [];
+            const watched = { ...psx.memory, read: (a: bigint, n: number) => (reads.push(a), psx.memory.read(a, n)) };
+            expect(readCtRaw(watched)).not.toBeNull();
+            expect(reads.length).toBeGreaterThan(3);
+            const passes = [...new Set(reads)].filter(bad => {
+                const memory = { ...psx.memory, read: (a: bigint, n: number) => (a === bad ? null : psx.memory.read(a, n)) };
+                return readCtRaw(memory) !== null;
+            });
+            expect(passes).toEqual([]);
+        }
     });
 
     const snapshotsDir = process.env.CT_SNAPSHOTS;
@@ -596,6 +720,10 @@ describe('chrono-trigger PS1 live RAM source and pack views', () => {
                 .sort();
             expect(frames.length).toBeGreaterThanOrEqual(15);
             for (const f of frames) {
+                /* a New Game: no Tech learned, no Epoch */
+                const early = loadFrame(f);
+                expect(early.counters?.['techsLearned'] ?? 0, f).toBe(0);
+                expect(early.flags['epochUnlocked'] ?? false, f).toBe(false);
                 loadFrame(f);
             }
 
@@ -619,7 +747,8 @@ describe('chrono-trigger PS1 live RAM source and pack views', () => {
                 flags: { onOverworld: true, gameOver: false },
                 counters: { hp: 70, maxHp: 70, gold: 400, recruitedCount: 1 },
             });
-            expect(ow.position).toMatchObject({ y: 0 });
+            /* the opening flight over the town: nobody walks the Overworld yet */
+            expect(ow.position).toBeNull();
             expect(ow.inventory).toContain('char_crono');
 
             /* 4. Crono's Bedroom (KOK.BIN, mapId 0x002): walking to the stairs */

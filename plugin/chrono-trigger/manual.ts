@@ -14,14 +14,12 @@ import {
  * pack's own sections: the backstory, the story so far, the characters and how to play. The text
  * is manual-text.ts; this file says when each part is safe to show.
  *
- * Chrono Trigger keeps its story as the save's chapter (0x80010061, 0..25: the 26 chapters the save
+ * Chrono Trigger tells its story in the save's chapters (0..25: the 26 chapters the save
  * screen names, in the order GAME2/MC_WRITE.BIN lists them and the PlayStation guide's walkthrough
- * runs; the comments below count them from 1, as the Missions tab does). Each part opens at the first chapter that comes after everything it tells. No run has
- * shown the chapter byte step yet (evidence.ts, the `story` group), so the state leaves it out:
- * it reads unknown, and every part past the opening waits for the player's Reveal until a run
- * lifts the group. A person who joins on the way waits for the inventory to hold them (it ships
- * with the `party` and `items` groups, unproven too) and for the chapter they join in, so a
- * misread of either can only hold the entry back.
+ * runs; the comments below count them from 1, as the Missions tab does), which it works out from the
+ * storyline step as it saves (items.ts). Each part opens at the first chapter that comes after
+ * everything it tells. A person who joins on the way waits for the inventory to hold them and for
+ * the chapter they join in, so a misread of either can only hold the entry back.
  */
 
 /** The story's parts, in the order the chapters reach them. */
@@ -157,7 +155,7 @@ export function manualSections(): ReferenceSection[] {
         {
             id: CT_STORY_SECTION_ID,
             title: 'The Story So Far',
-            intro: 'The opening is told from the start; each later part once your save has reached its chapter. GameSlate can’t read the chapter yet, so until it can, each waits for your Reveal.',
+            intro: 'The opening is told from the start; each later part once your save has reached its chapter.',
             entries: story,
         },
         {

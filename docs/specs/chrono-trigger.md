@@ -9,10 +9,8 @@ Legend of Mana's: Ref read like the manuals that used to come with games.
   it is titled by one of the game's own chapter titles (the save screen's text).
   (2026-12-21, the maintainer's Ref trial)
 - **CT-02** The Story So Far tells the opening at the Millennial Fair from the start, and each
-  later part from the first chapter of the save that comes after everything it tells. The chapter
-  byte is untracked (no run has shown it step), so until a run lifts it each later part is drawn
-  as the spoiler level says (a "?" at level 2, nothing at level 1), and opens by itself once the
-  group ships. No text shown at a step of a playthrough tells a turn that step hasn't reached:
+  later part from the first chapter of the save that comes after everything it tells. The chapter is
+  worked out from the save's storyline step, as the game's own save writer does. No text shown at a step of a playthrough tells a turn that step hasn't reached:
   Crono's fate at the Ocean Palace, Magus's identity and what Lavos is stay with their parts.
 - **CT-03** Characters are the seven heroes: Crono, Marle and Lucca from the start, at the depth of
   the manual's own introduction; Frog, Robo, Ayla and Magus each once the save holds them and the
@@ -26,3 +24,13 @@ Legend of Mana's: Ref read like the manuals that used to come with games.
   items' details, the eras) doesn't tell Crono's fate or Magus's identity either, and neither it
   nor an ungated manual entry says who Marle is before the story's trial part does. (the brief of
   2026-12-22: both "stay gated")
+- **CT-06** A tap on Techs Learned opens every Tech by who uses it, ticked by the save's own bits:
+  each hero's eight, then the Dual and the Triple Techs, with what each needs. A Tech is named once
+  everyone it takes has joined (and, for one that needs an Elemental Rock, once the rock is held).
+  (2026-12-23, the lead's brief; design rule 12)
+- **CT-07** A tap on Treasure Chests Opened opens the chests still shut, by place, each named once
+  a chest in the same place has been opened. (2026-12-23, the lead's brief; design rule 12)
+- **CT-08** On an Overworld the arrow points the way the leader is walking (or the Epoch flying),
+  not the way they came out of the last place, and a parked Epoch has its own dot.
+- **CT-09** On a floorplan a foe's dot says Foe, a waiting friend's gives their name, and nothing
+  the game doesn't draw has a dot.

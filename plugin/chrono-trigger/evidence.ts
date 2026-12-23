@@ -8,33 +8,33 @@
  */
 
 export const CT_EVIDENCE_GROUPS = [
-    /* Leader HP/MP/level/stats, companion HP labels: one menu screen, one character (stride 0x50) */
+    /* Leader HP/MP/level/stats, companion HP labels */
     'vitals',
-    /* Gold: one menu screen */
+    /* Gold */
     'gold',
-    /* Play time: one menu screen */
+    /* Play time */
     'playtime',
-    /* Key items and Elemental Rocks: one ITEM screen */
+    /* Key items and Elemental Rocks */
     'items',
-    /* Party slots and recruited mask (who leads, who has joined): never changed on screen */
+    /* Party slots and recruited mask (who leads, who has joined) */
     'party',
-    /* Storyline byte, chapter index and the endgame unlock: never on screen */
+    /* Storyline byte, chapter index and the endgame unlock */
     'story',
-    /* Millennial Fair Silver Points: never on screen */
+    /* Millennial Fair Silver Points: 0 in every save seen */
     'silverPoints',
-    /* Endgame side-quest bits: never on screen */
+    /* Endgame side-quest bits: shared saves refuted two of the eight */
     'quests',
-    /* Chest bitfield: no chest opened in the run */
+    /* Chest bitfield */
     'chests',
-    /* Tech masks: never on screen */
+    /* Tech masks */
     'techs',
-    /* The Epoch's status, flight flag and parked position: never reached */
+    /* The Epoch's status, flight flag and parked position */
     'epoch',
-    /* Overworld pixel position: one Overworld snapshot */
+    /* Overworld pixel position and facing */
     'overworld',
-    /* Field NPC and companion dots (presence and draw flags): two snapshots */
+    /* Field NPC and companion dots (presence, kind and draw flags) */
     'fieldActors',
-    /* Battle overlay and battle flag: no battle in the run */
+    /* Battle overlay and battle flag */
     'battle',
     /* Time-gate warp overlay: never reached */
     'warp',
@@ -44,7 +44,20 @@ export const CT_EVIDENCE_GROUPS = [
 
 export type CtEvidenceGroup = (typeof CT_EVIDENCE_GROUPS)[number];
 
-export const CT_TRACKED: ReadonlySet<CtEvidenceGroup> = new Set<CtEvidenceGroup>([]);
+export const CT_TRACKED: ReadonlySet<CtEvidenceGroup> = new Set<CtEvidenceGroup>([
+    'vitals',
+    'gold',
+    'playtime',
+    'items',
+    'party',
+    'story',
+    'chests',
+    'techs',
+    'epoch',
+    'overworld',
+    'fieldActors',
+    'battle',
+]);
 
 /** Every group on: for decoder tests, and for the evidence runs that will lift them. */
 export const CT_ALL_GROUPS: ReadonlySet<CtEvidenceGroup> = new Set(CT_EVIDENCE_GROUPS);

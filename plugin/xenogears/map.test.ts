@@ -67,10 +67,10 @@ describe('xenogears field partition & map math', () => {
         expect(xgFieldRotationToHeadingDeg(1536)).toBe(225); // South-West
         expect(xgFieldRotationToHeadingDeg(2048)).toBe(270); // West
 
-        expect(xgWorldmapYawToHeadingDeg(1024)).toBe(0); // North
-        expect(xgWorldmapYawToHeadingDeg(0)).toBe(90); // East
-        expect(xgWorldmapYawToHeadingDeg(3072)).toBe(180); // South
-        expect(xgWorldmapYawToHeadingDeg(2048)).toBe(270); // West
+        expect(xgWorldmapYawToHeadingDeg(0)).toBe(0); // North
+        expect(xgWorldmapYawToHeadingDeg(1024)).toBe(90); // East
+        expect(xgWorldmapYawToHeadingDeg(2048)).toBe(180); // South
+        expect(xgWorldmapYawToHeadingDeg(3072)).toBe(270); // West
     });
 
     it('projects synthetic 3D walkmesh triangles into bounded 1000x1000 North-up viewBox space', () => {
@@ -117,8 +117,8 @@ describe.skipIf(!hasCd1)('xenogears retail CD1 ROM asset extraction', () => {
             try {
                 const listed = extractor.listAssets([input], 'folder');
                 expect(listed.notes).toEqual([]);
-                // icons + chapters + world map + all 31 field regions = 34 assets
-                expect(listed.assets).toHaveLength(3 + XG_FIELD_LOCATIONS.length);
+                // icons + chapters + checklists + world map + all 31 field regions
+                expect(listed.assets).toHaveLength(4 + XG_FIELD_LOCATIONS.length);
 
                 const icons = extractor.buildAsset('icons', [input]);
                 expect(icons).toHaveLength(XG_ICON_COUNT);

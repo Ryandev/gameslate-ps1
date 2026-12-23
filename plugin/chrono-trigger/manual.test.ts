@@ -12,6 +12,7 @@ import { consolePsx } from '../fake-psx.js';
 import { openPsxDisc } from '../psx-iso.js';
 import { CT_CHAR_OFF, CT_OVERLAY, CT_RAM, CT_RESIDENT_SIG_WORD0, CT_RESIDENT_SIG_WORD1, CT_US_BUILD } from './addresses.js';
 import { CT_ALL_GROUPS, CT_TRACKED } from './evidence.js';
+import { CT_MAIN_CHAPTERS } from './items.js';
 import { CT_STORY_SECTION_ID, storyEntryId } from './manual.js';
 import type { CtStoryStage } from './manual-text.js';
 import { ctPack } from './pack.js';
@@ -47,7 +48,7 @@ const ALL_TEXT = MANUAL.flatMap(s => [s.title, s.intro ?? '', ...s.entries.flatM
 const BIT = { crono: 0x80, marle: 0x40, lucca: 0x20, robo: 0x10, frog: 0x08, ayla: 0x04, magus: 0x02 } as const;
 
 /*
- * A save as the live pack reads it: fake console memory on a field map, its chapter byte and its
+ * A save as the live pack reads it: fake console memory on a field map, its storyline step and its
  * recruited heroes, decoded with every evidence group on (as a run that lifts them will), or with
  * the groups that ship today.
  */
@@ -59,7 +60,9 @@ function decodeSave(chapter: number, recruited: number, groups = CT_ALL_GROUPS):
     psx.writeU32(CT_RAM.masterMode, 1);
     psx.write(CT_RAM.mapId, 2, 0x001);
     psx.write(CT_RAM.charStatsBase + CT_CHAR_OFF.maxHp, 2, 70); /* Crono's max HP: a game in progress, not the title */
-    psx.write(CT_RAM.chapterIndex, 1, chapter);
+    const chapterSpec = CT_MAIN_CHAPTERS.find(c => c.chapterIndex === chapter);
+    if (!chapterSpec) throw new Error(`no chapter ${chapter}`);
+    psx.write(CT_RAM.storyline, 1, chapterSpec.startStoryline);
     psx.write(CT_RAM.partySlot1, 1, 0);
     psx.write(CT_RAM.partySlot2, 1, 0x80);
     psx.write(CT_RAM.partySlot3, 1, 0x80);
@@ -217,15 +220,18 @@ describe('CT-02: the story so far opens by the save’s chapter', () => {
         expect(reveal(e, decodeSave(chapter - 1, BIT.crono))).toBe('unmet');
     });
 
-    it('CT-02: as shipped (the chapter unread), every later part waits for the Reveal: "?" at level 2, nothing at level 1', () => {
-        /* when `story` ships, the Story So Far intro's "can’t read the chapter yet" changes with it */
-        expect(CT_TRACKED.has('story')).toBe(false);
-        const shipped = decodeSave(25, 0xfe, CT_TRACKED);
+    it('CT-02: with the chapter unread, every later part waits for the Reveal: "?" at level 2, nothing at level 1', () => {
+        const shipped = decodeSave(25, 0xfe, new Set());
         expect(shipped.counters?.['chapter']).toBeUndefined();
         for (const e of story.slice(1)) {
             expect(reveal(e, shipped), e.id).toBe('unknown');
             expect(views(e, shipped), e.id).toEqual(['withheld', 'masked', 'shown']);
         }
+    });
+
+    it('CT-02: as shipped, a save at the last chapter has the whole story open', () => {
+        const shipped = decodeSave(25, 0xfe, CT_TRACKED);
+        for (const e of story) expect(views(e, shipped), e.id).toEqual(['shown', 'shown', 'shown']);
     });
 
     it('CT-02: at every step of a playthrough, nothing shown tells a turn the save hasn’t reached', () => {
@@ -312,7 +318,7 @@ describe('CT-03: characters: the three friends from the start, each companion on
         expect(reveal(e, decodeSave(chapter - 1, BIT.crono | bit))).toBe('unmet');
         /* without their bit, up to the chapter where Frog is back for good */
         expect(reveal(e, decodeSave(id === 'person_frog' ? 13 : 25, BIT.crono))).toBe('unmet');
-        expect(views(e, decodeSave(25, 0xfe, CT_TRACKED))).toEqual(['withheld', 'masked', 'shown']);
+        expect(views(e, decodeSave(25, 0xfe, new Set()))).toEqual(['withheld', 'masked', 'shown']);
     });
 });
 

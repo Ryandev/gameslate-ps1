@@ -7,6 +7,12 @@ import type {
     StatusStripView,
     Walkthrough,
 } from '@gameslate/sdk';
+import {
+    XG_CHECKLISTS_FILE,
+    XG_DEATHBLOWS_KEY,
+    XG_DEATHBLOWS_SET,
+    XG_DEATHBLOW_COUNT,
+} from './checklists.js';
 import { specToChecklistFacts, specToGuideFacts } from '../entry-facts.js';
 import { psxTheme } from '../psx-theme.js';
 import { XG_GAME_ID } from './addresses.js';
@@ -243,6 +249,14 @@ const walkthrough: Walkthrough = {
 };
 
 const collectibles: CollectibleSet[] = [
+    /* built from the player's disc (checklists.ts) */
+    {
+        id: 'deathblows',
+        title: 'Deathblows',
+        noun: 'Deathblow',
+        counter: 'deathblowsLearned',
+        localSource: { file: XG_CHECKLISTS_FILE, key: XG_DEATHBLOWS_KEY },
+    },
     {
         id: 'heroes',
         title: 'Playable Heroes (9)',
@@ -356,10 +370,10 @@ const catalogue: Catalogue = {
         { id: 'gearsUnlocked', label: 'Gears & Omnigears', max: 15, icon: 'icon_zohar_emblem' },
         { id: 'keyItemsHeld', label: 'Key Items Held', role: 'keys', max: 33, icon: 'icon_compass_ring' },
         { id: 'rareEquipHeld', label: 'Rare Accessories & Parts', max: 16, icon: 'icon_equip_badge_a' },
-        { id: 'deathblowsLearned', label: 'Deathblows Learned', max: 99 },
+        { id: 'deathblowsLearned', label: 'Deathblows Learned', max: XG_DEATHBLOW_COUNT },
         { id: 'playtimeMs', label: 'Play Time', format: 'duration' },
     ],
-    flagSets: ['fieldVars'],
+    flagSets: ['fieldVars', XG_DEATHBLOWS_SET],
     counterRow: [
         { kind: 'count', counter: 'level', label: 'Lv' },
         { kind: 'count', counter: 'gold', label: 'Gold' },

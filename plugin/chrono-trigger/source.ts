@@ -1,10 +1,12 @@
-import type { GameState, NpcActor } from '@gameslate/sdk';
+import type { Bytes, GameState, NpcActor } from '@gameslate/sdk';
 import { seqlockSample, type GameMemory, type GamePlugin } from '@gameslate/sdk/plugin';
 import {
     CT_CHAR_OFF,
     CT_DEFAULT_PC_NAMES,
+    CT_FIELD_KIND,
     CT_GAME_ID,
     CT_OVERLAY,
+    CT_OVERWORLD_OBJECT,
     CT_RAM,
     CT_RESIDENT_SIG_WORD0,
     CT_RESIDENT_SIG_WORD1,
@@ -17,6 +19,7 @@ import {
     CT_ENDGAME_QUESTS,
     CT_KEY_ITEMS,
     CT_TRACKED_ITEM_BY_RAW_ID,
+    ctChapterForStoryline,
     ctItemIdsOf,
 } from './items.js';
 import {
@@ -24,6 +27,7 @@ import {
     ctFieldPixelToWorld,
     ctOverworldPixelToWorld,
 } from './map.js';
+import { CT_CHESTS_SET, CT_DUAL_PAIRS, CT_TECHS_SET, CT_TRIPLE_TRIOS } from './checklists.js';
 import { CT_TRACKED, type CtEvidenceGroup } from './evidence.js';
 import { getCtPlaceForMapId } from './places.js';
 
@@ -32,7 +36,7 @@ export { CT_GAME_ID } from './addresses.js';
 /* A field object's byte offset is `slot * 2` over 64 slots */
 const CT_FIELD_SLOT_OFFSET_MASK = 0x7e;
 /* The storyline byte from which the endgame side quests open */
-const CT_ENDGAME_STORYLINE = 0xd2;
+const CT_ENDGAME_STORYLINE = 0xd3;
 
 export interface CtRawCharStats {
     readonly charIndex: number;
@@ -66,8 +70,10 @@ export interface CtRawFieldEntity {
     readonly pixelX: number;
     readonly pixelY: number;
     readonly facing: number;
-    readonly spriteType: number;
-    readonly visFlags: number;
+    /** `CT_FIELD_KIND` */
+    readonly kind: number;
+    /** For one of your characters, which (0..6). */
+    readonly charIndex: number;
 }
 
 export interface CtRaw {
@@ -86,6 +92,8 @@ export interface CtRaw {
     readonly pc3SlotOffset: number;
     readonly overworldPixelX: number;
     readonly overworldPixelY: number;
+    /** The leader's facing on an Overworld (the Epoch's, aboard it), or null when it isn't drawn. */
+    readonly overworldFacing: number | null;
     readonly epochUnlocked: boolean;
     readonly epochFlying: boolean;
     readonly epochMapId: number;
@@ -93,10 +101,8 @@ export interface CtRaw {
     readonly epochPixelY: number;
     readonly epochName: string;
     readonly storyline: number;
-    readonly chapterIndex: number;
     readonly silverPoints: number;
     readonly gold: number;
-    /** Null when a clock field is out of its range (memory not yet a running game). */
     readonly playtimeMs: number;
     readonly chestBytes: readonly number[];
     readonly chestsOpenedCount: number;
@@ -104,6 +110,8 @@ export interface CtRaw {
     readonly partySlots: readonly [number, number, number];
     readonly recruitedMask: number;
     readonly chars: readonly CtRawCharStats[];
+    /** Single, Dual and Triple Techs' bits, `CT_TECHS_SET`'s bytes. */
+    readonly techBytes: readonly number[];
     readonly totalTechsLearned: number;
     readonly ownedRawItemCounts: ReadonlyMap<number, number>;
     readonly fieldEntities: readonly CtRawFieldEntity[];
@@ -232,9 +240,19 @@ export function ctState(
         ...(inventoryTracked ? { inventory: owned.inventory } : {}),
         objectives: {},
         flags,
-        ...(tracked.has('chests') ? { flagSets: { chests: [...raw.chestBytes] } } : {}),
+        ...ctFlagSets(raw, tracked),
         counters: ctCounters(raw, tracked, owned, leader),
     };
+}
+
+function ctFlagSets(
+    raw: CtRaw,
+    tracked: ReadonlySet<CtEvidenceGroup>,
+): Pick<GameState, 'flagSets'> {
+    const flagSets: Record<string, number[]> = {};
+    if (tracked.has('chests')) flagSets[CT_CHESTS_SET] = [...raw.chestBytes];
+    if (tracked.has('techs')) flagSets[CT_TECHS_SET] = [...raw.techBytes];
+    return Object.keys(flagSets).length > 0 ? { flagSets } : {};
 }
 
 interface CtOwned {
@@ -293,8 +311,7 @@ function ctCounters(
     if (tracked.has('silverPoints')) counters['silverPoints'] = raw.silverPoints;
     if (tracked.has('story')) {
         counters['storyline'] = raw.storyline;
-        /* past the 26 chapter titles, the raw index for this field alone (fail-loud.md) */
-        counters['chapter'] = raw.chapterIndex;
+        counters['chapter'] = ctChapterForStoryline(raw.storyline);
     }
     if (tracked.has('party')) counters['recruitedCount'] = owned.recruitedCount;
     if (tracked.has('items') && tracked.has('party')) {
@@ -336,9 +353,14 @@ function ctOverworldActors(
     /* (0, 0) is the unset pixel: no position from the spawn tile instead */
     const hasPixel = raw.overworldPixelX > 0 || raw.overworldPixelY > 0;
     let position: GameState['position'] = null;
-    if (tracked.has('overworld') && hasPixel) {
+    if (tracked.has('overworld') && hasPixel && raw.overworldFacing !== null) {
         const [wx, wy, wz] = ctOverworldPixelToWorld(raw.overworldPixelX, raw.overworldPixelY);
-        position = { x: wx, y: wy, z: wz, headingDeg: ctFacingToHeadingDeg(raw.spawnFacing) };
+        position = {
+            x: wx,
+            y: wy,
+            z: wz,
+            headingDeg: ctFacingToHeadingDeg(raw.overworldFacing),
+        };
     }
 
     /* The parked Epoch is the only Overworld dot: untracked, the list is left out */
@@ -346,21 +368,28 @@ function ctOverworldActors(
     const npcs: NpcActor[] = [];
     if (
         raw.epochUnlocked &&
+        /* aboard, the Epoch is where the party's own dot is */
+        !raw.epochFlying &&
         raw.epochMapId === mapId &&
         (raw.epochPixelX > 0 || raw.epochPixelY > 0)
     ) {
         const [ex, ey, ez] = ctOverworldPixelToWorld(raw.epochPixelX, raw.epochPixelY);
         npcs.push({
             id: 'epoch_wings_of_time',
-            label: raw.epochFlying
-                ? `${raw.epochName} (Wings of Time)`
-                : `${raw.epochName} (Time Machine)`,
+            label: raw.epochName,
             x: ex,
             y: ey,
             z: ez,
         });
     }
     return { position, npcs };
+}
+
+/** A field dot that isn't in the party: what it is, by the game's own kind. */
+function ctActorLabel(ent: CtRawFieldEntity, raw: CtRaw): string {
+    if (ent.kind === CT_FIELD_KIND.FOE) return 'Foe';
+    if (ent.kind === CT_FIELD_KIND.RESERVE) return raw.chars[ent.charIndex]?.name ?? 'Ally';
+    return 'Person or object';
 }
 
 function ctFieldActors(
@@ -400,7 +429,7 @@ function ctFieldActors(
         );
         const member = companion ? raw.chars[companion.slot] : undefined;
         const label = !companion
-            ? `Field Actor #${ent.slotOffset >>> 1}`
+            ? ctActorLabel(ent, raw)
             : member && tracked.has('vitals')
               ? `${member.name} (HP ${member.hp}/${member.maxHp})`
               : `Party Member ${companion.n}`;
@@ -415,6 +444,44 @@ function ctFieldActors(
         });
     }
     return { position, npcs };
+}
+
+/**
+ * The three Tech tables run on from each other; a Dual byte holds three bits, a Triple byte one.
+ * A New Game already holds Robo's, Frog's and Magus's first Techs, so a byte counts only once
+ * everyone it takes has joined.
+ */
+function ctTechBytes(inventory: Bytes, singleOff: number, recruitedMask: number): number[] {
+    const joined = (who: readonly number[]): boolean =>
+        who.every(c => (recruitedMask & (0x80 >>> c)) !== 0);
+    const duals = singleOff + CT_RAM.charCount;
+    const triples = duals + CT_RAM.doubleTechBytes;
+    const read = (off: number, count: number, mask: number): number[] =>
+        Array.from({ length: count }, (_, i) => inventory.readUInt8(off + i) & mask);
+    return [
+        ...read(singleOff, CT_RAM.charCount, 0xff).map((b, c) => (joined([c]) ? b : 0)),
+        ...read(duals, CT_RAM.doubleTechBytes, 0xe0).map((b, i) =>
+            joined(CT_DUAL_PAIRS[i] ?? []) ? b : 0,
+        ),
+        ...read(triples, CT_RAM.tripleTechBytes, 0x80).map((b, i) =>
+            joined(CT_TRIPLE_TRIOS[i]?.who ?? []) ? b : 0,
+        ),
+    ];
+}
+
+/** The way the leader, or the Epoch the party is aboard, faces on an Overworld: null while neither
+ * is drawn (the Epoch's time gauge). */
+function ctOverworldFacing(objects: Bytes, aboardEpoch: boolean): number | null {
+    const handler = aboardEpoch
+        ? CT_OVERWORLD_OBJECT.EPOCH_HANDLER
+        : CT_OVERWORLD_OBJECT.LEADER_HANDLER;
+    for (let i = 0; i < CT_RAM.overworldObjectCount; i++) {
+        const at = i * CT_RAM.overworldObjectBytes;
+        if (objects.readUInt16LE(at + CT_OVERWORLD_OBJECT.handler) === handler) {
+            return objects.readUInt8(at + CT_OVERWORLD_OBJECT.facing) & 0x03;
+        }
+    }
+    return null;
 }
 
 const addr = (guest: number): bigint => BigInt(guest >>> 0);
@@ -434,6 +501,10 @@ export function readCtRaw(memory: GameMemory): CtRaw | null {
         const nameGoldBuf = memory.read(addr(CT_RAM.customNamesBase), 0x38);
         const dpBuf = memory.read(addr(CT_RAM.mapId), 0x388);
         const soaBuf = memory.read(addr(0x8002ef00), 0xa00);
+        const worldBuf = memory.read(
+            addr(CT_RAM.overworldObjectsBase),
+            CT_RAM.overworldObjectCount * CT_RAM.overworldObjectBytes,
+        );
 
         if (
             !sigBuf ||
@@ -443,7 +514,8 @@ export function readCtRaw(memory: GameMemory): CtRaw | null {
             !invBuf ||
             !nameGoldBuf ||
             !dpBuf ||
-            !soaBuf
+            !soaBuf ||
+            !worldBuf
         ) {
             return null;
         }
@@ -464,12 +536,12 @@ export function readCtRaw(memory: GameMemory): CtRaw | null {
         for (let i = 0; i < CT_RAM.chestFlagsBytes; i++) {
             const b = seg7fBuf.readUInt8(1 + i);
             chestBytes.push(b);
-            /* Bits 0..248 are the 249 chests; the last byte's top bits are not chests */
+            /* Bit 0 is map 0's placeholder, bits 1..248 the chests, the last byte's top bits nothing */
             const chestBitsHere = Math.max(0, Math.min(8, CT_RAM.chestCount - i * 8));
-            chestsOpenedCount += popcount8(b & ((1 << chestBitsHere) - 1));
+            const placeholder = i === 0 ? 1 : 0;
+            chestsOpenedCount += popcount8(b & ((1 << chestBitsHere) - 1) & ~placeholder);
         }
         const silverPoints = seg7fBuf.readUInt8(CT_RAM.silverPoints - CT_RAM.storyline);
-        const chapterIndex = seg7fBuf.readUInt8(CT_RAM.chapterIndex - CT_RAM.storyline);
 
         const questFlags: Record<string, boolean> = {};
         for (const q of CT_ENDGAME_QUESTS) {
@@ -513,22 +585,10 @@ export function readCtRaw(memory: GameMemory): CtRaw | null {
         for (const p of partySlots) {
             if (p < 7) recruitedMask |= 0x80 >>> p;
         }
-        if (questFlags.questCronoRevived && storyline >= 0xd6) {
-            recruitedMask |= 0x80;
-        }
 
         const singleMaskOff = CT_RAM.singleTechMaskBase - CT_RAM.inventoryIdsBase;
-        const doubleMaskOff = CT_RAM.doubleTechMaskBase - CT_RAM.inventoryIdsBase;
-        const tripleMaskOff = CT_RAM.tripleTechMaskBase - CT_RAM.inventoryIdsBase;
-
-        let totalTechsLearned = 0;
-        for (let i = 0; i < 7; i++) totalTechsLearned += popcount8(invBuf.readUInt8(singleMaskOff + i));
-        for (let i = 0; i < CT_RAM.doubleTechBytes; i++) {
-            totalTechsLearned += popcount8(invBuf.readUInt8(doubleMaskOff + i));
-        }
-        for (let i = 0; i < CT_RAM.tripleTechBytes; i++) {
-            totalTechsLearned += popcount8(invBuf.readUInt8(tripleMaskOff + i));
-        }
+        const techBytes = ctTechBytes(invBuf, singleMaskOff, recruitedMask);
+        const totalTechsLearned = techBytes.reduce((n, b) => n + popcount8(b), 0);
 
         const chars: CtRawCharStats[] = [];
         const charBaseOff = CT_RAM.charStatsBase - CT_RAM.inventoryIdsBase;
@@ -583,6 +643,7 @@ export function readCtRaw(memory: GameMemory): CtRaw | null {
         const pc3SlotOffset = dpBuf.readUInt8(dOff(CT_RAM.pc3SlotOffset));
 
         const epochFlags = dpBuf.readUInt16LE(dOff(CT_RAM.epochFlags));
+        const epochFlying = (epochFlags & 0x0002) !== 0;
         const overworldPixelX = dpBuf.readUInt16LE(dOff(CT_RAM.overworldPixelX));
         const overworldPixelY = dpBuf.readUInt16LE(dOff(CT_RAM.overworldPixelY));
         const epochMapId = dpBuf.readUInt16LE(dOff(CT_RAM.epochMapId)) & 0x01ff;
@@ -593,8 +654,9 @@ export function readCtRaw(memory: GameMemory): CtRaw | null {
 
         const frames = dpBuf.readUInt8(dOff(CT_RAM.playTimeFrames));
         const secs = dpBuf.readUInt8(dOff(CT_RAM.playTimeSecs));
-        const mins = dpBuf.readUInt8(dOff(CT_RAM.playTimeMins));
-        const hrs = dpBuf.readUInt16LE(dOff(CT_RAM.playTimeHours));
+        const digit = (va: number): number => dpBuf.readUInt8(dOff(va));
+        const mins = digit(CT_RAM.playTimeMinTens) * 10 + digit(CT_RAM.playTimeMinOnes);
+        const hrs = digit(CT_RAM.playTimeHourTens) * 10 + digit(CT_RAM.playTimeHourOnes);
         const playtimeMs =
             (hrs * 3600 + mins * 60 + secs) * 1000 + Math.round((frames * 1000) / 60);
 
@@ -607,7 +669,7 @@ export function readCtRaw(memory: GameMemory): CtRaw | null {
                 const off = slot * 2;
                 const presence = soaBuf.readUInt8(off); // 0x8002EF00 + off (`0x80` = active sprite)
                 const activeDraw = soaBuf.readUInt8(0x100 + off); // 0x8002F000 + off
-                const visFlags = soaBuf.readUInt8(0x200 + off); // 0x8002F100 + off
+                const kind = soaBuf.readUInt8(CT_RAM.fieldEntityKindBase - 0x8002ef00 + off);
                 const x88 = soaBuf.readUInt16LE(0x900 + off); // 0x8002F800 + off
                 const y88 = soaBuf.readUInt16LE(0x980 + off); // 0x8002F880 + off
                 const px = x88 >>> 4;
@@ -619,7 +681,7 @@ export function readCtRaw(memory: GameMemory): CtRaw | null {
                         ? (px > 0 || py > 0) && px <= 1024 && py <= 1024
                         : (presence & 0x80) !== 0 &&
                           activeDraw !== 0 &&
-                          (visFlags & 0x80) === 0 &&
+                          kind <= CT_FIELD_KIND.FOE &&
                           (px > 0 || py > 0) &&
                           px <= 1024 &&
                           py <= 1024;
@@ -630,8 +692,10 @@ export function readCtRaw(memory: GameMemory): CtRaw | null {
                     pixelX: px,
                     pixelY: py,
                     facing: soaBuf.readUInt8(0x700 + off) & 0x03, // 0x8002F600 + off
-                    spriteType: soaBuf.readUInt8(0x300 + off), // 0x8002F200 + off
-                    visFlags,
+                    kind,
+                    charIndex: soaBuf.readUInt8(
+                        CT_RAM.fieldEntityKindBase - 0x8002ef00 + off + 1,
+                    ),
                 });
             }
         }
@@ -652,14 +716,18 @@ export function readCtRaw(memory: GameMemory): CtRaw | null {
             pc3SlotOffset,
             overworldPixelX,
             overworldPixelY,
-            epochUnlocked: (epochStatus & 0x80) !== 0,
-            epochFlying: (epochFlags & 0x0002) !== 0,
+            overworldFacing:
+                overlayId === CT_OVERLAY.OVERWORLD_KAZ
+                    ? ctOverworldFacing(worldBuf, epochFlying)
+                    : null,
+            /* the opening flight sets the status bit with the Epoch on no map */
+            epochUnlocked: (epochStatus & 0x80) !== 0 && epochMapId !== 0,
+            epochFlying,
             epochMapId,
             epochPixelX,
             epochPixelY,
             epochName: customNames[7] ?? 'Epoch',
             storyline,
-            chapterIndex,
             silverPoints,
             gold,
             playtimeMs,
@@ -669,6 +737,7 @@ export function readCtRaw(memory: GameMemory): CtRaw | null {
             partySlots,
             recruitedMask,
             chars,
+            techBytes,
             totalTechsLearned,
             ownedRawItemCounts,
             fieldEntities,

@@ -12,10 +12,7 @@ import { XG_BACKSTORY, XG_HOW_TO_PLAY, XG_PEOPLE, XG_STORY, type XgPersonId, typ
  * chapter that value falls in, counted from 0 here and in the comments below). Each part opens at
  * the first chapter after everything it tells, a person at the chapter after their first scene.
  * The value is monotonic, so a gate at a chapter holds every earlier one with it: one condition is
- * the whole chain. No run has shown the value step (evidence.ts, the `story` group), so the state
- * leaves it out: it reads unknown, and every part waits for the player's Reveal until a run lifts
- * the group. Only Disc 1 is told: Disc 2 has never been booted in a run, and its story is the
- * game's twists.
+ * the whole chain. Only Disc 1 is told: Disc 2's story is the game's twists.
  */
 
 /** The story's parts, in the order the chapters reach them. */

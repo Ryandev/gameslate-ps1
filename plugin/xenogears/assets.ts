@@ -1,5 +1,6 @@
 /*! Derived from yaz0r/Noah (MIT, 2024 Noah authors) */
 
+import { CHECKLISTS_ASSET_ID, xgChecklistsFile } from './checklists.js';
 import {
     isCoreInput,
     type AssetList,
@@ -127,6 +128,9 @@ export function xgExtractor(): AssetExtractor {
             const assets: AssetList['assets'] = [
                 { id: ICONS_ASSET_ID, label: 'Character Portraits & HUD Icons' },
             ];
+            if (primary.fs.fileSize(XG_DISC_DIRS.textTables, 5) > 0) {
+                assets.push({ id: CHECKLISTS_ASSET_ID, label: 'Deathblows still to learn' });
+            }
             if (primary.fs.fileSize(XG_DISC_DIRS.textTables, 1) > 0) {
                 assets.push({ id: CHAPTERS_ASSET_ID, label: 'Scenario Save-Block Chapter Titles' });
             }
@@ -154,6 +158,10 @@ export function xgExtractor(): AssetExtractor {
             }
             if (assetId === CHAPTERS_ASSET_ID) {
                 return [extractChapterLabels(primary.fs)];
+            }
+            if (assetId === CHECKLISTS_ASSET_ID) {
+                const json = JSON.stringify(xgChecklistsFile(primary.fs));
+                return [{ kind: 'notes', id: CHECKLISTS_ASSET_ID, json }];
             }
             if (assetId === XG_WORLD_MAP_ID) {
                 const wm = extractXgWorldMapData(primary.fs);

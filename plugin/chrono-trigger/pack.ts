@@ -11,6 +11,14 @@ import { specToChecklistFacts, specToGuideFacts } from '../entry-facts.js';
 import { psxTheme } from '../psx-theme.js';
 import { CT_GAME_ID } from './addresses.js';
 import {
+    CT_CHECKLISTS_FILE,
+    CT_CHESTS_KEY,
+    CT_CHESTS_SET,
+    CT_TECH_COUNT,
+    CT_TECHS_KEY,
+    CT_TECHS_SET,
+} from './checklists.js';
+import {
     CT_CHARACTERS,
     CT_ELEMENTAL_ROCKS,
     CT_ENDGAME_QUESTS,
@@ -256,6 +264,22 @@ const collectibles: CollectibleSet[] = [
             collectedBy: { has: r.id },
         })),
     },
+    /* built from the player's disc (checklists.ts) */
+    {
+        id: 'techs',
+        title: 'Techs',
+        noun: 'Tech',
+        counter: 'techsLearned',
+        localSource: { file: CT_CHECKLISTS_FILE, key: CT_TECHS_KEY },
+    },
+    {
+        id: 'treasure_chests',
+        title: 'Treasure Chests',
+        noun: 'Chest',
+        counter: 'chestsOpened',
+        localSource: { file: CT_CHECKLISTS_FILE, key: CT_CHESTS_KEY },
+        rows: 'left',
+    },
 ];
 
 const catalogue: Catalogue = {
@@ -300,12 +324,12 @@ const catalogue: Catalogue = {
         { id: 'recruitedCount', label: 'Recruited Allies', max: 7, icon: 'ct_char_crono' },
         { id: 'keyItemsHeld', label: 'Key Items Held', role: 'keys', max: CT_KEY_ITEMS.length, icon: KEY_ITEMS_ICON },
         { id: 'rocksHeld', label: 'Elemental Rocks', max: 5, icon: ROCKS_ICON },
-        { id: 'techsLearned', label: 'Techs Learned', max: 116 },
-        { id: 'chestsOpened', label: 'Treasure Chests Opened', max: 249 },
+        { id: 'techsLearned', label: 'Techs Learned', max: CT_TECH_COUNT },
+        { id: 'chestsOpened', label: 'Treasure Chests Opened', max: 248 },
         { id: 'endgameQuestsDone', label: 'Endgame Quests', max: 8 },
         { id: 'playtimeMs', label: 'Play Time', format: 'duration' },
     ],
-    flagSets: ['chests'],
+    flagSets: [CT_CHESTS_SET, CT_TECHS_SET],
     counterRow: [
         { kind: 'count', counter: 'level', label: 'Lv' },
         { kind: 'count', counter: 'gold', label: 'G' },
@@ -523,7 +547,7 @@ const catalogue: Catalogue = {
         {
             id: 'ct_endgame_checklist',
             label: 'Endgame side quests & ultimate gear',
-            prompt: 'I have reached the endgame side quests in Chrono Trigger ({counter:endgameQuestsDone}/8 endgame quests completed, {counter:chestsOpened} chests opened) and am currently at {location}. Which remaining Gaspar side quests, sealed chest upgrades, or Black Omen Charm steals should I prioritize before fighting Lavos?',
+            prompt: 'I have reached the endgame side quests in Chrono Trigger ({counter:chestsOpened} chests opened) and am currently at {location}. Which remaining Gaspar side quests, sealed chest upgrades, or Black Omen Charm steals should I prioritize before fighting Lavos?',
             when: { flag: 'endgameUnlocked' },
         },
     ],
@@ -542,10 +566,8 @@ function buildCtStatusStrip(state: GameState): StatusStripView | null {
     if (state.locationId === 'menus') return null;
     const c = state.counters ?? {};
     const rightParts: string[] = [];
-    if (state.flags.endgameUnlocked) {
-        if (c.endgameQuestsDone !== undefined) {
-            rightParts.push(`Quests ${c.endgameQuestsDone}/8`);
-        }
+    if (state.flags.endgameUnlocked && c.endgameQuestsDone !== undefined) {
+        rightParts.push(`Quests ${c.endgameQuestsDone}/8`);
     } else if (c.chapter !== undefined) {
         rightParts.push(`Ch.${c.chapter + 1}`);
     }
@@ -645,7 +667,7 @@ export const ctPack: GamePack = {
         if (c.gold !== undefined) progress.push(`${c.gold} G`);
         if (c.silverPoints !== undefined) progress.push(`${c.silverPoints} Silver Points`);
         if (c.techsLearned !== undefined) progress.push(`${c.techsLearned} Techs learned`);
-        if (c.chestsOpened !== undefined) progress.push(`${c.chestsOpened}/249 chests opened`);
+        if (c.chestsOpened !== undefined) progress.push(`${c.chestsOpened}/248 chests opened`);
         if (c.endgameQuestsDone !== undefined) {
             progress.push(`${c.endgameQuestsDone}/8 endgame quests done`);
         }

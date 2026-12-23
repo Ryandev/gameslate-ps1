@@ -11,11 +11,10 @@ Trigger's and Legend of Mana's: Ref read like the manuals that used to come with
   quotes none of three words or more. (2026-12-22, the lead's brief)
 - **XG-02** The Story So Far tells Disc 1 in eleven parts, each from the first chapter that comes
   after everything it tells (the pack's scenario value, grouped into the disc's 68 chapters; one
-  monotonic value, so a part's gate holds every earlier one). The value is untracked (no run has
-  shown it step), so until a run lifts it each part is drawn as the spoiler level says (a "?" at
-  level 2, nothing at level 1), and opens by itself once the group ships. No text shown at a
-  chapter of a playthrough tells a turn that chapter hasn't reached. Disc 2 isn't told: its
-  build has never been booted in a run, and its story is the game's twists.
+  monotonic value, so a part's gate holds every earlier one). Each part opens by itself at its chapter; before that, or
+  while the value isn't read, it is drawn as the spoiler level says (a "?" at level 2, nothing at
+  level 1). No text shown at a chapter of a playthrough tells a turn that chapter hasn't reached.
+  Disc 2 isn't told: its story is the game's twists.
 - **XG-03** Characters are Fei and Citan from the start, at the depth of the manual and the
   opening (nothing of Citan's birthplace); each other person once the save has reached the
   chapter after their first scene.
@@ -27,3 +26,9 @@ Trigger's and Legend of Mana's: Ref read like the manuals that used to come with
 - **XG-05** No string the pack draws (walkthrough steps, the heroes' and Gears' details, chips,
   the manual itself, the status strip and the AI's state summary) tells what the manual keeps
   back: who Fei, Elly, Grahf and Wiseman were before, what Citan does for Solaris, what Id is.
+- **XG-06** A tap on Deathblows Learned opens every Deathblow by the fighter who learns it, ticked
+  by the save's own bits, each named once that fighter has joined. (2026-12-23, the lead's brief;
+  design rule 12)
+- **XG-07** The World Map shows where the party stands and faces, on foot and in a Gear, and
+  stays up in a battle there; a loaded save shows its room on the map as a New Game does.
+- **XG-08** Only what gives an item or money is pinned as a chest (not the light-blue cubes that share its script).

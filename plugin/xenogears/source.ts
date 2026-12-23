@@ -27,13 +27,19 @@ import {
     xgWorldmapToWorld,
     xgWorldmapYawToHeadingDeg,
 } from './map.js';
+import { XG_DEATHBLOWS_SET, XG_FIGHTERS, xgLearnedMask } from './checklists.js';
 import { XG_TRACKED, type XgEvidenceGroup } from './evidence.js';
 import { XG_MENUS_ID, XG_WORLD_MAP_ID, getXgLocationForField } from './places.js';
 
 export { XG_GAME_ID } from './addresses.js';
 
+/* The field number's low bits; a loaded save sets the ones above (0xC000 in a Gear, 0x400 on the
+ * World Map, where the rest is 0) */
+const XG_FIELD_ID_MASK = 0x3ff;
 /* Field ids run 0..729 (490 is the title screen) */
 const XG_FIELD_COUNT = 730;
+/* The NTSC frame counter's rate, as the Main Menu's clock counts it */
+const VSYNCS_PER_SECOND = 60;
 
 const DEFAULT_CHAR_NAMES: readonly string[] = [
     'Fei',
@@ -125,10 +131,12 @@ export interface XgRaw {
     readonly fieldMenuDisabled: number;
     readonly fieldCompassDisabled: number;
     readonly battlePartyWipeFlag: number;
-    /** Null when a clock field is out of its range (memory not yet a running game). */
+    /** The save's play time, the clock the Main Menu shows. */
     readonly playtimeMs: number;
-    /** seconds, minutes and frames each under 60: for the boot movies' phase test only */
-    readonly playtimeClockInRange: boolean;
+    /** The clock since power-on, which a loaded save doesn't move: for the boot movies' phase test only. */
+    readonly sinceBootMs: number;
+    /** Its seconds, minutes and frames each under 60. */
+    readonly sinceBootInRange: boolean;
     readonly gold: number;
     readonly storyProgress: number;
     readonly partyMemberBits: number;
@@ -186,7 +194,7 @@ export function classifyXgPhase(
         /* A clock out of range is no evidence of a loaded save: still the boot movies. This range
          * only tells the boot movies from a loaded save (beside the overlay and story bytes); in
          * play the clock is shown as held */
-        (!raw.playtimeClockInRange || raw.playtimeMs < 5000)
+        (!raw.sinceBootInRange || raw.sinceBootMs < 5000)
     ) {
         return { phase: 'title', gameOver: false };
     }
@@ -246,7 +254,7 @@ export function xgState(
        group may believe it. Untracked, the field number is stale there, so neither it nor
        onWorldMap is reported. */
     const savedSlotSaysWorldMap =
-        raw.activeOverlay !== XG_OVERLAY.field && raw.isWorldMapLoaded && raw.savedFieldId === 0;
+        raw.activeOverlay !== XG_OVERLAY.field && raw.savedFieldId === 0;
     const worldMapUnknown =
         !tracked.has('worldMap') && raw.activeOverlay !== XG_OVERLAY.worldmap && savedSlotSaysWorldMap;
     const onWorldMap =
@@ -281,7 +289,7 @@ export function xgState(
         flags['onGear'] =
             raw.isOnGear[0] !== 0 || (onWorldMap && raw.worldmapGearMode === 2);
     }
-    if (tracked.has('worldMap')) {
+    if (tracked.has('worldMap') && tracked.has('yggdrasil')) {
         flags['onYggdrasil'] = onWorldMap && raw.worldmapGearMode >= 4;
         flags['yggdrasilFlying'] = onWorldMap && raw.worldmapGearMode === 7;
     }
@@ -313,9 +321,31 @@ export function xgState(
         ...(inventoryTracked ? { inventory: [...owned.inventory] } : {}),
         objectives: {},
         flags,
-        ...(tracked.has('fieldVars') ? { flagSets: { fieldVars: [...raw.fieldVarBytes] } } : {}),
+        ...xgFlagSets(raw, tracked, party),
         counters,
     };
+}
+
+function xgFlagSets(
+    raw: XgRaw,
+    tracked: ReadonlySet<XgEvidenceGroup>,
+    party: XgParty,
+): Pick<GameState, 'flagSets'> {
+    const flagSets: Record<string, number[]> = {};
+    if (tracked.has('fieldVars')) flagSets['fieldVars'] = [...raw.fieldVarBytes];
+    if (tracked.has('deathblows') && tracked.has('party')) {
+        flagSets[XG_DEATHBLOWS_SET] = xgDeathblowMasks(raw, party).flatMap(m => [m >> 8, m & 0xff]);
+    }
+    return Object.keys(flagSets).length > 0 ? { flagSets } : {};
+}
+
+/** Each fighter's learned Deathblows, from the character record of theirs that has joined. */
+function xgDeathblowMasks(raw: XgRaw, party: XgParty): number[] {
+    return XG_FIGHTERS.map(fighter => {
+        const slot = fighter.slots.filter(s => (party.bits & (1 << s)) !== 0).at(-1);
+        const learned = slot === undefined ? 0 : (raw.characters[slot]?.deathblowMask ?? 0);
+        return xgLearnedMask(fighter, learned);
+    });
 }
 
 /** The live field number, or (with the World Map's saved slot tracked) the saved one. */
@@ -399,11 +429,10 @@ function xgOwned(raw: XgRaw, party: XgParty): XgOwned {
 
     /* Rare Character Accessories & Ultimate Gear Parts (bag + equipped on unlocked units) */
     const equippedAccIds = new Set<number>();
-    let deathblowsLearned = 0;
+    const deathblowsLearned = xgDeathblowMasks(raw, party).reduce((n, m) => n + popcount16(m), 0);
     for (let c = 0; c < XG_RAM.characterCount; c++) {
         const ch = raw.characters[c];
         if (!unlocked(c) || !ch) continue;
-        deathblowsLearned += popcount16(ch.deathblowMask);
         for (const acc of ch.accIds) if (acc > 0) equippedAccIds.add(acc);
     }
     const equippedGearParts = new Set<number>();
@@ -476,6 +505,8 @@ function xgCounters(
         counters['ep'] = leader.ep;
         counters['maxEp'] = leader.maxEp;
         counters['level'] = leader.level;
+    }
+    if (tracked.has('attributes') && leader && leader.maxHp > 0) {
         counters['atk'] = leader.atk;
         counters['def'] = leader.def;
         counters['agi'] = leader.agi;
@@ -503,8 +534,6 @@ function xgActors(
 ): { position: GameState['position']; npcs: NpcActor[] } {
     const npcs: NpcActor[] = [];
     if (onWorldMap) {
-        /* The radar X/Z are live, but the heading comes from the saved slot: until a World Map
-           run shows all three updating live, no position ships there (README, "Untracked"). */
         if (!tracked.has('worldMap')) return { position: null, npcs };
         const [wx, wy, wz] = xgWorldmapToWorld(raw.worldmapWx, raw.worldmapWz);
         const headingDeg = xgWorldmapYawToHeadingDeg(raw.worldmapYaw);
@@ -606,18 +635,21 @@ export function readXgRaw(memory: GameMemory): XgRaw | null {
             pc0Word1 === XG_SIG.pc0Word1Expected;
 
         const activeOverlay = ovlBuf.readUInt32LE(0);
-        const fieldMapNumber = fieldNumBuf.readInt32LE(0);
+        const fieldMapNumber = fieldNumBuf.readInt32LE(0) & XG_FIELD_ID_MASK;
 
         const sOff = (va: number): number => va - XG_RAM.inMenuCleared;
         const inMenuCleared = sysBuf.readUInt8(0);
         const isWorldMapLoaded = sysBuf.readUInt8(sOff(XG_RAM.isWorldMapLoaded)) !== 0;
         const frames = sysBuf.readUInt8(sOff(XG_RAM.timeVsyncMod60));
-        const secs = sysBuf.readUInt8(sOff(XG_RAM.playTimeSeconds));
-        const mins = sysBuf.readUInt8(sOff(XG_RAM.playTimeMinutes));
+        const secs = sysBuf.readUInt8(sOff(XG_RAM.sinceBootSeconds));
+        const mins = sysBuf.readUInt8(sOff(XG_RAM.sinceBootMinutes));
         const menuToEnter = sysBuf.readUInt8(sOff(XG_RAM.menuToEnter));
-        const hrs = sysBuf.readUInt8(sOff(XG_RAM.playTimeHours));
-        const playtimeClockInRange = frames < 60 && secs < 60 && mins < 60;
-        const playtimeMs =
+        const hrs = sysBuf.readUInt8(sOff(XG_RAM.sinceBootHours));
+        const sinceBootInRange = frames < 60 && secs < 60 && mins < 60;
+        const playtimeMs = Math.floor(
+            (sysBuf.readUInt32LE(sOff(XG_RAM.playTimeInVsync)) * 1000) / VSYNCS_PER_SECOND,
+        );
+        const sinceBootMs =
             (hrs * 3600 + mins * 60 + secs) * 1000 + Math.round((frames * 1000) / 60);
         const menuOverlayGuard = menuGuardBuf.readUInt32LE(0);
         const inMenu = inMenuCleared === 0 && menuOverlayGuard !== 0;
@@ -700,7 +732,8 @@ export function readXgRaw(memory: GameMemory): XgRaw | null {
             gsBuf.readUInt8(ogOff + 1),
             gsBuf.readUInt8(ogOff + 2),
         ];
-        const savedFieldId = gsBuf.readUInt16LE(gOff(XG_RAM.savedFieldId));
+        const savedFieldId =
+            gsBuf.readUInt16LE(gOff(XG_RAM.savedFieldId)) & XG_FIELD_ID_MASK;
 
         const itemCounts = readSlotItemMap(
             gsBuf,
@@ -847,7 +880,8 @@ export function readXgRaw(memory: GameMemory): XgRaw | null {
             fieldCompassDisabled,
             battlePartyWipeFlag,
             playtimeMs,
-            playtimeClockInRange,
+            sinceBootMs,
+            sinceBootInRange,
             gold,
             storyProgress,
             partyMemberBits,

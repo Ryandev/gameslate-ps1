@@ -225,13 +225,22 @@ describe('XG-02: the story so far opens chapter by chapter, Disc 1 only', () => 
         expect(reveal(e, decodeAt(progress - 1))).toBe('unmet');
     });
 
-    it('XG-02: with the shipped evidence groups the value is unread, so every part waits: a "?" at level 2, nothing at level 1', () => {
-        expect(XG_TRACKED.has('story')).toBe(false);
+    it('XG-02: with the shipped evidence groups every part is open late in the game, and none at the start', () => {
         const late = decodeAt(353, XG_TRACKED);
-        expect(late.counters?.['chapter']).toBeUndefined();
+        const start = decodeAt(0, XG_TRACKED);
         for (const e of story) {
-            expect(reveal(e, late), e.id).toBe('unknown');
-            expect(views(e, late), e.id).toEqual(['withheld', 'masked', 'shown']);
+            expect(views(e, late), e.id).toEqual(['shown', 'shown', 'shown']);
+            expect(reveal(e, start), e.id).toBe('unmet');
+            expect(views(e, start), e.id).toEqual(['withheld', 'masked', 'shown']);
+        }
+    });
+
+    it('XG-02: a scenario value left unread opens no part: a "?" at level 2, nothing at level 1', () => {
+        const unread = decodeAt(353, new Set([...XG_TRACKED].filter(g => g !== 'story')));
+        expect(unread.counters?.['chapter']).toBeUndefined();
+        for (const e of story) {
+            expect(reveal(e, unread), e.id).toBe('unknown');
+            expect(views(e, unread), e.id).toEqual(['withheld', 'masked', 'shown']);
         }
     });
 
@@ -335,7 +344,8 @@ describe('XG-03: characters: Fei and Citan from the start, the rest as the story
         expect(XG_CHAPTER_MISSIONS[chapter]?.startProgress).toBe(progress);
         expect(reveal(e, decodeAt(progress))).toBe('met');
         expect(reveal(e, decodeAt(progress - 1))).toBe('unmet');
-        expect(views(e, decodeAt(progress, XG_TRACKED))).toEqual(['withheld', 'masked', 'shown']);
+        expect(views(e, decodeAt(progress - 1, XG_TRACKED))).toEqual(['withheld', 'masked', 'shown']);
+        expect(views(e, decodeAt(progress, XG_TRACKED))).toEqual(['shown', 'shown', 'shown']);
     });
 
     it('XG-03: the name list covers every person who waits', () =>

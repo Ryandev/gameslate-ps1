@@ -6,6 +6,7 @@ import {
     CT_DISC_OFFSETS,
     CT_EXE_LOAD_VA,
     CT_EXE_TEXT_SIZE,
+    CT_RAM,
     CT_RESIDENT_SIG_WORD0,
     CT_RESIDENT_SIG_WORD1,
     CT_US_BUILD,
@@ -31,6 +32,10 @@ describe('Chrono Trigger WRAM address translation, text decoders & disc binary o
         expect(snesWramToPs1(0x7e0100)).toBe(0x8002e100);
         expect(snesWramToPs1(0x7e1800)).toBe(0x8002f800);
         expect(() => snesWramToPs1(0x7d0000)).toThrow(RangeError);
+    });
+
+    it('CT-08: takes the leader’s slot from the byte the shared-save walks followed, not its neighbour', () => {
+        expect(CT_RAM.leadPcSlotOffset).toBe(snesWramToPs1(0x7e0197));
     });
 
     it('partitions every mapId 0x000..0x1F7 across the 8 Era Overworlds and 38 Field locations with zero overlaps', () => {
@@ -135,10 +140,21 @@ describe('Chrono Trigger WRAM address translation, text decoders & disc binary o
                     expect(label).not.toBe(ch.fallbackTitle);
                 }
 
-                /* Verify total 249 treasure chests and 814 exits */
+                /* The storyline step each chapter starts at, as the save writer's own table holds it */
+                const mcWriteEntry = disc.findFile(CT_DISC_FILES.MC_WRITE_BIN);
+                if (!mcWriteEntry) throw new Error('expected MC_WRITE.BIN');
+                const mcWrite = disc.readRange(mcWriteEntry.lba, mcWriteEntry.size);
+                for (const ch of CT_MAIN_CHAPTERS) {
+                    const row =
+                        CT_DISC_OFFSETS.mcWriteChapterStepsOff +
+                        ch.chapterIndex * CT_DISC_OFFSETS.mcWriteChapterStepBytes;
+                    expect(mcWrite[row], ch.id).toBe(ch.startStoryline);
+                }
+
+                /* 248 treasure chests (map 0's placeholder left out) and 814 exits */
                 let totalChests = 0;
                 for (const list of meta.chestsByMap.values()) totalChests += list.length;
-                expect(totalChests).toBe(249);
+                expect(totalChests).toBe(248);
 
                 let totalExits = 0;
                 for (const list of meta.exitsByMap.values()) totalExits += list.length;

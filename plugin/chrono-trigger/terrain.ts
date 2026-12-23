@@ -22,7 +22,7 @@ export type CtFieldTileKind = 'floor' | 'stairs' | 'blocked';
 export type CtOverworldTileKind = 'ocean' | 'land' | 'forest' | 'mountain';
 
 export interface CtChestPinSpec {
-    readonly chestIndex: number; // 0..248 (`collectedBy` bit index in `chests` flagSet)
+    readonly chestIndex: number; // 1..248 (`collectedBy` bit index in `chests` flagSet)
     readonly mapId: number;
     readonly tileX: number;
     readonly tileY: number;
@@ -172,7 +172,8 @@ export function parseCtDiscMetadata(disc: PsxDisc): CtDiscMetadata {
     /* 3. 249 Treasure Chests (`0x1B000` ptrs + `0x1B402` 4-byte entries) */
     const chestsByMap = new Map<number, CtChestPinSpec[]>();
     const ptr0 = kView.getUint16(CT_DISC_OFFSETS.kNew3ChestPtrsOff, true);
-    for (let mapId = 0; mapId < CT_DISC_OFFSETS.fieldMapCount; mapId++) {
+    /* From map 1: map 0 is the title's, and its one empty chest can't be reached */
+    for (let mapId = 1; mapId < CT_DISC_OFFSETS.fieldMapCount; mapId++) {
         const pStart = kView.getUint16(CT_DISC_OFFSETS.kNew3ChestPtrsOff + mapId * 2, true);
         const pEnd = kView.getUint16(CT_DISC_OFFSETS.kNew3ChestPtrsOff + (mapId + 1) * 2, true);
         if (pEnd <= pStart) continue;

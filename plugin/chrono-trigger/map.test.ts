@@ -1,8 +1,10 @@
 import fs from 'node:fs';
-import { isValidAssetOutput } from '@gameslate/sdk';
+import { CollectibleEntrySchema, isValidAssetOutput } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
-import { CT_US_BUILD } from './addresses.js';
+import { z } from 'zod';
+import { CT_RAM, CT_US_BUILD } from './addresses.js';
 import { ctExtractor } from './assets.js';
+import { CT_CHESTS_KEY, CT_TECH_COUNT, CT_TECHS_KEY } from './checklists.js';
 import {
     buildCtFieldLocationMap,
     ctFacingToHeadingDeg,
@@ -119,8 +121,17 @@ describe('Chrono Trigger Field floorplan, Era Overworld & ROM icon extraction', 
                 const listed = extractor.listAssets([inputFile], 'folder');
                 expect(listed.notes).toEqual([]);
                 expect(listed.assets.length).toBe(
-                    2 + CT_ERA_WORLDS.length + CT_FIELD_LOCATIONS.length,
+                    3 + CT_ERA_WORLDS.length + CT_FIELD_LOCATIONS.length,
                 );
+
+                /* CT-06, CT-07: every Tech and every chest on the disc has a row and a name */
+                const [lists] = extractor.buildAsset('checklists', [inputFile]);
+                if (lists?.kind !== 'notes') throw new Error('expected the checklists file');
+                const rows = z
+                    .record(z.string(), z.array(CollectibleEntrySchema))
+                    .parse(JSON.parse(lists.json));
+                expect(rows[CT_TECHS_KEY]).toHaveLength(CT_TECH_COUNT);
+                expect(rows[CT_CHESTS_KEY]).toHaveLength(CT_RAM.chestCount - 1);
 
                 for (const asset of listed.assets) {
                     const outputs = extractor.buildAsset(asset.id, [inputFile]);

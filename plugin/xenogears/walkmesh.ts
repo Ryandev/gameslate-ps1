@@ -84,6 +84,16 @@ export function readXgItemNameTables(xgFs: XgDiscFs): XgItemNameTables {
     };
 }
 
+/** Weapons, armour, Gear parts and the rest: an item code's high byte is one of five kinds. */
+const XG_ITEM_CATEGORY_COUNT = 5;
+
+/*
+ * Whether an actor that gives this item is a chest. Thirty actors share chests' script with the
+ * item code 0x7700, which is no kind of item (nor is another's 0x0e04): on screen the thirty are
+ * the light-blue cubes, and they share one flag, so as pins they'd be chests that open together.
+ */
+export const isXgChestItem = (itemCode: number): boolean => itemCode >>> 8 < XG_ITEM_CATEGORY_COUNT;
+
 export function resolveXgGlobalItemName(itemCode: number, tables?: XgItemNameTables): string | null {
     if (!tables || itemCode <= 0) return null;
     const cat = (itemCode >>> 8) & 0xff;
@@ -541,7 +551,9 @@ export function parseXgFieldRoom(fieldId: number, bundleBytes: Uint8Array): XgFi
                 }
 
                 const chestPos = pos ?? (lastTrig >= 0 ? triggers[lastTrig] ?? null : null);
-                if ((chestItem !== null || chestGold !== null) && chestPos) {
+                const givesSomething =
+                    chestItem !== null ? isXgChestItem(chestItem) : chestGold !== null;
+                if (givesSomething && chestPos) {
                     chests.push({
                         position: chestPos,
                         itemCode: chestItem,
