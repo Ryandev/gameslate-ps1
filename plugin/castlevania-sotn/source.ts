@@ -102,6 +102,7 @@ import {
     familiarLevelCounter,
     SOTN_FAMILIARS,
 } from './items.js';
+import { handsHolding, keyGearCountId, ownedCount, SOTN_BAG_ITEMS } from './equipment.js';
 import { sotnCastlePxToWorld } from './map.js';
 import { countPickupsTaken, maxUpsIn, SOTN_PICKUP_SET } from './pickups.js';
 import { shopLevel, SOTN_EQUIP_OWNED_SET, SOTN_SHOP_LEVEL_COUNTER } from './shop.js';
@@ -496,6 +497,17 @@ export function sotnState(raw: SotnRaw, asOf: number): GameState | null {
     for (const gearId of raw.ownedKeyGearIds) {
         inventory.push(gearId);
     }
+    /* SOTN-47: how many of each piece he owns; a piece not owned has no counter, so its card isn't
+     * drawn and its zero isn't sent to the AI */
+    const ownedCounters: Record<string, number> = {};
+    for (const gear of SOTN_KEY_GEAR) {
+        const n = ownedCount(raw.equipOwned, SOTN_HAND_ITEM_COUNT, gear);
+        if (n > 0) ownedCounters[keyGearCountId(gear.id)] = n;
+    }
+    for (const piece of SOTN_BAG_ITEMS) {
+        const n = ownedCount(raw.equipOwned, SOTN_HAND_ITEM_COUNT, piece);
+        if (n > 0) ownedCounters[piece.countId] = n;
+    }
 
     let spellsKnown = 0;
     for (const sp of SOTN_SPELLS) {
@@ -563,6 +575,7 @@ export function sotnState(raw: SotnRaw, asOf: number): GameState | null {
         enemiesInRoom: enemies.length,
         playtimeMs: raw.playtimeMs,
         ...clearTimes,
+        ...ownedCounters,
     };
     if (hasValidTilemap && !isStageLoading && raw.roomHeaders) {
         const here = roomsExploredHere(
@@ -624,7 +637,8 @@ export function sotnState(raw: SotnRaw, asOf: number): GameState | null {
             /* the fixed pickups' bits, from the castle flags already read (SOTN-25) */
             [SOTN_PICKUP_SET]: [...pickupFlags(raw.castleFlags)],
             /* what the player owns of each piece, for the shop's ticks (SOTN-28) */
-            [SOTN_EQUIP_OWNED_SET]: [...raw.equipOwned],
+            /* a byte each: the shop reads only whether one is owned, so past 255 it's 255 */
+            [SOTN_EQUIP_OWNED_SET]: raw.equipOwned.map(n => Math.min(0xff, n)),
             /* the Enemy List's bits, from the castle flags already read (SOTN-23) */
             [SOTN_ENEMY_LIST_SET]: [
                 ...raw.castleFlags.subarray(
@@ -817,34 +831,20 @@ export function readSotnRaw(memory: GameMemory): SotnRaw | null {
             wornIds.push(statusBuf.readUInt32LE(SOTN_STATUS.wornEquipment + i * 4));
         }
 
-        /* a held or worn piece isn't in the bag's count: one more for it, as owned */
+        /* a held or worn piece isn't in the bag's count: one more for each hand or slot holding
+         * it, but a two-handed weapon fills both hands with one (`menu.c`'s equip code writes its
+         * id into the other hand and takes one from the bag) */
         const equipOwned = [
             ...Array.from({ length: SOTN_HAND_ITEM_COUNT }, (_, i) =>
-                Math.min(0xff, statusBuf.readUInt8(SOTN_STATUS.equipHandCount + i) + (leftHandId === i || rightHandId === i ? 1 : 0)),
+                statusBuf.readUInt8(SOTN_STATUS.equipHandCount + i) + handsHolding(i, leftHandId, rightHandId),
             ),
             ...Array.from({ length: SOTN_BODY_ITEM_COUNT }, (_, i) =>
-                Math.min(0xff, statusBuf.readUInt8(SOTN_STATUS.equipBodyCount + i) + (wornIds.includes(i) ? 1 : 0)),
+                statusBuf.readUInt8(SOTN_STATUS.equipBodyCount + i) + wornIds.filter(w => w === i).length,
             ),
         ];
 
-        const ownedKeyGearIds: string[] = [];
-        for (const gear of SOTN_KEY_GEAR) {
-            if (gear.kind === 'hand') {
-                const bagCount = statusBuf.readUInt8(SOTN_STATUS.equipHandCount + gear.tableIndex);
-                if (
-                    bagCount > 0 ||
-                    leftHandId === gear.tableIndex ||
-                    rightHandId === gear.tableIndex
-                ) {
-                    ownedKeyGearIds.push(gear.id);
-                }
-            } else {
-                const bagCount = statusBuf.readUInt8(SOTN_STATUS.equipBodyCount + gear.tableIndex);
-                if (bagCount > 0 || wornIds.includes(gear.tableIndex)) {
-                    ownedKeyGearIds.push(gear.id);
-                }
-            }
-        }
+        /* the key gear held, from the same counts as the rest (SOTN-47) */
+        const ownedKeyGearIds = SOTN_KEY_GEAR.filter(g => ownedCount(equipOwned, SOTN_HAND_ITEM_COUNT, g) > 0).map(g => g.id);
 
         const hours = statusBuf.readInt32LE(SOTN_STATUS.timerHours);
         const mins = statusBuf.readInt32LE(SOTN_STATUS.timerMinutes);

@@ -271,3 +271,13 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   tells their scene, in the colour table its cutscene draws them in, from the stage's palette
   definition), never committed; the picture is the entry's own `icon`, so it shows only where
   the entry does, and Shaft's is kept back with him (`portraits.test.ts`, `map.test.ts`).
+- **SOTN-47** Inventory lists what Alucard carries now beyond the key gear, a card for each piece
+  in the list the Equip screen sorts it into (weapons, shields, potions and usable items, food,
+  thrown items and bombs, head, body, cloaks, accessories) with its picture and how many he owns,
+  held and worn counted (`g_Status.equipHandCount` and `equipBodyCount`, one more for each hand or
+  slot wearing it, a two-handed weapon once for both hands); a piece he doesn't own has no card,
+  since the game keeps counts, not a record of ever having one, so the pieces aren't items to
+  find; the key gear's slots show their counts too. Names are the disc's, pinned by a disc-gated test;
+  pictures are cut from the player's DRA.BIN (`equipment.test.ts`, `source.test.ts`).
+  _(issue #1, section 5: "Common consumables and non-key weapons and armour aren't Inventory
+  slots")_

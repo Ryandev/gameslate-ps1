@@ -361,6 +361,9 @@ export const SOTN_DRA_EQUIP_DEFS_OFF = 0x04b04; // 217 * 0x34 B
 export const SOTN_DRA_EQUIP_STRIDE = 0x34;
 export const SOTN_DRA_ACCESSORY_DEFS_OFF = 0x07718; // 90 * 0x20 B
 export const SOTN_DRA_ACCESSORY_STRIDE = 0x20;
+/** the fields of an `Equipment` (hand) and an `Accessory` (worn) def the bag reads (SOTN-47) */
+export const SOTN_EQUIP_DEF = { itemCategory: 0x0e, icon: 0x2c, iconPalette: 0x2e } as const;
+export const SOTN_ACCESSORY_DEF = { icon: 0x18, iconPalette: 0x1a, equipType: 0x1c } as const;
 export const SOTN_DRA_RELIC_DEFS_OFF = 0x08720; // 30 * 0x10 B
 export const SOTN_DRA_RELIC_STRIDE = 0x10;
 export const SOTN_DRA_ENEMY_DEFS_OFF = 0x08900; // 400 * 0x28 B (`g_EnemyDefs` @ 0x800A8900)

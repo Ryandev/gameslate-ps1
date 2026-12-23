@@ -25,6 +25,7 @@ import {
     SOTN_FAMILIARS,
     type SotnMilestoneSpec,
 } from './items.js';
+import { keyGearCountId, SOTN_BAG_GRIDS, SOTN_BAG_ITEMS } from './equipment.js';
 import { PIN_CATEGORIES } from './pin-categories.js';
 import { sotnLocationName } from './places.js';
 import { SOTN_CASTLE_MAP_SET } from './castle-map.js';
@@ -278,6 +279,7 @@ const catalogue: Catalogue = {
             icon: g.iconId,
             category: 'Heirloom & Key Gear',
             source: g.where,
+            count: keyGearCountId(g.id),
             ...revealedWith(g.locationId),
         })),
     ],
@@ -373,6 +375,12 @@ const catalogue: Catalogue = {
         { id: 'enemiesInRoom', label: 'Enemies in Room' },
         { id: 'kills', label: 'Total Kills' },
         { id: 'playtimeMs', label: 'Play Time', format: 'duration' },
+        /*
+         * SOTN-47: how many of each piece he owns, held and worn counted, each in state only
+         * while owned; last, so the AI's share of the state keeps the progress counts above first
+         */
+        ...SOTN_KEY_GEAR.map(g => ({ id: keyGearCountId(g.id), label: g.label, amount: true as const, revealWhen: { has: g.id } })),
+        ...SOTN_BAG_ITEMS.map(b => ({ id: b.countId, label: b.label, icon: b.iconId, amount: true as const })),
     ],
     flagSets: [SOTN_CASTLE_MAP_SET, SOTN_ENEMY_LIST_SET, SOTN_RARE_DROP_SET, SOTN_PICKUP_SET, SOTN_EQUIP_OWNED_SET],
     counterRow: [
@@ -472,6 +480,19 @@ const catalogue: Catalogue = {
             columns: 5,
             slots: SOTN_KEY_GEAR.map(g => g.id),
         },
+        /*
+         * SOTN-47: what he carries, as cards: the game keeps counts, not a record of having had
+         * one, so these aren't items to find (a slot not held would read as not found, and its
+         * name as unseen); a card is drawn only while its count is in state, which is only while
+         * he owns one
+         */
+        ...SOTN_BAG_GRIDS.map(({ group, title }) => ({
+            kind: 'counters' as const,
+            id: `bag_${group}`,
+            title,
+            counters: SOTN_BAG_ITEMS.filter(b => b.group === group).map(b => b.countId),
+            hideMissing: true,
+        })),
     ],
     missions: SOTN_MILESTONES.map(milestoneToMission),
     missionSections: [

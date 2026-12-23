@@ -10,6 +10,7 @@ import {
     type GameState,
 } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
+import { SOTN_BAG_ITEMS } from './equipment.js';
 import { inSecondCastle, SOTN_KEY_GEAR, SOTN_MILESTONES, SOTN_RELICS } from './items.js';
 import { sotnPack } from './pack.js';
 import { SOTN_CASTLE_FLAGS_BYTES } from './addresses.js';
@@ -60,6 +61,22 @@ const HINTS = HintGraphSchema.parse(
 const label = (where: string) => (t: string): [string, string] => [where, t];
 const ungated = <T extends { revealWhen?: Condition }>(x: T) => !x.revealWhen;
 const shownItem = (id: string) => catalogue.items.find(i => i.id === id && !i.revealWhen);
+/*
+ * counters drawn only as cards of a `hideMissing` layout, nowhere else: a card is drawn only while
+ * the state has its count, and the bag's counts (SOTN-47) are in state only while owned
+ * (`source.test.ts`), so its name, the Reverse cloak's say, is drawn only once found
+ */
+const CARD_ONLY: ReadonlySet<string> = new Set(
+    catalogue.counters
+        .map(c => c.id)
+        .filter(id => {
+            const layouts = (catalogue.inventoryLayouts ?? []).filter(l => l.kind === 'counters' && l.counters.includes(id));
+            /* the bag's lists only: the vitals' cards are drawn whenever play is */
+            if (!layouts.every(l => l.id.startsWith('bag_'))) return false;
+            const elsewhere = JSON.stringify({ ...catalogue, counters: [], inventoryLayouts: [] }).includes(`"${id}"`);
+            return layouts.length > 0 && layouts.every(l => l.kind === 'counters' && l.hideMissing === true) && !elsewhere;
+        }),
+);
 const chipGated = (c: Condition | undefined) =>
     c !== undefined && JSON.stringify(c).includes(JSON.stringify(SECOND_CASTLE_OPEN));
 
@@ -109,13 +126,22 @@ export const SHOWN: readonly [string, string][] = [
               })
             : []),
     ]),
-    ...catalogue.counters.filter(ungated).map(c => [`counter ${c.id}`, c.label] as [string, string]),
+    ...catalogue.counters
+        .filter(ungated)
+        .filter(c => !CARD_ONLY.has(c.id))
+        .map(c => [`counter ${c.id}`, c.label] as [string, string]),
     ...(catalogue.counterRow ?? []).map(c => [`counter row`, c.label ?? ''] as [string, string]),
     ...(catalogue.chips ?? [])
         .filter(c => !chipGated(c.when))
         .flatMap(c => [label(`chip ${c.id}`)(c.label), label(`chip ${c.id}`)(c.prompt)]),
     ...HINTS.hints.flatMap(h => Object.values(h.tiers).map(label(`hint ${h.id}`))),
 ];
+
+describe('SOTN-47: the cards left out of the always-shown text', () => {
+    it('are exactly the bag’s counts, so widening the set is deliberate', () => {
+        expect([...CARD_ONLY].sort()).toEqual(SOTN_BAG_ITEMS.map(b => b.countId).sort());
+    });
+});
 
 describe('SOTN-02: always-shown text names no twist', () => {
     it('SOTN-25: every row held back for the second castle is also named only once reached, and unmet while it is shut', () => {

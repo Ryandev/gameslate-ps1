@@ -133,7 +133,7 @@ export function sotnExtractor(): AssetExtractor {
             if (matching) {
                 return {
                     assets: [
-                        { id: ICONS_ASSET_ID, label: 'Relic, sub-weapon, and heirloom equipment icons' },
+                        { id: ICONS_ASSET_ID, label: 'Relic, sub-weapon and equipment icons' },
                         {
                             id: ENEMIES_ASSET_ID,
                             label: "Enemies' HP, elements, drops and Enemy List pictures",

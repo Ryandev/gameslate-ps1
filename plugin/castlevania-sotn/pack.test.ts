@@ -105,6 +105,7 @@ describe('Castlevania: Symphony of the Night pack', () => {
             'Max-Up and item pins',
             'Rare drops seen',
             "Characters' portraits",
+            'What he carries',
         ];
         for (const topic of unseen) expect(caveatAbout(readme, topic), topic).toContain('(untested)');
         expect(caveatsIn(readme)).toHaveLength(unseen.length);

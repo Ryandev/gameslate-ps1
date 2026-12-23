@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { evaluate, GameStateSchema, packViewsFor, type GameState } from '@gameslate/sdk';
+import { evaluate, findItemCount, GameStateSchema, packViewsFor, type GameState } from '@gameslate/sdk';
 import { enemyListEntered, rareDropHad } from './enemies.js';
 import { maxUpsIn, SOTN_PICKUP_SET } from './pickups.js';
 import { describe, expect, it } from 'vitest';
@@ -609,6 +609,67 @@ describe('Castlevania: Symphony of the Night live PS1 RAM decoder', () => {
         expect(stock()).toBe(8);
     });
 
+    it('SOTN-47: a count for each piece he owns, one for each hand or slot wearing it, a two-handed weapon once; none for what he doesn\'t own', () => {
+        const counts = (setUp: (psx: ReturnType<typeof seedAlucardConsole>) => void) => {
+            const psx = seedAlucardConsole();
+            setUp(psx);
+            const state = sotnSource.createSession(psx.memory)?.poll();
+            if (!state) throw new Error('no state');
+            /* the cards aren't items: nothing of the bag joins the inventory */
+            expect((state.inventory ?? []).filter(id => !sotnPack.catalogue.items.some(i => i.id === id))).toEqual([]);
+            return Object.fromEntries(Object.entries(state.counters ?? {}).filter(([k]) => k.startsWith('held_')));
+        };
+        const hand = (i: number, n: number) => (psx: ReturnType<typeof seedAlucardConsole>) =>
+            psx.write(SOTN_ADDR_STATUS + SOTN_STATUS.equipHandCount + i, 1, n);
+        /* the seed: a Gold Ring in the bag, the Silver Ring worn, the Alucard sword in the right
+         * hand, the rest empty; then three Potions, a Short sword held with another in the bag,
+         * a Cloth tunic worn and a second Gold Ring */
+        expect(
+            counts(psx => {
+                hand(159, 3)(psx);
+                hand(19, 1)(psx);
+                psx.writeU32(SOTN_ADDR_STATUS + SOTN_STATUS.equipment, 19);
+                psx.writeU32(SOTN_ADDR_STATUS + SOTN_STATUS.wornEquipment + 4, 1);
+                psx.write(SOTN_ADDR_STATUS + SOTN_STATUS.equipBodyCount + 72, 1, 2);
+            }),
+        ).toEqual({
+            held_potion: 3,
+            held_short_sword: 2,
+            held_cloth_tunic: 1,
+            held_gear_gold_ring: 2,
+            held_gear_silver_ring: 1,
+            held_gear_alucard_sword: 1,
+        });
+        /* a Short sword in each hand, none in the bag: two */
+        expect(
+            counts(psx => {
+                psx.writeU32(SOTN_ADDR_STATUS + SOTN_STATUS.equipment, 19);
+                psx.writeU32(SOTN_ADDR_STATUS + SOTN_STATUS.equipment + 4, 19);
+            }).held_short_sword,
+        ).toBe(2);
+        /* a Claymore, two-handed, fills both hands as one */
+        expect(
+            counts(psx => {
+                psx.writeU32(SOTN_ADDR_STATUS + SOTN_STATUS.equipment, 98);
+                psx.writeU32(SOTN_ADDR_STATUS + SOTN_STATUS.equipment + 4, 98);
+            }).held_claymore,
+        ).toBe(1);
+        /* a Lapis lazuli in each accessory slot: two */
+        expect(
+            counts(psx => {
+                psx.writeU32(SOTN_ADDR_STATUS + SOTN_STATUS.wornEquipment + 3 * 4, 70);
+                psx.writeU32(SOTN_ADDR_STATUS + SOTN_STATUS.wornEquipment + 4 * 4, 70);
+            }).held_lapis_lazuli,
+        ).toBe(2);
+        /* the key gear's slots show their counts */
+        const gold = sotnPack.catalogue.items.find(i => i.id === 'gear_gold_ring');
+        if (!gold) throw new Error('no Gold Ring');
+        const psx = seedAlucardConsole();
+        const state = sotnSource.createSession(psx.memory)?.poll();
+        if (!state) throw new Error('no state');
+        expect(findItemCount(gold, state)).toBe(1);
+    });
+
     it('SOTN-08: beaten bosses list their clear times, in the order beaten', () => {
         const psx = seedAlucardConsole();
         const state = sotnSource.createSession(psx.memory)?.poll();
@@ -973,7 +1034,14 @@ describe('Castlevania: Symphony of the Night live PS1 RAM decoder', () => {
                 .sort();
             expect(frames.length).toBeGreaterThanOrEqual(8);
             /* SOTN-40: no frame before the run's first stage reads as a scene or as play */
-            const phases = frames.map(f => loadFrame(f).phase);
+            const states = frames.map(f => [f, loadFrame(f)] as const);
+            const phases = states.map(([, state]) => state.phase);
+            /* SOTN-47: nothing is carried in Richter's game, nor read on the boot screens */
+            for (const [f, state] of states) {
+                if (state.variant === 'alucard') continue;
+                expect(Object.keys(state.counters ?? {}).filter(k => k.startsWith('held_')), f).toEqual([]);
+                expect((state.inventory ?? []).filter(id => id.startsWith('gear_')), f).toEqual([]);
+            }
             const firstStage = phases.indexOf('in_stage');
             expect(firstStage).toBeGreaterThan(0);
             for (const phase of phases.slice(0, firstStage)) {
@@ -1071,5 +1139,7 @@ describe('Castlevania: Symphony of the Night live PS1 RAM decoder', () => {
             expect(chapel.counters?.hearts).toBe(83);
             expect(chapel.counters?.roomsExplored).toBe(144);
         },
+        /* room for a loaded check: it decodes every snapshot, synchronously; not a budget */
+        60_000,
     );
 });

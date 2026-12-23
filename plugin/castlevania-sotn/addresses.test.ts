@@ -53,6 +53,8 @@ import {
     SOTN_ADDR_TIME_ATTACK,
     SOTN_ADDR_TIMER,
     SOTN_DRA_ACCESSORY_STRIDE,
+    SOTN_ACCESSORY_DEF,
+    SOTN_EQUIP_DEF,
     SOTN_DRA_ENEMY_STRIDE,
     SOTN_DRA_EQUIP_STRIDE,
     SOTN_DRA_RELIC_DEFS_OFF,
@@ -226,6 +228,10 @@ describe('Castlevania: Symphony of the Night addresses & binary tables', () => {
             expect(table.sizes.Tilemap).toBe(SOTN_TILEMAP_SIZE);
             expect(table.sizes.Equipment).toBe(SOTN_DRA_EQUIP_STRIDE);
             expect(table.sizes.Accessory).toBe(SOTN_DRA_ACCESSORY_STRIDE);
+            for (const [field, off] of Object.entries(SOTN_EQUIP_DEF))
+                expect(table.offsets[`Equipment.${field}`], field).toBe(off);
+            for (const [field, off] of Object.entries(SOTN_ACCESSORY_DEF))
+                expect(table.offsets[`Accessory.${field}`], field).toBe(off);
             expect(table.sizes.RelicDesc).toBe(SOTN_DRA_RELIC_STRIDE);
             expect(table.sizes.EnemyDef).toBe(SOTN_DRA_ENEMY_STRIDE);
 

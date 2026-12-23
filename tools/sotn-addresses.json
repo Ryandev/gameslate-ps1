@@ -64,6 +64,12 @@
   "offsets": [
     "GameApi.o.rooms",
     "GameApi.equipDefs",
+    "Equipment.itemCategory",
+    "Equipment.icon",
+    "Equipment.iconPalette",
+    "Accessory.icon",
+    "Accessory.iconPalette",
+    "Accessory.equipType",
     "PlayerStatus.relics",
     "PlayerStatus.spells",
     "PlayerStatus.equipHandCount",
