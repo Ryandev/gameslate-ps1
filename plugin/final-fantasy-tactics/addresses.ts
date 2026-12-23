@@ -139,6 +139,8 @@ export const FFT_BATTLE_UNIT = {
 /* On-disc offsets (`SCUS_942.21` PS-EXE includes 0x800 header -> `disc.exe.bytes` offset `0x536b8`) */
 export const FFT_EXE_ITEM_PRIMARY_DATA_OFF = 0x536b8; // 256 * 12 B (`byte0 = pal`, `byte1 = sprite`)
 export const FFT_EXE_ITEM_PRIMARY_STRIDE = 12;
+export const FFT_EXE_JOB_REQUIREMENTS_OFF = 0x568c4; // `g_job_unlock_requirements`, 19 * 10 B
 export const FFT_WLDCORE_LOAD_ADDR = 0x80067000;
+export const FFT_WLDCORE_BAR_JOBS_OFF = 0x36380; // the rows behind `g_proposition_data`, 96 * 23 B
 export const FFT_WLDCORE_LOC_DOTS_OFF = 0x2ddfc; // 43 * 8 B (`s16 x, u16 kind, s16 y, u16 pad`)
 export const FFT_WLDCORE_ROUTE_PTRS_OFF = 0x2e008; // 48 * u32 LE (`vaddr - 0x80067000`)

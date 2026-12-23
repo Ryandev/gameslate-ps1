@@ -202,7 +202,7 @@ export const FFT_SCRIPTURES_AND_NOVELS: readonly FftTreasureSpec[] = [
         wldpicSectorOffset: 250,
         group: 'scripture',
         summary: 'Playable Brave Story Sound Novel recovered via tavern Propositions.',
-        where: 'Tavern Proposition ("Meister’s Baron" / rare proposition reward).',
+        where: 'Any bar job that finds treasure, at random: one of the 31 things such jobs turn up.',
     },
     {
         treasureIndex: 18,
@@ -213,7 +213,7 @@ export const FFT_SCRIPTURES_AND_NOVELS: readonly FftTreasureSpec[] = [
         wldpicSectorOffset: 241,
         group: 'scripture',
         summary: 'Playable Brave Story Sound Novel recounting ancient Ivalice lore.',
-        where: 'Tavern Proposition ("usty" / rare proposition reward).',
+        where: 'Any bar job that finds treasure, at random: one of the 31 things such jobs turn up.',
     },
     {
         treasureIndex: 19,
@@ -224,7 +224,7 @@ export const FFT_SCRIPTURES_AND_NOVELS: readonly FftTreasureSpec[] = [
         wldpicSectorOffset: 245,
         group: 'scripture',
         summary: 'Playable interactive Sound Novel readable inside Brave Story -> Treasures.',
-        where: 'Tavern Proposition reward.',
+        where: 'Any bar job that finds treasure, at random: one of the 31 things such jobs turn up.',
     },
     {
         treasureIndex: 20,
@@ -235,7 +235,7 @@ export const FFT_SCRIPTURES_AND_NOVELS: readonly FftTreasureSpec[] = [
         wldpicSectorOffset: 237,
         group: 'scripture',
         summary: 'Playable interactive Sound Novel readable inside Brave Story -> Treasures.',
-        where: 'Tavern Proposition reward.',
+        where: 'Any bar job that finds treasure, at random: one of the 31 things such jobs turn up.',
     },
 ];
 

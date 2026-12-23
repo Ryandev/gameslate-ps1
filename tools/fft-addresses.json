@@ -57,7 +57,9 @@
     "g_menu_stack_types",
     "g_world_map_screen_request",
     "g_formation_screen_running",
-    "g_shop_menu_step"
+    "g_shop_menu_step",
+    "g_job_unlock_requirements",
+    "g_proposition_data"
   ],
   "offsets": [
     "file_load_descriptor_t.state",

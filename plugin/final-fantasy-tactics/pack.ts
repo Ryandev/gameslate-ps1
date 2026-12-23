@@ -11,6 +11,17 @@ import { specToChecklistFacts, specToGuideFacts } from '../entry-facts.js';
 import { psxTheme } from '../psx-theme.js';
 import { FFT_GAME_ID } from './addresses.js';
 import {
+    FFT_BAR_TREASURES,
+    FFT_CHECKLISTS_FILE,
+    FFT_JOB_ENTRIES,
+    FFT_LAND_COUNT,
+    FFT_LANDS_KEY,
+    FFT_LANDS_SET,
+    FFT_RAMZA_JOBS,
+    FFT_TREASURES_KEY,
+    FFT_TREASURES_SET,
+} from './checklists.js';
+import {
     FFT_GENERIC_JOBS,
     FFT_LEGENDARY_ARMS,
     FFT_SCRIPTURES_AND_NOVELS,
@@ -229,6 +240,31 @@ const collectibles: CollectibleSet[] = [
     },
 ];
 
+/* what the other counts open (design rule 12); names from the player's disc (checklists.ts) */
+const countLists: CollectibleSet[] = [
+    {
+        id: 'ramza_jobs',
+        title: 'Ramza’s Jobs',
+        noun: 'Job',
+        counter: 'unlockedJobs',
+        entries: [...FFT_JOB_ENTRIES],
+    },
+    {
+        id: 'proposition_treasures',
+        title: 'Proposition Treasures',
+        noun: 'Treasure',
+        counter: 'rareTreasures',
+        localSource: { file: FFT_CHECKLISTS_FILE, key: FFT_TREASURES_KEY },
+    },
+    {
+        id: 'unexplored_lands',
+        title: 'Unexplored Lands',
+        noun: 'Unexplored Land',
+        counter: 'unexploredLands',
+        localSource: { file: FFT_CHECKLISTS_FILE, key: FFT_LANDS_KEY },
+    },
+];
+
 const catalogue: Catalogue = {
     items: [
         ...FFT_ZODIAC_STONES.map(s => ({
@@ -272,9 +308,9 @@ const catalogue: Catalogue = {
         { id: 'ma', label: 'Magic Attack (MA)' },
         { id: 'speed', label: 'Speed' },
         { id: 'partySize', label: 'Company Roster', max: 16, amount: true },
-        { id: 'guestsInCompany', label: 'Guests Joined', max: 4 },
+        { id: 'guestsInCompany', label: 'Guests with You', max: 4, amount: true },
         { id: 'highestLevel', label: 'Highest Unit Lv', max: 99, amount: true },
-        { id: 'unlockedJobs', label: 'Ramza Unlocked Jobs', max: 20 },
+        { id: 'unlockedJobs', label: 'Ramza Unlocked Jobs', max: FFT_RAMZA_JOBS.length },
         { id: 'alliesDeployed', label: 'Allies on Field' },
         { id: 'enemiesRemaining', label: 'Hostiles on Field' },
         { id: 'zodiacStones', label: 'Zodiac Stones', max: 13, icon: 'fft_stone_aries' },
@@ -284,14 +320,14 @@ const catalogue: Catalogue = {
             max: 5,
             icon: 'fft_treasure_germonik',
         },
-        { id: 'rareTreasures', label: 'Proposition Treasures', max: 27 },
-        { id: 'unexploredLands', label: 'Unexplored Lands', max: 16 },
+        { id: 'rareTreasures', label: 'Proposition Treasures', max: FFT_BAR_TREASURES.length },
+        { id: 'unexploredLands', label: 'Unexplored Lands', max: FFT_LAND_COUNT },
         { id: 'gil', label: 'Gil (War Funds)' },
         { id: 'injured', label: 'Total K.O.s' },
         { id: 'casualties', label: 'Casualties' },
         { id: 'playtimeMs', label: 'Play Time', format: 'duration' },
     ],
-    flagSets: [],
+    flagSets: [FFT_TREASURES_SET, FFT_LANDS_SET],
     counterRow: [
         { kind: 'count', counter: 'zodiacStones', label: 'Stones' },
         { kind: 'count', counter: 'chapter', label: 'Chapter' },
@@ -452,14 +488,14 @@ const catalogue: Catalogue = {
             note: 'Optional Chapter 4 quests unlocked via Goland rumors, Goug’s machines, and Warjilis.',
         },
     ],
-    collectibles,
+    collectibles: [...collectibles, ...countLists],
     itemGuide,
     walkthrough,
     reference: [
         {
             id: 'job_unlock_tree',
             title: 'Ivalice Job Tree & Prerequisites (20 Jobs)',
-            intro: 'Rows cross off automatically as Ramza unlocks each job in his career wheel. Allies share spillover JP (25% of earned JP) across the squad.',
+            intro: 'Rows cross off automatically as Ramza unlocks each job in his career wheel (Dancer never: only women can be one). Allies share spillover JP (25% of earned JP) across the squad.',
             defaultOpen: true,
             entries: FFT_GENERIC_JOBS.map(j => ({
                 id: `ref_job_${j.careerSlot}`,
@@ -530,7 +566,7 @@ const catalogue: Catalogue = {
         {
             id: 'fft_job_builds',
             label: 'What Jobs should I unlock next?',
-            prompt: 'In Final Fantasy Tactics I am in Chapter {counter:chapter} (Ramza Lv {counter:ramzaLevel}, Brave {counter:ramzaBrave}, Faith {counter:ramzaFaith}, {counter:unlockedJobs}/20 Jobs unlocked, {counter:gil} Gil). Which Job prerequisites and Reaction/Support abilities will help most for upcoming Chapter {counter:chapter} battles?',
+            prompt: 'In Final Fantasy Tactics I am in Chapter {counter:chapter} (Ramza Lv {counter:ramzaLevel}, Brave {counter:ramzaBrave}, Faith {counter:ramzaFaith}, {counter:unlockedJobs}/19 Jobs unlocked, {counter:gil} Gil). Which Job prerequisites and Reaction/Support abilities will help most for upcoming Chapter {counter:chapter} battles?',
             when: { not: { at: 'menus' } },
         },
         {
@@ -671,7 +707,7 @@ export const fftPack: GamePack = {
             if (c.ramzaBrave !== undefined) companyParts.push(`Brave ${c.ramzaBrave}`);
             if (c.ramzaFaith !== undefined) companyParts.push(`Faith ${c.ramzaFaith}`);
             if (c.unlockedJobs !== undefined) {
-                companyParts.push(`${c.unlockedJobs}/20 Jobs unlocked`);
+                companyParts.push(`${c.unlockedJobs}/${FFT_RAMZA_JOBS.length} Jobs unlocked`);
             }
             if (c.partySize !== undefined) companyParts.push(`${c.partySize} roster members`);
             if (c.gil !== undefined) companyParts.push(`${c.gil} Gil`);
@@ -684,10 +720,10 @@ export const fftPack: GamePack = {
             tallyParts.push(`${c.scripturesAndNovels}/5 Scriptures & Sound Novels`);
         }
         if (c.rareTreasures !== undefined) {
-            tallyParts.push(`${c.rareTreasures}/27 Proposition Treasures`);
+            tallyParts.push(`${c.rareTreasures}/${FFT_BAR_TREASURES.length} Proposition Treasures`);
         }
         if (c.unexploredLands !== undefined) {
-            tallyParts.push(`${c.unexploredLands}/16 Unexplored Lands`);
+            tallyParts.push(`${c.unexploredLands}/${FFT_LAND_COUNT} Unexplored Lands`);
         }
         if (tallyParts.length > 0) lines.push(tallyParts.join(', '));
 

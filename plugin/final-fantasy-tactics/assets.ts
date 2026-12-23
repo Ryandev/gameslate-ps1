@@ -7,6 +7,14 @@ import {
 import type { AssetExtractor } from '@gameslate/sdk/plugin';
 import { openPsxDisc, type PsxDisc } from '../psx-iso.js';
 import { FFT_US_BUILD } from './addresses.js';
+import {
+    FFT_CHECKLISTS_ASSET_ID,
+    FFT_LAND_COUNT,
+    FFT_LAND_NAMES_SECTION,
+    FFT_TREASURE_JOB_COUNT,
+    FFT_TREASURE_NAMES_SECTION,
+    fftChecklistsFile,
+} from './checklists.js';
 import { extractFftIcons } from './icons.js';
 import { buildFftBattleLocationMap, buildFftIvaliceWorldMap } from './map.js';
 import {
@@ -19,6 +27,7 @@ import {
     parseFftIvaliceWorldGraph,
     parseFftTacticalGrid,
     readFftBattleMapTitles,
+    readFftTextSection,
     type FftIvaliceWorldGraph,
 } from './terrain.js';
 
@@ -61,6 +70,7 @@ export function fftExtractor(): AssetExtractor {
                 return {
                     assets: [
                         { id: ICONS_ASSET_ID, label: 'Zodiac Stone, Scripture, and Legendary Arm icons' },
+                        { id: FFT_CHECKLISTS_ASSET_ID, label: 'Treasures and Unexplored Lands still to find' },
                         { id: FFT_WORLD_MAP_LOCATION_ID, label: 'Ivalice World Map (43 locations & 48 routes)' },
                         ...FFT_WORLD_NODES.map(n => ({ id: n.id, label: `${n.name} tactical battlefields` })),
                         { id: FFT_INTERLUDE_LOCATION_ID, label: 'Ivalice Interiors & Tutorial tactical grids' },
@@ -88,6 +98,13 @@ export function fftExtractor(): AssetExtractor {
             }
             if (id === ICONS_ASSET_ID) {
                 return extractFftIcons(parsed.disc);
+            }
+            if (id === FFT_CHECKLISTS_ASSET_ID) {
+                const lists = fftChecklistsFile({
+                    treasures: readFftTextSection(parsed.disc, FFT_TREASURE_NAMES_SECTION, FFT_TREASURE_JOB_COUNT),
+                    lands: readFftTextSection(parsed.disc, FFT_LAND_NAMES_SECTION, FFT_LAND_COUNT),
+                });
+                return [{ kind: 'notes', id, json: JSON.stringify(lists) }];
             }
             if (id === FFT_WORLD_MAP_LOCATION_ID) {
                 const { drawings, location } = buildFftIvaliceWorldMap(parsed.worldGraph);

@@ -173,18 +173,18 @@ describe('Final Fantasy Tactics live PS1 RAM decoder', () => {
         expect(decodeAll(psx.memory)?.counters?.['ct']).toBe(80);
     });
 
-    it('ships the decomp-only values untracked: left out, never false or 0', () => {
-        expect([...FFT_TRACKED]).toEqual([]);
+    it('ships what the matched decomp names, and leaves the rest out, never false or 0', () => {
+        expect([...FFT_TRACKED]).toEqual(['treasures', 'arms', 'roster']);
         const psx = seedFftBattleConsole();
         const state = fftSource.createSession(psx.memory)?.poll();
         if (!state) throw new Error('expected state');
         /* The battle units the run's screens show stay tracked */
         expect(state.counters).toMatchObject({ hp: 42, maxHp: 210, ct: 80, ramzaLevel: 28 });
-        for (const id of ['gil', 'chapter', 'storyProgress', 'zodiacStones', 'partySize', 'playtimeMs']) {
+        expect(state.counters).toMatchObject({ zodiacStones: 2, unexploredLands: 5, partySize: 1, unlockedJobs: 6 });
+        expect(state.inventory).toEqual(expect.arrayContaining(['stone_aries', 'item_excalibur']));
+        for (const id of ['gil', 'chapter', 'storyProgress', 'injured', 'casualties', 'playtimeMs']) {
             expect(state.counters?.[id], id).toBeUndefined();
         }
-        expect(state.inventory).toBeUndefined();
-        expect(state.flags['held_stone_aries']).toBeUndefined();
         expect(state.flags['onWorldMap']).toBeUndefined();
 
         /* A game-over event isn't read: the scene stays a cutscene with no game over */
@@ -202,8 +202,8 @@ describe('Final Fantasy Tactics live PS1 RAM decoder', () => {
         const raw = readFftRaw(psx.memory);
         if (!raw) throw new Error('expected raw');
         const alone: Record<string, readonly string[]> = {
-            campaign: ['casualties', 'chapter', 'gil', 'injured', 'playtimeMs', 'storyProgress', 'unexploredLands'],
-            treasures: ['rareTreasures', 'scripturesAndNovels', 'zodiacStones'],
+            campaign: ['casualties', 'chapter', 'gil', 'injured', 'playtimeMs', 'storyProgress'],
+            treasures: ['rareTreasures', 'scripturesAndNovels', 'unexploredLands', 'zodiacStones'],
             arms: [],
             roster: ['guestsInCompany', 'highestLevel', 'partySize', 'ramzaBrave', 'ramzaExp', 'ramzaFaith', 'ramzaLevel', 'unlockedJobs'],
             worldMap: [],
@@ -472,9 +472,23 @@ describe('Final Fantasy Tactics live PS1 RAM decoder', () => {
                 .filter(f => fs.existsSync(path.join(snapshotsDir ?? '', f, 'ram.bin')))
                 .sort();
             expect(frames.length).toBeGreaterThanOrEqual(6);
+            let inBattle = 0;
             for (const f of frames) {
-                loadFrame(f);
+                const c = loadFrame(f).counters ?? {};
+                if (c['partySize'] === undefined) continue;
+                inBattle++;
+                /* a new game: Ramza alone in the company, the two starting jobs, nothing found */
+                expect(c, f).toMatchObject({
+                    partySize: 1,
+                    guestsInCompany: 0,
+                    unlockedJobs: 2,
+                    zodiacStones: 0,
+                    scripturesAndNovels: 0,
+                    rareTreasures: 0,
+                    unexploredLands: 0,
+                });
             }
+            expect(inBattle).toBeGreaterThan(0);
 
             expect(loadFrame('001400')).toMatchObject({ phase: 'loading', locationId: 'menus' });
             expect(loadFrame('003200')).toMatchObject({ phase: 'title', locationId: 'menus' });

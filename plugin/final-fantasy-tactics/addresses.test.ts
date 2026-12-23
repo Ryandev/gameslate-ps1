@@ -61,6 +61,9 @@ import {
     FFT_PARTY_UNIT,
     FFT_US_BUILD,
     FFT_WLDCORE_LOC_DOTS_OFF,
+    FFT_EXE_JOB_REQUIREMENTS_OFF,
+    FFT_WLDCORE_BAR_JOBS_OFF,
+    FFT_WLDCORE_LOAD_ADDR,
 } from './addresses.js';
 import { FFT_WORLD_NODES } from './places.js';
 
@@ -108,6 +111,9 @@ function probeFftSpec(decompPath: string) {
         },
     });
 }
+
+/* where the boot program's file, its header included, would sit in RAM */
+const FFT_EXE_FILE_BASE = 0x8000f800;
 
 describe('Final Fantasy Tactics decomp addresses, binary signatures & disc offsets', () => {
     const decompDir = process.env.FFT_DECOMP;
@@ -173,6 +179,13 @@ describe('Final Fantasy Tactics decomp addresses, binary signatures & disc offse
             expect(table.symbols.g_world_map_screen_request).toBe(FFT_ADDR_WORLD_SCREEN_REQ);
             expect(table.symbols.g_formation_screen_running).toBe(FFT_ADDR_WORLD_FORMATION_ACTIVE);
             expect(table.symbols.g_shop_menu_step).toBe(FFT_ADDR_WORLD_SHOP_STEP);
+            expect((table.symbols.g_job_unlock_requirements ?? 0) - FFT_EXE_FILE_BASE).toBe(
+                FFT_EXE_JOB_REQUIREMENTS_OFF,
+            );
+            /* A pointer to the table right after it, whose first section starts 0x3c in */
+            expect((table.symbols.g_proposition_data ?? 0) + 4 + 0x3c - FFT_WLDCORE_LOAD_ADDR).toBe(
+                FFT_WLDCORE_BAR_JOBS_OFF,
+            );
 
             /* Script variables & packed Brave Story bitfields */
             const svar = (name: string): number =>

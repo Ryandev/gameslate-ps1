@@ -83,7 +83,6 @@ const stillClock = (): number => 0;
  */
 const COUNTS_OPENING_NOTHING: Readonly<Record<string, readonly string[]>> = {
     'legend-of-mana': ['landsPlaced', 'eventsCompleted', 'cactusDiaries', 'abilitiesLearned'],
-    'final-fantasy-tactics': ['guestsInCompany', 'unlockedJobs', 'rareTreasures', 'unexploredLands'],
     'chrono-trigger': ['techsLearned', 'chestsOpened', 'endgameQuestsDone'],
     xenogears: ['deathblowsLearned'],
 };
@@ -221,10 +220,11 @@ it('builds live & asset bundles, preserves license headers, and decodes all PS1 
         const fft = plugin.live.sources.find(s => s.gameId === 'final-fantasy-tactics');
         expect(fft).toBeDefined();
         const fftState = fft?.createSession(fftPsx.memory)?.poll();
-        /* The bundle ships the decomp-only World Map, campaign and roster values untracked
-           (final-fantasy-tactics/evidence.ts): between battles reads as a load into the menus */
+        /* The bundle ships the World Map and campaign values untracked, the company and the Brave
+           Story's lists on (final-fantasy-tactics/evidence.ts): between battles reads as a load */
         expect(fftState).toMatchObject({ phase: 'loading', locationId: 'menus' });
-        expect(fftState?.counters).toEqual({});
+        expect(fftState?.counters).toMatchObject({ partySize: 1, highestLevel: 8, ramzaLevel: 8, unlockedJobs: 2, unexploredLands: 0 });
+        expect(fftState?.counters?.['gil']).toBeUndefined();
 
         /* 6. Chrono Trigger inside QuickJS */
         const ctPsx = consolePsx(CT_US_BUILD);

@@ -93,7 +93,10 @@ export function decodeFftText(bytes: Uint8Array, startOffset = 0, maxBytes = byt
     return chars.join('').replace(/\s+/g, ' ').trim();
 }
 
-export function readFftBattleMapTitles(disc: PsxDisc): ReadonlyMap<number, string> {
+const BATTLE_MAP_TITLES_SECTION = 21;
+
+/** The first `count` strings of a text section, in the game's order ('' for an empty one). */
+export function readFftTextSection(disc: PsxDisc, section: number, count: number): string[] {
     const entry = disc.findFile('EVENT/WORLD.LZW');
     if (!entry || entry.size < 0x80) {
         throw new Error('EVENT/WORLD.LZW missing or truncated on Final Fantasy Tactics disc');
@@ -103,12 +106,12 @@ export function readFftBattleMapTitles(disc: PsxDisc): ReadonlyMap<number, strin
         throw new Error('EVENT/WORLD.LZW read truncated before pointer table');
     }
     const view = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
-    let p = 0x80 + view.getUint32(21 * 4, true);
+    let p = 0x80 + view.getUint32(section * 4, true);
     if (p >= buf.length) {
-        throw new Error('EVENT/WORLD.LZW battle map title pointer out of bounds');
+        throw new Error(`EVENT/WORLD.LZW section ${section} pointer out of bounds`);
     }
-    const titles = new Map<number, string>();
-    for (let mapId = 1; mapId <= 119 && p < buf.length; mapId++) {
+    const texts: string[] = [];
+    while (texts.length < count && p < buf.length) {
         const start = p;
         while (p < buf.length && buf[p] !== 0xfe && buf[p] !== 0xff) {
             const b = buf[p] ?? 0;
@@ -117,10 +120,17 @@ export function readFftBattleMapTitles(disc: PsxDisc): ReadonlyMap<number, strin
         }
         const end = p;
         if (p < buf.length) p++;
-        const decoded = decodeFftText(buf, start, end - start);
-        if (decoded.length > 0) titles.set(mapId, decoded);
+        texts.push(decodeFftText(buf, start, end - start));
     }
-    return titles;
+    return texts;
+}
+
+export function readFftBattleMapTitles(disc: PsxDisc): ReadonlyMap<number, string> {
+    return new Map(
+        readFftTextSection(disc, BATTLE_MAP_TITLES_SECTION, 119)
+            .map((title, i): [number, string] => [i + 1, title])
+            .filter(([, title]) => title.length > 0),
+    );
 }
 
 export function findFftPrimaryMeshRecord(

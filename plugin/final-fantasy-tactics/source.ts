@@ -63,7 +63,6 @@ import {
     FFT_US_BUILD,
 } from './addresses.js';
 import {
-    FFT_GENERIC_JOBS,
     FFT_JOB_NAMES,
     FFT_LEGENDARY_ARMS,
     FFT_SCRIPTURES_AND_NOVELS,
@@ -75,10 +74,17 @@ import {
     fftLocationForBattleMap,
 } from './places.js';
 import { FFT_TRACKED, type FftEvidenceGroup } from './evidence.js';
+import {
+    FFT_BAR_TREASURES,
+    FFT_LANDS_SET,
+    FFT_RAMZA_JOBS,
+    FFT_TREASURES_SET,
+} from './checklists.js';
 import { decodeFftText } from './terrain.js';
 
 export { FFT_GAME_ID } from './addresses.js';
 
+const FFT_RAMZA_LAST_SPRITE_SET = 3;
 const WLD_IN_STAGE_MENU_TYPES = new Set([0, 2, 3, 4, 35, 50, 53, 54]);
 
 export interface FftRawBattleActor {
@@ -149,6 +155,8 @@ export interface FftRaw {
     readonly playtimeMs: number;
     readonly treasureBytes: readonly number[];
     readonly unexploredLandsMask: number;
+    /** False when no roster slot holds Ramza (before a game is loaded): his record is unknown. */
+    readonly ramzaInRoster: boolean;
     readonly ramzaSpriteSet: number;
     readonly ramzaName: string;
     readonly ramzaJobId: number;
@@ -204,15 +212,16 @@ function fftCampaign(
     counters: Record<string, number>;
     flags: Record<string, boolean>;
     inventory: string[] | undefined;
+    flagSets: Record<string, number[]>;
 } {
     const counters: Record<string, number> = {};
     const flags: Record<string, boolean> = {};
     const inventory: string[] = [];
+    const flagSets: Record<string, number[]> = {};
 
     if (tracked.has('campaign')) {
         counters['chapter'] = fftChapterForProgress(raw.storyProgress, raw.ramzaSpriteSet);
         counters['storyProgress'] = raw.storyProgress;
-        counters['unexploredLands'] = popcount16(raw.unexploredLandsMask);
         counters['gil'] = raw.gil;
         counters['injured'] = raw.injuredCount;
         counters['casualties'] = raw.casualtiesCount;
@@ -239,13 +248,15 @@ function fftCampaign(
             }
         }
         let rareTreasuresHeld = 0;
-        for (let t = 0; t <= 30; t++) {
-            if (t >= 17 && t <= 20) continue; // sound novels counted above
+        for (const t of FFT_BAR_TREASURES) {
             if (fftHasTreasure(raw.treasureBytes, t)) rareTreasuresHeld++;
         }
         counters['zodiacStones'] = zodiacStonesHeld;
         counters['scripturesAndNovels'] = scripturesAndNovelsHeld;
         counters['rareTreasures'] = rareTreasuresHeld;
+        counters['unexploredLands'] = popcount16(raw.unexploredLandsMask);
+        flagSets[FFT_TREASURES_SET] = [...raw.treasureBytes];
+        flagSets[FFT_LANDS_SET] = [raw.unexploredLandsMask & 0xff, raw.unexploredLandsMask >>> 8];
     }
 
     if (tracked.has('arms')) {
@@ -255,17 +266,19 @@ function fftCampaign(
     }
 
     if (tracked.has('roster')) {
+        counters['partySize'] = raw.partyCount;
+        counters['guestsInCompany'] = raw.guestCount;
+        counters['highestLevel'] = raw.highestPartyLevel;
+    }
+    if (tracked.has('roster') && raw.ramzaInRoster) {
         let unlockedJobsCount = 0;
-        for (const job of FFT_GENERIC_JOBS) {
+        for (const job of FFT_RAMZA_JOBS) {
             const unlocked =
                 job.careerSlot <= 1 ||
                 ((raw.ramzaUnlockedJobs24 >>> (23 - job.careerSlot)) & 1) !== 0;
             flags[`job_${job.careerSlot}`] = unlocked;
             if (unlocked) unlockedJobsCount++;
         }
-        counters['partySize'] = raw.partyCount;
-        counters['guestsInCompany'] = raw.guestCount;
-        counters['highestLevel'] = raw.highestPartyLevel;
         counters['unlockedJobs'] = unlockedJobsCount;
         counters['ramzaLevel'] = raw.ramzaLevel;
         counters['ramzaExp'] = raw.ramzaExp;
@@ -276,7 +289,7 @@ function fftCampaign(
     /* The inventory is one list: it ships only when all of it is tracked, because an item left
        off it reads as "not held" (unmet), not unknown. */
     const inventoryTracked = tracked.has('treasures') && tracked.has('arms');
-    return { counters, flags, inventory: inventoryTracked ? inventory : undefined };
+    return { counters, flags, inventory: inventoryTracked ? inventory : undefined, flagSets };
 }
 
 export function fftState(
@@ -324,7 +337,7 @@ export function fftState(
         };
     }
 
-    const { counters, flags, inventory } = fftCampaign(raw, tracked);
+    const { counters, flags, inventory, flagSets } = fftCampaign(raw, tracked);
 
     /* 3. `WORLD/WLDCORE.BIN`: Ivalice World Map, Formation, Towns, Shops, Brave Story */
     if (raw.mainOverlayMagic === FFT_OVERLAY_WLDCORE_MAGIC) {
@@ -340,6 +353,7 @@ export function fftState(
                 objectives: {},
                 flags,
                 counters,
+                flagSets,
             };
         }
         if ((raw.worldMapFlags & 1) === 0) {
@@ -352,6 +366,7 @@ export function fftState(
                 objectives: {},
                 flags,
                 counters,
+                flagSets,
             };
         }
 
@@ -375,6 +390,7 @@ export function fftState(
             objectives: {},
             flags,
             counters,
+            flagSets,
         };
     }
 
@@ -413,6 +429,7 @@ export function fftState(
             objectives: {},
             flags,
             counters,
+            flagSets,
         };
     }
 
@@ -529,6 +546,7 @@ export function fftState(
         objectives: {},
         flags,
         counters,
+        flagSets,
     };
 }
 
@@ -626,20 +644,30 @@ export function readFftRaw(memory: GameMemory): FftRaw | null {
             }
         }
 
-        /* Slot 0 is always Ramza Beoulve */
-        const ramzaSpriteSet = partyBuf.readUInt8(FFT_PARTY_UNIT.spriteSet);
-        const ramzaJobId = partyBuf.readUInt8(FFT_PARTY_UNIT.jobId);
-        const ramzaZodiac = partyBuf.readUInt8(FFT_PARTY_UNIT.zodiacByte) >>> 4;
-        const ramzaExp = partyBuf.readUInt8(FFT_PARTY_UNIT.exp);
-        const ramzaLevel = partyBuf.readUInt8(FFT_PARTY_UNIT.level);
-        const ramzaBrave = partyBuf.readUInt8(FFT_PARTY_UNIT.brave);
-        const ramzaFaith = partyBuf.readUInt8(FFT_PARTY_UNIT.faith);
+        /* Ramza is the unit whose sprite set is one of his three (Chapters 1, 2 and 3, 4) */
+        const ramzaSlot = Array.from({ length: FFT_PARTY_REGULAR_SLOTS }, (_, slot) => slot).find(slot => {
+            const base = slot * FFT_PARTY_STRIDE;
+            const sprite = partyBuf.readUInt8(base + FFT_PARTY_UNIT.spriteSet);
+            return (
+                sprite >= 1 &&
+                sprite <= FFT_RAMZA_LAST_SPRITE_SET &&
+                partyBuf.readUInt8(base + FFT_PARTY_UNIT.partyId) !== 0xff
+            );
+        });
+        const ramzaBase = (ramzaSlot ?? 0) * FFT_PARTY_STRIDE;
+        const ramzaSpriteSet = partyBuf.readUInt8(ramzaBase + FFT_PARTY_UNIT.spriteSet);
+        const ramzaJobId = partyBuf.readUInt8(ramzaBase + FFT_PARTY_UNIT.jobId);
+        const ramzaZodiac = partyBuf.readUInt8(ramzaBase + FFT_PARTY_UNIT.zodiacByte) >>> 4;
+        const ramzaExp = partyBuf.readUInt8(ramzaBase + FFT_PARTY_UNIT.exp);
+        const ramzaLevel = partyBuf.readUInt8(ramzaBase + FFT_PARTY_UNIT.level);
+        const ramzaBrave = partyBuf.readUInt8(ramzaBase + FFT_PARTY_UNIT.brave);
+        const ramzaFaith = partyBuf.readUInt8(ramzaBase + FFT_PARTY_UNIT.faith);
         const ramzaUnlockedJobs24 =
-            (partyBuf.readUInt8(FFT_PARTY_UNIT.unlockedJobs) << 16) |
-            (partyBuf.readUInt8(FFT_PARTY_UNIT.unlockedJobs + 1) << 8) |
-            partyBuf.readUInt8(FFT_PARTY_UNIT.unlockedJobs + 2);
+            (partyBuf.readUInt8(ramzaBase + FFT_PARTY_UNIT.unlockedJobs) << 16) |
+            (partyBuf.readUInt8(ramzaBase + FFT_PARTY_UNIT.unlockedJobs + 1) << 8) |
+            partyBuf.readUInt8(ramzaBase + FFT_PARTY_UNIT.unlockedJobs + 2);
         const nameSlice = new Uint8Array(16);
-        for (let i = 0; i < 16; i++) nameSlice[i] = partyBuf.readUInt8(FFT_PARTY_UNIT.name + i);
+        for (let i = 0; i < 16; i++) nameSlice[i] = partyBuf.readUInt8(ramzaBase + FFT_PARTY_UNIT.name + i);
         const ramzaName = decodeFftText(nameSlice) || 'Ramza';
 
         /* Mode-specific reads (abort sample on any failed read rather than keeping defaults) */
@@ -854,6 +882,7 @@ export function readFftRaw(memory: GameMemory): FftRaw | null {
             playtimeMs,
             treasureBytes,
             unexploredLandsMask,
+            ramzaInRoster: ramzaSlot !== undefined,
             ramzaSpriteSet,
             ramzaName,
             ramzaJobId,

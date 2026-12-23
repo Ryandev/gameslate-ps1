@@ -26,3 +26,12 @@ Xenogears': Ref read like the manuals that used to come with games.
   headings, item labels and details, chips, the status strip and the AI's state summary) tells a
   turn of the story: who betrays whom, who dies, who a Zodiac Stone's holder becomes, the church's
   secret, Ramza's name as a heretic, or the ending.
+- **FFT-06** Ramza Unlocked Jobs on Items opens a checklist of the 19 jobs a man can be, ticked by
+  Ramza's own bits, each saying the job levels it needs; the count's whole is 19, never 20: the
+  game bars men from Dancer. With no Ramza in the company it says nothing, never two.
+- **FFT-07** Proposition Treasures opens the 27 treasures bar jobs turn up, named from the player's
+  disc and ticked by the save's own bits, each saying they come at random; the Sound Novels, drawn
+  from the same pool, stay in their own list and say the same.
+- **FFT-08** Unexplored Lands opens the 16 lands the same way.
+- **FFT-09** Guests with You is a count of the guests in the company now, not of all who ever
+  joined, which the save doesn't keep; it opens no list. (2026-12-23, design rule 12)
