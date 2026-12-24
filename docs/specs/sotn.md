@@ -379,3 +379,7 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   the castle once: each starts where the last one ends, a boss's step pins the save room it names,
   and the heirlooms' Where lines give the room, all held to the disc's layouts
   (`guide/route.test.ts`). _(the maintainer, 2026-12-24: "the guide can be a little disjointed")_
+- **SOTN-76** Each boss of the second castle, and the ordinary enemies of both that give the most
+  trouble, say how to fight them as SOTN-71 has the first castle's bosses do: every entry
+  SOTN-74 calls a boss has a Tip (`tactics.test.ts`). _(the maintainer, 2026-12-24: "more detail on
+  the enemies, how to beat/weaknessess")_

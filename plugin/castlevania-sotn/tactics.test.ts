@@ -3,11 +3,20 @@ import { describe, expect, it } from 'vitest';
 import { SOTN_ENEMY_LIST_ENTRIES, SOTN_LIB_PATH } from './addresses.js';
 import { openSotnDiscFiles, SOTN_ROM_PATH } from './disc.fixtures.js';
 import { enemyListKey, readSotnEnemyDefs, readSotnEnemyList, sotnActorNotes, type SotnEnemyDef } from './enemies.js';
+import { SOTN_BOSS_IDS } from './enemy-areas.js';
 import { SOTN_TACTICS, sotnTactic } from './tactics.js';
 
 const def = (id: number, name: string): SotnEnemyDef => ({ id, name, facts: { hp: id } });
 
-describe('SOTN-71: how to fight each boss of the first castle', () => {
+describe('SOTN-71, SOTN-76: how to fight each boss, and the enemies that give trouble', () => {
+    it('has every boss of both castles', () => {
+        for (const id of SOTN_BOSS_IDS) expect(sotnTactic(id), `enemy ${id}`).toBeDefined();
+    });
+
+    it('has each enemy once', () => {
+        expect(new Set(SOTN_TACTICS.map(t => t.enemyId)).size).toBe(SOTN_TACTICS.length);
+    });
+
     it.each(SOTN_TACTICS.map(t => [t.name, t.tip] as const))('%s: fits its card, with no number or element', (_name, tip) => {
         expect(ActorNotesFileSchema.safeParse({ actors: { a: { tip } } }).success).toBe(true);
         expect(tip).not.toMatch(/\d|\bHP\b|\bweak to\b|\bresist|\bimmune/i);

@@ -1,6 +1,7 @@
 /*
- * How to fight the castle's bosses (SOTN-71), shown as the Tip on each one's Enemy List card and
- * its live dot's: what it does, how to avoid it, when to strike. Our own words, each fact in three
+ * How to fight both castles' bosses and the ordinary enemies that give the most trouble (SOTN-71,
+ * SOTN-76), shown as the Tip on each one's Enemy List card and, where the list has one entry of its
+ * name, its live dot's: what it does, how to avoid it, when to strike. Our own words, each fact in three
  * guides or in sotn-decomp. The card already gives HP, weaknesses and drops from the player's disc,
  * so no number or element is written here. A card shows its Tip whatever the spoiler level, so a
  * Tip names no place, relic or turn of the story still ahead.
@@ -93,6 +94,156 @@ export const SOTN_TACTICS: readonly SotnTactic[] = [
         enemyId: 307,
         name: 'Richter Belmont',
         tip: 'Let him come at you and jump clear over his head; don’t get backed into a corner. Beating him isn’t all there is to this fight: read the walkthrough’s throne room step first, and wear what it says.',
+    },
+    {
+        enemyId: 273,
+        name: 'Darkwing Bat',
+        tip: 'He’s small and never still, so let him come to you and strike as he glides past. When he beats his wings the wind pushes you back; wait for it to drop. When he wraps himself up and spins at you, duck.',
+    },
+    {
+        enemyId: 366,
+        name: 'Medusa',
+        tip: 'Her shield stops anything aimed high, so crouch and keep cutting below it. Her gaze is a beam that turns you to stone: jump it, and hit her on the way down. If you’re caught, tap the directions until you break out. The Mirror Cuirass takes most of the sting out of it.',
+    },
+    {
+        enemyId: 267,
+        name: 'Akmodan II',
+        tip: 'He’s slow. Stand just inside your sword’s reach and keep swinging, and duck when his bandaged arms shoot out. Hit him and a yellow cloud of poison may puff out: get clear or jump it, then close in again.',
+    },
+    {
+        enemyId: 370,
+        name: 'The Creature',
+        tip: 'Step in close and he brings his hammer down: hop back as he lifts it. Stay away and he curls up and rolls from wall to wall: jump over him each time he passes. When he uncurls he stands still for a moment, and that’s your chance.',
+    },
+    {
+        enemyId: 334,
+        name: 'Fake Grant',
+        tip: 'He clings to the ceiling and throws knives straight down, so never stand under him. Jump up and hit him from the side, and he drops to the floor, where he’s easy to finish.',
+    },
+    {
+        enemyId: 337,
+        name: 'Fake Sypha',
+        tip: 'Go for this one first: left alone, Sypha calls more enemies into the room. Sypha floats and casts fire, lightning and a cloud that turns you to stone; keep back while a spell comes out, then strike right after it.',
+    },
+    {
+        enemyId: 328,
+        name: 'Fake Trevor',
+        tip: 'His whip reaches further than your sword and he throws crosses and knives. Stay well away, or go in close and duck. Jump over him and strike as you come down.',
+    },
+    {
+        enemyId: 324,
+        name: 'Beezelbub',
+        tip: 'He hangs in the air and can’t follow you. Cut his legs and arms away first, since the maggots that fall from them poison you, then go for the body from the ledges. Flies circle you before they dive: keep moving and cut them down. The fewer limbs he has, the more flies he sends.',
+    },
+    {
+        enemyId: 356,
+        name: 'Death',
+        tip: 'He sends a swarm of sickles; cut them out of the air. His dark spheres can’t be cut, but they’re slow and fade, so stay clear of those. In his second shape he throws a sickle that flies back to him: keep low and close beneath him, and strike whenever he isn’t swinging.',
+    },
+    {
+        enemyId: 372,
+        name: 'Doppleganger40',
+        tip: 'He has your sword, your bat charge and stones that bounce round the room, and some of his attacks poison you or turn you to stone. Stay close behind your shield and strike as he comes down from a jump. Step back if you have him in a corner, or he’ll charge out through you.',
+    },
+    {
+        enemyId: 198,
+        name: 'Galamoth',
+        tip: 'A giant with a very long life. Nearly all he does is lightning: bolts from his staff and slow balls of it. Fly up to the ledge behind his head and hit that, or stand just out of the staff’s reach and work at his legs.',
+    },
+    {
+        enemyId: 351,
+        name: 'Shaft',
+        tip: 'He floats about inside a shield of his own, throwing out spheres that spit fire, bounce off the walls or join up with lightning. Turn to Mist until they’re gone, then go straight at him: he’s open once an attack is over. Don’t let him keep you at a distance.',
+    },
+    {
+        enemyId: 379,
+        name: 'Dracula',
+        tip: 'He’s too big to miss, so it’s all about not being hit. Jump the claws when they twitch. When he draws back and fires, or his three heads make a triangle, turn to Mist until it’s over. Stay in Mist too when he calls a monster: his own claws crush it. Strike in between.',
+    },
+    {
+        enemyId: 303,
+        name: 'Medusa Head',
+        tip: 'They cross the room bobbing up and down, and new ones never stop coming. Don’t stand and fight: strike or duck the ones in your way and keep moving, above all where a hit would knock you off a ledge.',
+    },
+    {
+        enemyId: 304,
+        name: 'Medusa Head',
+        tip: 'They bob up and down like the others, but a touch turns you to stone. Tap the directions to break free. More keep coming, so cut down those in your path and move on.',
+    },
+    {
+        enemyId: 70,
+        name: 'Blood Skeleton',
+        tip: 'It never stays down. A hit makes it fall to pieces, and a little later it puts itself together again. Knock it down and be past it before it does.',
+    },
+    {
+        enemyId: 384,
+        name: 'Stone Skull',
+        tip: 'Your sword won’t break it, so don’t try. It only drifts up and down on one spot: watch it for a moment, then slip past above or below.',
+    },
+    {
+        enemyId: 113,
+        name: 'Tombstone',
+        tip: 'It stands still until you come close, then shakes and leaps at you, and its touch curses you. Walk up, step back as it shakes, and strike when it lands.',
+    },
+    {
+        enemyId: 284,
+        name: 'Imp',
+        tip: 'It latches on and makes you swing your sword at nothing. Tap different directions, quickly, to shake it off. Hit it as it flies in and it never gets hold of you.',
+    },
+    {
+        enemyId: 221,
+        name: 'Salem Witch',
+        tip: 'She circles in the air and takes turns between a curse, cast level with you, and a burst of three bolts. She has to slow down to cast: move as she does, then strike.',
+    },
+    {
+        enemyId: 225,
+        name: 'Gremlin',
+        tip: 'It drops little flames as it flies, so don’t wait underneath. A shield or a swing puts them out. Come at it from the side.',
+    },
+    {
+        enemyId: 31,
+        name: 'Gorgon',
+        tip: 'Its body shrugs off most weapons; the head is what you want. It’s slow, but its breath turns you to stone, so step out of the cloud and go back to the head once it clears.',
+    },
+    {
+        enemyId: 85,
+        name: 'Stone Rose',
+        tip: 'What it shoots turns you to stone. Keep out of its line of fire, and cut at it between one shot and the next.',
+    },
+    {
+        enemyId: 161,
+        name: 'Venus Weed',
+        tip: 'It looks like a small weed until you come near, then grows. Back off while its vines are up; when they sink, go in and strike the flower.',
+    },
+    {
+        enemyId: 392,
+        name: 'Blue Venus Weed',
+        tip: 'Like its red cousin it hides as a small weed until you’re close. Back off while the vines are up and strike the flower when they sink. If the passage is tight, float by as Mist instead.',
+    },
+    {
+        enemyId: 9,
+        name: 'Sword Lord',
+        tip: 'Killing the knight isn’t the end of it: his sword flies up and fights on by itself. Keep your guard up after he falls, and cut the sword down too.',
+    },
+    {
+        enemyId: 14,
+        name: 'Flying Zombie',
+        tip: 'It comes apart when you hit it: the top half flies at you while the legs walk on. Deal with the flying half first.',
+    },
+    {
+        enemyId: 77,
+        name: 'Discus Lord',
+        tip: 'From afar he throws his disc on its chain, and close up he swings it; jump above him and he strikes upward. Jump the throw, then get to him before the disc is back in his hand.',
+    },
+    {
+        enemyId: 71,
+        name: 'Hellfire Beast',
+        tip: 'Close up he slides at you with a punch. From further off he either sends lightning straight across, which you can duck, or raises a pillar of fire under your feet, so step aside as soon as he starts to cast.',
+    },
+    {
+        enemyId: 236,
+        name: 'Malachi',
+        tip: 'It flings green shots that poison you. Don’t stay in line with it: jump them, close in and strike.',
     },
 ];
 
