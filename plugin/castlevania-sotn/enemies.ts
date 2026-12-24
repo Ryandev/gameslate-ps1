@@ -1,5 +1,6 @@
 import {
     actorLabelToSlug,
+    guard,
     type ActorFacts,
     type ActorNotesFile,
     type Condition,
@@ -185,6 +186,9 @@ export function readSotnEnemyDefs(dra: Uint8Array): SotnEnemyDef[] {
 }
 
 
+/** What one entry is under in each of the list's filters, by filter id. */
+export type EntryFilters = NonNullable<ActorFacts['filters']>;
+
 /** The player has hit an enemy of list entry `index`: the game then names it in the list. */
 export function enemyListEntered(index: number): Condition {
     if (index < 0 || index >= SOTN_ENEMY_LIST_ENTRIES)
@@ -255,15 +259,18 @@ function tipOf(def: SotnEnemyDef): Pick<ActorFacts, 'tip'> {
 /*
  * Ref's Enemies (QUEST-09, SOTN-23): each entry of the game's Enemy List, in its order, named
  * as the game names it and with its own row's facts (two Mermen are two entries, each with its
- * own numbers), named below spoiler level 3 once the game's list does (`seenWhen`).
+ * own numbers), named below spoiler level 3 once the game's list does (`seenWhen`), and with what
+ * each filter puts it under (SOTN-73, SOTN-74; `enemy-areas.ts`).
  */
 function enemyListActors(
     defs: readonly SotnEnemyDef[],
     list: readonly number[],
+    filters: readonly EntryFilters[],
 ): Record<string, ActorFacts> {
     /* a short or long list is a read gone wrong, not the game's whole list */
     if (list.length !== SOTN_ENEMY_LIST_ENTRIES)
         throw new RangeError(`the Enemy List has ${list.length} entries, not ${SOTN_ENEMY_LIST_ENTRIES}`);
+    guard(filters.length === list.length, () => `${filters.length} entries' filters for ${list.length} entries`);
     const actors: Record<string, ActorFacts> = {};
     listEntries(defs, list).forEach(({ def, picture }, index) => {
         const dropped = dropsOfEntry(def, index);
@@ -275,6 +282,7 @@ function enemyListActors(
             ...def.facts,
             ...(dropped ? { drops: dropped } : {}),
             ...tipOf(def),
+            filters: filters[index],
         };
     });
     return actors;
@@ -288,6 +296,7 @@ function enemyListActors(
 export function sotnActorNotes(
     defs: readonly SotnEnemyDef[],
     list: readonly number[],
+    filters: readonly EntryFilters[],
 ): ActorNotesFile {
     const byKey = new Map<string, ActorFacts[]>();
     for (const def of defs) {
@@ -313,7 +322,7 @@ export function sotnActorNotes(
         };
         if (Object.keys(agreed).length > 0) actors[key] = agreed;
     }
-    return { actors: { ...enemyListActors(defs, list), ...actors } };
+    return { actors: { ...enemyListActors(defs, list, filters), ...actors } };
 }
 
 /*

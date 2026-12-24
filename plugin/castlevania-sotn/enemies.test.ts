@@ -130,7 +130,7 @@ describe('SOTN-16: enemy facts from the game\'s own enemy table', () => {
             /past the accessory table/,
         );
         /* a name the actor key keeps nothing of */
-        expect(() => sotnActorNotes(readSotnEnemyDefs(handDra([{ id: 8, name: '!!' }])), listOf(8))).toThrow(/no key/);
+        expect(() => sotnActorNotes(readSotnEnemyDefs(handDra([{ id: 8, name: '!!' }])), listOf(8), caveEach)).toThrow(/no key/);
     });
 
     it('skips unnamed rows, unused ones and the ids below the first enemy, as the live read does', () => {
@@ -162,6 +162,7 @@ describe('SOTN-16: enemy facts from the game\'s own enemy table', () => {
                 ], { 5: 'Test Sword' }),
             ),
             listOf(10),
+            caveEach,
         );
         expect(ActorNotesFileSchema.safeParse(notes).success).toBe(true);
         /* the name-keyed cards, the live dots' (the list's entries carry a name) */
@@ -178,6 +179,9 @@ describe('SOTN-16: enemy facts from the game\'s own enemy table', () => {
 });
 
 /* a whole Enemy List naming one enemy each entry */
+/* every entry under one area */
+const caveEach = Array.from({ length: SOTN_ENEMY_LIST_ENTRIES }, () => ({ area: ['cave'] }));
+
 const listOf = (id: number): number[] => new Array<number>(SOTN_ENEMY_LIST_ENTRIES).fill(id);
 
 /* a LIB.BIN whose Enemy List table holds these ids */
@@ -220,7 +224,7 @@ describe("SOTN-23: Ref's Enemies, the game's own Enemy List", () => {
             ]),
         );
         const list = [12, 11, 10, ...listOf(12).slice(3)];
-        const notes = sotnActorNotes(defs, list);
+        const notes = sotnActorNotes(defs, list, caveEach);
         expect(ActorNotesFileSchema.safeParse(notes).success).toBe(true);
         const listed = Object.entries(notes.actors).filter(([, a]) => a.name !== undefined);
         expect(listed).toHaveLength(SOTN_ENEMY_LIST_ENTRIES);
@@ -234,6 +238,18 @@ describe("SOTN-23: Ref's Enemies, the game's own Enemy List", () => {
         expect(notes.actors.bat?.hp).toBe(1);
         expect(notes.actors.bat?.name).toBeUndefined();
         expect(enemyListKey(0)).toBe('enemy-list-001');
+    });
+
+    it("SOTN-73, SOTN-74: puts each entry, and no name's card, under its own filters, one for every entry", () => {
+        const defs = readSotnEnemyDefs(handDra([{ id: 10, name: 'Merman' }, { id: 11, name: 'Merman' }]));
+        const list = [11, ...listOf(10).slice(1)];
+        const filters = caveEach.map((f, i) => (i === 0 ? { kind: ['boss'], area: ['outer-wall'] } : f));
+        const { actors } = sotnActorNotes(defs, list, filters);
+        expect(actors[enemyListKey(0)]?.filters).toEqual({ kind: ['boss'], area: ['outer-wall'] });
+        expect(actors[enemyListKey(1)]?.filters).toEqual({ area: ['cave'] });
+        expect(actors.merman).toBeDefined();
+        expect(actors.merman).not.toHaveProperty('filters');
+        expect(() => sotnActorNotes(defs, list, filters.slice(1))).toThrow(/145 entries' filters/);
     });
 
     it("SOTN-37: ticks an entry's rare drop by its own bit, the uncommon one by none, and a one-entry name's dots alike", () => {
@@ -253,7 +269,7 @@ describe("SOTN-23: Ref's Enemies, the game's own Enemy List", () => {
             ),
         );
         /* entries 0 and 1 the Mermen, 2 the Bat, 3 the Twin, the rest Ghosts */
-        const notes = sotnActorNotes(defs, [10, 11, 12, 14, ...listOf(13).slice(4)]);
+        const notes = sotnActorNotes(defs, [10, 11, 12, 14, ...listOf(13).slice(4)], caveEach);
         expect(ActorNotesFileSchema.safeParse(notes).success).toBe(true);
         const drops = (key: string) => notes.actors[key]?.drops;
         expect(drops(enemyListKey(1))).toEqual([
@@ -283,7 +299,7 @@ describe("SOTN-23: Ref's Enemies, the game's own Enemy List", () => {
             ]),
         );
         const list = [12, 11, 10, 14, ...listOf(12).slice(4)];
-        const notes = sotnActorNotes(defs, list);
+        const notes = sotnActorNotes(defs, list, caveEach);
         expect(ActorNotesFileSchema.safeParse(notes).success).toBe(true);
         /* the first Merman and the Bat file under their names' keys, the second Merman under its own */
         expect([0, 1, 2, 3].map(i => notes.actors[enemyListKey(i)]?.picture)).toEqual([
@@ -315,13 +331,13 @@ describe("SOTN-23: Ref's Enemies, the game's own Enemy List", () => {
 
     it("throws on a list entry naming an enemy the table has no name for, an empty slot among them", () => {
         const defs = readSotnEnemyDefs(handDra([{ id: 10, name: 'Bat' }]));
-        expect(() => sotnActorNotes(defs, [99, ...listOf(10).slice(1)])).toThrow(/entry 0 names enemy 99/);
-        expect(() => sotnActorNotes(defs, [...listOf(10).slice(1), 0xffff])).toThrow(/entry 145 names enemy 65535/);
+        expect(() => sotnActorNotes(defs, [99, ...listOf(10).slice(1)], caveEach)).toThrow(/entry 0 names enemy 99/);
+        expect(() => sotnActorNotes(defs, [...listOf(10).slice(1), 0xffff], caveEach)).toThrow(/entry 145 names enemy 65535/);
     });
 
     it('throws on a list that is not the whole list', () => {
         const defs = readSotnEnemyDefs(handDra([{ id: 10, name: 'Bat' }]));
-        expect(() => sotnActorNotes(defs, [])).toThrow(/0 entries, not 146/);
-        expect(() => sotnActorNotes(defs, listOf(10).slice(1))).toThrow(/145 entries/);
+        expect(() => sotnActorNotes(defs, [], caveEach)).toThrow(/0 entries, not 146/);
+        expect(() => sotnActorNotes(defs, listOf(10).slice(1), caveEach)).toThrow(/145 entries/);
     });
 });

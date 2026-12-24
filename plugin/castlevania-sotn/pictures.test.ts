@@ -118,7 +118,7 @@ describe("SOTN-24: the Enemy List's pictures", () => {
         const def = (id: number, name: string): SotnEnemyDef => ({ id, name, facts: { hp: id } });
         const defs = [def(10, 'Bat'), def(11, 'Merman'), def(12, 'Merman')];
         const list = Array.from({ length: SOTN_ENEMY_LIST_ENTRIES }, (_, i) => [10, 11, 12][i % 3] ?? 10);
-        const outputs = sotnEnemyAssetOutputs(defs, list, full);
+        const outputs = sotnEnemyAssetOutputs(defs, list, list.map(() => ({ area: ['cave'] })), full);
         const notesOut = outputs.find(o => o.kind === 'notes');
         if (notesOut?.kind !== 'notes') throw new Error('no notes');
         const notes = ActorNotesFileSchema.parse(JSON.parse(notesOut.json));

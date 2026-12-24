@@ -20,6 +20,8 @@ export interface SotnLiveEntity {
     readonly flags: number;
     /** the address of the entity that takes this one's hits, or 0 */
     readonly parent: number;
+    /** where its own routine is, counted from 0 */
+    readonly step: number;
     /** `ext.lesserDemon.unk8C`: only a Lesser Demon's */
     readonly lesserDemonHeld: number;
 }
@@ -86,6 +88,8 @@ interface SotnBoss {
     readonly entityId?: number;
     /** the stages (`g_StageId`) where it's an ordinary enemy */
     readonly ordinaryIn?: readonly number[];
+    /** the first `step` at which the scene before the fight has shown who it is */
+    readonly shownFromStep?: number;
 }
 
 /** The Castle Entrance's pair (`st/np3`, the stage of a return there) and the Cave's. */
@@ -106,7 +110,8 @@ export const SOTN_BOSSES: Readonly<Record<string, SotnBoss>> = {
     ENEMY_OLROX_2: { enemyId: 0x037 },
     ENEMY_SCYLLA_WYRM: { enemyId: 0x126 },
     ENEMY_SCYLLA: { enemyId: 0x11f },
-    ENEMY_SUCCUBUS: { enemyId: 0x156 },
+    /* the scene's Lisa until `SUCCUBUS_CS_4` (`st/dre/e_succubus.c`) */
+    ENEMY_SUCCUBUS: { enemyId: 0x156, shownFromStep: 4 },
     ENEMY_CERBEROS: { enemyId: 0x16b },
     /* the core; each piece of its shell has hit points of its own */
     ENEMY_GRANFALOON: { enemyId: 0x127 },
@@ -126,10 +131,15 @@ export const SOTN_BOSSES: Readonly<Record<string, SotnBoss>> = {
     ENEMY_FAKE_SYPHA: { enemyId: 0x151 },
     ENEMY_GALAMOTH: { enemyId: 0x0c6 },
     ENEMY_SHAFT: { enemyId: 0x15f },
-    ENEMY_DRACULA_LV98: { enemyId: 0x17b },
+    /* unseen behind the scene until `DRAC_COME_FROM_BACK` (`boss/rbo6/e_dracula.c`) */
+    ENEMY_DRACULA_LV98: { enemyId: 0x17b, shownFromStep: 2 },
 };
 
 const BOSS_BY_ENEMY_ID = new Map(Object.values(SOTN_BOSSES).map(b => [b.enemyId, b]));
+
+/** Whether it's a boss the game itself hasn't shown yet, whose name would give the scene away. */
+export const isBossUnshown = ({ enemyId, step }: SotnLiveEntity): boolean =>
+    step < (BOSS_BY_ENEMY_ID.get(enemyId)?.shownFromStep ?? 0);
 
 /** A dead enemy's place is taken by one of these, which keeps its enemy id. */
 const EXPLOSIONS = [0x02, 0x06];

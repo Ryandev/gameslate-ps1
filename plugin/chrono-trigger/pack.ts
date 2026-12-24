@@ -332,6 +332,8 @@ const catalogue: Catalogue = {
         { id: 'endgameQuestsDone', label: 'Endgame Quests', max: 8 },
         { id: 'playtimeMs', label: 'Play Time', format: 'duration' },
     ],
+    /* the leader's, whose HP and Level stand beside it (CT-11) */
+    levelProgress: { toNext: 'expToNext', step: 'expStep', level: 'level' },
     flagSets: [CT_CHESTS_SET, CT_TECHS_SET],
     counterRow: [
         { kind: 'count', counter: 'level', label: 'Lv' },

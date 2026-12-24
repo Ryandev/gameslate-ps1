@@ -331,6 +331,8 @@ const catalogue: Catalogue = {
         { id: 'casualties', label: 'Casualties' },
         { id: 'playtimeMs', label: 'Play Time', format: 'duration' },
     ],
+    /* Ramza's, whose HP and Level stand beside it (FFT-17) */
+    levelProgress: { toNext: 'expToNext', step: 'expStep', level: 'ramzaLevel' },
     flagSets: [FFT_TREASURES_SET, FFT_LANDS_SET, FFT_HIDDEN_ITEMS_SET],
     counterRow: [
         { kind: 'count', counter: 'zodiacStones', label: 'Stones' },

@@ -379,12 +379,19 @@ describe('chrono-trigger PS1 live RAM source and pack views', () => {
         expect(decodeAll(psx.memory)?.counters).toMatchObject({ level: 42, expToNext: 40_321 });
         psx.write(CT_RAM.partySlot1, 1, 1);
         expect(decodeAll(psx.memory)?.counters).toMatchObject({ expToNext: 777 });
-        psx.write(stats(1) + CT_CHAR_OFF.level, 1, 99);
         psx.write(stats(1) + CT_CHAR_OFF.nextLevelExp, 2, 0);
+        /* the level about to come isn't the last */
+        expect(decodeAll(psx.memory)?.counters).toMatchObject({ level: expect.any(Number) });
+        expect(decodeAll(psx.memory)?.counters).not.toHaveProperty('expToNext');
+        psx.write(stats(1) + CT_CHAR_OFF.level, 1, 99);
         expect(decodeAll(psx.memory)?.counters).toMatchObject({ level: 99, expToNext: 0 });
 
         const vitals = ctPack.catalogue.inventoryLayouts.find(l => l.id === 'leader_combat_vitals');
         expect(vitals?.kind === 'counters' && vitals.counters.slice(2, 4)).toEqual(['level', 'expToNext']);
+    });
+
+    it('CT-11: names the leader’s counters as the level bar’s', () => {
+        expect(ctPack.catalogue.levelProgress).toEqual({ toNext: 'expToNext', step: 'expStep', level: 'level' });
     });
 
     it.each(Object.keys(CT_LEVEL_EXP_BY_OVERLAY).map(Number))(

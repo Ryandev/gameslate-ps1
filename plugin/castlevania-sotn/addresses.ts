@@ -303,6 +303,7 @@ export const SOTN_ENTITY = {
     facingLeft: 0x14, // u16 (0=Right, 1=Left for PLAYER)
     entityId: 0x26, // u16 (0=inactive)
     pfnUpdate: 0x28, // u32 callback ptr
+    step: 0x2c, // u16 where its own routine is
     params: 0x30, // u16
     flags: 0x34, // s32 (0x100=DEAD, 0x01000000=NOT_AN_ENEMY)
     enemyId: 0x3a, // u16 (0=breakable, 1=pickup/relic, 5=NPC/door/save, 6..399=enemy/boss)

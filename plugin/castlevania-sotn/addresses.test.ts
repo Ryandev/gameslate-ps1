@@ -309,6 +309,7 @@ describe('Castlevania: Symphony of the Night addresses & binary tables', () => {
             expect(table.offsets['Entity.params']).toBe(SOTN_ENTITY.params);
             expect(table.offsets['Entity.flags']).toBe(SOTN_ENTITY.flags);
             expect(table.offsets['Entity.enemyId']).toBe(SOTN_ENTITY.enemyId);
+            expect(table.offsets['Entity.step']).toBe(SOTN_ENTITY.step);
             expect(table.offsets['Entity.hitboxState']).toBe(SOTN_ENTITY.hitboxState);
             expect(table.offsets['Entity.hitPoints']).toBe(SOTN_ENTITY.hitPoints);
             expect(table.offsets['Entity.parent']).toBe(SOTN_ENTITY.parent);

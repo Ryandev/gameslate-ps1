@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import {
+    actorFilterEntryProblems,
     ActorNotesFileSchema,
     actorLabelToSlug,
     builtAssetProblems,
@@ -602,6 +603,10 @@ describe('Castlevania: Symphony of the Night map & icon extraction', () => {
                         const inList = Object.values(notes.actors).filter(a => a.name !== undefined);
                         expect(inList).toHaveLength(SOTN_ENEMY_LIST_ENTRIES);
                         expect(new Set(inList.map(a => JSON.stringify(a.seenWhen))).size).toBe(SOTN_ENEMY_LIST_ENTRIES);
+                        /* SOTN-73, SOTN-74: every entry is under an area, and each filter names only what the list offers */
+                        expect(inList.filter(a => !a.filters?.area)).toEqual([]);
+                        expect(inList.some(a => a.filters?.kind)).toBe(true);
+                        expect(actorFilterEntryProblems(sotnPack.catalogue.actorNotes?.reference?.filters, notes)).toEqual([]);
                         /* SOTN-24: every entry has its picture, and every picture a note names is built beside it */
                         const pictures = new Set(
                             outputs.flatMap(o => (o.kind === 'image' && o.purpose === 'actor' ? [o.id] : [])),

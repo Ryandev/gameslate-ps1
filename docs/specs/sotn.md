@@ -311,7 +311,7 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   of the room drawn; a room whose objects can't be set up or put in order is drawn from its tiles. A note beside each
   picture (`notes/picture-<id>.json`) says what was left out and why. _(the lead, 2026-12-24)_
 - **SOTN-54** Vitals show "To next level" beside Level: the EXP still needed, the figure the Status
-  screen calls NEXT, worked out as the game does from its own table in memory, and 0 at level 99
+  screen calls NEXT, worked out as the game does from its own table in memory, 0 at level 99 alone
   (`source.test.ts`; `addresses.test.ts` with `SOTN_ROM` set; the shared saves' Status screens with
   `SOTN_SAVE_RUNS` set). _(the maintainer, 2026-12-24: "no exp bar, cannot see when I will level up
   next")_
@@ -329,9 +329,10 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
 - **SOTN-57** A hidden way (a wall that breaks, a hidden lift) is named only once the game records it
   found, whatever the map shows: "Only what I've found" leaves it out, the default level draws a "?"
   (`switches.test.ts`).
-- **SOTN-58** The pack sends how much EXP Alucard's level takes from start to end beside what is left
-  of it, both from the game's own table, so a bar can show how far through the level he is; no layout
-  lists it as a number, and level 99, which has no next, sends none (`source.test.ts`).
+- **SOTN-58** A bar on the Map and in the vitals shows how far through his level Alucard is: the pack
+  names its level progress and sends how much EXP the level takes from start to end beside what is
+  left of it, both from the game's own table. No layout lists the first as a number; level 99, which
+  has no next, sends none, and the moment a level is due nothing is said to be left (`source.test.ts`).
   _(gameslate#458)_
 - **SOTN-59** Every zone of the first castle that has them pins its levers, switches, buttons,
   elevators, gates that open from one side and breakable walls, floors, rocks and steps, each where
@@ -342,17 +343,21 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   share (the Clock Tower's four small walls); one the game keeps no flag for (a spike button, a wall
   gear) is never ticked. A switch is named once what it works is on the game's map, and a hidden
   door no flag records once the room behind it is (`switches.test.ts`, `switches-decomp.test.ts`).
-- **SOTN-61** The pack reads what each live enemy has left of its hit points and what it started with,
-  from the game's own enemy table, and which one is a boss. A boss made of several entities has its
+- **SOTN-61** The Map shows what a hurt enemy, and any boss in a fight, has left: the pack sends each
+  live enemy's hit points left and what it started with, from the game's own enemy table, and which
+  one is a boss. A boss made of several entities has its
   health once, on the one the game takes the hits from; what can't be hurt has none, and one with
   more left than its row has no full amount while it has. A dying enemy or boss is still the one its
   pieces belong to, so nothing left behind passes for it, and a piece that can't be hit is no second
-  enemy. Nothing shows it until the app has a bar for it (`source.test.ts`, `live-enemies.test.ts`). _(gameslate#458)_
+  enemy (`source.test.ts`, `live-enemies.test.ts`). _(gameslate#458)_
 - **SOTN-62** The second castle's zones have theirs too, from their own stages' object lists and
   flags, named by the second castle's map alone. The switches and lifts a new game sets going by
   itself have no pin to look for (`switches.test.ts`, `switches-decomp.test.ts`).
 - **SOTN-63** An enemy stays on the Map after its first hit with the Faerie Scroll on, which made the
   game mark it as it marks its parts (`source.test.ts`).
+- **SOTN-64** A boss the scene before its fight hides (the Succubus as Lisa, the last Dracula out of
+  sight) isn't on the Map, its pin or its bar, until the scene has shown who it is
+  (`source.test.ts`; `live-enemies.test.ts` with `SOTN_DECOMP` set). _(gameslate#469)_
 - **SOTN-70** A walkthrough step says where to start, which way to go, what to do there and how you
   know it worked, and names the abilities it takes. Each direction, door, switch, lever or lift a
   step or a Where line names is where the player's disc puts it: the test holds the words beside the
@@ -366,13 +371,14 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   _(the maintainer, 2026-12-24: "more detail on the enemies, how to beat/weaknessess")_
 - **SOTN-72** A boss's step that tells the player to save first has that save room as its pin
   (`guide/route.test.ts`). _(the maintainer, 2026-12-24: "the map is the big big sell")_
-- **SOTN-73** For a filter on Ref's Enemies (the core's gameslate#458), the pack can say which areas
-  each entry of the Enemy List is met in, read from what the player's disc places in each stage and
+- **SOTN-73** Ref's Enemies can be narrowed to an area, and opens on the one the player is in: the
+  enemy notes say which areas each entry of the Enemy List is met in, read from what the player's disc places in each stage and
   each boss's room, and what those make in turn; never by hand, and never committed. An entry met
   nowhere stops it, since that's a read gone wrong. An area is offered once its place may be named (SOTN-03)
-  (`enemy-areas.test.ts`). Nothing shows it until the pack takes the sdk that has the filters. _(the maintainer, 2026-12-24: "how about a filter under enemies
+  (`enemy-areas.test.ts`, `enemies.test.ts`; `map.test.ts` with `SOTN_ROM` set). _(the maintainer, 2026-12-24: "how about a filter under enemies
   instead, incase we want different filters later like by area etc")_
-- **SOTN-74** For the same filter, the pack knows which entries are bosses: the ones the game keeps a
+- **SOTN-74** Ref's Enemies can be narrowed to the bosses, each still unnamed until the game's list
+  names it: the ones the game keeps a
   boss time for, and every enemy a boss's own room is made of (`enemy-areas.test.ts`). _(the
   maintainer, 2026-12-24: "with 146 enemies, its difficult to find the boss")_
 - **SOTN-75** The second castle's steps do what SOTN-70 asks of the first's, in an order that walks

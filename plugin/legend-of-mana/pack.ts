@@ -66,6 +66,8 @@ const catalogue: Catalogue = {
         { id: 'enemiesDefeated', label: 'Total Enemies Defeated' },
         { id: 'playtimeMs', label: 'Play Time', format: 'duration' },
     ],
+    /* LOM-11 */
+    levelProgress: { toNext: 'expToNext', step: 'expStep', level: 'level' },
     flagSets: [LOM_CHESTS_SET],
     counterRow: [
         { kind: 'count', counter: 'landsPlaced', label: 'Lands' },

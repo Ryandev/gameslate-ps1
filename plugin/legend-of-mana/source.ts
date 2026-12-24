@@ -533,8 +533,8 @@ const lomLevelEnd = (level: number): number => 20 * level * level - 10 * level;
 /** The Status screen's EXP left to the next level, and what the level takes in all (LOM-11). */
 function lomLevelCounters(level: number, exp: number): Record<string, number> {
     if (level >= LOM_LEVEL_MAX) return { expToNext: 0 };
-    /* no such level, or more EXP than it holds (a hacked save): the sum says nothing */
-    if (level < 1 || exp > lomLevelEnd(level)) return {};
+    /* no such level, or all the EXP it holds or more (the next is due): 0 would say there's none left to gain */
+    if (level < 1 || exp >= lomLevelEnd(level)) return {};
     return {
         expToNext: lomLevelEnd(level) - exp,
         expStep: lomLevelEnd(level) - lomLevelEnd(level - 1),

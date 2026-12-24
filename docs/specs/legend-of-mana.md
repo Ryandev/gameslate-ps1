@@ -37,5 +37,5 @@ Sonic Unleashed's: Ref read like the manuals that used to come with games.
 - **LOM-10** Lands Placed opens the list of the 26 Lands, each ticked as its Artifact is placed. (2026-12-24, the
   lead; design rule 12)
 - **LOM-11** Beside the hero's Level, Items says how much EXP is left to the next one, as the Status screen does after its
-  arrow ("EXP 300 -> 150"), and 0 at level 99. The pack also gives what the level takes in all, for a bar. (2026-12-24,
+  arrow ("EXP 300 -> 150"), and 0 at level 99. A bar shows how far through the level the hero is. (2026-12-24,
   the maintainer: "cannot see when I will level up next")

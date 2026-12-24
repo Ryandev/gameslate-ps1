@@ -109,6 +109,7 @@ import { handsHolding, keyGearCountId, ownedCount, SOTN_BAG_ITEMS } from './equi
 import {
     createEnemyRoles,
     enemyHealth,
+    isBossUnshown,
     isLiveEnemy,
     type SotnEnemyHealth,
     type SotnEnemyStart,
@@ -146,7 +147,7 @@ export interface SotnRawActor {
     readonly name: string;
     readonly castlePxX: number;
     readonly castlePxY: number;
-    /** what an enemy has left and started with, and whether it's a boss; not sent until the sdk's fields for them are out (gameslate#458) */
+    /** what an enemy has left and started with, and whether it's a boss (SOTN-61) */
     readonly health: SotnEnemyHealth | null;
     readonly boss: boolean;
 }
@@ -196,7 +197,8 @@ export interface SotnRaw {
     readonly def: number;
     readonly level: number;
     readonly exp: number;
-    /** the Status screen's NEXT; null at a level the game's table doesn't have (an edited save) */
+    /** the Status screen's NEXT, 0 only at the last level; null while a level is due, and at one the
+     * game's table doesn't have (an edited save) */
     readonly expToNext: number | null;
     /** the EXP this level takes from start to end, from the same table; null at the last level too */
     readonly expStep: number | null;
@@ -571,6 +573,8 @@ export function sotnState(raw: SotnRaw, asOf: number): GameState | null {
                     y: ay,
                     z: az,
                     ...(raw.roomIndex !== null ? { roomId: raw.roomIndex } : {}),
+                    ...(actor.health ? { health: actor.health } : {}),
+                    ...(actor.boss ? { boss: true as const } : {}),
                 });
             } else {
                 npcs.push({
@@ -860,8 +864,9 @@ export function readSotnRaw(memory: GameMemory): SotnRaw | null {
             /* the level's own entry and the next one's */
             const levelsBuf = memory.read(addr(SOTN_DRA_LOAD_ADDR + SOTN_DRA_EXP_NEXT_OFF + level * 4), 8);
             if (!levelsBuf) return null;
-            /* the game gives a level up a moment after the EXP for it */
-            expToNext = Math.max(0, levelsBuf.readInt32LE(4) - exp);
+            /* the game gives a level up a moment after the EXP for it: 0 would say there's none left to gain */
+            const left = levelsBuf.readInt32LE(4) - exp;
+            if (left > 0) expToNext = left;
             expStep = levelsBuf.readInt32LE(4) - levelsBuf.readInt32LE(0);
         }
 
@@ -973,6 +978,7 @@ export function readSotnRaw(memory: GameMemory): SotnRaw | null {
                         hitboxState: stageEntsBuf.readUInt16LE(base + SOTN_ENTITY.hitboxState),
                         flags: entFlags,
                         parent: stageEntsBuf.readUInt32LE(base + SOTN_ENTITY.parent),
+                        step: stageEntsBuf.readUInt16LE(base + SOTN_ENTITY.step),
                         lesserDemonHeld: stageEntsBuf.readUInt16LE(base + SOTN_ENTITY.lesserDemonHeld),
                     };
                     /* asked before anything is left out: a dying enemy still owns its pieces */
@@ -996,7 +1002,7 @@ export function readSotnRaw(memory: GameMemory): SotnRaw | null {
                     const slot = SOTN_STAGE_ENTITY_START + i;
 
                     if (role !== null && hitPoints > 0) {
-                        if (role === 'piece') continue;
+                        if (role === 'piece' || isBossUnshown(entity)) continue;
                         const def = enemyDefs.get(enemyId) ?? readEnemyDef(memory, enemyId);
                         if (!def) return null;
                         enemyDefs.set(enemyId, def);

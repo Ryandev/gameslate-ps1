@@ -110,6 +110,7 @@
     "Entity.flags",
     "Entity.enemyId",
     "Entity.hitboxState",
+    "Entity.step",
     "Entity.hitPoints",
     "Entity.parent",
     "Entity.ext.lesserDemon.unk8C",

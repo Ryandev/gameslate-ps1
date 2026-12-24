@@ -1,5 +1,5 @@
 import type { AssetOutput } from '@gameslate/sdk';
-import { ENEMIES_ASSET_ID, sotnActorNotes, sotnEnemyPictureIds, type SotnEnemyDef } from './enemies.js';
+import { ENEMIES_ASSET_ID, sotnActorNotes, sotnEnemyPictureIds, type EntryFilters, type SotnEnemyDef } from './enemies.js';
 import { psxBgr555ToRgba } from '../psx-tim.js';
 import {
     SOTN_ENEMY_LIST_ENTRIES,
@@ -123,10 +123,11 @@ export function sotnEnemyPictureOutputs(monster: Uint8Array, ids: readonly strin
 export function sotnEnemyAssetOutputs(
     defs: readonly SotnEnemyDef[],
     list: readonly number[],
+    filters: readonly EntryFilters[],
     monster: Uint8Array,
 ): AssetOutput[] {
     return [
-        { kind: 'notes', id: ENEMIES_ASSET_ID, json: JSON.stringify(sotnActorNotes(defs, list)) },
+        { kind: 'notes', id: ENEMIES_ASSET_ID, json: JSON.stringify(sotnActorNotes(defs, list, filters)) },
         ...sotnEnemyPictureOutputs(monster, sotnEnemyPictureIds(defs, list)),
     ];
 }

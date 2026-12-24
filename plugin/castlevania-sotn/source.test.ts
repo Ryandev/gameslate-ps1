@@ -327,7 +327,8 @@ describe('Castlevania: Symphony of the Night live PS1 RAM decoder', () => {
         it.each([
             { level: 0, exp: 40, want: 60, step: 100, why: "the table's second entry" },
             { level: 19, exp: 14_500, want: 1_234, step: 1_734, why: 'mid-game' },
-            { level: 19, exp: 15_800, want: 0, step: 1_734, why: 'the moment before the game gives the level' },
+            { level: 19, exp: 15_734, want: undefined, step: 1_734, why: 'the moment before the game gives the level' },
+            { level: 98, exp: 800_000, want: undefined, step: 100_000, why: 'the moment before the last level' },
             { level: 98, exp: 799_999, want: 1, step: 100_000, why: 'the last level to gain' },
             { level: 99, exp: 800_000, want: 0, step: undefined, why: 'no level left' },
             { level: 1234, exp: 5, want: undefined, step: undefined, why: "an edited save past the game's table" },
@@ -339,6 +340,8 @@ describe('Castlevania: Symphony of the Night live PS1 RAM decoder', () => {
             const vitals = sotnPack.catalogue.inventoryLayouts?.find(l => l.id === 'alucard_vitals');
             const counters = vitals?.kind === 'counters' ? vitals.counters : [];
             expect(counters[counters.indexOf('level') + 1]).toBe('expToNext');
+            /* and is the level bar's (SOTN-58) */
+            expect(sotnPack.catalogue.levelProgress).toEqual({ toNext: 'expToNext', step: 'expStep', level: 'level' });
             const psx = seedAlucardConsole();
             psx.writeU32(SOTN_ADDR_PLAYABLE_CHARACTER, 1);
             const state = sotnSource.createSession(psx.memory)?.poll();
@@ -373,6 +376,7 @@ describe('Castlevania: Symphony of the Night live PS1 RAM decoder', () => {
             parent?: number;
             entityId?: number;
             lesserDemonHeld?: number;
+            step?: number;
         }
         /** The seeded castle with these entities from slot 64 on, each at the seeded enemy's place. */
         const withFoes = (foes: Foe[], stageId?: number) => {
@@ -390,6 +394,7 @@ describe('Castlevania: Symphony of the Night live PS1 RAM decoder', () => {
                 psx.writeU32(at + SOTN_ENTITY.flags, foe.flags ?? 0);
                 psx.writeU32(at + SOTN_ENTITY.parent, foe.parent ?? 0);
                 psx.write(at + SOTN_ENTITY.lesserDemonHeld, 2, foe.lesserDemonHeld ?? 0);
+                psx.write(at + SOTN_ENTITY.step, 2, foe.step ?? 5);
                 psx.write(rowOf(enemyId) + SOTN_ENEMY_DEF.hitPoints, 2, full);
                 psx.writeU32(rowOf(enemyId) + SOTN_ENEMY_DEF.flags, foe.rowFlags ?? 0);
             }
@@ -400,6 +405,19 @@ describe('Castlevania: Symphony of the Night live PS1 RAM decoder', () => {
             readSotnRaw(withFoes(foes, stageId).memory)
                 ?.actors.filter(a => a.kind === 'enemy')
                 .map(({ slot, health, boss }) => ({ slot, health, boss }));
+
+        it('sends each its health and the boss his flag, and neither where there is none', () => {
+            const enemyId = SOTN_BOSSES.ENEMY_GALAMOTH?.enemyId;
+            const { memory } = withFoes([{ left: 7 }, { left: 21 }, { left: 0x7fff }, { enemyId, left: 9 }]);
+            const sent = sotnSource.createSession(memory)?.poll()?.enemies ?? [];
+            const keys = ['id', 'health', 'boss'];
+            expect(sent.map(e => Object.fromEntries(Object.entries(e).filter(([k]) => keys.includes(k))))).toEqual([
+                { id: 'ent_64', health: { left: 7, full: 20 } },
+                { id: 'ent_65', health: { left: 21 } },
+                { id: 'ent_66' },
+                { id: 'ent_67', health: { left: 9, full: 20 }, boss: true },
+            ]);
+        });
 
         it('reads what is left and what it started with', () => {
             expect(read([{ left: 7 }])).toEqual([{ slot: 64, health: { left: 7, full: 20 }, boss: false }]);
@@ -474,6 +492,18 @@ describe('Castlevania: Symphony of the Night live PS1 RAM decoder', () => {
             const summoning = { enemyId, left: 0x7fff, lesserDemonHeld: 11 };
             expect(read([summoning])?.[0]).toEqual({ slot: 64, health: { left: 11, full: 20 }, boss: true });
             expect(read([{ ...summoning, enemyId: 24 }])?.[0]?.health).toBeNull();
+        });
+
+        it.each([
+            ['ENEMY_SUCCUBUS', 3],
+            ['ENEMY_DRACULA_LV98', 1],
+        ])("SOTN-64: %s isn't on the Map, nor its name, until the scene has shown who it is", (row, last) => {
+            const enemyId = SOTN_BOSSES[row]?.enemyId;
+            expect(read([{ enemyId, step: 0 }])).toEqual([]);
+            expect(read([{ enemyId, step: last }])).toEqual([]);
+            expect(read([{ enemyId, step: last + 1 }])).toEqual([
+                { slot: 64, health: { left: 20, full: 20 }, boss: true },
+            ]);
         });
 
         it("the prologue's Dracula is read though his row says he's no enemy; his body isn't", () => {

@@ -369,6 +369,8 @@ describe('Final Fantasy Tactics live PS1 RAM decoder', () => {
 
         const vitals = fftPack.catalogue.inventoryLayouts.find(l => l.id === 'ramza_and_battle_vitals');
         expect(vitals?.kind === 'counters' && vitals.counters.slice(3, 6)).toEqual(['ramzaLevel', 'ramzaExp', 'expToNext']);
+        /* and the level bar's */
+        expect(fftPack.catalogue.levelProgress).toEqual({ toNext: 'expToNext', step: 'expStep', level: 'ramzaLevel' });
     });
 
     it('shows a hacked save as the game holds it instead of blanking the state', () => {

@@ -472,6 +472,8 @@ describe('Legend of Mana RAM reader & phase gating', () => {
         [98, 190_000, 1100, 3890],
         [99, 200_000, 0, undefined],
         [0, 0, undefined, undefined],
+        /* the next level is due: 0 would say there's none left */
+        [5, 450, undefined, undefined],
         [5, 451, undefined, undefined],
     ])('LOM-11: at level %i with %i EXP, %s is left of a level of %s', (level, exp, expToNext, expStep) => {
         const psx = consolePsx(LOM_US_BUILD);
@@ -484,6 +486,8 @@ describe('Legend of Mana RAM reader & phase gating', () => {
     it('LOM-11: Items shows the EXP left beside the hero’s Level', () => {
         const vitals = lomPack.catalogue.inventoryLayouts.find(l => l.id === 'hero_vitals');
         expect(vitals?.kind === 'counters' && vitals.counters.slice(1, 3)).toEqual(['level', 'expToNext']);
+        /* and the level bar's */
+        expect(lomPack.catalogue.levelProgress).toEqual({ toNext: 'expToNext', step: 'expStep', level: 'level' });
     });
 
     const lomSnapshotsDir = process.env.LOM_SNAPSHOTS;

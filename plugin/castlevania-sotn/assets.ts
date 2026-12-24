@@ -14,6 +14,7 @@ import {
     readSotnEnemyDefs,
     readSotnEnemyList,
 } from './enemies.js';
+import { sotnEntryFilters } from './enemy-areas.js';
 import { extractSotnIcons } from './icons.js';
 import {
     buildSotnCastleOverview,
@@ -197,7 +198,7 @@ export function sotnExtractor(): AssetExtractor {
                 const read = discFileReader(parsed.disc);
                 const defs = readSotnEnemyDefs(parsed.draBytes);
                 const list = readSotnEnemyList(read(SOTN_LIB_PATH));
-                return sotnEnemyAssetOutputs(defs, list, read(SOTN_MONSTER_PATH));
+                return sotnEnemyAssetOutputs(defs, list, sotnEntryFilters(read, list, defs), read(SOTN_MONSTER_PATH));
             }
             if (id === ROOMS_ASSET_ID) {
                 const rooms = sotnRoomsFile(

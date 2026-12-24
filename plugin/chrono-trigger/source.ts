@@ -340,7 +340,9 @@ function ctCounters(
         counters['maxMp'] = leader.maxMp;
         counters['mp'] = leader.mp;
         counters['level'] = leader.level;
-        counters['expToNext'] = leader.nextLevelExp;
+        /* 0 below the last level is one about to come: sent, it would say there's none left to gain */
+        if (leader.nextLevelExp > 0 || leader.level > CT_LEVEL_EXP_COUNT)
+            counters['expToNext'] = leader.nextLevelExp;
         /* the last level has no step, and a hacked save's level may have none */
         const step = raw.levelExp?.[leader.level - 1];
         if (step !== undefined) counters['expStep'] = step;

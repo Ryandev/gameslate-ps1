@@ -32,6 +32,7 @@ import { SOTN_SWITCH_SET } from './switches.js';
 import { sotnFaceIconId } from './portraits.js';
 import { sotnLocationName } from './places.js';
 import { SOTN_CASTLE_MAP_SET } from './castle-map.js';
+import { SOTN_ENEMY_FILTERS } from './enemy-areas.js';
 import { SOTN_ENEMY_NOTES_FILE } from './enemies.js';
 import {
     SOTN_MAX_UPS_SET,
@@ -384,9 +385,16 @@ const catalogue: Catalogue = {
         { id: 'playtimeMs', label: 'Play Time', format: 'duration' },
         /*
          * SOTN-47: how many of each piece he owns, held and worn counted, each in state only
-         * while owned; last, so the AI's share of the state keeps the progress counts above first
+         * while owned; last, so the AI's share of the state keeps the progress counts above first.
+         * Each is revealed with its piece: with the second castle, or by being held
          */
-        ...SOTN_KEY_GEAR.map(g => ({ id: keyGearCountId(g.id), label: g.label, amount: true as const, revealWhen: { has: g.id } })),
+        ...SOTN_KEY_GEAR.map(g => ({
+            id: keyGearCountId(g.id),
+            label: g.label,
+            amount: true as const,
+            revealWhen: { has: g.id },
+            ...revealedWith(g.locationId),
+        })),
         ...SOTN_BAG_ITEMS.map(b => ({ id: b.countId, label: b.label, icon: b.iconId, amount: true as const })),
     ],
     flagSets: [SOTN_CASTLE_MAP_SET, SOTN_ENEMY_LIST_SET, SOTN_RARE_DROP_SET, SOTN_PICKUP_SET, SOTN_EQUIP_OWNED_SET, SOTN_SWITCH_SET],
@@ -626,6 +634,8 @@ const catalogue: Catalogue = {
         },
     ],
     /* the game's own enemy table, read from the player's disc (MAP-20, `enemies.ts`) */
+    /* the level bar on the Map and in the vitals (SOTN-58) */
+    levelProgress: { toNext: 'expToNext', step: 'expStep', level: 'level' },
     actorNotes: {
         file: SOTN_ENEMY_NOTES_FILE,
         /* QUEST-09, SOTN-23: the game's own Enemy List, named as its list names them */
@@ -633,6 +643,8 @@ const catalogue: Catalogue = {
             id: 'enemies',
             title: 'Enemies',
             intro: "The Master Librarian's Enemy List, in its order, read from your disc. An enemy is named here once the game's list names it.",
+            /* SOTN-73, SOTN-74 */
+            filters: SOTN_ENEMY_FILTERS,
         },
     },
 };

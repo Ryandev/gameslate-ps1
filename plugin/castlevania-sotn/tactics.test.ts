@@ -32,7 +32,7 @@ describe('SOTN-71, SOTN-76: how to fight each boss, and the enemies that give tr
         const other = 389; /* the second castle's Werewolf */
         const defs = [def(slogra, 'Slogra'), def(werewolf, 'Werewolf'), def(other, 'Werewolf'), def(64, 'Bat')];
         const list = [slogra, werewolf, other, ...Array.from({ length: SOTN_ENEMY_LIST_ENTRIES - 3 }, () => 64)];
-        const { actors } = sotnActorNotes(defs, list);
+        const { actors } = sotnActorNotes(defs, list, list.map(() => ({ area: ['cave'] })));
         expect(actors[enemyListKey(0)]?.tip).toBe(sotnTactic(slogra));
         expect(actors[enemyListKey(1)]?.tip).toBe(sotnTactic(werewolf));
         expect(actors[actorLabelToSlug('Slogra')]?.tip).toBe(sotnTactic(slogra));

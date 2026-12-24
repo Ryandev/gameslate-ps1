@@ -69,6 +69,18 @@ describe("SOTN-61: the bosses, held to the decomp's enemy ids", () => {
         expect([...new Set(found)]).toEqual(known);
     });
 
+    it.skipIf(!decomp).each([
+        ['ENEMY_SUCCUBUS', 'src/st/dre/e_succubus.c', 'SUCCUBUS_CS_4'],
+        ['ENEMY_DRACULA_LV98', 'src/boss/rbo6/e_dracula.c', 'DRAC_COME_FROM_BACK'],
+    ])('SOTN-64: %s is shown from the step its own routine shows it at', (name, file, step) => {
+        const source = fs.readFileSync(path.join(decomp ?? '', file), 'utf8').replace(/\/\*.*?\*\//g, '');
+        const steps = [...source.matchAll(/typedef enum \{([^}]*)\}/g)].find(m => m[1]?.includes(step))?.[1] ?? '';
+        const names = steps.split(',').map(s => s.trim());
+        /* none before it has a number of its own */
+        expect(names.slice(0, names.indexOf(step) + 1).join()).not.toContain('=');
+        expect(SOTN_BOSSES[name]?.shownFromStep).toBe(names.indexOf(step));
+    });
+
     it.skipIf(!decomp)("has the place of the prologue's Dracula in his stage's list", () => {
         const init = fs.readFileSync(path.join(decomp ?? '', 'src/st/st0/e_init.c'), 'utf8');
         const table = /EntityUpdates\[\] = \{([\s\S]*?)\n\};/.exec(init)?.[1] ?? '';
