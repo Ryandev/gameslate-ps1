@@ -5,7 +5,7 @@ import { openPsxDisc } from '../psx-iso.js';
 import { castleMapCellBits, SOTN_CASTLE_MAP_SET } from './castle-map.js';
 import { stageOverlay, type Entry } from './layout.fixtures.js';
 import { sotnCastlePxToWorld } from './map.js';
-import { discFileReader, type SotnDiscFile } from './npcs.js';
+import { discFileReader, insideZone, type SotnDiscFile } from './npcs.js';
 import { sotnPack } from './pack.js';
 import { getSotnZone, SOTN_ZONES } from './places.js';
 import { room } from './render.fixtures.js';
@@ -186,6 +186,14 @@ describe('SOTN-59: every zone of the castle', () => {
         expect(pins).toHaveLength(SOTN_SWITCHES.reduce((n, s) => n + (s.places ?? 1), 0));
     });
 
+    it('puts each kind under its own Map Options switch', () => {
+        const under = (id: string) => pinsOf(getSpec(id)).map(p => p.category);
+        expect(under('entrance-caverns-lever')).toEqual(['switches']);
+        expect(under('chapel-statue')).toEqual(['gates']);
+        expect(under('center-lift')).toEqual(['elevators']);
+        expect(under('mine-breakable-wall')).toEqual(['hidden_ways']);
+    });
+
     it('draws a switch its code moves to the left wall there, not at its place in the layout', () => {
         const moved = found.find(p => p.switchId === 'caverns-wall-switch');
         expect(moved?.castleX).toBe(10 * 256 + 32);
@@ -226,6 +234,18 @@ describe('SOTN-59: every zone of the castle', () => {
         expect(holds(door?.revealWhen, state([], [[9, 20]]))).toBe(true);
     });
 
+    it("SOTN-62: the second castle's go by its own map's squares, not the first castle's under them", () => {
+        const [lift] = pinsOf(getSpec('reverse-center-lift'));
+        expect(holds(lift?.revealWhen, state([], [[10, 20]], true))).toBe(true);
+        expect(holds(lift?.revealWhen, state([], [[10, 20]]))).toBe(false);
+        const [door] = pinsOf(getSpec('reverse-tower-gear-door'));
+        const at = found.find(p => p.switchId === 'reverse-tower-gear-door');
+        const tileX = Math.floor((at?.castleX ?? NaN) / 256);
+        const tileY = Math.floor((at?.castleY ?? NaN) / 256);
+        expect(holds(door?.revealWhen, state([], [[tileX, tileY]], true))).toBe(false);
+        expect(holds(door?.revealWhen, state([], [[tileX + 1, tileY]], true))).toBe(true);
+    });
+
     it('SOTN-60: what a switch works leads to it: the switch is named once either is on the map', () => {
         for (const spec of SOTN_SWITCHES.filter(s => s.seenWith))
             for (const other of spec.seenWith ?? []) expect(getSpec(other).zoneId, spec.id).toBe(spec.zoneId);
@@ -254,7 +274,17 @@ describe('SOTN-59: every zone of the castle', () => {
             });
             if (!disc) throw new Error('SOTN_ROM is no PS1 disc');
             const read = discFileReader(disc);
-            const found = findSotnSwitches(read, parseAllSotnZones(disc, read('DRA.BIN')));
+            const zones = parseAllSotnZones(disc, read('DRA.BIN'));
+            const found = findSotnSwitches(read, zones);
+            /* a door named by the room behind it has one there */
+            for (const spec of SOTN_SWITCHES)
+                if (spec.reveal !== 'seen' && 'beyond' in spec.reveal) {
+                    const at = found.find(p => p.switchId === spec.id);
+                    const zone = zones.get(spec.zoneId);
+                    if (!at || !zone) throw new Error(`${spec.id}: not placed`);
+                    const across = spec.reveal.beyond === 'left' ? -256 : 256;
+                    expect(insideZone(zone, at.castleX + across, at.castleY), spec.id).toBe(true);
+                }
             const placed = (id: string) => found.filter(p => p.switchId === id);
             const [lever] = placed('outer-wall-lever');
             const stops = placed('outer-wall-elevator');

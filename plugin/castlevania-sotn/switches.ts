@@ -9,18 +9,19 @@ import { getSotnZone } from './places.js';
 import { SOTN_CELL_PX, type SotnParsedZone } from './stage.js';
 import { SOTN_SWITCH_FLAG, type SotnSwitchBit, type SotnSwitchKind, type SotnSwitchSpec } from './switch-spec.js';
 import { SOTN_CASTLE_SWITCHES } from './switches-castle.js';
+import { SOTN_INVERTED_SWITCHES } from './switches-inverted.js';
 
 /*
  * What the player works to open the castle up: levers, lifts, gates, walls that break. Each stands where
  * the player's own disc places it (its stage's layout, by the place of its code in sotn-decomp's
  * `st/<stage>/e_init.c`) and is done by the byte of `g_CastleFlags` that code sets. No position is
- * committed; the extractor reads them on the player's PC (SOTN-55 to SOTN-57, SOTN-59 to SOTN-61).
+ * committed; the extractor reads them on the player's PC (SOTN-55 to SOTN-57, SOTN-59, SOTN-60, SOTN-62).
  */
 
 /** The flag set the switches' bytes stream in: `g_CastleFlags[0x00 .. 0xFF]`. */
 export const SOTN_SWITCH_SET = 'castleSwitches';
 
-export const SOTN_SWITCHES: readonly SotnSwitchSpec[] = SOTN_CASTLE_SWITCHES;
+export const SOTN_SWITCHES: readonly SotnSwitchSpec[] = [...SOTN_CASTLE_SWITCHES, ...SOTN_INVERTED_SWITCHES];
 
 /** One place the disc puts a switch, in castle pixels. */
 export interface SotnSwitchPlacement {

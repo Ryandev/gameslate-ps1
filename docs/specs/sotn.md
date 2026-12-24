@@ -345,6 +345,9 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
 - **SOTN-61** The pack reads, with each live enemy's HP, the HP it started with from the game's own
   enemy table, and says it isn't known for a boss whose own code gives it more than its row
   (`source.test.ts`). Nothing shows it until the app has a bar for it. _(gameslate#458)_
+- **SOTN-62** The second castle's zones have theirs too, from their own stages' object lists and
+  flags, named by the second castle's map alone. The switches and lifts a new game sets going by
+  itself have no pin to look for (`switches.test.ts`, `switches-decomp.test.ts`).
 - **SOTN-70** A walkthrough step says where to start, which way to go, what to do there and how you
   know it worked, and names the abilities it takes. Each direction, door, switch, lever or lift a
   step or a Where line names is where the player's disc puts it: the test holds the words beside the

@@ -84,11 +84,12 @@ function valuesSet(body: string, spec: SotnSwitchSpec): number[] {
         });
 }
 
-describe.skipIf(!decomp)("SOTN-59, SOTN-60: each switch is the decomp's", () => {
+describe.skipIf(!decomp)("SOTN-59, SOTN-60, SOTN-62: each switch is the decomp's", () => {
     it.each(SOTN_SWITCHES)('$id: its id is the place of $code', spec => {
         expect(entityCode(spec.stageDir)[spec.entityId - 1]).toBe(spec.code);
         const own = bodyOf(spec.stageDir, spec.code);
-        if (spec.atLeftWall) expect(own).toMatch(/self->posX\.i\.hi = \d\d;/);
+        /* code that puts it at a fixed place on the screen overrules the layout: the row must say so */
+        expect(/self->pos[XY]\.i\.hi = \d+;/.test(own)).toBe(spec.atLeftWall === true);
         if (spec.doneBy === undefined) return;
         /* what another's code sets, its own code still reads */
         expect(own).toContain(`g_CastleFlags[${spec.doneBy.flag}]`);
