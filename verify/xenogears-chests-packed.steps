@@ -1,0 +1,42 @@
+# xenogears-chests.steps' boot and save again, with xenogears-chests-packed.pokes, for the other way a
+# chest writes its bit (opcode 0xFE 0x0A): field 130's SurvivalTent, predicted byte 152 mask 32.
+wait 3600f
+Cross           # 3601: title menu, on Continue
+wait 350f
+Cross           # 3955: open the card
+wait 600f
+Cross           # 4559: the list of saves
+wait 90f
+Right
+wait 20f
+Right
+wait 20f
+Right
+wait 20f
+Down
+wait 20f
+Cross           # 4749: load the eleventh save
+wait 60f
+Left            # 4813: yes
+wait 30f
+Cross
+wait 1500f
+wait 8f
+wait 300f
+Cross           # 6659: their talk
+wait 120f
+Cross
+wait 120f
+Cross
+wait 120f
+Cross
+wait 120f
+Cross
+wait 120f
+Cross
+wait 120f
+wait 20f
+Cross           # 7423: open it
+wait 100f
+Cross           # 7527: close the message
+wait 60f

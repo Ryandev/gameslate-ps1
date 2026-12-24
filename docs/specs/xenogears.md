@@ -31,4 +31,8 @@ Trigger's and Legend of Mana's: Ref read like the manuals that used to come with
   design rule 12)
 - **XG-07** The World Map shows where the party stands and faces, on foot and in a Gear, and
   stays up in a battle there; a loaded save shows its room on the map as a New Game does.
-- **XG-08** Only what gives an item or money is pinned as a chest (not the light-blue cubes that share its script).
+- **XG-08** Only what gives an item or money is pinned as treasure (not the light-blue cubes that share a chest's script).
+- **XG-09** A chest's pin ticks as the game opens the chest, and stays ticked: by the one bit in the save that chest's own
+  script sets, read off the player's disc. (2026-12-24, the lead's brief)
+- **XG-10** A pin says "Chest" only where the disc has a treasure chest. Whoever or whatever else gives something is named by
+  what it gives. Neither it nor a chest the game keeps no single bit for ever ticks. (2026-12-24)

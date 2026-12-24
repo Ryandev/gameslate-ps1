@@ -122,6 +122,14 @@ export const XG_RAM = {
     battlePartyWipeFlag: 0x800c48ea, // u8 (`0x81` when party is wiped -> Game Over!)
 } as const;
 
+/**
+ * The state's flag set for opened chests: the save's own field variables from this byte on. The
+ * bytes before it are the game's clock, compass and scratch, which change every frame; the first
+ * chest's bit is in byte 152.
+ */
+export const XG_CHESTS_SET = 'chestFlags';
+export const XG_CHEST_FLAGS_START = 128;
+
 export const XG_CHAR_OFF = {
     exp: 0x44, // u32 LE
     hp: 0x4c, // s16 LE

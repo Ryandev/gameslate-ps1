@@ -9,6 +9,7 @@ import {
 } from '@gameslate/sdk';
 import { distinctTriangles, edgePaths, onGround, outlineOf, shadeRoom, yUp, type GroundTriangle } from '../height-shading.js';
 import { PADDING, VIEW_WIDTH, type Vec3 } from '../topdown.js';
+import { XG_CHESTS_SET, XG_CHEST_FLAGS_START } from './addresses.js';
 import { PIN_CATEGORIES } from './pin-categories.js';
 import {
     XG_MENUS_ID,
@@ -261,15 +262,13 @@ export function xgRoomToDrawing(room: XgFieldWalkmesh): {
     };
 }
 
+/** A chest is called one; a person or a spot that gives something is only named by what it gives. */
 function formatChestLabel(chest: XgFieldChest, itemTables?: XgItemNameTables): string {
-    if (chest.goldAmount !== null && chest.goldAmount > 0) {
-        return `Chest: ${chest.goldAmount} G`;
-    }
-    if (chest.itemCode !== null) {
-        const name = resolveXgGlobalItemName(chest.itemCode, itemTables);
-        if (name) return `Chest: ${name}`;
-    }
-    return 'Treasure Chest';
+    const gold = chest.goldAmount !== null && chest.goldAmount > 0 ? `${chest.goldAmount} G` : null;
+    const item = chest.itemCode === null ? null : resolveXgGlobalItemName(chest.itemCode, itemTables);
+    const name = gold ?? item;
+    if (chest.isChest) return name === null ? 'Treasure Chest' : `Chest: ${name}`;
+    return name ?? 'Item';
 }
 
 function buildRoomLandmarks(
@@ -303,20 +302,19 @@ function buildRoomLandmarks(
 
     room.chests.forEach((chest, idx) => {
         const baseLabel = formatChestLabel(chest, itemTables);
-        const { byteIndex, mask } = chest;
         pins.push({
             id: `f${room.fieldId}_chest_${idx}`,
             label: baseLabel,
             world: onGround(ground, yUp(chest.position)),
             kind: 'poi',
             category: PIN_CATEGORIES.chests,
-            ...(byteIndex !== null && mask !== null
+            ...(chest.opened
                 ? {
                       collectedBy: {
                           bit: {
-                              set: 'fieldVars',
-                              index: byteIndex,
-                              mask,
+                              set: XG_CHESTS_SET,
+                              index: chest.opened.byteIndex - XG_CHEST_FLAGS_START,
+                              mask: chest.opened.mask,
                           },
                       },
                   }

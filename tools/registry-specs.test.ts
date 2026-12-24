@@ -365,7 +365,7 @@ const BASE_XG_RAW: XgRaw = {
     itemCounts: new Map(),
     charAccCounts: new Map(),
     gearPartCounts: new Map(),
-    fieldVarBytes: new Array<number>(1024).fill(0),
+    chestFlagBytes: [],
     fieldPlayerActorIdx: 1,
     fieldActors: [],
     worldmapGearMode: 1,

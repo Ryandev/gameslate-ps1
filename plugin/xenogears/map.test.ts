@@ -127,7 +127,7 @@ describe('xenogears field partition & map math', () => {
             ],
             boundaryEdges: [], groundEdges: [edge],
             doorways: [{ destField: 13, position: [10, -40, 10] }],
-            chests: [{ position: [210, -90, 10], itemCode: null, goldAmount: 5, byteIndex: null, mask: null }],
+            chests: [{ position: [210, -90, 10], itemCode: null, goldAmount: 5, isChest: false, opened: null }],
             savePoints: [{ position: [0, 20, 90] }],
         };
         const { fit, drawing } = xgRoomToDrawing(room);
@@ -180,7 +180,7 @@ describe('xenogears field partition & map math', () => {
             triangles: [{ v0: 0, v1: 1, v2: 2, walkable: true, jumpLedge: false }],
             boundaryEdges: [], groundEdges: [],
             doorways: [{ destField: 13, position: [20, 0, 10] }],
-            chests: [{ position: [10, 0, 10], itemCode: null, goldAmount: 5, byteIndex: null, mask: null }],
+            chests: [{ position: [10, 0, 10], itemCode: null, goldAmount: 5, isChest: false, opened: null }],
             savePoints: [{ position: [30, 0, 10] }],
         }]);
         expect(location.map?.layers[0]?.landmarks.map(p => p.world[1])).toEqual([300, 300, 300]);

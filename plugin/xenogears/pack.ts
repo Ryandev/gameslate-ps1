@@ -15,7 +15,7 @@ import {
 } from './checklists.js';
 import { specToChecklistFacts, specToGuideFacts } from '../entry-facts.js';
 import { psxTheme } from '../psx-theme.js';
-import { XG_GAME_ID } from './addresses.js';
+import { XG_CHESTS_SET, XG_GAME_ID } from './addresses.js';
 import {
     XG_CHAPTER_MISSIONS,
     XG_GEARS,
@@ -373,7 +373,7 @@ const catalogue: Catalogue = {
         { id: 'deathblowsLearned', label: 'Deathblows Learned', max: XG_DEATHBLOW_COUNT },
         { id: 'playtimeMs', label: 'Play Time', format: 'duration' },
     ],
-    flagSets: ['fieldVars', XG_DEATHBLOWS_SET],
+    flagSets: [XG_CHESTS_SET, XG_DEATHBLOWS_SET],
     counterRow: [
         { kind: 'count', counter: 'level', label: 'Lv' },
         { kind: 'count', counter: 'gold', label: 'Gold' },

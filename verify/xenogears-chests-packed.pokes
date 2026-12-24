@@ -1,0 +1,22 @@
+# With xenogears-chests-packed.steps. They hold off random battles, point the ladder at field 130 and
+# stand Fei beside the chest. None writes the field variables (0x8006ef64, 0x800c3a68).
+6350:u32@0x800b2298=0:hold   # no random battle starts
+6350:u8@0x8011f112=130   # the ladder leads to field 130
+6350:u8@0x8011f113=128
+6350:u8@0x8011f114=4
+6350:u8@0x8011f115=128
+6350:u32@0x801250f0=145096704   # at the ladder in the corner: x
+6350:u32@0x801250f4=4289069056:hold   #   y
+6350:u32@0x801250f8=4209049600   #   z
+6350:u16@0x801251d4=33792   #   facing
+6350:u16@0x801251d6=33792   #   facing
+6350:u16@0x801251d8=33792   #   facing
+6350:u16@0x801250d8=136   #   the walkmesh triangle there
+6358:u32@0x801250f4=4289069056   #   let go of y
+7402:u32@0x80135554=339738624   # beside the SurvivalTent chest: x
+7402:u32@0x80135558=4264427520   #   y
+7402:u32@0x8013555c=105644032   #   z
+7402:u16@0x80135638=33792   #   facing
+7402:u16@0x8013563a=33792   #   facing
+7402:u16@0x8013563c=33792   #   facing
+7402:u16@0x8013553c=105   #   the walkmesh triangle there

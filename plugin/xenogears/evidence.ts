@@ -28,8 +28,8 @@ export const XG_EVIDENCE_GROUPS = [
     'rareEquip',
     /* Deathblow masks */
     'deathblows',
-    /* Field variables (chest and event flags): no run has opened a chest */
-    'fieldVars',
+    /* The save's field variables that hold which chests are open */
+    'chests',
     /* World Map radar position, heading, saved-slot location, on foot and in a Gear */
     'worldMap',
     /* The World Map's Yggdrasil modes: never boarded */
@@ -54,6 +54,7 @@ export const XG_TRACKED: ReadonlySet<XgEvidenceGroup> = new Set<XgEvidenceGroup>
     'keyItems',
     'rareEquip',
     'deathblows',
+    'chests',
     'worldMap',
     'disc',
 ]);

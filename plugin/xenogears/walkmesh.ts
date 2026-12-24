@@ -36,9 +36,16 @@ export interface XgFieldChest {
     /** Global item code (`(category << 8) | localId`), or `null` for Gold chests. */
     readonly itemCode: number | null;
     readonly goldAmount: number | null;
-    /** Byte index (`0..1023`) in `flagSets.fieldVars` (`sGameState.fieldVars`), if auto-tracked. */
-    readonly byteIndex: number | null;
-    readonly mask: number | null;
+    /** Whether the actor runs the treasure chest's own script; anything else is a person or a spot that gives something. */
+    readonly isChest: boolean;
+    /** The bit of `sGameState.fieldVars` the game sets as this chest opens; `null` for a chest it keeps no single bit for. */
+    readonly opened: XgFlagBit | null;
+}
+
+export interface XgFlagBit {
+    /** Byte of `sGameState.fieldVars` (`0..1023`). */
+    readonly byteIndex: number;
+    readonly mask: number;
 }
 
 export interface XgFieldSavePoint {
@@ -155,11 +162,6 @@ const EX_OP_LEN: readonly number[] = [
     2, 5, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
 ];
-
-interface FlagBitRef {
-    readonly byteIndex: number;
-    readonly mask: number;
-}
 
 /** The decompressed walkmesh of a field: its blocks' vertices, triangles and where they end. */
 export function parseWalkmeshBundle(wmBytes: Uint8Array): {
@@ -287,7 +289,7 @@ function parseTriggers(triggerBytes: Uint8Array): Vec3[] {
     return out;
 }
 
-function flagFromBitFieldArg(arg: number): FlagBitRef | null {
+function flagFromBitFieldArg(arg: number): XgFlagBit | null {
     const varByteOff = arg >>> 4;
     if (varByteOff >= 0x400) return null;
     const bit = arg & 0x0f;
@@ -297,7 +299,7 @@ function flagFromBitFieldArg(arg: number): FlagBitRef | null {
     };
 }
 
-function flagFromVarBit(varByteOff: number, bit: number): FlagBitRef | null {
+function flagFromVarBit(varByteOff: number, bit: number): XgFlagBit | null {
     if (varByteOff >= 0x400 || bit < 0 || bit >= 16) return null;
     return {
         byteIndex: (varByteOff & 0x3fe) + (bit >>> 3),
@@ -317,6 +319,57 @@ function stepSize(bc: Uint8Array, pc: number, limit: number): number {
         return 1 + (EX_OP_LEN[sub] || 1);
     }
     return MAIN_OP_LEN[op] || 1;
+}
+
+function splitOps(code: Uint8Array): Uint8Array[] {
+    const ops: Uint8Array[] = [];
+    for (let pc = 0; pc < code.length; ) {
+        const next = pc + Math.max(1, stepSize(code, pc, code.length));
+        ops.push(code.subarray(pc, next));
+        pc = next;
+    }
+    return ops;
+}
+
+/** The slot a field actor runs when the player talks to it, or opens it. */
+const TALK_SLOT = 2;
+
+const u16At = (op: Uint8Array, at: number): number => (op[at] ?? 0) | ((op[at + 1] ?? 0) << 8);
+
+/** The bit an op sets for good: `0x3A` (a variable and a bit) or `0xFE 0x0A` (both packed in one). */
+function flagSetBy(op: Uint8Array): XgFlagBit | null {
+    if (op[0] === 0x3a && op.length === 6 && ((op[5] ?? 0) & 0x40) !== 0) {
+        return flagFromVarBit(u16At(op, 1), u16At(op, 3));
+    }
+    return op[0] === 0xfe && op[1] === 0x0a && op.length === 4 ? flagFromBitFieldArg(u16At(op, 2)) : null;
+}
+
+/*
+ * Every treasure chest runs one script: hold the player still (`0xFE 0x54`), put the item in the
+ * message's variable (`0x35 0x1C`), give that same item (`0x8C`). It keeps its opened bit itself,
+ * or calls one of actor 0's slots that does. Two different bits mean the script picks one by the
+ * story, and none that the game forgets, so neither says whether this chest is open.
+ */
+function readChestScript(
+    talk: readonly Uint8Array[],
+    actor0Slot: (slot: number) => readonly Uint8Array[],
+): Pick<XgFieldChest, 'isChest' | 'opened'> {
+    const given = talk.find(op => op[0] === 0x8c);
+    const isChest =
+        talk[0]?.[0] === 0xfe &&
+        talk[0][1] === 0x54 &&
+        given !== undefined &&
+        talk.some(op => op[0] === 0x35 && u16At(op, 1) === 0x1c && u16At(op, 3) === (u16At(given, 1) & 0x7fff));
+    if (!isChest) return { isChest, opened: null };
+    const called = talk
+        .filter(op => (op[0] === 0x07 || op[0] === 0x08 || op[0] === 0x09) && op[1] === 0)
+        .flatMap(op => actor0Slot((op[2] ?? 0) & 0x1f));
+    const bits = new Map<string, XgFlagBit>();
+    for (const bit of [...talk, ...called].map(flagSetBy)) {
+        if (bit) bits.set(`${bit.byteIndex}:${bit.mask}`, bit);
+    }
+    const [only] = bits.values();
+    return { isChest, opened: bits.size === 1 && only ? only : null };
 }
 
 export function parseXgFieldRoom(fieldId: number, bundleBytes: Uint8Array): XgFieldWalkmesh | null {
@@ -381,9 +434,8 @@ export function parseXgFieldRoom(fieldId: number, bundleBytes: Uint8Array): XgFi
             }
 
             const initVars = new Map<number, number>();
-            const act0SlotFlags = new Map<number, FlagBitRef>();
 
-            // Scan actor 0 first to capture macro chest variable setups (`OP 0x35`) & slot flag setters (`OP 0x3A` / `OPX 0x0A`).
+            // Scan actor 0 first to capture macro chest variable setups (`OP 0x35`).
             const act0 = actorSlots[0] ?? [];
             for (let si = 0; si < act0.length; si++) {
                 const entry = act0[si];
@@ -405,23 +457,6 @@ export function parseXgFieldRoom(fieldId: number, bundleBytes: Uint8Array): XgFi
                                 bcView.getUint16(pc + 1, true),
                                 bcView.getInt16(pc + 3, true),
                             );
-                        } else if (
-                            op === 0x3a &&
-                            pc + 6 <= segEnd &&
-                            ((bc[pc + 5] ?? 0) & 0x40) !== 0
-                        ) {
-                            const f = flagFromVarBit(
-                                bcView.getUint16(pc + 1, true),
-                                bcView.getUint16(pc + 3, true),
-                            );
-                            if (f) act0SlotFlags.set(entry.slot, f);
-                        } else if (
-                            op === 0xfe &&
-                            pc + 4 <= segEnd &&
-                            (bc[pc + 1] ?? 0) === 0x0a
-                        ) {
-                            const f = flagFromBitFieldArg(bcView.getUint16(pc + 2, true));
-                            if (f) act0SlotFlags.set(entry.slot, f);
                         }
                         pc += Math.max(1, step);
                     }
@@ -429,6 +464,11 @@ export function parseXgFieldRoom(fieldId: number, bundleBytes: Uint8Array): XgFi
                     segStart = segEnd;
                 }
             }
+
+            const slotOps = (actor: number, slot: number): readonly Uint8Array[] => {
+                const at = scView.getUint16(0x84 + actor * 0x40 + slot * 2, true);
+                return at === 0 || at >= bc.byteLength ? [] : splitOps(bc.subarray(at, nextCut.get(at)));
+            };
 
             const seenDoors = new Set<string>();
             for (let a = 0; a < nActors; a++) {
@@ -456,7 +496,6 @@ export function parseXgFieldRoom(fieldId: number, bundleBytes: Uint8Array): XgFi
                 let lastTrig = -1;
                 let chestItem: number | null = null;
                 let chestGold: number | null = null;
-                let flagRef: FlagBitRef | null = null;
                 let sawSaveMenuArg = false;
                 let isSavePoint = false;
                 const pendingExits: Array<{ destField: number; trigIdx: number }> = [];
@@ -470,10 +509,7 @@ export function parseXgFieldRoom(fieldId: number, bundleBytes: Uint8Array): XgFi
                         const step = stepSize(bc, pc, segEnd);
                         if (op === 0xfe) {
                             const sub = pc + 1 < segEnd ? (bc[pc + 1] ?? 0) : 0;
-                            if (sub === 0x0a && pc + 4 <= segEnd) {
-                                const f = flagFromBitFieldArg(bcView.getUint16(pc + 2, true));
-                                if (f) flagRef = f;
-                            } else if (sub === 0x99 && pc + 3 <= segEnd && bc[pc + 2] === 1) {
+                            if (sub === 0x99 && pc + 3 <= segEnd && bc[pc + 2] === 1) {
                                 sawSaveMenuArg = true;
                             } else if ((sub === 0x55 && sawSaveMenuArg) || sub === 0x57) {
                                 isSavePoint = true;
@@ -516,26 +552,6 @@ export function parseXgFieldRoom(fieldId: number, bundleBytes: Uint8Array): XgFi
                             }
                         } else if (op === 0x56 && pc + 10 <= segEnd) {
                             pendingExits.push({ destField: -1, trigIdx: lastTrig });
-                        } else if (op === 0xfb && pc + 5 <= segEnd && !flagRef) {
-                            flagRef = flagFromBitFieldArg(bcView.getUint16(pc + 1, true));
-                        } else if (
-                            op === 0x3a &&
-                            pc + 6 <= segEnd &&
-                            ((bc[pc + 5] ?? 0) & 0x40) !== 0 &&
-                            !flagRef
-                        ) {
-                            flagRef = flagFromVarBit(
-                                bcView.getUint16(pc + 1, true),
-                                bcView.getUint16(pc + 3, true),
-                            );
-                        } else if (
-                            (op === 0x07 || op === 0x08 || op === 0x09) &&
-                            pc + 3 <= segEnd &&
-                            bc[pc + 1] === 0x00 &&
-                            !flagRef
-                        ) {
-                            const slotIdx = (bc[pc + 2] ?? 0) & 0x1f;
-                            flagRef = act0SlotFlags.get(slotIdx) ?? null;
                         } else if (op === 0x8c && pc + 3 <= segEnd) {
                             const rawItem = bcView.getUint16(pc + 1, true);
                             if ((rawItem & 0x8000) !== 0) {
@@ -574,8 +590,7 @@ export function parseXgFieldRoom(fieldId: number, bundleBytes: Uint8Array): XgFi
                         position: chestPos,
                         itemCode: chestItem,
                         goldAmount: chestGold,
-                        byteIndex: flagRef?.byteIndex ?? null,
-                        mask: flagRef?.mask ?? null,
+                        ...readChestScript(slotOps(a, TALK_SLOT), slot => slotOps(0, slot)),
                     });
                 }
 

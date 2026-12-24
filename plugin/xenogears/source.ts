@@ -4,6 +4,8 @@ import type { Bytes, GameState, NpcActor } from '@gameslate/sdk';
 import { seqlockSample, type GameMemory, type GamePlugin } from '@gameslate/sdk/plugin';
 import {
     XG_CHAR_OFF,
+    XG_CHESTS_SET,
+    XG_CHEST_FLAGS_START,
     XG_FIELD_ENTITY,
     XG_GAME_ID,
     XG_GEAR_OFF,
@@ -148,7 +150,8 @@ export interface XgRaw {
     readonly itemCounts: ReadonlyMap<number, number>;
     readonly charAccCounts: ReadonlyMap<number, number>;
     readonly gearPartCounts: ReadonlyMap<number, number>;
-    readonly fieldVarBytes: readonly number[];
+    /** The save's field variables from `XG_CHEST_FLAGS_START` on. */
+    readonly chestFlagBytes: readonly number[];
     readonly fieldPlayerActorIdx: number;
     readonly fieldActors: readonly XgRawFieldActor[];
     readonly worldmapGearMode: number;
@@ -332,7 +335,7 @@ function xgFlagSets(
     party: XgParty,
 ): Pick<GameState, 'flagSets'> {
     const flagSets: Record<string, number[]> = {};
-    if (tracked.has('fieldVars')) flagSets['fieldVars'] = [...raw.fieldVarBytes];
+    if (tracked.has('chests')) flagSets[XG_CHESTS_SET] = [...raw.chestFlagBytes];
     if (tracked.has('deathblows') && tracked.has('party')) {
         flagSets[XG_DEATHBLOWS_SET] = xgDeathblowMasks(raw, party).flatMap(m => [m >> 8, m & 0xff]);
     }
@@ -755,7 +758,6 @@ export function readXgRaw(memory: GameMemory): XgRaw | null {
         );
 
         const backupVarsOff = gOff(XG_RAM.fieldVarsBackup);
-        let liveVarsBuf: Bytes | null = null;
         let storyProgress = gsBuf.readUInt16LE(backupVarsOff);
 
         let fieldTransitionDone = 1;
@@ -765,13 +767,12 @@ export function readXgRaw(memory: GameMemory): XgRaw | null {
         const fieldActors: XgRawFieldActor[] = [];
 
         if (activeOverlay === XG_OVERLAY.field) {
-            const liveVars = memory.read(addr(XG_RAM.fieldVarsLive), XG_RAM.fieldVarsBytes);
+            const liveVars = memory.read(addr(XG_RAM.fieldVarsLive), 2);
             const trBuf = memory.read(addr(XG_RAM.fieldTransitionDone), 1);
             const actHdrBuf = memory.read(addr(XG_RAM.fieldTotalActors), 8);
             const ctrlBuf = memory.read(addr(XG_RAM.fieldMenuDisabled), 0x100);
             if (!liveVars || !trBuf || !actHdrBuf || !ctrlBuf) return null;
 
-            liveVarsBuf = liveVars;
             storyProgress = liveVars.readUInt16LE(0);
             fieldTransitionDone = trBuf.readUInt8(0);
             fieldMenuDisabled = ctrlBuf.readUInt8(0);
@@ -859,11 +860,10 @@ export function readXgRaw(memory: GameMemory): XgRaw | null {
             battlePartyWipeFlag = wipeBuf.readUInt8(0);
         }
 
-        const fieldVarBytes = new Array<number>(XG_RAM.fieldVarsBytes);
-        for (let i = 0; i < XG_RAM.fieldVarsBytes; i++) {
-            fieldVarBytes[i] = liveVarsBuf
-                ? liveVarsBuf.readUInt8(i)
-                : gsBuf.readUInt8(backupVarsOff + i);
+        /* The save's copy, which follows the field's own as it plays: the field's is junk while a room loads */
+        const chestFlagBytes: number[] = [];
+        for (let i = XG_CHEST_FLAGS_START; i < XG_RAM.fieldVarsBytes; i++) {
+            chestFlagBytes.push(gsBuf.readUInt8(backupVarsOff + i));
         }
 
         return {
@@ -893,7 +893,7 @@ export function readXgRaw(memory: GameMemory): XgRaw | null {
             itemCounts,
             charAccCounts,
             gearPartCounts,
-            fieldVarBytes,
+            chestFlagBytes,
             fieldPlayerActorIdx,
             fieldActors,
             worldmapGearMode,

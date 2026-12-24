@@ -1,0 +1,52 @@
+# Xenogears (US Disc 1, SLUS-00664.25adc86e) on BizHawk 2.10 (Nymashock, SCPH-5501):
+# Blind power-on recipe (--steps-at 1 on an idle .bk2 whose SaveRAM is the shared card
+# SLUS-00664-4.mcd, disc hash 7B3D34BE), with xenogears-chests.pokes. It loads the eleventh save
+# (field 241), the pokes stand Fei beside each chest, and the game opens it on Cross. Predicted from
+# the chests' own scripts before the run, in the save's field variables: the Knight Helm sets byte 514
+# mask 16, the Poison Guard 514 mask 32, field 347's Aquasol DX 227 mask 64. Between them the party
+# leaves the room by its ladder and comes back.
+wait 3600f
+Cross           # 3601: title menu, on Continue
+wait 350f
+Cross           # 3955: open the card
+wait 600f
+Cross           # 4559: the list of saves
+wait 90f
+Right
+wait 20f
+Right
+wait 20f
+Right
+wait 20f
+Down
+wait 20f
+Cross           # 4749: load the eleventh save
+wait 60f
+Left            # 4813: yes
+wait 30f
+Cross
+wait 1500f
+wait 20f
+Cross           # 6371: open it
+wait 100f
+Cross           # 6475: close the message
+wait 60f
+wait 20f
+Cross           # 6559: open it
+wait 100f
+Cross           # 6663: close the message
+wait 60f
+wait 8f
+wait 400f
+wait 8f
+wait 420f
+wait 20f
+Cross           # 7583: nothing left to open
+wait 100f
+wait 8f
+wait 520f
+wait 20f
+Cross           # 8235: open it
+wait 100f
+Cross           # 8339: close the message
+wait 60f

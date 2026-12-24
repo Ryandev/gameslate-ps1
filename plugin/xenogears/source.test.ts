@@ -5,6 +5,8 @@ import { describe, expect, it } from 'vitest';
 import { consolePsx } from '../fake-psx.js';
 import {
     XG_CHAR_OFF,
+    XG_CHESTS_SET,
+    XG_CHEST_FLAGS_START,
     XG_OVERLAY,
     XG_RAM,
     XG_SIG,
@@ -126,7 +128,7 @@ describe('xenogears PS1 live RAM source and pack views', () => {
             ]),
         );
 
-        expect(evaluate({ bit: { set: 'fieldVars', index: 448, mask: 4 } }, state)).toBe('met');
+        expect(evaluate({ bit: { set: XG_CHESTS_SET, index: 448 - XG_CHEST_FLAGS_START, mask: 4 } }, state)).toBe('met');
 
         /* Contract 5 pack views: low pilot HP warning strip, then Gear Fuel/HP strip when mounted */
         const views = packViewsFor(xenogearsPack, state);
@@ -259,9 +261,10 @@ describe('xenogears PS1 live RAM source and pack views', () => {
         expect(state.inventory).toEqual(decodeAll(psx.memory)?.inventory);
         expect(state.npcs?.map(n => n.label)).toEqual(['Citan (HP 580/580)', 'NPC #4']);
 
+        expect(Object.keys(state.flagSets ?? {})).toEqual([XG_CHESTS_SET, XG_DEATHBLOWS_SET]);
+        expect(evaluate({ bit: { set: XG_CHESTS_SET, index: 448 - XG_CHEST_FLAGS_START, mask: 4 } }, state)).toBe('met');
+
         /* No run has seen these */
-        expect(Object.keys(state.flagSets ?? {})).toEqual([XG_DEATHBLOWS_SET]);
-        expect(evaluate({ bit: { set: 'fieldVars', index: 448, mask: 4 } }, state)).toBe('unknown');
         for (const flag of ['gameOver', 'onYggdrasil', 'yggdrasilFlying', 'inBattlingArena']) {
             expect(state.flags[flag], flag).toBeUndefined();
         }
@@ -291,7 +294,7 @@ describe('xenogears PS1 live RAM source and pack views', () => {
             keyItems: ['keyItemsHeld'],
             rareEquip: [],
             deathblows: [],
-            fieldVars: [],
+            chests: [],
             worldMap: [],
             yggdrasil: [],
             arena: [],
@@ -611,7 +614,7 @@ describe('xenogears PS1 live RAM source and pack views', () => {
                 expect.arrayContaining(['char_fei', 'key_rps_badge', 'key_mermaid_tear']),
             );
             expect(
-                evaluate({ bit: { set: 'fieldVars', index: 448, mask: 4 } }, s26750),
+                evaluate({ bit: { set: XG_CHESTS_SET, index: 448 - XG_CHEST_FLAGS_START, mask: 4 } }, s26750),
             ).toBe('met');
         },
         60_000,
