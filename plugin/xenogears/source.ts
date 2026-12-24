@@ -548,7 +548,7 @@ function xgActors(
     const position: GameState['position'] = playerEnt
         ? {
               x: playerEnt.x,
-              y: playerEnt.y,
+              y: 0 - playerEnt.y, /* the game's runs down */
               z: playerEnt.z,
               headingDeg: xgFieldRotationToHeadingDeg(playerEnt.rot4096),
               roomId: activeFieldId,
@@ -570,7 +570,7 @@ function xgActors(
             id: companion ? `pc_${ent.pcCharId}_${ent.actorIndex}` : `npc_${ent.actorIndex}`,
             label,
             x: ent.x,
-            y: ent.y,
+            y: 0 - ent.y,
             z: ent.z,
             headingDeg: xgFieldRotationToHeadingDeg(ent.rot4096),
             roomId: activeFieldId,

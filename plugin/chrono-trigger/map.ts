@@ -1,5 +1,5 @@
 import type {
-    FloorplanDrawing,
+    FloorplanDrawingOutput,
     FloorplanLayer,
     LocalManifest,
     MapLandmark,
@@ -166,7 +166,7 @@ export function buildCtFieldLocationMap(
     loc: { readonly id: string; readonly name: string },
     rooms: readonly CtFieldRoomGrid[],
 ): {
-    drawings: Array<{ id: string; drawing: FloorplanDrawing }>;
+    drawings: Array<{ id: string; drawing: FloorplanDrawingOutput }>;
     location: CtLocationMeta;
 } {
     if (rooms.length === 0) {
@@ -328,7 +328,7 @@ export function buildCtFieldLocationMap(
 }
 
 export function buildCtOverworldMap(grid: CtOverworldGrid): {
-    drawings: Array<{ id: string; drawing: FloorplanDrawing }>;
+    drawings: Array<{ id: string; drawing: FloorplanDrawingOutput }>;
     location: CtLocationMeta;
 } {
     const maxPxW = grid.widthMetatiles * CT_FIELD_TILE_PX; // 1536

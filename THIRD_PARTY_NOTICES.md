@@ -23,6 +23,8 @@ the mask of the rooms the game counts, in:
 - `plugin/vagrant-story/icons.ts`
 - `plugin/vagrant-story/items.ts`
 - `plugin/vagrant-story/map.ts`
+- `plugin/vagrant-story/ground.ts`
+- `plugin/vagrant-story/ground.test.ts`
 - `plugin/vagrant-story/mpd.ts`
 - `plugin/vagrant-story/mpd.test.ts`
 - `plugin/vagrant-story/pack.ts`

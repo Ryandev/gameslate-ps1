@@ -187,7 +187,7 @@ export function vsState(
         !isLoading && raw.ashley?.position && raw.mpdId !== null
             ? {
                   x: raw.ashley.position.x,
-                  y: raw.ashley.position.y,
+                  y: 0 - raw.ashley.position.y, /* the game's runs down */
                   z: raw.ashley.position.z,
                   headingDeg: facingToDeg(raw.ashley.position.facing),
                   roomId: raw.mpdId,
@@ -202,7 +202,7 @@ export function vsState(
                 id: `actor-${actor.slot}`,
                 label: actor.name || 'Foe',
                 x: actor.x,
-                y: actor.y,
+                y: 0 - actor.y,
                 z: actor.z,
                 headingDeg: facingToDeg(actor.facing),
                 roomId: raw.mpdId,

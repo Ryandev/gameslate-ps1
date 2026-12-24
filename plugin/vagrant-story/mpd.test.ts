@@ -186,6 +186,10 @@ describe('Vagrant Story MPD, ARM, and MENU5 parsers (disc-free)', () => {
         expect(room?.isWorkshop).toBe(true);
         expect(room?.lowerTiles).toEqual([[0, 0]]);
         expect(room?.upperTiles).toEqual([[0, 1]]);
+        /* the ground is the same lower floor: the blocked tile and the ceiling's are not in it */
+        expect(room?.ground().triangles.flat().map(([x, y, z]) => [x, y, z].join()).sort()).toEqual(
+            ['0,0,0', '0,0,0', '0,0,128', '128,0,0', '128,0,128', '128,0,128'].sort(),
+        );
         /* 1x2 column of tiles has 6 outer perimeter wall segments */
         expect(room?.wallSegments).toHaveLength(6);
         expect(room?.doors).toEqual([

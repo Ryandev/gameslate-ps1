@@ -16,6 +16,7 @@ to these games is here.
 | `facts.md` | Checklist rows, item details, missions and Ref: Where, Needs and Reward apart |
 | `honesty.md` | What ships untested says so; what rests on a lead ships off |
 | `pictures.md` | One thing, one picture |
+| `heights.md` | Vagrant Story, Chrono Cross and Xenogears: the Map's ground shaded by height |
 | `chrono-cross.md` | Chrono Cross: Ref read like the game's manual, the body swap and Kid's origin kept back |
 | `chrono-trigger.md` | Chrono Trigger: Ref read like the game's manual, Crono's fate and Magus kept back |
 | `final-fantasy-tactics.md` | Final Fantasy Tactics: Ref read like the game's manual, Chapters 1 to 3 opened battle by battle |

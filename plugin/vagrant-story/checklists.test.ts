@@ -47,6 +47,7 @@ function room(mpdId: number, sceneId: number, more: { doors?: VsDoorExit[]; item
     return {
         mpdId, sceneId, isWorkshop: false, width: 1, height: 1,
         lowerTiles: [], upperTiles: [], wallSegments: [], chests: [],
+        ground: () => ({ triangles: [], edges: [] }),
         doors: more.doors ?? [], items: more.items ?? [],
     };
 }

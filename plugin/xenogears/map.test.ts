@@ -1,10 +1,15 @@
 import fs from 'node:fs';
-import type { InputFile } from '@gameslate/sdk';
+import { decodeHeights, type InputFile } from '@gameslate/sdk';
+import { BRIDGE_OUTLINE } from '../height-shading.js';
+import type { Vec3 } from '../topdown.js';
 import { describe, expect, it } from 'vitest';
 import { XG_TITLE_FIELD_ID } from './addresses.js';
 import { xgExtractor } from './assets.js';
 import { XG_ICON_COUNT } from './icons.js';
 import {
+    buildXgFieldLocationMap,
+    XG_HEIGHTS_REACH,
+    XG_MAP_COLOURS,
     xgFieldRotationToHeadingDeg,
     xgPxAt,
     xgRoomToDrawing,
@@ -17,6 +22,7 @@ import {
     xgFieldIdsForLocation,
     findXgLocationForField,
 } from './places.js';
+import { parseWalkmeshBundle, type XgFieldWalkmesh } from './walkmesh.js';
 
 const CD1_PATH = process.env['XG_CD1_ROM'] ?? '';
 const CD2_PATH = process.env['XG_CD2_ROM'] ?? '';
@@ -92,6 +98,7 @@ describe('xenogears field partition & map math', () => {
                     [200, 0, -500],
                 ],
             ],
+            groundEdges: [],
             doorways: [{ destField: 13, position: [-100, 0, -500] }],
             chests: [],
             savePoints: [],
@@ -105,6 +112,74 @@ describe('xenogears field partition & map math', () => {
         expect(px).toBeLessThan(1000);
         expect(pz).toBeGreaterThan(0);
         expect(pz).toBeLessThan(1000);
+    });
+
+    it('HEIGHT-01, HEIGHT-04, HEIGHT-05: a field hands over its floors y up, a line round the ledge, and pins as high', () => {
+        const vertices: Vec3[] = [[0, -40, 0], [100, -40, 0], [0, 20, 100], [200, -90, 0], [300, -90, 0], [200, -90, 100]];
+        const edge: readonly [Vec3, Vec3] = [[0, -40, 0], [0, 20, 100]];
+        const room: XgFieldWalkmesh = {
+            fieldId: 14, vertices,
+            triangles: [
+                { v0: 0, v1: 1, v2: 2, walkable: true, jumpLedge: false },
+                { v0: 3, v1: 4, v2: 5, walkable: true, jumpLedge: true },
+                { v0: 0, v1: 4, v2: 5, walkable: false, jumpLedge: false },
+            ],
+            boundaryEdges: [], groundEdges: [edge],
+            doorways: [{ destField: 13, position: [10, -40, 10] }],
+            chests: [{ position: [210, -90, 10], itemCode: null, goldAmount: 5, byteIndex: null, mask: null }],
+            savePoints: [{ position: [0, 20, 90] }],
+        };
+        const { fit, drawing } = xgRoomToDrawing(room);
+        expect(drawing.heights?.reach).toBe(XG_HEIGHTS_REACH);
+        const { triangles, walls } = decodeHeights(drawing.heights?.data ?? new Uint8Array());
+        const drawn = vertices.flatMap(v => [...xgPxAt(fit, v), -v[1]]);
+        expect(triangles).toHaveLength(18);
+        triangles.forEach((n, i) => expect(n).toBeCloseTo(drawn[i] ?? NaN, 2));
+        expect([...walls].slice(4)).toEqual([-20, 40]);
+        expect(drawing.layers.filter(l => l.fill).map(l => l.ground)).toEqual([true, true]);
+        const [ledge] = drawing.layers.filter(l => l.stroke === XG_MAP_COLOURS.jumpEdge);
+        expect(ledge?.paths).toHaveLength(3);
+        expect(ledge?.ground ?? ledge?.walls).toBeUndefined();
+        const loc = XG_FIELD_LOCATIONS.find(l => xgFieldIdsForLocation(l).includes(14));
+        if (!loc) throw new Error('no place holds field 14');
+        const pins = buildXgFieldLocationMap(loc, [room]).location.map?.layers[0]?.landmarks;
+        expect(pins?.map(p => p.world)).toEqual([[10, 40, 10], [210, 90, 10], [0, -20, 90]]);
+    });
+
+    it('HEIGHT-03: a floor over another is outlined, apart from the marked fills and walls', () => {
+        const over: [Vec3, Vec3, Vec3] = [[200, -400, 200], [400, -400, 200], [200, -400, 400]];
+        const { drawing } = xgRoomToDrawing({
+            fieldId: 14, vertices: [[0, 0, 0], [2000, 0, 0], [0, 0, 2000], ...over],
+            triangles: [{ v0: 0, v1: 1, v2: 2, walkable: true, jumpLedge: false }, { v0: 3, v1: 4, v2: 5, walkable: true, jumpLedge: false }],
+            boundaryEdges: [], groundEdges: [[over[0], over[1]]], doorways: [], chests: [], savePoints: [],
+        });
+        const outline = drawing.layers.filter(l => l.stroke === BRIDGE_OUTLINE);
+        expect(outline).toHaveLength(1);
+        expect(outline[0]?.paths.length).toBeGreaterThan(0);
+        expect(outline[0]?.ground ?? outline[0]?.walls).toBeUndefined();
+    });
+
+    it('HEIGHT-01: the ground ends where a triangle has no neighbour, and at impassable ground', () => {
+        /* one block: a walkable triangle beside another, and an impassable one */
+        const tris = [
+            [0, 1, 2, 1, -1, 2, 0],
+            [1, 0, 3, 0, -1, -1, 0],
+            [0, 2, 3, 0, -1, -1, 1],
+        ];
+        const [materialsAt, trianglesAt] = [0x20, 0x28];
+        const verticesAt = trianglesAt + tris.length * 14;
+        const bytes = new Uint8Array(verticesAt + 4 * 8);
+        const view = new DataView(bytes.buffer);
+        const words: Array<[number, number]> = [[0, 1], [4, tris.length * 14], [0x14, materialsAt], [0x18, trianglesAt], [0x1c, verticesAt], [materialsAt, 0], [materialsAt + 4, 0x0080_0000]];
+        for (const [at, n] of words) view.setUint32(at, n, true);
+        tris.forEach((t, i) => t.forEach((n, k) => view.setInt16(trianglesAt + i * 14 + k * 2, n, true)));
+        [[0, 0, 0], [10, 0, 0], [0, 5, 10], [10, 0, -10]].forEach((v, i) =>
+            v.forEach((n, k) => view.setInt16(verticesAt + i * 8 + k * 2, n, true)),
+        );
+        const { boundaryEdges, groundEdges } = parseWalkmeshBundle(bytes);
+        const key = (e: readonly (readonly number[])[]) => e.map(v => v.join()).join(' to ');
+        expect(boundaryEdges.map(key)).toEqual(['10,0,0 to 0,5,10', '0,0,0 to 10,0,-10', '10,0,-10 to 10,0,0']);
+        expect(groundEdges.map(key)).toEqual(['10,0,0 to 0,5,10', '0,5,10 to 0,0,0', '0,0,0 to 10,0,-10', '10,0,-10 to 10,0,0']);
     });
 });
 

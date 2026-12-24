@@ -205,7 +205,7 @@ function resolveFieldActors(
     const position: GameState['position'] = playerEnt
         ? {
               x: playerEnt.x,
-              y: playerEnt.y,
+              y: 0 - playerEnt.y, /* the game's runs down */
               z: playerEnt.z,
               headingDeg: facingToDeg(playerEnt.facing),
               roomId: activeRoom,
@@ -231,7 +231,7 @@ function resolveFieldActors(
                       )
                     : 'Resident',
             x: ent.x,
-            y: ent.y,
+            y: 0 - ent.y,
             z: ent.z,
             headingDeg: facingToDeg(ent.facing),
             roomId: activeRoom,

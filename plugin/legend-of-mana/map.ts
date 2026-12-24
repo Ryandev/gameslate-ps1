@@ -1,7 +1,7 @@
 /*! Derived from celophi/lom-decomp (MIT, Copyright (c) 2026 Christopher Harris) */
 import {
     extent,
-    type FloorplanDrawing,
+    type FloorplanDrawingOutput,
     type FloorplanLayer,
     type LocalManifest,
     type MapLandmark,
@@ -112,7 +112,7 @@ function polygonPath(
 
 export function lomRoomToDrawing(room: LomRoomFloorplan): {
     fit: LomNorthUpFit;
-    drawing: FloorplanDrawing;
+    drawing: FloorplanDrawingOutput;
 } {
     const fit = fitLomRoom(room);
     const outerRect = rectPath(fit, 0, 0, room.width, room.depth);
@@ -237,7 +237,7 @@ export function buildLomLandMap(
     opts: { id: string; name: string },
     rooms: readonly LomRoomFloorplan[],
     roomBySceneId: ReadonlyMap<number, LomRoomFloorplan>,
-): { drawings: Array<{ id: string; drawing: FloorplanDrawing }>; location: LomLocationMeta } {
+): { drawings: Array<{ id: string; drawing: FloorplanDrawingOutput }>; location: LomLocationMeta } {
     if (rooms.length === 0) {
         throw new Error(`${opts.id}: no field scenes found on Legend of Mana disc`);
     }
@@ -293,7 +293,7 @@ export function lomWorldMapCellToWorld(col: number, row: number): Vec3 {
 }
 
 export function buildLomWorldMapGrid(): {
-    drawings: Array<{ id: string; drawing: FloorplanDrawing }>;
+    drawings: Array<{ id: string; drawing: FloorplanDrawingOutput }>;
     location: LomLocationMeta;
 } {
     const span = LOM_WMAP_GRID_CELLS * LOM_WMAP_CELL_SIZE;
@@ -309,7 +309,7 @@ export function buildLomWorldMapGrid(): {
         }
     }
     const outer = rectPath(fit, 0, 0, span, span);
-    const drawing: FloorplanDrawing = {
+    const drawing: FloorplanDrawingOutput = {
         width: VIEW_WIDTH,
         height: VIEW_WIDTH,
         layers: [

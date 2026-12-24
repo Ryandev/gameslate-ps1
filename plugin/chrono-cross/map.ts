@@ -1,10 +1,11 @@
 import {
     extent,
-    type FloorplanDrawing,
+    type FloorplanDrawingOutput,
     type FloorplanLayer,
     type LocalManifest,
     type MapLandmark,
 } from '@gameslate/sdk';
+import { distinctTriangles, edgePaths, outlineOf, shadeRoom, yUp, type GroundTriangle } from '../height-shading.js';
 import { PADDING, VIEW_WIDTH, type Vec3 } from '../topdown.js';
 import { locationIdForRoom, locationNameOf } from './places.js';
 import type { RoomChest, RoomWalkmesh } from './walkmesh.js';
@@ -26,11 +27,17 @@ export const CC_HEADING_SIGN: 1 | -1 = 1;
 export const CC_HEADING_OFFSET_DEG = 90;
 const HYSTERESIS_MS = 250;
 const MIN_LANDMARKS = 3;
+/** The height difference where the app's grey stops changing: a flight of steps is about 120. */
+export const CC_HEIGHTS_REACH = 1200;
+/** A floor this far over another is a bridge: room to walk under it. */
+const BRIDGE = { clearance: 150, stretch: 60 } as const;
 
 export const CC_MAP_COLOURS = {
     floor: '#1a3a47',
     conditionalFloor: '#275161',
     meshGrid: '#2d5c6e',
+    /** Round the floors a script switches, over the ground shaded or not. */
+    conditionalEdge: '#6fb3c9',
     walls: '#d9eef2',
 } as const;
 
@@ -123,6 +130,12 @@ function trianglePath(fit: CcNorthUpFit, vertices: readonly Vec3[], v0: number, 
     return `M${ccSvgAt(fit, a)}L${ccSvgAt(fit, b)}L${ccSvgAt(fit, c)}Z`;
 }
 
+/** A triangle's corners, y up; none when one is missing. */
+function cornersOf(vertices: readonly Vec3[], t: RoomWalkmesh['triangles'][number]): GroundTriangle[] {
+    const [a, b, c] = [vertices[t.v0], vertices[t.v1], vertices[t.v2]];
+    return a && b && c ? [[yUp(a), yUp(b), yUp(c)]] : [];
+}
+
 function framingPointsOf(room: RoomWalkmesh): Vec3[] {
     const walkablePts: Vec3[] = [];
     for (const tri of room.triangles) {
@@ -139,7 +152,7 @@ function framingPointsOf(room: RoomWalkmesh): Vec3[] {
     return pts;
 }
 
-export function roomToDrawing(room: RoomWalkmesh): { fit: CcNorthUpFit; drawing: FloorplanDrawing } {
+export function roomToDrawing(room: RoomWalkmesh): { fit: CcNorthUpFit; drawing: FloorplanDrawingOutput } {
     const fit = fitCcNorthUp(framingPointsOf(room));
     const walkSource = room.triangles.some(t => t.walkable)
         ? room.triangles.filter(t => t.walkable)
@@ -155,6 +168,9 @@ export function roomToDrawing(room: RoomWalkmesh): { fit: CcNorthUpFit; drawing:
     }
 
     const wallPaths = room.boundaryEdges.map(([a, b]) => `M${ccSvgAt(fit, a)}L${ccSvgAt(fit, b)}`);
+    const at = (v: Vec3) => ccPxAt(fit, v);
+    const groundOf = (tris: typeof walkSource): GroundTriangle[] =>
+        distinctTriangles(tris.flatMap(t => cornersOf(room.vertices, t)));
     const layers: FloorplanLayer[] = [];
     if (mainFloorPaths.length > 0) {
         layers.push({ fill: CC_MAP_COLOURS.floor, paths: mainFloorPaths });
@@ -171,21 +187,29 @@ export function roomToDrawing(room: RoomWalkmesh): { fit: CcNorthUpFit; drawing:
             paths: allFloor,
         });
     }
-    if (wallPaths.length > 0) {
-        layers.push({
-            stroke: CC_MAP_COLOURS.walls,
-            strokeWidth: 2.6,
-            lineCap: 'round',
-            paths: wallPaths,
-        });
-    }
+    const switched = outlineOf(groundOf(walkSource.filter(t => t.conditional)));
 
     return {
         fit,
         drawing: {
             width: VIEW_WIDTH,
             height: VIEW_WIDTH,
-            layers,
+            ...shadeRoom({
+                at,
+                ground: groundOf(walkSource),
+                edges: room.boundaryEdges.map(([a, b]) => [yUp(a), yUp(b)]),
+                bridge: BRIDGE,
+                reach: CC_HEIGHTS_REACH,
+                floor: layers,
+                walls:
+                    wallPaths.length > 0
+                        ? [{ stroke: CC_MAP_COLOURS.walls, strokeWidth: 2.6, lineCap: 'round', paths: wallPaths }]
+                        : [],
+                over:
+                    switched.length > 0
+                        ? [{ stroke: CC_MAP_COLOURS.conditionalEdge, strokeWidth: 1.6, strokeOpacity: 0.7, paths: edgePaths(at, switched) }]
+                        : [],
+            }),
         },
     };
 }
@@ -228,7 +252,7 @@ function roomLandmarks(
         pins.push({
             id: `node_r${room.roomId}_${idx}`,
             label: node.label,
-            world: node.position,
+            world: yUp(node.position),
             kind: node.destRoom !== null ? 'exit' : 'poi',
         });
     }
@@ -246,7 +270,7 @@ function roomLandmarks(
         pins.push({
             id: `exit_r${room.roomId}_${idx}`,
             label,
-            world: door.position,
+            world: yUp(door.position),
             kind: 'exit',
         });
     });
@@ -257,7 +281,7 @@ function roomLandmarks(
         pins.push({
             id: `chest_r${room.roomId}_${idx}`,
             label: tracked ? baseLabel : `${baseLabel} (untracked)`,
-            world: chest.position,
+            world: yUp(chest.position),
             kind: 'poi',
             ...(chest.byteIndex !== null && chest.mask !== null
                 ? {
@@ -279,7 +303,7 @@ function roomLandmarks(
 export function buildCcLocationMap(
     opts: { id: string; name: string; discNumber: 1 | 2; lootNames?: CcLootNameTables },
     rooms: readonly RoomWalkmesh[],
-): { drawings: Array<{ id: string; drawing: FloorplanDrawing }>; location: CcLocationMeta } {
+): { drawings: Array<{ id: string; drawing: FloorplanDrawingOutput }>; location: CcLocationMeta } {
     if (rooms.length === 0) {
         throw new Error(`${opts.id}: no extractable rooms found on disc`);
     }

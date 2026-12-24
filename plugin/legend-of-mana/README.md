@@ -64,6 +64,7 @@ panels:
 ## Map
 
 - **Geometry & Layers**: Per-room North-up (`+Z` north, `+X` east) vector walkmesh floorplans (`per_room` keyed by `sceneId` `0..934`) across all 27 playable Lands, plus a dedicated `6x6` Land Make grid when `WMAP.BIN` is active.
+- **Not shaded by height:** more than eight rooms in ten are level, and no recorded run stands on raised ground, so nothing shows that the live height matches a platform's.
 - **Live Entities**: Hero's 24.8 fixed-point 3D position (`g_field_actors[0]`, `0x800FDF58`), 256-step clockwise compass facing (`direction`, `headingSign = 1`, `headingOffsetDeg = 0`), active `sceneId` room, live World Map `(col, row)` cursor on `WMAP.BIN`, plus live room NPCs/chests and real-time combat monsters/bosses (`g_field_actors[3..12]` + `g_field_object_states` decoded US RAM labels) as map dots.
 - **Pins**: Parallelogram and cave-fork doorway exits labelled with their target room, neighboring Fa'Diel Land, or `"To Fa'Diel World Map"`, treasure chest pins (`COMMON_CHEST_INITIALIZER`), World Map corner markers, and custom player map notes.
 

@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { isValidAssetOutput, type InputFile } from '@gameslate/sdk';
+import { decodeHeights, isValidAssetOutput, type InputFile } from '@gameslate/sdk';
 import type { Vec3 } from '../topdown.js';
 import { VS_US_BUILD } from './addresses.js';
 import { vsExtractor } from './assets.js';
@@ -10,6 +10,8 @@ import {
     buildVsAreaMap,
     VS_HEADING_OFFSET_DEG,
     VS_HEADING_SIGN,
+    VS_HEIGHTS_REACH,
+    VS_MAP_COLOURS,
     vsPxAt,
     vsRoomToDrawing,
 } from './map.js';
@@ -51,6 +53,7 @@ describe('Vagrant Story North-up walkmesh floorplan & heading math', () => {
                     [512, 0, 256],
                 ],
             ],
+            ground: () => ({ triangles: [], edges: [] }),
             doors: [{ destMpdId: 26, position: [384, 0, 512] }],
             chests: [{ chestFlagIndex: 3, position: [320, 0, 320] }],
             items: [],
@@ -95,6 +98,43 @@ describe('Vagrant Story North-up walkmesh floorplan & heading math', () => {
         );
     });
 
+    it('HEIGHT-01, HEIGHT-04, HEIGHT-05: a room hands over its ground, and keeps a line round its upper tile', () => {
+        const slope: [Vec3, Vec3, Vec3] = [[256, 64, 256], [384, 64, 256], [384, 112, 384]];
+        const { fit, drawing } = vsRoomToDrawing({
+            mpdId: 25, sceneId: 1, isWorkshop: false, width: 8, height: 8,
+            lowerTiles: [[2, 2]], upperTiles: [[4, 3]],
+            wallSegments: [[[256, 0, 256], [384, 0, 256]]],
+            ground: () => ({ triangles: [slope], edges: [[slope[0], slope[1]]] }),
+            doors: [], chests: [], items: [],
+        });
+        expect(drawing.heights?.reach).toBe(VS_HEIGHTS_REACH);
+        const { triangles, walls } = decodeHeights(drawing.heights?.data ?? new Uint8Array());
+        const drawn = slope.flatMap(v => [...vsPxAt(fit, v), v[1]]);
+        expect(triangles).toHaveLength(9);
+        triangles.forEach((n, i) => expect(n).toBeCloseTo(drawn[i] ?? NaN, 2));
+        expect([...walls].slice(4)).toEqual([64, 64]);
+        const layer = (find: (l: (typeof drawing.layers)[number]) => boolean) => drawing.layers.filter(find);
+        expect(layer(l => l.fill !== undefined).every(l => l.ground)).toBe(true);
+        expect(layer(l => l.stroke === VS_MAP_COLOURS.tileGrid).map(l => l.ground)).toEqual([true]);
+        expect(layer(l => l.stroke === VS_MAP_COLOURS.walls).map(l => l.walls)).toEqual([true]);
+        const [upper] = layer(l => l.stroke === VS_MAP_COLOURS.upperEdge);
+        expect(upper?.paths).toHaveLength(1);
+        expect(upper?.ground ?? upper?.walls).toBeUndefined();
+    });
+
+    it('HEIGHT-07: a door\'s and a chest\'s pins are as high as the ground they are on', () => {
+        const at = (x: number, y: number): [Vec3, Vec3, Vec3] => [[x, y, 0], [x + 128, y, 0], [x, y, 128]];
+        const { location } = buildVsAreaMap({ id: 'wine-cellar', name: 'Wine Cellar' }, [{
+            mpdId: 9, sceneId: 9, isWorkshop: false, width: 8, height: 8,
+            lowerTiles: [[0, 0]], upperTiles: [], wallSegments: [],
+            ground: () => ({ triangles: [at(0, 640), at(256, 128)], edges: [] }),
+            doors: [{ destMpdId: null, position: [20, 0, 20] }],
+            chests: [{ chestFlagIndex: 3, position: [276, 0, 20] }], items: [],
+        }], new Map());
+        const pins = location.map?.layers[0]?.landmarks.filter(p => p.kind !== 'calibration');
+        expect(pins?.map(p => p.world)).toEqual([[20, 640, 20], [276, 128, 20]]);
+    });
+
     /* reads the whole disc and builds 30 assets, synchronously: 5.8 s in a loaded full check
      * (2026-12-17), past vitest's 5 s. Room, not a budget (testing.md, "Time under load") */
     const VS_EXTRACT_TIMEOUT_MS = 60_000;
@@ -117,6 +157,8 @@ describe('Vagrant Story North-up walkmesh floorplan & heading math', () => {
                 expect(outputs.length, asset.id).toBeGreaterThan(asset.id === CHECKLISTS_ASSET_ID ? 0 : 1);
                 for (const out of outputs) {
                     expect(isValidAssetOutput(out), `${asset.id} -> ${out.kind}:${out.id}`).toBe(true);
+                    /* HEIGHT-01: every room */
+                    if (out.kind === 'floorplan') expect(out.drawing.heights, out.id).toBeDefined();
                     if (out.kind === 'image') {
                         iconCount += 1;
                         expect(out.width).toBe(64);

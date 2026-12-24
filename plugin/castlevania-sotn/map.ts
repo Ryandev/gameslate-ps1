@@ -2,7 +2,7 @@ import {
     append,
     extent,
     type Condition,
-    type FloorplanDrawing,
+    type FloorplanDrawingOutput,
     type FloorplanLayer,
     type LocalManifest,
     type MapLandmark,
@@ -170,7 +170,7 @@ export interface SotnCastleOverview {
     readonly id: string;
     readonly name: string;
     readonly fit: SotnFit;
-    readonly drawing: FloorplanDrawing;
+    readonly drawing: FloorplanDrawingOutput;
     readonly landmarks: readonly MapLandmark[];
     /** each zone's name, drawn as text over its rooms (SOTN-20, MAP-31) */
     readonly placeNames: readonly PlaceName[];
@@ -429,7 +429,7 @@ export function buildSotnZoneMap(
     /* the Max-Ups and items its rooms hold, from the disc (SOTN-25) */
     pickups: readonly SotnPickup[],
 ): {
-    drawing: FloorplanDrawing;
+    drawing: FloorplanDrawingOutput;
     location: SotnLocationMeta;
     /** castle pixels to the drawing's: what the zone's rendered picture is framed by */
     fit: SotnFit;

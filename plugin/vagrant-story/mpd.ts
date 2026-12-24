@@ -1,6 +1,7 @@
 /*! Derived from ser-pounce/rood-reverse (CC0-1.0) */
 import type { Vec3 } from '../topdown.js';
 import { VS_EXE_ZONE_MAP_FILE_OFFSET } from './addresses.js';
+import { vsGround, type VsGround } from './ground.js';
 import { decodeVsString } from './items.js';
 import { vsEffectiveSceneId } from './places.js';
 
@@ -74,6 +75,9 @@ export interface VsRoomFloorplan {
     readonly upperTiles: ReadonlyArray<readonly [number, number]>;
     /** Walkable perimeter wall segments `[a, b]` in world `(x, 0, z)` units. */
     readonly wallSegments: ReadonlyArray<readonly [Vec3, Vec3]>;
+    /** The same floor's ground with its heights, y up (`ground.ts`): worked out when asked for,
+     * since every part of the maps reads every room. */
+    readonly ground: () => VsGround;
     readonly doors: readonly VsDoorExit[];
     readonly chests: readonly VsChestPin[];
     readonly items: readonly VsRoomItem[];
@@ -234,6 +238,7 @@ function extractWalkableTiles(
     lowerTiles: Array<readonly [number, number]>;
     upperTiles: Array<readonly [number, number]>;
     wallSegments: Array<readonly [Vec3, Vec3]>;
+    ground: () => VsGround;
 } {
     if (colSec.length < 8) {
         throw new Error(`Vagrant Story MPD collisionMapSection truncated (${colSec.length} < 8 B)`);
@@ -250,16 +255,17 @@ function extractWalkableTiles(
     const layerStride = width * height * 4;
     const tileLayers = layerStride > 0 ? Math.floor(tileSec.length / layerStride) : 0;
 
+    /* a tile the map has no shape for is a whole one */
+    const shapeOf = (layer: 0 | 1, tx: number, tz: number): number => {
+        const off = (layer * width * height + tz * width + tx) * 4;
+        return layer < tileLayers && off + 4 <= tileSec.length
+            ? (tileView.getUint32(off, true) >>> 10) & 0x07
+            : 0;
+    };
+
     const isWalkable = (layer: 0 | 1, tx: number, tz: number): boolean => {
         if (!tileHasFloor(colSec, colView, width, height, numBlocks, layer, tx, tz)) return false;
-        if (layer < tileLayers) {
-            const off = (layer * width * height + tz * width + tx) * 4;
-            if (off + 4 <= tileSec.length) {
-                const shape = (tileView.getUint32(off, true) >>> 10) & 0x07;
-                if (shape === SHAPE_BLOCKED) return false;
-            }
-        }
-        return true;
+        return shapeOf(layer, tx, tz) !== SHAPE_BLOCKED;
     };
 
     const lowerTiles: Array<readonly [number, number]> = [];
@@ -287,7 +293,8 @@ function extractWalkableTiles(
         if (!anyGrid.has(`${tx + 1},${tz}`)) wallSegments.push([[x1, 0, z0], [x1, 0, z1]]);
     }
 
-    return { width, height, lowerTiles, upperTiles, wallSegments };
+    const ground = () => vsGround(colSec, (tx, tz) => shapeOf(0, tx, tz));
+    return { width, height, lowerTiles, upperTiles, wallSegments, ground };
 }
 
 function cleanMenu5Label(raw: string | undefined): string | undefined {
@@ -442,7 +449,7 @@ export function parseVsMpdRoom(
     const isWorkshop = (secB[0x30] ?? 0) !== 0;
     const sceneId = vsEffectiveSceneId(secBView.getInt16(0x50, true), mpdId);
 
-    const { width, height, lowerTiles, upperTiles, wallSegments } = extractWalkableTiles(
+    const { width, height, lowerTiles, upperTiles, wallSegments, ground } = extractWalkableTiles(
         subfiles[1] ?? new Uint8Array(0),
         subfiles[2] ?? new Uint8Array(0),
     );
@@ -457,6 +464,7 @@ export function parseVsMpdRoom(
         lowerTiles,
         upperTiles,
         wallSegments,
+        ground,
         doors: parseDoors(
             subfiles[3] ?? new Uint8Array(0),
             subfiles[14] ?? new Uint8Array(0),

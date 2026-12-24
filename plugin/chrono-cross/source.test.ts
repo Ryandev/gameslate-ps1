@@ -90,13 +90,13 @@ describe('Chrono Cross pack & live RAM decoder', () => {
         expect(state?.locationId).toBe('arni-village');
         expect(state?.position).toEqual({
             x: -200,
-            y: -10,
+            y: 10,
             z: 1400,
             headingDeg: 90,
             roomId: 27,
         });
         expect(state?.npcs).toHaveLength(1);
-        expect(state?.npcs?.[0]).toMatchObject({ x: 120, z: 900, headingDeg: 180, roomId: 27 });
+        expect(state?.npcs?.[0]).toMatchObject({ x: 120, y: 70, z: 900, headingDeg: 180, roomId: 27 });
 
         /* 4 equipped on Serge's grid + 3 in unallocated stock = 7 Medicine */
         expect(state?.counters?.held_medicine).toBe(7);

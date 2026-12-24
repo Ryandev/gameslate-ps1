@@ -2,11 +2,12 @@
 
 import {
     extent,
-    type FloorplanDrawing,
+    type FloorplanDrawingOutput,
     type FloorplanLayer,
     type LocalManifest,
     type MapLandmark,
 } from '@gameslate/sdk';
+import { distinctTriangles, edgePaths, outlineOf, shadeRoom, yUp, type GroundTriangle } from '../height-shading.js';
 import { PADDING, VIEW_WIDTH, type Vec3 } from '../topdown.js';
 import { PIN_CATEGORIES } from './pin-categories.js';
 import {
@@ -42,11 +43,17 @@ export const XG_HEADING_SIGN: 1 | -1 = 1;
 export const XG_HEADING_OFFSET_DEG = 0;
 const HYSTERESIS_MS = 220;
 const MIN_LANDMARKS = 3;
+/** The height difference where the app's grey stops changing: half the fields climb under 180. */
+export const XG_HEIGHTS_REACH = 600;
+/** A floor this far over another is a bridge: room to walk under it. */
+const BRIDGE = { clearance: 80, stretch: 40 } as const;
 
 export const XG_MAP_COLOURS = {
     floor: '#231c35',
     jumpFloor: '#342952',
     meshGrid: '#47396e',
+    /** Round the ledges to jump to, over the ground shaded or not. */
+    jumpEdge: '#a48fe0',
     walls: '#e8dff5',
     wmOcean: '#12263a',
     wmCoast: '#1f415c',
@@ -162,6 +169,12 @@ function trianglePath(
     return `M${svgAt(fit, a)}L${svgAt(fit, b)}L${svgAt(fit, c)}Z`;
 }
 
+/** A triangle's corners, y up; none when one is missing. */
+function cornersOf(vertices: readonly Vec3[], t: XgFieldWalkmesh['triangles'][number]): GroundTriangle[] {
+    const [a, b, c] = [vertices[t.v0], vertices[t.v1], vertices[t.v2]];
+    return a && b && c ? [[yUp(a), yUp(b), yUp(c)]] : [];
+}
+
 function framingPoints(room: XgFieldWalkmesh): Vec3[] {
     const pts: Vec3[] = [];
     for (const tri of room.triangles) {
@@ -182,7 +195,7 @@ function framingPoints(room: XgFieldWalkmesh): Vec3[] {
 
 export function xgRoomToDrawing(room: XgFieldWalkmesh): {
     fit: XgNorthUpFit;
-    drawing: FloorplanDrawing;
+    drawing: FloorplanDrawingOutput;
 } {
     const fit = fitNorthUpPoints(framingPoints(room));
     const walkSource = room.triangles.some(t => t.walkable)
@@ -199,6 +212,9 @@ export function xgRoomToDrawing(room: XgFieldWalkmesh): {
     }
 
     const wallPaths = room.boundaryEdges.map(([a, b]) => `M${svgAt(fit, a)}L${svgAt(fit, b)}`);
+    const at = (v: Vec3) => xgPxAt(fit, v);
+    const groundOf = (tris: typeof walkSource): GroundTriangle[] =>
+        distinctTriangles(tris.flatMap(t => cornersOf(room.vertices, t)));
     const layers: FloorplanLayer[] = [];
     if (floorPaths.length > 0) {
         layers.push({ fill: XG_MAP_COLOURS.floor, paths: floorPaths });
@@ -215,21 +231,29 @@ export function xgRoomToDrawing(room: XgFieldWalkmesh): {
             paths: allFloor,
         });
     }
-    if (wallPaths.length > 0) {
-        layers.push({
-            stroke: XG_MAP_COLOURS.walls,
-            strokeWidth: 2.4,
-            lineCap: 'round',
-            paths: wallPaths,
-        });
-    }
+    const jumps = outlineOf(groundOf(walkSource.filter(t => t.jumpLedge)));
 
     return {
         fit,
         drawing: {
             width: VIEW_WIDTH,
             height: VIEW_WIDTH,
-            layers,
+            ...shadeRoom({
+                at,
+                ground: groundOf(walkSource),
+                edges: room.groundEdges.map(([a, b]) => [yUp(a), yUp(b)]),
+                bridge: BRIDGE,
+                reach: XG_HEIGHTS_REACH,
+                floor: layers,
+                walls:
+                    wallPaths.length > 0
+                        ? [{ stroke: XG_MAP_COLOURS.walls, strokeWidth: 2.4, lineCap: 'round', paths: wallPaths }]
+                        : [],
+                over:
+                    jumps.length > 0
+                        ? [{ stroke: XG_MAP_COLOURS.jumpEdge, strokeWidth: 1.4, strokeOpacity: 0.6, paths: edgePaths(at, jumps) }]
+                        : [],
+            }),
         },
     };
 }
@@ -266,7 +290,7 @@ function buildRoomLandmarks(
         pins.push({
             id: `f${room.fieldId}_exit_${idx}`,
             label,
-            world: door.position,
+            world: yUp(door.position),
             kind: 'exit',
             category: PIN_CATEGORIES.exits,
             ...(crossLocation ? { links: [{ label, to: destLocId }] } : {}),
@@ -279,7 +303,7 @@ function buildRoomLandmarks(
         pins.push({
             id: `f${room.fieldId}_chest_${idx}`,
             label: baseLabel,
-            world: chest.position,
+            world: yUp(chest.position),
             kind: 'poi',
             category: PIN_CATEGORIES.chests,
             ...(byteIndex !== null && mask !== null
@@ -300,7 +324,7 @@ function buildRoomLandmarks(
         pins.push({
             id: `f${room.fieldId}_save_${idx}`,
             label: 'Memory Cube (Save Point)',
-            world: save.position,
+            world: yUp(save.position),
             kind: 'poi',
             category: PIN_CATEGORIES.save_points,
         });
@@ -313,7 +337,7 @@ export function buildXgFieldLocationMap(
     loc: XgLocationSpec,
     rooms: readonly XgFieldWalkmesh[],
     itemTables?: XgItemNameTables,
-): { drawings: Array<{ id: string; drawing: FloorplanDrawing }>; location: XgLocationMeta } {
+): { drawings: Array<{ id: string; drawing: FloorplanDrawingOutput }>; location: XgLocationMeta } {
     if (rooms.length === 0) {
         throw new Error(`${loc.id}: no extractable Xenogears field walkmeshes found on disc`);
     }
@@ -405,7 +429,7 @@ function mergeTerrainRects(
 }
 
 export function buildXgWorldMap(wm: XgWorldMapData): {
-    drawings: Array<{ id: string; drawing: FloorplanDrawing }>;
+    drawings: Array<{ id: string; drawing: FloorplanDrawingOutput }>;
     location: XgLocationMeta;
 } {
     const maxW = wm.cols * wm.cellStepX;

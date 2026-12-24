@@ -80,10 +80,11 @@ export function seedActiveFieldConsole(buildId = CC_US_CD1_BUILD) {
     /* Entity 2: Kid */
     const kidEnt = heapBase + 2 * FIELD_ENTITY.STRIDE;
     psx.write(kidEnt + FIELD_ENTITY.ACTOR_ID, 2, 1);
-    /* Entity 3: visible Arni villager NPC at (120, 0, 900) */
+    /* Entity 3: visible Arni villager NPC at (120, -70, 900) */
     const npcEnt = heapBase + 3 * FIELD_ENTITY.STRIDE;
     psx.write(npcEnt + FIELD_ENTITY.POS_X_S16, 2, 120);
     psx.write(npcEnt + FIELD_ENTITY.POS_Y_S16, 2, 0);
+    psx.write(npcEnt + FIELD_ENTITY.POS_Y_S16, 2, 0x10000 - 70);
     psx.write(npcEnt + FIELD_ENTITY.POS_Z_S16, 2, 900);
     psx.write(npcEnt + FIELD_ENTITY.FACING_U16, 2, 2048);
     psx.write(npcEnt + FIELD_ENTITY.ACTOR_ID, 2, 200);

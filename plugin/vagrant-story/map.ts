@@ -1,11 +1,12 @@
 /*! Derived from ser-pounce/rood-reverse (CC0-1.0) */
 import {
     extent,
-    type FloorplanDrawing,
+    type FloorplanDrawingOutput,
     type FloorplanLayer,
     type LocalManifest,
     type MapLandmark,
 } from '@gameslate/sdk';
+import { onGround, shadeRoom, type GroundTriangle } from '../height-shading.js';
 import { PADDING, VIEW_WIDTH, type Vec3 } from '../topdown.js';
 import type { VsRoomFloorplan } from './mpd.js';
 import { vsLocationForScene, vsLocationName } from './places.js';
@@ -25,12 +26,16 @@ export const VS_HEADING_OFFSET_DEG = 180;
 const TILE_UNITS = 128;
 const HYSTERESIS_MS = 250;
 const MIN_LANDMARKS = 3;
+/** The height difference where the app's grey stops changing: a tile is 128, a ledge to climb 128 or more. */
+export const VS_HEIGHTS_REACH = 1000;
 
 export const VS_MAP_COLOURS = {
     lowerFloor: '#362c22',
     upperFloor: '#4d3f30',
     tileGrid: '#5e4e3c',
     walls: '#eadcc2',
+    /** Round the upper tiles, over the ground shaded or not. */
+    upperEdge: '#bfa27a',
 } as const;
 
 export type VsLocationMeta = LocalManifest['locations'][string];
@@ -93,9 +98,11 @@ function tileRectPath(fit: VsNorthUpFit, tx: number, tz: number): string {
 
 export function vsRoomToDrawing(room: VsRoomFloorplan): {
     fit: VsNorthUpFit;
-    drawing: FloorplanDrawing;
+    drawing: FloorplanDrawingOutput;
+    ground: readonly GroundTriangle[];
 } {
     const fit = fitNorthUp(room);
+    const ground = room.ground();
     const lowerPaths = room.lowerTiles.map(([tx, tz]) => tileRectPath(fit, tx, tz));
     const upperPaths = room.upperTiles.map(([tx, tz]) => tileRectPath(fit, tx, tz));
     const wallPaths = room.wallSegments.map(
@@ -118,21 +125,28 @@ export function vsRoomToDrawing(room: VsRoomFloorplan): {
             paths: allTiles,
         });
     }
-    if (wallPaths.length > 0) {
-        layers.push({
-            stroke: VS_MAP_COLOURS.walls,
-            strokeWidth: 2.6,
-            lineCap: 'round',
-            paths: wallPaths,
-        });
-    }
 
     return {
         fit,
+        ground: ground.triangles,
         drawing: {
             width: VIEW_WIDTH,
             height: VIEW_WIDTH,
-            layers,
+            ...shadeRoom({
+                at: v => vsPxAt(fit, v),
+                ground: ground.triangles,
+                edges: ground.edges,
+                reach: VS_HEIGHTS_REACH,
+                floor: layers,
+                walls:
+                    wallPaths.length > 0
+                        ? [{ stroke: VS_MAP_COLOURS.walls, strokeWidth: 2.6, lineCap: 'round', paths: wallPaths }]
+                        : [],
+                over:
+                    upperPaths.length > 0
+                        ? [{ stroke: VS_MAP_COLOURS.upperEdge, strokeWidth: 1.6, paths: upperPaths }]
+                        : [],
+            }),
         },
     };
 }
@@ -170,6 +184,7 @@ function padNorthUpLandmarks(
 function landmarksForRoom(
     areaId: string,
     room: VsRoomFloorplan,
+    ground: readonly GroundTriangle[],
     sceneByMpd: ReadonlyMap<number, number>,
     roomTitles?: ReadonlyMap<number, string>,
 ): MapLandmark[] {
@@ -193,7 +208,7 @@ function landmarksForRoom(
         pins.push({
             id: `door_m${room.mpdId}_${idx}`,
             label,
-            world: door.position,
+            world: onGround(ground, door.position),
             kind: 'exit',
         });
     });
@@ -202,7 +217,7 @@ function landmarksForRoom(
         pins.push({
             id: `chest_m${room.mpdId}_${idx}`,
             label: 'Treasure Chest',
-            world: chest.position,
+            world: onGround(ground, chest.position),
             kind: 'poi',
             collectedBy: { flag: `chest_${chest.chestFlagIndex}` },
         });
@@ -215,14 +230,14 @@ export function buildVsAreaMap(
     rooms: readonly VsRoomFloorplan[],
     sceneByMpd: ReadonlyMap<number, number>,
     roomTitles?: ReadonlyMap<number, string>,
-): { drawings: Array<{ id: string; drawing: FloorplanDrawing }>; location: VsLocationMeta } {
+): { drawings: Array<{ id: string; drawing: FloorplanDrawingOutput }>; location: VsLocationMeta } {
     if (rooms.length === 0) {
         throw new Error(`${opts.id}: no rooms found on Vagrant Story disc`);
     }
     const layerIdOf = (mpdId: number) => (rooms.length === 1 ? opts.id : `${opts.id}-m${mpdId}`);
 
     const built = rooms.map((room, index) => {
-        const { fit, drawing } = vsRoomToDrawing(room);
+        const { fit, drawing, ground } = vsRoomToDrawing(room);
         const id = layerIdOf(room.mpdId);
         const roomTitle = roomTitles?.get(room.mpdId);
         const suffix = roomTitle
@@ -249,7 +264,7 @@ export function buildVsAreaMap(
                 headingSign: VS_HEADING_SIGN,
                 landmarks: padNorthUpLandmarks(
                     fit,
-                    landmarksForRoom(opts.id, room, sceneByMpd, roomTitles),
+                    landmarksForRoom(opts.id, room, ground, sceneByMpd, roomTitles),
                     room.mpdId,
                 ),
             },

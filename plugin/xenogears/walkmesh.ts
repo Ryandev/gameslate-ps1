@@ -49,7 +49,10 @@ export interface XgFieldWalkmesh {
     readonly fieldId: number;
     readonly vertices: readonly Vec3[];
     readonly triangles: readonly XgWalkmeshTriangle[];
+    /** Where a triangle has no neighbour. */
     readonly boundaryEdges: ReadonlyArray<readonly [Vec3, Vec3]>;
+    /** Where the walkable ground ends: `boundaryEdges`, and the sides it shares with impassable ground. */
+    readonly groundEdges: ReadonlyArray<readonly [Vec3, Vec3]>;
     readonly doorways: readonly XgFieldDoorway[];
     readonly chests: readonly XgFieldChest[];
     readonly savePoints: readonly XgFieldSavePoint[];
@@ -158,24 +161,27 @@ interface FlagBitRef {
     readonly mask: number;
 }
 
-function parseWalkmeshBundle(wmBytes: Uint8Array): {
+/** The decompressed walkmesh of a field: its blocks' vertices, triangles and where they end. */
+export function parseWalkmeshBundle(wmBytes: Uint8Array): {
     vertices: Vec3[];
     triangles: XgWalkmeshTriangle[];
     boundaryEdges: Array<[Vec3, Vec3]>;
+    groundEdges: Array<[Vec3, Vec3]>;
 } {
     if (wmBytes.byteLength < 0x20) {
-        return { vertices: [], triangles: [], boundaryEdges: [] };
+        return { vertices: [], triangles: [], boundaryEdges: [], groundEdges: [] };
     }
     const view = new DataView(wmBytes.buffer, wmBytes.byteOffset, wmBytes.byteLength);
     const numBlocks = view.getUint32(0, true);
     if (numBlocks === 0 || numBlocks > 4) {
-        return { vertices: [], triangles: [], boundaryEdges: [] };
+        return { vertices: [], triangles: [], boundaryEdges: [], groundEdges: [] };
     }
     const matOffset = view.getUint32(0x14, true);
 
     const vertices: Vec3[] = [];
     const triangles: XgWalkmeshTriangle[] = [];
     const boundaryEdges: Array<[Vec3, Vec3]> = [];
+    const groundEdges: Array<[Vec3, Vec3]> = [];
 
     for (let b = 0; b < numBlocks; b++) {
         const blockSize = view.getUint32(4 + b * 4, true);
@@ -205,6 +211,13 @@ function parseWalkmeshBundle(wmBytes: Uint8Array): {
                 view.getInt16(vo + 4, true),
             ]);
         }
+
+        const isImpassable = (t: number): boolean => {
+            const matOff = matOffset + (wmBytes[triStart + t * 0x0e + 12] ?? 0) * 4;
+            return matOff + 4 <= wmBytes.byteLength && (view.getUint32(matOff, true) & 0x0080_0000) !== 0;
+        };
+        const endsAt = (neighbour: number): boolean =>
+            neighbour < 0 || neighbour >= numTris || isImpassable(neighbour);
 
         for (let t = 0; t < numTris; t++) {
             const to = triStart + t * 0x0e;
@@ -240,11 +253,14 @@ function parseWalkmeshBundle(wmBytes: Uint8Array): {
                 if (p0 && p1 && n0 < 0) boundaryEdges.push([p0, p1]);
                 if (p1 && p2 && n1 < 0) boundaryEdges.push([p1, p2]);
                 if (p2 && p0 && n2 < 0) boundaryEdges.push([p2, p0]);
+                if (p0 && p1 && endsAt(n0)) groundEdges.push([p0, p1]);
+                if (p1 && p2 && endsAt(n1)) groundEdges.push([p1, p2]);
+                if (p2 && p0 && endsAt(n2)) groundEdges.push([p2, p0]);
             }
         }
     }
 
-    return { vertices, triangles, boundaryEdges };
+    return { vertices, triangles, boundaryEdges, groundEdges };
 }
 
 function parseTriggers(triggerBytes: Uint8Array): Vec3[] {
@@ -315,7 +331,7 @@ export function parseXgFieldRoom(fieldId: number, bundleBytes: Uint8Array): XgFi
 
     if (wmOff >= bundleBytes.byteLength || scOff >= bundleBytes.byteLength) return null;
     const wmBytes = decompressXgLzss(bundleBytes.subarray(wmOff));
-    const { vertices, triangles, boundaryEdges } = parseWalkmeshBundle(wmBytes);
+    const { vertices, triangles, boundaryEdges, groundEdges } = parseWalkmeshBundle(wmBytes);
     if (vertices.length === 0 || triangles.length === 0) return null;
 
     const triggers =
@@ -575,6 +591,7 @@ export function parseXgFieldRoom(fieldId: number, bundleBytes: Uint8Array): XgFi
         vertices,
         triangles,
         boundaryEdges,
+        groundEdges,
         doorways,
         chests,
         savePoints,

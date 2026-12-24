@@ -79,13 +79,13 @@ describe('Vagrant Story pack & live RAM decoder', () => {
         expect(state?.locationId).toBe('wine-cellar');
         expect(state?.position).toEqual({
             x: 960,
-            y: -64,
+            y: 64,
             z: 1536,
             headingDeg: 180,
             roomId: 25,
         });
         expect(state?.enemies).toHaveLength(1);
-        expect(state?.enemies?.[0]).toMatchObject({ x: 960, z: 1920, roomId: 25 });
+        expect(state?.enemies?.[0]).toMatchObject({ x: 960, y: 64, z: 1920, roomId: 25 });
 
         expect(state?.counters).toMatchObject({
             hp: 220,
@@ -206,11 +206,12 @@ describe('Vagrant Story pack & live RAM decoder', () => {
         psx.write(npcActor + VS_ACTOR.ROLE, 2, VS_ACTOR.ROLE_NPC);
         psx.writeU32(npcActor + VS_ACTOR.ENTITY_PTR, npcEnt);
         psx.write(npcEnt + VS_ENTITY.POS_X, 2, 320);
+        psx.write(npcEnt + VS_ENTITY.POS_Y, 2, 0x10000 - 256);
         psx.write(npcEnt + VS_ENTITY.POS_Z, 2, 640);
         const withNpc = session?.poll();
         expect(withNpc?.enemies).toEqual([]);
         expect(withNpc?.npcs).toHaveLength(1);
-        expect(withNpc?.npcs?.[0]).toMatchObject({ x: 320, z: 640, roomId: 25 });
+        expect(withNpc?.npcs?.[0]).toMatchObject({ x: 320, y: 256, z: 640, roomId: 25 });
 
         /* 5. Unresolved (zndId, mapId) yields phase: 'loading' and position: null (never MAP000) */
         psx.write(VS_ADDR.ZONE_ZND_ID, 4, 99);

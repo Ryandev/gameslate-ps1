@@ -1,6 +1,6 @@
 import {
     extent,
-    type FloorplanDrawing,
+    type FloorplanDrawingOutput,
     type FloorplanLayer,
     type LocalManifest,
     type MapLandmark,
@@ -103,7 +103,7 @@ function rectPath(fit: FftFit, x0: number, z0: number, x1: number, z1: number): 
 
 export function fftTacticalGridToDrawing(grid: FftTacticalGrid): {
     fit: FftFit;
-    drawing: FloorplanDrawing;
+    drawing: FloorplanDrawingOutput;
     landmarks: MapLandmark[];
 } {
     const maxW = grid.width * FFT_TILE_UNITS;
@@ -192,7 +192,7 @@ export function buildFftBattleLocationMap(
     opts: { readonly id: string; readonly name: string },
     grids: readonly FftTacticalGrid[],
 ): {
-    drawings: Array<{ id: string; drawing: FloorplanDrawing }>;
+    drawings: Array<{ id: string; drawing: FloorplanDrawingOutput }>;
     location: FftLocationMeta;
 } {
     if (grids.length === 0) {
@@ -235,7 +235,7 @@ export function buildFftBattleLocationMap(
 }
 
 export function buildFftIvaliceWorldMap(graph: FftIvaliceWorldGraph): {
-    drawings: Array<{ id: string; drawing: FloorplanDrawing }>;
+    drawings: Array<{ id: string; drawing: FloorplanDrawingOutput }>;
     location: FftLocationMeta;
 } {
     const xs = extent(
@@ -283,7 +283,7 @@ export function buildFftIvaliceWorldMap(graph: FftIvaliceWorldGraph): {
         }
     }
 
-    const drawing: FloorplanDrawing = {
+    const drawing: FloorplanDrawingOutput = {
         width: VIEW_WIDTH,
         height: VIEW_WIDTH,
         layers: [

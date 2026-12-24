@@ -1,14 +1,16 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { checkMissionLabels, isValidAssetOutput, type FloorplanDrawing, type InputFile } from '@gameslate/sdk';
+import { checkMissionLabels, decodeHeights, isValidAssetOutput, type FloorplanDrawingOutput, type InputFile } from '@gameslate/sdk';
 import { consolePsx } from '../fake-psx.js';
+import { BRIDGE_OUTLINE } from '../height-shading.js';
 import { type Vec3 } from '../topdown.js';
 import { CC_US_CD1_BUILD, CC_US_CD2_BUILD, ccExtractor } from './assets.js';
 import {
     buildCcLocationMap,
     CC_HEADING_OFFSET_DEG,
     CC_HEADING_SIGN,
+    CC_HEIGHTS_REACH,
     CC_MAP_COLOURS,
     ccAffineOf,
     ccPxAt,
@@ -169,6 +171,50 @@ describe('Chrono Cross top-down walkmesh map & heading math', () => {
         ]);
     });
 
+    it('HEIGHT-01, HEIGHT-04, HEIGHT-05: a room hands over its floors y up, a line round the switched one, and pins as high', () => {
+        const tri = (v0: number, conditional: boolean, walkable = true): RoomWalkmesh['triangles'][number] => ({
+            v0, v1: v0 + 1, v2: v0 + 2, neighbors: [-1, -1, -1], attrFlags: 0, walkable, conditional,
+        });
+        /* the game's y runs down: a floor 120 up, a switched one 300 up, a wall */
+        const vertices: Vec3[] = [[0, -120, 0], [100, -120, 0], [0, -120, 100], [200, -300, 0], [300, -300, 0], [200, -300, 100], [0, 0, 0], [10, 0, 0], [0, -900, 0]];
+        const room: RoomWalkmesh = {
+            roomId: 27, vertices, triangles: [tri(0, false), tri(3, true), tri(6, false, false)],
+            boundaryEdges: [[vertices[0] ?? [0, 0, 0], vertices[1] ?? [0, 0, 0]]],
+            entrances: [], worldNodes: [{ entityIndex: 2, destRoom: null, label: 'Isle', position: [60, -30, 20] }], doorways: [{ destRoom: 28, destEntrance: 0, position: [50, -120, 10] }],
+            chests: [{ entityIndex: 1, position: [20, -300, 10], lootCode: null, byteIndex: null, mask: null }],
+        };
+        const { fit, drawing } = roomToDrawing(room);
+        expect(drawing.heights?.reach).toBe(CC_HEIGHTS_REACH);
+        const { triangles, walls } = decodeHeights(drawing.heights?.data ?? new Uint8Array());
+        const drawn = vertices.slice(0, 6).flatMap(v => [...ccPxAt(fit, v), -v[1]]);
+        expect(triangles).toHaveLength(18);
+        triangles.forEach((n, i) => expect(n).toBeCloseTo(drawn[i] ?? NaN, 2));
+        expect([...walls].slice(4)).toEqual([120, 120]);
+        const byStroke = (stroke: string) => drawing.layers.filter(l => l.stroke === stroke);
+        expect(drawing.layers.filter(l => l.fill).map(l => l.ground)).toEqual([true, true]);
+        expect(byStroke(CC_MAP_COLOURS.meshGrid).map(l => l.ground)).toEqual([true]);
+        expect(byStroke(CC_MAP_COLOURS.walls).map(l => l.walls)).toEqual([true]);
+        const [switched] = byStroke(CC_MAP_COLOURS.conditionalEdge);
+        expect(switched?.paths).toHaveLength(3);
+        expect(switched?.ground ?? switched?.walls).toBeUndefined();
+        const pins = buildCcLocationMap({ id: 'arni-village', name: 'Arni Village', discNumber: 1 }, [room]).location.map?.layers[0]?.landmarks;
+        expect(pins?.filter(p => p.kind !== 'calibration').map(p => p.world)).toEqual([[60, 30, 20], [50, 120, 10], [20, 300, 10]]);
+    });
+
+    it('HEIGHT-03: a floor over another is outlined, apart from the marked fills and walls', () => {
+        const flat = { neighbors: [-1, -1, -1], attrFlags: 0, walkable: true, conditional: false } as const;
+        const over: [Vec3, Vec3, Vec3] = [[200, -400, 200], [400, -400, 200], [200, -400, 400]];
+        const { drawing } = roomToDrawing({
+            roomId: 27, vertices: [[0, 0, 0], [2000, 0, 0], [0, 0, 2000], ...over],
+            triangles: [{ ...flat, v0: 0, v1: 1, v2: 2 }, { ...flat, v0: 3, v1: 4, v2: 5 }],
+            boundaryEdges: [[over[0], over[1]]], entrances: [], doorways: [], chests: [],
+        });
+        const outline = drawing.layers.filter(l => l.stroke === BRIDGE_OUTLINE);
+        expect(outline).toHaveLength(1);
+        expect(outline[0]?.paths.length).toBeGreaterThan(0);
+        expect(outline[0]?.ground ?? outline[0]?.walls).toBeUndefined();
+    });
+
     const cd1Path = process.env.CC_CD1_ROM;
     const cd2Path = process.env.CC_CD2_ROM;
     it.runIf(Boolean(cd1Path && cd2Path))(
@@ -190,6 +236,8 @@ describe('Chrono Cross top-down walkmesh map & heading math', () => {
                 expect(outputs.length, asset.id).toBeGreaterThan(0);
                 for (const out of outputs) {
                     expect(isValidAssetOutput(out), `${asset.id} -> ${out.kind}:${out.id}`).toBe(true);
+                    /* HEIGHT-01: every room */
+                    if (out.kind === 'floorplan') expect(out.drawing.heights, out.id).toBeDefined();
                     if (out.kind === 'image') {
                         iconCount += 1;
                         expect(out.width).toBe(64);
@@ -240,7 +288,7 @@ describe('Chrono Cross top-down walkmesh map & heading math', () => {
     );
 
     const parseDrawnTriangles = (
-        drawing: FloorplanDrawing,
+        drawing: FloorplanDrawingOutput,
     ): Array<readonly [[number, number], [number, number], [number, number]]> => {
         const tris: Array<readonly [[number, number], [number, number], [number, number]]> = [];
         const re = /^M(-?\d+(?:\.\d+)?) (-?\d+(?:\.\d+)?)L(-?\d+(?:\.\d+)?) (-?\d+(?:\.\d+)?)L(-?\d+(?:\.\d+)?) (-?\d+(?:\.\d+)?)Z$/;

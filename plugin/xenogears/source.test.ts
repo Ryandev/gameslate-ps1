@@ -43,7 +43,7 @@ describe('xenogears PS1 live RAM source and pack views', () => {
             locationId: 'shevat',
             position: {
                 x: 240,
-                y: -12,
+                y: 12,
                 z: -380,
                 headingDeg: 90,
                 roomId: 423,
@@ -90,6 +90,7 @@ describe('xenogears PS1 live RAM source and pack views', () => {
         expect(state.npcs?.[0]).toMatchObject({
             label: 'Citan (HP 580/580)',
             x: 180,
+            y: 12,
             z: -380,
             headingDeg: 90,
             roomId: 423,
