@@ -7,9 +7,10 @@ import { readVsShape, vsCutsceneMovements, vsPose } from './models.js';
 
 /*
  * The Characters' pictures. The game paints no one's face, so each is drawn from the model the
- * game itself shows, head to waist, as it stands at rest. The zones' own unit lists name the shapes of the
- * eight who fight or stand in them; the cutscenes that load the other four name those
- * (portraits.test.ts holds each to the disc).
+ * game itself shows, as it stands at rest: head to waist, but for the two who share a picture. The zones' own unit lists name the shapes of
+ * those who fight or stand in them. Callo, Hardin, Samantha and the Duke are in no named unit: their
+ * scenes load their shapes, or the same person hurt or changed (portraits.test.ts; Samantha's two
+ * shapes were matched by eye).
  */
 
 export const VS_PORTRAITS_ID = 'portraits';
@@ -49,7 +50,7 @@ const people = Object.keys(VS_FIGURES).filter((id): id is VsPersonId => id in VS
 export const vsPortraitIcon = (id: VsPersonId): string => `vs_person_${id}`;
 
 const PICTURE_SIZE = 128;
-/* a whole figure is a sliver in Ref's rows */
+/* a whole figure is a sliver in Ref's rows; in the pair's narrower halves the width sets the size, and their legs show */
 const TO_THE_WAIST = 0.5;
 
 export function vsPortraitOutputs(disc: Pick<PsxDisc, 'findFile' | 'readRange'>): AssetOutput[] {

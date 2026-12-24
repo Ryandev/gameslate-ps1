@@ -37,6 +37,16 @@ describe('CC-12: the model renderer', () => {
         }
     });
 
+    it('VS-11: of two faces lying on each other the first drawn stays, whole', () => {
+        /* the same slanted square, cut along its other diagonal, so rounding differs from sample to sample */
+        const [a, b, c, d] = [[0, 0, 0.1], [10, 0, 3.3], [10, 10, 7.7], [0, 10, 4.5]] as const;
+        const first = [face([a, b, d], RED), face([b, c, d], RED)];
+        const second = [face([a, b, c], BLUE), face([a, c, d], BLUE)];
+        const px = renderFaces([...first, ...second], { width: 32, height: 32, margin: 0 });
+        expect(px.filter((v, i) => i % 4 === 2 && v > 0)).toHaveLength(0);
+        expect(pixel(px, 32, 16, 16)).toEqual([255, 0, 0, 255]);
+    });
+
     it('CC-12: a face seen from behind isn’t drawn, nor a clear texel', () => {
         const [a, b, c] = [[0, 0, 1], [10, 0, 1], [0, 10, 1]] as const;
         const box = { width: 16, height: 16, margin: 0 };

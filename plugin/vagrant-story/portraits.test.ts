@@ -114,6 +114,13 @@ function namedUnits(read: (name: string) => Uint8Array | null): Map<string, Set<
     return out;
 }
 
+const TEXTURE_BYTES = 128 * 128;
+/** How much of two shapes' textures, the last thing in each file, is the same. */
+function sameTexture(read: (name: string) => Uint8Array | null, ...[a, b]: (string | undefined)[]): number {
+    const [x, y] = [a, b].map(shape => read(`OBJ/${shape}.SHP`)?.slice(-TEXTURE_BYTES));
+    return (x?.filter((v, i) => v === y?.[i]).length ?? 0) / TEXTURE_BYTES;
+}
+
 const rom = process.env.VS_ROM;
 describe.skipIf(!rom)('VS-11: the disc bears the pictures out', () => {
     const withDisc = (use: (disc: PsxDisc, read: (name: string) => Uint8Array | null) => void): void => {
@@ -148,11 +155,10 @@ describe.skipIf(!rom)('VS-11: the disc bears the pictures out', () => {
             expect([...(units.get('Joshua') ?? [])]).toEqual([shapeOf('joshua')]);
             expect([...(units.get('Guildenstern') ?? [])]).toContain(shapeOf('guildenstern'));
             expect(VS_FIGURES['tieger-neesa'].map(f => [f.shape])).toEqual([[...(units.get('Tieger') ?? [])], [...(units.get('Neesa') ?? [])]].flat().map(s => [s]));
+            expect([...(units.get('Ashley Riot') ?? [])]).toEqual([shapeOf('ashley')]);
             /* the bleeding Grissom you fight wears the drawn one's texture, but for the blood */
             expect([...(units.get('Grissom') ?? [])]).toEqual(['52']);
-            const [hurt, whole] = ['52', shapeOf('grissom')].map(s => read(`OBJ/${s}.SHP`)?.slice(-128 * 128));
-            const same = hurt?.filter((x, i) => x === whole?.[i]).length ?? 0;
-            expect(same / (128 * 128)).toBeGreaterThan(0.95);
+            expect(sameTexture(read, '52', shapeOf('grissom'))).toBeGreaterThan(0.95);
         });
     });
 
@@ -162,11 +168,13 @@ describe.skipIf(!rom)('VS-11: the disc bears the pictures out', () => {
             const loads = (room: string, shape: string): boolean => new RegExp(`\\x20.\\x10${String.fromCharCode(parseInt(shape, 16))}\\0{5}`, 's').test(scene(room));
             /* the game's letters: digits from 0, capitals from 0x0a, small from 0x24 */
             const word = (text: string): string => [...text].map(c => String.fromCharCode(c >= 'a' ? c.charCodeAt(0) - 97 + 0x24 : c.charCodeAt(0) - 65 + 0x0a)).join('');
-            /* Samantha (A9 is 0B's model with loose hair), Hardin with Callo, the Duke with Sydney */
+            /* Samantha (that A9 is 0B with loose hair was seen by eye), Hardin with Callo, the Duke with Sydney */
             expect(loads('101', 'A9') && scene('101').includes(word('Samantha'))).toBe(true);
             expect(loads('413', '9C') && loads('413', '9F') && scene('413').includes(word('Hardin'))).toBe(true);
             expect(loads('138', '70') && scene('138').includes(word('Sydney'))).toBe(true);
-            /* where Joshua is a unit, so are Callo and Hardin */
+            expect(sameTexture(read, '9C', '03')).toBeGreaterThan(0.95);
+            expect(sameTexture(read, '9F', '82')).toBeGreaterThan(0.95);
+            /* where Joshua is a unit, the drawn Callo and Hardin stand with him, unnamed */
             expect([0, 1, 2].map(i => read(`MAP/Z060U0${i}.ZUD`)?.[0])).toEqual([0x03, 0x82, 0x04]);
         });
     });

@@ -72,6 +72,8 @@ interface Bounds {
 
 const SAMPLES = 3;
 const NOTHING = -Infinity;
+/** Two faces nearer each other than this lie on each other: the first drawn stays, or rounding would speckle them. */
+const SAME_DEPTH = 0.01;
 
 interface Frame {
     readonly width: number;
@@ -100,7 +102,7 @@ function fitBounds(faces: readonly ModelFace[], { width, height, margin, shown =
     for (const { corners } of faces) {
         for (const { point } of corners) [y0, y1] = [Math.min(y0, point[1]), Math.max(y1, point[1])];
     }
-    y1 = y0 + (y1 - y0) * shown;
+    if (shown < 1) y1 = y0 + (y1 - y0) * shown;
     let [x0, x1] = [Infinity, -Infinity];
     for (const { corners } of faces) {
         for (const { point } of corners) if (point[1] <= y1) [x0, x1] = [Math.min(x0, point[0]), Math.max(x1, point[0])];
@@ -141,7 +143,7 @@ function drawFace({ corners, texel }: ModelFace, { colours, depths, w, h, fit }:
             /* nearer is smaller z */
             const depth = -(ka * a.point[2] + kb * b.point[2] + kc * c.point[2]);
             const at = y * w + x;
-            if (depth <= (depths[at] ?? NOTHING)) continue;
+            if (depth <= (depths[at] ?? NOTHING) + SAME_DEPTH) continue;
             const colour = texel(Math.floor(ka * a.u + kb * b.u + kc * c.u), Math.floor(ka * a.v + kb * b.v + kc * c.v));
             if (colour === 0) continue;
             colours[at] = colour;

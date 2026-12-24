@@ -3,7 +3,9 @@ import { HOME, placeIn, placePoint, turnXyz, type ModelCorner, type ModelFace, t
 /*
  * Vagrant Story's people, read from the player's disc: a shape file (OBJ/nn.SHP) of bones, points
  * tied to one bone each, faces and a 128x128 texture, and a movement file (OBJ/nn_*.SEQ) whose
- * movements each open with a turn for every bone.
+ * movements each open with a turn for every bone. The layout is the one public documentation of the
+ * game's files gives (morris/vstools, ser-pounce/rood-reverse), checked on the disc's shapes; no code
+ * of either was taken.
  */
 
 const SHAPE_MAGIC = 0x313048;
