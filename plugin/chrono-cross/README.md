@@ -27,10 +27,10 @@ map:
     rivalsOrPlayers: none
   pins:
     exits: true
-    collectiblesOrItems: false
+    collectiblesOrItems: true
     objectives: false
     pointsOfInterest: true
-    autoHideCollected: false
+    autoHideCollected: true
     customNotes: true
     wayfinding: false
 panels:
@@ -67,7 +67,7 @@ panels:
 
 - **Geometry & Layers**: Per-room North-up (`+Z` north, `+X` east) walkable triangle floorplans (`vector_surfaces`, `per_room` keyed by active room ID) with shaded conditional & script-switched multi-level bridge/elevator/walkway surfaces (`0x00600000` attribute masks plus Subfile 6 `attrIndex` `72..75` toggled by Field VM opcodes `0x75..0x78` `setWalkmeshAttrByte`, excluding permanent wall/pit slot `attrIndex == 0`) and outer walkable-perimeter walls, plus pan/zoom and 2D rotation.
 - **Shaded by height (HEIGHT-01 to HEIGHT-06):** the app shades the ground by its height relative to the player: theirs is always the same mid grey, higher ground is lighter, lower ground darker. The heights are the walkmesh's own, y up (the game's runs down); the grey stops changing 1,200 units away, ten times the climb of the stair in Fort Dragonia's first room. A walkway over other ground is outlined, and so is a floor a script switches, wherever the player is.
-- **Live Entities**: Controlled character 3D world position (`+0x3E/+0x42/+0x46`), 12-bit facing angle (`+0xFA`, mapped via `headingSign = 1`, `headingOffsetDeg = 90` matching `(dx, dz) = (+cos θ, -sin θ)`), active room ID, and visible room NPCs (`(flags38 & 0x4030) == 0`, excluding active party entities).
+- **Live Entities**: Controlled character 3D world position (`+0x3E/+0x42/+0x46`), 12-bit facing angle (`+0xFA`, mapped via `headingSign = 1`, `headingOffsetDeg = 90` matching `(dx, dz) = (+cos θ, -sin θ)`), active room ID, and visible room NPCs (`(flags38 & 0x4030) == 0`, excluding active party entities; none on the World Map, where what else stands is a ship). On the World Map's sea the party is hidden where it boarded, and the position is the boat's: the one entity the pad moves (`flags38 & 1`, CC-09).
 - **Pins**: Scripted zone-polled and entity-collision doorway warps (`0x5A` `SET_NEXT_ROOM` and `0xDC` `MAP_JUMP_DC`), World Map island & dungeon nodes (`Arni Village`, `Termina`, `Cape Howl`, `Fort Dragonia`, `Chronopolis`, etc.), treasure chest pins, ticked as the game opens the chest (CC-07); whoever or whatever else gives something, named by it alone and never ticked (CC-08); and custom player map notes.
 
 ## Vitals, Inventory, Missions & Reference
@@ -81,14 +81,16 @@ panels:
 
 - **Not tracked:** non-consumable combat Elements (`AquaBeam`, `Fireball`, Techs) equipped on character Element Grids are not listed individually in the Inventory grids.
 - **Not tracked:** sidequests and optional character recruitment branches do not have dedicated side-mission checklists; recruitment is reflected once a character joins the roster bitmask.
-- **Not tracked:** the key items, Consumable Elements, Smithing Materials, the recruited roster and Lynx's body, the story chapters and New Game+, everything read in battle (the party's HP there, the enemies, the encounter), the World Map, the shop and which disc is in: every address comes from a clean-room reading of the disassembly, and no run has shown these on screen yet. They're left out of the state, so the app shows them as not tracked, never as missing ([Untracked](#untracked)).
+- **Not tracked:** Smithing Materials, the recruited roster and Lynx's body, New Game+, everything read in battle (the party's HP there, the enemies, the encounter), the shop and which disc is in: every address comes from a clean-room reading of the disassembly, and no run has shown these on screen yet. They're left out of the state, so the app shows them as not tracked, never as missing ([Untracked](#untracked)).
 - **Not tracked:** one of Disc 1's 201 pinned chests never ticks (room 290): its script sets five bits, by the story. Four more, in room 254, aren't pinned: the game places them by variables, not by numbers on the disc.
 - **Not tracked:** 60 of Disc 1's 261 treasure pins don't open as the chests do: people, creatures and spots that give something. They're named by what they give without "Chest:", and never tick: no run has shown which of their scripts' flags means it's been given.
 - **Not shown:** unboxed field pickup sparkles (e.g., Komodo Scales or loose bone pickups that do not use the `0xBB` chest opener) are not pinned on room floorplans.
 - **Not shown:** battle enemies are reported as live combat counters and status-strip facts rather than 2D map dots, because battles run in separate 3D battle stages (`battle.prg`).
 - **Not shown:** the Consumable Elements and Smithing Materials have no pictures, only their short names: the Element grid's coloured tiles are drawn from a menu texture whose layout no source describes, and the smith's menu lists materials by name with no picture.
 - **Not shown:** in How to Play, Square (the Key Items window) and running with Circle held: only the US manual's Basic Controls page names them, read by eye, with no second source. The Ref manual covers the original PlayStation release only: none of the 2022 Radical Dreamers Edition's added options.
-- **Not shown:** the Ref manual's Story So Far, Characters and Bosses open by the save's chapter, which is untracked (the `story` group), so until a run lifts it each waits for the player's Reveal; the ending waits for New Game+, untracked too.
+- **Not shown:** the Ref manual's ending and last two bosses wait for New Game+, which is untracked, so they wait for the player's Reveal; and a New Game+ save, whose chapter starts over, opens the rest of the story chapter by chapter again.
+- **Can be wrong:** for a second or two going through a door, the Map can show the new room with the player still at the old room's place: the room's number changes before the new room has loaded.
+- **Can be wrong:** the number of a Consumable Element placed on the grid of someone recruited but not in the party: who has been recruited is still untracked, and no run had anyone on the bench.
 - **Can be wrong:** a pin's height, and so the directions' "Higher" or "Lower", where the disc gives the pin none and two floors lie one over the other: the one nearest height 0 is taken.
 - **Not supported:** Japanese (`SLPS-02364` / `SLPM-87395`) and demo (`SCUS-94640`) releases.
 
@@ -100,6 +102,17 @@ panels:
 - **Chest run (`2026-12-24`, `SLUS-01041.3d7086f2`, `dataTrackSha1` `91ce7726d264111c068a0bee89784f6ebd42ac54`)**: BizHawk 2.10 (`Nymashock`, `SCPH-5501`) from power-on, New Game, by `verify/chrono-cross-chests.steps` + `.pokes`, written first and followed blind (`238fd679b97a-bizhawk-2.10-bios-0555c6fa-poke-4ae7057c`). The pokes send three doors to other rooms and stand Serge beside a chest or a door; none writes the script variables. Each chest's bit was predicted from its script on the disc, and as it opened that bit was the only one to change in bytes 128 to 815, in the field's copy and the save's:
   - Room 58: the Bone (byte 404 mask 2, `007968` -> `008136`) and the Heal (404 mask 4, `008166` -> `008334`); out by the north door (`008634`) and back (`008934`), where the Bone's chest is still open and a press gives nothing (`009068`).
   - Room 54: the Bone (198 mask 8, `009498` -> `009666`). Room 298: the MagmaBurst (206 mask 1, `010200` -> `010304`). These two write their bit the other way (`0x15`), the second in its own script.
+- **World Map run (`2026-12-24`, the same build, emulator and disc)**: `verify/chrono-cross-world-map.steps` + `.pokes`, from power-on, New Game, written first and followed blind (`238fd679b97a-bizhawk-2.10-bios-0555c6fa-poke-611da4e7`). The pokes send doors to the World Map and stand the party by three places; the walking and sailing are the pad's.
+  - On foot in the Home World (room 252): Up, Right, Down and Left (`008088` -> `008136` -> `008184` -> `008232` -> `008280`) move the party up, right, down and left on the screen and `+z`, `+x`, `-z`, `-x` in the state, heading the same way. The game names Fossil Valley - North (`008430`), Fort Dragonia (`008580`), the Hydra Marshes (`008730`) and Arni Village (`008790`) where the state stands by that pin.
+  - At sea (room 250): the boat goes up, right, up, left and down (`009244` -> `009304` -> `009444` -> `009552` -> `009632` -> `009712`), and the game names Arni Village (`009304`) and Pyre Shore (`009632`) with the state 12 and 4 units from their pins. Until this run the pack read the hidden party's place there, which stands still.
+  - The Another World's rooms and the Sea of Eden's were not in it: they're read the same way.
+- **Items run (`2026-12-24`, the same build, emulator and disc)**: `verify/chrono-cross-items.steps` + `.pokes` (`238fd679b97a-bizhawk-2.10-bios-0555c6fa-poke-eccdc77e`). The pokes send doors to other rooms, stand Serge beside a chest or on a door, and lower his HP so a Tablet can be used; none writes an item, a count or an Element grid.
+  - Key items: the game's Key Items menu lists nothing (`007958`), the Medical Book once its chest is opened (`012228`, `012548`), then the Aroma Pouch above it (`013404`, `013724`), as the state does.
+  - Consumable Elements: the Medicine chest's 5 (`008814`), which the Element menu shows (`009688`); Serge's 5 Tablets on his grid (`009688`), taken off into the stock (`009840`), one used on Serge (`010486`: 5 to 4 on screen, HP 100 to 150), and put back (`011090`). The state's count, the stock and the three members' grids together, is 15 Tablets, 15, 14 and 14. Until this run the pack read the grids' closed slots as the filled ones, and would have left out whatever was on them.
+- **Story run (`2026-12-24`, the same build, emulator and disc)**: `verify/chrono-cross-story.steps` + `.pokes` (`238fd679b97a-bizhawk-2.10-bios-0555c6fa-poke-c854c7fa`). The pokes send doors to other rooms and stand Serge on a door or by Leena; none writes the chapter.
+  - The game's own scripts step it: 1 in the opening dream, 4 then 8 as Serge wakes at home (`016798`, `019918`), 16 once Leena has talked on Opassa Beach (`029360`). Each value is one the script of the room he is in sets, on the disc.
+  - A save made at 1, 8 and 16 each names its chapter on the save screen (`031960`, `032004`, `032048`): the first, second and third of the state's.
+  - Later chapters weren't reached. The save screen looks every one up by this value in the disc's own table, and every chapter's first value is one a script on the disc sets.
 - **No route run (`attract_only`, `2026-12-14`)**: `verify/chrono-cross-new-game-retroarch.json` is written but no run of it is recorded (the RetroArch folders are attract runs), and the Room 23 check on the PC left no snapshots; until a recorded route run, Disc 1 is `attract_only`.
 - **Unverified live (`unit_only`, Disc 2 `SLUS-01080.3d7086f2`)**: no run of Disc 2 is recorded, so its pinned sha1 is waiting on one; `SLUS_010.80` and its `.prg` overlays are byte-identical to Disc 1 (`map.test.ts`, `addresses.test.ts`), not yet booted with a Disc 2 save.
 
@@ -114,26 +127,25 @@ panels:
 | Map: the ground shaded by height, the player's included | attract | `2026-12-24`, the recorded walk in Fort Dragonia: the live height is the drawn floor's, down the stair too, once the opening's lift has landed. No recorded run stands on a bridge; the build of every room and the drawing are held by unit tests and were looked at in the app at phone and iPad size, on maps built from the disc | `height-live.test.ts`, `height-shading.test.ts`, `map.test.ts` |
 | Opened chests tick their pins (CC-07) | attract (boot recipe, poked) | `2026-12-24`: four chests in three rooms, one read again after leaving the room, each naming its item on screen as the predicted bit sets (Chest run, above); Disc 2's read from the disc only | `chests.test.ts` |
 | Map: all 36 location floorplans, doorway warps, World Map pins, chest pins & 101 icons (Disc 1 & Disc 2) | not checked | ROM extraction & MIPS instruction checks across `SLUS-01041` and `SLUS-01080` (`36/36` locations pass `AssetOutputSchema`; World Map coordinates confirm `+Z` North, `+X` East) | `map.test.ts`, `sszl.test.ts` |
+| The World Map: the player's place and facing, on foot and at sea (CC-09) | attract (boot recipe, poked) | `2026-12-24`: four ways walked and sailed, six names the game shows at their pins (World Map run, above) | `evidence-runs.test.ts`, `source.test.ts` |
+| Key items and Consumable Elements, with their number (CC-11) | attract (boot recipe, poked) | `2026-12-24`: none, one, then two key items as the game's menu lists them; Medicine and Tablets found, moved and used (Items run, above). Used in battle: not in the run | `evidence-runs.test.ts`, `source.test.ts` |
+| The story chapter (CC-10) | attract (boot recipe, poked) | `2026-12-24`: the first three chapters, each named by the game's save screen, both steps between them made by the game (Story run, above). The later chapters: the disc's table and scripts only | `evidence-runs.test.ts` |
 | Battle: `battle.prg` live combatant HP override (`0x800DB078`) & enemy counters | not checked | `battle.prg` MIPS decoder assertions (`0x800B722C..0x800B7238`) and synthetic RAM unit tests only (boot route stops before first encounter) | `addresses.test.ts`, `source.test.ts` |
-| Inventory & Missions: Key Items, Consumables, Materials, Lynx form, & 27 `SCENARIO` chapters | not checked | `SLUS_010.41` embedded string-table census, `"stbl"` chapter extraction, MIPS instruction checks, and unit tests (`SCENARIO = 1` observed in Room 22) | `source.test.ts`, `addresses.test.ts`, `map.test.ts` |
+| Inventory: Smithing Materials, the roster & Lynx form | not checked | `SLUS_010.41` embedded string-table census, MIPS instruction checks, and unit tests | `source.test.ts`, `addresses.test.ts`, `map.test.ts` |
 
 ### Untracked
 
-`plugin/chrono-cross/evidence.ts` lists these groups; `CC_TRACKED` turns one on once its evidence is recorded here, in the same change (`source.test.ts` checks this table lists every group still off). Until then the state leaves the group's fields out. Every address in this pack is a lead (clean-room disassembly; the public decomps were read only by the clean-room researcher, under the decomp search above), so a group needs a run: three snapshots whose screen shows the value, one of them a change (`.claude/rules/memory-offsets.md`). What stays tracked is what the runs above showed: the phase (the Party Menu as paused, dialogue and cutscene locks), the location, the leader's position and facing, the NPC dots, the three party slots with their HP and stats, Star Level, Summon Stars, Gold, play time and the chests' opened bits.
+`plugin/chrono-cross/evidence.ts` lists these groups; `CC_TRACKED` turns one on once its evidence is recorded here, in the same change (`source.test.ts` checks this table lists every group still off). Until then the state leaves the group's fields out. Every address in this pack is a lead (clean-room disassembly; the public decomps were read only by the clean-room researcher, under the decomp search above), so a group needs a run: three snapshots whose screen shows the value, one of them a change (`.claude/rules/memory-offsets.md`). What stays tracked is what the runs above showed: the phase (the Party Menu as paused, dialogue and cutscene locks), the location, the leader's position and facing, the NPC dots, the three party slots with their HP and stats, Star Level, Summon Stars, Gold, play time, the chests' opened bits, the World Map, the key items and Consumable Elements, and the story chapter.
 
 | Group | Fields left out | Why | What would lift it |
 |---|---|---|---|
-| `keyItems` | key items in the inventory | Never picked up or shown on a menu | The Key Items menu before and after a pickup (Arni's Komodo Scales quest) |
-| `elements` | Consumable Elements in the inventory, their counts | No Element screen in the runs | The Element menu before and after buying or using a Medicine |
 | `materials` | Smithing Materials in the inventory, their counts | Never on screen | The smith's material list before and after a drop |
 | `roster` | `recruitedCount`, the characters in the inventory, `lynxForm` | The recruited mask never changed on screen; Lynx's body never seen | The roster before and after a recruit (Kid, Poshul), and a save in Lynx's body |
-| `story` | `scenario` (so the chapter missions), `newGamePlus` | One value seen (1, Fort Dragonia), never a step | Three chapter steps, each against the save screen's chapter title |
+| `newGamePlus` | `newGamePlus` | No run of a New Game+ save | A save made after the ending, loaded beside one that isn't |
 | `battle` | `inBattle`, the party's HP in battle, `battleEnemies`, `enemyHp`, `battleGroupId` | No battle in the runs | A battle (Fort Dragonia's first encounter) across three snapshots, HP changing |
-| `worldMap` | `worldMap` | Never reached | Walking El Nido's World Map across three snapshots |
 | `shop` | `shopOpen` | Never opened | An Arni merchant's shop, opened and closed |
 | `disc2` | `disc`; on Disc 2, the room slots Disc 2 uses for its own places resolve to no place | No Disc 2 run | A Disc 2 save across three rooms, one of them in the Sea of Eden |
 
 **What a PC run would settle:**
 - **Battle HP override (`battle.prg`)**: walk forward in Fort Dragonia Room 22 into the first encounter, take a hit or attack, and verify Serge's HP and lead enemy HP update live during combat.
-- **Item inventory**: open a chest in Arni Village / Lizard Rock on the PC and confirm the item appears in Inventory.
-- **World Map (`world-map-home`) & Shop (`shopOpen`)**: step outside Arni Village onto the El Nido World Map to verify World Map pin alignment, and talk to an Arni merchant to confirm `shopOpen` pauses cleanly.
+- **Shop (`shopOpen`)**: talk to an Arni merchant to confirm `shopOpen` pauses cleanly.

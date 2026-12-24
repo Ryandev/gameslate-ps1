@@ -262,13 +262,21 @@ describe('CC-02: the story so far opens by the save’s chapter', () => {
         expect(named).toEqual(expect.arrayContaining(['Zelbess', 'Solt', 'Radius', 'Garai', 'Grobyc']));
     });
 
-    it('CC-02: as shipped (the chapter unread), every later part waits for the Reveal: "?" at level 2, nothing at level 1', () => {
-        /* when `story` ships, the Story So Far intro's "can’t read the chapter yet" changes with it */
-        expect(CC_TRACKED.has('story')).toBe(false);
+    it.each(OPENS)('CC-02: as shipped, %s opens at chapter %i, and until then waits: "?" at level 2, nothing at level 1', (stage, chapter) => {
+        const e = entry(CC_STORY_SECTION_ID, storyEntryId(stage));
+        const shipped = (scenario: number) => decodeSave(scenario, { groups: CC_TRACKED });
+        expect(views(e, shipped(startOf(chapter)))).toEqual(['shown', 'shown', 'shown']);
+        expect(views(e, shipped(startOf(chapter) - 1))).toEqual(['withheld', 'masked', 'shown']);
+    });
+
+    it('CC-02, CC-05: as shipped (New Game+ unread), what waits for New Game+ alone waits for the Reveal', () => {
+        /* when `newGamePlus` ships, the Story So Far intro's line about it changes with it */
+        expect(CC_TRACKED.has('newGamePlus')).toBe(false);
         const shipped = decodeSave(startOf(27), { newGamePlus: true, groups: CC_TRACKED });
-        expect(shipped.counters?.['scenario']).toBeUndefined();
         expect(shipped.flags['newGamePlus']).toBeUndefined();
-        for (const e of story.slice(1)) {
+        const waits = MANUAL.flatMap(sec => sec.entries).filter(e => views(e, shipped)[0] !== 'shown');
+        expect(waits.map(e => e.id)).toEqual([storyEntryId('ending'), 'boss_dragon-god', 'boss_time-devourer']);
+        for (const e of waits) {
             expect(reveal(e, shipped), e.id).toBe('unknown');
             expect(views(e, shipped), e.id).toEqual(['withheld', 'masked', 'shown']);
         }
@@ -359,11 +367,13 @@ describe('CC-03: characters: Serge, Kid and Lynx from the start, the rest once m
     it('CC-03: lists every person in the manual’s order: the four from the start, then as met', () =>
         expect(section('people').entries.map(e => e.id)).toEqual(['person_serge', 'person_kid', 'person_lynx', 'person_viper', ...MET.map(([id]) => id)]));
 
-    it.each(MET)('CC-03: %s shows from chapter %i, not one SCENARIO step before, and waits for the Reveal as shipped', (id, chapter) => {
+    it.each(MET)('CC-03: %s shows from chapter %i, not one SCENARIO step before, as shipped too', (id, chapter) => {
         const e = entry('people', id);
         expect(reveal(e, atChapter(chapter))).toBe('met');
         expect(reveal(e, beforeChapter(chapter))).toBe('unmet');
-        expect(views(e, decodeSave(startOf(27), { groups: CC_TRACKED }))).toEqual(['withheld', 'masked', 'shown']);
+        const shipped = (scenario: number) => views(e, decodeSave(scenario, { groups: CC_TRACKED }));
+        expect(shipped(startOf(chapter))).toEqual(['shown', 'shown', 'shown']);
+        expect(shipped(startOf(chapter) - 1)).toEqual(['withheld', 'masked', 'shown']);
     });
 
     /* each person's bare name, for the text-shown-before-them check below */
@@ -455,10 +465,9 @@ describe('CC-05: bosses wait for the chapter after their fight', () => {
         expect(reveal(e, beforeChapter(chapter))).toBe('unmet');
     });
 
-    it('CC-05: as shipped (the chapter unread), every boss waits for the Reveal: "?" at level 2, nothing at level 1', () => {
-        const shipped = decodeSave(startOf(27), { newGamePlus: true, groups: CC_TRACKED });
+    it('CC-05: as shipped, a save at the start names no boss: "?" at level 2, nothing at level 1', () => {
+        const shipped = decodeSave(0, { groups: CC_TRACKED });
         for (const e of section('bosses').entries) {
-            expect(reveal(e, shipped), e.id).toBe('unknown');
             expect(views(e, shipped), e.id).toEqual(['withheld', 'masked', 'shown']);
         }
     });

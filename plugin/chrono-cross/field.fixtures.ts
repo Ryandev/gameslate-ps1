@@ -40,7 +40,7 @@ export function seedActiveFieldConsole(buildId = CC_US_CD1_BUILD) {
     psx.write(ADDR.CHAR_STATS + STAT_REC.WEAPON_ID, 2, 33); /* Copper Swallow */
     psx.write(ADDR.CHAR_STATS + STAT_REC.ARMOR_ID, 2, 151); /* Bronze Mail */
     /* Equipped 4x Medicine (elem 97) on grid slot 0 */
-    psx.write(ADDR.CHAR_STATS + STAT_REC.ELEMENT_GRID, 2, 0x4000 | 97);
+    psx.write(ADDR.CHAR_STATS + STAT_REC.ELEMENT_GRID, 2, 97);
     psx.write(ADDR.GRID_CONSUMABLE_QTY, 1, 4);
 
     /* Kid stats */

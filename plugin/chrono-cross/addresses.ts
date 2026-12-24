@@ -137,12 +137,21 @@ export const FIELD_ENTITY = {
     FLAGS38: 0x38, // field.prg 0x800A48CC sw +0x38
     /** Visible 3D actor iff `(flags38 & 0x4030) === 0` (not 0x4000 model-less, 0x0010 off, 0x0020 hidden) */
     HIDDEN_OR_CONTROLLER_MASK: 0x4030,
+    /** Who the pad moves: Serge's party leader, or the boat on the World Map's sea */
+    PLAYER_MOVES_BIT: 0x1, // field.prg 0x800C51FC and 0x800CD864 ori 0x1
     POS_X_S16: 0x3e, // field.prg 0x800A7828 lh +0x3E
     POS_Y_S16: 0x42, // field.prg 0x800A7834 lh +0x42
     POS_Z_S16: 0x46, // field.prg 0x800A7840 lh +0x46
     FACING_U16: 0xfa, // field.prg 0x800A7F74 lhu +0xFA
     ACTOR_ID: 0xfe, // field.prg 0x800B0164 sh +0xFE
     NO_CONTROLLED: 0x00ff,
+} as const;
+
+/** An Element grid slot's word (u16), as the Element menu reads it */
+export const GRID_WORD = {
+    /** the slot isn't open yet */
+    CLOSED_BIT: 0x4000, // menutest.prg 0x801E0118 andi 0x4000
+    ELEMENT_ID_MASK: 0x3fff, // menutest.prg 0x801E012C andi 0x3fff
 } as const;
 
 export const BATTLE_COMBATANT = {

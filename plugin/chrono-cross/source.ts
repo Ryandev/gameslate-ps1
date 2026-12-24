@@ -6,6 +6,7 @@ import {
     CC_CHEST_FLAGS,
     CC_CHESTS_SET,
     FIELD_ENTITY,
+    GRID_WORD,
     INVENTORY_LIMITS,
     OVERLAY,
     SCRIPT_VARS_BYTES,
@@ -29,8 +30,6 @@ export const GAME_ID = 'chrono-cross';
 const ANGLE_UNITS = 4096;
 const ANGLE_MASK = 0x0fff;
 const INPUT_LOCK_BIT = 0x0002;
-const ELEM_ID_MASK = 0x01ff;
-const ELEM_ALLOCATED_BIT = 0x4000;
 
 export interface RawCharStat {
     readonly slot: number;
@@ -58,6 +57,7 @@ export interface RawFieldActor {
     readonly y: number;
     readonly z: number;
     readonly facing: number;
+    readonly playerMoves: boolean;
     readonly visibleActor: boolean;
 }
 
@@ -201,10 +201,11 @@ function resolveFieldActors(
 } {
     if (!raw.field) return { position: null, npcs: undefined };
     const { controlledEntity, partyEntityIdx, entities } = raw.field;
+    /* On the World Map's sea the party is hidden where it boarded, and the boat moves */
     const leaderIdx =
         controlledEntity !== FIELD_ENTITY.NO_CONTROLLED && controlledEntity < entities.length
             ? controlledEntity
-            : partyEntityIdx[0];
+            : (entities.find(ent => ent.playerMoves)?.index ?? partyEntityIdx[0]);
     const playerEnt = leaderIdx < entities.length ? entities[leaderIdx] : undefined;
     const position: GameState['position'] = playerEnt
         ? {
@@ -217,14 +218,15 @@ function resolveFieldActors(
         : null;
 
     const partyIndices = new Set<number>([
-        controlledEntity,
+        leaderIdx,
         partyEntityIdx[0],
         partyEntityIdx[1],
         partyEntityIdx[2],
     ]);
     const slot0Model = raw.chars[0]?.modelId ?? 0;
     const npcs: EnemyActor[] = entities
-        .filter(ent => ent.visibleActor && !partyIndices.has(ent.index))
+        /* what else stands on the World Map is a ship, never someone to talk to */
+        .filter(ent => ent.visibleActor && !partyIndices.has(ent.index) && !isWorldMapRoom(activeRoom))
         .map(ent => ({
             id: `npc-${ent.index}`,
             label:
@@ -491,7 +493,7 @@ export function ccState(
             ...(battleTracked ? { inBattle: mode.inBattle } : {}),
             ...(tracked.has('worldMap') ? { worldMap: isWorldMapRoom(activeRoom) } : {}),
             ...(tracked.has('roster') ? { lynxForm: slot0Model === LYNX_MODEL_ID } : {}),
-            ...(tracked.has('story') ? { newGamePlus: raw.newGamePlusMode === 2 } : {}),
+            ...(tracked.has('newGamePlus') ? { newGamePlus: raw.newGamePlusMode === 2 } : {}),
             dialogOpen: raw.dialogOpen,
             cutsceneLock,
             ...(tracked.has('shop')
@@ -514,8 +516,8 @@ function readGridConsumables(
     const counts: Record<number, number> = {};
     for (let cell = 0; cell < STAT_REC.GRID_SLOTS; cell++) {
         const word = statBytes.readUInt16LE(statBase + STAT_REC.ELEMENT_GRID + 2 * cell);
-        if ((word & ELEM_ALLOCATED_BIT) === 0) continue;
-        const elemId = word & ELEM_ID_MASK;
+        if ((word & GRID_WORD.CLOSED_BIT) !== 0) continue;
+        const elemId = word & GRID_WORD.ELEMENT_ID_MASK;
         if (elemId < 97 || elemId > 107) continue;
         const packed = nibbleBytes.readUInt8(nibbleBase + (cell >>> 1));
         const qty = (cell & 1) === 0 ? packed & 0x0f : (packed >>> 4) & 0x0f;
@@ -612,6 +614,7 @@ function readFieldEntities(
             y: entityBuf.readInt16LE(base + FIELD_ENTITY.POS_Y_S16),
             z: entityBuf.readInt16LE(base + FIELD_ENTITY.POS_Z_S16),
             facing: entityBuf.readUInt16LE(base + FIELD_ENTITY.FACING_U16),
+            playerMoves: (flags38 & FIELD_ENTITY.PLAYER_MOVES_BIT) !== 0,
             visibleActor: (flags38 & FIELD_ENTITY.HIDDEN_OR_CONTROLLER_MASK) === 0,
         };
     });

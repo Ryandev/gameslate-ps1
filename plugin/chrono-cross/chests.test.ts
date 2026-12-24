@@ -3,10 +3,9 @@ import path from 'node:path';
 import { isPinCollected, type GameState, type MapLandmark } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
 import { consolePsx } from '../fake-psx.js';
-import { openPsxDisc } from '../psx-iso.js';
 import { ADDR, CC_CHEST_FLAGS, CC_CHESTS_SET, OVERLAY, SCRIPT_VARS_BYTES, SUBMODE } from './addresses.js';
 import { CC_US_CD1_BUILD } from './assets.js';
-import { openCcDiscFs } from './disc-fs.js';
+import { withDisc } from './disc.fixtures.js';
 import { seedActiveFieldConsole } from './field.fixtures.js';
 import { buildCcLocationMap, type CcLootNameTables } from './map.js';
 import { ccSource } from './source.js';
@@ -188,32 +187,10 @@ describe('Chrono Cross chests', () => {
 
     const cd1 = process.env['CC_CD1_ROM'] ?? '';
     const cd2 = process.env['CC_CD2_ROM'] ?? '';
-    const withDisc = <T>(file: string, use: (room: (id: number) => RoomWalkmesh | null) => T): T => {
-        const fd = fs.openSync(file, 'r');
-        try {
-            const disc = openPsxDisc({
-                name: 'disc',
-                size: fs.fstatSync(fd).size,
-                read(offset: number, length: number) {
-                    const b = new Uint8Array(length);
-                    return b.subarray(0, fs.readSync(fd, b, 0, length, offset));
-                },
-            });
-            if (!disc) throw new Error('not a PlayStation disc');
-            const ccFs = openCcDiscFs(disc);
-            return use(id => {
-                const bytes = ccFs.readRoomBin(id);
-                return bytes ? parseRoomWalkmesh(id, bytes) : null;
-            });
-        } finally {
-            fs.closeSync(fd);
-        }
-    };
-
     it.each([['1', cd1], ['2', cd2]].filter(([, file]) => file))(
         'CC-07, CC-08: on disc %s, every chest but the one with several bits ticks, by a bit in the bytes read, no two of a room by the same',
         (_, file) => {
-            withDisc(file ?? '', room => {
+            withDisc(file ?? '', ({ room }) => {
                 const untold: string[] = [];
                 let [ticked, others] = [0, 0];
                 for (let id = 0; id < 540; id++) {
@@ -241,7 +218,7 @@ describe('Chrono Cross chests', () => {
        expectation is read from the disc and the snapshots. */
     const run = process.env['CC_CHEST_RUN'] ?? '';
     it.skipIf(!run || !cd1)('CC-07: as the game opens a chest, the pin beside the player ticks, and no other', () => {
-        withDisc(cd1, room => {
+        withDisc(cd1, ({ room }) => {
             const opened = new Set<string>();
             const rooms = new Set<number>();
             const here = new Map<number, string[]>();

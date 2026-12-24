@@ -15,6 +15,8 @@ import {
     ADDR,
     CC_CHESTS_SET,
     BATTLE_COMBATANT,
+    FIELD_ENTITY,
+    INVENTORY_LIMITS,
     OVERLAY,
     STAT_REC,
     SUBMODE,
@@ -98,7 +100,7 @@ describe('Chrono Cross pack & live RAM decoder', () => {
         expect(state?.npcs).toHaveLength(1);
         expect(state?.npcs?.[0]).toMatchObject({ x: 120, y: 70, z: 900, headingDeg: 180, roomId: 27 });
 
-        /* 4 equipped on Serge's grid + 3 in unallocated stock = 7 Medicine */
+        /* 4 on Serge's grid + 3 in unallocated stock = 7 Medicine */
         expect(state?.counters?.held_medicine).toBe(7);
         expect(state?.counters?.held_mat_copper).toBe(2);
         expect(state?.inventory).toEqual(
@@ -126,6 +128,57 @@ describe('Chrono Cross pack & live RAM decoder', () => {
             expect.arrayContaining([expect.stringMatching(/Disc 1|0 G/)]),
         );
 
+    });
+
+    it('CC-09: at sea, the player is the boat the pad moves, not the party hidden where it boarded', () => {
+        const psx = seedActiveFieldConsole();
+        const entity = (n: number) => 0x80100000 + n * FIELD_ENTITY.STRIDE;
+        psx.write(ADDR.LOADED_ROOM_ID, 2, 250);
+        psx.write(ADDR.TARGET_ROOM_ID, 2, 250);
+        psx.write(ADDR.FIELD_CONTROLLED_ENTITY, 2, FIELD_ENTITY.NO_CONTROLLED);
+        /* on foot the pad moves Serge, and the flag says so */
+        psx.writeU32(entity(1) + FIELD_ENTITY.FLAGS38, 0x42000d);
+        expect(allGroups(psx.memory)?.poll()?.position).toMatchObject({ x: -200, z: 1400, headingDeg: 90 });
+        /* aboard: Serge hidden, the boat (entity 3) moved */
+        psx.writeU32(entity(1) + FIELD_ENTITY.FLAGS38, 0x40002c);
+        psx.writeU32(entity(3) + FIELD_ENTITY.FLAGS38, 0x20010f);
+        const atSea = allGroups(psx.memory)?.poll();
+        expect(atSea?.position).toEqual({ x: 120, y: 70, z: 900, headingDeg: 180, roomId: 250 });
+        expect(atSea?.npcs).toEqual([]);
+        /* a scene where the pad moves no one: the party's leader */
+        psx.writeU32(entity(3) + FIELD_ENTITY.FLAGS38, 0x20010e);
+        const scene = allGroups(psx.memory)?.poll();
+        expect(scene?.position).toMatchObject({ x: -200, z: 1400 });
+        /* and the ships in sight are no residents, on any World Map */
+        for (const room of [250, 252, 253]) {
+            psx.write(ADDR.LOADED_ROOM_ID, 2, room);
+            psx.write(ADDR.TARGET_ROOM_ID, 2, room);
+            expect(allGroups(psx.memory)?.poll()?.npcs, `${room}`).toEqual([]);
+        }
+        /* the field's own word for who is controlled comes before the flag */
+        psx.writeU32(entity(3) + FIELD_ENTITY.FLAGS38, 0x20010f);
+        psx.write(ADDR.FIELD_CONTROLLED_ENTITY, 2, 1);
+        expect(allGroups(psx.memory)?.poll()?.position).toMatchObject({ x: -200, z: 1400 });
+    });
+
+    it('CC-11: counts the Consumable Elements on open grid slots, of members in the party only', () => {
+        const psx = seedActiveFieldConsole();
+        const slot = (char: number, cell: number, word: number, qty: number) => {
+            psx.write(ADDR.CHAR_STATS + char * STAT_REC.STRIDE + STAT_REC.ELEMENT_GRID + 2 * cell, 2, word);
+            const at = ADDR.GRID_CONSUMABLE_QTY + char * INVENTORY_LIMITS.GRID_NIBBLE_BYTES_PER_CHAR + (cell >> 1);
+            nibbles.set(at, (nibbles.get(at) ?? 0) | (qty << (4 * (cell & 1))));
+            psx.write(at, 1, nibbles.get(at) ?? 0);
+        };
+        const nibbles = new Map<number, number>();
+        slot(1, 0, 105, 5);
+        slot(1, 3, 105, 2);
+        /* a slot not open yet, an Element that isn't a consumable, and someone not recruited */
+        slot(1, 5, 0x4000 | 105, 5);
+        slot(1, 6, 0x1a, 5);
+        slot(2, 0, 105, 5);
+        const state = allGroups(psx.memory)?.poll();
+        expect(state?.counters?.held_tablet).toBe(7);
+        expect(state?.counters?.held_medicine).toBe(7);
     });
 
     it('handles room loading transitions, Lynx body-swap form, Disc 2 slot reuse, and live Battle HP', () => {
@@ -400,16 +453,16 @@ describe('Chrono Cross evidence groups (HONEST-02)', () => {
         };
     };
 
-    it('HONEST-02: ships only the chests on: every other lead is left out of the state, never false or 0', () => {
-        expect([...CC_TRACKED]).toEqual(['chests']);
+    it('HONEST-02: ships only the groups a run showed: every other lead is left out of the state, never false or 0', () => {
+        expect([...CC_TRACKED]).toEqual(['keyItems', 'elements', 'story', 'chests', 'worldMap']);
         const shipped = decodeWith(seededField(), CC_TRACKED);
         expect(shipped).not.toBeNull();
-        expect(shipped?.inventory).toBeUndefined();
-        expect(shipped?.inventoryUnread).toBeUndefined();
+        expect(shipped?.inventory).toEqual(['key_tele_porter', 'key_astral_amulet', 'cons_medicine']);
+        expect(shipped?.inventoryUnread).toEqual(expect.arrayContaining(['char_serge', 'mat_copper']));
         expect(Object.keys(shipped?.flagSets ?? {})).toEqual([CC_CHESTS_SET]);
-        for (const id of ['scenario', 'disc', 'recruitedCount', 'held_medicine'])
+        for (const id of ['disc', 'recruitedCount', 'held_mat_copper'])
             expect(shipped?.counters?.[id], id).toBeUndefined();
-        for (const flag of ['inBattle', 'worldMap', 'lynxForm', 'newGamePlus', 'shopOpen'])
+        for (const flag of ['inBattle', 'lynxForm', 'newGamePlus', 'shopOpen'])
             expect(shipped?.flags[flag], flag).toBeUndefined();
         /* what the runs showed stays */
         expect(shipped?.counters).toMatchObject({ hp: 180, maxHp: 210, gold: 1450, stars: 5 });
@@ -421,7 +474,8 @@ describe('Chrono Cross evidence groups (HONEST-02)', () => {
         ['roster', { counters: ['recruitedCount'], flags: ['lynxForm'], inventory: ['char_serge', 'char_kid'] }],
         ['elements', { counters: ['held_medicine'], inventory: ['cons_medicine'] }],
         ['materials', { counters: ['held_mat_copper'], inventory: ['mat_copper'] }],
-        ['story', { counters: ['scenario'], flags: ['newGamePlus'] }],
+        ['story', { counters: ['scenario'] }],
+        ['newGamePlus', { flags: ['newGamePlus'] }],
         ['battle', { flags: ['inBattle'] }],
         ['chests', { flagSets: [CC_CHESTS_SET] }],
         ['worldMap', { flags: ['worldMap'] }],

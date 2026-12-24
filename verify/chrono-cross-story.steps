@@ -1,0 +1,548 @@
+# Chrono Cross (US Disc 1, SLUS-01041.3d7086f2) on BizHawk 2.10 (Nymashock, SCPH-5501):
+# Blind power-on recipe (--steps-at 1 on a 40000-frame idle .bk2, disc hash 99E6AE41), with
+# chrono-cross-story.pokes: chrono-cross-new-game.steps up to the first room, then
+# three saves on the World Map, one per chapter, and the save screen's own chapter names beside the
+# story counter. Predicted from the rooms' scripts (opcode 0x6c sets SCENARIO): 1 on arriving, 4 as
+# the dream ends (room 26), 8 as Serge wakes (room 31), 16 as Leena's talk on the beach ends (room 37):
+# the game's chapters 1, 2 and 3. BizHawk starts with a formatted, empty memory card.
+wait 2450f
+Start           # skip the opening movie to the title screen
+wait 450f
+Start           # load the new game / continue choice (cursor on new game)
+wait 380f
+Cross           # select new game -> vibration setting screen
+wait 150f
+Cross           # confirm vibration -> load namemenu.prg (default name, cursor on the rename option)
+wait 450f
+Down            # highlight the confirm option
+wait 60f
+Cross           # keep the default name -> load the prologue (Room 22)
+wait 1000f
+Cross           # advance the intro dialogue boxes in Room 22
+wait 100f
+Cross
+wait 100f
+Cross
+wait 100f
+Cross
+wait 100f
+Cross
+wait 100f
+Cross
+wait 100f
+Cross
+wait 100f
+Cross
+wait 100f
+Cross
+wait 100f
+Cross
+wait 100f
+Cross
+wait 100f
+Cross
+wait 100f
+Cross
+wait 100f
+Cross
+wait 100f
+Cross
+wait 100f
+Cross
+wait 100f
+Cross
+wait 100f
+Cross
+wait 90f
+Cross
+wait 90f
+Cross
+wait 90f
+Cross
+wait 90f
+Cross
+wait 90f
+Cross
+wait 90f
+Cross
+wait 90f
+Cross
+wait 90f
+Cross
+wait 150f
+wait 450f
+Triangle        # 8089: party menu
+wait 120f
+Up              # 8213: 
+wait 20f
+Cross           # 8237: Save/Load
+wait 120f
+Cross           # 8361: Save
+wait 250f
+Cross           # 8615: card slot 1
+wait 250f
+Cross           # 8869: save there
+wait 400f
+Circle          # 9273: back
+wait 90f
+Circle          # 9367: back
+wait 90f
+Circle          # 9461: back
+wait 90f
+wait 60f
+Cross           # 9615: enter it
+wait 450f
+Cross           # 10069: 
+wait 70f
+Cross           # 10143: 
+wait 70f
+Cross           # 10217: 
+wait 70f
+Cross           # 10291: 
+wait 70f
+Cross           # 10365: 
+wait 70f
+Cross           # 10439: 
+wait 70f
+Cross           # 10513: 
+wait 70f
+Cross           # 10587: 
+wait 70f
+Cross           # 10661: 
+wait 70f
+Cross           # 10735: 
+wait 70f
+Cross           # 10809: 
+wait 70f
+Cross           # 10883: 
+wait 70f
+Cross           # 10957: 
+wait 70f
+Cross           # 11031: 
+wait 70f
+Cross           # 11105: 
+wait 70f
+Cross           # 11179: 
+wait 70f
+Cross           # 11253: 
+wait 70f
+Cross           # 11327: 
+wait 70f
+Cross           # 11401: 
+wait 70f
+Cross           # 11475: 
+wait 70f
+Cross           # 11549: 
+wait 70f
+Cross           # 11623: 
+wait 70f
+Cross           # 11697: 
+wait 70f
+Cross           # 11771: 
+wait 70f
+Cross           # 11845: 
+wait 70f
+Cross           # 11919: 
+wait 70f
+Cross           # 11993: 
+wait 70f
+Cross           # 12067: 
+wait 70f
+Cross           # 12141: 
+wait 70f
+Cross           # 12215: 
+wait 70f
+Cross           # 12289: 
+wait 70f
+Cross           # 12363: 
+wait 70f
+Cross           # 12437: 
+wait 70f
+Cross           # 12511: 
+wait 70f
+Cross           # 12585: 
+wait 70f
+Cross           # 12659: 
+wait 70f
+Cross           # 12733: 
+wait 70f
+Cross           # 12807: 
+wait 70f
+Cross           # 12881: 
+wait 70f
+Cross           # 12955: 
+wait 70f
+Cross           # 13029: 
+wait 70f
+Cross           # 13103: 
+wait 70f
+Cross           # 13177: 
+wait 70f
+Cross           # 13251: 
+wait 70f
+Cross           # 13325: 
+wait 70f
+Cross           # 13399: 
+wait 70f
+Cross           # 13473: 
+wait 70f
+Cross           # 13547: 
+wait 70f
+Cross           # 13621: 
+wait 70f
+Cross           # 13695: 
+wait 70f
+Cross           # 13769: 
+wait 70f
+Cross           # 13843: 
+wait 70f
+Cross           # 13917: 
+wait 70f
+Cross           # 13991: 
+wait 70f
+Cross           # 14065: 
+wait 70f
+Cross           # 14139: 
+wait 70f
+wait 10f
+Up              # 14223: walk into it
+Up
+Up
+Up
+Up
+wait 60f
+Cross           # 14303: 
+wait 100f
+Cross           # 14407: 
+wait 100f
+Cross           # 14511: 
+wait 100f
+Cross           # 14615: 
+wait 100f
+Cross           # 14719: 
+wait 100f
+Cross           # 14823: 
+wait 100f
+Cross           # 14927: 
+wait 100f
+Cross           # 15031: 
+wait 100f
+Cross           # 15135: 
+wait 100f
+Cross           # 15239: 
+wait 100f
+Cross           # 15343: 
+wait 100f
+Cross           # 15447: 
+wait 100f
+Cross           # 15551: 
+wait 100f
+Cross           # 15655: 
+wait 100f
+Cross           # 15759: 
+wait 100f
+Cross           # 15863: 
+wait 100f
+Cross           # 15967: 
+wait 100f
+Cross           # 16071: 
+wait 100f
+Cross           # 16175: 
+wait 100f
+Cross           # 16279: 
+wait 100f
+Cross           # 16383: 
+wait 100f
+Cross           # 16487: 
+wait 100f
+Cross           # 16591: 
+wait 100f
+Cross           # 16695: 
+wait 100f
+Cross           # 16799: 
+wait 100f
+Cross           # 16903: 
+wait 100f
+Cross           # 17007: 
+wait 100f
+Cross           # 17111: 
+wait 100f
+Cross           # 17215: 
+wait 100f
+Cross           # 17319: 
+wait 100f
+Cross           # 17423: 
+wait 100f
+Cross           # 17527: 
+wait 100f
+Cross           # 17631: 
+wait 100f
+Cross           # 17735: 
+wait 100f
+Cross           # 17839: 
+wait 100f
+Cross           # 17943: 
+wait 100f
+Cross           # 18047: 
+wait 100f
+Cross           # 18151: 
+wait 100f
+Cross           # 18255: 
+wait 100f
+Cross           # 18359: 
+wait 100f
+Cross           # 18463: 
+wait 100f
+Cross           # 18567: 
+wait 100f
+Cross           # 18671: 
+wait 100f
+Cross           # 18775: 
+wait 100f
+Cross           # 18879: 
+wait 100f
+Cross           # 18983: 
+wait 100f
+Cross           # 19087: 
+wait 100f
+Cross           # 19191: 
+wait 100f
+Cross           # 19295: 
+wait 100f
+Cross           # 19399: 
+wait 100f
+Cross           # 19503: 
+wait 100f
+Cross           # 19607: 
+wait 100f
+Cross           # 19711: 
+wait 100f
+Cross           # 19815: 
+wait 100f
+Cross           # 19919: 
+wait 100f
+Cross           # 20023: 
+wait 100f
+wait 10f
+Down            # 20137: walk out
+Down
+Down
+Down
+Down
+wait 450f
+Triangle        # 20607: party menu
+wait 120f
+Up              # 20731: 
+wait 20f
+Cross           # 20755: Save/Load
+wait 120f
+Cross           # 20879: Save
+wait 250f
+Cross           # 21133: card slot 1
+wait 250f
+Down            # 21387: an empty block
+wait 30f
+Cross           # 21421: save there
+wait 400f
+Circle          # 21825: back
+wait 90f
+Circle          # 21919: back
+wait 90f
+Circle          # 22013: back
+wait 90f
+wait 60f
+Cross           # 22167: enter it
+wait 450f
+wait 20f
+Cross           # 22641: 
+wait 80f
+Cross           # 22725: 
+wait 80f
+Cross           # 22809: 
+wait 80f
+Cross           # 22893: 
+wait 80f
+Cross           # 22977: 
+wait 80f
+Cross           # 23061: 
+wait 80f
+Cross           # 23145: 
+wait 80f
+Cross           # 23229: 
+wait 80f
+Cross           # 23313: 
+wait 80f
+Cross           # 23397: 
+wait 80f
+Cross           # 23481: 
+wait 80f
+Cross           # 23565: 
+wait 80f
+Cross           # 23649: 
+wait 80f
+Cross           # 23733: 
+wait 80f
+Cross           # 23817: 
+wait 80f
+Cross           # 23901: 
+wait 80f
+Cross           # 23985: 
+wait 80f
+Cross           # 24069: 
+wait 80f
+Cross           # 24153: 
+wait 80f
+Cross           # 24237: 
+wait 80f
+Cross           # 24321: 
+wait 80f
+Cross           # 24405: 
+wait 80f
+Cross           # 24489: 
+wait 80f
+Cross           # 24573: 
+wait 80f
+Cross           # 24657: 
+wait 80f
+Cross           # 24741: 
+wait 80f
+Cross           # 24825: 
+wait 80f
+Cross           # 24909: 
+wait 80f
+Cross           # 24993: 
+wait 80f
+Cross           # 25077: 
+wait 80f
+Cross           # 25161: 
+wait 80f
+Cross           # 25245: 
+wait 80f
+Cross           # 25329: 
+wait 80f
+Cross           # 25413: 
+wait 80f
+Cross           # 25497: 
+wait 80f
+Cross           # 25581: 
+wait 80f
+Cross           # 25665: 
+wait 80f
+Cross           # 25749: 
+wait 80f
+Cross           # 25833: 
+wait 80f
+Cross           # 25917: 
+wait 80f
+Cross           # 26001: 
+wait 80f
+Cross           # 26085: 
+wait 80f
+Cross           # 26169: 
+wait 80f
+Cross           # 26253: 
+wait 80f
+Cross           # 26337: 
+wait 80f
+Cross           # 26421: 
+wait 80f
+Cross           # 26505: 
+wait 80f
+Cross           # 26589: 
+wait 80f
+Cross           # 26673: 
+wait 80f
+Cross           # 26757: 
+wait 80f
+Cross           # 26841: 
+wait 80f
+Cross           # 26925: 
+wait 80f
+Cross           # 27009: 
+wait 80f
+Cross           # 27093: 
+wait 80f
+Cross           # 27177: 
+wait 80f
+Cross           # 27261: 
+wait 80f
+Cross           # 27345: 
+wait 80f
+Cross           # 27429: 
+wait 80f
+Cross           # 27513: 
+wait 80f
+Cross           # 27597: 
+wait 80f
+Cross           # 27681: 
+wait 80f
+Cross           # 27765: 
+wait 80f
+Cross           # 27849: 
+wait 80f
+Cross           # 27933: 
+wait 80f
+Cross           # 28017: 
+wait 80f
+Cross           # 28101: 
+wait 80f
+Cross           # 28185: 
+wait 80f
+Cross           # 28269: 
+wait 80f
+Cross           # 28353: 
+wait 80f
+Cross           # 28437: 
+wait 80f
+Cross           # 28521: 
+wait 80f
+Cross           # 28605: 
+wait 80f
+Cross           # 28689: 
+wait 80f
+Cross           # 28773: 
+wait 80f
+Cross           # 28857: 
+wait 80f
+Cross           # 28941: 
+wait 80f
+Cross           # 29025: 
+wait 80f
+Cross           # 29109: 
+wait 80f
+Cross           # 29193: 
+wait 80f
+Cross           # 29277: 
+wait 80f
+wait 200f
+wait 10f
+Up              # 29571: walk out
+Up
+Up
+Up
+Up
+wait 450f
+Triangle        # 30041: party menu
+wait 120f
+Up              # 30165: 
+wait 20f
+Cross           # 30189: Save/Load
+wait 120f
+Cross           # 30313: Save
+wait 250f
+Cross           # 30567: card slot 1
+wait 250f
+Down            # 30821: an empty block
+wait 30f
+Cross           # 30855: save there
+wait 400f
+Cross           # 31259: Save again, to read the blocks
+wait 250f
+Cross           # 31513: 
+wait 400f
+Down            # 31917: block 1
+wait 40f
+Right           # 31961: block 2
+wait 40f
+Right           # 32005: block 3
+wait 40f

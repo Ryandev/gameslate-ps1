@@ -8,6 +8,7 @@ import {
     ADDR,
     BATTLE_COMBATANT,
     FIELD_ENTITY,
+    GRID_WORD,
     INVENTORY_LIMITS,
     OVERLAY,
     STAT_REC,
@@ -169,6 +170,15 @@ describe('Chrono Cross RAM addresses & struct offsets vs decoded disc instructio
                 expect(opName(w), name).toBe(op);
                 expect((ADDR.CHAR_STATS + decodeItype(w).imm) >>> 0, name).toBe(expectedAddr);
             }
+
+            /* An entity's "the pad moves it" bit, and a grid slot's closed bit and Element id */
+            for (const [name, word, mask] of [
+                ['ori', fieldWord(0x800c51fc), FIELD_ENTITY.PLAYER_MOVES_BIT],
+                ['ori', fieldWord(0x800cd864), FIELD_ENTITY.PLAYER_MOVES_BIT],
+                ['andi', menuWord(0x801e0118), GRID_WORD.CLOSED_BIT],
+                ['andi', menuWord(0x801e012c), GRID_WORD.ELEMENT_ID_MASK],
+            ] as const)
+                expect([opName(word), decodeItype(word).imm]).toEqual([name, mask]);
 
             /* Inventory loop bounds in SLUS_010.41 */
             expect([itypeName(exeWord(0x80019b5c)), decodeItype(exeWord(0x80019b5c)).imm]).toEqual([

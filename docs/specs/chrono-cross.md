@@ -11,9 +11,10 @@ from the 2022 Radical Dreamers Edition's added options.
 - **CC-02** The Story So Far tells the opening dream from the start, and each later part from
   the first save-screen chapter that comes after everything it tells, or on a New Game+ save
   (whose chapter starts over). The last fights, whose chapter sources place differently, wait for
-  New Game+ alone. The chapter (`scenario`) and New Game+ are untracked (no run has shown them
-  step), so until a run lifts the `story` group each later part is drawn as the spoiler level says
-  (a "?" at level 2, nothing at level 1), and opens by itself once the group ships. No text shown
+  New Game+ alone. The chapter ships since a run showed the game step it (CC-10). New Game+ is
+  untracked (no run has shown one), so what waits for it alone is drawn as the spoiler level says
+  (a "?" at level 2, nothing at level 1) until a run lifts the `newGamePlus` group, as is each part
+  whose chapter the save hasn't reached. No text shown
   at a step of a playthrough tells a turn that step hasn't reached: the body swap waits a chapter
   past it. Twists fewer than three sources tell (Kid's origin, who Lynx was, who planned it all)
   are told nowhere.
@@ -35,3 +36,9 @@ from the 2022 Radical Dreamers Edition's added options.
   script sets, read off the player's disc. (2026-12-24, the lead's brief)
 - **CC-08** A pin says "Chest" only where the disc has a treasure chest. Whoever or whatever else gives something is named by
   what it gives. Neither it nor a chest the game keeps no single bit for ever ticks. (2026-12-24)
+- **CC-09** On the World Map the Map's arrow stands and faces where the player does, on foot and aboard the boat, and a ship
+  in sight is no resident. (2026-12-24, the lead's brief)
+- **CC-10** The chapter is the one the save screen names, from the moment the game's own script steps it; the status strip
+  shows its title. (2026-12-24)
+- **CC-11** The Inventory holds the key items the game's Key Items menu lists, and the Consumable Elements its Element menus
+  do, with their number: what's in the stock and what's on the grids of the members recruited, together. (2026-12-24)

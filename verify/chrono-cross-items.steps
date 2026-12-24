@@ -1,0 +1,201 @@
+# Chrono Cross (US Disc 1, SLUS-01041.3d7086f2) on BizHawk 2.10 (Nymashock, SCPH-5501):
+# Blind power-on recipe (--steps-at 1 on a 40000-frame idle .bk2, disc hash 99E6AE41), with
+# chrono-cross-items.pokes: chrono-cross-new-game.steps up to the first room, then
+# key items and Consumable Elements against the game's own menus. Predicted: Key Items lists nothing,
+# then the Medical Book (bit 50 of 0x800712d8 sets), then the Aroma Pouch too (bit 17);
+# Medicine reads 5 from its chest; the three members' grids hold 5 Tablets each at the start (15),
+# still 15 with Serge's taken off, 14 after one is used, and 14 put back.
+wait 2450f
+Start           # skip the opening movie to the title screen
+wait 450f
+Start           # load the new game / continue choice (cursor on new game)
+wait 380f
+Cross           # select new game -> vibration setting screen
+wait 150f
+Cross           # confirm vibration -> load namemenu.prg (default name, cursor on the rename option)
+wait 450f
+Down            # highlight the confirm option
+wait 60f
+Cross           # keep the default name -> load the prologue (Room 22)
+wait 1000f
+Cross           # advance the intro dialogue boxes in Room 22
+wait 100f
+Cross
+wait 100f
+Cross
+wait 100f
+Cross
+wait 100f
+Cross
+wait 100f
+Cross
+wait 100f
+Cross
+wait 100f
+Cross
+wait 100f
+Cross
+wait 100f
+Cross
+wait 100f
+Cross
+wait 100f
+Cross
+wait 100f
+Cross
+wait 100f
+Cross
+wait 100f
+Cross
+wait 100f
+Cross
+wait 100f
+Cross
+wait 100f
+Cross
+wait 90f
+Cross
+wait 90f
+Cross
+wait 90f
+Cross
+wait 90f
+Cross
+wait 90f
+Cross
+wait 90f
+Cross
+wait 90f
+Cross
+wait 90f
+Cross
+wait 150f
+Triangle        # 7639: party menu
+wait 120f
+Down            # 7763: 
+wait 20f
+Down            # 7787: 
+wait 20f
+Down            # 7811: 
+wait 20f
+Cross           # 7835: Key Items
+wait 120f
+Circle          # 7959: back
+wait 60f
+Circle          # 8023: back
+wait 90f
+wait 450f
+wait 30f
+Cross           # 8597: open it
+wait 120f
+Cross           # 8721: close the message
+wait 90f
+wait 450f
+Triangle        # 9265: party menu
+wait 120f
+Down            # 9389: 
+wait 20f
+Cross           # 9413: Elements
+wait 120f
+Down            # 9537: Allocate
+wait 20f
+Cross           # 9561: 
+wait 60f
+Cross           # 9625: Serge
+wait 60f
+Down            # 9689: Remove
+wait 20f
+Cross           # 9713: 
+wait 60f
+Cross           # 9777: take Serge's Tablets off
+wait 60f
+Circle          # 9841: back
+wait 60f
+Circle          # 9905: back
+wait 60f
+Circle          # 9969: back
+wait 60f
+Cross           # 10033: Elements
+wait 120f
+Up              # 10157: Use
+wait 20f
+Cross           # 10181: 
+wait 90f
+Down            # 10275: Tablet
+wait 20f
+Cross           # 10299: 
+wait 60f
+Cross           # 10363: on Serge
+wait 120f
+Circle          # 10487: back
+wait 60f
+Circle          # 10551: back
+wait 60f
+Cross           # 10615: Elements
+wait 120f
+Down            # 10739: Allocate
+wait 20f
+Cross           # 10763: 
+wait 60f
+Cross           # 10827: Serge
+wait 60f
+Down            # 10891: 
+wait 20f
+Down            # 10915: 
+wait 20f
+Down            # 10939: 
+wait 20f
+Cross           # 10963: Tablet
+wait 60f
+Cross           # 11027: put them back
+wait 60f
+Circle          # 11091: back
+wait 90f
+Circle          # 11185: back
+wait 90f
+Circle          # 11279: back
+wait 90f
+Circle          # 11373: back
+wait 90f
+wait 60f
+Cross           # 11527: enter it
+wait 450f
+wait 30f
+Cross           # 12011: open it
+wait 120f
+Cross           # 12135: close the message
+wait 90f
+Triangle        # 12229: party menu
+wait 120f
+Down            # 12353: 
+wait 20f
+Down            # 12377: 
+wait 20f
+Down            # 12401: 
+wait 20f
+Cross           # 12425: Key Items
+wait 120f
+Circle          # 12549: back
+wait 60f
+Circle          # 12613: back
+wait 90f
+wait 450f
+wait 30f
+Cross           # 13187: open it
+wait 120f
+Cross           # 13311: close the message
+wait 90f
+Triangle        # 13405: party menu
+wait 120f
+Down            # 13529: 
+wait 20f
+Down            # 13553: 
+wait 20f
+Down            # 13577: 
+wait 20f
+Cross           # 13601: Key Items
+wait 120f
+Circle          # 13725: back
+wait 60f
+Circle          # 13789: back
+wait 90f

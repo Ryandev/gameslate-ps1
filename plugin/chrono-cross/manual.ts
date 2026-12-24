@@ -22,10 +22,10 @@ import { CC_MISSIONS } from './missions.js';
  * values, and map.test.ts checks them against the player's disc). The numbers below are those
  * chapters, counted from 1 as the Missions tab does. Each part opens at the first chapter that
  * comes after everything it tells, or on a New Game+ save, whose player has seen the whole story
- * (its SCENARIO starts over, so without it every part would close again). No run has shown
- * SCENARIO step or New Game+ set yet (evidence.ts, the `story` group), so the state leaves both
- * out: they read unknown, and every part past the opening waits for the player's Reveal until a
- * run lifts the group.
+ * (its SCENARIO starts over, so without it every part would close again). No run has shown New
+ * Game+ set yet (evidence.ts, the `newGamePlus` group), so the state leaves it out: it reads
+ * unknown, and until a run lifts the group a New Game+ save opens each part by its chapter alone,
+ * and what waits for New Game+ alone waits for the player's Reveal.
  *
  * People are gated on the chapter they're first met in, not on the roster: most are met long
  * before (or without) joining, and the roster is unproven too.
@@ -239,7 +239,7 @@ export function manualSections(): ReferenceSection[] {
         {
             id: CC_STORY_SECTION_ID,
             title: 'The Story So Far',
-            intro: 'The opening is told from the start; each later part once your save has reached its chapter. GameSlate can’t read the chapter yet, so until it can, each waits for your Reveal.',
+            intro: 'The opening is told from the start; each later part once your save has reached its chapter. GameSlate can’t tell a New Game+ save yet, so there each part waits for its chapter again, or for your Reveal.',
             entries: story,
         },
         {

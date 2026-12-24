@@ -1,0 +1,208 @@
+# Chrono Cross (US Disc 1, SLUS-01041.3d7086f2) on BizHawk 2.10 (Nymashock, SCPH-5501):
+# Blind power-on recipe (--steps-at 1 on a 40000-frame idle .bk2, disc hash 99E6AE41), with
+# chrono-cross-world-map.pokes: chrono-cross-new-game.steps up to the first room, then
+# the World Map. The party walks the Home World's island one way at a time (Up is +z, Right +x), stands
+# by three places whose names the game shows, then takes the sea, where the party hides and the pad
+# moves the boat past two more. Predicted: the Map's arrow goes where the screen's Serge or boat goes,
+# faces the way pressed, and stands at the pin the game names.
+wait 2450f
+Start           # skip the opening movie to the title screen
+wait 450f
+Start           # load the new game / continue choice (cursor on new game)
+wait 380f
+Cross           # select new game -> vibration setting screen
+wait 150f
+Cross           # confirm vibration -> load namemenu.prg (default name, cursor on the rename option)
+wait 450f
+Down            # highlight the confirm option
+wait 60f
+Cross           # keep the default name -> load the prologue (Room 22)
+wait 1000f
+Cross           # advance the intro dialogue boxes in Room 22
+wait 100f
+Cross
+wait 100f
+Cross
+wait 100f
+Cross
+wait 100f
+Cross
+wait 100f
+Cross
+wait 100f
+Cross
+wait 100f
+Cross
+wait 100f
+Cross
+wait 100f
+Cross
+wait 100f
+Cross
+wait 100f
+Cross
+wait 100f
+Cross
+wait 100f
+Cross
+wait 100f
+Cross
+wait 100f
+Cross
+wait 100f
+Cross
+wait 100f
+Cross
+wait 90f
+Cross
+wait 90f
+Cross
+wait 90f
+Cross
+wait 90f
+Cross
+wait 90f
+Cross
+wait 90f
+Cross
+wait 90f
+Cross
+wait 90f
+Cross
+wait 150f
+wait 450f
+Up              # 8089: walk
+Up
+Up
+Up
+Up
+Up
+Up
+wait 20f
+Right           # 8137: walk
+Right
+Right
+Right
+Right
+Right
+Right
+wait 20f
+Down            # 8185: walk
+Down
+Down
+Down
+Down
+Down
+Down
+wait 20f
+Left            # 8233: walk
+Left
+Left
+Left
+Left
+Left
+Left
+wait 20f
+wait 150f
+wait 150f
+wait 150f
+wait 60f
+Cross           # 8791: enter it
+wait 450f
+Up              # 9245: sail
+Up
+Up
+Up
+Up
+Up
+Up
+Up
+Up
+Up
+wait 20f
+Right           # 9305: sail
+Right
+Right
+Right
+Right
+Right
+Right
+Right
+Right
+Right
+Right
+Right
+Right
+Right
+Right
+Right
+Right
+Right
+Right
+Right
+Right
+Right
+Right
+Right
+Right
+Right
+Right
+Right
+Right
+Right
+wait 20f
+Up              # 9445: sail
+Up
+Up
+Up
+Up
+Up
+Up
+Up
+Up
+Up
+Up
+Up
+Up
+Up
+Up
+Up
+Up
+Up
+Up
+Up
+Up
+Up
+wait 20f
+Left            # 9553: sail
+Left
+Left
+Left
+Left
+Left
+Left
+Left
+Left
+Left
+Left
+Left
+Left
+Left
+Left
+wait 20f
+Down            # 9633: sail
+Down
+Down
+Down
+Down
+Down
+Down
+Down
+Down
+Down
+Down
+Down
+Down
+Down
+Down
+wait 20f

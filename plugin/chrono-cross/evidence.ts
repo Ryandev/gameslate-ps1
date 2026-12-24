@@ -9,21 +9,23 @@
  */
 
 export const CC_EVIDENCE_GROUPS = [
-    /* Key items (the 64-bit mask): never picked up or shown on a menu */
+    /* Key items (the 64-bit mask): two picked up and listed by the Key Items menu on 2026-12-24 */
     'keyItems',
-    /* Consumable Elements (stock and the grids' stacks): no Element screen in the runs */
+    /* Consumable Elements (stock and the grids' stacks): found, moved and used on 2026-12-24 */
     'elements',
     /* Smithing materials: never on screen */
     'materials',
     /* The recruited mask and Lynx's body (the roster, its count): never changed on screen */
     'roster',
-    /* SCENARIO's chapters and New Game+: one value seen (1, Fort Dragonia), never a step */
+    /* SCENARIO's chapters: stepped by the game to the save screen's chapters 1, 2 and 3 on 2026-12-24 */
     'story',
+    /* New Game+: no run of one, and none can be started without a finished save */
+    'newGamePlus',
     /* The battle overlay's combatants (party HP in battle, enemies, encounter group): no battle in the runs */
     'battle',
     /* The script variables a chest's opened bit sits in: four chests opened on 2026-12-24 */
     'chests',
-    /* The World Map's rooms: never reached */
+    /* The World Map's rooms, on foot and by boat: walked and sailed on 2026-12-24 */
     'worldMap',
     /* The shop's menu overlay: never opened */
     'shop',
@@ -33,7 +35,13 @@ export const CC_EVIDENCE_GROUPS = [
 
 export type CcEvidenceGroup = (typeof CC_EVIDENCE_GROUPS)[number];
 
-export const CC_TRACKED: ReadonlySet<CcEvidenceGroup> = new Set<CcEvidenceGroup>(['chests']);
+export const CC_TRACKED: ReadonlySet<CcEvidenceGroup> = new Set<CcEvidenceGroup>([
+    'keyItems',
+    'elements',
+    'story',
+    'chests',
+    'worldMap',
+]);
 
 /** Every group on: for decoder tests, and for the evidence runs that will lift them. */
 export const CC_ALL_GROUPS: ReadonlySet<CcEvidenceGroup> = new Set(CC_EVIDENCE_GROUPS);

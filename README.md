@@ -26,7 +26,7 @@ from their own PlayStation disc dumps and never committed.
 
 | Game | Builds | Map & Layers | Camera | Live on Map | Pins & Wayfind | Inventory & Missions | Ref & AI |
 |---|---|---|---|---|---|---|---|
-| [Chrono Cross](plugin/chrono-cross/README.md) | `SLUS-01041.3d7086f2` (attract), `SLUS-01080.3d7086f2` (unit) | 2D surfaces · per-room | pan/zoom, 2D rotate | player (heading+room), NPCs (dots) | exits, POIs, notes | items (partial)+gear+game icons; missions (main) | ref (6), chips |
+| [Chrono Cross](plugin/chrono-cross/README.md) | `SLUS-01041.3d7086f2` (attract), `SLUS-01080.3d7086f2` (unit) | 2D surfaces · per-room | pan/zoom, 2D rotate | player (heading+room), NPCs (dots) | exits, items, POIs, auto-hide, notes | items (partial)+gear+game icons; missions (main) | ref (6), chips |
 | [Vagrant Story](plugin/vagrant-story/README.md) | `SLUS-01040.130240e8` (TAS) | 2D surfaces · per-room | pan/zoom, 2D rotate | player (heading+room), enemies (dots), NPCs (dots) | exits, items, auto-hide, notes | items (full)+gear+game icons; missions (main+collectibles) | ref (6), chips |
 | [Legend of Mana](plugin/legend-of-mana/README.md) | `SLUS-01013.f8c50409` (attract) | 2D surfaces · per-room | pan/zoom, 2D rotate | player (heading+room), NPCs (dots) | exits, items, POIs, notes | items (partial)+gear+game icons; missions (main) | ref (8), chips |
 | [Castlevania: Symphony of the Night](plugin/castlevania-sotn/README.md) | `SLUS-00067.f9c90ea5` (TAS) | 2D surfaces · per-mode | pan/zoom, 2D rotate | player (heading+room), enemies (tokens), NPCs (dots) | exits, items, POIs, auto-hide, wayfind, notes | items (full)+gear+game icons; missions (main+side+collectibles) | ref (11), chips, hints, wayfind UI |
