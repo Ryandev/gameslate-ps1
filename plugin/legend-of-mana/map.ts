@@ -8,7 +8,7 @@ import {
 } from '@gameslate/sdk';
 import { PADDING, VIEW_WIDTH, type Vec3 } from '../topdown.js';
 import { lomLocationName } from './places.js';
-import { LOM_WORLD_MAP_TARGET, type LomRoomFloorplan } from './skmap.js';
+import { LOM_WORLD_MAP_TARGET, type LomDiscIndex, type LomRoomFloorplan } from './skmap.js';
 
 /*
  * Top-down 2D walkmesh floorplans for Legend of Mana (`SLUS-01013`):
@@ -196,7 +196,7 @@ function padNorthUpLandmarks(
 function landmarksForLomRoom(
     landId: string,
     room: LomRoomFloorplan,
-    roomBySceneId: ReadonlyMap<number, LomRoomFloorplan>,
+    findRoom: LomDiscIndex['findRoom'],
 ): MapLandmark[] {
     const pins: MapLandmark[] = [];
     room.exits.forEach((exit, idx) => {
@@ -204,7 +204,7 @@ function landmarksForLomRoom(
         if (exit.targetSceneId === LOM_WORLD_MAP_TARGET) {
             label = "To Fa'Diel World Map";
         } else {
-            const destRoom = roomBySceneId.get(exit.targetSceneId);
+            const destRoom = findRoom(exit.targetSceneId);
             if (destRoom) {
                 label =
                     destRoom.landLocationId !== landId
@@ -236,7 +236,7 @@ function landmarksForLomRoom(
 export function buildLomLandMap(
     opts: { id: string; name: string },
     rooms: readonly LomRoomFloorplan[],
-    roomBySceneId: ReadonlyMap<number, LomRoomFloorplan>,
+    findRoom: LomDiscIndex['findRoom'],
 ): { drawings: Array<{ id: string; drawing: FloorplanDrawingOutput }>; location: LomLocationMeta } {
     if (rooms.length === 0) {
         throw new Error(`${opts.id}: no field scenes found on Legend of Mana disc`);
@@ -262,7 +262,7 @@ export function buildLomLandMap(
                 headingSign: LOM_HEADING_SIGN,
                 landmarks: padNorthUpLandmarks(
                     fit,
-                    landmarksForLomRoom(opts.id, room, roomBySceneId),
+                    landmarksForLomRoom(opts.id, room, findRoom),
                     `s${room.sceneId}`,
                 ),
             },

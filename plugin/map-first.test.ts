@@ -4,6 +4,8 @@ import { describe, expect, it, vi } from 'vitest';
 import assets from './assets.js';
 import { SOTN_US_BUILD } from './castlevania-sotn/addresses.js';
 import { SOTN_ZONES } from './castlevania-sotn/places.js';
+import { LOM_US_BUILD } from './legend-of-mana/addresses.js';
+import { LOM_LANDS } from './legend-of-mana/places.js';
 import { VS_US_BUILD } from './vagrant-story/addresses.js';
 import { VS_AREAS } from './vagrant-story/places.js';
 
@@ -30,6 +32,16 @@ describe("a build makes the player's own map first (the core's MAP-51)", () => {
         const parts = listed('vagrant-story', VS_US_BUILD);
         expect(mapsBeforeOthers(parts)).toEqual({ first: VS_AREAS.length, maps: VS_AREAS.length });
         for (const { id } of VS_AREAS) {
+            expect(parts.filter(p => p.locations?.includes(id)).map(p => p.id)).toEqual([id]);
+            expect(currentLocationFirst(parts, id)[0]?.id).toBe(id);
+        }
+    });
+
+    it('LOM-05: Legend of Mana: the place, the other lands and the world map, then the rest', () => {
+        const parts = listed('legend-of-mana', LOM_US_BUILD);
+        const places = ['world-map', ...LOM_LANDS.map(l => l.id)];
+        expect(mapsBeforeOthers(parts)).toEqual({ first: places.length, maps: places.length });
+        for (const id of places) {
             expect(parts.filter(p => p.locations?.includes(id)).map(p => p.id)).toEqual([id]);
             expect(currentLocationFirst(parts, id)[0]?.id).toBe(id);
         }

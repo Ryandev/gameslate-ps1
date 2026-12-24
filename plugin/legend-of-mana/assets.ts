@@ -54,11 +54,21 @@ export function lomExtractor(): AssetExtractor {
             const matching = nonCore.find(f => openPsxDisc(f)?.buildId === LOM_US_BUILD);
             if (matching) {
                 return {
+                    /* LOM-05: the maps, each naming its place so the player's own is built first
+                     * (MAP-51), then the icons and titles they do without until then */
                     assets: [
+                        {
+                            id: WORLD_MAP_ASSET_ID,
+                            label: "Fa'Diel 6x6 Land Make World Map",
+                            locations: [WORLD_MAP_ASSET_ID],
+                        },
+                        ...LOM_LANDS.map(land => ({
+                            id: land.id,
+                            label: `${land.name} map`,
+                            locations: [land.id],
+                        })),
                         { id: ICONS_ASSET_ID, label: 'Artifact, Mana Spirit, and HUD icons' },
                         { id: EVENTS_ASSET_ID, label: 'Event quest titles' },
-                        { id: WORLD_MAP_ASSET_ID, label: "Fa'Diel 6x6 Land Make World Map" },
-                        ...LOM_LANDS.map(land => ({ id: land.id, label: `${land.name} map` })),
                     ],
                     notes: [],
                 };
@@ -108,11 +118,10 @@ export function lomExtractor(): AssetExtractor {
 
             const land = LOM_LANDS.find(l => l.id === id);
             if (!land) throw new Error(`unknown Legend of Mana location "${id}"`);
-            const rooms = parsed.index.roomsByLocation.get(land.id) ?? [];
             const { drawings, location } = buildLomLandMap(
                 { id: land.id, name: land.name },
-                rooms,
-                parsed.index.roomBySceneId,
+                parsed.index.landRooms(land.id),
+                parsed.index.findRoom,
             );
             return [
                 ...drawings.map(

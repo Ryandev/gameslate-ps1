@@ -1,15 +1,23 @@
 /*! Derived from celophi/lom-decomp (MIT, Copyright (c) 2026 Christopher Harris) */
 import { describe, expect, it } from 'vitest';
 import type { PsxDisc } from '../psx-iso.js';
-import { CD_RES_FIELD_MAP_BASE, type LomCdIndex } from './decompress.js';
+import { CD_RES_FIELD_MAP_BASE, CD_RES_FIELD_SCENE_BASE, type LomCdIndex } from './decompress.js';
 import { LOM_EVENTS } from './items.js';
+import { LOM_LANDS } from './places.js';
 import {
     extractLomEventLabels,
+    indexLomDiscScenes,
     LOM_WORLD_MAP_TARGET,
     parseLomSceneFloorplan,
 } from './skmap.js';
 
 const SKMAP_BASE = 0x80180000;
+
+const landPrefix = (id: string): string => {
+    const land = LOM_LANDS.find(l => l.id === id);
+    if (!land) throw new Error(`no land ${id}`);
+    return land.scenePrefix;
+};
 
 function buildSyntheticSkmap(): Uint8Array {
     /*
@@ -191,6 +199,62 @@ describe('Legend of Mana SKmapDat & .IMG room parser (disc-free)', () => {
             { position: [200, 0, 300], targetSceneId: LOM_WORLD_MAP_TARGET },
             { position: [310, 0, 90], targetSceneId: 36 },
         ]);
+    });
+
+    it("LOM-05: reads a land's own scenes and those its doorways ask for, each once, and no other", () => {
+        const skmap = buildSyntheticSkmap();
+        /* a made-up disc: 18 is Home's, 40 too but cut short; 36 and 37 are Domina's */
+        const scenes = [
+            { id: 18, code: 'MHM_RM00', lba: 200, img: buildSyntheticSceneImg(7) },
+            { id: 36, code: `${landPrefix('domina')}_ALL0`, lba: 201, img: buildSyntheticSceneImg(7) },
+            { id: 37, code: `${landPrefix('domina')}_BZR0`, lba: 202, img: buildSyntheticSceneImg(7) },
+            { id: 40, code: 'MHM_RM01', lba: 203, img: new Uint8Array(8) },
+        ];
+        const MAP_LBA = 300;
+        const SKCD_LBA = 10;
+        const skcd = new Uint8Array((Math.max(CD_RES_FIELD_MAP_BASE + 7, CD_RES_FIELD_SCENE_BASE + 40) + 1) * 8);
+        const place = (resource: number, lba: number, size: number): void => {
+            const bcd = (n: number): number => (Math.floor(n / 10) << 4) | (n % 10);
+            const at = lba + 150;
+            skcd.set([bcd(Math.floor(at / 4500)), bcd(Math.floor(at / 75) % 60), bcd(at % 75), 2], resource * 8);
+            new DataView(skcd.buffer).setInt32(resource * 8 + 4, size, true);
+        };
+        for (const s of scenes) place(CD_RES_FIELD_SCENE_BASE + s.id, s.lba, s.img.length);
+        place(CD_RES_FIELD_MAP_BASE + 7, MAP_LBA, skmap.length);
+        const files = new Map<number, Uint8Array>([[SKCD_LBA, skcd], [MAP_LBA, skmap]]);
+        for (const s of scenes) files.set(s.lba, s.img);
+        const read: number[] = [];
+        const disc: PsxDisc = {
+            serial: 'SLUS-01013',
+            buildId: 'SLUS-01013.00000000',
+            volumeId: 'LOM',
+            bootPath: 'SLUS_010.13',
+            sectorCount: 400,
+            exe: { loadAddress: 0x80010000, pc0: 0x80010000, textSize: 0, crc32: 0, bytes: new Uint8Array(0) },
+            findFile: p =>
+                p === 'SKCDPOSE.DAT' ? { name: p, lba: SKCD_LBA, size: skcd.length, isDirectory: false } : null,
+            listDir: p =>
+                p === 'ANA'
+                    ? [{ name: 'X', lba: 20, size: 2048, isDirectory: true }]
+                    : scenes.map(s => ({ name: `${s.code}.IMG`, lba: s.lba, size: s.img.length, isDirectory: false })),
+            readSector: () => new Uint8Array(2048),
+            readRange: lba => {
+                read.push(lba);
+                const bytes = files.get(lba);
+                if (!bytes) throw new Error(`nothing at sector ${lba}`);
+                return bytes;
+            },
+        };
+        const index = indexLomDiscScenes(disc);
+        expect(read).toEqual([SKCD_LBA]);
+        /* the scene cut short draws no room, and isn't read again for it */
+        expect(index.landRooms('home').map(r => r.sceneId)).toEqual([18]);
+        expect(index.findRoom(40)).toBeUndefined();
+        expect(index.findRoom(36)?.landLocationId).toBe('domina');
+        expect(index.findRoom(99)).toBeUndefined();
+        expect(read).toEqual([SKCD_LBA, 200, MAP_LBA, 203, 201]);
+        expect(index.landRooms('domina').map(r => r.sceneId)).toEqual([36, 37]);
+        expect(read).toEqual([SKCD_LBA, 200, MAP_LBA, 203, 201, 202]);
     });
 
     it('extracts Event mission labels from a synthetic BIN/MENU.BIN table and throws when truncated', () => {

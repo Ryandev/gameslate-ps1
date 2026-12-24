@@ -19,3 +19,7 @@ Sonic Unleashed's: Ref read like the manuals that used to come with games.
 - **LOM-04** How to Play gives the PlayStation's buttons: only those the US manual names in
   words or that our own runs pressed to the same effect; the moves on the face buttons the
   manual's scan doesn't name legibly are left out and named in the README.
+- **LOM-05** A build of the maps starts with the place the player is in, reading only that land's scenes
+  and the rooms its doorways lead to. Then come the other lands and the world map, and last the icons
+  and the Events' titles (`map-first.test.ts`, `skmap.test.ts`). _(the lead, 2026-12-24, issue #5; the
+  core's MAP-51)_

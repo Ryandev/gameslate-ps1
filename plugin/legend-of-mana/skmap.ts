@@ -64,9 +64,15 @@ export interface LomRoomFloorplan {
     readonly spawns: readonly Vec3[];
 }
 
+/**
+ * The disc's field scenes, each read only when it's asked for: unpacking them all takes the sandbox
+ * half a minute, and a land's map needs its own rooms and those its doorways lead to (LOM-05).
+ */
 export interface LomDiscIndex {
-    readonly roomsByLocation: ReadonlyMap<string, readonly LomRoomFloorplan[]>;
-    readonly roomBySceneId: ReadonlyMap<number, LomRoomFloorplan>;
+    /** a land's rooms, by scene id */
+    readonly landRooms: (landId: string) => readonly LomRoomFloorplan[];
+    /** a scene's room, if it draws one */
+    readonly findRoom: (sceneId: number) => LomRoomFloorplan | undefined;
 }
 
 const ROOM_SUFFIX_LABELS: Readonly<Record<string, string>> = {
@@ -440,36 +446,33 @@ export function indexLomDiscScenes(disc: PsxDisc): LomDiscIndex {
         }
     }
 
-    const roomsByLocation = new Map<string, LomRoomFloorplan[]>();
-    const roomBySceneId = new Map<number, LomRoomFloorplan>();
-    const mapCache = new Map<number, Uint8Array>();
-
+    const scenes = new Map<number, { code: string; landId: string; lba: number; size: number }>();
     for (let sceneId = 0; sceneId < MAX_SCENE_ID; sceneId++) {
         const entry = cdIndex.getEntry(CD_RES_FIELD_SCENE_BASE + sceneId);
         if (!entry) continue;
         const code = lbaToCode.get(entry.lba);
         if (!code) continue;
         const land = lomLandBySceneCode(code);
-        if (!land) continue;
-
-        const imgBytes = disc.readRange(entry.lba, entry.size);
-        const parsed = parseLomSceneFloorplan(
-            sceneId,
-            code,
-            land.id,
-            imgBytes,
-            cdIndex,
-            mapCache,
-        );
-        if (!parsed) continue;
-
-        roomBySceneId.set(sceneId, parsed);
-        const list = roomsByLocation.get(land.id) ?? [];
-        list.push(parsed);
-        roomsByLocation.set(land.id, list);
+        if (land) scenes.set(sceneId, { code, landId: land.id, lba: entry.lba, size: entry.size });
     }
 
-    return { roomsByLocation, roomBySceneId };
+    /* each scene once read, `undefined` where it draws no room */
+    const rooms = new Map<number, LomRoomFloorplan | undefined>();
+    const mapCache = new Map<number, Uint8Array>();
+    const findRoom = (sceneId: number): LomRoomFloorplan | undefined => {
+        const scene = scenes.get(sceneId);
+        if (!scene || rooms.has(sceneId)) return rooms.get(sceneId);
+        const img = disc.readRange(scene.lba, scene.size);
+        const room = parseLomSceneFloorplan(sceneId, scene.code, scene.landId, img, cdIndex, mapCache) ?? undefined;
+        rooms.set(sceneId, room);
+        return room;
+    };
+    const landRooms = (landId: string): LomRoomFloorplan[] =>
+        [...scenes].flatMap(([sceneId, scene]) => {
+            const room = scene.landId === landId ? findRoom(sceneId) : undefined;
+            return room ? [room] : [];
+        });
+    return { landRooms, findRoom };
 }
 
 export function extractLomEventLabels(disc: PsxDisc): MissionLabels {
