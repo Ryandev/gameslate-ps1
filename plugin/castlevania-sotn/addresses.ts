@@ -309,6 +309,7 @@ export const SOTN_ENTITY = {
     hitboxState: 0x3c, // u16 (2=the player's attacks reach it)
     hitPoints: 0x3e, // s16
     parent: 0x5c, // u32 the entity that takes this one's hits, or 0
+    lesserDemonHeld: 0x8c, // u16 `ext.lesserDemon.unk8C`, its hit points while it can't be hurt
     unk68: 0x68, // u16 parallax flag (0=1:1 world space)
 } as const;
 

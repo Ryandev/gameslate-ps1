@@ -3,9 +3,14 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { consolePsx } from '../fake-psx.js';
 import { SOTN_US_BUILD } from './addresses.js';
-import { SOTN_BOSSES } from './live-enemies.js';
+import { SOTN_BOSSES, SOTN_OWN_FULL_HIT_POINTS } from './live-enemies.js';
+import { sotnZoneForStageId } from './places.js';
 import { readSotnRaw } from './source.js';
 
+/** `g_StageId`'s bit for the second castle */
+const INVERTED = 0x20;
+/** rows breakable walls and furniture are made from */
+const NO_ENEMY = new Set(['ENEMY_BREAKABLE', 'ENEMY_INTERACTABLE', 'ENEMY_ENVIRONMENT', 'ENEMY_COMMON']);
 const decomp = process.env.SOTN_DECOMP;
 const snapshotsDir = process.env.SOTN_SNAPSHOTS;
 
@@ -19,6 +24,49 @@ describe("SOTN-61: the bosses, held to the decomp's enemy ids", () => {
         const header = fs.readFileSync(path.join(decomp ?? '', 'include/enemies.h'), 'utf8');
         const ids = new Map([...header.matchAll(/(ENEMY_\w+) = (0x[0-9A-F]+),/g)].map(m => [m[1], Number(m[2])]));
         for (const [name, { enemyId }] of Object.entries(SOTN_BOSSES)) expect(ids.get(name), name).toBe(enemyId);
+    });
+
+    it.skipIf(!decomp)("each stage where one is an ordinary enemy is a stage whose list has it", () => {
+        const game = fs.readFileSync(path.join(decomp ?? '', 'include/game.h'), 'utf8');
+        const stageDir = (stageId: number): string => {
+            const id = stageId & ~INVERTED;
+            const name = [...game.matchAll(/STAGE_(\w+) = (0x[0-9A-F]+),/g)].find(m => Number(m[2]) === id)?.[1];
+            if (!name) throw new Error(`no stage ${stageId}`);
+            return `${id === stageId ? '' : 'r'}${name.toLowerCase()}`;
+        };
+        for (const [name, { ordinaryIn = [] }] of Object.entries(SOTN_BOSSES))
+            for (const stageId of ordinaryIn) {
+                const init = fs.readFileSync(path.join(decomp ?? '', 'src/st', stageDir(stageId), 'e_init.c'), 'utf8');
+                expect(init, `${name} in ${stageDir(stageId)}`).toMatch(new RegExp(`\\b${name}\\}`));
+                expect(sotnZoneForStageId(stageId), name).not.toBeNull();
+            }
+    });
+
+    it.skipIf(!decomp)("no other enemy's code gives it a full amount of its own", () => {
+        const found: string[] = [];
+        const st = path.join(decomp ?? '', 'src');
+        for (const top of ['st', 'boss'])
+            for (const dir of fs.readdirSync(path.join(st, top)).filter(d => !d.endsWith('_psp'))) {
+                const at = path.join(st, top, dir);
+                if (!fs.existsSync(path.join(at, 'e_init.c'))) continue;
+                const init = fs.readFileSync(path.join(at, 'e_init.c'), 'utf8');
+                const rows = new Map([...init.matchAll(/EInit (\w+) = \{[^}]*\b(ENEMY_\w+)\}/g)].map(m => [m[1], m[2]]));
+                const own = fs.readdirSync(at).filter(f => f.endsWith('.c')).map(f => path.join(at, f));
+                const shared = own.flatMap(f =>
+                    [...fs.readFileSync(f, 'utf8').matchAll(/#include "(\.\.\/[\w/.]+\.h)"/g)].map(m => path.join(at, m[1] ?? '')),
+                );
+                for (const file of new Set([...own, ...shared.filter(f => fs.existsSync(f))]))
+                    for (const m of fs.readFileSync(file, 'utf8').matchAll(
+                        /InitializeEntity\((\w+)\);((?:(?!InitializeEntity|\n\s*break;|\n\s*case )[\s\S])*?)self->hitPoints = (0x[0-9A-F]+|\d+);/g,
+                    )) {
+                        const row = rows.get(m[1]);
+                        /* what can't be hurt, what has nothing left, and what is no enemy (walls, coffins) */
+                        if (!row || Number(m[3]) >= 0x7000 || Number(m[3]) === 0 || NO_ENEMY.has(row)) continue;
+                        found.push(`${row} ${Number(m[3])}`);
+                    }
+            }
+        const known = Object.entries(SOTN_OWN_FULL_HIT_POINTS).map(([name, o]) => `${name} ${o.hitPoints}`);
+        expect([...new Set(found)]).toEqual(known);
     });
 
     it.skipIf(!decomp)("has the place of the prologue's Dracula in his stage's list", () => {

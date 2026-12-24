@@ -107,8 +107,8 @@ import {
 } from './items.js';
 import { handsHolding, keyGearCountId, ownedCount, SOTN_BAG_ITEMS } from './equipment.js';
 import {
+    createEnemyRoles,
     enemyHealth,
-    isBossPart,
     isLiveEnemy,
     type SotnEnemyHealth,
     type SotnEnemyStart,
@@ -939,7 +939,7 @@ export function readSotnRaw(memory: GameMemory): SotnRaw | null {
 
         /* Scan active stage entities `g_Entities[64..255]` when in a valid stage */
         const actors: SotnRawActor[] = [];
-        const bossesSeen = new Set<number>();
+        const enemyRoleOf = createEnemyRoles(stageId);
         const enemyDefs = new Map<number, NonNullable<ReturnType<typeof readEnemyDef>>>();
         if (
             apiEquipDefsPtr === EXPECTED_API_EQUIP_PTR &&
@@ -963,12 +963,24 @@ export function readSotnRaw(memory: GameMemory): SotnRaw | null {
                     const pfnUpdate = stageEntsBuf.readUInt32LE(base + SOTN_ENTITY.pfnUpdate);
                     if (pfnUpdate === 0) continue;
                     const entFlags = stageEntsBuf.readInt32LE(base + SOTN_ENTITY.flags);
+                    const enemyId = stageEntsBuf.readUInt16LE(base + SOTN_ENTITY.enemyId);
+                    const hitPoints = stageEntsBuf.readInt16LE(base + SOTN_ENTITY.hitPoints);
+                    const isEnemyId = enemyId >= 6 && enemyId < 400;
+                    const entity: SotnLiveEntity = {
+                        entityId,
+                        enemyId,
+                        hitPoints,
+                        hitboxState: stageEntsBuf.readUInt16LE(base + SOTN_ENTITY.hitboxState),
+                        flags: entFlags,
+                        parent: stageEntsBuf.readUInt32LE(base + SOTN_ENTITY.parent),
+                        lesserDemonHeld: stageEntsBuf.readUInt16LE(base + SOTN_ENTITY.lesserDemonHeld),
+                    };
+                    /* asked before anything is left out: a dying enemy still owns its pieces */
+                    const role = isEnemyId ? enemyRoleOf(entity) : null;
                     if ((entFlags & SOTN_ENTITY_FLAG_DEAD) !== 0) continue;
                     const parallax = stageEntsBuf.readUInt16LE(base + SOTN_ENTITY.unk68);
                     if (parallax !== 0) continue;
 
-                    const enemyId = stageEntsBuf.readUInt16LE(base + SOTN_ENTITY.enemyId);
-                    const hitPoints = stageEntsBuf.readInt16LE(base + SOTN_ENTITY.hitPoints);
                     const entRoomX = scrollXHi + stageEntsBuf.readInt16LE(base + SOTN_ENTITY.posXHi);
                     const entRoomY = scrollYHi + stageEntsBuf.readInt16LE(base + SOTN_ENTITY.posYHi);
                     if (
@@ -983,22 +995,12 @@ export function readSotnRaw(memory: GameMemory): SotnRaw | null {
                     const castlePxY = tilemapTop * SOTN_CELL_PX + entRoomY;
                     const slot = SOTN_STAGE_ENTITY_START + i;
 
-                    if (enemyId >= 6 && enemyId < 400 && hitPoints > 0) {
-                        const entity: SotnLiveEntity = {
-                            entityId,
-                            enemyId,
-                            hitPoints,
-                            hitboxState: stageEntsBuf.readUInt16LE(base + SOTN_ENTITY.hitboxState),
-                            flags: entFlags,
-                            parent: stageEntsBuf.readUInt32LE(base + SOTN_ENTITY.parent),
-                        };
+                    if (role !== null && hitPoints > 0) {
+                        if (role === 'piece') continue;
                         const def = enemyDefs.get(enemyId) ?? readEnemyDef(memory, enemyId);
                         if (!def) return null;
                         enemyDefs.set(enemyId, def);
-                        /* several entities can share a boss's row: the first is the one the rest were made by */
-                        const boss = !bossesSeen.has(enemyId) && isBossPart(entity, stageId);
-                        if (!boss && !isLiveEnemy(entity, def.start)) continue;
-                        if (boss) bossesSeen.add(enemyId);
+                        if (role !== 'boss' && !isLiveEnemy(entity, def.start)) continue;
                         actors.push({
                             slot,
                             kind: 'enemy',
@@ -1006,8 +1008,8 @@ export function readSotnRaw(memory: GameMemory): SotnRaw | null {
                             castlePxX,
                             castlePxY,
                             /* a boss's other parts are drawn, but its health is given once */
-                            health: boss || !bossesSeen.has(enemyId) ? enemyHealth(entity, def.start) : null,
-                            boss,
+                            health: role === 'bossPart' ? null : enemyHealth(entity, def.start),
+                            boss: role === 'boss',
                         });
                     } else if (enemyId === 1) {
                         actors.push({

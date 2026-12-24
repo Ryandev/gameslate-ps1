@@ -83,7 +83,7 @@ import {
     SOTN_RELICS,
     SOTN_SPELLS,
 } from './items.js';
-import { SOTN_BOSSES } from './live-enemies.js';
+import { SOTN_BOSSES, SOTN_OWN_FULL_HIT_POINTS } from './live-enemies.js';
 import { decodeSotnMenuString, readSotnRaw, sotnSource } from './source.js';
 
 /* `PlayerStatus.statsTotal`: the damage formulas' stats, which the screens don't show */
@@ -372,6 +372,7 @@ describe('Castlevania: Symphony of the Night live PS1 RAM decoder', () => {
             hitboxState?: number;
             parent?: number;
             entityId?: number;
+            lesserDemonHeld?: number;
         }
         /** The seeded castle with these entities from slot 64 on, each at the seeded enemy's place. */
         const withFoes = (foes: Foe[], stageId?: number) => {
@@ -388,6 +389,7 @@ describe('Castlevania: Symphony of the Night live PS1 RAM decoder', () => {
                 psx.write(at + SOTN_ENTITY.hitboxState, 2, hitboxState);
                 psx.writeU32(at + SOTN_ENTITY.flags, foe.flags ?? 0);
                 psx.writeU32(at + SOTN_ENTITY.parent, foe.parent ?? 0);
+                psx.write(at + SOTN_ENTITY.lesserDemonHeld, 2, foe.lesserDemonHeld ?? 0);
                 psx.write(rowOf(enemyId) + SOTN_ENEMY_DEF.hitPoints, 2, full);
                 psx.writeU32(rowOf(enemyId) + SOTN_ENEMY_DEF.flags, foe.rowFlags ?? 0);
             }
@@ -438,6 +440,42 @@ describe('Castlevania: Symphony of the Night live PS1 RAM decoder', () => {
             ]);
         });
 
+        const DEAD = 0x00000100;
+        const [alchemyLaboratory, cave] = [0x0c, 0x25];
+
+        it("a boss who is dying is still the boss: a piece he leaves with his row doesn't take his place", () => {
+            const enemyId = SOTN_BOSSES.ENEMY_GAIBON?.enemyId;
+            const leg = { enemyId, entityId: 0x44, hitboxState: 0 };
+            expect(read([{ enemyId, flags: DEAD }, leg], alchemyLaboratory)).toEqual([]);
+            /* hit points gone, or out of view, before the flag is set */
+            expect(read([{ enemyId, left: 0 }, leg], alchemyLaboratory)).toEqual([]);
+            /* and one that can be hit is drawn, with no health of its own */
+            expect(read([{ enemyId, flags: DEAD }, { ...leg, hitboxState: 3 }], alchemyLaboratory)).toEqual([
+                { slot: 65, health: null, boss: false },
+            ]);
+        });
+
+        it("an ordinary enemy's untouchable piece isn't a second enemy, and another of its kind is", () => {
+            const enemyId = SOTN_BOSSES.ENEMY_GAIBON?.enemyId;
+            const leg = { enemyId, entityId: 0x1a, hitboxState: 0 };
+            expect(read([{ enemyId }, leg, { enemyId, hitboxState: 0 }], cave)?.map(a => a.slot)).toEqual([64, 66]);
+            expect(read([{ enemyId, flags: DEAD }, leg], cave)).toEqual([]);
+            /* what is left of a dead one, exploding, isn't the kind's first */
+            expect(read([{ enemyId, entityId: 2, left: 0 }, { enemyId, hitboxState: 0 }], cave)?.map(a => a.slot)).toEqual([65]);
+        });
+
+        it("a Vandal Sword's full amount is what its own code gives it, not its row's", () => {
+            const { enemyId, hitPoints = NaN } = SOTN_OWN_FULL_HIT_POINTS.ENEMY_VANDAL_SWORD ?? {};
+            expect(read([{ enemyId, left: 5, full: 120 }])?.[0]?.health).toEqual({ left: 5, full: hitPoints });
+        });
+
+        it('a Lesser Demon keeps its health while it summons and cannot be hurt', () => {
+            const enemyId = SOTN_BOSSES.ENEMY_LESSER_DEMON?.enemyId;
+            const summoning = { enemyId, left: 0x7fff, lesserDemonHeld: 11 };
+            expect(read([summoning])?.[0]).toEqual({ slot: 64, health: { left: 11, full: 20 }, boss: true });
+            expect(read([{ ...summoning, enemyId: 24 }])?.[0]?.health).toBeNull();
+        });
+
         it("the prologue's Dracula is read though his row says he's no enemy; his body isn't", () => {
             const { enemyId, entityId = NaN } = SOTN_BOSSES.ENEMY_DRACULA ?? {};
             const flags = NAMED_ON_FIRST_HIT;
@@ -449,7 +487,6 @@ describe('Castlevania: Symphony of the Night live PS1 RAM decoder', () => {
 
         it("a boss's kind met again as an ordinary enemy is no boss, and each has its own health", () => {
             const enemyId = SOTN_BOSSES.ENEMY_SLOGRA?.enemyId;
-            const [alchemyLaboratory, cave] = [0x0c, 0x25];
             const pair = [{ enemyId, left: 5 }, { enemyId, left: 6 }];
             expect(read(pair, cave)).toEqual([
                 { slot: 64, health: { left: 5, full: 20 }, boss: false },

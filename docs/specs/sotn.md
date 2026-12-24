@@ -345,8 +345,9 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
 - **SOTN-61** The pack reads what each live enemy has left of its hit points and what it started with,
   from the game's own enemy table, and which one is a boss. A boss made of several entities has its
   health once, on the one the game takes the hits from; what can't be hurt has none, and one with
-  more left than its row has no full amount while it has. Nothing shows it until the app has a bar
-  for it (`source.test.ts`, `live-enemies.test.ts`). _(gameslate#458)_
+  more left than its row has no full amount while it has. A dying enemy or boss is still the one its
+  pieces belong to, so nothing left behind passes for it, and a piece that can't be hit is no second
+  enemy. Nothing shows it until the app has a bar for it (`source.test.ts`, `live-enemies.test.ts`). _(gameslate#458)_
 - **SOTN-62** The second castle's zones have theirs too, from their own stages' object lists and
   flags, named by the second castle's map alone. The switches and lifts a new game sets going by
   itself have no pin to look for (`switches.test.ts`, `switches-decomp.test.ts`).

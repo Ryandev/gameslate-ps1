@@ -20,6 +20,8 @@ export interface SotnLiveEntity {
     readonly flags: number;
     /** the address of the entity that takes this one's hits, or 0 */
     readonly parent: number;
+    /** `ext.lesserDemon.unk8C`: only a Lesser Demon's */
+    readonly lesserDemonHeld: number;
 }
 
 /** The two fields of an entity's `g_EnemyDefs` row it starts from. */
@@ -50,10 +52,31 @@ export function isLiveEnemy(entity: SotnLiveEntity, start: SotnEnemyStart): bool
     );
 }
 
+/**
+ * The hit points a main enemy's own code gives it right after its row's: the full amount is these.
+ * `live-enemies.test.ts` looks for others in the decomp.
+ */
+export const SOTN_OWN_FULL_HIT_POINTS: Readonly<Record<string, { enemyId: number; hitPoints: number }>> = {
+    /* `st/nz1/e_vandal_sword.c` */
+    ENEMY_VANDAL_SWORD: { enemyId: 0x0e4, hitPoints: 0x20 },
+};
+const OWN_FULL = new Map(Object.values(SOTN_OWN_FULL_HIT_POINTS).map(o => [o.enemyId, o.hitPoints]));
+
+const LESSER_DEMON = 0x017;
+const CANNOT_BE_HURT = 0x7fff;
+
+/** `st/lib/e_lesser_demon.c` makes it unhurtable while it summons, and keeps its hit points aside. */
+const hitPointsLeft = (entity: SotnLiveEntity): number =>
+    entity.enemyId === LESSER_DEMON && entity.hitPoints === CANNOT_BE_HURT && entity.lesserDemonHeld > 0
+        ? entity.lesserDemonHeld
+        : entity.hitPoints;
+
 /** Its hit points, or null for a part whose hits another entity takes and for what can't be hurt. */
 export function enemyHealth(entity: SotnLiveEntity, start: SotnEnemyStart): SotnEnemyHealth | null {
-    if (entity.parent !== 0 || entity.hitPoints <= 0 || entity.hitPoints >= UNHURTABLE_HIT_POINTS) return null;
-    return { left: entity.hitPoints, ...(entity.hitPoints <= start.hitPoints ? { full: start.hitPoints } : {}) };
+    const left = hitPointsLeft(entity);
+    const full = OWN_FULL.get(entity.enemyId) ?? start.hitPoints;
+    if (entity.parent !== 0 || left <= 0 || left >= UNHURTABLE_HIT_POINTS) return null;
+    return { left, ...(left <= full ? { full } : {}) };
 }
 
 interface SotnBoss {
@@ -65,8 +88,8 @@ interface SotnBoss {
     readonly ordinaryIn?: readonly number[];
 }
 
-/** The Castle Entrance's pair, before the fight, and the Cave's. */
-const SLOGRA_GAIBON_ORDINARY = [0x41, 0x25];
+/** The Castle Entrance's pair (`st/np3`, the stage of a return there) and the Cave's. */
+const SLOGRA_GAIBON_ORDINARY = [0x07, 0x25];
 
 export const SOTN_BOSSES: Readonly<Record<string, SotnBoss>> = {
     /* `st/st0/2C564.c`: `EntityDracula`; his body and what he leaves behind share the row */
@@ -108,10 +131,35 @@ export const SOTN_BOSSES: Readonly<Record<string, SotnBoss>> = {
 
 const BOSS_BY_ENEMY_ID = new Map(Object.values(SOTN_BOSSES).map(b => [b.enemyId, b]));
 
-/** Whether it's the part of a boss the game counts the hits on, in this stage. */
-export function isBossPart(entity: SotnLiveEntity, stageId: number): boolean {
-    const boss = BOSS_BY_ENEMY_ID.get(entity.enemyId);
-    if (!boss || entity.parent !== 0 || entity.hitPoints <= 0) return false;
-    if (boss.entityId !== undefined && boss.entityId !== entity.entityId) return false;
-    return !boss.ordinaryIn?.includes(stageId);
+/** A dead enemy's place is taken by one of these, which keeps its enemy id. */
+const EXPLOSIONS = [0x02, 0x06];
+
+/**
+ * 'boss' is the one entity of a boss the game counts the hits on; 'bossPart' any other of its
+ * entities; 'piece' something of an enemy's that can't be hit (Gaibon's leg, an after-image).
+ */
+export type SotnEnemyRole = 'boss' | 'bossPart' | 'piece' | 'enemy';
+
+/**
+ * What each entity of one sample is, asked in slot order of every entity with an enemy id, the dead
+ * and the hidden too. An enemy makes its pieces in the slots after its own, many from its own row
+ * with no `parent`: so the first of an id is the enemy, and stays so while it dies, or a piece left
+ * behind would pass for it with all its hit points.
+ */
+export function createEnemyRoles(stageId: number): (entity: SotnLiveEntity) => SotnEnemyRole {
+    const firstOf = new Map<number, number>();
+    return entity => {
+        const { enemyId, entityId } = entity;
+        const boss = BOSS_BY_ENEMY_ID.get(enemyId);
+        const isBossHere = boss !== undefined && !boss.ordinaryIn?.includes(stageId);
+        if (entity.parent !== 0) return isBossHere ? 'bossPart' : 'enemy';
+        if (isBossHere && boss.entityId !== undefined && boss.entityId !== entityId) return 'bossPart';
+        const first = firstOf.get(enemyId);
+        if (first === undefined) {
+            if (isBossHere || !EXPLOSIONS.includes(entityId)) firstOf.set(enemyId, entityId);
+            return isBossHere ? 'boss' : 'enemy';
+        }
+        if (first !== entityId && (entity.hitboxState & HITBOX_CAN_BE_HIT) === 0) return 'piece';
+        return isBossHere ? 'bossPart' : 'enemy';
+    };
 }

@@ -112,6 +112,7 @@
     "Entity.hitboxState",
     "Entity.hitPoints",
     "Entity.parent",
+    "Entity.ext.lesserDemon.unk8C",
     "EnemyDef.hitPoints",
     "EnemyDef.flags",
     "Entity.unk68",
