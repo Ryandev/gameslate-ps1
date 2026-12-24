@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { SOTN_CASTLE_FLAG, SOTN_CASTLE_FLAGS_BYTES, SOTN_NAME_CARD_FLAG } from './addresses.js';
-import { getCounterView, packViewsFor, type GameState } from '@gameslate/sdk';
+import { evaluate, getCounterView, packViewsFor, type GameState } from '@gameslate/sdk';
 import { sotnPack } from './pack.js';
-import { castleFlagsToState, roomsToTenthsOfPercent, SOTN_MAP_COVERAGE_COUNTER } from './story.js';
+import { castleFlagsToState, placeReachedWhen, roomsToTenthsOfPercent, SOTN_MAP_COVERAGE_COUNTER } from './story.js';
 import { timeAttackToClock } from './views.js';
 
 describe('SOTN-01: the castle flags the story reads', () => {
@@ -31,6 +31,27 @@ describe('SOTN-01: the castle flags the story reads', () => {
 
     it('throws on a short read rather than calling the missing flags unset', () => {
         expect(() => castleFlagsToState(new Uint8Array(0x10))).toThrow(RangeError);
+    });
+});
+
+describe('SOTN-03: the Castle Entrance is reached with the first room of the castle', () => {
+    it.each([
+        [0, 'unmet'],
+        [1, 'met'],
+    ])('with %i rooms explored: %s, whatever its name card says', (roomsExplored, expected) => {
+        const reached = placeReachedWhen('castle-entrance');
+        if (!reached) throw new Error('named from the start');
+        const state: GameState = {
+            phase: 'in_stage',
+            provenance: { source: 'ram', asOf: 0 },
+            locationId: 'castle-entrance',
+            position: null,
+            inventory: [],
+            objectives: {},
+            flags: { 'seen_castle-entrance': false },
+            counters: { roomsExplored },
+        };
+        expect(evaluate(reached, state)).toBe(expected);
     });
 });
 

@@ -16,7 +16,8 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   SOTN-21), and `spoilerProblems` finds nothing. _(the audit, item 2;
   the coordinator, 2026-12-16: sdk 0.6.0)_
 - **SOTN-03** A mission and a walkthrough step are named once their place is reached (their
-  `revealWhen`): a first-castle zone once its name card has shown, Castle Center once its floor
+  `revealWhen`): a first-castle zone once its name card has shown, the Castle Entrance (its card's flag
+  is never set) once a room of the castle is entered, Castle Center once its floor
   opens, the second castle's once it opens, so the spoiler level keeps back what lies ahead.
   _(the audit, item 3)_
 - **SOTN-04** Until the second castle opens, relics and rooms count against the first castle

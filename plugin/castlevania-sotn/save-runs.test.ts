@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { GameStateSchema } from '@gameslate/sdk';
+import { evaluate, GameStateSchema } from '@gameslate/sdk';
 import type { GameState } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
 import { consolePsx } from '../fake-psx.js';
@@ -18,7 +18,7 @@ import {
 } from './items.js';
 import { SOTN_CASTLE_MAP_SET } from './castle-map.js';
 import { sotnSource } from './source.js';
-import { castleFlagsToState } from './story.js';
+import { castleFlagsToState, placeReachedWhen } from './story.js';
 
 /*
  * Shared memory-card saves, loaded with a boot recipe (`verify/castlevania-sotn-load-save.steps`)
@@ -146,6 +146,9 @@ function expectMatchesSave(state: GameState, save: Buffer, at: string) {
     const castleFlags = castleFlagsToState(save.subarray(SAVE_CASTLE_FLAGS, SAVE_CASTLE_FLAGS + 0x300));
     expect(Object.keys(castleFlags).length, at).toBeGreaterThan(0);
     expect(state.flags, at).toMatchObject(castleFlags);
+    /* SOTN-03: the place he stands in is one he has reached */
+    const reached = placeReachedWhen(state.locationId ?? '');
+    if (reached) expect(evaluate(reached, state), `${at} ${state.locationId}`).toBe('met');
     /* idle in the save room, the player enters no new cell */
     const castleMap = [...save.subarray(SAVE_CASTLE_MAP, SAVE_CASTLE_MAP + 0x800)];
     expect(state.flagSets?.[SOTN_CASTLE_MAP_SET], at).toEqual(castleMap);

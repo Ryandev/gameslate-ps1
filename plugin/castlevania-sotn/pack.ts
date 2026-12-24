@@ -633,9 +633,9 @@ const catalogue: Catalogue = {
             icon: 'secret',
         },
     ],
-    /* the game's own enemy table, read from the player's disc (MAP-20, `enemies.ts`) */
     /* the level bar on the Map and in the vitals (SOTN-58) */
     levelProgress: { toNext: 'expToNext', step: 'expStep', level: 'level' },
+    /* the game's own enemy table, read from the player's disc (MAP-20, `enemies.ts`) */
     actorNotes: {
         file: SOTN_ENEMY_NOTES_FILE,
         /* QUEST-09, SOTN-23: the game's own Enemy List, named as its list names them */
