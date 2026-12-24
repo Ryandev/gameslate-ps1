@@ -192,7 +192,7 @@ export const CT_CHAR_OFF = {
     armorId: 0x28, // u8
     weaponId: 0x29, // u8
     accessoryId: 0x2a, // u8
-    nextLevelExp: 0x2b, // u16 LE
+    nextLevelExp: 0x2b, // u16 LE, the party screen's NEXT: counts down to the next level, 0 at the last
     effPow: 0x36, // u8 (verified on 013350/screen.png & all 7 character structs at 0x80020600)
     effSta: 0x37, // u8 (`STAM 8` on 013350/screen.png)
     effSpd: 0x38, // u8 (`SPD 13` = base 12 + Bandana 1 on 013350/screen.png)
@@ -204,6 +204,20 @@ export const CT_CHAR_OFF = {
     defense: 0x3e, // u8 (`16` on 013350/screen.png)
     effMaxHp: 0x3f, // u16 LE (`70` on 013350/screen.png)
 } as const;
+
+/*
+ * The EXP each level takes (98 * u16 LE, the first for level 1), which refills `nextLevelExp` at a
+ * level-up. Each overlay that uses it carries a copy at its own place (`ROM.BIN` 0xC22F1 on the
+ * disc); in the field no place holds it dependably.
+ */
+export const CT_LEVEL_EXP_COUNT = 98;
+export const CT_LEVEL_EXP_BY_OVERLAY: Readonly<Partial<Record<number, number>>> = {
+    [CT_OVERLAY.OVERWORLD_KAZ]: 0x801822f1,
+    [CT_OVERLAY.BATTLE_BTL]: 0x801722f1,
+    [CT_OVERLAY.MENU]: 0x801a2634,
+    [CT_OVERLAY.MC_READ]: 0x801a2634,
+    [CT_OVERLAY.MC_WRITE]: 0x801a2634,
+};
 
 export const CT_DISC_FILES = {
     ROM_BIN: 'ROM.BIN',

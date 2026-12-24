@@ -34,3 +34,9 @@ Legend of Mana's: Ref read like the manuals that used to come with games.
   not the way they came out of the last place, and a parked Epoch has its own dot.
 - **CT-09** On a floorplan a foe's dot says Foe, a waiting friend's gives their name, and nothing
   the game doesn't draw has a dot.
+- **CT-10** Beside the leader's Level, Items says how much EXP is left to the next one: the party
+  screen's own NEXT, falling as fights are won, and 0 at level 99, as the game shows it. (2026-12-24,
+  the maintainer: "cannot see when I will level up next")
+- **CT-11** The pack also gives the size of the leader's level, what NEXT starts it at, from the
+  game's own table, for a bar. It's left out at level 99, and in the field until the game has once
+  loaded the table (an Overworld, a battle, a menu or a file's load does).

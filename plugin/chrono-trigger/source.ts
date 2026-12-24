@@ -5,6 +5,8 @@ import {
     CT_DEFAULT_PC_NAMES,
     CT_FIELD_KIND,
     CT_GAME_ID,
+    CT_LEVEL_EXP_BY_OVERLAY,
+    CT_LEVEL_EXP_COUNT,
     CT_OVERLAY,
     CT_OVERWORLD_OBJECT,
     CT_RAM,
@@ -110,6 +112,8 @@ export interface CtRaw {
     readonly partySlots: readonly [number, number, number];
     readonly recruitedMask: number;
     readonly chars: readonly CtRawCharStats[];
+    /** what each level takes, from level 1; null where the overlay holds no copy */
+    readonly levelExp: readonly number[] | null;
     /** Single, Dual and Triple Techs' bits, `CT_TECHS_SET`'s bytes. */
     readonly techBytes: readonly number[];
     readonly totalTechsLearned: number;
@@ -336,6 +340,10 @@ function ctCounters(
         counters['maxMp'] = leader.maxMp;
         counters['mp'] = leader.mp;
         counters['level'] = leader.level;
+        counters['expToNext'] = leader.nextLevelExp;
+        /* the last level has no step, and a hacked save's level may have none */
+        const step = raw.levelExp?.[leader.level - 1];
+        if (step !== undefined) counters['expStep'] = step;
         /* The effective stats only: 0 means the game hasn't computed them, so they stay out */
         const stats = { pow: leader.pow, sta: leader.sta, spd: leader.spd, mag: leader.mag, mdef: leader.mdef };
         for (const [id, value] of Object.entries(stats)) {
@@ -486,6 +494,12 @@ function ctOverworldFacing(objects: Bytes, aboardEpoch: boolean): number | null 
 
 const addr = (guest: number): bigint => BigInt(guest >>> 0);
 
+/* The levels' EXP, or null while the overlay is still loading: a whole copy only ever rises */
+function ctLevelExp(buf: Bytes): number[] | null {
+    const steps = Array.from({ length: CT_LEVEL_EXP_COUNT }, (_, i) => buf.readUInt16LE(i * 2));
+    return steps.every((step, i) => step > (steps[i - 1] ?? 0)) ? steps : null;
+}
+
 export function readCtRaw(memory: GameMemory): CtRaw | null {
     const readTick = (): number | null => {
         const b = memory.read(addr(CT_RAM.playTimeFrames), 4);
@@ -520,11 +534,16 @@ export function readCtRaw(memory: GameMemory): CtRaw | null {
             return null;
         }
 
+        const overlayId = ovlBuf.readUInt32LE(0);
+        const levelExpAt = CT_LEVEL_EXP_BY_OVERLAY[overlayId];
+        const levelExpBuf =
+            levelExpAt === undefined ? undefined : memory.read(addr(levelExpAt), CT_LEVEL_EXP_COUNT * 2);
+        if (levelExpBuf === null) return null;
+
         const residentValid =
             sigBuf.readUInt32LE(0) === CT_RESIDENT_SIG_WORD0 &&
             sigBuf.readUInt32LE(4) === CT_RESIDENT_SIG_WORD1;
 
-        const overlayId = ovlBuf.readUInt32LE(0);
         const masterMode = sysBuf.readUInt32LE(0);
         const prevFieldMapId = sysBuf.readUInt16LE(CT_RAM.prevFieldMapId - CT_RAM.masterMode);
         const battleActive = sysBuf.readUInt16LE(CT_RAM.battleActive - CT_RAM.masterMode);
@@ -737,6 +756,7 @@ export function readCtRaw(memory: GameMemory): CtRaw | null {
             partySlots,
             recruitedMask,
             chars,
+            levelExp: levelExpBuf ? ctLevelExp(levelExpBuf) : null,
             techBytes,
             totalTechsLearned,
             ownedRawItemCounts,
@@ -755,11 +775,17 @@ export const ctSource: GamePlugin = {
         [CT_US_BUILD, { region: 'Chrono Trigger (US, SLUS-01363 / Final Fantasy Chronicles)' }],
     ]),
     executableHints: [],
-    createSession: memory => ({
-        poll: () => {
-            const raw = readCtRaw(memory);
-            return raw ? ctState(raw, Date.now()) : null;
-        },
-        close: () => undefined,
-    }),
+    createSession: memory => {
+        /* the disc's own table, out of memory in the field: the last copy seen still holds there */
+        let levelExp: CtRaw['levelExp'] = null;
+        return {
+            poll: () => {
+                const raw = readCtRaw(memory);
+                if (!raw) return null;
+                levelExp = raw.levelExp ?? levelExp;
+                return ctState({ ...raw, levelExp }, Date.now());
+            },
+            close: () => undefined,
+        };
+    },
 };

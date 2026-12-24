@@ -3,7 +3,7 @@ import path from 'node:path';
 import { GameStateSchema, type GameState } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
 import { consolePsx } from '../fake-psx.js';
-import { CT_CHAR_OFF, CT_RAM, CT_US_BUILD } from './addresses.js';
+import { CT_CHAR_OFF, CT_LEVEL_EXP_BY_OVERLAY, CT_RAM, CT_US_BUILD } from './addresses.js';
 import { CT_CHESTS_SET, CT_DUAL_PAIRS, CT_TRIPLE_TRIOS } from './checklists.js';
 import { CT_CHARACTERS, CT_ELEMENTAL_ROCKS, CT_KEY_ITEMS } from './items.js';
 import { ctSource } from './source.js';
@@ -71,6 +71,7 @@ function expectMatchesSave(state: GameState, save: Buffer, at: string) {
         mp: u16(lead + CT_CHAR_OFF.mp),
         maxMp: u16(lead + CT_CHAR_OFF.maxMp),
         level: u8(lead + CT_CHAR_OFF.level),
+        expToNext: u16(lead + CT_CHAR_OFF.nextLevelExp),
         techsLearned:
             sum(7, i => (joined(i) ? popcount(u8(CT_RAM.singleTechMaskBase + i)) : 0)) +
             sum(15, i => (joined(...(CT_DUAL_PAIRS[i] ?? [])) ? popcount(u8(CT_RAM.doubleTechMaskBase + i) & 0xe0) : 0)) +
@@ -115,11 +116,11 @@ function offCourse(a: GameState['position'], b: GameState['position']): number |
 describe('Chrono Trigger shared saves', () => {
     const runsDir = process.env['CT_SAVE_RUNS'] ?? '';
     it.runIf(runsDir !== '')(
-        'CT-02, CT-06 to CT-08: every run reads as its card says, and faces the way it walks',
+        'CT-02, CT-06 to CT-08, CT-10, CT-11: every run reads as its card says, and faces the way it walks',
         () => {
             const runs = fs.readdirSync(runsDir).filter(r => fs.existsSync(path.join(runsDir, r, 'card.mcr')));
             expect(runs.length).toBeGreaterThan(0);
-            const seen = { walks: 0, battles: 0, chestsOpened: 0, epochFlights: 0, landings: new Set<string>(), overworldSteps: 0, foes: 0, companions: 0 };
+            const seen = { walks: 0, battles: 0, chestsOpened: 0, epochFlights: 0, landings: new Set<string>(), overworldSteps: 0, foes: 0, companions: 0, expSteps: 0, expFalls: 0 };
             for (const run of runs) {
                 const file = (...p: string[]) => path.join(runsDir, run, ...p);
                 const save = ctSave(
@@ -136,6 +137,13 @@ describe('Chrono Trigger shared saves', () => {
                     if (!state) throw new Error(`null state at ${at}`);
                     expect(GameStateSchema.safeParse(state).success, at).toBe(true);
                     if (label === 'play') expectMatchesSave(state, save, at);
+                    const { level = 0, expToNext = NaN, expStep } = state.counters ?? {};
+                    if (level > 0 && CT_LEVEL_EXP_BY_OVERLAY[psx.ram[CT_RAM.overlayId & 0x1fffff] ?? 0] !== undefined) {
+                        /* NEXT never tops what the level takes, and level 99 takes nothing */
+                        if (level === 99) expect([expToNext, expStep], at).toEqual([0, undefined]);
+                        else expect(expStep, at).toBeGreaterThanOrEqual(expToNext);
+                        seen.expSteps++;
+                    }
                     if (label !== 'play' && last === undefined) continue;
                     if (state.phase === 'loading') continue;
                     if (last) {
@@ -144,6 +152,7 @@ describe('Chrono Trigger shared saves', () => {
                             expect(state.counters?.[id], `${at} ${id}`).toBeGreaterThanOrEqual(last.counters?.[id] ?? Infinity);
                         seen.chestsOpened += (state.counters?.['chestsOpened'] ?? 0) - (last.counters?.['chestsOpened'] ?? 0);
                     }
+                    if (last?.counters?.['level'] === level && expToNext < (last.counters['expToNext'] ?? 0)) seen.expFalls++;
                     if (state.flags['inBattle']) seen.battles++;
                     if (state.flags['epochFlying']) seen.epochFlights++;
                     const parked = state.npcs?.filter(n => n.id === 'epoch_wings_of_time') ?? [];
@@ -173,6 +182,8 @@ describe('Chrono Trigger shared saves', () => {
             }
             expect(seen.walks).toBeGreaterThan(20);
             expect(seen.battles).toBeGreaterThan(0);
+            expect(seen.expSteps).toBeGreaterThan(0);
+            expect(seen.expFalls).toBeGreaterThan(0);
             expect(seen.chestsOpened).toBeGreaterThan(0);
             expect(seen.epochFlights).toBeGreaterThan(0);
             expect(seen.landings.size).toBeGreaterThan(1);

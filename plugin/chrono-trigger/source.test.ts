@@ -6,6 +6,8 @@ import { consolePsx } from '../fake-psx.js';
 import {
     CT_CHAR_OFF,
     CT_FIELD_KIND,
+    CT_LEVEL_EXP_BY_OVERLAY,
+    CT_LEVEL_EXP_COUNT,
     CT_OVERWORLD_OBJECT,
     CT_OVERLAY,
     CT_RAM,
@@ -46,6 +48,13 @@ function writeOverworldObject(
     const at = CT_RAM.overworldObjectsBase + record * CT_RAM.overworldObjectBytes;
     psx.write(at + CT_OVERWORLD_OBJECT.handler, 2, handler);
     psx.write(at + CT_OVERWORLD_OBJECT.facing, 1, facing);
+}
+
+/* A made-up table: level n takes n * 500 */
+function writeLevelExp(psx: ReturnType<typeof consolePsx>, overlay: number) {
+    const place = CT_LEVEL_EXP_BY_OVERLAY[overlay];
+    if (place === undefined) throw new Error(`overlay ${overlay} holds no table`);
+    for (let i = 0; i < CT_LEVEL_EXP_COUNT; i++) psx.write(place + i * 2, 2, (i + 1) * 500);
 }
 
 function seedCtFieldConsole() {
@@ -110,6 +119,7 @@ function seedCtFieldConsole() {
     psx.write(cronoBase + CT_CHAR_OFF.mp, 2, 64);
     psx.write(cronoBase + CT_CHAR_OFF.maxMp, 2, 85);
     psx.write(cronoBase + CT_CHAR_OFF.level, 1, 42);
+    psx.write(cronoBase + CT_CHAR_OFF.nextLevelExp, 2, 40_321);
     psx.write(cronoBase + CT_CHAR_OFF.effPow, 1, 74);
     psx.write(cronoBase + CT_CHAR_OFF.effSta, 1, 68);
     psx.write(cronoBase + CT_CHAR_OFF.effSpd, 1, 16);
@@ -196,6 +206,7 @@ describe('chrono-trigger PS1 live RAM source and pack views', () => {
                 mp: 64,
                 maxMp: 85,
                 level: 42,
+                expToNext: 40_321,
                 pow: 74,
                 sta: 68,
                 spd: 16,
@@ -360,6 +371,52 @@ describe('chrono-trigger PS1 live RAM source and pack views', () => {
         expect(labels.has('ent_11')).toBe(false);
         expect(labels.has('ent_12')).toBe(false);
     });
+
+    it('CT-10: the leader’s own NEXT stands beside their Level, 0 at the last level', () => {
+        const psx = seedCtFieldConsole();
+        const stats = (slot: number) => CT_RAM.charStatsBase + slot * CT_RAM.charStatsStride;
+        psx.write(stats(1) + CT_CHAR_OFF.nextLevelExp, 2, 777);
+        expect(decodeAll(psx.memory)?.counters).toMatchObject({ level: 42, expToNext: 40_321 });
+        psx.write(CT_RAM.partySlot1, 1, 1);
+        expect(decodeAll(psx.memory)?.counters).toMatchObject({ expToNext: 777 });
+        psx.write(stats(1) + CT_CHAR_OFF.level, 1, 99);
+        psx.write(stats(1) + CT_CHAR_OFF.nextLevelExp, 2, 0);
+        expect(decodeAll(psx.memory)?.counters).toMatchObject({ level: 99, expToNext: 0 });
+
+        const vitals = ctPack.catalogue.inventoryLayouts.find(l => l.id === 'leader_combat_vitals');
+        expect(vitals?.kind === 'counters' && vitals.counters.slice(2, 4)).toEqual(['level', 'expToNext']);
+    });
+
+    it.each(Object.keys(CT_LEVEL_EXP_BY_OVERLAY).map(Number))(
+        'CT-11: overlay %i gives the leader’s level its step, and the field keeps it',
+        overlay => {
+            const psx = seedCtFieldConsole();
+            const session = ctSource.createSession(psx.memory);
+            if (!session) throw new Error('expected a session');
+            const poll = () => session.poll();
+            expect(poll()?.counters).toMatchObject({ level: 42 });
+            expect(poll()?.counters).not.toHaveProperty('expStep');
+
+            /* half loaded: the rest of the table still holds what was there before */
+            writeLevelExp(psx, overlay);
+            const place = CT_LEVEL_EXP_BY_OVERLAY[overlay] ?? 0;
+            psx.write(place + 60 * 2, 2, 0);
+            psx.writeU32(CT_RAM.overlayId, overlay);
+            expect(readCtRaw(psx.memory)).toMatchObject({ overlayId: overlay, levelExp: null });
+
+            writeLevelExp(psx, overlay);
+            poll();
+            psx.writeU32(CT_RAM.overlayId, CT_OVERLAY.FIELD_KOK);
+            expect(poll()?.counters).toMatchObject({ level: 42, expStep: 21_000 });
+            psx.write(CT_RAM.charStatsBase + CT_CHAR_OFF.level, 1, 98);
+            expect(poll()?.counters).toMatchObject({ level: 98, expStep: 49_000 });
+            for (const none of [99, 0]) {
+                psx.write(CT_RAM.charStatsBase + CT_CHAR_OFF.level, 1, none);
+                expect(poll()?.counters).toMatchObject({ level: none });
+                expect(poll()?.counters).not.toHaveProperty('expStep');
+            }
+        },
+    );
 
     it('CT-06: counts a Tech by its own bits: three to a pair, one to a trio, nothing past the last', () => {
         const psx = seedCtFieldConsole();

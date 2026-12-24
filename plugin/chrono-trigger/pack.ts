@@ -312,6 +312,9 @@ const catalogue: Catalogue = {
         { id: 'mp', label: 'Leader MP', role: 'magic', max: 'maxMp' },
         { id: 'maxMp', label: 'Leader Max MP' },
         { id: 'level', label: 'Leader Level', max: 99, amount: true },
+        /* the party screen's NEXT, and what it starts the level at (CT-10, CT-11) */
+        { id: 'expToNext', label: 'Leader NEXT (EXP)', amount: true },
+        { id: 'expStep', label: 'EXP This Level Takes', amount: true },
         { id: 'pow', label: 'Power', max: 99, amount: true },
         { id: 'sta', label: 'Stamina', max: 99, amount: true },
         { id: 'spd', label: 'Speed', max: 16, amount: true },
@@ -345,6 +348,7 @@ const catalogue: Catalogue = {
                 'hp',
                 'mp',
                 'level',
+                'expToNext',
                 'pow',
                 'sta',
                 'spd',
@@ -654,6 +658,7 @@ export const ctPack: GamePack = {
 
         const vitals: string[] = [];
         if (c.level !== undefined) vitals.push(`Leader Lv ${c.level}`);
+        if (c.expToNext !== undefined) vitals.push(`${c.expToNext} EXP to the next level`);
         if (c.hp !== undefined && c.maxHp !== undefined) vitals.push(`HP ${c.hp}/${c.maxHp}`);
         if (c.mp !== undefined && c.maxMp !== undefined) vitals.push(`MP ${c.mp}/${c.maxMp}`);
         if (c.pow !== undefined) vitals.push(`Pow ${c.pow}`);
