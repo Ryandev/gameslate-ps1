@@ -18,9 +18,11 @@ import { SOTN_ENEMY_LIST_ENTRIES, SOTN_US_BUILD } from './addresses.js';
 import {
     SOTN_MAP_ASSETS,
     sotnCastleOutputs,
+    sotnCastlePictureOutputs,
     sotnExtractor,
     sotnMapAssetOutputs,
     sotnZoneOutputs,
+    sotnZonePictureOutputs,
     type SotnParsedMaps,
 } from './assets.js';
 import { castleCellId, roomCells } from './castle-map.js';
@@ -304,18 +306,25 @@ describe('Castlevania: Symphony of the Night map & icon extraction', () => {
 
     it("SOTN-13: builds each castle's whole-castle drawing once, in its own asset, for every zone's castle layer", () => {
         const overview = buildSotnCastleOverview(handCells, false, [], []);
-        const castle: AssetBuild = { id: overview.id, outputs: sotnCastleOutputs(overview, [handZone()], blankVram) };
-        const zone: AssetBuild = { id: handZone().spec.id, outputs: sotnZoneOutputs(handZone(), overview, blankVram, [], []) };
+        const castle: AssetBuild = { id: overview.id, outputs: sotnCastleOutputs(overview) };
+        const map = buildSotnZoneMap(handZone(), overview, [], []);
+        const zone: AssetBuild = { id: handZone().spec.id, outputs: sotnZoneOutputs(handZone(), map) };
         /* SOTN-18: its drawing and its picture, filed under the id every zone's whole-map layer has */
-        expect(castle.outputs.map(o => `${o.kind}:${o.id}`)).toEqual([
-            'floorplan:sotn-normal-castle',
+        expect(castle.outputs.map(o => `${o.kind}:${o.id}`)).toEqual(['floorplan:sotn-normal-castle']);
+        expect(sotnCastlePictureOutputs(overview, [handZone()], blankVram).map(o => `${o.kind}:${o.id}`)).toEqual([
             'image:sotn-normal-castle',
         ]);
         expect(zone.outputs.map(o => `${o.kind}:${o.id}`)).toEqual([
             `floorplan:${handZone().spec.id}`,
             `location:${handZone().spec.id}`,
+        ]);
+        /* SOTN-50: its place again with its picture, or screens wouldn't look for the picture */
+        const picture = sotnZonePictureOutputs(handZone(), map, blankVram);
+        expect(picture.map(o => `${o.kind}:${o.id}`)).toEqual([
+            `location:${handZone().spec.id}`,
             `image:${handZone().spec.id}`,
         ]);
+        expect(picture[0]).toEqual(zone.outputs[1]);
         expect(builtAssetProblems([castle, zone])).toEqual([]);
         /* without the castle's asset, the zone's castle layer draws a floorplan nothing builds */
         expect(builtAssetProblems([zone])).toEqual([
@@ -324,7 +333,8 @@ describe('Castlevania: Symphony of the Night map & icon extraction', () => {
         /* the prologue has no castle layer, so it needs no castle drawing */
         const prologue = SOTN_ZONES.find(z => z.id === 'prologue-bloodlines');
         if (!prologue) throw new Error('no prologue zone');
-        const prologueOutputs = sotnZoneOutputs({ ...handZone(), spec: prologue }, overview, blankVram, [], []);
+        const prologueZone = { ...handZone(), spec: prologue };
+        const prologueOutputs = sotnZoneOutputs(prologueZone, buildSotnZoneMap(prologueZone, overview, [], []));
         expect(builtAssetProblems([{ id: prologue.id, outputs: prologueOutputs }])).toEqual([]);
     });
 
@@ -370,6 +380,15 @@ describe('Castlevania: Symphony of the Night map & icon extraction', () => {
             ]);
         }, BUILD_TIMEOUT_MS);
 
+        it('SOTN-50: gives every zone a plain map that needs no picture, and each picture a map to lie on', () => {
+            const isPicture = (b: AssetBuild): boolean => b.outputs.some(o => o.kind === 'image');
+            const plain = built().filter(b => !isPicture(b));
+            expect(plain.map(b => b.id)).toEqual(['sotn-normal-castle', 'sotn-inverted-castle', ...SOTN_ZONES.map(z => z.id)]);
+            expect(builtAssetProblems(plain)).toEqual([]);
+            const pictures = built().flatMap(b => b.outputs.flatMap(o => (o.kind === 'image' ? [`${b.id}:${o.id}`] : [])));
+            expect(pictures).toEqual(plain.map(b => `picture-${b.id}:${b.id}`));
+        }, BUILD_TIMEOUT_MS);
+
         it("SOTN-19: puts the disc's people on their zone's own map", () => {
             const npcPins = built().flatMap(({ id, outputs }) =>
                 outputs.flatMap(o =>
@@ -378,11 +397,16 @@ describe('Castlevania: Symphony of the Night map & icon extraction', () => {
                         : [],
                 ),
             );
-            expect(npcPins).toEqual(['long-library:long-library:npc_librarian']);
+            /* the zone's place comes with its map and again, the same, with its picture (SOTN-50) */
+            expect(npcPins).toEqual([
+                'long-library:long-library:npc_librarian',
+                'picture-long-library:long-library:npc_librarian',
+            ]);
         }, BUILD_TIMEOUT_MS);
 
         it('fails an id it neither lists nor knows', () => {
             expect(() => sotnMapAssetOutputs('not-a-zone', parsed)).toThrow('unknown Castlevania: SotN zone');
+            expect(() => sotnMapAssetOutputs('picture-not-a-zone', parsed)).toThrow('unknown Castlevania: SotN zone');
         });
     });
 
@@ -502,8 +526,8 @@ describe('Castlevania: Symphony of the Night map & icon extraction', () => {
                 const extractor = sotnExtractor();
                 const listed = extractor.listAssets([inputFile], 'folder');
                 expect(listed.notes).toEqual([]);
-                /* the icons, the enemy cards, the rooms list, the room items, the shop, the portraits, each castle and each zone */
-                expect(listed.assets.length).toBe(8 + SOTN_ZONES.length);
+                /* the icons, the enemy cards, the rooms list, the room items, the shop, the portraits, and each castle and zone twice: its map and its picture (SOTN-50) */
+                expect(listed.assets.length).toBe(6 + 2 * (2 + SOTN_ZONES.length));
 
                 const built: AssetBuild[] = listed.assets.map(asset => ({
                     id: asset.id,
@@ -567,16 +591,17 @@ describe('Castlevania: Symphony of the Night map & icon extraction', () => {
                     'sotn-inverted-castle:sotn-inverted-castle',
                     'sotn-normal-castle:sotn-normal-castle',
                 ]);
-                /* SOTN-18: each castle's picture is built by its own asset, under its layers' id */
+                /* SOTN-18: each castle's picture is built by an asset of its own, under its layers' id */
                 const castlePictures = built.flatMap(({ id, outputs }) =>
                     outputs.flatMap(o => (o.kind === 'image' && o.id.endsWith('-castle') ? [`${id}:${o.id}:${o.width}`] : [])),
                 );
                 expect(castlePictures.sort()).toEqual([
-                    'sotn-inverted-castle:sotn-inverted-castle:3072',
-                    'sotn-normal-castle:sotn-normal-castle:3072',
+                    'picture-sotn-inverted-castle:sotn-inverted-castle:3072',
+                    'picture-sotn-normal-castle:sotn-normal-castle:3072',
                 ]);
                 /* SOTN-19: every person the pack knows is on the disc, on their zone's map */
-                const zonePins = built.flatMap(({ outputs }) =>
+                const plainMaps = built.filter(({ outputs }) => !outputs.some(o => o.kind === 'image'));
+                const zonePins = plainMaps.flatMap(({ outputs }) =>
                     outputs.flatMap(o =>
                         o.kind === 'location'
                             ? (o.location.map?.layers[0]?.landmarks ?? []).filter(l => l.kind === 'npc').map(l => l.id)

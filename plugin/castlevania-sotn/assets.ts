@@ -24,6 +24,7 @@ import {
     sotnCastleZones,
     sotnWholeMapName,
     type SotnCastleOverview,
+    type SotnZoneMap,
 } from './map.js';
 import { discFileReader, findSotnNpcs, type SotnNpcPlacement } from './npcs.js';
 import { findSotnPickups, PICKUPS_ASSET_ID, sotnPickupsFile, type SotnPickup } from './pickups.js';
@@ -134,7 +135,7 @@ export function sotnExtractor(): AssetExtractor {
             const matching = nonCore.find(f => openPsxDisc(f)?.buildId === SOTN_US_BUILD);
             if (matching) {
                 return {
-                    /* SOTN-49: the maps, then the pictures and lists they do without until then */
+                    /* SOTN-49: the maps and their pictures, then the icons and lists they do without until then */
                     assets: [
                         ...SOTN_MAP_ASSETS,
                         { id: ICONS_ASSET_ID, label: 'Relic, sub-weapon and equipment icons' },
@@ -208,15 +209,28 @@ export function sotnExtractor(): AssetExtractor {
 const zonesDrawing = (inverted: boolean): string[] =>
     SOTN_ZONES.filter(spec => spec.inverted === inverted && onCastleMap({ spec })).map(z => z.id);
 
+/* the picture of a zone's or a castle's map is a part of its own: drawing a castle's takes over a minute */
+const PICTURE_PREFIX = 'picture-';
+const pictureAssetId = (mapId: string): string => `${PICTURE_PREFIX}${mapId}`;
+
 /**
- * The map assets the extractor lists: each castle's whole-castle drawing, then each zone. Each names
- * the zones it's needed for, so the core builds the player's own first: the castle's drawing, which
- * the zone waits for (`sotnZoneOutputs`), then the zone (MAP-51).
+ * The map assets the extractor lists (SOTN-49): the plain maps, each castle's drawing then each
+ * zone, and then their pictures. The parts that name a zone are what its map waits for, so the core
+ * builds the player's own first (MAP-51): the castle's drawing, the zone (`sotnZoneOutputs`), the
+ * zone's picture. The castles' pictures name no zone, so they come after every plain map, and are
+ * listed before the zones' pictures because they take longest: last, they'd each hold up the end.
  */
 export const SOTN_MAP_ASSETS: readonly AssetDescriptor[] = [
     { id: SOTN_NORMAL_OVERVIEW_ID, label: sotnWholeMapName(false), locations: zonesDrawing(false) },
     { id: SOTN_INVERTED_OVERVIEW_ID, label: sotnWholeMapName(true), locations: zonesDrawing(true) },
     ...SOTN_ZONES.map(z => ({ id: z.id, label: `${z.name} local map`, locations: [z.id] })),
+    { id: pictureAssetId(SOTN_NORMAL_OVERVIEW_ID), label: `${sotnWholeMapName(false)}: picture` },
+    { id: pictureAssetId(SOTN_INVERTED_OVERVIEW_ID), label: `${sotnWholeMapName(true)}: picture` },
+    ...SOTN_ZONES.map(z => ({
+        id: pictureAssetId(z.id),
+        label: `${z.name} local map: picture`,
+        locations: [z.id],
+    })),
 ];
 
 /** What the disc's parsed stages give the map assets. */
@@ -227,37 +241,42 @@ export type SotnParsedMaps = Pick<
 
 /** One map asset's outputs (`SOTN_MAP_ASSETS`), from the disc's parsed stages. */
 export function sotnMapAssetOutputs(id: string, parsed: SotnParsedMaps): AssetOutput[] {
-    const zones = [...parsed.zones.values()];
-    if (id === SOTN_NORMAL_OVERVIEW_ID)
-        return sotnCastleOutputs(parsed.normalOverview, sotnCastleZones(zones, false), parsed.vramFor);
-    if (id === SOTN_INVERTED_OVERVIEW_ID)
-        return sotnCastleOutputs(parsed.invertedOverview, sotnCastleZones(zones, true), parsed.vramFor);
-    const zoneSpec = SOTN_ZONES.find(z => z.id === id);
-    if (!zoneSpec) throw new Error(`unknown Castlevania: SotN zone "${id}"`);
-    const parsedZone = parsed.zones.get(zoneSpec.id);
-    if (!parsedZone) throw new Error(`unparsed Castlevania: SotN zone "${id}"`);
+    const isPicture = id.startsWith(PICTURE_PREFIX);
+    const mapId = isPicture ? id.slice(PICTURE_PREFIX.length) : id;
+    const castle = [parsed.normalOverview, parsed.invertedOverview].find(o => o.id === mapId);
+    if (castle) {
+        if (!isPicture) return sotnCastleOutputs(castle);
+        const inverted = castle === parsed.invertedOverview;
+        return sotnCastlePictureOutputs(castle, sotnCastleZones([...parsed.zones.values()], inverted), parsed.vramFor);
+    }
+    const zoneSpec = SOTN_ZONES.find(z => z.id === mapId);
+    if (!zoneSpec) throw new Error(`unknown Castlevania: SotN zone "${mapId}"`);
+    const zone = parsed.zones.get(zoneSpec.id);
+    if (!zone) throw new Error(`unparsed Castlevania: SotN zone "${mapId}"`);
     const overview = zoneSpec.inverted ? parsed.invertedOverview : parsed.normalOverview;
-    return sotnZoneOutputs(parsedZone, overview, parsed.vramFor, parsed.npcs, parsed.pickups);
+    const map = buildSotnZoneMap(zone, overview, parsed.npcs, parsed.pickups);
+    return isPicture ? sotnZonePictureOutputs(zone, map, parsed.vramFor) : sotnZoneOutputs(zone, map);
 }
 
 /* a picture drawn from tiles: lossy WebP keeps a zone's picture small on a phone */
 const RENDER_ENCODING = { format: 'webp', quality: 90 } as const;
 
+/** A castle's whole map, its drawing built once in its own asset for every zone's whole-map layer. */
+export const sotnCastleOutputs = (overview: SotnCastleOverview): AssetOutput[] => [
+    { kind: 'floorplan', id: overview.id, drawing: overview.drawing },
+];
+
 /**
- * A castle's whole map, built once in its own asset for every zone's whole-map layer: its
- * drawing, and its zones' rooms drawn as the game draws them, one picture every zone's layer
+ * A castle's zones' rooms drawn as the game draws them: one picture every zone's whole-map layer
  * shows, since they share the layer id it's filed under (SOTN-18).
  */
-export function sotnCastleOutputs(
+export function sotnCastlePictureOutputs(
     overview: SotnCastleOverview,
     zones: readonly SotnParsedZone[],
     vramFor: (stageDir: string) => SotnVram,
 ): AssetOutput[] {
     const picture = renderSotnCastle(overview.id, zones, overview.fit, cachedVram(vramFor));
-    return [
-        { kind: 'floorplan', id: overview.id, drawing: overview.drawing },
-        { kind: 'image', id: overview.id, purpose: 'map', encoding: RENDER_ENCODING, ...picture },
-    ];
+    return [{ kind: 'image', id: overview.id, purpose: 'map', encoding: RENDER_ENCODING, ...picture }];
 }
 
 /* each stage's video memory read once per picture: a castle's zones share stages */
@@ -273,23 +292,28 @@ function cachedVram(vramFor: (stageDir: string) => SotnVram): (stageDir: string)
 }
 
 /**
- * A zone's map: its floorplan, its place, and its rooms drawn as the game draws them, which the
- * map shows in place of the floorplan when the player picks the picture. Its castle layer draws
- * the whole-castle drawing its castle's own asset builds (`sotnCastleOutputs`): the core writes
- * the zone once that drawing is written (MAP-21, sdk 0.7.3).
+ * A zone's map without its picture: its floorplan and its place. Its castle layer draws the
+ * whole-castle drawing its castle's own asset builds (`sotnCastleOutputs`): the core writes the
+ * zone once that drawing is written (MAP-21, sdk 0.7.3).
  */
-export function sotnZoneOutputs(
+export const sotnZoneOutputs = (zone: SotnParsedZone, map: SotnZoneMap): AssetOutput[] => [
+    { kind: 'floorplan', id: zone.spec.id, drawing: map.drawing },
+    { kind: 'location', id: zone.spec.id, location: map.location },
+];
+
+/**
+ * A zone's rooms drawn as the game draws them, which the map shows in place of the floorplan when
+ * the player picks the picture. Its place comes again, the same as its plain map's: the core tells
+ * screens to look again only when a part writes a place (MAP-52).
+ */
+export function sotnZonePictureOutputs(
     zone: SotnParsedZone,
-    overview: SotnCastleOverview,
+    map: SotnZoneMap,
     vramFor: (stageDir: string) => SotnVram,
-    npcs: readonly SotnNpcPlacement[],
-    pickups: readonly SotnPickup[],
 ): AssetOutput[] {
-    const { drawing, location, fit } = buildSotnZoneMap(zone, overview, npcs, pickups);
-    const picture = renderSotnZone(zone, fit, cachedVram(vramFor));
+    const picture = renderSotnZone(zone, map.fit, cachedVram(vramFor));
     return [
-        { kind: 'floorplan', id: zone.spec.id, drawing },
-        { kind: 'location', id: zone.spec.id, location },
+        { kind: 'location', id: zone.spec.id, location: map.location },
         { kind: 'image', id: zone.spec.id, purpose: 'map', encoding: RENDER_ENCODING, ...picture },
     ];
 }

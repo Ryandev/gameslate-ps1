@@ -35,15 +35,20 @@ describe("a build makes the player's own map first (the core's MAP-51)", () => {
         }
     });
 
-    it("SOTN-49: Symphony of the Night: the zone's castle, the zone, the other maps, then the rest", () => {
+    it("SOTN-49, SOTN-50: Symphony of the Night: the castle's drawing, the zone, its picture; the other maps, then the rest", () => {
         const parts = listed('castlevania-sotn', SOTN_US_BUILD);
-        const maps = SOTN_ZONES.length + 2;
-        expect(mapsBeforeOthers(parts)).toEqual({ first: maps, maps });
+        const ids = parts.map(p => p.id);
+        const castles = ['sotn-normal-castle', 'sotn-inverted-castle'];
+        const zones = SOTN_ZONES.map(z => z.id);
+        const pictures = [...castles, ...zones].map(id => `picture-${id}`);
+        /* every plain map before any picture, and every picture before the icons and lists */
+        expect(ids.slice(0, castles.length + zones.length + pictures.length)).toEqual([...castles, ...zones, ...pictures]);
         for (const { id, inverted } of SOTN_ZONES) {
             /* neither is on a castle's map, so neither waits for one */
             const offTheMap = id === 'prologue-bloodlines' || id === 'nightmare';
             const castle = inverted ? 'sotn-inverted-castle' : 'sotn-normal-castle';
-            const expected = offTheMap ? [id] : [castle, id];
+            /* never the castle's picture, which takes over a minute */
+            const expected = [...(offTheMap ? [] : [castle]), id, `picture-${id}`];
             expect(parts.filter(p => p.locations?.includes(id)).map(p => p.id)).toEqual(expected);
             expect(currentLocationFirst(parts, id).slice(0, expected.length).map(p => p.id)).toEqual(expected);
         }

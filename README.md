@@ -51,7 +51,8 @@ a disc is committed to this repository.
 
 In Vagrant Story and Symphony of the Night a build makes the map of the place the player is in
 first, then the other maps, then the pictures and lists: each map part names its places in
-`locations`, which the core orders by (sdk 0.23.0; `plugin/map-first.test.ts`). The other five
+`locations`, which the core orders by (sdk 0.23.0; `plugin/map-first.test.ts`). Symphony of the
+Night's maps come as line plans first, each picture in a part of its own. The other five
 games' builds are over in seconds, or spend their time reading the disc before any map.
 
 Optional real-disc tests run when the corresponding disc path is set:

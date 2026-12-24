@@ -75,7 +75,7 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   plan alike. A layer or file the drawing can't read fails the asset. _(the lead, 2026-12-17: "Can
   we have the map actually rendered", the maintainer's ask)_
 - **SOTN-18** Each castle's whole map has a picture of its zones' rooms as the game draws them,
-  built once by the castle's own asset on the player's PC (one 3072 px picture, as light as a
+  built once by an asset of its own on the player's PC (one 3072 px picture, as light as a
   zone's), and every zone's whole-map layer shows it: the layers share one id, the castle's, which
   the picture is filed under. Below spoiler level 3 it shows only the cells the level draws
   (MAP-27); a room reaching past the game's map (the Outer Wall's outside) is cut at its frame.
@@ -287,5 +287,12 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   person icon, and a pin not yet named shows no face (`portraits.test.ts`).
   _(issue #1, section 4: "NPCs share the core's generic person icon")_
 - **SOTN-49** A build of the maps starts with the zone Alucard is in: the whole map of its castle, which
-  the zone's map shows too, then the zone. Then come the other maps, and last the pictures and the
-  lists (`map-first.test.ts`). _(the maintainer, 2026-12-24; the core's MAP-51)_
+  the zone's map shows too, then the zone, then the zone's picture. Then come the other maps, their
+  pictures, and last the icons and the lists (`map-first.test.ts`). _(the maintainer, 2026-12-24; the
+  core's MAP-51)_
+- **SOTN-50** A map doesn't wait for its picture: each castle's drawing and each zone's map, line plan and
+  pins, is a part of its own, and each one's picture (SOTN-17, SOTN-18) another, so on a first build a
+  zone shows as its line plan, its unentered rooms kept back as always (SOTN-15), until its picture is
+  drawn. A zone's picture hands in its place again, so screens look for it when it lands
+  (`map.test.ts`, `map-first.test.ts`). _(the lead, 2026-12-24, issue #5: the zone's map waited 98 s
+  for its castle's picture)_

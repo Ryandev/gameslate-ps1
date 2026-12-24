@@ -422,18 +422,21 @@ function castleCellAreas(zone: SotnParsedZone, fit: SotnFit): FloorplanLayer | n
     return areas.empty ? null : { cellAreas: true, ...areas.layer() };
 }
 
+/** A zone's map as `buildSotnZoneMap` makes it. */
+export interface SotnZoneMap {
+    readonly drawing: FloorplanDrawingOutput;
+    readonly location: SotnLocationMeta;
+    /** castle pixels to the drawing's: what the zone's rendered picture is framed by */
+    readonly fit: SotnFit;
+}
+
 export function buildSotnZoneMap(
     zone: SotnParsedZone,
     overview: SotnCastleOverview | undefined,
     npcs: readonly SotnNpcPlacement[],
     /* the Max-Ups and items its rooms hold, from the disc (SOTN-25) */
     pickups: readonly SotnPickup[],
-): {
-    drawing: FloorplanDrawingOutput;
-    location: SotnLocationMeta;
-    /** castle pixels to the drawing's: what the zone's rendered picture is framed by */
-    fit: SotnFit;
-} {
+): SotnZoneMap {
     const cxValues: number[] = [];
     const cyValues: number[] = [];
     for (const room of zone.rooms) {
