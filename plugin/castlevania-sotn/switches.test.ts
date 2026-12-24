@@ -1,5 +1,4 @@
 import fs from 'node:fs';
-import path from 'node:path';
 import { evaluate, type Condition, type GameState } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
 import { openPsxDisc } from '../psx-iso.js';
@@ -8,17 +7,16 @@ import { stageOverlay, type Entry } from './layout.fixtures.js';
 import { sotnCastlePxToWorld } from './map.js';
 import { discFileReader, type SotnDiscFile } from './npcs.js';
 import { sotnPack } from './pack.js';
-import { SOTN_ZONES } from './places.js';
+import { getSotnZone, SOTN_ZONES } from './places.js';
 import { room } from './render.fixtures.js';
 import { parseAllSotnZones, type SotnParsedZone } from './stage.js';
 import {
     findSotnSwitches,
-    SOTN_SWITCH_FLAG,
     SOTN_SWITCH_SET,
     SOTN_SWITCHES,
     sotnSwitchPins,
-    type SotnSwitchFlag,
 } from './switches.js';
+import { SOTN_SWITCH_FLAG, type SotnSwitchBit, type SotnSwitchFlag, type SotnSwitchSpec } from './switch-spec.js';
 
 /*
  * A made-up disc: each stage has one room at cells 10,20..13,21, its switches 300 px apart. The
@@ -28,10 +26,10 @@ const ROOM: [number, number, number, number] = [10, 20, 13, 21];
 
 const entriesFor = (stageDir: string): Entry[] =>
     SOTN_SWITCHES.filter(s => s.stageDir === stageDir).flatMap((spec, row) =>
-        Array.from({ length: spec.places }, (_, i) => ({
+        Array.from({ length: spec.places ?? 1 }, (_, i) => ({
             px: 40 + i * 300,
-            /* the lever alone on the lower row, away from its lift */
-            py: spec.pin.category === 'switches' ? 400 : 100 + row,
+            /* switches on the lower row, away from what they work */
+            py: (spec.kind === 'switch' ? 400 : 100) + row,
             entityId: spec.entityId,
             params: spec.params ?? i,
         })),
@@ -58,15 +56,22 @@ const zones = (): Map<string, SotnParsedZone> =>
         ]),
     );
 
-/** The save with these switches' flags set and these first-castle cells on the game's map. */
-function state(flags: readonly SotnSwitchFlag[], cells: ReadonlyArray<[number, number]> = []): GameState {
+/** The save with these switches' flags set (1, or the byte given) and these cells of a castle on the game's map. */
+function state(
+    flags: ReadonlyArray<SotnSwitchFlag | [SotnSwitchFlag, number]>,
+    cells: ReadonlyArray<[number, number]> = [],
+    inverted = false,
+): GameState {
     const castleMap = new Array<number>(0x800).fill(0);
     for (const [tileX, tileY] of cells) {
-        const { index, shift } = castleMapCellBits({ tileX, tileY, inverted: false });
+        const { index, shift } = castleMapCellBits({ tileX, tileY, inverted });
         castleMap[index] = (castleMap[index] ?? 0) | (0b10 << shift);
     }
     const switches = new Array<number>(0x100).fill(0);
-    for (const f of flags) switches[SOTN_SWITCH_FLAG[f]] = 1;
+    for (const f of flags) {
+        const [flag, byte] = typeof f === 'string' ? [f, 1] : f;
+        switches[SOTN_SWITCH_FLAG[flag]] = byte;
+    }
     return {
         phase: 'in_stage',
         provenance: { source: 'ram', asOf: 0 },
@@ -79,6 +84,12 @@ function state(flags: readonly SotnSwitchFlag[], cells: ReadonlyArray<[number, n
         flagSets: { [SOTN_CASTLE_MAP_SET]: castleMap, [SOTN_SWITCH_SET]: switches },
     };
 }
+
+const getSpec = (id: string): SotnSwitchSpec => {
+    const spec = SOTN_SWITCHES.find(s => s.id === id);
+    if (!spec) throw new Error(`no switch ${id}`);
+    return spec;
+};
 
 const holds = (condition: Condition | undefined, s: GameState): boolean => {
     if (condition === undefined) throw new Error('the pin has no such condition');
@@ -109,9 +120,11 @@ describe("SOTN-55: the castle's levers, lifts and hidden ways, where the disc pl
             world: sotnCastlePxToWorld(10 * 256 + 40, 20 * 256 + 400),
         });
         expect(pin('switch_outer-wall-elevator_1').world).toEqual(sotnCastlePxToWorld(10 * 256 + 340, 20 * 256 + 101));
-        expect(sotnSwitchPins(findSotnSwitches(discOf(), zones()), 'long-library', sotnCastlePxToWorld)).toEqual([]);
+        expect(sotnSwitchPins(findSotnSwitches(discOf(), zones()), 'nightmare', sotnCastlePxToWorld)).toEqual([]);
         const listed = new Set(sotnPack.catalogue.pinCategories?.map(c => c.id));
-        for (const spec of SOTN_SWITCHES) expect(listed, spec.id).toContain(spec.pin.category);
+        for (const zone of SOTN_ZONES)
+            for (const p of sotnSwitchPins(findSotnSwitches(discOf(), zones()), zone.id, sotnCastlePxToWorld))
+                expect(listed, p.id).toContain(p.category);
         expect(sotnPack.catalogue.flagSets).toContain(SOTN_SWITCH_SET);
     });
 
@@ -122,10 +135,10 @@ describe("SOTN-55: the castle's levers, lifts and hidden ways, where the disc pl
     });
 
     it('fails one the disc places too often, too rarely, or outside its zone', () => {
-        const lever = { px: 9, py: 9, entityId: 0x33, params: 0 };
-        expect(() => findSotnSwitches(discOf([lever]), zones())).toThrow('outer-wall-lever: the disc places it 2 times, not 1');
-        expect(() => findSotnSwitches(discOf([], []), zones())).toThrow('outer-wall-lever: the disc places it 0 times, not 1');
-        expect(() => findSotnSwitches(discOf([], undefined, [40, 40, 43, 41]), zones())).toThrow("outside outer-wall's rooms");
+        const lever = { px: 9, py: 9, entityId: 0x1d, params: 0 };
+        expect(() => findSotnSwitches(discOf([lever]), zones())).toThrow('entrance-caverns-lever: the disc places it 2 times, not 1');
+        expect(() => findSotnSwitches(discOf([], []), zones())).toThrow('entrance-caverns-lever: the disc places it 0 times, not 1');
+        expect(() => findSotnSwitches(discOf([], undefined, [40, 40, 43, 41]), zones())).toThrow("outside castle-entrance's rooms");
     });
 
     it("SOTN-56: a lever is ticked off by its own flag, and the lift, which stays of use, never is", () => {
@@ -155,28 +168,75 @@ describe("SOTN-55: the castle's levers, lifts and hidden ways, where the disc pl
             expect(holds(revealWhen, state(['NO1_SECRET_WALL_BROKEN'])), id).toBe(true);
         }
         /* every hidden way, so a new one can't be named by its square */
-        for (const spec of SOTN_SWITCHES.filter(s => s.pin.category === 'hidden_ways'))
+        for (const spec of SOTN_SWITCHES.filter(s => s.kind === 'hiddenWay'))
             expect(spec.reveal, spec.id).not.toBe('seen');
     });
+});
 
-    const decomp = process.env.SOTN_DECOMP;
-    it.skipIf(!decomp)("each is the decomp's: its id the place of its code, its flag the one that code sets", () => {
+const found = findSotnSwitches(discOf(), zones());
+const pinsOf = (spec: SotnSwitchSpec) =>
+    sotnSwitchPins(found, spec.zoneId, sotnCastlePxToWorld).filter(p => p.id.replace(/_\d+$/, '') === `switch_${spec.id}`);
+const byteOf = ({ flag, bit }: SotnSwitchBit): [SotnSwitchFlag, number] => [flag, 1 << (bit ?? 0)];
+
+describe('SOTN-59: every zone of the castle', () => {
+    it('gives each its own id, and as many pins as places', () => {
+        expect(new Set(SOTN_SWITCHES.map(s => s.id)).size).toBe(SOTN_SWITCHES.length);
+        const pins = SOTN_ZONES.flatMap(z => sotnSwitchPins(found, z.id, sotnCastlePxToWorld));
+        expect(new Set(pins.map(p => p.id)).size).toBe(pins.length);
+        expect(pins).toHaveLength(SOTN_SWITCHES.reduce((n, s) => n + (s.places ?? 1), 0));
+    });
+
+    it('draws a switch its code moves to the left wall there, not at its place in the layout', () => {
+        const moved = found.find(p => p.switchId === 'caverns-wall-switch');
+        expect(moved?.castleX).toBe(10 * 256 + 32);
+        expect(found.find(p => p.switchId === 'caverns-crate')?.castleX).toBe(10 * 256 + 40);
+    });
+
+    it('SOTN-60: each is ticked off by its own flag alone, by its own bit where the flag is shared', () => {
+        for (const spec of SOTN_SWITCHES)
+            for (const { id, collectedBy } of pinsOf(spec)) {
+                if (spec.doneBy === undefined) {
+                    expect(collectedBy, id).toBeUndefined();
+                    continue;
+                }
+                const [flag, byte] = byteOf(spec.doneBy);
+                expect(holds(collectedBy, state([[flag, byte]])), id).toBe(true);
+                const others = Object.keys(SOTN_SWITCH_FLAG).filter((f): f is SotnSwitchFlag => f !== flag);
+                expect(holds(collectedBy, state(others.map(f => [f, 0xff]))), id).toBe(false);
+                if (spec.doneBy.bit !== undefined)
+                    expect(holds(collectedBy, state([[flag, 0xff & ~byte]])), id).toBe(false);
+            }
+    });
+
+    it('SOTN-57: a hidden one shows by its own find, never by its square on the map', () => {
+        const everyCell = [9, 10, 11, 12, 13, 14].flatMap(x => [20, 21].map((y): [number, number] => [x, y]));
         for (const spec of SOTN_SWITCHES) {
-            const dir = path.join(decomp ?? '', 'src/st', spec.stageDir.toLowerCase());
-            const init = fs.readFileSync(path.join(dir, 'e_init.c'), 'utf8');
-            const table = /EntityUpdates\)?\[\] = \{([\s\S]*?)\n\};/.exec(init)?.[1] ?? '';
-            const names = table.replace(/\/\*.*?\*\//g, '').split(',').map(n => n.trim()).filter(n => /^\w+$/.test(n));
-            expect(names[spec.entityId - 1], spec.id).toBe(spec.code);
-            if (spec.doneBy === undefined) continue;
-            const body = fs
-                .readdirSync(dir)
-                .filter(f => f.endsWith('.c'))
-                .map(f => fs.readFileSync(path.join(dir, f), 'utf8'))
-                .map(code => code.slice(Math.max(0, code.indexOf(`void ${spec.code}(Entity* self) {`))))
-                .find(code => code.startsWith('void '));
-            const own = body?.slice(0, body.indexOf('\n}\n'));
-            expect(own, spec.id).toContain(`g_CastleFlags[${spec.doneBy}] = 1;`);
+            if (spec.reveal === 'seen' || !('found' in spec.reveal)) continue;
+            const { inverted } = getSotnZone(spec.zoneId);
+            for (const { id, revealWhen } of pinsOf(spec)) {
+                expect(holds(revealWhen, state([], everyCell, inverted)), id).toBe(false);
+                expect(holds(revealWhen, state([byteOf(spec.reveal.found)])), id).toBe(true);
+            }
         }
+    });
+
+    it('SOTN-57: a hidden door no flag records shows once the room on its far side is on the map', () => {
+        const [door] = pinsOf(getSpec('tower-gear-door'));
+        expect(holds(door?.revealWhen, state([], [[10, 20]]))).toBe(false);
+        expect(holds(door?.revealWhen, state([], [[9, 20]]))).toBe(true);
+    });
+
+    it('SOTN-60: what a switch works leads to it: the switch is named once either is on the map', () => {
+        for (const spec of SOTN_SWITCHES.filter(s => s.seenWith))
+            for (const other of spec.seenWith ?? []) expect(getSpec(other).zoneId, spec.id).toBe(spec.zoneId);
+        const [lift] = pinsOf(getSpec('colosseum-elevator-switch'));
+        expect(holds(lift?.revealWhen, state([], [[12, 20]]))).toBe(true);
+        expect(holds(lift?.revealWhen, state([], [[13, 20]]))).toBe(false);
+    });
+
+    it('says nothing of the second castle in the first', () => {
+        for (const spec of SOTN_SWITCHES.filter(s => !getSotnZone(s.zoneId).inverted))
+            expect(`${spec.label} ${spec.context}`, spec.id).not.toMatch(/invert|reverse|second castle|upside/i);
     });
 
     const rom = process.env.SOTN_ROM;

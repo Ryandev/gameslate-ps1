@@ -6,7 +6,7 @@ import path from 'node:path';
 import { AddressSpecSchema, buildAddressTable, expandEnv } from '@gameslate/sdk/host';
 import { describe, expect, it } from 'vitest';
 import { openPsxDisc } from '../psx-iso.js';
-import { SOTN_SWITCH_FLAG } from './switches.js';
+import { SOTN_SWITCH_FLAG } from './switch-spec.js';
 import {
     SOTN_ADDR_BOSSES_MET,
     SOTN_ADDR_API_EQUIP_DEFS,

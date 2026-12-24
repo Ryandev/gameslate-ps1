@@ -8,5 +8,6 @@ export const PIN_CATEGORIES = {
     items: 'items',
     switches: 'switches',
     elevators: 'elevators',
+    gates: 'gates',
     hiddenWays: 'hidden_ways',
 } as const;

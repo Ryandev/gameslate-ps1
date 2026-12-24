@@ -333,6 +333,15 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   of it, both from the game's own table, so a bar can show how far through the level he is; no layout
   lists it as a number, and level 99, which has no next, sends none (`source.test.ts`).
   _(gameslate#458)_
+- **SOTN-59** Every zone of the first castle that has them pins its levers, switches, buttons,
+  elevators, gates that open from one side and breakable walls, floors, rocks and steps, each where
+  the player's own disc places it. Gates have a Map Options switch of their own, Gates & Blocked
+  Ways. A first-castle pin says nothing of the second castle (`switches.test.ts`;
+  `switches-decomp.test.ts` holds each to its code with `SOTN_DECOMP` set).
+- **SOTN-60** Each is ticked off by the flag its own code sets, or by its one bit of a flag several
+  share (the Clock Tower's four small walls); one the game keeps no flag for (a spike button, a wall
+  gear) is never ticked. A switch is named once what it works is on the game's map, and a hidden
+  door no flag records once the room behind it is (`switches.test.ts`, `switches-decomp.test.ts`).
 - **SOTN-61** The pack reads, with each live enemy's HP, the HP it started with from the game's own
   enemy table, and says it isn't known for a boss whose own code gives it more than its row
   (`source.test.ts`). Nothing shows it until the app has a bar for it. _(gameslate#458)_

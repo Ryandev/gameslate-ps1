@@ -614,7 +614,8 @@ const catalogue: Catalogue = {
         /* SOTN-55: the switch glyph is a lever's */
         { id: PIN_CATEGORIES.switches, label: 'Levers & Switches', shownByDefault: true, icon: 'switch', doneWord: 'Activated' },
         { id: PIN_CATEGORIES.elevators, label: 'Elevators', shownByDefault: true, icon: 'door' },
-        { id: PIN_CATEGORIES.hiddenWays, label: 'Hidden Ways', shownByDefault: true, icon: 'secret' },
+        { id: PIN_CATEGORIES.gates, label: 'Gates & Blocked Ways', shownByDefault: true, icon: 'key', doneWord: 'Opened' },
+        { id: PIN_CATEGORIES.hiddenWays, label: 'Hidden Ways', shownByDefault: true, icon: 'secret', doneWord: 'Opened' },
         { id: PIN_CATEGORIES.maxUps, label: 'Max-Ups', shownByDefault: true, icon: 'bonus' },
         { id: PIN_CATEGORIES.items, label: 'Items', shownByDefault: true, icon: 'item' },
         {
