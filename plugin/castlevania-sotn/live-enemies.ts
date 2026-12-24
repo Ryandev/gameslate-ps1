@@ -1,0 +1,117 @@
+/*
+ * What a live entity is as an enemy: its hit points, what it started with, and whether it's the
+ * part of a boss the game counts (SOTN-61, SOTN-63). Facts from sotn-decomp: `InitializeEntity`
+ * (`src/st/st_common.h`) copies an entity's hit points and flags from its `g_EnemyDefs` row, and
+ * `HitDetection` (`src/st/collision.h`) takes a hit from the entity its `parent` names, or from
+ * itself when it has none.
+ */
+
+/** Hit points from here up are never taken: the game marks what can't be hurt 0x7FFE or 0x7FFF. */
+const UNHURTABLE_HIT_POINTS = 0x7000;
+/** `hitboxState`: the player's attacks can reach it. */
+const HITBOX_CAN_BE_HIT = 2;
+const FLAG_NOT_AN_ENEMY = 0x01000000;
+
+export interface SotnLiveEntity {
+    readonly entityId: number;
+    readonly enemyId: number;
+    readonly hitPoints: number;
+    readonly hitboxState: number;
+    readonly flags: number;
+    /** the address of the entity that takes this one's hits, or 0 */
+    readonly parent: number;
+}
+
+/** The two fields of an entity's `g_EnemyDefs` row it starts from. */
+export interface SotnEnemyStart {
+    readonly hitPoints: number;
+    readonly flags: number;
+}
+
+export interface SotnEnemyHealth {
+    readonly left: number;
+    /** absent when its own code gave it more than its row */
+    readonly full?: number;
+}
+
+/**
+ * Whether it's drawn as an enemy. The game sets `FLAG_NOT_AN_ENEMY` on a real one too, once the
+ * Faerie Scroll has shown its name on the first hit, so the flag alone doesn't say (SOTN-63): one
+ * whose row has no such flag is still an enemy while it can be hurt. A part its own code flags
+ * (the Vandal Sword's blade) can't be hit, or can't be hurt.
+ */
+export function isLiveEnemy(entity: SotnLiveEntity, start: SotnEnemyStart): boolean {
+    if (entity.hitPoints <= 0) return false;
+    if ((entity.flags & FLAG_NOT_AN_ENEMY) === 0) return true;
+    if ((start.flags & FLAG_NOT_AN_ENEMY) !== 0 || entity.parent !== 0) return false;
+    return (
+        entity.hitPoints < UNHURTABLE_HIT_POINTS &&
+        (entity.hitPoints < start.hitPoints || (entity.hitboxState & HITBOX_CAN_BE_HIT) !== 0)
+    );
+}
+
+/** Its hit points, or null for a part whose hits another entity takes and for what can't be hurt. */
+export function enemyHealth(entity: SotnLiveEntity, start: SotnEnemyStart): SotnEnemyHealth | null {
+    if (entity.parent !== 0 || entity.hitPoints <= 0 || entity.hitPoints >= UNHURTABLE_HIT_POINTS) return null;
+    return { left: entity.hitPoints, ...(entity.hitPoints <= start.hitPoints ? { full: start.hitPoints } : {}) };
+}
+
+interface SotnBoss {
+    /** `EnemyIDs` of the decomp's `include/enemies.h`, held to it by `live-enemies.test.ts` */
+    readonly enemyId: number;
+    /** the one entity of its stage that is the boss, where several share its row */
+    readonly entityId?: number;
+    /** the stages (`g_StageId`) where it's an ordinary enemy */
+    readonly ordinaryIn?: readonly number[];
+}
+
+/** The Castle Entrance's pair, before the fight, and the Cave's. */
+const SLOGRA_GAIBON_ORDINARY = [0x41, 0x25];
+
+export const SOTN_BOSSES: Readonly<Record<string, SotnBoss>> = {
+    /* `st/st0/2C564.c`: `EntityDracula`; his body and what he leaves behind share the row */
+    ENEMY_DRACULA: { enemyId: 0x0a9, entityId: 0x1a },
+    ENEMY_GREATER_DEMON: { enemyId: 0x0ac },
+    ENEMY_SLOGRA: { enemyId: 0x0f3, ordinaryIn: SLOGRA_GAIBON_ORDINARY },
+    ENEMY_GAIBON: { enemyId: 0x0fe, ordinaryIn: SLOGRA_GAIBON_ORDINARY },
+    ENEMY_DOPPLEGANGER10: { enemyId: 0x0fd },
+    ENEMY_HIPPOGRYPH: { enemyId: 0x12c },
+    ENEMY_MINOTAURUS: { enemyId: 0x0cb },
+    ENEMY_WEREWOLF_ARE: { enemyId: 0x0ce },
+    ENEMY_OLROX: { enemyId: 0x032 },
+    /* his second form: which of its entities takes the hits isn't decompiled, so it has no health */
+    ENEMY_OLROX_2: { enemyId: 0x037 },
+    ENEMY_SCYLLA_WYRM: { enemyId: 0x126 },
+    ENEMY_SCYLLA: { enemyId: 0x11f },
+    ENEMY_SUCCUBUS: { enemyId: 0x156 },
+    ENEMY_CERBEROS: { enemyId: 0x16b },
+    /* the core; each piece of its shell has hit points of its own */
+    ENEMY_GRANFALOON: { enemyId: 0x127 },
+    ENEMY_RICHTER: { enemyId: 0x133 },
+    ENEMY_LESSER_DEMON: { enemyId: 0x017, ordinaryIn: [0x2c] },
+    ENEMY_KARASUMAN: { enemyId: 0x118, ordinaryIn: [0x24] },
+    ENEMY_DARKWING_BAT: { enemyId: 0x111 },
+    ENEMY_MEDUSA: { enemyId: 0x16e },
+    ENEMY_THE_CREATURE: { enemyId: 0x172 },
+    ENEMY_AKMODAN_II: { enemyId: 0x10b },
+    ENEMY_DEATH: { enemyId: 0x164 },
+    ENEMY_DEATH_2: { enemyId: 0x169 },
+    ENEMY_DOPPLEGANGER40: { enemyId: 0x174 },
+    ENEMY_BEEZELBUB: { enemyId: 0x144 },
+    ENEMY_FAKE_TREVOR: { enemyId: 0x148 },
+    ENEMY_FAKE_GRANT: { enemyId: 0x14e },
+    ENEMY_FAKE_SYPHA: { enemyId: 0x151 },
+    ENEMY_GALAMOTH: { enemyId: 0x0c6 },
+    ENEMY_SHAFT: { enemyId: 0x15f },
+    ENEMY_DRACULA_LV98: { enemyId: 0x17b },
+};
+
+const BOSS_BY_ENEMY_ID = new Map(Object.values(SOTN_BOSSES).map(b => [b.enemyId, b]));
+
+/** Whether it's the part of a boss the game counts the hits on, in this stage. */
+export function isBossPart(entity: SotnLiveEntity, stageId: number): boolean {
+    const boss = BOSS_BY_ENEMY_ID.get(entity.enemyId);
+    if (!boss || entity.parent !== 0 || entity.hitPoints <= 0) return false;
+    if (boss.entityId !== undefined && boss.entityId !== entity.entityId) return false;
+    return !boss.ordinaryIn?.includes(stageId);
+}

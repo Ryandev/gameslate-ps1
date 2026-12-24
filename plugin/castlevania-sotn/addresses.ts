@@ -306,12 +306,13 @@ export const SOTN_ENTITY = {
     params: 0x30, // u16
     flags: 0x34, // s32 (0x100=DEAD, 0x01000000=NOT_AN_ENEMY)
     enemyId: 0x3a, // u16 (0=breakable, 1=pickup/relic, 5=NPC/door/save, 6..399=enemy/boss)
+    hitboxState: 0x3c, // u16 (2=the player's attacks reach it)
     hitPoints: 0x3e, // s16
+    parent: 0x5c, // u32 the entity that takes this one's hits, or 0
     unk68: 0x68, // u16 parallax flag (0=1:1 world space)
 } as const;
 
 export const SOTN_ENTITY_FLAG_DEAD = 0x00000100;
-export const SOTN_ENTITY_FLAG_NOT_ENEMY = 0x01000000;
 
 /* `g_Player.status` transformation & ailment bits (`0x80072F2C`) */
 export const SOTN_PLAYER_FORM_BAT = 0x00000001;
@@ -378,6 +379,8 @@ export const SOTN_DRA_RELIC_DEFS_OFF = 0x08720; // 30 * 0x10 B
 export const SOTN_DRA_RELIC_STRIDE = 0x10;
 export const SOTN_DRA_ENEMY_DEFS_OFF = 0x08900; // 400 * 0x28 B (`g_EnemyDefs` @ 0x800A8900)
 export const SOTN_DRA_ENEMY_STRIDE = 0x28;
+/* `EnemyDef` fields the live read takes (`enemies.ts` has the cards') */
+export const SOTN_ENEMY_DEF = { name: 0x00, hitPoints: 0x04, flags: 0x24 } as const;
 export const SOTN_DRA_SUBWPN_ICONS_OFF = 0x24cec; // 10 * 0x84 B (4 B hdr + 128 B 4bpp 16x16)
 export const SOTN_DRA_SUBWPN_ICON_STRIDE = 0x84;
 export const SOTN_DRA_EQUIP_ICON_GFX_OFF = 0x25324; // 320 * 0x80 B (16x16 4bpp)

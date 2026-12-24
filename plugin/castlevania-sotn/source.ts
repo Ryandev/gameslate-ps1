@@ -40,6 +40,7 @@ import {
     SOTN_DRA_ACCESSORY_STRIDE,
     SOTN_DRA_ENEMY_DEFS_OFF,
     SOTN_DRA_ENEMY_STRIDE,
+    SOTN_ENEMY_DEF,
     SOTN_DRA_EXP_NEXT_OFF,
     SOTN_DRA_EQUIP_DEFS_OFF,
     SOTN_DRA_EQUIP_STRIDE,
@@ -52,7 +53,6 @@ import {
     SOTN_ENGINE_RICHTER_PAUSE,
     SOTN_ENTITY,
     SOTN_ENTITY_FLAG_DEAD,
-    SOTN_ENTITY_FLAG_NOT_ENEMY,
     SOTN_ENTITY_STRIDE,
     SOTN_FAMILIAR,
     SOTN_FAMILIAR_EXP_PER_LEVEL,
@@ -106,6 +106,14 @@ import {
     SOTN_FAMILIARS,
 } from './items.js';
 import { handsHolding, keyGearCountId, ownedCount, SOTN_BAG_ITEMS } from './equipment.js';
+import {
+    enemyHealth,
+    isBossPart,
+    isLiveEnemy,
+    type SotnEnemyHealth,
+    type SotnEnemyStart,
+    type SotnLiveEntity,
+} from './live-enemies.js';
 import { sotnCastlePxToWorld } from './map.js';
 import { countPickupsTaken, maxUpsIn, SOTN_PICKUP_SET } from './pickups.js';
 import { shopLevel, SOTN_EQUIP_OWNED_SET, SOTN_SHOP_LEVEL_COUNTER } from './shop.js';
@@ -138,9 +146,9 @@ export interface SotnRawActor {
     readonly name: string;
     readonly castlePxX: number;
     readonly castlePxY: number;
-    readonly hp: number;
-    /** what it started with, where the game's enemy table says; not sent until the sdk has a field for it (gameslate#458) */
-    readonly fullHp: number | null;
+    /** what an enemy has left and started with, and whether it's a boss; not sent until the sdk's fields for them are out (gameslate#458) */
+    readonly health: SotnEnemyHealth | null;
+    readonly boss: boolean;
 }
 
 export interface SotnRaw {
@@ -278,13 +286,16 @@ function readBodyEquipName(memory: GameMemory, itemId: number): string {
 }
 
 /**
- * An enemy's name and the hit points it starts with (`InitializeEntity` copies them from its
- * `g_EnemyDefs` row), or null when the row can't be read.
+ * An enemy's name and what it starts with (`InitializeEntity` copies its hit points and flags
+ * from its `g_EnemyDefs` row), or null when the row can't be read.
  */
-function readEnemyDef(memory: GameMemory, enemyId: number): { name: string; fullHp: number } | null {
-    const defBuf = memory.read(addr(DRA_ENEMY_DEFS_ADDR + enemyId * SOTN_DRA_ENEMY_STRIDE), 6);
+function readEnemyDef(memory: GameMemory, enemyId: number): { name: string; start: SotnEnemyStart } | null {
+    const defBuf = memory.read(addr(DRA_ENEMY_DEFS_ADDR + enemyId * SOTN_DRA_ENEMY_STRIDE), SOTN_DRA_ENEMY_STRIDE);
     if (!defBuf) return null;
-    return { name: readEnemyName(memory, enemyId, defBuf.readUInt32LE(0)), fullHp: defBuf.readInt16LE(4) };
+    return {
+        name: readEnemyName(memory, enemyId, defBuf.readUInt32LE(SOTN_ENEMY_DEF.name)),
+        start: { hitPoints: defBuf.readInt16LE(SOTN_ENEMY_DEF.hitPoints), flags: defBuf.readInt32LE(SOTN_ENEMY_DEF.flags) },
+    };
 }
 
 function readEnemyName(memory: GameMemory, enemyId: number, strPtr: number): string {
@@ -849,7 +860,8 @@ export function readSotnRaw(memory: GameMemory): SotnRaw | null {
             /* the level's own entry and the next one's */
             const levelsBuf = memory.read(addr(SOTN_DRA_LOAD_ADDR + SOTN_DRA_EXP_NEXT_OFF + level * 4), 8);
             if (!levelsBuf) return null;
-            expToNext = levelsBuf.readInt32LE(4) - exp;
+            /* the game gives a level up a moment after the EXP for it */
+            expToNext = Math.max(0, levelsBuf.readInt32LE(4) - exp);
             expStep = levelsBuf.readInt32LE(4) - levelsBuf.readInt32LE(0);
         }
 
@@ -927,6 +939,8 @@ export function readSotnRaw(memory: GameMemory): SotnRaw | null {
 
         /* Scan active stage entities `g_Entities[64..255]` when in a valid stage */
         const actors: SotnRawActor[] = [];
+        const bossesSeen = new Set<number>();
+        const enemyDefs = new Map<number, NonNullable<ReturnType<typeof readEnemyDef>>>();
         if (
             apiEquipDefsPtr === EXPECTED_API_EQUIP_PTR &&
             gameState === SOTN_STATE_PLAY &&
@@ -969,23 +983,31 @@ export function readSotnRaw(memory: GameMemory): SotnRaw | null {
                     const castlePxY = tilemapTop * SOTN_CELL_PX + entRoomY;
                     const slot = SOTN_STAGE_ENTITY_START + i;
 
-                    if (
-                        enemyId >= 6 &&
-                        enemyId < 400 &&
-                        hitPoints > 0 &&
-                        (entFlags & SOTN_ENTITY_FLAG_NOT_ENEMY) === 0
-                    ) {
-                        const def = readEnemyDef(memory, enemyId);
+                    if (enemyId >= 6 && enemyId < 400 && hitPoints > 0) {
+                        const entity: SotnLiveEntity = {
+                            entityId,
+                            enemyId,
+                            hitPoints,
+                            hitboxState: stageEntsBuf.readUInt16LE(base + SOTN_ENTITY.hitboxState),
+                            flags: entFlags,
+                            parent: stageEntsBuf.readUInt32LE(base + SOTN_ENTITY.parent),
+                        };
+                        const def = enemyDefs.get(enemyId) ?? readEnemyDef(memory, enemyId);
                         if (!def) return null;
+                        enemyDefs.set(enemyId, def);
+                        /* several entities can share a boss's row: the first is the one the rest were made by */
+                        const boss = !bossesSeen.has(enemyId) && isBossPart(entity, stageId);
+                        if (!boss && !isLiveEnemy(entity, def.start)) continue;
+                        if (boss) bossesSeen.add(enemyId);
                         actors.push({
                             slot,
                             kind: 'enemy',
                             name: def.name,
                             castlePxX,
                             castlePxY,
-                            hp: hitPoints,
-                            /* some bosses' code gives them more than their row: then the full amount isn't known */
-                            fullHp: hitPoints <= def.fullHp ? def.fullHp : null,
+                            /* a boss's other parts are drawn, but its health is given once */
+                            health: boss || !bossesSeen.has(enemyId) ? enemyHealth(entity, def.start) : null,
+                            boss,
                         });
                     } else if (enemyId === 1) {
                         actors.push({
@@ -994,8 +1016,8 @@ export function readSotnRaw(memory: GameMemory): SotnRaw | null {
                             name: 'Pickup',
                             castlePxX,
                             castlePxY,
-                            hp: 0,
-                            fullHp: null,
+                            health: null,
+                            boss: false,
                         });
                     }
                 }

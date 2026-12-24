@@ -342,12 +342,16 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   share (the Clock Tower's four small walls); one the game keeps no flag for (a spike button, a wall
   gear) is never ticked. A switch is named once what it works is on the game's map, and a hidden
   door no flag records once the room behind it is (`switches.test.ts`, `switches-decomp.test.ts`).
-- **SOTN-61** The pack reads, with each live enemy's HP, the HP it started with from the game's own
-  enemy table, and says it isn't known for a boss whose own code gives it more than its row
-  (`source.test.ts`). Nothing shows it until the app has a bar for it. _(gameslate#458)_
+- **SOTN-61** The pack reads what each live enemy has left of its hit points and what it started with,
+  from the game's own enemy table, and which one is a boss. A boss made of several entities has its
+  health once, on the one the game takes the hits from; what can't be hurt has none, and one with
+  more left than its row has no full amount while it has. Nothing shows it until the app has a bar
+  for it (`source.test.ts`, `live-enemies.test.ts`). _(gameslate#458)_
 - **SOTN-62** The second castle's zones have theirs too, from their own stages' object lists and
   flags, named by the second castle's map alone. The switches and lifts a new game sets going by
   itself have no pin to look for (`switches.test.ts`, `switches-decomp.test.ts`).
+- **SOTN-63** An enemy stays on the Map after its first hit with the Faerie Scroll on, which made the
+  game mark it as it marks its parts (`source.test.ts`).
 - **SOTN-70** A walkthrough step says where to start, which way to go, what to do there and how you
   know it worked, and names the abilities it takes. Each direction, door, switch, lever or lift a
   step or a Where line names is where the player's disc puts it: the test holds the words beside the

@@ -50,6 +50,7 @@ import {
     SOTN_ENGINE_NORMAL,
     SOTN_ENGINE_RICHTER_PAUSE,
     SOTN_ENTITY,
+    SOTN_ENEMY_DEF,
     SOTN_ENTITY_STRIDE,
     SOTN_PLAY_STEP_DEFAULT,
     SOTN_PLAYER_FORM_BAT,
@@ -82,6 +83,7 @@ import {
     SOTN_RELICS,
     SOTN_SPELLS,
 } from './items.js';
+import { SOTN_BOSSES } from './live-enemies.js';
 import { decodeSotnMenuString, readSotnRaw, sotnSource } from './source.js';
 
 /* `PlayerStatus.statsTotal`: the damage formulas' stats, which the screens don't show */
@@ -325,6 +327,7 @@ describe('Castlevania: Symphony of the Night live PS1 RAM decoder', () => {
         it.each([
             { level: 0, exp: 40, want: 60, step: 100, why: "the table's second entry" },
             { level: 19, exp: 14_500, want: 1_234, step: 1_734, why: 'mid-game' },
+            { level: 19, exp: 15_800, want: 0, step: 1_734, why: 'the moment before the game gives the level' },
             { level: 98, exp: 799_999, want: 1, step: 100_000, why: 'the last level to gain' },
             { level: 99, exp: 800_000, want: 0, step: undefined, why: 'no level left' },
             { level: 1234, exp: 5, want: undefined, step: undefined, why: "an edited save past the game's table" },
@@ -355,30 +358,110 @@ describe('Castlevania: Symphony of the Night live PS1 RAM decoder', () => {
         });
     });
 
-    describe("SOTN-61: a live enemy's full HP, from its row of the game's enemy table", () => {
-        const ROW = SOTN_DRA_LOAD_ADDR + SOTN_DRA_ENEMY_DEFS_OFF + 24 * SOTN_DRA_ENEMY_STRIDE;
+    describe("SOTN-61, SOTN-63: a live enemy's health, and which is the boss", () => {
         const FOE = SOTN_ADDR_ENTITIES + SOTN_STAGE_ENTITY_START * SOTN_ENTITY_STRIDE;
-        const foeWith = (left: number, full: number) => {
+        const rowOf = (enemyId: number) =>
+            SOTN_DRA_LOAD_ADDR + SOTN_DRA_ENEMY_DEFS_OFF + enemyId * SOTN_DRA_ENEMY_STRIDE;
+        const NAMED_ON_FIRST_HIT = 0x01000000;
+        interface Foe {
+            enemyId?: number | undefined;
+            left?: number;
+            full?: number;
+            flags?: number;
+            rowFlags?: number;
+            hitboxState?: number;
+            parent?: number;
+            entityId?: number;
+        }
+        /** The seeded castle with these entities from slot 64 on, each at the seeded enemy's place. */
+        const withFoes = (foes: Foe[], stageId?: number) => {
             const psx = seedAlucardConsole();
-            psx.write(FOE + SOTN_ENTITY.hitPoints, 2, left);
-            psx.write(ROW + 4, 2, full);
+            for (const [i, foe] of foes.entries()) {
+                const at = FOE + i * SOTN_ENTITY_STRIDE;
+                const { enemyId = 24, left = 20, full = 20, hitboxState = 3 } = foe;
+                psx.write(at + SOTN_ENTITY.posXHi, 2, 140);
+                psx.write(at + SOTN_ENTITY.posYHi, 2, 176);
+                psx.write(at + SOTN_ENTITY.entityId, 2, foe.entityId ?? 0x22);
+                psx.writeU32(at + SOTN_ENTITY.pfnUpdate, 0x80182340);
+                psx.write(at + SOTN_ENTITY.enemyId, 2, enemyId);
+                psx.write(at + SOTN_ENTITY.hitPoints, 2, left);
+                psx.write(at + SOTN_ENTITY.hitboxState, 2, hitboxState);
+                psx.writeU32(at + SOTN_ENTITY.flags, foe.flags ?? 0);
+                psx.writeU32(at + SOTN_ENTITY.parent, foe.parent ?? 0);
+                psx.write(rowOf(enemyId) + SOTN_ENEMY_DEF.hitPoints, 2, full);
+                psx.writeU32(rowOf(enemyId) + SOTN_ENEMY_DEF.flags, foe.rowFlags ?? 0);
+            }
+            if (stageId !== undefined) psx.writeU32(SOTN_ADDR_STAGE_ID, stageId);
             return psx;
         };
-        const foeOf = (left: number, full: number) =>
-            readSotnRaw(foeWith(left, full).memory)?.actors.find(a => a.kind === 'enemy');
+        const read = (foes: Foe[], stageId?: number) =>
+            readSotnRaw(withFoes(foes, stageId).memory)
+                ?.actors.filter(a => a.kind === 'enemy')
+                .map(({ slot, health, boss }) => ({ slot, health, boss }));
 
         it('reads what is left and what it started with', () => {
-            expect(foeOf(7, 20)).toMatchObject({ hp: 7, fullHp: 20 });
+            expect(read([{ left: 7 }])).toEqual([{ slot: 64, health: { left: 7, full: 20 }, boss: false }]);
         });
 
-        it("isn't known for one whose own code gave it more than its row", () => {
-            expect(foeOf(21, 20)).toMatchObject({ hp: 21, fullHp: null });
+        it("doesn't say the full amount of one with more left than its row", () => {
+            expect(read([{ left: 21 }])).toEqual([{ slot: 64, health: { left: 21 }, boss: false }]);
+        });
+
+        it('gives no health to a part whose hits another entity takes, or to what cannot be hurt', () => {
+            expect(read([{}, { parent: FOE }, { left: 0x7fff }, { left: 0x7ffe }])).toEqual([
+                { slot: 64, health: { left: 20, full: 20 }, boss: false },
+                { slot: 65, health: null, boss: false },
+                { slot: 66, health: null, boss: false },
+                { slot: 67, health: null, boss: false },
+            ]);
+        });
+
+        it('SOTN-63: an enemy the Faerie Scroll named on its first hit stays; a part flagged from the start does not', () => {
+            const flags = NAMED_ON_FIRST_HIT;
+            expect(read([{ left: 7, flags }])).toEqual([{ slot: 64, health: { left: 7, full: 20 }, boss: false }]);
+            /* a hit that took nothing off */
+            expect(read([{ flags }])).toHaveLength(1);
+            /* a blade that only hurts, a part that takes no hits, one its row says is no enemy */
+            expect(read([{ flags, hitboxState: 1 }])).toEqual([]);
+            expect(read([{ flags, left: 0x7fff }])).toEqual([]);
+            expect(read([{ flags, left: 7, parent: FOE }])).toEqual([]);
+            expect(read([{ flags, left: 7, rowFlags: flags }])).toEqual([]);
+        });
+
+        it('a boss of several entities is one boss, with its health once: on the one that takes the hits', () => {
+            const enemyId = SOTN_BOSSES.ENEMY_GALAMOTH?.enemyId;
+            const part = { enemyId, left: 9 };
+            expect(read([{ ...part, parent: FOE + SOTN_ENTITY_STRIDE }, part, part])).toEqual([
+                { slot: 64, health: null, boss: false },
+                { slot: 65, health: { left: 9, full: 20 }, boss: true },
+                { slot: 66, health: null, boss: false },
+            ]);
+        });
+
+        it("the prologue's Dracula is read though his row says he's no enemy; his body isn't", () => {
+            const { enemyId, entityId = NaN } = SOTN_BOSSES.ENEMY_DRACULA ?? {};
+            const flags = NAMED_ON_FIRST_HIT;
+            const him = { enemyId, flags, rowFlags: flags };
+            expect(read([{ ...him, entityId: entityId + 3 }, { ...him, entityId }])).toEqual([
+                { slot: 65, health: { left: 20, full: 20 }, boss: true },
+            ]);
+        });
+
+        it("a boss's kind met again as an ordinary enemy is no boss, and each has its own health", () => {
+            const enemyId = SOTN_BOSSES.ENEMY_SLOGRA?.enemyId;
+            const [alchemyLaboratory, cave] = [0x0c, 0x25];
+            const pair = [{ enemyId, left: 5 }, { enemyId, left: 6 }];
+            expect(read(pair, cave)).toEqual([
+                { slot: 64, health: { left: 5, full: 20 }, boss: false },
+                { slot: 65, health: { left: 6, full: 20 }, boss: false },
+            ]);
+            expect(read(pair, alchemyLaboratory)?.map(a => a.boss)).toEqual([true, false]);
         });
 
         it('a failed read of the row aborts the sample', () => {
-            const { reads, survivors } = readsThatDontAbort(foeWith(7, 20).memory, readSotnRaw);
-            expect(reads).toContain(ROW);
-            expect(survivors).not.toContain(ROW);
+            const { reads, survivors } = readsThatDontAbort(withFoes([{ left: 7 }]).memory, readSotnRaw);
+            expect(reads).toContain(rowOf(24));
+            expect(survivors).not.toContain(rowOf(24));
         });
     });
 

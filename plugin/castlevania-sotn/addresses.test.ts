@@ -64,6 +64,7 @@ import {
     SOTN_SWITCH_FLAGS_BYTES,
     SOTN_DRA_RELIC_DEFS_OFF,
     SOTN_DRA_RELIC_STRIDE,
+    SOTN_ENEMY_DEF,
     SOTN_ENTITY,
     SOTN_NAME_CARD_FLAG,
     SOTN_ENTITY_STRIDE,
@@ -308,7 +309,11 @@ describe('Castlevania: Symphony of the Night addresses & binary tables', () => {
             expect(table.offsets['Entity.params']).toBe(SOTN_ENTITY.params);
             expect(table.offsets['Entity.flags']).toBe(SOTN_ENTITY.flags);
             expect(table.offsets['Entity.enemyId']).toBe(SOTN_ENTITY.enemyId);
+            expect(table.offsets['Entity.hitboxState']).toBe(SOTN_ENTITY.hitboxState);
             expect(table.offsets['Entity.hitPoints']).toBe(SOTN_ENTITY.hitPoints);
+            expect(table.offsets['Entity.parent']).toBe(SOTN_ENTITY.parent);
+            expect(table.offsets['EnemyDef.hitPoints']).toBe(SOTN_ENEMY_DEF.hitPoints);
+            expect(table.offsets['EnemyDef.flags']).toBe(SOTN_ENEMY_DEF.flags);
             expect(table.offsets['Entity.unk68']).toBe(SOTN_ENTITY.unk68);
 
             expect(table.offsets['Tilemap.scrollX.i.hi']).toBe(SOTN_TILEMAP.scrollXHi);
