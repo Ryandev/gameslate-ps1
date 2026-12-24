@@ -29,7 +29,12 @@ export const FFT_COMPANION_ATTACK_MAGIC_4 = 0x3c028016; // u32[0x801bf004] for E
 /* Resident CD loader & phase control globals (`SCUS_942.21`) */
 export const FFT_ADDR_PLAYTIME_FRAMES = 0x800459b8; // s32[4]: frames, secs, mins, hours
 export const FFT_ADDR_ENCOUNTER_ID = 0x80047600; // s32
-export const FFT_ADDR_WORLD_MAP_FLAGS = 0x8004d950; // u32 (bit 0 = RUNNING)
+export const FFT_ADDR_WORLD_MAP_FLAGS = 0x8004d950; // u32
+export const FFT_WORLD_MAP_FLAG = {
+    running: 0x1,
+    /* The title screen's Tutorial: the same program, with no game loaded and no map shown */
+    titleTutorial: 0x80000,
+} as const;
 export const FFT_ADDR_SCENARIO_FINISH_OPS = 0x8004e5d0; // u16[512] (high byte 0x82 = Game Over / Reset)
 export const FFT_ADDR_CD_STATE = 0x8004eaf8; // s32 (0 = idle)
 export const FFT_ADDR_CD_DEST = 0x8004eb14; // u32
@@ -39,13 +44,21 @@ export const FFT_ADDR_OPEN_HANDLERS = 0x8008fbf0; // s32[4]
 export const FFT_ADDR_OPEN_DEPTH = 0x8008fc04; // s32 (1..4)
 
 /* `WLDCORE.BIN` & `WORLD.BIN` world map, cursor, travel, and menu globals */
+/* The player's marker as the World Map draws it, walking a road or standing (g_world_map_marker_state) */
+export const FFT_ADDR_WLD_MARKER = 0x8009f24c;
+export const FFT_WLD_MARKER = {
+    angle: 0x04, // s32, 4096 to a turn: 0 faces down the map, 0x400 left, 0x800 up
+    x: 0x10, // s16
+    y: 0x12, // s16, down the map
+    readSize: 0x14,
+} as const;
 export const FFT_ADDR_WLD_MENU_DEPTH = 0x800bb4f0; // s32 (1..8)
-export const FFT_ADDR_WLD_TRAVEL = 0x800d0b24; // flags @ +0x00, s16 x @ +0x80, s16 y @ +0x82
 export const FFT_ADDR_WLD_SELECTED_LOC = 0x800d0bb4; // s32 (locationId + 1, or 0)
 export const FFT_ADDR_WLD_MENU_TYPES = 0x800d4584; // s32[8]
 export const FFT_ADDR_WORLD_SCREEN_REQ = 0x8016e458; // s16
-export const FFT_ADDR_WORLD_FORMATION_ACTIVE = 0x8018baea; // u8
-export const FFT_ADDR_WORLD_SHOP_STEP = 0x801cd784; // s16 (-1 = none)
+/* 0 is the shop's first menu, but also what it holds until a shop is first entered */
+export const FFT_ADDR_WORLD_SHOP_STEP = 0x801cd784; // s16 (-1 once left)
+export const FFT_ADDR_WORLD_SHOP_MENU_RUNNING = 0x801952d4; // u8, that first menu is up
 
 /* `BATTLE.BIN` state machine, terrain dimensions, and battle unit array */
 export const FFT_ADDR_BATTLE_STATE = 0x800960e4; // s32 (52 = event scene)

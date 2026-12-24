@@ -18,7 +18,7 @@ export const FFT_EVIDENCE_GROUPS = [
     'roster',
     /* Found bits of the battlefields' Move-Find tiles */
     'hiddenItems',
-    /* World Map flag (`onWorldMap`) */
+    /* The World Map: the player's place and facing, its menus as paused, `onWorldMap` */
     'worldMap',
     /* Deployment screen flag (`onDeployment`) */
     'deployment',
@@ -33,6 +33,7 @@ export const FFT_TRACKED: ReadonlySet<FftEvidenceGroup> = new Set<FftEvidenceGro
     'arms',
     'roster',
     'hiddenItems',
+    'worldMap',
 ]);
 
 /** Every group on: for decoder tests, and for the evidence runs that will lift them. */

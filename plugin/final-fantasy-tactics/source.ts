@@ -38,10 +38,12 @@ import {
     FFT_ADDR_WLD_MENU_DEPTH,
     FFT_ADDR_WLD_MENU_TYPES,
     FFT_ADDR_WLD_SELECTED_LOC,
-    FFT_ADDR_WLD_TRAVEL,
-    FFT_ADDR_WORLD_FORMATION_ACTIVE,
+    FFT_ADDR_WLD_MARKER,
+    FFT_WLD_MARKER,
+    FFT_ADDR_WORLD_SHOP_MENU_RUNNING,
     FFT_ADDR_WORLD_LOCATION,
     FFT_ADDR_WORLD_MAP_FLAGS,
+    FFT_WORLD_MAP_FLAG,
     FFT_ADDR_WORLD_SCREEN_REQ,
     FFT_ADDR_WORLD_SHOP_STEP,
     FFT_BATTLE_UNIT,
@@ -71,7 +73,7 @@ import {
     FFT_SCRIPTURES_AND_NOVELS,
     FFT_ZODIAC_STONES,
 } from './items.js';
-import { fftFacingToHeadingDeg, fftGridTileToWorld } from './map.js';
+import { fftFacingToHeadingDeg, fftGridTileToWorld, fftMarkerAngleToHeadingDeg, fftWorldCoordsToVec3 } from './map.js';
 import {
     FFT_WORLD_MAP_LOCATION_ID,
     fftLocationForBattleMap,
@@ -89,6 +91,9 @@ import { decodeFftText } from './terrain.js';
 export { FFT_GAME_ID } from './addresses.js';
 
 const FFT_RAMZA_LAST_SPRITE_SET = 3;
+/* The top of the menu stack while the map still shows (menu_stack_level_e): the map (0), a text
+ * window (2), a message (3), a place's own menu (4), the change to an event (35), the focus on a
+ * place (50), a road drawn (53), a place shown or hidden (54) */
 const WLD_IN_STAGE_MENU_TYPES = new Set([0, 2, 3, 4, 35, 50, 53, 54]);
 
 export interface FftRawBattleActor {
@@ -127,14 +132,12 @@ export interface FftRaw {
     readonly companionMagic4: number;
     readonly openHandler: number;
     readonly worldMapFlags: number;
+    readonly wldMenuDepth: number;
     readonly wldMenuType: number;
     readonly wldSelectedLoc: number;
-    readonly travelActive: boolean;
-    readonly travelX: number;
-    readonly travelY: number;
-    readonly worldFormationActive: number;
+    readonly worldMarker: { readonly x: number; readonly y: number; readonly angle: number } | null;
     readonly worldScreenReq: number;
-    readonly worldShopStep: number;
+    readonly inWorldShop: boolean;
     readonly battleInitStep: number;
     readonly battleState: number;
     readonly battleDeploySkipped: number;
@@ -300,6 +303,12 @@ function fftCampaign(
     return { counters, flags, inventory: inventoryTracked ? inventory : undefined, flagSets };
 }
 
+function fftWorldMapPosition(raw: FftRaw): GameState['position'] {
+    if (!raw.worldMarker) return null;
+    const [x, y, z] = fftWorldCoordsToVec3(raw.worldMarker.x, raw.worldMarker.y);
+    return { x, y, z, headingDeg: fftMarkerAngleToHeadingDeg(raw.worldMarker.angle) };
+}
+
 export function fftState(
     raw: FftRaw,
     asOf: number,
@@ -351,7 +360,8 @@ export function fftState(
     if (raw.mainOverlayMagic === FFT_OVERLAY_WLDCORE_MAGIC) {
         /* Where the World Map is and its play/submenu split rest on the decomp alone: untracked,
            the state says only that the game is between battles (README, "Untracked") */
-        if (!tracked.has('worldMap')) {
+        const fromTitle = (raw.worldMapFlags & FFT_WORLD_MAP_FLAG.titleTutorial) !== 0;
+        if (!tracked.has('worldMap') || fromTitle) {
             return {
                 phase: 'loading',
                 provenance: { source: 'ram', asOf },
@@ -364,7 +374,8 @@ export function fftState(
                 flagSets,
             };
         }
-        if ((raw.worldMapFlags & 1) === 0) {
+        /* While the program sets up, the marker has no place yet: the menu stack is made after it */
+        if ((raw.worldMapFlags & FFT_WORLD_MAP_FLAG.running) === 0 || raw.wldMenuDepth < 1) {
             return {
                 phase: 'loading',
                 provenance: { source: 'ram', asOf },
@@ -378,12 +389,9 @@ export function fftState(
             };
         }
 
-        const worldOverlayLoaded = raw.worldOverlayMagic === FFT_OVERLAY_WORLD_MAGIC;
         const inWorldSubmenu =
-            (worldOverlayLoaded &&
-                (raw.worldFormationActive !== 0 ||
-                    raw.worldScreenReq !== 0 ||
-                    raw.worldShopStep >= 0)) ||
+            raw.worldScreenReq !== 0 ||
+            raw.inWorldShop ||
             !WLD_IN_STAGE_MENU_TYPES.has(raw.wldMenuType);
 
         flags['onWorldMap'] = true;
@@ -393,7 +401,7 @@ export function fftState(
             phase: inWorldSubmenu ? 'paused' : 'in_stage',
             provenance: { source: 'ram', asOf },
             locationId: FFT_WORLD_MAP_LOCATION_ID,
-            position: null,
+            position: fftWorldMapPosition(raw),
             ...(inventory ? { inventory } : {}),
             objectives: {},
             flags,
@@ -703,35 +711,36 @@ export function readFftRaw(memory: GameMemory): FftRaw | null {
             openHandler = openBuf.readInt32LE((depth - 1) * 4);
         }
 
+        let wldMenuDepth = 0;
         let wldMenuType = 0;
         let wldSelectedLoc = 0;
-        let travelActive = false;
-        let travelX = 0;
-        let travelY = 0;
-        let worldFormationActive = 0;
+        let worldMarker: FftRaw['worldMarker'] = null;
         let worldScreenReq = 0;
-        let worldShopStep = -1;
+        let inWorldShop = false;
 
         if (mainOverlayMagic === FFT_OVERLAY_WLDCORE_MAGIC) {
             const depthBuf = memory.read(addr(FFT_ADDR_WLD_MENU_DEPTH), 4);
             const typesBuf = memory.read(addr(FFT_ADDR_WLD_MENU_TYPES), 32);
             const selBuf = memory.read(addr(FFT_ADDR_WLD_SELECTED_LOC), 4);
-            const travBuf = memory.read(addr(FFT_ADDR_WLD_TRAVEL), 0x88);
-            if (!depthBuf || !typesBuf || !selBuf || !travBuf) return null;
-            const d = Math.max(1, Math.min(8, depthBuf.readInt32LE(0)));
+            const markerBuf = memory.read(addr(FFT_ADDR_WLD_MARKER), FFT_WLD_MARKER.readSize);
+            if (!depthBuf || !typesBuf || !selBuf || !markerBuf) return null;
+            wldMenuDepth = depthBuf.readInt32LE(0);
+            const d = Math.max(1, Math.min(8, wldMenuDepth));
             wldMenuType = typesBuf.readInt32LE((d - 1) * 4);
             wldSelectedLoc = selBuf.readInt32LE(0);
-            travelActive = (travBuf.readInt32LE(0) & 1) !== 0;
-            travelX = travBuf.readInt16LE(0x80);
-            travelY = travBuf.readInt16LE(0x82);
+            worldMarker = {
+                x: markerBuf.readInt16LE(FFT_WLD_MARKER.x),
+                y: markerBuf.readInt16LE(FFT_WLD_MARKER.y),
+                angle: markerBuf.readInt32LE(FFT_WLD_MARKER.angle),
+            };
             if (worldOverlayMagic === FFT_OVERLAY_WORLD_MAGIC) {
                 const reqBuf = memory.read(addr(FFT_ADDR_WORLD_SCREEN_REQ), 2);
-                const formBuf = memory.read(addr(FFT_ADDR_WORLD_FORMATION_ACTIVE), 1);
+                const shopMenuBuf = memory.read(addr(FFT_ADDR_WORLD_SHOP_MENU_RUNNING), 1);
                 const shopBuf = memory.read(addr(FFT_ADDR_WORLD_SHOP_STEP), 2);
-                if (!reqBuf || !formBuf || !shopBuf) return null;
+                if (!reqBuf || !shopMenuBuf || !shopBuf) return null;
                 worldScreenReq = reqBuf.readInt16LE(0);
-                worldFormationActive = formBuf.readUInt8(0);
-                worldShopStep = shopBuf.readInt16LE(0);
+                const step = shopBuf.readInt16LE(0);
+                inWorldShop = step > 0 || (step === 0 && shopMenuBuf.readUInt8(0) !== 0);
             }
         }
 
@@ -876,14 +885,12 @@ export function readFftRaw(memory: GameMemory): FftRaw | null {
             companionMagic4,
             openHandler,
             worldMapFlags: wldFlagsBuf.readUInt32LE(0),
+            wldMenuDepth,
             wldMenuType,
             wldSelectedLoc,
-            travelActive,
-            travelX,
-            travelY,
-            worldFormationActive,
+            worldMarker,
             worldScreenReq,
-            worldShopStep,
+            inWorldShop,
             battleInitStep,
             battleState,
             battleDeploySkipped,

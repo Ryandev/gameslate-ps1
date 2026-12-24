@@ -27,9 +27,14 @@ import {
     FFT_ADDR_SCENARIO_FINISH_OPS,
     FFT_ADDR_SCRIPT_MAP_ID,
     FFT_ADDR_WLD_SELECTED_LOC,
-    FFT_ADDR_WLD_TRAVEL,
-    FFT_ADDR_WORLD_FORMATION_ACTIVE,
+    FFT_ADDR_WLD_MARKER,
+    FFT_WLD_MARKER,
+    FFT_ADDR_WLD_MENU_DEPTH,
+    FFT_ADDR_WLD_MENU_TYPES,
+    FFT_ADDR_WORLD_SCREEN_REQ,
+    FFT_ADDR_WORLD_SHOP_MENU_RUNNING,
     FFT_ADDR_WORLD_MAP_FLAGS,
+    FFT_WORLD_MAP_FLAG,
     FFT_ADDR_WORLD_SHOP_STEP,
     FFT_BATTLE_UNIT,
     FFT_BATTLE_UNIT_STRIDE,
@@ -249,7 +254,7 @@ describe('Final Fantasy Tactics live PS1 RAM decoder', () => {
     });
 
     it('ships what the matched decomp names, and leaves the rest out, never false or 0', () => {
-        expect([...FFT_TRACKED]).toEqual(['treasures', 'arms', 'roster', 'hiddenItems']);
+        expect([...FFT_TRACKED]).toEqual(['treasures', 'arms', 'roster', 'hiddenItems', 'worldMap']);
         const psx = seedFftBattleConsole();
         const state = fftSource.createSession(psx.memory)?.poll();
         if (!state) throw new Error('expected state');
@@ -260,7 +265,7 @@ describe('Final Fantasy Tactics live PS1 RAM decoder', () => {
         for (const id of ['gil', 'chapter', 'storyProgress', 'injured', 'casualties', 'playtimeMs']) {
             expect(state.counters?.[id], id).toBeUndefined();
         }
-        expect(state.flags['onWorldMap']).toBeUndefined();
+        expect(state.flags['onWorldMap']).toBe(false);
 
         /* A game-over event isn't read: the scene stays a cutscene with no game over */
         psx.writeU32(FFT_ADDR_BATTLE_STATE, 52);
@@ -274,6 +279,7 @@ describe('Final Fantasy Tactics live PS1 RAM decoder', () => {
         const psx = seedFftBattleConsole();
         psx.writeU32(FFT_ADDR_OVERLAY_MAIN, FFT_OVERLAY_WLDCORE_MAGIC);
         psx.writeU32(FFT_ADDR_WORLD_MAP_FLAGS, 1);
+        psx.writeU32(FFT_ADDR_WLD_MENU_DEPTH, 1);
         const raw = readFftRaw(psx.memory);
         if (!raw) throw new Error('expected raw');
         const alone: Record<string, readonly string[]> = {
@@ -302,11 +308,13 @@ describe('Final Fantasy Tactics live PS1 RAM decoder', () => {
         /* Between battles: only "loading into the menus", no World Map location or flags */
         psx.writeU32(FFT_ADDR_OVERLAY_MAIN, FFT_OVERLAY_WLDCORE_MAGIC);
         psx.writeU32(FFT_ADDR_WORLD_MAP_FLAGS, 1);
-        const world = shipped();
+        psx.writeU32(FFT_ADDR_WLD_MENU_DEPTH, 1);
+        const raw = readFftRaw(psx.memory);
+        const world = raw && fftState(raw, 0, new Set(['treasures']));
         expect(world).toMatchObject({ phase: 'loading', locationId: 'menus' });
         expect(world?.flags['onWorldMap']).toBeUndefined();
         expect(world?.flags['inTacticalBattle']).toBeUndefined();
-        expect(decodeAll(psx.memory)).toMatchObject({
+        expect(shipped()).toMatchObject({
             locationId: 'ivalice-world-map',
             flags: { onWorldMap: true },
         });
@@ -382,19 +390,72 @@ describe('Final Fantasy Tactics live PS1 RAM decoder', () => {
         psx.writeU32(FFT_ADDR_OPEN_HANDLERS, 10);
         expect(session?.poll()).toMatchObject({ phase: 'cutscene', locationId: 'menus' });
 
-        /* WLDCORE.BIN: Ivalice World Map reports position: null (no committed node coordinates) & Formation Menu */
+        /* WLDCORE.BIN: the World Map's marker, y down the map, angle 0 facing down it; then the Formation menu */
         psx.writeU32(FFT_ADDR_OVERLAY_MAIN, FFT_OVERLAY_WLDCORE_MAGIC);
         psx.writeU32(FFT_ADDR_WORLD_MAP_FLAGS, 1);
         psx.writeU32(FFT_ADDR_WLD_SELECTED_LOC, 10);
-        expect(session?.poll()).toMatchObject({
-            phase: 'in_stage',
-            locationId: 'ivalice-world-map',
-            position: null,
-        });
+        /* FFT-14: the title's Tutorial, in the same program: no place, no arrow */
+        psx.writeU32(FFT_ADDR_WLD_MENU_DEPTH, 1);
+        psx.writeU32(FFT_ADDR_WORLD_MAP_FLAGS, FFT_WORLD_MAP_FLAG.running | FFT_WORLD_MAP_FLAG.titleTutorial);
+        const tutorial = session?.poll();
+        expect(tutorial).toMatchObject({ locationId: 'menus', position: null });
+        expect(tutorial?.flags['onWorldMap']).toBeUndefined();
+        psx.writeU32(FFT_ADDR_WORLD_MAP_FLAGS, FFT_WORLD_MAP_FLAG.running);
+        /* FFT-14: the program is up before its marker has a place: no arrow in the middle of the map */
+        psx.writeU32(FFT_ADDR_WLD_MENU_DEPTH, 0);
+        expect(session?.poll()).toMatchObject({ phase: 'loading', position: null });
+        psx.writeU32(FFT_ADDR_WLD_MENU_DEPTH, 1);
+        for (const [angle, headingDeg] of [
+            [0, 180],
+            [0x400, 270],
+            [0x800, 0],
+            [0xc00, 90],
+            [-0xc00 >>> 0, 270],
+        ] as const) {
+            psx.writeU32(FFT_ADDR_WLD_MARKER + FFT_WLD_MARKER.angle, angle);
+            psx.write(FFT_ADDR_WLD_MARKER + FFT_WLD_MARKER.x, 2, -45 & 0xffff);
+            psx.write(FFT_ADDR_WLD_MARKER + FFT_WLD_MARKER.y, 2, 30);
+            expect(session?.poll()).toMatchObject({
+                phase: 'in_stage',
+                locationId: 'ivalice-world-map',
+                position: { x: -45, y: 0, z: -30, headingDeg },
+            });
+        }
         psx.writeU32(FFT_ADDR_OVERLAY_WORLD, FFT_OVERLAY_WORLD_MAGIC);
-        psx.write(FFT_ADDR_WORLD_FORMATION_ACTIVE, 1, 1);
-        expect(session?.poll()?.phase).toBe('paused');
-        psx.write(FFT_ADDR_WORLD_FORMATION_ACTIVE, 1, 0);
+        /* FFT-15: what each screen holds, in the World Map run or by the decomp's names for the menus */
+        for (const [screen, depth, top, request, shopStep, shopMenu, phase] of [
+            ['the map, no shop entered yet', 1, 0, 0, 0, 0, 'in_stage'],
+            ["a town's own menu", 2, 4, 0, 0, 0, 'in_stage'],
+            ['a text window', 2, 2, 0, 0, 0, 'in_stage'],
+            ['a message', 2, 3, 0, 0, 0, 'in_stage'],
+            ['the change to an event', 2, 35, 0, 0, 0, 'in_stage'],
+            ['the focus on a place', 2, 50, 0, 0, 0, 'in_stage'],
+            ['a road being drawn', 2, 53, 0, 0, 0, 'in_stage'],
+            ['a place coming into sight', 2, 54, 0, 0, 0, 'in_stage'],
+            ['the Brave Story', 2, 28, 0, 0, 0, 'paused'],
+            ['the menu', 2, 1, 0, 0, 0, 'paused'],
+            ['the bar', 2, 5, 0, 0, 0, 'paused'],
+            ['Formation', 1, 0, 1, 0, 0, 'paused'],
+            ["the shop's first menu", 1, 0, 0, 0, 1, 'paused'],
+            ["the shop's list", 1, 0, 0, 1, 0, 'paused'],
+            ['the map, after a shop', 1, 0, 0, 0xffff, 0, 'in_stage'],
+        ] as const) {
+            psx.writeU32(FFT_ADDR_WLD_MENU_DEPTH, depth);
+            psx.writeU32(FFT_ADDR_WLD_MENU_TYPES + 4 * (depth - 1), top);
+            psx.write(FFT_ADDR_WORLD_SCREEN_REQ, 2, request);
+            psx.write(FFT_ADDR_WORLD_SHOP_STEP, 2, shopStep);
+            psx.write(FFT_ADDR_WORLD_SHOP_MENU_RUNNING, 1, shopMenu);
+            expect(session?.poll()?.phase, screen).toBe(phase);
+            psx.writeU32(FFT_ADDR_WLD_MENU_TYPES + 4 * (depth - 1), 0);
+        }
+        /* the shops' program gone from memory: what lies at its addresses is something else's */
+        psx.writeU32(FFT_ADDR_WLD_MENU_DEPTH, 1);
+        psx.write(FFT_ADDR_WORLD_SCREEN_REQ, 2, 1);
+        psx.write(FFT_ADDR_WORLD_SHOP_STEP, 2, 1);
+        psx.writeU32(FFT_ADDR_OVERLAY_WORLD, 0);
+        expect(session?.poll()?.phase).toBe('in_stage');
+        psx.writeU32(FFT_ADDR_OVERLAY_WORLD, FFT_OVERLAY_WORLD_MAGIC);
+        psx.write(FFT_ADDR_WORLD_SCREEN_REQ, 2, 0);
 
         /* BATTLE.BIN: Deployment screen, In-Battle Status & Unit List, Unknown mapId -> null */
         psx.writeU32(FFT_ADDR_OVERLAY_MAIN, FFT_OVERLAY_BATTLE_MAGIC);
@@ -504,11 +565,11 @@ describe('Final Fantasy Tactics live PS1 RAM decoder', () => {
         for (const blockedAddr of [
             FFT_ADDR_BATTLE_STATE,
             FFT_ADDR_BATTLE_UNITS,
-            FFT_ADDR_WLD_TRAVEL,
+            FFT_ADDR_WLD_MARKER,
             FFT_ADDR_WORLD_SHOP_STEP,
             FFT_ADDR_OPEN_HANDLERS,
         ]) {
-            if (blockedAddr === FFT_ADDR_WLD_TRAVEL || blockedAddr === FFT_ADDR_WORLD_SHOP_STEP) {
+            if (blockedAddr === FFT_ADDR_WLD_MARKER || blockedAddr === FFT_ADDR_WORLD_SHOP_STEP) {
                 psx.writeU32(FFT_ADDR_OVERLAY_MAIN, FFT_OVERLAY_WLDCORE_MAGIC);
                 psx.writeU32(FFT_ADDR_OVERLAY_WORLD, FFT_OVERLAY_WORLD_MAGIC);
             } else if (blockedAddr === FFT_ADDR_OPEN_HANDLERS) {

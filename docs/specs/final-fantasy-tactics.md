@@ -46,3 +46,8 @@ Xenogears': Ref read like the manuals that used to come with games.
   is kept back until the item is found, the player taps Reveal, or the spoiler level is
   Everything; at "Only what I've found" the pin isn't there until found.
 - **FFT-13** A pin is ticked by the save's own found bit for that tile, and by nothing else.
+- **FFT-14** On the World Map the Map's arrow is where the game's own marker is, along the road as it walks, and
+  faces the way it goes; at rest it faces down the map, as the marker does. While the map loads there is no arrow.
+  (2026-12-24, the lead's brief)
+- **FFT-15** The World Map and a town's own menu read as playing; the menu, Formation, a shop and the bar as paused.
+  (2026-12-24)

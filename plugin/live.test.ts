@@ -36,6 +36,8 @@ import {
     FFT_ADDR_GIL,
     FFT_ADDR_OVERLAY_MAIN,
     FFT_ADDR_PARTY_UNITS,
+    FFT_ADDR_WLD_MARKER,
+    FFT_ADDR_WLD_MENU_DEPTH,
     FFT_ADDR_WORLD_LOCATION,
     FFT_ADDR_WORLD_MAP_FLAGS,
     FFT_EXE_MAGIC_0,
@@ -43,6 +45,7 @@ import {
     FFT_OVERLAY_WLDCORE_MAGIC,
     FFT_PARTY_UNIT,
     FFT_US_BUILD,
+    FFT_WLD_MARKER,
 } from './final-fantasy-tactics/addresses.js';
 import {
     LOM_ADDR_BOOT_SENTINEL_A,
@@ -211,6 +214,9 @@ it('builds live & asset bundles, preserves license headers, and decodes all PS1 
         fftPsx.writeU32(FFT_ADDR_EXE_BASE + 4, FFT_EXE_MAGIC_1);
         fftPsx.writeU32(FFT_ADDR_OVERLAY_MAIN, FFT_OVERLAY_WLDCORE_MAGIC);
         fftPsx.writeU32(FFT_ADDR_WORLD_MAP_FLAGS, 1);
+        fftPsx.writeU32(FFT_ADDR_WLD_MENU_DEPTH, 1);
+        fftPsx.write(FFT_ADDR_WLD_MARKER + FFT_WLD_MARKER.x, 2, 40);
+        fftPsx.write(FFT_ADDR_WLD_MARKER + FFT_WLD_MARKER.y, 2, 30);
         fftPsx.writeU32(FFT_ADDR_WORLD_LOCATION, 6); // Magic City Gariland
         fftPsx.writeU32(FFT_ADDR_GIL, 4500);
         fftPsx.write(FFT_ADDR_PARTY_UNITS + FFT_PARTY_UNIT.spriteSet, 1, 1);
@@ -219,9 +225,10 @@ it('builds live & asset bundles, preserves license headers, and decodes all PS1 
         const fft = plugin.live.sources.find(s => s.gameId === 'final-fantasy-tactics');
         expect(fft).toBeDefined();
         const fftState = fft?.createSession(fftPsx.memory)?.poll();
-        /* The bundle ships the World Map and campaign values untracked, the company and the Brave
-           Story's lists on (final-fantasy-tactics/evidence.ts): between battles reads as a load */
-        expect(fftState).toMatchObject({ phase: 'loading', locationId: 'menus' });
+        /* The bundle ships the campaign values untracked; the World Map, the company and the Brave
+           Story's lists on (final-fantasy-tactics/evidence.ts) */
+        expect(fftState).toMatchObject({ phase: 'in_stage', locationId: 'ivalice-world-map' });
+        expect(fftState?.position).toEqual({ x: 40, y: 0, z: -30, headingDeg: 180 });
         expect(fftState?.counters).toMatchObject({ partySize: 1, highestLevel: 8, ramzaLevel: 8, unlockedJobs: 2, unexploredLands: 0 });
         /* and nothing of the campaign's (gil, chapter, playtime) */
         expect(Object.keys(fftState?.counters ?? {}).sort()).toEqual([

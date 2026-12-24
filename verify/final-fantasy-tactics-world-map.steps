@@ -1,0 +1,102 @@
+# Final Fantasy Tactics (US, SCUS-94221.62bf6c0a) on BizHawk 2.10 (Nymashock, SCPH-5501):
+# Blind power-on recipe (--steps-at 1 on an idle .bk2), with
+# final-fantasy-tactics-world-map.pokes: the title's Tutorial loads the World Map program without a
+# battle, one poke turns that into an ordinary entry with every road open, and the pad walks from
+# Lesalia to Goland and back, opens Formation, the shop and the bar, then walks to Goland, on to
+# Zeklaus and back.
+wait 2300f
+Start           # 2301: skip the movies to the title
+wait 400f
+Down            # 2705: title menu
+wait 20f
+Down            # 2729: Tutorial
+wait 20f
+Circle          # 2753: the game goes to its World Map program, no battle played
+wait 590f
+wait 300f
+wait 500f
+Down            # 4147: hold Down: the cursor to Goland
+Down
+Down
+wait 40f
+Circle          # 4199: walk there
+wait 6f
+wait 6f
+wait 6f
+wait 6f
+wait 6f
+wait 200f
+Up              # 4433: hold Up: the cursor to Lesalia
+Up
+Up
+wait 40f
+Circle          # 4485: walk there
+wait 6f
+wait 6f
+wait 6f
+wait 6f
+wait 6f
+wait 200f
+Triangle        # 4719: the World Map menu
+wait 60f
+Down            # 4783: Formation
+wait 20f
+Circle          # 4807: open it
+wait 400f
+Cross           # 5211: back to the menu
+wait 300f
+Cross           # 5515: back to the map
+wait 100f
+Circle          # 5619: Lesalia's own menu
+wait 100f
+Down            # 5723: the shop
+wait 20f
+Circle          # 5747: enter
+wait 450f
+Cross           # 6201: leave
+wait 200f
+Cross           # 6405: close its last words
+wait 250f
+Up              # 6659: the bar
+wait 20f
+Circle          # 6683: enter
+wait 300f
+Cross           # 6987: leave
+wait 200f
+Cross           # 7191: close its last words
+wait 250f
+Cross           # 7445: back to the map
+wait 200f
+Down            # 7649: hold Down: the cursor to Goland
+Down
+Down
+wait 40f
+Circle          # 7701: walk there
+wait 6f
+wait 6f
+wait 6f
+wait 6f
+wait 6f
+wait 200f
+Left            # 7935: hold Left: the cursor to Zeklaus
+Left
+Left
+wait 40f
+Circle          # 7987: walk there
+wait 6f
+wait 6f
+wait 6f
+wait 6f
+wait 6f
+wait 200f
+Right           # 8221: hold Right: the cursor to Goland
+Right
+Right
+wait 40f
+Circle          # 8273: walk there
+wait 6f
+wait 6f
+wait 6f
+wait 6f
+wait 6f
+wait 200f

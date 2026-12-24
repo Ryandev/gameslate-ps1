@@ -13,7 +13,7 @@
     "fft/game/party_unit.h",
     "fft/game/battle_unit.h",
     "fft/battle/move.h",
-    "fft/world/location.h"
+    "fft/world/world_map.h"
   ],
   "stubHeaders": [],
   "clang": {
@@ -55,11 +55,11 @@
     "battle__g_overlay_companion_overlay_state",
     "g_battle_units",
     "g_menu_stack_depth",
-    "g_travel",
+    "g_world_map_marker_state",
     "g_location_selected",
     "g_menu_stack_types",
     "g_world_map_screen_request",
-    "g_formation_screen_running",
+    "s_shop_main_menu_running",
     "g_shop_menu_step",
     "g_job_unlock_requirements",
     "g_proposition_data"
@@ -67,8 +67,8 @@
   "offsets": [
     "file_load_descriptor_t.state",
     "file_load_descriptor_t.destination",
-    "travel_t.flags",
-    "travel_t.position",
+    "world_map_marker_state_t.angle",
+    "world_map_marker_state_t.marker.position",
     "party_unit_t.sprite_set",
     "party_unit_t.party_id",
     "party_unit_t.job_id",
@@ -111,7 +111,7 @@
   ],
   "sizes": [
     "file_load_descriptor_t",
-    "travel_t",
+    "world_map_marker_state_t",
     "party_unit_t",
     "battle_unit_t",
     "move_find_entry_t",
@@ -119,7 +119,7 @@
   ],
   "expectSizes": {
     "file_load_descriptor_t": "0x24",
-    "travel_t": "0x90",
+    "world_map_marker_state_t": "0x3c",
     "party_unit_t": "0x100",
     "battle_unit_t": "0x1c0",
     "move_find_entry_t": "0x4",
@@ -133,6 +133,8 @@
     "MOVE_FIND_ENTRY_NO_TRAP": "MOVE_FIND_ENTRY_NO_TRAP",
     "MOVE_FIND_ENTRY_NO_ITEM": "MOVE_FIND_ENTRY_NO_ITEM",
     "UNIT_TEAM_FLAG_PLAYER_CONTROLLED": "UNIT_TEAM_FLAG_PLAYER_CONTROLLED",
+    "WORLD_MAP_FLAG_RUNNING": "WORLD_MAP_FLAG_RUNNING",
+    "WORLD_MAP_FLAG_TITLE_TUTORIAL": "WORLD_MAP_FLAG_TITLE_TUTORIAL",
     "SCRIPT_VAR_CURRENT_EVENT": "SCRIPT_VAR_CURRENT_EVENT",
     "SCRIPT_VAR_WAR_FUNDS": "SCRIPT_VAR_WAR_FUNDS",
     "SCRIPT_VAR_MONTH": "SCRIPT_VAR_MONTH",

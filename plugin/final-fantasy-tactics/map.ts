@@ -73,6 +73,11 @@ export function fftWorldCoordsToVec3(wx: number, wy: number): Vec3 {
     return [wx, 0, -wy];
 }
 
+/** The World Map marker's angle, 4096 to a turn: 0 faces down the map and it grows clockwise. */
+export function fftMarkerAngleToHeadingDeg(angle: number): number {
+    return ((((angle * 360) / 4096 + 180) % 360) + 360) % 360;
+}
+
 export const fftPxAt = (f: FftFit, [x, , z]: Vec3): [number, number] => [
     x * f.scale + f.dx,
     -z * f.scale + f.dz,

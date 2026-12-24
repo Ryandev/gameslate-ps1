@@ -1,0 +1,3 @@
+# Final Fantasy Tactics (US, SCUS-94221.62bf6c0a), with final-fantasy-tactics-world-map.steps.
+# Sets the stage only: the marker, the place and the angle under test are never written.
+3346:u32@0x8004d950=0x00400000 # g_world_map_flags, while the program loads: not the Tutorial's list, but the plain map with every place and road shown (WORLD_MAP_FLAG_UNLOCK_ALL)

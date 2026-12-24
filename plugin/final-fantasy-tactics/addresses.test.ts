@@ -43,8 +43,10 @@ import {
     FFT_ADDR_WLD_MENU_DEPTH,
     FFT_ADDR_WLD_MENU_TYPES,
     FFT_ADDR_WLD_SELECTED_LOC,
-    FFT_ADDR_WLD_TRAVEL,
-    FFT_ADDR_WORLD_FORMATION_ACTIVE,
+    FFT_ADDR_WLD_MARKER,
+    FFT_WLD_MARKER,
+    FFT_WORLD_MAP_FLAG,
+    FFT_ADDR_WORLD_SHOP_MENU_RUNNING,
     FFT_ADDR_WORLD_LOCATION,
     FFT_ADDR_WORLD_MAP_FLAGS,
     FFT_ADDR_WORLD_SCREEN_REQ,
@@ -172,6 +174,8 @@ describe('Final Fantasy Tactics decomp addresses, binary signatures & disc offse
                 MOVE_FIND_ENTRY_NO_TRAP: 0x10,
                 MOVE_FIND_ENTRY_NO_ITEM: 0x20,
                 UNIT_TEAM_FLAG_PLAYER_CONTROLLED: FFT_TEAM_PLAYER_CONTROLLED,
+                WORLD_MAP_FLAG_RUNNING: FFT_WORLD_MAP_FLAG.running,
+                WORLD_MAP_FLAG_TITLE_TUTORIAL: FFT_WORLD_MAP_FLAG.titleTutorial,
             });
 
             expect(table.symbols.g_controller_handler_indices).toBe(FFT_ADDR_OPEN_HANDLERS);
@@ -194,13 +198,13 @@ describe('Final Fantasy Tactics decomp addresses, binary signatures & disc offse
             expect(table.symbols.g_battle_units).toBe(FFT_ADDR_BATTLE_UNITS);
 
             expect(table.symbols.g_menu_stack_depth).toBe(FFT_ADDR_WLD_MENU_DEPTH);
-            expect(table.symbols.g_travel).toBe(FFT_ADDR_WLD_TRAVEL);
-            expect(table.offsets['travel_t.flags']).toBe(0);
-            expect(table.offsets['travel_t.position']).toBe(0x80);
+            expect(table.symbols.g_world_map_marker_state).toBe(FFT_ADDR_WLD_MARKER);
+            expect(table.offsets['world_map_marker_state_t.angle']).toBe(FFT_WLD_MARKER.angle);
+            expect(table.offsets['world_map_marker_state_t.marker.position']).toBe(FFT_WLD_MARKER.x);
             expect(table.symbols.g_location_selected).toBe(FFT_ADDR_WLD_SELECTED_LOC);
             expect(table.symbols.g_menu_stack_types).toBe(FFT_ADDR_WLD_MENU_TYPES);
             expect(table.symbols.g_world_map_screen_request).toBe(FFT_ADDR_WORLD_SCREEN_REQ);
-            expect(table.symbols.g_formation_screen_running).toBe(FFT_ADDR_WORLD_FORMATION_ACTIVE);
+            expect(table.symbols.s_shop_main_menu_running).toBe(FFT_ADDR_WORLD_SHOP_MENU_RUNNING);
             expect(table.symbols.g_shop_menu_step).toBe(FFT_ADDR_WORLD_SHOP_STEP);
             expect((table.symbols.g_job_unlock_requirements ?? 0) - FFT_EXE_FILE_BASE).toBe(
                 FFT_EXE_JOB_REQUIREMENTS_OFF,
