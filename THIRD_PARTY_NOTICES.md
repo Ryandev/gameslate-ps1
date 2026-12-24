@@ -163,7 +163,7 @@ License: MIT License
 -------------------------------------------------------------------------------
 
 RAM symbol addresses, saved-game data structure layouts, on-disc scene/map/icon
-binary format specifications, and the `0x01` byte-stream decompressor
+binary format specifications, the experience a level ends at, and the `0x01` byte-stream decompressor
 (ported from `tools/compression/decompress.py`) in:
 - `plugin/legend-of-mana/addresses.ts`
 - `plugin/legend-of-mana/addresses.test.ts`

@@ -408,7 +408,7 @@ const RCEN_SWITCHES = zoneSwitches('reverse-center', 'RCEN', [
     {
         id: 'reverse-center-lift',
         label: 'Lift',
-        context: 'Back to the clock room. Stand in the middle and press Down.',
+        context: 'Takes you back to the clock room: press Down at its centre.',
         kind: 'elevator',
         /* `e_elevator.c` */
         entityId: 0x24,

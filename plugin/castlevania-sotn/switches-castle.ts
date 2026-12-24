@@ -229,7 +229,7 @@ const NO1_SWITCHES = zoneSwitches('outer-wall', 'NO1', [
     {
         id: 'outer-wall-lever',
         label: 'Lever: starts the elevator',
-        context: 'Above the elevator’s highest stop and to its left, among the gears at the very top of the tall room. Hit it until it clicks over.',
+        context: 'Above the elevator’s highest stop and to its left, high among the gears of the tall room. Hit it until it clicks over.',
         kind: 'switch',
         /* `unk_39184.c`: each hit turns it, and past upright it sets the flag */
         entityId: 0x33,
@@ -534,7 +534,7 @@ const NO4_SWITCHES = zoneSwitches('underground-caverns', 'NO4', [
     {
         id: 'caverns-crate',
         label: 'Crate: push it over the spring',
-        context: 'Push it to the left until it blocks the water coming in, and the water in this cave rises.',
+        context: 'Water trickles in at the left. Shove the crate over the spot to stop it, and this cave floods.',
         kind: 'switch',
         /* `cavern_bg_effects.h`: pushed onto the spring it sets the flag */
         entityId: 0x36,
@@ -545,7 +545,7 @@ const NO4_SWITCHES = zoneSwitches('underground-caverns', 'NO4', [
     {
         id: 'caverns-wall-switch',
         label: 'Switch in the left wall',
-        context: 'Walk into it and keep pushing left until it clicks. Something appears by the wooden bridge.',
+        context: 'Walk into it and keep pushing left until it clicks. That brings out the ape whose barrel can break the bridge.',
         kind: 'switch',
         /* `first_c_file.c`: pushed in, it sets the flag */
         entityId: 0x5d,
@@ -680,7 +680,7 @@ const CEN_SWITCHES = zoneSwitches('center-cube', 'CEN', [
     {
         id: 'center-lift',
         label: 'Lift',
-        context: 'Back up to the clock room: stand in the middle and press Up.',
+        context: 'Takes you back up to the clock room: press Up at its centre.',
         kind: 'elevator',
         /* `e_elevator.c` */
         entityId: 0x1a,
