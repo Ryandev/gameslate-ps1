@@ -220,6 +220,7 @@ opcode / worldmap exit binary formats in:
 - `plugin/xenogears/items.ts`
 - `plugin/xenogears/map.ts`
 - `plugin/xenogears/places.ts`
+- `plugin/xenogears/portraits.ts`
 - `plugin/xenogears/source.ts`
 - `plugin/xenogears/walkmesh.ts`
 were derived from https://github.com/yaz0r/Noah (commit d725fe2). Non-MIT third-party debug

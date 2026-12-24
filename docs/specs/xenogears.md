@@ -36,3 +36,7 @@ Trigger's and Legend of Mana's: Ref read like the manuals that used to come with
   script sets, read off the player's disc. (2026-12-24, the lead's brief)
 - **XG-10** A pin says "Chest" only where the disc has a treasure chest. Whoever or whatever else gives something is named by
   what it gives. Neither it nor a chest the game keeps no single bit for ever ticks. (2026-12-24)
+- **XG-11** Each of Characters' people has the game's own picture of them: the seven who join the party the Status
+  portrait their Hangar card shows (one person, one picture), the six others the portrait their dialogue box draws,
+  built from the player's disc and never committed. The picture is the entry's own `icon`, so it waits where the entry
+  waits. (2026-12-24, the maintainer: no pictures of the characters, enemies or bosses in Ref)

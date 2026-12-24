@@ -27,6 +27,7 @@ import {
     xgLocationName,
     type XgLocationSpec,
 } from './places.js';
+import { XG_PORTRAITS_ASSET_ID, xgPortraitOutputs } from './portraits.js';
 import {
     extractXgWorldMapData,
     parseXgFieldRoom,
@@ -127,6 +128,7 @@ export function xgExtractor(): AssetExtractor {
             if (!primary) return { assets: [], notes: [] };
             const assets: AssetList['assets'] = [
                 { id: ICONS_ASSET_ID, label: 'Character Portraits & HUD Icons' },
+                { id: XG_PORTRAITS_ASSET_ID, label: 'Portraits of the people in Ref' },
             ];
             if (primary.fs.fileSize(XG_DISC_DIRS.textTables, 5) > 0) {
                 assets.push({ id: CHECKLISTS_ASSET_ID, label: 'Deathblows still to learn' });
@@ -155,6 +157,9 @@ export function xgExtractor(): AssetExtractor {
 
             if (assetId === ICONS_ASSET_ID) {
                 return extractXgIcons(primary.fs);
+            }
+            if (assetId === XG_PORTRAITS_ASSET_ID) {
+                return xgPortraitOutputs(primary.fs);
             }
             if (assetId === CHAPTERS_ASSET_ID) {
                 return [extractChapterLabels(primary.fs)];

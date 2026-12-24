@@ -1,6 +1,7 @@
 import type { Condition, ReferenceEntry, ReferenceSection } from '@gameslate/sdk';
 import { XG_CHAPTER_MISSIONS } from './items.js';
 import { XG_BACKSTORY, XG_HOW_TO_PLAY, XG_PEOPLE, XG_STORY, type XgPersonId, type XgStoryStage } from './manual-text.js';
+import { XG_PERSON_ICONS } from './portraits.js';
 
 /*
  * The Ref page read like the game's manual (the maintainer's Ref trial, 2026-12-21), after the
@@ -105,6 +106,8 @@ export function manualSections(): ReferenceSection[] {
             id: `person_${p.id}`,
             title: p.title,
             summary: p.summary,
+            /* the picture only (portraits.ts): it is drawn where the entry is, so it waits with them */
+            icon: XG_PERSON_ICONS[p.id],
             ...(p.notes ? { notes: [...p.notes] } : {}),
             ...withReveal(at === undefined ? undefined : chapterReached(at)),
         };
