@@ -472,6 +472,7 @@ describe('Legend of Mana RAM reader & phase gating', () => {
         [98, 190_000, 1100, 3890],
         [99, 200_000, 0, undefined],
         [0, 0, undefined, undefined],
+        [5, 451, undefined, undefined],
     ])('LOM-11: at level %i with %i EXP, %s is left of a level of %s', (level, exp, expToNext, expStep) => {
         const psx = consolePsx(LOM_US_BUILD);
         seedReadyHero(psx);
