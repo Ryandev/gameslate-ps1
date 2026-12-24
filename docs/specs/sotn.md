@@ -310,3 +310,9 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
 - **SOTN-53** An object whose own code fails, or a shape that can't be drawn, is left out and the rest
   of the room drawn; a room whose objects can't be set up or put in order is drawn from its tiles. A note beside each
   picture (`notes/picture-<id>.json`) says what was left out and why. _(the lead, 2026-12-24)_
+- **SOTN-70** A walkthrough step says where to start, which way to go, what to do there and how you
+  know it worked, and names the abilities it takes. Each direction, door, switch, lever or lift a
+  step or a Where line names is where the player's disc puts it: the test holds the words beside the
+  rooms and objects of the stage's own layout (`guide/route.test.ts`). _(the maintainer, 2026-12-24,
+  after hours of play: "it says at one point to get the dog transformation thing, you need to trigger
+  the switch at the top of the elevator shaft, yet its not, its even higher. More detail")_

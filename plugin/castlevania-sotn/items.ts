@@ -94,7 +94,7 @@ export const SOTN_RELICS: readonly SotnRelicSpec[] = [
         group: 'movement',
         locationId: 'outer-wall',
         summary: 'Transforms Alucard into a swift wolf (R2) for high-speed dashes and long running jumps.',
-        where: 'Outer Wall: in the elevator past the Doppleganger’s room, once the lever above the long stair has started it.',
+        where: 'Outer Wall: behind the elevator’s top door, up the tower from the Doppleganger’s room. It opens once you strike the lever on the big machine, higher still, in the tower’s top left corner.',
     },
     {
         relicIndex: 5,

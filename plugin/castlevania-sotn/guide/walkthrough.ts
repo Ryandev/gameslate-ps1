@@ -82,7 +82,7 @@ export const walkthrough: Walkthrough = {
                 relic('relic_spirit_orb', 'marble-gallery', 'Spirit Orb', 'Take the lower route at the first fork. Before the exit on the right, go left to the corner the Marionettes guard.'),
                 boss('first_maria', TA.firstMaria, 'marble-gallery', 'Meet Maria in the Clock Room', 'From the save room go up the left ledge then the right, and follow the hallway of clocks to the Clock Room.'),
                 boss('doppleganger10', TA.doppleganger10, 'outer-wall', 'The Doppleganger in the Outer Wall', 'Red door off the gallery’s long corridor, then up and left through the Axe Armors to the writer’s room. Save in its lower-left doorway; the boss door is at the upper right.'),
-                relic('relic_soul_of_wolf', 'outer-wall', 'Soul of Wolf', 'Climb the long stair past the boss room and hit the lever above the elevator shaft. The relic is in the elevator at the top.'),
+                relic('relic_soul_of_wolf', 'outer-wall', 'Soul of Wolf', 'Go right from the Doppleganger’s arena and climb the tower. The relic is behind the elevator’s top door, which is shut: keep climbing past it, and past the red door on the left, to the big machine in the tower’s top left corner. Strike its lever three times until a message says the elevator runs, then go back down to the door and wait for it to open.'),
             ],
         },
         {
