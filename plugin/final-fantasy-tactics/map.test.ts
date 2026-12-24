@@ -192,7 +192,7 @@ describe('Final Fantasy Tactics tactical battlefield & Ivalice World Map extract
                 const extractor = fftExtractor();
                 const listed = extractor.listAssets([inputFile], 'folder');
                 expect(listed.notes).toEqual([]);
-                expect(listed.assets.length).toBe(4 + FFT_WORLD_NODES.length);
+                expect(listed.assets.length).toBe(5 + FFT_WORLD_NODES.length);
 
                 const pinned = new Map<number, string[]>();
                 for (const asset of listed.assets) {

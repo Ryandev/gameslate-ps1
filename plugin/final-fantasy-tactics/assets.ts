@@ -25,6 +25,7 @@ import {
     FFT_WORLD_MAP_LOCATION_ID,
     FFT_WORLD_NODES,
 } from './places.js';
+import { FFT_PORTRAITS_ASSET_ID, fftPortraitOutputs } from './portraits.js';
 import {
     parseFftIvaliceWorldGraph,
     parseFftTacticalGrid,
@@ -92,6 +93,7 @@ export function fftExtractor(): AssetExtractor {
                 return {
                     assets: [
                         { id: ICONS_ASSET_ID, label: 'Zodiac Stone, Scripture, and Legendary Arm icons' },
+                        { id: FFT_PORTRAITS_ASSET_ID, label: 'Character portraits' },
                         { id: FFT_CHECKLISTS_ASSET_ID, label: 'Treasures and Unexplored Lands still to find' },
                         { id: FFT_WORLD_MAP_LOCATION_ID, label: 'Ivalice World Map (43 locations & 48 routes)' },
                         ...FFT_WORLD_NODES.map(n => ({ id: n.id, label: `${n.name} tactical battlefields` })),
@@ -120,6 +122,9 @@ export function fftExtractor(): AssetExtractor {
             }
             if (id === ICONS_ASSET_ID) {
                 return extractFftIcons(parsed.disc);
+            }
+            if (id === FFT_PORTRAITS_ASSET_ID) {
+                return fftPortraitOutputs(parsed.disc);
             }
             if (id === FFT_CHECKLISTS_ASSET_ID) {
                 const lists = fftChecklistsFile(readFftChecklistNames(parsed.disc));

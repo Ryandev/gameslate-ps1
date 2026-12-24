@@ -1,5 +1,6 @@
 import type { Condition, ReferenceEntry, ReferenceSection } from '@gameslate/sdk';
 import { FFT_BACKSTORY, FFT_HOW_TO_PLAY, FFT_PEOPLE, FFT_STORY, type FftPersonId, type FftStoryStage } from './manual-text.js';
+import { fftPortraitIconId } from './portraits.js';
 
 /*
  * The Ref page read like the game's manual (the maintainer's Ref trial, 2026-12-21), after the
@@ -86,6 +87,8 @@ export function manualSections(): ReferenceSection[] {
             id: `person_${p.id}`,
             title: p.title,
             summary: p.summary,
+            /* the portrait (portraits.ts), drawn only where the entry is, so it waits with them */
+            icon: fftPortraitIconId(p.id),
             ...(p.notes ? { notes: [...p.notes] } : {}),
             ...withReveal(at === undefined ? undefined : storyReached(at)),
         };
