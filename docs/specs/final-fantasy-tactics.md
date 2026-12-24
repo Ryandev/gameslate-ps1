@@ -35,3 +35,14 @@ Xenogears': Ref read like the manuals that used to come with games.
 - **FFT-08** Unexplored Lands opens the 16 lands the same way.
 - **FFT-09** Guests with You is a count of the guests in the company now, not of all who ever
   joined, which the save doesn't keep; it opens no list. (2026-12-23, design rule 12)
+- **FFT-10** In a battle the player's marker is on their own unit whose turn it is, the one under
+  the game's AT mark, a unit on Auto-Battle included, and Ramza is then a dot like the rest; on a
+  guest's or an enemy's turn, and between turns, it is on Ramza. The vitals stay Ramza's. A fallen
+  enemy's dot goes, and a crystal or chest it leaves takes its tile. (2026-12-24, the lead's brief)
+- **FFT-11** Each battlefield pins its Move-Find tiles, read from the player's disc. A tile with
+  nothing buried has no pin; of two entries on one tile the first counts, as in the game; a
+  battlefield the disc pads with one entry four times has none.
+- **FFT-12** A pin is titled "Hidden item" and no more. What is buried there, and the trap on it,
+  is kept back until the item is found, the player taps Reveal, or the spoiler level is
+  Everything; at "Only what I've found" the pin isn't there until found.
+- **FFT-13** A pin is ticked by the save's own found bit for that tile, and by nothing else.

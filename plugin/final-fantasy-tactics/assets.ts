@@ -3,6 +3,7 @@ import {
     type AssetList,
     type AssetOutput,
     type InputFile,
+    type MapLandmark,
 } from '@gameslate/sdk';
 import type { AssetExtractor } from '@gameslate/sdk/plugin';
 import { openPsxDisc, type PsxDisc } from '../psx-iso.js';
@@ -15,6 +16,7 @@ import {
     FFT_TREASURE_NAMES_SECTION,
     fftChecklistsFile,
 } from './checklists.js';
+import { fftHiddenItemPins, readFftHiddenItems, readFftItemNames } from './hidden-items.js';
 import { extractFftIcons } from './icons.js';
 import { buildFftBattleLocationMap, buildFftIvaliceWorldMap } from './map.js';
 import {
@@ -39,6 +41,17 @@ interface CachedFftDisc {
     readonly disc: PsxDisc;
     readonly mapTitles: ReadonlyMap<number, string>;
     readonly worldGraph: FftIvaliceWorldGraph;
+    readonly hiddenItemPins: ReadonlyMap<number, readonly MapLandmark[]>;
+}
+
+function readHiddenItemPins(disc: PsxDisc): ReadonlyMap<number, readonly MapLandmark[]> {
+    const names = readFftItemNames(disc);
+    return new Map(
+        [...readFftHiddenItems(disc)].map(([mapId, items]) => [
+            mapId,
+            fftHiddenItemPins(mapId, items, names),
+        ]),
+    );
 }
 
 /** The names the lists are drawn with, in the save's own bit order. */
@@ -63,6 +76,7 @@ export function fftExtractor(): AssetExtractor {
                     disc,
                     mapTitles: readFftBattleMapTitles(disc),
                     worldGraph: parseFftIvaliceWorldGraph(disc),
+                    hiddenItemPins: readHiddenItemPins(disc),
                 };
                 return cached;
             }
@@ -127,6 +141,7 @@ export function fftExtractor(): AssetExtractor {
                 const { drawings, location } = buildFftBattleLocationMap(
                     { id, name: 'Ivalice Interiors & Tutorials' },
                     grids,
+                    parsed.hiddenItemPins,
                 );
                 return [
                     ...drawings.map(
@@ -143,6 +158,7 @@ export function fftExtractor(): AssetExtractor {
             const { drawings, location } = buildFftBattleLocationMap(
                 { id: node.id, name: node.name },
                 grids,
+                parsed.hiddenItemPins,
             );
             return [
                 ...drawings.map(

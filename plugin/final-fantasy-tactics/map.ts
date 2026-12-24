@@ -156,16 +156,16 @@ export function fftTacticalGridToDrawing(grid: FftTacticalGrid): {
         paths: [outer],
     });
 
+    /* Calibration points are never drawn; a layer needs three */
     const landmarks: MapLandmark[] = [
         {
             id: `m${grid.mapId}_center`,
-            label: `${grid.title} (${grid.width}x${grid.depth})`,
+            label: 'Centre',
             world: fftGridTileToWorld(
                 Math.floor(grid.width / 2),
                 Math.floor(grid.depth / 2),
             ),
-            kind: 'objective',
-            category: PIN_CATEGORIES.objectives,
+            kind: 'calibration',
         },
         {
             id: `m${grid.mapId}_sw`,
@@ -191,6 +191,8 @@ export function fftTacticalGridToDrawing(grid: FftTacticalGrid): {
 export function buildFftBattleLocationMap(
     opts: { readonly id: string; readonly name: string },
     grids: readonly FftTacticalGrid[],
+    /** Each battlefield's own pins, by `MAP###`. */
+    pins: ReadonlyMap<number, readonly MapLandmark[]>,
 ): {
     drawings: Array<{ id: string; drawing: FloorplanDrawingOutput }>;
     location: FftLocationMeta;
@@ -216,7 +218,7 @@ export function buildFftBattleLocationMap(
                 affine: fftAffineOf(fit),
                 headingOffsetDeg: FFT_HEADING_OFFSET_DEG,
                 headingSign: FFT_HEADING_SIGN,
-                landmarks,
+                landmarks: [...landmarks, ...(pins.get(grid.mapId) ?? [])],
             },
         };
     });

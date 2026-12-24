@@ -102,6 +102,11 @@ export const FFT_PARTY_UNIT = {
 export const FFT_ADDR_ITEM_QUANTITIES = 0x800596e0;
 export const FFT_ITEM_TABLE_COUNT = 256;
 
+/* Found bits of the battlefields' Move-Find tiles (`g_item_location_flags`; the 0x40 bytes after
+ * these are saved with them, their meaning unknown) */
+export const FFT_ADDR_ITEM_LOCATION_FLAGS = 0x80059414;
+export const FFT_ITEM_LOCATION_FLAG_BYTES = 0x40;
+
 /* Active Battle Unit (`g_battle_units` @ `0x801908cc`, 21 slots * `0x1c0` B) */
 export const FFT_BATTLE_UNIT_SLOTS = 21;
 export const FFT_BATTLE_UNIT_STRIDE = 0x1c0;
@@ -110,7 +115,7 @@ export const FFT_BATTLE_UNIT = {
     activeId: 0x001, // u8 (0xff = absent)
     formationIndex: 0x002, // u8
     jobId: 0x003, // u8
-    teamFlags: 0x005, // u8 (&0x30: 0=Blue, 0x10=Red, 0x20=Green, 0x30=LightBlue; &0x08=playerCtrl)
+    teamFlags: 0x005, // u8 (&0x30: 0=Blue, 0x10=Red, 0x20=Green, 0x30=LightBlue)
     equipment: 0x01a, // u8[7]
     exp: 0x021, // u8
     level: 0x022, // u8
@@ -133,13 +138,18 @@ export const FFT_BATTLE_UNIT = {
     name: 0x12c, // u8[16]
     jobName: 0x13c, // u8[16]
     existence: 0x183, // u8 (1 = active on battlefield)
-    hasTurn: 0x186, // u8
+    hasTurn: 0x186, // u8 (1 = its turn, the unit under the game's AT mark)
 } as const;
+export const FFT_TEAM_PLAYER_CONTROLLED = 0x08; // battle_unit_t.team_flags
 
 /* On-disc offsets (`SCUS_942.21` PS-EXE includes 0x800 header -> `disc.exe.bytes` offset `0x536b8`) */
 export const FFT_EXE_ITEM_PRIMARY_DATA_OFF = 0x536b8; // 256 * 12 B (`byte0 = pal`, `byte1 = sprite`)
 export const FFT_EXE_ITEM_PRIMARY_STRIDE = 12;
 export const FFT_EXE_JOB_REQUIREMENTS_OFF = 0x568c4; // `g_job_unlock_requirements`, 19 * 10 B
+export const FFT_BATTLE_LOAD_ADDR = 0x80067000;
+export const FFT_BATTLE_MOVE_FIND_OFF = 0x8ee74; // `g_move_find_map_data`, 128 maps * 4 * 4 B
+export const FFT_MOVE_FIND_ENTRY_COUNT = 4;
+export const FFT_MOVE_FIND_ENTRY_STRIDE = 4;
 export const FFT_WLDCORE_LOAD_ADDR = 0x80067000;
 export const FFT_WLDCORE_BAR_JOBS_OFF = 0x36380; // the rows behind `g_proposition_data`, 96 * 23 B
 export const FFT_WLDCORE_LOC_DOTS_OFF = 0x2ddfc; // 43 * 8 B (`s16 x, u16 kind, s16 y, u16 pad`)

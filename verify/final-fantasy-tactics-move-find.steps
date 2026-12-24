@@ -1,0 +1,239 @@
+# Final Fantasy Tactics (US, SCUS-94221.62bf6c0a) on BizHawk 2.10 (Nymashock, SCPH-5501):
+# Blind power-on recipe (--steps-at 1 on a 52000-frame idle .bk2), with
+# final-fantasy-tactics-move-find.pokes: the new-game recipe up to Ramza's first turn, then one step
+# onto a tile the pokes made a Move-Find tile, so the game itself finds the item and records it.
+wait 2300f
+Start           # 2301: skip FFTST.STR logo movie -> FFTOP.STR opening movie
+wait 550f
+Start           # 2855: skip FFTOP.STR -> Title Menu (new game / continue)
+wait 480f
+Circle          # 3339: select new game -> sound type menu
+wait 160f
+Circle          # 3503: confirm the sound type -> prologue narration pages (~3503..21050)
+wait 9400f
+Up
+wait 60f
+Left
+wait 60f
+Circle          # 13035: advance the first narration page to the second
+wait 300f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 1900f
+Circle          # 15571..20983: advance the remaining narration pages to Name Entry (default name)
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 160f
+Circle
+wait 260f
+Up              # 21247: Name Entry (default name): move cursor from 'A' (row 1, col 0) to '<-' (row 0, col 0)
+wait 60f
+Left            # 21311: wrap cursor on row 0 from col 0 ('<-') directly to col 5 ('END')
+wait 60f
+Circle          # 21375: confirm 'END' (default name) -> birthday screen (Jan 1)
+wait 300f
+Circle          # 21679: advance Birthday Month (Jan) -> Day (1)
+wait 160f
+Circle          # 21843: advance Day (1) -> OK
+wait 160f
+Circle          # 22007: confirm Birthday OK -> Opening Credits -> BATTLE.BIN (Orbonne MAP062 -> MAP056)
+wait 11500f
+Circle          # 33511..45751: advance the dialogue on MAP062 and MAP056 into live combat
+wait 200f
+Circle
+wait 200f
+Circle
+wait 200f
+Circle
+wait 200f
+Circle
+wait 200f
+Circle
+wait 200f
+Circle
+wait 200f
+Circle
+wait 200f
+Circle
+wait 200f
+Circle
+wait 200f
+Circle
+wait 200f
+Circle
+wait 200f
+Circle
+wait 200f
+Circle
+wait 200f
+Circle
+wait 200f
+Circle
+wait 200f
+Circle
+wait 200f
+Circle
+wait 200f
+Circle
+wait 200f
+Circle
+wait 200f
+Circle
+wait 200f
+Circle
+wait 200f
+Circle
+wait 200f
+Circle
+wait 200f
+Circle
+wait 200f
+Circle
+wait 200f
+Circle
+wait 200f
+Circle
+wait 200f
+Circle
+wait 200f
+Circle
+wait 200f
+Circle
+wait 200f
+Circle
+wait 200f
+Circle
+wait 200f
+Circle
+wait 200f
+Circle
+wait 200f
+Circle
+wait 200f
+Circle
+wait 200f
+Circle
+wait 200f
+Circle
+wait 200f
+Circle
+wait 200f
+Circle
+wait 200f
+Circle
+wait 200f
+Circle
+wait 200f
+Circle
+wait 200f
+Circle
+wait 200f
+Circle
+wait 200f
+Circle
+wait 200f
+Circle
+wait 200f
+Circle
+wait 200f
+Circle
+wait 200f
+Circle
+wait 200f
+Circle
+wait 200f
+Circle
+wait 200f
+Circle
+wait 200f
+Circle
+wait 200f
+Circle
+wait 200f
+Circle
+wait 200f
+Circle
+wait 200f
+Circle
+wait 200f
+Circle
+wait 200f
+Circle
+wait 1850f
+Circle          # Ramza's turn Menu: Move
+wait 120f
+Circle          # close the box asking where to move
+wait 60f
+Right           # the tile one step south of him (the camera's Right)
+wait 60f
+Circle          # choose it; he walks
+wait 300f
+Circle          # confirm the move: the game looks at the tile
+wait 440f
+Circle          # close the found-item message
+wait 400f

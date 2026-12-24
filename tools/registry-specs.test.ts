@@ -281,6 +281,7 @@ const BASE_FFT_RAW: FftRaw = {
     playtimeMs: 1000,
     treasureBytes: [0, 0, 0, 0, 0, 0],
     unexploredLandsMask: 0,
+    itemLocationFlags: [],
     ramzaInRoster: true,
     ramzaSpriteSet: 1,
     ramzaName: 'Ramza',

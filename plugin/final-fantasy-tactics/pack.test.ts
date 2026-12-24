@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { FFT_HIDDEN_ITEMS_SET } from './hidden-items.js';
 import { FFT_LEGENDARY_ARMS } from './items.js';
 import { fftPack } from './pack.js';
 
@@ -35,6 +36,10 @@ describe('Final Fantasy Tactics pack: the design audit (2026-12-16)', () => {
         const listed = [...(line ?? '').matchAll(/\(([^)]*`[^)]*)\) from `EVENT\/ITEM\.BIN`/g)]
             .flatMap(m => [...(m[1] ?? '').matchAll(/`([^`]+)`/g)].map(n => n[1]));
         expect(listed.sort()).toEqual(FFT_LEGENDARY_ARMS.map(a => a.label).sort());
+    });
+
+    it('FFT-13: declares the found bits its built pins ask for', () => {
+        expect(fftPack.catalogue.flagSets).toContain(FFT_HIDDEN_ITEMS_SET);
     });
 
     it('the top row writes Chapter in full', () => {

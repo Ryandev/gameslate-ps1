@@ -1,8 +1,10 @@
 import fs from 'node:fs';
 import { isValidAssetOutput } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
+import { openPsxDisc } from '../psx-iso.js';
 import { FFT_US_BUILD } from './addresses.js';
 import { fftExtractor } from './assets.js';
+import { fftHiddenItemPins, readFftHiddenItems, readFftItemNames } from './hidden-items.js';
 import {
     buildFftBattleLocationMap,
     buildFftIvaliceWorldMap,
@@ -60,10 +62,13 @@ describe('Final Fantasy Tactics tactical battlefield & Ivalice World Map extract
         const { drawings, location } = buildFftBattleLocationMap(
             { id: 'orbonne-monastery', name: 'Orbonne Monastery' },
             [grid],
+            new Map(),
         );
         expect(drawings).toHaveLength(1);
         const layer = location.map?.layers[0];
         expect(layer?.rooms).toEqual([56]);
+        /* Nothing is drawn on a battlefield that marks nothing: only the calibration points */
+        expect(new Set(layer?.landmarks.map(lm => lm.kind))).toEqual(new Set(['calibration']));
         const [a, , dx, , negScale, dz] = layer?.affine ?? [1, 0, 0, 0, -1, 0];
         expect(negScale).toBeCloseTo(-a, 5);
         const [px, py] = fftPxAt({ scale: a, dx, dz }, fftGridTileToWorld(5, 7));
@@ -189,6 +194,7 @@ describe('Final Fantasy Tactics tactical battlefield & Ivalice World Map extract
                 expect(listed.notes).toEqual([]);
                 expect(listed.assets.length).toBe(4 + FFT_WORLD_NODES.length);
 
+                const pinned = new Map<number, string[]>();
                 for (const asset of listed.assets) {
                     const outputs = extractor.buildAsset(asset.id, [inputFile]);
                     expect(outputs.length, `${FFT_US_BUILD} ${asset.id}`).toBeGreaterThan(0);
@@ -196,8 +202,27 @@ describe('Final Fantasy Tactics tactical battlefield & Ivalice World Map extract
                         expect(isValidAssetOutput(out), `${asset.id}:${out.kind}:${out.id}`).toBe(
                             true,
                         );
+                        const layers = out.kind === 'location' ? out.location.map?.layers : [];
+                        for (const layer of layers ?? []) {
+                            const pins = layer.landmarks.filter(l => l.category === 'hidden-items');
+                            const [mapId] = layer.rooms ?? [];
+                            if (pins.length > 0 && typeof mapId === 'number')
+                                pinned.set(mapId, pins.map(p => p.id));
+                        }
                     }
                 }
+                /* FFT-11: the maps built carry every hidden item the disc has, each on its own */
+                const disc = openPsxDisc(inputFile);
+                if (!disc) throw new Error('FFT_ROM is not a PlayStation disc');
+                const names = readFftItemNames(disc);
+                const expected = [...readFftHiddenItems(disc)]
+                    .map(([mapId, items]) => [
+                        mapId,
+                        fftHiddenItemPins(mapId, items, names).map(p => p.id),
+                    ] as const)
+                    .filter(([, ids]) => ids.length > 0);
+                expect(expected.length).toBeGreaterThan(0);
+                expect(pinned).toEqual(new Map(expected));
             } finally {
                 fs.closeSync(fd);
             }

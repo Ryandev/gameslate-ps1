@@ -16,6 +16,8 @@ export const FFT_EVIDENCE_GROUPS = [
     'arms',
     /* Roster size, guests, highest level, unlocked jobs, Ramza's record outside battle */
     'roster',
+    /* Found bits of the battlefields' Move-Find tiles */
+    'hiddenItems',
     /* World Map flag (`onWorldMap`) */
     'worldMap',
     /* Deployment screen flag (`onDeployment`) */
@@ -30,6 +32,7 @@ export const FFT_TRACKED: ReadonlySet<FftEvidenceGroup> = new Set<FftEvidenceGro
     'treasures',
     'arms',
     'roster',
+    'hiddenItems',
 ]);
 
 /** Every group on: for decoder tests, and for the evidence runs that will lift them. */

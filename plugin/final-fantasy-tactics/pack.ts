@@ -21,6 +21,7 @@ import {
     FFT_TREASURES_KEY,
     FFT_TREASURES_SET,
 } from './checklists.js';
+import { FFT_HIDDEN_ITEMS_SET } from './hidden-items.js';
 import {
     FFT_GENERIC_JOBS,
     FFT_LEGENDARY_ARMS,
@@ -327,7 +328,7 @@ const catalogue: Catalogue = {
         { id: 'casualties', label: 'Casualties' },
         { id: 'playtimeMs', label: 'Play Time', format: 'duration' },
     ],
-    flagSets: [FFT_TREASURES_SET, FFT_LANDS_SET],
+    flagSets: [FFT_TREASURES_SET, FFT_LANDS_SET, FFT_HIDDEN_ITEMS_SET],
     counterRow: [
         { kind: 'count', counter: 'zodiacStones', label: 'Stones' },
         { kind: 'count', counter: 'chapter', label: 'Chapter' },
@@ -581,6 +582,13 @@ const catalogue: Catalogue = {
         { id: PIN_CATEGORIES.castles, label: 'Castles', shownByDefault: true, icon: 'armor' },
         { id: PIN_CATEGORIES.towns, label: 'Towns & Cities', shownByDefault: true, icon: 'npc' },
         { id: PIN_CATEGORIES.objectives, label: 'Story Sites', shownByDefault: true, icon: 'enemy' },
+        {
+            id: PIN_CATEGORIES.hiddenItems,
+            label: 'Hidden items',
+            shownByDefault: true,
+            icon: 'secret',
+            doneWord: 'Found',
+        },
         { id: PIN_CATEGORIES.dungeons, label: 'Dungeons & Temples', shownByDefault: true, icon: 'secret' },
         { id: PIN_CATEGORIES.wilderness, label: 'Wilderness', shownByDefault: true, icon: 'exit' },
     ],

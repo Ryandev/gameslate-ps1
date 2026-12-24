@@ -1,0 +1,4 @@
+# Final Fantasy Tactics (US, SCUS-94221.62bf6c0a), with final-fantasy-tactics-move-find.steps.
+# Sets the stage only: the record under test (g_item_location_flags, 0x80059414) is never written.
+47500:u8@0x80190961=1:hold      # Ramza knows Move-Find Item (battle unit 0, ability_flags.movement[2])
+47500:u32@0x80193918=0xf1f01067 # the battle's third Move-Find tile, set beside Ramza: a Potion or a Hi-Potion

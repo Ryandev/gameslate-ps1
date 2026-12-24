@@ -15,6 +15,7 @@ import {
     FFT_ADDR_CD_DEST,
     FFT_ADDR_CD_STATE,
     FFT_ADDR_CURRENT_EVENT,
+    FFT_ADDR_ITEM_LOCATION_FLAGS,
     FFT_ADDR_ITEM_QUANTITIES,
     FFT_ADDR_OPEN_DEPTH,
     FFT_ADDR_OPEN_HANDLERS,
@@ -174,8 +175,81 @@ describe('Final Fantasy Tactics live PS1 RAM decoder', () => {
         expect(decodeAll(psx.memory)?.counters?.['ct']).toBe(80);
     });
 
+    it('FFT-10: the marker is the unit of the player’s whose turn it is, else Ramza, never an enemy or a guest', () => {
+        const psx = seedFftBattleConsole();
+        const unit = (slot: number, field: keyof typeof FFT_BATTLE_UNIT) =>
+            FFT_ADDR_BATTLE_UNITS + slot * FFT_BATTLE_UNIT_STRIDE + FFT_BATTLE_UNIT[field];
+        const seen = () => {
+            const s = decodeAll(psx.memory);
+            if (!s) throw new Error('expected a state');
+            return {
+                marker: s.position && [s.position.x, s.position.z, s.position.headingDeg],
+                allies: s.npcs?.map(n => n.id),
+                vitals: ['hp', 'maxHp', 'mp', 'maxMp', 'ct', 'pa', 'ma', 'speed'].map(
+                    id => s.counters?.[id],
+                ),
+            };
+        };
+        const vitals = [42, 210, 38, 55, 80, 11, 9, 8];
+        const none = vitals.map(() => undefined);
+        const onRamza = { marker: [450, 350, 0], allies: ['bally_0'], vitals };
+        expect(seen()).toEqual(onRamza);
+
+        /* An enemy's turn, then a guest's: the game plays both, so Ramza stays the marker */
+        psx.write(unit(1, 'hasTurn'), 1, 1);
+        expect(seen()).toEqual(onRamza);
+        psx.write(unit(1, 'hasTurn'), 1, 0);
+        psx.write(unit(0, 'hasTurn'), 1, 1);
+        expect(seen()).toEqual(onRamza);
+
+        /* An enemy the byte calls controlled is still no marker */
+        psx.write(unit(0, 'hasTurn'), 1, 0);
+        psx.write(unit(1, 'hasTurn'), 1, 1);
+        psx.write(unit(1, 'teamFlags'), 1, 0x18);
+        expect(seen()).toEqual(onRamza);
+        psx.write(unit(1, 'hasTurn'), 1, 0);
+
+        /* The player's own unit: the marker is on it, Ramza is a dot, the vitals are still his */
+        psx.write(unit(0, 'hasTurn'), 1, 1);
+        psx.write(unit(0, 'teamFlags'), 1, 0x08);
+        expect(seen()).toEqual({ marker: [550, 450, 90], allies: ['bally_16'], vitals });
+
+        /* One that is a crystal now has no turn to follow */
+        psx.write(unit(0, 'currentStatus'), 1, 0x40);
+        expect(seen()).toEqual({ ...onRamza, allies: ['bdrop_0'] });
+        psx.write(unit(0, 'currentStatus'), 1, 0);
+
+        /* With Ramza off the field the marker still follows the turn, and goes with it */
+        psx.write(unit(16, 'existence'), 1, 0);
+        expect(seen()).toEqual({ marker: [550, 450, 90], allies: [], vitals: none });
+        psx.write(unit(0, 'hasTurn'), 1, 0);
+        expect(seen()).toEqual({ marker: null, allies: ['bally_0'], vitals: none });
+    });
+
+    it('FFT-10: a fallen enemy goes from the map, and what it leaves takes its tile', () => {
+        const psx = seedFftBattleConsole();
+        const foe = FFT_ADDR_BATTLE_UNITS + FFT_BATTLE_UNIT_STRIDE;
+        const status = foe + FFT_BATTLE_UNIT.currentStatus;
+        const dots = () => {
+            const s = decodeAll(psx.memory);
+            return [...(s?.enemies ?? []), ...(s?.npcs ?? [])].map(a => [a.id, a.x, a.z, a.roomId]);
+        };
+        const ally = ['bally_0', 550, 450, 56];
+        const drop = ['bdrop_1', 450, 950, 56];
+        expect(dots()).toEqual([['bunit_1', 450, 950, 56], ally]);
+        psx.write(status, 1, 0x20); // dead
+        expect(dots()).toEqual([ally]);
+        psx.write(status, 1, 0x40); // a crystal
+        expect(dots()).toEqual([ally, drop]);
+        psx.write(status, 1, 0);
+        psx.write(status + 1, 1, 0x01); // a chest
+        expect(dots()).toEqual([ally, drop]);
+        psx.write(foe + FFT_BATTLE_UNIT.existence, 1, 0);
+        expect(dots()).toEqual([ally]);
+    });
+
     it('ships what the matched decomp names, and leaves the rest out, never false or 0', () => {
-        expect([...FFT_TRACKED]).toEqual(['treasures', 'arms', 'roster']);
+        expect([...FFT_TRACKED]).toEqual(['treasures', 'arms', 'roster', 'hiddenItems']);
         const psx = seedFftBattleConsole();
         const state = fftSource.createSession(psx.memory)?.poll();
         if (!state) throw new Error('expected state');
@@ -207,6 +281,7 @@ describe('Final Fantasy Tactics live PS1 RAM decoder', () => {
             treasures: ['rareTreasures', 'scripturesAndNovels', 'unexploredLands', 'zodiacStones'],
             arms: [],
             roster: ['guestsInCompany', 'highestLevel', 'partySize', 'ramzaBrave', 'ramzaExp', 'ramzaFaith', 'ramzaLevel', 'unlockedJobs'],
+            hiddenItems: [],
             worldMap: [],
             deployment: [],
             gameOver: [],
@@ -467,7 +542,12 @@ describe('Final Fantasy Tactics live PS1 RAM decoder', () => {
             expect(decodeAll(psx.memory), mode).not.toBeNull();
             const { reads, survivors } = readsThatDontAbort(psx.memory, decodeAll);
             expect(reads, mode).toEqual(
-                expect.arrayContaining([FFT_ADDR_PARTY_UNITS, FFT_ADDR_CURRENT_EVENT, FFT_ADDR_ITEM_QUANTITIES]),
+                expect.arrayContaining([
+                    FFT_ADDR_PARTY_UNITS,
+                    FFT_ADDR_CURRENT_EVENT,
+                    FFT_ADDR_ITEM_QUANTITIES,
+                    FFT_ADDR_ITEM_LOCATION_FLAGS,
+                ]),
             );
             expect(survivors.map(a => a.toString(16)), mode).toEqual([]);
         }
@@ -494,8 +574,31 @@ describe('Final Fantasy Tactics live PS1 RAM decoder', () => {
                 .sort();
             expect(frames.length).toBeGreaterThanOrEqual(6);
             let inBattle = 0;
+            const turns = new Set<number>();
             for (const f of frames) {
-                const c = loadFrame(f).counters ?? {};
+                const state = loadFrame(f);
+                const c = state.counters ?? {};
+                /* FFT-10: the marker is on the unit the snapshot's own bytes give the turn to */
+                if (state.position?.roomId !== undefined && state.phase === 'in_stage') {
+                    const ram = fs.readFileSync(path.join(snapshotsDir ?? '', f, 'ram.bin'));
+                    const byte = (slot: number, off: number) =>
+                        ram[(FFT_ADDR_BATTLE_UNITS & 0x1fffff) + slot * FFT_BATTLE_UNIT_STRIDE + off];
+                    const slots = Array.from({ length: 21 }, (_, i) => i).filter(
+                        i => byte(i, FFT_BATTLE_UNIT.existence) === 1,
+                    );
+                    const acting = slots.find(i => byte(i, FFT_BATTLE_UNIT.hasTurn) === 1);
+                    if (acting !== undefined) turns.add(acting);
+                    const own =
+                        acting !== undefined &&
+                        ((byte(acting, FFT_BATTLE_UNIT.teamFlags) ?? 0) & 0x38) === 0x08;
+                    const ramza = slots.find(i => [1, 2, 3].includes(byte(i, FFT_BATTLE_UNIT.identity) ?? 0));
+                    const at = own ? acting : ramza;
+                    if (at === undefined) throw new Error(`${f}: no Ramza`);
+                    expect([state.position.x, state.position.z], f).toEqual([
+                        (byte(at, FFT_BATTLE_UNIT.gridX) ?? 0) * 100 + 50,
+                        (byte(at, FFT_BATTLE_UNIT.gridY) ?? 0) * 100 + 50,
+                    ]);
+                }
                 if (c['partySize'] === undefined) continue;
                 inBattle++;
                 /* a new game: Ramza alone in the company, the two starting jobs, nothing found */
@@ -510,6 +613,7 @@ describe('Final Fantasy Tactics live PS1 RAM decoder', () => {
                 });
             }
             expect(inBattle).toBeGreaterThan(0);
+            expect(turns.size, 'a turn of Ramza’s and one of a guest’s').toBeGreaterThan(1);
 
             expect(loadFrame('001400')).toMatchObject({ phase: 'loading', locationId: 'menus' });
             expect(loadFrame('003200')).toMatchObject({ phase: 'title', locationId: 'menus' });

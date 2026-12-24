@@ -1,0 +1,5 @@
+# final-fantasy-tactics-move-find.pokes again, with the battle numbered as an odd map (85), to see
+# which half of the byte the game uses. The record under test (0x80059414) is never written.
+47500:u8@0x80190961=1:hold      # Ramza knows Move-Find Item
+47500:u32@0x80193918=0xf1f01067 # the battle's third Move-Find tile, set beside Ramza: a Potion or a Hi-Potion
+47500:u32@0x800577e8=85         # SCRIPT_VAR_CURRENT_MAP

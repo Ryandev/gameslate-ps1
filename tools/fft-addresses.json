@@ -12,6 +12,7 @@
     "fft/script/script_variable.h",
     "fft/game/party_unit.h",
     "fft/game/battle_unit.h",
+    "fft/battle/move.h",
     "fft/world/location.h"
   ],
   "stubHeaders": [],
@@ -38,6 +39,8 @@
     "g_script_variable_storage",
     "g_party_units",
     "g_item_quantities",
+    "g_item_location_flags",
+    "g_move_find_map_data",
     "g_controller_handler_indices",
     "g_controller_depth",
     "g_battle_state",
@@ -110,15 +113,26 @@
     "file_load_descriptor_t",
     "travel_t",
     "party_unit_t",
-    "battle_unit_t"
+    "battle_unit_t",
+    "move_find_entry_t",
+    "move_find_map_data_t"
   ],
   "expectSizes": {
     "file_load_descriptor_t": "0x24",
     "travel_t": "0x90",
     "party_unit_t": "0x100",
-    "battle_unit_t": "0x1c0"
+    "battle_unit_t": "0x1c0",
+    "move_find_entry_t": "0x4",
+    "move_find_map_data_t": "0x10"
   },
   "constants": {
+    "MOVE_FIND_ENTRY_TRAP_DEGENERATOR": "MOVE_FIND_ENTRY_TRAP_DEGENERATOR",
+    "MOVE_FIND_ENTRY_TRAP_DEATHTRAP": "MOVE_FIND_ENTRY_TRAP_DEATHTRAP",
+    "MOVE_FIND_ENTRY_TRAP_SLEEPING_GAS": "MOVE_FIND_ENTRY_TRAP_SLEEPING_GAS",
+    "MOVE_FIND_ENTRY_TRAP_STEEL_NEEDLE": "MOVE_FIND_ENTRY_TRAP_STEEL_NEEDLE",
+    "MOVE_FIND_ENTRY_NO_TRAP": "MOVE_FIND_ENTRY_NO_TRAP",
+    "MOVE_FIND_ENTRY_NO_ITEM": "MOVE_FIND_ENTRY_NO_ITEM",
+    "UNIT_TEAM_FLAG_PLAYER_CONTROLLED": "UNIT_TEAM_FLAG_PLAYER_CONTROLLED",
     "SCRIPT_VAR_CURRENT_EVENT": "SCRIPT_VAR_CURRENT_EVENT",
     "SCRIPT_VAR_WAR_FUNDS": "SCRIPT_VAR_WAR_FUNDS",
     "SCRIPT_VAR_MONTH": "SCRIPT_VAR_MONTH",

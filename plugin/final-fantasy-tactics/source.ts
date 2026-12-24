@@ -19,6 +19,7 @@ import {
     FFT_ADDR_EXE_BASE,
     FFT_ADDR_GIL,
     FFT_ADDR_INJURED_COUNT,
+    FFT_ADDR_ITEM_LOCATION_FLAGS,
     FFT_ADDR_ITEM_QUANTITIES,
     FFT_ADDR_MONTH,
     FFT_ADDR_OPEN_DEPTH,
@@ -51,6 +52,7 @@ import {
     FFT_EXE_MAGIC_0,
     FFT_EXE_MAGIC_1,
     FFT_GAME_ID,
+    FFT_ITEM_LOCATION_FLAG_BYTES,
     FFT_ITEM_TABLE_COUNT,
     FFT_OVERLAY_BATTLE_MAGIC,
     FFT_OVERLAY_OPEN_MAGIC,
@@ -60,6 +62,7 @@ import {
     FFT_PARTY_SLOTS,
     FFT_PARTY_STRIDE,
     FFT_PARTY_UNIT,
+    FFT_TEAM_PLAYER_CONTROLLED,
     FFT_US_BUILD,
 } from './addresses.js';
 import {
@@ -80,6 +83,7 @@ import {
     FFT_RAMZA_JOBS,
     FFT_TREASURES_SET,
 } from './checklists.js';
+import { FFT_HIDDEN_ITEMS_SET } from './hidden-items.js';
 import { decodeFftText } from './terrain.js';
 
 export { FFT_GAME_ID } from './addresses.js';
@@ -90,6 +94,7 @@ const WLD_IN_STAGE_MENU_TYPES = new Set([0, 2, 3, 4, 35, 50, 53, 54]);
 export interface FftRawBattleActor {
     readonly slot: number;
     readonly isPlayerLeader: boolean;
+    readonly playerControlled: boolean;
     readonly allegiance: 'ally' | 'enemy' | 'crystal' | 'chest';
     readonly name: string;
     readonly jobName: string;
@@ -155,6 +160,7 @@ export interface FftRaw {
     readonly playtimeMs: number;
     readonly treasureBytes: readonly number[];
     readonly unexploredLandsMask: number;
+    readonly itemLocationFlags: readonly number[];
     /** False when no roster slot holds Ramza (before a game is loaded): his record is unknown. */
     readonly ramzaInRoster: boolean;
     readonly ramzaSpriteSet: number;
@@ -258,6 +264,8 @@ function fftCampaign(
         flagSets[FFT_TREASURES_SET] = [...raw.treasureBytes];
         flagSets[FFT_LANDS_SET] = [raw.unexploredLandsMask & 0xff, raw.unexploredLandsMask >>> 8];
     }
+
+    if (tracked.has('hiddenItems')) flagSets[FFT_HIDDEN_ITEMS_SET] = [...raw.itemLocationFlags];
 
     if (tracked.has('arms')) {
         for (const arm of FFT_LEGENDARY_ARMS) {
@@ -464,6 +472,8 @@ export function fftState(
     const npcs: NpcActor[] = [];
     /* Only the player's own leader: with none on the field there is no marker and no vitals */
     const leader = raw.battleUnits.find(u => u.isPlayerLeader);
+    /* The marker follows the turn: the player's own unit whose turn it is, else their leader */
+    const marker = raw.battleUnits.find(u => u.hasTurn && u.playerControlled) ?? leader;
     let alliesDeployed = 0;
 
     for (const unit of raw.battleUnits) {
@@ -490,7 +500,7 @@ export function fftState(
             });
         } else {
             alliesDeployed++;
-            if (unit !== leader) {
+            if (unit !== marker) {
                 npcs.push({
                     id: `bally_${unit.slot}`,
                     label: `${unit.name} (${unit.jobName} ${unit.hp}/${unit.maxHp})`,
@@ -505,15 +515,18 @@ export function fftState(
     }
 
     let position: GameState['position'] = null;
-    if (leader && raw.terrainWidth > 0 && raw.terrainDepth > 0) {
-        const [lx, ly, lz] = fftGridTileToWorld(leader.gridX, leader.gridY);
+    const fieldLoaded = raw.terrainWidth > 0 && raw.terrainDepth > 0;
+    if (marker && fieldLoaded) {
+        const [mx, my, mz] = fftGridTileToWorld(marker.gridX, marker.gridY);
         position = {
-            x: lx,
-            y: ly,
-            z: lz,
-            headingDeg: fftFacingToHeadingDeg(leader.facing),
+            x: mx,
+            y: my,
+            z: mz,
+            headingDeg: fftFacingToHeadingDeg(marker.facing),
             roomId: effectiveMapId,
         };
+    }
+    if (leader && fieldLoaded) {
         counters['hp'] = leader.hp;
         counters['maxHp'] = leader.maxHp;
         counters['mp'] = leader.mp;
@@ -567,6 +580,10 @@ export function readFftRaw(memory: GameMemory): FftRaw | null {
         const scriptBuf = memory.read(addr(FFT_ADDR_CURRENT_EVENT), 0x210);
         const partyBuf = memory.read(addr(FFT_ADDR_PARTY_UNITS), FFT_PARTY_SLOTS * FFT_PARTY_STRIDE);
         const itemsBuf = memory.read(addr(FFT_ADDR_ITEM_QUANTITIES), FFT_ITEM_TABLE_COUNT);
+        const foundBuf = memory.read(
+            addr(FFT_ADDR_ITEM_LOCATION_FLAGS),
+            FFT_ITEM_LOCATION_FLAG_BYTES,
+        );
 
         if (
             !exeBuf ||
@@ -578,7 +595,8 @@ export function readFftRaw(memory: GameMemory): FftRaw | null {
             !compOvlBuf ||
             !scriptBuf ||
             !partyBuf ||
-            !itemsBuf
+            !itemsBuf ||
+            !foundBuf
         ) {
             return null;
         }
@@ -608,6 +626,9 @@ export function readFftRaw(memory: GameMemory): FftRaw | null {
         for (let i = 0; i < 6; i++) {
             treasureBytes.push(scriptBuf.readUInt8(sOff(FFT_ADDR_TREASURE_BITS) + i));
         }
+        const itemLocationFlags = Array.from({ length: FFT_ITEM_LOCATION_FLAG_BYTES }, (_, i) =>
+            foundBuf.readUInt8(i),
+        );
         const unexploredLandsMask = scriptBuf.readUInt16LE(sOff(FFT_ADDR_UNEXPLORED_LANDS));
 
         const frames = playtimeBuf.readInt32LE(0);
@@ -809,6 +830,11 @@ export function readFftRaw(memory: GameMemory): FftRaw | null {
                                 !isChest &&
                                 isAllyTeam &&
                                 (identity >= 1 && identity <= 3),
+                            playerControlled:
+                                !isCrystal &&
+                                !isChest &&
+                                isAllyTeam &&
+                                (teamFlags & FFT_TEAM_PLAYER_CONTROLLED) !== 0,
                             allegiance: isCrystal
                                 ? 'crystal'
                                 : isChest
@@ -882,6 +908,7 @@ export function readFftRaw(memory: GameMemory): FftRaw | null {
             playtimeMs,
             treasureBytes,
             unexploredLandsMask,
+            itemLocationFlags,
             ramzaInRoster: ramzaSlot !== undefined,
             ramzaSpriteSet,
             ramzaName,

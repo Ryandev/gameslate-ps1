@@ -19,7 +19,7 @@ to these games is here.
 | `heights.md` | Vagrant Story, Chrono Cross and Xenogears: the Map's ground shaded by height |
 | `chrono-cross.md` | Chrono Cross: Ref read like the game's manual, the body swap and Kid's origin kept back |
 | `chrono-trigger.md` | Chrono Trigger: Ref read like the game's manual, Crono's fate and Magus kept back |
-| `final-fantasy-tactics.md` | Final Fantasy Tactics: Ref read like the game's manual, Chapters 1 to 3 opened battle by battle |
+| `final-fantasy-tactics.md` | Final Fantasy Tactics: Ref read like the game's manual, Chapters 1 to 3 opened battle by battle; the battle map's marker and hidden items |
 | `legend-of-mana.md` | Legend of Mana: Ref read like the game's manual |
 | `sotn.md` | Symphony of the Night: twists kept back, story flags, the percentage, the AI's facts |
 | `vagrant-story.md` | Vagrant Story: Ref read like the game's manual, opened boss by boss |

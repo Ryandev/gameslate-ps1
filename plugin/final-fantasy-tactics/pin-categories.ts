@@ -4,4 +4,5 @@ export const PIN_CATEGORIES = {
     wilderness: 'wilderness',
     dungeons: 'dungeons',
     objectives: 'objectives',
+    hiddenItems: 'hidden-items',
 } as const;

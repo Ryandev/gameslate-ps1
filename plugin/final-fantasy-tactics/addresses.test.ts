@@ -25,6 +25,7 @@ import {
     FFT_ADDR_ENCOUNTER_ID,
     FFT_ADDR_GIL,
     FFT_ADDR_INJURED_COUNT,
+    FFT_ADDR_ITEM_LOCATION_FLAGS,
     FFT_ADDR_ITEM_QUANTITIES,
     FFT_ADDR_MONTH,
     FFT_ADDR_OPEN_DEPTH,
@@ -48,17 +49,22 @@ import {
     FFT_ADDR_WORLD_MAP_FLAGS,
     FFT_ADDR_WORLD_SCREEN_REQ,
     FFT_ADDR_WORLD_SHOP_STEP,
+    FFT_BATTLE_LOAD_ADDR,
+    FFT_BATTLE_MOVE_FIND_OFF,
     FFT_BATTLE_UNIT,
     FFT_BATTLE_UNIT_STRIDE,
     FFT_EXE_ITEM_PRIMARY_DATA_OFF,
     FFT_EXE_MAGIC_0,
     FFT_EXE_MAGIC_1,
+    FFT_MOVE_FIND_ENTRY_COUNT,
+    FFT_MOVE_FIND_ENTRY_STRIDE,
     FFT_OVERLAY_BATTLE_MAGIC,
     FFT_OVERLAY_OPEN_MAGIC,
     FFT_OVERLAY_WLDCORE_MAGIC,
     FFT_OVERLAY_WORLD_MAGIC,
     FFT_PARTY_STRIDE,
     FFT_PARTY_UNIT,
+    FFT_TEAM_PLAYER_CONTROLLED,
     FFT_US_BUILD,
     FFT_WLDCORE_LOC_DOTS_OFF,
     FFT_EXE_JOB_REQUIREMENTS_OFF,
@@ -150,6 +156,23 @@ describe('Final Fantasy Tactics decomp addresses, binary signatures & disc offse
             expect(table.symbols.g_script_variable_storage).toBe(FFT_ADDR_SCRIPT_VARS);
             expect(table.symbols.g_party_units).toBe(FFT_ADDR_PARTY_UNITS);
             expect(table.symbols.g_item_quantities).toBe(FFT_ADDR_ITEM_QUANTITIES);
+            expect(table.symbols.g_item_location_flags).toBe(FFT_ADDR_ITEM_LOCATION_FLAGS);
+            expect((table.symbols.g_move_find_map_data ?? 0) - FFT_BATTLE_LOAD_ADDR).toBe(
+                FFT_BATTLE_MOVE_FIND_OFF,
+            );
+            expect(table.sizes.move_find_entry_t).toBe(FFT_MOVE_FIND_ENTRY_STRIDE);
+            expect(table.sizes.move_find_map_data_t).toBe(
+                FFT_MOVE_FIND_ENTRY_COUNT * FFT_MOVE_FIND_ENTRY_STRIDE,
+            );
+            expect(table.constants).toMatchObject({
+                MOVE_FIND_ENTRY_TRAP_DEGENERATOR: 0x01,
+                MOVE_FIND_ENTRY_TRAP_DEATHTRAP: 0x02,
+                MOVE_FIND_ENTRY_TRAP_SLEEPING_GAS: 0x04,
+                MOVE_FIND_ENTRY_TRAP_STEEL_NEEDLE: 0x08,
+                MOVE_FIND_ENTRY_NO_TRAP: 0x10,
+                MOVE_FIND_ENTRY_NO_ITEM: 0x20,
+                UNIT_TEAM_FLAG_PLAYER_CONTROLLED: FFT_TEAM_PLAYER_CONTROLLED,
+            });
 
             expect(table.symbols.g_controller_handler_indices).toBe(FFT_ADDR_OPEN_HANDLERS);
             expect(table.symbols.g_controller_depth).toBe(FFT_ADDR_OPEN_DEPTH);
