@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { SOTN_ZONES } from './places.js';
 import { renderSotnCastle, renderSotnRoom, renderSotnZone, SOTN_RENDER_MAX_PX, sotnRenderSize, sotnStageVram } from './render.js';
 import { BLUE, fillTile, gameChr, GREEN, GREY, overlay, oneCell, poke, px, RED, room, setStageColour, SHOW, STRIP, stageChr } from './render.fixtures.js';
+import type { SotnObjectScreen, SotnRoomObjects } from './objects.js';
+import type { SotnImage } from './render.js';
 import type { SotnParsedRoom, SotnParsedZone } from './stage.js';
 
 describe('SOTN-17: Castlevania: SotN rooms drawn from their tiles', () => {
@@ -204,7 +206,7 @@ describe("SOTN-17: zone pictures, framed as the zone's floorplan", () => {
         /* one castle pixel a picture pixel: a fit of 1 at 1000 px */
         const fit = { scale: 1, dx: -3 * 256 + 10, dz: -5 * 256 + 20 };
         expect(sotnRenderSize(fit)).toBe(1000);
-        const pic = renderSotnZone(zone([striped]), fit, () => vram);
+        const pic = renderSotnZone(zone([striped]), fit, { vramFor: () => vram });
         expect([pic.width, pic.height]).toEqual([1000, 1000]);
         /* the room from (10, 20) to (265, 275): a red column, then a green one */
         expect(px(pic, 10, 20)).toEqual([248, 0, 0, 255]);
@@ -218,7 +220,7 @@ describe("SOTN-17: zone pictures, framed as the zone's floorplan", () => {
     it('grows the picture with the fit below the cap, keeping a castle pixel a picture pixel', () => {
         const fit = { scale: 0.5, dx: -3 * 128, dz: -5 * 128 };
         expect(sotnRenderSize(fit)).toBe(2000);
-        const pic = renderSotnZone(zone([striped]), fit, () => vram);
+        const pic = renderSotnZone(zone([striped]), fit, { vramFor: () => vram });
         expect(pic.width).toBe(2000);
         expect(px(pic, 15, 3)).toEqual([248, 0, 0, 255]);
         expect(px(pic, 16, 3)).toEqual([0, 248, 0, 255]);
@@ -229,7 +231,7 @@ describe("SOTN-17: zone pictures, framed as the zone's floorplan", () => {
         /* a sixteenth: each picture pixel takes one red and one green tile column */
         const fit = { scale: 1 / 32, dx: -3 * 8, dz: -5 * 8 };
         expect(sotnRenderSize(fit)).toBe(SOTN_RENDER_MAX_PX);
-        const pic = renderSotnZone(zone([striped]), fit, () => vram);
+        const pic = renderSotnZone(zone([striped]), fit, { vramFor: () => vram });
         const [r = 0, g = 0, b = 0, a = 0] = px(pic, 1, 1);
         expect([b, a]).toEqual([0, 255]);
         expect(r + g).toBe(248);
@@ -239,12 +241,12 @@ describe("SOTN-17: zone pictures, framed as the zone's floorplan", () => {
 
     it('caps the picture at SOTN_RENDER_MAX_PX, and fails a fit too coarse for its sums', () => {
         expect(sotnRenderSize({ scale: 0.05, dx: 0, dz: 0 })).toBe(SOTN_RENDER_MAX_PX);
-        expect(() => renderSotnZone(zone([striped]), { scale: 0.001, dx: 0, dz: 0 }, () => vram)).toThrow('castle pixels a picture pixel');
+        expect(() => renderSotnZone(zone([striped]), { scale: 0.001, dx: 0, dz: 0 }, { vramFor: () => vram })).toThrow('castle pixels a picture pixel');
     });
 
     it('fails a room outside the frame the fit gives, and a room whose stage file the zone lacks', () => {
-        expect(() => renderSotnZone(zone([striped]), { scale: 1, dx: 0, dz: 0 }, () => vram)).toThrow('outside 1000');
-        expect(() => renderSotnZone(zone([room({ stageDir: 'XXX', fg: refs[0] ?? null })]), { scale: 1, dx: -768, dz: -1280 }, () => vram)).toThrow('no XXX.BIN');
+        expect(() => renderSotnZone(zone([striped]), { scale: 1, dx: 0, dz: 0 }, { vramFor: () => vram })).toThrow('outside 1000');
+        expect(() => renderSotnZone(zone([room({ stageDir: 'XXX', fg: refs[0] ?? null })]), { scale: 1, dx: -768, dz: -1280 }, { vramFor: () => vram })).toThrow('no XXX.BIN');
     });
 
     it("SOTN-18: draws a castle's zones in one picture, a passage two zones list once", () => {
@@ -252,26 +254,122 @@ describe("SOTN-17: zone pictures, framed as the zone's floorplan", () => {
         const fit = { scale: 1, dx: -3 * 256 + 10, dz: -5 * 256 + 20 };
         const second = { ...zone([striped, room({ left: 4, right: 4, fg: refs[0] ?? null, roomIndex: 1 })]), spec: SOTN_ZONES[2] ?? spec };
         let drawn = 0;
-        const pic = renderSotnCastle('sotn-normal-castle', [zone([striped]), second], fit, () => {
+        const pic = renderSotnCastle('sotn-normal-castle', [zone([striped]), second], fit, { vramFor: () => {
             drawn++;
             return vram;
-        });
+        } });
         /* three rooms listed, two drawn: the shared one isn't averaged with itself */
         expect(drawn).toBe(2);
         expect(px(pic, 10, 20)).toEqual([248, 0, 0, 255]);
         /* the second zone's own room, from castle pixel 4 * 256 on: its layout lies a cell left, so black */
         expect(px(pic, 10 + 256, 20)).toEqual([0, 0, 0, 255]);
         expect(px(pic, 10 + 512, 20)).toEqual([0, 0, 0, 0]);
-        expect(() => renderSotnCastle('sotn-normal-castle', [], fit, () => vram)).toThrow('sotn-normal-castle');
+        expect(() => renderSotnCastle('sotn-normal-castle', [], fit, { vramFor: () => vram })).toThrow('sotn-normal-castle');
         /* a room reaching past the game's map is cut at the frame, where a zone's would fail */
         const past = { scale: 1, dx: -3 * 256 - 100, dz: -5 * 256 + 20 };
-        const cut = renderSotnCastle('sotn-normal-castle', [zone([striped])], past, () => vram);
+        const cut = renderSotnCastle('sotn-normal-castle', [zone([striped])], past, { vramFor: () => vram });
         expect(px(cut, 0, 20)).toEqual([248, 0, 0, 255]);
         expect(px(cut, 155, 20)).toEqual([0, 248, 0, 255]);
         expect(px(cut, 156, 20)).toEqual([0, 0, 0, 0]);
-        expect(() => renderSotnZone(zone([striped]), past, () => vram)).toThrow('outside 1000');
+        expect(() => renderSotnZone(zone([striped]), past, { vramFor: () => vram })).toThrow('outside 1000');
         /* but a room with nothing inside the frame means the fit is wrong */
         const gone = { scale: 1, dx: -3 * 256 - 300, dz: -5 * 256 + 20 };
-        expect(() => renderSotnCastle('sotn-normal-castle', [zone([striped])], gone, () => vram)).toThrow('lies wholly outside the picture');
+        expect(() => renderSotnCastle('sotn-normal-castle', [zone([striped])], gone, { vramFor: () => vram })).toThrow('lies wholly outside the picture');
+    });
+});
+
+describe("SOTN-51: a room's objects among its tiles", () => {
+    const chr = stageChr();
+    fillTile(chr, 1, 0x23, 2);
+    fillTile(chr, 2, 0x00, 3);
+    setStageColour(chr, 5, 2, RED);
+    setStageColour(chr, 5, 3, GREEN);
+    const vram = sotnStageVram(chr, gameChr());
+    /* a foreground of red tiles on page 1 (slot 0x61), a hole at its first tile */
+    const { bin, refs } = overlay([
+        { tiles: oneCell(1, 0), defs: [[0, 0, 0], [1, 0x23, 5]], rect: [3, 5, 3, 5], zPriority: 0x60, flags: SHOW },
+    ]);
+    const fg = refs[0];
+    if (!fg) throw new Error('no layer');
+    const live = { zPriority: 0x60, flags: SHOW };
+    const PINK = 0xff00ff;
+    const TILE = 0x60000000;
+    /* a tile-sized block at a place of the game's screen */
+    const block = (x: number, y: number, colour = PINK): number[] => [TILE | colour, (y << 16) | x, (16 << 16) | 16];
+    const failures: string[] = [];
+    const objects = (slots: Array<[number, number[][]]>, over: Partial<SotnObjectScreen> = {}): SotnRoomObjects => ({
+        screen: () => ({ slots: new Map(slots), vram, overlay: bin, fg: live, bg: live, clear: null, cluts: null, failed: why => failures.push(why), ...over }),
+    });
+    const draw = (o: SotnRoomObjects): SotnImage => renderSotnRoom(room({ fg }), bin, vram, o);
+
+    it('draws one behind the tiles where they leave a hole, and one in front over them, four pixels down', () => {
+        const behind = draw(objects([[0x60, [block(0, 0), block(32, 0)]]]));
+        expect(px(behind, 0, 4)).toEqual([255, 0, 255, 255]);
+        expect(px(behind, 0, 3)).toEqual([0, 0, 0, 255]);
+        expect(px(behind, 32, 4)).toEqual([248, 0, 0, 255]);
+        const before = draw(objects([[0x62, [block(32, 0)]]]));
+        expect(px(before, 32, 4)).toEqual([255, 0, 255, 255]);
+        /* within a tile's own slot the objects come first */
+        expect(px(draw(objects([[0x61, [block(32, 0)]]])), 32, 4)).toEqual([248, 0, 0, 255]);
+    });
+
+    it('leaves out a shape it cannot draw, saying so, and draws the rest', () => {
+        failures.length = 0;
+        const pic = draw(objects([[0x62, [[0xc0000000], block(32, 0)]]]));
+        expect(px(pic, 32, 4)).toEqual([255, 0, 255, 255]);
+        expect(failures).toEqual(['drawing command 0xc0']);
+    });
+
+    it("lays the whole room on the colour an object sets, the screens before it too", () => {
+        const wide = room({ right: 4, fg });
+        const seen: number[] = [];
+        const pic = renderSotnRoom(wide, bin, vram, {
+            screen: x => {
+                seen.push(x);
+                return objects([], { clear: x === 256 ? [32, 24, 40] : null }).screen(x, 0);
+            },
+        });
+        expect(seen).toEqual([0, 256, 0]);
+        expect(px(pic, 0, 0)).toEqual([32, 24, 40, 255]);
+        expect(px(pic, 300, 100)).toEqual([32, 24, 40, 255]);
+    });
+
+    it("takes the tiles' colours from where an object moved their table, for the whole room", () => {
+        /* table 5 sent to where table 6 lies (x 0x260, y 0xf0), which holds blue */
+        const blueChr = chr.slice();
+        setStageColour(blueChr, 6, 2, BLUE);
+        const cluts = Uint16Array.from({ length: 0x200 }, () => (0xf0 << 6) | (0x260 / 16));
+        const wide = room({ right: 4, fg: { ...fg, left: 3, right: 3 } });
+        const colours = sotnStageVram(blueChr, gameChr());
+        const pic = renderSotnRoom(wide, bin, colours, {
+            screen: x => objects([], { vram: colours, cluts: x === 256 ? cluts : null }).screen(x, 0),
+        });
+        expect(px(pic, 40, 40)).toEqual([0, 0, 248, 255]);
+    });
+
+    it("draws a texture in the making before what's drawn with it", () => {
+        /* a 16 x 16 block of blue at (0, 256) of video memory, asked for after the quad that shows it */
+        const made = [0xe3000000 | (256 << 10), 0xe4000000 | (271 << 10) | 15, 0xe5000000 | (256 << 11), 0x60ff0000, 0, (16 << 16) | 16];
+        const back = [0xe3000000, 0xe4000000 | (239 << 10) | 255, 0xe5000000];
+        const DIRECT = 0x110 << 16;
+        const shows = [0x2d808080, 0, 0, 16, DIRECT | 16, 16 << 16, 16 << 8, (16 << 16) | 16, (16 << 8) | 16];
+        const pic = draw(objects([[0x20, [shows]], [0x100, [made]], [0x101, [back]]], { vram: vram.slice() }));
+        expect(px(pic, 2, 8)).toEqual([0, 0, 248, 255]);
+    });
+
+    it('SOTN-53: draws a room whose objects cannot be set up from its tiles, and says why once a room', () => {
+        const spec = SOTN_ZONES[1];
+        if (!spec) throw new Error('no zone');
+        const zone: SotnParsedZone = { spec, rooms: [room({ fg })], stageBins: new Map([['TST', bin]]), exits: [], relics: [] };
+        const why: string[] = [];
+        const pic = renderSotnZone(zone, { scale: 1, dx: -3 * 256, dz: -5 * 256 }, {
+            vramFor: () => vram,
+            objectsFor: () => {
+                throw new Error('no code');
+            },
+            withoutObjects: w => why.push(w),
+        });
+        expect(px(pic, 40, 40)).toEqual([248, 0, 0, 255]);
+        expect(why).toEqual(['TST room 0: no code']);
     });
 });

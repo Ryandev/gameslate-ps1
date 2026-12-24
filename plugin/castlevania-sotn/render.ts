@@ -1,7 +1,9 @@
 import { extent } from '@gameslate/sdk';
 import { VIEW_WIDTH } from '../topdown.js';
 import { SOTN_STAGE_OVERLAY_ADDR } from './addresses.js';
+import { psxBlend, PsxGpu, PsxGpuError, VRAM_H, VRAM_W, type PsxVram } from '../psx-gpu.js';
 import type { SotnFit } from './map.js';
+import { SOTN_CAMERA_DOWN, SOTN_ORDER_SLOTS, type SotnObjectScreen, type SotnRoomObjects, type SotnStageObjects } from './objects.js';
 import { SOTN_CELL_PX, SOTN_TILE_PX, type SotnLayerRef, type SotnParsedRoom, type SotnParsedZone } from './stage.js';
 
 /*
@@ -20,11 +22,11 @@ import { SOTN_CELL_PX, SOTN_TILE_PX, type SotnLayerRef, type SotnParsedRoom, typ
  * - The inverted castle's stages are their own files, their layouts and tile pictures already
  *   turned over, so they're drawn the same way (RNZ0 room 16 is NZ0 room 16 rotated half a turn).
  * - A background scrolls slower than the room in play; on the map it's laid from the room's
- *   corner, repeated to fill the room. Doors, candles and other objects aren't tiles: not drawn.
+ *   corner, repeated to fill the room.
+ * - Doors, candles, lifts and other objects aren't tiles: `objects.ts` has the game's own code
+ *   draw them, and they're laid among the tiles as the game orders them.
  */
 
-const VRAM_W = 1024;
-const VRAM_H = 512;
 const STRIP_BYTES = 0x2000;
 const STRIP_W = 0x20;
 const STRIP_H = 0x80;
@@ -48,9 +50,10 @@ const LAYER_SEMI_TRANS = 0x80;
 const LAYER_TPAGE_ALT = 0x100;
 const LAYER_CLUT_ALT = 0x200;
 const TPAGE_BASE = 8;
+const CELL_TILES = SOTN_CELL_PX / SOTN_TILE_PX;
 
 /** Halfwords of the PlayStation's video memory, 1024 x 512, as a stage loads it. */
-export type SotnVram = Uint16Array;
+export type SotnVram = PsxVram;
 
 function loadRect(vram: SotnVram, src: Uint8Array, at: number, x: number, y: number, w: number, h: number): void {
     if (at + w * h * 2 > src.length) throw new RangeError(`video memory strip at 0x${at.toString(16)} past the file's end`);
@@ -149,100 +152,202 @@ function tableByte(t: LayerTables, table: number, tile: number): number {
     return b;
 }
 
-/* PlayStation semi-transparency: the four ways a pixel mixes with what's under it */
-function blend(mode: number, under: number, over: number): number {
-    if (mode === 0) return (under + over) >> 1;
-    if (mode === 1) return Math.min(255, under + over);
-    if (mode === 2) return Math.max(0, under - over);
-    return Math.min(255, under + (over >> 2));
+/* a part of a room, in tiles from its corner: the right and bottom ones outside it */
+interface TileBox {
+    readonly left: number;
+    readonly top: number;
+    readonly right: number;
+    readonly bottom: number;
 }
 
-/** Draws one layer's tiles over a room's pixels (`room` cells wide and high, from its corner). */
-function drawLayer(
-    out: Uint8Array,
-    room: SotnParsedRoom,
-    t: LayerTables,
-    vram: SotnVram,
-    repeat: boolean,
-): void {
+interface TilePlace {
+    readonly tile: number;
+    /** in tiles from the room's corner */
+    readonly x: number;
+    readonly y: number;
+}
+
+/** The tiles of a layer that lie in `box`, each at its place in the room. */
+function layerTiles(room: SotnParsedRoom, t: LayerTables, repeat: boolean, box: TileBox): TilePlace[] {
     const { flags } = t.ref;
-    if ((flags & LAYER_SHOW) === 0) return;
-    const roomW = (room.right - room.left + 1) * SOTN_CELL_PX;
-    const roomTilesW = roomW / SOTN_TILE_PX;
-    const roomTilesH = ((room.bottom - room.top + 1) * SOTN_CELL_PX) / SOTN_TILE_PX;
+    if ((flags & LAYER_SHOW) === 0) return [];
+    /* 8-bit texture pages: no layer on the US disc has them, so none is drawn as 4-bit by mistake */
+    if ((flags & LAYER_TPAGE_ALT) !== 0) throw new Error(`room ${room.roomIndex}: a layer of 8-bit tiles (flags 0x${flags.toString(16)})`);
     /* A foreground layout lies at its own rect (the game sets `g_Tilemap.left/top` from it), which
      * may span more cells than its room, or, in the US disc's two castle entrances' first rooms,
      * fewer: the room's cells outside it have no tiles (the floorplan reads them alike, stage.ts) */
-    const subX = repeat ? 0 : (room.left - t.ref.left) * 16;
-    const subY = repeat ? 0 : (room.top - t.ref.top) * 16;
-    const clutAlt = (flags & LAYER_CLUT_ALT) !== 0 ? 0x100 : 0;
-    /* 8-bit texture pages: no layer on the US disc has them, so none is drawn as 4-bit by mistake */
-    if ((flags & LAYER_TPAGE_ALT) !== 0) throw new Error(`room ${room.roomIndex}: a layer of 8-bit tiles (flags 0x${flags.toString(16)})`);
-    const semi = (flags & LAYER_SEMI_TRANS) !== 0;
-    const mode = (flags & LAYER_TPAGE_ID) >> 5;
-    for (let ty = 0; ty < roomTilesH; ty++) {
-        for (let tx = 0; tx < roomTilesW; tx++) {
-            const lx = repeat ? tx % t.tilesW : subX + tx;
-            const ly = repeat ? ty % t.tilesH : subY + ty;
+    const subX = repeat ? 0 : (room.left - t.ref.left) * CELL_TILES;
+    const subY = repeat ? 0 : (room.top - t.ref.top) * CELL_TILES;
+    const out: TilePlace[] = [];
+    for (let y = box.top; y < box.bottom; y++) {
+        for (let x = box.left; x < box.right; x++) {
+            const lx = repeat ? x % t.tilesW : subX + x;
+            const ly = repeat ? y % t.tilesH : subY + y;
             if (lx < 0 || ly < 0 || lx >= t.tilesW || ly >= t.tilesH) continue;
             const tile = t.view.getUint16(t.ref.layoutOff + (ly * t.tilesW + lx) * 2, true);
-            if (tile === 0) continue;
-            const tpage = tableByte(t, t.page, tile) + TPAGE_BASE;
-            const gfx = tableByte(t, t.index, tile);
-            const clut = tableByte(t, t.clut, tile) + clutAlt;
-            const pageX = (tpage & 15) * 64;
-            const pageY = (tpage & 16) !== 0 ? 256 : 0;
-            const u0 = (gfx << 4) & 0xff;
-            const v0 = gfx & 0xf0;
-            const clutAt = (CLUT_ROW + ((clut & 0xff) >> 4)) * VRAM_W + ((clut & 0x100) !== 0 ? 0 : STAGE_CLUT_X) + (clut & 15) * 16;
-            for (let py = 0; py < SOTN_TILE_PX; py++) {
-                const vy = pageY + v0 + py;
-                let o = ((ty * SOTN_TILE_PX + py) * roomW + tx * SOTN_TILE_PX) * 4;
-                for (let px = 0; px < SOTN_TILE_PX; px++, o += 4) {
-                    const u = u0 + px;
-                    const word = vram[vy * VRAM_W + pageX + (u >> 2)] ?? 0;
-                    const texel = (word >> ((u & 3) * 4)) & 15;
-                    const colour = vram[clutAt + texel] ?? 0;
-                    if (colour === 0) continue;
-                    const r = (colour & 31) << 3;
-                    const g = ((colour >> 5) & 31) << 3;
-                    const b = ((colour >> 10) & 31) << 3;
-                    if (semi && (colour & 0x8000) !== 0) {
-                        out[o] = blend(mode, out[o] ?? 0, r);
-                        out[o + 1] = blend(mode, out[o + 1] ?? 0, g);
-                        out[o + 2] = blend(mode, out[o + 2] ?? 0, b);
-                    } else {
-                        out[o] = r;
-                        out[o + 1] = g;
-                        out[o + 2] = b;
-                    }
-                }
+            if (tile !== 0) out.push({ tile, x, y });
+        }
+    }
+    return out;
+}
+
+/* where a colour table lies in video memory: where the disc's are loaded, or where an object moved it */
+function clutPlace(clut: number, moved: Uint16Array | null): number {
+    const id = moved?.[clut];
+    if (id !== undefined) return ((id >> 6) & 511) * VRAM_W + (id & 63) * 16;
+    return (CLUT_ROW + ((clut & 0xff) >> 4)) * VRAM_W + ((clut & 0x100) !== 0 ? 0 : STAGE_CLUT_X) + (clut & 15) * 16;
+}
+
+/** Draws one tile of a layer on a room's picture. */
+function drawTile(out: SotnImage, t: LayerTables, vram: SotnVram, { tile, x, y }: TilePlace, cluts: Uint16Array | null = null): void {
+    const { flags } = t.ref;
+    const { pixels } = out;
+    const semi = (flags & LAYER_SEMI_TRANS) !== 0;
+    const mode = (flags & LAYER_TPAGE_ID) >> 5;
+    const tpage = tableByte(t, t.page, tile) + TPAGE_BASE;
+    const gfx = tableByte(t, t.index, tile);
+    const clut = tableByte(t, t.clut, tile) + ((flags & LAYER_CLUT_ALT) !== 0 ? 0x100 : 0);
+    const u0 = (gfx << 4) & 0xff;
+    const texelRow = ((tpage & 16) !== 0 ? 256 : 0) + (gfx & 0xf0);
+    const pageX = (tpage & 15) * 64;
+    const clutAt = clutPlace(clut, cluts);
+    for (let py = 0; py < SOTN_TILE_PX; py++) {
+        const rowAt = (texelRow + py) * VRAM_W + pageX;
+        let o = ((y * SOTN_TILE_PX + py) * out.width + x * SOTN_TILE_PX) * 4;
+        for (let px = 0; px < SOTN_TILE_PX; px++, o += 4) {
+            const u = u0 + px;
+            const word = vram[rowAt + (u >> 2)] ?? 0;
+            const colour = vram[clutAt + ((word >> ((u & 3) * 4)) & 15)] ?? 0;
+            if (colour === 0) continue;
+            const r = (colour & 31) << 3;
+            const g = ((colour >> 5) & 31) << 3;
+            const b = ((colour >> 10) & 31) << 3;
+            if (semi && (colour & 0x8000) !== 0) {
+                pixels[o] = psxBlend(mode, pixels[o] ?? 0, r);
+                pixels[o + 1] = psxBlend(mode, pixels[o + 1] ?? 0, g);
+                pixels[o + 2] = psxBlend(mode, pixels[o + 2] ?? 0, b);
+            } else {
+                pixels[o] = r;
+                pixels[o + 1] = g;
+                pixels[o + 2] = b;
             }
         }
     }
 }
 
+/* a room's picture before anything is drawn: black, as the game's screen is */
+function blackRoom(room: SotnParsedRoom): SotnImage {
+    const width = (room.right - room.left + 1) * SOTN_CELL_PX;
+    const height = (room.bottom - room.top + 1) * SOTN_CELL_PX;
+    const pixels = new Uint8Array(width * height * 4);
+    for (let i = 3; i < pixels.length; i += 4) pixels[i] = 255;
+    return { width, height, pixels };
+}
+
 /**
- * A room as the game draws it, at one pixel a castle pixel: black where no tile is, as the game's
- * screen is, then its layers from the back (lowest `zPriority`) forward.
+ * A room as the game draws it, at one pixel a castle pixel: black where nothing is, as the game's
+ * screen is, then its layers from the back (lowest `zPriority`) forward, and, with `objects`, what
+ * the game places in it among them (objects.ts).
  */
 export function renderSotnRoom(
     room: SotnParsedRoom,
     bin: Uint8Array,
     vram: SotnVram,
+    objects?: SotnRoomObjects,
 ): SotnImage {
     /* every room on the US disc has a foreground: one without is a misread, not an empty room */
     if (!room.fg) throw new Error(`room ${room.roomIndex} (${room.stageDir}) has no foreground layer`);
-    const width = (room.right - room.left + 1) * SOTN_CELL_PX;
-    const height = (room.bottom - room.top + 1) * SOTN_CELL_PX;
-    const pixels = new Uint8Array(width * height * 4);
-    for (let i = 3; i < pixels.length; i += 4) pixels[i] = 255;
-    const layers: Array<{ ref: SotnLayerRef; repeat: boolean }> = [];
-    if (room.bg) layers.push({ ref: room.bg, repeat: true });
-    if (room.fg) layers.push({ ref: room.fg, repeat: false });
+    const out = blackRoom(room);
+    if (objects) {
+        drawScreens(out, room, objects);
+        return out;
+    }
+    const whole = { left: 0, top: 0, right: out.width / SOTN_TILE_PX, bottom: out.height / SOTN_TILE_PX };
+    const layers = [...(room.bg ? [{ ref: room.bg, repeat: true }] : []), { ref: room.fg, repeat: false }];
     layers.sort((a, b) => a.ref.zPriority - b.ref.zPriority);
-    for (const { ref, repeat } of layers) drawLayer(pixels, room, layerTables(bin, ref), vram, repeat);
-    return { width, height, pixels };
+    for (const { ref, repeat } of layers) {
+        const t = layerTables(bin, ref);
+        for (const place of layerTiles(room, t, repeat, whole)) drawTile(out, t, vram, place);
+    }
+    return out;
+}
+
+/** What an object sets for its whole room once met: the colour behind it, and the tiles' colour tables. */
+type RoomLook = Pick<SotnObjectScreen, 'clear' | 'cluts'>;
+
+/*
+ * Every screen of a room. An object that sets the room's look (Olrox's Quarters' night, the Castle
+ * Entrance's stormy sky) stands on some screens only, so those drawn before it are drawn again.
+ */
+function drawScreens(out: SotnImage, room: SotnParsedRoom, objects: SotnRoomObjects): void {
+    let look: RoomLook = { clear: null, cluts: null };
+    const drawn: Array<{ corner: { x: number; y: number }; look: RoomLook }> = [];
+    for (let y = 0; y < out.height; y += SOTN_CELL_PX)
+        for (let x = 0; x < out.width; x += SOTN_CELL_PX) {
+            const screen = objects.screen(x, y);
+            if ((!look.clear && screen.clear) || (!look.cluts && screen.cluts))
+                look = { clear: look.clear ?? screen.clear, cluts: look.cluts ?? screen.cluts };
+            drawCell(out, room, screen, { x, y }, look);
+            drawn.push({ corner: { x, y }, look });
+        }
+    for (const { corner, look: had } of drawn)
+        if (had !== look) drawCell(out, room, objects.screen(corner.x, corner.y), corner, look);
+}
+
+const CMD_DRAWING_AREA = 0xe3;
+
+function tryDraw(gpu: PsxGpu, words: readonly number[], screen: SotnObjectScreen): void {
+    try {
+        gpu.draw(words);
+    } catch (err) {
+        /* recovers: the room is drawn without this shape, which the build's note names */
+        if (!(err instanceof PsxGpuError)) throw err;
+        screen.failed(err.message);
+    }
+}
+
+/*
+ * One screen of a room, its objects' commands and its tiles in the game's own order: a tile lies
+ * in the ordering table at its layer's place plus its texture page (`RenderTilemap`), and within a
+ * slot the objects come first, then the background's tiles, then the foreground's.
+ */
+function drawCell(
+    out: SotnImage,
+    room: SotnParsedRoom,
+    screen: SotnObjectScreen,
+    { x, y }: { readonly x: number; readonly y: number },
+    look: RoomLook,
+): void {
+    const colour = look.clear ?? [0, 0, 0];
+    for (let row = y; row < y + SOTN_CELL_PX; row++)
+        for (let o = (row * out.width + x) * 4, end = o + SOTN_CELL_PX * 4; o < end; o += 4) out.pixels.set(colour, o);
+    const left = x / SOTN_TILE_PX;
+    const top = y / SOTN_TILE_PX;
+    const box = { left, top, right: left + CELL_TILES, bottom: top + CELL_TILES };
+    const slots = new Map<number, Array<() => void>>();
+    for (const [ref, live, repeat] of [[room.bg, screen.bg, true], [room.fg, screen.fg, false]] as const) {
+        if (!ref) continue;
+        const t = layerTables(screen.overlay, { ...ref, ...live });
+        for (const place of layerTiles(room, t, repeat, box)) {
+            const slot = live.zPriority + tableByte(t, t.page, place.tile);
+            const draws = slots.get(slot) ?? [];
+            draws.push(() => drawTile(out, t, screen.vram, place, look.cluts));
+            slots.set(slot, draws);
+        }
+    }
+    /* what the game draws as a texture is used the frame after: here, before the rest is drawn */
+    const packets = [...screen.slots].sort(([a], [b]) => a - b).flatMap(([, list]) => list);
+    if (packets.some(words => ((words[0] ?? 0) >>> 24) === CMD_DRAWING_AREA)) {
+        const textures = new PsxGpu(out, screen.vram, [0, 0, 0, 0]);
+        for (const words of packets) tryDraw(textures, words, screen);
+    }
+    const gpu = new PsxGpu(out, screen.vram, [x, y, x + SOTN_CELL_PX, y + SOTN_CELL_PX]);
+    gpu.offsetX = x;
+    gpu.offsetY = y + SOTN_CAMERA_DOWN;
+    for (let slot = 0; slot < SOTN_ORDER_SLOTS; slot++) {
+        for (const words of screen.slots.get(slot) ?? []) tryDraw(gpu, words, screen);
+        for (const draw of slots.get(slot) ?? []) draw();
+    }
 }
 
 /** The largest side of a zone's picture, in pixels: a phone decodes it whole. */
@@ -254,6 +359,28 @@ export const SOTN_RENDER_MAX_PX = 3072;
  */
 export function sotnRenderSize(fit: SotnFit): number {
     return Math.min(SOTN_RENDER_MAX_PX, Math.floor(VIEW_WIDTH / fit.scale));
+}
+
+/** What a picture's rooms are drawn from, by their stage's folder on the disc. */
+export interface SotnDrawnFrom {
+    readonly vramFor: (stageDir: string) => SotnVram;
+    /** the stage's objects; without it the rooms are their tiles alone */
+    readonly objectsFor?: (stageDir: string) => SotnStageObjects;
+    /** told, once a room, why a room is drawn without its objects */
+    readonly withoutObjects?: (why: string) => void;
+}
+
+/* A room with its objects, or, when they can't be set up, its tiles alone rather than no picture */
+function drawRoom({ room, bin }: SotnRoomToDraw, from: SotnDrawnFrom): SotnImage {
+    if (from.objectsFor) {
+        try {
+            return renderSotnRoom(room, bin, from.vramFor(room.stageDir), from.objectsFor(room.stageDir).enterRoom(room.roomIndex));
+        } catch (err) {
+            /* recovers: the tiles need none of the game's code, and the build's note says why */
+            from.withoutObjects?.(`${room.stageDir} room ${room.roomIndex}: ${err instanceof Error ? err.message : String(err)}`);
+        }
+    }
+    return renderSotnRoom(room, bin, from.vramFor(room.stageDir));
 }
 
 /** A room and the stage overlay its layers are read from. */
@@ -277,9 +404,9 @@ const roomsOf = (zone: SotnParsedZone): SotnRoomToDraw[] =>
 export function renderSotnZone(
     zone: SotnParsedZone,
     fit: SotnFit,
-    vramFor: (stageDir: string) => SotnVram,
+    from: SotnDrawnFrom,
 ): SotnImage {
-    return renderSotnRooms(zone.spec.id, roomsOf(zone), fit, vramFor, 'fails');
+    return renderSotnRooms(zone.spec.id, roomsOf(zone), fit, from, 'fails');
 }
 
 /**
@@ -291,7 +418,7 @@ export function renderSotnCastle(
     name: string,
     zones: readonly SotnParsedZone[],
     fit: SotnFit,
-    vramFor: (stageDir: string) => SotnVram,
+    from: SotnDrawnFrom,
 ): SotnImage {
     const seen = new Set<string>();
     const rooms = zones.flatMap(roomsOf).filter(({ room: r }) => {
@@ -300,7 +427,7 @@ export function renderSotnCastle(
         seen.add(key);
         return true;
     });
-    return renderSotnRooms(name, rooms, fit, vramFor, 'cut');
+    return renderSotnRooms(name, rooms, fit, from, 'cut');
 }
 
 /**
@@ -311,7 +438,7 @@ function renderSotnRooms(
     name: string,
     rooms: readonly SotnRoomToDraw[],
     fit: SotnFit,
-    vramFor: (stageDir: string) => SotnVram,
+    from: SotnDrawnFrom,
     outside: 'fails' | 'cut',
 ): SotnImage {
     const size = sotnRenderSize(fit);
@@ -342,8 +469,9 @@ function renderSotnRooms(
     const bh = Math.min(size, ys.max) - by0;
     const sums = new Uint16Array(bw * bh * 3);
     const counts = new Uint8Array(bw * bh);
-    for (const { room, bin } of rooms) {
-        const pic = renderSotnRoom(room, bin, vramFor(room.stageDir));
+    for (const drawn of rooms) {
+        const { room } = drawn;
+        const pic = drawRoom(drawn, from);
         const x0 = room.left * SOTN_CELL_PX;
         const y0 = room.top * SOTN_CELL_PX;
         const cols = new Int32Array(pic.width);

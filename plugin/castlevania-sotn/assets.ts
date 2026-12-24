@@ -30,7 +30,8 @@ import { discFileReader, findSotnNpcs, type SotnNpcPlacement } from './npcs.js';
 import { findSotnPickups, PICKUPS_ASSET_ID, sotnPickupsFile, type SotnPickup } from './pickups.js';
 import { SHOP_ASSET_ID, sotnShopFile } from './shop.js';
 import { SOTN_ZONES } from './places.js';
-import { renderSotnCastle, renderSotnZone, sotnStageVram, type SotnVram } from './render.js';
+import { createSotnStageObjects, type SotnStageObjects, type SotnUnpacked } from './objects.js';
+import { renderSotnCastle, renderSotnZone, sotnStageVram, type SotnDrawnFrom, type SotnVram } from './render.js';
 import { sotnEnemyAssetOutputs } from './pictures.js';
 import { PORTRAITS_ASSET_ID, sotnPortraitOutputs } from './portraits.js';
 import { ROOMS_ASSET_ID, sotnRoomsFile } from './rooms.js';
@@ -51,6 +52,8 @@ interface CachedSotnDisc {
     readonly draBytes: Uint8Array;
     /** the video memory a stage's tiles are drawn from, read from the disc each time */
     readonly vramFor: (stageDir: string) => SotnVram;
+    /** a stage loaded as the console loads it, for the objects in its rooms */
+    readonly objectsFor: (stageDir: string) => SotnStageObjects;
     readonly zones: ReadonlyMap<string, SotnParsedZone>;
     readonly normalBlueprint: readonly SotnCastleBlueprintCell[];
     readonly invertedBlueprint: readonly SotnCastleBlueprintCell[];
@@ -72,6 +75,17 @@ function openCachedSotn(file: InputFile, disc: PsxDisc): CachedSotnDisc {
     const vramFor = (dir: string): SotnVram =>
         sotnStageVram(readRequiredFile(`ST/${dir}/F_${dir}.BIN`), gameChr);
     const zones = parseAllSotnZones(disc, draBytes);
+    const unpacked: SotnUnpacked = new Map();
+    const objectsFor = (stageDir: string): SotnStageObjects => {
+        for (const zone of zones.values()) {
+            const overlay = zone.stageBins.get(stageDir);
+            /* a zone's own stage has its first id, and one it adds the next */
+            const stageId = zone.spec.stageIds[[zone.spec.stageDir, ...(zone.spec.extraStageDirs ?? [])].indexOf(stageDir)];
+            if (overlay && stageId !== undefined)
+                return createSotnStageObjects({ stageDir, stageId, exe: disc.exe.bytes, exeAddr: disc.exe.loadAddress, dra: draBytes, overlay, vram: vramFor(stageDir), unpacked });
+        }
+        throw new Error(`no zone has rooms from ${stageDir}`);
+    };
     const normalRelics: SotnRelicPlacement[] = [];
     const invertedRelics: SotnRelicPlacement[] = [];
     const invertedRoomCells: Array<{ tileX: number; tileY: number }> = [];
@@ -102,6 +116,7 @@ function openCachedSotn(file: InputFile, disc: PsxDisc): CachedSotnDisc {
         disc,
         draBytes,
         vramFor,
+        objectsFor,
         zones,
         normalBlueprint,
         invertedBlueprint,
@@ -241,7 +256,7 @@ export const SOTN_MAP_ASSETS: readonly AssetDescriptor[] = [
 /** What the disc's parsed stages give the map assets. */
 export type SotnParsedMaps = Pick<
     CachedSotnDisc,
-    'zones' | 'normalOverview' | 'invertedOverview' | 'vramFor' | 'npcs' | 'pickups'
+    'zones' | 'normalOverview' | 'invertedOverview' | 'vramFor' | 'objectsFor' | 'npcs' | 'pickups'
 >;
 
 /** One map asset's outputs (`SOTN_MAP_ASSETS`), from the disc's parsed stages. */
@@ -252,7 +267,7 @@ export function sotnMapAssetOutputs(id: string, parsed: SotnParsedMaps): AssetOu
     if (castle) {
         if (isPlan) return sotnCastleOutputs(castle);
         const inverted = castle === parsed.invertedOverview;
-        return sotnCastlePictureOutputs(castle, sotnCastleZones([...parsed.zones.values()], inverted), parsed.vramFor);
+        return sotnCastlePictureOutputs(castle, sotnCastleZones([...parsed.zones.values()], inverted), parsed);
     }
     const zoneSpec = SOTN_ZONES.find(z => z.id === mapId);
     if (!zoneSpec) throw new Error(`unknown Castlevania: SotN zone "${mapId}"`);
@@ -260,7 +275,7 @@ export function sotnMapAssetOutputs(id: string, parsed: SotnParsedMaps): AssetOu
     if (!zone) throw new Error(`unparsed Castlevania: SotN zone "${mapId}"`);
     const overview = zoneSpec.inverted ? parsed.invertedOverview : parsed.normalOverview;
     const map = buildSotnZoneMap(zone, overview, parsed.npcs, parsed.pickups);
-    return isPlan ? sotnZoneOutputs(zone, map) : sotnZonePictureOutputs(zone, map, parsed.vramFor);
+    return isPlan ? sotnZoneOutputs(zone, map) : sotnZonePictureOutputs(zone, map, parsed);
 }
 
 /* a picture drawn from tiles: lossy WebP keeps a zone's picture small on a phone */
@@ -278,10 +293,63 @@ export const sotnCastleOutputs = (overview: SotnCastleOverview): AssetOutput[] =
 export function sotnCastlePictureOutputs(
     overview: SotnCastleOverview,
     zones: readonly SotnParsedZone[],
-    vramFor: (stageDir: string) => SotnVram,
+    from: SotnPictureSource,
 ): AssetOutput[] {
-    const picture = renderSotnCastle(overview.id, zones, overview.fit, cachedVram(vramFor));
-    return [{ kind: 'image', id: overview.id, purpose: 'map', encoding: RENDER_ENCODING, ...picture }];
+    const drawing = onePicture(from);
+    const picture = renderSotnCastle(overview.id, zones, overview.fit, drawing.from);
+    return [
+        { kind: 'image', id: overview.id, purpose: 'map', encoding: RENDER_ENCODING, ...picture },
+        drawing.note(overview.id),
+    ];
+}
+
+type SotnPictureSource = Pick<SotnParsedMaps, 'vramFor'> & Partial<Pick<SotnParsedMaps, 'objectsFor'>>;
+
+/** The note beside a picture that says which objects it had to leave out, and why. */
+export const sotnPictureNoteId = (pictureId: string): string => `picture-${pictureId}`;
+
+/*
+ * What one picture is drawn from: each stage's video memory read once, one stage's objects held at
+ * a time (each is some 10 MB, and rooms come a stage at a time), and what couldn't be drawn.
+ */
+function onePicture({ vramFor, objectsFor }: SotnPictureSource): { from: SotnDrawnFrom; note: (id: string) => AssetOutput } {
+    const missing: string[] = [];
+    let held: { dir: string; stage: SotnStageObjects | Error } | null = null;
+    const letGo = (): void => {
+        if (held && !(held.stage instanceof Error))
+            for (const [what, times] of held.stage.failed) missing.push(`${what} (${times} times)`);
+        held = null;
+    };
+    const load = (dir: string): SotnStageObjects | Error => {
+        try {
+            if (!objectsFor) throw new Error('no objects to draw');
+            return objectsFor(dir);
+        } catch (err) {
+            /* recovers: kept, so a stage that can't be set up is tried once, not once a room */
+            return err instanceof Error ? err : new Error(String(err));
+        }
+    };
+    const from: SotnDrawnFrom = {
+        vramFor: cachedVram(vramFor),
+        ...(objectsFor && {
+            objectsFor: (dir: string): SotnStageObjects => {
+                if (held?.dir !== dir) {
+                    letGo();
+                    held = { dir, stage: load(dir) };
+                }
+                if (held.stage instanceof Error) throw held.stage;
+                return held.stage;
+            },
+        }),
+        withoutObjects: why => missing.push(`${why}: drawn without its objects`),
+    };
+    return {
+        from,
+        note: id => {
+            letGo();
+            return { kind: 'notes', id: sotnPictureNoteId(id), json: JSON.stringify({ leftOut: missing }) };
+        },
+    };
 }
 
 /* each stage's video memory read once per picture: a castle's zones share stages */
@@ -314,11 +382,13 @@ export const sotnZoneOutputs = (zone: SotnParsedZone, map: SotnZoneMap): AssetOu
 export function sotnZonePictureOutputs(
     zone: SotnParsedZone,
     map: SotnZoneMap,
-    vramFor: (stageDir: string) => SotnVram,
+    from: SotnPictureSource,
 ): AssetOutput[] {
-    const picture = renderSotnZone(zone, map.fit, cachedVram(vramFor));
+    const drawing = onePicture(from);
+    const picture = renderSotnZone(zone, map.fit, drawing.from);
     return [
         { kind: 'location', id: zone.spec.id, location: map.location },
         { kind: 'image', id: zone.spec.id, purpose: 'map', encoding: RENDER_ENCODING, ...picture },
+        drawing.note(zone.spec.id),
     ];
 }

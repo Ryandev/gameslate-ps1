@@ -21,6 +21,7 @@ import {
     sotnCastlePictureOutputs,
     sotnExtractor,
     sotnMapAssetOutputs,
+    sotnPictureNoteId,
     sotnZoneOutputs,
     sotnZonePictureOutputs,
     type SotnParsedMaps,
@@ -311,18 +312,20 @@ describe('Castlevania: Symphony of the Night map & icon extraction', () => {
         const zone: AssetBuild = { id: handZone().spec.id, outputs: sotnZoneOutputs(handZone(), map) };
         /* SOTN-18: its drawing and its picture, filed under the id every zone's whole-map layer has */
         expect(castle.outputs.map(o => `${o.kind}:${o.id}`)).toEqual(['floorplan:sotn-normal-castle']);
-        expect(sotnCastlePictureOutputs(overview, [handZone()], blankVram).map(o => `${o.kind}:${o.id}`)).toEqual([
+        expect(sotnCastlePictureOutputs(overview, [handZone()], { vramFor: blankVram }).map(o => `${o.kind}:${o.id}`)).toEqual([
             'image:sotn-normal-castle',
+            'notes:picture-sotn-normal-castle',
         ]);
         expect(zone.outputs.map(o => `${o.kind}:${o.id}`)).toEqual([
             `floorplan:${handZone().spec.id}`,
             `location:${handZone().spec.id}`,
         ]);
         /* SOTN-50: its place again with its picture, or screens wouldn't look for the picture */
-        const picture = sotnZonePictureOutputs(handZone(), map, blankVram);
+        const picture = sotnZonePictureOutputs(handZone(), map, { vramFor: blankVram });
         expect(picture.map(o => `${o.kind}:${o.id}`)).toEqual([
             `location:${handZone().spec.id}`,
             `image:${handZone().spec.id}`,
+            `notes:picture-${handZone().spec.id}`,
         ]);
         expect(picture[0]).toEqual(zone.outputs[1]);
         expect(builtAssetProblems([castle, zone])).toEqual([]);
@@ -344,6 +347,10 @@ describe('Castlevania: Symphony of the Night map & icon extraction', () => {
             normalOverview: buildSotnCastleOverview(handCells, false, [], []),
             invertedOverview: buildSotnCastleOverview(handCells, true, [], []),
             vramFor: blankVram,
+            /* hand-made stages have no code to run: every room is drawn from its tiles alone */
+            objectsFor: () => {
+                throw new Error('a hand-made stage');
+            },
             /* a made-up place in the hand zone's rooms (2..7 on row 38) */
             npcs: [{ npcId: 'librarian', castleX: 3 * 256 + 40, castleY: 38 * 256 + 100 }],
             /* a made-up item in the same rooms (SOTN-25) */
@@ -403,6 +410,14 @@ describe('Castlevania: Symphony of the Night map & icon extraction', () => {
                 'plan-long-library:long-library:npc_librarian',
                 'long-library:long-library:npc_librarian',
             ]);
+        }, BUILD_TIMEOUT_MS);
+
+        it('SOTN-53: says beside each picture which rooms went without their objects, and why', () => {
+            const library = built().find(b => b.id === 'long-library')?.outputs.find(o => o.kind === 'notes');
+            expect(library).toMatchObject({ id: 'picture-long-library' });
+            const { leftOut } = JSON.parse(library?.kind === 'notes' ? library.json : '{}') as { leftOut: string[] };
+            expect(leftOut).toHaveLength(handZone().rooms.length);
+            for (const why of leftOut) expect(why).toContain('a hand-made stage: drawn without its objects');
         }, BUILD_TIMEOUT_MS);
 
         it('fails an id it neither lists nor knows', () => {
@@ -556,6 +571,11 @@ describe('Castlevania: Symphony of the Night map & icon extraction', () => {
                             const items = file[SOTN_PICKUP_ITEMS_KEY] ?? [];
                             expect(items).toHaveLength(maxUpsIn(false).items + maxUpsIn(true).items);
                             expect(new Set(items.map(i => i.id)).size).toBe(items.length);
+                            continue;
+                        }
+                        if (out.id === sotnPictureNoteId(id)) {
+                            /* SOTN-53: nothing in any picture had to be left out */
+                            expect(JSON.parse(out.json), id).toEqual({ leftOut: [] });
                             continue;
                         }
                         const notes = ActorNotesFileSchema.parse(JSON.parse(out.json));

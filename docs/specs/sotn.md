@@ -67,7 +67,7 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   resists, is immune to and absorbs, and the equipment it drops; built on the player's PC, never
   committed. A name several rows share keeps only the facts they agree on (sdk 0.7.0, MAP-20).
   _(the coordinator, 2026-12-17)_
-- **SOTN-17** Each zone's map layer has a picture of its rooms as the game draws their tiles, built
+- **SOTN-17** Each zone's map layer has a picture of its rooms, their tiles as the game draws them, built
   on the player's PC from their disc and never committed: each room's foreground and background
   layouts from its stage, its tiles and colour tables where the CD loader puts them in video
   memory (the stage's own, and `F_GAME.BIN`'s shared ones), framed as the zone's floorplan so
@@ -296,3 +296,17 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   drawn. A zone's picture hands in its place again, so screens look for it when it lands
   (`map.test.ts`, `map-first.test.ts`). _(the lead, 2026-12-24, issue #5: the zone's map waited 98 s
   for its castle's picture)_
+- **SOTN-51** The rooms' pictures have what the game places in them beside their tiles: back walls,
+  doors, candles and torches, busts and tables, water, lifts and platforms, each where and as a first
+  visit finds it (a wall that breaks is whole, a platform at its start), at the game's own depth among
+  the tiles, and on the colour the game clears the room's screen to, the tiles in the colours an object gives them. They are drawn by the disc's own
+  code, run on the player's PC in memory of the build's own, so nothing of it is committed
+  (`objects.test.ts`, `render.test.ts`, `psx-cpu.test.ts`, `psx-gte.test.ts`, `psx-gpu.test.ts`; against
+  the game's screen in a TAS run's snapshots with `SOTN_ROM` and `SOTN_SNAPSHOTS` set). _(the lead,
+  2026-12-24: "make the drawn rooms look like the game's")_
+- **SOTN-52** A room's picture shows no enemy, boss, person, relic or pickup (pins say those), nor a
+  hidden stair, lift or switch, nor what the game fixes to the screen rather than the room
+  (`objects-left-out.ts`). _(the lead, 2026-12-24)_
+- **SOTN-53** An object whose own code fails, or a shape that can't be drawn, is left out and the rest
+  of the room drawn; a room whose objects can't be set up or put in order is drawn from its tiles. A note beside each
+  picture (`notes/picture-<id>.json`) says what was left out and why. _(the lead, 2026-12-24)_
