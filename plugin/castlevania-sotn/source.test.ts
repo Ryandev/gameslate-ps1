@@ -38,6 +38,8 @@ import {
     SOTN_ENEMY_LIST_FLAGS_OFF,
     SOTN_PICKUP_FLAG_BYTES,
     SOTN_PICKUP_FLAGS_OFF,
+    SOTN_DRA_ENEMY_DEFS_OFF,
+    SOTN_DRA_ENEMY_STRIDE,
     SOTN_DRA_EQUIP_DEFS_OFF,
     SOTN_DRA_EXP_NEXT_OFF,
     SOTN_DRA_LOAD_ADDR,
@@ -80,7 +82,7 @@ import {
     SOTN_RELICS,
     SOTN_SPELLS,
 } from './items.js';
-import { decodeSotnMenuString, sotnSource } from './source.js';
+import { decodeSotnMenuString, readSotnRaw, sotnSource } from './source.js';
 
 /* `PlayerStatus.statsTotal`: the damage formulas' stats, which the screens don't show */
 const SOTN_STATUS_STATS_TOTAL = 0x274;
@@ -309,6 +311,7 @@ describe('Castlevania: Symphony of the Night live PS1 RAM decoder', () => {
         const next = (level: number, exp: number) => {
             const psx = seedAlucardConsole();
             psx.writeU32(EXP_NEXT + 1 * 4, 100);
+            psx.writeU32(EXP_NEXT + 98 * 4, 700_000);
             psx.writeU32(EXP_NEXT + 99 * 4, 800_000);
             /* past the table's end: a level 99 that read on would show this */
             psx.writeU32(EXP_NEXT + 100 * 4, 999_999);
@@ -316,17 +319,17 @@ describe('Castlevania: Symphony of the Night live PS1 RAM decoder', () => {
             psx.writeU32(SOTN_ADDR_STATUS + SOTN_STATUS.exp, exp);
             const state = sotnSource.createSession(psx.memory)?.poll();
             expect(state?.counters?.level).toBe(level);
-            return state?.counters?.expToNext;
+            return { toNext: state?.counters?.expToNext, step: state?.counters?.expStep };
         };
 
         it.each([
-            { level: 0, exp: 40, want: 60, why: "the table's second entry" },
-            { level: 19, exp: 14_500, want: 1_234, why: 'mid-game' },
-            { level: 98, exp: 799_999, want: 1, why: 'the last level to gain' },
-            { level: 99, exp: 800_000, want: 0, why: 'no level left' },
-            { level: 1234, exp: 5, want: undefined, why: "an edited save past the game's table" },
-        ])('level $level: $why', ({ level, exp, want }) => {
-            expect(next(level, exp)).toBe(want);
+            { level: 0, exp: 40, want: 60, step: 100, why: "the table's second entry" },
+            { level: 19, exp: 14_500, want: 1_234, step: 1_734, why: 'mid-game' },
+            { level: 98, exp: 799_999, want: 1, step: 100_000, why: 'the last level to gain' },
+            { level: 99, exp: 800_000, want: 0, step: undefined, why: 'no level left' },
+            { level: 1234, exp: 5, want: undefined, step: undefined, why: "an edited save past the game's table" },
+        ])('level $level: $why (SOTN-58: and what the level takes)', ({ level, exp, want, step }) => {
+            expect(next(level, exp)).toEqual({ toNext: want, step });
         });
 
         it("stands beside Level in the Vitals, and isn't sent in Richter's game, which has no levels", () => {
@@ -338,6 +341,7 @@ describe('Castlevania: Symphony of the Night live PS1 RAM decoder', () => {
             const state = sotnSource.createSession(psx.memory)?.poll();
             expect(state?.variant).toBe('richter');
             expect(state?.counters).not.toHaveProperty('expToNext');
+            expect(state?.counters).not.toHaveProperty('expStep');
         });
 
         it('a failed read of the table aborts the sample', () => {
@@ -346,8 +350,35 @@ describe('Castlevania: Symphony of the Night live PS1 RAM decoder', () => {
                 psx.memory,
                 memory => sotnSource.createSession(memory)?.poll() ?? null,
             );
-            expect(reads).toContain(EXP_NEXT + 20 * 4);
-            expect(survivors).not.toContain(EXP_NEXT + 20 * 4);
+            expect(reads).toContain(EXP_NEXT + 19 * 4);
+            expect(survivors).not.toContain(EXP_NEXT + 19 * 4);
+        });
+    });
+
+    describe("SOTN-61: a live enemy's full HP, from its row of the game's enemy table", () => {
+        const ROW = SOTN_DRA_LOAD_ADDR + SOTN_DRA_ENEMY_DEFS_OFF + 24 * SOTN_DRA_ENEMY_STRIDE;
+        const FOE = SOTN_ADDR_ENTITIES + SOTN_STAGE_ENTITY_START * SOTN_ENTITY_STRIDE;
+        const foeWith = (left: number, full: number) => {
+            const psx = seedAlucardConsole();
+            psx.write(FOE + SOTN_ENTITY.hitPoints, 2, left);
+            psx.write(ROW + 4, 2, full);
+            return psx;
+        };
+        const foeOf = (left: number, full: number) =>
+            readSotnRaw(foeWith(left, full).memory)?.actors.find(a => a.kind === 'enemy');
+
+        it('reads what is left and what it started with', () => {
+            expect(foeOf(7, 20)).toMatchObject({ hp: 7, fullHp: 20 });
+        });
+
+        it("isn't known for one whose own code gave it more than its row", () => {
+            expect(foeOf(21, 20)).toMatchObject({ hp: 21, fullHp: null });
+        });
+
+        it('a failed read of the row aborts the sample', () => {
+            const { reads, survivors } = readsThatDontAbort(foeWith(7, 20).memory, readSotnRaw);
+            expect(reads).toContain(ROW);
+            expect(survivors).not.toContain(ROW);
         });
     });
 

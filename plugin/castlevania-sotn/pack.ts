@@ -297,6 +297,8 @@ const catalogue: Catalogue = {
         { id: 'exp', label: 'Experience' },
         /* the Status screen's NEXT (SOTN-54) */
         { id: 'expToNext', label: 'To next level' },
+        /* the length of the bar toward the next level; no layout lists it (SOTN-58) */
+        { id: 'expStep', label: 'EXP this level takes' },
         { id: 'gold', label: 'Gold' },
         { id: 'str', label: 'STR' },
         { id: 'con', label: 'CON' },

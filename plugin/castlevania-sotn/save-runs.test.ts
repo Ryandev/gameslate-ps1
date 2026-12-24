@@ -98,6 +98,9 @@ function expectMatchesSave(state: GameState, save: Buffer, at: string) {
     const toNext = state.counters?.expToNext;
     if (status('level') === SOTN_MAX_LEVEL) expect(toNext, `${at} NEXT`).toBe(0);
     else expect(toNext, `${at} NEXT`).toBeGreaterThan(0);
+    /* and no more is left of a level than it takes; the last level has no step */
+    if (status('level') === 99) expect(state.counters, `${at} step`).not.toHaveProperty('expStep');
+    else expect(state.counters?.expStep, `${at} step`).toBeGreaterThanOrEqual(state.counters?.expToNext ?? NaN);
     /* MP refills while the game runs; it never passes its maximum */
     expect(state.counters?.mp, at).toBeGreaterThanOrEqual(status('mp'));
     expect(state.counters?.mp, at).toBeLessThanOrEqual(status('mpMax'));

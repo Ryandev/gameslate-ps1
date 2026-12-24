@@ -329,6 +329,13 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
 - **SOTN-57** A hidden way (a wall that breaks, a hidden lift) is named only once the game records it
   found, whatever the map shows: "Only what I've found" leaves it out, the default level draws a "?"
   (`switches.test.ts`).
+- **SOTN-58** The pack sends how much EXP Alucard's level takes from start to end beside what is left
+  of it, both from the game's own table, so a bar can show how far through the level he is; no layout
+  lists it as a number, and level 99, which has no next, sends none (`source.test.ts`).
+  _(gameslate#458)_
+- **SOTN-61** The pack reads, with each live enemy's HP, the HP it started with from the game's own
+  enemy table, and says it isn't known for a boss whose own code gives it more than its row
+  (`source.test.ts`). Nothing shows it until the app has a bar for it. _(gameslate#458)_
 - **SOTN-70** A walkthrough step says where to start, which way to go, what to do there and how you
   know it worked, and names the abilities it takes. Each direction, door, switch, lever or lift a
   step or a Where line names is where the player's disc puts it: the test holds the words beside the

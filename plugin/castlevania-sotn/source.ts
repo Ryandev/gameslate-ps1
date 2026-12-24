@@ -139,6 +139,8 @@ export interface SotnRawActor {
     readonly castlePxX: number;
     readonly castlePxY: number;
     readonly hp: number;
+    /** what it started with, where the game's enemy table says; not sent until the sdk has a field for it (gameslate#458) */
+    readonly fullHp: number | null;
 }
 
 export interface SotnRaw {
@@ -188,6 +190,8 @@ export interface SotnRaw {
     readonly exp: number;
     /** the Status screen's NEXT; null at a level the game's table doesn't have (an edited save) */
     readonly expToNext: number | null;
+    /** the EXP this level takes from start to end, from the same table; null at the last level too */
+    readonly expStep: number | null;
     readonly gold: number;
     readonly kills: number;
     readonly subWeapon: number;
@@ -273,11 +277,17 @@ function readBodyEquipName(memory: GameMemory, itemId: number): string {
     return readMenuNameAtPtr(memory, defBuf.readUInt32LE(0));
 }
 
-function readEnemyName(memory: GameMemory, enemyId: number): string {
-    if (enemyId < 6 || enemyId >= 400) return 'Enemy';
-    const defBuf = memory.read(addr(DRA_ENEMY_DEFS_ADDR + enemyId * SOTN_DRA_ENEMY_STRIDE), 4);
-    if (!defBuf) return `Enemy #${enemyId}`;
-    const strPtr = defBuf.readUInt32LE(0);
+/**
+ * An enemy's name and the hit points it starts with (`InitializeEntity` copies them from its
+ * `g_EnemyDefs` row), or null when the row can't be read.
+ */
+function readEnemyDef(memory: GameMemory, enemyId: number): { name: string; fullHp: number } | null {
+    const defBuf = memory.read(addr(DRA_ENEMY_DEFS_ADDR + enemyId * SOTN_DRA_ENEMY_STRIDE), 6);
+    if (!defBuf) return null;
+    return { name: readEnemyName(memory, enemyId, defBuf.readUInt32LE(0)), fullHp: defBuf.readInt16LE(4) };
+}
+
+function readEnemyName(memory: GameMemory, enemyId: number, strPtr: number): string {
     if (strPtr < DRA_RODATA_MIN || strPtr >= DRA_RODATA_MAX) return `Enemy #${enemyId}`;
     const strBuf = memory.read(addr(strPtr), 24);
     if (!strBuf) return `Enemy #${enemyId}`;
@@ -599,6 +609,7 @@ export function sotnState(raw: SotnRaw, asOf: number): GameState | null {
         counters.level = raw.level;
         counters.exp = raw.exp;
         if (raw.expToNext !== null) counters.expToNext = raw.expToNext;
+        if (raw.expStep !== null) counters.expStep = raw.expStep;
         counters.gold = raw.gold;
         counters.str = raw.str;
         counters.con = raw.con;
@@ -831,12 +842,15 @@ export function readSotnRaw(memory: GameMemory): SotnRaw | null {
         const level = statusBuf.readInt32LE(SOTN_STATUS.level);
         const exp = statusBuf.readUInt32LE(SOTN_STATUS.exp);
         let expToNext: number | null = null;
+        let expStep: number | null = null;
         if (level === SOTN_MAX_LEVEL) {
             expToNext = 0;
         } else if (level >= 0 && level < SOTN_MAX_LEVEL) {
-            const nextBuf = memory.read(addr(SOTN_DRA_LOAD_ADDR + SOTN_DRA_EXP_NEXT_OFF + (level + 1) * 4), 4);
-            if (!nextBuf) return null;
-            expToNext = nextBuf.readInt32LE(0) - exp;
+            /* the level's own entry and the next one's */
+            const levelsBuf = memory.read(addr(SOTN_DRA_LOAD_ADDR + SOTN_DRA_EXP_NEXT_OFF + level * 4), 8);
+            if (!levelsBuf) return null;
+            expToNext = levelsBuf.readInt32LE(4) - exp;
+            expStep = levelsBuf.readInt32LE(4) - levelsBuf.readInt32LE(0);
         }
 
         const relics: number[] = [];
@@ -961,13 +975,17 @@ export function readSotnRaw(memory: GameMemory): SotnRaw | null {
                         hitPoints > 0 &&
                         (entFlags & SOTN_ENTITY_FLAG_NOT_ENEMY) === 0
                     ) {
+                        const def = readEnemyDef(memory, enemyId);
+                        if (!def) return null;
                         actors.push({
                             slot,
                             kind: 'enemy',
-                            name: readEnemyName(memory, enemyId),
+                            name: def.name,
                             castlePxX,
                             castlePxY,
                             hp: hitPoints,
+                            /* some bosses' code gives them more than their row: then the full amount isn't known */
+                            fullHp: hitPoints <= def.fullHp ? def.fullHp : null,
                         });
                     } else if (enemyId === 1) {
                         actors.push({
@@ -977,6 +995,7 @@ export function readSotnRaw(memory: GameMemory): SotnRaw | null {
                             castlePxX,
                             castlePxY,
                             hp: 0,
+                            fullHp: null,
                         });
                     }
                 }
@@ -1027,6 +1046,7 @@ export function readSotnRaw(memory: GameMemory): SotnRaw | null {
             level,
             exp,
             expToNext,
+            expStep,
             gold: statusBuf.readInt32LE(SOTN_STATUS.gold),
             kills: statusBuf.readInt32LE(SOTN_STATUS.killCount),
             subWeapon: statusBuf.readUInt32LE(SOTN_STATUS.subWeapon),
