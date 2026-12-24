@@ -268,6 +268,8 @@ describe('Chrono Cross top-down walkmesh map & heading math', () => {
                         /* CC-12, CC-13: a boss fills about 128 high, a portrait is 64x96, a key item square */
                         const size = out.id.startsWith('boss_') ? [out.width, 128] : [64, out.id.startsWith('char_') ? 96 : 64];
                         expect([out.width, out.height], out.id).toEqual(size);
+                        /* CC-13: no holes in a painting */
+                        if (out.id.startsWith('char_')) expect(out.pixels.every((v, i) => i % 4 !== 3 || v === 255), out.id).toBe(true);
                     }
                     if (out.kind === 'labels') {
                         expect(() =>

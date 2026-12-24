@@ -144,7 +144,8 @@ function objectFaces(shape: Uint8Array, start: number, { bones, points, texel }:
         const b = bone(view.getUint16(at + 8, true));
         const [ka, kb] = [view.getUint16(at + 6, true) / ONE, view.getUint16(at + 10, true) / ONE];
         for (let i = u32(at); i > 0; i--) {
-            const [p, q] = [placePoint(a, point(next)), placePoint(b, point(next + 1))];
+            /* the second bone's copy comes first: that way round the two meet at the joint */
+            const [q, p] = [placePoint(b, point(next)), placePoint(a, point(next + 1))];
             next += 2;
             points.push([p[0] * ka + q[0] * kb, p[1] * ka + q[1] * kb, p[2] * ka + q[2] * kb]);
         }
@@ -178,10 +179,8 @@ function readFaces(view: DataView, { at, count, quad, points, texel }: FaceList)
         const face = at + i * (quad ? 16 : 12);
         const base = i * RING_STEP;
         const pick = (corner: number, offset: number): Vec3 => {
-            const slot = (base + corner * POINT_BYTES) & RING_MASK;
             const found = offset < 0 ? ring.get((offset + base + corner * POINT_BYTES) & RING_MASK) : points[offset >> 3];
             if (!found) throw new Error(`face ${i} names a point that isn’t there`);
-            ring.set(slot, found);
             return found;
         };
         const first = view.getInt16(face + 8, true);
@@ -191,6 +190,7 @@ function readFaces(view: DataView, { at, count, quad, points, texel }: FaceList)
             ? [first >> 1, second >> 1, view.getInt16(face + 12, true), view.getInt16(face + 14, true)]
             : [first >> 1, second >> 1, view.getInt16(face + 6, true)];
         const placed = offsets.map((offset, corner): ModelCorner => ({ point: pick(corner, offset), u: view.getUint8(face + corner * 2), v: view.getUint8(face + corner * 2 + 1) }));
+        placed.forEach(({ point }, corner) => ring.set((base + corner * POINT_BYTES) & RING_MASK, point));
         const paint = (u: number, v: number): number => texel(u, v, first & 1, second & 1);
         for (let c = 0; c + 2 < corners; c++) {
             const [a, b, d] = [placed[c], placed[c + 1], placed[c + 2]];

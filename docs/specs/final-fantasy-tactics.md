@@ -52,7 +52,7 @@ Xenogears': Ref read like the manuals that used to come with games.
 - **FFT-15** The World Map and a town's own menu read as playing; the menu, Formation, a shop and the bar as paused.
   (2026-12-24)
 - **FFT-16** Each of Characters' people has the portrait the game's unit lists draw of them, built from the player's
-  disc and never committed: 22 of 22, each as they look when their entry opens (the cadets Ramza and Delita, the Death
+  disc and never committed: 22 of 22, each with their earliest face in the story (the cadets Ramza and Delita, the Death
   Corps' Wiegraf), so no picture shows a later turn. Miluda, who has no face of her own on the disc, shows the lady
   Knight the game draws her as. The picture is the entry's own `icon`, so it waits where the entry waits.
   (2026-12-24, the maintainer: no pictures of the characters, enemies or bosses in Ref)

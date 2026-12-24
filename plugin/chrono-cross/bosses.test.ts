@@ -3,7 +3,7 @@ import { isValidAssetOutput, type InputFile } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
 import type { Placement } from '../model-render.js';
 import { openPsxDisc } from '../psx-iso.js';
-import { CC_BOSS_PICTURES, ccBossIcon, ccBossOutputs } from './bosses.js';
+import { CC_BOSS_PICTURES, ONLY_ON_DISC_2, ccBossIcon, ccBossOutputs } from './bosses.js';
 import { CC_CHARACTERS, LYNX_SPEC } from './characters.js';
 import { openCcDiscFs, readExeStringTable, type CcDiscFs } from './disc-fs.js';
 import { CC_BOSSES } from './manual-text.js';
@@ -84,7 +84,7 @@ describe('CC-12: Bosses show who you fight', () => {
         const faces = ccModelFaces(handMadeShape(), BONES, () => 0xff000000);
         const [own, , plain] = faces;
         expect(faces).toHaveLength(3);
-        expect(own?.corners.map(c => c.point)).toEqual([[101, 2, 3], [4, 205, 6], [27, 156, 3]]);
+        expect(own?.corners.map(c => c.point)).toEqual([[101, 2, 3], [4, 205, 6], [31, 152, 1]]);
         expect(own?.corners.map(c => [c.u, c.v])).toEqual([[1, 2], [3, 4], [5, 6]]);
         /* the second object's own point, then two of the first's */
         expect(plain?.corners.map(c => c.point)).toEqual([[109, 9, 9], [101, 2, 3], [4, 205, 6]]);
@@ -158,9 +158,9 @@ describe('CC-12: Bosses show who you fight', () => {
         expect(texel(0, 0, 1, 0)).toBe(0);
     });
 
-    it('CC-12: a model left off Disc 1 leaves its boss without a picture; off Disc 2 it fails', () => {
+    it('CC-12: a model no disc should lack fails, whichever discs there are', () => {
         const none = (discNumber: 1 | 2): CcDiscFs => ({ discNumber, entries: [], readRecord: () => null, readRoomBin: () => null });
-        expect(ccBossOutputs([none(1)])).toEqual([]);
+        expect(() => ccBossOutputs([none(1)])).toThrow('missing from disc');
         expect(() => ccBossOutputs([none(1), none(2)])).toThrow('missing from disc');
     });
 });
@@ -186,7 +186,6 @@ const ENEMY_NAMES = 6;
 const BATTLE_PRG_RECORD = 6;
 const ENEMY_MODELS_AT = 0x353f8;
 const NAMED_ENEMIES = 219;
-const ONLY_ON_DISC_2: ReadonlySet<string> = new Set(['fate', 'dragon-god']);
 
 function withDisc<T>(path: string, use: (disc: CcDiscFs, exe: Uint8Array) => T): T {
     const fd = fs.openSync(path, 'r');

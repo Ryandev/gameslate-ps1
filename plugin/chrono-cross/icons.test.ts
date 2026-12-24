@@ -43,8 +43,8 @@ describe('CC-13: a portrait shows the face', () => {
         expect(CC_CHARACTERS.some(c => c.faceTop < 224 && c.faceTop + 96 > 224)).toBe(true);
     });
 
-    it('CC-13: the paper’s colour is kept wherever it is, so none is cut out of a face', () => {
-        const [first] = extractCcIcons(discOf(tim(128, 224, (x, y) => ((x + y) % 2 ? PAPER : 0x801f))));
+    it('CC-13: the paper’s colour and its black are kept wherever they are, so none is cut out of a face', () => {
+        const [first] = extractCcIcons(discOf(tim(128, 224, (x, y) => ([PAPER, 0x801f, 0][(x + y) % 3] ?? 0))));
         if (first?.kind !== 'image') throw new Error('no picture');
         expect(first.pixels.filter((_, i) => i % 4 === 3).every(a => a === 255)).toBe(true);
     });

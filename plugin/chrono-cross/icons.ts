@@ -38,6 +38,8 @@ function extractPortraitIcon(fsView: CcDiscFs, id: string, modelId: number, face
     strip.set(cropRgba(tim.pixels, tim.width, tim.height, 0, 0, PORTRAIT_WIDTH, tim.height));
     strip.set(cropRgba(tim.pixels, tim.width, tim.height, PORTRAIT_WIDTH, 0, PORTRAIT_WIDTH, tim.height), strip.length / 2);
     const face = cropRgba(strip, PORTRAIT_WIDTH, tim.height * 2, 0, faceTop, PORTRAIT_WIDTH, PORTRAIT_HEIGHT);
+    /* a painting has no clear parts: some paint black with the colour that is clear elsewhere */
+    for (let i = 3; i < face.length; i += 4) face[i] = 255;
     return psxIconOutput(id, face, PORTRAIT_WIDTH, PORTRAIT_HEIGHT, 1);
 }
 

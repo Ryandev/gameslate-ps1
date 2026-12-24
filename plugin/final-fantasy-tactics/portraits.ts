@@ -32,7 +32,7 @@ const COLOUR_TABLE_BYTES = 32;
 const PORTRAIT_SCALE = 3;
 
 /**
- * Each person's portrait number, as they look when their entry opens: the cadets Ramza and Delita
+ * Each person's portrait number, their earliest face in the story: the cadets Ramza and Delita
  * (not their later chapters' faces, 1, 2, 120 and 121) and the Death Corps' Wiegraf (not 128).
  * Miluda has no face of her own: the game draws her as its lady Knight.
  */

@@ -1,3 +1,4 @@
+/*! Derived from yaz0r/Noah (MIT, 2024 Noah authors) */
 import fs from 'node:fs';
 import { isValidAssetOutput, type InputFile } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';

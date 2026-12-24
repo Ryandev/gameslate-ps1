@@ -6,8 +6,8 @@ import type { CcBossId } from './manual-text.js';
 import { readCcModel } from './models.js';
 
 /*
- * The Bosses' pictures. A boss who also joins the party shows the portrait Characters gives them
- * (one person, one picture); every other is drawn from the model it's fought as. The numbers are
+ * The Bosses' pictures. A boss fought alone under the name they join with shows the portrait
+ * Characters gives them; every other, groups included, is drawn from the model it's fought as. The numbers are
  * the disc's own: battle.prg's table gives each enemy's model, the executable its name
  * (bosses.test.ts holds each to both).
  */
@@ -59,12 +59,15 @@ const drawnBosses = Object.keys(CC_BOSS_PICTURES).filter((id): id is CcDrawnBoss
 const portraits: Readonly<Partial<Record<CcBossId, string>>> = PORTRAITS;
 export const ccBossIcon = (id: CcBossId): string => portraits[id] ?? `boss_${id}`;
 
+/** The bosses whose models Disc 1 leaves out. */
+export const ONLY_ON_DISC_2: ReadonlySet<string> = new Set<CcDrawnBossId>(['fate', 'dragon-god']);
+
 const PICTURE_SIZE = 128;
 const MARGIN = 2;
 
 /**
- * The pictures the given discs can make. Disc 1 leaves out the models of two bosses fought only on
- * Disc 2, so without Disc 2 those two are left out; with it, a missing model fails.
+ * The pictures the given discs can make: without Disc 2, not the two only it holds. Any other
+ * missing model fails.
  */
 export function ccBossOutputs(discs: readonly CcDiscFs[]): AssetOutput[] {
     const out: AssetOutput[] = [];
@@ -78,7 +81,7 @@ export function ccBossOutputs(discs: readonly CcDiscFs[]): AssetOutput[] {
             return null;
         });
         if (models.every(m => m !== null)) out.push(bossOutput(ccBossIcon(id), picture, models));
-        else if (discs.some(d => d.discNumber === 2)) throw new Error(`${id}'s model is missing from disc`);
+        else if (!ONLY_ON_DISC_2.has(id) || discs.some(d => d.discNumber === 2)) throw new Error(`${id}'s model is missing from disc`);
     }
     return out;
 }

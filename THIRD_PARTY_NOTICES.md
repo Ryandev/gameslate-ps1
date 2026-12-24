@@ -213,7 +213,7 @@ License: MIT License
 
 RAM symbol addresses, `sGameState` / `sFieldEntity` / `sFieldScriptEntity` struct layouts,
 hidden LBA 0x18/0x28 filesystem & LZSS compression specifications, and 3D walkmesh / field
-opcode / worldmap exit binary formats in:
+opcode / worldmap exit binary formats and the dialogue portraits' file numbers in:
 - `plugin/xenogears/addresses.ts`
 - `plugin/xenogears/assets.ts`
 - `plugin/xenogears/icons.ts`
@@ -221,6 +221,7 @@ opcode / worldmap exit binary formats in:
 - `plugin/xenogears/map.ts`
 - `plugin/xenogears/places.ts`
 - `plugin/xenogears/portraits.ts`
+- `plugin/xenogears/portraits.test.ts`
 - `plugin/xenogears/source.ts`
 - `plugin/xenogears/walkmesh.ts`
 were derived from https://github.com/yaz0r/Noah (commit d725fe2). Non-MIT third-party debug
