@@ -2,7 +2,8 @@ import fs from 'node:fs';
 import { openPsxDisc } from '../psx-iso.js';
 import { MENU_PRD_RECORD, openCcDiscFs, parseCpt, parseDrp, readStblChapters } from './disc-fs.js';
 import { maybeDecompressSszl } from './sszl.js';
-import { fieldOpLength, parseRoomWalkmesh, type RoomWalkmesh } from './walkmesh.js';
+import { fieldOpLength } from './field-script.js';
+import { parseRoomWalkmesh, type RoomWalkmesh } from './walkmesh.js';
 
 export interface TestDisc {
     /** a room as the map build reads it, `null` where the disc has none */

@@ -1,5 +1,7 @@
 /* Test support: a room's files on the disc, made by hand. Only tests import it. */
 
+import { scriptAt, type Script } from '../gift-flag.fixtures.js';
+
 export function packCpt(subfiles: readonly Uint8Array[]): Uint8Array {
     const headerBytes = 4 + 4 * (subfiles.length + 1);
     const totalPayload = subfiles.reduce((sum, s) => sum + s.length, 0);
@@ -83,7 +85,7 @@ export function buildZonesSub2(
 
 export function buildScriptSub3(opts: {
     entrances: ReadonlyArray<{ pos: readonly [number, number, number]; level: number }>;
-    entitySlots: ReadonlyArray<Readonly<Record<number, Uint8Array>>>;
+    entitySlots: ReadonlyArray<Readonly<Record<number, Uint8Array | Script>>>;
 }): Uint8Array {
     const entityCount = opts.entitySlots.length;
     const codeBase = 0x84 + 0x40 * entityCount;
@@ -104,7 +106,7 @@ export function buildScriptSub3(opts: {
         const row: Record<number, number> = {};
         for (const [slotStr, code] of Object.entries(slots)) {
             row[Number(slotStr)] = chunks.length;
-            for (const b of code) chunks.push(b);
+            for (const b of code instanceof Uint8Array ? code : scriptAt(code, chunks.length)) chunks.push(b);
         }
         relTable.push(row);
     }

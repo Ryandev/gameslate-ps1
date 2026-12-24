@@ -31,12 +31,19 @@ Trigger's and Legend of Mana's: Ref read like the manuals that used to come with
   design rule 12)
 - **XG-07** The World Map shows where the party stands and faces, on foot and in a Gear, and
   stays up in a battle there; a loaded save shows its room on the map as a New Game does.
-- **XG-08** Only what gives an item or money is pinned as treasure (not the light-blue cubes that share a chest's script).
+- **XG-08** Only what gives an item or money is pinned as treasure (not the light-blue cubes that share a chest's script, nor
+  a counter whose prize is picked as you talk).
 - **XG-09** A chest's pin ticks as the game opens the chest, and stays ticked: by the one bit in the save that chest's own
   script sets, read off the player's disc. (2026-12-24, the lead's brief)
 - **XG-10** A pin says "Chest" only where the disc has a treasure chest. Whoever or whatever else gives something is named by
-  what it gives. Neither it nor a chest the game keeps no single bit for ever ticks. (2026-12-24)
+  what it gives. A chest the game keeps no single bit for never ticks, and neither does a gift XG-12's rule finds none
+  for. (2026-12-24)
 - **XG-11** Each of Characters' people has the game's own picture of them: the seven who join the party the Status
   portrait their Hangar card shows (one person, one picture), the six others the portrait their dialogue box draws,
   built from the player's disc and never committed. The picture is the entry's own `icon`, so it waits where the entry
   waits. (2026-12-24, the maintainer: no pictures of the characters, enemies or bosses in Ref)
+- **XG-12** The pin of a person, creature or spot that gives once ticks as they give, and stays ticked: by the one bit their
+  own script keeps the gift back on and sets as it gives, which nothing else in the field touches. Where no bit, or more
+  than one, passes, it never ticks: a wrong tick is worse than none. (2026-12-24, gameslate-ps1#7)
+- **XG-13** A field's script is read op by op as the game steps through it, so no chest, gift, doorway or Memory Cube is missed or made
+  up by reading from the middle of one. (2026-12-24, found on the way to XG-12)

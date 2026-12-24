@@ -3,6 +3,7 @@ import path from 'node:path';
 import { isPinCollected, type GameState, type MapLandmark } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
 import { consolePsx } from '../fake-psx.js';
+import { END, ifAnyBit, scriptAt, u16, type Script } from '../gift-flag.fixtures.js';
 import { openPsxDisc } from '../psx-iso.js';
 import {
     openXgDiscFs,
@@ -19,8 +20,6 @@ import { seedXgFieldConsole } from './source.fixtures.js';
 import { readXgRaw, xenogearsSource } from './source.js';
 import { parseXgFieldRoom, type XgFieldChest, type XgItemNameTables } from './walkmesh.js';
 
-const u16 = (n: number): number[] => [n & 0xff, n >> 8];
-const END = [0x00];
 const HOLD_STILL = [0xfe, 0x54];
 const LET_GO = [0xfe, 0x53];
 const showItem = (code: number) => [0x35, ...u16(0x1c), ...u16(code), 0x40];
@@ -33,7 +32,7 @@ const callActor0 = (slot: number, op = 0x09, actor = 0) => [op, actor, 0x20 | sl
 const chestScript = (code: number, ...record: number[][]) =>
     [HOLD_STILL, showItem(code), ...record, giveItem(code), LET_GO, END].flat();
 
-type Slots = Readonly<Record<number, readonly number[]>>;
+type Slots = Readonly<Record<number, Script>>;
 
 /** The game's LZSS with nothing repeated: a clear control byte before every eight bytes. */
 function storedLzss(bytes: Uint8Array): number[] {
@@ -56,9 +55,11 @@ function walkmesh(): Uint8Array {
     return bytes;
 }
 
-/** A field of the disc: actor 0's called slots, then an actor a script, each talked to. */
-function fieldWith(actor0: Slots, talks: ReadonlyArray<readonly number[]>): Uint8Array {
-    const actors: Slots[] = [{ 0: END, ...actor0 }, ...talks.map(talk => ({ 0: END, 1: END, 2: talk }))];
+/** A field of the disc: actor 0's called slots, then an actor a script, each talked to, or its slots. */
+function fieldWith(actor0: Slots, others: ReadonlyArray<Script | Slots>): Uint8Array {
+    const slotsOf = (it: Script | Slots): Slots =>
+        ({ 0: END, 1: END, ...(typeof it === 'function' || it instanceof Array ? { 2: it } : it) });
+    const actors: Slots[] = [{ 0: END, ...actor0 }, ...others.map(slotsOf)];
     const table = new Uint8Array(0x84 + actors.length * 0x40);
     const tableView = new DataView(table.buffer);
     tableView.setUint32(0x80, actors.length, true);
@@ -66,7 +67,7 @@ function fieldWith(actor0: Slots, talks: ReadonlyArray<readonly number[]>): Uint
     actors.forEach((slots, a) => {
         for (const [slot, script] of Object.entries(slots)) {
             tableView.setUint16(0x84 + a * 0x40 + Number(slot) * 2, code.length, true);
-            code.push(...script);
+            code.push(...scriptAt(script, code.length));
         }
     });
     const mesh = storedLzss(walkmesh());
@@ -77,7 +78,7 @@ function fieldWith(actor0: Slots, talks: ReadonlyArray<readonly number[]>): Uint
     view.setUint32(0x134, meshAt, true);
     view.setUint32(0x144, meshAt + mesh.length, true);
     view.setUint16(0x18c, actors.length, true);
-    talks.forEach((_, i) => {
+    others.forEach((_, i) => {
         view.setInt16(0x190 + (i + 1) * 0x10 + 8, 100 * (i + 1), true);
         view.setInt16(0x190 + (i + 1) * 0x10 + 12, 50, true);
     });
@@ -105,7 +106,7 @@ const only = (chests: readonly XgFieldChest[] | undefined): XgFieldChest => {
     if (!chest) throw new Error('no chest');
     return chest;
 };
-const chestOf = (actor0: Slots, talk: readonly number[]) =>
+const chestOf = (actor0: Slots, talk: Script) =>
     only(parseXgFieldRoom(14, fieldWith(actor0, [talk]))?.chests);
 
 const NAMES: XgItemNameTables = {
@@ -143,7 +144,7 @@ describe('Xenogears chests', () => {
         expect(chestOf(two, chestScript(1, callActor0(4)))).toMatchObject({ isChest: true, opened: null });
     });
 
-    it('XG-10: whoever else gives something is named by it alone, called no chest and never ticked', () => {
+    it('XG-10: whoever else gives something is named by it alone, called no chest and never ticked while its script tests nothing', () => {
         const bit = setBit(705, 7);
         const talks = [
             chestScript(1, bit),
@@ -166,6 +167,42 @@ describe('Xenogears chests', () => {
 
     it('XG-08: the light-blue cubes run the chest script and are no pin', () => {
         expect(chestPins(14, fieldWith({}, [chestScript(0x7700, setBit(514, 1)), chestScript(1)]))).toHaveLength(1);
+    });
+
+    it("XG-12: a gift ticks by the one bit its giver tests, from the save, and a field's other gifts don't", () => {
+        const [given, gone] = [[HOLD_STILL, giveGold(80), LET_GO, END].flat(), [[0x29, 0xfb], END].flat()];
+        const once = (byte: number, bit: number, gift: readonly number[]) =>
+            ifAnyBit(byte, 1 << bit, END, [...setBit(byte, bit), ...gift]);
+        const pins = chestPins(14, fieldWith({}, [
+            once(514, 1, given),
+            { 1: once(514, 2, [showItem(2), giveItem(2), END].flat()) },
+            { 0: ifAnyBit(514, 8, gone, END), 2: [setBit(514, 3), given].flat() },
+            [setBit(514, 4), given].flat(),
+        ]), NAMES);
+        expect(pins.map(p => p.label)).toEqual(['80 G', 'Tent', '80 G', '80 G']);
+        const ticked = (byte: number) => {
+            const psx = seedXgFieldConsole();
+            psx.write(XG_RAM.fieldVarsBackup + 514, 1, byte);
+            const state = xenogearsSource.createSession(psx.memory)?.poll();
+            if (!state) throw new Error('null state');
+            return pins.map(p => (isPinCollected(p, [], state) ? 1 : 0));
+        };
+        expect([0, 2, 4, 8, 16].map(ticked)).toEqual([[0, 0, 0, 0], [1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0], [0, 0, 0, 0]]);
+    });
+
+    it("XG-12: a gift's bit that the field's first script sets is none", () => {
+        const gift = ifAnyBit(514, 2, END, [setBit(514, 1), giveGold(80), END].flat());
+        const openedAfter = (init: readonly number[]) => chestOf({ 0: init }, gift).opened;
+        expect(openedAfter(END)).toEqual({ byteIndex: 514, mask: 0x02 });
+        expect(openedAfter([setBit(514, 1), END].flat())).toBeNull();
+    });
+
+    it('XG-08: a prize picked as they talk is no pin, and one actor 0 sets is', () => {
+        const giveVariable = [0x8c, ...u16(600)];
+        const prize = [showItem(2), giveVariable, END].flat();
+        expect(chestPins(14, fieldWith({}, [prize]), NAMES)).toEqual([]);
+        const room = fieldWith({ 4: [[0x35, ...u16(600), ...u16(2), 0x40], END].flat() }, [prize]);
+        expect(chestPins(14, room, NAMES).map(p => p.label)).toEqual(['Tent']);
     });
 
     it("XG-09: each chest's bit in the save ticks its own pin, whatever the field's own copy holds", () => {
@@ -247,18 +284,21 @@ describe('Xenogears chests', () => {
         300_000,
     );
 
-    /* The recipes' runs (verify/xenogears-chests*.steps): the game itself opens each chest. Every
-       expectation is read from the disc and the snapshots. */
-    const runs = process.env['XG_CHEST_RUNS']?.split(':') ?? [];
-    it.skipIf(runs.length === 0 || !cd1)('XG-09: as the game opens a chest, the pin beside the player ticks, and no other', () => {
+    /* The recipes' runs (verify/xenogears-chests*.steps, -gifts.steps): the game itself opens each
+       chest and gives each gift. Every expectation is read from the disc and the snapshots. */
+    const recipes = [
+        { id: 'XG-09', what: 'opens a chest', runs: process.env['XG_CHEST_RUNS']?.split(':') ?? [], least: 3, comesBack: true },
+        { id: 'XG-12', what: 'gives a gift', runs: process.env['XG_GIFT_RUN']?.split(':') ?? [], least: 2, comesBack: false },
+    ].filter(r => r.runs.length > 0 && cd1);
+    it.skipIf(recipes.length === 0).each(recipes)('$id: as the game $what, the pin beside the player ticks, and no other', ({ runs, least, comesBack }) => {
         withDisc(field => {
             const opened = new Set<string>();
             let seenAgain = 0;
             for (const run of runs) {
                 let last: { state: GameState; ticked: string[]; room: number } | undefined;
+                const given = { items: 0, gold: 0 };
                 /* the script sets the bit some frames before it gives the item, so count over the run */
-                const bags: number[] = [];
-                const openedBefore = opened.size;
+                const bags: Array<typeof given> = [];
                 const here = new Map<number, string[]>();
                 for (const frame of fs.readdirSync(run).sort()) {
                     const file = path.join(run, frame, 'ram.bin');
@@ -273,11 +313,10 @@ describe('Xenogears chests', () => {
                     if (!position || room === undefined || !bytes) continue;
                     const raw = readXgRaw(psx.memory);
                     if (!raw) throw new Error(`${frame} reads as nothing`);
-                    bags.push(
-                        [raw.itemCounts, raw.charAccCounts, raw.gearPartCounts]
-                            .flatMap(counts => [...counts.values()])
-                            .reduce((sum, n) => sum + n, 0),
-                    );
+                    const items = [raw.itemCounts, raw.charAccCounts, raw.gearPartCounts]
+                        .flatMap(counts => [...counts.values()])
+                        .reduce((sum, n) => sum + n, 0);
+                    bags.push({ items, gold: raw.gold });
                     const pins = chestPins(room, bytes);
                     const ticked = pins.filter(p => isPinCollected(p, [], state)).map(p => p.id);
                     /* back in a room: what was open there still is */
@@ -295,14 +334,21 @@ describe('Xenogears chests', () => {
                         const [was, is] = [last?.state, state].map(s => s?.flagSets?.[XG_CHESTS_SET] ?? []);
                         expect(is?.filter((b, i) => b !== was?.[i]), frame).toHaveLength(1);
                         for (const id of fresh) opened.add(id);
+                        const gift = parseXgFieldRoom(room, bytes)?.chests.find(
+                            c => c.position[0] === nearest?.world[0] && c.position[2] === nearest.world[2],
+                        );
+                        given.gold += gift?.goldAmount ?? 0;
+                        /* weapons are in no bag the state reads */
+                        if ([0, 2, 4].includes((gift?.itemCode ?? NaN) >>> 8) && gift?.itemCode) given.items += 1;
                     }
                     here.set(room, ticked);
                     last = { state, ticked, room };
                 }
-                expect((bags.at(-1) ?? NaN) - (bags[0] ?? NaN), 'an item a chest').toBe(opened.size - openedBefore);
+                const [first, end] = [bags[0], bags.at(-1)];
+                expect({ items: (end?.items ?? NaN) - (first?.items ?? NaN), gold: (end?.gold ?? NaN) - (first?.gold ?? NaN) }).toEqual(given);
             }
-            expect(opened.size).toBeGreaterThanOrEqual(3);
-            expect(seenAgain).toBeGreaterThan(0);
+            expect(opened.size).toBeGreaterThanOrEqual(least);
+            expect(seenAgain > 0).toBe(comesBack);
         });
         /* not a budget: dozens of 2 MiB snapshots, each with its room off the disc */
     }, 300_000);

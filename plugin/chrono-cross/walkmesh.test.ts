@@ -6,7 +6,8 @@ import { openPsxDisc } from '../psx-iso.js';
 import { openCcDiscFs } from './disc-fs.js';
 import { locationIdForRoom } from './places.js';
 import { buildAttrSub6, buildScriptSub3, buildTrianglesSub4, buildVerticesSub5, buildZonesSub2, packCpt } from './walkmesh.fixtures.js';
-import { fieldOpLength, packedFlagToScriptVarBit, parseRoomWalkmesh } from './walkmesh.js';
+import { fieldOpLength } from './field-script.js';
+import { packedFlagToScriptVarBit, parseRoomWalkmesh } from './walkmesh.js';
 
 function fileInput(filePath: string): InputFile {
     const fd = fs.openSync(filePath, 'r');

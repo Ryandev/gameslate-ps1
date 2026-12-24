@@ -1,0 +1,90 @@
+# Chrono Cross (US Disc 1, SLUS-01041.3d7086f2) on BizHawk 2.10 (Nymashock, SCPH-5501):
+# Blind power-on recipe (--steps-at 1 on a 40000-frame idle .bk2, disc hash 99E6AE41), with
+# chrono-cross-gifts.pokes: chrono-cross-new-game.steps up to the first room, then the pokes stand
+# Serge beside two gifts that aren't chests, and Cross takes them. Predicted from their own scripts
+# before the run, in the script variables: the Prop Sword (room 465, gone from the room once taken)
+# sets byte 401 mask 16, the Ivory Helmet (room 41, whose own script says it is empty) 129 mask 2.
+# In between the party enters room 465 again, and the sword isn't there.
+wait 2450f
+Start           # skip the opening movie to the title screen
+wait 450f
+Start           # load the new game / continue choice (cursor on new game)
+wait 380f
+Cross           # select new game -> vibration setting screen
+wait 150f
+Cross           # confirm vibration -> load namemenu.prg (default name, cursor on the rename option)
+wait 450f
+Down            # highlight the confirm option
+wait 60f
+Cross           # keep the default name -> load the prologue (Room 22)
+wait 1000f
+Cross           # advance the intro dialogue boxes in Room 22
+wait 100f
+Cross
+wait 100f
+Cross
+wait 100f
+Cross
+wait 100f
+Cross
+wait 100f
+Cross
+wait 100f
+Cross
+wait 100f
+Cross
+wait 100f
+Cross
+wait 100f
+Cross
+wait 100f
+Cross
+wait 100f
+Cross
+wait 100f
+Cross
+wait 100f
+Cross
+wait 100f
+Cross
+wait 100f
+Cross
+wait 100f
+Cross
+wait 100f
+Cross
+wait 90f
+Cross
+wait 90f
+Cross
+wait 90f
+Cross
+wait 90f
+Cross
+wait 90f
+Cross
+wait 90f
+Cross
+wait 90f
+Cross
+wait 90f
+Cross
+wait 150f
+wait 500f
+wait 30f
+Cross           # 8169: take it
+wait 100f
+Cross           # 8273: close the message
+wait 60f
+wait 500f
+wait 30f
+Cross           # 8867: nothing left to take
+wait 100f
+wait 500f
+wait 30f
+Cross           # 9501: take it
+wait 100f
+Cross           # 9605: close the message
+wait 100f
+Cross           # 9709: it says it is empty
+wait 100f

@@ -1,5 +1,7 @@
+import { findGiftBit, slotStart, type ScriptBit } from '../gift-flag.js';
 import type { Vec3 } from '../topdown.js';
 import { decodeUsaGlyphs, parseCpt } from './disc-fs.js';
+import { ccScriptReader, fieldOpLength } from './field-script.js';
 import { isWorldMapRoom } from './places.js';
 import { maybeDecompressSszl } from './sszl.js';
 
@@ -61,14 +63,8 @@ export interface RoomChest {
     readonly lootCode: number | null;
     /** Whether the entity opens as a treasure chest does; anything else is a person or a spot that gives something. */
     readonly isChest: boolean;
-    /** The bit of the script variables the game sets as this chest opens; `null` for one it keeps no single bit for. */
-    readonly opened: ScriptVarBit | null;
-}
-
-export interface ScriptVarBit {
-    /** Byte of the 1,024 script variables. */
-    readonly byteIndex: number;
-    readonly mask: number;
+    /** The bit of the script variables the game sets as this is taken; `null` for one it keeps no single bit for. */
+    readonly opened: ScriptBit | null;
 }
 
 export interface WorldMapNode {
@@ -224,90 +220,8 @@ export function parseRoomDialogStrings(sub8Raw: Uint8Array | undefined): string[
     return out;
 }
 
-/* Primary Field VM opcode fixed lengths (-1 marks operand-dependent or 0xFE extended opcodes) */
-const PRIMARY_OP_LEN: readonly number[] = [
-    /* 0x00 */ 1, 3, 8, 1, 1, 3, 1, 3, 3, 3, 1, 1, 1, 1, 3, 3,
-    /* 0x10 */ 6, 3, 3, 6, 6, 6, 6, 3, 3, 6, 6, 6, 5, 5, 3, 5,
-    /* 0x20 */ 6, 6, 8, 8, 8, 8, 8, 3, 3, 3, 4, 2, 1, 3, 2, 2,
-    /* 0x30 */ 3, 4, 4, 3, 2, 3, 3, 2, 2, 2, 1, 1, 3, 4, 3, -1,
-    /* 0x40 */ -1, 3, -1, -1, 3, -1, -1, 2, 8, 3, 4, 3, 12, 16, 5, 5,
-    /* 0x50 */ 5, 5, 5, 5, 1, 4, 4, 4, 4, 1, 5, -1, -1, -1, -1, 2,
-    /* 0x60 */ 1, -1, 11, 3, 4, 3, 5, 3, 11, 5, 5, 5, 3, 3, 5, 7,
-    /* 0x70 */ 8, 4, 4, 6, 5, 5, 5, 5, 5, 6, 6, 3, 1, 2, 3, 1,
-    /* 0x80 */ 3, 3, 5, 10, 23, 1, 2, 7, 3, 5, 1, 5, 5, 2, 2, 17,
-    /* 0x90 */ -1, 2, 4, 2, 5, 5, 3, 3, 5, 5, 5, 6, 5, 2, 3, 1,
-    /* 0xA0 */ 2, 8, 4, 7, 3, 3, 2, 9, 4, 4, 5, 5, 4, 2, 2, 8,
-    /* 0xB0 */ 4, 2, -1, 4, 5, 3, 5, 4, 3, -1, -1, 4, 7, 4, 1, -1,
-    /* 0xC0 */ 2, -1, 9, 5, 2, 7, -1, 3, 14, 7, 1, 1, 2, 5, 5, 4,
-    /* 0xD0 */ 3, 3, 1, 5, 5, 5, 4, 5, 8, 5, 1, 5, 5, -1, 8, 9,
-    /* 0xE0 */ 4, 2, 1, 5, 5, 5, 5, 5, 5, 5, 1, 1, 1, 1, 1, 1,
-    /* 0xF0 */ 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, -1, 1,
-];
-
-/* Exact total instruction length (including 0xFE and <sub_op>) verified in field.prg */
-const EXT_OP_LEN_00_85: readonly number[] = [
-    /* 0x00 */ 3, 3, 4, 6, 3, 4, 3, 3, 5, 5, 5, 3, 4, 4, 4, 5,
-    /* 0x10 */ 2, 4, 8, 8, 3, 4, 1, 3, 3, 3, 2, 4, 2, 6, 6, 6,
-    /* 0x20 */ 6, 8, 8, 8, 8, 3, 3, 2, 4, 4, 3, 5, 3, 4, 2, 2,
-    /* 0x30 */ 9, 3, 2, 3, 13, 5, 4, 6, 7, 7, 7, 6, 4, 6, 6, 2,
-    /* 0x40 */ 4, 3, 3, 6, 2, -1, 9, 9, 11, 7, 4, 3, 3, 3, 3, 5,
-    /* 0x50 */ 2, 4, 4, 8, 10, 4, 3, 6, 3, 2, 3, 2, 6, 5, 4, 3,
-    /* 0x60 */ 5, 2, 5, 2, 4, -1, 2, 4, 4, 3, 4, 3, 3, 2, 4, 3,
-    /* 0x70 */ 3, 3, 2, 6, 6, 4, 4, 4, 6, 6, 4, 4, 6, 4, 2, 3,
-    /* 0x80 */ 3, 3, 4, 2, 2, 2,
-];
-
-const EXT_OP_LEN_C2_D3: readonly number[] = [
-    7, 3, 5, 17, 15, 13, 15, 7, 5, 9, 9, 11, 7, 7, 19, 19, 11, 3,
-];
-
-const VARIABLE_PRIMARY_LEN: Readonly<Record<number, (b1: number) => number>> = {
-    0x3f: b1 => (b1 === 0 ? 9 : 2),
-    0x40: b1 => (b1 === 0 ? 11 : 2),
-    0x42: b1 => (b1 === 1 ? 2 : 9),
-    0x43: b1 => (b1 === 1 ? 2 : 11),
-    0x45: b1 => (b1 === 0 ? 5 : 3),
-    0x46: b1 => (b1 === 1 ? 2 : 6),
-    0x5b: b1 => ((b1 & 3) === 3 ? 2 : 11),
-    0x5c: b1 => ((b1 & 3) === 3 ? 2 : 11),
-    0x5d: b1 => (b1 === 0 ? 9 : 2),
-    0x5e: b1 => (b1 === 0 ? 4 : 2),
-    0x61: b1 => (b1 === 0 ? 5 : 2),
-    0x90: b1 => (b1 === 0 ? 4 : 2),
-    0xb2: b1 => (b1 === 1 ? 4 : 2),
-    0xb9: b1 => (b1 === 0 ? 5 : 3),
-    0xba: b1 => (b1 === 0 ? 8 : 2),
-    0xbf: b1 => (b1 === 0 ? 3 : 2),
-    0xc1: b1 => (b1 === 0 ? 5 : 2),
-    0xc6: b1 => (b1 === 0 ? 6 : 10),
-    0xdd: b1 => (b1 === 0 ? 4 : 2),
-};
-
-function extendedOpLength(sub: number, b2: number): number | null {
-    if (sub === 0x45) return b2 === 0 ? 4 : 6;
-    if (sub === 0x65) return b2 === 0 ? 5 : 3;
-    if (sub <= 0x85) {
-        const len = EXT_OP_LEN_00_85[sub];
-        return len !== undefined && len > 0 ? len : null;
-    }
-    if (sub >= 0xc2 && sub <= 0xd3) return EXT_OP_LEN_C2_D3[sub - 0xc2] ?? null;
-    return null;
-}
-
-/** Exact Field VM instruction byte length at `pc`, or null on unknown extended sub-opcode. */
-export function fieldOpLength(code: Uint8Array, pc: number): number | null {
-    const op = code[pc];
-    if (op === undefined) return null;
-    const fixed = PRIMARY_OP_LEN[op];
-    if (fixed !== undefined && fixed > 0) return fixed;
-    const b1 = code[pc + 1] ?? 0;
-    if (op === 0xfe) return extendedOpLength(b1, code[pc + 2] ?? 0);
-    const variable = VARIABLE_PRIMARY_LEN[op];
-    return variable ? variable(b1) : null;
-}
-
 /** Converts a Field VM `0x71/0x73/0x74` packed bit ID (`mode & 0x80`) into `(byteIndex, mask)`. */
-export function packedFlagToScriptVarBit(packed: number): ScriptVarBit | null {
+export function packedFlagToScriptVarBit(packed: number): ScriptBit | null {
     const varEvenOffset = (packed >>> 4) & ~1;
     if (varEvenOffset < 0 || varEvenOffset >= PERSISTENT_VAR_LIMIT) return null;
     const bit16 = packed & 0x0f;
@@ -531,7 +445,7 @@ function scanHandlerChest(
 const TALK_SLOT = 2;
 
 /** The bit an op sets for good: `0x71` (packed in one word) or `0x15` (a variable and a bit). */
-function flagSetBy(op: Uint8Array): ScriptVarBit | null {
+function flagSetBy(op: Uint8Array): ScriptBit | null {
     const word = (at: number): number => (op[at] ?? 0) | ((op[at + 1] ?? 0) << 8);
     if (op[0] === 0x71 && ((op[3] ?? 0) & 0x80) !== 0) return packedFlagToScriptVarBit(word(1));
     if (op[0] === 0x15 && ((op[5] ?? 0) & 0x40) !== 0 && word(3) < 16) {
@@ -547,20 +461,22 @@ const isLidWait = (op: Uint8Array | undefined): boolean => op?.[0] === 0xc4 && o
  * A treasure chest gives one item (`0xBB`) and moves its lid (`0x3C 0x03`, waited on with `0xC4 0xFB`),
  * which nobody else who gives something does. It sets its opened bit itself, or calls one of entity 0's
  * slots that does. Several bits there mean the story moves too, and none that the game forgets, so
- * neither says whether this chest is open.
+ * neither says whether this chest is open. Anyone else's gift is found by what its script tests
+ * (`findGiftBit`).
  */
 function readChestScript(
     talk: readonly Uint8Array[],
     entity0Slot: (slot: number) => readonly Uint8Array[],
+    giftBit: () => ScriptBit | null,
 ): Pick<RoomChest, 'isChest' | 'opened'> {
     const isChest =
         talk.filter(op => op[0] === 0xbb).length === 1 &&
         talk.some((op, i) => isLidMove(op) && isLidWait(talk[i + 1]));
-    if (!isChest) return { isChest, opened: null };
+    if (!isChest) return { isChest, opened: giftBit() };
     const called = talk
         .filter(op => (op[0] === 0x07 || op[0] === 0x08 || op[0] === 0x09) && op[1] === 0)
         .flatMap(op => entity0Slot((op[2] ?? 0) & 0x1f));
-    const bits = new Map<string, ScriptVarBit>();
+    const bits = new Map<string, ScriptBit>();
     for (const bit of [...talk, ...called].map(flagSetBy)) {
         if (bit) bits.set(`${bit.byteIndex}:${bit.mask}`, bit);
     }
@@ -773,7 +689,11 @@ function parseScriptEntities(
                 entityIndex: e,
                 position: entityPos,
                 lootCode,
-                ...readChestScript(slotOps(e, TALK_SLOT), slot => slotOps(0, slot)),
+                ...readChestScript(
+                    slotOps(e, TALK_SLOT),
+                    slot => slotOps(0, slot),
+                    () => findGiftBit({ reader: ccScriptReader, code: script.subarray(codeBase), slots: slotRels.map(row => row.map(slotStart)) }, e),
+                ),
             });
         }
     }

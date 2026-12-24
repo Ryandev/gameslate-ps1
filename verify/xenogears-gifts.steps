@@ -1,0 +1,64 @@
+# Xenogears (US Disc 1, SLUS-00664.25adc86e) on BizHawk 2.10 (Nymashock, SCPH-5501):
+# Blind power-on recipe (--steps-at 1 on an idle .bk2 whose SaveRAM is the shared card
+# SLUS-00664-4.mcd, disc hash 7B3D34BE), with xenogears-gifts.pokes. It loads the eleventh save
+# (field 241), and the pokes stand Fei on or beside two gifts that aren't chests. Predicted from their
+# own scripts before the run, in the save's field variables: field 403's G-Godfather, given for
+# walking there, sets byte 357 mask 4, and field 254's 100G, taken with Cross, 389 mask 2. Each is
+# tried a second time and gives nothing.
+wait 3600f
+Cross           # 3601: title menu, on Continue
+wait 350f
+Cross           # 3955: open the card
+wait 600f
+Cross           # 4559: the list of saves
+wait 90f
+Right
+wait 20f
+Right
+wait 20f
+Right
+wait 20f
+Down
+wait 20f
+Cross           # 4749: load the eleventh save
+wait 60f
+Left            # 4813: yes
+wait 30f
+Cross
+wait 1500f
+wait 8f
+wait 500f
+wait 60f
+Cross           # 6919: close what is said
+wait 60f
+Cross
+wait 60f
+Cross
+wait 60f
+Cross
+wait 60f
+Cross
+wait 60f
+Cross
+wait 60f
+Cross
+wait 60f
+Cross
+wait 60f
+Cross
+wait 60f
+Cross
+wait 60f
+Cross
+wait 60f
+Cross
+wait 60f
+wait 200f
+wait 500f
+wait 20f
+Cross           # 8407: take it
+wait 100f
+Cross           # 8511: close the message
+wait 60f
+Cross           # 8575: nothing left to take
+wait 100f

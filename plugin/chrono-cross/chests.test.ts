@@ -3,6 +3,7 @@ import path from 'node:path';
 import { isPinCollected, type GameState, type MapLandmark } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
 import { consolePsx } from '../fake-psx.js';
+import { END, ifAnyBit, scriptAt, u16, type Script } from '../gift-flag.fixtures.js';
 import { ADDR, CC_CHEST_FLAGS, CC_CHESTS_SET, OVERLAY, SCRIPT_VARS_BYTES, SUBMODE } from './addresses.js';
 import { CC_US_CD1_BUILD } from './assets.js';
 import { withDisc } from './disc.fixtures.js';
@@ -22,8 +23,6 @@ import { parseRoomWalkmesh, type RoomWalkmesh } from './walkmesh.js';
 const ROOM = 27;
 const PLACE = { id: 'arni-village', name: 'Arni Village', discNumber: 1 } as const;
 
-const u16 = (n: number): number[] => [n & 0xff, n >> 8];
-const END = [0x00];
 const LID = [0x3c, 0x03, 0x80, 0xc4, 0xfb];
 const give = (code: number) => [0xbb, 0x00, ...u16(0x8000 | code)];
 const setPacked = (byte: number, bit: number, mode = 0x80) => [0x71, ...u16((byte << 4) | bit), mode];
@@ -31,16 +30,19 @@ const setBit = (byte: number, bit: number, mode = 0x40) => [0x15, ...u16(byte), 
 const callEntity0 = (slot: number, op = 0x09, entity = 0) => [op, entity, 0x40 | slot];
 const chestScript = (code: number, ...record: number[][]) => [give(code), LID, ...record, END].flat();
 
-type Slots = Readonly<Record<number, readonly number[]>>;
+type Slots = Readonly<Record<number, Script>>;
 
-/** A room: entity 0's called slots, then an entity a script, each talked to. */
-function roomWith(entity0: Slots, talks: ReadonlyArray<readonly number[]>): RoomWalkmesh {
+/** A room: entity 0's called slots, then an entity a script, each talked to, or its slots after it's placed. */
+function roomWith(entity0: Slots, others: ReadonlyArray<Script | Slots>): RoomWalkmesh {
     /* placed at (100 n, 40), and drawn or not by a variable, as whatever can be taken is */
-    const init = (n: number) => [0x25, ...u16(100 * n), 40, 0, 0xc0, 0, 0, 0x02, 0x50, 0, 0, 0, 0, 0, 0, 0];
-    const entities: Slots[] = [
-        { 0: END, ...entity0 },
-        ...talks.map((talk, i) => ({ 0: init(i + 1), 1: END, 2: talk, 3: END })),
-    ];
+    const placed = (n: number) => [0x25, ...u16(100 * n), 40, 0, 0xc0, 0, 0];
+    const drawnByVariable = [0x02, 0x50, 0, 0, 0, 0, 0, 0, 0];
+    const slotsOf = (it: Script | Slots, i: number): Slots => {
+        const slots: Slots = typeof it === 'function' || it instanceof Array ? { 2: it } : it;
+        const [place, then] = [placed(i + 1), slots[0] ?? drawnByVariable];
+        return { 1: END, 3: END, ...slots, 0: at => [...place, ...scriptAt(then, at + place.length)] };
+    };
+    const entities: Slots[] = [{ 0: END, ...entity0 }, ...others.map(slotsOf)];
     return parseRoomWalkmesh(
         ROOM,
         packCpt([
@@ -49,9 +51,7 @@ function roomWith(entity0: Slots, talks: ReadonlyArray<readonly number[]>): Room
             buildZonesSub2([]),
             buildScriptSub3({
                 entrances: [],
-                entitySlots: entities.map(slots =>
-                    Object.fromEntries(Object.entries(slots).map(([k, code]) => [k, new Uint8Array(code)])),
-                ),
+                entitySlots: entities,
             }),
             buildTrianglesSub4([{ v0: 0, v1: 1, v2: 2, n0: -1, n1: -1, n2: -1, attrIndex: 0 }]),
             buildVerticesSub5([[0, 0, 0], [1000, 0, 0], [0, 0, 1000]]),
@@ -106,7 +106,7 @@ describe('Chrono Cross chests', () => {
         expect(pin?.collectedBy).toBeUndefined();
     });
 
-    it('CC-08: whoever else gives something is named by it alone, called no chest and never ticked', () => {
+    it('CC-08: whoever else gives something is named by it alone, called no chest and never ticked while its script tests nothing', () => {
         const bit = setPacked(404, 1);
         const room = roomWith({}, [
             chestScript(1, bit),
@@ -154,6 +154,35 @@ describe('Chrono Cross chests', () => {
             'Chest: Astral Amulet',
             'Treasure Chest',
         ]);
+    });
+
+    it("CC-14: a gift ticks by the one bit its giver tests, from the save, and a room's other gifts don't", () => {
+        const gone = [[0x36, 0x00, 0xfb], END].flat();
+        const talk = (bit: number) => [give(2), setPacked(404, bit), END].flat();
+        const unlessTaken = (bit: number, then: Script): Script => at => {
+            const test = [0x73, ...u16((404 << 4) | bit), 0x80];
+            return [...test, ...u16(at + 7), 0x00, ...scriptAt(then, at + 7)];
+        };
+        const ifTaken = (bit: number): Script => at => [0x73, ...u16((404 << 4) | bit), 0x80, ...u16(at + 6 + gone.length), ...gone, 0x00];
+        const pins = pinsOf(
+            roomWith({}, [
+                unlessTaken(1, talk(1)),
+                ifAnyBit(404, 4, END, [give(1), setBit(404, 2), END].flat()),
+                { 0: ifTaken(3), 2: talk(3) },
+                { 0: ifTaken(4), 3: talk(4) },
+                talk(5),
+            ]),
+            NAMES,
+        );
+        expect(pins.map(p => p.label)).toEqual(['Ivory Helmet', 'Bone', 'Ivory Helmet', 'Ivory Helmet', 'Ivory Helmet']);
+        const ticked = (byte: number) => {
+            const psx = seedActiveFieldConsole();
+            psx.write(ADDR.SCENARIO + 404, 1, byte);
+            const state = ccSource.createSession(psx.memory)?.poll();
+            if (!state) throw new Error('null state');
+            return pins.map(p => (isPinCollected(p, [], state) ? 1 : 0)).join('');
+        };
+        expect([0, 2, 4, 8, 16, 32].map(ticked)).toEqual(['00000', '10000', '01000', '00100', '00010', '00000']);
     });
 
     it("CC-07: each chest's bit in the save ticks its own pin, whatever the field's own copy holds", () => {
@@ -214,10 +243,13 @@ describe('Chrono Cross chests', () => {
         300_000,
     );
 
-    /* The recipe's run (verify/chrono-cross-chests.steps): the game itself opens each chest. Every
-       expectation is read from the disc and the snapshots. */
-    const run = process.env['CC_CHEST_RUN'] ?? '';
-    it.skipIf(!run || !cd1)('CC-07: as the game opens a chest, the pin beside the player ticks, and no other', () => {
+    /* The recipes' runs (verify/chrono-cross-chests.steps, -gifts.steps): the game itself opens each
+       chest and gives each gift. Every expectation is read from the disc and the snapshots. */
+    const runs = [
+        { id: 'CC-07', what: 'opens a chest', run: process.env['CC_CHEST_RUN'] ?? '', least: 3, comesBack: true },
+        { id: 'CC-14', what: 'gives a gift', run: process.env['CC_GIFT_RUN'] ?? '', least: 2, comesBack: false },
+    ].filter(r => r.run && cd1);
+    it.skipIf(runs.length === 0).each(runs)('$id: as the game $what, the pin beside the player ticks, and no other', ({ run, least, comesBack }) => {
         withDisc(cd1, ({ room }) => {
             const opened = new Set<string>();
             const rooms = new Set<number>();
@@ -263,9 +295,9 @@ describe('Chrono Cross chests', () => {
                 here.set(id, ticked);
                 last = { state, ticked, room: id };
             }
-            expect(opened.size).toBeGreaterThanOrEqual(3);
-            expect(rooms.size).toBeGreaterThanOrEqual(3);
-            expect(seenAgain).toBeGreaterThan(0);
+            expect(opened.size).toBeGreaterThanOrEqual(least);
+            expect(rooms.size).toBeGreaterThanOrEqual(least);
+            expect(seenAgain > 0).toBe(comesBack);
         });
         /* not a budget: twenty 2 MiB snapshots, each with its room off the disc */
     }, 300_000);
