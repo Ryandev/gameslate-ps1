@@ -81,7 +81,7 @@ function castleRooms(
 
 /**
  * When each zone's rooms are named (SOTN-22): once the zone is reached, by its name card, the
- * Center's opening or the second castle's (SOTN-03); a zone with none of those (the Colosseum,
+ * entrance's first room, the Center's opening or the second castle's (SOTN-03); a zone with none of those (the Colosseum,
  * the Catacombs, the warp rooms) once any of its own rooms is entered, the game's own record of
  * having been there, rather than from the start.
  */

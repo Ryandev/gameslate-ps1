@@ -127,7 +127,8 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   joined to the page's edge) clear and cut away, the black inside the enemy kept. A live enemy's
   card shows the picture of the first entry of its name; a name no entry has (a boss's part) has
   none. An entry the list keeps back below spoiler level 3 shows no picture. All 146 are drawn, or
-  the asset fails. Built from the player's disc, never committed. _(the maintainer, 2026-12-17,
+  the asset fails. The two Dopplegangers' is the game's own too: the double dashing, two after-images
+  behind him, which reads as a beast when small. Built from the player's disc, never committed. _(the maintainer, 2026-12-17,
   testing the Enemy List live: "we could of had rendered images for the enemy list?")_
 - **SOTN-25** Every Life Max-Up, Heart Max-Up and item lying in a room that the game keeps a bit
   for (`g_CastleFlags[0x100 .. 0x15F]`: a stage's `HEART_DROP_CASTLE_FLAG` plus the pickup's

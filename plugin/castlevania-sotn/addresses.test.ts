@@ -238,7 +238,6 @@ describe('Castlevania: Symphony of the Night addresses & binary tables', () => {
                 'marble-gallery': 'NO0',
                 'outer-wall': 'NO1',
                 'olroxs-quarters': 'NO2',
-                'castle-entrance': 'NO3',
                 catacombs: 'CAT',
                 'abandoned-mine': 'CHI',
                 'royal-chapel': 'DAI',

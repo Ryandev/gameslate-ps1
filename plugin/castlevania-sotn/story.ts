@@ -21,8 +21,9 @@ export const SECOND_CASTLE_OPEN: Condition = { flag: 'invertedCastleUnlocked' };
 /*
  * A place's quests, steps and rooms are safe to name once it's reached (SPOILERS-06): a
  * first-castle zone by the name card it shows on the first visit, the Castle Entrance by the first
- * room counted (his way in, whose card's flag no save has set; the prologue counts none,
- * `func_800F2014`), Castle Center by its floor opening, and the second castle's by that castle opening (SOTN-03). The prologue is always named.
+ * room counted (his way in, where no room places the card; the prologue counts none,
+ * `func_800F2014`), Castle Center by its floor opening, and the second castle's by that castle
+ * opening (SOTN-03). The prologue is always named.
  */
 export function placeReachedWhen(locationId: string): Condition | undefined {
     if (inSecondCastle(locationId)) return SECOND_CASTLE_OPEN;

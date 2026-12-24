@@ -2,15 +2,18 @@ import fs from 'node:fs';
 import { ActorNotesFileSchema, actorLabelToSlug, builtAssetProblems } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
 import { openPsxDisc } from '../psx-iso.js';
+import { openSotnDiscFiles } from './disc.fixtures.js';
 import {
     SOTN_ENEMY_LIST_ENTRIES,
+    SOTN_LIB_PATH,
     SOTN_MONSTER_ENTRY_BYTES,
     SOTN_MONSTER_HEIGHT,
     SOTN_MONSTER_LBA,
     SOTN_MONSTER_PATH,
     SOTN_MONSTER_WIDTH,
 } from './addresses.js';
-import { enemyListKey, type SotnEnemyDef } from './enemies.js';
+import { enemyListKey, readSotnEnemyList, type SotnEnemyDef } from './enemies.js';
+import { SOTN_BOSSES } from './live-enemies.js';
 import { readSotnEnemyPicture, sotnEnemyAssetOutputs, sotnEnemyPictureOutputs } from './pictures.js';
 
 /*
@@ -178,6 +181,43 @@ describe("SOTN-24: the Enemy List's pictures", () => {
             } finally {
                 fs.closeSync(fd);
             }
+        },
+        60_000,
+    );
+
+    /*
+     * Small, the double's picture can pass for a beast: he's drawn dashing, two after-images behind
+     * him. Its colours say whose it is: the table the fight draws him in (`boss/bo4/palette_def.c`,
+     * `D_us_801AC288`, 16 colours at 0x2C288 of the file by `config/assets.us.yaml`).
+     */
+    it.skipIf(!romPath)(
+        "from the retail disc: the two Dopplegangers' pictures are the ones in the double's own colours",
+        () => {
+            const read = openSotnDiscFiles(romPath ?? '');
+            const OWN_COLOURS_OFF = 0x2c288;
+            const bo4 = read('BOSS/BO4/BO4.BIN');
+            const table = new DataView(bo4.buffer, bo4.byteOffset + OWN_COLOURS_OFF, 16 * 2);
+            const own = new Set(Array.from({ length: 16 }, (_, i) => table.getUint16(i * 2, true) & 0x7fff));
+            own.delete(0);
+            const rgbKey = (r = 0, g = 0, b = 0) => (r >> 3) | ((g >> 3) << 5) | ((b >> 3) << 10);
+            const monster = read(SOTN_MONSTER_PATH);
+            const ownColoursOn = (index: number): number => {
+                const { pixels } = readSotnEnemyPicture(monster, index);
+                const found = new Set<number>();
+                for (let i = 0; i < pixels.length; i += 4) {
+                    const key = rgbKey(pixels[i], pixels[i + 1], pixels[i + 2]);
+                    if (own.has(key)) found.add(key);
+                }
+                return found.size;
+            };
+            const list = readSotnEnemyList(read(SOTN_LIB_PATH));
+            const doubles = [SOTN_BOSSES.ENEMY_DOPPLEGANGER10, SOTN_BOSSES.ENEMY_DOPPLEGANGER40].map(b =>
+                list.indexOf(b?.enemyId ?? -1),
+            );
+            const counts = list.map((_, index) => ownColoursOn(index));
+            const most = Math.max(...counts);
+            expect(most).toBeGreaterThan(own.size / 2);
+            expect(counts.flatMap((n, index) => (n === most ? [index] : []))).toEqual(doubles);
         },
         60_000,
     );

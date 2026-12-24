@@ -190,13 +190,13 @@ export const SOTN_HEART_ICON_ID = 'sotn_hud_heart';
  * (`st/e_stage_name_us.h`: `g_CastleFlags[STAGE_FLAG] = true`, `STAGE_FLAG` per
  * `st/<stage>/e_stage_name.c`). Marble Gallery's is `NULL_STAGE_FLAG` (2), which Castle Center
  * and two second-castle zones share; Castle Center is reached only through Marble Gallery, so
- * before the second castle it still means Marble Gallery was entered.
+ * before the second castle it still means Marble Gallery was entered. The Castle Entrance has a byte
+ * too (0x36), but no room of either of its stages places the card, so nothing ever sets it.
  */
 export const SOTN_NAME_CARD_FLAG: Readonly<Record<string, number>> = {
     'marble-gallery': 0x02,
     'outer-wall': 0x15,
     'olroxs-quarters': 0x22,
-    'castle-entrance': 0x36,
     catacombs: 0x43,
     'abandoned-mine': 0x54,
     'royal-chapel': 0x61,

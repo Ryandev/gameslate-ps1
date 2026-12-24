@@ -38,7 +38,7 @@ describe('SOTN-03: the Castle Entrance is reached with the first room of the cas
     it.each([
         [0, 'unmet'],
         [1, 'met'],
-    ])('with %i rooms explored: %s, whatever its name card says', (roomsExplored, expected) => {
+    ])('with %i rooms explored: %s', (roomsExplored, expected) => {
         const reached = placeReachedWhen('castle-entrance');
         if (!reached) throw new Error('named from the start');
         const state: GameState = {
@@ -48,7 +48,7 @@ describe('SOTN-03: the Castle Entrance is reached with the first room of the cas
             position: null,
             inventory: [],
             objectives: {},
-            flags: { 'seen_castle-entrance': false },
+            flags: {},
             counters: { roomsExplored },
         };
         expect(evaluate(reached, state)).toBe(expected);
