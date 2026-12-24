@@ -34,7 +34,7 @@ const CARD_DIR_ENTRY_BYTES = 0x80;
 const SAVE = {
     characters: 0x390, // 11 records of 0xa4 bytes
     characterStride: 0xa4,
-    hp: 0x4c, maxHp: 0x4e, ep: 0x50, maxEp: 0x52, level: 0x62, worn: 0x74,
+    hp: 0x4c, maxHp: 0x4e, ep: 0x50, maxEp: 0x52, nextLv: 0x44, level: 0x62, worn: 0x74,
     deathblows: 0xfc4, // 11 rows of 0x20 bytes
     deathblowStride: 0x20,
     gold: 0x1228,
@@ -111,6 +111,7 @@ function expectMatchesSave(state: GameState, save: Buffer, at: string) {
         ep: save.readInt16LE(lead + SAVE.ep),
         maxEp: save.readInt16LE(lead + SAVE.maxEp),
         level: save.readUInt8(lead + SAVE.level),
+        expToNext: save.readUInt32LE(lead + SAVE.nextLv),
         gold: save.readUInt32LE(SAVE.gold),
         storyProgress: save.readUInt16LE(SAVE.scenario),
     });
@@ -165,7 +166,7 @@ describe('Xenogears shared saves', () => {
     const runsDir = process.env['XG_SAVE_RUNS'] ?? '';
     const cd1 = process.env['XG_CD1_ROM'] ?? '';
     it.runIf(runsDir !== '')(
-        'XG-02, XG-06, XG-07: every run reads as its card says, and turns the way it walks',
+        'XG-02, XG-06, XG-07, XG-14: every run reads as its card says, and turns the way it walks',
         () => {
             const runs = fs.readdirSync(runsDir).filter(r => fs.existsSync(path.join(runsDir, r, 'card.mcr')));
             expect(runs.length).toBeGreaterThan(0);

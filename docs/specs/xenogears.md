@@ -47,3 +47,6 @@ Trigger's and Legend of Mana's: Ref read like the manuals that used to come with
   than one, passes, it never ticks: a wrong tick is worse than none. (2026-12-24, gameslate-ps1#7)
 - **XG-13** A field's script is read op by op as the game steps through it, so no chest, gift, doorway or Memory Cube is missed or made
   up by reading from the middle of one. (2026-12-24, found on the way to XG-12)
+- **XG-14** Beside the leader's Level, Items says how much Exp is left to the next one: the menu's own Next LV, falling as
+  fights are won, and 0 at level 99, as the game shows it. (2026-12-24, the maintainer: "cannot see when I will level up
+  next")

@@ -353,6 +353,8 @@ const catalogue: Catalogue = {
         { id: 'ep', label: 'Leader EP', role: 'magic', max: 'maxEp' },
         { id: 'maxEp', label: 'Leader Max EP' },
         { id: 'level', label: 'Leader Level', max: 99, amount: true },
+        /* the menu's own words (XG-14) */
+        { id: 'expToNext', label: 'Leader Next LV (Exp)', amount: true },
         { id: 'atk', label: 'Attack', max: 255, amount: true },
         { id: 'def', label: 'Defense', role: 'armor', max: 255 },
         { id: 'agi', label: 'Agility', max: 99, amount: true },
@@ -389,6 +391,7 @@ const catalogue: Catalogue = {
                 'hp',
                 'ep',
                 'level',
+                'expToNext',
                 'atk',
                 'def',
                 'agi',
@@ -784,6 +787,7 @@ export const xenogearsPack: GamePack = {
             if (c['ep'] !== undefined && c['maxEp'] !== undefined) {
                 statParts.push(`EP ${c['ep']}/${c['maxEp']}`);
             }
+            if (c['expToNext'] !== undefined) statParts.push(`${c['expToNext']} Exp to the next level`);
             if (c['atk'] !== undefined) statParts.push(`Atk ${c['atk']}`);
             if (c['def'] !== undefined) statParts.push(`Def ${c['def']}`);
             if (c['agi'] !== undefined) statParts.push(`Agi ${c['agi']}`);

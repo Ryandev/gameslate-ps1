@@ -84,7 +84,7 @@ export interface XgRawCharacter {
     readonly slot: number;
     readonly name: string;
     readonly level: number;
-    readonly exp: number;
+    readonly nextLevelExp: number;
     readonly hp: number;
     readonly maxHp: number;
     readonly ep: number;
@@ -508,6 +508,7 @@ function xgCounters(
         counters['ep'] = leader.ep;
         counters['maxEp'] = leader.maxEp;
         counters['level'] = leader.level;
+        counters['expToNext'] = leader.nextLevelExp;
     }
     if (tracked.has('attributes') && leader && leader.maxHp > 0) {
         counters['atk'] = leader.atk;
@@ -679,7 +680,7 @@ export function readXgRaw(memory: GameMemory): XgRaw | null {
                 slot: c,
                 name: customNames[c] || DEFAULT_CHAR_NAMES[c] || `Hero ${c}`,
                 level: gsBuf.readUInt8(cb + XG_CHAR_OFF.level),
-                exp: gsBuf.readUInt32LE(cb + XG_CHAR_OFF.exp),
+                nextLevelExp: gsBuf.readUInt32LE(cb + XG_CHAR_OFF.nextLevelExp),
                 hp: gsBuf.readInt16LE(cb + XG_CHAR_OFF.hp),
                 maxHp: gsBuf.readInt16LE(cb + XG_CHAR_OFF.maxHp),
                 ep: gsBuf.readInt16LE(cb + XG_CHAR_OFF.ep),

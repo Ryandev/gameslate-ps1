@@ -56,6 +56,7 @@ describe('xenogears PS1 live RAM source and pack views', () => {
                 ep: 38,
                 maxEp: 50,
                 level: 58,
+                expToNext: 70_123,
                 atk: 92,
                 def: 64,
                 agi: 13,
@@ -254,7 +255,7 @@ describe('xenogears PS1 live RAM source and pack views', () => {
         const state = poll();
         expect(GameStateSchema.safeParse(state).success).toBe(true);
         expect(Object.keys(state.counters ?? {}).sort()).toEqual([
-            'chapter', 'deathblowsLearned', 'disc', 'ep', 'gearFuel', 'gearHp', 'gearMaxFuel',
+            'chapter', 'deathblowsLearned', 'disc', 'ep', 'expToNext', 'gearFuel', 'gearHp', 'gearMaxFuel',
             'gearMaxHp', 'gearsUnlocked', 'gold', 'heroesRecruited', 'hp', 'keyItemsHeld', 'level',
             'maxEp', 'maxHp', 'playtimeMs', 'rareEquipHeld', 'storyProgress',
         ]);
@@ -415,6 +416,20 @@ describe('xenogears PS1 live RAM source and pack views', () => {
         expect(findXgLocationForField(730)).toBeUndefined();
         expect(() => getXgLocationForField(730)).toThrow(/field 730/);
         expect(getXgLocationForField(XG_TITLE_FIELD_ID)).toBe('menus');
+    });
+
+    it('XG-14: the leader’s own Next LV stands beside their Level, 0 at the last level', () => {
+        const psx = seedXgFieldConsole();
+        const elly = XG_RAM.charactersBase + XG_RAM.characterStride;
+        psx.write(elly + XG_CHAR_OFF.maxHp, 2, 300);
+        psx.write(elly + XG_CHAR_OFF.level, 1, 99);
+        psx.write(elly + XG_CHAR_OFF.nextLevelExp, 4, 0);
+        expect(decodeAll(psx.memory)?.counters).toMatchObject({ level: 58, expToNext: 70_123 });
+        psx.write(XG_RAM.currentParty, 1, 1);
+        expect(decodeAll(psx.memory)?.counters).toMatchObject({ level: 99, expToNext: 0 });
+
+        const vitals = xenogearsPack.catalogue.inventoryLayouts.find(l => l.id === 'pilot_and_gear_vitals');
+        expect(vitals?.kind === 'counters' && vitals.counters.slice(2, 4)).toEqual(['level', 'expToNext']);
     });
 
     it('shows a hacked save as the game holds it instead of blanking the state', () => {

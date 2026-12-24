@@ -79,6 +79,7 @@ export function seedXgFieldConsole() {
     psx.write(feiBase + XG_CHAR_OFF.ep, 2, 38);
     psx.write(feiBase + XG_CHAR_OFF.maxEp, 2, 50);
     psx.write(feiBase + XG_CHAR_OFF.level, 1, 58);
+    psx.write(feiBase + XG_CHAR_OFF.nextLevelExp, 4, 70_123);
     psx.write(feiBase + XG_CHAR_OFF.atk, 1, 92);
     psx.write(feiBase + XG_CHAR_OFF.def, 1, 64);
     psx.write(feiBase + XG_CHAR_OFF.agi, 1, 13);

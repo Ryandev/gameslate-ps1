@@ -131,7 +131,7 @@ export const XG_CHESTS_SET = 'chestFlags';
 export const XG_CHEST_FLAGS_START = 128;
 
 export const XG_CHAR_OFF = {
-    exp: 0x44, // u32 LE
+    nextLevelExp: 0x44, // u32 LE, the menu's Next LV: counts down to the next level, 0 at 99 (the total is at 0x40)
     hp: 0x4c, // s16 LE
     maxHp: 0x4e, // s16 LE
     ep: 0x50, // s16 LE
