@@ -3,6 +3,7 @@ import path from 'node:path';
 import { evaluate } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
 import { consolePsx, readsThatDontAbort } from '../fake-psx.js';
+import { createPsxCpu } from '../psx-cpu.js';
 import {
     LOM_ADDR_ABILITY_BITS,
     LOM_ADDR_BOOT_SENTINEL_A,
@@ -51,6 +52,7 @@ import {
     LOM_OVERLAY_TITLE,
     LOM_OVERLAY_WMAP,
     LOM_OVERLAY_WSEL,
+    LOM_CHARACTER,
     LOM_US_BUILD,
 } from './addresses.js';
 import { LOM_ARTIFACTS, LOM_MANA_SPIRITS, lomSpiritItemId } from './items.js';
@@ -462,7 +464,41 @@ describe('Legend of Mana RAM reader & phase gating', () => {
         expect(mustState(psx, 170).flags.gameOver).toBe(false);
     });
 
+    /* the Status screen's own figures (README, "EXP left to the next level") */
+    it.each([
+        [1, 0, 10, 10],
+        [2, 10, 50, 50],
+        [5, 300, 150, 170],
+        [98, 190_000, 1100, 3890],
+        [99, 200_000, 0, undefined],
+        [0, 0, undefined, undefined],
+    ])('LOM-11: at level %i with %i EXP, %s is left of a level of %s', (level, exp, expToNext, expStep) => {
+        const psx = consolePsx(LOM_US_BUILD);
+        seedReadyHero(psx);
+        psx.writeU32(LOM_ADDR_HERO_RECORD + LOM_CHARACTER.PROGRESS, exp * 256 + level);
+        const c = mustState(psx, 100).counters;
+        expect([c?.level, c?.exp, c?.expToNext, c?.expStep]).toEqual([level, exp, expToNext, expStep]);
+    });
+
+    it('LOM-11: Items shows the EXP left beside the hero’s Level', () => {
+        const vitals = lomPack.catalogue.inventoryLayouts.find(l => l.id === 'hero_vitals');
+        expect(vitals?.kind === 'counters' && vitals.counters.slice(1, 3)).toEqual(['level', 'expToNext']);
+    });
+
     const lomSnapshotsDir = process.env.LOM_SNAPSHOTS;
+    it.runIf(Boolean(lomSnapshotsDir))('LOM-11: every level ends where the game’s own routine says', () => {
+        /* `field_get_next_level_experience(party slot)`, FIELD.BIN */
+        const routine = 0x800b607c;
+        const psx = consolePsx(LOM_US_BUILD);
+        psx.ram.set(fs.readFileSync(path.join(lomSnapshotsDir ?? '', '015850', 'ram.bin')));
+        const cpu = createPsxCpu({ stackTop: 0x801ffff0, hooks: new Map() });
+        for (let level = 1; level <= 99; level++) {
+            psx.writeU32(LOM_ADDR_HERO_RECORD + LOM_CHARACTER.PROGRESS, 7 * 256 + level);
+            cpu.u8.set(psx.ram);
+            expect(mustState(psx, 100).counters?.expToNext, `level ${level}`).toBe(cpu.call(routine, [0]) - 7);
+        }
+    });
+
     it.runIf(Boolean(lomSnapshotsDir))(
         'verifies real BizHawk 2.9.1 snapshots across boot, GNAME, WSEL, WMAP, POST.STR, Home bedroom walk, and MENU.BIN pokes',
         () => {

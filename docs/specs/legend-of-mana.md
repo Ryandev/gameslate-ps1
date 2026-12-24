@@ -36,3 +36,6 @@ Sonic Unleashed's: Ref read like the manuals that used to come with games.
   the doors into a scene name which room it is. (2026-12-24: every scene drew the first room, 191 of them wrongly)
 - **LOM-10** Lands Placed opens the list of the 26 Lands, each ticked as its Artifact is placed. (2026-12-24, the
   lead; design rule 12)
+- **LOM-11** Beside the hero's Level, Items says how much EXP is left to the next one, as the Status screen does after its
+  arrow ("EXP 300 -> 150"), and 0 at level 99. The pack also gives what the level takes in all, for a bar. (2026-12-24,
+  the maintainer: "cannot see when I will level up next")

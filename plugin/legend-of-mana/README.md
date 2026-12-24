@@ -31,7 +31,7 @@ map:
     customNotes: true
     wayfinding: false
 panels:
-  vitals: [hp, level, stGauge, weaponPower, power, skill, defense, magic, con, spirit, charm, luck, playtimeMs]
+  vitals: [hp, level, expToNext, expStep, stGauge, weaponPower, power, skill, defense, magic, con, spirit, charm, luck, playtimeMs]
   inventory:
     items: partial
     equipment: true
@@ -72,7 +72,7 @@ panels:
 
 ## Vitals, Inventory, Missions & Reference
 
-- **Vitals & Counters**: Hero live HP/maxHP (`FieldObjectState` live override in `FIELD.BIN`), Level (`1..99`), EXP, Special Technique (ST) gauge (`0..100%`), equipped Weapon Power, all 8 core stats (`Power`, `Skill`, `Defense`, `Magic`, `Constitution`, `Spirit`, `Charm`, `Luck`), active Story Partner and Pet/Golem companion HP/maxHP/Level, target combat enemy HP/maxHP, Lucre (`0x80043004`), learned Weapon Techniques & Abilities, Monster Corral pets (`0..5`), Workshop golems (`0..3`), total enemies defeated, and play time (`0x80043008`). The ST gauge, techniques, abilities, pets, golems and enemies defeated are untested ([Caveats](#caveats)); the partner, the pet or golem, the target's HP and the Cactus Diaries are not tracked yet ([Untracked](#untracked)).
+- **Vitals & Counters**: Hero live HP/maxHP (`FieldObjectState` live override in `FIELD.BIN`), Level (`1..99`), EXP, the EXP left to the next level and what the level takes in all (LOM-11), Special Technique (ST) gauge (`0..100%`), equipped Weapon Power, all 8 core stats (`Power`, `Skill`, `Defense`, `Magic`, `Constitution`, `Spirit`, `Charm`, `Luck`), active Story Partner and Pet/Golem companion HP/maxHP/Level, target combat enemy HP/maxHP, Lucre (`0x80043004`), learned Weapon Techniques & Abilities, Monster Corral pets (`0..5`), Workshop golems (`0..3`), total enemies defeated, and play time (`0x80043008`). The ST gauge, techniques, abilities, pets, golems and enemies defeated are untested ([Caveats](#caveats)); the partner, the pet or golem, the target's HP and the Cactus Diaries are not tracked yet ([Untracked](#untracked)).
 - **Artifacts**: All 26 Land Make Artifacts tracked via `g_saved_game.layout.lands[0..33]` (`0x800432C8`, handling *Lucemia*'s cleared slot `33` and *The Underworld* / *The Flames* slot `23`), distinguishing unplaced Artifacts in the bag (`artifactsInBag`) from placed Lands (`landsPlaced`).
 - **Events (68 Quests)**: All 68 Teardrop Crystal quests tracked via the 4-bit nibble array `words[8..23]` (`0x800430DC`), reporting active (`2..7`), missed/failed (`8..14`), and completed (`15`) quests.
 - **Reference & AI**: Land Make & 8 Mana Spirits guide, Fa'Diel Lands & Artifacts directory, status strip with low-HP warning tone, live state facts (including unplaced Artifacts in bag and placed Lands), and contextual prompt chips.
@@ -123,6 +123,7 @@ What ships with a known gap, a line each. [Limitations](#limitations) has the de
 |---|---|---|---|
 | Vitals: Lucre (`0x80043004`) | attract (boot recipe, poked) | `2026-12-12`, BizHawk 2.9.1 (`verify/legend-of-mana-new-game.steps` + `verify/legend-of-mana-hud.pokes`, `aa5f9bdb6990-…-poke-1c64a02a`): unpoked `0` at `015850..015995`; poked `777` at `016005` rendered as `777 Lucre` on `MENU.BIN` Status screen at `016360` | `source.test.ts`, `addresses.test.ts` |
 | Vitals: Hero Name (`"YOU"`), Level, Live HP / Max HP, EXP & 8 Core Stats (`Power..Luck`) | attract | `2026-12-12`, BizHawk `15850..15995` (`HP 50/50, Lv 1`) and `16360` `MENU.BIN` Status screen (`YOU`, `Level 1`, `HP 50`, `EXP 0 -> 10`, all 8 stats `5`, matching wide-glyph `GNAME.BIN` decode `[0xB9, 0xAF, 0xB5]`) | `source.test.ts`, `decompress.test.ts`, `addresses.test.ts` |
+| EXP left to the next level (LOM-11) | attract (boot recipe, poked) | `2026-12-24`, `verify/legend-of-mana-new-game.steps` pressed in PCSX ReARMed (headless): the Status screen's `EXP 0 -> 10` at level 1, then, with the hero's level and EXP poked, `10 -> 50` at level 2, `300 -> 150` at 5, `190000 -> 1100` at 98 and `200000 -> 0` at 99. The game's own routine, run over a snapshot, gives the same end for every level | `source.test.ts` |
 | Phase: `CHECKPS`/`OPEN.STR` (`loading`), `TITLE`/`GNAME`/pre-game `WSEL` (`title`), `POST.STR` (`cutscene`), `MENU.BIN` (`paused`) | attract | `2026-12-12`, BizHawk `2551` (`loading`), `3055..4771` (`title`, fixing `g_save_compatibility_tag == 7` staying set throughout real New Games), `8850` (`cutscene`), `15850` (`in_stage`), `16360` (`MENU.BIN` `0x80140000 == 6` overwriting `0x80158000` -> `paused`) | `source.test.ts` |
 | World Map (`WMAP.BIN`): `6x6` Land Make cursor & Mailbox Artifact placement | attract | `2026-12-12`, BizHawk `6800 -> 6980 -> 8850`: `g_wmap_view / 48 + g_wmap_cursor` moves `(3, 4) -> (4, 4)` on `Right` press and places `artifact_mailbox` (`landsPlaced = 1`) at cell `0x44` | `source.test.ts`, `addresses.test.ts` |
 | Opened chests tick their pins (LOM-07) | attract (boot recipe, poked) | `2026-12-24`: seven chests in four rooms, each opening on screen as its predicted bit sets, all seven kept through the World Map (Chest run, above) | `chests.test.ts` |

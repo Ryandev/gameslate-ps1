@@ -29,6 +29,9 @@ const catalogue: Catalogue = {
         { id: 'maxHp', label: 'Hero Max HP' },
         { id: 'level', label: 'Hero Level', max: 99, amount: true },
         { id: 'exp', label: 'Experience' },
+        /* the Status screen's "EXP 300 -> 150": what follows the arrow (LOM-11) */
+        { id: 'expToNext', label: 'EXP to Next Level', amount: true },
+        { id: 'expStep', label: 'EXP This Level Takes', amount: true },
         { id: 'stGauge', label: 'ST Gauge (%)', max: 100, amount: true },
         { id: 'weaponPower', label: 'Weapon Power' },
         { id: 'power', label: 'Power', max: 99, amount: true },
@@ -78,6 +81,7 @@ const catalogue: Catalogue = {
             counters: [
                 'hp',
                 'level',
+                'expToNext',
                 'stGauge',
                 'weaponPower',
                 'power',
@@ -303,7 +307,7 @@ export const lomPack: GamePack = {
 
         return [
             `in ${lomLocationName(state.locationId)}${state.position?.roomId !== undefined ? ` (scene ${state.position.roomId})` : ''}${state.flags.inBattle ? ', in battle' : ''}`,
-            `Hero Lv ${c.level ?? '?'}${hpFact ? `, ${hpFact}` : ''}${stFact}, Weapon Power ${c.weaponPower ?? '?'}, Lucre ${c.lucre ?? '?'}`,
+            `Hero Lv ${c.level ?? '?'}${c.expToNext !== undefined ? ` (${c.expToNext} EXP to the next level)` : ''}${hpFact ? `, ${hpFact}` : ''}${stFact}, Weapon Power ${c.weaponPower ?? '?'}, Lucre ${c.lucre ?? '?'}`,
             `${c.landsPlaced ?? '?'}/26 Lands placed, ${c.eventsCompleted ?? '?'}/68 Events completed (${c.eventsActive ?? '?'} active), ${c.cactusDiaries ?? '?'}/70 Cactus Diaries, ${c.techniquesLearned ?? '?'} techniques & ${c.abilitiesLearned ?? '?'} abilities learned`,
             ...(unplacedArtifacts.length > 0
                 ? [`unplaced Artifacts in bag: ${unplacedArtifacts.join(', ')}`]

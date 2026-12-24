@@ -280,6 +280,7 @@ export function lomState(
         maxHp: raw.hero.maxHp,
         level: raw.hero.level,
         exp: raw.hero.exp,
+        ...lomLevelCounters(raw.hero.level, raw.hero.exp),
         weaponPower: raw.hero.weaponPower,
         power: raw.hero.power,
         skill: raw.hero.skill,
@@ -521,6 +522,23 @@ function popcount32(word: number): number {
         c += 1;
     }
     return c;
+}
+
+const LOM_LEVEL_MAX = 99;
+
+/* The EXP in all at which a level ends. The game keeps no table of it: this is its own sum
+ * (`field_level_threshold`, lom-decomp, MIT) */
+const lomLevelEnd = (level: number): number => 20 * level * level - 10 * level;
+
+/** The Status screen's EXP left to the next level, and what the level takes in all (LOM-11). */
+function lomLevelCounters(level: number, exp: number): Record<string, number> {
+    if (level >= LOM_LEVEL_MAX) return { expToNext: 0 };
+    /* no such level (a hacked save): the sum says nothing */
+    if (level < 1) return {};
+    return {
+        expToNext: lomLevelEnd(level) - exp,
+        expStep: lomLevelEnd(level) - lomLevelEnd(level - 1),
+    };
 }
 
 function readPartyMember(
