@@ -1,6 +1,7 @@
 import type { Condition, ReferenceEntry, ReferenceSection } from '@gameslate/sdk';
 import { LOM_EVENTS } from './items.js';
 import { LOM_BACKSTORY, LOM_HOW_TO_PLAY, LOM_PEOPLE, LOM_STORY, type LomStoryStage } from './manual-text.js';
+import { lomPortraitIcon } from './portraits.js';
 
 /*
  * The Ref page read like the game's manual (the maintainer's Ref trial, 2026-12-21), after the
@@ -52,6 +53,7 @@ export function manualSections(): ReferenceSection[] {
     /* the people the game's own manual introduces: their names and these lines give nothing away */
     const people: ReferenceEntry[] = LOM_PEOPLE.map(p => ({
         id: `person_${p.id}`,
+        icon: lomPortraitIcon(p.id),
         title: p.title,
         summary: p.summary,
         ...(p.where ? { where: p.where } : {}),

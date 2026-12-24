@@ -99,7 +99,7 @@ describe.skipIf(!LOM_ROM_PATH)('Legend of Mana retail US disc extraction (LOM_RO
             const extractor = lomExtractor();
             const listed = extractor.listAssets([handle.file], 'folder');
             expect(listed.notes).toEqual([]);
-            expect(listed.assets.length).toBe(3 + LOM_LANDS.length);
+            expect(listed.assets.length).toBe(4 + LOM_LANDS.length);
 
             /* 1. Icons (26 Artifacts + 8 Mana Spirits + 3 HUD tab icons = 37 WebP icons) */
             const icons = extractor.buildAsset('icons', [handle.file]);

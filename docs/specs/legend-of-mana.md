@@ -23,3 +23,6 @@ Sonic Unleashed's: Ref read like the manuals that used to come with games.
   and the rooms its doorways lead to. Then come the other lands and the world map, and last the icons
   and the Events' titles (`map-first.test.ts`, `skmap.test.ts`). _(the lead, 2026-12-24, issue #5; the
   core's MAP-51)_
+- **LOM-06** Each of Characters' ten people has a picture: the painting of them in the game's own encyclopedia, whole,
+  built from the player's disc and never committed. The page a picture comes from is titled with that person's name.
+  (2026-12-24, the maintainer: no pictures of the characters, enemies or bosses in Ref)

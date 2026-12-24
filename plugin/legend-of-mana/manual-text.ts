@@ -19,9 +19,11 @@ export interface LomManualText {
     readonly notes: readonly string[];
 }
 
+export type LomPersonId = 'lil-cactus' | 'niccolo' | 'daena' | 'pearl' | 'elazul' | 'escad' | 'sierra' | 'larc' | 'lisa' | 'bud';
+
 /** Someone the game's manual introduces: safe to name from the start. */
 export interface LomPerson {
-    readonly id: string;
+    readonly id: LomPersonId;
     readonly title: string;
     readonly summary: string;
     readonly where?: string;

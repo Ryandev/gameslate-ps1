@@ -11,6 +11,7 @@ import { LOM_US_BUILD } from './addresses.js';
 import { extractLomIcons } from './icons.js';
 import { buildLomLandMap, buildLomWorldMapGrid } from './map.js';
 import { LOM_LANDS } from './places.js';
+import { LOM_PORTRAITS_ID, lomPortraitOutputs } from './portraits.js';
 import {
     extractLomEventLabels,
     indexLomDiscScenes,
@@ -68,6 +69,7 @@ export function lomExtractor(): AssetExtractor {
                             locations: [land.id],
                         })),
                         { id: ICONS_ASSET_ID, label: 'Artifact, Mana Spirit, and HUD icons' },
+                        { id: LOM_PORTRAITS_ID, label: 'Pictures of the characters' },
                         { id: EVENTS_ASSET_ID, label: 'Event quest titles' },
                     ],
                     notes: [],
@@ -92,6 +94,9 @@ export function lomExtractor(): AssetExtractor {
 
             if (id === ICONS_ASSET_ID) {
                 return extractLomIcons(parsed.disc);
+            }
+            if (id === LOM_PORTRAITS_ID) {
+                return lomPortraitOutputs(parsed.disc);
             }
             if (id === EVENTS_ASSET_ID) {
                 return [

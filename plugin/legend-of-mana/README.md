@@ -58,6 +58,7 @@ panels:
   - Decomp search (`2026-12-11`): matched `celophi/lom-decomp` (`MIT License`); excluded proprietary Sony Psy-Q SDK headers (`include/sdk/`) and library routines (`src/psyq/`).
 - **Asset Extraction (`gameslate extract-assets legend-of-mana`)**: Decompresses `BIN/WMAP.BIN` and `BIN/MENU.BIN` (`0x01` RLE/delta/LZ stream) and reads `WM/WMAP/WM1.TIM`, `WM/WMAP/WM2.TIM`, `SKCDPOSE.DAT`, `ANA/*/*.IMG`, and `MAP/MAP0..4/*.PRS` (`"SKmapDat"`) locally inside QuickJS to extract:
   - All **26 painted 8bpp Artifact icons**, all **8 Mana Spirit icons**, and **3 HUD tab icons** (`37` lossless WebP icons).
+  - The **10 paintings** of Ref's Characters, from the pages of the game's own encyclopedia (`ANA/ZUKAN_P/Z03/JT*.DAT`, `portraits.ts`, LOM-06).
   - Official English quest titles for all **68 Teardrop Crystal Events** (`events` labels asset, `BIN/MENU.BIN` `0x1DF9C`), keeping zero copyrighted diary or quest prose in git.
   - Per-room North-up 2D walkmesh floorplans (`"SKmapDat"` ground floors, solid wall polygons, raised stairs/platforms), named doorway exit pins (`0x85` `change_scene` bytecode + `FieldMarkerDef` / `FieldLayoutRecord`), and treasure chest pins across all **27 Fa'Diel Lands**, plus the **`6x6` Fa'Diel Land Make World Map** grid.
 
@@ -97,6 +98,7 @@ What ships with a known gap, a line each. [Limitations](#limitations) has the de
 - **Not tracked:** the eight Mana Spirits have pictures on Reference but no read, so each reads as not tracked.
 - **Not shown:** Lands Placed, Events Completed, Cactus Diaries and Abilities Learned on Items open no checklist of what's left (design rule 12): the pack has no checklist for them yet (`plugin/live.test.ts` names them; the list only shrinks).
 - **Not shown:** in How to Play, the moves on Circle, Square and Triangle (run, cancel, the World Map's travel and Mana view, the battle's power attack and abilities): the US manual's scan prints those buttons as signs no source pairs with a button, and only Cross is backed by our own runs (it confirms on every screen `verify/legend-of-mana-new-game.steps` drives). No picture in the manual's sections: the asset build draws Artifact, spirit and tab icons, not people.
+- **Not shown:** the characters' pictures on maps and pictures built before 0.4.38: build them again from the cog.
 - **Not shown:** an Enemies section: the sources name only a few of the series' monsters, and the game keeps no record of the ones met. The Story So Far's arcs can't open as each begins: no proven flag says an arc has begun, and three sources don't agree on which Event opens the faerie and dragon arcs.
 - **Not supported:** Japanese (`SLPS-02170`) release.
 
@@ -116,6 +118,7 @@ What ships with a known gap, a line each. [Limitations](#limitations) has the de
 | World Map (`WMAP.BIN`): `6x6` Land Make cursor & Mailbox Artifact placement | attract | `2026-12-12`, BizHawk `6800 -> 6980 -> 8850`: `g_wmap_view / 48 + g_wmap_cursor` moves `(3, 4) -> (4, 4)` on `Right` press and places `artifact_mailbox` (`landsPlaced = 1`) at cell `0x44` | `source.test.ts`, `addresses.test.ts` |
 | Location & Map: Home bedroom (`scene 19`), player position & North-up compass heading | attract | `2026-12-12`, BizHawk `15850 -> 15915` (`Down` walk `z` falling, `direction 64 -> 180° South`) and `15915 -> 15995` (`Right` walk `x` rising, `direction 0 -> 90° East`), matching `g_field_direction_offsets` (`0x800EB254`); hidden poem hero (`11561`, `presence 0xFE`) reports `position: null` | `map.test.ts`, `source.test.ts` |
 | Map: all 27 Fa'Diel Land `"SKmapDat"` floorplans, doorway exits, chests & 37 icons | not checked | ROM extraction & QuickJS sandbox checks against `SLUS-01013.f8c50409` (`27` Lands + World Map + `37` WebP icons + `68` Event titles pass `AssetOutputSchema`) | `map.test.ts`, `decompress.test.ts`, `assets.sandbox.test.ts` |
+| Ref: the characters' pictures (LOM-06) | not checked | On the disc, each picture's page is titled with its person's name; all 10 looked at beside their names, and in the app at phone and iPad size on a build from the disc. The encyclopedia itself not opened in a run yet | `portraits.test.ts` |
 | Ref: the manual (Backstory, The Story So Far, Characters, How to Play) | written text | LOM-01 to LOM-04; the story's later parts wait for the final story's Event (unread, so they stay back until revealed) | `manual.test.ts` |
 | Battle, Companions & 68 Events: combat monster dots/HP, Partner/Pet slots & quest nibbles | not checked | `celophi/lom-decomp` `clang-18` struct/symbol probes (`tools/lom-addresses.json`) and synthetic RAM unit tests only (New Game route stops in Home before first battle/quest) | `addresses.test.ts`, `source.test.ts` |
 
