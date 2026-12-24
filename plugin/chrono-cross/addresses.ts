@@ -84,6 +84,10 @@ export const ADDR = {
 
 export const SCRIPT_VARS_BYTES = 0x400;
 
+/** The script variables' bytes that hold the chests' opened bits (`end` excluded): the bytes before and after them change all the time. */
+export const CC_CHESTS_SET = 'chestFlags';
+export const CC_CHEST_FLAGS = { start: 128, end: 816 } as const;
+
 export const OVERLAY = {
     BOOT: 0,
     FIELD: 6, // disc record 4 first word

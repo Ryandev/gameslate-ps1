@@ -7,6 +7,7 @@ import {
     type StatusStripView,
 } from '@gameslate/sdk';
 import { psxTheme } from '../psx-theme.js';
+import { CC_CHESTS_SET } from './addresses.js';
 import { CC_CHARACTERS, characterNameForSlot, LYNX_MODEL_ID, LYNX_SPEC } from './characters.js';
 import { CC_CONSUMABLES, CC_KEY_ITEMS, CC_MATERIALS } from './items.js';
 import { CC_MANUAL } from './manual.js';
@@ -96,7 +97,7 @@ const catalogue: Catalogue = {
         ...CC_CONSUMABLES.map(c => ({ id: c.countId, label: `${c.label} held` })),
         ...CC_MATERIALS.map(m => ({ id: m.countId, label: `${m.label} held` })),
     ],
-    flagSets: ['scriptVars'],
+    flagSets: [CC_CHESTS_SET],
     counterRow: [
         { kind: 'count', counter: 'stars', label: 'Stars' },
         { kind: 'count', counter: 'starsAvailable', label: 'Summons' },

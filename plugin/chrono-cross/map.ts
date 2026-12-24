@@ -7,6 +7,7 @@ import {
 } from '@gameslate/sdk';
 import { distinctTriangles, edgePaths, onGround, outlineOf, shadeRoom, yUp, type GroundTriangle } from '../height-shading.js';
 import { PADDING, VIEW_WIDTH, type Vec3 } from '../topdown.js';
+import { CC_CHEST_FLAGS, CC_CHESTS_SET } from './addresses.js';
 import { locationIdForRoom, locationNameOf } from './places.js';
 import type { RoomChest, RoomWalkmesh } from './walkmesh.js';
 
@@ -220,28 +221,22 @@ export function roomToDrawing(room: RoomWalkmesh): {
     };
 }
 
-function resolveChestLabel(chest: RoomChest, lootNames?: CcLootNameTables): string {
-    const code = chest.lootCode;
-    if (code === null || !lootNames) return 'Treasure Chest';
-    if (code >= 0x0001 && code < 0x0200) {
-        const name = lootNames.equipAndMats[code];
-        return name ? `Chest: ${name}` : 'Treasure Chest';
-    }
+function lootName(code: number | null, lootNames?: CcLootNameTables): string | undefined {
+    if (code === null || !lootNames) return undefined;
+    if (code >= 0x0001 && code < 0x0200) return lootNames.equipAndMats[code];
     if (code >= 0x0200 && code < 0x0400) {
-        const elemIdx = code - 0x0200;
-        const name = lootNames.elements[elemIdx];
-        if (!name) return 'Treasure Chest';
+        const name = lootNames.elements[code - 0x0200];
         const rule = lootNames.consumableStackRule;
-        if (rule && code >= rule.minCode && code <= rule.maxCode) {
-            return `Chest: ${name} x${rule.quantity}`;
-        }
-        return `Chest: ${name}`;
+        return name && rule && code >= rule.minCode && code <= rule.maxCode ? `${name} x${rule.quantity}` : name;
     }
-    if (code >= 0x0401 && code < 0x0440) {
-        const name = lootNames.keyItems[code - 0x0400];
-        return name ? `Chest: ${name}` : 'Treasure Chest';
-    }
-    return 'Treasure Chest';
+    return code >= 0x0401 && code < 0x0440 ? lootNames.keyItems[code - 0x0400] : undefined;
+}
+
+/** A chest is called one; a person or a spot that gives something is only named by what it gives. */
+function resolveChestLabel(chest: RoomChest, lootNames?: CcLootNameTables): string {
+    const name = lootName(chest.lootCode, lootNames);
+    if (chest.isChest) return name ? `Chest: ${name}` : 'Treasure Chest';
+    return name ?? 'Item';
 }
 
 function roomLandmarks(
@@ -284,19 +279,18 @@ function roomLandmarks(
 
     (room.chests ?? []).forEach((chest, idx) => {
         const baseLabel = resolveChestLabel(chest, lootNames);
-        const tracked = chest.byteIndex !== null && chest.mask !== null;
         pins.push({
             id: `chest_r${room.roomId}_${idx}`,
-            label: tracked ? baseLabel : `${baseLabel} (untracked)`,
+            label: baseLabel,
             world: onGround(ground, yUp(chest.position)),
             kind: 'poi',
-            ...(chest.byteIndex !== null && chest.mask !== null
+            ...(chest.opened
                 ? {
                       collectedBy: {
                           bit: {
-                              set: 'scriptVars',
-                              index: chest.byteIndex,
-                              mask: chest.mask,
+                              set: CC_CHESTS_SET,
+                              index: chest.opened.byteIndex - CC_CHEST_FLAGS.start,
+                              mask: chest.opened.mask,
                           },
                       },
                   }

@@ -181,7 +181,7 @@ describe('Chrono Cross top-down walkmesh map & heading math', () => {
             roomId: 27, vertices, triangles: [tri(0, false), tri(3, true), tri(3, true), tri(6, false, false)],
             boundaryEdges: [[vertices[0] ?? [0, 0, 0], vertices[1] ?? [0, 0, 0]]],
             entrances: [], worldNodes: [{ entityIndex: 2, destRoom: null, label: 'Isle', position: [60, -30, 20] }], doorways: [{ destRoom: 28, destEntrance: 0, position: [50, -120, 10] }],
-            chests: [{ entityIndex: 1, position: [220, -300, 10], lootCode: null, byteIndex: null, mask: null }],
+            chests: [{ entityIndex: 1, position: [220, -300, 10], lootCode: null, isChest: false, opened: null }],
         };
         const { fit, drawing } = roomToDrawing(room);
         expect(drawing.heights?.reach).toBe(CC_HEIGHTS_REACH);
@@ -234,7 +234,7 @@ describe('Chrono Cross top-down walkmesh map & heading math', () => {
             boundaryEdges: [], entrances: [],
             worldNodes: [{ entityIndex: 2, destRoom: null, label: 'Isle', position: [30, 0, 10] }],
             doorways: [{ destRoom: 28, destEntrance: 0, position: [20, 0, 10] }],
-            chests: [{ entityIndex: 1, position: [10, 0, 10], lootCode: null, byteIndex: null, mask: null }],
+            chests: [{ entityIndex: 1, position: [10, 0, 10], lootCode: null, isChest: false, opened: null }],
         }]);
         expect(location.map?.layers[0]?.landmarks.map(p => p.world[1])).toEqual([300, 300, 300]);
     });

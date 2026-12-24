@@ -27,8 +27,9 @@ const showItem = (code: number) => [0x35, ...u16(0x1c), ...u16(code), 0x40];
 const giveItem = (code: number) => [0x8c, ...u16(0x8000 | code)];
 const giveGold = (amount: number) => [0x8f, ...u16(0x8000 | amount)];
 const setBit = (byte: number, bit: number) => [0x3a, ...u16(byte), ...u16(bit), 0x40];
+const setMask = (byte: number, mask: number, mode = 0x40) => [0x3f, ...u16(byte), ...u16(mask), mode];
 const setPackedBit = (byte: number, bit: number) => [0xfe, 0x0a, ...u16((byte << 4) | bit)];
-const callActor0 = (slot: number) => [0x09, 0x00, 0x20 | slot];
+const callActor0 = (slot: number, op = 0x09, actor = 0) => [op, actor, 0x20 | slot];
 const chestScript = (code: number, ...record: number[][]) =>
     [HOLD_STILL, showItem(code), ...record, giveItem(code), LET_GO, END].flat();
 
@@ -119,7 +120,10 @@ describe('Xenogears chests', () => {
     it.each([
         ['its own bit', {}, setBit(226, 14), { byteIndex: 227, mask: 0x40 }],
         ['its own packed bit', {}, setPackedBit(152, 5), { byteIndex: 152, mask: 0x20 }],
+        ['its own bit by a mask', {}, setMask(230, 0x4000), { byteIndex: 231, mask: 0x40 }],
         ['a slot of actor 0', { 4: [setBit(514, 1), END].flat(), 5: [setBit(514, 4), END].flat() }, callActor0(5), { byteIndex: 514, mask: 0x10 }],
+        ['a slot called by 0x07', { 5: [setBit(514, 4), END].flat() }, callActor0(5, 0x07), { byteIndex: 514, mask: 0x10 }],
+        ['a slot called by 0x08', { 5: [setBit(514, 4), END].flat() }, callActor0(5, 0x08), { byteIndex: 514, mask: 0x10 }],
         ['a packed slot of actor 0', { 4: [setPackedBit(152, 11), END].flat() }, callActor0(4), { byteIndex: 153, mask: 0x08 }],
     ])('XG-09: a chest is opened by the one bit its script sets: %s', (_, actor0, record, opened) => {
         expect(chestOf(actor0, chestScript(1, record))).toMatchObject({ itemCode: 1, isChest: true, opened });
@@ -127,6 +131,13 @@ describe('Xenogears chests', () => {
 
     it('XG-10: a chest with no bit of its own, or one of two by the story, is never ticked', () => {
         expect(chestOf({ 4: END }, chestScript(1, callActor0(4)))).toMatchObject({ isChest: true, opened: null });
+        const slot4 = { 4: [setBit(514, 1), END].flat() };
+        expect(chestOf(slot4, chestScript(1, callActor0(4, 0x09, 1)))).toMatchObject({ isChest: true, opened: null });
+        for (const lost of [[0x3a, ...u16(514), ...u16(1), 0x00], setBit(0x400, 1), setBit(514, 16), setMask(514, 6), setMask(514, 0), setMask(514, 2, 0)])
+            expect(chestOf({}, chestScript(1, lost)), lost.join(' ')).toMatchObject({ isChest: true, opened: null });
+        const [pin] = chestPins(14, fieldWith({}, [chestScript(1)]), NAMES);
+        expect(pin?.label).toBe('Chest: Tonic');
+        expect(pin?.collectedBy).toBeUndefined();
         const two = { 4: [setBit(514, 1), setBit(514, 2), END].flat() };
         expect(chestOf(two, chestScript(1, callActor0(4)))).toMatchObject({ isChest: true, opened: null });
     });
@@ -138,6 +149,7 @@ describe('Xenogears chests', () => {
             [showItem(2), bit, giveItem(2), END].flat(),
             [HOLD_STILL, showItem(1), bit, giveItem(2), LET_GO, END].flat(),
             [HOLD_STILL, bit, giveGold(80), END].flat(),
+            [HOLD_STILL, [0x35, ...u16(0x20), ...u16(2), 0x40], bit, giveItem(2), LET_GO, END].flat(),
         ];
         const pins = chestPins(14, fieldWith({}, talks), NAMES);
         expect(pins.map(p => [p.label, p.collectedBy !== undefined])).toEqual([
@@ -145,9 +157,14 @@ describe('Xenogears chests', () => {
             ['Tent', false],
             ['Tent', false],
             ['80 G', false],
+            ['Tent', false],
         ]);
         const unnamed = chestPins(14, fieldWith({}, [chestScript(1, bit), [bit, giveItem(2), END].flat()]));
         expect(unnamed.map(p => p.label)).toEqual(['Treasure Chest', 'Item']);
+    });
+
+    it('XG-08: the light-blue cubes run the chest script and are no pin', () => {
+        expect(chestPins(14, fieldWith({}, [chestScript(0x7700, setBit(514, 1)), chestScript(1)]))).toHaveLength(1);
     });
 
     it("XG-09: each chest's bit in the save ticks its own pin, whatever the field's own copy holds", () => {
@@ -180,18 +197,19 @@ describe('Xenogears chests', () => {
     });
 
     const cd1 = process.env['XG_CD1_ROM'] ?? '';
-    const withDisc = <T>(use: (field: (id: number) => Uint8Array | null) => T): T => {
-        const fd = fs.openSync(cd1, 'r');
+    const cd2 = process.env['XG_CD2_ROM'] ?? '';
+    const withDisc = <T>(use: (field: (id: number) => Uint8Array | null) => T, file = cd1): T => {
+        const fd = fs.openSync(file, 'r');
         try {
             const disc = openPsxDisc({
-                name: cd1,
+                name: 'disc',
                 size: fs.fstatSync(fd).size,
                 read(offset: number, length: number) {
                     const b = new Uint8Array(length);
                     return b.subarray(0, fs.readSync(fd, b, 0, length, offset));
                 },
             });
-            if (!disc) throw new Error('XG_CD1_ROM is not a PlayStation disc');
+            if (!disc) throw new Error('not a PlayStation disc');
             const xgFs = openXgDiscFs(disc);
             return use(id => xgFs.readFile(XG_DISC_DIRS.field, 184 + id * 2));
         } finally {
@@ -199,26 +217,34 @@ describe('Xenogears chests', () => {
         }
     };
 
-    it.skipIf(!cd1)('XG-09, XG-10: on the disc, every ticked chest’s bit is in the bytes read, and no two chests of a room share one', () => {
-        withDisc(field => {
-            let [ticked, chests, others] = [0, 0, 0];
-            for (const loc of XG_FIELD_LOCATIONS)
-                for (const id of xgFieldIdsForLocation(loc)) {
+    /* The fields' chests the game keeps no single bit for: none in 393, either of two in 603 and 604 */
+    it.each([
+        { disc: 1, file: cd1, untold: [393, 393, 393, 393, 603, 604] },
+        { disc: 2, file: cd2, untold: [393, 393, 393, 393] },
+    ].filter(d => d.file))(
+        'XG-09, XG-10: on disc $disc, every chest but those with no single bit ticks, by a bit in the bytes read, no two of a room by the same',
+        ({ file, untold }) => {
+            withDisc(field => {
+                const never: number[] = [];
+                let [ticked, others] = [0, 0];
+                for (const id of new Set(XG_FIELD_LOCATIONS.flatMap(xgFieldIdsForLocation))) {
                     const bytes = field(id);
                     const found = (bytes && parseXgFieldRoom(id, bytes)?.chests) ?? [];
                     const bits = found.flatMap(c => (c.opened ? [c.opened] : []));
                     for (const b of bits) expect(b.byteIndex, `field ${id}`).toBeGreaterThanOrEqual(XG_CHEST_FLAGS_START);
                     expect(new Set(bits.map(b => `${b.byteIndex}:${b.mask}`)).size, `field ${id}`).toBe(bits.length);
                     ticked += bits.length;
-                    chests += found.filter(c => c.isChest).length;
+                    never.push(...found.filter(c => c.isChest && !c.opened).map(() => id));
                     others += found.filter(c => !c.isChest).length;
                 }
-            expect(ticked).toBeGreaterThan(100);
-            expect(chests).toBeGreaterThan(ticked);
-            expect(others).toBeGreaterThan(0);
-        });
+                expect(never.sort((a, b) => a - b)).toEqual(untold);
+                expect(ticked).toBeGreaterThan(40);
+                expect(others).toBeGreaterThan(0);
+            }, file);
+        },
         /* not a budget: it reads every room of the disc */
-    }, 300_000);
+        300_000,
+    );
 
     /* The recipes' runs (verify/xenogears-chests*.steps): the game itself opens each chest. Every
        expectation is read from the disc and the snapshots. */

@@ -13,6 +13,7 @@ import { seedActiveFieldConsole } from './field.fixtures.js';
 import { openPsxDisc } from '../psx-iso.js';
 import {
     ADDR,
+    CC_CHESTS_SET,
     BATTLE_COMBATANT,
     OVERLAY,
     STAT_REC,
@@ -32,7 +33,6 @@ import { ccSession } from './source.js';
 /* Decodes with every evidence group on, so a test of a read can fail while the shipped set is empty */
 const allGroups = (memory: GameMemory) =>
     ccSession(memory, CC_ALL_GROUPS);
-import { packedFlagToScriptVarBit } from './walkmesh.js';
 
 function fileInput(filePath: string): InputFile {
     const fd = fs.openSync(filePath, 'r');
@@ -126,18 +126,6 @@ describe('Chrono Cross pack & live RAM decoder', () => {
             expect.arrayContaining([expect.stringMatching(/Disc 1|0 G/)]),
         );
 
-        /* Live chest auto-hide via FIELD_SCRIPT_VARS (`0x800E57A0`) packed flag `0x1941` */
-        const chestBit = packedFlagToScriptVarBit(0x1941);
-        expect(chestBit).toEqual({ byteIndex: 0x194, mask: 0x02 });
-        if (!chestBit) throw new Error('expected chestBit');
-        const cond = {
-            bit: { set: 'scriptVars', index: chestBit.byteIndex, mask: chestBit.mask },
-        };
-        expect(evaluate(cond, state)).toBe('unmet');
-        psx.write(ADDR.FIELD_SCRIPT_VARS + chestBit.byteIndex, 1, chestBit.mask);
-        const afterOpen = session?.poll();
-        if (!afterOpen) throw new Error('expected state after chest open');
-        expect(evaluate(cond, afterOpen)).toBe('met');
     });
 
     it('handles room loading transitions, Lynx body-swap form, Disc 2 slot reuse, and live Battle HP', () => {
@@ -249,11 +237,7 @@ describe('Chrono Cross pack & live RAM decoder', () => {
         expect(inMenu.reads).toContain(ADDR.MENU_OVERLAY_TAG);
         expect(inMenu.survivors.map(a => a.toString(16))).toEqual([]);
 
-        /* 5. Battle without live combatants omits stale saved HP AND preserves scriptVars chest bits from ADDR.SCENARIO */
-        const chestBit = packedFlagToScriptVarBit(0x1941);
-        if (!chestBit) throw new Error('expected chestBit');
-        psx.write(ADDR.SCENARIO + chestBit.byteIndex, 1, chestBit.mask);
-        psx.write(ADDR.FIELD_SCRIPT_VARS + chestBit.byteIndex, 1, 0); /* battle overwrote 0x800E57A0 */
+        /* 5. Battle without live combatants omits stale saved HP */
         psx.writeU32(ADDR.OVERLAY_TAG, OVERLAY.BATTLE);
         psx.write(ADDR.SCREEN_SUBMODE, 1, SUBMODE.BATTLE);
         psx.write(ADDR.BATTLE_SLOT_MASK, 2, 0); /* combatants not populated yet */
@@ -261,12 +245,6 @@ describe('Chrono Cross pack & live RAM decoder', () => {
         expect(preCombatants?.flags.inBattle).toBe(true);
         expect(preCombatants?.counters?.hp).toBeUndefined();
         if (!preCombatants) throw new Error('expected battle state');
-        expect(
-            evaluate(
-                { bit: { set: 'scriptVars', index: chestBit.byteIndex, mask: chestBit.mask } },
-                preCombatants,
-            ),
-        ).toBe('met');
 
         /* 6. Chapter boundary table test across all 27 CC_MISSIONS */
         psx.writeU32(ADDR.OVERLAY_TAG, OVERLAY.FIELD);
@@ -422,13 +400,13 @@ describe('Chrono Cross evidence groups (HONEST-02)', () => {
         };
     };
 
-    it('HONEST-02: ships no group on: every lead is left out of the state, never false or 0', () => {
-        expect([...CC_TRACKED]).toEqual([]);
+    it('HONEST-02: ships only the chests on: every other lead is left out of the state, never false or 0', () => {
+        expect([...CC_TRACKED]).toEqual(['chests']);
         const shipped = decodeWith(seededField(), CC_TRACKED);
         expect(shipped).not.toBeNull();
         expect(shipped?.inventory).toBeUndefined();
         expect(shipped?.inventoryUnread).toBeUndefined();
-        expect(shipped?.flagSets).toBeUndefined();
+        expect(Object.keys(shipped?.flagSets ?? {})).toEqual([CC_CHESTS_SET]);
         for (const id of ['scenario', 'disc', 'recruitedCount', 'held_medicine'])
             expect(shipped?.counters?.[id], id).toBeUndefined();
         for (const flag of ['inBattle', 'worldMap', 'lynxForm', 'newGamePlus', 'shopOpen'])
@@ -445,7 +423,7 @@ describe('Chrono Cross evidence groups (HONEST-02)', () => {
         ['materials', { counters: ['held_mat_copper'], inventory: ['mat_copper'] }],
         ['story', { counters: ['scenario'], flags: ['newGamePlus'] }],
         ['battle', { flags: ['inBattle'] }],
-        ['chests', { flagSets: ['scriptVars'] }],
+        ['chests', { flagSets: [CC_CHESTS_SET] }],
         ['worldMap', { flags: ['worldMap'] }],
         ['shop', { flags: ['shopOpen'] }],
         ['disc2', { counters: ['disc'] }],

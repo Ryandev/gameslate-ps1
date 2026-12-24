@@ -1,0 +1,102 @@
+# Chrono Cross (US Disc 1, SLUS-01041.3d7086f2) on BizHawk 2.10 (Nymashock, SCPH-5501):
+# Blind power-on recipe (--steps-at 1 on a 40000-frame idle .bk2, disc hash 99E6AE41), with
+# chrono-cross-chests.pokes: chrono-cross-new-game.steps up to the first room, then the pokes stand
+# Serge beside each chest and the game opens it on Cross. Predicted from the chests' own scripts before
+# the run, in the script variables: room 58's two chests set byte 404 masks 2 and 4 (opcode 0x71), room
+# 54's Bone byte 198 mask 8 and room 298's MagmaBurst byte 206 mask 1 (opcode 0x15). In between the
+# party leaves room 58 by its north door and comes back.
+wait 2450f
+Start           # skip the opening movie to the title screen
+wait 450f
+Start           # load the new game / continue choice (cursor on new game)
+wait 380f
+Cross           # select new game -> vibration setting screen
+wait 150f
+Cross           # confirm vibration -> load namemenu.prg (default name, cursor on the rename option)
+wait 450f
+Down            # highlight the confirm option
+wait 60f
+Cross           # keep the default name -> load the prologue (Room 22)
+wait 1000f
+Cross           # advance the intro dialogue boxes in Room 22
+wait 100f
+Cross
+wait 100f
+Cross
+wait 100f
+Cross
+wait 100f
+Cross
+wait 100f
+Cross
+wait 100f
+Cross
+wait 100f
+Cross
+wait 100f
+Cross
+wait 100f
+Cross
+wait 100f
+Cross
+wait 100f
+Cross
+wait 100f
+Cross
+wait 100f
+Cross
+wait 100f
+Cross
+wait 100f
+Cross
+wait 100f
+Cross
+wait 100f
+Cross
+wait 90f
+Cross
+wait 90f
+Cross
+wait 90f
+Cross
+wait 90f
+Cross
+wait 90f
+Cross
+wait 90f
+Cross
+wait 90f
+Cross
+wait 90f
+Cross
+wait 150f
+wait 300f
+wait 30f
+Cross           # 7969: open it
+wait 100f
+Cross           # 8073: close the message
+wait 60f
+wait 30f
+Cross           # 8167: open it
+wait 100f
+Cross           # 8271: close the message
+wait 60f
+wait 300f
+wait 300f
+wait 30f
+Cross           # 8965: nothing left to open
+wait 100f
+wait 400f
+wait 30f
+Cross           # 9499: open it
+wait 100f
+Cross           # 9603: close the message
+wait 60f
+wait 400f
+Cross           # 10067: 
+wait 100f
+wait 30f
+Cross           # 10201: open it
+wait 100f
+Cross           # 10305: close the message
+wait 60f

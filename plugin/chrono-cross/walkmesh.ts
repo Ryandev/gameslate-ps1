@@ -8,7 +8,7 @@ import { maybeDecompressSszl } from './sszl.js';
  * treasure chests, and World Map island nodes from a Chrono Cross `<room>.bin` CPT scene package:
  * - Subfile 2 (sszl): 24-byte 4-corner trigger zones
  * - Subfile 3 (sszl): Field VM script module (0xFF entrance spawns, 0x5A / 0xDC room warps,
- *                     0xBB treasure chest loot + 0x71/0x73 persistent scriptVars bit, and
+ *                     0xBB treasure chest loot + 0x71/0x15 persistent scriptVars bit, and
  *                     0x62 + 0xE0 World Map island popup labels)
  * - Subfile 4 (raw):  Walkmesh 14-byte triangle records (v0, v1, v2, n0, n1, n2, attrIndex)
  * - Subfile 5 (raw):  Walkmesh 8-byte vertex records (s16 x, y, z, pad; +Y is downward)
@@ -59,10 +59,16 @@ export interface RoomChest {
     readonly position: Vec3;
     /** Unified item code passed to Field VM opcode `0xBB` (`0x0001..0x043F`), or null if dynamic. */
     readonly lootCode: number | null;
-    /** Byte offset (`0..1023`) inside the 1,024-byte `scriptVars` flagSet, or null if untracked. */
-    readonly byteIndex: number | null;
-    /** Single-bit mask (`1 << bit`) inside `scriptVars[byteIndex]`, or null if untracked. */
-    readonly mask: number | null;
+    /** Whether the entity opens as a treasure chest does; anything else is a person or a spot that gives something. */
+    readonly isChest: boolean;
+    /** The bit of the script variables the game sets as this chest opens; `null` for one it keeps no single bit for. */
+    readonly opened: ScriptVarBit | null;
+}
+
+export interface ScriptVarBit {
+    /** Byte of the 1,024 script variables. */
+    readonly byteIndex: number;
+    readonly mask: number;
 }
 
 export interface WorldMapNode {
@@ -301,9 +307,7 @@ export function fieldOpLength(code: Uint8Array, pc: number): number | null {
 }
 
 /** Converts a Field VM `0x71/0x73/0x74` packed bit ID (`mode & 0x80`) into `(byteIndex, mask)`. */
-export function packedFlagToScriptVarBit(
-    packed: number,
-): { byteIndex: number; mask: number } | null {
+export function packedFlagToScriptVarBit(packed: number): ScriptVarBit | null {
     const varEvenOffset = (packed >>> 4) & ~1;
     if (varEvenOffset < 0 || varEvenOffset >= PERSISTENT_VAR_LIMIT) return null;
     const bit16 = packed & 0x0f;
@@ -331,11 +335,9 @@ function scanControllerMacroVars(
     view: DataView,
     startPc: number,
     endPc: number,
-): { varVals: Map<number, number>; varFlags: Map<number, number> } {
+): Map<number, number> {
     const varVals = new Map<number, number>();
-    const varFlags = new Map<number, number>();
     let pc = startPc;
-    let pendingFlag: number | null = null;
     while (pc < endPc) {
         const op = script[pc];
         if (op === undefined || op === 0x00) break;
@@ -345,18 +347,10 @@ function scanControllerMacroVars(
             const varOff = view.getUint16(pc + 1, true);
             const val = view.getInt16(pc + 3, true);
             varVals.set(varOff, val);
-            pendingFlag = null;
-        } else if ((op === 0x73 || op === 0x74) && ((script[pc + 3] ?? 0) & 0x80) !== 0) {
-            pendingFlag = view.getUint16(pc + 1, true);
-        } else if (op === 0x11 && pendingFlag !== null) {
-            varFlags.set(view.getUint16(pc + 1, true), pendingFlag);
-            pendingFlag = null;
-        } else {
-            pendingFlag = null;
         }
         pc += len;
     }
-    return { varVals, varFlags };
+    return varVals;
 }
 
 function forwardJumpTarget(
@@ -387,12 +381,10 @@ function scanEntityInit(
     vertices: readonly Vec3[],
     triangles: readonly WalkmeshTriangle[],
     varVals: ReadonlyMap<number, number>,
-    varFlags: ReadonlyMap<number, number>,
-): { position: Vec3 | null; initPackedFlag: number | null; hasFlagGate: boolean } {
+): { position: Vec3 | null; hasFlagGate: boolean } {
     let pc = startPc;
     let maxJumpPc = startPc;
     let position: Vec3 | null = null;
-    let initPackedFlag: number | null = null;
     let hasFlagGate = false;
     while (pc < endPc) {
         const op = script[pc];
@@ -432,24 +424,16 @@ function scanEntityInit(
         } else if (op === 0x02 && pc + 8 <= endPc) {
             const varRef = view.getUint16(pc + 1, true);
             if ((varRef & LITERAL_U16_BIT) === 0) hasFlagGate = true;
-            const mapped = varFlags.get(varRef);
-            if (mapped !== undefined && packedFlagToScriptVarBit(mapped) !== null) {
-                initPackedFlag = mapped;
-            }
         } else if (
             (op === 0x73 || op === 0x74) &&
             ((script[pc + 3] ?? 0) & 0x80) !== 0 &&
             pc + len <= endPc
         ) {
             hasFlagGate = true;
-            const packed = view.getUint16(pc + 1, true);
-            if (packedFlagToScriptVarBit(packed) !== null) {
-                initPackedFlag = packed;
-            }
         }
         pc += len;
     }
-    return { position, initPackedFlag, hasFlagGate };
+    return { position, hasFlagGate };
 }
 
 function scanHandlerDoorways(
@@ -506,12 +490,12 @@ function scanHandlerChest(
     startPc: number,
     endPc: number,
     varVals: ReadonlyMap<number, number>,
-): { hasAddItem: boolean; lootCode: number | null; setPackedFlag: number | null } {
+): { hasAddItem: boolean; lootCode: number | null; setsFlag: boolean } {
     let pc = startPc;
     let maxJumpPc = startPc;
     let hasAddItem = false;
     let lootCode: number | null = null;
-    let setPackedFlag: number | null = null;
+    let setsFlag = false;
     while (pc < endPc) {
         const op = script[pc];
         if (op === undefined) break;
@@ -536,13 +520,52 @@ function scanHandlerChest(
             }
         } else if (op === 0x71 && ((script[pc + 3] ?? 0) & 0x80) !== 0 && pc + 4 <= endPc) {
             const packed = view.getUint16(pc + 1, true);
-            if (packedFlagToScriptVarBit(packed) !== null) {
-                setPackedFlag = packed;
-            }
+            if (packedFlagToScriptVarBit(packed) !== null) setsFlag = true;
         }
         pc += len;
     }
-    return { hasAddItem, lootCode, setPackedFlag };
+    return { hasAddItem, lootCode, setsFlag };
+}
+
+/** The slot a field entity runs when the player presses Cross at it. */
+const TALK_SLOT = 2;
+
+/** The bit an op sets for good: `0x71` (packed in one word) or `0x15` (a variable and a bit). */
+function flagSetBy(op: Uint8Array): ScriptVarBit | null {
+    const word = (at: number): number => (op[at] ?? 0) | ((op[at + 1] ?? 0) << 8);
+    if (op[0] === 0x71 && ((op[3] ?? 0) & 0x80) !== 0) return packedFlagToScriptVarBit(word(1));
+    if (op[0] === 0x15 && ((op[5] ?? 0) & 0x40) !== 0 && word(3) < 16) {
+        return packedFlagToScriptVarBit((word(1) << 4) | word(3));
+    }
+    return null;
+}
+
+const isLidMove = (op: Uint8Array | undefined): boolean => op?.[0] === 0x3c && op[1] === 0x03 && op[2] === 0x80;
+const isLidWait = (op: Uint8Array | undefined): boolean => op?.[0] === 0xc4 && op[1] === 0xfb;
+
+/*
+ * A treasure chest gives one item (`0xBB`) and moves its lid (`0x3C 0x03`, waited on with `0xC4 0xFB`),
+ * which nobody else who gives something does. It sets its opened bit itself, or calls one of entity 0's
+ * slots that does. Several bits there mean the story moves too, and none that the game forgets, so
+ * neither says whether this chest is open.
+ */
+function readChestScript(
+    talk: readonly Uint8Array[],
+    entity0Slot: (slot: number) => readonly Uint8Array[],
+): Pick<RoomChest, 'isChest' | 'opened'> {
+    const isChest =
+        talk.filter(op => op[0] === 0xbb).length === 1 &&
+        talk.some((op, i) => isLidMove(op) && isLidWait(talk[i + 1]));
+    if (!isChest) return { isChest, opened: null };
+    const called = talk
+        .filter(op => (op[0] === 0x07 || op[0] === 0x08 || op[0] === 0x09) && op[1] === 0)
+        .flatMap(op => entity0Slot((op[2] ?? 0) & 0x1f));
+    const bits = new Map<string, ScriptVarBit>();
+    for (const bit of [...talk, ...called].map(flagSetBy)) {
+        if (bit) bits.set(`${bit.byteIndex}:${bit.mask}`, bit);
+    }
+    const [only] = bits.values();
+    return { isChest, opened: bits.size === 1 && only ? only : null };
 }
 
 function scanWorldMapNodeLabel(
@@ -638,11 +661,24 @@ function parseScriptEntities(
         return Math.min(script.length, codeBase + next);
     };
 
+    const slotOps = (entity: number, slot: number): Uint8Array[] => {
+        const rel = slotRels[entity]?.[slot] ?? 0;
+        if (rel <= 0 || codeBase + rel >= script.length) return [];
+        const ops: Uint8Array[] = [];
+        for (let pc = codeBase + rel; pc < endOfSlot(rel); ) {
+            const len = fieldOpLength(script, pc);
+            if (len === null) break;
+            ops.push(script.subarray(pc, pc + len));
+            pc += len;
+        }
+        return ops;
+    };
+
     const e0InitRel = slotRels[0]?.[0] ?? 0;
-    const { varVals, varFlags } =
+    const varVals =
         e0InitRel > 0
             ? scanControllerMacroVars(script, view, codeBase + e0InitRel, endOfSlot(e0InitRel))
-            : { varVals: new Map<number, number>(), varFlags: new Map<number, number>() };
+            : new Map<number, number>();
 
     const worldMap = isWorldMapRoom(currentRoomId);
     const rawDoors: RoomDoorway[] = [];
@@ -653,7 +689,7 @@ function parseScriptEntities(
         const slots = slotRels[e];
         if (!slots) continue;
         const initRel = slots[0] ?? 0;
-        const { position: entityPos, initPackedFlag, hasFlagGate } =
+        const { position: entityPos, hasFlagGate } =
             e > 0 && initRel > 0
                 ? scanEntityInit(
                       script,
@@ -664,9 +700,8 @@ function parseScriptEntities(
                       vertices,
                       triangles,
                       varVals,
-                      varFlags,
                   )
-                : { position: null, initPackedFlag: null, hasFlagGate: false };
+                : { position: null, hasFlagGate: false };
 
         const entityDoors: RoomDoorway[] = [];
         for (const s of [1, 2, 3]) {
@@ -715,7 +750,7 @@ function parseScriptEntities(
 
         let hasAddItem = false;
         let lootCode: number | null = null;
-        let packedFlag = initPackedFlag;
+        let setsFlag = false;
         for (const s of [2, 3]) {
             const rel = slots[s] ?? 0;
             if (rel <= 0) continue;
@@ -731,16 +766,14 @@ function parseScriptEntities(
                 hasAddItem = true;
                 if (found.lootCode !== null) lootCode = found.lootCode;
             }
-            if (found.setPackedFlag !== null) packedFlag = found.setPackedFlag;
+            if (found.setsFlag) setsFlag = true;
         }
-        if (hasAddItem && (packedFlag !== null || hasFlagGate)) {
-            const bitRef = packedFlag !== null ? packedFlagToScriptVarBit(packedFlag) : null;
+        if (hasAddItem && (setsFlag || hasFlagGate)) {
             chests.push({
                 entityIndex: e,
                 position: entityPos,
                 lootCode,
-                byteIndex: bitRef ? bitRef.byteIndex : null,
-                mask: bitRef ? bitRef.mask : null,
+                ...readChestScript(slotOps(e, TALK_SLOT), slot => slotOps(0, slot)),
             });
         }
     }

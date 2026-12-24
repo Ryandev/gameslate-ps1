@@ -3,6 +3,8 @@ import { seqlockSample, type GameMemory, type GamePlugin } from '@gameslate/sdk/
 import {
     ADDR,
     BATTLE_COMBATANT,
+    CC_CHEST_FLAGS,
+    CC_CHESTS_SET,
     FIELD_ENTITY,
     INVENTORY_LIMITS,
     OVERLAY,
@@ -97,6 +99,8 @@ export interface CcRaw {
     readonly elemStockQuantities: Readonly<Record<number, number>>;
     /** 1,024-byte (`0x400`) persistent Field VM `g_script_vars` bit/variable array. */
     readonly scriptVars: readonly number[];
+    /** `CC_CHEST_FLAGS` of the save's copy, which a battle and a room loading leave alone. */
+    readonly chestFlagBytes: readonly number[];
     /** Present only when `field.prg` is loaded and room files are ready (`FIELD_EXIT_CODE == 0`). */
     readonly field: {
         readonly controlledEntity: number;
@@ -494,7 +498,7 @@ export function ccState(
                 ? { shopOpen: mode.phase === 'paused' && raw.menuOverlayTag === 0x0c }
                 : {}),
         },
-        ...(tracked.has('chests') ? { flagSets: { scriptVars: [...raw.scriptVars] } } : {}),
+        ...(tracked.has('chests') ? { flagSets: { [CC_CHESTS_SET]: [...raw.chestFlagBytes] } } : {}),
         counters,
     };
 }
@@ -793,6 +797,11 @@ export function readCcRaw(memory: GameMemory): CcRaw | null {
         const scriptVarsBuf = memory.read(addr(scriptVarsAddr), SCRIPT_VARS_BYTES);
         if (!scriptVarsBuf) return null;
         const scriptVars = Array.from(scriptVarsBuf.data);
+        const chestFlags = memory.read(
+            addr(ADDR.SCENARIO + CC_CHEST_FLAGS.start),
+            CC_CHEST_FLAGS.end - CC_CHEST_FLAGS.start,
+        );
+        if (!chestFlags) return null;
 
         return {
             masterMode,
@@ -828,6 +837,7 @@ export function readCcRaw(memory: GameMemory): CcRaw | null {
             itemQuantities,
             elemStockQuantities,
             scriptVars,
+            chestFlagBytes: Array.from(chestFlags.data),
             field,
             battle,
         };

@@ -21,7 +21,7 @@ export const CC_EVIDENCE_GROUPS = [
     'story',
     /* The battle overlay's combatants (party HP in battle, enemies, encounter group): no battle in the runs */
     'battle',
-    /* The script variables a chest's opened bit sits in: no chest opened in the runs */
+    /* The script variables a chest's opened bit sits in: four chests opened on 2026-12-24 */
     'chests',
     /* The World Map's rooms: never reached */
     'worldMap',
@@ -33,7 +33,7 @@ export const CC_EVIDENCE_GROUPS = [
 
 export type CcEvidenceGroup = (typeof CC_EVIDENCE_GROUPS)[number];
 
-export const CC_TRACKED: ReadonlySet<CcEvidenceGroup> = new Set<CcEvidenceGroup>([]);
+export const CC_TRACKED: ReadonlySet<CcEvidenceGroup> = new Set<CcEvidenceGroup>(['chests']);
 
 /** Every group on: for decoder tests, and for the evidence runs that will lift them. */
 export const CC_ALL_GROUPS: ReadonlySet<CcEvidenceGroup> = new Set(CC_EVIDENCE_GROUPS);

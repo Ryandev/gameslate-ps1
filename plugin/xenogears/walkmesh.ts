@@ -336,10 +336,14 @@ const TALK_SLOT = 2;
 
 const u16At = (op: Uint8Array, at: number): number => (op[at] ?? 0) | ((op[at + 1] ?? 0) << 8);
 
-/** The bit an op sets for good: `0x3A` (a variable and a bit) or `0xFE 0x0A` (both packed in one). */
+/** The bit an op sets for good: `0x3A` (a variable and a bit), `0xFE 0x0A` (both packed in one) or `0x3F` (a variable and a mask). */
 function flagSetBy(op: Uint8Array): XgFlagBit | null {
     if (op[0] === 0x3a && op.length === 6 && ((op[5] ?? 0) & 0x40) !== 0) {
         return flagFromVarBit(u16At(op, 1), u16At(op, 3));
+    }
+    if (op[0] === 0x3f && op.length === 6 && ((op[5] ?? 0) & 0x40) !== 0) {
+        const bit = Math.log2(u16At(op, 3));
+        return Number.isInteger(bit) ? flagFromVarBit(u16At(op, 1), bit) : null;
     }
     return op[0] === 0xfe && op[1] === 0x0a && op.length === 4 ? flagFromBitFieldArg(u16At(op, 2)) : null;
 }

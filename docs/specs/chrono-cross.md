@@ -31,3 +31,7 @@ from the 2022 Radical Dreamers Edition's added options.
   only on a New Game+ save.
 - **CC-06** The rest of the pack (mission titles, the places, items, chips and the pack's other
   Ref text) tells none of the turns CC-02 keeps back.
+- **CC-07** A chest's pin ticks as the game opens the chest, and stays ticked: by the one bit in the save that chest's own
+  script sets, read off the player's disc. (2026-12-24, the lead's brief)
+- **CC-08** A pin says "Chest" only where the disc has a treasure chest. Whoever or whatever else gives something is named by
+  what it gives. Neither it nor a chest the game keeps no single bit for ever ticks. (2026-12-24)
