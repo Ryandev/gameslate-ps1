@@ -38,3 +38,7 @@ Legend of Mana's and the Chronos': Ref read like the manuals that used to come w
   has been entered. The list shows only what's left.
 - **VS-10** A build of the maps starts with the area Ashley is in. Then come the other areas, and last the
   pictures and the lists (`map-first.test.ts`). _(the maintainer, 2026-12-24; the core's MAP-51)_
+- **VS-11** Each of Characters' twelve people has a picture, drawn from the player's disc and never committed. The game
+  paints no faces, so it's the model the game shows, head to waist, as it stands at rest: Tieger and Neesa side by side, the
+  Duke in his chair, Grissom unhurt (not as he bleeds in his fight). It's the entry's own `icon`, so it waits where the
+  entry waits. (2026-12-24, the maintainer: no pictures of the characters, enemies or bosses in Ref)

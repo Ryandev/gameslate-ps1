@@ -1,5 +1,5 @@
 import type { AssetOutput } from '@gameslate/sdk';
-import { placePoint, renderFaces, turnXyz, type ModelFace } from '../model-render.js';
+import { renderFigures } from '../model-render.js';
 import { psxIconOutput } from '../psx-tim.js';
 import type { CcDiscFs } from './disc-fs.js';
 import type { CcBossId } from './manual-text.js';
@@ -63,7 +63,6 @@ export const ccBossIcon = (id: CcBossId): string => portraits[id] ?? `boss_${id}
 export const ONLY_ON_DISC_2: ReadonlySet<string> = new Set<CcDrawnBossId>(['fate', 'dragon-god']);
 
 const PICTURE_SIZE = 128;
-const MARGIN = 2;
 
 /**
  * The pictures the given discs can make: without Disc 2, not the two only it holds. Any other
@@ -80,29 +79,10 @@ export function ccBossOutputs(discs: readonly CcDiscFs[]): AssetOutput[] {
             }
             return null;
         });
-        if (models.every(m => m !== null)) out.push(bossOutput(ccBossIcon(id), picture, models));
-        else if (!ONLY_ON_DISC_2.has(id) || discs.some(d => d.discNumber === 2)) throw new Error(`${id}'s model is missing from disc`);
+        if (models.every(m => m !== null)) {
+            const { width, height, pixels } = renderFigures(models, { size: PICTURE_SIZE, ...picture });
+            out.push(psxIconOutput(ccBossIcon(id), pixels, width, height, 1));
+        } else if (!ONLY_ON_DISC_2.has(id) || discs.some(d => d.discNumber === 2)) throw new Error(`${id}'s model is missing from disc`);
     }
     return out;
-}
-
-function bossOutput(iconId: string, { columns, turned }: BossPicture, models: readonly ModelFace[][]): AssetOutput {
-    const rows = Math.ceil(models.length / columns);
-    /* people stand taller than wide, monsters fill a square */
-    const cell = { width: Math.floor((PICTURE_SIZE * (rows > 1 ? 1.5 : 1)) / columns), height: Math.floor(PICTURE_SIZE / rows), margin: MARGIN };
-    const [width, height] = [cell.width * columns, cell.height * rows];
-    const pixels = new Uint8Array(width * height * 4);
-    const view = { turn: turnXyz([0, turned, 0]), at: [0, 0, 0] } as const;
-    models.forEach((faces, i) => {
-        const drawn = renderFaces(
-            faces.map(({ corners: [a, b, c], texel }): ModelFace => ({
-                texel,
-                corners: [{ ...a, point: placePoint(view, a.point) }, { ...b, point: placePoint(view, b.point) }, { ...c, point: placePoint(view, c.point) }],
-            })),
-            cell,
-        );
-        const [left, top] = [(i % columns) * cell.width, Math.floor(i / columns) * cell.height];
-        for (let y = 0; y < cell.height; y++) pixels.set(drawn.subarray(y * cell.width * 4, (y + 1) * cell.width * 4), ((top + y) * width + left) * 4);
-    });
-    return psxIconOutput(iconId, pixels, width, height, 1);
 }

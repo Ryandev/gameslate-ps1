@@ -19,6 +19,7 @@ import {
     type VsRoomFloorplan,
 } from './mpd.js';
 import { VS_AREAS } from './places.js';
+import { VS_PORTRAITS_ID, vsPortraitOutputs } from './portraits.js';
 
 const VS_SERIAL_RE = /^S[LC][UP][SM]-(?:01040|02377)\./i;
 const ICONS_ASSET_ID = 'icons';
@@ -109,6 +110,7 @@ export function vsExtractor(): AssetExtractor {
                     assets: [
                         ...VS_AREAS.map(a => ({ id: a.id, label: `${a.name} map`, locations: [a.id] })),
                         { id: ICONS_ASSET_ID, label: 'HUD, key, and sigil icons' },
+                        { id: VS_PORTRAITS_ID, label: 'Pictures of the characters' },
                         { id: CHECKLISTS_ASSET_ID, label: 'Spells, Break Arts, abilities and rooms still to find' },
                     ],
                     notes: [],
@@ -132,6 +134,9 @@ export function vsExtractor(): AssetExtractor {
             if (!parsed) throw new Error('no Vagrant Story US disc image in the chosen files');
             if (id === ICONS_ASSET_ID) {
                 return extractVsIcons(parsed.disc);
+            }
+            if (id === VS_PORTRAITS_ID) {
+                return vsPortraitOutputs(parsed.disc);
             }
             if (id === CHECKLISTS_ASSET_ID) {
                 const lists = vsChecklistsFile({

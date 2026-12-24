@@ -53,4 +53,15 @@ describe('CC-12: the model renderer', () => {
         expect([Math.floor((drawn[0] ?? 0) / 20), Math.floor((drawn.at(-1) ?? 0) / 20)]).toEqual([1, 8]);
         expect(() => renderFaces([], { width: 4, height: 4, margin: 0 })).toThrow('nothing to draw');
     });
+
+    it('VS-11: shows only the top of a figure, framed by that part and running off the foot', () => {
+        /* a head 10 wide and high over feet 40 wide */
+        const at = (faces: ModelFace[], dx: number, dy: number): ModelFace[] =>
+            faces.map(f => ({ ...f, corners: [f.corners[0], f.corners[1], f.corners[2]].map(c => ({ ...c, point: [c.point[0] + dx, c.point[1] + dy, 0] as const })) as unknown as ModelFace['corners'] }));
+        const figure = [...at(square(0, RED), 15, 0), ...at(square(0, BLUE, 40), 0, 10.5)];
+        const px = renderFaces(figure, { width: 20, height: 20, margin: 0, shown: 0.2 });
+        expect(pixel(px, 20, 10, 1)).toEqual([255, 0, 0, 255]);
+        expect(pixel(px, 20, 2, 10)).toEqual([255, 0, 0, 255]);
+        expect(pixel(renderFaces(figure, { width: 20, height: 20, margin: 0 }), 20, 2, 10)).toEqual([0, 0, 255, 255]);
+    });
 });

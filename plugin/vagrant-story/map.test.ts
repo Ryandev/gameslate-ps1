@@ -15,6 +15,7 @@ import {
     vsPxAt,
     vsRoomToDrawing,
 } from './map.js';
+import { VS_PEOPLE } from './manual-text.js';
 import type { VsRoomFloorplan } from './mpd.js';
 import { VS_AREAS } from './places.js';
 
@@ -146,7 +147,7 @@ describe('Vagrant Story North-up walkmesh floorplan & heading math', () => {
             const extractor = vsExtractor();
             const listed = extractor.listAssets(inputs, 'folder');
             expect(listed.notes).toEqual([]);
-            expect(listed.assets).toHaveLength(2 + VS_AREAS.length);
+            expect(listed.assets).toHaveLength(3 + VS_AREAS.length);
 
             let iconCount = 0;
             let wineCellarLayerNames: string[] = [];
@@ -161,8 +162,9 @@ describe('Vagrant Story North-up walkmesh floorplan & heading math', () => {
                     if (out.kind === 'floorplan') expect(out.drawing.heights, out.id).toBeDefined();
                     if (out.kind === 'image') {
                         iconCount += 1;
-                        expect(out.width).toBe(64);
-                        expect(out.height).toBe(64);
+                        /* VS-11: a person stands 128 high, an icon is 64 square */
+                        const side = out.id.startsWith('vs_person_') ? 128 : 64;
+                        expect([out.width, out.height], out.id).toEqual([side, side]);
                     }
                     if (out.kind === 'location' && out.id === 'wine-cellar') {
                         wineCellarLayerNames = (out.location.map?.layers ?? []).map(l => l.name);
@@ -172,7 +174,7 @@ describe('Vagrant Story North-up walkmesh floorplan & heading math', () => {
                     }
                 }
             }
-            expect(iconCount).toBe(8);
+            expect(iconCount).toBe(8 + VS_PEOPLE.length);
             expect(
                 wineCellarLayerNames.some(
                     name => name.startsWith('Wine Cellar — ') && !name.includes('Room '),

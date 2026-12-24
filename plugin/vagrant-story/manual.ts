@@ -1,6 +1,7 @@
 import type { Condition, ReferenceEntry, ReferenceSection } from '@gameslate/sdk';
 import { VS_BOSS_MISSIONS } from './items.js';
 import { VS_BACKSTORY, VS_HOW_TO_PLAY, VS_PEOPLE, VS_STORY, type VsPersonId, type VsStoryStage } from './manual-text.js';
+import { vsPortraitIcon } from './portraits.js';
 
 /*
  * The Ref page read like the game's manual (the maintainer's Ref trial, 2026-12-21), after the
@@ -79,6 +80,7 @@ export function manualSections(): ReferenceSection[] {
         const gate = VS_PERSON_GATE[p.id];
         return {
             id: `person_${p.id}`,
+            icon: vsPortraitIcon(p.id),
             title: p.title,
             summary: p.summary,
             ...(p.notes ? { notes: [...p.notes] } : {}),

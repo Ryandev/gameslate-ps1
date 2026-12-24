@@ -73,33 +73,44 @@ interface Bounds {
 const SAMPLES = 3;
 const NOTHING = -Infinity;
 
+interface Frame {
+    readonly width: number;
+    readonly height: number;
+    readonly margin: number;
+    /** How much of the model's height is in the picture, from the top: all of it unless given. */
+    readonly shown?: number | undefined;
+}
+
 /**
  * The faces seen along +Z with Y down, filling a `width` x `height` picture but for `margin`
  * pixels. Only faces wound clockwise on the picture are drawn.
  */
-export function renderFaces(faces: readonly ModelFace[], { width, height, margin }: { width: number; height: number; margin: number }): Uint8Array {
+export function renderFaces(faces: readonly ModelFace[], { width, height, margin, shown }: Frame): Uint8Array {
     const w = width * SAMPLES;
     const h = height * SAMPLES;
     const colours = new Uint32Array(w * h);
     const depths = new Float64Array(w * h).fill(NOTHING);
-    const fit = fitBounds(faces, { width: w, height: h, margin: margin * SAMPLES });
+    const fit = fitBounds(faces, { width: w, height: h, margin: margin * SAMPLES, shown });
     for (const face of faces) drawFace(face, { colours, depths, w, h, fit });
     return shrink(colours, width, height);
 }
 
-function fitBounds(faces: readonly ModelFace[], { width, height, margin }: { width: number; height: number; margin: number }): Bounds {
-    let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity];
-    for (const face of faces) {
-        for (const { point } of face.corners) {
-            x0 = Math.min(x0, point[0]);
-            x1 = Math.max(x1, point[0]);
-            y0 = Math.min(y0, point[1]);
-            y1 = Math.max(y1, point[1]);
-        }
+function fitBounds(faces: readonly ModelFace[], { width, height, margin, shown = 1 }: Frame): Bounds {
+    let [y0, y1] = [Infinity, -Infinity];
+    for (const { corners } of faces) {
+        for (const { point } of corners) [y0, y1] = [Math.min(y0, point[1]), Math.max(y1, point[1])];
+    }
+    y1 = y0 + (y1 - y0) * shown;
+    let [x0, x1] = [Infinity, -Infinity];
+    for (const { corners } of faces) {
+        for (const { point } of corners) if (point[1] <= y1) [x0, x1] = [Math.min(x0, point[0]), Math.max(x1, point[0])];
     }
     if (!(x1 > x0 && y1 > y0)) throw new Error('the model has nothing to draw');
-    const scale = Math.min((width - margin * 2) / (x1 - x0), (height - margin * 2) / (y1 - y0));
-    return { scale, left: (x0 + x1) / 2 - width / 2 / scale, top: (y0 + y1) / 2 - height / 2 / scale };
+    /* a figure cut off at the waist goes on to the picture's foot */
+    const foot = shown < 1 ? 0 : margin;
+    const scale = Math.min((width - margin * 2) / (x1 - x0), (height - margin - foot) / (y1 - y0));
+    const top = shown < 1 ? y0 - margin / scale : (y0 + y1) / 2 - height / 2 / scale;
+    return { scale, left: (x0 + x1) / 2 - width / 2 / scale, top };
 }
 
 interface Canvas {
@@ -157,4 +168,34 @@ function shrink(colours: Uint32Array, width: number, height: number): Uint8Array
         }
     }
     return out;
+}
+
+export interface Picture {
+    readonly width: number;
+    readonly height: number;
+    readonly pixels: Uint8Array;
+}
+
+const FIGURE_MARGIN = 2;
+
+/** Models side by side, left to right, then the next row, each filling its own cell. */
+export function renderFigures(models: readonly (readonly ModelFace[])[], { size, columns, turned, shown }: { size: number; columns: number; turned: number; shown?: number }): Picture {
+    const rows = Math.ceil(models.length / columns);
+    /* people stand taller than wide, monsters fill a square */
+    const cell = { width: Math.floor((size * (rows > 1 ? 1.5 : 1)) / columns), height: Math.floor(size / rows), margin: FIGURE_MARGIN, shown };
+    const [width, height] = [cell.width * columns, cell.height * rows];
+    const pixels = new Uint8Array(width * height * 4);
+    const view = { turn: turnXyz([0, turned, 0]), at: [0, 0, 0] } as const;
+    models.forEach((faces, i) => {
+        const drawn = renderFaces(
+            faces.map(({ corners: [a, b, c], texel }): ModelFace => ({
+                texel,
+                corners: [{ ...a, point: placePoint(view, a.point) }, { ...b, point: placePoint(view, b.point) }, { ...c, point: placePoint(view, c.point) }],
+            })),
+            cell,
+        );
+        const [left, top] = [(i % columns) * cell.width, Math.floor(i / columns) * cell.height];
+        for (let y = 0; y < cell.height; y++) pixels.set(drawn.subarray(y * cell.width * 4, (y + 1) * cell.width * 4), ((top + y) * width + left) * 4);
+    });
+    return { width, height, pixels };
 }
