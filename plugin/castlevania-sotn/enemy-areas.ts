@@ -398,7 +398,7 @@ const AREA_FILTER = 'area';
 
 /**
  * The filters on Ref's Enemies, for the catalogue's `actorNotes.reference.filters` (sdk 0.33.0): the
- * bosses, and each area, offered once it's been reached. The list opens on the area the player is in.
+ * bosses, and each area, offered once the player may be told of it (`placeReachedWhen`: the second castle's all at once). The list opens on the area the player is in.
  */
 export const SOTN_ENEMY_FILTERS: readonly Filter[] = [
     { id: KIND_FILTER, label: 'Kind', choices: [{ id: BOSS_CHOICE, label: 'Bosses' }] },

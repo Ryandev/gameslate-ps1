@@ -23,12 +23,12 @@ export const SOTN_TACTICS: readonly SotnTactic[] = [
     {
         enemyId: 243,
         name: 'Slogra',
-        tip: 'Hit him on the ground and Gaibon carries him up, then drops him on you spear first. Step aside, strike as he lands, and repeat. Hurt enough, he loses the spear and lunges with his beak instead. Finish him before Gaibon.',
+        tip: 'Deal with him before Gaibon. Whenever Gaibon lifts him, move out from under them, because he comes down with the spear leading, and punish the landing. Late in the fight he loses the spear and stretches out his beak at you instead; dodge it the same way.',
     },
     {
         enemyId: 254,
         name: 'Gaibon',
-        tip: 'He flies out of reach, spitting fireballs your shield can stop. When he lands to breathe fire, get in close, crouch under it and cut at his belly. Once he turns red his shots come faster and bigger, so back off until he lands again.',
+        tip: 'Wait for him to land; that’s your chance. Crouch right up against him, where his flames go over your head, and strike upwards. Until then he shoots fireballs from the air, and a shield stops them. When his skin goes red he shoots faster, so be patient and only go in on a landing.',
     },
     {
         enemyId: 253,
@@ -58,12 +58,12 @@ export const SOTN_TACTICS: readonly SotnTactic[] = [
     {
         enemyId: 280,
         name: 'Karasuman',
-        tip: 'Every hit knocks him back. Follow, pin him against a wall and keep jumping and striking; he hardly gets to attack. If he does break away and rises to let his crows go, stand right beneath him.',
+        tip: 'Rush him from the start and drive him into a wall: each hit pushes him away and leaves him little time to act. Jumping attacks reach him best. If his crows get loose, the safe place is directly below him.',
     },
     {
         enemyId: 50,
         name: 'Olrox',
-        tip: 'Cut down the bats and skulls he sends, leave any spot on the floor that glows red, and crouch when he crosses his arms to slash. As a green beast, jump at his head or crouch and cut at his feet. Shield or Mist against his fireballs, and Mist through him if he corners you.',
+        tip: 'Mist is your best friend here: it takes you past him when you’re cornered and through his fireballs, which a shield also stops. Crouch when his arms cross, since a slash follows, and keep off any glowing red floor. Your sword clears his bats and skulls. Once he’s a green beast, aim for the head from a jump, or stay crouched and go for the feet.',
     },
     {
         enemyId: 342,
@@ -73,7 +73,7 @@ export const SOTN_TACTICS: readonly SotnTactic[] = [
     {
         enemyId: 294,
         name: 'Scylla wyrm',
-        tip: 'It strikes from the upper right. Stand in the left corner, where it can’t quite reach, and hit its head each time it comes close or draws back.',
+        tip: 'Go to the left corner and stay there: its bite falls just short. Only its head can be reached, so save your swings for when it leans in or pulls away.',
     },
     {
         enemyId: 287,
@@ -93,12 +93,12 @@ export const SOTN_TACTICS: readonly SotnTactic[] = [
     {
         enemyId: 307,
         name: 'Richter Belmont',
-        tip: 'Let him come at you and jump clear over his head; don’t get backed into a corner. Beating him isn’t all there is to this fight: read the walkthrough’s throne room step first, and wear what it says.',
+        tip: 'Let him come at you and jump clear over his head; don’t get backed into a corner. Read the walkthrough’s step for this fight before you go in.',
     },
     {
         enemyId: 273,
         name: 'Darkwing Bat',
-        tip: 'He’s small and never still, so let him come to you and strike as he glides past. When he beats his wings the wind pushes you back; wait for it to drop. When he wraps himself up and spins at you, duck.',
+        tip: 'He’s small and never still, so let him come to you and strike as he glides past. When he beats his wings the wind pushes you back; wait for it to drop. When he flies low and drills across the room, get out of his path.',
     },
     {
         enemyId: 366,
@@ -108,7 +108,7 @@ export const SOTN_TACTICS: readonly SotnTactic[] = [
     {
         enemyId: 267,
         name: 'Akmodan II',
-        tip: 'He’s slow. Stand just inside your sword’s reach and keep swinging, and duck when his bandaged arms shoot out. Hit him and a yellow cloud of poison may puff out: get clear or jump it, then close in again.',
+        tip: 'Stay a sword’s length away and let him come: he’s slow, but any closer and he grabs you and throws you. Watch his arms: when the bandages fly out, crouch. Hitting him as he walks lets out a yellow cloud of poison, so step back or leap over it before you go on.',
     },
     {
         enemyId: 370,
@@ -118,7 +118,7 @@ export const SOTN_TACTICS: readonly SotnTactic[] = [
     {
         enemyId: 334,
         name: 'Fake Grant',
-        tip: 'He clings to the ceiling and throws knives straight down, so never stand under him. Jump up and hit him from the side, and he drops to the floor, where he’s easy to finish.',
+        tip: 'Fight him from beside, never from below, because his knives fall straight down from the ceiling. One good jumping hit knocks him to the floor, and there he can do little.',
     },
     {
         enemyId: 337,
@@ -128,7 +128,7 @@ export const SOTN_TACTICS: readonly SotnTactic[] = [
     {
         enemyId: 328,
         name: 'Fake Trevor',
-        tip: 'His whip reaches further than your sword and he throws crosses and knives. Stay well away, or go in close and duck. Jump over him and strike as you come down.',
+        tip: 'His whip outreaches your sword, and he has crosses and knives to throw as well. Be well across the room, or right beside him and crouching. A leap over his head with a downward strike is a safe way to land a hit.',
     },
     {
         enemyId: 324,
@@ -138,7 +138,7 @@ export const SOTN_TACTICS: readonly SotnTactic[] = [
     {
         enemyId: 356,
         name: 'Death',
-        tip: 'He sends a swarm of sickles; cut them out of the air. His dark spheres can’t be cut, but they’re slow and fade, so stay clear of those. In his second shape he throws a sickle that flies back to him: keep low and close beneath him, and strike whenever he isn’t swinging.',
+        tip: 'Your sword breaks the small sickles but not the dark spheres. Let those drift and die out. When he changes shape, his big sickle returns to him after each throw, so get low, right under him, and hit him between swings.',
     },
     {
         enemyId: 372,
@@ -153,7 +153,7 @@ export const SOTN_TACTICS: readonly SotnTactic[] = [
     {
         enemyId: 351,
         name: 'Shaft',
-        tip: 'He floats about inside a shield of his own, throwing out spheres that spit fire, bounce off the walls or join up with lightning. Turn to Mist until they’re gone, then go straight at him: he’s open once an attack is over. Don’t let him keep you at a distance.',
+        tip: 'Attack straight after he does: that’s when nothing guards him. Until then, Mist carries you safely through his spheres, whether they breathe fire, bounce around or link up with lightning. Stay near him, since from across the room you’ll only meet more of them.',
     },
     {
         enemyId: 379,
@@ -228,7 +228,7 @@ export const SOTN_TACTICS: readonly SotnTactic[] = [
     {
         enemyId: 14,
         name: 'Flying Zombie',
-        tip: 'It comes apart when you hit it: the top half flies at you while the legs walk on. Deal with the flying half first.',
+        tip: 'Aim high: hit the top half and only the slow legs are left. Hit the legs first and the top half breaks off and flies at you.',
     },
     {
         enemyId: 77,

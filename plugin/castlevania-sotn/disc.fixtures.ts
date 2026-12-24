@@ -1,13 +1,14 @@
 import fs from 'node:fs';
+import path from 'node:path';
 import { openPsxDisc, type PsxDisc } from '../psx-iso.js';
 
 /** The player's own US disc (`SOTN_ROM`), for tests that hold the pack to it; unset, they're skipped. */
 export const SOTN_ROM_PATH = process.env.SOTN_ROM;
 
-export function openSotnDisc(path: string): PsxDisc {
-    const fd = fs.openSync(path, 'r');
+export function openSotnDisc(file: string): PsxDisc {
+    const fd = fs.openSync(file, 'r');
     const disc = openPsxDisc({
-        name: 'Castlevania - Symphony of the Night (USA) (Track 1).bin',
+        name: path.basename(file),
         size: fs.fstatSync(fd).size,
         read(offset: number, length: number): Uint8Array {
             const buf = Buffer.alloc(length);

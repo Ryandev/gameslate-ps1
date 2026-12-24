@@ -121,7 +121,7 @@ export const SOTN_RELICS: readonly SotnRelicSpec[] = [
         group: 'movement',
         locationId: 'alchemy-laboratory',
         summary: 'Allows Wolf form to swim cleanly across water and execute the Wolf Charge spell.',
-        where: 'Alchemy Laboratory: from the lower save room go left into the hall and fly up its left side through the opening; smash the glowing orb on the apparatus.',
+        where: 'Alchemy Laboratory: from the lower save room go left into the hall and fly up its left side through the opening; break the lit globe on the workbench at the far right.',
     },
     {
         relicIndex: 7,

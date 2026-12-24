@@ -258,12 +258,12 @@ const CLAIMS: readonly Claim[] = [
     },
     {
         of: 'eye_of_vlad',
-        says: 'fly up the first opening in the ceiling, then right through the red door',
+        says: 'down to the lower floor. Keep right until its ceiling opens, fly up, then go left and up to the red door on the right',
         stage: 'RNO0',
         holds: s => {
             const door = s.one(RED_DOOR, 0x101);
             const [hall, opening, above] = [s.room(7), s.room(23), s.room(door.room)];
-            return opening.bottom + 1 === hall.top && opening.left > hall.left && above.right + 1 === opening.left && door.x > (above.left + 0.5) * SOTN_CELL_PX;
+            return hall.top === s.room(8).bottom + 1 && hall.left > s.room(8).right && opening.bottom + 1 === hall.top && opening.left > hall.left && above.right + 1 === opening.left && door.x > (above.left + 0.5) * SOTN_CELL_PX;
         },
     },
     {
@@ -279,20 +279,20 @@ const CLAIMS: readonly Claim[] = [
     },
     {
         of: 'beelzebub',
-        says: 'the left-hand door is for saving, and the one at the top right opens on the arena',
+        says: 'the middle door on the left is for saving, and the one at the top right opens on the arena',
         stage: 'RNZ0',
         holds: s => {
             /* the arena has the room of the globe (`EntityRingOfArcana`'s table) at its lower left */
             const [shaft, save, arena, globe] = [s.room(19), s.room(24), s.room(16), s.room(0)];
             return (
-                save.right + 1 === shaft.left && arena.left === shaft.right + 1 && arena.top === shaft.top &&
+                save.right + 1 === shaft.left && save.top > shaft.top && save.bottom < shaft.bottom && arena.left === shaft.right + 1 && arena.top === shaft.top &&
                 globe.right + 1 === arena.left && globe.bottom === arena.bottom
             );
         },
     },
     {
         of: 'trevor_grant_sypha',
-        says: 'To save, go up the first shaft and right. The arena is straight left along the bottom hall',
+        says: 'To save, go up the first shaft and right. The arena is straight left along the hall you came in by',
         stage: 'RARE',
         holds: s => {
             const door = s.one(RED_DOOR, 0x101);

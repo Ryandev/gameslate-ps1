@@ -369,7 +369,7 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
 - **SOTN-73** For a filter on Ref's Enemies (the core's gameslate#458), the pack can say which areas
   each entry of the Enemy List is met in, read from what the player's disc places in each stage and
   each boss's room, and what those make in turn; never by hand, and never committed. An entry met
-  nowhere stops it, since that's a read gone wrong. An area is offered once it has been reached
+  nowhere stops it, since that's a read gone wrong. An area is offered once its place may be named (SOTN-03)
   (`enemy-areas.test.ts`). Nothing shows it until the pack takes the sdk that has the filters. _(the maintainer, 2026-12-24: "how about a filter under enemies
   instead, incase we want different filters later like by area etc")_
 - **SOTN-74** For the same filter, the pack knows which entries are bosses: the ones the game keeps a
