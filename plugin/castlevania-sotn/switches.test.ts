@@ -223,8 +223,22 @@ describe('SOTN-59: every zone of the castle', () => {
             const { inverted } = getSotnZone(spec.zoneId);
             for (const { id, revealWhen } of pinsOf(spec)) {
                 expect(holds(revealWhen, state([], everyCell, inverted)), id).toBe(false);
-                expect(holds(revealWhen, state([byteOf(spec.reveal.found)])), id).toBe(true);
+                const { found: flag, andSeen = false } = spec.reveal;
+                expect(holds(revealWhen, state([byteOf(flag)])), id).toBe(!andSeen);
+                expect(holds(revealWhen, state([byteOf(flag)], everyCell, inverted)), id).toBe(true);
             }
+        }
+    });
+
+    it("SOTN-57: turning the Long Library's bookcase doesn't give away the Forbidden Library's", () => {
+        for (const spec of SOTN_SWITCHES) {
+            if (spec.reveal === 'seen' || !('found' in spec.reveal)) continue;
+            const { flag, bit } = spec.reveal.found;
+            const elsewhere = SOTN_SWITCHES.some(
+                s => s.zoneId !== spec.zoneId && s.doneBy?.flag === flag && s.doneBy.bit === bit,
+            );
+            const { inverted } = getSotnZone(spec.zoneId);
+            expect(spec.reveal.andSeen === true, spec.id).toBe(elsewhere && inverted);
         }
     });
 

@@ -127,7 +127,7 @@ const RLIB_SWITCHES = zoneSwitches('forbidden-library', 'RLIB', [
         code: 'EntityThickBookcase',
         params: 0,
         doneBy: { flag: 'LIB_BOOKSHELF_SECRET' },
-        reveal: { found: { flag: 'LIB_BOOKSHELF_SECRET' } },
+        reveal: { found: { flag: 'LIB_BOOKSHELF_SECRET' }, andSeen: true },
     },
 ]);
 

@@ -76,10 +76,11 @@ export interface SotnSwitchBit {
 
 /**
  * When the pin is named: 'seen' once the game's map shows its cell, or a cell of what `seenWith`
- * names. A hidden thing only once it was found: a flag says so, or, for one no flag records, the
+ * names. A hidden thing only once it was found: a flag says so (with `andSeen`, its cell on the
+ * game's map too, where the first castle's twin sets the same flag), or, for one no flag records, the
  * game's map shows the cell on its other side.
  */
-export type SotnSwitchReveal = 'seen' | { readonly found: SotnSwitchBit } | { readonly beyond: 'left' | 'right' };
+export type SotnSwitchReveal = 'seen' | { readonly found: SotnSwitchBit; readonly andSeen?: true } | { readonly beyond: 'left' | 'right' };
 
 /** What it is, which picks the Map Options switch its pin is under. */
 export type SotnSwitchKind = 'switch' | 'elevator' | 'gate' | 'hiddenWay';

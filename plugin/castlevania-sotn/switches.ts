@@ -88,7 +88,10 @@ function revealOf(spec: SotnSwitchSpec, at: SotnSwitchPlacement, all: readonly S
         cellOnGameMap({ tileX: cellOf(p.castleX) + across, tileY: cellOf(p.castleY), inverted });
     if (spec.reveal === 'seen')
         return { any: [at, ...all.filter(p => spec.seenWith?.includes(p.switchId))].map(p => cellSeen(p)) };
-    if ('found' in spec.reveal) return switchFlagSet(spec.reveal.found);
+    if ('found' in spec.reveal) {
+        const found = switchFlagSet(spec.reveal.found);
+        return spec.reveal.andSeen ? { all: [found, cellSeen(at)] } : found;
+    }
     return cellSeen(at, spec.reveal.beyond === 'left' ? -1 : 1);
 }
 
