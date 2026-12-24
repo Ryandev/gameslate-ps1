@@ -291,8 +291,7 @@ function fftCampaign(
             if (unlocked) unlockedJobsCount++;
         }
         counters['unlockedJobs'] = unlockedJobsCount;
-        counters['ramzaLevel'] = raw.ramzaLevel;
-        counters['ramzaExp'] = raw.ramzaExp;
+        setLevelCounters(counters, raw.ramzaLevel, raw.ramzaExp);
         counters['ramzaBrave'] = raw.ramzaBrave;
         counters['ramzaFaith'] = raw.ramzaFaith;
     }
@@ -307,6 +306,29 @@ function fftWorldMapPosition(raw: FftRaw): GameState['position'] {
     if (!raw.worldMarker) return null;
     const [x, y, z] = fftWorldCoordsToVec3(raw.worldMarker.x, raw.worldMarker.y);
     return { x, y, z, headingDeg: fftMarkerAngleToHeadingDeg(raw.worldMarker.angle) };
+}
+
+/* A level takes 100 EXP, whatever the level, and what's over is lost; the last one leads nowhere
+ * (`battle_unit_try_level_up`) */
+const FFT_LEVEL_EXP = 100;
+const FFT_LEVEL_MAX = 99;
+
+/**
+ * Ramza's level and EXP, with what he still needs for the next one (FFT-17). In a battle his unit's
+ * are set over his party record's, which may be a fight behind.
+ */
+function setLevelCounters(counters: Record<string, number>, level: number, exp: number): void {
+    counters['ramzaLevel'] = level;
+    counters['ramzaExp'] = exp;
+    delete counters['expToNext'];
+    delete counters['expStep'];
+    if (level >= FFT_LEVEL_MAX) {
+        counters['expToNext'] = 0;
+    } else if (exp < FFT_LEVEL_EXP) {
+        counters['expToNext'] = FFT_LEVEL_EXP - exp;
+        counters['expStep'] = FFT_LEVEL_EXP;
+    }
+    /* else 100 or more is held (a hacked save): the level comes with his next act, none left to say */
 }
 
 export function fftState(
@@ -546,8 +568,7 @@ export function fftState(
         counters['speed'] = leader.speed;
         counters['ramzaBrave'] = leader.brave;
         counters['ramzaFaith'] = leader.faith;
-        counters['ramzaLevel'] = leader.level;
-        counters['ramzaExp'] = leader.exp;
+        setLevelCounters(counters, leader.level, leader.exp);
     }
 
     counters['alliesDeployed'] = alliesDeployed;

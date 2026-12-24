@@ -114,6 +114,8 @@ describe('Final Fantasy Tactics live PS1 RAM decoder', () => {
             ct: 80,
             ramzaLevel: 28,
             ramzaExp: 64,
+            expToNext: 36,
+            expStep: 100,
             ramzaBrave: 82,
             ramzaFaith: 70,
             pa: 11,
@@ -168,6 +170,7 @@ describe('Final Fantasy Tactics live PS1 RAM decoder', () => {
         expect(noLeader?.counters).toMatchObject({
             ramzaLevel: 27,
             ramzaExp: 12,
+            expToNext: 88,
             ramzaBrave: 60,
             ramzaFaith: 55,
         });
@@ -286,7 +289,7 @@ describe('Final Fantasy Tactics live PS1 RAM decoder', () => {
             campaign: ['casualties', 'chapter', 'gil', 'injured', 'playtimeMs', 'storyProgress'],
             treasures: ['rareTreasures', 'scripturesAndNovels', 'unexploredLands', 'zodiacStones'],
             arms: [],
-            roster: ['guestsInCompany', 'highestLevel', 'partySize', 'ramzaBrave', 'ramzaExp', 'ramzaFaith', 'ramzaLevel', 'unlockedJobs'],
+            roster: ['expStep', 'expToNext', 'guestsInCompany', 'highestLevel', 'partySize', 'ramzaBrave', 'ramzaExp', 'ramzaFaith', 'ramzaLevel', 'unlockedJobs'],
             hiddenItems: [],
             worldMap: [],
             deployment: [],
@@ -347,6 +350,25 @@ describe('Final Fantasy Tactics live PS1 RAM decoder', () => {
             if (FFT_TRACKED.has(group)) continue;
             expect(table, group).toContain(`| \`${group}\` |`);
         }
+    });
+
+    it('FFT-17: counts Ramza’s EXP down to the next level, his unit’s in a battle, and 0 at level 99', () => {
+        const psx = seedFftBattleConsole();
+        const unit = FFT_ADDR_BATTLE_UNITS + 16 * FFT_BATTLE_UNIT_STRIDE;
+        const level = (lv: number, exp: number) => {
+            psx.write(unit + FFT_BATTLE_UNIT.level, 1, lv);
+            psx.write(unit + FFT_BATTLE_UNIT.exp, 1, exp);
+            const { ramzaExp, expToNext, expStep } = decodeAll(psx.memory)?.counters ?? {};
+            return { ramzaExp, expToNext, expStep };
+        };
+        expect(level(1, 0)).toEqual({ ramzaExp: 0, expToNext: 100, expStep: 100 });
+        expect(level(98, 99)).toEqual({ ramzaExp: 99, expToNext: 1, expStep: 100 });
+        expect(level(99, 40)).toEqual({ ramzaExp: 40, expToNext: 0, expStep: undefined });
+        /* his party record still says 88 to go: a battle's own answer, or none */
+        expect(level(36, 250)).toEqual({ ramzaExp: 250, expToNext: undefined, expStep: undefined });
+
+        const vitals = fftPack.catalogue.inventoryLayouts.find(l => l.id === 'ramza_and_battle_vitals');
+        expect(vitals?.kind === 'counters' && vitals.counters.slice(3, 6)).toEqual(['ramzaLevel', 'ramzaExp', 'expToNext']);
     });
 
     it('shows a hacked save as the game holds it instead of blanking the state', () => {
@@ -696,6 +718,7 @@ describe('Final Fantasy Tactics live PS1 RAM decoder', () => {
                 maxMp: 15,
                 ramzaLevel: 1,
                 ramzaExp: 16,
+                expToNext: 84,
                 alliesDeployed: 6,
                 enemiesRemaining: 2,
                 gil: 2000,

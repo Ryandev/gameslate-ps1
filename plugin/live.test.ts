@@ -232,7 +232,7 @@ it('builds live & asset bundles, preserves license headers, and decodes all PS1 
         expect(fftState?.counters).toMatchObject({ partySize: 1, highestLevel: 8, ramzaLevel: 8, unlockedJobs: 2, unexploredLands: 0 });
         /* and nothing of the campaign's (gil, chapter, playtime) */
         expect(Object.keys(fftState?.counters ?? {}).sort()).toEqual([
-            'guestsInCompany', 'highestLevel', 'partySize', 'ramzaBrave',
+            'expStep', 'expToNext', 'guestsInCompany', 'highestLevel', 'partySize', 'ramzaBrave',
             'ramzaExp', 'ramzaFaith', 'ramzaLevel', 'rareTreasures',
             'scripturesAndNovels', 'unexploredLands', 'unlockedJobs', 'zodiacStones',
         ]);

@@ -303,6 +303,9 @@ const catalogue: Catalogue = {
         { id: 'storyProgress', label: 'Story Step', max: 53, amount: true },
         { id: 'ramzaLevel', label: 'Ramza Level', max: 99, amount: true },
         { id: 'ramzaExp', label: 'Ramza EXP', max: 99, amount: true },
+        /* FFT-17 */
+        { id: 'expToNext', label: 'Ramza EXP to Next Level', amount: true },
+        { id: 'expStep', label: 'EXP This Level Takes', amount: true },
         { id: 'ramzaBrave', label: 'Ramza Brave', max: 100, amount: true },
         { id: 'ramzaFaith', label: 'Ramza Faith', max: 100, amount: true },
         { id: 'pa', label: 'Physical Attack (PA)' },
@@ -346,6 +349,7 @@ const catalogue: Catalogue = {
                 'ct',
                 'ramzaLevel',
                 'ramzaExp',
+                'expToNext',
                 'ramzaBrave',
                 'ramzaFaith',
                 'pa',
@@ -695,6 +699,7 @@ export const fftPack: GamePack = {
 
         if (c.hp !== undefined && c.maxHp !== undefined) {
             const battleStats = [`HP ${c.hp}/${c.maxHp}`];
+            if (c.expToNext !== undefined) battleStats.unshift(`${c.expToNext} EXP to the next level`);
             if (c.ramzaLevel !== undefined) battleStats.unshift(`Leader Lv ${c.ramzaLevel}`);
             if (c.mp !== undefined && c.maxMp !== undefined) {
                 battleStats.push(`MP ${c.mp}/${c.maxMp}`);

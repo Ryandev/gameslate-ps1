@@ -56,3 +56,6 @@ Xenogears': Ref read like the manuals that used to come with games.
   Corps' Wiegraf), so no picture shows a later turn. Miluda, who has no face of her own on the disc, shows the lady
   Knight the game draws her as. The picture is the entry's own `icon`, so it waits where the entry waits.
   (2026-12-24, the maintainer: no pictures of the characters, enemies or bosses in Ref)
+- **FFT-17** Beside Ramza's Level and EXP, Items says how much EXP is left to the next one: every level takes 100, as the
+  game counts it, and at level 99 there is none left. The pack also gives the 100, for a bar. (2026-12-24, the
+  maintainer: "cannot see when I will level up next")
