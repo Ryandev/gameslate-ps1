@@ -8,6 +8,7 @@ import {
     extractLomEventLabels,
     indexLomDiscScenes,
     LOM_WORLD_MAP_TARGET,
+    lomRoomsOfMaps,
     parseLomSceneFloorplan,
 } from './skmap.js';
 
@@ -31,13 +32,17 @@ function buildSyntheticSkmap(): Uint8Array {
      * 0xD0..0xEF: node 2 (inactive surface, flags=0x04, next=0)
      * 0xF0..0x107: marker 0 (parallelogram exit at center (200, 300), label=0 -> World Map subroutine)
      * 0x110..0x11B: spawn 0 (sx=120, sy=-30 -> y=30, sz=240)
+     * 0x2C..0x2F: obj1Ptr = 0x130, 0x130..0x163: obj1, a bare second room (width=220, depth=500)
      */
-    const buf = new Uint8Array(0x130);
+    const buf = new Uint8Array(0x164);
     const view = new DataView(buf.buffer);
     for (let i = 0; i < 8; i++) buf[i] = 'SKmapDat'.charCodeAt(i);
     view.setUint32(0x1c, SKMAP_BASE + 0x30, true);
     view.setUint32(0x20, SKMAP_BASE + 0x28, true);
     view.setUint32(0x28, SKMAP_BASE + 0x50, true);
+    view.setUint32(0x2c, SKMAP_BASE + 0x130, true);
+    view.setUint16(0x130 + 0x30, 220, true);
+    view.setUint16(0x130 + 0x32, 500, true);
 
     const pts: ReadonlyArray<readonly [number, number]> = [
         [20, 20],
@@ -98,13 +103,24 @@ function buildSyntheticSkmap(): Uint8Array {
     return buf;
 }
 
-function buildSyntheticSceneImg(mapId: number): Uint8Array {
+interface SyntheticChest {
+    readonly x: number;
+    readonly z: number;
+    /** the flag its script sets */
+    readonly flag: number;
+    /** what the game places it by; its own flag at 0 unless given */
+    readonly placedWhile?: { readonly flag: number; readonly min: number; readonly max: number };
+}
+
+const CHEST: SyntheticChest = { x: 150, z: 140, flag: 0xb00 };
+
+function buildSyntheticSceneImg(mapId: number, chest: SyntheticChest = CHEST): Uint8Array {
     /*
      * `.IMG` sections:
      * 0x00..0x27: SceneHeader (layoutOff=0x30, eventOff=0x94, stringsOff=0xE8, actorsOff=0x28)
      * 0x28..0x2F: actors header (+4 u16 mapId)
      * 0x30..0x93: layout section: count=2 + 2 * 48-byte FieldLayoutRecords:
-     *   - record 0: chest at (150, 140), control=0x70 (kind 7), source=5, slot 15 = 0x8001 (script 1)
+     *   - record 0: chest at (150, 140), kind 0, placed while its flag is 0, source=5, slot 5 = its flag, slot 15 = 0x8001 (script 1)
      *   - record 1: cave doorway trigger at (310, 90), slot 0 = 0x8002 (script 2 -> scene 36)
      * 0x94..0xE7: event_scripts:
      *   - 3 scripts (offset table = 6 bytes: [6, 12, 36])
@@ -124,8 +140,12 @@ function buildSyntheticSceneImg(mapId: number): Uint8Array {
     /* Layout records @ 0x30 */
     view.setUint32(0x30, 2, true);
     const r0 = 0x34;
-    buf[r0 + 6] = 0x70;
-    view.setUint32(r0 + 8, 150 | (140 << 16), true);
+    const { flag, min, max } = chest.placedWhile ?? { flag: chest.flag, min: 0, max: 0 };
+    view.setUint16(r0 + 4, flag, true);
+    buf.set([min, max], r0 + 6);
+    view.setUint32(r0 + 8, chest.x | (chest.z << 16), true);
+    /* bit 15 is which way the chest faces */
+    view.setUint16(r0 + 16 + 5 * 2, 0x8000 | chest.flag, true);
     buf[r0 + 12] = 0x05;
     view.setUint16(r0 + 16 + 15 * 2, 0x8001, true);
 
@@ -163,6 +183,66 @@ function buildSyntheticSceneImg(mapId: number): Uint8Array {
     return buf;
 }
 
+const u16 = (n: number): number[] => [n & 0xff, n >> 8];
+
+/** A scene whose one script is a door into a room of another's map, as the disc's doors are written. */
+function buildDoorImg(mapId: number, to: { scene: number; roomOfMap: number }, keepsNoSecondSong = true): Uint8Array {
+    const img = buildSyntheticSceneImg(mapId);
+    const ev = img.subarray(0x94, 0xe8);
+    ev.fill(0);
+    ev.set([2, 0, 0x85, 0x01, 0x82, ...u16(to.scene), to.roomOfMap, 0xff, 0xff, keepsNoSecondSong ? 0xff : 0x0a, 0x00]);
+    return img;
+}
+
+interface SyntheticScene {
+    readonly id: number;
+    readonly code: string;
+    readonly lba: number;
+    readonly img: Uint8Array;
+}
+
+const MAP_LBA = 300;
+const SKCD_LBA = 10;
+
+/** A made-up disc of these scenes, all on map 7, and the sectors read from it. */
+function discOf(scenes: readonly SyntheticScene[]): { disc: PsxDisc; read: number[] } {
+    const skmap = buildSyntheticSkmap();
+    const skcd = new Uint8Array((Math.max(CD_RES_FIELD_MAP_BASE + 7, ...scenes.map(s => CD_RES_FIELD_SCENE_BASE + s.id)) + 1) * 8);
+    const place = (resource: number, lba: number, size: number): void => {
+        const bcd = (n: number): number => (Math.floor(n / 10) << 4) | (n % 10);
+        const at = lba + 150;
+        skcd.set([bcd(Math.floor(at / 4500)), bcd(Math.floor(at / 75) % 60), bcd(at % 75), 2], resource * 8);
+        new DataView(skcd.buffer).setInt32(resource * 8 + 4, size, true);
+    };
+    for (const s of scenes) place(CD_RES_FIELD_SCENE_BASE + s.id, s.lba, s.img.length);
+    place(CD_RES_FIELD_MAP_BASE + 7, MAP_LBA, skmap.length);
+    const files = new Map<number, Uint8Array>([[SKCD_LBA, skcd], [MAP_LBA, skmap]]);
+    for (const s of scenes) files.set(s.lba, s.img);
+    const read: number[] = [];
+    const disc: PsxDisc = {
+        serial: 'SLUS-01013',
+        buildId: 'SLUS-01013.00000000',
+        volumeId: 'LOM',
+        bootPath: 'SLUS_010.13',
+        sectorCount: 400,
+        exe: { loadAddress: 0x80010000, pc0: 0x80010000, textSize: 0, crc32: 0, bytes: new Uint8Array(0) },
+        findFile: p =>
+            p === 'SKCDPOSE.DAT' ? { name: p, lba: SKCD_LBA, size: skcd.length, isDirectory: false } : null,
+        listDir: p =>
+            p === 'ANA'
+                ? [{ name: 'X', lba: 20, size: 2048, isDirectory: true }]
+                : scenes.map(s => ({ name: `${s.code}.IMG`, lba: s.lba, size: s.img.length, isDirectory: false })),
+        readSector: () => new Uint8Array(2048),
+        readRange: lba => {
+            read.push(lba);
+            const bytes = files.get(lba);
+            if (!bytes) throw new Error(`nothing at sector ${lba}`);
+            return bytes;
+        },
+    };
+    return { disc, read };
+}
+
 describe('Legend of Mana SKmapDat & .IMG room parser (disc-free)', () => {
     it('extracts obstacle & sloped polygons, parallelogram & actor doorways, spawns, and chests', () => {
         const skmap = buildSyntheticSkmap();
@@ -180,6 +260,7 @@ describe('Legend of Mana SKmapDat & .IMG room parser (disc-free)', () => {
             img,
             cdIndex,
             new Map<number, Uint8Array>(),
+            0,
         );
         expect(room).not.toBeNull();
         expect(room?.roomLabel).toBe('House Interior (MHM_RM00)');
@@ -194,7 +275,7 @@ describe('Legend of Mana SKmapDat & .IMG room parser (disc-free)', () => {
             height1: 40,
         });
         expect(room?.spawns).toEqual([[120, 30, 240]]);
-        expect(room?.chests).toEqual([{ position: [150, 0, 140] }]);
+        expect(room?.chests).toEqual([{ position: [150, 0, 140], opened: { index: 0, mask: 1 } }]);
         expect(room?.exits).toEqual([
             { position: [200, 0, 300], targetSceneId: LOM_WORLD_MAP_TARGET },
             { position: [310, 0, 90], targetSceneId: 36 },
@@ -202,7 +283,6 @@ describe('Legend of Mana SKmapDat & .IMG room parser (disc-free)', () => {
     });
 
     it("LOM-05: reads a land's own scenes and those its doorways ask for, each once, and no other", () => {
-        const skmap = buildSyntheticSkmap();
         /* a made-up disc: 18 is Home's, 40 too but cut short; 36 and 37 are Domina's */
         const scenes = [
             { id: 18, code: 'MHM_RM00', lba: 200, img: buildSyntheticSceneImg(7) },
@@ -210,41 +290,7 @@ describe('Legend of Mana SKmapDat & .IMG room parser (disc-free)', () => {
             { id: 37, code: `${landPrefix('domina')}_BZR0`, lba: 202, img: buildSyntheticSceneImg(7) },
             { id: 40, code: 'MHM_RM01', lba: 203, img: new Uint8Array(8) },
         ];
-        const MAP_LBA = 300;
-        const SKCD_LBA = 10;
-        const skcd = new Uint8Array((Math.max(CD_RES_FIELD_MAP_BASE + 7, CD_RES_FIELD_SCENE_BASE + 40) + 1) * 8);
-        const place = (resource: number, lba: number, size: number): void => {
-            const bcd = (n: number): number => (Math.floor(n / 10) << 4) | (n % 10);
-            const at = lba + 150;
-            skcd.set([bcd(Math.floor(at / 4500)), bcd(Math.floor(at / 75) % 60), bcd(at % 75), 2], resource * 8);
-            new DataView(skcd.buffer).setInt32(resource * 8 + 4, size, true);
-        };
-        for (const s of scenes) place(CD_RES_FIELD_SCENE_BASE + s.id, s.lba, s.img.length);
-        place(CD_RES_FIELD_MAP_BASE + 7, MAP_LBA, skmap.length);
-        const files = new Map<number, Uint8Array>([[SKCD_LBA, skcd], [MAP_LBA, skmap]]);
-        for (const s of scenes) files.set(s.lba, s.img);
-        const read: number[] = [];
-        const disc: PsxDisc = {
-            serial: 'SLUS-01013',
-            buildId: 'SLUS-01013.00000000',
-            volumeId: 'LOM',
-            bootPath: 'SLUS_010.13',
-            sectorCount: 400,
-            exe: { loadAddress: 0x80010000, pc0: 0x80010000, textSize: 0, crc32: 0, bytes: new Uint8Array(0) },
-            findFile: p =>
-                p === 'SKCDPOSE.DAT' ? { name: p, lba: SKCD_LBA, size: skcd.length, isDirectory: false } : null,
-            listDir: p =>
-                p === 'ANA'
-                    ? [{ name: 'X', lba: 20, size: 2048, isDirectory: true }]
-                    : scenes.map(s => ({ name: `${s.code}.IMG`, lba: s.lba, size: s.img.length, isDirectory: false })),
-            readSector: () => new Uint8Array(2048),
-            readRange: lba => {
-                read.push(lba);
-                const bytes = files.get(lba);
-                if (!bytes) throw new Error(`nothing at sector ${lba}`);
-                return bytes;
-            },
-        };
+        const { disc, read } = discOf(scenes);
         const index = indexLomDiscScenes(disc);
         expect(read).toEqual([SKCD_LBA]);
         /* the scene cut short draws no room, and isn't read again for it */
@@ -252,9 +298,57 @@ describe('Legend of Mana SKmapDat & .IMG room parser (disc-free)', () => {
         expect(index.findRoom(40)).toBeUndefined();
         expect(index.findRoom(36)?.landLocationId).toBe('domina');
         expect(index.findRoom(99)).toBeUndefined();
-        expect(read).toEqual([SKCD_LBA, 200, MAP_LBA, 203, 201]);
+        expect(read).toEqual([SKCD_LBA, 200, 203, MAP_LBA, 201]);
         expect(index.landRooms('domina').map(r => r.sceneId)).toEqual([36, 37]);
-        expect(read).toEqual([SKCD_LBA, 200, MAP_LBA, 203, 201, 202]);
+        expect(read).toEqual([SKCD_LBA, 200, 203, MAP_LBA, 201, 202]);
+    });
+
+    it("LOM-09: a scene is drawn as the room of its map its land's doors name, and the first where none does", () => {
+        const { disc } = discOf([
+            { id: 18, code: 'MHM_RM00', lba: 200, img: buildDoorImg(7, { scene: 40, roomOfMap: 1 }) },
+            { id: 40, code: 'MHM_RM01', lba: 201, img: buildSyntheticSceneImg(7, { x: 60, z: 450, flag: 0xb01 }) },
+            /* the bytes of a door inside something else: its second song is no door's */
+            { id: 41, code: 'MHM_RM02', lba: 202, img: buildDoorImg(7, { scene: 18, roomOfMap: 1 }, false) },
+        ]);
+        const rooms = indexLomDiscScenes(disc).landRooms('home');
+        expect(rooms.map(r => [r.sceneId, r.width, r.depth])).toEqual([[18, 400, 300], [40, 220, 500], [41, 400, 300]]);
+        /* past the first room's edge, so it was dropped while each scene drew that one */
+        expect(rooms[1]?.chests.map(c => c.position)).toEqual([[60, 0, 450]]);
+    });
+
+    it('LOM-09: a room another land named first is still drawn as the room its own land names', () => {
+        const { disc } = discOf([
+            { id: 18, code: 'MHM_RM00', lba: 200, img: buildDoorImg(7, { scene: 40, roomOfMap: 1 }) },
+            { id: 40, code: 'MHM_RM01', lba: 201, img: buildSyntheticSceneImg(7) },
+        ]);
+        const index = indexLomDiscScenes(disc);
+        const name = index.findRoom(40)?.roomLabel;
+        expect(name).toBeDefined();
+        expect(index.landRooms('home').map(r => [r.sceneId, r.width])).toEqual([[18, 400], [40, 220]]);
+        expect(index.findRoom(40)?.roomLabel).toBe(name);
+    });
+
+    it('LOM-09: doors that name two rooms of a map for one scene stop the build', () => {
+        const imgs = [0, 1].map(roomOfMap => buildDoorImg(7, { scene: 40, roomOfMap }));
+        expect(() => lomRoomsOfMaps(imgs)).toThrow(/scene 40: doors name both room 0 and 1/);
+    });
+
+    it('LOM-07: a chest is opened by the one flag its script sets and the game places it by', () => {
+        const openedBy = (chest: SyntheticChest) => {
+            const { disc } = discOf([{ id: 18, code: 'MHM_RM00', lba: 200, img: buildSyntheticSceneImg(7, chest) }]);
+            const chests = indexLomDiscScenes(disc).landRooms('home')[0]?.chests ?? [];
+            expect(chests).toHaveLength(1);
+            return chests[0]?.opened;
+        };
+        expect(openedBy({ ...CHEST, flag: 0xb0a })).toEqual({ index: 1, mask: 0x04 });
+        expect(openedBy({ ...CHEST, flag: 0xbe0 })).toEqual({ index: 28, mask: 0x01 });
+        /* LOM-08: placed by something else, as the Event's chest is */
+        expect(openedBy({ ...CHEST, flag: 0xff, placedWhile: { flag: 0x11ec, min: 7, max: 7 } })).toBeNull();
+        expect(openedBy({ ...CHEST, placedWhile: { flag: 0xb01, min: 0, max: 0 } })).toBeNull();
+        expect(openedBy({ ...CHEST, placedWhile: { flag: 0xb00, min: 0x10, max: 0x10 } })).toBeNull();
+        /* the words that are cleared on leaving a land are not the chests' */
+        expect(() => openedBy({ ...CHEST, flag: 0xff })).toThrow(/outside the chests' bytes/);
+        expect(() => openedBy({ ...CHEST, flag: 0xc00 })).toThrow(/outside the chests' bytes/);
     });
 
     it('extracts Event mission labels from a synthetic BIN/MENU.BIN table and throws when truncated', () => {

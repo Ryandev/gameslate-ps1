@@ -21,11 +21,13 @@ export const LOM_EVIDENCE_GROUPS = [
      * display order, not in its source; the 70 ids counted are the pack's reading (the Event ids
      * less eight) */
     'diaries',
+    /* The script variables a treasure chest's opened bit sits in: CHESTRUN */
+    'chests',
 ] as const;
 
 export type LomEvidenceGroup = (typeof LOM_EVIDENCE_GROUPS)[number];
 
-export const LOM_TRACKED: ReadonlySet<LomEvidenceGroup> = new Set<LomEvidenceGroup>([]);
+export const LOM_TRACKED: ReadonlySet<LomEvidenceGroup> = new Set<LomEvidenceGroup>(['chests']);
 
 /** Every group on: for decoder tests, and for the evidence runs that will lift them. */
 export const LOM_ALL_GROUPS: ReadonlySet<LomEvidenceGroup> = new Set(LOM_EVIDENCE_GROUPS);

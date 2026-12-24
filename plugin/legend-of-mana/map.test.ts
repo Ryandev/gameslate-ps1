@@ -128,7 +128,9 @@ describe.skipIf(!LOM_ROM_PATH)('Legend of Mana retail US disc extraction (LOM_RO
             /* 4. Spot-check verified rooms, exits, and chests from SKmapDat + .IMG */
             if (!disc) throw new Error('expected Legend of Mana PsxDisc');
             const index = indexLomDiscScenes(disc);
-            const homeYard = index.findRoom(16);
+            const roomOf = (landId: string, sceneId: number) =>
+                index.landRooms(landId).find(r => r.sceneId === sceneId);
+            const homeYard = roomOf('home', 16);
             /* Structure only: sizes and positions come from the disc, never from this file */
             const insideRoom = (
                 room: { width: number; depth: number } | undefined,
@@ -139,17 +141,17 @@ describe.skipIf(!LOM_ROM_PATH)('Legend of Mana retail US disc extraction (LOM_RO
             expect(homeYard?.depth).toBeGreaterThan(0);
             expect(homeYard?.exits.length).toBeGreaterThan(0);
 
-            const homeBedroom = index.findRoom(18);
+            const homeBedroom = roomOf('home', 18);
             expect(homeBedroom?.chests).toHaveLength(1);
             for (const chest of homeBedroom?.chests ?? []) {
                 expect(insideRoom(homeBedroom, chest.position)).toBe(true);
             }
 
-            const dominaTown = index.findRoom(36);
+            const dominaTown = roomOf('domina', 36);
             expect(dominaTown?.landLocationId).toBe('domina');
             expect(dominaTown?.exits.length).toBeGreaterThan(0);
 
-            const gatoCliff = index.findRoom(289);
+            const gatoCliff = roomOf('gato-grottoes', 289);
             expect(gatoCliff?.landLocationId).toBe('gato-grottoes');
             expect(gatoCliff?.chests).toHaveLength(1);
             for (const chest of gatoCliff?.chests ?? []) {

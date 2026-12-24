@@ -85,7 +85,7 @@ const stillClock = (): number => 0;
  * not listed has none.
  */
 const COUNTS_OPENING_NOTHING: Readonly<Record<string, readonly string[]>> = {
-    'legend-of-mana': ['landsPlaced', 'eventsCompleted', 'cactusDiaries', 'abilitiesLearned'],
+    'legend-of-mana': ['eventsCompleted', 'cactusDiaries', 'abilitiesLearned'],
     'chrono-trigger': ['endgameQuestsDone'],
 };
 

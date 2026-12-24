@@ -26,3 +26,13 @@ Sonic Unleashed's: Ref read like the manuals that used to come with games.
 - **LOM-06** Each of Characters' ten people has a picture: the painting of them in the game's own encyclopedia, whole,
   built from the player's disc and never committed. The page a picture comes from is titled with that person's name.
   (2026-12-24, the maintainer: no pictures of the characters, enemies or bosses in Ref)
+- **LOM-07** A treasure chest's pin ticks once the player has opened it, and stays ticked until a new game: the asset build
+  puts the flag its own script sets into the pin, and the live read watches the saved bytes those flags sit
+  in. The game places a chest only while its flag is 0, so an opened one doesn't come back; starting again from a
+  cleared save clears the flags, and the pins with them. (2026-12-24, the lead)
+- **LOM-08** A chest the game keeps no such flag for is pinned and never ticked: one of the two in Madora
+  Beach's scene 65, which an Event places.
+- **LOM-09** A room's floor plan is its own: a map file holds up to four rooms and several scenes share it;
+  the doors into a scene name which room it is. (2026-12-24: every scene drew the first room, 191 of them wrongly)
+- **LOM-10** Lands Placed opens the list of the 26 Lands, each ticked as its Artifact is placed. (2026-12-24, the
+  lead; design rule 12)

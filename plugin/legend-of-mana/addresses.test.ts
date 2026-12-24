@@ -47,6 +47,7 @@ import {
     LOM_ADDR_SAVED_SCENE_ID,
     LOM_ADDR_SCENE_MAP_ID,
     LOM_ADDR_SCENE_OBJECT_IDX,
+    LOM_ADDR_SCRIPT_WORDS,
     LOM_ADDR_SECONDARY_OVERLAY,
     LOM_ADDR_TECHNIQUE_BITS,
     LOM_ADDR_WEEKDAY,
@@ -158,6 +159,7 @@ describe('Legend of Mana addresses vs celophi/lom-decomp clang-18 probe', () => 
                     (off.get('SavedGameLayout.words') ?? 0) +
                     (cst.get('SAVED_GAME_WORD_EVENT_PROGRESS') ?? 0) * 4,
             ).toBe(LOM_ADDR_EVENT_WORDS);
+            expect(LOM_ADDR_EVENT_WORDS - LOM_ADDR_SCRIPT_WORDS).toBe(8 * 4);
             expect(sg + (off.get('SavedGameLayout.control.fields.artifact_count') ?? 0)).toBe(
                 LOM_ADDR_ARTIFACT_COUNT,
             );

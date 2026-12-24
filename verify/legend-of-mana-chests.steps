@@ -1,0 +1,173 @@
+# Legend of Mana (US, SLUS-01013.f8c50409) on BizHawk 2.10 (Nymashock, SCPH-5501):
+# Blind power-on recipe (--steps-at 1 on a 40000-frame idle .bk2, disc hash F86DEDA2), with
+# legend-of-mana-chests.pokes: legend-of-mana-new-game.steps up to the bedroom, then the pokes ask for
+# other rooms as a door does and stand the hero beside each chest, and the game opens it on Cross.
+# Predicted from the chests' own records and scripts before the run, as script variables: Home 0xb00
+# (scene 18), Domina's inn 0xbc9 (40), the SS Buccaneer's cabin 0xbdd to 0xbe0 (523), Mindas Ruins
+# 0xb16 (406, the second room of its map). Then out to the World Map, into Home again, and back to
+# where the first chest was: gone, its bit still set.
+wait 2550f
+Start           # 2551: skip OPEN.STR -> load TITLE.BIN (16)
+wait 500f
+Cross           # 3055: TITLE.BIN: select new game
+wait 220f
+Cross           # 3279: TITLE.BIN: select Male Hero
+wait 180f
+Cross           # 3463: TITLE.BIN: select Knife -> load FIELD.BIN (4) + GNAME.BIN (5)
+wait 600f
+Cross           # 4067: GNAME.BIN: cursor starts on OK with the default name -> load WSEL.BIN (13)
+wait 700f
+Cross           # 4771: WSEL.BIN (1/4): WSEL_STATE_WORLD_MAP -> WSEL_STATE_ZOOM_IN -> ZOOMED
+wait 120f
+Cross           # 4895: WSEL.BIN (2/4): WSEL_STATE_ZOOMED dismiss the area prompt -> SELECT_CELL
+wait 120f
+Cross           # 5019: WSEL.BIN (3/4): WSEL_STATE_SELECT_CELL pick default square -> CONFIRM
+wait 80f
+Cross           # 5103: WSEL.BIN (4/4): WSEL_STATE_CONFIRM confirm -> load WMAP.BIN (15)
+wait 1720f
+Cross           # 6827: WMAP.BIN: dismiss the Mailbox placement prompt (col=3, row=4)
+wait 90f
+Right           # 6921: WMAP.BIN: move Mailbox cursor 1 cell East (col=4, row=4)
+wait 90f
+Cross           # 7015: WMAP.BIN: place Mailbox -> Home creation -> POST.STR (~8711f)
+wait 3180f
+Cross           # 10199: skip POST.STR -> load Mana Tree prologue poem (scene 857 at 10319)
+wait 450f
+Cross           # 10653
+wait 450f
+Cross           # 11107
+wait 450f
+Cross           # 11561: dismiss poem page 1
+wait 450f
+Cross           # 12015: dismiss poem page 2
+wait 450f
+Cross           # 12469
+wait 450f
+Cross           # 12923: dismiss poem page 3
+wait 1395f
+Cross           # 14322: dismiss poem page 4 (its last) -> white-out at 14595 -> Home bedroom (scene 19)
+wait 2182f
+Left            # 16508: walk up to it
+wait 4f
+Left
+wait 4f
+Left
+wait 4f
+Left
+wait 24f
+Cross           # 16560: open Home's chest
+wait 166f
+Cross           # 16730: close the message
+wait 36f
+Cross
+wait 834f
+Left            # 17608: walk up to it
+wait 4f
+Left
+wait 4f
+Left
+wait 4f
+Left
+wait 24f
+Cross           # 17660: open the inn's chest
+wait 166f
+Cross           # 17830: close the message
+wait 36f
+Cross
+wait 834f
+Left            # 18708: walk up to it
+wait 4f
+Left
+wait 4f
+Left
+wait 4f
+Left
+wait 24f
+Cross           # 18760: open the first chest
+wait 166f
+Cross           # 18930: close the message
+wait 36f
+Cross
+wait 134f
+Down            # 19108: walk up to it
+wait 4f
+Down
+wait 4f
+Down
+wait 4f
+Down
+wait 24f
+Cross           # 19160: open the second
+wait 166f
+Cross           # 19330: close the message
+wait 36f
+Cross
+wait 134f
+Left            # 19508: walk up to it
+wait 4f
+Left
+wait 4f
+Left
+wait 4f
+Left
+wait 24f
+Cross           # 19560: open the third
+wait 166f
+Cross           # 19730: close the message
+wait 36f
+Cross
+wait 134f
+Left            # 19908: walk up to it
+wait 4f
+Left
+wait 4f
+Left
+wait 4f
+Left
+wait 24f
+Cross           # 19960: open the fourth
+wait 166f
+Cross           # 20130: close the message
+wait 36f
+Cross
+wait 834f
+Left            # 21008: walk up to it
+wait 4f
+Left
+wait 4f
+Left
+wait 4f
+Left
+wait 24f
+Cross           # 21060: open the ruins' chest
+wait 166f
+Cross           # 21230: close the message
+wait 36f
+Cross
+wait 1326f
+Cross           # 22600: into a land
+wait 96f
+Cross
+wait 96f
+Cross
+wait 96f
+Cross
+wait 96f
+Cross
+wait 96f
+Cross
+wait 1504f
+Left            # 24608: walk up to it
+wait 4f
+Left
+wait 4f
+Left
+wait 4f
+Left
+wait 24f
+Cross           # 24660: open where the chest was
+wait 166f
+Cross           # 24830: close the message
+wait 36f
+Cross
+wait 60f

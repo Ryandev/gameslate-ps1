@@ -53,6 +53,13 @@ export const LOM_ADDR_WEEKDAY = 0x800432be; // SavedGameLayout.control.fields.we
 export const LOM_ADDR_LANDS = 0x800432c8; // SavedGameLayout.lands (+0x2F0, FieldLandRecord[64])
 export const LOM_LAND_STRIDE = 12; // sizeof(FieldLandRecord)
 
+/* The script variables (`SavedGameLayout.words`), and in them the bytes (`end` excluded) that hold the
+ * treasure chests' opened bits: on the disc every chest's flag is 0xb00 to 0xbe0, and no other script
+ * writes one. Leaving for the World Map clears the first 32 bytes only (`FIELD_CONTROL_RESET_WORDS`). */
+export const LOM_ADDR_SCRIPT_WORDS = 0x800430bc; // SavedGameLayout.words (+0xE4)
+export const LOM_CHESTS_SET = 'chestFlags';
+export const LOM_CHEST_FLAGS = { start: 0xb00 >> 3, end: 0xc00 >> 3 } as const;
+
 /* Party `SavedGameLayout.characters` (`FieldCharacterRecord[3]`, `sizeof == 0x250`) */
 export const LOM_ADDR_HERO_RECORD = 0x800435c8; // g_saved_game + SavedGameLayout.characters (+0x5F0)
 export const LOM_ADDR_PARTY_STRIDE = 0x250; // sizeof(FieldCharacterRecord)

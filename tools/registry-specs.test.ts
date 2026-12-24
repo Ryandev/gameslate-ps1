@@ -156,6 +156,7 @@ const BASE_LOM_RAW: LomRaw = {
     companion: null,
     lands: Array.from({ length: 34 }, () => ({ flags: 0, cell: 0xff })),
     eventStages: Array.from({ length: 78 }, () => 0),
+    chestFlags: [],
     wmapCursorCol: 0,
     wmapCursorRow: 0,
     fieldGoverCountdown: 0,

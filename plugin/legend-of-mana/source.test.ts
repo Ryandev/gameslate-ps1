@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { evaluate } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
 import { consolePsx, readsThatDontAbort } from '../fake-psx.js';
 import {
@@ -246,6 +247,10 @@ describe('Legend of Mana RAM reader & phase gating', () => {
             companionMaxHp: 130,
         });
         expect(wmapState?.flags.event_done_00).toBe(true);
+        /* LOM-10: Lands Placed opens the Lands, ticked as many as it counts */
+        const lands = lomPack.catalogue.collectibles.find(c => c.counter === 'landsPlaced')?.entries ?? [];
+        expect(lands).toHaveLength(LOM_ARTIFACTS.length);
+        expect(lands.filter(e => e.collectedBy && evaluate(e.collectedBy, wmapState) === 'met').map(e => e.name)).toEqual(['Home', 'Lucemia']);
         expect(wmapState?.flags.event_active_01).toBe(true);
 
         /* Switch back to FIELD.BIN in an active Boss Battle with a named monster in slot 3 */
@@ -568,8 +573,8 @@ describe('Legend of Mana evidence groups (HONEST-01, HONEST-02)', () => {
         enemies: state.enemies !== undefined,
     });
 
-    it('HONEST-02: ships no lead group on: the Events, the companions, the combat and the Cactus Diaries are left out, never false or 0', () => {
-        expect([...LOM_TRACKED]).toEqual([]);
+    it('HONEST-02: ships the chests and no lead group on: the Events, the companions, the combat and the Cactus Diaries are left out, never false or 0', () => {
+        expect([...LOM_TRACKED]).toEqual(['chests']);
         const shipped = mustState(seededBattle(), 1, LOM_TRACKED);
         for (const id of [
             'eventsCompleted',

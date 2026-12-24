@@ -27,7 +27,7 @@ map:
     collectiblesOrItems: true
     objectives: false
     pointsOfInterest: true
-    autoHideCollected: false
+    autoHideCollected: true
     customNotes: true
     wayfinding: false
 panels:
@@ -40,7 +40,7 @@ panels:
   missions:
     main: true
     side: false
-    collectibles: false
+    collectibles: true
   reference: [land_make_and_mana, mana_spirits, fadiel_lands, all_locations, backstory, story_so_far, people, how_to_play]
   timelines: false
   ai:
@@ -64,10 +64,11 @@ panels:
 
 ## Map
 
+- **Which room a scene is**: a map file holds up to four rooms, and the doors into a scene name its one (`0x85`'s `object_id`; no two doors differ). The build reads that from the land's own doors (LOM-09).
 - **Geometry & Layers**: Per-room North-up (`+Z` north, `+X` east) vector walkmesh floorplans (`per_room` keyed by `sceneId` `0..934`) across all 27 playable Lands, plus a dedicated `6x6` Land Make grid when `WMAP.BIN` is active.
 - **Not shaded by height:** more than eight rooms in ten are level, and no recorded run stands on raised ground, so nothing shows that the live height matches a platform's.
 - **Live Entities**: Hero's 24.8 fixed-point 3D position (`g_field_actors[0]`, `0x800FDF58`), 256-step clockwise compass facing (`direction`, `headingSign = 1`, `headingOffsetDeg = 0`), active `sceneId` room, live World Map `(col, row)` cursor on `WMAP.BIN`, plus live room NPCs/chests and real-time combat monsters/bosses (`g_field_actors[3..12]` + `g_field_object_states` decoded US RAM labels) as map dots.
-- **Pins**: Parallelogram and cave-fork doorway exits labelled with their target room, neighboring Fa'Diel Land, or `"To Fa'Diel World Map"`, treasure chest pins (`COMMON_CHEST_INITIALIZER`), World Map corner markers, and custom player map notes.
+- **Pins**: Parallelogram and cave-fork doorway exits labelled with their target room, neighboring Fa'Diel Land, or `"To Fa'Diel World Map"`, treasure chest pins (`COMMON_CHEST_INITIALIZER`), ticked as the game opens the chest (LOM-07), World Map corner markers, and custom player map notes.
 
 ## Vitals, Inventory, Missions & Reference
 
@@ -92,14 +93,16 @@ What ships with a known gap, a line each. [Limitations](#limitations) has the de
 ## Limitations
 
 - **Not tracked:** loose crafting materials, produce, seeds, and unequipped gear in the 100-slot equipment bag are not listed individually in the Inventory slot grid (the grid tracks all 26 Land Make Artifacts).
-- **Not tracked:** static room treasure chest pins do not auto-hide after opening because chest persistence is stored inside per-scene dynamic script variables rather than a single global chest bitfield.
+- **Not tracked:** one of the 169 chest pins never ticks (one of the two in Madora Beach's scene 65): an Event places it by the Event's own variable, and its script gives nothing and sets a flag the game clears on leaving the land (LOM-08).
 - **Not tracked:** the 68 Events (done, active and missed, so the Missions tab and the Events counts), the partner and the pet or golem, and battles (the battle flag, the monster dots and the target's HP) are left out of the state until a run shows them, so the app shows them as not tracked, never as missing ([Untracked](#untracked)).
 - **Not tracked:** the Cactus Diaries count: which encyclopedia entries are diaries is the disc's ZUKAN display order, which the pack hasn't read ([Untracked](#untracked)).
 - **Not tracked:** the eight Mana Spirits have pictures on Reference but no read, so each reads as not tracked.
-- **Not shown:** Lands Placed, Events Completed, Cactus Diaries and Abilities Learned on Items open no checklist of what's left (design rule 12): the pack has no checklist for them yet (`plugin/live.test.ts` names them; the list only shrinks).
+- **Not shown:** ticked chests, and the right floor plan in 191 rooms, on maps built before 0.4.39: build them again from the cog.
+- **Not shown:** Events Completed, Cactus Diaries and Abilities Learned on Items open no checklist of what's left (design rule 12): the pack has no checklist for them yet (`plugin/live.test.ts` names them; the list only shrinks).
 - **Not shown:** in How to Play, the moves on Circle, Square and Triangle (run, cancel, the World Map's travel and Mana view, the battle's power attack and abilities): the US manual's scan prints those buttons as signs no source pairs with a button, and only Cross is backed by our own runs (it confirms on every screen `verify/legend-of-mana-new-game.steps` drives). No picture in the manual's sections: the asset build draws Artifact, spirit and tab icons, not people.
 - **Not shown:** the characters' pictures on maps and pictures built before 0.4.38: build them again from the cog.
 - **Not shown:** an Enemies section: the sources name only a few of the series' monsters, and the game keeps no record of the ones met. The Story So Far's arcs can't open as each begins: no proven flag says an arc has begun, and three sources don't agree on which Event opens the faerie and dragon arcs.
+- **Can be wrong:** seven rooms (scenes 205, 207, 515, 529, 615, 664 and 665) are drawn as the first room of a map that holds more, as no door on the disc says which they are (LOM-09); none is known to be reachable.
 - **Not supported:** Japanese (`SLPS-02170`) release.
 
 ## Verification
@@ -107,6 +110,12 @@ What ships with a known gap, a line each. [Limitations](#limitations) has the de
 - **Verified (`2026-12-12`, `SLUS-01013.f8c50409`)**:
   - **BizHawk 2.9.1 (`Nymashock`, `SCPH-5501`, disc hash `F86DEDA2`, snapshot folder `SLUS-01013.f8c50409/aa5f9bdb6990-bizhawk-2.9.1-bios-0555c6fa-poke-1c64a02a`, whose `run.json` records `dataTrackSha1` `c1b536c99f0d390584eb30462a7e37f2bbef3902`, the pinned sha1; `verify/legend-of-mana-new-game-retroarch.json` is written but no run of it is recorded, so the build is `attract_only` until one is)**: driven from power-on via `verify/legend-of-mana-new-game.steps` + `verify/legend-of-mana-hud.pokes` across `CHECKPS.BIN` / `OPEN.STR` (`002551`, `loading`), `TITLE.BIN` (`003055`, `title`), `GNAME.BIN` (`004067`, `title`, wide-glyph `"YOU"` `[0xB9, 0xAF, 0xB5]`), 4-stage `WSEL.BIN` (`004771..005103`, `title`), `WMAP.BIN` Land Make (`006800 -> 006980`, `world-map` cursor `(3, 4) -> (4, 4)` via `g_wmap_view / 48` and Mailbox placement at cell `0x44`), `POST.STR` cinematic (`008850`, `cutscene`), Mana Tree prologue poem (`011561`, `scene 857`, hidden hero `presence = 0xFE -> position: null`), Home 2F bedroom (`015850 -> 015915 -> 015995`, `scene 19`, unpoked `HP 50/50, Lv 1, 0 Lucre`, South walk (`z` falling, `direction = 64 -> 180°`) and East walk (`x` rising, `direction = 0 -> 90°`), and `MENU.BIN` Status screen (`016360`, `paused` via `secondaryOverlay = 6` + `g_field_actor_heap != 0x80401800`, rendering `"YOU"`, `Level 1`, `HP 50`, `EXP 0 -> 10`, all 8 stats `5`, and poked `777 Lucre`).
   - **Disc extraction & `clang-18` struct probes**: tested `0x01` RLE/delta/LZ decompression, US dictionary + wide-glyph text decoding, all 37 WebP icons, all 68 Event titles, and all 27 Fa'Diel Land `"SKmapDat"` room walkmeshes, doorway exits, and chests against retail `Legend.of.Mana.English.bin` (`decompress.test.ts`, `map.test.ts`, `addresses.test.ts`).
+
+- **Chest run (`2026-12-24`, `SLUS-01013.f8c50409`, `dataTrackSha1` `c1b536c99f0d390584eb30462a7e37f2bbef3902`)**: BizHawk 2.10 (`Nymashock`, `SCPH-5501`) from power-on, New Game, by `verify/legend-of-mana-chests.steps` + `.pokes`, followed blind (`59c8db3528e0-bizhawk-2.10-bios-0555c6fa-poke-185cfcd1`). A first run (`…-poke-e6946edc`) stopped on a black screen at the first poked door, whose sound bank was wrong; the doors' sound was put right and no predicted bit was changed. The pokes ask for rooms as a door does and stand the hero beside a chest; none writes the script variables. Each chest's bit was predicted from the disc, and as it opened that bit was the only one to change in the saved script variables (`words`, `0x800430BC`, 512 bytes).
+  - Home (scene 18): `0xB00` (`016508` -> `016590`), "You get 100 Lucre!" and Lucre 0 to 100 (`016720`). Domina's inn (40): `0xBC9` (`017624` -> `017690`), "You get Bird Meat!" (`017820`).
+  - The SS Buccaneer's cabin (523): its four chests, `0xBDD` (`018790`, "You get Fish Meat!" `018920`), `0xBDE` (`019190`), `0xBDF` (`019590`), `0xBE0` (`019990`). Mindas Ruins (406, the second room of its map): `0xB16` (`021090`).
+  - Out to the World Map (`021720`) and into Home (`023600`): all seven bits stay set, and Home's chest is gone from its room (`024300`, `024990`).
+  - From the disc and the decomp, not the run: of 169 chests, 168 (159 flags, as some rooms are on the disc twice) are placed only while their own flag, `0xB00` to `0xBE0`, is 0, and their script sets it as it gives the item; no other script writes one. Leaving for the World Map clears variables `0x00` to `0xFF` only.
 
 ### Feature checks
 
@@ -116,6 +125,8 @@ What ships with a known gap, a line each. [Limitations](#limitations) has the de
 | Vitals: Hero Name (`"YOU"`), Level, Live HP / Max HP, EXP & 8 Core Stats (`Power..Luck`) | attract | `2026-12-12`, BizHawk `15850..15995` (`HP 50/50, Lv 1`) and `16360` `MENU.BIN` Status screen (`YOU`, `Level 1`, `HP 50`, `EXP 0 -> 10`, all 8 stats `5`, matching wide-glyph `GNAME.BIN` decode `[0xB9, 0xAF, 0xB5]`) | `source.test.ts`, `decompress.test.ts`, `addresses.test.ts` |
 | Phase: `CHECKPS`/`OPEN.STR` (`loading`), `TITLE`/`GNAME`/pre-game `WSEL` (`title`), `POST.STR` (`cutscene`), `MENU.BIN` (`paused`) | attract | `2026-12-12`, BizHawk `2551` (`loading`), `3055..4771` (`title`, fixing `g_save_compatibility_tag == 7` staying set throughout real New Games), `8850` (`cutscene`), `15850` (`in_stage`), `16360` (`MENU.BIN` `0x80140000 == 6` overwriting `0x80158000` -> `paused`) | `source.test.ts` |
 | World Map (`WMAP.BIN`): `6x6` Land Make cursor & Mailbox Artifact placement | attract | `2026-12-12`, BizHawk `6800 -> 6980 -> 8850`: `g_wmap_view / 48 + g_wmap_cursor` moves `(3, 4) -> (4, 4)` on `Right` press and places `artifact_mailbox` (`landsPlaced = 1`) at cell `0x44` | `source.test.ts`, `addresses.test.ts` |
+| Opened chests tick their pins (LOM-07) | attract (boot recipe, poked) | `2026-12-24`: seven chests in four rooms, each opening on screen as its predicted bit sets, all seven kept through the World Map (Chest run, above) | `chests.test.ts` |
+| Map: each room's own floor plan (LOM-09) | attract (boot recipe, poked) | `2026-12-24`: Mindas Ruins' scene 406, asked for as its doors do, runs as the second room of its map, the chest and hero where that plan has them (`021090`); the other rooms from the disc's doors only | `skmap.test.ts`, `chests.test.ts` |
 | Location & Map: Home bedroom (`scene 19`), player position & North-up compass heading | attract | `2026-12-12`, BizHawk `15850 -> 15915` (`Down` walk `z` falling, `direction 64 -> 180° South`) and `15915 -> 15995` (`Right` walk `x` rising, `direction 0 -> 90° East`), matching `g_field_direction_offsets` (`0x800EB254`); hidden poem hero (`11561`, `presence 0xFE`) reports `position: null` | `map.test.ts`, `source.test.ts` |
 | Map: all 27 Fa'Diel Land `"SKmapDat"` floorplans, doorway exits, chests & 37 icons | not checked | ROM extraction & QuickJS sandbox checks against `SLUS-01013.f8c50409` (`27` Lands + World Map + `37` WebP icons + `68` Event titles pass `AssetOutputSchema`) | `map.test.ts`, `decompress.test.ts`, `assets.sandbox.test.ts` |
 | Ref: the characters' pictures (LOM-06) | not checked | On the disc, each picture's page is titled with its person's name; all 10 looked at beside their names, and in the app at phone and iPad size on a build from the disc. The encyclopedia itself not opened in a run yet | `portraits.test.ts` |

@@ -1,6 +1,7 @@
 /*! Derived from celophi/lom-decomp (MIT, Copyright (c) 2026 Christopher Harris) */
 import type { Catalogue, GamePack, GameState, StatusStripView } from '@gameslate/sdk';
 import { psxTheme } from '../psx-theme.js';
+import { LOM_CHESTS_SET } from './addresses.js';
 import { LOM_ARTIFACTS, LOM_EVENTS, LOM_MANA_SPIRITS, lomSpiritItemId } from './items.js';
 import { LOM_MANUAL } from './manual.js';
 import { LOM_LANDS, lomLocationName } from './places.js';
@@ -62,7 +63,7 @@ const catalogue: Catalogue = {
         { id: 'enemiesDefeated', label: 'Total Enemies Defeated' },
         { id: 'playtimeMs', label: 'Play Time', format: 'duration' },
     ],
-    flagSets: [],
+    flagSets: [LOM_CHESTS_SET],
     counterRow: [
         { kind: 'count', counter: 'landsPlaced', label: 'Lands' },
         { kind: 'count', counter: 'eventsCompleted', label: 'Events' },
@@ -129,7 +130,21 @@ const catalogue: Catalogue = {
         group: 'main',
         done: { flag: ev.doneFlagId },
     })),
-    collectibles: [],
+    collectibles: [
+        {
+            id: 'lands_placed',
+            title: 'Lands',
+            noun: 'Land',
+            icon: 'lom_artifact_0',
+            counter: 'landsPlaced',
+            entries: LOM_ARTIFACTS.map(art => ({
+                id: `land_${art.id}`,
+                name: art.landName,
+                where: `On the World Map, where you place the ${art.label}.`,
+                collectedBy: { flag: `placed_${art.id}` },
+            })),
+        },
+    ],
     reference: [
         {
             id: 'land_make_and_mana',

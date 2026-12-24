@@ -1,7 +1,8 @@
 /*! Derived from celophi/lom-decomp (MIT, Copyright (c) 2026 Christopher Harris) */
-import type { MissionLabels } from '@gameslate/sdk';
+import { guard, type MissionLabels } from '@gameslate/sdk';
 import type { PsxDisc } from '../psx-iso.js';
 import type { Vec3 } from '../topdown.js';
+import { LOM_CHEST_FLAGS } from './addresses.js';
 import {
     CD_RES_FIELD_MAP_BASE,
     CD_RES_FIELD_SCENE_BASE,
@@ -23,6 +24,8 @@ const SKMAP_MAGIC = 'SKmapDat';
 const SKMAP_LOAD_BASE = 0x80180000;
 const MAX_SCENE_ID = 935;
 const MENU_EVENT_TITLES_OFF = 0x1df9c;
+/* a map holds up to four rooms */
+const MAX_ROOMS_OF_MAP = 4;
 
 export const LOM_WORLD_MAP_TARGET = 0xffff;
 
@@ -48,7 +51,12 @@ export interface LomRoomExit {
 
 export interface LomRoomChest {
     readonly position: Vec3;
+    /** The bit of `LOM_CHEST_FLAGS` its own script sets as it opens; null where the game keeps none. */
+    readonly opened: { readonly index: number; readonly mask: number } | null;
 }
+
+/** What a doorway's label needs of the room it leads to. */
+export type LomRoomName = Pick<LomRoomFloorplan, 'landLocationId' | 'roomLabel'>;
 
 export interface LomRoomFloorplan {
     readonly sceneId: number;
@@ -56,6 +64,8 @@ export interface LomRoomFloorplan {
     readonly roomLabel: string;
     readonly landLocationId: string;
     readonly mapId: number;
+    /** which of its map's rooms is drawn */
+    readonly roomOfMap: number;
     readonly width: number;
     readonly depth: number;
     readonly polygons: readonly LomWalkmeshPolygon[];
@@ -71,8 +81,8 @@ export interface LomRoomFloorplan {
 export interface LomDiscIndex {
     /** a land's rooms, by scene id */
     readonly landRooms: (landId: string) => readonly LomRoomFloorplan[];
-    /** a scene's room, if it draws one */
-    readonly findRoom: (sceneId: number) => LomRoomFloorplan | undefined;
+    /** whose room a scene is, if it draws one */
+    readonly findRoom: (sceneId: number) => LomRoomName | undefined;
 }
 
 const ROOM_SUFFIX_LABELS: Readonly<Record<string, string>> = {
@@ -125,11 +135,18 @@ function matchesSignature(bytes: Uint8Array, offset: number, sig: readonly numbe
     return true;
 }
 
+interface LomSceneChange {
+    readonly sceneId: number;
+    /** which of its map's rooms the scene is (`object_id`) */
+    readonly roomOfMap: number;
+    readonly audio: number;
+}
+
 /*
  * Decodes immediate operands of `event_scripts` opcode `0x85` (`change_scene`) at `pos`:
  * 2 descriptor bytes pack 4 4-bit type nibbles for `(scene_id, object_id, audio, spawn_id)`.
  */
-function decodeChangeSceneAt(evView: DataView, evBytes: Uint8Array, pos: number): number | null {
+function decodeChangeSceneAt(evView: DataView, evBytes: Uint8Array, pos: number): LomSceneChange | null {
     if (pos < 0 || pos + 3 > evBytes.length || evBytes[pos] !== 0x85) return null;
     const d0 = evBytes[pos + 1] ?? 0;
     const d1 = evBytes[pos + 2] ?? 0;
@@ -177,10 +194,58 @@ function decodeChangeSceneAt(evView: DataView, evBytes: Uint8Array, pos: number)
     const objIdx = vals[1] ?? -99;
     const spawnIdx = vals[3] ?? -99;
     if (objIdx < -2 || objIdx > 32 || spawnIdx < -2 || spawnIdx > 64) return null;
-    if (rawScene === LOM_WORLD_MAP_TARGET) return LOM_WORLD_MAP_TARGET;
+    const to = { roomOfMap: objIdx, audio: vals[2] ?? -1 };
+    if (rawScene === LOM_WORLD_MAP_TARGET) return { sceneId: LOM_WORLD_MAP_TARGET, ...to };
     const cleanScene = rawScene & 0x7fff;
-    if (rawScene >= 0 && cleanScene < MAX_SCENE_ID) return cleanScene;
+    if (rawScene >= 0 && cleanScene < MAX_SCENE_ID) return { sceneId: cleanScene, ...to };
     return null;
+}
+
+/* The event scripts of a scene's `.IMG`, empty where the file is cut short. */
+function eventScriptsOf(imgBytes: Uint8Array): Uint8Array {
+    if (imgBytes.byteLength < 40) return new Uint8Array(0);
+    const view = new DataView(imgBytes.buffer, imgBytes.byteOffset, imgBytes.byteLength);
+    return imgBytes.subarray(view.getUint32(0x04, true), view.getUint32(0x08, true));
+}
+
+/**
+ * Which of its map's rooms each scene is: the doors into a scene name it, and no two differ. A map
+ * file holds up to four rooms and several scenes share it, so its first room is often another scene's.
+ */
+export function lomRoomsOfMaps(imgs: Iterable<Uint8Array>): Map<number, number> {
+    const rooms = new Map<number, number>();
+    for (const img of imgs) {
+        const bytes = eventScriptsOf(img);
+        const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+        for (let p = bytes.indexOf(0x85); p >= 0; p = bytes.indexOf(0x85, p + 1)) {
+            const door = decodeChangeSceneAt(view, bytes, p);
+            /* a door that keeps no second song (0xff) is really one: 0x85 is also a plain byte */
+            if (!door || door.audio >>> 16 !== 0xff || door.roomOfMap < 0 || door.roomOfMap >= MAX_ROOMS_OF_MAP) continue;
+            const known = rooms.get(door.sceneId);
+            guard(
+                known === undefined || known === door.roomOfMap || door.sceneId === LOM_WORLD_MAP_TARGET,
+                () => `scene ${door.sceneId}: doors name both room ${known} and ${door.roomOfMap} of its map`,
+            );
+            rooms.set(door.sceneId, door.roomOfMap);
+        }
+    }
+    return rooms;
+}
+
+/**
+ * The bit a treasure chest's script sets as it opens. The game itself places the chest only while
+ * that bit is 0, so its record names the bit twice; the one chest that doesn't belongs to an Event.
+ */
+function chestOpenedBit(img: DataView, record: number): LomRoomChest['opened'] {
+    const flag = img.getUint16(record + 16 + 5 * 2, true) & 0x7fff;
+    const placedWhile = { flag: img.getUint16(record + 4, true), atMost: img.getUint8(record + 7) };
+    const index = (flag >>> 3) - LOM_CHEST_FLAGS.start;
+    if (placedWhile.flag !== flag || placedWhile.atMost !== 0) return null;
+    guard(
+        index >= 0 && index < LOM_CHEST_FLAGS.end - LOM_CHEST_FLAGS.start,
+        () => `a chest's flag 0x${flag.toString(16)} is outside the chests' bytes`,
+    );
+    return { index, mask: 1 << (flag & 7) };
 }
 
 function resolveEventScriptTargets(
@@ -200,8 +265,8 @@ function resolveEventScriptTargets(
     const targets: number[] = [];
     const scanLimit = Math.min(end, evBytes.length);
     for (let p = start; p < scanLimit; p++) {
-        const dest = decodeChangeSceneAt(evView, evBytes, p);
-        if (dest !== null && !targets.includes(dest)) {
+        const dest = decodeChangeSceneAt(evView, evBytes, p)?.sceneId;
+        if (dest !== undefined && !targets.includes(dest)) {
             targets.push(dest);
         }
     }
@@ -216,8 +281,8 @@ function resolveEventScriptTargets(
         if (subStart < tableFloor || subStart >= evBytes.length) continue;
         const subEnd = Math.min(evBytes.length, subStart + 80);
         for (let sp = subStart; sp < subEnd; sp++) {
-            const dest = decodeChangeSceneAt(evView, evBytes, sp);
-            if (dest !== null) {
+            const dest = decodeChangeSceneAt(evView, evBytes, sp)?.sceneId;
+            if (dest !== undefined) {
                 if (!targets.includes(dest)) targets.push(dest);
                 break;
             }
@@ -233,6 +298,7 @@ export function parseLomSceneFloorplan(
     imgBytes: Uint8Array,
     cdIndex: LomCdIndex,
     mapCache: Map<number, Uint8Array>,
+    roomOfMap: number,
 ): LomRoomFloorplan | null {
     if (imgBytes.byteLength < 40) return null;
     const imgView = new DataView(imgBytes.buffer, imgBytes.byteOffset, imgBytes.byteLength);
@@ -264,9 +330,9 @@ export function parseLomSceneFloorplan(
     const skView = new DataView(skmap.buffer, skmap.byteOffset, skmap.byteLength);
     const pointsOff = skmapOffset(skView.getUint32(0x1c, true), skmap.byteLength);
     const objectsOff = skmapOffset(skView.getUint32(0x20, true), skmap.byteLength);
-    if (pointsOff === null || objectsOff === null || objectsOff + 4 > skmap.byteLength) return null;
+    if (pointsOff === null || objectsOff === null || objectsOff + (roomOfMap + 1) * 4 > skmap.byteLength) return null;
 
-    const obj0Off = skmapOffset(skView.getUint32(objectsOff, true), skmap.byteLength);
+    const obj0Off = skmapOffset(skView.getUint32(objectsOff + roomOfMap * 4, true), skmap.byteLength);
     if (obj0Off === null || obj0Off + 0x34 > skmap.byteLength) return null;
 
     const width = skView.getUint16(obj0Off + 0x30, true);
@@ -372,7 +438,7 @@ export function parseLomSceneFloorplan(
         for (let i = 0; i < recordCount; i++) {
             const rOff = layoutOff + 4 + i * 48;
             if (rOff + 48 > eventOff || rOff + 48 > imgBytes.byteLength) break;
-            const control = imgBytes[rOff + 6] ?? 0;
+            const control = imgBytes[rOff] ?? 0;
             const posWord = imgView.getUint32(rOff + 8, true);
             const source = imgBytes[rOff + 12] ?? 0;
             const wx = posWord & 0xffff;
@@ -390,7 +456,7 @@ export function parseLomSceneFloorplan(
                 if (sIdx < scriptCount) {
                     const sOff = evView.getUint16(sIdx * 2, true);
                     if (matchesSignature(evBytes, sOff, COMMON_CHEST_SIGNATURE)) {
-                        chests.push({ position: [wx, 0, wz] });
+                        chests.push({ position: [wx, 0, wz], opened: chestOpenedBit(imgView, rOff) });
                         continue;
                     }
                 }
@@ -419,6 +485,7 @@ export function parseLomSceneFloorplan(
         roomLabel: formatSceneRoomLabel(sceneCode),
         landLocationId,
         mapId,
+        roomOfMap,
         width,
         depth,
         polygons,
@@ -458,20 +525,42 @@ export function indexLomDiscScenes(disc: PsxDisc): LomDiscIndex {
 
     /* each scene once read, `undefined` where it draws no room */
     const rooms = new Map<number, LomRoomFloorplan | undefined>();
+    /* the rooms doorways lead to in other lands: their names, and their files until their land is drawn */
+    const names = new Map<number, LomRoomName | undefined>();
+    const unplaced = new Map<number, Uint8Array>();
     const mapCache = new Map<number, Uint8Array>();
-    const findRoom = (sceneId: number): LomRoomFloorplan | undefined => {
+    const readScene = (sceneId: number, scene: { lba: number; size: number }): Uint8Array =>
+        unplaced.get(sceneId) ?? disc.readRange(scene.lba, scene.size);
+    const findRoom = (sceneId: number): LomRoomName | undefined => {
         const scene = scenes.get(sceneId);
         if (!scene || rooms.has(sceneId)) return rooms.get(sceneId);
-        const img = disc.readRange(scene.lba, scene.size);
-        const room = parseLomSceneFloorplan(sceneId, scene.code, scene.landId, img, cdIndex, mapCache) ?? undefined;
-        rooms.set(sceneId, room);
+        if (names.has(sceneId)) return names.get(sceneId);
+        const img = readScene(sceneId, scene);
+        unplaced.set(sceneId, img);
+        /* any room of its map will do for its name */
+        const room = parseLomSceneFloorplan(sceneId, scene.code, scene.landId, img, cdIndex, mapCache, 0) ?? undefined;
+        names.set(sceneId, room);
         return room;
     };
-    const landRooms = (landId: string): LomRoomFloorplan[] =>
-        [...scenes].flatMap(([sceneId, scene]) => {
-            const room = scene.landId === landId ? findRoom(sceneId) : undefined;
-            return room ? [room] : [];
-        });
+    const drawnLands = new Set<string>();
+    const drawLand = (landId: string): void => {
+        const land = [...scenes].flatMap(([sceneId, scene]) =>
+            scene.landId === landId ? [{ sceneId, code: scene.code, img: readScene(sceneId, scene) }] : [],
+        );
+        const roomsOfMaps = lomRoomsOfMaps(land.map(s => s.img));
+        for (const { sceneId, code, img } of land) {
+            /* a scene no door on the disc leads to is assumed to be its map's first room */
+            const roomOfMap = roomsOfMaps.get(sceneId) ?? 0;
+            const room = parseLomSceneFloorplan(sceneId, code, landId, img, cdIndex, mapCache, roomOfMap) ?? undefined;
+            rooms.set(sceneId, room);
+            unplaced.delete(sceneId);
+        }
+        drawnLands.add(landId);
+    };
+    const landRooms = (landId: string): LomRoomFloorplan[] => {
+        if (!drawnLands.has(landId)) drawLand(landId);
+        return [...rooms.values()].flatMap(room => (room?.landLocationId === landId ? [room] : []));
+    };
     return { landRooms, findRoom };
 }
 

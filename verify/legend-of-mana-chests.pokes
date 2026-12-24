@@ -1,0 +1,43 @@
+# With legend-of-mana-chests.steps. They ask the field for another room, as a door's script does (the
+# scene, which room of its map, the entrance, the songs), and stand the hero beside a chest. None
+# writes the script variables (0x800430bc to 0x800432bb).
+15900:u32@0x80123004=4294967295   # downstairs at Home: keep the music
+15900:u32@0x80123008=3
+15900:u32@0x8012300c=4294967295
+15900:u32@0x80123018=1107296274   #   the scene, its room and door, and the request
+16500:u32@0x800fdf58=18432   # beside Home's chest: x
+16500:u32@0x800fdf60=52736   #   z
+17000:u32@0x80123004=4294967295   # Domina's inn: keep the music
+17000:u32@0x80123008=4294967295
+17000:u32@0x8012300c=4294967295
+17000:u32@0x80123018=1073741864   #   the scene, its room and door, and the request
+17600:u32@0x800fdf58=20480   # beside the inn's chest: x
+17600:u32@0x800fdf60=28160   #   z
+18100:u32@0x80123004=4294967295   # a cabin of the SS Buccaneer: keep the music
+18100:u32@0x80123008=4294967295
+18100:u32@0x8012300c=4294967295
+18100:u32@0x80123018=1073775115   #   the scene, its room and door, and the request
+18700:u32@0x800fdf58=44800   # beside the first chest: x
+18700:u32@0x800fdf60=40960   #   z
+19100:u32@0x800fdf58=16640   # beside the second: x
+19100:u32@0x800fdf60=25088   #   z
+19500:u32@0x800fdf58=33280   # beside the third: x
+19500:u32@0x800fdf60=15360   #   z
+19900:u32@0x800fdf58=42240   # beside the fourth: x
+19900:u32@0x800fdf60=28160   #   z
+20400:u32@0x80123004=4294967295   # Mindas Ruins: keep the music
+20400:u32@0x80123008=4294967295
+20400:u32@0x8012300c=4294967295
+20400:u32@0x80123018=1073807766   #   the scene, its room and door, and the request
+21000:u32@0x800fdf58=56320   # beside the ruins' chest: x
+21000:u32@0x800fdf60=61440   #   z
+21600:u32@0x80123004=4294967295   # out to the World Map: keep the music
+21600:u32@0x80123008=4294967295
+21600:u32@0x8012300c=4294967295
+21600:u32@0x80123018=1073807359   #   the scene, its room and door, and the request
+24000:u32@0x80123004=4294967295   # back at Home: keep the music
+24000:u32@0x80123008=3
+24000:u32@0x8012300c=4294967295
+24000:u32@0x80123018=1107296274   #   the scene, its room and door, and the request
+24600:u32@0x800fdf58=18432   # beside where the chest was: x
+24600:u32@0x800fdf60=52736   #   z

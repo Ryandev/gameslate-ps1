@@ -7,6 +7,7 @@ import {
     type MapLandmark,
 } from '@gameslate/sdk';
 import { PADDING, VIEW_WIDTH, type Vec3 } from '../topdown.js';
+import { LOM_CHESTS_SET } from './addresses.js';
 import { lomLocationName } from './places.js';
 import { LOM_WORLD_MAP_TARGET, type LomDiscIndex, type LomRoomFloorplan } from './skmap.js';
 
@@ -228,6 +229,7 @@ function landmarksForLomRoom(
             label: 'Treasure Chest',
             world: chest.position,
             kind: 'poi',
+            ...(chest.opened ? { collectedBy: { bit: { set: LOM_CHESTS_SET, ...chest.opened } } } : {}),
         });
     });
     return pins;

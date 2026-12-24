@@ -10,8 +10,8 @@ import {
     LOM_ADDR_ENEMIES_DEFEATED,
     LOM_ADDR_EVENT_WORDS,
     LOM_ADDR_FIELD_ACTIVE_GROUP,
-    LOM_ADDR_FIELD_ACTOR_HEAP,
     LOM_ADDR_FIELD_ACTORS,
+    LOM_ADDR_FIELD_ACTOR_HEAP,
     LOM_ADDR_FIELD_BATTLE_PTR,
     LOM_ADDR_FIELD_ENTRY_SCENE,
     LOM_ADDR_FIELD_GOVER_COUNTDOWN,
@@ -32,14 +32,17 @@ import {
     LOM_ADDR_PETS,
     LOM_ADDR_PLAY_TIME,
     LOM_ADDR_PRIMARY_OVERLAY,
-    LOM_ADDR_SAVE_COMPAT_TAG,
     LOM_ADDR_SAVED_OPTIONS,
+    LOM_ADDR_SAVE_COMPAT_TAG,
+    LOM_ADDR_SCRIPT_WORDS,
     LOM_ADDR_SECONDARY_OVERLAY,
     LOM_ADDR_TECHNIQUE_BITS,
     LOM_ADDR_WMAP_CURSOR_COL,
     LOM_ADDR_WMAP_CURSOR_ROW,
     LOM_ADDR_WMAP_VIEW,
     LOM_CHARACTER,
+    LOM_CHESTS_SET,
+    LOM_CHEST_FLAGS,
     LOM_FIELD_ACTOR,
     LOM_FIELD_ACTOR_HEAP_ACTIVE,
     LOM_FIELD_ACTOR_SLOTS,
@@ -149,6 +152,8 @@ export interface LomRaw {
     readonly companion: LomRawPartyMember | null;
     readonly lands: readonly LomRawLandSlot[];
     readonly eventStages: readonly number[];
+    /** `LOM_CHEST_FLAGS`' bytes: the treasure chests' opened bits */
+    readonly chestFlags: readonly number[];
     readonly wmapCursorCol: number;
     readonly wmapCursorRow: number;
     readonly fieldGoverCountdown: number;
@@ -326,6 +331,8 @@ export function lomState(
         ...eventFlags,
     };
 
+    const flagSets: Record<string, number[]> = tracked.has('chests') ? { [LOM_CHESTS_SET]: [...raw.chestFlags] } : {};
+
     /* 3. Story FMV (`POST.STR` / `END1..FIN.STR`) before `run_field_scene()` populates field actors */
     if (
         (raw.gameState === 9 || raw.gameState === 10) &&
@@ -343,6 +350,7 @@ export function lomState(
             inventoryUnread: SPIRITS_UNREAD,
             objectives: {},
             flags: baseFlags,
+            flagSets,
             counters,
         };
     }
@@ -364,6 +372,7 @@ export function lomState(
             inventoryUnread: SPIRITS_UNREAD,
             objectives: {},
             flags: { ...baseFlags, onWorldMap: true },
+            flagSets,
             counters,
         };
     }
@@ -384,6 +393,7 @@ export function lomState(
             inventoryUnread: SPIRITS_UNREAD,
             objectives: {},
             flags: baseFlags,
+            flagSets,
             counters,
         };
     }
@@ -496,6 +506,7 @@ export function lomState(
             ...(tracked.has('combat') ? { inBattle } : {}),
             gameOver: isGameOver,
         },
+        flagSets,
         counters,
     };
 }
@@ -587,6 +598,10 @@ export function readLomRaw(memory: GameMemory): LomRaw | null {
         const rawEnemiesDefeated = memory.read(addr(LOM_ADDR_ENEMIES_DEFEATED), 4)?.readInt32LE(0);
         const landsBuf = memory.read(addr(LOM_ADDR_LANDS), LAND_SLOT_COUNT * LOM_LAND_STRIDE);
         const eventBuf = memory.read(addr(LOM_ADDR_EVENT_WORDS), 16 * 4);
+        const chestBuf = memory.read(
+            addr(LOM_ADDR_SCRIPT_WORDS + LOM_CHEST_FLAGS.start),
+            LOM_CHEST_FLAGS.end - LOM_CHEST_FLAGS.start,
+        );
         const partyMem = memory.read(
             addr(LOM_ADDR_HERO_RECORD),
             LOM_PARTY_SLOTS * LOM_ADDR_PARTY_STRIDE,
@@ -613,6 +628,7 @@ export function readLomRaw(memory: GameMemory): LomRaw | null {
             rawEnemiesDefeated === undefined ||
             !landsBuf ||
             !eventBuf ||
+            !chestBuf ||
             !partyMem
         ) {
             return null;
@@ -810,6 +826,7 @@ export function readLomRaw(memory: GameMemory): LomRaw | null {
             companion,
             lands,
             eventStages,
+            chestFlags: [...chestBuf.data],
             wmapCursorCol,
             wmapCursorRow,
             fieldGoverCountdown,
