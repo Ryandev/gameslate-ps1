@@ -366,3 +366,12 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   _(the maintainer, 2026-12-24: "more detail on the enemies, how to beat/weaknessess")_
 - **SOTN-72** A boss's step that tells the player to save first has that save room as its pin
   (`guide/route.test.ts`). _(the maintainer, 2026-12-24: "the map is the big big sell")_
+- **SOTN-73** For a filter on Ref's Enemies (the core's gameslate#458), the pack can say which areas
+  each entry of the Enemy List is met in, read from what the player's disc places in each stage and
+  each boss's room, and what those make in turn; never by hand, and never committed. An entry met
+  nowhere stops it, since that's a read gone wrong (`enemy-areas.test.ts`). Nothing shows it until
+  the sdk has a field for it. _(the maintainer, 2026-12-24: "how about a filter under enemies
+  instead, incase we want different filters later like by area etc")_
+- **SOTN-74** For the same filter, the pack knows which entries are bosses: the ones the game keeps a
+  boss time for, and every enemy a boss's own room is made of (`enemy-areas.test.ts`). _(the
+  maintainer, 2026-12-24: "with 146 enemies, its difficult to find the boss")_
