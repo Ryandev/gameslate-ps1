@@ -72,7 +72,7 @@ const chestOf = (entity0: Slots, talk: readonly number[]) => {
     return chests[0];
 };
 
-const NAMES: CcLootNameTables = { equipAndMats: ['', 'Bone', 'Ivory Helmet'], elements: [], keyItems: [] };
+const NAMES: CcLootNameTables = { equipAndMats: ['', 'Bone', 'Ivory Helmet'], elements: [''], keyItems: [] };
 
 describe('Chrono Cross chests', () => {
     it.each<[string, Slots, number[], { byteIndex: number; mask: number }]>([
@@ -80,6 +80,8 @@ describe('Chrono Cross chests', () => {
         ['its own bit of a variable', {}, setBit(206, 8), { byteIndex: 207, mask: 0x01 }],
         ['a packed slot of entity 0', { 4: [setPacked(404, 1), END].flat(), 5: [setPacked(404, 10), END].flat() }, callEntity0(5), { byteIndex: 405, mask: 0x04 }],
         ['a slot of entity 0', { 6: [setBit(198, 3), END].flat() }, callEntity0(6), { byteIndex: 198, mask: 0x08 }],
+        ['a slot past the fifteenth', { 1: [setBit(198, 4), END].flat(), 17: [setBit(198, 3), END].flat() }, callEntity0(17), { byteIndex: 198, mask: 0x08 }],
+        ['the same bit on two branches', {}, [setBit(198, 3), setBit(198, 3)].flat(), { byteIndex: 198, mask: 0x08 }],
         ['a slot called by 0x07', { 6: [setBit(198, 3), END].flat() }, callEntity0(6, 0x07), { byteIndex: 198, mask: 0x08 }],
         ['a slot called by 0x08', { 6: [setBit(198, 3), END].flat() }, callEntity0(6, 0x08), { byteIndex: 198, mask: 0x08 }],
     ])('CC-07: a chest is opened by the one bit its script sets: %s', (_, entity0, record, opened) => {
@@ -93,6 +95,7 @@ describe('Chrono Cross chests', () => {
             [{ 4: END }, callEntity0(4)],
             [slot4, callEntity0(4, 0x09, 1)],
             [two, callEntity0(4)],
+            [slot4, [setBit(198, 5), callEntity0(4)].flat()],
             [{}, setPacked(404, 1, 0)],
             [{}, setBit(198, 3, 0)],
             [{}, setBit(198, 16)],
@@ -118,7 +121,40 @@ describe('Chrono Cross chests', () => {
             ['Ivory Helmet', false],
             ['Ivory Helmet', false],
         ]);
+        /* a lid is one move (0x3c 0x03 0x80) and, straight after it, its wait (0xc4 0xfb) */
+        const notLids = [
+            [0x3c, 0x04, 0x80, 0xc4, 0xfb],
+            [0x3c, 0x03, 0x00, 0xc4, 0xfb],
+            [0x3c, 0x03, 0x80, 0xc4, 0x01],
+            [0xc4, 0xfb],
+            [0x3c, 0x03, 0x80, ...setBit(206, 0), 0xc4, 0xfb],
+        ];
+        for (const ops of notLids) {
+            const [pin] = pinsOf(roomWith({}, [[give(2), ops, bit, END].flat()]), NAMES);
+            expect(pin?.label, ops.join(' ')).toBe('Ivory Helmet');
+            expect(pin?.collectedBy, ops.join(' ')).toBeUndefined();
+        }
+        /* a blank entry in the game's table is no name */
+        expect(pinsOf(roomWith({}, [[give(0x200), bit, END].flat()]), NAMES)[0]?.label).toBe('Item');
         expect(pinsOf(room).slice(0, 2).map(p => p.label)).toEqual(['Treasure Chest', 'Item']);
+    });
+
+    it('CC-08: a chest is named from the table its item code points into', () => {
+        const names: CcLootNameTables = {
+            equipAndMats: ['', 'Bone'],
+            elements: ['Fireball', 'Tablet', 'Capsule'],
+            keyItems: ['', 'Astral Amulet'],
+            consumableStackRule: { minCode: 0x201, maxCode: 0x201, quantity: 5 },
+        };
+        const labelOf = (code: number) => pinsOf(roomWith({}, [chestScript(code)]), names)[0]?.label;
+        expect([1, 0x200, 0x201, 0x202, 0x401, 0x203].map(labelOf)).toEqual([
+            'Chest: Bone',
+            'Chest: Fireball',
+            'Chest: Tablet x5',
+            'Chest: Capsule',
+            'Chest: Astral Amulet',
+            'Treasure Chest',
+        ]);
     });
 
     it("CC-07: each chest's bit in the save ticks its own pin, whatever the field's own copy holds", () => {
@@ -193,7 +229,7 @@ describe('Chrono Cross chests', () => {
                     untold.push(...found.filter(c => c.isChest && !c.opened).map(c => `${id}/${c.entityIndex}`));
                 }
                 expect(untold).toEqual(['290/23']);
-                expect(ticked).toBeGreaterThan(100);
+                expect(ticked).toBeGreaterThan(150);
                 expect(others).toBeGreaterThan(0);
             });
         },
@@ -236,8 +272,9 @@ describe('Chrono Cross chests', () => {
                     expect(ticked, frame).toEqual(expect.arrayContaining(known));
                     const fresh = ticked.filter(pin => !known.includes(pin));
                     const [was, is] = [last.state, state].map(s => s.flagSets?.[CC_CHESTS_SET] ?? []);
-                    /* every other byte read stands still, whether a chest opened or not */
-                    expect(is?.filter((b, i) => b !== was?.[i]), frame).toHaveLength(fresh.length);
+                    /* every other bit read stands still, whether a chest opened or not */
+                    const flipped = (is ?? []).flatMap((b, i) => [...((b ^ (was?.[i] ?? NaN)) >>> 0).toString(2)].filter(d => d === '1'));
+                    expect(flipped, frame).toHaveLength(fresh.length);
                     if (fresh.length > 0) {
                         const away = (p: MapLandmark) => Math.hypot(p.world[0] - position.x, p.world[2] - position.z);
                         const [nearest] = [...pins].sort((a, b) => away(a) - away(b));

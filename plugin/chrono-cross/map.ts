@@ -236,7 +236,7 @@ function lootName(code: number | null, lootNames?: CcLootNameTables): string | u
 function resolveChestLabel(chest: RoomChest, lootNames?: CcLootNameTables): string {
     const name = lootName(chest.lootCode, lootNames);
     if (chest.isChest) return name ? `Chest: ${name}` : 'Treasure Chest';
-    return name ?? 'Item';
+    return name ? name : 'Item';
 }
 
 function roomLandmarks(

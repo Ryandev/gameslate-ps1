@@ -122,6 +122,7 @@ describe('Xenogears chests', () => {
         ['its own packed bit', {}, setPackedBit(152, 5), { byteIndex: 152, mask: 0x20 }],
         ['its own bit by a mask', {}, setMask(230, 0x4000), { byteIndex: 231, mask: 0x40 }],
         ['a slot of actor 0', { 4: [setBit(514, 1), END].flat(), 5: [setBit(514, 4), END].flat() }, callActor0(5), { byteIndex: 514, mask: 0x10 }],
+        ['a slot past the fifteenth', { 1: [setBit(514, 1), END].flat(), 17: [setBit(514, 4), END].flat() }, callActor0(17), { byteIndex: 514, mask: 0x10 }],
         ['a slot called by 0x07', { 5: [setBit(514, 4), END].flat() }, callActor0(5, 0x07), { byteIndex: 514, mask: 0x10 }],
         ['a slot called by 0x08', { 5: [setBit(514, 4), END].flat() }, callActor0(5, 0x08), { byteIndex: 514, mask: 0x10 }],
         ['a packed slot of actor 0', { 4: [setPackedBit(152, 11), END].flat() }, callActor0(4), { byteIndex: 153, mask: 0x08 }],
@@ -219,11 +220,11 @@ describe('Xenogears chests', () => {
 
     /* The fields' chests the game keeps no single bit for: none in 393, either of two in 603 and 604 */
     it.each([
-        { disc: 1, file: cd1, untold: [393, 393, 393, 393, 603, 604] },
-        { disc: 2, file: cd2, untold: [393, 393, 393, 393] },
+        { disc: 1, file: cd1, untold: [393, 393, 393, 393, 603, 604], atLeast: 150 },
+        { disc: 2, file: cd2, untold: [393, 393, 393, 393], atLeast: 40 },
     ].filter(d => d.file))(
         'XG-09, XG-10: on disc $disc, every chest but those with no single bit ticks, by a bit in the bytes read, no two of a room by the same',
-        ({ file, untold }) => {
+        ({ file, untold, atLeast }) => {
             withDisc(field => {
                 const never: number[] = [];
                 let [ticked, others] = [0, 0];
@@ -238,7 +239,7 @@ describe('Xenogears chests', () => {
                     others += found.filter(c => !c.isChest).length;
                 }
                 expect(never.sort((a, b) => a - b)).toEqual(untold);
-                expect(ticked).toBeGreaterThan(40);
+                expect(ticked).toBeGreaterThan(atLeast);
                 expect(others).toBeGreaterThan(0);
             }, file);
         },
