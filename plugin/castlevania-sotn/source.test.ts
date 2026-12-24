@@ -39,6 +39,7 @@ import {
     SOTN_PICKUP_FLAG_BYTES,
     SOTN_PICKUP_FLAGS_OFF,
     SOTN_DRA_EQUIP_DEFS_OFF,
+    SOTN_DRA_EXP_NEXT_OFF,
     SOTN_DRA_LOAD_ADDR,
     SOTN_ENGINE_CUTSCENE,
     SOTN_ENGINE_DEATH,
@@ -70,6 +71,7 @@ import {
     SOTN_US_BUILD,
 } from './addresses.js';
 import { sotnPack } from './pack.js';
+import { SOTN_SWITCH_SET } from './switches.js';
 import {
     familiarExpCounter,
     familiarLevelCounter,
@@ -82,6 +84,8 @@ import { decodeSotnMenuString, sotnSource } from './source.js';
 
 /* `PlayerStatus.statsTotal`: the damage formulas' stats, which the screens don't show */
 const SOTN_STATUS_STATS_TOTAL = 0x274;
+
+const EXP_NEXT = SOTN_DRA_LOAD_ADDR + SOTN_DRA_EXP_NEXT_OFF;
 
 function seedAlucardConsole() {
     const psx = consolePsx(SOTN_US_BUILD);
@@ -151,6 +155,10 @@ function seedAlucardConsole() {
     psx.writeU32(SOTN_ADDR_STATUS + SOTN_STATUS.defenseEquip, 31);
     psx.writeU32(SOTN_ADDR_STATUS + SOTN_STATUS.level, 19);
     psx.writeU32(SOTN_ADDR_STATUS + SOTN_STATUS.exp, 14500);
+    /* a hand-made table: only the next level's entry gives 1,234 */
+    psx.writeU32(EXP_NEXT + 19 * 4, 14_000);
+    psx.writeU32(EXP_NEXT + 20 * 4, 15_734);
+    psx.writeU32(EXP_NEXT + 21 * 4, 17_000);
     psx.writeU32(SOTN_ADDR_STATUS + SOTN_STATUS.gold, 3420);
     psx.writeU32(SOTN_ADDR_STATUS + SOTN_STATUS.killCount, 285);
     psx.writeU32(SOTN_ADDR_STATUS + SOTN_STATUS.subWeapon, 4); // Cross
@@ -297,12 +305,67 @@ describe('Castlevania: Symphony of the Night live PS1 RAM decoder', () => {
         expect(views.facts.join('\n')).toContain('Poisoned');
     });
 
+    describe('SOTN-54: the EXP to the next level, as the Status screen works out NEXT', () => {
+        const next = (level: number, exp: number) => {
+            const psx = seedAlucardConsole();
+            psx.writeU32(EXP_NEXT + 1 * 4, 100);
+            psx.writeU32(EXP_NEXT + 99 * 4, 800_000);
+            /* past the table's end: a level 99 that read on would show this */
+            psx.writeU32(EXP_NEXT + 100 * 4, 999_999);
+            psx.writeU32(SOTN_ADDR_STATUS + SOTN_STATUS.level, level);
+            psx.writeU32(SOTN_ADDR_STATUS + SOTN_STATUS.exp, exp);
+            const state = sotnSource.createSession(psx.memory)?.poll();
+            expect(state?.counters?.level).toBe(level);
+            return state?.counters?.expToNext;
+        };
+
+        it.each([
+            { level: 0, exp: 40, want: 60, why: "the table's second entry" },
+            { level: 19, exp: 14_500, want: 1_234, why: 'mid-game' },
+            { level: 98, exp: 799_999, want: 1, why: 'the last level to gain' },
+            { level: 99, exp: 800_000, want: 0, why: 'no level left' },
+            { level: 1234, exp: 5, want: undefined, why: "an edited save past the game's table" },
+        ])('level $level: $why', ({ level, exp, want }) => {
+            expect(next(level, exp)).toBe(want);
+        });
+
+        it("stands beside Level in the Vitals, and isn't sent in Richter's game, which has no levels", () => {
+            const vitals = sotnPack.catalogue.inventoryLayouts?.find(l => l.id === 'alucard_vitals');
+            const counters = vitals?.kind === 'counters' ? vitals.counters : [];
+            expect(counters[counters.indexOf('level') + 1]).toBe('expToNext');
+            const psx = seedAlucardConsole();
+            psx.writeU32(SOTN_ADDR_PLAYABLE_CHARACTER, 1);
+            const state = sotnSource.createSession(psx.memory)?.poll();
+            expect(state?.variant).toBe('richter');
+            expect(state?.counters).not.toHaveProperty('expToNext');
+        });
+
+        it('a failed read of the table aborts the sample', () => {
+            const psx = seedAlucardConsole();
+            const { reads, survivors } = readsThatDontAbort(
+                psx.memory,
+                memory => sotnSource.createSession(memory)?.poll() ?? null,
+            );
+            expect(reads).toContain(EXP_NEXT + 20 * 4);
+            expect(survivors).not.toContain(EXP_NEXT + 20 * 4);
+        });
+    });
+
     it('SOTN-01: a failed read of the castle flags aborts the sample', () => {
         const psx = seedAlucardConsole();
         const decode = (memory: typeof psx.memory) => sotnSource.createSession(memory)?.poll() ?? null;
         const { reads, survivors } = readsThatDontAbort(psx.memory, decode);
         expect(reads).toContain(SOTN_ADDR_CASTLE_FLAGS);
         expect(survivors).not.toContain(SOTN_ADDR_CASTLE_FLAGS);
+    });
+
+    it("SOTN-55: streams the castle's switch flags, the pickups' bytes after them apart", () => {
+        const psx = seedAlucardConsole();
+        psx.write(SOTN_ADDR_CASTLE_FLAGS + 0x10, 1, 1);
+        psx.write(SOTN_ADDR_CASTLE_FLAGS + SOTN_PICKUP_FLAGS_OFF, 1, 0b111);
+        const flags = sotnSource.createSession(psx.memory)?.poll()?.flagSets?.[SOTN_SWITCH_SET];
+        expect(flags).toHaveLength(SOTN_PICKUP_FLAGS_OFF);
+        expect(flags?.flatMap((byte, at) => (byte === 0 ? [] : [[at, byte]]))).toEqual([[0x10, 1]]);
     });
 
     it('SOTN-01: story flags and name cards come from g_CastleFlags', () => {

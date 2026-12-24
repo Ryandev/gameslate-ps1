@@ -259,6 +259,12 @@ export const SOTN_REGISTRY_LOCATIONS: Readonly<Record<string, string>> = Object.
     SOTN_ZONES.map(z => [z.id, z.name]),
 );
 
+export function getSotnZone(id: string): SotnZoneSpec {
+    const zone = SOTN_ZONES.find(z => z.id === id);
+    if (!zone) throw new Error(`unknown Castlevania: SotN zone "${id}"`);
+    return zone;
+}
+
 export function sotnZoneForStageId(stageId: number): SotnZoneSpec | null {
     return STAGE_TO_ZONE.get(stageId) ?? null;
 }

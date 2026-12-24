@@ -133,6 +133,8 @@ export const SOTN_LIB_PATH = 'ST/LIB/LIB.BIN';
  * (`st/e_collect.h`, `EntityPersistentItemDrop`); the highest stage base, RWRP's 0x2F8, ends in
  * byte 0x15F.
  */
+/** the story's and the castle's own switches: every byte before the pickups' */
+export const SOTN_SWITCH_FLAGS_BYTES = 0x100;
 export const SOTN_PICKUP_FLAGS_OFF = 0x100;
 export const SOTN_PICKUP_FLAG_BYTES = 0x60;
 
@@ -323,6 +325,14 @@ export const SOTN_PLAYER_FORM_AXE_ARMOR = 0x01000000;
 /* `DRA.BIN` (loaded raw at `0x800A0000`) & stage overlay (`0x80180000`) binary offsets */
 export const SOTN_DRA_LOAD_ADDR = 0x800a0000;
 export const SOTN_STAGE_OVERLAY_ADDR = 0x80180000;
+/*
+ * `g_ExpNext`: s32[100], the EXP each level starts at (`dra/5D5BC.c`, `CheckAndDoLevelUp`; the
+ * Status screen's NEXT, `dra/menu.c`). The decomp's US symbols don't name its place, so it was found
+ * by the table's contents in the US `DRA.BIN` and holds as the only table the two functions' code
+ * loads from (`addresses.test.ts`, SOTN-54).
+ */
+export const SOTN_DRA_EXP_NEXT_OFF = 0x0c780;
+export const SOTN_MAX_LEVEL = 99;
 /*
  * The stages whose overlay header leaves `objLayoutHorizontal` NULL (`.objLayoutHorizontal =
  * NULL` in their header .c): `InitRoomEntities` reads `entityLayoutHorizontal` straight, at the

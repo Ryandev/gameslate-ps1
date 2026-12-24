@@ -40,6 +40,7 @@ import {
     SOTN_DRA_ACCESSORY_STRIDE,
     SOTN_DRA_ENEMY_DEFS_OFF,
     SOTN_DRA_ENEMY_STRIDE,
+    SOTN_DRA_EXP_NEXT_OFF,
     SOTN_DRA_EQUIP_DEFS_OFF,
     SOTN_DRA_EQUIP_STRIDE,
     SOTN_DRA_LOAD_ADDR,
@@ -58,6 +59,7 @@ import {
     SOTN_FAMILIAR_STRIDE,
     SOTN_GAME_ID,
     SOTN_HAND_ITEM_COUNT,
+    SOTN_MAX_LEVEL,
     SOTN_PLAY_STEP_DEFAULT,
     SOTN_PLAYER_FORM_BAT,
     SOTN_PLAYER_FORM_MIST,
@@ -88,6 +90,7 @@ import {
     SOTN_US_BUILD,
     SOTN_PICKUP_FLAG_BYTES,
     SOTN_PICKUP_FLAGS_OFF,
+    SOTN_SWITCH_FLAGS_BYTES,
 } from './addresses.js';
 import {
     inSecondCastle,
@@ -106,6 +109,7 @@ import { handsHolding, keyGearCountId, ownedCount, SOTN_BAG_ITEMS } from './equi
 import { sotnCastlePxToWorld } from './map.js';
 import { countPickupsTaken, maxUpsIn, SOTN_PICKUP_SET } from './pickups.js';
 import { shopLevel, SOTN_EQUIP_OWNED_SET, SOTN_SHOP_LEVEL_COUNTER } from './shop.js';
+import { SOTN_SWITCH_SET } from './switches.js';
 import { sotnIsInvertedStage, sotnZoneForStageId } from './places.js';
 import { SOTN_CELL_PX } from './stage.js';
 import { parseRoomHeaders, roomsExploredHere, SOTN_CASTLE_MAP_SET } from './castle-map.js';
@@ -182,6 +186,8 @@ export interface SotnRaw {
     readonly def: number;
     readonly level: number;
     readonly exp: number;
+    /** the Status screen's NEXT; null at a level the game's table doesn't have (an edited save) */
+    readonly expToNext: number | null;
     readonly gold: number;
     readonly kills: number;
     readonly subWeapon: number;
@@ -592,6 +598,7 @@ export function sotnState(raw: SotnRaw, asOf: number): GameState | null {
         counters.maxMp = raw.maxMp;
         counters.level = raw.level;
         counters.exp = raw.exp;
+        if (raw.expToNext !== null) counters.expToNext = raw.expToNext;
         counters.gold = raw.gold;
         counters.str = raw.str;
         counters.con = raw.con;
@@ -636,6 +643,8 @@ export function sotnState(raw: SotnRaw, asOf: number): GameState | null {
             [SOTN_CASTLE_MAP_SET]: [...raw.castleMap],
             /* the fixed pickups' bits, from the castle flags already read (SOTN-25) */
             [SOTN_PICKUP_SET]: [...pickupFlags(raw.castleFlags)],
+            /* the castle's levers and broken walls, from the castle flags already read (SOTN-55) */
+            [SOTN_SWITCH_SET]: [...raw.castleFlags.subarray(0, SOTN_SWITCH_FLAGS_BYTES)],
             /* what the player owns of each piece, for the shop's ticks (SOTN-28) */
             /* a byte each: the shop reads only whether one is owned, so past 255 it's 255 */
             [SOTN_EQUIP_OWNED_SET]: raw.equipOwned.map(n => Math.min(0xff, n)),
@@ -817,6 +826,17 @@ export function readSotnRaw(memory: GameMemory): SotnRaw | null {
             const headersBuf = memory.read(addr(roomsPtr), SOTN_ROOM_LIST_MAX_BYTES);
             if (!headersBuf) return null;
             roomHeaders = headersBuf.data.slice();
+        }
+
+        const level = statusBuf.readInt32LE(SOTN_STATUS.level);
+        const exp = statusBuf.readUInt32LE(SOTN_STATUS.exp);
+        let expToNext: number | null = null;
+        if (level === SOTN_MAX_LEVEL) {
+            expToNext = 0;
+        } else if (level >= 0 && level < SOTN_MAX_LEVEL) {
+            const nextBuf = memory.read(addr(SOTN_DRA_LOAD_ADDR + SOTN_DRA_EXP_NEXT_OFF + (level + 1) * 4), 4);
+            if (!nextBuf) return null;
+            expToNext = nextBuf.readInt32LE(0) - exp;
         }
 
         const relics: number[] = [];
@@ -1004,8 +1024,9 @@ export function readSotnRaw(memory: GameMemory): SotnRaw | null {
             attRight: statusBuf.readUInt32LE(SOTN_STATUS.attackHands),
             attLeft: statusBuf.readUInt32LE(SOTN_STATUS.attackHands + 4),
             def: statusBuf.readInt32LE(SOTN_STATUS.defenseEquip),
-            level: statusBuf.readInt32LE(SOTN_STATUS.level),
-            exp: statusBuf.readUInt32LE(SOTN_STATUS.exp),
+            level,
+            exp,
+            expToNext,
             gold: statusBuf.readInt32LE(SOTN_STATUS.gold),
             kills: statusBuf.readInt32LE(SOTN_STATUS.killCount),
             subWeapon: statusBuf.readUInt32LE(SOTN_STATUS.subWeapon),

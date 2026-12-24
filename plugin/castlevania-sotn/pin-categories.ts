@@ -6,4 +6,7 @@ export const PIN_CATEGORIES = {
     unexplored: 'unexplored',
     maxUps: 'max_ups',
     items: 'items',
+    switches: 'switches',
+    elevators: 'elevators',
+    hiddenWays: 'hidden_ways',
 } as const;

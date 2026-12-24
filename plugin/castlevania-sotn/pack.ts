@@ -28,6 +28,7 @@ import {
 import { keyGearCountId, SOTN_BAG_GRIDS, SOTN_BAG_ITEMS } from './equipment.js';
 import { SOTN_NPCS } from './npcs.js';
 import { PIN_CATEGORIES } from './pin-categories.js';
+import { SOTN_SWITCH_SET } from './switches.js';
 import { sotnFaceIconId } from './portraits.js';
 import { sotnLocationName } from './places.js';
 import { SOTN_CASTLE_MAP_SET } from './castle-map.js';
@@ -294,6 +295,8 @@ const catalogue: Catalogue = {
         { id: 'maxHearts', label: 'Max Hearts' },
         { id: 'level', label: 'Level', max: 99, amount: true },
         { id: 'exp', label: 'Experience' },
+        /* the Status screen's NEXT (SOTN-54) */
+        { id: 'expToNext', label: 'To next level' },
         { id: 'gold', label: 'Gold' },
         { id: 'str', label: 'STR' },
         { id: 'con', label: 'CON' },
@@ -384,7 +387,7 @@ const catalogue: Catalogue = {
         ...SOTN_KEY_GEAR.map(g => ({ id: keyGearCountId(g.id), label: g.label, amount: true as const, revealWhen: { has: g.id } })),
         ...SOTN_BAG_ITEMS.map(b => ({ id: b.countId, label: b.label, icon: b.iconId, amount: true as const })),
     ],
-    flagSets: [SOTN_CASTLE_MAP_SET, SOTN_ENEMY_LIST_SET, SOTN_RARE_DROP_SET, SOTN_PICKUP_SET, SOTN_EQUIP_OWNED_SET],
+    flagSets: [SOTN_CASTLE_MAP_SET, SOTN_ENEMY_LIST_SET, SOTN_RARE_DROP_SET, SOTN_PICKUP_SET, SOTN_EQUIP_OWNED_SET, SOTN_SWITCH_SET],
     counterRow: [
         { kind: 'count', counter: 'relicsFound', label: 'Relics' },
         /* the counter row draws whatever is read, revealWhen or not (sdk 0.6.0), so the second
@@ -402,6 +405,7 @@ const catalogue: Catalogue = {
                 'mp',
                 'hearts',
                 'level',
+                'expToNext',
                 'str',
                 'con',
                 'int',
@@ -603,8 +607,12 @@ const catalogue: Catalogue = {
     pinCategories: [
         { id: PIN_CATEGORIES.relics, label: 'Relics', shownByDefault: true, icon: 'powerup' },
         { id: PIN_CATEGORIES.saves, label: 'Save Rooms', shownByDefault: true, icon: 'health' },
-        { id: PIN_CATEGORIES.warps, label: 'Warp Rooms', shownByDefault: true, icon: 'switch' },
+        { id: PIN_CATEGORIES.warps, label: 'Warp Rooms', shownByDefault: true, icon: 'start' },
         { id: PIN_CATEGORIES.exits, label: 'Zone Exits', shownByDefault: true, icon: 'exit' },
+        /* SOTN-55: the switch glyph is a lever's */
+        { id: PIN_CATEGORIES.switches, label: 'Levers & Switches', shownByDefault: true, icon: 'switch', doneWord: 'Activated' },
+        { id: PIN_CATEGORIES.elevators, label: 'Elevators', shownByDefault: true, icon: 'door' },
+        { id: PIN_CATEGORIES.hiddenWays, label: 'Hidden Ways', shownByDefault: true, icon: 'secret' },
         { id: PIN_CATEGORIES.maxUps, label: 'Max-Ups', shownByDefault: true, icon: 'bonus' },
         { id: PIN_CATEGORIES.items, label: 'Items', shownByDefault: true, icon: 'item' },
         {

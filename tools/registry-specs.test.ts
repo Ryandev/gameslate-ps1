@@ -218,6 +218,7 @@ const BASE_SOTN_RAW: SotnRaw = {
     def: 5,
     level: 1,
     exp: 0,
+    expToNext: 100,
     gold: 0,
     kills: 0,
     subWeapon: 0,

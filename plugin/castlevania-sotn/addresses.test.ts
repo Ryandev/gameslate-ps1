@@ -6,6 +6,7 @@ import path from 'node:path';
 import { AddressSpecSchema, buildAddressTable, expandEnv } from '@gameslate/sdk/host';
 import { describe, expect, it } from 'vitest';
 import { openPsxDisc } from '../psx-iso.js';
+import { SOTN_SWITCH_FLAG } from './switches.js';
 import {
     SOTN_ADDR_BOSSES_MET,
     SOTN_ADDR_API_EQUIP_DEFS,
@@ -57,6 +58,10 @@ import {
     SOTN_EQUIP_DEF,
     SOTN_DRA_ENEMY_STRIDE,
     SOTN_DRA_EQUIP_STRIDE,
+    SOTN_DRA_EXP_NEXT_OFF,
+    SOTN_DRA_LOAD_ADDR,
+    SOTN_MAX_LEVEL,
+    SOTN_SWITCH_FLAGS_BYTES,
     SOTN_DRA_RELIC_DEFS_OFF,
     SOTN_DRA_RELIC_STRIDE,
     SOTN_ENTITY,
@@ -72,6 +77,26 @@ import {
     SOTN_RICHTER_ELIMINATED_EVENTS,
 } from './addresses.js';
 import { hasMetStep, SOTN_FAMILIARS, SOTN_MET_EVENTS_NOT_DECOMPILED, SOTN_MILESTONES, SOTN_RELICS } from './items.js';
+
+const OP_LUI = 0x0f;
+const OP_LW = 0x23;
+/** how many instructions after a `lui` its `lw` may follow */
+const PAIR_REACH = 8;
+
+/** The addresses a stretch of MIPS code loads words from through a `lui`/`lw` pair. */
+function wordsLoadedFrom(view: DataView, from: number, to: number): Set<number> {
+    const loaded = new Set<number>();
+    for (let at = from; at < to; at += 4) {
+        const lui = view.getUint32(at, true);
+        if (lui >>> 26 !== OP_LUI) continue;
+        for (let next = at + 4; next < Math.min(to, at + PAIR_REACH * 4); next += 4) {
+            const lw = view.getUint32(next, true);
+            if (lw >>> 26 !== OP_LW || ((lw >>> 21) & 31) !== ((lui >>> 16) & 31)) continue;
+            loaded.add(((((lui & 0xffff) << 16) >>> 0) + (((lw & 0xffff) << 16) >> 16)) >>> 0);
+        }
+    }
+    return loaded;
+}
 
 function probeSotnSpec(decompPath: string) {
     const absSpec = path.resolve('tools/sotn-addresses.json');
@@ -190,6 +215,11 @@ describe('Castlevania: Symphony of the Night addresses & binary tables', () => {
             expect(table.constants.MET_FERRYMAN_1).toBe(SOTN_CASTLE_FLAG.metFerrymanLeft);
             expect(table.constants.MET_FERRYMAN_2).toBe(SOTN_CASTLE_FLAG.metFerrymanRight);
             expect(table.constants.RCEN_OPEN).toBe(SOTN_CASTLE_FLAG.rcenOpen);
+            /* SOTN-55: the switches' flags, and none past the set they stream in */
+            for (const [name, at] of Object.entries(SOTN_SWITCH_FLAG)) {
+                expect(table.constants[name], name).toBe(at);
+                expect(at, name).toBeLessThan(SOTN_SWITCH_FLAGS_BYTES);
+            }
             /* SOTN-23: the Enemy List's bits, first and last byte */
             expect(table.constants.ENEMY_LIST_190).toBe(SOTN_ENEMY_LIST_FLAGS_OFF);
             expect(table.constants.ENEMY_LIST_1A2).toBe(
@@ -404,6 +434,22 @@ describe('Castlevania: Symphony of the Night addresses & binary tables', () => {
                     expect(checkSha).toContain(`${draSha1}  build/us/DRA.BIN`);
                 }
                 const draView = new DataView(dra.buffer, dra.byteOffset, dra.byteLength);
+
+                /* SOTN-54: `g_ExpNext`, a rising entry for each level, and the EXP counter's cap its last */
+                const expNext = Array.from({ length: SOTN_MAX_LEVEL + 1 }, (_, i) =>
+                    draView.getInt32(SOTN_DRA_EXP_NEXT_OFF + i * 4, true),
+                );
+                /* levels 0 and 1 both start at 0; each after them costs more */
+                expect(expNext.slice(0, 2)).toEqual([0, 0]);
+                for (const [i, exp] of expNext.entries())
+                    if (i > 1) expect(exp, `level ${i}`).toBeGreaterThan(expNext[i - 1] ?? Infinity);
+                /* the Status screen's code (`menu`) and the level-up's (`5D5BC`), by the decomp's
+                 * segments, load `[level + 1]` from it, and the level-up its last entry */
+                const expNextAddr = SOTN_DRA_LOAD_ADDR + SOTN_DRA_EXP_NEXT_OFF;
+                expect(wordsLoadedFrom(draView, 0x5483c, 0x5d5bc)).toContain(expNextAddr + 4);
+                const levelUp = wordsLoadedFrom(draView, 0x5d5bc, 0x5f60c);
+                expect(levelUp).toContain(expNextAddr + 4);
+                expect(levelUp).toContain(expNextAddr + SOTN_MAX_LEVEL * 4);
 
                 for (const relic of SOTN_RELICS) {
                     const off = SOTN_DRA_RELIC_DEFS_OFF + relic.relicIndex * SOTN_DRA_RELIC_STRIDE;

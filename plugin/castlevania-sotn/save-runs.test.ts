@@ -4,7 +4,7 @@ import { GameStateSchema } from '@gameslate/sdk';
 import type { GameState } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
 import { consolePsx } from '../fake-psx.js';
-import { SOTN_ADDR_BOSSES_MET, SOTN_ADDR_SETTINGS, SOTN_FAMILIAR, SOTN_FAMILIAR_EXP_PER_LEVEL, SOTN_FAMILIAR_STRIDE, SOTN_STATUS, SOTN_US_BUILD } from './addresses.js';
+import { SOTN_ADDR_BOSSES_MET, SOTN_ADDR_SETTINGS, SOTN_FAMILIAR, SOTN_FAMILIAR_EXP_PER_LEVEL, SOTN_FAMILIAR_STRIDE, SOTN_MAX_LEVEL, SOTN_STATUS, SOTN_US_BUILD } from './addresses.js';
 import {
     familiarExpCounter,
     familiarLevelCounter,
@@ -94,6 +94,10 @@ function expectMatchesSave(state: GameState, save: Buffer, at: string) {
         /* File Select's own sum (sotn-decomp `select.c`), in tenths */
         mapCoverage: Math.floor((save.readUInt16LE(SAVE_ROOMS_EXPLORED) * 1000) / 942),
     });
+    /* SOTN-54: a saved level has its EXP already, so NEXT is 0 only where there's no level left */
+    const toNext = state.counters?.expToNext;
+    if (status('level') === SOTN_MAX_LEVEL) expect(toNext, `${at} NEXT`).toBe(0);
+    else expect(toNext, `${at} NEXT`).toBeGreaterThan(0);
     /* MP refills while the game runs; it never passes its maximum */
     expect(state.counters?.mp, at).toBeGreaterThanOrEqual(status('mp'));
     expect(state.counters?.mp, at).toBeLessThanOrEqual(status('mpMax'));
@@ -162,7 +166,7 @@ function expectMatchesSave(state: GameState, save: Buffer, at: string) {
         );
     for (let i = 0; i < 90; i++)
         expect(owned[169 + i], `${at} worn ${i}`).toBe(
-            Math.min(0xff, save.readUInt8(SAVE_STATUS + SOTN_STATUS.equipBodyCount + i) + (worn.includes(i) ? 1 : 0)),
+            Math.min(0xff, save.readUInt8(SAVE_STATUS + SOTN_STATUS.equipBodyCount + i) + worn.filter(w => w === i).length),
         );
     for (const gear of SOTN_KEY_GEAR) {
         const counts = gear.kind === 'hand' ? SOTN_STATUS.equipHandCount : SOTN_STATUS.equipBodyCount;

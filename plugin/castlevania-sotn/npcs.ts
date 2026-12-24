@@ -172,7 +172,8 @@ function placesOf(spec: SotnNpcSpec, read: SotnDiscFile): Array<{ castleX: numbe
     );
 }
 
-const insideZone = (zone: SotnParsedZone, x: number, y: number): boolean =>
+/** Whether a castle pixel lies in one of the zone's rooms. */
+export const insideZone = (zone: SotnParsedZone, x: number, y: number): boolean =>
     zone.rooms.some(
         r =>
             x >= r.left * SOTN_CELL_PX &&

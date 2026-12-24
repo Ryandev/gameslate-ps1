@@ -310,6 +310,25 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
 - **SOTN-53** An object whose own code fails, or a shape that can't be drawn, is left out and the rest
   of the room drawn; a room whose objects can't be set up or put in order is drawn from its tiles. A note beside each
   picture (`notes/picture-<id>.json`) says what was left out and why. _(the lead, 2026-12-24)_
+- **SOTN-54** Vitals show "To next level" beside Level: the EXP still needed, the figure the Status
+  screen calls NEXT, worked out as the game does from its own table in memory, and 0 at level 99
+  (`source.test.ts`; `addresses.test.ts` with `SOTN_ROM` set; the shared saves' Status screens with
+  `SOTN_SAVE_RUNS` set). _(the maintainer, 2026-12-24: "no exp bar, cannot see when I will level up
+  next")_
+- **SOTN-55** A zone's Local map pins what the player works to open the castle up, each where the
+  player's own disc places it and worded by what it does ("Lever: starts the elevator"), under Map
+  Options' Levers & Switches, Elevators and Hidden Ways. The Outer Wall's come first: its elevator's
+  lever, the elevator at each stop, the wall that breaks and the hidden lift behind it. One the disc
+  places more or fewer times than the pack expects, or outside its zone, fails the asset
+  (`switches.test.ts`, `map.test.ts`, `source.test.ts`, `addresses.test.ts`). _(the maintainer,
+  2026-12-24: "you need to trigger the switch at the top of the elevator shaft, yet its not, its even
+  higher")_
+- **SOTN-56** A lever's pin is ticked off by the flag the game sets when it's worked, and is named once
+  the game's map shows its square or any stop of the elevator it starts, so an elevator that won't run
+  leads to its lever; an elevator, which stays of use, is never ticked off (`switches.test.ts`).
+- **SOTN-57** A hidden way (a wall that breaks, a hidden lift) is named only once the game records it
+  found, whatever the map shows: "Only what I've found" leaves it out, the default level draws a "?"
+  (`switches.test.ts`).
 - **SOTN-70** A walkthrough step says where to start, which way to go, what to do there and how you
   know it worked, and names the abilities it takes. Each direction, door, switch, lever or lift a
   step or a Where line names is where the player's disc puts it: the test holds the words beside the
