@@ -57,8 +57,8 @@ describe('Castlevania: Symphony of the Night pack', () => {
     });
 
     it('SOTN-10: the heirlooms name the zone the decomp files them under, unhedged', () => {
-        expect(guide('gear_alucard_sword')?.where).toBe('Cave.');
-        expect(guide('gear_alucard_mail')?.where).toBe("Death Wing's Lair.");
+        expect(guide('gear_alucard_sword')?.where).toMatch(/^Cave: /);
+        expect(guide('gear_alucard_mail')?.where).toMatch(/^Death Wing's Lair: /);
         for (const g of sotnPack.catalogue.itemGuide ?? [])
             expect(g.where ?? '', g.id).not.toMatch(/\bor\b|\/|\?/);
     });

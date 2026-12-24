@@ -261,11 +261,11 @@ export const walkthrough: Walkthrough = {
             locationId: 'black-marble-gallery',
             steps: withClosing(
                 [
-                    vlad('ring', 'reverse-clock-tower', 'Ring of Vlad from Darkwing Bat', 'Through the Medusa Head tower and the gear rooms, descend to the bottom right. The bat drops it.'),
-                    vlad('heart', 'anti-chapel', 'Heart of Vlad from Medusa', 'Climb the small tower and take the right exit to the long corridor; Medusa waits at its end.'),
-                    vlad('tooth', 'reverse-outer-wall', 'Tooth of Vlad from the Creature', 'Run right past the Paranthropus; in the two-exit room, the right door saves and the lower left leads to the arena.'),
-                    vlad('rib', 'death-wings-lair', 'Rib of Vlad from Akmodan II', 'Cross the open ruins and the dim hall to the yellow door, then exit right.'),
-                    vlad('eye', 'cave', 'Eye of Vlad from Death', 'Ascend the Reverse Caverns shaft to the wolf’s maw and fight through the Slogra corridor.'),
+                    vlad('ring', 'reverse-clock-tower', 'Ring of Vlad from Darkwing Bat', 'Everything is upside down here, so fly to get about. From where you arrive, go left through the throne room, off its ledge, and into the opening in the left wall under the broken stair. On the shaft’s left side the lower door leads to a save room; take the red door above it, straight into the arena.'),
+                    savingAt('anti-chapel', 16, vlad('heart', 'anti-chapel', 'Heart of Vlad from Medusa', 'Go back into the Reverse Keep and up to the room with two lifts; the red door at its top left is a Warp Room. Leave right, follow the long hall to its end and through the red door. Climb the tower: left at its top to save, right along the corridor to Medusa.')),
+                    savingAt('death-wings-lair', 16, vlad('rib', 'death-wings-lair', 'Rib of Vlad from Akmodan II', 'Go on right from Medusa, through a second tower, to a very tall one. Fly up it and out by the red door on its left. Follow the hall left to the open ruins and drop: a door low in the left wall is a save room. The hall at the bottom right, too low in one spot except for the bat, wolf or Mist, ends at Akmodan’s yellow door.')),
+                    savingAt('reverse-outer-wall', 17, vlad('tooth', 'reverse-outer-wall', 'Tooth of Vlad from the Creature', 'From the ruins’ floor, squeeze down the hole at its left end, go left over the spikes and fly up the shaft. Go right, then up to the top and out by the red door: the clock room is just above. Leave it by the left and keep left to the gallery’s far end. Through the red door, drop one floor and go right until the way splits: right to save, lower left to the arena.')),
+                    savingAt('cave', 15, vlad('eye', 'cave', 'Eye of Vlad from Death', 'Go back along the gallery’s long hall and fly up the first opening in the ceiling, then right through the red door. Climb the shaft to the top, go right through the flooded cave, and take the gap in the ceiling just past it to another red door. Climb to the wolf’s maw on the left: the door above it is a save room, the maw leads past the Slogras to Death.')),
                 ],
                 'all_five_relics',
                 'All five relics held',
@@ -280,12 +280,12 @@ export const walkthrough: Walkthrough = {
             locationId: 'floating-catacombs',
             steps: withClosing(
                 [
-                    boss('beelzebub', TA.beelzebub, 'necromancy-laboratory', 'Beelzebub', 'Red door at the far right of Black Marble Gallery. Leave the first big room by the right section’s exit, then take the top-right exit of the next room (top left saves). The globe at the arena’s lower-left exit holds the Ring of Arcana.'),
-                    boss('trevor_grant_sypha', TA.trevorGrantSypha, 'reverse-colosseum', 'Trevor, Grant and Sypha', 'In the Reverse Colosseum, drop from the Gram room and go right.'),
-                    boss('doppleganger40', TA.doppleganger40, 'reverse-caverns', 'The second Doppleganger', 'Ascend to the caverns’ upper save room and go left to the arena.'),
-                    relic('relic_force_of_echo', 'reverse-caverns', 'Force of Echo', 'Smash the ceiling on the right side of that arena’s room, climb, then go left through three rooms to a closed cave.'),
-                    boss('galamoth', TA.galamoth, 'floating-catacombs', 'Galamoth', 'From the Floating Catacombs’ last save room go three rooms right.'),
-                    relic('relic_gas_cloud', 'floating-catacombs', 'Gas Cloud', 'Two rooms right of Galamoth’s arena, then down and left, beside a ruby item.'),
+                    savingAt('necromancy-laboratory', 24, boss('beelzebub', TA.beelzebub, 'necromancy-laboratory', 'Beelzebub', 'From the clock room in Black Marble Gallery go right to the end and through the red door. Cross over to the right half of the first room and leave halfway down its right side. In the shaft beyond, the left-hand door is for saving, and the one at the top right opens on the arena. Afterwards leave by its lower left and smash the globe for the Ring of Arcana.')),
+                    savingAt('reverse-colosseum', 16, boss('trevor_grant_sypha', TA.trevorGrantSypha, 'reverse-colosseum', 'Trevor, Grant and Sypha', 'In the Anti-Chapel, fly up the tallest tower and go right at its top, into the hall with the floating sword. Its top left door leads to the Reverse Colosseum. To save, go up the first shaft and right. The arena is straight left along the bottom hall.')),
+                    savingAt('reverse-caverns', 35, boss('doppleganger40', TA.doppleganger40, 'reverse-caverns', 'The second Doppleganger', 'Climb the long shaft of the Reverse Caverns to the rocky cave at its top. Two doors on the left, one over the other: the lower is a save room, the upper his arena.')),
+                    relic('relic_force_of_echo', 'reverse-caverns', 'Force of Echo', 'Back in the cave outside that arena, strike the blue crystal in the ceiling on the right until it breaks. Fly up through it, then left, all the way through the long cave to a small one at the end.'),
+                    savingAt('floating-catacombs', 7, boss('galamoth', TA.galamoth, 'floating-catacombs', 'Galamoth', 'From Death’s arena go left and climb the shaft to the red door at the top. In the Floating Catacombs go left, up through the big cave, then right along the upper level, past the ice, to a tall room. Drop in it: the door on its left is a save room. Galamoth is on the right, one small room further.')),
+                    relic('relic_gas_cloud', 'floating-catacombs', 'Gas Cloud', 'Leave Galamoth’s arena by the door at its upper right. Cross one room, drop down in the next and go left: the relic is right under the room you crossed.'),
                 ],
                 'every_second_castle_find',
                 'Every Reverse Castle find',
@@ -299,10 +299,10 @@ export const walkthrough: Walkthrough = {
             revealWhen: SECOND_CASTLE_OPEN,
             locationId: 'reverse-center',
             steps: [
-                step({
+                savingAt('black-marble-gallery', 31, step({
                     id: 'second_clock_room',
                     title: 'Open the second Clock Room',
-                    text: 'Holding all five Relics of Vlad, stand at the centre of the clock room in Black Marble Gallery. The bell tolls thirteen times and the way into Reverse Castle Center opens.',
+                    text: 'With all five Relics of Vlad held, go to the clock room in Black Marble Gallery and stand in the middle. The bell tolls thirteen times and the ceiling opens. Fly up, save in the side room to the right, then board the lift.',
                     locationId: 'black-marble-gallery',
                     done: SECOND_CENTER_OPEN,
                     needs: [
@@ -312,8 +312,8 @@ export const walkthrough: Walkthrough = {
                         'relic_ring_of_vlad',
                         'relic_eye_of_vlad',
                     ],
-                }),
-                boss('final_battle', TA.finalBoss, 'reverse-center', 'Shaft, then Dracula', 'Take the lift and climb the great structure. The two fights come back to back.'),
+                })),
+                boss('final_battle', TA.finalBoss, 'reverse-center', 'Shaft, then Dracula', 'Ride the lift up from above the clock room. Fly round the outside of the great stone block to the top, and drop in through the opening there. The two fights come back to back, with no chance to save between them.'),
             ],
         },
     ],

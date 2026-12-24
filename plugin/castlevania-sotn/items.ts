@@ -81,7 +81,7 @@ export const SOTN_RELICS: readonly SotnRelicSpec[] = [
         group: 'movement',
         locationId: 'reverse-caverns',
         summary: 'Turns Bat sonar waves into damaging shockwaves.',
-        where: 'Reverse Caverns: smash the ceiling in the second Doppleganger’s room, east side, climb, then go left through three rooms to a closed cave.',
+        where: 'Reverse Caverns: in the small cave at the far left of the top level. Break the crystal in the ceiling at the top of the long shaft, on the right, fly up and go left.',
     },
     {
         relicIndex: 4,
@@ -161,7 +161,7 @@ export const SOTN_RELICS: readonly SotnRelicSpec[] = [
         group: 'movement',
         locationId: 'floating-catacombs',
         summary: 'Turns Alucard’s Mist form into poisonous acid gas that damages every enemy inside it.',
-        where: 'Floating Catacombs: two rooms right of Galamoth’s arena, then down and left, beside a ruby item.',
+        where: 'Floating Catacombs: two rooms right of Galamoth’s arena, then down and left.',
     },
     {
         relicIndex: 10,
@@ -375,7 +375,7 @@ export const SOTN_RELICS: readonly SotnRelicSpec[] = [
         group: 'vlad',
         locationId: 'anti-chapel',
         summary: 'One of the five Relics of Vlad needed to unseal Reverse Castle Center; also grants Curse immunity.',
-        where: 'Anti-Chapel: dropped by Medusa in the room past the long corridor.',
+        where: 'Anti-Chapel: dropped by Medusa, in the arena between the first two towers.',
     },
     {
         relicIndex: 26,
@@ -388,7 +388,7 @@ export const SOTN_RELICS: readonly SotnRelicSpec[] = [
         group: 'vlad',
         locationId: 'reverse-outer-wall',
         summary: 'One of the five Relics of Vlad needed to unseal Reverse Castle Center; boosts STR while held.',
-        where: 'Reverse Outer Wall: dropped by the Creature, in the arena below and left of the save-point room.',
+        where: 'Reverse Outer Wall: dropped by the Creature, in the arena under the hall that leads right, one floor below the red door from the gallery.',
     },
     {
         relicIndex: 27,
@@ -401,7 +401,7 @@ export const SOTN_RELICS: readonly SotnRelicSpec[] = [
         group: 'vlad',
         locationId: 'death-wings-lair',
         summary: 'One of the five Relics of Vlad needed to unseal Reverse Castle Center; boosts CON while held.',
-        where: "Death Wing's Lair: dropped by Akmodan II beyond the yellow door.",
+        where: "Death Wing's Lair: dropped by Akmodan II, past the hall at the bottom right of the open ruins.",
     },
     {
         relicIndex: 28,
@@ -414,7 +414,7 @@ export const SOTN_RELICS: readonly SotnRelicSpec[] = [
         group: 'vlad',
         locationId: 'reverse-clock-tower',
         summary: 'One of the five Relics of Vlad needed to unseal Reverse Castle Center; boosts INT while held.',
-        where: 'Reverse Clock Tower: dropped by Darkwing Bat at the bottom right of the tower.',
+        where: 'Reverse Clock Tower: dropped by Darkwing Bat at the tower’s bottom right, just inside the red door from the Reverse Keep.',
     },
     {
         relicIndex: 29,
@@ -427,7 +427,7 @@ export const SOTN_RELICS: readonly SotnRelicSpec[] = [
         group: 'vlad',
         locationId: 'cave',
         summary: 'One of the five Relics of Vlad needed to unseal Reverse Castle Center; boosts LCK while held.',
-        where: 'Cave: dropped by Death, past the wolf’s maw at the top of the shaft.',
+        where: 'Cave: dropped by Death, left through the wolf’s maw in the first shaft.',
     },
 ];
 
@@ -608,7 +608,7 @@ export const SOTN_KEY_GEAR: readonly SotnKeyGearSpec[] = [
         draPaletteIndex: 123,
         summary: 'Alucard’s own heirloom blade, one of the gear Death took from him at the entrance.',
         /* SOTN-10: sotn-decomp `castle_flags.h` files it under the Cave's collectibles (`RCHI_ALUCARD_SWORD`) */
-        where: 'Cave.',
+        where: 'Cave: at the far right of the hall where the tunnels cross, level with the Warp Room, up the shaft left of Death’s arena.',
     },
     {
         id: 'gear_alucard_shield',
@@ -621,7 +621,7 @@ export const SOTN_KEY_GEAR: readonly SotnKeyGearSpec[] = [
         draIconIndex: 4,
         draPaletteIndex: 4,
         summary: 'Blocks every elemental affinity and unleashes an invulnerable contact-damage aura when invoked with the Shield Rod.',
-        where: 'Reverse Caverns.',
+        where: 'Reverse Caverns: in the last cave at the far right of the top level, past the great waterfall.',
     },
     {
         id: 'gear_alucard_mail',
@@ -635,7 +635,7 @@ export const SOTN_KEY_GEAR: readonly SotnKeyGearSpec[] = [
         draPaletteIndex: 199,
         summary: 'Alucard’s own armor, resisting Fire, Ice and Thunder attacks.',
         /* SOTN-10: `RNO2_ALUCARD_MAIL` in sotn-decomp `castle_flags.h`: Death Wing's Lair, not the laboratory */
-        where: "Death Wing's Lair.",
+        where: "Death Wing's Lair: in the last room left of the open ruins, through the passage above their save room.",
     },
     {
         id: 'gear_dragon_helm',
@@ -648,7 +648,7 @@ export const SOTN_KEY_GEAR: readonly SotnKeyGearSpec[] = [
         draIconIndex: 178,
         draPaletteIndex: 178,
         summary: 'Intimidating dragon-crested helm that halves enemy physical DEFENSE on every strike.',
-        where: 'Reverse Clock Tower: in the room at the far left, off the bottom path from the tower’s entrance.',
+        where: 'Reverse Clock Tower: in the little room off the open-air hall’s bottom left corner.',
     },
     {
         id: 'gear_twilight_cloak',

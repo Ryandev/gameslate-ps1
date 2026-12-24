@@ -175,8 +175,8 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   too", to match The Wind Waker's guide)_
 - **SOTN-31** Every relic's and key gear's Where line starts with its zone's name and names one
   place in it, with no hedge, checked against two guides and, where the disc places it, the relic
-  orb in the zone's own layout; the three heirlooms no two guides place in a room give their
-  zone alone (SOTN-10). _(the same)_
+  orb in the zone's own layout; the heirlooms no two guides place in a room are where the disc's
+  layout puts them (SOTN-10, SOTN-75). _(the same)_
 - **SOTN-32** Ref has what opens what, relic by relic in the order the castle asks for them; what
   the second castle asks and gives (kept back until it opens); the endings and what decides them,
   the map figure for Maria's ending taken from the game's own room count (sotn-decomp
@@ -375,3 +375,7 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
 - **SOTN-74** For the same filter, the pack knows which entries are bosses: the ones the game keeps a
   boss time for, and every enemy a boss's own room is made of (`enemy-areas.test.ts`). _(the
   maintainer, 2026-12-24: "with 146 enemies, its difficult to find the boss")_
+- **SOTN-75** The second castle's steps do what SOTN-70 asks of the first's, in an order that walks
+  the castle once: each starts where the last one ends, a boss's step pins the save room it names,
+  and the heirlooms' Where lines give the room, all held to the disc's layouts
+  (`guide/route.test.ts`). _(the maintainer, 2026-12-24: "the guide can be a little disjointed")_

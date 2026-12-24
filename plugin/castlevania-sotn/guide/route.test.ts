@@ -50,7 +50,11 @@ class Stage {
 }
 
 const above = (a: Spot, b: Spot): boolean => a.y < b.y;
+/* the castle cell a spot is in */
+const row = (a: Spot): number => Math.floor(a.y / SOTN_CELL_PX);
+const column = (a: Spot): number => Math.floor(a.x / SOTN_CELL_PX);
 const RED_DOOR = 0x05;
+const PERSISTENT_DROP = 0x0c;
 const RELIC_ORB = 0x0b;
 
 interface Claim {
@@ -182,6 +186,199 @@ const CLAIMS: readonly Claim[] = [
             return above(ice, relic) && relic.x > ice.x;
         },
     },
+    /* the second castle's (SOTN-75) */
+    {
+        of: 'ring_of_vlad',
+        says: 'the opening in the left wall under the broken stair. On the shaft’s left side the lower door leads to a save room; take the red door above it',
+        stage: 'RTOP',
+        holds: s => {
+            /* the shaft beside the hall, whose opening is its bottom cell, level with the save room */
+            const door = s.one(RED_DOOR, 1);
+            const [shaft, save, hall] = [s.room(door.room), s.room(9), s.room(2)];
+            return shaft.right + 1 === hall.left && save.right + 1 === shaft.left && save.top === shaft.bottom && row(door) < save.top;
+        },
+    },
+    {
+        of: 'relic_ring_of_vlad',
+        says: 'at the tower’s bottom right, just inside the red door from the Reverse Keep',
+        stage: 'RNZ1',
+        holds: s => {
+            const door = s.one(RED_DOOR, 0x100);
+            const arena = s.room(door.room);
+            /* nothing is further right but the passage behind the door */
+            return arena.left === arena.right && s.rooms.every(r => r.right <= arena.right || (r.top === arena.top && r.bottom === arena.top));
+        },
+    },
+    {
+        of: 'heart_of_vlad',
+        says: 'left at its top to save, right along the corridor to Medusa',
+        stage: 'RDAI',
+        holds: s => {
+            const door = s.one(RED_DOOR, 1);
+            const save = s.room(16);
+            const heart = s.one(RELIC_ORB, relicIndex('relic_heart_of_vlad'));
+            return save.bottom < row(door) && save.left <= column(door) && row(heart) === save.top && heart.x > door.x;
+        },
+    },
+    {
+        of: 'rib_of_vlad',
+        says: 'Fly up it and out by the red door on its left',
+        stage: 'RDAI',
+        holds: s => {
+            /* the very tall tower: the room the stage's tallest room is */
+            const tower = s.rooms.reduce((a, b) => (b.bottom - b.top > a.bottom - a.top ? b : a));
+            const door = s.all(RED_DOOR, 0).find(d => row(d) >= tower.top); /* the other is the far end's */
+            return !!door && door.x < (tower.left + 1) * SOTN_CELL_PX && row(door) < (tower.top + tower.bottom) / 2;
+        },
+    },
+    {
+        of: 'relic_rib_of_vlad',
+        says: 'past the hall at the bottom right of the open ruins',
+        stage: 'RNO2',
+        holds: s => {
+            const rib = s.one(RELIC_ORB, relicIndex('relic_rib_of_vlad'));
+            const [ruins, hall, arena] = [s.room(8), s.room(11), s.room(rib.room)];
+            return hall.left === ruins.right + 1 && hall.bottom === ruins.bottom && arena.left === hall.right + 1;
+        },
+    },
+    {
+        of: 'tooth_of_vlad',
+        says: 'drop one floor and go right until the way splits: right to save, lower left to the arena',
+        stage: 'RNO1',
+        holds: s => {
+            const door = s.one(RED_DOOR, 0x100);
+            const tooth = s.one(RELIC_ORB, relicIndex('relic_tooth_of_vlad'));
+            const [fork, save, arena] = [s.room(10), s.room(17), s.room(tooth.room)];
+            return (
+                fork.top === row(door) + 1 && fork.left > column(door) &&
+                save.left === fork.right + 1 && save.top === fork.top &&
+                arena.right + 1 === fork.left && arena.top === fork.bottom
+            );
+        },
+    },
+    {
+        of: 'eye_of_vlad',
+        says: 'fly up the first opening in the ceiling, then right through the red door',
+        stage: 'RNO0',
+        holds: s => {
+            const door = s.one(RED_DOOR, 0x101);
+            const [hall, opening, above] = [s.room(7), s.room(23), s.room(door.room)];
+            return opening.bottom + 1 === hall.top && opening.left > hall.left && above.right + 1 === opening.left && door.x > (above.left + 0.5) * SOTN_CELL_PX;
+        },
+    },
+    {
+        of: 'eye_of_vlad',
+        says: 'Climb to the wolf’s maw on the left: the door above it is a save room',
+        stage: 'RCHI',
+        holds: s => {
+            const door = s.one(RED_DOOR, 0);
+            const eye = s.one(RELIC_ORB, relicIndex('relic_eye_of_vlad'));
+            const save = s.room(15);
+            return eye.x < door.x && row(eye) < row(door) && save.bottom < row(eye) && save.right + 1 === s.room(door.room).left;
+        },
+    },
+    {
+        of: 'beelzebub',
+        says: 'the left-hand door is for saving, and the one at the top right opens on the arena',
+        stage: 'RNZ0',
+        holds: s => {
+            /* the arena has the room of the globe (`EntityRingOfArcana`'s table) at its lower left */
+            const [shaft, save, arena, globe] = [s.room(19), s.room(24), s.room(16), s.room(0)];
+            return (
+                save.right + 1 === shaft.left && arena.left === shaft.right + 1 && arena.top === shaft.top &&
+                globe.right + 1 === arena.left && globe.bottom === arena.bottom
+            );
+        },
+    },
+    {
+        of: 'trevor_grant_sypha',
+        says: 'To save, go up the first shaft and right. The arena is straight left along the bottom hall',
+        stage: 'RARE',
+        holds: s => {
+            const door = s.one(RED_DOOR, 0x101);
+            const [hall, arena, save] = [s.room(door.room), s.room(5), s.room(16)];
+            return arena.right + 1 === hall.left && arena.top === hall.top && save.bottom + 1 === hall.top && save.right === hall.right;
+        },
+    },
+    {
+        of: 'doppleganger40',
+        says: 'Two doors on the left, one over the other: the lower is a save room, the upper his arena',
+        stage: 'RNO4',
+        holds: s => {
+            const [cave, save, arena] = [s.room(1), s.room(35), s.room(28)];
+            return save.right + 1 === cave.left && arena.right + 1 === cave.left && arena.bottom < save.top && save.bottom <= cave.bottom;
+        },
+    },
+    {
+        of: 'get_force_of_echo',
+        says: 'strike the blue crystal in the ceiling on the right until it breaks',
+        stage: 'RNO4',
+        holds: s => {
+            const crystal = s.one(0x50);
+            const cave = s.room(1);
+            const echo = s.one(RELIC_ORB, relicIndex('relic_force_of_echo'));
+            return crystal.room === 1 && row(crystal) === cave.top && crystal.x > (cave.left + 0.5) * SOTN_CELL_PX && above(echo, crystal) && echo.x < crystal.x;
+        },
+    },
+    {
+        of: 'galamoth',
+        says: 'the door on its left is a save room. Galamoth is on the right, one small room further',
+        stage: 'RCAT',
+        holds: s => {
+            const [tall, save, small, arena] = [s.room(6), s.room(7), s.room(4), s.room(3)];
+            return save.right + 1 === tall.left && save.top === tall.bottom && small.left === tall.right + 1 && arena.left === small.right + 1;
+        },
+    },
+    {
+        of: 'get_gas_cloud',
+        says: 'Cross one room, drop down in the next and go left: the relic is right under the room you crossed',
+        stage: 'RCAT',
+        holds: s => {
+            const gas = s.one(RELIC_ORB, relicIndex('relic_gas_cloud'));
+            const [arena, crossed, next, under] = [s.room(3), s.room(2), s.room(0), s.room(gas.room)];
+            return (
+                crossed.left === arena.right + 1 && next.left === crossed.right + 1 && next.bottom === under.bottom &&
+                under.left === crossed.left && under.top === crossed.bottom + 1
+            );
+        },
+    },
+    /* an heirloom's drop is numbered by its bit (sotn-decomp `castle_flags.h`, `RCHI_ALUCARD_SWORD` and on) */
+    {
+        of: 'gear_alucard_sword',
+        says: 'at the far right of the hall where the tunnels cross, level with the Warp Room',
+        stage: 'RCHI',
+        holds: s => {
+            const sword = s.one(PERSISTENT_DROP, 2);
+            const warp = s.one(RED_DOOR, 2);
+            return row(sword) === row(warp) && sword.x > warp.x && s.rooms.every(r => r.top !== row(sword) || r.right <= column(sword));
+        },
+    },
+    {
+        of: 'gear_alucard_shield',
+        says: 'in the last cave at the far right of the top level',
+        stage: 'RNO4',
+        holds: s => s.rooms.every(r => r.right <= column(s.one(PERSISTENT_DROP, 0))),
+    },
+    {
+        of: 'gear_alucard_mail',
+        says: 'in the last room left of the open ruins, through the passage above their save room',
+        stage: 'RNO2',
+        holds: s => {
+            const mail = s.one(PERSISTENT_DROP, 7);
+            const [ruins, save] = [s.room(8), s.room(16)];
+            return mail.x < ruins.left * SOTN_CELL_PX && row(mail) === save.top - 1 && save.right + 1 === ruins.left;
+        },
+    },
+    {
+        of: 'gear_dragon_helm',
+        says: 'in the little room off the open-air hall’s bottom left corner',
+        stage: 'RNZ1',
+        holds: s => {
+            const helm = s.one(PERSISTENT_DROP, 5);
+            const hall = s.room(10);
+            return s.room(helm.room).right + 1 === hall.left && row(helm) === hall.bottom;
+        },
+    },
 ];
 
 const TEXTS = new Map<string, string>([
@@ -189,7 +386,7 @@ const TEXTS = new Map<string, string>([
     ...[...SOTN_RELICS, ...SOTN_KEY_GEAR].map(r => [r.id, r.where] as const),
 ]);
 
-describe('SOTN-70: the guide’s directions are the disc’s', () => {
+describe('SOTN-70, SOTN-75: the guide’s directions are the disc’s', () => {
     it.each(CLAIMS.map(c => [c.of, c.says] as const))('%s says “%s”', (of, says) => expect(TEXTS.get(of)).toContain(says));
 
     const read = SOTN_ROM_PATH ? openSotnDiscFiles(SOTN_ROM_PATH) : null;

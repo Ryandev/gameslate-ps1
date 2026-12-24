@@ -122,14 +122,10 @@ describe('SOTN-30: the walkthrough covers both castles, each step crossed off by
     });
 });
 
-/* the heirlooms the decomp files under a zone with no guide agreeing on the room (SOTN-10) */
-const ZONE_ONLY: ReadonlySet<string> = new Set(['gear_alucard_sword', 'gear_alucard_mail', 'gear_alucard_shield']);
-
 describe('SOTN-31: every relic and key gear’s Where line starts at its zone, one place', () => {
-    it.each([...obtainable, ...SOTN_KEY_GEAR].map(r => [r.id, r] as const))('%s', (id, r) => {
+    it.each([...obtainable, ...SOTN_KEY_GEAR].map(r => [r.id, r] as const))('%s', (_id, r) => {
         const zone = sotnLocationName(r.locationId);
-        if (ZONE_ONLY.has(id)) expect(r.where).toBe(`${zone}.`);
-        else expect(r.where.startsWith(`${zone}: `) && r.where.length > zone.length + 12, r.where).toBe(true);
+        expect(r.where.startsWith(`${zone}: `) && r.where.length > zone.length + 12, r.where).toBe(true);
         expect(r.where).not.toMatch(/\bor\b|\/|\?|TODO|\b(near|around|somewhere|probably|maybe|possibly)\b/i);
     });
 
