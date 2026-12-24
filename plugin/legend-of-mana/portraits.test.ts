@@ -72,9 +72,10 @@ describe.skipIf(!rom)('LOM-06: the disc bears the pictures out', () => {
                 const view = new DataView(page.buffer, page.byteOffset);
                 /* the text opens with where each of its lines starts, the title's first */
                 const text = view.getUint32(8, true);
-                const start = text + view.getUint16(text, true);
-                const title = Buffer.from(page.subarray(start, start + person.title.length + 1)).toString('latin1');
-                expect(title).toBe(`${person.title.replace('’', "'").toUpperCase()}\0`);
+                const line = page.subarray(text + view.getUint16(text, true), text + view.getUint16(text + 2, true));
+                /* 0x80 indents a title whose picture is on its left */
+                const title = Buffer.from(line.filter(c => c !== 0x80 && c !== 0)).toString('latin1');
+                expect(title).toBe(person.title.replace('’', "'").toUpperCase());
             }
             const out = lomPortraitOutputs(disc);
             expect(out.map(o => o.id)).toEqual(LOM_PEOPLE.map(p => lomPortraitIcon(p.id)));
