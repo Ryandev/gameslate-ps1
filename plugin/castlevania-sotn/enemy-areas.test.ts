@@ -1,3 +1,4 @@
+import { CatalogueIdSchema } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
 import { SOTN_LIB_PATH, SOTN_STAGE_OVERLAY_ADDR } from './addresses.js';
 import { openSotnDiscFiles, SOTN_ROM_PATH } from './disc.fixtures.js';
@@ -6,12 +7,15 @@ import {
     readSotnStageEnemies,
     SOTN_BOSS_IDS,
     SOTN_BOSS_OVERLAYS,
+    SOTN_ENEMY_FILTERS,
     sotnBossEntries,
     sotnEnemyAreas,
+    sotnEntryFilters,
 } from './enemy-areas.js';
 import { readSotnRoomHeaders } from './layout.js';
 import { stageOverlay } from './layout.fixtures.js';
 import { SOTN_ZONES } from './places.js';
+import { placeReachedWhen, SECOND_CASTLE_OPEN } from './story.js';
 
 /* Nothing here comes from the game: the objects' code is made up, a few instructions each. */
 
@@ -159,6 +163,15 @@ describe.skipIf(!read)('SOTN-73, SOTN-74: on the player’s disc', () => {
         for (const zoneId of Object.values(SOTN_BOSS_OVERLAYS)) expect(met).toContain(zoneId);
     });
 
+    it('the filters offer every area an entry is met in, and no other', () => {
+        const list = readSotnEnemyList(disc()(SOTN_LIB_PATH));
+        const entries = sotnEntryFilters(disc(), list, readSotnEnemyDefs(disc()('DRA.BIN')));
+        for (const { id, choices } of SOTN_ENEMY_FILTERS)
+            expect(new Set(entries.flatMap(e => e[id] ?? [])), id).toEqual(new Set(choices.map(c => c.id)));
+        /* the sdk's limit for one entry */
+        for (const e of entries) for (const chosen of Object.values(e)) expect(chosen.length).toBeLessThanOrEqual(20);
+    });
+
     it('a boss’s overlay is inside a room of the zone it’s put down to', () => {
         for (const [dir, zoneId] of Object.entries(SOTN_BOSS_OVERLAYS)) {
             const zone = SOTN_ZONES.find(z => z.id === zoneId);
@@ -190,5 +203,29 @@ describe('SOTN-74: which entries of the Enemy List are bosses', () => {
     it('marks the bosses in the list’s own order', () => {
         const [boss = 0] = SOTN_BOSS_IDS;
         expect(sotnBossEntries([GHOUL, boss, HEAD])).toEqual([false, true, false]);
+    });
+});
+
+describe('SOTN-73, SOTN-74: the filters in the shape the sdk takes', () => {
+    it('are within its limits: ids, labels and choices', () => {
+        for (const f of SOTN_ENEMY_FILTERS) {
+            expect(f.choices.length).toBeLessThanOrEqual(80);
+            expect(new Set(f.choices.map(c => c.id)).size).toBe(f.choices.length);
+            for (const { id, label } of [f, ...f.choices]) {
+                expect(CatalogueIdSchema.safeParse(id).success, id).toBe(true);
+                expect(label.length, label).toBeLessThanOrEqual(40);
+            }
+        }
+    });
+
+    it('name no area before it’s reached: the second castle’s wait for it to open', () => {
+        const areas = SOTN_ENEMY_FILTERS.find(f => f.id === 'area')?.choices ?? [];
+        for (const c of areas) expect(c.revealWhen, c.id).toEqual(placeReachedWhen(c.id));
+        const inverted = new Set(SOTN_ZONES.filter(z => z.inverted).map(z => z.id));
+        const second = areas.filter(c => inverted.has(c.id));
+        expect(second.length).toBeGreaterThan(10);
+        for (const c of second) expect(c.revealWhen, c.id).toEqual(SECOND_CASTLE_OPEN);
+        /* only the prologue, where every game starts, is offered from the first */
+        expect(areas.filter(c => !c.revealWhen).map(c => c.id)).toEqual(['prologue-bloodlines']);
     });
 });

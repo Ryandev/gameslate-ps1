@@ -1,13 +1,15 @@
-import { guard, guardNotNull } from '@gameslate/sdk';
+import { guard, guardNotNull, type Condition } from '@gameslate/sdk';
 import { SOTN_STAGE_OVERLAY_ADDR } from './addresses.js';
 import type { SotnEnemyDef } from './enemies.js';
 import { readSotnLayoutEntities, type SotnLayoutEntity } from './layout.js';
 import type { SotnDiscFile } from './npcs.js';
 import { SOTN_ZONES } from './places.js';
+import { placeReachedWhen } from './story.js';
 
 /*
  * Which areas each Enemy List entry is met in, and which entries are bosses (SOTN-73, SOTN-74): the
- * data a filter on Ref's Enemies needs (gameslate#458). Nothing shows it yet: the sdk has no field.
+ * data the filters on Ref's Enemies need (gameslate#458), in the shape sdk 0.33.0 gives them. Nothing
+ * shows it yet: the pack takes it up with that sdk.
  *
  * The areas are read from the player's disc and never committed (data-licensing.md). A stage's
  * overlay places objects by the place of their code in its `EntityUpdates[]` (`layout.ts`), and that
@@ -371,4 +373,55 @@ export function sotnEnemyAreas(read: SotnDiscFile, list: readonly number[], defs
         guard(zones.length > 0, () => `Enemy List entry ${index} (${names.get(id) ?? id}) is in no area`);
         return zones;
     });
+}
+
+/* the zones no Enemy List entry is met in: Maria's room and the Warp Rooms */
+const ZONES_WITHOUT_ENEMIES: ReadonlySet<string> = new Set(['center-cube', 'castle-warp', 'reverse-warp']);
+
+interface FilterChoice {
+    readonly id: string;
+    readonly label: string;
+    readonly locationId?: string;
+    readonly revealWhen?: Condition;
+}
+
+interface Filter {
+    readonly id: string;
+    readonly label: string;
+    readonly startsOnHere?: true;
+    readonly choices: readonly FilterChoice[];
+}
+
+const KIND_FILTER = 'kind';
+const BOSS_CHOICE = 'boss';
+const AREA_FILTER = 'area';
+
+/**
+ * The filters on Ref's Enemies, for the catalogue's `actorNotes.reference.filters` (sdk 0.33.0): the
+ * bosses, and each area, offered once it's been reached. The list opens on the area the player is in.
+ */
+export const SOTN_ENEMY_FILTERS: readonly Filter[] = [
+    { id: KIND_FILTER, label: 'Kind', choices: [{ id: BOSS_CHOICE, label: 'Bosses' }] },
+    {
+        id: AREA_FILTER,
+        label: 'Area',
+        startsOnHere: true,
+        choices: SOTN_ZONES.filter(z => !ZONES_WITHOUT_ENEMIES.has(z.id)).map(z => {
+            const revealWhen = placeReachedWhen(z.id);
+            return { id: z.id, label: z.name, locationId: z.id, ...(revealWhen ? { revealWhen } : {}) };
+        }),
+    },
+];
+
+/** Each Enemy List entry's `filters` in the enemy notes file, in the list's order: what it is, and where. */
+export function sotnEntryFilters(
+    read: SotnDiscFile,
+    list: readonly number[],
+    defs: readonly SotnEnemyDef[],
+): Record<string, string[]>[] {
+    const bosses = sotnBossEntries(list);
+    return sotnEnemyAreas(read, list, defs).map((area, i) => ({
+        ...(bosses[i] ? { [KIND_FILTER]: [BOSS_CHOICE] } : {}),
+        [AREA_FILTER]: area,
+    }));
 }
