@@ -1,7 +1,7 @@
 /*! Derived from ser-pounce/rood-reverse (CC0-1.0) */
 import type { Vec3 } from '../topdown.js';
 import { VS_EXE_ZONE_MAP_FILE_OFFSET } from './addresses.js';
-import { vsGround, type VsGround } from './ground.js';
+import { SHAPE_FULL, vsGround, type VsGround } from './ground.js';
 import { decodeVsString } from './items.js';
 import { vsEffectiveSceneId } from './places.js';
 
@@ -293,7 +293,10 @@ function extractWalkableTiles(
         if (!anyGrid.has(`${tx + 1},${tz}`)) wallSegments.push([[x1, 0, z0], [x1, 0, z1]]);
     }
 
-    const ground = () => vsGround(colSec, (tx, tz) => shapeOf(0, tx, tz));
+    /* nearly every upper tile is a doorway: blocked on the floor's layer, and walked through on the way out */
+    const doorways = new Set(upperTiles.map(([tx, tz]) => `${tx},${tz}`));
+    const ground = () =>
+        vsGround(colSec, (tx, tz) => (doorways.has(`${tx},${tz}`) ? SHAPE_FULL : shapeOf(0, tx, tz)));
     return { width, height, lowerTiles, upperTiles, wallSegments, ground };
 }
 

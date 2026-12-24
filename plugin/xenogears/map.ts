@@ -7,7 +7,7 @@ import {
     type LocalManifest,
     type MapLandmark,
 } from '@gameslate/sdk';
-import { distinctTriangles, edgePaths, outlineOf, shadeRoom, yUp, type GroundTriangle } from '../height-shading.js';
+import { distinctTriangles, edgePaths, onGround, outlineOf, shadeRoom, yUp, type GroundTriangle } from '../height-shading.js';
 import { PADDING, VIEW_WIDTH, type Vec3 } from '../topdown.js';
 import { PIN_CATEGORIES } from './pin-categories.js';
 import {
@@ -196,6 +196,7 @@ function framingPoints(room: XgFieldWalkmesh): Vec3[] {
 export function xgRoomToDrawing(room: XgFieldWalkmesh): {
     fit: XgNorthUpFit;
     drawing: FloorplanDrawingOutput;
+    ground: readonly GroundTriangle[];
 } {
     const fit = fitNorthUpPoints(framingPoints(room));
     const walkSource = room.triangles.some(t => t.walkable)
@@ -231,16 +232,18 @@ export function xgRoomToDrawing(room: XgFieldWalkmesh): {
             paths: allFloor,
         });
     }
+    const ground = groundOf(walkSource);
     const jumps = outlineOf(groundOf(walkSource.filter(t => t.jumpLedge)));
 
     return {
         fit,
+        ground,
         drawing: {
             width: VIEW_WIDTH,
             height: VIEW_WIDTH,
             ...shadeRoom({
                 at,
-                ground: groundOf(walkSource),
+                ground,
                 edges: room.groundEdges.map(([a, b]) => [yUp(a), yUp(b)]),
                 bridge: BRIDGE,
                 reach: XG_HEIGHTS_REACH,
@@ -272,6 +275,7 @@ function formatChestLabel(chest: XgFieldChest, itemTables?: XgItemNameTables): s
 function buildRoomLandmarks(
     locationId: string,
     room: XgFieldWalkmesh,
+    ground: readonly GroundTriangle[],
     itemTables?: XgItemNameTables,
 ): MapLandmark[] {
     const pins: MapLandmark[] = [];
@@ -290,7 +294,7 @@ function buildRoomLandmarks(
         pins.push({
             id: `f${room.fieldId}_exit_${idx}`,
             label,
-            world: yUp(door.position),
+            world: onGround(ground, yUp(door.position)),
             kind: 'exit',
             category: PIN_CATEGORIES.exits,
             ...(crossLocation ? { links: [{ label, to: destLocId }] } : {}),
@@ -303,7 +307,7 @@ function buildRoomLandmarks(
         pins.push({
             id: `f${room.fieldId}_chest_${idx}`,
             label: baseLabel,
-            world: yUp(chest.position),
+            world: onGround(ground, yUp(chest.position)),
             kind: 'poi',
             category: PIN_CATEGORIES.chests,
             ...(byteIndex !== null && mask !== null
@@ -324,7 +328,7 @@ function buildRoomLandmarks(
         pins.push({
             id: `f${room.fieldId}_save_${idx}`,
             label: 'Memory Cube (Save Point)',
-            world: yUp(save.position),
+            world: onGround(ground, yUp(save.position)),
             kind: 'poi',
             category: PIN_CATEGORIES.save_points,
         });
@@ -343,9 +347,9 @@ export function buildXgFieldLocationMap(
     }
 
     const built = rooms.map((room, index) => {
-        const { fit, drawing } = xgRoomToDrawing(room);
+        const { fit, drawing, ground } = xgRoomToDrawing(room);
         const id = rooms.length === 1 ? loc.id : `${loc.id}-f${room.fieldId}`;
-        const rawPins = buildRoomLandmarks(loc.id, room, itemTables);
+        const rawPins = buildRoomLandmarks(loc.id, room, ground, itemTables);
         return {
             id,
             drawing,

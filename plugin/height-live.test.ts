@@ -98,12 +98,14 @@ const levels = (list: readonly Sample[]): number => new Set(list.filter(isOnGrou
 
 describe('the live height against the drawn ground (HEIGHT-02)', () => {
     const vs = { dir: process.env.VS_SNAPSHOTS ?? '', disc: process.env.VS_ROM ?? '' };
-    it.runIf(Boolean(vs.dir && vs.disc))('HEIGHT-02: Ashley stands on the drawn ground, or is above it in a jump', () => {
-        const seen = samples({ dirs: [vs.dir], discs: [vs.disc], buildOf: () => VS_US_BUILD, source: vsSource, extractor: vsExtractor() }).filter(s => s.under.length > 0);
+    it.runIf(Boolean(vs.dir && vs.disc))('HEIGHT-02: Ashley stands on the drawn ground, or is above it, as in a jump', () => {
+        const seen = samples({ dirs: [vs.dir], discs: [vs.disc], buildOf: () => VS_US_BUILD, source: vsSource, extractor: vsExtractor() });
+        /* a doorway too, walked through on the way out */
+        expect(seen.filter(s => s.under.length === 0)).toEqual([]);
         expect(levels(seen)).toBeGreaterThanOrEqual(3);
         const off = seen.filter(s => !isOnGround(s));
         expect(off.filter(s => s.under.every(h => s.you < h))).toEqual([]);
-        expect(off.length).toBeLessThan(seen.length / 2);
+        expect(off.length).toBeLessThan(seen.length / 4);
     }, TIMEOUT_MS);
 
     const cc = { dir: process.env.CC_SNAPSHOTS ?? '', disc: process.env.CC_CD1_ROM ?? '' };
@@ -113,7 +115,9 @@ describe('the live height against the drawn ground (HEIGHT-02)', () => {
         /* the lift comes from below, and only at the start: after it every sample is on the ground */
         const lift = seen.filter(s => !isOnGround(s));
         expect(lift.filter(s => s.under.some(h => s.you >= h))).toEqual([]);
+        expect(seen.filter(s => s.under.length === 0)).toEqual([]);
         const landed = seen.findIndex((_, i) => seen.slice(i).every(isOnGround));
+        expect(landed).toBeGreaterThanOrEqual(0);
         expect(seen.length - landed).toBeGreaterThan(seen.length / 2);
     }, TIMEOUT_MS);
 

@@ -5,7 +5,7 @@ import {
     type LocalManifest,
     type MapLandmark,
 } from '@gameslate/sdk';
-import { distinctTriangles, edgePaths, outlineOf, shadeRoom, yUp, type GroundTriangle } from '../height-shading.js';
+import { distinctTriangles, edgePaths, onGround, outlineOf, shadeRoom, yUp, type GroundTriangle } from '../height-shading.js';
 import { PADDING, VIEW_WIDTH, type Vec3 } from '../topdown.js';
 import { locationIdForRoom, locationNameOf } from './places.js';
 import type { RoomChest, RoomWalkmesh } from './walkmesh.js';
@@ -152,7 +152,11 @@ function framingPointsOf(room: RoomWalkmesh): Vec3[] {
     return pts;
 }
 
-export function roomToDrawing(room: RoomWalkmesh): { fit: CcNorthUpFit; drawing: FloorplanDrawingOutput } {
+export function roomToDrawing(room: RoomWalkmesh): {
+    fit: CcNorthUpFit;
+    drawing: FloorplanDrawingOutput;
+    ground: readonly GroundTriangle[];
+} {
     const fit = fitCcNorthUp(framingPointsOf(room));
     const walkSource = room.triangles.some(t => t.walkable)
         ? room.triangles.filter(t => t.walkable)
@@ -187,16 +191,18 @@ export function roomToDrawing(room: RoomWalkmesh): { fit: CcNorthUpFit; drawing:
             paths: allFloor,
         });
     }
+    const ground = groundOf(walkSource);
     const switched = outlineOf(groundOf(walkSource.filter(t => t.conditional)));
 
     return {
         fit,
+        ground,
         drawing: {
             width: VIEW_WIDTH,
             height: VIEW_WIDTH,
             ...shadeRoom({
                 at,
-                ground: groundOf(walkSource),
+                ground,
                 edges: room.boundaryEdges.map(([a, b]) => [yUp(a), yUp(b)]),
                 bridge: BRIDGE,
                 reach: CC_HEIGHTS_REACH,
@@ -241,6 +247,7 @@ function resolveChestLabel(chest: RoomChest, lootNames?: CcLootNameTables): stri
 function roomLandmarks(
     locationId: string,
     room: RoomWalkmesh,
+    ground: readonly GroundTriangle[],
     discNumber: 1 | 2,
     lootNames?: CcLootNameTables,
 ): MapLandmark[] {
@@ -252,7 +259,7 @@ function roomLandmarks(
         pins.push({
             id: `node_r${room.roomId}_${idx}`,
             label: node.label,
-            world: yUp(node.position),
+            world: onGround(ground, yUp(node.position)),
             kind: node.destRoom !== null ? 'exit' : 'poi',
         });
     }
@@ -270,7 +277,7 @@ function roomLandmarks(
         pins.push({
             id: `exit_r${room.roomId}_${idx}`,
             label,
-            world: yUp(door.position),
+            world: onGround(ground, yUp(door.position)),
             kind: 'exit',
         });
     });
@@ -281,7 +288,7 @@ function roomLandmarks(
         pins.push({
             id: `chest_r${room.roomId}_${idx}`,
             label: tracked ? baseLabel : `${baseLabel} (untracked)`,
-            world: yUp(chest.position),
+            world: onGround(ground, yUp(chest.position)),
             kind: 'poi',
             ...(chest.byteIndex !== null && chest.mask !== null
                 ? {
@@ -311,7 +318,7 @@ export function buildCcLocationMap(
         rooms.length === 1 ? opts.id : `${opts.id}-r${roomId}`;
 
     const built = rooms.map((room, index) => {
-        const { fit, drawing } = roomToDrawing(room);
+        const { fit, drawing, ground } = roomToDrawing(room);
         const id = layerIdOf(room.roomId);
         return {
             id,
@@ -327,7 +334,7 @@ export function buildCcLocationMap(
                 headingSign: CC_HEADING_SIGN,
                 landmarks: padCcLandmarks(
                     fit,
-                    roomLandmarks(opts.id, room, opts.discNumber, opts.lootNames),
+                    roomLandmarks(opts.id, room, ground, opts.discNumber, opts.lootNames),
                     `cal_r${room.roomId}`,
                 ),
             },

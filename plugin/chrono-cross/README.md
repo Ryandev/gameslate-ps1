@@ -87,6 +87,7 @@ panels:
 - **Not shown:** the Consumable Elements and Smithing Materials have no pictures, only their short names: the Element grid's coloured tiles are drawn from a menu texture whose layout no source describes, and the smith's menu lists materials by name with no picture.
 - **Not shown:** in How to Play, Square (the Key Items window) and running with Circle held: only the US manual's Basic Controls page names them, read by eye, with no second source. The Ref manual covers the original PlayStation release only: none of the 2022 Radical Dreamers Edition's added options.
 - **Not shown:** the Ref manual's Story So Far, Characters and Bosses open by the save's chapter, which is untracked (the `story` group), so until a run lifts it each waits for the player's Reveal; the ending waits for New Game+, untracked too.
+- **Can be wrong:** a pin's height, and so the directions' "Higher" or "Lower", where the disc gives the pin none and two floors lie one over the other: the one nearest height 0 is taken.
 - **Not supported:** Japanese (`SLPS-02364` / `SLPM-87395`) and demo (`SCUS-94640`) releases.
 
 ## Verification

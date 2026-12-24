@@ -96,6 +96,7 @@ panels:
 - **Can be wrong:** a fighter the story takes away for a while keeps their place among the heroes (and may keep their dot), but their Gear leaves the Gears count until they're back, as the game's own hangar mask has it.
 - **Can be wrong:** in the New Game's prologue the game sets up a party of its own, so Citan and Heimdal are ticked for its first minutes, until Lahan.
 - **Can be wrong:** a World Map battle is placed on the World Map by the save's own field number being 0, seen only from files saved there; after walking out of a town it hasn't been seen.
+- **Can be wrong:** a pin's height, and so the directions' "Higher" or "Lower", where the disc gives the pin none and two floors lie one over the other: the one nearest height 0 is taken.
 - **Not supported:** Japanese (`SLPS-01160` / `SLPS-01161`) and Square Millennium Collection (`SLPM-86613` / `SLPM-86614`) pressings.
 
 ## Verification

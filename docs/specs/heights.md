@@ -11,10 +11,13 @@ is always the same mid grey, higher ground is lighter, lower ground darker. _(th
 - **HEIGHT-03** A floor that runs over another never covers a player under it: its edges are a line
   over the ground, whichever of the two the player is on. A plain drop gets no such line.
 - **HEIGHT-04** What a fill alone told apart keeps a line of its own over the shaded ground: Chrono
-  Cross's floors that a script switches, Xenogears' ledges to jump to, Vagrant Story's upper tiles.
-- **HEIGHT-05** An app or a device that can't shade draws the fills, the grid and the walls as before.
+  Cross's floors that a script switches, Xenogears' ledges to jump to, and an upper tile of Vagrant
+  Story's with no ground of its own.
+- **HEIGHT-05** An app or a device that can't shade draws the fills, the grid and the walls as before, with
+  those lines and one round the ground added.
 - **HEIGHT-06** Vagrant Story's ground slopes where the game slopes it (between cells under half a
   tile apart in height), keeps its ledges sharp, and leaves out walls, pits, blocked tiles and the
-  ceiling.
+  ceiling. A doorway is ground, though the game blocks its tile.
 - **HEIGHT-07** A pin is as high as the ground it is on, so the directions' "Higher" and "Lower" are
-  right: Vagrant Story's doors and chests, whose own records hold no height, take the ground's.
+  right, those of the records that hold no height too. Where such a pin has floors one over
+  another at its spot, the one nearest height 0 is taken.

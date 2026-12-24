@@ -102,7 +102,7 @@ describe('Vagrant Story North-up walkmesh floorplan & heading math', () => {
         const slope: [Vec3, Vec3, Vec3] = [[256, 64, 256], [384, 64, 256], [384, 112, 384]];
         const { fit, drawing } = vsRoomToDrawing({
             mpdId: 25, sceneId: 1, isWorkshop: false, width: 8, height: 8,
-            lowerTiles: [[2, 2]], upperTiles: [[4, 3]],
+            lowerTiles: [[2, 2]], upperTiles: [[4, 3], [2, 2]],
             wallSegments: [[[256, 0, 256], [384, 0, 256]]],
             ground: () => ({ triangles: [slope], edges: [[slope[0], slope[1]]] }),
             doors: [], chests: [], items: [],

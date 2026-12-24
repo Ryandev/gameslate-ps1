@@ -1,5 +1,5 @@
 import fs from 'node:fs';
-import { decodeHeights, type InputFile } from '@gameslate/sdk';
+import { decodeHeights, isValidAssetOutput, type InputFile } from '@gameslate/sdk';
 import { BRIDGE_OUTLINE } from '../height-shading.js';
 import type { Vec3 } from '../topdown.js';
 import { describe, expect, it } from 'vitest';
@@ -122,6 +122,7 @@ describe('xenogears field partition & map math', () => {
             triangles: [
                 { v0: 0, v1: 1, v2: 2, walkable: true, jumpLedge: false },
                 { v0: 3, v1: 4, v2: 5, walkable: true, jumpLedge: true },
+                { v0: 3, v1: 4, v2: 5, walkable: true, jumpLedge: true },
                 { v0: 0, v1: 4, v2: 5, walkable: false, jumpLedge: false },
             ],
             boundaryEdges: [], groundEdges: [edge],
@@ -143,7 +144,7 @@ describe('xenogears field partition & map math', () => {
         const loc = XG_FIELD_LOCATIONS.find(l => xgFieldIdsForLocation(l).includes(14));
         if (!loc) throw new Error('no place holds field 14');
         const pins = buildXgFieldLocationMap(loc, [room]).location.map?.layers[0]?.landmarks;
-        expect(pins?.map(p => p.world)).toEqual([[10, 40, 10], [210, 90, 10], [0, -20, 90]]);
+        expect(pins?.map(p => p.world)).toEqual([[10, 34, 10], [210, 90, 10], [0, -14, 90]]);
     });
 
     it('HEIGHT-03: a floor over another is outlined, apart from the marked fills and walls', () => {
@@ -159,12 +160,39 @@ describe('xenogears field partition & map math', () => {
         expect(outline[0]?.ground ?? outline[0]?.walls).toBeUndefined();
     });
 
+    it('HEIGHT-03: a floor 80 over another is a bridge, one 79 over it is not', () => {
+        for (const [up, outlined] of [[80, true], [79, false]] as const) {
+            const over: [Vec3, Vec3, Vec3] = [[200, -up, 200], [400, -up, 200], [200, -up, 400]];
+            const { drawing } = xgRoomToDrawing({
+                fieldId: 14, vertices: [[0, 0, 0], [2000, 0, 0], [0, 0, 2000], ...over],
+                triangles: [0, 3].map(v0 => ({ v0, v1: v0 + 1, v2: v0 + 2, walkable: true, jumpLedge: false })),
+                boundaryEdges: [], groundEdges: [[over[0], over[1]]], doorways: [], chests: [], savePoints: [],
+            });
+            expect(drawing.layers.some(l => l.stroke === BRIDGE_OUTLINE), `${up}`).toBe(outlined);
+        }
+    });
+
+    it('HEIGHT-07: a pin whose record holds no height is as high as the floor it is on', () => {
+        const loc = XG_FIELD_LOCATIONS.find(l => xgFieldIdsForLocation(l).includes(14));
+        if (!loc) throw new Error('no place holds field 14');
+        const { location } = buildXgFieldLocationMap(loc, [{
+            fieldId: 14, vertices: [[0, -300, 0], [100, -300, 0], [0, -300, 100]],
+            triangles: [{ v0: 0, v1: 1, v2: 2, walkable: true, jumpLedge: false }],
+            boundaryEdges: [], groundEdges: [],
+            doorways: [{ destField: 13, position: [20, 0, 10] }],
+            chests: [{ position: [10, 0, 10], itemCode: null, goldAmount: 5, byteIndex: null, mask: null }],
+            savePoints: [{ position: [30, 0, 10] }],
+        }]);
+        expect(location.map?.layers[0]?.landmarks.map(p => p.world[1])).toEqual([300, 300, 300]);
+    });
+
     it('HEIGHT-01: the ground ends where a triangle has no neighbour, and at impassable ground', () => {
         /* one block: a walkable triangle beside another, and an impassable one */
         const tris = [
             [0, 1, 2, 1, -1, 2, 0],
-            [1, 0, 3, 0, -1, -1, 0],
+            [1, 0, 3, 0, 2, 2, 0],
             [0, 2, 3, 0, -1, -1, 1],
+            [3, 0, 2, 2, -1, -1, 0],
         ];
         const [materialsAt, trianglesAt] = [0x20, 0x28];
         const verticesAt = trianglesAt + tris.length * 14;
@@ -178,8 +206,8 @@ describe('xenogears field partition & map math', () => {
         );
         const { boundaryEdges, groundEdges } = parseWalkmeshBundle(bytes);
         const key = (e: readonly (readonly number[])[]) => e.map(v => v.join()).join(' to ');
-        expect(boundaryEdges.map(key)).toEqual(['10,0,0 to 0,5,10', '0,0,0 to 10,0,-10', '10,0,-10 to 10,0,0']);
-        expect(groundEdges.map(key)).toEqual(['10,0,0 to 0,5,10', '0,5,10 to 0,0,0', '0,0,0 to 10,0,-10', '10,0,-10 to 10,0,0']);
+        expect(boundaryEdges.map(key)).toEqual(['10,0,0 to 0,5,10', '0,0,0 to 0,5,10', '0,5,10 to 10,0,-10']);
+        expect(groundEdges.map(key)).toEqual(['10,0,0 to 0,5,10', '0,5,10 to 0,0,0', '0,0,0 to 10,0,-10', '10,0,-10 to 10,0,0', '10,0,-10 to 0,0,0', '0,0,0 to 0,5,10', '0,5,10 to 10,0,-10']);
     });
 });
 
@@ -259,6 +287,33 @@ describe.skipIf(!hasCd1)('xenogears retail CD1 ROM asset extraction', () => {
 });
 
 describe.skipIf(!hasCd2)('xenogears retail CD2 standalone ROM asset extraction', () => {
+    it.runIf(hasCd1)(
+        'HEIGHT-01: every field of both discs hands over its heights',
+        () => {
+            const discs = [openInputFile(CD1_PATH), openInputFile(CD2_PATH)];
+            try {
+                for (const inputs of [discs.map(d => d.input), discs.slice(0, 1).map(d => d.input), discs.slice(1).map(d => d.input)]) {
+                    const extractor = xgExtractor();
+                    const listed = extractor.listAssets(inputs, 'folder').assets.map(a => a.id);
+                    const places = XG_FIELD_LOCATIONS.filter(l => listed.includes(l.id));
+                    expect(places.length).toBeGreaterThan(0);
+                    for (const { id } of places) {
+                        const plans = extractor.buildAsset(id, inputs).filter(o => o.kind === 'floorplan');
+                        expect(plans.length, id).toBeGreaterThan(0);
+                        for (const plan of plans) {
+                            expect(isValidAssetOutput(plan), plan.id).toBe(true);
+                            expect(plan.kind === 'floorplan' && plan.drawing.heights, plan.id).toBeTruthy();
+                        }
+                    }
+                }
+            } finally {
+                for (const { fd } of discs) fs.closeSync(fd);
+            }
+        },
+        /* every field of two discs, three times over: room for a loaded machine, not a budget */
+        300_000,
+    );
+
     it(
         'extracts icons, chapters, World Map, and Disc 2 Deus walkmeshes from Disc 2 alone',
         () => {

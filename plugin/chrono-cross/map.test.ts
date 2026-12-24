@@ -178,10 +178,10 @@ describe('Chrono Cross top-down walkmesh map & heading math', () => {
         /* the game's y runs down: a floor 120 up, a switched one 300 up, a wall */
         const vertices: Vec3[] = [[0, -120, 0], [100, -120, 0], [0, -120, 100], [200, -300, 0], [300, -300, 0], [200, -300, 100], [0, 0, 0], [10, 0, 0], [0, -900, 0]];
         const room: RoomWalkmesh = {
-            roomId: 27, vertices, triangles: [tri(0, false), tri(3, true), tri(6, false, false)],
+            roomId: 27, vertices, triangles: [tri(0, false), tri(3, true), tri(3, true), tri(6, false, false)],
             boundaryEdges: [[vertices[0] ?? [0, 0, 0], vertices[1] ?? [0, 0, 0]]],
             entrances: [], worldNodes: [{ entityIndex: 2, destRoom: null, label: 'Isle', position: [60, -30, 20] }], doorways: [{ destRoom: 28, destEntrance: 0, position: [50, -120, 10] }],
-            chests: [{ entityIndex: 1, position: [20, -300, 10], lootCode: null, byteIndex: null, mask: null }],
+            chests: [{ entityIndex: 1, position: [220, -300, 10], lootCode: null, byteIndex: null, mask: null }],
         };
         const { fit, drawing } = roomToDrawing(room);
         expect(drawing.heights?.reach).toBe(CC_HEIGHTS_REACH);
@@ -198,7 +198,7 @@ describe('Chrono Cross top-down walkmesh map & heading math', () => {
         expect(switched?.paths).toHaveLength(3);
         expect(switched?.ground ?? switched?.walls).toBeUndefined();
         const pins = buildCcLocationMap({ id: 'arni-village', name: 'Arni Village', discNumber: 1 }, [room]).location.map?.layers[0]?.landmarks;
-        expect(pins?.filter(p => p.kind !== 'calibration').map(p => p.world)).toEqual([[60, 30, 20], [50, 120, 10], [20, 300, 10]]);
+        expect(pins?.filter(p => p.kind !== 'calibration').map(p => p.world)).toEqual([[60, 120, 20], [50, 120, 10], [220, 300, 10]]);
     });
 
     it('HEIGHT-03: a floor over another is outlined, apart from the marked fills and walls', () => {
@@ -213,6 +213,30 @@ describe('Chrono Cross top-down walkmesh map & heading math', () => {
         expect(outline).toHaveLength(1);
         expect(outline[0]?.paths.length).toBeGreaterThan(0);
         expect(outline[0]?.ground ?? outline[0]?.walls).toBeUndefined();
+    });
+
+    it('HEIGHT-03: a floor 150 over another is a bridge, one 149 over it is not', () => {
+        for (const [up, outlined] of [[150, true], [149, false]] as const) {
+            const over: [Vec3, Vec3, Vec3] = [[200, -up, 200], [400, -up, 200], [200, -up, 400]];
+            const { drawing } = roomToDrawing({
+                roomId: 27, vertices: [[0, 0, 0], [2000, 0, 0], [0, 0, 2000], ...over],
+                triangles: [0, 3].map(v0 => ({ v0, v1: v0 + 1, v2: v0 + 2, neighbors: [-1, -1, -1], attrFlags: 0, walkable: true, conditional: false })),
+                boundaryEdges: [[over[0], over[1]]], entrances: [], doorways: [], chests: [],
+            });
+            expect(drawing.layers.some(l => l.stroke === BRIDGE_OUTLINE), `${up}`).toBe(outlined);
+        }
+    });
+
+    it('HEIGHT-07: a pin whose record holds no height is as high as the floor it is on', () => {
+        const { location } = buildCcLocationMap({ id: 'arni-village', name: 'Arni Village', discNumber: 1 }, [{
+            roomId: 27, vertices: [[0, -300, 0], [100, -300, 0], [0, -300, 100]],
+            triangles: [{ v0: 0, v1: 1, v2: 2, neighbors: [-1, -1, -1], attrFlags: 0, walkable: true, conditional: false }],
+            boundaryEdges: [], entrances: [],
+            worldNodes: [{ entityIndex: 2, destRoom: null, label: 'Isle', position: [30, 0, 10] }],
+            doorways: [{ destRoom: 28, destEntrance: 0, position: [20, 0, 10] }],
+            chests: [{ entityIndex: 1, position: [10, 0, 10], lootCode: null, byteIndex: null, mask: null }],
+        }]);
+        expect(location.map?.layers[0]?.landmarks.map(p => p.world[1])).toEqual([300, 300, 300]);
     });
 
     const cd1Path = process.env.CC_CD1_ROM;

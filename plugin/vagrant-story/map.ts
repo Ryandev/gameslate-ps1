@@ -6,7 +6,7 @@ import {
     type LocalManifest,
     type MapLandmark,
 } from '@gameslate/sdk';
-import { onGround, shadeRoom, type GroundTriangle } from '../height-shading.js';
+import { heightAt, onGround, shadeRoom, type GroundTriangle } from '../height-shading.js';
 import { PADDING, VIEW_WIDTH, type Vec3 } from '../topdown.js';
 import type { VsRoomFloorplan } from './mpd.js';
 import { vsLocationForScene, vsLocationName } from './places.js';
@@ -34,7 +34,7 @@ export const VS_MAP_COLOURS = {
     upperFloor: '#4d3f30',
     tileGrid: '#5e4e3c',
     walls: '#eadcc2',
-    /** Round the upper tiles, over the ground shaded or not. */
+    /** Round an upper tile with no ground of its own to shade. */
     upperEdge: '#bfa27a',
 } as const;
 
@@ -105,6 +105,11 @@ export function vsRoomToDrawing(room: VsRoomFloorplan): {
     const ground = room.ground();
     const lowerPaths = room.lowerTiles.map(([tx, tz]) => tileRectPath(fit, tx, tz));
     const upperPaths = room.upperTiles.map(([tx, tz]) => tileRectPath(fit, tx, tz));
+    /* a doorway is ground, shaded with the rest; an upper tile that isn't would show nothing */
+    const middle = (tile: number): number => (tile + 0.5) * TILE_UNITS;
+    const bareUpper = room.upperTiles
+        .filter(([tx, tz]) => !ground.triangles.some(t => heightAt(t, middle(tx), middle(tz)) !== null))
+        .map(([tx, tz]) => tileRectPath(fit, tx, tz));
     const wallPaths = room.wallSegments.map(
         ([a, b]) => `M${fmtAt(fit, a)}L${fmtAt(fit, b)}`,
     );
@@ -143,8 +148,8 @@ export function vsRoomToDrawing(room: VsRoomFloorplan): {
                         ? [{ stroke: VS_MAP_COLOURS.walls, strokeWidth: 2.6, lineCap: 'round', paths: wallPaths }]
                         : [],
                 over:
-                    upperPaths.length > 0
-                        ? [{ stroke: VS_MAP_COLOURS.upperEdge, strokeWidth: 1.6, paths: upperPaths }]
+                    bareUpper.length > 0
+                        ? [{ stroke: VS_MAP_COLOURS.upperEdge, strokeWidth: 1.6, paths: bareUpper }]
                         : [],
             }),
         },

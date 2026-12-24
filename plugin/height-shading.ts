@@ -40,17 +40,36 @@ export function heightAt([a, b, c]: GroundTriangle, x: number, z: number): numbe
     return p < 0 || q < 0 || r < 0 ? null : p * a[1] + q * b[1] + r * c[1];
 }
 
-/** A pin whose own record has no height, put on the ground at its spot, or else the nearest to it. */
+/** The spot on a triangle nearest to a place seen from above: how far off it is, and how high. */
+function nearestOn(t: GroundTriangle, x: number, z: number): { distance: number; height: number } {
+    const under = heightAt(t, x, z);
+    if (under !== null) return { distance: 0, height: under };
+    const [a, b, c] = t;
+    return ([[a, b], [b, c], [c, a]] satisfies GroundEdge[])
+        .map(([from, to]) => {
+            const [dx, dz] = [to[0] - from[0], to[2] - from[2]];
+            const along = ((x - from[0]) * dx + (z - from[2]) * dz) / (dx * dx + dz * dz || 1);
+            const share = Math.min(1, Math.max(0, along));
+            return {
+                distance: Math.hypot(from[0] + share * dx - x, from[2] + share * dz - z),
+                height: from[1] + share * (to[1] - from[1]),
+            };
+        })
+        .reduce((best, spot) => (spot.distance < best.distance ? spot : best));
+}
+
+/**
+ * A pin put on the ground at its spot, or on the nearest ground to it. Some of the games' records
+ * hold a height and some a plain 0: of floors one over another, the one nearest the pin's own
+ * height is taken, which for a 0 is a guess.
+ */
 export function onGround(ground: readonly GroundTriangle[], [x, y, z]: Vec3): Vec3 {
-    let nearest = { distance: Infinity, height: y };
-    for (const t of ground) {
-        const under = heightAt(t, x, z);
-        if (under !== null) return [x, under, z];
-        const middle = (n: 0 | 1 | 2): number => (t[0][n] + t[1][n] + t[2][n]) / 3;
-        const distance = Math.hypot(middle(0) - x, middle(2) - z);
-        if (distance < nearest.distance) nearest = { distance, height: middle(1) };
-    }
-    return [x, nearest.height, z];
+    const spots = ground.map(t => nearestOn(t, x, z));
+    const nearest = spots.reduce((least, s) => Math.min(least, s.distance), Infinity);
+    const height = spots
+        .filter(s => s.distance <= nearest)
+        .reduce<number | null>((best, s) => (best === null || Math.abs(s.height - y) < Math.abs(best - y) ? s.height : best), null);
+    return [x, height ?? y, z];
 }
 
 /** The index's cells along the room's longer side. */

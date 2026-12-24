@@ -71,6 +71,13 @@ describe('Vagrant Story ground', () => {
         expect(g.edges).toHaveLength(12);
     });
 
+    it('HEIGHT-06: a shape the game has no case for is no ground, nor is a block past the section', () => {
+        const tiles = [{ block: level(0) }];
+        expect(vsGround(section(1, 0, tiles), () => 6).triangles).toEqual([]);
+        expect(vsGround(section(1, 0, tiles), () => 7).triangles).toEqual([]);
+        expect(vsGround(section(1, 0, tiles).subarray(0, 8 + 4), whole)).toEqual({ triangles: [], edges: [] });
+    });
+
     it('HEIGHT-06: cells under 64 units apart slope into each other, 64 apart is a ledge', () => {
         const step = (steps: number) => vsGround(section(2, 0, [{ block: level(0) }, { block: level(steps) }]), whole);
         /* 3 steps, 48 units: halfway up where the tiles meet, level a cell away */

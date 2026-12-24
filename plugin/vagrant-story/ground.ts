@@ -22,7 +22,7 @@ const WALL_HEIGHT = 0x7f;
 const LEDGE_UNITS = 64;
 
 /** `MpdTile.shape` (`mpd.h`): a whole tile, half of one, or none that can be walked. */
-const SHAPE_FULL = 0;
+export const SHAPE_FULL = 0;
 
 /** The corners of a cell, round it: (x0,z0), (x1,z0), (x1,z1), (x0,z1). */
 type Corner = 0 | 1 | 2 | 3;

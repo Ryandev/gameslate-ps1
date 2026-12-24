@@ -85,6 +85,13 @@ describe('ground shaded by height', () => {
         expect(onGround([...floor(300, 100, 0, 104, 100).ground, ...ground], [99, 0, 50])).toEqual([99, 40, 50]);
         expect(onGround(ground, [120, 0, 50])).toEqual([120, 40, 50]);
         expect(onGround(ground, [180, 0, 50])).toEqual([180, 300, 50]);
+        /* past a slope's side: the side's own height there */
+        expect(onGround([[[0, 0, 0], [100, 200, 0], [0, 0, 100]]], [50, 0, -10])).toEqual([50, 100, -10]);
+        /* of two floors, the one nearest the pin's own height */
+        const stacked = [...floor(0, 0, 0, 100, 100).ground, ...floor(300, 0, 0, 100, 100).ground];
+        expect(onGround(stacked, [50, 290, 40])).toEqual([50, 300, 40]);
+        expect(onGround(stacked, [50, 20, 40])).toEqual([50, 0, 40]);
+        expect(onGround([], [50, 20, 40])).toEqual([50, 20, 40]);
     });
 
     it('keeps a triangle stored twice once, and one of the same shape at another height too', () => {

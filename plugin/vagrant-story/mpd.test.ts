@@ -190,6 +190,20 @@ describe('Vagrant Story MPD, ARM, and MENU5 parsers (disc-free)', () => {
         expect(room?.ground().triangles.flat().map(([x, y, z]) => [x, y, z].join()).sort()).toEqual(
             ['0,0,0', '0,0,0', '0,0,128', '128,0,0', '128,0,128', '128,0,128'].sort(),
         );
+        /* a doorway, blocked on the floor's layer and open on the upper one, is ground at the floor's height */
+        const doorTiles = new Uint8Array(tileSec);
+        new DataView(doorTiles.buffer).setUint32(2 * 4, 5 << 10, true);
+        const doorCol = new Uint8Array(colSec);
+        new DataView(doorCol.buffer).setUint16(8 + 2 * 2, 1 << 11, true); // lower (0,1) = block 0, 4 steps up
+        const withDoor = parseVsMpdRoom(25, buildSyntheticMpd({ colSec: doorCol, tileSec: doorTiles, doorSec, secF, chestSec }), lookup);
+        expect(withDoor?.upperTiles).toEqual([[0, 1]]);
+        expect(withDoor?.ground().triangles.filter(t => t.every(([, y, z]) => y === 64 && z >= 128))).toHaveLength(2);
+        /* a half tile's shape reaches the ground: nothing past its diagonal */
+        new DataView(tileSec.buffer).setUint32(0, 1 << 10, true);
+        const halved = parseVsMpdRoom(25, buildSyntheticMpd({ colSec, tileSec, doorSec, secF, chestSec }), lookup);
+        const corners = halved?.ground().triangles.flat() ?? [];
+        expect(corners.length).toBeGreaterThan(0);
+        expect(corners.filter(([x, , z]) => x + z > 128)).toEqual([]);
         /* 1x2 column of tiles has 6 outer perimeter wall segments */
         expect(room?.wallSegments).toHaveLength(6);
         expect(room?.doors).toEqual([
