@@ -316,3 +316,5 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   rooms and objects of the stage's own layout (`guide/route.test.ts`). _(the maintainer, 2026-12-24,
   after hours of play: "it says at one point to get the dog transformation thing, you need to trigger
   the switch at the top of the elevator shaft, yet its not, its even higher. More detail")_
+- **SOTN-72** A boss's step that tells the player to save first has that save room as its pin
+  (`guide/route.test.ts`). _(the maintainer, 2026-12-24: "the map is the big big sell")_

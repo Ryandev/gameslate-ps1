@@ -121,7 +121,7 @@ export const SOTN_RELICS: readonly SotnRelicSpec[] = [
         group: 'movement',
         locationId: 'alchemy-laboratory',
         summary: 'Allows Wolf form to swim cleanly across water and execute the Wolf Charge spell.',
-        where: 'Alchemy Laboratory: fly up through the opening in the upper-left corner of the hall by the lower save room; smash the glowing orb on the apparatus.',
+        where: 'Alchemy Laboratory: from the lower save room go left into the hall and fly up its left side through the opening; smash the glowing orb on the apparatus.',
     },
     {
         relicIndex: 7,
@@ -134,7 +134,7 @@ export const SOTN_RELICS: readonly SotnRelicSpec[] = [
         group: 'movement',
         locationId: 'colosseum',
         summary: 'Briefly turns Alucard into intangible mist (L1 + R1) to pass through iron grates and enemy attacks.',
-        where: 'Colosseum: past the Minotaur and Werewolf, on the ledge across the gap; the edge switch opens an elevator up to it.',
+        where: 'Colosseum: past the Minotaur and Werewolf, across the lift shaft that opens at your feet; double jump the gap.',
     },
     {
         relicIndex: 8,
@@ -323,7 +323,7 @@ export const SOTN_RELICS: readonly SotnRelicSpec[] = [
         group: 'familiar',
         locationId: 'abandoned-mine',
         summary: 'Summons the Demon Familiar, who fights with elemental spears and presses hidden floor switches.',
-        where: 'Abandoned Mine: in the deepest tunnel below Cerberus, at its far left.',
+        where: 'Abandoned Mine: at the far end of the tunnel left of the crossroads, below Cerberus.',
     },
     {
         relicIndex: 22,
@@ -336,7 +336,7 @@ export const SOTN_RELICS: readonly SotnRelicSpec[] = [
         group: 'familiar',
         locationId: 'olroxs-quarters',
         summary: 'Summons the Sword Familiar, unlocking the Sword Brothers spell and eventually becoming an equippable blade as the Familiar levels up.',
-        where: "Olrox's Quarters: in a room above the zombie hallway, behind an unmarked stretch of ceiling.",
+        where: "Olrox's Quarters: above the hallway you reach from the ruins’ floor, on the left; break the ceiling close to its left end, among the tall columns, and fly up.",
     },
     {
         relicIndex: 23,
@@ -661,7 +661,7 @@ export const SOTN_KEY_GEAR: readonly SotnKeyGearSpec[] = [
         draIconIndex: 223,
         draPaletteIndex: 223,
         summary: 'Alucard’s jet-black heirloom cloak, one of the gear Death took from him at the entrance.',
-        where: 'Anti-Chapel: at the end of the spiked room where the Silver Ring lay in the first castle; cross it in the Spike Breaker.',
+        where: 'Anti-Chapel: past the spikes, where the Silver Ring lay in the first castle; wear the Spike Breaker to cross them.',
     },
     {
         id: 'gear_shield_rod',
@@ -674,7 +674,7 @@ export const SOTN_KEY_GEAR: readonly SotnKeyGearSpec[] = [
         draIconIndex: 5,
         draPaletteIndex: 5,
         summary: 'Press Left-Hand + Right-Hand together while holding any shield to invoke that shield’s hidden spell.',
-        where: 'Colosseum: in the lowest room on the left side of the map.',
+        where: 'Colosseum: in the lowest room, over on the map’s left.',
     },
 ];
 

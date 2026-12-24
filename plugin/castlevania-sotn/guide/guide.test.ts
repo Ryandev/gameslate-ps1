@@ -8,13 +8,13 @@ import {
     type GameState,
 } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
-import { SOTN_CASTLE_FLAG } from '../addresses.js';
+import { SOTN_CASTLE_FLAG, SOTN_NAME_CARD_FLAG } from '../addresses.js';
 import { inSecondCastle, SOTN_KEY_GEAR, SOTN_MILESTONES, SOTN_RELICS } from '../items.js';
 import { sotnPack } from '../pack.js';
 import { SOTN_ZONES, sotnLocationName } from '../places.js';
 import { openPsxDisc } from '../../psx-iso.js';
 import { parseAllSotnZones } from '../stage.js';
-import { roomsToTenthsOfPercent, SECOND_CASTLE_OPEN } from '../story.js';
+import { roomsToTenthsOfPercent, SECOND_CASTLE_OPEN, zoneSeenFlag } from '../story.js';
 import { CHAPTERS_WITHOUT_CHIP, chapterDone, chapterChips } from './chips.js';
 import { RICHTER_PLAYED } from './conditions.js';
 import { guideReference, MARIA_FOLLOWS_ROOMS, mariaFollowsFigure } from './reference.js';
@@ -28,6 +28,7 @@ const obtainable = SOTN_RELICS.filter(r => r.group !== 'extra');
 const KNOWN_FLAGS = new Set<string>([
     ...Object.keys(SOTN_CASTLE_FLAG),
     ...SOTN_MILESTONES.map(ms => ms.flagId),
+    ...Object.keys(SOTN_NAME_CARD_FLAG).map(zoneSeenFlag),
     'isRichter',
     'richterGame',
     'invertedCastleUnlocked',
