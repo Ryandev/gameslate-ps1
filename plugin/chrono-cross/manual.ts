@@ -1,4 +1,5 @@
 import type { Condition, ReferenceEntry, ReferenceSection } from '@gameslate/sdk';
+import { ccBossIcon } from './bosses.js';
 import { CC_CHARACTERS, LYNX_SPEC } from './characters.js';
 import {
     CC_BACKSTORY,
@@ -225,6 +226,7 @@ export function manualSections(): ReferenceSection[] {
     }));
     const bosses: ReferenceEntry[] = CC_BOSSES.map(b => ({
         id: `boss_${b.id}`,
+        icon: ccBossIcon(b.id),
         title: b.title,
         summary: b.summary,
         ...(b.notes ? { notes: [...b.notes] } : {}),

@@ -128,8 +128,8 @@ describe('Chrono Cross disc archive & text formats', () => {
         expect([...down]).toEqual([200, 100, 50, 16]);
         expect(() => downsample4xRgba(new Uint8Array(36), 3, 3)).toThrow(/divisible by 4/);
 
-        /* Synthetic 16bpp portrait TIM (64x80 with backdrop 0x6F7B and foreground pixel at y=16) + 256x256 key-item TIM */
-        const make16BppTim = (w: number, h: number, fillWord: number, fgY?: number): Uint8Array => {
+        /* Synthetic 16bpp portrait TIM (128x224) + 256x256 key-item TIM */
+        const make16BppTim = (w: number, h: number, fillWord: number): Uint8Array => {
             const buf = new Uint8Array(20 + w * h * 2);
             const v = new DataView(buf.buffer);
             v.setUint32(0, 0x10, true);
@@ -138,10 +138,9 @@ describe('Chrono Cross disc archive & text formats', () => {
             v.setUint16(16, w, true);
             v.setUint16(18, h, true);
             for (let i = 0; i < w * h; i++) v.setUint16(20 + i * 2, fillWord, true);
-            if (fgY !== undefined) v.setUint16(20 + (fgY * w + 10) * 2, 0x001f, true);
             return buf;
         };
-        const portraitTim = make16BppTim(64, 80, 0x6f7b, 16);
+        const portraitTim = make16BppTim(128, 224, 0x6f7b);
         const keyTim = make16BppTim(256, 256, 0x03e0);
         const fakeFs: CcDiscFs = {
             discNumber: 1,

@@ -42,3 +42,10 @@ from the 2022 Radical Dreamers Edition's added options.
   shows its title. (2026-12-24)
 - **CC-11** The Inventory holds the key items the game's Key Items menu lists, and the Consumable Elements its Element menus
   do, with their number: what's in the stock and what's on the grids of the members recruited, together. (2026-12-24)
+- **CC-12** Every boss in Ref has a picture, built from the player's disc and never committed. One who also joins the party
+  shows the portrait Characters gives them; each other is drawn from the model they are fought as, standing as it does
+  between turns, the ones fought together side by side. The fake Serge is shown as fought, never as Serge. The picture is
+  the entry's own `icon`, so it waits where the entry waits; without Disc 2, the two bosses whose models only it holds have
+  none. (2026-12-24, the maintainer: no pictures of the characters, enemies or bosses in Ref)
+- **CC-13** A character's portrait shows their face, in Ref and on Items alike: brow to chin, on the paper it was painted on,
+  with no holes in it. (2026-12-24: 13 of Characters' 16 showed only hair or a hat, under the maintainer's same report)

@@ -9,9 +9,10 @@ import { maybeDecompressSszl } from './sszl.js';
  * Extracts Chrono Cross's painted character face portraits and Key Item illustrations locally from
  * the player's own US Disc 1 or Disc 2 (both discs store identical `menu/` TIM records):
  * - Records `50..93` (`50 + slot`) + `99` (`50 + 49`, Lynx): `sszl`-compressed `128x224` 8bpp TIMs
- *   whose left 64px column holds Nobuteru Yuuki's painted status portrait over a flat `0x6F7B`
- *   backdrop. We chroma-key the corner backdrop pixel and frame a `64x64` square from the character
- *   head's topmost non-transparent row (handling shorter characters like Starky and Pip).
+ *   holding a 64x448 strip of Nobuteru Yuuki's painted figure, its lower half beside its upper.
+ *   The face sits at its own height in each, so each portrait is the 64x96 that holds it
+ *   (characters.ts's `faceTop`). The paper stays as painted: it isn't one colour, and clearing it
+ *   cut holes in hair and skin.
  * - Records `153..205` + `213..215` (`152 + keyItem.code`): `sszl`-compressed `256x256` 8bpp TIMs
  *   with `0x0000` transparent backgrounds, downsampled 4x4 (premultiplied alpha) to `64x64`.
  */
@@ -19,52 +20,25 @@ import { maybeDecompressSszl } from './sszl.js';
 const PORTRAIT_BASE_RECORD = 50;
 const KEY_ITEM_BASE_RECORD = 152;
 const ICON_SIZE = 64;
-const PORTRAIT_TOP_PAD = 4;
+const PORTRAIT_WIDTH = 64;
+const PORTRAIT_HEIGHT = 96;
 
-function extractPortraitIcon(fsView: CcDiscFs, id: string, modelId: number): AssetOutput {
+function extractPortraitIcon(fsView: CcDiscFs, id: string, modelId: number, faceTop: number): AssetOutput {
     const recIndex = PORTRAIT_BASE_RECORD + modelId;
     const raw = fsView.readRecord(recIndex);
     if (!raw) {
         throw new Error(`Chrono Cross portrait TIM record ${recIndex} (${id}) missing on disc`);
     }
     const tim = decodePsxTim(maybeDecompressSszl(raw));
-    if (tim.width < ICON_SIZE || tim.height < ICON_SIZE) {
-        throw new Error(
-            `portrait TIM record ${recIndex} (${tim.width}x${tim.height}) smaller than ${ICON_SIZE}x${ICON_SIZE}`,
-        );
+    if (tim.width !== PORTRAIT_WIDTH * 2 || tim.height * 2 < faceTop + PORTRAIT_HEIGHT) {
+        throw new Error(`portrait TIM record ${recIndex} (${tim.width}x${tim.height}) doesn't hold ${id}'s face`);
     }
-
-    const rgba = tim.pixels.slice();
-    const bgR = rgba[0] ?? 0;
-    const bgG = rgba[1] ?? 0;
-    const bgB = rgba[2] ?? 0;
-    const bgA = rgba[3] ?? 0;
-
-    let topY = tim.height;
-    for (let y = 0; y < tim.height; y++) {
-        for (let x = 0; x < ICON_SIZE; x++) {
-            const off = (y * tim.width + x) * 4;
-            const r = rgba[off] ?? 0;
-            const g = rgba[off + 1] ?? 0;
-            const b = rgba[off + 2] ?? 0;
-            const a = rgba[off + 3] ?? 0;
-            if (bgA !== 0 && r === bgR && g === bgG && b === bgB) {
-                rgba[off] = 0;
-                rgba[off + 1] = 0;
-                rgba[off + 2] = 0;
-                rgba[off + 3] = 0;
-            } else if (a !== 0 && y < topY) {
-                topY = y;
-            }
-        }
-    }
-
-    const startY =
-        topY < tim.height
-            ? Math.min(tim.height - ICON_SIZE, Math.max(0, topY - PORTRAIT_TOP_PAD))
-            : 0;
-    const cropped = cropRgba(rgba, tim.width, tim.height, 0, startY, ICON_SIZE, ICON_SIZE);
-    return psxIconOutput(id, cropped, ICON_SIZE, ICON_SIZE, 1);
+    /* the right half goes on where the left ends */
+    const strip = new Uint8Array(PORTRAIT_WIDTH * tim.height * 2 * 4);
+    strip.set(cropRgba(tim.pixels, tim.width, tim.height, 0, 0, PORTRAIT_WIDTH, tim.height));
+    strip.set(cropRgba(tim.pixels, tim.width, tim.height, PORTRAIT_WIDTH, 0, PORTRAIT_WIDTH, tim.height), strip.length / 2);
+    const face = cropRgba(strip, PORTRAIT_WIDTH, tim.height * 2, 0, faceTop, PORTRAIT_WIDTH, PORTRAIT_HEIGHT);
+    return psxIconOutput(id, face, PORTRAIT_WIDTH, PORTRAIT_HEIGHT, 1);
 }
 
 /** Premultiplied-alpha 4x4 box downsample from `256x256` RGBA to `64x64` RGBA. */
@@ -126,9 +100,9 @@ function extractKeyItemIcon(fsView: CcDiscFs, id: string, code: number): AssetOu
 export function extractCcIcons(fsView: CcDiscFs): AssetOutput[] {
     const outputs: AssetOutput[] = [];
     for (const ch of CC_CHARACTERS) {
-        outputs.push(extractPortraitIcon(fsView, ch.id, ch.slot));
+        outputs.push(extractPortraitIcon(fsView, ch.id, ch.slot, ch.faceTop));
     }
-    outputs.push(extractPortraitIcon(fsView, LYNX_SPEC.id, LYNX_MODEL_ID));
+    outputs.push(extractPortraitIcon(fsView, LYNX_SPEC.id, LYNX_MODEL_ID, LYNX_SPEC.faceTop));
     for (const keyItem of CC_KEY_ITEMS) {
         outputs.push(extractKeyItemIcon(fsView, keyItem.id, keyItem.code));
     }

@@ -17,6 +17,7 @@ import {
     roomToDrawing,
 } from './map.js';
 import { ccPack } from './pack.js';
+import { CC_BOSS_PICTURES } from './bosses.js';
 import { CC_CHARACTERS } from './characters.js';
 import { CC_KEY_ITEMS } from './items.js';
 import { CC_MAP_LOCATIONS } from './places.js';
@@ -249,7 +250,7 @@ describe('Chrono Cross top-down walkmesh map & heading math', () => {
             const listed = extractor.listAssets(inputs, 'folder');
             expect(listed.notes).toEqual([]);
             /* 1 icons asset + 1 chapters labels asset + all 36 playable map locations */
-            expect(listed.assets).toHaveLength(2 + CC_MAP_LOCATIONS.length);
+            expect(listed.assets).toHaveLength(3 + CC_MAP_LOCATIONS.length);
 
             let iconCount = 0;
             let capeHowlChestLabels: string[] = [];
@@ -264,8 +265,9 @@ describe('Chrono Cross top-down walkmesh map & heading math', () => {
                     if (out.kind === 'floorplan') expect(out.drawing.heights, out.id).toBeDefined();
                     if (out.kind === 'image') {
                         iconCount += 1;
-                        expect(out.width).toBe(64);
-                        expect(out.height).toBe(64);
+                        /* CC-12, CC-13: a boss fills about 128 high, a portrait is 64x96, a key item square */
+                        const size = out.id.startsWith('boss_') ? [out.width, 128] : [64, out.id.startsWith('char_') ? 96 : 64];
+                        expect([out.width, out.height], out.id).toEqual(size);
                     }
                     if (out.kind === 'labels') {
                         expect(() =>
@@ -299,7 +301,7 @@ describe('Chrono Cross top-down walkmesh map & heading math', () => {
             }
 
             /* One portrait per character the catalogue lists (and Lynx), one icon per Key Item */
-            expect(iconCount).toBe(CC_CHARACTERS.length + 1 + CC_KEY_ITEMS.length);
+            expect(iconCount).toBe(CC_CHARACTERS.length + 1 + CC_KEY_ITEMS.length + Object.keys(CC_BOSS_PICTURES).length);
             expect(capeHowlChestLabels.length).toBeGreaterThanOrEqual(2);
             expect(
                 capeHowlChestLabels.every(label => label.startsWith('Chest: ') && label.length > 8),

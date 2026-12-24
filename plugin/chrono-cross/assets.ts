@@ -15,6 +15,7 @@ import {
     readStblChapters,
     type CcDiscFs,
 } from './disc-fs.js';
+import { CC_BOSS_PICTURES_ID, ccBossOutputs } from './bosses.js';
 import { extractCcIcons } from './icons.js';
 import { buildCcLocationMap, type CcLootNameTables } from './map.js';
 import { CC_MISSIONS } from './missions.js';
@@ -165,7 +166,7 @@ export function ccExtractor(): AssetExtractor {
             const notes: string[] = [];
             if (!hasCd2) {
                 notes.push(
-                    'Only Disc 1 was found: include Disc 2 (SLUS-01080) in the same folder to extract Sea of Eden, Chronopolis, Forbidden Island, and Terra Tower maps.',
+                    'Only Disc 1 was found: include Disc 2 (SLUS-01080) in the same folder to extract Sea of Eden, Chronopolis, Forbidden Island, and Terra Tower maps, and two bosses’ pictures.',
                 );
             } else if (!hasCd1) {
                 notes.push(
@@ -179,6 +180,7 @@ export function ccExtractor(): AssetExtractor {
             return {
                 assets: [
                     { id: ICONS_ASSET_ID, label: 'Character portraits and key item icons' },
+                    { id: CC_BOSS_PICTURES_ID, label: 'Pictures of the bosses' },
                     { id: CHAPTERS_ASSET_ID, label: 'Story chapter titles' },
                     ...mapAssets,
                 ],
@@ -194,6 +196,9 @@ export function ccExtractor(): AssetExtractor {
             }
             if (id === ICONS_ASSET_ID) {
                 return extractCcIcons(firstDisc.fs);
+            }
+            if (id === CC_BOSS_PICTURES_ID) {
+                return ccBossOutputs(discs.map(d => d.fs));
             }
             if (id === CHAPTERS_ASSET_ID) {
                 return [
