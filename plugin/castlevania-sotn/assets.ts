@@ -1,5 +1,6 @@
 import {
     isCoreInput,
+    type AssetDescriptor,
     type AssetList,
     type AssetOutput,
     type InputFile,
@@ -17,6 +18,7 @@ import { extractSotnIcons } from './icons.js';
 import {
     buildSotnCastleOverview,
     buildSotnZoneMap,
+    onCastleMap,
     SOTN_INVERTED_OVERVIEW_ID,
     SOTN_NORMAL_OVERVIEW_ID,
     sotnCastleZones,
@@ -132,7 +134,9 @@ export function sotnExtractor(): AssetExtractor {
             const matching = nonCore.find(f => openPsxDisc(f)?.buildId === SOTN_US_BUILD);
             if (matching) {
                 return {
+                    /* SOTN-49: the maps, then the pictures and lists they do without until then */
                     assets: [
+                        ...SOTN_MAP_ASSETS,
                         { id: ICONS_ASSET_ID, label: 'Relic, sub-weapon and equipment icons' },
                         {
                             id: ENEMIES_ASSET_ID,
@@ -142,7 +146,6 @@ export function sotnExtractor(): AssetExtractor {
                         { id: PICKUPS_ASSET_ID, label: 'The items lying in every room' },
                         { id: SHOP_ASSET_ID, label: "The Librarian's shop" },
                         { id: PORTRAITS_ASSET_ID, label: 'Portraits of the characters, from their dialogue, and their faces for the map' },
-                        ...SOTN_MAP_ASSETS,
                     ],
                     notes: [],
                 };
@@ -201,11 +204,19 @@ export function sotnExtractor(): AssetExtractor {
     };
 }
 
-/** The map assets the extractor lists: each castle's whole-castle drawing, then each zone. */
-export const SOTN_MAP_ASSETS: readonly { id: string; label: string }[] = [
-    { id: SOTN_NORMAL_OVERVIEW_ID, label: sotnWholeMapName(false) },
-    { id: SOTN_INVERTED_OVERVIEW_ID, label: sotnWholeMapName(true) },
-    ...SOTN_ZONES.map(z => ({ id: z.id, label: `${z.name} local map` })),
+/* the zones whose map draws this castle's whole map: every one but the two off the castle map */
+const zonesDrawing = (inverted: boolean): string[] =>
+    SOTN_ZONES.filter(spec => spec.inverted === inverted && onCastleMap({ spec })).map(z => z.id);
+
+/**
+ * The map assets the extractor lists: each castle's whole-castle drawing, then each zone. Each names
+ * the zones it's needed for, so the core builds the player's own first: the castle's drawing, which
+ * the zone waits for (`sotnZoneOutputs`), then the zone (MAP-51).
+ */
+export const SOTN_MAP_ASSETS: readonly AssetDescriptor[] = [
+    { id: SOTN_NORMAL_OVERVIEW_ID, label: sotnWholeMapName(false), locations: zonesDrawing(false) },
+    { id: SOTN_INVERTED_OVERVIEW_ID, label: sotnWholeMapName(true), locations: zonesDrawing(true) },
+    ...SOTN_ZONES.map(z => ({ id: z.id, label: `${z.name} local map`, locations: [z.id] })),
 ];
 
 /** What the disc's parsed stages give the map assets. */

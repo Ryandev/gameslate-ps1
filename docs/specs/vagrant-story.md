@@ -36,3 +36,5 @@ Legend of Mana's and the Chronos': Ref read like the manuals that used to come w
 - **VS-09** Rooms Visited counts and opens the rooms the game's own percentage counts (361, not every
   room on the disc), by area, each with the rooms or areas its doors lead from, named once the area
   has been entered. The list shows only what's left.
+- **VS-10** A build of the maps starts with the area Ashley is in. Then come the other areas, and last the
+  pictures and the lists (`map-first.test.ts`). _(the maintainer, 2026-12-24; the core's MAP-51)_

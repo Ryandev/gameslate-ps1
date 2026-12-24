@@ -104,10 +104,12 @@ export function vsExtractor(): AssetExtractor {
             const matching = nonCore.find(f => openPsxDisc(f)?.buildId === VS_US_BUILD);
             if (matching) {
                 return {
+                    /* VS-10: the maps, each naming its area so the core builds the player's own first
+                     * (MAP-51), then the pictures and lists they do without until then */
                     assets: [
+                        ...VS_AREAS.map(a => ({ id: a.id, label: `${a.name} map`, locations: [a.id] })),
                         { id: ICONS_ASSET_ID, label: 'HUD, key, and sigil icons' },
                         { id: CHECKLISTS_ASSET_ID, label: 'Spells, Break Arts, abilities and rooms still to find' },
-                        ...VS_AREAS.map(a => ({ id: a.id, label: `${a.name} map` })),
                     ],
                     notes: [],
                 };

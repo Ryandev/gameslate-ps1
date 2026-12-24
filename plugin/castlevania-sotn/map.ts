@@ -338,7 +338,7 @@ function zoneNames(zones: readonly SotnParsedZone[], inverted: boolean): PlaceNa
 
 
 /** Whether the zone is drawn on the game's castle map: the prologue and the nightmare aren't. */
-export const onCastleMap = (zone: SotnParsedZone): boolean =>
+export const onCastleMap = (zone: Pick<SotnParsedZone, 'spec'>): boolean =>
     zone.spec.id !== 'prologue-bloodlines' && zone.spec.id !== 'nightmare';
 
 /** A zone room's id in its drawing: the room is drawn once the player has entered any of its cells. */

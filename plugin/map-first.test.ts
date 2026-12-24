@@ -1,0 +1,51 @@
+import type { InputFile } from '@gameslate/sdk';
+import { currentLocationFirst } from '@gameslate/sdk/assets-core';
+import { describe, expect, it, vi } from 'vitest';
+import assets from './assets.js';
+import { SOTN_US_BUILD } from './castlevania-sotn/addresses.js';
+import { SOTN_ZONES } from './castlevania-sotn/places.js';
+import { VS_US_BUILD } from './vagrant-story/addresses.js';
+import { VS_AREAS } from './vagrant-story/places.js';
+
+/* a listing reads nothing of a disc but which one it is: here, the file's name */
+vi.mock(import('./psx-iso.js'), async importOriginal => ({
+    ...(await importOriginal()),
+    openPsxDisc: (file: InputFile) => ({ buildId: file.name }) as never,
+}));
+
+const listed = (gameId: string, buildId: string) => {
+    const extractor = assets.extractors.get(gameId)?.();
+    if (!extractor) throw new Error(`no extractor for ${gameId}`);
+    return extractor.listAssets([{ name: buildId, size: 0, read: () => new Uint8Array() }], 'folder').assets;
+};
+
+/* how many parts come before the first that makes no map, and how many make one */
+const mapsBeforeOthers = (parts: ReturnType<typeof listed>) => ({
+    first: parts.findIndex(p => p.locations === undefined),
+    maps: parts.filter(p => p.locations !== undefined).length,
+});
+
+describe("a build makes the player's own map first (the core's MAP-51)", () => {
+    it('VS-10: Vagrant Story: the area, the other areas, then the rest', () => {
+        const parts = listed('vagrant-story', VS_US_BUILD);
+        expect(mapsBeforeOthers(parts)).toEqual({ first: VS_AREAS.length, maps: VS_AREAS.length });
+        for (const { id } of VS_AREAS) {
+            expect(parts.filter(p => p.locations?.includes(id)).map(p => p.id)).toEqual([id]);
+            expect(currentLocationFirst(parts, id)[0]?.id).toBe(id);
+        }
+    });
+
+    it("SOTN-49: Symphony of the Night: the zone's castle, the zone, the other maps, then the rest", () => {
+        const parts = listed('castlevania-sotn', SOTN_US_BUILD);
+        const maps = SOTN_ZONES.length + 2;
+        expect(mapsBeforeOthers(parts)).toEqual({ first: maps, maps });
+        for (const { id, inverted } of SOTN_ZONES) {
+            /* neither is on a castle's map, so neither waits for one */
+            const offTheMap = id === 'prologue-bloodlines' || id === 'nightmare';
+            const castle = inverted ? 'sotn-inverted-castle' : 'sotn-normal-castle';
+            const expected = offTheMap ? [id] : [castle, id];
+            expect(parts.filter(p => p.locations?.includes(id)).map(p => p.id)).toEqual(expected);
+            expect(currentLocationFirst(parts, id).slice(0, expected.length).map(p => p.id)).toEqual(expected);
+        }
+    });
+});

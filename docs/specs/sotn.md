@@ -286,3 +286,6 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   the portraits on the player's PC; a person with no portrait (the Ferryman) keeps the map's
   person icon, and a pin not yet named shows no face (`portraits.test.ts`).
   _(issue #1, section 4: "NPCs share the core's generic person icon")_
+- **SOTN-49** A build of the maps starts with the zone Alucard is in: the whole map of its castle, which
+  the zone's map shows too, then the zone. Then come the other maps, and last the pictures and the
+  lists (`map-first.test.ts`). _(the maintainer, 2026-12-24; the core's MAP-51)_
