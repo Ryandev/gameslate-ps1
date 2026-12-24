@@ -19,6 +19,7 @@ import {
 } from './addresses.js';
 import { decodeSotnMenuString } from './source.js';
 import { SOTN_ENEMY_LIST_SET, SOTN_RARE_DROP_SET } from './story.js';
+import { sotnTactic } from './tactics.js';
 
 /*
  * What the game's own enemy table says of each enemy (MAP-20), read from the player's `DRA.BIN`
@@ -245,6 +246,12 @@ function listEntries(
 export const sotnEnemyPictureIds = (defs: readonly SotnEnemyDef[], list: readonly number[]): string[] =>
     listEntries(defs, list).map(e => e.picture);
 
+/* how to fight it, in our words (SOTN-71) */
+function tipOf(def: SotnEnemyDef): Pick<ActorFacts, 'tip'> {
+    const tip = sotnTactic(def.id);
+    return tip ? { tip } : {};
+}
+
 /*
  * Ref's Enemies (QUEST-09, SOTN-23): each entry of the game's Enemy List, in its order, named
  * as the game names it and with its own row's facts (two Mermen are two entries, each with its
@@ -267,6 +274,7 @@ function enemyListActors(
             picture,
             ...def.facts,
             ...(dropped ? { drops: dropped } : {}),
+            ...tipOf(def),
         };
     });
     return actors;
@@ -296,7 +304,13 @@ export function sotnActorNotes(
         const only = onlyEntries.get(key);
         /* a name the list gives one entry ticks that entry's rare drop on its dots' cards too */
         const had = only && factsAllAgree(rows).drops ? dropsOfEntry(only.def, only.index) : undefined;
-        const agreed = { ...factsAllAgree(rows), ...(had ? { drops: had } : {}), ...(picture ? { picture } : {}) };
+        const agreed = {
+            ...factsAllAgree(rows),
+            ...(had ? { drops: had } : {}),
+            ...(picture ? { picture } : {}),
+            /* a name of two entries is two enemies: neither's tactics are the other's */
+            ...(only ? tipOf(only.def) : {}),
+        };
         if (Object.keys(agreed).length > 0) actors[key] = agreed;
     }
     return { actors: { ...enemyListActors(defs, list), ...actors } };

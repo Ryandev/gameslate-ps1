@@ -316,5 +316,10 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   rooms and objects of the stage's own layout (`guide/route.test.ts`). _(the maintainer, 2026-12-24,
   after hours of play: "it says at one point to get the dog transformation thing, you need to trigger
   the switch at the top of the elevator shaft, yet its not, its even higher. More detail")_
+- **SOTN-71** Each boss of the first castle says how to fight it on its own Enemy List card, and on
+  its live dot's where the list has one entry of its name: what it does, how to avoid it, when to
+  strike. Our own words, with no number or element (the card has those from the disc), and nothing of
+  what's still ahead, since a card shows its Tip at every spoiler level (`tactics.test.ts`).
+  _(the maintainer, 2026-12-24: "more detail on the enemies, how to beat/weaknessess")_
 - **SOTN-72** A boss's step that tells the player to save first has that save room as its pin
   (`guide/route.test.ts`). _(the maintainer, 2026-12-24: "the map is the big big sell")_
