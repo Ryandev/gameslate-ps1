@@ -209,9 +209,14 @@ export function sotnExtractor(): AssetExtractor {
 const zonesDrawing = (inverted: boolean): string[] =>
     SOTN_ZONES.filter(spec => spec.inverted === inverted && onCastleMap({ spec })).map(z => z.id);
 
-/* the picture of a zone's or a castle's map is a part of its own: drawing a castle's takes over a minute */
-const PICTURE_PREFIX = 'picture-';
-const pictureAssetId = (mapId: string): string => `${PICTURE_PREFIX}${mapId}`;
+/*
+ * A map's line plan is a part of its own, apart from its picture: drawing a castle's takes over a
+ * minute. The picture keeps the id the two had as one part (to 0.4.32), so one that fails on a
+ * rebuild keeps the picture that release built. A rebuild shows the new plan over the old picture
+ * until the new one lands, so a change to how a map is framed must give its picture another id.
+ */
+const PLAN_PREFIX = 'plan-';
+const planAssetId = (mapId: string): string => `${PLAN_PREFIX}${mapId}`;
 
 /**
  * The map assets the extractor lists (SOTN-49): the plain maps, each castle's drawing then each
@@ -221,13 +226,13 @@ const pictureAssetId = (mapId: string): string => `${PICTURE_PREFIX}${mapId}`;
  * listed before the zones' pictures because they take longest: last, they'd each hold up the end.
  */
 export const SOTN_MAP_ASSETS: readonly AssetDescriptor[] = [
-    { id: SOTN_NORMAL_OVERVIEW_ID, label: sotnWholeMapName(false), locations: zonesDrawing(false) },
-    { id: SOTN_INVERTED_OVERVIEW_ID, label: sotnWholeMapName(true), locations: zonesDrawing(true) },
-    ...SOTN_ZONES.map(z => ({ id: z.id, label: `${z.name} local map`, locations: [z.id] })),
-    { id: pictureAssetId(SOTN_NORMAL_OVERVIEW_ID), label: `${sotnWholeMapName(false)}: picture` },
-    { id: pictureAssetId(SOTN_INVERTED_OVERVIEW_ID), label: `${sotnWholeMapName(true)}: picture` },
+    { id: planAssetId(SOTN_NORMAL_OVERVIEW_ID), label: sotnWholeMapName(false), locations: zonesDrawing(false) },
+    { id: planAssetId(SOTN_INVERTED_OVERVIEW_ID), label: sotnWholeMapName(true), locations: zonesDrawing(true) },
+    ...SOTN_ZONES.map(z => ({ id: planAssetId(z.id), label: `${z.name} local map`, locations: [z.id] })),
+    { id: SOTN_NORMAL_OVERVIEW_ID, label: `${sotnWholeMapName(false)}: picture` },
+    { id: SOTN_INVERTED_OVERVIEW_ID, label: `${sotnWholeMapName(true)}: picture` },
     ...SOTN_ZONES.map(z => ({
-        id: pictureAssetId(z.id),
+        id: z.id,
         label: `${z.name} local map: picture`,
         locations: [z.id],
     })),
@@ -241,11 +246,11 @@ export type SotnParsedMaps = Pick<
 
 /** One map asset's outputs (`SOTN_MAP_ASSETS`), from the disc's parsed stages. */
 export function sotnMapAssetOutputs(id: string, parsed: SotnParsedMaps): AssetOutput[] {
-    const isPicture = id.startsWith(PICTURE_PREFIX);
-    const mapId = isPicture ? id.slice(PICTURE_PREFIX.length) : id;
+    const isPlan = id.startsWith(PLAN_PREFIX);
+    const mapId = isPlan ? id.slice(PLAN_PREFIX.length) : id;
     const castle = [parsed.normalOverview, parsed.invertedOverview].find(o => o.id === mapId);
     if (castle) {
-        if (!isPicture) return sotnCastleOutputs(castle);
+        if (isPlan) return sotnCastleOutputs(castle);
         const inverted = castle === parsed.invertedOverview;
         return sotnCastlePictureOutputs(castle, sotnCastleZones([...parsed.zones.values()], inverted), parsed.vramFor);
     }
@@ -255,7 +260,7 @@ export function sotnMapAssetOutputs(id: string, parsed: SotnParsedMaps): AssetOu
     if (!zone) throw new Error(`unparsed Castlevania: SotN zone "${mapId}"`);
     const overview = zoneSpec.inverted ? parsed.invertedOverview : parsed.normalOverview;
     const map = buildSotnZoneMap(zone, overview, parsed.npcs, parsed.pickups);
-    return isPicture ? sotnZonePictureOutputs(zone, map, parsed.vramFor) : sotnZoneOutputs(zone, map);
+    return isPlan ? sotnZoneOutputs(zone, map) : sotnZonePictureOutputs(zone, map, parsed.vramFor);
 }
 
 /* a picture drawn from tiles: lossy WebP keeps a zone's picture small on a phone */

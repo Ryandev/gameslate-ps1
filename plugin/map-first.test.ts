@@ -40,15 +40,16 @@ describe("a build makes the player's own map first (the core's MAP-51)", () => {
         const ids = parts.map(p => p.id);
         const castles = ['sotn-normal-castle', 'sotn-inverted-castle'];
         const zones = SOTN_ZONES.map(z => z.id);
-        const pictures = [...castles, ...zones].map(id => `picture-${id}`);
+        const pictures = [...castles, ...zones];
+        const plans = pictures.map(id => `plan-${id}`);
         /* every plain map before any picture, and every picture before the icons and lists */
-        expect(ids.slice(0, castles.length + zones.length + pictures.length)).toEqual([...castles, ...zones, ...pictures]);
+        expect(ids.slice(0, plans.length + pictures.length)).toEqual([...plans, ...pictures]);
         for (const { id, inverted } of SOTN_ZONES) {
             /* neither is on a castle's map, so neither waits for one */
             const offTheMap = id === 'prologue-bloodlines' || id === 'nightmare';
-            const castle = inverted ? 'sotn-inverted-castle' : 'sotn-normal-castle';
+            const castle = inverted ? 'plan-sotn-inverted-castle' : 'plan-sotn-normal-castle';
             /* never the castle's picture, which takes over a minute */
-            const expected = [...(offTheMap ? [] : [castle]), id, `picture-${id}`];
+            const expected = [...(offTheMap ? [] : [castle]), `plan-${id}`, id];
             expect(parts.filter(p => p.locations?.includes(id)).map(p => p.id)).toEqual(expected);
             expect(currentLocationFirst(parts, id).slice(0, expected.length).map(p => p.id)).toEqual(expected);
         }

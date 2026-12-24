@@ -375,18 +375,19 @@ describe('Castlevania: Symphony of the Night map & icon extraction', () => {
                 outputs.flatMap(o => (o.kind === 'floorplan' && o.id.endsWith('-castle') ? [`${id}:${o.id}`] : [])),
             );
             expect(castleDrawings.sort()).toEqual([
-                'sotn-inverted-castle:sotn-inverted-castle',
-                'sotn-normal-castle:sotn-normal-castle',
+                'plan-sotn-inverted-castle:sotn-inverted-castle',
+                'plan-sotn-normal-castle:sotn-normal-castle',
             ]);
         }, BUILD_TIMEOUT_MS);
 
         it('SOTN-50: gives every zone a plain map that needs no picture, and each picture a map to lie on', () => {
             const isPicture = (b: AssetBuild): boolean => b.outputs.some(o => o.kind === 'image');
             const plain = built().filter(b => !isPicture(b));
-            expect(plain.map(b => b.id)).toEqual(['sotn-normal-castle', 'sotn-inverted-castle', ...SOTN_ZONES.map(z => z.id)]);
+            expect(plain.map(b => b.id)).toEqual(['sotn-normal-castle', 'sotn-inverted-castle', ...SOTN_ZONES.map(z => z.id)].map(id => `plan-${id}`));
             expect(builtAssetProblems(plain)).toEqual([]);
             const pictures = built().flatMap(b => b.outputs.flatMap(o => (o.kind === 'image' ? [`${b.id}:${o.id}`] : [])));
-            expect(pictures).toEqual(plain.map(b => `picture-${b.id}:${b.id}`));
+            /* under the id the map and its picture had as one part, so a failed one keeps its earlier build */
+            expect(pictures).toEqual(plain.map(b => b.id.replace('plan-', '')).map(id => `${id}:${id}`));
         }, BUILD_TIMEOUT_MS);
 
         it("SOTN-19: puts the disc's people on their zone's own map", () => {
@@ -399,14 +400,14 @@ describe('Castlevania: Symphony of the Night map & icon extraction', () => {
             );
             /* the zone's place comes with its map and again, the same, with its picture (SOTN-50) */
             expect(npcPins).toEqual([
+                'plan-long-library:long-library:npc_librarian',
                 'long-library:long-library:npc_librarian',
-                'picture-long-library:long-library:npc_librarian',
             ]);
         }, BUILD_TIMEOUT_MS);
 
         it('fails an id it neither lists nor knows', () => {
             expect(() => sotnMapAssetOutputs('not-a-zone', parsed)).toThrow('unknown Castlevania: SotN zone');
-            expect(() => sotnMapAssetOutputs('picture-not-a-zone', parsed)).toThrow('unknown Castlevania: SotN zone');
+            expect(() => sotnMapAssetOutputs('plan-not-a-zone', parsed)).toThrow('unknown Castlevania: SotN zone');
         });
     });
 
@@ -588,16 +589,16 @@ describe('Castlevania: Symphony of the Night map & icon extraction', () => {
                     outputs.flatMap(o => (o.kind === 'floorplan' && o.id.endsWith('-castle') ? [`${id}:${o.id}`] : [])),
                 );
                 expect(castleDrawings.sort()).toEqual([
-                    'sotn-inverted-castle:sotn-inverted-castle',
-                    'sotn-normal-castle:sotn-normal-castle',
+                    'plan-sotn-inverted-castle:sotn-inverted-castle',
+                    'plan-sotn-normal-castle:sotn-normal-castle',
                 ]);
                 /* SOTN-18: each castle's picture is built by an asset of its own, under its layers' id */
                 const castlePictures = built.flatMap(({ id, outputs }) =>
                     outputs.flatMap(o => (o.kind === 'image' && o.id.endsWith('-castle') ? [`${id}:${o.id}:${o.width}`] : [])),
                 );
                 expect(castlePictures.sort()).toEqual([
-                    'picture-sotn-inverted-castle:sotn-inverted-castle:3072',
-                    'picture-sotn-normal-castle:sotn-normal-castle:3072',
+                    'sotn-inverted-castle:sotn-inverted-castle:3072',
+                    'sotn-normal-castle:sotn-normal-castle:3072',
                 ]);
                 /* SOTN-19: every person the pack knows is on the disc, on their zone's map */
                 const plainMaps = built.filter(({ outputs }) => !outputs.some(o => o.kind === 'image'));
