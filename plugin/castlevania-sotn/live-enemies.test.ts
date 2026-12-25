@@ -105,4 +105,27 @@ describe.skipIf(!snapshotsDir)("SOTN-61: a real run's enemies", () => {
         }
         expect(unhurt).toBeGreaterThan(0);
     });
+
+    /* needs the frames of a boss's fight: the README's "Enemy health in a fight" row names them */
+    it('a boss fought hit by hit only loses health, from all of it down to his death', () => {
+        const fights = new Map<string, { left: number; full: number | undefined }[]>();
+        const frames = fs.readdirSync(snapshotsDir ?? '').filter(f => /^\d+$/.test(f));
+        for (const frame of frames.sort((a, b) => Number(a) - Number(b))) {
+            const psx = consolePsx(SOTN_US_BUILD);
+            psx.ram.set(fs.readFileSync(path.join(snapshotsDir ?? '', frame, 'ram.bin')));
+            for (const { boss, health, name } of readSotnRaw(psx.memory)?.actors ?? []) {
+                if (!boss) continue;
+                if (!health) throw new Error(`${frame}: ${name} is a boss with no health`);
+                fights.set(name, [...(fights.get(name) ?? []), { left: health.left, full: health.full }]);
+            }
+        }
+        const hurt = [...fights].filter(([, seen]) => new Set(seen.map(h => h.left)).size > 2);
+        expect(hurt.length, 'bosses hit at least twice').toBeGreaterThan(0);
+        for (const [name, seen] of hurt) {
+            const left = seen.map(h => h.left);
+            expect(seen[0]?.left, `${name} before the first hit`).toBe(seen[0]?.full);
+            expect(new Set(seen.map(h => h.full)).size, `${name}'s full amount`).toBe(1);
+            expect(left, name).toEqual([...left].sort((a, b) => b - a));
+        }
+    });
 });

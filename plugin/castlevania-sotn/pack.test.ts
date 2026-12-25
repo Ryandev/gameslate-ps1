@@ -107,7 +107,6 @@ describe('Castlevania: Symphony of the Night pack', () => {
             "Characters' portraits",
             'What he carries',
             'Lever, elevator, gate and hidden-way pins',
-            'Enemy health and boss fights',
         ];
         for (const topic of unseen) expect(caveatAbout(readme, topic), topic).toContain('(untested)');
         expect(caveatsIn(readme)).toHaveLength(unseen.length);
@@ -135,6 +134,13 @@ describe('Castlevania: Symphony of the Night pack', () => {
                 rows.filter(row => row.startsWith(`| ${feature}`)),
                 feature,
             ).toHaveLength(1);
+    });
+
+    it("SOTN-61: an enemy's health seen in a fight has a Feature checks row naming its runs", () => {
+        const readme = readReadme(new URL('./README.md', import.meta.url));
+        const row = readme.split('\n').filter(line => line.startsWith('| Enemy health in a fight'));
+        expect(row).toHaveLength(1);
+        expect(row[0]).toContain('6684M');
     });
 });
 

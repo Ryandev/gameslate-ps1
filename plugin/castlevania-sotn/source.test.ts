@@ -419,6 +419,20 @@ describe('Castlevania: Symphony of the Night live PS1 RAM decoder', () => {
             ]);
         });
 
+        it('follows one through its fight: less after each hit, and gone once it dies', () => {
+            const psx = withFoes([{}]);
+            const session = sotnSource.createSession(psx.memory);
+            const foes = () => session?.poll()?.enemies?.map(e => e.health);
+            expect(foes()).toEqual([{ left: 20, full: 20 }]);
+            for (const left of [12, 4]) {
+                psx.write(FOE + SOTN_ENTITY.hitPoints, 2, left);
+                expect(foes()).toEqual([{ left, full: 20 }]);
+            }
+            psx.write(FOE + SOTN_ENTITY.hitPoints, 2, 0);
+            psx.writeU32(FOE + SOTN_ENTITY.flags, 0x00000100);
+            expect(foes()).toEqual([]);
+        });
+
         it('reads what is left and what it started with', () => {
             expect(read([{ left: 7 }])).toEqual([{ slot: 64, health: { left: 7, full: 20 }, boss: false }]);
         });

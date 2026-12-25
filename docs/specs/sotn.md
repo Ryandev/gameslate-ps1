@@ -352,7 +352,9 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   health once, on the one the game takes the hits from; what can't be hurt has none, and one with
   more left than its row has no full amount while it has. A dying enemy or boss is still the one its
   pieces belong to, so nothing left behind passes for it, and a piece that can't be hit is no second
-  enemy (`source.test.ts`, `live-enemies.test.ts`). _(gameslate#458)_
+  enemy. Followed hit by hit, one only loses health until it dies (`source.test.ts`,
+  `live-enemies.test.ts`, on the frames of Slogra and Gaibon's fight with `SOTN_SNAPSHOTS` set).
+  _(gameslate#458)_
 - **SOTN-62** The second castle's zones have theirs too, from their own stages' object lists and
   flags, named by the second castle's map alone. The switches and lifts a new game sets going by
   itself have no pin to look for (`switches.test.ts`, `switches-decomp.test.ts`).
