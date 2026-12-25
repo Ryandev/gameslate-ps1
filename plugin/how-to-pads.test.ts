@@ -154,6 +154,11 @@ describe('how to play on the pad', () => {
                 expect(row.withDirection, at).toBe(/\bhold D-pad (up|down|left|right|forward|back)\b/i.exec(words)?.[1]);
         });
 
+        it('PAD-01: a D-pad pressed one way says which, as its words do', () => {
+            for (const { at, words, row } of buttonRows(pack).filter(r => r.row.buttons?.includes('dpad')))
+                expect(row.withDirection, at).toBe(/\bD-pad (up|down|left|right|forward|back)\b/i.exec(words)?.[1]);
+        });
+
         it('PAD-02: gives no button two uses in the same words', () => {
             for (const { set, byButton } of everyPad(pack)) {
                 expect(byButton.size, set.id).toBeGreaterThan(0);

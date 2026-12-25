@@ -6,7 +6,9 @@ is the core's.
 
 - **PAD-01** Every game's How to Play names the PlayStation pad, and each of its rows names the
   buttons its own words name, no others: two pressed together as one held with the other. A row
-  about no button (Final Fantasy Tactics' ability slots) names none. _(the maintainer,
+  about no button (Final Fantasy Tactics' ability slots) names none. A D-pad
+  held or pressed one way says which.
+  _(the maintainer,
   2026-12-25, core #537)_
 - **PAD-02** A row is one use of a button, in a few words, and no button has two uses in the same
   words in one game. _(the maintainer, 2026-12-25, core #537)_

@@ -214,7 +214,7 @@ export const SOTN_HOW_TO_PLAY: readonly SotnHowTo[] = [
         summary: 'The pad’s default layout. You can reassign it in the game.',
         rows: [
             { label: 'Move', detail: 'D-pad', buttons: ['dpad'] },
-            { label: 'Duck', detail: 'Hold D-pad down', buttons: ['dpad'], when: ['held'] },
+            { label: 'Duck', detail: 'Hold D-pad down', buttons: ['dpad'], withDirection: 'down', when: ['held'] },
             { label: 'Jump', detail: 'Cross', buttons: ['Cross'] },
             { label: 'Jump higher', detail: 'Hold Cross; let go early for a short hop', buttons: ['Cross'], when: ['held'] },
             { label: 'Jump again in the air', detail: 'Cross a second time', buttons: ['Cross'], when: ['pressed again', 'in the air'], short: 'Jump again', needs: ['relic_leap_stone'] },
@@ -231,8 +231,8 @@ export const SOTN_HOW_TO_PLAY: readonly SotnHowTo[] = [
             { label: 'Use both hands at once', detail: 'Square and Circle together. Only certain pairs do something new, such as the Shield Rod with a shield', buttons: ['Square'], with: ['Circle'], also: ['a pair that has a move'] },
             { label: 'Back dash', detail: 'Triangle, on the ground', buttons: ['Triangle'] },
             { label: 'Break free', detail: 'Keep tapping the D-pad this way and that, fast', buttons: ['dpad'], when: ['tapped fast'], short: 'Break free of stone or an Imp' },
-            { label: 'Save, in a save room', detail: 'D-pad up, under the floating shape', buttons: ['dpad'], when: ['at the right spot'], short: 'Save' },
-            { label: 'Warp, sit down, or ride a lift', detail: 'D-pad up, standing at it; D-pad down sends a lift down', buttons: ['dpad'], when: ['at the right spot'], short: 'Warp, sit, ride a lift' },
+            { label: 'Save, in a save room', detail: 'D-pad up, under the floating shape', buttons: ['dpad'], withDirection: 'up', when: ['at the right spot'], short: 'Save' },
+            { label: 'Warp, sit down, or ride a lift', detail: 'D-pad up, standing at it; D-pad down sends a lift down', buttons: ['dpad'], withDirection: 'up', when: ['at the right spot'], short: 'Warp, sit, ride a lift' },
             { label: 'Turn into a bat', detail: 'R1. Not in water', buttons: ['R1'], needs: ['relic_soul_of_bat'], also: ['MP'] },
             { label: 'Turn into a wolf', detail: 'R2', buttons: ['R2'], needs: ['relic_soul_of_wolf'], also: ['MP'] },
             { label: 'Turn into mist', detail: 'L1. Not in water', buttons: ['L1'], needs: ['relic_form_of_mist'], also: ['MP'] },
@@ -296,7 +296,7 @@ export const SOTN_HOW_TO_PLAY: readonly SotnHowTo[] = [
         rows: [
             { label: 'Walk', detail: 'D-pad', buttons: ['dpad'] },
             { label: 'Run', detail: 'Tap the D-pad twice the same way and hold it', buttons: ['dpad'], when: ['tapped twice', 'held'] },
-            { label: 'Duck', detail: 'Hold D-pad down', buttons: ['dpad'], when: ['held'] },
+            { label: 'Duck', detail: 'Hold D-pad down', buttons: ['dpad'], withDirection: 'down', when: ['held'] },
             { label: 'Jump', detail: 'Cross', buttons: ['Cross'] },
             { label: 'Jump higher', detail: 'Hold Cross; let go early for a short hop. In the fight that opens the game every jump is the same', buttons: ['Cross'], when: ['held'] },
             { label: 'Backflip', detail: 'Jump with no direction held, and press Cross again at once', buttons: ['Cross'], when: ['pressed again', 'in the air'] },
@@ -309,7 +309,7 @@ export const SOTN_HOW_TO_PLAY: readonly SotnHowTo[] = [
             { label: 'Throw his sub-weapon', detail: 'Hold D-pad up and press Square', buttons: ['Square'], with: ['dpad'], withDirection: 'up', also: ['a sub-weapon', 'hearts'] },
             { label: 'Blade Dash', detail: 'Roll the D-pad up, down, down-forward, forward, then Square, on the ground or in the air. A long rush forward; a hit still lands on him', buttons: ['Square'], sequence: ['up', 'down', 'down-forward', 'forward'] },
             { label: 'Item Crash', detail: 'Triangle, on the ground: your sub-weapon’s strongest attack, for a lot of hearts. Nothing can hurt him while it starts', buttons: ['Triangle'], also: ['many hearts'] },
-            { label: 'Warp, or ride a lift', detail: 'D-pad up, standing at it; D-pad down sends a lift down', buttons: ['dpad'], when: ['at the right spot'] },
+            { label: 'Warp, or ride a lift', detail: 'D-pad up, standing at it; D-pad down sends a lift down', buttons: ['dpad'], withDirection: 'up', when: ['at the right spot'] },
         ],
     },
     {
