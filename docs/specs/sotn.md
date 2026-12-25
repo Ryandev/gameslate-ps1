@@ -525,8 +525,8 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
 - **SOTN-108** An optional boss not beaten says how to get to the fight and how to win it, in the guide's and the
   tactics' own words. The second castle keeps no record of which places were reached, so its optional bosses' missions and
   pins are named only once the fight has begun or is won, and its guide steps, and a relic's Where line, name the
-  arena by its place (`bosses.test.ts`, `guide/guide.test.ts`). The way is Alucard's, so Richter's game lists the
-  boss without it (`pack.test.ts`).
+  arena by its place (`bosses.test.ts`, `guide/guide.test.ts`). Richter's game reads the same words, so a
+  relic on the way is said to be Alucard's need. None is named before its place or its fight (`pack.test.ts`).
   _(the player's pass, 2026-12-25: a lone "1. Fight started")_
 - **SOTN-109** Each spell's row in Ref draws its motion, the one How to Play draws, with what the spell does under it
   (`pack.test.ts`). _(the player's pass, 2026-12-25: Hellfire opened to no motion)_

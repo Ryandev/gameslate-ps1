@@ -968,7 +968,7 @@ export const SOTN_MILESTONES: readonly SotnMilestoneSpec[] = [
         title: 'Defeat Lesser Demon',
         group: 'side',
         locationId: 'long-library',
-        way: 'With the Leap Stone, climb to where the library’s long stair starts and jump to the lower of the two openings on its left: a save room is behind it. Keep left into the big room and take the shaft on its right to the bottom. The arena is on the left.',
+        way: 'Climb to where the library’s long stair starts and jump to the lower of the two openings on its left: a save room is behind it. Keep left into the big room and take the shaft on its right to the bottom. The arena is on the left. Alucard needs the Leap Stone to get up there.',
     },
     {
         eventIndex: 10,
@@ -977,7 +977,7 @@ export const SOTN_MILESTONES: readonly SotnMilestoneSpec[] = [
         title: 'Defeat Karasuman',
         group: 'side',
         locationId: 'clock-tower',
-        way: 'With the Leap Stone, take the red door high in the Outer Wall and cross the open-air hall and its broken bridge to the left. Climb the first gear room, go down the second, then up the third and out at its top left. In the maze beyond, make for the top left and jump across the two swinging pendulums. The arena is right behind them.',
+        way: 'Take the red door high in the Outer Wall and cross the open-air hall and its broken bridge to the left. Climb the first gear room, go down the second, then up the third and out at its top left. In the maze beyond, make for the top left and jump across the two swinging pendulums. The arena is right behind them. Alucard needs the Leap Stone on the way.',
     },
     {
         eventIndex: 8,
