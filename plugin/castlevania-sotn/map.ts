@@ -217,6 +217,12 @@ export function buildSotnCastleOverview(
     const landmarks: MapLandmark[] = [];
     const exploredWhen: Record<string, Condition> = {};
     const secretWhen: Record<string, Condition> = {};
+    const lastArena = new Set(
+        zones
+            .filter(z => z.spec.id === SOTN_LAST_ARENA.zoneId)
+            .flatMap(z => roomCells(z.rooms.filter(r => r.isSealed && r.isOffMap), z.spec.inverted))
+            .map(castleCellId),
+    );
     const sealed = new Set(zones.flatMap(z => roomCells(z.rooms.filter(r => r.isSealed), z.spec.inverted)).map(castleCellId));
 
     for (const cell of cells) {
@@ -229,7 +235,10 @@ export function buildSotnCastleOverview(
         const cellId = castleCellId(at);
         /* what nobody can enter would stay unexplored for ever (SOTN-77, SOTN-91) */
         const isSecret = cell.isOffMap === true || sealed.has(cellId);
-        (isSecret ? secretWhen : exploredWhen)[cellId] = cellEntered(at);
+        /* the game never records the last fight's arena, so its fight draws it, as on the Local map */
+        (isSecret ? secretWhen : exploredWhen)[cellId] = lastArena.has(cellId)
+            ? { any: [cellEntered(at), { flag: SOTN_LAST_ARENA.begunFlag }] }
+            : cellEntered(at);
         if (isSecret) {
             normalRooms.add(cellId, rect);
         } else if (cell.kind === 4) {
@@ -413,7 +422,7 @@ const roomPinReveal = (cellId: string, cells: readonly SotnCell[]): Pick<MapLand
 /*
  * When a sealed room is drawn at all: once the save has been in it, as only a glitch does; or, for the
  * last fight's own arena, which the game never records (its layout's "hide on the map" bit), once
- * that fight has begun (SOTN-91).
+ * the fight there has begun, after Dracula's talk (SOTN-91).
  */
 function sealedRoomShownWhen(zone: SotnParsedZone, room: SotnParsedRoom): Condition {
     const entered = roomCells([room], zone.spec.inverted).map(cellEntered);

@@ -378,7 +378,8 @@ export const SOTN_TRAP_DOOR = { zoneId: 'castle-entrance', stageDir: 'NP3', enti
 export const SOTN_ARRIVAL_STAGE = 'NO3';
 /*
  * The last fight's arena: the one room of its zone the castle's map leaves out, listed again by the
- * fight's own overlay (`BOSS/RBO6`). `begunFlag` is `TIMEATTACK_EVENT_FINALBOSS_DEFEAT`'s, marked visited as it begins.
+ * fight's own overlay (`BOSS/RBO6`). `begunFlag` is `TIMEATTACK_EVENT_FINALBOSS_DEFEAT`'s, marked visited as Dracula's talk
+ * ends and the fight with him begins (`boss/rbo6/e_dracula.c`).
  */
 export const SOTN_LAST_ARENA = { zoneId: 'reverse-center', begunFlag: 'ta_28_met' } as const;
 export const SOTN_DRA_ROOM_TELEPORTS_OFF = 0x0245c; // 131 * 10 B

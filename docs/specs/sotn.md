@@ -426,7 +426,8 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   marked unexplored on the Local map or the Whole map: it is drawn as nothing until the save has been in it, as a
   glitched one can. Those are the trap door's (SOTN-77) and every room or cell of a stage that its castle's own map
   doesn't have. Two of those are entered in play and never recorded by the game: the road Alucard comes in by,
-  always drawn in his game and secret in Richter's, which starts past its shut gate, and the last fight's arena, drawn once that fight has begun. Two stages of
+  always drawn in his game and secret in Richter's, which starts past its shut gate, and the last fight's arena, drawn on both maps
+  once the fight there has begun, after Dracula's talk. Two stages of
   one zone share no room id, so a doorway is never held back by another stage's room
   (`sealed-rooms.test.ts`, `map.test.ts`). _(the player's pass, 2026-12-25: with 208% explored, five
   blocks of the Castle Entrance stayed grey)_
@@ -439,7 +440,7 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   2026-12-25: green people called "Pickup")_
 - **SOTN-94** Each boss the game records a win of has a pin on its zone's own map, in the room it's fought in, by what the
   player's disc places there and never committed; a fight the disc has nowhere, twice or outside its zone
-  fails the asset. The pin is named no sooner than the guide's step for the fight, is held back with its
+  fails the asset. The pin is named no sooner than the guide's step for the fight (the Succubus's not until her scene has shown who she is, SOTN-64), is held back with its
   room where only what's been found is shown, is ticked by the game's record of the win, and its card says
   how to fight the boss (SOTN-71) before the fight too, behind a Reveal where it names something not found yet (the core's
   SPOILERS-19). The Keep's throne room is named as a room (SOTN-05), with no

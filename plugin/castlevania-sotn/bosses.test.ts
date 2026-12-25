@@ -1,8 +1,9 @@
 import { builtAssetProblems, evaluate, type GameState, type MapLandmark } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
-import { SOTN_LAST_ARENA, SOTN_RICHTER_ELIMINATED_EVENTS } from './addresses.js';
+import { SOTN_RICHTER_ELIMINATED_EVENTS } from './addresses.js';
 import { findBossPinId, findSotnBosses, sotnBossPins, SOTN_BOSSES } from './bosses.js';
 import { openSotnDisc, openSotnDiscFiles, SOTN_ROM_PATH } from './disc.fixtures.js';
+import { SOTN_BOSS_OVERLAYS } from './enemy-areas.js';
 import { SOTN_MILESTONES } from './items.js';
 import { stageOverlay, type Entry } from './layout.fixtures.js';
 import { sotnZoneOutputs } from './assets.js';
@@ -14,11 +15,11 @@ import { SOTN_ZONES } from './places.js';
 import { room } from './render.fixtures.js';
 import { markOffMapRooms, markSealedRooms } from './sealed-rooms.js';
 import { parseAllSotnZones, parseSotnCastleBlueprint, type SotnParsedZone } from './stage.js';
-import { sotnTactic } from './tactics.js';
+import { SOTN_TACTICS, sotnTactic } from './tactics.js';
 
 /*
  * A made-up disc: each stage's one room is at cells 10,20..12,21 and sets its boss up twice, 100 and
- * 500 px in; each boss overlay's room is 30,5..31,5; the last arena is a sealed cell at 50,2.
+ * 500 px in; each boss overlay's room is 30,5..31,5.
  */
 const ROOM: [number, number, number, number] = [10, 20, 12, 21];
 const BOSS_ROOM: [number, number, number, number] = [30, 5, 31, 5];
@@ -52,9 +53,6 @@ function zones(): Map<string, SotnParsedZone> {
                 rooms: [
                     room({ roomIndex: 0, left: ROOM[0], top: ROOM[1], right: ROOM[2], bottom: ROOM[3] }),
                     room({ roomIndex: 1, left: BOSS_ROOM[0], top: BOSS_ROOM[1], right: BOSS_ROOM[2], bottom: BOSS_ROOM[3] }),
-                    ...(spec.id === SOTN_LAST_ARENA.zoneId
-                        ? [{ ...room({ roomIndex: 2, left: 50, top: 2, right: 50, bottom: 2 }), isOffMap: true as const, isSealed: true }]
-                        : []),
                 ],
                 exits: [],
                 relics: [],
@@ -99,11 +97,11 @@ describe('SOTN-94: a boss is pinned where the disc has its fight', () => {
             expect(SOTN_MILESTONES.find(m => m.eventIndex === b.eventIndex)?.locationId, b.label).toBe(b.zoneId);
     });
 
-    it("takes an overlay's room, the middle of what a stage sets the fight up with, and the last arena", () => {
+    it("takes an overlay's room, and the middle of what a stage sets the fight up with", () => {
         expect(at(event('Hippogryph'))).toEqual({ eventIndex: 7, castleX: 31 * 256, castleY: 5 * 256 + 128 });
         expect(at(event('Scylla'))).toMatchObject({ castleX: 31 * 256, castleY: 5 * 256 + 128 });
         expect(at(event('Lesser Demon'))).toMatchObject({ castleX: 10 * 256 + 300, castleY: 20 * 256 + 100 });
-        expect(at(event('Shaft, then Dracula'))).toMatchObject({ castleX: 50 * 256 + 128, castleY: 2 * 256 + 128 });
+        expect(at(event('Shaft, then Dracula'))).toMatchObject({ castleX: 10 * 256 + 300, castleY: 20 * 256 + 100 });
     });
 
     it('fails a fight the disc has nowhere, in several rooms, or outside its zone', () => {
@@ -117,11 +115,6 @@ describe('SOTN-94: a boss is pinned where the disc has its fight', () => {
         expect(() => findSotnBosses(discOf({ 'BOSS/BO5/BO5.BIN': twoRooms }), zones())).toThrow("Hippogryph's room: the disc has 2");
         const noScylla = stageOverlay({ room: BOSS_ROOM, emptyRoom: false });
         expect(() => findSotnBosses(discOf({ 'BOSS/BO3/BO3.BIN': noScylla }), zones())).toThrow('Scylla: not on the disc');
-        const noArena = zones();
-        const centre = noArena.get(SOTN_LAST_ARENA.zoneId);
-        if (!centre) throw new Error('no last zone');
-        noArena.set(SOTN_LAST_ARENA.zoneId, { ...centre, rooms: centre.rooms.filter(r => !r.isSealed) });
-        expect(() => findSotnBosses(discOf(), noArena)).toThrow("Shaft, then Dracula's arena: not on the disc");
     });
 
     it("is every fight's guide step's pin, in the step's zone, named no sooner than the step", () => {
@@ -130,9 +123,41 @@ describe('SOTN-94: a boss is pinned where the disc has its fight', () => {
             const steps = guideSteps.filter(s => s.pinId === pinId);
             expect(steps.map(s => s.locationId), boss.label).toEqual([boss.zoneId]);
             expect(pin(boss.label)).toMatchObject({ id: pinId, area: boss.zoneId });
-            expect(pin(boss.label).revealWhen, boss.label).toEqual(steps[0]?.revealWhen);
+            if (boss.label !== 'Succubus') expect(pin(boss.label).revealWhen, boss.label).toEqual(steps[0]?.revealWhen);
         }
         expect(findBossPinId(23)).toBeUndefined();
+    });
+
+    it('SOTN-64: keeps the Succubus unnamed while she is still Lisa, her card too', () => {
+        const { revealWhen, contextRevealWhen } = pin('Succubus');
+        for (const when of [revealWhen, contextRevealWhen]) {
+            if (!when) throw new Error('nothing holds her back');
+            const scene = { seen_nightmare: true, ta_9: false, ta_9_met: false };
+            expect(evaluate(when, state(scene))).toBe('unmet');
+            expect(evaluate(when, state({ ...scene, ta_9_met: true }))).toBe('met');
+            /* beaten, on a save loaded after the console was off */
+            expect(evaluate(when, state({ ...scene, ta_9: true }))).toBe('met');
+        }
+    });
+
+    /* a boss as we call it, where the game's table spells or numbers it another way */
+    const CALLED: Record<string, string> = {
+        Doppleganger10: 'The Doppleganger',
+        Doppleganger40: 'The second Doppleganger',
+        Minotaurus: 'Minotaur',
+        'Scylla wyrm': 'The wyrm, first',
+        Cerberos: 'Cerberus',
+        Beezelbub: 'Beelzebub',
+        'Fake Trevor': 'Trevor',
+        'Fake Grant': 'Grant',
+        'Fake Sypha': 'Sypha',
+    };
+    it('names each fighter as its own row of the enemy table does, and its overlay by its zone', () => {
+        for (const { enemyId, name } of SOTN_BOSSES.flatMap(b => b.fought)) {
+            const row = SOTN_TACTICS.find(t => t.enemyId === enemyId)?.name ?? '';
+            expect(CALLED[row] ?? row).toBe(name);
+        }
+        for (const b of SOTN_BOSSES) if ('bossDir' in b.source) expect(SOTN_BOSS_OVERLAYS[b.source.bossDir], b.label).toBe(b.zoneId);
     });
 
     it("is ticked by the game's record of the win, not another's", () => {
@@ -181,13 +206,11 @@ describe('SOTN-94: a boss is pinned where the disc has its fight', () => {
         expect(demon?.cell).toMatch(/^long-library-.*r0$/);
         expect(Object.keys(layer?.exploredWhen ?? {})).toContain(demon?.cell);
         expect(layer?.landmarks.filter(p => p.category === 'bosses')).toHaveLength(1);
-        /* the last arena is secret, not unexplored: no cell to go with, so its area holds it */
-        const last = zones().get(SOTN_LAST_ARENA.zoneId);
+        /* the last fights too: Shaft's room is one the game records */
+        const last = zones().get('reverse-center');
         if (!last) throw new Error('no last zone');
         const end = buildSotnZoneMap(last, undefined, { ...NOTHING_PLACED, bosses: placed }).location.map?.layers[0];
-        const arena = end?.landmarks.find(p => p.category === 'bosses');
-        expect(arena).toMatchObject({ label: 'Shaft, then Dracula', area: SOTN_LAST_ARENA.zoneId });
-        expect(arena).not.toHaveProperty('cell');
+        expect(Object.keys(end?.exploredWhen ?? {})).toContain(end?.landmarks.find(p => p.category === 'bosses')?.cell);
     });
 
     it("makes a map the core takes for every boss's zone", () => {
@@ -213,7 +236,7 @@ describe('SOTN-94: a boss is pinned where the disc has its fight', () => {
                 .get(boss?.zoneId ?? '')
                 ?.rooms.filter(r => castleX >= r.left * 256 && castleX < (r.right + 1) * 256 && castleY >= r.top * 256 && castleY < (r.bottom + 1) * 256);
             expect(inRoom?.length, boss?.label).toBeGreaterThan(0);
-            for (const r of inRoom ?? []) expect(r.isSaveRoom || r.isWarpRoom || r.isTransitionRoom, boss?.label).toBe(false);
+            for (const r of inRoom ?? []) expect(r.isSaveRoom || r.isWarpRoom || r.isTransitionRoom || r.isSealed, boss?.label).toBe(false);
         }
     }, 60_000);
 });

@@ -5,6 +5,7 @@ import {
     actorLabelToSlug,
     builtAssetProblems,
     CollectibleEntrySchema,
+    evaluate,
     FloorplanDrawingSchema,
     cellViewFor,
     SPOILER_LEVELS,
@@ -577,6 +578,25 @@ describe('Castlevania: Symphony of the Night map & icon extraction', () => {
                 SPOILER_LEVELS.map(level => cellViewFor(layer, stateWith([...new Array<number>(0x400).fill(0), ...castleMap(...entered).slice(0, 0x400)]), level)('i12_38'));
             expect(view()).toEqual(['withheld', 'withheld', 'shown']);
             expect(view([12, 38])).toEqual(['shown', 'shown', 'shown']);
+        });
+
+        it("SOTN-91: the whole map draws the last fight's arena once it has begun, no other sealed room", () => {
+            const spec = SOTN_ZONES.find(z => z.id === 'reverse-center');
+            const [hall] = handZone().rooms;
+            const [cell] = handCells;
+            if (!spec || !hall || !cell) throw new Error('no zone');
+            const at = (tileX: number) => ({ left: tileX, right: tileX, top: 38, bottom: 38, isSealed: true });
+            const rooms = [{ ...hall, ...at(12), isOffMap: true as const }, { ...hall, ...at(14) }];
+            const cells = [12, 14].map(tileX => ({ ...cell, tileX, tileY: 38, kind: 1 as const }));
+            const overview = buildSotnCastleOverview(cells, true, [], [{ ...handZone(), spec, rooms }]);
+            const shown = (id: string, flags: Record<string, boolean>) => {
+                const when = overview.secretWhen[id];
+                if (!when) throw new Error(`${id} isn't secret`);
+                return evaluate(when, { ...stateWith(new Array<number>(0x800).fill(0)), flags });
+            };
+            expect(shown('i12_38', { ta_28_met: false })).toBe('unmet');
+            expect(shown('i12_38', { ta_28_met: true })).toBe('met');
+            expect(shown('i14_38', { ta_28_met: true })).toBe('unmet');
         });
 
         it('draws the prologue and the nightmare always: they are off the castle map', () => {

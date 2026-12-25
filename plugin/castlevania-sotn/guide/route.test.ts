@@ -428,9 +428,15 @@ describe('SOTN-72: a boss’s step goes to its fight, and names a save room of i
         expect(fights.find(s => s.id === id)?.text).toMatch(/\bsav(e|ing)\b/i);
     });
 
-    it.skipIf(!SOTN_ROM_PATH)('means a save room of the step’s own zone, by the disc', () => {
+    it.skipIf(!SOTN_ROM_PATH)('means a save room of the step’s own zone, by the disc, as a step that pins one does', () => {
         const disc = openSotnDisc(SOTN_ROM_PATH ?? '');
         const zones = parseAllSotnZones(disc, openSotnDiscFiles(SOTN_ROM_PATH ?? '')('DRA.BIN'));
+        const pinned = walkthrough.chapters.flatMap(c => c.steps).filter(s => s.pinId?.startsWith('save_'));
+        expect(pinned.length).toBeGreaterThan(0);
+        for (const s of pinned) {
+            const saves = zones.get(s.locationId ?? '')?.rooms.filter(r => r.isSaveRoom);
+            expect(saves?.map(r => `save_${s.locationId}_r${r.roomIndex}`), s.id).toContain(s.pinId);
+        }
         for (const [id, room] of Object.entries(SAVES)) {
             const zone = zones.get(fights.find(s => s.id === id)?.locationId ?? '');
             expect(zone?.rooms.filter(r => r.isSaveRoom).map(r => r.roomIndex), id).toContain(room);

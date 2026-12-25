@@ -1,4 +1,4 @@
-import { guard, guardNotNull, type MapLandmark } from '@gameslate/sdk';
+import { guard, guardNotNull, type Condition, type MapLandmark } from '@gameslate/sdk';
 import type { Vec3 } from '../topdown.js';
 import { SOTN_RICHTER_ELIMINATED_EVENTS } from './addresses.js';
 import { SOTN_MILESTONES } from './items.js';
@@ -21,9 +21,7 @@ type SotnBossSource =
     /** the room its overlay's layout puts the boss itself in, where the overlay has several */
     | { readonly bossDir: string; readonly entityId: number }
     /** the middle of the stage's own objects of this id (`EntityUpdates[]`, sotn-decomp `e_init.c`) */
-    | { readonly stageDir: string; readonly entityId: number }
-    /** the one room of the zone its castle's map leaves out (`SOTN_LAST_ARENA`) */
-    | { readonly offMapRoom: true };
+    | { readonly stageDir: string; readonly entityId: number };
 
 interface SotnBossSpec {
     /** `TIMEATTACK_EVENT_*`: the game's record of the win */
@@ -31,6 +29,8 @@ interface SotnBossSpec {
     readonly label: string;
     readonly zoneId: string;
     readonly source: SotnBossSource;
+    /** the flag of the game's that says who it is, where a scene hides that at first (SOTN-64) */
+    readonly unmaskedBy?: `ta_${number}_met`;
     /** who is fought, by `g_EnemyDefs` row, for their Tips (SOTN-71); a fight of several names each */
     readonly fought: ReadonlyArray<{ readonly enemyId: number; readonly name: string }>;
 }
@@ -77,7 +77,8 @@ export const SOTN_BOSSES: readonly SotnBossSpec[] = [
             { enemyId: 287, name: 'Scylla' },
         ],
     },
-    { eventIndex: 9, label: 'Succubus', zoneId: 'nightmare', source: { stageDir: 'DRE', entityId: 0x19 }, fought: one(342, 'Succubus') },
+    /* she is Lisa until her scene's fourth step, which marks the fight begun (`st/dre/e_succubus.c`) */
+    { eventIndex: 9, label: 'Succubus', zoneId: 'nightmare', source: { stageDir: 'DRE', entityId: 0x19 }, unmaskedBy: 'ta_9_met', fought: one(342, 'Succubus') },
     { eventIndex: 13, label: 'Cerberus', zoneId: 'abandoned-mine', source: { bossDir: 'BO7' }, fought: one(363, 'Cerberus') },
     { eventIndex: 3, label: 'Granfaloon', zoneId: 'catacombs', source: { bossDir: 'BO1' }, fought: one(295, 'Granfaloon') },
     { eventIndex: 10, label: 'Karasuman', zoneId: 'clock-tower', source: { stageDir: 'NZ1', entityId: 0x4d }, fought: one(280, 'Karasuman') },
@@ -106,7 +107,9 @@ export const SOTN_BOSSES: readonly SotnBossSpec[] = [
         eventIndex: 28,
         label: 'Shaft, then Dracula',
         zoneId: 'reverse-center',
-        source: { offMapRoom: true },
+        /* `st/rcen/e_init.c`: EntityShaft, the first of the two; Dracula's own room above stays secret
+         * until his fight begins (SOTN-91) */
+        source: { stageDir: 'RCEN', entityId: 0x16 },
         fought: [
             { enemyId: 351, name: 'Shaft' },
             { enemyId: 379, name: 'Dracula' },
@@ -142,10 +145,8 @@ function only<T>(found: readonly T[], what: string): T {
     return first;
 }
 
-function placeOf(spec: SotnBossSpec, zone: SotnParsedZone, read: SotnDiscFile): CastlePoint {
+function placeOf(spec: SotnBossSpec, read: SotnDiscFile): CastlePoint {
     const { source } = spec;
-    if ('offMapRoom' in source)
-        return roomMiddle(only(zone.rooms.filter(r => r.isOffMap && r.isSealed), `${spec.label}'s arena`));
     if ('stageDir' in source) {
         const setUp = readSotnLayoutEntities(read(`ST/${source.stageDir}/${source.stageDir}.BIN`), source.stageDir).filter(
             e => e.entityId === source.entityId,
@@ -175,7 +176,7 @@ export function findSotnBosses(read: SotnDiscFile, zones: ReadonlyMap<string, So
     return SOTN_BOSSES.map(spec => {
         const zone = zones.get(spec.zoneId);
         guardNotNull(zone, `${spec.label}: no zone ${spec.zoneId}`);
-        const at = placeOf(spec, zone, read);
+        const at = placeOf(spec, read);
         if (!insideZone(zone, at.castleX, at.castleY))
             throw new RangeError(`${spec.label}: ${at.castleX},${at.castleY} is outside ${spec.zoneId}'s rooms`);
         return { eventIndex: spec.eventIndex, ...at };
@@ -218,7 +219,10 @@ export function sotnBossPins(
         if (spec.zoneId !== zoneId) return [];
         const milestone = getMilestone(spec.eventIndex);
         const cell = cellAt(at.castleX, at.castleY);
-        const revealWhen = placeReachedWhen(zoneId);
+        /* the win counts too: the mark of a fight begun is the session's, not the save's (README) */
+        const revealWhen: Condition | undefined = spec.unmaskedBy
+            ? { any: [{ flag: spec.unmaskedBy }, { flag: milestone.flagId }] }
+            : placeReachedWhen(zoneId);
         const context = tipsOf(spec);
         return [
             {
