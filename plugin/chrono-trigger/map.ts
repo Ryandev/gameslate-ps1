@@ -5,6 +5,7 @@ import type {
     MapLandmark,
 } from '@gameslate/sdk';
 import { PADDING, VIEW_WIDTH, type Vec3 } from '../topdown.js';
+import type { CtFieldLocationSpec } from './places.js';
 import { PIN_CATEGORIES } from './pin-categories.js';
 import type { CtFieldRoomGrid, CtOverworldGrid } from './terrain.js';
 
@@ -96,14 +97,31 @@ export const ctAffineOf = (
     f: CtFit,
 ): [number, number, number, number, number, number] => [f.scale, 0, f.dx, 0, -f.scale, f.dz];
 
-function fitWorldBounds(minX: number, maxX: number, minZ: number, maxZ: number): CtFit {
-    const span = Math.max(CT_FIELD_TILE_PX * 4, maxX - minX, maxZ - minZ);
-    const scale = (VIEW_WIDTH - 2 * PADDING) / span;
+/** Where a room or a world of `width` x `height` game pixels sits on its square, in game pixels. */
+export interface CtFrame {
+    readonly sizePx: number;
+    readonly leftPx: number;
+    readonly topPx: number;
+}
+
+/**
+ * The square is a whole number of the game's pixels a side, so a picture of it at one pixel each
+ * (`render.ts`) and the plan's lines are the same drawing.
+ */
+export function ctFrameOf(width: number, height: number): CtFrame {
+    const span = Math.max(CT_FIELD_TILE_PX * 4, width, height);
+    const margin = Math.ceil((span * PADDING) / (VIEW_WIDTH - 2 * PADDING));
     return {
-        scale,
-        dx: VIEW_WIDTH / 2 - scale * ((minX + maxX) / 2),
-        dz: VIEW_WIDTH / 2 + scale * ((minZ + maxZ) / 2),
+        sizePx: span + 2 * margin,
+        leftPx: margin + Math.floor((span - width) / 2),
+        topPx: margin + Math.floor((span - height) / 2),
     };
+}
+
+function fitWorldBounds(minX: number, maxX: number, minZ: number, maxZ: number): CtFit {
+    const { sizePx, leftPx, topPx } = ctFrameOf(maxX - minX, maxZ - minZ);
+    const scale = VIEW_WIDTH / sizePx;
+    return { scale, dx: (leftPx - minX) * scale, dz: (topPx + maxZ) * scale };
 }
 
 function rectPath(fit: CtFit, x0: number, z0: number, x1: number, z1: number): string {
@@ -161,6 +179,10 @@ function mergedGridPaths<T>(
     }
     return paths;
 }
+
+/** What a room's plan and its picture are both filed under: its layer on the place's map. */
+export const ctDrawingId = (place: Pick<CtFieldLocationSpec, 'id' | 'mapIds'>, mapId: number): string =>
+    place.mapIds.length === 1 ? place.id : `${place.id}-m${mapId}`;
 
 export function buildCtFieldLocationMap(
     loc: { readonly id: string; readonly name: string },
@@ -289,7 +311,7 @@ export function buildCtFieldLocationMap(
             },
         );
 
-        const drawingId = rooms.length === 1 ? loc.id : `${loc.id}-m${room.mapId}`;
+        const drawingId = ctDrawingId({ id: loc.id, mapIds: rooms.map(r => r.mapId) }, room.mapId);
         return {
             id: drawingId,
             drawing: {

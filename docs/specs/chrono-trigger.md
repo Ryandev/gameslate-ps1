@@ -44,3 +44,9 @@ Legend of Mana's: Ref read like the manuals that used to come with games.
   standing, by the name the game's own window gives it, with what it has left and its full amount. A boss's parts that aren't its health and
   the ones the game leaves unnamed have a dot and no health. (2026-12-25, the maintainer: health bars for every game that can have them; the core's MAP-120)
 - **CT-13** A boss is marked in its fight, and only there. Lavos's copies of earlier bosses aren't. (the core's MAP-121)
+- **CT-14** The Map draws a room as the game paints it, from the player's own disc: its ground and what stands on it,
+  in the game's own colours, tiles that move at their first frame. The drawing is the first look, and the outline stays as
+  a choice. It lies exactly where the outline does: the party, chests and doors are on the right spot. What would hide
+  the ground is left out: mist, clouds and a sky that drifts by itself; light falling through a window stays. (2026-12-25, the lead's brief)
+- **CT-15** A room that can't be drawn right keeps its outline, and the build lists it with why. None is drawn wrong or blank.
+- **CT-16** Each era's world is drawn the same way, with its towns, woods and mountains, without the clouds.

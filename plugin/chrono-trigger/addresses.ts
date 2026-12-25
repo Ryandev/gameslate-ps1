@@ -263,7 +263,9 @@ export const CT_DISC_OFFSETS = {
     kNew3TechNamesOff: 0x12e66, // 117 * 11 B (0 = blank, 1..116 = Player Techs)
     kNew3TechCount: 117,
     kNew3ChestPtrsOff: 0x1b000, // 513 * u16 (ptr - 0xF000 + 0x1B000 -> 249 * 4 B chests at 0x1B402)
-    kNew3MapHeadersOff: 0x1d000, // 496 * 14 B Field Map Headers (bytes 10..13 = room tile bounds)
+    kNew3MapHeadersOff: 0x1d000, // 496 * 14 B Field Map Headers (byte 3 = colours, bytes 10..13 = room tile bounds)
+    kNew3RoomColoursOff: 0x1f4c0, // 210 B a set (7 rows * 15 colours, 15 bits each)
+    roomColourBytes: 210,
 
     /* ROM.BIN (4,194,304 B) */
     romExitPtrsOff: 0x250000, // 513 * u16 (0x250000 + ptr -> 814 * 7 B Field Exits at 0x250402)

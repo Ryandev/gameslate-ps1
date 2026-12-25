@@ -6,11 +6,12 @@ import {
     decodeCtMenuText,
 } from './addresses.js';
 import { CT_MAIN_CHAPTERS } from './items.js';
+import { decompressCtSnesLz } from './lz.js';
+import { openCtRoomPackage, type CtRoomPackage } from './room-tiles.js';
 import { CT_ERA_WORLDS, ctRoomTitle, getCtPlaceForMapId } from './places.js';
 
 /*
  * Clean-room binary decoders for Chrono Trigger US (`SLUS-01363`):
- * - Multi-chunk SNES-LZ decompressor (`KOK.BIN @ 0x80103574`)
  * - `GAME1/K_NEW3.BIN`: 244 English Item Names, 117 Tech Names, 249 Treasure Chests, 496 Map Headers
  * - `ROM.BIN @ 0x250000`: 814 7-byte Field Exits (doorways, stairs, and Era Overworld entrances)
  * - `GAME2/MC_WRITE.BIN @ 0xD85C`: 26 official Chapter Titles (`labels` asset)
@@ -57,6 +58,8 @@ export interface CtDiscMetadata {
     readonly techNames: readonly string[];
     readonly chapterLabels: Readonly<Record<string, string>>;
     readonly mapHeaders: Uint8Array;
+    /** every set of room colours, one after another (`kNew3RoomColoursOff`) */
+    readonly roomColours: Uint8Array;
     readonly chestsByMap: ReadonlyMap<number, readonly CtChestPinSpec[]>;
     readonly exitsByMap: ReadonlyMap<number, readonly CtExitPinSpec[]>;
     readonly overworldEntrances: ReadonlyMap<number, readonly CtOverworldEntranceSpec[]>;
@@ -84,51 +87,6 @@ export interface CtOverworldGrid {
     readonly heightMetatiles: number; // 64 (`64 * 16 = 1024` px)
     readonly tiles: readonly CtOverworldTileKind[]; // 96 * 64 row-major
     readonly entrances: readonly CtOverworldEntranceSpec[];
-}
-
-/** Multi-chunk SNES-LZ decompressor matching `KOK.BIN @ 0x80103574`. */
-export function decompressCtSnesLz(buf: Uint8Array, startOffset = 0): Uint8Array {
-    const view = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
-    let end = startOffset + 2 + view.getUint16(startOffset, true);
-    const firstHdr = buf[end] ?? 0;
-    const offBits = (firstHdr & 0xc0) !== 0 ? 11 : 12;
-    const offMask = (1 << offBits) - 1;
-    const out: number[] = [];
-    let pos = startOffset + 2;
-    let nextBits = 8;
-
-    for (;;) {
-        while (pos < end) {
-            const flags = buf[pos] ?? 0;
-            pos++;
-            const nb = nextBits;
-            nextBits = 8;
-            for (let bit = 0; bit < nb; bit++) {
-                if (((flags >>> bit) & 1) === 0) {
-                    out.push(buf[pos] ?? 0);
-                    pos++;
-                } else {
-                    const w = view.getUint16(pos, true);
-                    pos += 2;
-                    const count = (w >>> offBits) + 3;
-                    const dist = w & offMask;
-                    for (let c = 0; c < count; c++) {
-                        const src = out.length - dist;
-                        out.push(src >= 0 && src < out.length ? (out[src] ?? 0) : 0);
-                    }
-                }
-            }
-        }
-        const hdr = buf[end] ?? 0;
-        const tailBits = hdr & 0x3f;
-        if (tailBits === 0) break;
-        const nextU16 = view.getUint16(end + 1, true);
-        pos = end + 3;
-        end = startOffset + nextU16;
-        nextBits = tailBits;
-    }
-
-    return Uint8Array.from(out);
 }
 
 function classifyFieldPropByte(p0: number): CtFieldTileKind {
@@ -322,56 +280,29 @@ export function parseCtDiscMetadata(disc: PsxDisc): CtDiscMetadata {
         techNames,
         chapterLabels,
         mapHeaders,
+        roomColours: kNew3.slice(CT_DISC_OFFSETS.kNew3RoomColoursOff),
         chestsByMap,
         exitsByMap,
         overworldEntrances,
     };
 }
 
+/** A field room's package off the disc: its layout, tile pictures and blocks. */
+export function readCtRoomPackage(disc: PsxDisc, submapLba: number, mapId: number): CtRoomPackage {
+    const bytes = CT_DISC_OFFSETS.submapPackageBytes;
+    return openCtRoomPackage(disc.readRange(submapLba, bytes, mapId * bytes));
+}
+
 export function parseCtFieldRoomGrid(
-    disc: PsxDisc,
-    submapLba: number,
+    { layout }: Pick<CtRoomPackage, 'layout'>,
     mapId: number,
     meta: CtDiscMetadata,
 ): CtFieldRoomGrid {
-    const pkg = disc.readRange(
-        submapLba,
-        CT_DISC_OFFSETS.submapPackageBytes,
-        mapId * CT_DISC_OFFSETS.submapPackageBytes,
-    );
-    const view = new DataView(pkg.buffer, pkg.byteOffset, pkg.byteLength);
-    const tmPtr = view.getUint16(CT_DISC_OFFSETS.submapTrailerOff + 9 * 2, true);
-    const tm = decompressCtSnesLz(pkg, tmPtr);
-
-    const b0 = tm[0] ?? 0;
-    const b1 = tm[1] ?? 0;
-    const l1w = ((b0 & 3) + 1) * 16;
-    const l1h = (((b0 >>> 2) & 3) + 1) * 16;
-    const l2w = (((b0 >>> 4) & 3) + 1) * 16;
-    const l2h = (((b0 >>> 6) & 3) + 1) * 16;
-    const l3w = ((b1 & 3) + 1) * 16;
-    const l3h = (((b1 >>> 2) & 3) + 1) * 16;
-    const hasL3 = (b1 & 0x80) !== 0;
-
-    let pos = 6 + l1w * l1h + l2w * l2h + (hasL3 ? l3w * l3h : 0);
-    const fullProps: CtFieldTileKind[] = [];
-    while (pos + 2 < tm.length && fullProps.length < l1w * l1h) {
-        let p0 = tm[pos] ?? 0;
-        let count = 1;
-        if ((p0 & 0x80) !== 0) {
-            const rawCnt = tm[pos + 3] ?? 0;
-            count = rawCnt === 0 ? 256 : rawCnt;
-            pos += 4;
-            p0 &= 0x7f;
-        } else {
-            pos += 3;
-        }
-        const kind = classifyFieldPropByte(p0);
-        for (let c = 0; c < count && fullProps.length < l1w * l1h; c++) {
-            fullProps.push(kind);
-        }
-    }
-    while (fullProps.length < l1w * l1h) fullProps.push('blocked');
+    const { width: l1w, height: l1h } = layout.layers[0];
+    const fullProps = new Array<CtFieldTileKind>(l1w * l1h).fill('blocked');
+    layout.facts.forEach((fact, i) => {
+        fullProps[i] = classifyFieldPropByte(fact);
+    });
 
     /* Active sub-room bounds in 14-byte header bytes `10..13` (`0x80` in byte 10 = full tilemap) */
     const hBase = mapId * 14;

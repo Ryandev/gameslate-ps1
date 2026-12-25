@@ -1,5 +1,6 @@
 import {
     isCoreInput,
+    type AssetDescriptor,
     type AssetList,
     type AssetOutput,
     type InputFile,
@@ -9,18 +10,56 @@ import { openPsxDisc, type PsxDisc } from '../psx-iso.js';
 import { CT_DISC_FILES, CT_US_BUILD } from './addresses.js';
 import { CHECKLISTS_ASSET_ID, ctChecklistsFile } from './checklists.js';
 import { extractCtIcons } from './icons.js';
-import { buildCtFieldLocationMap, buildCtOverworldMap } from './map.js';
-import { CT_ERA_WORLDS, CT_FIELD_LOCATIONS } from './places.js';
+import { buildCtFieldLocationMap, buildCtOverworldMap, ctDrawingId } from './map.js';
+import { CT_ERA_WORLDS, CT_FIELD_LOCATIONS, type CtFieldLocationSpec } from './places.js';
+import { drawCtRoom, drawCtWorld } from './render.js';
+import type { CtRoomPackage } from './room-tiles.js';
 import {
     parseCtDiscMetadata,
     parseCtFieldRoomGrid,
     parseCtOverworldGrid,
+    readCtRoomPackage,
     type CtDiscMetadata,
+    type CtFieldRoomGrid,
 } from './terrain.js';
+import type { CtPicture } from './tiles.js';
+import { readCtWorldPictures } from './world-tiles.js';
 
 const CT_SERIAL_RE = /^S[LC][UP][SM]-01363\./i;
 const ICONS_ASSET_ID = 'icons';
 const CHAPTER_LABELS_ASSET_ID = 'chapters';
+
+/* flat colours and sharp edges: lossless is what suits them, and what the icons are written in */
+const PICTURE_ENCODING = { format: 'webp', lossless: true } as const;
+
+/*
+ * A place's rooms are drawn in parts of their own, after its plans: the Map has every place's
+ * plan and pins before any picture is waited for. A part holds as many rooms as stay well inside
+ * what one part may put out.
+ */
+const PICTURE_PREFIX = 'picture-';
+const ROOMS_A_PART = 16;
+
+interface CtPicturePart {
+    readonly asset: AssetDescriptor;
+    readonly place: CtFieldLocationSpec;
+    readonly mapIds: readonly number[];
+}
+
+function pictureParts(place: CtFieldLocationSpec): CtPicturePart[] {
+    const count = Math.ceil(place.mapIds.length / ROOMS_A_PART);
+    return Array.from({ length: count }, (_, i) => ({
+        asset: {
+            id: `${PICTURE_PREFIX}${place.id}${i > 0 ? `-${i + 1}` : ''}`,
+            label: `${place.name}: pictures${count > 1 ? ` (${i + 1} of ${count})` : ''}`,
+            locations: [place.id],
+        },
+        place,
+        mapIds: place.mapIds.slice(i * ROOMS_A_PART, (i + 1) * ROOMS_A_PART),
+    }));
+}
+
+const PICTURE_PARTS: readonly CtPicturePart[] = CT_FIELD_LOCATIONS.flatMap(pictureParts);
 
 interface CachedCtDisc {
     readonly file: InputFile;
@@ -64,8 +103,17 @@ export function ctExtractor(): AssetExtractor {
                         { id: ICONS_ASSET_ID, label: 'Character portraits & equipment/tech icons' },
                         { id: CHAPTER_LABELS_ASSET_ID, label: 'Official Chrono Trigger chapter titles' },
                         { id: CHECKLISTS_ASSET_ID, label: 'Techs and treasure chests still to find' },
-                        ...CT_ERA_WORLDS.map(w => ({ id: w.id, label: `${w.name} world map` })),
-                        ...CT_FIELD_LOCATIONS.map(l => ({ id: l.id, label: `${l.name} floorplans` })),
+                        ...CT_ERA_WORLDS.map(w => ({
+                            id: w.id,
+                            label: `${w.name} world map`,
+                            locations: [w.id],
+                        })),
+                        ...CT_FIELD_LOCATIONS.map(l => ({
+                            id: l.id,
+                            label: `${l.name} floorplans`,
+                            locations: [l.id],
+                        })),
+                        ...PICTURE_PARTS.map(p => p.asset),
                     ],
                     notes: [],
                 };
@@ -107,31 +155,58 @@ export function ctExtractor(): AssetExtractor {
             const eraWorld = CT_ERA_WORLDS.find(w => w.id === id);
             if (eraWorld) {
                 const grid = parseCtOverworldGrid(parsed.disc, eraWorld.eraIndex, parsed.meta);
-                const { drawings, location } = buildCtOverworldMap(grid);
-                return [
-                    ...drawings.map(
-                        (d): AssetOutput => ({ kind: 'floorplan', id: d.id, drawing: d.drawing }),
-                    ),
-                    { kind: 'location', id: eraWorld.id, location },
-                ];
+                const picture = drawCtWorld(readCtWorldPictures(parsed.disc, eraWorld.eraIndex));
+                return [...mapOutputs(eraWorld.id, buildCtOverworldMap(grid)), pictureOutput(eraWorld.id, picture)];
             }
-            const fieldLoc = CT_FIELD_LOCATIONS.find(l => l.id === id);
-            if (!fieldLoc) {
-                throw new Error(`unknown Chrono Trigger location "${id}"`);
-            }
-            const rooms = fieldLoc.mapIds.map(m =>
-                parseCtFieldRoomGrid(parsed.disc, parsed.submapLba, m, parsed.meta),
-            );
-            const { drawings, location } = buildCtFieldLocationMap(
-                { id: fieldLoc.id, name: fieldLoc.name },
-                rooms,
-            );
-            return [
-                ...drawings.map(
-                    (d): AssetOutput => ({ kind: 'floorplan', id: d.id, drawing: d.drawing }),
-                ),
-                { kind: 'location', id: fieldLoc.id, location },
-            ];
+            const part = PICTURE_PARTS.find(p => p.asset.id === id);
+            if (part) return pictureOutputs(part, parsed);
+            const place = CT_FIELD_LOCATIONS.find(l => l.id === id);
+            if (!place) throw new Error(`unknown Chrono Trigger location "${id}"`);
+            return mapOutputs(place.id, placeMap(place, parsed));
         },
     };
+}
+
+type CtBuiltMap = ReturnType<typeof buildCtFieldLocationMap>;
+
+const mapOutputs = (id: string, { drawings, location }: CtBuiltMap): AssetOutput[] => [
+    ...drawings.map((d): AssetOutput => ({ kind: 'floorplan', id: d.id, drawing: d.drawing })),
+    { kind: 'location', id, location },
+];
+
+const pictureOutput = (id: string, picture: CtPicture): AssetOutput => ({
+    kind: 'image',
+    id,
+    purpose: 'map',
+    encoding: PICTURE_ENCODING,
+    ...picture,
+});
+
+function readRoom(mapId: number, from: CachedCtDisc): { pkg: CtRoomPackage; grid: CtFieldRoomGrid } {
+    const pkg = readCtRoomPackage(from.disc, from.submapLba, mapId);
+    return { pkg, grid: parseCtFieldRoomGrid(pkg, mapId, from.meta) };
+}
+
+const placeMap = (place: CtFieldLocationSpec, from: CachedCtDisc): CtBuiltMap =>
+    buildCtFieldLocationMap(place, place.mapIds.map(m => readRoom(m, from).grid));
+
+/**
+ * One part of a place's rooms, drawn, with a note of any that keep their outline and why. The place
+ * comes again, the same as its plans' part gives it: the core tells screens to look again only
+ * when a part writes a place (MAP-52).
+ */
+function pictureOutputs({ asset, place, mapIds }: CtPicturePart, from: CachedCtDisc): AssetOutput[] {
+    const pictures: AssetOutput[] = [];
+    const outlineOnly: { room: number; why: string }[] = [];
+    for (const mapId of mapIds) {
+        const { pkg, grid } = readRoom(mapId, from);
+        const drawn = drawCtRoom(grid, pkg, { mapHeaders: from.meta.mapHeaders, colours: from.meta.roomColours });
+        if (drawn.kind === 'drawn') pictures.push(pictureOutput(ctDrawingId(place, mapId), drawn.picture));
+        else outlineOnly.push({ room: mapId, why: drawn.why });
+    }
+    return [
+        { kind: 'location', id: place.id, location: placeMap(place, from).location },
+        ...pictures,
+        { kind: 'notes', id: asset.id, json: JSON.stringify({ outlineOnly }) },
+    ];
 }

@@ -120,9 +120,12 @@ describe('Chrono Trigger Field floorplan, Era Overworld & ROM icon extraction', 
                 const extractor = ctExtractor();
                 const listed = extractor.listAssets([inputFile], 'folder');
                 expect(listed.notes).toEqual([]);
-                expect(listed.assets.length).toBe(
+                expect(listed.assets.filter(a => !a.id.startsWith('picture-'))).toHaveLength(
                     3 + CT_ERA_WORLDS.length + CT_FIELD_LOCATIONS.length,
                 );
+                /* every plan is listed before any picture, so the Map never waits for one */
+                const kinds = listed.assets.map(a => a.id.startsWith('picture-'));
+                expect(kinds.indexOf(true)).toBeGreaterThan(kinds.lastIndexOf(false));
 
                 /* CT-06, CT-07: every Tech and every chest on the disc has a row and a name */
                 const [lists] = extractor.buildAsset('checklists', [inputFile]);
@@ -146,6 +149,6 @@ describe('Chrono Trigger Field floorplan, Era Overworld & ROM icon extraction', 
                 fs.closeSync(fd);
             }
         },
-        60_000,
+        300_000, // every room is drawn, on a loaded machine; not a budget
     );
 });
