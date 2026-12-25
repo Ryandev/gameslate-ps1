@@ -756,7 +756,7 @@ export const SOTN_SPELLS: readonly SotnSpellSpec[] = [
         needs: ['relic_sword_card'],
         needsText: 'The Sword Familiar out',
         castNote: 'Hold the ↑ for a full second, let go, then press ↓ and attack.',
-        effect: 'Spins the Sword Familiar across the entire screen, striking every foe in the room.',
+        effect: 'Your flying sword spins across the entire screen, striking every foe in the room.',
     },
     {
         spellIndex: 6,

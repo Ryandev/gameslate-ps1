@@ -16,6 +16,7 @@ import { handsHolding, ownedCount, SOTN_BAG_GRIDS, SOTN_BAG_ITEMS, SOTN_TWO_HAND
 import { extractEquipSheetIcon, extractSotnIcons, readEquipDefFields, sotnEquipIconOutput } from './icons.js';
 import { SOTN_KEY_GEAR } from './items.js';
 import { sotnPack } from './pack.js';
+import { SOTN_SAVE_READ } from './weapons.js';
 
 const { catalogue } = sotnPack;
 
@@ -44,6 +45,7 @@ describe('SOTN-47: what Alucard carries', () => {
                 label: b.label,
                 icon: b.iconId,
                 amount: true,
+                revealWhen: SOTN_SAVE_READ,
             });
         /* not items: a piece not carried isn't one not found, nor its name an unseen one */
         const labels = new Set(SOTN_BAG_ITEMS.map(b => b.label));

@@ -89,7 +89,7 @@ const PAST: ReadonlyArray<readonly [SotnStoryStage, GameState]> = [
 describe("SOTN-42: Ref reads like the game's manual", () => {
     it('SOTN-42: keeps the pack’s own sections, then the manual’s in a manual’s order', () =>
         expect((cat.reference ?? []).map(s => s.id)).toEqual([
-            'spells_commands',
+            'spells_commands', 'weapons',
             'movement_gates',
             'second_castle',
             'endings',

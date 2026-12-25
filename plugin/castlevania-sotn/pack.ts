@@ -66,6 +66,7 @@ import { RICHTER_PLAYED } from './guide/conditions.js';
 import { guideReference } from './guide/reference.js';
 import { SOTN_MANUAL } from './manual.js';
 import { walkthrough } from './guide/walkthrough.js';
+import { SOTN_SAVE_READ, sotnWeaponsSection } from './weapons.js';
 
 const OBTAINABLE_RELICS = SOTN_RELICS.filter(r => r.group !== 'extra');
 const MOVEMENT_AND_ABILITY_RELICS = OBTAINABLE_RELICS.filter(
@@ -398,7 +399,14 @@ const catalogue: Catalogue = {
             revealWhen: { has: g.id },
             ...revealedWith(g.locationId),
         })),
-        ...SOTN_BAG_ITEMS.map(b => ({ id: b.countId, label: b.label, icon: b.iconId, amount: true as const })),
+        ...SOTN_BAG_ITEMS.map(b => ({
+            id: b.countId,
+            label: b.label,
+            icon: b.iconId,
+            amount: true as const,
+            /* as its Ref card's name: a card here is drawn only while he owns one */
+            revealWhen: SOTN_SAVE_READ,
+        })),
     ],
     flagSets: [SOTN_CASTLE_MAP_SET, SOTN_ENEMY_LIST_SET, SOTN_RARE_DROP_SET, SOTN_PICKUP_SET, SOTN_EQUIP_OWNED_SET, SOTN_SWITCH_SET],
     counterRow: [
@@ -546,6 +554,7 @@ const catalogue: Catalogue = {
                 revealWhen: { flag: sp.flagId },
             })),
         },
+        sotnWeaponsSection(),
         ...guideReference,
         {
             id: 'richter_moves',

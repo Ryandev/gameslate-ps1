@@ -424,6 +424,15 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   (`guide/guide.test.ts`). _(gameslate#540)_
 - **SOTN-84** A spell's name and motion in Ref's spell table wait until it's been cast or bought, as in How to
   Play, unless the player's spoiler setting shows everything (`manual.test.ts`). _(gameslate#540)_
+- **SOTN-85** Ref's Weapons is a grid of pictures, a card for each weapon, shield and thrown item
+  Alucard has now, whose details open under its row: what kind it is, and what it does that a plain
+  swing doesn't. One he hasn't is left out at every spoiler level and nothing says how many there
+  are; a shield's spell waits for a weapon that wakes it (`weapons.test.ts`). _(gameslate#540: "icon,
+  name, what it does, shown on finding it")_
+- **SOTN-86** Each motion, MP cost, pair and kind a Weapons card gives is the player's disc's: a
+  weapon whose own def names a move has its motion on the card and no other has one
+  (`weapons.test.ts` with `SOTN_ROM` set). A number or an element is never written there.
+  _(gameslate#540)_
 - **SOTN-91** A map the player has finished looks finished: a room nobody can enter is not
   marked unexplored on the Local map or the Whole map: it is drawn as nothing until the save has been in it, as a
   glitched one can. Those are the trap door's (SOTN-77) and every room or cell of a stage that its castle's own map
