@@ -454,7 +454,7 @@ export const SOTN_SUBWEAPONS: readonly SotnSubWeaponSpec[] = [
         label: 'Dagger',
         short: 'Dagr',
         iconId: 'sotn_subwpn_1',
-        summary: 'Fast straight-line throwing knife with minimal Heart cost (Item Crash: Thousand Edge).',
+        summary: 'Flies fast and straight ahead. Light, and the cheapest to throw.',
     },
     {
         subWeaponId: 2,
@@ -462,7 +462,7 @@ export const SOTN_SUBWEAPONS: readonly SotnSubWeaponSpec[] = [
         label: 'Axe',
         short: 'Axe',
         iconId: 'sotn_subwpn_2',
-        summary: 'High-arcing axe ideal for overhead targets and airborne bosses.',
+        summary: 'Goes up and over in an arc: good for what flies or stands above you.',
     },
     {
         subWeaponId: 3,
@@ -470,7 +470,7 @@ export const SOTN_SUBWEAPONS: readonly SotnSubWeaponSpec[] = [
         label: 'Holy Water',
         short: 'Watr',
         iconId: 'sotn_subwpn_3',
-        summary: 'Shatters on the floor into a creeping wave of flame (Item Crash: Hydro Storm in Richter mode).',
+        summary: 'Drops just ahead and breaks where it lands, leaving a short trail of flames.',
     },
     {
         subWeaponId: 4,
@@ -478,7 +478,7 @@ export const SOTN_SUBWEAPONS: readonly SotnSubWeaponSpec[] = [
         label: 'Cross',
         short: 'Crss',
         iconId: 'sotn_subwpn_4',
-        summary: 'Boomerang cross that sweeps across the screen twice (Item Crash: Grand Cross in Richter mode).',
+        summary: 'A pillar of light that spreads until it has hit the whole screen. It costs far more hearts than any other.',
     },
     {
         subWeaponId: 5,
@@ -486,7 +486,7 @@ export const SOTN_SUBWEAPONS: readonly SotnSubWeaponSpec[] = [
         label: 'Bible',
         short: 'Bibl',
         iconId: 'sotn_subwpn_5',
-        summary: 'Spiraling scripture that orbits outward while shielding you from projectiles.',
+        summary: 'Circles you for about five seconds, hurting what it touches, then flies off.',
     },
     {
         subWeaponId: 6,
@@ -494,7 +494,7 @@ export const SOTN_SUBWEAPONS: readonly SotnSubWeaponSpec[] = [
         label: 'Stopwatch',
         short: 'Time',
         iconId: 'sotn_subwpn_6',
-        summary: 'Freezes vulnerable enemies across the room for several seconds at a heavy Heart cost.',
+        summary: 'Stops the enemies around you for about eight seconds. A few take no notice. Only the Cross costs more.',
     },
     {
         subWeaponId: 7,
@@ -502,7 +502,7 @@ export const SOTN_SUBWEAPONS: readonly SotnSubWeaponSpec[] = [
         label: 'Rebound Stone',
         short: 'Stne',
         iconId: 'sotn_subwpn_7',
-        summary: 'Ricocheting jewel that bounces diagonally off walls and ceilings.',
+        summary: 'Bounces off walls, floors and ceilings, so throw it where the space is tight.',
     },
     {
         subWeaponId: 8,
@@ -510,7 +510,7 @@ export const SOTN_SUBWEAPONS: readonly SotnSubWeaponSpec[] = [
         label: 'Vibhuti',
         short: 'Vibh',
         iconId: 'sotn_subwpn_8',
-        summary: 'Scatters sacred ashes onto the floor ahead, dealing multi-hit holy damage to grounded enemies.',
+        summary: 'A handful of ash that falls just ahead and hurts what touches it for a couple of seconds.',
     },
     {
         subWeaponId: 9,
@@ -518,7 +518,7 @@ export const SOTN_SUBWEAPONS: readonly SotnSubWeaponSpec[] = [
         label: 'Agunea',
         short: 'Agun',
         iconId: 'sotn_subwpn_9',
-        summary: 'Locks onto an enemy and channels continuous lightning bolts while Up + Attack is held.',
+        summary: 'Lightning that locks on to the first enemy it meets. Keep D-pad up and Square held and it strikes on, for more hearts each time; thrown with Circle, it strikes once.',
     },
 ];
 

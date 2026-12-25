@@ -246,7 +246,7 @@ describe('SOTN-45, SOTN-99: how to play gives the PlayStation’s buttons, every
             ['how_richter', 'Richter’s moves'],
             ['how_menus', 'On the pause screen'],
         ]);
-        for (const x of sets) expect(x.entries.slice(1).map(e => e.id), x.id).toEqual(['how_any', 'how_hearts', 'how_relics', 'how_spells', 'how_levels', 'how_map']);
+        for (const x of sets) expect(x.entries.slice(1).map(e => e.id), x.id).toEqual(['how_any', 'how_hearts', 'how_sub_weapons', 'how_relics', 'how_spells', 'how_levels', 'how_ailments', 'how_food', 'how_saving', 'how_map']);
     });
 
     it('SOTN-45: every button has a use, in play or in the menus', () => {
@@ -378,9 +378,13 @@ describe('SOTN-45, SOTN-99: how to play gives the PlayStation’s buttons, every
             'how_menus',
             'how_any',
             'how_hearts',
+            'how_sub_weapons',
             'how_relics',
             'how_spells',
             'how_levels',
+            'how_ailments',
+            'how_food',
+            'how_saving',
             'how_map',
         ]));
 

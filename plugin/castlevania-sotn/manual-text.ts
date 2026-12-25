@@ -1,4 +1,5 @@
 import type { ReferenceRow } from '@gameslate/sdk';
+import { SOTN_SUBWEAPONS } from './items.js';
 
 /*
  * The Ref manual's text (manual.ts wires when each part shows), in our own words from the sources
@@ -42,7 +43,7 @@ export interface SotnPerson {
 
 /** A set of moves on its own drawing of the pad: what the buttons do on foot, in a form, as Richter. */
 export type SotnHowToSetId = 'foot' | 'menus' | 'bat' | 'wolf' | 'mist' | 'richter';
-export type SotnHowToId = SotnHowToSetId | 'any' | 'hearts' | 'relics' | 'spells' | 'levels' | 'map';
+export type SotnHowToId = SotnHowToSetId | 'any' | 'hearts' | 'sub_weapons' | 'relics' | 'spells' | 'levels' | 'ailments' | 'food' | 'saving' | 'map';
 
 /**
  * A row as the text gives it: manual.ts holds it back until all it `needs` is found and, for a
@@ -159,7 +160,7 @@ export const SOTN_PEOPLE: readonly SotnPerson[] = [
         id: 'alucard',
         title: 'Alucard',
         summary: 'Son of Dracula and a human mother, some four centuries old.',
-        notes: ['A swordsman with magic of his own.', 'Relics give him his powers, among them three other shapes: bat, wolf and mist.'],
+        notes: ['Adrian Farenheights Tepes is the name he was born with.', 'A swordsman with magic of his own.', 'Relics give him his powers, among them three other shapes: bat, wolf and mist.'],
     },
     {
         id: 'richter',
@@ -345,6 +346,13 @@ export const SOTN_HOW_TO_PLAY: readonly SotnHowTo[] = [
         ],
     },
     {
+        id: 'sub_weapons',
+        title: 'What each sub-weapon does',
+        summary: 'As Alucard throws them. Richter’s Cross flies out and comes back instead.',
+        /* the item cards' own words, so the two can't differ */
+        rows: SOTN_SUBWEAPONS.map(s => ({ label: s.label, detail: s.summary })),
+    },
+    {
         id: 'relics',
         title: 'Relics',
         summary: 'Relics give you new powers, and you can switch each on or off.',
@@ -370,6 +378,32 @@ export const SOTN_HOW_TO_PLAY: readonly SotnHowTo[] = [
         summary: 'Kills earn experience, and enough of it raises Alucard’s level.',
         notes: [
             'STR: weapon damage. CON: defence. INT: magic damage. LCK: critical hits.',
+            'On the pause screen, NEXT is the experience you still need for the next level. ATT has a number for each hand.',
+        ],
+    },
+    {
+        id: 'ailments',
+        title: 'Poison, curses and stone',
+        rows: [
+            { label: 'Poisoned', detail: 'Your weapons do half as much, and most hits cost you twice as much. Antivenom ends it.' },
+            { label: 'Cursed', detail: 'Weapons and shields fail when you press their button. Medicine still works, and Uncurse ends it.' },
+            { label: 'Turned to stone', detail: 'You can’t move or fight. Tap the D-pad fast, any way, to break out. You can’t use a Hammer on yourself: a companion does that for you.' },
+        ],
+        notes: ['Poison and curses wear off, sooner the higher your CON.', 'The pause screen says which one you have.'],
+    },
+    {
+        id: 'food',
+        title: 'Food and medicine',
+        summary: 'Put it in a hand on the Equip screen, then press that hand’s button.',
+        notes: ['Alucard throws food down in front of him: touch it to eat it.', 'Medicine works straight away.'],
+    },
+    {
+        id: 'saving',
+        title: 'Save rooms',
+        summary: 'Press D-pad up under the floating shape. It fills your HP and MP, whether or not you go on to save.',
+        notes: [
+            'Hearts aren’t filled.',
+            'If you’ve saved or loaded before, it offers to write over that save. Say no, and it offers to make a new one.',
         ],
     },
     {
@@ -379,6 +413,7 @@ export const SOTN_HOW_TO_PLAY: readonly SotnHowTo[] = [
         notes: [
             'Rooms fill in as you walk through them.',
             'Save rooms and warp rooms are marked on it.',
+            'With the castle map bought, rooms you haven’t entered show in a second colour.',
         ],
     },
 ];

@@ -52,6 +52,12 @@ const RIC_MAIN = 'src/ric/pl_main.c';
 const RIC_WHIP = 'src/ric/pl_whip.c';
 const RIC_UTILS = 'src/ric/pl_utils.c';
 
+const SAVE_ROOM = 'src/dra/62DEC.c';
+const SUB_WEAPONS = 'src/dra/84B88.c';
+const STOPWATCH = 'src/dra/8A0A4.c';
+const STATS = 'src/dra/5D5BC.c';
+const POTIONS = 'src/dra/7E4BC.c';
+
 const PROOFS: Readonly<Record<string, readonly Proof[]>> = {
     'foot/Move': [['src/dra/6DF70.c', 'CheckMoveDirection', /PAD_RIGHT/, /PAD_LEFT/]],
     'foot/Duck': [[PLAYER, 'PlayerStepCrouch', /!\(g_Player\.padPressed & PAD_DOWN\)/]],
@@ -136,6 +142,45 @@ const PROOFS: Readonly<Record<string, readonly Proof[]>> = {
         [RIC_STEPS, 'RicStepJump', /pose < 2[\s\S]*unk44 & 4\) && \(g_Player\.padTapped & PAD_CROSS\)[\s\S]*RicSetSpeedX\(FIX\(-1\.5\)\)/],
     ],
     'richter/Slide': [[RIC_CHECKS, 'RicCheckInput', /padPressed & PAD_DOWN && g_Player\.padTapped & PAD_CROSS\) \{\s*RicSetSlide\(\)/]],
+    'foot/Save, in a save room': [
+        [SAVE_ROOM, 'func_80105428', /func_8010E334\(0x60, 0xA0\)/],
+        /* standing, looking up */
+        ['src/dra/6DF70.c', 'func_8010E334', /step == Player_Stand\)[\s\S]*step_s == 1/],
+        [PLAYER, 'PlayerStepStand', /!\(g_Player\.padPressed & PAD_UP\)\) \{\s*local_flags = 5/],
+    ],
+    /* SOTN-103: what each sub-weapon does */
+    'sub_weapons/Dagger': [[SUB_WEAPONS, 'EntitySubwpnKnife', /SetSpeedX\(FIX\(8\)\)/]],
+    'sub_weapons/Axe': [[SUB_WEAPONS, 'EntitySubwpnThrownAxe', /velocityY = FIX\(-6\)/, /velocityY \+= FIX/]],
+    'sub_weapons/Holy Water': [[SUB_WEAPONS, 'EntitySubwpnHolyWater', /CheckHolyWaterCollision[\s\S]*HOLYWATER_BREAK[\s\S]*timer & 3\)[\s\S]*BP_HOLYWATER_GREEN_FIRE/]],
+    'sub_weapons/Cross': [
+        [SUB_WEAPONS, 'EntitySubwpnCrashCross', /right > 0x180 && left < -0x80\) \{\s*DestroyEntity/, /hitboxWidth = \(\(right - left\) >> 1\)/],
+        /* Richter's, which turns round in the air */
+        ['src/ric/pl_subweapon_cross.c', 'RicEntitySubwpnCross', /Third phase\. We've now sped up and we're coming back/],
+    ],
+    'sub_weapons/Bible': [[STOPWATCH, 'EntitySubwpnBible', /unk7C >= 0x12C\)[\s\S]*velocityX = sp40/, /posX\.i\.hi = PLAYER\.posX\.i\.hi \+/]],
+    'sub_weapons/Stopwatch': [
+        [STOPWATCH, 'EntityStopWatch', /stopwatch\.t = 5;/, /unk7E > 80\)[\s\S]*stopwatch\.t < 0/],
+        /* an enemy with this flag goes on moving */
+        ['src/st/st_update.h', undefined, /D_800973FC\) \{\s*if \(!\(UPDATE_FLAGS & \(FLAG_UNK_2000 \| FLAG_DEAD\)\)/],
+    ],
+    'sub_weapons/Rebound Stone': [['src/rebound_stone.h', undefined, /Rebound/i]],
+    'sub_weapons/Vibhuti': [[SUB_WEAPONS, 'EntitySubwpnThrownVibhuti', /subweapon\.timer = 0x80;/, /EFFECT_SOLID\) \{\s*prim->delay = 0;/]],
+    'sub_weapons/Agunea': [[SUB_WEAPONS, 'EntitySubwpnAgunea', /padPressed & \(PAD_UP \+ PAD_SQUARE\)\) !=\s*\(PAD_UP \+ PAD_SQUARE\)/, /hearts -= heartCost/]],
+    /* SOTN-104: what an ailment does and what ends it */
+    'ailments/Poisoned': [
+        [STATS, undefined, /PLAYER_STATUS_POISON\) \{\s*res->attack >>= 1;/, /PLAYER_STATUS_POISON\) \{\s*damage->damageTaken \*= 2;/],
+        [POTIONS, 'EntityPlayerPinkEffect', /case 0x80:\s*g_Player\.timers\[0\] = 2;/],
+    ],
+    'ailments/Cursed': [
+        /* medicines are met first, so a curse doesn't stop them */
+        [HANDS, undefined, /unk13 == 55\) \{[\s\S]*timers\[ALU_T_CURSE\]\) \{[\s\S]{0,200}goto block_70;/],
+        [POTIONS, 'EntityPlayerPinkEffect', /case 0x81:\s*g_Player\.timers\[1\] = 2;/],
+    ],
+    'ailments/Turned to stone': [
+        [PLAYER, 'PlayerStepStoned', /padTapped & \(PAD_UP \| PAD_RIGHT \| PAD_DOWN \| PAD_LEFT\)/],
+        [POTIONS, 'EntityPlayerPinkEffect', /case 0x83:[\s\S]*Player_StatusStone\) \{\s*g_Player\.unk5E = 1;/],
+        ['src/servant/tt_002/faerie.c', undefined, /equipHandCount\[ITEM_HAMMER\]/],
+    ],
     'richter/Drop through a thin floor': [[RIC_STEPS, 'RicStepCrouch', /padTapped & PAD_CROSS[\s\S]*padPressed & PAD_DOWN[\s\S]*EFFECT_SOLID_FROM_ABOVE[\s\S]*return;[\s\S]*CHECK_SLIDE/]],
     'richter/Flying kick': [[RIC_STEPS, 'RicStepSlide', /pose < 5[\s\S]*padTapped & PAD_CROSS\)\) \{[\s\S]*RicSetSlideKick\(\)/]],
     'richter/High Jump': [[RIC_MAIN, 'CheckHighJumpInput', /PAD_DOWN\) \{\s*if \(g_Player\.padHeld == 0[\s\S]*PAD_UP[\s\S]*PAD_CROSS[\s\S]*PL_S_FALL[\s\S]*RicSetHighJump/]],
@@ -156,18 +201,36 @@ const PROOFS: Readonly<Record<string, readonly Proof[]>> = {
     ],
 };
 
-/** What the code doesn't show in the US build: the guides and the manual agree on it. */
-const FROM_GUIDES = ['foot/Save, in a save room'];
-
 const howTo = (sotnPack.catalogue.reference ?? []).find(s => s.id === 'how_to_play');
 const rows = (howTo?.entries ?? []).flatMap(e => (e.rows ?? []).map(r => `${e.id.replace(/^how_/, '')}/${r.label}`));
 
 describe('SOTN-80: every use of a button is in the game’s own code', () => {
-    it('SOTN-80: names the code for each row, but those the guides alone give', () =>
-        expect([...Object.keys(PROOFS), ...FROM_GUIDES].sort()).toEqual([...rows].sort()));
+    it('SOTN-80: names the code for each row', () =>
+        expect(Object.keys(PROOFS).sort()).toEqual([...rows].sort()));
 
     it.skipIf(!decomp).each(Object.entries(PROOFS))('SOTN-80: %s', (_, proofs) => {
         for (const [file, fn, ...words] of proofs) for (const w of words) expect(code(file, fn), `${file} ${fn ?? ''}`).toMatch(w);
+    });
+
+    it.skipIf(!decomp)('SOTN-104: a curse and poison pass sooner with more CON, food is touched to be eaten, and a save room fills HP and MP, not hearts', () => {
+        expect(code(STATS, 'GetStatusAilmentTimer')).toMatch(/AILMENT_POISON:\s*ret = timer;\s*ret -= \(g_Status\.statsTotal\[STAT_CON\]/);
+        expect(code(STATS, 'GetStatusAilmentTimer')).toMatch(/AILMENT_CURSE:\s*ret = timer;\s*ret -= \(g_Status\.statsTotal\[STAT_CON\]/);
+        expect(code('src/weapon/w_021.c')).toMatch(/yDist > \(self->hitboxHeight \+ PLAYER\.hitboxHeight\)/);
+        const saveRoom = code(SAVE_ROOM, 'func_80105428');
+        expect(saveRoom).toMatch(/hp = g_Status\.hpMax;\s*g_Status\.mp = g_Status\.mpMax;\s*D_801379BC\+\+/);
+        expect(saveRoom).not.toMatch(/g_Status\.hearts/);
+        /* over the save it came from first, then a new one */
+        expect(saveRoom).toMatch(/HandleSaveMenu\(3\)[\s\S]*HandleSaveMenu\(4\)/);
+    });
+
+    it.skipIf(!decomp)('SOTN-105: he buys gems alone, sells a boss’s tactics once its fight has started, and has the sound test once the game is beaten', () => {
+        const shop = code('src/st/lib/e_shop.c');
+        const sold = /ShopItem D_us_801814D8\[\] = \{([\s\S]*?)\};/.exec(shop)?.[1] ?? '';
+        expect([...sold.matchAll(/ITEM_(\w+)/g)].map(m => m[1])).toEqual(['ZIRCON', 'AQUAMARINE', 'TURQUOISE', 'ONYX', 'GARNET', 'OPAL', 'DIAMOND']);
+        expect(shop).toMatch(/D_8003CB00 & \(1 << itemId\)\) \{\s*price = enemyTactics->price;/);
+        expect(shop).toMatch(/g_GameClearFlag\)/);
+        /* the lists' own numbers: 3 is the sound test, in the beaten game's alone */
+        expect(shop).toMatch(/D_us_80181330\[\] = \{5, 0, 5, 1, 2, 4\};\s*static u8 D_us_80181338\[\] = \{6, 0, 5, 1, 2, 3, 4\};/);
     });
 
     it.skipIf(!decomp)('SOTN-81: the held directions of two spells are as long as their notes say', () => {
