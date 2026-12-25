@@ -29,33 +29,38 @@ export const MARIA_FOLLOWS_ROOMS = 1847;
 /** That count as the map shows it: 196.0%. */
 export const mariaFollowsFigure = `${(roomsToTenthsOfPercent(MARIA_FOLLOWS_ROOMS) / 10).toFixed(1)}%`;
 
+/*
+ * What stands in the way in the castle, and what gets past it (SOTN-83). `needs` means every item
+ * listed: the app may say "open to you" once all are held, so an obstacle with another way past has
+ * a `done` that takes either, and one that takes no item (a switch, a clock) says so in `needsText`.
+ * A single switch, wall or lift has its own pin on the Map (`switches-castle.ts`), which says what
+ * it does where it stands; here is only what a player asks of the kind. No line names a relic whose
+ * step the guide holds back: `needs` shows it, as the spoiler setting allows (SOTN-02).
+ */
 export const relicRoute: ReferenceSection = {
     id: 'movement_gates',
-    title: 'What each relic opens',
-    intro: 'The castle’s gates, in the order it asks for them.',
+    title: 'What opens the way',
+    intro: 'The castle’s obstacles, in the order most players meet them. A relic works only while it’s on in the game’s Relics menu.',
     defaultOpen: false,
     entries: [
-        { id: 'gate_blue_doors', title: 'Blue doors', summary: 'The Jewel of Open opens them; the Master Librarian sells it for 500 gold.', notes: ['Two matter early: the laboratory’s sealed door before the Royal Chapel, and the Marble Gallery’s floor switch, which opens the way into the Underground Caverns.'], needs: ['relic_jewel_of_open'], done: has('relic_jewel_of_open') },
-        { id: 'gate_high_ledges', title: 'High ledges', summary: 'A double jump and a super jump (Down, Up, Jump) reach what a plain jump can’t.', notes: ['The super jump costs MP, can be repeated in the air and clings to a ceiling it hits.'], needs: ['relic_leap_stone', 'relic_gravity_boots'], done: { all: [has('relic_leap_stone'), has('relic_gravity_boots')] } },
-        { id: 'gate_iron_grates', title: 'Iron grates', summary: 'Mist form slips through grates while you press against them.', notes: ['A later relic lets the form last for as long as your MP does.', 'One grate guards a relic in the Long Library; another hides the Outer Wall’s Mirror Cuirass.'], needs: ['relic_form_of_mist'], done: has('relic_form_of_mist') },
-        { id: 'gate_vertical_shafts', title: 'Out-of-reach rooms and tall climbs', summary: 'The bat form flies up what jumps cannot reach.', notes: ['A hit drops you out of the form. Most of the optional relics are in rooms only it reaches.'], needs: ['relic_soul_of_bat'], done: has('relic_soul_of_bat') },
-        { id: 'gate_dark_rooms', title: 'Dark rooms', summary: 'Bat sonar lights pitch-black rooms.', notes: ['The Catacombs’ spike room is the one that needs it; a glowing platform at its far end lights the whole room.'], needs: ['relic_echo_of_bat'], done: has('relic_echo_of_bat') },
-        { id: 'gate_ferry', title: 'The second ferry', summary: 'A relic on the western ride’s far shore calls the boatman at the Caverns’ eastern dock.', notes: ['The western ride needs nothing; the eastern one ends in the far-right cavern.'], needs: ['relic_merman_statue'], done: has('relic_merman_statue') },
-        { id: 'gate_deep_water', title: 'Deep water', summary: 'A relic found beyond the eastern ferry stops submerged water from hurting you.', needs: ['relic_holy_symbol'], done: has('relic_holy_symbol') },
-        {
-            id: 'gate_dark_spikes',
-            title: 'Spike corridors',
-            summary: 'The Spike Breaker lets you walk through floor and ceiling spikes.',
-            notes: ['The Royal Chapel’s corridor, with the Silver Ring beyond, needs it, and Mist for the grate just past the first few; crossing it unprotected kills.', 'The Catacombs’ spike room is a different test: bat sonar and a careful route.'],
-            needs: ['relic_echo_of_bat', 'gear_spike_breaker'],
-            /* the ring can be sold; the centre opening needs it, so either counts */
-            done: heldOrDone('gear_silver_ring', CENTER_OPEN),
-        },
+        { id: 'gate_blue_doors', title: 'Glowing blue doors', summary: 'Walk up to one with the Jewel of Open. The Master Librarian sells it for 500 gold.', notes: ['Two to open first: in the Alchemy Laboratory, in the corridor above the lower save room, on to the Royal Chapel; and at the upper right of the Marble Gallery’s hall, to the switch that opens the way down to the Underground Caverns.'], needs: ['relic_jewel_of_open'], done: has('relic_jewel_of_open') },
+        { id: 'gate_high_ledges', title: 'Ledges just too high', summary: 'Jump a second time in the air: a relic from the Castle Keep, past the Royal Chapel, lets you.', needs: ['relic_leap_stone'], done: has('relic_leap_stone') },
+        { id: 'gate_clock_statues', title: 'The Clock Room’s statues', summary: 'High in this room of the Marble Gallery, two statues block the ways out.', notes: ['Left, to Olrox’s Quarters and the Colosseum: it stands open every other minute of your play time, so wait below.', 'Right: throw a Stopwatch in the room and it slides aside.', 'Both openings are high up: you need the second jump.'], needs: ['relic_leap_stone'], needsText: 'And a minute’s wait, or a Stopwatch' },
+        { id: 'gate_stopped_lifts', title: 'Lifts that don’t move', summary: 'Each waits for a switch near its top stop.', notes: ['Outer Wall: hit the lever high among the gears, above the highest stop and to its left.', 'Colosseum: stand on the floor switch beside the top stop.'], needsText: 'Its switch, not a relic' },
+        { id: 'gate_one_way', title: 'Gates and shut passages', summary: 'Nothing you carry opens these. The switch is close by, often only on the far side, so you open a short way back.', notes: ['Each switch, lever and gate gets a pin on the Map once you’ve been near it, and the pin says what it does.'], needsText: 'Its switch, not a relic' },
+        { id: 'gate_breakable', title: 'Walls and floors that break', summary: 'Hit a wall, floor or ceiling that looks out of place: most of these give way after about three hits.', notes: ['One of the companions you can find points some out.', 'One you’ve broken stays open, and its pin shows on the Map.'], needsText: 'Any weapon' },
+        { id: 'gate_iron_grates', title: 'Iron grates', summary: 'Turn into mist and push against the grate to drift through. The relic for that shape is in the Colosseum.', notes: ['Early on the form lasts only a moment, so stand right at the grate first.', 'One in the Long Library guards another relic; one in the Outer Wall, the Mirror Cuirass.'], needs: ['relic_form_of_mist'], done: has('relic_form_of_mist') },
+        { id: 'gate_vertical_shafts', title: 'Rooms only wings reach', summary: 'Fly up as a bat. The relic for that shape is deep in the Long Library, behind a grate.', notes: ['Most of the relics off the main path are in such rooms. A hit drops you out of the form.', 'In a straight shaft a super jump also climbs, a leap at a time, once you have the relic for it.'], needs: ['relic_soul_of_bat'], done: has('relic_soul_of_bat') },
+        { id: 'gate_dark_rooms', title: 'The pitch-black spike room', summary: 'In the Catacombs: fly it as a bat, and send out the sonar to see the spikes.', notes: ['Stand on the glowing block at its far end and the room stays lit for good.'], needs: ['relic_soul_of_bat', 'relic_echo_of_bat'], done: { any: [{ all: [has('relic_soul_of_bat'), has('relic_echo_of_bat')] }, has('gear_spike_breaker')] } },
+        { id: 'gate_dark_spikes', title: 'The corridor of spikes', summary: 'In the Royal Chapel’s first bell tower, on the left near the top. Wear the Spike Breaker and walk: the spikes break. Without it they kill.', notes: ['Just past the first few a grate bars the way: cross it as mist.', 'The Silver Ring lies beyond.'], needs: ['gear_spike_breaker', 'relic_form_of_mist'], /* the ring can be sold; the centre opening needs it, so either counts */ done: heldOrDone('gear_silver_ring', CENTER_OPEN) },
+        { id: 'gate_ferry', title: 'The ferry that doesn’t come', summary: 'The boatman at the Underground Caverns’ eastern dock comes once you hold a certain statue.', notes: ['His western ferry takes anyone, and the statue is where that ride ends, all the way left.'], needs: ['relic_merman_statue'], done: has('relic_merman_statue') },
+        { id: 'gate_deep_water', title: 'Deep water', summary: 'It hurts you until you hold the relic at the end of the eastern ferry’s ride.', notes: ['A bat or mist changes back in water. The wolf can swim, with one more relic.'], needs: ['relic_holy_symbol'], done: has('relic_holy_symbol') },
+        { id: 'gate_wall_switch', title: 'The switch you can’t press', summary: 'A small switch on a wall of the Abandoned Mine. Your own attacks do nothing: one of the companions you can call presses it, when you bring it close.', needs: ['relic_demon_card'], done: has('relic_demon_card') },
         {
             id: 'gate_clock_floor',
             title: 'The Clock Room’s floor',
-            summary: 'Wear the Gold and Silver Rings at the centre of the gallery’s Clock Room to open the floor.',
-            notes: ['The Gold Ring is the Succubus’s, in the Caverns; the Silver Ring is in the Royal Chapel’s spike corridor.'],
+            summary: 'Wear the Gold and Silver Rings and stand at the centre of the room, in the Marble Gallery: the floor opens.',
+            notes: ['The Gold Ring is the Succubus’s, in the Underground Caverns; the Silver Ring is past the Royal Chapel’s corridor of spikes.'],
             needs: ['gear_gold_ring', 'gear_silver_ring'],
             done: CENTER_OPEN,
         },

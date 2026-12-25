@@ -10,6 +10,7 @@ import {
     type SotnPersonId,
     type SotnStoryStage,
 } from './manual-text.js';
+import { SOTN_ON_SCREEN } from './on-screen-text.js';
 import { sotnPortraitIconId } from './portraits.js';
 import { SECOND_CASTLE_OPEN } from './story.js';
 
@@ -68,13 +69,35 @@ export const SOTN_PERSON_MET: Readonly<Partial<Record<SotnPersonId, Condition>>>
 
 const withReveal = (c: Condition | undefined) => (c ? { revealWhen: c } : {});
 
-/** What shows once its relic is found: each form's button with the relic that grants it. */
-const HOW_TO_NEEDS: Readonly<Partial<Record<SotnHowToId, string>>> = {
-    'double-jump': 'relic_leap_stone',
-    bat: 'relic_soul_of_bat',
-    wolf: 'relic_soul_of_wolf',
-    mist: 'relic_form_of_mist',
+/** What shows once its relics are found, all of them: the first is the one that grants it. */
+const HOW_TO_NEEDS: Readonly<Partial<Record<SotnHowToId, readonly [string, ...string[]]>>> = {
+    'double-jump': ['relic_leap_stone'],
+    'super-jump': ['relic_gravity_boots'],
+    bat: ['relic_soul_of_bat'],
+    'bat-sonar': ['relic_echo_of_bat', 'relic_soul_of_bat'],
+    'bat-fire': ['relic_fire_of_bat', 'relic_soul_of_bat'],
+    'wing-smash': ['relic_soul_of_bat'],
+    wolf: ['relic_soul_of_wolf'],
+    'wolf-swim': ['relic_skill_of_wolf', 'relic_soul_of_wolf', 'relic_holy_symbol'],
+    'wolf-charge': ['relic_skill_of_wolf', 'relic_soul_of_wolf'],
+    mist: ['relic_form_of_mist'],
 };
+
+/** A form's spell also waits until it's been cast, when the game lists its motion (gameslate#540). */
+const HOW_TO_CAST: Readonly<Partial<Record<SotnHowToId, string>>> = {
+    'wing-smash': 'spell_6',
+    'wolf-charge': 'spell_4',
+};
+
+function howToReveal(id: SotnHowToId): Partial<ReferenceEntry> {
+    const needs = HOW_TO_NEEDS[id];
+    if (!needs) return {};
+    const cast = HOW_TO_CAST[id];
+    const [first, ...rest] = needs;
+    /* `item` opens an entry by itself, so only one that needs nothing more has it */
+    if (rest.length === 0 && !cast) return { item: first, revealWhen: has(first) };
+    return { needs: [...needs], revealWhen: { all: [...needs.map(has), ...(cast ? [{ flag: cast }] : [])] } };
+}
 
 export const SOTN_STORY_SECTION_ID = 'story_so_far';
 export const storyEntryId = (stage: SotnStoryStage) => `story_${stage}`;
@@ -95,14 +118,13 @@ export function manualSections(): ReferenceSection[] {
         ...withReveal(SOTN_PERSON_MET[p.id]),
     }));
     const howTo: ReferenceEntry[] = SOTN_HOW_TO_PLAY.map(h => {
-        const relic = HOW_TO_NEEDS[h.id];
         return {
             id: `how_${h.id}`,
             title: h.title,
             ...(h.summary ? { summary: h.summary } : {}),
             ...(h.rows ? { rows: h.rows.map(r => ({ ...r })) } : {}),
             ...(h.notes ? { notes: [...h.notes] } : {}),
-            ...(relic ? { item: relic, revealWhen: has(relic) } : {}),
+            ...howToReveal(h.id),
         };
     });
     return [
@@ -119,6 +141,12 @@ export function manualSections(): ReferenceSection[] {
         },
         { id: 'people', title: 'Characters', intro: 'The people the game’s manual introduces, and those you meet on the way.', entries: people },
         { id: 'how_to_play', title: 'How to Play', pad: 'ps', intro: 'The PlayStation’s buttons as the game sets them; System → Button settings changes them.', entries: howTo },
+        {
+            id: 'on_screen',
+            title: 'On Screen',
+            intro: 'What the game draws over play once you’re Alucard. In the first fight Richter has bars instead: his life at the left, Dracula’s at the right.',
+            entries: SOTN_ON_SCREEN.map(s => ({ id: `screen_${s.id}`, title: s.label, summary: s.text })),
+        },
     ];
 }
 
