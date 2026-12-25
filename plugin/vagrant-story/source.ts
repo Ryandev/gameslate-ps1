@@ -27,6 +27,13 @@ import {
     VS_SPELL_IDS,
     vsArtKills,
 } from './checklists.js';
+import {
+    isVsBossFighting,
+    isVsEnemy,
+    isVsFriend,
+    vsEnemyHealth,
+    type VsFighter,
+} from './enemies.js';
 import { VS_TRACKED, type VsEvidenceGroup } from './evidence.js';
 import { decodeVsString, VS_BOSS_MISSIONS, VS_KEYS, VS_SIGILS } from './items.js';
 import { vsLocationForScene } from './places.js';
@@ -38,9 +45,8 @@ const ANGLE_MASK = 0x0fff;
 const KILL_WORDS = 9;
 const CHEST_COUNT = 64;
 
-export interface VsRawActor {
+export interface VsRawActor extends VsFighter {
     readonly slot: number;
-    readonly role: number;
     readonly name: string;
     readonly x: number;
     readonly y: number;
@@ -207,8 +213,15 @@ export function vsState(
                 headingDeg: facingToDeg(actor.facing),
                 roomId: raw.mpdId,
             };
-            if ((actor.role & VS_ACTOR.ROLE_ENEMY_MASK) !== 0) enemies.push(entry);
-            else if ((actor.role & VS_ACTOR.ROLE_NPC) !== 0) npcs.push(entry);
+            if (isVsEnemy(actor)) {
+                const health = vsEnemyHealth(actor);
+                enemies.push({
+                    ...entry,
+                    ...(health ? { health } : {}),
+                    /* a scene before or amid the fight isn't the fight */
+                    ...(phase !== 'cutscene' && isVsBossFighting(actor) ? { boss: true } : {}),
+                });
+            } else if (isVsFriend(actor)) npcs.push(entry);
         }
     }
 
@@ -463,14 +476,21 @@ export function readVsRaw(memory: GameMemory): VsRaw | null {
                     if (!posRead.pos) continue;
                     const stPtr = aBuf.readUInt32LE(VS_ACTOR.STATS_PTR);
                     let actorName = 'Enemy';
+                    let hp: number | null = null;
+                    let maxHp: number | null = null;
                     if (validPtr(stPtr, 0x24)) {
                         const stBuf = memory.read(addr(stPtr), 0x24);
                         if (!stBuf) return null;
                         actorName = decodeVsString(stBuf.data, 0, 24);
+                        hp = stBuf.readInt16LE(VS_STATS.CURRENT_HP);
+                        maxHp = stBuf.readInt16LE(VS_STATS.MAX_HP);
                     }
                     actors.push({
                         slot,
                         role,
+                        subType: aBuf.readUInt16LE(VS_ACTOR.SUB_TYPE),
+                        hp,
+                        maxHp,
                         name: actorName,
                         x: posRead.pos.x,
                         y: posRead.pos.y,

@@ -144,6 +144,7 @@ describe('Vagrant Story addresses vs rood-reverse clang probe & retail disc code
             expect(off.get('Actor.unk44')).toBe(VS_ACTOR.ENTITY_PTR);
             expect(cst.get('actorRoleAshley')).toBe(VS_ACTOR.ROLE_ASHLEY);
             expect(cst.get('actorRoleFriendly')).toBe(VS_ACTOR.ROLE_NPC);
+            expect(cst.get('actorRoleEngagedEnemy')).toBe(VS_ACTOR.ROLE_ENGAGED);
             expect(
                 (cst.get('actorRoleEngagedEnemy') ?? 0) |
                     (cst.get('actorRoleDisengagedEnemy') ?? 0),

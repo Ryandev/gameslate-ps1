@@ -127,6 +127,7 @@ export const VS_ACTOR = {
     ENTITY_PTR: 0x44, // Actor.unk44
     ROLE_ASHLEY: 0x01, // actorRoleAshley
     ROLE_NPC: 0x02, // actorRoleFriendly
+    ROLE_ENGAGED: 0x04, // actorRoleEngagedEnemy
     ROLE_ENEMY_MASK: 0x0c, // actorRoleEngagedEnemy | actorRoleDisengagedEnemy
 } as const;
 

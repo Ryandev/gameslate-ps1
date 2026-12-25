@@ -42,3 +42,11 @@ Legend of Mana's and the Chronos': Ref read like the manuals that used to come w
   paints no faces, so it's the model the game shows, head to waist, as it stands at rest: Tieger and Neesa side by side
   (so smaller, their legs in the picture), the Duke in his chair, Grissom unhurt (not as he bleeds in his fight). It's the entry's own `icon`, so it waits where the
   entry waits. (2026-12-24, the maintainer: no pictures of the characters, enemies or bosses in Ref)
+- **VS-12** A foe in a fight carries what it has left and its full amount, the total the fight ends on (a body part's own
+  hit points aren't sent). Whoever isn't fighting carries none: a scene's people and props, whose amounts the game makes
+  up. Sydney, who fights at Ashley's side against Grissom, is a person on the Map and has no bar.
+  (2026-12-25, the maintainer: health bars for every game that can have them; the core's MAP-120)
+- **VS-13** A boss is marked once its fight is on, and not in the scenes around it: the bosses a boss guide lists whose
+  kind the disc places in no more than three of the rooms the game counts, and the Minotaur Lord met again in his room.
+  An ordinary foe with a boss's name (the game gives it a kind of its own) isn't one, nor is the wounded Wyvern of the
+  opening. (the core's MAP-121)
