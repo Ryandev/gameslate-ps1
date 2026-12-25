@@ -73,7 +73,7 @@ panels:
 - **Geometry & Layers**: Per-room 2D vector floorplans (`per_room` keyed by `roomId = fieldMapNumber` `0..729`) plus the full-world `ignis-world-map`, oriented North-up (`+X` East, `+Z` North).
 - **Shaded by height (HEIGHT-01 to HEIGHT-06):** the app shades the ground by its height relative to the player: theirs is always the same mid grey, higher ground is lighter, lower ground darker. The heights are the walkmesh's own, y up (the game's runs down); the grey stops changing 600 units away. A walkway over other ground is outlined in grey, a ledge to jump to in violet, wherever the player is. The World Map keeps its own colours.
 - **Live Entities**: Controlled 3D Field actor position (`sFieldScriptEntity + 0x20..0x28`, `vx >> 16`) and 4096-step 2D sprite facing yaw (`sFieldScriptEntity + 0x108`: `3072: North -> 0°`, `0: East -> 90°`, `1024: South -> 180°`, `2048: West -> 270°`), live visible 2D party companion & NPC sprites (`(eFlags & 0x60) === 0x40 && (scriptFlags4 & 0x800) === 0`) as `npcs` dots, and live World Map radar coordinates (`0x8009D55C..0x8009D564`) with the heading from `0x8006EE58` (`0: North -> 0°`, `1024: East -> 90°`), on foot and in a Gear; in a World Map battle, the spot it began (XG-07).
-- **Pins**: Treasure chest pins, ticked as the game opens the chest (XG-09); whoever or whatever else gives an item or money, named by it alone (XG-10) and ticked as it's given where its script keeps one bit for it (XG-12); Memory Cube save-point pins, inter-room and World Map doorway exit pins, custom notes, and cross-location wayfinding links.
+- **Pins**: Treasure chest pins, ticked as the game opens the chest (XG-09); whoever or whatever else gives an item or money, called "Gift" (XG-10) and ticked as it's given where its script keeps one bit for it (XG-12); what each holds is on its card, held back until it's found (XG-15: maps built before this need building again); Memory Cube save-point pins, inter-room and World Map doorway exit pins, custom notes, and cross-location wayfinding links.
 
 ## Vitals, Inventory, Missions & Reference
 
@@ -85,10 +85,10 @@ panels:
 ## Limitations
 
 - **Not tracked:** what a level takes in all, so an app's bar can't be filled from this pack: the game's table is loaded only with its menu and on some fights, at a different place each time.
-- **Not tracked:** standard shop consumables (`Aquasol`, `Rosesol`, `Omegasol`) and common store-bought weapons/armors are omitted from the Inventory slot grids (though every chest carrying them still renders its decoded item name on the room floorplan).
+- **Not tracked:** standard shop consumables (`Aquasol`, `Rosesol`, `Omegasol`) and common store-bought weapons/armors are omitted from the Inventory slot grids (though every chest carrying them still says its item's name on its card).
 - **Not tracked:** Attack, Defense, Agility, Ether and Ether Defense: the record holds them before equipment, so they'd read lower than the Status screen (30 for its 32). The Yggdrasil on the World Map, the Battling arena and the game-over screen: no run has shown them (the table under Verification).
 - **Not tracked:** six of Disc 1's 174 chests are pinned but never tick: the game sets no bit for the four in `Field 393`, and one of two bits, by the story, for two (`603` and `604`).
-- **Not tracked:** 59 of Disc 1's 233 treasure pins aren't chests but people, creatures or spots that give something. They share the Treasure Chests category and are named by what they give without "Chest:". 24 tick as they're given (XG-12; on Disc 2, 10 of 22); 35 never do, as no one bit says they've been given:
+- **Not tracked:** 59 of Disc 1's 233 treasure pins aren't chests but people, creatures or spots that give something. They share the Treasure Chests category and are called "Gift". 24 tick as they're given (XG-12; on Disc 2, 10 of 22); 35 never do, as no one bit says they've been given:
   - 19 can still give once each bit their script sets is set: they give again, or by the story, or have several gifts (the Sewer Keys, Bledavik's four Iron Mails, Shevat's Power Ring S).
   - 13 set no bit at all (prizes and exchanges, the Shevat and Merkava Maps, the Mermaid Ring).
   - 3 set the bit without giving too, or give without setting it (the RPS Badge, 120 G and an Aquasol in Lahan).

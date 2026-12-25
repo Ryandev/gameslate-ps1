@@ -1,10 +1,13 @@
-import type {
-    FloorplanDrawingOutput,
-    FloorplanLayer,
-    LocalManifest,
-    MapLandmark,
+import {
+    append,
+    type FloorplanDrawingOutput,
+    type FloorplanLayer,
+    type LocalManifest,
+    type MapLandmark,
 } from '@gameslate/sdk';
 import { PADDING, VIEW_WIDTH, type Vec3 } from '../topdown.js';
+import { treasurePins } from '../treasure-pins.js';
+import { ctChestBit } from './checklists.js';
 import type { CtFieldLocationSpec } from './places.js';
 import { PIN_CATEGORIES } from './pin-categories.js';
 import { ctPickupAbsent, ctPickupTaken } from './pickups.js';
@@ -262,27 +265,24 @@ export function buildCtFieldLocationMap(
             });
         }
         for (const chest of room.chests) {
-            landmarks.push({
+            const pins = treasurePins({
                 id: `chest_${chest.chestIndex}`,
-                label: chest.label,
+                label: 'Treasure chest',
+                contents: chest.contents,
                 world: ctFieldTileToWorld(chest.tileX, chest.tileY),
                 kind: 'poi',
                 category: PIN_CATEGORIES.chests,
-                collectedBy: {
-                    bit: {
-                        set: 'chests',
-                        index: chest.chestIndex >>> 3,
-                        mask: 1 << (chest.chestIndex & 7),
-                    },
-                },
+                collectedBy: ctChestBit(chest.chestIndex),
             });
+            append(landmarks, pins);
         }
 
         for (const pickup of room.pickups) {
             const absent = ctPickupAbsent(pickup);
-            landmarks.push({
+            const pins = treasurePins({
                 id: pickup.id,
                 label: pickup.label,
+                contents: pickup.contents,
                 world: ctFieldPixelToWorld(pickup.pixelX, pickup.pixelY),
                 kind: 'poi',
                 ...(pickup.look === 'sealed'
@@ -292,6 +292,7 @@ export function buildCtFieldLocationMap(
                 ...(absent ? { hiddenWhen: absent } : {}),
                 ...(pickup.context ? { context: pickup.context } : {}),
             });
+            append(landmarks, pins);
         }
 
         for (const ex of room.exits) {

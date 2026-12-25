@@ -19,6 +19,8 @@ const ONE_OF_TWO_RULE = 'You can open only one of the two here.';
 export interface CtPickupPinSpec extends CtPickup {
     readonly id: string;
     readonly label: string;
+    /** what it holds, which its name never says (CT-19) */
+    readonly contents: string;
     readonly context?: string;
 }
 
@@ -59,14 +61,14 @@ function ageOf({ lots, sets }: CtPickup): '600 A.D.' | '1000 A.D.' | undefined {
     return sets.length > 1 ? '600 A.D.' : undefined;
 }
 
-function sealedText(pickup: CtPickup, others: readonly CtPickup[]): { name: string; context: string } {
+function sealedText(pickup: CtPickup, others: readonly CtPickup[]): { label: string; context: string } {
     const age = ageOf(pickup);
-    if (age) return { name: `Sealed chest (${age})`, context: CT_SEALED_PAIR_RULE };
+    if (age) return { label: `Sealed chest (${age})`, context: CT_SEALED_PAIR_RULE };
     const isOneOfTwo = others.some(o => o !== pickup && o.flag === pickup.flag);
-    return { name: 'Sealed chest', context: isOneOfTwo ? ONE_OF_TWO_RULE : CT_SEALED_ALONE_RULE };
+    return { label: 'Sealed chest', context: isOneOfTwo ? ONE_OF_TWO_RULE : CT_SEALED_ALONE_RULE };
 }
 
-/** A room's pins, each named by what it holds, as a treasure chest's pin is. */
+/** A room's pins: what each is, what it holds and, for a sealed chest, how it works. */
 export function ctPickupPins(
     mapId: number,
     pickups: readonly CtPickup[],
@@ -78,14 +80,11 @@ export function ctPickupPins(
         return name;
     };
     return pickups.map(pickup => {
-        const holds = pickup.lots.map(lot => lot.map(nameItem).join(' and ')).join(' or ');
-        const { name, context } =
-            pickup.look === 'sealed' ? sealedText(pickup, pickups) : { name: 'On the ground', context: undefined };
         return {
             ...pickup,
             id: `m${mapId}_${pickup.look}_${pickup.object}_${pickup.flag}`,
-            label: `${name}: ${holds}`,
-            ...(context ? { context } : {}),
+            contents: pickup.lots.map(lot => lot.map(nameItem).join(' and ')).join(' or '),
+            ...(pickup.look === 'sealed' ? sealedText(pickup, pickups) : { label: 'On the ground' }),
         };
     });
 }

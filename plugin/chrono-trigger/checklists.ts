@@ -154,7 +154,7 @@ function getRockLabel(id: string): string {
     return rock.label;
 }
 
-/** CT-07: every chest, by place, named once one in the same place has been opened. */
+/** CT-07: every chest, by place. A row's name is what the chest holds, so it waits until it's open. */
 export function ctChestRows(
     chestsByMap: ReadonlyMap<number, readonly CtChestPinSpec[]>,
 ): CollectibleEntry[] {
@@ -171,12 +171,12 @@ export function ctChestRows(
         chests.map(
             (chest): CollectibleEntry => ({
                 id: `chest_${chest.chestIndex}`,
-                name: chest.label.replace(/^Chest: /, ''),
+                name: chest.contents ?? 'Treasure chest',
                 locationId,
                 locationName: name,
                 where: `A pin on the map of ${name} marks it.`,
                 collectedBy: ctChestBit(chest.chestIndex),
-                revealWhen: { any: chests.map(c => ctChestBit(c.chestIndex)) },
+                revealWhen: ctChestBit(chest.chestIndex),
             }),
         ),
     );

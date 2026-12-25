@@ -34,8 +34,8 @@ from the 2022 Radical Dreamers Edition's added options.
   Ref text) tells none of the turns CC-02 keeps back.
 - **CC-07** A chest's pin ticks as the game opens the chest, and stays ticked: by the one bit in the save that chest's own
   script sets, read off the player's disc. (2026-12-24, the lead's brief)
-- **CC-08** A pin says "Chest" only where the disc has a treasure chest. Whoever or whatever else gives something is named by
-  what it gives. A chest the game keeps no single bit for never ticks, and neither does a gift CC-14's rule finds none
+- **CC-08** A pin says "Chest" only where the disc has a treasure chest. Whoever or whatever else gives something is a
+  "Gift". A chest the game keeps no single bit for never ticks, and neither does a gift CC-14's rule finds none
   for. (2026-12-24)
 - **CC-09** On the World Map the Map's arrow stands and faces where the player does, on foot and aboard the boat, and a ship
   in sight is no resident. (2026-12-24, the lead's brief)
@@ -53,3 +53,6 @@ from the 2022 Radical Dreamers Edition's added options.
 - **CC-14** The pin of a person, creature or spot that gives once ticks as they give, and stays ticked: by the one bit their
   own script keeps the gift back on (or stays away on, once taken) and sets as it gives, which nothing else in the room
   touches. Where no bit, or more than one, passes, it never ticks. (2026-12-24, gameslate-ps1#7)
+- **CC-15** The pin of a chest or a gift says what it is, never what it holds, which waits
+  until it's found: the card then offers its Reveal, and shows it at "Everything" (SPOILERS-19 and 24 in the core). Once found, the
+  pin says what was in it. (2026-12-25, the lead's brief: the default level is "What's left, not what it is")

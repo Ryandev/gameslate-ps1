@@ -73,7 +73,7 @@ function readConsumableStackRule(
     return { minCode, maxCode: minCode + span - 1, quantity };
 }
 
-function readLootNameTables(disc: PsxDisc, fsView: CcDiscFs): CcLootNameTables {
+export function readLootNameTables(disc: PsxDisc, fsView: CcDiscFs): CcLootNameTables {
     return {
         equipAndMats: readExeStringTable(disc.exe.bytes, 0),
         elements: readExeStringTable(disc.exe.bytes, 4),

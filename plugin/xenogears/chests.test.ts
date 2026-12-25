@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { consolePsx } from '../fake-psx.js';
 import { END, ifAnyBit, scriptAt, u16, type Script } from '../gift-flag.fixtures.js';
 import { openPsxDisc } from '../psx-iso.js';
+import { isTakenPin } from '../treasure-pins.js';
 import {
     openXgDiscFs,
     XG_CHEST_FLAGS_START,
@@ -97,8 +98,10 @@ function chestPins(field: number, bundle: Uint8Array, names?: XgItemNameTables):
     const room = parseXgFieldRoom(field, bundle);
     if (!room) throw new Error(`field ${field} has no ground`);
     const layers = buildXgFieldLocationMap(placeOf(field), [room], names).location.map?.layers ?? [];
-    return layers.flatMap(l => l.landmarks).filter(p => p.id.includes('_chest_'));
+    return layers.flatMap(l => l.landmarks).filter(p => p.id.includes('_chest_') && !isTakenPin(p));
 }
+/* what a pin is, and what its card holds back */
+const saidBy = (p: MapLandmark | undefined) => [p?.label, p?.context];
 
 const only = (chests: readonly XgFieldChest[] | undefined): XgFieldChest => {
     expect(chests).toHaveLength(1);
@@ -138,13 +141,13 @@ describe('Xenogears chests', () => {
         for (const lost of [[0x3a, ...u16(514), ...u16(1), 0x00], setBit(0x400, 1), setBit(514, 16), setMask(514, 6), setMask(514, 0), setMask(514, 2, 0)])
             expect(chestOf({}, chestScript(1, lost)), lost.join(' ')).toMatchObject({ isChest: true, opened: null });
         const [pin] = chestPins(14, fieldWith({}, [chestScript(1)]), NAMES);
-        expect(pin?.label).toBe('Chest: Tonic');
+        expect(saidBy(pin)).toEqual(['Treasure chest', 'Holds Tonic.']);
         expect(pin?.collectedBy).toBeUndefined();
         const two = { 4: [setBit(514, 1), setBit(514, 2), END].flat() };
         expect(chestOf(two, chestScript(1, callActor0(4)))).toMatchObject({ isChest: true, opened: null });
     });
 
-    it('XG-10: whoever else gives something is named by it alone, called no chest and never ticked while its script tests nothing', () => {
+    it('XG-10: whoever else gives something is a gift, called no chest and never ticked while its script tests nothing', () => {
         const bit = setBit(705, 7);
         const talks = [
             chestScript(1, bit),
@@ -154,15 +157,15 @@ describe('Xenogears chests', () => {
             [HOLD_STILL, [0x35, ...u16(0x20), ...u16(2), 0x40], bit, giveItem(2), LET_GO, END].flat(),
         ];
         const pins = chestPins(14, fieldWith({}, talks), NAMES);
-        expect(pins.map(p => [p.label, p.collectedBy !== undefined])).toEqual([
-            ['Chest: Tonic', true],
-            ['Tent', false],
-            ['Tent', false],
-            ['80 G', false],
-            ['Tent', false],
+        expect(pins.map(p => [...saidBy(p), p.collectedBy !== undefined])).toEqual([
+            ['Treasure chest', 'Holds Tonic.', true],
+            ['Gift', 'Holds Tent.', false],
+            ['Gift', 'Holds Tent.', false],
+            ['Gift', 'Holds 80 G.', false],
+            ['Gift', 'Holds Tent.', false],
         ]);
         const unnamed = chestPins(14, fieldWith({}, [chestScript(1, bit), [bit, giveItem(2), END].flat()]));
-        expect(unnamed.map(p => p.label)).toEqual(['Treasure Chest', 'Item']);
+        expect(unnamed.map(saidBy)).toEqual([['Treasure chest', undefined], ['Gift', undefined]]);
     });
 
     it('XG-08: the light-blue cubes run the chest script and are no pin', () => {
@@ -179,7 +182,7 @@ describe('Xenogears chests', () => {
             { 0: ifAnyBit(514, 8, gone, END), 2: [setBit(514, 3), given].flat() },
             [setBit(514, 4), given].flat(),
         ]), NAMES);
-        expect(pins.map(p => p.label)).toEqual(['80 G', 'Tent', '80 G', '80 G']);
+        expect(pins.map(p => p.context)).toEqual(['80 G', 'Tent', '80 G', '80 G'].map(item => `Holds ${item}.`));
         const ticked = (byte: number) => {
             const psx = seedXgFieldConsole();
             psx.write(XG_RAM.fieldVarsBackup + 514, 1, byte);
@@ -202,7 +205,7 @@ describe('Xenogears chests', () => {
         const prize = [showItem(2), giveVariable, END].flat();
         expect(chestPins(14, fieldWith({}, [prize]), NAMES)).toEqual([]);
         const room = fieldWith({ 4: [[0x35, ...u16(600), ...u16(2), 0x40], END].flat() }, [prize]);
-        expect(chestPins(14, room, NAMES).map(p => p.label)).toEqual(['Tent']);
+        expect(chestPins(14, room, NAMES).map(p => p.context)).toEqual(['Holds Tent.']);
     });
 
     it("XG-09: each chest's bit in the save ticks its own pin, whatever the field's own copy holds", () => {

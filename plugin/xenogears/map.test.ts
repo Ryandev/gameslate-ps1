@@ -273,7 +273,7 @@ describe.skipIf(!hasCd1)('xenogears retail CD1 ROM asset extraction', () => {
                         pins.some(
                             p =>
                                 p.category === 'chests' &&
-                                p.label === 'Chest: Aquasol' &&
+                                p.label === 'Treasure chest: Aquasol' &&
                                 p.collectedBy !== undefined,
                         ),
                     ).toBe(true);

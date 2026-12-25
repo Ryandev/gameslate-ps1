@@ -1,4 +1,5 @@
 import {
+    append,
     extent,
     type FloorplanDrawingOutput,
     type FloorplanLayer,
@@ -7,9 +8,10 @@ import {
 } from '@gameslate/sdk';
 import { distinctTriangles, edgePaths, onGround, outlineOf, shadeRoom, yUp, type GroundTriangle } from '../height-shading.js';
 import { PADDING, VIEW_WIDTH, type Vec3 } from '../topdown.js';
+import { isTakenPin, treasurePins } from '../treasure-pins.js';
 import { CC_CHEST_FLAGS, CC_CHESTS_SET } from './addresses.js';
 import { locationIdForRoom, locationNameOf } from './places.js';
-import type { RoomChest, RoomWalkmesh } from './walkmesh.js';
+import type { RoomWalkmesh } from './walkmesh.js';
 
 /*
  * Top-down 2D walkmesh floorplans for Chrono Cross:
@@ -106,7 +108,7 @@ function padCcLandmarks(
     pins: readonly MapLandmark[],
     prefix: string,
 ): MapLandmark[] {
-    const missing = Math.max(0, MIN_LANDMARKS - pins.length);
+    const missing = Math.max(0, MIN_LANDMARKS - pins.filter(p => !isTakenPin(p)).length);
     if (missing === 0) return [...pins];
     const toWorld = (u: number, w: number): Vec3 => [(u - f.dx) / f.scale, 0, (f.dz - w) / f.scale];
     const corners: Vec3[] = [toWorld(0, 0), toWorld(f.width, 0), toWorld(0, f.height)];
@@ -232,13 +234,6 @@ function lootName(code: number | null, lootNames?: CcLootNameTables): string | u
     return code >= 0x0401 && code < 0x0440 ? lootNames.keyItems[code - 0x0400] : undefined;
 }
 
-/** A chest is called one; a person or a spot that gives something is only named by what it gives. */
-function resolveChestLabel(chest: RoomChest, lootNames?: CcLootNameTables): string {
-    const name = lootName(chest.lootCode, lootNames);
-    if (chest.isChest) return name ? `Chest: ${name}` : 'Treasure Chest';
-    return name ? name : 'Item';
-}
-
 function roomLandmarks(
     locationId: string,
     room: RoomWalkmesh,
@@ -278,10 +273,11 @@ function roomLandmarks(
     });
 
     (room.chests ?? []).forEach((chest, idx) => {
-        const baseLabel = resolveChestLabel(chest, lootNames);
-        pins.push({
+        const treasure = treasurePins({
             id: `chest_r${room.roomId}_${idx}`,
-            label: baseLabel,
+            /* a person or a spot that gives something is called no chest (CC-08) */
+            label: chest.isChest ? 'Treasure chest' : 'Gift',
+            contents: lootName(chest.lootCode, lootNames),
             world: onGround(ground, yUp(chest.position)),
             kind: 'poi',
             ...(chest.opened
@@ -296,6 +292,7 @@ function roomLandmarks(
                   }
                 : {}),
         });
+        append(pins, treasure);
     });
 
     return pins;

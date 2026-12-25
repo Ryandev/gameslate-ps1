@@ -101,12 +101,12 @@ describe('CT-18: sealed chests and things on the ground, on the disc', () => {
     it.runIf(rom !== '')('finds the sealed chests the guides name, each in its room, and no other', () => {
         const { pins } = load();
         const found: Record<string, string[]> = {};
-        for (const pin of sealed(pins)) (found[ctRoomTitle(pin.mapId)] ??= []).push(pin.label);
+        for (const pin of sealed(pins)) (found[ctRoomTitle(pin.mapId)] ??= []).push(`${pin.label}: ${pin.contents}`);
         expect(Object.keys(found).sort()).toEqual(Object.keys(SEALED_IN_GUIDES).sort());
         for (const [room, labels] of Object.entries(SEALED_IN_GUIDES))
             expect(found[room]?.sort(), room).toEqual([...labels].sort());
         for (const [room, item] of GROUND_IN_GUIDE)
-            expect(pins.some(p => p.look === 'ground' && ctRoomTitle(p.mapId) === room && p.label === `On the ground: ${item}`), `${room}: ${item}`).toBe(true);
+            expect(pins.some(p => p.look === 'ground' && ctRoomTitle(p.mapId) === room && p.label === 'On the ground' && p.contents === item), `${room}: ${item}`).toBe(true);
     }, 120_000);
 
     it.runIf(rom !== '')("gives every 600 A.D. chest the one partner its opening empties", () => {

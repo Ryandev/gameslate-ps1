@@ -8,6 +8,7 @@ import { ADDR, CC_CHEST_FLAGS, CC_CHESTS_SET, OVERLAY, SCRIPT_VARS_BYTES, SUBMOD
 import { CC_US_CD1_BUILD } from './assets.js';
 import { withDisc } from './disc.fixtures.js';
 import { seedActiveFieldConsole } from './field.fixtures.js';
+import { isTakenPin } from '../treasure-pins.js';
 import { buildCcLocationMap, type CcLootNameTables } from './map.js';
 import { ccSource } from './source.js';
 import {
@@ -63,7 +64,9 @@ function roomWith(entity0: Slots, others: ReadonlyArray<Script | Slots>): RoomWa
 const pinsOf = (room: RoomWalkmesh, names?: CcLootNameTables): MapLandmark[] =>
     (buildCcLocationMap({ ...PLACE, ...(names ? { lootNames: names } : {}) }, [room]).location.map?.layers ?? [])
         .flatMap(l => l.landmarks)
-        .filter(p => p.id.startsWith('chest_'));
+        .filter(p => p.id.startsWith('chest_') && !isTakenPin(p));
+/* what a pin is, and what its card holds back */
+const saidBy = (p: MapLandmark | undefined) => [p?.label, p?.context];
 
 const chestOf = (entity0: Slots, talk: readonly number[]) => {
     const chests = roomWith(entity0, [talk]).chests ?? [];
@@ -102,11 +105,11 @@ describe('Chrono Cross chests', () => {
         for (const [entity0, record] of untold)
             expect(chestOf(entity0, chestScript(1, record)), record.join(' ')).toMatchObject({ isChest: true, opened: null });
         const [pin] = pinsOf(roomWith({}, [chestScript(1)]), NAMES);
-        expect(pin?.label).toBe('Chest: Bone');
+        expect(saidBy(pin)).toEqual(['Treasure chest', 'Holds Bone.']);
         expect(pin?.collectedBy).toBeUndefined();
     });
 
-    it('CC-08: whoever else gives something is named by it alone, called no chest and never ticked while its script tests nothing', () => {
+    it('CC-08: whoever else gives something is a gift, called no chest and never ticked while its script tests nothing', () => {
         const bit = setPacked(404, 1);
         const room = roomWith({}, [
             chestScript(1, bit),
@@ -114,11 +117,11 @@ describe('Chrono Cross chests', () => {
             [give(2), [0x3c, 0x03, 0x80], bit, END].flat(),
             [give(1), give(2), LID, bit, END].flat(),
         ]);
-        expect(pinsOf(room, NAMES).map(p => [p.label, p.collectedBy !== undefined])).toEqual([
-            ['Chest: Bone', true],
-            ['Ivory Helmet', false],
-            ['Ivory Helmet', false],
-            ['Ivory Helmet', false],
+        expect(pinsOf(room, NAMES).map(p => [...saidBy(p), p.collectedBy !== undefined])).toEqual([
+            ['Treasure chest', 'Holds Bone.', true],
+            ['Gift', 'Holds Ivory Helmet.', false],
+            ['Gift', 'Holds Ivory Helmet.', false],
+            ['Gift', 'Holds Ivory Helmet.', false],
         ]);
         /* a lid is one move (0x3c 0x03 0x80) and, straight after it, its wait (0xc4 0xfb) */
         const notLids = [
@@ -130,29 +133,29 @@ describe('Chrono Cross chests', () => {
         ];
         for (const ops of notLids) {
             const [pin] = pinsOf(roomWith({}, [[give(2), ops, bit, END].flat()]), NAMES);
-            expect(pin?.label, ops.join(' ')).toBe('Ivory Helmet');
+            expect(saidBy(pin), ops.join(' ')).toEqual(['Gift', 'Holds Ivory Helmet.']);
             expect(pin?.collectedBy, ops.join(' ')).toBeUndefined();
         }
         /* a blank entry in the game's table is no name */
-        expect(pinsOf(roomWith({}, [[give(0x200), bit, END].flat()]), NAMES)[0]?.label).toBe('Item');
-        expect(pinsOf(room).slice(0, 2).map(p => p.label)).toEqual(['Treasure Chest', 'Item']);
+        expect(saidBy(pinsOf(roomWith({}, [[give(0x200), bit, END].flat()]), NAMES)[0])).toEqual(['Gift', undefined]);
+        expect(pinsOf(room).slice(0, 2).map(saidBy)).toEqual([['Treasure chest', undefined], ['Gift', undefined]]);
     });
 
-    it('CC-08: a chest is named from the table its item code points into', () => {
+    it('CC-08: what a chest holds is named from the table its item code points into', () => {
         const names: CcLootNameTables = {
             equipAndMats: ['', 'Bone'],
             elements: ['Fireball', 'Tablet', 'Capsule'],
             keyItems: ['', 'Astral Amulet'],
             consumableStackRule: { minCode: 0x201, maxCode: 0x201, quantity: 5 },
         };
-        const labelOf = (code: number) => pinsOf(roomWith({}, [chestScript(code)]), names)[0]?.label;
-        expect([1, 0x200, 0x201, 0x202, 0x401, 0x203].map(labelOf)).toEqual([
-            'Chest: Bone',
-            'Chest: Fireball',
-            'Chest: Tablet x5',
-            'Chest: Capsule',
-            'Chest: Astral Amulet',
-            'Treasure Chest',
+        const heldBy = (code: number) => pinsOf(roomWith({}, [chestScript(code)]), names)[0]?.context;
+        expect([1, 0x200, 0x201, 0x202, 0x401, 0x203].map(heldBy)).toEqual([
+            'Holds Bone.',
+            'Holds Fireball.',
+            'Holds Tablet x5.',
+            'Holds Capsule.',
+            'Holds Astral Amulet.',
+            undefined,
         ]);
     });
 
@@ -174,7 +177,7 @@ describe('Chrono Cross chests', () => {
             ]),
             NAMES,
         );
-        expect(pins.map(p => p.label)).toEqual(['Ivory Helmet', 'Bone', 'Ivory Helmet', 'Ivory Helmet', 'Ivory Helmet']);
+        expect(pins.map(p => p.context)).toEqual(['Ivory Helmet', 'Bone', 'Ivory Helmet', 'Ivory Helmet', 'Ivory Helmet'].map(item => `Holds ${item}.`));
         const ticked = (byte: number) => {
             const psx = seedActiveFieldConsole();
             psx.write(ADDR.SCENARIO + 404, 1, byte);

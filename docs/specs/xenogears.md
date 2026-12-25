@@ -35,8 +35,8 @@ Trigger's and Legend of Mana's: Ref read like the manuals that used to come with
   a counter whose prize is picked as you talk).
 - **XG-09** A chest's pin ticks as the game opens the chest, and stays ticked: by the one bit in the save that chest's own
   script sets, read off the player's disc. (2026-12-24, the lead's brief)
-- **XG-10** A pin says "Chest" only where the disc has a treasure chest. Whoever or whatever else gives something is named by
-  what it gives. A chest the game keeps no single bit for never ticks, and neither does a gift XG-12's rule finds none
+- **XG-10** A pin says "Chest" only where the disc has a treasure chest. Whoever or whatever else gives something is a
+  "Gift". A chest the game keeps no single bit for never ticks, and neither does a gift XG-12's rule finds none
   for. (2026-12-24)
 - **XG-11** Each of Characters' people has the game's own picture of them: the seven who join the party the Status
   portrait their Hangar card shows (one person, one picture), the six others the portrait their dialogue box draws,
@@ -50,3 +50,6 @@ Trigger's and Legend of Mana's: Ref read like the manuals that used to come with
 - **XG-14** Beside the leader's Level, Items says how much Exp is left to the next one: the menu's own Next LV, falling as
   fights are won, and 0 at level 99, as the game shows it. (2026-12-24, the maintainer: "cannot see when I will level up
   next")
+- **XG-15** The pin of a chest or a gift says what it is, never what it holds, which waits
+  until it's found: the card then offers its Reveal, and shows it at "Everything" (SPOILERS-19 and 24 in the core). Once found, the
+  pin says what was in it. (2026-12-25, the lead's brief: the default level is "What's left, not what it is")

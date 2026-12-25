@@ -16,13 +16,13 @@ import { ctPack } from './pack.js';
 import type { CtChestPinSpec } from './terrain.js';
 
 /* a made-up disc: Tech n is "T<n>"; two rooms of one house and one of the canyon hold chests */
-const chest = (mapId: number, chestIndex: number, label: string): CtChestPinSpec => ({
-    chestIndex, mapId, tileX: 1, tileY: 1, label,
+const chest = (mapId: number, chestIndex: number, contents: string): CtChestPinSpec => ({
+    chestIndex, mapId, tileX: 1, tileY: 1, contents,
 });
 const chestsByMap = new Map<number, CtChestPinSpec[]>([
-    [0x001, [chest(1, 0, 'Chest: Tonic')]],
-    [0x002, [chest(2, 9, 'Chest: 300 G')]],
-    [0x070, [chest(0x70, 248, 'Chest: PowerGlove')]],
+    [0x001, [chest(1, 0, 'Tonic')]],
+    [0x002, [chest(2, 9, '300 G')]],
+    [0x070, [chest(0x70, 248, 'PowerGlove')]],
 ]);
 const names = ['', ...Array.from({ length: CT_TECH_COUNT }, (_, i) => `T${i + 1}`)];
 const lists = ctChecklistsFile({ techNames: names, chestsByMap });
@@ -132,16 +132,19 @@ describe("Chrono Trigger's checklists (design rule 12)", () => {
         ]);
     });
 
-    it('CT-07: lists a chest by its place and contents, named once one there is open', () => {
+    it('CT-07: lists a chest by its place, and names what it holds once it is open, not once another there is', () => {
         const tonic = rowNamed(chests, 'Tonic');
         expect(tonic).toMatchObject({ locationId: 'cronos-house' });
         const other = stateWith({ [CT_CHESTS_SET]: { 1: 0x02 } }); // chest 9, upstairs
         expect(collected(rowNamed(chests, '300 G'), other)).toBe('met');
         expect(collected(tonic, other)).toBe('unmet');
-        expect(named(tonic, other)).toBe('met');
+        expect(named(tonic, other)).toBe('unmet');
+        expect(named(rowNamed(chests, '300 G'), other)).toBe('met');
         const canyon = rowNamed(chests, 'PowerGlove');
         expect(named(canyon, other)).toBe('unmet');
         expect(collected(canyon, stateWith({ [CT_CHESTS_SET]: { 31: 0x01 } }))).toBe('met');
         expect(ctPack.catalogue.collectibles.find(c => c.counter === 'chestsOpened')?.rows).toBe('left');
+        const unnamed = new Map([[1, [{ chestIndex: 5, mapId: 1, tileX: 1, tileY: 1, contents: null }]]]);
+        expect(ctChecklistsFile({ techNames: names, chestsByMap: unnamed })[CT_CHESTS_KEY]?.map(r => r.name)).toEqual(['Treasure chest']);
     });
 });

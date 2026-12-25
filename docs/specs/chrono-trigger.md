@@ -28,8 +28,9 @@ Legend of Mana's: Ref read like the manuals that used to come with games.
   each hero's eight, then the Dual and the Triple Techs, with what each needs. A Tech is named once
   everyone it takes has joined (and, for one that needs an Elemental Rock, once the rock is held).
   (2026-12-23, the lead's brief; design rule 12)
-- **CT-07** A tap on Treasure Chests Opened opens the chests still shut, by place, each named once
-  a chest in the same place has been opened. (2026-12-23, the lead's brief; design rule 12)
+- **CT-07** A tap on Treasure Chests Opened opens the chests still shut, by place, each named by
+  what it holds, so below "Everything" they are only counted. (2026-12-23, the lead's brief; design rule 12. Until
+  2026-12-25 opening one named the others in its place.)
 - **CT-08** On an Overworld the arrow points the way the leader is walking (or the Epoch flying),
   not the way they came out of the last place, and a parked Epoch has its own dot.
 - **CT-09** On a floorplan a foe's dot says Foe, a waiting friend's gives their name, and nothing
@@ -58,5 +59,10 @@ Legend of Mana's: Ref read like the manuals that used to come with games.
   sparkling tabs), each in a kind of its own, found on the player's disc by what the room's own script does with it and
   ticked by the flag that script keeps. A sealed chest that stands in both 600 A.D. and 1000 A.D. is two pins, and each card says
   in one line how the pair works, in Ref's own words; where one room serves both ages, the Map shows the one of the age the
-  player is in. Each is named by what it holds, and kept back by the spoiler level, as a treasure chest is. One the game hasn't put there
+  player is in. One the game hasn't put there
   yet has no pin, and what has a pin has no dot beside it. (2026-12-25, the lead's brief)
+- **CT-19** The pin of a treasure chest, a sealed chest or a thing on the ground says what it is, never what it holds, which waits
+  until it's found: the card then offers its Reveal, and shows it at "Everything" (SPOILERS-19 and 24 in the core). Once found, the
+  pin says what was in it. A sealed chest's card keeps its line on how the pair works at every level, so what
+  it holds is a link under that line, there only at "Everything". (2026-12-25, the lead's brief: the default level is "What's
+  left, not what it is")

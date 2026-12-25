@@ -1,6 +1,7 @@
 /*! Derived from yaz0r/Noah (MIT, 2024 Noah authors) */
 
 import {
+    append,
     extent,
     type FloorplanDrawingOutput,
     type FloorplanLayer,
@@ -9,6 +10,7 @@ import {
 } from '@gameslate/sdk';
 import { distinctTriangles, edgePaths, onGround, outlineOf, shadeRoom, yUp, type GroundTriangle } from '../height-shading.js';
 import { PADDING, VIEW_WIDTH, type Vec3 } from '../topdown.js';
+import { isTakenPin, treasurePins } from '../treasure-pins.js';
 import { XG_CHESTS_SET, XG_CHEST_FLAGS_START } from './addresses.js';
 import { PIN_CATEGORIES } from './pin-categories.js';
 import {
@@ -131,7 +133,7 @@ function padCalibrationLandmarks(
     pins: readonly MapLandmark[],
     prefix: string,
 ): MapLandmark[] {
-    const missing = Math.max(0, MIN_LANDMARKS - pins.length);
+    const missing = Math.max(0, MIN_LANDMARKS - pins.filter(p => !isTakenPin(p)).length);
     if (missing === 0) return [...pins];
     const toWorld = (u: number, w: number): Vec3 => [
         Math.round((u - fit.dx) / fit.scale),
@@ -262,13 +264,9 @@ export function xgRoomToDrawing(room: XgFieldWalkmesh): {
     };
 }
 
-/** A chest is called one; a person or a spot that gives something is only named by what it gives. */
-function formatChestLabel(chest: XgFieldChest, itemTables?: XgItemNameTables): string {
-    const gold = chest.goldAmount !== null && chest.goldAmount > 0 ? `${chest.goldAmount} G` : null;
-    const item = chest.itemCode === null ? null : resolveXgGlobalItemName(chest.itemCode, itemTables);
-    const name = gold ?? item;
-    if (chest.isChest) return name === null ? 'Treasure Chest' : `Chest: ${name}`;
-    return name ?? 'Item';
+function contentsOf(chest: XgFieldChest, itemTables?: XgItemNameTables): string | null {
+    if (chest.goldAmount !== null && chest.goldAmount > 0) return `${chest.goldAmount} G`;
+    return chest.itemCode === null ? null : resolveXgGlobalItemName(chest.itemCode, itemTables);
 }
 
 function buildRoomLandmarks(
@@ -301,10 +299,11 @@ function buildRoomLandmarks(
     });
 
     room.chests.forEach((chest, idx) => {
-        const baseLabel = formatChestLabel(chest, itemTables);
-        pins.push({
+        const treasure = treasurePins({
             id: `f${room.fieldId}_chest_${idx}`,
-            label: baseLabel,
+            /* a person or a spot that gives something is called no chest (XG-10) */
+            label: chest.isChest ? 'Treasure chest' : 'Gift',
+            contents: contentsOf(chest, itemTables),
             world: onGround(ground, yUp(chest.position)),
             kind: 'poi',
             category: PIN_CATEGORIES.chests,
@@ -320,6 +319,7 @@ function buildRoomLandmarks(
                   }
                 : {}),
         });
+        append(pins, treasure);
     });
 
     room.savePoints.forEach((save, idx) => {

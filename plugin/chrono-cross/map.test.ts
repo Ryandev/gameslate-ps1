@@ -5,6 +5,7 @@ import { checkMissionLabels, decodeHeights, isValidAssetOutput, type FloorplanDr
 import { consolePsx } from '../fake-psx.js';
 import { BRIDGE_OUTLINE } from '../height-shading.js';
 import { type Vec3 } from '../topdown.js';
+import { isTakenPin } from '../treasure-pins.js';
 import { CC_US_CD1_BUILD, CC_US_CD2_BUILD, ccExtractor } from './assets.js';
 import {
     buildCcLocationMap,
@@ -291,7 +292,7 @@ describe('Chrono Cross top-down walkmesh map & heading math', () => {
                     }
                     if (out.kind === 'location' && out.id === 'cape-howl') {
                         capeHowlChestLabels = (out.location.map?.layers ?? []).flatMap(l =>
-                            l.landmarks.filter(p => p.collectedBy !== undefined).map(p => p.label),
+                            l.landmarks.filter(isTakenPin).map(p => p.label),
                         );
                     }
                     if (out.kind === 'location' && out.id === 'world-map-home') {
@@ -306,7 +307,7 @@ describe('Chrono Cross top-down walkmesh map & heading math', () => {
             expect(iconCount).toBe(CC_CHARACTERS.length + 1 + CC_KEY_ITEMS.length + Object.keys(CC_BOSS_PICTURES).length);
             expect(capeHowlChestLabels.length).toBeGreaterThanOrEqual(2);
             expect(
-                capeHowlChestLabels.every(label => label.startsWith('Chest: ') && label.length > 8),
+                capeHowlChestLabels.every(label => /^(Treasure chest|Gift): ./.test(label)),
             ).toBe(true);
             expect(worldMapLabels).toEqual(
                 expect.arrayContaining(['Arni Village', 'Termina', 'Cape Howl', 'Fort Dragonia']),

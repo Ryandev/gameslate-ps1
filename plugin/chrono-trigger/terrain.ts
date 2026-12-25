@@ -32,7 +32,8 @@ export interface CtChestPinSpec {
     readonly mapId: number;
     readonly tileX: number;
     readonly tileY: number;
-    readonly label: string;
+    /** what is in it, which its pin's name never says (CT-19); null when the disc names nothing */
+    readonly contents: string | null;
 }
 
 export interface CtExitPinSpec {
@@ -151,10 +152,10 @@ export function parseCtDiscMetadata(disc: PsxDisc): CtDiscMetadata {
             const tileY = kNew3[off + 1] ?? 0;
             const b2 = kNew3[off + 2] ?? 0;
             const b3 = kNew3[off + 3] ?? 0;
-            let contents = 'Empty Chest';
+            let contents: string | null = null;
             if ((b3 & 0x80) === 0) {
-                const nm = itemNames[b2] ?? '';
-                contents = nm.length > 0 && nm !== 'no item' ? nm : `Item 0x${b2.toString(16)}`;
+                const name = itemNames[b2];
+                contents = name && name !== 'no item' ? name : null;
             } else if ((b3 & 0xc0) === 0x80) {
                 const gold = ((((b3 << 8) | b2) & 0x3fff) * 2).toLocaleString('en-US');
                 contents = `${gold} G`;
@@ -164,7 +165,7 @@ export function parseCtDiscMetadata(disc: PsxDisc): CtDiscMetadata {
                 mapId,
                 tileX,
                 tileY,
-                label: `Chest: ${contents}`,
+                contents,
             });
         }
         chestsByMap.set(mapId, list);

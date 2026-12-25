@@ -37,7 +37,7 @@ describe('Chrono Trigger Field floorplan, Era Overworld & ROM icon extraction', 
                     mapId: 0x070,
                     tileX: 6,
                     tileY: 5,
-                    label: 'Chest: Tonic',
+                    contents: 'Tonic',
                 },
             ],
             pickups: [],
@@ -63,7 +63,7 @@ describe('Chrono Trigger Field floorplan, Era Overworld & ROM icon extraction', 
         expect(drawings).toHaveLength(1);
         const layer = location.map?.layers[0];
         expect(layer?.rooms).toEqual([0x070]);
-        expect(layer?.landmarks).toHaveLength(5);
+        expect(layer?.landmarks).toHaveLength(6);
         const chestPin = layer?.landmarks.find(l => l.id === 'chest_27');
         expect(chestPin?.collectedBy).toEqual({
             bit: { set: 'chests', index: 3, mask: 1 << 3 },
