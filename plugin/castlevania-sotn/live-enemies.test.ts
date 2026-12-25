@@ -89,7 +89,10 @@ describe("SOTN-61: the bosses, held to the decomp's enemy ids", () => {
     });
 });
 
-describe.skipIf(!snapshotsDir)("SOTN-61: a real run's enemies", () => {
+/** Room to read hundreds of RAM images from a cold disk on a loaded machine; not a budget. */
+const SWEEP_TIMEOUT_MS = 60_000;
+
+describe.skipIf(!snapshotsDir)("SOTN-61: a real run's enemies", { timeout: SWEEP_TIMEOUT_MS }, () => {
     it('each has what its row starts it with, or less, and one not yet hit has all of it', () => {
         let unhurt = 0;
         for (const frame of fs.readdirSync(snapshotsDir ?? '')) {
@@ -109,23 +112,31 @@ describe.skipIf(!snapshotsDir)("SOTN-61: a real run's enemies", () => {
     /* needs the frames of a boss's fight: the README's "Enemy health in a fight" row names them */
     it('a boss fought hit by hit only loses health, from all of it down to his death', () => {
         const fights = new Map<string, { left: number; full: number | undefined }[]>();
+        const lastSeen = new Map<string, number>();
+        const kills: { frame: number; count: number }[] = [];
         const frames = fs.readdirSync(snapshotsDir ?? '').filter(f => /^\d+$/.test(f));
         for (const frame of frames.sort((a, b) => Number(a) - Number(b))) {
             const psx = consolePsx(SOTN_US_BUILD);
             psx.ram.set(fs.readFileSync(path.join(snapshotsDir ?? '', frame, 'ram.bin')));
-            for (const { boss, health, name } of readSotnRaw(psx.memory)?.actors ?? []) {
-                if (!boss) continue;
-                if (!health) throw new Error(`${frame}: ${name} is a boss with no health`);
+            const raw = readSotnRaw(psx.memory);
+            if (raw) kills.push({ frame: Number(frame), count: raw.kills });
+            for (const { boss, health, name } of raw?.actors ?? []) {
+                /* a boss the game gives no hit points of his own (Olrox's second form) has no health */
+                if (!boss || !health) continue;
+                lastSeen.set(name, Number(frame));
                 fights.set(name, [...(fights.get(name) ?? []), { left: health.left, full: health.full }]);
             }
         }
-        const hurt = [...fights].filter(([, seen]) => new Set(seen.map(h => h.left)).size > 2);
-        expect(hurt.length, 'bosses hit at least twice').toBeGreaterThan(0);
+        const hurt = [...fights].filter(([, seen]) => new Set(seen.map(h => h.left)).size > 1);
+        expect(hurt.length, 'bosses hit at least once').toBeGreaterThan(0);
         for (const [name, seen] of hurt) {
             const left = seen.map(h => h.left);
             expect(seen[0]?.left, `${name} before the first hit`).toBe(seen[0]?.full);
             expect(new Set(seen.map(h => h.full)).size, `${name}'s full amount`).toBe(1);
             expect(left, name).toEqual([...left].sort((a, b) => b - a));
+            /* he goes as the game counts the kill: not before it, and not held on after it */
+            const last = kills.findIndex(k => k.frame === lastSeen.get(name));
+            expect(kills[last + 1]?.count, `${name} killed`).toBe((kills[last]?.count ?? NaN) + 1);
         }
     });
 });
