@@ -303,7 +303,8 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   the tiles, and on the colour the game clears the room's screen to, the tiles in the colours an object gives them. They are drawn by the disc's own
   code, run on the player's PC in memory of the build's own, so nothing of it is committed
   (`objects.test.ts`, `render.test.ts`, `psx-cpu.test.ts`, `psx-gte.test.ts`, `psx-gpu.test.ts`; against
-  the game's screen in a TAS run's snapshots with `SOTN_ROM` and `SOTN_SNAPSHOTS` set). _(the lead,
+  the game's screen in a TAS run's snapshots with `SOTN_ROM` and `SOTN_SNAPSHOTS` set, those with the
+  game not between rooms and nothing in the room broken or beaten since it was entered). _(the lead,
   2026-12-24: "make the drawn rooms look like the game's")_
 - **SOTN-52** A room's picture shows no enemy, boss, person, relic or pickup (pins say those), nor a
   hidden stair, lift or switch, nor what the game fixes to the screen rather than the room
@@ -406,3 +407,7 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
 - **SOTN-79** What a room's layout sets up at each of its ways in is drawn on every screen of the room,
   as in play: the Long Library's far shelves, the caverns' lakes and falls (`objects.test.ts`).
   _(gameslate-ps1#1)_
+- **SOTN-90** The Castle Entrance's two tall outside rooms each have one sky from top to bottom, in either castle:
+  its clouds, which the game holds still on the screen, are turned upside down every other copy from the
+  ground on, so none is cut off flat, and its far trees stand at the ground alone, not in the air a
+  screen away (`render.test.ts`; `objects.test.ts` with `SOTN_ROM` set). _(gameslate-ps1#1)_

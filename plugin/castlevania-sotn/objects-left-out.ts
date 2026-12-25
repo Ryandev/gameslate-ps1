@@ -66,3 +66,12 @@ const kinds = [SKY, LIVING, SECRET, PICKUP];
 export const SOTN_LEFT_OUT: Readonly<Record<string, readonly number[]>> = Object.fromEntries(
     [...new Set(kinds.flatMap(k => Object.keys(k)))].map(dir => [dir, kinds.flatMap(k => k[dir] ?? [])]),
 );
+
+/**
+ * Kinds drawn in perspective, a far treeline, which every screen near them would show again in the
+ * air: each is drawn only on the screen its own place in the room lies on.
+ */
+export const SOTN_FAR_AWAY: Readonly<Record<string, readonly number[]>> = {
+    NP3: [0x1c],
+    RNO3: [0x19],
+};
