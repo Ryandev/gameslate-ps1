@@ -40,6 +40,7 @@ describe('Chrono Trigger Field floorplan, Era Overworld & ROM icon extraction', 
                     label: 'Chest: Tonic',
                 },
             ],
+            pickups: [],
             exits: [
                 {
                     exitIndex: 0,
@@ -91,6 +92,7 @@ describe('Chrono Trigger Field floorplan, Era Overworld & ROM icon extraction', 
             maxY,
             tiles: new Array<'floor'>((maxX - minX + 1) * (maxY - minY + 1)).fill('floor'),
             chests: [],
+            pickups: [],
             exits: [],
         });
         const pinFor = (r: CtFieldRoomGrid) =>

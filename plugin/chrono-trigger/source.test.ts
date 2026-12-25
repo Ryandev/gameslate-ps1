@@ -13,12 +13,16 @@ import {
     CT_RAM,
     CT_RESIDENT_SIG_WORD0,
     CT_RESIDENT_SIG_WORD1,
+    CT_SCRIPT,
     CT_US_BUILD,
 } from './addresses.js';
 import { CT_ENDGAME_QUESTS } from './items.js';
 import { ctPack } from './pack.js';
 import { CT_ALL_GROUPS, CT_EVIDENCE_GROUPS, CT_TRACKED } from './evidence.js';
 import { findCtPlaceForMapId, getCtPlaceForMapId } from './places.js';
+import { CT_SCRIPT_FLAGS_SET } from './pickups.js';
+import { does, flag, roomScript, type ScriptObject } from './script.fixture.js';
+import { ctFlagBit } from './scripts.js';
 import { classifyCtPhase, ctSource, ctState, readCtRaw } from './source.js';
 
 /* The decoder with every evidence group on: what the evidence runs will turn on */
@@ -372,6 +376,44 @@ describe('chrono-trigger PS1 live RAM source and pack views', () => {
         expect(labels.has('ent_12')).toBe(false);
     });
 
+    it('CT-18: draws no dot for a sealed chest or a thing on the ground that has a pin, and keeps the rest', () => {
+        const own = flag(0x33, 2);
+        const psx = seedCtFieldConsole();
+        const taken = [...does.gives(3), ...does.sets(own), 0x00];
+        const stands = (looks: readonly number[]) => [...looks, ...does.onTile(6, 6), ...does.ifSet(own, does.hides), ...does.ends];
+        const objects = Array.from({ length: 13 }, (): ScriptObject => ({ setUp: does.ends }));
+        objects[9] = { setUp: stands(does.loadsSealed), examine: taken };
+        objects[10] = { setUp: stands(does.loadsSparkle), examine: taken };
+        objects[11] = { setUp: stands(does.loadsSparkle) }; // holds nothing: no pin
+        objects[12] = { setUp: stands(does.loadsPerson), examine: taken };
+        roomScript(objects).forEach((byte, i) => psx.write(CT_SCRIPT.ram + i, 1, byte));
+        const looks = { 9: CT_SCRIPT.sealedChestThing, 10: CT_SCRIPT.sparkleThing, 11: CT_SCRIPT.sparkleThing, 12: 0x11 };
+        for (const [slot, who] of Object.entries(looks)) {
+            const off = Number(slot) * 2;
+            psx.write(0x8002ef00 + off, 1, 0x80);
+            psx.write(CT_RAM.fieldEntityActiveBase + off, 1, 1);
+            psx.write(CT_RAM.fieldEntityKindBase + off, 1, CT_FIELD_KIND.PERSON);
+            psx.write(CT_RAM.fieldEntityKindBase + off + 1, 1, who);
+            psx.write(CT_RAM.fieldEntityX88Base + off, 2, 100 << 4);
+            psx.write(CT_RAM.fieldEntityY88Base + off, 2, 100 << 4);
+        }
+        const state = decodeAll(psx.memory);
+        const dots = state.npcs?.map(n => n.id);
+        expect(dots).toEqual(expect.arrayContaining(['ent_8', 'ent_11', 'ent_12']));
+        expect(dots).not.toContain('ent_9');
+        expect(dots).not.toContain('ent_10');
+        /* the script it can't read stops the sample, never a guess at which have pins */
+        const blocked: typeof psx.memory = {
+            ...psx.memory,
+            read: (at, size) => (at === BigInt(CT_SCRIPT.ram) ? null : psx.memory.read(at, size)),
+        };
+        expect(readCtRaw(blocked)).toBeNull();
+
+        psx.write(CT_RAM.storyline + (own >>> 3), 1, 1 << (own & 7));
+        const ticked = { bit: { set: CT_SCRIPT_FLAGS_SET, ...ctFlagBit(own) } };
+        expect([evaluate(ticked, state), evaluate(ticked, decodeAll(psx.memory))]).toEqual(['unmet', 'met']);
+    });
+
     it('CT-10: the leader’s own NEXT stands beside their Level, 0 at the last level', () => {
         const psx = seedCtFieldConsole();
         const stats = (slot: number) => CT_RAM.charStatsBase + slot * CT_RAM.charStatsStride;
@@ -625,6 +667,7 @@ describe('chrono-trigger PS1 live RAM source and pack views', () => {
             battle: [],
             warp: [],
             gameOver: [],
+            scriptFlags: [],
         };
         expect(Object.keys(alone).sort()).toEqual([...CT_EVIDENCE_GROUPS].sort());
         for (const group of CT_EVIDENCE_GROUPS) {

@@ -1,5 +1,8 @@
-/** Multi-chunk SNES-LZ decompressor matching `KOK.BIN @ 0x80103574`. */
-export function decompressCtSnesLz(buf: Uint8Array, startOffset = 0): Uint8Array {
+/**
+ * Multi-chunk SNES-LZ decompressor matching `KOK.BIN @ 0x80103574`. Past `maxBytes` it stops, so
+ * what it returns is longer than that when the whole is.
+ */
+export function decompressCtSnesLz(buf: Uint8Array, startOffset = 0, maxBytes = Infinity): Uint8Array {
     const view = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
     let end = startOffset + 2 + view.getUint16(startOffset, true);
     const firstHdr = buf[end] ?? 0;
@@ -11,6 +14,7 @@ export function decompressCtSnesLz(buf: Uint8Array, startOffset = 0): Uint8Array
 
     for (;;) {
         while (pos < end) {
+            if (out.length > maxBytes) return Uint8Array.from(out);
             const flags = buf[pos] ?? 0;
             pos++;
             const nb = nextBits;

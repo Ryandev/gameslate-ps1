@@ -28,6 +28,7 @@ import {
 } from './items.js';
 import { CT_MANUAL } from './manual.js';
 import { PIN_CATEGORIES } from './pin-categories.js';
+import { CT_SCRIPT_FLAGS_SET, CT_SEALED_ALONE_RULE, CT_SEALED_PAIR_RULE } from './pickups.js';
 import { CT_ERA_WORLDS, ctLocationName } from './places.js';
 
 function usesOf(summary: string): string[] {
@@ -334,7 +335,7 @@ const catalogue: Catalogue = {
     ],
     /* the leader's, whose HP and Level stand beside it (CT-11) */
     levelProgress: { toNext: 'expToNext', step: 'expStep', level: 'level' },
-    flagSets: [CT_CHESTS_SET, CT_TECHS_SET],
+    flagSets: [CT_CHESTS_SET, CT_TECHS_SET, CT_SCRIPT_FLAGS_SET],
     counterRow: [
         { kind: 'count', counter: 'level', label: 'Lv' },
         { kind: 'count', counter: 'gold', label: 'G' },
@@ -453,14 +454,13 @@ const catalogue: Catalogue = {
                 {
                     id: 'rule_pendant_upgrade',
                     title: 'Touch in 600 A.D. (Say NO!), Loot in 1000 A.D., Then Return to 600 A.D.',
-                    summary:
-                        'Once Marle’s Pendant is charged in Zeal (12,000 B.C.), examine every sealed chest in 600 A.D. first and decline when the game asks whether to break the seal. Travel to 1000 A.D. to claim the upgraded treasure, then return to 600 A.D. to open the original chest too—netting TWO treasures per pair!',
+                    summary: `Once Marle’s Pendant is charged in Zeal (12,000 B.C.), sealed chests open, and many stand in both 600 A.D. and 1000 A.D. ${CT_SEALED_PAIR_RULE} That is two treasures from each pair.`,
                 },
                 {
                     id: 'sealed_locations_list',
                     title: 'Upgradable Chest Pairs (Truce Inn, Guardia Castle, Porre, Northern Ruins)',
                     summary:
-                        'Truce Inn (Blue Vest → Blue Mail), Guardia Castle (Red Vest → Red Mail), Porre Elder’s House (Black Vest & White Vest → Black Mail & White Mail), and Northern Ruins (Nova Armor → Moon Armor, Kali Blade → Shiva Edge, Siren → Valkerye). Magic Cave, Heckran Cave, and Guardia Forest chests only exist in one era and can be opened immediately.',
+                        `Truce Inn (Blue Vest → Blue Mail), Guardia Castle (Red Vest → Red Mail), Porre Elder’s House (Black Vest & White Vest → Black Mail & White Mail), and Northern Ruins (Nova Armor → Moon Armor, Kali Blade → Shiva Edge, Siren → Valkerye). A chest in Magic Cave, Heckran Cave or Guardia Forest is on its own. ${CT_SEALED_ALONE_RULE}`,
                 },
             ],
         },
@@ -560,6 +560,14 @@ const catalogue: Catalogue = {
     pinRules: [],
     pinCategories: [
         { id: PIN_CATEGORIES.chests, label: 'Treasure Chests', shownByDefault: true, icon: 'bonus' },
+        { id: PIN_CATEGORIES.sealed_chests, label: 'Sealed Chests', shownByDefault: true, icon: 'key' },
+        {
+            id: PIN_CATEGORIES.pickups,
+            label: 'On the Ground',
+            shownByDefault: true,
+            icon: 'powerup',
+            doneWord: 'Collected',
+        },
         { id: PIN_CATEGORIES.exits, label: 'Doors & Exits', shownByDefault: true, icon: 'door' },
         { id: PIN_CATEGORIES.time_gates, label: 'Time Gates', shownByDefault: true, icon: 'secret' },
         { id: PIN_CATEGORIES.towns, label: 'Towns & Domes', shownByDefault: true, icon: 'npc' },

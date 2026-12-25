@@ -13,6 +13,7 @@ import {
     CT_RAM,
     CT_RESIDENT_SIG_WORD0,
     CT_RESIDENT_SIG_WORD1,
+    CT_SCRIPT,
     CT_US_BUILD,
     decodeCtWramName,
 } from './addresses.js';
@@ -33,7 +34,9 @@ import {
 } from './map.js';
 import { CT_CHESTS_SET, CT_DUAL_PAIRS, CT_TECHS_SET, CT_TRIPLE_TRIOS } from './checklists.js';
 import { CT_TRACKED, type CtEvidenceGroup } from './evidence.js';
+import { CT_SCRIPT_FLAGS_SET } from './pickups.js';
 import { getCtPlaceForMapId } from './places.js';
+import { findCtPickups } from './scripts.js';
 
 export { CT_GAME_ID } from './addresses.js';
 
@@ -110,6 +113,8 @@ export interface CtRaw {
     readonly playtimeMs: number;
     readonly chestBytes: readonly number[];
     readonly chestsOpenedCount: number;
+    /** every flag the rooms' scripts keep, `CT_SCRIPT_FLAGS_SET`'s bytes */
+    readonly scriptFlagBytes: readonly number[];
     readonly questFlags: Readonly<Record<string, boolean>>;
     readonly partySlots: readonly [number, number, number];
     readonly recruitedMask: number;
@@ -121,6 +126,8 @@ export interface CtRaw {
     readonly totalTechsLearned: number;
     readonly ownedRawItemCounts: ReadonlyMap<number, number>;
     readonly fieldEntities: readonly CtRawFieldEntity[];
+    /** the slots of those the Map has a pin for: a sealed chest, a thing on the ground */
+    readonly pinnedSlots: readonly number[];
     /** Everyone in the battle that's on; empty outside one. */
     readonly fighters: readonly CtRawFighter[];
 }
@@ -263,6 +270,7 @@ function ctFlagSets(
 ): Pick<GameState, 'flagSets'> {
     const flagSets: Record<string, number[]> = {};
     if (tracked.has('chests')) flagSets[CT_CHESTS_SET] = [...raw.chestBytes];
+    if (tracked.has('scriptFlags')) flagSets[CT_SCRIPT_FLAGS_SET] = [...raw.scriptFlagBytes];
     if (tracked.has('techs')) flagSets[CT_TECHS_SET] = [...raw.techBytes];
     return Object.keys(flagSets).length > 0 ? { flagSets } : {};
 }
@@ -441,6 +449,8 @@ function ctFieldActors(
 
     for (const ent of raw.fieldEntities) {
         if (ent.slotOffset === leadOff) continue;
+        /* its pin is there already (CT-18) */
+        if (tracked.has('scriptFlags') && raw.pinnedSlots.includes(ent.slotOffset >>> 1)) continue;
         const [ex, ey, ez] = ctFieldPixelToWorld(ent.pixelX, ent.pixelY);
         const companion = companions.find(
             c => (c.off & CT_FIELD_SLOT_OFFSET_MASK) === ent.slotOffset,
@@ -532,6 +542,19 @@ function ctOverworldFacing(objects: Bytes, aboardEpoch: boolean): number | null 
 }
 
 const addr = (guest: number): bigint => BigInt(guest >>> 0);
+
+const isPinLook = (e: CtRawFieldEntity): boolean =>
+    e.kind === CT_FIELD_KIND.PERSON &&
+    (e.charIndex === CT_SCRIPT.sealedChestThing || e.charIndex === CT_SCRIPT.sparkleThing);
+
+/**
+ * Which of the room's things the Map pins, by the room's own script as the disc's rooms are read
+ * (`scripts.ts`). An object's number there is its slot here.
+ */
+function findPinnedSlots(script: Bytes, entities: readonly CtRawFieldEntity[]): number[] {
+    const bytes = Uint8Array.from({ length: script.length }, (_, i) => script.readUInt8(i));
+    return findCtPickups(bytes, entities.filter(isPinLook).map(e => e.slotOffset >>> 1)).map(p => p.object);
+}
 
 /* The levels' EXP, or null while the overlay is still loading: a whole copy only ever rises */
 function ctLevelExp(buf: Bytes): number[] | null {
@@ -776,7 +799,13 @@ export function readCtRaw(memory: GameMemory): CtRaw | null {
             }
         }
 
-        return {
+        /* read with the rest, followed after: that takes longer than a sample may */
+        const script = fieldEntities.some(isPinLook)
+            ? memory.read(addr(CT_SCRIPT.ram), CT_SCRIPT.maxBytes)
+            : undefined;
+        if (script === null) return null;
+
+        const raw = {
             residentValid,
             overlayId,
             masterMode,
@@ -809,6 +838,7 @@ export function readCtRaw(memory: GameMemory): CtRaw | null {
             playtimeMs,
             chestBytes,
             chestsOpenedCount,
+            scriptFlagBytes: Array.from({ length: seg7fBuf.length }, (_, i) => seg7fBuf.readUInt8(i)),
             questFlags,
             partySlots,
             recruitedMask,
@@ -820,9 +850,12 @@ export function readCtRaw(memory: GameMemory): CtRaw | null {
             fieldEntities,
             fighters,
         };
+        return { raw, script };
     });
 
-    return sampled?.value ?? null;
+    if (!sampled?.value) return null;
+    const { raw, script } = sampled.value;
+    return { ...raw, pinnedSlots: script ? findPinnedSlots(script, raw.fieldEntities) : [] };
 }
 
 export const ctSource: GamePlugin = {

@@ -54,3 +54,9 @@ Legend of Mana's: Ref read like the manuals that used to come with games.
   alike in one place are told apart by a side, a floor or a number. A room is in the place it belongs to, in its own era.
   Rooms only the story shows are kept apart, and their names tell nothing. A pin on a world's map names the place (Guardia Castle),
   not the room its door opens on. (2026-12-25, the lead's brief)
+- **CT-18** The Map pins what the treasure chests leave out: the sealed chests, and the things lying on the ground (the
+  sparkling tabs), each in a kind of its own, found on the player's disc by what the room's own script does with it and
+  ticked by the flag that script keeps. A sealed chest that stands in both 600 A.D. and 1000 A.D. is two pins, and each card says
+  in one line how the pair works, in Ref's own words; where one room serves both ages, the Map shows the one of the age the
+  player is in. Each is named by what it holds, and kept back by the spoiler level, as a treasure chest is. One the game hasn't put there
+  yet has no pin, and what has a pin has no dot beside it. (2026-12-25, the lead's brief)

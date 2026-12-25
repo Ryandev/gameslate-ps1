@@ -38,6 +38,7 @@ new DataView(colours.buffer).setUint16(210 + 30, GREEN, true); // row 2, colour 
 const meta = {
     itemNames: [], techNames: [], chapterLabels: {}, mapHeaders, roomColours: colours,
     chestsByMap: new Map(), exitsByMap: new Map(), overworldEntrances: new Map(),
+    readScript: () => new Uint8Array(0),
 };
 
 describe('CT-14: a room drawn from its package', () => {

@@ -26,6 +26,8 @@ export const CT_EVIDENCE_GROUPS = [
     'quests',
     /* Chest bitfield */
     'chests',
+    /* The flags the rooms' scripts keep: sealed chests, things on the ground */
+    'scriptFlags',
     /* Tech masks */
     'techs',
     /* The Epoch's status, flight flag and parked position */
@@ -52,6 +54,7 @@ export const CT_TRACKED: ReadonlySet<CtEvidenceGroup> = new Set<CtEvidenceGroup>
     'party',
     'story',
     'chests',
+    'scriptFlags',
     'techs',
     'epoch',
     'overworld',

@@ -263,13 +263,15 @@ export const CT_DISC_OFFSETS = {
     kNew3TechNamesOff: 0x12e66, // 117 * 11 B (0 = blank, 1..116 = Player Techs)
     kNew3TechCount: 117,
     kNew3ChestPtrsOff: 0x1b000, // 513 * u16 (ptr - 0xF000 + 0x1B000 -> 249 * 4 B chests at 0x1B402)
-    kNew3MapHeadersOff: 0x1d000, // 496 * 14 B Field Map Headers (byte 3 = colours, bytes 10..13 = room tile bounds)
+    kNew3MapHeadersOff: 0x1d000, // 496 * 14 B Field Map Headers (byte 3 = colours, bytes 8..9 = script, bytes 10..13 = room tile bounds)
     kNew3RoomColoursOff: 0x1f4c0, // 210 B a set (7 rows * 15 colours, 15 bits each)
     roomColourBytes: 210,
 
     /* ROM.BIN (4,194,304 B) */
     romExitPtrsOff: 0x250000, // 513 * u16 (0x250000 + ptr -> 814 * 7 B Field Exits at 0x250402)
     romExitTableBytes: 0x1a44,
+    romScriptPtrsOff: 0x36a000, // 3 B each, less 0xC00000 -> a room's SNES-LZ script (map header bytes 8..9 = which)
+    romScriptPtrBase: 0xc00000,
 
     /* GAME1/KAZ_ROM.BIN (655,360 B) */
     kazOverworldHdrPtrsOff: 0x7fd00, // 8 * u16 (+ 0x70000 -> 23 B Era Overworld headers)
@@ -290,6 +292,20 @@ export const CT_DISC_OFFSETS = {
 
     /* IMAI/PICCHARA.BIN (16 * 0x40800 B uncompressed 8bpp TIMs; 0..6 = Crono..Magus) */
     piccharaStrideBytes: 0x40800,
+} as const;
+
+/** A field room's script (`scripts.ts`), the same in memory as unpacked off the disc. */
+export const CT_SCRIPT = {
+    ram: 0x80012000,
+    /* the longest real one is 5,882 B; the disc's stand-ins unpack to 479,761 */
+    maxBytes: 0x2000,
+    /* as much of the packed one as that can take */
+    maxPackedBytes: 0x3000,
+    maxObjects: 64,
+    objectBytes: 32, // 16 * u16 entry points
+    /* what `loadThing` (0x82) loads for each */
+    sealedChestThing: 0xb7,
+    sparkleThing: 0x70,
 } as const;
 
 export const CT_DEFAULT_PC_NAMES = [

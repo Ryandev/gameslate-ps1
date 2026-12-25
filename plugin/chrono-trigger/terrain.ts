@@ -2,6 +2,7 @@ import type { PsxDisc } from '../psx-iso.js';
 import {
     CT_DISC_FILES,
     CT_DISC_OFFSETS,
+    CT_SCRIPT,
     decodeCtFixedText,
     decodeCtMenuText,
 } from './addresses.js';
@@ -9,12 +10,15 @@ import { CT_MAIN_CHAPTERS } from './items.js';
 import { decompressCtSnesLz } from './lz.js';
 import { openCtRoomPackage, type CtRoomPackage } from './room-tiles.js';
 import { CT_ERA_WORLDS, ctRoomTitle, ctWorldPinName, getCtPlaceForMapId } from './places.js';
+import { ctPickupPins, type CtPickupPinSpec } from './pickups.js';
 import { CT_STORY_PLACE_ID } from './rooms.js';
+import { findCtPickups } from './scripts.js';
 
 /*
  * Clean-room binary decoders for Chrono Trigger US (`SLUS-01363`):
  * - `GAME1/K_NEW3.BIN`: 244 English Item Names, 117 Tech Names, 249 Treasure Chests, 496 Map Headers
  * - `ROM.BIN @ 0x250000`: 814 7-byte Field Exits (doorways, stairs, and Era Overworld entrances)
+ * - `ROM.BIN @ 0x36A000`: every room's script, read for the sealed chests and things on the ground in it
  * - `GAME2/MC_WRITE.BIN @ 0xD85C`: 26 official Chapter Titles (`labels` asset)
  * - `GAME1/KAZ_ROM.BIN @ 0x7FD00`: 8 Era Overworld `96x64` (`1536x1024` px) continent/ocean/mountain grids
  * - `DATA/SUBMAP.DAT`: 496 Field Map packages (`0xB000` B stride, `ptrs[9]` 3-byte RLE collision grid)
@@ -64,6 +68,8 @@ export interface CtDiscMetadata {
     readonly chestsByMap: ReadonlyMap<number, readonly CtChestPinSpec[]>;
     readonly exitsByMap: ReadonlyMap<number, readonly CtExitPinSpec[]>;
     readonly overworldEntrances: ReadonlyMap<number, readonly CtOverworldEntranceSpec[]>;
+    /** a room's script, unpacked when it's asked for */
+    readonly readScript: (mapId: number) => Uint8Array;
 }
 
 export interface CtFieldRoomGrid {
@@ -77,6 +83,7 @@ export interface CtFieldRoomGrid {
     readonly maxY: number;
     readonly tiles: readonly CtFieldTileKind[]; // `(maxX - minX + 1) * (maxY - minY + 1)` row-major
     readonly chests: readonly CtChestPinSpec[];
+    readonly pickups: readonly CtPickupPinSpec[];
     readonly exits: readonly CtExitPinSpec[];
 }
 
@@ -294,7 +301,22 @@ export function parseCtDiscMetadata(disc: PsxDisc): CtDiscMetadata {
         chestsByMap,
         exitsByMap,
         overworldEntrances,
+        readScript: mapId => readCtScript(disc, romEntry, mapHeaders, mapId),
     };
+}
+
+/* Which script is the room's own header's say (bytes 8 and 9) */
+function readCtScript(
+    disc: PsxDisc,
+    rom: { readonly lba: number; readonly size: number },
+    mapHeaders: Uint8Array,
+    mapId: number,
+): Uint8Array {
+    const index = (mapHeaders[mapId * 14 + 8] ?? 0) | ((mapHeaders[mapId * 14 + 9] ?? 0) << 8);
+    const [low = 0, mid = 0, high = 0] = disc.readRange(rom.lba, 3, CT_DISC_OFFSETS.romScriptPtrsOff + index * 3);
+    const at = (low | (mid << 8) | (high << 16)) - CT_DISC_OFFSETS.romScriptPtrBase;
+    const packed = disc.readRange(rom.lba, Math.min(CT_SCRIPT.maxPackedBytes, rom.size - at), at);
+    return decompressCtSnesLz(packed, 0, CT_SCRIPT.maxBytes);
 }
 
 /** A field room's package off the disc: its layout, tile pictures and blocks. */
@@ -344,6 +366,13 @@ export function parseCtFieldRoomGrid(
     const chests = (meta.chestsByMap.get(mapId) ?? []).filter(
         c => c.tileX >= minX && c.tileX <= maxX && c.tileY >= minY && c.tileY <= maxY,
     );
+    const pickups = ctPickupPins(mapId, findCtPickups(meta.readScript(mapId)), meta.itemNames).filter(
+        ({ pixelX, pixelY }) => {
+            /* some scripts still have a thing outside the part of the room the game uses, an unused room's copy too */
+            const [tileX, tileY] = [Math.floor(pixelX / 16), Math.floor(pixelY / 16)];
+            return tileX >= minX && tileX <= maxX && tileY >= minY && tileY <= maxY;
+        },
+    );
     /* a door the story alone uses (into an ending) is no way out for the player */
     const isStory = getCtPlaceForMapId(mapId).id === CT_STORY_PLACE_ID;
     const exits = (meta.exitsByMap.get(mapId) ?? []).filter(
@@ -361,6 +390,7 @@ export function parseCtFieldRoomGrid(
         maxY,
         tiles,
         chests,
+        pickups,
         exits,
     };
 }

@@ -340,6 +340,8 @@ const BASE_CT_RAW: CtRaw = {
     ownedRawItemCounts: new Map(),
     fighters: [],
     fieldEntities: [],
+    scriptFlagBytes: new Array<number>(0x200).fill(0),
+    pinnedSlots: [],
 };
 
 const BASE_XG_RAW: XgRaw = {

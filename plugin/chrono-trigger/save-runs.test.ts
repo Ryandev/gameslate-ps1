@@ -6,6 +6,7 @@ import { consolePsx } from '../fake-psx.js';
 import { CT_CHAR_OFF, CT_LEVEL_EXP_BY_OVERLAY, CT_RAM, CT_US_BUILD } from './addresses.js';
 import { CT_CHESTS_SET, CT_DUAL_PAIRS, CT_TRIPLE_TRIOS } from './checklists.js';
 import { CT_CHARACTERS, CT_ELEMENTAL_ROCKS, CT_KEY_ITEMS } from './items.js';
+import { CT_SCRIPT_FLAGS_SET } from './pickups.js';
 import { ctSource } from './source.js';
 
 /*
@@ -34,6 +35,8 @@ const COPY_RAM = CT_RAM.inventoryIdsBase;
 const COPY_GOLD = 0x5e0;
 const COPY_STORYLINE = 0x603;
 const COPY_CHESTS = 0x604;
+/* the game's script flags, from the storyline step on: chests and all */
+const SCRIPT_FLAG_BYTES = 0x200;
 
 function ctSave(card: Buffer, file: number): Buffer {
     const want = `BASLUS-01363-${String(file).padStart(5, '0')}`;
@@ -79,6 +82,9 @@ function expectMatchesSave(state: GameState, save: Buffer, at: string) {
         chestsOpened: opened(copy),
     });
     expect(state.flagSets?.[CT_CHESTS_SET], at).toEqual(chestsIn(copy));
+    expect(state.flagSets?.[CT_SCRIPT_FLAGS_SET], at).toEqual([
+        ...save.subarray(copy + COPY_STORYLINE, copy + COPY_STORYLINE + SCRIPT_FLAG_BYTES),
+    ]);
     const savedMs = (save.readUInt8(HEAD_HOURS) * 60 + save.readUInt8(HEAD_MINUTES)) * 60_000;
     expect(state.counters?.['playtimeMs'], at).toBeGreaterThanOrEqual(savedMs);
     expect(state.counters?.['playtimeMs'], at).toBeLessThan(savedMs + 120_000);
@@ -116,7 +122,7 @@ function offCourse(a: GameState['position'], b: GameState['position']): number |
 describe('Chrono Trigger shared saves', () => {
     const runsDir = process.env['CT_SAVE_RUNS'] ?? '';
     it.runIf(runsDir !== '')(
-        'CT-02, CT-06 to CT-08, CT-10, CT-11: every run reads as its card says, and faces the way it walks',
+        'CT-02, CT-06 to CT-08, CT-10, CT-11, CT-18: every run reads as its card says, and faces the way it walks',
         () => {
             const runs = fs.readdirSync(runsDir).filter(r => fs.existsSync(path.join(runsDir, r, 'card.mcr')));
             expect(runs.length).toBeGreaterThan(0);

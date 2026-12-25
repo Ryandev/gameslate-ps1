@@ -7,6 +7,7 @@ import type {
 import { PADDING, VIEW_WIDTH, type Vec3 } from '../topdown.js';
 import type { CtFieldLocationSpec } from './places.js';
 import { PIN_CATEGORIES } from './pin-categories.js';
+import { ctPickupAbsent, ctPickupTaken } from './pickups.js';
 import type { CtFieldRoomGrid, CtOverworldGrid } from './terrain.js';
 
 /*
@@ -274,6 +275,22 @@ export function buildCtFieldLocationMap(
                         mask: 1 << (chest.chestIndex & 7),
                     },
                 },
+            });
+        }
+
+        for (const pickup of room.pickups) {
+            const absent = ctPickupAbsent(pickup);
+            landmarks.push({
+                id: pickup.id,
+                label: pickup.label,
+                world: ctFieldPixelToWorld(pickup.pixelX, pickup.pixelY),
+                kind: 'poi',
+                ...(pickup.look === 'sealed'
+                    ? { category: PIN_CATEGORIES.sealed_chests }
+                    : { category: PIN_CATEGORIES.pickups }),
+                collectedBy: ctPickupTaken(pickup),
+                ...(absent ? { hiddenWhen: absent } : {}),
+                ...(pickup.context ? { context: pickup.context } : {}),
             });
         }
 
