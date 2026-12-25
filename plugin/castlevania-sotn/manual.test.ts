@@ -35,7 +35,7 @@ const textOf = (e: ReferenceEntry) => [
     ...(e.notes ?? []),
     ...(e.rows ?? []).flatMap(r => [r.label, r.detail]),
 ];
-const MANUAL_IDS = ['backstory', SOTN_STORY_SECTION_ID, 'people', 'how_to_play'];
+const MANUAL_IDS = ['backstory', SOTN_STORY_SECTION_ID, 'people', 'how_to_play', 'on_screen'];
 const MANUAL = MANUAL_IDS.map(section);
 const ALL_TEXT = MANUAL.flatMap(s => [s.title, s.intro ?? '', ...s.entries.flatMap(textOf)]);
 
@@ -293,5 +293,18 @@ describe('SOTN-45: how to play gives the PlayStation’s buttons, every use of e
         const note = (id: string) => SOTN_SPELLS.find(x => x.id === id)?.castNote;
         expect(note('spell_tetra_spirit')).toMatch(/first ↑ for about half a second/);
         expect(note('spell_sword_brothers')).toMatch(/Hold the ↑ for a full second, let go/);
+    });
+});
+
+describe('SOTN-84: a spell is told once it’s been cast', () => {
+    it('SOTN-84: Ref’s spell table keeps each spell’s name and motion back until the game lists it, then ticks it', () => {
+        const spells = section('spells_commands').entries;
+        expect(spells.length).toBe(SOTN_SPELLS.length);
+        for (const sp of SOTN_SPELLS) {
+            const e = entry('spells_commands', `ref_${sp.id}`);
+            expect(views(e, save())[0], sp.id).not.toBe('shown');
+            expect(views(e, save())[2], sp.id).toBe('shown');
+            expect(views(e, save({ [sp.flagId]: true }))[0], sp.id).toBe('shown');
+        }
     });
 });

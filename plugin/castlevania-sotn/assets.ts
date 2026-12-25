@@ -1,4 +1,5 @@
 import {
+    guardNotNull,
     isCoreInput,
     type AssetDescriptor,
     type AssetList,
@@ -7,7 +8,7 @@ import {
 } from '@gameslate/sdk';
 import type { AssetExtractor } from '@gameslate/sdk/plugin';
 import { openPsxDisc, type PsxDisc } from '../psx-iso.js';
-import { SOTN_LIB_PATH, SOTN_MONSTER_PATH, SOTN_US_BUILD } from './addresses.js';
+import { SOTN_LIB_PATH, SOTN_MONSTER_PATH, SOTN_SCREEN_PICTURE_ID, SOTN_US_BUILD } from './addresses.js';
 import {
     ENEMIES_ASSET_ID,
     equipName,
@@ -33,8 +34,9 @@ import { findSotnPickups, PICKUPS_ASSET_ID, sotnPickupsFile, type SotnPickup } f
 import { SHOP_ASSET_ID, sotnShopFile } from './shop.js';
 import { SOTN_ZONES } from './places.js';
 import { createSotnStageObjects, type SotnProgram, type SotnStageObjects, type SotnUnpacked } from './objects.js';
-import { renderSotnCastle, renderSotnZone, sotnStageVram, type SotnDrawnFrom, type SotnVram } from './render.js';
+import { renderSotnCastle, renderSotnRoom, renderSotnZone, sotnStageVram, type SotnDrawnFrom, type SotnVram } from './render.js';
 import { sotnEnemyAssetOutputs } from './pictures.js';
+import { SOTN_SCREEN_ROOM, sotnScreenOutput } from './on-screen.js';
 import { PORTRAITS_ASSET_ID, sotnPortraitOutputs } from './portraits.js';
 import { ROOMS_ASSET_ID, sotnRoomsFile } from './rooms.js';
 import { markSealedRooms } from './sealed-rooms.js';
@@ -170,6 +172,7 @@ export function sotnExtractor(): AssetExtractor {
                         { id: PICKUPS_ASSET_ID, label: 'The items lying in every room' },
                         { id: SHOP_ASSET_ID, label: "The Librarian's shop" },
                         { id: PORTRAITS_ASSET_ID, label: 'Portraits of the characters, from their dialogue, and their faces for the map' },
+                        { id: SOTN_SCREEN_PICTURE_ID, label: 'The game’s display, for Ref' },
                     ],
                     notes: [],
                 };
@@ -223,9 +226,23 @@ export function sotnExtractor(): AssetExtractor {
             if (id === PICKUPS_ASSET_ID) {
                 return [{ kind: 'notes', id: PICKUPS_ASSET_ID, json: JSON.stringify(sotnPickupsFile(parsed.pickups)) }];
             }
+            if (id === SOTN_SCREEN_PICTURE_ID) return [screenPicture(parsed)];
             return sotnMapAssetOutputs(id, parsed);
         },
     };
+}
+
+function screenPicture(parsed: CachedSotnDisc): AssetOutput {
+    const { zoneId, roomIndex, corner } = SOTN_SCREEN_ROOM;
+    const zone = parsed.zones.get(zoneId);
+    guardNotNull(zone, `no ${zoneId} on the disc`);
+    const dir = zone.spec.stageDir;
+    const room = zone.rooms.find(r => r.stageDir === dir && r.roomIndex === roomIndex);
+    guardNotNull(room, `${zoneId} has no room ${roomIndex}`);
+    const bin = zone.stageBins.get(dir);
+    guardNotNull(bin, `no overlay for ${dir}`);
+    const picture = renderSotnRoom(room, bin, parsed.vramFor(dir), parsed.objectsFor(dir).enterRoom(roomIndex));
+    return sotnScreenOutput(discFileReader(parsed.disc)('BIN/F_GAME.BIN'), parsed.draBytes, picture, corner);
 }
 
 /* the zones whose map draws this castle's whole map: every one but the two off the castle map */

@@ -227,7 +227,7 @@ export const SOTN_RELICS: readonly SotnRelicSpec[] = [
         draPaletteIndex: 270,
         group: 'ability',
         locationId: 'underground-caverns',
-        summary: 'Prevents running water from damaging Alucard, letting you explore flooded caverns freely.',
+        summary: 'Water no longer hurts Alucard, so he can walk into the flooded caverns.',
         where: 'Underground Caverns: in the far-right cavern at the end of the eastern ferry ride.',
         needs: ['relic_merman_statue'],
     },
@@ -241,7 +241,7 @@ export const SOTN_RELICS: readonly SotnRelicSpec[] = [
         draPaletteIndex: 271,
         group: 'ability',
         locationId: 'long-library',
-        summary: 'Shows an enemy’s name along the screen’s upper edge whenever you strike it.',
+        summary: 'Shows an enemy’s name at the screen’s lower right the first time you strike it.',
         where: 'Long Library: at the dead end of the upward branch past the first fork.',
     },
     {
@@ -294,7 +294,7 @@ export const SOTN_RELICS: readonly SotnRelicSpec[] = [
         draPaletteIndex: 272,
         group: 'familiar',
         locationId: 'castle-keep',
-        summary: 'Summons the Ghost Familiar, which latches onto enemies and drains HP back to Alucard.',
+        summary: 'Summons the Ghost Familiar, which homes in on enemies near you. At high levels its hits give Alucard life.',
         where: 'Castle Keep: in the room at the top right of the ruined stair hall, in its lower-right corner.',
         needs: ['relic_soul_of_bat'],
     },
@@ -322,7 +322,7 @@ export const SOTN_RELICS: readonly SotnRelicSpec[] = [
         draPaletteIndex: 272,
         group: 'familiar',
         locationId: 'abandoned-mine',
-        summary: 'Summons the Demon Familiar, who fights with elemental spears and presses hidden floor switches.',
+        summary: 'Summons the Demon Familiar, who fights with elemental spears and presses a wall switch nothing of yours can.',
         where: 'Abandoned Mine: at the far end of the tunnel left of the crossroads, below Cerberus.',
     },
     {
@@ -734,7 +734,7 @@ export const SOTN_SPELLS: readonly SotnSpellSpec[] = [
         flagId: 'spell_5',
         title: 'Soul Steal',
         sequence: ['left', 'right', 'down-right', 'down', 'down-left', 'left', 'right', 'a'],
-        effect: 'Drains life from every enemy and destructible projectile on screen, healing Alucard per hit.',
+        effect: 'Drains life from every enemy on screen and gives it to Alucard.',
     },
     {
         spellIndex: 4,
@@ -745,7 +745,7 @@ export const SOTN_SPELLS: readonly SotnSpellSpec[] = [
         needs: ['relic_skill_of_wolf'],
         needsText: 'Wolf form',
         castNote: 'Attack with Square: Circle doesn’t start it.',
-        effect: 'Lunges forward in Wolf form with a high-damage invulnerable bite.',
+        effect: 'Lunges forward in Wolf form with a hard bite. Nothing can hurt him while he’s moving that fast.',
     },
     {
         spellIndex: 7,

@@ -412,3 +412,12 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
 - **SOTN-81** A relic's and a spell's own text names the button and the hold the game takes: mist is
   L1 alone, Wolf Charge Square alone, swimming takes the Holy Symbol too, and the two spells with a
   held Up say how long (`manual.test.ts`, `controls-decomp.test.ts`). _(gameslate#540)_
+- **SOTN-82** Ref's On Screen section says what each thing the game draws over play is, when it
+  changes and when it isn't there, and a picture of that display is put together on the player's PC
+  from their disc, with a place on it for each callout: inside it, apart from the others, at most 12
+  (`on-screen.test.ts`). _(gameslate#540)_
+- **SOTN-83** Each of the castle's obstacles says what gets past it: every item it takes (a relic and
+  the form it works in both), or in words where it takes none, such as a switch, a wait or a weapon
+  (`guide/guide.test.ts`). _(gameslate#540)_
+- **SOTN-84** A spell's name and motion in Ref's spell table wait until it's been cast or bought, as in How to
+  Play, unless the player's spoiler setting shows everything (`manual.test.ts`). _(gameslate#540)_

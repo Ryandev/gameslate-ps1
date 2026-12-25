@@ -196,9 +196,10 @@ describe('SOTN-02: always-shown text names no twist', () => {
                 return [r.id, r.title, r.intro ?? '', count];
             });
         expect(drawn).toEqual([
+            ['spells_commands', 'Alucard Spells & Button Inputs', 'Each opens once you’ve cast it or bought it. A is an attack button, Square or Circle, and the arrows are for facing right: turn them round when you face left. Most motions work from the start, if you have the MP.', '0/8'],
             ['second_castle', 'Later on', '', '0/2'],
             ['endings', 'How it ends', 'Each entry opens as you get there.', ''],
-            ['richter_moves', 'Richter’s Moves', '', '0/3'],
+            ['richter_moves', 'Richter’s Moves', '', '0/4'],
         ]);
     });
 

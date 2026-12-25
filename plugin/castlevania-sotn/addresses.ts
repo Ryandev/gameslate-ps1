@@ -182,6 +182,8 @@ export const SOTN_HUD_TPAGE_Y = 0x100;
 export const SOTN_HUD_FRAME = { u: 0x20, v: 0, width: 72, height: 24, clutX: 0x20, clutY: 0xf7 } as const;
 export const SOTN_HUD_HEART_COLOUR = 1;
 export const SOTN_HUD_OUTLINE_COLOUR = 9;
+/** Ref's picture of the game's display (`on-screen.ts`) */
+export const SOTN_SCREEN_PICTURE_ID = 'sotn_screen';
 /** the Hearts counter's icon, the heart `hud.ts` cuts */
 export const SOTN_HEART_ICON_ID = 'sotn_hud_heart';
 
@@ -390,6 +392,8 @@ export const SOTN_DRA_ENEMY_STRIDE = 0x28;
 export const SOTN_ENEMY_DEF = { name: 0x00, hitPoints: 0x04, flags: 0x24 } as const;
 export const SOTN_DRA_SUBWPN_ICONS_OFF = 0x24cec; // 10 * 0x84 B (4 B hdr + 128 B 4bpp 16x16)
 export const SOTN_DRA_SUBWPN_ICON_STRIDE = 0x84;
+/* the magic bar's picture, `D_800C5214` (`dra/d_24CEC.c`): 4 B of size, then 8 x 56, 4-bit */
+export const SOTN_DRA_MAGIC_BAR_OFF = 0x25214;
 export const SOTN_DRA_EQUIP_ICON_GFX_OFF = 0x25324; // 320 * 0x80 B (16x16 4bpp)
 export const SOTN_DRA_EQUIP_ICON_PAL_OFF = 0x388d4; // 320 * 0x20 B (16 * u16 RGB5551)
 export const SOTN_FGAME_SUBWPN_CLUT_OFF = 0x40e60; // CLUT 0x0173 in BIN/F_GAME.BIN (32 B)

@@ -528,7 +528,7 @@ const catalogue: Catalogue = {
         {
             id: 'spells_commands',
             title: 'Alucard Spells & Button Inputs',
-            intro: 'Cast any spell directly with its directional motion + Attack at any point in the game; performing one automatically records it in your Spells menu.',
+            intro: 'Each opens once you’ve cast it or bought it. A is an attack button, Square or Circle, and the arrows are for facing right: turn them round when you face left. Most motions work from the start, if you have the MP.',
             defaultOpen: true,
             entries: SOTN_SPELLS.map(sp => ({
                 id: `ref_${sp.id}`,
@@ -539,6 +539,8 @@ const catalogue: Catalogue = {
                 ...(sp.needsText ? { needsText: sp.needsText } : {}),
                 ...(sp.castNote ? { notes: [sp.castNote] } : {}),
                 done: { flag: sp.flagId },
+                /* one rule with How to Play's spells (gameslate#540) */
+                revealWhen: { flag: sp.flagId },
             })),
         },
         ...guideReference,
@@ -549,20 +551,29 @@ const catalogue: Catalogue = {
             entries: [
                 {
                     id: 'ric_blade_dash',
-                    title: 'Air / Ground Blade Dash',
-                    summary: '↑, ↓, ↘, → + Whip — invincible horizontal lunge usable repeatedly in mid-air to reach any ceiling in the castle without Relics.',
+                    title: 'Blade Dash',
+                    summary: 'A long rush forward. It works on the ground and in the air.',
+                    sequence: ['up', 'down', 'down-right', 'right', 'a'],
+                    notes: ['Finish on Square. The arrows are for facing right. It doesn’t protect you: a hit still lands.'],
                     revealWhen: RICHTER_PLAYED,
                 },
                 {
                     id: 'ric_uppercut',
-                    title: 'High Jump Uppercut',
-                    summary: '↓, ↑ + Jump — launches Richter straight upward through vertical shafts with full startup invincibility.',
+                    title: 'High Jump',
+                    summary: '↓, ↑ + Jump: shoots Richter straight up, and nothing can hurt him on the way.',
+                    notes: ['Let go of everything before you press down. It works from the ground, and again in the air once he’s falling.'],
                     revealWhen: RICHTER_PLAYED,
                 },
                 {
                     id: 'ric_slide_crash',
-                    title: 'Slide Kick & Item Crash',
-                    summary: '↓ + Jump slides through low passages (tap Jump again for a vaulting kick); press Triangle to unleash your sub-weapon’s Item Crash.',
+                    title: 'Slide and Slide Kick',
+                    summary: 'Hold down and press jump to slide; press jump again at once for a flying kick.',
+                    revealWhen: RICHTER_PLAYED,
+                },
+                {
+                    id: 'ric_item_crash',
+                    title: 'Item Crash',
+                    summary: 'Triangle spends a lot of hearts on your sub-weapon’s strongest attack. Nothing can hurt him while it starts.',
                     revealWhen: RICHTER_PLAYED,
                 },
             ],

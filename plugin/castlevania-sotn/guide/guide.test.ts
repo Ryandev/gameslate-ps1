@@ -166,12 +166,17 @@ describe('SOTN-32: Ref has what opens what, the second castle, the endings and t
         expect(section('movement_gates')?.entries.map(e => e.id)).toEqual([
             'gate_blue_doors',
             'gate_high_ledges',
+            'gate_clock_statues',
+            'gate_stopped_lifts',
+            'gate_one_way',
+            'gate_breakable',
             'gate_iron_grates',
             'gate_vertical_shafts',
             'gate_dark_rooms',
+            'gate_dark_spikes',
             'gate_ferry',
             'gate_deep_water',
-            'gate_dark_spikes',
+            'gate_wall_switch',
             'gate_clock_floor',
             'gate_inverted_castle',
         ]));
@@ -299,6 +304,43 @@ describe('SOTN-30: the next step waits on a chapter until all of it is done, wha
         const n = next(s);
         expect(n?.chapter.id).toBe(chapter);
         expect(n?.step.id).toBe(stepId);
+    });
+});
+
+describe('SOTN-83: what the castle’s obstacles ask for', () => {
+    const gates = guideReference.find(r => r.id === 'movement_gates')?.entries ?? [];
+    const gate = (id: string) => {
+        const e = gates.find(g => g.id === id);
+        if (!e) throw new Error(`no ${id}`);
+        return e;
+    };
+
+    it('every obstacle says what gets past it: the items, all of them, or in words', () =>
+        expect(gates.filter(e => !e.needs?.length && !e.needsText).map(e => e.id)).toEqual([]));
+
+    it.each<[string, string[]]>([
+        ['gate_high_ledges', ['relic_leap_stone']],
+        ['gate_dark_rooms', ['relic_soul_of_bat', 'relic_echo_of_bat']],
+        ['gate_dark_spikes', ['gear_spike_breaker', 'relic_form_of_mist']],
+        ['gate_wall_switch', ['relic_demon_card']],
+    ])('%s takes %j', (id, needs) => expect(gate(id).needs).toEqual(needs));
+
+    /* `needs` shows a relic as the spoiler setting allows; the Jewel is bought, so its shop names it */
+    it('SOTN-02: no line shown from the start names a relic or a familiar', () => {
+        const names = [...SOTN_RELICS.filter(r => r.id !== 'relic_jewel_of_open').map(r => r.label), 'faerie', 'demon familiar', 'familiar'];
+        const shown = gates.filter(e => !e.revealWhen).flatMap(e => [e.title, e.summary ?? '', e.needsText ?? '', ...(e.notes ?? [])]);
+        expect(shown.filter(t => names.some(n => t.toLowerCase().includes(n.toLowerCase())))).toEqual([]);
+    });
+
+    it('the dark room is not open with the sonar alone', () => {
+        const met = (inventory: string[]) => {
+            const s = state('catacombs', {}, inventory);
+            const { done } = gate('gate_dark_rooms');
+            return done && evaluate(done, s, createEvaluationContext(catalogue, s));
+        };
+        expect(met(['relic_echo_of_bat'])).toBe('unmet');
+        expect(met(['relic_echo_of_bat', 'relic_soul_of_bat'])).toBe('met');
+        expect(met(['gear_spike_breaker'])).toBe('met');
     });
 });
 

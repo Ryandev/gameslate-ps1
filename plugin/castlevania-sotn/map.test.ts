@@ -564,8 +564,8 @@ describe('Castlevania: Symphony of the Night map & icon extraction', () => {
                 const extractor = sotnExtractor();
                 const listed = extractor.listAssets([inputFile], 'folder');
                 expect(listed.notes).toEqual([]);
-                /* the icons, the enemy cards, the rooms list, the room items, the shop, the portraits, and each castle and zone twice: its map and its picture (SOTN-50) */
-                expect(listed.assets.length).toBe(6 + 2 * (2 + SOTN_ZONES.length));
+                /* the icons, the enemy cards, the rooms list, the room items, the shop, the portraits, the game's display, and each castle and zone twice: its map and its picture (SOTN-50) */
+                expect(listed.assets.length).toBe(7 + 2 * (2 + SOTN_ZONES.length));
 
                 const built: AssetBuild[] = listed.assets.map(asset => ({
                     id: asset.id,

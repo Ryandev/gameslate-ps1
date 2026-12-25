@@ -10,6 +10,7 @@ import {
     type SotnPersonId,
     type SotnStoryStage,
 } from './manual-text.js';
+import { SOTN_ON_SCREEN } from './on-screen-text.js';
 import { sotnPortraitIconId } from './portraits.js';
 import { SECOND_CASTLE_OPEN } from './story.js';
 
@@ -140,6 +141,12 @@ export function manualSections(): ReferenceSection[] {
         },
         { id: 'people', title: 'Characters', intro: 'The people the game’s manual introduces, and those you meet on the way.', entries: people },
         { id: 'how_to_play', title: 'How to Play', pad: 'ps', intro: 'The PlayStation’s buttons as the game sets them; System → Button settings changes them.', entries: howTo },
+        {
+            id: 'on_screen',
+            title: 'On Screen',
+            intro: 'What the game draws over play once you’re Alucard. In the first fight Richter has bars instead: his life at the left, Dracula’s at the right.',
+            entries: SOTN_ON_SCREEN.map(s => ({ id: `screen_${s.id}`, title: s.label, summary: s.text })),
+        },
     ];
 }
 
