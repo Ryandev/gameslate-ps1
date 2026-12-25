@@ -404,7 +404,7 @@ const TOP_SWITCHES = zoneSwitches('castle-keep', 'TOP', [
         id: 'keep-stair-switch',
         label: 'Switch in the wall: lowers the stairs',
         context: 'Hit it once to bare it, and again to press it.',
-        kind: 'hiddenWay',
+        kind: 'switch',
         /* `e_secret_stairs.c`: set in a wall that looks whole */
         entityId: 0x17,
         code: 'EntityStairSwitch',

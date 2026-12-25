@@ -8,8 +8,10 @@ import {
     type GameState,
 } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
-import { SOTN_CASTLE_FLAG, SOTN_NAME_CARD_FLAG } from '../addresses.js';
+import { SOTN_CASTLE_FLAG, SOTN_LAST_ARENA, SOTN_NAME_CARD_FLAG } from '../addresses.js';
+import { findBossPinId, fightNamedWhen, SOTN_BOSSES } from '../bosses.js';
 import { inSecondCastle, SOTN_KEY_GEAR, SOTN_MILESTONES, SOTN_RELICS } from '../items.js';
+import { SOTN_PERSON_MET } from '../manual.js';
 import { sotnPack } from '../pack.js';
 import { SOTN_ZONES, sotnLocationName } from '../places.js';
 import { openPsxDisc } from '../../psx-iso.js';
@@ -304,6 +306,51 @@ describe('SOTN-30: the next step waits on a chapter until all of it is done, wha
         const n = next(s);
         expect(n?.chapter.id).toBe(chapter);
         expect(n?.step.id).toBe(stepId);
+    });
+
+    /*
+     * The Next card, the AI's facts and its question all say the next step's title at the default level, its
+     * own reveal met or not: a place still ahead is what they are for, a secret isn't.
+     */
+    it('SOTN-03: names nobody a scene still hides, and nothing of the second castle, as each step comes up next', () => {
+        const wordOf = (label: string) => label.replace(/^The (second )?/, '');
+        const secrets: ReadonlyArray<readonly [string, Condition | undefined]> = [
+            /* Death (12) is no secret: the game's own manual names him, and his first scene is the castle's first */
+            ...SOTN_BOSSES.filter(b => b.eventIndex !== 12 && (b.unmaskedBy || inSecondCastle(b.zoneId))).map(
+                b => [b.eventIndex === 18 ? 'second Doppleganger' : wordOf(b.label), fightNamedWhen(b.eventIndex)] as const,
+            ),
+            ...SOTN_ZONES.filter(z => z.inverted).map(z => [z.name, SECOND_CASTLE_OPEN] as const),
+            ...['Reverse', 'Inverted', 'Vlad'].map(w => [w, SECOND_CASTLE_OPEN] as const),
+            ['Shaft', SOTN_PERSON_MET.shaft],
+            /* out of sight until his fight begins (SOTN-64) */
+            ['Dracula', { flag: SOTN_LAST_ARENA.begunFlag }],
+        ];
+        const flags: Record<string, boolean> = {
+            [SOTN_LAST_ARENA.begunFlag]: false,
+            ...Object.fromEntries(Object.keys(SOTN_NAME_CARD_FLAG).map(z => [zoneSeenFlag(z), false])),
+            ...Object.fromEntries(SOTN_BOSSES.flatMap(b => (b.unmaskedBy ? [[b.unmaskedBy, false]] : []))),
+        };
+        const inventory: string[] = [];
+        const told: string[] = [];
+        let seen = 0;
+        for (const step of (catalogue.walkthrough?.chapters ?? []).flatMap(c => c.steps)) {
+            const before = state(step.locationId ?? '', flags, inventory);
+            /* a closing step is done with the last of its chapter, so it never comes up */
+            if (step.done && evaluate(step.done, before) === 'met') continue;
+            expect(next(before)?.step.id).toBe(step.id);
+            seen++;
+            for (const [word, reveal] of secrets) {
+                if (!reveal) throw new Error(`${word} has no reveal`);
+                if (step.title.includes(word) && evaluate(reveal, before) !== 'met') told.push(`${step.title}: ${word}`);
+            }
+            const { flags: set, items } = namesIn(step.done);
+            for (const f of set) flags[f] = true;
+            inventory.push(...items);
+            /* the fight in the Keep opens the second castle */
+            if (step.pinId === findBossPinId(14)) flags.invertedCastleUnlocked = true;
+        }
+        expect(told).toEqual([]);
+        expect(seen).toBeGreaterThan(40);
     });
 });
 

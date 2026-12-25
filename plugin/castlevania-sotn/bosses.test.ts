@@ -1,4 +1,4 @@
-import { builtAssetProblems, evaluate, type GameState, type MapLandmark } from '@gameslate/sdk';
+import { builtAssetProblems, evaluate, type Condition, type GameState, type MapLandmark } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
 import { SOTN_RICHTER_ELIMINATED_EVENTS } from './addresses.js';
 import { findBossPinId, findSotnBosses, sotnBossPins, SOTN_BOSSES } from './bosses.js';
@@ -101,7 +101,7 @@ describe('SOTN-94: a boss is pinned where the disc has its fight', () => {
         expect(at(event('Hippogryph'))).toEqual({ eventIndex: 7, castleX: 31 * 256, castleY: 5 * 256 + 128 });
         expect(at(event('Scylla'))).toMatchObject({ castleX: 31 * 256, castleY: 5 * 256 + 128 });
         expect(at(event('Lesser Demon'))).toMatchObject({ castleX: 10 * 256 + 300, castleY: 20 * 256 + 100 });
-        expect(at(event('Shaft, then Dracula'))).toMatchObject({ castleX: 10 * 256 + 300, castleY: 20 * 256 + 100 });
+        expect(at(event('The final battle'))).toMatchObject({ castleX: 10 * 256 + 300, castleY: 20 * 256 + 100 });
     });
 
     it('fails a fight the disc has nowhere, in several rooms, or outside its zone', () => {
@@ -133,7 +133,15 @@ describe('SOTN-94: a boss is pinned where the disc has its fight', () => {
     it('SOTN-03: names the Succubus in no Ref entry or Where line, but one that waits', () => {
         const { reference = [], itemGuide = [], items } = sotnPack.catalogue;
         const naming = [...reference.flatMap(r => r.entries), ...itemGuide, ...items].filter(e => /succubus/i.test(JSON.stringify(e)));
-        expect(naming.filter(e => !('revealWhen' in e) && !('when' in e)).map(e => e.id)).toEqual([]);
+        expect(naming.length).toBeGreaterThan(0);
+        /* the scene playing, before it shows her: the latest she is still a secret */
+        const before = state({ seen_nightmare: true, ta_9: false, ta_9_met: false });
+        const isHeld = (e: (typeof naming)[number]) =>
+            ['revealWhen', 'when'].some(k => {
+                const c = k in e ? (e as { [key: string]: unknown })[k] : undefined;
+                return c !== undefined && evaluate(c as Condition, before) === 'unmet';
+            });
+        expect(naming.filter(e => !isHeld(e)).map(e => e.id)).toEqual([]);
     });
 
     it('SOTN-64: keeps the Succubus unnamed while she is still Lisa, her card too', () => {
@@ -173,7 +181,7 @@ describe('SOTN-94: a boss is pinned where the disc has its fight', () => {
             const { collectedBy } = pin(boss.label);
             if (!collectedBy) throw new Error(`${boss.label} is never ticked`);
             const all = Object.fromEntries(SOTN_BOSSES.map(b => [`ta_${b.eventIndex}`, true]));
-            expect(evaluate(collectedBy, state({ [`ta_${boss.eventIndex}`]: true }))).toBe('met');
+            expect(evaluate(collectedBy, state({ [`ta_${boss.eventIndex}`]: true, invertedCastleUnlocked: true }))).toBe('met');
             expect(evaluate(collectedBy, state({ ...all, [`ta_${boss.eventIndex}`]: false }))).toBe('unmet');
         }
     });
@@ -191,6 +199,13 @@ describe('SOTN-94: a boss is pinned where the disc has its fight', () => {
             const when = pin(b.label).hiddenWhen;
             expect(when && evaluate(when, state({ richterGame: false }))).toBe('unmet');
         }
+    });
+
+    it('SOTN-98: calls the throne room beaten only once the second castle opens, which tells whose fight it was', () => {
+        const { collectedBy } = pin('The Keep’s throne room');
+        if (!collectedBy) throw new Error('never ticked');
+        expect(evaluate(collectedBy, state({ ta_14: true, invertedCastleUnlocked: false }))).toBe('unmet');
+        expect(evaluate(collectedBy, state({ ta_14: true, invertedCastleUnlocked: true }))).toBe('met');
     });
 
     it('says how to fight each, by name where there are several, and nothing of the throne room (SOTN-05)', () => {

@@ -21,6 +21,8 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   opens, the second castle's once it opens, so the spoiler level keeps back what lies ahead.
   A fight whose scene hides who it is (the Succubus's, SOTN-64) names its mission and its step
   once the scene has shown it, as its pin, and no Ref entry or Where line names it before (`bosses.test.ts`).
+  A step's title shows as what's next before its own reveal, so none names whom a scene still hides (the Succubus, the
+  last Dracula) or anything of the second castle before it opens (`guide/guide.test.ts`).
   _(the audit, item 3)_
 - **SOTN-04** Until the second castle opens, relics and rooms count against the first castle
   alone (21 relics, 942 rooms); its relics and Vlad's have their own counters, kept back until
@@ -472,11 +474,15 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
 - **SOTN-97** Rooms Explored Here reaches its total: it counts only the squares a player can enter, which are those the
   game's own map of the castle draws, less the three behind the trap door (SOTN-77). That map is read where the game
   keeps it, so the prologue and the nightmare, which are off it, show no count, nor does a boss's own room while the fight's
-  overlay is loaded, which lists no other. A Rooms Not Explored pin waits for the same squares alone. The second castle's has the
+  overlay is loaded, which lists no other. They are the very squares the rooms list (SOTN-22) gives the area, each in one
+  area: a passage between two goes to one of them, and the corner of a room that the map draws as a neighbour's goes to
+  the neighbour. A Rooms Not Explored pin waits for its own room's squares; Castle Center's are left out of Richter's
+  game, where its floor never opens. The second castle's has the
   squares of the Reverse Caverns the game paints on there (`dra/5087C.c`), read from the player's `DRA.BIN`: both
   castles' rooms are then the game's own 942 and 1,890, in the counts, the rooms left and on both maps
   (`castle-map.test.ts`, `second-castle-map.test.ts`, `source.test.ts`, `rooms.test.ts`). _(the lead, 2026-12-25: a finished area read
   27 of 31 for good)_
 - **SOTN-98** A pin's card says what the game marks done in the word for it: a relic, a Max-Up or an item is
-  "Collected", a boss "Beaten", a switch "Activated", a gate or a hidden way "Opened". A save or warp room, an exit, an elevator and an unexplored
-  room are never marked done (`pack.test.ts`). _(the lead, 2026-12-25: a potion taken said "opened")_
+  "Collected", a boss "Beaten", a switch "Activated", a gate or a hidden way "Opened"; the Keep's throne room not until the
+  second castle opens, since the word tells of a fight (SOTN-05). A save or warp room, an exit, an elevator and an unexplored
+  room are never marked done (`pack.test.ts`, `bosses.test.ts`, `switches.test.ts`). _(the lead, 2026-12-25: a potion taken said "opened")_

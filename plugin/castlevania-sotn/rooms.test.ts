@@ -19,10 +19,11 @@ const spec = (id: string, inverted = false) => {
 const room = (roomIndex: number, left: number, top: number, right: number, bottom: number, transition = false) =>
     ({ roomIndex, left, top, right, bottom, isTransitionRoom: transition }) as SotnParsedRoom;
 
-const zone = (id: string, rooms: SotnParsedRoom[], inverted = false) =>
+const zone = (id: string, rooms: SotnParsedRoom[], inverted = false, exits: Array<{ castleX: number; castleY: number }> = []) =>
     ({
         spec: spec(id, inverted),
         rooms: rooms.map(r => ({ ...r, stageDir: spec(id).stageDir })),
+        exits,
     }) as unknown as SotnParsedZone;
 
 const cell = (tileX: number, tileY: number) =>
@@ -88,6 +89,21 @@ describe('the rooms list (SOTN-22)', () => {
         expect(byId.get('n11_11')?.pinId).toBe('unexplored_royal-chapel_r4');
         expect(byId.get('n12_10')?.pinId).toBeUndefined();
         expect(byId.get('n13_10')?.pinId).toBe('unexplored_royal-chapel_r5');
+    });
+
+    it.each([
+        /* the first castle's passage is the area's that leaves by its right, the second's by its left */
+        [false, 'royal-chapel', 'alchemy-laboratory'],
+        [true, 'necromancy-laboratory', 'anti-chapel'],
+    ])('SOTN-97: a passage between two areas is in one list, as each counts it live (second castle %s)', (inverted, leavesRight, leavesLeft) => {
+        const middle = (x: number) => ({ castleX: x * 256 + 128, castleY: 10 * 256 + 128 });
+        const passage = room(9, 30, 10, 30, 10, true);
+        const a = zone(leavesRight, [passage], inverted, [middle(31)]);
+        const b = zone(leavesLeft, [passage], inverted, [middle(29)]);
+        for (const order of [[a, b], [b, a]]) {
+            const { rooms } = sotnRoomsFile(order, inverted ? [] : [cell(30, 10)], inverted ? [cell(30, 10)] : []);
+            expect(rooms.map(r => r.locationId)).toEqual([inverted ? leavesLeft : leavesRight]);
+        }
     });
 
     it.each([

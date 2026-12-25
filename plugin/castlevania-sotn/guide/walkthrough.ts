@@ -162,7 +162,8 @@ export const walkthrough: Walkthrough = {
                 boss('scylla', TA.scylla, 'underground-caverns', 'Scylla', 'In the gallery go right from the Clock Room and along the upper hall. Where the stairs split go upper right to a blue door and stand on the switch behind it. Go back left: the floor under the bowing statue has opened. Drop in and follow the Caverns’ shaft to the bottom. Save on the right, then take the lower right exit: beat the serpent, climb ahead of the rising water, go up at the end, then left.', ['relic_jewel_of_open']),
                 step({
                     id: 'gold_ring',
-                    title: 'Gold Ring from the Succubus',
+                    /* SOTN-03: she is named once her scene has shown her */
+                    title: 'Gold Ring from the coffin room',
                     text: 'Go back up the Caverns’ main shaft. Below the save room near its top, a corridor opens on the right over the long drop: fly to it. Follow it right and down through the rooms of urns. Down there, the door on the right seems to be another save room, but a coffin waits inside: lie in it to start the fight. The ring is on the floor there afterwards.',
                     locationId: 'nightmare',
                     needs: ['relic_jewel_of_open', 'relic_soul_of_bat'],
@@ -321,7 +322,7 @@ export const walkthrough: Walkthrough = {
                         'relic_eye_of_vlad',
                     ],
                 })),
-                boss('final_battle', TA.finalBoss, 'reverse-center', 'Shaft, then Dracula', 'Ride the lift up from above the clock room. Fly round the outside of the great stone block to the top, and drop in through the opening there. The two fights come back to back, with no chance to save between them.'),
+                boss('final_battle', TA.finalBoss, 'reverse-center', 'The final battle', 'Ride the lift up from above the clock room. Fly round the outside of the great stone block to the top, and drop in through the opening there. The two fights come back to back, with no chance to save between them.'),
             ],
         },
     ],

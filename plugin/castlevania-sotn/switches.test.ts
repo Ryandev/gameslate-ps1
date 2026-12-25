@@ -196,6 +196,9 @@ describe('SOTN-59: every zone of the castle', () => {
         const under = (id: string) => pinsOf(getSpec(id)).map(p => p.category);
         expect(under('entrance-caverns-lever')).toEqual(['switches']);
         expect(under('chapel-statue')).toEqual(['gates']);
+        /* SOTN-98: a switch, so "Activated", though it hides in a wall: named only once pressed */
+        expect(under('keep-stair-switch')).toEqual(['switches']);
+        expect(getSpec('keep-stair-switch').reveal).toEqual({ found: { flag: 'TOP_SECRET_STAIRS' } });
         expect(under('center-lift')).toEqual(['elevators']);
         expect(under('mine-breakable-wall')).toEqual(['hidden_ways']);
     });

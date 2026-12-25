@@ -448,7 +448,8 @@ function unexploredRoomPin(
         kind: 'poi',
         category: PIN_CATEGORIES.unexplored,
         area: zone.spec.id,
-        hiddenWhen: { all: entered },
+        /* the Clock Room's floor never opens in Richter's game: it takes both rings worn (`st/no0/clock_room.c`) */
+        hiddenWhen: zone.spec.id === 'center-cube' ? { any: [{ all: entered }, { flag: 'richterGame' }] } : { all: entered },
     };
 }
 

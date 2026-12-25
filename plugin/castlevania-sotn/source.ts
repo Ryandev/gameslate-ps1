@@ -600,8 +600,9 @@ export function sotnState(raw: SotnRaw, asOf: number): GameState | null {
         ...clearTimes,
         ...ownedCounters,
     };
-    /* the prologue and the nightmare are off the castle's map: the game counts none of their rooms. A boss's
-     * overlay lists its own room or two, not the area's, so there is no count until the fight is over. */
+    /* the prologue and the nightmare are off the castle's map: the game counts none of their rooms. A
+     * boss's overlay lists its own room or two, not the area's, so there is no count while it is loaded: from
+     * walking into the fight until walking out of its room, the win included. */
     const zoneHere = sotnZoneForStageId(raw.stageId);
     if (hasValidTilemap && !isStageLoading && raw.roomHeaders && zoneHere && isZoneOnCastleMap(zoneHere.id) && isZoneOwnStage(raw.stageId)) {
         const here = roomsExploredHere(raw, parseRoomHeaders(raw.roomHeaders), {

@@ -9,7 +9,8 @@ import { NOTHING_PLACED } from './npcs.fixtures.js';
 import { PIN_CATEGORIES } from './pin-categories.js';
 import { markOffMapRooms, markSealedRooms } from './sealed-rooms.js';
 import { readPaintedSquares, secondCastleBlueprint } from './second-castle-map.js';
-import { parseAllSotnZones, parseSotnCastleBlueprint } from './stage.js';
+import { parseAllSotnZones, parseSotnCastleBlueprint, roomTag } from './stage.js';
+import { sotnRoomsFile } from './rooms.js';
 import { sealedCellsOf, SOTN_BOTH_CASTLES_ROOMS } from './story.js';
 
 const SOTN_ROM_PATH = process.env.SOTN_ROM;
@@ -59,28 +60,38 @@ describe('SOTN-97: the second castle’s own map', () => {
         const second = secondCastleBlueprint(read('F_MAP.BIN'), read('DRA.BIN'));
         const maps = { normal: parseSotnCastleBlueprint(read('F_MAP.BIN'), false), inverted: parseSotnCastleBlueprint(second, true) };
         const zones = markOffMapRooms(markSealedRooms(parseAllSotnZones(openSotnDisc(SOTN_ROM_PATH ?? ''), read('DRA.BIN'))), maps);
-        const enterable = new Set<string>();
+        const list = sotnRoomsFile([...zones.values()], maps.normal, maps.inverted).rooms;
+        const enterable = new Set(list.map(r => r.id));
+        expect(enterable.size).toBe(list.length);
+        expect(enterable.size).toBe(SOTN_BOTH_CASTLES_ROOMS);
+        const mapWith = (ids: Iterable<string>): number[] => {
+            const map = Array.from({ length: 0x800 }, () => 0);
+            for (const id of ids) {
+                const [tileX = 0, tileY = 0] = id.slice(1).split('_').map(Number);
+                const { index, shift } = castleMapCellBits({ tileX, tileY, inverted: id.startsWith('i') });
+                map[index] = (map[index] ?? 0) | (1 << shift);
+            }
+            return map;
+        };
         for (const zone of zones.values()) {
             if (!onCastleMap(zone)) continue;
             const { inverted, id, stageDir } = zone.spec;
-            const onMap = new Set((inverted ? maps.inverted : maps.normal).map(c => castleCellId({ ...c, inverted })));
-            const rooms = zone.rooms.filter(r => r.stageDir === stageDir);
-            const sealed = new Set(roomCells(rooms.filter(r => r.isSealed), inverted).map(castleCellId));
-            const cells = roomCells(rooms, inverted).map(castleCellId).filter(c => onMap.has(c) && !sealed.has(c));
-            for (const cell of cells) enterable.add(cell);
+            const headers = readSotnRoomHeaders(read(`ST/${stageDir}/${stageDir}.BIN`), stageDir);
             /* as the source counts it live: the stage's room list, the castle's map in memory */
-            const live = roomsExploredHere(
-                { castleMap: Array.from({ length: 0x800 }, () => 0), blueprint: inverted ? second : read('F_MAP.BIN') },
-                /* 0xff: a load zone, no room */
-                readSotnRoomHeaders(read(`ST/${stageDir}/${stageDir}.BIN`), stageDir).filter(r => r.tilesetId !== 0xff),
-                { inverted, sealedCells: sealedCellsOf(id) },
-            );
-            expect(live, id).toEqual({ explored: 0, total: cells.length });
+            const liveWith = (ids: Iterable<string>) =>
+                roomsExploredHere(
+                    { castleMap: mapWith(ids), blueprint: inverted ? second : read('F_MAP.BIN') },
+                    /* 0xff: a load zone, no room */
+                    { rooms: headers.filter(r => r.tilesetId !== 0xff), waysOut: headers.filter(r => r.tilesetId === 0xff) },
+                    { inverted, sealedCells: sealedCellsOf(id) },
+                );
+            /* the very rooms the list gives the area: all of them entered is all of the count, and no other adds to it */
+            const mine = list.filter(r => r.locationId === id).map(r => r.id);
+            expect(liveWith(mine), id).toEqual({ explored: mine.length, total: mine.length });
+            expect(liveWith([...enterable].filter(c => !mine.includes(c))), id).toEqual({ explored: 0, total: mine.length });
         }
-        expect(enterable.size).toBe(SOTN_BOTH_CASTLES_ROOMS);
 
         /* a player who has been in all of them has no Rooms Not Explored pin left, and one who hasn't has some */
-        const castleMap = Array.from({ length: 0x800 }, () => 0);
         const stateWith = (map: readonly number[]): GameState => ({
             phase: 'in_stage',
             provenance: { source: 'ram', asOf: 0 },
@@ -91,19 +102,28 @@ describe('SOTN-97: the second castle’s own map', () => {
             flags: {},
             flagSets: { [SOTN_CASTLE_MAP_SET]: [...map] },
         });
-        const fresh = stateWith(castleMap);
-        for (const id of enterable) {
-            const [tileX = 0, tileY = 0] = id.slice(1).split('_').map(Number);
-            const { index, shift } = castleMapCellBits({ tileX, tileY, inverted: id.startsWith('i') });
-            castleMap[index] = (castleMap[index] ?? 0) | (1 << shift);
-        }
-        const finished = stateWith(castleMap);
+        const fresh = stateWith(mapWith([]));
+        const finished = stateWith(mapWith(enterable));
         for (const zone of zones.values()) {
             const pins = (buildSotnZoneMap(zone, undefined, NOTHING_PLACED).location.map?.layers[0]?.landmarks ?? [])
                 .filter(p => p.category === PIN_CATEGORIES.unexplored);
             const left = (state: GameState) => pins.filter(p => p.hiddenWhen && evaluate(p.hiddenWhen, state) !== 'met').map(p => p.id);
             expect(left(finished), zone.spec.id).toEqual([]);
             expect(left(fresh).length > 0, zone.spec.id).toBe(onCastleMap(zone));
+            if (!onCastleMap(zone)) continue;
+            /* all but one square of its biggest room entered: that room's pin is still there */
+            const squaresOf = (r: (typeof zone.rooms)[number]) =>
+                roomCells([r], zone.spec.inverted).map(castleCellId).filter(c => enterable.has(c));
+            const [biggest] = zone.rooms.filter(r => !r.isSealed && !r.isTransitionRoom).sort((a, b) => squaresOf(b).length - squaresOf(a).length);
+            if (!biggest) throw new Error(`${zone.spec.id} has no room`);
+            const [missed, ...entered] = squaresOf(biggest);
+            /* the warp rooms alone are all of one square */
+            expect(entered.length > 0, zone.spec.id).toBe(!zone.spec.id.endsWith('-warp'));
+            const others = [...enterable].filter(c => c !== missed);
+            expect(left(stateWith(mapWith(others))), zone.spec.id).toContain(`unexplored_${zone.spec.id}_${roomTag(zone, biggest)}`);
+            /* the Clock Room's floor never opens for Richter, so nothing under it is his to find */
+            const his = left({ ...fresh, flags: { richterGame: true } });
+            expect(his.length > 0, zone.spec.id).toBe(zone.spec.id !== 'center-cube');
         }
     }, 60_000);
 });

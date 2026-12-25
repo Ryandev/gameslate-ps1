@@ -6,7 +6,7 @@ import { readSotnLayoutEntities, readSotnRoomHeaders } from './layout.js';
 import { insideZone, type SotnDiscFile } from './npcs.js';
 import { PIN_CATEGORIES } from './pin-categories.js';
 import { SOTN_CELL_PX, type SotnParsedRoom, type SotnParsedZone } from './stage.js';
-import { placeReachedWhen } from './story.js';
+import { placeReachedWhen, SECOND_CASTLE_OPEN } from './story.js';
 import { sotnTactic } from './tactics.js';
 
 /*
@@ -31,6 +31,8 @@ interface SotnBossSpec {
     readonly source: SotnBossSource;
     /** the flag of the game's that says who it is, where a scene hides that at first (SOTN-64) */
     readonly unmaskedBy?: `ta_${number}_met`;
+    /** what the win waits for before the card says "Beaten", where the pin names a room and not its fight */
+    readonly beatenWhen?: Condition;
     /** who is fought, by `g_EnemyDefs` row, for their Tips (SOTN-71); a fight of several names each */
     readonly fought: ReadonlyArray<{ readonly enemyId: number; readonly name: string }>;
 }
@@ -83,7 +85,7 @@ export const SOTN_BOSSES: readonly SotnBossSpec[] = [
     { eventIndex: 3, label: 'Granfaloon', zoneId: 'catacombs', source: { bossDir: 'BO1' }, fought: one(295, 'Granfaloon') },
     { eventIndex: 10, label: 'Karasuman', zoneId: 'clock-tower', source: { stageDir: 'NZ1', entityId: 0x4d }, fought: one(280, 'Karasuman') },
     /* SOTN-05: the room, never the fight in it, so no Tip either */
-    { eventIndex: 14, label: 'The Keep’s throne room', zoneId: 'castle-keep', source: { bossDir: 'BO6' }, fought: [] },
+    { eventIndex: 14, label: 'The Keep’s throne room', zoneId: 'castle-keep', source: { bossDir: 'BO6' }, beatenWhen: SECOND_CASTLE_OPEN, fought: [] },
     { eventIndex: 20, label: 'Darkwing Bat', zoneId: 'reverse-clock-tower', source: { stageDir: 'RNZ1', entityId: 0x33 }, fought: one(273, 'Darkwing Bat') },
     { eventIndex: 15, label: 'Medusa', zoneId: 'anti-chapel', source: { bossDir: 'RBO3' }, fought: one(366, 'Medusa') },
     { eventIndex: 19, label: 'Akmodan II', zoneId: 'death-wings-lair', source: { bossDir: 'RBO7' }, fought: one(267, 'Akmodan II') },
@@ -105,7 +107,7 @@ export const SOTN_BOSSES: readonly SotnBossSpec[] = [
     { eventIndex: 21, label: 'Galamoth', zoneId: 'floating-catacombs', source: { bossDir: 'RBO8' }, fought: one(198, 'Galamoth') },
     {
         eventIndex: 28,
-        label: 'Shaft, then Dracula',
+        label: 'The final battle',
         zoneId: 'reverse-center',
         /* `st/rcen/e_init.c`: EntityShaft, the first of the two; Dracula's own room above stays secret
          * until his fight begins (SOTN-91) */
@@ -239,7 +241,7 @@ export function sotnBossPins(
                 kind: 'poi',
                 category: PIN_CATEGORIES.bosses,
                 area: zoneId,
-                collectedBy: { flag: milestone.flagId },
+                collectedBy: spec.beatenWhen ? { all: [{ flag: milestone.flagId }, spec.beatenWhen] } : { flag: milestone.flagId },
                 ...(cell === undefined ? {} : { cell }),
                 /* a Tip names nothing still ahead (SOTN-71), so it shows with the name, before the fight */
                 ...(revealWhen === undefined ? {} : { revealWhen, contextRevealWhen: revealWhen }),

@@ -1,7 +1,7 @@
 import type { CollectibleEntry, Condition } from '@gameslate/sdk';
-import { castleCellId, cellEntered, roomCells } from './castle-map.js';
+import { castleCellId, cellEntered, neighboursPassages, roomCells } from './castle-map.js';
 import { isZoneOnCastleMap } from './places.js';
-import { roomTag, type SotnCastleBlueprintCell, type SotnParsedZone } from './stage.js';
+import { roomTag, SOTN_CELL_PX, type SotnCastleBlueprintCell, type SotnParsedZone } from './stage.js';
 import { placeReachedWhen, SECOND_CASTLE_OPEN } from './story.js';
 
 /*
@@ -25,9 +25,14 @@ const cellKey = (x: number, y: number): number => y * 64 + x;
 export const sotnRoomName = (tileX: number, tileY: number): string =>
     `Column ${tileX}, row ${tileY}`;
 
+/** The cells just past a zone's passages, where the next stage loads. */
+const waysOutOf = (zone: SotnParsedZone) =>
+    zone.exits.map(e => ({ left: Math.floor(e.castleX / SOTN_CELL_PX), top: Math.floor(e.castleY / SOTN_CELL_PX) }));
+
 /**
  * One castle's rooms: each cell its blueprint draws, in the first zone (by `SOTN_ZONES` order)
- * whose stage rooms cover it, a room before a passage, with the map pin of the stage room it's in, where it has one
+ * whose stage rooms cover it, a room before a passage, which goes to one of its two areas
+ * as the live count has it (`neighboursPassages`), with the map pin of the stage room it's in, where it has one
  * (`unexplored_<zone>_r<n>`, the Rooms Not Explored pins). A blueprint cell no stage covers is a
  * disc we don't understand: it throws. One nobody can enter has no row (`sealed-rooms.ts`).
  */
@@ -38,6 +43,9 @@ function castleRooms(
 ): CollectibleEntry[] {
     const owner = new Map<number, { zone: SotnParsedZone; isSealed: boolean; pinId?: string }>();
     const mapped = zones.filter(z => z.spec.inverted === inverted && onCastleMap(z));
+    const notMine = new Map(
+        mapped.map(z => [z.spec.id, neighboursPassages(z.rooms.filter(r => r.isTransitionRoom), waysOutOf(z), inverted)]),
+    );
     /* a stage's own rooms first, so a passage between stages never takes a cell a room (and
        its pin) covers; passages then fill what's left */
     for (const passages of [false, true])
@@ -45,7 +53,7 @@ function castleRooms(
         for (const room of zone.rooms.filter(r => r.isTransitionRoom === passages))
             for (const cell of roomCells([room], inverted)) {
                 const key = cellKey(cell.tileX, cell.tileY);
-                if (owner.has(key)) continue;
+                if (owner.has(key) || notMine.get(zone.spec.id)?.has(castleCellId(cell))) continue;
                 owner.set(key, {
                     zone,
                     isSealed: room.isSealed,

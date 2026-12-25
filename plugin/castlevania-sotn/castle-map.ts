@@ -65,6 +65,12 @@ export interface SotnRoomRect {
     readonly bottom: number;
 }
 
+/** A stage's room list: its rooms, and the ways out beside its passages. */
+export interface SotnRoomList {
+    readonly rooms: readonly SotnRoomRect[];
+    readonly waysOut: readonly SotnRoomRect[];
+}
+
 /** The cells a stage's rooms cover, each once. */
 export function roomCells(rooms: readonly SotnRoomRect[], inverted: boolean): SotnCell[] {
     const seen = new Set<number>();
@@ -90,14 +96,73 @@ function isOnBlueprint(blueprint: Uint8Array, { tileX, tileY, inverted }: SotnCe
     return (byte & 0x0f) !== 0;
 }
 
+/** Whether the castle's own map draws two cells side by side, or one over the other, as open to each other. */
+function isJoined(blueprint: Uint8Array, a: SotnCell, b: SotnCell): boolean {
+    const [ax, ay, bx, by] = a.inverted
+        ? [63 - a.tileX, 63 - a.tileY, 63 - b.tileX, 63 - b.tileY]
+        : [a.tileX, a.tileY, b.tileX, b.tileY];
+    if (Math.abs(ax - bx) + Math.abs(ay - by) !== 1) return false;
+    /* a cell's first column and row are the line between it and the cell before */
+    const px = ax === bx ? ax * 4 + 2 : Math.max(ax, bx) * 4;
+    const py = ay === by ? ay * 4 + 2 : Math.max(ay, by) * 4;
+    const byte = blueprint[py * SOTN_BLUEPRINT_ROW_BYTES + (px >>> 1)] ?? 0;
+    return ((px & 1) === 0 ? byte & 0x0f : byte >>> 4) !== 0;
+}
+
+/** A room's cells in the groups the castle's map draws open to each other, the largest first. */
+function piecesOf(blueprint: Uint8Array, cells: readonly SotnCell[]): SotnCell[][] {
+    const left = new Set(cells);
+    const pieces: SotnCell[][] = [];
+    for (const start of cells) {
+        if (!left.delete(start)) continue;
+        const piece = [start];
+        for (const at of piece)
+            for (const next of left)
+                if (isJoined(blueprint, at, next)) {
+                    left.delete(next);
+                    piece.push(next);
+                }
+        pieces.push(piece);
+    }
+    return pieces.sort((a, b) => b.length - a.length);
+}
+
+const cellsBeside = ({ tileX, tileY, inverted }: SotnCell): SotnCell[] =>
+    [
+        { tileX: tileX - 1, tileY, inverted },
+        { tileX: tileX + 1, tileY, inverted },
+        { tileX, tileY: tileY - 1, inverted },
+        { tileX, tileY: tileY + 1, inverted },
+    ].filter(c => c.tileX >= 0 && c.tileX < 64 && c.tileY >= 0 && c.tileY < 64);
+
 /**
- * Cells of this stage the player has entered, and how many can be (SOTN-12, SOTN-97): those the castle's
- * own map draws, less any behind a door that never opens. A stage lists more: the overlaps of its
- * rooms with rock, which the game records nobody entering.
+ * An area's one-cell passages that count for the area beyond, by `castleCellId`. Both areas list the
+ * passage between them, each with its way out on the other's side; it goes to the one that leaves by the
+ * right in the first castle, which is the left in the second, turned half round.
+ */
+export function neighboursPassages(
+    rooms: readonly SotnRoomRect[],
+    waysOut: ReadonlyArray<{ readonly left: number; readonly top: number }>,
+    inverted: boolean,
+): ReadonlySet<string> {
+    const side = inverted ? 1 : -1;
+    return new Set(
+        rooms
+            .filter(r => r.left === r.right && r.top === r.bottom)
+            .filter(r => waysOut.some(w => w.top === r.top && w.left === r.left + side))
+            .map(r => castleCellId({ tileX: r.left, tileY: r.top, inverted })),
+    );
+}
+
+/**
+ * Cells of this stage the player has entered, and how many can be (SOTN-12, SOTN-97): the ones the Rooms
+ * list gives the area (`rooms.ts`). They are those the castle's own map draws, less any behind a door
+ * that never opens, a passage the next area counts, and the corner of a room that is a neighbour's: the
+ * map draws it cut off from the rest of the room and open to a cell no room of this stage has.
  */
 export function roomsExploredHere(
     game: { readonly castleMap: readonly number[]; readonly blueprint: Uint8Array },
-    rooms: readonly SotnRoomRect[],
+    { rooms, waysOut }: SotnRoomList,
     { inverted, sealedCells }: { readonly inverted: boolean; readonly sealedCells: number },
 ): { explored: number; total: number } {
     const { castleMap, blueprint } = game;
@@ -105,7 +170,15 @@ export function roomsExploredHere(
         throw new RangeError(`g_CastleMap read ${castleMap.length} bytes, not ${SOTN_CASTLE_MAP_BYTES}`);
     if (blueprint.length !== SOTN_CASTLE_BLUEPRINT_BYTES)
         throw new RangeError(`the castle blueprint read ${blueprint.length} bytes, not ${SOTN_CASTLE_BLUEPRINT_BYTES}`);
-    const cells = roomCells(rooms, inverted).filter(c => isOnBlueprint(blueprint, c));
+    const stage = new Set(roomCells(rooms, inverted).map(castleCellId));
+    const opensPastTheStage = (piece: readonly SotnCell[]): boolean =>
+        piece.some(c => cellsBeside(c).some(n => !stage.has(castleCellId(n)) && isOnBlueprint(blueprint, n) && isJoined(blueprint, c, n)));
+    const notMine = neighboursPassages(rooms, waysOut, inverted);
+    const drawn = rooms.flatMap(r => {
+        const [room = [], ...cutOff] = piecesOf(blueprint, roomCells([r], inverted).filter(c => isOnBlueprint(blueprint, c)));
+        return [...room, ...cutOff.filter(p => !opensPastTheStage(p)).flat()];
+    });
+    const cells = [...new Map(drawn.map(c => [castleCellId(c), c])).values()].filter(c => !notMine.has(castleCellId(c)));
     return { explored: cells.filter(c => cellEnteredIn(castleMap, c)).length, total: cells.length - sealedCells };
 }
 
@@ -116,17 +189,18 @@ const LOAD_ZONE_TILESET = 0xff;
 /**
  * `g_api.o.rooms`: `RoomHeader { u8 left, top, right, bottom; RoomLoadDef load }`, ended by
  * `left == 0x40`. Entries whose tileset is 0xFF load the next stage and have no cells of their own
- * (the extractor skips them too, `stage.ts`).
+ * (the extractor skips them too, `stage.ts`): they are the ways out.
  */
-export function parseRoomHeaders(bytes: Uint8Array): SotnRoomRect[] {
+export function parseRoomHeaders(bytes: Uint8Array): SotnRoomList {
     const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
     const rooms: SotnRoomRect[] = [];
+    const waysOut: SotnRoomRect[] = [];
     for (let at = 0; at < bytes.length; at += ROOM_HEADER_BYTES) {
         const left = view.getUint8(at);
-        if (left === ROOM_LIST_END) return rooms;
+        if (left === ROOM_LIST_END) return { rooms, waysOut };
         if (at + ROOM_HEADER_BYTES > bytes.length) break;
-        if (view.getUint8(at + 5) === LOAD_ZONE_TILESET) continue;
-        rooms.push({
+        const list = view.getUint8(at + 5) === LOAD_ZONE_TILESET ? waysOut : rooms;
+        list.push({
             left,
             top: view.getUint8(at + 1),
             right: view.getUint8(at + 2),

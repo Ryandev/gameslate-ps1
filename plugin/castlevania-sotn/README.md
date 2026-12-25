@@ -116,7 +116,8 @@ game's own screens ([Feature checks](#feature-checks)); these are what they coul
   the second-castle saves stand in it), but no run has seen one change while playing.
 - **Map memory against the game's map (untested):** `g_CastleMap` read as each card holds it, and
   its entered cells count exactly the rooms explored. Rooms Explored Here counts only cells the castle's map
-  in the game's memory draws, less the three no one can enter (SOTN-97), which matches the disc for every area; but it, the relic pins'
+  in the game's memory draws, less the three no one can enter, and exactly the ones the rooms list gives the area
+  (SOTN-97, checked on the disc for every area); but it, the relic pins'
   names and the Rooms Not Explored pins haven't been held up against the game's map screen cell by
   cell, and no run has seen a cell change. The map's explored cells (SOTN-15) read the same bits.
 - **The Enemy List's bits (untested):** not yet checked on screen: the decomp sets an entry's bit when the
