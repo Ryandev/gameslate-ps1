@@ -1,8 +1,9 @@
-import type { CollectibleEntry, Condition, MapLandmark } from '@gameslate/sdk';
+import { guardNotNull, type CollectibleEntry, type Condition, type MapLandmark } from '@gameslate/sdk';
 import type { Vec3 } from '../topdown.js';
 import { SOTN_PICKUP_FLAG_BYTES } from './addresses.js';
 import { cellOnGameMap } from './castle-map.js';
 import { readSotnLayoutEntities } from './layout.js';
+import { MAX_UP_PLACES } from './max-up-places.js';
 import type { SotnDiscFile } from './npcs.js';
 import { PIN_CATEGORIES } from './pin-categories.js';
 import { SOTN_ZONES, type SotnZoneSpec } from './places.js';
@@ -27,7 +28,7 @@ export const PICKUPS_ASSET_ID = 'pickups';
 export const SOTN_PICKUPS_FILE = `notes/${PICKUPS_ASSET_ID}.json`;
 /** the key the room items sit under in the file, the set's `localSource.key` */
 export const SOTN_PICKUP_ITEMS_KEY = 'items';
-export const SOTN_MAX_UPS_SET = 'max_ups';
+export const SOTN_MAX_UP_SETS = { life: 'life_max_ups', heart: 'heart_max_ups' } as const;
 export const SOTN_ROOM_ITEMS_SET = 'room_items';
 
 /** `EntityPersistentItemDrop`'s place in every stage's `EntityUpdates[]`, plus one (`st/*\/e_init.c`). */
@@ -278,15 +279,18 @@ const MAX_UP_NAMES: Record<Exclude<SotnPickupKind, 'item'>, string> = {
 };
 
 /*
- * The Max-Ups list (SOTN-25): every Life and Heart Max-Up the game keeps a bit for, in its zone,
- * ticked by that bit. Nothing of it is the disc's: the pin it opens is the one the zone's map
+ * A Max-Ups list (SOTN-25, SOTN-107): every Life or every Heart Max-Up the game keeps a bit for, in its
+ * zone, named by the room it's in, ticked by that bit. The pin it opens is the one the zone's map
  * places from the disc (`pickup_<bit>`, `sotnPickupPins`).
  */
-export function sotnMaxUpEntries(): CollectibleEntry[] {
+export function sotnMaxUpEntries(kind: keyof typeof SOTN_MAX_UP_SETS): CollectibleEntry[] {
     return SOTN_PICKUP_STAGES.flatMap(stage =>
-        (['life', 'heart'] as const).flatMap(kind =>
-            stage[kind].map(index => pickupEntry(stage, index, MAX_UP_NAMES[kind], true)),
-        ),
+        stage[kind].map(index => {
+            const id = pickupId(stage, index);
+            const place = MAX_UP_PLACES[id];
+            guardNotNull(place, `no place in words for ${id}`);
+            return { ...pickupEntry(stage, index, place.room, true), where: place.where };
+        }),
     );
 }
 

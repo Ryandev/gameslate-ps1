@@ -11,7 +11,7 @@ import {
 } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
 import { SOTN_BAG_ITEMS } from './equipment.js';
-import { inSecondCastle, SOTN_KEY_GEAR, SOTN_MILESTONES, SOTN_RELICS } from './items.js';
+import { inSecondCastle, SOTN_KEY_GEAR, SOTN_MILESTONES, SOTN_SUBWEAPONS, SOTN_RELICS } from './items.js';
 import { sotnPack } from './pack.js';
 import { SOTN_CASTLE_FLAGS_BYTES } from './addresses.js';
 import { castleFlagsToState, SECOND_CASTLE_OPEN } from './story.js';
@@ -274,7 +274,7 @@ describe('SOTN-03: a mission is named once its place is reached', () => {
 
     it('every second-castle mission waits on the second castle', () => {
         for (const ms of SOTN_MILESTONES.filter(m => inSecondCastle(m.locationId)))
-            expect(mission(ms.id).revealWhen, ms.id).toEqual(SECOND_CASTLE_OPEN);
+            expect(mission(ms.id).revealWhen, ms.id).toEqual(ms.group === 'side' ? { all: [SECOND_CASTLE_OPEN, expect.anything()] } : SECOND_CASTLE_OPEN);
     });
 });
 
@@ -297,7 +297,8 @@ describe('SOTN-02: second-castle things wait for it', () => {
     });
 
     it('SOTN-02: spoilerProblems finds no always-drawn title or chip names what a reveal keeps back', () => {
-        expect(spoilerProblems(catalogue)).toEqual([]);
+        /* Ref names all nine sub-weapons from the start (SOTN-103): their reveal only waits for a save to be read (SOTN-111) */
+        expect(spoilerProblems(catalogue, { allowedNames: SOTN_SUBWEAPONS.map(s => s.label) })).toEqual([]);
     });
 
     it('their item-guide entries open with the second castle', () => {

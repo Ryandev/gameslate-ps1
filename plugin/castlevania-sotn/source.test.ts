@@ -639,8 +639,6 @@ describe('Castlevania: Symphony of the Night live PS1 RAM decoder', () => {
         expect(bits?.[0]).toBe(0b111);
         expect(bits?.at(-1)).toBe(0);
         expect(closed.counters).toMatchObject({
-            maxUps: 3,
-            maxUpsTotal: maxUpsIn(false).life + maxUpsIn(false).heart,
             lifeMaxUps: 1,
             heartMaxUps: 2,
             roomItems: 1,
@@ -935,7 +933,19 @@ describe('Castlevania: Symphony of the Night live PS1 RAM decoder', () => {
         expect(findItemCount(gold, state)).toBe(1);
     });
 
-    it('SOTN-08: beaten bosses list their clear times, in the order beaten', () => {
+    it('SOTN-112: a Richter game gives no count of relics, which it marks all found as it starts', () => {
+        const psx = seedAlucardConsole();
+        const read = () => {
+            const state = sotnSource.createSession(psx.memory)?.poll();
+            if (!state) throw new Error('no state');
+            return { variant: state.variant, relicCounts: Object.keys(state.counters ?? {}).filter(k => /relic/i.test(k)).sort() };
+        };
+        expect(read()).toEqual({ variant: 'alucard', relicCounts: ['relicsFound', 'secondCastleRelics', 'vladRelics'] });
+        psx.writeU32(SOTN_ADDR_PLAYABLE_CHARACTER, 1);
+        expect(read()).toEqual({ variant: 'richter', relicCounts: [] });
+    });
+
+    it('SOTN-08: beaten story bosses list their clear times, in the order beaten, under the story, and no optional one', () => {
         const psx = seedAlucardConsole();
         const state = sotnSource.createSession(psx.memory)?.poll();
         expect(state).not.toBeNull();
@@ -946,6 +956,13 @@ describe('Castlevania: Symphony of the Night live PS1 RAM decoder', () => {
             ['0:01:42', 'done'],
             ['0:08:35', 'done'],
         ]);
+        expect(clears?.group).toBe('main');
+        /* Karasuman beaten between the two: Side Quests lists him */
+        psx.writeU32(SOTN_ADDR_TIME_ATTACK + 10 * 4, 20_000);
+        const after = sotnSource.createSession(psx.memory)?.poll();
+        if (!after) throw new Error('no state');
+        expect(after.flags?.ta_10).toBe(true);
+        expect(packViewsFor(sotnPack, after).timelines[0]?.entries).toHaveLength(2);
     });
 
     it('SOTN-12, SOTN-97: rooms explored here count the stage’s cells the game marks entered, of those a player can enter', () => {

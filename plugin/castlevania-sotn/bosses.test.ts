@@ -144,6 +144,21 @@ describe('SOTN-94: a boss is pinned where the disc has its fight', () => {
         expect(naming.filter(e => !isHeld(e)).map(e => e.id)).toEqual([]);
     });
 
+    it('SOTN-108: names an optional boss of the second castle only once the fight has begun or is won', () => {
+        const side = SOTN_BOSSES.filter(b => ['boss_beelzebub', 'boss_fake_trio', 'boss_doppleganger40', 'boss_galamoth'].includes(findBossPinId(b.eventIndex)?.replace('pin_', '') ?? ''));
+        expect(side).toHaveLength(4);
+        for (const b of side) {
+            const when = pin(b.label).revealWhen;
+            if (!when) throw new Error('nothing holds it back');
+            const none = { invertedCastleUnlocked: true, [`ta_${b.eventIndex}`]: false, [`ta_${b.eventIndex}_met`]: false };
+            expect(evaluate(when, state(none)), b.label).toBe('unmet');
+            expect(evaluate(when, state({ ...none, [`ta_${b.eventIndex}_met`]: true })), b.label).toBe('met');
+            expect(evaluate(when, state({ ...none, [`ta_${b.eventIndex}`]: true })), b.label).toBe('met');
+            /* begun in another file since the console's power-on, this save's second castle still shut */
+            expect(evaluate(when, state({ ...none, invertedCastleUnlocked: false, [`ta_${b.eventIndex}_met`]: true })), b.label).toBe('unmet');
+        }
+    });
+
     it('SOTN-64: keeps the Succubus unnamed while she is still Lisa, her card too', () => {
         const { revealWhen, contextRevealWhen } = pin('Succubus');
         for (const when of [revealWhen, contextRevealWhen]) {

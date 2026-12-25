@@ -18,6 +18,7 @@ import {
     SOTN_ENEMY_LIST_ENTRIES,
     SOTN_LIB_ENEMY_LIST_OFF,
 } from './addresses.js';
+import { SOTN_BOSSES } from './bosses.js';
 import { decodeSotnMenuString } from './source.js';
 import { SOTN_ENEMY_LIST_SET, SOTN_RARE_DROP_SET } from './story.js';
 import { sotnTactic } from './tactics.js';
@@ -291,7 +292,7 @@ function enemyListActors(
 /**
  * The actor notes file: one entry a name, as the live dot is labelled. Several table rows share
  * a name (a boss's parts, a palette swap with other numbers); a name whose rows disagree keeps
- * only the facts they all give alike, so no card shows one row's numbers for another's enemy.
+ * only the facts they all give alike, or both entries' numbers, so no card shows one row's for another's enemy.
  */
 export function sotnActorNotes(
     defs: readonly SotnEnemyDef[],
@@ -315,6 +316,7 @@ export function sotnActorNotes(
         const had = only && factsAllAgree(rows).drops ? dropsOfEntry(only.def, only.index) : undefined;
         const agreed = {
             ...factsAllAgree(rows),
+            ...eitherEntrysStats(entriesNamed(key, defs, list)),
             ...(had ? { drops: had } : {}),
             ...(picture ? { picture } : {}),
             /* a name of two entries is two enemies: neither's tactics are the other's */
@@ -359,6 +361,28 @@ function onlyEntryByKey(
     const only = new Map<string, { def: SotnEnemyDef; index: number }>();
     for (const [key, list_] of entries) if (list_.length === 1 && list_[0]) only.set(key, list_[0]);
     return only;
+}
+
+const entriesNamed = (key: string, defs: readonly SotnEnemyDef[], list: readonly number[]): SotnEnemyDef[] =>
+    defs.filter(d => list.includes(d.id) && actorLabelToSlug(d.name) === key);
+
+const FOUGHT_AS_A_BOSS: ReadonlySet<number> = new Set(SOTN_BOSSES.flatMap(b => b.fought.map(f => f.enemyId)));
+
+/*
+ * Two enemies of one name whose numbers differ (the two Axe Knights): a live dot says only the name, so its
+ * card gives both, "32 or 42", rather than nothing (SOTN-113). A boss's name is left out: a second Dracula's
+ * numbers would tell of him.
+ */
+function eitherEntrysStats(entries: readonly SotnEnemyDef[]): Pick<ActorFacts, 'stats'> {
+    const [first, ...others] = entries;
+    if (!first || others.length === 0 || entries.some(d => FOUGHT_AS_A_BOSS.has(d.id))) return {};
+    const either = (values: readonly string[]): string => [...new Set(values)].join(' or ');
+    const isOneHp = others.every(d => d.facts.hp === first.facts.hp);
+    const numbers = (first.facts.stats ?? []).map(({ label }) => ({
+        label,
+        value: either(entries.flatMap(d => (d.facts.stats ?? []).filter(st => st.label === label).map(st => st.value))),
+    }));
+    return { stats: [...(isOneHp ? [] : [{ label: 'HP', value: either(entries.map(d => String(d.facts.hp))) }]), ...numbers] };
 }
 
 function factsAllAgree(rows: readonly ActorFacts[]): ActorFacts {

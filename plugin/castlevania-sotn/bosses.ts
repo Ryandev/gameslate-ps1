@@ -1,7 +1,7 @@
 import { guard, guardNotNull, type Condition, type MapLandmark } from '@gameslate/sdk';
 import type { Vec3 } from '../topdown.js';
 import { SOTN_RICHTER_ELIMINATED_EVENTS } from './addresses.js';
-import { SOTN_MILESTONES } from './items.js';
+import { inSecondCastle, metFlagId, SOTN_MILESTONES } from './items.js';
 import { readSotnLayoutEntities, readSotnRoomHeaders } from './layout.js';
 import { insideZone, type SotnDiscFile } from './npcs.js';
 import { PIN_CATEGORIES } from './pin-categories.js';
@@ -187,12 +187,19 @@ export function findSotnBosses(read: SotnDiscFile, zones: ReadonlyMap<string, So
 
 /**
  * When a fight's pin, guide step and quest may name it (SOTN-94): its place reached, or, for one whose
- * scene hides who it is, that shown. The win counts too, which the game records apart from the fight begun.
+ * scene hides who it is, that shown. An optional boss of the second castle waits for its fight too: that
+ * castle keeps no record of which of its places were reached (SOTN-102, SOTN-108). The win counts as well, which
+ * the game records apart from the fight begun.
  */
 export function fightNamedWhen(eventIndex: number): Condition | undefined {
-    const { flagId, locationId } = getMilestone(eventIndex);
+    const milestone = getMilestone(eventIndex);
+    const { flagId, group, locationId } = milestone;
     const unmaskedBy = SOTN_BOSSES.find(b => b.eventIndex === eventIndex)?.unmaskedBy;
-    return unmaskedBy ? { any: [{ flag: unmaskedBy }, { flag: flagId }] } : placeReachedWhen(locationId);
+    if (unmaskedBy) return { any: [{ flag: unmaskedBy }, { flag: flagId }] };
+    /* the castle too: a fight begun in another file since the console's power-on reads as begun here (SOTN-27) */
+    if (group === 'side' && inSecondCastle(locationId))
+        return { all: [SECOND_CASTLE_OPEN, { any: [{ flag: metFlagId(milestone) }, { flag: flagId }] }] };
+    return placeReachedWhen(locationId);
 }
 
 /** The pin of the fight a time-attack event records, or `undefined` for an event that's no boss's. */
@@ -212,6 +219,12 @@ function tipsOf(spec: SotnBossSpec): string | undefined {
         return spec.fought.length > 1 ? `${name}: ${tip}` : tip;
     });
     return tips.length > 0 ? tips.join(' ') : undefined;
+}
+
+/** How to win the fight a time-attack event records, or `undefined` where it has no Tip. */
+export function findBossTips(eventIndex: number): string | undefined {
+    const spec = SOTN_BOSSES.find(b => b.eventIndex === eventIndex);
+    return spec && tipsOf(spec);
 }
 
 /**

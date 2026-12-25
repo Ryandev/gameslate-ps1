@@ -194,12 +194,13 @@ export function timeAttackToClock(record: number): string {
 }
 
 /**
- * The game's own clear time for each boss beaten, in the order beaten: a split timer (SOTN-08).
- * Only beaten bosses are listed, so nothing ahead is named.
+ * The game's own clear time for each step of the story done, in the order done: a split timer (SOTN-08),
+ * under the story's chapters in Main Quests. Only what's done is listed, so nothing ahead is named; the
+ * optional bosses are Side Quests' own list.
  */
 export function bossClearTimes(state: GameState): TimelineView[] {
     const c = state.counters ?? {};
-    const beaten = SOTN_MILESTONES.flatMap(ms => {
+    const beaten = SOTN_MILESTONES.filter(ms => ms.group === 'main').flatMap(ms => {
         const record = c[`clear_${ms.flagId}`];
         return record !== undefined && record > 0 ? [{ ms, record }] : [];
     }).sort((a, b) => a.record - b.record);
@@ -208,6 +209,7 @@ export function bossClearTimes(state: GameState): TimelineView[] {
         {
             id: 'sotn_clear_times',
             title: 'Clear times',
+            group: 'main',
             subtitle: 'The play clock when each was first done',
             entries: beaten.map(({ ms, record }) => ({
                 id: ms.id,

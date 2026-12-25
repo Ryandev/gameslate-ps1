@@ -27,6 +27,8 @@ import { SOTN_CELL_PX } from './stage.js';
 
 /* Nothing here comes from the game: the made-up disc names its items "Made-up <id>". */
 
+const everyMaxUp = () => [...sotnMaxUpEntries('life'), ...sotnMaxUpEntries('heart')];
+
 const ROOM: [number, number, number, number] = [10, 20, 12, 21];
 const madeUpName = (equipId: number) => `Made-up ${equipId}`;
 const getStage = (dir: string): SotnPickupStage => {
@@ -116,7 +118,7 @@ describe('SOTN-25: the castle’s fixed pickups', () => {
     it('lists every bit once, and each castle’s Max-Ups', () => {
         const bits = SOTN_PICKUP_STAGES.flatMap(s => [...s.life, ...s.heart, ...s.items].map(i => s.base + i));
         expect(new Set(bits).size).toBe(bits.length);
-        const entries = sotnMaxUpEntries();
+        const entries = everyMaxUp();
         expect(entries).toHaveLength(maxUpsIn(false).life + maxUpsIn(false).heart + maxUpsIn(true).life + maxUpsIn(true).heart);
         for (const e of entries) CollectibleEntrySchema.parse(e);
         /* the second castle's join when it opens, and wait for it to be named */
@@ -190,7 +192,7 @@ describe('SOTN-25: the castle’s fixed pickups', () => {
             );
             const pins = sotnPickupPins(pickups, 'castle-entrance', sotnCastlePxToWorld);
             expect(pins.map(p => p.id)).toEqual(['pickup_31', 'pickup_31_1']);
-            expect(sotnMaxUpEntries().find(e => e.id === 'pickup_31')?.pinId).toBe('pickup_31');
+            expect(everyMaxUp().find(e => e.id === 'pickup_31')?.pinId).toBe('pickup_31');
         });
 
         it('reads a coffin by its low byte, a skeleton’s (0) dropping none, and a spawner by its params', () => {

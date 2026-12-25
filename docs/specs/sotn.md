@@ -18,7 +18,7 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
 - **SOTN-03** A mission and a walkthrough step are named once their place is reached (their
   `revealWhen`): a first-castle zone once its name card has shown, the Castle Entrance (its card's flag
   is never set) once a room of the castle is entered, Castle Center once its floor
-  opens, the second castle's once it opens, so the spoiler level keeps back what lies ahead.
+  opens, the second castle's once it opens (its optional bosses' later: SOTN-108), so the spoiler level keeps back what lies ahead.
   A fight whose scene hides who it is (the Succubus's, SOTN-64) names its mission and its step
   once the scene has shown it, as its pin, and no Ref entry or Where line names it before (`bosses.test.ts`).
   A step's title shows as what's next before its own reveal, so none names whom a scene still hides (the Succubus, the
@@ -40,8 +40,9 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
 - **SOTN-07** The AI's facts tell the story so far from the castle flags and the walkthrough's
   chapter and next step, and say nothing of the second castle or Vlad's relics until it opens.
   _(the audit, item 8)_
-- **SOTN-08** The bosses beaten list the game's own clear times (`timeAttackRecords`, the play
-  clock at the first clear), in the order beaten, naming none still ahead. _(the audit, item 7)_
+- **SOTN-08** The story's fights and meetings done list the game's own clear times (`timeAttackRecords`, the play
+  clock at the first clear), in the order done, naming none still ahead, after the story's chapters in
+  Main Quests; an optional boss is in Side Quests alone. _(the audit, item 7; the player's pass, 2026-12-25)_
 - **SOTN-09** The Silver Ring needs Spike Breaker and Form of Mist on its Needs line, in its row,
   its details and the walkthrough alike. _(the audit's accuracy fault)_
 - **SOTN-10** The heirlooms' Where lines name the zone the decomp files them under
@@ -139,8 +140,8 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   places the urn, jug, bust, coffin, table, container or breakable wall that drops it, named from the stage's
   `PrizeDrops` (equipment named from `DRA.BIN`), ticked off and hidden by Collected pins once its
   bit is set. Life Max-Ups, Heart Max-Ups and Items Found count the bits set against each
-  castle's own (the second castle's join when it opens, ITEMS-43); the Max-Ups open their
-  checklist and Items Found the items not yet taken (design rule 12). A pickup's name, row and
+  castle's own (the second castle's join when it opens, ITEMS-43); each opens
+  its own checklist and Items Found the items not yet taken (design rule 12). A pickup's name, row and
   pin show per spoiler level once its zone is reached (SOTN-03). Places and item names are built
   from the player's disc, never committed; the bits each stage keeps match the decomp's
   `castle_flags.h`. _(the lead's brief, 2026-12-17, from the completionist audit; "do them all",
@@ -151,7 +152,7 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   `g_Status` read already made, as the game holds them. A familiar shows once its card is held,
   as the game's screen lists only those. The Japanese build's two (rows 5 and 6) have no card in
   the US build and aren't shown. _(the lead's brief, 2026-12-17)_
-- **SOTN-27** Each boss mission has one step, "Fight started", struck through once the game marks
+- **SOTN-27** An optional boss's mission has the way there as its first step (SOTN-108), struck through once the game marks
   that fight begun (bit `eventId` of `g_Settings.D_8003CB00`, set by
   `TimeAttackController(eventId, TIMEATTACK_SET_VISITED)` as the fight starts), so a boss reads
   not met, met but not beaten, or beaten (done, its step hidden as any done mission's). The bit is
@@ -516,3 +517,23 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   again the relics drawn under it, and Start is "Pause" in every set: only the pause screen's own set says Start
   opens it, for Alucard, since Richter has no menu (`manual.test.ts`, `controls-decomp.test.ts`). _(the lead, 2026-12-25,
   from the new controller page)_
+- **SOTN-107** A Max-Up's row names the room it's in, in our words, so no two of a list read alike within an area,
+  and opens to a sentence on getting there and Show on map. The Life card opens the Life Max-Ups alone and the
+  Heart card the Heart Max-Ups. The words name no boss, and the disc bears out which of a pair is left or higher
+  and which lie inside something to break (`max-up-places.test.ts`). _(the player's pass, 2026-12-25: rows read
+  "Life Max Up, Life Max Up, Heart Max Up")_
+- **SOTN-108** An optional boss not beaten says how to get to the fight and how to win it, in the guide's and the
+  tactics' own words. The second castle keeps no record of which places were reached, so its optional bosses' missions,
+  guide steps and pins are named only once the fight has begun or is won (`pack.test.ts`, `bosses.test.ts`).
+  _(the player's pass, 2026-12-25: a lone "1. Fight started")_
+- **SOTN-109** Each spell's row in Ref draws its motion, the one How to Play draws, with what the spell does under it
+  (`pack.test.ts`). _(the player's pass, 2026-12-25: Hellfire opened to no motion)_
+- **SOTN-110** A relic's row in the relic lists has that relic's own picture (the game draws one card for all the
+  familiars), and an item's card says its place once (`pack.test.ts`). _(the player's pass, 2026-12-25)_
+- **SOTN-111** Current Sub-weapon draws the eight not held by name, dimmed, in play: the game keeps only the one held, so
+  none is "not found" (`pack.test.ts`). _(the player's pass, 2026-12-25: eight "?" at 169.5%)_
+- **SOTN-112** Richter's game has no relic pins, relic rows or relic counts: the game marks every relic found as his
+  game starts, so each would be ticked for one he never saw (`map.test.ts`, `pack.test.ts`, `source.test.ts`).
+  _(the player's pass, 2026-12-25: green ticks in rooms never entered)_
+- **SOTN-113** An enemy whose name two entries of the Enemy List share with other numbers (the Axe Knights) gives both
+  on its live card, "32 or 42", a boss's excepted (`enemies.test.ts`). _(the player's pass, 2026-12-25)_

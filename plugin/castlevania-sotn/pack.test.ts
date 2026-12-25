@@ -2,7 +2,8 @@ import { evaluate, findCounterChecklist, progressCountProblems, type GameState }
 import { describe, expect, it } from 'vitest';
 import { caveatAbout, caveatsIn, readReadme } from '../readme-sections.js';
 import { SOTN_RICHTER_ELIMINATED_EVENTS } from './addresses.js';
-import { SOTN_MILESTONES, SOTN_SPELLS, SOTN_SUBWEAPONS } from './items.js';
+import { findBossTips } from './bosses.js';
+import { SOTN_MILESTONES, SOTN_RELICS, SOTN_SPELLS, SOTN_SUBWEAPONS } from './items.js';
 import { sotnPack } from './pack.js';
 import { PIN_CATEGORIES } from './pin-categories.js';
 import { sotnLocationName } from './places.js';
@@ -113,7 +114,8 @@ describe('Castlevania: Symphony of the Night pack', () => {
         for (const e of set?.entries ?? []) expect(e.name, e.id).not.toMatch(ARROWS);
         for (const e of ref?.entries ?? []) {
             expect(e.sequence?.length, e.id).toBeGreaterThan(0);
-            expect(e.summary, e.id).not.toMatch(ARROWS);
+            /* a cast note may say which arrow to hold; the motion itself is only drawn */
+            expect(e.notes?.[0], e.id).not.toMatch(ARROWS);
         }
         const wolf = ref?.entries.find(e => e.id === 'ref_spell_wolf_charge');
         expect(wolf?.needs).toEqual(['relic_skill_of_wolf']);
@@ -190,9 +192,8 @@ describe('design rule 12: every progress count opens what is left (SOTN-22, SOTN
         ['vladRelics', 'second_castle_relics'],
         ['spellsKnown', 'alucard_spells'],
         /* SOTN-25 */
-        ['maxUps', 'max_ups'],
-        ['lifeMaxUps', 'max_ups'],
-        ['heartMaxUps', 'max_ups'],
+        ['lifeMaxUps', 'life_max_ups'],
+        ['heartMaxUps', 'heart_max_ups'],
         ['roomItems', 'room_items'],
         ['librarianStock', 'librarian_shop'],
     ])('%s opens %s', (counter, set) => {
@@ -219,5 +220,65 @@ describe('design rule 12: every progress count opens what is left (SOTN-22, SOTN
         expect(cat.flagSets).toContain('enemyList');
         /* SOTN-37: and each entry's rare drop had */
         expect(cat.flagSets).toContain('rareDrops');
+    });
+});
+
+describe('the player’s pass of 2026-12-25', () => {
+    const cat = sotnPack.catalogue;
+    const inPlay = (over: Partial<GameState> = {}): GameState => ({
+        phase: 'in_stage',
+        provenance: { source: 'ram', asOf: 0 },
+        locationId: 'castle-entrance',
+        position: null,
+        inventory: SOTN_RELICS.map(r => r.id),
+        objectives: {},
+        flags: { richterGame: false },
+        counters: { level: 1 },
+        ...over,
+    });
+
+    it('SOTN-108: an optional boss not beaten says how to get there and how to win, in the guide’s words', () => {
+        const optional = SOTN_MILESTONES.filter(ms => ms.group === 'side' && ms.id.startsWith('boss_'));
+        expect(optional.map(ms => ms.id)).toEqual(expect.arrayContaining(['boss_karasuman', 'boss_galamoth']));
+        for (const ms of optional) {
+            const steps = cat.missions.find(m => m.id === ms.id)?.steps ?? [];
+            expect(steps.map(s => s.done), ms.id).toEqual([{ flag: `${ms.flagId}_met` }, { flag: ms.flagId }]);
+            expect(steps[0]?.label, ms.id).toMatch(/\b(left|right|up|down)\b.*\.$/);
+            expect(steps[1]?.label, ms.id).toBe(findBossTips(ms.eventIndex));
+        }
+        expect(cat.missions.filter(m => m.steps && !optional.some(ms => ms.id === m.id)).map(m => m.id)).toEqual([]);
+    });
+
+    it('SOTN-109: each spell’s own row draws its motion: the core draws none on a row with a summary', () => {
+        const rows = cat.reference?.find(s => s.id === 'spells_commands')?.entries ?? [];
+        expect(rows).toHaveLength(SOTN_SPELLS.length);
+        expect(rows.filter(r => r.summary !== undefined || !r.sequence?.length).map(r => r.id)).toEqual([]);
+        expect(rows.find(r => r.id === 'ref_spell_hellfire')?.sequence).toEqual(['up', 'down', '↘', 'right', 'a']);
+        /* a key the core has no picture for is written out: never "down-right" */
+        expect(rows.flatMap(r => r.sequence ?? []).filter(k => !/^(up|down|left|right|a|[↖↗↘↙])$/.test(k))).toEqual([]);
+        /* what it does is said under the motion */
+        expect(rows.map(r => r.notes?.[0])).toEqual(SOTN_SPELLS.map(sp => sp.effect));
+    });
+
+    it('SOTN-110: a relic’s row has the relic’s own picture, and says its place once', () => {
+        for (const id of ['castle_relics', 'second_castle_relics'])
+            for (const e of cat.collectibles?.find(s => s.id === id)?.entries ?? [])
+                expect(e.icon, e.id).toBe(SOTN_RELICS.find(r => r.label === e.name)?.iconId);
+        const placed = new Set((cat.itemGuide ?? []).filter(g => g.where).map(g => g.id));
+        expect(placed.size).toBeGreaterThan(20);
+        expect(cat.items.filter(i => placed.has(i.id) && i.source !== undefined).map(i => i.id)).toEqual([]);
+    });
+
+    it('SOTN-111: the sub-weapons not held are drawn by name in play, never as things still to find', () => {
+        const subWeapons = cat.items.filter(i => i.category === 'Sub-Weapon');
+        expect(subWeapons).toHaveLength(SOTN_SUBWEAPONS.length);
+        for (const i of subWeapons) expect(i.revealWhen && evaluate(i.revealWhen, inPlay()), i.id).toBe('met');
+    });
+
+    it('SOTN-112: Richter’s game, which marks every relic found as it starts, has no relic rows to tick', () => {
+        const rows = ['castle_relics', 'second_castle_relics'].flatMap(id => cat.collectibles?.find(s => s.id === id)?.entries ?? []);
+        const listed = (richterGame: boolean) => rows.filter(e => !e.when || evaluate(e.when, inPlay({ flags: { richterGame } })) === 'met');
+        expect(listed(true)).toEqual([]);
+        expect(listed(false)).toHaveLength(rows.length);
     });
 });

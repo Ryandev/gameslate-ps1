@@ -213,6 +213,8 @@ describe('Castlevania: Symphony of the Night map & icon extraction', () => {
         /* SOTN-12: pins wait for their area and, a relic's, for its cell on the game's own map */
         const pin = (id: string) => layer.landmarks.find(p => p.id === id);
         expect(pin('pin_relic_cube_of_zoe')).toMatchObject({
+            /* SOTN-112: Richter's game marks it found from the start */
+            hiddenWhen: { flag: 'richterGame' },
             area: zoneSpec.id,
             revealWhen: { bit: { set: 'castleMap', index: (3 >> 2) + 38 * 16, mask: 0b11 } },
         });
@@ -290,6 +292,8 @@ describe('Castlevania: Symphony of the Night map & icon extraction', () => {
                 id: 'ov_relic_cube_of_zoe',
                 world: sotnCastlePxToWorld(300, 120),
                 collectedBy: { has: 'relic_cube_of_zoe' },
+                /* SOTN-112 */
+                hiddenWhen: { flag: 'richterGame' },
             }),
         ]);
         expect(overview.landmarks.filter(l => l.label === 'Save Room')).toHaveLength(1);
@@ -781,7 +785,7 @@ describe('Castlevania: Symphony of the Night map & icon extraction', () => {
                         ),
                     ),
                 );
-                expect(sotnMaxUpEntries().filter(e => !pickupPins.has(e.pinId ?? ''))).toEqual([]);
+                expect([...sotnMaxUpEntries('life'), ...sotnMaxUpEntries('heart')].filter(e => !pickupPins.has(e.pinId ?? ''))).toEqual([]);
             } finally {
                 fs.closeSync(fd);
             }

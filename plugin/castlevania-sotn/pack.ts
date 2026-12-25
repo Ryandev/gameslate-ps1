@@ -1,3 +1,4 @@
+import { guardNotNull } from '@gameslate/sdk';
 import type {
     Catalogue,
     CatalogueCounter,
@@ -20,8 +21,8 @@ import {
     SOTN_SUBWEAPONS,
     familiarExpCounter,
     familiarLevelCounter,
-    hasMetStep,
     metFlagId,
+
     SOTN_FAMILIARS,
     type SotnMilestoneSpec,
 } from './items.js';
@@ -30,13 +31,13 @@ import { SOTN_NPCS } from './npcs.js';
 import { PIN_CATEGORIES } from './pin-categories.js';
 import { SOTN_SWITCH_SET } from './switches.js';
 import { sotnFaceIconId } from './portraits.js';
-import { fightNamedWhen, findBossPinId, SOTN_BOSSES } from './bosses.js';
+import { fightNamedWhen, findBossPinId, findBossTips, SOTN_BOSSES } from './bosses.js';
 import { sotnLocationName } from './places.js';
 import { SOTN_CASTLE_MAP_SET } from './castle-map.js';
 import { SOTN_ENEMY_FILTERS } from './enemy-areas.js';
 import { SOTN_ENEMY_NOTES_FILE } from './enemies.js';
 import {
-    SOTN_MAX_UPS_SET,
+    SOTN_MAX_UP_SETS,
     SOTN_PICKUP_ITEMS_KEY,
     SOTN_PICKUP_SET,
     SOTN_PICKUPS_FILE,
@@ -125,6 +126,10 @@ const itemGuide: ReferenceEntry[] = [
     ),
 ];
 
+/* Richter's own game: the prologue, Richter's too, is the start of Alucard's (SOTN-41) */
+const NOT_RICHTER: Condition = { not: { flag: 'richterGame' } };
+
+/* a relic list is Alucard's: Richter's game marks every relic found as it starts, so his would read all ticked (SOTN-112) */
 const collectibles: CollectibleSet[] = [
     {
         id: 'castle_relics',
@@ -135,11 +140,14 @@ const collectibles: CollectibleSet[] = [
         entries: FIRST_CASTLE_RELICS.map(r => ({
             id: r.id,
             name: r.label,
+            /* SOTN-110 */
+            icon: r.iconId,
             ...specToChecklistFacts(r),
             locationId: r.locationId,
             locationName: sotnLocationName(r.locationId),
             ...(hasStaticOrbPin(r) ? { pinId: `pin_${r.id}` } : {}),
             collectedBy: { has: r.id },
+            when: NOT_RICHTER,
         })),
     },
     {
@@ -152,11 +160,14 @@ const collectibles: CollectibleSet[] = [
         entries: SECOND_CASTLE_RELICS.map(r => ({
             id: `second_${r.id}`,
             name: r.label,
+            /* SOTN-110 */
+            icon: r.iconId,
             ...specToChecklistFacts(r),
             locationId: r.locationId,
             locationName: sotnLocationName(r.locationId),
             ...(hasStaticOrbPin(r) ? { pinId: `pin_${r.id}` } : {}),
             collectedBy: { has: r.id },
+            when: NOT_RICHTER,
         })),
     },
     {
@@ -169,12 +180,19 @@ const collectibles: CollectibleSet[] = [
         rows: 'left',
     },
     {
-        /* Life and Heart Max-Ups, ticked by the game's bit for each (SOTN-25, design rule 12) */
-        id: SOTN_MAX_UPS_SET,
-        title: 'Max-Ups',
-        noun: 'Max-Up',
-        counter: 'maxUps',
-        entries: sotnMaxUpEntries(),
+        /* each card opens its own kind, ticked by the game's bit for each (SOTN-25, SOTN-107, design rule 12) */
+        id: SOTN_MAX_UP_SETS.life,
+        title: 'Life Max-Ups',
+        noun: 'Life Max-Up',
+        counter: 'lifeMaxUps',
+        entries: sotnMaxUpEntries('life'),
+    },
+    {
+        id: SOTN_MAX_UP_SETS.heart,
+        title: 'Heart Max-Ups',
+        noun: 'Heart Max-Up',
+        counter: 'heartMaxUps',
+        entries: sotnMaxUpEntries('heart'),
     },
     {
         /* what the Librarian sells now, ticked once owned, from the player's disc (SOTN-28) */
@@ -237,8 +255,21 @@ function withStepReveals(w: Walkthrough): Walkthrough {
     };
 }
 
-/* Richter's own game: the prologue, Richter's too, is the start of Alucard's (SOTN-41) */
-const NOT_RICHTER: Condition = { not: { flag: 'richterGame' } };
+/* the core's Ref draws up, down, left, right and A as pictures and writes any other key as it's given */
+const DIAGONAL_ARROWS: Readonly<Record<string, string>> = { 'up-left': '↖', 'up-right': '↗', 'down-left': '↙', 'down-right': '↘' };
+
+/** An optional boss's way there and how to win, the first struck through once its fight has begun (SOTN-27, SOTN-108). */
+function optionalBossSteps(ms: SotnMilestoneSpec): NonNullable<CatalogueMission['steps']> {
+    const pinId = findBossPinId(ms.eventIndex);
+    const way = ms.way ?? walkthrough.chapters.flatMap(c => c.steps).find(st => pinId !== undefined && st.pinId === pinId)?.text;
+    const tips = findBossTips(ms.eventIndex);
+    guardNotNull(way, `${ms.id} has no way there`);
+    guardNotNull(tips, `${ms.id} has no Tip`);
+    return [
+        { id: 'fight_started', label: way, done: { flag: metFlagId(ms) } },
+        { id: 'beaten', label: tips, done: { flag: ms.flagId } },
+    ];
+}
 
 function milestoneToMission(ms: SotnMilestoneSpec): CatalogueMission {
     const namedWhen = fightNamedWhen(ms.eventIndex);
@@ -252,8 +283,7 @@ function milestoneToMission(ms: SotnMilestoneSpec): CatalogueMission {
         ...(namedWhen ? { revealWhen: namedWhen } : {}),
         /* SOTN-41: an event Richter's game can't play isn't one of his missions */
         ...(SOTN_RICHTER_ELIMINATED_EVENTS.includes(ms.eventIndex) ? { availableWhen: NOT_RICHTER } : {}),
-        /* SOTN-27: met but not beaten reads as this step struck through */
-        ...(hasMetStep(ms) ? { steps: [{ id: 'fight_started', label: 'Fight started', done: { flag: metFlagId(ms) } }] } : {}),
+        ...(ms.group === 'side' ? { steps: optionalBossSteps(ms) } : {}),
     };
 }
 
@@ -264,6 +294,7 @@ const catalogue: Catalogue = {
         { id: 'alucard', label: 'Alucard' },
         { id: 'richter', label: 'Richter Belmont' },
     ],
+    /* where a relic or a piece of gear is comes with its itemGuide entry: a `source` would print it twice (SOTN-110) */
     items: [
         ...SOTN_RELICS.map(r => ({
             id: r.id,
@@ -271,7 +302,6 @@ const catalogue: Catalogue = {
             short: r.short,
             icon: r.iconId,
             category: 'Relic',
-            source: r.where,
             ...revealedWith(r.locationId),
         })),
         ...SOTN_SUBWEAPONS.map(s => ({
@@ -280,6 +310,8 @@ const catalogue: Catalogue = {
             short: s.short,
             icon: s.iconId,
             category: 'Sub-Weapon',
+            /* the game keeps only the one held, never which he has had, and Ref names all nine (SOTN-103, SOTN-111) */
+            revealWhen: { not: { at: 'menus' } },
         })),
         ...SOTN_KEY_GEAR.map(g => ({
             id: g.id,
@@ -287,7 +319,6 @@ const catalogue: Catalogue = {
             short: g.short,
             icon: g.iconId,
             category: 'Heirloom & Key Gear',
-            source: g.where,
             count: keyGearCountId(g.id),
             ...revealedWith(g.locationId),
         })),
@@ -347,21 +378,9 @@ const catalogue: Catalogue = {
                 revealWhen: { has: f.cardRelicId },
             },
         ]),
-        { id: 'maxUps', label: 'Max-Ups', max: 'maxUpsTotal' },
-        { id: 'maxUpsTotal', label: 'Max-Ups to Find' },
-        {
-            id: 'lifeMaxUps',
-            label: 'Life Max-Ups',
-            max: 'lifeMaxUpsTotal',
-            opens: { checklist: SOTN_MAX_UPS_SET },
-        },
+        { id: 'lifeMaxUps', label: 'Life Max-Ups', max: 'lifeMaxUpsTotal' },
         { id: 'lifeMaxUpsTotal', label: 'Life Max-Ups to Find' },
-        {
-            id: 'heartMaxUps',
-            label: 'Heart Max-Ups',
-            max: 'heartMaxUpsTotal',
-            opens: { checklist: SOTN_MAX_UPS_SET },
-        },
+        { id: 'heartMaxUps', label: 'Heart Max-Ups', max: 'heartMaxUpsTotal' },
         { id: 'heartMaxUpsTotal', label: 'Heart Max-Ups to Find' },
         { id: 'roomItems', label: 'Items Found', max: 'roomItemsTotal' },
         {
@@ -545,11 +564,11 @@ const catalogue: Catalogue = {
             entries: SOTN_SPELLS.map(sp => ({
                 id: `ref_${sp.id}`,
                 title: sp.title,
-                summary: sp.effect,
-                sequence: [...sp.sequence],
+                /* no `summary`: the core's row with one draws no `sequence`, and the motion is what the row is for (SOTN-109) */
+                sequence: sp.sequence.map(key => DIAGONAL_ARROWS[key] ?? key),
                 ...(sp.needs ? { needs: [...sp.needs] } : {}),
                 ...(sp.needsText ? { needsText: sp.needsText } : {}),
-                ...(sp.castNote ? { notes: [sp.castNote] } : {}),
+                notes: [sp.effect, ...(sp.castNote ? [sp.castNote] : [])],
                 done: { flag: sp.flagId },
                 /* one rule with How to Play's spells (gameslate#540) */
                 revealWhen: { flag: sp.flagId },

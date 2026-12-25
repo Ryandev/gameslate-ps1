@@ -288,6 +288,7 @@ export function buildSotnCastleOverview(
             category: PIN_CATEGORIES.relics,
             collectedBy: { has: relic.id },
             context: `${relic.summary} ${relic.where}`,
+            ...NOT_IN_RICHTERS_GAME,
             ...relicPinReveal(relic.locationId, exact),
         });
     }
@@ -392,6 +393,12 @@ class CellPaths {
         return { paths: [...this.paths], cells: [...this.cells] };
     }
 }
+
+/*
+ * Richter's game starts with every relic marked found, and a relic marked found has no orb: he has none to
+ * take, so a pin would stand ticked for one he never saw (sotn-decomp `dra/5F60C.c`, `st/e_collect.h`; SOTN-112).
+ */
+const NOT_IN_RICHTERS_GAME: Pick<MapLandmark, 'hiddenWhen'> = { hiddenWhen: { flag: 'richterGame' } };
 
 /*
  * A relic's pin is named once the game's own map shows its cell (entered, or the bought map), and
@@ -614,6 +621,7 @@ export function buildSotnZoneMap(
             category: PIN_CATEGORIES.relics,
             collectedBy: { has: relic.id },
             context: `${relic.summary} ${relic.where}`,
+            ...NOT_IN_RICHTERS_GAME,
             ...relicPinReveal(relic.locationId, exact),
         });
     }

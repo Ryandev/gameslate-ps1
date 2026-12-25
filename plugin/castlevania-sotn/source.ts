@@ -724,9 +724,6 @@ function pickupCounters(castleFlags: Uint8Array, secondCastleOpen: boolean): Rec
     const life = countPickupsTaken(flags, 'life');
     const heart = countPickupsTaken(flags, 'heart');
     return {
-        /* the Max-Ups checklist lists both kinds, so its count is both */
-        maxUps: life + heart,
-        maxUpsTotal: total('life') + total('heart'),
         lifeMaxUps: life,
         lifeMaxUpsTotal: total('life'),
         heartMaxUps: heart,

@@ -343,7 +343,7 @@ describe('SOTN-30: the next step waits on a chapter until all of it is done, wha
         const secrets: ReadonlyArray<readonly [string, Condition | undefined]> = [
             /* Death (12) is no secret: the game's own manual names him, and his first scene is the castle's first */
             ...SOTN_BOSSES.filter(b => b.eventIndex !== 12 && (b.unmaskedBy || inSecondCastle(b.zoneId))).map(
-                b => [b.eventIndex === 18 ? 'second Doppleganger' : wordOf(b.label), fightNamedWhen(b.eventIndex)] as const,
+                b => [b.eventIndex === 18 ? 'second Doppleganger' : wordOf(b.label), b.unmaskedBy ? fightNamedWhen(b.eventIndex) : SECOND_CASTLE_OPEN] as const,
             ),
             ...SOTN_ZONES.filter(z => z.inverted).map(z => [z.name, SECOND_CASTLE_OPEN] as const),
             ...['Reverse', 'Inverted', 'Vlad'].map(w => [w, SECOND_CASTLE_OPEN] as const),
