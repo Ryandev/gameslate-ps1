@@ -1,3 +1,5 @@
+import type { ReferenceRow } from '@gameslate/sdk';
+
 /*
  * The Ref manual's text (manual.ts wires when each part shows), in our own words from the sources
  * the commit names, two agreeing for every fact; `gameslate-plugin overlap` finds no run of 6 or
@@ -58,7 +60,7 @@ export interface XgHowTo {
     readonly id: XgHowToId;
     readonly title: string;
     readonly summary?: string;
-    readonly rows?: ReadonlyArray<{ readonly label: string; readonly detail: string }>;
+    readonly rows?: readonly ReferenceRow[];
     readonly notes?: readonly string[];
 }
 
@@ -196,15 +198,18 @@ export const XG_HOW_TO_PLAY: readonly XgHowTo[] = [
         id: 'controls',
         title: 'Buttons',
         rows: [
-            { label: 'Walk', detail: 'Directional buttons' },
-            { label: 'Talk, look at things, confirm', detail: 'Cross' },
-            { label: 'Run', detail: 'Hold Circle' },
-            { label: 'Jump; a running jump goes further', detail: 'Triangle' },
-            { label: 'The menu', detail: 'Square' },
-            { label: 'Turn the camera an eighth of a turn', detail: 'L1 and R1' },
-            { label: 'Show or hide the small World Map', detail: 'Select' },
-            { label: 'Pause', detail: 'Start' },
-            { label: 'The whole party in or out of their Gears', detail: 'L2 and R2 together' },
+            { label: 'Walk', detail: 'Directional buttons', buttons: ['dpad'] },
+            { label: 'Talk', detail: 'Cross', buttons: ['Cross'] },
+            { label: 'Look at things', detail: 'Cross', buttons: ['Cross'] },
+            { label: 'Confirm', detail: 'Cross', buttons: ['Cross'] },
+            { label: 'Run', detail: 'Hold Circle', buttons: ['Circle'], when: ['held'] },
+            { label: 'Jump', detail: 'Triangle', buttons: ['Triangle'] },
+            { label: 'A running jump goes further', detail: 'Triangle', buttons: ['Triangle'], when: ['running'], short: 'Jump further' },
+            { label: 'The menu', detail: 'Square', buttons: ['Square'], short: 'Open the menu' },
+            { label: 'Turn the camera an eighth of a turn', detail: 'L1 and R1', buttons: ['L1', 'R1'], short: 'Turn the camera' },
+            { label: 'Show or hide the small World Map', detail: 'Select', buttons: ['select'] },
+            { label: 'Pause', detail: 'Start', buttons: ['start'] },
+            { label: 'The whole party in or out of their Gears', detail: 'L2 and R2 together', buttons: ['L2'], with: ['R2'], short: 'Everyone in or out of Gears' },
         ],
     },
     {
@@ -212,8 +217,8 @@ export const XG_HOW_TO_PLAY: readonly XgHowTo[] = [
         title: 'Fighting on foot',
         summary: 'A fighter’s turn gives them Action Points (AP), seven at most, and each blow uses some: one for a weak blow, three for a fierce one.',
         rows: [
-            { label: 'Weak blow, 1 AP', detail: 'Triangle' },
-            { label: 'Fierce blow, 3 AP', detail: 'Cross' },
+            { label: 'Weak blow, 1 AP', detail: 'Triangle', buttons: ['Triangle'], when: ['in battle'], short: 'Weak blow' },
+            { label: 'Fierce blow, 3 AP', detail: 'Cross', buttons: ['Cross'], when: ['in battle'], short: 'Fierce blow' },
         ],
         notes: [
             'End a turn with AP to spare and the rest is saved in a gauge. Spent through Combo, it lets one fighter throw several Deathblows in a single turn.',

@@ -376,9 +376,12 @@ describe('XG-04: how to play gives the PlayStation’s buttons the manual and a 
     it('XG-04: gives exactly these buttons', () => {
         expect(entry('how_to_play', 'how_controls').rows?.map(r => `${r.label}: ${r.detail}`)).toEqual([
             'Walk: Directional buttons',
-            'Talk, look at things, confirm: Cross',
+            'Talk: Cross',
+            'Look at things: Cross',
+            'Confirm: Cross',
             'Run: Hold Circle',
-            'Jump; a running jump goes further: Triangle',
+            'Jump: Triangle',
+            'A running jump goes further: Triangle',
             'The menu: Square',
             'Turn the camera an eighth of a turn: L1 and R1',
             'Show or hide the small World Map: Select',

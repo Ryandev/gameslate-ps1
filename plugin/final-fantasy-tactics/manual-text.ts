@@ -1,3 +1,5 @@
+import type { ReferenceRow } from '@gameslate/sdk';
+
 /*
  * The Ref manual's text (manual.ts wires when each part shows), in our own words from the sources
  * the commit names, two agreeing for every fact; `gameslate-plugin overlap` finds no run of 6 or
@@ -57,7 +59,7 @@ export interface FftHowTo {
     readonly id: FftHowToId;
     readonly title: string;
     readonly summary?: string;
-    readonly rows?: ReadonlyArray<{ readonly label: string; readonly detail: string }>;
+    readonly rows?: readonly ReferenceRow[];
     readonly notes?: readonly string[];
 }
 
@@ -180,9 +182,10 @@ export const FFT_HOW_TO_PLAY: readonly FftHowTo[] = [
         id: 'controls',
         title: 'Buttons',
         rows: [
-            { label: 'Choose, confirm, move the talk on', detail: 'Circle' },
-            { label: 'Cancel, back out of a screen', detail: 'Cross' },
-            { label: 'Skip the opening films', detail: 'Start' },
+            { label: 'Choose, confirm', detail: 'Circle', buttons: ['Circle'] },
+            { label: 'Move the talk on', detail: 'Circle', buttons: ['Circle'] },
+            { label: 'Cancel, back out of a screen', detail: 'Cross', buttons: ['Cross'], short: 'Cancel' },
+            { label: 'Skip the opening films', detail: 'Start', buttons: ['start'] },
         ],
     },
     {

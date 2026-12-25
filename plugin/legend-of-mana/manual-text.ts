@@ -1,3 +1,5 @@
+import type { ReferenceRow } from '@gameslate/sdk';
+
 /*
  * The Ref manual's text (manual.ts wires when each part shows), in our own words from the sources
  * the commit names; `gameslate-plugin overlap` finds no run of 6 or more words shared with them.
@@ -34,7 +36,7 @@ export interface LomHowTo {
     readonly id: string;
     readonly title: string;
     readonly summary?: string;
-    readonly rows?: ReadonlyArray<{ readonly label: string; readonly detail: string }>;
+    readonly rows?: readonly ReferenceRow[];
     readonly notes?: readonly string[];
 }
 
@@ -130,13 +132,15 @@ export const LOM_HOW_TO_PLAY: readonly LomHowTo[] = [
         title: 'Controls',
         summary: 'Move with the pad or left stick, confirm with Cross and open the menu with Start.',
         rows: [
-            { label: 'Move', detail: 'Directional buttons or left stick' },
-            { label: 'Talk, look, choose', detail: 'Cross' },
-            { label: 'Open the menu', detail: 'Start' },
-            { label: 'Special Technique or magic, in battle', detail: 'L1, L2, R1 or R2, as set in the menu' },
-            { label: 'Turn the menu’s pages', detail: 'L1 or R1' },
-            { label: 'Help, on the World Map', detail: 'Select' },
-            { label: 'Back to the title screen', detail: 'L1, L2, R1, R2, Start and Select together' },
+            { label: 'Move', detail: 'Directional buttons or left stick', buttons: ['dpad', 'L3'] },
+            { label: 'Talk', detail: 'Cross', buttons: ['Cross'] },
+            { label: 'Look', detail: 'Cross', buttons: ['Cross'] },
+            { label: 'Choose', detail: 'Cross', buttons: ['Cross'] },
+            { label: 'Open the menu', detail: 'Start', buttons: ['start'] },
+            { label: 'Special Technique or magic, in battle', detail: 'L1, L2, R1 or R2, as set in the menu', buttons: ['L1', 'L2', 'R1', 'R2'], when: ['in battle'], short: 'Special Technique or magic' },
+            { label: 'Turn the menu’s pages', detail: 'L1 or R1', buttons: ['L1', 'R1'], when: ['in a menu'], short: 'Turn the page' },
+            { label: 'Help, on the World Map', detail: 'Select', buttons: ['select'], short: 'World Map help' },
+            { label: 'Back to the title screen', detail: 'L1, L2, R1, R2, Start and Select together', buttons: ['start'], with: ['select', 'L1', 'L2', 'R1', 'R2'] },
         ],
     },
     {

@@ -1,3 +1,5 @@
+import type { ReferenceRow } from '@gameslate/sdk';
+
 /*
  * The Ref manual's text (manual.ts wires when each part shows), in our own words from the sources
  * the commit names; `gameslate-plugin overlap` finds no run of 6 or more words shared with them.
@@ -45,7 +47,7 @@ export interface VsHowTo {
     readonly id: VsHowToId;
     readonly title: string;
     readonly summary?: string;
-    readonly rows?: ReadonlyArray<{ readonly label: string; readonly detail: string }>;
+    readonly rows?: readonly ReferenceRow[];
     readonly notes?: readonly string[];
 }
 
@@ -209,17 +211,27 @@ export const VS_HOW_TO_PLAY: readonly VsHowTo[] = [
         id: 'controls',
         title: 'Buttons',
         rows: [
-            { label: 'Walk, climb, pick a target', detail: 'Directional buttons or left stick' },
-            { label: 'Draw your weapon, open the battle sphere, attack, confirm', detail: 'Circle' },
-            { label: 'Back out, put your weapon away, open doors and chests, move cubes', detail: 'Cross' },
-            { label: 'Jump', detail: 'Square' },
-            { label: 'The menu', detail: 'Triangle' },
-            { label: 'Chain or Defense Abilities, as a blow lands', detail: 'Circle, Triangle and Square, as you set them' },
-            { label: 'Turn the map', detail: 'L1 and R1' },
-            { label: 'The shortcut commands, and the next target', detail: 'L2' },
-            { label: 'Walk slowly', detail: 'Hold R2' },
-            { label: 'Look around in first person', detail: 'Start, or the right stick' },
-            { label: 'Zoom', detail: 'Select' },
+            { label: 'Walk', detail: 'Directional buttons or left stick', buttons: ['dpad', 'L3'] },
+            { label: 'Climb', detail: 'Directional buttons or left stick', buttons: ['dpad', 'L3'], when: ['at the right spot'] },
+            { label: 'Pick a target', detail: 'Directional buttons or left stick', buttons: ['dpad', 'L3'], when: ['in battle'] },
+            { label: 'Draw your weapon', detail: 'Circle', buttons: ['Circle'] },
+            { label: 'Open the battle sphere', detail: 'Circle', buttons: ['Circle'], when: ['in battle'] },
+            { label: 'Attack', detail: 'Circle', buttons: ['Circle'], when: ['in battle'] },
+            { label: 'Confirm', detail: 'Circle', buttons: ['Circle'] },
+            { label: 'Back out', detail: 'Cross', buttons: ['Cross'] },
+            { label: 'Put your weapon away', detail: 'Cross', buttons: ['Cross'] },
+            { label: 'Open doors and chests', detail: 'Cross', buttons: ['Cross'], when: ['at the right spot'] },
+            { label: 'Move cubes', detail: 'Cross', buttons: ['Cross'], when: ['at the right spot'] },
+            { label: 'Jump', detail: 'Square', buttons: ['Square'] },
+            { label: 'The menu', detail: 'Triangle', buttons: ['Triangle'], short: 'Open the menu' },
+            { label: 'Chain Ability, as your blow lands', detail: 'Circle, Triangle or Square, as you set them', buttons: ['Circle', 'Triangle', 'Square'], when: ['in battle'], short: 'Chain Ability' },
+            { label: 'Defense Ability, as the enemy’s blow lands', detail: 'Circle, Triangle or Square, as you set them', buttons: ['Circle', 'Triangle', 'Square'], when: ['in battle'], short: 'Defense Ability' },
+            { label: 'Turn the map', detail: 'L1 and R1', buttons: ['L1', 'R1'] },
+            { label: 'The shortcut commands', detail: 'L2', buttons: ['L2'], short: 'Shortcut commands' },
+            { label: 'The next target', detail: 'L2', buttons: ['L2'], when: ['in battle'], short: 'Next target' },
+            { label: 'Walk slowly', detail: 'Hold R2', buttons: ['R2'], when: ['held'] },
+            { label: 'Look around in first person', detail: 'Start, or the right stick', buttons: ['start', 'R3'] },
+            { label: 'Zoom', detail: 'Select', buttons: ['select'] },
         ],
     },
     {

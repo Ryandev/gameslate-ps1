@@ -387,7 +387,8 @@ describe('FFT-03: characters: the manual’s and the opening’s from the start,
 describe('FFT-04: how to play gives the PlayStation’s buttons the manual and a second source agree on', () => {
     it('FFT-04: gives exactly these buttons', () =>
         expect(entry('how_to_play', 'how_controls').rows?.map(r => `${r.label}: ${r.detail}`)).toEqual([
-            'Choose, confirm, move the talk on: Circle',
+            'Choose, confirm: Circle',
+            'Move the talk on: Circle',
             'Cancel, back out of a screen: Cross',
             'Skip the opening films: Start',
         ]));

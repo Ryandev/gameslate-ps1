@@ -418,8 +418,12 @@ describe('CC-03: characters: Serge, Kid and Lynx from the start, the rest once m
 describe('CC-04: how to play gives the PlayStation’s buttons the sources agree on', () => {
     it('CC-04: gives exactly the agreed rows, no more', () =>
         expect(entry('how_to_play', 'how_controls').rows?.map(r => `${r.label}: ${r.detail}`)).toEqual([
-            'Walk, and move the cursor: Directional buttons',
-            'Confirm, talk, look at things, go in: Cross',
+            'Walk: Directional buttons',
+            'Move the cursor: Directional buttons',
+            'Confirm: Cross',
+            'Talk: Cross',
+            'Look at things: Cross',
+            'Go in: Cross',
             'Cancel: Circle',
             'Open the menu: Triangle',
             'Change the party’s order: Select',

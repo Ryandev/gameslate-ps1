@@ -1,3 +1,5 @@
+import type { ReferenceRow } from '@gameslate/sdk';
+
 /*
  * The Ref manual's text (manual.ts wires when each part shows), in our own words from the sources
  * the commit names; `gameslate-plugin overlap` finds no run of 6 or more words shared with them.
@@ -46,7 +48,7 @@ export interface SotnHowTo {
     readonly id: SotnHowToId;
     readonly title: string;
     readonly summary?: string;
-    readonly rows?: ReadonlyArray<{ readonly label: string; readonly detail: string }>;
+    readonly rows?: readonly ReferenceRow[];
     readonly notes?: readonly string[];
 }
 
@@ -199,39 +201,47 @@ export const SOTN_HOW_TO_PLAY: readonly SotnHowTo[] = [
         title: 'Buttons',
         summary: 'The pad’s default layout. You can reassign it in the game.',
         rows: [
-            { label: 'Move', detail: 'Directional buttons' },
-            { label: 'Jump', detail: 'Cross' },
-            { label: 'Use what’s in the right hand', detail: 'Square' },
-            { label: 'Use what’s in the left hand', detail: 'Circle' },
-            { label: 'Back dash', detail: 'Triangle' },
-            { label: 'Pause and the menu', detail: 'Start' },
-            { label: 'The map', detail: 'Select' },
-            { label: 'Save, in a save room', detail: 'Up, under the floating shape' },
+            { label: 'Move', detail: 'Directional buttons', buttons: ['dpad'] },
+            { label: 'Jump', detail: 'Cross', buttons: ['Cross'] },
+            { label: 'Use what’s in the right hand', detail: 'Square', buttons: ['Square'], short: 'Use the right hand' },
+            { label: 'Use what’s in the left hand', detail: 'Circle', buttons: ['Circle'], short: 'Use the left hand' },
+            { label: 'Back dash', detail: 'Triangle', buttons: ['Triangle'] },
+            { label: 'Pause and the menu', detail: 'Start', buttons: ['start'], short: 'Pause, open the menu' },
+            { label: 'The map', detail: 'Select', buttons: ['select'], short: 'Open the map' },
+            { label: 'Save, in a save room', detail: 'Up, under the floating shape', buttons: ['dpad'], when: ['at the right spot'], short: 'Save' },
         ],
         notes: ['To swap buttons, open the System menu and choose Button settings.'],
     },
     {
         id: 'double-jump',
         title: 'Jumping twice',
-        rows: [{ label: 'Jump again in the air', detail: 'Cross' }],
+        rows: [
+            { label: 'Jump again in the air', detail: 'Cross', buttons: ['Cross'], when: ['in the air'], short: 'Jump again' },
+        ],
         notes: ['The Leap Stone lets you press jump a second time while airborne.'],
     },
     {
         id: 'bat',
         title: 'Flying as a bat',
-        rows: [{ label: 'Turn into a bat', detail: 'R1' }],
+        rows: [
+            { label: 'Turn into a bat', detail: 'R1', buttons: ['R1'] },
+        ],
         notes: ['The Soul of Bat gives you this form.'],
     },
     {
         id: 'wolf',
         title: 'Running as a wolf',
-        rows: [{ label: 'Turn into a wolf', detail: 'R2' }],
+        rows: [
+            { label: 'Turn into a wolf', detail: 'R2', buttons: ['R2'] },
+        ],
         notes: ['The Soul of Wolf gives you this form.'],
     },
     {
         id: 'mist',
         title: 'Drifting as mist',
-        rows: [{ label: 'Turn into mist', detail: 'L1' }],
+        rows: [
+            { label: 'Turn into mist', detail: 'L1', buttons: ['L1'] },
+        ],
         notes: ['The Form of Mist gives you this form.'],
     },
     {

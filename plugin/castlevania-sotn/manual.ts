@@ -118,7 +118,7 @@ export function manualSections(): ReferenceSection[] {
             entries: story,
         },
         { id: 'people', title: 'Characters', intro: 'The people the game’s manual introduces, and those you meet on the way.', entries: people },
-        { id: 'how_to_play', title: 'How to Play', intro: 'The PlayStation’s buttons as the game sets them; System → Button settings changes them.', entries: howTo },
+        { id: 'how_to_play', title: 'How to Play', pad: 'ps', intro: 'The PlayStation’s buttons as the game sets them; System → Button settings changes them.', entries: howTo },
     ];
 }
 

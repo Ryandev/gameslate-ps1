@@ -1,5 +1,5 @@
 /*! Derived from ser-pounce/rood-reverse (CC0-1.0) */
-import type { Bytes, EnemyActor, GameState } from '@gameslate/sdk';
+import type { Bytes, EnemyActor, GameState, NpcActor, PlacedActor } from '@gameslate/sdk';
 import { seqlockSample, type GameMemory, type GamePlugin } from '@gameslate/sdk/plugin';
 import {
     VS_ACTIONS,
@@ -201,10 +201,10 @@ export function vsState(
             : null;
 
     const enemies: EnemyActor[] = [];
-    const npcs: EnemyActor[] = [];
+    const npcs: NpcActor[] = [];
     if (!isLoading && raw.mpdId !== null) {
         for (const actor of raw.actors) {
-            const entry: EnemyActor = {
+            const entry: PlacedActor = {
                 id: `actor-${actor.slot}`,
                 label: actor.name || 'Foe',
                 x: actor.x,

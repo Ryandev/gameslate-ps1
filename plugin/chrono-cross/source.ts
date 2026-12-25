@@ -1,4 +1,4 @@
-import type { EnemyActor, GameState } from '@gameslate/sdk';
+import type { GameState, NpcActor } from '@gameslate/sdk';
 import { seqlockSample, type GameMemory, type GamePlugin } from '@gameslate/sdk/plugin';
 import {
     ADDR,
@@ -197,7 +197,7 @@ function resolveFieldActors(
     activeRoom: number,
 ): {
     position: GameState['position'];
-    npcs: EnemyActor[] | undefined;
+    npcs: NpcActor[] | undefined;
 } {
     if (!raw.field) return { position: null, npcs: undefined };
     const { controlledEntity, partyEntityIdx, entities } = raw.field;
@@ -224,7 +224,7 @@ function resolveFieldActors(
         partyEntityIdx[2],
     ]);
     const slot0Model = raw.chars[0]?.modelId ?? 0;
-    const npcs: EnemyActor[] = entities
+    const npcs: NpcActor[] = entities
         /* what else stands on the World Map is a ship, never someone to talk to */
         .filter(ent => ent.visibleActor && !partyIndices.has(ent.index) && !isWorldMapRoom(activeRoom))
         .map(ent => ({

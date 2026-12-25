@@ -144,7 +144,9 @@ describe.skipIf(!romPath)("Final Fantasy Tactics' pictures from the disc", () =>
             for (const at of [0, level]) expect(Buffer.compare(heights(live.subarray(at, at + size)), heights(terrain.subarray(2 + at, 2 + at + size))), frame).toBe(0);
             for (const unit of [state.position, ...(state.npcs ?? []), ...(state.enemies ?? [])]) {
                 units++;
-                const tile = grid.tiles[Math.floor(unit.z / FFT_TILE_UNITS) * grid.width + Math.floor(unit.x / FFT_TILE_UNITS)];
+                const x = found(unit.x, `${frame}: a unit with no x`);
+                const z = found(unit.z, `${frame}: a unit with no z`);
+                const tile = grid.tiles[Math.floor(z / FFT_TILE_UNITS) * grid.width + Math.floor(x / FFT_TILE_UNITS)];
                 expect(tile?.floors.some(f => Math.abs(f.height * FFT_STEP_UNITS - (unit.y ?? NaN)) < 0.01), frame).toBe(true);
             }
         }

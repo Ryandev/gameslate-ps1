@@ -184,7 +184,9 @@ describe('LOM-04: how to play names the PlayStation’s buttons the sources agre
                 'how_controls',
                 [
                     'Move: Directional buttons or left stick',
-                    'Talk, look, choose: Cross',
+                    'Talk: Cross',
+                    'Look: Cross',
+                    'Choose: Cross',
                     'Open the menu: Start',
                     'Special Technique or magic, in battle: L1, L2, R1 or R2, as set in the menu',
                     'Turn the menu’s pages: L1 or R1',

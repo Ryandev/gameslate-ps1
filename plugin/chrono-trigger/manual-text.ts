@@ -1,3 +1,5 @@
+import type { ReferenceRow } from '@gameslate/sdk';
+
 /*
  * The Ref manual's text (manual.ts wires when each part shows), in our own words from the sources
  * the commit names; `gameslate-plugin overlap` finds no run of 6 or more words shared with them.
@@ -55,7 +57,7 @@ export interface CtHowTo {
     readonly id: CtHowToId;
     readonly title: string;
     readonly summary?: string;
-    readonly rows?: ReadonlyArray<{ readonly label: string; readonly detail: string }>;
+    readonly rows?: readonly ReferenceRow[];
     readonly notes?: readonly string[];
 }
 
@@ -249,13 +251,17 @@ export const CT_HOW_TO_PLAY: readonly CtHowTo[] = [
         title: 'Buttons',
         summary: 'The default buttons for walking, talking, the menu and battle.',
         rows: [
-            { label: 'Walk, and move the cursor', detail: 'Directional buttons' },
-            { label: 'Confirm, talk, look at things, go in', detail: 'Cross' },
-            { label: 'Open the menu', detail: 'Triangle' },
-            { label: 'Change who’s in the party', detail: 'Square' },
-            { label: 'Run from a battle', detail: 'Hold L1 and R1 together' },
-            { label: 'The whole world map', detail: 'Select, on the world map' },
-            { label: 'Pause', detail: 'Start' },
+            { label: 'Walk', detail: 'Directional buttons', buttons: ['dpad'] },
+            { label: 'Move the cursor', detail: 'Directional buttons', buttons: ['dpad'], when: ['in a menu'] },
+            { label: 'Confirm', detail: 'Cross', buttons: ['Cross'] },
+            { label: 'Talk', detail: 'Cross', buttons: ['Cross'] },
+            { label: 'Look at things', detail: 'Cross', buttons: ['Cross'] },
+            { label: 'Go in', detail: 'Cross', buttons: ['Cross'] },
+            { label: 'Open the menu', detail: 'Triangle', buttons: ['Triangle'] },
+            { label: 'Change who’s in the party', detail: 'Square', buttons: ['Square'], short: 'Change the party' },
+            { label: 'Run from a battle', detail: 'Hold L1 and R1 together', buttons: ['L1'], with: ['R1'], when: ['held', 'in battle'] },
+            { label: 'The whole world map', detail: 'Select, on the world map', buttons: ['select'], short: 'See the whole world map' },
+            { label: 'Pause', detail: 'Start', buttons: ['start'] },
         ],
         notes: [
             'Not every battle can be run from.',

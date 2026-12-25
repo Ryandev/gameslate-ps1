@@ -1,6 +1,7 @@
 import {
     createEvaluationContext,
     evaluate,
+    padUses,
     referenceFound,
     spoilerView,
     type GameState,
@@ -244,6 +245,24 @@ describe('SOTN-45: how to play gives the PlayStation’s buttons three sources a
         const e = entry('how_to_play', id);
         expect(views(e, save())).toEqual(['withheld', 'masked', 'shown']);
         expect(reveal(e, save({}, [relic]))).toBe('met');
+    });
+
+    /* what the pad draws at the level that shows only what's found, and at the one that masks the rest */
+    const usesOf = (s: GameState, button: string) =>
+        ([0, 1] as const).map(level =>
+            (padUses('ps', section('how_to_play').entries, e => views(e, s)[level] ?? 'withheld').byButton.get(button) ?? []).map(u => u.text),
+        );
+    it.each([
+        ['Cross', 'relic_leap_stone', ['Jump'], ['Jump', 'Jump again']],
+        ['R1', 'relic_soul_of_bat', [], ['Turn into a bat']],
+        ['R2', 'relic_soul_of_wolf', [], ['Turn into a wolf']],
+        ['L1', 'relic_form_of_mist', [], ['Turn into mist']],
+    ])('SOTN-45, PAD-03: on the pad, %s tells of no move before %s is found', (button, relic, before, after) => {
+        expect(usesOf(save(), button)).toEqual([before, before]);
+        /* every other move's relic held, so only its own can open it */
+        const others = ['relic_leap_stone', 'relic_soul_of_bat', 'relic_soul_of_wolf', 'relic_form_of_mist'].filter(r => r !== relic);
+        expect(usesOf(save({}, others), button)).toEqual([before, before]);
+        expect(usesOf(save({}, [relic]), button)).toEqual([after, after]);
     });
 
     it('SOTN-45: shows the rest of How to Play from the start', () =>

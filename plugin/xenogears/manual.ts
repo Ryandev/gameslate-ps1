@@ -133,6 +133,7 @@ export function manualSections(): ReferenceSection[] {
         {
             id: 'how_to_play',
             title: 'How to Play',
+            pad: 'ps',
             intro: 'The PlayStation’s buttons as the game sets them.',
             entries: XG_HOW_TO_PLAY.map(h => ({
                 id: `how_${h.id}`,

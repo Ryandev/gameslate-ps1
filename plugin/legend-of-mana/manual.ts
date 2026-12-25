@@ -75,6 +75,7 @@ export function manualSections(): ReferenceSection[] {
         {
             id: 'how_to_play',
             title: 'How to Play',
+            pad: 'ps',
             entries: LOM_HOW_TO_PLAY.map(h => ({
                 id: `how_${h.id}`,
                 title: h.title,

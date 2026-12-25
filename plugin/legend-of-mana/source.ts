@@ -1,5 +1,5 @@
 /*! Derived from celophi/lom-decomp (MIT, Copyright (c) 2026 Christopher Harris) */
-import type { EnemyActor, GameState } from '@gameslate/sdk';
+import type { EnemyActor, GameState, NpcActor, PlacedActor } from '@gameslate/sdk';
 import { seqlockSample, type GameMemory, type GamePlugin } from '@gameslate/sdk/plugin';
 import {
     LOM_ADDR_ABILITY_BITS,
@@ -195,7 +195,7 @@ interface RoomSize {
 const OFFSTAGE_PX = 64;
 
 /** Not one of those the game parks far outside the room (LOM-19). With no room yet, nobody is hidden. */
-function isNearRoom({ x, z }: Pick<EnemyActor, 'x' | 'z'>, room: RoomSize | null): boolean {
+function isNearRoom({ x, z }: Pick<PlacedActor, 'x' | 'z'>, room: RoomSize | null): boolean {
     if (!room) return true;
     const offstageDepth = OFFSTAGE_PX * LOM_DEPTH_PER_PX;
     return x >= -OFFSTAGE_PX && x <= room.width + OFFSTAGE_PX && z >= -offstageDepth && z <= room.depth + offstageDepth;
@@ -490,7 +490,7 @@ export function lomState(
             : null;
 
     const enemies: EnemyActor[] = [];
-    const npcs: EnemyActor[] = [];
+    const npcs: NpcActor[] = [];
 
     if (!isLoading) {
         for (const actor of raw.fieldActors) {
@@ -503,7 +503,7 @@ export function lomState(
                     (actor.contact & LOM_CONTACT_ANIMATION_HIDDEN) !== 0 ||
                     (actor.stateFlags & LOM_OBJECT_FROZEN) !== 0);
             if (actor.slot < 3 || (actor.presence !== 0x00 && !isStoodIn)) continue;
-            const entry: EnemyActor = {
+            const entry: PlacedActor = {
                 id: `actor-${actor.slot}`,
                 label:
                     actor.resourceIndex === 8 && actor.key < 0x14
