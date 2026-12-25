@@ -27,6 +27,12 @@ describe('SOTN-71, SOTN-76: how to fight each boss, and the enemies that give tr
             expect(t.tip, t.name).not.toMatch(/Shaft|possess|orb\b|Glasses|Vlad|Inverted|Reverse|second castle|ending|Maria/i);
     });
 
+    it('offers what the player may not have yet only to those who have it', () => {
+        for (const t of SOTN_TACTICS)
+            for (const sentence of t.tip.split(/(?<=[.:]) /).filter(s => /\bMist\b|Mirror Cuirass/.test(s)))
+                expect(sentence, t.name).toMatch(/\bif you have (it|Mist|the Mirror Cuirass)/i);
+    });
+
     it('puts a boss’s tip on its own list entry, and on its name’s card only when the list has that name once', () => {
         const [slogra, werewolf] = [243, 206];
         const other = 389; /* the second castle's Werewolf */

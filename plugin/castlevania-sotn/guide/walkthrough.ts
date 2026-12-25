@@ -73,7 +73,7 @@ export const walkthrough: Walkthrough = {
             steps: [
                 boss('meet_death', TA.meetDeath, 'castle-entrance', 'Let Death take your gear', 'Go right from the gate all the way through the dark hall. In the tall flooded room, jump the broken stair and cut a way through the boulder, then keep right until Death stops you. He takes your equipment and scatters it across the castle; carry on without it.'),
                 relic('relic_cube_of_zoe', 'castle-entrance', 'Cube of Zoe', 'Right of where Death stood, climb the tall stair and cross the bridge to the left, jumping its gap. You come out at the foot of a great hall. Climb its left side past the save room; the Cube is on the top floor.'),
-                savingAt('alchemy-laboratory', 23, boss('slogra_gaibon', TA.slograGaibon, 'alchemy-laboratory', 'Slogra and Gaibon', 'The great hall has two red doors up top; take the left one. Work up and left through the laboratory to its tallest shaft, which has a save room on its left. Climb to the top: the opening on the right is the arena, and it seals behind you.')),
+                savingAt('alchemy-laboratory', 23, boss('slogra_gaibon', TA.slograGaibon, 'alchemy-laboratory', 'Slogra and Gaibon', 'The great hall has two red doors up top; take the left one. Work up and left through the laboratory to the tall shaft near its left edge, which has a save room on its left. Climb to the top: the opening on the right is the arena, and it seals behind you.')),
             ],
         },
         {
@@ -111,7 +111,7 @@ export const walkthrough: Walkthrough = {
                 step({
                     id: 'maria_in_laboratory',
                     title: 'Through the laboratory’s blue door',
-                    text: 'Back in the Outer Wall, climb to the red door just above the elevator’s top door: its Warp Room takes you to the Castle Entrance’s great hall. Return to the laboratory’s tallest shaft, by the first boss, climb it and drop down its left side. In the corridor above the save room, the blue door now opens. Maria is past it.',
+                    text: 'Back in the Outer Wall, climb to the red door just above the elevator’s top door: its Warp Room takes you to the Castle Entrance’s great hall. Return to the laboratory’s tall shaft by the first boss, climb it and drop down its left side. In the corridor above the save room, the blue door now opens. Maria is past it.',
                     locationId: 'alchemy-laboratory',
                     done: { flag: 'metMariaInNz0' },
                     needs: ['relic_jewel_of_open'],
@@ -178,7 +178,7 @@ export const walkthrough: Walkthrough = {
                     needs: ['relic_soul_of_bat'],
                 }),
                 savingAt('abandoned-mine', 15, boss('cerberus', TA.cerberus, 'abandoned-mine', 'Cerberus', 'Drop where the bridge was; the mine’s red door is on the left. Climb down the well; there’s a save room at its foot, on the right. Enter the stone wolf’s jaws just above that and follow the tunnel right to the arena.')),
-                savingAt('catacombs', 7, boss('granfaloon', TA.granfaloon, 'catacombs', 'Granfaloon', 'Leave Cerberus’s arena on the right and climb down to the crossroads (a Warp Room is on its right), then down again and out at the bottom right. In the Catacombs go right to the Gremlins’ room and leave at its lower left. Go left past the coffins and over the lava to a room with four ways out. Save through the upper right one; the upper left leads to the arena.')),
+                savingAt('catacombs', 7, boss('granfaloon', TA.granfaloon, 'catacombs', 'Granfaloon', 'Leave Cerberus’s arena on the right and climb down to the crossroads (a Warp Room is on its right), then down again and out at the bottom right. Drop down that small room to the red door on its left. In the Catacombs go right to the Gremlins’ room and leave at its lower left. Go left past the coffins and over the lava to a room with four ways out. Save through the upper right one; the upper left leads to the arena.')),
                 step({
                     id: 'spike_breaker',
                     title: 'Spike Breaker past the dark spikes',
@@ -197,7 +197,7 @@ export const walkthrough: Walkthrough = {
                 step({
                     id: 'claim_silver_ring',
                     title: 'Silver Ring in the Royal Chapel',
-                    text: 'Warp to the Castle Entrance and go through the laboratory to the Royal Chapel. High in the first bell tower, a Hunting Girl guards an opening on the left. Put the Spike Breaker on, walk the corridor through the spikes and pass its grate as Mist. The ring lies past the blue door at the end.',
+                    text: 'Warp to the Castle Entrance and go through the laboratory to the Royal Chapel. High in the first bell tower, a Hunting Girl guards an opening on the left. Put the Spike Breaker on: a few spikes come first, then a grate to pass as Mist, then the long run of spikes. The ring lies past the blue door at the end.',
                     locationId: 'royal-chapel',
                     done: has('gear_silver_ring'),
                     needs: ['gear_spike_breaker', 'relic_form_of_mist'],

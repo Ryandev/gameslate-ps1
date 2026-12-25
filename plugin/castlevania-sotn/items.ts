@@ -388,7 +388,7 @@ export const SOTN_RELICS: readonly SotnRelicSpec[] = [
         group: 'vlad',
         locationId: 'reverse-outer-wall',
         summary: 'One of the five Relics of Vlad needed to unseal Reverse Castle Center; boosts STR while held.',
-        where: 'Reverse Outer Wall: dropped by the Creature, in the arena under the hall that leads right, one floor below the red door from the gallery.',
+        where: 'Reverse Outer Wall: dropped by the Creature, two floors below the red door from the gallery. Drop one floor, follow the hall right, then double back beneath it.',
     },
     {
         relicIndex: 27,
@@ -674,7 +674,7 @@ export const SOTN_KEY_GEAR: readonly SotnKeyGearSpec[] = [
         draIconIndex: 5,
         draPaletteIndex: 5,
         summary: 'Press Left-Hand + Right-Hand together while holding any shield to invoke that shield’s hidden spell.',
-        where: 'Colosseum: in the lowest room, over on the map’s left.',
+        where: 'Colosseum: on the bottom level, in the room at its far left end.',
     },
 ];
 

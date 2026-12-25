@@ -35,7 +35,7 @@ export const relicRoute: ReferenceSection = {
     intro: 'The castle’s gates, in the order it asks for them.',
     defaultOpen: false,
     entries: [
-        { id: 'gate_blue_doors', title: 'Blue doors', summary: 'The Jewel of Open opens them; the Master Librarian sells it for 500 gold.', notes: ['Two matter early: the laboratory’s sealed door on the way to the Royal Chapel, and the Marble Gallery’s floor switch, which opens the way into the Underground Caverns.'], needs: ['relic_jewel_of_open'], done: has('relic_jewel_of_open') },
+        { id: 'gate_blue_doors', title: 'Blue doors', summary: 'The Jewel of Open opens them; the Master Librarian sells it for 500 gold.', notes: ['Two matter early: the laboratory’s sealed door before the Royal Chapel, and the Marble Gallery’s floor switch, which opens the way into the Underground Caverns.'], needs: ['relic_jewel_of_open'], done: has('relic_jewel_of_open') },
         { id: 'gate_high_ledges', title: 'High ledges', summary: 'A double jump and a super jump (Down, Up, Jump) reach what a plain jump can’t.', notes: ['The super jump costs MP, can be repeated in the air and clings to a ceiling it hits.'], needs: ['relic_leap_stone', 'relic_gravity_boots'], done: { all: [has('relic_leap_stone'), has('relic_gravity_boots')] } },
         { id: 'gate_iron_grates', title: 'Iron grates', summary: 'Mist form slips through grates while you press against them.', notes: ['A later relic lets the form last for as long as your MP does.', 'One grate guards a relic in the Long Library; another hides the Outer Wall’s Mirror Cuirass.'], needs: ['relic_form_of_mist'], done: has('relic_form_of_mist') },
         { id: 'gate_vertical_shafts', title: 'Out-of-reach rooms and tall climbs', summary: 'The bat form flies up what jumps cannot reach.', notes: ['A hit drops you out of the form. Most of the optional relics are in rooms only it reaches.'], needs: ['relic_soul_of_bat'], done: has('relic_soul_of_bat') },
@@ -46,7 +46,7 @@ export const relicRoute: ReferenceSection = {
             id: 'gate_dark_spikes',
             title: 'Spike corridors',
             summary: 'The Spike Breaker lets you walk through floor and ceiling spikes.',
-            notes: ['The Royal Chapel’s corridor, with the Silver Ring beyond, needs it and Mist for the grate halfway; crossing it unprotected kills.', 'The Catacombs’ spike room is a different test: bat sonar and a careful route.'],
+            notes: ['The Royal Chapel’s corridor, with the Silver Ring beyond, needs it, and Mist for the grate just past the first few; crossing it unprotected kills.', 'The Catacombs’ spike room is a different test: bat sonar and a careful route.'],
             needs: ['relic_echo_of_bat', 'gear_spike_breaker'],
             /* the ring can be sold; the centre opening needs it, so either counts */
             done: heldOrDone('gear_silver_ring', CENTER_OPEN),

@@ -63,7 +63,7 @@ export const SOTN_TACTICS: readonly SotnTactic[] = [
     {
         enemyId: 50,
         name: 'Olrox',
-        tip: 'Mist is your best friend here: it takes you past him when you’re cornered and through his fireballs, which a shield also stops. Crouch when his arms cross, since a slash follows, and keep off any glowing red floor. Your sword clears his bats and skulls. Once he’s a green beast, aim for the head from a jump, or stay crouched and go for the feet.',
+        tip: 'If you have Mist, it’s your best friend here: it takes you past him when you’re cornered and through his fireballs, which a shield also stops. Crouch when his arms cross, since a slash follows, and keep off any glowing red floor. Your sword clears his bats and skulls. Once he’s a green beast, aim for the head from a jump, or stay crouched and go for the feet.',
     },
     {
         enemyId: 342,
@@ -88,7 +88,7 @@ export const SOTN_TACTICS: readonly SotnTactic[] = [
     {
         enemyId: 295,
         name: 'Granfaloon',
-        tip: 'Its shell is made of bodies that fall off and walk at you. Clear those, then jump and strike one part of the shell until it breaks and shows the core. Hit only the core from then on. Each broken part frees a tentacle that aims a beam: move, or turn to Mist.',
+        tip: 'Its shell is made of bodies that fall off and walk at you. Clear those, then jump and strike one part of the shell until it breaks and shows the core. Hit only the core from then on. Each broken part frees a tentacle that aims a beam: move, or turn to Mist if you have it.',
     },
     {
         enemyId: 307,
@@ -103,7 +103,7 @@ export const SOTN_TACTICS: readonly SotnTactic[] = [
     {
         enemyId: 366,
         name: 'Medusa',
-        tip: 'Her shield stops anything aimed high, so crouch and keep cutting below it. Her gaze is a beam that turns you to stone: jump it, and hit her on the way down. If you’re caught, tap the directions until you break out. The Mirror Cuirass takes most of the sting out of it.',
+        tip: 'Her shield stops anything aimed high, so crouch and keep cutting below it. Up close she answers with her sword, so step back between cuts. Her gaze is a beam that turns you to stone: jump it, and hit her on the way down. If you’re caught, tap the directions until you break out. If you have the Mirror Cuirass, wear it: you can’t be turned to stone at all.',
     },
     {
         enemyId: 267,
@@ -153,12 +153,12 @@ export const SOTN_TACTICS: readonly SotnTactic[] = [
     {
         enemyId: 351,
         name: 'Shaft',
-        tip: 'Attack straight after he does: that’s when nothing guards him. Until then, Mist carries you safely through his spheres, whether they breathe fire, bounce around or link up with lightning. Stay near him, since from across the room you’ll only meet more of them.',
+        tip: 'Attack straight after he does: that’s when nothing guards him. Until then, if you have Mist, it carries you safely through his spheres, whether they breathe fire, bounce around or link up with lightning. Stay near him, since from across the room you’ll only meet more of them.',
     },
     {
         enemyId: 379,
         name: 'Dracula',
-        tip: 'He’s too big to miss, so it’s all about not being hit. Jump the claws when they twitch. When he draws back and fires, or his three heads make a triangle, turn to Mist until it’s over. Stay in Mist too when he calls a monster: his own claws crush it. Strike in between.',
+        tip: 'He’s too big to miss, so it’s all about not being hit. Jump the claws when they twitch. When he draws back and fires, or his three heads make a triangle, turn to Mist until it’s over, if you have it. When he calls a monster, keep clear of it too: his own claws crush it. Strike in between.',
     },
     {
         enemyId: 303,
@@ -218,7 +218,7 @@ export const SOTN_TACTICS: readonly SotnTactic[] = [
     {
         enemyId: 392,
         name: 'Blue Venus Weed',
-        tip: 'Like its red cousin it hides as a small weed until you’re close. Back off while the vines are up and strike the flower when they sink. If the passage is tight, float by as Mist instead.',
+        tip: 'Like its red cousin it hides as a small weed until you’re close. Back off while the vines are up and strike the flower when they sink. If the passage is tight, float by as Mist instead, if you have it.',
     },
     {
         enemyId: 9,
@@ -243,7 +243,7 @@ export const SOTN_TACTICS: readonly SotnTactic[] = [
     {
         enemyId: 236,
         name: 'Malachi',
-        tip: 'It flings green shots that poison you. Don’t stay in line with it: jump them, close in and strike.',
+        tip: 'It flings green shots that poison you. Don’t stay in line with it: jump them, close in and strike. Once it’s badly hurt it gives up flying and hops at you, then swipes if it lands close: hit it as it lands and back off.',
     },
 ];
 
