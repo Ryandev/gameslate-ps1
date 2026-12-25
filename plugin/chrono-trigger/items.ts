@@ -149,7 +149,7 @@ export const CT_CHARACTERS: readonly CtCharacterSpec[] = [
         iconId: 'ct_char_magus',
         where: 'North Cape (12,000 B.C.) — decline to duel him',
         summary: 'Scythe master commanding Lightning 2, Ice 2, Fire 2, Dark Bomb, Dark Matter, and Black Hole/Eternal Darkness rock Triple Techs.',
-        locationId: 'zeal-palace',
+        locationId: 'last-village',
     },
 ];
 

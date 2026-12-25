@@ -54,6 +54,15 @@ describe('CT-17: what rooms and doors are called', () => {
                         if (!world) continue;
                         expect(age(world.id), `${place.id}: ${ctRoomTitle(mapId)}`).toBe(age(place.era));
                         doors++;
+                        /* two buildings side by side each have a pin; one spot has one, naming no state of it */
+                        const at = (meta.overworldEntrances.get(exit.destMapId) ?? []).filter(
+                            e =>
+                                (e.tile8X === exit.destTileX && e.tile8Y === exit.destTileY) ||
+                                (e.label === ctRoomTitle(mapId) &&
+                                    Math.hypot(e.tile8X - exit.destTileX, e.tile8Y - exit.destTileY) < 6),
+                        );
+                        expect(at.length, ctRoomTitle(mapId)).toBeGreaterThan(0);
+                        for (const e of at) expect(e.label).not.toMatch(/broken/);
                     }
             }
             expect(doors).toBeGreaterThan(100);

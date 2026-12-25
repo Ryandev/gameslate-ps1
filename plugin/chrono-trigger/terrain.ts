@@ -218,8 +218,21 @@ export function parseCtDiscMetadata(disc: PsxDisc): CtDiscMetadata {
                     byCoord = new Map();
                     overworldMap.set(destMapId, byCoord);
                 }
-                const key = `${srcPlace.id}:${Math.round(destX / 4)}:${Math.round(destY / 4)}`;
-                if (!byCoord.has(key)) {
+                /*
+                 * One pin a spot, and one for a building with two doors side by side: but two buildings
+                 * side by side are two pins.
+                 */
+                const label = ctRoomTitle(mapId);
+                const near = (e: CtOverworldEntranceSpec): boolean =>
+                    Math.round(e.tile8X / 4) === Math.round(destX / 4) &&
+                    Math.round(e.tile8Y / 4) === Math.round(destY / 4);
+                const key = `${destX}:${destY}`;
+                const same = byCoord.get(key);
+                /* one spot into two states of a room ("Zenan Bridge, broken"): the pin names no state */
+                const name = label.split(',')[0] ?? label;
+                if (same && same.label !== label && same.label.split(',')[0] === name)
+                    byCoord.set(key, { ...same, label: name });
+                if (!same && ![...byCoord.values()].some(e => e.label === label && near(e))) {
                     const kind: 'town' | 'dungeon' | 'time_gate' =
                         srcPlace.id.includes('canyon') || srcPlace.id.includes('bangor')
                             ? 'time_gate'
@@ -247,7 +260,7 @@ export function parseCtDiscMetadata(disc: PsxDisc): CtDiscMetadata {
                         tile8Y: destY,
                         fieldMapId: mapId,
                         toLocationId: srcPlace.id,
-                        label: ctRoomTitle(mapId),
+                        label,
                         kind,
                     });
                 }
