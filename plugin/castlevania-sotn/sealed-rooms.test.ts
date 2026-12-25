@@ -5,6 +5,7 @@ import { openSotnDisc, openSotnDiscFiles, SOTN_ROM_PATH } from './disc.fixtures.
 import { readSotnRoomHeaders } from './layout.js';
 import { stageOverlay } from './layout.fixtures.js';
 import { buildSotnCastleOverview, buildSotnZoneMap } from './map.js';
+import { NOTHING_PLACED } from './npcs.fixtures.js';
 import { getSotnZone } from './places.js';
 import { room } from './render.fixtures.js';
 import { sotnRoomsFile } from './rooms.js';
@@ -96,7 +97,7 @@ describe('SOTN-77: the rooms under the trap door that never opens', () => {
             const overview = buildSotnCastleOverview(drawn, false, [], all);
             const entrance = zones.get('castle-entrance');
             if (!entrance) throw new Error('no entrance');
-            const local = buildSotnZoneMap(entrance, overview, [], [], []);
+            const local = buildSotnZoneMap(entrance, overview, NOTHING_PLACED);
             const pins = (local.location.map?.layers ?? []).flatMap(l => l.landmarks.map(p => p.id)).filter(id => /save|unexplored/.test(id));
             return { rows: sotnRoomsFile(all, drawn, []).rooms.map(r => r.id), pins, toExplore: Object.keys(overview.exploredWhen), secret: Object.keys(overview.secretWhen) };
         };

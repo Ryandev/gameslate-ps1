@@ -85,7 +85,7 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   Librarian, the Ferryman at each landing of both lakes, and Maria where each of her scenes plays
   (the Marble Gallery's clock room, the Alchemy Laboratory, the Royal Chapel and after its
   Hippogryph, the Holy Glasses in Castle Center), each where the player's disc places them (the entity their stage's layout puts in the
-  room, or a boss overlay's room), never committed. Each is named once met (the castle flag the
+  room, or a boss overlay's room), never committed. Maria's go once their scene has played (SOTN-95). Each is named once met (the castle flag the
   game sets; for the clock room, which sets none, the time-attack record its scene writes,
   `TIMEATTACK_EVENT_FIRST_MARIA_MEET`, `boss/mar/cutscene.c`), the Librarian and the Ferryman also once their room is on the game's map; until
   then the map keeps them back (SPOILERS-12). A person the disc places more or fewer times than
@@ -372,8 +372,10 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   strike. Our own words, with no number or element (the card has those from the disc), and nothing of
   what's still ahead, since a card shows its Tip at every spoiler level (`tactics.test.ts`).
   _(the maintainer, 2026-12-24: "more detail on the enemies, how to beat/weaknessess")_
-- **SOTN-72** A boss's step that tells the player to save first has that save room as its pin
-  (`guide/route.test.ts`). _(the maintainer, 2026-12-24: "the map is the big big sell")_
+- **SOTN-72** A boss's step has the boss's own pin (SOTN-94), so "Show on map" goes to the fight; the
+  save room to use first is in its text, and is that step's zone's (`guide/route.test.ts`). _(the maintainer,
+  2026-12-24: "the map is the big big sell"; the player's pass, 2026-12-25: the boss's step showed the
+  nearest save room)_
 - **SOTN-73** Ref's Enemies can be narrowed to an area, and opens on the one the player is in: the
   enemy notes say which areas each entry of the Enemy List is met in, read from what the player's disc places in each stage and
   each boss's room, and what those make in turn; never by hand, and never committed. An entry met
@@ -385,7 +387,7 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   boss time for, and every enemy a boss's own room is made of (`enemy-areas.test.ts`). _(the
   maintainer, 2026-12-24: "with 146 enemies, its difficult to find the boss")_
 - **SOTN-75** The second castle's steps do what SOTN-70 asks of the first's, in an order that walks
-  the castle once: each starts where the last one ends, a boss's step pins the save room it names,
+  the castle once: each starts where the last one ends, a boss's step pins its fight (SOTN-72),
   and the heirlooms' Where lines give the room, all held to the disc's layouts
   (`guide/route.test.ts`). _(the maintainer, 2026-12-24: "the guide can be a little disjointed")_
 - **SOTN-76** Each boss of the second castle, and the ordinary enemies of both that give the most
@@ -435,3 +437,18 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
 - **SOTN-93** What lies on the floor is not drawn on the Map as a person: a drop is gone in seconds, and
   what stays has its own pin by its name (SOTN-12, SOTN-25) (`source.test.ts`). _(the player's pass,
   2026-12-25: green people called "Pickup")_
+- **SOTN-94** Each boss the game records a win of has a pin on its zone's own map, in the room it's fought in, by what the
+  player's disc places there and never committed; a fight the disc has nowhere, twice or outside its zone
+  fails the asset. The pin is named no sooner than the guide's step for the fight, is held back with its
+  room where only what's been found is shown, is ticked by the game's record of the win, and its card says
+  how to fight the boss (SOTN-71) before the fight too, behind a Reveal where it names something not found yet (the core's
+  SPOILERS-19). The Keep's throne room is named as a room (SOTN-05), with no
+  such advice. A fight Richter's game doesn't have isn't on his map (`bosses.test.ts`). _(the player's pass,
+  2026-12-25: a boss step's "Show on map" went to a save room, and the next boss had no advice until it had
+  been hit)_
+- **SOTN-95** Maria's pin goes once its scene has played, since she isn't there any more; until then the
+  map keeps her back as it did (SOTN-19) (`npcs.test.ts`). _(the player's pass, 2026-12-25: two of her
+  faces stayed in the Royal Chapel)_
+- **SOTN-96** A boss's quest names the boss as the guide does, never by the number the game's table
+  gives a second fight ("Doppleganger10"). Ref's Enemies keeps the game's own list's names, that one
+  included (SOTN-23) (`bosses.test.ts`). _(the player's pass, 2026-12-25)_

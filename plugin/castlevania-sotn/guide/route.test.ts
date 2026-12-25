@@ -4,6 +4,7 @@ import { SOTN_KEY_GEAR, SOTN_RELICS } from '../items.js';
 import { readSotnLayoutEntities, readSotnRoomHeaders, type SotnLayoutEntity } from '../layout.js';
 import { parseAllSotnZones, SOTN_CELL_PX } from '../stage.js';
 import { walkthrough } from './walkthrough.js';
+import { findBossPinId, SOTN_BOSSES } from '../bosses.js';
 
 /*
  * SOTN-70: the guide's directions, held to the disc. Each row takes words a step or a Where line
@@ -396,22 +397,43 @@ describe('SOTN-70, SOTN-75: the guide’s directions are the disc’s', () => {
     });
 });
 
-describe('SOTN-72: a boss’s step pins the save room it sends you to', () => {
-    const pinned = walkthrough.chapters
-        .flatMap(c => c.steps)
-        .flatMap(s => (s.pinId?.startsWith('save_') ? [[s.id, s.pinId, s] as const] : []));
+describe('SOTN-72: a boss’s step goes to its fight, and names a save room of its own zone', () => {
+    const fights = walkthrough.chapters.flatMap(c => c.steps).filter(s => s.pinId?.startsWith('pin_boss_'));
 
-    it('has some, each step’s text saying to save', () => {
-        expect(pinned.length).toBeGreaterThan(5);
-        for (const [id, , s] of pinned) expect(s.text, id).toMatch(/\bsav(e|ing)\b/i);
+    it('pins the fight, never the save room', () => {
+        expect(fights.map(s => s.pinId).sort()).toEqual(SOTN_BOSSES.map(b => findBossPinId(b.eventIndex)).sort());
     });
 
-    it.skipIf(!SOTN_ROM_PATH)('pins a save room of the step’s own zone, by the disc', () => {
+    /* the save room each step's text sends the player to first, by the disc's room number */
+    const SAVES: Record<string, number> = {
+        slogra_gaibon: 23,
+        doppleganger10: 17,
+        hippogryph: 18,
+        minotaur_werewolf: 16,
+        lesser_demon: 14,
+        scylla: 35,
+        cerberus: 15,
+        granfaloon: 7,
+        heart_of_vlad: 16,
+        rib_of_vlad: 16,
+        tooth_of_vlad: 17,
+        eye_of_vlad: 15,
+        beelzebub: 24,
+        trevor_grant_sypha: 16,
+        doppleganger40: 35,
+        galamoth: 7,
+    };
+
+    it.each(Object.keys(SAVES))('%s says to save first', id => {
+        expect(fights.find(s => s.id === id)?.text).toMatch(/\bsav(e|ing)\b/i);
+    });
+
+    it.skipIf(!SOTN_ROM_PATH)('means a save room of the step’s own zone, by the disc', () => {
         const disc = openSotnDisc(SOTN_ROM_PATH ?? '');
         const zones = parseAllSotnZones(disc, openSotnDiscFiles(SOTN_ROM_PATH ?? '')('DRA.BIN'));
-        for (const [id, pinId, step] of pinned) {
-            const saves = zones.get(step.locationId ?? '')?.rooms.filter(r => r.isSaveRoom);
-            expect(saves?.map(r => `save_${step.locationId}_r${r.roomIndex}`), id).toContain(pinId);
+        for (const [id, room] of Object.entries(SAVES)) {
+            const zone = zones.get(fights.find(s => s.id === id)?.locationId ?? '');
+            expect(zone?.rooms.filter(r => r.isSaveRoom).map(r => r.roomIndex), id).toContain(room);
         }
     });
 });

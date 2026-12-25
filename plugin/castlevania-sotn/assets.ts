@@ -29,6 +29,7 @@ import {
     type SotnZoneMap,
 } from './map.js';
 import { findSotnSwitches, sotnFirstFrameOn, type SotnSwitchPlacement } from './switches.js';
+import { findSotnBosses, type SotnBossPlacement } from './bosses.js';
 import { discFileReader, findSotnNpcs, type SotnNpcPlacement } from './npcs.js';
 import { findSotnPickups, PICKUPS_ASSET_ID, sotnPickupsFile, type SotnPickup } from './pickups.js';
 import { SHOP_ASSET_ID, sotnShopFile } from './shop.js';
@@ -66,6 +67,8 @@ interface CachedSotnDisc {
     readonly invertedOverview: SotnCastleOverview;
     /** where the castle's people stand */
     readonly npcs: readonly SotnNpcPlacement[];
+    /** where each boss is fought */
+    readonly bosses: readonly SotnBossPlacement[];
     /** the fixed pickups, what each is and where it lies */
     readonly pickups: readonly SotnPickup[];
     /** the levers, lifts and hidden ways, and where each stands */
@@ -137,6 +140,7 @@ function openCachedSotn(file: InputFile, disc: PsxDisc): CachedSotnDisc {
         invertedOverview: buildSotnCastleOverview(invertedBlueprint, true, invertedRelics, allZones),
         npcs,
         pickups: findSotnPickups(readRequiredFile, equipId => equipName(draBytes, equipId)),
+        bosses: findSotnBosses(readRequiredFile, zones),
         switches: findSotnSwitches(readRequiredFile, zones, sotnFirstFrameOn(programOf)),
         invertedMapCells,
     };
@@ -285,7 +289,7 @@ export const SOTN_MAP_ASSETS: readonly AssetDescriptor[] = [
 /** What the disc's parsed stages give the map assets. */
 export type SotnParsedMaps = Pick<
     CachedSotnDisc,
-    'zones' | 'normalOverview' | 'invertedOverview' | 'vramFor' | 'objectsFor' | 'npcs' | 'pickups' | 'switches'
+    'zones' | 'normalOverview' | 'invertedOverview' | 'vramFor' | 'objectsFor' | 'npcs' | 'bosses' | 'pickups' | 'switches'
 >;
 
 /** One map asset's outputs (`SOTN_MAP_ASSETS`), from the disc's parsed stages. */
@@ -303,7 +307,7 @@ export function sotnMapAssetOutputs(id: string, parsed: SotnParsedMaps): AssetOu
     const zone = parsed.zones.get(zoneSpec.id);
     if (!zone) throw new Error(`unparsed Castlevania: SotN zone "${mapId}"`);
     const overview = zoneSpec.inverted ? parsed.invertedOverview : parsed.normalOverview;
-    const map = buildSotnZoneMap(zone, overview, parsed.npcs, parsed.pickups, parsed.switches);
+    const map = buildSotnZoneMap(zone, overview, parsed);
     return isPlan ? sotnZoneOutputs(zone, map) : sotnZonePictureOutputs(zone, map, parsed);
 }
 

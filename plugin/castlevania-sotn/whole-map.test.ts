@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildSotnCastleOverview, buildSotnZoneMap, sotnCellCenterToWorld } from './map.js';
+import { NOTHING_PLACED } from './npcs.fixtures.js';
 import { SOTN_ZONES } from './places.js';
 import { room } from './render.fixtures.js';
 import type { SotnParsedRoom, SotnParsedZone } from './stage.js';
@@ -67,7 +68,7 @@ describe('SOTN-20, MAP-31: each zone named on the whole map', () => {
 
     it('is a place name the core draws as text, never a pin it would group into a count', () => {
         expect(overview.landmarks.filter(l => names.some(n => n.label === l.label))).toEqual([]);
-        const layers = buildSotnZoneMap(library, overview, npcs, [], []).location.map?.layers ?? [];
+        const layers = buildSotnZoneMap(library, overview, { ...NOTHING_PLACED, npcs }).location.map?.layers ?? [];
         expect(layers[1]?.placeNames).toEqual(names);
         expect(layers[0]?.placeNames).toBeUndefined();
     });
@@ -86,7 +87,7 @@ describe('SOTN-20, MAP-31: each zone named on the whole map', () => {
 
 describe('SOTN-18, SOTN-21: the layers a zone offers', () => {
     const overview = buildSotnCastleOverview(cells, false, [], [library, lab]);
-    const layersOf = (z: SotnParsedZone) => buildSotnZoneMap(z, overview, npcs, [], []).location.map?.layers ?? [];
+    const layersOf = (z: SotnParsedZone) => buildSotnZoneMap(z, overview, { ...NOTHING_PLACED, npcs }).location.map?.layers ?? [];
 
     it('names the zone\'s own layer for the zone, its button reading "Local map"', () => {
         expect(layersOf(library)[0]?.name).toBe('Long Library (Local map)');

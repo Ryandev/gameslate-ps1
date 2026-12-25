@@ -629,6 +629,7 @@ const catalogue: Catalogue = {
         { id: PIN_CATEGORIES.relics, label: 'Relics', shownByDefault: true, icon: 'powerup' },
         { id: PIN_CATEGORIES.saves, label: 'Save Rooms', shownByDefault: true, icon: 'health' },
         { id: PIN_CATEGORIES.warps, label: 'Warp Rooms', shownByDefault: true, icon: 'start' },
+        { id: PIN_CATEGORIES.bosses, label: 'Bosses', shownByDefault: true, icon: 'enemy', doneWord: 'Beaten' },
         { id: PIN_CATEGORIES.exits, label: 'Zone Exits', shownByDefault: true, icon: 'exit' },
         /* SOTN-55: the switch glyph is a lever's */
         { id: PIN_CATEGORIES.switches, label: 'Levers & Switches', shownByDefault: true, icon: 'switch', doneWord: 'Activated' },

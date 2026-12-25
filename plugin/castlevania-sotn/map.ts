@@ -20,7 +20,8 @@ import {
 
 export { castleCellId } from './castle-map.js';
 import { inSecondCastle, SOTN_RELICS } from './items.js';
-import { sotnNpcPins, type SotnNpcPlacement } from './npcs.js';
+import { sotnBossPins, type SotnBossPlacement } from './bosses.js';
+import { insideRoom, sotnNpcPins, type SotnNpcPlacement } from './npcs.js';
 import { sotnPickupPins, type SotnPickup } from './pickups.js';
 import { PIN_CATEGORIES } from './pin-categories.js';
 import { sotnSwitchPins, type SotnSwitchPlacement } from './switches.js';
@@ -464,14 +465,21 @@ export interface SotnZoneMap {
     readonly fit: SotnFit;
 }
 
+/** What the disc places in the rooms, each pinned on its own zone's map. */
+export interface SotnPlacedThings {
+    readonly npcs: readonly SotnNpcPlacement[];
+    /** the Max-Ups and items (SOTN-25) */
+    readonly pickups: readonly SotnPickup[];
+    /** the levers, lifts and hidden ways (SOTN-55) */
+    readonly switches: readonly SotnSwitchPlacement[];
+    /** where each boss is fought (SOTN-94) */
+    readonly bosses: readonly SotnBossPlacement[];
+}
+
 export function buildSotnZoneMap(
     zone: SotnParsedZone,
     overview: SotnCastleOverview | undefined,
-    npcs: readonly SotnNpcPlacement[],
-    /* the Max-Ups and items its rooms hold, from the disc (SOTN-25) */
-    pickups: readonly SotnPickup[],
-    /* the levers, lifts and hidden ways its rooms hold, from the disc (SOTN-55) */
-    switches: readonly SotnSwitchPlacement[],
+    placed: SotnPlacedThings,
 ): SotnZoneMap {
     const cxValues: number[] = [];
     const cyValues: number[] = [];
@@ -568,9 +576,15 @@ export function buildSotnZoneMap(
         });
     });
 
-    append(landmarks, sotnNpcPins(npcs, new Set([zone.spec.id]), sotnCastlePxToWorld, ''));
-    append(landmarks, sotnPickupPins(pickups, zone.spec.id, sotnCastlePxToWorld));
-    append(landmarks, sotnSwitchPins(switches, zone.spec.id, sotnCastlePxToWorld));
+    append(landmarks, sotnNpcPins(placed.npcs, new Set([zone.spec.id]), sotnCastlePxToWorld, ''));
+    append(landmarks, sotnPickupPins(placed.pickups, zone.spec.id, sotnCastlePxToWorld));
+    append(landmarks, sotnSwitchPins(placed.switches, zone.spec.id, sotnCastlePxToWorld));
+    const drawnCellAt = (castleX: number, castleY: number): string | undefined => {
+        const room = zone.rooms.find(r => insideRoom(r, castleX, castleY));
+        const cellId = room && roomCellId(zone, room);
+        return cellId !== undefined && exploredWhen[cellId] ? cellId : undefined;
+    };
+    append(landmarks, sotnBossPins(placed.bosses, zone.spec.id, sotnCastlePxToWorld, drawnCellAt));
 
     /* Relic pins: placed strictly from on-disc `objLayoutHorizontal` `LayoutEntity` coordinates */
     const exactByRelic = new Map(zone.relics.map(r => [r.relicIndex, r]));

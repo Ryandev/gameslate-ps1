@@ -150,6 +150,17 @@ describe("SOTN-19: the castle's people, where the disc places them", () => {
         expect(evaluate(reveal, s)).toBe(named ? 'met' : 'unmet');
     });
 
+    it("SOTN-95: Maria's pin goes once its own scene has played; the people who stay keep theirs", () => {
+        for (const spec of SOTN_NPCS)
+            for (const p of pins.filter(q => q.id === `npc_${spec.id}` || q.id.startsWith(`npc_${spec.id}_`))) {
+                const gone = (s: GameState) => p.hiddenWhen !== undefined && evaluate(p.hiddenWhen, s) === 'met';
+                expect(gone(state({})), `${p.id} before`).toBe(false);
+                expect(gone(state({ [spec.met]: true })), `${p.id} after`).toBe(spec.label === 'Maria');
+                const others = SOTN_NPCS.filter(o => o.met !== spec.met).map(o => [o.met, true] as const);
+                expect(gone(state(Object.fromEntries(others))), `${p.id} on the others`).toBe(false);
+            }
+    });
+
     it('waits on flags the pack reads, each one the game sets for that meeting', () => {
         const milestones = new Set(SOTN_MILESTONES.map(m => m.flagId));
         for (const spec of SOTN_NPCS)

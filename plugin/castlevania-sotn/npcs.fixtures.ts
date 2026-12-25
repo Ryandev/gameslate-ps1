@@ -1,3 +1,5 @@
+import type { SotnPlacedThings } from './map.js';
+
 /** The people's pin ids on their zones' maps, one a place the disc gives them (`SOTN_NPCS`). */
 export const SOTN_NPC_PIN_IDS = [
     'npc_ferryman-left_0',
@@ -11,3 +13,6 @@ export const SOTN_NPC_PIN_IDS = [
     'npc_maria-hippogryph',
     'npc_maria-laboratory',
 ];
+
+/** A zone's map with nothing of the disc's in its rooms. */
+export const NOTHING_PLACED: SotnPlacedThings = { npcs: [], pickups: [], switches: [], bosses: [] };

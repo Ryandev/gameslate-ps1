@@ -29,7 +29,7 @@ import {
 } from './assets.js';
 import { castleCellId, roomCells } from './castle-map.js';
 import { buildSotnCastleOverview, buildSotnZoneMap, sotnCastlePxToWorld, sotnPxAt } from './map.js';
-import { SOTN_NPC_PIN_IDS } from './npcs.fixtures.js';
+import { NOTHING_PLACED, SOTN_NPC_PIN_IDS } from './npcs.fixtures.js';
 import { SOTN_ZONES } from './places.js';
 import { oneCell, overlay } from './render.fixtures.js';
 import { maxUpsIn, PICKUPS_ASSET_ID, SOTN_PICKUP_ITEMS_KEY, sotnMaxUpEntries } from './pickups.js';
@@ -187,7 +187,7 @@ describe('Castlevania: Symphony of the Night map & icon extraction', () => {
         const fakeZone = handZone();
         const zoneSpec = fakeZone.spec;
 
-        const { drawing, location } = buildSotnZoneMap(fakeZone, undefined, [], [], []);
+        const { drawing, location } = buildSotnZoneMap(fakeZone, undefined, NOTHING_PLACED);
         expect(drawing.layers.length).toBeGreaterThan(2);
         const layer = location.map?.layers[0];
         expect(layer).toBeDefined();
@@ -316,7 +316,7 @@ describe('Castlevania: Symphony of the Night map & icon extraction', () => {
     it("SOTN-13: builds each castle's whole-castle drawing once, in its own asset, for every zone's castle layer", () => {
         const overview = buildSotnCastleOverview(handCells, false, [], []);
         const castle: AssetBuild = { id: overview.id, outputs: sotnCastleOutputs(overview) };
-        const map = buildSotnZoneMap(handZone(), overview, [], [], []);
+        const map = buildSotnZoneMap(handZone(), overview, NOTHING_PLACED);
         const zone: AssetBuild = { id: handZone().spec.id, outputs: sotnZoneOutputs(handZone(), map) };
         /* SOTN-18: its drawing and its picture, filed under the id every zone's whole-map layer has */
         expect(castle.outputs.map(o => `${o.kind}:${o.id}`)).toEqual(['floorplan:sotn-normal-castle']);
@@ -345,7 +345,7 @@ describe('Castlevania: Symphony of the Night map & icon extraction', () => {
         const prologue = SOTN_ZONES.find(z => z.id === 'prologue-bloodlines');
         if (!prologue) throw new Error('no prologue zone');
         const prologueZone = { ...handZone(), spec: prologue };
-        const prologueOutputs = sotnZoneOutputs(prologueZone, buildSotnZoneMap(prologueZone, overview, [], [], []));
+        const prologueOutputs = sotnZoneOutputs(prologueZone, buildSotnZoneMap(prologueZone, overview, NOTHING_PLACED));
         expect(builtAssetProblems([{ id: prologue.id, outputs: prologueOutputs }])).toEqual([]);
     });
 
@@ -361,6 +361,8 @@ describe('Castlevania: Symphony of the Night map & icon extraction', () => {
             },
             /* a made-up place in the hand zone's rooms (2..7 on row 38) */
             npcs: [{ npcId: 'librarian', castleX: 3 * 256 + 40, castleY: 38 * 256 + 100 }],
+            /* a made-up fight in the same rooms (SOTN-94) */
+            bosses: [{ eventIndex: 17, castleX: 6 * 256 + 60, castleY: 38 * 256 + 120 }],
             /* a made-up item in the same rooms (SOTN-25) */
             pickups: [
                 {
@@ -473,7 +475,7 @@ describe('Castlevania: Symphony of the Night map & icon extraction', () => {
             ...(map ? { flagSets: { castleMap: map } } : {}),
         });
         const zoneLayer = (): MapLayer => {
-            const layer = buildSotnZoneMap(handZone(), undefined, [], [], []).location.map?.layers[0];
+            const layer = buildSotnZoneMap(handZone(), undefined, NOTHING_PLACED).location.map?.layers[0];
             if (!layer) throw new Error('no zone layer');
             return layer;
         };
@@ -482,7 +484,7 @@ describe('Castlevania: Symphony of the Night map & icon extraction', () => {
             SPOILER_LEVELS.map(level => cellViewFor(zoneLayer(), state, level)(room0));
 
         it('tags every shape of a room with the room, outline and floors alike', () => {
-            const drawing = buildSotnZoneMap(handZone(), undefined, [], [], []).drawing;
+            const drawing = buildSotnZoneMap(handZone(), undefined, NOTHING_PLACED).drawing;
             for (const layer of drawing.layers) expect(layer.cells).toHaveLength(layer.paths.length);
             /* the cell areas aren't drawn (SOTN-34) */
             const drawn = drawing.layers.filter(l => l.cellAreas !== true);
@@ -493,14 +495,14 @@ describe('Castlevania: Symphony of the Night map & icon extraction', () => {
 
         it("SOTN-34: gives each castle cell of the zone's rooms its area, by the id the whole map tags it with", () => {
             const zone = handZone();
-            const areas = buildSotnZoneMap(zone, undefined, [], [], []).drawing.layers.filter(l => l.cellAreas === true);
+            const areas = buildSotnZoneMap(zone, undefined, NOTHING_PLACED).drawing.layers.filter(l => l.cellAreas === true);
             expect(areas).toHaveLength(1);
             const cells = roomCells(zone.rooms, zone.spec.inverted).map(castleCellId);
             expect(areas[0]?.cells).toEqual(cells);
             /* room 0 spans columns 2 to 5 of row 38: four cells, not one room */
             expect(cells.slice(0, 4)).toEqual(['n2_38', 'n3_38', 'n4_38', 'n5_38']);
             /* the core takes it: one path a cell, each a closed box */
-            expect(FloorplanDrawingSchema.safeParse(buildSotnZoneMap(zone, undefined, [], [], []).drawing).success).toBe(true);
+            expect(FloorplanDrawingSchema.safeParse(buildSotnZoneMap(zone, undefined, NOTHING_PLACED).drawing).success).toBe(true);
             for (const d of areas[0]?.paths ?? []) expect(d).toMatch(/^M[^M]*Z$/);
         });
 
@@ -508,7 +510,7 @@ describe('Castlevania: Symphony of the Night map & icon extraction', () => {
             for (const id of ['prologue-bloodlines', 'nightmare']) {
                 const spec = SOTN_ZONES.find(z => z.id === id);
                 if (!spec) throw new Error(`no zone ${id}`);
-                const layers = buildSotnZoneMap({ ...handZone(), spec }, undefined, [], [], []).drawing.layers;
+                const layers = buildSotnZoneMap({ ...handZone(), spec }, undefined, NOTHING_PLACED).drawing.layers;
                 expect(layers.some(l => l.cellAreas === true), id).toBe(false);
             }
         });
@@ -529,7 +531,7 @@ describe('Castlevania: Symphony of the Night map & icon extraction', () => {
             if (!hall || !save || !passage) throw new Error('no rooms');
             const road = { ...hall, stageDir: 'NO3', isOffMap: true };
             const shut = { ...save, isSealed: true };
-            const { drawing, location } = buildSotnZoneMap({ ...zone, rooms: [hall, shut, passage, road] }, undefined, [], [], []);
+            const { drawing, location } = buildSotnZoneMap({ ...zone, rooms: [hall, shut, passage, road] }, undefined, NOTHING_PLACED);
             const layer = location.map?.layers[0];
             /* the other stage's room 0 is not this one's: each waits for its own cells, or for none */
             expect(Object.keys(layer?.exploredWhen ?? {})).toEqual([room0]);
@@ -555,7 +557,7 @@ describe('Castlevania: Symphony of the Night map & icon extraction', () => {
             if (!spec || !hall) throw new Error('no zone');
             const arena = { ...hall, stageDir: spec.stageDir, roomIndex: 2, isOffMap: true, isSealed: true };
             const under = { ...hall, stageDir: spec.stageDir, roomIndex: 3, isSealed: true };
-            const layer = buildSotnZoneMap({ ...handZone(), spec, rooms: [arena, under] }, undefined, [], [], []).location.map?.layers[0];
+            const layer = buildSotnZoneMap({ ...handZone(), spec, rooms: [arena, under] }, undefined, NOTHING_PLACED).location.map?.layers[0];
             if (!layer) throw new Error('no zone layer');
             const view = (id: string, flags: Record<string, boolean>) =>
                 cellViewFor(layer, { ...stateWith(castleMap()), flags }, 'left')(id);
@@ -569,7 +571,7 @@ describe('Castlevania: Symphony of the Night map & icon extraction', () => {
             const cells = [...handCells, { ...off, openTop: false, openBottom: false, openLeft: false, openRight: false }];
             const overview = buildSotnCastleOverview(cells, true, [], []);
             expect(Object.keys(overview.exploredWhen)).toEqual(['i2_38', 'i7_38']);
-            const layer = buildSotnZoneMap(handZone(), overview, [], [], []).location.map?.layers[1];
+            const layer = buildSotnZoneMap(handZone(), overview, NOTHING_PLACED).location.map?.layers[1];
             if (!layer) throw new Error('no whole map');
             const view = (...entered: Array<[number, number]>) =>
                 SPOILER_LEVELS.map(level => cellViewFor(layer, stateWith([...new Array<number>(0x400).fill(0), ...castleMap(...entered).slice(0, 0x400)]), level)('i12_38'));
@@ -581,7 +583,7 @@ describe('Castlevania: Symphony of the Night map & icon extraction', () => {
             for (const id of ['prologue-bloodlines', 'nightmare']) {
                 const spec = SOTN_ZONES.find(z => z.id === id);
                 if (!spec) throw new Error(`no zone ${id}`);
-                const layer = buildSotnZoneMap({ ...handZone(), spec }, undefined, [], [], []).location.map?.layers[0];
+                const layer = buildSotnZoneMap({ ...handZone(), spec }, undefined, NOTHING_PLACED).location.map?.layers[0];
                 expect(layer?.exploredWhen, id).toEqual({});
             }
         });
@@ -614,7 +616,7 @@ describe('Castlevania: Symphony of the Night map & icon extraction', () => {
             ['save', zone],
             ['warp', warps],
         ] as const)("a zone's own %s room, by any cell of it, and goes with the room", (kind, of) => {
-            const layer = buildSotnZoneMap(of, undefined, [], [], []).location.map?.layers[0];
+            const layer = buildSotnZoneMap(of, undefined, NOTHING_PLACED).location.map?.layers[0];
             const pin = layer?.landmarks.find(p => p.id === `${kind}_${of.spec.id}_r1`);
             expect(pin).toMatchObject({ cell: `${of.spec.id}-r1`, revealWhen: { any: [at(6, 38, 0b11)] } });
             expect(pin).not.toHaveProperty('area');

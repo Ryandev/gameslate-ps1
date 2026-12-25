@@ -1,4 +1,5 @@
 import type { Condition, Walkthrough, WalkthroughStep } from '@gameslate/sdk';
+import { findBossPinId } from '../bosses.js';
 import { placeReachedWhen, SECOND_CASTLE_OPEN } from '../story.js';
 import {
     CENTER_OPEN,
@@ -35,9 +36,14 @@ const step = (s: StepSpec): WalkthroughStep => ({ ...s });
 /** a relic picked up from its orb: done once held, its pin on its zone's map */
 const relic = (id: string, locationId: string, title: string, text: string, needs?: string[]): WalkthroughStep =>
     step({ id: id.replace(/^relic_/, 'get_'), title, text, locationId, done: has(id), pinId: `pin_${id}`, ...(needs ? { needs } : {}) });
+/** the pin of the fight an event records, where it is one (SOTN-94) */
+const fightPin = (ta: number): Pick<StepSpec, 'pinId'> => {
+    const pinId = findBossPinId(ta);
+    return pinId === undefined ? {} : { pinId };
+};
 /** a relic of Vlad, dropped by its zone's guardian: done once picked up, which the clock room counts */
-const vlad = (part: string, locationId: string, title: string, text: string): WalkthroughStep =>
-    step({ id: `${part}_of_vlad`, title, text, locationId, done: has(`relic_${part}_of_vlad`) });
+const vlad = (part: string, guardian: number, locationId: string, title: string, text: string): WalkthroughStep =>
+    step({ id: `${part}_of_vlad`, title, text, locationId, done: has(`relic_${part}_of_vlad`), ...fightPin(guardian) });
 /**
  * The last step of a chapter taken in any order: done once every step above it is, so the chapter
  * stays open (and the next-step card on it) until the last of them, whichever that is.
@@ -54,7 +60,7 @@ const withClosing = (
     locationId: string,
 ): WalkthroughStep[] => [...steps, closing(id, title, text, locationId, steps)];
 const boss = (id: string, ta: number, locationId: string, title: string, text: string, needs?: string[]): WalkthroughStep =>
-    step({ id, title, text, locationId, done: timeAttack(ta), ...(needs ? { needs } : {}) });
+    step({ id, title, text, locationId, done: timeAttack(ta), ...fightPin(ta), ...(needs ? { needs } : {}) });
 /** the same step with the save room its text sends the player to first as its pin, by the disc's room number */
 const savingAt = (zoneId: string, room: number, s: WalkthroughStep): WalkthroughStep => ({ ...s, pinId: `save_${zoneId}_r${room}` });
 
@@ -73,7 +79,7 @@ export const walkthrough: Walkthrough = {
             steps: [
                 boss('meet_death', TA.meetDeath, 'castle-entrance', 'Let Death take your gear', 'Go right from the gate all the way through the dark hall. In the tall flooded room, jump the broken stair and cut a way through the boulder, then keep right until Death stops you. He takes your equipment and scatters it across the castle; carry on without it.'),
                 relic('relic_cube_of_zoe', 'castle-entrance', 'Cube of Zoe', 'Right of where Death stood, climb the tall stair and cross the bridge to the left, jumping its gap. You come out at the foot of a great hall. Climb its left side past the save room; the Cube is on the top floor.'),
-                savingAt('alchemy-laboratory', 23, boss('slogra_gaibon', TA.slograGaibon, 'alchemy-laboratory', 'Slogra and Gaibon', 'The great hall has two red doors up top; take the left one. Work up and left through the laboratory to the tall shaft near its left edge, which has a save room on its left. Climb to the top: the opening on the right is the arena, and it seals behind you.')),
+                boss('slogra_gaibon', TA.slograGaibon, 'alchemy-laboratory', 'Slogra and Gaibon', 'The great hall has two red doors up top; take the left one. Work up and left through the laboratory to the tall shaft near its left edge, which has a save room on its left. Climb to the top: the opening on the right is the arena, and it seals behind you.'),
             ],
         },
         {
@@ -83,7 +89,7 @@ export const walkthrough: Walkthrough = {
             steps: [
                 relic('relic_spirit_orb', 'marble-gallery', 'Spirit Orb', 'Leave the arena at the bottom right, climb the next shaft and go out at its top right. A long corridor and one more tall room lead to the gallery. At its first fork go down, not right. On the bottom floor, leave the exit on the right for later: the Orb is on the left, guarded by Marionettes.'),
                 boss('first_maria', TA.firstMaria, 'marble-gallery', 'Meet Maria in the Clock Room', 'Climb back to the fork; there’s a save room just off it on the right. Go up from there and right along the hallway of clocks. She is in the big Clock Room at its end.'),
-                savingAt('outer-wall', 17, boss('doppleganger10', TA.doppleganger10, 'outer-wall', 'The Doppleganger in the Outer Wall', 'Go right from the Clock Room, up the stairs and along the upper hall. Where the stairs split take the lower right way, down the long corridor to a red door. In the Outer Wall go up, then left past two blue Axe Knights to the writer’s room. Save through its lower left doorway; the boss is through the upper right.')),
+                boss('doppleganger10', TA.doppleganger10, 'outer-wall', 'The Doppleganger in the Outer Wall', 'Go right from the Clock Room, up the stairs and along the upper hall. Where the stairs split take the lower right way, down the long corridor to a red door. In the Outer Wall go up, then left past two blue Axe Knights to the writer’s room. Save through its lower left doorway; the boss is through the upper right.'),
                 /* its lever's pin, not the relic's: the lever is the part that's hard to find */
                 { ...relic('relic_soul_of_wolf', 'outer-wall', 'Soul of Wolf', 'Go right from the arena and climb the tower. The relic is behind the elevator’s top door, which is shut: keep climbing past it, then past a red door too, to the big machine in the tower’s top left corner. Strike its lever three times, until a message says the elevator runs. Go back down and stand at the door until it opens.'), pinId: 'switch_outer-wall-lever' },
             ],
@@ -116,7 +122,7 @@ export const walkthrough: Walkthrough = {
                     done: { flag: 'metMariaInNz0' },
                     needs: ['relic_jewel_of_open'],
                 }),
-                savingAt('royal-chapel', 18, boss('hippogryph', TA.hippogryph, 'royal-chapel', 'Hippogryph', 'Past Maria, save on the left and climb the long stair. Leave the main hall at its upper right and climb the first bell tower, passing the spiked corridor on its left for now. Take the right exit near the top, cross to a second tower and leave that on the right too. The arena is past the next hall.')),
+                boss('hippogryph', TA.hippogryph, 'royal-chapel', 'Hippogryph', 'Past Maria, save on the left and climb the long stair. Leave the main hall at its upper right and climb the first bell tower, passing the spiked corridor on its left for now. Take the right exit near the top, cross to a second tower and leave that on the right too. The arena is past the next hall.'),
                 relic('relic_leap_stone', 'castle-keep', 'Leap Stone', 'Go on right to the last bell tower; there’s a save room at its foot. Climb to the red door at its upper right, into the Keep. Run right along the corridor to the two lifts, ride up and leave by the left. The stone is across the courtyard, as far left as you can go. You can now jump twice.'),
             ],
         },
@@ -125,7 +131,7 @@ export const walkthrough: Walkthrough = {
             title: 'Colosseum',
             locationId: 'colosseum',
             steps: [
-                savingAt('colosseum', 16, boss('minotaur_werewolf', TA.minotaurWerewolf, 'colosseum', 'Minotaur and Werewolf', 'Use the Warp Room at the foot of the lifts to reach the Outer Wall, then walk back to the Clock Room. When the left statue slides aside, double jump through. Climb to the sword room; its red door is at the lower left. In the Colosseum go left, climb, cross the hall above and drop at its far end. The arena is the dark way right; save first, further left and one floor down.', ['relic_leap_stone'])),
+                boss('minotaur_werewolf', TA.minotaurWerewolf, 'colosseum', 'Minotaur and Werewolf', 'Use the Warp Room at the foot of the lifts to reach the Outer Wall, then walk back to the Clock Room. When the left statue slides aside, double jump through. Climb to the sword room; its red door is at the lower left. In the Colosseum go left, climb, cross the hall above and drop at its far end. The arena is the dark way right; save first, further left and one floor down.', ['relic_leap_stone']),
                 relic('relic_form_of_mist', 'colosseum', 'Form of Mist', 'Go right from the arena. At the edge a switch in the floor opens a lift shaft: double jump across it to the relic. As Mist you can now pass the grate beside it, back to the way you came in.', ['relic_leap_stone']),
             ],
         },
@@ -134,7 +140,7 @@ export const walkthrough: Walkthrough = {
             title: 'Long Library and Marble Gallery again',
             locationId: 'long-library',
             steps: [
-                savingAt('long-library', 14, boss('lesser_demon', TA.lesserDemon, 'long-library', 'Lesser Demon', 'From the sword room go upper right, past Hammer and Blade, to a Warp Room, which reaches the Outer Wall. Go back into the library, climb to where the long stair starts and jump to the lower of the two openings on its left: a save room is behind it. Keep left into the big room and take the shaft on its right to the bottom. The arena is on the left.', ['relic_leap_stone'])),
+                boss('lesser_demon', TA.lesserDemon, 'long-library', 'Lesser Demon', 'From the sword room go upper right, past Hammer and Blade, to a Warp Room, which reaches the Outer Wall. Go back into the library, climb to where the long stair starts and jump to the lower of the two openings on its left: a save room is behind it. Keep left into the big room and take the shaft on its right to the bottom. The arena is on the left.', ['relic_leap_stone']),
                 relic('relic_soul_of_bat', 'long-library', 'Soul of Bat', 'Go out on the arena’s left side and follow the drop round, down and to the right, into a storeroom. High on its right is a grate: hop up, turn to Mist and drift through. You can now fly.', ['relic_form_of_mist']),
                 relic('relic_gravity_boots', 'marble-gallery', 'Gravity Boots', 'Warp to the Outer Wall if you left it, and go back to the Clock Room. Fly straight up from its centre, through the gap in the ceiling. In the wide room above, the Boots are at the far right end.', ['relic_soul_of_bat']),
             ],
@@ -153,7 +159,7 @@ export const walkthrough: Walkthrough = {
             title: 'Underground Caverns',
             locationId: 'underground-caverns',
             steps: [
-                savingAt('underground-caverns', 35, boss('scylla', TA.scylla, 'underground-caverns', 'Scylla', 'In the gallery go right from the Clock Room and along the upper hall. Where the stairs split go upper right to a blue door and stand on the switch behind it. Go back left: the floor under the bowing statue has opened. Drop in and follow the Caverns’ shaft to the bottom. Save on the right, then take the lower right exit: beat the serpent, climb ahead of the rising water, go up at the end, then left.', ['relic_jewel_of_open'])),
+                boss('scylla', TA.scylla, 'underground-caverns', 'Scylla', 'In the gallery go right from the Clock Room and along the upper hall. Where the stairs split go upper right to a blue door and stand on the switch behind it. Go back left: the floor under the bowing statue has opened. Drop in and follow the Caverns’ shaft to the bottom. Save on the right, then take the lower right exit: beat the serpent, climb ahead of the rising water, go up at the end, then left.', ['relic_jewel_of_open']),
                 step({
                     id: 'gold_ring',
                     title: 'Gold Ring from the Succubus',
@@ -161,6 +167,7 @@ export const walkthrough: Walkthrough = {
                     locationId: 'nightmare',
                     needs: ['relic_jewel_of_open', 'relic_soul_of_bat'],
                     done: heldOrDone('gear_gold_ring', timeAttack(TA.succubus)),
+                    ...fightPin(TA.succubus),
                 }),
             ],
         },
@@ -177,8 +184,8 @@ export const walkthrough: Walkthrough = {
                     done: placeReachedWhen('abandoned-mine'),
                     needs: ['relic_soul_of_bat'],
                 }),
-                savingAt('abandoned-mine', 15, boss('cerberus', TA.cerberus, 'abandoned-mine', 'Cerberus', 'Drop where the bridge was; the mine’s red door is on the left. Climb down the well; there’s a save room at its foot, on the right. Enter the stone wolf’s jaws just above that and follow the tunnel right to the arena.')),
-                savingAt('catacombs', 7, boss('granfaloon', TA.granfaloon, 'catacombs', 'Granfaloon', 'Leave Cerberus’s arena on the right and climb down to the crossroads (a Warp Room is on its right), then down again and out at the bottom right. Drop down that small room to the red door on its left. In the Catacombs go right to the Gremlins’ room and leave at its lower left. Go left past the coffins and over the lava to a room with four ways out. Save through the upper right one; the upper left leads to the arena.')),
+                boss('cerberus', TA.cerberus, 'abandoned-mine', 'Cerberus', 'Drop where the bridge was; the mine’s red door is on the left. Climb down the well; there’s a save room at its foot, on the right. Enter the stone wolf’s jaws just above that and follow the tunnel right to the arena.'),
+                boss('granfaloon', TA.granfaloon, 'catacombs', 'Granfaloon', 'Leave Cerberus’s arena on the right and climb down to the crossroads (a Warp Room is on its right), then down again and out at the bottom right. Drop down that small room to the red door on its left. In the Catacombs go right to the Gremlins’ room and leave at its lower left. Go left past the coffins and over the lava to a room with four ways out. Save through the upper right one; the upper left leads to the arena.'),
                 step({
                     id: 'spike_breaker',
                     title: 'Spike Breaker past the dark spikes',
@@ -224,6 +231,7 @@ export const walkthrough: Walkthrough = {
                     text: 'Warp to the Keep, ride its lifts and fly up the gap in the ceiling to a hall of lion lamps, with a save room on the right. Go left and fly up the broken stairs. Wear the Holy Glasses in the fight and strike what they show instead of the man you face.',
                     locationId: 'castle-keep',
                     done: timeAttack(TA.saveRichter),
+                    ...fightPin(TA.saveRichter),
                     needs: ['gear_holy_glasses', 'relic_soul_of_bat'],
                 }),
             ],
@@ -261,11 +269,11 @@ export const walkthrough: Walkthrough = {
             locationId: 'black-marble-gallery',
             steps: withClosing(
                 [
-                    vlad('ring', 'reverse-clock-tower', 'Ring of Vlad from Darkwing Bat', 'Everything is upside down here, so fly to get about. From where you arrive, go left through the throne room, off its ledge, and into the opening in the left wall under the broken stair. On the shaft’s left side the lower door leads to a save room; take the red door above it, straight into the arena.'),
-                    savingAt('anti-chapel', 16, vlad('heart', 'anti-chapel', 'Heart of Vlad from Medusa', 'Go back into the Reverse Keep and up to the room with two lifts; the red door at its top left is a Warp Room. Leave right, follow the long hall to its end and through the red door. Climb the tower: left at its top to save, right along the corridor to Medusa.')),
-                    savingAt('death-wings-lair', 16, vlad('rib', 'death-wings-lair', 'Rib of Vlad from Akmodan II', 'Go on right from Medusa, through a second tower, to a very tall one. Fly up it and out by the red door on its left. Follow the hall left to the open ruins and drop: a door low in the left wall is a save room. The hall at the bottom right, too low in one spot except for the bat, wolf or Mist, ends at Akmodan’s yellow door.')),
-                    savingAt('reverse-outer-wall', 17, vlad('tooth', 'reverse-outer-wall', 'Tooth of Vlad from the Creature', 'From the ruins’ floor, squeeze down the hole at its left end, go left over the spikes and fly up the shaft. Go right, then up to the top and out by the red door: the clock room is just above. Leave it by the left and keep left to the gallery’s far end. Through the red door, drop one floor and go right until the way splits: right to save, lower left to the arena.')),
-                    savingAt('cave', 15, vlad('eye', 'cave', 'Eye of Vlad from Death', 'Go back along the gallery’s long hall and down to the lower floor. Keep right until its ceiling opens, fly up, then go left and up to the red door on the right. Climb the shaft to the top, go right through the flooded cave, and take the gap in the ceiling just past it to another red door. Climb to the wolf’s maw on the left: the door above it is a save room, the maw leads past the Slogras to Death.')),
+                    vlad('ring', TA.darkwingBat, 'reverse-clock-tower', 'Ring of Vlad from Darkwing Bat', 'Everything is upside down here, so fly to get about. From where you arrive, go left through the throne room, off its ledge, and into the opening in the left wall under the broken stair. On the shaft’s left side the lower door leads to a save room; take the red door above it, straight into the arena.'),
+                    vlad('heart', TA.medusa, 'anti-chapel', 'Heart of Vlad from Medusa', 'Go back into the Reverse Keep and up to the room with two lifts; the red door at its top left is a Warp Room. Leave right, follow the long hall to its end and through the red door. Climb the tower: left at its top to save, right along the corridor to Medusa.'),
+                    vlad('rib', TA.akmodanII, 'death-wings-lair', 'Rib of Vlad from Akmodan II', 'Go on right from Medusa, through a second tower, to a very tall one. Fly up it and out by the red door on its left. Follow the hall left to the open ruins and drop: a door low in the left wall is a save room. The hall at the bottom right, too low in one spot except for the bat, wolf or Mist, ends at Akmodan’s yellow door.'),
+                    vlad('tooth', TA.theCreature, 'reverse-outer-wall', 'Tooth of Vlad from the Creature', 'From the ruins’ floor, squeeze down the hole at its left end, go left over the spikes and fly up the shaft. Go right, then up to the top and out by the red door: the clock room is just above. Leave it by the left and keep left to the gallery’s far end. Through the red door, drop one floor and go right until the way splits: right to save, lower left to the arena.'),
+                    vlad('eye', TA.death, 'cave', 'Eye of Vlad from Death', 'Go back along the gallery’s long hall and down to the lower floor. Keep right until its ceiling opens, fly up, then go left and up to the red door on the right. Climb the shaft to the top, go right through the flooded cave, and take the gap in the ceiling just past it to another red door. Climb to the wolf’s maw on the left: the door above it is a save room, the maw leads past the Slogras to Death.'),
                 ],
                 'all_five_relics',
                 'All five relics held',
@@ -280,11 +288,11 @@ export const walkthrough: Walkthrough = {
             locationId: 'floating-catacombs',
             steps: withClosing(
                 [
-                    savingAt('necromancy-laboratory', 24, boss('beelzebub', TA.beelzebub, 'necromancy-laboratory', 'Beelzebub', 'From the clock room in Black Marble Gallery go right to the end and through the red door. Cross over to the right half of the first room and leave halfway down its right side. In the shaft beyond, the middle door on the left is for saving, and the one at the top right opens on the arena. Afterwards leave by its lower left and smash the globe for the Ring of Arcana.')),
-                    savingAt('reverse-colosseum', 16, boss('trevor_grant_sypha', TA.trevorGrantSypha, 'reverse-colosseum', 'Trevor, Grant and Sypha', 'The laboratory’s far right red door leads to the Anti-Chapel. There, fly up the tallest tower and go right at its top, into the hall with the floating sword. Its top left door leads to the Reverse Colosseum. To save, go up the first shaft and right. The arena is straight left along the hall you came in by.')),
-                    savingAt('reverse-caverns', 35, boss('doppleganger40', TA.doppleganger40, 'reverse-caverns', 'The second Doppleganger', 'Climb the long shaft of the Reverse Caverns to the rocky cave at its top. Two doors on the left, one over the other: the lower is a save room, the upper his arena.')),
+                    boss('beelzebub', TA.beelzebub, 'necromancy-laboratory', 'Beelzebub', 'From the clock room in Black Marble Gallery go right to the end and through the red door. Cross over to the right half of the first room and leave halfway down its right side. In the shaft beyond, the middle door on the left is for saving, and the one at the top right opens on the arena. Afterwards leave by its lower left and smash the globe for the Ring of Arcana.'),
+                    boss('trevor_grant_sypha', TA.trevorGrantSypha, 'reverse-colosseum', 'Trevor, Grant and Sypha', 'The laboratory’s far right red door leads to the Anti-Chapel. There, fly up the tallest tower and go right at its top, into the hall with the floating sword. Its top left door leads to the Reverse Colosseum. To save, go up the first shaft and right. The arena is straight left along the hall you came in by.'),
+                    boss('doppleganger40', TA.doppleganger40, 'reverse-caverns', 'The second Doppleganger', 'Climb the long shaft of the Reverse Caverns to the rocky cave at its top. Two doors on the left, one over the other: the lower is a save room, the upper his arena.'),
                     relic('relic_force_of_echo', 'reverse-caverns', 'Force of Echo', 'Back in the cave outside that arena, strike the blue crystal in the ceiling on the right until it breaks. Fly up through it, then left, all the way through the long cave to a small one at the end.'),
-                    savingAt('floating-catacombs', 7, boss('galamoth', TA.galamoth, 'floating-catacombs', 'Galamoth', 'From Death’s arena go left and climb the shaft to the red door at the top. In the Floating Catacombs go left, up through the big cave, then right along the upper level, past the ice, to a tall room. Drop in it: the door on its left is a save room. Galamoth is on the right, one small room further.')),
+                    boss('galamoth', TA.galamoth, 'floating-catacombs', 'Galamoth', 'From Death’s arena go left and climb the shaft to the red door at the top. In the Floating Catacombs go left, up through the big cave, then right along the upper level, past the ice, to a tall room. Drop in it: the door on its left is a save room. Galamoth is on the right, one small room further.'),
                     relic('relic_gas_cloud', 'floating-catacombs', 'Gas Cloud', 'Leave Galamoth’s arena by the door at its upper right. Cross one room, drop down in the next and go left: the relic is right under the room you crossed.'),
                 ],
                 'every_second_castle_find',

@@ -2,6 +2,7 @@ export const PIN_CATEGORIES = {
     relics: 'relics',
     saves: 'saves',
     warps: 'warps',
+    bosses: 'bosses',
     exits: 'exits',
     unexplored: 'unexplored',
     maxUps: 'max_ups',

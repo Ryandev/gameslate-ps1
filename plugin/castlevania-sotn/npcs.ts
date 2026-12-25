@@ -5,7 +5,7 @@ import type { SotnCastleFlagName } from './addresses.js';
 import { cellOnGameMap } from './castle-map.js';
 import type { SotnPersonId } from './manual-text.js';
 import { readSotnLayoutEntities, readSotnRoomHeaders } from './layout.js';
-import { SOTN_CELL_PX, type SotnParsedZone } from './stage.js';
+import { SOTN_CELL_PX, type SotnParsedRoom, type SotnParsedZone } from './stage.js';
 
 /*
  * The castle's people, pinned where the player's own disc places them: the entity each stage's
@@ -35,8 +35,9 @@ export interface SotnNpcSpec {
     /** the flag the game sets when the player meets them: a castle flag, or a time-attack
      * record's milestone flag (`ta_<event>`, `SOTN_MILESTONES`) */
     readonly met: SotnCastleFlagName | `ta_${number}`;
-    /** when the name may show: met, or (for someone who's always there) their room on the map */
-    readonly reveal: 'met' | 'met-or-seen';
+    /** someone who's always there is named once met or their room is on the map; someone a scene
+     * brings is there until it has played, and then gone (SOTN-95) */
+    readonly reveal: 'scene' | 'met-or-seen';
     /** our own words for their card */
     readonly context: string;
 }
@@ -85,7 +86,7 @@ export const SOTN_NPCS: readonly SotnNpcSpec[] = [
         source: { stageDir: 'NZ0', entityId: 0x4b },
         places: 1,
         met: 'metMariaInNz0',
-        reveal: 'met',
+        reveal: 'scene',
         context: 'Maria appears here in a scene.',
     },
     {
@@ -97,7 +98,7 @@ export const SOTN_NPCS: readonly SotnNpcSpec[] = [
         source: { bossDir: 'MAR' },
         places: 1,
         met: 'ta_26',
-        reveal: 'met',
+        reveal: 'scene',
         context: 'Maria appears here in a scene.',
     },
     {
@@ -109,7 +110,7 @@ export const SOTN_NPCS: readonly SotnNpcSpec[] = [
         source: { stageDir: 'DAI', entityId: 0x45 },
         places: 1,
         met: 'metMariaInDai',
-        reveal: 'met',
+        reveal: 'scene',
         context: 'Maria appears here in a scene.',
     },
     {
@@ -121,7 +122,7 @@ export const SOTN_NPCS: readonly SotnNpcSpec[] = [
         source: { bossDir: 'BO5' },
         places: 1,
         met: 'metMariaAfterHippogryph',
-        reveal: 'met',
+        reveal: 'scene',
         context: 'Maria appears here in a scene after the fight.',
     },
     {
@@ -133,7 +134,7 @@ export const SOTN_NPCS: readonly SotnNpcSpec[] = [
         source: { stageDir: 'CEN', entityId: 0x16 },
         places: 1,
         met: 'metMariaInCen',
-        reveal: 'met',
+        reveal: 'scene',
         context: 'Maria gives Alucard the Holy Glasses here.',
     },
 ];
@@ -172,15 +173,15 @@ function placesOf(spec: SotnNpcSpec, read: SotnDiscFile): Array<{ castleX: numbe
     );
 }
 
+/** Whether a castle pixel lies in the room. */
+export const insideRoom = (r: Pick<SotnParsedRoom, 'left' | 'top' | 'right' | 'bottom'>, x: number, y: number): boolean =>
+    x >= r.left * SOTN_CELL_PX &&
+    x < (r.right + 1) * SOTN_CELL_PX &&
+    y >= r.top * SOTN_CELL_PX &&
+    y < (r.bottom + 1) * SOTN_CELL_PX;
+
 /** Whether a castle pixel lies in one of the zone's rooms. */
-export const insideZone = (zone: SotnParsedZone, x: number, y: number): boolean =>
-    zone.rooms.some(
-        r =>
-            x >= r.left * SOTN_CELL_PX &&
-            x < (r.right + 1) * SOTN_CELL_PX &&
-            y >= r.top * SOTN_CELL_PX &&
-            y < (r.bottom + 1) * SOTN_CELL_PX,
-    );
+export const insideZone = (zone: SotnParsedZone, x: number, y: number): boolean => zone.rooms.some(r => insideRoom(r, x, y));
 
 /**
  * Where each person stands, from the disc. A person found in more or fewer places than the game
@@ -212,11 +213,12 @@ function getNpcSpec(id: string): SotnNpcSpec {
 
 /*
  * A person is named once met, or, for one who's always there, once their room is on the game's
- * map; until then the map keeps them back as it does an unvisited area's pins (SPOILERS-12).
+ * map; until then the map keeps them back as it does an unvisited area's pins (SPOILERS-12). One a
+ * scene brings has left by then, so their pin goes when it would be named (SOTN-95).
  */
 function revealOf(spec: SotnNpcSpec, at: SotnNpcPlacement): Condition {
     const met: Condition = { flag: spec.met };
-    if (spec.reveal === 'met') return met;
+    if (spec.reveal === 'scene') return met;
     const cell = {
         tileX: Math.floor(at.castleX / SOTN_CELL_PX),
         tileY: Math.floor(at.castleY / SOTN_CELL_PX),
@@ -247,6 +249,7 @@ export function sotnNpcPins(
                 kind: 'npc',
                 area: spec.zoneId,
                 revealWhen: revealOf(spec, at),
+                ...(spec.reveal === 'scene' ? { hiddenWhen: { flag: spec.met } } : {}),
                 context: spec.context,
             },
         ];
