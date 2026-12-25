@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import type { GroundTriangle } from '../height-shading.js';
 import { VRAM_H, VRAM_W } from '../psx-gpu.js';
@@ -156,5 +157,19 @@ describe("Vagrant Story's rooms painted", () => {
         const [added = 0, , whole = 0] = at(r, paint(r, [{ ...square(ALL, 20, GLASS, { seeThrough: true }), page: 8 | (1 << 5) }, square(ALL, 0, BLUE)]), 512, 512);
         expect(added).toBeGreaterThan(red * 1.8);
         expect(whole).toBeGreaterThan(blue * 1.8);
+    });
+
+    it('VS-14: one made-up room comes out to the byte as it did before the painter was shared with another game', () => {
+        const slant = (y: number, seeThrough: boolean): MeshFace => {
+            const corner = (x: number, up: number, z: number, u: number, v: number, light: number) => ({ at: [x, up, z] as Vec3, u, v, rgb: [light, 70, 128 - light] as Vec3 });
+            return { corners: [corner(90, y, 930, 0, 0, 20), corner(870, y + 90, 1000, 0, 8, 120), corner(40, y, 60, 0, 3, 60), corner(990, y + 30, 130, 0, 6, 90)], page: 8, clut: 300 << 6, seeThrough, shared: false };
+        };
+        const r = room([...flat(0, 0, 512, 1024, 128), ...flat(512, 0, 1024, 1024)]);
+        const triangle = slant(150, false);
+        const faces = [slant(20, false), slant(60, true), { ...triangle, corners: triangle.corners.slice(0, 3) }, square([200, 200, 700, 600], 40, WHITE), square(ALL, 100, RED, { back: true })];
+        const { pixels } = paint(r, faces);
+        expect(new Set(pixels).size).toBeGreaterThan(100);
+        /* worked out with the painter of 0.4.48; a change to how the rooms look changes it */
+        expect(createHash('sha256').update(pixels).digest('hex')).toBe('0152c9f3e62cd92b3de768d0f4f4880bb0a5f602120c6070fe45a35518f6534b');
     });
 });

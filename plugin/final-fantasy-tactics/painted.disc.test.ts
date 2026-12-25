@@ -98,6 +98,22 @@ describe.skipIf(!romPath)("Final Fantasy Tactics' pictures from the disc", () =>
             const images = pictures.filter(isPicture);
             expect(images.map(o => o.id)).toEqual(plans);
             expect(pictures.filter(o => o.kind === 'location')[0]).toEqual(outlines.find(o => o.kind === 'location'));
+            if (place === 'ivalice-world-map') {
+                /* FFT-22: the parchment fills the outline's frame, to the pixel */
+                const { pixels, width } = found(images[0], 'no World Map picture');
+                let [west, east, north, south] = [Infinity, -Infinity, Infinity, -Infinity];
+                for (let i = 0; i < width * width; i++) {
+                    if (pixels[i * 4 + 3] === 0) continue;
+                    const [x, y] = [i % width, Math.floor(i / width)];
+                    [west, east, north, south] = [Math.min(west, x), Math.max(east, x + 1), Math.min(north, y), Math.max(south, y + 1)];
+                }
+                const plan = outlines.find(o => o.kind === 'floorplan');
+                const frame = (plan?.drawing.layers.flatMap(l => l.paths).find(p => p.endsWith('Z')) ?? '').match(/-?[\d.]+/g)?.map(Number) ?? [];
+                const [xs, ys] = [0, 1].map(k => frame.filter((_, i) => i % 2 === k));
+                [Math.min(...(xs ?? [])), Math.max(...(xs ?? [])), Math.min(...(ys ?? [])), Math.max(...(ys ?? []))].forEach((edge, i) =>
+                    expect(Math.abs(edge - ([west, east, north, south][i] ?? NaN)), `side ${i}`).toBeLessThanOrEqual(1),
+                );
+            }
             for (const { pixels, width, height, id } of images) {
                 const alpha = (x: number, y: number) => pixels[(y * width + x) * 4 + 3];
                 let filled = 0;

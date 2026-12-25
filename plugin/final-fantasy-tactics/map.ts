@@ -279,20 +279,23 @@ export function buildFftBattleLocationMap(
     };
 }
 
+/** What the game's parchment covers, in the places' own units, y up (`painted.disc.test.ts` holds it to the disc's). */
+const PARCHMENT = { west: -256, south: -176, east: 240, north: 192 } as const;
+
 export function buildFftIvaliceWorldMap(graph: FftIvaliceWorldGraph): {
     drawings: FftDrawing[];
     location: FftLocationMeta;
 } {
     const xs = extent(
-        [-256, 256, ...graph.nodes.map(n => n.x)],
+        [PARCHMENT.west, PARCHMENT.east, ...graph.nodes.map(n => n.x)],
         'Ivalice World Map X bounds',
     );
     const zs = extent(
-        [-192, 192, ...graph.nodes.map(n => -n.y)],
+        [PARCHMENT.south, PARCHMENT.north, ...graph.nodes.map(n => -n.y)],
         'Ivalice World Map Z bounds',
     );
     const fit = fitWorldBounds(xs.min, xs.max, zs.min, zs.max);
-    const outer = rectPath(fit, -256, -192, 256, 192);
+    const outer = rectPath(fit, PARCHMENT.west, PARCHMENT.south, PARCHMENT.east, PARCHMENT.north);
 
     const roadPaths: string[] = [];
     for (const route of graph.routes) {
