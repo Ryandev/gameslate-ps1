@@ -34,6 +34,8 @@ const HOLDING = /\b(hold|held|holding|let go|lets? go)\b/i;
 interface PadNotes {
     /** the pads drawn: `shared`, or one for each entry with moves of its own */
     sets: string[];
+    /** the buttons held while another is pressed, by entry and label */
+    heldWith?: Record<string, string[]>;
     /** a button a row's words mention that the row isn't for, by entry and label */
     unjoined?: Record<string, string[]>;
     /** entries, or an entry's rows, that are about no button */
@@ -44,11 +46,17 @@ interface PadNotes {
 const GAMES: Readonly<Record<string, PadNotes>> = {
     'chrono-cross': { sets: ['shared'] },
     'vagrant-story': { sets: ['shared'] },
-    'legend-of-mana': { sets: ['shared'] },
+    'legend-of-mana': {
+        sets: ['shared'],
+        heldWith: { 'how_controls/Back to the title screen': ['select', 'L1', 'L2', 'R1', 'R2'] },
+    },
     'castlevania-sotn': { sets: ['shared'] },
     'final-fantasy-tactics': { sets: ['shared'], withoutButtons: ['how_abilities'] },
-    'chrono-trigger': { sets: ['shared'] },
-    xenogears: { sets: ['shared'] },
+    'chrono-trigger': { sets: ['shared'], heldWith: { 'how_controls/Run from a battle': ['R1'] } },
+    xenogears: {
+        sets: ['shared'],
+        heldWith: { 'how_controls/The whole party in or out of their Gears': ['R2'] },
+    },
 };
 
 const howTo = (pack: GamePack) => {
@@ -102,6 +110,8 @@ describe('how to play on the pad', () => {
 
         it('PAD-01: says which buttons are held, and which are pressed together', () => {
             const rows = buttonRows(pack);
+            const heldWith = rows.flatMap(({ at, row }) => (row.with ? [[at, row.with]] : []));
+            expect(Object.fromEntries(heldWith)).toEqual(game.heldWith ?? {});
             for (const { at, words, row } of rows) {
                 if (/\btogether\b/i.test(words)) expect(row.with, at).toBeDefined();
                 if (row.with) expect(words, at).toMatch(/\b(together|hold|held)\b/i);
