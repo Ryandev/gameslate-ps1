@@ -179,7 +179,7 @@ export interface SotnCastleOverview {
     readonly placeNames: readonly PlaceName[];
     /** each cell's drawing waits for the player to enter it (MAP-19) */
     readonly exploredWhen: Readonly<Record<string, Condition>>;
-    /** cells drawn as nothing, not even as unexplored, until the save has been in them (MAP-170, SOTN-80) */
+    /** cells drawn as nothing, not even as unexplored, until the save has been in them (MAP-170, SOTN-91) */
     readonly secretWhen: Readonly<Record<string, Condition>>;
 }
 
@@ -226,7 +226,7 @@ export function buildSotnCastleOverview(
         const rect = castleRectPath(fit, x0, y0, x1, y1);
         const at: SotnCell = { tileX: cell.tileX, tileY: cell.tileY, inverted };
         const cellId = castleCellId(at);
-        /* what nobody can enter would stay unexplored for ever (SOTN-77, SOTN-80) */
+        /* what nobody can enter would stay unexplored for ever (SOTN-77, SOTN-91) */
         const isSecret = cell.isOffMap === true || sealed.has(cellId);
         (isSecret ? secretWhen : exploredWhen)[cellId] = cellEntered(at);
         if (isSecret) {
@@ -402,7 +402,7 @@ function relicPinReveal(
 
 /*
  * A save or warp room's pin is named once the game's own map shows the room, as a relic's is, and goes
- * with its room where "Only what I've found" doesn't draw it (SOTN-81, MAP-99).
+ * with its room where "Only what I've found" doesn't draw it (SOTN-92, MAP-99).
  */
 const roomPinReveal = (cellId: string, cells: readonly SotnCell[]): Pick<MapLandmark, 'cell' | 'revealWhen'> => ({
     cell: cellId,
@@ -412,7 +412,7 @@ const roomPinReveal = (cellId: string, cells: readonly SotnCell[]): Pick<MapLand
 /*
  * When a sealed room is drawn at all: once the save has been in it, as only a glitch does; or, for the
  * last fight's own arena, which the game never records (its layout's "hide on the map" bit), once
- * that fight has begun (SOTN-80).
+ * that fight has begun (SOTN-91).
  */
 function sealedRoomShownWhen(zone: SotnParsedZone, room: SotnParsedRoom): Condition {
     const entered = roomCells([room], zone.spec.inverted).map(cellEntered);

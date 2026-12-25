@@ -96,7 +96,7 @@ const isArrivalRoad = (room: SotnParsedRoom): boolean =>
     room.stageDir === SOTN_ARRIVAL_STAGE && room.fg?.left === room.left && room.fg.top === room.top;
 
 /**
- * The disc's zones with the rooms the castles' maps draw nothing of marked (SOTN-80): off the map, and,
+ * The disc's zones with the rooms the castles' maps draw nothing of marked (SOTN-91): off the map, and,
  * but for the road Alucard comes in by, sealed. The second castle's gate is always shut
  * (`st/e_castle_door.h`), so its road is never reached. The room beyond each castle's centre is the
  * last fight's arena, which that fight alone enters; the first castle's is its mirror, which nothing does.

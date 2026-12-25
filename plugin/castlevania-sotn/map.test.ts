@@ -239,7 +239,7 @@ describe('Castlevania: Symphony of the Night map & icon extraction', () => {
         ]);
 
         /* Inverted: the same cell turned half a turn, its right opening now on the left */
-        const extra = { tileX: 40, tileY: 5 }; // SOTN-80: marked as the stage's alone
+        const extra = { tileX: 40, tileY: 5 }; // SOTN-91: marked as the stage's alone
         const inverted = parseSotnCastleBlueprint(fmap, true, [extra]);
         expect(inverted).toEqual([
             expect.objectContaining({ tileX: 40, tileY: 5, kind: 1, isOffMap: true }),
@@ -523,7 +523,7 @@ describe('Castlevania: Symphony of the Night map & icon extraction', () => {
             ]);
         });
 
-        it('SOTN-80: draws the road to the castle always, and where nobody can go only once the save has been there', () => {
+        it('SOTN-91: draws the road to the castle always, and where nobody can go only once the save has been there', () => {
             const zone = handZone();
             const [hall, save, passage] = zone.rooms;
             if (!hall || !save || !passage) throw new Error('no rooms');
@@ -549,7 +549,7 @@ describe('Castlevania: Symphony of the Night map & icon extraction', () => {
             expect(pins).toEqual([`unexplored_${zone.spec.id}_r0`]);
         });
 
-        it("SOTN-80: draws the last fight's arena once it has begun: the game never records that room", () => {
+        it("SOTN-91: draws the last fight's arena once it has begun: the game never records that room", () => {
             const spec = SOTN_ZONES.find(z => z.id === 'reverse-center');
             const [hall] = handZone().rooms;
             if (!spec || !hall) throw new Error('no zone');
@@ -564,7 +564,7 @@ describe('Castlevania: Symphony of the Night map & icon extraction', () => {
             expect(view('reverse-center-r3', { ta_28_met: true })).toBe('withheld');
         });
 
-        it("SOTN-80: the whole map draws a cell the game's map doesn't have only once entered", () => {
+        it("SOTN-91: the whole map draws a cell the game's map doesn't have only once entered", () => {
             const off = { ...handCells[0], tileX: 12, tileY: 38, kind: 1 as const, isOffMap: true as const };
             const cells = [...handCells, { ...off, openTop: false, openBottom: false, openLeft: false, openRight: false }];
             const overview = buildSotnCastleOverview(cells, true, [], []);
@@ -603,7 +603,7 @@ describe('Castlevania: Symphony of the Night map & icon extraction', () => {
         });
     });
 
-    describe('SOTN-81: a save or warp room is named once the game map shows it', () => {
+    describe('SOTN-92: a save or warp room is named once the game map shows it', () => {
         const at = (tileX: number, tileY: number, mask: number) => ({
             bit: { set: 'castleMap', index: (tileX >> 2) + tileY * 16, mask: mask << ((3 - (tileX & 3)) * 2) },
         });

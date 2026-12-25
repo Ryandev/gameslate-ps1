@@ -128,7 +128,7 @@ describe('SOTN-77: the rooms under the trap door that never opens', () => {
     }, 60_000);
 });
 
-describe("SOTN-80: the rooms no castle's map has", () => {
+describe("SOTN-91: the rooms no castle's map has", () => {
     const mapCell = (tileX: number, tileY: number) => ({ tileX, tileY, kind: 1 as const, openTop: true, openBottom: true, openLeft: true, openRight: true });
     const layoutAt = (left: number, top: number): SotnLayerRef => ({
         layoutOff: 0,

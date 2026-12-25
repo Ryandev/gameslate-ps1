@@ -297,7 +297,7 @@ describe('Castlevania: Symphony of the Night live PS1 RAM decoder', () => {
             ta_6: true,
         });
         expect(state.enemies).toHaveLength(1);
-        /* SOTN-82: what lies on the floor is nobody, though slot 65 holds it */
+        /* SOTN-93: what lies on the floor is nobody, though slot 65 holds it */
         expect(state.npcs).toBeUndefined();
         expect(state.enemies?.map(e => e.id)).toEqual(['ent_64']);
 
