@@ -397,7 +397,8 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   castle; the map still draws them. They are found on the player's disc at build time, by filling the
   castle's open tiles from behind the door; a fill that finds another way in fails the asset
   (`sealed-rooms.test.ts`, `rooms.test.ts`). _(gameslate-ps1#1: three cells the game doesn't count)_
-- **SOTN-78** A drawn room shows no gap between one game screen and the next below it, and a sky the
+- **SOTN-78** Where one game screen meets the next below it, a drawn room's rows come from the screen half way
+  between them when that joins the two clearly better across the screen's width (a gap narrower than that can stay), and a sky the
   game holds still, whose edges don't meet, has every other copy turned left to right so they do
   (`render.test.ts`). _(gameslate-ps1#1)_
 - **SOTN-79** What a room's layout sets up at each of its ways in is drawn on every screen of the room,
