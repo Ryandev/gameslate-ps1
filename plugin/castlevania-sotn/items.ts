@@ -161,7 +161,7 @@ export const SOTN_RELICS: readonly SotnRelicSpec[] = [
         group: 'movement',
         locationId: 'floating-catacombs',
         summary: 'Turns Alucard’s Mist form into poisonous acid gas that damages every enemy inside it.',
-        where: 'Floating Catacombs: two rooms right of Galamoth’s arena, then down and left.',
+        where: 'Floating Catacombs: from the arena at the far right leave by its upper right door; two rooms on, drop down and go left.',
     },
     {
         relicIndex: 10,

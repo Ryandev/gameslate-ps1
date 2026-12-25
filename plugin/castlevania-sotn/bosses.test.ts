@@ -1,7 +1,7 @@
 import { builtAssetProblems, evaluate, type Condition, type GameState, type MapLandmark } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
 import { SOTN_RICHTER_ELIMINATED_EVENTS } from './addresses.js';
-import { findBossPinId, findSotnBosses, sotnBossPins, SOTN_BOSSES } from './bosses.js';
+import { fightNamedWhen, findBossPinId, findSotnBosses, sotnBossPins, SOTN_BOSSES } from './bosses.js';
 import { openSotnDisc, openSotnDiscFiles, SOTN_ROM_PATH } from './disc.fixtures.js';
 import { SOTN_BOSS_OVERLAYS } from './enemy-areas.js';
 import { SOTN_MILESTONES } from './items.js';
@@ -157,6 +157,30 @@ describe('SOTN-94: a boss is pinned where the disc has its fight', () => {
             /* begun in another file since the console's power-on, this save's second castle still shut */
             expect(evaluate(when, state({ ...none, invertedCastleUnlocked: false, [`ta_${b.eventIndex}_met`]: true })), b.label).toBe('unmet');
         }
+    });
+
+    it('SOTN-108: no relic, guide step or Ref entry names an optional boss of the second castle, but behind that fight', () => {
+        const cat = sotnPack.catalogue;
+        const side = SOTN_BOSSES.filter(b => [8, 11, 18, 21].includes(b.eventIndex));
+        const names = side.flatMap(b => (b.eventIndex === 18 ? ['second Doppleganger'] : b.fought.map(f => f.name)).map(name => [name, fightNamedWhen(b.eventIndex)] as const));
+        expect(names.map(([n]) => n)).toEqual(expect.arrayContaining(['Beelzebub', 'Trevor', 'Grant', 'Sypha', 'second Doppleganger', 'Galamoth']));
+        const rows = [
+            ...(cat.itemGuide ?? []),
+            ...cat.items,
+            ...(cat.collectibles ?? []).flatMap(c => c.entries ?? []),
+            ...(cat.reference ?? []).flatMap(r => r.entries),
+        ];
+        const steps = (cat.walkthrough?.chapters ?? []).flatMap(c => c.steps);
+        expect(rows.length).toBeGreaterThan(100);
+        const told = names.flatMap(([name, when]) => {
+            const names_ = (x: object) => new RegExp(`\\b${name}\\b`).test(JSON.stringify(x));
+            return [
+                ...rows.filter(r => names_(r) && !JSON.stringify(r.revealWhen ?? null).includes(JSON.stringify(when))).map(r => `${r.id}: ${name}`),
+                /* Next says a step's title and its hint whether or not its reveal is met */
+                ...steps.filter(s => names_({ title: s.title, text: s.text })).map(s => `step ${s.id}: ${name}`),
+            ];
+        });
+        expect(told).toEqual([]);
     });
 
     it('SOTN-64: keeps the Succubus unnamed while she is still Lisa, her card too', () => {

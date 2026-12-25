@@ -128,6 +128,7 @@ const itemGuide: ReferenceEntry[] = [
 
 /* Richter's own game: the prologue, Richter's too, is the start of Alucard's (SOTN-41) */
 const NOT_RICHTER: Condition = { not: { flag: 'richterGame' } };
+const RICHTERS_GAME: Condition = { flag: 'richterGame' };
 
 /* a relic list is Alucard's: Richter's game marks every relic found as it starts, so his would read all ticked (SOTN-112) */
 const collectibles: CollectibleSet[] = [
@@ -271,6 +272,19 @@ function optionalBossSteps(ms: SotnMilestoneSpec): NonNullable<CatalogueMission[
     ];
 }
 
+/*
+ * The way to an optional boss is Alucard's (his relics, his save rooms on it), and a step can't wait on who is
+ * played: Richter's game has the same mission without steps, under an id of its own (SOTN-108).
+ */
+function milestoneToMissions(ms: SotnMilestoneSpec): CatalogueMission[] {
+    const mission = milestoneToMission(ms);
+    if (ms.group !== 'side') return [mission];
+    return [
+        { ...mission, availableWhen: NOT_RICHTER, steps: optionalBossSteps(ms) },
+        { ...mission, id: `${ms.id}_richters_game`, availableWhen: RICHTERS_GAME },
+    ];
+}
+
 function milestoneToMission(ms: SotnMilestoneSpec): CatalogueMission {
     const namedWhen = fightNamedWhen(ms.eventIndex);
     return {
@@ -283,7 +297,6 @@ function milestoneToMission(ms: SotnMilestoneSpec): CatalogueMission {
         ...(namedWhen ? { revealWhen: namedWhen } : {}),
         /* SOTN-41: an event Richter's game can't play isn't one of his missions */
         ...(SOTN_RICHTER_ELIMINATED_EVENTS.includes(ms.eventIndex) ? { availableWhen: NOT_RICHTER } : {}),
-        ...(ms.group === 'side' ? { steps: optionalBossSteps(ms) } : {}),
     };
 }
 
@@ -541,7 +554,7 @@ const catalogue: Catalogue = {
             hideMissing: true,
         })),
     ],
-    missions: SOTN_MILESTONES.map(milestoneToMission),
+    missions: SOTN_MILESTONES.flatMap(milestoneToMissions),
     missionSections: [
         {
             section: 'Castle Progression & Guardians',

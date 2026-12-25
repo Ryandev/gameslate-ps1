@@ -313,10 +313,11 @@ export function sotnActorNotes(
         const picture = pictures.get(key);
         const only = onlyEntries.get(key);
         /* a name the list gives one entry ticks that entry's rare drop on its dots' cards too */
-        const had = only && factsAllAgree(rows).drops ? dropsOfEntry(only.def, only.index) : undefined;
+        const alike = factsAllAgree(rows);
+        const had = only && alike.drops ? dropsOfEntry(only.def, only.index) : undefined;
         const agreed = {
-            ...factsAllAgree(rows),
-            ...eitherEntrysStats(entriesNamed(key, defs, list)),
+            ...alike,
+            ...eitherEntrysStats(entriesNamed(key, defs, list), alike.hp),
             ...(had ? { drops: had } : {}),
             ...(picture ? { picture } : {}),
             /* a name of two entries is two enemies: neither's tactics are the other's */
@@ -372,18 +373,19 @@ const FOUGHT_AS_A_BOSS: ReadonlySet<number> = new Set(SOTN_BOSSES.flatMap(b => b
 /*
  * Two enemies of one name whose numbers differ (the two Axe Knights): a live dot says only the name, so its
  * card gives both, "32 or 42", rather than nothing (SOTN-113). A boss's name is left out: a second Dracula's
- * numbers would tell of him.
+ * numbers would tell of him. The card's own HP line is there only where every row of the name agrees, so
+ * without one HP is a number here, even where the list's two entries agree and a row outside it doesn't.
  */
-function eitherEntrysStats(entries: readonly SotnEnemyDef[]): Pick<ActorFacts, 'stats'> {
+function eitherEntrysStats(entries: readonly SotnEnemyDef[], agreedHp: number | undefined): Pick<ActorFacts, 'stats'> {
     const [first, ...others] = entries;
     if (!first || others.length === 0 || entries.some(d => FOUGHT_AS_A_BOSS.has(d.id))) return {};
-    const either = (values: readonly string[]): string => [...new Set(values)].join(' or ');
-    const isOneHp = others.every(d => d.facts.hp === first.facts.hp);
+    /* "32 or 42"; three as "90, 100 or 540" (the Spectral Swords) */
+    const either = (values: readonly string[]): string => [...new Set(values)].join(', ').replace(/, ([^,]*)$/, ' or $1');
     const numbers = (first.facts.stats ?? []).map(({ label }) => ({
         label,
         value: either(entries.flatMap(d => (d.facts.stats ?? []).filter(st => st.label === label).map(st => st.value))),
     }));
-    return { stats: [...(isOneHp ? [] : [{ label: 'HP', value: either(entries.map(d => String(d.facts.hp))) }]), ...numbers] };
+    return { stats: [...(agreedHp !== undefined ? [] : [{ label: 'HP', value: either(entries.flatMap(d => (d.facts.hp === undefined ? [] : [String(d.facts.hp)]))) }]), ...numbers] };
 }
 
 function factsAllAgree(rows: readonly ActorFacts[]): ActorFacts {

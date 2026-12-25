@@ -320,6 +320,13 @@ describe("SOTN-23: Ref's Enemies, the game's own Enemy List", () => {
         /* SOTN-113: a live dot says only the name, so its card gives both, in the list's order */
         expect(notes.actors.merman?.stats?.[0]).toEqual({ label: 'HP', value: '20 or 10' });
         expect(notes.actors.bat?.stats?.some(st => st.value.includes(' or '))).toBe(false);
+        /* the list's two entries agree and a row outside it doesn't: the number is still there, once */
+        const odd = readSotnEnemyDefs(handDra([{ id: 10, name: 'Merman', hp: 10 }, { id: 11, name: 'Merman', hp: 10 }, { id: 12, name: 'Merman', hp: 30 }, { id: 13, name: 'Bat', hp: 1 }]));
+        const oddMerman = sotnActorNotes(odd, [10, 11, ...listOf(13).slice(2)], caveEach).actors.merman;
+        const three = readSotnEnemyDefs(handDra([{ id: 10, name: 'Merman', hp: 10 }, { id: 11, name: 'Merman', hp: 20 }, { id: 12, name: 'Merman', hp: 30 }]));
+        expect(sotnActorNotes(three, [10, 11, ...listOf(12).slice(2)], caveEach).actors.merman?.stats?.[0]?.value).toBe('10, 20 or 30');
+        expect(oddMerman?.hp).toBeUndefined();
+        expect(oddMerman?.stats?.[0]).toEqual({ label: 'HP', value: '10' });
         expect(notes.actors.merman?.picture).toBe('merman');
         expect(notes.actors.bat?.picture).toBe('bat');
         expect(notes.actors.claw?.hp).toBe(5);

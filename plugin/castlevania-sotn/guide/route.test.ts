@@ -303,7 +303,7 @@ const CLAIMS: readonly Claim[] = [
     },
     {
         of: 'doppleganger40',
-        says: 'Two doors on the left, one over the other: the lower is a save room, the upper his arena',
+        says: 'Two doors on the left, one over the other: the lower is a save room, the upper the arena',
         stage: 'RNO4',
         holds: s => {
             const [cave, save, arena] = [s.room(1), s.room(35), s.room(28)];
@@ -323,7 +323,7 @@ const CLAIMS: readonly Claim[] = [
     },
     {
         of: 'galamoth',
-        says: 'the door on its left is a save room. Galamoth is on the right, one small room further',
+        says: 'the door on its left is a save room. The arena is on the right, one small room further',
         stage: 'RCAT',
         holds: s => {
             const [tall, save, small, arena] = [s.room(6), s.room(7), s.room(4), s.room(3)];

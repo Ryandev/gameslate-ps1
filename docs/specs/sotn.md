@@ -519,19 +519,21 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   from the new controller page)_
 - **SOTN-107** A Max-Up's row names the room it's in, in our words, so no two of a list read alike within an area,
   and opens to a sentence on getting there and Show on map. The Life card opens the Life Max-Ups alone and the
-  Heart card the Heart Max-Ups. The words name no boss, and the disc bears out which of a pair is left or higher
-  and which lie inside something to break (`max-up-places.test.ts`). _(the player's pass, 2026-12-25: rows read
-  "Life Max Up, Life Max Up, Heart Max Up")_
+  Heart card the Heart Max-Ups. The words name no boss nor how a hidden way opens, and the disc bears out which of
+  a pair is left or higher and which lie inside something to break (`max-up-places.test.ts`). _(the player's pass,
+  2026-12-25: rows read "Life Max Up, Life Max Up, Heart Max Up")_
 - **SOTN-108** An optional boss not beaten says how to get to the fight and how to win it, in the guide's and the
-  tactics' own words. The second castle keeps no record of which places were reached, so its optional bosses' missions,
-  guide steps and pins are named only once the fight has begun or is won (`pack.test.ts`, `bosses.test.ts`).
+  tactics' own words. The second castle keeps no record of which places were reached, so its optional bosses' missions and
+  pins are named only once the fight has begun or is won, and its guide steps, and a relic's Where line, name the
+  arena by its place (`bosses.test.ts`, `guide/guide.test.ts`). The way is Alucard's, so Richter's game lists the
+  boss without it (`pack.test.ts`).
   _(the player's pass, 2026-12-25: a lone "1. Fight started")_
 - **SOTN-109** Each spell's row in Ref draws its motion, the one How to Play draws, with what the spell does under it
   (`pack.test.ts`). _(the player's pass, 2026-12-25: Hellfire opened to no motion)_
 - **SOTN-110** A relic's row in the relic lists has that relic's own picture (the game draws one card for all the
   familiars), and an item's card says its place once (`pack.test.ts`). _(the player's pass, 2026-12-25)_
-- **SOTN-111** Current Sub-weapon draws the eight not held by name, dimmed, in play: the game keeps only the one held, so
-  none is "not found" (`pack.test.ts`). _(the player's pass, 2026-12-25: eight "?" at 169.5%)_
+- **SOTN-111** Current Sub-weapon draws all nine by name in play, plainly, with a ring on the one held: the game keeps only
+  that one, so none is "not found" (`pack.test.ts`). _(the player's pass, 2026-12-25: eight "?" at 169.5%)_
 - **SOTN-112** Richter's game has no relic pins, relic rows or relic counts: the game marks every relic found as his
   game starts, so each would be ticked for one he never saw (`map.test.ts`, `pack.test.ts`, `source.test.ts`).
   _(the player's pass, 2026-12-25: green ticks in rooms never entered)_

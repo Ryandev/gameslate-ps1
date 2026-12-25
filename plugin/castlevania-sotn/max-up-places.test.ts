@@ -33,6 +33,12 @@ describe('SOTN-107: a Max-Up’s row says which room it’s in', () => {
         expect(names.filter(n => said.includes(n))).toEqual([]);
     });
 
+    it('gives away no secret way in: not the rings, nor what they open', () => {
+        const said = JSON.stringify(MAX_UP_PLACES);
+        expect(said).toContain('Under the Clock Room’s floor');
+        expect(said).not.toMatch(/\b(rings?|lift|both on)\b/i);
+    });
+
     describe.skipIf(!SOTN_ROM_PATH)('as the player’s disc places them', () => {
         const LYING_PICKUP = 0x0c;
         const read = SOTN_ROM_PATH ? openSotnDiscFiles(SOTN_ROM_PATH) : undefined;

@@ -3,7 +3,8 @@
  * it's opened, and the sentence it opens to. Our own words, written from the player's disc's rooms (the
  * test holds the directions to it) and sotn-decomp's `castle_flags.h`; no coordinate is written here.
  * Keyed by the pickup's id, its bit in the game's flags. A row waits for its place to be reached, so
- * a text may name that place's rooms, but no boss the story doesn't need (SOTN-108) and no relic.
+ * a text may name that place's rooms, but no boss the story doesn't need (SOTN-108), no relic, and not how
+ * a hidden way opens.
  */
 
 export interface MaxUpPlace {
@@ -21,8 +22,8 @@ export const MAX_UP_PLACES: Readonly<Record<string, MaxUpPlace>> = {
     /* Marble Gallery */
     pickup_0: { room: 'Over the Clock Room, left', where: 'Behind the Clock Room’s left statue, high up. It slides aside while the minutes of your play time are even; jump twice or fly to get in.' },
     pickup_2: { room: 'Over the Clock Room, right', where: 'Behind the Clock Room’s right statue, high up. It slides aside only while a Stopwatch runs.' },
-    pickup_8: { room: 'Under the Clock Room', where: 'Right of the lift under the Clock Room’s floor, which opens when you stand in the middle with both rings on.' },
-    pickup_9: { room: 'Under the Clock Room', where: 'Right of the lift under the Clock Room’s floor, beside the Life Max Up.' },
+    pickup_8: { room: 'Under the Clock Room', where: 'Under the Clock Room’s floor, to the right of the middle.' },
+    pickup_9: { room: 'Under the Clock Room', where: 'Under the Clock Room’s floor, to the right of the middle, beside the Life Max Up.' },
     /* Outer Wall */
     pickup_12: { room: 'By the machine with the lever', where: 'In a pot just right of the lever, in the tower’s top left corner.' },
     pickup_15: { room: 'Under the elevator’s lowest stop', where: 'In a pot on the ledge right below the elevator’s lowest stop. Jump the gap in the floor to reach it.' },

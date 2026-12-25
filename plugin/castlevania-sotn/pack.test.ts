@@ -43,9 +43,10 @@ describe('Castlevania: Symphony of the Night pack', () => {
 
     it('FACTS-03: a mission is titled by the boss or the event, its zone in its location', () => {
         const missions = sotnPack.catalogue.missions;
-        expect(missions).toHaveLength(SOTN_MILESTONES.length);
+        /* an optional boss is listed once for each of the two games (SOTN-108) */
+        expect(missions).toHaveLength(SOTN_MILESTONES.length + SOTN_MILESTONES.filter(ms => ms.group === 'side').length);
         for (const m of missions) {
-            const zone = SOTN_MILESTONES.find(ms => ms.id === m.id)?.locationId ?? '';
+            const zone = SOTN_MILESTONES.find(ms => ms.id === m.id.replace(/_richters_game$/, ''))?.locationId ?? '';
             expect(m.location, m.id).toBe(sotnLocationName(zone));
             expect(m.title, m.id).not.toContain(m.location ?? '');
             expect(m.title, m.id).not.toMatch(/\(|\b(in|on|at) the\b|\bin [A-Z]/);
@@ -71,10 +72,13 @@ describe('Castlevania: Symphony of the Night pack', () => {
                 .sort();
         const eliminated = SOTN_MILESTONES.filter(ms => SOTN_RICHTER_ELIMINATED_EVENTS.includes(ms.eventIndex));
         expect(eliminated).toHaveLength(SOTN_RICHTER_ELIMINATED_EVENTS.length);
-        expect(hiddenFor(play(true))).toEqual(eliminated.map(ms => ms.id).sort());
-        expect(hiddenFor(play(false))).toEqual([]);
+        /* an optional boss is there in both games, under an id for each (SOTN-108) */
+        const optional = SOTN_MILESTONES.filter(ms => ms.group === 'side').map(ms => ms.id);
+        const richters = optional.map(id => `${id}_richters_game`).sort();
+        expect(hiddenFor(play(true))).toEqual([...eliminated.map(ms => ms.id), ...optional].sort());
+        expect(hiddenFor(play(false))).toEqual(richters);
         /* the prologue: Richter played, Alucard's game */
-        expect(hiddenFor({ ...play(true), flags: { isRichter: true, richterGame: false } })).toEqual([]);
+        expect(hiddenFor({ ...play(true), flags: { isRichter: true, richterGame: false } })).toEqual(richters);
     });
 
     it('SOTN-09: the Silver Ring needs Spike Breaker and Form of Mist, in its row, details and walkthrough', () => {
@@ -242,6 +246,11 @@ describe('the player’s pass of 2026-12-25', () => {
         expect(optional.map(ms => ms.id)).toEqual(expect.arrayContaining(['boss_karasuman', 'boss_galamoth']));
         for (const ms of optional) {
             const steps = cat.missions.find(m => m.id === ms.id)?.steps ?? [];
+            /* the way is Alucard's: Richter's game lists the boss once, with no way there */
+            const listed = (richterGame: boolean) =>
+                cat.missions.filter(m => m.title === ms.title && (!m.availableWhen || evaluate(m.availableWhen, inPlay({ flags: { richterGame } })) === 'met'));
+            expect(listed(false).map(m => m.id), ms.id).toEqual([ms.id]);
+            expect(listed(true).map(m => [m.done, m.steps]), ms.id).toEqual([[{ flag: ms.flagId }, undefined]]);
             expect(steps.map(s => s.done), ms.id).toEqual([{ flag: `${ms.flagId}_met` }, { flag: ms.flagId }]);
             expect(steps[0]?.label, ms.id).toMatch(/\b(left|right|up|down)\b.*\.$/);
             expect(steps[1]?.label, ms.id).toBe(findBossTips(ms.eventIndex));
