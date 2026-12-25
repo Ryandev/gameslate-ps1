@@ -141,4 +141,5 @@ export const LOM_CONTACT_ANIMATION_HIDDEN = 0x01; // FIELD_CONTACT_ANIMATION_HID
 /* Fixed resident shared page (`SCENE_STATE_ADDRESS = 0x801ED480`, `MOVIE_STATE_ADDRESS = 0x801ED500`) */
 export const LOM_ADDR_SCENE_MAP_ID = 0x801ed480; // SceneState.map_id (+0x00)
 export const LOM_ADDR_SCENE_OBJECT_IDX = 0x801ed482; // SceneState.object_index (+0x02)
+export const LOM_ADDR_SCENE_CAMERA = 0x801ed484; // SceneState.camera_x, camera_y, camera_z (+0x04, 24.8 fixed-point)
 export const LOM_ADDR_MOVIE_END_STATE = 0x801ed59f; // MovieState.end_state (+0x9F)

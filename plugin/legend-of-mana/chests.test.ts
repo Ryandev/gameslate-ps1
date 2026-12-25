@@ -23,21 +23,20 @@ import { withLomDisc } from './disc.fixtures.js';
 import { buildLomLandMap } from './map.js';
 import { lomPack } from './pack.js';
 import { LOM_LANDS } from './places.js';
-import { indexLomDiscScenes, lomRoomsOfMaps, type LomDiscIndex, type LomRoomChest, type LomRoomFloorplan } from './skmap.js';
+import { indexLomDiscScenes, lomRoomsOfMaps, type LomRoomChest, type LomRoomFloorplan } from './skmap.js';
 import { lomSource } from './source.js';
 
 const SCENES = 935;
 const CHEST_BYTES = LOM_CHEST_FLAGS.end - LOM_CHEST_FLAGS.start;
 
-const pinsOf = (rooms: readonly LomRoomFloorplan[], findRoom: LomDiscIndex['findRoom'] = () => undefined): MapLandmark[] =>
-    (buildLomLandMap({ id: 'home', name: 'Home' }, rooms, findRoom).location.map?.layers ?? [])
+const pinsOf = (rooms: readonly LomRoomFloorplan[]): MapLandmark[] =>
+    (buildLomLandMap({ id: 'home', name: 'Home' }, rooms, () => undefined).location.map?.layers ?? [])
         .flatMap(l => l.landmarks)
         .filter(p => p.id.startsWith('chest_'));
 
 const roomOf = (opened: ReadonlyArray<LomRoomChest['opened']>): LomRoomFloorplan => ({
     sceneId: 18,
     sceneCode: 'MHM_RM00',
-    roomLabel: 'House Interior',
     landLocationId: 'home',
     mapId: 7,
     roomOfMap: 0,

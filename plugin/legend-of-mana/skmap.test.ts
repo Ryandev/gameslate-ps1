@@ -75,6 +75,8 @@ function buildSyntheticSkmap(): Uint8Array {
     /* node 1 @ 0xB0: sloped platform */
     view.setUint32(0xb0, SKMAP_BASE + 0xd0, true);
     view.setInt32(0xb0 + 0x04, 0x81, true);
+    /* its height runs from its left side to its right one */
+    [4, 5, 6].forEach((corner, i) => view.setUint16(0xb0 + 0x0a + i * 2, corner, true));
     view.setInt16(0xb0 + 0x10, 0, true);
     view.setInt16(0xb0 + 0x12, 40, true);
     view.setUint16(0xb0 + 0x18, 0x8004, true);
@@ -92,6 +94,7 @@ function buildSyntheticSkmap(): Uint8Array {
     view.setInt16(0xf0 + 10, 300, true);
     view.setInt16(0xf0 + 12, 20, true);
     view.setInt16(0xf0 + 14, 20, true);
+    view.setInt16(0xf0 + 16, -16, true);
     view.setUint16(0xf0 + 20, 0, true);
 
     /* spawn 0 @ 0x110 */
@@ -263,7 +266,6 @@ describe('Legend of Mana SKmapDat & .IMG room parser (disc-free)', () => {
             0,
         );
         expect(room).not.toBeNull();
-        expect(room?.roomLabel).toBe('House Interior (MHM_RM00)');
         expect(room?.width).toBe(400);
         expect(room?.depth).toBe(300);
         expect(room?.polygons).toHaveLength(2);
@@ -275,14 +277,15 @@ describe('Legend of Mana SKmapDat & .IMG room parser (disc-free)', () => {
             height1: 40,
         });
         expect(room?.spawns).toEqual([[120, 30, 240]]);
-        expect(room?.chests).toEqual([{ position: [150, 0, 140], opened: { index: 0, mask: 1 } }]);
+        /* LOM-15: the chest stands on the slope, and the door as high as its marker says */
+        expect(room?.chests).toEqual([{ position: [150, 12, 140], opened: { index: 0, mask: 1 } }]);
         expect(room?.exits).toEqual([
-            { position: [200, 0, 300], targetSceneId: LOM_WORLD_MAP_TARGET },
+            { position: [200, 16, 300], targetSceneId: LOM_WORLD_MAP_TARGET },
             { position: [310, 0, 90], targetSceneId: 36 },
         ]);
     });
 
-    it("LOM-05: reads a land's own scenes and those its doorways ask for, each once, and no other", () => {
+    it("LOM-05: reads a land's own scenes, each once, and no other land's for a doorway's name", () => {
         /* a made-up disc: 18 is Home's, 40 too but cut short; 36 and 37 are Domina's */
         const scenes = [
             { id: 18, code: 'MHM_RM00', lba: 200, img: buildSyntheticSceneImg(7) },
@@ -295,12 +298,12 @@ describe('Legend of Mana SKmapDat & .IMG room parser (disc-free)', () => {
         expect(read).toEqual([SKCD_LBA]);
         /* the scene cut short draws no room, and isn't read again for it */
         expect(index.landRooms('home').map(r => r.sceneId)).toEqual([18]);
-        expect(index.findRoom(40)).toBeUndefined();
-        expect(index.findRoom(36)?.landLocationId).toBe('domina');
-        expect(index.findRoom(99)).toBeUndefined();
-        expect(read).toEqual([SKCD_LBA, 200, 203, MAP_LBA, 201]);
+        expect(index.landRooms('home')).toHaveLength(1);
+        expect(index.findLand(36)).toBe('domina');
+        expect(index.findLand(99)).toBeUndefined();
+        expect(read).toEqual([SKCD_LBA, 200, 203, MAP_LBA]);
         expect(index.landRooms('domina').map(r => r.sceneId)).toEqual([36, 37]);
-        expect(read).toEqual([SKCD_LBA, 200, 203, MAP_LBA, 201, 202]);
+        expect(read).toEqual([SKCD_LBA, 200, 203, MAP_LBA, 201, 202, MAP_LBA]);
     });
 
     it("LOM-09: a scene is drawn as the room of its map its land's doors name, and the first where none does", () => {
@@ -316,16 +319,14 @@ describe('Legend of Mana SKmapDat & .IMG room parser (disc-free)', () => {
         expect(rooms[1]?.chests.map(c => c.position)).toEqual([[60, 0, 450]]);
     });
 
-    it('LOM-09: a room another land named first is still drawn as the room its own land names', () => {
+    it('LOM-09: a room whose land was asked first is still drawn as the room its own land names', () => {
         const { disc } = discOf([
             { id: 18, code: 'MHM_RM00', lba: 200, img: buildDoorImg(7, { scene: 40, roomOfMap: 1 }) },
             { id: 40, code: 'MHM_RM01', lba: 201, img: buildSyntheticSceneImg(7) },
         ]);
         const index = indexLomDiscScenes(disc);
-        const name = index.findRoom(40)?.roomLabel;
-        expect(name).toBeDefined();
+        expect(index.findLand(40)).toBe('home');
         expect(index.landRooms('home').map(r => [r.sceneId, r.width])).toEqual([[18, 400], [40, 220]]);
-        expect(index.findRoom(40)?.roomLabel).toBe(name);
     });
 
     it('LOM-09: doors that name two rooms of a map for one scene stop the build', () => {

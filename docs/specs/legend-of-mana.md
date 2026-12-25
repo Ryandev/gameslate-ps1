@@ -20,7 +20,7 @@ Sonic Unleashed's: Ref read like the manuals that used to come with games.
   words or that our own runs pressed to the same effect; the moves on the face buttons the
   manual's scan doesn't name legibly are left out and named in the README.
 - **LOM-05** A build of the maps starts with the place the player is in, reading only that land's scenes
-  and the rooms its doorways lead to. Then come the other lands and the world map, and last the icons
+  (a doorway to another land needs only that land's name). Then come the other lands and the world map, and last the icons
   and the Events' titles (`map-first.test.ts`, `skmap.test.ts`). _(the lead, 2026-12-24, issue #5; the
   core's MAP-51)_
 - **LOM-06** Each of Characters' ten people has a picture: the painting of them in the game's own encyclopedia, whole,
@@ -44,3 +44,13 @@ Sonic Unleashed's: Ref read like the manuals that used to come with games.
   and none shows until the battle has set its own health.
   (2026-12-25, the maintainer: health bars for every game that can have them; the core's MAP-120)
 - **LOM-13** A boss is marked in its fight, and only there: one the game itself marks for its boss panel. (the core's MAP-121)
+- **LOM-14** Every room's map is the game's own painting of it, built from the player's disc, as the scene opens:
+  its layers in the game's order, its see-through ones mixed in, a distant one spread over the room, on the first
+  frame of whatever moves. The outline stays as the other view. (2026-12-25, the lead: draw the scenes as the
+  game paints them)
+- **LOM-15** The painting, the outline, the pins, the player and the monsters share one place: the game looks at the
+  ground at a slant, a pixel up for two steps north or one of height, so the map is drawn that way too, and what
+  stands on raised ground is put where it is painted. The arrow points the way the painting shows the player facing.
+- **LOM-16** What a scene opens with hidden stays out of its picture: the game shows it later.
+- **LOM-17** A room's name is in words, never the code its file goes by: what the room plainly is, or an area of its
+  land with a number, and no two rooms of a land alike. A doorway is named after where it leads.

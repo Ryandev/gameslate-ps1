@@ -9,7 +9,7 @@ import type { AssetExtractor } from '@gameslate/sdk/plugin';
 import { openPsxDisc, type PsxDisc } from '../psx-iso.js';
 import { LOM_US_BUILD } from './addresses.js';
 import { extractLomIcons } from './icons.js';
-import { buildLomLandMap, buildLomWorldMapGrid } from './map.js';
+import { buildLomLandMap, buildLomWorldMapGrid, lomPictureOnMap } from './map.js';
 import { LOM_LANDS } from './places.js';
 import { LOM_PORTRAITS_ID, lomPortraitOutputs } from './portraits.js';
 import {
@@ -22,6 +22,7 @@ const LOM_SERIAL_RE = /^S[LC][UP][SM]-(?:01013|02170)\./i;
 const ICONS_ASSET_ID = 'icons';
 const EVENTS_ASSET_ID = 'events';
 const WORLD_MAP_ASSET_ID = 'world-map';
+const PICTURE_ENCODING = { format: 'webp', quality: 90 } as const;
 
 interface ParsedLomDisc {
     readonly file: InputFile;
@@ -126,16 +127,19 @@ export function lomExtractor(): AssetExtractor {
             const { drawings, location } = buildLomLandMap(
                 { id: land.id, name: land.name },
                 parsed.index.landRooms(land.id),
-                parsed.index.findRoom,
+                parsed.index.findLand,
             );
             return [
-                ...drawings.map(
-                    ({ id: drawingId, drawing }): AssetOutput => ({
-                        kind: 'floorplan',
+                ...drawings.flatMap(({ id: drawingId, drawing, room, fit }): AssetOutput[] => [
+                    { kind: 'floorplan', id: drawingId, drawing },
+                    {
+                        kind: 'image',
                         id: drawingId,
-                        drawing,
-                    }),
-                ),
+                        purpose: 'map',
+                        encoding: PICTURE_ENCODING,
+                        ...lomPictureOnMap(parsed.index.picture(room), fit),
+                    },
+                ]),
                 { kind: 'location', id: land.id, location },
             ];
         },

@@ -103,7 +103,8 @@ describe('Legend of Mana RAM reader & phase gating', () => {
         expect(opening.position).toEqual({
             x: 200,
             y: 40,
-            z: 300,
+            /* LOM-15: 40 above the ground is painted where 80 further north on it is */
+            z: 380,
             headingDeg: 0,
             roomId: 18,
         });

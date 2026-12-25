@@ -165,7 +165,8 @@ License: MIT License
 
 RAM symbol addresses, saved-game data structure layouts, on-disc scene/map/icon
 binary format specifications, the experience a level ends at, and the `0x01` byte-stream decompressor
-(ported from `tools/compression/decompress.py`) in:
+(ported from `tools/compression/decompress.py`), and how the field engine lays out and draws a scene
+(from `src/overlays/field/`) in:
 - `plugin/legend-of-mana/addresses.ts`
 - `plugin/legend-of-mana/addresses.test.ts`
 - `plugin/legend-of-mana/assets.ts`
@@ -176,6 +177,9 @@ binary format specifications, the experience a level ends at, and the `0x01` byt
 - `plugin/legend-of-mana/map.ts`
 - `plugin/legend-of-mana/pack.ts`
 - `plugin/legend-of-mana/places.ts`
+- `plugin/legend-of-mana/scene-picture.ts`
+- `plugin/legend-of-mana/scene-picture.fixtures.ts`
+- `plugin/legend-of-mana/skmap-base.ts`
 - `plugin/legend-of-mana/skmap.ts`
 - `plugin/legend-of-mana/skmap.test.ts`
 - `plugin/legend-of-mana/source.ts`

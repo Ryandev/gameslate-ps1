@@ -71,7 +71,7 @@ import {
 import { decodeLomText } from './decompress.js';
 import { LOM_TRACKED, type LomEvidenceGroup } from './evidence.js';
 import { LOM_ARTIFACTS, LOM_EVENTS, LOM_MANA_SPIRITS, lomSpiritItemId } from './items.js';
-import { lomDirectionToHeadingDeg, lomWorldMapCellToWorld } from './map.js';
+import { lomDirectionToHeadingDeg, lomPaintedZ, lomWorldMapCellToWorld } from './map.js';
 import { lomResolveFieldLocation } from './places.js';
 
 export const LOM_GAME_ID = 'legend-of-mana';
@@ -444,7 +444,7 @@ export function lomState(
             ? {
                   x: heroActor.x / 256,
                   y: -heroActor.y / 256 || 0,
-                  z: heroActor.z / 256,
+                  z: lomPaintedZ(heroActor.z / 256, -heroActor.y / 256),
                   headingDeg: lomDirectionToHeadingDeg(heroActor.direction),
                   roomId: raw.sceneId,
               }
@@ -472,7 +472,7 @@ export function lomState(
                         : actor.label || (inBattle ? 'Monster' : 'NPC'),
                 x: actor.x / 256,
                 y: -actor.y / 256 || 0,
-                z: actor.z / 256,
+                z: lomPaintedZ(actor.z / 256, -actor.y / 256),
                 headingDeg: lomDirectionToHeadingDeg(actor.direction),
                 roomId: raw.sceneId,
             };

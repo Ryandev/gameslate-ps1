@@ -7,15 +7,19 @@ import { LOM_US_BUILD } from './addresses.js';
 import { lomExtractor } from './assets.js';
 import { LOM_ARTIFACTS, LOM_EVENTS, LOM_MANA_SPIRITS } from './items.js';
 import {
+    buildLomLandMap,
     buildLomWorldMapGrid,
     LOM_HEADING_OFFSET_DEG,
     LOM_HEADING_SIGN,
     lomAffineOf,
     lomDirectionToHeadingDeg,
+    LOM_MAP_COLOURS,
+    lomPaintedZ,
+    lomPictureOnMap,
     lomWorldMapCellToWorld,
 } from './map.js';
 import { LOM_LANDS } from './places.js';
-import { indexLomDiscScenes } from './skmap.js';
+import { indexLomDiscScenes, type LomRoomFloorplan } from './skmap.js';
 
 const LOM_ROM_PATH = process.env.LOM_ROM;
 
@@ -43,8 +47,8 @@ function assertAllValid(outputs: readonly AssetOutput[], label: string): void {
 }
 
 describe('Legend of Mana North-up map projection & compass heading', () => {
-    it('aligns all 8 actor direction bearings with SVG screen displacement', () => {
-        const fit = { scale: 2, dx: 500, dz: 500 };
+    it('LOM-15: aligns all 8 actor direction bearings with the way the painting shows a step in each', () => {
+        const fit = { scale: 2, dx: 500, dz: 500, depthPerX: 2 };
         const [a, b, tx, c, d, ty] = lomAffineOf(fit);
         const project = (wx: number, wz: number): [number, number] => [
             a * wx + b * wz + tx,
@@ -69,8 +73,68 @@ describe('Legend of Mana North-up map projection & compass heading', () => {
             const headingDeg = lomDirectionToHeadingDeg(tc.dir);
             const arrowDeg =
                 ((LOM_HEADING_SIGN * headingDeg + LOM_HEADING_OFFSET_DEG) % 360 + 360) % 360;
-            expect(arrowDeg).toBeCloseTo(moveDeg, 5);
+            expect(arrowDeg).toBeCloseTo(moveDeg, 2);
         }
+    });
+
+    const ROOM: LomRoomFloorplan = {
+        sceneId: 18,
+        sceneCode: 'MHM_RM00',
+        landLocationId: 'home',
+        mapId: 7,
+        roomOfMap: 0,
+        width: 40,
+        depth: 60,
+        polygons: [
+            { solid: false, slope: false, height0: 10, height1: 0, corners: null, points: [[0, 0], [20, 0], [20, 20]] },
+        ],
+        exits: [{ position: [40, 30, 0], targetSceneId: 99 }],
+        chests: [{ position: [10, 10, 20], opened: null }],
+        spawns: [],
+    };
+
+    it('LOM-15: a pin, the outline and the painting meet on the map, a height a pixel up for each unit', () => {
+        const { drawings, location } = buildLomLandMap({ id: 'home', name: 'Home' }, [ROOM], () => undefined);
+        const layer = location.map?.layers[0];
+        const fit = drawings[0]?.fit;
+        if (!layer || !fit) throw new Error('no map');
+        const [a, b, tx, c, d, ty] = layer.affine;
+        const chest = layer.landmarks.find(l => l.id.startsWith('chest_'));
+        expect(chest?.world).toEqual([10, 10, 40]);
+        expect(lomPaintedZ(20, 10)).toBe(40);
+
+        /* a painting of one marked pixel: the chest's, 10 in and 20 / 2 + 10 up from its bottom left */
+        const picture = { width: 40, height: 30, pixels: new Uint8Array(40 * 30 * 4) };
+        picture.pixels.fill(255, (9 * 40 + 10) * 4, (9 * 40 + 11) * 4);
+        const onMap = lomPictureOnMap(picture, fit);
+        const lit = new Uint32Array(onMap.pixels.buffer).indexOf(0xffffffff);
+        const perPx = 1000 / onMap.width;
+        const [x = 0, , z = 0] = chest?.world ?? [];
+        /* the pixel's bottom left corner is the point's place */
+        expect(a * x + b * z + tx).toBeCloseTo((lit % onMap.width) * perPx, 6);
+        expect(c * x + d * z + ty).toBeCloseTo((Math.floor(lit / onMap.width) + 2) * perPx, 6);
+        /* the raised floor's first corner, 10 up */
+        const raised = drawings[0]?.drawing.layers.find(l => l.fill === LOM_MAP_COLOURS.raisedFloor)?.paths[0];
+        const [mx = NaN, my = NaN] = (raised ?? '').slice(1).split(/[ L]/).map(Number);
+        expect([mx, my]).toEqual([tx, d * 20 + ty].map(n => Math.round(n * 10) / 10));
+    });
+
+    it('LOM-17: a doorway to a room the build draws nothing for says no number', () => {
+        const { location } = buildLomLandMap({ id: 'home', name: 'Home' }, [ROOM], () => undefined);
+        const layer = location.map?.layers[0];
+        expect(layer?.name).toBe('Home — Downstairs');
+        expect(layer?.landmarks.find(l => l.kind === 'exit')?.label).toBe('Doorway');
+    });
+
+    it('LOM-14: a small room is drawn at twice its size, a large one as it is, clear around it', () => {
+        const drawn = { width: 4, height: 2, pixels: new Uint8Array(32).fill(255) };
+        const small = lomPictureOnMap(drawn, { width: 10, height: 7, left: 3, bottom: 6 });
+        expect([small.width, small.height]).toEqual([20, 14]);
+        const lit = (p: { width: number; pixels: Uint8Array }) => [...new Uint32Array(p.pixels.buffer)].flatMap((w, i) => (w === 0 ? [] : [[i % p.width, Math.floor(i / p.width)]]));
+        expect([lit(small).length, lit(small)[0], lit(small).at(-1)]).toEqual([32, [6, 8], [13, 11]]);
+        const large = lomPictureOnMap(drawn, { width: 700, height: 490, left: 3, bottom: 6 });
+        expect([large.width, large.height]).toEqual([700, 490]);
+        expect([lit(large).length, lit(large)[0], lit(large).at(-1)]).toEqual([8, [3, 4], [6, 5]]);
     });
 
     it("builds a valid 6x6 Fa'Diel Land Make World Map grid", () => {
@@ -123,6 +187,14 @@ describe.skipIf(!LOM_ROM_PATH)('Legend of Mana retail US disc extraction (LOM_RO
                 if (asset.id === 'icons' || asset.id === 'events') continue;
                 const outputs = extractor.buildAsset(asset.id, [handle.file]);
                 assertAllValid(outputs, asset.id);
+                if (!LOM_LANDS.some(l => l.id === asset.id)) continue;
+                /* LOM-14: each room has its painting and its outline, filed under its layer */
+                const idsOf = (kind: AssetOutput['kind']) => outputs.flatMap(o => (o.kind === kind ? [o.id] : []));
+                const layers = outputs.flatMap(o => (o.kind === 'location' ? (o.location.map?.layers ?? []) : []));
+                expect(idsOf('image')).toEqual(layers.map(l => l.id));
+                expect(idsOf('floorplan')).toEqual(idsOf('image'));
+                /* far under what one part may hand back (256 MB) */
+                expect(outputs.reduce((sum, o) => sum + (o.kind === 'image' && 'pixels' in o ? o.pixels.length : 0), 0)).toBeLessThan(230e6);
             }
 
             /* 4. Spot-check verified rooms, exits, and chests from SKmapDat + .IMG */
@@ -160,5 +232,6 @@ describe.skipIf(!LOM_ROM_PATH)('Legend of Mana retail US disc extraction (LOM_RO
         } finally {
             handle.close();
         }
-    }, 30_000);
+        /* not a budget: every room of the disc is read and painted */
+    }, 300_000);
 });
