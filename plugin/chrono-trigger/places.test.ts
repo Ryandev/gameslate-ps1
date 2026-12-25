@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { openPsxDisc } from '../psx-iso.js';
 import { CT_DISC_FILES, CT_DISC_OFFSETS } from './addresses.js';
-import { CT_ERA_WORLDS, CT_FIELD_LOCATIONS, CT_REGISTRY_LOCATIONS, ctRoomTitle, getCtPlaceForMapId } from './places.js';
+import { CT_ERA_WORLDS, CT_FIELD_LOCATIONS, CT_REGISTRY_LOCATIONS, ctRoomTitle, ctWorldPinName, getCtPlaceForMapId } from './places.js';
 import { CT_ROOM_PLACES, CT_STORY_PLACE_ID, CT_UNUSED_ROOMS } from './rooms.js';
 import { parseCtDiscMetadata, parseCtFieldRoomGrid, readCtRoomPackage } from './terrain.js';
 
@@ -25,6 +25,16 @@ describe('CT-17: what rooms and doors are called', () => {
             fs.readFileSync(new URL('../registry/games/chrono-trigger/manifest.json', import.meta.url), 'utf8'),
         ) as { locations: Record<string, { name: string }> };
         for (const [id, name] of Object.entries(CT_REGISTRY_LOCATIONS)) expect(registry.locations[id]?.name, id).toBe(name);
+    });
+
+    it("names a place on a world's map, not the room its door opens on", () => {
+        const titled = (title: string): number =>
+            CT_ROOM_PLACES.flatMap(p => p.rooms).find(([, t]) => t === title)?.[0] ?? -1;
+        expect(ctWorldPinName(titled('Guardia Castle Throne Room'))).toBe('Guardia Castle');
+        expect(ctWorldPinName(titled("Truce Mayor's Manor, downstairs"))).toBe("Truce Mayor's Manor");
+        expect(ctWorldPinName(titled('Lab 32 West Entrance'))).toBe('Lab 32');
+        expect(ctWorldPinName(titled('Heckran Cave Entrance'))).toBe('Heckran Cave');
+        expect(ctWorldPinName(titled('Sun Keep'))).toBe('Sun Keep');
     });
 
     const rom = process.env['CT_ROM'] ?? '';
@@ -54,15 +64,15 @@ describe('CT-17: what rooms and doors are called', () => {
                         if (!world) continue;
                         expect(age(world.id), `${place.id}: ${ctRoomTitle(mapId)}`).toBe(age(place.era));
                         doors++;
-                        /* two buildings side by side each have a pin; one spot has one, naming no state of it */
+                        /* two buildings side by side each have a pin, naming the place, not the room behind the door */
                         const at = (meta.overworldEntrances.get(exit.destMapId) ?? []).filter(
                             e =>
                                 (e.tile8X === exit.destTileX && e.tile8Y === exit.destTileY) ||
-                                (e.label === ctRoomTitle(mapId) &&
+                                (e.label === ctWorldPinName(mapId) &&
                                     Math.hypot(e.tile8X - exit.destTileX, e.tile8Y - exit.destTileY) < 6),
                         );
                         expect(at.length, ctRoomTitle(mapId)).toBeGreaterThan(0);
-                        for (const e of at) expect(e.label).not.toMatch(/broken/);
+                        for (const e of at) expect(e.label).not.toMatch(/,| (Entrance|Room|Gate|Hall|Gulch|Sanctuary|Scaffolding)$/);
                     }
             }
             expect(doors).toBeGreaterThan(100);

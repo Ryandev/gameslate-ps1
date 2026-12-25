@@ -1,5 +1,5 @@
 /* `.ts`: `tools/registry-specs.ts` runs this file under plain Node, which finds no `.js` */
-import { CT_ROOM_PLACES } from './rooms.ts';
+import { CT_ROOM_PLACES, CT_WORLD_PIN_NAMES } from './rooms.ts';
 
 /*
  * All 8 Era World Maps (`0x1F0..0x1F7`) and the places that hold all 496 Field map IDs
@@ -158,6 +158,15 @@ export function ctRoomTitle(mapId: number): string {
     const title = ROOM_TITLES.get(mapId & 0x01ff);
     if (title === undefined) throw new Error(`chrono-trigger: map 0x${mapId.toString(16)} has no title`);
     return title;
+}
+
+/**
+ * What a world's map calls the place a door on it opens on: a building or a place, never the room
+ * or floor behind the door, nor which of two alike it is, which the pin's own spot shows.
+ */
+export function ctWorldPinName(mapId: number): string {
+    const [name = ''] = ctRoomTitle(mapId).split(',');
+    return CT_WORLD_PIN_NAMES.get(mapId) ?? name.replace(/( West| East)? Entrance$/, '');
 }
 
 export const CT_REGISTRY_LOCATIONS: Readonly<Record<string, string>> = Object.fromEntries([

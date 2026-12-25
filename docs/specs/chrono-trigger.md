@@ -52,4 +52,5 @@ Legend of Mana's: Ref read like the manuals that used to come with games.
 - **CT-16** Each era's world is drawn the same way, with its towns, woods and mountains, without the clouds.
 - **CT-17** Every room has a name in words, on the Map's levels and doors, with no number from the game's files: two
   alike in one place are told apart by a side, a floor or a number. A room is in the place it belongs to, in its own era.
-  Rooms only the story shows are kept apart, and their names tell nothing. (2026-12-25, the lead's brief)
+  Rooms only the story shows are kept apart, and their names tell nothing. A pin on a world's map names the place (Guardia Castle),
+  not the room its door opens on. (2026-12-25, the lead's brief)

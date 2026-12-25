@@ -44,6 +44,20 @@ const STORY_ROOMS: readonly number[] = [
 /** Where the story's own rooms and the unused ones are kept, apart from every place a player walks. */
 export const CT_STORY_PLACE_ID = 'story-scenes';
 
+/** Rooms a world's map opens on whose titles name the room, not the place the player walks up to. */
+export const CT_WORLD_PIN_NAMES: ReadonlyMap<number, string> = new Map([
+    [0x015, 'Guardia Castle'],
+    [0x078, 'Guardia Castle'],
+    [0x081, 'Cathedral'],
+    [0x0d4, 'Lab 16'],
+    [0x0d5, 'Lab 16'],
+    [0x112, 'Mystic Mts.'],
+    [0x121, 'Reptite Lair'],
+    [0x133, 'Lair Ruins'],
+    [0x16a, 'Blackbird'],
+    [0x185, 'Teleporter'],
+]);
+
 export const CT_ROOM_PLACES: readonly CtRoomPlace[] = [
     {
         id: 'cronos-house',
