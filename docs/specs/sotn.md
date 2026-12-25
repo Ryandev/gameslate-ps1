@@ -263,10 +263,9 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
 - **SOTN-44** Characters are the six people the US manual introduces and Death, whom its Rooms
   page names, shown from the start at the manual's depth; Shaft once the second castle opens
   (`manual.test.ts`).
-- **SOTN-45** How to Play gives the PlayStation's default buttons that three sources agree on
-  (the decomp's button settings, the US manual, the guides); each form and the double jump only
-  once its relic is found; the sub-weapon's button pair, with two sources, is left out and named
-  in the README (`manual.test.ts`).
+- **SOTN-45** How to Play gives the PlayStation's default buttons, every use of each; each form,
+  the double jump and the super jump only once its relic is found; "held" only where holding does
+  something of its own (`manual.test.ts`).
 - **SOTN-46** Each of Characters' people has the portrait the game's dialogue box draws of them,
   cut from the player's disc at asset-build time (each speaker's 48 x 72 page in a stage that
   tells their scene, in the colour table its cutscene draws them in, from the stage's palette
@@ -406,3 +405,10 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
 - **SOTN-79** What a room's layout sets up at each of its ways in is drawn on every screen of the room,
   as in play: the Long Library's far shelves, the caverns' lakes and falls (`objects.test.ts`).
   _(gameslate-ps1#1)_
+- **SOTN-80** Every use of a button is in the game's own code for the US PlayStation release, and the
+  test names the function; the one that isn't found there (saving, which the manual and the guides
+  give) is listed as such. A use that takes several relics shows once all are held, and a form's
+  spell once it's been cast too (`controls-decomp.test.ts`, `manual.test.ts`). _(gameslate#540)_
+- **SOTN-81** A relic's and a spell's own text names the button and the hold the game takes: mist is
+  L1 alone, Wolf Charge Square alone, swimming takes the Holy Symbol too, and the two spells with a
+  held Up say how long (`manual.test.ts`, `controls-decomp.test.ts`). _(gameslate#540)_

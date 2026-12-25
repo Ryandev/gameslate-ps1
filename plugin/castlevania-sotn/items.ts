@@ -120,7 +120,7 @@ export const SOTN_RELICS: readonly SotnRelicSpec[] = [
         draPaletteIndex: 262,
         group: 'movement',
         locationId: 'alchemy-laboratory',
-        summary: 'Allows Wolf form to swim cleanly across water and execute the Wolf Charge spell.',
+        summary: 'Lets Wolf form use the Wolf Charge spell and, once you hold the Holy Symbol too, swim: hold Triangle in deep water.',
         where: 'Alchemy Laboratory: from the lower save room go left into the hall and fly up its left side through the opening; break the lit globe on the workbench at the far right.',
     },
     {
@@ -133,7 +133,7 @@ export const SOTN_RELICS: readonly SotnRelicSpec[] = [
         draPaletteIndex: 263,
         group: 'movement',
         locationId: 'colosseum',
-        summary: 'Briefly turns Alucard into intangible mist (L1 + R1) to pass through iron grates and enemy attacks.',
+        summary: 'Briefly turns Alucard into intangible mist (L1) to pass through iron grates and enemy attacks.',
         where: 'Colosseum: past the Minotaur and Werewolf, across the lift shaft that opens at your feet; double jump the gap.',
     },
     {
@@ -725,7 +725,7 @@ export const SOTN_SPELLS: readonly SotnSpellSpec[] = [
         flagId: 'spell_3',
         title: 'Tetra Spirit',
         sequence: ['up', 'up-right', 'right', 'down-right', 'down', 'a'],
-        castNote: 'Hold the first ↑ for two seconds.',
+        castNote: 'Hold the first ↑ for about half a second before you roll on.',
         effect: 'Unleashes four homing spirits simultaneously for heavy burst damage against bosses.',
     },
     {
@@ -744,6 +744,7 @@ export const SOTN_SPELLS: readonly SotnSpellSpec[] = [
         sequence: ['down', 'down-right', 'right', 'a'],
         needs: ['relic_skill_of_wolf'],
         needsText: 'Wolf form',
+        castNote: 'Attack with Square: Circle doesn’t start it.',
         effect: 'Lunges forward in Wolf form with a high-damage invulnerable bite.',
     },
     {
@@ -754,7 +755,7 @@ export const SOTN_SPELLS: readonly SotnSpellSpec[] = [
         sequence: ['down', 'down-right', 'right', 'up-right', 'up', 'down', 'a'],
         needs: ['relic_sword_card'],
         needsText: 'The Sword Familiar out',
-        castNote: 'Hold the last ↓ for two seconds.',
+        castNote: 'Hold the ↑ for a full second, let go, then press ↓ and attack.',
         effect: 'Spins the Sword Familiar across the entire screen, striking every foe in the room.',
     },
     {

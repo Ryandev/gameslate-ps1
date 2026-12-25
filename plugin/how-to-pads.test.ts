@@ -50,7 +50,25 @@ const GAMES: Readonly<Record<string, PadNotes>> = {
         sets: ['shared'],
         heldWith: { 'how_controls/Back to the title screen': ['select', 'L1', 'L2', 'R1', 'R2'] },
     },
-    'castlevania-sotn': { sets: ['shared'] },
+    'castlevania-sotn': {
+        sets: ['shared'],
+        heldWith: {
+            'how_controls/Drop through a thin floor': ['dpad'],
+            'how_fighting/Throw your sub-weapon': ['dpad'],
+            'how_fighting/Use both hands at once': ['Circle'],
+            'how_menus/Quit to the title screen': ['select'],
+            'how_double-jump/Flying kick': ['dpad'],
+            'how_wolf/Jump high as a wolf': ['dpad'],
+        },
+        /* motions: the D-pad comes first, the button after */
+        unjoined: {
+            'how_fighting/A weapon’s own move': ['dpad'],
+            'how_super-jump/Super jump': ['dpad'],
+            'how_wing-smash/Wing Smash': ['dpad'],
+            'how_wolf-swim/Swim': ['dpad'],
+            'how_wolf-charge/Wolf Charge': ['dpad'],
+        },
+    },
     'final-fantasy-tactics': { sets: ['shared'], withoutButtons: ['how_abilities'] },
     'chrono-trigger': { sets: ['shared'], heldWith: { 'how_controls/Run from a battle': ['R1'] } },
     xenogears: {
