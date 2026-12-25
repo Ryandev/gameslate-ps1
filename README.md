@@ -49,11 +49,12 @@ disc images (`.bin`/`.cue` or `.iso`, via the cog's Build button or
 `gameslate extract-assets <game-id>`) inside GameSlate's QuickJS asset sandbox. Nothing derived from
 a disc is committed to this repository.
 
-In Vagrant Story, Symphony of the Night and Legend of Mana a build makes the map of the place the
+In Vagrant Story, Symphony of the Night, Legend of Mana and Final Fantasy Tactics a build makes the map of the place the
 player is in first, then the other maps, then the pictures and lists: each map part names its places in
 `locations`, which the core orders by (sdk 0.23.0; `plugin/map-first.test.ts`). Symphony of the
 Night's maps come as line plans first, each picture in a part of its own, and Vagrant Story's as outlines
-first, its rooms' pictures in parts of eight. The other four
+first, its rooms' pictures in parts of eight. Final Fantasy Tactics' outlines come first too, then their
+pictures in parts of four (FFT-24). The other three
 games' builds are over in seconds.
 
 Optional real-disc tests run when the corresponding disc path is set:

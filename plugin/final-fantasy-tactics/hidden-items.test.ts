@@ -117,7 +117,7 @@ describe('hidden items on the battlefields', () => {
             title: `Field ${mapId}`,
             width: 12,
             depth: 12,
-            tiles: [{ x: 0, y: 0, height: 0, kind: 'low' }],
+            tiles: [{ x: 0, y: 0, height: 0, kind: 'low', floors: [] }],
         });
         const pins = new Map([[7, fftHiddenItemPins(7, parseFftHiddenItems(FOUR), NAMES)]]);
         const { location } = buildFftBattleLocationMap(

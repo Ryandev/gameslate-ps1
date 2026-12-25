@@ -33,6 +33,7 @@ import {
     FFT_ADDR_SCRIPT_MAP_ID,
     FFT_ADDR_STORY_PROGRESS,
     FFT_ADDR_TERRAIN_WIDTH,
+    FFT_ADDR_TILES,
     FFT_ADDR_TREASURE_BITS,
     FFT_ADDR_UNEXPLORED_LANDS,
     FFT_ADDR_WLD_MENU_DEPTH,
@@ -65,6 +66,8 @@ import {
     FFT_PARTY_STRIDE,
     FFT_PARTY_UNIT,
     FFT_TEAM_PLAYER_CONTROLLED,
+    FFT_TILE_BYTES,
+    FFT_TILES_A_LEVEL,
     FFT_US_BUILD,
 } from './addresses.js';
 import {
@@ -86,7 +89,7 @@ import {
     FFT_TREASURES_SET,
 } from './checklists.js';
 import { FFT_HIDDEN_ITEMS_SET } from './hidden-items.js';
-import { decodeFftText } from './terrain.js';
+import { decodeFftText, fftStepsUp } from './terrain.js';
 
 export { FFT_GAME_ID } from './addresses.js';
 
@@ -117,6 +120,8 @@ export interface FftRawBattleActor {
     readonly speed: number;
     readonly gridX: number;
     readonly gridY: number;
+    /** The ground's height under the unit, in the game's steps (its "h"). */
+    readonly steps: number;
     readonly facing: number;
     readonly hasTurn: boolean;
 }
@@ -507,7 +512,7 @@ export function fftState(
     let alliesDeployed = 0;
 
     for (const unit of raw.battleUnits) {
-        const [ux, uy, uz] = fftGridTileToWorld(unit.gridX, unit.gridY);
+        const [ux, uy, uz] = fftGridTileToWorld(unit.gridX, unit.gridY, unit.steps);
         const headingDeg = fftFacingToHeadingDeg(unit.facing);
         if (unit.allegiance === 'enemy') {
             enemies.push({
@@ -547,7 +552,7 @@ export function fftState(
     let position: GameState['position'] = null;
     const fieldLoaded = raw.terrainWidth > 0 && raw.terrainDepth > 0;
     if (marker && fieldLoaded) {
-        const [mx, my, mz] = fftGridTileToWorld(marker.gridX, marker.gridY);
+        const [mx, my, mz] = fftGridTileToWorld(marker.gridX, marker.gridY, marker.steps);
         position = {
             x: mx,
             y: my,
@@ -814,7 +819,8 @@ export function readFftRaw(memory: GameMemory): FftRaw | null {
                     addr(FFT_ADDR_BATTLE_UNITS),
                     FFT_BATTLE_UNIT_SLOTS * FFT_BATTLE_UNIT_STRIDE,
                 );
-                if (!unitsBuf) return null;
+                const tilesBuf = memory.read(addr(FFT_ADDR_TILES), 2 * FFT_TILES_A_LEVEL * FFT_TILE_BYTES);
+                if (!unitsBuf || !tilesBuf) return null;
                 for (let slot = 0; slot < FFT_BATTLE_UNIT_SLOTS; slot++) {
                         const base = slot * FFT_BATTLE_UNIT_STRIDE;
                         const existence = unitsBuf.readUInt8(base + FFT_BATTLE_UNIT.existence);
@@ -853,6 +859,13 @@ export function readFftRaw(memory: GameMemory): FftRaw | null {
                             if (eqId > 0 && eqId < 254 && isAllyTeam) ownedItemIds.add(eqId);
                         }
 
+                        const gridX = unitsBuf.readUInt8(base + FFT_BATTLE_UNIT.gridX);
+                        const gridY = unitsBuf.readUInt8(base + FFT_BATTLE_UNIT.gridY);
+                        const posFlags = unitsBuf.readUInt8(base + FFT_BATTLE_UNIT.posFlags);
+                        const tile = FFT_TILE_BYTES * ((posFlags >>> 7) * FFT_TILES_A_LEVEL + gridY * terrainWidth + gridX);
+                        /* a unit waiting to be placed is on no tile, so on no height */
+                        const placed = gridX < terrainWidth && gridY < terrainDepth;
+                        const steps = placed ? fftStepsUp(tilesBuf.readUInt8(tile + 2), tilesBuf.readUInt8(tile + 3)) : 0;
                         battleUnits.push({
                             slot,
                             isPlayerLeader:
@@ -886,9 +899,10 @@ export function readFftRaw(memory: GameMemory): FftRaw | null {
                             pa: unitsBuf.readUInt8(base + FFT_BATTLE_UNIT.pa),
                             ma: unitsBuf.readUInt8(base + FFT_BATTLE_UNIT.ma),
                             speed: unitsBuf.readUInt8(base + FFT_BATTLE_UNIT.speed),
-                            gridX: unitsBuf.readUInt8(base + FFT_BATTLE_UNIT.gridX),
-                            gridY: unitsBuf.readUInt8(base + FFT_BATTLE_UNIT.gridY),
-                            facing: unitsBuf.readUInt8(base + FFT_BATTLE_UNIT.posFlags) & 0x0f,
+                            gridX,
+                            gridY,
+                            steps,
+                            facing: posFlags & 0x0f,
                             hasTurn: unitsBuf.readUInt8(base + FFT_BATTLE_UNIT.hasTurn) !== 0,
                         });
                     }

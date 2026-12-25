@@ -1,6 +1,6 @@
 /*
  * All 43 Ivalice World Map locations (`0..42`), the `ivalice-world-map` overview location,
- * `ivalice-interlude` for generic interior event maps, and deterministic `MAP001..MAP119` ->
+ * `ivalice-interlude` for generic interior event maps, and deterministic `MAP001..MAP115` ->
  * Ivalice location assignment for Final Fantasy Tactics (`SCUS-94221`).
  *
  * World Map node coordinates are extracted locally from `WORLD/WLDCORE.BIN` (`terrain.ts`) rather
@@ -9,13 +9,15 @@
 
 export const FFT_WORLD_MAP_LOCATION_ID = 'ivalice-world-map';
 export const FFT_INTERLUDE_LOCATION_ID = 'ivalice-interlude';
+/** Its floors are dark until the player breaks crystals there: they have an outline, as ever, and no picture (FFT-21). */
+export const FFT_DEEP_DUNGEON_ID = 'deep-dungeon';
 
 export interface FftWorldNodeSpec {
     readonly nodeId: number;
     readonly id: string;
     readonly name: string;
     readonly kind: 'castle' | 'town' | 'story' | 'dungeon' | 'wilderness';
-    /** `MAP###` (`1..119`) battlefields belonging to this location. */
+    /** `MAP###` (`1..115`) battlefields belonging to this location. */
     readonly mapIds: readonly number[];
 }
 
@@ -323,9 +325,9 @@ export const FFT_WORLD_NODES: readonly FftWorldNodeSpec[] = [
     },
 ];
 
-/* Generic interior/tutorial maps (`93..96`, `101..102`, `116..119`) */
+/** Interior and tutorial maps (`93..96`, `101..102`). MAP116 to MAP119 are left out: no scene or battle of the game's own list is on them. */
 export const FFT_INTERLUDE_MAP_IDS: readonly number[] = [
-    93, 94, 95, 96, 101, 102, 116, 117, 118, 119,
+    93, 94, 95, 96, 101, 102,
 ];
 
 const NODE_BY_ID = new Map<number, FftWorldNodeSpec>();
@@ -342,7 +344,8 @@ for (const node of FFT_WORLD_NODES) {
         LOC_BY_MAP_ID.set(m, node.id);
     }
 }
-for (const m of FFT_INTERLUDE_MAP_IDS) {
+/* the four left out still read as a place, should one ever load: only their maps are gone */
+for (const m of [...FFT_INTERLUDE_MAP_IDS, 116, 117, 118, 119]) {
     LOC_BY_MAP_ID.set(m, FFT_INTERLUDE_LOCATION_ID);
 }
 

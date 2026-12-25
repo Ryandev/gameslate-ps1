@@ -4,7 +4,8 @@ The look is the core's (`gameslate/docs/specs/map.md`, MAP-65 to MAP-92): ground
 is always the same mid grey, higher ground is lighter, lower ground darker. _(the maintainer,
 2026-12-23, core #291: for "any map outline")_ Here: what these games hand over for it.
 
-- **HEIGHT-01** Every room of Vagrant Story and Chrono Cross, and every field of Xenogears, hands over
+- **HEIGHT-01** Every room of Vagrant Story and Chrono Cross, every field of Xenogears, and every battlefield of
+  Final Fantasy Tactics (FFT-23) hands over
   its walkable ground with its heights, up being more, in the units of the player's own position.
 - **HEIGHT-02** The player's live height is up too, and in the recorded runs it is the height of the
   ground they stand on.

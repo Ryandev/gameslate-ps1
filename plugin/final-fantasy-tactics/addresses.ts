@@ -69,6 +69,10 @@ export const FFT_ADDR_BATTLE_MAP_ID = 0x80096104; // s32 (1..119)
 export const FFT_ADDR_BATTLE_DEPLOY_SKIPPED = 0x80096108; // s32
 export const FFT_ADDR_TERRAIN_WIDTH = 0x800e4e9c; // u8
 export const FFT_ADDR_TERRAIN_DEPTH = 0x800e4ea0; // u8
+/* the battlefield's tiles as they are now, 8 bytes each: 256 of its ground, then 256 of what is over it */
+export const FFT_ADDR_TILES = 0x8018f8cc; // map_tile_t[512]
+export const FFT_TILE_BYTES = 8;
+export const FFT_TILES_A_LEVEL = 256;
 export const FFT_ADDR_BATTLE_DEPLOY_FINISHED = 0x800e6aa4; // s32
 export const FFT_ADDR_BATTLE_COMPANION_STATE = 0x8016600c; // s32 (2=BUNIT, 3=JOBSTTS, 4=EQUIP, 5=CARD)
 export const FFT_ADDR_BATTLE_UNITS = 0x801908cc; // 21 * 0x1c0 B
@@ -165,5 +169,6 @@ export const FFT_MOVE_FIND_ENTRY_COUNT = 4;
 export const FFT_MOVE_FIND_ENTRY_STRIDE = 4;
 export const FFT_WLDCORE_LOAD_ADDR = 0x80067000;
 export const FFT_WLDCORE_BAR_JOBS_OFF = 0x36380; // the rows behind `g_proposition_data`, 96 * 23 B
+export const FFT_ADDR_WORLD_TILES = 0x80096a5c; // where the World Map's painted tiles are listed
 export const FFT_WLDCORE_LOC_DOTS_OFF = 0x2ddfc; // 43 * 8 B (`s16 x, u16 kind, s16 y, u16 pad`)
 export const FFT_WLDCORE_ROUTE_PTRS_OFF = 0x2e008; // 48 * u32 LE (`vaddr - 0x80067000`)

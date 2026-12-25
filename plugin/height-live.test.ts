@@ -6,6 +6,9 @@ import { describe, expect, it } from 'vitest';
 import { CC_US_CD1_BUILD, ccExtractor } from './chrono-cross/assets.js';
 import { ccSource } from './chrono-cross/source.js';
 import { consolePsx } from './fake-psx.js';
+import { FFT_US_BUILD } from './final-fantasy-tactics/addresses.js';
+import { fftExtractor } from './final-fantasy-tactics/assets.js';
+import { fftSource } from './final-fantasy-tactics/source.js';
 import { heightAt, type GroundTriangle } from './height-shading.js';
 import { VS_US_BUILD } from './vagrant-story/addresses.js';
 import { vsExtractor } from './vagrant-story/assets.js';
@@ -119,6 +122,14 @@ describe('the live height against the drawn ground (HEIGHT-02)', () => {
         const landed = seen.findIndex((_, i) => seen.slice(i).every(isOnGround));
         expect(landed).toBeGreaterThanOrEqual(0);
         expect(seen.length - landed).toBeGreaterThan(seen.length / 2);
+    }, TIMEOUT_MS);
+
+    const fft = { dir: process.env.FFT_SNAPSHOTS ?? '', disc: process.env.FFT_ROM ?? '' };
+    it.runIf(Boolean(fft.dir && fft.disc))('HEIGHT-02, FFT-23: Ramza stands on the drawn ground in every sample of both battlefields', () => {
+        const seen = samples({ dirs: [fft.dir], discs: [fft.disc], buildOf: () => FFT_US_BUILD, source: fftSource, extractor: fftExtractor() });
+        expect(seen.length).toBeGreaterThan(5);
+        expect(seen.filter(s => !isOnGround(s))).toEqual([]);
+        expect(seen.every(s => s.you > 0)).toBe(true);
     }, TIMEOUT_MS);
 
     const xg = { dir: process.env.XG_SNAPSHOTS ?? '', disc: process.env.XG_CD1_ROM ?? '' };

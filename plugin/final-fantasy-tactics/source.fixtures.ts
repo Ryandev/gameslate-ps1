@@ -13,6 +13,7 @@ import {
     FFT_ADDR_PLAYTIME_FRAMES,
     FFT_ADDR_STORY_PROGRESS,
     FFT_ADDR_TERRAIN_WIDTH,
+    FFT_ADDR_TILES,
     FFT_ADDR_TREASURE_BITS,
     FFT_ADDR_UNEXPLORED_LANDS,
     FFT_ADDR_WORLD_LOCATION,
@@ -22,6 +23,8 @@ import {
     FFT_EXE_MAGIC_1,
     FFT_OVERLAY_BATTLE_MAGIC,
     FFT_PARTY_UNIT,
+    FFT_TILE_BYTES,
+    FFT_TILES_A_LEVEL,
     FFT_US_BUILD,
 } from './addresses.js';
 
@@ -36,6 +39,13 @@ export function seedFftBattleConsole() {
     psx.writeU32(FFT_ADDR_BATTLE_MAP_ID, 56); // Orbonne Monastery (10x14)
     psx.write(FFT_ADDR_TERRAIN_WIDTH, 1, 10);
     psx.write(FFT_ADDR_TERRAIN_WIDTH + 4, 1, 14);
+    /* Ramza's tile (4, 3) has its middle at 5.5, with a bridge at 12 over it; Agrias is on the upper level of (5, 4), at 9 */
+    const tileAt = (level: number, x: number, y: number) => FFT_ADDR_TILES + (level * FFT_TILES_A_LEVEL + y * 10 + x) * FFT_TILE_BYTES;
+    psx.write(tileAt(0, 4, 3) + 2, 1, 4);
+    psx.write(tileAt(0, 4, 3) + 3, 1, 3 | (2 << 5));
+    psx.write(tileAt(1, 4, 3) + 2, 1, 12);
+    psx.write(tileAt(0, 5, 4) + 2, 1, 1);
+    psx.write(tileAt(1, 5, 4) + 2, 1, 9);
     psx.writeU32(FFT_ADDR_DEPLOY_SQUAD_COUNT, 5);
     psx.writeU32(FFT_ADDR_WORLD_LOCATION, 18); // Orbonne Monastery
     psx.writeU32(FFT_ADDR_STORY_PROGRESS, 37); // Chapter 3
@@ -103,7 +113,7 @@ export function seedFftBattleConsole() {
     psx.write(agriasBase + FFT_BATTLE_UNIT.maxHp, 2, 195);
     psx.write(agriasBase + FFT_BATTLE_UNIT.gridX, 1, 5);
     psx.write(agriasBase + FFT_BATTLE_UNIT.gridY, 1, 4);
-    psx.write(agriasBase + FFT_BATTLE_UNIT.posFlags, 1, 3); // East -> 90 deg
+    psx.write(agriasBase + FFT_BATTLE_UNIT.posFlags, 1, 0x80 | 3); // East -> 90 deg, on the upper level
     psx.write(agriasBase + FFT_BATTLE_UNIT.name, 1, 0xfe);
     psx.write(agriasBase + FFT_BATTLE_UNIT.jobName, 1, 0xfe);
     psx.write(agriasBase + FFT_BATTLE_UNIT.existence, 1, 1);

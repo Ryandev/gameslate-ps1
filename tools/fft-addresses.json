@@ -51,6 +51,8 @@
     "g_deploy_skipped",
     "g_map_terrain_width",
     "g_map_terrain_depth",
+    "g_map_tile_data",
+    "g_world_map_tile_descriptors",
     "g_deploy_finished",
     "battle__g_overlay_companion_overlay_state",
     "g_battle_units",

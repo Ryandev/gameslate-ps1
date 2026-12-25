@@ -15,7 +15,6 @@ import {
 import { FFT_WORLD_NODES } from './places.js';
 import {
     decodeFftText,
-    findFftPrimaryMeshRecord,
     parseFftTerrainResourceBytes,
     readFftBattleMapTitles,
     type FftTacticalGrid,
@@ -54,9 +53,9 @@ describe('Final Fantasy Tactics tactical battlefield & Ivalice World Map extract
             width: 10,
             depth: 14,
             tiles: [
-                { x: 0, y: 0, height: 1, kind: 'low' },
-                { x: 5, y: 7, height: 3, kind: 'mid' },
-                { x: 9, y: 13, height: 6, kind: 'high' },
+                { x: 0, y: 0, height: 1, kind: 'low', floors: [] },
+                { x: 5, y: 7, height: 3, kind: 'mid', floors: [] },
+                { x: 9, y: 13, height: 6, kind: 'high', floors: [] },
             ],
         };
         const { drawings, location } = buildFftBattleLocationMap(
@@ -81,27 +80,7 @@ describe('Final Fantasy Tactics tactical battlefield & Ivalice World Map extract
         expect(py).toBeCloseTo(-750 * a + dz, 5);
     });
 
-    it('parses GNS primary mesh records (0x2e/0x2f/0x30), terrain surface/bridge/elevation kinds, and throws on truncated files', () => {
-        for (const rtype of [0x2e, 0x2f, 0x30]) {
-            const gns = new Uint8Array(40);
-            const gv = new DataView(gns.buffer);
-            /* First record: non-mesh texture (0x17) */
-            gns[5] = 0x17;
-            gv.setUint32(8, 120, true);
-            gv.setUint32(12, 8192, true);
-            /* Second record: primary mesh */
-            gns[20 + 5] = rtype;
-            gv.setUint32(20 + 8, 456, true);
-            gv.setUint32(20 + 12, 12000, true);
-            expect(findFftPrimaryMeshRecord(gns, 'MAP056.GNS')).toEqual({
-                meshLba: 456,
-                meshLen: 12000,
-            });
-        }
-        expect(() => findFftPrimaryMeshRecord(new Uint8Array(20), 'EMPTY.GNS')).toThrow(
-            /no primary mesh record/,
-        );
-
+    it('parses terrain surface/bridge/elevation kinds, and throws on truncated files', () => {
         const terrain = new Uint8Array(4098);
         terrain[0] = 3; // width
         terrain[1] = 2; // depth
@@ -175,7 +154,7 @@ describe('Final Fantasy Tactics tactical battlefield & Ivalice World Map extract
 
     const romPath = process.env.FFT_ROM;
     it.skipIf(!romPath)(
-        'extracts all 32 ROM icons, Ivalice World Map (43 nodes & 48 roads), and all 119 tactical battlefields from retail FFT_ROM',
+        'extracts all 32 ROM icons, Ivalice World Map (43 nodes & 48 roads), and every tactical battlefield from retail FFT_ROM',
         () => {
             const fd = fs.openSync(romPath ?? '', 'r');
             try {
@@ -192,10 +171,11 @@ describe('Final Fantasy Tactics tactical battlefield & Ivalice World Map extract
                 const extractor = fftExtractor();
                 const listed = extractor.listAssets([inputFile], 'folder');
                 expect(listed.notes).toEqual([]);
-                expect(listed.assets.length).toBe(5 + FFT_WORLD_NODES.length);
+                expect(listed.assets.map(a => a.id)).toEqual(expect.arrayContaining(['icons', 'portraits', 'ivalice-world-map', ...FFT_WORLD_NODES.map(n => n.id)]));
 
                 const pinned = new Map<number, string[]>();
-                for (const asset of listed.assets) {
+                /* the pictures' parts have a test of their own (painted.disc.test.ts) */
+                for (const asset of listed.assets.filter(a => !a.id.startsWith('picture-'))) {
                     const outputs = extractor.buildAsset(asset.id, [inputFile]);
                     expect(outputs.length, `${FFT_US_BUILD} ${asset.id}`).toBeGreaterThan(0);
                     for (const out of outputs) {

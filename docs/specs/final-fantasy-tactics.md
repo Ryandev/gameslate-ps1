@@ -59,3 +59,20 @@ Xenogears': Ref read like the manuals that used to come with games.
 - **FFT-17** Beside Ramza's Level and EXP, Items says how much EXP is left to the next one: every level takes 100, as the
   game counts it, and at level 99 there is none left. A bar shows how far through his level he is. (2026-12-24, the
   maintainer: "cannot see when I will level up next")
+- **FFT-18** The Map opens on a battlefield's own ground, seen from straight above in the textures and light of the
+  player's disc, raised where it's dark. A roof over a tile a unit can stand on is cut away; one it can stand on is
+  drawn. No line is painted in, and it lies exactly where the outline does. (2026-12-25, the lead's brief, after the
+  maintainer's Render, Outline and Hybrid, core #529)
+- **FFT-19** The black round a room is clear, so the page shows there; a pit or a black floor inside it stays black. A
+  strong red is held back, so a carpet doesn't shout. (2026-12-25, the lead's brief)
+- **FFT-20** Outline and picture show a battlefield as it starts, whatever order the disc lists its layouts in: map 41
+  showed another layout's tiles. (2026-12-25)
+- **FFT-21** The Deep Dungeon's floors have the outline only: the game keeps them dark until crystals light them.
+  (2026-12-25, the lead's brief)
+- **FFT-22** The World Map opens on the game's painted parchment, with no road in it: the roads are lines of the outline.
+  (2026-12-25, the lead's brief)
+- **FFT-23** The outline is shaded by height (`heights.md`), in the steps the game counts (its "h"), with a line where two
+  tiles are a step or more apart, a heavier one at four. A unit is as high as the tile it is on, a bridge or the ground under it.
+  (2026-12-25, the lead's brief)
+- **FFT-24** A build makes the map of the place the player is in first, its pictures too, then the other outlines, then
+  their pictures, a few a part, and last the icons, the portraits and the lists. (2026-12-25; the core's MAP-51)

@@ -16,10 +16,10 @@ to these games is here.
 | `facts.md` | Checklist rows, item details, missions and Ref: Where, Needs and Reward apart |
 | `honesty.md` | What ships untested says so; what rests on a lead ships off |
 | `pictures.md` | One thing, one picture |
-| `heights.md` | Vagrant Story, Chrono Cross and Xenogears: the Map's ground shaded by height |
+| `heights.md` | Vagrant Story, Chrono Cross, Xenogears and Final Fantasy Tactics: the Map's ground shaded by height |
 | `chrono-cross.md` | Chrono Cross: Ref read like the game's manual, the body swap and Kid's origin kept back |
 | `chrono-trigger.md` | Chrono Trigger: Ref read like the game's manual, Crono's fate and Magus kept back |
-| `final-fantasy-tactics.md` | Final Fantasy Tactics: Ref read like the game's manual, Chapters 1 to 3 opened battle by battle; the battle map's marker and hidden items |
+| `final-fantasy-tactics.md` | Final Fantasy Tactics: Ref read like the game's manual, Chapters 1 to 3 opened battle by battle; the battle map's marker and hidden items; battlefields drawn with the game's own ground |
 | `legend-of-mana.md` | Legend of Mana: Ref read like the game's manual |
 | `sotn.md` | Symphony of the Night: twists kept back, story flags, the percentage, the AI's facts |
 | `vagrant-story.md` | Vagrant Story: Ref read like the game's manual, opened boss by boss; the maps built in the player's order; foes' health; rooms drawn with the game's own ground |

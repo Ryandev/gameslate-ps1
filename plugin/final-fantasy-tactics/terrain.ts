@@ -4,12 +4,13 @@ import {
     FFT_WLDCORE_LOC_DOTS_OFF,
     FFT_WLDCORE_ROUTE_PTRS_OFF,
 } from './addresses.js';
+import { readFftMapFiles, SLOT } from './gns.js';
 
 /*
  * Uncompressed on-disc binary parsers for Final Fantasy Tactics (`SCUS-94221`):
  * - Custom FFT font string decoder (`EVENT/WORLD.LZW` & RAM unit/job names).
- * - `MAP/MAP001..119.GNS` -> primary mesh (`0x2e` / `0x2f` / `0x30`) -> `chunk_offsets[0x1a]`
- *   (`+0x68`) -> `map_terrain_resource_t` (`4,098` B: `width`, `depth`, `tiles[2][256]`).
+ * - `MAP/MAP001..115.GNS` -> the mesh of the map as it starts (`gns.ts`) -> its terrain
+ *   (`map_terrain_resource_t`, `4,098` B: `width`, `depth`, `tiles[2][256]`).
  * - `WORLD/WLDCORE.BIN` 43 Ivalice location coordinates (`0x2ddfc`) and 48 multi-waypoint road
  *   polylines (`0x2e008`).
  */
@@ -21,6 +22,18 @@ export interface FftTacticalTile {
     readonly y: number;
     readonly height: number;
     readonly kind: FftTileKind;
+    /** Where a unit can stand, the ground before what is over it; none on a tile no unit can be on. */
+    readonly floors: readonly FftFloor[];
+}
+
+/** A tile's level as a unit stands on it, in the game's steps of height ("h"). */
+export interface FftFloor {
+    /** in its middle, as the game says it: half its rise up a slope */
+    readonly height: number;
+    /** south west, south east, north east, north west */
+    readonly corners: readonly [number, number, number, number];
+    /** the water over it */
+    readonly depth: number;
 }
 
 export interface FftTacticalGrid {
@@ -133,22 +146,37 @@ export function readFftBattleMapTitles(disc: PsxDisc): ReadonlyMap<number, strin
     );
 }
 
-export function findFftPrimaryMeshRecord(
-    gns: Uint8Array,
-    gnsName = 'GNS',
-): { meshLba: number; meshLen: number } {
-    const gnsView = new DataView(gns.buffer, gns.byteOffset, gns.byteLength);
-    for (let off = 0; off + 20 <= gns.length; off += 20) {
-        const rtype = gns[off + 5] ?? 0;
-        if (rtype === 0x80 || rtype === 0) break;
-        const len = gnsView.getUint32(off + 12, true);
-        if ((rtype === 0x2e || rtype === 0x2f || rtype === 0x30) && len >= 4300) {
-            const meshLba = gnsView.getUint32(off + 8, true);
-            if (meshLba > 0) return { meshLba, meshLen: len };
-        }
-    }
-    throw new Error(`${gnsName} contains no primary mesh record`);
+const TERRAIN_BYTES = 4098;
+const TILE_BYTES = 8;
+/** Where a tile's upper level is, after its ground. */
+const UPPER_TILES = 256;
+/** A slope's sides, two bits each from the lowest: 0 low, 1 sloping, 2 high. */
+const SIDES = { east: 0, west: 2, south: 4, north: 6 } as const;
+type Side = keyof typeof SIDES;
+const OPPOSITE = { east: 'west', west: 'east', south: 'north', north: 'south' } as const;
+
+/**
+ * One level of a tile as the game stores it (8 bytes: the surface, the height in steps, how much a
+ * slope rises and how deep the water is, the slope's sides, and whether a unit can be there).
+ */
+function readFloor(terrain: Uint8Array, at: number): FftFloor | null {
+    if (((terrain[at + 6] ?? 0) & 3) !== 0) return null;
+    const [low, rise, slope] = [terrain[at + 2] ?? 0, (terrain[at + 3] ?? 0) & 31, terrain[at + 4] ?? 0];
+    const is = (side: Side): number => (slope >> SIDES[side]) & 3;
+    /* a corner is up where one of its sides is; between two sloping sides, where the sides across are down */
+    const corner = (a: Side, b: Side): number => {
+        const up = is(a) === 2 || is(b) === 2 || (is(a) === 1 && is(b) === 1 && is(OPPOSITE[a]) === 0);
+        return up ? low + rise : low;
+    };
+    return {
+        height: fftStepsUp(low, rise),
+        corners: [corner('south', 'west'), corner('south', 'east'), corner('north', 'east'), corner('north', 'west')],
+        depth: (terrain[at + 3] ?? 0) >> 5,
+    };
 }
+
+/** How high a tile is in its middle, in steps, from its height byte and its slope's: the number the game shows before its "h". */
+export const fftStepsUp = (height: number, slope: number): number => height + (slope & 31) / 2;
 
 export function parseFftTerrainResourceBytes(
     mapId: number,
@@ -156,8 +184,8 @@ export function parseFftTerrainResourceBytes(
     terrain: Uint8Array,
     gnsName = 'GNS',
 ): FftTacticalGrid {
-    if (terrain.length < 4098) {
-        throw new Error(`${gnsName} terrain resource truncated (${terrain.length} < 4098)`);
+    if (terrain.length < TERRAIN_BYTES) {
+        throw new Error(`${gnsName} terrain resource truncated (${terrain.length} < ${TERRAIN_BYTES})`);
     }
     const width = terrain[0] ?? 0;
     const depth = terrain[1] ?? 0;
@@ -193,7 +221,7 @@ export function parseFftTerrainResourceBytes(
         for (let x = 0; x < width; x++) {
             const idx0 = y * width + x;
             const o0 = 2 + idx0 * 8;
-            const o1 = 2 + (256 + idx0) * 8;
+            const o1 = 2 + (UPPER_TILES + idx0) * TILE_BYTES;
 
             const surface0 = (terrain[o0] ?? 0) & 0x3f;
             const h0 = terrain[o0 + 2] ?? 0;
@@ -223,6 +251,7 @@ export function parseFftTerrainResourceBytes(
                 y,
                 height: hasUpperBridge ? h1 : h0,
                 kind,
+                floors: [readFloor(terrain, o0), hasUpperBridge ? readFloor(terrain, o1) : null].filter(f => f !== null),
             });
         }
     }
@@ -241,24 +270,10 @@ export function parseFftTacticalGrid(
     mapId: number,
     mapTitles: ReadonlyMap<number, string>,
 ): FftTacticalGrid {
-    const gnsName = `MAP/MAP${mapId.toString().padStart(3, '0')}.GNS`;
-    const gnsEntry = disc.findFile(gnsName);
-    if (!gnsEntry || gnsEntry.size <= 0) {
-        throw new Error(`${gnsName} missing on Final Fantasy Tactics disc`);
-    }
-    const gns = disc.readRange(gnsEntry.lba, gnsEntry.size);
-    const { meshLba, meshLen } = findFftPrimaryMeshRecord(gns, gnsName);
-
-    const meshHdr = disc.readRange(meshLba, 0x70);
-    const hdrView = new DataView(meshHdr.buffer, meshHdr.byteOffset, meshHdr.byteLength);
-    const terrainOff = hdrView.getUint32(0x68, true);
-    if (terrainOff <= 0 || terrainOff + 4098 > meshLen) {
-        throw new Error(`${gnsName} mesh terrain offset 0x${terrainOff.toString(16)} out of bounds`);
-    }
-
-    const terrain = disc.readRange(meshLba, 4098, terrainOff);
+    const files = readFftMapFiles(disc, mapId);
+    const terrain = files.get(SLOT.terrain, TERRAIN_BYTES);
     const title = mapTitles.get(mapId) ?? `Battlefield MAP${mapId.toString().padStart(3, '0')}`;
-    return parseFftTerrainResourceBytes(mapId, title, terrain, gnsName);
+    return parseFftTerrainResourceBytes(mapId, title, terrain, files.name);
 }
 
 export function parseFftIvaliceWorldGraph(disc: PsxDisc): FftIvaliceWorldGraph {

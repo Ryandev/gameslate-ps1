@@ -45,9 +45,13 @@ import {
     FFT_OVERLAY_WORLD_MAGIC,
     FFT_PARTY_UNIT,
     FFT_US_BUILD,
+    FFT_ADDR_TERRAIN_WIDTH,
+    FFT_ADDR_TILES,
+    FFT_TILE_BYTES,
 } from './addresses.js';
 import { fftPack } from './pack.js';
 import { seedFftBattleConsole } from './source.fixtures.js';
+import { FFT_STEP_UNITS } from './units.js';
 import { FFT_ALL_GROUPS, FFT_EVIDENCE_GROUPS, FFT_TRACKED } from './evidence.js';
 import { fftChapterForProgress, fftHasTreasure, fftSource, fftState, readFftRaw } from './source.js';
 
@@ -98,7 +102,7 @@ describe('Final Fantasy Tactics live PS1 RAM decoder', () => {
             locationId: 'orbonne-monastery',
             position: {
                 x: 450,
-                y: 0,
+                y: 5.5 * FFT_STEP_UNITS,
                 z: 350,
                 headingDeg: 0,
                 roomId: 56,
@@ -140,6 +144,8 @@ describe('Final Fantasy Tactics live PS1 RAM decoder', () => {
         );
         expect(state.npcs).toHaveLength(1);
         expect(state.npcs?.[0]).toMatchObject({
+            /* FFT-23: the upper level she is on */
+            y: 9 * FFT_STEP_UNITS,
             x: 550,
             z: 450,
             headingDeg: 90,
@@ -651,6 +657,14 @@ describe('Final Fantasy Tactics live PS1 RAM decoder', () => {
                 expect(GameStateSchema.safeParse(state).success, `schema ${frame}`).toBe(true);
                 return state;
             };
+            /* FFT-23: how high the unit's own tile is, in the snapshot's own table (these stand on the ground, not over it) */
+            const groundUnder = (frame: string, at: { x: number; z: number } | null | undefined): number => {
+                if (!at) throw new Error(`no position at ${frame}`);
+                const ram = fs.readFileSync(path.join(snapshotsDir ?? '', frame, 'ram.bin'));
+                const place = Math.floor(at.z / 100) * ram.readUInt8(FFT_ADDR_TERRAIN_WIDTH & 0x1fffffff) + Math.floor(at.x / 100);
+                const tile = (FFT_ADDR_TILES & 0x1fffffff) + place * FFT_TILE_BYTES;
+                return (ram.readUInt8(tile + 2) + (ram.readUInt8(tile + 3) & 31) / 2) * FFT_STEP_UNITS;
+            };
 
             /* Every snapshot of the run decodes to a valid state, not only the ones named below */
             const frames = fs
@@ -710,7 +724,7 @@ describe('Final Fantasy Tactics live PS1 RAM decoder', () => {
                 phase: 'cutscene',
                 locationId: 'orbonne-monastery',
                 /* Room and facing only: no tile positions from the run in this file */
-                position: { y: 0, headingDeg: 90, roomId: 62 },
+                position: { y: groundUnder('038000', chapel.position), headingDeg: 90, roomId: 62 },
             });
             expect(chapel.counters).toMatchObject({
                 chapter: 1,
@@ -742,7 +756,7 @@ describe('Final Fantasy Tactics live PS1 RAM decoder', () => {
             expect(combat1).toMatchObject({
                 phase: 'in_stage',
                 locationId: 'orbonne-monastery',
-                position: { y: 0, headingDeg: 180, roomId: 56 },
+                position: { y: groundUnder('045871', combat1.position), headingDeg: 180, roomId: 56 },
             });
             expect(combat1.counters).toMatchObject({
                 hp: 155,

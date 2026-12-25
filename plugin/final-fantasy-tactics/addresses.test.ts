@@ -38,6 +38,8 @@ import {
     FFT_ADDR_STORY_PROGRESS,
     FFT_ADDR_TERRAIN_DEPTH,
     FFT_ADDR_TERRAIN_WIDTH,
+    FFT_ADDR_TILES,
+    FFT_ADDR_WORLD_TILES,
     FFT_ADDR_TREASURE_BITS,
     FFT_ADDR_UNEXPLORED_LANDS,
     FFT_ADDR_WLD_MENU_DEPTH,
@@ -191,6 +193,8 @@ describe('Final Fantasy Tactics decomp addresses, binary signatures & disc offse
             expect(table.symbols.g_deploy_skipped).toBe(FFT_ADDR_BATTLE_DEPLOY_SKIPPED);
             expect(table.symbols.g_map_terrain_width).toBe(FFT_ADDR_TERRAIN_WIDTH);
             expect(table.symbols.g_map_terrain_depth).toBe(FFT_ADDR_TERRAIN_DEPTH);
+            expect(table.symbols.g_world_map_tile_descriptors).toBe(FFT_ADDR_WORLD_TILES);
+            expect(table.symbols.g_map_tile_data).toBe(FFT_ADDR_TILES);
             expect(table.symbols.g_deploy_finished).toBe(FFT_ADDR_BATTLE_DEPLOY_FINISHED);
             expect(table.symbols.battle__g_overlay_companion_overlay_state).toBe(
                 FFT_ADDR_BATTLE_COMPANION_STATE,

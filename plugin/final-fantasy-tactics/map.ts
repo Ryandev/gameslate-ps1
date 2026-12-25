@@ -5,16 +5,19 @@ import {
     type LocalManifest,
     type MapLandmark,
 } from '@gameslate/sdk';
+import { edgePaths, onGround, shadeRoom, type GroundEdge, type GroundTriangle } from '../height-shading.js';
 import { PADDING, VIEW_WIDTH, type Vec3 } from '../topdown.js';
+import { battlefieldEdges, battlefieldGround } from './ground.js';
 import { PIN_CATEGORIES } from './pin-categories.js';
 import { FFT_WORLD_MAP_LOCATION_ID, FFT_WORLD_NODES } from './places.js';
+import { FFT_STEP_UNITS, FFT_TILE_UNITS } from './units.js';
 import type { FftIvaliceWorldGraph, FftTacticalGrid } from './terrain.js';
 
 /*
  * Top-down 2D tactical battlefield grids & Ivalice World Map for Final Fantasy Tactics (`SCUS-94221`):
- * 1. Tactical Battlefields (`MAP001..MAP119`):
+ * 1. Tactical Battlefields (`MAP001..MAP115`):
  *    - North (`+Y` in FFT battle grid) is UP (`+Z`) and East (`+X` in FFT battle grid) is RIGHT:
- *      `world = [gridX * FFT_TILE_UNITS + 50, height, gridY * FFT_TILE_UNITS + 50]`.
+ *      `world = [gridX * FFT_TILE_UNITS + 50, steps * FFT_STEP_UNITS, gridY * FFT_TILE_UNITS + 50]`.
  *    - Unit 4-way facing (`posFlags & 0x0f`: `2`=North `0°`, `3`=East `90°`, `0`=South `180°`,
  *      `1`=West `270°`) uses `headingSign = 1`, `headingOffsetDeg = 0`.
  * 2. Ivalice World Map (`ivalice-world-map`):
@@ -25,7 +28,12 @@ import type { FftIvaliceWorldGraph, FftTacticalGrid } from './terrain.js';
 
 export const FFT_HEADING_SIGN: 1 | -1 = 1;
 export const FFT_HEADING_OFFSET_DEG = 0;
-export const FFT_TILE_UNITS = 100;
+/** The height difference where the app's grey stops changing, in steps: one step up or down is a third of the way. */
+const HEIGHT_REACH_STEPS = 15;
+/** Ground this many steps under a floor makes the floor's edge a bridge's. */
+const BRIDGE_CLEARANCE_STEPS = 2;
+/** A drop from this many steps on has the heavy line. */
+const BIG_DROP_STEPS = 4;
 const HYSTERESIS_MS = 200;
 
 export const FFT_MAP_COLOURS = {
@@ -39,7 +47,8 @@ export const FFT_MAP_COLOURS = {
     waterTile: '#274f6e',
     lavaTile: '#8f3824',
     blockedTile: '#1f1612',
-    gridLine: '#cbb692',
+    gridLine: '#8d867e',
+    dropLine: '#e6d6b4',
     outerWall: '#f0e2c8',
 } as const;
 
@@ -49,6 +58,13 @@ export interface FftFit {
     readonly scale: number;
     readonly dx: number;
     readonly dz: number;
+}
+
+export interface FftDrawing {
+    readonly id: string;
+    readonly drawing: FloorplanDrawingOutput;
+    /** the frame it is in, for its picture */
+    readonly fit: FftFit;
 }
 
 const fmt = (n: number): string => (Math.round(n * 10) / 10).toString();
@@ -61,10 +77,11 @@ export function fftFacingToHeadingDeg(facingNibble: number): number {
     return 270; // West (-X)
 }
 
-export function fftGridTileToWorld(gridX: number, gridY: number, height = 0): Vec3 {
+/** A tile's middle, `steps` of the game's height up. */
+export function fftGridTileToWorld(gridX: number, gridY: number, steps = 0): Vec3 {
     return [
         gridX * FFT_TILE_UNITS + FFT_TILE_UNITS / 2,
-        height,
+        steps * FFT_STEP_UNITS,
         gridY * FFT_TILE_UNITS + FFT_TILE_UNITS / 2,
     ];
 }
@@ -106,9 +123,21 @@ function rectPath(fit: FftFit, x0: number, z0: number, x1: number, z1: number): 
     return `M${fmtAt(fit, [x0, 0, z0])}L${fmtAt(fit, [x1, 0, z0])}L${fmtAt(fit, [x1, 0, z1])}L${fmtAt(fit, [x0, 0, z1])}Z`;
 }
 
+/** Half a grid line's width in the picture. */
+const GRID_HALF = 0.45;
+
+/** The lines between the tiles, as thin strips and not as lines: the app's Hybrid draws every line at one strength, and the drops would drown in them. */
+function gridStrips(fit: FftFit, { width, depth }: FftTacticalGrid): string {
+    const half = GRID_HALF / fit.scale;
+    const [right, top] = [width * FFT_TILE_UNITS, depth * FFT_TILE_UNITS];
+    const along = (count: number): number[] => Array.from({ length: count + 1 }, (_, i) => i * FFT_TILE_UNITS);
+    return [...along(width).map(x => rectPath(fit, x - half, 0, x + half, top)), ...along(depth).map(z => rectPath(fit, 0, z - half, right, z + half))].join('');
+}
+
 export function fftTacticalGridToDrawing(grid: FftTacticalGrid): {
     fit: FftFit;
     drawing: FloorplanDrawingOutput;
+    ground: readonly GroundTriangle[];
     landmarks: MapLandmark[];
 } {
     const maxW = grid.width * FFT_TILE_UNITS;
@@ -122,13 +151,11 @@ export function fftTacticalGridToDrawing(grid: FftTacticalGrid): {
     const water: string[] = [];
     const lava: string[] = [];
     const blocked: string[] = [];
-    const allCells: string[] = [];
 
     for (const tile of grid.tiles) {
         const x0 = tile.x * FFT_TILE_UNITS;
         const z0 = tile.y * FFT_TILE_UNITS;
         const cell = rectPath(fit, x0, z0, x0 + FFT_TILE_UNITS, z0 + FFT_TILE_UNITS);
-        allCells.push(cell);
         if (tile.kind === 'low') low.push(cell);
         else if (tile.kind === 'mid') mid.push(cell);
         else if (tile.kind === 'high') high.push(cell);
@@ -138,27 +165,36 @@ export function fftTacticalGridToDrawing(grid: FftTacticalGrid): {
         else blocked.push(cell);
     }
 
-    const outer = rectPath(fit, 0, 0, maxW, maxD);
-    const layers: FloorplanLayer[] = [];
-    if (blocked.length > 0) layers.push({ fill: FFT_MAP_COLOURS.blockedTile, paths: blocked });
-    if (low.length > 0) layers.push({ fill: FFT_MAP_COLOURS.lowTile, paths: low });
-    if (mid.length > 0) layers.push({ fill: FFT_MAP_COLOURS.midTile, paths: mid });
-    if (high.length > 0) layers.push({ fill: FFT_MAP_COLOURS.highTile, paths: high });
-    if (water.length > 0) layers.push({ fill: FFT_MAP_COLOURS.waterTile, paths: water });
-    if (lava.length > 0) layers.push({ fill: FFT_MAP_COLOURS.lavaTile, paths: lava });
-    if (bridge.length > 0) layers.push({ fill: FFT_MAP_COLOURS.bridgeTile, paths: bridge });
-    if (allCells.length > 0) {
-        layers.push({
-            stroke: FFT_MAP_COLOURS.gridLine,
-            strokeWidth: 0.9,
-            strokeOpacity: 0.45,
-            paths: allCells,
-        });
-    }
-    layers.push({
-        stroke: FFT_MAP_COLOURS.outerWall,
-        strokeWidth: 2.4,
-        paths: [outer],
+    const fills = (list: ReadonlyArray<readonly [string, string[]]>): FloorplanLayer[] =>
+        list.flatMap(([fill, paths]) => (paths.length > 0 ? [{ fill, paths }] : []));
+    const lines = (strokeWidth: number, edges: readonly GroundEdge[]): FloorplanLayer[] =>
+        edges.length > 0 ? [{ stroke: FFT_MAP_COLOURS.dropLine, strokeWidth, lineCap: 'round', paths: edgePaths(v => fftPxAt(fit, v), edges) }] : [];
+    const ground = battlefieldGround(grid);
+    const { sides, drops, ends } = battlefieldEdges(grid);
+    const shaded = shadeRoom({
+        at: v => fftPxAt(fit, v),
+        ground,
+        edges: sides,
+        bridge: { clearance: BRIDGE_CLEARANCE_STEPS * FFT_STEP_UNITS, stretch: FFT_TILE_UNITS },
+        reach: HEIGHT_REACH_STEPS * FFT_STEP_UNITS,
+        floor: fills([
+            [FFT_MAP_COLOURS.lowTile, low],
+            [FFT_MAP_COLOURS.midTile, mid],
+            [FFT_MAP_COLOURS.highTile, high],
+            [FFT_MAP_COLOURS.bridgeTile, bridge],
+        ]),
+        /* over the shaded ground: what isn't ground, the tiles, and the drops */
+        over: [
+            ...fills([
+                [FFT_MAP_COLOURS.blockedTile, blocked],
+                [FFT_MAP_COLOURS.waterTile, water],
+                [FFT_MAP_COLOURS.lavaTile, lava],
+            ]),
+            { fill: FFT_MAP_COLOURS.gridLine, paths: [gridStrips(fit, grid)] },
+            ...lines(1.4, drops.filter(d => d.steps < BIG_DROP_STEPS).map(d => d.edge)),
+            ...lines(3, drops.filter(d => d.steps >= BIG_DROP_STEPS).map(d => d.edge)),
+        ],
+        walls: ends.length > 0 ? [{ stroke: FFT_MAP_COLOURS.outerWall, strokeWidth: 2.4, lineCap: 'round', paths: edgePaths(v => fftPxAt(fit, v), ends) }] : [],
     });
 
     /* Calibration points are never drawn; a layer needs three */
@@ -188,7 +224,8 @@ export function fftTacticalGridToDrawing(grid: FftTacticalGrid): {
 
     return {
         fit,
-        drawing: { width: VIEW_WIDTH, height: VIEW_WIDTH, layers },
+        drawing: { width: VIEW_WIDTH, height: VIEW_WIDTH, ...shaded },
+        ground,
         landmarks,
     };
 }
@@ -199,7 +236,7 @@ export function buildFftBattleLocationMap(
     /** Each battlefield's own pins, by `MAP###`. */
     pins: ReadonlyMap<number, readonly MapLandmark[]>,
 ): {
-    drawings: Array<{ id: string; drawing: FloorplanDrawingOutput }>;
+    drawings: FftDrawing[];
     location: FftLocationMeta;
 } {
     if (grids.length === 0) {
@@ -207,10 +244,11 @@ export function buildFftBattleLocationMap(
     }
     const built = grids.map((grid, idx) => {
         const drawingId = grids.length === 1 ? opts.id : `${opts.id}-m${grid.mapId}`;
-        const { fit, drawing, landmarks } = fftTacticalGridToDrawing(grid);
+        const { fit, drawing, ground, landmarks } = fftTacticalGridToDrawing(grid);
         return {
             id: drawingId,
             drawing,
+            fit,
             layer: {
                 id: drawingId,
                 name:
@@ -223,13 +261,13 @@ export function buildFftBattleLocationMap(
                 affine: fftAffineOf(fit),
                 headingOffsetDeg: FFT_HEADING_OFFSET_DEG,
                 headingSign: FFT_HEADING_SIGN,
-                landmarks: [...landmarks, ...(pins.get(grid.mapId) ?? [])],
+                landmarks: [...landmarks, ...(pins.get(grid.mapId) ?? [])].map(l => ({ ...l, world: onGround(ground, l.world) })),
             },
         };
     });
 
     return {
-        drawings: built.map(b => ({ id: b.id, drawing: b.drawing })),
+        drawings: built.map(({ id, drawing, fit }) => ({ id, drawing, fit })),
         location: {
             name: opts.name,
             map: {
@@ -242,7 +280,7 @@ export function buildFftBattleLocationMap(
 }
 
 export function buildFftIvaliceWorldMap(graph: FftIvaliceWorldGraph): {
-    drawings: Array<{ id: string; drawing: FloorplanDrawingOutput }>;
+    drawings: FftDrawing[];
     location: FftLocationMeta;
 } {
     const xs = extent(
@@ -315,7 +353,7 @@ export function buildFftIvaliceWorldMap(graph: FftIvaliceWorldGraph): {
 
     const id = FFT_WORLD_MAP_LOCATION_ID;
     return {
-        drawings: [{ id, drawing }],
+        drawings: [{ id, drawing, fit }],
         location: {
             name: 'Ivalice World Map',
             map: {
