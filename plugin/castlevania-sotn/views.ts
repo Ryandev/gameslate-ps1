@@ -40,7 +40,8 @@ function relicParts(state: GameState): string[] {
 function stripRight(state: GameState): string[] {
     const parts = state.flags.isRichter ? ['Richter'] : relicParts(state);
     const coverage = coverageText(state);
-    if (coverage !== undefined) parts.push(coverage);
+    /* two counts and a percent push the area's name off a phone, and Items' Map box has the percent (SOTN-116) */
+    if (coverage !== undefined && parts.length < 2) parts.push(coverage);
     return parts;
 }
 

@@ -549,5 +549,5 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   the Soul of Bat, which later steps need, is past him. A boss whose step is in a story chapter is
   a Main Quest, one in an optional chapter a Side Quest, never both (`pack.test.ts`). _(the player's pass, 2026-12-25)_
 - **SOTN-116** Once the second castle opens, the strip counts the first castle's relics and Vlad's side by side
-  ("Relics 21/21 · Vlad 3/5"), in either castle; before that it counts the first's alone. Items' top box says "Castle relics",
+  ("Relics 21/21 · Vlad 3/5"), in either castle, and leaves the map's percent to the Map box, so the area's name fits on a phone; before that it counts the first's alone. Items' top box says "Castle relics",
   the list it opens, so its 21 isn't taken for all of them (`source.test.ts`, `pack.test.ts`). _(the player's pass, 2026-12-25)_

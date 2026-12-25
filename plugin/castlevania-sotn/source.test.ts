@@ -673,7 +673,7 @@ describe('Castlevania: Symphony of the Night live PS1 RAM decoder', () => {
         const views = packViewsFor(sotnPack, state);
         /* SOTN-116: in the first castle and the second alike */
         expect(packViewsFor(sotnPack, { ...state, flags: { ...state.flags, inInvertedCastle: true } }).statusStrip?.right).toBe(views.statusStrip?.right);
-        expect(views.statusStrip?.right).toBe('Relics 3/21 · Vlad 1/5 · 200.6%');
+        expect(views.statusStrip?.right).toBe('Relics 3/21 · Vlad 1/5');
         expect(views.facts.join('\n')).toContain('1/5 Relics of Vlad');
     });
 
