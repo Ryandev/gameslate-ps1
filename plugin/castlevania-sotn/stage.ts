@@ -68,7 +68,7 @@ export interface SotnParsedRoom {
     readonly isTransitionRoom: boolean;
     readonly isHiddenRoom: boolean;
     readonly isWarpRoom: boolean;
-    /** no way in, though the castle's map draws it (`sealed-rooms.ts` tells); parsed as false */
+    /** no way in that the game gives, but for the last fight's arena: a map's secret (`sealed-rooms.ts` tells); parsed as false */
     readonly isSealed: boolean;
     /** the castle's map draws none of it, so the game never records it entered (`sealed-rooms.ts`); parsed as false */
     readonly isOffMap: boolean;

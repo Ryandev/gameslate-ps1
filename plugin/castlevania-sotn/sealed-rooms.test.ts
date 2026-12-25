@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { SOTN_ARRIVAL_STAGE, SOTN_TRAP_DOOR } from './addresses.js';
+import { SOTN_ARRIVAL_STAGE, SOTN_LAST_ARENA, SOTN_TRAP_DOOR } from './addresses.js';
 import { castleCellId, roomCells } from './castle-map.js';
 import { openSotnDisc, openSotnDiscFiles, SOTN_ROM_PATH } from './disc.fixtures.js';
+import { readSotnRoomHeaders } from './layout.js';
 import { stageOverlay } from './layout.fixtures.js';
 import { buildSotnCastleOverview, buildSotnZoneMap } from './map.js';
 import { getSotnZone } from './places.js';
@@ -89,7 +90,7 @@ describe('SOTN-77: the rooms under the trap door that never opens', () => {
     const cell = (tileX: number, tileY: number, kind: 1 | 4 = 1) => ({ tileX, tileY, kind, openTop: true, openBottom: true, openLeft: true, openRight: true });
     const drawn = [cell(10, 20), cell(10, 21), cell(11, 21, 4)];
 
-    it('have no row in the rooms list and no pin on either map, and neither map draws them', () => {
+    it('have no row in the rooms list and no pin on either map, and neither map marks them unexplored', () => {
         const count = (zones: ReadonlyMap<string, SotnParsedZone>) => {
             const all = [...zones.values()];
             const overview = buildSotnCastleOverview(drawn, false, [], all);
@@ -97,7 +98,7 @@ describe('SOTN-77: the rooms under the trap door that never opens', () => {
             if (!entrance) throw new Error('no entrance');
             const local = buildSotnZoneMap(entrance, overview, [], [], []);
             const pins = (local.location.map?.layers ?? []).flatMap(l => l.landmarks.map(p => p.id)).filter(id => /save|unexplored/.test(id));
-            return { rows: sotnRoomsFile(all, drawn, []).rooms.map(r => r.id), pins, drawnCells: Object.keys(overview.exploredWhen) };
+            return { rows: sotnRoomsFile(all, drawn, []).rooms.map(r => r.id), pins, toExplore: Object.keys(overview.exploredWhen), secret: Object.keys(overview.secretWhen) };
         };
         const cells = ['n10_20', 'n10_21', 'n11_21'];
         const asParsed = count(castle([HALL, SHAFT, SAVE]));
@@ -106,7 +107,8 @@ describe('SOTN-77: the rooms under the trap door that never opens', () => {
         expect(count(markSealedRooms(castle([HALL, SHAFT, SAVE])))).toEqual({
             rows: ['n10_20'],
             pins: ['unexplored_castle-entrance_r0'],
-            drawnCells: ['n10_20'],
+            toExplore: ['n10_20'],
+            secret: ['n10_21', 'n11_21'],
         });
     });
 
@@ -166,7 +168,7 @@ describe("SOTN-80: the rooms no castle's map has", () => {
         expect(marks('nightmare')).toEqual([[false, false]]);
     });
 
-    it.skipIf(!SOTN_ROM_PATH)('are, on the retail disc, the road to the castle and seven nobody can enter', () => {
+    it.skipIf(!SOTN_ROM_PATH)('are, on the retail disc, the road to the castle, the last arena and six nobody can enter', () => {
         const read = openSotnDiscFiles(SOTN_ROM_PATH ?? '');
         const marked = markOffMapRooms(markSealedRooms(parseAllSotnZones(openSotnDisc(SOTN_ROM_PATH ?? ''), read('DRA.BIN'))), {
             normal: parseSotnCastleBlueprint(read('F_MAP.BIN'), false),
@@ -185,6 +187,11 @@ describe("SOTN-80: the rooms no castle's map has", () => {
             'reverse-entrance',
             'reverse-entrance',
         ]);
+        /* the last fight's overlay lists that zone's off-map room as its own: its arena (`SOTN_LAST_ARENA`) */
+        const arena = rooms.filter(r => r.isOffMap && r.id === SOTN_LAST_ARENA.zoneId);
+        const fight = readSotnRoomHeaders(read('BOSS/RBO6/RBO6.BIN'), 'RBO6');
+        expect(arena).toHaveLength(1);
+        expect(fight.filter(r => r.left === arena[0]?.left && r.top === arena[0]?.top)).toHaveLength(1);
         /* no two rooms of a zone under one id, or one's cells would decide whether the other is drawn */
         for (const zone of marked.values()) {
             const ids = zone.rooms.map(r => roomTag(zone, r));

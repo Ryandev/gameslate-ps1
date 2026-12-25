@@ -523,7 +523,7 @@ describe('Castlevania: Symphony of the Night map & icon extraction', () => {
             ]);
         });
 
-        it('SOTN-80: draws the road to the castle always, and nothing where nobody can go', () => {
+        it('SOTN-80: draws the road to the castle always, and where nobody can go only once the save has been there', () => {
             const zone = handZone();
             const [hall, save, passage] = zone.rooms;
             if (!hall || !save || !passage) throw new Error('no rooms');
@@ -534,21 +534,47 @@ describe('Castlevania: Symphony of the Night map & icon extraction', () => {
             /* the other stage's room 0 is not this one's: each waits for its own cells, or for none */
             expect(Object.keys(layer?.exploredWhen ?? {})).toEqual([room0]);
             const drawn = new Set(drawing.layers.filter(l => l.cellAreas !== true).flatMap(l => l.cells ?? []));
-            expect(drawn).toEqual(new Set([room0, `${zone.spec.id}-r2`, `${zone.spec.id}-no3-r0`]));
+            const [shutId, roadId] = [`${zone.spec.id}-r1`, `${zone.spec.id}-no3-r0`];
+            expect(drawn).toEqual(new Set([room0, shutId, `${zone.spec.id}-r2`, roadId]));
+            if (!layer) throw new Error('no zone layer');
+            const seen = (id: string, state: GameState) => SPOILER_LEVELS.map(level => cellViewFor(layer, state, level)(id));
+            expect(seen(shutId, stateWith(castleMap()))).toEqual(['withheld', 'withheld', 'shown']);
+            /* a glitched save that has been in is drawn where it's been */
+            expect(seen(shutId, stateWith(castleMap([6, 38])))).toEqual(['shown', 'shown', 'shown']);
+            const roadSeen = (richterGame: boolean) => seen(roadId, { ...stateWith(castleMap()), flags: { richterGame } });
+            expect(roadSeen(false)).toEqual(['shown', 'shown', 'shown']);
+            /* Richter's game starts inside, past the gate */
+            expect(roadSeen(true)).toEqual(['withheld', 'withheld', 'shown']);
             const pins = (layer?.landmarks ?? []).map(p => p.id).filter(id => /^(save|unexplored)_/.test(id));
             expect(pins).toEqual([`unexplored_${zone.spec.id}_r0`]);
-            /* framed as with every room drawn: the picture beside it is not built again */
-            expect(drawing.height).toBe(buildSotnZoneMap(zone, undefined, [], [], []).drawing.height);
         });
 
-        it("SOTN-80: the whole map leaves out a cell the game's map doesn't have, and keeps its frame", () => {
+        it("SOTN-80: draws the last fight's arena once it has begun: the game never records that room", () => {
+            const spec = SOTN_ZONES.find(z => z.id === 'reverse-center');
+            const [hall] = handZone().rooms;
+            if (!spec || !hall) throw new Error('no zone');
+            const arena = { ...hall, stageDir: spec.stageDir, roomIndex: 2, isOffMap: true, isSealed: true };
+            const under = { ...hall, stageDir: spec.stageDir, roomIndex: 3, isSealed: true };
+            const layer = buildSotnZoneMap({ ...handZone(), spec, rooms: [arena, under] }, undefined, [], [], []).location.map?.layers[0];
+            if (!layer) throw new Error('no zone layer');
+            const view = (id: string, flags: Record<string, boolean>) =>
+                cellViewFor(layer, { ...stateWith(castleMap()), flags }, 'left')(id);
+            expect(view('reverse-center-r2', {})).toBe('withheld');
+            expect(view('reverse-center-r2', { ta_28_met: true })).toBe('shown');
+            expect(view('reverse-center-r3', { ta_28_met: true })).toBe('withheld');
+        });
+
+        it("SOTN-80: the whole map draws a cell the game's map doesn't have only once entered", () => {
             const off = { ...handCells[0], tileX: 12, tileY: 38, kind: 1 as const, isOffMap: true as const };
             const cells = [...handCells, { ...off, openTop: false, openBottom: false, openLeft: false, openRight: false }];
-            const { exploredWhen, drawing, fit } = buildSotnCastleOverview(cells, true, [], []);
-            expect(Object.keys(exploredWhen)).toEqual(['i2_38', 'i7_38']);
-            expect(new Set(drawing.layers.flatMap(l => l.cells ?? []))).toEqual(new Set(['i2_38', 'i7_38']));
-            const framedAlike = buildSotnCastleOverview(cells.map(c => ({ ...c, isOffMap: undefined })), true, [], []);
-            expect(fit).toEqual(framedAlike.fit);
+            const overview = buildSotnCastleOverview(cells, true, [], []);
+            expect(Object.keys(overview.exploredWhen)).toEqual(['i2_38', 'i7_38']);
+            const layer = buildSotnZoneMap(handZone(), overview, [], [], []).location.map?.layers[1];
+            if (!layer) throw new Error('no whole map');
+            const view = (...entered: Array<[number, number]>) =>
+                SPOILER_LEVELS.map(level => cellViewFor(layer, stateWith([...new Array<number>(0x400).fill(0), ...castleMap(...entered).slice(0, 0x400)]), level)('i12_38'));
+            expect(view()).toEqual(['withheld', 'withheld', 'shown']);
+            expect(view([12, 38])).toEqual(['shown', 'shown', 'shown']);
         });
 
         it('draws the prologue and the nightmare always: they are off the castle map', () => {

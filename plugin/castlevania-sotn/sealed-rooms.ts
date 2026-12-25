@@ -97,8 +97,9 @@ const isArrivalRoad = (room: SotnParsedRoom): boolean =>
 
 /**
  * The disc's zones with the rooms the castles' maps draw nothing of marked (SOTN-80): off the map, and,
- * but for the road Alucard comes in by, with no way in. The second castle's gate is always shut
- * (`st/e_castle_door.h`), and nothing leads to the room under each castle's centre.
+ * but for the road Alucard comes in by, sealed. The second castle's gate is always shut
+ * (`st/e_castle_door.h`), so its road is never reached. The room beyond each castle's centre is the
+ * last fight's arena, which that fight alone enters; the first castle's is its mirror, which nothing does.
  */
 export function markOffMapRooms(
     zones: ReadonlyMap<string, SotnParsedZone>,

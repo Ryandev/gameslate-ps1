@@ -9,6 +9,7 @@ import {
     type PlaceName,
 } from '@gameslate/sdk';
 import { PADDING, VIEW_WIDTH, type Vec3 } from '../topdown.js';
+import { SOTN_LAST_ARENA } from './addresses.js';
 import {
     castleCellId,
     cellEntered,
@@ -178,6 +179,8 @@ export interface SotnCastleOverview {
     readonly placeNames: readonly PlaceName[];
     /** each cell's drawing waits for the player to enter it (MAP-19) */
     readonly exploredWhen: Readonly<Record<string, Condition>>;
+    /** cells drawn as nothing, not even as unexplored, until the save has been in them (MAP-170, SOTN-80) */
+    readonly secretWhen: Readonly<Record<string, Condition>>;
 }
 
 /*
@@ -212,6 +215,7 @@ export function buildSotnCastleOverview(
     const wallSegments = new CellPaths();
     const landmarks: MapLandmark[] = [];
     const exploredWhen: Record<string, Condition> = {};
+    const secretWhen: Record<string, Condition> = {};
     const sealed = new Set(zones.flatMap(z => roomCells(z.rooms.filter(r => r.isSealed), z.spec.inverted)).map(castleCellId));
 
     for (const cell of cells) {
@@ -223,9 +227,11 @@ export function buildSotnCastleOverview(
         const at: SotnCell = { tileX: cell.tileX, tileY: cell.tileY, inverted };
         const cellId = castleCellId(at);
         /* what nobody can enter would stay unexplored for ever (SOTN-77, SOTN-80) */
-        if (cell.isOffMap || sealed.has(cellId)) continue;
-        exploredWhen[cellId] = cellEntered(at);
-        if (cell.kind === 4) {
+        const isSecret = cell.isOffMap === true || sealed.has(cellId);
+        (isSecret ? secretWhen : exploredWhen)[cellId] = cellEntered(at);
+        if (isSecret) {
+            normalRooms.add(cellId, rect);
+        } else if (cell.kind === 4) {
             saveRooms.add(cellId, rect);
             landmarks.push({
                 id: `ov_save_${cell.tileX}_${cell.tileY}`,
@@ -301,6 +307,7 @@ export function buildSotnCastleOverview(
         landmarks: padLandmarks(fit, landmarks, id),
         placeNames: zoneNames(sotnCastleZones(zones, inverted), inverted),
         exploredWhen,
+        secretWhen,
     };
 }
 
@@ -402,6 +409,17 @@ const roomPinReveal = (cellId: string, cells: readonly SotnCell[]): Pick<MapLand
     revealWhen: { any: cells.map(cellOnGameMap) },
 });
 
+/*
+ * When a sealed room is drawn at all: once the save has been in it, as only a glitch does; or, for the
+ * last fight's own arena, which the game never records (its layout's "hide on the map" bit), once
+ * that fight has begun (SOTN-80).
+ */
+function sealedRoomShownWhen(zone: SotnParsedZone, room: SotnParsedRoom): Condition {
+    const entered = roomCells([room], zone.spec.inverted).map(cellEntered);
+    const isLastArena = room.isOffMap && zone.spec.id === SOTN_LAST_ARENA.zoneId;
+    return { any: [...entered, ...(isLastArena ? [{ flag: SOTN_LAST_ARENA.begunFlag }] : [])] };
+}
+
 /* a room the game's map hasn't marked entered: hidden once every cell of it is (SOTN-12) */
 function unexploredRoomPin(
     zone: SotnParsedZone,
@@ -480,9 +498,9 @@ export function buildSotnZoneMap(
     const roomOutlines = new CellPaths();
     const landmarks: MapLandmark[] = [];
     const exploredWhen: Record<string, Condition> = {};
+    const secretWhen: Record<string, Condition> = {};
 
-    /* the frame above keeps the rooms nobody can enter: the picture has them, and is framed alike */
-    for (const room of zone.rooms.filter(r => !r.isSealed)) {
+    for (const room of zone.rooms) {
         const x0 = room.left * SOTN_CELL_PX;
         const y0 = room.top * SOTN_CELL_PX;
         const x1 = (room.right + 1) * SOTN_CELL_PX;
@@ -492,7 +510,7 @@ export function buildSotnZoneMap(
         roomOutlines.add(cellId, box);
         /* a passage between stages is always drawn, and so is what the game's map doesn't have,
          * which nothing would ever show: the road to the castle, the prologue, the nightmare */
-        const isRecorded = !room.isTransitionRoom && !room.isOffMap;
+        const isRecorded = !room.isTransitionRoom && !room.isOffMap && !room.isSealed;
         let reveal: Partial<MapLandmark> = { area: zone.spec.id };
         if (isRecorded && onCastleMap(zone)) {
             const cells = roomCells([room], zone.spec.inverted);
@@ -500,8 +518,13 @@ export function buildSotnZoneMap(
             exploredWhen[cellId] = { any: cells.map(cellEntered) };
             reveal = roomPinReveal(cellId, cells);
         }
+        if (room.isSealed) secretWhen[cellId] = sealedRoomShownWhen(zone, room);
+        /* the road to the castle: Alucard always walks it, and Richter's game starts past its shut gate */
+        else if (room.isOffMap) secretWhen[cellId] = { not: { flag: 'richterGame' } };
 
-        if (room.isSaveRoom) {
+        if (room.isSealed) {
+            stdRooms.add(cellId, box);
+        } else if (room.isSaveRoom) {
             saveRooms.add(cellId, box);
             landmarks.push({
                 id: `save_${zone.spec.id}_${roomTag(zone, room)}`,
@@ -611,6 +634,7 @@ export function buildSotnZoneMap(
             headingSign: SOTN_HEADING_SIGN,
             landmarks: padLandmarks(fit, landmarks, zone.spec.id),
             exploredWhen,
+            ...(Object.keys(secretWhen).length > 0 ? { secretWhen } : {}),
         },
     ];
 
@@ -628,6 +652,7 @@ export function buildSotnZoneMap(
             landmarks: [...overview.landmarks],
             placeNames: [...overview.placeNames],
             exploredWhen: { ...overview.exploredWhen },
+            ...(Object.keys(overview.secretWhen).length > 0 ? { secretWhen: { ...overview.secretWhen } } : {}),
         });
     }
 

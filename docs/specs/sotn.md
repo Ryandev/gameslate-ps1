@@ -395,7 +395,7 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   the enemies, how to beat/weaknessess")_
 - **SOTN-77** The rooms under the Castle Entrance's trap door, which the PlayStation game never opens
   from above, are in no list of rooms left, have no save room pin and no unexplored mark, in either
-  castle, and neither map draws them (SOTN-80). They are found on the player's disc at build time, by filling the
+  castle; both maps keep them secret (SOTN-80). They are found on the player's disc at build time, by filling the
   castle's open tiles from behind the door; a fill that finds another way in fails the asset
   (`sealed-rooms.test.ts`, `rooms.test.ts`). _(gameslate-ps1#1: three cells the game doesn't count)_
 - **SOTN-78** Where one game screen meets the next below it, a drawn room's rows come from the screen half way
@@ -405,10 +405,11 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
 - **SOTN-79** What a room's layout sets up at each of its ways in is drawn on every screen of the room,
   as in play: the Long Library's far shelves, the caverns' lakes and falls (`objects.test.ts`).
   _(gameslate-ps1#1)_
-- **SOTN-80** A map the player has finished looks finished: a room nobody can enter is drawn on neither
-  the Local map nor the Whole map, and leaves no gap marked unexplored. Those are the trap door's
-  (SOTN-77) and every room of a stage that its castle's own map doesn't have, but for the road Alucard
-  comes in by, which is always drawn: he walks it once and the game never records it. Two stages of
+- **SOTN-80** A map the player has finished looks finished: a room nobody can enter is not
+  marked unexplored on the Local map or the Whole map: it is drawn as nothing until the save has been in it, as a
+  glitched one can. Those are the trap door's (SOTN-77) and every room or cell of a stage that its castle's own map
+  doesn't have. Two of those are entered in play and never recorded by the game: the road Alucard comes in by,
+  always drawn in his game and secret in Richter's, which starts past its shut gate, and the last fight's arena, drawn once that fight has begun. Two stages of
   one zone share no room id, so a doorway is never held back by another stage's room
   (`sealed-rooms.test.ts`, `map.test.ts`). _(the player's pass, 2026-12-25: with 208% explored, five
   blocks of the Castle Entrance stayed grey)_

@@ -55,6 +55,12 @@ describe('SOTN-20, MAP-31: each zone named on the whole map', () => {
         expect(names[1]?.world).toEqual(sotnCellCenterToWorld(2, 30));
     });
 
+    it("isn't pulled away by a room the game's map doesn't have", () => {
+        const road = room({ left: 0, top: 60, right: 17, bottom: 60, roomIndex: 3, isOffMap: true });
+        const own = buildSotnCastleOverview(cells, false, [], [{ ...library, rooms: [...library.rooms, road] }]).placeNames;
+        expect(own[0]?.world).toEqual(sotnCellCenterToWorld(11, 20));
+    });
+
     it('waits, below level 3, for the player to reach the zone, as its own pins do', () => {
         expect(names.map(l => l.area)).toEqual(['long-library', 'alchemy-laboratory']);
     });
