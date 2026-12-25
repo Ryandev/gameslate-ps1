@@ -63,3 +63,15 @@ CC_CD2_ROM="/path/to/Chrono.Cross.CD2.English.bin" yarn test
 VS_ROM="/path/to/Vagrant.Story.English.bin" yarn test
 LOM_ROM="/path/to/Legend.of.Mana.English.bin" yarn test
 ```
+
+## Disclaimer
+
+GameSlate is an unofficial, free, open source project. It is not made, endorsed or sponsored by, or
+affiliated with, any game's publisher or developer, or any console maker. Game and console names
+are trademarks of their owners and are used only to say what GameSlate works with. This repository
+contains no games, ROMs, or artwork or audio copied from them: maps and pictures are built on your
+own PC from your own copy of the game.
+
+If you hold rights in something you think this repository contains, please
+[open an issue](https://github.com/Ryandev/gameslate-ps1/issues/new) saying what and where, and
+it will be looked at promptly.
