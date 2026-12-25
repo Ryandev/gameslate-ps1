@@ -57,3 +57,23 @@ Trigger's and Legend of Mana's: Ref read like the manuals that used to come with
   (2026-12-25, the lead's brief: the towns' pins stood in the sea)
 - **XG-17** A room's map holds only ground someone can stand on, and is framed on it: what only the game's camera is kept
   over isn't drawn. A scene's field with nowhere to stand is drawn whole. (2026-12-25, the lead's brief: grey rings around Lahan, Nortune and the Yggdrasil)
+- **XG-18** The Map draws a room with the game's own ground, seen from straight above, from the player's own disc: its
+  floor, steps and furniture in the game's textures, raised where it's dark so it can be read. It is the first look, and
+  the height-shaded outline stays as a choice, as it was. No line is painted into a picture; it lies exactly where the
+  outline does, so the player, the pins and any line drawn over it are on the right spot. A ceiling, a roof or
+  anything else more than 100 units over the ground is cut away, but for ground with nothing drawn at its own height (a
+  platform whose top lies higher), which shows the lowest thing over it; where floors lie one over the other, the highest is
+  drawn. (2026-12-25, the maintainer: "go with 2, just keep outline as an option", then lines over the imagery are for
+  a view of their own)
+- **XG-19** A picture gives away nothing the outline doesn't: what lies more than 64 units past the outline's ground
+  isn't in it, and the little that is there is dark and fades out. It shows the room as it opens: whatever a script
+  hides on the way in, or may, is left out, and so is a chest, whose place is its pin's to tell. Where a script picks which piece of
+  the ground itself is there, the room has no picture. (2026-12-25, the lead's brief)
+- **XG-20** A room the game draws less than half of the ground of (a scene's stage, the sky) has no picture, only its
+  outline. Elsewhere, ground the game draws nothing on is left empty. (2026-12-25, the lead's brief)
+- **XG-21** A build of the maps starts with the place the player is in, its rooms' pictures too. Then come the other
+  places' outlines, then their pictures, and last the icons, the people and the lists. (the core's MAP-51)
+- **XG-22** The World Map is drawn with the game's own ground too, as it is when the story begins. (2026-12-25, the lead's brief)
+- **XG-23** A room's outline has lines only where a wall, a drop or a ledge is, never along the seams of level
+  ground: the Map's Hybrid draws every line of it over the picture. (2026-12-25, found on the sheet for XG-18: the
+  walkmesh's triangles covered the picture)

@@ -54,7 +54,6 @@ const BRIDGE = { clearance: 80, stretch: 40 } as const;
 export const XG_MAP_COLOURS = {
     floor: '#231c35',
     jumpFloor: '#342952',
-    meshGrid: '#47396e',
     /** Round the ledges to jump to, over the ground shaded or not. */
     jumpEdge: '#a48fe0',
     walls: '#e8dff5',
@@ -196,15 +195,25 @@ function framingPoints(room: XgFieldWalkmesh): Vec3[] {
     return pts;
 }
 
+/** What of a room someone can stand on: all of it, in a scene's field with nowhere to stand. */
+const walkSourceOf = (room: XgFieldWalkmesh): XgFieldWalkmesh['triangles'] =>
+    room.triangles.some(t => t.walkable) ? room.triangles.filter(t => t.walkable) : room.triangles;
+
+const groundOf = (room: XgFieldWalkmesh, tris: XgFieldWalkmesh['triangles']): GroundTriangle[] =>
+    distinctTriangles(tris.flatMap(t => cornersOf(room.vertices, t)));
+
+/** The frame a room's outline and its picture share, and its ground. */
+export function xgRoomGround(room: XgFieldWalkmesh): { fit: XgNorthUpFit; ground: readonly GroundTriangle[] } {
+    return { fit: fitNorthUpPoints(framingPoints(room)), ground: groundOf(room, walkSourceOf(room)) };
+}
+
 export function xgRoomToDrawing(room: XgFieldWalkmesh): {
     fit: XgNorthUpFit;
     drawing: FloorplanDrawingOutput;
     ground: readonly GroundTriangle[];
 } {
-    const fit = fitNorthUpPoints(framingPoints(room));
-    const walkSource = room.triangles.some(t => t.walkable)
-        ? room.triangles.filter(t => t.walkable)
-        : room.triangles;
+    const { fit, ground } = xgRoomGround(room);
+    const walkSource = walkSourceOf(room);
 
     const floorPaths: string[] = [];
     const jumpPaths: string[] = [];
@@ -217,8 +226,6 @@ export function xgRoomToDrawing(room: XgFieldWalkmesh): {
 
     const wallPaths = room.boundaryEdges.map(([a, b]) => `M${svgAt(fit, a)}L${svgAt(fit, b)}`);
     const at = (v: Vec3) => xgPxAt(fit, v);
-    const groundOf = (tris: typeof walkSource): GroundTriangle[] =>
-        distinctTriangles(tris.flatMap(t => cornersOf(room.vertices, t)));
     const layers: FloorplanLayer[] = [];
     if (floorPaths.length > 0) {
         layers.push({ fill: XG_MAP_COLOURS.floor, paths: floorPaths });
@@ -226,17 +233,7 @@ export function xgRoomToDrawing(room: XgFieldWalkmesh): {
     if (jumpPaths.length > 0) {
         layers.push({ fill: XG_MAP_COLOURS.jumpFloor, paths: jumpPaths });
     }
-    const allFloor = [...floorPaths, ...jumpPaths];
-    if (allFloor.length > 0) {
-        layers.push({
-            stroke: XG_MAP_COLOURS.meshGrid,
-            strokeWidth: 0.85,
-            strokeOpacity: 0.45,
-            paths: allFloor,
-        });
-    }
-    const ground = groundOf(walkSource);
-    const jumps = outlineOf(groundOf(walkSource.filter(t => t.jumpLedge)));
+    const jumps = outlineOf(groundOf(room, walkSource.filter(t => t.jumpLedge)));
 
     return {
         fit,
@@ -335,22 +332,28 @@ function buildRoomLandmarks(
     return pins;
 }
 
+/** A room's drawing, its outline's and its picture's. */
+export const xgDrawingId = (locationId: string, rooms: readonly XgFieldWalkmesh[], fieldId: number): string =>
+    rooms.length === 1 ? locationId : `${locationId}-f${fieldId}`;
+
 export function buildXgFieldLocationMap(
     loc: XgLocationSpec,
     rooms: readonly XgFieldWalkmesh[],
     itemTables?: XgItemNameTables,
-): { drawings: Array<{ id: string; drawing: FloorplanDrawingOutput }>; location: XgLocationMeta } {
+): {
+    /** worked out only when asked for: a place's pictures need the rest without them */
+    drawings: () => Array<{ id: string; drawing: FloorplanDrawingOutput }>;
+    location: XgLocationMeta;
+} {
     if (rooms.length === 0) {
         throw new Error(`${loc.id}: no extractable Xenogears field walkmeshes found on disc`);
     }
 
     const built = rooms.map((room, index) => {
-        const { fit, drawing, ground } = xgRoomToDrawing(room);
-        const id = rooms.length === 1 ? loc.id : `${loc.id}-f${room.fieldId}`;
+        const { fit, ground } = xgRoomGround(room);
+        const id = xgDrawingId(loc.id, rooms, room.fieldId);
         const rawPins = buildRoomLandmarks(loc.id, room, ground, itemTables);
         return {
-            id,
-            drawing,
             layer: {
                 id,
                 name: rooms.length === 1 ? loc.name : `${loc.name} (Area ${room.fieldId})`,
@@ -366,7 +369,7 @@ export function buildXgFieldLocationMap(
     });
 
     return {
-        drawings: built.map(b => ({ id: b.id, drawing: b.drawing })),
+        drawings: () => rooms.map(room => ({ id: xgDrawingId(loc.id, rooms, room.fieldId), drawing: xgRoomToDrawing(room).drawing })),
         location: {
             name: loc.name,
             map: {
@@ -430,13 +433,17 @@ function mergeTerrainRects(
     return paths;
 }
 
+/** The frame the World Map is drawn in. */
+export const xgWorldFit = (wm: XgWorldMapData): XgNorthUpFit =>
+    fitWorldBounds(0, wm.cols * wm.cellStepX, -wm.rows * wm.cellStepZ, 0);
+
 export function buildXgWorldMap(wm: XgWorldMapData): {
     drawings: Array<{ id: string; drawing: FloorplanDrawingOutput }>;
     location: XgLocationMeta;
 } {
     const maxW = wm.cols * wm.cellStepX;
     const maxH = wm.rows * wm.cellStepZ;
-    const fit = fitWorldBounds(0, maxW, -maxH, 0);
+    const fit = xgWorldFit(wm);
 
     const oceanPaths = mergeTerrainRects(wm, 'ocean', fit);
     const coastPaths = mergeTerrainRects(wm, 'coast', fit);

@@ -8,6 +8,8 @@ import { FFT_US_BUILD } from './final-fantasy-tactics/addresses.js';
 import { FFT_WORLD_NODES } from './final-fantasy-tactics/places.js';
 import { LOM_US_BUILD } from './legend-of-mana/addresses.js';
 import { LOM_LANDS } from './legend-of-mana/places.js';
+import { XG_US_CD1_BUILD } from './xenogears/addresses.js';
+import { XG_FIELD_LOCATIONS } from './xenogears/places.js';
 import { VS_US_BUILD } from './vagrant-story/addresses.js';
 import { VS_AREAS } from './vagrant-story/places.js';
 
@@ -15,6 +17,12 @@ import { VS_AREAS } from './vagrant-story/places.js';
 vi.mock(import('./psx-iso.js'), async importOriginal => ({
     ...(await importOriginal()),
     openPsxDisc: (file: InputFile) => ({ buildId: file.name }) as never,
+}));
+
+/* Xenogears lists by which files its disc has: here, all of them, empty */
+vi.mock(import('./xenogears/addresses.js'), async importOriginal => ({
+    ...(await importOriginal()),
+    openXgDiscFs: () => ({ discNumber: 1, fatCount: 0, fileEntry: () => null, fileSize: () => 2048, readFile: () => null }),
 }));
 
 const listed = (gameId: string, buildId: string) => {
@@ -56,6 +64,20 @@ describe("a build makes the player's own map first (the core's MAP-51)", () => {
         expect(places.filter(id => picturesOf(id).length === 0)).toEqual(['deep-dungeon']);
         for (const id of places) {
             const expected = [id, ...picturesOf(id)];
+            expect(currentLocationFirst(parts, id).slice(0, expected.length).map(p => p.id)).toEqual(expected);
+        }
+    });
+
+    it('XG-21: Xenogears: the place and its pictures, the other places, their pictures, then the rest', () => {
+        const parts = listed('xenogears', XG_US_CD1_BUILD);
+        const places = ['ignis-world-map', ...XG_FIELD_LOCATIONS.map(l => l.id)];
+        const picturesOf = (id: string) => parts.filter(p => p.id.startsWith('picture-') && p.locations?.includes(id)).map(p => p.id);
+        const maps = [...places, ...places.flatMap(picturesOf)];
+        expect(parts.slice(0, maps.length).map(p => p.id)).toEqual(maps);
+        expect(mapsBeforeOthers(parts)).toEqual({ first: maps.length, maps: maps.length });
+        for (const id of places) {
+            const expected = [id, ...picturesOf(id)];
+            expect(expected.length, id).toBeGreaterThan(1);
             expect(currentLocationFirst(parts, id).slice(0, expected.length).map(p => p.id)).toEqual(expected);
         }
     });

@@ -186,6 +186,27 @@ describe('xenogears field partition & map math', () => {
         expect(location.map?.layers[0]?.landmarks.map(p => p.world[1])).toEqual([300, 300, 300]);
     });
 
+    it('XG-23: the outline has no line along the seam of two triangles of level ground, only round them', () => {
+        const [west, east]: [Vec3, Vec3] = [[0, 0, 100], [100, 0, 0]];
+        const corners: Vec3[] = [[0, 0, 0], east, west, [100, 0, 100]];
+        const sides: [Vec3, Vec3][] = [[0, 1], [1, 3], [3, 2], [2, 0]].map(([a = 0, b = 0]) => [corners[a] ?? west, corners[b] ?? west]);
+        const { fit, drawing } = xgRoomToDrawing({
+            fieldId: 14, vertices: corners,
+            triangles: [{ v0: 0, v1: 1, v2: 2, walkable: true, jumpLedge: false }, { v0: 1, v1: 3, v2: 2, walkable: true, jumpLedge: false }],
+            boundaryEdges: sides, groundEdges: sides, doorways: [], chests: [], savePoints: [],
+        });
+        const places = (path: string): number[][] => [...path.matchAll(/(-?[\d.]+)[ ,](-?[\d.]+)/g)].map(m => [Number(m[1]), Number(m[2])]);
+        const near = (p: readonly number[], q: readonly number[]): boolean => Math.hypot((p[0] ?? 0) - (q[0] ?? 0), (p[1] ?? 0) - (q[1] ?? 0)) < 0.2;
+        const [from, to] = [xgPxAt(fit, west), xgPxAt(fit, east)];
+        const stroked = drawing.layers.filter(l => l.stroke !== undefined).flatMap(l => l.paths);
+        expect(stroked.length).toBeGreaterThan(0);
+        const alongSeam = stroked.filter(path => {
+            const at = places(path);
+            return at.some((p, i) => { const q = at[(i + 1) % at.length] ?? p; return (near(p, from) && near(q, to)) || (near(p, to) && near(q, from)); });
+        });
+        expect(alongSeam).toEqual([]);
+    });
+
     it('HEIGHT-01: the ground ends where a triangle has no neighbour, and at impassable ground', () => {
         /* one mesh of ground: a walkable triangle beside another, and an impassable one */
         const tris = [
@@ -221,7 +242,7 @@ describe.skipIf(!hasCd1)('xenogears retail CD1 ROM asset extraction', () => {
                 const listed = extractor.listAssets([input], 'folder');
                 expect(listed.notes).toEqual([]);
                 // icons + portraits + chapters + checklists + world map + all 31 field regions
-                expect(listed.assets).toHaveLength(5 + XG_FIELD_LOCATIONS.length);
+                expect(listed.assets.filter(a => !a.id.startsWith('picture-'))).toHaveLength(5 + XG_FIELD_LOCATIONS.length);
 
                 const icons = extractor.buildAsset('icons', [input]);
                 expect(icons).toHaveLength(XG_ICON_COUNT);
