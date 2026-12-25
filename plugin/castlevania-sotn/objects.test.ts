@@ -159,6 +159,25 @@ describe('SOTN-79: what a room sets up at each way in', () => {
     }, DISC_TIMEOUT_MS);
 });
 
+describe('SOTN-90: far trees', () => {
+    /* the depth the game gives them, which nothing else in the room has */
+    const FAR_TREES = 0x5a;
+
+    it.skipIf(!romPath)("stand on the one screen of the Castle Entrance's tall room that has the ground, in either castle", () => {
+        withDisc(stages => {
+            const found: Record<string, boolean[]> = {};
+            for (const { zone, dir, objects } of stages()) {
+                if (dir !== 'NP3' && dir !== 'RNO3') continue;
+                const [tall] = zone.rooms.filter(r => r.stageDir === dir && r.bottom - r.top === 2 && r.bg?.params === 0);
+                if (!tall) throw new Error(`${dir} has no tall room under a still sky`);
+                const entered = objects.enterRoom(tall.roomIndex);
+                found[dir] = [0, 256, 512].map(y => entered.screen(0, y).slots.has(FAR_TREES));
+            }
+            expect(found).toEqual({ NP3: [false, false, true], RNO3: [true, false, false] });
+        });
+    }, DISC_TIMEOUT_MS);
+});
+
 /* the emulator's screenshot: an RGB, 8 bits a channel, not interlaced */
 function readPng(file: string): SotnImage {
     const png = fs.readFileSync(file);
@@ -187,9 +206,14 @@ function readPng(file: string): SotnImage {
 }
 
 describe('SOTN-51: against the game\'s own screen', () => {
-    /* main RAM: in play (g_GameState), the stage, the camera and where its map starts */
-    const RAM = { gameState: 0x3c734, stage: 0x974a0, scrollX: 0x7308c, scrollY: 0x73090, left: 0x730b0, top: 0x730b4 } as const;
+    /*
+     * main RAM: in play (g_GameState), what the engine is doing (g_GameEngineStep), the stage, what is
+     * broken or beaten since the room was entered (g_unkGraphicsStruct), the camera and where its map starts
+     */
+    const RAM = { gameState: 0x3c734, engineStep: 0x3c9a4, stage: 0x974a0, gone: 0x97428, goneWords: 8, scrollX: 0x7308c, scrollY: 0x73090, left: 0x730b0, top: 0x730b4 } as const;
     const IN_PLAY = 2;
+    /* not between rooms, where the screen fades to black and back with the next room already in memory */
+    const ENGINE_NORMAL = 1;
     /* clear of the HUD, the banners and the screen's edges */
     const VIEW = { left: 24, top: 60, right: 250, bottom: 200, step: 3 } as const;
     /* the emulator widens 5-bit colours its own way, and the room is lit by a moving flame */
@@ -225,28 +249,36 @@ describe('SOTN-51: against the game\'s own screen', () => {
             const screenFile = path.join(dir, frame, 'screen.png');
             if (!fs.existsSync(ramFile) || !fs.existsSync(screenFile)) return [];
             const ram = fs.readFileSync(ramFile);
-            if (ram.readInt32LE(RAM.gameState) !== IN_PLAY) return [];
-            return [{ frame, ram, screenFile }];
+            if (ram.readInt32LE(RAM.gameState) !== IN_PLAY || ram.readInt32LE(RAM.engineStep) !== ENGINE_NORMAL) return [];
+            /* a picture has the room as a first visit finds it, so one whose candles are broken is no measure */
+            if (Array.from({ length: RAM.goneWords }, (_, i) => ram.readInt32LE(RAM.gone + i * 4)).some(word => word !== 0)) return [];
+            const camera = (start: number, scroll: number): number => ram.readInt32LE(start) * 256 + (ram.readInt32LE(scroll) >> 16);
+            return [{ frame, screenFile, stage: ram.readInt32LE(RAM.stage), x: camera(RAM.left, RAM.scrollX), y: camera(RAM.top, RAM.scrollY) }];
         });
         const gains = withDisc(stages => {
-            const out: Array<{ frame: string; tiles: number; whole: number }> = [];
-            for (const { zone, dir: stageDir, id, bin, vram, objects } of stages())
-                for (const { frame, ram, screenFile } of snaps) {
-                    if (ram.readInt32LE(RAM.stage) !== id) continue;
-                    const x = ram.readInt32LE(RAM.left) * 256 + (ram.readInt32LE(RAM.scrollX) >> 16);
-                    const y = ram.readInt32LE(RAM.top) * 256 + (ram.readInt32LE(RAM.scrollY) >> 16);
+            const out: Array<{ frame: string; at: string; tiles: number; whole: number }> = [];
+            for (const { zone, dir: stageDir, id, bin, vram, objects } of stages()) {
+                const drawn = new Map<number, { tiles: SotnImage; whole: SotnImage }>();
+                for (const { frame, screenFile, stage, x, y } of snaps) {
+                    if (stage !== id) continue;
                     const at = zone.rooms.find(r => r.stageDir === stageDir && x >= r.left * 256 && x < (r.right + 1) * 256 && y >= r.top * 256 && y < (r.bottom + 1) * 256);
                     if (!at) continue;
+                    const pics = drawn.get(at.roomIndex)
+                        ?? { tiles: renderSotnRoom(at, bin, vram), whole: renderSotnRoom(at, bin, vram, objects.enterRoom(at.roomIndex)) };
+                    drawn.set(at.roomIndex, pics);
                     const screen = readPng(screenFile);
                     const like = (pic: SotnImage): number => likeness(pic, screen, x - at.left * 256, y - at.top * 256);
-                    out.push({ frame, tiles: like(renderSotnRoom(at, bin, vram)), whole: like(renderSotnRoom(at, bin, vram, objects.enterRoom(at.roomIndex))) });
+                    out.push({ frame, at: `${stageDir} ${at.roomIndex}`, tiles: like(pics.tiles), whole: like(pics.whole) });
                 }
+            }
             return out;
         });
         /* no snapshot reads worse but for what moves; and where the room stands still, most of it is there */
-        expect(gains.length).toBeGreaterThanOrEqual(4);
+        expect(new Set(gains.map(g => g.at)).size).toBeGreaterThanOrEqual(4);
         for (const { frame, tiles, whole } of gains) expect(whole, frame).toBeGreaterThan(tiles - 0.03);
-        expect(gains.filter(g => g.whole > g.tiles + 0.1).length, JSON.stringify(gains)).toBeGreaterThanOrEqual(3);
+        /* rooms, not snapshots: a run may stand in one for a hundred */
+        const better = new Set(gains.filter(g => g.whole > g.tiles + 0.1).map(g => g.at));
+        expect(better.size, JSON.stringify(gains)).toBeGreaterThanOrEqual(3);
         expect(Math.max(...gains.map(g => g.whole))).toBeGreaterThan(0.85);
     }, DISC_TIMEOUT_MS);
 });

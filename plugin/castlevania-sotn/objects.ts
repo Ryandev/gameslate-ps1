@@ -2,7 +2,7 @@ import { guard } from '@gameslate/sdk';
 import { createPsxCpu, PsxCpuError, type PsxCpu, type PsxHook } from '../psx-cpu.js';
 import { VRAM_H, VRAM_W, type PsxVram } from '../psx-gpu.js';
 import { createPsxGte } from '../psx-gte.js';
-import { SOTN_LEFT_OUT, SOTN_LEFT_OUT_EVERYWHERE } from './objects-left-out.js';
+import { SOTN_FAR_AWAY, SOTN_LEFT_OUT, SOTN_LEFT_OUT_EVERYWHERE } from './objects-left-out.js';
 
 /*
  * What the game puts in a room beside its tiles (doors, candles, busts, lifts, back walls,
@@ -362,6 +362,7 @@ export function createSotnStageObjects(files: SotnStageFiles): SotnStageObjects 
     const foes = new Map<number, boolean>();
     const fail = (what: string): void => { failed.set(what, (failed.get(what) ?? 0) + 1); };
     const leftOut = new Set([...SOTN_LEFT_OUT_EVERYWHERE, ...(SOTN_LEFT_OUT[files.stageDir] ?? [])]);
+    const farAway = new Set(SOTN_FAR_AWAY[files.stageDir] ?? []);
 
     /* asked for pictures and colour tables are loaded a piece a frame */
     const settle = (): void => {
@@ -450,6 +451,10 @@ export function createSotnStageObjects(files: SotnStageFiles): SotnStageObjects 
             u8.set(own, at(entity(slot)));
             w16(entity(slot) + E.x, r16(entity(slot) + E.x) + screenX - x);
             w16(entity(slot) + E.y, r16(entity(slot) + E.y) + screenY - y);
+        }
+        for (let s = STAGE_ENTITY; s < ENTITY_SLOTS; s++) {
+            const down = ((r16(entity(s) + E.y) << 16) >> 16) + SOTN_CAMERA_DOWN;
+            if (alive(s) && farAway.has(r16(entity(s) + E.id)) && (down < 0 || down >= SCREEN_PX)) drop(s);
         }
         scrollTo(x, y);
     }

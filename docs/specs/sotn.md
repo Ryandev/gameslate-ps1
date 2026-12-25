@@ -303,7 +303,8 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   the tiles, and on the colour the game clears the room's screen to, the tiles in the colours an object gives them. They are drawn by the disc's own
   code, run on the player's PC in memory of the build's own, so nothing of it is committed
   (`objects.test.ts`, `render.test.ts`, `psx-cpu.test.ts`, `psx-gte.test.ts`, `psx-gpu.test.ts`; against
-  the game's screen in a TAS run's snapshots with `SOTN_ROM` and `SOTN_SNAPSHOTS` set). _(the lead,
+  the game's screen in a TAS run's snapshots with `SOTN_ROM` and `SOTN_SNAPSHOTS` set, those with the
+  game not between rooms and nothing in the room broken or beaten since it was entered). _(the lead,
   2026-12-24: "make the drawn rooms look like the game's")_
 - **SOTN-52** A room's picture shows no enemy, boss, person, relic or pickup (pins say those), nor a
   hidden stair, lift or switch, nor what the game fixes to the screen rather than the room
@@ -433,6 +434,10 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   weapon whose own def names a move has its motion on the card and no other has one
   (`weapons.test.ts` with `SOTN_ROM` set). A number or an element is never written there.
   _(gameslate#540)_
+- **SOTN-90** The Castle Entrance's two tall outside rooms each have one sky from top to bottom, in either castle:
+  its clouds, which the game holds still on the screen, are turned upside down every other copy from the
+  ground on, so none is cut off flat, and its far trees stand at the ground alone, not in the air a
+  screen away (`render.test.ts`; `objects.test.ts` with `SOTN_ROM` set). _(gameslate-ps1#1)_
 - **SOTN-91** A map the player has finished looks finished: a room nobody can enter is not
   marked unexplored on the Local map or the Whole map: it is drawn as nothing until the save has been in it, as a
   glitched one can. Those are the trap door's (SOTN-77) and every room or cell of a stage that its castle's own map

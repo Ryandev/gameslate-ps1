@@ -114,6 +114,41 @@ describe('SOTN-17: Castlevania: SotN rooms drawn from their tiles', () => {
         expect(ends(5)).toEqual([green, red, green, red, red, red, green, red]);
     });
 
+    it("SOTN-90: turns the Castle Entrance's sky upside down every other copy up its tall room, from the ground on", () => {
+        const cut = chr.slice();
+        /* a tile red above and green below, a red one, and a grey one with a green edge */
+        for (let v = 8; v < 16; v++) for (let u = 0; u < 16; u += 4) poke(cut, stripOffset(0x200 + 64 + ((0x30 + u) >> 2), 0x20 + v), 0x3333);
+        fillTile(cut, 1, 0x44, 2);
+        for (let row = 0; row < 16; row++) for (let u = 4; u < 16; u += 4) poke(cut, stripOffset(0x200 + 2 * 64 + (u >> 2), row), 0x1111);
+        const pictures = sotnStageVram(cut, game);
+        const defs: Array<[number, number, number]> = [[0, 0, 0], [1, 0x23, 5], [1, 0x44, 5], [0, 0x11, 5], [2, 0x00, 5]];
+        const [HALVES, PLAIN_RED, PLAIN_GREY, EDGED] = [1, 2, 3, 4];
+        /* a blank row, then the clouds at once: cut off there. Its sides don't meet */
+        const tileAt = (x: number, y: number): number => (y === 0 ? PLAIN_GREY : y === 1 ? HALVES : x === 0 ? EDGED : x === 15 ? PLAIN_RED : PLAIN_GREY);
+        const upright = Array.from({ length: 256 }, (_, i) => tileAt(i % 16, i >> 4));
+        const turned = Array.from({ length: 256 }, (_, i) => tileAt(i % 16, 15 - (i >> 4)));
+        const column = (stageDir: string, tiles: number[], bottom: number, ys: number[], right = 4): string[] => {
+            const { bin, refs: [bg, fg] } = overlay([
+                { tiles, defs, rect: [0, 0, 0, 0], zPriority: 0x20, flags: SHOW },
+                { tiles: new Array<number>(1536).fill(0), defs, rect: [3, 5, 4, 7], zPriority: 0x60, flags: SHOW },
+            ]);
+            if (!bg || !fg) throw new Error('no layers');
+            const pic = renderSotnRoom(room({ stageDir, right, bottom, bg, fg }), bin, pictures);
+            const names = new Map([['248,0,0', 'red'], ['0,248,0', 'green'], ['128,128,128', 'grey']]);
+            return ys.map(y => names.get(px(pic, 100, y).slice(0, 3).join()) ?? 'other');
+        };
+        /* the copy at the ground is as it is, down from its cut; the next stands on its head on it, and so on up */
+        const folds = [28, 36, 44, 52, 60, 68, 508, 516, 524, 532, 540, 548];
+        expect(column('NP3', upright, 7, folds)).toEqual(['grey', 'green', 'red', 'red', 'green', 'grey', 'grey', 'green', 'red', 'red', 'green', 'grey']);
+        /* the second castle's hangs from the ground above */
+        expect(column('RNO3', turned, 7, [220, 228, 236, 244, 252, 260])).toEqual(['grey', 'red', 'green', 'green', 'red', 'grey']);
+        /* a room one screen wide too */
+        expect(column('NP3', upright, 7, [516, 524, 532, 540], 3)).toEqual(['green', 'red', 'red', 'green']);
+        /* one screen tall, or another stage's: each copy as it is, the blank row too */
+        expect(column('NP3', upright, 5, [4, 20, 28, 36])).toEqual(['grey', 'red', 'green', 'grey']);
+        expect(column('NO2', upright, 7, [508, 516, 524, 532, 540, 548])).toEqual(['grey', 'grey', 'grey', 'red', 'green', 'grey']);
+    });
+
     it('mixes a semi-transparent layer\'s marked colours with what is under it', () => {
         /* green under, grey (marked semi-transparent) over: mode 0 is the average */
         const { bin, refs } = overlay([

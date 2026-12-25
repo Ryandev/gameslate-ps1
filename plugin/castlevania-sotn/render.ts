@@ -23,7 +23,8 @@ import { SOTN_CELL_PX, SOTN_TILE_PX, type SotnLayerRef, type SotnParsedRoom, typ
  *   turned over, so they're drawn the same way (RNZ0 room 16 is NZ0 room 16 rotated half a turn).
  * - A background scrolls slower than the room in play; on the map it's laid from the room's
  *   corner, repeated to fill the room. One the game holds still on the screen (a sky) need not join
- *   its own next copy: where it doesn't, every other copy is turned left to right, so they meet.
+ *   its own next copy: where it doesn't, every other copy is turned left to right, and up the Castle
+ *   Entrance's tall rooms upside down, so they meet.
  * - Doors, candles, lifts and other objects aren't tiles: `objects.ts` has the game's own code
  *   draw them, and they're laid among the tiles as the game orders them.
  */
@@ -168,10 +169,27 @@ interface TilePlace {
     readonly y: number;
     /** drawn turned left to right */
     readonly flipped: boolean;
+    /** drawn turned upside down */
+    readonly upended: boolean;
 }
 
-/* how a layer fills its room: laid once where it lies, repeated, or repeated with every other copy turned */
-type LayerFill = 'once' | 'repeated' | 'mirrored';
+/*
+ * How a layer fills its room: laid once where it lies, repeated, or repeated with every other copy
+ * turned; up a tall room too, from the end that is whole, when the picture is cut off at the other.
+ */
+type LayerFill = 'once' | 'repeated' | 'mirrored' | 'mirrored from below' | 'mirrored from above';
+
+/* the row of a layer that a row of its room shows; `fromEnd` counts from the end the first copy lies at */
+function foldedRow(fill: LayerFill, y: number, rows: { readonly room: number; readonly layer: number }): { row: number; upended: boolean } {
+    if (fill !== 'mirrored from below' && fill !== 'mirrored from above') return { row: y % rows.layer, upended: false };
+    /* the blank row past the cut is in none of the copies */
+    const kept = rows.layer - 1;
+    const below = fill === 'mirrored from below';
+    const fromEnd = below ? rows.room - 1 - y : y;
+    const upended = Math.floor(fromEnd / kept) % 2 === 1;
+    const along = upended ? kept - 1 - (fromEnd % kept) : fromEnd % kept;
+    return { row: below ? rows.layer - 1 - along : along, upended };
+}
 
 /** The tiles of a layer that lie in `box`, each at its place in the room. */
 function layerTiles(room: SotnParsedRoom, t: LayerTables, fill: LayerFill, box: TileBox): TilePlace[] {
@@ -185,16 +203,17 @@ function layerTiles(room: SotnParsedRoom, t: LayerTables, fill: LayerFill, box: 
     const repeat = fill !== 'once';
     const subX = repeat ? 0 : (room.left - t.ref.left) * CELL_TILES;
     const subY = repeat ? 0 : (room.top - t.ref.top) * CELL_TILES;
+    const rows = { room: (room.bottom - room.top + 1) * CELL_TILES, layer: t.tilesH };
     const out: TilePlace[] = [];
     for (let y = box.top; y < box.bottom; y++) {
+        const { row: ly, upended } = repeat ? foldedRow(fill, y, rows) : { row: subY + y, upended: false };
         for (let x = box.left; x < box.right; x++) {
-            const flipped = fill === 'mirrored' && Math.floor(x / t.tilesW) % 2 === 1;
+            const flipped = repeat && fill !== 'repeated' && Math.floor(x / t.tilesW) % 2 === 1;
             const across = repeat ? x % t.tilesW : subX + x;
             const lx = flipped ? t.tilesW - 1 - across : across;
-            const ly = repeat ? y % t.tilesH : subY + y;
             if (lx < 0 || ly < 0 || lx >= t.tilesW || ly >= t.tilesH) continue;
             const tile = t.view.getUint16(t.ref.layoutOff + (ly * t.tilesW + lx) * 2, true);
-            if (tile !== 0) out.push({ tile, x, y, flipped });
+            if (tile !== 0) out.push({ tile, x, y, flipped, upended });
         }
     }
     return out;
@@ -208,7 +227,7 @@ function clutPlace(clut: number, moved: Uint16Array | null): number {
 }
 
 /** Draws one tile of a layer on a room's picture. */
-function drawTile(out: SotnImage, t: LayerTables, vram: SotnVram, { tile, x, y, flipped }: TilePlace, cluts: Uint16Array | null = null): void {
+function drawTile(out: SotnImage, t: LayerTables, vram: SotnVram, { tile, x, y, flipped, upended }: TilePlace, cluts: Uint16Array | null = null): void {
     const { flags } = t.ref;
     const { pixels } = out;
     const semi = (flags & LAYER_SEMI_TRANS) !== 0;
@@ -221,7 +240,7 @@ function drawTile(out: SotnImage, t: LayerTables, vram: SotnVram, { tile, x, y, 
     const pageX = (tpage & 15) * 64;
     const clutAt = clutPlace(clut, cluts);
     for (let py = 0; py < SOTN_TILE_PX; py++) {
-        const rowAt = (texelRow + py) * VRAM_W + pageX;
+        const rowAt = (texelRow + (upended ? SOTN_TILE_PX - 1 - py : py)) * VRAM_W + pageX;
         let o = ((y * SOTN_TILE_PX + py) * out.width + x * SOTN_TILE_PX) * 4;
         for (let px = 0; px < SOTN_TILE_PX; px++, o += 4) {
             const u = u0 + (flipped ? SOTN_TILE_PX - 1 - px : px);
@@ -261,17 +280,25 @@ function columnsApart({ width, height, pixels }: SotnImage, a: number, b: number
 }
 
 /*
+ * The Castle Entrance's clouds, cut off flat behind one edge of the game's screen: the end of its tall
+ * rooms, where the ground is, that the first copy lies at, the cut away from it. Olrox's Quarters' sky is
+ * cut too, but its clouds make a pattern turned upside down, so it's named here for neither castle.
+ */
+const SKY_WHOLE_AT: Readonly<Record<string, 'below' | 'above'>> = { NP3: 'below', RNO3: 'above' };
+
+/*
  * A background is turned every other copy when the game never shows two side by side (one screen wide,
  * and still) and its own edges are further apart than any two columns within it.
  */
 function backgroundFill(room: SotnParsedRoom, ref: SotnLayerRef, bin: Uint8Array, vram: SotnVram): LayerFill {
     const t = layerTables(bin, ref);
-    if (ref.params !== SCROLL_NONE || t.tilesW !== CELL_TILES || room.right === room.left) return 'repeated';
+    const whole = room.bottom > room.top ? SKY_WHOLE_AT[room.stageDir] : undefined;
+    if (ref.params !== SCROLL_NONE || t.tilesW !== CELL_TILES || (room.right === room.left && !whole)) return 'repeated';
     const one = blackRoom({ left: 0, right: 0, top: 0, bottom: ref.bottom - ref.top });
     for (const place of layerTiles(room, t, 'repeated', { left: 0, top: 0, right: t.tilesW, bottom: t.tilesH })) drawTile(one, t, vram, place);
     const seam = columnsApart(one, one.width - 1, 0);
     for (let x = 1; x < one.width; x++) if (columnsApart(one, x - 1, x) >= seam) return 'repeated';
-    return 'mirrored';
+    return whole ? `mirrored from ${whole}` : 'mirrored';
 }
 
 /* a room's picture before anything is drawn: black, as the game's screen is */
