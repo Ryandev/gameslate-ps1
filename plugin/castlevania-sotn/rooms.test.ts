@@ -7,7 +7,8 @@ import { SOTN_ZONES } from './places.js';
 import { sotnRoomName, sotnRoomsFile } from './rooms.js';
 import { markSealedRooms } from './sealed-rooms.js';
 import { parseAllSotnZones, parseSotnCastleBlueprint, type SotnParsedRoom, type SotnParsedZone } from './stage.js';
-import { SOTN_FIRST_CASTLE_ROOMS } from './story.js';
+import { secondCastleBlueprint } from './second-castle-map.js';
+import { SOTN_BOTH_CASTLES_ROOMS, SOTN_FIRST_CASTLE_ROOMS } from './story.js';
 
 const spec = (id: string, inverted = false) => {
     const s = SOTN_ZONES.find(z => z.id === id);
@@ -144,9 +145,11 @@ describe('the rooms list (SOTN-22)', () => {
                 const rooms = sotnRoomsFile(
                     [...markSealedRooms(parseAllSotnZones(disc, read('DRA.BIN'))).values()],
                     parseSotnCastleBlueprint(fmap, false),
-                    parseSotnCastleBlueprint(fmap, true),
+                    parseSotnCastleBlueprint(secondCastleBlueprint(fmap, read('DRA.BIN')), true),
                 ).rooms;
-                for (const castle of ['n', 'i']) expect(rooms.filter(r => r.id.startsWith(castle)), castle).toHaveLength(SOTN_FIRST_CASTLE_ROOMS);
+                expect(rooms.filter(r => r.id.startsWith('n'))).toHaveLength(SOTN_FIRST_CASTLE_ROOMS);
+                /* SOTN-97: both castles' rows are the game's own highest count */
+                expect(rooms).toHaveLength(SOTN_BOTH_CASTLES_ROOMS);
                 expect(new Set(rooms.map(r => r.id)).size).toBe(rooms.length);
                 const mapped = new Set(
                     SOTN_ZONES.filter(z => z.id !== 'prologue-bloodlines' && z.id !== 'nightmare').map(z => z.id),

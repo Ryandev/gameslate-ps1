@@ -34,6 +34,7 @@ import { discFileReader, findSotnNpcs, type SotnNpcPlacement } from './npcs.js';
 import { findSotnPickups, PICKUPS_ASSET_ID, sotnPickupsFile, type SotnPickup } from './pickups.js';
 import { SHOP_ASSET_ID, sotnShopFile } from './shop.js';
 import { SOTN_ZONES } from './places.js';
+import { secondCastleBlueprint } from './second-castle-map.js';
 import { createSotnStageObjects, type SotnProgram, type SotnStageObjects, type SotnUnpacked } from './objects.js';
 import { renderSotnCastle, renderSotnRoom, renderSotnZone, sotnStageVram, type SotnDrawnFrom, type SotnVram } from './render.js';
 import { sotnEnemyAssetOutputs } from './pictures.js';
@@ -85,7 +86,8 @@ function openCachedSotn(file: InputFile, disc: PsxDisc): CachedSotnDisc {
     const vramFor = (dir: string): SotnVram =>
         sotnStageVram(readRequiredFile(`ST/${dir}/F_${dir}.BIN`), gameChr);
     const normalBlueprint = parseSotnCastleBlueprint(fmapBytes, false);
-    const invertedMapCells = parseSotnCastleBlueprint(fmapBytes, true);
+    const secondCastleMap = secondCastleBlueprint(fmapBytes, draBytes);
+    const invertedMapCells = parseSotnCastleBlueprint(secondCastleMap, true);
     const zones = markOffMapRooms(markSealedRooms(parseAllSotnZones(disc, draBytes)), {
         normal: normalBlueprint,
         inverted: invertedMapCells,
@@ -124,7 +126,7 @@ function openCachedSotn(file: InputFile, disc: PsxDisc): CachedSotnDisc {
         }
     }
 
-    const invertedBlueprint = parseSotnCastleBlueprint(fmapBytes, true, invertedRoomCells);
+    const invertedBlueprint = parseSotnCastleBlueprint(secondCastleMap, true, invertedRoomCells);
     const npcs = findSotnNpcs(readRequiredFile, zones);
     const allZones = [...zones.values()];
     return {

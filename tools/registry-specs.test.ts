@@ -238,6 +238,7 @@ const BASE_SOTN_RAW: SotnRaw = {
     timeAttack: Array.from({ length: 32 }, () => 0),
     castleFlags: new Uint8Array(0x300),
     castleMap: Array.from({ length: 0x800 }, () => 0),
+    blueprint: new Uint8Array(0x8000),
     roomHeaders: null,
     actors: [],
 };

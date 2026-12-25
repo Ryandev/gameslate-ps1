@@ -123,7 +123,9 @@ describe('SOTN-94: a boss is pinned where the disc has its fight', () => {
             const steps = guideSteps.filter(s => s.pinId === pinId);
             expect(steps.map(s => s.locationId), boss.label).toEqual([boss.zoneId]);
             expect(pin(boss.label)).toMatchObject({ id: pinId, area: boss.zoneId });
-            if (boss.label !== 'Succubus') expect(pin(boss.label).revealWhen, boss.label).toEqual(steps[0]?.revealWhen);
+            expect(pin(boss.label).revealWhen, boss.label).toEqual(steps[0]?.revealWhen);
+            const quest = sotnPack.catalogue.missions?.find(m => `pin_${m.id}` === pinId);
+            expect(quest?.revealWhen, `${boss.label}'s quest`).toEqual(steps[0]?.revealWhen);
         }
         expect(findBossPinId(23)).toBeUndefined();
     });

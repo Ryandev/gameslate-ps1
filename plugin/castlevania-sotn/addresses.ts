@@ -45,6 +45,9 @@ export const SOTN_RICHTER_ELIMINATED_EVENTS: readonly number[] = [4, 9, 12, 14, 
 export const SOTN_ADDR_BOSSES_MET = 0x8003cb00;
 export const SOTN_ADDR_CASTLE_MAP = 0x8006bb74; // u8[0x800] (64x64 Normal + 64x64 Inverted, 2b/cell)
 export const SOTN_CASTLE_MAP_BYTES = 0x800;
+/** `CASTLE_MAP_PTR` (sotn-decomp `game.h`): `F_MAP.BIN` as loaded, with the second castle's squares painted on while there */
+export const SOTN_ADDR_CASTLE_BLUEPRINT = 0x801e0000;
+export const SOTN_CASTLE_BLUEPRINT_BYTES = 0x8000;
 export const SOTN_ADDR_IS_USING_CD = 0x8006c3b0;
 export const SOTN_ADDR_SERVANT = 0x8006cbc4; // active Familiar 0..7
 export const SOTN_ADDR_PLAYER_STATE = 0x80072bd0; // g_Player (sizeof 0x3d0)
@@ -385,6 +388,11 @@ export const SOTN_LAST_ARENA = { zoneId: 'reverse-center', begunFlag: 'ta_28_met
 export const SOTN_DRA_ROOM_TELEPORTS_OFF = 0x0245c; // 131 * 10 B
 export const SOTN_DRA_BOSS_TELEPORTS_OFF = 0x0297c; // 28 * 20 B
 export const SOTN_DRA_SECRET_WALLS_OFF = 0x02bc0; // 15 * 5 B
+/**
+ * `repaintMapTilesOnCastleBlueprint`'s second-castle half and the `paintMapTileOnCastleBlueprint` it
+ * calls (sotn-decomp `dra/5087C.c`), as offsets into the US `DRA.BIN`
+ */
+export const SOTN_DRA_SECOND_CASTLE_PAINT = { codeOff: 0x51a98, paintOff: 0x51954 } as const;
 export const SOTN_DRA_EQUIP_DEFS_OFF = 0x04b04; // 217 * 0x34 B
 export const SOTN_DRA_EQUIP_STRIDE = 0x34;
 export const SOTN_DRA_ACCESSORY_DEFS_OFF = 0x07718; // 90 * 0x20 B

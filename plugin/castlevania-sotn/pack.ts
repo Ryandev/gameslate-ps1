@@ -30,6 +30,7 @@ import { SOTN_NPCS } from './npcs.js';
 import { PIN_CATEGORIES } from './pin-categories.js';
 import { SOTN_SWITCH_SET } from './switches.js';
 import { sotnFaceIconId } from './portraits.js';
+import { fightNamedWhen, findBossPinId, SOTN_BOSSES } from './bosses.js';
 import { sotnLocationName } from './places.js';
 import { SOTN_CASTLE_MAP_SET } from './castle-map.js';
 import { SOTN_ENEMY_FILTERS } from './enemy-areas.js';
@@ -220,14 +221,16 @@ export const BAD_ENDING_RISK: Condition = {
 
 
 
-/* a step names the boss or the find of its place, so it waits for the place as its quest does */
+/* a step names the boss or the find of its place, so it waits for the place, or the fight's name, as its quest does */
 function withStepReveals(w: Walkthrough): Walkthrough {
     return {
         ...w,
         chapters: w.chapters.map(c => ({
             ...c,
             steps: c.steps.map(st => {
-                const reveal = st.locationId ? placeReachedWhen(st.locationId) : undefined;
+                const fight = SOTN_BOSSES.find(b => findBossPinId(b.eventIndex) === st.pinId);
+                const place = st.locationId ? placeReachedWhen(st.locationId) : undefined;
+                const reveal = fight ? fightNamedWhen(fight.eventIndex) : place;
                 return reveal ? { ...st, revealWhen: reveal } : st;
             }),
         })),
@@ -238,7 +241,7 @@ function withStepReveals(w: Walkthrough): Walkthrough {
 const NOT_RICHTER: Condition = { not: { flag: 'richterGame' } };
 
 function milestoneToMission(ms: SotnMilestoneSpec): CatalogueMission {
-    const reachedWhen = placeReachedWhen(ms.locationId);
+    const namedWhen = fightNamedWhen(ms.eventIndex);
     return {
         id: ms.id,
         title: ms.title,
@@ -246,7 +249,7 @@ function milestoneToMission(ms: SotnMilestoneSpec): CatalogueMission {
         group: ms.group,
         section: ms.group === 'main' ? 'Castle Progression & Guardians' : 'Optional Castle Bosses',
         done: { flag: ms.flagId },
-        ...(reachedWhen ? { revealWhen: reachedWhen } : {}),
+        ...(namedWhen ? { revealWhen: namedWhen } : {}),
         /* SOTN-41: an event Richter's game can't play isn't one of his missions */
         ...(SOTN_RICHTER_ELIMINATED_EVENTS.includes(ms.eventIndex) ? { availableWhen: NOT_RICHTER } : {}),
         /* SOTN-27: met but not beaten reads as this step struck through */

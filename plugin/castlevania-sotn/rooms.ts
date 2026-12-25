@@ -1,11 +1,12 @@
 import type { CollectibleEntry, Condition } from '@gameslate/sdk';
 import { castleCellId, cellEntered, roomCells } from './castle-map.js';
+import { isZoneOnCastleMap } from './places.js';
 import { roomTag, type SotnCastleBlueprintCell, type SotnParsedZone } from './stage.js';
 import { placeReachedWhen, SECOND_CASTLE_OPEN } from './story.js';
 
 /*
  * The rooms list a tap on Rooms Explored opens (design rule 12, SOTN-22): every cell of each
- * castle's own map (`F_MAP.BIN`, the game's blueprint), grouped by the zone whose stage rooms
+ * castle's own map (`F_MAP.BIN`, the game's blueprint, `second-castle-map.ts`), grouped by the zone whose stage rooms
  * cover it, ticked off by the cell's entered bit in `g_CastleMap`, the bit `g_RoomCount` counts.
  * Built from the player's disc at asset time and never committed (data-licensing.md).
  */
@@ -16,8 +17,7 @@ export const SOTN_ROOMS_FILE = `notes/${ROOMS_ASSET_ID}.json`;
 export const SOTN_ROOMS_KEY = 'rooms';
 
 /** The zones whose cells are on the game's castle maps: the prologue and the nightmare aren't. */
-const onCastleMap = (zone: SotnParsedZone): boolean =>
-    zone.spec.id !== 'prologue-bloodlines' && zone.spec.id !== 'nightmare';
+const onCastleMap = (zone: SotnParsedZone): boolean => isZoneOnCastleMap(zone.spec.id);
 
 const cellKey = (x: number, y: number): number => y * 64 + x;
 

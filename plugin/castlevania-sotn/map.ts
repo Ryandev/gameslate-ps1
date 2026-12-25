@@ -34,6 +34,7 @@ import {
     type SotnParsedZone,
     type SotnRelicPlacement,
 } from './stage.js';
+import { isZoneOnCastleMap } from './places.js';
 
 /*
  * 2D side-view Metroidvania floorplans for Castlevania: Symphony of the Night (`SLUS-00067`):
@@ -363,7 +364,7 @@ function zoneNames(zones: readonly SotnParsedZone[], inverted: boolean): PlaceNa
 
 /** Whether the zone is drawn on the game's castle map: the prologue and the nightmare aren't. */
 export const onCastleMap = (zone: Pick<SotnParsedZone, 'spec'>): boolean =>
-    zone.spec.id !== 'prologue-bloodlines' && zone.spec.id !== 'nightmare';
+    isZoneOnCastleMap(zone.spec.id);
 
 /** A zone room's id in its drawing: the room is drawn once the player has entered any of its cells. */
 const roomCellId = (zone: SotnParsedZone, room: SotnParsedRoom): string =>

@@ -11,10 +11,20 @@ import { inSecondCastle } from './items.js';
 /** Cells the first castle's map counts (the game's own divisor: sotn-decomp `save_mgr.h`, `select.c`). */
 export const SOTN_FIRST_CASTLE_ROOMS = 942;
 /**
- * Both castles' cells as the game's highest figure, 200.6% of the first's, has them. The second castle's
- * share is six more than its map has rooms to enter (the README's Limitations).
+ * Both castles' cells, the game's highest figure (200.6% of the first's). The second castle has six
+ * more than the first: the squares the game paints onto its map (`second-castle-map.ts`).
  */
 export const SOTN_BOTH_CASTLES_ROOMS = 1890;
+
+/**
+ * The cells the first castle's map draws past the 942 its game counts, and the second's past its own:
+ * the rooms under the entrance's trap door, which nobody can enter (`sealed-rooms.ts`, SOTN-77).
+ */
+const SOTN_TRAP_DOOR_CELLS = 3;
+
+/** How many cells of a zone its castle's map draws and nobody can enter. */
+export const sealedCellsOf = (zoneId: string): number =>
+    zoneId === 'castle-entrance' || zoneId === 'reverse-entrance' ? SOTN_TRAP_DOOR_CELLS : 0;
 
 /** The state flag a zone's name card sets, shown the first time the player walks in. */
 export const zoneSeenFlag = (zoneId: string): string => `seen_${zoneId}`;

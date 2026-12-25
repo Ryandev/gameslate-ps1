@@ -1,5 +1,5 @@
 import type { Condition } from '@gameslate/sdk';
-import { SOTN_CASTLE_MAP_BYTES } from './addresses.js';
+import { SOTN_CASTLE_BLUEPRINT_BYTES, SOTN_CASTLE_MAP_BYTES } from './addresses.js';
 
 /*
  * The game's own map memory, `g_CastleMap[0x800]` (sotn-decomp `dra/all_map_check`,
@@ -79,16 +79,34 @@ export function roomCells(rooms: readonly SotnRoomRect[], inverted: boolean): So
     return cells;
 }
 
-/** Cells of this stage the player has entered, and how many it has (SOTN-12). */
+/** The blueprint's rows of 256 4-bit pixels, four by four to a cell. */
+export const SOTN_BLUEPRINT_ROW_BYTES = 128;
+
+/** Whether the castle's own map draws the cell: its middle pixel is lit, the second castle's turned half round. */
+function isOnBlueprint(blueprint: Uint8Array, { tileX, tileY, inverted }: SotnCell): boolean {
+    const [x, y] = inverted ? [63 - tileX, 63 - tileY] : [tileX, tileY];
+    const byte = blueprint[(y * 4 + 2) * SOTN_BLUEPRINT_ROW_BYTES + ((x * 4 + 2) >>> 1)];
+    if (byte === undefined) throw new RangeError(`castle map cell ${tileX},${tileY} outside the blueprint`);
+    return (byte & 0x0f) !== 0;
+}
+
+/**
+ * Cells of this stage the player has entered, and how many can be (SOTN-12, SOTN-97): those the castle's
+ * own map draws, less any behind a door that never opens. A stage lists more: the overlaps of its
+ * rooms with rock, which the game records nobody entering.
+ */
 export function roomsExploredHere(
-    map: readonly number[],
+    game: { readonly castleMap: readonly number[]; readonly blueprint: Uint8Array },
     rooms: readonly SotnRoomRect[],
-    inverted: boolean,
+    { inverted, sealedCells }: { readonly inverted: boolean; readonly sealedCells: number },
 ): { explored: number; total: number } {
-    if (map.length !== SOTN_CASTLE_MAP_BYTES)
-        throw new RangeError(`g_CastleMap read ${map.length} bytes, not ${SOTN_CASTLE_MAP_BYTES}`);
-    const cells = roomCells(rooms, inverted);
-    return { explored: cells.filter(c => cellEnteredIn(map, c)).length, total: cells.length };
+    const { castleMap, blueprint } = game;
+    if (castleMap.length !== SOTN_CASTLE_MAP_BYTES)
+        throw new RangeError(`g_CastleMap read ${castleMap.length} bytes, not ${SOTN_CASTLE_MAP_BYTES}`);
+    if (blueprint.length !== SOTN_CASTLE_BLUEPRINT_BYTES)
+        throw new RangeError(`the castle blueprint read ${blueprint.length} bytes, not ${SOTN_CASTLE_BLUEPRINT_BYTES}`);
+    const cells = roomCells(rooms, inverted).filter(c => isOnBlueprint(blueprint, c));
+    return { explored: cells.filter(c => cellEnteredIn(castleMap, c)).length, total: cells.length - sealedCells };
 }
 
 const ROOM_HEADER_BYTES = 8;

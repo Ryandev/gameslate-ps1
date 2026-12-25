@@ -115,7 +115,8 @@ game's own screens ([Feature checks](#feature-checks)); these are what they coul
   and each fits its screens (the Holy Glasses save has met Maria and not opened the second castle;
   the second-castle saves stand in it), but no run has seen one change while playing.
 - **Map memory against the game's map (untested):** `g_CastleMap` read as each card holds it, and
-  its entered cells count exactly the rooms explored, but Rooms Explored Here, the relic pins'
+  its entered cells count exactly the rooms explored. Rooms Explored Here counts only cells the castle's map
+  in the game's memory draws, less the three no one can enter (SOTN-97), which matches the disc for every area; but it, the relic pins'
   names and the Rooms Not Explored pins haven't been held up against the game's map screen cell by
   cell, and no run has seen a cell change. The map's explored cells (SOTN-15) read the same bits.
 - **The Enemy List's bits (untested):** not yet checked on screen: the decomp sets an entry's bit when the
@@ -127,17 +128,14 @@ game's own screens ([Feature checks](#feature-checks)); these are what they coul
   pickup records nothing, so a rare drop left on the floor or blinked out still ticks, as the
   Librarian then names it. No run has opened his list beside the app's ticks.
 - **The rooms list against the game's map (untested):** no run has held a zone's rows up against
-  the map screen. Each castle's map draws 945 cells, and the list leaves out the three no player
+  the map screen. The list leaves out three cells each castle's map draws and no player
   can enter: a shaft and a save room under a trap door in the Castle Entrance's floor, which opens
   only from below (`EntityTrapDoor`, `src/st/e_trapdoor.h`), and which no other way leads to
   (`sealed-rooms.ts`). That leaves the first castle the 942 the game counts it out of
-  (`src/save_mgr.h`). No shared save has entered the three, the 208% glitched one too; none has
-  every other room of the first castle either (927 at most), so no save shows an empty list.
-  The second castle's list has 942 too, but the game's highest count, 1,890, gives it six more:
-  cells its map doesn't draw, most likely the tops of two caves of the Reverse Caverns, whose ceilings
-  reach up into exactly six. Only the glitched 208% save has them entered, so it's worked out from the disc,
-  not seen in ordinary play. A player with nothing left in the
-  list may so read fewer than 1,890 rooms.
+  (`src/save_mgr.h`), and the second castle six more, 1,890 in all, the game's highest count: the
+  squares of the Reverse Caverns the game paints onto its map there (`second-castle-map.ts`). No
+  shared save has entered the three, the 208% glitched one too, and only that one has entered the
+  six; none has every other room of the first castle (927 at most), so no save shows an empty list.
 - **Characters' portraits (untested):** each was built from the US disc and looked at
   (2026-12-22): every face reads as its person. The decomp names the colour tables of Alucard,
   the Librarian, Maria, Lisa and Shaft; for Richter, Dracula and Death, which share their stage

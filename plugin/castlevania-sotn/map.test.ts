@@ -37,7 +37,7 @@ import { maxUpsIn, PICKUPS_ASSET_ID, SOTN_PICKUP_ITEMS_KEY, sotnMaxUpEntries } f
 import { ROOMS_ASSET_ID, SOTN_ROOMS_KEY } from './rooms.js';
 import { sotnPack } from './pack.js';
 import { SHOP_ASSET_ID, SOTN_SHOP_KEY } from './shop.js';
-import { SOTN_FIRST_CASTLE_ROOMS } from './story.js';
+import { SOTN_BOTH_CASTLES_ROOMS } from './story.js';
 import {
     classifyCollisionByte,
     parseSotnCastleBlueprint,
@@ -690,7 +690,7 @@ describe('Castlevania: Symphony of the Night map & icon extraction', () => {
                         if (out.id === ROOMS_ASSET_ID) {
                             /* as the web app reads a set's localSource: entries at its key */
                             const file = z.record(z.string(), z.array(CollectibleEntrySchema)).parse(JSON.parse(out.json));
-                            expect(file[SOTN_ROOMS_KEY]).toHaveLength(2 * SOTN_FIRST_CASTLE_ROOMS);
+                            expect(file[SOTN_ROOMS_KEY]).toHaveLength(SOTN_BOTH_CASTLES_ROOMS);
                             continue;
                         }
                         if (out.id === SHOP_ASSET_ID) {

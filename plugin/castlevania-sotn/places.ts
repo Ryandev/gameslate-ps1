@@ -274,6 +274,9 @@ export function sotnLocationName(locationId: string): string {
     return ID_TO_ZONE.get(locationId)?.name ?? locationId;
 }
 
+/** Whether the game's castle map draws the zone: the prologue and the nightmare it doesn't, nor counts their rooms. */
+export const isZoneOnCastleMap = (id: string): boolean => id !== 'prologue-bloodlines' && id !== 'nightmare';
+
 export function sotnIsInvertedStage(stageId: number): boolean {
     return stageId >= 0x20 && stageId < 0x40;
 }

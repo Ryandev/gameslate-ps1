@@ -183,6 +183,17 @@ export function findSotnBosses(read: SotnDiscFile, zones: ReadonlyMap<string, So
     });
 }
 
+/**
+ * When a fight's pin, guide step and quest may name it (SOTN-94): its place reached, or, for one whose
+ * scene hides who it is, that shown. The win counts too: the mark of a fight begun is the session's,
+ * not the save's (README).
+ */
+export function fightNamedWhen(eventIndex: number): Condition | undefined {
+    const { flagId, locationId } = getMilestone(eventIndex);
+    const unmaskedBy = SOTN_BOSSES.find(b => b.eventIndex === eventIndex)?.unmaskedBy;
+    return unmaskedBy ? { any: [{ flag: unmaskedBy }, { flag: flagId }] } : placeReachedWhen(locationId);
+}
+
 /** The pin of the fight a time-attack event records, or `undefined` for an event that's no boss's. */
 export const findBossPinId = (eventIndex: number): string | undefined =>
     SOTN_BOSSES.some(b => b.eventIndex === eventIndex) ? `pin_${getMilestone(eventIndex).id}` : undefined;
@@ -219,10 +230,7 @@ export function sotnBossPins(
         if (spec.zoneId !== zoneId) return [];
         const milestone = getMilestone(spec.eventIndex);
         const cell = cellAt(at.castleX, at.castleY);
-        /* the win counts too: the mark of a fight begun is the session's, not the save's (README) */
-        const revealWhen: Condition | undefined = spec.unmaskedBy
-            ? { any: [{ flag: spec.unmaskedBy }, { flag: milestone.flagId }] }
-            : placeReachedWhen(zoneId);
+        const revealWhen = fightNamedWhen(spec.eventIndex);
         const context = tipsOf(spec);
         return [
             {

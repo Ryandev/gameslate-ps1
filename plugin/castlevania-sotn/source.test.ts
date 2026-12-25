@@ -10,6 +10,7 @@ import {
     SOTN_ADDR_API_OVERLAY,
     SOTN_ADDR_API_ROOMS_PTR,
     SOTN_ADDR_CASTLE_FLAGS,
+    SOTN_ADDR_CASTLE_BLUEPRINT,
     SOTN_ADDR_CASTLE_MAP,
     SOTN_ADDR_CURRENT_ROOM_LOAD_PTR,
     SOTN_ADDR_DEMO_MODE,
@@ -114,11 +115,16 @@ function seedAlucardConsole() {
             6, 38, 6, 38, 0, 0, 0, 0,
             7, 38, 7, 38, 0, 0xff, 0, 0,
             2, 38, 5, 38, 0, 0, 0, 0,
+            2, 39, 4, 39, 0, 0, 0, 0,
             0x40,
         ]),
     );
     /* g_CastleMap: (2, 38) and (3, 38) entered; (1, 38) only shown by the bought map */
     psx.write(SOTN_ADDR_CASTLE_MAP + (2 >> 2) + 38 * 16, 1, (1 << 2) | 1 | (2 << 4));
+
+    /* the castle's own map: every room but the one-cell (1, 38), and the entrance's three sealed cells below */
+    for (const [x, y] of [[2, 38], [3, 38], [4, 38], [5, 38], [6, 38], [2, 39], [3, 39], [4, 39]] as const)
+        psx.write(SOTN_ADDR_CASTLE_BLUEPRINT + (y * 4 + 2) * 128 + x * 2 + 1, 1, 0x01);
 
     /* Tilemap: 4x1 room at (2, 38)..(5, 38) */
     psx.write(SOTN_ADDR_TILEMAP + SOTN_TILEMAP.scrollXHi, 2, 256);
@@ -942,11 +948,11 @@ describe('Castlevania: Symphony of the Night live PS1 RAM decoder', () => {
         ]);
     });
 
-    it('SOTN-12: rooms explored here count the stage’s cells the game marks entered', () => {
+    it('SOTN-12, SOTN-97: rooms explored here count the stage’s cells the game marks entered, of those a player can enter', () => {
         const psx = seedAlucardConsole();
         const state = sotnSource.createSession(psx.memory)?.poll();
         expect(state).not.toBeNull();
-        expect(state?.counters).toMatchObject({ roomsHere: 2, roomsHereTotal: 6 });
+        expect(state?.counters).toMatchObject({ roomsHere: 2, roomsHereTotal: 5 });
         expect(state?.flagSets?.castleMap).toHaveLength(0x800);
         expect(state?.flagSets?.castleMap?.[608]).toBe(0x25);
     });

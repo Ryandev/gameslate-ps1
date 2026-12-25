@@ -4,7 +4,9 @@ import {
     SOTN_ADDR_API_EQUIP_DEFS,
     SOTN_ADDR_API_ROOMS_PTR,
     SOTN_ADDR_CASTLE_FLAGS,
+    SOTN_ADDR_CASTLE_BLUEPRINT,
     SOTN_ADDR_CASTLE_MAP,
+    SOTN_CASTLE_BLUEPRINT_BYTES,
     SOTN_ADDR_CURRENT_ROOM_LOAD_PTR,
     SOTN_ADDR_CUTSCENE_CONTROL,
     SOTN_ADDR_DEMO_MODE,
@@ -119,13 +121,14 @@ import { sotnCastlePxToWorld } from './map.js';
 import { countPickupsTaken, maxUpsIn, SOTN_PICKUP_SET } from './pickups.js';
 import { shopLevel, SOTN_EQUIP_OWNED_SET, SOTN_SHOP_LEVEL_COUNTER } from './shop.js';
 import { SOTN_SWITCH_SET } from './switches.js';
-import { sotnIsInvertedStage, sotnZoneForStageId } from './places.js';
+import { isZoneOnCastleMap, sotnIsInvertedStage, sotnZoneForStageId } from './places.js';
 import { SOTN_CELL_PX } from './stage.js';
 import { parseRoomHeaders, roomsExploredHere, SOTN_CASTLE_MAP_SET } from './castle-map.js';
 import {
     castleFlagsToState,
     roomsToTenthsOfPercent,
     SOTN_MAP_COVERAGE_COUNTER,
+    sealedCellsOf,
     SOTN_BOTH_CASTLES_ROOMS,
     SOTN_FIRST_CASTLE_ROOMS,
     SOTN_ENEMY_LIST_SET,
@@ -227,6 +230,8 @@ export interface SotnRaw {
     readonly castleFlags: Uint8Array;
     /** `g_CastleMap[0x800]`: two bits a cell, entered and shown by the bought map */
     readonly castleMap: readonly number[];
+    /** the castle's own map as the game draws it from, `F_MAP.BIN` as it stands in this castle */
+    readonly blueprint: Uint8Array;
     /** `g_api.o.rooms`, read while a stage is loaded; null before one is */
     readonly roomHeaders: Uint8Array | null;
     readonly actors: readonly SotnRawActor[];
@@ -595,12 +600,13 @@ export function sotnState(raw: SotnRaw, asOf: number): GameState | null {
         ...clearTimes,
         ...ownedCounters,
     };
-    if (hasValidTilemap && !isStageLoading && raw.roomHeaders) {
-        const here = roomsExploredHere(
-            raw.castleMap,
-            parseRoomHeaders(raw.roomHeaders),
-            sotnIsInvertedStage(raw.stageId),
-        );
+    /* the prologue and the nightmare are off the castle's map: the game counts none of their rooms */
+    const zoneHere = sotnZoneForStageId(raw.stageId);
+    if (hasValidTilemap && !isStageLoading && raw.roomHeaders && zoneHere && isZoneOnCastleMap(zoneHere.id)) {
+        const here = roomsExploredHere(raw, parseRoomHeaders(raw.roomHeaders), {
+            inverted: sotnIsInvertedStage(raw.stageId),
+            sealedCells: sealedCellsOf(zoneHere.id),
+        });
         counters.roomsHere = here.explored;
         counters.roomsHereTotal = here.total;
     }
@@ -765,6 +771,7 @@ export function readSotnRaw(memory: GameMemory): SotnRaw | null {
         const statusBuf = memory.read(addr(SOTN_ADDR_STATUS), SOTN_STATUS_SIZE);
         const castleFlagsBuf = memory.read(addr(SOTN_ADDR_CASTLE_FLAGS), SOTN_CASTLE_FLAGS_BYTES);
         const castleMapBuf = memory.read(addr(SOTN_ADDR_CASTLE_MAP), SOTN_CASTLE_MAP_BYTES);
+        const blueprintBuf = memory.read(addr(SOTN_ADDR_CASTLE_BLUEPRINT), SOTN_CASTLE_BLUEPRINT_BYTES);
 
         if (
             !timerBuf ||
@@ -785,7 +792,8 @@ export function readSotnRaw(memory: GameMemory): SotnRaw | null {
             !demoBuf ||
             !statusBuf ||
             !castleFlagsBuf ||
-            !castleMapBuf
+            !castleMapBuf ||
+            !blueprintBuf
         ) {
             return null;
         }
@@ -1074,6 +1082,7 @@ export function readSotnRaw(memory: GameMemory): SotnRaw | null {
             equipOwned,
             castleFlags: castleFlagsBuf.data.slice(),
             castleMap: [...castleMapBuf.data],
+            blueprint: blueprintBuf.data.slice(),
             roomHeaders,
             actors,
         };
