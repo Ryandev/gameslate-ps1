@@ -33,7 +33,9 @@ the mask of the rooms the game counts, in:
 - `plugin/vagrant-story/source.ts`
 were derived from https://github.com/ser-pounce/rood-reverse (CC0-1.0). The layout of the people's
 models and of the zones' units, in `plugin/vagrant-story/models.ts` and `portraits.test.ts`, is a
-fact both it and https://github.com/morris/vstools (MIT) document; no code of either is used there.
+fact both it and https://github.com/morris/vstools (MIT) document; no code of either is used there. The
+layout of a room's faces and a zone's textures, in `plugin/vagrant-story/mesh.ts` and `mesh.test.ts`, is a
+fact read from the source of morris/vstools; none of its code is used.
 
 Creative Commons Legal Code
 

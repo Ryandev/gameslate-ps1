@@ -62,7 +62,8 @@ export const vsAffineOf = (
     f: VsNorthUpFit,
 ): [number, number, number, number, number, number] => [f.scale, 0, f.dx, 0, -f.scale, f.dz];
 
-function fitNorthUp(room: VsRoomFloorplan): VsNorthUpFit {
+/** Where a room lies in its drawing: its outline's and its picture's alike. */
+export function fitNorthUp(room: VsRoomFloorplan): VsNorthUpFit {
     const pts: Vec3[] = [];
     for (const [tx, tz] of [...room.lowerTiles, ...room.upperTiles]) {
         pts.push([tx * TILE_UNITS, 0, tz * TILE_UNITS]);
@@ -230,20 +231,26 @@ function landmarksForRoom(
     return pins;
 }
 
+export interface VsRoomDrawing {
+    readonly id: string;
+    readonly drawing: FloorplanDrawingOutput;
+}
+
+export const vsDrawingId = (areaId: string, rooms: readonly VsRoomFloorplan[], mpdId: number): string =>
+    rooms.length === 1 ? areaId : `${areaId}-m${mpdId}`;
+
 export function buildVsAreaMap(
     opts: { id: string; name: string },
     rooms: readonly VsRoomFloorplan[],
     sceneByMpd: ReadonlyMap<number, number>,
     roomTitles?: ReadonlyMap<number, string>,
-): { drawings: Array<{ id: string; drawing: FloorplanDrawingOutput }>; location: VsLocationMeta } {
+): { drawings: VsRoomDrawing[]; location: VsLocationMeta } {
     if (rooms.length === 0) {
         throw new Error(`${opts.id}: no rooms found on Vagrant Story disc`);
     }
-    const layerIdOf = (mpdId: number) => (rooms.length === 1 ? opts.id : `${opts.id}-m${mpdId}`);
-
     const built = rooms.map((room, index) => {
         const { fit, drawing, ground } = vsRoomToDrawing(room);
-        const id = layerIdOf(room.mpdId);
+        const id = vsDrawingId(opts.id, rooms, room.mpdId);
         const roomTitle = roomTitles?.get(room.mpdId);
         const suffix = roomTitle
             ? room.isWorkshop

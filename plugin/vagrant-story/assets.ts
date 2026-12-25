@@ -1,16 +1,18 @@
 /*! Derived from ser-pounce/rood-reverse (CC0-1.0) */
 import {
     isCoreInput,
+    type AssetDescriptor,
     type AssetList,
     type AssetOutput,
     type InputFile,
 } from '@gameslate/sdk';
 import type { AssetExtractor } from '@gameslate/sdk/plugin';
 import { openPsxDisc, type PsxDisc } from '../psx-iso.js';
-import { VS_MAINMENU_ITEM_ACTIONS_OFFSET, VS_US_BUILD } from './addresses.js';
+import { VS_EXE_ZONE_MAP_FILE_OFFSET, VS_MAINMENU_ITEM_ACTIONS_OFFSET, VS_US_BUILD } from './addresses.js';
 import { CHECKLISTS_ASSET_ID, vsChecklistsFile } from './checklists.js';
 import { extractVsIcons } from './icons.js';
-import { buildVsAreaMap } from './map.js';
+import { buildVsAreaMap, fitNorthUp, vsDrawingId } from './map.js';
+import { readVsMesh, readVsZoneVram } from './mesh.js';
 import {
     parseVsArmRoomTitles,
     parseVsMenu5DoorTables,
@@ -18,11 +20,41 @@ import {
     readVsZoneMapLookup,
     type VsRoomFloorplan,
 } from './mpd.js';
-import { VS_AREAS } from './places.js';
+import { paintRoom, type PaintedRoom } from './painted.js';
+import { VS_AREAS, type VsAreaSpec } from './places.js';
 import { VS_PORTRAITS_ID, vsPortraitOutputs } from './portraits.js';
 
 const VS_SERIAL_RE = /^S[LC][UP][SM]-(?:01040|02377)\./i;
 const ICONS_ASSET_ID = 'icons';
+const PICTURE_ENCODING = { format: 'webp', quality: 85 } as const;
+
+/*
+ * An area's rooms are painted in a part of their own, after every area's outlines: the Map has a
+ * plan and its pins for everywhere before any picture is waited for.
+ */
+const PICTURE_PREFIX = 'picture-';
+/* a picture is 4 MB until it's packed, and four parts are painted at once: a whole area a part took 1.6 GB at its peak, eight rooms 1.1 */
+const ROOMS_A_PART = 8;
+
+interface PicturePart {
+    readonly area: VsAreaSpec;
+    /** the area's first room in this part, by its place among them */
+    readonly from: number;
+    readonly asset: AssetDescriptor;
+}
+
+const PICTURE_PARTS = VS_AREAS.flatMap((area): PicturePart[] => {
+    const count = Math.ceil(area.rooms / ROOMS_A_PART);
+    return Array.from({ length: count }, (_, i) => ({
+        area,
+        from: i * ROOMS_A_PART,
+        asset: {
+            id: `${PICTURE_PREFIX}${area.id}${i > 0 ? `-${i + 1}` : ''}`,
+            label: `${area.name}: pictures${count > 1 ? ` (${i + 1} of ${count})` : ''}`,
+            locations: [area.id],
+        },
+    }));
+});
 
 interface ParsedVsDisc {
     readonly file: InputFile;
@@ -83,6 +115,42 @@ function readItemActions(disc: PsxDisc): Uint8Array {
     return disc.readRange(entry.lba, end).subarray(VS_MAINMENU_ITEM_ACTIONS_OFFSET, end);
 }
 
+const three = (id: number): string => id.toString().padStart(3, '0');
+
+function readWhole(disc: PsxDisc, name: string): Uint8Array {
+    const entry = disc.findFile(name);
+    if (!entry) throw new Error(`${name} is missing on disc`);
+    return disc.readRange(entry.lba, entry.size);
+}
+
+/** VS-14: the room as the game draws it, from above. */
+function pictureOf({ disc }: ParsedVsDisc, room: VsRoomFloorplan): PaintedRoom {
+    const zone = disc.exe.bytes[VS_EXE_ZONE_MAP_FILE_OFFSET + 2 * room.mpdId];
+    if (zone === undefined) throw new Error(`room ${room.mpdId} is in no zone`);
+    const vram = readVsZoneVram(readWhole(disc, `MAP/ZONE${three(zone)}.ZND`));
+    const faces = readVsMesh(readWhole(disc, `MAP/MAP${three(room.mpdId)}.MPD`));
+    return paintRoom(fitNorthUp(room), faces, vram, room.ground());
+}
+
+const areaMap = (area: VsAreaSpec, parsed: ParsedVsDisc): ReturnType<typeof buildVsAreaMap> =>
+    buildVsAreaMap(area, parsed.roomsByScene.get(area.sceneId) ?? [], parsed.sceneByMpd, parsed.roomTitles);
+
+/** The place comes again, the same as its outlines' part gives it: the core has screens look again only when a part writes a place (MAP-52). */
+function pictureOutputs({ area, from }: PicturePart, parsed: ParsedVsDisc): AssetOutput[] {
+    const rooms = parsed.roomsByScene.get(area.sceneId) ?? [];
+    if (rooms.length !== area.rooms) throw new Error(`${area.name} has ${rooms.length} rooms on this disc, not ${area.rooms}`);
+    return [
+        ...rooms.slice(from, from + ROOMS_A_PART).map((room): AssetOutput => ({
+            kind: 'image',
+            id: vsDrawingId(area.id, rooms, room.mpdId),
+            purpose: 'map',
+            encoding: PICTURE_ENCODING,
+            ...pictureOf(parsed, room),
+        })),
+        { kind: 'location', id: area.id, location: areaMap(area, parsed).location },
+    ];
+}
+
 export function vsExtractor(): AssetExtractor {
     let cached: ParsedVsDisc | null = null;
 
@@ -106,9 +174,10 @@ export function vsExtractor(): AssetExtractor {
             if (matching) {
                 return {
                     /* VS-10: the maps, each naming its area so the core builds the player's own first
-                     * (MAP-51), then the pictures and lists they do without until then */
+                     * (MAP-51), then those rooms painted, then the icons, people and lists they do without until then */
                     assets: [
                         ...VS_AREAS.map(a => ({ id: a.id, label: `${a.name} map`, locations: [a.id] })),
+                        ...PICTURE_PARTS.map(p => p.asset),
                         { id: ICONS_ASSET_ID, label: 'HUD, key, and sigil icons' },
                         { id: VS_PORTRAITS_ID, label: 'Pictures of the characters' },
                         { id: CHECKLISTS_ASSET_ID, label: 'Spells, Break Arts, abilities and rooms still to find' },
@@ -147,15 +216,11 @@ export function vsExtractor(): AssetExtractor {
                 });
                 return [{ kind: 'notes', id: CHECKLISTS_ASSET_ID, json: JSON.stringify(lists) }];
             }
+            const part = PICTURE_PARTS.find(p => p.asset.id === id);
+            if (part) return pictureOutputs(part, parsed);
             const area = VS_AREAS.find(a => a.id === id);
             if (!area) throw new Error(`unknown Vagrant Story area "${id}"`);
-            const rooms = parsed.roomsByScene.get(area.sceneId) ?? [];
-            const { drawings, location } = buildVsAreaMap(
-                { id: area.id, name: area.name },
-                rooms,
-                parsed.sceneByMpd,
-                parsed.roomTitles,
-            );
+            const { drawings, location } = areaMap(area, parsed);
             return [
                 ...drawings.map(
                     ({ id: drawingId, drawing }): AssetOutput => ({

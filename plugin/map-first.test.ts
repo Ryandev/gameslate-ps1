@@ -28,12 +28,19 @@ const mapsBeforeOthers = (parts: ReturnType<typeof listed>) => ({
 });
 
 describe("a build makes the player's own map first (the core's MAP-51)", () => {
-    it('VS-10: Vagrant Story: the area, the other areas, then the rest', () => {
+    it('VS-10: Vagrant Story: the area and its pictures, the other areas, their pictures, then the rest', () => {
         const parts = listed('vagrant-story', VS_US_BUILD);
-        expect(mapsBeforeOthers(parts)).toEqual({ first: VS_AREAS.length, maps: VS_AREAS.length });
-        for (const { id } of VS_AREAS) {
-            expect(parts.filter(p => p.locations?.includes(id)).map(p => p.id)).toEqual([id]);
-            expect(currentLocationFirst(parts, id)[0]?.id).toBe(id);
+        const areas = VS_AREAS.map(a => a.id);
+        const picturesOf = (id: string) => parts.filter(p => p.id.startsWith('picture-') && p.locations?.includes(id)).map(p => p.id);
+        /* every outline before any picture */
+        const maps = [...areas, ...areas.flatMap(picturesOf)];
+        expect(parts.slice(0, maps.length).map(p => p.id)).toEqual(maps);
+        expect(mapsBeforeOthers(parts)).toEqual({ first: maps.length, maps: maps.length });
+        for (const id of areas) {
+            const expected = [id, ...picturesOf(id)];
+            expect(expected.length).toBeGreaterThan(1);
+            expect(parts.filter(p => p.locations?.includes(id)).map(p => p.id)).toEqual(expected);
+            expect(currentLocationFirst(parts, id).slice(0, expected.length).map(p => p.id)).toEqual(expected);
         }
     });
 

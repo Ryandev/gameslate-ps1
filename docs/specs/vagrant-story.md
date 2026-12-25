@@ -36,8 +36,8 @@ Legend of Mana's and the Chronos': Ref read like the manuals that used to come w
 - **VS-09** Rooms Visited counts and opens the rooms the game's own percentage counts (361, not every
   room on the disc), by area, each with the rooms or areas its doors lead from, named once the area
   has been entered. The list shows only what's left.
-- **VS-10** A build of the maps starts with the area Ashley is in. Then come the other areas, and last the
-  pictures and the lists (`map-first.test.ts`). _(the maintainer, 2026-12-24; the core's MAP-51)_
+- **VS-10** A build of the maps starts with the area Ashley is in, its rooms' pictures too. Then come the other areas'
+  outlines, then their pictures, and last the icons, the people and the lists (`map-first.test.ts`). _(the maintainer, 2026-12-24; the core's MAP-51)_
 - **VS-11** Each of Characters' twelve people has a picture, drawn from the player's disc and never committed. The game
   paints no faces, so it's the model the game shows, head to waist, as it stands at rest: Tieger and Neesa side by side
   (so smaller, their legs in the picture), the Duke in his chair, Grissom unhurt (not as he bleeds in his fight). It's the entry's own `icon`, so it waits where the
@@ -50,3 +50,14 @@ Legend of Mana's and the Chronos': Ref read like the manuals that used to come w
   kind the disc places in no more than three of the rooms the game counts, and the Minotaur Lord met again in his room.
   An ordinary foe with a boss's name (the game gives it a kind of its own) isn't one, nor is the wounded Wyvern of the
   opening. (the core's MAP-121)
+- **VS-14** The Map draws a room with the game's own ground, seen from straight above, from the player's own disc:
+  its floor, steps, crates and water in the game's textures and light, the light raised so dark rooms can be read, with
+  a soft shadow under every drop. It is the first look, and the height-shaded outline stays as a choice, as it was. No
+  line is painted into a picture; it lies exactly where the outline does, so the player, the pins and any
+  line drawn over it are on the right spot. (2026-12-25, the maintainer: "go with 2, just keep outline as an option",
+  then lines over the imagery are for a view of their own, and "fine go lighter")
+- **VS-15** A picture gives away nothing the outline doesn't: what lies more than two cells (half a tile) past the
+  outline's ground isn't in it, nor are the marks the game puts on its doors, nor the runes a script brings in later. The little that is past the ground
+  is dark, so a room's edge is plain without a line. (2026-12-25, the lead's brief)
+- **VS-16** A pit the game leaves black is a dark tint, which reads as a drop: never a hole in the picture.
+  (2026-12-25, the lead's brief)

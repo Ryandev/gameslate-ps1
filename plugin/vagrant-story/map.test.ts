@@ -147,13 +147,15 @@ describe('Vagrant Story North-up walkmesh floorplan & heading math', () => {
             const extractor = vsExtractor();
             const listed = extractor.listAssets(inputs, 'folder');
             expect(listed.notes).toEqual([]);
-            expect(listed.assets).toHaveLength(3 + VS_AREAS.length);
 
             let iconCount = 0;
             let wineCellarLayerNames: string[] = [];
             let wineCellarPinLabels: string[] = [];
 
-            for (const asset of listed.assets) {
+            /* the rooms' pictures have a test of their own: painted.disc.test.ts */
+            const besides = listed.assets.filter(a => !a.id.startsWith('picture-'));
+            expect(besides).toHaveLength(3 + VS_AREAS.length);
+            for (const asset of besides) {
                 const outputs = extractor.buildAsset(asset.id, inputs);
                 expect(outputs.length, asset.id).toBeGreaterThan(asset.id === CHECKLISTS_ASSET_ID ? 0 : 1);
                 for (const out of outputs) {

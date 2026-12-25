@@ -453,8 +453,9 @@ export function parseVsMpdRoom(
     const sceneId = vsEffectiveSceneId(secBView.getInt16(0x50, true), mpdId);
 
     const { width, height, lowerTiles, upperTiles, wallSegments, ground } = extractWalkableTiles(
-        subfiles[1] ?? new Uint8Array(0),
-        subfiles[2] ?? new Uint8Array(0),
+        /* copies: the ground is worked out later, and a view would keep the whole file until then */
+        subfiles[1]?.slice() ?? new Uint8Array(0),
+        subfiles[2]?.slice() ?? new Uint8Array(0),
     );
     if (lowerTiles.length === 0 && upperTiles.length === 0) return null;
 
