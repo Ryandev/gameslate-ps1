@@ -42,12 +42,12 @@ function storedLzss(bytes: Uint8Array): number[] {
     return out;
 }
 
-/** One triangle of ground, 1000 a side. */
+/** One triangle of ground, 1000 a side, and an empty mesh for the camera. */
 function walkmesh(): Uint8Array {
     const [materialsAt, trianglesAt, verticesAt] = [0x20, 0x24, 0x34];
     const bytes = new Uint8Array(verticesAt + 3 * 8);
     const view = new DataView(bytes.buffer);
-    for (const [at, n] of [[0, 1], [4, 14], [0x14, materialsAt], [0x18, trianglesAt], [0x1c, verticesAt]] as const)
+    for (const [at, n] of [[0, 2], [4, 14], [0x14, materialsAt], [0x18, trianglesAt], [0x1c, verticesAt]] as const)
         view.setUint32(at, n, true);
     [0, 1, 2, -1, -1, -1].forEach((n, i) => view.setInt16(trianglesAt + i * 2, n, true));
     [[0, 0, 0], [1000, 0, 0], [0, 0, 1000]].forEach((v, i) =>

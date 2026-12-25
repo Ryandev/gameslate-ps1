@@ -120,7 +120,7 @@ export function resolveXgGlobalItemName(itemCode: number, tables?: XgItemNameTab
     return name && name.length > 0 ? name : null;
 }
 
-/** The decompressed walkmesh of a field: its blocks' vertices, triangles and where they end. */
+/** The decompressed walkmesh of a field: its ground's vertices, triangles and where they end. */
 export function parseWalkmeshBundle(wmBytes: Uint8Array): {
     vertices: Vec3[];
     triangles: XgWalkmeshTriangle[];
@@ -142,7 +142,9 @@ export function parseWalkmeshBundle(wmBytes: Uint8Array): {
     const boundaryEdges: Array<[Vec3, Vec3]> = [];
     const groundEdges: Array<[Vec3, Vec3]> = [];
 
-    for (let b = 0; b < numBlocks; b++) {
+    /* the last mesh is what the camera is kept over, not ground: the game looks for a walker only in
+     * those before it (Noah's `field.cpp`: `g_numWalkMesh - 1`), and draws it as wide as it likes */
+    for (let b = 0; b < numBlocks - 1; b++) {
         const blockSize = view.getUint32(4 + b * 4, true);
         const triStart = view.getUint32(0x18 + b * 8, true);
         const vertStart = view.getUint32(0x18 + b * 8 + 4, true);
@@ -532,7 +534,7 @@ export function parseXgFieldRoom(fieldId: number, bundleBytes: Uint8Array): XgFi
     };
 }
 
-/* World Map (`Dir 0x24`) Radar Terrain Grid (`104 x 96`) & Named Entrances */
+/* World Map (`Dir 0x24`) Radar Terrain Grid (`128 x 128`) & Named Entrances */
 
 export type XgWorldTerrainCell = 'ocean' | 'coast' | 'land' | 'highland';
 
@@ -548,8 +550,8 @@ export interface XgWorldMapData {
     readonly id: string;
     readonly cols: number;
     readonly rows: number;
-    readonly cellStepX: number; // 315 (`104 * 315 ≈ 32760`)
-    readonly cellStepZ: number; // 341 (`96 * 341 ≈ 32736`)
+    readonly cellStepX: number;
+    readonly cellStepZ: number;
     readonly cells: readonly XgWorldTerrainCell[];
     readonly exits: readonly XgWorldMapExit[];
 }
@@ -571,38 +573,37 @@ const DUNGEON_KEYWORDS = [
     'Golgoda',
 ];
 
+/** The world is this many units a side, and the game's radar shows all of it. */
+const WORLD_UNITS = 0x8000;
+
+/** What the radar's picture (a 4-bit TIM) shows at each of its pixels, the whole world. */
+export function readXgRadar(tim: Uint8Array): Pick<XgWorldMapData, 'cols' | 'rows' | 'cellStepX' | 'cellStepZ' | 'cells'> | null {
+    if (tim.byteLength < 20) return null;
+    const view = new DataView(tim.buffer, tim.byteOffset, tim.byteLength);
+    if (view.getUint32(0, true) !== 0x10) return null;
+    const block = 8 + view.getUint32(8, true);
+    if (block + 12 > tim.byteLength) return null;
+    const rowBytes = view.getUint16(block + 8, true) * 2;
+    const [cols, rows] = [rowBytes * 2, view.getUint16(block + 10, true)];
+    const pixels = block + 12;
+    if (cols === 0 || rows === 0 || pixels + rows * rowBytes > tim.byteLength) return null;
+    const cells = Array.from({ length: cols * rows }, (_, i): XgWorldTerrainCell => {
+        const x = i % cols;
+        const byte = tim[pixels + Math.floor(i / cols) * rowBytes + (x >> 1)] ?? 0;
+        const colour = (x & 1) === 0 ? byte & 15 : byte >> 4;
+        /* its colours: 1 to 6 mountains, 7 to 9 plains, 10 and 12 the shallows, the rest open sea */
+        if (colour === 0 || colour === 11 || colour >= 13) return 'ocean';
+        if (colour >= 10) return 'coast';
+        return colour >= 7 ? 'land' : 'highland';
+    });
+    return { cols, rows, cellStepX: WORLD_UNITS / cols, cellStepZ: WORLD_UNITS / rows, cells };
+}
+
 export function extractXgWorldMapData(xgFs: XgDiscFs): XgWorldMapData | null {
     const file46 = xgFs.readFile(XG_DISC_DIRS.worldmap, 46);
-    if (!file46) return null;
-    const wm46Subs = splitXgArchive(decompressXgLzss(file46));
-    const radarTim = wm46Subs[6];
-    if (!radarTim || radarTim.byteLength < 64 + 96 * 64) return null;
-
-    const timView = new DataView(radarTim.buffer, radarTim.byteOffset, radarTim.byteLength);
-    if (timView.getUint32(0, true) !== 0x10) return null;
-    const clutBlockLen = timView.getUint32(8, true);
-    const dataOff = 8 + clutBlockLen + 12;
-    if (dataOff + 96 * 64 > radarTim.byteLength) return null;
-
-    const cols = 104;
-    const rows = 96;
-    const cells: XgWorldTerrainCell[] = new Array<XgWorldTerrainCell>(cols * rows);
-    for (let py = 0; py < rows; py++) {
-        for (let px = 0; px < cols; px++) {
-            const byte = radarTim[dataOff + py * 64 + (px >>> 1)] ?? 11;
-            const nib = (px & 1) === 0 ? byte & 0x0f : (byte >>> 4) & 0x0f;
-            /* In Dir 0x24 File 46 sub[6], CLUT index 11 (and >=13) is 0x8000 deep ocean, 10/12 is coast/shallows, 7..9 is lowland plains, 1..6 is highland/mountains. */
-            if (nib === 11 || nib >= 13 || nib === 0) {
-                cells[py * cols + px] = 'ocean';
-            } else if (nib === 10 || nib === 12) {
-                cells[py * cols + px] = 'coast';
-            } else if (nib >= 7) {
-                cells[py * cols + px] = 'land';
-            } else {
-                cells[py * cols + px] = 'highland';
-            }
-        }
-    }
+    const radarTim = file46 ? splitXgArchive(decompressXgLzss(file46))[6] : undefined;
+    const radar = radarTim ? readXgRadar(radarTim) : null;
+    if (!radar) return null;
 
     const byLabel = new Map<string, XgWorldMapExit>();
     for (const fileIdx of WORLDMAP_CONFIG_FILES) {
@@ -659,11 +660,7 @@ export function extractXgWorldMapData(xgFs: XgDiscFs): XgWorldMapData | null {
 
     return {
         id: XG_WORLD_MAP_ID,
-        cols,
-        rows,
-        cellStepX: 315,
-        cellStepZ: 341,
-        cells,
+        ...radar,
         exits: [...byLabel.values()],
     };
 }

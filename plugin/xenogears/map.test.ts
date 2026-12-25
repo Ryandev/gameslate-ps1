@@ -187,18 +187,18 @@ describe('xenogears field partition & map math', () => {
     });
 
     it('HEIGHT-01: the ground ends where a triangle has no neighbour, and at impassable ground', () => {
-        /* one block: a walkable triangle beside another, and an impassable one */
+        /* one mesh of ground: a walkable triangle beside another, and an impassable one */
         const tris = [
             [0, 1, 2, 1, -1, 2, 0],
             [1, 0, 3, 0, 2, 2, 0],
             [0, 2, 3, 0, -1, -1, 1],
             [3, 0, 2, 2, -1, -1, 0],
         ];
-        const [materialsAt, trianglesAt] = [0x20, 0x28];
+        const [materialsAt, trianglesAt] = [0x28, 0x30];
         const verticesAt = trianglesAt + tris.length * 14;
         const bytes = new Uint8Array(verticesAt + 4 * 8);
         const view = new DataView(bytes.buffer);
-        const words: Array<[number, number]> = [[0, 1], [4, tris.length * 14], [0x14, materialsAt], [0x18, trianglesAt], [0x1c, verticesAt], [materialsAt, 0], [materialsAt + 4, 0x0080_0000]];
+        const words: Array<[number, number]> = [[0, 2], [4, tris.length * 14], [0x14, materialsAt], [0x18, trianglesAt], [0x1c, verticesAt], [materialsAt, 0], [materialsAt + 4, 0x0080_0000]];
         for (const [at, n] of words) view.setUint32(at, n, true);
         tris.forEach((t, i) => t.forEach((n, k) => view.setInt16(trianglesAt + i * 14 + k * 2, n, true)));
         [[0, 0, 0], [10, 0, 0], [0, 5, 10], [10, 0, -10]].forEach((v, i) =>

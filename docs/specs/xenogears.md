@@ -53,3 +53,7 @@ Trigger's and Legend of Mana's: Ref read like the manuals that used to come with
 - **XG-15** The pin of a chest or a gift says what it is, never what it holds, which waits
   until it's found: the card then offers its Reveal, and shows it at "Everything" (SPOILERS-19 and 24 in the core). Once found, the
   pin says what was in it. (2026-12-25, the lead's brief: the default level is "What's left, not what it is")
+- **XG-16** The World Map's land lies where the game's world has it: whoever walks or rides on land stands on land there.
+  (2026-12-25, the lead's brief: the towns' pins stood in the sea)
+- **XG-17** A room's map holds only ground someone can stand on, and is framed on it: what only the game's camera is kept
+  over isn't drawn. A scene's field with nowhere to stand is drawn whole. (2026-12-25, the lead's brief: grey rings around Lahan, Nortune and the Yggdrasil)
