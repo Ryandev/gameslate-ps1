@@ -19,7 +19,7 @@ map:
     heading: true
     roomOrFloor: true
   actors:
-    enemies: none
+    enemies: dots
     npcs: dots
     rivalsOrPlayers: none
   pins:
@@ -56,6 +56,7 @@ panels:
 
 - **Supported Build (`SLUS-01363.12d8bb23`)**: North American PlayStation release (`Final Fantasy Chronicles — Chrono Trigger`, `SLUS_013.63;1` boot executable, 192,512 bytes), with data-track SHA-1 `d169c65f4d2ed543ac9bcb961e429c04a2674f28` from `gameslate drive sha1` (`2026-12-13`), verified from power-on in BizHawk 2.10 (`Nymashock`, `SCPH-5501` BIOS) (`verification: attract_only`).
   - Decomp search (`2026-12-13`): no permissive or open-source Chrono Trigger PlayStation decompilation exists; every PS1 RAM address, non-contiguous 3-segment SNES WRAM translation (`0x80010000` `$7F`, `0x80020000` `$7E:2000..FFFF`, `0x8002E000` `$7E:0000..1FFF`), overlay ID tag (`0x8009FC00`), multi-chunk SNES-LZ stream, and RLE collision format was derived clean-room from `SLUS_013.63`, `GAME1/KOK.BIN`, `GAME1/KAZ.BIN`, `GAME1/K_NEW3.BIN`, `GAME1/KAZ_ROM.BIN`, `GAME2/MC_WRITE.BIN`, `ROM.BIN`, `DATA/SUBMAP.DAT`, and `IMAI/*.TIM`.
+  - Bosses (`2026-12-25`): which kinds are bosses, from Data Crystal's list of enemy ids (GFDL) and Wikibooks' walkthrough (CC BY-SA); ids only, no text, each checked against the name the disc gives it.
 - **Asset Extraction (`gameslate extract-assets chrono-trigger`)**: Extracts all visual and structural assets locally inside QuickJS from the player's disc:
   - **19 lossless WebP ROM icons**: all **7 Playable Character Portraits** (`Crono`, `Marle`, `Lucca`, `Robo`, `Frog`, `Ayla`, `Magus`) from `IMAI/PICCHARA.BIN` 8bpp PS1 TIMs (`64x64`), plus **12 Equipment, Item & Magic Tech Type Icons** from `IMAI/FONT8.TIM` (`48x48`).
   - **26 Official Chapter Titles (`chapters` `labels` asset)**: extracted directly from `GAME2/MC_WRITE.BIN` (`0xD85C` pointer table) so mission titles use the player's own disc strings without committing game text.
@@ -66,6 +67,7 @@ panels:
 
 - **Geometry & Layers**: Per-room 2D vector collision floorplans (`per_room` keyed by `roomId = mapId` `0x000..0x1EF`) across 38 Field locations plus 8 full-era `1536 x 1024` Overworld maps (`0x1F0..0x1F7`), unified in pixel-exact `[pixelX, 0, -pixelY]` coordinates.
 - **Live Entities**: Controlled party leader sub-tile pixel coordinates (`0x8002F800` / `0x8002F880` `8.8` fixed-point tiles on Field maps, the leader's object named by `0x8002E197`; `0x8002E283` / `0x8002E285` on Era Overworlds) and 4-way cardinal facing (`0: North -> 0°`, `3: East -> 90°`, `1: South -> 180°`, `2: West -> 270°`; on an Overworld from the leader's own object, or the Epoch's while flying, CT-08), live trailing party companions (`PC2`, `PC3`) with decoded custom names and HP, visible Field objects as `npcs` dots by kind (a foe, a waiting friend by name, else "Person or object", CT-09), and the parked **Epoch (Wings of Time)** (`0x8002E290..0x8002E29F`) on whichever Era World Map it is stationed.
+- **Battles (CT-12, CT-13)**: a battle is fought where the party stands, so the Map stays with it: the party's dots, and each foe's by the name the game's own window gives it, a bar under one that's hurt and a boss's along the top. The battle keeps its own eleven records (HP and MP, `0x80023E2D`), kinds (`0x80028EFF`) and places on the screen (`0x8002FD0C`, `0x8002FD23`); the camera, from the copy of the field's memory the game puts aside meanwhile, turns those into the room's pixels. A hero who falls stays (`0x80028F0A` keeps who began it). While a battle loads and as it ends, everyone's place is the one the copy holds.
 - **Pins**: Auto-hiding treasure chest pins (`248` chests labeled with decoded item names or Gold amounts), clickable inter-location doorway/Overworld exit pins (`814` exits), story objective pins (*Telepod Exhibit*, *End of Time Pillars*, *Mother Brain*, *Ozzie's Fort*; we chose their rooms by hand, and each pin sits at the centre of its room's floorplan as the player's disc builds it, so no game coordinate is committed), custom notes, and wayfinding links.
 
 ## Vitals, Inventory, Missions & Reference
@@ -84,7 +86,8 @@ panels:
 - **Not shown:** Endgame Quests on Items open no checklist of what's left (design rule 12): two of the eight bits were refuted by shared saves (Crono's return reads set from storyline step 77, long before it can happen; the Rainbow Shell at 147), so the count is untracked and a list would tick from a guess (`plugin/live.test.ts` names it; the list only shrinks).
 - **Not shown:** sealed Mysterious Chests (which are Event-Script objects rather than entries in the 248-chest tile table) are documented in the Reference guide rather than auto-hidden via `0x80010001..0x80010020`. The game holds townspeople and things (a save point, a sparkle) as the same kind of object, so their dots say "Person or object".
 - **Not shown:** in How to Play, Circle (cancel, and dash while held): only the US manual's Basic Controls page names it, read by eye, with no second source; Cross, Triangle and Square each have one. No Enemies section in the manual: the pack keeps no record of a boss met or beaten, so a boss's entry could only wait on the next chapter.
-- **Can be wrong:** in a battle, whether HP and MP move as the fight goes isn't known: no hero was hurt in the runs' fights.
+- **Not shown:** in a battle, health for what the game leaves unnamed (a boss's hands and halves, and the last fight's true target) or what misleads (the Dragon Tank's head and wheel, Ozzie, the last core, Flea's double). The R Series, the Golem Boss (who runs), Spekkio, Gato, Lavos's copies of earlier bosses and Lavos at the Ocean Palace, a fight meant to be lost, have the small bar only, as do the helpers a boss brings that fall by themselves.
+- **Can be wrong:** in a battle the leader's arrow points the way they faced as it began, and a view that moves during a fight would shift every dot: none was seen to.
 - **Can be wrong:** a hero the story takes away leaves the heroes, and their Techs leave the count and the list, until they're back.
 - **Can be wrong:** the disc gives one chest nothing ("Empty Chest" in the Forest Ruins), shut in every shared save: it may be out of reach, and would then stay on the list of what's left. Map 0's, on the title's own map, is left out.
 - **Not supported:** Japanese (`SLPM-86332`) PS1 pressing.
@@ -104,6 +107,8 @@ panels:
 
 - **Shared-save runs (`2026-12-23`)**: a memory card shared online with twelve files ([MemCard-Pro-Packs](https://github.com/Pezz82/MemCard-Pro-Packs), `SLUS-01363-1.mcd`, uploaded to GameFAQs by houfas), loaded from power-on in PCSX ReARMed (headless) by recipes written first and followed blind, the screenshots read afterwards. Twelve runs, one a file, open the party, EQUIP, ITEM and TECH screens; twelve more walk fields and Overworlds, fight, open a chest, save again and fly the Epoch. `save-runs.test.ts` (gated on `CT_SAVE_RUNS`) holds each up against the card; the card and snapshots stay off the repo.
 
+- **Battle runs (`2026-12-25`)**: the same card's file 5 loaded from power-on in BizHawk 2.10 (`Nymashock`, `SCPH-5501`), then a walk into two foes in Truce Canyon (`0x070`), presses written first and followed blind (`verify/chrono-trigger-battle.pokes` holds them). One run as it is, one with a foe's HP poked to `2000`, one with that and each hero's HP poked to `1`, one with a foe's kind poked to Yakra's before the battle loads. `battle.test.ts` (gated on `CT_BATTLE_RUNS`) checks them; the snapshots stay off the repo.
+
 ### Feature checks
 
 | Feature | Checked by | Evidence | Test |
@@ -118,6 +123,7 @@ panels:
 | Chests opened (CT-07) | shared saves | `2026-12-23`: a Denadoro Mts chest opened on screen, its own bit and no other set, the count `40` -> `41`; opened bits from chest `10` to chest `246` across the files | `save-runs.test.ts`, `checklists.test.ts` |
 | Overworld position and heading, the Epoch parked and in flight (CT-08) | shared saves | `2026-12-23`: walks in four directions on several eras' Overworlds; the Epoch boarded, flown and landed three times in 1000 A.D., at two spots, its dot where the screen has it | `save-runs.test.ts`, `source.test.ts` |
 | Field dots by kind (CT-09) & battles | shared saves | `2026-12-23`: foes in the Denadoro Mts and in 65,000,000 B.C., companions following by name and HP, townspeople; the battle flag through the fights | `save-runs.test.ts`, `source.test.ts` |
+| Battles: foes' places, names and health, bosses (CT-12, CT-13), and the party's HP in one | shared saves (poked) | `2026-12-25`, battle runs above: every fighter starts within 1 px of where the field had it; the game's own line reads `2000/2000` then `1008/2000` as memory does; a hero's `970` falls to `969` on screen and here. The camera held against the scroll in 176 snapshots of one room and by eye in two others. A foe poked to Yakra's kind is named and marked; no real boss's fight was seen | `battle.test.ts` |
 | Phase: BIOS/boot (`loading`), `OP.STR` / Pendulum Title / File Select / Name Entry (`title`), Field & Overworld (`in_stage`), Party & Item Menus (`paused`) | attract (boot recipe) | `2026-12-14`, BizHawk 2.10 `000031..000500` (`loading`), `002001..004311` (`0x0A` / `0x09` / `0x0C` / `0x08` `mapId == 0` -> `title`), `005900` (`0x06` `KAZ.BIN` -> `in_stage`), `011120..012560` (`0x04` `KOK.BIN` -> `in_stage`), and `013350..013800` (`0x08` `MENU.BIN` `master == 1` -> `paused`) | `source.test.ts` |
 | Field & Overworld Coordinates: `KOK.BIN` 64-slot `8.8` sub-tile player & NPC positions/facing + `KAZ.BIN` 1000 A.D. Overworld pixel tracking | attract (boot recipe) | `2026-12-14`, BizHawk 2.10 `005900` (`1000-ad` `0x1F0`), `011120..011310` (`cronos-house` `0x002` Bedroom: south, west, south, east, position and heading following), and `012450` (`0x001` 1F, facing east, + Mom/Cat NPC dots). The Overworld position and the dots are held by the shared saves above | `source.test.ts`, `map.test.ts` |
 | Map, Chapter Labels & Icons: 8 Era Overworlds, 38 Field locations (`496` rooms, `248` chests, `814` exits), 26 Chapter labels & 19 WebP icons | not checked | ROM extraction & QuickJS sandbox checks against `SLUS-01363.12d8bb23` (`48` assets pass `isValidAssetOutput`) | `map.test.ts`, `addresses.test.ts`, `assets.sandbox.test.ts` |
@@ -136,5 +142,6 @@ panels:
 | `gameOver` | `gameOver` (a wipe reads as a cutscene) | Never seen | A lost battle reaching the Game Over screen |
 
 **What a PC run would settle:**
+- **A boss's fight**: hold its bar up against the Sightscope's line, and see whether the view moves during it.
 - **Time Gate transition (`WARP.BIN`)**: step onto Lucca's Telepod at Leene Square on the PC to cross into 600 A.D. Truce Canyon (`0x070`).
 - **Endgame side quests**: finish one of Gaspar's quests on the PC and see which bit changes.

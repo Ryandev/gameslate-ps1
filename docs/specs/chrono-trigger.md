@@ -40,3 +40,7 @@ Legend of Mana's: Ref read like the manuals that used to come with games.
 - **CT-11** A bar shows how far through their level the leader is: the pack also gives what NEXT starts the
   level at, from the game's own table. It's left out at level 99, and in the field until the game has once
   loaded the table (an Overworld, a battle, a menu or a file's load does).
+- **CT-12** In a battle the Map stays where it's fought: the party's dots with the HP the fight has left them (a fallen hero's too), and each foe
+  standing, by the name the game's own window gives it, with what it has left and its full amount. A boss's parts that aren't its health and
+  the ones the game leaves unnamed have a dot and no health. (2026-12-25, the maintainer: health bars for every game that can have them; the core's MAP-120)
+- **CT-13** A boss is marked in its fight, and only there. Lavos's copies of earlier bosses aren't. (the core's MAP-121)

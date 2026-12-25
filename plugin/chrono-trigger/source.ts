@@ -1,6 +1,7 @@
-import type { Bytes, GameState, NpcActor } from '@gameslate/sdk';
+import type { Bytes, EnemyActor, GameState, NpcActor } from '@gameslate/sdk';
 import { seqlockSample, type GameMemory, type GamePlugin } from '@gameslate/sdk/plugin';
 import {
+    CT_BATTLE,
     CT_CHAR_OFF,
     CT_DEFAULT_PC_NAMES,
     CT_FIELD_KIND,
@@ -24,6 +25,7 @@ import {
     ctChapterForStoryline,
     ctItemIdsOf,
 } from './items.js';
+import { ctFoes, readCtBattle, type CtRawFighter } from './battle.js';
 import {
     ctFacingToHeadingDeg,
     ctFieldPixelToWorld,
@@ -119,6 +121,8 @@ export interface CtRaw {
     readonly totalTechsLearned: number;
     readonly ownedRawItemCounts: ReadonlyMap<number, number>;
     readonly fieldEntities: readonly CtRawFieldEntity[];
+    /** Everyone in the battle that's on; empty outside one. */
+    readonly fighters: readonly CtRawFighter[];
 }
 
 function popcount8(v: number): number {
@@ -227,9 +231,12 @@ export function ctState(
     if (tracked.has('story')) flags['endgameUnlocked'] = raw.storyline >= CT_ENDGAME_STORYLINE;
     if (tracked.has('quests')) Object.assign(flags, raw.questFlags);
 
-    const { position, npcs } = place.isOverworld
-        ? ctOverworldActors(raw, tracked, effectiveMapId)
-        : ctFieldActors(raw, tracked, effectiveMapId);
+    const isFighting = tracked.has('battle') && raw.fighters.length > 0;
+    const { position, npcs, enemies } = place.isOverworld
+        ? { ...ctOverworldActors(raw, tracked, effectiveMapId), enemies: undefined }
+        : isFighting
+          ? ctBattleActors(raw, tracked, effectiveMapId)
+          : { ...ctFieldActors(raw, tracked, effectiveMapId), enemies: undefined };
 
     /* The inventory is one list: it ships only when all of it is tracked, because an item left
        off it reads as "not held" (unmet), not unknown. */
@@ -241,6 +248,7 @@ export function ctState(
         locationId: place.id,
         position,
         ...(npcs ? { npcs } : {}),
+        ...(enemies ? { enemies } : {}),
         ...(inventoryTracked ? { inventory: owned.inventory } : {}),
         objectives: {},
         flags,
@@ -437,12 +445,9 @@ function ctFieldActors(
         const companion = companions.find(
             c => (c.off & CT_FIELD_SLOT_OFFSET_MASK) === ent.slotOffset,
         );
-        const member = companion ? raw.chars[companion.slot] : undefined;
-        const label = !companion
-            ? ctActorLabel(ent, raw)
-            : member && tracked.has('vitals')
-              ? `${member.name} (HP ${member.hp}/${member.maxHp})`
-              : `Party Member ${companion.n}`;
+        const label = companion
+            ? ctCompanionLabel(raw, tracked, companion.n)
+            : ctActorLabel(ent, raw);
         npcs.push({
             id: companion ? `pc${companion.n}_${ent.slotOffset}` : `ent_${ent.slotOffset >>> 1}`,
             label,
@@ -454,6 +459,38 @@ function ctFieldActors(
         });
     }
     return { position, npcs };
+}
+
+/** In a battle: the leader, the companions and the foes where they stand (CT-12). */
+function ctBattleActors(
+    raw: CtRaw,
+    tracked: ReadonlySet<CtEvidenceGroup>,
+    mapId: number,
+): { position: GameState['position']; npcs: NpcActor[]; enemies: EnemyActor[] } {
+    let position: GameState['position'] = null;
+    const npcs: NpcActor[] = [];
+    for (const fighter of raw.fighters) {
+        if (fighter.slot >= raw.partySlots.length) continue;
+        const [x, y, z] = ctFieldPixelToWorld(fighter.pixelX, fighter.pixelY);
+        if (fighter.slot === 0) {
+            /* the way they faced as it began */
+            const began = ctFieldActors(raw, tracked, mapId).position;
+            if (began) position = { ...began, x, y, z };
+            continue;
+        }
+        if (!tracked.has('party')) continue;
+        const n = fighter.slot + 1;
+        const off = (n === 2 ? raw.pc2SlotOffset : raw.pc3SlotOffset) & CT_FIELD_SLOT_OFFSET_MASK;
+        npcs.push({ id: `pc${n}_${off}`, label: ctCompanionLabel(raw, tracked, n), x, y, z, roomId: mapId });
+    }
+    return { position, npcs, enemies: ctFoes(raw.fighters, mapId) };
+}
+
+function ctCompanionLabel(raw: CtRaw, tracked: ReadonlySet<CtEvidenceGroup>, n: number): string {
+    const member = raw.chars[raw.partySlots[n - 1] ?? CT_RAM.charCount];
+    return member && tracked.has('vitals')
+        ? `${member.name} (HP ${member.hp}/${member.maxHp})`
+        : `Party Member ${n}`;
 }
 
 /**
@@ -516,7 +553,7 @@ export function readCtRaw(memory: GameMemory): CtRaw | null {
         const invBuf = memory.read(addr(CT_RAM.inventoryIdsBase), 0x600);
         const nameGoldBuf = memory.read(addr(CT_RAM.customNamesBase), 0x38);
         const dpBuf = memory.read(addr(CT_RAM.mapId), 0x388);
-        const soaBuf = memory.read(addr(0x8002ef00), 0xa00);
+        const liveSoaBuf = memory.read(addr(0x8002ef00), 0xa00);
         const worldBuf = memory.read(
             addr(CT_RAM.overworldObjectsBase),
             CT_RAM.overworldObjectCount * CT_RAM.overworldObjectBytes,
@@ -530,7 +567,7 @@ export function readCtRaw(memory: GameMemory): CtRaw | null {
             !invBuf ||
             !nameGoldBuf ||
             !dpBuf ||
-            !soaBuf ||
+            !liveSoaBuf ||
             !worldBuf
         ) {
             return null;
@@ -541,6 +578,9 @@ export function readCtRaw(memory: GameMemory): CtRaw | null {
         const levelExpBuf =
             levelExpAt === undefined ? undefined : memory.read(addr(levelExpAt), CT_LEVEL_EXP_COUNT * 2);
         if (levelExpBuf === null) return null;
+        const inBattle = overlayId === CT_OVERLAY.BATTLE_BTL;
+        const fighters = inBattle ? readCtBattle(memory) : [];
+        if (!fighters) return null;
 
         const residentValid =
             sigBuf.readUInt32LE(0) === CT_RESIDENT_SIG_WORD0 &&
@@ -612,6 +652,10 @@ export function readCtRaw(memory: GameMemory): CtRaw | null {
         const totalTechsLearned = techBytes.reduce((n, b) => n + popcount8(b), 0);
 
         const chars: CtRawCharStats[] = [];
+        /* a battle keeps its heroes' HP and MP in its own records until it's over */
+        const inFight = new Map(
+            fighters.filter(f => f.slot < partySlots.length).map(f => [f.id, f] as const),
+        );
         const charBaseOff = CT_RAM.charStatsBase - CT_RAM.inventoryIdsBase;
         for (let c = 0; c < CT_RAM.charCount; c++) {
             const b = charBaseOff + c * CT_RAM.charStatsStride;
@@ -627,9 +671,9 @@ export function readCtRaw(memory: GameMemory): CtRaw | null {
                 name: customNames[c] ?? CT_DEFAULT_PC_NAMES[c] ?? `PC${c}`,
                 recruited: (recruitedMask & (0x80 >>> c)) !== 0,
                 level: invBuf.readUInt8(b + CT_CHAR_OFF.level),
-                hp: invBuf.readUInt16LE(b + CT_CHAR_OFF.hp),
+                hp: inFight.get(c)?.hp ?? invBuf.readUInt16LE(b + CT_CHAR_OFF.hp),
                 maxHp: invBuf.readUInt16LE(b + CT_CHAR_OFF.maxHp),
-                mp: invBuf.readUInt16LE(b + CT_CHAR_OFF.mp),
+                mp: inFight.get(c)?.mp ?? invBuf.readUInt16LE(b + CT_CHAR_OFF.mp),
                 maxMp: invBuf.readUInt16LE(b + CT_CHAR_OFF.maxMp),
                 exp:
                     invBuf.readUInt8(b + CT_CHAR_OFF.expU24) |
@@ -684,8 +728,19 @@ export function readCtRaw(memory: GameMemory): CtRaw | null {
         /* 64-slot Field Entity SoA (`0x8002EF00..0x8002F9FF`, `off = slot * 2` in `0x00..0x7E`):
            the X and Y arrays sit 0x80 apart, so each holds 64 u16 slots */
         const fieldEntities: CtRawFieldEntity[] = [];
-        if (overlayId === CT_OVERLAY.FIELD_KOK) {
-            const leadOff = leadPcSlotOffset & CT_FIELD_SLOT_OFFSET_MASK;
+        const leadOff = leadPcSlotOffset & CT_FIELD_SLOT_OFFSET_MASK;
+        /* a battle puts the table aside, and the field is back a moment before the table is */
+        const isPutAside =
+            inBattle ||
+            (overlayId === CT_OVERLAY.FIELD_KOK &&
+                battleActive !== 0 &&
+                liveSoaBuf.readUInt16LE(0x900 + leadOff) === 0 &&
+                liveSoaBuf.readUInt16LE(0x980 + leadOff) === 0);
+        const soaBuf = isPutAside
+            ? memory.read(addr(0x8002ef00 - CT_BATTLE.fieldCopyOffset), 0xa00)
+            : liveSoaBuf;
+        if (!soaBuf) return null;
+        if (inBattle || overlayId === CT_OVERLAY.FIELD_KOK) {
             for (let slot = 0; slot < CT_RAM.fieldEntitySlots; slot++) {
                 const off = slot * 2;
                 const presence = soaBuf.readUInt8(off); // 0x8002EF00 + off (`0x80` = active sprite)
@@ -763,6 +818,7 @@ export function readCtRaw(memory: GameMemory): CtRaw | null {
             totalTechsLearned,
             ownedRawItemCounts,
             fieldEntities,
+            fighters,
         };
     });
 

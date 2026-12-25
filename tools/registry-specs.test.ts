@@ -337,6 +337,7 @@ const BASE_CT_RAW: CtRaw = {
     levelExp: null,
     totalTechsLearned: 0,
     ownedRawItemCounts: new Map(),
+    fighters: [],
     fieldEntities: [],
 };
 

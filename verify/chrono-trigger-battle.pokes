@@ -1,0 +1,12 @@
+# Chrono Trigger (US, SLUS-01363.12d8bb23) on BizHawk 2.10 (Nymashock, SCPH-5501): a battle in Truce Canyon
+# On an idle .bk2 (disc hash 2043840D) whose SaveRAM is the shared card SLUS-01363-1.mcd (README,
+# "Battle runs"). The presses load file 5, walk into the canyon and into two foes, then attack.
+# --press 2001:Start,2555:Start,3000:Cross,3420:Down,3450:Down,3480:Down,3510:Down,3540:Down,3610:Cross,3960:Cross,5200:Up:60,5700:Up:140,6200:Cross,6640:Up:98,6745:Left:29,6776:Up:22,6800:Left:60,6862:Up:20,6884:Right:50,7050:Cross,7095:Cross,7140:Cross,7185:Cross,7230:Cross,7275:Cross,7320:Cross,7365:Cross,7410:Cross,7455:Cross,7500:Cross,7545:Cross,7590:Cross,7635:Cross,7680:Cross,7725:Cross,7770:Cross,7815:Cross,7860:Cross,7905:Cross,7950:Cross,7995:Cross,8040:Cross,8085:Cross,8130:Cross,8175:Cross,8220:Cross,8265:Cross,8310:Cross,8355:Cross,8400:Cross,8445:Cross,8490:Cross,8535:Cross,8580:Cross,8625:Cross,8670:Cross,8715:Cross,8760:Cross,8805:Cross,8850:Cross,8895:Cross,8940:Cross,8985:Cross,9030:Cross,9075:Cross,9120:Cross,9165:Cross,9210:Cross,9255:Cross,9300:Cross,9345:Cross,9390:Cross,9435:Cross,9480:Cross,9525:Cross,9570:Cross,9615:Cross,9660:Cross,9705:Cross,9750:Cross,9795:Cross,9840:Cross,9885:Cross,9930:Cross,9975:Cross,10020:Cross,10065:Cross,10110:Cross,10155:Cross,10200:Cross,10245:Cross,10290:Cross,10335:Cross,10380:Cross,10425:Cross,10470:Cross
+# Run it once with no pokes, then with one of the three sets at a time.
+7380:u16@0x800240b0=2000   # the first foe's HP, so a hit leaves some
+7380:u16@0x800240b2=2000   #   and its full amount
+# or, with those two, each hero down to their last point:
+# 7380:u16@0x80023e30=1
+# 7380:u16@0x80023eb0=1
+# 7380:u16@0x80023f30=1
+# 6990:u8@0x8002f12f=144   # or: that foe's kind, Yakra's, before the battle loads

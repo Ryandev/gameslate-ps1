@@ -155,6 +155,30 @@ export const CT_RAM = {
     fieldEntityY88Base: 0x8002f880, // u16 LE 8.8 fixed-point tiles (pixelY = u16 >>> 4)
 } as const;
 
+/*
+ * A battle (`BTL.BIN`), only while its overlay is loaded: the SNES layout at its usual places.
+ * It writes over the field's object table and gives it back afterwards from a copy, 0x1C920 bytes
+ * down, which is where the camera stands meanwhile.
+ */
+export const CT_BATTLE = {
+    fighters: 11, // three heroes in the party's order, then eight foes
+    heroes: 3,
+    recordsBase: 0x80023e2d, // a record each ($7E:5E2D), `CT_CHAR_OFF`'s id, HP and MP at its head
+    recordBytes: 0x80,
+    kindsBase: 0x80028eff, // u8[11] ($7E:AEFF) a hero's character or a foe's kind; 0xff once it falls
+    rosterBase: 0x80028f0a, // u8[11] ($7E:AF0A) the same, kept when one falls
+    noFighter: 0xff,
+    screenXBase: 0x8002fd0c, // u8[11] ($7E:1D0C) where each stands on the screen, in pixels
+    screenYBase: 0x8002fd23, // u8[11] ($7E:1D23)
+    cameraTileX: 0x800133ea, // u8 the copy of $7E:1D0A, the camera's left edge in 8 px tiles
+    cameraTileY: 0x800133ee, // u8 the copy of $7E:1D0E, its top edge
+    cameraTilePx: 8,
+    scroll: 0x80011508, // s16 x, y: how far the view has scrolled in this room; the pixels within a tile
+    fieldCopyOffset: 0x1c920, // how far below the field's own object table its copy lies
+    namesBase: 0x80176700, // every kind's name, each ended by 0
+    namesBytes: 0x740,
+} as const;
+
 /** An Overworld object (`KAZ.BIN`): what drives it and which way it faces. */
 export const CT_OVERWORLD_OBJECT = {
     handler: 0x00, // u16 LE
