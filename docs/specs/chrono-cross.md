@@ -34,9 +34,10 @@ from the 2022 Radical Dreamers Edition's added options.
   Ref text) tells none of the turns CC-02 keeps back.
 - **CC-07** A chest's pin ticks as the game opens the chest, and stays ticked: by the one bit in the save that chest's own
   script sets, read off the player's disc. (2026-12-24, the lead's brief)
-- **CC-08** A pin says "Chest" only where the disc has a treasure chest. Whoever or whatever else gives something is a
-  "Gift". A chest the game keeps no single bit for never ticks, and neither does a gift CC-14's rule finds none
-  for. (2026-12-24)
+- **CC-08** A pin says "Treasure chest" only where a chest's lid lifts; "Item" for a thing that lies there and goes as it's
+  taken, or is found by examining a spot; "Gift" for whoever else gives something. A chest the game keeps no single bit for
+  never ticks, and neither does a thing or a gift CC-14's rule finds none for. What a pin can't name rightly it leaves
+  unnamed, as where the script can give more than one thing. (2026-12-24; things told from gifts 2026-12-25)
 - **CC-09** On the World Map the Map's arrow stands and faces where the player does, on foot and aboard the boat, and a ship
   in sight is no resident. (2026-12-24, the lead's brief)
 - **CC-10** The chapter is the one the save screen names, from the moment the game's own script steps it; the status strip
@@ -56,3 +57,7 @@ from the 2022 Radical Dreamers Edition's added options.
 - **CC-15** The pin of a chest or a gift says what it is, never what it holds, which waits
   until it's found: the card then offers its Reveal, and shows it at "Everything" (SPOILERS-19 and 24 in the core). Once found, the
   pin says what was in it. (2026-12-25, the lead's brief: the default level is "What's left, not what it is")
+- **CC-16** Every thing, chest or giver the game keeps one bit for is pinned, in whichever part of its script it gives,
+  wherever the script keeps its place and its item, on the World Map too. (2026-12-25, the lead's brief)
+- **CC-17** A pin waits until the game puts the thing there, and goes when the story takes it away, as far as the bits its own
+  set-up asks about say; one taken stays, ticked. Where the set-up asks something else, the pin doesn't wait. (2026-12-25)

@@ -1,9 +1,10 @@
-import { findGiftBit, slotStart, type ScriptBit } from '../gift-flag.js';
+import { findGiftBit, slotStart, type FieldScript, type ScriptBit } from '../gift-flag.js';
 import type { Vec3 } from '../topdown.js';
 import { decodeUsaGlyphs, parseCpt } from './disc-fs.js';
 import { ccScriptReader, fieldOpLength } from './field-script.js';
 import { isWorldMapRoom } from './places.js';
 import { maybeDecompressSszl } from './sszl.js';
+import { absentWhen, givenCodes, shutsItsLid, TALK_SLOT, treasureKind, type BitState, type TreasureKind } from './treasures.js';
 
 /*
  * Extracts 3D walkmesh triangles, surface flags, trigger zones, entrance spawns, doorway warps,
@@ -59,12 +60,13 @@ export interface RoomDoorway {
 export interface RoomChest {
     readonly entityIndex: number;
     readonly position: Vec3;
-    /** Unified item code passed to Field VM opcode `0xBB` (`0x0001..0x043F`), or null if dynamic. */
-    readonly lootCode: number | null;
-    /** Whether the entity opens as a treasure chest does; anything else is a person or a spot that gives something. */
-    readonly isChest: boolean;
+    /** Every unified item code it can pass to Field VM opcode `0xBB` (`0x0001..0x043F`); none when one can't be told. */
+    readonly lootCodes: readonly number[];
+    readonly kind: TreasureKind;
     /** The bit of the script variables the game sets as this is taken; `null` for one it keeps no single bit for. */
     readonly opened: ScriptBit | null;
+    /** How the save stands while this isn't in the room yet, or any more: any of these, each all together. */
+    readonly absent: readonly (readonly BitState[])[];
 }
 
 export interface WorldMapNode {
@@ -403,12 +405,10 @@ function scanHandlerChest(
     codeBase: number,
     startPc: number,
     endPc: number,
-    varVals: ReadonlyMap<number, number>,
-): { hasAddItem: boolean; lootCode: number | null; setsFlag: boolean } {
+): { hasAddItem: boolean; setsFlag: boolean } {
     let pc = startPc;
     let maxJumpPc = startPc;
     let hasAddItem = false;
-    let lootCode: number | null = null;
     let setsFlag = false;
     while (pc < endPc) {
         const op = script[pc];
@@ -425,24 +425,14 @@ function scanHandlerChest(
         /* 0xBB 0x00 <u16 itemArg>: ADD_ITEM_BY_UNIFIED_CODE (`0x800BB8A0` -> `0x800BB614`) */
         if (op === 0xbb && script[pc + 1] === 0x00 && pc + 4 <= endPc) {
             hasAddItem = true;
-            const rawArg = view.getUint16(pc + 2, true);
-            if ((rawArg & LITERAL_U16_BIT) !== 0) {
-                lootCode = rawArg & LITERAL_U16_MASK;
-            } else {
-                const macroVal = varVals.get(rawArg);
-                if (macroVal !== undefined) lootCode = macroVal & 0xffff;
-            }
         } else if (op === 0x71 && ((script[pc + 3] ?? 0) & 0x80) !== 0 && pc + 4 <= endPc) {
             const packed = view.getUint16(pc + 1, true);
             if (packedFlagToScriptVarBit(packed) !== null) setsFlag = true;
         }
         pc += len;
     }
-    return { hasAddItem, lootCode, setsFlag };
+    return { hasAddItem, setsFlag };
 }
-
-/** The slot a field entity runs when the player presses Cross at it. */
-const TALK_SLOT = 2;
 
 /** The bit an op sets for good: `0x71` (packed in one word) or `0x15` (a variable and a bit). */
 function flagSetBy(op: Uint8Array): ScriptBit | null {
@@ -454,25 +444,18 @@ function flagSetBy(op: Uint8Array): ScriptBit | null {
     return null;
 }
 
-const isLidMove = (op: Uint8Array | undefined): boolean => op?.[0] === 0x3c && op[1] === 0x03 && op[2] === 0x80;
-const isLidWait = (op: Uint8Array | undefined): boolean => op?.[0] === 0xc4 && op[1] === 0xfb;
-
 /*
- * A treasure chest gives one item (`0xBB`) and moves its lid (`0x3C 0x03`, waited on with `0xC4 0xFB`),
- * which nobody else who gives something does. It sets its opened bit itself, or calls one of entity 0's
- * slots that does. Several bits there mean the story moves too, and none that the game forgets, so
- * neither says whether this chest is open. Anyone else's gift is found by what its script tests
- * (`findGiftBit`).
+ * A chest that shuts again (`0x3C 0x03`, waited on with `0xC4 0xFB`) gives one item (`0xBB`) and sets
+ * its opened bit itself, or calls one of entity 0's slots that does. Several bits there mean the story
+ * moves too, and none that the game forgets, so neither says whether this chest is open. Anything
+ * else's bit is found by what its script tests (`findGiftBit`).
  */
-function readChestScript(
+function openedBit(
     talk: readonly Uint8Array[],
     entity0Slot: (slot: number) => readonly Uint8Array[],
-    giftBit: () => ScriptBit | null,
-): Pick<RoomChest, 'isChest' | 'opened'> {
-    const isChest =
-        talk.filter(op => op[0] === 0xbb).length === 1 &&
-        talk.some((op, i) => isLidMove(op) && isLidWait(talk[i + 1]));
-    if (!isChest) return { isChest, opened: giftBit() };
+    giftBit: ScriptBit | null,
+): ScriptBit | null {
+    if (talk.filter(op => op[0] === 0xbb).length !== 1 || !shutsItsLid(talk)) return giftBit;
     const called = talk
         .filter(op => (op[0] === 0x07 || op[0] === 0x08 || op[0] === 0x09) && op[1] === 0)
         .flatMap(op => entity0Slot((op[2] ?? 0) & 0x1f));
@@ -481,7 +464,7 @@ function readChestScript(
         if (bit) bits.set(`${bit.byteIndex}:${bit.mask}`, bit);
     }
     const [only] = bits.values();
-    return { isChest, opened: bits.size === 1 && only ? only : null };
+    return bits.size === 1 && only ? only : null;
 }
 
 function scanWorldMapNodeLabel(
@@ -596,6 +579,18 @@ function parseScriptEntities(
             ? scanControllerMacroVars(script, view, codeBase + e0InitRel, endOfSlot(e0InitRel))
             : new Map<number, number>();
 
+    /* the variables an entity's place and item can be kept in: its own set-up runs after the room's */
+    const varsOf = (entity: number): ReadonlyMap<number, number> => {
+        const rel = slotRels[entity]?.[0] ?? 0;
+        if (rel <= 0) return varVals;
+        return new Map([...varVals, ...scanControllerMacroVars(script, view, codeBase + rel, endOfSlot(rel))]);
+    };
+    const fieldScript: FieldScript = {
+        reader: ccScriptReader,
+        code: script.subarray(codeBase),
+        slots: slotRels.map(row => row.map(slotStart)),
+    };
+
     const worldMap = isWorldMapRoom(currentRoomId);
     const rawDoors: RoomDoorway[] = [];
     const chests: RoomChest[] = [];
@@ -605,6 +600,7 @@ function parseScriptEntities(
         const slots = slotRels[e];
         if (!slots) continue;
         const initRel = slots[0] ?? 0;
+        const vars = varsOf(e);
         const { position: entityPos, hasFlagGate } =
             e > 0 && initRel > 0
                 ? scanEntityInit(
@@ -615,7 +611,7 @@ function parseScriptEntities(
                       endOfSlot(initRel),
                       vertices,
                       triangles,
-                      varVals,
+                      vars,
                   )
                 : { position: null, hasFlagGate: false };
 
@@ -660,12 +656,11 @@ function parseScriptEntities(
                     position: entityPos,
                     destRoom: warpDest,
                 });
+                continue;
             }
-            continue;
         }
 
         let hasAddItem = false;
-        let lootCode: number | null = null;
         let setsFlag = false;
         for (const s of [2, 3]) {
             const rel = slots[s] ?? 0;
@@ -676,24 +671,22 @@ function parseScriptEntities(
                 codeBase,
                 codeBase + rel,
                 endOfSlot(rel),
-                varVals,
             );
-            if (found.hasAddItem) {
-                hasAddItem = true;
-                if (found.lootCode !== null) lootCode = found.lootCode;
-            }
+            if (found.hasAddItem) hasAddItem = true;
             if (found.setsFlag) setsFlag = true;
         }
-        if (hasAddItem && (setsFlag || hasFlagGate)) {
+        const giftBit = findGiftBit(fieldScript, e);
+        if (giftBit || (hasAddItem && (setsFlag || hasFlagGate))) {
+            const opened = openedBit(slotOps(e, TALK_SLOT), slot => slotOps(0, slot), giftBit);
             chests.push({
                 entityIndex: e,
                 position: entityPos,
-                lootCode,
-                ...readChestScript(
-                    slotOps(e, TALK_SLOT),
-                    slot => slotOps(0, slot),
-                    () => findGiftBit({ reader: ccScriptReader, code: script.subarray(codeBase), slots: slotRels.map(row => row.map(slotStart)) }, e),
+                lootCodes: givenCodes(fieldScript, e, operand =>
+                    operand & LITERAL_U16_BIT ? operand & LITERAL_U16_MASK : (vars.get(operand) ?? null),
                 ),
+                kind: treasureKind(fieldScript, e, opened),
+                opened,
+                absent: absentWhen(fieldScript, e, opened),
             });
         }
     }

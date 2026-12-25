@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { isPinCollected, type GameState, type MapLandmark } from '@gameslate/sdk';
+import { ConditionSchema, isPinCollected, isPinHidden, type GameState, type MapLandmark } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
 import { consolePsx } from '../fake-psx.js';
 import { END, ifAnyBit, scriptAt, u16, type Script } from '../gift-flag.fixtures.js';
@@ -10,6 +10,7 @@ import { withDisc } from './disc.fixtures.js';
 import { seedActiveFieldConsole } from './field.fixtures.js';
 import { isTakenPin } from '../treasure-pins.js';
 import { buildCcLocationMap, type CcLootNameTables } from './map.js';
+import { isWorldMapRoom } from './places.js';
 import { ccSource } from './source.js';
 import {
     buildAttrSub6,
@@ -24,7 +25,9 @@ import { parseRoomWalkmesh, type RoomWalkmesh } from './walkmesh.js';
 const ROOM = 27;
 const PLACE = { id: 'arni-village', name: 'Arni Village', discNumber: 1 } as const;
 
-const LID = [0x3c, 0x03, 0x80, 0xc4, 0xfb];
+const OPENS = [0xc6, 0x00, 0x04, 0x81, 0x00, 0x80, 0x3c, 0x02, 0x80];
+const SHUTS = [0x3c, 0x03, 0x80, 0xc4, 0xfb];
+const LID = [...OPENS, ...SHUTS];
 const give = (code: number) => [0xbb, 0x00, ...u16(0x8000 | code)];
 const setPacked = (byte: number, bit: number, mode = 0x80) => [0x71, ...u16((byte << 4) | bit), mode];
 const setBit = (byte: number, bit: number, mode = 0x40) => [0x15, ...u16(byte), ...u16(bit), mode];
@@ -34,18 +37,18 @@ const chestScript = (code: number, ...record: number[][]) => [give(code), LID, .
 type Slots = Readonly<Record<number, Script>>;
 
 /** A room: entity 0's called slots, then an entity a script, each talked to, or its slots after it's placed. */
-function roomWith(entity0: Slots, others: ReadonlyArray<Script | Slots>): RoomWalkmesh {
+function roomWith(entity0: Slots, others: ReadonlyArray<Script | Slots>, roomId = ROOM, isPlaced = true): RoomWalkmesh {
     /* placed at (100 n, 40), and drawn or not by a variable, as whatever can be taken is */
     const placed = (n: number) => [0x25, ...u16(100 * n), 40, 0, 0xc0, 0, 0];
     const drawnByVariable = [0x02, 0x50, 0, 0, 0, 0, 0, 0, 0];
     const slotsOf = (it: Script | Slots, i: number): Slots => {
         const slots: Slots = typeof it === 'function' || it instanceof Array ? { 2: it } : it;
-        const [place, then] = [placed(i + 1), slots[0] ?? drawnByVariable];
+        const [place, then] = [isPlaced ? placed(i + 1) : [], slots[0] ?? drawnByVariable];
         return { 1: END, 3: END, ...slots, 0: at => [...place, ...scriptAt(then, at + place.length)] };
     };
     const entities: Slots[] = [{ 0: END, ...entity0 }, ...others.map(slotsOf)];
     return parseRoomWalkmesh(
-        ROOM,
+        roomId,
         packCpt([
             new Uint8Array(0),
             new Uint8Array(0),
@@ -61,10 +64,11 @@ function roomWith(entity0: Slots, others: ReadonlyArray<Script | Slots>): RoomWa
     );
 }
 
-const pinsOf = (room: RoomWalkmesh, names?: CcLootNameTables): MapLandmark[] =>
+const everyPinOf = (room: RoomWalkmesh, names?: CcLootNameTables): MapLandmark[] =>
     (buildCcLocationMap({ ...PLACE, ...(names ? { lootNames: names } : {}) }, [room]).location.map?.layers ?? [])
         .flatMap(l => l.landmarks)
-        .filter(p => p.id.startsWith('chest_') && !isTakenPin(p));
+        .filter(p => p.id.startsWith('chest_'));
+const pinsOf = (room: RoomWalkmesh, names?: CcLootNameTables): MapLandmark[] => everyPinOf(room, names).filter(p => !isTakenPin(p));
 /* what a pin is, and what its card holds back */
 const saidBy = (p: MapLandmark | undefined) => [p?.label, p?.context];
 
@@ -87,7 +91,7 @@ describe('Chrono Cross chests', () => {
         ['a slot called by 0x07', { 6: [setBit(198, 3), END].flat() }, callEntity0(6, 0x07), { byteIndex: 198, mask: 0x08 }],
         ['a slot called by 0x08', { 6: [setBit(198, 3), END].flat() }, callEntity0(6, 0x08), { byteIndex: 198, mask: 0x08 }],
     ])('CC-07: a chest is opened by the one bit its script sets: %s', (_, entity0, record, opened) => {
-        expect(chestOf(entity0, chestScript(1, record))).toMatchObject({ lootCode: 1, isChest: true, opened });
+        expect(chestOf(entity0, chestScript(1, record))).toMatchObject({ lootCodes: [1], kind: 'chest', opened });
     });
 
     it('CC-08: a chest with no single bit of its own is pinned and never ticked', () => {
@@ -103,42 +107,38 @@ describe('Chrono Cross chests', () => {
             [{}, setBit(198, 16)],
         ];
         for (const [entity0, record] of untold)
-            expect(chestOf(entity0, chestScript(1, record)), record.join(' ')).toMatchObject({ isChest: true, opened: null });
+            expect(chestOf(entity0, chestScript(1, record)), record.join(' ')).toMatchObject({ kind: 'chest', opened: null });
         const [pin] = pinsOf(roomWith({}, [chestScript(1)]), NAMES);
         expect(saidBy(pin)).toEqual(['Treasure chest', 'Holds Bone.']);
         expect(pin?.collectedBy).toBeUndefined();
     });
 
-    it('CC-08: whoever else gives something is a gift, called no chest and never ticked while its script tests nothing', () => {
+    it('CC-08: a pin says chest only for one whose lid lifts, item for what lies there, and gift for whoever else gives', () => {
         const bit = setPacked(404, 1);
-        const room = roomWith({}, [
-            chestScript(1, bit),
-            [give(2), bit, END].flat(),
-            [give(2), [0x3c, 0x03, 0x80], bit, END].flat(),
-            [give(1), give(2), LID, bit, END].flat(),
-        ]);
-        expect(pinsOf(room, NAMES).map(p => [...saidBy(p), p.collectedBy !== undefined])).toEqual([
-            ['Treasure chest', 'Holds Bone.', true],
-            ['Gift', 'Holds Ivory Helmet.', false],
-            ['Gift', 'Holds Ivory Helmet.', false],
-            ['Gift', 'Holds Ivory Helmet.', false],
-        ]);
-        /* a lid is one move (0x3c 0x03 0x80) and, straight after it, its wait (0xc4 0xfb) */
-        const notLids = [
-            [0x3c, 0x04, 0x80, 0xc4, 0xfb],
-            [0x3c, 0x03, 0x00, 0xc4, 0xfb],
-            [0x3c, 0x03, 0x80, 0xc4, 0x01],
-            [0xc4, 0xfb],
-            [0x3c, 0x03, 0x80, ...setBit(206, 0), 0xc4, 0xfb],
+        const speaks = [0xe3, 0x05, ...u16(0), 0x00];
+        const model = [0x0f, 0x01, 0x80];
+        const unseen = [0x34, 0x01];
+        const goneIfTaken: Script = at => [0x73, ...u16((404 << 4) | 1), 0x80, ...u16(at + 9), 0x36, 0x00, 0xfb, 0x00];
+        const setUp = (...ops: number[][]): Script => at => [...ops.flat(), ...scriptAt(goneIfTaken, at + ops.flat().length)];
+        const takes = [give(2), bit, END].flat();
+        const labelled: Array<[string, Slots, string]> = [
+            ['a chest', { 2: chestScript(2, bit) }, 'Treasure chest'],
+            ['a chest gone once opened', { 0: setUp(model), 2: [OPENS, give(2), bit, END].flat() }, 'Treasure chest'],
+            ['a lid with no sound', { 2: [OPENS.slice(6), give(2), bit, END].flat() }, 'Item'],
+            ['the sound of a lid that only shuts', { 2: [OPENS.slice(0, 6), SHUTS, give(2), bit, END].flat() }, 'Item'],
+            ['a spot with no body', { 2: takes }, 'Item'],
+            ['a spot that hides its body', { 0: [model, unseen, END].flat(), 2: takes }, 'Item'],
+            ['a body that shows again', { 0: [model, [0x34, 0x00], END].flat(), 2: takes }, 'Gift'],
+            ['a body that goes as it is taken', { 0: setUp(model), 2: takes }, 'Item'],
+            ['a body that stays', { 0: [model, END].flat(), 2: takes }, 'Gift'],
+            ['a spot where somebody speaks', { 2: [speaks, takes].flat() }, 'Gift'],
+            ['a spot walked into', { 0: setUp(), 3: takes }, 'Gift'],
         ];
-        for (const ops of notLids) {
-            const [pin] = pinsOf(roomWith({}, [[give(2), ops, bit, END].flat()]), NAMES);
-            expect(saidBy(pin), ops.join(' ')).toEqual(['Gift', 'Holds Ivory Helmet.']);
-            expect(pin?.collectedBy, ops.join(' ')).toBeUndefined();
-        }
+        for (const [what, slots, label] of labelled)
+            expect(pinsOf(roomWith({}, [slots]), NAMES).map(saidBy), what).toEqual([[label, 'Holds Ivory Helmet.']]);
         /* a blank entry in the game's table is no name */
-        expect(saidBy(pinsOf(roomWith({}, [[give(0x200), bit, END].flat()]), NAMES)[0])).toEqual(['Gift', undefined]);
-        expect(pinsOf(room).slice(0, 2).map(saidBy)).toEqual([['Treasure chest', undefined], ['Gift', undefined]]);
+        expect(saidBy(pinsOf(roomWith({}, [[give(0x200), bit, END].flat()]), NAMES)[0])).toEqual(['Item', undefined]);
+        expect(pinsOf(roomWith({}, [chestScript(1, bit)])).map(saidBy)).toEqual([['Treasure chest', undefined]]);
     });
 
     it('CC-08: what a chest holds is named from the table its item code points into', () => {
@@ -157,6 +157,126 @@ describe('Chrono Cross chests', () => {
             'Holds Astral Amulet.',
             undefined,
         ]);
+    });
+
+    const setVariable = (word: number, value: number) => [0x10, ...u16(word), ...u16(value), 0x40];
+    const giveVariable = (word: number) => [0xbb, 0x00, ...u16(word)];
+
+    it('CC-16: whatever gives once is pinned, in whichever part of its script it gives, and wherever it keeps its item', () => {
+        const bit = { byteIndex: 206, mask: 0x01 };
+        const once = (...gives: number[][]): Script => ifAnyBit(206, 1, END, [...gives, setBit(206, 0), END].flat());
+        const inASub: Script = at => {
+            const test = [0x02, ...u16(206), ...u16(1), 0x49, ...u16(at + 9), 0x00];
+            const main = [0x05, ...u16(at + 9 + 4), 0x00];
+            return [...test, ...main, ...give(2), ...setBit(206, 0), 0x0d];
+        };
+        const callsItself = [0x09, 0xfb, 0x40 | 5, 0x00];
+        const found: Array<[string, Slots, Slots]> = [
+            ['as it is talked to', {}, { 2: once(give(2)) }],
+            ['in a sub', {}, { 2: inASub }],
+            ['in a slot of its own that it calls', {}, { 2: callsItself, 5: once(give(2)) }],
+            ["an item in the room's variable", { 0: [setVariable(1030, 2), END].flat() }, { 2: once(giveVariable(1030)) }],
+            ["an item in its own variable, over the room's", { 0: [setVariable(1030, 1), END].flat() }, { 0: [setVariable(1030, 2), END].flat(), 2: once(giveVariable(1030)) }],
+        ];
+        for (const [where, entity0, slots] of found)
+            expect(roomWith(entity0, [slots]).chests, where).toMatchObject([{ lootCodes: [2], kind: 'thing', opened: bit, absent: [] }]);
+        const chest = { 2: callsItself, 5: once(OPENS, give(2)) };
+        expect(roomWith({}, [chest]).chests, 'a lid in a slot it calls').toMatchObject([{ kind: 'chest', opened: bit }]);
+    });
+
+    it("CC-08: a pin whose script can give more than one thing, or one it can't tell, names none", () => {
+        const either = ifAnyBit(300, 2, [give(1), setBit(206, 0), END].flat(), [give(2), setBit(206, 0), END].flat());
+        const untold = [give(1), giveVariable(1030), setBit(206, 0), END].flat();
+        const same = ifAnyBit(300, 2, [give(1), setBit(206, 0), END].flat(), [give(1), setBit(206, 0), END].flat());
+        /* the game keeps some things in two tables, and a chest that gives both */
+        const names: CcLootNameTables = { ...NAMES, keyItems: ['', 'Bone'] };
+        const twice = [give(1), give(0x401), setBit(206, 0), END].flat();
+        const said = (talk: Script) => pinsOf(roomWith({}, [{ 2: ifAnyBit(206, 1, END, talk) }]), names).map(p => p.context);
+        expect([either, untold, same, twice].map(said)).toEqual([[undefined], [undefined], ['Holds Bone.'], ['Holds Bone.']]);
+    });
+
+    it("CC-16: a pin's id is its entity's, so finding more in a room moves no other's", () => {
+        const takes = ifAnyBit(206, 1, END, [give(2), setBit(206, 0), END].flat());
+        const idsOf = (first: Script) => pinsOf(roomWith({}, [first, takes])).map(p => p.id);
+        const both = idsOf(ifAnyBit(206, 2, END, [give(1), setBit(206, 1), END].flat()));
+        expect(both).toHaveLength(2);
+        expect(idsOf(END)).toEqual(both.slice(1));
+    });
+
+    it('CC-16: a thing its own set-up places by variables is pinned there', () => {
+        const place = [setVariable(1030, 300), setVariable(1032, 70), [0x25, ...u16(1030), ...u16(1032), 0, 0, 0], END].flat();
+        const takes = ifAnyBit(206, 1, END, [give(2), setBit(206, 0), END].flat());
+        const room = roomWith({}, [{ 0: place, 2: takes }], ROOM, false);
+        expect(room.chests).toMatchObject([{ position: [300, 0, 70], lootCodes: [2] }]);
+    });
+
+    it('CC-16: a chest the World Map places by variables is pinned there', () => {
+        const placed = [0x25, ...u16(1030), ...u16(1032), 0, 0, 0];
+        const room = parseRoomWalkmesh(
+            254,
+            packCpt([
+                new Uint8Array(0),
+                new Uint8Array(0),
+                buildZonesSub2([]),
+                buildScriptSub3({
+                    entrances: [],
+                    entitySlots: [
+                        { 0: [setVariable(1030, 300), setVariable(1032, 70), setVariable(1034, 2), END].flat(), 4: [setPacked(406, 10), END].flat() },
+                        { 0: [placed, [0x02, 0x50, 0, 0, 0, 0, 0, 0, 0]].flat(), 1: END, 2: [giveVariable(1034), LID, callEntity0(4), END].flat(), 3: END },
+                    ],
+                }),
+                buildTrianglesSub4([{ v0: 0, v1: 1, v2: 2, n0: -1, n1: -1, n2: -1, attrIndex: 0 }]),
+                buildVerticesSub5([[0, 0, 0], [1000, 0, 0], [0, 0, 1000]]),
+                buildAttrSub6([0]),
+            ]),
+        );
+        expect(room.chests).toMatchObject([
+            { position: [300, 0, 70], lootCodes: [2], kind: 'chest', opened: { byteIndex: 407, mask: 0x04 } },
+        ]);
+    });
+
+    it("CC-17: a pin waits until the game puts the thing there, stays once it's taken, and never waits for what can't be told", () => {
+        const away = [0x36, 0x00, 0xfb];
+        const takes = [give(2), setBit(206, 0), END].flat();
+        const goneOnceTaken = ifAnyBit(206, 1, [away, END].flat(), END);
+        const waits = ifAnyBit(208, 2, goneOnceTaken, [away, END].flat());
+        const goes = ifAnyBit(208, 2, [away, END].flat(), goneOnceTaken);
+        const never = [away, END].flat();
+        /* the chapter, which no bit says */
+        const byChapter: Script = at => [0x69, 0x05, 0x80, ...u16(at + 9), ...away, 0x00, ...scriptAt(goneOnceTaken, at + 9)];
+        const asksTheSame = ifAnyBit(208, 2, goneOnceTaken, goneOnceTaken);
+        const hidden = (setUp: Script, bytes: Readonly<Record<number, number>>, talk: Script = takes) => {
+            const psx = seedActiveFieldConsole();
+            for (const [byte, value] of Object.entries(bytes)) psx.write(ADDR.SCENARIO + Number(byte), 1, value);
+            const state = ccSource.createSession(psx.memory)?.poll();
+            if (!state) throw new Error('null state');
+            return everyPinOf(roomWith({}, [{ 0: setUp, 2: talk }]), NAMES).map(p => isPinHidden(p, [], state));
+        };
+        /* the pin of one still to take, then the one that says what it was */
+        const [NONE, TO_TAKE, TAKEN] = [[true, true], [false, true], [true, false]];
+        const [neither, there, taken, both] = [{}, { 208: 2 }, { 206: 1 }, { 206: 1, 208: 2 }];
+        const all = [neither, there, taken, both];
+        expect(all.map(b => hidden(waits, b)), 'put there').toEqual([NONE, TO_TAKE, TAKEN, TAKEN]);
+        expect(all.map(b => hidden(goes, b)), 'gone with the story').toEqual([TO_TAKE, NONE, TAKEN, TAKEN]);
+        expect(all.map(b => hidden(goneOnceTaken, b)), 'always there').toEqual([TO_TAKE, TO_TAKE, TAKEN, TAKEN]);
+        expect(all.map(b => hidden(byChapter, b)), 'by the chapter').toEqual([TO_TAKE, TO_TAKE, TAKEN, TAKEN]);
+        expect(all.map(b => hidden(asksTheSame, b)), 'a bit with no say').toEqual([TO_TAKE, TO_TAKE, TAKEN, TAKEN]);
+        const once = ifAnyBit(206, 1, END, takes);
+        expect(all.map(b => hidden(never, b, once)), 'brought in by a scene, no bit says when').toEqual([TO_TAKE, TO_TAKE, TAKEN, TAKEN]);
+        /* nor for a bit past the ones read, or one the set-up writes itself */
+        expect(roomWith({}, [{ 0: ifAnyBit(100, 2, goneOnceTaken, never), 2: takes }]).chests).toMatchObject([{ absent: [] }]);
+        /* a bit asked about beside the one that decides isn't named */
+        expect(roomWith({}, [{ 0: ifAnyBit(208, 4, waits, waits), 2: takes }]).chests).toMatchObject([
+            { absent: [[{ byteIndex: 208, mask: 0x02, isSet: false }]] },
+        ]);
+        const writesFirst: Script = at => [...setVariable(208, 2), ...scriptAt(waits, at + 6)];
+        expect(roomWith({}, [{ 0: writesFirst, 2: takes }]).chests).toMatchObject([{ absent: [] }]);
+    });
+
+    it('CC-08: a thing named after a character, whose name the player chose, is left unnamed', () => {
+        const names: CcLootNameTables = { ...NAMES, elements: ['-Bloom'], keyItems: ['', '-Keepsake', 'Ship-Bell'] };
+        const said = [0x200, 0x401, 0x402].map(code => pinsOf(roomWith({}, [chestScript(code)]), names)[0]?.context);
+        expect(said).toEqual([undefined, undefined, 'Holds Ship-Bell.']);
     });
 
     it("CC-14: a gift ticks by the one bit its giver tests, from the save, and a room's other gifts don't", () => {
@@ -220,7 +340,7 @@ describe('Chrono Cross chests', () => {
     const cd1 = process.env['CC_CD1_ROM'] ?? '';
     const cd2 = process.env['CC_CD2_ROM'] ?? '';
     it.each([['1', cd1], ['2', cd2]].filter(([, file]) => file))(
-        'CC-07, CC-08: on disc %s, every chest but the one with several bits ticks, by a bit in the bytes read, no two of a room by the same',
+        'CC-07, CC-08: on disc %s, every chest but the two with no bit of their own ticks, by a bit in the bytes read, no two of a room by the same',
         (_, file) => {
             withDisc(file ?? '', ({ room }) => {
                 const untold: string[] = [];
@@ -234,12 +354,43 @@ describe('Chrono Cross chests', () => {
                     }
                     expect(new Set(bits.map(b => `${b.byteIndex}:${b.mask}`)).size, `room ${id}`).toBe(bits.length);
                     ticked += bits.length;
-                    others += found.filter(c => !c.isChest).length;
-                    untold.push(...found.filter(c => c.isChest && !c.opened).map(c => `${id}/${c.entityIndex}`));
+                    others += found.filter(c => c.kind !== 'chest').length;
+                    untold.push(...found.filter(c => c.kind === 'chest' && !c.opened).map(c => `${id}/${c.entityIndex}`));
                 }
-                expect(untold).toEqual(['290/23']);
+                /* 290's sets five bits, by the story; 450's sets its bit when the bag is too full to give, too */
+                expect(untold).toEqual(['290/23', '450/17']);
                 expect(ticked).toBeGreaterThan(150);
                 expect(others).toBeGreaterThan(0);
+            });
+        },
+        /* not a budget: it reads every room of the disc */
+        300_000,
+    );
+
+    it.each([['1', cd1], ['2', cd2]].filter(([, file]) => file))(
+        'CC-16, CC-17: on disc %s, things lie in rooms, the World Map has chests on the first, some pins wait, and all of them build a map the app takes',
+        (disc, file) => {
+            withDisc(file ?? '', ({ room }) => {
+                const kinds = new Set<string>();
+                let [waiting, onTheWorldMap] = [0, 0];
+                for (let id = 0; id < 540; id++) {
+                    const mesh = room(id);
+                    for (const chest of mesh?.chests ?? []) {
+                        kinds.add(chest.kind);
+                        if (isWorldMapRoom(id)) onTheWorldMap++;
+                        if (chest.absent.length > 0) waiting++;
+                        for (const { byteIndex } of chest.absent.flat()) {
+                            expect(byteIndex, `room ${id}`).toBeGreaterThanOrEqual(CC_CHEST_FLAGS.start);
+                            expect(byteIndex, `room ${id}`).toBeLessThan(CC_CHEST_FLAGS.end);
+                        }
+                    }
+                    for (const { hiddenWhen, collectedBy } of mesh ? everyPinOf(mesh) : [])
+                        for (const condition of [hiddenWhen, collectedBy])
+                            if (condition) expect(ConditionSchema.safeParse(condition).success, `room ${id}`).toBe(true);
+                }
+                expect([...kinds].sort()).toEqual(['chest', 'gift', 'thing']);
+                expect(waiting).toBeGreaterThan(0);
+                expect(onTheWorldMap > 0).toBe(disc === '1');
             });
         },
         /* not a budget: it reads every room of the disc */

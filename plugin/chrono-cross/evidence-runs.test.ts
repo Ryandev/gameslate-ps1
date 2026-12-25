@@ -176,7 +176,7 @@ describe('Chrono Cross evidence runs', () => {
                     const chests = [...(disc.room(at.roomId)?.chests ?? [])].sort(
                         (a, b) => Math.hypot(a.position[0] - at.x, a.position[2] - at.z) - Math.hypot(b.position[0] - at.x, b.position[2] - at.z),
                     );
-                    const code = chests[0]?.lootCode ?? 0;
+                    const code = chests[0]?.lootCodes[0] ?? 0;
                     const key = CC_KEY_ITEMS.find(k => 0x400 + k.code === code);
                     const element = CC_CONSUMABLES.find(c => 0x200 + c.elementId === code);
                     expect(newKeys, `${now.frame}`).toEqual(key ? [key.id] : []);

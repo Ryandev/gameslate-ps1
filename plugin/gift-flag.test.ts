@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { END, ifAnyBit, scriptAt, u16, type Script } from './gift-flag.fixtures.js';
 import { ccScriptReader } from './chrono-cross/field-script.js';
-import { findGiftBit, type ScriptBit, type ScriptReader } from './gift-flag.js';
+import { findGiftBit, isHiddenAtStart, type KnownBit, type ScriptBit, type ScriptReader } from './gift-flag.js';
 import { xgScriptReader } from './xenogears/field-script.js';
 
 const WORD = 512;
@@ -126,5 +126,32 @@ describe("a gift's bit", () => {
             expect(bitOf({ [TALK]: all(fixed, [0x80], END) }, once), op.toString(16)).toEqual(BIT_3);
             expect(bitOf({ [TALK]: all(fixed, [0x00], END) }, once), op.toString(16)).toBeNull();
         }
+    });
+});
+
+describe('whether a set-up takes its own actor off the field', () => {
+    const [on, off] = [true, false].map((isSet): KnownBit => ({ word: WORD, bits: 0x08, isSet }));
+    const hiddenBy = (script: Script, ...known: Array<KnownBit | undefined>) => {
+        const code = new Uint8Array([0, ...scriptAt(script, 1)]);
+        return isHiddenAtStart({ reader: xgScriptReader, code, slots: [[1]] }, 0, known.flatMap(k => k ?? []));
+    };
+    it.each<[string, Script, readonly [boolean, boolean, boolean]]>([
+        /* with the bit set, with it clear, with nothing known of it */
+        ['by the bit', goneOnceTaken, [true, false, false]],
+        ['whatever the bit', all(HIDE, END), [true, true, true]],
+        ['never', all(SHOW, END), [false, false, false]],
+        ['and puts it back', all(HIDE, SHOW, END), [false, false, false]],
+        ['when it is another', all([0x29, 7], END), [false, false, false]],
+        ['by something else as well', ifAnyBit(600, 1, all(HIDE, END), goneOnceTaken), [true, false, false]],
+        ['in a sub', at => all([0x05, ...u16(at + 4)], END, HIDE, RETURN), [true, true, true]],
+        ['in a wait it never leaves, hidden', at => all(HIDE, [0x01, ...u16(at + 2)]), [true, true, true]],
+        ['in a wait it never leaves, seen, beside a way that hides it', ifAnyBit(600, 1, all(HIDE, END), at => [0x01, ...u16(at)]), [false, false, false]],
+        ["in a script that can't be read", all(HIDE, [0x01, ...u16(0xfff0)]), [false, false, false]],
+    ])('CC-17: %s', (_, script, expected) => {
+        expect([hiddenBy(script, on), hiddenBy(script, off), hiddenBy(script)]).toEqual(expected);
+    });
+
+    it('CC-17: not one that has no set-up', () => {
+        expect(isHiddenAtStart({ reader: xgScriptReader, code: new Uint8Array([0]), slots: [[null]] }, 0, [])).toBe(false);
     });
 });

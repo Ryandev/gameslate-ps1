@@ -115,19 +115,20 @@ export function scriptBit({ word, bits }: { readonly word: number; readonly bits
     return bits > 0xff ? { byteIndex: word + 1, mask: bits >>> 8 } : { byteIndex: word, mask: bits };
 }
 
-const INIT_SLOT = 0;
+/** What an actor runs as the field opens. */
+export const INIT_SLOT = 0;
 /** The slots before it run by themselves or for the player; from it on, only when a script calls them. */
 const FIRST_CALLED_SLOT = 4;
 /** Slots the game itself runs, for whoever is on the field: talked to, and touched. */
 const PLAYER_SLOTS: readonly number[] = [2, 3];
 
-interface WordBit {
+export interface WordBit {
     readonly word: number;
     /** The bit's value in the word. */
     readonly bits: number;
 }
 
-interface Step {
+export interface Step {
     readonly pc: number;
     readonly op: ScriptOp;
     /** Where the op after it starts. */
@@ -150,7 +151,7 @@ function nextOf({ op, after }: Step): readonly number[] {
 }
 
 /** Every op a script can reach from `start`; `null` when it runs into bytes nobody can read. */
-function reachable(script: FieldScript, start: number): Step[] | null {
+export function reachable(script: FieldScript, start: number): Step[] | null {
     const steps = new Map<number, Step>();
     const todo = [start];
     for (let pc = todo.pop(); pc !== undefined; pc = todo.pop()) {
@@ -213,14 +214,20 @@ function runOp(op: ScriptOp, state: RunState, { bit, sees, callSets }: Watch): R
     return sets === null ? null : { ...state, isSet: state.isSet || sets, seen: sees(op, state.seen) };
 }
 
-function statesAfter(step: Step, state: RunState, watch: Watch): RunState[] {
+type Place = Pick<RunState, 'pc' | 'returns'>;
+
+/** Where a script goes after an op and with what to return to; `passes` says how a test went, if that's known. */
+function placesAfter(step: Step, returns: readonly number[], passes: boolean | null): Place[] {
     const { op, after } = step;
-    const to = (pc: number, returns = state.returns): RunState => ({ ...state, pc, returns });
-    if (op.kind === 'sub') return [to(op.to, [...state.returns, after])];
-    if (op.kind === 'return') return state.returns.slice(-1).map(back => to(back, state.returns.slice(0, -1)));
-    if (op.kind !== 'test') return nextOf(step).map(pc => to(pc));
-    const passes = testPasses(op, watch.bit, state.isSet);
-    return [...(passes === false ? [] : [to(after)]), ...(passes === true ? [] : [to(op.to)])];
+    if (op.kind === 'sub') return [{ pc: op.to, returns: [...returns, after] }];
+    if (op.kind === 'return') return returns.slice(-1).map(pc => ({ pc, returns: returns.slice(0, -1) }));
+    if (op.kind === 'test' && passes !== null) return [{ pc: passes ? after : op.to, returns }];
+    return nextOf(step).map(pc => ({ pc, returns }));
+}
+
+function statesAfter(step: Step, state: RunState, watch: Watch): RunState[] {
+    const passes = step.op.kind === 'test' ? testPasses(step.op, watch.bit, state.isSet) : null;
+    return placesAfter(step, state.returns, passes).map(place => ({ ...state, ...place }));
 }
 
 /**
@@ -371,4 +378,41 @@ export function findGiftBit(script: FieldScript, actor: number): ScriptBit | nul
     const [bit] = bits;
     if (!bit || bits.length > 1 || !isLeftAlone(gift, bit, own)) return null;
     return scriptBit(bit);
+}
+
+/** A bit of the save as a script finds it. */
+export interface KnownBit extends WordBit {
+    readonly isSet: boolean;
+}
+
+/**
+ * Whether an actor is off the field once its set-up has run, with these bits so, whatever else the
+ * set-up asks about; `false` when that can't be told.
+ */
+export function isHiddenAtStart(script: FieldScript, actor: number, known: readonly KnownBit[]): boolean {
+    const start = startOf(script, actor, INIT_SLOT);
+    if (start === null) return false;
+    const visited = new Map<string, boolean>();
+    const cameFrom = new Map<string, string[]>();
+    const ends: string[] = [];
+    const todo: Array<Place & { readonly isHidden: boolean; readonly from: string | null }> = [
+        { pc: start, returns: [], isHidden: false, from: null },
+    ];
+    for (let state = todo.pop(); state !== undefined; state = todo.pop()) {
+        const key = [state.pc, state.isHidden, ...state.returns].join();
+        if (state.from !== null) cameFrom.set(key, [...(cameFrom.get(key) ?? []), state.from]);
+        if (visited.has(key)) continue;
+        const step = stepAt(script, state.pc);
+        if (!step || visited.size > MAX_STATES || state.returns.length > MAX_CALLS) return false;
+        const { op } = step;
+        const isSelf = (op.kind === 'hide' || op.kind === 'show') && (op.actor === 'self' || op.actor === actor);
+        const isHidden = isSelf ? op.kind === 'hide' : state.isHidden;
+        visited.set(key, isHidden);
+        const passes = op.kind === 'test' ? (known.map(k => testPasses(op, k, k.isSet)).find(p => p !== null) ?? null) : null;
+        const next = placesAfter(step, state.returns, passes);
+        if (next.length === 0) ends.push(key);
+        append(todo, next.map(n => ({ ...n, isHidden, from: key })));
+    }
+    /* a wait it never leaves counts as where it stops */
+    return [...ends, ...neverEnding(visited.keys(), ends, cameFrom)].every(key => visited.get(key) === true);
 }

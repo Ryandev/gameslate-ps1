@@ -1,6 +1,7 @@
 import {
     append,
     extent,
+    type Condition,
     type FloorplanDrawingOutput,
     type FloorplanLayer,
     type LocalManifest,
@@ -11,7 +12,8 @@ import { PADDING, VIEW_WIDTH, type Vec3 } from '../topdown.js';
 import { isTakenPin, treasurePins } from '../treasure-pins.js';
 import { CC_CHEST_FLAGS, CC_CHESTS_SET } from './addresses.js';
 import { locationIdForRoom, locationNameOf } from './places.js';
-import type { RoomWalkmesh } from './walkmesh.js';
+import type { BitState, TreasureKind } from './treasures.js';
+import type { RoomChest, RoomWalkmesh } from './walkmesh.js';
 
 /*
  * Top-down 2D walkmesh floorplans for Chrono Cross:
@@ -223,8 +225,7 @@ export function roomToDrawing(room: RoomWalkmesh): {
     };
 }
 
-function lootName(code: number | null, lootNames?: CcLootNameTables): string | undefined {
-    if (code === null || !lootNames) return undefined;
+function itemName(code: number, lootNames: CcLootNameTables): string | undefined {
     if (code >= 0x0001 && code < 0x0200) return lootNames.equipAndMats[code];
     if (code >= 0x0200 && code < 0x0400) {
         const name = lootNames.elements[code - 0x0200];
@@ -232,6 +233,39 @@ function lootName(code: number | null, lootNames?: CcLootNameTables): string | u
         return name && rule && code >= rule.minCode && code <= rule.maxCode ? `${name} x${rule.quantity}` : name;
     }
     return code >= 0x0401 && code < 0x0440 ? lootNames.keyItems[code - 0x0400] : undefined;
+}
+
+/** The one name of all it can give (the game lists some things in two tables); none for a choice of things. */
+function lootName(codes: readonly number[], lootNames?: CcLootNameTables): string | undefined {
+    if (!lootNames) return undefined;
+    const names = new Set(codes.map(code => itemName(code, lootNames)));
+    const [name] = names;
+    /* one named after a character starts with a code for their name, which the player chose: half a name is none */
+    return names.size === 1 && !name?.startsWith('-') ? name : undefined;
+}
+
+/* what a pin says it is: a person or a spot that gives something is called no chest (CC-08) */
+const TREASURE_LABELS: Readonly<Record<TreasureKind, string>> = {
+    chest: 'Treasure chest',
+    thing: 'Item',
+    gift: 'Gift',
+};
+
+const bitSet = ({ byteIndex, mask }: Omit<BitState, 'isSet'>): Condition => ({
+    bit: { set: CC_CHESTS_SET, index: byteIndex - CC_CHEST_FLAGS.start, mask },
+});
+
+/** When a treasure is taken, and when its pin waits because the game hasn't put it there (CC-17). */
+function treasureConditions({ opened, absent }: RoomChest): { collectedBy?: Condition; hiddenWhen?: Condition } {
+    const taken = opened ? bitSet(opened) : undefined;
+    const ways = absent.map((way): Condition[] => way.map(bit => (bit.isSet ? bitSet(bit) : { not: bitSet(bit) })));
+    /* one taken stays on the Map, ticked, whatever its script asks later */
+    const untaken: Condition[] = taken ? [{ not: taken }] : [];
+    const hiddenWhen = ways.map((way): Condition => ({ all: [...untaken, ...way] }));
+    return {
+        ...(taken ? { collectedBy: taken } : {}),
+        ...(hiddenWhen.length > 0 ? { hiddenWhen: { any: hiddenWhen } } : {}),
+    };
 }
 
 function roomLandmarks(
@@ -272,28 +306,18 @@ function roomLandmarks(
         });
     });
 
-    (room.chests ?? []).forEach((chest, idx) => {
+    for (const chest of room.chests ?? []) {
         const treasure = treasurePins({
-            id: `chest_r${room.roomId}_${idx}`,
-            /* a person or a spot that gives something is called no chest (CC-08) */
-            label: chest.isChest ? 'Treasure chest' : 'Gift',
-            contents: lootName(chest.lootCode, lootNames),
+            /* named by its entity: a place in the list would move as more are found, and take a player's own tick along */
+            id: `chest_r${room.roomId}_e${chest.entityIndex}`,
+            label: TREASURE_LABELS[chest.kind],
+            contents: lootName(chest.lootCodes, lootNames),
             world: onGround(ground, yUp(chest.position)),
             kind: 'poi',
-            ...(chest.opened
-                ? {
-                      collectedBy: {
-                          bit: {
-                              set: CC_CHESTS_SET,
-                              index: chest.opened.byteIndex - CC_CHEST_FLAGS.start,
-                              mask: chest.opened.mask,
-                          },
-                      },
-                  }
-                : {}),
+            ...treasureConditions(chest),
         });
         append(pins, treasure);
-    });
+    }
 
     return pins;
 }

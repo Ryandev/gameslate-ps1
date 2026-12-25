@@ -118,16 +118,18 @@ describe('Chrono Cross CPT room walkmesh & Field VM parser (disc-free)', () => {
             {
                 entityIndex: 2,
                 position: [-40, 0, 80],
-                lootCode: 97,
-                isChest: false,
+                lootCodes: [97],
+                kind: 'thing',
                 opened: null,
+                absent: [],
             },
             {
                 entityIndex: 3,
                 position: [-30, -10, 40],
-                lootCode: 33,
-                isChest: false,
+                lootCodes: [33],
+                kind: 'gift',
                 opened: null,
+                absent: [],
             },
         ]);
     });
