@@ -36,7 +36,8 @@ from the 2022 Radical Dreamers Edition's added options.
   script sets, read off the player's disc. (2026-12-24, the lead's brief)
 - **CC-08** A pin says "Treasure chest" only where a chest's lid lifts; "Item" for a thing that lies there and goes as it's
   taken, or is found by examining a spot; "Gift" for whoever else gives something. A chest the game keeps no single bit for
-  never ticks, and neither does a thing or a gift CC-14's rule finds none for. What a pin can't name rightly it leaves
+  never ticks, and neither does a thing or a gift CC-14's rule finds none for. Once taken, a chest's card says
+  "Opened", an item's or a gift's "Found", and Map Options shows or hides each kind. What a pin can't name rightly it leaves
   unnamed, as where the script can give more than one thing. (2026-12-24; things told from gifts 2026-12-25)
 - **CC-09** On the World Map the Map's arrow stands and faces where the player does, on foot and aboard the boat, and a ship
   in sight is no resident. (2026-12-24, the lead's brief)

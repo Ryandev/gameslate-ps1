@@ -11,6 +11,7 @@ import { distinctTriangles, edgePaths, onGround, outlineOf, shadeRoom, yUp, type
 import { PADDING, VIEW_WIDTH, type Vec3 } from '../topdown.js';
 import { isTakenPin, treasurePins } from '../treasure-pins.js';
 import { CC_CHEST_FLAGS, CC_CHESTS_SET } from './addresses.js';
+import { PIN_CATEGORIES } from './pin-categories.js';
 import { locationIdForRoom, locationNameOf } from './places.js';
 import type { BitState, TreasureKind } from './treasures.js';
 import type { RoomChest, RoomWalkmesh } from './walkmesh.js';
@@ -245,10 +246,10 @@ function lootName(codes: readonly number[], lootNames?: CcLootNameTables): strin
 }
 
 /* what a pin says it is: a person or a spot that gives something is called no chest (CC-08) */
-const TREASURE_LABELS: Readonly<Record<TreasureKind, string>> = {
-    chest: 'Treasure chest',
-    thing: 'Item',
-    gift: 'Gift',
+const TREASURE_PINS: Readonly<Record<TreasureKind, Pick<MapLandmark, 'label' | 'category'>>> = {
+    chest: { label: 'Treasure chest', category: PIN_CATEGORIES.chests },
+    thing: { label: 'Item', category: PIN_CATEGORIES.things },
+    gift: { label: 'Gift', category: PIN_CATEGORIES.gifts },
 };
 
 const bitSet = ({ byteIndex, mask }: Omit<BitState, 'isSet'>): Condition => ({
@@ -310,7 +311,7 @@ function roomLandmarks(
         const treasure = treasurePins({
             /* named by its entity: a place in the list would move as more are found, and take a player's own tick along */
             id: `chest_r${room.roomId}_e${chest.entityIndex}`,
-            label: TREASURE_LABELS[chest.kind],
+            ...TREASURE_PINS[chest.kind],
             contents: lootName(chest.lootCodes, lootNames),
             world: onGround(ground, yUp(chest.position)),
             kind: 'poi',

@@ -12,6 +12,7 @@ import { CC_CHARACTERS, characterNameForSlot, LYNX_MODEL_ID, LYNX_SPEC } from '.
 import { CC_CONSUMABLES, CC_KEY_ITEMS, CC_MATERIALS } from './items.js';
 import { CC_MANUAL } from './manual.js';
 import { activeMissionForScenario, CC_MISSIONS } from './missions.js';
+import { PIN_CATEGORIES } from './pin-categories.js';
 import { CC_MAP_LOCATIONS, locationNameOf } from './places.js';
 import { GAME_ID, gearNameOf } from './source.js';
 
@@ -195,6 +196,11 @@ const catalogue: Catalogue = {
         },
     ],
     pinRules: [],
+    pinCategories: [
+        { id: PIN_CATEGORIES.chests, label: 'Treasure Chests', shownByDefault: true, icon: 'bonus' },
+        { id: PIN_CATEGORIES.things, label: 'Items', shownByDefault: true, icon: 'powerup', doneWord: 'Found' },
+        { id: PIN_CATEGORIES.gifts, label: 'Gifts', shownByDefault: true, icon: 'npc', doneWord: 'Found' },
+    ],
     variants: [],
 };
 

@@ -10,6 +10,7 @@ import { withDisc } from './disc.fixtures.js';
 import { seedActiveFieldConsole } from './field.fixtures.js';
 import { isTakenPin } from '../treasure-pins.js';
 import { buildCcLocationMap, type CcLootNameTables } from './map.js';
+import { ccPack } from './pack.js';
 import { isWorldMapRoom } from './places.js';
 import { ccSource } from './source.js';
 import {
@@ -136,6 +137,13 @@ describe('Chrono Cross chests', () => {
         ];
         for (const [what, slots, label] of labelled)
             expect(pinsOf(roomWith({}, [slots]), NAMES).map(saidBy), what).toEqual([[label, 'Holds Ivory Helmet.']]);
+        /* a chest is opened; what's picked up or given is found. All of it shows until the player says otherwise */
+        for (const [what, slots, label] of labelled)
+            for (const pin of everyPinOf(roomWith({}, [slots]), NAMES)) {
+                const kind = ccPack.catalogue.pinCategories?.find(c => c.id === pin.category);
+                expect(kind, what).toMatchObject({ shownByDefault: true });
+                expect(kind?.doneWord ?? 'Opened', what).toBe(label === 'Treasure chest' ? 'Opened' : 'Found');
+            }
         /* a blank entry in the game's table is no name */
         expect(saidBy(pinsOf(roomWith({}, [[give(0x200), bit, END].flat()]), NAMES)[0])).toEqual(['Item', undefined]);
         expect(pinsOf(roomWith({}, [chestScript(1, bit)])).map(saidBy)).toEqual([['Treasure chest', undefined]]);
