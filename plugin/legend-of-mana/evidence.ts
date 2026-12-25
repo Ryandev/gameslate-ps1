@@ -13,8 +13,7 @@ export const LOM_EVIDENCE_GROUPS = [
     'events',
     /* The partner and the pet or golem: party slots 1 and 2, which slot holds which never seen */
     'companions',
-    /* Battle: the battle flag, the combat dots and the target's HP, picked by object-state bits
-     * whose meaning is the pack's reading; no battle in the runs */
+    /* Battle: the battle flag, and the monsters of the group being fought with their HP */
     'combat',
     /* The Cactus Diaries count: the decomp names the bits (encyclopedia entries 640 to 739 at bit
      * 200 on, `ZUKAN_CACTUS_DIARY_BIT`), but which of those entries are diaries is the disc's ZUKAN
@@ -27,7 +26,10 @@ export const LOM_EVIDENCE_GROUPS = [
 
 export type LomEvidenceGroup = (typeof LOM_EVIDENCE_GROUPS)[number];
 
-export const LOM_TRACKED: ReadonlySet<LomEvidenceGroup> = new Set<LomEvidenceGroup>(['chests']);
+export const LOM_TRACKED: ReadonlySet<LomEvidenceGroup> = new Set<LomEvidenceGroup>([
+    'combat',
+    'chests',
+]);
 
 /** Every group on: for decoder tests, and for the evidence runs that will lift them. */
 export const LOM_ALL_GROUPS: ReadonlySet<LomEvidenceGroup> = new Set(LOM_EVIDENCE_GROUPS);

@@ -97,15 +97,14 @@ export const LOM_ADDR_FIELD_ACTORS = 0x800fdf58; // FieldActor g_field_actors[13
 export const LOM_FIELD_ACTOR_STRIDE = 0x54; // sizeof(FieldActor)
 export const LOM_FIELD_ACTOR_SLOTS = 13; // FIELD_ACTOR_COUNT
 export const LOM_ADDR_FIELD_ACTIVE_GROUP = 0x800fe754; // s32 g_field_active_group
+export const LOM_ADDR_FIELD_BATTLE_ENTRY = 0x80122b20; // s32 g_field_battle_entry_state, 0 once the monsters are set up
 export const LOM_ADDR_FIELD_OBJECT_STATES = 0x80105ae0; // FieldObjectState g_field_object_states[13]
 export const LOM_FIELD_STATE_STRIDE = 0x23c; // sizeof(FieldObjectState)
 export const LOM_ADDR_FIELD_SCENE_PENDING = 0x801158a4; // s32 g_field_scene_request_pending
 export const LOM_ADDR_FIELD_MODAL_STATE = 0x8012269c; // s32 g_field_modal_state (1..5 = modal open)
 export const LOM_ADDR_FIELD_TEXT_SESSION = 0x801227c8; // s32 g_field_text_session_active
 export const LOM_ADDR_FIELD_RUNTIME_CTX = 0x80122c00; // FieldRuntimeContext (g_field_script_locals)
-export const LOM_ADDR_FIELD_RUNTIME_FLAGS = 0x80123000; // FieldRuntimeContext.state (+0x400, bit 16 = FIELD_STATE_BATTLE_ACTIVE)
 export const LOM_ADDR_FIELD_TRANSITION = 0x80123018; // FieldRuntimeContext.transition (+0x418, bits 30..31 = transition pending)
-export const LOM_ADDR_FIELD_BATTLE_PTR = 0x80123fb0; // FieldBattleContext* g_field_battle
 export const LOM_ADDR_FIELD_ACTOR_HEAP = 0x80158000; // FIELD_ACTOR_HEAP_AREA (SECONDARY_OVERLAY_AT(0x18000))
 /** First block header written by `field_reset_actor_resources()` (`used=1, tag=0x04, size=0x1800`). */
 export const LOM_FIELD_ACTOR_HEAP_ACTIVE = 0x80401800;
@@ -126,12 +125,18 @@ export const LOM_FIELD_STATE = {
     CURRENT_HP: 0x04, // FieldObjectState.current_hp (low 24 bits)
     HP_DISPLAY: 0x08, // FieldObjectState.hp_display (bit 31 = boss HUD panel)
     FLAGS: 0x0c, // FieldObjectState.flags
+    GROUP: 0x10, // FieldObjectState.group (& FIELD_OBJECT_GROUP_MASK 0x0F: the monster group it fights in, 0 = none)
     KEY: 0x14, // FieldObjectState.key
     ENABLED_EVENTS: 0x18, // FieldObjectState.enabled_events
     TECHNIQUE_GAUGE: 0x48, // FieldObjectState.technique_gauge (0..0xFF)
     LABEL: 0x64, // FieldObjectState.label.name (u8* encoded monster name)
     CONTACT: 0x178, // FieldObjectState.contact
 } as const;
+
+export const LOM_ACTOR_HIDDEN = 0xfe; // FIELD_ACTOR_HIDDEN
+export const LOM_OBJECT_FROZEN = 0x0100; // FIELD_OBJECT_FLAG_FROZEN
+export const LOM_OBJECT_KNOCKED_OUT = 0x0200; // FIELD_OBJECT_FLAG_KNOCKED_OUT
+export const LOM_CONTACT_ANIMATION_HIDDEN = 0x01; // FIELD_CONTACT_ANIMATION_HIDDEN
 
 /* Fixed resident shared page (`SCENE_STATE_ADDRESS = 0x801ED480`, `MOVIE_STATE_ADDRESS = 0x801ED500`) */
 export const LOM_ADDR_SCENE_MAP_ID = 0x801ed480; // SceneState.map_id (+0x00)

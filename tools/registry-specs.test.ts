@@ -165,9 +165,8 @@ const BASE_LOM_RAW: LomRaw = {
     fieldTextSession: 0,
     fieldScenePending: 0,
     fieldTransition: 0,
-    fieldRuntimeFlags: 0,
-    fieldBattlePtr: 0,
     fieldActiveGroup: 0,
+    fieldBattleEntry: 0,
     fieldActorHeapWord: 0,
     fieldActors: [],
 };

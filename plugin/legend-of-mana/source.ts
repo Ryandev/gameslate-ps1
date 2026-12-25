@@ -9,15 +9,18 @@ import {
     LOM_ADDR_ENCYCLOPEDIA_BITS,
     LOM_ADDR_ENEMIES_DEFEATED,
     LOM_ADDR_EVENT_WORDS,
+    LOM_ACTOR_HIDDEN,
+    LOM_CONTACT_ANIMATION_HIDDEN,
+    LOM_OBJECT_FROZEN,
+    LOM_OBJECT_KNOCKED_OUT,
     LOM_ADDR_FIELD_ACTIVE_GROUP,
+    LOM_ADDR_FIELD_BATTLE_ENTRY,
     LOM_ADDR_FIELD_ACTORS,
     LOM_ADDR_FIELD_ACTOR_HEAP,
-    LOM_ADDR_FIELD_BATTLE_PTR,
     LOM_ADDR_FIELD_ENTRY_SCENE,
     LOM_ADDR_FIELD_GOVER_COUNTDOWN,
     LOM_ADDR_FIELD_MODAL_STATE,
     LOM_ADDR_FIELD_OBJECT_STATES,
-    LOM_ADDR_FIELD_RUNTIME_FLAGS,
     LOM_ADDR_FIELD_SCENE_PENDING,
     LOM_ADDR_FIELD_TEXT_SESSION,
     LOM_ADDR_FIELD_TITLE_PROMPT,
@@ -115,7 +118,10 @@ export interface LomRawFieldActor {
     readonly direction: number; // 0..255 clockwise (0=E, 64=S, 128=W, 192=N)
     readonly hp: number;
     readonly maxHp: number;
+    /** the bit that gives it the game's own boss panel */
     readonly isBoss: boolean;
+    /** the monster group it fights in, 0 for none */
+    readonly group: number;
     readonly stateFlags: number; // bit 9 (0x200) = KO
     readonly key: number;
     readonly enabledEvents: number;
@@ -162,9 +168,8 @@ export interface LomRaw {
     readonly fieldTextSession: number;
     readonly fieldScenePending: number;
     readonly fieldTransition: number;
-    readonly fieldRuntimeFlags: number;
-    readonly fieldBattlePtr: number;
     readonly fieldActiveGroup: number;
+    readonly fieldBattleEntry: number;
     readonly fieldActorHeapWord: number;
     readonly fieldActors: readonly LomRawFieldActor[];
 }
@@ -422,10 +427,8 @@ export function lomState(
                 raw.secondaryOverlay === LOM_OVERLAY_GOLEM)) ||
         raw.fieldTitlePrompt !== 0 ||
         raw.fieldTextSession !== 0;
-    const inBattle =
-        (raw.fieldRuntimeFlags & 0x00010000) !== 0 ||
-        raw.fieldBattlePtr !== 0 ||
-        raw.fieldActiveGroup !== 0;
+    /* the group of monsters being fought, which the game's own HUD goes by */
+    const inBattle = raw.fieldActiveGroup !== 0;
 
     const phase: GameState['phase'] = isLoading
         ? 'loading'
@@ -449,12 +452,18 @@ export function lomState(
 
     const enemies: EnemyActor[] = [];
     const npcs: EnemyActor[] = [];
-    let leadEnemyHp = 0;
-    let leadEnemyMaxHp = 0;
 
     if (!isLoading) {
         for (const actor of raw.fieldActors) {
-            if (actor.slot < 3 || actor.presence !== 0x00) continue;
+            /* hidden but still in the fight: an animation stands in for it as it attacks, is hit or
+             * is frozen, or its script hides it, when the game keeps a boss's panel up */
+            const isStoodIn =
+                inBattle &&
+                actor.presence === LOM_ACTOR_HIDDEN &&
+                (actor.isBoss ||
+                    (actor.contact & LOM_CONTACT_ANIMATION_HIDDEN) !== 0 ||
+                    (actor.stateFlags & LOM_OBJECT_FROZEN) !== 0);
+            if (actor.slot < 3 || (actor.presence !== 0x00 && !isStoodIn)) continue;
             const entry: EnemyActor = {
                 id: `actor-${actor.slot}`,
                 label:
@@ -468,18 +477,22 @@ export function lomState(
                 roomId: raw.sceneId,
             };
 
-            const isLiveCombatant =
+            /* LOM-12: the monsters of the group being fought, until they fall. Until the battle is
+             * set up, a slot still holds the health and boss bit of the last monster in it */
+            const isFighting =
                 inBattle &&
+                raw.fieldBattleEntry === 0 &&
+                actor.group === raw.fieldActiveGroup &&
+                actor.hp > 0 &&
                 actor.maxHp > 0 &&
-                (actor.stateFlags & 0x0200) === 0 &&
-                (actor.contact & 0x20) === 0;
+                (actor.stateFlags & LOM_OBJECT_KNOCKED_OUT) === 0;
 
-            if (isLiveCombatant) {
-                enemies.push(entry);
-                if (leadEnemyMaxHp === 0 || actor.isBoss) {
-                    leadEnemyHp = actor.hp;
-                    leadEnemyMaxHp = actor.maxHp;
-                }
+            if (isFighting) {
+                enemies.push({
+                    ...entry,
+                    health: { left: actor.hp, full: actor.maxHp },
+                    ...(actor.isBoss ? { boss: true as const } : {}),
+                });
             } else if (!inBattle && ((actor.enabledEvents & 0x03) !== 0 || actor.resourceIndex === 8)) {
                 npcs.push(entry);
             }
@@ -487,11 +500,7 @@ export function lomState(
     }
 
     const combat = tracked.has('combat');
-    if (combat) counters.enemiesInRoom = enemies.length;
-    if (combat && leadEnemyMaxHp > 0) {
-        counters.enemyHp = leadEnemyHp;
-        counters.enemyMaxHp = leadEnemyMaxHp;
-    }
+    if (combat && !isLoading) counters.enemiesInRoom = enemies.length;
 
     return {
         phase,
@@ -721,9 +730,8 @@ export function readLomRaw(memory: GameMemory): LomRaw | null {
         let fieldTextSession = 0;
         let fieldScenePending = 0;
         let fieldTransition = 0;
-        let fieldRuntimeFlags = 0;
-        let fieldBattlePtr = 0;
         let fieldActiveGroup = 0;
+        let fieldBattleEntry = 0;
         let fieldActorHeapWord = 0;
         const fieldActors: LomRawFieldActor[] = [];
         let heroStGauge: number | null = null;
@@ -735,9 +743,8 @@ export function readLomRaw(memory: GameMemory): LomRaw | null {
             const rawText = memory.read(addr(LOM_ADDR_FIELD_TEXT_SESSION), 4)?.readInt32LE(0);
             const rawPending = memory.read(addr(LOM_ADDR_FIELD_SCENE_PENDING), 4)?.readInt32LE(0);
             const rawTrans = memory.read(addr(LOM_ADDR_FIELD_TRANSITION), 4)?.readUInt32LE(0);
-            const rawFlags = memory.read(addr(LOM_ADDR_FIELD_RUNTIME_FLAGS), 4)?.readUInt32LE(0);
-            const rawBtlPtr = memory.read(addr(LOM_ADDR_FIELD_BATTLE_PTR), 4)?.readUInt32LE(0);
             const rawGroup = memory.read(addr(LOM_ADDR_FIELD_ACTIVE_GROUP), 4)?.readInt32LE(0);
+            const rawEntry = memory.read(addr(LOM_ADDR_FIELD_BATTLE_ENTRY), 4)?.readInt32LE(0);
             const rawHeapWord = memory.read(addr(LOM_ADDR_FIELD_ACTOR_HEAP), 4)?.readUInt32LE(0);
             const actorsBuf = memory.read(
                 addr(LOM_ADDR_FIELD_ACTORS),
@@ -754,9 +761,8 @@ export function readLomRaw(memory: GameMemory): LomRaw | null {
                 rawText === undefined ||
                 rawPending === undefined ||
                 rawTrans === undefined ||
-                rawFlags === undefined ||
-                rawBtlPtr === undefined ||
                 rawGroup === undefined ||
+                rawEntry === undefined ||
                 rawHeapWord === undefined ||
                 !actorsBuf ||
                 !statesBuf
@@ -769,9 +775,8 @@ export function readLomRaw(memory: GameMemory): LomRaw | null {
             fieldTextSession = rawText;
             fieldScenePending = rawPending;
             fieldTransition = rawTrans;
-            fieldRuntimeFlags = rawFlags;
-            fieldBattlePtr = rawBtlPtr;
             fieldActiveGroup = rawGroup;
+            fieldBattleEntry = rawEntry;
             fieldActorHeapWord = rawHeapWord;
 
             heroStGauge = Math.round(
@@ -785,7 +790,7 @@ export function readLomRaw(memory: GameMemory): LomRaw | null {
                 let label = '';
                 if (
                     slot >= 3 &&
-                    presence === 0x00 &&
+                    (presence === 0x00 || presence === LOM_ACTOR_HIDDEN) &&
                     labelPtr >= PSX_RAM_MIN &&
                     labelPtr + 24 <= PSX_RAM_MAX
                 ) {
@@ -804,6 +809,7 @@ export function readLomRaw(memory: GameMemory): LomRaw | null {
                     maxHp: statesBuf.readUInt32LE(sOff + LOM_FIELD_STATE.MAXIMUM_HP),
                     hp: statesBuf.readUInt32LE(sOff + LOM_FIELD_STATE.CURRENT_HP) & 0x00ffffff,
                     isBoss: (statesBuf.readUInt32LE(sOff + LOM_FIELD_STATE.HP_DISPLAY) >>> 31) === 1,
+                    group: statesBuf.readUInt8(sOff + LOM_FIELD_STATE.GROUP) & 0x0f,
                     stateFlags: statesBuf.readUInt32LE(sOff + LOM_FIELD_STATE.FLAGS),
                     key: statesBuf.readInt32LE(sOff + LOM_FIELD_STATE.KEY),
                     enabledEvents: statesBuf.readUInt16LE(sOff + LOM_FIELD_STATE.ENABLED_EVENTS),
@@ -853,9 +859,8 @@ export function readLomRaw(memory: GameMemory): LomRaw | null {
             fieldTextSession,
             fieldScenePending,
             fieldTransition,
-            fieldRuntimeFlags,
-            fieldBattlePtr,
             fieldActiveGroup,
+            fieldBattleEntry,
             fieldActorHeapWord,
             fieldActors,
         };

@@ -19,7 +19,7 @@ map:
     heading: true
     roomOrFloor: true
   actors:
-    enemies: none
+    enemies: dots
     npcs: dots
     rivalsOrPlayers: none
   pins:
@@ -67,12 +67,13 @@ panels:
 - **Which room a scene is**: a map file holds up to four rooms, and the doors into a scene name its one (`0x85`'s `object_id`; no two doors differ). The build reads that from the land's own doors (LOM-09).
 - **Geometry & Layers**: Per-room North-up (`+Z` north, `+X` east) vector walkmesh floorplans (`per_room` keyed by `sceneId` `0..934`) across all 27 playable Lands, plus a dedicated `6x6` Land Make grid when `WMAP.BIN` is active.
 - **Not shaded by height:** more than eight rooms in ten are level, and no recorded run stands on raised ground, so nothing shows that the live height matches a platform's.
-- **Live Entities**: Hero's 24.8 fixed-point 3D position (`g_field_actors[0]`, `0x800FDF58`), 256-step clockwise compass facing (`direction`, `headingSign = 1`, `headingOffsetDeg = 0`), active `sceneId` room, live World Map `(col, row)` cursor on `WMAP.BIN`, plus live room NPCs/chests and real-time combat monsters/bosses (`g_field_actors[3..12]` + `g_field_object_states` decoded US RAM labels) as map dots.
+- **Live Entities**: Hero's 24.8 fixed-point 3D position (`g_field_actors[0]`, `0x800FDF58`), 256-step clockwise compass facing (`direction`, `headingSign = 1`, `headingOffsetDeg = 0`), active `sceneId` room, live World Map `(col, row)` cursor on `WMAP.BIN`, plus live room NPCs/chests and, in a battle, its monsters (`g_field_actors[3..12]` + `g_field_object_states` decoded US RAM labels) as map dots.
+- **Enemy health and bosses (LOM-12, LOM-13)**: a hurt monster has a bar under its dot, and a boss's fight a bar along the top. The monsters are those of the group being fought (`g_field_active_group`), as the game's own HUD has it, and a boss is one the game gives its own boss panel (`hp_display` bit 31). Names are as the game writes them.
 - **Pins**: Parallelogram and cave-fork doorway exits labelled with their target room, neighboring Fa'Diel Land, or `"To Fa'Diel World Map"`, treasure chest pins (`COMMON_CHEST_INITIALIZER`), ticked as the game opens the chest (LOM-07), World Map corner markers, and custom player map notes.
 
 ## Vitals, Inventory, Missions & Reference
 
-- **Vitals & Counters**: Hero live HP/maxHP (`FieldObjectState` live override in `FIELD.BIN`), Level (`1..99`), EXP, the EXP left to the next level and what the level takes in all (LOM-11), Special Technique (ST) gauge (`0..100%`), equipped Weapon Power, all 8 core stats (`Power`, `Skill`, `Defense`, `Magic`, `Constitution`, `Spirit`, `Charm`, `Luck`), active Story Partner and Pet/Golem companion HP/maxHP/Level, target combat enemy HP/maxHP, Lucre (`0x80043004`), learned Weapon Techniques & Abilities, Monster Corral pets (`0..5`), Workshop golems (`0..3`), total enemies defeated, and play time (`0x80043008`). The ST gauge, techniques, abilities, pets, golems and enemies defeated are untested ([Caveats](#caveats)); the partner, the pet or golem, the target's HP and the Cactus Diaries are not tracked yet ([Untracked](#untracked)).
+- **Vitals & Counters**: Hero live HP/maxHP (`FieldObjectState` live override in `FIELD.BIN`), Level (`1..99`), EXP, the EXP left to the next level and what the level takes in all (LOM-11), Special Technique (ST) gauge (`0..100%`), equipped Weapon Power, all 8 core stats (`Power`, `Skill`, `Defense`, `Magic`, `Constitution`, `Spirit`, `Charm`, `Luck`), active Story Partner and Pet/Golem companion HP/maxHP/Level, Lucre (`0x80043004`), learned Weapon Techniques & Abilities, Monster Corral pets (`0..5`), Workshop golems (`0..3`), total enemies defeated, and play time (`0x80043008`). The ST gauge, techniques, abilities, pets, golems and enemies defeated are untested ([Caveats](#caveats)); the partner, the pet or golem, the target's HP and the Cactus Diaries are not tracked yet ([Untracked](#untracked)).
 - **Artifacts**: All 26 Land Make Artifacts tracked via `g_saved_game.layout.lands[0..33]` (`0x800432C8`, handling *Lucemia*'s cleared slot `33` and *The Underworld* / *The Flames* slot `23`), distinguishing unplaced Artifacts in the bag (`artifactsInBag`) from placed Lands (`landsPlaced`).
 - **Events (68 Quests)**: All 68 Teardrop Crystal quests tracked via the 4-bit nibble array `words[8..23]` (`0x800430DC`), reporting active (`2..7`), missed/failed (`8..14`), and completed (`15`) quests.
 - **Reference & AI**: Land Make & 8 Mana Spirits guide, Fa'Diel Lands & Artifacts directory, status strip with low-HP warning tone, live state facts (including unplaced Artifacts in bag and placed Lands), and contextual prompt chips.
@@ -83,18 +84,18 @@ panels:
 What ships with a known gap, a line each. [Limitations](#limitations) has the detail.
 
 - **Lands Placed past the first (untested):** the count reads each Land's placed bit in the save; a run saw it step from 0 to 1 with the Mailbox, but no run has placed a second Artifact, nor the Brooch of Love or the Trembling Spoon, whose Lands share save slots with others.
-- **ST Gauge (%) (untested):** the hero's `FieldObjectState.technique_gauge` (object 0, `0xFF` full, `FIELD_TECHNIQUE_GAUGE_FULL`, raised by hits in `field_action_setup.c`), shown as a percentage; no run has been in a battle, so no screen has shown it fill.
+- **ST Gauge (%) (untested):** the hero's `FieldObjectState.technique_gauge` (object 0, `0xFF` full, `FIELD_TECHNIQUE_GAUGE_FULL`, raised by hits in `field_action_setup.c`), shown as a percentage; it hasn't been held up against the gauge in the recorded battles.
 - **Weapon Techniques (untested):** counts the set bits in the low 24 bits of each of the 11 `SavedGameLayout.technique_bits` words (`FIELD_TECHNIQUES_PER_WEAPON`); no run has learned one.
 - **Abilities Learned (untested):** counts the 88 bits of `SavedGameLayout.ability_bits` (`FIELD_ABILITY_COUNT`); no run has learned one.
 - **Monster Corral Pets (untested):** counts the in-use records of `SavedGameLayout.pets` (a nonzero first name byte, as the decomp says), so an egg and the pet in the party count too; no run has hatched one.
 - **Workshop Golems (untested):** the low nibble of `SavedGameLayout.golem_count` (`GOLEM_COUNT_MASK`, stepped by the golem menu code); no run has built one.
-- **Total Enemies Defeated (untested):** `SavedGameLayout.enemies_defeated`, a field the decomp names and documents but whose writer isn't decompiled yet; no run has fought.
+- **Total Enemies Defeated (untested):** `SavedGameLayout.enemies_defeated`, a field the decomp names and documents but whose writer isn't decompiled yet; it hasn't been held up against the recorded battles.
 
 ## Limitations
 
 - **Not tracked:** loose crafting materials, produce, seeds, and unequipped gear in the 100-slot equipment bag are not listed individually in the Inventory slot grid (the grid tracks all 26 Land Make Artifacts).
 - **Not tracked:** one of the 169 chest pins never ticks (one of the two in Madora Beach's scene 65): an Event places it by the Event's own variable, and its script gives nothing and sets a flag the game clears on leaving the land (LOM-08).
-- **Not tracked:** the 68 Events (done, active and missed, so the Missions tab and the Events counts), the partner and the pet or golem, and battles (the battle flag, the monster dots and the target's HP) are left out of the state until a run shows them, so the app shows them as not tracked, never as missing ([Untracked](#untracked)).
+- **Not tracked:** the 68 Events (done, active and missed, so the Missions tab and the Events counts), and the partner and the pet or golem are left out of the state until a run shows them, so the app shows them as not tracked, never as missing ([Untracked](#untracked)).
 - **Not tracked:** the Cactus Diaries count: which encyclopedia entries are diaries is the disc's ZUKAN display order, which the pack hasn't read ([Untracked](#untracked)).
 - **Not tracked:** the eight Mana Spirits have pictures on Reference but no read, so each reads as not tracked.
 - **Not shown:** ticked chests, and the right floor plan in 191 rooms, on maps built before 0.4.39: build them again from the cog.
@@ -102,6 +103,7 @@ What ships with a known gap, a line each. [Limitations](#limitations) has the de
 - **Not shown:** in How to Play, the moves on Circle, Square and Triangle (run, cancel, the World Map's travel and Mana view, the battle's power attack and abilities): the US manual's scan prints those buttons as signs no source pairs with a button, and only Cross is backed by our own runs (it confirms on every screen `verify/legend-of-mana-new-game.steps` drives). No picture in the manual's sections: the asset build draws Artifact, spirit and tab icons, not people.
 - **Not shown:** the characters' pictures on maps and pictures built before 0.4.38: build them again from the cog.
 - **Not shown:** an Enemies section: the sources name only a few of the series' monsters, and the game keeps no record of the ones met. The Story So Far's arcs can't open as each begins: no proven flag says an arc has begun, and three sources don't agree on which Event opens the faerie and dragon arcs.
+- **Can be wrong:** a duel or a fight you can't win has the boss's bar too, where the game gives it its boss panel.
 - **Can be wrong:** seven rooms (scenes 205, 207, 515, 529, 615, 664 and 665) are drawn as the first room of a map that holds more, as no door on the disc says which they are (LOM-09); none is known to be reachable.
 - **Not supported:** Japanese (`SLPS-02170`) release.
 
@@ -116,6 +118,8 @@ What ships with a known gap, a line each. [Limitations](#limitations) has the de
   - The SS Buccaneer's cabin (523): its four chests, `0xBDD` (`018790`, "You get Fish Meat!" `018920`), `0xBDE` (`019190`), `0xBDF` (`019590`), `0xBE0` (`019990`). Mindas Ruins (406, the second room of its map): `0xB16` (`021090`).
   - Out to the World Map (`021720`) and into Home (`023600`): all seven bits stay set, and Home's chest is gone from its room (`024300`, `024990`).
   - From the disc and the decomp, not the run: of 169 chests, 168 (159 flags, as some rooms are on the disc twice) are placed only while their own flag, `0xB00` to `0xBE0`, is 0, and their script sets it as it gives the item; no other script writes one. Leaving for the World Map clears variables `0x00` to `0xFF` only.
+
+- **Battle runs (`2026-12-25`)**: a memory card shared online ([MemCard-Pro-Packs](https://github.com/Pezz82/MemCard-Pro-Packs), `SLUS-01013-1.mcd`, uploaded to GameFAQs by DJ_Shang_Tsung), its first file loaded from power-on in BizHawk 2.10 (`Nymashock`, `SCPH-5501`) with presses written first and followed blind. `verify/legend-of-mana-golem.pokes` and `-road.pokes` ask for a room as a door does, and hold each run's presses; nothing in a battle is poked. The card and snapshots stay off the repo.
 
 ### Feature checks
 
@@ -132,7 +136,8 @@ What ships with a known gap, a line each. [Limitations](#limitations) has the de
 | Map: all 27 Fa'Diel Land `"SKmapDat"` floorplans, doorway exits, chests & 37 icons | not checked | ROM extraction & QuickJS sandbox checks against `SLUS-01013.f8c50409` (`27` Lands + World Map + `37` WebP icons + `68` Event titles pass `AssetOutputSchema`) | `map.test.ts`, `decompress.test.ts`, `assets.sandbox.test.ts` |
 | Ref: the characters' pictures (LOM-06) | not checked | On the disc, each picture's page is titled with its person's name; all 10 looked at beside their names, and in the app at phone and iPad size on a build from the disc. The encyclopedia itself not opened in a run yet | `portraits.test.ts` |
 | Ref: the manual (Backstory, The Story So Far, Characters, How to Play) | written text | LOM-01 to LOM-04; the story's later parts wait for the final story's Event (unread, so they stay back until revealed) | `manual.test.ts` |
-| Battle, Companions & 68 Events: combat monster dots/HP, Partner/Pet slots & quest nibbles | not checked | `celophi/lom-decomp` `clang-18` struct/symbol probes (`tools/lom-addresses.json`) and synthetic RAM unit tests only (New Game route stops in Home before first battle/quest) | `addresses.test.ts`, `source.test.ts` |
+| Battles: the monsters' dots and health, bosses (LOM-12, LOM-13) | shared saves (poked) | `2026-12-25`, battle runs above: the Machine Golem's HP falls `1620`, `1360`, `1100`, `840`, `580` as the game's own bar empties, marked only once its fight is on; on the Main Road a Rabite and two Stinger Bugs fall one after another and the battle ends. No other boss was seen | `battle.test.ts` |
+| Companions & 68 Events: Partner/Pet slots & quest nibbles | not checked | `celophi/lom-decomp` `clang-18` struct/symbol probes (`tools/lom-addresses.json`) and synthetic RAM unit tests only (New Game route stops in Home before the first quest) | `addresses.test.ts`, `source.test.ts` |
 
 ### Untracked
 
@@ -142,10 +147,9 @@ What ships with a known gap, a line each. [Limitations](#limitations) has the de
 |---|---|---|---|
 | `events` | the `event_done_*` and `event_active_*` flags (so the Events in Missions), `eventsCompleted`, `eventsActive`, `eventsFailed` | The stages are nibbles of the save's generic `words` array: which nibble is which Event, and which values mean active, missed or done, is the pack's reading, and no run has started an Event | An Event (Domina's first) started and finished across three snapshots, its nibble stepping, against the Cactus Diary; the same run confirms Event 20 is the final story, and each Story So Far arc gets its own Events as its gate (`manual.ts`) |
 | `companions` | `guestHp`, `guestMaxHp`, `guestLevel`, `companionHp`, `companionMaxHp`, `companionLevel`, `hasGuest`, `hasCompanion` | Party slots 1 and 2 share the hero's record layout, but which holds the partner and which the pet or golem was never seen | A partner joining (Niccolo, Elazul) and a pet hatched, each shown on the Status screen |
-| `combat` | `inBattle`, the monster dots, `enemiesInRoom`, `enemyHp`, `enemyMaxHp` | Which actors count as live monsters rests on object-state bits whose meaning is the pack's reading; no battle in the runs | A battle (Luon Highway's) across three snapshots, a monster's HP falling |
 | `diaries` | `cactusDiaries` | The decomp names the bits (ZUKAN's Cactus Diaries, entries 640 to 739 at encyclopedia bit 200 on), but which entries are diaries is the disc's display-order table, not in its source; the 70 ids counted (the Event ids less eight) are the pack's reading | Li'l Cactus writing an Event into the diary across three snapshots, the count stepping, against the encyclopedia's Cactus Diaries list; or the ids read from ZUKAN.BIN's display order at extraction |
 
 **What a PC run would settle:**
-- **Real-time combat HP & monster map dots**: enter Mekiv Caverns or Luon Highway on the PC, take a hit and strike a Rabite/boss, and confirm Hero live HP (`0x80105AE4`), ST gauge, and enemy map dots/HP update in real time.
+- **Bosses**: fight a boss on the PC and hold the bar up against the game's own, one with a second form above all.
 - **Story Partner & Pet/Golem companion slots (`characters[1..2]`)**: recruit Niccolo or Elazul and hatch a Monster Egg on the PC to confirm partner/pet vitals appear in the panel.
 - **Teardrop Crystal Events (`0x800430DC`)**: trigger and complete an opening Domina or Mekiv Caverns Event on the PC and verify the mission transitions from active (`2..7`) to completed (`15`).

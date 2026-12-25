@@ -14,15 +14,18 @@ import {
     LOM_ADDR_ENCYCLOPEDIA_BITS,
     LOM_ADDR_ENEMIES_DEFEATED,
     LOM_ADDR_EVENT_WORDS,
+    LOM_ACTOR_HIDDEN,
+    LOM_CONTACT_ANIMATION_HIDDEN,
+    LOM_OBJECT_FROZEN,
+    LOM_OBJECT_KNOCKED_OUT,
     LOM_ADDR_FIELD_ACTIVE_GROUP,
+    LOM_ADDR_FIELD_BATTLE_ENTRY,
     LOM_ADDR_FIELD_ACTORS,
-    LOM_ADDR_FIELD_BATTLE_PTR,
     LOM_ADDR_FIELD_ENTRY_SCENE,
     LOM_ADDR_FIELD_GOVER_COUNTDOWN,
     LOM_ADDR_FIELD_MODAL_STATE,
     LOM_ADDR_FIELD_OBJECT_STATES,
     LOM_ADDR_FIELD_RUNTIME_CTX,
-    LOM_ADDR_FIELD_RUNTIME_FLAGS,
     LOM_ADDR_FIELD_SCENE_PENDING,
     LOM_ADDR_FIELD_TEXT_SESSION,
     LOM_ADDR_FIELD_TITLE_PROMPT,
@@ -136,12 +139,12 @@ describe('Legend of Mana addresses vs celophi/lom-decomp clang-18 probe', () => 
             expect(sym.get('g_field_gover_load_countdown')).toBe(LOM_ADDR_FIELD_GOVER_COUNTDOWN);
             expect(sym.get('g_field_actors')).toBe(LOM_ADDR_FIELD_ACTORS);
             expect(sym.get('g_field_active_group')).toBe(LOM_ADDR_FIELD_ACTIVE_GROUP);
+            expect(sym.get('g_field_battle_entry_state')).toBe(LOM_ADDR_FIELD_BATTLE_ENTRY);
             expect(sym.get('g_field_object_states')).toBe(LOM_ADDR_FIELD_OBJECT_STATES);
             expect(sym.get('g_field_scene_request_pending')).toBe(LOM_ADDR_FIELD_SCENE_PENDING);
             expect(sym.get('g_field_modal_state')).toBe(LOM_ADDR_FIELD_MODAL_STATE);
             expect(sym.get('g_field_text_session_active')).toBe(LOM_ADDR_FIELD_TEXT_SESSION);
             expect(sym.get('g_field_script_locals')).toBe(LOM_ADDR_FIELD_RUNTIME_CTX);
-            expect(sym.get('g_field_battle')).toBe(LOM_ADDR_FIELD_BATTLE_PTR);
 
             /* SavedGameLayout offsets from g_saved_game */
             const sg = LOM_ADDR_SAVED_GAME;
@@ -210,6 +213,11 @@ describe('Legend of Mana addresses vs celophi/lom-decomp clang-18 probe', () => 
             expect(off.get('FieldObjectState.current_hp')).toBe(LOM_FIELD_STATE.CURRENT_HP);
             expect(off.get('FieldObjectState.hp_display')).toBe(LOM_FIELD_STATE.HP_DISPLAY);
             expect(off.get('FieldObjectState.flags')).toBe(LOM_FIELD_STATE.FLAGS);
+            expect(off.get('FieldObjectState.group')).toBe(LOM_FIELD_STATE.GROUP);
+            expect(cst.get('FIELD_ACTOR_HIDDEN')).toBe(LOM_ACTOR_HIDDEN);
+            expect(cst.get('FIELD_OBJECT_FLAG_FROZEN')).toBe(LOM_OBJECT_FROZEN);
+            expect(cst.get('FIELD_OBJECT_FLAG_KNOCKED_OUT')).toBe(LOM_OBJECT_KNOCKED_OUT);
+            expect(cst.get('FIELD_CONTACT_ANIMATION_HIDDEN')).toBe(LOM_CONTACT_ANIMATION_HIDDEN);
             expect(off.get('FieldObjectState.key')).toBe(LOM_FIELD_STATE.KEY);
             expect(off.get('FieldObjectState.enabled_events')).toBe(LOM_FIELD_STATE.ENABLED_EVENTS);
             expect(off.get('FieldObjectState.technique_gauge')).toBe(
@@ -218,9 +226,6 @@ describe('Legend of Mana addresses vs celophi/lom-decomp clang-18 probe', () => 
             expect(off.get('FieldObjectState.label')).toBe(LOM_FIELD_STATE.LABEL);
             expect(off.get('FieldObjectState.contact')).toBe(LOM_FIELD_STATE.CONTACT);
 
-            expect(LOM_ADDR_FIELD_RUNTIME_CTX + (off.get('FieldRuntimeContext.state') ?? 0)).toBe(
-                LOM_ADDR_FIELD_RUNTIME_FLAGS,
-            );
             expect(
                 LOM_ADDR_FIELD_RUNTIME_CTX + (off.get('FieldRuntimeContext.transition') ?? 0),
             ).toBe(LOM_ADDR_FIELD_TRANSITION);

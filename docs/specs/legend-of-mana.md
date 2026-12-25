@@ -39,3 +39,8 @@ Sonic Unleashed's: Ref read like the manuals that used to come with games.
 - **LOM-11** Beside the hero's Level, Items says how much EXP is left to the next one, as the Status screen does after its
   arrow ("EXP 300 -> 150"), and 0 at level 99. A bar shows how far through the level the hero is. (2026-12-24,
   the maintainer: "cannot see when I will level up next")
+- **LOM-12** In a battle, each monster of the group being fought is a dot with what it has left and its full amount, until it
+  falls; it keeps its dot while the game draws an animation in its place. The ones waiting further on have none,
+  and none shows until the battle has set its own health.
+  (2026-12-25, the maintainer: health bars for every game that can have them; the core's MAP-120)
+- **LOM-13** A boss is marked in its fight, and only there: one the game itself marks for its boss panel. (the core's MAP-121)

@@ -1,0 +1,9 @@
+# Legend of Mana (US, SLUS-01013.f8c50409) on BizHawk 2.10 (Nymashock, SCPH-5501): the Machine Golem, a boss
+# On an idle .bk2 (disc hash F86DEDA2) whose SaveRAM is the shared card SLUS-01013-1.mcd (README,
+# "Battle runs"). The presses load its first file, at Home; the pokes ask for the room as a door does.
+# Then the hero walks up to it, which starts the fight, and attacks.
+# --press 2551:Start,3001:Down,3065:Cross,3529:Up,3569:Cross,3633:Left,3677:Cross,5450:Right:30,5490:Cross:5,5520:Square:5,5550:Up:30,5590:Cross:5,5620:Square:5,5650:Right:30,5690:Cross:5,5720:Square:5,5750:Up:30,5790:Cross:5,5820:Square:5,5850:Right:30,5890:Cross:5,5920:Square:5,5950:Up:30,5990:Cross:5,6020:Square:5,6050:Right:30,6090:Cross:5,6120:Square:5,6150:Up:30,6190:Cross:5,6220:Square:5,6250:Right:30,6290:Cross:5,6320:Square:5,6350:Up:30,6390:Cross:5,6420:Square:5,6450:Right:30,6490:Cross:5,6520:Square:5,6550:Up:30,6590:Cross:5,6620:Square:5,6650:Right:30,6690:Cross:5,6720:Square:5,6750:Up:30,6790:Cross:5,6820:Square:5,6850:Right:30,6890:Cross:5
+5000:u32@0x80123004=4294967295   # the Machine Golem's room: keep the music
+5000:u32@0x80123008=4294967295
+5000:u32@0x8012300c=4294967295
+5000:u32@0x80123018=1073775365   #   the scene, its battle bit and the request

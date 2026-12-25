@@ -1,0 +1,9 @@
+# Legend of Mana (US, SLUS-01013.f8c50409) on BizHawk 2.10 (Nymashock, SCPH-5501): a battle on Luon Highway's Main Road
+# On an idle .bk2 (disc hash F86DEDA2) whose SaveRAM is the shared card SLUS-01013-1.mcd (README,
+# "Battle runs"). The presses load its first file, at Home; the pokes ask for the room as a door does.
+# Then the hero walks right into the first group and attacks until it falls.
+# --press 2551:Start,3001:Down,3065:Cross,3529:Up,3569:Cross,3633:Left,3677:Cross,5700:Right:130,5900:Square:6,5940:Square:6,5980:Cross:6,6020:Square:6,6060:Square:6,6100:Cross:6,6140:Square:6,6180:Square:6,6220:Cross:6,6260:Square:6,6300:Square:6,6340:Cross:6,6380:Square:6,6420:Square:6,6460:Cross:6,6500:Square:6,6540:Square:6,6580:Cross:6,6620:Square:6,6660:Square:6,6700:Cross:6,6740:Square:6,6780:Square:6,6820:Cross:6,6860:Square:6,6900:Square:6,6940:Cross:6,6980:Square:6,7020:Square:6,7060:Cross:6
+5000:u32@0x80123004=4294967295   # the Main Road: keep the music
+5000:u32@0x80123008=4294967295
+5000:u32@0x8012300c=4294967295
+5000:u32@0x80123018=1073774707   #   the scene, its battle bit and the request

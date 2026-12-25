@@ -6,8 +6,6 @@ import { consolePsx, readsThatDontAbort } from '../fake-psx.js';
 import { createPsxCpu } from '../psx-cpu.js';
 import {
     LOM_ADDR_ABILITY_BITS,
-    LOM_ADDR_BOOT_SENTINEL_A,
-    LOM_ADDR_BOOT_SENTINEL_B,
     LOM_ADDR_CURRENT_LAND,
     LOM_ADDR_ENCYCLOPEDIA_BITS,
     LOM_ADDR_EVENT_WORDS,
@@ -17,7 +15,7 @@ import {
     LOM_ADDR_FIELD_GOVER_COUNTDOWN,
     LOM_ADDR_FIELD_MODAL_STATE,
     LOM_ADDR_FIELD_OBJECT_STATES,
-    LOM_ADDR_FIELD_RUNTIME_FLAGS,
+    LOM_ADDR_FIELD_ACTIVE_GROUP,
     LOM_ADDR_FIELD_SCENE_PENDING,
     LOM_ADDR_FIELD_TEXT_SESSION,
     LOM_ADDR_FIELD_TITLE_PROMPT,
@@ -27,7 +25,6 @@ import {
     LOM_ADDR_LANDS,
     LOM_ADDR_LUCRE,
     LOM_ADDR_PARTY_STRIDE,
-    LOM_ADDR_PLAY_TIME,
     LOM_ADDR_PRIMARY_OVERLAY,
     LOM_ADDR_SAVE_COMPAT_TAG,
     LOM_ADDR_SAVED_OPTIONS,
@@ -59,70 +56,8 @@ import { LOM_ARTIFACTS, LOM_MANA_SPIRITS, lomSpiritItemId } from './items.js';
 import { lomPack } from './pack.js';
 import { readReadme, caveatAbout, untrackedGroupsIn } from '../readme-sections.js';
 import { LOM_ALL_GROUPS, LOM_EVIDENCE_GROUPS, LOM_TRACKED, type LomEvidenceGroup } from './evidence.js';
-import { lomSession, lomSource, lomState, readLomRaw } from './source.js';
-
-type FakePsx = ReturnType<typeof consolePsx>;
-
-function writeAscii(psx: FakePsx, address: number, text: string): void {
-    for (let i = 0; i < text.length; i++) {
-        psx.write(address + i, 1, text.charCodeAt(i));
-    }
-    psx.write(address + text.length, 1, 0);
-}
-
-function seedReadyHero(psx: FakePsx): void {
-    psx.writeU32(LOM_ADDR_BOOT_SENTINEL_A, 11);
-    psx.writeU32(LOM_ADDR_BOOT_SENTINEL_B, 19);
-    psx.write(LOM_ADDR_SAVE_COMPAT_TAG, 1, 0xff);
-    psx.writeU32(LOM_ADDR_PRIMARY_OVERLAY, LOM_OVERLAY_FIELD);
-    psx.write(LOM_ADDR_GAME_STATE, 4, 0);
-    psx.write(LOM_ADDR_CURRENT_LAND, 2, 0); // Home
-    psx.writeU32(LOM_ADDR_FIELD_ENTRY_SCENE, 18); // MHM_RM00
-    psx.writeU32(LOM_ADDR_LUCRE, 2450);
-    psx.write(LOM_ADDR_PLAY_TIME, 4, 60 * 120); // 120s
-
-    /* Hero in characters[0] */
-    writeAscii(psx, LOM_ADDR_HERO_RECORD, 'Shiloh');
-    psx.writeU32(LOM_ADDR_HERO_RECORD + 0x20, 12 | (4800 << 8)); // Lv 12, EXP 4800
-    psx.write(LOM_ADDR_HERO_RECORD + 0x24, 2, 185); // Saved Max HP
-    psx.write(LOM_ADDR_HERO_RECORD + 0x26, 2, 44); // Weapon Power
-    writeAscii(psx, LOM_ADDR_HERO_RECORD + 0x50, 'LorimarBlade');
-    for (let i = 0; i < 8; i++) {
-        psx.write(LOM_ADDR_HERO_RECORD + 0x30 + i * 2, 2, (15 + i) << 9);
-    }
-
-    /* Live Hero actor in FIELD.BIN slot 0 */
-    psx.write(LOM_ADDR_FIELD_ACTORS + LOM_FIELD_ACTOR.X, 4, 200 * 256);
-    psx.write(LOM_ADDR_FIELD_ACTORS + LOM_FIELD_ACTOR.Y, 4, -40 * 256);
-    psx.write(LOM_ADDR_FIELD_ACTORS + LOM_FIELD_ACTOR.Z, 4, 300 * 256);
-    psx.write(LOM_ADDR_FIELD_ACTORS + LOM_FIELD_ACTOR.DIRECTION, 1, 192); // North (0 deg)
-    psx.write(LOM_ADDR_FIELD_ACTORS + LOM_FIELD_ACTOR.PRESENCE, 1, 0x00); // visible
-    psx.writeU32(LOM_ADDR_FIELD_OBJECT_STATES + LOM_FIELD_STATE.MAXIMUM_HP, 185);
-    psx.writeU32(LOM_ADDR_FIELD_OBJECT_STATES + LOM_FIELD_STATE.CURRENT_HP, 140);
-    psx.write(LOM_ADDR_FIELD_OBJECT_STATES + LOM_FIELD_STATE.TECHNIQUE_GAUGE, 2, 255);
-
-    /* Mark slots 1..12 unused by default */
-    for (let slot = 1; slot < 13; slot++) {
-        psx.write(
-            LOM_ADDR_FIELD_ACTORS + slot * LOM_FIELD_ACTOR_STRIDE + LOM_FIELD_ACTOR.PRESENCE,
-            1,
-            0xff,
-        );
-    }
-}
-
-/* Decodes with every evidence group on, so a test of a read can fail while the shipped set is empty */
-function mustState(
-    psx: FakePsx,
-    asOf: number,
-    tracked: ReadonlySet<LomEvidenceGroup> = LOM_ALL_GROUPS,
-) {
-    const raw = readLomRaw(psx.memory);
-    if (!raw) throw new Error('expected readLomRaw sample');
-    const state = lomState(raw, asOf, tracked);
-    if (!state) throw new Error('expected lomState');
-    return state;
-}
+import { mustState, seedReadyHero, writeAscii, type FakePsx } from './source.fixtures.js';
+import { lomSession, lomSource } from './source.js';
 
 describe('Legend of Mana RAM reader & phase gating', () => {
     it('gates BIOS boot, CHECKPS splash, Title Screen, OPEN.STR attract FMV, and CLOAD browser', () => {
@@ -257,7 +192,7 @@ describe('Legend of Mana RAM reader & phase gating', () => {
 
         /* Switch back to FIELD.BIN in an active Boss Battle with a named monster in slot 3 */
         psx.writeU32(LOM_ADDR_PRIMARY_OVERLAY, LOM_OVERLAY_FIELD);
-        psx.writeU32(LOM_ADDR_FIELD_RUNTIME_FLAGS, 0x00010000); // FIELD_STATE_BATTLE_ACTIVE
+        psx.writeU32(LOM_ADDR_FIELD_ACTIVE_GROUP, 1);
         const labelAddr = 0x80120000;
         writeAscii(psx, labelAddr, 'Mantis Ant');
         const a3 = LOM_ADDR_FIELD_ACTORS + 3 * LOM_FIELD_ACTOR_STRIDE;
@@ -270,6 +205,7 @@ describe('Legend of Mana RAM reader & phase gating', () => {
         psx.writeU32(s3 + LOM_FIELD_STATE.CURRENT_HP, 420); // currentHp
         psx.writeU32(s3 + LOM_FIELD_STATE.HP_DISPLAY, 0x80000000); // boss bit 31
         psx.writeU32(s3 + LOM_FIELD_STATE.LABEL, labelAddr);
+        psx.writeU32(s3 + LOM_FIELD_STATE.GROUP, 1);
 
         const battleState = mustState(psx, 500);
         expect(battleState.flags.inBattle).toBe(true);
@@ -290,10 +226,10 @@ describe('Legend of Mana RAM reader & phase gating', () => {
                 z: 250,
                 headingDeg: 180,
                 roomId: 18,
+                health: { left: 420, full: 650 },
+                boss: true,
             },
         ]);
-        expect(battleState.counters?.enemyHp).toBe(420);
-        expect(battleState.counters?.enemyMaxHp).toBe(650);
 
         /* Shop / Forge modal pauses field exploration */
         psx.write(LOM_ADDR_FIELD_MODAL_STATE, 4, 2); // GOSUB (Forge)
@@ -596,12 +532,13 @@ describe('Legend of Mana evidence groups (HONEST-01, HONEST-02)', () => {
         writeAscii(psx, LOM_ADDR_HERO_RECORD + 2 * LOM_ADDR_PARTY_STRIDE, 'Rabite');
         psx.writeU32(LOM_ADDR_HERO_RECORD + 2 * LOM_ADDR_PARTY_STRIDE + 0x20, 9);
         psx.write(LOM_ADDR_HERO_RECORD + 2 * LOM_ADDR_PARTY_STRIDE + 0x24, 2, 130);
-        psx.writeU32(LOM_ADDR_FIELD_RUNTIME_FLAGS, 0x00010000);
+        psx.writeU32(LOM_ADDR_FIELD_ACTIVE_GROUP, 1);
         const a3 = LOM_ADDR_FIELD_ACTORS + 3 * LOM_FIELD_ACTOR_STRIDE;
         const s3 = LOM_ADDR_FIELD_OBJECT_STATES + 3 * LOM_FIELD_STATE_STRIDE;
         psx.write(a3 + LOM_FIELD_ACTOR.PRESENCE, 1, 0x00);
         psx.writeU32(s3 + LOM_FIELD_STATE.MAXIMUM_HP, 650);
         psx.writeU32(s3 + LOM_FIELD_STATE.CURRENT_HP, 420);
+        psx.writeU32(s3 + LOM_FIELD_STATE.GROUP, 1);
         return psx;
     }
 
@@ -614,8 +551,8 @@ describe('Legend of Mana evidence groups (HONEST-01, HONEST-02)', () => {
         enemies: state.enemies !== undefined,
     });
 
-    it('HONEST-02: ships the chests and no lead group on: the Events, the companions, the combat and the Cactus Diaries are left out, never false or 0', () => {
-        expect([...LOM_TRACKED]).toEqual(['chests']);
+    it('HONEST-02: ships the chests and battles and no lead group on: the Events, the companions and the Cactus Diaries are left out, never false or 0', () => {
+        expect([...LOM_TRACKED]).toEqual(['combat', 'chests']);
         const shipped = mustState(seededBattle(), 1, LOM_TRACKED);
         for (const id of [
             'eventsCompleted',
@@ -624,15 +561,14 @@ describe('Legend of Mana evidence groups (HONEST-01, HONEST-02)', () => {
             'guestHp',
             'guestMaxHp',
             'companionMaxHp',
-            'enemyHp',
-            'enemiesInRoom',
             'cactusDiaries',
         ])
             expect(shipped.counters?.[id], id).toBeUndefined();
-        for (const flag of ['event_done_00', 'event_active_01', 'hasGuest', 'hasCompanion', 'inBattle'])
+        for (const flag of ['event_done_00', 'event_active_01', 'hasGuest', 'hasCompanion'])
             expect(shipped.flags[flag], flag).toBeUndefined();
-        expect(shipped.enemies).toBeUndefined();
         /* what the runs showed stays */
+        expect(shipped.flags.inBattle).toBe(true);
+        expect(shipped.enemies).toHaveLength(1);
         expect(shipped.counters).toMatchObject({ hp: 140, maxHp: 185, lucre: 2450, landsPlaced: 1 });
         expect(shipped.inventory).toEqual(['artifact_mailbox']);
     });
@@ -646,7 +582,7 @@ describe('Legend of Mana evidence groups (HONEST-01, HONEST-02)', () => {
                 flags: ['hasCompanion', 'hasGuest'],
             },
         ],
-        ['combat', { counters: ['enemiesInRoom', 'enemyHp', 'enemyMaxHp'], flags: ['inBattle'], enemies: true }],
+        ['combat', { counters: ['enemiesInRoom'], flags: ['inBattle'], enemies: true }],
         ['diaries', { counters: ['cactusDiaries'] }],
     ])('HONEST-02: %s alone adds only its own values', (group, added) => {
         const base = valuesOf(mustState(seededBattle(), 1, new Set()));
