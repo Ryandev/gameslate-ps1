@@ -72,6 +72,8 @@ export interface SotnParsedRoom {
     readonly isSealed: boolean;
     /** the castle's map draws none of it, so the game never records it entered (`sealed-rooms.ts`); parsed as false */
     readonly isOffMap: boolean;
+    /** the cells of it that map doesn't draw, by `castleCellId`: rock, which nobody enters (SOTN-97) */
+    readonly offMapCells: ReadonlySet<string>;
     readonly solidSpans: readonly SotnMergedSpan[];
     readonly platformSpans: readonly SotnMergedSpan[];
     readonly waterSpans: readonly SotnMergedSpan[];
@@ -442,6 +444,7 @@ function parseStageBinaryInto(
             isWarpRoom,
             isSealed: false,
             isOffMap: false,
+            offMapCells: new Set(),
             solidSpans,
             platformSpans,
             waterSpans,

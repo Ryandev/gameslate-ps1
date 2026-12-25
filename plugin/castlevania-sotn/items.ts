@@ -549,7 +549,7 @@ export const SOTN_KEY_GEAR: readonly SotnKeyGearSpec[] = [
         draIconIndex: 239,
         draPaletteIndex: 239,
         summary: 'Carries half of a clock-chamber clue; wear together with the Silver Ring beneath Marble Gallery’s central pendulum.',
-        where: 'Underground Caverns: on the floor of the Nightmare room, the coffin room right of the urn rooms, after the Succubus.',
+        where: 'Underground Caverns: on the floor of the Nightmare room, the coffin room right of the urn rooms, after the fight there.',
     },
     {
         id: 'gear_silver_ring',

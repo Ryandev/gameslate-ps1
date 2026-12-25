@@ -431,14 +431,16 @@ function sealedRoomShownWhen(zone: SotnParsedZone, room: SotnParsedRoom): Condit
     return { any: [...entered, ...(isLastArena ? [{ flag: SOTN_LAST_ARENA.begunFlag }] : [])] };
 }
 
-/* a room the game's map hasn't marked entered: hidden once every cell of it is (SOTN-12) */
+/* a room the game's map hasn't marked entered: hidden once every cell of it that map draws is (SOTN-12, SOTN-97) */
 function unexploredRoomPin(
     zone: SotnParsedZone,
     room: SotnParsedRoom,
     castleX: number,
     castleY: number,
 ): MapLandmark {
-    const entered = roomCells([room], zone.spec.inverted).map(cellEntered);
+    const entered = roomCells([room], zone.spec.inverted)
+        .filter(c => !room.offMapCells.has(castleCellId(c)))
+        .map(cellEntered);
     return {
         id: `unexplored_${zone.spec.id}_${roomTag(zone, room)}`,
         label: 'Room not explored',
@@ -567,7 +569,8 @@ export function buildSotnZoneMap(
         } else {
             stdRooms.add(cellId, box);
         }
-        if (isRecorded) landmarks.push(unexploredRoomPin(zone, room, (x0 + x1) / 2, (y0 + y1) / 2));
+        /* the game records no room of the prologue or the nightmare: a pin there would never go */
+        if (isRecorded && onCastleMap(zone)) landmarks.push(unexploredRoomPin(zone, room, (x0 + x1) / 2, (y0 + y1) / 2));
 
         solidPaths.addAll(cellId, spansToPaths(fit, room.solidSpans));
         platformPaths.addAll(cellId, spansToPaths(fit, room.platformSpans));

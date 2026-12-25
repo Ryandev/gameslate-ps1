@@ -113,11 +113,13 @@ export function markOffMapRooms(
     return new Map(
         [...zones].map(([id, zone]) => {
             if (!onCastleMap(zone)) return [id, zone];
-            const rooms = zone.rooms.map(room =>
-                roomCells([room], zone.spec.inverted).some(c => mapped.has(castleCellId(c)))
-                    ? room
-                    : { ...room, isOffMap: true, isSealed: !isArrivalRoad(room) },
-            );
+            const rooms = zone.rooms.map(room => {
+                const cells = roomCells([room], zone.spec.inverted).map(castleCellId);
+                const offMapCells = new Set(cells.filter(id => !mapped.has(id)));
+                return offMapCells.size < cells.length
+                    ? { ...room, offMapCells }
+                    : { ...room, offMapCells, isOffMap: true, isSealed: !isArrivalRoad(room) };
+            });
             return [id, { ...zone, rooms }];
         }),
     );

@@ -185,8 +185,7 @@ export function findSotnBosses(read: SotnDiscFile, zones: ReadonlyMap<string, So
 
 /**
  * When a fight's pin, guide step and quest may name it (SOTN-94): its place reached, or, for one whose
- * scene hides who it is, that shown. The win counts too: the mark of a fight begun is the session's,
- * not the save's (README).
+ * scene hides who it is, that shown. The win counts too, which the game records apart from the fight begun.
  */
 export function fightNamedWhen(eventIndex: number): Condition | undefined {
     const { flagId, locationId } = getMilestone(eventIndex);

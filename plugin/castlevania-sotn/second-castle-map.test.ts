@@ -1,9 +1,12 @@
+import { evaluate, type GameState } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
 import { SOTN_DRA_SECOND_CASTLE_PAINT } from './addresses.js';
-import { castleCellId, roomCells, roomsExploredHere } from './castle-map.js';
+import { castleCellId, castleMapCellBits, roomCells, roomsExploredHere, SOTN_CASTLE_MAP_SET } from './castle-map.js';
 import { openSotnDisc, openSotnDiscFiles } from './disc.fixtures.js';
 import { readSotnRoomHeaders } from './layout.js';
-import { onCastleMap } from './map.js';
+import { buildSotnZoneMap, onCastleMap } from './map.js';
+import { NOTHING_PLACED } from './npcs.fixtures.js';
+import { PIN_CATEGORIES } from './pin-categories.js';
 import { markOffMapRooms, markSealedRooms } from './sealed-rooms.js';
 import { readPaintedSquares, secondCastleBlueprint } from './second-castle-map.js';
 import { parseAllSotnZones, parseSotnCastleBlueprint } from './stage.js';
@@ -75,5 +78,32 @@ describe('SOTN-97: the second castle’s own map', () => {
             expect(live, id).toEqual({ explored: 0, total: cells.length });
         }
         expect(enterable.size).toBe(SOTN_BOTH_CASTLES_ROOMS);
+
+        /* a player who has been in all of them has no Rooms Not Explored pin left, and one who hasn't has some */
+        const castleMap = Array.from({ length: 0x800 }, () => 0);
+        const stateWith = (map: readonly number[]): GameState => ({
+            phase: 'in_stage',
+            provenance: { source: 'ram', asOf: 0 },
+            locationId: 'castle-entrance',
+            position: null,
+            inventory: [],
+            objectives: {},
+            flags: {},
+            flagSets: { [SOTN_CASTLE_MAP_SET]: [...map] },
+        });
+        const fresh = stateWith(castleMap);
+        for (const id of enterable) {
+            const [tileX = 0, tileY = 0] = id.slice(1).split('_').map(Number);
+            const { index, shift } = castleMapCellBits({ tileX, tileY, inverted: id.startsWith('i') });
+            castleMap[index] = (castleMap[index] ?? 0) | (1 << shift);
+        }
+        const finished = stateWith(castleMap);
+        for (const zone of zones.values()) {
+            const pins = (buildSotnZoneMap(zone, undefined, NOTHING_PLACED).location.map?.layers[0]?.landmarks ?? [])
+                .filter(p => p.category === PIN_CATEGORIES.unexplored);
+            const left = (state: GameState) => pins.filter(p => p.hiddenWhen && evaluate(p.hiddenWhen, state) !== 'met').map(p => p.id);
+            expect(left(finished), zone.spec.id).toEqual([]);
+            expect(left(fresh).length > 0, zone.spec.id).toBe(onCastleMap(zone));
+        }
     }, 60_000);
 });

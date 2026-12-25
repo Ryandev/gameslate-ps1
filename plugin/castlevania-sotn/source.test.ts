@@ -957,11 +957,28 @@ describe('Castlevania: Symphony of the Night live PS1 RAM decoder', () => {
         expect(state?.flagSets?.castleMap?.[608]).toBe(0x25);
     });
 
+    it.each([
+        [0x07, 'the Castle Entrance', true],
+        [0x41, 'the Castle Entrance on the way in', true],
+        [0x1f, 'the prologue, off the map', false],
+        [0x12, 'the nightmare, off the map', false],
+        [0x1a, 'the Doppleganger’s own room', false],
+        [0x17, 'the Clock Room’s scene', false],
+    ])('SOTN-97: stage id %i, %s: counted %s', (stageId, _name, isCounted) => {
+        const psx = seedAlucardConsole();
+        psx.writeU32(SOTN_ADDR_STAGE_ID, stageId);
+        const state = sotnSource.createSession(psx.memory)?.poll();
+        expect(state?.counters?.roomsExplored).toBe(471);
+        expect(state?.counters?.roomsHereTotal !== undefined).toBe(isCounted);
+        expect(state?.counters?.roomsHere !== undefined).toBe(isCounted);
+    });
+
     it('SOTN-12: a failed read of the castle map or the room list aborts the sample', () => {
         const psx = seedAlucardConsole();
         const decode = (memory: typeof psx.memory) => sotnSource.createSession(memory)?.poll() ?? null;
         const { reads, survivors } = readsThatDontAbort(psx.memory, decode);
-        expect(reads).toEqual(expect.arrayContaining([SOTN_ADDR_CASTLE_MAP, 0x80180100]));
+        expect(reads).toEqual(expect.arrayContaining([SOTN_ADDR_CASTLE_MAP, SOTN_ADDR_CASTLE_BLUEPRINT, 0x80180100]));
+        expect(survivors).not.toContain(SOTN_ADDR_CASTLE_BLUEPRINT);
         expect(survivors).not.toContain(SOTN_ADDR_CASTLE_MAP);
         expect(survivors).not.toContain(0x80180100);
     });

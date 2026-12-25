@@ -4,12 +4,42 @@ import { caveatAbout, caveatsIn, readReadme } from '../readme-sections.js';
 import { SOTN_RICHTER_ELIMINATED_EVENTS } from './addresses.js';
 import { SOTN_MILESTONES, SOTN_SPELLS, SOTN_SUBWEAPONS } from './items.js';
 import { sotnPack } from './pack.js';
+import { PIN_CATEGORIES } from './pin-categories.js';
 import { sotnLocationName } from './places.js';
+import { SOTN_SWITCHES } from './switches.js';
 
 const ARROWS = /[↑↓←→↖↗↘↙]/;
 const guide = (id: string) => sotnPack.catalogue.itemGuide?.find(g => g.id === id);
 
 describe('Castlevania: Symphony of the Night pack', () => {
+    describe('SOTN-98: a pin the game marks done says so in the word for what it is', () => {
+        const categories = sotnPack.catalogue.pinCategories ?? [];
+        const words = [
+            [PIN_CATEGORIES.relics, 'Collected'],
+            [PIN_CATEGORIES.maxUps, 'Collected'],
+            [PIN_CATEGORIES.items, 'Collected'],
+            [PIN_CATEGORIES.bosses, 'Beaten'],
+            [PIN_CATEGORIES.switches, 'Activated'],
+            [PIN_CATEGORIES.gates, 'Opened'],
+            [PIN_CATEGORIES.hiddenWays, 'Opened'],
+            /* the game marks none of these done: a room or a way to go stays one */
+            [PIN_CATEGORIES.saves, undefined],
+            [PIN_CATEGORIES.warps, undefined],
+            [PIN_CATEGORIES.exits, undefined],
+            [PIN_CATEGORIES.elevators, undefined],
+            [PIN_CATEGORIES.unexplored, undefined],
+        ] as const;
+        it.each(words)('%s: %s', (id, word) => {
+            const category = categories.find(c => c.id === id);
+            expect(category).toBeDefined();
+            expect(category?.doneWord).toBe(word);
+        });
+        it('has a row for every category, and no elevator is ever marked done', () => {
+            expect(words.map(([id]) => id).sort()).toEqual(categories.map(c => c.id).sort());
+            expect(SOTN_SWITCHES.filter(s => s.kind === 'elevator' && s.doneBy !== undefined)).toEqual([]);
+        });
+    });
+
     it('FACTS-03: a mission is titled by the boss or the event, its zone in its location', () => {
         const missions = sotnPack.catalogue.missions;
         expect(missions).toHaveLength(SOTN_MILESTONES.length);

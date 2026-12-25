@@ -60,7 +60,7 @@ export const relicRoute: ReferenceSection = {
             id: 'gate_clock_floor',
             title: 'The Clock Room’s floor',
             summary: 'Wear the Gold and Silver Rings and stand at the centre of the room, in the Marble Gallery: the floor opens.',
-            notes: ['The Gold Ring is the Succubus’s, in the Underground Caverns; the Silver Ring is past the Royal Chapel’s corridor of spikes.'],
+            notes: ['The Gold Ring is won in the coffin room of the Underground Caverns; the Silver Ring is past the Royal Chapel’s corridor of spikes.'],
             needs: ['gear_gold_ring', 'gear_silver_ring'],
             done: CENTER_OPEN,
         },

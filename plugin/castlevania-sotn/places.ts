@@ -277,6 +277,15 @@ export function sotnLocationName(locationId: string): string {
 /** Whether the game's castle map draws the zone: the prologue and the nightmare it doesn't, nor counts their rooms. */
 export const isZoneOnCastleMap = (id: string): boolean => id !== 'prologue-bloodlines' && id !== 'nightmare';
 
+/**
+ * Whether the stage is a zone's own, which lists all its rooms, not an overlay for one fight or scene
+ * there: a zone's own stage has its first id, and each it adds the next.
+ */
+export function isZoneOwnStage(stageId: number): boolean {
+    const zone = sotnZoneForStageId(stageId);
+    return zone !== null && zone.stageIds.indexOf(stageId) <= (zone.extraStageDirs?.length ?? 0);
+}
+
 export function sotnIsInvertedStage(stageId: number): boolean {
     return stageId >= 0x20 && stageId < 0x40;
 }

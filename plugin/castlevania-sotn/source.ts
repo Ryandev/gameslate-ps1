@@ -121,7 +121,7 @@ import { sotnCastlePxToWorld } from './map.js';
 import { countPickupsTaken, maxUpsIn, SOTN_PICKUP_SET } from './pickups.js';
 import { shopLevel, SOTN_EQUIP_OWNED_SET, SOTN_SHOP_LEVEL_COUNTER } from './shop.js';
 import { SOTN_SWITCH_SET } from './switches.js';
-import { isZoneOnCastleMap, sotnIsInvertedStage, sotnZoneForStageId } from './places.js';
+import { isZoneOnCastleMap, isZoneOwnStage, sotnIsInvertedStage, sotnZoneForStageId } from './places.js';
 import { SOTN_CELL_PX } from './stage.js';
 import { parseRoomHeaders, roomsExploredHere, SOTN_CASTLE_MAP_SET } from './castle-map.js';
 import {
@@ -600,9 +600,10 @@ export function sotnState(raw: SotnRaw, asOf: number): GameState | null {
         ...clearTimes,
         ...ownedCounters,
     };
-    /* the prologue and the nightmare are off the castle's map: the game counts none of their rooms */
+    /* the prologue and the nightmare are off the castle's map: the game counts none of their rooms. A boss's
+     * overlay lists its own room or two, not the area's, so there is no count until the fight is over. */
     const zoneHere = sotnZoneForStageId(raw.stageId);
-    if (hasValidTilemap && !isStageLoading && raw.roomHeaders && zoneHere && isZoneOnCastleMap(zoneHere.id)) {
+    if (hasValidTilemap && !isStageLoading && raw.roomHeaders && zoneHere && isZoneOnCastleMap(zoneHere.id) && isZoneOwnStage(raw.stageId)) {
         const here = roomsExploredHere(raw, parseRoomHeaders(raw.roomHeaders), {
             inverted: sotnIsInvertedStage(raw.stageId),
             sealedCells: sealedCellsOf(zoneHere.id),

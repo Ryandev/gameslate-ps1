@@ -638,7 +638,7 @@ const catalogue: Catalogue = {
         ([label, face]) => ({ id: `face_${face}`, match: { kind: 'npc', label }, icon: sotnFaceIconId(face) }),
     ),
     pinCategories: [
-        { id: PIN_CATEGORIES.relics, label: 'Relics', shownByDefault: true, icon: 'powerup' },
+        { id: PIN_CATEGORIES.relics, label: 'Relics', shownByDefault: true, icon: 'powerup', doneWord: 'Collected' },
         { id: PIN_CATEGORIES.saves, label: 'Save Rooms', shownByDefault: true, icon: 'health' },
         { id: PIN_CATEGORIES.warps, label: 'Warp Rooms', shownByDefault: true, icon: 'start' },
         { id: PIN_CATEGORIES.bosses, label: 'Bosses', shownByDefault: true, icon: 'enemy', doneWord: 'Beaten' },
@@ -648,8 +648,8 @@ const catalogue: Catalogue = {
         { id: PIN_CATEGORIES.elevators, label: 'Elevators', shownByDefault: true, icon: 'door' },
         { id: PIN_CATEGORIES.gates, label: 'Gates & Blocked Ways', shownByDefault: true, icon: 'key', doneWord: 'Opened' },
         { id: PIN_CATEGORIES.hiddenWays, label: 'Hidden Ways', shownByDefault: true, icon: 'secret', doneWord: 'Opened' },
-        { id: PIN_CATEGORIES.maxUps, label: 'Max-Ups', shownByDefault: true, icon: 'bonus' },
-        { id: PIN_CATEGORIES.items, label: 'Items', shownByDefault: true, icon: 'item' },
+        { id: PIN_CATEGORIES.maxUps, label: 'Max-Ups', shownByDefault: true, icon: 'bonus', doneWord: 'Collected' },
+        { id: PIN_CATEGORIES.items, label: 'Items', shownByDefault: true, icon: 'item', doneWord: 'Collected' },
         {
             id: PIN_CATEGORIES.unexplored,
             label: 'Rooms Not Explored',

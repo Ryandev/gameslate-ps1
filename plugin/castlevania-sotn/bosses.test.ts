@@ -130,6 +130,12 @@ describe('SOTN-94: a boss is pinned where the disc has its fight', () => {
         expect(findBossPinId(23)).toBeUndefined();
     });
 
+    it('SOTN-03: names the Succubus in no Ref entry or Where line, but one that waits', () => {
+        const { reference = [], itemGuide = [], items } = sotnPack.catalogue;
+        const naming = [...reference.flatMap(r => r.entries), ...itemGuide, ...items].filter(e => /succubus/i.test(JSON.stringify(e)));
+        expect(naming.filter(e => !('revealWhen' in e) && !('when' in e)).map(e => e.id)).toEqual([]);
+    });
+
     it('SOTN-64: keeps the Succubus unnamed while she is still Lisa, her card too', () => {
         const { revealWhen, contextRevealWhen } = pin('Succubus');
         for (const when of [revealWhen, contextRevealWhen]) {
