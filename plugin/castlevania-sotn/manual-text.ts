@@ -300,6 +300,7 @@ export const SOTN_HOW_TO_PLAY: readonly SotnHowTo[] = [
             { label: 'Jump higher', detail: 'Hold Cross; let go early for a short hop. In the fight that opens the game every jump is the same', buttons: ['Cross'], when: ['held'] },
             { label: 'Backflip', detail: 'Jump with no direction held, and press Cross again at once', buttons: ['Cross'], when: ['pressed again', 'in the air'] },
             { label: 'Slide', detail: 'Hold D-pad down and press Cross', buttons: ['Cross'], with: ['dpad'] },
+            { label: 'Drop through a thin floor', detail: 'Hold D-pad down and press Cross: on a floor you can drop through, he does that instead of sliding', buttons: ['Cross'], with: ['dpad'], short: 'Drop through a thin floor' },
             { label: 'Flying kick', detail: 'Press Cross again as the slide starts', buttons: ['Cross'], when: ['pressed again'], short: 'Flying kick, out of a slide' },
             { label: 'High Jump', detail: 'Let go of everything, tap the D-pad down, then up, then press Cross. It shoots Richter straight up and nothing can hurt him on the way. It works from the ground, and again in the air once he’s falling', buttons: ['Cross'], sequence: ['down', 'up'] },
             { label: 'Crack the whip', detail: 'Square', buttons: ['Square'] },

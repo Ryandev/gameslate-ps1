@@ -173,8 +173,7 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
 - **SOTN-30** The walkthrough covers both castles as chapters of short steps, written for a player
   chasing every relic: each step is crossed off by the game's own record the decoder writes (a
   relic or ring held, a time-attack clear, a castle flag), every relic either castle holds has a
-  step, the first castle's optional finds are a chapter after the rings, passed over by the next step
-  while the story has one left (SOTN-101), a chapter taken in any order (the five Vlad relics, the optional finds)
+  step, each castle's optional finds are a chapter after the story's last (SOTN-101), a chapter taken in any order (the five Vlad relics, the optional finds)
   stays open until all of it is done, the second castle's chapters wait for it, and a
   first-castle chapter is titled by places, never a boss. _(the maintainer, 2026-12-17: "do the guide pass for SotN
   too", to match The Wind Waker's guide)_
@@ -499,8 +498,10 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   Relics is what each relic found does; one not found is left out at every spoiler level (`manual.test.ts`, `save-runs.test.ts` on a new save, a middle one and a
   finished one). _(gameslate#540)_
 - **SOTN-101** The two chapters of finds the story doesn't need, one a castle, are optional: the next
-  step passes them by while the story has a step left, and comes to them after it (`guide/guide.test.ts`).
+  step passes them by while the story has a step left, and comes to them after it. They're listed after the
+  story too, so passing one by names none of its finds (`guide/guide.test.ts`).
   _(gameslate#565)_
 - **SOTN-102** A zone the save has reached is named on a device that never saw the player there, by the same
-  record that names its missions (SOTN-03); a place the save has no record of says nothing
+  record that names its missions (SOTN-03); the second castle's places keep no record each,
+  so all count from when it opens; any other place with no record says nothing
   (`story.test.ts`, `save-runs.test.ts`). _(gameslate#565)_

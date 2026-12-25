@@ -136,6 +136,7 @@ const PROOFS: Readonly<Record<string, readonly Proof[]>> = {
         [RIC_STEPS, 'RicStepJump', /pose < 2[\s\S]*unk44 & 4\) && \(g_Player\.padTapped & PAD_CROSS\)[\s\S]*RicSetSpeedX\(FIX\(-1\.5\)\)/],
     ],
     'richter/Slide': [[RIC_CHECKS, 'RicCheckInput', /padPressed & PAD_DOWN && g_Player\.padTapped & PAD_CROSS\) \{\s*RicSetSlide\(\)/]],
+    'richter/Drop through a thin floor': [[RIC_STEPS, 'RicStepCrouch', /padTapped & PAD_CROSS[\s\S]*padPressed & PAD_DOWN[\s\S]*EFFECT_SOLID_FROM_ABOVE[\s\S]*return;[\s\S]*CHECK_SLIDE/]],
     'richter/Flying kick': [[RIC_STEPS, 'RicStepSlide', /pose < 5[\s\S]*padTapped & PAD_CROSS\)\) \{[\s\S]*RicSetSlideKick\(\)/]],
     'richter/High Jump': [[RIC_MAIN, 'CheckHighJumpInput', /PAD_DOWN\) \{\s*if \(g_Player\.padHeld == 0[\s\S]*PAD_UP[\s\S]*PAD_CROSS[\s\S]*PL_S_FALL[\s\S]*RicSetHighJump/]],
     'richter/Crack the whip': [[RIC_CHECKS, 'RicCheckInput', /CHECK_ATTACK && \(g_Player\.padTapped & PAD_SQUARE\) &&\s*RicDoAttack\(\)/]],

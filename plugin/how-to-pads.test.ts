@@ -59,6 +59,7 @@ const GAMES: Readonly<Record<string, PadNotes>> = {
             'how_foot/Use both hands at once': ['Circle'],
             'how_wolf/Jump high': ['dpad'],
             'how_richter/Slide': ['dpad'],
+            'how_richter/Drop through a thin floor': ['dpad'],
             'how_richter/Throw his sub-weapon': ['dpad'],
             'how_any/Quit to the title screen': ['select'],
         },

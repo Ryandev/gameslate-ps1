@@ -4,6 +4,7 @@ import {
     evaluate,
     findNextStep,
     getActiveChips,
+    walkthroughReach,
     type Condition,
     type GameState,
 } from '@gameslate/sdk';
@@ -86,9 +87,10 @@ describe('SOTN-30: the walkthrough covers both castles, each step crossed off by
             for (const s of c.steps) expect(inSecondCastle(s.locationId ?? ''), s.id).toBe(false);
     });
 
-    it('puts the first castle’s optional finds after the rings, so the next step never points at one first', () => {
-        const order = walkthrough.chapters.map(c => c.id);
-        expect(order.indexOf('first_castle_finds')).toBe(order.indexOf('rings_and_glasses') + 1);
+    it('SOTN-101: lists the optional chapters after the story, so the next step never points at one first', () => {
+        const optional = walkthrough.chapters.map(c => c.optional === true);
+        expect(walkthrough.chapters.filter(c => c.optional).map(c => c.id)).toEqual(['first_castle_finds', 'second_castle_finds']);
+        expect(optional.lastIndexOf(false)).toBeLessThan(optional.indexOf(true));
         /* the story chapters' relics are the ones the route needs; the rest wait in the finds */
         const storyRelics = walkthrough.chapters
             .filter(c => c.id !== 'first_castle_finds' && !c.revealWhen)
@@ -308,6 +310,28 @@ describe('SOTN-30: the next step waits on a chapter until all of it is done, wha
         const n = next(s);
         expect(n?.chapter.id).toBe(chapter);
         expect(n?.step.id).toBe(stepId);
+    });
+
+    /* the app names whatever is listed before Next: a chapter passed over there would tell all its finds */
+    it('SOTN-101: with no optional find made, no story step coming up next tells one', () => {
+        const guide = catalogue.walkthrough ?? { chapters: [] };
+        const optional = guide.chapters.filter(c => c.optional).flatMap(c => c.steps);
+        const flags: Record<string, boolean> = { ...UNSET };
+        const inventory: string[] = [];
+        let seen = 0;
+        for (const step of guide.chapters.filter(c => !c.optional).flatMap(c => c.steps)) {
+            const s = state(step.locationId ?? '', flags, inventory);
+            if (next(s)?.step.id === step.id) {
+                const reach = walkthroughReach(guide, s, createEvaluationContext(catalogue, s));
+                expect(optional.filter(o => reach.step(o.id) === 'met').map(o => o.id), step.id).toEqual([]);
+                seen++;
+            }
+            const { flags: set, items } = namesIn(step.done);
+            for (const f of set) flags[f] = true;
+            inventory.push(...items);
+        }
+        expect(optional.length).toBeGreaterThan(15);
+        expect(seen).toBeGreaterThan(30);
     });
 
     /*

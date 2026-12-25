@@ -238,6 +238,52 @@ export const walkthrough: Walkthrough = {
             ],
         },
         {
+            id: 'second_castle_relics',
+            title: 'Five guardians, five relics',
+            revealWhen: SECOND_CASTLE_OPEN,
+            locationId: 'black-marble-gallery',
+            steps: withClosing(
+                [
+                    vlad('ring', TA.darkwingBat, 'reverse-clock-tower', 'Ring of Vlad from Darkwing Bat', 'Everything is upside down here, so fly to get about. From where you arrive, go left through the throne room, off its ledge, and into the opening in the left wall under the broken stair. On the shaft’s left side the lower door leads to a save room; take the red door above it, straight into the arena.'),
+                    vlad('heart', TA.medusa, 'anti-chapel', 'Heart of Vlad from Medusa', 'Go back into the Reverse Keep and up to the room with two lifts; the red door at its top left is a Warp Room. Leave right, follow the long hall to its end and through the red door. Climb the tower: left at its top to save, right along the corridor to Medusa.'),
+                    vlad('rib', TA.akmodanII, 'death-wings-lair', 'Rib of Vlad from Akmodan II', 'Go on right from Medusa, through a second tower, to a very tall one. Fly up it and out by the red door on its left. Follow the hall left to the open ruins and drop: a door low in the left wall is a save room. The hall at the bottom right, too low in one spot except for the bat, wolf or Mist, ends at Akmodan’s yellow door.'),
+                    vlad('tooth', TA.theCreature, 'reverse-outer-wall', 'Tooth of Vlad from the Creature', 'From the ruins’ floor, squeeze down the hole at its left end, go left over the spikes and fly up the shaft. Go right, then up to the top and out by the red door: the clock room is just above. Leave it by the left and keep left to the gallery’s far end. Through the red door, drop one floor and go right until the way splits: right to save, lower left to the arena.'),
+                    vlad('eye', TA.death, 'cave', 'Eye of Vlad from Death', 'Go back along the gallery’s long hall and down to the lower floor. Keep right until its ceiling opens, fly up, then go left and up to the red door on the right. Climb the shaft to the top, go right through the flooded cave, and take the gap in the ceiling just past it to another red door. Climb to the wolf’s maw on the left: the door above it is a save room, the maw leads past the Slogras to Death.'),
+                ],
+                'all_five_relics',
+                'All five relics held',
+                'Ticks once all five are held, whichever guardian fell last.',
+                'black-marble-gallery',
+            ),
+        },
+        {
+            id: 'last_chamber',
+            title: 'Reverse Castle Center',
+            revealWhen: SECOND_CASTLE_OPEN,
+            locationId: 'reverse-center',
+            steps: [
+                savingAt('black-marble-gallery', 31, step({
+                    id: 'second_clock_room',
+                    title: 'Open the second Clock Room',
+                    text: 'With all five Relics of Vlad held, go to the clock room in Black Marble Gallery and stand in the middle. The bell tolls thirteen times and the ceiling opens. Fly up, save in the side room to the right, then board the lift.',
+                    locationId: 'black-marble-gallery',
+                    done: SECOND_CENTER_OPEN,
+                    needs: [
+                        'relic_heart_of_vlad',
+                        'relic_tooth_of_vlad',
+                        'relic_rib_of_vlad',
+                        'relic_ring_of_vlad',
+                        'relic_eye_of_vlad',
+                    ],
+                })),
+                boss('final_battle', TA.finalBoss, 'reverse-center', 'The final battle', 'Ride the lift up from above the clock room. Fly round the outside of the great stone block to the top, and drop in through the opening there. The two fights come back to back, with no chance to save between them.'),
+            ],
+        },
+        /*
+         * The optional chapters come after the story, not where a player might fit them in: the app takes every
+         * step listed before Next for reached, and names it, so a skipped chapter would tell all its finds.
+         */
+        {
             id: 'first_castle_finds',
             optional: true,
             title: 'The castle’s optional relics',
@@ -265,25 +311,6 @@ export const walkthrough: Walkthrough = {
             ),
         },
         {
-            id: 'second_castle_relics',
-            title: 'Five guardians, five relics',
-            revealWhen: SECOND_CASTLE_OPEN,
-            locationId: 'black-marble-gallery',
-            steps: withClosing(
-                [
-                    vlad('ring', TA.darkwingBat, 'reverse-clock-tower', 'Ring of Vlad from Darkwing Bat', 'Everything is upside down here, so fly to get about. From where you arrive, go left through the throne room, off its ledge, and into the opening in the left wall under the broken stair. On the shaft’s left side the lower door leads to a save room; take the red door above it, straight into the arena.'),
-                    vlad('heart', TA.medusa, 'anti-chapel', 'Heart of Vlad from Medusa', 'Go back into the Reverse Keep and up to the room with two lifts; the red door at its top left is a Warp Room. Leave right, follow the long hall to its end and through the red door. Climb the tower: left at its top to save, right along the corridor to Medusa.'),
-                    vlad('rib', TA.akmodanII, 'death-wings-lair', 'Rib of Vlad from Akmodan II', 'Go on right from Medusa, through a second tower, to a very tall one. Fly up it and out by the red door on its left. Follow the hall left to the open ruins and drop: a door low in the left wall is a save room. The hall at the bottom right, too low in one spot except for the bat, wolf or Mist, ends at Akmodan’s yellow door.'),
-                    vlad('tooth', TA.theCreature, 'reverse-outer-wall', 'Tooth of Vlad from the Creature', 'From the ruins’ floor, squeeze down the hole at its left end, go left over the spikes and fly up the shaft. Go right, then up to the top and out by the red door: the clock room is just above. Leave it by the left and keep left to the gallery’s far end. Through the red door, drop one floor and go right until the way splits: right to save, lower left to the arena.'),
-                    vlad('eye', TA.death, 'cave', 'Eye of Vlad from Death', 'Go back along the gallery’s long hall and down to the lower floor. Keep right until its ceiling opens, fly up, then go left and up to the red door on the right. Climb the shaft to the top, go right through the flooded cave, and take the gap in the ceiling just past it to another red door. Climb to the wolf’s maw on the left: the door above it is a save room, the maw leads past the Slogras to Death.'),
-                ],
-                'all_five_relics',
-                'All five relics held',
-                'Ticks once all five are held, whichever guardian fell last.',
-                'black-marble-gallery',
-            ),
-        },
-        {
             id: 'second_castle_finds',
             optional: true,
             title: 'Reverse Castle: the other finds',
@@ -303,29 +330,6 @@ export const walkthrough: Walkthrough = {
                 'Ticks once every boss and relic above is done, in whatever order you took them.',
                 'floating-catacombs',
             ),
-        },
-        {
-            id: 'last_chamber',
-            title: 'Reverse Castle Center',
-            revealWhen: SECOND_CASTLE_OPEN,
-            locationId: 'reverse-center',
-            steps: [
-                savingAt('black-marble-gallery', 31, step({
-                    id: 'second_clock_room',
-                    title: 'Open the second Clock Room',
-                    text: 'With all five Relics of Vlad held, go to the clock room in Black Marble Gallery and stand in the middle. The bell tolls thirteen times and the ceiling opens. Fly up, save in the side room to the right, then board the lift.',
-                    locationId: 'black-marble-gallery',
-                    done: SECOND_CENTER_OPEN,
-                    needs: [
-                        'relic_heart_of_vlad',
-                        'relic_tooth_of_vlad',
-                        'relic_rib_of_vlad',
-                        'relic_ring_of_vlad',
-                        'relic_eye_of_vlad',
-                    ],
-                })),
-                boss('final_battle', TA.finalBoss, 'reverse-center', 'The final battle', 'Ride the lift up from above the clock room. Fly round the outside of the great stone block to the top, and drop in through the opening there. The two fights come back to back, with no chance to save between them.'),
-            ],
         },
     ],
 };
