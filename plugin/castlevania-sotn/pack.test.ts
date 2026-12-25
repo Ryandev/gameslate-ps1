@@ -2,7 +2,7 @@ import { createEvaluationContext, evaluate, findCounterChecklist, getMissionReac
 import { describe, expect, it } from 'vitest';
 import { caveatAbout, caveatsIn, readReadme } from '../readme-sections.js';
 import { SOTN_RICHTER_ELIMINATED_EVENTS } from './addresses.js';
-import { findBossTips } from './bosses.js';
+import { findBossPinId, findBossTips } from './bosses.js';
 import { SOTN_MILESTONES, SOTN_RELICS, SOTN_SPELLS, SOTN_SUBWEAPONS } from './items.js';
 import { sotnPack } from './pack.js';
 import { PIN_CATEGORIES } from './pin-categories.js';
@@ -115,7 +115,7 @@ describe('Castlevania: Symphony of the Night pack', () => {
         for (const e of ref?.entries ?? []) {
             expect(e.sequence?.length, e.id).toBeGreaterThan(0);
             /* a cast note may say which arrow to hold; the motion itself is only drawn */
-            expect(e.notes?.[0], e.id).not.toMatch(ARROWS);
+            expect(e.summary, e.id).not.toMatch(ARROWS);
         }
         const wolf = ref?.entries.find(e => e.id === 'ref_spell_wolf_charge');
         expect(wolf?.needs).toEqual(['relic_skill_of_wolf']);
@@ -242,12 +242,21 @@ describe('the player’s pass of 2026-12-25', () => {
         expect(optional.map(ms => ms.id)).toEqual(expect.arrayContaining(['boss_karasuman', 'boss_galamoth']));
         for (const ms of optional) {
             const steps = cat.missions.find(m => m.id === ms.id)?.steps ?? [];
-            /* Richter's game reads the same words: a relic on the way is said to be Alucard's need */
-            expect(steps[0]?.label.replace(/Alucard needs the [^.]*\./, ''), ms.id).not.toMatch(/Leap Stone|Soul of Bat|Mist|Gravity Boots/);
-            expect(steps.map(s => s.done), ms.id).toEqual([{ flag: `${ms.flagId}_met` }, { flag: ms.flagId }]);
-            expect(steps[0]?.label, ms.id).toMatch(/\b(left|right|up|down)\b.*\.$/);
-            expect(steps[1]?.label, ms.id).toBe(findBossTips(ms.eventIndex));
+            const [way, win] = steps.filter(s => s.id !== 'needs');
+            /* what the way takes is a row of its own, never lost in the way */
+            for (const s of [way, win]) expect(s?.label, ms.id).not.toMatch(/Alucard|Leap Stone|Soul of Bat|Mist|Gravity Boots/);
+            expect([way?.done, win?.done], ms.id).toEqual([{ flag: `${ms.flagId}_met` }, { flag: ms.flagId }]);
+            expect(way?.label, ms.id).toMatch(/\b(left|right|up|down)\b.*\.$/);
+            /* read at a glance: two lines of a phone each */
+            for (const s of steps) expect(s.label.length, `${ms.id} ${s.id}`).toBeLessThanOrEqual(115);
+            /* the route in full and the tactics are where the section's note says: the guide's step and the pin's card */
+            const pinId = findBossPinId(ms.eventIndex);
+            const guideStep = cat.walkthrough?.chapters.flatMap(c => c.steps).find(st => st.pinId === pinId);
+            expect(guideStep?.text.length, ms.id).toBeGreaterThan(way?.label.length ?? Infinity);
+            expect(findBossTips(ms.eventIndex)?.length, ms.id).toBeGreaterThan(win?.label.length ?? Infinity);
         }
+        /* Richter's game reads the same words: a relic on the way is said to be Alucard's need */
+        expect(cat.missions.flatMap(m => (m.steps ?? []).filter(s => s.id === 'needs').map(s => [m.id, s.label]))).toEqual([['boss_karasuman', 'Alucard needs the Leap Stone']]);
         expect(cat.missions.filter(m => m.steps && !optional.some(ms => ms.id === m.id)).map(m => m.id)).toEqual([]);
     });
 
@@ -258,19 +267,49 @@ describe('the player’s pass of 2026-12-25', () => {
             flags: { richterGame, invertedCastleUnlocked: false, ...Object.fromEntries(SOTN_MILESTONES.flatMap(ms => [[ms.flagId, false], [`${ms.flagId}_met`, false]])) },
         });
         const side = cat.missions.filter(m => m.group === 'side');
-        expect(side.length).toBe(6);
+        expect(side.length).toBe(5);
         expect(side.map(m => getMissionReach(m, fresh, createEvaluationContext(cat, fresh)))).toEqual(side.map(() => 'ahead'));
     });
 
-    it('SOTN-109: each spell’s own row draws its motion: the core draws none on a row with a summary', () => {
+    it('SOTN-108: a need held ticks its row, and names no boss whose place isn’t reached', () => {
+        const mission = cat.missions.find(m => m.id === 'boss_karasuman');
+        const need = mission?.steps?.find(s => s.id === 'needs');
+        if (!mission || !need) throw new Error('Karasuman has no need');
+        const at = (seen: boolean, inventory: string[]) =>
+            inPlay({ inventory, flags: { richterGame: false, 'seen_clock-tower': seen, ta_10: false, ta_10_met: false } });
+        expect(evaluate(need.done, at(true, []))).toBe('unmet');
+        expect(evaluate(need.done, at(true, ['relic_leap_stone']))).toBe('met');
+        /* the Leap Stone held before the tower is reached: a step done would count the boss as reached, and name him */
+        const early = at(false, ['relic_leap_stone']);
+        expect(getMissionReach(mission, early, createEvaluationContext(cat, early))).toBe('ahead');
+    });
+
+    it('SOTN-115: the Lesser Demon is the story’s, for the Soul of Bat is past him, and no optional boss is a story step', () => {
+        const pins = new Map(SOTN_MILESTONES.map(ms => [findBossPinId(ms.eventIndex), ms.group]));
+        for (const c of cat.walkthrough?.chapters ?? [])
+            for (const st of c.steps.filter(s => s.pinId?.startsWith('pin_boss_')))
+                expect(pins.get(st.pinId), st.id).toBe(c.optional ? 'side' : 'main');
+        const story = cat.walkthrough?.chapters.filter(c => !c.optional).flatMap(c => c.steps) ?? [];
+        const demon = story.findIndex(s => s.id === 'lesser_demon');
+        expect(story[demon + 1]?.id).toBe('get_soul_of_bat');
+        expect(story[demon]?.text).toContain('the Soul of Bat is past him');
+    });
+
+    it('SOTN-116: the relics box is named for the list it opens, so 21 never reads as every relic', () => {
+        const box = cat.counterRow?.find(c => c.kind === 'count' && c.counter === 'relicsFound');
+        expect(box?.label?.toLowerCase()).toBe(cat.collectibles.find(c => c.id === 'castle_relics')?.title.toLowerCase());
+    });
+
+    it('SOTN-109: each spell’s own row has its motion, drawn with the row closed too, and what it does as its summary', () => {
         const rows = cat.reference?.find(s => s.id === 'spells_commands')?.entries ?? [];
         expect(rows).toHaveLength(SOTN_SPELLS.length);
-        expect(rows.filter(r => r.summary !== undefined || !r.sequence?.length).map(r => r.id)).toEqual([]);
+        expect(rows.filter(r => !r.sequence?.length).map(r => r.id)).toEqual([]);
         expect(rows.find(r => r.id === 'ref_spell_hellfire')?.sequence).toEqual(['up', 'down', '↘', 'right', 'a']);
         /* a key the core has no picture for is written out: never "down-right" */
         expect(rows.flatMap(r => r.sequence ?? []).filter(k => !/^(up|down|left|right|a|[↖↗↘↙])$/.test(k))).toEqual([]);
-        /* what it does is said under the motion */
-        expect(rows.map(r => r.notes?.[0])).toEqual(SOTN_SPELLS.map(sp => sp.effect));
+        /* the summary is what makes the row fold, tick and ask */
+        expect(rows.map(r => r.summary)).toEqual(SOTN_SPELLS.map(sp => sp.effect));
+        expect(rows.map(r => r.notes)).toEqual(SOTN_SPELLS.map(sp => (sp.castNote ? [sp.castNote] : undefined)));
     });
 
     it('SOTN-110: a relic’s row has the relic’s own picture, and says its place once', () => {

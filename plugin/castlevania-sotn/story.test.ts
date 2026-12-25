@@ -126,7 +126,7 @@ describe('SOTN-102: a zone the save has reached is named on any device', () => {
         expect(location.reachedWhen).toEqual(placeReachedWhen(id)));
 
     it('the places with no record of their own say nothing', () =>
-        expect(Object.keys(locations).filter(id => !locations[id]?.reachedWhen)).toEqual(['prologue-bloodlines', 'castle-warp', 'menus']));
+        expect(Object.keys(locations).filter(id => !locations[id]?.reachedWhen)).toEqual(['prologue-bloodlines', 'menus']));
 
     const state = (seen: Record<string, boolean>, roomsExplored: number): GameState => ({
         phase: 'in_stage',
@@ -141,6 +141,7 @@ describe('SOTN-102: a zone the save has reached is named on any device', () => {
     it.each<[string, GameState, string[]]>([
         ['nothing read past the title', state({}, 0), []],
         ['a new save', state({}, 3), ['castle-entrance']],
+        ['SOTN-114: a Warp Room entered, any of the five', state({ warpRoomsEntered: true }, 30), ['castle-entrance', 'castle-warp']],
         ['two zones on', state({ 'seen_alchemy-laboratory': true, 'seen_marble-gallery': true }, 90), ['castle-entrance', 'alchemy-laboratory', 'marble-gallery']],
     ])('SOTN-102: %s', (_, s, want) => expect(reachedAreas(locations, s, {})).toEqual(want));
 });

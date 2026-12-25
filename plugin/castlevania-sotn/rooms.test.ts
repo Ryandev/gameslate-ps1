@@ -123,12 +123,8 @@ describe('the rooms list (SOTN-22)', () => {
         expect(byId.get('n10_10')?.when).toBeUndefined();
         expect(byId.get('i30_30')?.revealWhen).toEqual({ flag: 'invertedCastleUnlocked' });
         expect(byId.get('i30_30')?.when).toEqual({ flag: 'invertedCastleUnlocked' });
-        /* a zone with no name card: once any of its own rooms is entered, never from the start */
-        const warp = byId.get('n21_20')?.revealWhen;
-        if (!warp) throw new Error('the warp room has no reveal');
-        expect(evaluate(warp, stateWith([]))).toBe('unmet');
-        expect(evaluate(warp, stateWith([{ tileX: 20, tileY: 20, inverted: false }]))).toBe('met');
-        expect(evaluate(warp, stateWith([{ tileX: 11, tileY: 10, inverted: false }]))).toBe('unmet');
+        /* a zone with no name card: once the game has marked one of its rooms, never from the start */
+        expect(byId.get('n21_20')?.revealWhen).toEqual({ flag: 'warpRoomsEntered' });
     });
 
     it("throws on a castle map cell no stage's rooms cover", () => {

@@ -98,7 +98,6 @@ describe('SOTN-30: the walkthrough covers both castles, each step crossed off by
             .filter(id => id.startsWith('relic_'));
         expect(storyRelics).toEqual([
             'relic_cube_of_zoe',
-            'relic_spirit_orb',
             'relic_soul_of_wolf',
             'relic_jewel_of_open',
             'relic_leap_stone',

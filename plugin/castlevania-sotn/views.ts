@@ -28,23 +28,17 @@ const coverageText = (state: GameState): string | undefined =>
 
 const secondCastleOpen = (state: GameState): boolean => state.flags.invertedCastleUnlocked === true;
 
-function relicsText(state: GameState): string | undefined {
-    const c = state.counters ?? {};
-    if (c.relicsFound === undefined) return undefined;
-    if (!secondCastleOpen(state)) return `Relics ${c.relicsFound}/${FIRST_CASTLE_RELIC_COUNT}`;
-    return `Relics ${c.relicsFound + (c.secondCastleRelics ?? 0)}/${ALL_RELIC_COUNT}`;
+/* each kind by its own total, side by side, once there are two (SOTN-116) */
+function relicParts(state: GameState): string[] {
+    const { counters } = state;
+    const parts: string[] = [];
+    if (counters?.relicsFound !== undefined) parts.push(`Relics ${counters.relicsFound}/${FIRST_CASTLE_RELIC_COUNT}`);
+    if (secondCastleOpen(state) && counters?.vladRelics !== undefined) parts.push(`Vlad ${counters.vladRelics}/${VLAD_RELIC_COUNT}`);
+    return parts;
 }
 
 function stripRight(state: GameState): string[] {
-    const c = state.counters ?? {};
-    const parts: string[] = [];
-    if (state.flags.isRichter) parts.push('Richter');
-    else if (state.flags.inInvertedCastle && secondCastleOpen(state) && c.vladRelics !== undefined)
-        parts.push(`Vlad ${c.vladRelics}/${VLAD_RELIC_COUNT}`);
-    else {
-        const relics = relicsText(state);
-        if (relics) parts.push(relics);
-    }
+    const parts = state.flags.isRichter ? ['Richter'] : relicParts(state);
     const coverage = coverageText(state);
     if (coverage !== undefined) parts.push(coverage);
     return parts;

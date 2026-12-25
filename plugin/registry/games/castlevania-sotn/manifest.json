@@ -107,7 +107,10 @@
       }
     },
     "castle-warp": {
-      "name": "Castle Warp Rooms"
+      "name": "Castle Warp Rooms",
+      "reachedWhen": {
+        "flag": "warpRoomsEntered"
+      }
     },
     "reverse-entrance": {
       "name": "Reverse Entrance",

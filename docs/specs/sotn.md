@@ -152,7 +152,7 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   `g_Status` read already made, as the game holds them. A familiar shows once its card is held,
   as the game's screen lists only those. The Japanese build's two (rows 5 and 6) have no card in
   the US build and aren't shown. _(the lead's brief, 2026-12-17)_
-- **SOTN-27** An optional boss's mission has the way there as its first step (SOTN-108), struck through once the game marks
+- **SOTN-27** An optional boss's mission has the way there as a step (SOTN-108), struck through once the game marks
   that fight begun (bit `eventId` of `g_Settings.D_8003CB00`, set by
   `TimeAttackController(eventId, TIMEATTACK_SET_VISITED)` as the fight starts), so a boss reads
   not met, met but not beaten, or beaten (done, its step hidden as any done mission's). The bit is
@@ -499,12 +499,13 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   finished one). _(gameslate#540)_
 - **SOTN-101** The two chapters of finds the story doesn't need, one a castle, are optional: the next
   step passes them by while the story has a step left, and comes to them after it. They're listed after the
-  story too, so passing one by names none of its finds (`guide/guide.test.ts`).
+  story too, so passing one by names none of its finds (`guide/guide.test.ts`). The Spirit Orb is one of them: in a
+  story chapter, a player who walked past it left that chapter at 3/4 for good, with nothing saying why.
   _(gameslate#565)_
 - **SOTN-102** A zone the save has reached is named on a device that never saw the player there, by the same
   record that names its missions (SOTN-03); the second castle's places keep no record each,
   so all count from when it opens; any other place with no record says nothing
-  (`story.test.ts`, `save-runs.test.ts`). _(gameslate#565)_
+  (`story.test.ts`, `save-runs.test.ts`). The first castle's Warp Rooms: SOTN-114. _(gameslate#565)_
 - **SOTN-103** Ref says from the start what each of the nine sub-weapons does as Alucard throws it, in the same words
   as its item card, and which costs the fewest and the most hearts by the player's disc; a card says so
   where Richter's throw differs (`sub-weapons.test.ts`,
@@ -522,14 +523,15 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   Heart card the Heart Max-Ups. The words name no boss nor how a hidden way opens, and the disc bears out which of
   a pair is left or higher and which lie inside something to break (`max-up-places.test.ts`). _(the player's pass,
   2026-12-25: rows read "Life Max Up, Life Max Up, Heart Max Up")_
-- **SOTN-108** An optional boss not beaten says how to get to the fight and how to win it, in the guide's and the
-  tactics' own words. The second castle keeps no record of which places were reached, so its optional bosses' missions and
+- **SOTN-108** An optional boss not beaten says what the way takes, ticked once held, where the fight is and how to win
+  it, a line or two each: the guide's step has the route in full and the boss's pin the tactics, as the section's note says. The second castle keeps no record of which places were reached, so its optional bosses' missions and
   pins are named only once the fight has begun or is won, and its guide steps, and a relic's Where line, name the
   arena by its place (`bosses.test.ts`, `guide/guide.test.ts`). Richter's game reads the same words, so a
   relic on the way is said to be Alucard's need. None is named before its place or its fight (`pack.test.ts`).
   _(the player's pass, 2026-12-25: a lone "1. Fight started")_
-- **SOTN-109** Each spell's row in Ref draws its motion, the one How to Play draws, with what the spell does under it
-  (`pack.test.ts`). _(the player's pass, 2026-12-25: Hellfire opened to no motion)_
+- **SOTN-109** Each spell's row in Ref has its motion, the one How to Play draws, beside its name with the row closed as
+  well as open (core #628), and opens to what the spell does (`pack.test.ts`). _(the player's pass, 2026-12-25:
+  Hellfire opened to no motion)_
 - **SOTN-110** A relic's row in the relic lists has that relic's own picture (the game draws one card for all the
   familiars), and an item's card says its place once (`pack.test.ts`). _(the player's pass, 2026-12-25)_
 - **SOTN-111** Current Sub-weapon draws all nine by name in play, plainly, with a ring on the one held: the game keeps only
@@ -539,3 +541,13 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   _(the player's pass, 2026-12-25: green ticks in rooms never entered)_
 - **SOTN-113** An enemy whose name two entries of the Enemy List share with other numbers (the Axe Knights) gives both
   on its live card, "32 or 42", a boss's excepted (`enemies.test.ts`). _(the player's pass, 2026-12-25)_
+- **SOTN-114** The first castle's Warp Rooms are named once the game has marked one of them entered
+  (`g_CastleFlags[WRP_UNLOCKS]`, set as a Warp Room starts, `st/wrp/warp.c`), on any device: the area, its rooms in the
+  Rooms list and the exits that lead there (`story.test.ts`, `save-runs.test.ts`, `addresses.test.ts`).
+  _(gameslate#565: "To Castle Warp Rooms" a "?" at 48%, 140% and 188%)_
+- **SOTN-115** The Lesser Demon is a story boss: books shut both ends of his room until he falls (`st/lib/unk_3B200.c`), and
+  the Soul of Bat, which later steps need, is past him. A boss whose step is in a story chapter is
+  a Main Quest, one in an optional chapter a Side Quest, never both (`pack.test.ts`). _(the player's pass, 2026-12-25)_
+- **SOTN-116** Once the second castle opens, the strip counts the first castle's relics and Vlad's side by side
+  ("Relics 21/21 · Vlad 3/5"), in either castle; before that it counts the first's alone. Items' top box says "Castle relics",
+  the list it opens, so its 21 isn't taken for all of them (`source.test.ts`, `pack.test.ts`). _(the player's pass, 2026-12-25)_

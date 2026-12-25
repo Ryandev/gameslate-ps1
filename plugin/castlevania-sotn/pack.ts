@@ -1,4 +1,4 @@
-import { guardNotNull } from '@gameslate/sdk';
+import { guard, guardNotNull } from '@gameslate/sdk';
 import type {
     Catalogue,
     CatalogueCounter,
@@ -31,7 +31,7 @@ import { SOTN_NPCS } from './npcs.js';
 import { PIN_CATEGORIES } from './pin-categories.js';
 import { SOTN_SWITCH_SET } from './switches.js';
 import { sotnFaceIconId } from './portraits.js';
-import { fightNamedWhen, findBossPinId, findBossTips, SOTN_BOSSES } from './bosses.js';
+import { fightNamedWhen, findBossPinId, SOTN_BOSSES } from './bosses.js';
 import { sotnLocationName } from './places.js';
 import { SOTN_CASTLE_MAP_SET } from './castle-map.js';
 import { SOTN_ENEMY_FILTERS } from './enemy-areas.js';
@@ -258,16 +258,21 @@ function withStepReveals(w: Walkthrough): Walkthrough {
 /* the core's Ref draws up, down, left, right and A as pictures and writes any other key as it's given */
 const DIAGONAL_ARROWS: Readonly<Record<string, string>> = { 'up-left': '↖', 'up-right': '↗', 'down-left': '↙', 'down-right': '↘' };
 
-/** An optional boss's way there and how to win, the first struck through once its fight has begun (SOTN-27, SOTN-108). */
-function optionalBossSteps(ms: SotnMilestoneSpec): NonNullable<CatalogueMission['steps']> {
-    const pinId = findBossPinId(ms.eventIndex);
-    const way = ms.way ?? walkthrough.chapters.flatMap(c => c.steps).find(st => pinId !== undefined && st.pinId === pinId)?.text;
-    const tips = findBossTips(ms.eventIndex);
-    guardNotNull(way, `${ms.id} has no way there`);
-    guardNotNull(tips, `${ms.id} has no Tip`);
+/**
+ * An optional boss's row at a glance: what the way takes, ticked once held, then the way, struck through once
+ * the fight has begun, and how to win (SOTN-27, SOTN-108). A step done counts its mission as reached, which
+ * names it, so the need ticks only where the boss may be named.
+ */
+function optionalBossSteps(ms: SotnMilestoneSpec, namedWhen: Condition): NonNullable<CatalogueMission['steps']> {
+    const { glance } = ms;
+    guardNotNull(glance, `${ms.id} has no way there`);
+    const need = glance.needs === undefined ? undefined : SOTN_RELICS.find(r => r.id === glance.needs);
+    guard(glance.needs === undefined || need !== undefined, `${ms.id} needs ${glance.needs}, which isn't a relic`);
     return [
-        { id: 'fight_started', label: way, done: { flag: metFlagId(ms) } },
-        { id: 'beaten', label: tips, done: { flag: ms.flagId } },
+        /* Richter's game reads the same words */
+        ...(need ? [{ id: 'needs', label: `Alucard needs the ${need.label}`, done: { all: [namedWhen, { has: need.id }] } }] : []),
+        { id: 'fight_started', label: glance.way, done: { flag: metFlagId(ms) } },
+        { id: 'beaten', label: glance.win, done: { flag: ms.flagId } },
     ];
 }
 
@@ -284,7 +289,7 @@ function milestoneToMission(ms: SotnMilestoneSpec): CatalogueMission {
         /* SOTN-41: an event Richter's game can't play isn't one of his missions */
         ...(SOTN_RICHTER_ELIMINATED_EVENTS.includes(ms.eventIndex) ? { availableWhen: NOT_RICHTER } : {}),
         /* no `availableWhen` here: one that holds counts as reached, and the core then names the boss at once */
-        ...(ms.group === 'side' ? { steps: optionalBossSteps(ms) } : {}),
+        ...(ms.group === 'side' && namedWhen ? { steps: optionalBossSteps(ms, namedWhen) } : {}),
     };
 }
 
@@ -431,9 +436,10 @@ const catalogue: Catalogue = {
     ],
     flagSets: [SOTN_CASTLE_MAP_SET, SOTN_ENEMY_LIST_SET, SOTN_RARE_DROP_SET, SOTN_PICKUP_SET, SOTN_EQUIP_OWNED_SET, SOTN_SWITCH_SET],
     counterRow: [
-        { kind: 'count', counter: 'relicsFound', label: 'Relics' },
         /* the counter row draws whatever is read, revealWhen or not (sdk 0.6.0), so the second
-         * castle's counts stay in the Items cards, which honour it */
+         * castle's counts stay in the Items cards, which honour it, and in the strip; this one is named by
+         * its own kind, the list it opens (SOTN-116) */
+        { kind: 'count', counter: 'relicsFound', label: 'Castle relics' },
         { kind: 'count', counter: SOTN_MAP_COVERAGE_COUNTER.id, label: 'Map' },
         { kind: 'count', counter: 'hearts', label: 'Hearts' },
     ],
@@ -550,7 +556,7 @@ const catalogue: Catalogue = {
         },
         {
             section: 'Optional Castle Bosses',
-            note: 'Bosses the story doesn’t need you to beat.',
+            note: 'Bosses the story doesn’t need you to beat. Main Quests has each one’s whole route, and its pin on the Map how to win.',
         },
     ],
     collectibles,
@@ -565,11 +571,12 @@ const catalogue: Catalogue = {
             entries: SOTN_SPELLS.map(sp => ({
                 id: `ref_${sp.id}`,
                 title: sp.title,
-                /* no `summary`: the core's row with one draws no `sequence`, and the motion is what the row is for (SOTN-109) */
+                summary: sp.effect,
+                /* drawn with the row closed too (core #628, SOTN-109) */
                 sequence: sp.sequence.map(key => DIAGONAL_ARROWS[key] ?? key),
                 ...(sp.needs ? { needs: [...sp.needs] } : {}),
                 ...(sp.needsText ? { needsText: sp.needsText } : {}),
-                notes: [sp.effect, ...(sp.castNote ? [sp.castNote] : [])],
+                ...(sp.castNote ? { notes: [sp.castNote] } : {}),
                 done: { flag: sp.flagId },
                 /* one rule with How to Play's spells (gameslate#540) */
                 revealWhen: { flag: sp.flagId },

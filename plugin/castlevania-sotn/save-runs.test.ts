@@ -280,7 +280,7 @@ describe('Ref’s pages, the next step and the areas reached, on the shared save
 
             const reached = reachedAreas(locations, state, ctx);
             for (const [id] of Object.entries(locations)) {
-                const want = id === 'castle-entrance' || state.flags?.[`seen_${id}`] === true || (id === 'center-cube' && state.flags?.cenOpen === true);
+                const want = id === 'castle-entrance' || state.flags?.[`seen_${id}`] === true || (id === 'center-cube' && state.flags?.cenOpen === true) || (id === 'castle-warp' && state.flags?.warpRoomsEntered === true);
                 if (!/^reverse|necromancy|black-marble|forbidden|death-wing|anti-chapel|^cave$|floating/.test(id)) expect(reached.includes(id), `${run} ${id}`).toBe(want);
                 else expect(reached.includes(id), `${run} ${id}`).toBe(second);
             }

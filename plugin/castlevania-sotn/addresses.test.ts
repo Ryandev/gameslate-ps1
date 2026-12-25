@@ -216,6 +216,7 @@ describe('Castlevania: Symphony of the Night addresses & binary tables', () => {
             expect(table.constants.MET_FERRYMAN_1).toBe(SOTN_CASTLE_FLAG.metFerrymanLeft);
             expect(table.constants.MET_FERRYMAN_2).toBe(SOTN_CASTLE_FLAG.metFerrymanRight);
             expect(table.constants.RCEN_OPEN).toBe(SOTN_CASTLE_FLAG.rcenOpen);
+            expect(table.constants.WRP_UNLOCKS).toBe(SOTN_CASTLE_FLAG.warpRoomsEntered);
             /* SOTN-55: the switches' flags, and none past the set they stream in */
             for (const [name, at] of Object.entries(SOTN_SWITCH_FLAG)) {
                 expect(table.constants[name], name).toBe(at);

@@ -777,8 +777,9 @@ export interface SotnMilestoneSpec {
     readonly title: string;
     readonly group: 'main' | 'side';
     readonly locationId: string;
-    /** the way to an optional boss, where the guide's step for it starts from the step before (SOTN-108) */
-    readonly way?: string;
+    /** an optional boss's row at a glance (SOTN-108): what the way takes, the way and the fight. The guide's
+     * step has the route in full, the boss's pin the tactics */
+    readonly glance?: { readonly needs?: string; readonly way: string; readonly win: string };
 }
 
 export const SOTN_MILESTONES: readonly SotnMilestoneSpec[] = [
@@ -846,6 +847,15 @@ export const SOTN_MILESTONES: readonly SotnMilestoneSpec[] = [
         title: 'Defeat Minotaur & Werewolf',
         group: 'main',
         locationId: 'colosseum',
+    },
+    /* a story boss: the way to the Soul of Bat is through his room, and books shut it until he falls (`st/lib/unk_3B200.c`) */
+    {
+        eventIndex: 17,
+        id: 'boss_lesser_demon',
+        flagId: 'ta_17',
+        title: 'Defeat Lesser Demon',
+        group: 'main',
+        locationId: 'long-library',
     },
     {
         eventIndex: 1,
@@ -962,22 +972,17 @@ export const SOTN_MILESTONES: readonly SotnMilestoneSpec[] = [
     },
     /* Optional bosses */
     {
-        eventIndex: 17,
-        id: 'boss_lesser_demon',
-        flagId: 'ta_17',
-        title: 'Defeat Lesser Demon',
-        group: 'side',
-        locationId: 'long-library',
-        way: 'Climb to where the library’s long stair starts and jump to the lower of the two openings on its left: a save room is behind it. Keep left into the big room and take the shaft on its right to the bottom. The arena is on the left. Alucard needs the Leap Stone to get up there.',
-    },
-    {
         eventIndex: 10,
         id: 'boss_karasuman',
         flagId: 'ta_10',
         title: 'Defeat Karasuman',
         group: 'side',
         locationId: 'clock-tower',
-        way: 'Take the red door high in the Outer Wall and cross the open-air hall and its broken bridge to the left. Climb the first gear room, go down the second, then up the third and out at its top left. In the maze beyond, make for the top left and jump across the two swinging pendulums. The arena is right behind them. Alucard needs the Leap Stone on the way.',
+        glance: {
+            needs: 'relic_leap_stone',
+            way: 'High in the Outer Wall, take the red door left, then cross the gear rooms to the tower’s top left.',
+            win: 'Stay on him and drive him into a wall. If his crows get loose, stand right below him.',
+        },
     },
     {
         eventIndex: 8,
@@ -986,6 +991,10 @@ export const SOTN_MILESTONES: readonly SotnMilestoneSpec[] = [
         title: 'Defeat Beelzebub',
         group: 'side',
         locationId: 'necromancy-laboratory',
+        glance: {
+            way: 'In the shaft past the Necromancy Laboratory’s first room, take the door at the top right.',
+            win: 'Cut his limbs away first, then strike the body from the ledges.',
+        },
     },
     {
         eventIndex: 11,
@@ -994,6 +1003,10 @@ export const SOTN_MILESTONES: readonly SotnMilestoneSpec[] = [
         title: 'Defeat Fake Trevor, Grant & Sypha',
         group: 'side',
         locationId: 'reverse-colosseum',
+        glance: {
+            way: 'From the top of the Anti-Chapel’s tallest tower go right, take the hall’s top left door, then keep left.',
+            win: 'Sypha first, before more enemies are called in. Strike Trevor from right beside him, Grant from the side.',
+        },
     },
     {
         eventIndex: 18,
@@ -1002,6 +1015,10 @@ export const SOTN_MILESTONES: readonly SotnMilestoneSpec[] = [
         title: 'Defeat the second Doppleganger',
         group: 'side',
         locationId: 'reverse-caverns',
+        glance: {
+            way: 'At the top of the Reverse Caverns’ long shaft, take the upper of the two doors on the left.',
+            win: 'Stay close behind your shield and strike as he comes down from a jump.',
+        },
     },
     {
         eventIndex: 21,
@@ -1010,6 +1027,10 @@ export const SOTN_MILESTONES: readonly SotnMilestoneSpec[] = [
         title: 'Defeat Galamoth',
         group: 'side',
         locationId: 'floating-catacombs',
+        glance: {
+            way: 'In the Floating Catacombs go left, up through the big cave, then right along the upper level past the tall room.',
+            win: 'Fly to the ledge behind his head and strike there.',
+        },
     },
 ];
 

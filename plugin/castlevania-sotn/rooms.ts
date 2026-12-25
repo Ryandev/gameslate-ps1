@@ -1,4 +1,4 @@
-import type { CollectibleEntry, Condition } from '@gameslate/sdk';
+import { guardNotNull, type CollectibleEntry, type Condition } from '@gameslate/sdk';
 import { castleCellId, cellEntered, neighboursPassages, roomCells } from './castle-map.js';
 import { isZoneOnCastleMap } from './places.js';
 import { roomTag, SOTN_CELL_PX, type SotnCastleBlueprintCell, type SotnParsedZone } from './stage.js';
@@ -70,9 +70,7 @@ function castleRooms(
     });
     /* a room with no way in would stay on the list for ever (SOTN-77) */
     const placed = drawn.filter(({ at }) => !at.isSealed);
-    const reveals = zoneReveals(placed, inverted);
     return placed.map(({ cell, at }) => {
-        const reveal = reveals.get(at.zone.spec.id);
         const here = { tileX: cell.tileX, tileY: cell.tileY, inverted };
         return {
             id: castleCellId(here),
@@ -82,7 +80,7 @@ function castleRooms(
             locationId: at.zone.spec.id,
             locationName: at.zone.spec.name,
             collectedBy: cellEntered({ tileX: cell.tileX, tileY: cell.tileY, inverted }),
-            revealWhen: reveal,
+            revealWhen: revealOf(at.zone.spec.id),
             /* the second castle's rooms join the list when it opens, as the totals do (SOTN-04) */
             ...(inverted ? { when: SECOND_CASTLE_OPEN } : {}),
             ...(at.pinId ? { pinId: at.pinId } : {}),
@@ -90,30 +88,11 @@ function castleRooms(
     });
 }
 
-/**
- * When each zone's rooms are named (SOTN-22): once the zone is reached, by its name card, the
- * entrance's first room, the Center's opening or the second castle's (SOTN-03); a zone with none of those (the Colosseum,
- * the Catacombs, the warp rooms) once any of its own rooms is entered, the game's own record of
- * having been there, rather than from the start.
- */
-function zoneReveals(
-    placed: ReadonlyArray<{ cell: SotnCastleBlueprintCell; at: { zone: SotnParsedZone } }>,
-    inverted: boolean,
-): Map<string, Condition> {
-    const reveals = new Map<string, Condition>();
-    for (const { at } of placed) {
-        const id = at.zone.spec.id;
-        if (reveals.has(id)) continue;
-        reveals.set(
-            id,
-            placeReachedWhen(id) ?? {
-                any: placed
-                    .filter(p => p.at.zone.spec.id === id)
-                    .map(p => cellEntered({ tileX: p.cell.tileX, tileY: p.cell.tileY, inverted })),
-            },
-        );
-    }
-    return reveals;
+/** When a zone's rooms are named (SOTN-22): once the zone is reached, as its quests are, rather than from the start. */
+function revealOf(zoneId: string): Condition {
+    const reached = placeReachedWhen(zoneId);
+    guardNotNull(reached, `${zoneId} has rooms on a castle map and no record of being reached`);
+    return reached;
 }
 
 /** The rooms file: both castles' rooms, the first castle's first. */

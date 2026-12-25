@@ -68,7 +68,7 @@ export const SOTN_ADDR_CURRENT_ROOM_LOAD_PTR = 0x801375bc; // &g_api.o.rooms[idx
 
 /*
  * `g_CastleFlags[]` bytes the story turns on (sotn-decomp `include/castle_flags.h`
- * `CastleFlagOffsets`). Each is a byte the game sets to 1 and tests for non-zero; the line after
+ * `CastleFlagOffsets`). Each is a byte the game sets and tests for non-zero; the line after
  * each names the code that sets it.
  */
 export const SOTN_CASTLE_FLAG = {
@@ -99,6 +99,8 @@ export const SOTN_CASTLE_FLAG = {
     /* `st/no4/cutscene.c`: the ferryman met on the lake's left side (params 1), and its right */
     metFerrymanLeft: 0xc9,
     metFerrymanRight: 0xc8,
+    /* `st/wrp/warp.c`: a Warp Room of the first castle as it is entered, a bit each */
+    warpRoomsEntered: 0xd0,
     /* `st/rno0/e_clock_room.c`: the five relics in the second clock room open its floor */
     rcenOpen: 0xe4,
 } as const;
