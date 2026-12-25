@@ -56,7 +56,12 @@ import {
     LOM_ADDR_WEEKDAY,
     LOM_ADDR_WMAP_CURSOR_COL,
     LOM_ADDR_WMAP_CURSOR_ROW,
+    LOM_ADDR_MAP_BOUNDS,
+    LOM_ADDR_WMAP_SCROLL_MODE,
+    LOM_ADDR_WMAP_SEQUENCES,
     LOM_ADDR_WMAP_VIEW,
+    LOM_ADDR_WMAP_VIEW_MODE,
+    LOM_ADDR_WORLD_PICK,
     LOM_CHARACTER,
     LOM_FIELD_ACTOR,
     LOM_FIELD_ACTOR_SLOTS,
@@ -132,6 +137,11 @@ describe('Legend of Mana addresses vs celophi/lom-decomp clang-18 probe', () => 
             expect(sym.get('g_overlay_load_base')).toBe(LOM_ADDR_PRIMARY_OVERLAY);
             expect(u32(cst.get('SECONDARY_OVERLAY_ADDRESS'))).toBe(LOM_ADDR_SECONDARY_OVERLAY);
             expect(sym.get('g_wmap_cursor_column')).toBe(LOM_ADDR_WMAP_CURSOR_COL);
+            expect(sym.get('g_wmap_layout_selection')).toBe(LOM_ADDR_WORLD_PICK);
+            expect(sym.get('g_wmap_view_mode')).toBe(LOM_ADDR_WMAP_VIEW_MODE);
+            expect(sym.get('g_wmap_view_scroll_mode')).toBe(LOM_ADDR_WMAP_SCROLL_MODE);
+            expect(sym.get('g_wmap_sequence_count')).toBe(LOM_ADDR_WMAP_SEQUENCES);
+            expect(u32(cst.get('MAP_BOUNDS_ADDRESS'))).toBe(LOM_ADDR_MAP_BOUNDS);
             expect(sym.get('g_wmap_cursor_row')).toBe(LOM_ADDR_WMAP_CURSOR_ROW);
             expect(sym.get('g_field_return_to_title_prompt_state')).toBe(
                 LOM_ADDR_FIELD_TITLE_PROMPT,

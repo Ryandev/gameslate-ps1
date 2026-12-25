@@ -166,7 +166,7 @@ License: MIT License
 RAM symbol addresses, saved-game data structure layouts, on-disc scene/map/icon
 binary format specifications, the experience a level ends at, and the `0x01` byte-stream decompressor
 (ported from `tools/compression/decompress.py`), and how the field engine lays out and draws a scene
-(from `src/overlays/field/`) in:
+(from `src/overlays/field/`) and the World Map's paper (from `src/overlays/wmap/`) in:
 - `plugin/legend-of-mana/addresses.ts`
 - `plugin/legend-of-mana/addresses.test.ts`
 - `plugin/legend-of-mana/assets.ts`
@@ -183,6 +183,8 @@ binary format specifications, the experience a level ends at, and the `0x01` byt
 - `plugin/legend-of-mana/skmap.ts`
 - `plugin/legend-of-mana/skmap.test.ts`
 - `plugin/legend-of-mana/source.ts`
+- `plugin/legend-of-mana/world-map.ts`
+- `plugin/legend-of-mana/world-map.test.ts`
 were derived from https://github.com/celophi/lom-decomp (commit 5db075b). Per
 upstream's THIRD_PARTY_NOTICES.md, this MIT License grant covers only the
 original expression, symbol naming, documentation, and tooling authored by the

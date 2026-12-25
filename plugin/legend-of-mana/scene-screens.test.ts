@@ -1,6 +1,5 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { inflateSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 import { consolePsx } from '../fake-psx.js';
 import { LOM_ADDR_SCENE_CAMERA, LOM_US_BUILD } from './addresses.js';
@@ -8,6 +7,7 @@ import { withLomDisc } from './disc.fixtures.js';
 import { buildLomLandMap } from './map.js';
 import { LOM_LANDS } from './places.js';
 import type { LomPicture } from './scene-picture.js';
+import { readPng, type Picture } from './screens.fixtures.js';
 import { indexLomDiscScenes, type LomRoomFloorplan } from './skmap.js';
 import { lomSource } from './source.js';
 
@@ -28,38 +28,6 @@ interface Box {
     readonly y: number;
     readonly w: number;
     readonly h: number;
-}
-
-interface Picture {
-    readonly width: number;
-    /** RGB, 3 bytes a pixel */
-    readonly rgb: Uint8Array;
-}
-
-/** An 8-bit RGB PNG, as the emulator saves its screen. */
-function readPng(file: string): Picture {
-    const bytes = fs.readFileSync(file);
-    const width = bytes.readUInt32BE(16);
-    const height = bytes.readUInt32BE(20);
-    if (bytes[24] !== 8 || bytes[25] !== 2) throw new Error(`${file} is no 8-bit RGB PNG`);
-    const data: Buffer[] = [];
-    for (let at = 8; at < bytes.length; at += bytes.readUInt32BE(at) + 12)
-        if (bytes.toString('latin1', at + 4, at + 8) === 'IDAT') data.push(bytes.subarray(at + 8, at + 8 + bytes.readUInt32BE(at)));
-    const raw = inflateSync(Buffer.concat(data));
-    const stride = width * 3;
-    const rgb = new Uint8Array(stride * height);
-    for (let y = 0; y < height; y++) {
-        const filter = raw[y * (stride + 1)];
-        for (let x = 0; x < stride; x++) {
-            const a = x >= 3 ? (rgb[y * stride + x - 3] ?? 0) : 0;
-            const b = y > 0 ? (rgb[(y - 1) * stride + x] ?? 0) : 0;
-            const c = x >= 3 && y > 0 ? (rgb[(y - 1) * stride + x - 3] ?? 0) : 0;
-            const nearest = [a, b, c].reduce((best, n) => (Math.abs(a + b - c - n) < Math.abs(a + b - c - best) ? n : best));
-            const guess = [0, a, b, (a + b) >> 1, nearest][filter ?? 0] ?? 0;
-            rgb[y * stride + x] = (raw[y * (stride + 1) + 1 + x] ?? 0) + guess;
-        }
-    }
-    return { width, rgb };
 }
 
 /** How much of a box of the screen is the painting, the screen's top left at `left`, `top` of it. */

@@ -210,6 +210,18 @@ export function lomRoomsOfMaps(imgs: Iterable<Uint8Array>): Map<number, number> 
 }
 
 /**
+ * Which room a scene no door leads to is, by its code: `B042` is a version of the room `BF04`, and
+ * the last but one digit of a Tower of Leires room is its room of the map. Undefined where the code
+ * doesn't say. Every scene whose doors do say agrees (`chests.test.ts`).
+ */
+export function lomRoomByCode(code: string, roomOf: (code: string) => number | undefined): number | undefined {
+    const version = /^(\w+_)B(\d\d)\d$/.exec(code);
+    if (version) return roomOf(`${version[1]}BF${version[2]}`);
+    const tower = /^TWR_[IR]\w([0-3])0$/.exec(code);
+    return tower ? Number(tower[1]) : undefined;
+}
+
+/**
  * The bit a treasure chest's script sets as it opens. The game itself places the chest only while
  * that bit is 0, so its record names the bit twice; the one chest that doesn't belongs to an Event.
  */
@@ -554,9 +566,10 @@ export function indexLomDiscScenes(disc: PsxDisc): LomDiscIndex {
             scene.landId === landId ? [{ sceneId, code: scene.code, img: disc.readRange(scene.lba, scene.size) }] : [],
         );
         const roomsOfMaps = lomRoomsOfMaps(land.map(s => s.img));
+        const sceneOfCode = new Map(land.map(s => [s.code, roomsOfMaps.get(s.sceneId)]));
         return land.flatMap(({ sceneId, code, img }) => {
-            /* a scene no door on the disc leads to is assumed to be its map's first room */
-            const roomOfMap = roomsOfMaps.get(sceneId) ?? 0;
+            /* with no door and nothing in its code, a scene is assumed to be its map's first room */
+            const roomOfMap = roomsOfMaps.get(sceneId) ?? lomRoomByCode(code, c => sceneOfCode.get(c)) ?? 0;
             return parseLomSceneFloorplan(sceneId, code, landId, img, cdIndex, mapCache, roomOfMap) ?? [];
         });
     };

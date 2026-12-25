@@ -162,7 +162,7 @@ describe('Legend of Mana RAM reader & phase gating', () => {
         const wmapState = mustState(psx, 400);
         /* Off the field (WMAP.BIN), live current HP & ST gauge are omitted rather than fabricated */
         expect(wmapState?.locationId).toBe('world-map');
-        expect(wmapState?.position).toEqual({ x: 350, y: 0, z: 350, headingDeg: 0 });
+        expect(wmapState?.position).toEqual({ x: 350, y: 0, z: 2150, headingDeg: 0 });
         expect(wmapState?.counters?.hp).toBeUndefined();
         expect(wmapState?.counters?.stGauge).toBeUndefined();
         expect(wmapState?.inventory).toEqual([

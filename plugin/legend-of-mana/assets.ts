@@ -9,7 +9,7 @@ import type { AssetExtractor } from '@gameslate/sdk/plugin';
 import { openPsxDisc, type PsxDisc } from '../psx-iso.js';
 import { LOM_US_BUILD } from './addresses.js';
 import { extractLomIcons } from './icons.js';
-import { buildLomLandMap, buildLomWorldMapGrid, lomPictureOnMap } from './map.js';
+import { buildLomLandMap, lomPictureOnMap } from './map.js';
 import { LOM_LANDS } from './places.js';
 import { LOM_PORTRAITS_ID, lomPortraitOutputs } from './portraits.js';
 import {
@@ -17,6 +17,7 @@ import {
     indexLomDiscScenes,
     type LomDiscIndex,
 } from './skmap.js';
+import { buildLomWorldMap, drawLomWorld, lomWorldPapers } from './world-map.js';
 
 const LOM_SERIAL_RE = /^S[LC][UP][SM]-(?:01013|02170)\./i;
 const ICONS_ASSET_ID = 'icons';
@@ -61,7 +62,7 @@ export function lomExtractor(): AssetExtractor {
                     assets: [
                         {
                             id: WORLD_MAP_ASSET_ID,
-                            label: "Fa'Diel 6x6 Land Make World Map",
+                            label: "Fa'Diel World Map",
                             locations: [WORLD_MAP_ASSET_ID],
                         },
                         ...LOM_LANDS.map(land => ({
@@ -109,15 +110,10 @@ export function lomExtractor(): AssetExtractor {
                 ];
             }
             if (id === WORLD_MAP_ASSET_ID) {
-                const { drawings, location } = buildLomWorldMapGrid();
+                const { id: drawingId, drawing, location } = buildLomWorldMap();
                 return [
-                    ...drawings.map(
-                        ({ id: drawingId, drawing }): AssetOutput => ({
-                            kind: 'floorplan',
-                            id: drawingId,
-                            drawing,
-                        }),
-                    ),
+                    { kind: 'floorplan', id: drawingId, drawing },
+                    { kind: 'image', id: drawingId, purpose: 'map', encoding: PICTURE_ENCODING, ...drawLomWorld(lomWorldPapers(parsed.disc)) },
                     { kind: 'location', id: WORLD_MAP_ASSET_ID, location },
                 ];
             }

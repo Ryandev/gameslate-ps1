@@ -23,7 +23,7 @@ import { withLomDisc } from './disc.fixtures.js';
 import { buildLomLandMap } from './map.js';
 import { lomPack } from './pack.js';
 import { LOM_LANDS } from './places.js';
-import { indexLomDiscScenes, lomRoomsOfMaps, type LomRoomChest, type LomRoomFloorplan } from './skmap.js';
+import { indexLomDiscScenes, lomRoomByCode, lomRoomsOfMaps, type LomRoomChest, type LomRoomFloorplan } from './skmap.js';
 import { lomSource } from './source.js';
 
 const SCENES = 935;
@@ -115,13 +115,21 @@ describe('Legend of Mana chests', () => {
             const roomsOfMaps = lomRoomsOfMaps(
                 Array.from({ length: SCENES }, (_, id) => files?.readResource(CD_RES_FIELD_SCENE_BASE + id) ?? new Uint8Array(0)),
             );
-            let past = 0;
+            const idOfCode = new Map(LOM_LANDS.flatMap(l => index.landRooms(l.id)).map(r => [r.sceneCode, r.sceneId]));
+            let [past, agree] = [0, 0];
             const untold: number[] = [];
             const outside: number[] = [];
             let ticks = 0;
             for (const land of LOM_LANDS) {
                 for (const room of index.landRooms(land.id)) {
-                    expect(room.roomOfMap, `scene ${room.sceneId}`).toBe(roomsOfMaps.get(room.sceneId) ?? 0);
+                    const told = roomsOfMaps.get(room.sceneId);
+                    const coded = lomRoomByCode(room.sceneCode, code => roomsOfMaps.get(idOfCode.get(code) ?? -1));
+                    expect(room.roomOfMap, `scene ${room.sceneId}`).toBe(told ?? coded ?? 0);
+                    /* the codes are a sound guess for the scenes no door leads to: the doors never gainsay one */
+                    if (told !== undefined && coded !== undefined) {
+                        expect(coded, room.sceneCode).toBe(told);
+                        agree += 1;
+                    }
                     past += room.roomOfMap > 0 ? 1 : 0;
                     const bits = room.chests.flatMap(c => (c.opened ? [`${c.opened.index}:${c.opened.mask}`] : []));
                     expect(new Set(bits).size, `scene ${room.sceneId}`).toBe(bits.length);
@@ -131,6 +139,7 @@ describe('Legend of Mana chests', () => {
                 }
             }
             expect(past).toBeGreaterThan(100);
+            expect(agree).toBeGreaterThan(20);
             expect(untold).toEqual([65]);
             expect(outside).toEqual([]);
             expect(ticks).toBeGreaterThan(150);

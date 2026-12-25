@@ -115,6 +115,8 @@ const BASE_VS_RAW: VsRaw = {
 };
 
 const BASE_LOM_RAW: LomRaw = {
+    room: null,
+    worldPick: 0,
     bootSentinelA: 11,
     bootSentinelB: 19,
     gameState: 0,
@@ -157,8 +159,7 @@ const BASE_LOM_RAW: LomRaw = {
     lands: Array.from({ length: 34 }, () => ({ flags: 0, cell: 0xff })),
     eventStages: Array.from({ length: 78 }, () => 0),
     chestFlags: [],
-    wmapCursorCol: 0,
-    wmapCursorRow: 0,
+    wmapCell: null,
     fieldGoverCountdown: 0,
     fieldModalState: 0,
     fieldTitlePrompt: 0,

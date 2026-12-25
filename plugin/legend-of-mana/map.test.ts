@@ -8,7 +8,6 @@ import { lomExtractor } from './assets.js';
 import { LOM_ARTIFACTS, LOM_EVENTS, LOM_MANA_SPIRITS } from './items.js';
 import {
     buildLomLandMap,
-    buildLomWorldMapGrid,
     LOM_HEADING_OFFSET_DEG,
     LOM_HEADING_SIGN,
     lomAffineOf,
@@ -16,7 +15,6 @@ import {
     LOM_MAP_COLOURS,
     lomPaintedZ,
     lomPictureOnMap,
-    lomWorldMapCellToWorld,
 } from './map.js';
 import { LOM_LANDS } from './places.js';
 import { indexLomDiscScenes, type LomRoomFloorplan } from './skmap.js';
@@ -135,21 +133,6 @@ describe('Legend of Mana North-up map projection & compass heading', () => {
         const large = lomPictureOnMap(drawn, { width: 700, height: 490, left: 3, bottom: 6 });
         expect([large.width, large.height]).toEqual([700, 490]);
         expect([lit(large).length, lit(large)[0], lit(large).at(-1)]).toEqual([8, [3, 4], [6, 5]]);
-    });
-
-    it("builds a valid 6x6 Fa'Diel Land Make World Map grid", () => {
-        const { drawings, location } = buildLomWorldMapGrid();
-        const outputs: AssetOutput[] = [
-            ...drawings.map(
-                (d): AssetOutput => ({ kind: 'floorplan', id: d.id, drawing: d.drawing }),
-            ),
-            { kind: 'location', id: 'world-map', location },
-        ];
-        assertAllValid(outputs, 'world-map');
-        const nw = lomWorldMapCellToWorld(0, 0);
-        const se = lomWorldMapCellToWorld(5, 5);
-        expect(nw[0]).toBeLessThan(se[0]);
-        expect(nw[2]).toBeGreaterThan(se[2]);
     });
 });
 

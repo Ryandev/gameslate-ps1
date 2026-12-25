@@ -33,7 +33,8 @@ Sonic Unleashed's: Ref read like the manuals that used to come with games.
 - **LOM-08** A chest the game keeps no such flag for is pinned and never ticked: one of the two in Madora
   Beach's scene 65, which an Event places.
 - **LOM-09** A room's floor plan is its own: a map file holds up to four rooms and several scenes share it;
-  the doors into a scene name which room it is. (2026-12-24: every scene drew the first room, 191 of them wrongly)
+  the doors into a scene name which room it is,
+  and for a scene no door leads to, its code where that says. (2026-12-24: every scene drew the first room, 191 of them wrongly)
 - **LOM-10** Lands Placed opens the list of the 26 Lands, each ticked as its Artifact is placed. (2026-12-24, the
   lead; design rule 12)
 - **LOM-11** Beside the hero's Level, Items says how much EXP is left to the next one, as the Status screen does after its
@@ -54,3 +55,9 @@ Sonic Unleashed's: Ref read like the manuals that used to come with games.
 - **LOM-16** What a scene opens with hidden stays out of its picture: the game shows it later.
 - **LOM-17** A room's name is in words, never the code its file goes by: what the room plainly is, or an area of its
   land with a number, and no two rooms of a land alike. A doorway is named after where it leads.
+- **LOM-18** The World Map is the game's own painting of Fa'Diel, built from the player's disc: the whole world the
+  player picks a part of as the game starts, with the player's pointer on its own cell of the part they picked. The
+  grid of cells stays as the other view. No land is drawn on it, placed or not, so none is given away.
+  (2026-12-25, the lead: draw the World Map as the game paints it)
+- **LOM-19** Someone the game parks far outside a room, to keep them out of a scene, has no dot: past 64 pixels off the
+  room's own painting on any side. (2026-12-25, the lead: two people stood far outside Home's Downstairs)

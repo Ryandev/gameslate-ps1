@@ -29,8 +29,6 @@ export const LOM_HEADING_SIGN: 1 | -1 = 1;
 export const LOM_HEADING_OFFSET_DEG = 0;
 /** A room's map is as wide for its height as the game's screen, so a room of one screen fills it. */
 const VIEW_HEIGHT = 700;
-export const LOM_WMAP_CELL_SIZE = 100;
-export const LOM_WMAP_GRID_CELLS = 6;
 const HYSTERESIS_MS = 250;
 const MIN_LANDMARKS = 3;
 
@@ -90,17 +88,6 @@ const fmtAt = (f: LomNorthUpFit, v: Vec3): string => {
 export const lomAffineOf = (
     f: LomNorthUpFit,
 ): [number, number, number, number, number, number] => [f.scale, 0, f.dx, 0, -f.scale / f.depthPerX, f.dz];
-
-function fitBoundsNorthUp(minX: number, maxX: number, minZ: number, maxZ: number): LomNorthUpFit {
-    const span = Math.max(64, maxX - minX, maxZ - minZ);
-    const scale = (VIEW_WIDTH - 2 * PADDING) / span;
-    return {
-        scale,
-        dx: VIEW_WIDTH / 2 - scale * ((minX + maxX) / 2),
-        dz: VIEW_WIDTH / 2 + scale * ((minZ + maxZ) / 2),
-        depthPerX: 1,
-    };
-}
 
 /* `room` in the middle of its map, with its doorways and its outline */
 export function fitLomRoom(room: LomRoomFloorplan): LomRoomFit {
@@ -337,104 +324,6 @@ export function buildLomLandMap(
                 viewBox: [VIEW_WIDTH, VIEW_HEIGHT],
                 hysteresisMs: HYSTERESIS_MS,
                 layers: built.map(b => b.layer),
-            },
-        },
-    };
-}
-
-export function lomWorldMapCellToWorld(col: number, row: number): Vec3 {
-    const clampedCol = Math.max(0, Math.min(LOM_WMAP_GRID_CELLS - 1, col));
-    const clampedRow = Math.max(0, Math.min(LOM_WMAP_GRID_CELLS - 1, row));
-    return [
-        clampedCol * LOM_WMAP_CELL_SIZE + LOM_WMAP_CELL_SIZE / 2,
-        0,
-        (LOM_WMAP_GRID_CELLS - 1 - clampedRow) * LOM_WMAP_CELL_SIZE + LOM_WMAP_CELL_SIZE / 2,
-    ];
-}
-
-export function buildLomWorldMapGrid(): {
-    drawings: Array<{ id: string; drawing: FloorplanDrawingOutput }>;
-    location: LomLocationMeta;
-} {
-    const span = LOM_WMAP_GRID_CELLS * LOM_WMAP_CELL_SIZE;
-    const fit = fitBoundsNorthUp(0, span, 0, span);
-    const cellPaths: string[] = [];
-    for (let r = 0; r < LOM_WMAP_GRID_CELLS; r++) {
-        for (let c = 0; c < LOM_WMAP_GRID_CELLS; c++) {
-            const x0 = c * LOM_WMAP_CELL_SIZE;
-            const z0 = (LOM_WMAP_GRID_CELLS - 1 - r) * LOM_WMAP_CELL_SIZE;
-            cellPaths.push(
-                rectPath(fit, x0, z0, x0 + LOM_WMAP_CELL_SIZE, z0 + LOM_WMAP_CELL_SIZE),
-            );
-        }
-    }
-    const outer = rectPath(fit, 0, 0, span, span);
-    const drawing: FloorplanDrawingOutput = {
-        width: VIEW_WIDTH,
-        height: VIEW_WIDTH,
-        layers: [
-            { fill: LOM_MAP_COLOURS.groundFloor, paths: [outer] },
-            {
-                stroke: LOM_MAP_COLOURS.gridStroke,
-                strokeWidth: 1.4,
-                paths: cellPaths,
-            },
-            {
-                stroke: LOM_MAP_COLOURS.wallStroke,
-                strokeWidth: 2.6,
-                paths: [outer],
-            },
-        ],
-    };
-
-    const pins: MapLandmark[] = [
-        {
-            id: 'wmap_nw',
-            label: 'Grid A1 (NW)',
-            world: lomWorldMapCellToWorld(0, 0),
-            kind: 'poi',
-        },
-        {
-            id: 'wmap_ne',
-            label: 'Grid F1 (NE)',
-            world: lomWorldMapCellToWorld(5, 0),
-            kind: 'poi',
-        },
-        {
-            id: 'wmap_sw',
-            label: 'Grid A6 (SW)',
-            world: lomWorldMapCellToWorld(0, 5),
-            kind: 'poi',
-        },
-        {
-            id: 'wmap_se',
-            label: 'Grid F6 (SE)',
-            world: lomWorldMapCellToWorld(5, 5),
-            kind: 'poi',
-        },
-    ];
-
-    const id = 'world-map';
-    return {
-        drawings: [{ id, drawing }],
-        location: {
-            name: "Fa'Diel World Map",
-            map: {
-                viewBox: [VIEW_WIDTH, VIEW_WIDTH],
-                hysteresisMs: HYSTERESIS_MS,
-                layers: [
-                    {
-                        id,
-                        name: "Fa'Diel 6x6 Land Make Grid",
-                        priority: 1,
-                        rooms: [],
-                        svg: `maps/${id}.svg`,
-                        affine: lomAffineOf(fit),
-                        headingOffsetDeg: LOM_HEADING_OFFSET_DEG,
-                        headingSign: LOM_HEADING_SIGN,
-                        landmarks: pins,
-                    },
-                ],
             },
         },
     };

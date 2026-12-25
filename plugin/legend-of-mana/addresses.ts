@@ -87,6 +87,16 @@ export const LOM_ADDR_ENEMIES_DEFEATED = 0x80046130; // SavedGameLayout.enemies_
 /* `WMAP.BIN` live cursor & viewport globals (`config/us/symbols/wmap_symbol_addrs.txt`, valid when primaryOverlay === 15) */
 export const LOM_ADDR_WMAP_CURSOR_COL = 0x800dceec; // s32 g_wmap_cursor_column (0..2 viewport offset)
 export const LOM_ADDR_WMAP_CURSOR_ROW = 0x800dcef0; // s32 g_wmap_cursor_row (0..2 viewport offset)
+/* which of the world's 19 x 19 parts the player picked as the game began (`WSEL_CELL_INDEX`, column first) */
+export const LOM_ADDR_WORLD_PICK = 0x800430b8; // SavedGameLayout.world_map_cell, g_wmap_layout_selection
+/* what moves the paper under the player's pointer: the spirits' view, a scroll a scene makes, a scene */
+export const LOM_ADDR_WMAP_VIEW_MODE = 0x8013986c; // g_wmap_view_mode, WMAP_VIEW_MODE_MAP
+export const LOM_ADDR_WMAP_SCROLL_MODE = 0x801398d0; // g_wmap_view_scroll_mode
+export const LOM_ADDR_WMAP_SEQUENCES = 0x8011cf44; // g_wmap_sequence_count
+export const LOM_WMAP_VIEW_MODE_MAP = 0;
+export const LOM_WMAP_SCROLL_SCRIPTED = 2;
+/* the size of the room on screen: s16 width, u16 depth */
+export const LOM_ADDR_MAP_BOUNDS = 0x801ed400; // FIELD_MAP_BOUNDS
 export const LOM_ADDR_WMAP_VIEW = 0x80139950; // WmapView g_wmap_view (.x +0x00, .y +0x04)
 export const LOM_WMAP_CELL_SPACING = 48; // WMAP_CELL_SPACING (map_x = view.x / 48 + cursor_col)
 

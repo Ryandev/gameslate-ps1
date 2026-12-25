@@ -43,6 +43,13 @@ import {
     LOM_ADDR_WMAP_CURSOR_COL,
     LOM_ADDR_WMAP_CURSOR_ROW,
     LOM_ADDR_WMAP_VIEW,
+    LOM_ADDR_WORLD_PICK,
+    LOM_ADDR_MAP_BOUNDS,
+    LOM_ADDR_WMAP_SCROLL_MODE,
+    LOM_ADDR_WMAP_SEQUENCES,
+    LOM_ADDR_WMAP_VIEW_MODE,
+    LOM_WMAP_SCROLL_SCRIPTED,
+    LOM_WMAP_VIEW_MODE_MAP,
     LOM_CHARACTER,
     LOM_CHESTS_SET,
     LOM_CHEST_FLAGS,
@@ -71,8 +78,10 @@ import {
 import { decodeLomText } from './decompress.js';
 import { LOM_TRACKED, type LomEvidenceGroup } from './evidence.js';
 import { LOM_ARTIFACTS, LOM_EVENTS, LOM_MANA_SPIRITS, lomSpiritItemId } from './items.js';
-import { lomDirectionToHeadingDeg, lomPaintedZ, lomWorldMapCellToWorld } from './map.js';
+import { lomDirectionToHeadingDeg, lomPaintedZ } from './map.js';
 import { lomResolveFieldLocation } from './places.js';
+import { LOM_DEPTH_PER_PX } from './scene-picture.js';
+import { isLomWorldPick, LOM_WORLD_PART_CELLS, lomWorldMapCellToWorld } from './world-map.js';
 
 export const LOM_GAME_ID = 'legend-of-mana';
 
@@ -160,8 +169,11 @@ export interface LomRaw {
     readonly eventStages: readonly number[];
     /** `LOM_CHEST_FLAGS`' bytes: the treasure chests' opened bits */
     readonly chestFlags: readonly number[];
-    readonly wmapCursorCol: number;
-    readonly wmapCursorRow: number;
+    /** the size of the room on screen, or null before the first */
+    readonly room: RoomSize | null;
+    readonly worldPick: number;
+    /** the cell under the pointer, or null while the game moves the paper for a scene or shows the spirits */
+    readonly wmapCell: { readonly col: number; readonly row: number } | null;
     readonly fieldGoverCountdown: number;
     readonly fieldModalState: number;
     readonly fieldTitlePrompt: number;
@@ -172,6 +184,29 @@ export interface LomRaw {
     readonly fieldBattleEntry: number;
     readonly fieldActorHeapWord: number;
     readonly fieldActors: readonly LomRawFieldActor[];
+}
+
+interface RoomSize {
+    readonly width: number;
+    readonly depth: number;
+}
+
+/** how far outside a room's painting, in its pixels, someone may walk on or off */
+const OFFSTAGE_PX = 64;
+
+/** Not one of those the game parks far outside the room (LOM-19). With no room yet, nobody is hidden. */
+function isNearRoom({ x, z }: Pick<EnemyActor, 'x' | 'z'>, room: RoomSize | null): boolean {
+    if (!room) return true;
+    const offstageDepth = OFFSTAGE_PX * LOM_DEPTH_PER_PX;
+    return x >= -OFFSTAGE_PX && x <= room.width + OFFSTAGE_PX && z >= -offstageDepth && z <= room.depth + offstageDepth;
+}
+
+/** The size of the room the game has on screen; null until its first one. */
+function readRoomSize(memory: GameMemory): RoomSize | null | 'failed' {
+    const bounds = memory.read(addr(LOM_ADDR_MAP_BOUNDS), 4);
+    if (!bounds) return 'failed';
+    const [width, depth] = [bounds.readInt16LE(0), bounds.readUInt16LE(2)];
+    return width > 0 && depth > 0 ? { width, depth } : null;
 }
 
 function emptyMenuState(phase: 'loading' | 'title', asOf: number): GameState {
@@ -366,14 +401,18 @@ export function lomState(
         raw.primaryOverlay === LOM_OVERLAY_WMAP ||
         raw.primaryOverlay === LOM_OVERLAY_WSEL
     ) {
-        const [wx, wy, wz] = lomWorldMapCellToWorld(raw.wmapCursorCol, raw.wmapCursorRow);
-        counters.wmapCol = raw.wmapCursorCol;
-        counters.wmapRow = raw.wmapCursorRow;
+        /* on World Select the player is still picking a part of the world, so stands in none */
+        const cell = raw.primaryOverlay === LOM_OVERLAY_WMAP ? raw.wmapCell : null;
+        const [x, y, z] = cell ? lomWorldMapCellToWorld(raw.worldPick, cell.col, cell.row) : [0, 0, 0];
+        if (cell) {
+            counters.wmapCol = cell.col;
+            counters.wmapRow = cell.row;
+        }
         return {
             phase: 'in_stage',
             provenance: { source: 'ram', asOf },
             locationId: 'world-map',
-            position: { x: wx, y: wy, z: wz, headingDeg: 0 },
+            position: cell ? { x, y, z, headingDeg: 0 } : null,
             inventory,
             inventoryUnread: SPIRITS_UNREAD,
             objectives: {},
@@ -493,7 +532,7 @@ export function lomState(
                     health: { left: actor.hp, full: actor.maxHp },
                     ...(actor.isBoss ? { boss: true as const } : {}),
                 });
-            } else if (!inBattle && ((actor.enabledEvents & 0x03) !== 0 || actor.resourceIndex === 8)) {
+            } else if (!inBattle && isNearRoom(entry, raw.room) && ((actor.enabledEvents & 0x03) !== 0 || actor.resourceIndex === 8)) {
                 npcs.push(entry);
             }
         }
@@ -705,22 +744,27 @@ export function readLomRaw(memory: GameMemory): LomRaw | null {
             eventStages.push((word >>> ((evId & 7) * 4)) & 0x0f);
         }
 
-        let wmapCursorCol = 0;
-        let wmapCursorRow = 0;
+        let worldPick = 0;
+        let wmapCell: LomRaw['wmapCell'] = null;
         if (primaryOverlay === LOM_OVERLAY_WMAP) {
-            const rawCol = memory.read(addr(LOM_ADDR_WMAP_CURSOR_COL), 4)?.readInt32LE(0);
-            const rawRow = memory.read(addr(LOM_ADDR_WMAP_CURSOR_ROW), 4)?.readInt32LE(0);
-            const viewBuf = memory.read(addr(LOM_ADDR_WMAP_VIEW), 8);
-            if (rawCol === undefined || rawRow === undefined || !viewBuf) {
-                return null;
-            }
-            const mapX = Math.trunc(viewBuf.readInt32LE(0) / LOM_WMAP_CELL_SPACING) + rawCol;
-            const mapY = Math.trunc(viewBuf.readInt32LE(4) / LOM_WMAP_CELL_SPACING) + rawRow;
-            if (mapX < 0 || mapX > 5 || mapY < 0 || mapY > 5) {
-                return null;
-            }
-            wmapCursorCol = mapX;
-            wmapCursorRow = mapY;
+            const word = (address: number): number | undefined => memory.read(addr(address), 4)?.readInt32LE(0);
+            const cursorCol = word(LOM_ADDR_WMAP_CURSOR_COL);
+            const cursorRow = word(LOM_ADDR_WMAP_CURSOR_ROW);
+            const viewMode = word(LOM_ADDR_WMAP_VIEW_MODE);
+            const scrollMode = word(LOM_ADDR_WMAP_SCROLL_MODE);
+            const sequences = word(LOM_ADDR_WMAP_SEQUENCES);
+            const view = memory.read(addr(LOM_ADDR_WMAP_VIEW), 8);
+            const pick = word(LOM_ADDR_WORLD_PICK);
+            if (cursorCol === undefined || cursorRow === undefined || !view) return null;
+            if (viewMode === undefined || scrollMode === undefined || sequences === undefined) return null;
+            if (pick === undefined || !isLomWorldPick(pick)) return null;
+            worldPick = pick;
+            const col = Math.trunc(view.readInt32LE(0) / LOM_WMAP_CELL_SPACING) + cursorCol;
+            const row = Math.trunc(view.readInt32LE(4) / LOM_WMAP_CELL_SPACING) + cursorRow;
+            const isPlayersView = viewMode === LOM_WMAP_VIEW_MODE_MAP && scrollMode !== LOM_WMAP_SCROLL_SCRIPTED && sequences === 0;
+            /* off the paper: the World Map is still loading, and the pointer isn't set */
+            const isOnPaper = [col, row].every(at => at >= 0 && at < LOM_WORLD_PART_CELLS);
+            if (isPlayersView && isOnPaper) wmapCell = { col, row };
         }
 
         const inField = primaryOverlay === LOM_OVERLAY_FIELD;
@@ -734,9 +778,13 @@ export function readLomRaw(memory: GameMemory): LomRaw | null {
         let fieldBattleEntry = 0;
         let fieldActorHeapWord = 0;
         const fieldActors: LomRawFieldActor[] = [];
+        let room: RoomSize | null = null;
         let heroStGauge: number | null = null;
 
         if (inField) {
+            const roomRead = readRoomSize(memory);
+            if (roomRead === 'failed') return null;
+            room = roomRead;
             const rawGover = memory.read(addr(LOM_ADDR_FIELD_GOVER_COUNTDOWN), 4)?.readInt32LE(0);
             const rawModal = memory.read(addr(LOM_ADDR_FIELD_MODAL_STATE), 4)?.readInt32LE(0);
             const rawPrompt = memory.read(addr(LOM_ADDR_FIELD_TITLE_PROMPT), 4)?.readInt32LE(0);
@@ -851,8 +899,9 @@ export function readLomRaw(memory: GameMemory): LomRaw | null {
             lands,
             eventStages,
             chestFlags: [...chestBuf.data],
-            wmapCursorCol,
-            wmapCursorRow,
+            room,
+            worldPick,
+            wmapCell,
             fieldGoverCountdown,
             fieldModalState,
             fieldTitlePrompt,

@@ -8,7 +8,7 @@ import {
     extractLomEventLabels,
     indexLomDiscScenes,
     LOM_WORLD_MAP_TARGET,
-    lomRoomsOfMaps,
+    lomRoomByCode, lomRoomsOfMaps,
     parseLomSceneFloorplan,
 } from './skmap.js';
 
@@ -327,6 +327,28 @@ describe('Legend of Mana SKmapDat & .IMG room parser (disc-free)', () => {
         const index = indexLomDiscScenes(disc);
         expect(index.findLand(40)).toBe('home');
         expect(index.landRooms('home').map(r => [r.sceneId, r.width])).toEqual([[18, 400], [40, 220]]);
+    });
+
+    it.each([
+        ['CV1_B042', 3],
+        ['CV1_B051', undefined],
+        ['TWR_RA10', 1],
+        ['TWR_I130', 3],
+        ['TWR_ALL0', undefined],
+        ['SHP_R170', undefined],
+        ['CV1_BF04', undefined],
+    ])('LOM-09: the code %s says which room of its map it is, or nothing', (code, room) => {
+        expect(lomRoomByCode(code, c => (c === 'CV1_BF04' ? 3 : undefined))).toBe(room);
+    });
+
+    it('LOM-09: a scene no door leads to is the room its code says', () => {
+        const scene = (id: number, code: string, img: Uint8Array) => ({ id, code, lba: 180 + id, img });
+        const { disc } = discOf([
+            scene(18, 'MHM_RM00', buildDoorImg(7, { scene: 40, roomOfMap: 1 })),
+            scene(40, 'MHM_BF04', buildSyntheticSceneImg(7)),
+            scene(41, 'MHM_B042', buildSyntheticSceneImg(7)),
+        ]);
+        expect(indexLomDiscScenes(disc).landRooms('home').map(r => r.width)).toEqual([400, 220, 220]);
     });
 
     it('LOM-09: doors that name two rooms of a map for one scene stop the build', () => {
