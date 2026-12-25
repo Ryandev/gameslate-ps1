@@ -23,6 +23,10 @@ describe('SOTN-103: what each sub-weapon does', () => {
         }
     });
 
+    /* the card shows for whoever holds the sub-weapon, and Richter's costs and throws differ */
+    it('a card says whose throw it tells where Richter’s differs', () =>
+        expect(SOTN_SUBWEAPONS.filter(s => /\b(Alucard|Richter)\b/.test(s.summary)).map(s => s.label)).toEqual(['Holy Water', 'Cross', 'Stopwatch', 'Agunea']));
+
     it.skipIf(!SOTN_ROM_PATH)('calls cheap and dear what the player’s disc does', () => {
         const dra = openSotnDiscFiles(SOTN_ROM_PATH ?? '')('DRA.BIN');
         const view = new DataView(dra.buffer, dra.byteOffset, dra.byteLength);
@@ -31,7 +35,7 @@ describe('SOTN-103: what each sub-weapon does', () => {
         const said = (words: RegExp) => SOTN_SUBWEAPONS.filter(s => words.test(s.summary)).map(s => s.label);
         expect(said(/cheapest/)).toEqual([byCost[0]?.label]);
         expect(said(/far more hearts than any other/)).toEqual([byCost.at(-1)?.label]);
-        expect(said(/Only the Cross costs more/)).toEqual([byCost.at(-2)?.label]);
+        expect(said(/only the Cross costs more/)).toEqual([byCost.at(-2)?.label]);
         const [dagger, axe] = SOTN_SUBWEAPONS;
         expect(field(dagger?.subWeaponId ?? 0, ATTACK)).toBeLessThan(field(axe?.subWeaponId ?? 0, ATTACK));
     });

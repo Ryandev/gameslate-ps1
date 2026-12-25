@@ -470,7 +470,7 @@ export const SOTN_SUBWEAPONS: readonly SotnSubWeaponSpec[] = [
         label: 'Holy Water',
         short: 'Watr',
         iconId: 'sotn_subwpn_3',
-        summary: 'Drops just ahead and breaks where it lands, leaving a short trail of flames.',
+        summary: 'Drops just ahead and breaks where it lands; flames burn on that spot for a moment. Richter’s spread along the floor.',
     },
     {
         subWeaponId: 4,
@@ -478,7 +478,7 @@ export const SOTN_SUBWEAPONS: readonly SotnSubWeaponSpec[] = [
         label: 'Cross',
         short: 'Crss',
         iconId: 'sotn_subwpn_4',
-        summary: 'A pillar of light that spreads until it has hit the whole screen. It costs far more hearts than any other.',
+        summary: 'As Alucard, a pillar of light that spreads until it has hit the whole screen, for far more hearts than any other. Richter’s flies out and comes back.',
     },
     {
         subWeaponId: 5,
@@ -494,7 +494,7 @@ export const SOTN_SUBWEAPONS: readonly SotnSubWeaponSpec[] = [
         label: 'Stopwatch',
         short: 'Time',
         iconId: 'sotn_subwpn_6',
-        summary: 'Stops the enemies around you for about eight seconds. A few take no notice. Only the Cross costs more.',
+        summary: 'Nearly nine seconds in which most enemies around you stand still. As Alucard, only the Cross costs more.',
     },
     {
         subWeaponId: 7,
@@ -518,7 +518,7 @@ export const SOTN_SUBWEAPONS: readonly SotnSubWeaponSpec[] = [
         label: 'Agunea',
         short: 'Agun',
         iconId: 'sotn_subwpn_9',
-        summary: 'Lightning that locks on to the first enemy it meets. Keep D-pad up and Square held and it strikes on, for more hearts each time; thrown with Circle, it strikes once.',
+        summary: 'Lightning that locks on to the first enemy it meets. As Alucard, keep D-pad up and Square held and it strikes again and again, each strike paid for in hearts; thrown with Circle, it strikes once.',
     },
 ];
 

@@ -112,7 +112,7 @@ export const librarian: ReferenceSection = {
     defaultOpen: false,
     entries: [
         { id: 'lib_jewel_of_open', title: 'Jewel of Open', summary: 'Sold for 500 gold; it is the one purchase the story needs.', item: 'relic_jewel_of_open' },
-        { id: 'lib_castle_map', title: 'Castle map', summary: 'Sold for 103 gold; it marks the first castle’s rooms on your map before you walk them.', done: { flag: 'boughtCastleMap' } },
+        { id: 'lib_castle_map', title: 'Castle map', summary: 'Sold for 103 gold; it marks many of the castle’s rooms on your map before you walk them, but not all.', done: { flag: 'boughtCastleMap' } },
         { id: 'lib_enemy_list', title: 'Enemy list', summary: 'The game’s enemy list is his; it is the Enemies section here.' },
         { id: 'lib_sell_gem', title: 'Sell gem', summary: 'Gems are all he buys from you.' },
         { id: 'lib_tactics', title: 'Tactics', summary: 'He shows you a boss being fought, for a price. Each one is on sale once you’ve started that fight.' },

@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { sotnPack } from './pack.js';
+import { SOTN_FIRST_CASTLE_ROOMS } from './story.js';
 
 /*
  * Each use of a button that How to Play gives, against the code that runs it in the US PlayStation
@@ -67,7 +68,7 @@ const PROOFS: Readonly<Record<string, readonly Proof[]>> = {
     'foot/Use what’s in the right hand': [[HANDS, 'func_8010EDB8', /PAD_SQUARE/]],
     'foot/Use what’s in the left hand': [[HANDS, 'func_8010EDB8', /PAD_CIRCLE/]],
     'foot/Back dash': [['src/dra/6FDF8.c', 'func_8010FDF8', /PAD_TRIANGLE/]],
-    'any/Pause': [['src/dra/5087C.c', undefined, /tapped & PAD_START\) && CAN_PAUSE[\s\S]{0,120}g_PlayableCharacter != PLAYER_ALUCARD\)[\s\S]*?Engine_0x70[\s\S]*?\} else \{[\s\S]*?into Engine_Menu/]],
+    'any/Pause': [['src/dra/5087C.c', undefined, /tapped & PAD_START\) && CAN_PAUSE[\s\S]{0,120}g_PlayableCharacter != PLAYER_ALUCARD\)[\s\S]*?Engine_0x70[\s\S]*?\} else \{[\s\S]*?g_GameEngineStep\+\+;/]],
     'any/Skip a scene': [['src/st/cutscene_skip.h', 'CutsceneSkip', /tapped == PAD_START/]],
     'any/The map': [['src/dra/5087C.c', undefined, /tapped & PAD_SELECT\)[\s\S]*Engine_Map/, /tapped & \(PAD_START \| PAD_SELECT\)\) \{\s*SetFadeMode\(FADE_HIDE_MAP\)/]],
     'foot/Warp, sit down, or ride a lift': [
@@ -151,19 +152,19 @@ const PROOFS: Readonly<Record<string, readonly Proof[]>> = {
     /* SOTN-103: what each sub-weapon does */
     'sub_weapons/Dagger': [[SUB_WEAPONS, 'EntitySubwpnKnife', /SetSpeedX\(FIX\(8\)\)/]],
     'sub_weapons/Axe': [[SUB_WEAPONS, 'EntitySubwpnThrownAxe', /velocityY = FIX\(-6\)/, /velocityY \+= FIX/]],
-    'sub_weapons/Holy Water': [[SUB_WEAPONS, 'EntitySubwpnHolyWater', /CheckHolyWaterCollision[\s\S]*HOLYWATER_BREAK[\s\S]*timer & 3\)[\s\S]*BP_HOLYWATER_GREEN_FIRE/]],
+    'sub_weapons/Holy Water': [[SUB_WEAPONS, 'EntitySubwpnHolyWater', /CheckHolyWaterCollision[\s\S]*HOLYWATER_BREAK[\s\S]*timer & 3\)[\s\S]*BP_HOLYWATER_GREEN_FIRE/], ['src/ric/pl_subweapon_holywater.c', undefined, /case 3:[\s\S]*BP_HOLYWATER_FIRE[\s\S]*posX\.val \+= velocity;/]],
     'sub_weapons/Cross': [
         [SUB_WEAPONS, 'EntitySubwpnCrashCross', /right > 0x180 && left < -0x80\) \{\s*DestroyEntity/, /hitboxWidth = \(\(right - left\) >> 1\)/],
         /* Richter's, which turns round in the air */
-        ['src/ric/pl_subweapon_cross.c', 'RicEntitySubwpnCross', /Third phase\. We've now sped up and we're coming back/],
+        ['src/ric/pl_subweapon_cross.c', 'RicEntitySubwpnCross', /case 4:[\s\S]*velocityX -= xAccel;\s*if \(abs\(self->velocityX\) > FIX\(2\.5\)\)/],
     ],
     'sub_weapons/Bible': [[STOPWATCH, 'EntitySubwpnBible', /unk7C >= 0x12C\)[\s\S]*velocityX = sp40/, /posX\.i\.hi = PLAYER\.posX\.i\.hi \+/]],
     'sub_weapons/Stopwatch': [
-        [STOPWATCH, 'EntityStopWatch', /stopwatch\.t = 5;/, /unk7E > 80\)[\s\S]*stopwatch\.t < 0/],
+        [STOPWATCH, 'EntityStopWatch', /D_800973FC = 1;[\s\S]*stopwatch\.t = 5;/, /unk7E > 80\)[\s\S]*stopwatch\.t < 0[\s\S]*D_800973FC = 0;/],
         /* an enemy with this flag goes on moving */
         ['src/st/st_update.h', undefined, /D_800973FC\) \{\s*if \(!\(UPDATE_FLAGS & \(FLAG_UNK_2000 \| FLAG_DEAD\)\)/],
     ],
-    'sub_weapons/Rebound Stone': [['src/rebound_stone.h', undefined, /Rebound/i]],
+    'sub_weapons/Rebound Stone': [[SUB_WEAPONS, 'EntitySubwpnReboundStone', /CheckCollision[\s\S]*ReboundStoneBounce1\(0x800\)[\s\S]*ReboundStoneBounce1\(0x400\)/]],
     'sub_weapons/Vibhuti': [[SUB_WEAPONS, 'EntitySubwpnThrownVibhuti', /subweapon\.timer = 0x80;/, /EFFECT_SOLID\) \{\s*prim->delay = 0;/]],
     'sub_weapons/Agunea': [[SUB_WEAPONS, 'EntitySubwpnAgunea', /padPressed & \(PAD_UP \+ PAD_SQUARE\)\) !=\s*\(PAD_UP \+ PAD_SQUARE\)/, /hearts -= heartCost/]],
     /* SOTN-104: what an ailment does and what ends it */
@@ -221,6 +222,20 @@ describe('SOTN-80: every use of a button is in the game’s own code', () => {
         expect(saveRoom).not.toMatch(/g_Status\.hearts/);
         /* over the save it came from first, then a new one */
         expect(saveRoom).toMatch(/HandleSaveMenu\(3\)[\s\S]*HandleSaveMenu\(4\)/);
+    });
+
+    it.skipIf(!decomp)('SOTN-104: the bought castle map marks fewer rooms than the castle has, and none of the second', () => {
+        const map = code('src/dra/5087C.c');
+        const bytes = (/D_800A2C0C\[\] = \{([^}]*)\}/.exec(map)?.[1] ?? '').match(/0x[0-9A-F]{2}/gi)?.map(Number) ?? [];
+        let marked = 0;
+        for (let at = 0; bytes[at] !== 0xff && at < bytes.length; ) {
+            const size = (bytes[at + 2] ?? 0) * (bytes[at + 3] ?? 0);
+            for (const row of bytes.slice(at + 4, at + 4 + size)) marked += row.toString(2).replaceAll('0', '').length;
+            at += 4 + size;
+        }
+        expect(marked).toBeGreaterThan(100);
+        expect(marked).toBeLessThan(SOTN_FIRST_CASTLE_ROOMS * 0.75);
+        expect(map).toMatch(/D_800A2D44\[\] = \{D_800A2C0C\};/);
     });
 
     it.skipIf(!decomp)('SOTN-105: he buys gems alone, sells a boss’s tactics once its fight has started, and has the sound test once the game is beaten', () => {

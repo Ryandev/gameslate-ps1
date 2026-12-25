@@ -160,7 +160,7 @@ export const SOTN_PEOPLE: readonly SotnPerson[] = [
         id: 'alucard',
         title: 'Alucard',
         summary: 'Son of Dracula and a human mother, some four centuries old.',
-        notes: ['Adrian Farenheights Tepes is the name he was born with.', 'A swordsman with magic of his own.', 'Relics give him his powers, among them three other shapes: bat, wolf and mist.'],
+        notes: ['A swordsman with magic of his own.', 'Relics give him his powers, among them three other shapes: bat, wolf and mist.', 'Adrian Farenheights Tepes is the name he was born with.'],
     },
     {
         id: 'richter',
@@ -349,7 +349,7 @@ export const SOTN_HOW_TO_PLAY: readonly SotnHowTo[] = [
     {
         id: 'sub_weapons',
         title: 'What each sub-weapon does',
-        summary: 'As Alucard throws them. Richter’s Cross flies out and comes back instead.',
+        summary: 'As Alucard throws them. Most cost Richter a different number of hearts.',
         /* the item cards' own words, so the two can't differ */
         rows: SOTN_SUBWEAPONS.map(s => ({ label: s.label, detail: s.summary })),
     },
@@ -387,16 +387,20 @@ export const SOTN_HOW_TO_PLAY: readonly SotnHowTo[] = [
         title: 'Poison, curses and stone',
         rows: [
             { label: 'Poisoned', detail: 'Your weapons do half as much, and most hits cost you twice as much. Antivenom ends it.' },
-            { label: 'Cursed', detail: 'Weapons and shields fail when you press their button. Medicine still works, and Uncurse ends it.' },
-            { label: 'Turned to stone', detail: 'You can’t move or fight. Tap the D-pad fast, any way, to break out. You can’t use a Hammer on yourself: a companion does that for you.' },
+            { label: 'Cursed', detail: 'Weapons, shields and food fail when you press their button. Medicine still works, and Uncurse ends it.' },
+            { label: 'Turned to stone', detail: 'Each tap of the D-pad, any way, loosens it, so keep tapping until you’re out. If you carry a Hammer, the right companion may spend it on you.' },
         ],
-        notes: ['Poison and curses wear off, sooner the higher your CON.', 'The pause screen says which one you have.'],
+        notes: ['Poison and curses wear off, sooner the higher your CON.', 'The pause screen says which one you have. With two at once it names only one.'],
     },
     {
         id: 'food',
         title: 'Food and medicine',
         summary: 'Put it in a hand on the Equip screen, then press that hand’s button.',
-        notes: ['Alucard throws food down in front of him: touch it to eat it.', 'Medicine works straight away.'],
+        notes: [
+            'Medicine works the moment you press.',
+            'Food lands on the floor first, and you eat it by touching it. Leave it and it’s gone in about two seconds.',
+            'Peanuts are harder: Alucard has to catch one just over his head as it falls.',
+        ],
     },
     {
         id: 'saving',
@@ -404,7 +408,7 @@ export const SOTN_HOW_TO_PLAY: readonly SotnHowTo[] = [
         summary: 'Press D-pad up under the floating shape. It fills your HP and MP, whether or not you go on to save.',
         notes: [
             'Hearts aren’t filled.',
-            'If you’ve saved or loaded before, it offers to write over that save. Say no, and it offers to make a new one.',
+            'To keep an old save and make a new one beside it, say no when the game offers to write over it.',
         ],
     },
     {
@@ -414,7 +418,7 @@ export const SOTN_HOW_TO_PLAY: readonly SotnHowTo[] = [
         notes: [
             'Rooms fill in as you walk through them.',
             'Save rooms and warp rooms are marked on it.',
-            'With the castle map bought, rooms you haven’t entered show in a second colour.',
+            'With the castle map bought, many of the rooms you haven’t entered show in a second colour, but not all of them.',
         ],
     },
 ];

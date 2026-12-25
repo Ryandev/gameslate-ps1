@@ -505,10 +505,11 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   so all count from when it opens; any other place with no record says nothing
   (`story.test.ts`, `save-runs.test.ts`). _(gameslate#565)_
 - **SOTN-103** Ref says from the start what each of the nine sub-weapons does as Alucard throws it, in the same words
-  as its item card, and which costs the fewest and the most hearts by the player's disc (`sub-weapons.test.ts`,
+  as its item card, and which costs the fewest and the most hearts by the player's disc; a card says so
+  where Richter's throw differs (`sub-weapons.test.ts`,
   `controls-decomp.test.ts`). _(the maintainer, 2026-12-25: Ref is to be a living version of the printed manual)_
 - **SOTN-104** Ref says what poison, a curse and stone do and what ends each, how food and medicine are used, and what
-  a save room gives, each from the game's code (`controls-decomp.test.ts`). _(the maintainer, 2026-12-25)_
+  a save room gives, and that the bought castle map marks only part of the castle, each from the game's code (`controls-decomp.test.ts`). _(the maintainer, 2026-12-25)_
 - **SOTN-105** The Librarian's page lists what else his menu does: buying gems, a boss's tactics once that fight has
   started, and the sound test once the game is beaten (`controls-decomp.test.ts`). _(the maintainer, 2026-12-25)_
 - **SOTN-106** On the pad of How to Play, the words beside each button fit one line, a move's sentence doesn't name
