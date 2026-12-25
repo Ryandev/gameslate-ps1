@@ -100,8 +100,8 @@ describe.skipIf(!snapshotsDir)("SOTN-61: a real run's enemies", { timeout: SWEEP
             if (!fs.existsSync(ram)) continue;
             const psx = consolePsx(SOTN_US_BUILD);
             psx.ram.set(fs.readFileSync(ram));
-            for (const { kind, health, name } of readSotnRaw(psx.memory)?.actors ?? []) {
-                if (kind !== 'enemy' || !health) continue;
+            for (const { health, name } of readSotnRaw(psx.memory)?.actors ?? []) {
+                if (!health) continue;
                 expect(health.full, `${frame} ${name}`).toBeGreaterThanOrEqual(health.left);
                 if (health.left === health.full) unhurt++;
             }

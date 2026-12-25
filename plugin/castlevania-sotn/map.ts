@@ -24,6 +24,7 @@ import { sotnPickupPins, type SotnPickup } from './pickups.js';
 import { PIN_CATEGORIES } from './pin-categories.js';
 import { sotnSwitchPins, type SotnSwitchPlacement } from './switches.js';
 import {
+    roomTag,
     SOTN_CELL_PX,
     type SotnCastleBlueprintCell,
     type SotnMergedSpan,
@@ -221,16 +222,18 @@ export function buildSotnCastleOverview(
         const rect = castleRectPath(fit, x0, y0, x1, y1);
         const at: SotnCell = { tileX: cell.tileX, tileY: cell.tileY, inverted };
         const cellId = castleCellId(at);
+        /* what nobody can enter would stay unexplored for ever (SOTN-77, SOTN-80) */
+        if (cell.isOffMap || sealed.has(cellId)) continue;
         exploredWhen[cellId] = cellEntered(at);
         if (cell.kind === 4) {
             saveRooms.add(cellId, rect);
-            /* a pin would send the player to a save room with no way in (SOTN-77) */
-            if (!sealed.has(cellId)) landmarks.push({
+            landmarks.push({
                 id: `ov_save_${cell.tileX}_${cell.tileY}`,
                 label: 'Save Room',
                 world: sotnCellCenterToWorld(cell.tileX, cell.tileY),
                 kind: 'poi',
                 category: PIN_CATEGORIES.saves,
+                ...roomPinReveal(cellId, [at]),
             });
         } else if (cell.kind === 5) {
             warpRooms.add(cellId, rect);
@@ -240,6 +243,7 @@ export function buildSotnCastleOverview(
                 world: sotnCellCenterToWorld(cell.tileX, cell.tileY),
                 kind: 'poi',
                 category: PIN_CATEGORIES.warps,
+                ...roomPinReveal(cellId, [at]),
             });
         } else {
             normalRooms.add(cellId, rect);
@@ -318,7 +322,7 @@ function zoneNames(zones: readonly SotnParsedZone[], inverted: boolean): PlaceNa
     return zones.flatMap(zone => {
         if (WARP_ZONES.has(zone.spec.id)) return [];
         const cells = roomCells(
-            zone.rooms.filter(r => !r.isTransitionRoom),
+            zone.rooms.filter(r => !r.isTransitionRoom && !r.isOffMap),
             inverted,
         );
         if (cells.length === 0) throw new RangeError(`${zone.spec.id} has no rooms to name`);
@@ -346,7 +350,7 @@ export const onCastleMap = (zone: Pick<SotnParsedZone, 'spec'>): boolean =>
 
 /** A zone room's id in its drawing: the room is drawn once the player has entered any of its cells. */
 const roomCellId = (zone: SotnParsedZone, room: SotnParsedRoom): string =>
-    `${zone.spec.id}-r${room.roomIndex}`;
+    `${zone.spec.id}-${roomTag(zone, room)}`;
 
 /** Paths and the cell each draws, kept in step for a floorplan layer's `cells` (MAP-19). */
 class CellPaths {
@@ -389,6 +393,15 @@ function relicPinReveal(
     };
 }
 
+/*
+ * A save or warp room's pin is named once the game's own map shows the room, as a relic's is, and goes
+ * with its room where "Only what I've found" doesn't draw it (SOTN-81, MAP-99).
+ */
+const roomPinReveal = (cellId: string, cells: readonly SotnCell[]): Pick<MapLandmark, 'cell' | 'revealWhen'> => ({
+    cell: cellId,
+    revealWhen: { any: cells.map(cellOnGameMap) },
+});
+
 /* a room the game's map hasn't marked entered: hidden once every cell of it is (SOTN-12) */
 function unexploredRoomPin(
     zone: SotnParsedZone,
@@ -398,7 +411,7 @@ function unexploredRoomPin(
 ): MapLandmark {
     const entered = roomCells([room], zone.spec.inverted).map(cellEntered);
     return {
-        id: `unexplored_${zone.spec.id}_r${room.roomIndex}`,
+        id: `unexplored_${zone.spec.id}_${roomTag(zone, room)}`,
         label: 'Room not explored',
         world: sotnCastlePxToWorld(castleX, castleY),
         kind: 'poi',
@@ -468,7 +481,8 @@ export function buildSotnZoneMap(
     const landmarks: MapLandmark[] = [];
     const exploredWhen: Record<string, Condition> = {};
 
-    for (const room of zone.rooms) {
+    /* the frame above keeps the rooms nobody can enter: the picture has them, and is framed alike */
+    for (const room of zone.rooms.filter(r => !r.isSealed)) {
         const x0 = room.left * SOTN_CELL_PX;
         const y0 = room.top * SOTN_CELL_PX;
         const x1 = (room.right + 1) * SOTN_CELL_PX;
@@ -476,40 +490,43 @@ export function buildSotnZoneMap(
         const box = castleRectPath(fit, x0, y0, x1, y1);
         const cellId = roomCellId(zone, room);
         roomOutlines.add(cellId, box);
-        /* a passage between stages, and a stage off the castle map (the prologue, the
-         * nightmare), isn't on the game's map, so nothing would ever show it: always drawn */
-        if (!room.isTransitionRoom && onCastleMap(zone)) {
+        /* a passage between stages is always drawn, and so is what the game's map doesn't have,
+         * which nothing would ever show: the road to the castle, the prologue, the nightmare */
+        const isRecorded = !room.isTransitionRoom && !room.isOffMap;
+        let reveal: Partial<MapLandmark> = { area: zone.spec.id };
+        if (isRecorded && onCastleMap(zone)) {
             const cells = roomCells([room], zone.spec.inverted);
             if (cells.length === 0) throw new RangeError(`${cellId} covers no cell`);
             exploredWhen[cellId] = { any: cells.map(cellEntered) };
+            reveal = roomPinReveal(cellId, cells);
         }
 
         if (room.isSaveRoom) {
             saveRooms.add(cellId, box);
-            if (!room.isSealed) landmarks.push({
-                id: `save_${zone.spec.id}_r${room.roomIndex}`,
+            landmarks.push({
+                id: `save_${zone.spec.id}_${roomTag(zone, room)}`,
                 label: 'Save Room',
                 world: sotnCastlePxToWorld((x0 + x1) / 2, (y0 + y1) / 2),
                 kind: 'poi',
                 category: PIN_CATEGORIES.saves,
-                area: zone.spec.id,
+                ...reveal,
             });
         } else if (room.isWarpRoom) {
             warpRooms.add(cellId, box);
             landmarks.push({
-                id: `warp_${zone.spec.id}_r${room.roomIndex}`,
+                id: `warp_${zone.spec.id}_${roomTag(zone, room)}`,
                 label: 'Warp Room',
                 world: sotnCastlePxToWorld((x0 + x1) / 2, (y0 + y1) / 2),
                 kind: 'poi',
                 category: PIN_CATEGORIES.warps,
-                area: zone.spec.id,
+                ...reveal,
             });
         } else if (room.isTransitionRoom) {
             transRooms.add(cellId, box);
         } else {
             stdRooms.add(cellId, box);
         }
-        if (!room.isTransitionRoom && !room.isSealed) landmarks.push(unexploredRoomPin(zone, room, (x0 + x1) / 2, (y0 + y1) / 2));
+        if (isRecorded) landmarks.push(unexploredRoomPin(zone, room, (x0 + x1) / 2, (y0 + y1) / 2));
 
         solidPaths.addAll(cellId, spansToPaths(fit, room.solidSpans));
         platformPaths.addAll(cellId, spansToPaths(fit, room.platformSpans));

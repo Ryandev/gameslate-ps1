@@ -70,11 +70,20 @@ export interface SotnParsedRoom {
     readonly isWarpRoom: boolean;
     /** no way in, though the castle's map draws it (`sealed-rooms.ts` tells); parsed as false */
     readonly isSealed: boolean;
+    /** the castle's map draws none of it, so the game never records it entered (`sealed-rooms.ts`); parsed as false */
+    readonly isOffMap: boolean;
     readonly solidSpans: readonly SotnMergedSpan[];
     readonly platformSpans: readonly SotnMergedSpan[];
     readonly waterSpans: readonly SotnMergedSpan[];
     readonly hazardSpans: readonly SotnMergedSpan[];
 }
+
+/**
+ * A room's name among its zone's: its place in its stage's room list, which two stages of one zone
+ * (`NP3` and `NO3`) both count from 0.
+ */
+export const roomTag = (zone: { readonly spec: SotnZoneSpec }, room: Pick<SotnParsedRoom, 'stageDir' | 'roomIndex'>): string =>
+    room.stageDir === zone.spec.stageDir ? `r${room.roomIndex}` : `${room.stageDir.toLowerCase()}-r${room.roomIndex}`;
 
 export interface SotnZoneExit {
     readonly castleX: number;
@@ -107,6 +116,8 @@ export interface SotnCastleBlueprintCell {
     readonly openBottom: boolean;
     readonly openLeft: boolean;
     readonly openRight: boolean;
+    /** a stage's room has it and the game's map doesn't: nothing would ever show it explored */
+    readonly isOffMap?: true;
 }
 
 function fmapPixel(fmap: Uint8Array, px: number, py: number): number {
@@ -148,6 +159,7 @@ export function parseSotnCastleBlueprint(
                 openBottom: sample(2, 4) !== 0,
                 openLeft: sample(0, 2) !== 0,
                 openRight: sample(4, 2) !== 0,
+                ...(center === 0 ? { isOffMap: true as const } : {}),
             });
         }
     }
@@ -429,6 +441,7 @@ function parseStageBinaryInto(
             isHiddenRoom,
             isWarpRoom,
             isSealed: false,
+            isOffMap: false,
             solidSpans,
             platformSpans,
             waterSpans,

@@ -1,4 +1,4 @@
-import type { Bytes, EnemyActor, GameState, NpcActor } from '@gameslate/sdk';
+import type { Bytes, EnemyActor, GameState } from '@gameslate/sdk';
 import { seqlockSample, type GameMemory, type GamePlugin } from '@gameslate/sdk/plugin';
 import {
     SOTN_ADDR_API_EQUIP_DEFS,
@@ -143,7 +143,6 @@ const DRA_RODATA_MAX = 0x800f0000;
 
 export interface SotnRawActor {
     readonly slot: number;
-    readonly kind: 'enemy' | 'npc';
     readonly name: string;
     readonly castlePxX: number;
     readonly castlePxY: number;
@@ -561,31 +560,19 @@ export function sotnState(raw: SotnRaw, asOf: number): GameState | null {
     }
 
     const enemies: EnemyActor[] = [];
-    const npcs: NpcActor[] = [];
     if (hasValidTilemap) {
         for (const actor of raw.actors) {
             const [ax, ay, az] = sotnCastlePxToWorld(actor.castlePxX, actor.castlePxY);
-            if (actor.kind === 'enemy') {
-                enemies.push({
-                    id: `ent_${actor.slot}`,
-                    label: actor.name,
-                    x: ax,
-                    y: ay,
-                    z: az,
-                    ...(raw.roomIndex !== null ? { roomId: raw.roomIndex } : {}),
-                    ...(actor.health ? { health: actor.health } : {}),
-                    ...(actor.boss ? { boss: true as const } : {}),
-                });
-            } else {
-                npcs.push({
-                    id: `npc_${actor.slot}`,
-                    label: actor.name,
-                    x: ax,
-                    y: ay,
-                    z: az,
-                    ...(raw.roomIndex !== null ? { roomId: raw.roomIndex } : {}),
-                });
-            }
+            enemies.push({
+                id: `ent_${actor.slot}`,
+                label: actor.name,
+                x: ax,
+                y: ay,
+                z: az,
+                ...(raw.roomIndex !== null ? { roomId: raw.roomIndex } : {}),
+                ...(actor.health ? { health: actor.health } : {}),
+                ...(actor.boss ? { boss: true as const } : {}),
+            });
         }
     }
 
@@ -660,7 +647,7 @@ export function sotnState(raw: SotnRaw, asOf: number): GameState | null {
         provenance: { source: 'ram', asOf },
         locationId,
         position,
-        ...(!isStageLoading ? { enemies, npcs } : {}),
+        ...(!isStageLoading ? { enemies } : {}),
         inventory,
         objectives: {},
         flags,
@@ -1009,23 +996,12 @@ export function readSotnRaw(memory: GameMemory): SotnRaw | null {
                         if (role !== 'boss' && !isLiveEnemy(entity, def.start)) continue;
                         actors.push({
                             slot,
-                            kind: 'enemy',
                             name: def.name,
                             castlePxX,
                             castlePxY,
                             /* a boss's other parts are drawn, but its health is given once */
                             health: role === 'bossPart' ? null : enemyHealth(entity, def.start),
                             boss: role === 'boss',
-                        });
-                    } else if (enemyId === 1) {
-                        actors.push({
-                            slot,
-                            kind: 'npc',
-                            name: 'Pickup',
-                            castlePxX,
-                            castlePxY,
-                            health: null,
-                            boss: false,
                         });
                     }
                 }

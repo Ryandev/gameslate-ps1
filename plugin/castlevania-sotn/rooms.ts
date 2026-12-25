@@ -1,6 +1,6 @@
 import type { CollectibleEntry, Condition } from '@gameslate/sdk';
 import { castleCellId, cellEntered, roomCells } from './castle-map.js';
-import type { SotnCastleBlueprintCell, SotnParsedZone } from './stage.js';
+import { roomTag, type SotnCastleBlueprintCell, type SotnParsedZone } from './stage.js';
 import { placeReachedWhen, SECOND_CASTLE_OPEN } from './story.js';
 
 /*
@@ -49,7 +49,7 @@ function castleRooms(
                 owner.set(key, {
                     zone,
                     isSealed: room.isSealed,
-                    ...(passages ? {} : { pinId: `unexplored_${zone.spec.id}_r${room.roomIndex}` }),
+                    ...(passages ? {} : { pinId: `unexplored_${zone.spec.id}_${roomTag(zone, room)}` }),
                 });
             }
     const drawn = blueprint.map(cell => {

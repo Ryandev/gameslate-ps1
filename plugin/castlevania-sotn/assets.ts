@@ -37,7 +37,7 @@ import { renderSotnCastle, renderSotnZone, sotnStageVram, type SotnDrawnFrom, ty
 import { sotnEnemyAssetOutputs } from './pictures.js';
 import { PORTRAITS_ASSET_ID, sotnPortraitOutputs } from './portraits.js';
 import { ROOMS_ASSET_ID, sotnRoomsFile } from './rooms.js';
-import { markSealedRooms } from './sealed-rooms.js';
+import { markOffMapRooms, markSealedRooms } from './sealed-rooms.js';
 import {
     parseAllSotnZones,
     parseSotnCastleBlueprint,
@@ -79,7 +79,12 @@ function openCachedSotn(file: InputFile, disc: PsxDisc): CachedSotnDisc {
     const gameChr = readRequiredFile('BIN/F_GAME.BIN');
     const vramFor = (dir: string): SotnVram =>
         sotnStageVram(readRequiredFile(`ST/${dir}/F_${dir}.BIN`), gameChr);
-    const zones = markSealedRooms(parseAllSotnZones(disc, draBytes));
+    const normalBlueprint = parseSotnCastleBlueprint(fmapBytes, false);
+    const invertedMapCells = parseSotnCastleBlueprint(fmapBytes, true);
+    const zones = markOffMapRooms(markSealedRooms(parseAllSotnZones(disc, draBytes)), {
+        normal: normalBlueprint,
+        inverted: invertedMapCells,
+    });
     const unpacked: SotnUnpacked = new Map();
     const programOf = (stageDir: string): SotnProgram => {
         for (const zone of zones.values()) {
@@ -114,7 +119,6 @@ function openCachedSotn(file: InputFile, disc: PsxDisc): CachedSotnDisc {
         }
     }
 
-    const normalBlueprint = parseSotnCastleBlueprint(fmapBytes, false);
     const invertedBlueprint = parseSotnCastleBlueprint(fmapBytes, true, invertedRoomCells);
     const npcs = findSotnNpcs(readRequiredFile, zones);
     const allZones = [...zones.values()];
@@ -132,7 +136,7 @@ function openCachedSotn(file: InputFile, disc: PsxDisc): CachedSotnDisc {
         npcs,
         pickups: findSotnPickups(readRequiredFile, equipId => equipName(draBytes, equipId)),
         switches: findSotnSwitches(readRequiredFile, zones, sotnFirstFrameOn(programOf)),
-        invertedMapCells: parseSotnCastleBlueprint(fmapBytes, true),
+        invertedMapCells,
     };
 }
 

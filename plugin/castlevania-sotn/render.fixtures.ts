@@ -114,6 +114,7 @@ export const room = (over: Partial<SotnParsedRoom> = {}): SotnParsedRoom => ({
     isHiddenRoom: false,
     isWarpRoom: false,
     isSealed: false,
+    isOffMap: false,
     solidSpans: [],
     platformSpans: [],
     waterSpans: [],

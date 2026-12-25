@@ -71,6 +71,7 @@ function handZone(): SotnParsedZone {
                 isHiddenRoom: false,
                 isWarpRoom: false,
                 isSealed: false,
+                isOffMap: false,
                 solidSpans: [{ x0: 512, y0: 9952, x1: 1536, y1: 9984 }],
                 platformSpans: [{ x0: 768, y0: 9856, x1: 1024, y1: 9872 }],
                 waterSpans: [],
@@ -90,6 +91,7 @@ function handZone(): SotnParsedZone {
                 isHiddenRoom: false,
                 isWarpRoom: false,
                 isSealed: false,
+                isOffMap: false,
                 solidSpans: [{ x0: 1536, y0: 9952, x1: 1792, y1: 9984 }],
                 platformSpans: [],
                 waterSpans: [],
@@ -109,6 +111,7 @@ function handZone(): SotnParsedZone {
                 isHiddenRoom: false,
                 isWarpRoom: false,
                 isSealed: false,
+                isOffMap: false,
                 solidSpans: [],
                 platformSpans: [],
                 waterSpans: [],
@@ -236,12 +239,13 @@ describe('Castlevania: Symphony of the Night map & icon extraction', () => {
         ]);
 
         /* Inverted: the same cell turned half a turn, its right opening now on the left */
-        const extra = { tileX: 40, tileY: 5 };
+        const extra = { tileX: 40, tileY: 5 }; // SOTN-80: marked as the stage's alone
         const inverted = parseSotnCastleBlueprint(fmap, true, [extra]);
         expect(inverted).toEqual([
-            expect.objectContaining({ tileX: 40, tileY: 5, kind: 1 }),
+            expect.objectContaining({ tileX: 40, tileY: 5, kind: 1, isOffMap: true }),
             expect.objectContaining({ tileX: 53, tileY: 43, kind: 1, openLeft: true, openRight: false }),
         ]);
+        expect(inverted[1]).not.toHaveProperty('isOffMap');
         /* Without the zone's room cells the dark cell isn't drawn */
         expect(parseSotnCastleBlueprint(fmap, true).map(c => `${c.tileX},${c.tileY}`)).toEqual(['53,43']);
         expect(() => parseSotnCastleBlueprint(fmap.slice(0, 100), true)).toThrow(/truncated/);
@@ -509,7 +513,7 @@ describe('Castlevania: Symphony of the Night map & icon extraction', () => {
             }
         });
 
-        it('draws a passage between stages always: the game never marks it entered', () => {
+        it('draws a passage between stages always, entered or not', () => {
             const passage = `${handZone().spec.id}-r2`;
             expect(zoneLayer().exploredWhen).not.toHaveProperty(passage);
             expect(SPOILER_LEVELS.map(level => cellViewFor(zoneLayer(), stateWith(castleMap()), level)(passage))).toEqual([
@@ -517,6 +521,34 @@ describe('Castlevania: Symphony of the Night map & icon extraction', () => {
                 'shown',
                 'shown',
             ]);
+        });
+
+        it('SOTN-80: draws the road to the castle always, and nothing where nobody can go', () => {
+            const zone = handZone();
+            const [hall, save, passage] = zone.rooms;
+            if (!hall || !save || !passage) throw new Error('no rooms');
+            const road = { ...hall, stageDir: 'NO3', isOffMap: true };
+            const shut = { ...save, isSealed: true };
+            const { drawing, location } = buildSotnZoneMap({ ...zone, rooms: [hall, shut, passage, road] }, undefined, [], [], []);
+            const layer = location.map?.layers[0];
+            /* the other stage's room 0 is not this one's: each waits for its own cells, or for none */
+            expect(Object.keys(layer?.exploredWhen ?? {})).toEqual([room0]);
+            const drawn = new Set(drawing.layers.filter(l => l.cellAreas !== true).flatMap(l => l.cells ?? []));
+            expect(drawn).toEqual(new Set([room0, `${zone.spec.id}-r2`, `${zone.spec.id}-no3-r0`]));
+            const pins = (layer?.landmarks ?? []).map(p => p.id).filter(id => /^(save|unexplored)_/.test(id));
+            expect(pins).toEqual([`unexplored_${zone.spec.id}_r0`]);
+            /* framed as with every room drawn: the picture beside it is not built again */
+            expect(drawing.height).toBe(buildSotnZoneMap(zone, undefined, [], [], []).drawing.height);
+        });
+
+        it("SOTN-80: the whole map leaves out a cell the game's map doesn't have, and keeps its frame", () => {
+            const off = { ...handCells[0], tileX: 12, tileY: 38, kind: 1 as const, isOffMap: true as const };
+            const cells = [...handCells, { ...off, openTop: false, openBottom: false, openLeft: false, openRight: false }];
+            const { exploredWhen, drawing, fit } = buildSotnCastleOverview(cells, true, [], []);
+            expect(Object.keys(exploredWhen)).toEqual(['i2_38', 'i7_38']);
+            expect(new Set(drawing.layers.flatMap(l => l.cells ?? []))).toEqual(new Set(['i2_38', 'i7_38']));
+            const framedAlike = buildSotnCastleOverview(cells.map(c => ({ ...c, isOffMap: undefined })), true, [], []);
+            expect(fit).toEqual(framedAlike.fit);
         });
 
         it('draws the prologue and the nightmare always: they are off the castle map', () => {
@@ -542,6 +574,38 @@ describe('Castlevania: Symphony of the Night map & icon extraction', () => {
             ['the map memory not read: drawn', stateWith(undefined), ['shown', 'shown', 'shown']],
         ])('%s', (_name, state, expected) => {
             expect(views(state)).toEqual(expected);
+        });
+    });
+
+    describe('SOTN-81: a save or warp room is named once the game map shows it', () => {
+        const at = (tileX: number, tileY: number, mask: number) => ({
+            bit: { set: 'castleMap', index: (tileX >> 2) + tileY * 16, mask: mask << ((3 - (tileX & 3)) * 2) },
+        });
+        const zone = handZone();
+        const warps = { ...zone, rooms: zone.rooms.map(r => ({ ...r, isSaveRoom: false, isWarpRoom: r.isSaveRoom })) };
+
+        it.each([
+            ['save', zone],
+            ['warp', warps],
+        ] as const)("a zone's own %s room, by any cell of it, and goes with the room", (kind, of) => {
+            const layer = buildSotnZoneMap(of, undefined, [], [], []).location.map?.layers[0];
+            const pin = layer?.landmarks.find(p => p.id === `${kind}_${of.spec.id}_r1`);
+            expect(pin).toMatchObject({ cell: `${of.spec.id}-r1`, revealWhen: { any: [at(6, 38, 0b11)] } });
+            expect(pin).not.toHaveProperty('area');
+            /* or "Only what I've found" couldn't hold it back */
+            expect(Object.keys(layer?.exploredWhen ?? {})).toContain(pin?.cell);
+        });
+
+        it.each([
+            ['save', 4],
+            ['warp', 5],
+        ] as const)('a %s room on the whole map, by its cell', (kind, cellKind) => {
+            const [a, b] = handCells;
+            if (!a || !b) throw new Error('no cells');
+            const { landmarks, exploredWhen } = buildSotnCastleOverview([a, { ...b, kind: cellKind }], false, [], []);
+            const pin = landmarks.find(p => p.id === `ov_${kind}_7_38`);
+            expect(pin).toMatchObject({ cell: 'n7_38', revealWhen: { any: [at(7, 38, 0b11)] } });
+            expect(exploredWhen).toHaveProperty('n7_38');
         });
     });
 

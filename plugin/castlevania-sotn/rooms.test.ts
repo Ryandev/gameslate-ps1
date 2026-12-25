@@ -19,7 +19,10 @@ const room = (roomIndex: number, left: number, top: number, right: number, botto
     ({ roomIndex, left, top, right, bottom, isTransitionRoom: transition }) as SotnParsedRoom;
 
 const zone = (id: string, rooms: SotnParsedRoom[], inverted = false) =>
-    ({ spec: spec(id, inverted), rooms }) as unknown as SotnParsedZone;
+    ({
+        spec: spec(id, inverted),
+        rooms: rooms.map(r => ({ ...r, stageDir: spec(id).stageDir })),
+    }) as unknown as SotnParsedZone;
 
 const cell = (tileX: number, tileY: number) =>
     ({ tileX, tileY, kind: 1, openTop: false, openBottom: false, openLeft: false, openRight: false }) as const;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SOTN_TRAP_DOOR } from './addresses.js';
+import { SOTN_ARRIVAL_STAGE, SOTN_TRAP_DOOR } from './addresses.js';
 import { castleCellId, roomCells } from './castle-map.js';
 import { openSotnDisc, openSotnDiscFiles, SOTN_ROM_PATH } from './disc.fixtures.js';
 import { stageOverlay } from './layout.fixtures.js';
@@ -7,8 +7,8 @@ import { buildSotnCastleOverview, buildSotnZoneMap } from './map.js';
 import { getSotnZone } from './places.js';
 import { room } from './render.fixtures.js';
 import { sotnRoomsFile } from './rooms.js';
-import { markSealedRooms } from './sealed-rooms.js';
-import { parseAllSotnZones, parseSotnCastleBlueprint, type SotnMergedSpan, type SotnParsedRoom, type SotnParsedZone } from './stage.js';
+import { markOffMapRooms, markSealedRooms } from './sealed-rooms.js';
+import { parseAllSotnZones, parseSotnCastleBlueprint, roomTag, type SotnLayerRef, type SotnMergedSpan, type SotnParsedRoom, type SotnParsedZone } from './stage.js';
 import { SOTN_FIRST_CASTLE_ROOMS } from './story.js';
 
 /*
@@ -37,7 +37,7 @@ const turned = (r: SotnParsedRoom): SotnParsedRoom => ({
 });
 
 const cellRoom = (roomIndex: number, left: number, top: number, open: (x: number, y: number) => boolean, isSaveRoom = false) =>
-    room({ roomIndex, left, right: left, top, bottom: top, isSaveRoom, solidSpans: walls(left, top, open) });
+    room({ roomIndex, stageDir: 'NP3', left, right: left, top, bottom: top, isSaveRoom, solidSpans: walls(left, top, open) });
 
 const HALL = cellRoom(0, 10, 20, (_, y) => y < FLOOR_TILE);
 const SHAFT = cellRoom(1, 10, 21, (x, y) => (x === 8 && y < 10) || (x >= 8 && y === 9));
@@ -89,7 +89,7 @@ describe('SOTN-77: the rooms under the trap door that never opens', () => {
     const cell = (tileX: number, tileY: number, kind: 1 | 4 = 1) => ({ tileX, tileY, kind, openTop: true, openBottom: true, openLeft: true, openRight: true });
     const drawn = [cell(10, 20), cell(10, 21), cell(11, 21, 4)];
 
-    it('have no row in the rooms list and no pin on either map, and are still drawn', () => {
+    it('have no row in the rooms list and no pin on either map, and neither map draws them', () => {
         const count = (zones: ReadonlyMap<string, SotnParsedZone>) => {
             const all = [...zones.values()];
             const overview = buildSotnCastleOverview(drawn, false, [], all);
@@ -106,7 +106,7 @@ describe('SOTN-77: the rooms under the trap door that never opens', () => {
         expect(count(markSealedRooms(castle([HALL, SHAFT, SAVE])))).toEqual({
             rows: ['n10_20'],
             pins: ['unexplored_castle-entrance_r0'],
-            drawnCells: cells,
+            drawnCells: ['n10_20'],
         });
     });
 
@@ -122,6 +122,73 @@ describe('SOTN-77: the rooms under the trap door that never opens', () => {
             expect(map.length - onMap.length).toBe(SOTN_FIRST_CASTLE_ROOMS);
             /* one of them a save room */
             expect(sealed.filter(r => r.isSaveRoom)).toHaveLength(1);
+        }
+    }, 60_000);
+});
+
+describe("SOTN-80: the rooms no castle's map has", () => {
+    const mapCell = (tileX: number, tileY: number) => ({ tileX, tileY, kind: 1 as const, openTop: true, openBottom: true, openLeft: true, openRight: true });
+    const layoutAt = (left: number, top: number): SotnLayerRef => ({
+        layoutOff: 0,
+        tileDefOff: 0,
+        left,
+        top,
+        right: left,
+        bottom: top,
+        params: 0,
+        zPriority: 0,
+        flags: 0,
+    });
+    const zoneOf = (id: string, rooms: SotnParsedRoom[]): SotnParsedZone => ({ spec: getSotnZone(id), stageBins: new Map(), rooms, exits: [], relics: [] });
+    const at = (roomIndex: number, left: number, stageDir: string, layout = layoutAt(left, 30)) =>
+        room({ roomIndex, stageDir, left, right: left, top: 30, bottom: 30, fg: layout });
+
+    it('are nobody’s to enter, but for the road Alucard comes in by', () => {
+        const rooms = [
+            at(0, 10, 'NP3'),
+            at(1, 20, 'NP3'),
+            at(2, 30, SOTN_ARRIVAL_STAGE),
+            /* the road's end: its layout is the road's own, over again */
+            at(3, 31, SOTN_ARRIVAL_STAGE, layoutAt(30, 30)),
+        ];
+        const marked = markOffMapRooms(
+            new Map([
+                ['castle-entrance', zoneOf('castle-entrance', rooms)],
+                ['reverse-entrance', zoneOf('reverse-entrance', [at(0, 10, 'RNO3'), at(1, 40, 'RNO3')])],
+                ['nightmare', zoneOf('nightmare', [at(0, 50, 'DRE')])],
+            ]),
+            { normal: [mapCell(10, 30)], inverted: [mapCell(40, 30)] },
+        );
+        const marks = (id: string) => (marked.get(id)?.rooms ?? []).map(r => [r.isOffMap, r.isSealed]);
+        expect(marks('castle-entrance')).toEqual([[false, false], [true, true], [true, false], [true, true]]);
+        /* each castle by its own map */
+        expect(marks('reverse-entrance')).toEqual([[true, true], [false, false]]);
+        expect(marks('nightmare')).toEqual([[false, false]]);
+    });
+
+    it.skipIf(!SOTN_ROM_PATH)('are, on the retail disc, the road to the castle and seven nobody can enter', () => {
+        const read = openSotnDiscFiles(SOTN_ROM_PATH ?? '');
+        const marked = markOffMapRooms(markSealedRooms(parseAllSotnZones(openSotnDisc(SOTN_ROM_PATH ?? ''), read('DRA.BIN'))), {
+            normal: parseSotnCastleBlueprint(read('F_MAP.BIN'), false),
+            inverted: parseSotnCastleBlueprint(read('F_MAP.BIN'), true),
+        });
+        const rooms = [...marked.values()].flatMap(z => z.rooms.map(r => ({ id: z.spec.id, ...r })));
+        const road = rooms.filter(r => r.isOffMap && !r.isSealed);
+        expect(road.map(r => [r.id, r.stageDir])).toEqual([['castle-entrance', SOTN_ARRIVAL_STAGE]]);
+        const off = rooms.filter(r => r.isOffMap && r.isSealed).map(r => r.id);
+        expect(off.sort()).toEqual([
+            'castle-entrance',
+            'castle-entrance',
+            'center-cube',
+            'reverse-center',
+            'reverse-entrance',
+            'reverse-entrance',
+            'reverse-entrance',
+        ]);
+        /* no two rooms of a zone under one id, or one's cells would decide whether the other is drawn */
+        for (const zone of marked.values()) {
+            const ids = zone.rooms.map(r => roomTag(zone, r));
+            expect(new Set(ids).size, zone.spec.id).toBe(ids.length);
         }
     }, 60_000);
 });

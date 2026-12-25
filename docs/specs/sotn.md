@@ -49,7 +49,7 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
 - **SOTN-12** The game's own map memory (`g_CastleMap`) is read: Items counts the rooms explored
   in the stage the player is in against its rooms (from the stage's room list in RAM); a relic's
   pin is named once its cell is on the game's map (entered, or shown by the bought map); every
-  zone pin carries its zone as its `area`, an exit the zone it leads to; and an optional "Rooms
+  zone pin but a save or warp room's (SOTN-81) carries its zone as its `area`, an exit the zone it leads to; and an optional "Rooms
   Not Explored" pin category marks each room not yet entered. A failed read aborts the sample.
   _(the audit, item 5)_
 - **SOTN-13** Every asset the extractor lists builds on the US disc: each castle's whole-castle
@@ -61,8 +61,7 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
 - **SOTN-15** The map draws a room or a castle cell only once the player has entered it, below
   spoiler level 3: each shape of the zone drawing carries its room and each of the whole-castle
   drawing its cell, explored by the low bit of the cell's pair in `g_CastleMap` (the bought map's
-  bit doesn't count). A passage between stages, which the game's map doesn't count, is always
-  drawn, and an unread map draws everything (sdk 0.7.0, MAP-19). _(the coordinator, 2026-12-17)_
+  bit doesn't count). A passage between stages is always drawn, entered or not, and an unread map draws everything (sdk 0.7.0, MAP-19). _(the coordinator, 2026-12-17)_
 - **SOTN-16** An enemy's card gives what the game's own enemy table (`g_EnemyDefs` in the
   player's `DRA.BIN`) says of it: HP, level, attack, defense, EXP, the elements it is weak to,
   resists, is immune to and absorbs, and the equipment it drops; built on the player's PC, never
@@ -396,7 +395,7 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   the enemies, how to beat/weaknessess")_
 - **SOTN-77** The rooms under the Castle Entrance's trap door, which the PlayStation game never opens
   from above, are in no list of rooms left, have no save room pin and no unexplored mark, in either
-  castle; the map still draws them. They are found on the player's disc at build time, by filling the
+  castle, and neither map draws them (SOTN-80). They are found on the player's disc at build time, by filling the
   castle's open tiles from behind the door; a fill that finds another way in fails the asset
   (`sealed-rooms.test.ts`, `rooms.test.ts`). _(gameslate-ps1#1: three cells the game doesn't count)_
 - **SOTN-78** Where one game screen meets the next below it, a drawn room's rows come from the screen half way
@@ -406,3 +405,17 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
 - **SOTN-79** What a room's layout sets up at each of its ways in is drawn on every screen of the room,
   as in play: the Long Library's far shelves, the caverns' lakes and falls (`objects.test.ts`).
   _(gameslate-ps1#1)_
+- **SOTN-80** A map the player has finished looks finished: a room nobody can enter is drawn on neither
+  the Local map nor the Whole map, and leaves no gap marked unexplored. Those are the trap door's
+  (SOTN-77) and every room of a stage that its castle's own map doesn't have, but for the road Alucard
+  comes in by, which is always drawn: he walks it once and the game never records it. Two stages of
+  one zone share no room id, so a doorway is never held back by another stage's room
+  (`sealed-rooms.test.ts`, `map.test.ts`). _(the player's pass, 2026-12-25: with 208% explored, five
+  blocks of the Castle Entrance stayed grey)_
+- **SOTN-81** A save or warp room's pin is named once the game's own map shows the room (entered, or on the
+  bought map), as a relic's is (SOTN-12), and "?" until then; where only what's been found is shown it
+  goes with its room (`map.test.ts`). _(the player's pass, 2026-12-25: "Only what I've found" pinned every
+  save and warp room of the castle)_
+- **SOTN-82** What lies on the floor is not drawn on the Map as a person: a drop is gone in seconds, and
+  what stays has its own pin by its name (SOTN-12, SOTN-25) (`source.test.ts`). _(the player's pass,
+  2026-12-25: green people called "Pickup")_

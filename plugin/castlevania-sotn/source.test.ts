@@ -189,7 +189,7 @@ function seedAlucardConsole() {
     psx.writeU32(SOTN_ADDR_TIME_ATTACK + 0 * 4, 142);
     psx.writeU32(SOTN_ADDR_TIME_ATTACK + 6 * 4, 835);
 
-    /* Active Enemy in slot 64 + Pickup in slot 65 */
+    /* Active Enemy in slot 64 + something dropped on the floor in slot 65 */
     const foeBase = SOTN_ADDR_ENTITIES + SOTN_STAGE_ENTITY_START * SOTN_ENTITY_STRIDE;
     psx.write(foeBase + SOTN_ENTITY.posXHi, 2, 140);
     psx.write(foeBase + SOTN_ENTITY.posYHi, 2, 176);
@@ -297,7 +297,9 @@ describe('Castlevania: Symphony of the Night live PS1 RAM decoder', () => {
             ta_6: true,
         });
         expect(state.enemies).toHaveLength(1);
-        expect(state.npcs).toHaveLength(1);
+        /* SOTN-82: what lies on the floor is nobody, though slot 65 holds it */
+        expect(state.npcs).toBeUndefined();
+        expect(state.enemies?.map(e => e.id)).toEqual(['ent_64']);
 
         const views = packViewsFor(sotnPack, state);
         expect(views.statusStrip?.tone).toBe('warning'); // 45 * 4 <= 240
@@ -403,8 +405,7 @@ describe('Castlevania: Symphony of the Night live PS1 RAM decoder', () => {
         };
         const read = (foes: Foe[], stageId?: number) =>
             readSotnRaw(withFoes(foes, stageId).memory)
-                ?.actors.filter(a => a.kind === 'enemy')
-                .map(({ slot, health, boss }) => ({ slot, health, boss }));
+                ?.actors.map(({ slot, health, boss }) => ({ slot, health, boss }));
 
         it('sends each its health and the boss his flag, and neither where there is none', () => {
             const enemyId = SOTN_BOSSES.ENEMY_GALAMOTH?.enemyId;

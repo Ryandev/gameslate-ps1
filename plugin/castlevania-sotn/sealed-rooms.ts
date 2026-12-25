@@ -1,8 +1,9 @@
 import { guard, guardNotNull } from '@gameslate/sdk';
-import { SOTN_TRAP_DOOR } from './addresses.js';
+import { SOTN_ARRIVAL_STAGE, SOTN_TRAP_DOOR } from './addresses.js';
+import { castleCellId, roomCells } from './castle-map.js';
 import { readSotnLayoutEntities } from './layout.js';
 import { onCastleMap } from './map.js';
-import { SOTN_CELL_PX, SOTN_TILE_PX, type SotnParsedZone } from './stage.js';
+import { SOTN_CELL_PX, SOTN_TILE_PX, type SotnCastleBlueprintCell, type SotnParsedRoom, type SotnParsedZone } from './stage.js';
 
 /*
  * The rooms under the Castle Entrance's trap door, which the castle's map draws and nobody can enter,
@@ -83,4 +84,40 @@ export function markSealedRooms(zones: ReadonlyMap<string, SotnParsedZone>): Rea
         ].map(z => [z.spec.id, z]),
     );
     return new Map([...zones].map(([id, zone]) => [id, marked.get(id) ?? zone]));
+}
+
+/*
+ * Whether Alucard walks the room though no map has it: the road he comes in by, the arrival stage's
+ * own (`dra/5087C.c`: "Entrance Forest Spawn Point"). The gate shuts behind him and the stage every
+ * later visit loads has no road. The one-cell rooms at the road's ends hold no tiles of their own:
+ * their layout is the next room's.
+ */
+const isArrivalRoad = (room: SotnParsedRoom): boolean =>
+    room.stageDir === SOTN_ARRIVAL_STAGE && room.fg?.left === room.left && room.fg.top === room.top;
+
+/**
+ * The disc's zones with the rooms the castles' maps draw nothing of marked (SOTN-80): off the map, and,
+ * but for the road Alucard comes in by, with no way in. The second castle's gate is always shut
+ * (`st/e_castle_door.h`), and nothing leads to the room under each castle's centre.
+ */
+export function markOffMapRooms(
+    zones: ReadonlyMap<string, SotnParsedZone>,
+    /** each castle's own map, without a stage's extra cells */
+    maps: { readonly normal: readonly SotnCastleBlueprintCell[]; readonly inverted: readonly SotnCastleBlueprintCell[] },
+): ReadonlyMap<string, SotnParsedZone> {
+    const mapped = new Set([
+        ...maps.normal.map(c => castleCellId({ ...c, inverted: false })),
+        ...maps.inverted.map(c => castleCellId({ ...c, inverted: true })),
+    ]);
+    return new Map(
+        [...zones].map(([id, zone]) => {
+            if (!onCastleMap(zone)) return [id, zone];
+            const rooms = zone.rooms.map(room =>
+                roomCells([room], zone.spec.inverted).some(c => mapped.has(castleCellId(c)))
+                    ? room
+                    : { ...room, isOffMap: true, isSealed: !isArrivalRoad(room) },
+            );
+            return [id, { ...zone, rooms }];
+        }),
+    );
 }
