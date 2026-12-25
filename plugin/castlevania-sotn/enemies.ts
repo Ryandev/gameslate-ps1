@@ -364,7 +364,8 @@ function onlyEntryByKey(
 }
 
 const entriesNamed = (key: string, defs: readonly SotnEnemyDef[], list: readonly number[]): SotnEnemyDef[] =>
-    defs.filter(d => list.includes(d.id) && actorLabelToSlug(d.name) === key);
+    /* in the game's list order, which gives the one met first first */
+    [...new Set(list)].flatMap(id => defs.filter(d => d.id === id && actorLabelToSlug(d.name) === key));
 
 const FOUGHT_AS_A_BOSS: ReadonlySet<number> = new Set(SOTN_BOSSES.flatMap(b => b.fought.map(f => f.enemyId)));
 

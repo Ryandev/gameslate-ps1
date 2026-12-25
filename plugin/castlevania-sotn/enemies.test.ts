@@ -317,8 +317,8 @@ describe("SOTN-23: Ref's Enemies, the game's own Enemy List", () => {
         expect(ids).toContain(actorLabelToSlug("Slogra's Spear"));
         /* the Mermen's rows disagree on HP: the name's card leaves it out, and takes the first's picture */
         expect(notes.actors.merman?.hp).toBeUndefined();
-        /* SOTN-113: a live dot says only the name, so its card gives both */
-        expect(notes.actors.merman?.stats?.[0]).toEqual({ label: 'HP', value: '10 or 20' });
+        /* SOTN-113: a live dot says only the name, so its card gives both, in the list's order */
+        expect(notes.actors.merman?.stats?.[0]).toEqual({ label: 'HP', value: '20 or 10' });
         expect(notes.actors.bat?.stats?.some(st => st.value.includes(' or '))).toBe(false);
         expect(notes.actors.merman?.picture).toBe('merman');
         expect(notes.actors.bat?.picture).toBe('bat');
