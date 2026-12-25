@@ -173,8 +173,8 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
 - **SOTN-30** The walkthrough covers both castles as chapters of short steps, written for a player
   chasing every relic: each step is crossed off by the game's own record the decoder writes (a
   relic or ring held, a time-attack clear, a castle flag), every relic either castle holds has a
-  step, the first castle's optional finds are a chapter after the rings so the next step never
-  points at one first, a chapter taken in any order (the five Vlad relics, the optional finds)
+  step, the first castle's optional finds are a chapter after the rings, passed over by the next step
+  while the story has one left (SOTN-101), a chapter taken in any order (the five Vlad relics, the optional finds)
   stays open until all of it is done, the second castle's chapters wait for it, and a
   first-castle chapter is titled by places, never a boss. _(the maintainer, 2026-12-17: "do the guide pass for SotN
   too", to match The Wind Waker's guide)_
@@ -416,8 +416,8 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   give) is listed as such. A use that takes several relics shows once all are held, and a form's
   spell once it's been cast too (`controls-decomp.test.ts`, `manual.test.ts`). _(gameslate#540)_
 - **SOTN-81** A relic's and a spell's own text names the button and the hold the game takes: mist is
-  L1 alone, Wolf Charge Square alone, swimming takes the Holy Symbol too, and the two spells with a
-  held Up say how long (`manual.test.ts`, `controls-decomp.test.ts`). _(gameslate#540)_
+  L1 alone, Wolf Charge Square alone, swimming takes another relic too, which How to Play names
+  once both are held, and the two spells with a held Up say how long (`manual.test.ts`, `controls-decomp.test.ts`). _(gameslate#540)_
 - **SOTN-82** Ref's On Screen section says what each thing the game draws over play is, when it
   changes and when it isn't there, and a picture of that display is put together on the player's PC
   from their disc, with a place on it for each callout: inside it, apart from the others, at most 12
@@ -486,3 +486,21 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   "Collected", a boss "Beaten", a switch "Activated", a gate or a hidden way "Opened"; the Keep's throne room not until the
   second castle opens, since the word tells of a fight (SOTN-05). A save or warp room, an exit, an elevator and an unexplored
   room are never marked done (`pack.test.ts`, `bosses.test.ts`, `switches.test.ts`). _(the lead, 2026-12-25: a potion taken said "opened")_
+- **SOTN-99** How to Play is a set of moves for each body: on foot, as a bat, a wolf or mist, as Richter,
+  and in the menus, each on its own drawing of the pad, with what is the same in all of them (pausing,
+  the map, quitting) joined to each. A form's set opens with the relic that gives the form, Richter's
+  while he's played, the opening fight included, or once the game is beaten. A move says all it
+  needs, relics and plain things such as MP or a sub-weapon, and its motion as arrows; it isn't there at
+  any spoiler level until what it needs is found, and a form's spell not until it's cast. A set's notes name no
+  relic but its own form's (`manual.test.ts`, `controls-decomp.test.ts`). _(gameslate#540)_
+- **SOTN-100** Ref has the manual's pages in the maintainer's order: Story (opened by the game's logo),
+  Characters, Controls, On screen, Relics, Weapons, Spells, Enemies and Castle, then the Librarian; two
+  more, on the second castle and the endings, aren't listed until the save has reached them. Every section of Ref is on one page.
+  Relics is what each relic found does; one not found is left out at every spoiler level (`manual.test.ts`, `save-runs.test.ts` on a new save, a middle one and a
+  finished one). _(gameslate#540)_
+- **SOTN-101** The two chapters of finds the story doesn't need, one a castle, are optional: the next
+  step passes them by while the story has a step left, and comes to them after it (`guide/guide.test.ts`).
+  _(gameslate#565)_
+- **SOTN-102** A zone the save has reached is named on a device that never saw the player there, by the same
+  record that names its missions (SOTN-03); a place the save has no record of says nothing
+  (`story.test.ts`, `save-runs.test.ts`). _(gameslate#565)_

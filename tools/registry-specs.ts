@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 /*
  * Writes the committed registry entry (`plugin/registry/games/<id>/manifest.json` and an empty
- * `hints.json` when none exists) for every PSX game pack. Kept free of package imports so plain
+ * `hints.json` when none exists) for every PSX game pack. Kept free of the sdk and of `.js` specifiers so plain
  * `node tools/registry-specs.ts` runs directly under Node's built-in TypeScript stripping.
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import { z } from 'zod';
 import { SOTN_REGISTRY_LOCATIONS } from '../plugin/castlevania-sotn/places.ts';
 import { CC_REGISTRY_LOCATIONS } from '../plugin/chrono-cross/places.ts';
 import { CT_REGISTRY_LOCATIONS } from '../plugin/chrono-trigger/places.ts';
@@ -14,10 +15,28 @@ import { LOM_REGISTRY_LOCATIONS } from '../plugin/legend-of-mana/places.ts';
 import { VS_REGISTRY_LOCATIONS } from '../plugin/vagrant-story/places.ts';
 import { XG_REGISTRY_LOCATIONS } from '../plugin/xenogears/places.ts';
 
-type Locations = Record<string, { name: string }>;
+type Locations = Record<string, { name: string; reachedWhen?: unknown }>;
 
 function named(places: Readonly<Record<string, string>>): Locations {
     return Object.fromEntries(Object.entries(places).map(([id, name]) => [id, { name }]));
+}
+
+const CommittedSchema = z.object({ locations: z.record(z.object({ reachedWhen: z.unknown() })) });
+
+/**
+ * The places with the committed file's `reachedWhen` kept. It's written there by hand: the pack's
+ * rule for it (story.ts) imports what plain Node can't load, and castlevania-sotn/story.test.ts
+ * holds the two the same (SOTN-102).
+ */
+function withReached(gameId: string, places: Locations): Locations {
+    const file = new URL(`../plugin/registry/games/${gameId}/manifest.json`, import.meta.url);
+    const { locations } = CommittedSchema.parse(JSON.parse(fs.readFileSync(file, 'utf8')));
+    return Object.fromEntries(
+        Object.entries(places).map(([id, place]) => {
+            const reachedWhen = locations[id]?.reachedWhen;
+            return [id, reachedWhen ? { ...place, reachedWhen } : place];
+        }),
+    );
 }
 
 const SPECS = [
@@ -43,7 +62,7 @@ const SPECS = [
         id: 'castlevania-sotn',
         title: 'Castlevania: Symphony of the Night',
         capabilities: ['location', 'map_2d', 'inventory', 'objectives', 'stats', 'chat_chips'],
-        locations: named(SOTN_REGISTRY_LOCATIONS),
+        locations: withReached('castlevania-sotn', named(SOTN_REGISTRY_LOCATIONS)),
     },
     {
         id: 'final-fantasy-tactics',

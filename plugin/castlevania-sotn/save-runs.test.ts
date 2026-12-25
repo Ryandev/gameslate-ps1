@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { evaluate, GameStateSchema } from '@gameslate/sdk';
+import { createEvaluationContext, evaluate, findNextStep, GameManifestSchema, GameStateSchema, listedManualSections, reachedAreas } from '@gameslate/sdk';
 import type { GameState } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
 import { consolePsx } from '../fake-psx.js';
@@ -17,6 +17,7 @@ import {
     SOTN_SPELLS,
 } from './items.js';
 import { SOTN_CASTLE_MAP_SET } from './castle-map.js';
+import { sotnPack } from './pack.js';
 import { sotnSource } from './source.js';
 import { castleFlagsToState, placeReachedWhen } from './story.js';
 
@@ -236,4 +237,54 @@ describe('Castlevania: SotN shared saves', () => {
          * minutes beside other agents' builds */
         600_000,
     );
+});
+
+/*
+ * SOTN-100, SOTN-101, SOTN-102 on real saves: a new one, one well into the first castle, and those in
+ * the second, up to a map all but full. What each must show is worked out from its own flags.
+ */
+describe('Ref’s pages, the next step and the areas reached, on the shared saves', () => {
+    const runsDir = process.env.SOTN_SAVE_RUNS ?? '';
+    const { catalogue } = sotnPack;
+    const { locations } = GameManifestSchema.parse(
+        JSON.parse(fs.readFileSync(new URL('../registry/games/castlevania-sotn/manifest.json', import.meta.url), 'utf8')),
+    );
+    const lastState = (run: string): GameState => {
+        const snapshots = path.join(runsDir, run, 'snapshots');
+        const last = fs.readdirSync(snapshots).filter(f => /^\d+$/.test(f)).sort((a, b) => Number(a) - Number(b)).at(-1) ?? '';
+        return decode(path.join(snapshots, last, 'ram.bin'));
+    };
+
+    it.runIf(runsDir !== '')('SOTN-100, SOTN-101, SOTN-102: each save, from its own records', () => {
+        const stages = new Set<string>();
+        for (const run of fs.readdirSync(runsDir).filter(r => fs.existsSync(path.join(runsDir, r, 'snapshots')))) {
+            const state = lastState(run);
+            const ctx = createEvaluationContext(catalogue, state);
+            const second = state.flags?.invertedCastleUnlocked === true;
+            const beaten = state.flags?.ta_28 === true;
+            stages.add(!second && (state.counters?.roomsExplored ?? 0) < 100 ? 'new' : second ? 'second castle' : 'first castle');
+
+            const holds = (c: Parameters<typeof evaluate>[0] | undefined) => !c || evaluate(c, state, ctx) !== 'unmet';
+            const pages = listedManualSections(catalogue.manual, catalogue.reference ?? [], { shown: e => holds(e.when), actorCount: 146, whenHolds: holds }).map(p => p.id);
+            const always = ['story', 'characters', 'controls', 'on_screen', 'weapons', 'spells', 'enemies', 'castle', 'librarian'];
+            for (const page of always) expect(pages, run).toContain(page);
+            expect(pages.includes('relics'), `${run} relics`).toBe(SOTN_RELICS.some(r => r.group !== 'extra' && state.flags?.[`owned_${r.id}`]));
+            expect(pages.includes('second_castle'), `${run} second castle`).toBe(second);
+            expect(pages.includes('endings'), `${run} endings`).toBe(second || beaten);
+
+            const next = findNextStep(catalogue.walkthrough ?? { chapters: [] }, state, ctx);
+            const storyLeft = (catalogue.walkthrough?.chapters ?? []).some(
+                c => !c.optional && c.steps.some(st => !st.done || evaluate(st.done, state, ctx) !== 'met'),
+            );
+            expect(Boolean(next?.chapter.optional), `${run} next: ${next?.step.id}`).toBe(!storyLeft && next !== null && next !== undefined);
+
+            const reached = reachedAreas(locations, state, ctx);
+            for (const [id] of Object.entries(locations)) {
+                const want = id === 'castle-entrance' || state.flags?.[`seen_${id}`] === true || (id === 'center-cube' && state.flags?.cenOpen === true);
+                if (!/^reverse|necromancy|black-marble|forbidden|death-wing|anti-chapel|^cave$|floating/.test(id)) expect(reached.includes(id), `${run} ${id}`).toBe(want);
+                else expect(reached.includes(id), `${run} ${id}`).toBe(second);
+            }
+        }
+        expect([...stages].sort()).toEqual(['first castle', 'new', 'second castle']);
+    }, 600_000);
 });

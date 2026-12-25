@@ -62,9 +62,8 @@ import {
 } from './story.js';
 import { bossClearTimes, buildSotnStatusStrip, describeSotnState } from './views.js';
 import { chapterChips } from './guide/chips.js';
-import { RICHTER_PLAYED } from './guide/conditions.js';
 import { guideReference } from './guide/reference.js';
-import { SOTN_MANUAL } from './manual.js';
+import { relicsSection, SOTN_MANUAL, SOTN_MANUAL_PAGES } from './manual.js';
 import { walkthrough } from './guide/walkthrough.js';
 import { SOTN_SAVE_READ, sotnWeaponsSection } from './weapons.js';
 
@@ -257,6 +256,8 @@ function milestoneToMission(ms: SotnMilestoneSpec): CatalogueMission {
         ...(hasMetStep(ms) ? { steps: [{ id: 'fight_started', label: 'Fight started', done: { flag: metFlagId(ms) } }] } : {}),
     };
 }
+
+const guide = withStepReveals(walkthrough);
 
 const catalogue: Catalogue = {
     variants: [
@@ -534,7 +535,7 @@ const catalogue: Catalogue = {
     ],
     collectibles,
     itemGuide,
-    walkthrough: withStepReveals(walkthrough),
+    walkthrough: guide,
     reference: [
         {
             id: 'spells_commands',
@@ -555,44 +556,12 @@ const catalogue: Catalogue = {
             })),
         },
         sotnWeaponsSection(),
+        relicsSection(guide),
         ...guideReference,
-        {
-            id: 'richter_moves',
-            title: 'Richter’s Moves',
-            defaultOpen: false,
-            entries: [
-                {
-                    id: 'ric_blade_dash',
-                    title: 'Blade Dash',
-                    summary: 'A long rush forward. It works on the ground and in the air.',
-                    sequence: ['up', 'down', 'down-right', 'right', 'a'],
-                    notes: ['Finish on Square. The arrows are for facing right. It doesn’t protect you: a hit still lands.'],
-                    revealWhen: RICHTER_PLAYED,
-                },
-                {
-                    id: 'ric_uppercut',
-                    title: 'High Jump',
-                    summary: '↓, ↑ + Jump: shoots Richter straight up, and nothing can hurt him on the way.',
-                    notes: ['Let go of everything before you press down. It works from the ground, and again in the air once he’s falling.'],
-                    revealWhen: RICHTER_PLAYED,
-                },
-                {
-                    id: 'ric_slide_crash',
-                    title: 'Slide and Slide Kick',
-                    summary: 'Hold down and press jump to slide; press jump again at once for a flying kick.',
-                    revealWhen: RICHTER_PLAYED,
-                },
-                {
-                    id: 'ric_item_crash',
-                    title: 'Item Crash',
-                    summary: 'Triangle spends a lot of hearts on your sub-weapon’s strongest attack. Nothing can hurt him while it starts.',
-                    revealWhen: RICHTER_PLAYED,
-                },
-            ],
-        },
         /* the game's manual, after the pack's own sections (manual.ts) */
         ...SOTN_MANUAL,
     ],
+    manual: SOTN_MANUAL_PAGES,
     chips: [
         {
             id: 'sotn_where_next',

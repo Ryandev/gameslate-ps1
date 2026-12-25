@@ -35,34 +35,51 @@ const FORM_BUTTONS: Proof = [
 ];
 const US_MENU: Proof = [MENU, undefined, /PAD_MENU_CONFIRM_ALT \(PAD_CROSS\)\n#define PAD_MENU_CONFIRM .*\n#define PAD_MENU_BACK \(PAD_TRIANGLE\)\n#define PAD_MENU_SORT \(PAD_SQUARE\)/];
 
+/** the change itself: the button, and the forms it's taken straight from */
+const CHANGES = 'src/dra/692E8.c';
+const INTO_MIST: Proof = [CHANGES, undefined, /CHECK_SHOULDER\(BTN_MIST\)[\s\S]{0,700}Player_MorphBat[\s\S]{0,200}Player_MorphWolf[\s\S]{0,200}SetPlayerStep\(Player_MorphMist\)/];
+const INTO_BAT: Proof = [CHANGES, undefined, /CHECK_SHOULDER\(PAD_R1\)[\s\S]{0,700}Player_MorphMist[\s\S]{0,200}Player_MorphWolf[\s\S]{0,400}SetPlayerStep\(Player_MorphBat\)/];
+const INTO_WOLF: Proof = [CHANGES, undefined, /CHECK_SHOULDER\(BTN_WOLF\)[\s\S]{0,700}Player_MorphMist[\s\S]{0,200}Player_MorphBat[\s\S]{0,200}SetPlayerStep\(Player_MorphWolf\)/];
+const WING_SMASH_ROLL: Proof = [
+    PLAYER,
+    'CheckWingSmashInput',
+    /== up\)[\s\S]*== \(backward \+ up\)[\s\S]*== backward\)[\s\S]*== \(down \+ backward\)[\s\S]*== down\)[\s\S]*== \(down \+ forward\)[\s\S]*== forward\)/,
+];
+const RIC_CHECKS = 'src/ric/pl_collision.c';
+const RIC_STEPS = 'src/ric/pl_steps.c';
+const RIC_SET = 'src/ric/pl_setstep.c';
+const RIC_MAIN = 'src/ric/pl_main.c';
+const RIC_WHIP = 'src/ric/pl_whip.c';
+const RIC_UTILS = 'src/ric/pl_utils.c';
+
 const PROOFS: Readonly<Record<string, readonly Proof[]>> = {
-    'controls/Move': [['src/dra/6DF70.c', 'CheckMoveDirection', /PAD_RIGHT/, /PAD_LEFT/]],
-    'controls/Duck': [[PLAYER, 'PlayerStepCrouch', /!\(g_Player\.padPressed & PAD_DOWN\)/]],
-    'controls/Jump': [['src/dra/6FDF8.c', 'func_8010FDF8', /PAD_CROSS/]],
-    'controls/Jump higher': [[PLAYER, 'PlayerStepJump', /!\(g_Player\.padPressed & PAD_CROSS\)/]],
-    'controls/Drop through a thin floor': [[PLAYER, 'PlayerStepCrouch', /padTapped & PAD_CROSS[\s\S]*padPressed & PAD_DOWN[\s\S]*EFFECT_SOLID_FROM_ABOVE/]],
-    'controls/Use what’s in the right hand': [[HANDS, 'func_8010EDB8', /PAD_SQUARE/]],
-    'controls/Use what’s in the left hand': [[HANDS, 'func_8010EDB8', /PAD_CIRCLE/]],
-    'controls/Back dash': [['src/dra/6FDF8.c', 'func_8010FDF8', /PAD_TRIANGLE/]],
-    'controls/Pause and the menu': [['src/dra/5087C.c', undefined, /tapped & PAD_START\) && CAN_PAUSE/]],
-    'controls/Skip a scene': [['src/st/cutscene_skip.h', 'CutsceneSkip', /tapped == PAD_START/]],
-    'controls/The map': [['src/dra/5087C.c', undefined, /tapped & PAD_SELECT\)[\s\S]*Engine_Map/, /tapped & \(PAD_START \| PAD_SELECT\)\) \{\s*SetFadeMode\(FADE_HIDE_MAP\)/]],
-    'controls/Warp, sit down, or ride a lift': [
+    'foot/Move': [['src/dra/6DF70.c', 'CheckMoveDirection', /PAD_RIGHT/, /PAD_LEFT/]],
+    'foot/Duck': [[PLAYER, 'PlayerStepCrouch', /!\(g_Player\.padPressed & PAD_DOWN\)/]],
+    'foot/Jump': [['src/dra/6FDF8.c', 'func_8010FDF8', /PAD_CROSS/]],
+    'foot/Jump higher': [[PLAYER, 'PlayerStepJump', /!\(g_Player\.padPressed & PAD_CROSS\)/]],
+    'foot/Drop through a thin floor': [[PLAYER, 'PlayerStepCrouch', /padTapped & PAD_CROSS[\s\S]*padPressed & PAD_DOWN[\s\S]*EFFECT_SOLID_FROM_ABOVE/]],
+    'foot/Use what’s in the right hand': [[HANDS, 'func_8010EDB8', /PAD_SQUARE/]],
+    'foot/Use what’s in the left hand': [[HANDS, 'func_8010EDB8', /PAD_CIRCLE/]],
+    'foot/Back dash': [['src/dra/6FDF8.c', 'func_8010FDF8', /PAD_TRIANGLE/]],
+    'any/Pause and the menu': [['src/dra/5087C.c', undefined, /tapped & PAD_START\) && CAN_PAUSE/]],
+    'any/Skip a scene': [['src/st/cutscene_skip.h', 'CutsceneSkip', /tapped == PAD_START/]],
+    'any/The map': [['src/dra/5087C.c', undefined, /tapped & PAD_SELECT\)[\s\S]*Engine_Map/, /tapped & \(PAD_START \| PAD_SELECT\)\) \{\s*SetFadeMode\(FADE_HIDE_MAP\)/]],
+    'foot/Warp, sit down, or ride a lift': [
         ['src/st/wrp/warp.c', undefined, /pressed & PAD_UP/],
         ['src/st/e_chair.h', undefined, /pressed != PAD_UP/],
         ['src/st/are/e_elevator.c', undefined, /pressed & PAD_UP/, /pressed & PAD_DOWN/],
     ],
-    'fighting/Keep a shield up': [['src/weapon/w_008.c', undefined, /attackButton = PAD_CIRCLE/, /attackButton = PAD_SQUARE/, /!\(attackButton & g_Player\.padPressed\)/]],
-    'fighting/Throw your sub-weapon': [
+    'foot/Keep a shield up': [['src/weapon/w_008.c', undefined, /attackButton = PAD_CIRCLE/, /attackButton = PAD_SQUARE/, /!\(attackButton & g_Player\.padPressed\)/]],
+    'foot/Throw your sub-weapon': [
         [HANDS, 'func_8010EB5C', /!\(g_Player\.padPressed & PAD_UP\)/],
         [HANDS, 'func_8010EDB8', /func_8010EB5C\(\)/],
     ],
-    'fighting/A weapon’s own move': [[HANDS, 'func_8010EDB8', /COMBO_QCF/, /specialMove/]],
-    'fighting/Use both hands at once': [
+    'foot/A weapon’s own move': [[HANDS, 'func_8010EDB8', /COMBO_QCF/, /specialMove/]],
+    'foot/Use both hands at once': [
         [MENU, 'CheckWeaponCombo', /comboSub/, /comboMain/],
         [HANDS, 'func_8010EDB8', /PAD_SQUARE \| PAD_CIRCLE|PAD_CIRCLE \| PAD_SQUARE/],
     ],
-    'fighting/Break free': [
+    'foot/Break free': [
         [PLAYER, undefined, /padTapped & \(PAD_UP \| PAD_RIGHT \| PAD_DOWN \| PAD_LEFT\)/],
     ],
     'menus/Choose': [US_MENU],
@@ -72,34 +89,74 @@ const PROOFS: Readonly<Record<string, readonly Proof[]>> = {
     'menus/Slot before': [[MENU, 'func_800FACB8', /PAD_L2\) \{\s*g_MenuNavigation\.cursorEquip--/]],
     'menus/Page up': [[MENU, undefined, /repeat & PAD_L1/]],
     'menus/Page down': [[MENU, undefined, /repeat & PAD_R1/]],
-    'menus/Quit to the title screen': [
+    'any/Quit to the title screen': [
         ['include/version.h', undefined, /#define IS_VER_INTL \(VERSION >= VER_US/],
         ['src/dra/42398.c', undefined, /#if IS_VER_INTL\n#define PAD_RESETCOMBO \(\(PAD_START\) \| \(PAD_SELECT\)\)/, /tapped & PAD_START\) \{\s*g_softResetTimer = 1/, /g_softResetTimer >= 0x80\)/],
     ],
-    'double-jump/Jump again in the air': [['src/dra/6FDF8.c', 'func_8010FDF8', /RELIC_LEAP_STONE/]],
-    'double-jump/Flying kick': [[PLAYER, 'PlayerStepJump', /unk44 & 1[\s\S]*padPressed & PAD_DOWN\) &&\s*\(g_Player\.padTapped & PAD_CROSS/]],
-    'double-jump/Bounce higher off a kick': [[PLAYER, 'PlayerStepJump', /padPressed & PAD_CROSS/]],
-    'super-jump/Super jump': [[COMBOS, 'CheckGravityBootsInput', /padTapped & PAD_DOWN[\s\S]*padTapped & PAD_UP[\s\S]*RELIC_GRAVITY_BOOTS[\s\S]*padTapped & PAD_CROSS[\s\S]*HandleGravityBootsMP/]],
-    'bat/Turn into a bat': [DEFAULTS, [PLAYER, 'BatFormFinished', /padTapped & PAD_R1/]],
+    'foot/Jump again in the air': [['src/dra/6FDF8.c', 'func_8010FDF8', /RELIC_LEAP_STONE/]],
+    'foot/Flying kick': [[PLAYER, 'PlayerStepJump', /unk44 & 1[\s\S]*padPressed & PAD_DOWN\) &&\s*\(g_Player\.padTapped & PAD_CROSS/]],
+    'foot/Bounce higher off a kick': [[PLAYER, 'PlayerStepJump', /padPressed & PAD_CROSS/]],
+    'foot/Super jump': [[COMBOS, 'CheckGravityBootsInput', /padTapped & PAD_DOWN[\s\S]*padTapped & PAD_UP[\s\S]*RELIC_GRAVITY_BOOTS[\s\S]*padTapped & PAD_CROSS[\s\S]*HandleGravityBootsMP/]],
+    'foot/Turn into a bat': [DEFAULTS, INTO_BAT],
+    'bat/Change back': [[PLAYER, 'BatFormFinished', /padTapped & PAD_R1/]],
+    'bat/Straight into a wolf': [DEFAULTS, FORM_BUTTONS, INTO_WOLF],
+    'bat/Straight into mist': [DEFAULTS, FORM_BUTTONS, INTO_MIST],
     'bat/Fly': [[PLAYER, 'ControlBatForm', /case PAD_UP:/]],
     'bat/Stop in the air': [[PLAYER, 'ControlBatForm', /pressingCross = g_Player\.padPressed & PAD_CROSS/]],
-    'bat-sonar/Send out a sound wave': [[PLAYER, 'ControlBatForm', /padTapped & PAD_TRIANGLE\) &&[\s\S]{0,120}RELIC_ECHO_OF_BAT/]],
-    'bat-fire/Breathe a fireball': [[PLAYER, 'ControlBatForm', /padTapped & \(PAD_SQUARE \| PAD_CIRCLE\)\) &&[\s\S]{0,120}RELIC_FIRE_OF_BAT/]],
-    'wing-smash/Wing Smash': [[PLAYER, undefined, /!\(g_Player\.padPressed & PAD_CROSS\) && \(g_WingSmashButtonCounter/]],
-    'wolf/Turn into a wolf': [DEFAULTS, FORM_BUTTONS, [WOLF, 'WolfFormFinished', /padTapped & BTN_WOLF/]],
+    'bat/Send out a sound wave': [[PLAYER, 'ControlBatForm', /padTapped & PAD_TRIANGLE\) &&[\s\S]{0,120}RELIC_ECHO_OF_BAT/]],
+    'bat/Breathe a fireball': [[PLAYER, 'ControlBatForm', /padTapped & \(PAD_SQUARE \| PAD_CIRCLE\)\) &&[\s\S]{0,120}RELIC_FIRE_OF_BAT/]],
+    'bat/Wing Smash': [WING_SMASH_ROLL, [PLAYER, undefined, /!\(g_Player\.padPressed & PAD_CROSS\) && \(g_WingSmashButtonCounter/]],
+    'foot/Turn into a wolf': [DEFAULTS, FORM_BUTTONS, INTO_WOLF],
+    'wolf/Change back': [FORM_BUTTONS, [WOLF, 'WolfFormFinished', /padTapped & BTN_WOLF/]],
+    'wolf/Straight into a bat': [DEFAULTS, INTO_BAT],
+    'wolf/Straight into mist': [DEFAULTS, FORM_BUTTONS, INTO_MIST],
+    'wolf/Walk': [[WOLF, 'WolfStepS_1', /padPressed & \(PAD_RIGHT \| PAD_LEFT\)\) \{\s*func_8012CB4C\(\)/]],
+    'wolf/Jump': [[WOLF, 'WolfStepS_1', /padTapped & PAD_CROSS\) \{\s*func_8012CCE4\(\)/]],
     'wolf/Run': [[WOLF, 'func_8012CB4C', /D_8013842C != 0/, /D_8013842C = 0xC/]],
-    'wolf/Jump high as a wolf': [[WOLF, 'func_8012CCE4', /PAD_UP/]],
-    'wolf-swim/Swim': [
+    'wolf/Jump high': [[WOLF, 'func_8012CCE4', /PAD_UP/]],
+    'wolf/Swim': [
         [WOLF, 'func_8012C97C', /RELIC_HOLY_SYMBOL/, /RELIC_SKILL_OF_WOLF/, /padPressed & PAD_TRIANGLE/],
-        [WOLF, 'WolfStepS_9', /padTapped & PAD_CROSS/, /!\(g_Player\.padPressed & \(PAD_RIGHT \| PAD_LEFT \| PAD_UP\)\)/],
+        [WOLF, 'WolfStepS_9', /!\(g_Player\.padPressed & \(PAD_RIGHT \| PAD_LEFT \| PAD_UP\)\)/],
     ],
-    'wolf-charge/Wolf Charge': [FORM_BUTTONS, [WOLF, 'WolfStepS_2', /padTapped & WOLF_CHARGE_ATK_BTN/], [WOLF, 'func_8012CC30', /COMBO_QCF[\s\S]*RELIC_SKILL_OF_WOLF[\s\S]*SPELL_WOLF_CHARGE/]],
-    'mist/Turn into mist': [DEFAULTS, FORM_BUTTONS, [PLAYER, 'MistFormFinished', /padTapped & BTN_MIST/]],
+    'wolf/Leap out of the water': [[WOLF, 'WolfStepS_9', /padTapped & PAD_CROSS/]],
+    'wolf/Wolf Charge': [FORM_BUTTONS, [WOLF, 'WolfStepS_2', /padTapped & WOLF_CHARGE_ATK_BTN/], [WOLF, 'func_8012CC30', /COMBO_QCF[\s\S]*RELIC_SKILL_OF_WOLF[\s\S]*SPELL_WOLF_CHARGE/]],
+    'foot/Turn into mist': [DEFAULTS, FORM_BUTTONS, INTO_MIST],
+    'mist/Change back': [FORM_BUTTONS, [PLAYER, 'MistFormFinished', /padTapped & BTN_MIST/]],
+    'mist/Straight into a bat': [DEFAULTS, INTO_BAT],
+    'mist/Straight into a wolf': [DEFAULTS, FORM_BUTTONS, INTO_WOLF],
     'mist/Drift': [[PLAYER, undefined, /case PAD_UP \+ PAD_RIGHT:/]],
+    'foot/Super jump in the air': [[COMBOS, 'CheckGravityBootsInput', /PLAYER\.step == Player_Jump\) && \(g_Player\.unk44 & 1\)/]],
+    'richter/Walk': [[RIC_UTILS, 'RicCheckFacing', /padPressed & PAD_RIGHT/, /padPressed & PAD_LEFT/]],
+    'richter/Run': [[RIC_SET, 'RicSetWalk', /timers\[PL_T_8\] && !g_Player\.runDisable\) \{\s*RicSetRun\(\)/, /timers\[PL_T_8\] = 12/]],
+    'richter/Duck': [[RIC_CHECKS, 'RicCheckInput', /CHECK_CROUCH && \(g_Player\.padPressed & PAD_DOWN\)/]],
+    'richter/Jump': [[RIC_CHECKS, 'RicCheckInput', /CHECK_JUMP && \(g_Player\.padTapped & PAD_CROSS\)/]],
+    'richter/Jump higher': [[RIC_STEPS, 'RicStepJump', /!g_IsPrologueStage &&[\s\S]*!\(g_Player\.padPressed & PAD_CROSS\)/]],
+    'richter/Backflip': [
+        [RIC_SET, 'RicSetJump', /RicCheckFacing\(\) != 0[\s\S]*else \{[\s\S]*unk44 = 4;/],
+        [RIC_STEPS, 'RicStepJump', /pose < 2[\s\S]*unk44 & 4\) && \(g_Player\.padTapped & PAD_CROSS\)[\s\S]*RicSetSpeedX\(FIX\(-1\.5\)\)/],
+    ],
+    'richter/Slide': [[RIC_CHECKS, 'RicCheckInput', /padPressed & PAD_DOWN && g_Player\.padTapped & PAD_CROSS\) \{\s*RicSetSlide\(\)/]],
+    'richter/Flying kick': [[RIC_STEPS, 'RicStepSlide', /pose < 5[\s\S]*padTapped & PAD_CROSS\)\) \{[\s\S]*RicSetSlideKick\(\)/]],
+    'richter/High Jump': [[RIC_MAIN, 'CheckHighJumpInput', /PAD_DOWN\) \{\s*if \(g_Player\.padHeld == 0[\s\S]*PAD_UP[\s\S]*PAD_CROSS[\s\S]*PL_S_FALL[\s\S]*RicSetHighJump/]],
+    'richter/Crack the whip': [[RIC_CHECKS, 'RicCheckInput', /CHECK_ATTACK && \(g_Player\.padTapped & PAD_SQUARE\) &&\s*RicDoAttack\(\)/]],
+    'richter/Swing the whip about': [
+        [RIC_STEPS, 'RicStepStand', /padPressed & PAD_SQUARE\) \{[\s\S]*ric_anim_brandish_whip/],
+        [RIC_WHIP, 'RicEntityWhip', /aimPath = g_Player\.padPressed & \(PAD_UP \| PAD_RIGHT \| PAD_DOWN \| PAD_LEFT\)/],
+    ],
+    'richter/Throw his sub-weapon': [
+        [RIC_SET, 'RicDoSubweapon', /!\(g_Player\.padPressed & PAD_UP\)/],
+        [RIC_SET, 'RicDoAttack', /RicDoSubweapon\(\) == 0/],
+    ],
+    'richter/Blade Dash': [[RIC_MAIN, 'CheckBladeDashInput', /padTapped == up[\s\S]*pressed == down\)[\s\S]*pressed == down_forward[\s\S]*PL_S_JUMP[\s\S]*padTapped & PAD_SQUARE\)\) \{\s*RicSetBladeDash/]],
+    'richter/Item Crash': [[RIC_CHECKS, 'RicCheckInput', /CHECK_CRASH && \(g_Player\.padTapped & PAD_TRIANGLE\) &&\s*RicDoCrash\(\)/]],
+    'richter/Warp, or ride a lift': [
+        ['src/st/wrp/warp.c', undefined, /pressed & PAD_UP/],
+        ['src/st/are/e_elevator.c', undefined, /pressed & PAD_UP/, /pressed & PAD_DOWN/],
+    ],
 };
 
 /** What the code doesn't show in the US build: the guides and the manual agree on it. */
-const FROM_GUIDES = ['controls/Save, in a save room'];
+const FROM_GUIDES = ['foot/Save, in a save room'];
 
 const howTo = (sotnPack.catalogue.reference ?? []).find(s => s.id === 'how_to_play');
 const rows = (howTo?.entries ?? []).flatMap(e => (e.rows ?? []).map(r => `${e.id.replace(/^how_/, '')}/${r.label}`));

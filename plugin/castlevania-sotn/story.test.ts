@@ -1,6 +1,7 @@
+import fs from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { SOTN_CASTLE_FLAG, SOTN_CASTLE_FLAGS_BYTES, SOTN_NAME_CARD_FLAG } from './addresses.js';
-import { evaluate, getCounterView, packViewsFor, type GameState } from '@gameslate/sdk';
+import { evaluate, getCounterView, packViewsFor, reachedAreas, GameManifestSchema, type GameState } from '@gameslate/sdk';
 import { sotnPack } from './pack.js';
 import { castleFlagsToState, placeReachedWhen, roomsToTenthsOfPercent, SOTN_MAP_COVERAGE_COUNTER } from './story.js';
 import { timeAttackToClock } from './views.js';
@@ -114,4 +115,32 @@ describe('SOTN-08: time-attack records as a clock', () => {
     it('throws on a record that is no clock', () => {
         expect(() => timeAttackToClock(170)).toThrow(RangeError);
     });
+});
+
+describe('SOTN-102: a zone the save has reached is named on any device', () => {
+    const { locations } = GameManifestSchema.parse(
+        JSON.parse(fs.readFileSync(new URL('../registry/games/castlevania-sotn/manifest.json', import.meta.url), 'utf8')),
+    );
+    /* the registry's conditions are written out, so they're held to the one rule missions go by */
+    it.each(Object.entries(locations))('%s is reached as its missions are', (id, location) =>
+        expect(location.reachedWhen).toEqual(placeReachedWhen(id)));
+
+    it('the places with no record of their own say nothing', () =>
+        expect(Object.keys(locations).filter(id => !locations[id]?.reachedWhen)).toEqual(['prologue-bloodlines', 'castle-warp', 'menus']));
+
+    const state = (seen: Record<string, boolean>, roomsExplored: number): GameState => ({
+        phase: 'in_stage',
+        provenance: { source: 'ram', asOf: 1 },
+        locationId: 'castle-entrance',
+        position: null,
+        inventory: [],
+        counters: { roomsExplored },
+        objectives: {},
+        flags: { ...castleFlagsToState(new Uint8Array(SOTN_CASTLE_FLAGS_BYTES)), ...seen },
+    });
+    it.each<[string, GameState, string[]]>([
+        ['nothing read past the title', state({}, 0), []],
+        ['a new save', state({}, 3), ['castle-entrance']],
+        ['two zones on', state({ 'seen_alchemy-laboratory': true, 'seen_marble-gallery': true }, 90), ['castle-entrance', 'alchemy-laboratory', 'marble-gallery']],
+    ])('SOTN-102: %s', (_, s, want) => expect(reachedAreas(locations, s, {})).toEqual(want));
 });

@@ -200,7 +200,6 @@ describe('SOTN-02: always-shown text names no twist', () => {
             ['weapons', 'Weapons', 'What you have now, and what each can do. Motions are for facing right: turn them round when you face left. The ones that start with ↓ need the ground, and with too little MP you get the plain attack.', ''],
             ['second_castle', 'Later on', '', '0/2'],
             ['endings', 'How it ends', 'Each entry opens as you get there.', ''],
-            ['richter_moves', 'Richter’s Moves', '', '0/4'],
         ]);
     });
 
@@ -297,8 +296,9 @@ describe('SOTN-02: second-castle things wait for it', () => {
         expect(gate(catalogue.walkthrough?.chapters.at(-1))).toEqual(SECOND_CASTLE_OPEN);
     });
 
-    it('SOTN-02: spoilerProblems finds no always-drawn title or chip names what a reveal keeps back', () =>
-        expect(spoilerProblems(catalogue)).toEqual([]));
+    it('SOTN-02: spoilerProblems finds no always-drawn title or chip names what a reveal keeps back', () => {
+        expect(spoilerProblems(catalogue)).toEqual([]);
+    });
 
     it('their item-guide entries open with the second castle', () => {
         for (const g of catalogue.itemGuide ?? []) {

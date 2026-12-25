@@ -16,97 +16,188 @@
       "name": "Prologue (Richter, 1792)"
     },
     "castle-entrance": {
-      "name": "Castle Entrance"
+      "name": "Castle Entrance",
+      "reachedWhen": {
+        "counter": "roomsExplored",
+        "gte": 1
+      }
     },
     "alchemy-laboratory": {
-      "name": "Alchemy Laboratory"
+      "name": "Alchemy Laboratory",
+      "reachedWhen": {
+        "flag": "seen_alchemy-laboratory"
+      }
     },
     "marble-gallery": {
-      "name": "Marble Gallery"
+      "name": "Marble Gallery",
+      "reachedWhen": {
+        "flag": "seen_marble-gallery"
+      }
     },
     "outer-wall": {
-      "name": "Outer Wall"
+      "name": "Outer Wall",
+      "reachedWhen": {
+        "flag": "seen_outer-wall"
+      }
     },
     "long-library": {
-      "name": "Long Library"
+      "name": "Long Library",
+      "reachedWhen": {
+        "flag": "seen_long-library"
+      }
     },
     "olroxs-quarters": {
-      "name": "Olrox's Quarters"
+      "name": "Olrox's Quarters",
+      "reachedWhen": {
+        "flag": "seen_olroxs-quarters"
+      }
     },
     "royal-chapel": {
-      "name": "Royal Chapel"
+      "name": "Royal Chapel",
+      "reachedWhen": {
+        "flag": "seen_royal-chapel"
+      }
     },
     "colosseum": {
-      "name": "Colosseum"
+      "name": "Colosseum",
+      "reachedWhen": {
+        "flag": "seen_colosseum"
+      }
     },
     "castle-keep": {
-      "name": "Castle Keep"
+      "name": "Castle Keep",
+      "reachedWhen": {
+        "flag": "seen_castle-keep"
+      }
     },
     "clock-tower": {
-      "name": "Clock Tower"
+      "name": "Clock Tower",
+      "reachedWhen": {
+        "flag": "seen_clock-tower"
+      }
     },
     "underground-caverns": {
-      "name": "Underground Caverns"
+      "name": "Underground Caverns",
+      "reachedWhen": {
+        "flag": "seen_underground-caverns"
+      }
     },
     "nightmare": {
-      "name": "Nightmare"
+      "name": "Nightmare",
+      "reachedWhen": {
+        "flag": "seen_nightmare"
+      }
     },
     "abandoned-mine": {
-      "name": "Abandoned Mine"
+      "name": "Abandoned Mine",
+      "reachedWhen": {
+        "flag": "seen_abandoned-mine"
+      }
     },
     "catacombs": {
-      "name": "Catacombs"
+      "name": "Catacombs",
+      "reachedWhen": {
+        "flag": "seen_catacombs"
+      }
     },
     "center-cube": {
-      "name": "Castle Center"
+      "name": "Castle Center",
+      "reachedWhen": {
+        "flag": "cenOpen"
+      }
     },
     "castle-warp": {
       "name": "Castle Warp Rooms"
     },
     "reverse-entrance": {
-      "name": "Reverse Entrance"
+      "name": "Reverse Entrance",
+      "reachedWhen": {
+        "flag": "invertedCastleUnlocked"
+      }
     },
     "necromancy-laboratory": {
-      "name": "Necromancy Laboratory"
+      "name": "Necromancy Laboratory",
+      "reachedWhen": {
+        "flag": "invertedCastleUnlocked"
+      }
     },
     "black-marble-gallery": {
-      "name": "Black Marble Gallery"
+      "name": "Black Marble Gallery",
+      "reachedWhen": {
+        "flag": "invertedCastleUnlocked"
+      }
     },
     "reverse-outer-wall": {
-      "name": "Reverse Outer Wall"
+      "name": "Reverse Outer Wall",
+      "reachedWhen": {
+        "flag": "invertedCastleUnlocked"
+      }
     },
     "forbidden-library": {
-      "name": "Forbidden Library"
+      "name": "Forbidden Library",
+      "reachedWhen": {
+        "flag": "invertedCastleUnlocked"
+      }
     },
     "death-wings-lair": {
-      "name": "Death Wing's Lair"
+      "name": "Death Wing's Lair",
+      "reachedWhen": {
+        "flag": "invertedCastleUnlocked"
+      }
     },
     "anti-chapel": {
-      "name": "Anti-Chapel"
+      "name": "Anti-Chapel",
+      "reachedWhen": {
+        "flag": "invertedCastleUnlocked"
+      }
     },
     "reverse-colosseum": {
-      "name": "Reverse Colosseum"
+      "name": "Reverse Colosseum",
+      "reachedWhen": {
+        "flag": "invertedCastleUnlocked"
+      }
     },
     "reverse-keep": {
-      "name": "Reverse Keep"
+      "name": "Reverse Keep",
+      "reachedWhen": {
+        "flag": "invertedCastleUnlocked"
+      }
     },
     "reverse-clock-tower": {
-      "name": "Reverse Clock Tower"
+      "name": "Reverse Clock Tower",
+      "reachedWhen": {
+        "flag": "invertedCastleUnlocked"
+      }
     },
     "reverse-caverns": {
-      "name": "Reverse Caverns"
+      "name": "Reverse Caverns",
+      "reachedWhen": {
+        "flag": "invertedCastleUnlocked"
+      }
     },
     "cave": {
-      "name": "Cave"
+      "name": "Cave",
+      "reachedWhen": {
+        "flag": "invertedCastleUnlocked"
+      }
     },
     "floating-catacombs": {
-      "name": "Floating Catacombs"
+      "name": "Floating Catacombs",
+      "reachedWhen": {
+        "flag": "invertedCastleUnlocked"
+      }
     },
     "reverse-center": {
-      "name": "Reverse Castle Center"
+      "name": "Reverse Castle Center",
+      "reachedWhen": {
+        "flag": "invertedCastleUnlocked"
+      }
     },
     "reverse-warp": {
-      "name": "Reverse Warp Rooms"
+      "name": "Reverse Warp Rooms",
+      "reachedWhen": {
+        "flag": "invertedCastleUnlocked"
+      }
     },
     "menus": {
       "name": "Menus"

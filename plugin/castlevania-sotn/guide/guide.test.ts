@@ -300,7 +300,9 @@ describe('SOTN-30: the next step waits on a chapter until all of it is done, wha
     it.each<[string, GameState, string, string]>([
         ['Scylla beaten before the Gold Ring', allDoneBut(['cenOpen', 'rcenOpen', 'ta_9', 'ta_28'], ['gear_gold_ring']), 'caverns', 'gold_ring'],
         ['the Eye of Vlad first, the other four still out', allDoneBut(['rcenOpen', 'ta_28'], VLAD.slice(0, 4)), 'second_castle_relics', 'ring_of_vlad'],
-        ['the Demon Card early, a first-castle relic still out', allDoneBut(['rcenOpen', 'ta_28'], ['relic_fire_of_bat']), 'first_castle_finds', 'get_fire_of_bat'],
+        ['SOTN-101: the Demon Card early, an optional relic still out: the story goes on', allDoneBut(['rcenOpen', 'ta_28'], ['relic_fire_of_bat']), 'last_chamber', 'second_clock_room'],
+        ['SOTN-101: the story done, an optional relic still out', allDoneBut([], ['relic_fire_of_bat']), 'first_castle_finds', 'get_fire_of_bat'],
+        ['SOTN-101: the story done, an optional boss of the second castle still up', allDoneBut(['ta_21'], []), 'second_castle_finds', 'galamoth'],
         ['all five relics held', allDoneBut(['rcenOpen', 'ta_28'], []), 'last_chamber', 'second_clock_room'],
     ])('%s', (_, s, chapter, stepId) => {
         const n = next(s);
@@ -333,7 +335,9 @@ describe('SOTN-30: the next step waits on a chapter until all of it is done, wha
         const inventory: string[] = [];
         const told: string[] = [];
         let seen = 0;
-        for (const step of (catalogue.walkthrough?.chapters ?? []).flatMap(c => c.steps)) {
+        /* an optional chapter comes up once the story has no step left (SOTN-101) */
+        const chapters = catalogue.walkthrough?.chapters ?? [];
+        for (const step of [...chapters.filter(c => !c.optional), ...chapters.filter(c => c.optional)].flatMap(c => c.steps)) {
             const before = state(step.locationId ?? '', flags, inventory);
             /* a closing step is done with the last of its chapter, so it never comes up */
             if (step.done && evaluate(step.done, before) === 'met') continue;

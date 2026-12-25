@@ -120,7 +120,7 @@ export const SOTN_RELICS: readonly SotnRelicSpec[] = [
         draPaletteIndex: 262,
         group: 'movement',
         locationId: 'alchemy-laboratory',
-        summary: 'Lets Wolf form use the Wolf Charge spell and, once you hold the Holy Symbol too, swim: hold Triangle in deep water.',
+        summary: 'Gives Wolf form a spell to attack with and lets it swim: hold Triangle in deep water, once another relic keeps the water from hurting you.',
         where: 'Alchemy Laboratory: from the lower save room go left into the hall and fly up its left side through the opening; break the lit globe on the workbench at the far right.',
     },
     {
@@ -267,7 +267,7 @@ export const SOTN_RELICS: readonly SotnRelicSpec[] = [
         draPaletteIndex: 279,
         group: 'ability',
         locationId: 'underground-caverns',
-        summary: 'Summons the Ferryman at underground docks so he rows you across to the Holy Symbol.',
+        summary: 'Summons the Ferryman at underground docks so he rows you across the water.',
         where: 'Underground Caverns: in the far-left area at the end of the western ferry ride.',
     },
     {
@@ -335,7 +335,7 @@ export const SOTN_RELICS: readonly SotnRelicSpec[] = [
         draPaletteIndex: 272,
         group: 'familiar',
         locationId: 'olroxs-quarters',
-        summary: 'Summons the Sword Familiar, unlocking the Sword Brothers spell and eventually becoming an equippable blade as the Familiar levels up.',
+        summary: 'Summons a living sword that fights beside you. It unlocks a spell you cast with it, and once it has levelled up far enough you can wield it yourself.',
         where: "Olrox's Quarters: above the hallway you reach from the ruins’ floor, on the left; break the ceiling close to its left end, among the tall columns, and fly up.",
     },
     {

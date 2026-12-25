@@ -1,18 +1,23 @@
-import type { Condition, ReferenceEntry, ReferenceSection } from '@gameslate/sdk';
-import { has, SECOND_CENTER_OPEN, TA, timeAttack } from './guide/conditions.js';
-import { SOTN_RELICS } from './items.js';
+import type { Condition, Manual, ReferenceEntry, ReferenceRow, ReferenceSection, Walkthrough } from '@gameslate/sdk';
+import { has, RICHTER_PLAYED, SECOND_CENTER_OPEN, TA, timeAttack } from './guide/conditions.js';
+import { SOTN_SCREEN_PICTURE_ID } from './addresses.js';
+import { inSecondCastle, SOTN_RELICS } from './items.js';
+import { SOTN_LOGO_ICON_ID } from './logo.js';
 import {
     SOTN_BACKSTORY,
     SOTN_HOW_TO_PLAY,
     SOTN_PEOPLE,
     SOTN_STORY,
     type SotnHowToId,
+    type SotnHowToRow,
+    type SotnHowToSetId,
     type SotnPersonId,
     type SotnStoryStage,
 } from './manual-text.js';
-import { SOTN_ON_SCREEN } from './on-screen-text.js';
+import { SOTN_CALLOUTS, SOTN_ON_SCREEN } from './on-screen-text.js';
 import { sotnPortraitIconId } from './portraits.js';
 import { SECOND_CASTLE_OPEN } from './story.js';
+import { SOTN_WEAPONS_SECTION_ID } from './weapons.js';
 
 /*
  * The Ref page read like the game's manual (the maintainer's Ref trial, 2026-12-21), after the
@@ -69,34 +74,25 @@ export const SOTN_PERSON_MET: Readonly<Partial<Record<SotnPersonId, Condition>>>
 
 const withReveal = (c: Condition | undefined) => (c ? { revealWhen: c } : {});
 
-/** What shows once its relics are found, all of them: the first is the one that grants it. */
-const HOW_TO_NEEDS: Readonly<Partial<Record<SotnHowToId, readonly [string, ...string[]]>>> = {
-    'double-jump': ['relic_leap_stone'],
-    'super-jump': ['relic_gravity_boots'],
-    bat: ['relic_soul_of_bat'],
-    'bat-sonar': ['relic_echo_of_bat', 'relic_soul_of_bat'],
-    'bat-fire': ['relic_fire_of_bat', 'relic_soul_of_bat'],
-    'wing-smash': ['relic_soul_of_bat'],
-    wolf: ['relic_soul_of_wolf'],
-    'wolf-swim': ['relic_skill_of_wolf', 'relic_soul_of_wolf', 'relic_holy_symbol'],
-    'wolf-charge': ['relic_skill_of_wolf', 'relic_soul_of_wolf'],
-    mist: ['relic_form_of_mist'],
+/** Each form's set opens with the relic that gives the form; Richter's once he's been played, the prologue included. */
+const HOW_TO_OPENS: Readonly<Record<SotnHowToSetId, Partial<ReferenceEntry>>> = {
+    foot: {},
+    bat: { item: 'relic_soul_of_bat', revealWhen: has('relic_soul_of_bat') },
+    wolf: { item: 'relic_soul_of_wolf', revealWhen: has('relic_soul_of_wolf') },
+    mist: { item: 'relic_form_of_mist', revealWhen: has('relic_form_of_mist') },
+    richter: { revealWhen: RICHTER_PLAYED },
+    menus: {},
+};
+/** An entry with a pad of its own is a set of its own (the core's PADREF-25); one without joins every set. */
+const setOf = (id: SotnHowToId): Partial<ReferenceEntry> => {
+    const set = Object.entries(HOW_TO_OPENS).find(([key]) => key === id);
+    return set ? { pad: 'ps', ...set[1] } : {};
 };
 
-/** A form's spell also waits until it's been cast, when the game lists its motion (gameslate#540). */
-const HOW_TO_CAST: Readonly<Partial<Record<SotnHowToId, string>>> = {
-    'wing-smash': 'spell_6',
-    'wolf-charge': 'spell_4',
-};
-
-function howToReveal(id: SotnHowToId): Partial<ReferenceEntry> {
-    const needs = HOW_TO_NEEDS[id];
-    if (!needs) return {};
-    const cast = HOW_TO_CAST[id];
-    const [first, ...rest] = needs;
-    /* `item` opens an entry by itself, so only one that needs nothing more has it */
-    if (rest.length === 0 && !cast) return { item: first, revealWhen: has(first) };
-    return { needs: [...needs], revealWhen: { all: [...needs.map(has), ...(cast ? [{ flag: cast }] : [])] } };
+/** A move waits for all it needs, and a form's spell for its cast, when the game lists its motion (gameslate#540). */
+function howToRow({ cast, ...row }: SotnHowToRow): ReferenceRow {
+    const held = [...(row.needs ?? []).map(has), ...(cast ? [{ flag: cast }] : [])];
+    return held.length > 0 ? { ...row, revealWhen: { all: held } } : row;
 }
 
 export const SOTN_STORY_SECTION_ID = 'story_so_far';
@@ -122,9 +118,9 @@ export function manualSections(): ReferenceSection[] {
             id: `how_${h.id}`,
             title: h.title,
             ...(h.summary ? { summary: h.summary } : {}),
-            ...(h.rows ? { rows: h.rows.map(r => ({ ...r })) } : {}),
+            ...(h.rows ? { rows: h.rows.map(howToRow) } : {}),
             ...(h.notes ? { notes: [...h.notes] } : {}),
-            ...howToReveal(h.id),
+            ...setOf(h.id),
         };
     });
     return [
@@ -140,7 +136,7 @@ export function manualSections(): ReferenceSection[] {
             entries: story,
         },
         { id: 'people', title: 'Characters', intro: 'The people the game’s manual introduces, and those you meet on the way.', entries: people },
-        { id: 'how_to_play', title: 'How to Play', pad: 'ps', intro: 'The PlayStation’s buttons as the game sets them; System → Button settings changes them.', entries: howTo },
+        { id: 'how_to_play', title: 'How to Play', pad: 'ps', /* else it would count the forms, and say there are three */ badge: '', intro: 'The PlayStation’s buttons as the game sets them; System → Button settings changes them.', entries: howTo },
         {
             id: 'on_screen',
             title: 'On Screen',
@@ -151,3 +147,66 @@ export function manualSections(): ReferenceSection[] {
 }
 
 export const SOTN_MANUAL: ReferenceSection[] = manualSections();
+
+/**
+ * The relics as the manual pictures them: what each does, once it's found. Until then a relic has no
+ * place on the page at any spoiler level (`when`). Its name is kept back exactly as the guide's step
+ * for it is, so holding it back here never blanks that step; `done` shows a held one whatever that
+ * reveal says. Where to look for one is the Items tab's and the guide's. A list, not a grid: in the
+ * old Ref a grid of one or two, as every player starts with, opens a card one column wide.
+ */
+export function relicsSection(guide: Walkthrough): ReferenceSection {
+    const steps = guide.chapters.flatMap(c => c.steps);
+    return {
+        id: 'relics',
+        title: 'Relics',
+        intro: 'What each one you’ve found does. One that’s switched off in the game’s Relics menu does nothing.',
+        /* a count would say how many there are to find */
+        badge: '',
+        entries: SOTN_RELICS.filter(r => r.group !== 'extra').map(r => {
+            const reveal = steps.find(s => s.title === r.label)?.revealWhen
+                ?? (inSecondCastle(r.locationId) ? SECOND_CASTLE_OPEN : undefined);
+            return {
+                id: `ref_${r.id}`,
+                title: r.label,
+                icon: r.iconId,
+                summary: r.summary,
+                when: has(r.id),
+                done: has(r.id),
+                ...(reveal ? { revealWhen: reveal } : {}),
+            };
+        }),
+    };
+}
+
+/** Its own ending too: the endings page opens for whoever has seen either (guide/reference.ts). */
+const PAST_THE_KEEP: Condition = { any: [SECOND_CASTLE_OPEN, RICHTER_PLAYED] };
+
+/**
+ * Ref as the game's manual, page by page (gameslate#540): the maintainer's nine in their order,
+ * then the shop, and two that aren't listed before the second castle opens. The sections above
+ * are what each page holds.
+ */
+export const SOTN_MANUAL_PAGES: Manual = {
+    logo: SOTN_LOGO_ICON_ID,
+    sections: [
+        { id: 'story', title: 'Story', kind: 'story', ref: 'backstory', soFar: SOTN_STORY_SECTION_ID },
+        { id: 'characters', title: 'Characters', kind: 'people', ref: 'people' },
+        { id: 'controls', title: 'Controls', kind: 'controls', ref: 'how_to_play' },
+        {
+            id: 'on_screen',
+            title: 'On screen',
+            kind: 'onScreen',
+            picture: SOTN_SCREEN_PICTURE_ID,
+            callouts: SOTN_CALLOUTS.map(c => ({ label: c.label, text: c.text, at: [c.at[0], c.at[1]] })),
+        },
+        { id: 'relics', title: 'Relics', kind: 'items', ref: 'relics' },
+        { id: 'weapons', title: 'Weapons', kind: 'items', ref: SOTN_WEAPONS_SECTION_ID },
+        { id: 'spells', title: 'Spells', kind: 'moves', ref: 'spells_commands' },
+        { id: 'enemies', title: 'Enemies', kind: 'bestiary', ref: 'enemies' },
+        { id: 'castle', title: 'Castle', kind: 'obstacles', ref: 'movement_gates' },
+        { id: 'librarian', title: 'Librarian', kind: 'items', ref: 'librarian' },
+        { id: 'second_castle', title: 'Later on', kind: 'items', ref: 'second_castle', when: SECOND_CASTLE_OPEN },
+        { id: 'endings', title: 'How it ends', kind: 'items', ref: 'endings', when: PAST_THE_KEEP },
+    ],
+};

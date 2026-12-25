@@ -1,15 +1,20 @@
+import fs from 'node:fs';
 import {
     createEvaluationContext,
     evaluate,
+    GameManifestSchema,
+    listedManualSections,
+    padSets,
     padUses,
     referenceFound,
     spoilerView,
     type GameState,
     type ReferenceEntry,
+    type ReferenceRow,
 } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
 import { SOTN_CASTLE_FLAGS_BYTES } from './addresses.js';
-import { SOTN_MILESTONES, SOTN_RELICS, SOTN_SPELLS } from './items.js';
+import { inSecondCastle, SOTN_MILESTONES, SOTN_RELICS, SOTN_SPELLS } from './items.js';
 import { SOTN_STORY_SECTION_ID, storyEntryId } from './manual.js';
 import type { SotnStoryStage } from './manual-text.js';
 import { sotnPack } from './pack.js';
@@ -51,9 +56,12 @@ const save = (flags: Record<string, boolean> = {}, inventory: string[] = []): Ga
     locationId: 'castle-entrance',
     position: null,
     inventory,
-    counters: {},
+    /* as every save read has */
+    counters: { level: 1 },
     objectives: {},
     flags: { ...UNSET, ...flags },
+    /* nothing owned: a set not read would leave Weapons unknown, and so listed */
+    flagSets: { equipOwned: Array.from({ length: 169 + 90 }, () => 0) },
 });
 const reveal = (e: ReferenceEntry, s: GameState) =>
     e.revealWhen ? evaluate(e.revealWhen, s, createEvaluationContext(cat, s)) : 'met';
@@ -89,12 +97,13 @@ const PAST: ReadonlyArray<readonly [SotnStoryStage, GameState]> = [
 describe("SOTN-42: Ref reads like the game's manual", () => {
     it('SOTN-42: keeps the pack’s own sections, then the manual’s in a manual’s order', () =>
         expect((cat.reference ?? []).map(s => s.id)).toEqual([
-            'spells_commands', 'weapons',
+            'spells_commands',
+            'weapons',
+            'relics',
             'movement_gates',
             'second_castle',
             'endings',
             'librarian',
-            'richter_moves',
             ...MANUAL_IDS,
         ]));
 
@@ -209,76 +218,165 @@ describe('SOTN-44: characters are the manual’s, then those met on the way', ()
     });
 });
 
-describe('SOTN-45: how to play gives the PlayStation’s buttons, every use of each', () => {
-    const labels = (id: string) => entry('how_to_play', id).rows?.map(r => r.label) ?? [];
+describe('SOTN-45, SOTN-99: how to play gives the PlayStation’s buttons, every use of each, a set for each body', () => {
+    const howTo = section('how_to_play');
+    const rows = howTo.entries.flatMap(e => (e.rows ?? []).map(row => ({ e, row, at: `${e.id}/${row.label}` })));
+    /* a row's view: withheld at every level until its own condition holds (the core's PADREF-34) */
+    const rowView = (row: ReferenceRow, s: GameState) =>
+        !row.revealWhen || evaluate(row.revealWhen, s, createEvaluationContext(cat, s)) === 'met' ? 'shown' : 'withheld';
+    /* what one set's pad draws: at the level that shows only what's found, the one that masks the rest, or all */
+    const usesOf = (setId: string, s: GameState, level: 0 | 1 | 2 = 0) => {
+        const set = padSets(howTo).find(x => x.id === setId);
+        if (!set) throw new Error(`no set ${setId}`);
+        return padUses(set.pad, set.entries, e => views(e, s)[level] ?? 'withheld', row => rowView(row, s));
+    };
+    const texts = (setId: string, s: GameState, button: string, level: 0 | 1 | 2 = 0) =>
+        (usesOf(setId, s, level).byButton.get(button) ?? []).map(u => u.text);
+    const ALL_RELICS = SOTN_RELICS.map(r => r.id);
+    const UNCAST = { spell_4: false, spell_6: false };
+    const CAST = { spell_4: true, spell_6: true };
+
+    it('SOTN-99: a set for each body, on foot first, each with what is the same in all of them', () => {
+        const sets = padSets(howTo);
+        expect(sets.map(x => [x.id, x.entries[0]?.title])).toEqual([
+            ['how_foot', 'On foot'],
+            ['how_bat', 'The bat’s moves'],
+            ['how_wolf', 'The wolf’s moves'],
+            ['how_mist', 'The mist’s moves'],
+            ['how_richter', 'Richter’s moves'],
+            ['how_menus', 'On the pause screen'],
+        ]);
+        for (const x of sets) expect(x.entries.slice(1).map(e => e.id), x.id).toEqual(['how_any', 'how_hearts', 'how_relics', 'how_spells', 'how_levels', 'how_map']);
+    });
+
     it('SOTN-45: every button has a use, in play or in the menus', () => {
-        const { byButton } = padUses('ps', section('how_to_play').entries, () => 'shown');
-        for (const b of ['dpad', 'Cross', 'Circle', 'Square', 'Triangle', 'L1', 'L2', 'R1', 'R2', 'start', 'select'])
-            expect(byButton.get(b)?.length, b).toBeGreaterThan(0);
+        const s = save();
+        const used = new Set(['how_foot', 'how_menus'].flatMap(id => [...usesOf(id, s).byButton.keys()]));
+        expect([...used].sort()).toEqual(['Circle', 'Cross', 'L1', 'L2', 'R1', 'R2', 'Square', 'Triangle', 'dpad', 'select', 'start'].sort());
     });
 
     it('SOTN-45: says "held" only where holding does something of its own', () =>
-        expect(
-            section('how_to_play').entries.flatMap(e => (e.rows ?? []).filter(r => r.when?.includes('held')).map(r => r.label)),
-        ).toEqual(['Duck', 'Jump higher', 'Keep a shield up', 'Bounce higher off a kick', 'Stop in the air', 'Wing Smash', 'Run', 'Swim']));
-
-    it('SOTN-45: gives each form its own entry, with the button that starts it first', () =>
-        expect(['how_bat', 'how_wolf', 'how_mist'].map(id => labels(id)[0])).toEqual(['Turn into a bat', 'Turn into a wolf', 'Turn into mist']));
+        expect(rows.filter(r => r.row.when?.includes('held')).map(r => r.at)).toEqual([
+            'how_foot/Duck',
+            'how_foot/Jump higher',
+            'how_foot/Bounce higher off a kick',
+            'how_foot/Keep a shield up',
+            'how_bat/Stop in the air',
+            'how_bat/Wing Smash',
+            'how_wolf/Run',
+            'how_wolf/Swim',
+            'how_richter/Run',
+            'how_richter/Duck',
+            'how_richter/Jump higher',
+            'how_richter/Swing the whip about',
+        ]));
 
     it.each([
-        ['how_double-jump', 'relic_leap_stone'],
         ['how_bat', 'relic_soul_of_bat'],
         ['how_wolf', 'relic_soul_of_wolf'],
         ['how_mist', 'relic_form_of_mist'],
-        ['how_super-jump', 'relic_gravity_boots'],
     ])('SOTN-45: %s shows once %s is found, and not before', (id, relic) => {
         const e = entry('how_to_play', id);
         expect(views(e, save())).toEqual(['withheld', 'masked', 'shown']);
+        expect(reveal(e, save({}, ALL_RELICS.filter(r => r !== relic)))).toBe('unmet');
         expect(reveal(e, save({}, [relic]))).toBe('met');
     });
 
-    /* what the pad draws at the level that shows only what's found, and at the one that masks the rest */
-    const usesOf = (s: GameState, button: string) =>
-        ([0, 1] as const).map(level =>
-            (padUses('ps', section('how_to_play').entries, e => views(e, s)[level] ?? 'withheld').byButton.get(button) ?? []).map(u => u.text),
-        );
-    it.each([
-        ['Cross', 'relic_leap_stone', ['Jump again', 'Flying kick', 'Bounce higher off a kick']],
-        ['Cross', 'relic_gravity_boots', ['Super jump, after down, up']],
-        ['R1', 'relic_soul_of_bat', ['Turn into a bat']],
-        ['R2', 'relic_soul_of_wolf', ['Turn into a wolf']],
-        ['L1', 'relic_form_of_mist', ['Turn into mist']],
-    ])('SOTN-45, PAD-03: on the pad, %s tells of no move before %s is found', (button, relic, opens) => {
-        const before = usesOf(save(), button)[0] ?? [];
-        expect(before.filter(u => opens.includes(u))).toEqual([]);
-        expect(usesOf(save(), button)).toEqual([before, before]);
-        /* every other move's relic held, so only its own can open it */
-        const others = SOTN_RELICS.map(r => r.id).filter(r => r !== relic);
-        for (const uses of usesOf(save({}, others), button)) expect(uses.filter(u => opens.includes(u))).toEqual([]);
-        for (const uses of usesOf(save({}, [relic]), button)) expect(uses).toEqual(expect.arrayContaining([...before, ...opens]));
+    it('SOTN-99: Richter’s set shows while he is played and once the game is beaten', () => {
+        const e = entry('how_to_play', 'how_richter');
+        expect(views(e, save({ ta_28: false }))).toEqual(['withheld', 'masked', 'shown']);
+        expect(reveal(e, save({ isRichter: true }))).toBe('met');
+        expect(reveal(e, save({ ta_28: true }))).toBe('met');
     });
 
-    it.each([
-        ['how_bat-sonar', ['relic_echo_of_bat', 'relic_soul_of_bat'], {}],
-        ['how_bat-fire', ['relic_fire_of_bat', 'relic_soul_of_bat'], {}],
-        ['how_wolf-swim', ['relic_skill_of_wolf', 'relic_soul_of_wolf', 'relic_holy_symbol'], {}],
-        ['how_wolf-charge', ['relic_skill_of_wolf', 'relic_soul_of_wolf'], { spell_4: true }],
-        ['how_wing-smash', ['relic_soul_of_bat'], { spell_6: true }],
-    ])('SOTN-80: %s shows with all it needs, and with any one missing doesn’t', (id, needs, cast) => {
-        const e = entry('how_to_play', id);
-        expect(e.needs).toEqual(needs);
-        const uncast = { spell_4: false, spell_6: false };
-        expect(views(e, save({ ...uncast, ...cast }, needs))).toEqual(['shown', 'shown', 'shown']);
-        for (const missing of needs)
-            expect(views(e, save({ ...uncast, ...cast }, needs.filter(n => n !== missing))), missing).toEqual(['withheld', 'masked', 'shown']);
-        if (Object.keys(cast).length > 0) expect(views(e, save(uncast, needs))).toEqual(['withheld', 'masked', 'shown']);
+    /* literal: the relics and the cast each move waits for, and what names it on the pad */
+    const WAITS: ReadonlyArray<[set: string, button: string, text: string, needs: string[], cast?: string]> = [
+        ['how_foot', 'Cross', 'Jump again', ['relic_leap_stone']],
+        ['how_foot', 'Cross', 'Flying kick', ['relic_leap_stone']],
+        ['how_foot', 'Cross', 'Bounce higher off a kick', ['relic_leap_stone']],
+        ['how_foot', 'Cross', 'Super jump', ['relic_gravity_boots']],
+        ['how_foot', 'Cross', 'Super jump in the air', ['relic_gravity_boots', 'relic_leap_stone']],
+        ['how_foot', 'R1', 'Turn into a bat', ['relic_soul_of_bat']],
+        ['how_foot', 'R2', 'Turn into a wolf', ['relic_soul_of_wolf']],
+        ['how_foot', 'L1', 'Turn into mist', ['relic_form_of_mist']],
+        ['how_bat', 'Triangle', 'Sonar', ['relic_echo_of_bat', 'relic_soul_of_bat']],
+        ['how_bat', 'Square', 'Fireball', ['relic_fire_of_bat', 'relic_soul_of_bat']],
+        ['how_bat', 'Cross', 'Wing Smash: roll, then let go', ['relic_soul_of_bat'], 'spell_6'],
+        ['how_bat', 'R2', 'Straight into a wolf', ['relic_soul_of_wolf']],
+        ['how_bat', 'L1', 'Straight into mist', ['relic_form_of_mist']],
+        ['how_wolf', 'Triangle', 'Swim', ['relic_skill_of_wolf', 'relic_soul_of_wolf', 'relic_holy_symbol']],
+        ['how_wolf', 'Cross', 'Leap out of the water', ['relic_skill_of_wolf', 'relic_soul_of_wolf', 'relic_holy_symbol']],
+        ['how_wolf', 'Square', 'Wolf Charge', ['relic_skill_of_wolf', 'relic_soul_of_wolf'], 'spell_4'],
+        ['how_wolf', 'R1', 'Straight into a bat', ['relic_soul_of_bat']],
+        ['how_wolf', 'L1', 'Straight into mist', ['relic_form_of_mist']],
+        ['how_mist', 'R1', 'Straight into a bat', ['relic_soul_of_bat']],
+        ['how_mist', 'R2', 'Straight into a wolf', ['relic_soul_of_wolf']],
+    ];
+    it('SOTN-99: those are all the moves that wait', () =>
+        expect(rows.filter(r => r.row.revealWhen).map(r => `${r.e.id}/${r.row.short ?? r.row.label}`).sort()).toEqual(
+            WAITS.map(([set, , text]) => `${set}/${text}`).sort(),
+        ));
+
+    it.each(WAITS.map(w => [w[0], w[1], w[2], w] as const))('SOTN-80, SOTN-99, PAD-03: %s, %s tells of "%s" with all it needs, and with any one missing doesn’t, at any level', (set, button, text, [, , , needs, cast]) => {
+        const form = { how_bat: 'relic_soul_of_bat', how_wolf: 'relic_soul_of_wolf', how_mist: 'relic_form_of_mist' }[set];
+        const held = [...new Set([...needs, ...(form ? [form] : [])])];
+        const row = rows.find(r => r.e.id === set && (r.row.short ?? r.row.label) === text)?.row;
+        expect(row?.needs).toEqual(needs);
+        for (const level of [0, 1, 2] as const) {
+            expect(texts(set, save({ ...UNCAST, ...(cast ? { [cast]: true } : {}) }, held), button, level)).toContain(text);
+            for (const missing of needs)
+                expect(texts(set, save(CAST, ALL_RELICS.filter(r => r !== missing)), button, level), missing).not.toContain(text);
+            if (cast) expect(texts(set, save(UNCAST, ALL_RELICS), button, level)).not.toContain(text);
+        }
+    });
+
+    it('SOTN-99: the words shown with a set name no relic but its own form’s', () => {
+        const own: Record<string, string> = { how_bat: 'relic_soul_of_bat', how_wolf: 'relic_soul_of_wolf', how_mist: 'relic_form_of_mist' };
+        const named = howTo.entries
+            /* what every manual tells of relics: the Cube comes first (SOTN-45) */
+            .filter(e => e.id !== 'how_relics')
+            .flatMap(e => {
+                const shown = [e.title, e.summary ?? '', ...(e.notes ?? []), ...(e.rows ?? []).filter(r => !r.revealWhen).flatMap(r => [r.label, r.detail, r.short ?? '', ...(r.also ?? [])])];
+                return SOTN_RELICS.filter(r => r.id !== own[e.id] && shown.some(t => t.includes(r.label))).map(r => `${e.id}: ${r.label}`);
+            });
+        expect(named).toEqual([]);
+    });
+
+    it('SOTN-99: a move with a motion gives it as arrows, and what else it takes in words', () =>
+        expect(rows.filter(r => r.row.sequence).map(r => [r.at, r.row.sequence, r.row.buttons, r.row.also ?? []])).toEqual([
+            ['how_foot/Super jump', ['down', 'up'], ['Cross'], ['MP']],
+            ['how_foot/Super jump in the air', ['down', 'up'], ['Cross'], ['MP']],
+            ['how_foot/A weapon’s own move', ['down', 'down-forward', 'forward'], ['Square', 'Circle'], ['a weapon that has one', 'MP']],
+            ['how_bat/Wing Smash', ['up', 'up-back', 'back', 'down-back', 'down', 'down-forward', 'forward'], ['Cross'], ['MP']],
+            ['how_wolf/Wolf Charge', ['down', 'down-forward', 'forward'], ['Square'], ['MP']],
+            ['how_richter/High Jump', ['down', 'up'], ['Cross'], []],
+            ['how_richter/Blade Dash', ['up', 'down', 'down-forward', 'forward'], ['Square'], []],
+        ]));
+
+    it('SOTN-99: a form’s spell has the same motion as in the spell table', () => {
+        const turned: Record<string, string> = { left: 'back', right: 'forward', 'up-left': 'up-back', 'down-left': 'down-back', 'down-right': 'down-forward' };
+        for (const [label, spell] of [['Wing Smash', 'spell_wing_smash'], ['Wolf Charge', 'spell_wolf_charge']] as const) {
+            const table = SOTN_SPELLS.find(x => x.id === spell)?.sequence.filter(w => w !== 'a').map(w => turned[w] ?? w);
+            expect(rows.find(r => r.row.label === label)?.row.sequence, label).toEqual(table);
+        }
+    });
+
+    /* the page keeps back a title that holds the name of a place not visited: "In the menus" was a "?" for the place called Menus */
+    it('SOTN-99: no title of Ref shown from the start holds a place’s name', () => {
+        const { locations } = GameManifestSchema.parse(
+            JSON.parse(fs.readFileSync(new URL('../registry/games/castlevania-sotn/manifest.json', import.meta.url), 'utf8')),
+        );
+        const places = Object.values(locations).map(l => l.name.toLowerCase());
+        const titles = (cat.reference ?? []).flatMap(r => r.entries.filter(e => !e.revealWhen).map(e => e.title));
+        expect(titles.length).toBeGreaterThan(20);
+        expect(titles.filter(t => places.some(p => t.toLowerCase().includes(p)))).toEqual([]);
     });
 
     it('SOTN-45: shows the rest of How to Play from the start', () =>
-        expect(section('how_to_play').entries.filter(e => !e.revealWhen).map(e => e.id)).toEqual([
-            'how_controls',
-            'how_fighting',
+        expect(howTo.entries.filter(e => !e.revealWhen).map(e => e.id)).toEqual([
+            'how_foot',
             'how_menus',
+            'how_any',
             'how_hearts',
             'how_relics',
             'how_spells',
@@ -289,7 +387,7 @@ describe('SOTN-45: how to play gives the PlayStation’s buttons, every use of e
     it('SOTN-81: a relic’s and a spell’s own text name the buttons How to Play does', () => {
         const summary = (id: string) => SOTN_RELICS.find(x => x.id === id)?.summary;
         expect(summary('relic_form_of_mist')).toContain('(L1)');
-        expect(summary('relic_skill_of_wolf')).toMatch(/Holy Symbol.*hold Triangle/);
+        expect(summary('relic_skill_of_wolf')).toMatch(/hold Triangle in deep water, once another relic/);
         const note = (id: string) => SOTN_SPELLS.find(x => x.id === id)?.castNote;
         expect(note('spell_tetra_spirit')).toMatch(/first ↑ for about half a second/);
         expect(note('spell_sword_brothers')).toMatch(/Hold the ↑ for a full second, let go/);
@@ -306,5 +404,59 @@ describe('SOTN-84: a spell is told once it’s been cast', () => {
             expect(views(e, save())[2], sp.id).toBe('shown');
             expect(views(e, save({ [sp.flagId]: true }))[0], sp.id).toBe('shown');
         }
+    });
+});
+
+describe('SOTN-100: Ref is the game’s manual, a page at a time', () => {
+    const pages = cat.manual?.sections ?? [];
+    const listed = (s: GameState) => {
+        const ctx = createEvaluationContext(cat, s);
+        return listedManualSections(cat.manual, cat.reference ?? [], {
+            shown: e => !e.when || evaluate(e.when, s, ctx) !== 'unmet',
+            actorCount: 146,
+            whenHolds: c => !c || evaluate(c, s, ctx) !== 'unmet',
+        }).map(p => p.title);
+    };
+    const NINE = ['Story', 'Characters', 'Controls', 'On screen', 'Relics', 'Weapons', 'Spells', 'Enemies', 'Castle'];
+
+    it('SOTN-100: the maintainer’s nine in their order, then the shop and what comes later', () =>
+        expect(pages.map(p => p.title)).toEqual([...NINE, 'Librarian', 'Later on', 'How it ends']));
+
+    it('SOTN-100: every section of Ref is on one page, On Screen as its picture', () => {
+        const held = pages.flatMap(p => (p.kind === 'onScreen' ? ['on_screen'] : p.kind === 'story' ? [p.ref, p.soFar ?? ''] : [p.ref]));
+        expect([...held].sort()).toEqual([...(cat.reference ?? []).map(r => r.id), cat.actorNotes?.reference?.id ?? ''].sort());
+    });
+
+    it('SOTN-100: the logo opens the story, and the pictures are the ones the disc’s build makes', () => {
+        expect(cat.manual?.logo).toBe('sotn_title_logo');
+        const screen = pages.find(p => p.kind === 'onScreen');
+        expect(screen?.kind === 'onScreen' && [screen.picture, screen.callouts.map(c => c.label)]).toEqual([
+            'sotn_screen',
+            ['Life', 'Magic', 'Hearts', 'Sub-weapon', 'What you picked up', 'The enemy’s name', 'Your hit'],
+        ]);
+    });
+
+    it('SOTN-100: the bar lists no page of the second castle or the endings before their time, and no Relics or Weapons with none held', () => {
+        const start = save({ ta_28: false });
+        expect(listed(start)).toEqual([...NINE.filter(t => t !== 'Relics' && t !== 'Weapons'), 'Librarian']);
+        expect(listed(save({ invertedCastleUnlocked: true, ta_28: false }))).toEqual([...NINE.filter(t => t !== 'Relics' && t !== 'Weapons'), 'Librarian', 'Later on', 'How it ends']);
+        expect(listed(save({ isRichter: true, ta_28: false }))).toEqual([...NINE.filter(t => t !== 'Relics' && t !== 'Weapons'), 'Librarian', 'How it ends']);
+    });
+
+    describe('the relics', () => {
+        const relics = section('relics').entries;
+        const there = (s: GameState) => relics.filter(e => e.when && evaluate(e.when, s) !== 'unmet').map(e => e.id);
+
+        it('SOTN-100: one for each relic a player can find', () =>
+            expect(relics.map(e => e.id)).toEqual(SOTN_RELICS.filter(r => r.group !== 'extra').map(r => `ref_${r.id}`)));
+
+        it('SOTN-100: each is told once it’s found, and has no place on the page before', () => {
+            expect(there(save())).toEqual([]);
+            for (const r of SOTN_RELICS.filter(x => x.group !== 'extra')) {
+                const s = save(inSecondCastle(r.locationId) ? { invertedCastleUnlocked: true } : {}, [r.id]);
+                expect(there(s), r.id).toEqual([`ref_${r.id}`]);
+                expect(views(entry('relics', `ref_${r.id}`), s), r.id).toEqual(['shown', 'shown', 'shown']);
+            }
+        });
     });
 });

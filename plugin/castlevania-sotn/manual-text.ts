@@ -40,31 +40,25 @@ export interface SotnPerson {
     readonly notes?: readonly string[];
 }
 
-export type SotnHowToId =
-    | 'controls'
-    | 'fighting'
-    | 'menus'
-    | 'double-jump'
-    | 'super-jump'
-    | 'bat'
-    | 'bat-sonar'
-    | 'bat-fire'
-    | 'wing-smash'
-    | 'wolf'
-    | 'wolf-swim'
-    | 'wolf-charge'
-    | 'mist'
-    | 'hearts'
-    | 'relics'
-    | 'spells'
-    | 'levels'
-    | 'map';
+/** A set of moves on its own drawing of the pad: what the buttons do on foot, in a form, as Richter. */
+export type SotnHowToSetId = 'foot' | 'menus' | 'bat' | 'wolf' | 'mist' | 'richter';
+export type SotnHowToId = SotnHowToSetId | 'any' | 'hearts' | 'relics' | 'spells' | 'levels' | 'map';
+
+/**
+ * A row as the text gives it: manual.ts holds it back until all it `needs` is found and, for a
+ * form's spell, until the game lists it as cast (gameslate#540). So a row's own words may name its
+ * relic, and an entry's notes, which are shown with the entry, may not.
+ */
+export interface SotnHowToRow extends Omit<ReferenceRow, 'revealWhen'> {
+    /** the spell's flag (`SOTN_SPELLS`) */
+    readonly cast?: string;
+}
 
 export interface SotnHowTo {
     readonly id: SotnHowToId;
     readonly title: string;
     readonly summary?: string;
-    readonly rows?: readonly ReferenceRow[];
+    readonly rows?: readonly SotnHowToRow[];
     readonly notes?: readonly string[];
 }
 
@@ -211,48 +205,114 @@ export const SOTN_PEOPLE: readonly SotnPerson[] = [
     },
 ];
 
+/** The sets first, then what is the same in each of them (no pad of its own: it joins every set). */
 export const SOTN_HOW_TO_PLAY: readonly SotnHowTo[] = [
     {
-        id: 'controls',
-        title: 'Buttons',
+        id: 'foot',
+        title: 'On foot',
         summary: 'The pad’s default layout. You can reassign it in the game.',
         rows: [
             { label: 'Move', detail: 'D-pad', buttons: ['dpad'] },
             { label: 'Duck', detail: 'Hold D-pad down', buttons: ['dpad'], when: ['held'] },
             { label: 'Jump', detail: 'Cross', buttons: ['Cross'] },
             { label: 'Jump higher', detail: 'Hold Cross; let go early for a short hop', buttons: ['Cross'], when: ['held'] },
+            { label: 'Jump again in the air', detail: 'Cross a second time, with the Leap Stone', buttons: ['Cross'], when: ['pressed again', 'in the air'], short: 'Jump again', needs: ['relic_leap_stone'] },
+            { label: 'Flying kick', detail: 'After the second jump, hold D-pad down and press Cross. A hit bounces you back up, and you can jump again from there', buttons: ['Cross'], with: ['dpad'], when: ['in the air'], needs: ['relic_leap_stone'] },
+            { label: 'Bounce higher off a kick', detail: 'Hold Cross as the kick lands', buttons: ['Cross'], when: ['held', 'in the air'], short: 'Bounce higher off a kick', needs: ['relic_leap_stone'] },
+            { label: 'Super jump', detail: 'Tap the D-pad down, then up, then press Cross, with the Gravity Boots. It costs MP, and you need room to stand', buttons: ['Cross'], sequence: ['down', 'up'], short: 'Super jump', needs: ['relic_gravity_boots'], also: ['MP'] },
+            { label: 'Super jump in the air', detail: 'The same motion and Cross, once you’ve used your second jump, as often as your MP allows', buttons: ['Cross'], sequence: ['down', 'up'], when: ['in the air'], needs: ['relic_gravity_boots', 'relic_leap_stone'], also: ['MP'] },
             { label: 'Drop through a thin floor', detail: 'Hold D-pad down and press Cross', buttons: ['Cross'], with: ['dpad'], short: 'Drop through a thin floor' },
             { label: 'Use what’s in the right hand', detail: 'Square', buttons: ['Square'], short: 'Use the right hand' },
             { label: 'Use what’s in the left hand', detail: 'Circle', buttons: ['Circle'], short: 'Use the left hand' },
+            { label: 'Keep a shield up', detail: 'Hold Square or Circle, whichever hand has the shield', buttons: ['Square', 'Circle'], when: ['held'], also: ['a shield in that hand'] },
+            { label: 'Throw your sub-weapon', detail: 'Hold D-pad up and press Square or Circle', buttons: ['Square', 'Circle'], with: ['dpad'], short: 'Throw your sub-weapon', also: ['a sub-weapon', 'hearts'] },
+            { label: 'A weapon’s own move', detail: 'Roll the D-pad down, down-forward, forward, then Square or Circle, with both feet on the ground. It costs MP', buttons: ['Square', 'Circle'], sequence: ['down', 'down-forward', 'forward'], short: 'A weapon’s own move', also: ['a weapon that has one', 'MP'] },
+            { label: 'Use both hands at once', detail: 'Square and Circle together. Only certain pairs do something new, such as the Shield Rod with a shield', buttons: ['Square'], with: ['Circle'], also: ['a pair that has a move'] },
             { label: 'Back dash', detail: 'Triangle, on the ground', buttons: ['Triangle'] },
-            { label: 'Pause and the menu', detail: 'Start', buttons: ['start'], short: 'Pause, open the menu' },
-            { label: 'Skip a scene', detail: 'Start, in the scenes that allow it', buttons: ['start'] },
-            { label: 'The map', detail: 'Select, and again to close it', buttons: ['select'], short: 'Open the map' },
+            { label: 'Break free', detail: 'Keep tapping the D-pad this way and that, fast', buttons: ['dpad'], when: ['tapped fast'], short: 'Break free of stone or an Imp' },
             { label: 'Save, in a save room', detail: 'D-pad up, under the floating shape', buttons: ['dpad'], when: ['at the right spot'], short: 'Save' },
             { label: 'Warp, sit down, or ride a lift', detail: 'D-pad up, standing at it; D-pad down sends a lift down', buttons: ['dpad'], when: ['at the right spot'], short: 'Warp, sit, ride a lift' },
-        ],
-        notes: ['To swap buttons, open the System menu and choose Button settings.', 'The back dash is quicker than walking and gets you out of reach in a fight.'],
-    },
-    {
-        id: 'fighting',
-        title: 'Fighting',
-        rows: [
-            { label: 'Keep a shield up', detail: 'Hold Square or Circle, whichever hand has the shield', buttons: ['Square', 'Circle'], when: ['held'] },
-            { label: 'Throw your sub-weapon', detail: 'Hold D-pad up and press Square or Circle', buttons: ['Square', 'Circle'], with: ['dpad'], short: 'Throw your sub-weapon' },
-            { label: 'A weapon’s own move', detail: 'Roll the D-pad down, down-forward, forward, then Square or Circle', buttons: ['Square', 'Circle'], short: 'Some weapons’ own move' },
-            { label: 'Use both hands at once', detail: 'Square and Circle together', buttons: ['Square'], with: ['Circle'] },
-            { label: 'Break free', detail: 'Keep tapping the D-pad this way and that, fast', buttons: ['dpad'], when: ['tapped fast'], short: 'Break free of stone or an Imp' },
+            { label: 'Turn into a bat', detail: 'R1. Not in water', buttons: ['R1'], needs: ['relic_soul_of_bat'], also: ['MP'] },
+            { label: 'Turn into a wolf', detail: 'R2', buttons: ['R2'], needs: ['relic_soul_of_wolf'], also: ['MP'] },
+            { label: 'Turn into mist', detail: 'L1. Not in water', buttons: ['L1'], needs: ['relic_form_of_mist'], also: ['MP'] },
         ],
         notes: [
-            'Only some weapons have a move of their own. It costs MP and works with both feet on the ground.',
+            'To swap buttons, open the System menu and choose Button settings.',
+            'The back dash is quicker than walking and gets you out of reach in a fight.',
             'A few weapons do something else on back, forward and the attack button.',
-            'Both hands at once does something new only for certain pairs, such as the Shield Rod with a shield.',
             'Break free when you’re turned to stone, or when an Imp has hold of you.',
         ],
     },
     {
+        id: 'bat',
+        title: 'The bat’s moves',
+        rows: [
+            { label: 'Fly', detail: 'D-pad, any way', buttons: ['dpad'] },
+            { label: 'Stop in the air', detail: 'Hold Cross', buttons: ['Cross'], when: ['held'] },
+            { label: 'Send out a sound wave', detail: 'Triangle, with the Echo of Bat. It shows you the way in a dark room', buttons: ['Triangle'], short: 'Sonar', needs: ['relic_echo_of_bat', 'relic_soul_of_bat'] },
+            { label: 'Breathe a fireball', detail: 'Square or Circle, with the Fire of Bat. Each one costs MP', buttons: ['Square', 'Circle'], short: 'Fireball', needs: ['relic_fire_of_bat', 'relic_soul_of_bat'], also: ['MP'] },
+            { label: 'Wing Smash', detail: 'Hold Cross, roll the D-pad from up round behind you and under to forward, then let go of Cross. You’re back in your own shape when it ends, or when you hit a wall', buttons: ['Cross'], sequence: ['up', 'up-back', 'back', 'down-back', 'down', 'down-forward', 'forward'], when: ['held'], short: 'Wing Smash: roll, then let go', needs: ['relic_soul_of_bat'], cast: 'spell_6', also: ['MP'] },
+            { label: 'Change back', detail: 'R1', buttons: ['R1'] },
+            { label: 'Straight into a wolf', detail: 'R2', buttons: ['R2'], needs: ['relic_soul_of_wolf'], also: ['MP'] },
+            { label: 'Straight into mist', detail: 'L1', buttons: ['L1'], needs: ['relic_form_of_mist'], also: ['MP'] },
+        ],
+        notes: ['The Soul of Bat gives you this form. It uses MP all the while.', 'Water puts an end to it, and you can’t change into it there.'],
+    },
+    {
+        id: 'wolf',
+        title: 'The wolf’s moves',
+        rows: [
+            { label: 'Walk', detail: 'D-pad', buttons: ['dpad'] },
+            { label: 'Run', detail: 'Tap the D-pad twice the same way and hold it', buttons: ['dpad'], when: ['tapped twice', 'held'] },
+            { label: 'Jump', detail: 'Cross', buttons: ['Cross'] },
+            { label: 'Jump high', detail: 'Hold D-pad up and press Cross', buttons: ['Cross'], with: ['dpad'] },
+            { label: 'Swim', detail: 'Hold Triangle in deep water and steer with the D-pad: you rise while you hold left, right or up, and sink when you don’t. It takes both the Skill of Wolf and the Holy Symbol', buttons: ['Triangle'], when: ['held', 'in water'], needs: ['relic_skill_of_wolf', 'relic_soul_of_wolf', 'relic_holy_symbol'], also: ['deep water'] },
+            { label: 'Leap out of the water', detail: 'Cross, while swimming', buttons: ['Cross'], when: ['in water'], needs: ['relic_skill_of_wolf', 'relic_soul_of_wolf', 'relic_holy_symbol'] },
+            { label: 'Wolf Charge', detail: 'Roll the D-pad down, down-forward, forward, then Square, with the Skill of Wolf. Circle won’t do it, and without the motion the wolf has no bite', buttons: ['Square'], sequence: ['down', 'down-forward', 'forward'], needs: ['relic_skill_of_wolf', 'relic_soul_of_wolf'], cast: 'spell_4', also: ['MP'] },
+            { label: 'Change back', detail: 'R2', buttons: ['R2'] },
+            { label: 'Straight into a bat', detail: 'R1. Not in water', buttons: ['R1'], needs: ['relic_soul_of_bat'], also: ['MP'] },
+            { label: 'Straight into mist', detail: 'L1. Not in water', buttons: ['L1'], needs: ['relic_form_of_mist'], also: ['MP'] },
+        ],
+        notes: ['The Soul of Wolf gives you this form. It uses MP slowly.', 'The longer you run, the faster you go. Running into a wall at speed throws you back.'],
+    },
+    {
+        id: 'mist',
+        title: 'The mist’s moves',
+        rows: [
+            { label: 'Drift', detail: 'D-pad, any way', buttons: ['dpad'] },
+            { label: 'Change back', detail: 'L1', buttons: ['L1'] },
+            { label: 'Straight into a bat', detail: 'R1', buttons: ['R1'], needs: ['relic_soul_of_bat'], also: ['MP'] },
+            { label: 'Straight into a wolf', detail: 'R2', buttons: ['R2'], needs: ['relic_soul_of_wolf'], also: ['MP'] },
+        ],
+        notes: [
+            'The Form of Mist gives you this form. At first it’s over in a moment and costs a lot of MP; there’s no need to hold the button.',
+            'Water puts an end to it, and you can’t change into it there.',
+        ],
+    },
+    {
+        id: 'richter',
+        title: 'Richter’s moves',
+        rows: [
+            { label: 'Walk', detail: 'D-pad', buttons: ['dpad'] },
+            { label: 'Run', detail: 'Tap the D-pad twice the same way and hold it', buttons: ['dpad'], when: ['tapped twice', 'held'] },
+            { label: 'Duck', detail: 'Hold D-pad down', buttons: ['dpad'], when: ['held'] },
+            { label: 'Jump', detail: 'Cross', buttons: ['Cross'] },
+            { label: 'Jump higher', detail: 'Hold Cross; let go early for a short hop. In the fight that opens the game every jump is the same', buttons: ['Cross'], when: ['held'] },
+            { label: 'Backflip', detail: 'Jump with no direction held, and press Cross again at once', buttons: ['Cross'], when: ['pressed again', 'in the air'] },
+            { label: 'Slide', detail: 'Hold D-pad down and press Cross', buttons: ['Cross'], with: ['dpad'] },
+            { label: 'Flying kick', detail: 'Press Cross again as the slide starts', buttons: ['Cross'], when: ['pressed again'], short: 'Flying kick, out of a slide' },
+            { label: 'High Jump', detail: 'Let go of everything, tap the D-pad down, then up, then press Cross. It shoots Richter straight up and nothing can hurt him on the way. It works from the ground, and again in the air once he’s falling', buttons: ['Cross'], sequence: ['down', 'up'] },
+            { label: 'Crack the whip', detail: 'Square', buttons: ['Square'] },
+            { label: 'Swing the whip about', detail: 'Keep Square held after a crack and steer with the D-pad', buttons: ['Square'], when: ['held'] },
+            { label: 'Throw his sub-weapon', detail: 'Hold D-pad up and press Square', buttons: ['Square'], with: ['dpad'], also: ['a sub-weapon', 'hearts'] },
+            { label: 'Blade Dash', detail: 'Roll the D-pad up, down, down-forward, forward, then Square, on the ground or in the air. A long rush forward; a hit still lands on him', buttons: ['Square'], sequence: ['up', 'down', 'down-forward', 'forward'] },
+            { label: 'Item Crash', detail: 'Triangle, on the ground: your sub-weapon’s strongest attack, for a lot of hearts. Nothing can hurt him while it starts', buttons: ['Triangle'], also: ['many hearts'] },
+            { label: 'Warp, or ride a lift', detail: 'D-pad up, standing at it; D-pad down sends a lift down', buttons: ['dpad'], when: ['at the right spot'] },
+        ],
+    },
+    {
         id: 'menus',
-        title: 'In the menus',
+        title: 'On the pause screen',
         rows: [
             { label: 'Choose', detail: 'Cross', buttons: ['Cross'], when: ['in a menu'] },
             { label: 'Go back', detail: 'Triangle', buttons: ['Triangle'], when: ['in a menu'] },
@@ -261,98 +321,18 @@ export const SOTN_HOW_TO_PLAY: readonly SotnHowTo[] = [
             { label: 'Slot before', detail: 'L2, on the Equip screen', buttons: ['L2'], when: ['in a menu'], short: 'Equipment slot before' },
             { label: 'Page up', detail: 'L1, in a list of equipment', buttons: ['L1'], when: ['in a menu'] },
             { label: 'Page down', detail: 'R1, in a list of equipment', buttons: ['R1'], when: ['in a menu'] },
+        ],
+    },
+    {
+        id: 'any',
+        title: 'Any time',
+        rows: [
+            { label: 'Pause and the menu', detail: 'Start. Richter has no menu: for him it only pauses', buttons: ['start'], short: 'Pause, open the menu' },
+            { label: 'Skip a scene', detail: 'Start, in the scenes that allow it', buttons: ['start'] },
+            { label: 'The map', detail: 'Select, and again to close it', buttons: ['select'], short: 'Open the map' },
             { label: 'Quit to the title screen', detail: 'Hold Select, then press Start and hold both for about two seconds', buttons: ['start'], with: ['select'], short: 'Quit to the title screen' },
         ],
         notes: ['Quitting to the title doesn’t save: anything since your last save is lost.'],
-    },
-    {
-        id: 'double-jump',
-        title: 'Jumping twice',
-        rows: [
-            { label: 'Jump again in the air', detail: 'Cross', buttons: ['Cross'], when: ['in the air'], short: 'Jump again' },
-            { label: 'Flying kick', detail: 'After the second jump, hold D-pad down and press Cross', buttons: ['Cross'], with: ['dpad'], when: ['in the air'] },
-            { label: 'Bounce higher off a kick', detail: 'Hold Cross as the kick lands', buttons: ['Cross'], when: ['held', 'in the air'], short: 'Bounce higher off a kick' },
-        ],
-        notes: ['The Leap Stone lets you press jump a second time while airborne.', 'A flying kick that hits bounces you back up, and you can jump again from there.'],
-    },
-    {
-        id: 'super-jump',
-        title: 'Leaping to the ceiling',
-        rows: [
-            { label: 'Super jump', detail: 'Tap the D-pad down, then up, then press Cross', buttons: ['Cross'], short: 'Super jump, after down, up' },
-        ],
-        notes: [
-            'The Gravity Boots let you do this. It costs MP, and you need room to stand.',
-            'With the Leap Stone too, it also works in the air once you’ve used your second jump, as often as your MP allows.',
-        ],
-    },
-    {
-        id: 'bat',
-        title: 'Flying as a bat',
-        rows: [
-            { label: 'Turn into a bat', detail: 'R1, and again to change back', buttons: ['R1'] },
-            { label: 'Fly', detail: 'D-pad, any way', buttons: ['dpad'], when: ['flying'] },
-            { label: 'Stop in the air', detail: 'Hold Cross', buttons: ['Cross'], when: ['held', 'flying'], short: 'Stop in the air, as a bat' },
-        ],
-        notes: ['The Soul of Bat gives you this form. It uses MP all the while.', 'Water puts an end to it, and you can’t change into it there.'],
-    },
-    {
-        id: 'bat-sonar',
-        title: 'The bat’s sonar',
-        rows: [{ label: 'Send out a sound wave', detail: 'Triangle, as a bat', buttons: ['Triangle'], when: ['flying'], short: 'Sonar, as a bat' }],
-        notes: ['The Echo of Bat gives the bat this. It shows you the way in a dark room.'],
-    },
-    {
-        id: 'bat-fire',
-        title: 'The bat’s fireball',
-        rows: [{ label: 'Breathe a fireball', detail: 'Square or Circle, as a bat', buttons: ['Square', 'Circle'], when: ['flying'], short: 'Fireball, as a bat' }],
-        notes: ['The Fire of Bat gives the bat this. Each one costs MP.'],
-    },
-    {
-        id: 'wing-smash',
-        title: 'Dashing as a bat',
-        rows: [
-            { label: 'Wing Smash', detail: 'As a bat, hold Cross, roll the D-pad from up round behind you and under to forward, then let go of Cross', buttons: ['Cross'], when: ['held', 'flying'], short: 'Wing Smash, as a bat' },
-        ],
-        notes: ['You’re back in your own shape when it ends, or when you hit a wall.'],
-    },
-    {
-        id: 'wolf',
-        title: 'Running as a wolf',
-        rows: [
-            { label: 'Turn into a wolf', detail: 'R2, and again to change back', buttons: ['R2'] },
-            { label: 'Run', detail: 'Tap the D-pad twice the same way and hold it', buttons: ['dpad'], when: ['tapped twice', 'held'], short: 'Run, as a wolf' },
-            { label: 'Jump high as a wolf', detail: 'Hold D-pad up and press Cross', buttons: ['Cross'], with: ['dpad'], short: 'High jump, as a wolf' },
-        ],
-        notes: ['The Soul of Wolf gives you this form. It uses MP slowly.', 'The longer you run, the faster you go. Running into a wall at speed throws you back.'],
-    },
-    {
-        id: 'wolf-swim',
-        title: 'Swimming as a wolf',
-        rows: [
-            { label: 'Swim', detail: 'Hold Triangle in deep water, as a wolf; steer with the D-pad', buttons: ['Triangle'], when: ['held', 'in water'], short: 'Swim, as a wolf' },
-        ],
-        notes: ['It takes the Skill of Wolf and the Holy Symbol together. You rise while you hold left, right or up, and sink when you don’t; press Cross to leap.'],
-    },
-    {
-        id: 'wolf-charge',
-        title: 'Biting as a wolf',
-        rows: [
-            { label: 'Wolf Charge', detail: 'As a wolf, roll the D-pad down, down-forward, forward, then Square', buttons: ['Square'], short: 'Wolf Charge, as a wolf' },
-        ],
-        notes: ['The Skill of Wolf allows it. Circle won’t do it, only Square. Without the motion the wolf has no bite.'],
-    },
-    {
-        id: 'mist',
-        title: 'Drifting as mist',
-        rows: [
-            { label: 'Turn into mist', detail: 'L1, and again to change back', buttons: ['L1'] },
-            { label: 'Drift', detail: 'D-pad, any way, as mist', buttons: ['dpad'], when: ['with a direction'], short: 'Drift, as mist' },
-        ],
-        notes: [
-            'The Form of Mist gives you this form. At first it’s over in a moment and costs a lot of MP; there’s no need to hold the button.',
-            'Water puts an end to it, and you can’t change into it there.',
-        ],
     },
     {
         id: 'hearts',

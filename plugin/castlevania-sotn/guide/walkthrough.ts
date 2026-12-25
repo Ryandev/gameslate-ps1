@@ -239,6 +239,7 @@ export const walkthrough: Walkthrough = {
         },
         {
             id: 'first_castle_finds',
+            optional: true,
             title: 'The castle’s optional relics',
             locationId: 'castle-entrance',
             steps: withClosing(
@@ -284,6 +285,7 @@ export const walkthrough: Walkthrough = {
         },
         {
             id: 'second_castle_finds',
+            optional: true,
             title: 'Reverse Castle: the other finds',
             revealWhen: SECOND_CASTLE_OPEN,
             locationId: 'floating-catacombs',
