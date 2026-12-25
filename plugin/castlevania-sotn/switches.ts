@@ -1,9 +1,10 @@
-import type { Condition, MapLandmark } from '@gameslate/sdk';
+import { guardNotNull, type Condition, type MapLandmark } from '@gameslate/sdk';
 import type { Vec3 } from '../topdown.js';
 import { SOTN_SWITCH_FLAGS_BYTES } from './addresses.js';
 import { cellOnGameMap } from './castle-map.js';
-import { readSotnLayoutEntities, type SotnLayoutEntity } from './layout.js';
+import { readSotnLayoutEntities, readSotnRoomHeaders, type SotnLayoutEntity } from './layout.js';
 import { insideZone, type SotnDiscFile } from './npcs.js';
+import { sotnFirstFramePlace, type SotnProgram } from './objects.js';
 import { PIN_CATEGORIES } from './pin-categories.js';
 import { getSotnZone } from './places.js';
 import { SOTN_CELL_PX, type SotnParsedZone } from './stage.js';
@@ -30,16 +31,30 @@ export interface SotnSwitchPlacement {
     readonly castleY: number;
 }
 
-/** A thing its code moves to its room's left wall stands this far in from it. */
-const LEFT_WALL_INSET_PX = 32;
+/** Where an entity stands once its own code has run a frame, in castle pixels. */
+export type SotnFirstFrame = (stageDir: string, placed: SotnLayoutEntity) => { readonly castleX: number; readonly castleY: number };
+
+/** `SotnFirstFrame` by the disc's own code: `programOf` gives each stage's. */
+export const sotnFirstFrameOn =
+    (programOf: (stageDir: string) => SotnProgram): SotnFirstFrame =>
+    (stageDir, placed) => {
+        const program = programOf(stageDir);
+        const room = readSotnRoomHeaders(program.overlay, stageDir).find(r => r.roomIndex === placed.roomIndex);
+        guardNotNull(room, `${stageDir} has no room ${placed.roomIndex}`);
+        const [left, top] = [room.left * SOTN_CELL_PX, room.top * SOTN_CELL_PX];
+        const { entityId, castleX, castleY } = placed;
+        const at = sotnFirstFramePlace(program, { layoutId: room.objLayoutId, entityId, x: castleX - left, y: castleY - top });
+        return { castleX: left + at.x, castleY: top + at.y };
+    };
 
 /**
- * Where each stands, from the disc. One found in more or fewer places than its stage puts it, or
+ * Where each stands, from the disc: where its stage's layout puts it, or, for one its own code moves, where that code does. One found in more or fewer places than its stage puts it, or
  * outside its zone's rooms, is a misread and throws.
  */
 export function findSotnSwitches(
     read: SotnDiscFile,
     zones: ReadonlyMap<string, SotnParsedZone>,
+    firstFrame: SotnFirstFrame,
 ): SotnSwitchPlacement[] {
     const layouts = new Map<string, readonly SotnLayoutEntity[]>();
     const layoutOf = (stageDir: string): readonly SotnLayoutEntity[] => {
@@ -50,9 +65,9 @@ export function findSotnSwitches(
     return SOTN_SWITCHES.flatMap(spec => {
         const zone = zones.get(spec.zoneId);
         if (!zone) throw new Error(`${spec.id}: no zone ${spec.zoneId}`);
-        const places = layoutOf(spec.stageDir).filter(
-            e => e.entityId === spec.entityId && (spec.params === undefined || e.params === spec.params),
-        );
+        const places = layoutOf(spec.stageDir)
+            .filter(e => e.entityId === spec.entityId && (spec.params === undefined || e.params === spec.params))
+            .map(e => (spec.placedByCode ? firstFrame(spec.stageDir, e) : e));
         const wanted = spec.places ?? 1;
         if (places.length !== wanted)
             throw new Error(`${spec.id}: the disc places it ${places.length} times, not ${wanted}`);
@@ -61,7 +76,7 @@ export function findSotnSwitches(
                 throw new RangeError(`${spec.id}: ${p.castleX},${p.castleY} is outside ${spec.zoneId}'s rooms`);
         return places.map(p => ({
             switchId: spec.id,
-            castleX: spec.atLeftWall ? cellOf(p.castleX) * SOTN_CELL_PX + LEFT_WALL_INSET_PX : p.castleX,
+            castleX: p.castleX,
             castleY: p.castleY,
         }));
     });

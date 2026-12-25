@@ -367,6 +367,11 @@ export const SOTN_RELIC_CONTAINER = {
     entries: 4,
     firstRelicParams: 2,
 } as const;
+/*
+ * The Castle Entrance's trap door (`EntityTrapDoor`, `st/e_trapdoor.h`), by its place in
+ * `EntityUpdates[]` plus one (`st/np3/e_init.c`; `st/no3`'s is the same).
+ */
+export const SOTN_TRAP_DOOR = { zoneId: 'castle-entrance', stageDir: 'NP3', entityId: 0x23 } as const;
 export const SOTN_DRA_ROOM_TELEPORTS_OFF = 0x0245c; // 131 * 10 B
 export const SOTN_DRA_BOSS_TELEPORTS_OFF = 0x0297c; // 28 * 20 B
 export const SOTN_DRA_SECRET_WALLS_OFF = 0x02bc0; // 15 * 5 B

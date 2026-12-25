@@ -419,6 +419,7 @@ const TOP_SWITCHES = zoneSwitches('castle-keep', 'TOP', [
         /* `e_elevator.c` */
         entityId: 0x20,
         code: 'func_us_801AABA4',
+        placedByCode: true,
         reveal: 'seen',
     },
     {
@@ -539,6 +540,7 @@ const NO4_SWITCHES = zoneSwitches('underground-caverns', 'NO4', [
         /* `cavern_bg_effects.h`: pushed onto the spring it sets the flag */
         entityId: 0x36,
         code: 'EntityWaterBox',
+        placedByCode: true,
         doneBy: { flag: 'NO4_WATER_BLOCKED' },
         reveal: 'seen',
     },
@@ -550,7 +552,7 @@ const NO4_SWITCHES = zoneSwitches('underground-caverns', 'NO4', [
         /* `first_c_file.c`: pushed in, it sets the flag */
         entityId: 0x5d,
         code: 'func_us_801C5628',
-        atLeftWall: true,
+        placedByCode: true,
         doneBy: { flag: 'NO4_SKELETON_APE_AND_BRIDGE' },
         reveal: 'seen',
     },

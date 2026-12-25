@@ -103,8 +103,8 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   Castle)" in the second castle. _(the maintainer, 2026-12-17: "a better name instead of 'Zone
   Architecture' ... maybe 'Local Map/Whole Map'"; the lead picked those)_
 - **SOTN-22** Rooms Explored, Rooms Explored Here and the map's percentage open the rooms not yet
-  explored (design rule 12, ITEMS-41): every cell of each castle's own map (`F_MAP.BIN`), 945 a
-  castle and 1,890 in all, grouped under the zone whose stage rooms cover it, ticked off by the
+  explored (design rule 12, ITEMS-41): every cell of each castle's own map (`F_MAP.BIN`) a player
+  can enter (SOTN-77), 942 a castle and 1,884 in all, grouped under the zone whose stage rooms cover it, ticked off by the
   cell's entered bit in `g_CastleMap` (the bit `g_RoomCount` counts). The game names no room, so
   a room is its column and row on the castle grid, and opens the map at its Rooms Not Explored
   pin where it has one (a stage's own room before a passage between stages). A room is named
@@ -193,9 +193,8 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   rooms cover in a layer it doesn't draw, so Map Options' "Areas not explored" marks the very cells not
   yet entered on both maps, a row opens the map on its cell and a zone's heading on its cells
   left. A zone off the castle map (the prologue, the nightmare) names none: the game counts none
-  of its rooms. All 945 cells a castle's map draws are marked, though the first castle counts
-  942: the decomp leaves the three uncounted cells unnamed, and its hidden-on-map flag covers none
-  of the map's cells (`rooms.test.ts`, the README). _(the maintainer,
+  of its rooms. Of the 945 cells a castle's map draws, the three no player can enter
+  (SOTN-77) aren't marked (`rooms.test.ts`). _(the maintainer,
   2026-12-17: "a togglable overlay that slightly dimmed that square ... so the user can see what
   parts of the map are counted (like the hud/mini-map)")_
 - **SOTN-35** The header shows the game's own title-screen logo ("Castlevania" over "Symphony of
@@ -320,7 +319,9 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
 - **SOTN-55** A zone's Local map pins what the player works to open the castle up, each where the
   player's own disc places it and worded by what it does ("Lever: starts the elevator"), under Map
   Options' Levers & Switches, Elevators and Hidden Ways. The Outer Wall's come first: its elevator's
-  lever, the elevator at each stop, the wall that breaks and the hidden lift behind it. One the disc
+  lever, the elevator at each stop, the wall that breaks and the hidden lift behind it. One whose
+  own code stands it elsewhere (the Castle Keep's lift, the caverns' crate) is pinned where that code,
+  run from the disc at build time, puts it. One the disc
   places more or fewer times than the pack expects, or outside its zone, fails the asset
   (`switches.test.ts`, `map.test.ts`, `source.test.ts`, `addresses.test.ts`). _(the maintainer,
   2026-12-24: "you need to trigger the switch at the top of the elevator shaft, yet its not, its even
@@ -391,3 +392,14 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   trouble, say how to fight them as SOTN-71 has the first castle's bosses do: every entry
   SOTN-74 calls a boss has a Tip (`tactics.test.ts`). _(the maintainer, 2026-12-24: "more detail on
   the enemies, how to beat/weaknessess")_
+- **SOTN-77** The rooms under the Castle Entrance's trap door, which the PlayStation game never opens
+  from above, are in no list of rooms left, have no save room pin and no unexplored mark, in either
+  castle; the map still draws them. They are found on the player's disc at build time, by filling the
+  castle's open tiles from behind the door; a fill that finds another way in fails the asset
+  (`sealed-rooms.test.ts`, `rooms.test.ts`). _(gameslate-ps1#1: three cells the game doesn't count)_
+- **SOTN-78** A drawn room shows no gap between one game screen and the next below it, and a sky the
+  game holds still, whose edges don't meet, has every other copy turned left to right so they do
+  (`render.test.ts`). _(gameslate-ps1#1)_
+- **SOTN-79** What a room's layout sets up at each of its ways in is drawn on every screen of the room,
+  as in play: the Long Library's far shelves, the caverns' lakes and falls (`objects.test.ts`).
+  _(gameslate-ps1#1)_

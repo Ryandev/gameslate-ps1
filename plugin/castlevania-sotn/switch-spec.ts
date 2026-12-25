@@ -97,8 +97,8 @@ export interface SotnSwitchRow {
     readonly params?: number;
     /** how many places the disc gives it (1 unless said): more or fewer is a misread */
     readonly places?: number;
-    /** its code moves it to its room's left wall, whatever the layout says */
-    readonly atLeftWall?: true;
+    /** its code stands it somewhere else than the layout says: the disc's own code is run to tell where */
+    readonly placedByCode?: true;
     /** the flag set when it's done */
     readonly doneBy?: SotnSwitchBit;
     /** the code that sets that flag, when it isn't the thing's own */

@@ -3,7 +3,7 @@ import { VIEW_WIDTH } from '../topdown.js';
 import { SOTN_STAGE_OVERLAY_ADDR } from './addresses.js';
 import { psxBlend, PsxGpu, PsxGpuError, VRAM_H, VRAM_W, type PsxVram } from '../psx-gpu.js';
 import type { SotnFit } from './map.js';
-import { SOTN_CAMERA_DOWN, SOTN_ORDER_SLOTS, type SotnObjectScreen, type SotnRoomObjects, type SotnStageObjects } from './objects.js';
+import { SOTN_CAMERA_DOWN, SOTN_ORDER_SLOTS, SOTN_SCREEN_ROWS, type SotnObjectScreen, type SotnRoomObjects, type SotnStageObjects } from './objects.js';
 import { SOTN_CELL_PX, SOTN_TILE_PX, type SotnLayerRef, type SotnParsedRoom, type SotnParsedZone } from './stage.js';
 
 /*
@@ -22,7 +22,8 @@ import { SOTN_CELL_PX, SOTN_TILE_PX, type SotnLayerRef, type SotnParsedRoom, typ
  * - The inverted castle's stages are their own files, their layouts and tile pictures already
  *   turned over, so they're drawn the same way (RNZ0 room 16 is NZ0 room 16 rotated half a turn).
  * - A background scrolls slower than the room in play; on the map it's laid from the room's
- *   corner, repeated to fill the room.
+ *   corner, repeated to fill the room. One the game holds still on the screen (a sky) need not join
+ *   its own next copy: where it doesn't, every other copy is turned left to right, so they meet.
  * - Doors, candles, lifts and other objects aren't tiles: `objects.ts` has the game's own code
  *   draw them, and they're laid among the tiles as the game orders them.
  */
@@ -165,10 +166,15 @@ interface TilePlace {
     /** in tiles from the room's corner */
     readonly x: number;
     readonly y: number;
+    /** drawn turned left to right */
+    readonly flipped: boolean;
 }
 
+/* how a layer fills its room: laid once where it lies, repeated, or repeated with every other copy turned */
+type LayerFill = 'once' | 'repeated' | 'mirrored';
+
 /** The tiles of a layer that lie in `box`, each at its place in the room. */
-function layerTiles(room: SotnParsedRoom, t: LayerTables, repeat: boolean, box: TileBox): TilePlace[] {
+function layerTiles(room: SotnParsedRoom, t: LayerTables, fill: LayerFill, box: TileBox): TilePlace[] {
     const { flags } = t.ref;
     if ((flags & LAYER_SHOW) === 0) return [];
     /* 8-bit texture pages: no layer on the US disc has them, so none is drawn as 4-bit by mistake */
@@ -176,16 +182,19 @@ function layerTiles(room: SotnParsedRoom, t: LayerTables, repeat: boolean, box: 
     /* A foreground layout lies at its own rect (the game sets `g_Tilemap.left/top` from it), which
      * may span more cells than its room, or, in the US disc's two castle entrances' first rooms,
      * fewer: the room's cells outside it have no tiles (the floorplan reads them alike, stage.ts) */
+    const repeat = fill !== 'once';
     const subX = repeat ? 0 : (room.left - t.ref.left) * CELL_TILES;
     const subY = repeat ? 0 : (room.top - t.ref.top) * CELL_TILES;
     const out: TilePlace[] = [];
     for (let y = box.top; y < box.bottom; y++) {
         for (let x = box.left; x < box.right; x++) {
-            const lx = repeat ? x % t.tilesW : subX + x;
+            const flipped = fill === 'mirrored' && Math.floor(x / t.tilesW) % 2 === 1;
+            const across = repeat ? x % t.tilesW : subX + x;
+            const lx = flipped ? t.tilesW - 1 - across : across;
             const ly = repeat ? y % t.tilesH : subY + y;
             if (lx < 0 || ly < 0 || lx >= t.tilesW || ly >= t.tilesH) continue;
             const tile = t.view.getUint16(t.ref.layoutOff + (ly * t.tilesW + lx) * 2, true);
-            if (tile !== 0) out.push({ tile, x, y });
+            if (tile !== 0) out.push({ tile, x, y, flipped });
         }
     }
     return out;
@@ -199,7 +208,7 @@ function clutPlace(clut: number, moved: Uint16Array | null): number {
 }
 
 /** Draws one tile of a layer on a room's picture. */
-function drawTile(out: SotnImage, t: LayerTables, vram: SotnVram, { tile, x, y }: TilePlace, cluts: Uint16Array | null = null): void {
+function drawTile(out: SotnImage, t: LayerTables, vram: SotnVram, { tile, x, y, flipped }: TilePlace, cluts: Uint16Array | null = null): void {
     const { flags } = t.ref;
     const { pixels } = out;
     const semi = (flags & LAYER_SEMI_TRANS) !== 0;
@@ -215,7 +224,7 @@ function drawTile(out: SotnImage, t: LayerTables, vram: SotnVram, { tile, x, y }
         const rowAt = (texelRow + py) * VRAM_W + pageX;
         let o = ((y * SOTN_TILE_PX + py) * out.width + x * SOTN_TILE_PX) * 4;
         for (let px = 0; px < SOTN_TILE_PX; px++, o += 4) {
-            const u = u0 + px;
+            const u = u0 + (flipped ? SOTN_TILE_PX - 1 - px : px);
             const word = vram[rowAt + (u >> 2)] ?? 0;
             const colour = vram[clutAt + ((word >> ((u & 3) * 4)) & 15)] ?? 0;
             if (colour === 0) continue;
@@ -235,8 +244,38 @@ function drawTile(out: SotnImage, t: LayerTables, vram: SotnVram, { tile, x, y }
     }
 }
 
+/* `ref.params` of a background the game holds still on the screen (`func_800F0940`, dra/5087C.c) */
+const SCROLL_NONE = 0;
+
+/** How far apart two pixels are, by where they start: their colours' differences, added up. */
+function pixelsApart(a: Uint8Array, atA: number, b: Uint8Array, atB: number): number {
+    let sum = 0;
+    for (let c = 0; c < 3; c++) sum += Math.abs((a[atA + c] ?? 0) - (b[atB + c] ?? 0));
+    return sum;
+}
+
+function columnsApart({ width, height, pixels }: SotnImage, a: number, b: number): number {
+    let sum = 0;
+    for (let row = 0; row < height; row++) sum += pixelsApart(pixels, (row * width + a) * 4, pixels, (row * width + b) * 4);
+    return sum;
+}
+
+/*
+ * A background is turned every other copy when the game never shows two side by side (one screen wide,
+ * and still) and its own edges are further apart than any two columns within it.
+ */
+function backgroundFill(room: SotnParsedRoom, ref: SotnLayerRef, bin: Uint8Array, vram: SotnVram): LayerFill {
+    const t = layerTables(bin, ref);
+    if (ref.params !== SCROLL_NONE || t.tilesW !== CELL_TILES || room.right === room.left) return 'repeated';
+    const one = blackRoom({ left: 0, right: 0, top: 0, bottom: ref.bottom - ref.top });
+    for (const place of layerTiles(room, t, 'repeated', { left: 0, top: 0, right: t.tilesW, bottom: t.tilesH })) drawTile(one, t, vram, place);
+    const seam = columnsApart(one, one.width - 1, 0);
+    for (let x = 1; x < one.width; x++) if (columnsApart(one, x - 1, x) >= seam) return 'repeated';
+    return 'mirrored';
+}
+
 /* a room's picture before anything is drawn: black, as the game's screen is */
-function blackRoom(room: SotnParsedRoom): SotnImage {
+function blackRoom(room: Pick<SotnParsedRoom, 'left' | 'top' | 'right' | 'bottom'>): SotnImage {
     const width = (room.right - room.left + 1) * SOTN_CELL_PX;
     const height = (room.bottom - room.top + 1) * SOTN_CELL_PX;
     const pixels = new Uint8Array(width * height * 4);
@@ -258,16 +297,17 @@ export function renderSotnRoom(
     /* every room on the US disc has a foreground: one without is a misread, not an empty room */
     if (!room.fg) throw new Error(`room ${room.roomIndex} (${room.stageDir}) has no foreground layer`);
     const out = blackRoom(room);
+    const bgFill = room.bg ? backgroundFill(room, room.bg, bin, vram) : 'repeated';
     if (objects) {
-        drawScreens(out, room, objects);
+        drawScreens(out, room, objects, bgFill);
         return out;
     }
     const whole = { left: 0, top: 0, right: out.width / SOTN_TILE_PX, bottom: out.height / SOTN_TILE_PX };
-    const layers = [...(room.bg ? [{ ref: room.bg, repeat: true }] : []), { ref: room.fg, repeat: false }];
+    const layers: Array<{ ref: SotnLayerRef; fill: LayerFill }> = [...(room.bg ? [{ ref: room.bg, fill: bgFill }] : []), { ref: room.fg, fill: 'once' }];
     layers.sort((a, b) => a.ref.zPriority - b.ref.zPriority);
-    for (const { ref, repeat } of layers) {
+    for (const { ref, fill } of layers) {
         const t = layerTables(bin, ref);
-        for (const place of layerTiles(room, t, repeat, whole)) drawTile(out, t, vram, place);
+        for (const place of layerTiles(room, t, fill, whole)) drawTile(out, t, vram, place);
     }
     return out;
 }
@@ -279,7 +319,7 @@ type RoomLook = Pick<SotnObjectScreen, 'clear' | 'cluts'>;
  * Every screen of a room. An object that sets the room's look (Olrox's Quarters' night, the Castle
  * Entrance's stormy sky) stands on some screens only, so those drawn before it are drawn again.
  */
-function drawScreens(out: SotnImage, room: SotnParsedRoom, objects: SotnRoomObjects): void {
+function drawScreens(out: SotnImage, room: SotnParsedRoom, objects: SotnRoomObjects, bgFill: LayerFill): void {
     let look: RoomLook = { clear: null, cluts: null };
     const drawn: Array<{ corner: { x: number; y: number }; look: RoomLook }> = [];
     for (let y = 0; y < out.height; y += SOTN_CELL_PX)
@@ -287,11 +327,48 @@ function drawScreens(out: SotnImage, room: SotnParsedRoom, objects: SotnRoomObje
             const screen = objects.screen(x, y);
             if ((!look.clear && screen.clear) || (!look.cluts && screen.cluts))
                 look = { clear: look.clear ?? screen.clear, cluts: look.cluts ?? screen.cluts };
-            drawCell(out, room, screen, { x, y }, look);
+            drawCell(out, room, screen, { x, y }, look, bgFill);
             drawn.push({ corner: { x, y }, look });
         }
     for (const { corner, look: had } of drawn)
-        if (had !== look) drawCell(out, room, objects.screen(corner.x, corner.y), corner, look);
+        if (had !== look) drawCell(out, room, objects.screen(corner.x, corner.y), corner, look, bgFill);
+    drawBetweenScreens(out, room, objects, look, bgFill);
+}
+
+/*
+ * The game's screen is shorter than a map square, so what an object draws a screen at a time (a
+ * waterfall, a glow) stops short of the next one down. Those rows are taken from the screen half way
+ * between the two, as the game shows them on the way past, where they join what's
+ * above and below clearly better: a far treeline stands elsewhere on that screen, and doesn't.
+ */
+function drawBetweenScreens(out: SotnImage, room: SotnParsedRoom, objects: SotnRoomObjects, look: RoomLook, bgFill: LayerFill): void {
+    if (out.height === SOTN_CELL_PX) return;
+    const between = blackRoom(room);
+    for (let next = SOTN_CELL_PX; next < out.height; next += SOTN_CELL_PX) {
+        const y = next - SOTN_CELL_PX / 2;
+        for (let x = 0; x < out.width; x += SOTN_CELL_PX) drawCell(between, room, objects.screen(x, y), { x, y }, look, bgFill);
+        const from = next - SOTN_CELL_PX + SOTN_CAMERA_DOWN + SOTN_SCREEN_ROWS;
+        const to = next + SOTN_CAMERA_DOWN;
+        for (let x = 0; x < out.width; x += SOTN_CELL_PX) {
+            const own = rowsApart(out, out, x, from) + rowsApart(out, out, x, next) + rowsApart(out, out, x, to);
+            const other = rowsApart(out, between, x, from) + rowsApart(between, between, x, next) + rowsApart(between, out, x, to);
+            if (other * CLEARLY_BETTER >= own) continue;
+            for (let row = from; row < to; row++) {
+                const at = (row * out.width + x) * 4;
+                out.pixels.set(between.pixels.subarray(at, at + SOTN_CELL_PX * 4), at);
+            }
+        }
+    }
+}
+
+const CLEARLY_BETTER = 2;
+
+/* how badly a screen's width of `above`, down to `row`, meets `below` from there on */
+function rowsApart(above: SotnImage, below: SotnImage, x: number, row: number): number {
+    let sum = 0;
+    for (let px = x; px < x + SOTN_CELL_PX; px++)
+        sum += pixelsApart(above.pixels, ((row - 1) * above.width + px) * 4, below.pixels, (row * below.width + px) * 4);
+    return sum;
 }
 
 const CMD_DRAWING_AREA = 0xe3;
@@ -317,6 +394,7 @@ function drawCell(
     screen: SotnObjectScreen,
     { x, y }: { readonly x: number; readonly y: number },
     look: RoomLook,
+    bgFill: LayerFill,
 ): void {
     const colour = look.clear ?? [0, 0, 0];
     for (let row = y; row < y + SOTN_CELL_PX; row++)
@@ -325,10 +403,10 @@ function drawCell(
     const top = y / SOTN_TILE_PX;
     const box = { left, top, right: left + CELL_TILES, bottom: top + CELL_TILES };
     const slots = new Map<number, Array<() => void>>();
-    for (const [ref, live, repeat] of [[room.bg, screen.bg, true], [room.fg, screen.fg, false]] as const) {
+    for (const [ref, live, fill] of [[room.bg, screen.bg, bgFill], [room.fg, screen.fg, 'once']] as const) {
         if (!ref) continue;
         const t = layerTables(screen.overlay, { ...ref, ...live });
-        for (const place of layerTiles(room, t, repeat, box)) {
+        for (const place of layerTiles(room, t, fill, box)) {
             const slot = live.zPriority + tableByte(t, t.page, place.tile);
             const draws = slots.get(slot) ?? [];
             draws.push(() => drawTile(out, t, screen.vram, place, look.cluts));

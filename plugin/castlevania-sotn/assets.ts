@@ -27,16 +27,17 @@ import {
     type SotnCastleOverview,
     type SotnZoneMap,
 } from './map.js';
-import { findSotnSwitches, type SotnSwitchPlacement } from './switches.js';
+import { findSotnSwitches, sotnFirstFrameOn, type SotnSwitchPlacement } from './switches.js';
 import { discFileReader, findSotnNpcs, type SotnNpcPlacement } from './npcs.js';
 import { findSotnPickups, PICKUPS_ASSET_ID, sotnPickupsFile, type SotnPickup } from './pickups.js';
 import { SHOP_ASSET_ID, sotnShopFile } from './shop.js';
 import { SOTN_ZONES } from './places.js';
-import { createSotnStageObjects, type SotnStageObjects, type SotnUnpacked } from './objects.js';
+import { createSotnStageObjects, type SotnProgram, type SotnStageObjects, type SotnUnpacked } from './objects.js';
 import { renderSotnCastle, renderSotnZone, sotnStageVram, type SotnDrawnFrom, type SotnVram } from './render.js';
 import { sotnEnemyAssetOutputs } from './pictures.js';
 import { PORTRAITS_ASSET_ID, sotnPortraitOutputs } from './portraits.js';
 import { ROOMS_ASSET_ID, sotnRoomsFile } from './rooms.js';
+import { markSealedRooms } from './sealed-rooms.js';
 import {
     parseAllSotnZones,
     parseSotnCastleBlueprint,
@@ -78,18 +79,20 @@ function openCachedSotn(file: InputFile, disc: PsxDisc): CachedSotnDisc {
     const gameChr = readRequiredFile('BIN/F_GAME.BIN');
     const vramFor = (dir: string): SotnVram =>
         sotnStageVram(readRequiredFile(`ST/${dir}/F_${dir}.BIN`), gameChr);
-    const zones = parseAllSotnZones(disc, draBytes);
+    const zones = markSealedRooms(parseAllSotnZones(disc, draBytes));
     const unpacked: SotnUnpacked = new Map();
-    const objectsFor = (stageDir: string): SotnStageObjects => {
+    const programOf = (stageDir: string): SotnProgram => {
         for (const zone of zones.values()) {
             const overlay = zone.stageBins.get(stageDir);
             /* a zone's own stage has its first id, and one it adds the next */
             const stageId = zone.spec.stageIds[[zone.spec.stageDir, ...(zone.spec.extraStageDirs ?? [])].indexOf(stageDir)];
             if (overlay && stageId !== undefined)
-                return createSotnStageObjects({ stageDir, stageId, exe: disc.exe.bytes, exeAddr: disc.exe.loadAddress, dra: draBytes, overlay, vram: vramFor(stageDir), unpacked });
+                return { stageId, exe: disc.exe.bytes, exeAddr: disc.exe.loadAddress, dra: draBytes, overlay };
         }
         throw new Error(`no zone has rooms from ${stageDir}`);
     };
+    const objectsFor = (stageDir: string): SotnStageObjects =>
+        createSotnStageObjects({ ...programOf(stageDir), stageDir, vram: vramFor(stageDir), unpacked });
     const normalRelics: SotnRelicPlacement[] = [];
     const invertedRelics: SotnRelicPlacement[] = [];
     const invertedRoomCells: Array<{ tileX: number; tileY: number }> = [];
@@ -128,7 +131,7 @@ function openCachedSotn(file: InputFile, disc: PsxDisc): CachedSotnDisc {
         invertedOverview: buildSotnCastleOverview(invertedBlueprint, true, invertedRelics, allZones),
         npcs,
         pickups: findSotnPickups(readRequiredFile, equipId => equipName(draBytes, equipId)),
-        switches: findSotnSwitches(readRequiredFile, zones),
+        switches: findSotnSwitches(readRequiredFile, zones, sotnFirstFrameOn(programOf)),
         invertedMapCells: parseSotnCastleBlueprint(fmapBytes, true),
     };
 }

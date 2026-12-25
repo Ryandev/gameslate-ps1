@@ -141,7 +141,8 @@ const STAGE_SET = 0x7fff;
 const PALETTE_KEEP = 0x4000;
 
 const SCREEN_PX = 256;
-const SCREEN_ROWS = 240;
+/** Rows of the game's screen, fewer than a map square's 256. */
+export const SOTN_SCREEN_ROWS = 240;
 /* the camera rests 4 pixels into a room's first row */
 export const SOTN_CAMERA_DOWN = 4;
 /* Alucard, far off: near him doors open, lifts start and foes wake */
@@ -292,6 +293,57 @@ function unpackHook(cpuOf: () => PsxCpu, stageDir: string, unpacked: SotnUnpacke
     };
 }
 
+/* An object that is there on every screen of its room, and one screen its layout places it on. */
+interface RoomWideObject {
+    readonly slot: number;
+    readonly screenX: number;
+    readonly screenY: number;
+}
+
+/** The disc's own program for a stage: the main one, `DRA.BIN` and the stage's overlay. */
+export type SotnProgram = Pick<SotnStageFiles, 'stageId' | 'exe' | 'exeAddr' | 'dra' | 'overlay'>;
+
+/** Lays a stage's program in memory as the console loads it, with the table its parts call each other by. */
+export function loadSotnProgram({ u8, s32, at }: PsxCpu, files: SotnProgram): void {
+    u8.set(files.exe.subarray(EXE_HEADER), at(files.exeAddr));
+    u8.set(files.dra, at(DRA_ADDR));
+    u8.set(files.overlay, at(OVERLAY_ADDR));
+    const api = at(G.api) >> 2;
+    s32.copyWithin(api, at(API_INIT) >> 2, (at(API_INIT) >> 2) + API_WORDS);
+    s32.copyWithin(api, at(OVERLAY_ADDR) >> 2, (at(OVERLAY_ADDR) >> 2) + OVERLAY_WORDS);
+    s32[at(G.stageId) >> 2] = files.stageId;
+}
+
+/**
+ * Where an object the stage's layout places stands after its own code's first frame, in pixels from
+ * its room's corner. Some kinds set their own place then, whatever the layout says: the castle's
+ * flags are all clear here, so it's where a first visit finds it.
+ */
+export function sotnFirstFramePlace(
+    program: SotnProgram,
+    { layoutId, entityId, x, y }: { readonly layoutId: number; readonly entityId: number; readonly x: number; readonly y: number },
+): { x: number; y: number } {
+    const noPictures = new Uint16Array(VRAM_W * VRAM_H);
+    const cpu: PsxCpu = createPsxCpu({ stackTop: STACK_TOP, hooks: libraryHooks(() => cpu, noPictures), gte: createPsxGte() });
+    const { s16, u16, s32, at, call } = cpu;
+    loadSotnProgram(cpu, program);
+    const scrollX = Math.floor(x / SCREEN_PX) * SCREEN_PX;
+    const scrollY = Math.floor(y / SCREEN_PX) * SCREEN_PX;
+    s32[at(G.tilemap + 0x08) >> 2] = scrollX << 16;
+    s32[at(G.tilemap + 0x0c) >> 2] = scrollY << 16;
+    s16[at(G.entities + E.x) >> 1] = -PLAYER_AWAY;
+    call(s32[at(G.api + API.initRoomEntities) >> 2] ?? 0, [layoutId]);
+    const half = (e: number, field: number): number => s16[at(e + field) >> 1] ?? 0;
+    const found = Array.from({ length: ENTITY_SLOTS - STAGE_ENTITY }, (_, i) => G.entities + (STAGE_ENTITY + i) * ENTITY_BYTES).filter(
+        e => (u16[at(e + E.id) >> 1] ?? 0) === entityId && half(e, E.x) + scrollX === x && half(e, E.y) + scrollY === y,
+    );
+    const [e] = found;
+    guard(e !== undefined && found.length === 1, `object 0x${entityId.toString(16)}: the game sets up ${found.length} at its place, not 1`);
+    s32[at(G.currentEntity) >> 2] = e;
+    call(s32[at(e + E.update) >> 2] ?? 0, [e], UPDATE_BUDGET);
+    return { x: half(e, E.x) + scrollX, y: half(e, E.y) + scrollY };
+}
+
 /** Loads a stage as the console does and sets the game up as far as its rooms need. */
 export function createSotnStageObjects(files: SotnStageFiles): SotnStageObjects {
     const vram = files.vram.slice();
@@ -324,15 +376,10 @@ export function createSotnStageObjects(files: SotnStageFiles): SotnStageObjects 
     };
 
     function boot(): void {
-        u8.set(files.exe.subarray(EXE_HEADER), at(files.exeAddr));
-        u8.set(files.dra, at(DRA_ADDR));
-        u8.set(files.overlay, at(OVERLAY_ADDR));
-        for (let i = 0; i < API_WORDS; i++) w32(G.api + i * 4, r32(API_INIT + i * 4));
-        for (let i = 0; i < OVERLAY_WORDS; i++) w32(G.api + i * 4, r32(OVERLAY_ADDR + i * 4));
+        loadSotnProgram(cpu, files);
         w32(G.gpuBuffers, G.gpuBuffers + GPU_BUFFER_BYTES);
         w32(G.gpuBuffers + GPU_BUFFER_BYTES, G.gpuBuffers);
         w32(G.currentBuffer, G.gpuBuffers);
-        w32(G.stageId, files.stageId);
         CLUT_BANK_X.forEach((x, n) => {
             const o = at(G.clut + n * CLUT_BANK_BYTES) >> 1;
             for (let row = 0; row < 16; row++) {
@@ -355,7 +402,7 @@ export function createSotnStageObjects(files: SotnStageFiles): SotnStageObjects 
         /* the screen a shape that draws elsewhere for a while gives the console back to */
         for (const buffer of [G.gpuBuffers, G.gpuBuffers + GPU_BUFFER_BYTES]) {
             w16(buffer + CLIP_OFFSET + 4, SCREEN_PX);
-            w16(buffer + CLIP_OFFSET + 6, SCREEN_ROWS);
+            w16(buffer + CLIP_OFFSET + 6, SOTN_SCREEN_ROWS);
         }
         /*
          * The first shape is Alucard's in the game. Some torches flicker by a shape of theirs they
@@ -384,29 +431,71 @@ export function createSotnStageObjects(files: SotnStageFiles): SotnStageObjects 
         Array.from({ length: ENTITY_SLOTS }, (_, s) => (s >= STAGE_ENTITY && alive(s) ? placeOf(s) : null));
 
     /* the objects of the screen at (x, y) and of those around it, whose edges reach into it */
-    function placeObjects(layout: number, x: number, y: number): void {
+    function placeObjects(layout: number, x: number, y: number, roomWide: readonly RoomWideObject[]): void {
         for (const dy of [0, -SCREEN_PX, SCREEN_PX]) {
             for (const dx of [0, -SCREEN_PX, SCREEN_PX]) {
-                const before = placesOf();
-                w32(G.tilemap + 0x08, (x + dx) << 16);
-                w32(G.tilemap + 0x0c, (y + dy) << 16);
-                /* some rooms are laid out one of several ways, by chance: always the same one here */
-                w32(G.randomNext, 0);
-                call(r32(G.api + API.initRoomEntities), [layout]);
-                for (let s = STAGE_ENTITY; s < ENTITY_SLOTS; s++) {
-                    /* one the last screens placed too is made again, a screen off */
-                    if (!alive(s) || before[s] === placeOf(s)) continue;
-                    if (leftOut.has(r16(entity(s) + E.id))) {
-                        drop(s);
-                        continue;
-                    }
+                for (const s of layOut(layout, x + dx, y + dy)) {
                     w16(entity(s) + E.x, r16(entity(s) + E.x) + dx);
                     w16(entity(s) + E.y, r16(entity(s) + E.y) + dy);
                 }
             }
         }
+        const table = at(G.entities);
+        for (const { slot, screenX, screenY } of roomWide) {
+            if (alive(slot)) continue;
+            const others = u8.slice(table, table + ENTITY_SLOTS * ENTITY_BYTES);
+            layOut(layout, screenX, screenY);
+            const own = u8.slice(at(entity(slot)), at(entity(slot)) + ENTITY_BYTES);
+            u8.set(others, table);
+            u8.set(own, at(entity(slot)));
+            w16(entity(slot) + E.x, r16(entity(slot) + E.x) + screenX - x);
+            w16(entity(slot) + E.y, r16(entity(slot) + E.y) + screenY - y);
+        }
+        scrollTo(x, y);
+    }
+
+    /*
+     * A slot the layout gives more than one place in the room is one object set up by whichever way in
+     * is used, and there from then on: a waterfall, the shelves far behind a hall.
+     */
+    function roomWideObjects(layout: number, corner: { x: number; y: number }, size: { w: number; h: number }): RoomWideObject[] {
+        const before = u8.slice();
+        const met = new Map<number, { place: string; object: RoomWideObject }>();
+        const wide = new Map<number, RoomWideObject>();
+        for (let screenY = corner.y; screenY < corner.y + size.h; screenY += SCREEN_PX)
+            for (let screenX = corner.x; screenX < corner.x + size.w; screenX += SCREEN_PX) {
+                for (const slot of layOut(layout, screenX, screenY)) {
+                    const e = entity(slot);
+                    const place = `${((r16(e + E.x) << 16) >> 16) + screenX},${((r16(e + E.y) << 16) >> 16) + screenY}`;
+                    const first = met.get(slot);
+                    if (!first) met.set(slot, { place, object: { slot, screenX, screenY } });
+                    else if (first.place !== place) wide.set(slot, first.object);
+                }
+                u8.set(before);
+            }
+        return [...wide.values()];
+    }
+
+    const scrollTo = (x: number, y: number): void => {
         w32(G.tilemap + 0x08, x << 16);
         w32(G.tilemap + 0x0c, y << 16);
+    };
+
+    /* the game sets up what a room's layout places on the screen at (x, y): the slots it took */
+    function layOut(layout: number, x: number, y: number): number[] {
+        const before = placesOf();
+        scrollTo(x, y);
+        /* some rooms are laid out one of several ways, by chance: always the same one here */
+        w32(G.randomNext, 0);
+        call(r32(G.api + API.initRoomEntities), [layout]);
+        const made: number[] = [];
+        for (let s = STAGE_ENTITY; s < ENTITY_SLOTS; s++) {
+            /* one the last screens placed too is made again, a screen off */
+            if (!alive(s) || before[s] === placeOf(s)) continue;
+            if (leftOut.has(r16(entity(s) + E.id))) drop(s);
+            else made.push(s);
+        }
+        return made;
     }
 
     const primTypes = (): Uint8Array =>
@@ -547,21 +636,23 @@ export function createSotnStageObjects(files: SotnStageFiles): SotnStageObjects 
         /* one an object sets shows as another than the game's own near black */
         const plain = clearColour();
         const plainCluts = tileCluts();
+        const corner = { x: (left - mapLeft) * SCREEN_PX, y: (top - mapTop) * SCREEN_PX };
+        const roomWide = roomWideObjects(objects, corner, { w: (right - left + 1) * SCREEN_PX, h: (bottom - top + 1) * SCREEN_PX });
         const entered = { ram: u8.slice(), vram: vram.slice() };
 
         return {
             screen(x, y) {
                 u8.set(entered.ram);
                 vram.set(entered.vram);
-                const scrollX = (left - mapLeft) * SCREEN_PX + x;
-                const scrollY = (top - mapTop) * SCREEN_PX + y + SOTN_CAMERA_DOWN;
+                const scrollX = corner.x + x;
+                const scrollY = corner.y + y + SOTN_CAMERA_DOWN;
                 call(HOOK.srand, [1]);
                 w16(G.entities + E.x, -PLAYER_AWAY);
                 w32(G.playerX, scrollX - PLAYER_AWAY);
                 w32(G.playerY, scrollY);
                 w32(G.prevScrollX, scrollX);
                 w32(G.prevScrollX + 4, scrollY);
-                placeObjects(objects, scrollX, scrollY);
+                placeObjects(objects, scrollX, scrollY, roomWide);
                 runFrames();
                 const clear = clearColour();
                 const cluts = tileCluts();

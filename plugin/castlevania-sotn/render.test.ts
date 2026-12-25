@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { SOTN_ZONES } from './places.js';
 import { renderSotnCastle, renderSotnRoom, renderSotnZone, SOTN_RENDER_MAX_PX, sotnRenderSize, sotnStageVram } from './render.js';
-import { BLUE, fillTile, gameChr, GREEN, GREY, overlay, oneCell, poke, px, RED, room, setStageColour, SHOW, STRIP, stageChr } from './render.fixtures.js';
+import { BLUE, fillTile, gameChr, GREEN, GREY, overlay, oneCell, poke, px, RED, room, setStageColour, SHOW, STRIP, stageChr, stripOffset } from './render.fixtures.js';
 import type { SotnObjectScreen, SotnRoomObjects } from './objects.js';
 import type { SotnImage } from './render.js';
 import type { SotnParsedRoom, SotnParsedZone } from './stage.js';
@@ -89,6 +89,29 @@ describe('SOTN-17: Castlevania: SotN rooms drawn from their tiles', () => {
         ]);
         const fronted = renderSotnRoom(room({ right: 4, bg: front.refs[0] ?? null, fg: front.refs[1] ?? null }), front.bin, vram);
         expect(px(fronted, 0, 0)).toEqual([0, 0, 248, 255]);
+    });
+
+    it('SOTN-78: turns every other copy of a still sky whose edges do not meet, and only that', () => {
+        /* a green edge 4 pixels wide, grey, then red: the ends are further apart than any neighbours */
+        const edged = chr.slice();
+        for (let row = 0; row < 16; row++) for (let u = 4; u < 16; u += 4) poke(edged, stripOffset(0x200 + 2 * 64 + (u >> 2), row), 0x1111);
+        const pictures = sotnStageVram(edged, game);
+        const sky = Array.from({ length: 256 }, (_, i) => (i % 16 === 0 ? 2 : i % 16 === 15 ? 1 : 3));
+        const defs: Array<[number, number, number]> = [[0, 0, 0], [1, 0x23, 5], [2, 0x00, 5], [0, 0x11, 5]];
+        const { bin, refs } = overlay([
+            { tiles: sky, defs, rect: [0, 0, 0, 0], zPriority: 0x20, flags: SHOW },
+            { tiles: new Array<number>(768).fill(0), defs, rect: [3, 5, 5, 5], zPriority: 0x60, flags: SHOW },
+        ]);
+        const [bg, fg] = refs;
+        if (!bg || !fg) throw new Error('no layers');
+        const ends = (params: number): number[][] => {
+            const pic = renderSotnRoom(room({ right: 5, bg: { ...bg, params }, fg }), bin, pictures);
+            return [0, 255, 256, 507, 508, 511, 512, 767].map(x => px(pic, x, 100).slice(0, 3));
+        };
+        const [green, grey, red] = [[0, 248, 0], [128, 128, 128], [248, 0, 0]];
+        expect(ends(0)).toEqual([green, red, red, grey, green, green, green, red]);
+        /* one that scrolls in play is laid as it repeats there */
+        expect(ends(5)).toEqual([green, red, green, red, red, red, green, red]);
     });
 
     it('mixes a semi-transparent layer\'s marked colours with what is under it', () => {
@@ -318,6 +341,20 @@ describe("SOTN-51: a room's objects among its tiles", () => {
         const pic = draw(objects([[0x62, [[0xc0000000], block(32, 0)]]]));
         expect(px(pic, 32, 4)).toEqual([255, 0, 255, 255]);
         expect(failures).toEqual(['drawing command 0xc0']);
+    });
+
+    it('SOTN-78: fills the rows between two screens from the one half way, where that joins them better', () => {
+        const tall = room({ bottom: 6, fg });
+        /* an effect down the whole screen, which is 240 rows, clear of the tiles in the second square */
+        const effect: Array<[number, number[][]]> = [[0x62, [[TILE | PINK, 0, (240 << 16) | 256]]]];
+        const at = (halfWay: Array<[number, number[][]]>): number[][] => {
+            const pic = renderSotnRoom(tall, bin, vram, { screen: (x, y) => objects(y % 256 === 0 ? effect : halfWay).screen(x, y) });
+            return [243, 244, 256, 259, 260].map(row => px(pic, 100, row).slice(0, 3));
+        };
+        const [pink, red, black] = [[255, 0, 255], [248, 0, 0], [0, 0, 0]];
+        expect(at(effect)).toEqual([pink, pink, pink, pink, pink]);
+        /* a thing that stands elsewhere on that screen, a green bar in those rows, joins no better: they stay */
+        expect(at([[0x62, [[TILE | 0x00ff00, 112 << 16, (16 << 16) | 256]]]])).toEqual([pink, red, black, black, pink]);
     });
 
     it("lays the whole room on the colour an object sets, the screens before it too", () => {

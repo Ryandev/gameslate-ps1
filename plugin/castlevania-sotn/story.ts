@@ -10,7 +10,10 @@ import { inSecondCastle } from './items.js';
 
 /** Cells the first castle's map counts (the game's own divisor: sotn-decomp `save_mgr.h`, `select.c`). */
 export const SOTN_FIRST_CASTLE_ROOMS = 942;
-/** Both castles' cells: 200.6% of the first's, the game's highest figure. */
+/**
+ * Both castles' cells as the game's highest figure, 200.6% of the first's, has them. The second castle's
+ * share is six more than its map has rooms to enter (the README's Limitations).
+ */
 export const SOTN_BOTH_CASTLES_ROOMS = 1890;
 
 /** The state flag a zone's name card sets, shown the first time the player walks in. */

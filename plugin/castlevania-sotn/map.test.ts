@@ -36,7 +36,7 @@ import { maxUpsIn, PICKUPS_ASSET_ID, SOTN_PICKUP_ITEMS_KEY, sotnMaxUpEntries } f
 import { ROOMS_ASSET_ID, SOTN_ROOMS_KEY } from './rooms.js';
 import { sotnPack } from './pack.js';
 import { SHOP_ASSET_ID, SOTN_SHOP_KEY } from './shop.js';
-import { SOTN_BOTH_CASTLES_ROOMS } from './story.js';
+import { SOTN_FIRST_CASTLE_ROOMS } from './story.js';
 import {
     classifyCollisionByte,
     parseSotnCastleBlueprint,
@@ -70,6 +70,7 @@ function handZone(): SotnParsedZone {
                 isTransitionRoom: false,
                 isHiddenRoom: false,
                 isWarpRoom: false,
+                isSealed: false,
                 solidSpans: [{ x0: 512, y0: 9952, x1: 1536, y1: 9984 }],
                 platformSpans: [{ x0: 768, y0: 9856, x1: 1024, y1: 9872 }],
                 waterSpans: [],
@@ -88,6 +89,7 @@ function handZone(): SotnParsedZone {
                 isTransitionRoom: false,
                 isHiddenRoom: false,
                 isWarpRoom: false,
+                isSealed: false,
                 solidSpans: [{ x0: 1536, y0: 9952, x1: 1792, y1: 9984 }],
                 platformSpans: [],
                 waterSpans: [],
@@ -106,6 +108,7 @@ function handZone(): SotnParsedZone {
                 isTransitionRoom: true,
                 isHiddenRoom: false,
                 isWarpRoom: false,
+                isSealed: false,
                 solidSpans: [],
                 platformSpans: [],
                 waterSpans: [],
@@ -575,7 +578,7 @@ describe('Castlevania: Symphony of the Night map & icon extraction', () => {
                         if (out.id === ROOMS_ASSET_ID) {
                             /* as the web app reads a set's localSource: entries at its key */
                             const file = z.record(z.string(), z.array(CollectibleEntrySchema)).parse(JSON.parse(out.json));
-                            expect(file[SOTN_ROOMS_KEY]).toHaveLength(SOTN_BOTH_CASTLES_ROOMS);
+                            expect(file[SOTN_ROOMS_KEY]).toHaveLength(2 * SOTN_FIRST_CASTLE_ROOMS);
                             continue;
                         }
                         if (out.id === SHOP_ASSET_ID) {

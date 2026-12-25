@@ -5,8 +5,9 @@ import { openPsxDisc } from '../psx-iso.js';
 import { castleCellId, castleMapCellBits, roomCells } from './castle-map.js';
 import { SOTN_ZONES } from './places.js';
 import { sotnRoomName, sotnRoomsFile } from './rooms.js';
+import { markSealedRooms } from './sealed-rooms.js';
 import { parseAllSotnZones, parseSotnCastleBlueprint, type SotnParsedRoom, type SotnParsedZone } from './stage.js';
-import { SOTN_BOTH_CASTLES_ROOMS } from './story.js';
+import { SOTN_FIRST_CASTLE_ROOMS } from './story.js';
 
 const spec = (id: string, inverted = false) => {
     const s = SOTN_ZONES.find(z => z.id === id);
@@ -116,7 +117,7 @@ describe('the rooms list (SOTN-22)', () => {
 
     const romPath = process.env.SOTN_ROM;
     it.skipIf(!romPath)(
-        "from the retail disc: both castles' maps make the game's 1,890 rooms, each in a zone on the castle map",
+        "from the retail disc: each castle's map makes the 942 rooms the game counts the first by, each in a zone on the castle map",
         () => {
             const fd = fs.openSync(romPath ?? '', 'r');
             try {
@@ -138,11 +139,11 @@ describe('the rooms list (SOTN-22)', () => {
                 };
                 const fmap = read('F_MAP.BIN');
                 const rooms = sotnRoomsFile(
-                    [...parseAllSotnZones(disc, read('DRA.BIN')).values()],
+                    [...markSealedRooms(parseAllSotnZones(disc, read('DRA.BIN'))).values()],
                     parseSotnCastleBlueprint(fmap, false),
                     parseSotnCastleBlueprint(fmap, true),
                 ).rooms;
-                expect(rooms).toHaveLength(SOTN_BOTH_CASTLES_ROOMS);
+                for (const castle of ['n', 'i']) expect(rooms.filter(r => r.id.startsWith(castle)), castle).toHaveLength(SOTN_FIRST_CASTLE_ROOMS);
                 expect(new Set(rooms.map(r => r.id)).size).toBe(rooms.length);
                 const mapped = new Set(
                     SOTN_ZONES.filter(z => z.id !== 'prologue-bloodlines' && z.id !== 'nightmare').map(z => z.id),
@@ -155,7 +156,7 @@ describe('the rooms list (SOTN-22)', () => {
                 /*
                  * SOTN-34: the cells a hidden-on-map layer covers (LAYOUT_RECT_PARAMS_HIDEONMAP clears
                  * g_canRevealMap, src/dra/4CE2C.c) are none of the map's: that flag isn't what
-                 * leaves the first castle's count at 942 of the 945 cells drawn (the README).
+                 * leaves the first castle's count at 942 of the 945 cells drawn (sealed-rooms.ts is).
                  */
                 const zones = [...parseAllSotnZones(disc, read('DRA.BIN')).values()];
                 for (const inverted of [false, true]) {

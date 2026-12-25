@@ -211,6 +211,7 @@ export function buildSotnCastleOverview(
     const wallSegments = new CellPaths();
     const landmarks: MapLandmark[] = [];
     const exploredWhen: Record<string, Condition> = {};
+    const sealed = new Set(zones.flatMap(z => roomCells(z.rooms.filter(r => r.isSealed), z.spec.inverted)).map(castleCellId));
 
     for (const cell of cells) {
         const x0 = cell.tileX * SOTN_CELL_PX;
@@ -223,7 +224,8 @@ export function buildSotnCastleOverview(
         exploredWhen[cellId] = cellEntered(at);
         if (cell.kind === 4) {
             saveRooms.add(cellId, rect);
-            landmarks.push({
+            /* a pin would send the player to a save room with no way in (SOTN-77) */
+            if (!sealed.has(cellId)) landmarks.push({
                 id: `ov_save_${cell.tileX}_${cell.tileY}`,
                 label: 'Save Room',
                 world: sotnCellCenterToWorld(cell.tileX, cell.tileY),
@@ -484,7 +486,7 @@ export function buildSotnZoneMap(
 
         if (room.isSaveRoom) {
             saveRooms.add(cellId, box);
-            landmarks.push({
+            if (!room.isSealed) landmarks.push({
                 id: `save_${zone.spec.id}_r${room.roomIndex}`,
                 label: 'Save Room',
                 world: sotnCastlePxToWorld((x0 + x1) / 2, (y0 + y1) / 2),
@@ -507,7 +509,7 @@ export function buildSotnZoneMap(
         } else {
             stdRooms.add(cellId, box);
         }
-        if (!room.isTransitionRoom) landmarks.push(unexploredRoomPin(zone, room, (x0 + x1) / 2, (y0 + y1) / 2));
+        if (!room.isTransitionRoom && !room.isSealed) landmarks.push(unexploredRoomPin(zone, room, (x0 + x1) / 2, (y0 + y1) / 2));
 
         solidPaths.addAll(cellId, spansToPaths(fit, room.solidSpans));
         platformPaths.addAll(cellId, spansToPaths(fit, room.platformSpans));

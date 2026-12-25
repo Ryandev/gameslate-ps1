@@ -68,6 +68,8 @@ export interface SotnParsedRoom {
     readonly isTransitionRoom: boolean;
     readonly isHiddenRoom: boolean;
     readonly isWarpRoom: boolean;
+    /** no way in, though the castle's map draws it (`sealed-rooms.ts` tells); parsed as false */
+    readonly isSealed: boolean;
     readonly solidSpans: readonly SotnMergedSpan[];
     readonly platformSpans: readonly SotnMergedSpan[];
     readonly waterSpans: readonly SotnMergedSpan[];
@@ -426,6 +428,7 @@ function parseStageBinaryInto(
             isTransitionRoom,
             isHiddenRoom,
             isWarpRoom,
+            isSealed: false,
             solidSpans,
             platformSpans,
             waterSpans,

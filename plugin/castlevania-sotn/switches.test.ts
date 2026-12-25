@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { openPsxDisc } from '../psx-iso.js';
 import { castleMapCellBits, SOTN_CASTLE_MAP_SET } from './castle-map.js';
 import { stageOverlay, type Entry } from './layout.fixtures.js';
+import { readSotnLayoutEntities } from './layout.js';
 import { sotnCastlePxToWorld } from './map.js';
 import { discFileReader, insideZone, type SotnDiscFile } from './npcs.js';
 import { sotnPack } from './pack.js';
@@ -14,7 +15,9 @@ import {
     findSotnSwitches,
     SOTN_SWITCH_SET,
     SOTN_SWITCHES,
+    sotnFirstFrameOn,
     sotnSwitchPins,
+    type SotnFirstFrame,
 } from './switches.js';
 import { SOTN_SWITCH_FLAG, type SotnSwitchBit, type SotnSwitchFlag, type SotnSwitchSpec } from './switch-spec.js';
 
@@ -41,6 +44,9 @@ const discOf =
         const stage = /^ST\/(\w+)\//.exec(file)?.[1] ?? '';
         return stageOverlay({ room: at, entries: [...(only ?? entriesFor(stage)), ...extra] });
     };
+
+/* what the disc's code does to the few it stands elsewhere: here, 20 px right and 30 down */
+const codeMoves: SotnFirstFrame = (_, { castleX, castleY }) => ({ castleX: castleX + 20, castleY: castleY + 30 });
 
 const zones = (): Map<string, SotnParsedZone> =>
     new Map(
@@ -97,7 +103,7 @@ const holds = (condition: Condition | undefined, s: GameState): boolean => {
 };
 
 describe("SOTN-55: the castle's levers, lifts and hidden ways, where the disc places them", () => {
-    const outerWall = sotnSwitchPins(findSotnSwitches(discOf(), zones()), 'outer-wall', sotnCastlePxToWorld);
+    const outerWall = sotnSwitchPins(findSotnSwitches(discOf(), zones(), codeMoves), 'outer-wall', sotnCastlePxToWorld);
     const pin = (id: string) => {
         const found = outerWall.find(p => p.id === id);
         if (!found) throw new Error(`no pin ${id}`);
@@ -120,25 +126,25 @@ describe("SOTN-55: the castle's levers, lifts and hidden ways, where the disc pl
             world: sotnCastlePxToWorld(10 * 256 + 40, 20 * 256 + 400),
         });
         expect(pin('switch_outer-wall-elevator_1').world).toEqual(sotnCastlePxToWorld(10 * 256 + 340, 20 * 256 + 101));
-        expect(sotnSwitchPins(findSotnSwitches(discOf(), zones()), 'nightmare', sotnCastlePxToWorld)).toEqual([]);
+        expect(sotnSwitchPins(findSotnSwitches(discOf(), zones(), codeMoves), 'nightmare', sotnCastlePxToWorld)).toEqual([]);
         const listed = new Set(sotnPack.catalogue.pinCategories?.map(c => c.id));
         for (const zone of SOTN_ZONES)
-            for (const p of sotnSwitchPins(findSotnSwitches(discOf(), zones()), zone.id, sotnCastlePxToWorld))
+            for (const p of sotnSwitchPins(findSotnSwitches(discOf(), zones(), codeMoves), zone.id, sotnCastlePxToWorld))
                 expect(listed, p.id).toContain(p.category);
         expect(sotnPack.catalogue.flagSets).toContain(SOTN_SWITCH_SET);
     });
 
     it("takes a hidden lift's upper end, not the foot of its shaft", () => {
         const foot = { px: 700, py: 100, entityId: 0x35, params: 1 };
-        const found = findSotnSwitches(discOf([foot]), zones()).filter(p => p.switchId === 'outer-wall-hidden-lift');
+        const found = findSotnSwitches(discOf([foot]), zones(), codeMoves).filter(p => p.switchId === 'outer-wall-hidden-lift');
         expect(found.map(p => p.castleX)).toEqual([10 * 256 + 40]);
     });
 
     it('fails one the disc places too often, too rarely, or outside its zone', () => {
         const lever = { px: 9, py: 9, entityId: 0x1d, params: 0 };
-        expect(() => findSotnSwitches(discOf([lever]), zones())).toThrow('entrance-caverns-lever: the disc places it 2 times, not 1');
-        expect(() => findSotnSwitches(discOf([], []), zones())).toThrow('entrance-caverns-lever: the disc places it 0 times, not 1');
-        expect(() => findSotnSwitches(discOf([], undefined, [40, 40, 43, 41]), zones())).toThrow("outside castle-entrance's rooms");
+        expect(() => findSotnSwitches(discOf([lever]), zones(), codeMoves)).toThrow('entrance-caverns-lever: the disc places it 2 times, not 1');
+        expect(() => findSotnSwitches(discOf([], []), zones(), codeMoves)).toThrow('entrance-caverns-lever: the disc places it 0 times, not 1');
+        expect(() => findSotnSwitches(discOf([], undefined, [40, 40, 43, 41]), zones(), codeMoves)).toThrow("outside castle-entrance's rooms");
     });
 
     it("SOTN-56: a lever is ticked off by its own flag, and the lift, which stays of use, never is", () => {
@@ -173,7 +179,7 @@ describe("SOTN-55: the castle's levers, lifts and hidden ways, where the disc pl
     });
 });
 
-const found = findSotnSwitches(discOf(), zones());
+const found = findSotnSwitches(discOf(), zones(), codeMoves);
 const pinsOf = (spec: SotnSwitchSpec) =>
     sotnSwitchPins(found, spec.zoneId, sotnCastlePxToWorld).filter(p => p.id.replace(/_\d+$/, '') === `switch_${spec.id}`);
 const byteOf = ({ flag, bit }: SotnSwitchBit): [SotnSwitchFlag, number] => [flag, 1 << (bit ?? 0)];
@@ -194,10 +200,13 @@ describe('SOTN-59: every zone of the castle', () => {
         expect(under('mine-breakable-wall')).toEqual(['hidden_ways']);
     });
 
-    it('draws a switch its code moves to the left wall there, not at its place in the layout', () => {
-        const moved = found.find(p => p.switchId === 'caverns-wall-switch');
-        expect(moved?.castleX).toBe(10 * 256 + 32);
-        expect(found.find(p => p.switchId === 'caverns-crate')?.castleX).toBe(10 * 256 + 40);
+    it('SOTN-55: pins one its code stands elsewhere where that code does, and the rest where the layout says', () => {
+        const byCode = SOTN_SWITCHES.filter(spec => spec.placedByCode).map(spec => spec.id);
+        expect(byCode).toEqual(['keep-lift', 'caverns-crate', 'caverns-wall-switch']);
+        for (const id of byCode) expect(found.find(p => p.switchId === id)?.castleX, id).toBe(10 * 256 + 60);
+        const row = SOTN_SWITCHES.filter(s => s.stageDir === 'TOP').findIndex(s => s.id === 'keep-lift');
+        expect(found.find(p => p.switchId === 'keep-lift')?.castleY).toBe(20 * 256 + 100 + row + 30);
+        expect(found.find(p => p.switchId === 'keep-small-lift')?.castleX).toBe(10 * 256 + 40);
     });
 
     it('SOTN-60: each is ticked off by its own flag alone, by its own bit where the flag is shared', () => {
@@ -289,7 +298,31 @@ describe('SOTN-59: every zone of the castle', () => {
             if (!disc) throw new Error('SOTN_ROM is no PS1 disc');
             const read = discFileReader(disc);
             const zones = parseAllSotnZones(disc, read('DRA.BIN'));
-            const found = findSotnSwitches(read, zones);
+            const programOf = (stageDir: string) => {
+                const [stageId] = SOTN_ZONES.find(z => z.stageDir === stageDir)?.stageIds ?? [];
+                if (stageId === undefined) throw new Error(`no zone of ${stageDir}`);
+                const overlay = read(`ST/${stageDir}/${stageDir}.BIN`);
+                return { stageId, exe: disc.exe.bytes, exeAddr: disc.exe.loadAddress, dra: read('DRA.BIN'), overlay };
+            };
+            const found = findSotnSwitches(read, zones, sotnFirstFrameOn(programOf));
+            /*
+             * SOTN-55: every one's own code is run, and one it stands a tile or more off the layout's
+             * place says so in its row. Not a lift that starts a ride away from the stop its pin marks.
+             */
+            const startsElsewhere = ['colosseum-elevator', 'center-lift', 'black-marble-clock-lift'];
+            const firstFrame = sotnFirstFrameOn(programOf);
+            const movedByCode = SOTN_SWITCHES.filter(spec => {
+                const { overlay } = programOf(spec.stageDir);
+                const [at] = readSotnLayoutEntities(overlay, spec.stageDir).filter(
+                    e => e.entityId === spec.entityId && (spec.params === undefined || e.params === spec.params),
+                );
+                if (!at) throw new Error(`${spec.id}: not placed`);
+                const stands = firstFrame(spec.stageDir, at);
+                return Math.abs(stands.castleX - at.castleX) >= 16 || Math.abs(stands.castleY - at.castleY) >= 16;
+            }).map(spec => spec.id);
+            expect(movedByCode.filter(id => !startsElsewhere.includes(id))).toEqual(
+                SOTN_SWITCHES.filter(spec => spec.placedByCode).map(spec => spec.id),
+            );
             /* a door named by the room behind it has one there */
             for (const spec of SOTN_SWITCHES)
                 if (spec.reveal !== 'seen' && 'beyond' in spec.reveal) {

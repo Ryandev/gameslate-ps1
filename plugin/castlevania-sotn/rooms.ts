@@ -29,14 +29,14 @@ export const sotnRoomName = (tileX: number, tileY: number): string =>
  * One castle's rooms: each cell its blueprint draws, in the first zone (by `SOTN_ZONES` order)
  * whose stage rooms cover it, a room before a passage, with the map pin of the stage room it's in, where it has one
  * (`unexplored_<zone>_r<n>`, the Rooms Not Explored pins). A blueprint cell no stage covers is a
- * disc we don't understand: it throws.
+ * disc we don't understand: it throws. One nobody can enter has no row (`sealed-rooms.ts`).
  */
 function castleRooms(
     zones: readonly SotnParsedZone[],
     blueprint: readonly SotnCastleBlueprintCell[],
     inverted: boolean,
 ): CollectibleEntry[] {
-    const owner = new Map<number, { zone: SotnParsedZone; pinId?: string }>();
+    const owner = new Map<number, { zone: SotnParsedZone; isSealed: boolean; pinId?: string }>();
     const mapped = zones.filter(z => z.spec.inverted === inverted && onCastleMap(z));
     /* a stage's own rooms first, so a passage between stages never takes a cell a room (and
        its pin) covers; passages then fill what's left */
@@ -48,10 +48,11 @@ function castleRooms(
                 if (owner.has(key)) continue;
                 owner.set(key, {
                     zone,
+                    isSealed: room.isSealed,
                     ...(passages ? {} : { pinId: `unexplored_${zone.spec.id}_r${room.roomIndex}` }),
                 });
             }
-    const placed = blueprint.map(cell => {
+    const drawn = blueprint.map(cell => {
         const at = owner.get(cellKey(cell.tileX, cell.tileY));
         if (!at)
             throw new RangeError(
@@ -59,6 +60,8 @@ function castleRooms(
             );
         return { cell, at };
     });
+    /* a room with no way in would stay on the list for ever (SOTN-77) */
+    const placed = drawn.filter(({ at }) => !at.isSealed);
     const reveals = zoneReveals(placed, inverted);
     return placed.map(({ cell, at }) => {
         const reveal = reveals.get(at.zone.spec.id);

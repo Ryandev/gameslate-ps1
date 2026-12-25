@@ -137,6 +137,28 @@ describe('SOTN-51: how the game itself sets the objects up', () => {
     }, DISC_TIMEOUT_MS);
 });
 
+describe('SOTN-79: what a room sets up at each way in', () => {
+    it.skipIf(!romPath)("stands on every screen of the room: the library's far shelves, the caverns' lakes and falls", () => {
+        withDisc(stages => {
+            const wide: string[] = [];
+            for (const { zone, dir, objects } of stages()) {
+                if (dir !== 'LIB' && dir !== 'NO4') continue;
+                for (const r of zone.rooms.filter(own => own.stageDir === dir)) {
+                    const entered = objects.enterRoom(r.roomIndex);
+                    const across = r.right - r.left + 1;
+                    /* both set the colour behind the whole room as they start */
+                    const colours = Array.from({ length: across * (r.bottom - r.top + 1) }, (_, i) =>
+                        String(entered.screen((i % across) * 256, Math.floor(i / across) * 256).clear));
+                    if (colours.every(c => c === 'null')) continue;
+                    expect(new Set(colours).size, `${dir} room ${r.roomIndex}`).toBe(1);
+                    if (colours.length > 9) wide.push(dir);
+                }
+            }
+            expect(new Set(wide)).toEqual(new Set(['LIB', 'NO4']));
+        });
+    }, DISC_TIMEOUT_MS);
+});
+
 /* the emulator's screenshot: an RGB, 8 bits a channel, not interlaced */
 function readPng(file: string): SotnImage {
     const png = fs.readFileSync(file);

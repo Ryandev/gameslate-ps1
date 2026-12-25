@@ -64,7 +64,7 @@ panels:
   - **Room items** (`notes/pickups.json`, the Items in Rooms checklist): each item the stages leave lying in a room or in a breakable, named from the stage's `PrizeDrops` and `DRA.BIN`, and every Max-Up's and item's place, for the zone maps' pins (SOTN-25). Nothing of it is committed.
   - **Characters' portraits** (SOTN-46): the picture the game's dialogue box draws of each of Ref's Characters, a 48 x 72 8-bit page in a stage that tells their scene (Alucard and the Master Librarian from `ST/LIB/LIB.BIN`, Richter and Dracula from the prologue's `ST/ST0/ST0.BIN`, Death from `ST/NO3/NO3.BIN`, Maria from `ST/DAI/DAI.BIN`, Lisa from `ST/DRE/DRE.BIN`, Shaft from `ST/RCEN/RCEN.BIN`), at the offsets sotn-decomp's `config/assets.us.yaml` gives, in the colour table the stage's `cutscene.c` draws that speaker in, its colours where the stage's palette definition (the overlay header's `cluts`) copies them; lossless WebP at twice the page's size. Nothing of it is committed.
   - **The Librarian's shop** (`notes/shop.json`): his stock table from `ST/LIB/LIB.BIN` (0x134C), each row named from `DRA.BIN` and priced as the game prices it (SOTN-28). Nothing of it is committed.
-  - **Rooms** (`notes/rooms.json`, the Rooms checklist): every cell of both castles' maps (`F_MAP.BIN`, 945 a castle, 1,890 in all), under the zone whose stage rooms cover it, with its Rooms Not Explored pin (SOTN-22); each row is its cell on both maps, so Map Options' "Areas not explored" marks the cells not yet entered and a row or a zone's heading opens the map on them (SOTN-34). Nothing of it is committed.
+  - **Rooms** (`notes/rooms.json`, the Rooms checklist): every cell of both castles' maps a player can enter (`F_MAP.BIN`: 945 a castle, less the three sealed under the Castle Entrance's trap door, SOTN-77; 1,884 in all), under the zone whose stage rooms cover it, with its Rooms Not Explored pin (SOTN-22); each row is its cell on both maps, so Map Options' "Areas not explored" marks the cells not yet entered and a row or a zone's heading opens the map on them (SOTN-34). Nothing of it is committed.
 
 ## Map
 
@@ -123,21 +123,16 @@ game's own screens ([Feature checks](#feature-checks)); these are what they coul
   the decomp sets the bit the frame after the drop lands (`st/e_collect.h`, step 1) and the
   pickup records nothing, so a rare drop left on the floor or blinked out still ticks, as the
   Librarian then names it. No run has opened his list beside the app's ticks.
-- **The rooms list against the game's map (untested):** every entered bit the shared saves hold
-  is a row of the list, and the list has 1,890 rows, the game's highest count, but no run has
-  held a zone's rows up against the map screen. Each castle's map draws 945 cells, but the first
-  castle's count is out of 942 (the game's percentage divisor, `src/save_mgr.h`), so a player at
-  942 of 942 may still see three rooms left, in the list and as "Areas not explored" marks on the map.
-  The decomp names no excluded cells, and the hidden-on-map flag isn't it: a layer flagged
-  `LAYOUT_RECT_PARAMS_HIDEONMAP` clears `g_canRevealMap` (`src/dra/4CE2C.c`), so its cells never
-  count (`func_800F2014`, `src/dra/5087C.c`), but on the disc every such room (the Castle
-  Entrance's and the Center's hidden rooms, the nightmare) lies off both castles' drawn maps
-  (`rooms.test.ts`). Fan sources give the first castle 942 rooms and the second 948, which sum to
-  the list's 1,890; so three cells the first castle's map draws are likely never entered, and
-  the second castle counts three its map doesn't draw. The shared saves leave the same five
-  first-castle cells unentered, the 208% glitched one too: three in the Castle Entrance (one of
-  them a save room) and two in the Colosseum. Naming the three needs a 200.6% save or run, which
-  none of them is.
+- **The rooms list against the game's map (untested):** no run has held a zone's rows up against
+  the map screen. Each castle's map draws 945 cells, and the list leaves out the three no player
+  can enter: a shaft and a save room under a trap door in the Castle Entrance's floor, which opens
+  only from below (`EntityTrapDoor`, `src/st/e_trapdoor.h`), and which no other way leads to
+  (`sealed-rooms.ts`). That leaves the first castle the 942 the game counts it out of
+  (`src/save_mgr.h`). No shared save has entered the three, the 208% glitched one too; none has
+  every other room of the first castle either (927 at most), so no save shows an empty list.
+  The second castle's list has 942 too, but the game's highest count, 1,890, gives it six more:
+  cells its map doesn't draw, most likely, but which isn't known. A player with nothing left in the
+  list may so read fewer than 1,890 rooms.
 - **Characters' portraits (untested):** each was built from the US disc and looked at
   (2026-12-22): every face reads as its person. The decomp names the colour tables of Alucard,
   the Librarian, Maria, Lisa and Shaft; for Richter, Dracula and Death, which share their stage
@@ -170,7 +165,7 @@ game's own screens ([Feature checks](#feature-checks)); these are what they coul
 - **Not shown:** a Max-Up a boss drops (a `BOSS/` overlay's) isn't one the castle flags count, so it isn't listed.
 - **Not shown:** the two relics no stage places have no pin: the Jewel of Open (the Librarian sells it) and the Ring of Vlad (Darkwing Bat's reward, the orb its fight spawns in `st/rnz1/bossfight.c`). Every other relic in play is pinned from the disc: Relic Orbs from each room's entity list, including the stages whose header leaves the list's pointer NULL (Clock Tower's Fire of Bat, the Abandoned Mine's Demon Card, the Reverse Caverns' Force of Echo), and the Alchemy Laboratory's two glass cases (Bat Card, Skill of Wolf), read through the case's own relic table (SOTN-36).
 - **Not shown:** an enemy's prize drops (hearts, gold, sub-weapons: drop ids below `0x80`), which the game names nowhere, and any drop's chance, which the game works out from the player's luck and the Ring of Arcana at each kill (`func_800FF494`). A name several table rows share (a boss's parts, a palette swap) keeps only the facts all its rows agree on.
-- **Not shown:** in the rendered rooms, enemies, bosses, people, relics and pickups (the pins say those), a hidden stair, lift or switch, and what the game fixes to the screen instead of the room: the Royal Chapel's and Outer Wall's skies, the Castle Entrance's lightning and the trees that pass in front of its road (SOTN-52). A screen's worth of an effect stops 12 rows short of the next in a tall room (the Underground Caverns' waterfall), which leaves a thin dark line. A background that scrolls slower than the room in play is laid from the room's corner and repeated, not where any one camera would show it.
+- **Not shown:** in the rendered rooms, enemies, bosses, people, relics and pickups (the pins say those), a hidden stair, lift or switch, and what the game fixes to the screen instead of the room: the Royal Chapel's and Outer Wall's skies, the Castle Entrance's lightning and the trees that pass in front of its road (SOTN-52). A background that scrolls slower than the room in play is laid from the room's corner and repeated, not where any one camera would show it: a sky that stands still is turned every other copy so its edges meet across (SOTN-78), but in a room several screens tall it starts again at each screen down (the Castle Entrance's first room, the Reverse Clock Tower's tall hall), and the Abandoned Mine's two tallest rooms have a black band where theirs ends.
 - **Not shown:** Death, Richter and the bosses are met as fights, not people, and aren't NPC pins.
 - **Not shown:** in Richter's game, the five events the game marks as ones he can't play (Minotaur & Werewolf, Succubus, Death, the Keep's throne room, Maria's first meeting): as his game starts it sets their time-attack records to his clock then (`dra/5F60C.c`; set on every Richter frame of the `6684M` TAS), which aren't read as clears. Their missions are hidden in his game, Bosses Defeated leaves them out and they have no clear time (SOTN-41).
 - **Not shown:** in How to Play, the sub-weapon's button pair (Up with an attack button): only the US manual and one guide give it, short of three sources. Nor the reset to the title screen, or Richter's buttons in the prologue (the manual alone).
