@@ -67,7 +67,7 @@ const PROOFS: Readonly<Record<string, readonly Proof[]>> = {
     'foot/Use what’s in the right hand': [[HANDS, 'func_8010EDB8', /PAD_SQUARE/]],
     'foot/Use what’s in the left hand': [[HANDS, 'func_8010EDB8', /PAD_CIRCLE/]],
     'foot/Back dash': [['src/dra/6FDF8.c', 'func_8010FDF8', /PAD_TRIANGLE/]],
-    'any/Pause and the menu': [['src/dra/5087C.c', undefined, /tapped & PAD_START\) && CAN_PAUSE/]],
+    'any/Pause': [['src/dra/5087C.c', undefined, /tapped & PAD_START\) && CAN_PAUSE[\s\S]{0,120}g_PlayableCharacter != PLAYER_ALUCARD\)[\s\S]*?Engine_0x70[\s\S]*?\} else \{[\s\S]*?into Engine_Menu/]],
     'any/Skip a scene': [['src/st/cutscene_skip.h', 'CutsceneSkip', /tapped == PAD_START/]],
     'any/The map': [['src/dra/5087C.c', undefined, /tapped & PAD_SELECT\)[\s\S]*Engine_Map/, /tapped & \(PAD_START \| PAD_SELECT\)\) \{\s*SetFadeMode\(FADE_HIDE_MAP\)/]],
     'foot/Warp, sit down, or ride a lift': [
@@ -92,7 +92,7 @@ const PROOFS: Readonly<Record<string, readonly Proof[]>> = {
     'menus/Go back': [US_MENU],
     'menus/Sort what you carry in your hands': [US_MENU, [MENU, undefined, /tapped & PAD_MENU_SORT/]],
     'menus/Next slot': [[MENU, 'func_800FACB8', /PAD_R2\) \{\s*g_MenuNavigation\.cursorEquip\+\+/]],
-    'menus/Slot before': [[MENU, 'func_800FACB8', /PAD_L2\) \{\s*g_MenuNavigation\.cursorEquip--/]],
+    'menus/Previous slot': [[MENU, 'func_800FACB8', /PAD_L2\) \{\s*g_MenuNavigation\.cursorEquip--/]],
     'menus/Page up': [[MENU, undefined, /repeat & PAD_L1/]],
     'menus/Page down': [[MENU, undefined, /repeat & PAD_R1/]],
     'any/Quit to the title screen': [

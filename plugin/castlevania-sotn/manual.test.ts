@@ -1,9 +1,11 @@
 import fs from 'node:fs';
 import {
+    buttonSummary,
     createEvaluationContext,
     evaluate,
     GameManifestSchema,
     listedManualSections,
+    PADS,
     padSets,
     padUses,
     referenceFound,
@@ -302,15 +304,15 @@ describe('SOTN-45, SOTN-99: how to play gives the PlayStation’s buttons, every
         ['how_bat', 'Triangle', 'Sonar', ['relic_echo_of_bat', 'relic_soul_of_bat']],
         ['how_bat', 'Square', 'Fireball', ['relic_fire_of_bat', 'relic_soul_of_bat']],
         ['how_bat', 'Cross', 'Wing Smash: roll, then let go', ['relic_soul_of_bat'], 'spell_6'],
-        ['how_bat', 'R2', 'Straight into a wolf', ['relic_soul_of_wolf']],
-        ['how_bat', 'L1', 'Straight into mist', ['relic_form_of_mist']],
+        ['how_bat', 'R2', 'Into a wolf', ['relic_soul_of_wolf']],
+        ['how_bat', 'L1', 'Into mist', ['relic_form_of_mist']],
         ['how_wolf', 'Triangle', 'Swim', ['relic_skill_of_wolf', 'relic_soul_of_wolf', 'relic_holy_symbol']],
         ['how_wolf', 'Cross', 'Leap out of the water', ['relic_skill_of_wolf', 'relic_soul_of_wolf', 'relic_holy_symbol']],
         ['how_wolf', 'Square', 'Wolf Charge', ['relic_skill_of_wolf', 'relic_soul_of_wolf'], 'spell_4'],
-        ['how_wolf', 'R1', 'Straight into a bat', ['relic_soul_of_bat']],
-        ['how_wolf', 'L1', 'Straight into mist', ['relic_form_of_mist']],
-        ['how_mist', 'R1', 'Straight into a bat', ['relic_soul_of_bat']],
-        ['how_mist', 'R2', 'Straight into a wolf', ['relic_soul_of_wolf']],
+        ['how_wolf', 'R1', 'Into a bat', ['relic_soul_of_bat']],
+        ['how_wolf', 'L1', 'Into mist', ['relic_form_of_mist']],
+        ['how_mist', 'R1', 'Into a bat', ['relic_soul_of_bat']],
+        ['how_mist', 'R2', 'Into a wolf', ['relic_soul_of_wolf']],
     ];
     it('SOTN-99: those are all the moves that wait', () =>
         expect(rows.filter(r => r.row.revealWhen).map(r => `${r.e.id}/${r.row.short ?? r.row.label}`).sort()).toEqual(
@@ -387,6 +389,35 @@ describe('SOTN-45, SOTN-99: how to play gives the PlayStation’s buttons, every
             'how_saving',
             'how_map',
         ]));
+
+    /* the core's label beside the pad: 14 px words in 126 px above and below it, 154 px at its sides */
+    it('SOTN-106: the words beside each button of the pad fit one line', () => {
+        const s = save({ ...CAST, ta_28: true }, ALL_RELICS);
+        const long = padSets(howTo).flatMap(({ id }) =>
+            [...usesOf(id, s).byButton].flatMap(([button, uses]) => {
+                const side = PADS.ps.buttons.find(b => b.id === button)?.side;
+                const text = buttonSummary(uses).plain?.text ?? '';
+                return text.length > (side === 'left' || side === 'right' ? 20 : 16) ? [`${id}/${button}: ${text}`] : [];
+            }),
+        );
+        expect(long).toEqual([]);
+    });
+
+    it('SOTN-106: a move’s sentence doesn’t say again the relics drawn under it', () => {
+        const again = rows.flatMap(({ at, row }) =>
+            SOTN_RELICS.filter(r => row.needs?.includes(r.id) && row.detail.includes(r.label)).map(r => `${at}: ${r.label}`),
+        );
+        expect(rows.filter(r => r.row.needs).length).toBeGreaterThan(15);
+        expect(again).toEqual([]);
+    });
+
+    it('SOTN-106: Start pauses in every set, and only the pause screen’s says it opens the menu', () => {
+        const s = save({ isRichter: true }, ALL_RELICS);
+        for (const { id } of padSets(howTo)) expect(texts(id, s, 'start')).toContain('Pause');
+        const richter = usesOf('how_richter', s).byButton.get('start') ?? [];
+        expect(richter.filter(u => /menu/i.test(`${u.label} ${u.text} ${u.detail}`))).toEqual([]);
+        expect(entry('how_to_play', 'how_menus').summary).toBe('Start brings it up while you play Alucard.');
+    });
 
     it('SOTN-81: a relic’s and a spell’s own text name the buttons How to Play does', () => {
         const summary = (id: string) => SOTN_RELICS.find(x => x.id === id)?.summary;

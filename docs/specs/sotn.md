@@ -411,8 +411,7 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   as in play: the Long Library's far shelves, the caverns' lakes and falls (`objects.test.ts`).
   _(gameslate-ps1#1)_
 - **SOTN-80** Every use of a button is in the game's own code for the US PlayStation release, and the
-  test names the function; the one that isn't found there (saving, which the manual and the guides
-  give) is listed as such. A use that takes several relics shows once all are held, and a form's
+  test names the function. A use that takes several relics shows once all are held, and a form's
   spell once it's been cast too (`controls-decomp.test.ts`, `manual.test.ts`). _(gameslate#540)_
 - **SOTN-81** A relic's and a spell's own text names the button and the hold the game takes: mist is
   L1 alone, Wolf Charge Square alone, swimming takes another relic too, which How to Play names
@@ -512,3 +511,7 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   a save room gives, each from the game's code (`controls-decomp.test.ts`). _(the maintainer, 2026-12-25)_
 - **SOTN-105** The Librarian's page lists what else his menu does: buying gems, a boss's tactics once that fight has
   started, and the sound test once the game is beaten (`controls-decomp.test.ts`). _(the maintainer, 2026-12-25)_
+- **SOTN-106** On the pad of How to Play, the words beside each button fit one line, a move's sentence doesn't name
+  again the relics drawn under it, and Start is "Pause" in every set: only the pause screen's own set says Start
+  opens it, for Alucard, since Richter has no menu (`manual.test.ts`, `controls-decomp.test.ts`). _(the lead, 2026-12-25,
+  from the new controller page)_
