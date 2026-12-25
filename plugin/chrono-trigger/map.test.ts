@@ -103,7 +103,7 @@ describe('Chrono Trigger Field floorplan, Era Overworld & ROM icon extraction', 
 
     const romPath = process.env.CT_ROM;
     it.skipIf(!romPath)(
-        'extracts all 19 ROM icons, 26 chapter labels, 8 Era World Maps, and all 38 Field locations (496 rooms) from retail CT_ROM',
+        'extracts all 19 ROM icons, 26 chapter labels, 8 Era World Maps, and all 41 Field places (496 rooms) from retail CT_ROM',
         () => {
             const fd = fs.openSync(romPath ?? '', 'r');
             try {

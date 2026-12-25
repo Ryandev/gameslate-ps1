@@ -57,7 +57,7 @@ const fmt = (n: number): string => (Math.round(n * 10) / 10).toString();
  */
 const CT_OBJECTIVE_ROOMS: ReadonlyMap<number, { readonly id: string; readonly label: string }> =
     new Map([
-        [0x01b, { id: 'obj_telepod_exhibit', label: "Lucca's Telepod Time Portal" }],
+        [0x008, { id: 'obj_telepod_exhibit', label: "Lucca's Telepod Time Portal" }],
         [0x1d0, { id: 'obj_end_of_time_gaspar', label: 'Gaspar & Pillars of Light' }],
         [0x10c, { id: 'obj_mother_brain', label: 'Mother Brain Core' }],
         [0x0b5, { id: 'obj_ozzie_throne', label: 'Ozzie, Flea & Slash Showdown' }],

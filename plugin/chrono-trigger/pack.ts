@@ -531,7 +531,7 @@ const catalogue: Catalogue = {
                                   ? 'The 12,000 B.C. surface in a later age, with its own towns and gates.'
                                   : w.id === '1999-ad'
                                     ? 'The 1999 A.D. apocalypse — reachable via the End of Time bucket, Lavos portal, or flying the Epoch directly into 1999 A.D.'
-                                    : 'Antiquity surface transition map.',
+                                    : 'Later in 12,000 B.C.: the Last Village and the snow around it.',
             })),
         },
         /* the game's manual, after the pack's own sections (manual.ts) */

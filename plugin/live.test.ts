@@ -243,7 +243,7 @@ it('builds live & asset bundles, preserves license headers, and decodes all PS1 
         ctPsx.writeU32(CT_RAM.residentSig1, CT_RESIDENT_SIG_WORD1);
         ctPsx.writeU32(CT_RAM.overlayId, CT_OVERLAY.FIELD_KOK);
         ctPsx.writeU32(CT_RAM.masterMode, 1);
-        ctPsx.write(CT_RAM.mapId, 2, 0x01b); // Leene Square
+        ctPsx.write(CT_RAM.mapId, 2, 0x005); // the Millennial Fair
         ctPsx.write(CT_RAM.partySlot1, 1, 0);
         ctPsx.write(CT_RAM.partySlot2, 1, 0x80);
         ctPsx.write(CT_RAM.partySlot3, 1, 0x80);

@@ -9,6 +9,7 @@ import { CT_MAIN_CHAPTERS } from './items.js';
 import { decompressCtSnesLz } from './lz.js';
 import { openCtRoomPackage, type CtRoomPackage } from './room-tiles.js';
 import { CT_ERA_WORLDS, ctRoomTitle, getCtPlaceForMapId } from './places.js';
+import { CT_STORY_PLACE_ID } from './rooms.js';
 
 /*
  * Clean-room binary decoders for Chrono Trigger US (`SLUS-01363`):
@@ -209,8 +210,9 @@ export function parseCtDiscMetadata(disc: PsxDisc): CtDiscMetadata {
                 ...(destPlace.isOverworld ? {} : { toRoomId: destMapId }),
             });
 
-            if (destMapId >= 0x1f0 && destMapId <= 0x1f7) {
-                const srcPlace = getCtPlaceForMapId(mapId);
+            const srcPlace = getCtPlaceForMapId(mapId);
+            /* an ending's copy of a room keeps its door to the world: that's no way in */
+            if (destPlace.isOverworld && srcPlace.id !== CT_STORY_PLACE_ID) {
                 let byCoord = overworldMap.get(destMapId);
                 if (!byCoord) {
                     byCoord = new Map();
@@ -334,8 +336,10 @@ export function parseCtFieldRoomGrid(
     const chests = (meta.chestsByMap.get(mapId) ?? []).filter(
         c => c.tileX >= minX && c.tileX <= maxX && c.tileY >= minY && c.tileY <= maxY,
     );
+    /* a door the story alone uses (into an ending) is no way out for the player */
+    const isStory = getCtPlaceForMapId(mapId).id === CT_STORY_PLACE_ID;
     const exits = (meta.exitsByMap.get(mapId) ?? []).filter(
-        e => e.tileX >= minX - 1 && e.tileX <= maxX + 1 && e.tileY >= minY - 1 && e.tileY <= maxY + 1,
+        e => (isStory || e.toLocationId !== CT_STORY_PLACE_ID) && e.tileX >= minX - 1 && e.tileX <= maxX + 1 && e.tileY >= minY - 1 && e.tileY <= maxY + 1,
     );
 
     return {
@@ -358,7 +362,7 @@ export function parseCtOverworldGrid(
     eraIndex: number,
     meta: CtDiscMetadata,
 ): CtOverworldGrid {
-    const spec = CT_ERA_WORLDS[eraIndex];
+    const spec = CT_ERA_WORLDS.find(w => w.eraIndex === eraIndex);
     if (!spec) throw new Error(`Invalid Chrono Trigger Era index ${eraIndex}`);
     const kazEntry = disc.findFile(CT_DISC_FILES.KAZ_ROM_BIN);
     if (!kazEntry) throw new Error(`Missing ${CT_DISC_FILES.KAZ_ROM_BIN} on Chrono Trigger disc`);

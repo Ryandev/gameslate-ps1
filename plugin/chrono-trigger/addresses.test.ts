@@ -38,7 +38,7 @@ describe('Chrono Trigger WRAM address translation, text decoders & disc binary o
         expect(CT_RAM.leadPcSlotOffset).toBe(snesWramToPs1(0x7e0197));
     });
 
-    it('partitions every mapId 0x000..0x1F7 across the 8 Era Overworlds and 38 Field locations with zero overlaps', () => {
+    it('partitions every mapId 0x000..0x1F7 across the 8 Era Overworlds and 41 Field places with zero overlaps', () => {
         const seen = new Set<number>();
         for (const w of CT_ERA_WORLDS) {
             expect(seen.has(w.mapId)).toBe(false);
