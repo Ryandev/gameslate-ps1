@@ -241,7 +241,11 @@ export const BAD_ENDING_RISK: Condition = {
 
 
 
-/* a step names the boss or the find of its place, so it waits for the place, or the fight's name, as its quest does */
+/*
+ * A step names the boss or the find of its place, so it waits for the place, or the fight's name, as its quest does.
+ * The second castle opens all its places at once, which would name every step ahead: one there waits to be done, and
+ * the app shows Next whatever its reveal says (SOTN-03). A step with no reveal at all would always be named.
+ */
 function withStepReveals(w: Walkthrough): Walkthrough {
     return {
         ...w,
@@ -250,7 +254,9 @@ function withStepReveals(w: Walkthrough): Walkthrough {
             steps: c.steps.map(st => {
                 const fight = SOTN_BOSSES.find(b => findBossPinId(b.eventIndex) === st.pinId);
                 const place = st.locationId ? placeReachedWhen(st.locationId) : undefined;
-                const reveal = fight ? fightNamedWhen(fight.eventIndex) : place;
+                const named = fight ? fightNamedWhen(fight.eventIndex) : place;
+                const reveal = named === SECOND_CASTLE_OPEN ? st.done : named;
+                guard(named === undefined || reveal !== undefined, `${st.id}: nothing says it's done, so nothing would name it`);
                 return reveal ? { ...st, revealWhen: reveal } : st;
             }),
         })),
@@ -577,7 +583,7 @@ const catalogue: Catalogue = {
         },
         {
             section: 'Optional Castle Bosses',
-            note: 'Bosses the story doesn’t need you to beat. Main Quests has each one’s whole route, and its pin on the Map how to win.',
+            note: 'Bosses the story doesn’t need you to beat. Main Quests has each one’s route once you’ve reached it.',
         },
     ],
     collectibles,

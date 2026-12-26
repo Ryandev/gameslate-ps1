@@ -17,7 +17,8 @@ import {
  * knows the genre: where to go and what opens it, no hand-holding. A step ticks from the game's
  * own record (a relic or ring held, a time-attack clear, a castle flag); a step with no record
  * has no `done` and reads not tracked. A step's place reveals it (pack.ts `withStepReveals`), so a
- * boss is named only once its zone is; a chapter of the second castle waits for it to open.
+ * boss is named only once its zone is; a chapter of the second castle waits for it to open, and a step there
+ * to be next or done.
  * The first castle's optional finds are a chapter of their own after the rings, so the next-step
  * card never sends the player to one before the story needs it.
  */
@@ -235,7 +236,7 @@ export const walkthrough: Walkthrough = {
                     id: 'throne_room',
                     /* SOTN-05: the room, never the fight in it */
                     title: 'The Keep’s throne room',
-                    text: 'Warp to the Keep, ride its lifts and fly up the gap in the ceiling to a hall of lion lamps, with a save room on the right. Go left and fly up the broken stairs. Wear the Holy Glasses in the fight and strike what they show instead of the man you face.',
+                    text: 'Warp to the Keep, ride its lifts and fly up the gap in the ceiling to a hall of lion lamps, with a save room on the right. Go left and fly up the broken stairs. Wear the Holy Glasses in the fight.',
                     locationId: 'castle-keep',
                     done: timeAttack(TA.saveRichter),
                     ...fightPin(TA.saveRichter),
@@ -312,7 +313,7 @@ export const walkthrough: Walkthrough = {
                     relic('relic_demon_card', 'abandoned-mine', 'Demon Card', 'Go down from Cerberus’s arena to the crossroads and take the tunnel on the left. The card is at its far end.'),
                 ],
                 'every_first_castle_find',
-                'Every first-castle find',
+                'Every optional find',
                 'Ticks once every relic and boss above is done, in whatever order you took them.',
                 'castle-entrance',
             ),

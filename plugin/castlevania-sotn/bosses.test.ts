@@ -11,6 +11,7 @@ import { buildSotnZoneMap, sotnCastlePxToWorld } from './map.js';
 import type { SotnDiscFile } from './npcs.js';
 import { NOTHING_PLACED } from './npcs.fixtures.js';
 import { sotnPack } from './pack.js';
+import { SECOND_CASTLE_OPEN } from './story.js';
 import { SOTN_ZONES } from './places.js';
 import { room } from './render.fixtures.js';
 import { markOffMapRooms, markSealedRooms } from './sealed-rooms.js';
@@ -117,15 +118,18 @@ describe('SOTN-94: a boss is pinned where the disc has its fight', () => {
         expect(() => findSotnBosses(discOf({ 'BOSS/BO3/BO3.BIN': noScylla }), zones())).toThrow('Scylla: not on the disc');
     });
 
-    it("is every fight's guide step's pin, in the step's zone, named no sooner than the step", () => {
+    it("is every fight's guide step's pin, in the step's zone, its quest named with it", () => {
         for (const boss of SOTN_BOSSES) {
             const pinId = findBossPinId(boss.eventIndex);
             const steps = guideSteps.filter(s => s.pinId === pinId);
             expect(steps.map(s => s.locationId), boss.label).toEqual([boss.zoneId]);
             expect(pin(boss.label)).toMatchObject({ id: pinId, area: boss.zoneId });
-            expect(pin(boss.label).revealWhen, boss.label).toEqual(steps[0]?.revealWhen);
+            const named = pin(boss.label).revealWhen;
+            /* a step of the second castle waits to be done (SOTN-03, `guide.test.ts`) */
+            const waits = named !== undefined && JSON.stringify(named) === JSON.stringify(SECOND_CASTLE_OPEN);
+            expect(steps[0]?.revealWhen, boss.label).toEqual(waits ? steps[0]?.done : named);
             const quest = sotnPack.catalogue.missions?.find(m => `pin_${m.id}` === pinId);
-            expect(quest?.revealWhen, `${boss.label}'s quest`).toEqual(steps[0]?.revealWhen);
+            expect(quest?.revealWhen, `${boss.label}'s quest`).toEqual(named);
         }
         expect(findBossPinId(23)).toBeUndefined();
     });

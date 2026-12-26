@@ -27,7 +27,8 @@ export const STEP_PICTURES: Readonly<Record<string, readonly StepPicture[]>> = {
     meet_death: [{ actor: 'death' }],
     first_maria: [{ icon: 'sotn_portrait_maria' }],
     meet_librarian: [{ icon: 'sotn_portrait_librarian' }],
-    maria_in_laboratory: [{ icon: 'sotn_portrait_maria' }],
+    /* what opens the door it is titled for; Maria is only past it */
+    maria_in_laboratory: [{ item: 'relic_jewel_of_open' }],
     get_cube_of_zoe: [{ item: 'relic_cube_of_zoe' }],
     slogra_gaibon: [{ actor: 'slogra' }, { actor: 'gaibon' }],
     doppleganger10: [{ actor: 'doppleganger10' }],

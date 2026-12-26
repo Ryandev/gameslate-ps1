@@ -1,9 +1,11 @@
 import fs from 'node:fs';
 import {
     createEvaluationContext,
+    DEFAULT_SPOILER_LEVEL,
     evaluate,
     findNextStep,
     getActiveChips,
+    spoilerView,
     walkthroughReach,
     type Condition,
     type GameState,
@@ -331,6 +333,46 @@ describe('SOTN-30: the next step waits on a chapter until all of it is done, wha
         }
         expect(optional.length).toBeGreaterThan(15);
         expect(seen).toBeGreaterThan(30);
+    });
+
+    it('SOTN-03: with the second castle just open, every step after Next is a "?" at the default level, and each shows as it comes', () => {
+        const chapters = catalogue.walkthrough?.chapters ?? [];
+        const second = chapters.filter(c => c.revealWhen).flatMap(c => c.steps);
+        const story = chapters.filter(c => c.revealWhen && !c.optional).flatMap(c => c.steps);
+        const flags: Record<string, boolean> = { invertedCastleUnlocked: true };
+        const inventory: string[] = [];
+        for (const step of chapters.filter(c => !c.revealWhen).flatMap(c => c.steps)) {
+            const { flags: set, items } = namesIn(step.done);
+            for (const f of set) flags[f] = true;
+            inventory.push(...items);
+        }
+        const shown = () => {
+            const s = state('reverse-keep', flags, inventory);
+            /* a flag of a fight not begun reads false, never unread */
+            for (const step of second) for (const f of [...namesIn(step.done).flags, ...namesIn(step.revealWhen).flags]) s.flags[f] ??= false;
+            const ctx = createEvaluationContext(catalogue, s);
+            const reach = walkthroughReach({ chapters }, s, ctx);
+            return second
+                .filter(
+                    st =>
+                        spoilerView(DEFAULT_SPOILER_LEVEL, {
+                            found: reach.step(st.id),
+                            safe: st.revealWhen ? evaluate(st.revealWhen, s, ctx) : undefined,
+                            kind: 'title',
+                        }) === 'shown',
+                )
+                .map(st => st.id);
+        };
+        expect(second.length).toBeGreaterThan(12);
+        const reached: string[] = [];
+        for (const step of story) {
+            reached.push(step.id);
+            /* the tally is done with the last of its chapter, so Next goes past it */
+            if (step.id !== 'all_five_relics') expect(shown(), step.id).toEqual(reached);
+            const { flags: set, items } = namesIn(step.done);
+            for (const f of set) flags[f] = true;
+            inventory.push(...items);
+        }
     });
 
     /*

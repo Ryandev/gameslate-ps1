@@ -21,6 +21,7 @@ import {
     SOTN_US_BUILD,
 } from './castlevania-sotn/addresses.js';
 import { SOTN_SUBWEAPONS } from './castlevania-sotn/items.js';
+import { withStepsHeldByCastle } from './castlevania-sotn/step-turns.fixtures.js';
 import { ADDR, OVERLAY, STAT_REC, SUBMODE } from './chrono-cross/addresses.js';
 import { CC_US_CD1_BUILD } from './chrono-cross/assets.js';
 import {
@@ -304,7 +305,8 @@ it('builds live & asset bundles, preserves license headers, and decodes all PS1 
             expect(labelsNamedOpeningNothing(readme), pack.id).toEqual(labels);
             /* no always-drawn title or chip names what a reveal keeps back; Castlevania's sub-weapons, all named in Ref, wait only for a save (SOTN-111) */
             const allowedNames = pack.id === 'castlevania-sotn' ? SOTN_SUBWEAPONS.map(w => w.label) : [];
-            expect(spoilerProblems(pack.catalogue, { allowedNames }), pack.id).toEqual([]);
+            const checked = pack.id === 'castlevania-sotn' ? withStepsHeldByCastle(pack.catalogue) : pack.catalogue;
+            expect(spoilerProblems(checked, { allowedNames }), pack.id).toEqual([]);
         }
     } finally {
         fs.rmSync(out, { recursive: true, force: true });

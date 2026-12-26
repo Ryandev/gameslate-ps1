@@ -196,7 +196,8 @@ export const SOTN_MANUAL: ReferenceSection[] = manualSections();
 /**
  * The relics as the manual pictures them: what each does, once it's found. Until then a relic has no
  * place on the page at any spoiler level (`when`). Its name is kept back exactly as the guide's step
- * for it is, so holding it back here never blanks that step; `done` shows a held one whatever that
+ * for it is, so holding it back here never blanks that step; one of the second castle waits only for
+ * the castle, as its slot in Items does, though its step waits to be next or done (SOTN-03); `done` shows a held one whatever that
  * reveal says. Where to look for one is the Items tab's and the guide's. A list, not a grid: in the
  * old Ref a grid of one or two, as every player starts with, opens a card one column wide.
  */
@@ -209,8 +210,7 @@ export function relicsSection(guide: Walkthrough): ReferenceSection {
         /* a count would say how many there are to find */
         badge: '',
         entries: SOTN_RELICS.filter(r => r.group !== 'extra').map(r => {
-            const reveal = steps.find(s => s.title === r.label)?.revealWhen
-                ?? (inSecondCastle(r.locationId) ? SECOND_CASTLE_OPEN : undefined);
+            const reveal = inSecondCastle(r.locationId) ? SECOND_CASTLE_OPEN : steps.find(s => s.title === r.label)?.revealWhen;
             return {
                 id: `ref_${r.id}`,
                 title: r.label,

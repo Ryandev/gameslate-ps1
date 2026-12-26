@@ -15,6 +15,7 @@ import { inSecondCastle, SOTN_KEY_GEAR, SOTN_MILESTONES, SOTN_SUBWEAPONS, SOTN_R
 import { sotnPack } from './pack.js';
 import { SOTN_CASTLE_FLAGS_BYTES } from './addresses.js';
 import { castleFlagsToState, SECOND_CASTLE_OPEN } from './story.js';
+import { withStepsHeldByCastle } from './step-turns.fixtures.js';
 
 /*
  * The story's twists stay out of what shows before the player reaches them (the 2026-12-16
@@ -29,6 +30,8 @@ const REVEALS: readonly RegExp[] = [
     /\bShaft/,
     /\bInverted\b/i,
     /\bReverse\b/i,
+    /* a first one says there is a second */
+    /\bfirst[- ]castle\b/i,
     /\bVlad\b/,
     /possess/i,
     /mind[- ]control/i,
@@ -314,7 +317,7 @@ describe('SOTN-02: second-castle things wait for it', () => {
 
     it('SOTN-02: spoilerProblems finds no always-drawn title or chip names what a reveal keeps back', () => {
         /* Ref names all nine sub-weapons from the start (SOTN-103): their reveal only waits for a save to be read (SOTN-111) */
-        expect(spoilerProblems(catalogue, { allowedNames: SOTN_SUBWEAPONS.map(s => s.label) })).toEqual([]);
+        expect(spoilerProblems(withStepsHeldByCastle(catalogue), { allowedNames: SOTN_SUBWEAPONS.map(s => s.label) })).toEqual([]);
     });
 
     it('their item-guide entries open with the second castle', () => {
@@ -352,6 +355,18 @@ describe('SOTN-05: a gentle word before the throne room', () => {
     it("the walkthrough's step names the room, not the fight", () => {
         const step = catalogue.walkthrough?.chapters.flatMap(c => c.steps).find(s => s.done && JSON.stringify(s.done).includes('ta_14'));
         expect(step?.title).toBe('The Keep’s throne room');
+    });
+
+    it("no step before the second castle's says, in its title or its text, what the throne room's fight hides", () => {
+        const steps = (catalogue.walkthrough?.chapters ?? []).filter(c => !c.revealWhen).flatMap(c => c.steps);
+        expect(steps.length).toBeGreaterThan(40);
+        /* that the glasses show something else to strike, or that the man in the Keep is Richter: the prologue's step plays as him */
+        const hidden = [...REVEALS, /what (they|the glasses) show/i, /\binstead of (the man|him|Richter)\b/i, /\bthe man you\b/i, /\borb above\b/i];
+        const told = steps.flatMap(s =>
+            [...hidden, ...(s.id === 'prologue_dracula' ? [] : [/\bRichter\b/])].filter(r => r.test(`${s.title} ${s.text}`)).map(r => `${s.id}: ${r}`),
+        );
+        expect(told).toEqual([]);
+        expect(steps.find(s => s.id === 'throne_room')?.text).toMatch(/Wear the Holy Glasses in the fight\.$/);
     });
 });
 

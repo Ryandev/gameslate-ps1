@@ -18,7 +18,9 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
 - **SOTN-03** A mission and a walkthrough step are named once their place is reached (their
   `revealWhen`): a first-castle zone once its name card has shown, the Castle Entrance (its card's flag
   is never set) once a room of the castle is entered, Castle Center once its floor
-  opens, the second castle's once it opens (its optional bosses' later: SOTN-108), so the spoiler level keeps back what lies ahead.
+  opens, the second castle's missions once it opens (its optional bosses' later: SOTN-108), so the spoiler level keeps back what lies ahead.
+  All the second castle's places open at once, so a step there waits to be Next or done: with it just open every later one is a "?"
+  (`guide/guide.test.ts`).
   A fight whose scene hides who it is (the Succubus's, SOTN-64) names its mission and its step
   once the scene has shown it, as its pin, and no Ref entry or Where line names it before (`bosses.test.ts`).
   A step's title shows as what's next before its own reveal, so none names whom a scene still hides (the Succubus, the
@@ -29,7 +31,7 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   it opens, and rooms then count against both (1,890). _(the audit, items 3 and 6)_
 - **SOTN-05** In Castle Keep, before its throne-room fight and without the Holy Glasses, a chip
   asks for a gentle word on what to do first, naming nothing; the walkthrough's step is titled
-  for the room, not the fight. _(the audit, item 4)_
+  for the room, not the fight, and its text stops at wearing the Holy Glasses there; no step before it says more. _(the audit, item 4)_
 - **SOTN-06** The percentage is the game's own figure, `rooms × 1000 / 942` truncated to tenths,
   the same in the strip, the counter row, Items and the AI's facts (200.6 shows as 200.6, 30 rooms
   as 3.1): one `percent` counter of tenths with `decimals: 1` (sdk 0.7.0, ITEMS-37). A hacked
