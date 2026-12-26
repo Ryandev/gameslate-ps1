@@ -223,7 +223,8 @@ game's own screens ([Feature checks](#feature-checks)); these are what they coul
 
 **How the saves ran:** each card loads through `verify/castlevania-sotn-load-save.steps` in an
 idle movie whose SaveRAM is the card, and `verify/castlevania-sotn-pause-screens.steps` opens the
-screens. `SOTN_SAVE_RUNS` names the folder of runs `save-runs.test.ts` decodes (`.env.local.example`).
+screens. `SOTN_SAVE_RUNS` names the folder of runs `save-runs.test.ts` decodes (`.env.local.example`);
+its check of Ref, Next and the areas also takes every run recorded beside `SOTN_SNAPSHOTS`.
 
 **What a PC run would settle:**
 - **Story flags and map cells changing**: play past a story event and into a new room, and confirm the flag, Rooms Explored Here and the map pins move with the game's own map.

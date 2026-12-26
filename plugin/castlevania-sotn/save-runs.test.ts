@@ -250,16 +250,30 @@ describe('Ref’s pages, the next step and the areas reached, on the shared save
     const { locations } = GameManifestSchema.parse(
         JSON.parse(fs.readFileSync(new URL('../registry/games/castlevania-sotn/manifest.json', import.meta.url), 'utf8')),
     );
-    const lastState = (run: string): GameState => {
-        const snapshots = path.join(runsDir, run, 'snapshots');
-        const last = fs.readdirSync(snapshots).filter(f => /^\d+$/.test(f)).sort((a, b) => Number(a) - Number(b)).at(-1) ?? '';
-        return decode(path.join(snapshots, last, 'ram.bin'));
+    const framesOf = (dir: string) =>
+        fs.existsSync(dir) ? fs.readdirSync(dir).filter(f => /^\d+$/.test(f)).sort((a, b) => Number(a) - Number(b)) : [];
+    const childrenOf = (dir: string) => fs.readdirSync(dir).map(name => path.join(dir, name));
+    /* the shared-save runs' snapshots, and every `gameslate drive` run recorded beside SOTN_SNAPSHOTS */
+    const tasRun = process.env.SOTN_SNAPSHOTS ?? '';
+    const snapshotDirs = [
+        ...(runsDir === '' ? [] : childrenOf(runsDir).map(run => path.join(run, 'snapshots'))),
+        ...(tasRun === '' ? [] : childrenOf(path.dirname(path.resolve(tasRun)))),
+    ].filter(dir => framesOf(dir).length > 0);
+    /* a run may end back on the title, where no save is read: the save is its last frame in the castle, if it has one */
+    const lastState = (dir: string): GameState | undefined => {
+        for (const frame of framesOf(dir).reverse()) {
+            const state = decode(path.join(dir, frame, 'ram.bin'));
+            if (state.phase !== 'title' && state.inventory !== undefined) return state;
+        }
+        return undefined;
     };
 
-    it.runIf(runsDir !== '')('SOTN-100, SOTN-101, SOTN-102: each save, from its own records', () => {
+    it.runIf(snapshotDirs.length > 0)('SOTN-100, SOTN-101, SOTN-102: each save, from its own records', () => {
         const stages = new Set<string>();
-        for (const run of fs.readdirSync(runsDir).filter(r => fs.existsSync(path.join(runsDir, r, 'snapshots')))) {
+        for (const run of snapshotDirs) {
             const state = lastState(run);
+            /* no save was loaded in it, or it's Richter's own game, which `source.test.ts` checks frame by frame */
+            if (!state || state.flags?.richterGame === true) continue;
             const ctx = createEvaluationContext(catalogue, state);
             const second = state.flags?.invertedCastleUnlocked === true;
             const beaten = state.flags?.ta_28 === true;
