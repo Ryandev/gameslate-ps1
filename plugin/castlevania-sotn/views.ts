@@ -7,6 +7,7 @@ import {
     type StatusStripView,
     type TimelineView,
 } from '@gameslate/sdk';
+import { CLEAR_TIME_PICTURES } from './guide/step-pictures.js';
 import { SOTN_MILESTONES, SOTN_RELICS, SOTN_SUBWEAPONS, inSecondCastle } from './items.js';
 import { sotnLocationName } from './places.js';
 import { SOTN_MAP_COVERAGE_COUNTER } from './story.js';
@@ -206,13 +207,17 @@ export function bossClearTimes(state: GameState): TimelineView[] {
             title: 'Clear times',
             group: 'main',
             subtitle: 'The play clock when each was first done',
-            entries: beaten.map(({ ms, record }) => ({
-                id: ms.id,
-                title: ms.title,
-                when: timeAttackToClock(record),
-                where: sotnLocationName(ms.locationId),
-                status: 'done',
-            })),
+            entries: beaten.map(({ ms, record }) => {
+                const shows = CLEAR_TIME_PICTURES[ms.id];
+                return {
+                    id: ms.id,
+                    title: ms.title,
+                    when: timeAttackToClock(record),
+                    where: sotnLocationName(ms.locationId),
+                    status: 'done',
+                    ...(shows ? { shows: [...shows] } : {}),
+                };
+            }),
         },
     ];
 }

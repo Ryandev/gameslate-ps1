@@ -1,5 +1,5 @@
 import fs from 'node:fs';
-import { evaluate, slotItemIds, type GameState } from '@gameslate/sdk';
+import { evaluate, slotItemIds, type GameState, resolveNamedConditions } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
 import { openPsxDisc } from '../psx-iso.js';
 import {
@@ -19,7 +19,8 @@ import { SOTN_KEY_GEAR } from './items.js';
 import { sotnPack } from './pack.js';
 import { SOTN_SAVE_READ } from './weapons.js';
 
-const { catalogue } = sotnPack;
+/* as the app reads it */
+const catalogue = resolveNamedConditions(sotnPack.catalogue);
 const NOTHING: GameState = {
     phase: 'in_stage',
     provenance: { source: 'ram', asOf: 0 },

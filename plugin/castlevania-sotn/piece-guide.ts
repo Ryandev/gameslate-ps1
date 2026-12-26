@@ -78,7 +78,7 @@ function leftIn({ reached, lying }: Place): Condition {
     LEFT.set(id, { all: [reached, not(allTaken(lying))] });
     return { ref: id };
 }
-const SAVE_READ = 'piece_save_read';
+const SAVE_READ = 'read';
 /** the conditions the cards name, for the catalogue's `conditions` */
 export const getPieceConditions = (): Record<string, Condition> => ({ [SAVE_READ]: SOTN_SAVE_READ, ...Object.fromEntries(LEFT) });
 

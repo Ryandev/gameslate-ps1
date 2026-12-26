@@ -1,10 +1,26 @@
+import type { StepShow, Walkthrough } from '@gameslate/sdk';
+
 /** A picture the pack already has: an actor's (`actors/<id>`), an item's icon, or any icon by its id. */
-export type StepPicture = { readonly actor: string } | { readonly item: string } | { readonly icon: string };
+export type StepPicture = StepShow;
+
+/** Each step with its entry of `pictures` as `shows`: the picture files stay the one source of them. */
+export function withStepPictures(walkthrough: Walkthrough, pictures: Readonly<Record<string, readonly StepPicture[]>>): Walkthrough {
+    return {
+        ...walkthrough,
+        chapters: walkthrough.chapters.map(chapter => ({
+            ...chapter,
+            steps: chapter.steps.map(step => {
+                const shows = pictures[step.id];
+                return shows ? { ...step, shows: [...shows] } : step;
+            }),
+        })),
+    };
+}
 
 /*
  * Who or what each walkthrough step is about, for Missions' picture cards (core #731): what the player
- * knows it by on getting there, and never more than the step's own title and text tell. Not in the
- * catalogue yet: the sdk's step gets its `shows` with the version that draws it.
+ * knows it by on getting there, and never more than the step's own title and text tell. The pack
+ * gives each step its entry as `shows` (`withStepPictures`).
  */
 export const STEP_PICTURES: Readonly<Record<string, readonly StepPicture[]>> = {
     prologue_dracula: [{ actor: 'dracula' }],

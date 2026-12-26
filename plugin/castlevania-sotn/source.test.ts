@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { createEvaluationContext, evaluate, findItemCount, GameStateSchema, layoutSlotViews, packViewsFor, variantShuffling, type GameState } from '@gameslate/sdk';
+import { createEvaluationContext, evaluate, findItemCount, GameStateSchema, layoutSlotViews, packViewsFor, resolveNamedConditions, variantShuffling, type GameState } from '@gameslate/sdk';
 import { enemyListEntered, rareDropHad } from './enemies.js';
 import { maxUpsIn, SOTN_PICKUP_SET } from './pickups.js';
 import { describe, expect, it } from 'vitest';
@@ -1119,9 +1119,11 @@ describe('Castlevania: Symphony of the Night live PS1 RAM decoder', () => {
         });
 
         it('Items leaves out his relic, card and heirloom grids, and keeps the sub-weapons, all nine his to pick up', () => {
+            /* as the app reads it: a slot's condition can be a name */
+            const catalogue = resolveNamedConditions(sotnPack.catalogue);
             const drawn = (s: GameState) =>
-                sotnPack.catalogue.inventoryLayouts.flatMap(l =>
-                    l.kind === 'slotGrid' && layoutSlotViews(l, s, createEvaluationContext(sotnPack.catalogue, s)).length > 0 ? [l.id] : [],
+                catalogue.inventoryLayouts.flatMap(l =>
+                    l.kind === 'slotGrid' && layoutSlotViews(l, s, createEvaluationContext(catalogue, s)).length > 0 ? [l.id] : [],
                 );
             expect(drawn(everyRelicSet({ character: 1 }))).toEqual(['subweapon_slot']);
             const alucards = ['subweapon_slot', 'vlad_relics_grid', 'movement_ability_relics_grid', 'familiar_cards_grid', 'key_gear_grid'];

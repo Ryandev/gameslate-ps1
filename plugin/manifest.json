@@ -2,9 +2,9 @@
   "id": "ps1",
   "name": "PlayStation",
   "author": "Ryandev",
-  "version": "0.4.57",
+  "version": "0.4.58",
   "sdkApi": 5,
-  "minSdk": "0.44.0",
+  "minSdk": "0.45.0",
   "games": [
     {
       "id": "chrono-cross",

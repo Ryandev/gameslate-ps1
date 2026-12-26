@@ -1,3 +1,4 @@
+import { packViewsFor, type GameState } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
 import { SOTN_LIB_PATH } from '../addresses.js';
 import { findBossPinId, SOTN_BOSSES } from '../bosses.js';
@@ -61,4 +62,45 @@ describe.each([
             }
         }
     }, 60_000);
+});
+
+describe('core #731: the catalogue', () => {
+    it("SOTN-125: gives the catalogue each step's pictures, and nothing to a step without", () => {
+        const given = sotnPack.catalogue.walkthrough?.chapters.flatMap(c => c.steps) ?? [];
+        expect(given.length).toBe(steps.length);
+        for (const s of given) expect(s.shows, s.id).toEqual(STEP_PICTURES[s.id]);
+        expect(given.filter(s => s.shows).length).toBe(Object.keys(STEP_PICTURES).length);
+    });
+});
+
+describe('core #731: the Clear times', () => {
+    const entriesWith = (made: typeof clearTimes) => {
+        const state: GameState = {
+            phase: 'in_stage',
+            provenance: { source: 'ram', asOf: 1 },
+            locationId: 'castle-entrance',
+            position: null,
+            inventory: [],
+            counters: Object.fromEntries(made.map((m, i) => [`clear_${m.flagId}`, i + 1])),
+            objectives: {},
+            flags: { isRichter: false },
+        };
+        return packViewsFor(sotnPack, state).timelines.find(t => t.id === 'sotn_clear_times')?.entries ?? [];
+    };
+
+    it('SOTN-126: gives each time made its pictures, and none where who is fought is held back', () => {
+        const entries = entriesWith(clearTimes);
+        expect(entries.map(e => e.id)).toEqual(clearTimes.map(m => m.id));
+        for (const e of entries) expect(e.shows, e.id).toEqual(CLEAR_TIME_PICTURES[e.id]);
+        expect(entries.filter(e => !e.shows).map(e => e.id).sort()).toEqual(Object.keys(CLEAR_TIMES_WITHOUT_PICTURE).sort());
+        expect(JSON.stringify(entries.map(e => e.shows ?? []))).not.toMatch(/shaft|richter/);
+    });
+
+    it('SOTN-126: a time not made has no entry, so its picture is kept back with it', () => {
+        for (const hidden of clearTimes) {
+            const ids = entriesWith(clearTimes.filter(m => m !== hidden)).map(e => e.id);
+            expect(ids).toHaveLength(clearTimes.length - 1);
+            expect(ids).not.toContain(hidden.id);
+        }
+    });
 });

@@ -158,13 +158,24 @@ describe('SOTN-46: Characters show the portraits their dialogue draws', () => {
 
     const people = (sotnPack.catalogue.reference ?? []).find(s => s.id === 'people')?.entries ?? [];
 
-    it('SOTN-46: gives every Characters entry its own portrait as its icon, and no other row a portrait', () => {
+    it('SOTN-46: gives every Characters entry its own portrait as its icon, and no other row a portrait but a step', () => {
         expect(people.map(e => [e.id, e.icon])).toEqual(SOTN_PEOPLE.map(p => [`person_${p.id}`, sotnPortraitIconId(p.id)]));
         const elsewhere = (sotnPack.catalogue.reference ?? [])
             .filter(s => s.id !== 'people')
             .flatMap(s => s.entries.filter(e => e.icon?.startsWith('sotn_portrait_')).map(e => e.id));
         expect(elsewhere).toEqual([]);
-        expect(JSON.stringify({ ...sotnPack.catalogue, reference: [] })).not.toMatch(/sotn_portrait_/);
+        /* but for the walkthrough's steps, whose pictures are of people the step names (SOTN-125): never Shaft */
+        const { walkthrough, ...rest } = sotnPack.catalogue;
+        expect(JSON.stringify({ ...rest, reference: [] })).not.toMatch(/sotn_portrait_/);
+        const steps = walkthrough?.chapters.flatMap(c => c.steps) ?? [];
+        expect(JSON.stringify(steps.map(({ shows: _shows, ...step }) => step))).not.toMatch(/sotn_portrait_/);
+        const shown = steps.flatMap(st => (st.shows ?? []).flatMap(p => ('icon' in p ? [{ step: st, icon: p.icon }] : [])));
+        expect(shown.length).toBeGreaterThan(0);
+        for (const { step, icon } of shown) {
+            const person = SOTN_PEOPLE.find(p => sotnPortraitIconId(p.id) === icon);
+            expect(person, `${step.id}: ${icon}`).toBeDefined();
+            expect(person?.id, step.id).not.toBe('shaft');
+        }
     });
 
     it('SOTN-46: keeps Shaft’s portrait back with his entry, which the Ref draws as no row, then a blank row, before the second castle', () => {

@@ -1,6 +1,6 @@
 {
   "name": "gameslate-ps1",
-  "version": "0.4.57",
+  "version": "0.4.58",
   "private": true,
   "type": "module",
   "license": "MIT",
@@ -20,7 +20,7 @@
     "postinstall": "git config core.hooksPath .githooks || true"
   },
   "dependencies": {
-    "@gameslate/sdk": "^0.44.0"
+    "@gameslate/sdk": "^0.45.0"
   },
   "devDependencies": {
     "@eslint/js": "^9",
