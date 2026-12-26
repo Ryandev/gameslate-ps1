@@ -74,7 +74,7 @@ panels:
 - **Geometry & Layers**: Per-room North-up (`+Z` north, `+X` east) vector walkmesh floorplans (`per_room` keyed by `sceneId` `0..934`) across all 27 playable Lands, plus Fa'Diel's World Map when `WMAP.BIN` is active.
 - **Not shaded by height:** most rooms are level.
 - **Live Entities**: Hero's 24.8 fixed-point 3D position (`g_field_actors[0]`, `0x800FDF58`), 256-step clockwise compass facing (`direction`, `headingSign = 1`, `headingOffsetDeg = 0`), active `sceneId` room, live World Map `(col, row)` cursor on `WMAP.BIN`, plus live room NPCs/chests and, in a battle, its monsters (`g_field_actors[3..12]` + `g_field_object_states` decoded US RAM labels) as map dots.
-- **Enemy health and bosses (LOM-12, LOM-13)**: a hurt monster has a bar under its dot, and a boss's fight a bar along the top. The monsters are those of the group being fought (`g_field_active_group`), as the game's own HUD has it, and a boss is one the game gives its own boss panel (`hp_display` bit 31). Names are as the game writes them.
+- **Enemy health and bosses (LOM-12, LOM-13)**: each monster of a fight has a bar under its name on the Map, full until it's hurt, a boss too. The monsters are those of the group being fought (`g_field_active_group`), as the game's own HUD has it, and a boss is one the game gives its own boss panel (`hp_display` bit 31). Names are as the game writes them.
 - **Pins**: Parallelogram and cave-fork doorway exits labelled with their target room, neighboring Fa'Diel Land, or `"To Fa'Diel World Map"`, treasure chest pins (`COMMON_CHEST_INITIALIZER`), ticked as the game opens the chest (LOM-07), and custom player map notes.
 
 ## Vitals, Inventory, Missions & Reference
@@ -115,7 +115,7 @@ What ships with a known gap, a line each. [Limitations](#limitations) has the de
 - **Not shown:** an Enemies section: the sources name only a few of the series' monsters, and the game keeps no record of the ones met. The Story So Far's arcs can't open as each begins: no proven flag says an arc has begun, and three sources don't agree on which Event opens the faerie and dragon arcs.
 - **Can be wrong:** a strip the game's camera never reaches is left as the disc has it: black at the top of a few jungle rooms and the Bone Fortress' largest room, green sky in one of Lumina's alleys. A layer with its own pace sits where it does in play only while the camera is at that end of the room.
 - **Can be wrong:** where the player is on raised ground: the height is the game's own by its code, but no recorded run has stood on any.
-- **Can be wrong:** a duel or a fight you can't win has the boss's bar too, where the game gives it its boss panel.
+- **Can be wrong:** a duel or a fight you can't win is marked a boss too, where the game gives it its boss panel.
 - **Can be wrong:** two rooms of the SS Buccaneer (scenes 515 and 529) are drawn as the first room of a map that holds more, and five others (205, 207, 615, 664 and 665) as the room their code says, as no door on the disc leads to any of them (LOM-09); none is known to be reachable.
 - **Not supported:** Japanese (`SLPS-02170`) release.
 
