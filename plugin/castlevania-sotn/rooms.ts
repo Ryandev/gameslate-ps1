@@ -1,6 +1,7 @@
 import { guardNotNull, type CollectibleEntry, type Condition } from '@gameslate/sdk';
 import { castleCellId, cellEntered, neighboursPassages, roomCells } from './castle-map.js';
 import { isZoneOnCastleMap } from './places.js';
+import { sotnRoomWords } from './room-words.js';
 import { roomTag, SOTN_CELL_PX, type SotnCastleBlueprintCell, type SotnParsedZone } from './stage.js';
 import { placeReachedWhen, SECOND_CASTLE_OPEN } from './story.js';
 
@@ -21,7 +22,7 @@ const onCastleMap = (zone: SotnParsedZone): boolean => isZoneOnCastleMap(zone.sp
 
 const cellKey = (x: number, y: number): number => y * 64 + x;
 
-/** The game names no room, so a room is its place on the map: column and row of the castle grid. */
+/** A room's place on the castle's map: its row's name where no words tell it (SOTN-117), else what the row opens to. */
 export const sotnRoomName = (tileX: number, tileY: number): string =>
     `Column ${tileX}, row ${tileY}`;
 
@@ -70,11 +71,15 @@ function castleRooms(
     });
     /* a room with no way in would stay on the list for ever (SOTN-77) */
     const placed = drawn.filter(({ at }) => !at.isSealed);
+    const words = new Map(
+        mapped.flatMap(z => [...sotnRoomWords(z, placed.filter(({ at }) => at.zone === z).map(({ cell }) => cell), blueprint)]),
+    );
     return placed.map(({ cell, at }) => {
         const here = { tileX: cell.tileX, tileY: cell.tileY, inverted };
+        const [square, said] = [sotnRoomName(cell.tileX, cell.tileY), words.get(castleCellId(here))];
         return {
             id: castleCellId(here),
-            name: sotnRoomName(cell.tileX, cell.tileY),
+            ...(said ? { name: said, where: `${square} of the castle’s map, counted from its top left.` } : { name: square }),
             /* the cell on both maps: its row opens the map on it, and "Areas not explored" veils it (SOTN-34) */
             mapCell: castleCellId(here),
             locationId: at.zone.spec.id,
@@ -83,7 +88,9 @@ function castleRooms(
             revealWhen: revealOf(at.zone.spec.id),
             /* the second castle's rooms join the list when it opens, as the totals do (SOTN-04) */
             ...(inverted ? { when: SECOND_CASTLE_OPEN } : {}),
-            ...(at.pinId ? { pinId: at.pinId } : {}),
+            /* a row that opens has a Map button on its very square: a second one to its pin says the same,
+               and three buttons don't fit a phone */
+            ...(at.pinId && !said ? { pinId: at.pinId } : {}),
         };
     });
 }

@@ -110,8 +110,8 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   explored (design rule 12, ITEMS-41): every cell of each castle's own map (`F_MAP.BIN`, SOTN-97) a player
   can enter (SOTN-77), 942 in the first castle and 1,890 in all, as the game counts them, grouped under the zone whose stage rooms cover it, ticked off by the
   cell's entered bit in `g_CastleMap` (the bit `g_RoomCount` counts). The game names no room, so
-  a room is its column and row on the castle grid, and opens the map at its Rooms Not Explored
-  pin where it has one (a stage's own room before a passage between stages). A room is named
+  a room is said by what is near it (SOTN-117), or, with nothing near, by its column and row, and has its Rooms
+  Not Explored pin where there is one (a stage's own room before a passage between stages). A room is named
   once its zone is reached (SOTN-03), or, in a zone with no name card (the Colosseum, the
   Catacombs, the warp rooms), once any of that zone's rooms is entered; the rest is a count below
   spoiler level 3 (ITEMS-44). The second castle's rooms join the list when it opens
@@ -194,7 +194,7 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
 - **SOTN-34** Each Rooms row (SOTN-22) is its castle cell on the map (the core's MAP-29, MAP-30,
   ITEMS-45): the whole map tags the cell, and each zone's Local map names each castle cell its
   rooms cover in a layer it doesn't draw, so Map Options' "Areas not explored" marks the very cells not
-  yet entered on both maps, a row opens the map on its cell and a zone's heading on its cells
+  yet entered on both maps, an opened row's Map button opens the map on its cell and a zone's heading on its cells
   left. A zone off the castle map (the prologue, the nightmare) names none: the game counts none
   of its rooms. Of the cells a castle's map draws, the three no player can enter
   (SOTN-77) aren't marked (`rooms.test.ts`). _(the maintainer,
@@ -551,3 +551,10 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
 - **SOTN-116** Once the second castle opens, the strip counts the first castle's relics and Vlad's side by side
   ("Relics 21/21 · Vlad 3/5"), in either castle, and leaves the map's percent to the Map box, so the area's name fits on a phone; before that it counts the first's alone. Items' top box says "Castle relics",
   the list it opens, so its 21 isn't taken for all of them (`source.test.ts`, `pack.test.ts`). _(the player's pass, 2026-12-25)_
+- **SOTN-117** Each Rooms row (SOTN-22) says where its room is by what is near it: how many squares of the map, and
+  which way as the map draws them, from a save room, a warp room or an exit of its own area, the nearest by the
+  doors the castle's map draws, or one at least four squares nearer on the map itself. Where an area has several, the word for one ("the top save room") is true of it and
+  of no other the map pins. A row names no boss, relic or other area, nor where an exit leads, so every spoiler level may
+  show it; no two rows of an area read alike. Its column and row are in the opened row, over one Map button on its square, and are its name where nothing is near.
+  Worked out from the player's disc as the maps are built, never committed: maps built before say the column and row until
+  they are built again (`room-words.test.ts`). _(gameslate-ps1#13: a fresh player couldn't use "Column 15, row 12")_
