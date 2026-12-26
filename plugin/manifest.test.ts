@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import type { GamePack } from '@gameslate/sdk';
+import { parseSupportFile, type GamePack } from '@gameslate/sdk';
 import assets from './assets.js';
 import plugin from './live.js';
 
@@ -33,6 +33,43 @@ const REQUIRED_HEADINGS = [
 const showsRomPictures = (pack: GamePack) =>
     pack.theme?.tabIcons !== undefined ||
     [...pack.catalogue.counters, ...pack.catalogue.items].some(c => c.icon !== undefined);
+
+interface SupportRecord {
+    gameId: string | undefined;
+    buildIds: string[];
+    mapStatus: string | undefined;
+    icons: string | undefined;
+    /** the README without the YAML it may start with */
+    body: string;
+}
+
+/* A game's support record: its support.json, or the YAML at the top of its README where the game
+ * hasn't moved yet. A README with both would leave two records to disagree, so that is refused. */
+function readSupportRecord(dir: URL): SupportRecord {
+    const md = fs.readFileSync(new URL('README.md', dir), 'utf8');
+    const yaml = /^---\r?\n([\s\S]*?)\r?\n---\r?\n([\s\S]*)$/.exec(md);
+    const file = new URL('support.json', dir);
+    if (fs.existsSync(file)) {
+        expect(yaml, `${dir.pathname} has a support.json, so its README has no YAML`).toBeNull();
+        const record = parseSupportFile(fs.readFileSync(file, 'utf8'));
+        return {
+            gameId: record.gameId,
+            buildIds: record.builds.map(b => b.id),
+            mapStatus: record.map.status,
+            icons: record.icons,
+            body: md,
+        };
+    }
+    expect(yaml, `${dir.pathname} has a support.json or YAML in its README`).not.toBeNull();
+    const [, fm = '', body = ''] = yaml ?? [];
+    return {
+        gameId: /^gameId:\s*(\S+)\s*$/m.exec(fm)?.[1],
+        buildIds: [...fm.matchAll(/^\s*- id:\s*(\S+)\s*$/gm)].map(m => m[1] ?? ''),
+        mapStatus: /^\s*status:\s*(\S+)\s*$/m.exec(fm)?.[1],
+        icons: /^\s*icons:\s*(\S+)\s*$/m.exec(fm)?.[1],
+        body,
+    };
+}
 
 /* a word in capitals with no lower case ("N64", "PS1", "GC") is an abbreviation */
 const ABBREVIATION = /^(?=.*[A-Z])[A-Z0-9]{2,}$/;
@@ -96,31 +133,29 @@ describe('plugin manifest', () => {
 
         for (const game of manifest.games) {
             const relPath = `plugin/${game.id}/README.md`;
-            const md = fs.readFileSync(new URL(`../${relPath}`, import.meta.url), 'utf8');
-            const fmMatch = /^---\r?\n([\s\S]*?)\r?\n---\r?\n([\s\S]*)$/.exec(md);
-            expect(fmMatch, `${relPath} frontmatter`).not.toBeNull();
-            const [, fm = '', body = ''] = fmMatch ?? [];
-            expect(fm).toContain(`gameId: ${game.id}`);
+            const record = readSupportRecord(new URL(`./${game.id}/`, import.meta.url));
+            expect(record.gameId, `${game.id} record`).toBe(game.id);
 
             const sources = plugin.sources.filter(s => s.gameId === game.id);
             for (const source of sources) {
                 for (const buildId of source.supportedBuildIds.keys()) {
-                    expect(fm, `${game.id} build ${buildId}`).toContain(`- id: ${buildId}`);
+                    expect(record.buildIds, `${game.id} builds`).toContain(buildId);
                 }
             }
-            if (/^\s*status:\s*(done|partial)\s*$/m.test(fm)) {
+            if (record.mapStatus === 'done' || record.mapStatus === 'partial') {
                 const hasMapCap = sources.some(s => s.capabilities.includes('map_2d'));
                 expect(hasMapCap, `${game.id} source declares map_2d`).toBe(true);
             }
 
-            const icons = /^\s*icons:\s*(\S+)\s*$/m.exec(fm)?.[1];
             const pack = plugin.packs.find(p => p.id === game.id);
             expect(pack, `${game.id} has a pack`).toBeDefined();
-            expect(icons, `${relPath} icons`).toBe(pack && showsRomPictures(pack) ? 'rom' : 'none');
+            expect(record.icons, `${game.id} icons`).toBe(
+                pack && showsRomPictures(pack) ? 'rom' : 'none',
+            );
 
             let lastPos = -1;
             for (const heading of REQUIRED_HEADINGS) {
-                const idx = body.indexOf(heading);
+                const idx = record.body.indexOf(heading);
                 expect(idx, `${relPath} missing ${heading}`).toBeGreaterThan(lastPos);
                 lastPos = idx;
             }

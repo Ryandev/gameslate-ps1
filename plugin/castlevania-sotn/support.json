@@ -1,0 +1,321 @@
+{
+  "gameId": "castlevania-sotn",
+  "title": "Castlevania: Symphony of the Night",
+  "builds": [
+    {
+      "id": "SLUS-00067.f9c90ea5",
+      "label": "US Disc (SLUS_000.67)",
+      "verification": "tas_verified"
+    }
+  ],
+  "map": {
+    "status": "done",
+    "assetSource": "local_rom",
+    "geometry": "vector_surfaces",
+    "layers": "mode_switched",
+    "actors": {
+      "enemies": "tokens",
+      "npcs": "none",
+      "rivalsOrPlayers": "none"
+    }
+  },
+  "vitals": [
+    "hp",
+    "mp",
+    "hearts",
+    "level",
+    "expToNext",
+    "str",
+    "con",
+    "int",
+    "lck",
+    "attRight",
+    "attLeft",
+    "def",
+    "familiarLevel",
+    "roomsExplored",
+    "mapCoverage",
+    "gold",
+    "kills",
+    "playtimeMs"
+  ],
+  "icons": "rom",
+  "reference": [
+    "spells_commands",
+    "weapons",
+    "relics",
+    "movement_gates",
+    "second_castle",
+    "endings",
+    "librarian",
+    "backstory",
+    "story_so_far",
+    "people",
+    "how_to_play",
+    "basics",
+    "enemies"
+  ],
+  "links": [],
+  "features": {
+    "map.follow": {
+      "state": "yes"
+    },
+    "map.notes": {
+      "state": "yes"
+    },
+    "map.render": {
+      "state": "yes",
+      "seen": "Seen in the app on a recorded playthrough and on shared saves."
+    },
+    "map.outline": {
+      "state": "yes",
+      "seen": "Seen in the app on a recorded playthrough and on shared saves."
+    },
+    "map.hybrid": {
+      "state": "yes",
+      "seen": "Seen in the app on a recorded playthrough and on shared saves."
+    },
+    "map.tilt3d": {
+      "state": "na"
+    },
+    "map.rotate": {
+      "state": "yes",
+      "seen": "Every map turns with two fingers, in every game."
+    },
+    "map.heightShading": {
+      "state": "na"
+    },
+    "map.floors": {
+      "state": "na"
+    },
+    "map.floorNames": {
+      "state": "na"
+    },
+    "map.floorsBelow": {
+      "state": "na"
+    },
+    "map.wholeMap": {
+      "state": "yes",
+      "seen": "Seen in the app on a recorded playthrough and on shared saves."
+    },
+    "map.everyArea": {
+      "state": "yes",
+      "seen": "All 32 areas of both castles are built from the game."
+    },
+    "map.playerPosition": {
+      "state": "yes",
+      "seen": "Checked against a recorded playthrough."
+    },
+    "map.playerHeading": {
+      "state": "yes",
+      "seen": "Checked against a recorded playthrough."
+    },
+    "map.fogOfWar": {
+      "state": "yes",
+      "seen": "Seen in the app on a recorded playthrough and on shared saves."
+    },
+    "map.secretAreasHidden": {
+      "state": "partial",
+      "note": "Hidden ways and sealed rooms stay off the Map until you find them, still to be checked in play."
+    },
+    "map.enemies": {
+      "state": "yes",
+      "seen": "Checked against a recorded playthrough."
+    },
+    "map.enemyPictures": {
+      "state": "yes",
+      "seen": "Seen in the app on a recorded playthrough and on shared saves."
+    },
+    "map.enemyHealthBars": {
+      "state": "yes",
+      "seen": "Checked against a recorded playthrough and a shared save in the running game."
+    },
+    "map.enemyTips": {
+      "state": "partial",
+      "note": "Every boss and the most dangerous enemies have a tip, and the rest show only their numbers."
+    },
+    "map.bosses": {
+      "state": "yes",
+      "seen": "Seen in the app on a recorded playthrough and on shared saves."
+    },
+    "map.bossTips": {
+      "state": "yes",
+      "seen": "Seen in the app on a recorded playthrough and on shared saves."
+    },
+    "map.people": {
+      "state": "partial",
+      "note": "The Librarian, the Ferryman and Maria are marked, still to be checked in play."
+    },
+    "map.rivals": {
+      "state": "na"
+    },
+    "map.items": {
+      "state": "yes",
+      "seen": "Seen in the app on a recorded playthrough and on shared saves."
+    },
+    "map.exits": {
+      "state": "yes",
+      "seen": "Seen in the app on a recorded playthrough and on shared saves."
+    },
+    "map.stairLinks": {
+      "state": "na"
+    },
+    "map.pointsOfInterest": {
+      "state": "yes",
+      "seen": "Save rooms, warps and lifts were seen in the app on a recorded playthrough and on shared saves."
+    },
+    "map.clearsFound": {
+      "state": "yes",
+      "seen": "Seen in the app on a recorded playthrough and on shared saves."
+    },
+    "map.nextMarked": {
+      "state": "partial",
+      "note": "46 of the story's 59 steps are marked on the Map, and the rest are named without a mark."
+    },
+    "map.routes": {
+      "state": "partial",
+      "note": "A straight line points to the place, but it does not show the way through the rooms."
+    },
+    "items.carried": {
+      "state": "yes"
+    },
+    "items.equipment": {
+      "state": "yes",
+      "seen": "Seen in the app on a recorded playthrough and on shared saves."
+    },
+    "items.counts": {
+      "state": "yes",
+      "seen": "Seen in the app on a recorded playthrough and on shared saves."
+    },
+    "items.vitals": {
+      "state": "yes",
+      "seen": "Compared with the game's own Status screen on shared saves."
+    },
+    "items.level": {
+      "state": "yes",
+      "seen": "Compared with the game's own Status screen on shared saves."
+    },
+    "items.gamePictures": {
+      "state": "yes",
+      "seen": "Seen in the app on a recorded playthrough and on shared saves."
+    },
+    "items.details": {
+      "state": "partial",
+      "note": "Relics and key items open, but armour, cloaks, accessories and food show only a picture and a count."
+    },
+    "items.whereToFind": {
+      "state": "partial",
+      "note": "Relics and key items say where they are, but weapons and armour do not."
+    },
+    "items.showOnMap": {
+      "state": "partial",
+      "note": "Relics, rooms and Max-Ups can be shown, but not weapons, armour or most things you buy."
+    },
+    "missions.main": {
+      "state": "yes"
+    },
+    "missions.walkthrough": {
+      "state": "yes",
+      "seen": "Seen in the app on a recorded playthrough and on shared saves."
+    },
+    "missions.side": {
+      "state": "yes"
+    },
+    "missions.optionalBosses": {
+      "state": "yes",
+      "seen": "Checked against a shared save's own record of the bosses beaten."
+    },
+    "missions.requirements": {
+      "state": "yes",
+      "seen": "Each optional boss, and 25 steps of the story, say what you need first."
+    },
+    "missions.collectibles": {
+      "state": "yes"
+    },
+    "missions.showOnMap": {
+      "state": "partial",
+      "note": "Relics, rooms, Max-Ups and most story steps can be shown, but about one step in five has no place."
+    },
+    "missions.timeline": {
+      "state": "na"
+    },
+    "ref.controls": {
+      "state": "yes",
+      "seen": "Seen in the app on a recorded playthrough and on shared saves."
+    },
+    "ref.controllerPicture": {
+      "state": "yes",
+      "seen": "Seen in the app on a recorded playthrough and on shared saves."
+    },
+    "ref.onScreen": {
+      "state": "yes",
+      "seen": "Seen in the app on a recorded playthrough and on shared saves."
+    },
+    "ref.howToPlay": {
+      "state": "yes",
+      "seen": "Seen in the app on shared saves."
+    },
+    "ref.moves": {
+      "state": "yes",
+      "seen": "Seen in the app on a recorded playthrough and on shared saves."
+    },
+    "ref.moveButtons": {
+      "state": "yes",
+      "seen": "Checked against the game's own code, and by pressing the buttons on a shared save."
+    },
+    "ref.enemies": {
+      "state": "yes",
+      "seen": "Seen in the app on a recorded playthrough and on shared saves."
+    },
+    "ref.enemyPictures": {
+      "state": "yes",
+      "seen": "Seen in the app on a recorded playthrough and on shared saves."
+    },
+    "ref.enemyWeaknesses": {
+      "state": "yes",
+      "seen": "Read from the game's own disc."
+    },
+    "ref.enemyFilters": {
+      "state": "yes",
+      "seen": "Seen in the app on a recorded playthrough and on shared saves."
+    },
+    "ref.storySoFar": {
+      "state": "yes",
+      "seen": "Seen in the app on a recorded playthrough and on shared saves."
+    },
+    "ref.backstory": {
+      "state": "yes",
+      "seen": "Seen in the app on a recorded playthrough and on shared saves."
+    },
+    "ref.people": {
+      "state": "yes",
+      "seen": "Seen in the app on a recorded playthrough and on shared saves."
+    },
+    "ref.fillsInAsYouPlay": {
+      "state": "yes",
+      "seen": "Seen in the app on saves from the start of the game to the second castle."
+    },
+    "chat.knowsYourGame": {
+      "state": "yes",
+      "seen": "What the chat is told was read on a recorded playthrough and on shared saves."
+    },
+    "chat.suggestions": {
+      "state": "yes"
+    },
+    "chat.hints": {
+      "state": "partial",
+      "note": "There are ten hints, each in three steps, still to be checked in play."
+    }
+  },
+  "pictures": [],
+  "notInGameReasons": {
+    "map.tilt3d": "The game is seen from the side, so there is nothing to tilt",
+    "map.heightShading": "The game is seen from the side, so height is up the map already",
+    "map.floors": "Each area is one drawing from top to bottom, with no floors",
+    "map.floorNames": "Areas have no floors to name",
+    "map.floorsBelow": "Areas have no floors to show",
+    "map.rivals": "Nobody races or fights beside you",
+    "map.stairLinks": "Areas have no floors to change",
+    "missions.timeline": "Nothing in the game happens at a set time"
+  }
+}

@@ -1,56 +1,18 @@
----
-gameId: castlevania-sotn
-title: "Castlevania: Symphony of the Night"
-builds:
-  - id: SLUS-00067.f9c90ea5
-    label: US Disc (SLUS_000.67)
-    verification: tas_verified
-map:
-  status: done
-  assetSource: local_rom
-  geometry: vector_surfaces
-  layers: mode_switched
-  controls:
-    panZoom: true
-    rotate2d: true
-    tilt3d: false
-  player:
-    position: true
-    heading: true
-    roomOrFloor: true
-  actors:
-    enemies: tokens
-    npcs: none
-    rivalsOrPlayers: none
-  pins:
-    exits: true
-    collectiblesOrItems: true
-    objectives: false
-    pointsOfInterest: true
-    autoHideCollected: true
-    customNotes: true
-    wayfinding: true
-panels:
-  vitals: [hp, mp, hearts, level, expToNext, str, con, int, lck, attRight, attLeft, def, familiarLevel, roomsExplored, mapCoverage, gold, kills, playtimeMs]
-  inventory:
-    items: full
-    equipment: true
-    counters: true
-    icons: rom
-  missions:
-    main: true
-    side: true
-    collectibles: true
-  reference: [spells_commands, weapons, relics, movement_gates, second_castle, endings, librarian, backstory, story_so_far, people, how_to_play, basics, enemies]
-  timelines: false
-  ai:
-    stateFacts: true
-    chips: true
-    curatedHints: true
-    wayfindNudges: true
----
-
 # Castlevania: Symphony of the Night
+
+<!-- gameslate:game-support:start -->
+
+| Game | Builds | Map & Layers | Camera | Live on Map | Pins & Wayfind | Inventory & Missions | Ref & AI |
+|---|---|---|---|---|---|---|---|
+| [Castlevania: Symphony of the Night](README.md) | `SLUS-00067.f9c90ea5` (TAS) | 2D surfaces · per-mode | pan/zoom, 2D rotate | player (heading), enemies (tokens) | exits, items, objectives, POIs, auto-hide, wayfind, notes | items (full)+gear+game icons; missions (main+side+collectibles) | ref (13), chips, hints, wayfind UI |
+
+**4.5 stars: 90%**
+
+Map 20 of 25, Items 6 of 9, Missions 6 of 7, Manual 14 of 14, Chat 2 of 3
+
+Not in this game: 3D tilt (The game is seen from the side, so there is nothing to tilt); Height shading (The game is seen from the side, so height is up the map already); Switch floors (Each area is one drawing from top to bottom, with no floors); Floor names as in the game (Areas have no floors to name); Other floors shown faintly (Areas have no floors to show); Rivals and other players (Nobody races or fights beside you); Tap a stair to change floor (Areas have no floors to change); Timeline (Nothing in the game happens at a set time)
+
+<!-- gameslate:game-support:end -->
 
 ## Builds & Asset Extraction
 

@@ -2,8 +2,8 @@
 
 A [GameSlate](https://www.npmjs.com/package/@gameslate/sdk) plugin for PlayStation games in an
 emulator (Beetle PSX / `mednafen_psx_hw`, SwanStation / DuckStation, PCSX-ReARMed). Each game's
-folder under `plugin/<game-id>/` carries its own `README.md` with YAML frontmatter validated against
-`GameSupportSchema`.
+folder under `plugin/<game-id>/` carries its own `README.md`, and its support record: a `support.json`
+beside it (Castlevania), or YAML at the top of the README until the game moves over.
 
 ```bash
 yarn install
@@ -29,7 +29,7 @@ from their own PlayStation disc dumps and never committed.
 | [Chrono Cross](plugin/chrono-cross/README.md) | `SLUS-01041.3d7086f2` (attract), `SLUS-01080.3d7086f2` (unit) | 2D surfaces · per-room | pan/zoom, 2D rotate | player (heading+room), NPCs (dots) | exits, items, POIs, auto-hide, notes | items (partial)+gear+game icons; missions (main) | ref (6), chips |
 | [Vagrant Story](plugin/vagrant-story/README.md) | `SLUS-01040.130240e8` (TAS) | 2D surfaces · per-room | pan/zoom, 2D rotate | player (heading+room), enemies (dots), NPCs (dots) | exits, items, auto-hide, notes | items (full)+gear+game icons; missions (main+collectibles) | ref (6), chips |
 | [Legend of Mana](plugin/legend-of-mana/README.md) | `SLUS-01013.f8c50409` (attract) | 2D surfaces · per-room | pan/zoom, 2D rotate | player (heading+room), enemies (dots), NPCs (dots) | exits, items, POIs, auto-hide, notes | items (partial)+gear+game icons; missions (main+collectibles) | ref (8), chips |
-| [Castlevania: Symphony of the Night](plugin/castlevania-sotn/README.md) | `SLUS-00067.f9c90ea5` (TAS) | 2D surfaces · per-mode | pan/zoom, 2D rotate | player (heading+room), enemies (tokens) | exits, items, POIs, auto-hide, wayfind, notes | items (full)+gear+game icons; missions (main+side+collectibles) | ref (13), chips, hints, wayfind UI |
+| [Castlevania: Symphony of the Night](plugin/castlevania-sotn/README.md) | `SLUS-00067.f9c90ea5` (TAS) | 2D surfaces · per-mode | pan/zoom, 2D rotate | player (heading), enemies (tokens) | exits, items, objectives, POIs, auto-hide, wayfind, notes | items (full)+gear+game icons; missions (main+side+collectibles) | ref (13), chips, hints, wayfind UI |
 | [Final Fantasy Tactics](plugin/final-fantasy-tactics/README.md) | `SCUS-94221.62bf6c0a` (attract) | 2D surfaces · per-room | pan/zoom, 2D rotate | player (heading+room), enemies (dots), NPCs (dots) | exits, items, objectives, POIs, auto-hide, wayfind, notes | items (partial)+gear+game icons; missions (main+side+collectibles) | ref (8), chips, wayfind UI |
 | [Chrono Trigger](plugin/chrono-trigger/README.md) | `SLUS-01363.12d8bb23` (attract) | 2D surfaces · per-room | pan/zoom, 2D rotate | player (heading+room), enemies (dots), NPCs (dots) | exits, items, objectives, POIs, auto-hide, wayfind, notes | items (partial)+gear+game icons; missions (main+side+collectibles) | ref (7), chips, wayfind UI |
 | [Xenogears](plugin/xenogears/README.md) | `SLUS-00664.25adc86e` (attract), `SLUS-00669.f566b6af` (attract) | 2D surfaces · per-room | pan/zoom, 2D rotate | player (heading+room), NPCs (dots) | exits, items, POIs, auto-hide, wayfind, notes | items (partial)+gear+game icons; missions (main+side+collectibles) | ref (8), chips, wayfind UI |
