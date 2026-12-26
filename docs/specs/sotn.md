@@ -275,7 +275,8 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   cut from the player's disc at asset-build time (each speaker's 48 x 72 page in a stage that
   tells their scene, in the colour table its cutscene draws them in, from the stage's palette
   definition), never committed; the picture is the entry's own `icon`, so it shows only where
-  the entry does, and Shaft's is kept back with him (`portraits.test.ts`, `map.test.ts`).
+  the entry does, but for a walkthrough step that shows a person it names (SOTN-125), and Shaft's is
+  kept back with him (`portraits.test.ts`, `map.test.ts`).
 - **SOTN-47** Inventory lists what Alucard carries now beyond the key gear, a card for each piece
   in the list the Equip screen sorts it into (weapons, shields, potions and usable items, food,
   thrown items and bombs, head, body, cloaks, accessories) with its picture and how many he owns,
@@ -594,3 +595,10 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   what works any time. Hearts and sub-weapons, relics, spells, levels, ailments, food, save rooms and the map are a
   page of their own after On screen, How to play (`manual.test.ts`). _(the maintainer, 2026-12-26: "why is levels
   and stats under controls, content is fine, its just the location")_
+- **SOTN-125** Each step of the walkthrough shows who or what it is about, one or two pictures the pack already
+  has (MISSIONS-43), or `step-pictures.ts` says why it shows none; nobody where who is fought is held back (SOTN-05,
+  SOTN-91). _(core #731, the maintainer, 2026-12-26:
+  "the rest has lots of pictures, this is just a bit of a slab of text")_
+- **SOTN-126** Each of the Clear times has the picture of who or what it is of beside it (MISSIONS-51), or
+  `step-pictures.ts` says why it has none: nobody where who is fought is held back (SOTN-05, SOTN-91), so never
+  Shaft. A time not yet made has no entry (SOTN-08), so no picture either. _(core #731, the lead, 2026-12-26)_

@@ -10,7 +10,7 @@
 
 Map 20 of 25, Items 6 of 9, Missions 6 of 7, Manual 14 of 14, Chat 2 of 3
 
-Not in this game: 3D tilt (The game is seen from the side, so there is nothing to tilt); Height shading (The game is seen from the side, so height is up the map already); Switch floors (Each area is one drawing from top to bottom, with no floors); Floor names as in the game (Areas have no floors to name); Other floors shown faintly (Areas have no floors to show); Rivals and other players (Nobody races or fights beside you); Tap a stair to change floor (Areas have no floors to change); Timeline (Nothing in the game happens at a set time)
+Not in this game: 3D tilt (The game is seen from the side, so there is nothing to tilt); Height shading (The game is seen from the side, so height is up the map already); Switch floors (Each area is one drawing from top to bottom, with no floors); Floor names as in the game (Areas have no floors to name); Other floors shown faintly (Areas have no floors to show); Rivals and other players (Nobody races or fights beside you); Tap a stair to change floor (Areas have no floors to change); Timeline or best results (Nothing in the game happens at a set time)
 
 <!-- gameslate:game-support:end -->
 

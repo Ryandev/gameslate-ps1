@@ -67,6 +67,7 @@ import { chapterChips } from './guide/chips.js';
 import { NOT_RICHTER } from './guide/conditions.js';
 import { guideReference } from './guide/reference.js';
 import { relicsSection, SOTN_MANUAL, SOTN_MANUAL_PAGES } from './manual.js';
+import { STEP_PICTURES, withStepPictures } from './guide/step-pictures.js';
 import { walkthrough } from './guide/walkthrough.js';
 import { SOTN_SAVE_READ, sotnWeaponsSection } from './weapons.js';
 
@@ -295,7 +296,7 @@ function milestoneToMission(ms: SotnMilestoneSpec): CatalogueMission {
 /* a grid whose every slot doesn't apply isn't drawn: Richter's game has no relic or heirloom to find (SOTN-121) */
 const alucardsSlot = ({ id }: { readonly id: string }): CatalogueSlot => ({ id, when: NOT_RICHTER });
 
-const guide = withStepReveals(walkthrough);
+const guide = withStepPictures(withStepReveals(walkthrough), STEP_PICTURES);
 
 const catalogue: Catalogue = {
     variants: [
