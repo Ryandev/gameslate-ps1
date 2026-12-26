@@ -124,6 +124,23 @@ function howToRow({ cast, ...row }: SotnHowToRow): ReferenceRow {
     return held.length > 0 ? { ...row, revealWhen: { all: held } } : row;
 }
 
+/**
+ * A button that does nothing until a relic is found says "?" (SOTN-122): a row in the place of each such
+ * move while something it needs is missing. A row held back is off its button, and one with `needs` and no
+ * reveal is told in full, so neither says it. Not for a spell's button, whose motion waits for the cast,
+ * nor while Richter is played: no relic wakes a button of his.
+ */
+function buttonsThatWait(rows: readonly SotnHowToRow[]): ReferenceRow[] {
+    const awake = new Set(rows.filter(r => !r.needs).flatMap(r => [...(r.buttons ?? []), ...(r.with ?? [])]));
+    return rows.flatMap(({ needs, cast, buttons = [] }) => {
+        const asleep = buttons.filter(b => !awake.has(b));
+        if (!needs || cast || asleep.length === 0) return [];
+        const waits: Condition = { all: [{ not: { all: needs.map(has) } }, { not: { flag: 'isRichter' } }] };
+        const name = asleep.join(' or ');
+        return [{ label: `${name}: nothing yet`, short: '?', detail: `${name} takes something you haven’t found yet.`, buttons: asleep, needs, revealWhen: waits }];
+    });
+}
+
 export const SOTN_STORY_SECTION_ID = 'story_so_far';
 export const storyEntryId = (stage: SotnStoryStage) => `story_${stage}`;
 
@@ -147,7 +164,7 @@ export function manualSections(): ReferenceSection[] {
             id: `how_${h.id}`,
             title: h.title,
             ...(h.summary ? { summary: h.summary } : {}),
-            ...(h.rows ? { rows: h.rows.map(howToRow) } : {}),
+            ...(h.rows ? { rows: [...h.rows.map(howToRow), ...buttonsThatWait(h.rows)] } : {}),
             ...(h.notes ? { notes: [...h.notes] } : {}),
             ...setOf(h.id),
         };

@@ -573,3 +573,7 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   game's memory marks: not in Items, Gear, Ref, Missions or any reveal. In his own game Items leaves out the
   relic, card and heirloom grids, which are Alucard's, and keeps the sub-weapons (`source.test.ts`).
   _(the lead's pass, 2026-12-26: all five relics of Vlad at 1 min 16 s)_
+- **SOTN-122** On the pad of How to Play a button that does nothing until a relic is found says "?" and that it takes
+  something not found yet, at every spoiler level, and its move once the relic is held. It never says "?" while Richter
+  is played, whose buttons no relic wakes, nor for a spell not cast yet (`manual.test.ts`). _(gameslate#540: the
+  ticket's Controls page asks for it; L1, R1 and R2 were drawn faint and couldn't be tapped)_

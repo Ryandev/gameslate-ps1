@@ -203,7 +203,8 @@ const PROOFS: Readonly<Record<string, readonly Proof[]>> = {
 };
 
 const howTo = (sotnPack.catalogue.reference ?? []).find(s => s.id === 'how_to_play');
-const rows = (howTo?.entries ?? []).flatMap(e => (e.rows ?? []).map(r => `${e.id.replace(/^how_/, '')}/${r.label}`));
+/* a "?" says a button's move isn't found yet (SOTN-122): no use of its own */
+const rows = (howTo?.entries ?? []).flatMap(e => (e.rows ?? []).filter(r => r.short !== '?').map(r => `${e.id.replace(/^how_/, '')}/${r.label}`));
 
 describe('SOTN-80: every use of a button is in the game’s own code', () => {
     it('SOTN-80: names the code for each row', () =>

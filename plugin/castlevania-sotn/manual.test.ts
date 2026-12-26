@@ -416,7 +416,7 @@ describe('SOTN-45, SOTN-99: how to play gives the PlayStation’s buttons, every
         ['how_mist', 'R2', 'Into a wolf', ['relic_soul_of_wolf']],
     ];
     it('SOTN-99: those are all the moves that wait', () =>
-        expect(rows.filter(r => r.row.revealWhen).map(r => `${r.e.id}/${r.row.short ?? r.row.label}`).sort()).toEqual(
+        expect(rows.filter(r => r.row.revealWhen && r.row.short !== '?').map(r => `${r.e.id}/${r.row.short ?? r.row.label}`).sort()).toEqual(
             WAITS.map(([set, , text]) => `${set}/${text}`).sort(),
         ));
 
@@ -430,6 +430,39 @@ describe('SOTN-45, SOTN-99: how to play gives the PlayStation’s buttons, every
             for (const missing of needs)
                 expect(texts(set, save(CAST, ALL_RELICS.filter(r => r !== missing)), button, level), missing).not.toContain(text);
             if (cast) expect(texts(set, save(UNCAST, ALL_RELICS), button, level)).not.toContain(text);
+        }
+    });
+
+    /* every button that does nothing in its set until a relic is found */
+    const ASLEEP: ReadonlyArray<[set: string, button: string, needs: string[]]> = [
+        ['how_foot', 'R1', ['relic_soul_of_bat']],
+        ['how_foot', 'R2', ['relic_soul_of_wolf']],
+        ['how_foot', 'L1', ['relic_form_of_mist']],
+        ['how_bat', 'Triangle', ['relic_echo_of_bat']],
+        ['how_bat', 'Square', ['relic_fire_of_bat']],
+        ['how_bat', 'Circle', ['relic_fire_of_bat']],
+        ['how_bat', 'R2', ['relic_soul_of_wolf']],
+        ['how_bat', 'L1', ['relic_form_of_mist']],
+        ['how_wolf', 'Triangle', ['relic_skill_of_wolf', 'relic_holy_symbol']],
+        ['how_wolf', 'R1', ['relic_soul_of_bat']],
+        ['how_wolf', 'L1', ['relic_form_of_mist']],
+        ['how_mist', 'R1', ['relic_soul_of_bat']],
+        ['how_mist', 'R2', ['relic_soul_of_wolf']],
+    ];
+    it.each(ASLEEP)('SOTN-122: %s, %s says "?" and nothing more until its relic is found, then its move', (set, button, needs) => {
+        for (const level of [0, 1, 2] as const) {
+            for (const missing of needs) expect(texts(set, save(CAST, ALL_RELICS.filter(r => r !== missing)), button, level), missing).toEqual(['?']);
+            const found = texts(set, save(CAST, ALL_RELICS), button, level);
+            expect(found).toHaveLength(1);
+            expect(found).not.toContain('?');
+        }
+    });
+    it('SOTN-122: those are all the buttons that wait, no "?" names what it waits for, and none shows while Richter is played', () => {
+        const waiting = rows.filter(r => r.row.short === '?');
+        expect(waiting.flatMap(r => (r.row.buttons ?? []).map(b => `${r.e.id}/${b}`)).sort()).toEqual(ASLEEP.map(([set, b]) => `${set}/${b}`).sort());
+        for (const { row, at } of waiting) {
+            expect(SOTN_RELICS.filter(r => row.detail.includes(r.label)).map(r => r.id), at).toEqual([]);
+            expect(rowView(row, save({ isRichter: true })), at).toBe('withheld');
         }
     });
 
