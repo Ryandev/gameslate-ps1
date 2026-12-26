@@ -147,20 +147,15 @@ describe('SOTN-117: a room not entered, by what is near it', () => {
         ]);
     });
 
-    it('a row is named by its words and opens to its column and row; with nothing near, it keeps them as its name', () => {
+    it('a row is named by its words and opens the map at one tap; with nothing near, its column and row are its name', () => {
         const near = areaOf(['S-o']);
         const [, row] = sotnRoomsFile([near.zone], near.map, []).rooms;
-        expect(row).toMatchObject({
-            name: 'Just right of the save room',
-            where: 'Column 11, row 20 of the castle’s map, counted from its top left.',
-            mapCell: 'n11_20',
-        });
-        /* its Map button is the one way to the map it needs */
-        expect(row?.pinId).toBeUndefined();
+        expect(row).toMatchObject({ name: 'Just right of the save room', mapCell: 'n11_20' });
+        /* any of these and the app opens the row, not the map (ITEMS-45) */
+        for (const fact of ['where', 'reward', 'needs', 'needItems']) expect(row).not.toHaveProperty(fact);
         const bare = areaOf(['o-o']);
         const rows = sotnRoomsFile([bare.zone], bare.map, []).rooms;
         expect(rows.map(r => r.name)).toEqual([sotnRoomName(10, 20), sotnRoomName(11, 20)]);
-        expect(rows.every(r => r.where === undefined)).toBe(true);
     });
 });
 
@@ -230,8 +225,8 @@ describe.skipIf(!SOTN_ROM_PATH)('SOTN-117: every room of both castles, from the 
             const zone = zones.get(row.locationId ?? '');
             if (!cell || !zone) throw new Error(`${row.id} is no square of a zone`);
             const { dx, dy, landmark } = offsetOf(row.name);
-            expect(namesUnseen(row.name) || namesUnseen(row.where ?? ''), row.name).toBe(false);
-            expect(row.where).toContain(sotnRoomName(cell.tileX, cell.tileY));
+            expect(namesUnseen(row.name), row.name).toBe(false);
+            expect([row.where, row.mapCell], row.name).toEqual([undefined, row.id]);
 
             const key = `${zone.spec.id}: ${row.name}`;
             expect(said.has(key), key).toBe(false);

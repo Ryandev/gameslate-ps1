@@ -22,7 +22,7 @@ const onCastleMap = (zone: SotnParsedZone): boolean => isZoneOnCastleMap(zone.sp
 
 const cellKey = (x: number, y: number): number => y * 64 + x;
 
-/** A room's place on the castle's map: its row's name where no words tell it (SOTN-117), else what the row opens to. */
+/** A room's place on the castle's map: its row's name where no words tell it (SOTN-117). */
 export const sotnRoomName = (tileX: number, tileY: number): string =>
     `Column ${tileX}, row ${tileY}`;
 
@@ -76,10 +76,10 @@ function castleRooms(
     );
     return placed.map(({ cell, at }) => {
         const here = { tileX: cell.tileX, tileY: cell.tileY, inverted };
-        const [square, said] = [sotnRoomName(cell.tileX, cell.tileY), words.get(castleCellId(here))];
         return {
             id: castleCellId(here),
-            ...(said ? { name: said, where: `${square} of the castle’s map, counted from its top left.` } : { name: square }),
+            /* no `where`: a row with nothing more to say opens the map on its square at one tap (ITEMS-45) */
+            name: words.get(castleCellId(here)) ?? sotnRoomName(cell.tileX, cell.tileY),
             /* the cell on both maps: its row opens the map on it, and "Areas not explored" veils it (SOTN-34) */
             mapCell: castleCellId(here),
             locationId: at.zone.spec.id,
@@ -88,9 +88,7 @@ function castleRooms(
             revealWhen: revealOf(at.zone.spec.id),
             /* the second castle's rooms join the list when it opens, as the totals do (SOTN-04) */
             ...(inverted ? { when: SECOND_CASTLE_OPEN } : {}),
-            /* a row that opens has a Map button on its very square: a second one to its pin says the same,
-               and three buttons don't fit a phone */
-            ...(at.pinId && !said ? { pinId: at.pinId } : {}),
+            ...(at.pinId ? { pinId: at.pinId } : {}),
         };
     });
 }

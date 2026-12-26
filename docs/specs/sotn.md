@@ -194,7 +194,7 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
 - **SOTN-34** Each Rooms row (SOTN-22) is its castle cell on the map (the core's MAP-29, MAP-30,
   ITEMS-45): the whole map tags the cell, and each zone's Local map names each castle cell its
   rooms cover in a layer it doesn't draw, so Map Options' "Areas not explored" marks the very cells not
-  yet entered on both maps, an opened row's Map button opens the map on its cell and a zone's heading on its cells
+  yet entered on both maps, a row opens the map on its cell and a zone's heading on its cells
   left. A zone off the castle map (the prologue, the nightmare) names none: the game counts none
   of its rooms. Of the cells a castle's map draws, the three no player can enter
   (SOTN-77) aren't marked (`rooms.test.ts`). _(the maintainer,
@@ -555,6 +555,7 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   which way as the map draws them, from a save room, a warp room or an exit of its own area, the nearest by the
   doors the castle's map draws, or one at least four squares nearer on the map itself. Where an area has several, the word for one ("the top save room") is true of it and
   of no other the map pins. A row names no boss, relic or other area, nor where an exit leads, so every spoiler level may
-  show it; no two rows of an area read alike. Its column and row are in the opened row, over one Map button on its square, and are its name where nothing is near.
+  show it; no two rows of an area read alike. A row says nothing more, so one tap
+  opens the map on its square (ITEMS-45); its column and row are its name where nothing is near.
   Worked out from the player's disc as the maps are built, never committed: maps built before say the column and row until
   they are built again (`room-words.test.ts`). _(gameslate-ps1#13: a fresh player couldn't use "Column 15, row 12")_
