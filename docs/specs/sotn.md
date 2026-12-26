@@ -145,7 +145,7 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   castle's own (the second castle's join when it opens, ITEMS-43); each opens
   its own checklist and Items Found the items not yet taken (design rule 12). A pickup's name, row and
   pin show per spoiler level once its zone is reached (SOTN-03). The pins' places and item names are
-  built from the player's disc, never committed (which bit is which piece is the decomp's, SOTN-141); the bits each stage keeps match the decomp's
+  built from the player's disc, never committed (which bit is which piece is, from the decomp's `PrizeDrops`, SOTN-141); the bits each stage keeps match the decomp's
   `castle_flags.h`. _(the lead's brief, 2026-12-17, from the completionist audit; "do them all",
   the maintainer)_
 - **SOTN-26** Items has a Familiars card: each of the five familiars' level and the EXP its
@@ -600,12 +600,19 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   (`piece-guide.test.ts`). _(the maintainer, 2026-12-26, from a list: "tapping one should tell you about it and where
   to find it, as relics already do")_
 - **SOTN-141** The card says where the piece comes from, and never nothing: each place that still has one lying in a room, or
-  that he took what was there; the Librarian; that enemies drop it; a gift; for food, a Meal ticket. The rooms, the
-  shop's stock and which pieces are dropped are held to the player's disc. The pieces with no room, drop or shop are a list
-  that only shrinks (`piece-guide.test.ts`). _(as SOTN-140)_
+  that he took what was there; that the Librarian sells it at some point, never when, with Librarian's Stock (SOTN-28) named for
+  what he has now; that enemies drop it; a gift, with "Once only." where the game gives it once; for food, a Meal ticket.
+  A pack can't see the spoiler level, so the card reads the same at all of them, "Only what I've found" included: of a piece
+  he holds, that a place he has reached has one not taken yet, and never how many. The rooms, whether he sells it and which
+  pieces are dropped are held to the player's disc; which pickup is which piece is the decomp's `PrizeDrops`. The pieces with
+  no room, drop or shop are a list that only shrinks (`piece-guide.test.ts`). _(as SOTN-140)_
 - **SOTN-142** The card names no place not reached, at any level: one in the first castle is "a place you haven't been yet",
-  and nothing hints at the second before it opens (SOTN-03, SOTN-04). The Librarian is named once met, for what he stocks
-  now (SOTN-28). No enemy is named: which one drops it is the disc's own table (SOTN-16), and the card points to
-  Ref's Enemies, which names each as it's met (`piece-guide.test.ts`, `spoilers.test.ts`). _(as SOTN-140)_
-- **SOTN-143** "Show on map" opens the pin of one not taken yet in a place reached, else of one there he took; a piece lying in no
-  place reached has none (`piece-guide.test.ts`). _(as SOTN-140)_
+  and nothing hints at the second before it opens (SOTN-03, SOTN-04). Once it opens, all its places that hold one are named
+  at once, as its zones are everywhere else. The Librarian is named once met. No enemy is named: which one drops it is the
+  disc's own table (SOTN-16), and the card points to Ref's Enemies, which names each as it's met (`piece-guide.test.ts`,
+  `spoilers.test.ts`). _(as SOTN-140)_
+- **SOTN-143** "Show on map" opens the pin of a piece in the first place reached that has one, taken or not and at every
+  level; a piece lying in no place reached has none. A choice between several places' pins would take an entry for each
+  pickup, past SOTN-144's limit (`piece-guide.test.ts`). _(as SOTN-140)_
+- **SOTN-144** The pack is at most 550,000 bytes as JSON: a phone reads all of it each time it wakes
+  (`piece-guide.test.ts`). _(the lead's review, 2026-12-26: the first cards took it from 314 to 1,313 KB)_

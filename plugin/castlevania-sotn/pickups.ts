@@ -20,7 +20,7 @@ import { placeReachedWhen, SECOND_CASTLE_OPEN } from './story.js';
  * the entity the stage's layout puts in the room: the drop itself, or the urn, tank, coffin or
  * table that drops it. No coordinate is committed: the extractor reads each place on the player's PC
  * (data-licensing.md). Committed here are the numbers that say how to read them; which bit is which
- * piece, as sotn-decomp's `castle_flags.h` names them, is in `piece-sources.ts`.
+ * piece, as sotn-decomp's `PrizeDrops` tables name them, is in `piece-sources.ts`.
  */
 
 /** The flag set the pickups' bits stream in: `g_CastleFlags[0x100 .. 0x15F]`. */

@@ -1,4 +1,6 @@
-import { createEvaluationContext, evaluate, unseenNames, type GameState, type ReferenceEntry } from '@gameslate/sdk';
+import { createEvaluationContext, evaluate, resolveNamedConditions, unseenNames, type GameState, type ReferenceEntry } from '@gameslate/sdk';
+import fs from 'node:fs';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
     SOTN_DRA_ACCESSORY_DEFS_OFF,
@@ -14,13 +16,14 @@ import { SOTN_BAG_ITEMS, type SotnBagItem } from './equipment.js';
 import { sotnPack } from './pack.js';
 import { findSotnPickups, pickupId, SOTN_PICKUP_SET, SOTN_PICKUP_STAGES } from './pickups.js';
 import { pickupsOf, sourcesOf, SOTN_PIECE_GIFTS } from './piece-guide.js';
-import { foodHeals, SOTN_WORN_FACTS, type SotnAmount } from './piece-text.js';
+import { foodHeals, pieceText, SOTN_WORN_FACTS, type SotnAmount } from './piece-text.js';
 import { SOTN_ZONES } from './places.js';
 import { readShopStock, SOTN_EQUIP_OWNED_SET, SOTN_SHOP_LEVEL_COUNTER, SOTN_SHOP_TOP_LEVEL } from './shop.js';
 import { placeReachedWhen, zoneSeenFlag } from './story.js';
 import { getWeaponText, SOTN_WEAPONS_SECTION_ID } from './weapons.js';
 
-const { catalogue } = sotnPack;
+/* as the app reads it */
+const catalogue = resolveNamedConditions(sotnPack.catalogue);
 
 interface Reach {
     /** the zones whose name card has shown */
@@ -113,6 +116,35 @@ describe('SOTN-140: a tap on a piece says what it does', () => {
             if (e.item?.startsWith('piece_')) expect(`${e.summary} ${e.notes?.join(' ') ?? ''}`.replace(/\d+:00/g, ''), e.title).not.toMatch(/\d/);
     });
 
+    it('says of each potion and medicine what that one does', () => {
+        const minute = 'for about a minute.';
+        const familiar = 'The right familiar takes it from the bag and uses it for him.';
+        const does: Readonly<Record<string, string>> = {
+            'Heart Refresh': 'Gives him hearts, enough to fill them up.',
+            Antivenom: 'His poison ends, and his hits are back to full strength.',
+            Uncurse: 'His curse ends: weapons, shields and food work again.',
+            'Life apple': `Brings him back when he dies. ${familiar}`,
+            Hammer: `Frees him when he’s turned to stone. ${familiar}`,
+            'Str. potion': `STR goes up ${minute}`,
+            'Luck potion': `LCK goes up ${minute}`,
+            'Smart potion': `INT goes up ${minute}`,
+            'Attack potion': `ATT goes up ${minute}`,
+            'Shield potion': `DEF goes up ${minute}`,
+            'Resist fire': `Fire attacks hurt half as much ${minute}`,
+            'Resist thunder': `Thunder attacks hurt half as much ${minute}`,
+            'Resist ice': `Ice attacks hurt half as much ${minute}`,
+            'Resist stone': `He can’t be turned to stone ${minute}`,
+            'Resist holy': `Holy attacks hurt half as much ${minute}`,
+            'Resist dark': `Dark attacks hurt half as much ${minute}`,
+            Potion: 'Part of his HP comes back the moment he uses it.',
+            'High potion': 'Heals twice what a Potion does, at once.',
+            Elixir: 'Fills his HP.',
+            'Manna prism': 'Fills his MP.',
+            'Library card': 'Takes him straight to the shop. Use it on the ground.',
+        };
+        expect(Object.fromEntries(SOTN_BAG_ITEMS.filter(p => p.group === 'usable').map(p => [p.label, pieceText(p).summary]))).toEqual(does);
+    });
+
     it('says of a weapon, shield or thrown item just what Ref’s Weapons says', () => {
         const ref = catalogue.reference.find(s => s.id === SOTN_WEAPONS_SECTION_ID)?.entries ?? [];
         const pieces = SOTN_BAG_ITEMS.filter(p => ['weapon', 'shield', 'thrown'].includes(p.group));
@@ -149,18 +181,18 @@ describe('SOTN-141: a tap on a piece says where it comes from', () => {
         expect(none.filter(l => !SOTN_PIECE_GIFTS.has(l) && piece(l).group !== 'food')).toEqual([]);
     });
 
-    it('says what is left to take in a place, and what he took', () => {
+    it('says that a place has one left to take, and that he took what was there', () => {
+        const at = (p: SotnBagItem, zone: string, taken: string[]) => card(p, { ...EVERYWHERE, taken }).rows.get(zone);
         const gladius = piece('Gladius');
-        const [only] = pickupsOf(gladius);
-        const at = (taken: string[]) => card(gladius, { ...EVERYWHERE, taken }).rows.get('Outer Wall');
-        expect(at([])).toBe('One to find here, not taken yet.');
-        expect(at([only?.id ?? ''])).toBe('You took the one here.');
+        expect(at(gladius, 'Outer Wall', [])).toBe('Not taken yet.');
+        expect(at(gladius, 'Outer Wall', pickupsOf(gladius).map(p => p.id))).toBe('You took what was here.');
         const peanuts = piece('Peanuts');
         const ids = pickupsOf(peanuts).map(p => p.id);
-        const mine = (taken: string[]) => card(peanuts, { ...EVERYWHERE, taken }).rows.get('Abandoned Mine');
-        expect(mine([])).toBe('Four to find here, not all taken yet.');
-        expect(mine(ids.slice(1))).toBe('Four to find here, not all taken yet.');
-        expect(mine(ids)).toBe('You took all four here.');
+        expect(ids.length).toBeGreaterThan(2);
+        expect(at(peanuts, 'Abandoned Mine', [])).toBe('Some to find here, not all taken yet.');
+        for (const id of ids)
+            expect(at(peanuts, 'Abandoned Mine', ids.filter(x => x !== id))).toBe('Some to find here, not all taken yet.');
+        expect(at(peanuts, 'Abandoned Mine', ids)).toBe('You took what was here.');
     });
 
     it('of a piece of several places, names only those with one left, and says once that none is', () => {
@@ -172,9 +204,64 @@ describe('SOTN-141: a tap on a piece says where it comes from', () => {
         expect(zones.length).toBeGreaterThan(4);
         expect(rooms([])).toEqual(zones);
         expect(rooms(lying.slice(1).map(p => p.id))).toEqual(zones.slice(0, 1));
-        expect(rooms(lying.map(p => p.id))).toEqual(['In rooms']);
+        const all = lying.map(p => p.id);
+        expect(rooms(all)).toEqual(['In rooms']);
+        expect(card(cards, { ...EVERYWHERE, taken: all }).rows.get('In rooms')).toBe('You took every one in the places you’ve been to.');
         /* "every one in the places you’ve been to" only once he has been to one */
         expect(rooms([], {})).toEqual(['Elsewhere']);
+    });
+
+    it('never says how many are left, or of what: the strictest spoiler level draws the same card', () => {
+        for (const p of SOTN_BAG_ITEMS) {
+            const gift = SOTN_PIECE_GIFTS.get(p.label);
+            for (const r of REACHES) {
+                const { entry, rows } = card(p, r);
+                const own = getMoves(p);
+                expect(entry.title).toBe(p.label);
+                for (const [label, detail] of rows)
+                    if (detail !== gift?.detail && !own.has(label)) expect(detail, `${p.label}: ${label}`).not.toMatch(/\d|\b(two|three|four|five|both)\b/i);
+            }
+        }
+    });
+
+    it('says of each gift what gives it, and that one is given once', () => {
+        expect(Object.fromEntries([...SOTN_PIECE_GIFTS].map(([label]) => [label, [...card(piece(label), EVERYWHERE).rows.values()].join(' ')]))).toEqual({
+            'Sword Familiar': 'It gives him this when it reaches level 50. Once only.',
+            'Grape juice':
+                'In the Royal Chapel, sit in the confessional. If a kind ghost comes, stay seated until it goes: now and then it leaves one. One can turn into this when used.',
+            'Dim Sum set': 'Inside the wall that breaks. Once only. One can turn into this when used.',
+            'Axe Lord armor': `${DROPS_UNLISTED} ${CHAIR} It falls after 64 bumps in one visit. Once only.`,
+            'Ring of Arcana': `Not taken yet. ${CHAIR} It falls after 16 bumps without landing. Once only.`,
+            'Dracula tunic': `${CHAIR} It falls after 24 bumps without landing. Once only.`,
+        });
+    });
+});
+
+const CHAIR = 'Get under his chair and leap up into it, again and again.';
+const DROPS_UNLISTED = 'One drops it now and then.';
+
+/** SOTN_DECOMP: a sotn-decomp checkout */
+const decomp = process.env.SOTN_DECOMP;
+describe.skipIf(!decomp)('SOTN-141, against sotn-decomp', () => {
+    if (!decomp) return;
+    const source = (file: string) => fs.readFileSync(path.join(decomp, 'src', file), 'utf8');
+
+    it('gives each gift at the count the game does', () => {
+        const chair = source('st/lib/e_shop.c');
+        const chairGift = (item: string) => {
+            const before = chair.slice(0, chair.indexOf(`NUM_HAND_ITEMS + ITEM_${item}`));
+            return /ext\.libraryChair\.(total|consecutive)Hits >= (\d+)(?![\s\S]*Hits >=)/.exec(before)?.slice(1);
+        };
+        const said = (label: string) => SOTN_PIECE_GIFTS.get(label)?.detail;
+        const chairs = [['Axe Lord armor', 'AXE_LORD_ARMOR'], ['Ring of Arcana', 'RING_OF_ARCANA'], ['Dracula tunic', 'DRACULA_TUNIC']] as const;
+        for (const [label, item] of chairs) {
+            const [kind, hits] = chairGift(item) ?? [];
+            expect(kind, label).toBeDefined();
+            expect(said(label), label).toContain(`after ${hits} bumps ${kind === 'total' ? 'in one visit' : 'without landing'}.`);
+        }
+        const level = /level == (\d+)[\s\S]{0,200}?AddToInventory\(ITEM_SWORD_FAMILIAR/.exec(source('servant/tt_004/sword.c'))?.[1];
+        expect(level).toBeDefined();
+        expect(said('Sword Familiar')).toContain(`level ${level}.`);
     });
 });
 
@@ -211,23 +298,68 @@ describe('SOTN-142: a piece’s card names nothing not reached', () => {
         expect(card(piece('Garnet'), { ...EVERYWHERE, secondCastle: false }).rows.has('Elsewhere')).toBe(false);
     });
 
-    it('says one lies somewhere not reached, without the place, while the first castle has one', () => {
+    it('each place of the second castle that holds one once it opens, all at once', () => {
+        for (const p of SOTN_BAG_ITEMS) {
+            const { rows } = card(p, { secondCastle: true });
+            expect(secondNames.filter(n => rows.has(n)).sort(), p.label).toEqual(
+                /* a gift can lie there too */
+                [...new Set([...pickupsOf(p).map(x => x.zone.name), SOTN_PIECE_GIFTS.get(p.label)?.label ?? ''])].filter(n => secondNames.includes(n)).sort(),
+            );
+        }
+    });
+
+    it('a gift only once its place, person or castle is reached', () => {
+        const told = (label: string, r: Reach) => {
+            const detail = SOTN_PIECE_GIFTS.get(label)?.detail ?? '';
+            return card(piece(label), r).text.includes(detail);
+        };
+        /* by gift, the least that tells it, and each part of that alone taken away */
+        const gates: Readonly<Record<string, { least: Reach; without: readonly Reach[] }>> = {
+            'Sword Familiar': { least: {}, without: [] },
+            'Grape juice': { least: { seen: ['royal-chapel'] }, without: [{ ...EVERYWHERE, seen: FIRST_CASTLE.filter(z => z !== 'royal-chapel') }] },
+            'Dim Sum set': { least: { secondCastle: true }, without: [{ ...EVERYWHERE, secondCastle: false }] },
+            'Axe Lord armor': { least: { metLibrarian: true }, without: [{ ...EVERYWHERE, metLibrarian: false }] },
+            'Ring of Arcana': { least: { metLibrarian: true }, without: [{ ...EVERYWHERE, metLibrarian: false }] },
+            'Dracula tunic': {
+                least: { metLibrarian: true, secondCastle: true },
+                without: [{ ...EVERYWHERE, metLibrarian: false }, { ...EVERYWHERE, secondCastle: false }],
+            },
+        };
+        expect(Object.keys(gates).sort()).toEqual([...SOTN_PIECE_GIFTS.keys()].sort());
+        for (const [label, { least, without }] of Object.entries(gates)) {
+            expect(told(label, least), label).toBe(true);
+            for (const r of without) expect(told(label, r), label).toBe(false);
+        }
+    });
+
+    it('says one lies somewhere not reached while any of its first-castle places isn’t, and not after', () => {
+        const several = SOTN_BAG_ITEMS.map(p => ({ p, zones: [...new Set(pickupsOf(p).flatMap(x => (x.zone.inverted ? [] : [x.zone.id])))] }));
+        expect(several.filter(x => x.zones.length > 1).length).toBeGreaterThan(10);
+        for (const { p, zones } of several) {
+            const told = (seen: string[]) => card(p, { ...EVERYWHERE, seen }).rows.has('Elsewhere');
+            expect(told(FIRST_CASTLE), p.label).toBe(false);
+            /* a save starts in the entrance */
+            for (const zone of zones.filter(z => z !== 'castle-entrance'))
+                for (const seen of [FIRST_CASTLE.filter(z => z !== zone), zones.filter(z => z !== zone)]) expect(told(seen), `${p.label} ${zone}`).toBe(true);
+        }
+    });
+
+    it('without naming the place', () => {
         const { rows, text } = card(piece('Tyrfing'), {});
-        expect(rows.get('Elsewhere')).toBe('One lies in a place you haven’t been yet.');
+        expect(rows.get('Elsewhere')).toBe('Found in a place you haven’t been yet.');
         expect(text).not.toContain('Castle Keep');
         expect(card(piece('Tyrfing'), { seen: ['castle-keep'] }).rows.has('Elsewhere')).toBe(false);
     });
 
-    it('the Librarian only once met, and his wares only once he stocks them', () => {
+    it('the Librarian only once met, for what he ever sells, and never when he sells it', () => {
         for (const p of SOTN_BAG_ITEMS) {
-            const { stock } = sourcesOf(p);
-            const told = (r: Reach) => card(p, r).rows.has('The Librarian');
             expect(card(p, { ...EVERYWHERE, metLibrarian: false }).text, p.label).not.toMatch(/Librarian/);
-            expect(told(EVERYWHERE), p.label).toBe(stock !== undefined);
-            if (stock === undefined) continue;
-            expect(told({ ...EVERYWHERE, stock }), p.label).toBe(true);
-            if (stock > 0) expect(told({ ...EVERYWHERE, stock: stock - 1 }), p.label).toBe(false);
+            const said = sourcesOf(p).sold ? 'Sells it at some point. Librarian’s Stock in Items shows what he has now.' : undefined;
+            for (const stock of [0, SOTN_SHOP_TOP_LEVEL])
+                expect(card(p, { ...EVERYWHERE, stock }).rows.get('The Librarian'), p.label).toBe(said);
         }
+        /* the card it points to */
+        expect(catalogue.counters.find(c => c.id === SOTN_SHOP_LEVEL_COUNTER)?.label.replace("'", '’')).toBe('Librarian’s Stock');
     });
 
     it('no enemy by name, whatever is reached', () => {
@@ -235,7 +367,7 @@ describe('SOTN-142: a piece’s card names nothing not reached', () => {
             const { dropped } = sourcesOf(p);
             const row = card(p, EVERYWHERE).rows.get('Enemies');
             expect(row !== undefined, p.label).toBe(dropped !== undefined);
-            if (row !== undefined) expect(row).toMatch(dropped === 'listed' ? /^Some drop it\. Ref’s Enemies/ : /^One drops it/);
+            if (row !== undefined) expect(row).toMatch(dropped === 'listed' ? /^Some drop it: see Ref’s Enemies/ : /^One drops it/);
         }
     });
 
@@ -248,17 +380,17 @@ describe('SOTN-142: a piece’s card names nothing not reached', () => {
 });
 
 describe('SOTN-143: Show on map', () => {
-    it('opens the pin of one not taken in a place reached, else one in a place reached, else none', () => {
+    it('opens the pin in the first place reached that has one, taken or not, else none', () => {
         const zircon = piece('Zircon');
         const lying = pickupsOf(zircon);
         const wall = lying.find(p => p.zone.id === 'outer-wall');
         const chapel = lying.find(p => p.zone.id === 'royal-chapel');
         const pin = (r: Reach) => card(zircon, r).entry.pinId;
         expect(pin({})).toBeUndefined();
+        expect(chapel).toBeDefined();
         expect(pin({ seen: ['royal-chapel'] })).toBe(chapel?.id);
-        expect(pin({ seen: ['outer-wall', 'royal-chapel'] })).toBe(wall?.id);
-        expect(pin({ seen: ['outer-wall', 'royal-chapel'], taken: [wall?.id ?? ''] })).toBe(chapel?.id);
-        expect(pin({ seen: ['outer-wall', 'royal-chapel'], taken: [wall?.id ?? '', chapel?.id ?? ''] })).toBe(wall?.id);
+        for (const taken of [[], [wall?.id ?? ''], [chapel?.id ?? '']])
+            expect(pin({ seen: ['outer-wall', 'royal-chapel'], taken })).toBe(wall?.id);
     });
 
     it('never names a place not reached, and is there for every piece lying in one that is', () => {
@@ -278,6 +410,14 @@ describe('SOTN-143: Show on map', () => {
 
     it('knows when each place holding a piece is reached', () => {
         for (const p of SOTN_BAG_ITEMS) for (const x of pickupsOf(p)) expect(placeReachedWhen(x.zone.id), x.zone.id).toBeDefined();
+    });
+});
+
+/** what a phone reads of the pack each time it wakes; raise it only for something worth that */
+const MAX_PACK_BYTES = 550_000;
+describe('SOTN-144: the pack stays small', () => {
+    it('as JSON, under its limit', () => {
+        expect(Buffer.byteLength(JSON.stringify(sotnPack))).toBeLessThanOrEqual(MAX_PACK_BYTES);
     });
 });
 
@@ -335,11 +475,11 @@ describe.skipIf(!SOTN_ROM_PATH)('SOTN-140 and SOTN-141, on the player’s disc',
         }
     });
 
-    it('sells just what the Librarian’s table sells, from the stock that has it', () => {
+    it('says the Librarian sells just what his table does', () => {
         const stock = readShopStock(read('ST/LIB/LIB.BIN')).filter(r => r.category <= 4 && r.level < 0x80);
         for (const p of SOTN_BAG_ITEMS) {
             const row = stock.find(r => (r.category === 0 ? r.itemId : SOTN_HAND_ITEM_COUNT + r.itemId) === equipIdOf(p));
-            expect(sourcesOf(p).stock, p.label).toBe(row?.level);
+            expect(sourcesOf(p).sold ?? false, p.label).toBe(row !== undefined);
         }
     });
 

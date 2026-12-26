@@ -126,8 +126,8 @@ const FAMILIAR = 'The right familiar takes it from the bag and uses it for him.'
 /** by index in `g_EquipDefs` */
 const USABLE_TEXT: ReadonlyMap<number, string> = new Map([
     [142, 'Gives him hearts, enough to fill them up.'],
-    [144, 'Cures poison.'],
-    [145, 'Lifts a curse.'],
+    [144, 'His poison ends, and his hits are back to full strength.'],
+    [145, 'His curse ends: weapons, shields and food work again.'],
     [146, `Brings him back when he dies. ${FAMILIAR}`],
     [147, `Frees him when he’s turned to stone. ${FAMILIAR}`],
     [148, `STR goes up ${ABOUT_A_MINUTE}.`],
@@ -141,7 +141,7 @@ const USABLE_TEXT: ReadonlyMap<number, string> = new Map([
     [156, `He can’t be turned to stone ${ABOUT_A_MINUTE}.`],
     [157, resist('Holy')],
     [158, resist('Dark')],
-    [159, 'Heals some HP at once.'],
+    [159, 'Part of his HP comes back the moment he uses it.'],
     [160, 'Heals twice what a Potion does, at once.'],
     [161, 'Fills his HP.'],
     [162, 'Fills his MP.'],

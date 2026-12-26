@@ -29,7 +29,7 @@ import {
 } from './items.js';
 import { keyGearCountId, SOTN_BAG_GRIDS, SOTN_BAG_ITEMS } from './equipment.js';
 import { SOTN_NPCS } from './npcs.js';
-import { sotnPieceGuide } from './piece-guide.js';
+import { getPieceConditions, sotnPieceGuide } from './piece-guide.js';
 import { PIN_CATEGORIES } from './pin-categories.js';
 import { SOTN_SWITCH_SET } from './switches.js';
 import { sotnFaceIconId } from './portraits.js';
@@ -300,6 +300,7 @@ const alucardsSlot = ({ id }: { readonly id: string }): CatalogueSlot => ({ id, 
 const guide = withStepReveals(walkthrough);
 
 const catalogue: Catalogue = {
+    conditions: getPieceConditions(),
     variants: [
         { id: 'alucard', label: 'Alucard' },
         /* the prologue's; Richter's own game is a variant left out here on purpose (`SOTN_RICHTER_GAME_VARIANT`) */
