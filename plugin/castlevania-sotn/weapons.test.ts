@@ -71,7 +71,11 @@ const viewOf = (e: ReferenceEntry, s: GameState, level: SpoilerLevel) => {
         namesUnseen: namesMatcher(unseen)(e.title),
     });
 };
-const spellRow = (e: ReferenceEntry | undefined) => e?.rows?.find(r => r.label === SOTN_MOTIONS.both)?.detail;
+const spellRow = (e: ReferenceEntry, s: GameState) => {
+    const told = (e.rows ?? []).filter(r => r.label === SOTN_MOTIONS.both && (!r.revealWhen || evaluate(r.revealWhen, s) === 'met'));
+    if (told.length > 1) throw new Error(`${told.length} spells for ${e.title}`);
+    return told[0]?.detail;
+};
 const only = (es: ReferenceEntry[], title: string): ReferenceEntry => {
     const [e, ...more] = es.filter(x => x.title === title);
     if (!e || more.length > 0) throw new Error(`${more.length + (e ? 1 : 0)} cards for ${title}`);
@@ -117,9 +121,11 @@ describe('SOTN-85: Ref’s Weapons', () => {
 
     it('says a shield’s spell once he has what wakes it, naming the one he has', () => {
         const shield = label(LEATHER_SHIELD);
-        expect(spellRow(only(drawn(holding(LEATHER_SHIELD)), shield))).toBeUndefined();
-        expect(spellRow(only(drawn(holding(LEATHER_SHIELD, SHIELD_ROD)), shield))).toMatch(/^With the Shield Rod/);
-        expect(spellRow(only(drawn(holding(LEATHER_SHIELD, MABLUNG_SWORD)), shield))).toMatch(/^With the Mablung Sword/);
+        const spell = (...ids: number[]) => spellRow(only(drawn(holding(LEATHER_SHIELD, ...ids)), shield), holding(LEATHER_SHIELD, ...ids));
+        expect(spell()).toBeUndefined();
+        expect(spell(SHIELD_ROD)).toMatch(/^With the Shield Rod/);
+        expect(spell(MABLUNG_SWORD)).toMatch(/^With the Mablung Sword/);
+        expect(spell(SHIELD_ROD, MABLUNG_SWORD)).toMatch(/^With the Shield Rod/);
     });
 
     it('gives no number and no element: those are the disc’s to say', () => {

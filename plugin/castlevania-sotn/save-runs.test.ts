@@ -17,6 +17,7 @@ import {
     SOTN_SPELLS,
 } from './items.js';
 import { SOTN_CASTLE_MAP_SET } from './castle-map.js';
+import { twiceDrawn } from './manual.fixtures.js';
 import { sotnPack } from './pack.js';
 import { sotnSource } from './source.js';
 import { castleFlagsToState, placeReachedWhen } from './story.js';
@@ -277,6 +278,24 @@ describe('Ref’s pages, the next step and the areas reached, on the shared save
                 c => !c.optional && c.steps.some(st => !st.done || evaluate(st.done, state, ctx) !== 'met'),
             );
             expect(Boolean(next?.chapter.optional), `${run} next: ${next?.step.id}`).toBe(!storyLeft && next !== null && next !== undefined);
+
+            /* SOTN-120: no person or thing twice */
+            expect(twiceDrawn(catalogue, state), run).toEqual([]);
+            /* SOTN-118: a person's line from the story is told exactly where the story's part is */
+            const reads = (c: Parameters<typeof evaluate>[0] | undefined) => c !== undefined && evaluate(c, state, ctx) === 'met';
+            const entryOf = (sec: string, id: string) => catalogue.reference?.find(r => r.id === sec)?.entries.find(e => e.id === id);
+            for (const [person, label, stage] of [
+                ['richter', 'In the Colosseum', 'lord'],
+                ['richter', 'In the Keep', 'throne-room'],
+                ['maria', 'In the Marble Gallery', 'maria'],
+                ['maria', 'Her gift', 'glasses'],
+                ['maria', 'After the Keep', 'throne-room'],
+                ['dracula', 'His remains', 'remains'],
+            ] as const) {
+                const row = entryOf('people', `person_${person}`)?.rows?.find(r => r.label === label);
+                expect(row, `${person}/${label}`).toBeDefined();
+                expect(reads(row?.revealWhen), `${run} ${person}/${label}`).toBe(reads(entryOf('story_so_far', `story_${stage}`)?.revealWhen));
+            }
 
             const reached = reachedAreas(locations, state, ctx);
             for (const [id] of Object.entries(locations)) {

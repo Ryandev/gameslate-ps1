@@ -58,3 +58,6 @@ export const MET_LIBRARIAN: Condition = {
 
 /** Richter's own game, or the game beaten and his mode open. */
 export const RICHTER_PLAYED: Condition = { any: [{ flag: 'isRichter' }, timeAttack(TA.finalBoss)] };
+
+/* Richter's own game: the prologue, Richter's too, is the start of Alucard's (SOTN-41) */
+export const NOT_RICHTER: Condition = { not: { flag: 'richterGame' } };

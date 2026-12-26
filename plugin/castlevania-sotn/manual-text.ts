@@ -34,11 +34,23 @@ export interface SotnManualText {
 /** Someone in the story: `met` in manual.ts says when they are safe to name. */
 export type SotnPersonId = 'alucard' | 'richter' | 'maria' | 'librarian' | 'dracula' | 'lisa' | 'death' | 'shaft';
 
+/** What a line about a person waits for: a part of the story, or a meeting of its own (manual.ts). */
+export type SotnPersonSince = SotnStoryStage | 'prologue-won' | 'in-the-castle' | 'gear-taken' | 'first-form' | 'librarian-met' | 'mother-remembered' | 'death-beaten';
+
+export interface SotnPersonLine {
+    /** where or when it happened: the line's own heading */
+    readonly label: string;
+    readonly detail: string;
+    readonly since: SotnPersonSince;
+}
+
 export interface SotnPerson {
     readonly id: SotnPersonId;
     readonly title: string;
+    /** the one line shown with the name, true from the first save to the last */
     readonly summary: string;
-    readonly notes?: readonly string[];
+    /** what the save has told since, each once reached; told as past, so no later part undoes it */
+    readonly lines: readonly SotnPersonLine[];
 }
 
 /** A set of moves on its own drawing of the pad: what the buttons do on foot, in a form, as Richter. */
@@ -78,7 +90,7 @@ export const SOTN_BACKSTORY: ReadonlyArray<{ readonly id: string } & SotnManualT
         title: 'The missing hunter',
         summary: 'Richter Belmont beat Dracula, then vanished under a full moon.',
         notes: [
-            'Nobody has seen him for a year now. His win over Dracula came four years before that.',
+            'When the game begins he has been gone a year. His win over Dracula came four years before that.',
             'His sister-in-law Maria went looking for him, and the castle rose soon after.',
         ],
     },
@@ -160,49 +172,79 @@ export const SOTN_PEOPLE: readonly SotnPerson[] = [
         id: 'alucard',
         title: 'Alucard',
         summary: 'Son of Dracula and a human mother, some four centuries old.',
-        notes: ['A swordsman with magic of his own.', 'Relics give him his powers, among them three other shapes: bat, wolf and mist.', 'Adrian Farenheights Tepes is the name he was born with.'],
+        lines: [
+            { since: 'in-the-castle', label: 'Who he is', detail: 'A swordsman with magic of his own, born Adrian Farenheights Tepes.' },
+            { since: 'gear-taken', label: 'At the entrance', detail: 'Death stripped him of his gear.' },
+            { since: 'first-form', label: 'With a relic', detail: 'He can take another shape.' },
+            { since: 'dream', label: 'In a dream', detail: 'He saw his mother again. It was a succubus’s trap.' },
+            { since: 'throne-room', label: 'After the Keep', detail: 'He went up into the second castle after Shaft.' },
+            { since: 'father', label: 'The last fight', detail: 'He took his mother’s side and beat his father.' },
+        ],
     },
     {
         id: 'richter',
         title: 'Richter Belmont',
         summary: 'Vampire hunter of the whip-carrying family, aged 24.',
-        notes: ['Dracula’s last defeat was his doing.', 'One full-moon night a year ago he disappeared.'],
+        lines: [
+            { since: 'prologue-won', label: 'In 1792', detail: 'He beat Dracula. Four years later, one full-moon night, he disappeared.' },
+            { since: 'lord', label: 'In the Colosseum', detail: 'He spoke to Alucard as if the castle were his.' },
+            { since: 'throne-room', label: 'In the Keep', detail: 'A green orb had bent his will. With it smashed, he is himself again.' },
+        ],
     },
     {
         id: 'maria',
         title: 'Maria Renard',
         summary: 'Aged 17, related to Richter by marriage.',
-        notes: ['She was at his side in the fight against Dracula five years ago.', 'Now she is looking for him inside the castle.'],
+        lines: [
+            { since: 'maria', label: 'In the Marble Gallery', detail: 'She had come to find Richter, whom she stood beside against Dracula five years before.' },
+            { since: 'glasses', label: 'Her gift', detail: 'She gave Alucard the Holy Glasses and asked him to spare Richter.' },
+            { since: 'throne-room', label: 'After the Keep', detail: 'Richter was found, and her search was over.' },
+            { since: 'father', label: 'At the end', detail: 'She follows Alucard if your map shows enough of both castles. If not, she stays with Richter.' },
+        ],
     },
     {
         id: 'librarian',
         title: 'Master Librarian',
-        summary: 'Runs the castle’s library, and trades with anyone who can pay.',
-        notes: ['He has been there for centuries.'],
+        summary: 'Runs the castle’s library.',
+        lines: [{ since: 'librarian-met', label: 'At his desk', detail: 'He trades with anyone who can pay, and has been there for centuries.' }],
     },
     {
         id: 'dracula',
         title: 'Dracula',
         summary: 'Ruler of the castle and Alucard’s father, some eight centuries old.',
-        notes: ['Legend says his castle rises once a century.', 'It is back only five years after Richter’s victory.'],
+        lines: [
+            { since: 'prologue-won', label: 'In 1792', detail: 'Richter beat him. His castle was back within five years, not the usual century.' },
+            { since: 'throne-room', label: 'After the Keep', detail: 'Shaft had used Richter to try to raise him again.' },
+            { since: 'remains', label: 'His remains', detail: 'Bosses in the upturned castle each kept a piece of him.' },
+            { since: 'father', label: 'The last fight', detail: 'He fought to avenge Lisa on humankind, and lost to his son.' },
+        ],
     },
     {
         id: 'lisa',
         title: 'Lisa',
-        summary: 'Alucard’s mother, a human woman Dracula married and loved.',
-        notes: ['She healed the sick with her medicines.', 'People took her for a witch and killed her.'],
+        summary: 'Alucard’s mother, a human woman Dracula married.',
+        lines: [
+            { since: 'mother-remembered', label: 'Her death', detail: 'She healed the sick with her medicines. People took her for a witch and killed her.' },
+            { since: 'father', label: 'Her wish', detail: 'She wanted no hatred for humankind.' },
+        ],
     },
     {
         id: 'death',
         title: 'Death',
-        summary: 'A servant of the castle’s master who waits at its gate.',
-        notes: ['He meets Alucard at the entrance and takes his gear.'],
+        summary: 'A servant of the castle’s master.',
+        lines: [
+            { since: 'gear-taken', label: 'At the entrance', detail: 'He stopped Alucard just inside and took his gear.' },
+            { since: 'death-beaten', label: 'In the Cave', detail: 'He held the Eye of Vlad there until Alucard beat him.' },
+        ],
     },
     {
         id: 'shaft',
         title: 'Shaft, the dark priest',
-        summary: 'A priest in Dracula’s service, hiding behind the scenes.',
-        notes: ['He is the one who wants Dracula back.'],
+        summary: 'A priest who wants Dracula back.',
+        lines: [
+            { since: 'throne-room', label: 'In the Keep', detail: 'He stepped out once the orb he controlled Richter with was gone.' },
+            { since: 'shaft', label: 'Above it all', detail: 'He waited for Alucard at the upturned castle’s centre.' },
+        ],
     },
 ];
 

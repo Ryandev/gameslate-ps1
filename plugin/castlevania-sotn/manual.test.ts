@@ -19,6 +19,7 @@ import { SOTN_CASTLE_FLAGS_BYTES } from './addresses.js';
 import { inSecondCastle, SOTN_MILESTONES, SOTN_RELICS, SOTN_SPELLS } from './items.js';
 import { SOTN_STORY_SECTION_ID, storyEntryId } from './manual.js';
 import type { SotnStoryStage } from './manual-text.js';
+import { twiceDrawn } from './manual.fixtures.js';
 import { sotnPack } from './pack.js';
 import { castleFlagsToState } from './story.js';
 
@@ -42,6 +43,8 @@ const textOf = (e: ReferenceEntry) => [
     ...(e.notes ?? []),
     ...(e.rows ?? []).flatMap(r => [r.label, r.detail]),
 ];
+/* what an entry tells with nothing reached: a row with a reveal of its own waits for it */
+const alwaysTextOf = (e: ReferenceEntry) => textOf({ ...e, rows: (e.rows ?? []).filter(r => !r.revealWhen) });
 const MANUAL_IDS = ['backstory', SOTN_STORY_SECTION_ID, 'people', 'how_to_play', 'on_screen'];
 const MANUAL = MANUAL_IDS.map(section);
 const ALL_TEXT = MANUAL.flatMap(s => [s.title, s.intro ?? '', ...s.entries.flatMap(textOf)]);
@@ -49,6 +52,7 @@ const ALL_TEXT = MANUAL.flatMap(s => [s.title, s.intro ?? '', ...s.entries.flatM
 /* a save with every flag the decoder writes, unset (an absent flag reads unknown), then these */
 const UNSET: Record<string, boolean> = {
     isRichter: false,
+    richterGame: false,
     ...castleFlagsToState(new Uint8Array(SOTN_CASTLE_FLAGS_BYTES)),
     ...Object.fromEntries(SOTN_MILESTONES.map(ms => [ms.flagId, false])),
 };
@@ -179,7 +183,7 @@ describe('SOTN-43: the story so far opens by the save’s own records', () => {
         /Shaft|raise Dracula|Dracula back|behind the scenes|no hatred|Dracula (wakes|rises)|\bdies\b|crumbles|decides to disappear|upturned|Dracula’s body|Heart, Tooth|Invert|Reverse|upside|second castle|Vlad|remains|\borb\b|possess|controll|mind control|puppet|lord of|resurrect|Holy Glasses|Succubus|succubus|Galamoth|Medusa|Akmodan|Darkwing|Creature|200(\.6)?%|\bending\b|follows him|stays with/i;
 
     it('SOTN-43: names no twist in the always-shown text (backstory, the opening, the manual’s people, how to play)', () => {
-        const shown = MANUAL.flatMap(s => [s.title, s.intro ?? '', ...s.entries.filter(e => !e.revealWhen).flatMap(textOf)]);
+        const shown = MANUAL.flatMap(s => [s.title, s.intro ?? '', ...s.entries.filter(e => !e.revealWhen).flatMap(alwaysTextOf)]);
         expect(shown.filter(t => TWISTS.test(t))).toEqual([]);
     });
 
@@ -190,6 +194,8 @@ describe('SOTN-43: the story so far opens by the save’s own records', () => {
         'Collect all five and the road to its heart opens.',
         'Father and son',
         'Alucard turns his father down and beats him.',
+        'In the Keep',
+        'Above it all',
     ]);
 
     it('SOTN-43: the twist list catches every line of each part from the throne room on, and of Shaft’s entry', () => {
@@ -217,6 +223,101 @@ describe('SOTN-44: characters are the manual’s, then those met on the way', ()
         const shaft = entry('people', 'person_shaft');
         expect(views(shaft, s)).toEqual(['withheld', 'masked', 'shown']);
         expect(reveal(shaft, save({ invertedCastleUnlocked: true }))).toBe('met');
+    });
+});
+
+describe('SOTN-118: what a person’s card says grows with the save', () => {
+    const people = section('people').entries;
+    const told = (s: GameState | null) =>
+        Object.fromEntries(
+            people.map(e => [
+                e.id.replace('person_', ''),
+                (e.rows ?? []).filter(r => s !== null && r.revealWhen && evaluate(r.revealWhen, s, createEvaluationContext(cat, s)) === 'met').map(r => r.label),
+            ]),
+        );
+    const NONE = { alucard: [], richter: [], maria: [], librarian: [], dracula: [], lisa: [], death: [], shaft: [] };
+
+    it('SOTN-118: a new save has each one’s name, portrait and one line, and nothing else', () => {
+        expect(told(save())).toEqual(NONE);
+        for (const e of people) {
+            expect(e.notes, e.id).toBeUndefined();
+            expect(e.icon, e.id).toBeDefined();
+            expect((e.rows ?? []).length, e.id).toBeGreaterThan(0);
+            for (const r of e.rows ?? []) expect(r.revealWhen, `${e.id}/${r.label}`).toBeDefined();
+        }
+    });
+
+    it('SOTN-118: with no state, or one without the flags, no line is told', () => {
+        expect(told(null)).toEqual(NONE);
+        expect(told({ ...save(), flags: {}, counters: {} })).toEqual(NONE);
+    });
+
+    /* literal: what each stage of the story adds, by the save that has just reached it */
+    const ADDS: Readonly<Record<SotnStoryStage, Partial<Record<keyof typeof NONE, string[]>>>> = {
+        bloodlines: {},
+        arrival: {},
+        maria: { maria: ['In the Marble Gallery'] },
+        lord: { richter: ['In the Colosseum'] },
+        dream: { alucard: ['In a dream'], lisa: ['Her death'] },
+        glasses: { maria: ['Her gift'] },
+        'throne-room': { alucard: ['After the Keep'], richter: ['In the Keep'], maria: ['After the Keep'], dracula: ['After the Keep'], shaft: ['In the Keep'] },
+        remains: { dracula: ['His remains'] },
+        shaft: { shaft: ['Above it all'] },
+        father: { alucard: ['The last fight'], maria: ['At the end'], dracula: ['The last fight'], lisa: ['Her death', 'Her wish'] },
+    };
+    it.each(PAST)('SOTN-118: just past %s, the cards tell what the story does, and no more', (_, s) => {
+        const reached = story.filter(e => reveal(e, s) === 'met').map(e => e.id);
+        const want: Record<string, Set<string>> = Object.fromEntries(Object.keys(NONE).map(id => [id, new Set<string>()]));
+        for (const [stage, adds] of Object.entries(ADDS))
+            if (reached.includes(`story_${stage}`)) for (const [id, labels] of Object.entries(adds)) for (const l of labels) want[id]?.add(l);
+        const sorted = (o: Record<string, Iterable<string>>) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, [...v].sort()]));
+        expect(sorted(told(s))).toEqual(sorted(want));
+    });
+
+    it.each<[string, GameState, Partial<typeof NONE> | Record<string, string[]>]>([
+        ['the prologue won', save({ ta_0: true }), { richter: ['In 1792'], dracula: ['In 1792'] }],
+        ['the castle entered', { ...save(), counters: { level: 1, roomsExplored: 1 } }, { alucard: ['Who he is'] }],
+        ['Death met', save({ ta_23: true }), { alucard: ['At the entrance'], death: ['At the entrance'] }],
+        ['the Soul of Wolf held', save({}, ['relic_soul_of_wolf']), { alucard: ['With a relic'] }],
+        ['the Librarian met', save({ metLibrarian: true }), { librarian: ['At his desk'] }],
+    ])('SOTN-118: %s adds its own line only', (_, s, adds) => expect(told(s)).toEqual({ ...NONE, ...adds }));
+
+    it('SOTN-118: Death beaten is told in the second castle only', () => {
+        expect(told(save({ ta_12: true })).death).toEqual([]);
+        expect(told(save({ ta_12: true, invertedCastleUnlocked: true })).death).toEqual(['In the Cave']);
+    });
+
+    it('SOTN-118: Richter’s own game, which starts with the second castle open and every relic held, tells none of Alucard’s story', () => {
+        const all = { ta_0: true, ta_4: true, ta_9: true, ta_24: true, ta_26: true, ta_28: true, rcenOpen: true, invertedCastleUnlocked: true };
+        const held = SOTN_RELICS.map(r => r.id);
+        expect(told(save(all, held)).richter).toHaveLength(3);
+        expect(told(save({ ...all, isRichter: true, richterGame: true }, held))).toEqual(NONE);
+    });
+
+    it('SOTN-118: no line a later part undoes: nobody is missing or being looked for in the one line all saves show, nor in the present', () => {
+        const undone = /disappear|missing|vanish|is looking|looks for|is hunting|waits at|hiding/i;
+        expect(people.map(e => e.summary ?? '').filter(t => undone.test(t))).toEqual([]);
+        /* the disappearance is dated, and past */
+        expect(people.flatMap(e => (e.rows ?? []).map(r => r.detail)).filter(t => undone.test(t))).toEqual([
+            'He beat Dracula. Four years later, one full-moon night, he disappeared.',
+        ]);
+    });
+});
+
+describe('SOTN-120: one entry for one thing', () => {
+    it.each<[string, GameState | null]>([
+        ['no state', null],
+        ['a state without the flags', { ...save(), flags: {}, counters: {}, inventory: [] }],
+        ['a new save', save()],
+        ...PAST.map(([stage, s]): [string, GameState] => [`just past ${stage}`, s]),
+    ])('SOTN-120: with %s no section of Ref draws two entries of one title', (_, s) => expect(twiceDrawn(cat, s)).toEqual([]));
+
+    it('SOTN-120: two entries that stand in for each other are caught where nothing is read', () => {
+        const pair = [{ flag: 'x' }, { not: { flag: 'x' } }].map((when, i) => ({ id: `p${i}`, title: 'Maria Renard', when }));
+        const both = { ...cat, reference: [{ id: 'people', title: 'Characters', entries: pair }] };
+        expect(twiceDrawn(both, null)).toEqual(['people: Maria Renard']);
+        expect(twiceDrawn(both, save())).toEqual(['people: Maria Renard']);
+        expect(twiceDrawn(both, save({ x: true }))).toEqual([]);
     });
 });
 

@@ -63,6 +63,7 @@ import {
 } from './story.js';
 import { bossClearTimes, buildSotnStatusStrip, describeSotnState } from './views.js';
 import { chapterChips } from './guide/chips.js';
+import { NOT_RICHTER } from './guide/conditions.js';
 import { guideReference } from './guide/reference.js';
 import { relicsSection, SOTN_MANUAL, SOTN_MANUAL_PAGES } from './manual.js';
 import { walkthrough } from './guide/walkthrough.js';
@@ -125,9 +126,6 @@ const itemGuide: ReferenceEntry[] = [
         }),
     ),
 ];
-
-/* Richter's own game: the prologue, Richter's too, is the start of Alucard's (SOTN-41) */
-const NOT_RICHTER: Condition = { not: { flag: 'richterGame' } };
 
 /* a relic list is Alucard's: Richter's game marks every relic found as it starts, so his would read all ticked (SOTN-112) */
 const collectibles: CollectibleSet[] = [

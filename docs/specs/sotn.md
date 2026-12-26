@@ -264,7 +264,7 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   has shown set, also wait for all five Relics of Vlad. Always-shown text names no twist (the
   throne room's truth, the second castle, its bosses, the ending) (`manual.test.ts`).
 - **SOTN-44** Characters are the six people the US manual introduces and Death, whom its Rooms
-  page names, shown from the start at the manual's depth; Shaft once the second castle opens
+  page names, shown from the start with a portrait and one line (SOTN-118); Shaft once the second castle opens
   (`manual.test.ts`).
 - **SOTN-45** How to Play gives the PlayStation's default buttons, every use of each; each form,
   the double jump and the super jump only once its relic is found; "held" only where holding does
@@ -559,3 +559,10 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   opens the map on its square (ITEMS-45); its column and row are its name where nothing is near.
   Worked out from the player's disc as the maps are built, never committed: maps built before say the column and row until
   they are built again (`room-words.test.ts`). _(gameslate-ps1#13: a fresh player couldn't use "Column 15, row 12")_
+- **SOTN-118** A person in Characters has one line under the name, true from the first save to the last. What
+  the game tells of them after that joins it once the save has met them or reached the part of The Story So Far
+  that tells it, each as a row with its own reveal: with no state, or a flag not read, none is told. Told as past, so no later part undoes
+  it: in the second castle Richter is himself again and Maria's search is over. Richter's own game, which starts with
+  the second castle open, tells none of them (`manual.test.ts`, `save-runs.test.ts`).
+- **SOTN-120** No section of Ref draws two entries with one title, whatever is read: no state, a state without the
+  flags, or any save (`manual.test.ts`, `save-runs.test.ts`).

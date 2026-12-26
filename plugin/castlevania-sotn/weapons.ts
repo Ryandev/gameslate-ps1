@@ -1,4 +1,4 @@
-import { guard, guardNotNull, type Condition, type ReferenceEntry, type ReferenceSection } from '@gameslate/sdk';
+import { guard, guardNotNull, type Condition, type ReferenceEntry, type ReferenceRow, type ReferenceSection } from '@gameslate/sdk';
 import { SOTN_BAG_ITEMS, SOTN_TWO_HANDED } from './equipment.js';
 import { inSecondCastle, SOTN_KEY_GEAR } from './items.js';
 import { equipOwned } from './shop.js';
@@ -216,18 +216,17 @@ const owned = (tableIndex: number): Condition => equipOwned(0, tableIndex);
 
 const moveRow = (m: SotnWeaponMove) => ({ label: m.how, detail: m.costsMp ? `${m.does} Costs MP.` : m.does });
 
-const idOf = (w: SotnWeapon, suffix = ''): string => `weapon_${w.tableIndex}${suffix}`;
-
-function entry(w: SotnWeapon, id: string, held: Condition, spell?: SotnWeaponMove): ReferenceEntry {
+function entry(w: SotnWeapon, spells: readonly ReferenceRow[] = []): ReferenceEntry {
+    const held = owned(w.tableIndex);
     const notes = SOTN_WEAPON_NOTES.get(w.tableIndex);
-    const moves = [...(notes?.moves ?? []), ...(spell ? [spell] : [])];
+    const rows = [...(notes?.moves ?? []).map(moveRow), ...spells];
     return {
-        id,
+        id: `weapon_${w.tableIndex}`,
         title: w.label,
         icon: w.iconId,
         summary: KIND_LINE[w.kind],
         ...(notes?.note ? { notes: [notes.note] } : {}),
-        ...(moves.length > 0 ? { rows: moves.map(moveRow) } : {}),
+        ...(rows.length > 0 ? { rows } : {}),
         /* `when` keeps one he hasn't got off the grid at every spoiler level, so nothing says how
          * many there are; `revealWhen` keeps the names back while no save is read. Not `held`
          * there too: a name held back masks other text it stands in, and these names are common
@@ -240,22 +239,17 @@ function entry(w: SotnWeapon, id: string, held: Condition, spell?: SotnWeaponMov
 
 /*
  * A shield's card says its spell only once he owns something that wakes it, so the card doesn't
- * name a weapon he hasn't found: one entry for each case, of which one at most is drawn.
+ * name a weapon he hasn't found: a row for each, of which one at most is drawn. Rows, not a card for
+ * each case: where nothing is read every one of those cards would be drawn (SOTN-120).
  */
-function shieldEntries(w: SotnWeapon): ReferenceEntry[] {
+function shieldSpells(w: SotnWeapon): ReferenceRow[] {
     const does = SOTN_SHIELD_SPELLS.get(w.tableIndex);
     guardNotNull(does, `no spell for ${w.label}`);
     const partners = SOTN_SHIELD_PARTNERS.map(p => owned(p.tableIndex));
-    const none = entry(w, idOf(w), { all: [owned(w.tableIndex), { not: { any: partners } }] });
-    const woken = SOTN_SHIELD_PARTNERS.map((p, i) =>
-        entry(
-            w,
-            idOf(w, `_with_${p.tableIndex}`),
-            { all: [owned(w.tableIndex), owned(p.tableIndex), ...partners.slice(0, i).map(not => ({ not }))] },
-            { how: BOTH, does: `With the ${p.label} in the other hand: ${does}`, costsMp: true },
-        ),
-    );
-    return [none, ...woken];
+    return SOTN_SHIELD_PARTNERS.map((p, i) => ({
+        ...moveRow({ how: BOTH, does: `With the ${p.label} in the other hand: ${does}`, costsMp: true }),
+        revealWhen: { all: [owned(p.tableIndex), ...partners.slice(0, i).map(not => ({ not }))] },
+    }));
 }
 
 export function sotnWeaponsSection(): ReferenceSection {
@@ -270,6 +264,6 @@ export function sotnWeaponsSection(): ReferenceSection {
         badge: '',
         /* four: at five a phone splits "Broadsword" */
         slots: { columns: 4 },
-        entries: SOTN_WEAPONS.flatMap(w => (w.kind === 'shield' ? shieldEntries(w) : [entry(w, idOf(w), owned(w.tableIndex))])),
+        entries: SOTN_WEAPONS.map(w => entry(w, w.kind === 'shield' ? shieldSpells(w) : [])),
     };
 }

@@ -100,7 +100,8 @@ export const SHOWN: readonly [string, string][] = [
         [`ref ${r.id}`, r.title] as [string, string],
         ...(r.intro ? [[`ref ${r.id} intro`, r.intro] as [string, string]] : []),
         ...(r.badge ? [[`ref ${r.id} badge`, r.badge] as [string, string]] : []),
-        ...r.entries.filter(ungated).flatMap(e => prose(e).map(label(`ref ${e.id}`))),
+        /* a row with a reveal of its own is held back at every level until it's met (PADREF-34) */
+        ...r.entries.filter(ungated).flatMap(e => prose({ ...e, rows: e.rows?.filter(ungated) }).map(label(`ref ${e.id}`))),
     ]),
     ...(catalogue.itemGuide ?? []).filter(ungated).flatMap(g => prose(g).map(label(`item guide ${g.id}`))),
     ...catalogue.items

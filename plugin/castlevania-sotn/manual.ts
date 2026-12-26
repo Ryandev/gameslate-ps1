@@ -1,5 +1,5 @@
 import type { Condition, Manual, ReferenceEntry, ReferenceRow, ReferenceSection, Walkthrough } from '@gameslate/sdk';
-import { has, RICHTER_PLAYED, SECOND_CENTER_OPEN, TA, timeAttack } from './guide/conditions.js';
+import { has, MET_LIBRARIAN, NOT_RICHTER, RICHTER_PLAYED, SECOND_CENTER_OPEN, TA, timeAttack } from './guide/conditions.js';
 import { SOTN_SCREEN_PICTURE_ID } from './addresses.js';
 import { inSecondCastle, SOTN_RELICS } from './items.js';
 import { SOTN_LOGO_ICON_ID } from './logo.js';
@@ -12,11 +12,13 @@ import {
     type SotnHowToRow,
     type SotnHowToSetId,
     type SotnPersonId,
+    type SotnPersonLine,
+    type SotnPersonSince,
     type SotnStoryStage,
 } from './manual-text.js';
 import { SOTN_CALLOUTS, SOTN_ON_SCREEN } from './on-screen-text.js';
 import { sotnPortraitIconId } from './portraits.js';
-import { SECOND_CASTLE_OPEN } from './story.js';
+import { placeReachedWhen, SECOND_CASTLE_OPEN } from './story.js';
 import { SOTN_WEAPONS_SECTION_ID } from './weapons.js';
 
 /*
@@ -46,6 +48,8 @@ export const SOTN_STORY_ORDER: readonly SotnStoryStage[] = [
     'father',
 ];
 
+const allOf = (c: Condition | undefined): Condition[] => (c ? [c] : []);
+
 const VLAD_RELICS = SOTN_RELICS.filter(r => r.group === 'vlad').map(r => r.id);
 const ANY_VLAD_RELIC: Condition = { any: VLAD_RELICS.map(has) };
 const EVERY_VLAD_RELIC: Condition = { all: VLAD_RELICS.map(has) };
@@ -71,6 +75,31 @@ export const SOTN_STORY_REACH: Readonly<Record<SotnStoryStage, Condition | undef
 export const SOTN_PERSON_MET: Readonly<Partial<Record<SotnPersonId, Condition>>> = {
     shaft: SECOND_CASTLE_OPEN,
 };
+
+/**
+ * When each line under a person's name is safe to tell: with the story's part that tells the same, or
+ * once the save has met them (SOTN-118). The story's two parts told from the start never hold a line back.
+ */
+const PERSON_LINE_REACH: Readonly<Record<SotnPersonSince, Condition | undefined>> = {
+    ...SOTN_STORY_REACH,
+    'prologue-won': timeAttack(TA.dracula),
+    'in-the-castle': placeReachedWhen('castle-entrance'),
+    'gear-taken': timeAttack(TA.meetDeath),
+    'first-form': { any: ['relic_soul_of_bat', 'relic_soul_of_wolf', 'relic_form_of_mist'].map(has) },
+    'librarian-met': MET_LIBRARIAN,
+    /* the dream can be missed; the last fight tells of her too */
+    'mother-remembered': { any: [timeAttack(TA.succubus), ...allOf(SOTN_STORY_REACH.father)] },
+    'death-beaten': { all: [SECOND_CASTLE_OPEN, timeAttack(TA.death)] },
+};
+
+/*
+ * One entry a person, and what the save adds as rows of it, each with its own reveal: two entries that
+ * stand in for each other are both drawn where nothing is read. The lines are Alucard's story: Richter's
+ * own game marks the second castle open and every relic held as it starts, so there they'd all be told at once.
+ */
+function personRow({ since, label, detail }: SotnPersonLine): ReferenceRow {
+    return { label, detail, revealWhen: { all: [NOT_RICHTER, ...allOf(PERSON_LINE_REACH[since])] } };
+}
 
 const withReveal = (c: Condition | undefined) => (c ? { revealWhen: c } : {});
 
@@ -110,7 +139,7 @@ export function manualSections(): ReferenceSection[] {
         summary: p.summary,
         /* their dialogue portrait (portraits.ts): drawn only where the entry itself is, under its revealWhen */
         icon: sotnPortraitIconId(p.id),
-        ...(p.notes ? { notes: [...p.notes] } : {}),
+        rows: p.lines.map(personRow),
         ...withReveal(SOTN_PERSON_MET[p.id]),
     }));
     const howTo: ReferenceEntry[] = SOTN_HOW_TO_PLAY.map(h => {

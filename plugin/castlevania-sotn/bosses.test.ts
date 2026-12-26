@@ -132,7 +132,11 @@ describe('SOTN-94: a boss is pinned where the disc has its fight', () => {
 
     it('SOTN-03: names the Succubus in no Ref entry or Where line, but one that waits', () => {
         const { reference = [], itemGuide = [], items } = sotnPack.catalogue;
-        const naming = [...reference.flatMap(r => r.entries), ...itemGuide, ...items].filter(e => /succubus/i.test(JSON.stringify(e)));
+        /* a Ref row waits by itself, so each is looked at as a thing of its own */
+        const entries = reference.flatMap(r => r.entries);
+        const rows = entries.flatMap(e => (e.revealWhen ? [] : (e.rows ?? []).filter(r => r.revealWhen).map(r => ({ ...r, id: `${e.id}/${r.label}` }))));
+        const withoutThose = entries.map(e => (e.revealWhen ? e : { ...e, rows: (e.rows ?? []).filter(r => !r.revealWhen) }));
+        const naming = [...withoutThose, ...rows, ...itemGuide, ...items].filter(e => /succubus/i.test(JSON.stringify(e)));
         expect(naming.length).toBeGreaterThan(0);
         /* the scene playing, before it shows her: the latest she is still a secret */
         const before = state({ seen_nightmare: true, ta_9: false, ta_9_met: false });
