@@ -5,6 +5,7 @@ import {
     evaluate,
     GameManifestSchema,
     listedManualSections,
+    manualSectionRevealed,
     PADS,
     padSets,
     padUses,
@@ -45,9 +46,10 @@ const textOf = (e: ReferenceEntry) => [
 ];
 /* what an entry tells with nothing reached: a row with a reveal of its own waits for it */
 const alwaysTextOf = (e: ReferenceEntry) => textOf({ ...e, rows: (e.rows ?? []).filter(r => !r.revealWhen) });
-const MANUAL_IDS = ['backstory', SOTN_STORY_SECTION_ID, 'people', 'how_to_play', 'on_screen'];
+const MANUAL_IDS = ['backstory', SOTN_STORY_SECTION_ID, 'people', 'how_to_play'];
 const MANUAL = MANUAL_IDS.map(section);
-const ALL_TEXT = MANUAL.flatMap(s => [s.title, s.intro ?? '', ...s.entries.flatMap(textOf)]);
+const SCREEN = (cat.manual?.sections ?? []).flatMap(p => (p.kind === 'onScreen' ? p.callouts : [])).flatMap(c => [c.label, c.text]);
+const ALL_TEXT = [...MANUAL.flatMap(s => [s.title, s.intro ?? '', ...s.entries.flatMap(textOf)]), ...SCREEN];
 
 /* a save with every flag the decoder writes, unset (an absent flag reads unknown), then these */
 const UNSET: Record<string, boolean> = {
@@ -183,7 +185,7 @@ describe('SOTN-43: the story so far opens by the save’s own records', () => {
         /Shaft|raise Dracula|Dracula back|behind the scenes|no hatred|Dracula (wakes|rises)|\bdies\b|crumbles|decides to disappear|upturned|Dracula’s body|Heart, Tooth|Invert|Reverse|upside|second castle|Vlad|remains|\borb\b|possess|controll|mind control|puppet|lord of|resurrect|Holy Glasses|Succubus|succubus|Galamoth|Medusa|Akmodan|Darkwing|Creature|200(\.6)?%|\bending\b|follows him|stays with/i;
 
     it('SOTN-43: names no twist in the always-shown text (backstory, the opening, the manual’s people, how to play)', () => {
-        const shown = MANUAL.flatMap(s => [s.title, s.intro ?? '', ...s.entries.filter(e => !e.revealWhen).flatMap(alwaysTextOf)]);
+        const shown = [...MANUAL.flatMap(s => [s.title, s.intro ?? '', ...s.entries.filter(e => !e.revealWhen).flatMap(alwaysTextOf)]), ...SCREEN];
         expect(shown.filter(t => TWISTS.test(t))).toEqual([]);
     });
 
@@ -578,21 +580,23 @@ describe('SOTN-84: a spell is told once it’s been cast', () => {
 
 describe('SOTN-100: Ref is the game’s manual, a page at a time', () => {
     const pages = cat.manual?.sections ?? [];
-    const listed = (s: GameState) => {
+    const listed = (s: GameState, showsAll = false) => {
         const ctx = createEvaluationContext(cat, s);
         return listedManualSections(cat.manual, cat.reference ?? [], {
             shown: e => !e.when || evaluate(e.when, s, ctx) !== 'unmet',
             actorCount: 146,
             whenHolds: c => !c || evaluate(c, s, ctx) !== 'unmet',
-        }).map(p => p.title);
+        })
+            .filter(p => manualSectionRevealed(p, { result: p.revealWhen ? evaluate(p.revealWhen, s, ctx) : 'unknown', showsAll }))
+            .map(p => p.title);
     };
     const NINE = ['Story', 'Characters', 'Controls', 'On screen', 'Relics', 'Weapons', 'Spells', 'Enemies', 'Castle'];
 
     it('SOTN-100: the maintainer’s nine in their order, then the shop and what comes later', () =>
         expect(pages.map(p => p.title)).toEqual([...NINE, 'Librarian', 'Later on', 'How it ends']));
 
-    it('SOTN-100: every section of Ref is on one page, On Screen as its picture', () => {
-        const held = pages.flatMap(p => (p.kind === 'onScreen' ? ['on_screen'] : p.kind === 'story' ? [p.ref, p.soFar ?? ''] : [p.ref]));
+    it('SOTN-100: every section of Ref is on one page, and none is left off', () => {
+        const held = pages.flatMap(p => (p.kind === 'onScreen' ? [] : p.kind === 'story' ? [p.ref, p.soFar ?? ''] : [p.ref]));
         expect([...held].sort()).toEqual([...(cat.reference ?? []).map(r => r.id), cat.actorNotes?.reference?.id ?? ''].sort());
     });
 
@@ -601,7 +605,7 @@ describe('SOTN-100: Ref is the game’s manual, a page at a time', () => {
         const screen = pages.find(p => p.kind === 'onScreen');
         expect(screen?.kind === 'onScreen' && [screen.picture, screen.callouts.map(c => c.label)]).toEqual([
             'sotn_screen',
-            ['Life', 'Magic', 'Hearts', 'Sub-weapon', 'What you picked up', 'The enemy’s name', 'Your hit'],
+            ['Life', 'Magic', 'Hearts', 'Sub-weapon', 'What you picked up', 'The enemy’s name', 'Your hit', 'What happened to you', 'Level up', 'Where you are', 'Whose display this is'],
         ]);
     });
 
@@ -610,6 +614,12 @@ describe('SOTN-100: Ref is the game’s manual, a page at a time', () => {
         expect(listed(start)).toEqual([...NINE.filter(t => t !== 'Relics' && t !== 'Weapons'), 'Librarian']);
         expect(listed(save({ invertedCastleUnlocked: true, ta_28: false }))).toEqual([...NINE.filter(t => t !== 'Relics' && t !== 'Weapons'), 'Librarian', 'Later on', 'How it ends']);
         expect(listed(save({ isRichter: true, ta_28: false }))).toEqual([...NINE.filter(t => t !== 'Relics' && t !== 'Weapons'), 'Librarian', 'How it ends']);
+    });
+
+    it('SOTN-100: a player who asked to see everything has those two pages from the start', () => {
+        const start = save({ ta_28: false });
+        expect(listed(start, true)).toEqual([...listed(start), 'Later on', 'How it ends']);
+        expect(pages.filter(p => p.when || p.revealWhen).map(p => [p.title, p.when])).toEqual([['Later on', undefined], ['How it ends', undefined]]);
     });
 
     describe('the relics', () => {

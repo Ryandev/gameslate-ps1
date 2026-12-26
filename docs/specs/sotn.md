@@ -417,9 +417,10 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
 - **SOTN-81** A relic's and a spell's own text names the button and the hold the game takes: mist is
   L1 alone, Wolf Charge Square alone, swimming takes another relic too, which How to Play names
   once both are held, and the two spells with a held Up say how long (`manual.test.ts`, `controls-decomp.test.ts`). _(gameslate#540)_
-- **SOTN-82** Ref's On Screen section says what each thing the game draws over play is, when it
+- **SOTN-82** Ref's On screen page says what each thing the game draws over play is, when it
   changes and when it isn't there, and a picture of that display is put together on the player's PC
-  from their disc, with a place on it for each callout: inside it, apart from the others, at most 12
+  from their disc, with a place on it for each callout it can show: inside it, apart from the others, at most 12;
+  what it can't show (Alucard's own numbers, a level up, an area's name, Richter's bars) is told below it
   (`on-screen.test.ts`). _(gameslate#540)_
 - **SOTN-83** Each of the castle's obstacles says what gets past it: every item it takes (a relic and
   the form it works in both), or in words where it takes none, such as a switch, a wait or a weapon
@@ -494,7 +495,8 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   relic but its own form's (`manual.test.ts`, `controls-decomp.test.ts`). _(gameslate#540)_
 - **SOTN-100** Ref has the manual's pages in the maintainer's order: Story (opened by the game's logo),
   Characters, Controls, On screen, Relics, Weapons, Spells, Enemies and Castle, then the Librarian; two
-  more, on the second castle and the endings, aren't listed until the save has reached them. Every section of Ref is on one page.
+  more, on the second castle and the endings, aren't listed until the save has reached them, unless the player's
+  spoiler setting shows everything, which lists them from the start. Every section of Ref is on one page.
   Relics is what each relic found does; one not found is left out at every spoiler level (`manual.test.ts`, `save-runs.test.ts` on a new save, a middle one and a
   finished one). _(gameslate#540)_
 - **SOTN-101** The two chapters of finds the story doesn't need, one a castle, are optional: the next

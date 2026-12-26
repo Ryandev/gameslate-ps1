@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { createEvaluationContext, evaluate, findNextStep, GameManifestSchema, GameStateSchema, listedManualSections, reachedAreas, variantShuffling } from '@gameslate/sdk';
+import { createEvaluationContext, evaluate, findNextStep, GameManifestSchema, GameStateSchema, listedManualSections, manualSectionRevealed, reachedAreas, variantShuffling } from '@gameslate/sdk';
 import type { GameState } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
 import { consolePsx } from '../fake-psx.js';
@@ -280,7 +280,9 @@ describe('Ref’s pages, the next step and the areas reached, on the shared save
             stages.add(!second && (state.counters?.roomsExplored ?? 0) < 100 ? 'new' : second ? 'second castle' : 'first castle');
 
             const holds = (c: Parameters<typeof evaluate>[0] | undefined) => !c || evaluate(c, state, ctx) !== 'unmet';
-            const pages = listedManualSections(catalogue.manual, catalogue.reference ?? [], { shown: e => holds(e.when), actorCount: 146, whenHolds: holds }).map(p => p.id);
+            const pages = listedManualSections(catalogue.manual, catalogue.reference ?? [], { shown: e => holds(e.when), actorCount: 146, whenHolds: holds })
+                .filter(p => manualSectionRevealed(p, { result: p.revealWhen ? evaluate(p.revealWhen, state, ctx) : 'unknown', showsAll: false }))
+                .map(p => p.id);
             const always = ['story', 'characters', 'controls', 'on_screen', 'weapons', 'spells', 'enemies', 'castle', 'librarian'];
             for (const page of always) expect(pages, run).toContain(page);
             expect(pages.includes('relics'), `${run} relics`).toBe(SOTN_RELICS.some(r => r.group !== 'extra' && state.flags?.[`owned_${r.id}`]));

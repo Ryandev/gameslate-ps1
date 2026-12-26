@@ -1,9 +1,9 @@
 /*
- * What the game draws over play, for Ref's On Screen section (SOTN-82), in our own words. The code
+ * What the game draws over play, for Ref's On screen page (SOTN-82), in our own words. The code
  * that draws each, in sotn-decomp: `DrawHud` and `DrawHudSubweapon` (`dra/5F60C.c`),
  * `BottomCornerText` (`st/popup.h`), the enemy's name and the hit's number and what switches them on
  * (`st/collision.h`), and Alucard's own numbers, words and level up (`EntityNumberMovesToHpMeter`,
- * `EntityGuardText`, `EntityLevelUpAnimation`, `dra`). No relic is named: the section is always shown.
+ * `EntityGuardText`, `EntityLevelUpAnimation`, `dra`). No relic is named: the page is always shown.
  */
 
 /** The game's screen, in its own pixels: the picture's too (`on-screen.ts`). */
@@ -29,9 +29,10 @@ export const SOTN_ON_SCREEN: readonly SotnOnScreen[] = [
     { id: 'own_number', label: 'What happened to you', text: 'A number flies from Alucard to the ring: red for life lost, blue for a hit that did nothing, green for life won back. Words under him name what else a hit did, such as poison or a curse.' },
     { id: 'level_up', label: 'Level up', text: 'Appears over Alucard when he gains a level, or more hearts or life to hold. The menu has the numbers.' },
     { id: 'area_name', label: 'Where you are', text: 'An area’s name crosses the screen the first time you walk in.' },
+    { id: 'whose', label: 'Whose display this is', text: 'What the game draws over play once you’re Alucard. In the first fight Richter has bars instead: his life at the left, Dracula’s at the right.' },
 ];
 
-/** The picture's callouts, each with its place from 0 to 1, for the manual's `onScreen` part. */
-export const SOTN_CALLOUTS = SOTN_ON_SCREEN.flatMap(s =>
-    s.px ? [{ label: s.label, text: s.text, at: [s.px[0] / SOTN_SCREEN.width, s.px[1] / SOTN_SCREEN.height] as const }] : [],
+/** The page's callouts: each with its place on the picture from 0 to 1, or none, and then listed below it. */
+export const SOTN_CALLOUTS = SOTN_ON_SCREEN.map(({ label, text, px }): { label: string; text: string; at?: [number, number] } =>
+    px ? { label, text, at: [px[0] / SOTN_SCREEN.width, px[1] / SOTN_SCREEN.height] } : { label, text },
 );

@@ -16,7 +16,7 @@ import {
     type SotnPersonSince,
     type SotnStoryStage,
 } from './manual-text.js';
-import { SOTN_CALLOUTS, SOTN_ON_SCREEN } from './on-screen-text.js';
+import { SOTN_CALLOUTS } from './on-screen-text.js';
 import { sotnPortraitIconId } from './portraits.js';
 import { placeReachedWhen, SECOND_CASTLE_OPEN } from './story.js';
 import { SOTN_WEAPONS_SECTION_ID } from './weapons.js';
@@ -183,12 +183,6 @@ export function manualSections(): ReferenceSection[] {
         },
         { id: 'people', title: 'Characters', intro: 'The people the game’s manual introduces, and those you meet on the way.', entries: people },
         { id: 'how_to_play', title: 'How to Play', pad: 'ps', /* else it would count the forms, and say there are three */ badge: '', intro: 'The PlayStation’s buttons as the game sets them; System → Button settings changes them.', entries: howTo },
-        {
-            id: 'on_screen',
-            title: 'On Screen',
-            intro: 'What the game draws over play once you’re Alucard. In the first fight Richter has bars instead: his life at the left, Dracula’s at the right.',
-            entries: SOTN_ON_SCREEN.map(s => ({ id: `screen_${s.id}`, title: s.label, summary: s.text })),
-        },
     ];
 }
 
@@ -230,7 +224,7 @@ const PAST_THE_KEEP: Condition = { any: [SECOND_CASTLE_OPEN, RICHTER_PLAYED] };
 
 /**
  * Ref as the game's manual, page by page (gameslate#540): the maintainer's nine in their order,
- * then the shop, and two that aren't listed before the second castle opens. The sections above
+ * then the shop, and two that wait for the second castle, unless the player asked to see everything. The sections above
  * are what each page holds.
  */
 export const SOTN_MANUAL_PAGES: Manual = {
@@ -244,7 +238,7 @@ export const SOTN_MANUAL_PAGES: Manual = {
             title: 'On screen',
             kind: 'onScreen',
             picture: SOTN_SCREEN_PICTURE_ID,
-            callouts: SOTN_CALLOUTS.map(c => ({ label: c.label, text: c.text, at: [c.at[0], c.at[1]] })),
+            callouts: SOTN_CALLOUTS,
         },
         { id: 'relics', title: 'Relics', kind: 'items', ref: 'relics' },
         { id: 'weapons', title: 'Weapons', kind: 'items', ref: SOTN_WEAPONS_SECTION_ID },
@@ -252,7 +246,7 @@ export const SOTN_MANUAL_PAGES: Manual = {
         { id: 'enemies', title: 'Enemies', kind: 'bestiary', ref: 'enemies' },
         { id: 'castle', title: 'Castle', kind: 'obstacles', ref: 'movement_gates' },
         { id: 'librarian', title: 'Librarian', kind: 'items', ref: 'librarian' },
-        { id: 'second_castle', title: 'Later on', kind: 'items', ref: 'second_castle', when: SECOND_CASTLE_OPEN },
-        { id: 'endings', title: 'How it ends', kind: 'items', ref: 'endings', when: PAST_THE_KEEP },
+        { id: 'second_castle', title: 'Later on', kind: 'items', ref: 'second_castle', revealWhen: SECOND_CASTLE_OPEN },
+        { id: 'endings', title: 'How it ends', kind: 'items', ref: 'endings', revealWhen: PAST_THE_KEEP },
     ],
 };

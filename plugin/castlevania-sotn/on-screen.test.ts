@@ -47,7 +47,9 @@ describe('SOTN-82: what the game draws over play', () => {
         expect(SOTN_CALLOUTS.length).toBeGreaterThan(0);
         expect(SOTN_CALLOUTS.length).toBeLessThanOrEqual(12);
         for (const s of SOTN_ON_SCREEN) expect(s.label.length, s.id).toBeLessThanOrEqual(40);
-        for (const c of SOTN_CALLOUTS) for (const v of c.at) expect(v > 0 && v < 1, c.label).toBe(true);
+        for (const c of SOTN_CALLOUTS) for (const v of c.at ?? []) expect(v > 0 && v < 1, c.label).toBe(true);
+        /* one the picture can't show has no place, and is told below it */
+        expect(SOTN_CALLOUTS.filter(c => !c.at).map(c => c.label)).toEqual(['What happened to you', 'Level up', 'Where you are', 'Whose display this is']);
         const shown = SOTN_ON_SCREEN.flatMap(s => (s.px ? [s.px] : []));
         for (const [i, a] of shown.entries())
             for (const b of shown.slice(i + 1)) expect(Math.hypot(a[0] - b[0], a[1] - b[1])).toBeGreaterThan(16);
