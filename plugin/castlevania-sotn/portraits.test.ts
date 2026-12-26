@@ -316,6 +316,7 @@ describe('SOTN-48: a person met is drawn on the map as their face', () => {
         const byLabel = new Map<string, Set<string | undefined>>();
         for (const n of SOTN_NPCS) byLabel.set(n.label, (byLabel.get(n.label) ?? new Set()).add(n.face));
         expect([...byLabel].map(([label, faces]) => [label, [...faces]])).toEqual([
+            ['Death', [undefined]],
             ['Librarian', ['librarian']],
             ['Ferryman', [undefined]],
             ['Maria', ['maria']],

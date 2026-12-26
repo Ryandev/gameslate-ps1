@@ -89,9 +89,9 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   three would stand on a zone's name and nine alike tokens tell nothing): the
   Librarian, the Ferryman at each landing of both lakes, and Maria where each of her scenes plays
   (the Marble Gallery's clock room, the Alchemy Laboratory, the Royal Chapel and after its
-  Hippogryph, the Holy Glasses in Castle Center), each where the player's disc places them (the entity their stage's layout puts in the
-  room, or a boss overlay's room), never committed. Maria's go once their scene has played (SOTN-95). Each is named once met (the castle flag the
-  game sets; for the clock room, which sets none, the time-attack record its scene writes,
+  Hippogryph, the Holy Glasses in Castle Center), and Death where he stops Alucard by the gate, each where the player's disc places them (the entity their stage's layout puts in the
+  room, or a boss overlay's room), never committed. Maria's and Death's go once their scene has played (SOTN-95). Each is named once met (the castle flag the
+  game sets; for the clock room, which sets none, and for Death, the time-attack record its scene writes,
   `TIMEATTACK_EVENT_FIRST_MARIA_MEET`, `boss/mar/cutscene.c`), the Librarian and the Ferryman also once their room is on the game's map; until
   then the map keeps them back (SPOILERS-12). A person the disc places more or fewer times than
   the game does, or outside their zone, fails the asset. _(the maintainer, 2026-12-17: "can we have NPCs
@@ -466,8 +466,8 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   such advice. A fight Richter's game doesn't have isn't on his map (`bosses.test.ts`). _(the player's pass,
   2026-12-25: a boss step's "Show on map" went to a save room, and the next boss had no advice until it had
   been hit)_
-- **SOTN-95** Maria's pin goes once its scene has played, since she isn't there any more; until then the
-  map keeps her back as it did (SOTN-19) (`npcs.test.ts`). _(the player's pass, 2026-12-25: two of her
+- **SOTN-95** Maria's pin, and Death's by the gate, goes once its scene has played, since they aren't there any more; until then the
+  map keeps them back as it did (SOTN-19) (`npcs.test.ts`). _(the player's pass, 2026-12-25: two of her
   faces stayed in the Royal Chapel)_
 - **SOTN-96** A boss's quest names the boss as the guide does, never by the number the game's table
   gives a second fight ("Doppleganger10"). Ref's Enemies keeps the game's own list's names, that one
@@ -582,7 +582,9 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   ticket's Controls page asks for it; L1, R1 and R2 were drawn faint and couldn't be tapped)_
 - **SOTN-123** A step of the walkthrough that names a pin has one pin on its castle's Whole map, in its own area's
   square, with the name, picture and reveal of its Local map's pin. A fight's or a lever's is drawn only while Next is
-  that step (sdk MAP-421). A relic or a save room the Whole map already pins keeps that one pin, always there and marked
+  that step (sdk MAP-421), and so is a person's or an item's. Every step names one but the tallies:
+  Death by the gate, Maria, the Librarian, the Caverns' switch, the Clock Room's lift, the Spike Breaker and the Silver Ring
+  have theirs. A relic or a save room the Whole map already pins keeps that one pin, always there and marked
   while Next is it. The Gold Ring's fight is in the nightmare, on neither castle's map: its mark is the save room its
   coffin seems to be. The prologue's step has none, for no room leads there. A goal of one castle is never on the
   other's map (`goal-pins.test.ts`). _(the lead, 2026-12-26: "nothing is ringed today" on the Whole map)_

@@ -22,7 +22,9 @@ import { sotnGoals, withSotnGoalPins } from './goal-pins.js';
 import { walkthrough } from './guide/walkthrough.js';
 import { SOTN_RELICS } from './items.js';
 import { buildSotnCastleOverview, buildSotnZoneMap, onCastleMap, type SotnPlacedThings } from './map.js';
+import { SOTN_NPCS } from './npcs.js';
 import { sotnPack } from './pack.js';
+import { getPickupZone, pickupId, SOTN_PICKUP_STAGES } from './pickups.js';
 import { SOTN_ZONES } from './places.js';
 import { room } from './render.fixtures.js';
 import { ROOMS_ASSET_ID, SOTN_ROOMS_KEY } from './rooms.js';
@@ -78,7 +80,7 @@ function expectEveryGoalOnce({ zones }: Maps, areaOf: (square: string) => string
         expect(areaOf(squareOf(pin, inverted)), at).toBe(goal.locationId);
         expect(toldBy(pin), at).toEqual(toldBy(own));
         /* what the whole map pinned already keeps its one pin, there whatever Next is */
-        expect(pin.goal?.always, at).toBe(/^pin_boss_|^switch_/.test(goal.pinId) ? undefined : true);
+        expect(pin.goal?.always, at).toBe(/^(pin_boss|switch|npc|pickup)_/.test(goal.pinId) ? undefined : true);
     }
 }
 
@@ -96,19 +98,27 @@ function madeUpMaps(): Maps {
     const placed = { npcs: [], pickups: [], bosses: [], switches: [] } satisfies SotnPlacedThings;
     const bosses = [...placed.bosses] as SotnPlacedThings['bosses'][number][];
     const switches = [...placed.switches] as SotnPlacedThings['switches'][number][];
+    const npcs = [...placed.npcs] as SotnPlacedThings['npcs'][number][];
+    const pickups = [...placed.pickups] as SotnPlacedThings['pickups'][number][];
+    const aimedAt = new Set(goals.map(g => g.pinId));
     const zones = new Map<string, SotnParsedZone>();
     SOTN_ZONES.forEach((spec, i) => {
         const at = (k: number) => ({ castleX: px(1 + k), castleY: px(row(i)) });
         let k = 0;
         for (const b of SOTN_BOSSES) if (b.zoneId === spec.id) bosses.push({ eventIndex: b.eventIndex, ...at(k++) });
         for (const s of SOTN_SWITCHES) if (s.zoneId === spec.id) switches.push({ switchId: s.id, ...at(k++) });
+        for (const n of SOTN_NPCS) if (n.zoneId === spec.id) npcs.push({ npcId: n.id, ...at(k++) });
+        for (const s of SOTN_PICKUP_STAGES)
+            for (const index of s.items)
+                if (aimedAt.has(pickupId(s, index)) && getPickupZone(s.stageDir).id === spec.id)
+                    pickups.push({ stageDir: s.stageDir, index, kind: 'item', name: `Made-up ${index}`, zoneId: spec.id, inverted: spec.inverted, places: [at(k++)] });
         const relics = SOTN_RELICS.filter(r => r.group !== 'extra' && r.locationId === spec.id).map(r => ({ relicIndex: r.relicIndex, ...at(k++) }));
         const long = room({ left: 1, right: 30, top: row(i), bottom: row(i), stageDir: spec.stageDir });
         const save = room({ left: 32, right: 32, top: row(i), bottom: row(i), stageDir: spec.stageDir, roomIndex: 31, isSaveRoom: true });
         const exits = spec.id === 'underground-caverns' ? [{ castleX: px(33), castleY: px(row(i)), destZoneId: 'nightmare', destZoneName: 'Nightmare' }] : [];
         zones.set(spec.id, { spec, stageBins: new Map(), rooms: [long, save], exits, relics });
     });
-    const things: SotnPlacedThings = { ...placed, bosses, switches };
+    const things: SotnPlacedThings = { npcs, pickups, bosses, switches };
     const overviewOf = (inverted: boolean) => {
         const cells = SOTN_ZONES.flatMap((spec, i) =>
             spec.inverted !== inverted ? [] : Array.from({ length: 32 }, (_, x) => ({
@@ -127,7 +137,35 @@ function madeUpMaps(): Maps {
     };
 }
 
+/* the steps with nothing to point at, and why */
+const NO_PIN: Record<string, string> = {
+    all_five_relics: 'a tally',
+    every_first_castle_find: 'a tally',
+    every_second_castle_find: 'a tally',
+};
+
 describe('SOTN-123: where Next is, on the whole map', () => {
+    it('every step names a pin, but for those that are not one place', () => {
+        const steps = walkthrough.chapters.flatMap(c => c.steps);
+        expect(steps.filter(s => !s.pinId).map(s => s.id)).toEqual(Object.keys(NO_PIN));
+    });
+
+    it.each([
+        ['meet_death', 'castle-entrance', 'npc_death-entrance'],
+        ['first_maria', 'marble-gallery', 'npc_maria-clock-room'],
+        ['meet_librarian', 'long-library', 'npc_librarian'],
+        ['maria_in_laboratory', 'alchemy-laboratory', 'npc_maria-laboratory'],
+        ['break_the_bridge', 'underground-caverns', 'switch_caverns-wall-switch'],
+        ['clock_room_floor', 'marble-gallery', 'switch_marble-clock-lift'],
+        ['holy_glasses', 'center-cube', 'npc_maria-center'],
+    ])('%s is at the pin of whom or what it goes to', (id, locationId, pinId) => {
+        const hit = walkthrough.chapters.flatMap(c => c.steps).find(s => s.id === id);
+        expect([hit?.locationId, hit?.pinId]).toEqual([locationId, pinId]);
+        /* the pack's own place for it, not only the step's */
+        const things = [...SOTN_NPCS.map(n => [n.zoneId, `npc_${n.id}`]), ...SOTN_SWITCHES.map(s => [s.zoneId, `switch_${s.id}`])];
+        expect(things).toContainEqual([locationId, pinId]);
+    });
+
     it('gives each step that names a pin one pin, told as its own area tells it', () => {
         const maps = madeUpMaps();
         const areaOf = (square: string) => SOTN_ZONES[(Number(square.split('_')[1]) - 1) / 2]?.id;
@@ -184,6 +222,11 @@ describe.runIf(SOTN_ROM_PATH)('SOTN-123, on the player’s disc', () => {
     it('puts every step in its own area’s square of its own castle', () => {
         const { maps, areaOf } = discMaps();
         expectEveryGoalOnce(maps, areaOf);
+        /* the two steps for an item that lies in a room are at the item the disc puts there */
+        for (const [id, label] of [['spike_breaker', 'Spike Breaker'], ['claim_silver_ring', 'Silver Ring']]) {
+            const s = walkthrough.chapters.flatMap(c => c.steps).find(st => st.id === id);
+            expect(maps.zones.get(s?.locationId ?? '')?.local.find(p => p.id === s?.pinId)?.label, id).toBe(label);
+        }
         /* any step may be Next in a save that skipped about, not only those a recorded run has */
         for (const { whole } of maps.zones.values())
             for (const next of [null, ...goals]) expect(drawnTwice(whole, next)).toEqual([]);

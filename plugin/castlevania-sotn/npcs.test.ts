@@ -142,6 +142,8 @@ describe("SOTN-19: the castle's people, where the disc places them", () => {
         ['Maria, after the scene', 'npc_maria-laboratory', state({ metMariaInNz0: true }), true],
         ['Maria at the Holy Glasses, before', 'npc_maria-center', state({ metMariaInNz0: true }), false],
         ['Maria at the Holy Glasses, after', 'npc_maria-center', state({ metMariaInCen: true }), true],
+        ['Death by the gate, before he stops Alucard', 'npc_death-entrance', state({ ta_23: false }, mapWith(0b01)), false],
+        ['Death by the gate, after', 'npc_death-entrance', state({ ta_23: true }), true],
         ['Maria in the clock room, before her first scene', 'npc_maria-clock-room', state({ ta_26: false }), false],
         ['Maria in the clock room, after her first scene', 'npc_maria-clock-room', state({ ta_26: true }), true],
     ])('names %s: %s', (_name, id, s, named) => {
@@ -150,12 +152,12 @@ describe("SOTN-19: the castle's people, where the disc places them", () => {
         expect(evaluate(reveal, s)).toBe(named ? 'met' : 'unmet');
     });
 
-    it("SOTN-95: Maria's pin goes once its own scene has played; the people who stay keep theirs", () => {
+    it("SOTN-95: Maria's pin, or Death's, goes once its own scene has played; the people who stay keep theirs", () => {
         for (const spec of SOTN_NPCS)
             for (const p of pins.filter(q => q.id === `npc_${spec.id}` || q.id.startsWith(`npc_${spec.id}_`))) {
                 const gone = (s: GameState) => p.hiddenWhen !== undefined && evaluate(p.hiddenWhen, s) === 'met';
                 expect(gone(state({})), `${p.id} before`).toBe(false);
-                expect(gone(state({ [spec.met]: true })), `${p.id} after`).toBe(spec.label === 'Maria');
+                expect(gone(state({ [spec.met]: true })), `${p.id} after`).toBe(['Maria', 'Death'].includes(spec.label));
                 const others = SOTN_NPCS.filter(o => o.met !== spec.met).map(o => [o.met, true] as const);
                 expect(gone(state(Object.fromEntries(others))), `${p.id} on the others`).toBe(false);
             }
@@ -174,6 +176,7 @@ describe("SOTN-19: the castle's people, where the disc places them", () => {
 
     /* each person's own meeting, written out, so two swapped flags fail: the decomp's enum names */
     const MET: Record<string, string> = {
+        'death-entrance': 'ta_23',
         librarian: 'metLibrarian',
         'ferryman-left': 'metFerrymanLeft',
         'ferryman-right': 'metFerrymanRight',

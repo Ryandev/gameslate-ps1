@@ -44,6 +44,17 @@ export interface SotnNpcSpec {
 
 export const SOTN_NPCS: readonly SotnNpcSpec[] = [
     {
+        id: 'death-entrance',
+        label: 'Death',
+        zoneId: 'castle-entrance',
+        /* `st/no3/e_init.c`: EntityCutscene, where he stops Alucard; its end records the meeting (`cutscene.c`) */
+        source: { stageDir: 'NO3', entityId: 0x57 },
+        places: 1,
+        met: 'ta_23',
+        reveal: 'scene',
+        context: 'Death stops Alucard here in a scene, and takes his equipment.',
+    },
+    {
         id: 'librarian',
         label: 'Librarian',
         face: 'librarian',
