@@ -39,6 +39,7 @@ import { SOTN_ZONES } from './places.js';
 import { secondCastleBlueprint } from './second-castle-map.js';
 import { createSotnStageObjects, type SotnProgram, type SotnStageObjects, type SotnUnpacked } from './objects.js';
 import { renderSotnCastle, renderSotnRoom, renderSotnZone, sotnStageVram, type SotnDrawnFrom, type SotnVram } from './render.js';
+import { SOTN_DOUBLE_PATH } from './boss-pictures.js';
 import { sotnEnemyAssetOutputs } from './pictures.js';
 import { SOTN_SCREEN_ROOM, sotnScreenOutput } from './on-screen.js';
 import { PORTRAITS_ASSET_ID, sotnPortraitOutputs } from './portraits.js';
@@ -218,7 +219,10 @@ export function sotnExtractor(): AssetExtractor {
                 const read = discFileReader(parsed.disc);
                 const defs = readSotnEnemyDefs(parsed.draBytes);
                 const list = readSotnEnemyList(read(SOTN_LIB_PATH));
-                return sotnEnemyAssetOutputs(defs, list, sotnEntryFilters(read, list, defs), read(SOTN_MONSTER_PATH));
+                return sotnEnemyAssetOutputs(defs, list, sotnEntryFilters(read, list, defs), {
+                    monster: read(SOTN_MONSTER_PATH),
+                    bo4: read(SOTN_DOUBLE_PATH),
+                });
             }
             if (id === ROOMS_ASSET_ID) {
                 const rooms = sotnRoomsFile(

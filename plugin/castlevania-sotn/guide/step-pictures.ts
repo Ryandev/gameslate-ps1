@@ -1,5 +1,5 @@
-/** A picture the pack already has: an actor's (`actors/<id>`) or an item's icon. */
-export type StepPicture = { readonly actor: string } | { readonly item: string };
+/** A picture the pack already has: an actor's (`actors/<id>`), an item's icon, or any icon by its id. */
+export type StepPicture = { readonly actor: string } | { readonly item: string } | { readonly icon: string };
 
 /*
  * Who or what each walkthrough step is about, for Missions' picture cards (core #731): what the player
@@ -9,6 +9,9 @@ export type StepPicture = { readonly actor: string } | { readonly item: string }
 export const STEP_PICTURES: Readonly<Record<string, readonly StepPicture[]>> = {
     prologue_dracula: [{ actor: 'dracula' }],
     meet_death: [{ actor: 'death' }],
+    first_maria: [{ icon: 'sotn_portrait_maria' }],
+    meet_librarian: [{ icon: 'sotn_portrait_librarian' }],
+    maria_in_laboratory: [{ icon: 'sotn_portrait_maria' }],
     get_cube_of_zoe: [{ item: 'relic_cube_of_zoe' }],
     slogra_gaibon: [{ actor: 'slogra' }, { actor: 'gaibon' }],
     doppleganger10: [{ actor: 'doppleganger10' }],
@@ -58,9 +61,6 @@ export const STEP_PICTURES: Readonly<Record<string, readonly StepPicture[]>> = {
 
 /** The steps with nobody and nothing to show, and why: the map with a ring stands for them. */
 export const STEPS_WITHOUT_PICTURE: Readonly<Record<string, string>> = {
-    first_maria: 'Maria has only her portrait, which is no actor’s and no item’s picture',
-    meet_librarian: 'the Librarian has only his portrait, which is no actor’s and no item’s picture',
-    maria_in_laboratory: 'Maria has only her portrait, which is no actor’s and no item’s picture',
     throne_room: 'who is fought there is never told (SOTN-05)',
     second_clock_room: 'a room',
     final_battle: 'who is fought there is never told (SOTN-91)',
@@ -76,6 +76,8 @@ export const STEPS_WITHOUT_PICTURE: Readonly<Record<string, string>> = {
 export const CLEAR_TIME_PICTURES: Readonly<Record<string, readonly StepPicture[]>> = {
     boss_prologue_dracula: [{ actor: 'dracula' }],
     event_meet_death: [{ actor: 'death' }],
+    event_first_maria: [{ icon: 'sotn_portrait_maria' }],
+    event_master_librarian: [{ icon: 'sotn_portrait_librarian' }],
     boss_slogra_gaibon: [{ actor: 'slogra' }, { actor: 'gaibon' }],
     boss_doppleganger10: [{ actor: 'doppleganger10' }],
     boss_hippogryph: [{ actor: 'hippogryph' }],
@@ -96,8 +98,6 @@ export const CLEAR_TIME_PICTURES: Readonly<Record<string, readonly StepPicture[]
 
 /** The Clear times with nobody and nothing to show, and why. */
 export const CLEAR_TIMES_WITHOUT_PICTURE: Readonly<Record<string, string>> = {
-    event_first_maria: 'Maria has only her portrait, which is no actor’s and no item’s picture',
-    event_master_librarian: 'the Librarian has only his portrait, which is no actor’s and no item’s picture',
     boss_save_richter: 'who is fought there is never told (SOTN-05)',
     event_final_savepoint: 'a room',
     boss_shaft_dracula: 'who is fought there is never told (SOTN-91)',

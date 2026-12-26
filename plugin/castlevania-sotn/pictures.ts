@@ -1,6 +1,8 @@
-import type { AssetOutput } from '@gameslate/sdk';
+import { guard, guardNotNull, type AssetOutput } from '@gameslate/sdk';
 import { ENEMIES_ASSET_ID, sotnActorNotes, sotnEnemyPictureIds, type EntryFilters, type SotnEnemyDef } from './enemies.js';
 import { psxBgr555ToRgba } from '../psx-tim.js';
+import { readSotnStandingDouble, withoutAfterImages } from './boss-pictures.js';
+import { SOTN_BOSSES } from './live-enemies.js';
 import {
     SOTN_ENEMY_LIST_ENTRIES,
     SOTN_MONSTER_ENTRY_BYTES,
@@ -105,8 +107,13 @@ const PICTURE_ENCODING = { format: 'webp', lossless: true } as const;
 /**
  * Every Enemy List entry's picture, filed under the id `sotnEnemyPictureIds` gives it: its name's
  * actor key for the first entry of a name (the map's token for its dots), else its list key.
+ * `drawnApart` has the ones not drawn as their page is, by entry.
  */
-export function sotnEnemyPictureOutputs(monster: Uint8Array, ids: readonly string[]): AssetOutput[] {
+export function sotnEnemyPictureOutputs(
+    monster: Uint8Array,
+    ids: readonly string[],
+    drawnApart: ReadonlyMap<number, SotnPicture> = new Map(),
+): AssetOutput[] {
     /* ids for another count of entries are a list read gone wrong */
     if (ids.length !== SOTN_ENEMY_LIST_ENTRIES)
         throw new RangeError(`${ids.length} picture ids for the Enemy List's ${SOTN_ENEMY_LIST_ENTRIES} entries`);
@@ -115,8 +122,33 @@ export function sotnEnemyPictureOutputs(monster: Uint8Array, ids: readonly strin
         id,
         purpose: 'actor' as const,
         encoding: PICTURE_ENCODING,
-        ...readSotnEnemyPicture(monster, index),
+        ...(drawnApart.get(index) ?? readSotnEnemyPicture(monster, index)),
     }));
+}
+
+/* the two bosses drawn so they can be told small (`boss-pictures.ts`), by their entry */
+function bossesDrawnApart(
+    list: readonly number[],
+    { monster, bo4 }: SotnPictureFiles,
+): ReadonlyMap<number, SotnPicture> {
+    const entryOf = (boss: string): number => {
+        const known = SOTN_BOSSES[boss];
+        guardNotNull(known, () => `no boss ${boss}`);
+        const index = list.indexOf(known.enemyId);
+        guard(index >= 0, () => `${boss} isn't in the Enemy List`);
+        return index;
+    };
+    const olrox = entryOf('ENEMY_OLROX');
+    return new Map([
+        [entryOf('ENEMY_DOPPLEGANGER10'), readSotnStandingDouble(bo4)],
+        [olrox, withoutAfterImages(readSotnEnemyPicture(monster, olrox))],
+    ]);
+}
+
+/** The player's files the pictures come from: `BIN/MONSTER.BIN` and the Doppleganger's fight. */
+export interface SotnPictureFiles {
+    readonly monster: Uint8Array;
+    readonly bo4: Uint8Array;
 }
 
 /** The enemies asset: the notes, and the pictures they and the map's tokens name (SOTN-24, SOTN-38). */
@@ -124,10 +156,10 @@ export function sotnEnemyAssetOutputs(
     defs: readonly SotnEnemyDef[],
     list: readonly number[],
     filters: readonly EntryFilters[],
-    monster: Uint8Array,
+    files: SotnPictureFiles,
 ): AssetOutput[] {
     return [
         { kind: 'notes', id: ENEMIES_ASSET_ID, json: JSON.stringify(sotnActorNotes(defs, list, filters)) },
-        ...sotnEnemyPictureOutputs(monster, sotnEnemyPictureIds(defs, list)),
+        ...sotnEnemyPictureOutputs(files.monster, sotnEnemyPictureIds(defs, list), bossesDrawnApart(list, files)),
     ];
 }

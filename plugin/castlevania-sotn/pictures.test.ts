@@ -14,6 +14,7 @@ import {
 } from './addresses.js';
 import { enemyListKey, readSotnEnemyList, type SotnEnemyDef } from './enemies.js';
 import { SOTN_BOSSES } from './live-enemies.js';
+import { handDouble } from './boss-pictures.fixtures.js';
 import { readSotnEnemyPicture, sotnEnemyAssetOutputs, sotnEnemyPictureOutputs } from './pictures.js';
 
 /*
@@ -119,9 +120,15 @@ describe("SOTN-24: the Enemy List's pictures", () => {
     it("SOTN-38: the enemies asset builds every picture its notes name, and each name's under the key its dots take", () => {
         const full = handMonster(SOTN_ENEMY_LIST_ENTRIES, (page, set) => set(page % W, 0, RED));
         const def = (id: number, name: string): SotnEnemyDef => ({ id, name, facts: { hp: id } });
-        const defs = [def(10, 'Bat'), def(11, 'Merman'), def(12, 'Merman')];
-        const list = Array.from({ length: SOTN_ENEMY_LIST_ENTRIES }, (_, i) => [10, 11, 12][i % 3] ?? 10);
-        const outputs = sotnEnemyAssetOutputs(defs, list, list.map(() => ({ area: ['cave'] })), full);
+        const defs = [def(10, 'Bat'), def(11, 'Merman'), def(12, 'Merman'), def(0xfd, 'Doppleganger10'), def(0x32, 'Olrox')];
+        const list = Array.from({ length: SOTN_ENEMY_LIST_ENTRIES }, (_, i) => [0xfd, 0x32][i - 3] ?? [10, 11, 12][i % 3] ?? 10);
+        const outputs = sotnEnemyAssetOutputs(defs, list, list.map(() => ({ area: ['cave'] })), {
+            monster: full,
+            bo4: handDouble(),
+        });
+        const sizeOf = (id: string) => outputs.flatMap(o => (o.kind === 'image' && o.id === id ? [[o.width, o.height]] : []));
+        /* the Doppleganger's from his fight, everyone else's from their page */
+        expect([sizeOf('doppleganger10'), sizeOf('olrox')]).toEqual([[[4, 2]], [[1, 1]]]);
         const notesOut = outputs.find(o => o.kind === 'notes');
         if (notesOut?.kind !== 'notes') throw new Error('no notes');
         const notes = ActorNotesFileSchema.parse(JSON.parse(notesOut.json));

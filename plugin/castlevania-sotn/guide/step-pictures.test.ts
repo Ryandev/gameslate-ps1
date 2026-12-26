@@ -5,6 +5,7 @@ import { openSotnDiscFiles, SOTN_ROM_PATH } from '../disc.fixtures.js';
 import { readSotnEnemyDefs, readSotnEnemyList, sotnEnemyPictureIds } from '../enemies.js';
 import { SOTN_MILESTONES } from '../items.js';
 import { sotnPack } from '../pack.js';
+import { SOTN_PORTRAITS } from '../portraits.js';
 import { CLEAR_TIME_PICTURES, CLEAR_TIMES_WITHOUT_PICTURE, STEP_PICTURES, STEPS_WITHOUT_PICTURE } from './step-pictures.js';
 import { walkthrough } from './walkthrough.js';
 
@@ -29,11 +30,15 @@ describe.each([
         expect([...Object.keys(pictures), ...Object.keys(without)].sort()).toEqual([...ids].sort());
     });
 
-    it('shows one or two, each item one the pack has an icon for', () => {
+    it('shows one or two, each item one the pack has an icon for, each icon a portrait it builds', () => {
         const icons = new Map(sotnPack.catalogue.items.map(i => [i.id, i.icon]));
+        const portraits = Object.keys(SOTN_PORTRAITS).map(person => `sotn_portrait_${person}`);
         for (const [id, shown] of Object.entries(pictures)) {
             expect([1, 2], id).toContain(shown.length);
-            for (const s of shown) if ('item' in s) expect(icons.get(s.item), `${id}: ${s.item}`).toBeTruthy();
+            for (const s of shown) {
+                if ('item' in s) expect(icons.get(s.item), `${id}: ${s.item}`).toBeTruthy();
+                if ('icon' in s) expect(portraits, id).toContain(s.icon);
+            }
         }
     });
 
