@@ -2,7 +2,7 @@
   "id": "ps1",
   "name": "PlayStation",
   "author": "Ryandev",
-  "version": "0.4.55",
+  "version": "0.4.56",
   "sdkApi": 5,
   "minSdk": "0.42.0",
   "games": [
