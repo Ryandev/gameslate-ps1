@@ -26,7 +26,9 @@ export interface SotnBagItem {
     /** index in `equipHandCount` (hand) or `equipBodyCount` (body) */
     readonly tableIndex: number;
     readonly group: SotnBagGroup;
-    /** the counter holding how many are owned, held and worn ones counted: its card */
+    /** its item, in `inventory` while he owns one: a slot of its list */
+    readonly id: string;
+    /** the counter holding how many are owned, held and worn ones counted: its slot's ×N */
     readonly countId: string;
     readonly iconId: string;
 }
@@ -296,6 +298,7 @@ const toItem =
         kind,
         tableIndex,
         group,
+        id: `piece_${slug(label)}`,
         countId: `held_${slug(label)}`,
         iconId: `sotn_equip_${kind}_${tableIndex}`,
     });

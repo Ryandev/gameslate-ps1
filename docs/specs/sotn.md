@@ -144,8 +144,8 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   bit is set. Life Max-Ups, Heart Max-Ups and Items Found count the bits set against each
   castle's own (the second castle's join when it opens, ITEMS-43); each opens
   its own checklist and Items Found the items not yet taken (design rule 12). A pickup's name, row and
-  pin show per spoiler level once its zone is reached (SOTN-03). Places and item names are built
-  from the player's disc, never committed; the bits each stage keeps match the decomp's
+  pin show per spoiler level once its zone is reached (SOTN-03). The pins' places and item names are
+  built from the player's disc, never committed (which bit is which piece is the decomp's, SOTN-141); the bits each stage keeps match the decomp's
   `castle_flags.h`. _(the lead's brief, 2026-12-17, from the completionist audit; "do them all",
   the maintainer)_
 - **SOTN-26** Items has a Familiars card: each of the five familiars' level and the EXP its
@@ -276,13 +276,13 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   tells their scene, in the colour table its cutscene draws them in, from the stage's palette
   definition), never committed; the picture is the entry's own `icon`, so it shows only where
   the entry does, and Shaft's is kept back with him (`portraits.test.ts`, `map.test.ts`).
-- **SOTN-47** Inventory lists what Alucard carries now beyond the key gear, a card for each piece
+- **SOTN-47** Inventory lists what Alucard carries now beyond the key gear, a slot for each piece
   in the list the Equip screen sorts it into (weapons, shields, potions and usable items, food,
   thrown items and bombs, head, body, cloaks, accessories) with its picture and how many he owns,
   held and worn counted (`g_Status.equipHandCount` and `equipBodyCount`, one more for each hand or
-  slot wearing it, a two-handed weapon once for both hands); a piece he doesn't own has no card,
-  since the game keeps counts, not a record of ever having one, so the pieces aren't items to
-  find; the key gear's slots show their counts too. Names are the disc's, pinned by a disc-gated test;
+  slot wearing it, a two-handed weapon once for both hands); a piece he doesn't own has no slot at
+  any spoiler level, since the game keeps counts, not a record of ever having one, and a list has
+  no total; Richter's game has none of them (SOTN-121). A tap opens the piece (SOTN-140). The key gear's slots show their counts too. Names are the disc's, pinned by a disc-gated test;
   pictures are cut from the player's DRA.BIN (`equipment.test.ts`, `source.test.ts`).
   _(issue #1, section 5: "Common consumables and non-key weapons and armour aren't Inventory
   slots")_
@@ -594,3 +594,18 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   what works any time. Hearts and sub-weapons, relics, spells, levels, ailments, food, save rooms and the map are a
   page of their own after On screen, How to play (`manual.test.ts`). _(the maintainer, 2026-12-26: "why is levels
   and stats under controls, content is fine, its just the location")_
+- **SOTN-140** A tap on any piece Alucard carries opens its card, as a relic's does, and the card says what it does: a
+  weapon, shield or thrown item in Ref's Weapons' own text (SOTN-85), the rest in our words, with none of the game's
+  numbers. The stats a worn piece moves and how much, its elements and a food's size are held to the player's disc
+  (`piece-guide.test.ts`). _(the maintainer, 2026-12-26, from a list: "tapping one should tell you about it and where
+  to find it, as relics already do")_
+- **SOTN-141** The card says where the piece comes from, and never nothing: each place that still has one lying in a room, or
+  that he took what was there; the Librarian; that enemies drop it; a gift; for food, a Meal ticket. The rooms, the
+  shop's stock and which pieces are dropped are held to the player's disc. The pieces with no room, drop or shop are a list
+  that only shrinks (`piece-guide.test.ts`). _(as SOTN-140)_
+- **SOTN-142** The card names no place not reached, at any level: one in the first castle is "a place you haven't been yet",
+  and nothing hints at the second before it opens (SOTN-03, SOTN-04). The Librarian is named once met, for what he stocks
+  now (SOTN-28). No enemy is named: which one drops it is the disc's own table (SOTN-16), and the card points to
+  Ref's Enemies, which names each as it's met (`piece-guide.test.ts`, `spoilers.test.ts`). _(as SOTN-140)_
+- **SOTN-143** "Show on map" opens the pin of one not taken yet in a place reached, else of one there he took; a piece lying in no
+  place reached has none (`piece-guide.test.ts`). _(as SOTN-140)_

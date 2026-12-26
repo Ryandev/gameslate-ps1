@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import { evaluate, slotItemIds, type GameState } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
 import { openPsxDisc } from '../psx-iso.js';
 import {
@@ -19,6 +20,16 @@ import { sotnPack } from './pack.js';
 import { SOTN_SAVE_READ } from './weapons.js';
 
 const { catalogue } = sotnPack;
+const NOTHING: GameState = {
+    phase: 'in_stage',
+    provenance: { source: 'ram', asOf: 0 },
+    locationId: 'castle-entrance',
+    position: null,
+    inventory: [],
+    objectives: {},
+    flags: {},
+    counters: { level: 1 },
+};
 
 describe('SOTN-47: what Alucard carries', () => {
     it('gives every piece its own counter, and leaves the key gear to its own grid', () => {
@@ -31,15 +42,24 @@ describe('SOTN-47: what Alucard carries', () => {
         expect(SOTN_BAG_ITEMS.filter(b => b.tableIndex >= (b.kind === 'hand' ? SOTN_HAND_ITEM_COUNT : SOTN_BODY_ITEM_COUNT))).toEqual([]);
     });
 
-    it('draws each piece as a card of its group’s list, only while its count is in state, with its picture', () => {
+    it('gives each piece a slot of its group’s list, only while he owns it, with its picture and count, and the list no total', () => {
         for (const { group, title } of SOTN_BAG_GRIDS) {
             const list = catalogue.inventoryLayouts?.find(l => l.id === `bag_${group}`);
-            if (list?.kind !== 'counters') throw new Error(`no ${group} list`);
+            if (list?.kind !== 'slotGrid') throw new Error(`no ${group} list`);
             expect(list.title).toBe(title);
-            expect(list.hideMissing).toBe(true);
-            expect(list.counters).toEqual(SOTN_BAG_ITEMS.filter(b => b.group === group).map(b => b.countId));
+            expect(list.count).toBe(false);
+            const of = SOTN_BAG_ITEMS.filter(b => b.group === group);
+            expect(list.slots.flatMap(slotItemIds)).toEqual(of.map(b => b.id));
+            for (const slot of list.slots) {
+                if (typeof slot === 'string' || !('when' in slot)) throw new Error(`${JSON.stringify(slot)} is always drawn`);
+                const drawn = (inventory: string[], flags = {}) =>
+                    evaluate(slot.when, { ...NOTHING, inventory, flags: { richterGame: false, ...flags } });
+                expect(drawn([slot.id]), slot.id).toBe('met');
+                expect(drawn([]), slot.id).toBe('unmet');
+                expect(drawn([slot.id], { richterGame: true }), slot.id).toBe('unmet');
+            }
         }
-        for (const b of SOTN_BAG_ITEMS)
+        for (const b of SOTN_BAG_ITEMS) {
             expect(catalogue.counters.find(c => c.id === b.countId), b.countId).toEqual({
                 id: b.countId,
                 label: b.label,
@@ -47,9 +67,14 @@ describe('SOTN-47: what Alucard carries', () => {
                 amount: true,
                 revealWhen: SOTN_SAVE_READ,
             });
-        /* not items: a piece not carried isn't one not found, nor its name an unseen one */
-        const labels = new Set(SOTN_BAG_ITEMS.map(b => b.label));
-        expect(catalogue.items.filter(i => labels.has(i.label) && !SOTN_KEY_GEAR.some(g => g.id === i.id))).toEqual([]);
+            /* named once a save is read, so no piece's name masks another text it stands in */
+            expect(catalogue.items.find(i => i.id === b.id), b.id).toMatchObject({
+                label: b.label,
+                icon: b.iconId,
+                count: b.countId,
+                revealWhen: SOTN_SAVE_READ,
+            });
+        }
         for (const g of SOTN_KEY_GEAR) expect(catalogue.items.find(i => i.id === g.id)?.count, g.id).toBe(`held_${g.id}`);
     });
 

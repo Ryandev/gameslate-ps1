@@ -29,6 +29,7 @@ import {
 } from './items.js';
 import { keyGearCountId, SOTN_BAG_GRIDS, SOTN_BAG_ITEMS } from './equipment.js';
 import { SOTN_NPCS } from './npcs.js';
+import { sotnPieceGuide } from './piece-guide.js';
 import { PIN_CATEGORIES } from './pin-categories.js';
 import { SOTN_SWITCH_SET } from './switches.js';
 import { sotnFaceIconId } from './portraits.js';
@@ -126,6 +127,7 @@ const itemGuide: ReferenceEntry[] = [
             uses: usesOf(s.summary),
         }),
     ),
+    ...sotnPieceGuide(),
 ];
 
 /* a relic list is Alucard's: Richter's game marks every relic found as it starts, so his would read all ticked (SOTN-112) */
@@ -330,6 +332,16 @@ const catalogue: Catalogue = {
             category: 'Heirloom & Key Gear',
             count: keyGearCountId(g.id),
             ...revealedWith(g.locationId),
+        })),
+        /* SOTN-47: named once a save is read, not once held: a name kept back masks every text it
+         * stands in, and these are common words of the guide */
+        ...SOTN_BAG_ITEMS.map(b => ({
+            id: b.id,
+            label: b.label,
+            icon: b.iconId,
+            category: 'Carried',
+            count: b.countId,
+            revealWhen: SOTN_SAVE_READ,
         })),
     ],
     counters: [
@@ -538,17 +550,20 @@ const catalogue: Catalogue = {
             slots: SOTN_KEY_GEAR.map(alucardsSlot),
         },
         /*
-         * SOTN-47: what he carries, as cards: the game keeps counts, not a record of having had
-         * one, so these aren't items to find (a slot not held would read as not found, and its
-         * name as unseen); a card is drawn only while its count is in state, which is only while
-         * he owns one
+         * SOTN-47: what he carries now: the game keeps counts, not a record of having had one, so
+         * a piece he doesn't own has no slot at any spoiler level (`has` is unmet, never unknown,
+         * once a state has an inventory) and a list has no total. A tap opens its card (SOTN-140)
          */
         ...SOTN_BAG_GRIDS.map(({ group, title }) => ({
-            kind: 'counters' as const,
+            kind: 'slotGrid' as const,
             id: `bag_${group}`,
             title,
-            counters: SOTN_BAG_ITEMS.filter(b => b.group === group).map(b => b.countId),
-            hideMissing: true,
+            columns: 6,
+            slots: SOTN_BAG_ITEMS.filter(b => b.group === group).map(b => ({
+                id: b.id,
+                when: { all: [{ has: b.id }, NOT_RICHTER] },
+            })),
+            count: false as const,
         })),
     ],
     missions: SOTN_MILESTONES.map(milestoneToMission),

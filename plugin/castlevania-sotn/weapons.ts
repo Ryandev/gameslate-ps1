@@ -216,17 +216,36 @@ const owned = (tableIndex: number): Condition => equipOwned(0, tableIndex);
 
 const moveRow = (m: SotnWeaponMove) => ({ label: m.how, detail: m.costsMp ? `${m.does} Costs MP.` : m.does });
 
-function entry(w: SotnWeapon, spells: readonly ReferenceRow[] = []): ReferenceEntry {
-    const held = owned(w.tableIndex);
+/** what a piece does, as its card says it in Ref and in Items (SOTN-140) */
+export interface SotnPieceText {
+    readonly summary: string;
+    readonly notes?: string[];
+    readonly rows?: ReferenceRow[];
+}
+
+function weaponText(w: SotnWeapon): SotnPieceText {
     const notes = SOTN_WEAPON_NOTES.get(w.tableIndex);
-    const rows = [...(notes?.moves ?? []).map(moveRow), ...spells];
+    const rows = [...(notes?.moves ?? []).map(moveRow), ...(w.kind === 'shield' ? shieldSpells(w) : [])];
+    return {
+        summary: KIND_LINE[w.kind],
+        ...(notes?.note ? { notes: [notes.note] } : {}),
+        ...(rows.length > 0 ? { rows } : {}),
+    };
+}
+
+export function getWeaponText(tableIndex: number): SotnPieceText {
+    const w = SOTN_WEAPONS.find(x => x.tableIndex === tableIndex);
+    guardNotNull(w, `no weapon ${tableIndex}`);
+    return weaponText(w);
+}
+
+function entry(w: SotnWeapon): ReferenceEntry {
+    const held = owned(w.tableIndex);
     return {
         id: `weapon_${w.tableIndex}`,
         title: w.label,
         icon: w.iconId,
-        summary: KIND_LINE[w.kind],
-        ...(notes?.note ? { notes: [notes.note] } : {}),
-        ...(rows.length > 0 ? { rows } : {}),
+        ...weaponText(w),
         /* `when` keeps one he hasn't got off the grid at every spoiler level, so nothing says how
          * many there are; `revealWhen` keeps the names back while no save is read. Not `held`
          * there too: a name held back masks other text it stands in, and these names are common
@@ -264,6 +283,6 @@ export function sotnWeaponsSection(): ReferenceSection {
         badge: '',
         /* four: at five a phone splits "Broadsword" */
         slots: { columns: 4 },
-        entries: SOTN_WEAPONS.map(w => entry(w, w.kind === 'shield' ? shieldSpells(w) : [])),
+        entries: SOTN_WEAPONS.map(entry),
     };
 }

@@ -62,21 +62,27 @@ const label = (where: string) => (t: string): [string, string] => [where, t];
 const ungated = <T extends { revealWhen?: Condition }>(x: T) => !x.revealWhen;
 const shownItem = (id: string) => catalogue.items.find(i => i.id === id && !i.revealWhen);
 /*
- * counters drawn only as cards of a `hideMissing` layout, nowhere else: a card is drawn only while
- * the state has its count, and the bag's counts (SOTN-47) are in state only while owned
- * (`source.test.ts`), so its name, the Reverse cloak's say, is drawn only once found
+ * the bag's pieces (SOTN-47): each is drawn only by its slot, which is there only while he owns it
+ * (`equipment.test.ts`), so its name, the Reverse cloak's say, and its card are drawn only once found.
+ * Its count is the slot's ×N, and stands in no layout of its own
  */
-const CARD_ONLY: ReadonlySet<string> = new Set(
-    catalogue.counters
-        .map(c => c.id)
-        .filter(id => {
-            const layouts = (catalogue.inventoryLayouts ?? []).filter(l => l.kind === 'counters' && l.counters.includes(id));
-            /* the bag's lists only: the vitals' cards are drawn whenever play is */
-            if (!layouts.every(l => l.id.startsWith('bag_'))) return false;
-            const elsewhere = JSON.stringify({ ...catalogue, counters: [], inventoryLayouts: [] }).includes(`"${id}"`);
-            return layouts.length > 0 && layouts.every(l => l.kind === 'counters' && l.hideMissing === true) && !elsewhere;
-        }),
+const OWNED_ONLY: ReadonlySet<string> = new Set(
+    (catalogue.inventoryLayouts ?? []).flatMap(l =>
+        l.kind === 'slotGrid' && l.id.startsWith('bag_')
+            ? l.slots.flatMap(s =>
+                  typeof s !== 'string' && 'when' in s && JSON.stringify(s.when).includes(JSON.stringify({ has: s.id })) ? [s.id] : [],
+              )
+            : [],
+    ),
 );
+const COUNT_ONLY: ReadonlySet<string> = new Set(
+    catalogue.items.flatMap(i => {
+        if (!OWNED_ONLY.has(i.id) || i.count === undefined) return [];
+        const elsewhere = JSON.stringify({ ...catalogue, counters: [], items: [] }).includes(`"${i.count}"`);
+        return elsewhere ? [] : [i.count];
+    }),
+);
+const pieceCards = (catalogue.itemGuide ?? []).filter(g => g.item !== undefined && OWNED_ONLY.has(g.item));
 const chipGated = (c: Condition | undefined) =>
     c !== undefined && JSON.stringify(c).includes(JSON.stringify(SECOND_CASTLE_OPEN));
 
@@ -103,7 +109,7 @@ export const SHOWN: readonly [string, string][] = [
         /* a row with a reveal of its own is held back at every level until it's met (PADREF-34) */
         ...r.entries.filter(ungated).flatMap(e => prose({ ...e, rows: e.rows?.filter(ungated) }).map(label(`ref ${e.id}`))),
     ]),
-    ...(catalogue.itemGuide ?? []).filter(ungated).flatMap(g => prose(g).map(label(`item guide ${g.id}`))),
+    ...(catalogue.itemGuide ?? []).filter(g => !pieceCards.includes(g)).filter(ungated).flatMap(g => prose(g).map(label(`item guide ${g.id}`))),
     ...catalogue.items
         .filter(ungated)
         .flatMap(i => [[`item ${i.id}`, i.label] as [string, string], ...(i.source ? [[`item ${i.id}`, i.source] as [string, string]] : [])]),
@@ -129,7 +135,7 @@ export const SHOWN: readonly [string, string][] = [
     ]),
     ...catalogue.counters
         .filter(ungated)
-        .filter(c => !CARD_ONLY.has(c.id))
+        .filter(c => !COUNT_ONLY.has(c.id))
         .map(c => [`counter ${c.id}`, c.label] as [string, string]),
     ...(catalogue.counterRow ?? []).map(c => [`counter row`, c.label ?? ''] as [string, string]),
     ...(catalogue.chips ?? [])
@@ -138,9 +144,18 @@ export const SHOWN: readonly [string, string][] = [
     ...HINTS.hints.flatMap(h => Object.values(h.tiers).map(label(`hint ${h.id}`))),
 ];
 
-describe('SOTN-47: the cards left out of the always-shown text', () => {
-    it('are exactly the bag’s counts, so widening the set is deliberate', () => {
-        expect([...CARD_ONLY].sort()).toEqual(SOTN_BAG_ITEMS.map(b => b.countId).sort());
+describe('SOTN-47: what is left out of the always-shown text', () => {
+    it('is exactly the bag’s pieces and their counts, so widening the set is deliberate', () => {
+        expect([...OWNED_ONLY].sort()).toEqual(SOTN_BAG_ITEMS.map(b => b.id).sort());
+        expect([...COUNT_ONLY].sort()).toEqual(SOTN_BAG_ITEMS.map(b => b.countId).sort());
+    });
+
+    it('SOTN-142: and past its own name, a piece’s card says no twist until the row that does is reached', () => {
+        const said = pieceCards.flatMap(({ title, ...e }) =>
+            prose({ ...e, rows: e.rows?.filter(ungated) }).map((t): [string, string] => [title, t]),
+        );
+        expect(said.length).toBeGreaterThan(SOTN_BAG_ITEMS.length);
+        expect(said.filter(([, t]) => REVEALS.some(r => r.test(t)))).toEqual([]);
     });
 });
 

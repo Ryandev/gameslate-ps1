@@ -200,16 +200,16 @@
       "seen": "Seen in the app on a recorded playthrough and on shared saves."
     },
     "items.details": {
-      "state": "partial",
-      "note": "Relics and key items open, but armour, cloaks, accessories and food show only a picture and a count."
+      "state": "yes",
+      "seen": "Seen in the app on shared saves."
     },
     "items.whereToFind": {
       "state": "partial",
-      "note": "Relics and key items say where they are, but weapons and armour do not."
+      "note": "Everything carried says where it comes from, but not which enemy drops it."
     },
     "items.showOnMap": {
       "state": "partial",
-      "note": "Relics, rooms and Max-Ups can be shown, but not weapons, armour or most things you buy."
+      "note": "What lies in a room can be shown, but not what is only bought or dropped by enemies."
     },
     "missions.main": {
       "state": "yes"

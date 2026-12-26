@@ -74,6 +74,7 @@ import {
     SOTN_TILEMAP,
     SOTN_US_BUILD,
 } from './addresses.js';
+import { SOTN_BAG_ITEMS } from './equipment.js';
 import { sotnPack } from './pack.js';
 import { SOTN_SWITCH_SET } from './switches.js';
 import {
@@ -880,9 +881,11 @@ describe('Castlevania: Symphony of the Night live PS1 RAM decoder', () => {
             setUp(psx);
             const state = sotnSource.createSession(psx.memory)?.poll();
             if (!state) throw new Error('no state');
-            /* the cards aren't items: nothing of the bag joins the inventory */
-            expect((state.inventory ?? []).filter(id => !sotnPack.catalogue.items.some(i => i.id === id))).toEqual([]);
-            return Object.fromEntries(Object.entries(state.counters ?? {}).filter(([k]) => k.startsWith('held_')));
+            const held = Object.entries(state.counters ?? {}).filter(([k]) => k.startsWith('held_'));
+            /* each piece owned, and no other, is in the inventory: what draws its slot */
+            const pieces = SOTN_BAG_ITEMS.filter(b => held.some(([k]) => k === b.countId)).map(b => b.id);
+            expect((state.inventory ?? []).filter(id => id.startsWith('piece_'))).toEqual(pieces);
+            return Object.fromEntries(held);
         };
         const hand = (i: number, n: number) => (psx: ReturnType<typeof seedAlucardConsole>) =>
             psx.write(SOTN_ADDR_STATUS + SOTN_STATUS.equipHandCount + i, 1, n);
@@ -1400,7 +1403,7 @@ describe('Castlevania: Symphony of the Night live PS1 RAM decoder', () => {
             for (const [f, state] of states) {
                 if (state.variant === 'alucard') continue;
                 expect(Object.keys(state.counters ?? {}).filter(k => k.startsWith('held_')), f).toEqual([]);
-                expect((state.inventory ?? []).filter(id => id.startsWith('gear_')), f).toEqual([]);
+                expect((state.inventory ?? []).filter(id => /^(gear|piece)_/.test(id)), f).toEqual([]);
             }
             const firstStage = phases.indexOf('in_stage');
             expect(firstStage).toBeGreaterThan(0);

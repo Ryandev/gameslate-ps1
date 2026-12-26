@@ -18,8 +18,9 @@ import { placeReachedWhen, SECOND_CASTLE_OPEN } from './story.js';
  * set when it's picked up. What pickup `i` is comes from the stage's `PrizeDrops[i]` (a vessel
  * below 0x80, equipment at 0x80 and up), read from the player's disc; where it lies comes from
  * the entity the stage's layout puts in the room: the drop itself, or the urn, tank, coffin or
- * table that drops it. Nothing of what or where is committed: the extractor reads it on the
- * player's PC (data-licensing.md). Committed here are the numbers that say how to read them.
+ * table that drops it. No coordinate is committed: the extractor reads each place on the player's PC
+ * (data-licensing.md). Committed here are the numbers that say how to read them; which bit is which
+ * piece, as sotn-decomp's `castle_flags.h` names them, is in `piece-sources.ts`.
  */
 
 /** The flag set the pickups' bits stream in: `g_CastleFlags[0x100 .. 0x15F]`. */

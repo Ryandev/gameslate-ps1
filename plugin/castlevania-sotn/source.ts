@@ -539,8 +539,8 @@ export function sotnState(raw: SotnRaw, asOf: number): GameState | null {
     for (const gearId of raw.ownedKeyGearIds) {
         inventory.push(gearId);
     }
-    /* SOTN-47: how many of each piece he owns; a piece not owned has no counter, so its card isn't
-     * drawn and its zero isn't sent to the AI */
+    /* SOTN-47: how many of each piece he owns; a piece not owned has no counter and isn't in
+     * the inventory, so its slot isn't drawn and its zero isn't sent to the AI */
     const ownedCounters: Record<string, number> = {};
     for (const gear of SOTN_KEY_GEAR) {
         const n = ownedCount(raw.equipOwned, SOTN_HAND_ITEM_COUNT, gear);
@@ -548,7 +548,9 @@ export function sotnState(raw: SotnRaw, asOf: number): GameState | null {
     }
     for (const piece of SOTN_BAG_ITEMS) {
         const n = ownedCount(raw.equipOwned, SOTN_HAND_ITEM_COUNT, piece);
-        if (n > 0) ownedCounters[piece.countId] = n;
+        if (n === 0) continue;
+        ownedCounters[piece.countId] = n;
+        inventory.push(piece.id);
     }
 
     let spellsKnown = 0;
