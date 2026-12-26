@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { evaluate, findItemCount, GameStateSchema, packViewsFor, variantShuffling, type GameState } from '@gameslate/sdk';
+import { createEvaluationContext, evaluate, findItemCount, GameStateSchema, layoutSlotViews, packViewsFor, variantShuffling, type GameState } from '@gameslate/sdk';
 import { enemyListEntered, rareDropHad } from './enemies.js';
 import { maxUpsIn, SOTN_PICKUP_SET } from './pickups.js';
 import { describe, expect, it } from 'vitest';
@@ -1072,6 +1072,62 @@ describe('Castlevania: Symphony of the Night live PS1 RAM decoder', () => {
         },
     );
 
+    describe('SOTN-121: Richter, for whom the game marks every relic found', () => {
+        const RELIC_IDS = new Set(SOTN_RELICS.map(r => r.id));
+        const everyRelicSet = (who: { character?: number; stage?: number }): GameState => {
+            const psx = seedAlucardConsole();
+            for (const r of SOTN_RELICS) psx.write(SOTN_ADDR_STATUS + SOTN_STATUS.relics + r.relicIndex, 1, 3);
+            if (who.character !== undefined) psx.writeU32(SOTN_ADDR_PLAYABLE_CHARACTER, who.character);
+            if (who.stage !== undefined) psx.writeU32(SOTN_ADDR_STAGE_ID, who.stage);
+            const state = sotnSource.createSession(psx.memory)?.poll();
+            if (!state) throw new Error('no state');
+            return state;
+        };
+        const heldRelics = (s: GameState) => (s.inventory ?? []).filter(id => RELIC_IDS.has(id));
+        const relicFlags = (s: GameState) => Object.entries(s.flags).filter(([k, on]) => on && /^(owned|active)_/.test(k));
+        /** every `{ has: <a relic> }` in the catalogue, with where it stands */
+        const relicReads = (node: unknown, at = ''): Array<{ at: string; id: string }> => {
+            if (Array.isArray(node)) return node.flatMap((n, i) => relicReads(n, `${at}/${i}`));
+            if (typeof node !== 'object' || node === null) return [];
+            const own = 'has' in node && typeof node.has === 'string' && RELIC_IDS.has(node.has) ? [{ at, id: node.has }] : [];
+            return [...own, ...Object.entries(node).flatMap(([k, v]) => relicReads(v, `${at}/${k}`))];
+        };
+        const reads = relicReads(sotnPack.catalogue);
+
+        it.each([
+            ['his own game', { character: 1 }],
+            ['the prologue', { stage: 0x1f }],
+        ])('in %s none is held, and no condition of the catalogue reads one as held', (_, who) => {
+            const his = everyRelicSet(who);
+            expect(his.flags['isRichter']).toBe(true);
+            expect(heldRelics(his)).toEqual([]);
+            expect(relicFlags(his)).toEqual([]);
+            const ctx = createEvaluationContext(sotnPack.catalogue, his);
+            expect(reads.length).toBeGreaterThan(80);
+            expect(reads.filter(r => evaluate({ has: r.id }, his, ctx) !== 'unmet')).toEqual([]);
+            for (const c of ['relicsFound', 'secondCastleRelics', 'vladRelics']) expect(his.counters).not.toHaveProperty(c);
+        });
+
+        it('Alucard, with the same bits, holds them all, and each of those conditions says so', () => {
+            const alucard = everyRelicSet({});
+            expect(heldRelics(alucard)).toHaveLength(SOTN_RELICS.length);
+            const ctx = createEvaluationContext(sotnPack.catalogue, alucard);
+            expect(reads.filter(r => evaluate({ has: r.id }, alucard, ctx) !== 'met')).toEqual([]);
+        });
+
+        it('Items leaves out his relic, card and heirloom grids, and keeps the sub-weapons, all nine his to pick up', () => {
+            const drawn = (s: GameState) =>
+                sotnPack.catalogue.inventoryLayouts.flatMap(l =>
+                    l.kind === 'slotGrid' && layoutSlotViews(l, s, createEvaluationContext(sotnPack.catalogue, s)).length > 0 ? [l.id] : [],
+                );
+            expect(drawn(everyRelicSet({ character: 1 }))).toEqual(['subweapon_slot']);
+            const alucards = ['subweapon_slot', 'vlad_relics_grid', 'movement_ability_relics_grid', 'familiar_cards_grid', 'key_gear_grid'];
+            expect(drawn(everyRelicSet({}))).toEqual(alucards);
+            /* the prologue is the start of Alucard's game: his grids, with nothing found yet */
+            expect(drawn(everyRelicSet({ stage: 0x1f }))).toEqual(alucards);
+        });
+    });
+
     it("reads Richter's pause as paused, not as the map, though it sets the map-open word too", () => {
         const psx = seedAlucardConsole();
         const session = sotnSource.createSession(psx.memory);
@@ -1436,7 +1492,11 @@ describe('Castlevania: Symphony of the Night live PS1 RAM decoder', () => {
             /* SOTN-119: the walkthrough is Alucard's, so no frame of Richter's game offers its Next */
             const his = states.filter(([, state]) => state.flags?.['richterGame'] === true);
             expect(his.length).toBeGreaterThan(5);
-            for (const [f, state] of his) expect(variantShuffling(state, sotnPack.catalogue), f).toBe('unknown');
+            for (const [f, state] of his) {
+                expect(variantShuffling(state, sotnPack.catalogue), f).toBe('unknown');
+                /* SOTN-121: every relic is set in these frames' memory, and none is told as held */
+                expect(state.inventory?.filter(id => id.startsWith('relic_')), f).toEqual([]);
+            }
 
             /* 018000: Richter climbing Royal Chapel bell-tower stairs (83 Hearts, 144 rooms explored) */
             const chapel = loadFrame('018000');

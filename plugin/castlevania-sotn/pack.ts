@@ -3,6 +3,7 @@ import type {
     Catalogue,
     CatalogueCounter,
     CatalogueMission,
+    CatalogueSlot,
     CollectibleSet,
     Condition,
     GamePack,
@@ -291,6 +292,9 @@ function milestoneToMission(ms: SotnMilestoneSpec): CatalogueMission {
     };
 }
 
+/* a grid whose every slot doesn't apply isn't drawn: Richter's game has no relic or heirloom to find (SOTN-121) */
+const alucardsSlot = ({ id }: { readonly id: string }): CatalogueSlot => ({ id, when: NOT_RICHTER });
+
 const guide = withStepReveals(walkthrough);
 
 const catalogue: Catalogue = {
@@ -503,21 +507,21 @@ const catalogue: Catalogue = {
             title: 'Relics of Vlad',
             revealWhen: SECOND_CASTLE_OPEN,
             columns: 5,
-            slots: VLAD_RELICS.map(r => r.id),
+            slots: VLAD_RELICS.map(alucardsSlot),
         },
         {
             kind: 'slotGrid',
             id: 'movement_ability_relics_grid',
             title: 'Form, Movement & Ability Relics',
             columns: 6,
-            slots: MOVEMENT_AND_ABILITY_RELICS.map(r => r.id),
+            slots: MOVEMENT_AND_ABILITY_RELICS.map(alucardsSlot),
         },
         {
             kind: 'slotGrid',
             id: 'familiar_cards_grid',
             title: 'Familiar Cards',
             columns: 5,
-            slots: FAMILIAR_RELICS.map(r => r.id),
+            slots: FAMILIAR_RELICS.map(alucardsSlot),
         },
         {
             kind: 'counters',
@@ -531,7 +535,7 @@ const catalogue: Catalogue = {
             id: 'key_gear_grid',
             title: 'Progression Rings, Glasses & Alucard Heirlooms',
             columns: 5,
-            slots: SOTN_KEY_GEAR.map(g => g.id),
+            slots: SOTN_KEY_GEAR.map(alucardsSlot),
         },
         /*
          * SOTN-47: what he carries, as cards: the game keeps counts, not a record of having had

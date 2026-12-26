@@ -569,3 +569,7 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   _(gameslate-ps1#14: his game asked for the prologue)_
 - **SOTN-120** No section of Ref draws two entries with one title, whatever is read: no state, a state without the
   flags, or any save (`manual.test.ts`, `save-runs.test.ts`).
+- **SOTN-121** While Richter is played, in his own game or the prologue, no relic is told as held, whatever the
+  game's memory marks: not in Items, Gear, Ref, Missions or any reveal. In his own game Items leaves out the
+  relic, card and heirloom grids, which are Alucard's, and keeps the sub-weapons (`source.test.ts`).
+  _(the lead's pass, 2026-12-26: all five relics of Vlad at 1 min 16 s)_

@@ -514,7 +514,9 @@ export function sotnState(raw: SotnRaw, asOf: number): GameState | null {
     let secondCastleRelicsFound = 0;
     let vladRelicsFound = 0;
     for (const relic of SOTN_RELICS) {
-        const val = raw.relics[relic.relicIndex] ?? 0;
+        /* SOTN-121: the game marks every relic found whenever Richter is played, the prologue too
+         * (`dra/5F60C.c`), so its bits say nothing of one found: none is told as held */
+        const val = isRichter ? 0 : (raw.relics[relic.relicIndex] ?? 0);
         const owned = (val & 0x01) !== 0;
         const active = (val & 0x02) !== 0;
         flags[`owned_${relic.id}`] = owned;
