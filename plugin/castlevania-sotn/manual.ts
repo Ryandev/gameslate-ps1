@@ -9,6 +9,7 @@ import {
     SOTN_PEOPLE,
     SOTN_STORY,
     type SotnHowToId,
+    type SotnHowTo,
     type SotnHowToRow,
     type SotnHowToSetId,
     type SotnPersonId,
@@ -142,6 +143,9 @@ function buttonsThatWait(rows: readonly SotnHowToRow[]): ReferenceRow[] {
 }
 
 export const SOTN_STORY_SECTION_ID = 'story_so_far';
+export const SOTN_BASICS_SECTION_ID = 'basics';
+/** Controls is for buttons only; what has none (hearts, levels, food, saving) is How to play's (SOTN-124). */
+const onControls = (h: SotnHowTo): boolean => (h.rows ?? []).some(r => (r.buttons?.length ?? 0) > 0);
 export const storyEntryId = (stage: SotnStoryStage) => `story_${stage}`;
 
 /** The manual's sections, in the order a manual reads. */
@@ -159,7 +163,7 @@ export function manualSections(): ReferenceSection[] {
         rows: p.lines.map(personRow),
         ...withReveal(SOTN_PERSON_MET[p.id]),
     }));
-    const howTo: ReferenceEntry[] = SOTN_HOW_TO_PLAY.map(h => {
+    const howTo = (part: readonly SotnHowTo[]): ReferenceEntry[] => part.map(h => {
         return {
             id: `how_${h.id}`,
             title: h.title,
@@ -182,7 +186,8 @@ export function manualSections(): ReferenceSection[] {
             entries: story,
         },
         { id: 'people', title: 'Characters', intro: 'The people the game’s manual introduces, and those you meet on the way.', entries: people },
-        { id: 'how_to_play', title: 'How to Play', pad: 'ps', /* else it would count the forms, and say there are three */ badge: '', intro: 'The PlayStation’s buttons as the game sets them; System → Button settings changes them.', entries: howTo },
+        { id: 'how_to_play', title: 'Controls', pad: 'ps', /* else it would count the forms, and say there are three */ badge: '', intro: 'The PlayStation’s buttons as the game sets them; System → Button settings changes them.', entries: howTo(SOTN_HOW_TO_PLAY.filter(onControls)) },
+        { id: SOTN_BASICS_SECTION_ID, title: 'How to Play', badge: '', intro: 'How the game works, once you know its buttons.', entries: howTo(SOTN_HOW_TO_PLAY.filter(h => !onControls(h))) },
     ];
 }
 
@@ -223,7 +228,7 @@ export function relicsSection(guide: Walkthrough): ReferenceSection {
 const PAST_THE_KEEP: Condition = { any: [SECOND_CASTLE_OPEN, RICHTER_PLAYED] };
 
 /**
- * Ref as the game's manual, page by page (gameslate#540): the maintainer's nine in their order,
+ * Ref as the game's manual, page by page (gameslate#540): the maintainer's nine in their order, how to play after the buttons,
  * then the shop, and two that wait for the second castle, unless the player asked to see everything. The sections above
  * are what each page holds.
  */
@@ -240,6 +245,8 @@ export const SOTN_MANUAL_PAGES: Manual = {
             picture: SOTN_SCREEN_PICTURE_ID,
             callouts: SOTN_CALLOUTS,
         },
+        /* folded cards, as Controls has under its pad. This kind must name a pad, and the core draws none when no row here has a button */
+        { id: 'how_to_play', title: 'How to play', kind: 'controls', pad: 'ps', ref: SOTN_BASICS_SECTION_ID },
         { id: 'relics', title: 'Relics', kind: 'items', ref: 'relics' },
         { id: 'weapons', title: 'Weapons', kind: 'items', ref: SOTN_WEAPONS_SECTION_ID },
         { id: 'spells', title: 'Spells', kind: 'moves', ref: 'spells_commands' },

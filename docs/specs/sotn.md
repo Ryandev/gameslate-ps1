@@ -419,7 +419,8 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   once both are held, and the two spells with a held Up say how long (`manual.test.ts`, `controls-decomp.test.ts`). _(gameslate#540)_
 - **SOTN-82** Ref's On screen page says what each thing the game draws over play is, when it
   changes and when it isn't there, and a picture of that display is put together on the player's PC
-  from their disc, with a place on it for each callout it can show: inside it, apart from the others, at most 12;
+  from their disc, with a place on it for each callout it can show: inside it, apart from the others, at most 12,
+  beside the thing and never over its words or digits (the maintainer, 2026-12-26);
   what it can't show (Alucard's own numbers, a level up, an area's name, Richter's bars) is told below it
   (`on-screen.test.ts`). _(gameslate#540)_
 - **SOTN-83** Each of the castle's obstacles says what gets past it: every item it takes (a relic and
@@ -579,3 +580,13 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   something not found yet, at every spoiler level, and its move once the relic is held. It never says "?" while Richter
   is played, whose buttons no relic wakes, nor for a spell not cast yet (`manual.test.ts`). _(gameslate#540: the
   ticket's Controls page asks for it; L1, R1 and R2 were drawn faint and couldn't be tapped)_
+- **SOTN-123** A step of the walkthrough that names a pin has one pin on its castle's Whole map, in its own area's
+  square, with the name, picture and reveal of its Local map's pin. A fight's or a lever's is drawn only while Next is
+  that step (sdk MAP-421). A relic or a save room the Whole map already pins keeps that one pin, always there and marked
+  while Next is it. The Gold Ring's fight is in the nightmare, on neither castle's map: its mark is the save room its
+  coffin seems to be. The prologue's step has none, for no room leads there. A goal of one castle is never on the
+  other's map (`goal-pins.test.ts`). _(the lead, 2026-12-26: "nothing is ringed today" on the Whole map)_
+- **SOTN-124** Ref's Controls page has only what has buttons: the pad, each body's moves, the pause screen and
+  what works any time. Hearts and sub-weapons, relics, spells, levels, ailments, food, save rooms and the map are a
+  page of their own after On screen, How to play (`manual.test.ts`). _(the maintainer, 2026-12-26: "why is levels
+  and stats under controls, content is fine, its just the location")_

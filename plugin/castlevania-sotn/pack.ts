@@ -678,7 +678,7 @@ export const sotnPack: GamePack = {
         base: '#0e1024',
         accent: '#8fa4ff',
         page: ['#e2e6f7', '#b4bce0'],
-        tabTitles: { inventory: 'Relics', reference: 'Grimoire' },
+        tabTitles: { inventory: 'Relics', reference: 'Manual' },
         logo: 'sotn_title_logo', // the title screen's logo, built from the disc (logo.ts)
         tabIcons: {
             map: 'sotn_relic_15', // Faerie Scroll

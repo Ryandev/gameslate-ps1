@@ -10,7 +10,7 @@ const ATTACK = 0x00;
 const HEART_COST = 0x02;
 
 const row = (label: string) => {
-    const e = sotnPack.catalogue.reference?.find(s => s.id === 'how_to_play')?.entries.find(x => x.id === 'how_sub_weapons');
+    const e = sotnPack.catalogue.reference?.find(s => s.id === 'basics')?.entries.find(x => x.id === 'how_sub_weapons');
     return e?.rows?.find(r => r.label === label)?.detail;
 };
 

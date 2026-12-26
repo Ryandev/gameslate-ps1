@@ -55,8 +55,24 @@ describe('SOTN-82: what the game draws over play', () => {
             for (const b of shown.slice(i + 1)) expect(Math.hypot(a[0] - b[0], a[1] - b[1])).toBeGreaterThan(16);
     });
 
-    it('SOTN-82: draws something of the display at each callout, and leaves the rest of the room', () => {
-        for (const s of SOTN_ON_SCREEN) if (s.px) expect(drawnAt(...s.px), s.id).toBe(true);
+    it('SOTN-82: each number is beside what it names, and covers none of its words or digits on a phone', () => {
+        /* the app's disc is 28 px across: 22 of the game's on a phone, where the picture is 330 px wide */
+        const DISC = 11;
+        const pic = draw();
+        const near = ([x, y]: readonly [number, number]) =>
+            [...Array(33 * 33).keys()].some(i => {
+                const [dx, dy] = [(i % 33) - 16, Math.floor(i / 33) - 16];
+                return Math.hypot(dx, dy) <= 16 && x + dx >= 0 && drawnAt(x + dx, y + dy, pic);
+            });
+        for (const s of SOTN_ON_SCREEN) if (s.px) expect(near(s.px), s.id).toBe(true);
+        /* the first and last letter or digit of each, as the picture draws them */
+        const read = [[8, 33], [17, 33], [59, 34], [65, 34], [24, 213], [70, 213], [197, 213], [227, 213], [177, 114], [186, 118]] as const;
+        for (const s of SOTN_ON_SCREEN)
+            for (const [x, y] of read)
+                if (s.px) expect(Math.hypot(s.px[0] - x, s.px[1] - y), `${s.id} over ${x},${y}`).toBeGreaterThan(DISC);
+    });
+
+    it('SOTN-82: draws the display and leaves the rest of the room', () => {
         for (const [x, y] of [[128, 120], [200, 30], [10, 80], [128, 215]] as const) expect(drawnAt(x, y), `${x},${y}`).toBe(false);
         expect(draw()).toMatchObject(SOTN_SCREEN);
     });

@@ -283,7 +283,7 @@ describe('Ref’s pages, the next step and the areas reached, on the shared save
             const pages = listedManualSections(catalogue.manual, catalogue.reference ?? [], { shown: e => holds(e.when), actorCount: 146, whenHolds: holds })
                 .filter(p => manualSectionRevealed(p, { result: p.revealWhen ? evaluate(p.revealWhen, state, ctx) : 'unknown', showsAll: false }))
                 .map(p => p.id);
-            const always = ['story', 'characters', 'controls', 'on_screen', 'weapons', 'spells', 'enemies', 'castle', 'librarian'];
+            const always = ['story', 'characters', 'controls', 'on_screen', 'how_to_play', 'weapons', 'spells', 'enemies', 'castle', 'librarian'];
             for (const page of always) expect(pages, run).toContain(page);
             expect(pages.includes('relics'), `${run} relics`).toBe(SOTN_RELICS.some(r => r.group !== 'extra' && state.flags?.[`owned_${r.id}`]));
             expect(pages.includes('second_castle'), `${run} second castle`).toBe(second);

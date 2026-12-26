@@ -76,8 +76,6 @@ const GAMES: Readonly<Record<string, PadNotes>> = {
         },
         /* nothing held at all is what these two ask for */
         notHeld: ['how_richter/Backflip', 'how_richter/High Jump'],
-        /* what a sub-weapon and an ailment do, with no move of their own */
-        withoutButtons: ['how_sub_weapons', 'how_ailments'],
     },
     'final-fantasy-tactics': { sets: ['shared'], withoutButtons: ['how_abilities'] },
     'chrono-trigger': { sets: ['shared'], heldWith: { 'how_controls/Run from a battle': ['R1'] } },

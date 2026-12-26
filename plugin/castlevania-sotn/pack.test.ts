@@ -216,7 +216,7 @@ describe('design rule 12: every progress count opens what is left (SOTN-22, SOTN
     it("draws the enemy notes as Ref's Enemies, and streams the list's bits", () => {
         expect(cat.actorNotes?.reference?.title).toBe('Enemies');
         /* SOTN-73, SOTN-74 */
-        expect(cat.actorNotes?.reference?.filters?.map(f => [f.label, f.startsOnHere])).toEqual([['Kind', undefined], ['Area', true]]);
+        expect(cat.actorNotes?.reference?.filters?.map(f => [f.label, f.startsOnHere])).toEqual([['Area', true], ['Kind', undefined]]);
         expect(cat.flagSets).toContain('enemyList');
         /* SOTN-37: and each entry's rare drop had */
         expect(cat.flagSets).toContain('rareDrops');

@@ -1,0 +1,219 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import {
+    CollectibleEntrySchema,
+    createEvaluationContext,
+    evaluate,
+    findNextStep,
+    goalPinProblems,
+    goalPinVisible,
+    guardNotNull,
+    type GameState,
+    type MapLandmark,
+} from '@gameslate/sdk';
+import { describe, expect, it } from 'vitest';
+import { z } from 'zod';
+import { consolePsx } from '../fake-psx.js';
+import { SOTN_US_BUILD } from './addresses.js';
+import { sotnExtractor } from './assets.js';
+import { SOTN_BOSSES } from './bosses.js';
+import { SOTN_ROM_PATH } from './disc.fixtures.js';
+import { sotnGoals, withSotnGoalPins } from './goal-pins.js';
+import { walkthrough } from './guide/walkthrough.js';
+import { SOTN_RELICS } from './items.js';
+import { buildSotnCastleOverview, buildSotnZoneMap, onCastleMap, type SotnPlacedThings } from './map.js';
+import { sotnPack } from './pack.js';
+import { SOTN_ZONES } from './places.js';
+import { room } from './render.fixtures.js';
+import { ROOMS_ASSET_ID, SOTN_ROOMS_KEY } from './rooms.js';
+import { sotnSource } from './source.js';
+import type { SotnParsedZone } from './stage.js';
+import { SOTN_SWITCHES } from './switches.js';
+
+/* SOTN-123: every step that names a pin has its one place on the whole map of its castle. */
+
+type Goal = NonNullable<MapLandmark['goal']>;
+interface Maps {
+    /** each zone's own pins, and its castle's whole map's */
+    readonly zones: ReadonlyMap<string, { readonly local: readonly MapLandmark[]; readonly whole: readonly MapLandmark[] }>;
+}
+
+const goals = sotnGoals(walkthrough);
+const secondCastle = new Map(SOTN_ZONES.map(s => [s.id, s.inverted]));
+const pinsFor = (pins: readonly MapLandmark[], goal: Goal) =>
+    pins.filter(p => p.goal?.locationId === goal.locationId && p.goal.pinId === goal.pinId);
+/** What a player is told by a pin, but for its id, its goal and the square it's held back with. */
+const toldBy = ({ id: _id, goal: _goal, cell: _cell, ...told }: MapLandmark) => told;
+const squareOf = ({ world: [x, , minusY] }: MapLandmark, inverted: boolean): string =>
+    `${inverted ? 'i' : 'n'}${Math.floor(x / 256)}_${Math.floor(-minusY / 256)}`;
+
+/** Each step's pin against its own area's, on both castles' whole maps. */
+function expectEveryGoalOnce({ zones }: Maps, areaOf: (square: string) => string | undefined): void {
+    const known = [...zones].map(([locationId, { local }]) => ({ locationId, pinIds: local.map(p => p.id) }));
+    for (const [zoneId, { whole }] of zones) expect(goalPinProblems(whole, known), zoneId).toEqual([]);
+    const wholeOf = (inverted: boolean) => {
+        const zone = zones.get(inverted ? 'reverse-entrance' : 'castle-entrance');
+        guardNotNull(zone, 'no entrance');
+        return zone.whole;
+    };
+    for (const goal of goals) {
+        const at = `${goal.locationId}/${goal.pinId}`;
+        const inverted = secondCastle.get(goal.locationId) ?? false;
+        const [pin, ...more] = pinsFor(wholeOf(inverted), goal);
+        expect(more, at).toEqual([]);
+        expect(pinsFor(wholeOf(!inverted), goal), `${at} in the other castle`).toEqual([]);
+        if (goal.locationId === 'prologue-bloodlines') {
+            expect(pin, at).toBeUndefined();
+            continue;
+        }
+        guardNotNull(pin, `${at} is nowhere on the whole map`);
+        if (goal.locationId === 'nightmare') {
+            /* the coffin room, which reads as the save room it looks like, never as whom it holds */
+            expect(pin.label, at).toBe('Save Room');
+            expect(areaOf(squareOf(pin, inverted)), at).toBe('underground-caverns');
+            continue;
+        }
+        const own = zones.get(goal.locationId)?.local.find(p => p.id === goal.pinId);
+        guardNotNull(own, `${at} is not on its own area's map`);
+        expect(areaOf(squareOf(pin, inverted)), at).toBe(goal.locationId);
+        expect(toldBy(pin), at).toEqual(toldBy(own));
+        /* what the whole map pinned already keeps its one pin, there whatever Next is */
+        expect(pin.goal?.always, at).toBe(/^pin_boss_|^switch_/.test(goal.pinId) ? undefined : true);
+    }
+}
+
+/** The things the whole map draws twice on one spot while Next is `next`. */
+const drawnTwice = (whole: readonly MapLandmark[], next: Goal | null): string[] => {
+    const drawn = whole.filter(p => goalPinVisible(p, next));
+    const spots = drawn.map(p => `${p.category} ${p.world.join()}`);
+    return spots.filter((s, i) => spots.indexOf(s) !== i);
+};
+
+/* A made-up castle: each zone one long room on a row of its own, its things in squares along it. */
+function madeUpMaps(): Maps {
+    const row = (i: number) => 1 + 2 * i;
+    const px = (square: number) => square * 256 + 128;
+    const placed = { npcs: [], pickups: [], bosses: [], switches: [] } satisfies SotnPlacedThings;
+    const bosses = [...placed.bosses] as SotnPlacedThings['bosses'][number][];
+    const switches = [...placed.switches] as SotnPlacedThings['switches'][number][];
+    const zones = new Map<string, SotnParsedZone>();
+    SOTN_ZONES.forEach((spec, i) => {
+        const at = (k: number) => ({ castleX: px(1 + k), castleY: px(row(i)) });
+        let k = 0;
+        for (const b of SOTN_BOSSES) if (b.zoneId === spec.id) bosses.push({ eventIndex: b.eventIndex, ...at(k++) });
+        for (const s of SOTN_SWITCHES) if (s.zoneId === spec.id) switches.push({ switchId: s.id, ...at(k++) });
+        const relics = SOTN_RELICS.filter(r => r.group !== 'extra' && r.locationId === spec.id).map(r => ({ relicIndex: r.relicIndex, ...at(k++) }));
+        const long = room({ left: 1, right: 30, top: row(i), bottom: row(i), stageDir: spec.stageDir });
+        const save = room({ left: 32, right: 32, top: row(i), bottom: row(i), stageDir: spec.stageDir, roomIndex: 31, isSaveRoom: true });
+        const exits = spec.id === 'underground-caverns' ? [{ castleX: px(33), castleY: px(row(i)), destZoneId: 'nightmare', destZoneName: 'Nightmare' }] : [];
+        zones.set(spec.id, { spec, stageBins: new Map(), rooms: [long, save], exits, relics });
+    });
+    const things: SotnPlacedThings = { ...placed, bosses, switches };
+    const overviewOf = (inverted: boolean) => {
+        const cells = SOTN_ZONES.flatMap((spec, i) =>
+            spec.inverted !== inverted ? [] : Array.from({ length: 32 }, (_, x) => ({
+                tileX: x + 1, tileY: row(i), kind: x === 31 ? (4 as const) : (1 as const),
+                openTop: true, openBottom: true, openLeft: true, openRight: true,
+            })));
+        const relics = [...zones.values()].filter(v => v.spec.inverted === inverted).flatMap(v => v.relics);
+        return withSotnGoalPins(buildSotnCastleOverview(cells, inverted, relics, [...zones.values()]), zones, things);
+    };
+    const [first, second] = [overviewOf(false), overviewOf(true)];
+    return {
+        zones: new Map([...zones].map(([id, zone]) => {
+            const [local, whole] = buildSotnZoneMap(zone, zone.spec.inverted ? second : first, things).location.map?.layers ?? [];
+            return [id, { local: local?.landmarks ?? [], whole: onCastleMap(zone) ? (whole?.landmarks ?? []) : [] }];
+        })),
+    };
+}
+
+describe('SOTN-123: where Next is, on the whole map', () => {
+    it('gives each step that names a pin one pin, told as its own area tells it', () => {
+        const maps = madeUpMaps();
+        const areaOf = (square: string) => SOTN_ZONES[(Number(square.split('_')[1]) - 1) / 2]?.id;
+        expect(goals.length).toBeGreaterThan(40);
+        expectEveryGoalOnce(maps, areaOf);
+        for (const { whole } of maps.zones.values())
+            for (const next of [null, ...goals]) expect(drawnTwice(whole, next)).toEqual([]);
+    });
+
+    it('draws one mark more while Next is a fight, and none for no step', () => {
+        const whole = madeUpMaps().zones.get('castle-entrance')?.whole ?? [];
+        const drawn = (next: Goal | null) => whole.filter(p => goalPinVisible(p, next)).length;
+        const fight = { locationId: 'outer-wall', pinId: 'pin_boss_doppleganger10' };
+        expect(whole.some(p => p.id.startsWith('goal_') && goalPinVisible(p, null))).toBe(false);
+        expect(drawn(fight)).toBe(drawn(null) + 1);
+    });
+});
+
+describe.runIf(SOTN_ROM_PATH)('SOTN-123, on the player’s disc', () => {
+    const discMaps = (): { maps: Maps; areaOf: (square: string) => string | undefined } => {
+        const fd = fs.openSync(SOTN_ROM_PATH ?? '', 'r');
+        try {
+            const input = {
+                name: path.basename(SOTN_ROM_PATH ?? ''),
+                size: fs.fstatSync(fd).size,
+                read(offset: number, length: number): Uint8Array {
+                    const buf = Buffer.alloc(length);
+                    return new Uint8Array(buf.buffer, buf.byteOffset, fs.readSync(fd, buf, 0, length, offset));
+                },
+            };
+            const extractor = sotnExtractor();
+            const outputs = (id: string) => extractor.buildAsset(id, [input]);
+            const zones = new Map<string, { local: readonly MapLandmark[]; whole: readonly MapLandmark[] }>();
+            for (const { id } of SOTN_ZONES)
+                for (const out of outputs(`plan-${id}`)) {
+                    if (out.kind !== 'location') continue;
+                    const layers = out.location.map?.layers ?? [];
+                    const whole = layers.find(l => l.id.startsWith('sotn-'))?.landmarks ?? [];
+                    zones.set(id, { local: layers.find(l => !l.id.startsWith('sotn-'))?.landmarks ?? [], whole });
+                }
+            /* the rooms list, made apart from the pins: which area each square of the castles is in */
+            const { assets } = extractor.listAssets([input], 'folder');
+            const listId = assets.map(a => a.id).find(id => id.includes('rooms')) ?? ROOMS_ASSET_ID;
+            const rooms = outputs(listId).flatMap(o => o.kind === 'notes' && o.id === ROOMS_ASSET_ID
+                ? (z.record(z.string(), z.array(CollectibleEntrySchema)).parse(JSON.parse(o.json))[SOTN_ROOMS_KEY] ?? [])
+                : []);
+            const areas = new Map(rooms.map(r => [r.id, r.locationId]));
+            return { maps: { zones }, areaOf: square => areas.get(square) };
+        } finally {
+            fs.closeSync(fd);
+        }
+    };
+
+    it('puts every step in its own area’s square of its own castle', () => {
+        const { maps, areaOf } = discMaps();
+        expectEveryGoalOnce(maps, areaOf);
+        /* any step may be Next in a save that skipped about, not only those a recorded run has */
+        for (const { whole } of maps.zones.values())
+            for (const next of [null, ...goals]) expect(drawnTwice(whole, next)).toEqual([]);
+    }, 120_000);
+
+    const runsRoot = process.env.SOTN_SNAPSHOTS ? path.dirname(path.resolve(process.env.SOTN_SNAPSHOTS)) : undefined;
+    it.runIf(runsRoot)('marks one pin at most in every snapshot of every recorded run', () => {
+        const { maps } = discMaps();
+        const { catalogue } = sotnPack;
+        const marked = new Set<string>();
+        for (const run of fs.readdirSync(runsRoot ?? ''))
+            for (const frame of fs.readdirSync(path.join(runsRoot ?? '', run)).filter(f => /^\d+$/.test(f))) {
+                const psx = consolePsx(SOTN_US_BUILD);
+                psx.ram.set(fs.readFileSync(path.join(runsRoot ?? '', run, frame, 'ram.bin')));
+                const state: GameState | null | undefined = sotnSource.createSession(psx.memory)?.poll();
+                const zone = maps.zones.get(state?.locationId ?? '');
+                if (!state || !zone) continue;
+                const found = findNextStep(walkthrough, state, createEvaluationContext(catalogue, state));
+                const [locationId, pinId] = [found?.step.locationId ?? found?.chapter.locationId, found?.step.pinId];
+                const next = locationId !== undefined && pinId !== undefined && state.flags?.richterGame !== true ? { locationId, pinId } : null;
+                expect(drawnTwice(zone.whole, next), `${run} ${frame}`).toEqual([]);
+                const marks = next ? pinsFor(zone.whole, next) : [];
+                expect(zone.whole.filter(p => p.goal && !p.goal.always && goalPinVisible(p, next)), `${run} ${frame}`)
+                    .toEqual(marks.filter(p => !p.goal?.always));
+                for (const pin of marks) {
+                    marked.add(pin.id);
+                    /* a mark no player could see is none: its own rule never hides it while it's Next */
+                    expect(pin.hiddenWhen && evaluate(pin.hiddenWhen, state), `${run} ${frame}`).not.toBe('met');
+                }
+            }
+        expect(marked.size).toBeGreaterThan(5);
+    }, 600_000);
+});

@@ -26,9 +26,11 @@ import {
     sotnCastleZones,
     sotnWholeMapName,
     type SotnCastleOverview,
+    type SotnPlacedThings,
     type SotnZoneMap,
 } from './map.js';
 import { findSotnSwitches, sotnFirstFrameOn, type SotnSwitchPlacement } from './switches.js';
+import { withSotnGoalPins } from './goal-pins.js';
 import { findSotnBosses, type SotnBossPlacement } from './bosses.js';
 import { discFileReader, findSotnNpcs, type SotnNpcPlacement } from './npcs.js';
 import { findSotnPickups, PICKUPS_ASSET_ID, sotnPickupsFile, type SotnPickup } from './pickups.js';
@@ -127,8 +129,13 @@ function openCachedSotn(file: InputFile, disc: PsxDisc): CachedSotnDisc {
     }
 
     const invertedBlueprint = parseSotnCastleBlueprint(secondCastleMap, true, invertedRoomCells);
-    const npcs = findSotnNpcs(readRequiredFile, zones);
     const allZones = [...zones.values()];
+    const placed: SotnPlacedThings = {
+        npcs: findSotnNpcs(readRequiredFile, zones),
+        pickups: findSotnPickups(readRequiredFile, equipId => equipName(draBytes, equipId)),
+        bosses: findSotnBosses(readRequiredFile, zones),
+        switches: findSotnSwitches(readRequiredFile, zones, sotnFirstFrameOn(programOf)),
+    };
     return {
         file,
         disc,
@@ -138,12 +145,9 @@ function openCachedSotn(file: InputFile, disc: PsxDisc): CachedSotnDisc {
         zones,
         normalBlueprint,
         invertedBlueprint,
-        normalOverview: buildSotnCastleOverview(normalBlueprint, false, normalRelics, allZones),
-        invertedOverview: buildSotnCastleOverview(invertedBlueprint, true, invertedRelics, allZones),
-        npcs,
-        pickups: findSotnPickups(readRequiredFile, equipId => equipName(draBytes, equipId)),
-        bosses: findSotnBosses(readRequiredFile, zones),
-        switches: findSotnSwitches(readRequiredFile, zones, sotnFirstFrameOn(programOf)),
+        normalOverview: withSotnGoalPins(buildSotnCastleOverview(normalBlueprint, false, normalRelics, allZones), zones, placed),
+        invertedOverview: withSotnGoalPins(buildSotnCastleOverview(invertedBlueprint, true, invertedRelics, allZones), zones, placed),
+        ...placed,
         invertedMapCells,
     };
 }

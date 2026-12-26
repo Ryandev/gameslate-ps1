@@ -382,12 +382,11 @@ const BOSS_CHOICE = 'boss';
 const AREA_FILTER = 'area';
 
 /**
- * The filters on Ref's Enemies, for the catalogue's `actorNotes.reference.filters`: the bosses, and
- * each area, offered once the player may be told of it (`placeReachedWhen`: the second castle's all
+ * The filters on Ref's Enemies, for the catalogue's `actorNotes.reference.filters`: each area,
+ * then the bosses; an area is offered once the player may be told of it (`placeReachedWhen`: the second castle's all
  * at once). The list opens on the area the player is in.
  */
 export const SOTN_ENEMY_FILTERS: ActorFilter[] = [
-    { id: KIND_FILTER, label: 'Kind', choices: [{ id: BOSS_CHOICE, label: 'Bosses' }] },
     {
         id: AREA_FILTER,
         label: 'Area',
@@ -397,6 +396,7 @@ export const SOTN_ENEMY_FILTERS: ActorFilter[] = [
             return { id: z.id, label: z.name, locationId: z.id, ...(revealWhen ? { revealWhen } : {}) };
         }),
     },
+    { id: KIND_FILTER, label: 'Kind', choices: [{ id: BOSS_CHOICE, label: 'Bosses' }] },
 ];
 
 /** Each Enemy List entry's `filters` in the enemy notes file, in the list's order: what it is, and where. */

@@ -18,7 +18,7 @@ import {
 import { describe, expect, it } from 'vitest';
 import { SOTN_CASTLE_FLAGS_BYTES } from './addresses.js';
 import { inSecondCastle, SOTN_MILESTONES, SOTN_RELICS, SOTN_SPELLS } from './items.js';
-import { SOTN_STORY_SECTION_ID, storyEntryId } from './manual.js';
+import { SOTN_BASICS_SECTION_ID, SOTN_STORY_SECTION_ID, storyEntryId } from './manual.js';
 import type { SotnStoryStage } from './manual-text.js';
 import { twiceDrawn } from './manual.fixtures.js';
 import { sotnPack } from './pack.js';
@@ -46,7 +46,7 @@ const textOf = (e: ReferenceEntry) => [
 ];
 /* what an entry tells with nothing reached: a row with a reveal of its own waits for it */
 const alwaysTextOf = (e: ReferenceEntry) => textOf({ ...e, rows: (e.rows ?? []).filter(r => !r.revealWhen) });
-const MANUAL_IDS = ['backstory', SOTN_STORY_SECTION_ID, 'people', 'how_to_play'];
+const MANUAL_IDS = ['backstory', SOTN_STORY_SECTION_ID, 'people', 'how_to_play', SOTN_BASICS_SECTION_ID];
 const MANUAL = MANUAL_IDS.map(section);
 const SCREEN = (cat.manual?.sections ?? []).flatMap(p => (p.kind === 'onScreen' ? p.callouts : [])).flatMap(c => [c.label, c.text]);
 const ALL_TEXT = [...MANUAL.flatMap(s => [s.title, s.intro ?? '', ...s.entries.flatMap(textOf)]), ...SCREEN];
@@ -351,7 +351,7 @@ describe('SOTN-45, SOTN-99: how to play gives the PlayStation’s buttons, every
             ['how_richter', 'Richter’s moves'],
             ['how_menus', 'On the pause screen'],
         ]);
-        for (const x of sets) expect(x.entries.slice(1).map(e => e.id), x.id).toEqual(['how_any', 'how_hearts', 'how_sub_weapons', 'how_relics', 'how_spells', 'how_levels', 'how_ailments', 'how_food', 'how_saving', 'how_map']);
+        for (const x of sets) expect(x.entries.slice(1).map(e => e.id), x.id).toEqual(['how_any']);
     });
 
     it('SOTN-45: every button has a use, in play or in the menus', () => {
@@ -470,7 +470,7 @@ describe('SOTN-45, SOTN-99: how to play gives the PlayStation’s buttons, every
 
     it('SOTN-99: the words shown with a set name no relic but its own form’s', () => {
         const own: Record<string, string> = { how_bat: 'relic_soul_of_bat', how_wolf: 'relic_soul_of_wolf', how_mist: 'relic_form_of_mist' };
-        const named = howTo.entries
+        const named = [...howTo.entries, ...section(SOTN_BASICS_SECTION_ID).entries]
             /* what every manual tells of relics: the Cube comes first (SOTN-45) */
             .filter(e => e.id !== 'how_relics')
             .flatMap(e => {
@@ -511,10 +511,15 @@ describe('SOTN-45, SOTN-99: how to play gives the PlayStation’s buttons, every
     });
 
     it('SOTN-45: shows the rest of How to Play from the start', () =>
-        expect(howTo.entries.filter(e => !e.revealWhen).map(e => e.id)).toEqual([
-            'how_foot',
-            'how_menus',
-            'how_any',
+        expect(howTo.entries.filter(e => !e.revealWhen).map(e => e.id)).toEqual(['how_foot', 'how_menus', 'how_any']));
+
+    it('SOTN-124: Controls has only what has buttons; the rest is on How to play, all of it from the start', () => {
+        const buttons = (r: ReferenceRow) => (r.buttons ?? []).length;
+        for (const e of howTo.entries) expect((e.rows ?? []).some(buttons), e.id).toBe(true);
+        const basics = section(SOTN_BASICS_SECTION_ID);
+        expect(basics.pad).toBeUndefined();
+        expect(basics.entries.flatMap(e => (e.rows ?? []).filter(buttons))).toEqual([]);
+        expect(basics.entries.filter(e => !e.revealWhen).map(e => e.id)).toEqual([
             'how_hearts',
             'how_sub_weapons',
             'how_relics',
@@ -524,7 +529,8 @@ describe('SOTN-45, SOTN-99: how to play gives the PlayStation’s buttons, every
             'how_food',
             'how_saving',
             'how_map',
-        ]));
+        ]);
+    });
 
     /* the core's label beside the pad: 14 px words in 126 px above and below it, 154 px at its sides */
     it('SOTN-106: the words beside each button of the pad fit one line', () => {
@@ -590,10 +596,10 @@ describe('SOTN-100: Ref is the game’s manual, a page at a time', () => {
             .filter(p => manualSectionRevealed(p, { result: p.revealWhen ? evaluate(p.revealWhen, s, ctx) : 'unknown', showsAll }))
             .map(p => p.title);
     };
-    const NINE = ['Story', 'Characters', 'Controls', 'On screen', 'Relics', 'Weapons', 'Spells', 'Enemies', 'Castle'];
+    const TEN = ['Story', 'Characters', 'Controls', 'On screen', 'How to play', 'Relics', 'Weapons', 'Spells', 'Enemies', 'Castle'];
 
-    it('SOTN-100: the maintainer’s nine in their order, then the shop and what comes later', () =>
-        expect(pages.map(p => p.title)).toEqual([...NINE, 'Librarian', 'Later on', 'How it ends']));
+    it('SOTN-100: the maintainer’s nine in their order, How to play after On screen (SOTN-124), then the shop and what comes later', () =>
+        expect(pages.map(p => p.title)).toEqual([...TEN, 'Librarian', 'Later on', 'How it ends']));
 
     it('SOTN-100: every section of Ref is on one page, and none is left off', () => {
         const held = pages.flatMap(p => (p.kind === 'onScreen' ? [] : p.kind === 'story' ? [p.ref, p.soFar ?? ''] : [p.ref]));
@@ -611,9 +617,9 @@ describe('SOTN-100: Ref is the game’s manual, a page at a time', () => {
 
     it('SOTN-100: the bar lists no page of the second castle or the endings before their time, and no Relics or Weapons with none held', () => {
         const start = save({ ta_28: false });
-        expect(listed(start)).toEqual([...NINE.filter(t => t !== 'Relics' && t !== 'Weapons'), 'Librarian']);
-        expect(listed(save({ invertedCastleUnlocked: true, ta_28: false }))).toEqual([...NINE.filter(t => t !== 'Relics' && t !== 'Weapons'), 'Librarian', 'Later on', 'How it ends']);
-        expect(listed(save({ isRichter: true, ta_28: false }))).toEqual([...NINE.filter(t => t !== 'Relics' && t !== 'Weapons'), 'Librarian', 'How it ends']);
+        expect(listed(start)).toEqual([...TEN.filter(t => t !== 'Relics' && t !== 'Weapons'), 'Librarian']);
+        expect(listed(save({ invertedCastleUnlocked: true, ta_28: false }))).toEqual([...TEN.filter(t => t !== 'Relics' && t !== 'Weapons'), 'Librarian', 'Later on', 'How it ends']);
+        expect(listed(save({ isRichter: true, ta_28: false }))).toEqual([...TEN.filter(t => t !== 'Relics' && t !== 'Weapons'), 'Librarian', 'How it ends']);
     });
 
     it('SOTN-100: a player who asked to see everything has those two pages from the start', () => {
