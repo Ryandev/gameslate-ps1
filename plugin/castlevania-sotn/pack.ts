@@ -296,6 +296,7 @@ const guide = withStepReveals(walkthrough);
 const catalogue: Catalogue = {
     variants: [
         { id: 'alucard', label: 'Alucard' },
+        /* the prologue's; Richter's own game is a variant left out here on purpose (`SOTN_RICHTER_GAME_VARIANT`) */
         { id: 'richter', label: 'Richter Belmont' },
     ],
     /* where a relic or a piece of gear is comes with its itemGuide entry: a `source` would print it twice (SOTN-110) */

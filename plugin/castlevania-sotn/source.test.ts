@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { evaluate, findItemCount, GameStateSchema, packViewsFor, type GameState } from '@gameslate/sdk';
+import { evaluate, findItemCount, GameStateSchema, packViewsFor, variantShuffling, type GameState } from '@gameslate/sdk';
 import { enemyListEntered, rareDropHad } from './enemies.js';
 import { maxUpsIn, SOTN_PICKUP_SET } from './pickups.js';
 import { describe, expect, it } from 'vitest';
@@ -353,7 +353,7 @@ describe('Castlevania: Symphony of the Night live PS1 RAM decoder', () => {
             const psx = seedAlucardConsole();
             psx.writeU32(SOTN_ADDR_PLAYABLE_CHARACTER, 1);
             const state = sotnSource.createSession(psx.memory)?.poll();
-            expect(state?.variant).toBe('richter');
+            expect(state?.variant).toBe('richter_game');
             expect(state?.counters).not.toHaveProperty('expToNext');
             expect(state?.counters).not.toHaveProperty('expStep');
         });
@@ -944,7 +944,7 @@ describe('Castlevania: Symphony of the Night live PS1 RAM decoder', () => {
         };
         expect(read()).toEqual({ variant: 'alucard', relicCounts: ['relicsFound', 'secondCastleRelics', 'vladRelics'] });
         psx.writeU32(SOTN_ADDR_PLAYABLE_CHARACTER, 1);
-        expect(read()).toEqual({ variant: 'richter', relicCounts: [] });
+        expect(read()).toEqual({ variant: 'richter_game', relicCounts: [] });
     });
 
     it('SOTN-08: beaten story bosses list their clear times, in the order beaten, under the story, and no optional one', () => {
@@ -1043,7 +1043,7 @@ describe('Castlevania: Symphony of the Night live PS1 RAM decoder', () => {
             expect(alucard.flags[ms.flagId]).toBe(true);
             expect(alucard.counters?.[`clear_${ms.flagId}`]).toBe(18);
             const richter = read(1);
-            expect(richter.variant).toBe('richter');
+            expect(richter.variant).toBe('richter_game');
             expect(richter.flags[ms.flagId]).toBe(false);
             expect(richter.counters?.[`clear_${ms.flagId}`]).toBeUndefined();
             /* the seed's real clears still count */
@@ -1063,6 +1063,9 @@ describe('Castlevania: Symphony of the Night live PS1 RAM decoder', () => {
             expect(prologue?.flags?.['isRichter']).toBe(true);
             expect(prologue?.flags?.['richterGame']).toBe(false);
             expect(prologue?.flags?.[ms.flagId]).toBe(true);
+            /* SOTN-119: the core draws Next for a variant the pack lists, and not for one it doesn't */
+            const next = (st: GameState | null | undefined) => (st ? variantShuffling(st, sotnPack.catalogue) : undefined);
+            expect([next(alucard), next(prologue), next(richter)]).toEqual(['plain', 'plain', 'unknown']);
             expect(richter.flags['richterGame']).toBe(true);
             const bosses = (s: GameState) => s.counters?.['bossesDefeated'];
             expect(bosses(alucard)).toBe((bosses(richter) ?? 0) + (ms.id.startsWith('boss_') ? 1 : 0));
@@ -1370,13 +1373,13 @@ describe('Castlevania: Symphony of the Night live PS1 RAM decoder', () => {
             /* 002800..003600: Castle Entrance progression (HP 50/50, 30 Hearts, roomsExplored 5 -> 15) */
             expect(loadFrame('002800')).toMatchObject({
                 phase: 'in_stage',
-                variant: 'richter',
+                variant: 'richter_game',
                 locationId: 'castle-entrance',
                 counters: expect.objectContaining({ hp: 50, maxHp: 50, hearts: 30, roomsExplored: 5 }),
             });
             expect(loadFrame('003600')).toMatchObject({
                 phase: 'in_stage',
-                variant: 'richter',
+                variant: 'richter_game',
                 locationId: 'castle-entrance',
                 counters: expect.objectContaining({ hp: 50, maxHp: 50, hearts: 30, roomsExplored: 15 }),
             });
@@ -1384,7 +1387,7 @@ describe('Castlevania: Symphony of the Night live PS1 RAM decoder', () => {
             /* 009500: Marble Gallery (99 Hearts, 73 rooms explored) */
             expect(loadFrame('009500')).toMatchObject({
                 phase: 'in_stage',
-                variant: 'richter',
+                variant: 'richter_game',
                 locationId: 'marble-gallery',
                 counters: expect.objectContaining({ hearts: 99, roomsExplored: 73 }),
             });
@@ -1393,7 +1396,7 @@ describe('Castlevania: Symphony of the Night live PS1 RAM decoder', () => {
             const alchemy = loadFrame('007000');
             expect(alchemy).toMatchObject({
                 phase: 'in_stage',
-                variant: 'richter',
+                variant: 'richter_game',
                 locationId: 'alchemy-laboratory',
             });
             expect(alchemy.position?.headingDeg).toBe(90);
@@ -1405,7 +1408,7 @@ describe('Castlevania: Symphony of the Night live PS1 RAM decoder', () => {
             const olroxRoof = loadFrame('015000');
             expect(olroxRoof).toMatchObject({
                 phase: 'in_stage',
-                variant: 'richter',
+                variant: 'richter_game',
                 locationId: 'olroxs-quarters',
             });
             expect(olroxRoof.position?.headingDeg).toBe(270);
@@ -1418,7 +1421,7 @@ describe('Castlevania: Symphony of the Night live PS1 RAM decoder', () => {
              */
             for (const frame of frames) {
                 const state = loadFrame(frame);
-                if (state.variant !== 'richter' || state.phase !== 'in_stage') continue;
+                if (state.variant !== 'richter_game' || state.phase !== 'in_stage') continue;
                 const ram = fs.readFileSync(path.join(snapshotsDir ?? '', frame, 'ram.bin'));
                 const record = (e: number) => ram.readInt32LE((SOTN_ADDR_TIME_ATTACK & 0x1fffff) + e * 4);
                 const set = SOTN_RICHTER_ELIMINATED_EVENTS.filter(e => record(e) !== 0);
@@ -1430,11 +1433,16 @@ describe('Castlevania: Symphony of the Night live PS1 RAM decoder', () => {
                 expect(state.counters?.['bossesDefeated'], frame).toBe(beaten.length);
             }
 
+            /* SOTN-119: the walkthrough is Alucard's, so no frame of Richter's game offers its Next */
+            const his = states.filter(([, state]) => state.flags?.['richterGame'] === true);
+            expect(his.length).toBeGreaterThan(5);
+            for (const [f, state] of his) expect(variantShuffling(state, sotnPack.catalogue), f).toBe('unknown');
+
             /* 018000: Richter climbing Royal Chapel bell-tower stairs (83 Hearts, 144 rooms explored) */
             const chapel = loadFrame('018000');
             expect(chapel).toMatchObject({
                 phase: 'in_stage',
-                variant: 'richter',
+                variant: 'richter_game',
                 locationId: 'royal-chapel',
             });
             expect(chapel.counters?.hearts).toBe(83);

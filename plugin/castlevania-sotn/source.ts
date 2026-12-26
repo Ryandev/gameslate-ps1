@@ -137,6 +137,13 @@ import {
 
 export { SOTN_GAME_ID } from './addresses.js';
 
+/**
+ * Richter's own game as `state.variant`, not in the pack's `variants` on purpose: the core then says the
+ * walkthrough, which is Alucard's, doesn't know this game, in place of Next and its chapters (SOTN-119).
+ * The prologue keeps 'richter': it is the start of Alucard's game, and its Next is his.
+ */
+export const SOTN_RICHTER_GAME_VARIANT = 'richter_game';
+
 const EXPECTED_API_EQUIP_PTR = SOTN_DRA_LOAD_ADDR + SOTN_DRA_EQUIP_DEFS_OFF; // 0x800a4b04
 const DRA_ENEMY_DEFS_ADDR = SOTN_DRA_LOAD_ADDR + SOTN_DRA_ENEMY_DEFS_OFF; // 0x800a8900
 const DRA_RODATA_MIN = 0x800a0000;
@@ -405,7 +412,7 @@ export function sotnState(raw: SotnRaw, asOf: number): GameState | null {
     /* `PLAYER_RICHTER` (`include/game.h`): Richter's own game; the prologue (stage 0x1F) is Richter too */
     const richterGame = raw.playableCharacter === 1;
     const isRichter = richterGame || raw.stageId === 0x1f;
-    const variant = isRichter ? 'richter' : 'alucard';
+    const variant = richterGame ? SOTN_RICHTER_GAME_VARIANT : isRichter ? 'richter' : 'alucard';
 
     if (
         raw.gameState === SOTN_STATE_VIDEO ||

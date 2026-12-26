@@ -564,5 +564,8 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   that tells it, each as a row with its own reveal: with no state, or a flag not read, none is told. Told as past, so no later part undoes
   it: in the second castle Richter is himself again and Maria's search is over. Richter's own game, which starts with
   the second castle open, tells none of them (`manual.test.ts`, `save-runs.test.ts`).
+- **SOTN-119** Richter's own game has no Next and no chapters: the walkthrough is Alucard's, and the page says it
+  doesn't know this game. The prologue, the start of Alucard's, keeps his (`source.test.ts`, `save-runs.test.ts`).
+  _(gameslate-ps1#14: his game asked for the prologue)_
 - **SOTN-120** No section of Ref draws two entries with one title, whatever is read: no state, a state without the
   flags, or any save (`manual.test.ts`, `save-runs.test.ts`).

@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { createEvaluationContext, evaluate, findNextStep, GameManifestSchema, GameStateSchema, listedManualSections, reachedAreas } from '@gameslate/sdk';
+import { createEvaluationContext, evaluate, findNextStep, GameManifestSchema, GameStateSchema, listedManualSections, reachedAreas, variantShuffling } from '@gameslate/sdk';
 import type { GameState } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
 import { consolePsx } from '../fake-psx.js';
@@ -279,7 +279,8 @@ describe('Ref’s pages, the next step and the areas reached, on the shared save
             );
             expect(Boolean(next?.chapter.optional), `${run} next: ${next?.step.id}`).toBe(!storyLeft && next !== null && next !== undefined);
 
-            /* SOTN-120: no person or thing twice */
+            /* SOTN-119: Alucard's Next is drawn as before; SOTN-120: no person or thing twice */
+            expect(variantShuffling(state, catalogue), run).toBe('plain');
             expect(twiceDrawn(catalogue, state), run).toEqual([]);
             /* SOTN-118: a person's line from the story is told exactly where the story's part is */
             const reads = (c: Parameters<typeof evaluate>[0] | undefined) => c !== undefined && evaluate(c, state, ctx) === 'met';
