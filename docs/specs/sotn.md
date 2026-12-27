@@ -675,7 +675,8 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   arena ...", "In Marble Gallery ..."), never "the arena" or "the lifts" of a step before it: the player may be anywhere
   (`guide/guide.test.ts`). _(a fresh judge of the pictures, 2026-12-27: "Warp to the Outer Wall if you left it")_
 - **SOTN-155** Once the second castle's Max-Ups and room items join the totals, their cards say so: "Items Found, both
-  castles". Until then they read as they did, and no level tells of the other castle by them (`source.test.ts`,
+  castles". Until then they read as they did, and no level tells of the other castle by them. Each card's list is headed by the
+  same count in either castle, taken from its rows (`source.test.ts`,
   `pack.test.ts`). _(as SOTN-154: the total went from 143 to 278 with no word)_
 - **SOTN-156** In Side Quests the second castle's optional bosses have a heading of their own, "Optional Bosses, Later in
   the Game", so a row not seen yet says whether it is for now or for later, and nothing of the second castle

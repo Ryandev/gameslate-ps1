@@ -182,18 +182,20 @@ const collectibles: CollectibleSet[] = [
         rows: 'left',
     },
     {
-        /* each card opens its own kind, ticked by the game's bit for each (SOTN-25, SOTN-107, design rule 12) */
+        /*
+         * each card opens its own kind, ticked by the game's bit for each (SOTN-25, SOTN-107, design rule 12). No
+         * `counter` here or on the room items: the card's changes once the second castle opens, so the heading counts
+         * the rows, every one of them read, and each card names its list (SOTN-155).
+         */
         id: SOTN_MAX_UP_SETS.life,
         title: 'Life Max-Ups',
         noun: 'Life Max-Up',
-        counter: 'lifeMaxUps',
         entries: sotnMaxUpEntries('life'),
     },
     {
         id: SOTN_MAX_UP_SETS.heart,
         title: 'Heart Max-Ups',
         noun: 'Heart Max-Up',
-        counter: 'heartMaxUps',
         entries: sotnMaxUpEntries('heart'),
     },
     {
@@ -209,7 +211,6 @@ const collectibles: CollectibleSet[] = [
         id: SOTN_ROOM_ITEMS_SET,
         title: 'Items in Rooms',
         noun: 'Item',
-        counter: 'roomItems',
         localSource: { file: SOTN_PICKUPS_FILE, key: SOTN_PICKUP_ITEMS_KEY },
         rows: 'left',
     },
@@ -419,13 +420,13 @@ const catalogue: Catalogue = {
             },
         ]),
         /* the first castle's alone, and in their place, once it opens, both castles' (SOTN-155): the state has one or the other */
-        { id: 'lifeMaxUps', label: 'Life Max-Ups', max: 'lifeMaxUpsTotal' },
+        { id: 'lifeMaxUps', label: 'Life Max-Ups', max: 'lifeMaxUpsTotal', opens: { checklist: SOTN_MAX_UP_SETS.life } },
         { id: 'lifeMaxUpsBoth', label: 'Life Max-Ups, both castles', max: 'lifeMaxUpsTotal', opens: { checklist: SOTN_MAX_UP_SETS.life }, revealWhen: SECOND_CASTLE_OPEN },
         { id: 'lifeMaxUpsTotal', label: 'Life Max-Ups to Find' },
-        { id: 'heartMaxUps', label: 'Heart Max-Ups', max: 'heartMaxUpsTotal' },
+        { id: 'heartMaxUps', label: 'Heart Max-Ups', max: 'heartMaxUpsTotal', opens: { checklist: SOTN_MAX_UP_SETS.heart } },
         { id: 'heartMaxUpsBoth', label: 'Heart Max-Ups, both castles', max: 'heartMaxUpsTotal', opens: { checklist: SOTN_MAX_UP_SETS.heart }, revealWhen: SECOND_CASTLE_OPEN },
         { id: 'heartMaxUpsTotal', label: 'Heart Max-Ups to Find' },
-        { id: 'roomItems', label: 'Items Found', max: 'roomItemsTotal' },
+        { id: 'roomItems', label: 'Items Found', max: 'roomItemsTotal', opens: { checklist: SOTN_ROOM_ITEMS_SET } },
         { id: 'roomItemsBoth', label: 'Items Found, both castles', max: 'roomItemsTotal', opens: { checklist: SOTN_ROOM_ITEMS_SET }, revealWhen: SECOND_CASTLE_OPEN },
         {
             /* the stock rule's count (SOTN-28): it opens what he sells now */

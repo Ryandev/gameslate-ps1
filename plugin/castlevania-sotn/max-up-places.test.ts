@@ -1,3 +1,4 @@
+import { findCounterChecklist } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
 import { openSotnDiscFiles, SOTN_ROM_PATH } from './disc.fixtures.js';
 import { readSotnLayoutEntities } from './layout.js';
@@ -20,7 +21,7 @@ describe('SOTN-107: a Max-Up’s row says which room it’s in', () => {
     });
 
     it('the Life card opens Life Max-Ups alone, the Heart card Heart alone', () => {
-        const opened = (counter: string) => sotnPack.catalogue.collectibles?.find(s => s.counter === counter)?.entries?.map(e => e.id);
+        const opened = (counter: string) => findCounterChecklist(sotnPack.catalogue, counter)?.entries?.map(e => e.id);
         expect(opened('lifeMaxUps')).toEqual(LISTS.life.map(e => e.id));
         expect(opened('heartMaxUps')).toEqual(LISTS.heart.map(e => e.id));
     });

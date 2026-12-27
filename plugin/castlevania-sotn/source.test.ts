@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { createEvaluationContext, evaluate, findItemCount, GameStateSchema, layoutSlotViews, packViewsFor, resolveNamedConditions, variantShuffling, type GameState } from '@gameslate/sdk';
+import { createEvaluationContext, evaluate, findCounterChecklist, findItemCount, GameStateSchema, getCollectibleStatus, layoutSlotViews, packViewsFor, resolveNamedConditions, variantShuffling, type GameState } from '@gameslate/sdk';
 import { enemyListEntered, rareDropHad } from './enemies.js';
 import { maxUpsIn, SOTN_PICKUP_SET } from './pickups.js';
 import { describe, expect, it } from 'vitest';
@@ -672,6 +672,35 @@ describe('Castlevania: Symphony of the Night live PS1 RAM decoder', () => {
         });
         expect(shown(open)).toEqual(['lifeMaxUpsBoth', 'heartMaxUpsBoth', 'roomItemsBoth']);
         expect(open?.counters).toMatchObject({ lifeMaxUpsBoth: 1, heartMaxUpsBoth: 2, roomItemsBoth: 1 });
+    });
+
+    it.each([false, true])('SOTN-155: every checklist that takes its total from a counter finds it in the state (second castle open: %s)', open => {
+        const psx = seedAlucardConsole();
+        if (open) psx.write(SOTN_ADDR_CASTLE_FLAGS + SOTN_CASTLE_FLAG.invertedCastleUnlocked, 1, 1);
+        const state = sotnSource.createSession(psx.memory)?.poll();
+        if (!state) throw new Error('no state');
+        expect(state.flags.invertedCastleUnlocked).toBe(open);
+        const named = sotnPack.catalogue.collectibles.flatMap(s => (s.counter === undefined ? [] : [[s.id, s.counter] as const]));
+        expect(named.length).toBeGreaterThan(0);
+        expect(named.filter(([, counter]) => state.counters?.[counter] === undefined)).toEqual([]);
+    });
+
+    it.each([false, true])('SOTN-155: a Max-Ups list counts by its rows what its card counts (second castle open: %s)', open => {
+        const psx = seedAlucardConsole();
+        if (open) psx.write(SOTN_ADDR_CASTLE_FLAGS + SOTN_CASTLE_FLAG.invertedCastleUnlocked, 1, 1);
+        /* NO0's pickups 0 (Life) and 2 (Heart) */
+        psx.write(SOTN_ADDR_CASTLE_FLAGS + SOTN_PICKUP_FLAGS_OFF, 1, 0b101);
+        const state = sotnSource.createSession(psx.memory)?.poll();
+        if (!state) throw new Error('no state');
+        const cat = sotnPack.catalogue;
+        for (const kind of ['lifeMaxUps', 'heartMaxUps']) {
+            const card = cat.counters.find(c => c.id === (open ? `${kind}Both` : kind));
+            if (!card?.max) throw new Error(`no card for ${kind}`);
+            const rows = (findCounterChecklist(cat, card.id)?.entries ?? []).filter(e => !e.when || evaluate(e.when, state) === 'met');
+            const got = rows.map(e => getCollectibleStatus(e, state));
+            expect([got.filter(s => s === 'collected').length, got.length], card.id).toEqual([state.counters?.[card.id], state.counters?.[card.max]]);
+            expect(got.filter(s => s === 'untracked'), card.id).toEqual([]);
+        }
     });
 
     it('SOTN-04: once the second castle opens, its relics and rooms count too', () => {
