@@ -1,17 +1,19 @@
 import fs from 'node:fs';
-import { guardNotNull, type MapLayer } from '@gameslate/sdk';
+import { findCameraPoint, guardNotNull, type MapLayer } from '@gameslate/sdk';
 import { openPsxDisc } from '../psx-iso.js';
-import { readCcBackdrop, readCcView, throughMatrix, type CameraMatrix, type CcBackdrop, type CcView } from './backdrop.js';
+import { readCcBackdrop, readCcView, type CcBackdrop, type CcView } from './backdrop.js';
 import { MENU_PRD_RECORD, openCcDiscFs, roomPicturesRecordIndex, parseCpt, parseDrp, readStblChapters } from './disc-fs.js';
 import { maybeDecompressSszl } from './sszl.js';
 import { fieldOpLength } from './field-script.js';
 import { parseRoomWalkmesh, type RoomWalkmesh } from './walkmesh.js';
 
-/** Where the app draws a spot on a floor: through its `camera`, or by its `affine` where it has none.
- * The sdk's own layer has no `camera` yet (Ryandev/gameslate#829), so it's asked for here. */
-export function pointOnFloor(layer: Pick<MapLayer, 'affine'> & { camera?: CameraMatrix }, { x, y, z }: { x: number; y: number; z: number }): [number, number] {
+/** Where the app draws a spot on a floor: through its `camera`, or by its `affine` where it has none. */
+export function pointOnFloor(layer: Pick<MapLayer, 'affine' | 'camera'>, { x, y, z }: { x: number; y: number; z: number }): [number, number] {
     const { camera } = layer;
-    if (camera) return throughMatrix(camera, [x, y, z]) ?? [NaN, NaN];
+    if (camera) {
+        const at = findCameraPoint(camera, x, y, z);
+        return at ? [at.u, at.v] : [NaN, NaN];
+    }
     const [a, b, tx, c, d, ty] = layer.affine;
     return [a * x + b * z + tx, c * x + d * z + ty];
 }

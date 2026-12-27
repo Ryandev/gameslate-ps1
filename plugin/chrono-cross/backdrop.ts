@@ -1,4 +1,4 @@
-import { extent, guard } from '@gameslate/sdk';
+import { extent, guard, type Camera } from '@gameslate/sdk';
 import { parseCpt } from './disc-fs.js';
 import { maybeDecompressSszl } from './sszl.js';
 
@@ -160,13 +160,6 @@ export function pieceColour(b: CcBackdrop, p: CcPiece, x: number, y: number): nu
 }
 
 type Row = readonly [number, number, number, number];
-export type CameraMatrix = readonly [...Row, ...Row, ...Row];
-
-/** Where the app puts a spot of the room, y up, by a floor's `camera`; null behind it (the core's ticket Ryandev/gameslate#829). */
-export function throughMatrix(m: CameraMatrix, [x, y, z]: readonly [number, number, number]): [number, number] | null {
-    const [pu, pv, w] = [m.slice(0, 4), m.slice(4, 8), m.slice(8)].map(([a = 0, b = 0, c = 0, d = 0]) => a * x + b * y + c * z + d);
-    return pu === undefined || pv === undefined || w === undefined || w <= 0 ? null : [pu / w, pv / w];
-}
 
 /** Where the camera puts a point (the game's own axes, y down), with the picture's middle at (160, 120), and how far off it is; null behind the camera. */
 export function throughCamera({ turn, move, screen }: CcCamera, [x, y, z]: readonly [number, number, number]): [number, number, number] | null {
@@ -180,7 +173,7 @@ export function throughCamera({ turn, move, screen }: CcCamera, [x, y, z]: reado
  * The camera as the Map's floor carries it, for a drawing `scale` times the picture and moved by `left` and `top`:
  * rows of a 3x4 matrix from the room's own units, y up, to `[u * w, v * w, w]`, `w` how far off the spot is.
  */
-export function cameraMatrix({ turn, move, screen }: CcCamera, { scale, left, top }: { readonly scale: number; readonly left: number; readonly top: number }): CameraMatrix {
+export function cameraMatrix({ turn, move, screen }: CcCamera, { scale, left, top }: { readonly scale: number; readonly left: number; readonly top: number }): Camera {
     /* the game's y runs down; 0 - n, so a 0 is never written as -0 */
     const row = (i: number): Row => [turn[3 * i] ?? 0, 0 - (turn[3 * i + 1] ?? 0), turn[3 * i + 2] ?? 0, move[i] ?? 0];
     const far = row(2);

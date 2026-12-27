@@ -4,8 +4,8 @@ import { describe, expect, it } from 'vitest';
 import { consolePsx } from '../fake-psx.js';
 import type { GameMemory } from '@gameslate/sdk/plugin';
 import { ADDR, FIELD_ENTITY } from './addresses.js';
-import { throughCamera, throughMatrix, type CcBackdrop } from './backdrop.js';
-import { withDisc, type TestDisc } from './disc.fixtures.js';
+import { throughCamera, type CcBackdrop } from './backdrop.js';
+import { pointOnFloor, withDisc, type TestDisc } from './disc.fixtures.js';
 import { longestDrawList, type DrawnShape } from './draw-lists.fixtures.js';
 import { buildCcLocationMap } from './map.js';
 import { backdropPicture } from './painted.js';
@@ -111,19 +111,19 @@ describe('Chrono Cross backdrops against the recorded runs', () => {
                     psx.ram.set(ram);
                     const position = ccSource.createSession(psx.memory)?.poll()?.position;
                     if (position?.roomId === undefined) continue;
-                    const { x, y, z, roomId } = position;
+                    const { x, z, roomId } = position;
                     const seen = off.get(roomId) ?? [];
                     if (seen.length >= PLACES_A_ROOM || tried.has(`${roomId},${x},${z}`)) continue;
                     const backdrop = disc.backdrop(roomId);
-                    const camera = floorOf(disc, roomId, 1)?.camera;
-                    if (!backdrop || !camera) continue;
+                    const floor = floorOf(disc, roomId, 1);
+                    if (!backdrop || !floor?.camera) continue;
                     const shapes = longestDrawList(ram);
                     /* a room still loading draws the last one's */
                     if (shareOf(shapes, backdrop) < 0.98) continue;
                     const feet = feetOf(shapes, isLeaderHidden(psx.memory) ? BOAT_COLOURS : LEADER_COLOURS);
                     if (!feet) continue;
                     tried.add(`${roomId},${x},${z}`);
-                    const at = throughMatrix(camera, [x, y, z]) ?? [NaN, NaN];
+                    const at = pointOnFloor(floor, position);
                     const scale = 1000 / Math.max(backdrop.width, backdrop.height);
                     off.set(roomId, [...seen, Math.hypot(feet[0] - backdrop.left - at[0] / scale, feet[1] - backdrop.top - at[1] / scale)]);
                 }
@@ -169,9 +169,10 @@ describe('Chrono Cross backdrops against the recorded runs', () => {
                     for (const { id: pin, kind, world: [x, y, z] } of layer.landmarks) {
                         if (kind === 'calibration') continue;
                         pins++;
-                        const [at, own] = [throughMatrix(layer.camera, [x, y, z]), throughCamera(camera, [x, -y, z])];
+                        const [at, own] = [pointOnFloor(layer, { x, y, z }), throughCamera(camera, [x, -y, z])];
                         const scale = layer.viewBox[0] / frame.width;
-                        if (!at || !own || Math.hypot(at[0] / scale - own[0] + frame.left, at[1] / scale - own[1] + frame.top) > 0.01) wrong.push(pin);
+                        /* behind the camera is NaN, which is not near */
+                        if (!own || !(Math.hypot(at[0] / scale - own[0] + frame.left, at[1] / scale - own[1] + frame.top) <= 0.01)) wrong.push(pin);
                     }
                 }
             });

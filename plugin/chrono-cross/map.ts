@@ -1,6 +1,7 @@
 import {
     append,
     extent,
+    type Camera,
     type Condition,
     type FloorplanDrawingOutput,
     type FloorplanLayer,
@@ -11,7 +12,7 @@ import { distinctTriangles, edgePaths, onGround, outlineOf, shadeRoom, yUp, type
 import { PADDING, VIEW_WIDTH, type Vec3 } from '../topdown.js';
 import { isTakenPin, treasurePins } from '../treasure-pins.js';
 import { CC_CHEST_FLAGS, CC_CHESTS_SET } from './addresses.js';
-import { cameraMatrix, throughCamera, type CameraMatrix, type CcCamera, type CcFrame, type CcView } from './backdrop.js';
+import { cameraMatrix, throughCamera, type CcCamera, type CcFrame, type CcView } from './backdrop.js';
 import { PIN_CATEGORIES } from './pin-categories.js';
 import { locationIdForRoom, locationNameOf } from './places.js';
 import type { BitState, TreasureKind } from './treasures.js';
@@ -56,9 +57,8 @@ export const CC_MAP_COLOURS = {
 
 type LocationMeta = LocalManifest['locations'][string];
 type MapMeta = NonNullable<LocationMeta['map']>;
-/** The core's ticket Ryandev/gameslate#829: the sdk has no `camera` on a layer yet. With the version that has, `LocationMeta` is enough. */
-type CcLayer = MapMeta['layers'][number] & { readonly camera?: CameraMatrix };
-export type CcLocationMeta = Omit<LocationMeta, 'map'> & { readonly map: Omit<MapMeta, 'layers'> & { layers: CcLayer[] } };
+/** A place as the map build writes it: always with a map. */
+type CcLocationMeta = LocationMeta & { readonly map: MapMeta };
 
 export interface CcLootNameTables {
     /** SLUS_010.41 String Table 0: Equipment & Materials (`0x0001..0x00FF`). */
@@ -172,7 +172,7 @@ function framingPointsOf(room: RoomWalkmesh): Vec3[] {
 interface SeenRoom {
     readonly room: RoomWalkmesh;
     readonly fit: CcNorthUpFit;
-    readonly camera: CameraMatrix;
+    readonly camera: Camera;
 }
 
 /** The room placed on its own picture (CC-18). A spot behind the camera is put far out of the frame. */

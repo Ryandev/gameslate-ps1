@@ -1,5 +1,7 @@
+import { findCameraPoint } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
-import { readCcBackdrop, throughCamera, throughMatrix } from './backdrop.js';
+import { readCcBackdrop, throughCamera } from './backdrop.js';
+import { pointOnFloor } from './disc.fixtures.js';
 import { buildCcLocationMap } from './map.js';
 import { backdropPicture } from './painted.js';
 import type { RoomWalkmesh } from './walkmesh.js';
@@ -116,8 +118,8 @@ describe("Chrono Cross rooms drawn as the game paints them", () => {
         expect(doors).toEqual([[0, 500, 10], [100, 0, -90]]);
         const scale = 1000 / 64;
         /* 10 north and twice as near is 20 pixels up from the middle; the other, past the picture's edge, says so */
-        expect(doors.map(world => throughMatrix(matrix, world))).toEqual([[500, 250 - 20 * scale], [500 + 100 * scale, 250 + 90 * scale]]);
-        expect(throughMatrix(matrix, [0, 1000, 0])).toBeNull();
+        expect(doors.map(([x, y, z]) => pointOnFloor(layer, { x, y, z }))).toEqual([[500, 250 - 20 * scale], [500 + 100 * scale, 250 + 90 * scale]]);
+        expect(findCameraPoint(matrix, 0, 1000, 0)).toBeUndefined();
         /* the outline is where the camera has the room's corners */
         expect(drawing.layers.flatMap(l => l.paths).join()).toContain(`${500 + 20 * scale} 250`);
         /* seen from above for a core that doesn't know `camera`: the whole room in the picture's frame, north up */
