@@ -2,6 +2,7 @@ import { guard, guardNotNull, type AssetOutput } from '@gameslate/sdk';
 import { ENEMIES_ASSET_ID, sotnActorNotes, sotnEnemyPictureIds, type EntryFilters, type SotnEnemyDef } from './enemies.js';
 import { psxBgr555ToRgba } from '../psx-tim.js';
 import { readSotnStandingDouble, withoutAfterImages } from './boss-pictures.js';
+import { SOTN_FIGURES, sotnEnemyFigure, type SotnFigure } from './enemy-figure.js';
 import { isEnemyNotesKey, SOTN_BOSSES } from './live-enemies.js';
 import {
     SOTN_ENEMY_LIST_ENTRIES,
@@ -107,12 +108,14 @@ const PICTURE_ENCODING = { format: 'webp', lossless: true } as const;
 /**
  * Every Enemy List entry's picture, filed under the id `sotnEnemyPictureIds` gives it: its name's
  * actor key for the first entry of a name (the map's token for its dots), else its list key.
- * `drawnApart` has the ones not drawn as their page is, by entry.
+ * `drawnApart` has the ones not drawn from their page, by entry, and `figures` how the ones the usual
+ * cut to the enemy's own body doesn't fit are cut (SOTN-152).
  */
 export function sotnEnemyPictureOutputs(
     monster: Uint8Array,
     ids: readonly string[],
     drawnApart: ReadonlyMap<number, SotnPicture> = new Map(),
+    figures: ReadonlyMap<number, SotnFigure> = new Map(),
 ): AssetOutput[] {
     /* ids for another count of entries are a list read gone wrong */
     if (ids.length !== SOTN_ENEMY_LIST_ENTRIES)
@@ -122,7 +125,7 @@ export function sotnEnemyPictureOutputs(
         id,
         purpose: 'actor' as const,
         encoding: PICTURE_ENCODING,
-        ...(drawnApart.get(index) ?? readSotnEnemyPicture(monster, index)),
+        ...(drawnApart.get(index) ?? sotnEnemyFigure(readSotnEnemyPicture(monster, index), figures.get(index))),
     }));
 }
 
@@ -159,7 +162,13 @@ export function sotnEnemyAssetOutputs(
     files: SotnPictureFiles,
 ): AssetOutput[] {
     const ids = sotnEnemyPictureIds(defs, list);
-    const pictures = sotnEnemyPictureOutputs(files.monster, ids, bossesDrawnApart(list, files));
+    const figures = new Map(
+        list.flatMap((enemyId, index) => {
+            const figure = SOTN_FIGURES.get(enemyId);
+            return figure === undefined ? [] : [[index, figure] as const];
+        }),
+    );
+    const pictures = sotnEnemyPictureOutputs(files.monster, ids, bossesDrawnApart(list, files), figures);
     const { actors } = sotnActorNotes(defs, list, filters);
     /* the map draws a dot that names its own card from the picture under that card's key, never from
      * the card's `picture` (core MAP-457): without a copy there it would be a plain dot (SOTN-148) */

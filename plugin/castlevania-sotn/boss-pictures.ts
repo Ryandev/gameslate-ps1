@@ -1,5 +1,6 @@
-import { extent, guard } from '@gameslate/sdk';
+import { guard } from '@gameslate/sdk';
 import { psx4bppToRgba } from '../psx-tim.js';
+import { cutTo } from './enemy-figure.js';
 import type { SotnPicture } from './pictures.js';
 
 /*
@@ -92,19 +93,4 @@ function largestPiece(cells: Uint8Array, width: number): number[] {
         if (piece.length > best.length) best = piece;
     }
     return best;
-}
-
-function cutTo(kept: readonly number[], from: { width: number; pixels: Uint8Array }): SotnPicture {
-    const xs = kept.map(i => i % from.width);
-    const ys = kept.map(i => Math.floor(i / from.width));
-    const { min: left, max: right } = extent(xs, 'the figure from side to side');
-    const { min: top, max: bottom } = extent(ys, 'the figure from top to bottom');
-    const width = right - left + 1;
-    const height = bottom - top + 1;
-    const pixels = new Uint8Array(width * height * 4);
-    kept.forEach((i, n) => {
-        const to = ((ys[n] ?? 0) - top) * width + (xs[n] ?? 0) - left;
-        pixels.set(from.pixels.subarray(i * 4, i * 4 + 4), to * 4);
-    });
-    return { width, height, pixels };
 }

@@ -143,6 +143,20 @@ describe("SOTN-24: the Enemy List's pictures", () => {
         expect(builtAssetProblems([{ id: 'enemies', outputs }])).toEqual([]);
     });
 
+    it('SOTN-152: the asset draws each enemy by its own row: a second body stays, but not beside a Frozen Half', () => {
+        const FROZEN_HALF = 0xd9;
+        const two = handMonster(SOTN_ENEMY_LIST_ENTRIES, (_, set) => [0, 20].forEach(x => set(x, 0, RED)));
+        const list = Array.from({ length: SOTN_ENEMY_LIST_ENTRIES }, (_, i) => [0xfd, 0x32, FROZEN_HALF][i] ?? 10);
+        const def = (id: number, name: string): SotnEnemyDef => ({ id, name, facts: { hp: id }, pieces: [] });
+        const defs = [def(10, 'Bat'), def(0xfd, 'Doppleganger10'), def(0x32, 'Olrox'), def(FROZEN_HALF, 'Frozen Half')];
+        const outputs = sotnEnemyAssetOutputs(defs, list, list.map(() => ({ area: ['cave'] })), {
+            monster: two,
+            bo4: handDouble(),
+        });
+        const widthOf = (id: string) => outputs.flatMap(o => (o.kind === 'image' && o.id === id ? [o.width] : []));
+        expect([widthOf('bat'), widthOf(actorLabelToSlug('Frozen Half'))]).toEqual([[21], [1]]);
+    });
+
     const romPath = process.env.SOTN_ROM;
     it.skipIf(!romPath)(
         "from the retail disc: MONSTER.BIN sits where the game reads it, and every entry has a picture smaller than its page",

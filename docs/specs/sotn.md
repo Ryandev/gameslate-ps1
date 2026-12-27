@@ -661,3 +661,10 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   the Stone Skull) says "HP Can't be killed" on its card and never that number, and keeps its tip. One
   whose own code sets its hit points as it appears (the Vandal Sword) gives those, not its row's
   (`enemies.test.ts`, `enemy-drops.test.ts` on the player's disc). _(a fresh judge of the pictures, 2026-12-27)_
+- **SOTN-152** An Enemies picture is the enemy's own body, drawn as large as it can be: a stray dot apart from it is left
+  out, and so is a thrown thing or an effect apart from it when the enemy is drawn larger without (the Skeleton's
+  bone). What is near it (a flail's ball), another body of its own (two Bats) and every part of one
+  that is several floating things stay. The few enemies the rule doesn't fit are listed, each with why
+  (`enemy-figure.ts`), among them two whose near-black glow is left out. A live enemy on the Map is drawn from
+  the same picture (SOTN-38). Shown once the game's maps are built again (`enemy-figure.test.ts`, also on the
+  player's disc). _(a fresh judge of the pictures, 2026-12-27: "a small skeleton with its thrown bone far above")_
