@@ -370,7 +370,9 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   game mark it as it marks its parts (`source.test.ts`).
 - **SOTN-64** A boss the scene before its fight hides (the Succubus as Lisa, the last Dracula out of
   sight) isn't on the Map, its pin or its bar, until the scene has shown who it is
-  (`source.test.ts`; `live-enemies.test.ts` with `SOTN_DECOMP` set). _(gameslate#469)_
+  (`source.test.ts`; `live-enemies.test.ts` with `SOTN_DECOMP` set). The Gold Ring's step goes to the coffin room, the last place
+  he can see, on both maps and in its picture: its "Show on map" opened the dream and named her
+  (`goal-pins.test.ts`, `bosses.test.ts`). _(gameslate#469; the step, the walk of 2026-12-27)_
 - **SOTN-70** A walkthrough step says where to start, which way to go, what to do there and how you
   know it worked, and names the abilities it takes. Each direction, door, switch, lever or lift a
   step or a Where line names is where the player's disc puts it: the test holds the words beside the
@@ -382,7 +384,8 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   strike. Our own words, with no number or element (the card has those from the disc), and nothing of
   what's still ahead, since a card shows its Tip at every spoiler level (`tactics.test.ts`).
   _(the maintainer, 2026-12-24: "more detail on the enemies, how to beat/weaknessess")_
-- **SOTN-72** A boss's step has the boss's own pin (SOTN-94), so "Show on map" goes to the fight; the
+- **SOTN-72** A boss's step has the boss's own pin (SOTN-94), so "Show on map" goes to the fight (the Succubus's goes to the
+  coffin room, SOTN-64); the
   save room to use first is in its text, and is that step's zone's (`guide/route.test.ts`). _(the maintainer,
   2026-12-24: "the map is the big big sell"; the player's pass, 2026-12-25: the boss's step showed the
   nearest save room)_
@@ -589,9 +592,9 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   square, with the name, picture and reveal of its Local map's pin. A fight's or a lever's is drawn only while Next is
   that step (sdk MAP-421), and so is a person's or an item's. Every step names one but the tallies:
   Death by the gate, Maria, the Librarian, the Caverns' switch, the Clock Room's lift, the Spike Breaker and the Silver Ring
-  have theirs. A relic or a save room the Whole map already pins keeps that one pin, always there and marked
-  while Next is it. The Gold Ring's fight is in the nightmare, on neither castle's map: its mark is the save room its
-  coffin seems to be. The prologue's step has none, for no room leads there. A goal of one castle is never on the
+  have theirs. A tally is done with the last step above it, so it is never Next (`guide/guide.test.ts`). A relic or a save room
+  the Whole map already pins keeps that one pin, always there and marked while Next is it. The Gold Ring's is the save room its
+  coffin seems to be (SOTN-64). The prologue's step has none, for no room leads there. A goal of one castle is never on the
   other's map (`goal-pins.test.ts`). _(the lead, 2026-12-26: "nothing is ringed today" on the Whole map)_
 - **SOTN-124** Ref's Controls page has only what has buttons: the pad, each body's moves, the pause screen and
   what works any time. Hearts and sub-weapons, relics, spells, levels, ailments, food, save rooms and the map are a

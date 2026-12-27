@@ -25,7 +25,7 @@ import { buildSotnCastleOverview, buildSotnZoneMap, onCastleMap, type SotnPlaced
 import { SOTN_NPCS } from './npcs.js';
 import { sotnPack } from './pack.js';
 import { getPickupZone, pickupId, SOTN_PICKUP_STAGES } from './pickups.js';
-import { SOTN_ZONES } from './places.js';
+import { isZoneOnCastleMap, SOTN_ZONES } from './places.js';
 import { room } from './render.fixtures.js';
 import { ROOMS_ASSET_ID, SOTN_ROOMS_KEY } from './rooms.js';
 import { sotnSource } from './source.js';
@@ -41,6 +41,8 @@ interface Maps {
 }
 
 const goals = sotnGoals(walkthrough);
+/* a save room to look at, that the game's own castle map doesn't mark as one */
+const COFFIN_ROOM = 'save_underground-caverns_r37';
 const secondCastle = new Map(SOTN_ZONES.map(s => [s.id, s.inverted]));
 const pinsFor = (pins: readonly MapLandmark[], goal: Goal) =>
     pins.filter(p => p.goal?.locationId === goal.locationId && p.goal.pinId === goal.pinId);
@@ -69,18 +71,12 @@ function expectEveryGoalOnce({ zones }: Maps, areaOf: (square: string) => string
             continue;
         }
         guardNotNull(pin, `${at} is nowhere on the whole map`);
-        if (goal.locationId === 'nightmare') {
-            /* the coffin room, which reads as the save room it looks like, never as whom it holds */
-            expect(pin.label, at).toBe('Save Room');
-            expect(areaOf(squareOf(pin, inverted)), at).toBe('underground-caverns');
-            continue;
-        }
         const own = zones.get(goal.locationId)?.local.find(p => p.id === goal.pinId);
         guardNotNull(own, `${at} is not on its own area's map`);
         expect(areaOf(squareOf(pin, inverted)), at).toBe(goal.locationId);
         expect(toldBy(pin), at).toEqual(toldBy(own));
         /* what the whole map pinned already keeps its one pin, there whatever Next is */
-        expect(pin.goal?.always, at).toBe(/^(pin_boss|switch|npc|pickup)_/.test(goal.pinId) ? undefined : true);
+        expect(pin.goal?.always, at).toBe(/^(pin_boss|switch|npc|pickup)_/.test(goal.pinId) || goal.pinId === COFFIN_ROOM ? undefined : true);
     }
 }
 
@@ -114,15 +110,16 @@ function madeUpMaps(): Maps {
                     pickups.push({ stageDir: s.stageDir, index, kind: 'item', name: `Made-up ${index}`, zoneId: spec.id, inverted: spec.inverted, places: [at(k++)] });
         const relics = SOTN_RELICS.filter(r => r.group !== 'extra' && r.locationId === spec.id).map(r => ({ relicIndex: r.relicIndex, ...at(k++) }));
         const long = room({ left: 1, right: 30, top: row(i), bottom: row(i), stageDir: spec.stageDir });
-        const save = room({ left: 32, right: 32, top: row(i), bottom: row(i), stageDir: spec.stageDir, roomIndex: 31, isSaveRoom: true });
-        const exits = spec.id === 'underground-caverns' ? [{ castleX: px(33), castleY: px(row(i)), destZoneId: 'nightmare', destZoneName: 'Nightmare' }] : [];
-        zones.set(spec.id, { spec, stageBins: new Map(), rooms: [long, save], exits, relics });
+        const saves = goals.flatMap(g => (g.locationId === spec.id && g.pinId.startsWith('save_') ? [Number(g.pinId.split('_r')[1])] : []));
+        const saveRooms = saves.map((roomIndex, n) =>
+            room({ left: 32 - n, right: 32 - n, top: row(i), bottom: row(i), stageDir: spec.stageDir, roomIndex, isSaveRoom: true }));
+        zones.set(spec.id, { spec, stageBins: new Map(), rooms: [long, ...saveRooms], exits: [], relics });
     });
     const things: SotnPlacedThings = { npcs, pickups, bosses, switches };
     const overviewOf = (inverted: boolean) => {
         const cells = SOTN_ZONES.flatMap((spec, i) =>
             spec.inverted !== inverted ? [] : Array.from({ length: 32 }, (_, x) => ({
-                tileX: x + 1, tileY: row(i), kind: x === 31 ? (4 as const) : (1 as const),
+                tileX: x + 1, tileY: row(i), kind: x === 31 && spec.id !== 'underground-caverns' ? (4 as const) : (1 as const),
                 openTop: true, openBottom: true, openLeft: true, openRight: true,
             })));
         const relics = [...zones.values()].filter(v => v.spec.inverted === inverted).flatMap(v => v.relics);
@@ -148,6 +145,15 @@ describe('SOTN-123: where Next is, on the whole map', () => {
     it('every step names a pin, but for those that are not one place', () => {
         const steps = walkthrough.chapters.flatMap(c => c.steps);
         expect(steps.filter(s => !s.pinId).map(s => s.id)).toEqual(Object.keys(NO_PIN));
+        /* the support record says every place Next names is marked: a step that loses its pin takes that back */
+        const { features } = z.object({ features: z.record(z.object({ state: z.string() })) })
+            .parse(JSON.parse(fs.readFileSync(new URL('./support.json', import.meta.url), 'utf8')));
+        expect(features['map.nextMarked']?.state).toBe('yes');
+    });
+
+    /* SOTN-64: "Show on map" opens the place a step names, so the dream would show itself before its scene does */
+    it('sends the player to no place the castle’s map hasn’t, but the prologue he starts in', () => {
+        expect(goals.filter(g => !isZoneOnCastleMap(g.locationId)).map(g => g.locationId)).toEqual(['prologue-bloodlines']);
     });
 
     it.each([
@@ -226,6 +232,17 @@ describe.runIf(SOTN_ROM_PATH)('SOTN-123, on the player’s disc', () => {
         for (const [id, label] of [['spike_breaker', 'Spike Breaker'], ['claim_silver_ring', 'Silver Ring']]) {
             const s = walkthrough.chapters.flatMap(c => c.steps).find(st => st.id === id);
             expect(maps.zones.get(s?.locationId ?? '')?.local.find(p => p.id === s?.pinId)?.label, id).toBe(label);
+        }
+        /* the Gold Ring's is the save room its coffin seems to be: the one beside the way into the dream */
+        const caverns = maps.zones.get('underground-caverns');
+        const coffinRoom = caverns?.whole.find(p => p.goal?.pinId === COFFIN_ROOM);
+        guardNotNull(coffinRoom, 'no coffin room');
+        expect(coffinRoom.label).toBe('Save Room');
+        const waysToDream = (caverns?.local ?? []).filter(p => p.area === 'nightmare');
+        expect(waysToDream).toHaveLength(1);
+        for (const { world: [x, , minusY] } of waysToDream) {
+            expect(Math.floor(minusY / 256)).toBe(Math.floor(coffinRoom.world[2] / 256));
+            expect(Math.abs(Math.floor(x / 256) - Math.floor(coffinRoom.world[0] / 256))).toBe(1);
         }
         /* any step may be Next in a save that skipped about, not only those a recorded run has */
         for (const { whole } of maps.zones.values())

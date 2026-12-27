@@ -121,8 +121,11 @@ describe('SOTN-94: a boss is pinned where the disc has its fight', () => {
     it("is every fight's guide step's pin, in the step's zone, its quest named with it", () => {
         for (const boss of SOTN_BOSSES) {
             const pinId = findBossPinId(boss.eventIndex);
-            const steps = guideSteps.filter(s => s.pinId === pinId);
-            expect(steps.map(s => s.locationId), boss.label).toEqual([boss.zoneId]);
+            /* the Succubus's step is the coffin room's: her own place would tell the dream (SOTN-64) */
+            const masked = boss.unmaskedBy !== undefined;
+            const steps = guideSteps.filter(s => (masked ? s.id === 'gold_ring' : s.pinId === pinId));
+            expect(steps.map(s => [s.locationId, s.pinId]), boss.label)
+                .toEqual([masked ? ['underground-caverns', 'save_underground-caverns_r37'] : [boss.zoneId, pinId]]);
             expect(pin(boss.label)).toMatchObject({ id: pinId, area: boss.zoneId });
             const named = pin(boss.label).revealWhen;
             /* a step of the second castle waits to be done (SOTN-03, `guide.test.ts`) */

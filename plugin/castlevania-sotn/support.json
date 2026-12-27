@@ -170,8 +170,8 @@
       "seen": "Seen in the app on a recorded playthrough and on shared saves."
     },
     "map.nextMarked": {
-      "state": "partial",
-      "note": "46 of the story's 59 steps are marked on the Map, and the rest are named without a mark."
+      "state": "yes",
+      "seen": "Every step that goes somewhere was tried in the app, one by one, on game states made for it. Not yet seen in play."
     },
     "map.routes": {
       "state": "partial",
@@ -235,7 +235,7 @@
     },
     "missions.showOnMap": {
       "state": "partial",
-      "note": "Relics, rooms, Max-Ups and most story steps can be shown, but about one step in five has no place."
+      "note": "Every walkthrough step can be shown. An optional boss's row in Side Quests can't: its step in the walkthrough can."
     },
     "missions.timeline": {
       "state": "na"

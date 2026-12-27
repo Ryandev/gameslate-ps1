@@ -399,13 +399,17 @@ describe('SOTN-30: the next step waits on a chapter until all of it is done, wha
         };
         const inventory: string[] = [];
         const told: string[] = [];
+        const passed: string[] = [];
         let seen = 0;
         /* an optional chapter comes up once the story has no step left (SOTN-101) */
         const chapters = catalogue.walkthrough?.chapters ?? [];
         for (const step of [...chapters.filter(c => !c.optional), ...chapters.filter(c => c.optional)].flatMap(c => c.steps)) {
             const before = state(step.locationId ?? '', flags, inventory);
-            /* a closing step is done with the last of its chapter, so it never comes up */
-            if (step.done && evaluate(step.done, before) === 'met') continue;
+            /* a closing step is done with the last of its chapter, so it never comes up, and needs no pin (SOTN-123) */
+            if (step.done && evaluate(step.done, before) === 'met') {
+                passed.push(step.id);
+                continue;
+            }
             expect(next(before)?.step.id).toBe(step.id);
             seen++;
             for (const [word, reveal] of secrets) {
@@ -419,6 +423,7 @@ describe('SOTN-30: the next step waits on a chapter until all of it is done, wha
             if (step.pinId === findBossPinId(14)) flags.invertedCastleUnlocked = true;
         }
         expect(told).toEqual([]);
+        expect(passed).toEqual(['all_five_relics', 'every_first_castle_find', 'every_second_castle_find']);
         expect(seen).toBeGreaterThan(40);
     });
 });

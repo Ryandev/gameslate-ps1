@@ -2,7 +2,7 @@ import { guardNotNull, type MapLandmark, type Walkthrough } from '@gameslate/sdk
 import { castleCellId } from './castle-map.js';
 import { walkthrough } from './guide/walkthrough.js';
 import { buildSotnZoneMap, onCastleMap, SOTN_INVERTED_OVERVIEW_ID, type SotnCastleOverview, type SotnPlacedThings } from './map.js';
-import { roomTag, SOTN_CELL_PX, type SotnParsedRoom, type SotnParsedZone } from './stage.js';
+import { SOTN_CELL_PX, type SotnParsedZone } from './stage.js';
 
 /*
  * Where Next is, on the whole map (SOTN-123): a step's own pin is on its area's Local map, and the
@@ -32,11 +32,6 @@ function localPin(zone: SotnParsedZone, pinId: string, placed: SotnPlacedThings)
 
 const squareOf = (castlePx: number): number => Math.floor(castlePx / SOTN_CELL_PX);
 
-const isBeside = (r: SotnParsedRoom, way: { castleX: number; castleY: number }): boolean => {
-    const [x, y] = [squareOf(way.castleX), squareOf(way.castleY)];
-    return y >= r.top && y <= r.bottom && (x === r.left - 1 || x === r.right + 1);
-};
-
 const isSameThing = (a: MapLandmark, b: MapLandmark): boolean =>
     a.category === b.category && a.world.every((v, i) => v === b.world[i]);
 
@@ -52,22 +47,6 @@ function standIn({ cell: _localRoom, ...pin }: MapLandmark, goal: Goal, overview
 }
 
 /**
- * The pin that shows the way to a zone neither castle's map has: the room its entrance is in, the
- * coffin room for the nightmare. That room reads as the save room it seems to be, as on its own
- * area's map, so nothing is said of the fight in it. No room leads to the prologue.
- */
-function findPinBefore(zoneId: string, zones: Zones, placed: SotnPlacedThings): { zone: SotnParsedZone; pin: MapLandmark } | undefined {
-    for (const zone of zones.values()) {
-        const way = zone.exits.find(e => e.destZoneId === zoneId);
-        if (!way || !onCastleMap(zone)) continue;
-        const room = zone.rooms.find(r => r.isSaveRoom && isBeside(r, way));
-        guardNotNull(room, () => `no save room of ${zone.spec.id} beside the way to ${zoneId}`);
-        return { zone, pin: localPin(zone, `save_${zone.spec.id}_${roomTag(zone, room)}`, placed) };
-    }
-    return undefined;
-}
-
-/**
  * A castle's whole map with a pin for each goal in it: the very pin its area's Local map has, so its
  * place, name, picture and reveal are that one's. Where the whole map already pins the thing (a
  * relic, a save room), that pin stands for the goal and is still always there: two would lie on one spot.
@@ -77,12 +56,13 @@ export function withSotnGoalPins(overview: SotnCastleOverview, zones: Zones, pla
     for (const goal of sotnGoals(walkthrough)) {
         const own = zones.get(goal.locationId);
         guardNotNull(own, () => `no zone ${goal.locationId} for the goal ${goal.pinId}`);
-        const at = onCastleMap(own) ? { zone: own, pin: localPin(own, goal.pinId, placed) } : findPinBefore(goal.locationId, zones, placed);
-        if (!at || at.zone.spec.inverted !== (overview.id === SOTN_INVERTED_OVERVIEW_ID)) continue;
-        const there = landmarks.findIndex(p => isSameThing(p, at.pin));
+        /* the prologue is on neither castle's map, and no room leads there */
+        if (!onCastleMap(own) || own.spec.inverted !== (overview.id === SOTN_INVERTED_OVERVIEW_ID)) continue;
+        const pin = localPin(own, goal.pinId, placed);
+        const there = landmarks.findIndex(p => isSameThing(p, pin));
         const pinned = landmarks[there];
         if (pinned) landmarks[there] = { ...pinned, goal: { ...goal, always: true } };
-        else landmarks.push(standIn(at.pin, goal, overview));
+        else landmarks.push(standIn(pin, goal, overview));
     }
     return { ...overview, landmarks };
 }

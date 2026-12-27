@@ -401,7 +401,10 @@ describe('SOTN-72: a boss’s step goes to its fight, and names a save room of i
     const fights = walkthrough.chapters.flatMap(c => c.steps).filter(s => s.pinId?.startsWith('pin_boss_'));
 
     it('pins the fight, never the save room', () => {
-        expect(fights.map(s => s.pinId).sort()).toEqual(SOTN_BOSSES.map(b => findBossPinId(b.eventIndex)).sort());
+        /* but the Succubus's, whose scene hides who she is: its step goes to the coffin room (SOTN-64) */
+        const open = SOTN_BOSSES.filter(b => !b.unmaskedBy);
+        expect(open).toHaveLength(SOTN_BOSSES.length - 1);
+        expect(fights.map(s => s.pinId).sort()).toEqual(open.map(b => findBossPinId(b.eventIndex)).sort());
     });
 
     /* the save room each step's text sends the player to first, by the disc's room number */

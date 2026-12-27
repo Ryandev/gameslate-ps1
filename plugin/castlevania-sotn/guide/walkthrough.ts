@@ -1,5 +1,5 @@
 import type { Condition, Walkthrough, WalkthroughStep } from '@gameslate/sdk';
-import { findBossPinId } from '../bosses.js';
+import { fightNamedWhen, findBossPinId } from '../bosses.js';
 import { placeReachedWhen, SECOND_CASTLE_OPEN } from '../story.js';
 import {
     CENTER_OPEN,
@@ -31,6 +31,8 @@ interface StepSpec {
     done?: Condition;
     needs?: string[];
     pinId?: string;
+    /** when it is named, where that isn't its place reached (pack.ts `withStepReveals`) */
+    revealWhen?: Condition | undefined;
 }
 
 const step = (s: StepSpec): WalkthroughStep => ({ ...s });
@@ -162,16 +164,17 @@ export const walkthrough: Walkthrough = {
             locationId: 'underground-caverns',
             steps: [
                 boss('scylla', TA.scylla, 'underground-caverns', 'Scylla', 'In the gallery go right from the Clock Room and along the upper hall. Where the stairs split go upper right to a blue door and stand on the switch behind it. Go back left: the floor under the bowing statue has opened. Drop in and follow the Caverns’ shaft to the bottom. Save on the right, then take the lower right exit: beat the serpent, climb ahead of the rising water, go up at the end, then left.', ['relic_jewel_of_open']),
-                step({
+                /* at the coffin room, the last place he can see: the fight's own place would tell the dream and whom he meets (SOTN-64) */
+                savingAt('underground-caverns', 37, step({
                     id: 'gold_ring',
                     /* SOTN-03: she is named once her scene has shown her */
                     title: 'Gold Ring from the coffin room',
                     text: 'Go back up the Caverns’ main shaft. Below the save room near its top, a corridor opens on the right over the long drop: fly to it. Follow it right and down through the rooms of urns. Down there, the door on the right seems to be another save room, but a coffin waits inside: lie in it to start the fight. The ring is on the floor there afterwards.',
-                    locationId: 'nightmare',
+                    locationId: 'underground-caverns',
                     needs: ['relic_jewel_of_open', 'relic_soul_of_bat'],
                     done: heldOrDone('gear_gold_ring', timeAttack(TA.succubus)),
-                    ...fightPin(TA.succubus),
-                }),
+                    revealWhen: fightNamedWhen(TA.succubus),
+                })),
             ],
         },
         {

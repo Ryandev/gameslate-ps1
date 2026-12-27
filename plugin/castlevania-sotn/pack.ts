@@ -252,6 +252,7 @@ function withStepReveals(w: Walkthrough): Walkthrough {
         chapters: w.chapters.map(c => ({
             ...c,
             steps: c.steps.map(st => {
+                if (st.revealWhen) return st;
                 const fight = SOTN_BOSSES.find(b => findBossPinId(b.eventIndex) === st.pinId);
                 const place = st.locationId ? placeReachedWhen(st.locationId) : undefined;
                 const named = fight ? fightNamedWhen(fight.eventIndex) : place;
