@@ -92,3 +92,10 @@ describe('Chrono Trigger pack: the design audit (2026-12-16)', () => {
         }
     });
 });
+
+describe('Chrono Trigger walkthrough', () => {
+    it('CT-20: the Death Peak step sends the player for the Time Egg first', () => {
+        const step = cat.walkthrough?.chapters.flatMap(c => c.steps).find(s => s.id === 'step_death_peak_revive');
+        expect(step?.text).toMatch(/^Get the Time Egg from Gaspar at the End of Time\. .*Death Peak/);
+    });
+});
