@@ -21,17 +21,17 @@ const SOTN_LONG_TACTICS: readonly SotnTactic[] = [
     {
         enemyId: 169,
         name: 'Dracula',
-        tip: 'He teleports in, casts and is gone. Jump and strike his head as he appears; the small fireballs can be whipped out of the air. As a beast he can be hit anywhere: run under him when he leaps, hit him as he lands, and get clear when his mouth glows.',
+        tip: 'He teleports in, casts and is gone. Jump and strike his head as he appears; the small fireballs can be whipped out of the air. As a beast he can be hit anywhere: run under him when he leaps at you, but not when he springs straight up, since shots rain down below him. Hit him as he lands, and get clear when his mouth glows.',
     },
     {
         enemyId: 243,
         name: 'Slogra',
-        tip: 'Deal with him before Gaibon. Whenever Gaibon lifts him, move out from under them, because he comes down with the spear leading, and punish the landing. Late in the fight he loses the spear and stretches out his beak at you instead; dodge it the same way.',
+        tip: 'Deal with him before Gaibon. Whenever Gaibon lifts him, move out from under them, because he comes down with the spear leading, and punish the landing. Late in the fight he loses the spear and stretches out his beak at you instead: step back, then strike while it’s out.',
     },
     {
         enemyId: 254,
         name: 'Gaibon',
-        tip: 'Wait for him to land; that’s your chance. Crouch right up against him, where his flames go over your head, and strike upwards. Until then he shoots fireballs from the air, and a shield stops them. When his skin goes red he shoots faster, so be patient and only go in on a landing.',
+        tip: 'Wait for him to land; that’s your chance. Crouch right up against him, where his flames go over your head, and keep striking. Until then he shoots fireballs from the air, and a shield stops them. When his skin goes red he shoots faster, so be patient and only go in on a landing.',
     },
     {
         enemyId: 253,
@@ -76,12 +76,12 @@ const SOTN_LONG_TACTICS: readonly SotnTactic[] = [
     {
         enemyId: 294,
         name: 'Scylla wyrm',
-        tip: 'Go to the left corner and stay there: its bite falls just short. Only its head can be reached, so save your swings for when it leans in or pulls away.',
+        tip: 'Go to the left corner and stay there: its bite falls just short. Its neck can be cut as well as its head, so save your swings for when it leans in or pulls away.',
     },
     {
         enemyId: 287,
         name: 'Scylla',
-        tip: 'Kill the serpents first, from as far back as you can; they guard her. Break the bubbles before they turn into flying skulls. With them gone, stand right below her and jump to cut at her and at the wolves round her waist. When the wolves howl, rocks fall: shelter under the pillar nearest her.',
+        tip: 'Kill the serpents first, from as far back as you can; they guard her. Break the bubbles before they turn into flying skulls. With them gone, stand right below her and jump to cut at her and at the wolves round her waist. When the wolves howl, rocks fall in front of her: back well away until they stop.',
     },
     {
         enemyId: 363,
@@ -91,7 +91,7 @@ const SOTN_LONG_TACTICS: readonly SotnTactic[] = [
     {
         enemyId: 295,
         name: 'Granfaloon',
-        tip: 'Its shell is made of bodies that fall off and walk at you. Clear those, then jump and strike one part of the shell until it breaks and shows the core. Hit only the core from then on. Each broken part frees a tentacle that aims a beam: move, or turn to Mist if you have it.',
+        tip: 'Its shell is made of bodies that fall off and walk at you. Clear those, then jump and strike the middle of the shell until it breaks and shows the core. Hit only the core from then on. Every other part you break frees a tentacle, and once a few are loose they aim beams: move, or turn to Mist if you have it.',
     },
     {
         enemyId: 307,
@@ -101,12 +101,12 @@ const SOTN_LONG_TACTICS: readonly SotnTactic[] = [
     {
         enemyId: 273,
         name: 'Darkwing Bat',
-        tip: 'He’s small and never still, so let him come to you and strike as he glides past. When he beats his wings the wind pushes you back; wait for it to drop. When he flies low and drills across the room, get out of his path.',
+        tip: 'He’s small and never still, so let him come to you and strike as he glides past. When he beats his wings the wind lifts you and throws you back, and when he dives he tries to wrap himself round you: stay crouched and neither can take hold. When he flies low and drills across the room, get out of his path.',
     },
     {
         enemyId: 366,
         name: 'Medusa',
-        tip: 'Her shield stops anything aimed high, so crouch and keep cutting below it. Up close she answers with her sword, so step back between cuts. Her gaze is a beam that turns you to stone: jump it, and hit her on the way down. If you’re caught, tap the directions until you break out. If you have the Mirror Cuirass, wear it: you can’t be turned to stone at all.',
+        tip: 'Her shield stops anything aimed high, so stay crouched and keep cutting below it: up close her sword swings over your head. Her gaze is a beam that turns you to stone: jump it, and hit her on the way down. If you’re caught, tap the directions until you break out. If you have the Mirror Cuirass, wear it: you can’t be turned to stone at all.',
     },
     {
         enemyId: 267,
@@ -121,27 +121,27 @@ const SOTN_LONG_TACTICS: readonly SotnTactic[] = [
     {
         enemyId: 334,
         name: 'Fake Grant',
-        tip: 'Fight him from beside, never from below, because his knives fall straight down from the ceiling. One good jumping hit knocks him to the floor, and there he can do little.',
+        tip: 'Fight him from beside, never from below, because his knives fall straight down from the ceiling. One good jumping hit knocks him to the floor, and there he can do little, unless he’s the last one left: then he throws knives level at you, so jump them or raise a shield.',
     },
     {
         enemyId: 337,
         name: 'Fake Sypha',
-        tip: 'Go for this one first: left alone, Sypha calls more enemies into the room. Sypha floats and casts fire, lightning and a cloud that turns you to stone; keep back while a spell comes out, then strike right after it.',
+        tip: 'Go for this one first: while the other two stand, all Sypha casts is a cloud that turns you to stone, and it falls to the floor, so don’t stand underneath. Left until last, Sypha throws fire and lightning too and calls more enemies into the room. Keep back while a spell comes out, then strike right after it.',
     },
     {
         enemyId: 328,
         name: 'Fake Trevor',
-        tip: 'His whip outreaches your sword, and he has crosses and knives to throw as well. Be well across the room, or right beside him and crouching. A leap over his head with a downward strike is a safe way to land a hit.',
+        tip: 'His whip outreaches your sword, and he has crosses and knives to throw as well. Be well across the room, or right beside him and crouching. While the other two are up, a leap over his head with a downward strike is a safe way to land a hit; later he jumps to whip you out of the air.',
     },
     {
         enemyId: 324,
         name: 'Beezelbub',
-        tip: 'He hangs in the air and can’t follow you. Cut his legs and arms away first, since the maggots that fall from them poison you, then go for the body from the ledges. Flies circle you before they dive: keep moving and cut them down. The fewer limbs he has, the more flies he sends.',
+        tip: 'He hangs in the air and can’t follow you. Cut his legs and arms away first, since the maggots that fall from them poison you, then go for the body from the ledges. Flies circle him, then dive straight at you: keep moving and cut them down. The fewer limbs he has, the more flies he sends.',
     },
     {
         enemyId: 356,
         name: 'Death',
-        tip: 'Your sword breaks the small sickles but not the dark spheres. Let those drift and die out. When he changes shape, his big sickle returns to him after each throw, so get low, right under him, and hit him between swings.',
+        tip: 'Your sword breaks the small sickles but not the two dark spheres he calls up. They creep after you, so keep ahead of them until he calls them back. When he changes shape he throws his big sickle from a distance, and it flies back to him. Up close he drops and swings it instead, so stay low and near him, and hit him between swings.',
     },
     {
         enemyId: 372,
@@ -151,7 +151,7 @@ const SOTN_LONG_TACTICS: readonly SotnTactic[] = [
     {
         enemyId: 198,
         name: 'Galamoth',
-        tip: 'A giant with a very long life. Nearly all he does is lightning: bolts from his staff and slow balls of it. Fly up to the ledge behind his head and hit that, or stand just out of the staff’s reach and work at his legs.',
+        tip: 'A giant with a very long life. From a distance nearly all he does is lightning: bolts from his staff, and balls of it that shoot at you, then slow and die. Fly up to the ledge behind his head and hit that, or work at his legs, but close in he stamps, so step back as a foot comes up.',
     },
     {
         enemyId: 351,
@@ -161,7 +161,7 @@ const SOTN_LONG_TACTICS: readonly SotnTactic[] = [
     {
         enemyId: 379,
         name: 'Dracula',
-        tip: 'He’s too big to miss, so it’s all about not being hit. Jump the claws when they twitch. When he draws back and fires, or his three heads make a triangle, turn to Mist until it’s over, if you have it. When he calls a monster, keep clear of it too: his own claws crush it. Strike in between.',
+        tip: 'He’s too big to miss, so it’s all about not being hit. Jump the claws when they twitch. When he draws back and fires, the shot bursts where you were standing, so walk away from the spot. When his three heads make a triangle, turn to Mist until it’s over, if you have it. The monsters he calls can’t hurt you, but the claws that crush them can: keep out from between them. Strike in between.',
     },
     {
         enemyId: 303,
@@ -201,7 +201,7 @@ const SOTN_LONG_TACTICS: readonly SotnTactic[] = [
     {
         enemyId: 225,
         name: 'Gremlin',
-        tip: 'It drops little flames as it flies, so don’t wait underneath. A shield or a swing puts them out. Come at it from the side.',
+        tip: 'It leaves little flames hanging in the air where it has flown, so watch where you step. A shield or a swing puts them out. Come at it from the side.',
     },
     {
         enemyId: 31,
@@ -226,7 +226,7 @@ const SOTN_LONG_TACTICS: readonly SotnTactic[] = [
     {
         enemyId: 9,
         name: 'Sword Lord',
-        tip: 'Killing the knight isn’t the end of it: his sword flies up and fights on by itself. Keep your guard up after he falls, and cut the sword down too.',
+        tip: 'Killing the knight isn’t always the end of it: his sword may fly up and fight on by itself. Keep your guard up after he falls, and cut the sword down too.',
     },
     {
         enemyId: 14,
@@ -241,12 +241,12 @@ const SOTN_LONG_TACTICS: readonly SotnTactic[] = [
     {
         enemyId: 71,
         name: 'Hellfire Beast',
-        tip: 'Close up he slides at you with a punch. From further off he either sends lightning straight across, which you can duck, or raises a pillar of fire under your feet, so step aside as soon as he starts to cast.',
+        tip: 'Close up he slides at you with a punch. From further off he either sends lightning straight across, which you can duck, or raises a pillar of fire where you stand, so step aside when the floor lights up at your feet.',
     },
     {
         enemyId: 236,
         name: 'Malachi',
-        tip: 'It flings green shots that poison you. Don’t stay in line with it: jump them, close in and strike. Once it’s badly hurt it gives up flying and hops at you, then swipes if it lands close: hit it as it lands and back off.',
+        tip: 'It sends out a big green ball that drifts slowly across: walk under one cast from the air, and jump high over one cast from the ground. Once it’s badly hurt it gives up flying and hops at you, then swipes if it lands close, and the swipe poisons you: hit it as it lands and back off.',
     },
 ];
 
