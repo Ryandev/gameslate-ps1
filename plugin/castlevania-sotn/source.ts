@@ -112,6 +112,7 @@ import {
     createEnemyRoles,
     enemyHealth,
     isBossUnshown,
+    enemyNotesKey,
     isLiveEnemy,
     type SotnEnemyHealth,
     type SotnEnemyStart,
@@ -154,6 +155,8 @@ const DRA_RODATA_MAX = 0x800f0000;
 export interface SotnRawActor {
     readonly slot: number;
     readonly name: string;
+    /** its own entry in the enemy notes, used where the file has one */
+    readonly notes: string;
     readonly castlePxX: number;
     readonly castlePxY: number;
     /** what an enemy has left and started with, and whether it's a boss (SOTN-61) */
@@ -582,6 +585,7 @@ export function sotnState(raw: SotnRaw, asOf: number): GameState | null {
             enemies.push({
                 id: `ent_${actor.slot}`,
                 label: actor.name,
+                notes: actor.notes,
                 x: ax,
                 y: ay,
                 z: az,
@@ -1015,6 +1019,7 @@ export function readSotnRaw(memory: GameMemory): SotnRaw | null {
                         actors.push({
                             slot,
                             name: def.name,
+                            notes: enemyNotesKey(enemyId, role === 'boss' || role === 'bossPart'),
                             castlePxX,
                             castlePxY,
                             /* a boss's other parts are drawn, but its health is given once */

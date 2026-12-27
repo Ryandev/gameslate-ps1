@@ -2,7 +2,7 @@ import { guard, guardNotNull, type AssetOutput } from '@gameslate/sdk';
 import { ENEMIES_ASSET_ID, sotnActorNotes, sotnEnemyPictureIds, type EntryFilters, type SotnEnemyDef } from './enemies.js';
 import { psxBgr555ToRgba } from '../psx-tim.js';
 import { readSotnStandingDouble, withoutAfterImages } from './boss-pictures.js';
-import { SOTN_BOSSES } from './live-enemies.js';
+import { isEnemyNotesKey, SOTN_BOSSES } from './live-enemies.js';
 import {
     SOTN_ENEMY_LIST_ENTRIES,
     SOTN_MONSTER_ENTRY_BYTES,
@@ -158,8 +158,18 @@ export function sotnEnemyAssetOutputs(
     filters: readonly EntryFilters[],
     files: SotnPictureFiles,
 ): AssetOutput[] {
-    return [
-        { kind: 'notes', id: ENEMIES_ASSET_ID, json: JSON.stringify(sotnActorNotes(defs, list, filters)) },
-        ...sotnEnemyPictureOutputs(files.monster, sotnEnemyPictureIds(defs, list), bossesDrawnApart(list, files)),
-    ];
+    const ids = sotnEnemyPictureIds(defs, list);
+    const pictures = sotnEnemyPictureOutputs(files.monster, ids, bossesDrawnApart(list, files));
+    const { actors } = sotnActorNotes(defs, list, filters);
+    /* the map draws a dot that names its own card from the picture under that card's key, never from
+     * the card's `picture` (core MAP-457): without a copy there it would be a plain dot (SOTN-148) */
+    const copies: AssetOutput[] = [];
+    for (const [key, facts] of Object.entries(actors)) {
+        if (!isEnemyNotesKey(key) || facts.picture === undefined) continue;
+        const source = pictures[ids.indexOf(facts.picture)];
+        guardNotNull(source, () => `${key} names a picture no entry has`);
+        copies.push({ ...source, id: key });
+        facts.picture = key;
+    }
+    return [{ kind: 'notes', id: ENEMIES_ASSET_ID, json: JSON.stringify({ actors }) }, ...pictures, ...copies];
 }

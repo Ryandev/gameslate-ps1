@@ -141,6 +141,23 @@ const BOSS_BY_ENEMY_ID = new Map(Object.values(SOTN_BOSSES).map(b => [b.enemyId,
 export const isBossUnshown = ({ enemyId, step }: SotnLiveEntity): boolean =>
     step < (BOSS_BY_ENEMY_ID.get(enemyId)?.shownFromStep ?? 0);
 
+const NOTES_KEY_PREFIX = 'enemy-id-';
+
+/** Whether an actor-notes entry is a live enemy's own (`enemyNotesKey`). */
+export const isEnemyNotesKey = (key: string): boolean => key.startsWith(NOTES_KEY_PREFIX);
+
+/**
+ * The actor-notes entry of a live enemy: its own row of the enemy table, as names repeat (SOTN-148). A
+ * boss that is an ordinary enemy elsewhere has two, since its code drops nothing in the boss fight
+ * (`st/lib/e_lesser_demon.c`, `st/nz1/e_karasuman.c` clear the drop flags). The file has an entry only
+ * where the name's own card doesn't do; the app falls back to that one.
+ */
+export const enemyNotesKey = (enemyId: number, foughtAsBoss = false): string =>
+    `${NOTES_KEY_PREFIX}${enemyId}${foughtAsBoss && BOSS_BY_ENEMY_ID.get(enemyId)?.ordinaryIn ? '-boss' : ''}`;
+
+/** The bosses met as ordinary enemies too. */
+export const isAlsoOrdinary = (enemyId: number): boolean => BOSS_BY_ENEMY_ID.get(enemyId)?.ordinaryIn !== undefined;
+
 /** A dead enemy's place is taken by one of these, which keeps its enemy id. */
 const EXPLOSIONS = [0x02, 0x06];
 

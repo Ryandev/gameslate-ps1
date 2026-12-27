@@ -427,6 +427,18 @@ describe('Castlevania: Symphony of the Night live PS1 RAM decoder', () => {
             ]);
         });
 
+        it('SOTN-148: names each its own row of the notes, a boss met as an enemy elsewhere apart', () => {
+            const demon = SOTN_BOSSES.ENEMY_LESSER_DEMON?.enemyId;
+            const [ordinaryStage] = SOTN_BOSSES.ENEMY_LESSER_DEMON?.ordinaryIn ?? [];
+            const notes = (stageId?: number) =>
+                sotnSource.createSession(withFoes([{}, { enemyId: demon }], stageId).memory)?.poll()?.enemies?.map(e => e.notes);
+            expect(notes()).toEqual(['enemy-id-24', 'enemy-id-23-boss']);
+            expect(notes(ordinaryStage)).toEqual(['enemy-id-24', 'enemy-id-23']);
+            /* a boss who is one everywhere has the one row */
+            const galamoth = withFoes([{ enemyId: SOTN_BOSSES.ENEMY_GALAMOTH?.enemyId }]);
+            expect(sotnSource.createSession(galamoth.memory)?.poll()?.enemies?.map(e => e.notes)).toEqual(['enemy-id-198']);
+        });
+
         it('follows one through its fight: less after each hit, and gone once it dies', () => {
             const psx = withFoes([{}]);
             const session = sotnSource.createSession(psx.memory);

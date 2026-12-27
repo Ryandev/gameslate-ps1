@@ -1,0 +1,106 @@
+import { createEvaluationContext, namesMatcher, resolveNamedConditions, unseenNames, type ActorFacts, type GameState, type SpoilerLevel } from '@gameslate/sdk';
+import { describe, expect, it } from 'vitest';
+import { SOTN_CASTLE_FLAGS_BYTES, SOTN_DRA_ENEMY_DEFS_OFF, SOTN_DRA_ENEMY_STRIDE } from './addresses.js';
+import { openSotnDiscFiles, SOTN_ROM_PATH } from './disc.fixtures.js';
+import { enemyListKey, readSotnEnemyDefs, readSotnEnemyList, sotnActorNotes } from './enemies.js';
+import { SOTN_BAG_ITEMS } from './equipment.js';
+import { SOTN_KEY_GEAR, SOTN_RELICS } from './items.js';
+import { sotnPack } from './pack.js';
+import { SOTN_EQUIP_OWNED_SET } from './shop.js';
+import { castleFlagsToState } from './story.js';
+
+/* SOTN-148 on the player's own disc: what each enemy's card says it drops */
+const read = SOTN_ROM_PATH ? openSotnDiscFiles(SOTN_ROM_PATH) : null;
+
+const EQUIP = 0x80;
+const AXE = 0x0f;
+/* `ITEMDROP_SMALL_HEART` to `ITEMDROP_GOLD_10`: hearts and money, left out of the cards */
+const LAST_MONEY = 0x0b;
+const CAN_DROP = 0xc00;
+
+describe.skipIf(!read)('SOTN-148: what each enemy drops, on the player’s disc', () => {
+    if (!read) return;
+    const dra = read('DRA.BIN');
+    const view = new DataView(dra.buffer, dra.byteOffset, dra.byteLength);
+    const defs = readSotnEnemyDefs(dra);
+    const list = readSotnEnemyList(read('ST/LIB/LIB.BIN'));
+    const { actors } = sotnActorNotes(defs, list, list.map(() => ({})));
+    const row = (id: number) => {
+        const at = SOTN_DRA_ENEMY_DEFS_OFF + id * SOTN_DRA_ENEMY_STRIDE;
+        return { ids: [view.getUint16(at + 0x1a, true), view.getUint16(at + 0x1c, true)].filter(d => d > 0), flags: view.getUint32(at + 0x24, true) };
+    };
+    const entry = (name: string): ActorFacts[] => list.flatMap((_, i) => {
+        const a = actors[enemyListKey(i)];
+        return a?.name === name ? [a] : [];
+    });
+    const lines = (facts: ActorFacts | undefined) => facts?.drops?.map(d => d.item);
+
+    /* what players know of these from the game itself, not read back from the table */
+    it.each([
+        ['Schmoo', [['Crissaegrim, rarely', 'Ramen']]],
+        ['Skeleton', [['Monster vial 3', 'Shield potion']]],
+        ['Paranthropus', [['Ring of Varda, once the game has been beaten', 'Turquoise, until then', 'Gauntlet']]],
+        ['Axe Knight', [['Bronze cuirass, rarely', 'Axe (sub-weapon)'], ['AxeLord shield, rarely', 'Axe (sub-weapon)']]],
+        ['Warg', [undefined]],
+    ])('%s', (name, expected) => {
+        expect(entry(name).map(lines)).toEqual(expected);
+    });
+
+    it('knows every drop there is: a piece he can carry, the axe, or hearts and money', () => {
+        const pieces = new Set(SOTN_BAG_ITEMS.map(p => p.label));
+        for (const def of defs) {
+            const { ids } = row(def.id);
+            const kinds = ids.map(d => (d >= EQUIP ? 'piece' : d === AXE ? 'axe' : d <= LAST_MONEY ? 'money' : 'unknown'));
+            expect(kinds, def.name).not.toContain('unknown');
+            for (const p of def.pieces) expect(pieces.has(p), `${def.name}: ${p}`).toBe(true);
+            /* a card with no Drops is an enemy with none but those */
+            expect(def.facts.drops !== undefined, def.name).toBe(kinds.some(k => k !== 'money'));
+        }
+    });
+
+    it('gives drops only to a listed enemy the game lets drop anything', () => {
+        for (const id of list) if (row(id).ids.length > 0) expect(row(id).flags & CAN_DROP, `enemy ${id}`).not.toBe(0);
+    });
+
+    it('is the same on a live enemy’s card as on its list entry, whichever of its name it is', () => {
+        list.forEach((id, i) => {
+            const name = defs.find(d => d.id === id)?.name ?? '';
+            const live = actors[`enemy-id-${id}`] ?? actors[name.toLowerCase().replace(/[^a-z0-9 ]/g, '').replace(/ +/g, '_')];
+            expect(live, name).toBeDefined();
+            expect(live?.drops, name).toEqual(actors[enemyListKey(i)]?.drops);
+        });
+        for (const boss of ['enemy-id-23-boss', 'enemy-id-280-boss']) {
+            expect(actors[boss]?.tip, boss).toBeDefined();
+            expect(actors[boss], boss).not.toHaveProperty('drops');
+        }
+    });
+
+    it('names no relic, key gear or twist, and nothing the app would hide, at any level', () => {
+        const dropLines = defs.flatMap(d => lines(d.facts) ?? []);
+        expect(dropLines.length).toBeGreaterThan(150);
+        const told = namesMatcher([...SOTN_RELICS, ...SOTN_KEY_GEAR].map(r => r.label));
+        const catalogue = resolveNamedConditions(sotnPack.catalogue);
+        /* a new game: nothing held, no place seen but the entrance */
+        const fresh: GameState = {
+            phase: 'in_stage',
+            provenance: { source: 'ram', asOf: 1 },
+            locationId: 'castle-entrance',
+            position: null,
+            inventory: [],
+            objectives: {},
+            counters: { level: 1, roomsExplored: 1 },
+            flags: castleFlagsToState(new Uint8Array(SOTN_CASTLE_FLAGS_BYTES)),
+            flagSets: { [SOTN_EQUIP_OWNED_SET]: SOTN_BAG_ITEMS.map(() => 0) },
+        };
+        const levels: SpoilerLevel[] = ['found', 'left', 'all'];
+        for (const line of dropLines) {
+            expect(told(line), line).toBe(false);
+            expect(line).not.toMatch(/Shaft|Inverted|Reverse|Vlad|second castle|ending|Dracula|Alucard/i);
+        }
+        for (const level of levels) {
+            const names = unseenNames({ catalogue, state: fresh, ctx: createEvaluationContext(catalogue, fresh), level, isRevealed: () => false, unvisitedAreas: [] });
+            const hidden = namesMatcher(names);
+            expect(dropLines.filter(hidden), level).toEqual([]);
+        }
+    });
+});

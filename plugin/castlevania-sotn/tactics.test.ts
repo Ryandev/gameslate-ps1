@@ -21,7 +21,7 @@ const advises = (element: string): RegExp => {
     return new RegExp(`\\b(?:(?:with|use) (?:\\w+ )?${element}${verbs ? `|${verbs}` : ''})\\b`, 'i');
 };
 
-const def = (id: number, name: string): SotnEnemyDef => ({ id, name, facts: { hp: id } });
+const def = (id: number, name: string): SotnEnemyDef => ({ id, name, facts: { hp: id }, pieces: [] });
 
 describe('SOTN-71, SOTN-76: how to fight each boss, and the enemies that give trouble', () => {
     it('has every boss of both castles', () => {

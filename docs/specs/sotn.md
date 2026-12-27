@@ -548,7 +548,7 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   game starts, so each would be ticked for one he never saw (`map.test.ts`, `pack.test.ts`, `source.test.ts`).
   _(the player's pass, 2026-12-25: green ticks in rooms never entered)_
 - **SOTN-113** An enemy whose name two entries of the Enemy List share with other numbers (the Axe Knights) gives both
-  on its live card, "32 or 42", a boss's excepted (`enemies.test.ts`). _(the player's pass, 2026-12-25)_
+  on its name's card, "32 or 42", a boss's excepted; a live one's card gives its own since SOTN-148 (`enemies.test.ts`). _(the player's pass, 2026-12-25)_
 - **SOTN-114** The first castle's Warp Rooms are named once the game has marked one of them entered
   (`g_CastleFlags[WRP_UNLOCKS]`, set as a Warp Room starts, `st/wrp/warp.c`), on any device: the area, its rooms in the
   Rooms list and the exits that lead there (`story.test.ts`, `save-runs.test.ts`, `addresses.test.ts`).
@@ -633,3 +633,12 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   Each is what the enemy's own code does (sotn-decomp). The tips are in the enemy notes the player's PC builds, so they
   show once the game's maps are built again. _(the maintainer, 2026-12-24: "more detail on the enemies, how to
   beat/weaknessess")_
+- **SOTN-148** An enemy's card says what it drops, read from the player's disc (`enemy-drops.test.ts` holds the rows on
+  it, `enemies.test.ts` and `source.test.ts` the reading). What the game rolls less than once in 200 kills, before luck
+  and the Ring of Arcana raise it, is said to come rarely, never with a number; Paranthropus's ring is said to wait for
+  the game to be beaten, with the gem that falls until then. The axe is named; hearts and money, which any enemy that
+  drops things gives, are left out. Tapped on the Map, an enemy that shares its name with another gives its own row's
+  facts, drops, picture (its dot's too, `pictures.test.ts`) and tip, and a boss met elsewhere as an ordinary enemy lists no drops in the boss fight, as it
+  has none there. A table that can't be read fails the build, so no card says an enemy drops nothing. No line names a
+  relic or a twist, and none is hidden on an Alucard save at any level. Shown once the game's maps are built again.
+  _(the lead's brief, 2026-12-27)_

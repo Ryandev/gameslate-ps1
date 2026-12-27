@@ -119,7 +119,7 @@ describe("SOTN-24: the Enemy List's pictures", () => {
 
     it("SOTN-38: the enemies asset builds every picture its notes name, and each name's under the key its dots take", () => {
         const full = handMonster(SOTN_ENEMY_LIST_ENTRIES, (page, set) => set(page % W, 0, RED));
-        const def = (id: number, name: string): SotnEnemyDef => ({ id, name, facts: { hp: id } });
+        const def = (id: number, name: string): SotnEnemyDef => ({ id, name, facts: { hp: id }, pieces: [] });
         const defs = [def(10, 'Bat'), def(11, 'Merman'), def(12, 'Merman'), def(0xfd, 'Doppleganger10'), def(0x32, 'Olrox')];
         const list = Array.from({ length: SOTN_ENEMY_LIST_ENTRIES }, (_, i) => [0xfd, 0x32][i - 3] ?? [10, 11, 12][i % 3] ?? 10);
         const outputs = sotnEnemyAssetOutputs(defs, list, list.map(() => ({ area: ['cave'] })), {
@@ -133,7 +133,10 @@ describe("SOTN-24: the Enemy List's pictures", () => {
         if (notesOut?.kind !== 'notes') throw new Error('no notes');
         const notes = ActorNotesFileSchema.parse(JSON.parse(notesOut.json));
         const built = new Set(outputs.flatMap(o => (o.kind === 'image' && o.purpose === 'actor' ? [o.id] : [])));
-        expect(built.size).toBe(SOTN_ENEMY_LIST_ENTRIES);
+        /* SOTN-148: a dot that names its own row's card draws the picture under that card's key */
+        const ownCards = Object.entries(notes.actors).filter(([key]) => key.startsWith('enemy-id-'));
+        expect(ownCards.map(([key, a]) => [key, a.picture])).toEqual([11, 12].map(id => [`enemy-id-${id}`, `enemy-id-${id}`]));
+        expect(built.size).toBe(SOTN_ENEMY_LIST_ENTRIES + ownCards.length);
         const named = Object.values(notes.actors).flatMap(a => (a.picture ? [a.picture] : []));
         expect(named.filter(pic => !built.has(pic))).toEqual([]);
         for (const name of ['Bat', 'Merman']) expect(built.has(actorLabelToSlug(name)), name).toBe(true);

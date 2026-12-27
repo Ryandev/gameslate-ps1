@@ -739,6 +739,10 @@ describe('Castlevania: Symphony of the Night map & icon extraction', () => {
                         /* SOTN-38: a name's dots draw the picture built under the name's own key */
                         const byName = Object.entries(notes.actors).filter(([key]) => !key.startsWith('enemy-list-'));
                         expect(byName.filter(([key, a]) => a.picture !== undefined && a.picture !== key)).toEqual([]);
+                        /* SOTN-148: so does every dot that names its own row's card: none is a plain dot */
+                        const ownCards = byName.filter(([key]) => key.startsWith('enemy-id-'));
+                        expect(ownCards.length).toBeGreaterThan(0);
+                        expect(ownCards.filter(([key]) => !pictures.has(key)).map(([key]) => key)).toEqual([]);
                         expect(inList.flatMap(a => (a.name && !pictures.has(actorLabelToSlug(a.name)) ? [a.name] : []))).toEqual([]);
                     }
                 }

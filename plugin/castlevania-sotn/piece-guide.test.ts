@@ -487,7 +487,7 @@ describe.skipIf(!SOTN_ROM_PATH)('SOTN-140 and SOTN-141, on the player’s disc',
         /* a list entry's card gives its own row's drops (`enemyListActors`) */
         const inList = new Set(readSotnEnemyList(read('ST/LIB/LIB.BIN')));
         for (const p of SOTN_BAG_ITEMS) {
-            const by = readSotnEnemyDefs(dra).filter(d => d.facts.drops?.some(x => x.item === p.label));
+            const by = readSotnEnemyDefs(dra).filter(d => d.pieces.includes(p.label));
             const want = by.length === 0 ? undefined : by.some(d => inList.has(d.id)) ? 'listed' : 'unlisted';
             expect(sourcesOf(p).dropped, p.label).toBe(want);
         }

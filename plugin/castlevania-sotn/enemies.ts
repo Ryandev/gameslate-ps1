@@ -19,6 +19,7 @@ import {
     SOTN_LIB_ENEMY_LIST_OFF,
 } from './addresses.js';
 import { SOTN_BOSSES } from './bosses.js';
+import { enemyNotesKey, isAlsoOrdinary } from './live-enemies.js';
 import { decodeSotnMenuString } from './source.js';
 import { SOTN_ENEMY_LIST_SET, SOTN_RARE_DROP_SET } from './story.js';
 import { sotnTactic } from './tactics.js';
@@ -53,6 +54,9 @@ const DEF = {
     exp: 0x18,
     rareItemId: 0x1a,
     uncommonItemId: 0x1c,
+    rareItemDropRate: 0x1e,
+    uncommonItemDropRate: 0x20,
+    flags: 0x24,
 } as const;
 
 /** `Elements` (sotn-decomp `include/game.h`): the bits the four masks use, named as the decomp names them. */
@@ -72,18 +76,38 @@ const ELEMENTS: ReadonlyArray<[number, string]> = [
 
 /*
  * A drop id of 0x80 and up is equipment (`collision.h`: `E_EQUIP_ITEM_DROP` with id - 0x80;
- * `e_collect.h`: a hand item below `NUM_HAND_ITEMS`, then the accessories). Below 0x80 it's a
- * prize (a heart, gold, a sub-weapon), which the game names nowhere: left out, said in Caveats.
+ * `e_collect.h`: a hand item below `NUM_HAND_ITEMS`, then the accessories). Below it is a prize, which
+ * the game names nowhere: the axe is named, and hearts and money are left out, as any enemy that
+ * drops things gives those too (`g_testCollPrizeTable`). Said in Caveats.
  */
 const EQUIP_DROP_BASE = 0x80;
+/* `ITEMDROP_SUBWEAPON_2`, which `aluric_subweapons_id` (`e_collect.h`) gives `SUBWPN_AXE` */
+const AXE_PRIZE = 0x0f;
+
+/*
+ * How a kill drops something (`HitDetection`, `func_800FF460`, `func_800FF494`): a first roll of 256
+ * against 64, 32 or 16, by two of the row's flags, then one against the rare drop's rate, then one
+ * against the uncommon's. Luck and the Ring of Arcana raise each, so no number is right for every
+ * player; a drop that comes less than once in 200 kills without them is said to come rarely.
+ */
+const DROP_FLAGS_SHIFT = 10;
+const DROP_FLAGS_MASK = 3;
+const FIRST_ROLL = [0, 64, 32, 16] as const;
+const RARELY_BELOW = 1 / 200;
+
+/* the one drop a finished game changes (`collision.h`): until then a Turquoise falls in its place */
+const RING_OF_VARDA = 0x173;
+const TURQUOISE = 0x16a;
 
 export interface SotnEnemyDef {
     readonly id: number;
     readonly name: string;
     readonly facts: ActorFacts;
-    /** the name of its rare drop, when that is a piece of equipment the card lists and not also
+    /** its rare drop as the card lists it, when that is a piece of equipment and not also
      * its uncommon drop (that one the game records nowhere, so a tick would miss it) */
     readonly rareItem?: string;
+    /** the names of the equipment it can drop, as the game gives them */
+    readonly pieces: readonly string[];
 }
 
 function view(bytes: Uint8Array): DataView {
@@ -121,13 +145,60 @@ export function equipName(dra: Uint8Array, equipId: number): string {
     return name;
 }
 
-function drops(dra: Uint8Array, ids: readonly number[]): ActorFacts['drops'] {
-    const names = ids
-        .filter(id => id >= EQUIP_DROP_BASE)
-        .map(id => equipName(dra, id - EQUIP_DROP_BASE));
-    /* a rare drop that is also the uncommon one is one item */
-    const unique = names.filter((name, i) => names.indexOf(name) === i);
-    return unique.length > 0 ? unique.map(item => ({ item })) : undefined;
+interface DropSlot {
+    readonly id: number;
+    readonly rarely: boolean;
+}
+
+/** The row's rare drop, then its uncommon one; a 0 id is none. */
+function dropSlots(v: DataView, at: number): { rare: DropSlot; uncommon: DropSlot } {
+    const u16 = (field: number) => v.getUint16(at + field, true);
+    /* 0: its own code lets it drop (or not), so nothing is said of how often */
+    const first = FIRST_ROLL[(v.getUint32(at + DEF.flags, true) >>> DROP_FLAGS_SHIFT) & DROP_FLAGS_MASK] ?? 0;
+    const slot = (id: number, rate: number) => ({ id, rarely: first > 0 && (first / 256) * (rate / 256) < RARELY_BELOW });
+    return {
+        rare: slot(u16(DEF.rareItemId), u16(DEF.rareItemDropRate)),
+        uncommon: slot(u16(DEF.uncommonItemId), u16(DEF.uncommonItemDropRate)),
+    };
+}
+
+const often = (name: string, { rarely }: DropSlot): string => (rarely ? `${name}, rarely` : name);
+
+interface NamedDrops {
+    readonly lines: string[];
+    readonly pieces: string[];
+    /** the line of the rare drop the game records */
+    readonly rareLine?: string;
+}
+
+function drops(dra: Uint8Array, { rare, uncommon }: { rare: DropSlot; uncommon: DropSlot }): NamedDrops {
+    const nameOf = (slot: DropSlot): string | undefined => {
+        if (slot.id >= EQUIP_DROP_BASE) return equipName(dra, slot.id - EQUIP_DROP_BASE);
+        return slot.id === AXE_PRIZE ? 'Axe (sub-weapon)' : undefined;
+    };
+    const lineOf = (slot: DropSlot): string[] => {
+        const name = nameOf(slot);
+        if (name === undefined) return [];
+        if (slot.id === RING_OF_VARDA) {
+            const until = equipName(dra, TURQUOISE - EQUIP_DROP_BASE);
+            return [`${name}, once the game has been beaten`, `${until}, until then`];
+        }
+        return [often(name, slot)];
+    };
+    const isEquip = (slot: DropSlot) => slot.id >= EQUIP_DROP_BASE;
+    const piecesOf = (slot: DropSlot): string[] => {
+        if (!isEquip(slot)) return [];
+        const own = equipName(dra, slot.id - EQUIP_DROP_BASE);
+        return slot.id === RING_OF_VARDA ? [own, equipName(dra, TURQUOISE - EQUIP_DROP_BASE)] : [own];
+    };
+    /* a rare drop that is also the uncommon one is one item, as often as the uncommon one */
+    const slots = rare.id === uncommon.id ? [uncommon] : [rare, uncommon];
+    const rareLine = rare.id !== uncommon.id && isEquip(rare) ? lineOf(rare)[0] : undefined;
+    return {
+        lines: slots.flatMap(lineOf),
+        pieces: slots.flatMap(piecesOf),
+        ...(rareLine === undefined ? {} : { rareLine }),
+    };
 }
 
 /* a negative HP is no enemy's: a wrong offset, not a value to show as 0 */
@@ -164,22 +235,19 @@ export function readSotnEnemyDefs(dra: Uint8Array): SotnEnemyDef[] {
         const resists = elementWords(u16(DEF.strengths));
         const immuneTo = elementWords(u16(DEF.immunes));
         const absorbs = elementWords(u16(DEF.absorbs));
-        const rareId = u16(DEF.rareItemId);
-        const uncommonId = u16(DEF.uncommonItemId);
-        const dropped = drops(dra, [rareId, uncommonId]);
+        const dropped = drops(dra, dropSlots(v, at));
         defs.push({
             id,
             name,
-            ...(rareId >= EQUIP_DROP_BASE && rareId !== uncommonId
-                ? { rareItem: equipName(dra, rareId - EQUIP_DROP_BASE) }
-                : {}),
+            pieces: dropped.pieces,
+            ...(dropped.rareLine === undefined ? {} : { rareItem: dropped.rareLine }),
             facts: {
                 ...facts,
                 ...(weakTo ? { weakTo } : {}),
                 ...(resists ? { resists } : {}),
                 ...(immuneTo ? { immuneTo } : {}),
                 ...(absorbs ? { absorbs } : {}),
-                ...(dropped ? { drops: dropped } : {}),
+                ...(dropped.lines.length > 0 ? { drops: dropped.lines.map(item => ({ item })) } : {}),
             },
         });
     }
@@ -325,7 +393,46 @@ export function sotnActorNotes(
         };
         if (Object.keys(agreed).length > 0) actors[key] = agreed;
     }
-    return { actors: { ...enemyListActors(defs, list, filters), ...actors } };
+    return { actors: { ...enemyListActors(defs, list, filters), ...actors, ...ownRowActors(defs, list, actors) } };
+}
+
+/*
+ * A live enemy's card where its name's doesn't do (SOTN-148), under the key the live read sends with its
+ * dot (`enemyNotesKey`): two list entries of one name, a row outside the list whose
+ * drops the others of its name lack, and a boss fight in which an enemy that drops things elsewhere
+ * drops nothing. No `name`, so Ref lists none of them.
+ */
+function ownRowActors(
+    defs: readonly SotnEnemyDef[],
+    list: readonly number[],
+    byName: Readonly<Record<string, ActorFacts>>,
+): Record<string, ActorFacts> {
+    const pictures = sotnEnemyPictureIds(defs, list);
+    const own: Record<string, ActorFacts> = {};
+    for (const def of defs) {
+        const named = byName[actorLabelToSlug(def.name)] ?? {};
+        const index = list.indexOf(def.id);
+        const picture = pictures[index];
+        const twins = defs.filter(d => d.name === def.name);
+        const differs = twins.some(d => JSON.stringify(d.facts) !== JSON.stringify(def.facts));
+        const listedTwice = twins.filter(d => list.includes(d.id)).length > 1;
+        if (index >= 0 && (differs || listedTwice)) {
+            const dropped = dropsOfEntry(def, index);
+            own[enemyNotesKey(def.id)] = {
+                ...def.facts,
+                ...(dropped ? { drops: dropped } : {}),
+                ...(picture === undefined ? {} : { picture }),
+                ...tipOf(def),
+            };
+        } else if (differs && def.facts.drops && !named.drops) {
+            own[enemyNotesKey(def.id)] = { ...named, drops: def.facts.drops };
+        }
+        if (def.facts.drops && isAlsoOrdinary(def.id)) {
+            const { drops: _elsewhere, ...asBoss } = own[enemyNotesKey(def.id)] ?? named;
+            own[enemyNotesKey(def.id, true)] = asBoss;
+        }
+    }
+    return own;
 }
 
 /*

@@ -139,7 +139,7 @@ describe('SOTN-73: which areas each enemy is met in', () => {
         expect(areas[0]).not.toContain(SOTN_ZONES[1]?.id);
         expect(areas[1]).toContain(SOTN_ZONES[1]?.id);
         expect(areas[1]).not.toContain(SOTN_ZONES[0]?.id);
-        expect(() => sotnEnemyAreas(read, [GHOUL, 399], [{ id: 399, name: 'Nobody', facts: {} }])).toThrow(
+        expect(() => sotnEnemyAreas(read, [GHOUL, 399], [{ id: 399, name: 'Nobody', facts: {}, pieces: [] }])).toThrow(
             /entry 1 \(Nobody\) is in no area/,
         );
     });
