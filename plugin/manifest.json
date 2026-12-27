@@ -10,6 +10,7 @@
       "id": "chrono-cross",
       "title": "Chrono Cross",
       "aliases": ["cc"],
+      "mapsSince": "0.4.47",
       "inputs": [
         {
           "label": "Chrono Cross (US Disc 1 & Disc 2)",
@@ -41,6 +42,7 @@
       "id": "vagrant-story",
       "title": "Vagrant Story",
       "aliases": ["vs"],
+      "mapsSince": "0.4.50",
       "inputs": [
         {
           "label": "Vagrant Story (US Disc, SLUS-01040)",
@@ -66,6 +68,7 @@
       "id": "legend-of-mana",
       "title": "Legend of Mana",
       "aliases": ["lom"],
+      "mapsSince": "0.4.46",
       "inputs": [
         {
           "label": "Legend of Mana (US Disc, SLUS-01013)",
@@ -91,6 +94,7 @@
       "id": "castlevania-sotn",
       "title": "Castlevania: Symphony of the Night",
       "aliases": ["sotn"],
+      "mapsSince": "0.4.58",
       "inputs": [
         {
           "label": "Castlevania: Symphony of the Night (US Disc, SLUS-00067)",
@@ -116,6 +120,7 @@
       "id": "final-fantasy-tactics",
       "title": "Final Fantasy Tactics",
       "aliases": ["fft"],
+      "mapsSince": "0.4.50",
       "inputs": [
         {
           "label": "Final Fantasy Tactics (US Disc, SCUS-94221)",
@@ -141,6 +146,7 @@
       "id": "chrono-trigger",
       "title": "Chrono Trigger",
       "aliases": ["ct"],
+      "mapsSince": "0.4.46",
       "inputs": [
         {
           "label": "Chrono Trigger (US Disc, SLUS-01363 / Final Fantasy Chronicles)",
@@ -166,6 +172,7 @@
       "id": "xenogears",
       "title": "Xenogears",
       "aliases": ["xg"],
+      "mapsSince": "0.4.50",
       "inputs": [
         {
           "label": "Xenogears (US Disc 1 & Disc 2, SLUS-00664 / SLUS-00669)",

@@ -10,6 +10,7 @@ interface Manifest {
     sdkApi: number;
     games: {
         id: string;
+        mapsSince?: string;
         inputs?: { folders: string[]; extensions?: string[] }[];
         builds?: { id: string; name: string; kind?: string; sha1?: string }[];
     }[];
@@ -75,6 +76,30 @@ function readSupportRecord(dir: URL): SupportRecord {
 const ABBREVIATION = /^(?=.*[A-Z])[A-Z0-9]{2,}$/;
 
 describe('plugin manifest', () => {
+    /* The first release whose maps and pictures for a game come out as today's (core SETTINGS-151): a player
+     * who built them since isn't asked again. The releasing tool raises it when a game's maps change, so each
+     * row is the earliest it may say: any earlier, and old maps would read as current. */
+    it.each([
+        ['chrono-cross', '0.4.47'],
+        ['vagrant-story', '0.4.50'],
+        ['legend-of-mana', '0.4.46'],
+        ['castlevania-sotn', '0.4.58'],
+        ['final-fantasy-tactics', '0.4.50'],
+        ['chrono-trigger', '0.4.46'],
+        ['xenogears', '0.4.50'],
+    ])('says %s’s maps come out the same since %s or a later release', (id, earliest) => {
+        const since = manifest.games.find(g => g.id === id)?.mapsSince;
+        expect(since).toMatch(/^\d+\.\d+\.\d+$/);
+        const byNumber = (a: string, b: string) => a.localeCompare(b, 'en', { numeric: true });
+        expect(byNumber(String(since), earliest)).toBeGreaterThanOrEqual(0);
+        expect(byNumber(manifest.version, String(since))).toBeGreaterThanOrEqual(0);
+    });
+
+    it('says it of every game that builds maps', () => {
+        const unsaid = manifest.games.filter(g => assets.extractors.has(g.id) && !g.mapsSince);
+        expect(unsaid.map(g => g.id)).toEqual([]);
+    });
+
     /* `name` heads the plugin's card in Settings: what the player knows it as, the console in full
      * or the game or port, with no bracketed note and no bare abbreviation (the maintainer,
      * 2026-12-14: "N64 (emulator)" and "PlayStation (PS1)" sat beside "GameCube") */
