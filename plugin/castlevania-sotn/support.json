@@ -131,8 +131,9 @@
       "seen": "Checked against a recorded playthrough and a shared save in the running game."
     },
     "map.enemyTips": {
-      "state": "partial",
-      "note": "Every boss and the most dangerous enemies have a tip, and the rest show only their numbers."
+      "state": "yes",
+      "note": "The one-line tips come from the game's own code, not from play. Build its maps again from the cog to see them.",
+      "seen": "Seen in the app on a shared save."
     },
     "map.bosses": {
       "state": "yes",

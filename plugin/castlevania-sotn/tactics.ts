@@ -1,7 +1,10 @@
+import { SOTN_ENEMY_TIPS } from './enemy-tips.js';
+
 /*
  * How to fight both castles' bosses and the ordinary enemies that give the most trouble (SOTN-71,
  * SOTN-76), shown as the Tip on each one's Enemy List card and, where the list has one entry of its
- * name, its live dot's: what it does, how to avoid it, when to strike. Our own words, each fact in three
+ * name, its live dot's: what it does, how to avoid it, when to strike. Every other enemy of the list has one
+ * line in `enemy-tips.ts` (SOTN-147). Our own words, each fact in three
  * guides or in sotn-decomp. The card already gives HP, weaknesses and drops from the player's disc,
  * so no number or element is written here. A card shows its Tip whatever the spoiler level, so a
  * Tip names no place, relic or turn of the story still ahead.
@@ -14,7 +17,7 @@ export interface SotnTactic {
     readonly tip: string;
 }
 
-export const SOTN_TACTICS: readonly SotnTactic[] = [
+const SOTN_LONG_TACTICS: readonly SotnTactic[] = [
     {
         enemyId: 169,
         name: 'Dracula',
@@ -246,6 +249,8 @@ export const SOTN_TACTICS: readonly SotnTactic[] = [
         tip: 'It flings green shots that poison you. Don’t stay in line with it: jump them, close in and strike. Once it’s badly hurt it gives up flying and hops at you, then swipes if it lands close: hit it as it lands and back off.',
     },
 ];
+
+export const SOTN_TACTICS: readonly SotnTactic[] = [...SOTN_LONG_TACTICS, ...SOTN_ENEMY_TIPS];
 
 const byEnemy = new Map(SOTN_TACTICS.map(t => [t.enemyId, t.tip]));
 

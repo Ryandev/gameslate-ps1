@@ -626,3 +626,10 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   pickup, past SOTN-144's limit (`piece-guide.test.ts`). _(as SOTN-140)_
 - **SOTN-144** The pack is at most 550,000 bytes as JSON: a phone reads all of it each time it wakes
   (`piece-guide.test.ts`). _(the lead's review, 2026-12-26: the first cards took it from 314 to 1,313 KB)_
+- **SOTN-147** Every enemy of the game's Enemy List has a tip on its card in Ref: the ones SOTN-71 and SOTN-76 leave out
+  say in one line, no longer than 95 letters, what they do that hurts and the answer to it. No two are alike, none names
+  another enemy, a relic or a place, and none tells the player to attack with what the card says is wasted on it
+  (`tactics.test.ts`, the sweep of the list with `SOTN_ROM` set). A name the list has twice says it on its list cards only.
+  Each is what the enemy's own code does (sotn-decomp). The tips are in the enemy notes the player's PC builds, so they
+  show once the game's maps are built again. _(the maintainer, 2026-12-24: "more detail on the enemies, how to
+  beat/weaknessess")_
