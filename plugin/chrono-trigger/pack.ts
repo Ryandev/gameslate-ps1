@@ -201,7 +201,7 @@ const walkthrough: Walkthrough = {
                 {
                     id: 'step_death_peak_revive',
                     title: 'Hatch the Time Egg atop Death Peak',
-                    text: 'Win Crono’s Clone at Bekkler’s Tent of Horrors, consult Belthasar’s Nu in Keeper’s Dome for the three Poyozo dolls, and brace behind Death Peak’s trees during wind gusts to reach the summit.',
+                    text: 'Get the Time Egg from Gaspar at the End of Time. Win Crono’s Clone at Bekkler’s Tent of Horrors, consult Belthasar’s Nu in Keeper’s Dome for the three Poyozo dolls, and brace behind Death Peak’s trees during wind gusts to reach the summit.',
                     done: { flag: 'questCronoRevived' },
                     locationId: 'keepers-dome-death-peak',
                 },

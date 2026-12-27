@@ -66,3 +66,5 @@ Legend of Mana's: Ref read like the manuals that used to come with games.
   pin says what was in it. A sealed chest's card keeps its line on how the pair works at every level, so what
   it holds is a link under that line, there only at "Everything". (2026-12-25, the lead's brief: the default level is "What's
   left, not what it is")
+- **CT-20** The step to Death Peak says who gives the Time Egg, and where, before the climb it is for (the walkthroughs'
+  audit, 2026-12-27: it named the egg in its title and never said where to get it).

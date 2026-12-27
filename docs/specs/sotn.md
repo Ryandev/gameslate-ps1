@@ -693,3 +693,6 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   first two of the three false heroes for theirs. A row not named yet stays a "?" with no picture, so a picture tells no
   more than its row (`guide/step-pictures.test.ts`, also on the player's disc). _(the maintainer, 2026-12-27, on
   Side Quests: "can we have lead pictures?")_
+- **SOTN-160** Nothing a step tells the player to use comes as a surprise: a relic or a thing its words name is in the
+  step's needs, or an earlier step or the step itself gives it. A name that is nothing to bring is written down with why
+  (`guide/guide.test.ts`; the walkthroughs' audit, 2026-12-27, after Majora's Mask sent a player off without bombs).

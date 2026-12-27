@@ -13,7 +13,7 @@ import {
 import { describe, expect, it } from 'vitest';
 import { SOTN_CASTLE_FLAG, SOTN_LAST_ARENA, SOTN_NAME_CARD_FLAG } from '../addresses.js';
 import { findBossPinId, fightNamedWhen, SOTN_BOSSES } from '../bosses.js';
-import { inSecondCastle, SOTN_KEY_GEAR, SOTN_MILESTONES, SOTN_RELICS } from '../items.js';
+import { inSecondCastle, SOTN_KEY_GEAR, SOTN_MILESTONES, SOTN_RELICS, SOTN_SUBWEAPONS } from '../items.js';
 import { SOTN_PERSON_MET } from '../manual.js';
 import { sotnPack } from '../pack.js';
 import { SOTN_ZONES, sotnLocationName } from '../places.js';
@@ -73,6 +73,31 @@ describe('SOTN-30: the walkthrough covers both castles, each step crossed off by
         const place = new RegExp([...SOTN_ZONES.map(z => z.name.replace(/'/g, '’')), LANDMARKS].join('|'));
         const starts = walkthrough.chapters.flatMap(c => c.steps).map(s => [s.id, s.text.split(/(?<=[.;:]) /)[0] ?? ''] as const);
         expect(starts.filter(([id, first]) => !place.test(first) && !TALLIES.includes(id))).toEqual([]);
+    });
+
+    /* a step that sends the player off without a thing nobody sent them for: Majora's Mask did, 2026-12-27 */
+    it('SOTN-160: a thing a step’s words name is in its needs, or an earlier step or the step itself gives it', () => {
+        const NOT_TO_BRING: Readonly<Record<string, string>> = {
+            'lesser_demon: Soul of Bat': 'what shuts its grate till he falls, taken in the next step',
+            'lesser_demon: Hammer': 'the foe, Hammer and Blade',
+            'olrox: Hammer': 'the foe again',
+            'beelzebub: Ring of Arcana': 'what the globe there holds',
+        };
+        /* the sub-weapons lie in candles everywhere, and their names are plain words ("Cross over") */
+        const subWeapons = new Set<string>(SOTN_SUBWEAPONS.map(w => w.id));
+        const held = new Set<string>();
+        const unsaid: string[] = [];
+        for (const s of steps) {
+            const given = namesIn(s.done).items;
+            const listed = new Set([...held, ...given, ...(s.needs ?? [])]);
+            for (const { id, label } of catalogue.items) {
+                const said = new RegExp(`(?<![\\p{L}\\p{N}])${label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/['’]/g, "['’]")}(?![\\p{L}\\p{N}])`, 'u');
+                if (!listed.has(id) && !subWeapons.has(id) && said.test(s.text)) unsaid.push(`${s.id}: ${label}`);
+            }
+            for (const id of given) held.add(id);
+        }
+        expect(held.size).toBeGreaterThan(20);
+        expect(unsaid).toEqual(Object.keys(NOT_TO_BRING));
     });
 
     it('crosses each step off by a flag or item the decoder writes', () => {
