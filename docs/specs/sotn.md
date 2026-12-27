@@ -591,7 +591,7 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
 - **SOTN-123** A step of the walkthrough that names a pin has one pin on its castle's Whole map, in its own area's
   square, with the name, picture and reveal of its Local map's pin. A fight's or a lever's is drawn only while Next is
   that step (sdk MAP-421), and so is a person's or an item's. Every step names one but the tallies:
-  Death by the gate, Maria, the Librarian, the Caverns' switch, the Clock Room's lift, the Spike Breaker and the Silver Ring
+  Death by the gate, Maria, the Librarian, the Caverns' switch, the Clock Room's lift, the second Clock Room's middle (its statues' pin, not the save room its text names after), the Spike Breaker and the Silver Ring
   have theirs. A tally is done with the last step above it, so it is never Next (`guide/guide.test.ts`). A relic or a save room
   the Whole map already pins keeps that one pin, always there and marked while Next is it. The Gold Ring's is the save room its
   coffin seems to be (SOTN-64). The prologue's step has none, for no room leads there. A goal of one castle is never on the
@@ -657,3 +657,6 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   once met, or, for the two pieces only an enemy outside the list drops, that one does now and then. A piece no
   enemy drops has no line, and no word of it tells of the second castle. Shown once the game's maps are built again
   (`enemy-drops.test.ts` on the player's disc, `piece-guide.test.ts`). _(the lead's brief, 2026-12-27)_
+- **SOTN-151** An enemy the game marks as one that can't be hurt (`g_EnemyDefs` gives it 0x7FFE or 0x7FFF hit points, as
+  the Stone Skull) says "HP Can't be killed" on its card and never that number, and keeps its tip
+  (`enemies.test.ts`, `enemy-drops.test.ts` on the player's disc). _(a fresh judge of the pictures, 2026-12-27)_

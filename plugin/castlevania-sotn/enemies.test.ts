@@ -171,6 +171,22 @@ describe('SOTN-16: enemy facts from the game\'s own enemy table', () => {
         expect(def?.pieces).toEqual(['Test Sword', 'Test Ring']);
     });
 
+    it.each([
+        [0x7fff, undefined, 'Can’t be killed'],
+        [0x7ffe, undefined, 'Can’t be killed'],
+        /* the most any that can be has is a few thousand */
+        [0x6fff, 0x6fff, undefined],
+    ])('SOTN-151: says of the game’s mark for what can’t be hurt (%i) that it can’t be killed, never a number', (hp, shown, said) => {
+        const defs = readSotnEnemyDefs(handDra([{ id: 50, name: 'Skull', hp }, { id: 51, name: 'Pair', hp }, { id: 52, name: 'Pair', hp: 30 }]));
+        const { actors } = sotnActorNotes(defs, [50, 51, 52, ...listOf(50).slice(3)], caveEach);
+        for (const key of ['skull', enemyListKey(0)]) {
+            expect(actors[key]?.hp, key).toBe(shown);
+            expect(actors[key]?.stats?.filter(s => s.label === 'HP').map(s => s.value), key).toEqual(said ? [said] : []);
+        }
+        /* a name of two, one that can be killed */
+        expect(actors.pair?.stats?.filter(s => s.label === 'HP').map(s => s.value)).toEqual([`${said ?? shown} or 30`]);
+    });
+
     it('SOTN-148: names the axe, says nothing of hearts and money, and gives a finished game’s ring its stand-in', () => {
         const names = { 65: 'Test Gem', 74: 'Test Ring' };
         const dropsOf = (enemy: Partial<HandEnemy>) => readSotnEnemyDefs(handDra([{ id: 50, name: 'A', flags: 0x400, rates: [8, 16], ...enemy }], {}, names))[0];

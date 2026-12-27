@@ -47,6 +47,15 @@ describe.skipIf(!read)('SOTN-148: what each enemy drops, on the player’s disc'
         expect(entry(name).map(lines)).toEqual(expected);
     });
 
+    it('SOTN-151: gives no card the game’s mark for what can’t be hurt as a number, and the Stone Skull its tip', () => {
+        const marked = Object.values(actors).filter(a => a.stats?.some(s => s.label === 'HP' && s.value === 'Can’t be killed'));
+        expect(marked.length).toBeGreaterThan(0);
+        for (const [key, a] of Object.entries(actors)) expect(a.hp ?? 0, key).toBeLessThan(0x7000);
+        const [skull] = entry('Stone Skull');
+        expect(marked).toContain(skull);
+        expect(skull?.tip).toContain('slip past');
+    });
+
     it('knows every drop there is: a piece he can carry, the axe, or hearts and money', () => {
         const pieces = new Set(SOTN_BAG_ITEMS.map(p => p.label));
         for (const def of defs) {

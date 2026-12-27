@@ -31,7 +31,7 @@ import { isZoneOnCastleMap, SOTN_ZONES } from './places.js';
 import { room } from './render.fixtures.js';
 import { ROOMS_ASSET_ID, SOTN_ROOMS_KEY } from './rooms.js';
 import { sotnSource } from './source.js';
-import type { SotnParsedZone } from './stage.js';
+import { SOTN_CELL_PX, type SotnParsedZone } from './stage.js';
 import { SOTN_SWITCHES } from './switches.js';
 
 /* SOTN-123: every step that names a pin has its one place on the whole map of its castle. */
@@ -48,6 +48,7 @@ const COFFIN_ROOM = 'save_underground-caverns_r37';
 const secondCastle = new Map(SOTN_ZONES.map(s => [s.id, s.inverted]));
 const pinsFor = (pins: readonly MapLandmark[], goal: Goal) =>
     pins.filter(p => p.goal?.locationId === goal.locationId && p.goal.pinId === goal.pinId);
+const squareAcross = (p: MapLandmark): number => Math.floor(p.world[0] / SOTN_CELL_PX);
 /** What a player is told by a pin, but for its id, its goal and the square it's held back with. */
 const toldBy = ({ id: _id, goal: _goal, cell: _cell, ...told }: MapLandmark) => told;
 const squareOf = ({ world: [x, , minusY] }: MapLandmark, inverted: boolean): string =>
@@ -167,6 +168,7 @@ describe('SOTN-123: where Next is, on the whole map', () => {
         ['maria_in_laboratory', 'alchemy-laboratory', 'npc_maria-laboratory'],
         ['break_the_bridge', 'underground-caverns', 'switch_caverns-wall-switch'],
         ['clock_room_floor', 'marble-gallery', 'switch_marble-clock-lift'],
+        ['second_clock_room', 'black-marble-gallery', 'switch_black-marble-clock-statues'],
         ['holy_glasses', 'center-cube', 'npc_maria-center'],
     ])('%s is at the pin of whom or what it goes to', (id, locationId, pinId) => {
         const hit = walkthrough.chapters.flatMap(c => c.steps).find(s => s.id === id);
@@ -237,6 +239,16 @@ describe.runIf(SOTN_ROM_PATH)('SOTN-123, on the player’s disc', () => {
             const s = walkthrough.chapters.flatMap(c => c.steps).find(st => st.id === id);
             expect(maps.zones.get(s?.locationId ?? '')?.local.find(p => p.id === s?.pinId)?.label, id).toBe(label);
         }
+        /* the second Clock Room's is where its text says to stand: the clock room, not the save room above it */
+        const black = maps.zones.get('black-marble-gallery')?.local ?? [];
+        const [statues, lift, saveAbove] = ['switch_black-marble-clock-statues', 'switch_black-marble-clock-lift', 'save_black-marble-gallery_r31'].map(id => black.find(p => p.id === id));
+        guardNotNull(statues, 'no clock statues');
+        guardNotNull(lift, 'no lift');
+        guardNotNull(saveAbove, 'no save room by the lift');
+        /* under the lift its ceiling opens on, within the same square across, and a floor below the save room */
+        expect(squareAcross(statues)).toBe(squareAcross(lift));
+        expect(squareAcross(saveAbove)).not.toBe(squareAcross(statues));
+        expect(statues.world[2]).toBeLessThan(saveAbove.world[2] - SOTN_CELL_PX / 2);
         /* the Gold Ring's is the save room its coffin seems to be: the one beside the way into the dream */
         const caverns = maps.zones.get('underground-caverns');
         const coffinRoom = caverns?.whole.find(p => p.goal?.pinId === COFFIN_ROOM);

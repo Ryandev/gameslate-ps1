@@ -7,7 +7,7 @@
  */
 
 /** Hit points from here up are never taken: the game marks what can't be hurt 0x7FFE or 0x7FFF. */
-const UNHURTABLE_HIT_POINTS = 0x7000;
+export const UNHURTABLE_HIT_POINTS = 0x7000;
 /** `hitboxState`: the player's attacks can reach it. */
 const HITBOX_CAN_BE_HIT = 2;
 const FLAG_NOT_AN_ENEMY = 0x01000000;

@@ -22,7 +22,7 @@ import {
 } from './addresses.js';
 import { SOTN_BOSSES } from './bosses.js';
 import { SOTN_BAG_ITEMS } from './equipment.js';
-import { enemyNotesKey, isAlsoOrdinary } from './live-enemies.js';
+import { enemyNotesKey, isAlsoOrdinary, UNHURTABLE_HIT_POINTS } from './live-enemies.js';
 import { decodeSotnMenuString } from './source.js';
 import { SOTN_ENEMY_LIST_SET, SOTN_RARE_DROP_SET } from './story.js';
 import { sotnTactic } from './tactics.js';
@@ -215,6 +215,9 @@ function drops(dra: Uint8Array, { rare, uncommon }: { rare: DropSlot; uncommon: 
     };
 }
 
+const HP_LABEL = 'HP';
+const CANNOT_BE_KILLED = 'Can’t be killed';
+
 /* a negative HP is no enemy's: a wrong offset, not a value to show as 0 */
 function hitPoints(id: number, hp: number): number {
     if (hp < 0) throw new RangeError(`g_EnemyDefs[${id}] has ${hp} HP`);
@@ -236,9 +239,13 @@ export function readSotnEnemyDefs(dra: Uint8Array): SotnEnemyDef[] {
         if (name.length === 0) continue;
         const u16 = (field: number) => v.getUint16(at + field, true);
         const s16 = (field: number) => v.getInt16(at + field, true);
+        const hp = hitPoints(id, s16(DEF.hitPoints));
+        const isHurtable = hp < UNHURTABLE_HIT_POINTS;
         const facts: ActorFacts = {
-            hp: hitPoints(id, s16(DEF.hitPoints)),
+            ...(isHurtable ? { hp } : {}),
             stats: [
+                /* the game's mark for what can't be hurt, not an amount (SOTN-151) */
+                ...(isHurtable ? [] : [{ label: HP_LABEL, value: CANNOT_BE_KILLED }]),
                 { label: 'Level', value: String(u16(DEF.level)) },
                 { label: 'Attack', value: String(s16(DEF.attack)) },
                 { label: 'Defense', value: String(s16(DEF.defense)) },
@@ -525,11 +532,13 @@ function eitherEntrysStats(entries: readonly SotnEnemyDef[], agreedHp: number | 
     if (!first || others.length === 0 || entries.some(d => FOUGHT_AS_A_BOSS.has(d.id))) return {};
     /* "32 or 42"; three as "90, 100 or 540" (the Spectral Swords) */
     const either = (values: readonly string[]): string => [...new Set(values)].join(', ').replace(/, ([^,]*)$/, ' or $1');
-    const numbers = (first.facts.stats ?? []).map(({ label }) => ({
+    const hpOf = ({ facts }: SotnEnemyDef): string[] =>
+        facts.hp === undefined ? (facts.stats ?? []).filter(st => st.label === HP_LABEL).map(st => st.value) : [String(facts.hp)];
+    const numbers = (first.facts.stats ?? []).filter(st => st.label !== HP_LABEL).map(({ label }) => ({
         label,
         value: either(entries.flatMap(d => (d.facts.stats ?? []).filter(st => st.label === label).map(st => st.value))),
     }));
-    return { stats: [...(agreedHp !== undefined ? [] : [{ label: 'HP', value: either(entries.flatMap(d => (d.facts.hp === undefined ? [] : [String(d.facts.hp)]))) }]), ...numbers] };
+    return { stats: [...(agreedHp !== undefined ? [] : [{ label: HP_LABEL, value: either(entries.flatMap(hpOf)) }]), ...numbers] };
 }
 
 function factsAllAgree(rows: readonly ActorFacts[]): ActorFacts {

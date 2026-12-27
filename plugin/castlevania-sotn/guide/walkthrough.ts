@@ -272,7 +272,7 @@ export const walkthrough: Walkthrough = {
             revealWhen: SECOND_CASTLE_OPEN,
             locationId: 'reverse-center',
             steps: [
-                savingAt('black-marble-gallery', 31, step({
+                step({
                     id: 'second_clock_room',
                     title: 'Open the second Clock Room',
                     text: 'With all five Relics of Vlad held, go to the clock room in Black Marble Gallery and stand in the middle. The bell tolls thirteen times and the ceiling opens. Fly up, save in the side room to the right, then board the lift.',
@@ -285,7 +285,9 @@ export const walkthrough: Walkthrough = {
                         'relic_ring_of_vlad',
                         'relic_eye_of_vlad',
                     ],
-                })),
+                    /* the room's middle, where the text sends him first; the save room is after */
+                    pinId: 'switch_black-marble-clock-statues',
+                }),
                 boss('final_battle', TA.finalBoss, 'reverse-center', 'The final battle', 'Ride the lift up from above the clock room. Fly round the outside of the great stone block to the top, and drop in through the opening there. The two fights come back to back, with no chance to save between them.'),
             ],
         },
