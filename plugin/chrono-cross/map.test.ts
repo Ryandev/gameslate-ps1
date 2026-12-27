@@ -17,6 +17,7 @@ import {
     ccPxAt,
     roomToDrawing,
 } from './map.js';
+import { pointOnFloor } from './disc.fixtures.js';
 import { ccPack } from './pack.js';
 import { CC_BOSS_PICTURES } from './bosses.js';
 import { CC_CHARACTERS } from './characters.js';
@@ -194,7 +195,7 @@ describe('Chrono Cross top-down walkmesh map & heading math', () => {
         expect([...walls].slice(4)).toEqual([120, 120]);
         const byStroke = (stroke: string) => drawing.layers.filter(l => l.stroke === stroke);
         expect(drawing.layers.filter(l => l.fill).map(l => l.ground)).toEqual([true, true]);
-        expect(byStroke(CC_MAP_COLOURS.meshGrid).map(l => l.ground)).toEqual([true]);
+        expect(drawing.layers.filter(l => l.stroke && !l.walls).map(l => l.stroke)).not.toContain('#2d5c6e');
         expect(byStroke(CC_MAP_COLOURS.walls).map(l => l.walls)).toEqual([true]);
         const [switched] = byStroke(CC_MAP_COLOURS.conditionalEdge);
         expect(switched?.paths).toHaveLength(3);
@@ -251,13 +252,14 @@ describe('Chrono Cross top-down walkmesh map & heading math', () => {
             const listed = extractor.listAssets(inputs, 'folder');
             expect(listed.notes).toEqual([]);
             /* 1 icons asset + 1 chapters labels asset + all 36 playable map locations */
-            expect(listed.assets).toHaveLength(3 + CC_MAP_LOCATIONS.length);
+            const assets = listed.assets.filter(a => !a.id.startsWith('picture-'));
+            expect(assets).toHaveLength(3 + CC_MAP_LOCATIONS.length);
 
             let iconCount = 0;
             let capeHowlChestLabels: string[] = [];
             let worldMapLabels: string[] = [];
 
-            for (const asset of listed.assets) {
+            for (const asset of assets) {
                 const outputs = extractor.buildAsset(asset.id, inputs);
                 expect(outputs.length, asset.id).toBeGreaterThan(0);
                 for (const out of outputs) {
@@ -454,9 +456,7 @@ describe('Chrono Cross top-down walkmesh map & heading math', () => {
                     continue;
                 }
                 const tris = trisByLayerId.get(layer.id) ?? [];
-                const [a, b, tx, c, d, ty] = layer.affine;
-                const u = a * state.position.x + b * state.position.z + tx;
-                const w = c * state.position.x + d * state.position.z + ty;
+                const [u, w] = pointOnFloor(layer, state.position);
                 checkedSamples += 1;
                 checkedRooms.add(roomId);
                 if (!pointInsideDrawnFloor(u, w, tris)) {

@@ -22,7 +22,7 @@ const PAPER = 0x6f7b;
 const rowColour = (row: number): number => 0x8000 | (row & 31) | ((row >> 5) << 5);
 const discOf = (portrait: Uint8Array): CcDiscFs => {
     const keyItem = tim(256, 256, () => 0x83e0);
-    return { discNumber: 1, entries: [], readRecord: i => (i < 152 ? portrait : keyItem), readRoomBin: () => null };
+    return { discNumber: 1, entries: [], readRecord: i => (i < 152 ? portrait : keyItem), readRoomBin: () => null, hasRoom: () => false };
 };
 const wide = (five: number): number => (five << 3) | (five >> 2);
 

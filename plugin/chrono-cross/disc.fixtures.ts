@@ -1,13 +1,28 @@
 import fs from 'node:fs';
+import { guardNotNull, type MapLayer } from '@gameslate/sdk';
 import { openPsxDisc } from '../psx-iso.js';
-import { MENU_PRD_RECORD, openCcDiscFs, parseCpt, parseDrp, readStblChapters } from './disc-fs.js';
+import { readCcBackdrop, readCcView, throughMatrix, type CameraMatrix, type CcBackdrop, type CcView } from './backdrop.js';
+import { MENU_PRD_RECORD, openCcDiscFs, roomPicturesRecordIndex, parseCpt, parseDrp, readStblChapters } from './disc-fs.js';
 import { maybeDecompressSszl } from './sszl.js';
 import { fieldOpLength } from './field-script.js';
 import { parseRoomWalkmesh, type RoomWalkmesh } from './walkmesh.js';
 
+/** Where the app draws a spot on a floor: through its `camera`, or by its `affine` where it has none.
+ * The sdk's own layer has no `camera` yet (Ryandev/gameslate#829), so it's asked for here. */
+export function pointOnFloor(layer: Pick<MapLayer, 'affine'> & { camera?: CameraMatrix }, { x, y, z }: { x: number; y: number; z: number }): [number, number] {
+    const { camera } = layer;
+    if (camera) return throughMatrix(camera, [x, y, z]) ?? [NaN, NaN];
+    const [a, b, tx, c, d, ty] = layer.affine;
+    return [a * x + b * z + tx, c * x + d * z + ty];
+}
+
 export interface TestDisc {
     /** a room as the map build reads it, `null` where the disc has none */
     room: (id: number) => RoomWalkmesh | null;
+    /** the room's camera and picture frame */
+    view: (id: number) => CcView;
+    /** the room's painted picture, null where the game has none */
+    backdrop: (id: number) => CcBackdrop | null;
     /** every script op in a room, in the order they lie on the disc */
     ops: (id: number) => Uint8Array[];
     /** the SCENARIO values the save screen's chapters start at */
@@ -54,7 +69,17 @@ export function withDisc<T>(file: string, use: (disc: TestDisc) => T): T {
         });
         if (!disc) throw new Error('not a PlayStation disc');
         const ccFs = openCcDiscFs(disc);
+        const view = (id: number): CcView => {
+            const bytes = ccFs.readRoomBin(id);
+            guardNotNull(bytes, `room ${id} is not on the disc`);
+            return readCcView(bytes);
+        };
         return use({
+            view,
+            backdrop: id => {
+                const [room, pictures] = [ccFs.readRoomBin(id), ccFs.readRecord(roomPicturesRecordIndex(id))];
+                return room && pictures ? readCcBackdrop(room, pictures) : null;
+            },
             room: id => {
                 const bytes = ccFs.readRoomBin(id);
                 return bytes ? parseRoomWalkmesh(id, bytes) : null;

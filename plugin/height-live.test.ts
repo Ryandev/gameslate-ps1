@@ -4,6 +4,7 @@ import { decodeHeights, isValidAssetOutput, type GameState, type InputFile } fro
 import type { AssetExtractor, GamePlugin } from '@gameslate/sdk/plugin';
 import { describe, expect, it } from 'vitest';
 import { CC_US_CD1_BUILD, ccExtractor } from './chrono-cross/assets.js';
+import { pointOnFloor } from './chrono-cross/disc.fixtures.js';
 import { ccSource } from './chrono-cross/source.js';
 import { consolePsx } from './fake-psx.js';
 import { FFT_US_BUILD } from './final-fantasy-tactics/addresses.js';
@@ -67,8 +68,7 @@ function samples(o: {
         const plan = outputs.find(out => out.kind === 'floorplan' && out.id === layer?.id);
         if (plan?.kind !== 'floorplan' || !plan.drawing.heights || !layer?.affine) return [];
         expect(isValidAssetOutput(plan), plan.id).toBe(true);
-        const [a, b, tx, c, d, ty] = layer.affine;
-        const [u, w] = [a * position.x + b * position.z + tx, c * position.x + d * position.z + ty];
+        const [u, w] = pointOnFloor(layer, position);
         const { triangles } = decodeHeights(plan.drawing.heights.data);
         const heights: number[] = [];
         for (let i = 0; i < triangles.length; i += 9) {

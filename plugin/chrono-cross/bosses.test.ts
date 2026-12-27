@@ -159,7 +159,7 @@ describe('CC-12: Bosses show who you fight', () => {
     });
 
     it('CC-12: a model no disc should lack fails, whichever discs there are', () => {
-        const none = (discNumber: 1 | 2): CcDiscFs => ({ discNumber, entries: [], readRecord: () => null, readRoomBin: () => null });
+        const none = (discNumber: 1 | 2): CcDiscFs => ({ discNumber, entries: [], readRecord: () => null, readRoomBin: () => null, hasRoom: () => false });
         expect(() => ccBossOutputs([none(1)])).toThrow('missing from disc');
         expect(() => ccBossOutputs([none(1), none(2)])).toThrow('missing from disc');
     });

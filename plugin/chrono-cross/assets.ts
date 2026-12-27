@@ -1,5 +1,6 @@
 import {
     isCoreInput,
+    type AssetDescriptor,
     type AssetList,
     type AssetOutput,
     type InputFile,
@@ -10,6 +11,7 @@ import { openPsxDisc, type PsxDisc } from '../psx-iso.js';
 import {
     MENU_PRD_RECORD,
     openCcDiscFs,
+    roomPicturesRecordIndex,
     parseDrp,
     readExeStringTable,
     readStblChapters,
@@ -20,12 +22,14 @@ import { extractCcIcons } from './icons.js';
 import { buildCcLocationMap, type CcLootNameTables } from './map.js';
 import { CC_MISSIONS } from './missions.js';
 import { CC_MAP_LOCATIONS, type CcLocationSpec } from './places.js';
+import { readCcBackdrop, readCcView, type CcView } from './backdrop.js';
+import { backdropPicture } from './painted.js';
 import { parseRoomWalkmesh, type RoomWalkmesh } from './walkmesh.js';
 
 /*
  * Chrono Cross (US Disc 1 SLUS-01041.3d7086f2 & US Disc 2 SLUS-01080.3d7086f2) local asset
  * extractor:
- * - Builds per-room 2D walkmesh floorplans + doorway pins for every location present on the
+ * - Builds each room's painted picture, and its 2D walkmesh floorplan + doorway pins on it, for every location present on the
  *   player's disc(s) (works with Disc 1 alone, Disc 2 alone, or both discs in the same folder).
  * - Extracts the game's official save-slot chapter titles from `menu/menutest.prd` ("stbl") as a
  *   `labels` asset (`chapters`), so copyrighted chapter prose is read locally rather than committed.
@@ -95,8 +99,43 @@ function pickRoomBytes(
     return null;
 }
 
+const PICTURE_PREFIX = 'picture-';
+const ROOMS_A_PART = 8;
+
+/** The place's rooms that these discs hold. */
+function roomsHeld(loc: CcLocationSpec, discs: readonly LoadedCcDisc[]): number[] {
+    const candidates = loc.disc ? discs.filter(d => d.fs.discNumber === loc.disc) : discs;
+    return loc.rooms.filter(id => candidates.some(d => d.fs.hasRoom(id)));
+}
+
+interface PicturePart {
+    readonly loc: CcLocationSpec;
+    readonly rooms: readonly number[];
+    readonly asset: AssetDescriptor;
+}
+
+/** Some of a place's rooms, painted in a part of their own after every outline. */
+function picturePartsOf(loc: CcLocationSpec, discs: readonly LoadedCcDisc[]): PicturePart[] {
+    const rooms = roomsHeld(loc, discs);
+    return Array.from({ length: Math.ceil(rooms.length / ROOMS_A_PART) }, (_, i) => ({
+        loc,
+        rooms: rooms.slice(i * ROOMS_A_PART, (i + 1) * ROOMS_A_PART),
+        asset: { id: `${PICTURE_PREFIX}${loc.id}${i > 0 ? `-${i + 1}` : ''}`, label: `${loc.name}: pictures (${i + 1})`, locations: [loc.id] },
+    }));
+}
+
+/** A room's picture, for its layer of the same id; none for a room the game has none for (387). */
+function pictureOf({ loc }: PicturePart, roomId: number, discs: readonly LoadedCcDisc[]): AssetOutput[] {
+    const picked = pickRoomBytes(loc, roomId, discs);
+    const pictures = picked && discs.find(d => d.fs.discNumber === picked.discNumber)?.fs.readRecord(roomPicturesRecordIndex(roomId));
+    const backdrop = pictures && readCcBackdrop(picked.bytes, pictures);
+    if (!backdrop) return [];
+    const id = roomsHeld(loc, discs).length === 1 ? loc.id : `${loc.id}-r${roomId}`;
+    return [{ kind: 'image', id, purpose: 'map', encoding: { format: 'webp', quality: 85 }, ...backdropPicture(backdrop) }];
+}
+
 function locationHasAnyRoom(loc: CcLocationSpec, discs: readonly LoadedCcDisc[]): boolean {
-    return loc.rooms.some(roomId => pickRoomBytes(loc, roomId, discs) !== null);
+    return roomsHeld(loc, discs).length > 0;
 }
 
 function extractChapterLabels(fsView: CcDiscFs): MissionLabels {
@@ -114,6 +153,8 @@ function extractChapterLabels(fsView: CcDiscFs): MissionLabels {
     }
     return labels;
 }
+
+type CcPlace = ReturnType<typeof buildCcLocationMap>;
 
 export function ccExtractor(): AssetExtractor {
     const cache = new Map<InputFile, LoadedCcDisc | null>();
@@ -141,6 +182,31 @@ export function ccExtractor(): AssetExtractor {
         }
         /* Prefer Disc 1 first, then Disc 2, deterministically */
         return out.sort((a, b) => a.fs.discNumber - b.fs.discNumber);
+    };
+
+    let lastPlace: { readonly spec: CcLocationSpec; readonly inputs: string; readonly place: CcPlace } | null = null;
+
+    /** A place's rooms drawn, and its map. The last one is kept: its pictures come in several parts. */
+    const placeOf = (spec: CcLocationSpec, discs: readonly LoadedCcDisc[], firstDisc: LoadedCcDisc): CcPlace => {
+        const inputs = discs.map(d => d.file.name).join('\n');
+        if (lastPlace?.spec === spec && lastPlace.inputs === inputs) return lastPlace.place;
+        const rooms: RoomWalkmesh[] = [];
+        const views = new Map<number, CcView>();
+        let discNumber: 1 | 2 = spec.disc ?? firstDisc.fs.discNumber;
+        for (const roomId of spec.rooms) {
+            const picked = pickRoomBytes(spec, roomId, discs);
+            if (!picked) continue;
+            discNumber = picked.discNumber;
+            rooms.push(parseRoomWalkmesh(roomId, picked.bytes));
+            views.set(roomId, readCcView(picked.bytes));
+        }
+        const place = buildCcLocationMap(
+            { id: spec.id, name: spec.name, discNumber, lootNames: firstDisc.lootNames },
+            rooms,
+            roomId => views.get(roomId) ?? null,
+        );
+        lastPlace = { spec, inputs, place };
+        return place;
     };
 
     return {
@@ -175,14 +241,16 @@ export function ccExtractor(): AssetExtractor {
             }
 
             const mapAssets = CC_MAP_LOCATIONS.filter(loc => locationHasAnyRoom(loc, discs)).map(
-                loc => ({ id: loc.id, label: `${loc.name} map` }),
+                loc => ({ id: loc.id, label: `${loc.name} map`, locations: [loc.id] }),
             );
+            const pictures = CC_MAP_LOCATIONS.flatMap(loc => picturePartsOf(loc, discs)).map(p => p.asset);
             return {
                 assets: [
+                    ...mapAssets,
+                    ...pictures,
                     { id: ICONS_ASSET_ID, label: 'Character portraits and key item icons' },
                     { id: CC_BOSS_PICTURES_ID, label: 'Pictures of the bosses' },
                     { id: CHAPTERS_ASSET_ID, label: 'Story chapter titles' },
-                    ...mapAssets,
                 ],
                 notes,
             };
@@ -210,26 +278,14 @@ export function ccExtractor(): AssetExtractor {
                 ];
             }
 
-            const spec = CC_MAP_LOCATIONS.find(l => l.id === id);
+            const part = id.startsWith(PICTURE_PREFIX) ? CC_MAP_LOCATIONS.flatMap(l => picturePartsOf(l, discs)).find(p => p.asset.id === id) : undefined;
+            const spec = part?.loc ?? CC_MAP_LOCATIONS.find(l => l.id === id);
             if (!spec) throw new Error(`unknown Chrono Cross map asset "${id}"`);
 
-            const rooms: RoomWalkmesh[] = [];
-            let chosenDisc: 1 | 2 = spec.disc ?? firstDisc.fs.discNumber;
-            for (const roomId of spec.rooms) {
-                const picked = pickRoomBytes(spec, roomId, discs);
-                if (!picked) continue;
-                chosenDisc = picked.discNumber;
-                rooms.push(parseRoomWalkmesh(roomId, picked.bytes));
-            }
-            const { drawings, location } = buildCcLocationMap(
-                {
-                    id: spec.id,
-                    name: spec.name,
-                    discNumber: chosenDisc,
-                    lootNames: firstDisc.lootNames,
-                },
-                rooms,
-            );
+            const { drawings, location } = placeOf(spec, discs, firstDisc);
+            /* the place comes again, the same as its outlines' part gives it: the core has screens
+             * look again only when a part writes a place (its MAP-52) */
+            if (part) return [...part.rooms.flatMap(r => pictureOf(part, r, discs)), { kind: 'location', id: spec.id, location }];
             return [
                 ...drawings.map(
                     ({ id: drawingId, drawing }): AssetOutput => ({

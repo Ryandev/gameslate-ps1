@@ -37,6 +37,8 @@ export interface CcDiscFs {
     readonly entries: readonly CcFileEntry[];
     readRecord(index: number): Uint8Array | null;
     readRoomBin(roomId: number): Uint8Array | null;
+    /** Whether this disc holds the room, from the first bytes of its file: a build asks it of every room. */
+    hasRoom(roomId: number): boolean;
 }
 
 export const isDummyPayload = (bytes: Uint8Array): boolean =>
@@ -98,8 +100,16 @@ export function openCcDiscFs(disc: PsxDisc): CcDiscFs {
         entries,
         readRecord,
         readRoomBin: (roomId: number) => readRecord(roomBinRecordIndex(roomId)),
+        hasRoom: (roomId: number) => {
+            const entry = entries[roomBinRecordIndex(roomId)];
+            if (!entry || entry.byteLength === 0) return false;
+            return !isDummyPayload(disc.readRange(entry.startLba, Math.min(entry.byteLength, DUMMY_PREFIX.length)));
+        },
     };
 }
+
+/** The file of a room's pictures, the third of its three. */
+export const roomPicturesRecordIndex = (roomId: number): number => roomBinRecordIndex(roomId) + 2;
 
 /** Unpacks a Chrono Cross CPT offset-table container (`<room>.bin`, `<room>.ctd`, `.dat`). */
 export function parseCpt(container: Uint8Array): Uint8Array[] {

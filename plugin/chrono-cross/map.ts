@@ -11,14 +11,19 @@ import { distinctTriangles, edgePaths, onGround, outlineOf, shadeRoom, yUp, type
 import { PADDING, VIEW_WIDTH, type Vec3 } from '../topdown.js';
 import { isTakenPin, treasurePins } from '../treasure-pins.js';
 import { CC_CHEST_FLAGS, CC_CHESTS_SET } from './addresses.js';
+import { cameraMatrix, throughCamera, type CameraMatrix, type CcCamera, type CcFrame, type CcView } from './backdrop.js';
 import { PIN_CATEGORIES } from './pin-categories.js';
 import { locationIdForRoom, locationNameOf } from './places.js';
 import type { BitState, TreasureKind } from './treasures.js';
 import type { RoomChest, RoomWalkmesh } from './walkmesh.js';
 
 /*
- * Top-down 2D walkmesh floorplans for Chrono Cross:
- * - One `per_room` layer per Field / World-Map room (`rooms: [roomId]`), oriented North-up:
+ * Walkmesh floorplans for Chrono Cross:
+ * - One `per_room` layer per Field / World-Map room (`rooms: [roomId]`). A painted room's outline is
+ *   drawn on its own picture, through the camera it was painted for (`throughRoomCamera`, CC-18),
+ *   and the layer carries that camera, so the app places the player, residents, pins and notes
+ *   there itself. All of those stay in the room's own units.
+ * - `affine` is the room seen from above, North-up, and so is a room with no picture:
  *   world `+X` East (right) and `+Z` North (up, `affine = [+scale, 0, dx, 0, -scale, dz]`),
  *   matching El Nido geography (Earth Dragon Isle and Viper Manor lie North, the El Nido
  *   Triangle and Marbule South, Guldove West and the Dead Sea East).
@@ -35,19 +40,25 @@ const HYSTERESIS_MS = 250;
 const MIN_LANDMARKS = 3;
 /** The height difference where the app's grey stops changing: a flight of steps is about 120. */
 export const CC_HEIGHTS_REACH = 1200;
+const OUT_OF_FRAME = 10_000;
 /** A floor this far over another is a bridge: room to walk under it. */
 const BRIDGE = { clearance: 150, stretch: 60 } as const;
+/** The same where the ground is in a picture's pixels, not the room's units. */
+const BRIDGE_ON_PICTURE = { clearance: 150, stretch: 8 } as const;
 
 export const CC_MAP_COLOURS = {
     floor: '#1a3a47',
     conditionalFloor: '#275161',
-    meshGrid: '#2d5c6e',
     /** Round the floors a script switches, over the ground shaded or not. */
     conditionalEdge: '#6fb3c9',
     walls: '#d9eef2',
 } as const;
 
-export type CcLocationMeta = LocalManifest['locations'][string];
+type LocationMeta = LocalManifest['locations'][string];
+type MapMeta = NonNullable<LocationMeta['map']>;
+/** The core's ticket Ryandev/gameslate#829: the sdk has no `camera` on a layer yet. With the version that has, `LocationMeta` is enough. */
+type CcLayer = MapMeta['layers'][number] & { readonly camera?: CameraMatrix };
+export type CcLocationMeta = Omit<LocationMeta, 'map'> & { readonly map: Omit<MapMeta, 'layers'> & { layers: CcLayer[] } };
 
 export interface CcLootNameTables {
     /** SLUS_010.41 String Table 0: Equipment & Materials (`0x0001..0x00FF`). */
@@ -90,7 +101,7 @@ export const ccAffineOf = (
     f: CcNorthUpFit,
 ): [number, number, number, number, number, number] => [f.scale, 0, f.dx, 0, -f.scale, f.dz];
 
-function fitCcNorthUp(points: readonly Vec3[]): CcNorthUpFit {
+function fitCcNorthUp(points: readonly Vec3[], width = VIEW_WIDTH, height = VIEW_WIDTH): CcNorthUpFit {
     const x = extent(
         points.map(p => p[0]),
         'x values to frame the Chrono Cross room on',
@@ -99,11 +110,10 @@ function fitCcNorthUp(points: readonly Vec3[]): CcNorthUpFit {
         points.map(p => p[2]),
         'z values to frame the Chrono Cross room on',
     );
-    const span = Math.max(1, x.max - x.min, z.max - z.min);
-    const scale = (VIEW_WIDTH - 2 * PADDING) / span;
-    const dx = VIEW_WIDTH / 2 - scale * ((x.min + x.max) / 2);
-    const dz = VIEW_WIDTH / 2 + scale * ((z.min + z.max) / 2);
-    return { scale, dx, dz, width: VIEW_WIDTH, height: VIEW_WIDTH };
+    const scale = Math.min((width - 2 * PADDING) / Math.max(1, x.max - x.min), (height - 2 * PADDING) / Math.max(1, z.max - z.min));
+    const dx = width / 2 - scale * ((x.min + x.max) / 2);
+    const dz = height / 2 + scale * ((z.min + z.max) / 2);
+    return { scale, dx, dz, width, height };
 }
 
 function padCcLandmarks(
@@ -158,15 +168,46 @@ function framingPointsOf(room: RoomWalkmesh): Vec3[] {
     return pts;
 }
 
-export function roomToDrawing(room: RoomWalkmesh): {
+/** A room as its camera sees it: x and z are the backdrop's own pixels (z up), the heights stay the room's. */
+interface SeenRoom {
+    readonly room: RoomWalkmesh;
+    readonly fit: CcNorthUpFit;
+    readonly camera: CameraMatrix;
+}
+
+/** The room placed on its own picture (CC-18). A spot behind the camera is put far out of the frame. */
+function throughRoomCamera(room: RoomWalkmesh, camera: CcCamera, frame: CcFrame): SeenRoom {
+    const place = ([x, y, z]: Vec3): Vec3 => {
+        const at = throughCamera(camera, [x, y, z]);
+        return at ? [at[0], y, -at[1]] : [-OUT_OF_FRAME, y, OUT_OF_FRAME];
+    };
+    const inFrame = (v: Vec3 | undefined): boolean => v !== undefined && throughCamera(camera, v) !== null;
+    const scale = VIEW_WIDTH / Math.max(frame.width, frame.height);
+    const [left, top] = [0 - scale * frame.left, 0 - scale * frame.top];
+    return {
+        room: {
+            ...room,
+            vertices: room.vertices.map(place),
+            triangles: room.triangles.filter(t => [t.v0, t.v1, t.v2].every(v => inFrame(room.vertices[v]))),
+            boundaryEdges: room.boundaryEdges.filter(([p, q]) => inFrame(p) && inFrame(q)).map(([p, q]) => [place(p), place(q)]),
+        },
+        fit: { scale, dx: left, dz: top, width: scale * frame.width, height: scale * frame.height },
+        camera: cameraMatrix(camera, { scale, left, top }),
+    };
+}
+
+const walkedOf = (room: RoomWalkmesh): RoomWalkmesh['triangles'] =>
+    room.triangles.some(t => t.walkable) ? room.triangles.filter(t => t.walkable) : room.triangles;
+
+const groundOf = (room: RoomWalkmesh, tris: RoomWalkmesh['triangles'] = walkedOf(room)): GroundTriangle[] =>
+    distinctTriangles(tris.flatMap(t => cornersOf(room.vertices, t)));
+
+export function roomToDrawing(room: RoomWalkmesh, onPicture?: CcNorthUpFit): {
     fit: CcNorthUpFit;
     drawing: FloorplanDrawingOutput;
-    ground: readonly GroundTriangle[];
 } {
-    const fit = fitCcNorthUp(framingPointsOf(room));
-    const walkSource = room.triangles.some(t => t.walkable)
-        ? room.triangles.filter(t => t.walkable)
-        : room.triangles;
+    const fit = onPicture ?? fitCcNorthUp(framingPointsOf(room));
+    const walkSource = walkedOf(room);
 
     const mainFloorPaths: string[] = [];
     const conditionalPaths: string[] = [];
@@ -179,8 +220,6 @@ export function roomToDrawing(room: RoomWalkmesh): {
 
     const wallPaths = room.boundaryEdges.map(([a, b]) => `M${ccSvgAt(fit, a)}L${ccSvgAt(fit, b)}`);
     const at = (v: Vec3) => ccPxAt(fit, v);
-    const groundOf = (tris: typeof walkSource): GroundTriangle[] =>
-        distinctTriangles(tris.flatMap(t => cornersOf(room.vertices, t)));
     const layers: FloorplanLayer[] = [];
     if (mainFloorPaths.length > 0) {
         layers.push({ fill: CC_MAP_COLOURS.floor, paths: mainFloorPaths });
@@ -188,29 +227,19 @@ export function roomToDrawing(room: RoomWalkmesh): {
     if (conditionalPaths.length > 0) {
         layers.push({ fill: CC_MAP_COLOURS.conditionalFloor, paths: conditionalPaths });
     }
-    const allFloor = [...mainFloorPaths, ...conditionalPaths];
-    if (allFloor.length > 0) {
-        layers.push({
-            stroke: CC_MAP_COLOURS.meshGrid,
-            strokeWidth: 0.9,
-            strokeOpacity: 0.45,
-            paths: allFloor,
-        });
-    }
-    const ground = groundOf(walkSource);
-    const switched = outlineOf(groundOf(walkSource.filter(t => t.conditional)));
+    const ground = groundOf(room);
+    const switched = outlineOf(groundOf(room, walkSource.filter(t => t.conditional)));
 
     return {
         fit,
-        ground,
         drawing: {
-            width: VIEW_WIDTH,
-            height: VIEW_WIDTH,
+            width: fit.width,
+            height: fit.height,
             ...shadeRoom({
                 at,
                 ground,
                 edges: room.boundaryEdges.map(([a, b]) => [yUp(a), yUp(b)]),
-                bridge: BRIDGE,
+                bridge: onPicture ? BRIDGE_ON_PICTURE : BRIDGE,
                 reach: CC_HEIGHTS_REACH,
                 floor: layers,
                 walls:
@@ -326,6 +355,8 @@ function roomLandmarks(
 export function buildCcLocationMap(
     opts: { id: string; name: string; discNumber: 1 | 2; lootNames?: CcLootNameTables },
     rooms: readonly RoomWalkmesh[],
+    /** how each room's camera sees it; one without a picture is drawn from above */
+    viewOf: (roomId: number) => CcView | null = () => null,
 ): { drawings: Array<{ id: string; drawing: FloorplanDrawingOutput }>; location: CcLocationMeta } {
     if (rooms.length === 0) {
         throw new Error(`${opts.id}: no extractable rooms found on disc`);
@@ -334,7 +365,11 @@ export function buildCcLocationMap(
         rooms.length === 1 ? opts.id : `${opts.id}-r${roomId}`;
 
     const built = rooms.map((room, index) => {
-        const { fit, drawing, ground } = roomToDrawing(room);
+        const view = viewOf(room.roomId);
+        const seen = view?.frame ? throughRoomCamera(room, view.camera, view.frame) : null;
+        const { drawing } = seen ? roomToDrawing(seen.room, seen.fit) : roomToDrawing(room);
+        const fit = fitCcNorthUp(framingPointsOf(room), drawing.width, drawing.height);
+        const pins = roomLandmarks(opts.id, room, groundOf(room), opts.discNumber, opts.lootNames);
         const id = layerIdOf(room.roomId);
         return {
             id,
@@ -346,11 +381,13 @@ export function buildCcLocationMap(
                 rooms: [room.roomId],
                 svg: `maps/${id}.svg`,
                 affine: ccAffineOf(fit),
+                /* the picture's own shape, so a door past the painted edge is held at the edge and not in a band beside it */
+                ...(seen ? { camera: seen.camera, viewBox: [seen.fit.width, seen.fit.height] satisfies [number, number] } : {}),
                 headingOffsetDeg: CC_HEADING_OFFSET_DEG,
                 headingSign: CC_HEADING_SIGN,
                 landmarks: padCcLandmarks(
                     fit,
-                    roomLandmarks(opts.id, room, ground, opts.discNumber, opts.lootNames),
+                    pins,
                     `cal_r${room.roomId}`,
                 ),
             },

@@ -62,3 +62,12 @@ from the 2022 Radical Dreamers Edition's added options.
   wherever the script keeps its place and its item, on the World Map too. (2026-12-25, the lead's brief)
 - **CC-17** A pin waits until the game puts the thing there, and goes when the story takes it away, as far as the bits its own
   set-up asks about say; one taken stays, ticked. Where the set-up asks something else, the pin doesn't wait. (2026-12-25)
+- **CC-18** The Map draws a room as the game does: on the room's own painted picture, from the player's own disc. It is the
+  first look, and the outline and the two together stay as choices, on the same picture. The floor carries the camera the
+  picture was painted for, off the disc, and the picture's shape; the player, the residents and the pins stay in the room's
+  own units, and through that camera each is where the game's screen has it. Maps built before have no camera and are as
+  they were. (2026-12-27, the lead's brief: the reading of "drawn view A or B" that is easier to read; the camera on the
+  floor instead of picture pixels in the state: a review of the same day)
+- **CC-19** A room has its picture wherever the disc has one, as the room opens; one without is drawn from above. No part of it is
+  left dark because the player isn't in it, and where only something see-through is painted (water, grass, a glow) that
+  is shown. No line is painted into it. (2026-12-27, found by looking at every room with less than half its ground painted)

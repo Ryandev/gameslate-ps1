@@ -146,7 +146,7 @@ describe('Chrono Cross disc archive & text formats', () => {
             discNumber: 1,
             entries: [],
             readRecord: idx => (idx < 152 ? portraitTim : keyTim),
-            readRoomBin: () => null,
+            readRoomBin: () => null, hasRoom: () => false,
         };
         const icons = extractCcIcons(fakeFs);
         expect(icons.length).toBeGreaterThan(90);
