@@ -206,6 +206,10 @@ describe('design rule 12: every progress count opens what is left (SOTN-22, SOTN
         ['lifeMaxUps', 'life_max_ups'],
         ['heartMaxUps', 'heart_max_ups'],
         ['roomItems', 'room_items'],
+        /* SOTN-155 */
+        ['lifeMaxUpsBoth', 'life_max_ups'],
+        ['heartMaxUpsBoth', 'heart_max_ups'],
+        ['roomItemsBoth', 'room_items'],
         ['librarianStock', 'librarian_shop'],
     ])('%s opens %s', (counter, set) => {
         expect(findCounterChecklist(cat, counter)?.id).toBe(set);
@@ -280,6 +284,23 @@ describe('the player’s pass of 2026-12-25', () => {
         const side = cat.missions.filter(m => m.group === 'side');
         expect(side.length).toBe(5);
         expect(side.map(m => getMissionReach(m, fresh, createEvaluationContext(cat, fresh)))).toEqual(side.map(() => 'ahead'));
+    });
+
+    it('SOTN-155: a count that takes in both castles says so, and is on Items beside the one it takes over from', () => {
+        const cards = cat.inventoryLayouts.flatMap(l => ('counters' in l ? [l.counters] : [])).find(c => c.includes('roomItems')) ?? [];
+        for (const id of ['lifeMaxUps', 'heartMaxUps', 'roomItems']) {
+            const label = (key: string) => cat.counters.find(c => c.id === key)?.label;
+            expect(label(`${id}Both`)).toBe(`${label(id)}, both castles`);
+            expect(cards.indexOf(`${id}Both`), id).toBe(cards.indexOf(id) + 1);
+            expect(cards, id).toContain(id);
+        }
+    });
+
+    it('SOTN-156: a boss kept back for later is under a heading that says so, and it tells of no second castle', () => {
+        const later = 'Optional Bosses, Later in the Game';
+        const side = cat.missions.filter(m => m.group === 'side');
+        expect(side.length).toBe(5);
+        expect(side.map(m => [m.id, m.section])).toEqual(side.map(m => [m.id, m.id === 'boss_karasuman' ? 'Optional Castle Bosses' : later]));
     });
 
     it('SOTN-108: a need held ticks its row, and names no boss whose place isn’t reached', () => {

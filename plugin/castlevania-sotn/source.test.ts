@@ -659,6 +659,10 @@ describe('Castlevania: Symphony of the Night live PS1 RAM decoder', () => {
             heartMaxUpsTotal: maxUpsIn(false).heart,
             roomItemsTotal: maxUpsIn(false).items,
         });
+        /* SOTN-155: one card for each count, never the first castle's beside both's */
+        const shown = (s: GameState | null | undefined) =>
+            Object.keys(s?.counters ?? {}).filter(id => /^(lifeMaxUps|heartMaxUps|roomItems)(Both)?$/.test(id));
+        expect(shown(closed)).toEqual(['lifeMaxUps', 'heartMaxUps', 'roomItems']);
         psx.write(SOTN_ADDR_CASTLE_FLAGS + SOTN_CASTLE_FLAG.invertedCastleUnlocked, 1, 1);
         const open = sotnSource.createSession(psx.memory)?.poll();
         expect(open?.counters).toMatchObject({
@@ -666,6 +670,8 @@ describe('Castlevania: Symphony of the Night live PS1 RAM decoder', () => {
             heartMaxUpsTotal: maxUpsIn(false).heart + maxUpsIn(true).heart,
             roomItemsTotal: maxUpsIn(false).items + maxUpsIn(true).items,
         });
+        expect(shown(open)).toEqual(['lifeMaxUpsBoth', 'heartMaxUpsBoth', 'roomItemsBoth']);
+        expect(open?.counters).toMatchObject({ lifeMaxUpsBoth: 1, heartMaxUpsBoth: 2, roomItemsBoth: 1 });
     });
 
     it('SOTN-04: once the second castle opens, its relics and rooms count too', () => {
@@ -1138,7 +1144,7 @@ describe('Castlevania: Symphony of the Night live PS1 RAM decoder', () => {
                     l.kind === 'slotGrid' && layoutSlotViews(l, s, createEvaluationContext(catalogue, s)).length > 0 ? [l.id] : [],
                 );
             expect(drawn(everyRelicSet({ character: 1 }))).toEqual(['subweapon_slot']);
-            const alucards = ['subweapon_slot', 'vlad_relics_grid', 'movement_ability_relics_grid', 'familiar_cards_grid', 'key_gear_grid'];
+            const alucards = ['subweapon_slot', 'movement_ability_relics_grid', 'familiar_cards_grid', 'vlad_relics_grid', 'key_gear_grid'];
             expect(drawn(everyRelicSet({}))).toEqual(alucards);
             /* the prologue is the start of Alucard's game: his grids, with nothing found yet */
             expect(drawn(everyRelicSet({ stage: 0x1f }))).toEqual(alucards);

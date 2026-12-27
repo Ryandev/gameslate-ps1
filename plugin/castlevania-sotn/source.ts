@@ -738,12 +738,14 @@ function pickupCounters(castleFlags: Uint8Array, secondCastleOpen: boolean): Rec
         first[kind] + (secondCastleOpen ? second[kind] : 0);
     const life = countPickupsTaken(flags, 'life');
     const heart = countPickupsTaken(flags, 'heart');
+    const items = countPickupsTaken(flags, 'item');
     return {
-        lifeMaxUps: life,
+        /* once the second castle's are counted too the card says both (SOTN-155): another counter, as a label can't change */
+        ...(secondCastleOpen
+            ? { lifeMaxUpsBoth: life, heartMaxUpsBoth: heart, roomItemsBoth: items }
+            : { lifeMaxUps: life, heartMaxUps: heart, roomItems: items }),
         lifeMaxUpsTotal: total('life'),
-        heartMaxUps: heart,
         heartMaxUpsTotal: total('heart'),
-        roomItems: countPickupsTaken(flags, 'item'),
         roomItemsTotal: total('items'),
     };
 }

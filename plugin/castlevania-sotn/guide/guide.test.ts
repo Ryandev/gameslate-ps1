@@ -29,6 +29,10 @@ const { catalogue } = sotnPack;
 const steps = walkthrough.chapters.flatMap(c => c.steps);
 const obtainable = SOTN_RELICS.filter(r => r.group !== 'extra');
 
+/* where a step's way may start, besides an area: whom a fight there was with, and the places the guide calls by a short name */
+const LANDMARKS = 'You start|the gate|laboratory|library|gallery|Caverns|Keep|[Cc]lock [Rr]oom|Librarian|(?:Death|Gaibon|Doppleganger|Hippogryph|Lesser Demon|Cerberus|Olrox|Karasuman|Medusa)(?: stood|’s)';
+const TALLIES = ['all_five_relics', 'every_first_castle_find', 'every_second_castle_find'];
+
 /* every flag and item a condition may name: what the decoder writes (source.ts) */
 const KNOWN_FLAGS = new Set<string>([
     ...Object.keys(SOTN_CASTLE_FLAG),
@@ -62,6 +66,13 @@ describe('SOTN-30: the walkthrough covers both castles, each step crossed off by
             expect(c.title, c.id).not.toMatch(/TODO/);
             for (const s of c.steps) expect(`${s.title} ${s.text}`, s.id).not.toMatch(/TODO/);
         }
+    });
+
+    /* a direction from "the arena" or "the lifts" is no help to a player who left them, or came back another day */
+    it('SOTN-154: each step says by name, in its first sentence, where its way starts', () => {
+        const place = new RegExp([...SOTN_ZONES.map(z => z.name.replace(/'/g, '’')), LANDMARKS].join('|'));
+        const starts = walkthrough.chapters.flatMap(c => c.steps).map(s => [s.id, s.text.split(/(?<=[.;:]) /)[0] ?? ''] as const);
+        expect(starts.filter(([id, first]) => !place.test(first) && !TALLIES.includes(id))).toEqual([]);
     });
 
     it('crosses each step off by a flag or item the decoder writes', () => {

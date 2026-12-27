@@ -10,8 +10,8 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
 - **SOTN-02** What shows before the throne room names no twist: no mission title, section note,
   chapter or step title, Ref or item entry, grid, counter or chip names Shaft, the possession,
   the second castle ("Inverted", "Reverse"), Vlad's relics or the 200.6% figure. The second
-  castle's items, relic checklist, counters, Vlad grid, last chapter and guide entries carry its
-  opening as their `revealWhen` (sdk 0.6.0), the throne room's Ref entry the glasses, the first
+  castle's items, relic checklist, counters, last chapter and guide entries carry its
+  opening as their `revealWhen` (sdk 0.6.0), Vlad's grid is headed "Late-Game Relics" (SOTN-157), the throne room's Ref entry the glasses, the first
   castle's whole-map layer is "Whole map" (the second's, shown only in its own zones, names it:
   SOTN-21), and `spoilerProblems` finds nothing. _(the audit, item 2;
   the coordinator, 2026-12-16: sdk 0.6.0)_
@@ -671,3 +671,20 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
 - **SOTN-153** Play Time reads as time played in its first hour too: "42s", "8m 31s", then "2h 24m 58s" (sdk 0.48.0's
   `playtime`), never as a lap time. Clear times stay as the game's own records write them (`pack.test.ts`).
   _(found in a sheet of pictures, 2026-12-27)_
+- **SOTN-154** Each step of the walkthrough says by name, in its first sentence, where its way starts ("From Hippogryph's
+  arena ...", "In Marble Gallery ..."), never "the arena" or "the lifts" of a step before it: the player may be anywhere
+  (`guide/guide.test.ts`). _(a fresh judge of the pictures, 2026-12-27: "Warp to the Outer Wall if you left it")_
+- **SOTN-155** Once the second castle's Max-Ups and room items join the totals, their cards say so: "Items Found, both
+  castles". Until then they read as they did, and no level tells of the other castle by them (`source.test.ts`,
+  `pack.test.ts`). _(as SOTN-154: the total went from 143 to 278 with no word)_
+- **SOTN-156** In Side Quests the second castle's optional bosses have a heading of their own, "Optional Bosses, Later in
+  the Game", so a row not seen yet says whether it is for now or for later, and nothing of the second castle
+  (`pack.test.ts`). _(as SOTN-154)_
+- **SOTN-157** Items draws the five Relics of Vlad under the heading "Late-Game Relics" from the start, each a "?" until
+  the second castle opens, in place of a box with no heading that only said "Not seen yet". The heading is the same after,
+  so it names no twist (`spoilers.test.ts`). _(as SOTN-154)_
+- **SOTN-158** On the Local map, the door Next's step goes through is marked "Door to take" while Next is that step, in
+  each area on the step's way, at every level that shows Next. It never says where it leads, and the door's own pin
+  stays a "?" until the area behind it is seen. Where each door is comes from the player's disc
+  (`door-pins.test.ts`, on the disc too). Shown once the game's maps are built again. _(as SOTN-154: "take the left
+  one", and both doors "?" on the Map)_

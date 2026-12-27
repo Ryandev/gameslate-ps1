@@ -285,6 +285,12 @@ function optionalBossSteps(ms: SotnMilestoneSpec, namedWhen: Condition): NonNull
     ];
 }
 
+/* SOTN-156: a boss of the second castle is kept back as "Not seen yet", so its heading says it is for later */
+function missionSection({ group, locationId }: SotnMilestoneSpec): string {
+    if (group === 'main') return 'Castle Progression & Guardians';
+    return inSecondCastle(locationId) ? 'Optional Bosses, Later in the Game' : 'Optional Castle Bosses';
+}
+
 function milestoneToMission(ms: SotnMilestoneSpec): CatalogueMission {
     const namedWhen = fightNamedWhen(ms.eventIndex);
     const pinId = findBossPinId(ms.eventIndex);
@@ -293,7 +299,7 @@ function milestoneToMission(ms: SotnMilestoneSpec): CatalogueMission {
         title: ms.title,
         location: sotnLocationName(ms.locationId),
         group: ms.group,
-        section: ms.group === 'main' ? 'Castle Progression & Guardians' : 'Optional Castle Bosses',
+        section: missionSection(ms),
         done: { flag: ms.flagId },
         ...(namedWhen ? { revealWhen: namedWhen } : {}),
         /* SOTN-41: an event Richter's game can't play isn't one of his missions */
@@ -412,11 +418,15 @@ const catalogue: Catalogue = {
                 revealWhen: { has: f.cardRelicId },
             },
         ]),
+        /* the first castle's alone, and in their place, once it opens, both castles' (SOTN-155): the state has one or the other */
         { id: 'lifeMaxUps', label: 'Life Max-Ups', max: 'lifeMaxUpsTotal' },
+        { id: 'lifeMaxUpsBoth', label: 'Life Max-Ups, both castles', max: 'lifeMaxUpsTotal', opens: { checklist: SOTN_MAX_UP_SETS.life }, revealWhen: SECOND_CASTLE_OPEN },
         { id: 'lifeMaxUpsTotal', label: 'Life Max-Ups to Find' },
         { id: 'heartMaxUps', label: 'Heart Max-Ups', max: 'heartMaxUpsTotal' },
+        { id: 'heartMaxUpsBoth', label: 'Heart Max-Ups, both castles', max: 'heartMaxUpsTotal', opens: { checklist: SOTN_MAX_UP_SETS.heart }, revealWhen: SECOND_CASTLE_OPEN },
         { id: 'heartMaxUpsTotal', label: 'Heart Max-Ups to Find' },
         { id: 'roomItems', label: 'Items Found', max: 'roomItemsTotal' },
+        { id: 'roomItemsBoth', label: 'Items Found, both castles', max: 'roomItemsTotal', opens: { checklist: SOTN_ROOM_ITEMS_SET }, revealWhen: SECOND_CASTLE_OPEN },
         {
             /* the stock rule's count (SOTN-28): it opens what he sells now */
             id: SOTN_SHOP_LEVEL_COUNTER,
@@ -505,8 +515,11 @@ const catalogue: Catalogue = {
                 'secondCastleRelics',
                 'vladRelics',
                 'lifeMaxUps',
+                'lifeMaxUpsBoth',
                 'heartMaxUps',
+                'heartMaxUpsBoth',
                 'roomItems',
+                'roomItemsBoth',
                 SOTN_SHOP_LEVEL_COUNTER,
                 'spellsKnown',
                 'bossesDefeated',
@@ -528,14 +541,6 @@ const catalogue: Catalogue = {
         },
         {
             kind: 'slotGrid',
-            id: 'vlad_relics_grid',
-            title: 'Relics of Vlad',
-            revealWhen: SECOND_CASTLE_OPEN,
-            columns: 5,
-            slots: VLAD_RELICS.map(alucardsSlot),
-        },
-        {
-            kind: 'slotGrid',
             id: 'movement_ability_relics_grid',
             title: 'Form, Movement & Ability Relics',
             columns: 6,
@@ -547,6 +552,14 @@ const catalogue: Catalogue = {
             title: 'Familiar Cards',
             columns: 5,
             slots: FAMILIAR_RELICS.map(alucardsSlot),
+        },
+        {
+            /* SOTN-157: no reveal, which would draw a box with no heading: the heading names no twist, and each relic is a "?" by its own */
+            kind: 'slotGrid',
+            id: 'vlad_relics_grid',
+            title: 'Late-Game Relics',
+            columns: 5,
+            slots: VLAD_RELICS.map(alucardsSlot),
         },
         {
             kind: 'counters',
@@ -588,6 +601,10 @@ const catalogue: Catalogue = {
         {
             section: 'Optional Castle Bosses',
             note: 'Bosses the story doesn’t need you to beat. Main Quests has each one’s route once you’ve reached it.',
+        },
+        {
+            section: 'Optional Bosses, Later in the Game',
+            note: 'Met late in the game. The story doesn’t need you to beat these either.',
         },
     ],
     collectibles,

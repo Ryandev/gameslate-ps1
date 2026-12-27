@@ -306,13 +306,22 @@ describe('SOTN-02: second-castle things wait for it', () => {
             expect(catalogue.items.find(i => i.id === r.id)?.revealWhen, r.id).toEqual(SECOND_CASTLE_OPEN);
     });
 
-    it("the second castle's set, counters, grid and chapter are revealed with it", () => {
+    it("the second castle's set, counters and chapter are revealed with it", () => {
         const gate = (x: { revealWhen?: Condition } | undefined) => x?.revealWhen;
         expect(gate(catalogue.collectibles.find(c => c.id === 'second_castle_relics'))).toEqual(SECOND_CASTLE_OPEN);
         for (const id of ['secondCastleRelics', 'vladRelics'])
             expect(gate(catalogue.counters.find(c => c.id === id)), id).toEqual(SECOND_CASTLE_OPEN);
-        expect(gate(catalogue.inventoryLayouts.find(l => l.id === 'vlad_relics_grid'))).toEqual(SECOND_CASTLE_OPEN);
         expect(gate(catalogue.walkthrough?.chapters.at(-1))).toEqual(SECOND_CASTLE_OPEN);
+    });
+
+    /* a grid kept back whole is drawn as a box with no heading, which says nothing at all */
+    it('SOTN-157: every relic grid has its heading from the start, and the late one holds nothing but relics each kept back by its own reveal', () => {
+        const grids = catalogue.inventoryLayouts.flatMap(l => (l.kind === 'slotGrid' ? [l] : []));
+        expect(grids.filter(l => l.revealWhen).map(l => l.id)).toEqual([]);
+        const late = grids.find(l => l.title === 'Late-Game Relics');
+        const ids = late?.slots.flatMap(s => (typeof s === 'string' ? [s] : 'chain' in s ? s.chain : [s.id])) ?? [];
+        expect(ids.length).toBe(5);
+        for (const id of ids) expect(catalogue.items.find(i => i.id === id)?.revealWhen, id).toEqual(SECOND_CASTLE_OPEN);
     });
 
     it('SOTN-02: spoilerProblems finds no always-drawn title or chip names what a reveal keeps back', () => {

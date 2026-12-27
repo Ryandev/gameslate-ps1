@@ -20,6 +20,7 @@ import {
 
 export { castleCellId } from './castle-map.js';
 import { inSecondCastle, SOTN_RELICS } from './items.js';
+import { sotnDoorPins } from './door-pins.js';
 import { sotnBossPins, type SotnBossPlacement } from './bosses.js';
 import { insideRoom, sotnNpcPins, type SotnNpcPlacement } from './npcs.js';
 import { sotnPickupPins, type SotnPickup } from './pickups.js';
@@ -597,6 +598,7 @@ export function buildSotnZoneMap(
         });
     });
 
+    append(landmarks, sotnDoorPins(zone, sotnCastlePxToWorld));
     append(landmarks, sotnNpcPins(placed.npcs, new Set([zone.spec.id]), sotnCastlePxToWorld, ''));
     append(landmarks, sotnPickupPins(placed.pickups, zone.spec.id, sotnCastlePxToWorld));
     append(landmarks, sotnSwitchPins(placed.switches, zone.spec.id, sotnCastlePxToWorld));
