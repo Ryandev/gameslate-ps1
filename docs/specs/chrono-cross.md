@@ -72,5 +72,6 @@ from the 2022 Radical Dreamers Edition's added options.
   left dark because the player isn't in it, and where only something see-through is painted (water, grass, a glow) that
   is shown. No line is painted into it. (2026-12-27, found by looking at every room with less than half its ground painted)
 - **CC-20** Going through a door, the Map stays on the place left, with no arrow and no residents, until the new room's own
-  are in it: never the old room's on the new one's picture. Nobody who stands in a room is left out at any other time. (2026-12-27, the lead's
-  brief: for 1.8 seconds a door put the arrow on a wrong spot of the new painting)
+  are in it: never the old room's on the new one's picture. In the recorded runs nobody who stands in a room is left out
+  outside a door. After a battle or loading a save isn't covered: no run has either. (2026-12-27, the lead's
+  brief: for 1.8 seconds a door put the arrow on a wrong spot of the new painting; the limit from its review)
