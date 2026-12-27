@@ -1,6 +1,6 @@
 import { append, guard, guardNotNull, type ActorFilter } from '@gameslate/sdk';
 import { SOTN_STAGE_OVERLAY_ADDR } from './addresses.js';
-import type { SotnEnemyDef } from './enemies.js';
+import { SOTN_LISTED_AS, type SotnEnemyDef } from './enemies.js';
 import { readSotnLayoutEntities, type SotnLayoutEntity } from './layout.js';
 import type { SotnDiscFile } from './npcs.js';
 import { SOTN_ZONES } from './places.js';
@@ -70,9 +70,6 @@ function byParams(enemies: readonly number[], params: number): readonly number[]
     if (enemies.includes(THORNWEED)) return params === 0 ? [THORNWEED] : [THORNWEED, CORPSEWEED];
     return enemies;
 }
-
-/* the row the list names and the row the enemy is made from, where they differ (`include/enemies.h`) */
-const LISTED_AS: ReadonlyMap<number, number> = new Map([[159, CORPSEWEED]]);
 
 const WORD = 4;
 const EINIT_BYTES = 12;
@@ -323,7 +320,7 @@ export function readSotnStageEnemies(
         return kind;
     };
     const enemiesOf = (id: number): number[] =>
-        [...new Set([...kindOf(id).enemies].map(e => LISTED_AS.get(e) ?? e))].filter(e => listed.has(e));
+        [...new Set([...kindOf(id).enemies].map(e => SOTN_LISTED_AS.get(e) ?? e))].filter(e => listed.has(e));
     const placed: readonly Pick<SotnLayoutEntity, 'entityId' | 'params'>[] = BOSSES_WITHOUT_LAYOUT.has(name)
         ? kinds.map((_, i) => ({ entityId: i + 1, params: 0 }))
         : /* the second Doppleganger's list starts with an object of no kind */

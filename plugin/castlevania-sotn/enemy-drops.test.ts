@@ -2,7 +2,7 @@ import { createEvaluationContext, namesMatcher, resolveNamedConditions, unseenNa
 import { describe, expect, it } from 'vitest';
 import { SOTN_CASTLE_FLAGS_BYTES, SOTN_DRA_ENEMY_DEFS_OFF, SOTN_DRA_ENEMY_STRIDE } from './addresses.js';
 import { openSotnDiscFiles, SOTN_ROM_PATH } from './disc.fixtures.js';
-import { enemyListKey, readSotnEnemyDefs, readSotnEnemyList, sotnActorNotes } from './enemies.js';
+import { enemyListKey, rareDropHad, readSotnEnemyDefs, readSotnEnemyList, sotnActorNotes } from './enemies.js';
 import { SOTN_BAG_ITEMS } from './equipment.js';
 import { SOTN_KEY_GEAR, SOTN_RELICS } from './items.js';
 import { sotnPack } from './pack.js';
@@ -69,6 +69,16 @@ describe.skipIf(!read)('SOTN-148: what each enemy drops, on the player’s disc'
             expect(live, name).toBeDefined();
             expect(live?.drops, name).toEqual(actors[enemyListKey(i)]?.drops);
         });
+        /* `g_testCollEnemyLookup`: rows outside the list whose rare drop the game records under an entry */
+        for (const [id, index, hp] of [[159, 53, 20], [162, 94, 500]] as const) {
+            const name = defs.find(d => d.id === id)?.name ?? '';
+            const live = actors[`enemy-id-${id}`] ?? actors[name.toLowerCase().replace(/ /g, '_')];
+            expect(live?.drops?.[0]?.hadWhen, name).toEqual(rareDropHad(index));
+            expect(live?.hp, name).toBe(hp);
+        }
+        /* the list names a Corpseweed row no enemy is made from: its card has the live one's facts */
+        expect(actors[enemyListKey(53)]).toMatchObject({ name: 'Corpseweed', hp: 20 });
+        expect(lines(actors[enemyListKey(53)])).toEqual(['Potion', 'Antivenom']);
         for (const boss of ['enemy-id-23-boss', 'enemy-id-280-boss']) {
             expect(actors[boss]?.tip, boss).toBeDefined();
             expect(actors[boss], boss).not.toHaveProperty('drops');

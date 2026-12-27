@@ -634,8 +634,8 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   show once the game's maps are built again. _(the maintainer, 2026-12-24: "more detail on the enemies, how to
   beat/weaknessess")_
 - **SOTN-148** An enemy's card says what it drops, read from the player's disc (`enemy-drops.test.ts` holds the rows on
-  it, `enemies.test.ts` and `source.test.ts` the reading). What the game rolls less than once in 200 kills, before luck
-  and the Ring of Arcana raise it, is said to come rarely, never with a number; Paranthropus's ring is said to wait for
+  it, `enemies.test.ts` and `source.test.ts` the reading). What falls less than once in 200 kills by the enemy's two
+  rates alone is said to come rarely, never with a number, as luck and the Ring of Arcana raise it; Paranthropus's ring is said to wait for
   the game to be beaten, with the gem that falls until then. The axe is named; hearts and money, which any enemy that
   drops things gives, are left out. Tapped on the Map, an enemy that shares its name with another gives its own row's
   facts, drops, picture (its dot's too, `pictures.test.ts`) and tip, and a boss met elsewhere as an ordinary enemy lists no drops in the boss fight, as it

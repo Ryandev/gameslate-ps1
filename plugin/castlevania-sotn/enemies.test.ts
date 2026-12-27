@@ -195,13 +195,16 @@ describe('SOTN-16: enemy facts from the game\'s own enemy table', () => {
                     { id: 14, name: 'Ark', hp: 8, uncommon: ring },
                     { id: 15, name: 'Pillar', rare: sword },
                     { id: 16, name: 'Pillar' },
+                    /* its name's listed row has other drops, so the name's card has none */
+                    { id: 17, name: 'Weed', rare: sword },
+                    { id: 18, name: 'Weed', rare: ring },
                     { id: LESSER_DEMON, name: 'Demon', hp: 7, rare: sword },
                 ],
                 { 5: 'Test Sword' },
                 { 2: 'Test Ring' },
             ),
         );
-        const list = [10, 11, 13, 15, LESSER_DEMON, ...listOf(12).slice(5)];
+        const list = [10, 11, 13, 15, LESSER_DEMON, 18, ...listOf(12).slice(6)];
         const { actors } = sotnActorNotes(defs, list, caveEach);
         expect(ActorNotesFileSchema.safeParse({ actors }).success).toBe(true);
         const own = (id: number, boss = false) => actors[enemyNotesKey(id, boss)];
@@ -213,7 +216,10 @@ describe('SOTN-16: enemy facts from the game\'s own enemy table', () => {
         expect(actors.ark).not.toHaveProperty('drops');
         expect(own(13)?.drops).toEqual([{ item: 'Test Sword', hadWhen: rareDropHad(2) }]);
         expect(own(14)?.drops).toEqual([{ item: 'Test Ring' }]);
-        expect(own(14)?.hp).toBeUndefined();
+        /* its own HP: the card is this row's, not its name's */
+        expect(own(14)?.hp).toBe(8);
+        /* a name with one entry: the game records any row's rare drop under it */
+        expect(own(17)?.drops).toEqual([{ item: 'Test Sword', hadWhen: rareDropHad(5) }]);
         expect(own(16)).toBeUndefined();
         /* the demon elsewhere takes its name's card; in its boss fight it drops nothing */
         expect(actors.demon?.drops).toHaveLength(1);

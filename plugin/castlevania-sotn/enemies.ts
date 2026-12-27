@@ -1,6 +1,7 @@
 import {
     actorLabelToSlug,
     guard,
+    guardNotNull,
     type ActorFacts,
     type ActorNotesFile,
     type Condition,
@@ -87,8 +88,9 @@ const AXE_PRIZE = 0x0f;
 /*
  * How a kill drops something (`HitDetection`, `func_800FF460`, `func_800FF494`): a first roll of 256
  * against 64, 32 or 16, by two of the row's flags, then one against the rare drop's rate, then one
- * against the uncommon's. Luck and the Ring of Arcana raise each, so no number is right for every
- * player; a drop that comes less than once in 200 kills without them is said to come rarely.
+ * against the uncommon's. Luck and the Ring of Arcana raise each, and even no luck adds a little
+ * (`func_800FF494`), so no number is right for every player: a drop that comes less than once in 200
+ * kills by the two rates alone is said to come rarely.
  */
 const DROP_FLAGS_SHIFT = 10;
 const DROP_FLAGS_MASK = 3;
@@ -255,6 +257,24 @@ export function readSotnEnemyDefs(dra: Uint8Array): SotnEnemyDef[] {
 }
 
 
+/** The row an enemy is made from and the row the list names for it, where they differ: the list's
+ * Corpseweed is `ENEMY_CORPSEWEED_UNUSED` (`include/enemies.h`). */
+export const SOTN_LISTED_AS: ReadonlyMap<number, number> = new Map([[159, 158]]);
+
+/* the rows as they are met: a listed row no enemy is made from has the facts of the one that is */
+function rowsAsMet(defs: readonly SotnEnemyDef[]): SotnEnemyDef[] {
+    const madeFrom = new Map([...SOTN_LISTED_AS].map(([made, listed]) => [listed, made]));
+    return defs
+        .filter(d => !SOTN_LISTED_AS.has(d.id))
+        .map(def => {
+            const made = madeFrom.get(def.id);
+            if (made === undefined) return def;
+            const row = defs.find(d => d.id === made);
+            guardNotNull(row, () => `g_EnemyDefs has no row ${made} for the listed ${def.id}`);
+            return { ...row, id: def.id };
+        });
+}
+
 /** What one entry is under in each of the list's filters, by filter id. */
 export type EntryFilters = NonNullable<ActorFacts['filters']>;
 
@@ -363,10 +383,11 @@ function enemyListActors(
  * only the facts they all give alike, or both entries' numbers, so no card shows one row's for another's enemy.
  */
 export function sotnActorNotes(
-    defs: readonly SotnEnemyDef[],
+    table: readonly SotnEnemyDef[],
     list: readonly number[],
     filters: readonly EntryFilters[],
 ): ActorNotesFile {
+    const defs = rowsAsMet(table);
     const byKey = new Map<string, ActorFacts[]>();
     for (const def of defs) {
         const key = actorLabelToSlug(def.name);
@@ -393,7 +414,7 @@ export function sotnActorNotes(
         };
         if (Object.keys(agreed).length > 0) actors[key] = agreed;
     }
-    return { actors: { ...enemyListActors(defs, list, filters), ...actors, ...ownRowActors(defs, list, actors) } };
+    return { actors: { ...enemyListActors(defs, list, filters), ...actors, ...ownRowActors(defs, list, actors, onlyEntries) } };
 }
 
 /*
@@ -406,6 +427,7 @@ function ownRowActors(
     defs: readonly SotnEnemyDef[],
     list: readonly number[],
     byName: Readonly<Record<string, ActorFacts>>,
+    onlyEntries: ReadonlyMap<string, { index: number }>,
 ): Record<string, ActorFacts> {
     const pictures = sotnEnemyPictureIds(defs, list);
     const own: Record<string, ActorFacts> = {};
@@ -425,7 +447,10 @@ function ownRowActors(
                 ...tipOf(def),
             };
         } else if (differs && def.facts.drops && !named.drops) {
-            own[enemyNotesKey(def.id)] = { ...named, drops: def.facts.drops };
+            /* the game records its rare drop under its name's one entry (`g_testCollEnemyLookup`) */
+            const only = onlyEntries.get(actorLabelToSlug(def.name));
+            const dropped = only ? dropsOfEntry(def, only.index) : def.facts.drops;
+            own[enemyNotesKey(def.id)] = { ...named, ...def.facts, drops: dropped };
         }
         if (def.facts.drops && isAlsoOrdinary(def.id)) {
             const { drops: _elsewhere, ...asBoss } = own[enemyNotesKey(def.id)] ?? named;
