@@ -9,6 +9,7 @@ import {
     GRID_WORD,
     INVENTORY_LIMITS,
     OVERLAY,
+    SCRIPT_ROOM,
     SCRIPT_VARS_BYTES,
     STAT_REC,
     SUBMODE,
@@ -121,11 +122,16 @@ type ClassifiedMode =
     | { phase: 'paused'; inGame: true; inBattle: false }
     | { phase: 'in_stage'; inGame: true; inBattle: boolean };
 
+/** The room whose people and camera are in memory: through a door, the old one until the new one's set-up is done
+ * (0 for an instant in it), so until then the people in memory are placed nowhere. */
+const setUpRoomOf = (raw: CcRaw): number =>
+    (raw.scriptVars[SCRIPT_ROOM] ?? 0) | ((raw.scriptVars[SCRIPT_ROOM + 1] ?? 0) << 8);
+
 function activeFieldRoomOf(raw: CcRaw): number {
     if (raw.loadedRoomId > 0 && raw.loadedRoomId !== 0xffff) {
         return raw.loadedRoomId;
     }
-    const scriptRoom = (raw.scriptVars[6] ?? 0) | ((raw.scriptVars[7] ?? 0) << 8);
+    const scriptRoom = setUpRoomOf(raw);
     if (scriptRoom > 0 && scriptRoom !== 0xffff) {
         return scriptRoom;
     }
@@ -392,13 +398,18 @@ export function ccState(
         };
     }
 
-    const activeRoom =
+    const nextRoom =
         mode.phase === 'loading' ? raw.targetRoomId : activeFieldRoomOf(raw);
+    /* Through a door the place stays the one still set up: with no position to go by, the app would open the
+     * next place at its first room (CC-20). For an instant in the set-up no room is named, and the door's is. */
+    const setUpRoom = setUpRoomOf(raw);
+    const isChanging = mode.phase === 'in_stage' && !mode.inBattle && setUpRoom !== nextRoom;
+    const activeRoom = isChanging && locationIdForRoom(setUpRoom, raw.discNumber) !== null ? setUpRoom : nextRoom;
     const locationId = locationOf(activeRoom, raw.discNumber, tracked);
     if (locationId === null) return null;
 
     const { position, npcs } =
-        mode.phase === 'in_stage' && !mode.inBattle
+        mode.phase === 'in_stage' && !mode.inBattle && !isChanging
             ? resolveFieldActors(raw, activeRoom)
             : { position: null, npcs: undefined };
 

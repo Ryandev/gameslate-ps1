@@ -7,10 +7,12 @@ import { openPsxDisc } from '../psx-iso.js';
 import {
     ADDR,
     BATTLE_COMBATANT,
+    FIELD_CAMERA_MOVE,
     FIELD_ENTITY,
     GRID_WORD,
     INVENTORY_LIMITS,
     OVERLAY,
+    SCRIPT_ROOM,
     STAT_REC,
 } from './addresses.js';
 import { openCcDiscFs } from './disc-fs.js';
@@ -204,6 +206,19 @@ describe('Chrono Cross RAM addresses & struct offsets vs decoded disc instructio
             expect((entBase + decodeItype(fieldWord(0x800a7e24)).imm) >>> 0).toBe(
                 ADDR.FIELD_ENTITY_ARRAY_PTR,
             );
+
+            /* The room's set-up: the new entities' count, the camera's move, the variables cleared, and only then the
+             * room's own number, by the routine that stores variable `a0` (a byte offset) */
+            const setUpBase = ADDR.FIELD_ENTITY_COUNT - 0x70;
+            const storesAt = (at: number) => [opName(fieldWord(at)), (setUpBase + decodeItype(fieldWord(at)).imm) >>> 0];
+            expect(storesAt(0x800a5e4c)).toEqual(['sw', FIELD_CAMERA_MOVE]);
+            expect(storesAt(0x800a5f0c)).toEqual(['sw', ADDR.FIELD_ENTITY_COUNT]);
+            expect(resolveGlobalPair(fieldWord, 0x800a6464, 0x800a6468, 'addiu')).toBe(ADDR.FIELD_SCRIPT_VARS);
+            expect(resolveGlobalPair(fieldWord, 0x800a6578, 0x800a657c, 'lw')).toBe(ADDR.TARGET_ROOM_ID);
+            const setVariable = ((0x80000000 | ((fieldWord(0x800a6580) & 0x03ffffff) * 4)) >>> 0);
+            expect(opName(fieldWord(0x800a6580))).toBe('jal');
+            expect([itypeName(fieldWord(0x800a6584)), decodeItype(fieldWord(0x800a6584)).imm]).toEqual(['li', SCRIPT_ROOM]);
+            expect(resolveGlobalPair(fieldWord, setVariable + 4, setVariable + 8, 'addiu')).toBe(ADDR.FIELD_SCRIPT_VARS);
 
             /* 5. Struct strides, counts, and field offsets (`STAT_REC`, `FIELD_ENTITY`, `BATTLE_COMBATANT`) */
             const fieldOffsets: ReadonlyArray<

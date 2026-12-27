@@ -18,6 +18,7 @@ import {
     FIELD_ENTITY,
     INVENTORY_LIMITS,
     OVERLAY,
+    SCRIPT_ROOM,
     STAT_REC,
     SUBMODE,
 } from './addresses.js';
@@ -135,6 +136,7 @@ describe('Chrono Cross pack & live RAM decoder', () => {
         const entity = (n: number) => 0x80100000 + n * FIELD_ENTITY.STRIDE;
         psx.write(ADDR.LOADED_ROOM_ID, 2, 250);
         psx.write(ADDR.TARGET_ROOM_ID, 2, 250);
+        psx.write(ADDR.FIELD_SCRIPT_VARS + SCRIPT_ROOM, 2, 250);
         psx.write(ADDR.FIELD_CONTROLLED_ENTITY, 2, FIELD_ENTITY.NO_CONTROLLED);
         /* on foot the pad moves Serge, and the flag says so */
         psx.writeU32(entity(1) + FIELD_ENTITY.FLAGS38, 0x42000d);
@@ -153,12 +155,55 @@ describe('Chrono Cross pack & live RAM decoder', () => {
         for (const room of [250, 252, 253]) {
             psx.write(ADDR.LOADED_ROOM_ID, 2, room);
             psx.write(ADDR.TARGET_ROOM_ID, 2, room);
+            psx.write(ADDR.FIELD_SCRIPT_VARS + SCRIPT_ROOM, 2, room);
             expect(allGroups(psx.memory)?.poll()?.npcs, `${room}`).toEqual([]);
         }
         /* the field's own word for who is controlled comes before the flag */
         psx.writeU32(entity(3) + FIELD_ENTITY.FLAGS38, 0x20010f);
         psx.write(ADDR.FIELD_CONTROLLED_ENTITY, 2, 1);
         expect(allGroups(psx.memory)?.poll()?.position).toMatchObject({ x: -200, z: 1400 });
+    });
+
+    it('CC-20: through a door, no one is placed until the people in memory are the new room’s', () => {
+        const psx = seedActiveFieldConsole();
+        const poll = () => allGroups(psx.memory).poll();
+        const setUp = (room: number) => psx.write(ADDR.FIELD_SCRIPT_VARS + SCRIPT_ROOM, 2, room);
+        /* the door names room 28, whose files aren't asked for yet: still room 27, and everyone in it */
+        psx.write(ADDR.LOADED_ROOM_ID, 2, 0xffff);
+        psx.write(ADDR.ROOM_FILES_READY, 1, 0);
+        psx.write(ADDR.TARGET_ROOM_ID, 2, 28);
+        expect(poll()?.position).toMatchObject({ x: -200, z: 1400, roomId: 27 });
+        expect(poll()?.npcs).toHaveLength(1);
+        /* a door out of the village: the place is still the village, or the app would open another room of the next */
+        psx.write(ADDR.TARGET_ROOM_ID, 2, 250);
+        psx.write(ADDR.LOADED_ROOM_ID, 2, 250);
+        expect(poll()).toMatchObject({ phase: 'in_stage', locationId: 'arni-village', position: null, flags: { worldMap: false } });
+        setUp(250);
+        expect(poll()).toMatchObject({ locationId: 'world-map-home', position: { roomId: 250 }, flags: { worldMap: true } });
+        /* cleared for an instant in the set-up: no room's own, so the door's */
+        setUp(0);
+        expect(poll()).toMatchObject({ locationId: 'world-map-home', position: null });
+        setUp(27);
+        psx.write(ADDR.TARGET_ROOM_ID, 2, 28);
+        /* room 28 loads over room 27's people; its set-up then clears the variables before naming itself */
+        psx.write(ADDR.LOADED_ROOM_ID, 2, 28);
+        for (const room of [27, 0]) {
+            setUp(room);
+            const changing = poll();
+            expect(changing, `${room}`).toMatchObject({ phase: 'in_stage', locationId: 'arni-village', position: null });
+            expect(changing?.npcs, `${room}`).toBeUndefined();
+        }
+        /* cleared, with the files no longer asked for: the door's room, and still no one in it */
+        psx.write(ADDR.LOADED_ROOM_ID, 2, 0xffff);
+        expect(poll()).toMatchObject({ phase: 'in_stage', position: null });
+        psx.write(ADDR.LOADED_ROOM_ID, 2, 28);
+        setUp(28);
+        expect(poll()?.position).toMatchObject({ x: -200, z: 1400, roomId: 28 });
+        expect(poll()?.npcs).toHaveLength(1);
+        /* the read this rests on, failing, aborts the sample */
+        const reads = readsThatDontAbort(psx.memory, m => allGroups(m).poll());
+        expect(reads.reads).toContain(ADDR.FIELD_SCRIPT_VARS);
+        expect(reads.survivors.map(a => a.toString(16))).toEqual([]);
     });
 
     it('CC-11: counts the Consumable Elements on open grid slots, of members in the party only', () => {
@@ -516,11 +561,13 @@ describe('Chrono Cross evidence groups (HONEST-02)', () => {
         psx.write(ADDR.DISC_NUMBER, 1, 2);
         psx.write(ADDR.LOADED_ROOM_ID, 2, 480);
         psx.write(ADDR.TARGET_ROOM_ID, 2, 480);
+        psx.write(ADDR.FIELD_SCRIPT_VARS + SCRIPT_ROOM, 2, 480);
         expect(decodeWith(psx, new Set(['disc2']))?.locationId).toBe('chronopolis');
         expect(decodeWith(psx, CC_TRACKED)).toBeNull();
         /* a room both discs agree on still resolves */
         psx.write(ADDR.LOADED_ROOM_ID, 2, 27);
         psx.write(ADDR.TARGET_ROOM_ID, 2, 27);
+        psx.write(ADDR.FIELD_SCRIPT_VARS + SCRIPT_ROOM, 2, 27);
         expect(decodeWith(psx, CC_TRACKED)?.locationId).toBe(
             decodeWith(seedActiveFieldConsole(), CC_TRACKED)?.locationId,
         );

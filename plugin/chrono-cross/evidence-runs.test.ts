@@ -1,14 +1,16 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import type { GameState } from '@gameslate/sdk';
+import type { GameMemory } from '@gameslate/sdk/plugin';
 import { describe, expect, it } from 'vitest';
 import { consolePsx } from '../fake-psx.js';
+import { FIELD_CAMERA_MOVE } from './addresses.js';
 import { CC_US_CD1_BUILD } from './assets.js';
 import { withDisc, type TestDisc } from './disc.fixtures.js';
 import { CC_CONSUMABLES, CC_KEY_ITEMS } from './items.js';
 import { CC_MISSIONS } from './missions.js';
 import { isWorldMapRoom } from './places.js';
-import { ccSource } from './source.js';
+import { ccSource, readCcRaw } from './source.js';
 
 /*
  * The runs behind the groups `CC_TRACKED` turns on (README, Verification), decoded as shipped.
@@ -25,9 +27,9 @@ interface Sample {
     state: GameState;
 }
 
-/** Every snapshot of a run from the first room on, decoded as shipped. */
-function samplesOf(run: string): Sample[] {
-    const samples: Sample[] = [];
+/** Every snapshot of a run from the first room on, decoded as shipped, with the console it is of. */
+function* consolesOf(run: string): Generator<Sample & { memory: GameMemory }> {
+    let started = false;
     for (const name of fs.readdirSync(run).sort()) {
         const file = path.join(run, name, 'ram.bin');
         if (!fs.existsSync(file)) continue;
@@ -35,12 +37,14 @@ function samplesOf(run: string): Sample[] {
         psx.ram.set(fs.readFileSync(file));
         const state = ccSource.createSession(psx.memory)?.poll();
         /* the logos, the title and the name entry before the first room */
-        if (samples.length === 0 && !state?.position) continue;
+        if (!started && !state?.position) continue;
+        started = true;
         if (!state) throw new Error(`${name} decodes to nothing`);
-        samples.push({ frame: Number(name), state });
+        yield { frame: Number(name), state, memory: psx.memory };
     }
-    return samples;
 }
+
+const samplesOf = (run: string): Sample[] => Array.from(consolesOf(run), ({ frame, state }) => ({ frame, state }));
 
 const pairsOf = (samples: readonly Sample[]) =>
     samples.slice(1).flatMap((now, i) => {
@@ -122,14 +126,9 @@ describe('Chrono Cross evidence runs', () => {
                 }
                 expect([...ways.values()].map(w => w.size)).toEqual([4, 4]);
                 const named = new Set<number>();
-                let left: GameState['position'] = null;
                 for (const { was, now } of pairsOf(samples)) {
                     const [before, at] = [was.state.position, now.state.position];
                     if (!before || !at || at.roomId === undefined) continue;
-                    /* through a door, the room's number changes before the player's place does */
-                    if (at.roomId !== before.roomId) left = before;
-                    if (left && at.x === left.x && at.z === left.z) continue;
-                    left = null;
                     if (!now.state.flags['dialogOpen']) continue;
                     const pins = (disc.room(at.roomId)?.worldNodes ?? []).map(n => [n.position[0], n.position[2]] as const);
                     const away = pins.map(([x, z]) => Math.hypot(x - at.x, z - at.z));
@@ -142,6 +141,50 @@ describe('Chrono Cross evidence runs', () => {
                 }
                 expect([...named].sort()).toEqual([...ways.keys()].sort());
                 expect(samples.flatMap(s => s.state.npcs ?? [])).toEqual([]);
+            });
+        },
+        LONG_MS,
+    );
+
+    const allRuns = ['CC_SNAPSHOTS', 'CC_CHEST_RUN', 'CC_GIFT_RUN', 'CC_WORLD_MAP_RUN', 'CC_ITEMS_RUN', 'CC_STORY_RUN'].flatMap(name => process.env[name] ?? []);
+    it.skipIf(allRuns.length < 6 || !cd1)(
+        'CC-20: in every recorded room change, a place is given only once the new room’s own camera is on, and never lost outside one',
+        () => {
+            withDisc(cd1, disc => {
+                let [changes, withheld] = [0, 0];
+                for (const run of allRuns) {
+                    let shown: number | undefined;
+                    let arrived = true;
+                    let place = '';
+                    for (const { frame, state, memory } of consolesOf(run)) {
+                        const raw = readCcRaw(memory);
+                        if (!raw?.field || state.phase !== 'in_stage') continue;
+                        const room = state.position?.roomId ?? raw.targetRoomId;
+                        const camera = memory.read(BigInt(FIELD_CAMERA_MOVE), 12);
+                        const own = disc.view(room).camera.move;
+                        const isOwn = own.every((n, i) => camera?.readInt32LE(4 * i) === n);
+                        if (!isOwn) {
+                            expect([state.position, state.npcs], `${run} ${frame}`).toEqual([null, undefined]);
+                            expect(state.locationId, `${run} ${frame}`).toBe(place);
+                            withheld++;
+                            if (arrived) changes++;
+                            arrived = false;
+                            continue;
+                        }
+                        arrived = true;
+                        /* a scene may open before the game has put anyone in the room */
+                        const { field } = raw;
+                        const placed = field.entities[field.controlledEntity] ?? field.entities.find(e => e.playerMoves) ?? field.entities[field.partyEntityIdx[0]];
+                        expect(state.position === null, `${run} ${frame}`).toBe(placed === undefined);
+                        expect(state.npcs, `${run} ${frame}`).toBeDefined();
+                        shown = room;
+                        place = state.locationId;
+                    }
+                    expect(shown, run).toBeDefined();
+                }
+                /* every door the runs go through, each caught at least once on the way */
+                expect(changes).toBeGreaterThanOrEqual(17);
+                expect(withheld).toBeGreaterThanOrEqual(changes);
             });
         },
         LONG_MS,

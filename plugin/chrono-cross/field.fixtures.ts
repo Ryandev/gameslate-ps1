@@ -1,5 +1,5 @@
 import { consolePsx } from '../fake-psx.js';
-import { ADDR, FIELD_ENTITY, OVERLAY, STAT_REC, SUBMODE } from './addresses.js';
+import { ADDR, FIELD_ENTITY, OVERLAY, SCRIPT_ROOM, STAT_REC, SUBMODE } from './addresses.js';
 import { CC_US_CD1_BUILD } from './assets.js';
 
 /*
@@ -15,6 +15,7 @@ export function seedActiveFieldConsole(buildId = CC_US_CD1_BUILD) {
     psx.writeU32(ADDR.PLAYTIME_FRAMES, 3600);
     psx.write(ADDR.LOADED_ROOM_ID, 2, 27);
     psx.write(ADDR.TARGET_ROOM_ID, 2, 27);
+    psx.write(ADDR.FIELD_SCRIPT_VARS + SCRIPT_ROOM, 2, 27);
     psx.write(ADDR.ROOM_FILES_READY, 1, 1);
     psx.writeU32(ADDR.FIELD_EXIT_CODE, 0);
     psx.write(ADDR.SCENARIO, 2, 16);

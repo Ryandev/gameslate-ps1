@@ -4,7 +4,7 @@ import { ConditionSchema, isPinCollected, isPinHidden, type GameState, type MapL
 import { describe, expect, it } from 'vitest';
 import { consolePsx } from '../fake-psx.js';
 import { END, ifAnyBit, scriptAt, u16, type Script } from '../gift-flag.fixtures.js';
-import { ADDR, CC_CHEST_FLAGS, CC_CHESTS_SET, OVERLAY, SCRIPT_VARS_BYTES, SUBMODE } from './addresses.js';
+import { ADDR, CC_CHEST_FLAGS, CC_CHESTS_SET, OVERLAY, SCRIPT_ROOM, SCRIPT_VARS_BYTES, SUBMODE } from './addresses.js';
 import { CC_US_CD1_BUILD } from './assets.js';
 import { withDisc } from './disc.fixtures.js';
 import { seedActiveFieldConsole } from './field.fixtures.js';
@@ -427,6 +427,9 @@ describe('Chrono Cross chests', () => {
                 const position = state?.position;
                 /* the logos and menus before the first room */
                 if (!last && !position) continue;
+                /* through a door, no one has a place until the new room is set up (CC-20) */
+                const u16At = (at: number) => psx.memory.read(BigInt(at), 2)?.readUInt16LE(0);
+                if (state && !position && u16At(ADDR.FIELD_SCRIPT_VARS + SCRIPT_ROOM) !== u16At(ADDR.TARGET_ROOM_ID)) continue;
                 if (!state || !position || position.roomId === undefined) throw new Error(`${frame} decodes to no place`);
                 const id = position.roomId;
                 const mesh = room(id);

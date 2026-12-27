@@ -84,6 +84,13 @@ export const ADDR = {
 
 export const SCRIPT_VARS_BYTES = 0x400;
 
+/** Byte offset in the script variables (u16) of the room whose people and camera are set up. The room's set-up
+ * writes it after both (`field.prg` `0x800A6580`), so through a door it stays the old room's until they're the new one's. */
+export const SCRIPT_ROOM = 6;
+/** The rooms' camera, as each room's set-up copies it from the room's file (`0x800E2508 + 0x48`, `field.prg`
+ * `0x800A5E4C` `sw`): s32[3], its move. Only the tests read it, to tell whose room is on the screen. */
+export const FIELD_CAMERA_MOVE = 0x800e2550;
+
 /** The script variables' bytes that hold the chests' opened bits (`end` excluded): the bytes before and after them change all the time. */
 export const CC_CHESTS_SET = 'chestFlags';
 export const CC_CHEST_FLAGS = { start: 128, end: 816 } as const;
