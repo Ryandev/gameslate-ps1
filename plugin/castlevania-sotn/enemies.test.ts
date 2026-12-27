@@ -187,6 +187,14 @@ describe('SOTN-16: enemy facts from the game\'s own enemy table', () => {
         expect(actors.pair?.stats?.filter(s => s.label === 'HP').map(s => s.value)).toEqual([`${said ?? shown} or 30`]);
     });
 
+    it('SOTN-151: takes the hit points an enemy’s own code sets over its row’s, marked or not', () => {
+        for (const hp of [120, 0x7fff]) {
+            const [sword] = readSotnEnemyDefs(handDra([{ id: 0xe4, name: 'Sword', hp }]));
+            expect(sword?.facts.hp).toBe(32);
+            expect(sword?.facts.stats?.map(s => s.label)).not.toContain('HP');
+        }
+    });
+
     it('SOTN-148: names the axe, says nothing of hearts and money, and gives a finished game’s ring its stand-in', () => {
         const names = { 65: 'Test Gem', 74: 'Test Ring' };
         const dropsOf = (enemy: Partial<HandEnemy>) => readSotnEnemyDefs(handDra([{ id: 50, name: 'A', flags: 0x400, rates: [8, 16], ...enemy }], {}, names))[0];

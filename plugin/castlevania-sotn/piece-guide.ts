@@ -146,7 +146,7 @@ function revealedAt(zoneId: string): { revealWhen: Condition } {
  * built on the player's PC (SOTN-150). The game's list leaves out the enemy that drops an unlisted one.
  */
 const DROPPED_BY = {
-    listed: 'Some enemies. The Manual names each once you’ve met it.',
+    listed: 'Enemies, now and then. The Manual names any you’ve met.',
     unlisted: 'An enemy, now and then.',
 } as const;
 

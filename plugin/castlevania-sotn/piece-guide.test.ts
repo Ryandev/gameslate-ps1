@@ -368,7 +368,7 @@ describe('SOTN-142: a piece’s card names nothing not reached', () => {
     it('no enemy by name, whatever is reached', () => {
         for (const p of SOTN_BAG_ITEMS) {
             const { dropped } = sourcesOf(p);
-            const said = { listed: 'Some enemies. The Manual names each once you’ve met it.', unlisted: DROPS_UNLISTED };
+            const said = { listed: 'Enemies, now and then. The Manual names any you’ve met.', unlisted: DROPS_UNLISTED };
             for (const r of REACHES) {
                 const { entry, rows } = card(p, r);
                 expect(entry.droppedBy, p.label).toBe(dropped && said[dropped]);

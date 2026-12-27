@@ -64,6 +64,9 @@ export const SOTN_OWN_FULL_HIT_POINTS: Readonly<Record<string, { enemyId: number
 };
 const OWN_FULL = new Map(Object.values(SOTN_OWN_FULL_HIT_POINTS).map(o => [o.enemyId, o.hitPoints]));
 
+/** What an enemy starts with: its own code's hit points where it sets them, else its row's. */
+export const fullHitPoints = (enemyId: number, rowHitPoints: number): number => OWN_FULL.get(enemyId) ?? rowHitPoints;
+
 const LESSER_DEMON = 0x017;
 const CANNOT_BE_HURT = 0x7fff;
 
@@ -76,7 +79,7 @@ const hitPointsLeft = (entity: SotnLiveEntity): number =>
 /** Its hit points, or null for a part whose hits another entity takes and for what can't be hurt. */
 export function enemyHealth(entity: SotnLiveEntity, start: SotnEnemyStart): SotnEnemyHealth | null {
     const left = hitPointsLeft(entity);
-    const full = OWN_FULL.get(entity.enemyId) ?? start.hitPoints;
+    const full = fullHitPoints(entity.enemyId, start.hitPoints);
     if (entity.parent !== 0 || left <= 0 || left >= UNHURTABLE_HIT_POINTS) return null;
     return { left, ...(left <= full ? { full } : {}) };
 }

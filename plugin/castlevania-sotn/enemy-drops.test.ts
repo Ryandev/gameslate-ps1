@@ -5,6 +5,7 @@ import { openSotnDiscFiles, SOTN_ROM_PATH } from './disc.fixtures.js';
 import { enemyListKey, rareDropHad, readSotnEnemyDefs, readSotnEnemyList, sotnActorNotes } from './enemies.js';
 import { SOTN_BAG_ITEMS } from './equipment.js';
 import { SOTN_KEY_GEAR, SOTN_RELICS } from './items.js';
+import { SOTN_OWN_FULL_HIT_POINTS } from './live-enemies.js';
 import { sotnPack } from './pack.js';
 import { SOTN_EQUIP_OWNED_SET } from './shop.js';
 import { castleFlagsToState, SOTN_ENEMY_LIST_SET } from './story.js';
@@ -48,12 +49,25 @@ describe.skipIf(!read)('SOTN-148: what each enemy drops, on the player’s disc'
     });
 
     it('SOTN-151: gives no card the game’s mark for what can’t be hurt as a number, and the Stone Skull its tip', () => {
-        const marked = Object.values(actors).filter(a => a.stats?.some(s => s.label === 'HP' && s.value === 'Can’t be killed'));
-        expect(marked.length).toBeGreaterThan(0);
+        const marked = Object.entries(actors).filter(([, a]) => a.stats?.some(s => s.label === 'HP' && s.value === 'Can’t be killed'));
+        /* the skull's list entry and its dots' card, and a row the list leaves out */
+        expect(marked.map(([key]) => key).sort()).toEqual([enemyListKey(3), 'oruburos', 'stone_skull']);
         for (const [key, a] of Object.entries(actors)) expect(a.hp ?? 0, key).toBeLessThan(0x7000);
         const [skull] = entry('Stone Skull');
-        expect(marked).toContain(skull);
+        expect(skull).toBe(actors[enemyListKey(3)]);
         expect(skull?.tip).toContain('slip past');
+    });
+
+    it('SOTN-151: gives the hit points an enemy’s own code sets, not its row’s', () => {
+        for (const [name, { enemyId, hitPoints }] of Object.entries(SOTN_OWN_FULL_HIT_POINTS)) {
+            const def = defs.find(d => d.id === enemyId);
+            expect(def, name).toBeDefined();
+            expect(list, name).toContain(enemyId);
+            expect(view.getInt16(SOTN_DRA_ENEMY_DEFS_OFF + enemyId * SOTN_DRA_ENEMY_STRIDE + 4, true), name).not.toBe(hitPoints);
+            expect(def?.facts.hp, name).toBe(hitPoints);
+            expect(actors[enemyListKey(list.indexOf(enemyId))]?.hp, name).toBe(hitPoints);
+        }
+        expect(entry('Vandal Sword').map(a => a.hp)).toEqual([32]);
     });
 
     it('knows every drop there is: a piece he can carry, the axe, or hearts and money', () => {

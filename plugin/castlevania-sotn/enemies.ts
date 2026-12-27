@@ -22,7 +22,7 @@ import {
 } from './addresses.js';
 import { SOTN_BOSSES } from './bosses.js';
 import { SOTN_BAG_ITEMS } from './equipment.js';
-import { enemyNotesKey, isAlsoOrdinary, UNHURTABLE_HIT_POINTS } from './live-enemies.js';
+import { enemyNotesKey, fullHitPoints, isAlsoOrdinary, UNHURTABLE_HIT_POINTS } from './live-enemies.js';
 import { decodeSotnMenuString } from './source.js';
 import { SOTN_ENEMY_LIST_SET, SOTN_RARE_DROP_SET } from './story.js';
 import { sotnTactic } from './tactics.js';
@@ -239,7 +239,7 @@ export function readSotnEnemyDefs(dra: Uint8Array): SotnEnemyDef[] {
         if (name.length === 0) continue;
         const u16 = (field: number) => v.getUint16(at + field, true);
         const s16 = (field: number) => v.getInt16(at + field, true);
-        const hp = hitPoints(id, s16(DEF.hitPoints));
+        const hp = fullHitPoints(id, hitPoints(id, s16(DEF.hitPoints)));
         const isHurtable = hp < UNHURTABLE_HIT_POINTS;
         const facts: ActorFacts = {
             ...(isHurtable ? { hp } : {}),
