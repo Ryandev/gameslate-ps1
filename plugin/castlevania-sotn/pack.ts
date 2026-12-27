@@ -287,6 +287,7 @@ function optionalBossSteps(ms: SotnMilestoneSpec, namedWhen: Condition): NonNull
 
 function milestoneToMission(ms: SotnMilestoneSpec): CatalogueMission {
     const namedWhen = fightNamedWhen(ms.eventIndex);
+    const pinId = findBossPinId(ms.eventIndex);
     return {
         id: ms.id,
         title: ms.title,
@@ -299,6 +300,8 @@ function milestoneToMission(ms: SotnMilestoneSpec): CatalogueMission {
         ...(SOTN_RICHTER_ELIMINATED_EVENTS.includes(ms.eventIndex) ? { availableWhen: NOT_RICHTER } : {}),
         /* no `availableWhen` here: one that holds counts as reached, and the core then names the boss at once */
         ...(ms.group === 'side' && namedWhen ? { steps: optionalBossSteps(ms, namedWhen) } : {}),
+        /* SOTN-149: to the fight; the core draws no button on a row still kept back, or done */
+        ...(ms.group === 'side' && pinId !== undefined ? { pins: [{ pinId, locationId: ms.locationId }] } : {}),
     };
 }
 

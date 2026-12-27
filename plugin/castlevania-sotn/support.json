@@ -235,7 +235,7 @@
     },
     "missions.showOnMap": {
       "state": "partial",
-      "note": "Every walkthrough step can be shown. An optional boss's row in Side Quests can't: its step in the walkthrough can."
+      "note": "Every walkthrough step and optional boss can be shown, still to be checked in play."
     },
     "missions.timeline": {
       "state": "na"

@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {
+    catalogueRowPins,
     CollectibleEntrySchema,
     createEvaluationContext,
     evaluate,
@@ -8,6 +9,7 @@ import {
     goalPinProblems,
     goalPinVisible,
     guardNotNull,
+    rowPinProblems,
     type GameState,
     type MapLandmark,
 } from '@gameslate/sdk';
@@ -55,6 +57,8 @@ const squareOf = ({ world: [x, , minusY] }: MapLandmark, inverted: boolean): str
 function expectEveryGoalOnce({ zones }: Maps, areaOf: (square: string) => string | undefined): void {
     const known = [...zones].map(([locationId, { local }]) => ({ locationId, pinIds: local.map(p => p.id) }));
     for (const [zoneId, { whole }] of zones) expect(goalPinProblems(whole, known), zoneId).toEqual([]);
+    /* SOTN-149: a Side Quests row's button opens a pin its area's map has */
+    expect(rowPinProblems(catalogueRowPins(sotnPack.catalogue), known)).toEqual([]);
     const wholeOf = (inverted: boolean) => {
         const zone = zones.get(inverted ? 'reverse-entrance' : 'castle-entrance');
         guardNotNull(zone, 'no entrance');

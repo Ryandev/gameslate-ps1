@@ -645,3 +645,8 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   has none there. A table that can't be read fails the build, so no card says an enemy drops nothing. No line names a
   relic or a twist, and none is hidden on an Alucard save at any level. Shown once the game's maps are built again.
   _(the lead's brief, 2026-12-27)_
+- **SOTN-149** An optional boss's row in Side Quests, not beaten, has "Show on map", which goes where his step in the
+  walkthrough goes: the pin of his fight, which each area's map has (`goal-pins.test.ts`). A row a spoiler level
+  still keeps back is a "?" with no button until it is revealed, and the pin then keeps its own "?". A beaten one has
+  none, nor has a fight Richter's game leaves out. No level draws a row by name while its pin is unnamed
+  (`side-pins.test.ts`). _(the lead's brief, 2026-12-27, as Zelda's OOT-170)_
