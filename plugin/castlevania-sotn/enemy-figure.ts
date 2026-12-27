@@ -17,6 +17,8 @@ export const SOTN_FIGURES: ReadonlyMap<number, SotnFigure> = new Map([
     [0x0c1, 'every-part'],
     /* ENEMY_SPECTRAL_SWORD_NO2: a ring of weapons round its sword, some large enough to stay and some not */
     [0x081, 'every-part'],
+    /* ENEMY_DEATH: the small scythes that fly round him are his, as that ring is the sword's */
+    [0x164, 'every-part'],
     /* ENEMY_MERMAN: the water it leaps from is half its size */
     [0x01b, 'body'],
     /* ENEMY_FROZEN_SHADE: each shard of ice beside her is nearly as large as she is */
