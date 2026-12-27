@@ -2,7 +2,7 @@
   "id": "ps1",
   "name": "PlayStation",
   "author": "Ryandev",
-  "version": "0.4.64",
+  "version": "0.4.65",
   "sdkApi": 5,
   "minSdk": "0.48.0",
   "games": [
@@ -94,7 +94,7 @@
       "id": "castlevania-sotn",
       "title": "Castlevania: Symphony of the Night",
       "aliases": ["sotn"],
-      "mapsSince": "0.4.64",
+      "mapsSince": "0.4.65",
       "inputs": [
         {
           "label": "Castlevania: Symphony of the Night (US Disc, SLUS-00067)",
