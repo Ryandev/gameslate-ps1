@@ -384,8 +384,8 @@ export const SOTN_HOW_TO_PLAY: readonly SotnHowTo[] = [
         title: 'Hearts and sub-weapons',
         summary: 'Hearts pay for sub-weapons. Candles and enemies drop them.',
         notes: [
-            'How many hearts a throw spends depends on the sub-weapon.',
-            'You carry only one. Grab another and your old one falls to the floor, where it stays for a short time.',
+            'Pick up a new sub-weapon and it takes the old one’s place. Want the old one back? It lies there for a moment.',
+            'Some throws cost more hearts than others.',
         ],
     },
     {

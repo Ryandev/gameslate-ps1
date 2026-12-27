@@ -5,7 +5,8 @@ import { SOTN_ENEMY_TIPS } from './enemy-tips.js';
  * SOTN-76), shown as the Tip on each one's Enemy List card and, where the list has one entry of its
  * name, its live dot's: what it does, how to avoid it, when to strike. Every other enemy of the list has one
  * line in `enemy-tips.ts` (SOTN-147). Our own words, each fact in three
- * guides or in sotn-decomp. The card already gives HP, weaknesses and drops from the player's disc,
+ * guides or in sotn-decomp, and in our own order: what the fight's code decides on (how far off you are, a
+ * wall behind it) leads, never a guide's points one by one. The card already gives HP, weaknesses and drops from the player's disc,
  * so no number or element is written here. A card shows its Tip whatever the spoiler level, so a
  * Tip names no place, relic or turn of the story still ahead.
  */
@@ -36,17 +37,17 @@ const SOTN_LONG_TACTICS: readonly SotnTactic[] = [
     {
         enemyId: 253,
         name: 'Doppleganger10',
-        tip: 'He fights as you do: sword, thrown knives, and a charge as a bat. Close in behind your shield, crouch and strike as he lands or just after he throws. A Stopwatch freezes him while you hit him.',
+        tip: 'Right up against him he mostly swings his sword; from a few steps off he throws knives. So stay close, shield raised, and cut back after each swing. With a wall at his back he turns into a bat and charges out. A Stopwatch stops him altogether.',
     },
     {
         enemyId: 300,
         name: 'Hippogryph',
-        tip: 'Keep out from under it: it hurts by landing on you. When it lands and rears up to breathe fire, crouch right against it; the flames pass over you, so keep striking. Break its eggs before they hatch.',
+        tip: 'Stay close once it lands: it breathes fire, which goes over you if you crouch against it, so cut away. From far off it charges across the room instead. The eggs it leaves hatch within seconds, so smash them first. While it flies, don’t stand beneath it.',
     },
     {
         enemyId: 203,
         name: 'Minotaurus',
-        tip: 'Watch the axe. Pointed down, he and the Werewolf are about to charge: jump them. Thrown away, a rising punch comes next: jump over him and hit him as he drops. When he leans back he’s about to spit poison, so stay out of its reach.',
+        tip: 'With the axe out of his hand he hits twice as hard: he runs up to you, then punches straight up. Get past him and cut him while he waits for it back. An axe held low means he and the Werewolf will charge, so jump. He leans back to spit poison, but only ahead of him.',
     },
     {
         enemyId: 206,
@@ -61,7 +62,7 @@ const SOTN_LONG_TACTICS: readonly SotnTactic[] = [
     {
         enemyId: 280,
         name: 'Karasuman',
-        tip: 'Rush him from the start and drive him into a wall: each hit pushes him away and leaves him little time to act. Jumping attacks reach him best. If his crows get loose, the safe place is directly below him.',
+        tip: 'Hit him with a jump as he hovers or comes down: only then does a blow knock him back, and a quick run of them pins him to a wall. Once an attack has begun, nothing stops it. He sends his crows out ahead of him, so stand right below him.',
     },
     {
         enemyId: 50,
@@ -86,12 +87,12 @@ const SOTN_LONG_TACTICS: readonly SotnTactic[] = [
     {
         enemyId: 363,
         name: 'Cerberos',
-        tip: 'Stay close and crouch: its fireballs pass over your head while you cut at it. Up on a ledge you draw a slanting stream of fire, so drop back down. Cornered, it leaps over you; get out from under it and turn round.',
+        tip: 'The floor is safer than the ledges, where it sprays a slanting stream of fire up at you. Crouch beside it and cut: its fireballs go over you. Driven into a corner it jumps over you, so get out from under it and turn round.',
     },
     {
         enemyId: 295,
         name: 'Granfaloon',
-        tip: 'Its shell is made of bodies that fall off and walk at you. Clear those, then jump and strike the middle of the shell until it breaks and shows the core. Hit only the core from then on. Every other part you break frees a tentacle, and once a few are loose they aim beams: move, or turn to Mist if you have it.',
+        tip: 'Pick the middle of its shell and leave the rest alone: the core is behind it. Each outer piece you break lets out a tentacle, and once more than two pieces are gone they fire beams: keep moving, or turn to Mist if you have it. Clear the fallen bodies before you jump: some get up and come for you.',
     },
     {
         enemyId: 307,
@@ -111,7 +112,7 @@ const SOTN_LONG_TACTICS: readonly SotnTactic[] = [
     {
         enemyId: 267,
         name: 'Akmodan II',
-        tip: 'Stay a sword’s length away and let him come: he’s slow, but any closer and he grabs you and throws you. Watch his arms: when the bandages fly out, crouch. Hitting him as he walks lets out a yellow cloud of poison, so step back or leap over it before you go on.',
+        tip: 'Stay a sword’s length away and let him come: he’s slow, but any closer and he grabs you and throws you. When his bandages fly out, crouch, and cut him then. A hit while he’s walking lets out a yellow cloud of poison: give it room.',
     },
     {
         enemyId: 370,
@@ -131,7 +132,7 @@ const SOTN_LONG_TACTICS: readonly SotnTactic[] = [
     {
         enemyId: 328,
         name: 'Fake Trevor',
-        tip: 'His whip outreaches your sword, and he has crosses and knives to throw as well. Be well across the room, or right beside him and crouching. While the other two are up, a leap over his head with a downward strike is a safe way to land a hit; later he jumps to whip you out of the air.',
+        tip: 'His whip outreaches your sword, and he has crosses and knives to throw as well. He likes you a few steps off: crouch right beside him, or stay across the room. While the other two are up, a leap over his head with a downward strike is a safe way to land a hit; later he jumps to whip you out of the air.',
     },
     {
         enemyId: 324,
@@ -146,7 +147,7 @@ const SOTN_LONG_TACTICS: readonly SotnTactic[] = [
     {
         enemyId: 372,
         name: 'Doppleganger40',
-        tip: 'He has your sword, your bat charge and stones that bounce round the room, and some of his attacks poison you or turn you to stone. Stay close behind your shield and strike as he comes down from a jump. Step back if you have him in a corner, or he’ll charge out through you.',
+        tip: 'Close in, he cuts once, hops back and throws stones that bounce round the room: follow him as he hops. Crouch near him and he leaps at you: raise your shield, then strike as he lands. Some of his hits poison you or turn you to stone. With a wall at his back he charges out as a bat, so leave him room.',
     },
     {
         enemyId: 198,
@@ -161,7 +162,7 @@ const SOTN_LONG_TACTICS: readonly SotnTactic[] = [
     {
         enemyId: 379,
         name: 'Dracula',
-        tip: 'He’s too big to miss, so it’s all about not being hit. Jump the claws when they twitch. When he draws back and fires, the shot bursts where you were standing, so walk away from the spot. When his three heads make a triangle, turn to Mist until it’s over, if you have it. The monsters he calls can’t hurt you, but the claws that crush them can: keep out from between them. Strike in between.',
+        tip: 'His attacks come in the same order every time. The claw nearest you twitches before it swipes: jump it. Next he calls a monster, which can’t hurt you, and crushes it: don’t be between the claws. He drifts back out of reach and fires at where you stand, so walk on. His heads strike in turn, then make a triangle: turn to Mist until it’s over, if you have it. Strike whenever he’s near.',
     },
     {
         enemyId: 303,

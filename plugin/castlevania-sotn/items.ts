@@ -981,7 +981,7 @@ export const SOTN_MILESTONES: readonly SotnMilestoneSpec[] = [
         glance: {
             needs: 'relic_leap_stone',
             way: 'High in the Outer Wall, take the red door left, then cross the gear rooms to the tower’s top left.',
-            win: 'Stay on him and drive him into a wall. If his crows get loose, stand right below him.',
+            win: 'Hit him as he hovers: each blow knocks him back. When he sends out crows, stand right below him.',
         },
     },
     {
@@ -1017,7 +1017,7 @@ export const SOTN_MILESTONES: readonly SotnMilestoneSpec[] = [
         locationId: 'reverse-caverns',
         glance: {
             way: 'At the top of the Reverse Caverns’ long shaft, take the upper of the two doors on the left.',
-            win: 'Stay close behind your shield and strike as he comes down from a jump.',
+            win: 'Crouch near him so he leaps at you, block it, then strike as he lands.',
         },
     },
     {
