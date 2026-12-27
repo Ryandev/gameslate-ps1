@@ -2,7 +2,7 @@
   "id": "ps1",
   "name": "PlayStation",
   "author": "Ryandev",
-  "version": "0.4.67",
+  "version": "0.4.68",
   "sdkApi": 5,
   "minSdk": "0.51.0",
   "games": [
@@ -10,7 +10,7 @@
       "id": "chrono-cross",
       "title": "Chrono Cross",
       "aliases": ["cc"],
-      "mapsSince": "0.4.47",
+      "mapsSince": "0.4.68",
       "inputs": [
         {
           "label": "Chrono Cross (US Disc 1 & Disc 2)",
