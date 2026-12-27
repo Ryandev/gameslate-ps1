@@ -440,7 +440,7 @@ const catalogue: Catalogue = {
         { id: 'bossesDefeated', label: 'Bosses Defeated' },
         { id: 'enemiesInRoom', label: 'Enemies in Room' },
         { id: 'kills', label: 'Total Kills' },
-        { id: 'playtimeMs', label: 'Play Time', format: 'duration' },
+        { id: 'playtimeMs', label: 'Play Time', format: 'playtime' },
         /*
          * SOTN-47: how many of each piece he owns, held and worn counted, each in state only
          * while owned; last, so the AI's share of the state keeps the progress counts above first.

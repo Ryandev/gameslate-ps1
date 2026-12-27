@@ -668,3 +668,6 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   (`enemy-figure.ts`), among them two whose near-black glow is left out. A live enemy on the Map is drawn from
   the same picture (SOTN-38). Shown once the game's maps are built again (`enemy-figure.test.ts`, also on the
   player's disc). _(a fresh judge of the pictures, 2026-12-27: "a small skeleton with its thrown bone far above")_
+- **SOTN-153** Play Time reads as time played in its first hour too: "42s", "8m 31s", then "2h 24m 58s" (sdk 0.48.0's
+  `playtime`), never as a lap time. Clear times stay as the game's own records write them (`pack.test.ts`).
+  _(found in a sheet of pictures, 2026-12-27)_

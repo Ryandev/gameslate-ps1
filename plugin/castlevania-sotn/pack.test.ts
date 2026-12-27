@@ -1,4 +1,4 @@
-import { createEvaluationContext, evaluate, findCounterChecklist, getMissionReach, progressCountProblems, type GameState } from '@gameslate/sdk';
+import { createEvaluationContext, evaluate, findCounterChecklist, getMissionReach, progressCountProblems, readCounterView, type GameState } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
 import { caveatAbout, caveatsIn, readReadme } from '../readme-sections.js';
 import { SOTN_RICHTER_ELIMINATED_EVENTS } from './addresses.js';
@@ -39,6 +39,17 @@ describe('Castlevania: Symphony of the Night pack', () => {
             expect(words.map(([id]) => id).sort()).toEqual(categories.map(c => c.id).sort());
             expect(SOTN_SWITCHES.filter(s => s.kind === 'elevator' && s.doneBy !== undefined)).toEqual([]);
         });
+    });
+
+    it.each([
+        [42_000, '42s'],
+        [511_983, '8m 31s'],
+        [8_698_000, '2h 24m 58s'],
+    ])('SOTN-153: Play Time of %i ms reads %s', (playtimeMs, text) => {
+        const counter = sotnPack.catalogue.counters?.find(c => c.id === 'playtimeMs');
+        if (!counter) throw new Error('no Play Time');
+        const state: GameState = { phase: 'in_stage', provenance: { source: 'ram', asOf: 0 }, locationId: 'castle-entrance', position: null, inventory: [], objectives: {}, flags: {}, counters: { playtimeMs } };
+        expect(readCounterView(counter, state)).toMatchObject({ kind: 'shown', view: { text } });
     });
 
     it('FACTS-03: a mission is titled by the boss or the event, its zone in its location', () => {
