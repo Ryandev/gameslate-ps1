@@ -621,8 +621,8 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   no room, drop or shop are a list that only shrinks (`piece-guide.test.ts`). _(as SOTN-140)_
 - **SOTN-142** The card names no place not reached, at any level: one in the first castle is "a place you haven't been yet",
   and nothing hints at the second before it opens (SOTN-03, SOTN-04). Once it opens, all its places that hold one are named
-  at once, as its zones are everywhere else. The Librarian is named once met. No enemy is named: which one drops it is the
-  disc's own table (SOTN-16), and the card points to Ref's Enemies, which names each as it's met (`piece-guide.test.ts`,
+  at once, as its zones are everywhere else. The Librarian is named once met. The pack names no enemy: which one drops it is the
+  disc's own table (SOTN-16), and the app names those met from it (SOTN-150; `piece-guide.test.ts`,
   `spoilers.test.ts`). _(as SOTN-140)_
 - **SOTN-143** "Show on map" opens the pin of a piece in the first place reached that has one, taken or not and at every
   level; a piece lying in no place reached has none. A choice between several places' pins would take an entry for each
@@ -650,3 +650,10 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   still keeps back is a "?" with no button until it is revealed, and the pin then keeps its own "?". A beaten one has
   none, nor has a fight Richter's game leaves out. No level draws a row by name while its pin is unnamed
   (`side-pins.test.ts`). _(the lead's brief, 2026-12-27, as Zelda's OOT-170)_
+- **SOTN-150** A piece's card names the enemies that drop it, on its "Dropped by" line (core #766, sdk 0.47.0). Each drop
+  in the notes built from the player's disc says which piece of the bag it is, every drop but the axe, which is a
+  sub-weapon. Each is an entry of the game's Enemy List, named once the player has met it, as in Ref; how rarely it
+  falls stays on the enemy's own card. With none to name, a sentence says enemies drop it and that the Manual names each
+  once met, or, for the two pieces only an enemy outside the list drops, that one does now and then. A piece no
+  enemy drops has no line, and no word of it tells of the second castle. Shown once the game's maps are built again
+  (`enemy-drops.test.ts` on the player's disc, `piece-guide.test.ts`). _(the lead's brief, 2026-12-27)_

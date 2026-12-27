@@ -29,6 +29,9 @@ import { enemyNotesKey } from './live-enemies.js';
  * A hand-made DRA.BIN: made-up enemies and items in the layout `EnemyDef` gives (sotn-decomp
  * `include/game.h`), names in the menu font (a character's code less 0x20, ended by 0xFF).
  */
+/* hand row 5 and body row 2: a drop's id is the row's piece, whatever the hand-made disc calls it (SOTN-150) */
+const SWORD = { item: 'Test Sword', itemId: 'piece_leather_shield' };
+const RING = { item: 'Test Ring', itemId: 'piece_hide_cuirass' };
 /* past the enemy table's end (0x8900 + 400 * 0x28 = 0xc780) */
 const DRA_BYTES = 0xe000;
 const NAMES_AT = 0xd000;
@@ -132,7 +135,7 @@ describe('SOTN-16: enemy facts from the game\'s own enemy table', () => {
         /* an accessory id past the table, at the edge and inside it */
         const lastAccessory = 0x80 + SOTN_HAND_ITEM_COUNT + SOTN_BODY_ITEM_COUNT - 1;
         const edge = handDra([{ id: 8, name: 'Edge', rare: lastAccessory }], {}, { [SOTN_BODY_ITEM_COUNT - 1]: 'Last Ring' });
-        expect(byName(readSotnEnemyDefs(edge), 'Edge')?.drops).toEqual([{ item: 'Last Ring' }]);
+        expect(byName(readSotnEnemyDefs(edge), 'Edge')?.drops).toEqual([{ item: 'Last Ring', itemId: 'piece_alucart_mail' }]);
         expect(() => readSotnEnemyDefs(handDra([{ id: 8, name: 'Past', rare: lastAccessory + 1 }]))).toThrow(
             /past the accessory table/,
         );
@@ -149,7 +152,7 @@ describe('SOTN-16: enemy facts from the game\'s own enemy table', () => {
 
     it('lists a drop once when the rare and the uncommon are the same item', () => {
         const dra = handDra([{ id: 50, name: 'Twice', rare: 0x80 + 5, uncommon: 0x80 + 5 }], { 5: 'Test Sword' });
-        expect(byName(readSotnEnemyDefs(dra), 'Twice')?.drops).toEqual([{ item: 'Test Sword' }]);
+        expect(byName(readSotnEnemyDefs(dra), 'Twice')?.drops).toEqual([SWORD]);
     });
 
     it.each<[string, Partial<HandEnemy>, string[]]>([
@@ -176,6 +179,8 @@ describe('SOTN-16: enemy facts from the game\'s own enemy table', () => {
         expect(dropsOf({ rare: 0x01, uncommon: 0x07 })?.facts).not.toHaveProperty('drops');
         const varda = dropsOf({ rare: 0x173 });
         expect(varda?.facts.drops?.map(d => d.item)).toEqual(['Test Ring, once the game has been beaten', 'Test Gem, until then']);
+        /* each its own piece */
+        expect(varda?.facts.drops?.map(d => d.itemId)).toEqual(['piece_ring_of_varda', 'piece_turquoise']);
         /* the game records the ring's fall, not the gem's */
         expect(varda?.rareItem).toBe('Test Ring, once the game has been beaten');
         expect(varda?.pieces).toEqual(['Test Ring', 'Test Gem']);
@@ -209,17 +214,17 @@ describe('SOTN-16: enemy facts from the game\'s own enemy table', () => {
         expect(ActorNotesFileSchema.safeParse({ actors }).success).toBe(true);
         const own = (id: number, boss = false) => actors[enemyNotesKey(id, boss)];
         expect([own(10)?.hp, own(11)?.hp]).toEqual([32, 42]);
-        expect(own(11)?.drops).toEqual([{ item: 'Test Ring', hadWhen: rareDropHad(1) }]);
+        expect(own(11)?.drops).toEqual([{ ...RING, hadWhen: rareDropHad(1) }]);
         expect(own(11)?.picture).toBe(enemyListKey(1));
         /* the name's card does for the Bat, so it has no second */
         expect(own(12)).toBeUndefined();
         expect(actors.ark).not.toHaveProperty('drops');
-        expect(own(13)?.drops).toEqual([{ item: 'Test Sword', hadWhen: rareDropHad(2) }]);
-        expect(own(14)?.drops).toEqual([{ item: 'Test Ring' }]);
+        expect(own(13)?.drops).toEqual([{ ...SWORD, hadWhen: rareDropHad(2) }]);
+        expect(own(14)?.drops).toEqual([RING]);
         /* its own HP: the card is this row's, not its name's */
         expect(own(14)?.hp).toBe(8);
         /* a name with one entry: the game records any row's rare drop under it */
-        expect(own(17)?.drops).toEqual([{ item: 'Test Sword', hadWhen: rareDropHad(5) }]);
+        expect(own(17)?.drops).toEqual([{ ...SWORD, hadWhen: rareDropHad(5) }]);
         expect(own(16)).toBeUndefined();
         /* the demon elsewhere takes its name's card; in its boss fight it drops nothing */
         expect(actors.demon?.drops).toHaveLength(1);
@@ -358,15 +363,15 @@ describe("SOTN-23: Ref's Enemies, the game's own Enemy List", () => {
         expect(ActorNotesFileSchema.safeParse(notes).success).toBe(true);
         const drops = (key: string) => notes.actors[key]?.drops;
         expect(drops(enemyListKey(1))).toEqual([
-            { item: 'Test Sword', hadWhen: rareDropHad(1) },
-            { item: 'Test Ring' },
+            { ...SWORD, hadWhen: rareDropHad(1) },
+            RING,
         ]);
         expect(drops(enemyListKey(2))?.[0]?.hadWhen).toEqual(rareDropHad(2));
-        expect(drops(enemyListKey(3))).toEqual([{ item: 'Test Sword' }]);
-        expect(drops(enemyListKey(4))).toEqual([{ item: 'Test Ring' }]);
+        expect(drops(enemyListKey(3))).toEqual([SWORD]);
+        expect(drops(enemyListKey(4))).toEqual([RING]);
         /* the Bat is one entry: its dots' card ticks by that entry's bit; two Mermen, no one bit */
         expect(drops('bat')?.[0]?.hadWhen).toEqual(rareDropHad(2));
-        expect(drops('merman')).toEqual([{ item: 'Test Sword' }, { item: 'Test Ring' }]);
+        expect(drops('merman')).toEqual([SWORD, RING]);
         expect(rareDropHad(9)).toEqual({ bit: { set: 'rareDrops', index: 1, mask: 2 } });
         expect(() => rareDropHad(SOTN_ENEMY_LIST_ENTRIES)).toThrow(/outside/);
         expect(() => rareDropHad(-1)).toThrow(/outside/);

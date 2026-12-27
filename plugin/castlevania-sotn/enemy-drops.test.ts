@@ -7,7 +7,7 @@ import { SOTN_BAG_ITEMS } from './equipment.js';
 import { SOTN_KEY_GEAR, SOTN_RELICS } from './items.js';
 import { sotnPack } from './pack.js';
 import { SOTN_EQUIP_OWNED_SET } from './shop.js';
-import { castleFlagsToState } from './story.js';
+import { castleFlagsToState, SOTN_ENEMY_LIST_SET } from './story.js';
 
 /* SOTN-148 on the player's own disc: what each enemy's card says it drops */
 const read = SOTN_ROM_PATH ? openSotnDiscFiles(SOTN_ROM_PATH) : null;
@@ -17,6 +17,7 @@ const AXE = 0x0f;
 /* `ITEMDROP_SMALL_HEART` to `ITEMDROP_GOLD_10`: hearts and money, left out of the cards */
 const LAST_MONEY = 0x0b;
 const CAN_DROP = 0xc00;
+const TWIST = /Shaft|Inverted|Reverse|Vlad|second castle|ending|Dracula|Alucard/i;
 
 describe.skipIf(!read)('SOTN-148: what each enemy drops, on the player’s disc', () => {
     if (!read) return;
@@ -56,6 +57,53 @@ describe.skipIf(!read)('SOTN-148: what each enemy drops, on the player’s disc'
             /* a card with no Drops is an enemy with none but those */
             expect(def.facts.drops !== undefined, def.name).toBe(kinds.some(k => k !== 'money'));
         }
+    });
+
+    describe('SOTN-150: a drop names the piece it is', () => {
+        const byId = new Map(SOTN_BAG_ITEMS.map(p => [p.id, p]));
+        const guide = sotnPack.catalogue.itemGuide ?? [];
+        /* a name the line can give: only the list's entries have one */
+        const droppers = (itemId: string) => Object.values(actors).filter(a => a.name !== undefined && a.drops?.some(d => d.itemId === itemId));
+
+        it('every one but the axe, and the piece its own words name', () => {
+            let named = 0;
+            for (const [key, facts] of Object.entries(actors))
+                for (const { item, itemId } of facts.drops ?? []) {
+                    if (item === 'Axe (sub-weapon)') {
+                        expect(itemId, key).toBeUndefined();
+                        continue;
+                    }
+                    const piece = byId.get(itemId ?? '');
+                    expect(piece, `${key}: ${item}`).toBeDefined();
+                    expect(sotnPack.catalogue.items.some(i => i.id === itemId), item).toBe(true);
+                    expect(item.replace(/, (rarely|once the game has been beaten|until then)$/, ''), key).toBe(piece?.label);
+                    named++;
+                }
+            expect(named).toBeGreaterThan(150);
+        });
+
+        it('and the piece’s card says enemies drop it just when one does', () => {
+            const dropped = new Set(defs.flatMap(d => (d.facts.drops ?? []).flatMap(x => (x.itemId ? [x.itemId] : []))));
+            for (const p of SOTN_BAG_ITEMS) {
+                const entries = guide.filter(e => e.item === p.id);
+                expect(entries.length, p.label).toBeGreaterThan(0);
+                for (const e of entries) {
+                    expect(e.droppedBy !== undefined, e.id).toBe(dropped.has(p.id));
+                    /* it sends to the Manual only for one that has a name there */
+                    expect(e.droppedBy?.includes('The Manual') ?? false, e.id).toBe(droppers(p.id).length > 0);
+                }
+            }
+        });
+
+        it('by an enemy named only once the game’s list has it, and by no word of the second castle', () => {
+            const named = Object.values(actors).filter(a => a.name !== undefined && a.drops);
+            expect(named.length).toBeGreaterThan(100);
+            for (const a of named) {
+                expect(a.seenWhen, a.name).toHaveProperty('bit.set', SOTN_ENEMY_LIST_SET);
+                expect(a.name).not.toMatch(TWIST);
+            }
+            for (const e of guide) expect(e.droppedBy ?? '', e.id).not.toMatch(TWIST);
+        });
     });
 
     it('gives drops only to a listed enemy the game lets drop anything', () => {
@@ -105,7 +153,7 @@ describe.skipIf(!read)('SOTN-148: what each enemy drops, on the player’s disc'
         const levels: SpoilerLevel[] = ['found', 'left', 'all'];
         for (const line of dropLines) {
             expect(told(line), line).toBe(false);
-            expect(line).not.toMatch(/Shaft|Inverted|Reverse|Vlad|second castle|ending|Dracula|Alucard/i);
+            expect(line).not.toMatch(TWIST);
         }
         for (const level of levels) {
             const names = unseenNames({ catalogue, state: fresh, ctx: createEvaluationContext(catalogue, fresh), level, isRevealed: () => false, unvisitedAreas: [] });

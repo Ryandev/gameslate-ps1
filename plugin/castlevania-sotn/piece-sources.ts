@@ -5,7 +5,7 @@
  * Librarian's stock table in `st/lib/e_shop.c` whether he ever sells it (`sold`); when he does, and
  * for how much, is read on the player's PC (SOTN-28). `dropped` says
  * only that some enemy drops it, and whether the game's Enemy List has one that does: which enemy
- * is the disc's own table, read on the player's PC for Ref's Enemies (SOTN-16) and never written
+ * is the disc's own table, read on the player's PC for the enemies' cards (SOTN-150) and never written
  * here. No price, no coordinate. `piece-guide.test.ts` holds every row to the player's disc.
  */
 export interface SotnPieceSources {

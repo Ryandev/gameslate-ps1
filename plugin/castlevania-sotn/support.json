@@ -206,7 +206,7 @@
     },
     "items.whereToFind": {
       "state": "partial",
-      "note": "Everything carried says where it comes from. Which enemy drops it is on the enemies' cards in Ref, not on the item's."
+      "note": "Everything carried says where it comes from. The enemies that drop it are named once you've met them."
     },
     "items.showOnMap": {
       "state": "partial",

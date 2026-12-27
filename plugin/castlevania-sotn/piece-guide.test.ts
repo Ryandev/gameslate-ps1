@@ -83,7 +83,7 @@ function card(piece: SotnBagItem, r: Reach): { entry: ReferenceEntry; rows: Map<
     const rows = new Map(drawn.map(row => [row.label, row.detail]));
     /* the app keys a card's rows by label */
     expect(rows.size, `${piece.label} draws a label twice`).toBe(drawn.length);
-    return { entry, rows, text: [entry.summary ?? '', ...(entry.notes ?? []), ...drawn.flatMap(x => [x.label, x.detail])].join(' ') };
+    return { entry, rows, text: [entry.summary ?? '', ...(entry.notes ?? []), entry.droppedBy ?? '', ...drawn.flatMap(x => [x.label, x.detail])].join(' ') };
 }
 const piece = (label: string): SotnBagItem => {
     const p = SOTN_BAG_ITEMS.find(b => b.label === label);
@@ -169,7 +169,10 @@ describe('SOTN-141: a tap on a piece says where it comes from', () => {
     it('for every piece, whatever has been reached: never nothing', () => {
         for (const p of SOTN_BAG_ITEMS) {
             const moves = getMoves(p);
-            for (const r of REACHES) expect([...card(p, r).rows.keys()].filter(l => !moves.has(l)), p.label).not.toEqual([]);
+            for (const r of REACHES) {
+                const { entry, rows } = card(p, r);
+                expect([...[...rows.keys()].filter(l => !moves.has(l)), ...(entry.droppedBy ? ['Dropped by'] : [])], p.label).not.toEqual([]);
+            }
             /* with everything reached, a real source: never the line for a place still kept back */
             expect(card(p, EVERYWHERE).text, p.label).not.toContain(NOWHERE_YET);
         }
@@ -230,7 +233,7 @@ describe('SOTN-141: a tap on a piece says where it comes from', () => {
             'Grape juice':
                 'In the Royal Chapel, sit in the confessional. If a kind ghost comes, stay seated until it goes: now and then it leaves one. One can turn into this when used.',
             'Dim Sum set': 'Inside the wall that breaks. Once only. One can turn into this when used.',
-            'Axe Lord armor': `${DROPS_UNLISTED} ${CHAIR} It falls after 64 bumps in one visit. Once only.`,
+            'Axe Lord armor': `${CHAIR} It falls after 64 bumps in one visit. Once only.`,
             'Ring of Arcana': `Not taken yet. ${CHAIR} It falls after 16 bumps without landing. Once only.`,
             'Dracula tunic': `${CHAIR} It falls after 24 bumps without landing. Once only.`,
         });
@@ -238,7 +241,7 @@ describe('SOTN-141: a tap on a piece says where it comes from', () => {
 });
 
 const CHAIR = 'Get under his chair and leap up into it, again and again.';
-const DROPS_UNLISTED = 'One drops it now and then.';
+const DROPS_UNLISTED = 'An enemy, now and then.';
 
 /** SOTN_DECOMP: a sotn-decomp checkout */
 const decomp = process.env.SOTN_DECOMP;
@@ -365,9 +368,13 @@ describe('SOTN-142: a piece’s card names nothing not reached', () => {
     it('no enemy by name, whatever is reached', () => {
         for (const p of SOTN_BAG_ITEMS) {
             const { dropped } = sourcesOf(p);
-            const row = card(p, EVERYWHERE).rows.get('Enemies');
-            expect(row !== undefined, p.label).toBe(dropped !== undefined);
-            if (row !== undefined) expect(row).toMatch(dropped === 'listed' ? /^Some drop it: see Ref’s Enemies/ : /^One drops it/);
+            const said = { listed: 'Some enemies. The Manual names each once you’ve met it.', unlisted: DROPS_UNLISTED };
+            for (const r of REACHES) {
+                const { entry, rows } = card(p, r);
+                expect(entry.droppedBy, p.label).toBe(dropped && said[dropped]);
+                /* said once, on its own line */
+                expect(rows.has('Enemies'), p.label).toBe(false);
+            }
         }
     });
 

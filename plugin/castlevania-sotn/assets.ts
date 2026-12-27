@@ -187,7 +187,7 @@ export function sotnExtractor(): AssetExtractor {
                         { id: PICKUPS_ASSET_ID, label: 'The items lying in every room' },
                         { id: SHOP_ASSET_ID, label: "The Librarian's shop" },
                         { id: PORTRAITS_ASSET_ID, label: 'Portraits of the characters, from their dialogue, and their faces for the map' },
-                        { id: SOTN_SCREEN_PICTURE_ID, label: 'The game’s display, for Ref' },
+                        { id: SOTN_SCREEN_PICTURE_ID, label: 'The game’s display, for the Manual' },
                     ],
                     notes: [],
                 };

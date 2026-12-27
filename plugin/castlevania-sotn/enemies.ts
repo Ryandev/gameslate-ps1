@@ -2,6 +2,7 @@ import {
     actorLabelToSlug,
     guard,
     guardNotNull,
+    type ActorDrop,
     type ActorFacts,
     type ActorNotesFile,
     type Condition,
@@ -20,6 +21,7 @@ import {
     SOTN_LIB_ENEMY_LIST_OFF,
 } from './addresses.js';
 import { SOTN_BOSSES } from './bosses.js';
+import { SOTN_BAG_ITEMS } from './equipment.js';
 import { enemyNotesKey, isAlsoOrdinary } from './live-enemies.js';
 import { decodeSotnMenuString } from './source.js';
 import { SOTN_ENEMY_LIST_SET, SOTN_RARE_DROP_SET } from './story.js';
@@ -147,6 +149,11 @@ export function equipName(dra: Uint8Array, equipId: number): string {
     return name;
 }
 
+const PIECE_IDS: ReadonlyMap<string, string> = new Map(SOTN_BAG_ITEMS.map(p => [`${p.kind} ${p.tableIndex}`, p.id]));
+/* the piece of the bag it is, by its place in the game's tables; the disc test holds that every drop is one */
+const pieceId = (equipId: number): string | undefined =>
+    PIECE_IDS.get(equipId < SOTN_HAND_ITEM_COUNT ? `hand ${equipId}` : `body ${equipId - SOTN_HAND_ITEM_COUNT}`);
+
 interface DropSlot {
     readonly id: number;
     readonly rarely: boolean;
@@ -167,7 +174,7 @@ function dropSlots(v: DataView, at: number): { rare: DropSlot; uncommon: DropSlo
 const often = (name: string, { rarely }: DropSlot): string => (rarely ? `${name}, rarely` : name);
 
 interface NamedDrops {
-    readonly lines: string[];
+    readonly lines: ActorDrop[];
     readonly pieces: string[];
     /** the line of the rare drop the game records */
     readonly rareLine?: string;
@@ -178,14 +185,19 @@ function drops(dra: Uint8Array, { rare, uncommon }: { rare: DropSlot; uncommon: 
         if (slot.id >= EQUIP_DROP_BASE) return equipName(dra, slot.id - EQUIP_DROP_BASE);
         return slot.id === AXE_PRIZE ? 'Axe (sub-weapon)' : undefined;
     };
-    const lineOf = (slot: DropSlot): string[] => {
+    /* the piece's own card names the enemies whose drop holds its id (SOTN-150) */
+    const line = (item: string, dropId: number): ActorDrop => {
+        const itemId = dropId >= EQUIP_DROP_BASE ? pieceId(dropId - EQUIP_DROP_BASE) : undefined;
+        return { item, ...(itemId === undefined ? {} : { itemId }) };
+    };
+    const lineOf = (slot: DropSlot): ActorDrop[] => {
         const name = nameOf(slot);
         if (name === undefined) return [];
         if (slot.id === RING_OF_VARDA) {
             const until = equipName(dra, TURQUOISE - EQUIP_DROP_BASE);
-            return [`${name}, once the game has been beaten`, `${until}, until then`];
+            return [line(`${name}, once the game has been beaten`, slot.id), line(`${until}, until then`, TURQUOISE)];
         }
-        return [often(name, slot)];
+        return [line(often(name, slot), slot.id)];
     };
     const isEquip = (slot: DropSlot) => slot.id >= EQUIP_DROP_BASE;
     const piecesOf = (slot: DropSlot): string[] => {
@@ -195,7 +207,7 @@ function drops(dra: Uint8Array, { rare, uncommon }: { rare: DropSlot; uncommon: 
     };
     /* a rare drop that is also the uncommon one is one item, as often as the uncommon one */
     const slots = rare.id === uncommon.id ? [uncommon] : [rare, uncommon];
-    const rareLine = rare.id !== uncommon.id && isEquip(rare) ? lineOf(rare)[0] : undefined;
+    const rareLine = rare.id !== uncommon.id && isEquip(rare) ? lineOf(rare)[0]?.item : undefined;
     return {
         lines: slots.flatMap(lineOf),
         pieces: slots.flatMap(piecesOf),
@@ -249,7 +261,7 @@ export function readSotnEnemyDefs(dra: Uint8Array): SotnEnemyDef[] {
                 ...(resists ? { resists } : {}),
                 ...(immuneTo ? { immuneTo } : {}),
                 ...(absorbs ? { absorbs } : {}),
-                ...(dropped.lines.length > 0 ? { drops: dropped.lines.map(item => ({ item })) } : {}),
+                ...(dropped.lines.length > 0 ? { drops: dropped.lines } : {}),
             },
         });
     }

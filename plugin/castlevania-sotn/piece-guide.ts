@@ -141,9 +141,13 @@ function revealedAt(zoneId: string): { revealWhen: Condition } {
     return { revealWhen: reached };
 }
 
-const DROPPED = {
-    listed: 'Some drop it: see Ref’s Enemies.',
-    unlisted: 'One drops it now and then.',
+/*
+ * The words after "Dropped by" while no enemy can be named: the app names each one met, from the notes
+ * built on the player's PC (SOTN-150). The game's list leaves out the enemy that drops an unlisted one.
+ */
+const DROPPED_BY = {
+    listed: 'Some enemies. The Manual names each once you’ve met it.',
+    unlisted: 'An enemy, now and then.',
 } as const;
 
 const SOLD: ReferenceRow = {
@@ -153,13 +157,12 @@ const SOLD: ReferenceRow = {
 };
 const MEAL_TICKET: ReferenceRow = { label: 'Meal ticket', detail: 'One can turn into this when used.' };
 
-/** what gives it besides rooms */
+/** what gives it besides rooms and enemies */
 function otherRows(piece: SotnBagItem): ReferenceRow[] {
-    const { sold, dropped } = sourcesOf(piece);
+    const { sold } = sourcesOf(piece);
     const gift = SOTN_PIECE_GIFTS.get(piece.label);
     return [
         ...(sold ? [SOLD] : []),
-        ...(dropped ? [{ label: 'Enemies', detail: DROPPED[dropped] }] : []),
         ...(gift ? [gift] : []),
         ...(piece.group === 'food' && piece.tableIndex !== SOTN_MEAL_TICKET ? [MEAL_TICKET] : []),
     ];
@@ -189,11 +192,14 @@ function neverNothing(rows: ReferenceRow[]): ReferenceRow[] {
 function entriesOf(piece: SotnBagItem): ReferenceEntry[] {
     const text = pieceText(piece);
     const places = byZone(pickupsOf(piece));
+    const { dropped } = sourcesOf(piece);
+    const givenRows = [...otherRows(piece), ...(places.some(p => !p.zone.inverted) ? [elsewhere()] : [])];
     const entry = (id: string, when: Condition, rows: ReferenceRow[]): ReferenceEntry => ({
         id,
         title: piece.label,
         item: piece.id,
         ...text,
+        ...(dropped ? { droppedBy: DROPPED_BY[dropped] } : {}),
         rows: [...(text.rows ?? []), ...rows],
         when,
     });
@@ -214,7 +220,8 @@ function entriesOf(piece: SotnBagItem): ReferenceEntry[] {
         entry(
             piece.id,
             { ref: SAVE_READ },
-            neverNothing([...otherRows(piece), ...(places.some(p => !p.zone.inverted) ? [elsewhere()] : [])]),
+            /* that enemies drop it is something, at any time */
+            dropped ? givenRows : neverNothing(givenRows),
         ),
     ];
 }
