@@ -89,6 +89,20 @@ export const STEPS_WITHOUT_PICTURE: Readonly<Record<string, string>> = {
     every_second_castle_find: 'a tally',
 };
 
+/**
+ * Who each Side Quest is about, by its mission's id. A row's title names him, and a row whose title is
+ * kept back is a "?" with no picture, so a picture never tells more than its row. The guide's own steps
+ * to the four arenas of the second castle still show nobody: their titles name only the place.
+ */
+export const QUEST_PICTURES: Readonly<Record<string, readonly StepPicture[]>> = {
+    boss_karasuman: [{ actor: 'karasuman' }],
+    boss_beelzebub: [{ actor: 'beezelbub' }],
+    /* two is the most a row takes: the first two its title names */
+    boss_fake_trio: [{ actor: 'fake_trevor' }, { actor: 'fake_grant' }],
+    boss_doppleganger40: [{ actor: 'doppleganger40' }],
+    boss_galamoth: [{ actor: 'galamoth' }],
+};
+
 /** Who or what each of the Clear times is of, by its entry's id (`bossClearTimes`): only what is done is listed. */
 export const CLEAR_TIME_PICTURES: Readonly<Record<string, readonly StepPicture[]>> = {
     boss_prologue_dracula: [{ actor: 'dracula' }],

@@ -68,7 +68,7 @@ import { chapterChips } from './guide/chips.js';
 import { NOT_RICHTER } from './guide/conditions.js';
 import { guideReference } from './guide/reference.js';
 import { relicsSection, SOTN_MANUAL, SOTN_MANUAL_PAGES } from './manual.js';
-import { STEP_PICTURES, withStepPictures } from './guide/step-pictures.js';
+import { QUEST_PICTURES, STEP_PICTURES, withStepPictures } from './guide/step-pictures.js';
 import { walkthrough } from './guide/walkthrough.js';
 import { SOTN_SAVE_READ, sotnWeaponsSection } from './weapons.js';
 
@@ -295,6 +295,7 @@ function missionSection({ group, locationId }: SotnMilestoneSpec): string {
 function milestoneToMission(ms: SotnMilestoneSpec): CatalogueMission {
     const namedWhen = fightNamedWhen(ms.eventIndex);
     const pinId = findBossPinId(ms.eventIndex);
+    const shows = QUEST_PICTURES[ms.id];
     return {
         id: ms.id,
         title: ms.title,
@@ -309,6 +310,7 @@ function milestoneToMission(ms: SotnMilestoneSpec): CatalogueMission {
         ...(ms.group === 'side' && namedWhen ? { steps: optionalBossSteps(ms, namedWhen) } : {}),
         /* SOTN-149: to the fight; the core draws no button on a row still kept back, or done */
         ...(ms.group === 'side' && pinId !== undefined ? { pins: [{ pinId, locationId: ms.locationId }] } : {}),
+        ...(shows ? { shows: [...shows] } : {}),
     };
 }
 

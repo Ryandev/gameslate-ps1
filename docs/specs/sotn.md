@@ -689,3 +689,7 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   stays a "?" until the area behind it is seen. Where each door is comes from the player's disc
   (`door-pins.test.ts`, on the disc too). Shown once the game's maps are built again. _(as SOTN-154: "take the left
   one", and both doors "?" on the Map)_
+- **SOTN-159** Each boss in Side Quests has his Enemies picture before his name (sdk 0.49.0's `shows` on a mission), the
+  first two of the three false heroes for theirs. A row not named yet stays a "?" with no picture, so a picture tells no
+  more than its row (`guide/step-pictures.test.ts`, also on the player's disc). _(the maintainer, 2026-12-27, on
+  Side Quests: "can we have lead pictures?")_

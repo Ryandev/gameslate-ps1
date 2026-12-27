@@ -4,7 +4,7 @@
   "author": "Ryandev",
   "version": "0.4.66",
   "sdkApi": 5,
-  "minSdk": "0.48.0",
+  "minSdk": "0.49.0",
   "games": [
     {
       "id": "chrono-cross",

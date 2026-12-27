@@ -1,4 +1,4 @@
-import { packViewsFor, type GameState } from '@gameslate/sdk';
+import { createEvaluationContext, evaluate, packViewsFor, type GameState } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
 import { SOTN_LIB_PATH } from '../addresses.js';
 import { findBossPinId, SOTN_BOSSES } from '../bosses.js';
@@ -7,12 +7,13 @@ import { readSotnEnemyDefs, readSotnEnemyList, sotnEnemyPictureIds } from '../en
 import { SOTN_MILESTONES } from '../items.js';
 import { sotnPack } from '../pack.js';
 import { SOTN_PORTRAITS } from '../portraits.js';
-import { CLEAR_TIME_PICTURES, CLEAR_TIMES_WITHOUT_PICTURE, STEP_PICTURES, STEPS_WITHOUT_PICTURE } from './step-pictures.js';
+import { CLEAR_TIME_PICTURES, CLEAR_TIMES_WITHOUT_PICTURE, QUEST_PICTURES, STEP_PICTURES, STEPS_WITHOUT_PICTURE } from './step-pictures.js';
 import { walkthrough } from './walkthrough.js';
 
 const steps = walkthrough.chapters.flatMap(c => c.steps);
 /* the Clear times list the main ones (`bossClearTimes`) */
 const clearTimes = SOTN_MILESTONES.filter(m => m.group === 'main');
+const quests = SOTN_MILESTONES.filter(m => m.group === 'side');
 /* the throne room, the four optional arenas and the last fight: their steps keep quiet about who it is */
 const KEPT_BACK = [14, 8, 11, 18, 21, 28];
 
@@ -22,10 +23,12 @@ const stepEvent = (id: string) => {
     return SOTN_BOSSES.find(b => findBossPinId(b.eventIndex) === pinId)?.eventIndex;
 };
 const clearEvent = (id: string) => clearTimes.find(m => m.id === id)?.eventIndex;
+const questEvent = (id: string) => quests.find(m => m.id === id)?.eventIndex;
 
 describe.each([
     { what: 'step', ids: steps.map(s => s.id), pictures: STEP_PICTURES, without: STEPS_WITHOUT_PICTURE, eventOf: stepEvent },
     { what: 'clear time', ids: clearTimes.map(m => m.id), pictures: CLEAR_TIME_PICTURES, without: CLEAR_TIMES_WITHOUT_PICTURE, eventOf: clearEvent },
+    { what: 'side quest', ids: quests.map(m => m.id), pictures: QUEST_PICTURES, without: {}, eventOf: questEvent },
 ])('core #731: who or what each $what shows', ({ ids, pictures, without, eventOf }) => {
     it('has every one once: with its pictures, or with why it has none', () => {
         expect([...Object.keys(pictures), ...Object.keys(without)].sort()).toEqual([...ids].sort());
@@ -43,12 +46,6 @@ describe.each([
         }
     });
 
-    it('shows nobody for a fight that is kept back', () => {
-        const kept = ids.filter(id => KEPT_BACK.includes(eventOf(id) ?? -1));
-        expect(kept.length).toBeGreaterThan(1);
-        expect(kept.filter(id => id in pictures)).toEqual([]);
-    });
-
     it.skipIf(!SOTN_ROM_PATH)('from the retail disc: each actor has a picture, and a fight’s are of who is fought there', () => {
         const read = openSotnDiscFiles(SOTN_ROM_PATH ?? '');
         const [defs, list] = [readSotnEnemyDefs(read('DRA.BIN')), readSotnEnemyList(read(SOTN_LIB_PATH))];
@@ -62,6 +59,53 @@ describe.each([
             }
         }
     }, 60_000);
+});
+
+/* a side quest's title names who is fought, so its row is kept back whole instead (SOTN-159) */
+it.each([
+    { what: 'step', ids: steps.map(s => s.id), pictures: STEP_PICTURES, eventOf: stepEvent },
+    { what: 'clear time', ids: clearTimes.map(m => m.id), pictures: CLEAR_TIME_PICTURES, eventOf: clearEvent },
+])('core #731: a $what shows nobody for a fight that is kept back', ({ ids, pictures, eventOf }) => {
+    const kept = ids.filter(id => KEPT_BACK.includes(eventOf(id) ?? -1));
+    expect(kept.length).toBeGreaterThan(1);
+    expect(kept.filter(id => id in pictures)).toEqual([]);
+});
+
+describe('SOTN-159: the Side Quests', () => {
+    const missions = sotnPack.catalogue.missions;
+
+    it('SOTN-159: gives each its pictures, and no other mission any', () => {
+        expect(quests.length).toBeGreaterThan(1);
+        for (const m of missions) expect(m.shows, m.id).toEqual(QUEST_PICTURES[m.id]);
+        expect(missions.filter(m => m.shows).map(m => m.id).sort()).toEqual(quests.map(m => m.id).sort());
+    });
+
+    it('SOTN-159: each is of a boss its own title names', () => {
+        const named: Record<string, string> = { beezelbub: 'Beelzebub', fake_trevor: 'Fake Trevor', fake_grant: 'Grant', doppleganger40: 'second Doppleganger' };
+        for (const m of missions)
+            for (const s of m.shows ?? []) {
+                if (!('actor' in s)) throw new Error(`${m.id} shows no actor`);
+                expect(m.title.toLowerCase(), m.id).toContain((named[s.actor] ?? s.actor).toLowerCase());
+            }
+    });
+
+    it('SOTN-159: each has a reveal, so its row stays a "?" with no picture until he may be named', () => {
+        const state: GameState = {
+            phase: 'in_stage',
+            provenance: { source: 'ram', asOf: 1 },
+            locationId: 'castle-entrance',
+            position: null,
+            inventory: [],
+            counters: {},
+            objectives: {},
+            flags: Object.fromEntries(SOTN_MILESTONES.map(m => [m.flagId, false])),
+        };
+        const ctx = createEvaluationContext(sotnPack.catalogue, state);
+        for (const m of missions.filter(m => m.shows)) {
+            expect(m.revealWhen, m.id).toBeDefined();
+            if (m.revealWhen) expect(evaluate(m.revealWhen, state, ctx), m.id).not.toBe('met');
+        }
+    });
 });
 
 describe('core #731: the catalogue', () => {
