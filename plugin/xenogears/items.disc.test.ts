@@ -70,8 +70,14 @@ function givenByPlace(): Map<string, Set<number>> {
     return places;
 }
 
-/* sold where their Where says, by BradyGames' guide: a shop's list isn't in a field's script */
-const SOLD = ['acc_ether_doubler', 'part_frame_hp90', 'part_gnrs50', 'part_x_charger'];
+/* sold where their Where says, by BradyGames' guide: a shop's list isn't in a field's script.
+   Each with the places a script or a chest gives it too, and the words its Where names them by. */
+const SOLD: Readonly<Record<string, ReadonlyArray<readonly [string, RegExp]>>> = {
+    acc_ether_doubler: [['anima-dungeon-2', /second Anima Relic dungeon/], ['nortune-kislev', /Nortune’s arena/]],
+    part_frame_hp90: [],
+    part_gnrs50: [['nortune-kislev', /Nortune’s arena/]],
+    part_x_charger: [['nortune-kislev', /Nortune’s arena/]],
+};
 
 describe.skipIf(discs.length < 2)('XG-24: where key items and signature gear come from, against both discs', () => {
     it(
@@ -87,7 +93,14 @@ describe.skipIf(discs.length < 2)('XG-24: where key items and signature gear com
                 })),
             ];
             const elsewhere = rows.filter(r => !(r.place && places.get(r.place)?.has(r.code))).map(r => r.id);
-            expect(elsewhere.sort()).toEqual([...SOLD, 'acc_combo_star'].sort());
+            expect(elsewhere.sort()).toEqual([...Object.keys(SOLD), 'acc_combo_star'].sort());
+            for (const [id, given] of Object.entries(SOLD)) {
+                const code = rows.find(r => r.id === id)?.code ?? -1;
+                const at = [...places].filter(([place, codes]) => place !== 'scenario-chambers' && codes.has(code)).map(([place]) => place);
+                expect(at.sort(), id).toEqual(given.map(([place]) => place));
+                const where = XG_RARE_EQUIP.find(e => e.id === id)?.where;
+                for (const [, words] of given) expect(where, id).toMatch(words);
+            }
             /* the debug rooms hand out nearly everything, so they are no source */
             const anywhere = [...places].filter(([id]) => id !== 'scenario-chambers').flatMap(([, codes]) => [...codes]);
             expect(anywhere).not.toContain(0x28d);

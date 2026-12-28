@@ -2,7 +2,7 @@ import type { GameState } from '@gameslate/sdk';
 import { evaluate } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
 import { XG_CHESTS_SET, XG_CHEST_FLAGS_START, XG_RAM } from './addresses.js';
-import { XG_GEARS, XG_HEROES, XG_KEY_ITEMS, XG_NO_SOURCE_WHERE, XG_RARE_EQUIP } from './items.js';
+import { XG_CHAPTER_MISSIONS, XG_GEARS, XG_HEROES, XG_KEY_ITEMS, XG_NO_SOURCE_WHERE, XG_RARE_EQUIP } from './items.js';
 import { xenogearsPack } from './pack.js';
 
 const cat = xenogearsPack.catalogue;
@@ -123,6 +123,12 @@ describe('XG-25: a side quest ticks by what the save keeps of it, and stays tick
         expect(quest(id, state)).toBe(done);
     });
 
+    it('no side quest ticks by what the bag holds', () => {
+        const side = cat.missions.filter(m => m.group === 'side');
+        expect(side.length).toBeGreaterThan(0);
+        expect(side.filter(m => JSON.stringify(m.done).includes('"has"')).map(m => m.id)).toEqual([]);
+    });
+
     it('says it can’t tell when the save’s bits aren’t read', () => {
         const { flagSets: _none, ...unread } = save(187);
         for (const id of ['sq_children_badges', 'sq_shevat_stepping_stones', 'sq_duneman_isle'])
@@ -136,14 +142,14 @@ describe('XG-26: Next is where the save has got to', () => {
     /* the shared saves' scenario values, each with the place its own chapter is in */
     it.each<[number, string, string]>([
         [7, 'step_lahan_rps_citan', 'lahan-village'],
-        [52, 'step_blackmoon_dazil_bart', 'stalactite-cave'],
+        [52, 'step_stalactite_cave', 'stalactite-cave'],
         [64, 'step_bledavik_nisan_border', 'bledavik-aveh'],
         [81, 'step_nisan_ether_doubler', 'nisan-sanctuary'],
         [96, 'step_kislev_border', 'kislev-border'],
         [111, 'step_nortune_sewers_redrum', 'nortune-sewers'],
         [114, 'step_battling_arena', 'nortune-kislev'],
-        [135, 'step_gear_dock_goliath', 'gear-dock-goliath'],
-        [149, 'step_thames_reaper_ship', 'thames-aquvy'],
+        [135, 'step_goliath_factory', 'gear-dock-goliath'],
+        [149, 'step_sail_ethos_hq', 'ethos-hq'],
         [155, 'step_orphanage_reaper_ship', 'ethos-orphanage'],
         [158, 'step_ethos_hq', 'ethos-hq'],
         [166, 'step_zeboim_babel_tower', 'zeboim-dig-site'],
@@ -162,5 +168,46 @@ describe('XG-26: Next is where the save has got to', () => {
     ])('at scenario value %i', (progress, id, place) => {
         const next = steps.find(s => s.done && evaluate(s.done, save(progress)) !== 'met');
         expect([next?.id, next?.locationId]).toEqual([id, place]);
+    });
+
+    /* the chapters whose place Next doesn't name, each with why; one no longer needed fails */
+    const ELSEWHERE: Readonly<Record<number, readonly [string, string]>> = {
+        1: ['lahan-village', '8 is set in Alice’s room: the badge can still be won before the path up'],
+        3: ['lahan-village', 'Mountain Path is the way down to the village Next names'],
+        27: ['gear-dock-goliath', 'one value, set aboard ship in the scenes that end the escape'],
+        65: ['snowfield-hideout', 'scenes in a mind; the rooms walked before and after are the Snowfield’s'],
+    };
+
+    it('names the chapter’s own place at every scenario value of the story', () => {
+        const wrong: string[] = [];
+        const used = new Set<number>();
+        for (const ch of XG_CHAPTER_MISSIONS)
+            for (let progress = ch.startProgress; progress < ch.doneAtProgress; progress++) {
+                const next = steps.find(s => s.done && evaluate(s.done, save(progress)) !== 'met');
+                const place = ELSEWHERE[ch.index]?.[0] ?? ch.locationId;
+                if (place !== ch.locationId) used.add(ch.index);
+                if (next?.locationId !== place) wrong.push(`${progress}: ${next?.id} in ${next?.locationId}, chapter ${ch.index} in ${place}`);
+            }
+        expect(wrong).toEqual([]);
+        expect([...used]).toEqual(Object.keys(ELSEWHERE).map(Number));
+    });
+
+    it('sends you to the gates in the order the game destroys them, and only the second by the cannon', () => {
+        const at = (progress: number) => steps.find(s => s.done && evaluate(s.done, save(progress)) !== 'met');
+        expect([198, 200, 201, 203, 204].map(p => at(p)?.id)).toEqual(['step_first_gate', 'step_first_gate', 'step_second_gate', 'step_second_gate', 'step_third_gate']);
+        expect(steps.filter(s => /cannon/.test(s.text ?? '')).map(s => s.id)).toEqual(['step_second_gate']);
+    });
+
+    it('names neither Taura’s house nor the new Gear before the story gets there', () => {
+        const chapters = cat.walkthrough?.chapters ?? [];
+        for (let progress = 241; progress < 249; progress++) {
+            const chapter = chapters.find(c => c.steps.some(s => s.done && evaluate(s.done, save(progress)) !== 'met'));
+            const next = chapter?.steps.find(s => s.done && evaluate(s.done, save(progress)) !== 'met');
+            expect([chapter?.title, next?.title, next?.text].join(' '), `${progress}`).not.toMatch(/undefined|Taura|Weltall-2/);
+        }
+    });
+
+    it('says who in Lahan gives the Mermaid Tear', () => {
+        expect(steps.find(s => /Mermaid Tear/.test(s.text ?? ''))?.text).toMatch(/drunk man in the village gives you the Mermaid Tear/);
     });
 });

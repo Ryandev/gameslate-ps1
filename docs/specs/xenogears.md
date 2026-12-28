@@ -80,8 +80,9 @@ Trigger's and Legend of Mana's: Ref read like the manuals that used to come with
 - **XG-24** What Items, Ref and Missions say of where a key item or a signature piece comes from is where the disc's own
   scripts give it, or a shop a guide names. An item the game never gives has no row. (2026-12-28, the lead's brief: shared saves)
 - **XG-25** A side quest ticks by the bit the save keeps for it, and stays ticked once its things are traded away. It never
-  ticks by holding something that comes from elsewhere. (2026-12-28, the lead's brief: shared saves)
+  ticks by holding a thing: what the bag has can come from elsewhere, and can go. (2026-12-28, the lead's brief: shared saves)
 - **XG-26** Next names what the save's own chapter is about, and the place it's in: a part of the story already done gives way
-  to the next. (2026-12-28, the lead's brief: shared saves)
+  to the next. At every scenario value it is the chapter's own place, but for a short list of chapters, each with its
+  reason. (2026-12-28, the lead's brief: shared saves)
 - **XG-27** A room is listed under the place its doors open on: the shop in Nisan is in Nisan. (2026-12-28, the lead's brief:
   shared saves)
