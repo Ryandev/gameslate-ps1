@@ -92,13 +92,18 @@ const itemGuide: ReferenceEntry[] = [
 ];
 
 /*
- * A quest must name what ticks it, but the game saves nothing after Lavos falls but a New Game +, which
- * starts the story again. The decoder never sends this flag, so the last chapter never ticks early (CT-22).
+ * A chapter past the last, which no save reaches: the game saves nothing after Lavos falls but a New
+ * Game +, back at chapter 1, so any story in play has him still ahead (CT-22). As the walkthrough's
+ * last step it also keeps the endgame open: the core takes a chapter as behind the player once its
+ * last tracked step is done, which left quests out once the Black Omen was down (CT-24).
  */
-const LAVOS_BEATEN: Condition = { flag: 'lavosBeaten' };
+const LAVOS_BEATEN: Condition = { counter: 'chapter', gte: CT_MAIN_CHAPTERS.length };
 
 /* The story's step from the end of Yakra's fight (the script of room 0x0C6 sets it) */
 const CT_YAKRA_BEATEN_STORYLINE = 27;
+
+/* The story's step on waking after the Ocean Palace (the script of room 0x1A9 sets it) */
+const CT_OCEAN_PALACE_OVER_STORYLINE = 205;
 
 const walkthrough: Walkthrough = {
     chapters: [
@@ -125,7 +130,7 @@ const walkthrough: Walkthrough = {
                 {
                     id: 'step_trial_prison',
                     title: 'Go Back to Guardia Castle (1000 A.D.) & Find a New Time Gate',
-                    text: 'Go from the fair to Guardia Castle. If you get stuck there, wait and help comes. Destroy the Dragon Tank’s head first so it cannot heal, then make for the Time Gate in Guardia Forest.',
+                    text: 'Still in 600 A.D.? Talk to the King in Guardia Castle, look in at the Queen’s Chamber, then take the Time Gate in Truce Canyon home. In 1000 A.D., go from the fair to Guardia Castle. If you get stuck there, wait and help comes. Destroy the Dragon Tank’s head first so it cannot heal, then make for the Time Gate in Guardia Forest.',
                     done: { counter: 'chapter', gte: 5 },
                     locationId: 'guardia-castle-1000',
                 },
@@ -200,9 +205,16 @@ const walkthrough: Walkthrough = {
                 {
                     id: 'step_woe_ocean_palace',
                     title: 'Climb the Mountain of Woe & Descend into the Ocean Palace',
-                    text: 'Shatter Giga Gaia’s arms on the Mountain of Woe, then carry the Ruby Knife into the Ocean Palace. Afterwards, find your way off the Blackbird, and say no to the fight offered at North Cape: refusing gains you more.',
-                    done: { any: [{ flag: 'endgameUnlocked' }, { counter: 'chapter', gte: 23 }] },
+                    text: 'Shatter Giga Gaia’s arms on the Mountain of Woe, then carry the Ruby Knife into the Ocean Palace.',
+                    done: { counter: 'storyline', gte: CT_OCEAN_PALACE_OVER_STORYLINE },
                     locationId: 'ocean-palace',
+                },
+                {
+                    id: 'step_epoch_north_cape',
+                    title: 'Get Back to the Epoch (12,000 B.C.)',
+                    text: 'Talk to everyone in the Last Village. If you lose your gear, look for it in the rooms the air ducts lead to before you fight your way out. Then go to North Cape, and say no to the fight offered there: refusing gains you more.',
+                    done: { any: [{ flag: 'endgameUnlocked' }, { counter: 'chapter', gte: 23 }] },
+                    locationId: 'last-village',
                 },
             ],
         },
@@ -216,6 +228,7 @@ const walkthrough: Walkthrough = {
                     title: 'Hatch the Time Egg atop Death Peak',
                     text: 'Get the Time Egg from Gaspar at the End of Time. Win Crono’s Clone at Bekkler’s Tent of Horrors, consult Belthasar’s Nu in Keeper’s Dome for the three Poyozo dolls, and brace behind Death Peak’s trees during wind gusts to reach the summit.',
                     done: { flag: 'questCronoRevived' },
+                    revealWhen: { flag: 'endgameUnlocked' },
                     locationId: 'keepers-dome-death-peak',
                 },
                 {
@@ -236,7 +249,7 @@ const walkthrough: Walkthrough = {
                 },
                 {
                     id: 'step_rainbow_shell',
-                    title: 'Find the Shell Toma Looked For & Help the King',
+                    title: 'Find the Many-Coloured Shell & Help the King',
                     text: 'Meet Toma in the Choras Cafe in 600 A.D., and pour his Pop on his grave at West Cape in 1000 A.D.: he shows you the Giant’s Claw. Beat the Rust Tyrano at the bottom, then go to Guardia Castle in 1000 A.D., where the King needs you.',
                     done: { flag: 'questRainbowShell' },
                     revealWhen: { flag: 'endgameUnlocked' },
@@ -244,7 +257,7 @@ const walkthrough: Walkthrough = {
                 },
                 {
                     id: 'step_sun_stone',
-                    title: 'Beat Son of Sun & Charge the Stone It Leaves',
+                    title: 'Win the Dark Stone in the Sun Palace & Charge It',
                     text: 'Win the Moon Stone in the Sun Palace (2300 A.D.) and leave it in the Sun Keep in prehistory. In 1000 A.D. it is gone, and the Mayor of Porre has it: give Jerky away for nothing in the Elder’s House in Porre in 600 A.D., and he hands it back. Return it to the Sun Keep, then pick it up in 2300 A.D.',
                     done: { flag: 'questSunStone' },
                     revealWhen: { flag: 'endgameUnlocked' },
@@ -260,7 +273,7 @@ const walkthrough: Walkthrough = {
                 },
                 {
                     id: 'step_geno_dome',
-                    title: 'Shut Down Mother Brain’s Factory (2300 A.D.)',
+                    title: 'Shut Down the Robots’ Factory (2300 A.D.)',
                     text: 'Take Robo to the Geno Dome in 2300 A.D. He fights Atropos XR alone on the way. In the last fight, leave one of Mother Brain’s three Displays standing: she hits much harder once all are gone.',
                     done: { flag: 'questGenoDome' },
                     revealWhen: { flag: 'endgameUnlocked' },
@@ -278,7 +291,7 @@ const walkthrough: Walkthrough = {
                     id: 'step_lavos',
                     title: 'Defeat Lavos',
                     text: 'Reach Lavos from the Black Omen, by the bucket at The End of Time, or in the Epoch. In the last fight of all, aim at the Right Bit first.',
-                    /* no done: no save shows Lavos beaten, only a New Game +, which starts again */
+                    done: LAVOS_BEATEN,
                     locationId: 'lavos',
                 },
             ],

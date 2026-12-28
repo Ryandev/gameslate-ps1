@@ -308,6 +308,7 @@ function ctOwned(raw: CtRaw): CtOwned {
     const usedUp = (why: NonNullable<CtKeyItemSpec['usedUp']>): boolean => {
         if ('quest' in why) return raw.questFlags[why.quest] === true;
         if ('chapter' in why) return ctChapterForStoryline(raw.storyline) >= why.chapter;
+        if ('scriptByte' in why) return ((raw.scriptFlagBytes[why.scriptByte] ?? 0) & why.mask) !== 0;
         return CT_KEY_ITEMS.some(k => k.id === why.madeInto && found(k));
     };
     let keyItemsHeld = 0;

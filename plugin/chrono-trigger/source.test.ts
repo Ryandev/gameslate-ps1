@@ -219,9 +219,9 @@ describe('chrono-trigger PS1 live RAM source and pack views', () => {
                 storyline: 0xd8,
                 chapter: 25,
                 recruitedCount: 5,
-                /* Pendant, C. Trigger, equipped Rainbow and Masamune II, and the seven used up by now (CT-23):
-                   Clone, Bent Sword, Bent Hilt, Dreamstone, Masamune, Ruby Knife, Jerky */
-                keyItemsHeld: 11,
+                /* Pendant, C. Trigger, equipped Rainbow and Masamune II, and the six used up by now (CT-23):
+                   Clone, Bent Sword, Bent Hilt, Dreamstone, Masamune, Ruby Knife */
+                keyItemsHeld: 10,
                 rocksHeld: 2, // Gold Rock in bag + equipped Blue Rock
                 techsLearned: 16,
                 chestsOpened: 3,
@@ -795,50 +795,86 @@ describe('chrono-trigger PS1 live RAM source and pack views', () => {
 
     const quests = () => CT_ENDGAME_QUESTS.map(q => q.flagKey);
 
-    it.each(CT_ENDGAME_QUESTS.map(q => [q.flagKey, q] as const))('CT-22: %s ticks by its own bit alone', (key, q) => {
+    /* written out here, not read from the table under test: each bit is clear before its quest and set after it in the shared saves */
+    const QUEST_BITS = [
+        ['questCronoRevived', 0x80010057, 0x40, 'step_death_peak_revive'],
+        ['questOzziesFort', 0x800101a1, 0x80, 'step_ozzies_fort'],
+        ['questFionasForest', 0x8001019e, 0x02, 'step_fionas_forest'],
+        ['questRainbowShell', 0x800100a7, 0x40, 'step_rainbow_shell'],
+        ['questSunStone', 0x8001013a, 0x40, 'step_sun_stone'],
+        ['questNorthernRuins', 0x800101a3, 0x40, 'step_northern_ruins'],
+        ['questGenoDome', 0x8001013b, 0x10, 'step_geno_dome'],
+        ['questBlackOmen', 0x800101a8, 0x80, 'step_black_omen'],
+    ] as const;
+
+    it('CT-22: the quests are the eight whose bits are written out here', () =>
+        expect(quests().sort()).toEqual(QUEST_BITS.map(([key]) => key).sort()));
+
+    it.each(QUEST_BITS)('CT-22: %s ticks by its own bit alone', (key, ramVa, mask) => {
         const psx = seedCtFieldConsole();
-        for (const other of CT_ENDGAME_QUESTS) psx.write(other.ramVa, 1, 0xff & ~other.bitMask);
+        for (const [, other, bit] of QUEST_BITS) psx.write(other, 1, 0xff & ~bit);
         const flags = () => decodeAll(psx.memory).flags;
         expect(quests().filter(k => flags()[k])).toEqual([]);
-        psx.write(q.ramVa, 1, q.bitMask);
+        psx.write(ramVa, 1, mask);
         expect(quests().filter(k => flags()[k])).toEqual([key]);
     });
 
+    /* what Next names, by step */
+    const nextStep = (psx: ReturnType<typeof seedCtFieldConsole>) => {
+        const { walkthrough } = ctPack.catalogue;
+        if (!walkthrough) throw new Error('no walkthrough');
+        const state = decodeAll(psx.memory);
+        return findNextStep(walkthrough, state, createEvaluationContext(ctPack.catalogue, state))?.step.id;
+    };
+
     it('CT-22, CT-24: at the endgame Next names each quest still open, then the Black Omen, then Lavos', () => {
         const psx = seedCtFieldConsole();
-        const { walkthrough, missions } = ctPack.catalogue;
-        if (!walkthrough) throw new Error('no walkthrough');
-        const next = () => {
-            const state = decodeAll(psx.memory);
-            const found = findNextStep(walkthrough, state, createEvaluationContext(ctPack.catalogue, state));
-            return found && [found.step.id, found.tracked];
-        };
-        for (const q of CT_ENDGAME_QUESTS) psx.write(q.ramVa, 1, 0);
-        const order = [
-            ['questCronoRevived', 'step_death_peak_revive'],
-            ['questOzziesFort', 'step_ozzies_fort'],
-            ['questFionasForest', 'step_fionas_forest'],
-            ['questRainbowShell', 'step_rainbow_shell'],
-            ['questSunStone', 'step_sun_stone'],
-            ['questNorthernRuins', 'step_northern_ruins'],
-            ['questGenoDome', 'step_geno_dome'],
-            ['questBlackOmen', 'step_black_omen'],
-        ] as const;
-        expect(order.map(([flag]) => flag).sort()).toEqual(quests().sort());
-        for (const [flag, step] of order) {
-            expect(next()).toEqual([step, true]);
-            const q = CT_ENDGAME_QUESTS.find(x => x.flagKey === flag);
-            if (!q) throw new Error(flag);
-            psx.write(q.ramVa, 1, q.bitMask);
+        for (const [, ramVa] of QUEST_BITS) psx.write(ramVa, 1, 0);
+        for (const [, ramVa, mask, step] of QUEST_BITS) {
+            expect(nextStep(psx)).toBe(step);
+            psx.write(ramVa, 1, mask);
         }
-        /* everything done and Lavos still ahead: no save shows it, and nothing says it's won */
-        expect(next()).toEqual(['step_lavos', false]);
-        /* the Omen brought down without Crono back: Lavos still */
-        psx.write(CT_RAM.questCronoRevivalAddr, 1, 0);
-        expect(next()).toEqual(['step_lavos', false]);
-        const done = missions.find(m => m.id === 'chapter_25')?.done;
+        /* everything done and Lavos still ahead, at the last chapter too */
+        expect(nextStep(psx)).toBe('step_lavos');
+        psx.write(CT_RAM.storyline, 1, 0xff);
+        expect(nextStep(psx)).toBe('step_lavos');
+        const done = ctPack.catalogue.missions.find(m => m.id === 'chapter_25')?.done;
         if (!done) throw new Error('no last chapter');
-        expect(evaluate(done, decodeAll(psx.memory))).toBe('unknown');
+        expect(evaluate(done, decodeAll(psx.memory))).toBe('unmet');
+    });
+
+    it.each(QUEST_BITS)('CT-24: %s alone left is what Next names, whatever else is done', (_key, ramVa, mask, step) => {
+        const psx = seedCtFieldConsole();
+        for (const [, other, bit] of QUEST_BITS) psx.write(other, 1, bit);
+        psx.write(ramVa, 1, 0);
+        /* the Omen down, and the story at Lavos's own chapter */
+        for (const storyline of [0xd5, 0xd6]) {
+            psx.write(CT_RAM.storyline, 1, storyline);
+            expect(nextStep(psx), `storyline ${storyline}`).toBe(step);
+        }
+        psx.write(ramVa, 1, mask);
+        expect(nextStep(psx)).toBe('step_lavos');
+    });
+
+    it('CT-22: Next leaves the Ocean Palace on waking in the Last Village, for the way to the endgame', () => {
+        const psx = seedCtFieldConsole();
+        psx.write(CT_RAM.storyline, 1, 204);
+        expect(nextStep(psx)).toBe('step_woe_ocean_palace');
+        for (const storyline of [205, 207, 210]) {
+            psx.write(CT_RAM.storyline, 1, storyline);
+            expect(nextStep(psx), `storyline ${storyline}`).toBe('step_epoch_north_cape');
+        }
+        for (const [, ramVa] of QUEST_BITS) psx.write(ramVa, 1, 0);
+        psx.write(CT_RAM.storyline, 1, 211);
+        expect(nextStep(psx)).toBe('step_death_peak_revive');
+    });
+
+    it('CT-22: on the way home from the cathedral, Next says how to leave 600 A.D.', () => {
+        const psx = seedCtFieldConsole();
+        psx.write(CT_RAM.storyline, 1, 27);
+        expect(nextStep(psx)).toBe('step_trial_prison');
+        const text = ctPack.catalogue.walkthrough?.chapters.flatMap(c => c.steps).find(s => s.id === 'step_trial_prison')?.text;
+        expect(text).toMatch(/^Still in 600 A\.D\.\?.*Truce Canyon/);
     });
 
     it('CT-22: Next leaves the cathedral once Yakra has fallen, before the Gate Key', () => {
@@ -870,19 +906,26 @@ describe('chrono-trigger PS1 live RAM source and pack views', () => {
         psx.write(CT_RAM.storyline, 1, 0x10);
         expect(items([])).toEqual([]);
         expect(items([0xd5])).toEqual(['item_seed', 'item_bike_key']);
-        expect(items([0xdf])).toEqual(['item_moon_stone', 'item_sun_stone']);
+        expect(items([0xdf])).toEqual(['item_sun_stone']);
         const sword = ['item_bent_sword', 'item_bent_hilt', 'item_dreamstone', 'item_masamune'];
         expect(items([0x52])).toEqual(sword);
         expect(items([0x42])).toEqual([...sword, 'item_masamune_2']);
         psx.write(CT_RAM.questCronoRevivalAddr, 1, 0x40);
         expect(items([])).toEqual(['item_c_trigger', 'item_clone']);
         psx.write(CT_RAM.questCronoRevivalAddr, 1, 0);
-        psx.write(CT_RAM.questSunStoneAddr, 1, 0x40);
-        expect(items([])).toEqual(['item_jerky']);
-        psx.write(CT_RAM.questSunStoneAddr, 1, 0);
-        psx.write(CT_RAM.questNorthernRuinsAddr, 1, 0x40);
-        expect(items([])).toEqual(['item_tools']);
-        psx.write(CT_RAM.questNorthernRuinsAddr, 1, 0);
+        /* the bit each one's room sets as it changes hands, whatever its quest reads */
+        for (const [id, ramVa, mask] of [
+            ['item_tomas_pop', 0x800101a0, 0x02],
+            ['item_moon_stone', 0x8001013a, 0x02],
+            ['item_jerky', 0x800101d2, 0x04],
+            ['item_tools', 0x8001019e, 0x80],
+        ] as const) {
+            psx.write(ramVa, 1, 0xff & ~mask);
+            expect(items([]), `${id} by another bit`).not.toContain(id);
+            psx.write(ramVa, 1, mask);
+            expect(items([]), id).toEqual([id]);
+            psx.write(ramVa, 1, 0);
+        }
         /* the Ruby Knife goes in the Ocean Palace */
         psx.write(CT_RAM.storyline, 1, 0xce);
         expect(items([])).toEqual([]);

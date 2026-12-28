@@ -29,12 +29,14 @@ export interface CtKeyItemSpec extends EntryFactSpec {
     readonly alsoItemIds?: readonly number[];
     /**
      * What shows it was found though the story has used it up since: the item it became or was
-     * traded for, a quest it was needed for, or the chapter after it was spent (CT-23)
+     * traded for, a quest it was needed for, the chapter after it was spent, or the bit its room's
+     * script sets as it changes hands: a byte from the storyline step on, and a mask (CT-23)
      */
     readonly usedUp?:
         | { readonly madeInto: string }
         | { readonly quest: string }
-        | { readonly chapter: number };
+        | { readonly chapter: number }
+        | { readonly scriptByte: number; readonly mask: number };
     readonly label: string;
     /** byte 0 of its K_NEW3.BIN name: the menu's type glyph drawn before the name */
     readonly menuGlyph: number;
@@ -286,6 +288,8 @@ export const CT_KEY_ITEMS: readonly CtKeyItemSpec[] = [
     },
     {
         id: 'item_tomas_pop',
+        /* set as Toma gives it (room 0x0BC) */
+        usedUp: { scriptByte: 0x1a0, mask: 0x02 },
         itemId: 0xe3,
         menuGlyph: 0xd8,
         label: "Toma's Pop",
@@ -307,7 +311,8 @@ export const CT_KEY_ITEMS: readonly CtKeyItemSpec[] = [
     },
     {
         id: 'item_moon_stone',
-        usedUp: { madeInto: 'item_sun_stone' },
+        /* set as Son of Sun gives it (room 0x0FB) */
+        usedUp: { scriptByte: 0x13a, mask: 0x02 },
         itemId: 0xde,
         menuGlyph: 0xd8,
         label: 'Moon Stone',
@@ -374,7 +379,8 @@ export const CT_KEY_ITEMS: readonly CtKeyItemSpec[] = [
     },
     {
         id: 'item_jerky',
-        usedUp: { quest: 'questSunStone' },
+        /* set as Porre's Elder's wife takes it (room 0x09A); the Chef's, spent at the bridge, isn't this one */
+        usedUp: { scriptByte: 0x1d2, mask: 0x04 },
         itemId: 0xdb,
         menuGlyph: 0xd8,
         label: 'Jerky',
@@ -385,7 +391,8 @@ export const CT_KEY_ITEMS: readonly CtKeyItemSpec[] = [
     },
     {
         id: 'item_tools',
-        usedUp: { quest: 'questNorthernRuins' },
+        /* set as the carpenter's wife lends them (room 0x03D) */
+        usedUp: { scriptByte: 0x19e, mask: 0x80 },
         itemId: 0xda,
         menuGlyph: 0xd8,
         label: 'Tools',
@@ -510,7 +517,7 @@ export const CT_ENDGAME_QUESTS: readonly CtSideQuestSpec[] = [
         flagKey: 'questCronoRevived',
         ramVa: CT_RAM.questCronoRevivalAddr,
         bitMask: 0x40,
-        title: 'The Summit of Death Peak',
+        title: 'Hatch the Time Egg atop Death Peak',
         locationId: 'keepers-dome-death-peak',
         rewardSummary: 'Climb Death Peak with the Time Egg (C. Trigger) and the Clone, sheltering behind the Poyozo trees from the wind.',
     },
@@ -528,7 +535,7 @@ export const CT_ENDGAME_QUESTS: readonly CtSideQuestSpec[] = [
         flagKey: 'questFionasForest',
         ramVa: CT_RAM.questFionasForestAddr,
         bitMask: 0x02,
-        title: "Fiona's Forest — Slay Retinite & Replant the Desert",
+        title: 'Bring Back Fiona’s Forest',
         locationId: 'sunken-desert',
         rewardSummary: 'Restores Fiona’s lush forest in 1000 A.D., unlocks Lucca’s campfire memory (L-A-R-A), and grants GreenDream.',
     },
@@ -537,7 +544,7 @@ export const CT_ENDGAME_QUESTS: readonly CtSideQuestSpec[] = [
         flagKey: 'questSunStone',
         ramVa: CT_RAM.questSunStoneAddr,
         bitMask: 0x40,
-        title: 'Beat Son of Sun & Charge the Stone It Leaves',
+        title: 'Win the Dark Stone in the Sun Palace & Charge It',
         locationId: 'sun-palace',
         rewardSummary: 'Charges the Moon Stone into the Sun Stone for Lucca’s Wondershot, Sun Shades, and Crono’s Rainbow.',
     },
@@ -546,7 +553,7 @@ export const CT_ENDGAME_QUESTS: readonly CtSideQuestSpec[] = [
         flagKey: 'questRainbowShell',
         ramVa: CT_RAM.questRainbowShellAddr,
         bitMask: 0x40,
-        title: 'Find the Shell Toma Looked For & Help the King',
+        title: 'Find the Many-Coloured Shell & Help the King',
         locationId: 'giants-claw',
         rewardSummary: 'Defeats Rust Tyrano & Yakra XIII, yielding Prism Dresses or a Prism Helm, PrismSpecs and Crono’s Rainbow.',
     },
@@ -555,7 +562,7 @@ export const CT_ENDGAME_QUESTS: readonly CtSideQuestSpec[] = [
         flagKey: 'questGenoDome',
         ramVa: CT_RAM.questGenoDomeAddr,
         bitMask: 0x10,
-        title: 'Shut Down Mother Brain’s Factory (2300 A.D.)',
+        title: 'Shut Down the Robots’ Factory (2300 A.D.)',
         locationId: 'geno-dome',
         rewardSummary: 'Permanently boosts Robo’s Speed and Magic Defense, and awards Robo’s Tera Arm & Crisis Arm.',
     },

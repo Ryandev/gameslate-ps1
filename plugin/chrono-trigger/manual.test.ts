@@ -314,8 +314,8 @@ describe('CT-03: characters: the three friends from the start, each companion on
         const e = entry('people', id);
         expect(reveal(e, decodeSave(chapter, BIT.crono | bit))).toBe('met');
         expect(reveal(e, decodeSave(chapter - 1, BIT.crono | bit))).toBe('unmet');
-        /* without their bit, up to the chapter from which Frog's and Ayla's entries stay */
-        const last = { person_frog: 13, person_ayla: 12, person_robo: 25, person_magus: 25 }[id];
+        /* without their bit, up to the chapter from which an entry stays; Magus never leaves once he has joined */
+        const last = { person_frog: 13, person_ayla: 12, person_robo: 6, person_magus: 25 }[id];
         expect(reveal(e, decodeSave(last, BIT.crono))).toBe('unmet');
         expect(views(e, decodeSave(25, 0xfe, new Set()))).toEqual(['withheld', 'masked', 'shown']);
     });
@@ -326,6 +326,12 @@ describe('CT-03: Frog', () => {
         const frog = entry('people', 'person_frog');
         expect(reveal(frog, decodeSave(14, BIT.crono))).toBe('met');
         expect(reveal(frog, decodeSave(13, BIT.crono))).toBe('unmet');
+    });
+
+    it('CT-21: Robo’s entry stays open while he is away planting Fiona’s forest', () => {
+        const everyoneElse = BIT.crono | BIT.marle | BIT.lucca | BIT.frog | BIT.ayla | BIT.magus;
+        const robo = entry('people', 'person_robo');
+        for (const chapter of [7, 23, 24, 25]) expect(reveal(robo, decodeSave(chapter, everyoneElse)), `chapter ${chapter}`).toBe('met');
     });
 
     it('CT-21: Ayla’s entry stays open while she is left behind, from chapter index 13', () => {
@@ -389,6 +395,6 @@ describe('CT-05: the rest of the pack keeps Crono’s fate and Magus’s identit
     it('CT-05: the check reads mission sections and side quests too', () => {
         const all = strings(rest, []);
         expect(all).toContain('Act IV — Death Peak & Facing Lavos');
-        expect(all).toContain('The Summit of Death Peak');
+        expect(all).toContain('Hatch the Time Egg atop Death Peak');
     });
 });

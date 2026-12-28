@@ -164,8 +164,6 @@ const MET_BY_THEN: Record<string, readonly string[]> = {
         'step_masamune_reforge person_frog',
         'step_masamune_reforge person_magus',
         'step_magus_keep person_magus',
-        'step_fionas_forest person_robo',
-        'step_geno_dome person_robo',
     ],
     xenogears: [
         'step_bledavik_nisan_border person_bart',
