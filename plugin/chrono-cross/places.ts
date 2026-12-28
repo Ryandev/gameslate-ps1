@@ -34,12 +34,13 @@ export const CC_MAP_LOCATIONS: readonly CcLocationSpec[] = [
     {
         id: 'arni-village',
         name: 'Arni Village',
-        rooms: [...range(27, 36), ...range(39, 49)],
+        /* 37 and 38 are its pier, in each world */
+        rooms: range(27, 49),
     },
     {
         id: 'lizard-rock',
         name: 'Lizard Rock',
-        rooms: range(50, 57),
+        rooms: range(50, 55),
     },
     {
         id: 'cape-howl',
@@ -134,12 +135,12 @@ export const CC_MAP_LOCATIONS: readonly CcLocationSpec[] = [
     {
         id: 'opassa-beach-home',
         name: 'Opassa Beach (Home World)',
-        rooms: [37],
+        rooms: [56],
     },
     {
         id: 'opassa-beach-another',
         name: 'Opassa Beach (Another World)',
-        rooms: [38],
+        rooms: [57],
     },
     {
         id: 'earth-dragon-isle',
@@ -154,7 +155,7 @@ export const CC_MAP_LOCATIONS: readonly CcLocationSpec[] = [
     {
         id: 'deaths-door',
         name: "Death's Door",
-        rooms: range(429, 432),
+        rooms: [410, ...range(429, 432)],
     },
     {
         id: 'sky-dragon-isle',
@@ -174,7 +175,7 @@ export const CC_MAP_LOCATIONS: readonly CcLocationSpec[] = [
     {
         id: 'the-dead-sea',
         name: 'The Dead Sea',
-        rooms: [410, ...range(458, 473), 538],
+        rooms: [...range(458, 473), 538],
         disc: 1,
     },
     {

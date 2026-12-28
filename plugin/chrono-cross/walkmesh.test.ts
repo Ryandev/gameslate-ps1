@@ -308,13 +308,13 @@ describe('Chrono Cross CPT room walkmesh & Field VM parser (disc-free)', () => {
             expect(r38.triangles.length).toBeGreaterThan(0);
             expect(r410.triangles.length).toBeGreaterThan(0);
             expect(r411.triangles.length).toBeGreaterThan(0);
-            /* World Map warps into Opassa Beach (37/38), Arni (27/28), and Dead Sea / Sea of Eden */
+            /* World Map warps into Arni (27/28) and its pier (37/38), and Death's Door / Sea of Eden */
             expect(dests.has(37) || r37.doorways.some(d => d.destRoom >= 250 && d.destRoom <= 261)).toBe(
                 true,
             );
-            expect(locationIdForRoom(37, 1)).toBe('opassa-beach-home');
-            expect(locationIdForRoom(38, 2)).toBe('opassa-beach-another');
-            expect(locationIdForRoom(410, 1)).toBe('the-dead-sea');
+            expect(locationIdForRoom(37, 1)).toBe('arni-village');
+            expect(locationIdForRoom(38, 2)).toBe('arni-village');
+            expect(locationIdForRoom(410, 1)).toBe('deaths-door');
             expect(locationIdForRoom(411, 2)).toBe('sea-of-eden');
         },
     );

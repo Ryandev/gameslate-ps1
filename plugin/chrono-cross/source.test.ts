@@ -307,7 +307,7 @@ describe('Chrono Cross pack & live RAM decoder', () => {
         psx.write(ADDR.FIELD_SCRIPT_VARS + 6, 2, 37);
         const hwReady = session?.poll();
         expect(hwReady?.phase).toBe('in_stage');
-        expect(hwReady?.locationId).toBe('opassa-beach-home');
+        expect(hwReady?.locationId).toBe('arni-village');
         expect(hwReady?.position?.roomId).toBe(37);
 
         /* 4. Menu / Shop (`paused`), Dialog / Cutscene lock, World Map, and New Game+ flags */

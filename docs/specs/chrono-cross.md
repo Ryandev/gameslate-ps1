@@ -83,3 +83,6 @@ from the 2022 Radical Dreamers Edition's added options.
   coming, and says where it is by the place's name. (The app keeps an unfinished one a "?" while its title names a
   place not been to yet.) Serge and Lynx share one place in the roster, so it can be
   filled. (2026-12-28, the lead's brief on saves)
+- **CC-23** A room is under the name the game's own World Map gives the place it leads into: Arni's pier is in Arni Village,
+  Opassa Beach is the beach where the worlds meet, and the way in at Death's Door is Death's Door. (2026-12-28, found
+  writing the walkthrough: Next would have sent the player to a beach the Map called Lizard Rock)
