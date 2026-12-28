@@ -63,6 +63,8 @@ export const VS_BOSS_SUBTYPES: ReadonlyMap<number, string> = new Map([
     [252, 'Dark Crusader'],
 ]);
 
+const NO_KIND = 0;
+
 /** Sydney fights beside Ashley against Grissom, on the foes' side of the game's actor list. */
 const ALLY_SUBTYPES: ReadonlySet<number> = new Set([197]);
 
@@ -74,8 +76,15 @@ export interface VsFighter {
     readonly maxHp: number | null;
 }
 
-export const isVsEnemy = (actor: VsFighter): boolean =>
-    (actor.role & VS_ACTOR.ROLE_ENEMY_MASK) !== 0 && !ALLY_SUBTYPES.has(actor.subType);
+/**
+ * A foe on the Map. A scene's props and stand-ins sit on the same list, on the foes' side: some have no
+ * kind at all, and the rest never fight, so while a scene plays only who is fighting counts.
+ */
+export const isVsEnemy = (actor: VsFighter, inScene: boolean): boolean =>
+    (actor.role & VS_ACTOR.ROLE_ENEMY_MASK) !== 0 &&
+    actor.subType !== NO_KIND &&
+    !ALLY_SUBTYPES.has(actor.subType) &&
+    (!inScene || (actor.role & VS_ACTOR.ROLE_ENGAGED) !== 0);
 
 export const isVsFriend = (actor: VsFighter): boolean =>
     (actor.role & VS_ACTOR.ROLE_NPC) !== 0 || ALLY_SUBTYPES.has(actor.subType);

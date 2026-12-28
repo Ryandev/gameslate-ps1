@@ -13,91 +13,294 @@
   ],
   "locations": {
     "wine-cellar": {
-      "name": "Wine Cellar"
+      "name": "Wine Cellar",
+      "reachedWhen": {
+        "bit": {
+          "set": "visitedAreas",
+          "index": 0,
+          "mask": 2
+        }
+      }
     },
     "catacombs": {
-      "name": "Catacombs"
+      "name": "Catacombs",
+      "reachedWhen": {
+        "bit": {
+          "set": "visitedAreas",
+          "index": 0,
+          "mask": 4
+        }
+      }
     },
     "sanctum": {
-      "name": "Sanctum"
+      "name": "Sanctum",
+      "reachedWhen": {
+        "bit": {
+          "set": "visitedAreas",
+          "index": 0,
+          "mask": 8
+        }
+      }
     },
     "abandoned-mines-b1": {
-      "name": "Abandoned Mines B1"
+      "name": "Abandoned Mines B1",
+      "reachedWhen": {
+        "bit": {
+          "set": "visitedAreas",
+          "index": 0,
+          "mask": 16
+        }
+      }
     },
     "abandoned-mines-b2": {
-      "name": "Abandoned Mines B2"
+      "name": "Abandoned Mines B2",
+      "reachedWhen": {
+        "bit": {
+          "set": "visitedAreas",
+          "index": 0,
+          "mask": 32
+        }
+      }
     },
     "limestone-quarry": {
-      "name": "Limestone Quarry"
+      "name": "Limestone Quarry",
+      "reachedWhen": {
+        "bit": {
+          "set": "visitedAreas",
+          "index": 0,
+          "mask": 64
+        }
+      }
     },
     "temple-of-kiltia": {
-      "name": "Temple of Kiltia"
+      "name": "Temple of Kiltia",
+      "reachedWhen": {
+        "bit": {
+          "set": "visitedAreas",
+          "index": 0,
+          "mask": 128
+        }
+      }
     },
     "great-cathedral-b1": {
-      "name": "Great Cathedral B1"
+      "name": "Great Cathedral B1",
+      "reachedWhen": {
+        "bit": {
+          "set": "visitedAreas",
+          "index": 1,
+          "mask": 1
+        }
+      }
     },
     "great-cathedral-l1": {
-      "name": "Great Cathedral L1"
+      "name": "Great Cathedral L1",
+      "reachedWhen": {
+        "bit": {
+          "set": "visitedAreas",
+          "index": 1,
+          "mask": 2
+        }
+      }
     },
     "great-cathedral-l2": {
-      "name": "Great Cathedral L2"
+      "name": "Great Cathedral L2",
+      "reachedWhen": {
+        "bit": {
+          "set": "visitedAreas",
+          "index": 1,
+          "mask": 4
+        }
+      }
     },
     "great-cathedral-l3": {
-      "name": "Great Cathedral L3"
+      "name": "Great Cathedral L3",
+      "reachedWhen": {
+        "bit": {
+          "set": "visitedAreas",
+          "index": 1,
+          "mask": 8
+        }
+      }
     },
     "great-cathedral-l4": {
-      "name": "Great Cathedral L4"
+      "name": "Great Cathedral L4",
+      "reachedWhen": {
+        "bit": {
+          "set": "visitedAreas",
+          "index": 1,
+          "mask": 16
+        }
+      }
     },
     "forgotten-pathway": {
-      "name": "Forgotten Pathway"
+      "name": "Forgotten Pathway",
+      "reachedWhen": {
+        "bit": {
+          "set": "visitedAreas",
+          "index": 1,
+          "mask": 32
+        }
+      }
     },
     "escapeway": {
-      "name": "Escapeway"
+      "name": "Escapeway",
+      "reachedWhen": {
+        "bit": {
+          "set": "visitedAreas",
+          "index": 1,
+          "mask": 64
+        }
+      }
     },
     "iron-maiden-b1": {
-      "name": "Iron Maiden B1"
+      "name": "Iron Maiden B1",
+      "reachedWhen": {
+        "bit": {
+          "set": "visitedAreas",
+          "index": 1,
+          "mask": 128
+        }
+      }
     },
     "iron-maiden-b2": {
-      "name": "Iron Maiden B2"
+      "name": "Iron Maiden B2",
+      "reachedWhen": {
+        "bit": {
+          "set": "visitedAreas",
+          "index": 2,
+          "mask": 1
+        }
+      }
     },
     "iron-maiden-b3": {
-      "name": "Iron Maiden B3"
+      "name": "Iron Maiden B3",
+      "reachedWhen": {
+        "bit": {
+          "set": "visitedAreas",
+          "index": 2,
+          "mask": 2
+        }
+      }
     },
     "undercity-west": {
-      "name": "Undercity West"
+      "name": "Undercity West",
+      "reachedWhen": {
+        "bit": {
+          "set": "visitedAreas",
+          "index": 2,
+          "mask": 8
+        }
+      }
     },
     "undercity-east": {
-      "name": "Undercity East"
+      "name": "Undercity East",
+      "reachedWhen": {
+        "bit": {
+          "set": "visitedAreas",
+          "index": 2,
+          "mask": 16
+        }
+      }
     },
     "the-keep": {
-      "name": "The Keep"
+      "name": "The Keep",
+      "reachedWhen": {
+        "bit": {
+          "set": "visitedAreas",
+          "index": 2,
+          "mask": 32
+        }
+      }
     },
     "city-walls-west": {
-      "name": "City Walls West"
+      "name": "City Walls West",
+      "reachedWhen": {
+        "bit": {
+          "set": "visitedAreas",
+          "index": 2,
+          "mask": 64
+        }
+      }
     },
     "city-walls-south": {
-      "name": "City Walls South"
+      "name": "City Walls South",
+      "reachedWhen": {
+        "bit": {
+          "set": "visitedAreas",
+          "index": 2,
+          "mask": 128
+        }
+      }
     },
     "city-walls-east": {
-      "name": "City Walls East"
+      "name": "City Walls East",
+      "reachedWhen": {
+        "bit": {
+          "set": "visitedAreas",
+          "index": 3,
+          "mask": 1
+        }
+      }
     },
     "city-walls-north": {
-      "name": "City Walls North"
+      "name": "City Walls North",
+      "reachedWhen": {
+        "bit": {
+          "set": "visitedAreas",
+          "index": 3,
+          "mask": 2
+        }
+      }
     },
     "snowfly-forest": {
-      "name": "Snowfly Forest"
+      "name": "Snowfly Forest",
+      "reachedWhen": {
+        "bit": {
+          "set": "visitedAreas",
+          "index": 3,
+          "mask": 4
+        }
+      }
     },
     "snowfly-forest-east": {
-      "name": "Snowfly Forest East"
+      "name": "Snowfly Forest East",
+      "reachedWhen": {
+        "bit": {
+          "set": "visitedAreas",
+          "index": 3,
+          "mask": 8
+        }
+      }
     },
     "town-center-west": {
-      "name": "Town Center West"
+      "name": "Town Center West",
+      "reachedWhen": {
+        "bit": {
+          "set": "visitedAreas",
+          "index": 3,
+          "mask": 16
+        }
+      }
     },
     "town-center-south": {
-      "name": "Town Center South"
+      "name": "Town Center South",
+      "reachedWhen": {
+        "bit": {
+          "set": "visitedAreas",
+          "index": 3,
+          "mask": 32
+        }
+      }
     },
     "town-center-east": {
-      "name": "Town Center East"
+      "name": "Town Center East",
+      "reachedWhen": {
+        "bit": {
+          "set": "visitedAreas",
+          "index": 3,
+          "mask": 64
+        }
+      }
     },
     "cutscene": {
       "name": "Lea Monde (Cutscene)"

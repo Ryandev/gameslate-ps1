@@ -5,6 +5,8 @@
  * (`SMALL/MON.BIN` `subType` bit indices at `0x8005FF3C`).
  */
 
+import type { Condition } from '@gameslate/sdk';
+
 export interface VsFlagItemSpec {
     readonly offset: number;
     readonly id: string;
@@ -55,9 +57,29 @@ export interface VsBossMissionSpec {
     readonly title: string;
     readonly location: string;
     readonly flagId: string;
-    /** Bit indices in `vs_main_scoredata.enemyKillFlags` (`0x8005FF3C`) any of which marks victory. */
+    /**
+     * Bit indices in `vs_main_scoredata.enemyKillFlags` (`0x8005FF3C`) any of which marks victory, in
+     * this game or an earlier one: New Game+ keeps them, so they say what Ref may tell, not what is done.
+     */
     readonly killBits: readonly number[];
+    /** Beaten in this game: the story's own values, which New Game+ starts again at 0. */
+    readonly done: Condition;
 }
+
+/** A fight won or a thing done in this game: the byte its script sets (`vs_Flags` offset), and from what value. */
+export interface VsStoryFlagSpec {
+    readonly id: string;
+    readonly offset: number;
+    readonly from: number;
+}
+
+export const VS_STORY_FLAGS: readonly VsStoryFlagSpec[] = [
+    { id: 'won_ogre_lord', offset: 0xe6, from: 20 },
+    { id: 'won_arch_dragon', offset: 0x112, from: 1 },
+    { id: 'won_iron_golem', offset: 0x11b, from: 10 },
+];
+
+const route = (gte: number): Condition => ({ counter: 'routeProgress', gte });
 
 export const VS_BOSS_MISSIONS: readonly VsBossMissionSpec[] = [
     {
@@ -66,13 +88,15 @@ export const VS_BOSS_MISSIONS: readonly VsBossMissionSpec[] = [
         location: 'wine-cellar',
         flagId: 'beaten_minotaur',
         killBits: [114, 115],
+        done: route(2),
     },
     {
         id: 'boss_dullahan',
-        title: 'Catacombs Armour',
-        location: 'catacombs',
+        title: 'Winehall Armour',
+        location: 'wine-cellar',
         flagId: 'beaten_dullahan',
         killBits: [108, 109],
+        done: route(3),
     },
     {
         id: 'boss_golem',
@@ -80,6 +104,7 @@ export const VS_BOSS_MISSIONS: readonly VsBossMissionSpec[] = [
         location: 'sanctum',
         flagId: 'beaten_golem',
         killBits: [126, 127],
+        done: route(7),
     },
     {
         id: 'boss_dragon',
@@ -87,6 +112,7 @@ export const VS_BOSS_MISSIONS: readonly VsBossMissionSpec[] = [
         location: 'sanctum',
         flagId: 'beaten_dragon',
         killBits: [152, 153],
+        done: route(8),
     },
     {
         id: 'boss_wyvern',
@@ -94,6 +120,7 @@ export const VS_BOSS_MISSIONS: readonly VsBossMissionSpec[] = [
         location: 'abandoned-mines-b1',
         flagId: 'beaten_wyvern',
         killBits: [144, 145],
+        done: route(12),
     },
     {
         id: 'boss_earth_dragon',
@@ -101,6 +128,7 @@ export const VS_BOSS_MISSIONS: readonly VsBossMissionSpec[] = [
         location: 'snowfly-forest',
         flagId: 'beaten_earth_dragon',
         killBits: [158, 159],
+        done: route(21),
     },
     {
         id: 'boss_ogre_lord',
@@ -108,13 +136,15 @@ export const VS_BOSS_MISSIONS: readonly VsBossMissionSpec[] = [
         location: 'limestone-quarry',
         flagId: 'beaten_ogre_lord',
         killBits: [122, 123],
+        done: { flag: 'won_ogre_lord' },
     },
     {
         id: 'boss_iron_golem',
-        title: 'Limestone Quarry Sentinel',
-        location: 'limestone-quarry',
+        title: 'Iron Maiden Sentinel',
+        location: 'iron-maiden-b1',
         flagId: 'beaten_iron_golem',
         killBits: [128, 129],
+        done: { flag: 'won_iron_golem' },
     },
     {
         id: 'boss_kali',
@@ -122,13 +152,15 @@ export const VS_BOSS_MISSIONS: readonly VsBossMissionSpec[] = [
         location: 'temple-of-kiltia',
         flagId: 'beaten_kali',
         killBits: [132, 133],
+        done: route(36),
     },
     {
         id: 'boss_arch_dragon',
         title: 'Great Cathedral Sanctuary',
-        location: 'great-cathedral-l2',
+        location: 'great-cathedral-l1',
         flagId: 'beaten_arch_dragon',
         killBits: [162, 163],
+        done: { flag: 'won_arch_dragon' },
     },
     {
         id: 'boss_guildenstern',
@@ -136,6 +168,7 @@ export const VS_BOSS_MISSIONS: readonly VsBossMissionSpec[] = [
         location: 'great-cathedral-l4',
         flagId: 'beaten_guildenstern',
         killBits: [170, 171, 172, 173],
+        done: { counter: 'storyProgress', gte: 81 },
     },
 ];
 

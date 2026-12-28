@@ -49,6 +49,8 @@
     "vs_ArtsStatus.kills",
     "vs_Scoredata.openedChestCount",
     "vs_Scoredata.enemyKillFlags",
+    "vs_Flags.unk80",
+    "vs_Flags.unkBB",
     "vs_Flags.gameOver",
     "vs_Flags.bronzeKeyObtained",
     "vs_Flags.chamomileSigilUsed",

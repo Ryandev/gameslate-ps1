@@ -21,6 +21,7 @@ import {
     VS_SLOT0,
     VS_STATE_FLAGS_BASE,
     VS_STATS,
+    VS_STORY,
 } from './addresses.js';
 import { VS_ABILITY_KINDS, VS_COUNTED_ROOM_WORDS, VS_SPELL_CLASSES, VS_SPELL_IDS } from './checklists.js';
 import { decodeVsString } from './items.js';
@@ -120,6 +121,9 @@ describe('Vagrant Story addresses vs rood-reverse clang probe & retail disc code
             expect(VS_SCOREDATA_BASE + (off.get('vs_Scoredata.enemyKillFlags') ?? 0)).toBe(
                 VS_ADDR.ENEMY_KILL_FLAGS,
             );
+            expect(VS_STATE_FLAGS_BASE + (off.get('vs_Flags.unk80') ?? 0)).toBe(VS_ADDR.STORY_FLAGS);
+            expect(off.get('vs_Flags.unk80')).toBe(VS_STORY.FIRST);
+            expect(off.get('vs_Flags.unkBB')).toBe(VS_STORY.ROUTE);
             expect(VS_STATE_FLAGS_BASE + (off.get('vs_Flags.gameOver') ?? 0)).toBe(
                 VS_ADDR.GAME_OVER_FLAG,
             );

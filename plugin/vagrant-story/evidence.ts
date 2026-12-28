@@ -6,15 +6,15 @@
  */
 
 export const VS_EVIDENCE_GROUPS = [
-    /* `paused` from `BATTLE.PRG`'s mode word (`D_800F196C`) at 4: the decomp leaves the word
-     * unnamed, and the one place that sets 4 (`func_800733F8`) issues an action effect, so "4 is
-     * the menu" is a guess no run has shown */
+    /* `paused` from `BATTLE.PRG`'s mode word (`D_800F196C`) at 5: the decomp leaves the word
+     * unnamed; on three shared saves it is 5 while the Triangle menu or a page under it shows, and
+     * 1 before and after (2026-12-28) */
     'pauseMenu',
 ] as const;
 
 export type VsEvidenceGroup = (typeof VS_EVIDENCE_GROUPS)[number];
 
-export const VS_TRACKED: ReadonlySet<VsEvidenceGroup> = new Set<VsEvidenceGroup>([]);
+export const VS_TRACKED: ReadonlySet<VsEvidenceGroup> = new Set<VsEvidenceGroup>(['pauseMenu']);
 
-/** Every group on: for decoder tests, and for the evidence run that will lift them. */
+/** Every group on: for decoder tests. */
 export const VS_ALL_GROUPS: ReadonlySet<VsEvidenceGroup> = new Set(VS_EVIDENCE_GROUPS);

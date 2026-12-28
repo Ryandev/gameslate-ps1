@@ -12,7 +12,7 @@ import { vsPortraitIcon } from './portraits.js';
  * (`enemyKillFlags`, every route boss seen set in TASVideos 6315M's snapshots, in the order the
  * BradyGames walkthrough meets them). Each part and each person opens on the first route boss that
  * comes after everything they tell, so the beaten bit, sticky for the rest of the game, keeps them
- * open. The Iron Golem's bits were never seen set, so nothing waits on it; nor does anything wait
+ * open. The Iron Golem can be missed, so nothing waits on it; nor does anything wait
  * on the last fight's end, which the pack can't tell from its first form.
  */
 

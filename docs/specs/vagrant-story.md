@@ -61,3 +61,17 @@ Legend of Mana's and the Chronos': Ref read like the manuals that used to come w
   is dark, so a room's edge is plain without a line. (2026-12-25, the lead's brief)
 - **VS-16** A pit the game leaves black is a dark tint, which reads as a drop: never a hole in the picture.
   (2026-12-25, the lead's brief)
+- **VS-17** While the game's menu is open, or any page of it, the app says the game is paused, and keeps the place, the
+  keys and every number. (2026-12-28, checked on shared saves)
+- **VS-18** Sigils shows only what Ashley has in hand, as the game's own list does: one used up on its door is gone from
+  it, and there is no total to reach. A key is never used up. (2026-12-28, checked on shared saves)
+- **VS-19** Chests Opened counts the chests of the game being played, not the most any earlier one opened. (2026-12-28, checked on shared saves)
+- **VS-20** A boss mission is done once that boss is beaten in the game being played, so New Game+ starts with none
+  done; what Ref has told stays told. Each mission names, as the game does, an area the disc puts that boss
+  in. (2026-12-28)
+- **VS-21** The people and props of a scene who aren't fighting are not foes on the Map, nor is an actor the game gives
+  no kind. (2026-12-28)
+- **VS-22** The weapon's DP and its full amount are the numbers the game's Equip page shows: a part of a point counts as
+  one. (2026-12-28, checked on shared saves)
+- **VS-23** The app names an area once the game's own map holds it, in Ref and wherever else it is named, so a save far
+  along names its areas on a device that never saw it. (2026-12-28, checked on shared saves)

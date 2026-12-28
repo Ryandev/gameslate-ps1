@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { checkCatalogue, evaluate, GameStateSchema, packViewsFor } from '@gameslate/sdk';
+import { checkCatalogue, evaluate, GameManifestSchema, GameStateSchema, packViewsFor, reachedAreas } from '@gameslate/sdk';
 import { consolePsx, readsThatDontAbort } from '../fake-psx.js';
 import {
     VS_ACTOR,
@@ -13,14 +13,17 @@ import {
     VS_MAP_STATUS,
     VS_SLOT0,
     VS_START_STATE,
+    VS_STATE_FLAGS_BASE,
     VS_STATS,
+    VS_STORY,
     VS_US_BUILD,
     VS_EXE_ARTS_POINTS_FILE_OFFSET,
 } from './addresses.js';
 import { VS_ACTIONS_SET, VS_AREAS_SET, VS_ROOMS_SET, vsBit } from './checklists.js';
 import { decodeVsString, VS_BOSS_MISSIONS } from './items.js';
 import { vsPack } from './pack.js';
-import { VS_ALL_GROUPS, VS_EVIDENCE_GROUPS, VS_TRACKED } from './evidence.js';
+import { VS_AREAS, VS_REGISTRY_LOCATIONS } from './places.js';
+import { VS_EVIDENCE_GROUPS, VS_TRACKED } from './evidence.js';
 import { caveatAbout, readReadme, untrackedGroupsIn } from '../readme-sections.js';
 import { orByte, seedWineCellarConsole } from './source.fixtures.js';
 import { readVsRaw, vsSource, vsState } from './source.js';
@@ -98,7 +101,7 @@ describe('Vagrant Story pack & live RAM decoder', () => {
             weaponPp: 65,
             weaponMaxPp: 100,
             roomsVisited: 3,
-            chestsOpened: 3,
+            chestsOpened: 2,
             spellsLearned: 2,
             breakArtsLearned: 1,
             battleAbilitiesLearned: 1,
@@ -150,6 +153,85 @@ describe('Vagrant Story pack & live RAM decoder', () => {
         expect(state.counters).toMatchObject({ roomsVisited: 4, breakArtsLearned: 2, artKills0: 256, artKills9: 300 });
     });
 
+    describe('a game begun again, and what is used up', () => {
+        /** The seeded console with these `vs_Flags` bytes. */
+        const withFlags = (bytes: ReadonlyArray<readonly [number, number]>) => {
+            const psx = seedWineCellarConsole();
+            for (const [offset, value] of bytes) psx.write(VS_STATE_FLAGS_BASE + offset, 1, value);
+            const state = vsSource.createSession(psx.memory)?.poll();
+            if (!state) throw new Error('expected a state');
+            return state;
+        };
+        const CHAMOMILE = 0x388;
+        const missionsDone = (state: ReturnType<typeof withFlags>) =>
+            vsPack.catalogue.missions.filter(m => evaluate(m.done, state) === 'met').map(m => m.id);
+
+        it('VS-22: the weapon’s DP rounds up, as the game’s Equip page has it', () => {
+            /* 83.01 of 91.1 in the fixture */
+            expect(withFlags([]).counters).toMatchObject({ weaponDp: 84, weaponMaxDp: 92 });
+        });
+
+        it.each([
+            ['never found', 0, false],
+            ['in hand', 1, true],
+            ['used up on its door', 2, false],
+        ])('VS-18: a sigil %s', (_, value, held) => {
+            const state = withFlags([[CHAMOMILE, value]]);
+            expect(state.inventory?.includes('sigil_chamomile')).toBe(held);
+            /* a key's own door never takes it */
+            expect(state.inventory).toContain('key_bronze');
+        });
+
+        it('VS-18: the sigils are shown as what is in hand, with no total to reach', () => {
+            const grid = vsPack.catalogue.inventoryLayouts?.find(l => l.id === 'lea_monde_sigils');
+            expect(grid).toMatchObject({ kind: 'slotGrid', title: 'Sigils in Hand', count: false });
+        });
+
+        it('VS-19: the chests are this game’s', () => {
+            /* the fixture's best game opened 41 */
+            expect(withFlags([]).counters?.chestsOpened).toBe(2);
+        });
+
+        it('VS-20: a boss beaten in an earlier game leaves its mission open, and Ref told', () => {
+            /* the fixture's save has the Minotaur's kill bit, which New Game+ keeps */
+            const again = withFlags([]);
+            expect(again.flags.beaten_minotaur).toBe(true);
+            expect(missionsDone(again)).toEqual([]);
+            expect(packViewsFor(vsPack, again).facts.join(' ')).toContain('0/11 tracked bosses');
+        });
+
+        it('VS-23: the app names the areas the game’s own map has, on any device', () => {
+            const file = path.join(__dirname, '../registry/games/vagrant-story/manifest.json');
+            const { locations } = GameManifestSchema.parse(JSON.parse(fs.readFileSync(file, 'utf8')));
+            for (const area of VS_AREAS)
+                expect(locations[area.id]?.reachedWhen).toEqual(vsBit(VS_AREAS_SET, area.sceneId));
+            expect(reachedAreas(locations, withFlags([]), {})).toEqual(['wine-cellar', 'sanctum']);
+        });
+
+        it('VS-20: a mission names its area as the game does', () => {
+            const places = vsPack.catalogue.missions.map(m => m.location);
+            expect(places).toContain('Wine Cellar');
+            for (const place of places) expect(Object.values(VS_REGISTRY_LOCATIONS)).toContain(place);
+        });
+
+        it.each<[string, number, number]>([
+            ['boss_minotaur', VS_STORY.ROUTE, 2],
+            ['boss_dullahan', VS_STORY.ROUTE, 3],
+            ['boss_golem', VS_STORY.ROUTE, 7],
+            ['boss_dragon', VS_STORY.ROUTE, 8],
+            ['boss_wyvern', VS_STORY.ROUTE, 12],
+            ['boss_earth_dragon', VS_STORY.ROUTE, 21],
+            ['boss_ogre_lord', 0xe6, 20],
+            ['boss_iron_golem', 0x11b, 10],
+            ['boss_kali', VS_STORY.ROUTE, 36],
+            ['boss_arch_dragon', 0x112, 1],
+            ['boss_guildenstern', VS_STORY.PROGRESS, 81],
+        ])('VS-20: %s is done at the value its fight’s script sets, and not before', (id, offset, value) => {
+            expect(missionsDone(withFlags([[offset, value - 1]]))).not.toContain(id);
+            expect(missionsDone(withFlags([[offset, value]]))).toContain(id);
+        });
+    });
+
     it('covers BIOS boot, ENDING.PRG, all BATTLE.PRG mode transitions, unresolved MPD guard, NPCs, and a hacked save shown as held', () => {
         /* 1. BIOS cold boot (zeroed RAM: slot0Sig == 0) */
         const cold = consolePsx(VS_US_BUILD);
@@ -171,7 +253,7 @@ describe('Vagrant Story pack & live RAM decoder', () => {
         });
         psx.writeU32(VS_ADDR.SLOT0_SIGNATURE, VS_SLOT0.BATTLE_PRG);
 
-        /* 3. Mode table: INIT -> loading, MAIN_MENU -> in play while `pauseMenu` is off (HONEST-02), CUTSCENE -> cutscene, GAME_OVER -> cutscene+gameOver, COMBAT_TARGET -> combatSphere */
+        /* 3. Mode table: INIT -> loading, MENU -> paused, an action's effect in play, CUTSCENE -> cutscene, GAME_OVER -> cutscene+gameOver, COMBAT_TARGET -> combatSphere */
         const modeTable: ReadonlyArray<{
             battleMode: number;
             gameOverFlag?: number;
@@ -180,7 +262,9 @@ describe('Vagrant Story pack & live RAM decoder', () => {
             combatSphere?: boolean;
         }> = [
             { battleMode: VS_BATTLE_MODE.INIT, phase: 'loading' },
-            { battleMode: VS_BATTLE_MODE.MAIN_MENU, phase: 'in_stage' },
+            { battleMode: VS_BATTLE_MODE.MENU, phase: 'paused', combatSphere: false },
+            { battleMode: VS_BATTLE_MODE.ACTION_EFFECT, phase: 'in_stage' },
+            { battleMode: VS_BATTLE_MODE.FREE_LOOK, phase: 'in_stage' },
             { battleMode: VS_BATTLE_MODE.CUTSCENE, phase: 'cutscene', gameOver: false },
             { battleMode: VS_BATTLE_MODE.GAME_OVER, phase: 'cutscene', gameOver: true },
             { battleMode: VS_BATTLE_MODE.FREE_ROAM, gameOverFlag: 1, phase: 'cutscene', gameOver: true },
@@ -328,6 +412,15 @@ describe('Vagrant Story pack & live RAM decoder', () => {
             expect(quarry.locationId).toBe('limestone-quarry');
             expect(VS_BOSS_MISSIONS.find(b => b.id === 'boss_ogre_lord')?.location).toBe(quarry.locationId);
 
+            /* VS-20: a first game's story values and its kill bits say the same of every boss */
+            for (const frame of fs.readdirSync(vsSnapshotsDir ?? '').filter(f => /^\d+$/.test(f))) {
+                const state = pollFrame(frame);
+                if (state?.phase !== 'in_stage') continue;
+                for (const b of VS_BOSS_MISSIONS) {
+                    expect(evaluate(b.done, state) === 'met', `${b.id} at ${frame}`).toBe(state.flags[b.flagId]);
+                }
+            }
+
             /* the live counts, over every snapshot of the run in play, only rise and stay within
              * their maximum */
             const counted = ['roomsVisited', 'spellsLearned', 'breakArtsLearned', 'battleAbilitiesLearned'];
@@ -373,15 +466,17 @@ describe('Vagrant Story pack & live RAM decoder', () => {
     describe('what ships untested, and what stays off', () => {
         const readme = readReadme(new URL('./README.md', import.meta.url));
 
-        it('HONEST-02: the pause menu rests on an unnamed mode word, so the shipped set reads it as play; every group on reads paused', () => {
+        it('VS-17: the open menu reads as paused, and keeps the place, the keys and the numbers', () => {
             const psx = seedWineCellarConsole();
-            psx.writeU32(VS_ADDR.BATTLE_MODE, VS_BATTLE_MODE.MAIN_MENU);
+            const playing = readVsRaw(psx.memory);
+            psx.writeU32(VS_ADDR.BATTLE_MODE, VS_BATTLE_MODE.MENU);
             const raw = readVsRaw(psx.memory);
             expect(raw).not.toBeNull();
-            if (!raw) return;
-            expect(VS_TRACKED.has('pauseMenu')).toBe(false);
-            expect(vsState(raw, 0)?.phase).toBe('in_stage');
-            expect(vsState(raw, 0, VS_ALL_GROUPS)?.phase).toBe('paused');
+            if (!raw || !playing) return;
+            expect(VS_TRACKED.has('pauseMenu')).toBe(true);
+            const paused = vsState(raw, 0);
+            expect(paused?.phase).toBe('paused');
+            expect({ ...paused, phase: 'in_stage' }).toEqual(vsState(playing, 0));
         });
 
         it('HONEST-02: the README has an Untracked row for each group still off', () => {
@@ -390,8 +485,8 @@ describe('Vagrant Story pack & live RAM decoder', () => {
             );
         });
 
-        it("HONEST-01: the README's Caveats mark the friendly NPC dots untested", () => {
-            expect(caveatAbout(readme, 'Friendly NPC dots')).toMatch(/\(untested\)/);
+        it("HONEST-01: the README's Caveats mark Sydney's dot untested", () => {
+            expect(caveatAbout(readme, 'Sydney at Ashley’s side')).toMatch(/\(untested\)/);
         });
     });
 });

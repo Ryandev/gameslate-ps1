@@ -24,7 +24,7 @@ export function seedWineCellarConsole() {
     psx.write(VS_ADDR.LOCATION_ZONE_MAP_IDS + 25 * 2, 1, 9);
     psx.write(VS_ADDR.LOCATION_ZONE_MAP_IDS + 25 * 2 + 1, 1, 15);
 
-    /* Clock: 01:15:30.00, 3 chests opened, max chain 12 */
+    /* Clock: 01:15:30.00, max chain 12 */
     psx.writeBytes(VS_ADDR.GAMETIME, new Uint8Array([0, 30, 15, 1]));
     psx.write(VS_ADDR.MAX_CHAIN, 2, 12);
     /* rooms 25, 26 and 55, which the game counts, and 3, which it doesn't;
@@ -32,12 +32,16 @@ export function seedWineCellarConsole() {
     for (const room of [25, 26, 55, 3]) orByte(psx, VS_ADDR.MAP_STATUS, room);
     for (const scene of [1, 3]) orByte(psx, VS_ADDR.MAP_STATUS + VS_MAP_STATUS.AREA_FLAGS, scene);
     psx.write(VS_ADDR.ARTS_STATUS + VS_ARTS_STATUS.KILLS + 2 * 1, 2, 21);
-    psx.writeU32(VS_ADDR.OPENED_CHEST_COUNT, 3);
-    /* Keys: Bronze Key (0) + Iron Key (1); Sigils: Chamomile (0); Chest 3 opened */
+    /* the most chests any game played opened: not this one's */
+    psx.writeU32(VS_ADDR.OPENED_CHEST_COUNT, 41);
+    /* Keys: Bronze Key (0) + Iron Key (1); Sigils: Chamomile (0) in hand, Lily (1)
+       used up; chests 3 and 63 opened */
     psx.write(VS_ADDR.KEYS_OBTAINED, 1, 1);
     psx.write(VS_ADDR.KEYS_OBTAINED + 1, 1, 1);
     psx.write(VS_ADDR.SIGILS_OBTAINED, 1, 1);
+    psx.write(VS_ADDR.SIGILS_OBTAINED + 1, 1, 2);
     psx.write(VS_ADDR.CHESTS_OPENED + 3, 1, 1);
+    psx.write(VS_ADDR.CHESTS_OPENED + 63, 1, 1);
     /* Boss Minotaur (bit 114 -> word 3 bit 18) defeated */
     psx.writeU32(VS_ADDR.ENEMY_KILL_FLAGS + 3 * 4, 1 << (114 - 96));
 
@@ -69,8 +73,8 @@ export function seedWineCellarConsole() {
     psx.write(ashStats + VS_STATS.TOTAL_STR, 2, 118);
     psx.write(ashStats + VS_STATS.TOTAL_INT, 2, 102);
     psx.write(ashStats + VS_STATS.TOTAL_AGL, 2, 99);
-    psx.write(ashStats + VS_STATS.WEAPON_CUR_DP, 2, 8400);
-    psx.write(ashStats + VS_STATS.WEAPON_MAX_DP, 2, 9200);
+    psx.write(ashStats + VS_STATS.WEAPON_CUR_DP, 2, 8301);
+    psx.write(ashStats + VS_STATS.WEAPON_MAX_DP, 2, 9110);
     psx.write(ashStats + VS_STATS.WEAPON_CUR_PP, 2, 65);
     psx.write(ashStats + VS_STATS.WEAPON_MAX_PP, 2, 100);
 
@@ -84,6 +88,7 @@ export function seedWineCellarConsole() {
     const foeEnt = 0x80124000;
     psx.writeU32(VS_ADDR.BATTLE_ACTORS + 4, foeActor);
     psx.writeU32(VS_ADDR.ENTITY_PTRS + 4, foeEnt);
+    psx.write(foeActor + VS_ACTOR.SUB_TYPE, 2, 3);
     psx.write(foeActor + VS_ACTOR.ROLE, 2, 0x04); /* Engaged enemy */
     psx.write(foeActor + VS_ACTOR.DEFEATED, 1, 0);
     psx.writeU32(foeActor + VS_ACTOR.ENTITY_PTR, foeEnt);

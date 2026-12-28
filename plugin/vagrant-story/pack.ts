@@ -1,5 +1,5 @@
 /*! Derived from ser-pounce/rood-reverse (CC0-1.0) */
-import type { Catalogue, GamePack, GameState, StatusStripView } from '@gameslate/sdk';
+import { evaluate, type Catalogue, type GamePack, type GameState, type StatusStripView } from '@gameslate/sdk';
 import { psxTheme } from '../psx-theme.js';
 import {
     VS_ABILITIES_KEY,
@@ -58,6 +58,8 @@ const catalogue: Catalogue = {
         { id: 'breakArtsLearned', label: 'Break Arts', max: VS_ART_IDS.length },
         { id: 'battleAbilitiesLearned', label: 'Chain & Defense Arts', max: VS_ABILITY_IDS.length },
         { id: 'maxChain', label: 'Best Chain' },
+        { id: 'storyProgress', label: 'Story Step' },
+        { id: 'routeProgress', label: 'Route Step' },
         { id: 'enemiesInRoom', label: 'Foes in Room' },
         { id: 'playtimeMs', label: 'Play Time', format: 'duration' },
         ...VS_ART_WEAPONS.map(w => ({
@@ -107,17 +109,19 @@ const catalogue: Catalogue = {
         {
             kind: 'slotGrid',
             id: 'lea_monde_sigils',
-            title: 'Sigils',
+            title: 'Sigils in Hand',
             columns: 8,
             slots: VS_SIGILS.map(s => s.id),
+            /* a sigil is used up on its door, so there is no full set to count to */
+            count: false,
         },
     ],
     missions: VS_BOSS_MISSIONS.map(b => ({
         id: b.id,
         title: b.title,
         group: 'main',
-        location: b.location,
-        done: { flag: b.flagId },
+        location: vsLocationName(b.location),
+        done: b.done,
     })),
     /* what each count opens (design rule 12), built from the player's disc (checklists.ts) */
     collectibles: [
@@ -246,7 +250,7 @@ export const vsPack: GamePack = {
     describeState: state => {
         if (state.locationId === 'menus') return [];
         const c = state.counters ?? {};
-        const beaten = VS_BOSS_MISSIONS.filter(b => state.flags[b.flagId]).length;
+        const beaten = VS_BOSS_MISSIONS.filter(b => evaluate(b.done, state) === 'met').length;
         const heldKeys = VS_KEYS.filter(k => state.inventory?.includes(k.id)).map(k => k.label);
         const heldSigils = VS_SIGILS.filter(s => state.inventory?.includes(s.id)).map(s => s.label);
         return [

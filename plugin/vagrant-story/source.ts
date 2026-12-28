@@ -1,5 +1,5 @@
 /*! Derived from ser-pounce/rood-reverse (CC0-1.0) */
-import type { Bytes, EnemyActor, GameState, NpcActor, PlacedActor } from '@gameslate/sdk';
+import { guardNotNull, type Bytes, type EnemyActor, type GameState, type NpcActor, type PlacedActor } from '@gameslate/sdk';
 import { seqlockSample, type GameMemory, type GamePlugin } from '@gameslate/sdk/plugin';
 import {
     VS_ACTIONS,
@@ -14,6 +14,7 @@ import {
     VS_SLOT0,
     VS_START_STATE,
     VS_STATS,
+    VS_STORY,
     VS_US_BUILD,
 } from './addresses.js';
 import {
@@ -35,7 +36,7 @@ import {
     type VsFighter,
 } from './enemies.js';
 import { VS_TRACKED, type VsEvidenceGroup } from './evidence.js';
-import { decodeVsString, VS_BOSS_MISSIONS, VS_KEYS, VS_SIGILS } from './items.js';
+import { decodeVsString, VS_BOSS_MISSIONS, VS_KEYS, VS_SIGILS, VS_STORY_FLAGS } from './items.js';
 import { vsLocationForScene } from './places.js';
 
 export const VS_GAME_ID = 'vagrant-story';
@@ -44,6 +45,7 @@ const ANGLE_UNITS = 4096;
 const ANGLE_MASK = 0x0fff;
 const KILL_WORDS = 9;
 const CHEST_COUNT = 64;
+const SIGIL_IN_HAND = 1;
 
 export interface VsRawActor extends VsFighter {
     readonly slot: number;
@@ -70,13 +72,15 @@ export interface VsRaw {
     /** `vs_main_mapStatus.roomFlags` and `areaFlags`, a byte per 8 ids */
     readonly visitedRooms: readonly number[];
     readonly visitedAreas: readonly number[];
-    readonly chestsOpenedCount: number;
     /** each action's `unlocked` bit, a byte per 8 action ids */
     readonly actionsLearned: readonly number[];
     /** `vs_main_artsStatus.kills.weaponCategories` */
     readonly artKills: readonly number[];
     readonly keysHeld: readonly number[];
+    /** 0 never found, 1 in hand, 2 used up */
     readonly sigilsHeld: readonly number[];
+    /** `vs_Flags` from `VS_STORY.FIRST` */
+    readonly storyFlags: readonly number[];
     readonly chestsOpened: readonly number[];
     readonly killFlags: readonly number[];
     readonly ashley: {
@@ -112,6 +116,13 @@ const hasBit = (bytes: readonly number[], id: number): boolean =>
 
 const countBits = (bytes: readonly number[], ids: readonly number[]): number =>
     ids.filter(id => hasBit(bytes, id)).length;
+
+/** One byte of `vs_Flags`, by its offset there. */
+function storyFlag(raw: VsRaw, offset: number): number {
+    const value = raw.storyFlags[offset - VS_STORY.FIRST];
+    guardNotNull(value, () => `vs_Flags + ${offset} is past what was read`);
+    return value;
+}
 
 export function vsState(
     raw: VsRaw,
@@ -178,7 +189,7 @@ export function vsState(
         raw.battleMode === VS_BATTLE_MODE.GAME_OVER || raw.gameOverFlag !== 0;
     const phase: GameState['phase'] = isLoading
         ? 'loading'
-        : raw.battleMode === VS_BATTLE_MODE.MAIN_MENU && tracked.has('pauseMenu')
+        : raw.battleMode === VS_BATTLE_MODE.MENU && tracked.has('pauseMenu')
           ? 'paused'
           : raw.battleMode === VS_BATTLE_MODE.CUTSCENE || isGameOver
             ? 'cutscene'
@@ -186,7 +197,7 @@ export function vsState(
 
     const inventory: string[] = [
         ...VS_KEYS.filter(k => (raw.keysHeld[k.offset] ?? 0) !== 0).map(k => k.id),
-        ...VS_SIGILS.filter(s => (raw.sigilsHeld[s.offset] ?? 0) !== 0).map(s => s.id),
+        ...VS_SIGILS.filter(s => raw.sigilsHeld[s.offset] === SIGIL_IN_HAND).map(s => s.id),
     ];
 
     const position: GameState['position'] =
@@ -213,7 +224,7 @@ export function vsState(
                 headingDeg: facingToDeg(actor.facing),
                 roomId: raw.mpdId,
             };
-            if (isVsEnemy(actor)) {
+            if (isVsEnemy(actor, phase === 'cutscene')) {
                 const health = vsEnemyHealth(actor);
                 enemies.push({
                     ...entry,
@@ -228,9 +239,10 @@ export function vsState(
     const flags: Record<string, boolean> = {
         battleMode: Boolean(raw.ashley?.weaponDrawn),
         gameOver: isGameOver,
-        combatSphere:
-            raw.battleMode === VS_BATTLE_MODE.COMBAT_TARGET ||
-            raw.battleMode === VS_BATTLE_MODE.QUICK_MENU,
+        combatSphere: raw.battleMode === VS_BATTLE_MODE.COMBAT_TARGET,
+        ...Object.fromEntries(
+            VS_STORY_FLAGS.map(f => [f.id, storyFlag(raw, f.offset) >= f.from]),
+        ),
         ...Object.fromEntries(
             Array.from({ length: CHEST_COUNT }, (_, i) => [
                 `chest_${i}`,
@@ -249,7 +261,9 @@ export function vsState(
         playtimeMs: raw.playtimeMs,
         maxChain: raw.maxChain,
         roomsVisited: countBits(raw.visitedRooms, VS_COUNTED_ROOM_IDS),
-        chestsOpened: raw.chestsOpenedCount,
+        chestsOpened: raw.chestsOpened.filter(opened => opened !== 0).length,
+        storyProgress: storyFlag(raw, VS_STORY.PROGRESS),
+        routeProgress: storyFlag(raw, VS_STORY.ROUTE),
         spellsLearned: countBits(raw.actionsLearned, VS_SPELL_IDS),
         breakArtsLearned: countBits(raw.actionsLearned, VS_ART_IDS),
         battleAbilitiesLearned: countBits(raw.actionsLearned, VS_ABILITY_IDS),
@@ -267,8 +281,9 @@ export function vsState(
         counters.str = raw.ashley.str;
         counters.int = raw.ashley.int;
         counters.agl = raw.ashley.agl;
-        counters.weaponDp = Math.round(raw.ashley.weaponDp / 100);
-        counters.weaponMaxDp = Math.round(raw.ashley.weaponMaxDp / 100);
+        /* the game rounds both up */
+        counters.weaponDp = Math.ceil(raw.ashley.weaponDp / 100);
+        counters.weaponMaxDp = Math.ceil(raw.ashley.weaponMaxDp / 100);
         counters.weaponPp = raw.ashley.weaponPp;
         counters.weaponMaxPp = raw.ashley.weaponMaxPp;
     }
@@ -360,7 +375,7 @@ export function readVsRaw(memory: GameMemory): VsRaw | null {
         const maxChain = memory.read(addr(VS_ADDR.MAX_CHAIN), 2)?.readUInt16LE(0);
         const mapStatus = memory.read(addr(VS_ADDR.MAP_STATUS), VS_MAP_STATUS.SIZE);
         const artsStatus = memory.read(addr(VS_ADDR.ARTS_STATUS), VS_ARTS_STATUS.SIZE);
-        const chestsOpenedCount = memory.read(addr(VS_ADDR.OPENED_CHEST_COUNT), 4)?.readUInt32LE(0);
+        const storyBuf = memory.read(addr(VS_ADDR.STORY_FLAGS), VS_STORY.BYTES);
         const keysBuf = memory.read(addr(VS_ADDR.KEYS_OBTAINED), 8);
         const sigilsBuf = memory.read(addr(VS_ADDR.SIGILS_OBTAINED), 24);
         const chestsBuf = memory.read(addr(VS_ADDR.CHESTS_OPENED), CHEST_COUNT);
@@ -375,7 +390,7 @@ export function readVsRaw(memory: GameMemory): VsRaw | null {
             maxChain === undefined ||
             !mapStatus ||
             !artsStatus ||
-            chestsOpenedCount === undefined ||
+            !storyBuf ||
             !keysBuf ||
             !sigilsBuf ||
             !chestsBuf ||
@@ -520,13 +535,13 @@ export function readVsRaw(memory: GameMemory): VsRaw | null {
                 VS_MAP_STATUS.AREA_FLAGS,
                 VS_MAP_STATUS.SIZE - VS_MAP_STATUS.AREA_FLAGS,
             ),
-            chestsOpenedCount,
             actionsLearned,
             artKills: Array.from({ length: VS_ARTS_STATUS.CATEGORIES }, (_, i) =>
                 artsStatus.readUInt16LE(VS_ARTS_STATUS.KILLS + 2 * i),
             ),
             keysHeld: Array.from({ length: 8 }, (_, i) => keysBuf.readUInt8(i)),
             sigilsHeld: Array.from({ length: 24 }, (_, i) => sigilsBuf.readUInt8(i)),
+            storyFlags: byteList(storyBuf, 0, VS_STORY.BYTES),
             chestsOpened: Array.from({ length: CHEST_COUNT }, (_, i) => chestsBuf.readUInt8(i)),
             killFlags: Array.from({ length: KILL_WORDS }, (_, i) => killBuf.readUInt32LE(4 * i)),
             ashley,

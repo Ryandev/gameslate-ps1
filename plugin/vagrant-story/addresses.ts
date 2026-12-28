@@ -23,7 +23,8 @@ export const VS_ADDR = {
     IN_GAME: 0x8005e240,
     /** `u_short vs_main_scoredata.maxChain` (`vs_Scoredata + 0x88`, `MENU9.PRG` `+0x55B4`) */
     MAX_CHAIN: 0x8005ff28,
-    /** `u_int vs_main_scoredata.openedChestCount` (`vs_Scoredata + 0x98`, `MENU9.PRG` `+0xAE8`) */
+    /** `u_int vs_main_scoredata.openedChestCount` (`vs_Scoredata + 0x98`, `MENU9.PRG` `+0xAE8`): the
+     * best of every game played, so it isn't shown; the count of this one is `chestsOpened`'s */
     OPENED_CHEST_COUNT: 0x8005ff38,
     /** `int vs_main_scoredata.enemyKillFlags[26]` (`vs_Scoredata + 0x9C`, 832-bit `subType` mask) */
     ENEMY_KILL_FLAGS: 0x8005ff3c,
@@ -33,6 +34,9 @@ export const VS_ADDR = {
     ARTS_STATUS: 0x80060040,
     /** `vs_Gametime vs_main_gametime` (`u8[4]`: `+0`=frames, `+1`=s, `+2`=m, `+3`=h, `0x80042654`) */
     GAMETIME: 0x80061074,
+    /** `char vs_main_stateFlags.unk80[..]` (`vs_Flags + 0x80`): how far the story is, and the fights
+     * won this game (`VS_STORY`) */
+    STORY_FLAGS: 0x80061618,
     /** `char vs_main_stateFlags.gameOver` (`vs_Flags + 0xA4`) */
     GAME_OVER_FLAG: 0x8006163c,
     /** `char vs_main_stateFlags.bronzeKeyObtained..chestKeyObtained` (`vs_Flags + 0x380`, `u8[8]`) */
@@ -51,7 +55,7 @@ export const VS_ADDR = {
     ZONE_SCENE_ID: 0x800f18e8,
     /** `Actor* vs_battle_actors[16]` (slot 0 = Ashley, 1..15 = room actors, `BATTLE.PRG`) */
     BATTLE_ACTORS: 0x800f1928,
-    /** `u32` `BATTLE.PRG` gameplay mode (`1`=free-roam, `2`=combat sphere, `3`=cutscene, `4`=menu, `0x8006E170`) */
+    /** `u32` `BATTLE.PRG` gameplay mode (`1`=free-roam, `2`=combat sphere, `3`=cutscene, `5`=menu, `0x8006E170`) */
     BATTLE_MODE: 0x800f196c,
     /** `Actor* vs_battle_characterState` (pointer to Ashley Riot, `SLUS_010.40` `0x80042E08`) */
     ASHLEY_ACTOR_PTR: 0x800f19fc,
@@ -99,13 +103,30 @@ export const VS_START_STATE = {
     CONTINUE_ACTIVE: 5,
 } as const;
 
+/**
+ * The bytes of `vs_Flags` the disc's own scripts keep the story in, as offsets in `vs_Flags`. The
+ * decomp leaves them unnamed; every script on the disc that sets or tests them was read
+ * (2026-12-28). All start a new game at 0, New Game+ too.
+ */
+export const VS_STORY = {
+    FIRST: 0x80,
+    BYTES: 0xb0,
+    /** 1 in the first room to 83 in the last fight */
+    PROGRESS: 0x82,
+    /** 1 after the Wine Cellar's lever to 38 inside the cathedral: the story's fights and roads */
+    ROUTE: 0xbb,
+} as const;
+
+/** 1, 5 and 7 were read beside the screen on three shared saves (2026-12-28). */
 export const VS_BATTLE_MODE = {
     INIT: 0,
     FREE_ROAM: 1,
     COMBAT_TARGET: 2,
     CUTSCENE: 3,
-    MAIN_MENU: 4,
-    QUICK_MENU: 5,
+    /** set by an action's effect */
+    ACTION_EFFECT: 4,
+    /** the Triangle menu and every page under it */
+    MENU: 5,
     SHORTCUT_MENU: 6,
     FREE_LOOK: 7,
     CAMERA_TRANSITION_A: 8,

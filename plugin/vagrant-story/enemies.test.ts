@@ -14,7 +14,9 @@ import {
 } from './addresses.js';
 import { VS_COUNTED_ROOM_IDS } from './checklists.js';
 import { VS_BOSS_SUBTYPES } from './enemies.js';
-import { decodeVsString } from './items.js';
+import { decodeVsString, VS_BOSS_MISSIONS } from './items.js';
+import { parseVsMpdRoom, readVsZoneMapLookup } from './mpd.js';
+import { vsLocationForScene } from './places.js';
 import { seedWineCellarConsole } from './source.fixtures.js';
 import { vsSource } from './source.js';
 
@@ -86,9 +88,19 @@ function openRom(file: string) {
 const ZONE_KIND_BYTES = 0x464;
 const ZONE_FILE_BYTES = 8;
 const ROOM_FOE_BYTES = 0x28;
+/** `MpdEnemy.disposition`: 1 makes an actor friendly (`actorRoleFriendly`) */
+const ROOM_FOE_DISPOSITION = 0x23;
+const FRIENDLY = 1;
+
+interface PlacedKind {
+    readonly name: string;
+    readonly rooms: Set<number>;
+    readonly areas: Set<string>;
+    friendly: boolean;
+}
 
 /** Every kind of actor (`subType`) the disc's rooms place, with its name and its rooms. */
-function placedKinds(file: string): Map<number, { name: string; rooms: Set<number> }> {
+function placedKinds(file: string): Map<number, PlacedKind> {
     const disc = openRom(file);
     const read = (name: string): Buffer | null => {
         const entry = disc.findFile(name);
@@ -96,7 +108,8 @@ function placedKinds(file: string): Map<number, { name: string; rooms: Set<numbe
     };
     const pad = (n: number) => String(n).padStart(3, '0');
     const exe = Buffer.from(disc.exe.bytes);
-    const kinds = new Map<number, { name: string; rooms: Set<number> }>();
+    const lookup = readVsZoneMapLookup(disc.exe.bytes);
+    const kinds = new Map<number, PlacedKind>();
     const zones = new Map<number, Buffer | null>();
     for (let room = 0; room < 512; room++) {
         const zone = exe.readUInt8(VS_EXE_ZONE_MAP_FILE_OFFSET + 2 * room);
@@ -113,8 +126,11 @@ function placedKinds(file: string): Map<number, { name: string; rooms: Set<numbe
             if (mpd.readUInt8(at) !== 0 || kind >= count) continue;
             const from = 4 + count * ZONE_FILE_BYTES + kind * ZONE_KIND_BYTES;
             const subType = section.readUInt16LE(from);
-            const seen = kinds.get(subType) ?? { name: decodeVsString(section, from + 4, 24), rooms: new Set() };
+            const seen = kinds.get(subType) ?? { name: decodeVsString(section, from + 4, 24), rooms: new Set(), areas: new Set(), friendly: false };
             seen.rooms.add(room);
+            const area = vsLocationForScene(parseVsMpdRoom(room, mpd, lookup)?.sceneId ?? 0, room);
+            if (area) seen.areas.add(area);
+            seen.friendly ||= mpd.readUInt8(at + ROOM_FOE_DISPOSITION) === FRIENDLY;
             kinds.set(subType, seen);
         }
     }
@@ -137,7 +153,7 @@ describe('Vagrant Story: a foe’s health', () => {
     });
 
     it.each<[string, Foe]>([
-        ['one in a scene, not fighting', { role: 0x08, hp: 100, maxHp: 100 }],
+        ['one that stands by, not fighting', { role: 0x08, hp: 100, maxHp: 100 }],
         ['one its scene has put to sleep', { role: VS_ACTOR.ROLE_ENGAGED | DORMANT }],
         ['a prop the game gives 0 of 0', { hp: 0, maxHp: 0 }],
         ['an amount below 0', { hp: -1 }],
@@ -146,6 +162,18 @@ describe('Vagrant Story: a foe’s health', () => {
         const only = onlyFoe(foe);
         expect(only.id).toBe('actor-1');
         expect(only).not.toHaveProperty('health');
+    });
+
+    it.each<[string, Foe, number]>([
+        ['a scene’s prop', { role: 0x08, mode: VS_BATTLE_MODE.CUTSCENE }, 0],
+        ['a foe fighting on into a scene', { mode: VS_BATTLE_MODE.CUTSCENE }, 1],
+        ['one that stands by in play', { role: 0x08 }, 1],
+        ['one with no kind at all', { subType: 0 }, 0],
+    ])('VS-21: the Map draws only a foe, for %s', (_, foe, shown) => {
+        const state = pollWith(foe);
+        expect(state.enemies).toHaveLength(shown);
+        expect(state.counters?.enemiesInRoom).toBe(shown);
+        expect(state.npcs).toEqual([]);
     });
 
     it('VS-12: Sydney, at Ashley’s side against Grissom, is a person on the Map, not a foe', () => {
@@ -234,5 +262,13 @@ describe('Vagrant Story: a foe’s health', () => {
             .filter(([, k]) => counted(k.rooms) <= 3)
             .map(([id]) => id);
         expect(others.sort((a, b) => a - b)).toEqual(ORDINARY_KINDS);
+
+        /* VS-20: each boss mission's place is one the disc puts that boss in */
+        for (const mission of VS_BOSS_MISSIONS) {
+            const kind = mission.killBits.find(bit => VS_BOSS_SUBTYPES.has(bit)) ?? -1;
+            expect([...(kinds.get(kind)?.areas ?? [])], mission.id).toContain(mission.location);
+        }
+        /* VS-21: the disc puts nobody friendly in any room */
+        expect([...kinds.values()].filter(k => k.friendly).map(k => k.name)).toEqual([]);
     }, 60_000);
 });
