@@ -1,4 +1,5 @@
-import type { Catalogue, Condition } from '@gameslate/sdk';
+import type { Catalogue, Condition, GameState, SpoilerView } from '@gameslate/sdk';
+import { createEvaluationContext, evaluate, getMissionReach, namesMatcher, spoilerView, unseenNames } from '@gameslate/sdk';
 import { playAsNext } from '@gameslate/sdk/testing';
 import { describe, expect, it } from 'vitest';
 import plugin from './live.js';
@@ -195,6 +196,90 @@ it.each(Object.entries(NOT_IN_MISSIONS))('%s: Missions names nobody from a new g
     ];
     expect(drawn.length).toBeGreaterThan(0);
     expect([...new Set(drawn)].filter(t => words.test(t))).toEqual([]);
+});
+
+/*
+ * The quests held back until the save is there, at the default spoiler level: chapters (from 0)
+ * whose title on the disc tells a turn, and Chrono Trigger's endgame quests, which open with
+ * chapter 23. Written out here, so a gate dropped or moved in the pack fails.
+ */
+const HELD_CHAPTERS: Record<string, { held: readonly number[]; last: number; endgame?: number }> = {
+    'chrono-trigger': { held: [2, 4, 22, 23], last: 25, endgame: 23 },
+    xenogears: { held: [4, 15, 27, 28, 31, 32, 42, 43, 48, 50, 52, 55], last: 67 },
+};
+
+describe.each(Object.entries(HELD_CHAPTERS))('%s: quests held back until reached (#12)', (id, { held, last, endgame }) => {
+    const found = plugin.packs.find(p => p.id === id);
+    if (!found) throw new Error(`no pack ${id}`);
+    const cat = found.catalogue;
+    const main = cat.missions.filter(m => m.group === 'main');
+    const side = cat.missions.filter(m => m.group === 'side');
+
+    /* a save at the start of chapter `at`, every count that says so set together; `last + 1` is a
+     * finished game, whose last value is the last quest's own */
+    function saveAt(at: number): GameState {
+        const before = at === 0 ? undefined : main[at - 1]?.done;
+        const progress = before && 'counter' in before ? before.gte : 0;
+        const counters: Record<string, number> = id === 'xenogears' ? { storyProgress: progress ?? 0 } : {};
+        return {
+            phase: 'in_stage',
+            provenance: { source: 'ram', asOf: 0 },
+            locationId: 'nowhere',
+            position: null,
+            inventory: [],
+            objectives: {},
+            flags: endgame === undefined ? {} : { endgameUnlocked: at >= endgame, questBlackOmen: at > last },
+            counters: { chapter: Math.min(at, last), ...counters },
+        };
+    }
+
+    /* what the Missions page draws of a quest, as its MissionList works it out */
+    function drawn(m: Catalogue['missions'][number], state: GameState): SpoilerView {
+        const ctx = createEvaluationContext(cat, state);
+        const reach = getMissionReach(m, state, ctx);
+        const names = unseenNames({ catalogue: cat, state, ctx, level: 'left', isRevealed: () => false, unvisitedAreas: [] });
+        return spoilerView('left', {
+            found: reach === 'reached' ? 'met' : reach === 'ahead' ? 'unmet' : 'unknown',
+            ...(m.revealWhen ? { safe: evaluate(m.revealWhen, state, ctx) } : {}),
+            kind: 'title',
+            namesUnseen: namesMatcher(names)(m.title),
+        });
+    }
+
+    const chapters = Array.from({ length: last + 2 }, (_, at) => at);
+
+    it('has every chapter it speaks of', () => expect(main).toHaveLength(last + 1));
+
+    it.each(chapters)('a save at chapter %i: the held ones ahead are a "?", every one reached is shown', at => {
+        const state = saveAt(at);
+        const views = main.map(m => drawn(m, state));
+        expect(views.flatMap((v, i) => (v === 'masked' ? [i] : []))).toEqual(held.filter(i => i > at));
+        expect(views).not.toContain('withheld');
+    });
+
+    it('opens the endgame quests together at their chapter, and keeps them open', () => {
+        if (endgame === undefined) return;
+        const gated = side.filter(m => m.revealWhen);
+        expect(gated).toHaveLength(8);
+        for (const at of chapters) {
+            const state = saveAt(at);
+            /* only the gate: a title naming a find (the Sun Stone) stays a "?" until it is held */
+            const open = gated.map(m => (m.revealWhen ? evaluate(m.revealWhen, state) : 'none'));
+            expect(new Set(open), `chapter ${at}`).toEqual(new Set([at >= endgame ? 'met' : 'unmet']));
+        }
+    });
+
+    it('with the story not read, holds back only these, and a quest the save marks done stays shown', () => {
+        const { counters: _none, ...rest } = saveAt(last);
+        const unread: GameState = { ...rest, flags: {}, counters: {} };
+        const views = main.map(m => drawn(m, unread));
+        expect(views.flatMap((v, i) => (v === 'masked' ? [i] : []))).toEqual(held);
+        for (const m of side.filter(q => q.revealWhen)) {
+            expect(drawn(m, unread), m.id).toBe('masked');
+            const flag = 'flag' in m.done ? m.done.flag : '';
+            expect(drawn(m, { ...unread, flags: { [flag]: true } }), m.id).toBe('shown');
+        }
+    });
 });
 
 describe.each(Object.entries(NOT_BEFORE))('%s: a step’s words tell nothing ahead of the story (#12)', (id, rules) => {
