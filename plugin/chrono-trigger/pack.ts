@@ -92,27 +92,27 @@ const walkthrough: Walkthrough = {
     chapters: [
         {
             id: 'wt_millennial_fair_600ad',
-            title: '1. Leene Square & Rescuing Queen Leene (1000 A.D. → 600 A.D.)',
+            title: '1. Leene Square & Guardia Castle (1000 A.D. & 600 A.D.)',
             locationId: 'leene-square',
             steps: [
                 {
                     id: 'step_fair_pendant',
                     title: 'Meet Marle at Leene Bell & Test Lucca’s Telepod',
-                    text: 'Bump into Marle at Leene Bell Plaza, return her Pendant cleanly (avoiding stealing lunches or selling the Pendant for an innocent jury verdict later!), then follow her into Lucca’s Telepod portal.',
+                    text: 'Bump into Marle at Leene Bell Plaza, give her Pendant back without trying to sell it, and leave the old man’s lunch alone: how you behave at the fair is remembered. Then try Lucca’s Telepod.',
                     done: { counter: 'chapter', gte: 1 },
                     locationId: 'leene-square',
                 },
                 {
                     id: 'step_cathedral_yakra',
-                    title: 'Recruit Frog in Manoria Cathedral & Defeat Yakra',
-                    text: 'Inspect the shiny Naga-ette Bromide/hairpin in Manoria Cathedral’s left nuns’ chapel to reveal the hidden organ switch, team up with Frog, and defeat Yakra with X-Strike.',
+                    title: 'Visit Guardia Castle & Search Manoria Cathedral (600 A.D.)',
+                    text: 'Cross Truce Canyon and the forest to Guardia Castle, then go on to Manoria Cathedral. Examine the shiny spot by the altar, be ready for a fight, then use the organ to find the hidden door. X-Strike, a Tech for two, works well on the boss.',
                     done: { any: [{ has: 'item_gate_key' }, { counter: 'chapter', gte: 3 }] },
                     locationId: 'cathedral',
                 },
                 {
                     id: 'step_trial_prison',
-                    title: 'Escape Guardia Prison Towers & Cross into 2300 A.D.',
-                    text: 'Break out of Guardia Castle’s execution cell (or wait for Lucca’s rescue), defeat the Dragon Tank by destroying its Grinder head first so it cannot heal, and dive through the Guardia Forest Time Gate.',
+                    title: 'Go Back to Guardia Castle (1000 A.D.) & Find a New Time Gate',
+                    text: 'Go from the fair to Guardia Castle. If you get stuck there, wait and help comes. Destroy the Dragon Tank’s head first so it cannot heal, then make for the Time Gate in Guardia Forest.',
                     done: { counter: 'chapter', gte: 5 },
                     locationId: 'guardia-castle-1000',
                 },
@@ -120,20 +120,20 @@ const walkthrough: Walkthrough = {
         },
         {
             id: 'wt_ruined_future_end_of_time',
-            title: '2. Ruined Future & The End of Time (2300 A.D.)',
+            title: '2. Arris Dome & The End of Time (2300 A.D.)',
             locationId: 'arris-dome',
             steps: [
                 {
                     id: 'step_arris_seed',
-                    title: 'Defeat Guardian in Arris Dome & Watch the 1999 A.D. Recording',
+                    title: 'Defeat Guardian in Arris Dome & Bring Back the Seed',
                     text: 'Catch the scurrying rat in Arris Dome’s rafters to learn the console password (L+R, then A/X), destroy Guardian’s two Bits before hitting its core, and deliver the Seed to Doan for the Bike Key.',
                     done: { any: [{ has: 'item_bike_key' }, { counter: 'chapter', gte: 6 }] },
                     locationId: 'arris-dome',
                 },
                 {
                     id: 'step_factory_end_of_time',
-                    title: 'Repair Robo at Proto Dome & Reach The End of Time',
-                    text: 'Race Johnny across Lab 32, power up Proto Dome’s portal via the Factory Ruins security cranes (X-A-B-Y / Cross-Circle-Square-Triangle), and step into the End of Time to unlock Magic from Spekkio.',
+                    title: 'Power Up Proto Dome & Reach The End of Time',
+                    text: 'Race Johnny across Lab 32, power up Proto Dome’s portal via the Factory Ruins security cranes (X-A-B-Y / Cross-Circle-Square-Triangle), and step into the End of Time, where you can learn Magic.',
                     done: { counter: 'chapter', gte: 7 },
                     locationId: 'end-of-time',
                 },
@@ -141,7 +141,7 @@ const walkthrough: Walkthrough = {
         },
         {
             id: 'wt_masamune_magus',
-            title: '3. Reforging the Masamune & Magus’s Castle (600 A.D. & 65M B.C.)',
+            title: '3. The Masamune & Magus’s Castle (600 A.D. & 65M B.C.)',
             locationId: 'magus-castle',
             steps: [
                 {
@@ -153,8 +153,8 @@ const walkthrough: Walkthrough = {
                 },
                 {
                     id: 'step_masamune_reforge',
-                    title: 'Claim Bent Sword, Bent Hilt & Prehistoric Dreamstone',
-                    text: 'Win the Bent Sword atop Denadoro Mountains, retrieve the Hero Medal from Tata and Bent Hilt from Frog’s chest, then win Ayla’s Dreamstone and defeat Nizbel in Reptite Lair so Melchior reforges the Masamune.',
+                    title: 'Seek the Masamune in the Denadoro Mountains, Cursed Woods & Prehistory',
+                    text: 'Climb to the top of the Denadoro Mountains, get the Hero Medal from Tata, and look in the chest in Frog’s Burrow. Show Melchior what you find: the stone he asks for is in prehistory, won in Ioka, and you must beat Nizbel in Reptite Lair to get home.',
                     done: {
                         any: [
                             { has: 'item_masamune' },
@@ -180,14 +180,14 @@ const walkthrough: Walkthrough = {
                 {
                     id: 'step_zeal_pendant',
                     title: 'Charge Marle’s Pendant & Claim the Epoch in Keeper’s Dome',
-                    text: 'Charge Marle’s Pendant at Zeal Palace’s Mammon Machine, return through the sealed Prehistoric gate to 2300 A.D., and open Keeper’s Dome’s sealed inner vault to pilot Balthasar’s Epoch.',
+                    text: 'Charge Marle’s Pendant at Zeal Palace’s Mammon Machine, and later open Keeper’s Dome’s sealed inner vault in 2300 A.D. to pilot the Epoch.',
                     done: { any: [{ flag: 'epochUnlocked' }, { counter: 'chapter', gte: 19 }] },
                     locationId: 'keepers-dome-death-peak',
                 },
                 {
                     id: 'step_woe_ocean_palace',
-                    title: 'Free Melchior on Mt. Woe & Descend the Ocean Palace',
-                    text: 'Shatter Giga Gaia’s arms on the Mountain of Woe, carry Melchior’s Ruby Knife into the Ocean Palace, escape Dalton’s Blackbird prison, and meet Magus on North Cape (decline combat to recruit him!).',
+                    title: 'Climb the Mountain of Woe & Descend into the Ocean Palace',
+                    text: 'Shatter Giga Gaia’s arms on the Mountain of Woe, then carry the Ruby Knife into the Ocean Palace. Afterwards, find your way off the Blackbird, and say no to the fight offered at North Cape: refusing gains you more.',
                     done: { any: [{ flag: 'endgameUnlocked' }, { counter: 'chapter', gte: 23 }] },
                     locationId: 'ocean-palace',
                 },
