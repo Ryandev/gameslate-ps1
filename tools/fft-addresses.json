@@ -63,6 +63,9 @@
     "g_world_map_screen_request",
     "s_shop_main_menu_running",
     "g_shop_menu_step",
+    "g_formation_current_menu",
+    "s_formation_main_menu_initialized",
+    "g_formation_screen_running",
     "g_job_unlock_requirements",
     "g_proposition_data"
   ],

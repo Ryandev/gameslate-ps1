@@ -67,13 +67,14 @@ export const XG_FIELD_LOCATIONS: readonly XgLocationSpec[] = [
         id: 'pirates-lair',
         name: "Bart's Lair",
         region: 'Ignas (Aveh)',
-        fieldRanges: [[74, 85]],
+        fieldRanges: [[74, 84]],
     },
     {
         id: 'nisan-sanctuary',
         name: 'Nisan & Road to Nisan',
         region: 'Ignas (Nisan)',
-        fieldRanges: [[86, 100]],
+        /* 85 is a shop of the town: its door opens on the same street as 86 to 92's */
+        fieldRanges: [[85, 100]],
     },
     {
         id: 'bledavik-aveh',
@@ -178,25 +179,34 @@ export const XG_FIELD_LOCATIONS: readonly XgLocationSpec[] = [
         id: 'tauras-house-mahanon',
         name: "Taura's House & Mahanon",
         region: 'Disc 2 Sanctuary',
-        fieldRanges: [[612, 626]],
+        /* 652 to 655 are the way through Mahanon, reached from the scenes of 612 to 626 */
+        fieldRanges: [
+            [612, 626],
+            [652, 655],
+        ],
     },
     {
         id: 'anima-dungeon-1',
         name: 'Anima Relic 1',
         region: 'Ignas',
-        fieldRanges: [[627, 641]],
+        fieldRanges: [[627, 638]],
     },
     {
         id: 'anima-dungeon-2',
         name: 'Anima Relic 2',
         region: 'Aquvy',
-        fieldRanges: [[642, 653]],
+        /* 639 and 640 are its last rooms and 641 its lake: their doors open on 643 and 650 */
+        fieldRanges: [[639, 651]],
     },
     {
         id: 'golgoda-merkava',
         name: 'Golgoda, Point Bethlehem & Merkava',
         region: 'Merkava',
-        fieldRanges: [[654, 684]],
+        /* 709 to 716 are Merkava's central core, first walked before the Snowfield and again on the way to 717 */
+        fieldRanges: [
+            [656, 684],
+            [709, 716],
+        ],
     },
     {
         id: 'snowfield-hideout',
@@ -208,7 +218,10 @@ export const XG_FIELD_LOCATIONS: readonly XgLocationSpec[] = [
         id: 'deus',
         name: 'Deus',
         region: 'Bethlehem',
-        fieldRanges: [[702, 719]],
+        fieldRanges: [
+            [702, 708],
+            [717, 719],
+        ],
     },
     {
         id: 'scenario-chambers',

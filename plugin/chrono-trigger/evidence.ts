@@ -16,13 +16,13 @@ export const CT_EVIDENCE_GROUPS = [
     'playtime',
     /* Key items and Elemental Rocks */
     'items',
-    /* Party slots and recruited mask (who leads, who has joined) */
+    /* The nine party slots (who leads, who is with the party) */
     'party',
     /* Storyline byte, chapter index and the endgame unlock */
     'story',
     /* Millennial Fair Silver Points: 0 in every save seen */
     'silverPoints',
-    /* Endgame side-quest bits: shared saves refuted two of the eight */
+    /* Endgame side-quest bits, as Gaspar's own script asks about them */
     'quests',
     /* Chest bitfield */
     'chests',
@@ -53,6 +53,7 @@ export const CT_TRACKED: ReadonlySet<CtEvidenceGroup> = new Set<CtEvidenceGroup>
     'items',
     'party',
     'story',
+    'quests',
     'chests',
     'scriptFlags',
     'techs',

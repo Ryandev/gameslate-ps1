@@ -227,16 +227,15 @@ it('builds live & asset bundles, preserves license headers, and decodes all PS1 
         const fft = plugin.live.sources.find(s => s.gameId === 'final-fantasy-tactics');
         expect(fft).toBeDefined();
         const fftState = fft?.createSession(fftPsx.memory)?.poll();
-        /* The bundle ships the campaign values untracked; the World Map, the company and the Brave
-           Story's lists on (final-fantasy-tactics/evidence.ts) */
+        /* Every group the saves have shown is on (final-fantasy-tactics/evidence.ts) */
         expect(fftState).toMatchObject({ phase: 'in_stage', locationId: 'ivalice-world-map' });
         expect(fftState?.position).toEqual({ x: 40, y: 0, z: -30, headingDeg: 180 });
-        expect(fftState?.counters).toMatchObject({ partySize: 1, highestLevel: 8, ramzaLevel: 8, unlockedJobs: 2, unexploredLands: 0 });
-        /* and nothing of the campaign's (gil, chapter, playtime) */
+        expect(fftState?.counters).toMatchObject({ gil: 4500, chapter: 1, partySize: 1, highestLevel: 8, ramzaLevel: 8, unlockedJobs: 2, unexploredLands: 0 });
         expect(Object.keys(fftState?.counters ?? {}).sort()).toEqual([
-            'expStep', 'expToNext', 'guestsInCompany', 'highestLevel', 'partySize', 'ramzaBrave',
-            'ramzaExp', 'ramzaFaith', 'ramzaLevel', 'rareTreasures',
-            'scripturesAndNovels', 'unexploredLands', 'unlockedJobs', 'zodiacStones',
+            'casualties', 'chapter', 'expStep', 'expToNext', 'gil', 'guestsInCompany', 'highestLevel',
+            'injured', 'partySize', 'playtimeMs', 'ramzaBrave', 'ramzaExp', 'ramzaFaith', 'ramzaLevel',
+            'rareTreasures', 'scripturesAndNovels', 'storyProgress', 'unexploredLands', 'unlockedJobs',
+            'zodiacStones',
         ]);
 
         /* 6. Chrono Trigger inside QuickJS */
@@ -246,10 +245,7 @@ it('builds live & asset bundles, preserves license headers, and decodes all PS1 
         ctPsx.writeU32(CT_RAM.overlayId, CT_OVERLAY.FIELD_KOK);
         ctPsx.writeU32(CT_RAM.masterMode, 1);
         ctPsx.write(CT_RAM.mapId, 2, 0x005); // the Millennial Fair
-        ctPsx.write(CT_RAM.partySlot1, 1, 0);
-        ctPsx.write(CT_RAM.partySlot2, 1, 0x80);
-        ctPsx.write(CT_RAM.partySlot3, 1, 0x80);
-        ctPsx.write(CT_RAM.recruitedMask, 1, 0x80);
+        for (let i = 0; i < CT_RAM.partySlotCount; i++) ctPsx.write(CT_RAM.partySlot1 + i, 1, i === 0 ? 0 : 0x80);
         ctPsx.write(CT_RAM.charStatsBase + CT_CHAR_OFF.hp, 2, 70);
         ctPsx.write(CT_RAM.charStatsBase + CT_CHAR_OFF.maxHp, 2, 70);
         ctPsx.write(CT_RAM.charStatsBase + CT_CHAR_OFF.level, 1, 1);
@@ -303,8 +299,9 @@ it('builds live & asset bundles, preserves license headers, and decodes all PS1 
             const readme = fs.readFileSync(path.join(__dirname, pack.id, 'README.md'), 'utf8');
             const labels = open.map(id => pack.catalogue.counters?.find(c => c.id === id)?.label);
             expect(labelsNamedOpeningNothing(readme), pack.id).toEqual(labels);
-            /* no always-drawn title or chip names what a reveal keeps back; Castlevania's sub-weapons, all named in Ref, wait only for a save (SOTN-111) */
-            const allowedNames = pack.id === 'castlevania-sotn' ? SOTN_SUBWEAPONS.map(w => w.label) : [];
+            /* no always-drawn title or chip names what a reveal keeps back; Castlevania's sub-weapons, all named in Ref, wait only for a save (SOTN-111), and one of Chrono Cross's items has the game's own name (CC-28) */
+            const allowed: Record<string, string[]> = { 'castlevania-sotn': SOTN_SUBWEAPONS.map(w => w.label), 'chrono-cross': [pack.title] };
+            const allowedNames = allowed[pack.id] ?? [];
             const checked = pack.id === 'castlevania-sotn' ? withStepsHeldByCastle(pack.catalogue) : pack.catalogue;
             expect(spoilerProblems(checked, { allowedNames }), pack.id).toEqual([]);
         }

@@ -66,6 +66,10 @@ describe('Final Fantasy Tactics tactical battlefield & Ivalice World Map extract
         expect(drawings).toHaveLength(1);
         const layer = location.map?.layers[0];
         expect(layer?.rooms).toEqual([56]);
+        /* FFT-28: named by its own place on the World Map (node 18), and an interior by none */
+        expect(location.reachedWhen).toEqual({ bit: { set: 'worldPlaces', index: 2, mask: 4 } });
+        const inside = buildFftBattleLocationMap({ id: 'ivalice-interlude', name: 'Interiors' }, [grid], new Map());
+        expect(inside.location.reachedWhen).toBeUndefined();
         /* Nothing is drawn on a battlefield that marks nothing: only the calibration points */
         expect(new Set(layer?.landmarks.map(lm => lm.kind))).toEqual(new Set(['calibration']));
         const [a, , dx, , negScale, dz] = layer?.affine ?? [1, 0, 0, 0, -1, 0];

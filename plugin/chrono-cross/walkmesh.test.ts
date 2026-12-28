@@ -76,7 +76,7 @@ describe('Chrono Cross CPT room walkmesh & Field VM parser (disc-free)', () => {
 
         /* Entity 3 (another gift): 0x26 XYZ (-30, -10, 40), 0x02 gate on var 0x0060, slot 3 0xBB literal 33 */
         const e3Init = new Uint8Array([
-            0x26, 0xe2, 0xff, 40, 0, 0xf6, 0xff, 0x00,
+            0x26, 0xe2, 0xff, 40, 0, 0xf6, 0xff, 0xe0,
             0x02, 0x60, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
             0x00,
         ]);
@@ -117,6 +117,7 @@ describe('Chrono Cross CPT room walkmesh & Field VM parser (disc-free)', () => {
         expect(room.chests).toEqual([
             {
                 entityIndex: 2,
+                heightKnown: false,
                 position: [-40, 0, 80],
                 lootCodes: [97],
                 kind: 'thing',
@@ -125,6 +126,7 @@ describe('Chrono Cross CPT room walkmesh & Field VM parser (disc-free)', () => {
             },
             {
                 entityIndex: 3,
+                heightKnown: true,
                 position: [-30, -10, 40],
                 lootCodes: [33],
                 kind: 'gift',
@@ -173,6 +175,48 @@ describe('Chrono Cross CPT room walkmesh & Field VM parser (disc-free)', () => {
         expect(wm.worldNodes).toEqual([
             { entityIndex: 1, label: 'Bay', position: [30, 0, 30], destRoom: 37 },
         ]);
+    });
+
+    describe('CC-21: how high the game puts a thing down', () => {
+        /* four floors one over the other, in no order, the lowest one blocked to walking; the console's y runs down */
+        const HEIGHTS = [-550, 0, -1650, -2747];
+        const LOWEST_BLOCKED = 1;
+        const chestAt = (init: number[]) => {
+            const corners = HEIGHTS.flatMap((y): Array<[number, number, number]> => [[0, y, 0], [100, y, 0], [0, y, 100]]);
+            const triangles = HEIGHTS.map((_, i) => ({ v0: 3 * i, v1: 3 * i + 1, v2: 3 * i + 2, n0: -1, n1: -1, n2: -1, attrIndex: i === LOWEST_BLOCKED ? 1 : 0 }));
+            const gift = new Uint8Array([...init, 0x02, 0x50, 0, 0, 0, 0, 0, 0, 0x00]);
+            const sub3 = buildScriptSub3({
+                entrances: [],
+                entitySlots: [{ 0: new Uint8Array([0x10, 0x40, 0x04, 2, 0, 0x40, 0x00]) }, { 0: gift, 2: new Uint8Array([0xbb, 0x00, 33, 0x80, 0x00]) }],
+            });
+            const none = new Uint8Array(0);
+            const file = packCpt([none, none, none, sub3, buildTrianglesSub4(triangles), buildVerticesSub5(corners), buildAttrSub6([0, 0x00800000])]);
+            const chest = parseRoomWalkmesh(27, file).chests?.[0];
+            if (!chest) throw new Error('the room gives nothing');
+            return { position: chest.position, heightKnown: chest.heightKnown };
+        };
+        const placed = (level: number[]) => [0x25, 20, 0, 30, 0, 0xc0, ...level];
+
+        it.each([
+            ['the lowest floor, a blocked one, for level 0', [0, 0x80], 0],
+            ['the next one up for level 1', [1, 0x80], -550],
+            ['the highest for level 3', [3, 0x80], -2747],
+            ['the highest for a level past it', [9, 0x80], -2747],
+            ['the floor of a level kept in a variable', [0x40, 0x04], -1650],
+        ])('takes %s', (_, level, height) => {
+            expect(chestAt(placed(level))).toEqual({ position: [20, height, 30], heightKnown: true });
+        });
+
+        it('takes a height the script gives, and knows none for a level worked out as the game runs', () => {
+            expect(chestAt([0x26, 20, 0, 30, 0, 0x9c, 0xff, 0xe0])).toEqual({ position: [20, -100, 30], heightKnown: true });
+            expect(chestAt(placed([0x99, 0x04]))).toEqual({ position: [20, 0, 30], heightKnown: false });
+        });
+
+        it('leaves a hidden spot under every floor there to the floor it is found from', () => {
+            /* 450 under the lowest floor, then 2,000 over the highest: only what hangs above is where it looks */
+            expect(chestAt([0x26, 20, 0, 30, 0, 0xc2, 0x01, 0xe0])).toEqual({ position: [20, 450, 30], heightKnown: false });
+            expect(chestAt([0x26, 20, 0, 30, 0, 0x75, 0xed, 0xe0])).toEqual({ position: [20, -4747, 30], heightKnown: true });
+        });
     });
 
     it('handles Field VM extended opcodes, packed flag limits, and throws on malformed walkmesh buffers', () => {
@@ -264,13 +308,13 @@ describe('Chrono Cross CPT room walkmesh & Field VM parser (disc-free)', () => {
             expect(r38.triangles.length).toBeGreaterThan(0);
             expect(r410.triangles.length).toBeGreaterThan(0);
             expect(r411.triangles.length).toBeGreaterThan(0);
-            /* World Map warps into Opassa Beach (37/38), Arni (27/28), and Dead Sea / Sea of Eden */
+            /* World Map warps into Arni (27/28) and its pier (37/38), and Death's Door / Sea of Eden */
             expect(dests.has(37) || r37.doorways.some(d => d.destRoom >= 250 && d.destRoom <= 261)).toBe(
                 true,
             );
-            expect(locationIdForRoom(37, 1)).toBe('opassa-beach-home');
-            expect(locationIdForRoom(38, 2)).toBe('opassa-beach-another');
-            expect(locationIdForRoom(410, 1)).toBe('the-dead-sea');
+            expect(locationIdForRoom(37, 1)).toBe('arni-village');
+            expect(locationIdForRoom(38, 2)).toBe('arni-village');
+            expect(locationIdForRoom(410, 1)).toBe('deaths-door');
             expect(locationIdForRoom(411, 2)).toBe('sea-of-eden');
         },
     );

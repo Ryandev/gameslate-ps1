@@ -1,6 +1,7 @@
 import type {
     Catalogue,
     CollectibleSet,
+    Condition,
     GamePack,
     GameState,
     ReferenceEntry,
@@ -15,7 +16,7 @@ import {
 } from './checklists.js';
 import { specToChecklistFacts, specToGuideFacts } from '../entry-facts.js';
 import { psxTheme } from '../psx-theme.js';
-import { XG_CHESTS_SET, XG_GAME_ID } from './addresses.js';
+import { XG_CHESTS_SET, XG_CHEST_FLAGS_START, XG_GAME_ID } from './addresses.js';
 import {
     XG_CHAPTER_MISSIONS,
     XG_GEARS,
@@ -59,6 +60,11 @@ const SECTION_LABELS: Readonly<Record<XgActSection, string>> = {
 };
 /* Chapters (from 0) whose title on the disc tells a turn of the story: a "?" until reached (#12). */
 const XG_TELLING_CHAPTERS: ReadonlySet<number> = new Set([4, 15, 27, 28, 31, 32, 42, 43, 48, 50, 52, 55]);
+/** A bit of the save's field variables, by its byte there as the field scripts name it. */
+const savedBit = (byteIndex: number, mask: number): Condition => ({
+    bit: { set: XG_CHESTS_SET, index: byteIndex - XG_CHEST_FLAGS_START, mask },
+});
+
 const SIDE_QUEST_SECTION = 'Side Quests, Relics & Hangar Upgrades';
 
 const itemGuide: ReferenceEntry[] = [
@@ -100,7 +106,7 @@ const itemGuide: ReferenceEntry[] = [
             item: eq.id,
             ...guideFacts(eq),
             uses: usesOf(eq.summary),
-            locationId: eq.locationId,
+            ...(eq.locationId === undefined ? {} : { locationId: eq.locationId }),
         }),
     ),
 ];
@@ -114,24 +120,73 @@ const walkthrough: Walkthrough = {
             steps: [
                 {
                     id: 'step_lahan_rps_citan',
-                    title: 'Win the Missable RPS Badge in Lahan & Visit Citan’s Workshop',
-                    text: 'Before climbing Mountain Path to Citan’s House, challenge the RPS Champion in Lahan Village and win 5 straight rounds for the missable RPS Badge, plus inspect the bar/Alice’s house for the Mermaid Tear. After viewing Citan’s music box, go back down to Lahan that night.',
+                    title: 'Win the Missable RPS Badge in Lahan',
+                    text: 'Before climbing Mountain Path, challenge the RPS Champion in Lahan Village and win 5 straight rounds for the missable RPS Badge. The drunk man in the village gives you the Mermaid Tear. Then take the path up to Citan’s house.',
+                    done: { counter: 'storyProgress', gte: 10 },
+                    locationId: 'lahan-village',
+                },
+                {
+                    id: 'step_citans_house',
+                    title: 'Visit Citan’s House',
+                    text: 'See Citan and his family, look over the yard for hidden items, then try the music box in the storeroom.',
+                    done: { counter: 'storyProgress', gte: 15 },
+                    locationId: 'citans-house',
+                },
+                {
+                    id: 'step_back_to_lahan',
+                    title: 'Go Back Down to Lahan',
+                    text: 'Follow Mountain Path back down to the village. Its Memory Cube is a good place to save.',
                     done: { counter: 'storyProgress', gte: 24 },
                     locationId: 'lahan-village',
                 },
                 {
                     id: 'step_blackmoon_dazil_bart',
-                    title: 'Cross Blackmoon Forest, Rent a Sand Buggy in Dazil & Clear Stalactite Cave',
-                    text: 'Fight through Blackmoon Forest, rent the Sand Buggy outside Dazil’s Rental Shop, survive the battles in the Aveh Desert, and defeat Calamity inside Stalactite Cave to reach the hideout beyond.',
-                    done: { counter: 'storyProgress', gte: 60 },
+                    title: 'Cross Blackmoon Forest',
+                    text: 'Work your way west over the logs and ledges of Blackmoon Forest, and win the battles at its end.',
+                    done: { counter: 'storyProgress', gte: 37 },
+                    locationId: 'blackmoon-forest',
+                },
+                {
+                    id: 'step_dazil_desert',
+                    title: 'Rent a Sand Buggy in Dazil & Cross the Desert',
+                    text: 'Look around Dazil, rent the Sand Buggy outside its Rental Shop, then head west into the Aveh Desert and win the battles there.',
+                    done: { counter: 'storyProgress', gte: 48 },
+                    locationId: 'dazil-desert',
+                },
+                {
+                    id: 'step_stalactite_cave',
+                    title: 'Clear Stalactite Cave',
+                    text: 'Switch off both Sand Sensors to have the barrier lowered, turn on the generator, and defeat Calamity at the bottom of the cave.',
+                    done: { counter: 'storyProgress', gte: 54 },
                     locationId: 'stalactite-cave',
                 },
                 {
+                    id: 'step_hideout',
+                    title: 'Get Ready at the Hideout',
+                    text: 'Talk to everyone in the hideout past the cave, and hear the plan for Bledavik.',
+                    done: { counter: 'storyProgress', gte: 60 },
+                    locationId: 'pirates-lair',
+                },
+                {
                     id: 'step_bledavik_nisan_border',
-                    title: 'Infiltrate Bledavik, Rescue Margie & Buy Nisan’s EtherDoubler',
-                    text: 'Win the H&S Badge in Bledavik, enter the Tournament while Bart infiltrates Fatima Castle to rescue Margie, then visit Nisan Shop to purchase at least one missable EtherDoubler before marching on the Kislev Border.',
-                    done: { counter: 'storyProgress', gte: 99 },
+                    title: 'Infiltrate Bledavik & Rescue Margie',
+                    text: 'Win the H&S Badge in Bledavik, then enter the Tournament while Bart infiltrates Fatima Castle to rescue Margie.',
+                    done: { counter: 'storyProgress', gte: 75 },
+                    locationId: 'bledavik-aveh',
+                },
+                {
+                    id: 'step_nisan_ether_doubler',
+                    title: 'Go to Nisan & Buy an EtherDoubler',
+                    text: 'Go on to Nisan and see the Cathedral. The town’s Accessory Shop sells the EtherDoubler for 30,000 G.',
+                    done: { counter: 'storyProgress', gte: 87 },
                     locationId: 'nisan-sanctuary',
+                },
+                {
+                    id: 'step_kislev_border',
+                    title: 'March on the Kislev Border',
+                    text: 'Join the operation to recapture Aveh, and fight at the border with Kislev.',
+                    done: { counter: 'storyProgress', gte: 99 },
+                    locationId: 'kislev-border',
                 },
             ],
         },
@@ -141,16 +196,44 @@ const walkthrough: Walkthrough = {
             locationId: 'nortune-kislev',
             steps: [
                 {
+                    id: 'step_nortune_d_block',
+                    title: 'Win Your Place in Nortune’s D-Block',
+                    text: 'Get to know the prisoners’ block in Kislev’s capital, and win the fights that rank you.',
+                    done: { counter: 'storyProgress', gte: 111 },
+                    locationId: 'nortune-kislev',
+                },
+                {
                     id: 'step_nortune_sewers_redrum',
-                    title: 'Climb the D-Block Ranks & Search the Nortune Sewers',
-                    text: 'Win your place in Nortune D-Block, claim the Kislev Map, Sewer Keys, and Bell Amulet in the D-Block Sewers, and ring the bell in the murder room to defeat Redrum.',
+                    title: 'Search the Nortune Sewers',
+                    text: 'Claim the Kislev Map, Sewer Keys and Bell Amulet in the sewers, and ring the bell in the murder room to defeat Redrum.',
                     done: { counter: 'storyProgress', gte: 114 },
                     locationId: 'nortune-sewers',
                 },
                 {
+                    id: 'step_battling_arena',
+                    title: 'Win the Gear Battling Arena',
+                    text: 'Fight your way through the Nortune Battling Arena in Weltall and take the title.',
+                    done: { counter: 'storyProgress', gte: 120 },
+                    locationId: 'nortune-kislev',
+                },
+                {
                     id: 'step_gear_dock_goliath',
-                    title: 'Win the Gear Battling Arena, Raid the Gear Dock & Get Out of Kislev',
-                    text: 'Reclaim Weltall in the Nortune Battling Arena, infiltrate the Kislev Gear Dock and Goliath Factory to defeat Fis-6, then fight your way out.',
+                    title: 'Raid the Gear Dock',
+                    text: 'Hear the plan in D-Block, then get into the Kislev Gear Dock. Its Master Key is in a cabinet off the air ducts.',
+                    done: { counter: 'storyProgress', gte: 126 },
+                    locationId: 'gear-dock-goliath',
+                },
+                {
+                    id: 'step_nortune_night',
+                    title: 'Win the Gear Battles in Nortune',
+                    text: 'Refit at the robot’s automated Gear Shop before you take the elevator up, then win one Gear battle after another in the city.',
+                    done: { counter: 'storyProgress', gte: 135 },
+                    locationId: 'nortune-kislev',
+                },
+                {
+                    id: 'step_goliath_factory',
+                    title: 'Get Out of Kislev Through the Goliath Factory',
+                    text: 'Leave Nortune for the Goliath Factory to the north, ride its conveyor belts, and fight your way through to the way out.',
                     done: { counter: 'storyProgress', gte: 139 },
                     locationId: 'gear-dock-goliath',
                 },
@@ -163,15 +246,43 @@ const walkthrough: Walkthrough = {
             steps: [
                 {
                     id: 'step_thames_reaper_ship',
-                    title: "Earn the Tag Badge on Thames & Clear the Reaper's Ship",
-                    text: "Play Tag on the Thames supply ship for the Tag Badge, visit the orphanage in Aquvy, clear the Wels-infested Reaper's Ship, and go on to the Ethos H.Q.",
-                    done: { counter: 'storyProgress', gte: 165 },
+                    title: 'Get Your Bearings Aboard the Thames',
+                    text: 'Meet the Captain on the bridge and in the Beer Hall, and win the battles at sea.',
+                    done: { counter: 'storyProgress', gte: 149 },
                     locationId: 'thames-aquvy',
                 },
                 {
+                    id: 'step_sail_ethos_hq',
+                    title: 'Sail to the Ethos H.Q.',
+                    text: 'Take the helm of the Yggdrasil II and sail north of the Thames. Land on the beach west of the Ethos H.Q. and walk up.',
+                    done: { counter: 'storyProgress', gte: 152 },
+                    locationId: 'ethos-hq',
+                },
+                {
+                    id: 'step_orphanage_reaper_ship',
+                    title: "Win the Tag Badge at the Orphanage & Clear the Reaper's Ship",
+                    text: "Bring the three chickens back to the coop for the Tag Badge, collect Books 1 to 3 for the orphanage's shelf, then clear the Wels-infested Reaper's Ship.",
+                    done: { counter: 'storyProgress', gte: 158 },
+                    locationId: 'ethos-orphanage',
+                },
+                {
+                    id: 'step_ethos_hq',
+                    title: 'Return to the Ethos H.Q.',
+                    text: 'Sail back to the Ethos H.Q. and fight your way through it.',
+                    done: { counter: 'storyProgress', gte: 165 },
+                    locationId: 'ethos-hq',
+                },
+                {
                     id: 'step_zeboim_babel_tower',
-                    title: 'Explore the Ruins Below the Sea & Scale Babel Tower',
-                    text: 'Dive into the Ethos Dig Site and win the battles in the ruins beneath, then platform up Babel Tower’s crane/tram shafts (grabbing Speed Shoes and DeathBlower1) to reach Sky City Shevat.',
+                    title: 'Explore the Ruins Below the Sea',
+                    text: 'Dive into the Ethos Dig Site and win the battles in the ruins beneath.',
+                    done: { counter: 'storyProgress', gte: 169 },
+                    locationId: 'zeboim-dig-site',
+                },
+                {
+                    id: 'step_babel_tower',
+                    title: 'Scale Babel Tower',
+                    text: 'Climb Babel Tower’s crane and tram shafts to reach Sky City Shevat.',
                     done: { counter: 'storyProgress', gte: 175 },
                     locationId: 'babel-tower',
                 },
@@ -179,50 +290,120 @@ const walkthrough: Walkthrough = {
         },
         {
             id: 'wt_act4_shevat_solaris',
-            title: '4. Sky City Shevat, Three Gates & the Assault on Solaris (Chapters 41–53)',
+            title: '4. Sky City Shevat, Three Gates & the Assault on Solaris (Chapters 41–55)',
             locationId: 'shevat',
             steps: [
                 {
                     id: 'step_shevat_defense_stones',
                     title: 'Explore Sky City Shevat & Win the Battle There',
-                    text: 'Collect Dawn Rock, Dusk Rock, and Books 1–3 across Shevat’s shafts, then go through the emergency hangar to the Gear battle that decides the city’s fate.',
+                    text: 'Trade the three badges with the Chu-chu beside the display case, and find the Dawn, Dusk and Dark Rocks for the lift to the hidden room. Then go through the emergency hangar to the Gear battle that decides the city’s fate.',
                     done: { counter: 'storyProgress', gte: 187 },
                     locationId: 'shevat',
                 },
                 {
                     id: 'step_three_solaris_gates',
-                    title: 'Awaken El-Andvari at Ft. Jasper & Destroy All Three Solaris Gates',
-                    text: 'Unlock Bart’s Omnigear El-Andvari inside Nisan Mausoleum, fire Ft. Jasper’s mirror cannon at Gate 1, shatter Gate 2 atop Babel Mirror, and break Gate 3 in Sargasso’s seabed.',
-                    done: { counter: 'storyProgress', gte: 208 },
+                    title: 'Awaken El-Andvari at Ft. Jasper',
+                    text: 'Fly to Nisan and clear the guards from the town. Go down through its Mausoleum to Ft. Jasper, and unlock Bart’s Omnigear El-Andvari there.',
+                    done: { counter: 'storyProgress', gte: 198 },
                     locationId: 'ft-jasper',
                 },
                 {
+                    id: 'step_first_gate',
+                    title: 'Destroy the First Gate in the Cave West of Nisan',
+                    text: 'Refuel in Nisan, walk west to the cave on the World Map, and win the battles in it to bring the gate down.',
+                    done: { counter: 'storyProgress', gte: 201 },
+                    locationId: 'sargasso-gate-caves',
+                },
+                {
+                    id: 'step_second_gate',
+                    title: 'Destroy the Second Gate at Babel Tower',
+                    text: 'Two parties split up at Babel Tower: turn its mirror so that Ft. Jasper’s cannon can reach the gate, and win the battles there.',
+                    done: { counter: 'storyProgress', gte: 204 },
+                    locationId: 'babel-tower',
+                },
+                {
+                    id: 'step_third_gate',
+                    title: 'Destroy the Third Gate Under the Sea',
+                    text: 'Ask the Captain of the Thames for the way, then take the Gears down through the undersea caves of Sargasso to the last gate.',
+                    done: { counter: 'storyProgress', gte: 208 },
+                    locationId: 'sargasso-gate-caves',
+                },
+                {
                     id: 'step_solaris_krelian_lab',
-                    title: 'Infiltrate Solaris Etrenank & Get Out Again',
-                    text: 'Acquire the Work Permit in Etrenank’s Third-Class block, go on through the Soylent System and the laboratory, and escape Solaris.',
-                    done: { counter: 'storyProgress', gte: 241 },
+                    title: 'Infiltrate Solaris Etrenank',
+                    text: 'Get the Work Permit in Etrenank’s Third-Class block, take the tickets to the Dedication, and find a way on into the Soylent System.',
+                    done: { counter: 'storyProgress', gte: 222 },
+                    locationId: 'solaris-etrenank',
+                },
+                {
+                    id: 'step_soylent_laboratory',
+                    title: 'Go Through the Laboratory & Get Out Again',
+                    text: 'Go on through the Soylent System and the laboratory, then find the way back out through its mazes.',
+                    done: { counter: 'storyProgress', gte: 237 },
                     locationId: 'soylent-krelian-lab',
+                },
+                {
+                    id: 'step_out_of_solaris',
+                    title: 'Make It Out of Solaris',
+                    text: 'Reach the hangar and leave Solaris.',
+                    done: { counter: 'storyProgress', gte: 241 },
+                    locationId: 'solaris-etrenank',
+                },
+                {
+                    id: 'step_on_from_shevat',
+                    title: 'Follow the Story On from Shevat',
+                    text: 'What comes next is told mostly in scenes. Save when the game offers it: Disc 2 is close.',
+                    done: { counter: 'storyProgress', gte: 249 },
+                    locationId: 'shevat',
                 },
             ],
         },
         {
             id: 'wt_act5_disc2_anima',
-            title: '5. Disc 2 — Weltall-2, Anima Relics & Mahanon (Chapters 54–63)',
+            title: '5. Disc 2 — Weltall-2, Anima Relics & Mahanon (Chapters 56–63)',
             locationId: 'tauras-house-mahanon',
             steps: [
                 {
                     id: 'step_weltall2_anima_dungeons',
-                    title: 'Get Weltall-2 & Clear Both Anima Relic Dungeons',
-                    text: 'Set out from Taura’s House with Weltall-2, solve the elemental water-level puzzle in Anima Relic Dungeon 1, and clear Anima Relic Dungeon 2’s boulder/text maze.',
-                    done: { counter: 'storyProgress', gte: 285 },
+                    title: 'Set Out from Taura’s House',
+                    text: 'Follow the story on from Taura’s House, now with Weltall-2.',
+                    done: { counter: 'storyProgress', gte: 263 },
+                    locationId: 'tauras-house-mahanon',
+                },
+                {
+                    id: 'step_anima_dungeon_1',
+                    title: 'Clear the First Anima Relic Dungeon',
+                    text: 'Solve its water-level puzzle to reach the Anima Relic.',
+                    done: { counter: 'storyProgress', gte: 281 },
                     locationId: 'anima-dungeon-1',
                 },
                 {
+                    id: 'step_anima_dungeon_2',
+                    title: 'Clear the Second Anima Relic Dungeon',
+                    text: 'Find the way through its boulders and riddles to the Anima Relic.',
+                    done: { counter: 'storyProgress', gte: 285 },
+                    locationId: 'anima-dungeon-2',
+                },
+                {
                     id: 'step_mahanon_golgoda',
-                    title: 'Climb Mahanon & Brave Golgoda',
-                    text: 'Climb the ruins at Mahanon and defeat their bosses, then go on to Golgoda.',
-                    done: { counter: 'storyProgress', gte: 298 },
+                    title: 'Explore Mahanon',
+                    text: 'Go through the ruins at Mahanon and win the battles there.',
+                    done: { counter: 'storyProgress', gte: 290 },
                     locationId: 'tauras-house-mahanon',
+                },
+                {
+                    id: 'step_golgoda',
+                    title: 'Go On to Golgoda',
+                    text: 'Follow the story on from Mahanon to Golgoda.',
+                    done: { counter: 'storyProgress', gte: 295 },
+                    locationId: 'golgoda-merkava',
+                },
+                {
+                    id: 'step_on_from_golgoda',
+                    title: 'Follow the Story On from Golgoda',
+                    text: 'What comes next is told in scenes.',
+                    done: { counter: 'storyProgress', gte: 298 },
+                    locationId: 'shevat',
                 },
             ],
         },
@@ -233,15 +414,22 @@ const walkthrough: Walkthrough = {
             steps: [
                 {
                     id: 'step_merkava_xenogears_wakes',
-                    title: 'Storm Merkava & Search the Snowfield',
-                    text: 'Fight through Merkava (picking up the Merkava Map), then descend into Bethlehem in the Snowfield.',
+                    title: 'Storm Merkava',
+                    text: 'Fight your way through Merkava to its center.',
+                    done: { counter: 'storyProgress', gte: 310 },
+                    locationId: 'golgoda-merkava',
+                },
+                {
+                    id: 'step_snowfield',
+                    title: 'Search the Snowfield',
+                    text: 'Go on through the Snowfield, and descend into Bethlehem.',
                     done: { counter: 'storyProgress', gte: 340 },
                     locationId: 'snowfield-hideout',
                 },
                 {
                     id: 'step_sidequests_and_deus',
-                    title: 'Complete Lighthouse / Badge Side Quests & Defeat Deus',
-                    text: 'Before entering the core of Deus, mature Emeralda at Zeboim Lighthouse, buy GNRS50 & Frame HP90 parts, trade all three Badges at Snowfield Hideout, and dismantle Sundel/Marl/Metatron/Harl before defeating Deus.',
+                    title: 'Finish the Side Quests & Defeat Deus',
+                    text: 'Before entering the core of Deus, take Emeralda to the Zeboim Lighthouse, buy GNRS50 parts there and Frame HP90 at the Snowfield Hideout, and visit Duneman Isle: none can be reached from inside. Then dismantle Sundel/Marl/Metatron/Harl before defeating Deus.',
                     done: { counter: 'storyProgress', gte: 353 },
                     locationId: 'deus',
                 },
@@ -291,7 +479,7 @@ const collectibles: CollectibleSet[] = [
     },
     {
         id: 'key_items',
-        title: 'Key Items & Badges (33)',
+        title: `Key Items & Badges (${XG_KEY_ITEMS.length})`,
         noun: 'Key Item',
         icon: 'icon_compass_ring',
         counter: 'keyItemsHeld',
@@ -314,8 +502,9 @@ const collectibles: CollectibleSet[] = [
             id: eq.id,
             name: eq.label,
             ...checklistFacts(eq),
-            locationId: eq.locationId,
-            locationName: xgLocationName(eq.locationId),
+            ...(eq.locationId === undefined
+                ? {}
+                : { locationId: eq.locationId, locationName: xgLocationName(eq.locationId) }),
             collectedBy: { has: eq.id },
         })),
     },
@@ -372,7 +561,7 @@ const catalogue: Catalogue = {
         { id: 'storyProgress', label: 'Scenario Progress', max: 353, amount: true },
         { id: 'heroesRecruited', label: 'Playable Heroes', max: 9, icon: 'icon_fei' },
         { id: 'gearsUnlocked', label: 'Gears & Omnigears', max: 15, icon: 'icon_zohar_emblem' },
-        { id: 'keyItemsHeld', label: 'Key Items Held', role: 'keys', max: 33, icon: 'icon_compass_ring' },
+        { id: 'keyItemsHeld', label: 'Key Items Held', role: 'keys', max: XG_KEY_ITEMS.length, icon: 'icon_compass_ring' },
         { id: 'rareEquipHeld', label: 'Rare Accessories & Parts', max: 16, icon: 'icon_equip_badge_a' },
         { id: 'deathblowsLearned', label: 'Deathblows Learned', max: XG_DEATHBLOW_COUNT },
         { id: 'playtimeMs', label: 'Play Time', format: 'duration' },
@@ -439,7 +628,7 @@ const catalogue: Catalogue = {
         {
             kind: 'slotGrid',
             id: 'key_items_grid',
-            title: 'Key Items & Badges (33)',
+            title: `Key Items & Badges (${XG_KEY_ITEMS.length})`,
             columns: 6,
             slots: XG_KEY_ITEMS.map(k => k.id),
         },
@@ -465,47 +654,31 @@ const catalogue: Catalogue = {
             title: XG_SIDE_QUESTS[0]?.label ?? 'Children’s Game Badges',
             group: 'side' as const,
             section: SIDE_QUEST_SECTION,
-            done: { flag: 'hasAllBadges' },
-        },
-        {
-            id: 'sq_nisan_ether_doubler',
-            title: XG_SIDE_QUESTS[1]?.label ?? 'Nisan Pre-Solaris EtherDoubler Stockpile',
-            group: 'side' as const,
-            section: SIDE_QUEST_SECTION,
-            done: { has: 'acc_ether_doubler' },
+            /* the trade's own bit: the badges are gone once it's done, and never count as "held" again */
+            done: savedBit(712, 4),
         },
         {
             id: 'sq_shevat_stepping_stones',
-            title: XG_SIDE_QUESTS[2]?.label ?? 'Shevat Stepping Stones & Three Books',
+            title: XG_SIDE_QUESTS[1]?.label ?? 'Shevat’s Hidden Room',
             group: 'side' as const,
             section: SIDE_QUEST_SECTION,
-            done: {
-                any: [
-                    { has: 'key_chuchu_idol' },
-                    { all: [{ flag: 'hasSteppingStones' }, { flag: 'hasThreeBooks' }] },
-                ],
-            },
+            /* set as the hidden room's first gift is taken; the lift takes the three rocks */
+            done: savedBit(717, 4),
         },
         {
             id: 'sq_zeboim_lighthouse',
-            title: XG_SIDE_QUESTS[3]?.label ?? 'Zeboim Lighthouse',
+            title: XG_SIDE_QUESTS[2]?.label ?? 'Zeboim Lighthouse',
             group: 'side' as const,
             section: SIDE_QUEST_SECTION,
             done: { flag: 'emeraldaAdultUnlocked' },
         },
         {
             id: 'sq_duneman_isle',
-            title: XG_SIDE_QUESTS[4]?.label ?? 'Duneman Isle — Dragon Hunting',
+            title: XG_SIDE_QUESTS[3]?.label ?? 'Duneman Isle',
             group: 'side' as const,
             section: SIDE_QUEST_SECTION,
-            done: { any: [{ has: 'key_dark_rock' }, { has: 'acc_bart_jr_doll' }] },
-        },
-        {
-            id: 'sq_snowfield_gear_tuning',
-            title: XG_SIDE_QUESTS[5]?.label ?? 'Snowfield Hideout — Ultimate Gear Tuning',
-            group: 'side' as const,
-            section: SIDE_QUEST_SECTION,
-            done: { all: [{ has: 'part_gnrs50' }, { has: 'part_frame_hp90' }] },
+            /* the sword drawn, then the two chests of the sand fall */
+            done: { all: [savedBit(384, 4), savedBit(385, 1), savedBit(385, 2)] },
         },
     ],
     missionSections: [
@@ -535,7 +708,7 @@ const catalogue: Catalogue = {
         },
         {
             section: SIDE_QUEST_SECTION,
-            note: 'Missable Badges, Nisan’s EtherDoubler, Shevat’s Stepping Stones, the Zeboim Lighthouse, and GNRS50 Gear tuning.',
+            note: 'Missable Badges, Shevat’s hidden room, the Zeboim Lighthouse and Duneman Isle.',
         },
     ],
     collectibles,
@@ -608,13 +781,13 @@ const catalogue: Catalogue = {
                     id: 'ref_missable_badges',
                     title: 'Three Children’s Badges (RPS, Hide & Seek, Tag)',
                     summary:
-                        '1) RPS Badge: win 5 straight rounds in Lahan Village BEFORE climbing to Citan’s House at night. 2) H&S Badge: find the boy 5 times in Bledavik BEFORE Solaris. 3) Tag Badge: win Tag on the Thames deck in Aquvy. All three trade at the Disc 2 Snowfield Hideout for Jr. Dolls and rare gear.',
+                        '1) RPS Badge: win 5 straight rounds in Lahan Village BEFORE climbing to Citan’s House. 2) H&S Badge: find the boy in each of his hiding places in Bledavik. 3) Tag Badge: bring the three chickens back to the coop at the orphanage in Aquvy. Then, still on Disc 1, show all three to the Chu-chu beside the display case in Shevat: they trade for an A Charger and a Power Ring S. Nobody takes them on Disc 2.',
                 },
                 {
                     id: 'ref_missable_nisan_zeboim',
-                    title: 'Nisan EtherDoubler & Disc 2 Zeboim Lighthouse',
+                    title: 'EtherDoubler & Disc 2 Zeboim Lighthouse',
                     summary:
-                        'Nisan’s shop stops selling the EtherDoubler once you infiltrate Solaris on Disc 1—save up G outside Nisan or Nortune to buy one or two early. On Disc 2 before entering Deus, dive to Zeboim Lighthouse with Emeralda in the active party to trigger her permanent Adult awakening and unlock Big Joe’s GNRS50 shop.',
+                        'Nisan’s Accessory Shop sells the EtherDoubler for 30,000 G. Nortune’s arena gives one once your total Battle Points reach 8,000, if you hold none, and a chest in the second Anima Relic dungeon on Disc 2 holds another. On Disc 2 before entering Deus, dive to Zeboim Lighthouse with Emeralda in the active party to trigger her permanent Adult awakening and unlock Big Joe’s GNRS50 shop.',
                 },
             ],
         },
@@ -637,7 +810,7 @@ const catalogue: Catalogue = {
         {
             id: 'xg_disc2_endgame',
             label: 'Omnigear, Lighthouse & Deus prep',
-            prompt: 'I am on Disc 2 of Xenogears at {location} (progress {counter:storyProgress}, {counter:gearsUnlocked}/15 Gears, {counter:rareEquipHeld}/16 rare equipment pieces). Which Anima Relic dungeons, Zeboim Lighthouse steps, or Snowfield GNRS50 / Badge trades should I finish before entering Deus?',
+            prompt: 'I am on Disc 2 of Xenogears at {location} (progress {counter:storyProgress}, {counter:gearsUnlocked}/15 Gears, {counter:rareEquipHeld}/16 rare equipment pieces). Which Anima Relic dungeons, Zeboim Lighthouse steps, or Gear parts (GNRS50, Frame HP90) should I finish before entering Deus?',
             when: { counter: 'storyProgress', gte: 241 },
         },
     ],
@@ -824,7 +997,7 @@ export const xenogearsPack: GamePack = {
             tallyParts.push(`${c['gearsUnlocked']}/15 Gears`);
         }
         if (c['keyItemsHeld'] !== undefined) {
-            tallyParts.push(`${c['keyItemsHeld']}/33 Key Items`);
+            tallyParts.push(`${c['keyItemsHeld']}/${XG_KEY_ITEMS.length} Key Items`);
         }
         if (tallyParts.length > 0) lines.push(tallyParts.join(', '));
 

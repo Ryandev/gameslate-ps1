@@ -11,9 +11,9 @@ from the 2022 Radical Dreamers Edition's added options.
 - **CC-02** The Story So Far tells the opening dream from the start, and each later part from
   the first save-screen chapter that comes after everything it tells, or on a New Game+ save
   (whose chapter starts over). The last fights, whose chapter sources place differently, wait for
-  New Game+ alone. The chapter ships since a run showed the game step it (CC-10). New Game+ is
-  untracked (no run has shown one), so what waits for it alone is drawn as the spoiler level says
-  (a "?" at level 2, nothing at level 1) until a run lifts the `newGamePlus` group, as is each part
+  New Game+ alone. The chapter ships since a run showed the game step it (CC-10), and New Game+
+  since one started from a finished save (2026-12-28). What waits is drawn as the spoiler level
+  says (a "?" at level 2, nothing at level 1), as is each part
   whose chapter the save hasn't reached. No text shown
   at a step of a playthrough tells a turn that step hasn't reached: the body swap waits a chapter
   past it. Twists fewer than three sources tell (Kid's origin, who Lynx was, who planned it all)
@@ -73,5 +73,38 @@ from the 2022 Radical Dreamers Edition's added options.
   is shown. No line is painted into it. (2026-12-27, found by looking at every room with less than half its ground painted)
 - **CC-20** Going through a door, the Map stays on the place left, with no arrow and no residents, until the new room's own
   are in it: never the old room's on the new one's picture. In the recorded runs nobody who stands in a room is left out
-  outside a door. After a battle or loading a save isn't covered: no run has either. (2026-12-27, the lead's
+  outside a door. After a battle or loading a save isn't covered: those seconds were never compared. (2026-12-27, the lead's
   brief: for 1.8 seconds a door put the arrow on a wrong spot of the new painting; the limit from its review)
+- **CC-21** A pin stands at the height the game puts the thing: the height its script gives, or the floor it names, counted
+  from the lowest one there. One the script works out as it runs is put on the floor nearest
+  height 0, and a hidden spot it puts under every floor there on the nearest one. (2026-12-28,
+  the lead's brief on saves: about 30 pins were on another floor than the thing)
+- **CC-22** Missions names a chapter once the save reaches it, or on a New Game+ save, as the disc's own titles tell what's
+  coming, and says where it is by the place's name. Serge and Lynx share one place in the roster, so it can be
+  filled. (2026-12-28, the lead's brief on saves)
+- **CC-23** A room is under the name the game's own World Map gives the place it leads into: Arni's pier is in Arni Village,
+  Opassa Beach is the beach where the worlds meet, and the way in at Death's Door is Death's Door. (2026-12-28, found
+  writing the walkthrough: Next would have sent the player to a beach the Map called Lizard Rock)
+- **CC-24** Missions has a walkthrough: the 27 chapters in order, by the titles Missions gives them, each with two to five
+  steps. A step's title is the thing to do in a few words, its text one to four short sentences, and it is at a place
+  the pack knows.
+  (2026-12-28, the lead's brief: "No objectives here yet", and no Next)
+- **CC-25** Next names a step of the chapter in force at every value of the story's count, from a new game to the last
+  fight and in a New Game+ save. Each step is Next while it is the only one left, and none comes back once the story is
+  past it. Whoever helps Kid into the manor, whether Kid came or the cure was fetched, and whichever relics came first,
+  Next goes on: each way has a script of its own that moves the count. The Ice Breath can be left out. (2026-12-28, the
+  lead's brief; a review: standing on the beach without the scales ended their step)
+- **CC-26** A step's title, its text and its chapter's heading name no person and tell no turn of the story before the
+  chapter in which the player is there; until chapter 15 none so much as names Lynx. The step to do now may be read, and
+  a chapter ahead is held back with its steps, none of them ticked, wherever the player is and whatever they hold.
+  (2026-12-28, the lead's brief; found in the pictures: being in Arni ticked steps of chapters 4, 6 and 16)
+- **CC-27** The place Next names is where the disc's scripts have the player: at every value of the story's count, the
+  room whose script moves it on is in the step's place, but for nine scenes that carry the player off, listed by name in
+  the test. Every count a step waits on is one a script that runs sets, and every bit is set
+  in the rooms named beside it. (2026-12-28, the lead, after five stretches of another game's guide named the wrong place)
+- **CC-28** The title of every chapter reached reads, on a device that never saw its place, in the pack's words and in the
+  disc's; a later one never does. The registry says a place is reached from the first chapter titled by it, no sooner, so
+  the Map and Ref name it no sooner either. (2026-12-28, the lead's brief: the chapter under way was a "?")
+- **CC-29** "Make the Chrono Cross" is a side quest from the end of chapter 25, once the Tear of Love is held or a Tear
+  is on its stand, and is done with the Chrono Cross. No other thing worth knowing is one: the save
+  doesn't tell when they open or are lost. (2026-12-28, the lead's brief)

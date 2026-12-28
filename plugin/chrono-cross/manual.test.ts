@@ -15,8 +15,11 @@ import { CC_ALL_GROUPS, CC_TRACKED, type CcEvidenceGroup } from './evidence.js';
 import { seedActiveFieldConsole } from './field.fixtures.js';
 import { CC_STORY_SECTION_ID, storyEntryId } from './manual.js';
 import type { CcStoryStage } from './manual-text.js';
+import { CC_CHARACTERS } from './characters.js';
 import { ccPack } from './pack.js';
+import { CC_MAP_LOCATIONS } from './places.js';
 import { ccSession } from './source.js';
+import { NG, SWAP, TWISTS, UNTOLD } from './turns.fixtures.js';
 
 const cat = ccPack.catalogue;
 const sections = cat.reference ?? [];
@@ -85,35 +88,6 @@ const views = (e: ReferenceEntry, s: GameState) => {
         }),
     );
 };
-
-/*
- * The turns of the story, each with the chapter (from 1) from which it is safe to tell, or `NG`
- * for those told only once the game has been finished. One list, shared by the playthrough sweep
- * and the whole-pack scan (CC-06).
- */
-const NG = 99;
-/*
- * Turns, not places: the places (the Temporal Vortex, the Dead Sea, Chronopolis, Terra Tower) are
- * drawn by the missions and the places list from the start, the two worlds are the manual's own
- * premise, and the manual's opening names FATE and the Frozen Flame; what they are is the turn.
- */
-const SWAP = /swap|switch(es|ed)? bodies|\bbody\b|Lynx’s (form|shape)|in Lynx|as Lynx|\bstab/i;
-const TWISTS: ReadonlyArray<readonly [number, RegExp]> = [
-    [6, /grave|drown|tomb/i],
-    [9, /poison|\bsplit/i],
-    [15, SWAP],
-    [18, /vanished/i],
-    [20, /Garai’s/],
-    [21, /Miguel/i],
-    [24, /fake Serge|at his side/i],
-    [25, /own body|leaves the party/i],
-    [26, /FATE|\bcoma\b|research|reunite/],
-    /* Starky is a roster name, drawn from the start */
-    [27, /\bfly|flies|flying|wake Kid|woken/i],
-    [NG, /Time Devourer|Dragon God/i],
-];
-/* twists with fewer than three sources: never told at all */
-const UNTOLD = /Schala|clone|Belthasar|father|Wazuki|Arbiter|Lavos|interface/i;
 
 /* each step a save at the start of the next chapter, as a playthrough reaches them */
 const STEPS: readonly number[] = Array.from({ length: 27 }, (_, i) => i + 1);
@@ -269,17 +243,14 @@ describe('CC-02: the story so far opens by the save’s chapter', () => {
         expect(views(e, shipped(startOf(chapter) - 1))).toEqual(['withheld', 'masked', 'shown']);
     });
 
-    it('CC-02, CC-05: as shipped (New Game+ unread), what waits for New Game+ alone waits for the Reveal', () => {
-        /* when `newGamePlus` ships, the Story So Far intro's line about it changes with it */
-        expect(CC_TRACKED.has('newGamePlus')).toBe(false);
-        const shipped = decodeSave(startOf(27), { newGamePlus: true, groups: CC_TRACKED });
-        expect(shipped.flags['newGamePlus']).toBeUndefined();
-        const waits = MANUAL.flatMap(sec => sec.entries).filter(e => views(e, shipped)[0] !== 'shown');
+    it('CC-02, CC-05: as shipped, the ending and the last bosses wait for a New Game+ save, or the Reveal', () => {
+        const entries = MANUAL.flatMap(sec => sec.entries);
+        const last = decodeSave(startOf(27), { groups: CC_TRACKED });
+        const waits = entries.filter(e => views(e, last)[0] !== 'shown');
         expect(waits.map(e => e.id)).toEqual([storyEntryId('ending'), 'boss_dragon-god', 'boss_time-devourer']);
-        for (const e of waits) {
-            expect(reveal(e, shipped), e.id).toBe('unknown');
-            expect(views(e, shipped), e.id).toEqual(['withheld', 'masked', 'shown']);
-        }
+        for (const e of waits) expect(views(e, last), e.id).toEqual(['withheld', 'masked', 'shown']);
+        const again = decodeSave(0, { newGamePlus: true, groups: CC_TRACKED });
+        expect(entries.filter(e => views(e, again)[0] !== 'shown')).toEqual([]);
     });
 
     it('CC-02: at every step of a playthrough, nothing shown tells a turn the save hasn’t reached', () => {
@@ -483,6 +454,36 @@ describe('CC-05: bosses wait for the chapter after their fight', () => {
     });
 });
 
+describe('CC-22: Missions names the chapters the save has reached, and where each is', () => {
+    const chapter = (n: number) => cat.missions[n - 1]!;
+    const safe = (n: number, s: ReturnType<typeof decodeSave>) =>
+        evaluate(chapter(n).revealWhen!, s, createEvaluationContext(cat, s));
+
+    it('CC-22: a chapter waits for its first SCENARIO value, or a New Game+ save', () => {
+        const again = decodeSave(0, { newGamePlus: true, groups: CC_TRACKED });
+        for (let n = 1; n <= 27; n += 1) {
+            expect(safe(n, atChapter(n)), `chapter ${n}`).toBe('met');
+            if (n > 1) expect(safe(n, beforeChapter(n)), `before ${n}`).toBe('unmet');
+            expect(safe(n, again), `New Game+, ${n}`).toBe('met');
+        }
+    });
+
+    it('CC-22: every chapter says its place by name, never by id', () => {
+        const names = new Set(CC_MAP_LOCATIONS.map(l => l.name));
+        expect(cat.missions.filter(m => m.group === 'main' && !names.has(m.where ?? ''))).toEqual([]);
+        expect(chapter(2).where).toBe('Arni Village');
+        /* its scripts run in rooms 189 and 190, which only the Another World's map opens */
+        expect(chapter(22).title).toBe('Chapter 22: Viper Manor (Another World)');
+    });
+
+    it('CC-22: Serge and Lynx share one place in the roster, so it can be filled', () => {
+        const roster = cat.inventoryLayouts.find(l => l.id === 'roster');
+        if (roster?.kind !== 'slotGrid') throw new Error('no roster grid');
+        expect(roster.slots).toHaveLength(CC_CHARACTERS.length);
+        expect(roster.slots[0]).toEqual({ chain: ['char_serge', 'char_lynx'] });
+    });
+});
+
 describe('CC-06: the rest of the pack keeps the story’s turns back', () => {
     /* every string the pack draws outside the manual, but ids, conditions and pictures */
     const SKIP = new Set(['id', 'icon', 'flag', 'counter', 'has', 'locationId', 'item', 'needs', 'slots', 'counters']);
@@ -496,7 +497,8 @@ describe('CC-06: the rest of the pack keeps the story’s turns back', () => {
         return out;
     }
     const manualIds = new Set(MANUAL_IDS);
-    const rest = { ...cat, reference: sections.filter(s => !manualIds.has(s.id)) };
+    /* the walkthrough's steps open one at a time: walkthrough.test.ts holds each to its chapter (CC-26) */
+    const rest = { ...cat, walkthrough: undefined, reference: sections.filter(s => !manualIds.has(s.id)) };
     it('CC-06: no mission, place, item, chip or other Ref text tells a turn of the story', () =>
         expect(strings(rest, []).filter(t => UNTOLD.test(t) || TWISTS.some(([, re]) => re.test(t)))).toEqual([]));
 

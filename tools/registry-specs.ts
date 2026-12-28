@@ -8,6 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { z } from 'zod';
 import { SOTN_REGISTRY_LOCATIONS } from '../plugin/castlevania-sotn/places.ts';
+import { placeReachedWhen } from '../plugin/chrono-cross/missions.ts';
 import { CC_REGISTRY_LOCATIONS } from '../plugin/chrono-cross/places.ts';
 import { CT_REGISTRY_LOCATIONS } from '../plugin/chrono-trigger/places.ts';
 import { FFT_REGISTRY_LOCATIONS } from '../plugin/final-fantasy-tactics/places.ts';
@@ -25,8 +26,9 @@ const CommittedSchema = z.object({ locations: z.record(z.object({ reachedWhen: z
 
 /**
  * The places with the committed file's `reachedWhen` kept. It's written there by hand: the pack's
- * rule for it imports what plain Node can't load, and castlevania-sotn/story.test.ts (SOTN-102)
- * and vagrant-story/source.test.ts (VS-23) hold the two the same.
+ * rule for it imports what plain Node can't load. Tests hold the two the same:
+ * castlevania-sotn/story.test.ts (SOTN-102), vagrant-story/source.test.ts (VS-23) and
+ * legend-of-mana's manual.test.ts (LOM-23).
  */
 function withReached(gameId: string, places: Locations): Locations {
     const file = new URL(`../plugin/registry/games/${gameId}/manifest.json`, import.meta.url);
@@ -44,7 +46,12 @@ const SPECS = [
         id: 'chrono-cross',
         title: 'Chrono Cross',
         capabilities: ['location', 'map_2d', 'inventory', 'objectives', 'stats', 'chat_chips'],
-        locations: named(CC_REGISTRY_LOCATIONS),
+        locations: Object.fromEntries(
+            Object.entries(CC_REGISTRY_LOCATIONS).map(([id, name]) => {
+                const reachedWhen = placeReachedWhen(id);
+                return [id, reachedWhen ? { name, reachedWhen } : { name }];
+            }),
+        ),
     },
     {
         id: 'vagrant-story',
@@ -56,7 +63,7 @@ const SPECS = [
         id: 'legend-of-mana',
         title: 'Legend of Mana',
         capabilities: ['location', 'map_2d', 'inventory', 'objectives', 'stats', 'chat_chips'],
-        locations: named(LOM_REGISTRY_LOCATIONS),
+        locations: withReached('legend-of-mana', named(LOM_REGISTRY_LOCATIONS)),
     },
     {
         id: 'castlevania-sotn',

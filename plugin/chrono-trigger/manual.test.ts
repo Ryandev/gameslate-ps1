@@ -16,6 +16,7 @@ import { CT_MAIN_CHAPTERS } from './items.js';
 import { CT_STORY_SECTION_ID, storyEntryId } from './manual.js';
 import type { CtStoryStage } from './manual-text.js';
 import { ctPack } from './pack.js';
+import { writeCtRoster } from './roster.fixture.js';
 import { ctState, readCtRaw } from './source.js';
 import { parseCtDiscMetadata } from './terrain.js';
 
@@ -63,10 +64,7 @@ function decodeSave(chapter: number, recruited: number, groups = CT_ALL_GROUPS):
     const chapterSpec = CT_MAIN_CHAPTERS.find(c => c.chapterIndex === chapter);
     if (!chapterSpec) throw new Error(`no chapter ${chapter}`);
     psx.write(CT_RAM.storyline, 1, chapterSpec.startStoryline);
-    psx.write(CT_RAM.partySlot1, 1, 0);
-    psx.write(CT_RAM.partySlot2, 1, 0x80);
-    psx.write(CT_RAM.partySlot3, 1, 0x80);
-    psx.write(CT_RAM.recruitedMask, 1, recruited);
+    writeCtRoster(psx, [0], [1, 2, 3, 4, 5, 6].filter(c => (recruited & (0x80 >> c)) !== 0));
     const raw = readCtRaw(psx.memory);
     if (!raw) throw new Error('expected a raw read');
     return ctState(raw, 1, groups);
@@ -118,10 +116,10 @@ const STEPS: ReadonlyArray<{ readonly chapter: number; readonly recruited: numbe
         BIT.crono |
         (chapter >= 1 ? BIT.marle | BIT.lucca : 0) |
         /* Frog fights in the cathedral, leaves, and is back for good once the sword is mended:
-           the worst case for his entry is that his recruit bit leaves with him */
+           his place among the heroes leaves with him, as Ayla's does until chapter 17 */
         (chapter === 2 || chapter >= 13 ? BIT.frog : 0) |
         (chapter >= 5 ? BIT.robo : 0) |
-        (chapter >= 12 ? BIT.ayla : 0) |
+        (chapter === 12 || chapter >= 16 ? BIT.ayla : 0) |
         (chapter >= 22 ? BIT.magus : 0),
 }));
 
@@ -316,8 +314,9 @@ describe('CT-03: characters: the three friends from the start, each companion on
         const e = entry('people', id);
         expect(reveal(e, decodeSave(chapter, BIT.crono | bit))).toBe('met');
         expect(reveal(e, decodeSave(chapter - 1, BIT.crono | bit))).toBe('unmet');
-        /* without their bit, up to the chapter where Frog is back for good */
-        expect(reveal(e, decodeSave(id === 'person_frog' ? 13 : 25, BIT.crono))).toBe('unmet');
+        /* without their bit, up to the chapter from which an entry stays; Magus never leaves once he has joined */
+        const last = { person_frog: 13, person_ayla: 12, person_robo: 6, person_magus: 25 }[id];
+        expect(reveal(e, decodeSave(last, BIT.crono))).toBe('unmet');
         expect(views(e, decodeSave(25, 0xfe, new Set()))).toEqual(['withheld', 'masked', 'shown']);
     });
 });
@@ -327,6 +326,18 @@ describe('CT-03: Frog', () => {
         const frog = entry('people', 'person_frog');
         expect(reveal(frog, decodeSave(14, BIT.crono))).toBe('met');
         expect(reveal(frog, decodeSave(13, BIT.crono))).toBe('unmet');
+    });
+
+    it('CT-21: Robo’s entry stays open while he is away planting Fiona’s forest', () => {
+        const everyoneElse = BIT.crono | BIT.marle | BIT.lucca | BIT.frog | BIT.ayla | BIT.magus;
+        const robo = entry('people', 'person_robo');
+        for (const chapter of [7, 23, 24, 25]) expect(reveal(robo, decodeSave(chapter, everyoneElse)), `chapter ${chapter}`).toBe('met');
+    });
+
+    it('CT-21: Ayla’s entry stays open while she is left behind, from chapter index 13', () => {
+        const ayla = entry('people', 'person_ayla');
+        expect(reveal(ayla, decodeSave(12, BIT.crono | BIT.ayla))).toBe('met');
+        expect(reveal(ayla, decodeSave(13, BIT.crono))).toBe('met');
     });
 });
 
@@ -384,6 +395,6 @@ describe('CT-05: the rest of the pack keeps Crono’s fate and Magus’s identit
     it('CT-05: the check reads mission sections and side quests too', () => {
         const all = strings(rest, []);
         expect(all).toContain('Act IV — Death Peak & Facing Lavos');
-        expect(all).toContain('The Summit of Death Peak');
+        expect(all).toContain('Hatch the Time Egg atop Death Peak');
     });
 });

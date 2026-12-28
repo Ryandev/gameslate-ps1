@@ -77,7 +77,7 @@ import {
 } from './addresses.js';
 import { decodeLomText } from './decompress.js';
 import { LOM_TRACKED, type LomEvidenceGroup } from './evidence.js';
-import { LOM_ARTIFACTS, LOM_EVENTS, LOM_MANA_SPIRITS, lomSpiritItemId } from './items.js';
+import { LOM_ARTIFACTS, LOM_DIARY_IDS, LOM_EVENTS, LOM_MANA_SPIRITS, lomSpiritItemId } from './items.js';
 import { lomDirectionToHeadingDeg, lomPaintedZ } from './map.js';
 import { lomResolveFieldLocation } from './places.js';
 import { LOM_DEPTH_PER_PX } from './scene-picture.js';
@@ -90,10 +90,9 @@ const BOOT_SENTINEL_B_READY = 19;
 const SAVED_OPTION_GAME_CLEARED = 0x04;
 const LAND_SLOT_COUNT = 34;
 const EVENT_SLOT_COUNT = 78;
+const EVENT_STAGE = { LISTED: 2, DONE: 8, FAILED: 15 } as const;
 const PSX_RAM_MIN = 0x80010000;
 const PSX_RAM_MAX = 0x801f0000;
-
-const UNUSED_CACTUS_DIARY_IDS = new Set<number>([21, 27, 35, 45, 46, 48, 50, 70]);
 
 export interface LomRawPartyMember {
     readonly name: string;
@@ -304,15 +303,17 @@ export function lomState(
 
     for (const ev of LOM_EVENTS) {
         const stage = raw.eventStages[ev.eventId] ?? 0;
-        const isDone = stage === 0x0f;
-        const isActive = stage >= 2 && stage <= 7;
-        const isFailed = stage >= 8 && stage <= 14;
+        /* as the game's own Event List marks them: listed from 2, a circle from 8, a cross at 15 */
+        const isActive = stage >= EVENT_STAGE.LISTED && stage < EVENT_STAGE.DONE;
+        const isDone = stage >= EVENT_STAGE.DONE && stage < EVENT_STAGE.FAILED;
+        const isFailed = stage === EVENT_STAGE.FAILED;
         if (isDone) eventsCompleted += 1;
         if (isActive) eventsActive += 1;
         if (isFailed) eventsFailed += 1;
         if (tracked.has('events')) {
             eventFlags[ev.doneFlagId] = isDone;
             eventFlags[ev.activeFlagId] = isActive;
+            eventFlags[ev.failedFlagId] = isFailed;
         }
     }
 
@@ -608,7 +609,7 @@ function readPartyMember(
     const level = progress & 0xff;
     const exp = progress >>> 8;
     const savedMaxHp = partyView.getUint16(base + LOM_CHARACTER.HP, true);
-    const weaponPower = partyView.getUint16(base + LOM_CHARACTER.POWER, true);
+    const weaponPower = partyView.getUint16(base + LOM_CHARACTER.WEAPON_POWER, true);
     const weaponName = decodeLomText(partyBuf, base + LOM_CHARACTER.EQUIPMENT, 20);
 
     let hp: number | null = null;
@@ -720,8 +721,7 @@ export function readLomRaw(memory: GameMemory): LomRaw | null {
         const ownedGolems = golemByte & 0x0f;
 
         let cactusDiaries = 0;
-        for (let diaryId = 0; diaryId <= 77; diaryId++) {
-            if (UNUSED_CACTUS_DIARY_IDS.has(diaryId)) continue;
+        for (const diaryId of LOM_DIARY_IDS) {
             const bit = 200 + diaryId;
             const word = encycBuf.readUInt32LE((bit >>> 5) * 4);
             if (((word >>> (bit & 31)) & 1) !== 0) cactusDiaries += 1;

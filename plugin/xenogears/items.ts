@@ -5,7 +5,7 @@
  * - 9 playable heroes (covering all 11 `sGameState` character slots `0..10`, including Sword Citan
  *   slot 9 and Adult Emeralda slot 10)
  * - 15 playable Gears & Omnigears (`sGameState` Gear slots `0..15` / `16`)
- * - 33 Key Items (`Dir 0x11 File 5 sub[22]` IDs `0x4C..0x6C`)
+ * - 28 Key Items (`Dir 0x11 File 5 sub[22]` IDs `0x4C..0x6C`, less the five no script ever gives)
  * - 16 Signature Rare Accessories & Ultimate Gear Parts (`cat 2` & `cat 4`)
  * - 68 Main Story Chapters (`storyProgress = 0..353` matching `Dir 0x11 File 1` runs `0..67`)
  * - 6 Major Side Quests
@@ -47,7 +47,7 @@ export const XG_HEROES: readonly XgHeroSpec[] = [
         slots: [1],
         iconId: 'icon_elly',
         homeland: 'Solaris (Jugend)',
-        defaultGear: 'Vierge → Regurus',
+        defaultGear: 'Vierge',
         locationId: 'blackmoon-forest',
         where: 'Encountered in Blackmoon Forest during Chapter 6 and joins permanently aboard Thames and Nisan.',
         summary:
@@ -108,7 +108,8 @@ export const XG_HEROES: readonly XgHeroSpec[] = [
         iconId: 'icon_emeralda',
         homeland: 'Zeboim Civilization',
         defaultGear: 'Crescens',
-        locationId: 'zeboim-dig-site',
+        locationId: 'yggdrasil',
+        where: 'Joins aboard the Yggdrasil, after the battle at the third gate.',
         summary:
             'Nanomachine colony from the ancient Zeboim era. Completing the Zeboim Lighthouse side quest permanently boosts her growth curves and Ether multipliers into the strongest caster/striker hybrid in the game.',
     },
@@ -252,7 +253,7 @@ export const XG_GEARS: readonly XgGearSpec[] = [
         label: 'Crescens',
         gearSlots: [9],
         ownerCharSlots: [6, 10],
-        locationId: 'babel-tower',
+        locationId: 'yggdrasil',
         where: 'Piloted by Emeralda upon joining the Yggdrasil crew.',
         summary:
             'Sleek nanomachine-linked wing Gear with top-tier agility and aerial claw combos.',
@@ -263,6 +264,7 @@ export const XG_GEARS: readonly XgGearSpec[] = [
         gearSlots: [12],
         ownerCharSlots: [3],
         locationId: 'ft-jasper',
+        where: 'In its hangar at Ft. Jasper, once its Jasper locks are open.',
         summary:
             'First party Omnigear, forged from the 500-year-old Fatima Anima Relic hidden beneath Nisan Mausoleum.',
     },
@@ -315,6 +317,9 @@ export interface XgKeyItemSpec extends XgFactSpec {
     readonly summary: string;
 }
 
+/* The bag's names run to 33, but no field script on either disc gives five of them and none of 63 shared
+ * saves holds one: UFO Photo (0x50), Chu-chu Doll (0x5D), Chu-chu Idol (0x5F: the one given is an
+ * accessory), Rock (0x64) and Dirty Badge (0x6C). A row for one could never tick (XG-24). */
 export const XG_KEY_ITEMS: readonly XgKeyItemSpec[] = [
     {
         id: 'key_rps_badge',
@@ -322,49 +327,39 @@ export const XG_KEY_ITEMS: readonly XgKeyItemSpec[] = [
         label: 'RPS Badge',
         locationId: 'lahan-village',
         where: 'Win 5 consecutive rounds of Rock-Paper-Scissors against the RPS Champion in Lahan Village before the night attack.',
-        summary:
-            'Missable Lahan minigame trophy. Trade all three Lahan Badges (RPS, H&S, Tag) at the Snowfield Hideout on Disc 2 for rare late-game rewards.',
+        summary: 'The first of three children’s game badges. A Chu-chu in Shevat trades all three for an A Charger and a Power Ring S, on Disc 1.',
     },
     {
         id: 'key_hs_badge',
         itemCode: 0x4d,
         label: 'H&S Badge',
         locationId: 'bledavik-aveh',
-        where: 'Find the Hide-and-Seek boy 5 times across Bledavik during the festival.',
-        summary:
-            'Second children’s game badge. Needed alongside the RPS Badge and Tag Badge for the Disc 2 Snowfield Hideout badge exchange.',
+        where: 'Find the hide-and-seek boy in each of his hiding places around Bledavik.',
+        summary: 'The second children’s game badge, for the trade in Shevat.',
     },
     {
         id: 'key_tag_badge',
         itemCode: 0x4e,
         label: 'Tag Badge',
-        locationId: 'thames-aquvy',
-        where: 'Win the game of Tag on the deck of the Thames in Aquvy.',
-        summary:
-            'Third children’s game badge. Completes the RPS / H&S / Tag Badge trio for the Disc 2 Snowfield Hideout trader.',
+        locationId: 'ethos-orphanage',
+        where: 'Bring the three loose chickens back to the coop at the orphanage in Aquvy, for their keeper.',
+        summary: 'The third children’s game badge, for the trade in Shevat.',
     },
     {
         id: 'key_mermaid_tear',
         itemCode: 0x4f,
         label: 'Mermaid Tear',
         locationId: 'lahan-village',
-        summary:
-            'Keepsake jewel tied to Lahan’s wedding tragedy and tradable later for high-tier equipment.',
-    },
-    {
-        id: 'key_ufo_photo',
-        itemCode: 0x50,
-        label: 'UFO Photo',
-        locationId: 'citans-house',
-        where: 'Peer through Citan’s observatory telescope during evening visits above Lahan.',
-        summary: 'Curiosity photograph captured from Citan’s hilltop telescope.',
+        where: 'A man in Lahan gives it to Fei: he has no use for it.',
+        summary: 'Keep it for Disc 2: a designer in the Snowfield Hideout makes it into the Mermaid Ring.',
     },
     {
         id: 'key_master_key',
         itemCode: 0x51,
         label: 'Master Key',
-        locationId: 'bledavik-aveh',
-        summary: 'Security passkey unlocking restricted military doors.',
+        locationId: 'gear-dock-goliath',
+        where: 'In a cabinet off the air ducts of the Kislev Gear Dock, once two guards have left.',
+        summary: 'Opens the locked doors of the Kislev Gear Dock.',
     },
     {
         id: 'key_sewer_keys',
@@ -379,32 +374,32 @@ export const XG_KEY_ITEMS: readonly XgKeyItemSpec[] = [
         itemCode: 0x53,
         label: 'Bell Amulet',
         locationId: 'nortune-sewers',
-        where: 'Recovered in Nortune D-Block Sewers to lure out the sewer monster Redrum.',
-        summary: 'Resonant bell charm whose chime draws the murderer-mutant Redrum to the execution chamber.',
+        where: 'In a chest in the Nortune sewers.',
+        summary: 'Its chime draws Redrum out in the sewers. Afterwards a boy at the orphanage in Aquvy gives Book 3 for it.',
     },
     {
         id: 'key_book_1',
         itemCode: 0x54,
         label: 'Book 1',
-        locationId: 'shevat',
-        summary: 'First tome of the three-volume Shevat / Nisan lore collection.',
+        locationId: 'ethos-orphanage',
+        where: 'From the child up on the orphanage’s catwalk, for keeping a secret.',
+        summary: 'One of three books for the shelf at the orphanage, which hides a gun.',
     },
     {
         id: 'key_book_2',
         itemCode: 0x55,
         label: 'Book 2',
-        locationId: 'shevat',
-        where: 'Found in Sky City Shevat’s residential chambers.',
-        summary: 'Second tome required to unlock the hidden sage room in Sky City Shevat.',
+        locationId: 'ethos-orphanage',
+        where: 'From the child behind the orphanage’s bathroom door.',
+        summary: 'One of three books for the shelf at the orphanage, which hides a gun.',
     },
     {
         id: 'key_book_3',
         itemCode: 0x56,
         label: 'Book 3',
-        locationId: 'shevat',
-        where: 'Retrieved in Sky City Shevat to complete the three-book puzzle.',
-        summary:
-            'Third tome completing the Book 1–3 set to access Shevat’s secret Chu-Chu Idol / Power Crisis sage chamber.',
+        locationId: 'ethos-orphanage',
+        where: 'From the boy at the orphanage who takes the Bell Amulet.',
+        summary: 'One of three books for the shelf at the orphanage, which hides a gun.',
     },
     {
         id: 'key_spider',
@@ -412,7 +407,7 @@ export const XG_KEY_ITEMS: readonly XgKeyItemSpec[] = [
         label: 'Spider',
         locationId: 'mountain-path',
         where: 'Caught along the trees on Lahan Mountain Path.',
-        summary: 'Trade-chain critter collectible from Lahan Mountain Path.',
+        summary: 'Something aboard the Yggdrasil eats it later, and gives an Ether Veiler for it.',
     },
     {
         id: 'key_bird_egg',
@@ -420,67 +415,54 @@ export const XG_KEY_ITEMS: readonly XgKeyItemSpec[] = [
         label: 'Bird Egg',
         locationId: 'mountain-path',
         where: 'Plucked from the cliffside bird’s nest on Lahan Mountain Path (guard against the mother bird!).',
-        summary: 'Collectible nest egg from Lahan Mountain Path.',
+        summary: 'Citan’s wife cooks it for dinner.',
     },
     {
         id: 'key_dog_food',
         itemCode: 0x59,
         label: 'Dog Food',
-        locationId: 'bledavik-aveh',
-        summary: 'Distracts guard dogs in Bledavik to reach hidden alleyways.',
+        locationId: 'nortune-kislev',
+        where: 'A guard beside a dog in Nortune sells it for 5 G.',
+        summary: 'For the barking dog beside the guard.',
     },
     {
         id: 'key_gold_nugget',
         itemCode: 0x5a,
         label: 'Gold Nugget',
-        locationId: 'nortune-kislev',
-        summary: 'Valuable raw ore exchangeable for G.',
+        locationId: 'stalactite-cave',
+        where: 'In a chest in the Stalactite Cave; many later chests hold more.',
+        summary: 'Sells for a high price. A man digging in the Snowfield Hideout takes them on Disc 2.',
     },
     {
         id: 'key_spider_web',
         itemCode: 0x5b,
         label: 'Spider Web',
         locationId: 'lahan-village',
-        where: 'Gathered for the Bledavik fishing rod mini-quest.',
-        summary: 'Strong silk line used to string the Bledavik well fishing pole for the Mermaid Tear.',
+        where: 'In Fei’s house in Lahan. A woman in Shevat sells one too, for 50 G.',
+        summary: 'The fishing line for Shevat’s fountain, where the Dark Rock is.',
     },
     {
         id: 'key_m_disk',
         itemCode: 0x5c,
         label: 'M Disk',
-        locationId: 'solaris-etrenank',
-        summary: 'Allows playback of unlocked soundtrack cues at jukebox terminals.',
-    },
-    {
-        id: 'key_chuchu_doll',
-        itemCode: 0x5d,
-        label: 'Chu-chu Doll',
-        locationId: 'bledavik-aveh',
-        where: 'Won at the Bledavik Tournament festival carnival tent.',
-        summary: 'Festival plush prize from Bledavik’s carnival stalls.',
+        locationId: 'nortune-kislev',
+        where: 'On the ground in Nortune, where Big Joe took 5,000 G from Fei. It’s there only if he did.',
+        summary: 'Plays the game’s music on the jukebox in Nortune’s bar.',
     },
     {
         id: 'key_tickets',
         itemCode: 0x5e,
         label: 'Tickets',
         locationId: 'solaris-etrenank',
-        where: 'Obtained in Etrenank Third-Class worker blocks in Solaris.',
-        summary: 'Ration/transit pass inside Solaris Etrenank.',
-    },
-    {
-        id: 'key_chuchu_idol',
-        itemCode: 0x5f,
-        label: 'Chu-chu Idol',
-        locationId: 'shevat',
-        where: 'Hidden in Sky City Shevat’s secret sage room.',
-        summary: 'Sacred Chu-Chu relic prized by the Chu-Chu tribe in Shevat.',
+        where: 'From a man in Etrenank who has hurt his back.',
+        summary: 'Tickets to the Dedication in Etrenank.',
     },
     {
         id: 'key_cabin_key',
         itemCode: 0x60,
         label: 'Cabin Key',
         locationId: 'ethos-orphanage',
-        where: "Dropped aboard the Reaper's Ship in Aquvy.",
+        where: "In a chest aboard the Reaper's Ship in Aquvy.",
         summary: "Unlocks sealed crew cabins aboard the wels-infested Reaper's Ship.",
     },
     {
@@ -488,77 +470,72 @@ export const XG_KEY_ITEMS: readonly XgKeyItemSpec[] = [
         itemCode: 0x61,
         label: 'Kislev Map',
         locationId: 'nortune-sewers',
-        where: 'Found inside Nortune D-Block Sewers.',
+        where: 'In a chest in the Nortune sewers.',
         summary: 'Displays a full floor map and player marker while navigating Nortune D-Block Sewers.',
     },
     {
         id: 'key_merkava_map',
         itemCode: 0x62,
         label: 'Merkava Map',
-        locationId: 'golgoda-merkava',
-        where: 'Found early inside the airborne fortress Merkava on Disc 2.',
-        summary: 'Unlocks the in-game dungeon map overlay inside Merkava.',
+        locationId: 'deus',
+        where: 'Made on the way through the last dungeon on Disc 2.',
+        summary: 'Shows the map of the last dungeon.',
     },
     {
         id: 'key_shevat_map',
         itemCode: 0x63,
         label: 'Shevat Map',
         locationId: 'shevat',
-        where: 'Found inside Sky City Shevat’s emergency shafts.',
+        where: 'In a chest in Shevat’s shafts.',
         summary: 'Displays the interior shaft layout of Sky City Shevat.',
-    },
-    {
-        id: 'key_rock',
-        itemCode: 0x64,
-        label: 'Rock',
-        locationId: 'shevat',
-        where: 'Ordinary stone found while searching for the three Stepping Stones in Shevat.',
-        summary: 'Decoy stone discovered alongside the Dawn, Dusk, and Dark Rocks.',
     },
     {
         id: 'key_dawn_rock',
         itemCode: 0x65,
         label: 'Dawn Rock',
         locationId: 'shevat',
-        where: 'One of three Stepping Stones hidden in Sky City Shevat.',
-        summary:
-            'Combine with Dusk Rock and Dark Rock at Shevat’s floating walkway to reach the hidden Chu-Chu sage room.',
+        where: 'At the end of the south-west spoke of Shevat’s town map.',
+        summary: 'One of three rocks that raise a stone lift to a hidden room in Shevat.',
     },
     {
         id: 'key_dusk_rock',
         itemCode: 0x66,
         label: 'Dusk Rock',
         locationId: 'shevat',
-        where: 'Second Stepping Stone hidden in Sky City Shevat.',
-        summary: 'Second of the three Stepping Stones opening Shevat’s floating platform.',
+        where: 'On a doll in the ruined house below Shevat’s Gear shop.',
+        summary: 'One of three rocks that raise a stone lift to a hidden room in Shevat.',
     },
     {
         id: 'key_dark_rock',
         itemCode: 0x67,
         label: 'Dark Rock',
-        locationId: 'dazil-desert',
-        summary: 'Final Stepping Stone required to complete the Shevat secret walkway.',
+        locationId: 'shevat',
+        where: 'Fished out of the fountain in Shevat, with the Spider Web.',
+        summary: 'One of three rocks that raise a stone lift to a hidden room in Shevat.',
     },
     {
         id: 'key_gold_bullion',
         itemCode: 0x68,
         label: 'Gold Bullion',
-        locationId: 'zeboim-dig-site',
-        summary: 'High-value gold bar sold to fund costly late-game Gear engines and GNRS50 parts.',
+        locationId: 'babel-tower',
+        where: 'In a chest in Babel Tower, and another in Etrenank.',
+        summary: 'Sells for a high price. The man digging in the Snowfield Hideout asks for one on Disc 2.',
     },
     {
         id: 'key_ivory',
         itemCode: 0x69,
         label: 'Ivory',
-        locationId: 'dazil-desert',
-        summary: 'High-value trade commodity.',
+        locationId: 'solaris-etrenank',
+        where: 'In a chest in Etrenank.',
+        summary: 'Sells for a high price.',
     },
     {
         id: 'key_army_cardkey',
         itemCode: 0x6a,
         label: 'Army Cardkey',
-        locationId: 'kislev-border',
-        summary: 'Opens military bulkhead lifts and supply caches.',
+        locationId: 'solaris-etrenank',
+        where: 'In a study in Etrenank.',
+        summary: 'Opens the way past the trash chute in Etrenank.',
     },
     {
         id: 'key_work_permit',
@@ -568,13 +545,6 @@ export const XG_KEY_ITEMS: readonly XgKeyItemSpec[] = [
         where: 'Issued inside Solaris Etrenank’s Third-Class labor sector.',
         summary: 'Grants passage past Solaris Etrenank labor checkpoints.',
     },
-    {
-        id: 'key_dirty_badge',
-        itemCode: 0x6c,
-        label: 'Dirty Badge',
-        locationId: 'bledavik-aveh',
-        summary: 'Tarnished badge curio from Bledavik.',
-    },
 ];
 
 export interface XgRareEquipSpec extends XgFactSpec {
@@ -582,7 +552,8 @@ export interface XgRareEquipSpec extends XgFactSpec {
     readonly kind: 'char_acc' | 'gear_part';
     readonly code: number;
     readonly label: string;
-    readonly locationId: string;
+    /** None where no script gives it and no source says who sells it. */
+    readonly locationId?: string;
     readonly summary: string;
 }
 
@@ -592,7 +563,8 @@ export const XG_RARE_EQUIP: readonly XgRareEquipSpec[] = [
         kind: 'char_acc',
         code: 124,
         label: 'Speed Shoes',
-        locationId: 'babel-tower',
+        locationId: 'nortune-kislev',
+        where: 'A Battle Points prize at Nortune’s arena. The Snowfield Hideout has a pair too, in a display case.',
         summary:
             'Grants permanent Booster/Haste combat speed on foot—arguably the single strongest turn-economy accessory for character bosses.',
     },
@@ -602,6 +574,7 @@ export const XG_RARE_EQUIP: readonly XgRareEquipSpec[] = [
         code: 126,
         label: 'EtherDoubler',
         locationId: 'nisan-sanctuary',
+        where: 'Sold in Nisan’s Accessory Shop for 30,000 G. A Battle Points prize at Nortune’s arena too, and in a chest in the second Anima Relic dungeon.',
         summary:
             'Doubles all Ether damage output at double EP cost—AND boosts Vierge Aerod / Gear Special Option Ether scaling with zero Fuel penalty!',
     },
@@ -610,7 +583,8 @@ export const XG_RARE_EQUIP: readonly XgRareEquipSpec[] = [
         kind: 'char_acc',
         code: 135,
         label: 'Fei Jr.Doll',
-        locationId: 'snowfield-hideout',
+        locationId: 'nortune-kislev',
+        where: 'A Battle Points prize at Nortune’s arena.',
         summary: 'Reduces EP consumption and enhances character combat attributes.',
     },
     {
@@ -618,7 +592,8 @@ export const XG_RARE_EQUIP: readonly XgRareEquipSpec[] = [
         kind: 'char_acc',
         code: 136,
         label: 'Bart Jr.Doll',
-        locationId: 'dazil-desert',
+        locationId: 'nortune-kislev',
+        where: 'A Battle Points prize at Nortune’s arena.',
         summary: 'Boosts hit accuracy and Deathblow consistency.',
     },
     {
@@ -626,7 +601,8 @@ export const XG_RARE_EQUIP: readonly XgRareEquipSpec[] = [
         kind: 'char_acc',
         code: 137,
         label: 'BillyJr.Doll',
-        locationId: 'ethos-orphanage',
+        locationId: 'nortune-kislev',
+        where: 'A Battle Points prize at Nortune’s arena.',
         summary: 'Sharpens critical and firearm performance.',
     },
     {
@@ -634,7 +610,8 @@ export const XG_RARE_EQUIP: readonly XgRareEquipSpec[] = [
         kind: 'char_acc',
         code: 138,
         label: 'Elly Jr.Doll',
-        locationId: 'solaris-etrenank',
+        locationId: 'snowfield-hideout',
+        where: 'Beat Kanna at cards five times in a row in the Snowfield Hideout.',
         summary: 'Halves EP spell costs for sustained Ether casting.',
     },
     {
@@ -642,7 +619,8 @@ export const XG_RARE_EQUIP: readonly XgRareEquipSpec[] = [
         kind: 'char_acc',
         code: 139,
         label: 'Emer Jr.Doll',
-        locationId: 'zeboim-dig-site',
+        locationId: 'snowfield-hideout',
+        where: 'Beat Kanna at cards in the Snowfield Hideout.',
         summary: 'Amplifies Ether power for spellcasters.',
     },
     {
@@ -650,7 +628,8 @@ export const XG_RARE_EQUIP: readonly XgRareEquipSpec[] = [
         kind: 'char_acc',
         code: 140,
         label: 'Mermaid Ring',
-        locationId: 'thames-aquvy',
+        locationId: 'snowfield-hideout',
+        where: 'A designer in the Snowfield Hideout makes it from the Mermaid Tear.',
         needs: ['key_mermaid_tear'],
         summary: 'Provides elite water/Ether defense and agility.',
     },
@@ -659,8 +638,6 @@ export const XG_RARE_EQUIP: readonly XgRareEquipSpec[] = [
         kind: 'char_acc',
         code: 141,
         label: 'Combo Star',
-        locationId: 'nortune-kislev',
-        where: 'Nortune Battling Arena prize counter.',
         summary: 'Raises maximum AP banking for extended multi-Deathblow Combo chains.',
     },
     {
@@ -668,7 +645,8 @@ export const XG_RARE_EQUIP: readonly XgRareEquipSpec[] = [
         kind: 'char_acc',
         code: 143,
         label: 'MomentoChain',
-        locationId: 'lahan-village',
+        locationId: 'nortune-kislev',
+        where: 'In a locked room in Nortune’s Central District.',
         summary: 'Boosts defensive resilience against status ailments.',
     },
     {
@@ -677,6 +655,7 @@ export const XG_RARE_EQUIP: readonly XgRareEquipSpec[] = [
         code: 94,
         label: 'Frame HP90',
         locationId: 'snowfield-hideout',
+        where: 'Sold in the Snowfield Hideout’s Gear shop for 2,500 G.',
         summary:
             'Restores nearly all of a Gear’s maximum HP per Charge command in combat at a high Fuel cost—essential sustain against Deus and its four pillars.',
     },
@@ -685,7 +664,8 @@ export const XG_RARE_EQUIP: readonly XgRareEquipSpec[] = [
         kind: 'gear_part',
         code: 96,
         label: 'DeathBlower1',
-        locationId: 'babel-tower',
+        locationId: 'ft-jasper',
+        where: 'In a chest at Ft. Jasper. Another is under the Zeboim Lighthouse.',
         summary: 'Unlocks Gear Attack Level 1 X-button finisher combos immediately without waiting an extra turn.',
     },
     {
@@ -693,7 +673,8 @@ export const XG_RARE_EQUIP: readonly XgRareEquipSpec[] = [
         kind: 'gear_part',
         code: 97,
         label: 'DeathBlower2',
-        locationId: 'shevat',
+        locationId: 'sargasso-gate-caves',
+        where: 'In a chest in the undersea caves on the way to the third gate.',
         summary: 'Unlocks Gear Attack Level 2 X-button finisher combos for rapid Hyper Mode buildup.',
     },
     {
@@ -701,7 +682,8 @@ export const XG_RARE_EQUIP: readonly XgRareEquipSpec[] = [
         kind: 'gear_part',
         code: 98,
         label: 'DeathBlower3',
-        locationId: 'snowfield-hideout',
+        locationId: 'soylent-krelian-lab',
+        where: 'In a chest in the Soylent System.',
         summary: 'Unlocks Gear Attack Level 3 X-button finishers.',
     },
     {
@@ -710,6 +692,7 @@ export const XG_RARE_EQUIP: readonly XgRareEquipSpec[] = [
         code: 100,
         label: 'GNRS50',
         locationId: 'zeboim-dig-site',
+        where: 'Sold by Big Joe under the Zeboim Lighthouse for 65,000 G. A Battle Points prize at Nortune’s arena too.',
         summary:
             'Substantially increases Gear engine output (physical attack power)—stacking multiple GNRS50 units turns Fenrir, Weltall-2, and Xenogears into boss-shredders.',
     },
@@ -718,7 +701,8 @@ export const XG_RARE_EQUIP: readonly XgRareEquipSpec[] = [
         kind: 'gear_part',
         code: 103,
         label: 'X Charger',
-        locationId: 'deus',
+        locationId: 'zeboim-dig-site',
+        where: 'Sold by Big Joe under the Zeboim Lighthouse for 30,000 G. A Battle Points prize at Nortune’s arena too.',
         summary: 'Recovers massive Gear Fuel every time the Charge command is used in battle.',
     },
 ];
@@ -753,7 +737,7 @@ const RAW_CHAPTER_DEFS: ReadonlyArray<
     [24, 26, 'act1_ignas_aveh', 'blackmoon-forest'],
     [27, 30, 'act1_ignas_aveh', 'blackmoon-forest'],
     [31, 32, 'act1_ignas_aveh', 'blackmoon-forest'],
-    [33, 36, 'act1_ignas_aveh', 'ignis-world-map'],
+    [33, 36, 'act1_ignas_aveh', 'blackmoon-forest'],
     [37, 41, 'act1_ignas_aveh', 'dazil-desert'],
     [42, 47, 'act1_ignas_aveh', 'dazil-desert'],
     [48, 53, 'act1_ignas_aveh', 'stalactite-cave'],
@@ -778,7 +762,7 @@ const RAW_CHAPTER_DEFS: ReadonlyArray<
     [143, 144, 'act3_aquvy_babel', 'thames-aquvy'],
     [145, 146, 'act3_aquvy_babel', 'thames-aquvy'],
     [147, 148, 'act3_aquvy_babel', 'thames-aquvy'],
-    [149, 151, 'act3_aquvy_babel', 'thames-aquvy'],
+    [149, 151, 'act3_aquvy_babel', 'ethos-hq'],
     [152, 153, 'act3_aquvy_babel', 'ethos-orphanage'],
     [154, 157, 'act3_aquvy_babel', 'ethos-orphanage'],
     [158, 164, 'act3_aquvy_babel', 'ethos-hq'],
@@ -788,9 +772,9 @@ const RAW_CHAPTER_DEFS: ReadonlyArray<
     [175, 178, 'act4_shevat_solaris', 'shevat'],
     [179, 179, 'act4_shevat_solaris', 'shevat'],
     [180, 186, 'act4_shevat_solaris', 'shevat'],
-    [187, 197, 'act4_shevat_solaris', 'nisan-sanctuary'],
-    [198, 200, 'act4_shevat_solaris', 'ft-jasper'],
-    [201, 203, 'act4_shevat_solaris', 'ft-jasper'],
+    [187, 197, 'act4_shevat_solaris', 'ft-jasper'],
+    [198, 200, 'act4_shevat_solaris', 'sargasso-gate-caves'],
+    [201, 203, 'act4_shevat_solaris', 'babel-tower'],
     [204, 207, 'act4_shevat_solaris', 'sargasso-gate-caves'],
     [208, 215, 'act4_shevat_solaris', 'solaris-etrenank'],
     [216, 218, 'act4_shevat_solaris', 'solaris-etrenank'],
@@ -799,7 +783,7 @@ const RAW_CHAPTER_DEFS: ReadonlyArray<
     [231, 236, 'act4_shevat_solaris', 'soylent-krelian-lab'],
     [237, 240, 'act4_shevat_solaris', 'solaris-etrenank'],
     [241, 242, 'act5_disc2_anima', 'shevat'],
-    [243, 248, 'act5_disc2_anima', 'tauras-house-mahanon'],
+    [243, 248, 'act5_disc2_anima', 'shevat'],
     [249, 251, 'act5_disc2_anima', 'tauras-house-mahanon'],
     [252, 262, 'act5_disc2_anima', 'tauras-house-mahanon'],
     [263, 280, 'act5_disc2_anima', 'anima-dungeon-1'],
@@ -846,17 +830,12 @@ export interface XgSideQuestSpec {
 export const XG_SIDE_QUESTS: readonly XgSideQuestSpec[] = [
     {
         id: 'sq_children_badges',
-        label: 'Children’s Game Badges (RPS, Hide & Seek & Tag → Snowfield Exchange)',
-        locationId: 'snowfield-hideout',
-    },
-    {
-        id: 'sq_nisan_ether_doubler',
-        label: 'Nisan Pre-Solaris EtherDoubler Stockpile',
-        locationId: 'nisan-sanctuary',
+        label: 'Children’s Game Badges (RPS, Hide & Seek & Tag → Trade in Shevat)',
+        locationId: 'shevat',
     },
     {
         id: 'sq_shevat_stepping_stones',
-        label: 'Shevat Stepping Stones & Three Books Sage Chamber',
+        label: 'Shevat’s Three Rocks & the Hidden Room',
         locationId: 'shevat',
     },
     {
@@ -866,13 +845,8 @@ export const XG_SIDE_QUESTS: readonly XgSideQuestSpec[] = [
     },
     {
         id: 'sq_duneman_isle',
-        label: 'Duneman Isle — Dragon Hunting & Desert Treasures',
+        label: 'Duneman Isle — the Sword & Both Chests',
         locationId: 'dazil-desert',
-    },
-    {
-        id: 'sq_snowfield_gear_tuning',
-        label: 'Snowfield Hideout — GNRS50 & Ultimate Gear Tuning',
-        locationId: 'snowfield-hideout',
     },
 ];
 
@@ -882,33 +856,6 @@ export const XG_SIDE_QUESTS: readonly XgSideQuestSpec[] = [
  * comes off this list in the change that gives it a sourced Where.
  */
 export const XG_NO_SOURCE_WHERE: Readonly<Record<string, string>> = {
-    char_emeralda: 'named two arcs: "Ethos Dig Site / Babel Tower"',
-    gear_andvari: 'named two places: "Nisan Mausoleum / Ft. Jasper"',
     gear_xenogears: 'named two places: "Bethlehem / Snowfield"',
-    key_mermaid_tear: 'named three ways to get it, in two towns',
-    key_master_key: 'named two places: "Fatima Castle / Kislev"',
-    key_book_1: 'named two puzzles: "secret library / Stepping Stones"',
-    key_dog_food: 'named two places: "kitchen / street stalls"',
-    key_gold_nugget: 'named "mining duties or dungeon chests"',
-    key_m_disk: 'named two cities: "Solaris / Kislev"',
-    key_dark_rock: 'named four sources across two regions',
-    key_gold_bullion: 'named "Zeboim ruins and late-game vaults"',
-    key_ivory: 'said nothing checkable: "Rare desert trophy item."',
-    key_army_cardkey: 'named two armies: "Gebler/Kislev"',
-    key_dirty_badge: 'named "fished up or traded"',
-    acc_speed_shoes: 'named three sources',
-    acc_ether_doubler: 'named a shop "and dropped once late-game"',
-    acc_fei_jr_doll: 'named "late-game boss / badge-trade"',
-    acc_bart_jr_doll: 'named "Duneman Isle / late-game"',
-    acc_billy_jr_doll: 'named "Aquvy / late-game"',
-    acc_elly_jr_doll: 'named "Solaris / late-game"',
-    acc_emer_jr_doll: 'named "Zeboim / late-game"',
-    acc_mermaid_ring: 'named a quest by two names: "Mermaid Tear / Aquvy trade"',
-    acc_momento_chain: 'said nothing checkable: "Inherited keepsake necklace."',
-    part_frame_hp90: 'named two shops',
-    part_deathblower_1: 'named two shops: "Babel Tower / Shevat"',
-    part_deathblower_2: 'named two shops: "Shevat / Solaris"',
-    part_deathblower_3: 'named "Gear shop / dungeon chest"',
-    part_gnrs50: 'named a shop or two drops',
-    part_x_charger: 'named "chest / boss drop"',
+    acc_combo_star: 'named the arena’s prize counter, whose script has none; no field script on either disc gives one',
 };

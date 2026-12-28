@@ -84,7 +84,6 @@ describe('xenogears PS1 live RAM source and pack views', () => {
                 onGear: false,
                 citanSwordUnlocked: true,
                 emeraldaAdultUnlocked: true,
-                hasAllBadges: true,
             },
         });
 
@@ -390,6 +389,22 @@ describe('xenogears PS1 live RAM source and pack views', () => {
             if (XG_TRACKED.has(group)) continue;
             expect(table, group).toContain(`| \`${group}\` |`);
         }
+    });
+
+    it('XG-27: lists the shop on Nisan’s street under Nisan, and the lair’s last room under the lair', () => {
+        expect(getXgLocationForField(85)).toBe('nisan-sanctuary');
+        expect(getXgLocationForField(84)).toBe('pirates-lair');
+    });
+
+    it.each([
+        ['the wreck, the depths and the cavern of Mahanon', 652, 655, 'tauras-house-mahanon'],
+        ['the first Anima Relic’s dungeon', 627, 638, 'anima-dungeon-1'],
+        ['the second’s, its last rooms and its lake too', 639, 651, 'anima-dungeon-2'],
+        ['Merkava’s core, its shop too', 709, 716, 'golgoda-merkava'],
+        ['the last dungeon up to the core', 702, 708, 'deus'],
+        ['the last battle and the ending', 717, 719, 'deus'],
+    ])('XG-27: lists %s together', (_what, first, last, place) => {
+        for (let id = first; id <= last; id++) expect(getXgLocationForField(id), `room ${id}`).toBe(place);
     });
 
     it('invents no party member, leader, enemy list or location', () => {

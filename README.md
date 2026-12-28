@@ -26,7 +26,7 @@ from their own PlayStation disc dumps and never committed.
 
 | Game | Builds | Map & Layers | Camera | Live on Map | Pins & Wayfind | Inventory & Missions | Ref & AI |
 |---|---|---|---|---|---|---|---|
-| [Chrono Cross](plugin/chrono-cross/README.md) | `SLUS-01041.3d7086f2` (attract), `SLUS-01080.3d7086f2` (unit) | 2D surfaces · per-room | pan/zoom, 2D rotate | player (heading+room), NPCs (dots) | exits, items, POIs, auto-hide, notes | items (partial)+gear+game icons; missions (main) | ref (6), chips |
+| [Chrono Cross](plugin/chrono-cross/README.md) | `SLUS-01041.3d7086f2` (attract), `SLUS-01080.3d7086f2` (attract) | 2D surfaces · per-room | pan/zoom, 2D rotate | player (heading+room), NPCs (dots) | exits, items, POIs, auto-hide, notes | items (partial)+gear+game icons; missions (main+side) | ref (6), chips |
 | [Vagrant Story](plugin/vagrant-story/README.md) | `SLUS-01040.130240e8` (TAS) | 2D surfaces · per-room | pan/zoom, 2D rotate | player (heading+room), enemies (dots), NPCs (dots) | exits, items, auto-hide, notes | items (full)+gear+game icons; missions (main+collectibles) | ref (6), chips |
 | [Legend of Mana](plugin/legend-of-mana/README.md) | `SLUS-01013.f8c50409` (attract) | 2D surfaces · per-room | pan/zoom, 2D rotate | player (heading+room), enemies (dots), NPCs (dots) | exits, items, POIs, auto-hide, notes | items (partial)+gear+game icons; missions (main+collectibles) | ref (8), chips |
 | [Castlevania: Symphony of the Night](plugin/castlevania-sotn/README.md) | `SLUS-00067.f9c90ea5` (TAS) | 2D surfaces · per-mode | pan/zoom, 2D rotate | player (heading), enemies (tokens) | exits, items, objectives, POIs, auto-hide, wayfind, notes | items (full)+gear+game icons; missions (main+side+collectibles) | ref (13), chips, hints, wayfind UI |
@@ -65,6 +65,15 @@ CC_CD2_ROM="/path/to/Chrono.Cross.CD2.English.bin" yarn test
 VS_ROM="/path/to/Vagrant.Story.English.bin" yarn test
 LOM_ROM="/path/to/Legend.of.Mana.English.bin" yarn test
 ```
+
+## Licence
+
+Copyright (C) 2026 Ryan Powell. This plugin is free software under the GNU General Public License,
+version 3 or later (`LICENSE`), and comes with no warranty, to the extent the law allows. Releases up
+to 0.4.68 stay under the MIT licence they came with. GameSlate itself is under the same licence, with
+an added permission that lets a plugin carry any licence
+([PLUGIN-EXCEPTION.md](https://github.com/Ryandev/gameslate/blob/main/PLUGIN-EXCEPTION.md)). Other
+people's work keeps its own licence (`THIRD_PARTY_NOTICES.md`).
 
 ## Disclaimer
 

@@ -8,6 +8,7 @@
  */
 
 import type { EntryFactSpec } from '../entry-facts.js';
+import { CT_RAM } from './addresses.js';
 
 export interface CtCharacterSpec extends EntryFactSpec {
     readonly id: string;
@@ -26,6 +27,16 @@ export interface CtKeyItemSpec extends EntryFactSpec {
     readonly itemId: number; // GAME1/K_NEW3.BIN @ 0x12400 + itemId * 11
     /** the same thing under another item id (the Masamune as a key item, then as Frog's sword) */
     readonly alsoItemIds?: readonly number[];
+    /**
+     * What shows it was found though the story has used it up since: the item it became or was
+     * traded for, a quest it was needed for, the chapter after it was spent, or the bit its room's
+     * script sets as it changes hands: a byte from the storyline step on, and a mask (CT-23)
+     */
+    readonly usedUp?:
+        | { readonly madeInto: string }
+        | { readonly quest: string }
+        | { readonly chapter: number }
+        | { readonly scriptByte: number; readonly mask: number };
     readonly label: string;
     /** byte 0 of its K_NEW3.BIN name: the menu's type glyph drawn before the name */
     readonly menuGlyph: number;
@@ -176,6 +187,7 @@ export const CT_KEY_ITEMS: readonly CtKeyItemSpec[] = [
     },
     {
         id: 'item_c_trigger',
+        usedUp: { quest: 'questCronoRevived' },
         itemId: 0xd9,
         menuGlyph: 0xd8,
         label: 'C. Trigger (Time Egg)',
@@ -186,6 +198,7 @@ export const CT_KEY_ITEMS: readonly CtKeyItemSpec[] = [
     },
     {
         id: 'item_clone',
+        usedUp: { quest: 'questCronoRevived' },
         itemId: 0xe2,
         menuGlyph: 0xd8,
         label: 'Clone',
@@ -196,6 +209,7 @@ export const CT_KEY_ITEMS: readonly CtKeyItemSpec[] = [
     },
     {
         id: 'item_bent_sword',
+        usedUp: { madeInto: 'item_masamune' },
         itemId: 0x50,
         menuGlyph: 0x24,
         label: 'Bent Sword',
@@ -206,6 +220,7 @@ export const CT_KEY_ITEMS: readonly CtKeyItemSpec[] = [
     },
     {
         id: 'item_bent_hilt',
+        usedUp: { madeInto: 'item_masamune' },
         itemId: 0x51,
         menuGlyph: 0x24,
         label: 'Bent Hilt',
@@ -217,6 +232,7 @@ export const CT_KEY_ITEMS: readonly CtKeyItemSpec[] = [
     },
     {
         id: 'item_dreamstone',
+        usedUp: { madeInto: 'item_masamune' },
         itemId: 0xdc,
         menuGlyph: 0xd8,
         label: 'Dreamstone',
@@ -237,6 +253,7 @@ export const CT_KEY_ITEMS: readonly CtKeyItemSpec[] = [
     },
     {
         id: 'item_masamune',
+        usedUp: { madeInto: 'item_masamune_2' },
         itemId: 0x3d,
         alsoItemIds: [0x52],
         menuGlyph: 0x24,
@@ -259,6 +276,7 @@ export const CT_KEY_ITEMS: readonly CtKeyItemSpec[] = [
     },
     {
         id: 'item_ruby_knife',
+        usedUp: { chapter: 22 },
         itemId: 0xe0,
         menuGlyph: 0xd8,
         label: 'Ruby Knife',
@@ -270,6 +288,8 @@ export const CT_KEY_ITEMS: readonly CtKeyItemSpec[] = [
     },
     {
         id: 'item_tomas_pop',
+        /* set as Toma gives it (room 0x0BC) */
+        usedUp: { scriptByte: 0x1a0, mask: 0x02 },
         itemId: 0xe3,
         menuGlyph: 0xd8,
         label: "Toma's Pop",
@@ -291,6 +311,8 @@ export const CT_KEY_ITEMS: readonly CtKeyItemSpec[] = [
     },
     {
         id: 'item_moon_stone',
+        /* set as Son of Sun gives it (room 0x0FB) */
+        usedUp: { scriptByte: 0x13a, mask: 0x02 },
         itemId: 0xde,
         menuGlyph: 0xd8,
         label: 'Moon Stone',
@@ -325,6 +347,7 @@ export const CT_KEY_ITEMS: readonly CtKeyItemSpec[] = [
     },
     {
         id: 'item_seed',
+        usedUp: { madeInto: 'item_bike_key' },
         itemId: 0xd4,
         menuGlyph: 0xd8,
         label: 'Seed',
@@ -356,6 +379,8 @@ export const CT_KEY_ITEMS: readonly CtKeyItemSpec[] = [
     },
     {
         id: 'item_jerky',
+        /* set as Porre's Elder's wife takes it (room 0x09A); the Chef's, spent at the bridge, isn't this one */
+        usedUp: { scriptByte: 0x1d2, mask: 0x04 },
         itemId: 0xdb,
         menuGlyph: 0xd8,
         label: 'Jerky',
@@ -366,6 +391,8 @@ export const CT_KEY_ITEMS: readonly CtKeyItemSpec[] = [
     },
     {
         id: 'item_tools',
+        /* set as the carpenter's wife lends them (room 0x03D) */
+        usedUp: { scriptByte: 0x19e, mask: 0x80 },
         itemId: 0xda,
         menuGlyph: 0xd8,
         label: 'Tools',
@@ -488,72 +515,72 @@ export const CT_ENDGAME_QUESTS: readonly CtSideQuestSpec[] = [
     {
         id: 'side_crono_revival',
         flagKey: 'questCronoRevived',
-        ramVa: 0x800100d8,
-        bitMask: 0x10,
-        title: 'The Summit of Death Peak',
+        ramVa: CT_RAM.questCronoRevivalAddr,
+        bitMask: 0x40,
+        title: 'Hatch the Time Egg atop Death Peak',
         locationId: 'keepers-dome-death-peak',
         rewardSummary: 'Climb Death Peak with the Time Egg (C. Trigger) and the Clone, sheltering behind the Poyozo trees from the wind.',
     },
     {
         id: 'side_ozzies_fort',
         flagKey: 'questOzziesFort',
-        ramVa: 0x800100a1,
+        ramVa: CT_RAM.questOzziesFortAddr,
         bitMask: 0x80,
-        title: "Ozzie's Fort — Defeat Ozzie, Flea & Slash (600 A.D.)",
+        title: 'Beat Ozzie, Flea & Slash in Their Fort (600 A.D.)',
         locationId: 'ozzies-fort',
         rewardSummary: 'Unlocks Magus’s ultimate gear (DoomSickle, Gloom Helm, Gloom Cape) inside a secret wall chamber.',
     },
     {
         id: 'side_fionas_forest',
         flagKey: 'questFionasForest',
-        ramVa: 0x800100a7,
-        bitMask: 0x40,
-        title: "Fiona's Forest — Slay Retinite & Replant the Desert",
+        ramVa: CT_RAM.questFionasForestAddr,
+        bitMask: 0x02,
+        title: 'Bring Back Fiona’s Forest',
         locationId: 'sunken-desert',
         rewardSummary: 'Restores Fiona’s lush forest in 1000 A.D., unlocks Lucca’s campfire memory (L-A-R-A), and grants GreenDream.',
     },
     {
         id: 'side_sun_stone',
         flagKey: 'questSunStone',
-        ramVa: 0x8001003a,
+        ramVa: CT_RAM.questSunStoneAddr,
         bitMask: 0x40,
-        title: 'The Sun Stone — Defeat Son of Sun & Charge Across 65M Years',
+        title: 'Win the Dark Stone in the Sun Palace & Charge It',
         locationId: 'sun-palace',
         rewardSummary: 'Charges the Moon Stone into the Sun Stone for Lucca’s Wondershot, Sun Shades, and Crono’s Rainbow.',
     },
     {
         id: 'side_rainbow_shell',
         flagKey: 'questRainbowShell',
-        ramVa: 0x800100a3,
-        bitMask: 0x10,
-        title: "The Rainbow Shell — Giant's Claw & King Guardia's Trial",
+        ramVa: CT_RAM.questRainbowShellAddr,
+        bitMask: 0x40,
+        title: 'Find the Many-Coloured Shell & Help the King',
         locationId: 'giants-claw',
         rewardSummary: 'Defeats Rust Tyrano & Yakra XIII, yielding Prism Dresses or a Prism Helm, PrismSpecs and Crono’s Rainbow.',
     },
     {
         id: 'side_geno_dome',
         flagKey: 'questGenoDome',
-        ramVa: 0x8001003b,
+        ramVa: CT_RAM.questGenoDomeAddr,
         bitMask: 0x10,
-        title: 'Geno Dome — Confront Atropos XR & Mother Brain (2300 A.D.)',
+        title: 'Shut Down the Robots’ Factory (2300 A.D.)',
         locationId: 'geno-dome',
         rewardSummary: 'Permanently boosts Robo’s Speed and Magic Defense, and awards Robo’s Tera Arm & Crisis Arm.',
     },
     {
         id: 'side_northern_ruins',
         flagKey: 'questNorthernRuins',
-        ramVa: 0x8001009e,
-        bitMask: 0x02,
-        title: "Northern Ruins — Repair Hero's Grave & Awaken Masamune II",
+        ramVa: CT_RAM.questNorthernRuinsAddr,
+        bitMask: 0x40,
+        title: 'Mend the Northern Ruins & Lay Cyrus to Rest',
         locationId: 'northern-ruins',
         rewardSummary: 'Lays Cyrus’s Ghost to rest, upgrades Frog’s Masamune to Masamune II, and unlocks Nova Armor, Moon Armor, Valkerye & Shiva Edge.',
     },
     {
         id: 'side_black_omen',
         flagKey: 'questBlackOmen',
-        ramVa: 0x800101ed,
+        ramVa: CT_RAM.questBlackOmenAddr,
         bitMask: 0x80,
-        title: 'The Black Omen — Ascend Queen Zeal’s Sky Fortress',
+        title: 'Climb the Fortress in the Sky & Face Queen Zeal',
         locationId: 'black-omen',
         rewardSummary: 'Can be cleared in 1000 A.D., 600 A.D., then 12,000 B.C., charming Prism Dresses & Prism Helms each time, before facing Lavos.',
     },

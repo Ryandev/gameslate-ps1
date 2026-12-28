@@ -1,3 +1,5 @@
+import type { GameState } from '@gameslate/sdk';
+import { createEvaluationContext, namesMatcher, unseenNames } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
 import {
     CT_CHARACTERS,
@@ -8,6 +10,7 @@ import {
     CT_TRACKED_ITEM_BY_RAW_ID,
 } from './items.js';
 import { ctPack } from './pack.js';
+import { CT_ERA_WORLDS, CT_FIELD_LOCATIONS } from './places.js';
 
 const cat = ctPack.catalogue;
 const itemById = new Map(cat.items.map(i => [i.id, i]));
@@ -90,6 +93,33 @@ describe('Chrono Trigger pack: the design audit (2026-12-16)', () => {
             expect(m?.location, q.id).toBeTruthy();
             expect(q.rewardSummary, q.id).not.toMatch(/\(x\d+\)|\b\d+x\b/);
         }
+    });
+});
+
+describe('CT-24: the endgame quests, once open', () => {
+    it('CT-24: every open quest can be read, with nothing found and nowhere visited', () => {
+        const state: GameState = {
+            phase: 'in_stage',
+            provenance: { source: 'ram', asOf: 0 },
+            locationId: 'end-of-time',
+            position: null,
+            inventory: [],
+            objectives: {},
+            flags: { endgameUnlocked: true, ...Object.fromEntries(CT_ENDGAME_QUESTS.map(q => [q.flagKey, false])) },
+            counters: { chapter: 24, storyline: 213 },
+        };
+        const names = unseenNames({
+            catalogue: cat,
+            state,
+            ctx: createEvaluationContext(cat, state),
+            level: 'left',
+            isRevealed: () => false,
+            unvisitedAreas: [...CT_FIELD_LOCATIONS, ...CT_ERA_WORLDS].map(l => l.name),
+        });
+        const unseen = namesMatcher(names);
+        /* the matcher does hold these places and finds back */
+        expect(['Geno Dome', 'Sun Stone', 'Black Omen'].filter(n => !unseen(n))).toEqual([]);
+        expect(cat.missions.filter(m => m.group === 'side' && unseen(m.title)).map(m => m.title)).toEqual([]);
     });
 });
 

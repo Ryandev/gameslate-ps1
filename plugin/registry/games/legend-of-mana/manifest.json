@@ -13,85 +13,163 @@
   ],
   "locations": {
     "home": {
-      "name": "Home"
+      "name": "Home",
+      "reachedWhen": {
+        "flag": "placed_artifact_mailbox"
+      }
     },
     "orchard": {
-      "name": "Orchard"
+      "name": "Orchard",
+      "reachedWhen": {
+        "flag": "placed_artifact_golden_seed"
+      }
     },
     "domina": {
-      "name": "Domina"
+      "name": "Domina",
+      "reachedWhen": {
+        "flag": "placed_artifact_colorblocks"
+      }
     },
     "luon-highway": {
-      "name": "Luon Highway"
+      "name": "Luon Highway",
+      "reachedWhen": {
+        "flag": "placed_artifact_wheel"
+      }
     },
     "mekiv-caverns": {
-      "name": "Mekiv Caverns"
+      "name": "Mekiv Caverns",
+      "reachedWhen": {
+        "flag": "placed_artifact_jade_egg"
+      }
     },
     "gato-grottoes": {
-      "name": "Gato Grottoes"
+      "name": "Gato Grottoes",
+      "reachedWhen": {
+        "flag": "placed_artifact_flame"
+      }
     },
     "lake-kilma": {
-      "name": "Lake Kilma"
+      "name": "Lake Kilma",
+      "reachedWhen": {
+        "flag": "placed_artifact_stone_eye"
+      }
     },
     "jungle": {
-      "name": "Jungle"
+      "name": "Jungle",
+      "reachedWhen": {
+        "flag": "placed_artifact_medallion"
+      }
     },
     "junkyard": {
-      "name": "Junkyard"
+      "name": "Junkyard",
+      "reachedWhen": {
+        "flag": "placed_artifact_broken_doll"
+      }
     },
     "lumina": {
-      "name": "Lumina"
+      "name": "Lumina",
+      "reachedWhen": {
+        "flag": "placed_artifact_firefly_lamp"
+      }
     },
     "duma-desert": {
-      "name": "Duma Desert"
+      "name": "Duma Desert",
+      "reachedWhen": {
+        "flag": "placed_artifact_sand_rose"
+      }
     },
     "madora-beach": {
-      "name": "Madora Beach"
+      "name": "Madora Beach",
+      "reachedWhen": {
+        "flag": "placed_artifact_torch_of_coral"
+      }
     },
     "polpota-harbor": {
-      "name": "Polpota Harbor"
+      "name": "Polpota Harbor",
+      "reachedWhen": {
+        "flag": "placed_artifact_rusty_anchor"
+      }
     },
     "ss-buccaneer": {
-      "name": "SS Buccaneer"
+      "name": "SS Buccaneer",
+      "reachedWhen": {
+        "flag": "placed_artifact_pirates_hook"
+      }
     },
     "ulkan-mines": {
-      "name": "Ulkan Mines"
+      "name": "Ulkan Mines",
+      "reachedWhen": {
+        "flag": "placed_artifact_bottled_spirit"
+      }
     },
     "underworld": {
-      "name": "The Underworld"
+      "name": "The Underworld",
+      "reachedWhen": {
+        "flag": "placed_artifact_trembling_spoon"
+      }
     },
     "the-flames": {
       "name": "The Flames"
     },
     "geo": {
-      "name": "Geo"
+      "name": "Geo",
+      "reachedWhen": {
+        "flag": "placed_artifact_tome_of_magic"
+      }
     },
     "mindas-ruins": {
-      "name": "Mindas Ruins"
+      "name": "Mindas Ruins",
+      "reachedWhen": {
+        "flag": "placed_artifact_ancient_tablet"
+      }
     },
     "norn-peaks": {
-      "name": "Norn Peaks"
+      "name": "Norn Peaks",
+      "reachedWhen": {
+        "flag": "placed_artifact_skull_lantern"
+      }
     },
     "bone-fortress": {
-      "name": "The Bone Fortress"
+      "name": "The Bone Fortress",
+      "reachedWhen": {
+        "flag": "placed_artifact_dragonbone"
+      }
     },
     "white-forest": {
-      "name": "The White Forest"
+      "name": "The White Forest",
+      "reachedWhen": {
+        "flag": "placed_artifact_green_cane"
+      }
     },
     "tower-of-leires": {
-      "name": "Tower of Leires"
+      "name": "Tower of Leires",
+      "reachedWhen": {
+        "flag": "placed_artifact_moons_mirror"
+      }
     },
     "fieg-snowfields": {
-      "name": "Fieg Snowfields"
+      "name": "Fieg Snowfields",
+      "reachedWhen": {
+        "flag": "placed_artifact_frozen_heart"
+      }
     },
     "lucemia": {
-      "name": "Lucemia"
+      "name": "Lucemia",
+      "reachedWhen": {
+        "flag": "placed_artifact_brooch_of_love"
+      }
     },
     "bejeweled-city": {
-      "name": "Bejeweled City"
+      "name": "Bejeweled City",
+      "reachedWhen": {
+        "flag": "placed_artifact_jumis_staff"
+      }
     },
     "tree-of-mana": {
-      "name": "Tree of Mana"
+      "name": "Tree of Mana",
+      "reachedWhen": {
+        "flag": "placed_artifact_sword_of_mana"
+      }
     },
     "world-map": {
       "name": "Fa'Diel World Map"

@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { GameStateSchema, packViewsFor } from '@gameslate/sdk';
+import { evaluate, GameStateSchema, packViewsFor } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
 import { consolePsx, readsThatDontAbort } from '../fake-psx.js';
 import {
@@ -35,6 +35,10 @@ import {
     FFT_ADDR_WORLD_SHOP_MENU_RUNNING,
     FFT_ADDR_WORLD_MAP_FLAGS,
     FFT_WORLD_MAP_FLAG,
+    FFT_ADDR_FORMATION_MENU,
+    FFT_ADDR_FORMATION_RUNNING,
+    FFT_ADDR_FORMATION_UNITS_UP,
+    FFT_ADDR_WORLD_PLACES,
     FFT_ADDR_WORLD_SHOP_STEP,
     FFT_BATTLE_UNIT,
     FFT_BATTLE_UNIT_STRIDE,
@@ -50,6 +54,7 @@ import {
     FFT_TILE_BYTES,
 } from './addresses.js';
 import { fftPack } from './pack.js';
+import { fftPlaceOnMap, FFT_WORLD_NODES } from './places.js';
 import { seedFftBattleConsole } from './source.fixtures.js';
 import { FFT_STEP_UNITS } from './units.js';
 import { FFT_ALL_GROUPS, FFT_EVIDENCE_GROUPS, FFT_TRACKED } from './evidence.js';
@@ -262,10 +267,19 @@ describe('Final Fantasy Tactics live PS1 RAM decoder', () => {
         expect(dots()).toEqual([ally]);
     });
 
-    it('ships what the matched decomp names, and leaves the rest out, never false or 0', () => {
-        expect([...FFT_TRACKED]).toEqual(['treasures', 'arms', 'roster', 'hiddenItems', 'worldMap']);
+    it('ships every group a run has shown, and leaves one that is off out, never false or 0', () => {
+        expect([...FFT_TRACKED].sort()).toEqual([...FFT_EVIDENCE_GROUPS].sort());
         const psx = seedFftBattleConsole();
-        const state = fftSource.createSession(psx.memory)?.poll();
+        const all = fftSource.createSession(psx.memory)?.poll();
+        for (const id of ['gil', 'chapter', 'storyProgress', 'injured', 'casualties', 'playtimeMs']) {
+            expect(all?.counters?.[id], id).toBeTypeOf('number');
+        }
+        const some = new Set(['treasures', 'arms', 'roster', 'hiddenItems', 'worldMap'] as const);
+        const poll = () => {
+            const raw = readFftRaw(psx.memory);
+            return raw && fftState(raw, 0, some);
+        };
+        const state = poll();
         if (!state) throw new Error('expected state');
         /* The battle units the run's screens show stay tracked */
         expect(state.counters).toMatchObject({ hp: 42, maxHp: 210, ct: 80, ramzaLevel: 28 });
@@ -279,9 +293,10 @@ describe('Final Fantasy Tactics live PS1 RAM decoder', () => {
         /* A game-over event isn't read: the scene stays a cutscene with no game over */
         psx.writeU32(FFT_ADDR_BATTLE_STATE, 52);
         psx.writeU32(FFT_ADDR_CURRENT_EVENT, 0x190);
-        const scene = fftSource.createSession(psx.memory)?.poll();
+        const scene = poll();
         expect(scene?.phase).toBe('cutscene');
         expect(scene?.flags['gameOver']).toBeUndefined();
+        expect(fftSource.createSession(psx.memory)?.poll()?.flags['gameOver']).toBe(true);
     });
 
     it('turns on one group at a time: only its counters, and no inventory until both its parts are', () => {
@@ -334,10 +349,17 @@ describe('Final Fantasy Tactics live PS1 RAM decoder', () => {
         psx.writeU32(FFT_ADDR_BATTLE_DEPLOY_SKIPPED, 0);
         psx.writeU32(FFT_ADDR_BATTLE_DEPLOY_FINISHED, 0);
         psx.writeU32(FFT_ADDR_OVERLAY_COMPANION + 4, FFT_COMPANION_ATTACK_MAGIC_4);
-        const deploy = shipped();
+        const before = readFftRaw(psx.memory);
+        const deploy = before && fftState(before, 0, new Set(['treasures']));
         expect(deploy?.phase).toBe('loading');
         expect(deploy?.flags['onDeployment']).toBeUndefined();
-        expect(decodeAll(psx.memory)?.phase).toBe('paused');
+        expect(shipped()).toMatchObject({ phase: 'paused', flags: { onDeployment: true } });
+
+        /* FFT-27: the screen's program is loaded, the map hasn't begun to: the screen is still black */
+        psx.writeU32(FFT_ADDR_BATTLE_INIT_STEP, 0);
+        expect(shipped()).toMatchObject({ phase: 'loading', flags: { onDeployment: false } });
+        psx.writeU32(FFT_ADDR_BATTLE_INIT_STEP, 3);
+        expect(shipped()).toMatchObject({ phase: 'paused', flags: { onDeployment: true } });
     });
 
     it('shows a CT gauge past 100 off the unit turn as the game holds it, never capped', () => {
@@ -617,6 +639,50 @@ describe('Final Fantasy Tactics live PS1 RAM decoder', () => {
             };
             expect(decodeAll(failingMem), `blocked 0x${blockedAddr.toString(16)}`).toBeNull();
         }
+    });
+
+    /* What memory holds on each, in the README's shared-save runs of the back-to-back battles, but the last */
+    it.each([
+        ['the black before it, its program just read', 1, 0, 0, 'loading'],
+        ['the units', 1, 1, 0, 'paused'],
+        ['the Ability menu', 1, 0, 2, 'paused'],
+        ['the job wheel', 1, 0, 3, 'paused'],
+        ['the black after it', 0, 0, 0, 'loading'],
+        /* not seen in a run: left, whatever its other two still hold */
+        ['left, with its last menu still in memory', 0, 1, 2, 'loading'],
+    ] as const)('FFT-29: Formation between two battles, with no World Map behind it: %s', (_screen, running, unitsUp, menu, phase) => {
+        const psx = seedFftBattleConsole();
+        psx.writeU32(FFT_ADDR_OVERLAY_MAIN, FFT_OVERLAY_WLDCORE_MAGIC);
+        psx.writeU32(FFT_ADDR_OVERLAY_WORLD, FFT_OVERLAY_WORLD_MAGIC);
+        psx.writeU32(FFT_ADDR_WORLD_MAP_FLAGS, 0);
+        psx.write(FFT_ADDR_FORMATION_RUNNING, 1, running);
+        psx.write(FFT_ADDR_FORMATION_UNITS_UP, 1, unitsUp);
+        psx.writeU32(FFT_ADDR_FORMATION_MENU, menu);
+        const state = fftSource.createSession(psx.memory)?.poll();
+        expect(state).toMatchObject({ phase, position: null });
+        /* another program at its addresses says nothing of it */
+        psx.writeU32(FFT_ADDR_OVERLAY_WORLD, 0);
+        expect(fftSource.createSession(psx.memory)?.poll()?.phase).toBe('loading');
+    });
+
+    it('FFT-28: a place is reached once the save has it on the World Map, and by its own bit alone', () => {
+        const psx = seedFftBattleConsole();
+        const reached = () => {
+            const state = fftSource.createSession(psx.memory)?.poll();
+            if (!state) throw new Error('expected state');
+            return FFT_WORLD_NODES.filter(n => evaluate(fftPlaceOnMap(n.nodeId), state) === 'met').map(n => n.nodeId);
+        };
+        expect(reached()).toEqual([]);
+        for (const { nodeId } of FFT_WORLD_NODES) {
+            psx.write(FFT_ADDR_WORLD_PLACES + (nodeId >> 3), 1, 1 << (nodeId & 7));
+            expect(reached()).toEqual([nodeId]);
+            psx.write(FFT_ADDR_WORLD_PLACES + (nodeId >> 3), 1, 0);
+        }
+        /* unread, unknown: never "not reached" */
+        const raw = readFftRaw(psx.memory);
+        const off = raw && fftState(raw, 0, new Set(['treasures']));
+        if (!off) throw new Error('expected state');
+        expect(evaluate(fftPlaceOnMap(0), off)).toBe('unknown');
     });
 
     it('every read, failing alone, aborts the sample, in a battle and on the World Map', () => {

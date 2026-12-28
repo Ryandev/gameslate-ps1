@@ -23,6 +23,9 @@ import {
     FFT_ADDR_DAY,
     FFT_ADDR_DEPLOY_SQUAD_COUNT,
     FFT_ADDR_ENCOUNTER_ID,
+    FFT_ADDR_FORMATION_MENU,
+    FFT_ADDR_FORMATION_RUNNING,
+    FFT_ADDR_FORMATION_UNITS_UP,
     FFT_ADDR_GIL,
     FFT_ADDR_INJURED_COUNT,
     FFT_ADDR_ITEM_LOCATION_FLAGS,
@@ -210,6 +213,9 @@ describe('Final Fantasy Tactics decomp addresses, binary signatures & disc offse
             expect(table.symbols.g_world_map_screen_request).toBe(FFT_ADDR_WORLD_SCREEN_REQ);
             expect(table.symbols.s_shop_main_menu_running).toBe(FFT_ADDR_WORLD_SHOP_MENU_RUNNING);
             expect(table.symbols.g_shop_menu_step).toBe(FFT_ADDR_WORLD_SHOP_STEP);
+            expect(table.symbols.g_formation_current_menu).toBe(FFT_ADDR_FORMATION_MENU);
+            expect(table.symbols.s_formation_main_menu_initialized).toBe(FFT_ADDR_FORMATION_UNITS_UP);
+            expect(table.symbols.g_formation_screen_running).toBe(FFT_ADDR_FORMATION_RUNNING);
             expect((table.symbols.g_job_unlock_requirements ?? 0) - FFT_EXE_FILE_BASE).toBe(
                 FFT_EXE_JOB_REQUIREMENTS_OFF,
             );

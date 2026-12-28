@@ -25,6 +25,7 @@ import {
     CT_TRACKED_ITEM_BY_RAW_ID,
     ctChapterForStoryline,
     ctItemIdsOf,
+    type CtKeyItemSpec,
 } from './items.js';
 import { ctFoes, readCtBattle, type CtRawFighter } from './battle.js';
 import {
@@ -117,7 +118,6 @@ export interface CtRaw {
     readonly scriptFlagBytes: readonly number[];
     readonly questFlags: Readonly<Record<string, boolean>>;
     readonly partySlots: readonly [number, number, number];
-    readonly recruitedMask: number;
     readonly chars: readonly CtRawCharStats[];
     /** what each level takes, from level 1; null where the overlay holds no copy */
     readonly levelExp: readonly number[] | null;
@@ -285,7 +285,7 @@ interface CtOwned {
 function ctOwned(raw: CtRaw): CtOwned {
     const inventory: string[] = [];
 
-    /* Recruited playable characters (`0x800209AF`) + equipped gear */
+    /* Playable characters with the party (`ctRoster`) + equipped gear */
     const equippedRawIds = new Set<number>();
     let recruitedCount = 0;
     for (const chSpec of CT_CHARACTERS) {
@@ -303,9 +303,17 @@ function ctOwned(raw: CtRaw): CtOwned {
     /* Key Items & Elemental Rocks across 256-slot bag (`0x80020400`) + equipped weapons/accessories */
     const held = (itemId: number): boolean =>
         (raw.ownedRawItemCounts.get(itemId) ?? 0) > 0 || equippedRawIds.has(itemId);
+    const found = (k: CtKeyItemSpec): boolean =>
+        ctItemIdsOf(k).some(held) || (k.usedUp !== undefined && usedUp(k.usedUp));
+    const usedUp = (why: NonNullable<CtKeyItemSpec['usedUp']>): boolean => {
+        if ('quest' in why) return raw.questFlags[why.quest] === true;
+        if ('chapter' in why) return ctChapterForStoryline(raw.storyline) >= why.chapter;
+        if ('scriptByte' in why) return ((raw.scriptFlagBytes[why.scriptByte] ?? 0) & why.mask) !== 0;
+        return CT_KEY_ITEMS.some(k => k.id === why.madeInto && found(k));
+    };
     let keyItemsHeld = 0;
     for (const k of CT_KEY_ITEMS) {
-        if (ctItemIdsOf(k).some(held)) {
+        if (found(k)) {
             inventory.push(k.id);
             keyItemsHeld++;
         }
@@ -504,13 +512,20 @@ function ctCompanionLabel(raw: CtRaw, tracked: ReadonlySet<CtEvidenceGroup>, n: 
 }
 
 /**
+ * Who is with the party: the heroes in its nine slots, three walking and six waiting. The mask
+ * beside them (`recruitedMask`) also keeps those the story has taken away.
+ */
+function ctRoster(slots: readonly number[]): ReadonlySet<number> {
+    return new Set(slots.filter(id => id < CT_RAM.charCount));
+}
+
+/**
  * The three Tech tables run on from each other; a Dual byte holds three bits, a Triple byte one.
  * A New Game already holds Robo's, Frog's and Magus's first Techs, so a byte counts only once
  * everyone it takes has joined.
  */
-function ctTechBytes(inventory: Bytes, singleOff: number, recruitedMask: number): number[] {
-    const joined = (who: readonly number[]): boolean =>
-        who.every(c => (recruitedMask & (0x80 >>> c)) !== 0);
+function ctTechBytes(inventory: Bytes, singleOff: number, roster: ReadonlySet<number>): number[] {
+    const joined = (who: readonly number[]): boolean => who.every(c => roster.has(c));
     const duals = singleOff + CT_RAM.charCount;
     const triples = duals + CT_RAM.doubleTechBytes;
     const read = (off: number, count: number, mask: number): number[] =>
@@ -665,13 +680,12 @@ export function readCtRaw(memory: GameMemory): CtRaw | null {
             invBuf.readUInt8(pOff + 1),
             invBuf.readUInt8(pOff + 2),
         ];
-        let recruitedMask = invBuf.readUInt8(CT_RAM.recruitedMask - CT_RAM.inventoryIdsBase);
-        for (const p of partySlots) {
-            if (p < 7) recruitedMask |= 0x80 >>> p;
-        }
+        const roster = ctRoster(
+            Array.from({ length: CT_RAM.partySlotCount }, (_, i) => invBuf.readUInt8(pOff + i)),
+        );
 
         const singleMaskOff = CT_RAM.singleTechMaskBase - CT_RAM.inventoryIdsBase;
-        const techBytes = ctTechBytes(invBuf, singleMaskOff, recruitedMask);
+        const techBytes = ctTechBytes(invBuf, singleMaskOff, roster);
         const totalTechsLearned = techBytes.reduce((n, b) => n + popcount8(b), 0);
 
         const chars: CtRawCharStats[] = [];
@@ -692,7 +706,7 @@ export function readCtRaw(memory: GameMemory): CtRaw | null {
             chars.push({
                 charIndex: c,
                 name: customNames[c] ?? CT_DEFAULT_PC_NAMES[c] ?? `PC${c}`,
-                recruited: (recruitedMask & (0x80 >>> c)) !== 0,
+                recruited: roster.has(c),
                 level: invBuf.readUInt8(b + CT_CHAR_OFF.level),
                 hp: inFight.get(c)?.hp ?? invBuf.readUInt16LE(b + CT_CHAR_OFF.hp),
                 maxHp: invBuf.readUInt16LE(b + CT_CHAR_OFF.maxHp),
@@ -841,7 +855,6 @@ export function readCtRaw(memory: GameMemory): CtRaw | null {
             scriptFlagBytes: Array.from({ length: seg7fBuf.length }, (_, i) => seg7fBuf.readUInt8(i)),
             questFlags,
             partySlots,
-            recruitedMask,
             chars,
             levelExp: levelExpBuf ? ctLevelExp(levelExpBuf) : null,
             techBytes,

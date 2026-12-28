@@ -1,6 +1,7 @@
 import type {
     Catalogue,
     CollectibleSet,
+    Condition,
     GamePack,
     GameState,
     ReferenceEntry,
@@ -90,6 +91,20 @@ const itemGuide: ReferenceEntry[] = [
     ),
 ];
 
+/*
+ * A chapter past the last, which no save reaches: the game saves nothing after Lavos falls but a New
+ * Game +, back at chapter 1, so any story in play has him still ahead (CT-22). As the walkthrough's
+ * last step it also keeps the endgame open: the core takes a chapter as behind the player once its
+ * last tracked step is done, which left quests out once the Black Omen was down (CT-24).
+ */
+const LAVOS_BEATEN: Condition = { counter: 'chapter', gte: CT_MAIN_CHAPTERS.length };
+
+/* The story's step from the end of Yakra's fight (the script of room 0x0C6 sets it) */
+const CT_YAKRA_BEATEN_STORYLINE = 27;
+
+/* The story's step on waking after the Ocean Palace (the script of room 0x1A9 sets it) */
+const CT_OCEAN_PALACE_OVER_STORYLINE = 205;
+
 const walkthrough: Walkthrough = {
     chapters: [
         {
@@ -108,13 +123,14 @@ const walkthrough: Walkthrough = {
                     id: 'step_cathedral_yakra',
                     title: 'Visit Guardia Castle & Search Manoria Cathedral (600 A.D.)',
                     text: 'Cross Truce Canyon and the forest to Guardia Castle, then go on to Manoria Cathedral. Examine the shiny spot by the altar, be ready for a fight, then use the organ to find the hidden door. X-Strike, a Tech for two, works well on the boss.',
-                    done: { any: [{ has: 'item_gate_key' }, { counter: 'chapter', gte: 3 }] },
+                    /* the altar room's fight sets this step, chapters before the Gate Key */
+                    done: { counter: 'storyline', gte: CT_YAKRA_BEATEN_STORYLINE },
                     locationId: 'cathedral',
                 },
                 {
                     id: 'step_trial_prison',
                     title: 'Go Back to Guardia Castle (1000 A.D.) & Find a New Time Gate',
-                    text: 'Go from the fair to Guardia Castle. If you get stuck there, wait and help comes. Destroy the Dragon Tank’s head first so it cannot heal, then make for the Time Gate in Guardia Forest.',
+                    text: 'Still in 600 A.D.? Talk to the King in Guardia Castle, look in at the Queen’s Chamber, then take the Time Gate in Truce Canyon home. In 1000 A.D., go from the fair to Guardia Castle. If you get stuck there, wait and help comes. Destroy the Dragon Tank’s head first so it cannot heal, then make for the Time Gate in Guardia Forest.',
                     done: { counter: 'chapter', gte: 5 },
                     locationId: 'guardia-castle-1000',
                 },
@@ -189,9 +205,16 @@ const walkthrough: Walkthrough = {
                 {
                     id: 'step_woe_ocean_palace',
                     title: 'Climb the Mountain of Woe & Descend into the Ocean Palace',
-                    text: 'Shatter Giga Gaia’s arms on the Mountain of Woe, then carry the Ruby Knife into the Ocean Palace. Afterwards, find your way off the Blackbird, and say no to the fight offered at North Cape: refusing gains you more.',
-                    done: { any: [{ flag: 'endgameUnlocked' }, { counter: 'chapter', gte: 23 }] },
+                    text: 'Shatter Giga Gaia’s arms on the Mountain of Woe, then carry the Ruby Knife into the Ocean Palace.',
+                    done: { counter: 'storyline', gte: CT_OCEAN_PALACE_OVER_STORYLINE },
                     locationId: 'ocean-palace',
+                },
+                {
+                    id: 'step_epoch_north_cape',
+                    title: 'Get Back to the Epoch (12,000 B.C.)',
+                    text: 'Talk to everyone in the Last Village. If you lose your gear, look for it in the rooms the air ducts lead to before you fight your way out. Then go to North Cape, and say no to the fight offered there: refusing gains you more.',
+                    done: { any: [{ flag: 'endgameUnlocked' }, { counter: 'chapter', gte: 23 }] },
+                    locationId: 'last-village',
                 },
             ],
         },
@@ -205,14 +228,71 @@ const walkthrough: Walkthrough = {
                     title: 'Hatch the Time Egg atop Death Peak',
                     text: 'Get the Time Egg from Gaspar at the End of Time. Win Crono’s Clone at Bekkler’s Tent of Horrors, consult Belthasar’s Nu in Keeper’s Dome for the three Poyozo dolls, and brace behind Death Peak’s trees during wind gusts to reach the summit.',
                     done: { flag: 'questCronoRevived' },
+                    revealWhen: { flag: 'endgameUnlocked' },
                     locationId: 'keepers-dome-death-peak',
                 },
                 {
-                    id: 'step_endgame_mastery',
-                    title: 'Complete Gaspar’s Era Quests & Ascend the Black Omen',
-                    text: 'Speak with Gaspar at The End of Time to track all seven endgame quests (Rainbow Shell, Sun Stone, Fiona’s Forest, Geno Dome, Cyrus’s Ghost, Ozzie’s Fort), then breach the Black Omen and defeat Lavos’s Core (target the Right Bit first!).',
+                    id: 'step_ozzies_fort',
+                    title: 'Beat Ozzie, Flea & Slash in Their Fort (600 A.D.)',
+                    text: 'Fly the Epoch to Ozzie’s Fort in 600 A.D. and chase the three of them through it. Before you leave, look for the hidden room in the wall: it holds the best gear for one of your party.',
+                    done: { flag: 'questOzziesFort' },
+                    revealWhen: { flag: 'endgameUnlocked' },
+                    locationId: 'ozzies-fort',
+                },
+                {
+                    id: 'step_fionas_forest',
+                    title: 'Bring Back Fiona’s Forest',
+                    text: 'Talk to Fiona at her villa in 600 A.D., then beat Retinite under the desert: hit it with water first. Let Robo stay to plant the trees, and go and meet him in 1000 A.D.',
+                    done: { flag: 'questFionasForest' },
+                    revealWhen: { flag: 'endgameUnlocked' },
+                    locationId: 'sunken-desert',
+                },
+                {
+                    id: 'step_rainbow_shell',
+                    title: 'Find the Many-Coloured Shell & Help the King',
+                    text: 'Meet Toma in the Choras Cafe in 600 A.D., and pour his Pop on his grave at West Cape in 1000 A.D.: he shows you the Giant’s Claw. Beat the Rust Tyrano at the bottom, then go to Guardia Castle in 1000 A.D., where the King needs you.',
+                    done: { flag: 'questRainbowShell' },
+                    revealWhen: { flag: 'endgameUnlocked' },
+                    locationId: 'giants-claw',
+                },
+                {
+                    id: 'step_sun_stone',
+                    title: 'Win the Dark Stone in the Sun Palace & Charge It',
+                    text: 'Win the Moon Stone in the Sun Palace (2300 A.D.) and leave it in the Sun Keep in prehistory. In 1000 A.D. it is gone, and the Mayor of Porre has it: give Jerky away for nothing in the Elder’s House in Porre in 600 A.D., and he hands it back. Return it to the Sun Keep, then pick it up in 2300 A.D.',
+                    done: { flag: 'questSunStone' },
+                    revealWhen: { flag: 'endgameUnlocked' },
+                    locationId: 'sun-palace',
+                },
+                {
+                    id: 'step_northern_ruins',
+                    title: 'Mend the Northern Ruins & Lay Cyrus to Rest',
+                    text: 'Borrow the Tools from the carpenter’s wife in Choras in 1000 A.D., and take them to the carpenter in the Choras Cafe in 600 A.D. Clear the ruins as he mends them, then visit the grave there with Frog in the party.',
+                    done: { flag: 'questNorthernRuins' },
+                    revealWhen: { flag: 'endgameUnlocked' },
+                    locationId: 'northern-ruins',
+                },
+                {
+                    id: 'step_geno_dome',
+                    title: 'Shut Down the Robots’ Factory (2300 A.D.)',
+                    text: 'Take Robo to the Geno Dome in 2300 A.D. He fights Atropos XR alone on the way. In the last fight, leave one of Mother Brain’s three Displays standing: she hits much harder once all are gone.',
+                    done: { flag: 'questGenoDome' },
+                    revealWhen: { flag: 'endgameUnlocked' },
+                    locationId: 'geno-dome',
+                },
+                {
+                    id: 'step_black_omen',
+                    title: 'Climb the Fortress in the Sky & Face Queen Zeal',
+                    text: 'Finish the quests you want first: Lavos comes soon after. Fly the Epoch up to the Black Omen and beat Queen Zeal at the top. For its treasures three times, clear it in 1000 A.D., then 600 A.D., then 12,000 B.C.',
                     done: { flag: 'questBlackOmen' },
+                    revealWhen: { flag: 'endgameUnlocked' },
                     locationId: 'black-omen',
+                },
+                {
+                    id: 'step_lavos',
+                    title: 'Defeat Lavos',
+                    text: 'Reach Lavos from the Black Omen, by the bucket at The End of Time, or in the Epoch. In the last fight of all, aim at the Right Bit first.',
+                    done: LAVOS_BEATEN,
+                    locationId: 'lavos',
                 },
             ],
         },
@@ -328,7 +408,7 @@ const catalogue: Catalogue = {
         { id: 'chapter', label: 'Chapter Index', max: 25, amount: true },
         { id: 'storyline', label: 'Storyline Step', max: 255, amount: true },
         { id: 'recruitedCount', label: 'Recruited Allies', max: 7, icon: 'ct_char_crono' },
-        { id: 'keyItemsHeld', label: 'Key Items Held', role: 'keys', max: CT_KEY_ITEMS.length, icon: KEY_ITEMS_ICON },
+        { id: 'keyItemsHeld', label: 'Key Items Found', role: 'keys', max: CT_KEY_ITEMS.length, icon: KEY_ITEMS_ICON },
         { id: 'rocksHeld', label: 'Elemental Rocks', max: 5, icon: ROCKS_ICON },
         { id: 'techsLearned', label: 'Techs Learned', max: CT_TECH_COUNT },
         { id: 'chestsOpened', label: 'Treasure Chests Opened', max: 248 },
@@ -411,7 +491,7 @@ const catalogue: Catalogue = {
             done:
                 ch.chapterIndex < 25
                     ? { counter: 'chapter', gte: ch.chapterIndex + 1 }
-                    : { flag: 'questBlackOmen' },
+                    : LAVOS_BEATEN,
         })),
         ...CT_ENDGAME_QUESTS.map(q => ({
             id: q.id,
@@ -694,7 +774,7 @@ export const ctPack: GamePack = {
         if (progress.length > 0) lines.push(progress.join(', '));
 
         if (allies.length > 0) lines.push(`Recruited Time Travelers: ${allies.join(', ')}`);
-        if (keyItems.length > 0) lines.push(`Key Items held: ${keyItems.join(', ')}`);
+        if (keyItems.length > 0) lines.push(`Key Items found (some may be used up): ${keyItems.join(', ')}`);
         if (rocks.length > 0) lines.push(`Elemental Rocks held: ${rocks.join(', ')}`);
         return lines;
     },

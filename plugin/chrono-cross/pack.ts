@@ -1,20 +1,22 @@
 import {
     noLabelsContext,
     type Catalogue,
+    type Condition,
     type GamePack,
     type GameState,
     type PackViewContext,
     type StatusStripView,
 } from '@gameslate/sdk';
 import { psxTheme } from '../psx-theme.js';
-import { CC_CHESTS_SET } from './addresses.js';
+import { CC_CHESTS_SET, scriptBitSet } from './addresses.js';
 import { CC_CHARACTERS, characterNameForSlot, LYNX_MODEL_ID, LYNX_SPEC } from './characters.js';
 import { CC_CONSUMABLES, CC_KEY_ITEMS, CC_MATERIALS } from './items.js';
 import { CC_MANUAL } from './manual.js';
-import { activeMissionForScenario, CC_MISSIONS } from './missions.js';
+import { activeMissionForScenario, CC_MISSIONS, chapterReachedOrAgain } from './missions.js';
 import { PIN_CATEGORIES } from './pin-categories.js';
 import { CC_MAP_LOCATIONS, locationNameOf } from './places.js';
 import { GAME_ID, gearNameOf } from './source.js';
+import { CC_WALKTHROUGH } from './walkthrough.js';
 
 /*
  * Chrono Cross GamePack:
@@ -24,6 +26,22 @@ import { GAME_ID, gearNameOf } from './source.js';
  *   and 27 `SCENARIO`-driven main story chapters.
  */
 
+/*
+ * The one side quest the save tells both ends of: the last chapters hand over the Tear of Love,
+ * and the Chrono Cross is a key item (CC-29). A New Game+ save has had both before. A Tear put on a
+ * stand is no longer held, so the quest also stays while either stand has one (room 257).
+ */
+const TEAR_ON_A_STAND: readonly Condition[] = [scriptBitSet(280, 32), scriptBitSet(280, 64)];
+const CC_CROSS_QUEST: Catalogue['missions'][number] = {
+    id: 'side_chrono_cross',
+    title: 'Make the Chrono Cross',
+    group: 'side',
+    where: 'Divine Dragon Falls',
+    detail: 'In the other world, find the waterfall between Arni and the Hydra Marshes. Walk up to the falls and press Cross, then put your two Tears, Love and Hate, on the stands. The best ending needs it.',
+    revealWhen: { any: [{ all: [{ any: [{ has: 'key_tear_of_love' }, ...TEAR_ON_A_STAND] }, { counter: 'scenario', gte: 195 }] }, { has: 'key_chrono_cross' }] },
+    done: { has: 'key_chrono_cross' },
+};
+
 const catalogue: Catalogue = {
     items: [
         ...CC_KEY_ITEMS.map(k => ({
@@ -32,6 +50,8 @@ const catalogue: Catalogue = {
             short: k.short,
             icon: k.id,
             category: 'Key Item',
+            /* the last chapter and the quest that makes it are titled by it, so they read by then */
+            ...(k.id === 'key_chrono_cross' ? { revealWhen: chapterReachedOrAgain(26) } : {}),
         })),
         ...CC_CONSUMABLES.map(c => ({
             id: c.id,
@@ -49,7 +69,9 @@ const catalogue: Catalogue = {
         })),
         ...CC_CHARACTERS.map(ch => ({
             id: ch.id,
-            label: ch.name,
+            /* the lord's bare name is in his house's: while he hasn't joined, the app would keep
+               every "Viper Manor" back as his (CC-28) */
+            label: ch.id === 'char_viper' ? 'General Viper' : ch.name,
             short: ch.short,
             icon: ch.id,
             category: `${ch.innate} Innate`,
@@ -68,9 +90,9 @@ const catalogue: Catalogue = {
         { id: 'str', label: 'Strength' },
         { id: 'res', label: 'Resilience' },
         { id: 'mag', label: 'Magic' },
-        { id: 'mres', label: 'Magic Def.' },
-        { id: 'dex', label: 'Accuracy %' },
-        { id: 'agl', label: 'Evade %' },
+        { id: 'mres', label: 'Magic Res.' },
+        { id: 'dex', label: 'Accuracy' },
+        { id: 'agl', label: 'Agility' },
         { id: 'p2Hp', label: 'Ally 2 HP', max: 'p2MaxHp', amount: true },
         { id: 'p2MaxHp', label: 'Ally 2 Max HP' },
         { id: 'p2Str', label: 'Ally 2 Strength' },
@@ -153,16 +175,25 @@ const catalogue: Catalogue = {
             id: 'roster',
             title: 'Recruited Roster',
             columns: 9,
-            slots: [...CC_CHARACTERS.map(ch => ch.id), LYNX_SPEC.id],
+            /* Serge and Lynx are one member: one slot, drawn as whoever he is now */
+            slots: CC_CHARACTERS.map(ch =>
+                ch.slot === 0 ? { chain: [ch.id, LYNX_SPEC.id] } : ch.id,
+            ),
         },
     ],
-    missions: CC_MISSIONS.map(m => ({
-        id: m.id,
-        title: m.title,
-        group: 'main',
-        location: m.location,
-        done: { counter: 'scenario', gte: m.doneScenario },
-    })),
+    missions: [
+        ...CC_MISSIONS.map((m, i): Catalogue['missions'][number] => ({
+            id: m.id,
+            title: m.title,
+            group: 'main',
+            where: locationNameOf(m.location),
+            /* the disc's own chapter names tell what's coming, so each waits for its chapter (CC-22) */
+            revealWhen: chapterReachedOrAgain(i + 1),
+            done: { counter: 'scenario', gte: m.doneScenario },
+        })),
+        CC_CROSS_QUEST,
+    ],
+    walkthrough: CC_WALKTHROUGH,
     collectibles: [],
     reference: [
         {

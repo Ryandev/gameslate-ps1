@@ -63,7 +63,9 @@ function expectMatchesSave(state: GameState, save: Buffer, at: string) {
     const sum = (n: number, f: (i: number) => number) =>
         Array.from({ length: n }, (_, i) => f(i)).reduce((a, b) => a + b, 0);
 
-    const joined = (...who: number[]) => who.every(c => (u8(CT_RAM.recruitedMask) & (0x80 >> c)) !== 0);
+    /* the party's nine slots: a hero who left is in none of them */
+    const slots = Array.from({ length: CT_RAM.partySlotCount }, (_, i) => u8(CT_RAM.partySlot1 + i));
+    const joined = (...who: number[]) => who.every(c => slots.includes(c));
     const lead = CT_RAM.charStatsBase + u8(CT_RAM.partySlot1) * 0x50;
     expect(state.counters, at).toMatchObject({
         chapter: save.readUInt8(HEAD_CHAPTER),
@@ -89,19 +91,22 @@ function expectMatchesSave(state: GameState, save: Buffer, at: string) {
     expect(state.counters?.['playtimeMs'], at).toBeGreaterThanOrEqual(savedMs);
     expect(state.counters?.['playtimeMs'], at).toBeLessThan(savedMs + 120_000);
 
-    const roster = u8(CT_RAM.recruitedMask);
     for (const c of CT_CHARACTERS)
-        expect(state.inventory?.includes(c.id), `${at} ${c.id}`).toBe((roster & c.recruitMask) !== 0);
+        expect(state.inventory?.includes(c.id), `${at} ${c.id}`).toBe(joined(c.charIndex));
     const held = new Set<number>();
     for (let i = 0; i < CT_RAM.inventorySlots; i++)
         if (u8(CT_RAM.inventoryQtysBase + i) > 0) held.add(u8(CT_RAM.inventoryIdsBase + i));
     /* and what each hero wears: helm, armour, weapon, accessory */
     for (let c = 0; c < 7; c++)
         for (let k = 0; k < 4; k++) held.add(u8(CT_RAM.charStatsBase + c * 0x50 + CT_CHAR_OFF.helmId + k));
-    for (const item of [...CT_KEY_ITEMS, ...CT_ELEMENTAL_ROCKS])
-        expect(state.inventory?.includes(item.id), `${at} ${item.id}`).toBe(
-            [item.itemId, ...(item.alsoItemIds ?? [])].some(id => held.has(id)),
-        );
+    const carried = (item: { itemId: number; alsoItemIds?: readonly number[] }) =>
+        [item.itemId, ...(item.alsoItemIds ?? [])].some(id => held.has(id));
+    for (const rock of CT_ELEMENTAL_ROCKS)
+        expect(state.inventory?.includes(rock.id), `${at} ${rock.id}`).toBe(carried(rock));
+    /* a key item the story used up is still listed (CT-23): anything else only while carried */
+    for (const item of CT_KEY_ITEMS)
+        if (carried(item) || item.usedUp === undefined)
+            expect(state.inventory?.includes(item.id), `${at} ${item.id}`).toBe(carried(item));
 }
 
 /* the way the leader faces after each walk, from the button its label names */
@@ -119,8 +124,55 @@ function offCourse(a: GameState['position'], b: GameState['position']): number |
     return Math.abs(((moved - b.headingDeg + 540) % 360) - 180);
 }
 
+/*
+ * What each staged save (README, "Staged-save runs") has behind it, written down from which quests its
+ * maker had just done and from the game's ITEM pages, not from the pack: `quests`, and key items found
+ * though no longer carried. New Game + brings the Rainbow and leaves both Masamunes behind.
+ */
+const SWORD_PARTS = ['item_bent_sword', 'item_bent_hilt', 'item_dreamstone'];
+const PALACE_OVER = [...SWORD_PARTS, 'item_ruby_knife', 'item_seed', 'item_jerky'];
+const CRONO_BACK = [...PALACE_OVER, 'item_c_trigger', 'item_clone'];
+const ALL_SIX = ['questCronoRevived', 'questOzziesFort', 'questFionasForest', 'questRainbowShell', 'questSunStone', 'questNorthernRuins', 'questGenoDome'];
+const ALL_SPENT = [...CRONO_BACK, 'item_masamune', 'item_moon_stone', 'item_tools'];
+const STAGED: Readonly<Record<string, { quests: readonly string[]; spent: readonly string[]; newGamePlus?: true }>> = {
+    's01-truce12': { quests: [], spent: [] },
+    'p02-ngplus': { quests: [], spent: [], newGamePlus: true },
+    'p05-600ad': { quests: [], spent: [], newGamePlus: true },
+    's10-ocean198': { quests: [], spent: [...SWORD_PARTS, 'item_seed', 'item_jerky'] },
+    's11-gone210': { quests: [], spent: PALACE_OVER },
+    's11-peak212': { quests: [], spent: PALACE_OVER },
+    's12-back213': { quests: ['questCronoRevived'], spent: CRONO_BACK },
+    's13-trial213': { quests: ['questCronoRevived', 'questOzziesFort', 'questFionasForest', 'questRainbowShell'], spent: CRONO_BACK },
+    's14-geno213': { quests: ALL_SIX, spent: ALL_SPENT },
+    's15-omen213': { quests: ALL_SIX, spent: ALL_SPENT },
+    's16-lavos214': { quests: [...ALL_SIX, 'questBlackOmen'], spent: ALL_SPENT },
+    /* the Omen down with Crono never brought back, his egg still carried */
+    'p01-nocrono': { quests: ['questBlackOmen'], spent: [...SWORD_PARTS, 'item_ruby_knife', 'item_seed'] },
+};
+
 describe('Chrono Trigger shared saves', () => {
     const runsDir = process.env['CT_SAVE_RUNS'] ?? '';
+    const staged = Object.entries(STAGED).filter(([run]) => runsDir !== '' && fs.existsSync(path.join(runsDir, run)));
+    it.runIf(staged.length > 0)('CT-22, CT-23: each staged save has the quests done and the items used up that were written down for it', () => {
+        for (const [run, { quests, spent, newGamePlus }] of staged) {
+            const dir = path.join(runsDir, run);
+            const frame = /^(\S+) play$/m.exec(fs.readFileSync(path.join(dir, 'shots.txt'), 'utf8'))?.[1] ?? '';
+            const psx = consolePsx(CT_US_BUILD);
+            psx.ram.set(fs.readFileSync(path.join(dir, 'snapshots', frame, 'ram.bin')));
+            const state = ctSource.createSession(psx.memory)?.poll();
+            if (!state) throw new Error(`null state at ${run}`);
+            expect(Object.keys(state.flags).filter(f => f.startsWith('quest') && state.flags[f]).sort(), run).toEqual([...quests].sort());
+            const ids = new Set(psx.ram.subarray(CT_RAM.inventoryIdsBase & 0x1fffff, (CT_RAM.inventoryIdsBase & 0x1fffff) + CT_RAM.inventorySlots));
+            for (let c = 0; c < 7; c++) for (let k = 0; k < 4; k++) ids.add(psx.ram[(CT_RAM.charStatsBase & 0x1fffff) + c * 0x50 + CT_CHAR_OFF.helmId + k] ?? 0);
+            const gone = CT_KEY_ITEMS.filter(k => ![k.itemId, ...(k.alsoItemIds ?? [])].some(id => ids.has(id)));
+            expect(gone.filter(k => state.inventory?.includes(k.id)).map(k => k.id).sort(), run).toEqual([...spent].sort());
+            if (newGamePlus) {
+                expect(state.inventory, run).toContain('item_rainbow');
+                expect(state.inventory?.filter(i => i.startsWith('item_masamune')), run).toEqual([]);
+            }
+        }
+    }, 120_000);
+
     it.runIf(runsDir !== '')(
         'CT-02, CT-06 to CT-08, CT-10, CT-11, CT-18: every run reads as its card says, and faces the way it walks',
         () => {

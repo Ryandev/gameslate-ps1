@@ -342,7 +342,8 @@ function roomLandmarks(
             id: `chest_r${room.roomId}_e${chest.entityIndex}`,
             ...TREASURE_PINS[chest.kind],
             contents: lootName(chest.lootCodes, lootNames),
-            world: onGround(ground, yUp(chest.position)),
+            /* a thing on a shelf or a ledge stays at the game's own height, whatever floor is under it (CC-21) */
+            world: chest.heightKnown ? yUp(chest.position) : onGround(ground, yUp(chest.position)),
             kind: 'poi',
             ...treasureConditions(chest),
         });

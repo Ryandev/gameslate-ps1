@@ -8,10 +8,9 @@
  */
 
 export const LOM_EVIDENCE_GROUPS = [
-    /* The 68 Events' stages: nibbles of the save's generic `words` array, whose meaning (which
-     * nibble is which Event, which values are active, missed, done) the decomp doesn't name */
+    /* The 68 Events' stages, against the game's own Event List on shared saves: SAVES */
     'events',
-    /* The partner and the pet or golem: party slots 1 and 2, which slot holds which never seen */
+    /* The partner and the pet or golem (party slots 1 and 2): SAVES, and the golem fight's own HUD */
     'companions',
     /* Battle: the battle flag, and the monsters of the group being fought with their HP */
     'combat',
@@ -27,6 +26,8 @@ export const LOM_EVIDENCE_GROUPS = [
 export type LomEvidenceGroup = (typeof LOM_EVIDENCE_GROUPS)[number];
 
 export const LOM_TRACKED: ReadonlySet<LomEvidenceGroup> = new Set<LomEvidenceGroup>([
+    'events',
+    'companions',
     'combat',
     'chests',
 ]);

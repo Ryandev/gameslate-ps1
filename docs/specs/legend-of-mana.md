@@ -8,12 +8,9 @@ Sonic Unleashed's: Ref read like the manuals that used to come with games.
   Characters and How to Play, in our own words from three sources or more, each person with a
   one-line summary. (2026-12-21, the maintainer's Ref trial)
 - **LOM-02** The Story So Far tells the opening at Home from the start, then the three arcs (the
-  Jumi, the four friends of Gato, the dragoons) and the final story. No flag the README calls
-  proven says an arc has begun (the Events' stages are untracked), so each later part waits for
-  the final story's Event to be done, which while the Events are unread never holds: until then
-  each is drawn as the spoiler level says (a "?" at level 2, nothing at level 1). That shared gate
-  would open every arc at the end, played or not, so the Events group ships only with a gate per
-  arc. The always-shown text names no arc's turns.
+  Jumi, the four friends of Gato, the dragoons) and the final story. Each tale is told once the
+  Event it ends on is over, well or badly, and the final story once its own is, or in a save begun again after the ending: until then
+  each is drawn as the spoiler level says (a "?" at level 2, nothing at level 1). The always-shown text names no arc's turns.
 - **LOM-03** Characters are the people the game's own manual introduces (Li'l Cactus and the
   nine it names as party members), shown from the start, each as who they are, at the depth of the manual's own introduction: no turn of their story.
 - **LOM-04** How to Play gives the PlayStation's buttons: only those the US manual names in
@@ -61,3 +58,12 @@ Sonic Unleashed's: Ref read like the manuals that used to come with games.
   (2026-12-25, the lead: draw the World Map as the game paints it)
 - **LOM-19** Someone the game parks far outside a room, to keep them out of a scene, has no dot: past 64 pixels off the
   room's own painting on any side. (2026-12-25, the lead: two people stood far outside Home's Downstairs)
+- **LOM-20** An Event is done, going on or failed as the game's own Event List marks it: a circle, no mark, a cross.
+  Missions lists the Events that list has and no other, so none is named before the player meets it, nor on the title screen.
+  (2026-12-28, the lead: every value compared with shared saves)
+- **LOM-21** The Cactus Diaries are the 67 the game's own encyclopedia lists: one for every Event but the final story.
+  (2026-12-28, the lead)
+- **LOM-22** Weapon Power is the weapon's own, as the game's Equipment page shows it: 9 for a new hero's knife, which read
+  20, and 102 in a shared save that read 26. (2026-12-28, the lead)
+- **LOM-23** A Land the hero has placed is named wherever the app lists it, also on a device that never watched it being
+  visited; one not placed stays back. The story's opening shows from the start. (2026-12-28, the lead)

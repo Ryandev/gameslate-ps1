@@ -5,6 +5,7 @@ import { openPsxDisc } from '../psx-iso.js';
 import { CT_DISC_FILES, CT_FIELD_KIND, CT_OVERLAY, CT_RAM, CT_SCRIPT } from './addresses.js';
 import { ctPickupPins, type CtPickupPinSpec } from './pickups.js';
 import { CT_FIELD_LOCATIONS, ctRoomTitle, getCtPlaceForMapId } from './places.js';
+import { CT_ENDGAME_QUESTS } from './items.js';
 import { CT_STORY_PLACE_ID } from './rooms.js';
 import { findCtPickups, isCtScript } from './scripts.js';
 import { parseCtDiscMetadata, parseCtFieldRoomGrid, readCtRoomPackage } from './terrain.js';
@@ -84,6 +85,20 @@ const openDisc = (): { disc: NonNullable<ReturnType<typeof openPsxDisc>>; submap
 };
 
 const isSet = (flags: Uint8Array, flag: number): boolean => ((flags[flag >>> 3] ?? 0) & (1 << (flag & 7))) !== 0;
+
+describe('CT-22: the endgame quests, on the disc', () => {
+    /* `0x16 flag mask how skip`: skip ahead unless the flag's bit is set; `how` has 0x80 for the second 256 bytes */
+    const asks = (ramVa: number, bitMask: number): number[] => {
+        const flag = ramVa - CT_RAM.storyline;
+        return [0x16, flag & 0xff, bitMask, 0x06 | (flag > 0xff ? 0x80 : 0)];
+    };
+    it.runIf(rom !== '')('Gaspar’s room asks about the very bits the pack ticks his six quests by', () => {
+        const script = Buffer.from(parseCtDiscMetadata(openDisc().disc).readScript(0x1d0));
+        const asked = CT_ENDGAME_QUESTS.filter(q => script.includes(Buffer.from(asks(q.ramVa, q.bitMask))));
+        const six = CT_ENDGAME_QUESTS.filter(q => !['questCronoRevived', 'questBlackOmen'].includes(q.flagKey));
+        expect(asked.map(q => q.flagKey)).toEqual(expect.arrayContaining(six.map(q => q.flagKey)));
+    }, 120_000);
+});
 
 describe('CT-18: sealed chests and things on the ground, on the disc', () => {
     const load = () => {
