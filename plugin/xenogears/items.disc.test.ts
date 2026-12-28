@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { openPsxDisc } from '../psx-iso.js';
 import { decompressXgLzss, openXgDiscFs, XG_DISC_DIRS } from './addresses.js';
 import { xgOpLength } from './field-script.js';
-import { XG_KEY_ITEMS, XG_RARE_EQUIP } from './items.js';
+import { XG_CHAPTER_MISSIONS, XG_KEY_ITEMS, XG_RARE_EQUIP, xgChapterIndexForProgress } from './items.js';
 import { XG_FIELD_LOCATIONS, xgFieldIdsForLocation } from './places.js';
 import { parseXgFieldRoom } from './walkmesh.js';
 
@@ -11,18 +11,21 @@ const discs = [process.env['XG_CD1_ROM'], process.env['XG_CD2_ROM']].flatMap(fil
 
 /* the op that gives an item: its code's high bit says the code is written there, the byte above the id its kind */
 const GIVE_OP = 0x8c;
+/* the op that sets the scenario value */
+const PROGRESS_OP = 0x87;
+const STORY_END = XG_CHAPTER_MISSIONS.at(-1)?.endProgress ?? 0;
 const LITERAL = 0x8000;
 const [ACCESSORY_KIND, GEAR_PART_KIND] = [0x200, 0x400];
 const ACTORS_AT = 0x80;
 const ENTRIES_AT = 0x84;
 const ENTRIES_PER_ACTOR = 32;
 
-/** Every item code a field's scripts give by name, read from each script's start as the game does. */
-function givenIn(bundle: Uint8Array): Set<number> {
+/** Every op of a field's scripts with a code written in it (not a variable), read from each script's start as the game does. */
+function literalsOf(bundle: Uint8Array, op: number): Set<number> {
     const header = new DataView(bundle.buffer, bundle.byteOffset, bundle.byteLength);
     const script = decompressXgLzss(bundle.subarray(header.getUint32(0x144, true)));
-    const given = new Set<number>();
-    if (script.byteLength < ENTRIES_AT) return given;
+    const found = new Set<number>();
+    if (script.byteLength < ENTRIES_AT) return found;
     const view = new DataView(script.buffer, script.byteOffset, script.byteLength);
     const actors = view.getUint32(ACTORS_AT, true);
     const code = script.subarray(ENTRIES_AT + actors * ENTRIES_PER_ACTOR * 2);
@@ -32,16 +35,15 @@ function givenIn(bundle: Uint8Array): Set<number> {
     ordered.forEach((start, i) => {
         const end = ordered[i + 1] ?? code.length;
         for (let pc = start; pc < end; pc += xgOpLength(code, pc)) {
-            const item = (code[pc + 1] ?? 0) | ((code[pc + 2] ?? 0) << 8);
-            if (code[pc] === GIVE_OP && (item & LITERAL) !== 0) given.add(item & ~LITERAL);
+            const value = (code[pc + 1] ?? 0) | ((code[pc + 2] ?? 0) << 8);
+            if (code[pc] === op && (value & LITERAL) !== 0) found.add(value & ~LITERAL);
         }
     });
-    return given;
+    return found;
 }
 
-/** For each place, what its rooms give on either disc. */
-function givenByPlace(): Map<string, Set<number>> {
-    const places = new Map(XG_FIELD_LOCATIONS.map(l => [l.id, new Set<number>()] as const));
+/** Every room of both discs, with the place it's listed under. */
+function eachRoom(use: (room: { id: number; place: string; bundle: Uint8Array }) => void): void {
     for (const file of discs) {
         const fd = fs.openSync(file, 'r');
         try {
@@ -58,15 +60,22 @@ function givenByPlace(): Map<string, Set<number>> {
             for (const loc of XG_FIELD_LOCATIONS)
                 for (const id of xgFieldIdsForLocation(loc)) {
                     const bundle = xgFs.readFile(XG_DISC_DIRS.field, 184 + id * 2);
-                    if (!bundle || bundle.byteLength < 0x190) continue;
-                    /* a chest's script takes its item from a variable, so those come from the room as the map reads it */
-                    const inChests = parseXgFieldRoom(id, bundle)?.chests.flatMap(c => c.itemCode ?? []) ?? [];
-                    for (const item of [...givenIn(bundle), ...inChests]) places.get(loc.id)?.add(item);
+                    if (bundle && bundle.byteLength >= 0x190) use({ id, place: loc.id, bundle });
                 }
         } finally {
             fs.closeSync(fd);
         }
     }
+}
+
+/** For each place, what its rooms give on either disc. */
+function givenByPlace(): Map<string, Set<number>> {
+    const places = new Map(XG_FIELD_LOCATIONS.map(l => [l.id, new Set<number>()] as const));
+    eachRoom(({ id, place, bundle }) => {
+        /* a chest's script takes its item from a variable, so those come from the room as the map reads it */
+        const inChests = parseXgFieldRoom(id, bundle)?.chests.flatMap(c => c.itemCode ?? []) ?? [];
+        for (const item of [...literalsOf(bundle, GIVE_OP), ...inChests]) places.get(place)?.add(item);
+    });
     return places;
 }
 
@@ -108,6 +117,55 @@ describe.skipIf(discs.length < 2)('XG-24: where key items and signature gear com
                 expect(anywhere).not.toContain(never);
                 expect(XG_KEY_ITEMS.map(k => k.itemCode)).not.toContain(never);
             }
+        },
+        /* not a budget: it reads every room of both discs */
+        300_000,
+    );
+});
+
+describe.skipIf(discs.length < 2)('XG-27: the rooms that move the story on, against both discs', () => {
+    /* rooms that set a chapter's progress from another place, each with why; one no longer needed fails */
+    const ELSEWHERE: Readonly<Record<number, string>> = {
+        20: 'shown between two rooms of Merkava, and back',
+        86: 'Nisan, where the party sets out for the gate cave',
+        134: 'a scene in Bledavik, as the army fights at the border',
+        151: 'a talk in Bledavik between the first gate and the second',
+        195: 'Nortune, where the Gear Dock raid is planned',
+        200: 'Nortune, where the Gear Dock raid is planned',
+        247: 'the sewers, where the people of Nortune shelter',
+        248: 'the sewers, where the people of Nortune shelter',
+        314: 'the Thames, whose Captain tells the way to the third gate',
+        316: 'the Thames, where the dive starts',
+        452: 'Shevat, where the party leaves for Solaris',
+        453: 'Shevat, where the party leaves for Solaris',
+        515: 'a scene in Etrenank’s halls',
+        579: 'a scene under Solaris that ends its last chapter',
+        611: 'a scene of the ship getting out of Solaris',
+        618: 'the chair Disc 2 is told from',
+        672: 'a memory, told on the way to Mahanon',
+    };
+
+    it(
+        'each is listed under the chapter it opens or the one it ends, but for those named here and the party’s own ship',
+        () => {
+            const placeAt = (progress: number) => XG_CHAPTER_MISSIONS[xgChapterIndexForProgress(progress)]?.locationId;
+            const wrong = new Set<string>();
+            const used = new Set<number>();
+            let checked = 0;
+            eachRoom(({ id, place, bundle }) => {
+                if (place === 'scenario-chambers' || place === 'yggdrasil') return;
+                for (const progress of literalsOf(bundle, PROGRESS_OP)) {
+                    /* two rooms' bytes read as a value past the story's end: no save can hold it */
+                    if (progress > STORY_END) continue;
+                    checked++;
+                    if (place === placeAt(progress) || place === placeAt(progress - 1)) continue;
+                    if (id in ELSEWHERE) used.add(id);
+                    else wrong.add(`room ${id} in ${place} sets ${progress}, of ${placeAt(progress)}`);
+                }
+            });
+            expect([...wrong]).toEqual([]);
+            expect([...used].sort((a, b) => a - b)).toEqual(Object.keys(ELSEWHERE).map(Number));
+            expect(checked).toBeGreaterThan(100);
         },
         /* not a budget: it reads every room of both discs */
         300_000,
