@@ -7,6 +7,8 @@
  * than committed here (`data-licensing.md`).
  */
 
+import type { Condition } from '@gameslate/sdk';
+
 export const FFT_WORLD_MAP_LOCATION_ID = 'ivalice-world-map';
 export const FFT_INTERLUDE_LOCATION_ID = 'ivalice-interlude';
 /** Its floors are dark until the player breaks crystals there: they have an outline, as ever, and no picture (FFT-21). */
@@ -19,6 +21,14 @@ export interface FftWorldNodeSpec {
     readonly kind: 'castle' | 'town' | 'story' | 'dungeon' | 'wilderness';
     /** `MAP###` (`1..115`) battlefields belonging to this location. */
     readonly mapIds: readonly number[];
+}
+
+/** The save's own bits for the places on its World Map, as `flagSets` carries them. */
+export const FFT_WORLD_PLACES_SET = 'worldPlaces';
+
+/** Met once the game's World Map shows the place and its Move list names it (FFT-28). */
+export function fftPlaceOnMap(nodeId: number): Condition {
+    return { bit: { set: FFT_WORLD_PLACES_SET, index: nodeId >> 3, mask: 1 << (nodeId & 7) } };
 }
 
 export const FFT_WORLD_NODES: readonly FftWorldNodeSpec[] = [

@@ -60,6 +60,11 @@ export const FFT_ADDR_WORLD_SCREEN_REQ = 0x8016e458; // s16
 export const FFT_ADDR_WORLD_SHOP_STEP = 0x801cd784; // s16 (-1 once left)
 export const FFT_ADDR_WORLD_SHOP_MENU_RUNNING = 0x801952d4; // u8, that first menu is up
 
+/* `WORLD.BIN`'s Formation screen, which also opens with no World Map behind it, between two battles */
+export const FFT_ADDR_FORMATION_MENU = 0x8018ba1c; // s32 (0 = the units, else a menu within)
+export const FFT_ADDR_FORMATION_UNITS_UP = 0x8018bad4; // s8, the units are drawn
+export const FFT_ADDR_FORMATION_RUNNING = 0x8018baea; // u8 (1 from load, 0 once left)
+
 /* `BATTLE.BIN` state machine, terrain dimensions, and battle unit array */
 export const FFT_ADDR_BATTLE_STATE = 0x800960e4; // s32 (52 = event scene)
 export const FFT_ADDR_BATTLE_STATUS_SELECTED = 0x800960f0; // s32 (g_menu_status_screen_selected)
@@ -89,6 +94,9 @@ export const FFT_ADDR_DEPLOY_SQUAD_COUNT = 0x800577ec; // s32
 export const FFT_ADDR_INJURED_COUNT = 0x800578a0; // s32
 export const FFT_ADDR_CASUALTIES_COUNT = 0x800578a4; // s32
 export const FFT_ADDR_STORY_PROGRESS = 0x800578d4; // s32 (var 0x6e, 0..53, 99=Ending)
+/* 43 bits, one a World Map place by its node id: set once it is on the map and in the Move list */
+export const FFT_ADDR_WORLD_PLACES = 0x8005794c; // var 0x200
+export const FFT_WORLD_PLACE_BYTES = 6;
 export const FFT_ADDR_TREASURE_BITS = 0x80057970; // 6 bytes covering treasures t=0..46
 export const FFT_ADDR_UNEXPLORED_LANDS = 0x80057976; // u16 LE (16 bits)
 

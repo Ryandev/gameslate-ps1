@@ -10,12 +10,10 @@ import { fftPortraitIconId } from './portraits.js';
  * Final Fantasy Tactics keeps its story as one script value (variable 0x6E, `storyProgress`),
  * which only rises, so a gate at a value holds every earlier one with it: one condition is the
  * whole chain. The values each battle sets are the pack's Missions' (`FFT_STORY_MILESTONES`), and
- * no run has seen them step (evidence.ts, the `campaign` group): the state leaves the value out, it
- * reads unknown, and every part waits for the player's Reveal until a run lifts the group. A part
+ * the disc's own events set them (`story-places.test.ts`; the README's saves show them step). A part
  * opens at the milestone after the last thing it tells, not at the battle itself, and a chapter's
- * last part at the next chapter's first value (the pack's `chapter` split, 15, 31 and 42): with an
- * unproven value, a gate set late only waits. Chapters 1 to 3 are told; Chapter 4 is the game's
- * twists, and its values are the least backed.
+ * last part at the next chapter's first value (the pack's `chapter` split, 15, 31 and 42).
+ * Chapters 1 to 3 are told; Chapter 4 is the game's twists.
  */
 
 /** The story's parts, in the order the values reach them. */
@@ -23,17 +21,17 @@ export const FFT_STORY_ORDER: readonly FftStoryStage[] = ['orbonne', 'cadets', '
 
 /** The story value from which each part is safe to tell: everything it tells has happened by then. */
 export const FFT_STORY_GATE: Readonly<Record<FftStoryStage, number>> = {
-    /* 2: Gariland is won (the prologue at Orbonne lies before it) */
-    orbonne: 2,
-    /* 12: Thieves Fort, the milestone after Dorter (6), the last battle the part tells */
-    cadets: 12,
+    /* 1: Gariland is won (the prologue at Orbonne lies before it) */
+    orbonne: 1,
+    /* 13: Thieves Fort and Fovoham, the milestone after Dorter (6), the last battle the part tells */
+    cadets: 13,
     /* 15: the first value of Chapter 2, after Fort Zeakden */
     zeakden: 15,
-    /* 25: Goug and Bariaus Hill, the milestone after Zirekile Falls and Zaland (21) */
+    /* 25: Goug and Bariaus Hill, the milestone after Zirekile Falls and Zaland (19) */
     escort: 25,
     /* 31: the first value of Chapter 3, after the battle inside Lionel Castle */
     lionel: 31,
-    /* 39: Yardow, the milestone after the Orbonne vaults (37) */
+    /* 39: Yardow, the milestone after the Orbonne vaults (35) */
     vaults: 39,
     /* 42: the first value of Chapter 4, after Riovanes Castle (41) */
     riovanes: 42,
@@ -46,18 +44,18 @@ export const FFT_STORY_GATE: Readonly<Record<FftStoryStage, number>> = {
  * first battles of Chapter 1).
  */
 export const FFT_PERSON_GATE: Readonly<Partial<Record<FftPersonId, number>>> = {
-    /* saved on Mandalia Plains (4) */
+    /* saved on Mandalia Plains (3) */
     algus: 6,
     /* the Death Corps' leaders and their captive, all met before Thieves Fort's milestone */
-    wiegraf: 12,
-    miluda: 12,
-    elmdor: 12,
-    /* Zaland (21), then the cardinal at Lionel before Goug (25) */
+    wiegraf: 13,
+    miluda: 13,
+    elmdor: 13,
+    /* Zaland (19), then the cardinal at Lionel before Goug (25) */
     mustadio: 25,
     draclau: 25,
     /* Goland, the first battle of Chapter 3 (34 its milestone, with Lesalia) */
-    olan: 37,
-    /* the Orbonne vaults (37) */
+    olan: 35,
+    /* the Orbonne vaults (35) */
     simon: 39,
     izlude: 39,
     /* Yardow (39); the next milestone (41) ends the chapter, so they wait with the part that tells them */

@@ -10,10 +10,9 @@ Xenogears': Ref read like the manuals that used to come with games.
   summary. Nothing in it is titled by one of the game's chapter titles, and it quotes none of
   three words or more. (2026-12-22, the lead's brief)
 - **FFT-02** The Story So Far tells Chapters 1 to 3 in seven parts, each from the pack's story
-  value (`storyProgress`, the Missions' own milestones) at the milestone after the last battle it
-  tells, a chapter's last part at the next chapter's first value. The value is untracked (no run
-  has shown it step), so until a run lifts it each part is drawn as the spoiler level says (a "?"
-  at level 2, nothing at level 1), and opens by itself once the group ships. No text shown at a
+  value (`storyProgress`, the Missions' own milestones), once the last battle it tells is won, a
+  chapter's last part at the next chapter's first value. A state without the value leaves each part
+  as the spoiler level says (a "?" at level 2, nothing at level 1). No text shown at a
   step of a playthrough tells a turn that step hasn't reached. Chapter 4 isn't told: it is the
   game's twists, and nothing tells the ending.
 - **FFT-03** Characters are those the manual introduces, from the start, at the manual's depth;
@@ -76,3 +75,14 @@ Xenogears': Ref read like the manuals that used to come with games.
   (2026-12-25, the lead's brief)
 - **FFT-24** A build makes the map of the place the player is in first, its pictures too, then the other outlines, then
   their pictures, a few a part, and last the icons, the portraits and the lists. (2026-12-25; the core's MAP-51)
+- **FFT-25** Next names the place the story waits at on the World Map, at every story value, as the game's own scripts
+  have it; where a scene plays on leaving a town, the place after it. A mission is ticked by the value its last battle
+  sets, never before it is won. (2026-12-28, the lead's brief: "whether Next and the missions are right at each save")
+- **FFT-26** Each Zodiac Stone's Where is the place of the event that gives it, and a side quest is ticked by the stone it
+  gives: the colliery Aquarius, the temple Cancer. (2026-12-28)
+- **FFT-28** On the World Map a place is named once the game's own Move list names it, by the save's bit for it, whether or
+  not this device has seen the player there; no other is named before the player goes. (2026-12-28, the lead's brief)
+- **FFT-29** The Formation screen between two battles that run back to back reads as paused, and the black either side of
+  it as loading. (2026-12-28, the lead's brief)
+- **FFT-27** Before a battle the deployment screen reads as paused, and the black before it, while it loads, as loading.
+  (2026-12-28)

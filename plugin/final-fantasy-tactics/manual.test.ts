@@ -67,6 +67,8 @@ function decodeAt(progress: number, groups: ReadonlySet<FftEvidenceGroup> = FFT_
     return state;
 }
 
+const NO_CAMPAIGN: ReadonlySet<FftEvidenceGroup> = new Set([...FFT_ALL_GROUPS].filter(g => g !== 'campaign'));
+
 /* a playthrough: every story value the game sets, 0 to 53, then the ending's 99 */
 const STEPS = [...Array.from({ length: 54 }, (_, i) => i), 99];
 
@@ -85,14 +87,14 @@ const views = (e: ReferenceEntry, s: GameState) => {
 
 /*
  * The turns of Chapters 1 to 3, each with the story value from which it is safe to tell, written
- * out here rather than read from manual.ts: the opening at Orbonne (2), the cadets' hunt to the
- * desert cellar (12), Thieves Fort to Zeakden (15), the princess's trail to Zaland (25), Goug to
+ * out here rather than read from manual.ts: the opening at Orbonne (1), the cadets' hunt to the
+ * desert cellar (13), Thieves Fort to Zeakden (15), the princess's trail to Zaland (25), Goug to
  * the battle inside Lionel (31), Goland to the Orbonne vaults (39), Yardow to Riovanes (42). Place
  * names stay out: the gazetteer draws every one from the start.
  */
 const TWISTS: ReadonlyArray<readonly [number, RegExp]> = [
-    [2, /princess was carried away|fights for Gafgarion|start earlier|opening battle/i],
-    [12, /cellar|win Marquis Elmdor back|squire, who asked|marquis was held|raiders hit/i],
+    [1, /princess was carried away|fights for Gafgarion|start earlier|opening battle/i],
+    [13, /cellar|win Marquis Elmdor back|squire, who asked|marquis was held|raiders hit/i],
     [15, /Ashes|hunt ended|Teta is dead|Her killer|it seems, is Delita|nothing more to do with his family|outlive|seized Teta|wasn['’]t worth|Miluda, Wiegraf['’]s sister, fell|Wiegraf himself/i],
     [25, /Delita, alive|blade on his own|rode on for Lionel|stolen princess|Bart Company['’]s men|holy stone he carries|chocobo joined/i],
     [31, /true face|Scorpio stone inside|monstrous form|set a trap|Gafgarion fell|not the true princess|arranged Ovelia['’]s abduction|took her to Goltana|fought the Bart Company/i],
@@ -103,14 +105,14 @@ const TWISTS: ReadonlyArray<readonly [number, RegExp]> = [
 /* each person met on the way, by bare name, and the story value from which they may be named */
 const NAMED_FROM: ReadonlyArray<readonly [string, number]> = [
     ['Algus', 6],
-    ['Wiegraf', 12],
-    ['Miluda', 12],
-    ['Elmdor', 12],
+    ['Wiegraf', 13],
+    ['Miluda', 13],
+    ['Elmdor', 13],
     ['Mustadio', 25],
     ['Besrodio', 25],
     ['Boco', 25],
     ['Draclau', 25],
-    ['Olan', 37],
+    ['Olan', 35],
     ['Zalmo', 39],
     ['Simon', 39],
     ['Izlude', 39],
@@ -122,12 +124,12 @@ const NAMED_FROM: ReadonlyArray<readonly [string, number]> = [
 /* each person met on the way, and the story value of the milestone after their first scene */
 const MEETS: ReadonlyArray<readonly [string, number]> = [
     ['algus', 6],
-    ['wiegraf', 12],
-    ['miluda', 12],
-    ['elmdor', 12],
+    ['wiegraf', 13],
+    ['miluda', 13],
+    ['elmdor', 13],
     ['mustadio', 25],
     ['draclau', 25],
-    ['olan', 37],
+    ['olan', 35],
     ['simon', 39],
     ['izlude', 39],
     ['rafa', 42],
@@ -216,8 +218,8 @@ describe('FFT-02: the story so far opens battle by battle, Chapters 1 to 3', () 
 
     /* the story value each part opens at, and the milestone or chapter start it is, written out */
     const OPENS: ReadonlyArray<readonly [FftStoryStage, number]> = [
-        ['orbonne', 2],
-        ['cadets', 12],
+        ['orbonne', 1],
+        ['cadets', 13],
         ['zeakden', 15],
         ['escort', 25],
         ['lionel', 31],
@@ -242,9 +244,9 @@ describe('FFT-02: the story so far opens battle by battle, Chapters 1 to 3', () 
         expect(decodeAt(41).counters?.['chapter']).toBe(3);
     });
 
-    it('FFT-02: with the shipped evidence groups the value is unread, so every part waits: a "?" at level 2, nothing at level 1', () => {
-        expect(FFT_TRACKED.has('campaign')).toBe(false);
-        const late = decodeAt(99, FFT_TRACKED);
+    it('FFT-02: the shipped groups read the value, so the parts open by themselves; unread, each waits: a "?" at level 2, nothing at level 1', () => {
+        expect(story.map(e => reveal(e, decodeAt(99, FFT_TRACKED)))).toEqual(story.map(() => 'met'));
+        const late = decodeAt(99, NO_CAMPAIGN);
         expect(late.counters?.['storyProgress']).toBeUndefined();
         for (const e of story) {
             expect(reveal(e, late), e.id).toBe('unknown');
@@ -283,7 +285,7 @@ describe('FFT-02: the story so far opens battle by battle, Chapters 1 to 3', () 
     });
 
     it('FFT-02: the twist and name lists catch every line of each part at its own value, so a reworded line can’t slip past them', () => {
-        const AT: Readonly<Record<FftStoryStage, number>> = { orbonne: 2, cadets: 12, zeakden: 15, escort: 25, lionel: 31, vaults: 39, riovanes: 42 };
+        const AT: Readonly<Record<FftStoryStage, number>> = { orbonne: 1, cadets: 13, zeakden: 15, escort: 25, lionel: 31, vaults: 39, riovanes: 42 };
         /* titles that tell nothing a player hasn't been shown by the time the list is drawn */
         const PLAIN = new Set(['', 'The princess at Orbonne', 'Cadets of Gariland', 'The princess’s trail', 'Below the monastery', 'The roof of Riovanes']);
         const uncaught: string[] = [];
@@ -347,7 +349,8 @@ describe('FFT-03: characters: the manual’s and the opening’s from the start,
         const e = entry('people', `person_${id}`);
         expect(reveal(e, decodeAt(progress))).toBe('met');
         expect(reveal(e, decodeAt(progress - 1))).toBe('unmet');
-        expect(views(e, decodeAt(progress, FFT_TRACKED))).toEqual(['withheld', 'masked', 'shown']);
+        expect(views(e, decodeAt(progress, FFT_TRACKED))).toEqual(['shown', 'shown', 'shown']);
+        expect(views(e, decodeAt(progress, NO_CAMPAIGN))).toEqual(['withheld', 'masked', 'shown']);
     });
 
     it('FFT-03: the name list covers every person who waits', () =>

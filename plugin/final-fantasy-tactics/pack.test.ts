@@ -16,9 +16,9 @@ describe('Final Fantasy Tactics pack: the design audit (2026-12-16)', () => {
         }
         const byId = new Map(sideMissions.map(m => [m.id, m]));
         expect(byId.get('side_beowulf_reis_goland')?.location).toBe('Goland Colliery');
-        expect(byId.get('side_beowulf_reis_goland')?.detail).toMatch(/Libra and Cancer/);
+        expect(byId.get('side_beowulf_reis_goland')?.detail).toMatch(/Aquarius/);
         expect(byId.get('side_deep_dungeon_serpentarius')?.detail).toMatch(/Serpentarius/);
-        expect(byId.get('side_nelveska_temple')?.detail).toMatch(/Aquarius/);
+        expect(byId.get('side_nelveska_temple')?.detail).toMatch(/Cancer/);
     });
 
     it('FACTS-02: a Legendary Arm’s Where says where; Move-Find Item and Brave are on its Needs line', () => {

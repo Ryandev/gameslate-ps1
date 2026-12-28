@@ -9,7 +9,7 @@ import { edgePaths, onGround, shadeRoom, type GroundEdge, type GroundTriangle } 
 import { PADDING, VIEW_WIDTH, type Vec3 } from '../topdown.js';
 import { battlefieldEdges, battlefieldGround } from './ground.js';
 import { PIN_CATEGORIES } from './pin-categories.js';
-import { FFT_WORLD_MAP_LOCATION_ID, FFT_WORLD_NODES } from './places.js';
+import { fftPlaceOnMap, FFT_WORLD_MAP_LOCATION_ID, FFT_WORLD_NODES } from './places.js';
 import { FFT_STEP_UNITS, FFT_TILE_UNITS } from './units.js';
 import type { FftIvaliceWorldGraph, FftTacticalGrid } from './terrain.js';
 
@@ -242,6 +242,8 @@ export function buildFftBattleLocationMap(
     if (grids.length === 0) {
         throw new Error(`${opts.id}: no tactical battlefields found on Final Fantasy Tactics disc`);
     }
+    /* none for the interiors, which are no place on the World Map */
+    const node = FFT_WORLD_NODES.find(n => n.id === opts.id);
     const built = grids.map((grid, idx) => {
         const drawingId = grids.length === 1 ? opts.id : `${opts.id}-m${grid.mapId}`;
         const { fit, drawing, ground, landmarks } = fftTacticalGridToDrawing(grid);
@@ -270,6 +272,7 @@ export function buildFftBattleLocationMap(
         drawings: built.map(({ id, drawing, fit }) => ({ id, drawing, fit })),
         location: {
             name: opts.name,
+            ...(node ? { reachedWhen: fftPlaceOnMap(node.nodeId) } : {}),
             map: {
                 viewBox: [VIEW_WIDTH, VIEW_WIDTH],
                 hysteresisMs: HYSTERESIS_MS,

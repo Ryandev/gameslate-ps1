@@ -17,6 +17,9 @@ import {
     FFT_ADDR_DAY,
     FFT_ADDR_DEPLOY_SQUAD_COUNT,
     FFT_ADDR_EXE_BASE,
+    FFT_ADDR_FORMATION_MENU,
+    FFT_ADDR_FORMATION_RUNNING,
+    FFT_ADDR_FORMATION_UNITS_UP,
     FFT_ADDR_GIL,
     FFT_ADDR_INJURED_COUNT,
     FFT_ADDR_ITEM_LOCATION_FLAGS,
@@ -44,6 +47,8 @@ import {
     FFT_ADDR_WORLD_SHOP_MENU_RUNNING,
     FFT_ADDR_WORLD_LOCATION,
     FFT_ADDR_WORLD_MAP_FLAGS,
+    FFT_ADDR_WORLD_PLACES,
+    FFT_WORLD_PLACE_BYTES,
     FFT_WORLD_MAP_FLAG,
     FFT_ADDR_WORLD_SCREEN_REQ,
     FFT_ADDR_WORLD_SHOP_STEP,
@@ -80,6 +85,7 @@ import { fftFacingToHeadingDeg, fftGridTileToWorld, fftMarkerAngleToHeadingDeg, 
 import {
     FFT_WORLD_MAP_LOCATION_ID,
     fftLocationForBattleMap,
+    FFT_WORLD_PLACES_SET,
 } from './places.js';
 import { FFT_TRACKED, type FftEvidenceGroup } from './evidence.js';
 import {
@@ -138,6 +144,8 @@ export interface FftRaw {
     readonly openHandler: number;
     readonly worldMapFlags: number;
     readonly wldMenuDepth: number;
+    /** The Formation screen is up, the World Map behind it or not. */
+    readonly inFormation: boolean;
     readonly wldMenuType: number;
     readonly wldSelectedLoc: number;
     readonly worldMarker: { readonly x: number; readonly y: number; readonly angle: number } | null;
@@ -167,6 +175,7 @@ export interface FftRaw {
     /** Null when a clock field is out of its range (memory not yet a running game). */
     readonly playtimeMs: number;
     readonly treasureBytes: readonly number[];
+    readonly worldPlaceBytes: readonly number[];
     readonly unexploredLandsMask: number;
     readonly itemLocationFlags: readonly number[];
     /** False when no roster slot holds Ramza (before a game is loaded): his record is unknown. */
@@ -273,6 +282,7 @@ function fftCampaign(
         flagSets[FFT_LANDS_SET] = [raw.unexploredLandsMask & 0xff, raw.unexploredLandsMask >>> 8];
     }
 
+    if (tracked.has('worldMap')) flagSets[FFT_WORLD_PLACES_SET] = [...raw.worldPlaceBytes];
     if (tracked.has('hiddenItems')) flagSets[FFT_HIDDEN_ITEMS_SET] = [...raw.itemLocationFlags];
 
     if (tracked.has('arms')) {
@@ -404,7 +414,8 @@ export function fftState(
         /* While the program sets up, the marker has no place yet: the menu stack is made after it */
         if ((raw.worldMapFlags & FFT_WORLD_MAP_FLAG.running) === 0 || raw.wldMenuDepth < 1) {
             return {
-                phase: 'loading',
+                /* FFT-29: between two battles the Formation screen opens with no map behind it */
+                phase: raw.inFormation ? 'paused' : 'loading',
                 provenance: { source: 'ram', asOf },
                 locationId: FFT_WORLD_MAP_LOCATION_ID,
                 position: null,
@@ -445,6 +456,8 @@ export function fftState(
         /* Untracked, the deployment reads aren't made: before the battle starts is a load */
         const onDeploymentScreen =
             tracked.has('deployment') &&
+            /* 0 on the black frames while the screen's program is still being read from the disc */
+            raw.battleInitStep > 0 &&
             raw.battleDeploySkipped === 0 &&
             raw.battleDeployFinished === 0 &&
             raw.companionMagic4 === FFT_COMPANION_ATTACK_MAGIC_4;
@@ -660,6 +673,9 @@ export function readFftRaw(memory: GameMemory): FftRaw | null {
         for (let i = 0; i < 6; i++) {
             treasureBytes.push(scriptBuf.readUInt8(sOff(FFT_ADDR_TREASURE_BITS) + i));
         }
+        const worldPlaceBytes = Array.from({ length: FFT_WORLD_PLACE_BYTES }, (_, i) =>
+            scriptBuf.readUInt8(sOff(FFT_ADDR_WORLD_PLACES) + i),
+        );
         const itemLocationFlags = Array.from({ length: FFT_ITEM_LOCATION_FLAG_BYTES }, (_, i) =>
             foundBuf.readUInt8(i),
         );
@@ -743,6 +759,7 @@ export function readFftRaw(memory: GameMemory): FftRaw | null {
         let worldMarker: FftRaw['worldMarker'] = null;
         let worldScreenReq = 0;
         let inWorldShop = false;
+        let inFormation = false;
 
         if (mainOverlayMagic === FFT_OVERLAY_WLDCORE_MAGIC) {
             const depthBuf = memory.read(addr(FFT_ADDR_WLD_MENU_DEPTH), 4);
@@ -766,6 +783,16 @@ export function readFftRaw(memory: GameMemory): FftRaw | null {
                 if (!reqBuf || !shopMenuBuf || !shopBuf) return null;
                 worldScreenReq = reqBuf.readInt16LE(0);
                 const step = shopBuf.readInt16LE(0);
+                const formationBuf = memory.read(
+                    addr(FFT_ADDR_FORMATION_MENU),
+                    FFT_ADDR_FORMATION_RUNNING + 1 - FFT_ADDR_FORMATION_MENU,
+                );
+                if (!formationBuf) return null;
+                const formation = (at: number) => formationBuf.readUInt8(at - FFT_ADDR_FORMATION_MENU);
+                /* running is 1 from the moment its program is read: the units or a menu show it is up */
+                inFormation =
+                    formation(FFT_ADDR_FORMATION_RUNNING) === 1 &&
+                    (formation(FFT_ADDR_FORMATION_UNITS_UP) === 1 || formationBuf.readInt32LE(0) !== 0);
                 inWorldShop = step > 0 || (step === 0 && shopMenuBuf.readUInt8(0) !== 0);
             }
         }
@@ -921,6 +948,7 @@ export function readFftRaw(memory: GameMemory): FftRaw | null {
             openHandler,
             worldMapFlags: wldFlagsBuf.readUInt32LE(0),
             wldMenuDepth,
+            inFormation,
             wldMenuType,
             wldSelectedLoc,
             worldMarker,
@@ -949,6 +977,7 @@ export function readFftRaw(memory: GameMemory): FftRaw | null {
             storyProgress,
             playtimeMs,
             treasureBytes,
+            worldPlaceBytes,
             unexploredLandsMask,
             itemLocationFlags,
             ramzaInRoster: ramzaSlot !== undefined,
