@@ -1,5 +1,5 @@
 /*! Derived from celophi/lom-decomp (MIT, Copyright (c) 2026 Christopher Harris) */
-import type { Catalogue, GamePack, GameState, StatusStripView } from '@gameslate/sdk';
+import type { Catalogue, Condition, GamePack, GameState, StatusStripView } from '@gameslate/sdk';
 import { psxTheme } from '../psx-theme.js';
 import { LOM_CHESTS_SET } from './addresses.js';
 import { LOM_ARTIFACTS, LOM_DIARY_IDS, LOM_EVENTS, LOM_MANA_SPIRITS, lomSpiritItemId } from './items.js';
@@ -127,15 +127,20 @@ const catalogue: Catalogue = {
             slots: LOM_ARTIFACTS.map(art => art.id),
         },
     ],
-    missions: LOM_EVENTS.map(ev => ({
-        id: ev.id,
-        title: ev.fallbackTitle,
-        group: 'main',
-        done: { flag: ev.doneFlagId },
-        failed: { flag: ev.failedFlagId },
-        /* on the page once the game's own Event List has it: a title ahead of time can give a tale away */
-        availableWhen: { any: [{ flag: ev.activeFlagId }, { flag: ev.doneFlagId }, { flag: ev.failedFlagId }] },
-    })),
+    missions: LOM_EVENTS.map(ev => {
+        /* the game's own Event List has it: a title ahead of time can give a tale away */
+        const isListed: Condition = { any: [{ flag: ev.activeFlagId }, { flag: ev.doneFlagId }, { flag: ev.failedFlagId }] };
+        return {
+            id: ev.id,
+            title: ev.fallbackTitle,
+            group: 'main',
+            done: { flag: ev.doneFlagId },
+            failed: { flag: ev.failedFlagId },
+            availableWhen: isListed,
+            /* on the title screen no Event is read, and an unread one is offered unless this holds it back */
+            revealWhen: isListed,
+        };
+    }),
     collectibles: [
         {
             id: 'lands_placed',

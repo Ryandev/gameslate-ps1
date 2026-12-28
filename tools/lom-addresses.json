@@ -92,7 +92,7 @@
     "FieldCharacterRecord.hp",
     "FieldCharacterRecord.stats",
     "FieldCharacterRecord.equipment",
-    "FieldItemRecord.derived",
+    "FieldItemRecord.derived.weapon.power",
     "FieldActor.x",
     "FieldActor.y",
     "FieldActor.z",

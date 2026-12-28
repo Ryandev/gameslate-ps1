@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import {
     createEvaluationContext,
     evaluate,
+    getMissionReach,
     GameManifestSchema,
     referenceFound,
     spoilerView,
@@ -95,7 +96,7 @@ describe('LOM-02: the story so far waits for a proven read', () => {
     it('LOM-02: tells the opening, the three arcs and the final story, in that order', () =>
         expect(story.map(e => e.id)).toEqual((['home', 'jumi', 'faerie-war', 'dragons', 'mana-tree'] as const).map(storyEntryId)));
 
-    it('LOM-02: tells the opening from the start, and each tale only once its own last Event is done', () => {
+    it('LOM-02: tells the opening from the start, and each tale only once its own last Event is over', () => {
         expect(Object.keys(LOM_STORY_REACH)).toEqual([...LOM_STORY_ORDER]);
         const told = (state: GameState) => story.filter(e => !e.revealWhen || evaluate(e.revealWhen, state) === 'met').map(e => e.id);
         expect(told(save(eventsRead()))).toEqual(['story_home']);
@@ -103,6 +104,11 @@ describe('LOM-02: the story so far waits for a proven read', () => {
         expect(told(save(eventsRead(16)))).toEqual(['story_home', 'story_faerie-war']);
         expect(told(save(eventsRead(43)))).toEqual(['story_home', 'story_dragons']);
         expect(told(save(eventsRead(20)))).toEqual(['story_home', 'story_mana-tree']);
+        /* a tale that ended badly has ended too */
+        for (const [id, tale] of [[36, 'jumi'], [16, 'faerie-war'], [43, 'dragons']] as const) {
+            const failed = { ...eventsRead(), [`event_failed_${id}`]: true };
+            expect(told(save(failed))).toEqual(['story_home', `story_${tale}`]);
+        }
         /* begun again after the ending: the Events are cleared, the save says it was finished */
         expect(told(save({ ...eventsRead(), newGamePlus: true }))).toEqual(['story_home', 'story_mana-tree']);
     });
@@ -188,6 +194,31 @@ describe('LOM-04: how to play names the PlayStation’s buttons the sources agre
     it('LOM-04: names no Circle, Square or Triangle anywhere in How to Play', () =>
         /* lower-case "square" stays allowed: Land Make's grid has squares */
         expect(howText.filter(t => /Circle|Square|Triangle|circle|triangle|square button|[○△□◯]/.test(t))).toEqual([]));
+});
+
+describe('LOM-20: Missions before any Event can be read', () => {
+    /* as the page's MissionList draws a mission */
+    const drawn = (state: GameState, level: 'found' | 'left') => {
+        const ctx = createEvaluationContext(cat, state);
+        return cat.missions.map(m => {
+            const reach = getMissionReach(m, state, ctx);
+            return spoilerView(level, {
+                found: reach === 'reached' ? 'met' : reach === 'ahead' ? 'unmet' : 'unknown',
+                ...(m.revealWhen ? { safe: evaluate(m.revealWhen, state, ctx) } : {}),
+                kind: 'title',
+            });
+        });
+    };
+
+    it.each([
+        ['found', 'withheld'],
+        ['left', 'masked'],
+    ] as const)('LOM-20: at level %s the title screen names no Event', (level, view) => {
+        const title: GameState = { ...save(), phase: 'title', locationId: 'menus', flags: {} };
+        expect(drawn(title, level)).toEqual(LOM_EVENTS.map(() => view));
+        /* and one the game's own list has is named */
+        expect(drawn(save({ ...eventsRead(), event_active_07: true }), level).filter(v => v === 'shown')).toHaveLength(1);
+    });
 });
 
 describe('LOM-23: a Land the hero has placed is named on any device', () => {

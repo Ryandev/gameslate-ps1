@@ -99,7 +99,7 @@ export const LOM_STORY: Readonly<Record<LomStoryStage, LomManualText>> = {
         summary: 'Larc is the hunter in this one, killing dragons for his dark master Drakonis.',
         notes: [
             'Sierra: Larc’s sister, dragoon of Vadise, the White Dragon, and on the other side.',
-            'Drakonis: wants Fa’Diel for himself, with no other dragon left in his way. He is beaten for good before the tale is over.',
+            'Drakonis: wants Fa’Diel for himself, with no other dragon left in his way. He is the tale’s last fight.',
         ],
     },
     'mana-tree': {

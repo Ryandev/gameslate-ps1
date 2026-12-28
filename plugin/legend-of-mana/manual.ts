@@ -1,5 +1,5 @@
 import { guardNotNull, type Condition, type ReferenceEntry, type ReferenceSection } from '@gameslate/sdk';
-import { LOM_EVENTS, LOM_FINAL_EVENT_ID } from './items.js';
+import { LOM_EVENTS, LOM_FINAL_EVENT_ID, type LomEventMissionSpec } from './items.js';
 import { LOM_BACKSTORY, LOM_HOW_TO_PLAY, LOM_PEOPLE, LOM_STORY, type LomStoryStage } from './manual-text.js';
 import { lomPortraitIcon } from './portraits.js';
 
@@ -20,20 +20,27 @@ export const LOM_STORY_ORDER: readonly LomStoryStage[] = ['home', 'jumi', 'faeri
 /** The Event each of the three tales ends on, whichever way it went. */
 const ARC_LAST_EVENT = { jumi: 36, 'faerie-war': 16, dragons: 43 } as const;
 
-function eventDone(eventId: number): Condition {
+function getEvent(eventId: number): LomEventMissionSpec {
     const ev = LOM_EVENTS.find(e => e.eventId === eventId);
     guardNotNull(ev, `legend-of-mana: no Event ${eventId}`);
-    return { flag: ev.doneFlagId };
+    return ev;
 }
 
-/** When each part of the story is safe to tell: the opening from the start, each tale once its own last Event is done. */
+/* a tale that ended badly has ended too, and its text says nothing of how */
+function eventOver(eventId: number): Condition {
+    const ev = getEvent(eventId);
+    return { any: [{ flag: ev.doneFlagId }, { flag: ev.failedFlagId }] };
+}
+
+
+/** When each part of the story is safe to tell: the opening from the start, each tale once its own last Event is over. */
 export const LOM_STORY_REACH: Readonly<Record<LomStoryStage, Condition | undefined>> = {
     home: undefined,
-    jumi: eventDone(ARC_LAST_EVENT.jumi),
-    'faerie-war': eventDone(ARC_LAST_EVENT['faerie-war']),
-    dragons: eventDone(ARC_LAST_EVENT.dragons),
+    jumi: eventOver(ARC_LAST_EVENT.jumi),
+    'faerie-war': eventOver(ARC_LAST_EVENT['faerie-war']),
+    dragons: eventOver(ARC_LAST_EVENT.dragons),
     /* a save begun again after the ending clears its Events, and says it was finished once */
-    'mana-tree': { any: [eventDone(LOM_FINAL_EVENT_ID), { flag: 'newGamePlus' }] },
+    'mana-tree': { any: [{ flag: getEvent(LOM_FINAL_EVENT_ID).doneFlagId }, { flag: 'newGamePlus' }] },
 };
 
 const withReveal = (c: Condition | undefined) => (c ? { revealWhen: c } : {});
@@ -65,7 +72,7 @@ export function manualSections(): ReferenceSection[] {
         {
             id: LOM_STORY_SECTION_ID,
             title: 'The Story So Far',
-            intro: 'The opening is told from the start. The three stories after it can be played in any order, and each is told here once you’ve finished it.',
+            intro: 'The opening is told from the start. The three stories after it can be played in any order, and each is told here once it’s over.',
             entries: story,
         },
         { id: 'people', title: 'Characters', intro: 'The people the game’s own manual introduces.', entries: people },
