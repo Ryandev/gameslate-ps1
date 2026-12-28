@@ -36,7 +36,7 @@ import {
     type VsFighter,
 } from './enemies.js';
 import { VS_TRACKED, type VsEvidenceGroup } from './evidence.js';
-import { decodeVsString, VS_BOSS_MISSIONS, VS_KEYS, VS_SIGILS, VS_STORY_FLAGS } from './items.js';
+import { decodeVsString, VS_BOSS_MISSIONS, VS_KEYS, VS_SIGILS, VS_STORY_FLAGS, vsFoundFlag } from './items.js';
 import { vsLocationForScene } from './places.js';
 
 export const VS_GAME_ID = 'vagrant-story';
@@ -46,6 +46,8 @@ const ANGLE_MASK = 0x0fff;
 const KILL_WORDS = 9;
 const CHEST_COUNT = 64;
 const SIGIL_IN_HAND = 1;
+/* a new game sets this one's byte to 2 before Ashley ever holds it */
+const STOCK = 'sigil_stock';
 
 export interface VsRawActor extends VsFighter {
     readonly slot: number;
@@ -242,6 +244,12 @@ export function vsState(
         combatSphere: raw.battleMode === VS_BATTLE_MODE.COMBAT_TARGET,
         ...Object.fromEntries(
             VS_STORY_FLAGS.map(f => [f.id, storyFlag(raw, f.offset) >= f.from]),
+        ),
+        ...Object.fromEntries(
+            VS_SIGILS.filter(s => s.id !== STOCK).map(s => [
+                vsFoundFlag(s.id),
+                (raw.sigilsHeld[s.offset] ?? 0) >= SIGIL_IN_HAND,
+            ]),
         ),
         ...Object.fromEntries(
             Array.from({ length: CHEST_COUNT }, (_, i) => [

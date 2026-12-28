@@ -75,3 +75,14 @@ Legend of Mana's and the Chronos': Ref read like the manuals that used to come w
   one. (2026-12-28, checked on shared saves)
 - **VS-23** The app names an area once the game's own map holds it, in Ref and wherever else it is named, so a save far
   along names its areas on a device that never saw it. (2026-12-28, checked on shared saves)
+- **VS-24** Missions says what to do next, from the manor to the last fight, in 19 chapters. A step is done only by what
+  the game keeps for the rest of that game (its story's values, a room entered, a fight won, a sigil found, a key held),
+  so Next never goes back, never runs ahead and is never empty, also after a sigil is used up on its door or in New
+  Game+, which starts the steps again. The last fight's step stays: the game marks its first half won, never its second. (2026-12-28, the
+  lead's brief)
+- **VS-25** A step's title is the thing to do, in 48 characters at most; its text is one to four short sentences on where to
+  go and how, in our own words. (2026-12-28)
+- **VS-26** The disc bears the steps out: each value a step waits for is set by the script of the place it sends the player
+  to and by no other, and each door a step opens is there and wants the key or sigil the step names. (2026-12-28)
+- **VS-27** No step or chapter heading names who is met or what is fought, and none names an area, key or later power
+  before the step that brings the player to it. (2026-12-28)

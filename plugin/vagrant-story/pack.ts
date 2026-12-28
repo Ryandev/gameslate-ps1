@@ -21,6 +21,7 @@ import { VS_BOSS_MISSIONS, VS_KEYS, VS_SIGILS } from './items.js';
 import { VS_MANUAL } from './manual.js';
 import { VS_AREAS, vsLocationName } from './places.js';
 import { VS_GAME_ID } from './source.js';
+import { VS_WALKTHROUGH } from './walkthrough.js';
 
 const catalogue: Catalogue = {
     items: [
@@ -123,6 +124,7 @@ const catalogue: Catalogue = {
         location: vsLocationName(b.location),
         done: b.done,
     })),
+    walkthrough: VS_WALKTHROUGH,
     /* what each count opens (design rule 12), built from the player's disc (checklists.ts) */
     collectibles: [
         {

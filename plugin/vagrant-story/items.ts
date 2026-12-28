@@ -75,9 +75,19 @@ export interface VsStoryFlagSpec {
 
 export const VS_STORY_FLAGS: readonly VsStoryFlagSpec[] = [
     { id: 'won_ogre_lord', offset: 0xe6, from: 20 },
+    { id: 'won_snow_dragon', offset: 0xe6, from: 30 },
+    { id: 'won_marid', offset: 0x10f, from: 1 },
     { id: 'won_arch_dragon', offset: 0x112, from: 1 },
+    { id: 'won_flame_dragon', offset: 0x114, from: 1 },
+    { id: 'won_nightmare', offset: 0x115, from: 1 },
+    { id: 'won_dao', offset: 0x116, from: 1 },
+    { id: 'lever_pulled', offset: 0x117, from: 1 },
+    { id: 'won_ifrit', offset: 0x118, from: 1 },
     { id: 'won_iron_golem', offset: 0x11b, from: 10 },
 ];
+
+/** The flag that says a sigil has been found in this game: it stays once the sigil is used up. */
+export const vsFoundFlag = (sigilId: string): string => `found_${sigilId}`;
 
 const route = (gte: number): Condition => ({ counter: 'routeProgress', gte });
 

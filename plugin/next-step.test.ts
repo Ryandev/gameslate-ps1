@@ -63,6 +63,27 @@ const NOT_BEFORE: Record<string, ReadonlyArray<readonly [RegExp, string | null]>
         [/crashes|Achtzehn|Nikola|rescue Elly|Citan’s katana|Awaken(s|ing)? Xenogears|Xenogears awakens|Urobolus/i, null],
         [/(Confront|defeat|shoot down).*Grahf/i, null],
     ],
+    /* VS-27: who is met and what is fought are never said; a place, a key or a power from the step that brings it */
+    'vagrant-story': [
+        [/Sydney|Hardin|Joshua|Callo|Merlose|Guildenstern|Samantha|Bardorba/, null],
+        [/Duane|Grissom|Rosencrantz|Tieger|Neesa|Crimson Blade|Riskbreaker/, null],
+        [/minotaur|dullahan|golem|dragon|wyvern|ogre|\blich|kali|marid|ifrit|\bdao\b|crusader|elemental|earthquake\b(?!’s Mark)/i, null],
+        [/Catacombs/, 'step_cellar_down'],
+        [/Sanctum/, 'step_catacombs_lily_door'],
+        [/Town Center/, 'step_town_scout'],
+        [/Crimson Key/, 'step_town_crimson'],
+        [/\bmines\b/i, 'step_town_mines'],
+        [/Undercity/, 'step_undercity_crab'],
+        [/\bforest\b/i, 'step_undercity_out'],
+        [/Bronze Key/, 'step_forest_dragon'],
+        [/The Keep/, 'step_walls_south'],
+        [/Iron Key/, 'step_east_iron_key'],
+        [/send you/i, 'step_sigils_clematis'],
+        [/quarry/i, 'step_quarry_door'],
+        [/temple/i, 'step_temple_hall'],
+        [/Silver Key/, 'step_temple_silver'],
+        [/cathedral/i, 'step_cathedral_water'],
+    ],
 };
 
 /*
@@ -170,6 +191,7 @@ const MET_BY_THEN: Record<string, readonly string[]> = {
         'step_bledavik_nisan_border person_margie',
         'step_three_solaris_gates person_bart',
     ],
+    'vagrant-story': [],
 };
 
 it.each(Object.entries(MET_BY_THEN))('%s: directions and chapter headings name only who is met by then', (id, met) => {
@@ -186,6 +208,7 @@ const NOT_IN_MISSIONS: Record<string, RegExp> = {
     'final-fantasy-tactics': /Algus|Mustadio|Orlandu|Zalmo|Beowulf|Reis\b|Cloud|Elidibs/,
     'chrono-trigger': /Frog|Robo\b|Magus|Ayla|Reforg|Time Egg|Clone|Gaspar|Cyrus/,
     xenogears: /Elly|Bart\b|Margie|Rico|Billy|Maria|Emeralda|Grahf|Imprison|Prison|awaken/i,
+    'vagrant-story': /Sydney|Guildenstern|Rosencrantz|Duane|Grissom|Hardin|Joshua|Samantha|Tieger|Neesa|Kali\b/,
 };
 
 it.each(Object.entries(NOT_IN_MISSIONS))('%s: Missions names nobody from a new game', (id, words) => {
