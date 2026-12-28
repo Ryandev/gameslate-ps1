@@ -242,7 +242,7 @@ describe("Final Fantasy Tactics' checklists (design rule 12)", () => {
 
     it('HONEST-01: each value no screen has shown is marked (untested) in Caveats', () => {
         const readme = readReadme(new URL('./README.md', import.meta.url));
-        for (const topic of ['The Brave Story’s lists', 'Legendary Arms', 'The company and Ramza’s record']) {
+        for (const topic of ['Guests with You']) {
             expect(caveatAbout(readme, topic), topic).toContain('(untested)');
         }
     });

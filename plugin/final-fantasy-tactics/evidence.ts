@@ -1,9 +1,8 @@
 /*
  * Which of the values the decoder reads ship as tracked. adamrt/fft_decomp builds the disc's five
- * program files byte for byte (the README's Verification records it), so a value it names beyond
- * doubt ships with an "(untested)" caveat until a screen shows it (HONEST-01). A group that rests
- * on a guess, or that nobody has checked against that build, stays off: `fftState` leaves its
- * fields out (unknown, never false or 0).
+ * program files byte for byte, and shared saves' own screens have shown every group (the README's
+ * Verification). A group a later change adds stays off until a screen backs it: `fftState` leaves
+ * its fields out (unknown, never false or 0).
  */
 
 export const FFT_EVIDENCE_GROUPS = [
@@ -34,7 +33,10 @@ export const FFT_TRACKED: ReadonlySet<FftEvidenceGroup> = new Set<FftEvidenceGro
     'roster',
     'hiddenItems',
     'worldMap',
+    'campaign',
+    'deployment',
+    'gameOver',
 ]);
 
-/** Every group on: for decoder tests, and for the evidence runs that will lift them. */
+/** Every group on, whichever ship: for decoder tests and evidence runs. */
 export const FFT_ALL_GROUPS: ReadonlySet<FftEvidenceGroup> = new Set(FFT_EVIDENCE_GROUPS);

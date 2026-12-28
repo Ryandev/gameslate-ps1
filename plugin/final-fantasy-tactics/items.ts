@@ -41,7 +41,7 @@ export const FFT_ZODIAC_STONES: readonly FftTreasureSpec[] = [
         iconId: 'fft_stone_taurus',
         wldpicSectorOffset: 309,
         group: 'zodiac',
-        summary: 'Emerald Auracite of the Bull, unearthed beneath Goug Machine City and activates Worker 8.',
+        summary: 'The Zodiac Stone of the Bull, unearthed beneath Goug Machine City.',
         where: 'Goug Machine City (Chapter 2/3), entrusted by Besrodio and Mustadio.',
         locationId: 'goug-machine-city',
     },
@@ -65,9 +65,9 @@ export const FFT_ZODIAC_STONES: readonly FftTreasureSpec[] = [
         iconId: 'fft_stone_cancer',
         wldpicSectorOffset: 318,
         group: 'zodiac',
-        summary: 'The Zodiac Stone of the Crab, hidden in Goland’s abandoned coal shafts.',
-        where: 'Goland Coal City Colliery Third Floor (Chapter 4 Beowulf & Reis sidequest).',
-        locationId: 'goland-coal-city',
+        summary: 'The Zodiac Stone of the Crab. It powers a strange machine in Goug.',
+        where: 'Nelveska Temple (Chapter 4 sidequest), won after defeating Construct 7.',
+        locationId: 'nelveska-temple',
     },
     {
         treasureIndex: 38,
@@ -78,8 +78,8 @@ export const FFT_ZODIAC_STONES: readonly FftTreasureSpec[] = [
         wldpicSectorOffset: 322,
         group: 'zodiac',
         summary: 'The Zodiac Stone of the Lion.',
-        where: 'Murond Death City (Chapter 4), on the way to the last battle.',
-        locationId: 'murond-death-city',
+        where: 'The very end (Chapter 4): it joins the list only once the last battle is won.',
+        locationId: 'orbonne-monastery',
     },
     {
         treasureIndex: 39,
@@ -90,7 +90,7 @@ export const FFT_ZODIAC_STONES: readonly FftTreasureSpec[] = [
         wldpicSectorOffset: 326,
         group: 'zodiac',
         summary: 'The Zodiac Stone of the Maiden.',
-        where: 'Orbonne Monastery Underground Book Storage / Murond (Chapters 3–4).',
+        where: 'The very end (Chapter 4): it joins the list only once the last battle is won.',
         locationId: 'orbonne-monastery',
     },
     {
@@ -101,9 +101,9 @@ export const FFT_ZODIAC_STONES: readonly FftTreasureSpec[] = [
         iconId: 'fft_stone_libra',
         wldpicSectorOffset: 329,
         group: 'zodiac',
-        summary: 'The Zodiac Stone of the Scales, a family heirloom of Beowulf Cadmus.',
-        where: 'Goland Coal City (Chapter 4), brought into the company when Beowulf joins.',
-        locationId: 'goland-coal-city',
+        summary: 'The Zodiac Stone of the Scales.',
+        where: 'Bethla Garrison (Chapter 4), brought by the strong fighter who joins there.',
+        locationId: 'bethla-garrison',
     },
     {
         treasureIndex: 41,
@@ -149,9 +149,9 @@ export const FFT_ZODIAC_STONES: readonly FftTreasureSpec[] = [
         iconId: 'fft_stone_aquarius',
         wldpicSectorOffset: 346,
         group: 'zodiac',
-        summary: 'Water-bearer Auracite sealed inside Nelveska Temple’s colossal Steel Giant guardian; powers Goug’s Celestial Globe to summon Cloud.',
-        where: 'Nelveska Temple (Chapter 4 sidequest), won after defeating Construct 7.',
-        locationId: 'nelveska-temple',
+        summary: 'The Zodiac Stone of the Water-Bearer, hidden in Goland’s abandoned coal shafts. It wakes a machine in Goug.',
+        where: 'Goland Coal City Colliery (Chapter 4 sidequest), on its deepest floor.',
+        locationId: 'goland-coal-city',
     },
     {
         treasureIndex: 45,
@@ -162,8 +162,8 @@ export const FFT_ZODIAC_STONES: readonly FftTreasureSpec[] = [
         wldpicSectorOffset: 350,
         group: 'zodiac',
         summary: 'The Zodiac Stone of the Fishes.',
-        where: 'Orbonne Monastery / Riovanes Castle (Chapter 3).',
-        locationId: 'orbonne-monastery',
+        where: 'Riovanes Castle (Chapter 3), at the end of the chapter.',
+        locationId: 'riovanes-castle',
     },
     {
         treasureIndex: 46,
@@ -256,7 +256,7 @@ export const FFT_LEGENDARY_ARMS: readonly FftKeyItemSpec[] = [
         short: 'Excl',
         iconId: 'fft_item_35',
         summary: 'Legendary Knight Sword granting permanent Haste and Holy element strengthening.',
-        where: 'Brought by Count Cidolfas Orlandu (Bethla Garrison, Chapter 4) and hidden in Deep Dungeon.',
+        where: 'Brought by the strong fighter who joins at Bethla Garrison (Chapter 4); another is hidden in Deep Dungeon.',
     },
     {
         itemId: 37,
@@ -275,7 +275,7 @@ export const FFT_LEGENDARY_ARMS: readonly FftKeyItemSpec[] = [
         short: 'Save',
         iconId: 'fft_item_34',
         summary: 'Holy Knight Sword granting permanent Protect.',
-        where: 'Deep Dungeon ("delta").',
+        where: 'Brought by the knight who joins at Limberry Castle (Chapter 4); another is in Deep Dungeon ("delta").',
     },
     {
         itemId: 36,
@@ -284,7 +284,7 @@ export const FFT_LEGENDARY_ARMS: readonly FftKeyItemSpec[] = [
         short: 'Ragn',
         iconId: 'fft_item_36',
         summary: 'Heavy Knight Sword granting permanent Shell.',
-        where: 'Deep Dungeon ("voyage"), or caught from high-level Ninjas.',
+        where: 'The spoils of the battle before the last (Chapter 4); also Deep Dungeon ("voyage"), or caught from high-level Ninjas.',
         needsText: 'Move-Find Item, for the Deep Dungeon one',
     },
     {
@@ -503,18 +503,18 @@ export interface FftStoryMilestone {
 }
 
 export const FFT_STORY_MILESTONES: readonly FftStoryMilestone[] = [
-    /* Chapter 1 (`story_progress 1..15`) */
+    /* The value each battle's own event sets once it is won (FFT-25), 0..14 in Chapter 1 */
     {
         id: 'ch1_gariland',
         title: 'Clear the Cadet Skirmish at Magic City Gariland',
         section: 'Chapter 1',
-        minStoryProgress: 2,
+        minStoryProgress: 1,
     },
     {
         id: 'ch1_mandalia_sweegy',
         title: 'Win at Mandalia Plains & March Through Sweegy Woods',
         section: 'Chapter 1',
-        minStoryProgress: 4,
+        minStoryProgress: 5,
     },
     {
         id: 'ch1_dorter_slums',
@@ -526,7 +526,7 @@ export const FFT_STORY_MILESTONES: readonly FftStoryMilestone[] = [
         id: 'ch1_thieves_fort',
         title: 'Take Thieves Fort & Fight at Fovoham Windmill',
         section: 'Chapter 1',
-        minStoryProgress: 12,
+        minStoryProgress: 13,
     },
     {
         id: 'ch1_fort_zeakden',
@@ -534,18 +534,18 @@ export const FFT_STORY_MILESTONES: readonly FftStoryMilestone[] = [
         section: 'Chapter 1',
         minStoryProgress: 15,
     },
-    /* Chapter 2 (`story_progress 16..31`) */
+    /* Chapter 2: 15..30 */
     {
         id: 'ch2_dorter_araguay',
         title: 'Ride After the Princess Past Dorter and Araguay Woods',
         section: 'Chapter 2',
-        minStoryProgress: 18,
+        minStoryProgress: 17,
     },
     {
         id: 'ch2_zirekile_zaland',
         title: 'Cross Zirekile Falls & Win at Zaland Fort City',
         section: 'Chapter 2',
-        minStoryProgress: 21,
+        minStoryProgress: 19,
     },
     {
         id: 'ch2_goug_bariaus',
@@ -555,7 +555,7 @@ export const FFT_STORY_MILESTONES: readonly FftStoryMilestone[] = [
     },
     {
         id: 'ch2_golgorand_lionel',
-        title: 'Win at Golgorand Execution Site & Reach Lionel Castle',
+        title: 'Win at Golgorand Execution Site',
         section: 'Chapter 2',
         minStoryProgress: 29,
     },
@@ -565,7 +565,7 @@ export const FFT_STORY_MILESTONES: readonly FftStoryMilestone[] = [
         section: 'Chapter 2',
         minStoryProgress: 31,
     },
-    /* Chapter 3 (`story_progress 32..41`) */
+    /* Chapter 3: 31..40 */
     {
         id: 'ch3_goland_lesalia',
         title: 'Defend Goland Coal City & Win at Lesalia Back Gate',
@@ -576,7 +576,7 @@ export const FFT_STORY_MILESTONES: readonly FftStoryMilestone[] = [
         id: 'ch3_orbonne_vaults',
         title: 'Descend Orbonne’s Underground Book Storage',
         section: 'Chapter 3',
-        minStoryProgress: 37,
+        minStoryProgress: 35,
     },
     {
         id: 'ch3_yardow',
@@ -590,28 +590,28 @@ export const FFT_STORY_MILESTONES: readonly FftStoryMilestone[] = [
         section: 'Chapter 3',
         minStoryProgress: 41,
     },
-    /* Chapter 4 (`story_progress 42..99`) */
+    /* Chapter 4: 41..53, and 99 at the end */
     {
         id: 'ch4_bethla_orlandu',
         title: 'Open the Sluice at Bethla Garrison',
         section: 'Chapter 4',
-        minStoryProgress: 46,
+        minStoryProgress: 47,
     },
     {
         id: 'ch4_limberry_zalera',
         title: 'Storm Limberry Castle',
         section: 'Chapter 4',
-        minStoryProgress: 49,
+        minStoryProgress: 50,
     },
     {
         id: 'ch4_igros_adramelk',
         title: 'Return to Igros Castle',
         section: 'Chapter 4',
-        minStoryProgress: 51,
+        minStoryProgress: 52,
     },
     {
         id: 'ch4_murond_temple',
-        title: 'Storm St. Murond Temple & Enter the Portal to Murond Death City',
+        title: 'Win the Battles in St. Murond Temple',
         section: 'Chapter 4',
         minStoryProgress: 53,
     },

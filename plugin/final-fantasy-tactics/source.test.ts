@@ -262,10 +262,19 @@ describe('Final Fantasy Tactics live PS1 RAM decoder', () => {
         expect(dots()).toEqual([ally]);
     });
 
-    it('ships what the matched decomp names, and leaves the rest out, never false or 0', () => {
-        expect([...FFT_TRACKED]).toEqual(['treasures', 'arms', 'roster', 'hiddenItems', 'worldMap']);
+    it('ships every group a run has shown, and leaves one that is off out, never false or 0', () => {
+        expect([...FFT_TRACKED].sort()).toEqual([...FFT_EVIDENCE_GROUPS].sort());
         const psx = seedFftBattleConsole();
-        const state = fftSource.createSession(psx.memory)?.poll();
+        const all = fftSource.createSession(psx.memory)?.poll();
+        for (const id of ['gil', 'chapter', 'storyProgress', 'injured', 'casualties', 'playtimeMs']) {
+            expect(all?.counters?.[id], id).toBeTypeOf('number');
+        }
+        const some = new Set(['treasures', 'arms', 'roster', 'hiddenItems', 'worldMap'] as const);
+        const poll = () => {
+            const raw = readFftRaw(psx.memory);
+            return raw && fftState(raw, 0, some);
+        };
+        const state = poll();
         if (!state) throw new Error('expected state');
         /* The battle units the run's screens show stay tracked */
         expect(state.counters).toMatchObject({ hp: 42, maxHp: 210, ct: 80, ramzaLevel: 28 });
@@ -279,9 +288,10 @@ describe('Final Fantasy Tactics live PS1 RAM decoder', () => {
         /* A game-over event isn't read: the scene stays a cutscene with no game over */
         psx.writeU32(FFT_ADDR_BATTLE_STATE, 52);
         psx.writeU32(FFT_ADDR_CURRENT_EVENT, 0x190);
-        const scene = fftSource.createSession(psx.memory)?.poll();
+        const scene = poll();
         expect(scene?.phase).toBe('cutscene');
         expect(scene?.flags['gameOver']).toBeUndefined();
+        expect(fftSource.createSession(psx.memory)?.poll()?.flags['gameOver']).toBe(true);
     });
 
     it('turns on one group at a time: only its counters, and no inventory until both its parts are', () => {
@@ -334,10 +344,17 @@ describe('Final Fantasy Tactics live PS1 RAM decoder', () => {
         psx.writeU32(FFT_ADDR_BATTLE_DEPLOY_SKIPPED, 0);
         psx.writeU32(FFT_ADDR_BATTLE_DEPLOY_FINISHED, 0);
         psx.writeU32(FFT_ADDR_OVERLAY_COMPANION + 4, FFT_COMPANION_ATTACK_MAGIC_4);
-        const deploy = shipped();
+        const before = readFftRaw(psx.memory);
+        const deploy = before && fftState(before, 0, new Set(['treasures']));
         expect(deploy?.phase).toBe('loading');
         expect(deploy?.flags['onDeployment']).toBeUndefined();
-        expect(decodeAll(psx.memory)?.phase).toBe('paused');
+        expect(shipped()).toMatchObject({ phase: 'paused', flags: { onDeployment: true } });
+
+        /* FFT-27: the screen's program is loaded, the map hasn't begun to: the screen is still black */
+        psx.writeU32(FFT_ADDR_BATTLE_INIT_STEP, 0);
+        expect(shipped()).toMatchObject({ phase: 'loading', flags: { onDeployment: false } });
+        psx.writeU32(FFT_ADDR_BATTLE_INIT_STEP, 3);
+        expect(shipped()).toMatchObject({ phase: 'paused', flags: { onDeployment: true } });
     });
 
     it('shows a CT gauge past 100 off the unit turn as the game holds it, never capped', () => {

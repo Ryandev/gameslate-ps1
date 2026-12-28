@@ -1,0 +1,200 @@
+import fs from 'node:fs';
+import { createEvaluationContext, evaluate, findNextStep, guardNotNull, type GameState } from '@gameslate/sdk';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { openPsxDisc, type PsxDisc } from '../psx-iso.js';
+import { FFT_STORY_MILESTONES, FFT_ZODIAC_STONES } from './items.js';
+import { fftPack } from './pack.js';
+import { FFT_WORLD_NODES } from './places.js';
+
+/*
+ * FFT-25: where the story waits at each story value, as the World Map's own scripts have it: the
+ * place a scene or a battle starts at while the value stands. The disc test below reads them again.
+ */
+const WAITS_AT: Readonly<Record<number, string>> = {
+    1: 'magic-city-gariland', 2: 'mandalia-plains', 3: 'igros-castle', 4: 'sweegy-woods',
+    5: 'dorter-trade-city', 6: 'zeklaus-desert', 7: 'igros-castle', 8: 'thieves-fort',
+    9: 'igros-castle', 10: 'mandalia-plains', 11: 'lenalia-plateau', 12: 'fovoham-plains',
+    13: 'fort-zeakden', 15: 'dorter-trade-city', 16: 'araguay-woods', 17: 'zirekile-falls',
+    18: 'zaland-fort-city', 19: 'zaland-fort-city', 20: 'bariaus-hill', 21: 'lionel-castle',
+    22: 'zigolis-swamp', 23: 'goug-machine-city', 24: 'goug-machine-city', 25: 'warjilis-trade-city',
+    26: 'warjilis-trade-city', 27: 'bariaus-valley', 28: 'golgorand-execution-site', 29: 'lionel-castle',
+    31: 'goland-coal-city', 32: 'lesalia-imperial-capital', 33: 'lesalia-imperial-capital',
+    34: 'orbonne-monastery', 35: 'dorter-trade-city', 36: 'dorter-trade-city', 37: 'grog-hill',
+    38: 'yardow-fort-city', 39: 'yuguo-woods', 40: 'riovanes-castle', 41: 'doguola-pass',
+    42: 'bervenia-free-city', 43: 'finath-river', 44: 'zeltennia-castle', 45: 'bed-desert',
+    46: 'bethla-garrison', 47: 'germinas-peak', 48: 'poeskas-lake', 49: 'limberry-castle',
+    50: 'limberry-castle', 51: 'igros-castle', 52: 'murond-holy-place',
+};
+/* a scene that plays as the player leaves the town they are in: Next already names where they go */
+const ON_THE_WAY_OUT: Readonly<Record<number, string>> = {
+    1: 'mandalia-plains', 10: 'lenalia-plateau', 19: 'bariaus-hill', 26: 'bariaus-valley',
+};
+
+/* the stones, by the event that hands each over, as the disc has it */
+const STONE_EVENTS: Readonly<Record<string, { event: number; place: string }>> = {
+    stone_taurus: { event: 0xaa, place: 'goug-machine-city' },
+    stone_scorpio: { event: 0xc9, place: 'lionel-castle' },
+    stone_aries: { event: 0x12a, place: 'riovanes-castle' },
+    stone_pisces: { event: 0x12a, place: 'riovanes-castle' },
+    stone_libra: { event: 0x178, place: 'bethla-garrison' },
+    stone_gemini: { event: 0x1ab, place: 'limberry-castle' },
+    stone_sagittarius: { event: 0x1ab, place: 'limberry-castle' },
+    stone_capricorn: { event: 0x1b8, place: 'igros-castle' },
+    stone_aquarius: { event: 0x1e3, place: 'goland-coal-city' },
+    stone_cancer: { event: 0x1e7, place: 'nelveska-temple' },
+    /* the ending's own event, which sets 99 */
+    stone_leo: { event: 0x147, place: 'orbonne-monastery' },
+    stone_virgo: { event: 0x147, place: 'orbonne-monastery' },
+};
+
+const cat = fftPack.catalogue;
+function stateAt(storyProgress: number): GameState {
+    return {
+        phase: 'in_stage', provenance: { source: 'ram', asOf: 0 }, locationId: 'ivalice-world-map',
+        position: null, inventory: [], objectives: {}, flags: {}, counters: { storyProgress },
+    };
+}
+function nextPlace(value: number): string | undefined {
+    const state = stateAt(value);
+    guardNotNull(cat.walkthrough, 'no walkthrough');
+    return findNextStep(cat.walkthrough, state, createEvaluationContext(cat, state))?.step.locationId;
+}
+
+describe('FFT-25: Next and the missions follow the World Map', () => {
+    it.each(Object.entries(WAITS_AT))('FFT-25: at story value %s, Next is where the story waits', (value, place) => {
+        expect(nextPlace(Number(value))).toBe(ON_THE_WAY_OUT[Number(value)] ?? place);
+    });
+
+    it('FFT-25: Next starts at Gariland, ends below Orbonne, and is empty once the game is won', () => {
+        expect(nextPlace(0)).toBe('magic-city-gariland');
+        expect(nextPlace(53)).toBe('orbonne-monastery');
+        expect(nextPlace(99)).toBeUndefined();
+    });
+
+    /* the value a save made just before each battle holds, and the one its own event sets (the README's saves) */
+    it.each([
+        ['ch1_gariland', 0, 1], ['ch1_mandalia_sweegy', 4, 5], ['ch1_dorter_slums', 5, 6],
+        ['ch1_thieves_fort', 12, 13], ['ch1_fort_zeakden', 13, 15], ['ch2_dorter_araguay', 16, 17],
+        ['ch2_zirekile_zaland', 18, 19], ['ch2_goug_bariaus', 23, 25], ['ch2_golgorand_lionel', 28, 29],
+        ['ch2_queklain', 29, 31], ['ch3_goland_lesalia', 32, 34], ['ch3_orbonne_vaults', 34, 35],
+        ['ch3_yardow', 38, 39], ['ch3_riovanes_velius', 40, 41], ['ch4_bethla_orlandu', 46, 47],
+        ['ch4_limberry_zalera', 49, 50], ['ch4_igros_adramelk', 51, 52], ['ch4_murond_temple', 52, 53],
+        ['ch4_altima_victory', 53, 99],
+    ])('FFT-25: %s is open at %i, before its last battle, and ticked at %i', (id, before, after) => {
+        const mission = cat.missions.find(m => m.id === id);
+        guardNotNull(mission, id);
+        const at = (value: number) => evaluate(mission.done, stateAt(value), createEvaluationContext(cat, stateAt(value)));
+        expect([at(before), at(after)]).toEqual(['unmet', 'met']);
+    });
+
+    it('FFT-25: the table above has every mission', () => expect(FFT_STORY_MILESTONES).toHaveLength(19));
+
+    it.each(Object.entries(STONE_EVENTS))('FFT-26: %s is where the disc hands it over', (id, { place }) => {
+        expect(FFT_ZODIAC_STONES.find(s => s.id === id)?.locationId).toBe(place);
+    });
+
+    it('FFT-26: the colliery ticks by Aquarius, the temple by Cancer, and neither by Libra', () => {
+        const ticked = (stone: string) => {
+            const state = { ...stateAt(53), inventory: [stone] };
+            return cat.missions
+                .filter(m => m.group === 'side' && evaluate(m.done, state, createEvaluationContext(cat, state)) === 'met')
+                .map(m => m.id);
+        };
+        expect(ticked('stone_aquarius')).toEqual(['side_beowulf_reis_goland']);
+        expect(ticked('stone_cancer')).toEqual(['side_nelveska_temple']);
+        expect(ticked('stone_libra')).toEqual([]);
+    });
+});
+
+const romPath = process.env.FFT_ROM ?? '';
+/* The World Map's scripts in WORLD/WLDCORE.BIN: a u16 offset a place to its list of blocks, each a
+ * run of u16 opcodes with their operands, ended by the request it makes. Facts from the matched decomp. */
+const WLDCORE_BASE = 0x80067000;
+const SCRIPTS = 0x80097234 - WLDCORE_BASE;
+const OPERANDS: Readonly<Record<number, number>> = { 1: 2, 2: 2, 3: 2, 4: 1, 0xe: 1, 0xf: 1, 0x10: 2, 0x11: 2, 0x12: 1, 0x13: 1, 0x1c: 2 };
+const VAR_EQUALS = 1;
+const LOAD_EVENT = 0x19;
+const CHOICE = 0x1a;
+const STORY = 0x6e;
+const STONE_VARS = 0x321;
+/* EVENT/TEST.EVT: 8 KiB an event, the offset of its text first, then its instructions */
+const EVENT_BYTES = 0x2000;
+const ADD_IMMEDIATE = 0xb0;
+const ZERO_VARIABLE = 0xbe;
+
+describe.skipIf(!romPath)('FFT-25, FFT-26: the tables above are the disc’s', () => {
+    let fd = 0;
+    let disc: PsxDisc;
+    const file = (name: string): DataView => {
+        const entry = disc.findFile(name);
+        guardNotNull(entry, `${name} missing`);
+        const bytes = disc.readRange(entry.lba, entry.size);
+        return new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    };
+    beforeAll(() => {
+        fd = fs.openSync(romPath, 'r');
+        const opened = openPsxDisc({
+            name: 'disc.bin',
+            size: fs.fstatSync(fd).size,
+            read: (offset, length) => {
+                const out = new Uint8Array(length);
+                return out.subarray(0, fs.readSync(fd, out, 0, length, offset));
+            },
+        });
+        guardNotNull(opened, 'FFT_ROM is no PlayStation disc');
+        disc = opened;
+    });
+    afterAll(() => fs.closeSync(fd));
+
+    it('FFT-25: the World Map waits at these places', () => {
+        const v = file('WORLD/WLDCORE.BIN');
+        const u16 = (at: number) => v.getUint16(at, true);
+        const waits: Record<number, string> = {};
+        for (const node of FFT_WORLD_NODES) {
+            let list = SCRIPTS + (u16(SCRIPTS + node.nodeId * 2) & 0xfffe);
+            for (let block = u16(list); block !== 0; list += 2, block = u16(list)) {
+                let at = SCRIPTS + (block & 0xfffe);
+                let story: number | undefined;
+                let vars = 0;
+                while (OPERANDS[u16(at)] !== undefined) {
+                    if (u16(at) === VAR_EQUALS) {
+                        vars++;
+                        if (u16(at + 2) === STORY) story = u16(at + 4);
+                    }
+                    at += 2 + (OPERANDS[u16(at)] ?? 0) * 2;
+                }
+                /* one that asks for a side quest's flag as well isn't the story's */
+                if (story === undefined || vars > 1 || ![LOAD_EVENT, CHOICE].includes(u16(at))) continue;
+                expect(waits[story], `story value ${story}`).toBeUndefined();
+                waits[story] = node.id;
+            }
+        }
+        expect(waits).toEqual(WAITS_AT);
+    });
+
+    it('FFT-26: these events hand the stones over, and the ending’s sets 99', () => {
+        const v = file('EVENT/TEST.EVT');
+        /* the game clears a variable, then adds: the pair, one after the other */
+        const sets = (event: number, variable: number): number | undefined => {
+            const start = event * EVENT_BYTES;
+            /* an unused event has no text to end at */
+            const end = Math.min(start + v.getUint32(start, true), start + EVENT_BYTES, v.byteLength);
+            for (let at = start + 4; at + 8 <= end; at++) {
+                if (v.getUint8(at) === ZERO_VARIABLE && v.getUint16(at + 1, true) === variable &&
+                    v.getUint8(at + 3) === ADD_IMMEDIATE && v.getUint16(at + 4, true) === variable)
+                    return v.getUint16(at + 6, true);
+            }
+            return undefined;
+        };
+        for (const [id, { event }] of Object.entries(STONE_EVENTS)) {
+            const stone = FFT_ZODIAC_STONES.find(s => s.id === id);
+            guardNotNull(stone, id);
+            expect(sets(event, STONE_VARS + stone.treasureIndex), id).toBe(1);
+        }
+        expect(sets(0x147, STORY)).toBe(99);
+        for (const m of FFT_STORY_MILESTONES) {
+            const setters = Array.from({ length: v.byteLength / EVENT_BYTES }, (_, e) => e).filter(e => sets(e, STORY) === m.minStoryProgress);
+            expect(setters.length, `${m.id}: ${m.minStoryProgress}`).toBeGreaterThan(0);
+        }
+    });
+});

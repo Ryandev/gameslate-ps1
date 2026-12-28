@@ -227,16 +227,15 @@ it('builds live & asset bundles, preserves license headers, and decodes all PS1 
         const fft = plugin.live.sources.find(s => s.gameId === 'final-fantasy-tactics');
         expect(fft).toBeDefined();
         const fftState = fft?.createSession(fftPsx.memory)?.poll();
-        /* The bundle ships the campaign values untracked; the World Map, the company and the Brave
-           Story's lists on (final-fantasy-tactics/evidence.ts) */
+        /* Every group the saves have shown is on (final-fantasy-tactics/evidence.ts) */
         expect(fftState).toMatchObject({ phase: 'in_stage', locationId: 'ivalice-world-map' });
         expect(fftState?.position).toEqual({ x: 40, y: 0, z: -30, headingDeg: 180 });
-        expect(fftState?.counters).toMatchObject({ partySize: 1, highestLevel: 8, ramzaLevel: 8, unlockedJobs: 2, unexploredLands: 0 });
-        /* and nothing of the campaign's (gil, chapter, playtime) */
+        expect(fftState?.counters).toMatchObject({ gil: 4500, chapter: 1, partySize: 1, highestLevel: 8, ramzaLevel: 8, unlockedJobs: 2, unexploredLands: 0 });
         expect(Object.keys(fftState?.counters ?? {}).sort()).toEqual([
-            'expStep', 'expToNext', 'guestsInCompany', 'highestLevel', 'partySize', 'ramzaBrave',
-            'ramzaExp', 'ramzaFaith', 'ramzaLevel', 'rareTreasures',
-            'scripturesAndNovels', 'unexploredLands', 'unlockedJobs', 'zodiacStones',
+            'casualties', 'chapter', 'expStep', 'expToNext', 'gil', 'guestsInCompany', 'highestLevel',
+            'injured', 'partySize', 'playtimeMs', 'ramzaBrave', 'ramzaExp', 'ramzaFaith', 'ramzaLevel',
+            'rareTreasures', 'scripturesAndNovels', 'storyProgress', 'unexploredLands', 'unlockedJobs',
+            'zodiacStones',
         ]);
 
         /* 6. Chrono Trigger inside QuickJS */

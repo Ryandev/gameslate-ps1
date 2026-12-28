@@ -445,6 +445,8 @@ export function fftState(
         /* Untracked, the deployment reads aren't made: before the battle starts is a load */
         const onDeploymentScreen =
             tracked.has('deployment') &&
+            /* 0 on the black frames while the screen's program is still being read from the disc */
+            raw.battleInitStep > 0 &&
             raw.battleDeploySkipped === 0 &&
             raw.battleDeployFinished === 0 &&
             raw.companionMagic4 === FFT_COMPANION_ATTACK_MAGIC_4;
