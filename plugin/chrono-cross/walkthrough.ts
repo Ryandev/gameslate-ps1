@@ -1,13 +1,13 @@
 import type { Condition, Walkthrough } from '@gameslate/sdk';
-import { CC_CHESTS_SET, CC_CHEST_FLAGS } from './addresses.js';
+import { scriptBitSet } from './addresses.js';
 import { CC_MISSIONS, chapterReachedOrAgain } from './missions.js';
 
 /*
  * What to do next, chapter by chapter (CC-24 to CC-27). The words are this pack's own.
  *
  * A step ends on what the save says: the story's own count (SCENARIO), at a value a script on the
- * disc sets; a key item the story hands over and never takes back in the same chapter; or being in
- * the one place the step sends the player to. The first way listed is the fine one, and the count
+ * disc sets; a key item the story hands over and never takes back in the same chapter; a bit a
+ * script sets as the thing is done; or being in the one place the step sends the player to. The first way listed is the fine one, and the count
  * at which the story is past the step comes last, so a step can't be left behind undone. The core
  * takes a chapter as over once its LAST step is done, so that one ends on the chapter's own end.
  *
@@ -30,10 +30,18 @@ interface StepSpec {
 const has = (id: string): Condition => ({ has: id });
 const at = (id: string): Condition => ({ at: id });
 
-/* the bone in the restaurant's back room: script byte 129, bit 128 (README, Things run) */
-const BONE_TAKEN: Condition = {
-    bit: { set: CC_CHESTS_SET, index: 129 - CC_CHEST_FLAGS.start, mask: 128 },
-};
+/* the bone in the restaurant's back room (README, Things run) */
+const BONE_TAKEN = scriptBitSet(129, 128);
+/* set in the room where the last of the three pups is caught (rooms 50, 52 and 54) */
+const PUPS_CAUGHT = scriptBitSet(448, 4);
+/* set as the boat leaves Guldove, for the cure or for good (room 204) */
+const BOAT_FOUND = scriptBitSet(393, 8);
+/* set as the hermit's talk indoors ends (room 283); bit 1 is only him coming out to ask the party in */
+const HERMIT_HEARD = scriptBitSet(210, 16);
+/* set in the first street of the village, as someone there takes fright at the party (room 27) */
+const VILLAGE_FLED = scriptBitSet(133, 64);
+/* set as the scene after the dive ends and carries the party to the harbour (room 449) */
+const DIVE_DONE = scriptBitSet(276, 4);
 
 const STEPS: ReadonlyArray<readonly StepSpec[]> = [
     /* 1 */
@@ -75,7 +83,7 @@ const STEPS: ReadonlyArray<readonly StepSpec[]> = [
             title: 'Collect three Komodo Scales',
             text: 'Lizard Rock is south-west of Arni. Push the boulder to shut one pup in, chase the second round its loop, and jump down on the third from the ledge with Cross. Then a big blue one attacks: red Elements hurt it most.',
             at: 'lizard-rock',
-            when: at('opassa-beach-home'),
+            when: PUPS_CAUGHT,
         },
         {
             id: 'step_opassa_leena',
@@ -120,8 +128,8 @@ const STEPS: ReadonlyArray<readonly StepSpec[]> = [
     [
         {
             id: 'step_kid_answer',
-            title: 'Answer Kid, then go back to Arni',
-            text: 'Say yes and Kid comes along. Turn her down three times and Leena comes instead; Kid can still join in Termina.',
+            title: 'Answer Kid',
+            text: 'Say yes and Kid comes along. Turn her down three times and Leena comes instead; Kid can still join in Termina. Either way you are taken back to Arni.',
             at: 'arni-village',
             when: at('arni-village'),
         },
@@ -193,6 +201,7 @@ const STEPS: ReadonlyArray<readonly StepSpec[]> = [
             title: 'Get a boat from Guldove',
             text: 'Talk to the people at the pier. The young boatman takes you if you want the cure, and his mother if you do not.',
             at: 'guldove',
+            when: BOAT_FOUND,
             past: 58,
         },
         {
@@ -205,10 +214,17 @@ const STEPS: ReadonlyArray<readonly StepSpec[]> = [
     /* 10 */
     [
         {
-            id: 'step_hermit_ship',
-            title: 'See the hermit, then sail into the fog',
-            text: 'Take the boat at Termina’s docks, with Korcha or with his mother Macha. At the Hermit’s Hideaway, Harle is in the way: use white Elements. Hear the hermit out, then sail towards Mount Pyre and into the fog.',
+            id: 'step_hermit_talk',
+            title: 'Talk to the hermit',
+            text: 'Take the boat at Termina’s docks, with Korcha or with his mother Macha. At the Hermit’s Hideaway, Harle is in the way: use white Elements. The hermit then asks you in. Talk to him below.',
             at: 'hermits-hideaway',
+            when: HERMIT_HEARD,
+        },
+        {
+            id: 'step_hermit_ship',
+            title: 'Sail into the fog',
+            text: 'Take the boat from the hideaway towards Mount Pyre. A thick fog lies on the sea there. Sail up to it and choose to go on.',
+            at: 'world-map-another',
         },
     ],
     /* 11 */
@@ -232,14 +248,15 @@ const STEPS: ReadonlyArray<readonly StepSpec[]> = [
         {
             id: 'step_ice_breath',
             title: 'Get the Ice Breath',
-            text: 'Cross to your own world on Opassa Beach. Pay the sleepy fisherman on Arni’s pier 100 G for his boat and sail to Water Dragon Isle. Beat the dwarves and their tank, and the dragon there gives you the Ice Breath.',
+            text: 'You can skip this and go straight to Mount Pyre, but its lava hurts without the Ice Breath. Cross to your own world on Opassa Beach. Pay the sleepy fisherman on Arni’s pier 100 G for his boat and sail to Water Dragon Isle. Beat the dwarves and their tank, and the dragon there gives it to you.',
             at: 'water-dragon-isle',
-            when: has('key_ice_breath'),
+            /* no script on the mountain asks for it, but to pick one of two fights (room 300) */
+            when: { any: [has('key_ice_breath'), at('mount-pyre')] },
         },
         {
             id: 'step_mount_pyre',
             title: 'Cross Mount Pyre',
-            text: 'Back in the other world, land at Pyre Shore. The Ice Breath cools the lava. Blue Elements beat the Fire Dragon. Three Dragoons wait near the end, and Glenn may step in to help.',
+            text: 'In the other world, land at Pyre Shore. Heal often if you walk through the lava without the Ice Breath. Blue Elements beat the Fire Dragon. Three Dragoons wait near the end, and Glenn may step in to help.',
             at: 'mount-pyre',
         },
     ],
@@ -298,7 +315,7 @@ const STEPS: ReadonlyArray<readonly StepSpec[]> = [
             title: 'Go home to Arni',
             text: 'Walk north from the beach. People run from you now, and that is meant to happen.',
             at: 'arni-village',
-            when: at('arni-village'),
+            when: { any: [VILLAGE_FLED, at('arni-village')] },
         },
         {
             id: 'step_home_mother',
@@ -314,7 +331,9 @@ const STEPS: ReadonlyArray<readonly StepSpec[]> = [
             title: 'See the smith in Termina',
             text: 'Go through Fossil Valley again. With Radius in the party, talk to the owner of Termina’s smithy. He joins, and from then on you can forge anywhere.',
             at: 'termina',
-            past: 118,
+            /* the disc holds a script that would set the count to 118, but nothing runs it */
+            when: has('key_smith_spirit'),
+            past: 120,
         },
         {
             id: 'step_home_soldiers',
@@ -466,7 +485,7 @@ const STEPS: ReadonlyArray<readonly StepSpec[]> = [
         {
             id: 'step_pearly_gates',
             title: 'Let Harle lead you to the Sea of Eden',
-            text: 'Below deck on the S.S. Invincible, more people join. Pick a party and Harle takes you to a cave. Move what Harle has equipped to someone else before you go.',
+            text: 'Below deck on the S.S. Invincible, more people join. Pick a party and Harle takes you to a cave.',
             at: 'sea-of-eden',
         },
     ],
@@ -542,8 +561,15 @@ const STEPS: ReadonlyArray<readonly StepSpec[]> = [
         {
             id: 'step_triangle_dive',
             title: 'Dive at El Nido Triangle',
-            text: 'Sail there in the other world, Starky with you. Only red Elements hurt what waits below. What you bring up goes on the boat, at the harbour in Chronopolis: say you are ready.',
+            text: 'Sail there in the other world, Starky with you. Only red Elements hurt what waits below. What you find there is for your boat.',
             at: 'el-nido-triangle',
+            when: DIVE_DONE,
+        },
+        {
+            id: 'step_chronopolis_boat',
+            title: 'Get the boat ready at Chronopolis',
+            text: 'You are taken from the dive to the harbour in Chronopolis, where your find goes on the boat. When you are asked, say you are ready. If you left first, sail back there.',
+            at: 'chronopolis',
         },
     ],
     /* 27 */

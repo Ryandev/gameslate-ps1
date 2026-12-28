@@ -11,10 +11,12 @@ import {
 import fs from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
-import { CC_CHESTS_SET, CC_CHEST_FLAGS } from './addresses.js';
+import { CC_CHESTS_SET, CC_CHEST_FLAGS, scriptBitSet } from './addresses.js';
+import { scriptBit } from '../gift-flag.js';
 import { ccExtractor } from './assets.js';
 import { withDisc } from './disc.fixtures.js';
 import { CC_ALL_GROUPS } from './evidence.js';
+import { ccScriptReader } from './field-script.js';
 import { seedActiveFieldConsole } from './field.fixtures.js';
 import { activeMissionForScenario, CC_MISSIONS, placeReachedWhen } from './missions.js';
 import { ccPack } from './pack.js';
@@ -39,10 +41,12 @@ const EVERY_COUNT = Array.from({ length: LAST + 12 }, (_, s) => s);
 const field = ccSession(seedActiveFieldConsole().memory, CC_ALL_GROUPS).poll();
 if (!field) throw new Error('expected a state');
 
+type Bit = ReturnType<typeof scriptBitSet>;
+
 /* a save as the live pack reads it, with the story at `scenario` */
-function saveAt(scenario: number, more: { held?: readonly string[]; at?: string; newGamePlus?: boolean; bone?: boolean } = {}): GameState {
+function saveAt(scenario: number, more: { held?: readonly string[]; at?: string; newGamePlus?: boolean; bits?: readonly Bit[] } = {}): GameState {
     const chests = new Array<number>(CC_CHEST_FLAGS.end - CC_CHEST_FLAGS.start).fill(0);
-    if (more.bone) chests[129 - CC_CHEST_FLAGS.start] = 128;
+    for (const { bit } of more.bits ?? []) chests[bit.index]! |= bit.mask;
     return {
         ...field!,
         locationId: more.at ?? 'world-map-home',
@@ -60,31 +64,41 @@ function fineOf(done: Condition | undefined): Condition | undefined {
     const early = done && 'any' in done ? done.any[0] : undefined;
     return early && 'all' in early ? early.all[0] : early;
 }
-/* a state in which every early way out of `ids` has been taken */
+/* the kinds a condition is made of, one entry for each part of an `all` or `any` */
+function partsOf(c: Condition): Condition[] {
+    if ('all' in c) return c.all.flatMap(partsOf);
+    if ('any' in c) return c.any.flatMap(partsOf);
+    return [c];
+}
+const bitsIn = (c: Condition): Bit[] => partsOf(c).flatMap(p => ('bit' in p ? [{ bit: { ...p.bit } }] : []));
+/* every script bit a step waits on */
+const STEP_BITS = steps.flatMap(s => (s.done ? bitsIn(s.done) : []));
+/* a state in which every early way out of `ids` has been taken, the first where there are two */
 function withFine(scenario: number, ids: readonly string[]): GameState {
     const held: string[] = [];
-    const more: { at?: string; bone?: boolean } = {};
+    const bits: Bit[] = [];
+    const more: { at?: string } = {};
     const take = (c: Condition) => {
         if ('has' in c) held.push(c.has);
         else if ('at' in c) more.at = c.at;
-        else if ('bit' in c) more.bone = true;
+        else if ('bit' in c) bits.push(...bitsIn(c));
         else if ('all' in c) c.all.forEach(take);
+        else if ('any' in c && c.any[0]) take(c.any[0]);
         else throw new Error(`unknown way out ${JSON.stringify(c)}`);
     };
     for (const id of ids) {
         const fine = fineOf(stepOf(id).done);
         if (fine) take(fine);
     }
-    return saveAt(scenario, { held, ...more });
+    return saveAt(scenario, { held, bits, ...more });
 }
 
 describe('CC-24: every chapter has its steps', () => {
     it('CC-24: the 27 chapters, in order and by the title Missions gives them', () => {
         expect(chapters.map(c => c.title)).toEqual(CC_MISSIONS.map(m => m.title));
-        /* the sail to the ship leaves nothing the pack can tell halfway */
         const counts = chapters.map(c => c.steps.length);
         expect(counts.filter(n => n > 5)).toEqual([]);
-        expect(counts.flatMap((n, i) => (n < 2 ? [i + 1] : []))).toEqual([10]);
+        expect(counts.flatMap((n, i) => (n < 2 ? [i + 1] : []))).toEqual([]);
     });
 
     it('CC-24: each step says a thing to do in a few words, then one to four short sentences', () => {
@@ -158,10 +172,11 @@ describe('CC-25: Next is right from a new game to the last fight', () => {
            an item the story gives in that same chapter */
         const early = steps.flatMap(s => {
             const fine = fineOf(s.done);
-            return fine && 'has' in fine ? [`${s.chapter} ${fine.has}`] : [];
+            const first = fine && 'any' in fine ? fine.any[0] : fine;
+            return first && 'has' in first ? [`${s.chapter} ${first.has}`] : [];
         });
         expect(early).toEqual([
-            '8 key_manor_key', '12 key_ice_breath', '18 key_handle', '20 key_station_pass', '22 key_prison_key',
+            '8 key_manor_key', '12 key_ice_breath', '17 key_smith_spirit', '18 key_handle', '20 key_station_pass', '22 key_prison_key',
             '24 key_dragon_emblem', '24 key_tear_of_love', '25 key_card_key', '26 char_starky',
         ]);
     });
@@ -172,24 +187,12 @@ function evaluateDone(done: Condition, state: GameState): boolean {
 }
 
 describe('CC-25: whichever way a choice went, Next goes on', () => {
-    const BRANCHES: ReadonlyArray<readonly [string, readonly string[]]> = [
-        ['Guile into the manor', ['char_kid', 'char_guile']],
-        ['Nikki into the manor', ['char_kid', 'char_nikki', 'key_aroma_pouch']],
-        ['Pierre into the manor', ['char_kid', 'char_pierre', 'key_heros_medal']],
-        ['Kid turned down, Leena along', ['char_leena', 'char_poshul']],
-        ['the cure fetched', ['char_korcha', 'char_razzly', 'key_hydra_humour']],
-        ['the cure left', ['char_macha', 'char_glenn']],
-        ['Karsh for the manor', ['char_karsh']],
-        ['Zoah for the manor', ['char_zoah']],
-        ['Starky already in', ['char_starky', 'key_star_fragment']],
-        ['Starky not met', []],
-        ['nobody at all', []],
-    ];
-    it.each(BRANCHES)('CC-25: %s', (_, held) => {
+    /* who joined and which way was taken is in no condition, so one walk stands for every way */
+    it('CC-25: Next only ever moves on, with nothing held and nobody met', () => {
         const order = steps.map(s => s.id);
         let before = -1;
         for (const s of EVERY_COUNT) {
-            const now = order.indexOf(nextId(saveAt(s, { held })) ?? '');
+            const now = order.indexOf(nextId(saveAt(s)) ?? '');
             expect(now, `${s}`).toBeGreaterThanOrEqual(before);
             before = now;
         }
@@ -204,6 +207,34 @@ describe('CC-25: whichever way a choice went, Next goes on', () => {
         expect(nextId(saveAt(44, { held: ['key_manor_key'] }))).toBe('step_manor_library');
         expect(nextId(saveAt(195))).toBe('step_starky');
         expect(nextId(saveAt(195, { held: ['char_starky'] }))).toBe('step_triangle_dive');
+    });
+
+    it('CC-25: a step the count is silent about ends as its thing is done, not on being near', () => {
+        const [pups, hermit, dive] = [scriptBitSet(448, 4), scriptBitSet(210, 16), scriptBitSet(276, 4)];
+        /* on the beach without the scales, Next still asks for them */
+        expect(nextId(saveAt(16, { at: 'opassa-beach-home' }))).toBe('step_komodo_scales');
+        expect(nextId(saveAt(16, { bits: [pups] }))).toBe('step_opassa_leena');
+        expect(nextId(saveAt(56))).toBe('step_guldove_boat');
+        expect(nextId(saveAt(56, { bits: [scriptBitSet(393, 8)] }))).toBe('step_cure_or_termina');
+        /* the hermit coming out of his house is not his talk */
+        expect(nextId(saveAt(64, { bits: [scriptBitSet(210, 1)] }))).toBe('step_hermit_talk');
+        expect(nextId(saveAt(64, { bits: [hermit] }))).toBe('step_hermit_ship');
+        expect(nextId(saveAt(116))).toBe('step_home_smithy');
+        expect(nextId(saveAt(116, { held: ['key_smith_spirit'] }))).toBe('step_home_soldiers');
+        /* the soldiers can be asked first: the count is past the smith then, and stays there */
+        expect(nextId(saveAt(120))).toBe('step_home_commander');
+        expect(nextId(saveAt(195, { held: ['char_starky'], bits: [dive] }))).toBe('step_chronopolis_boat');
+    });
+
+    it('CC-25: the Ice Breath can be left out by going on to Mount Pyre', () => {
+        expect(nextId(saveAt(80))).toBe('step_ice_breath');
+        expect(nextId(saveAt(80, { at: 'mount-pyre' }))).toBe('step_mount_pyre');
+        expect(nextId(saveAt(80, { held: ['key_ice_breath'] }))).toBe('step_mount_pyre');
+    });
+
+    it('CC-25: the walk home to Arni stays done once its scene there has played', () => {
+        expect(nextId(saveAt(112, { at: 'arni-village' }))).toBe('step_home_mother');
+        expect(nextId(saveAt(112, { bits: [scriptBitSet(133, 64)] }))).toBe('step_home_mother');
     });
 
     it('CC-25: the relics can be won in either order', () => {
@@ -259,7 +290,7 @@ describe('CC-26: a step tells nothing before the player is there', () => {
         for (const s of EVERY_COUNT) {
             const now = CC_MISSIONS.filter(m => m.startScenario <= s).length;
             for (const at of new Set(steps.map(x => x.locationId))) {
-                const state = saveAt(s, { held, bone: true, ...(at ? { at } : {}) });
+                const state = saveAt(s, { held, bits: STEP_BITS, ...(at ? { at } : {}) });
                 expect(steps.filter(x => x.chapter > now && x.done && evaluateDone(x.done, state)).map(x => x.id), `${s} at ${at}`).toEqual([]);
             }
         }
@@ -286,13 +317,13 @@ describe('CC-27: the place Next names is where the disc has the player', () => {
     const CARRIED: Readonly<Record<number, string>> = {
         8: 'the dream ends at home, in bed',
         24: 'the talk on the beach ends in the other world',
+        58: 'the boat to Termina, taken once the cure is found or given up',
         72: 'the fog takes the party aboard',
         100: 'the fight at the top ends elsewhere',
         108: 'the pit comes out in the marshes',
         156: 'a memory seen from the room in the bar',
         168: 'the pirates carry the party off from the hideaway',
         176: 'the talk on the ship, with no walking about, before the sea opens',
-        202: 'the boat is made ready at the harbour the text names',
     };
 
     it.skipIf(!haveDiscs)('CC-27: at every value of the count, but for the scenes listed', () => {
@@ -300,7 +331,7 @@ describe('CC-27: the place Next names is where the disc has the player', () => {
         for (const [number, file] of discs) {
             withDisc(file, disc => {
                 for (let room = 22; room < 540; room += 1) {
-                    for (const op of disc.ops(room)) {
+                    for (const op of disc.opsRun(room)) {
                         const word = (op[1] ?? 0) | ((op[2] ?? 0) << 8);
                         const place = locationIdForRoom(room, number);
                         if (op[0] !== 0x6c || (word & 0x8000) === 0 || !place) continue;
@@ -312,7 +343,9 @@ describe('CC-27: the place Next names is where the disc has the player', () => {
         }
         /* a script that sets its count from bytes the reader takes for one is far past the end */
         const values = [...setIn.keys()].filter(v => v <= LAST).sort((a, b) => a - b);
-        expect(values.length).toBeGreaterThan(50);
+        expect(values).toHaveLength(50);
+        /* the smithy's rooms hold a script for this one, which nothing starts */
+        expect(values).not.toContain(118);
         const carried = new Set<number>();
         const wrong: string[] = [];
         for (let s = 0; s < LAST; s += 1) {
@@ -330,6 +363,61 @@ describe('CC-27: the place Next names is where the disc has the player', () => {
         /* and every count a step waits on is one a script sets */
         const waits = steps.flatMap(x => [...JSON.stringify(x.done ?? {}).matchAll(/"gte":(\d+)/g)].map(m => Number(m[1])));
         expect(waits.filter(v => !setIn.has(v))).toEqual([]);
+    }, 120_000);
+});
+
+describe('CC-25, CC-27: what a step waits on is what the disc does', () => {
+    const word = (op: Uint8Array, at: number) => (op[at] ?? 0) | ((op[at + 1] ?? 0) << 8);
+    const setsCount = (ops: readonly Uint8Array[], count: number) => ops.filter(op => op[0] === 0x6c && word(op, 1) === (0x8000 | count)).length;
+    const goesTo = (ops: readonly Uint8Array[], room: number) => ops.some(op => op[0] === 0x5a && word(op, 1) === (0x8000 | room));
+
+    it.skipIf(!haveDiscs)('CC-25: each way a choice can go has a room of its own that moves the count on', () => {
+        const ways: ReadonlyArray<readonly [string, count: number, room: number, times: number]> = [
+            ['Guile as the guide', 36, 86, 1],
+            ['Nikki as the guide', 36, 117, 2],
+            ['Pierre as the guide', 36, 96, 1],
+            ['into the grounds by the bluffs', 44, 148, 1],
+            ['by the forest and the well', 44, 138, 1],
+            ['by the front gate', 44, 194, 1],
+            ['out of Guldove with the boatman, or with his mother', 58, 204, 2],
+        ];
+        withDisc(discs[0][1], disc => {
+            for (const [way, count, room, times] of ways) expect(setsCount(disc.opsRun(room), count), way).toBe(times);
+            /* Kid along or turned down: both ways end in the room that ends the night */
+            expect([62, 65].map(room => goesTo(disc.opsRun(room), 32))).toEqual([true, true]);
+            expect(setsCount(disc.opsRun(32), 30)).toBe(1);
+        });
+    });
+
+    it.skipIf(!haveDiscs)('CC-27: every script bit a step waits on is set in the rooms named beside it', () => {
+        const SET_IN: ReadonlyArray<readonly [Bit, disc: 0 | 1, rooms: readonly number[]]> = [
+            [scriptBitSet(129, 128), 0, [41]],
+            [scriptBitSet(448, 4), 0, [50, 52, 54]],
+            [scriptBitSet(393, 8), 0, [204]],
+            [scriptBitSet(210, 16), 0, [283]],
+            [scriptBitSet(133, 64), 0, [27]],
+            [scriptBitSet(276, 4), 1, [449]],
+        ];
+        const byIndex = (bits: readonly Bit[]) => bits.map(b => `${b.bit.index}/${b.bit.mask}`).sort();
+        expect(byIndex(SET_IN.map(([bit]) => bit))).toEqual(byIndex(STEP_BITS));
+        for (const [n, [, file]] of discs.entries()) {
+            withDisc(file, disc => {
+                const wanted = SET_IN.filter(([, on]) => on === n);
+                const found = wanted.map((): number[] => []);
+                for (let room = 22; room < 540; room += 1) {
+                    const set = disc.opsRun(room).flatMap(op => {
+                        const o = ccScriptReader.readOp(op, 0, op);
+                        return o.kind === 'set' ? [scriptBit(o)] : [];
+                    });
+                    wanted.forEach(([{ bit }], i) => {
+                        if (set.some(b => b.byteIndex - CC_CHEST_FLAGS.start === bit.index && b.mask === bit.mask)) found[i]?.push(room);
+                    });
+                }
+                expect(found).toEqual(wanted.map(([, , rooms]) => rooms));
+            });
+        }
+        /* the dive's scene is the one that carries the party to the harbour */
+        withDisc(discs[1][1], disc => expect(goesTo(disc.opsRun(449), 489)).toBe(true));
     }, 120_000);
 });
 
@@ -365,7 +453,7 @@ describe('CC-28: the chapter under way reads, on a device that never saw its pla
     }
     it('CC-28: in the pack’s own titles, and never a later one', () => checkTitles(CC_MISSIONS.map(m => m.title)));
 
-    it.skipIf(!haveDiscs)('CC-28: in the titles read from the player’s disc too', () => {
+    function discTitles(): string[] {
         const file = discs[0][1];
         const fd = fs.openSync(file, 'r');
         try {
@@ -377,25 +465,47 @@ describe('CC-28: the chapter under way reads, on a device that never saw its pla
                     return b.subarray(0, fs.readSync(fd, b, 0, length, offset));
                 },
             }]);
-            const titles = out.flatMap(o => (o.kind === 'labels' ? Object.values(o.missions ?? {}) : []));
-            expect(titles).toHaveLength(27);
-            checkTitles(titles);
+            return out.flatMap(o => (o.kind === 'labels' ? Object.values(o.missions ?? {}) : []));
         } finally {
             fs.closeSync(fd);
         }
+    }
+
+    it.skipIf(!haveDiscs)('CC-28: in the titles read from the player’s disc too', () => {
+        const titles = discTitles();
+        expect(titles).toHaveLength(27);
+        checkTitles(titles);
     });
 
-    it('CC-28: a place is named no sooner than a chapter’s title names it', () => {
-        const early = Object.entries(locations).flatMap(([id, l]) => {
-            const from = EVERY_COUNT.find(s => reachedAreas({ [id]: l }, saveAt(s), {}).length > 0);
-            if (from === undefined) return [];
-            const chapter = CC_MISSIONS.filter(m => m.startScenario <= from);
-            return chapter.at(-1)?.startScenario === from ? [] : [id];
-        });
-        expect(early).toEqual([]);
-        for (const id of ['world-map-another', 'forbidden-island', 'bend-of-time', 'gaeas-navel', 'sky-dragon-isle', 'ending'])
-            expect(locations[id] && 'reachedWhen' in locations[id], id).toBe(false);
-        expect(reachedAreas(locations, saveAt(LAST), {}).length).toBeGreaterThan(20);
+    const NAME_PARTS = / & | \(/;
+    /* the first of `titles` (from 1) that names each place, in full or by its first part where the
+       pack's own name joins two; a beach with a side of its own to tell is only named in full */
+    function firstNamed(titles: readonly string[]): Record<string, number> {
+        const plain = titles.map(t => t.replaceAll('’', "'").toLowerCase());
+        return Object.fromEntries(Object.entries(registry.locations).flatMap(([id, l]) => {
+            const names = [l.name, ...(l.name.includes(' & ') ? l.name.split(NAME_PARTS).slice(0, 1) : [])];
+            const at = plain.findIndex(t => names.some(n => t.includes(n.toLowerCase())));
+            return at < 0 ? [] : [[id, at + 1]];
+        }));
+    }
+    /* the chapter from which the registry has each place reached */
+    const reachedFrom = Object.fromEntries(Object.entries(locations).flatMap(([id, l]) => {
+        const from = EVERY_COUNT.find(s => reachedAreas({ [id]: l }, saveAt(s), {}).length > 0);
+        return from === undefined ? [] : [[id, CC_MISSIONS.filter(m => m.startScenario <= from).length]];
+    }));
+    /* named by a title on the disc before the pack's own titles name it */
+    const DISC_SOONER = { 'sea-of-eden': 24 };
+
+    it('CC-28: each place is reached from the first chapter titled by it, and no other place is', () => {
+        const named = firstNamed(CC_MISSIONS.map(m => m.title));
+        expect(Object.keys(named).length).toBeGreaterThan(20);
+        expect(reachedFrom).toEqual({ ...named, ...DISC_SOONER });
+    });
+
+    it.skipIf(!haveDiscs)('CC-28: with the disc’s own titles, the sooner of the two', () => {
+        const [pack, disc] = [firstNamed(CC_MISSIONS.map(m => m.title)), firstNamed(discTitles())];
+        const sooner = Object.keys({ ...pack, ...disc }).map(id => [id, Math.min(pack[id] ?? Infinity, disc[id] ?? Infinity)]);
+        expect(reachedFrom).toEqual(Object.fromEntries(sooner));
     });
 });
 
@@ -412,6 +522,11 @@ describe('CC-29: the one side quest the save can tell', () => {
         const made = saveAt(202, { held: ['key_chrono_cross'] });
         expect([shown(made), evaluateDone(quest.done, made)]).toEqual([true, true]);
         expect(cat.missions.filter(m => m.group === 'side')).toHaveLength(1);
+        /* a Tear on a stand is held no more, whichever went first, and the quest stays */
+        for (const mask of [32, 64]) {
+            const bits = [scriptBitSet(280, mask)];
+            expect([shown(saveAt(195, { bits })), shown(saveAt(194, { bits }))]).toEqual([true, false]);
+        }
         /* its title reads while the thing it makes isn't held yet */
         const open = saveAt(195, { held: ['key_tear_of_love', 'key_tear_of_hate'] });
         const names = unseenNames({ catalogue: cat, state: open, ctx: createEvaluationContext(cat, open), level: 'left', isRevealed: () => false, unvisitedAreas: [] });

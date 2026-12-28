@@ -1,10 +1,11 @@
 import fs from 'node:fs';
 import { findCameraPoint, guardNotNull, type MapLayer } from '@gameslate/sdk';
+import { reachable, slotStart } from '../gift-flag.js';
 import { openPsxDisc } from '../psx-iso.js';
 import { readCcBackdrop, readCcView, type CcBackdrop, type CcView } from './backdrop.js';
 import { MENU_PRD_RECORD, openCcDiscFs, roomPicturesRecordIndex, parseCpt, parseDrp, readStblChapters } from './disc-fs.js';
 import { maybeDecompressSszl } from './sszl.js';
-import { fieldOpLength } from './field-script.js';
+import { ccScriptReader, fieldOpLength } from './field-script.js';
 import { parseRoomWalkmesh, type RoomWalkmesh } from './walkmesh.js';
 
 /** Where the app draws a spot on a floor: through its `camera`, or by its `affine` where it has none. */
@@ -27,6 +28,8 @@ export interface TestDisc {
     backdrop: (id: number) => CcBackdrop | null;
     /** every script op in a room, in the order they lie on the disc */
     ops: (id: number) => Uint8Array[];
+    /** the script ops in a room that something can run: the disc also holds some that nothing starts */
+    opsRun: (id: number) => Uint8Array[];
     /** the SCENARIO values the save screen's chapters start at */
     chapterStarts: () => number[];
 }
@@ -34,27 +37,49 @@ export interface TestDisc {
 const HEADER_BYTES = 0x84;
 const SLOTS = 32;
 
-function opsOf(roomBin: Uint8Array): Uint8Array[] {
+interface OpAt {
+    readonly pc: number;
+    readonly op: Uint8Array;
+}
+
+/** A room's script code, and its ops slot by slot in the order they lie on the disc. */
+function slotsOf(roomBin: Uint8Array): { code: Uint8Array; slots: Array<{ start: number; ops: OpAt[] }> } {
     const script = maybeDecompressSszl(parseCpt(roomBin)[3] ?? new Uint8Array());
-    if (script.length < HEADER_BYTES) return [];
+    if (script.length < HEADER_BYTES) return { code: script, slots: [] };
     const view = new DataView(script.buffer, script.byteOffset, script.byteLength);
     const entities = view.getUint32(HEADER_BYTES - 4, true);
     const code = script.subarray(HEADER_BYTES + 2 * SLOTS * entities);
     const starts = new Set<number>([code.length]);
     for (let i = 0; i < SLOTS * entities; i++) starts.add(view.getUint16(HEADER_BYTES + 2 * i, true));
     const bounds = [...starts].sort((a, b) => a - b);
-    const ops: Uint8Array[] = [];
-    bounds.slice(0, -1).forEach((start, i) => {
+    const slots = bounds.slice(0, -1).map((start, i) => {
+        const ops: OpAt[] = [];
         const end = bounds[i + 1] ?? 0;
         for (let pc = start; pc < end; ) {
             const length = fieldOpLength(code, pc);
             /* the bytes past a slot's last op: tables, or nothing */
             if (length === null || length < 1) break;
-            ops.push(code.subarray(pc, pc + length));
+            ops.push({ pc, op: code.subarray(pc, pc + length) });
             pc += length;
         }
+        return { start, ops };
     });
-    return ops;
+    return { code, slots };
+}
+
+const opsOf = (roomBin: Uint8Array): Uint8Array[] => slotsOf(roomBin).slots.flatMap(s => s.ops.map(o => o.op));
+
+function opsRunOf(roomBin: Uint8Array): Uint8Array[] {
+    const { code, slots } = slotsOf(roomBin);
+    const run = new Map<number, Uint8Array>();
+    for (const { start, ops } of slots) {
+        if (slotStart(start) === null) continue;
+        const steps = reachable({ reader: ccScriptReader, code, slots: [] }, start);
+        /* a slot that can't be followed to its end counts whole */
+        if (!steps) for (const { pc, op } of ops) run.set(pc, op);
+        for (const { pc, after } of steps ?? []) run.set(pc, code.subarray(pc, after));
+    }
+    return [...run.values()];
 }
 
 /** Opens a disc image for one test, and closes it after. */
@@ -89,6 +114,10 @@ export function withDisc<T>(file: string, use: (disc: TestDisc) => T): T {
             ops: id => {
                 const bytes = ccFs.readRoomBin(id);
                 return bytes ? opsOf(bytes) : [];
+            },
+            opsRun: id => {
+                const bytes = ccFs.readRoomBin(id);
+                return bytes ? opsRunOf(bytes) : [];
             },
             chapterStarts: () => {
                 const stbl = parseDrp(ccFs.readRecord(MENU_PRD_RECORD) ?? new Uint8Array()).find(e => e.tag === 'stbl');

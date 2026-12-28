@@ -45,7 +45,7 @@ const NOT_BEFORE: Record<string, ReadonlyArray<readonly [RegExp, string | null]>
         [/\b(swap|switch bod|trade bod|in your place|your own (face|shape|body)|back to normal|no longer yourself)/i, null],
         [/Kid (falls|is stabbed|sleeps|won’t wake|leaves)|poison|Harle (leaves|goes)/i, null],
         [/Dream Seal|Time Devourer|Dragon God|FATE|Schala|Dario|Miguel|\bfake\b/, null],
-        [/Harle/, 'step_hermit_ship'],
+        [/Harle/, 'step_hermit_talk'],
         [/Radius/, 'step_home_smithy'],
         [/Starky|Terra Tower/, 'step_starky'],
         [/Chrono Cross\b/, 'step_last_gate'],

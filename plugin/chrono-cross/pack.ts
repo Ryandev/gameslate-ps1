@@ -1,13 +1,14 @@
 import {
     noLabelsContext,
     type Catalogue,
+    type Condition,
     type GamePack,
     type GameState,
     type PackViewContext,
     type StatusStripView,
 } from '@gameslate/sdk';
 import { psxTheme } from '../psx-theme.js';
-import { CC_CHESTS_SET } from './addresses.js';
+import { CC_CHESTS_SET, scriptBitSet } from './addresses.js';
 import { CC_CHARACTERS, characterNameForSlot, LYNX_MODEL_ID, LYNX_SPEC } from './characters.js';
 import { CC_CONSUMABLES, CC_KEY_ITEMS, CC_MATERIALS } from './items.js';
 import { CC_MANUAL } from './manual.js';
@@ -27,15 +28,17 @@ import { CC_WALKTHROUGH } from './walkthrough.js';
 
 /*
  * The one side quest the save tells both ends of: the last chapters hand over the Tear of Love,
- * and the Chrono Cross is a key item (CC-29). A New Game+ save has had both before.
+ * and the Chrono Cross is a key item (CC-29). A New Game+ save has had both before. A Tear put on a
+ * stand is no longer held, so the quest also stays while either stand has one (room 257).
  */
+const TEAR_ON_A_STAND: readonly Condition[] = [scriptBitSet(280, 32), scriptBitSet(280, 64)];
 const CC_CROSS_QUEST: Catalogue['missions'][number] = {
     id: 'side_chrono_cross',
     title: 'Make the Chrono Cross',
     group: 'side',
     where: 'Divine Dragon Falls',
     detail: 'In the other world, find the waterfall between Arni and the Hydra Marshes. Walk up to the falls and press Cross, then put your two Tears, Love and Hate, on the stands. The best ending needs it.',
-    revealWhen: { any: [{ all: [{ has: 'key_tear_of_love' }, { counter: 'scenario', gte: 195 }] }, { has: 'key_chrono_cross' }] },
+    revealWhen: { any: [{ all: [{ any: [{ has: 'key_tear_of_love' }, ...TEAR_ON_A_STAND] }, { counter: 'scenario', gte: 195 }] }, { has: 'key_chrono_cross' }] },
     done: { has: 'key_chrono_cross' },
 };
 
