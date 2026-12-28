@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { GameStateSchema, packViewsFor } from '@gameslate/sdk';
+import { evaluate, GameStateSchema, packViewsFor } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
 import { consolePsx, readsThatDontAbort } from '../fake-psx.js';
 import {
@@ -35,6 +35,10 @@ import {
     FFT_ADDR_WORLD_SHOP_MENU_RUNNING,
     FFT_ADDR_WORLD_MAP_FLAGS,
     FFT_WORLD_MAP_FLAG,
+    FFT_ADDR_FORMATION_MENU,
+    FFT_ADDR_FORMATION_RUNNING,
+    FFT_ADDR_FORMATION_UNITS_UP,
+    FFT_ADDR_WORLD_PLACES,
     FFT_ADDR_WORLD_SHOP_STEP,
     FFT_BATTLE_UNIT,
     FFT_BATTLE_UNIT_STRIDE,
@@ -50,6 +54,7 @@ import {
     FFT_TILE_BYTES,
 } from './addresses.js';
 import { fftPack } from './pack.js';
+import { fftPlaceOnMap, FFT_WORLD_NODES } from './places.js';
 import { seedFftBattleConsole } from './source.fixtures.js';
 import { FFT_STEP_UNITS } from './units.js';
 import { FFT_ALL_GROUPS, FFT_EVIDENCE_GROUPS, FFT_TRACKED } from './evidence.js';
@@ -634,6 +639,50 @@ describe('Final Fantasy Tactics live PS1 RAM decoder', () => {
             };
             expect(decodeAll(failingMem), `blocked 0x${blockedAddr.toString(16)}`).toBeNull();
         }
+    });
+
+    /* What memory holds on each, in the README's shared-save runs of the back-to-back battles, but the last */
+    it.each([
+        ['the black before it, its program just read', 1, 0, 0, 'loading'],
+        ['the units', 1, 1, 0, 'paused'],
+        ['the Ability menu', 1, 0, 2, 'paused'],
+        ['the job wheel', 1, 0, 3, 'paused'],
+        ['the black after it', 0, 0, 0, 'loading'],
+        /* not seen in a run: left, whatever its other two still hold */
+        ['left, with its last menu still in memory', 0, 1, 2, 'loading'],
+    ] as const)('FFT-29: Formation between two battles, with no World Map behind it: %s', (_screen, running, unitsUp, menu, phase) => {
+        const psx = seedFftBattleConsole();
+        psx.writeU32(FFT_ADDR_OVERLAY_MAIN, FFT_OVERLAY_WLDCORE_MAGIC);
+        psx.writeU32(FFT_ADDR_OVERLAY_WORLD, FFT_OVERLAY_WORLD_MAGIC);
+        psx.writeU32(FFT_ADDR_WORLD_MAP_FLAGS, 0);
+        psx.write(FFT_ADDR_FORMATION_RUNNING, 1, running);
+        psx.write(FFT_ADDR_FORMATION_UNITS_UP, 1, unitsUp);
+        psx.writeU32(FFT_ADDR_FORMATION_MENU, menu);
+        const state = fftSource.createSession(psx.memory)?.poll();
+        expect(state).toMatchObject({ phase, position: null });
+        /* another program at its addresses says nothing of it */
+        psx.writeU32(FFT_ADDR_OVERLAY_WORLD, 0);
+        expect(fftSource.createSession(psx.memory)?.poll()?.phase).toBe('loading');
+    });
+
+    it('FFT-28: a place is reached once the save has it on the World Map, and by its own bit alone', () => {
+        const psx = seedFftBattleConsole();
+        const reached = () => {
+            const state = fftSource.createSession(psx.memory)?.poll();
+            if (!state) throw new Error('expected state');
+            return FFT_WORLD_NODES.filter(n => evaluate(fftPlaceOnMap(n.nodeId), state) === 'met').map(n => n.nodeId);
+        };
+        expect(reached()).toEqual([]);
+        for (const { nodeId } of FFT_WORLD_NODES) {
+            psx.write(FFT_ADDR_WORLD_PLACES + (nodeId >> 3), 1, 1 << (nodeId & 7));
+            expect(reached()).toEqual([nodeId]);
+            psx.write(FFT_ADDR_WORLD_PLACES + (nodeId >> 3), 1, 0);
+        }
+        /* unread, unknown: never "not reached" */
+        const raw = readFftRaw(psx.memory);
+        const off = raw && fftState(raw, 0, new Set(['treasures']));
+        if (!off) throw new Error('expected state');
+        expect(evaluate(fftPlaceOnMap(0), off)).toBe('unknown');
     });
 
     it('every read, failing alone, aborts the sample, in a battle and on the World Map', () => {

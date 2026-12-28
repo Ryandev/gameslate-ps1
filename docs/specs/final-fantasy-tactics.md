@@ -80,5 +80,9 @@ Xenogears': Ref read like the manuals that used to come with games.
   sets, never before it is won. (2026-12-28, the lead's brief: "whether Next and the missions are right at each save")
 - **FFT-26** Each Zodiac Stone's Where is the place of the event that gives it, and a side quest is ticked by the stone it
   gives: the colliery Aquarius, the temple Cancer. (2026-12-28)
+- **FFT-28** On the World Map a place is named once the game's own Move list names it, by the save's bit for it, whether or
+  not this device has seen the player there; no other is named before the player goes. (2026-12-28, the lead's brief)
+- **FFT-29** The Formation screen between two battles that run back to back reads as paused, and the black either side of
+  it as loading. (2026-12-28, the lead's brief)
 - **FFT-27** Before a battle the deployment screen reads as paused, and the black before it, while it loads, as loading.
   (2026-12-28)

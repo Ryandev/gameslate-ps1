@@ -17,7 +17,8 @@ export const FFT_EVIDENCE_GROUPS = [
     'roster',
     /* Found bits of the battlefields' Move-Find tiles */
     'hiddenItems',
-    /* The World Map: the player's place and facing, its menus as paused, `onWorldMap` */
+    /* The World Map: the player's place and facing, its menus as paused, `onWorldMap`, and which
+     * places are on it */
     'worldMap',
     /* Deployment screen flag (`onDeployment`) */
     'deployment',

@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import { createEvaluationContext, evaluate, findNextStep, guardNotNull, type GameState } from '@gameslate/sdk';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { openPsxDisc, type PsxDisc } from '../psx-iso.js';
+import { FFT_ADDR_SCRIPT_VARS, FFT_ADDR_WORLD_PLACES } from './addresses.js';
 import { FFT_LEGENDARY_ARMS, FFT_STORY_MILESTONES, FFT_ZODIAC_STONES } from './items.js';
 import { fftPack } from './pack.js';
 import { fftLocationForBattleMap, FFT_WORLD_NODES } from './places.js';
@@ -139,6 +140,8 @@ const OPERANDS: Readonly<Record<number, number>> = { 1: 2, 2: 2, 3: 2, 4: 1, 0xe
 const VAR_EQUALS = 1;
 const LOAD_EVENT = 0x19;
 const CHOICE = 0x1a;
+const SHOW_PLACE = 0x22;
+const PLACE_VARS = 0x200;
 const STORY = 0x6e;
 const STONE_VARS = 0x321;
 /* EVENT/TEST.EVT: 8 KiB an event, the offset of its text first, then its instructions */
@@ -204,6 +207,30 @@ describe.skipIf(!romPath)('FFT-25, FFT-26: the tables above are the disc’s', (
             }
         }
         expect(waits).toEqual(WAITS_AT);
+    });
+
+    it('FFT-28: a script that puts a place on the map waits for that place’s own bit to be clear', () => {
+        const v = file('WORLD/WLDCORE.BIN');
+        const u16 = (at: number) => v.getUint16(at, true);
+        const shown = new Set<number>();
+        for (const node of FFT_WORLD_NODES) {
+            let list = SCRIPTS + (u16(SCRIPTS + node.nodeId * 2) & 0xfffe);
+            for (let block = u16(list); block !== 0; list += 2, block = u16(list)) {
+                let at = SCRIPTS + (block & 0xfffe);
+                const clear: number[] = [];
+                while (OPERANDS[u16(at)] !== undefined) {
+                    if (u16(at) === VAR_EQUALS && u16(at + 4) === 0) clear.push(u16(at + 2));
+                    at += 2 + (OPERANDS[u16(at)] ?? 0) * 2;
+                }
+                if (u16(at) !== SHOW_PLACE) continue;
+                expect(clear, `place ${u16(at + 2)}`).toContain(PLACE_VARS + u16(at + 2));
+                shown.add(u16(at + 2));
+            }
+        }
+        expect(shown.size).toBeGreaterThan(30);
+        /* the variables from 0x80 are bits, the first the lowest of its byte */
+        const FIRST_BIT_VAR = 0x80;
+        expect(FFT_ADDR_WORLD_PLACES).toBe(FFT_ADDR_SCRIPT_VARS + FIRST_BIT_VAR * 4 + (PLACE_VARS - FIRST_BIT_VAR) / 8);
     });
 
     /* the game clears a variable, then adds: the pair, one after the other */

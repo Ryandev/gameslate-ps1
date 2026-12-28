@@ -104,9 +104,10 @@ What ships with a known gap, in a line each. [Limitations](#limitations) has the
 - **Not shown:** Characters' portraits on maps and pictures built before 0.4.37: build them again from the cog to get them. Miluda has no face of her own on the disc, so hers is the lady Knight the game draws her as.
 - **Not shown:** Chapter 4's story: The Story So Far stops at Riovanes Castle. Chapter 4 is the game's twists and its ending; a later change can add its parts on the same gates.
 - **Not shown:** How to Play names only three buttons (Circle, Cross, Start), the ones a second source (Sybex's guide or our boot recipe) uses for the same act; the rest of the US manual's controls page (the menu, the camera and map turns, zoom, the unit colours, help) has no second source yet.
+- **Not shown:** the names of World Map places on maps built before 0.4.69: build them again from the cog, or each stays a "?" until this device sees you there.
+- **Not shown:** a World Map place the game has taken off its map, such as Orbonne Monastery for most of Chapter 4: it is a "?" again, unless this device saw you there.
 - **Not shown:** Leo and Virgo before the game is won: only the ending's own event gives them, and a save made after it hasn't been seen.
 - **Can be wrong:** the World Map's parchment carries the game's own invented lettering, as the game shows it from the start. The large words, the nations', can be nearly made out; the small ones couldn't be read.
-- **Can be wrong:** between two battles that run back to back (inside Lionel, Riovanes, Limberry and St. Murond) the game offers Formation and a save; there the app says "loading".
 - **Can be wrong:** at six points a short scene plays as you leave the place you are in (Gariland, Zaland, Warjilis, Dorter, Limberry Castle) or on reaching Mandalia Plains: Next already names the place after it.
 - **Can be wrong:** Taurus and Scorpio leave the game's Treasure list after Orbonne's vaults and are back after Riovanes Castle, as the story has it. In between both read as not found; each one's Where says so.
 - **Can be wrong:** *Cloud & Materia Blade* ticks once the Materia Blade is owned, whether or not Cloud has joined.
@@ -131,6 +132,8 @@ What ships with a known gap, in a line each. [Limitations](#limitations) has the
   - **Chapter 4, Dorter (49)**: War Funds 4339; Excalibur and Save the Queen worn on the Formation screen, and Save the Queen in the shop's Sell list.
   - **Lionel Castle's battle (21)**: the deployment screen reads as paused, the black before it and the entry after it as loading; the second unit's turn moves the marker to that unit and Ramza's brings it back; the battle is lost and the Game Over screen shows.
   - **Poked (36, every other bar treasure and six lands)**: the Brave Story lists the treasures and lands of those bits, by the names the pack reads from the disc.
+  - **The Move lists (03, 05, 15, 18, 27)**: the save's place bits name the three and five places of the short lists, and the stretch each longer one shows, the ones not visited yet (in red) included (FFT-28). In all 52 saves the place Next names is one of the places named.
+  - **Formation between battles (21, 26, 50, 54)**: it reads as paused on every recorded frame of the screen and its menus (63), and as loading on every black one around it (66) (FFT-29).
   - **All 52, without a run**: the story value each card holds, and Next at it, is the place its World Map waits at (FFT-25). `story-places.test.ts` reads both from the player's disc: the World Map's scripts, and the event that sets each value or gives each stone (FFT-26).
 
 ### Feature checks
@@ -150,6 +153,7 @@ What ships with a known gap, in a line each. [Limitations](#limitations) has the
 | Zodiac Stones, Scriptures & Novels, Proposition Treasures, Unexplored Lands, Legendary Arms, the company, Ramza's jobs, and their checklists | shared saves (boot recipe; bar treasures and lands poked) | `2026-12-28`, Shared-save runs above: the Treasure list on three saves, Formation on five, the shop's Sell list, Ramza's job list; the bar treasures' and lands' names with their bits set by hand. Not seen: a guest count, Nagrarock, six stones | `checklists.test.ts`, `source.test.ts`, `story-places.test.ts` |
 | The World Map: the player's place and facing (FFT-14), its menus and shops as paused (FFT-15) | attract (boot recipe, poked) | `2026-12-24`: four ways walked between three places the game names, then the menu, Formation, a shop and a bar (World Map run, above) | `world-map-run.test.ts`, `source.test.ts`, `addresses.test.ts` |
 | War Funds, Story Step, Chapter, Injured, Casualties, Play Time; the deployment screen and Game Over | shared saves (boot recipe) | `2026-12-28`, Shared-save runs above: War Funds on five saves and across a purchase, the Record page on three, a deployment at Lionel and one at Gariland, a lost battle's Game Over | `source.test.ts`, `story-places.test.ts`, `manual.test.ts` |
+| The World Map's place names (FFT-28), and Formation between battles (FFT-29) | shared saves (boot recipe) | `2026-12-28`, Shared-save runs above: five Move lists against the place bits; Formation on four saves | `source.test.ts`, `story-places.test.ts`, `map.test.ts` |
 | Next, the missions and the stones' places (FFT-25, FFT-26) | shared saves, and the disc | `2026-12-28`: the World Map's scripts and the events on the player's disc, against every story value; the 52 cards' own values and places | `story-places.test.ts` |
 
 ### Untracked

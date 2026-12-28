@@ -31,7 +31,7 @@ import {
 } from './items.js';
 import { FFT_MANUAL } from './manual.js';
 import { PIN_CATEGORIES } from './pin-categories.js';
-import { FFT_WORLD_MAP_LOCATION_ID, FFT_WORLD_NODES, fftLocationName } from './places.js';
+import { FFT_WORLD_MAP_LOCATION_ID, FFT_WORLD_NODES, FFT_WORLD_PLACES_SET, fftLocationName } from './places.js';
 
 function usesOf(summary: string): string[] {
     return summary
@@ -559,7 +559,7 @@ const catalogue: Catalogue = {
     ],
     /* Ramza's, whose HP and Level stand beside it (FFT-17) */
     levelProgress: { toNext: 'expToNext', step: 'expStep', level: 'ramzaLevel' },
-    flagSets: [FFT_TREASURES_SET, FFT_LANDS_SET, FFT_HIDDEN_ITEMS_SET],
+    flagSets: [FFT_TREASURES_SET, FFT_LANDS_SET, FFT_HIDDEN_ITEMS_SET, FFT_WORLD_PLACES_SET],
     counterRow: [
         { kind: 'count', counter: 'zodiacStones', label: 'Stones' },
         { kind: 'count', counter: 'chapter', label: 'Chapter' },
