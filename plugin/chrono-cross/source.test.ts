@@ -487,6 +487,8 @@ describe('Chrono Cross evidence groups (HONEST-02)', () => {
         return psx;
     };
 
+    const without = (group: CcEvidenceGroup) => new Set([...CC_ALL_GROUPS].filter(g => g !== group));
+
     /* The values each group, alone, adds to a field sample */
     const valuesOf = (state: ReturnType<typeof decodeWith>) => {
         if (!state) throw new Error('no state');
@@ -498,19 +500,19 @@ describe('Chrono Cross evidence groups (HONEST-02)', () => {
         };
     };
 
-    it('HONEST-02: ships only the groups a run showed: every other lead is left out of the state, never false or 0', () => {
-        expect([...CC_TRACKED]).toEqual(['keyItems', 'elements', 'story', 'chests', 'worldMap']);
+    it('names the stats as the game\'s menu does: accuracy and agility are no percentages', () => {
+        const labelOf = (id: string) => ccPack.catalogue.counters.find(c => c.id === id)?.label;
+        expect(['mres', 'dex', 'agl'].map(labelOf)).toEqual(['Magic Res.', 'Accuracy', 'Agility']);
+    });
+
+    it('HONEST-02: ships every group, as a run showed each', () => {
+        expect([...CC_TRACKED].sort()).toEqual([...CC_EVIDENCE_GROUPS].sort());
         const shipped = decodeWith(seededField(), CC_TRACKED);
-        expect(shipped).not.toBeNull();
-        expect(shipped?.inventory).toEqual(['key_tele_porter', 'key_astral_amulet', 'cons_medicine']);
-        expect(shipped?.inventoryUnread).toEqual(expect.arrayContaining(['char_serge', 'mat_copper']));
+        expect(shipped?.inventory).toEqual(['key_tele_porter', 'key_astral_amulet', 'char_serge', 'char_kid', 'cons_medicine', 'mat_copper']);
+        expect(shipped?.inventoryUnread).toBeUndefined();
         expect(Object.keys(shipped?.flagSets ?? {})).toEqual([CC_CHESTS_SET]);
-        for (const id of ['disc', 'recruitedCount', 'held_mat_copper'])
-            expect(shipped?.counters?.[id], id).toBeUndefined();
-        for (const flag of ['inBattle', 'lynxForm', 'newGamePlus', 'shopOpen'])
-            expect(shipped?.flags[flag], flag).toBeUndefined();
-        /* what the runs showed stays */
-        expect(shipped?.counters).toMatchObject({ hp: 180, maxHp: 210, gold: 1450, stars: 5 });
+        expect(shipped?.counters).toMatchObject({ hp: 180, maxHp: 210, gold: 1450, stars: 5, disc: 1, recruitedCount: 2 });
+        expect(shipped?.flags).toMatchObject({ inBattle: false, lynxForm: false, newGamePlus: true, shopOpen: false });
         expect(shipped?.position).not.toBeNull();
     });
 
@@ -550,10 +552,10 @@ describe('Chrono Cross evidence groups (HONEST-02)', () => {
         psx.write(ADDR.BATTLE_SLOT_MASK, 2, 1 << 0);
         psx.write(ADDR.BATTLE_COMBATANTS + BATTLE_COMBATANT.CURRENT_HP, 2, 95);
         psx.write(ADDR.BATTLE_COMBATANTS + BATTLE_COMBATANT.MAX_HP, 2, 210);
-        const shipped = decodeWith(psx, CC_TRACKED);
-        expect(shipped?.counters?.['hp']).toBeUndefined();
-        expect(shipped?.counters?.['str']).toBe(19);
-        expect(decodeWith(psx, new Set(['battle']))?.counters?.['hp']).toBe(95);
+        const untracked = decodeWith(psx, without('battle'));
+        expect(untracked?.counters?.['hp']).toBeUndefined();
+        expect(untracked?.counters?.['str']).toBe(19);
+        expect(decodeWith(psx, CC_TRACKED)?.counters?.['hp']).toBe(95);
     });
 
     it("HONEST-02: on Disc 2, untracked, a room slot Disc 2 uses for its own place is no place, not Disc 1's", () => {
@@ -562,13 +564,13 @@ describe('Chrono Cross evidence groups (HONEST-02)', () => {
         psx.write(ADDR.LOADED_ROOM_ID, 2, 480);
         psx.write(ADDR.TARGET_ROOM_ID, 2, 480);
         psx.write(ADDR.FIELD_SCRIPT_VARS + SCRIPT_ROOM, 2, 480);
-        expect(decodeWith(psx, new Set(['disc2']))?.locationId).toBe('chronopolis');
-        expect(decodeWith(psx, CC_TRACKED)).toBeNull();
+        expect(decodeWith(psx, CC_TRACKED)?.locationId).toBe('chronopolis');
+        expect(decodeWith(psx, without('disc2'))).toBeNull();
         /* a room both discs agree on still resolves */
         psx.write(ADDR.LOADED_ROOM_ID, 2, 27);
         psx.write(ADDR.TARGET_ROOM_ID, 2, 27);
         psx.write(ADDR.FIELD_SCRIPT_VARS + SCRIPT_ROOM, 2, 27);
-        expect(decodeWith(psx, CC_TRACKED)?.locationId).toBe(
+        expect(decodeWith(psx, without('disc2'))?.locationId).toBe(
             decodeWith(seedActiveFieldConsole(), CC_TRACKED)?.locationId,
         );
     });

@@ -1,4 +1,5 @@
 import { findGiftBit, slotStart, type FieldScript, type ScriptBit } from '../gift-flag.js';
+import { heightAt } from '../height-shading.js';
 import type { Vec3 } from '../topdown.js';
 import { decodeUsaGlyphs, parseCpt } from './disc-fs.js';
 import { ccScriptReader, fieldOpLength } from './field-script.js';
@@ -60,6 +61,8 @@ export interface RoomDoorway {
 export interface RoomChest {
     readonly entityIndex: number;
     readonly position: Vec3;
+    /** Whether the script gives the position's height: a height, or a floor's level. False for one it works out as it runs. */
+    readonly heightKnown: boolean;
     /** Every unified item code it can pass to Field VM opcode `0xBB` (`0x0001..0x043F`); none when one can't be told. */
     readonly lootCodes: readonly number[];
     readonly kind: TreasureKind;
@@ -288,6 +291,28 @@ function forwardJumpTarget(
     return null;
 }
 
+/**
+ * The height the game puts something down at when a script gives a place and a level (0x25). The
+ * level counts the floors one over the other there from the lowest up, blocked ones included, and
+ * stops at the highest (README, "Saves runs"). Null where no floor holds the spot, or the script
+ * works the level out as it runs.
+ */
+function floorHeight(
+    vertices: readonly Vec3[],
+    triangles: readonly WalkmeshTriangle[],
+    { x, z, level }: { x: number; z: number; level: number | undefined },
+): number | null {
+    if (level === undefined) return null;
+    const heights = triangles.flatMap(t => {
+        const [a, b, c] = [vertices[t.v0], vertices[t.v1], vertices[t.v2]];
+        const height = a && b && c ? heightAt([a, b, c], x, z) : null;
+        return height === null ? [] : [Math.round(height)];
+    });
+    /* the console's y runs down, so the lowest floor has the greatest; two triangles sharing an edge are one floor */
+    const floors = [...new Set(heights)].sort((a, b) => b - a);
+    return floors[Math.min(level, floors.length - 1)] ?? null;
+}
+
 function scanEntityInit(
     script: Uint8Array,
     view: DataView,
@@ -297,10 +322,11 @@ function scanEntityInit(
     vertices: readonly Vec3[],
     triangles: readonly WalkmeshTriangle[],
     varVals: ReadonlyMap<number, number>,
-): { position: Vec3 | null; hasFlagGate: boolean } {
+): { position: Vec3 | null; heightKnown: boolean; hasFlagGate: boolean } {
     let pc = startPc;
     let maxJumpPc = startPc;
     let position: Vec3 | null = null;
+    let heightKnown = false;
     let hasFlagGate = false;
     while (pc < endPc) {
         const op = script[pc];
@@ -317,14 +343,15 @@ function scanEntityInit(
         /* 0x25 SET_POSITION_XZ: op, s16/var x, s16/var z, u8 modeFlags, u16 level */
         if (op === 0x25 && position === null && pc + 8 <= endPc) {
             const modeFlags = script[pc + 5] ?? 0;
-            if ((modeFlags & 0xc0) === 0) {
-                const vx = varVals.get(view.getUint16(pc + 1, true));
-                const vz = varVals.get(view.getUint16(pc + 3, true));
-                if (vx !== undefined && vz !== undefined) {
-                    position = [vx, 0, vz];
-                }
-            } else {
-                position = [view.getInt16(pc + 1, true), 0, view.getInt16(pc + 3, true)];
+            const isLiteral = (modeFlags & 0xc0) !== 0;
+            const vx = isLiteral ? view.getInt16(pc + 1, true) : varVals.get(view.getUint16(pc + 1, true));
+            const vz = isLiteral ? view.getInt16(pc + 3, true) : varVals.get(view.getUint16(pc + 3, true));
+            const levelRef = view.getUint16(pc + 6, true);
+            const level = (levelRef & LITERAL_U16_BIT) !== 0 ? levelRef & LITERAL_U16_MASK : varVals.get(levelRef);
+            if (vx !== undefined && vz !== undefined) {
+                const height = floorHeight(vertices, triangles, { x: vx, z: vz, level });
+                position = [vx, height ?? 0, vz];
+                heightKnown = height !== null;
             }
         } else if (op === 0x26 && position === null && pc + 8 <= endPc) {
             position = [
@@ -332,10 +359,12 @@ function scanEntityInit(
                 view.getInt16(pc + 5, true),
                 view.getInt16(pc + 3, true),
             ];
+            heightKnown = true;
         } else if (op === 0x27 && position === null && pc + 3 <= endPc) {
             const rawTri = view.getUint16(pc + 1, true);
             if ((rawTri & LITERAL_U16_BIT) !== 0) {
                 position = triangleCentroid(vertices, triangles[rawTri & LITERAL_U16_MASK]);
+                heightKnown = position !== null;
             }
         } else if (op === 0x02 && pc + 8 <= endPc) {
             const varRef = view.getUint16(pc + 1, true);
@@ -349,7 +378,7 @@ function scanEntityInit(
         }
         pc += len;
     }
-    return { position, hasFlagGate };
+    return { position, heightKnown, hasFlagGate };
 }
 
 function scanHandlerDoorways(
@@ -601,7 +630,7 @@ function parseScriptEntities(
         if (!slots) continue;
         const initRel = slots[0] ?? 0;
         const vars = varsOf(e);
-        const { position: entityPos, hasFlagGate } =
+        const { position: entityPos, heightKnown, hasFlagGate } =
             e > 0 && initRel > 0
                 ? scanEntityInit(
                       script,
@@ -613,7 +642,7 @@ function parseScriptEntities(
                       triangles,
                       vars,
                   )
-                : { position: null, hasFlagGate: false };
+                : { position: null, heightKnown: false, hasFlagGate: false };
 
         const entityDoors: RoomDoorway[] = [];
         for (const s of [1, 2, 3]) {
@@ -681,6 +710,7 @@ function parseScriptEntities(
             chests.push({
                 entityIndex: e,
                 position: entityPos,
+                heightKnown,
                 lootCodes: givenCodes(fieldScript, e, operand =>
                     operand & LITERAL_U16_BIT ? operand & LITERAL_U16_MASK : (vars.get(operand) ?? null),
                 ),

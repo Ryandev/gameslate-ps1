@@ -107,6 +107,9 @@ describe('Chrono Cross disc archive & text formats', () => {
             { scenario: 0, title: 'Act 1 — Part A' },
             { scenario: 8, title: 'Act 2' },
         ]);
+        /* the disc ends a first line with its own dash, which isn't drawn beside ours */
+        const dashed = Uint8Array.from('\x04\0\0\0\x10Act 3 -\r\nSea-side -\0', c => c.charCodeAt(0));
+        expect(readStblChapters(dashed)).toEqual([{ scenario: 16, title: 'Act 3 — Sea-side -' }]);
         expect(() => readStblChapters(new Uint8Array(2))).toThrow(/too short/);
 
         /* Synthetic EXE string table at EXE_STRING_TABLES_OFFSET: 1 table with 1 entry "Sea" */

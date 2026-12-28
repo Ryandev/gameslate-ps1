@@ -339,7 +339,9 @@ export function readStblChapters(stblBytes: Uint8Array): StblChapterEntry[] {
         const lines = raw
             .split(/[\r\n]+/)
             .map(l => l.replace(/\s+/g, ' ').trim())
-            .filter(l => l.length > 0);
+            .filter(l => l.length > 0)
+            /* the game ends the first line with its own dash */
+            .map((l, n) => (n === 0 ? l.replace(/ -$/, '') : l));
         return { scenario, title: lines.join(' — ') };
     });
 }

@@ -13,23 +13,23 @@ export const CC_EVIDENCE_GROUPS = [
     'keyItems',
     /* Consumable Elements (stock and the grids' stacks): found, moved and used on 2026-12-24 */
     'elements',
-    /* Smithing materials: never on screen */
+    /* Smithing materials: a finished save's, at the smith before and after a weapon was forged on 2026-12-28 */
     'materials',
-    /* The recruited mask and Lynx's body (the roster, its count): never changed on screen */
+    /* The recruited mask and Lynx's body: two saves' rosters face by face in the Tele-Porter, and a New Game+'s, on 2026-12-28 */
     'roster',
     /* SCENARIO's chapters: stepped by the game to the save screen's chapters 1, 2 and 3 on 2026-12-24 */
     'story',
-    /* New Game+: no run of one, and none can be started without a finished save */
+    /* New Game+: started from a finished save on 2026-12-28 */
     'newGamePlus',
-    /* The battle overlay's combatants (party HP in battle, enemies, encounter group): no battle in the runs */
+    /* The battle overlay's combatants (party HP in battle, enemies): a battle fought and won on 2026-12-28 */
     'battle',
     /* The script variables a chest's opened bit sits in: four chests opened on 2026-12-24 */
     'chests',
     /* The World Map's rooms, on foot and by boat: walked and sailed on 2026-12-24 */
     'worldMap',
-    /* The shop's menu overlay: never opened */
+    /* The shop's menu overlay: opened and left on 2026-12-28 */
     'shop',
-    /* The disc byte, and Disc 2's own rooms (slots 458..530 that Disc 1 uses for others): no Disc 2 run */
+    /* The disc byte, and Disc 2's own rooms (slots 458..530 that Disc 1 uses for others): booted and walked on 2026-12-28 */
     'disc2',
 ] as const;
 
@@ -38,9 +38,15 @@ export type CcEvidenceGroup = (typeof CC_EVIDENCE_GROUPS)[number];
 export const CC_TRACKED: ReadonlySet<CcEvidenceGroup> = new Set<CcEvidenceGroup>([
     'keyItems',
     'elements',
+    'materials',
+    'roster',
     'story',
+    'newGamePlus',
+    'battle',
     'chests',
     'worldMap',
+    'shop',
+    'disc2',
 ]);
 
 /** Every group on: for decoder tests, and for the evidence runs that will lift them. */

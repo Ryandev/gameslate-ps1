@@ -68,9 +68,9 @@ const catalogue: Catalogue = {
         { id: 'str', label: 'Strength' },
         { id: 'res', label: 'Resilience' },
         { id: 'mag', label: 'Magic' },
-        { id: 'mres', label: 'Magic Def.' },
-        { id: 'dex', label: 'Accuracy %' },
-        { id: 'agl', label: 'Evade %' },
+        { id: 'mres', label: 'Magic Res.' },
+        { id: 'dex', label: 'Accuracy' },
+        { id: 'agl', label: 'Agility' },
         { id: 'p2Hp', label: 'Ally 2 HP', max: 'p2MaxHp', amount: true },
         { id: 'p2MaxHp', label: 'Ally 2 Max HP' },
         { id: 'p2Str', label: 'Ally 2 Strength' },
@@ -153,14 +153,21 @@ const catalogue: Catalogue = {
             id: 'roster',
             title: 'Recruited Roster',
             columns: 9,
-            slots: [...CC_CHARACTERS.map(ch => ch.id), LYNX_SPEC.id],
+            /* Serge and Lynx are one member: one slot, drawn as whoever he is now */
+            slots: CC_CHARACTERS.map(ch =>
+                ch.slot === 0 ? { chain: [ch.id, LYNX_SPEC.id] } : ch.id,
+            ),
         },
     ],
     missions: CC_MISSIONS.map(m => ({
         id: m.id,
         title: m.title,
         group: 'main',
-        location: m.location,
+        where: locationNameOf(m.location),
+        /* the disc's own chapter names tell what's coming, so each waits for its chapter (CC-22) */
+        revealWhen: {
+            any: [{ counter: 'scenario', gte: m.startScenario }, { flag: 'newGamePlus' }],
+        },
         done: { counter: 'scenario', gte: m.doneScenario },
     })),
     collectibles: [],

@@ -11,9 +11,9 @@ from the 2022 Radical Dreamers Edition's added options.
 - **CC-02** The Story So Far tells the opening dream from the start, and each later part from
   the first save-screen chapter that comes after everything it tells, or on a New Game+ save
   (whose chapter starts over). The last fights, whose chapter sources place differently, wait for
-  New Game+ alone. The chapter ships since a run showed the game step it (CC-10). New Game+ is
-  untracked (no run has shown one), so what waits for it alone is drawn as the spoiler level says
-  (a "?" at level 2, nothing at level 1) until a run lifts the `newGamePlus` group, as is each part
+  New Game+ alone. The chapter ships since a run showed the game step it (CC-10), and New Game+
+  since one started from a finished save (2026-12-28). What waits is drawn as the spoiler level
+  says (a "?" at level 2, nothing at level 1), as is each part
   whose chapter the save hasn't reached. No text shown
   at a step of a playthrough tells a turn that step hasn't reached: the body swap waits a chapter
   past it. Twists fewer than three sources tell (Kid's origin, who Lynx was, who planned it all)
@@ -73,5 +73,12 @@ from the 2022 Radical Dreamers Edition's added options.
   is shown. No line is painted into it. (2026-12-27, found by looking at every room with less than half its ground painted)
 - **CC-20** Going through a door, the Map stays on the place left, with no arrow and no residents, until the new room's own
   are in it: never the old room's on the new one's picture. In the recorded runs nobody who stands in a room is left out
-  outside a door. After a battle or loading a save isn't covered: no run has either. (2026-12-27, the lead's
+  outside a door. After a battle or loading a save isn't covered: those seconds were never compared. (2026-12-27, the lead's
   brief: for 1.8 seconds a door put the arrow on a wrong spot of the new painting; the limit from its review)
+- **CC-21** A pin stands at the height the game puts the thing: the height its script gives, or the floor it names, counted
+  from the lowest one there. Only one the script works out as it runs is put on the floor nearest height 0. (2026-12-28,
+  the lead's brief on saves: about 30 pins were on another floor than the thing)
+- **CC-22** Missions names a chapter once the save reaches it, or on a New Game+ save, as the disc's own titles tell what's
+  coming, and says where it is by the place's name. (The app keeps an unfinished one a "?" while its title names a
+  place not been to yet.) Serge and Lynx share one place in the roster, so it can be
+  filled. (2026-12-28, the lead's brief on saves)
