@@ -5,6 +5,8 @@ import { ccPack } from './chrono-cross/pack.js';
 import { ccSource } from './chrono-cross/source.js';
 import { ctPack } from './chrono-trigger/pack.js';
 import { ctSource } from './chrono-trigger/source.js';
+import { ff7Pack } from './final-fantasy-vii/pack.js';
+import { ff7Source } from './final-fantasy-vii/source.js';
 import { fftPack } from './final-fantasy-tactics/pack.js';
 import { fftSource } from './final-fantasy-tactics/source.js';
 import { lomPack } from './legend-of-mana/pack.js';
@@ -16,7 +18,7 @@ import { xenogearsSource } from './xenogears/source.js';
 
 const plugin: PluginModule = {
     id: 'ps1',
-    packs: [ccPack, vsPack, lomPack, sotnPack, fftPack, ctPack, xenogearsPack],
-    sources: [ccSource, vsSource, lomSource, sotnSource, fftSource, ctSource, xenogearsSource],
+    packs: [ccPack, vsPack, lomPack, sotnPack, fftPack, ctPack, xenogearsPack, ff7Pack],
+    sources: [ccSource, vsSource, lomSource, sotnSource, fftSource, ctSource, xenogearsSource, ff7Source],
 };
 export default plugin;

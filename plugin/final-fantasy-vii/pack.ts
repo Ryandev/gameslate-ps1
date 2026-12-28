@@ -1,0 +1,191 @@
+import { noLabelsContext, type Catalogue, type GamePack, type GameState, type PackViewContext, type StatusStripView } from '@gameslate/sdk';
+import { psxTheme } from '../psx-theme.js';
+import { FF7_BATTLE, FF7_GAME_ID } from './addresses.js';
+import { FF7_GUIDE, ff7NamedFromStep } from './guide.js';
+import { ff7LeaderCounter, ff7PersonCounter, FF7_MENUS_ID, FF7_WHO_COUNTERS } from './source.js';
+import { FF7_REGISTRY_LOCATIONS } from './places.js';
+import { FF7_HELD_COUNTERS, FF7_ITEMS, FF7_PEOPLE, FF7_SAFE_TO_NAME, FF7_THING_GRIDS } from './things.js';
+
+/*
+ * Final Fantasy VII's pages. The look is the game's own menu: white letters on a blue window.
+ */
+const ENEMIES = Array.from({ length: FF7_BATTLE.fighterCount - FF7_BATTLE.firstEnemy }, (_, i) => i + 1);
+/** A full gauge, as the save keeps it. */
+const FULL_LIMIT = 255;
+const LOW = 0.25;
+
+const who = Object.fromEntries(FF7_PEOPLE.map((name, i) => [String(i), name]));
+
+/** One person's numbers, by name. HP and MP are bars for whoever leads, and cards for the others. */
+const personCounters = (name: string, person: number): Catalogue['counters'] => {
+    const [own, lead] = [(key: 'hp' | 'mp' | 'maxHp' | 'maxMp') => ff7PersonCounter(person, key), (key: 'hp' | 'mp' | 'maxHp' | 'maxMp') => ff7LeaderCounter(person, key)];
+    return [
+        { id: ff7PersonCounter(person, 'level'), label: `${name} Level`, amount: true },
+        { id: lead('hp'), label: `${name} HP`, max: lead('maxHp'), role: 'health' },
+        { id: lead('mp'), label: `${name} MP`, max: lead('maxMp'), role: 'magic' },
+        { id: own('hp'), label: `${name} HP`, max: own('maxHp'), amount: true },
+        { id: own('mp'), label: `${name} MP`, max: own('maxMp'), amount: true },
+        ...[lead, own].flatMap((id): Catalogue['counters'] => [
+            { id: id('maxHp'), label: `${name} Max HP`, amount: true },
+            { id: id('maxMp'), label: `${name} Max MP`, amount: true },
+        ]),
+        { id: ff7PersonCounter(person, 'limit'), label: `${name} Limit`, format: 'percent', max: FULL_LIMIT, amount: true },
+        { id: ff7PersonCounter(person, 'expToNext'), label: `${name} EXP to next level`, amount: true },
+    ];
+};
+
+/**
+ * Everyone's cards, there only while they are in the party. In one block under a title that names nobody: the
+ * app draws a "?" for a block named after someone not met yet, however empty it is.
+ */
+const PARTY: Catalogue['inventoryLayouts'][number] = {
+    kind: 'counters',
+    id: 'in_party',
+    title: 'In the party',
+    counters: FF7_PEOPLE.flatMap((_, person) => (['level', 'hp', 'mp', 'limit', 'expToNext'] as const).map(key => ff7PersonCounter(person, key))),
+    hideMissing: true,
+    revealWhen: FF7_SAFE_TO_NAME,
+};
+
+const catalogue: Catalogue = {
+    /* a key item can tell the story, so it's named once the story has come to it. Mythril is a metal, in the
+     * names of weapons too */
+    items: FF7_ITEMS.map(item => {
+        if (!item.id.startsWith('key_')) return item;
+        return { ...item, ...(item.label === 'Mythril' ? { revealWhen: FF7_SAFE_TO_NAME } : ff7NamedFromStep(item.label)) };
+    }),
+    counters: [
+        ...FF7_WHO_COUNTERS.map((id, i) => ({ id, label: ['Leader', 'Second in the party', 'Third in the party'][i] ?? id, display: who })),
+        { id: 'level', label: 'Leader’s level', amount: true },
+        { id: 'expToNext', label: 'Leader’s EXP to next level', amount: true },
+        ...FF7_PEOPLE.flatMap(personCounters),
+        { id: 'gil', label: 'Gil', amount: true },
+        { id: 'playtimeMs', label: 'Time', format: 'playtime' },
+        { id: 'disc', label: 'Disc', amount: true },
+        { id: 'storyProgress', label: 'Story progress', amount: true },
+        { id: 'itemsHeld', label: 'Items' },
+        { id: 'materiaHeld', label: 'Materia' },
+        { id: 'keyItemsHeld', label: 'Key Items' },
+        { id: 'enemiesLeft', label: 'Enemies left', amount: true },
+        ...ENEMIES.flatMap((n): Catalogue['counters'] => [
+            { id: `enemy${n}Hp`, label: `Enemy ${n} HP`, max: `enemy${n}MaxHp`, amount: true },
+            { id: `enemy${n}MaxHp`, label: `Enemy ${n} Max HP`, amount: true },
+            { id: `enemy${n}Level`, label: `Enemy ${n} Level`, amount: true },
+        ]),
+        ...FF7_HELD_COUNTERS,
+    ],
+    flagSets: [],
+    counterRow: [{ kind: 'count', counter: 'gil' }],
+    levelProgress: { toNext: 'expToNext', level: 'level' },
+    inventoryLayouts: [
+        { kind: 'counters', id: 'battle', title: 'Battle', counters: ['enemiesLeft', ...ENEMIES.map(n => `enemy${n}Hp`)], hideMissing: true },
+        PARTY,
+        ...FF7_THING_GRIDS,
+        { kind: 'counters', id: 'journey', title: 'Journey', counters: ['playtimeMs', 'disc'], hideMissing: true },
+    ],
+    ...FF7_GUIDE,
+    collectibles: [],
+    chips: [
+        {
+            id: 'where_next',
+            label: 'Where do I go next?',
+            prompt: 'In Final Fantasy VII I am at {location}. Where should I go next in the story? Please don’t tell me what happens there.',
+            when: { not: { at: FF7_MENUS_ID } },
+        },
+        {
+            id: 'battle_help',
+            label: 'Battle help',
+            prompt: 'I am in a battle in Final Fantasy VII at {location}, with {counter:enemiesLeft} enemies left. What should I do?',
+            when: { all: [{ flag: 'inBattle' }, { counter: 'enemiesLeft', gte: 1 }] },
+        },
+        {
+            id: 'materia_help',
+            label: 'Which Materia?',
+            prompt: 'Which Materia should my party wear at this point of Final Fantasy VII, and which work well linked together?',
+            when: { counter: 'materiaHeld', gte: 1 },
+        },
+    ],
+    pinRules: [],
+    variants: [],
+};
+
+interface Member {
+    readonly name: string;
+    /** "314/400 HP"; none while a battle's numbers can't be read */
+    readonly hp: string | null;
+    readonly isLow: boolean;
+    readonly level: number | undefined;
+}
+
+function membersOf({ counters = {} }: GameState): Member[] {
+    return FF7_WHO_COUNTERS.flatMap((place, slot) => {
+        const person = counters[place];
+        const name = who[String(person)];
+        if (person === undefined || name === undefined) return [];
+        const vital = slot === 0 ? ff7LeaderCounter : ff7PersonCounter;
+        const [hp, maxHp] = [counters[vital(person, 'hp')], counters[vital(person, 'maxHp')]];
+        const known = hp !== undefined && maxHp !== undefined;
+        return [{ name, hp: known ? `${hp}/${maxHp} HP` : null, isLow: known && hp <= maxHp * LOW, level: counters[ff7PersonCounter(person, 'level')] }];
+    });
+}
+
+/** A place's name: the disc's, once its maps are built; a field's number until then. */
+export function ff7PlaceName(id: string, context: Pick<PackViewContext, 'locationName'>): string {
+    return FF7_REGISTRY_LOCATIONS[id] ?? context.locationName(id) ?? id.replace(/^field-/, 'Field ');
+}
+
+function statusStrip(state: GameState, context: PackViewContext = noLabelsContext(catalogue)): StatusStripView | null {
+    if (state.locationId === FF7_MENUS_ID) return null;
+    const { gil, disc, enemiesLeft } = state.counters ?? {};
+    const place = ff7PlaceName(state.locationId, context);
+    const [leader] = membersOf(state);
+    const inBattle = state.flags.inBattle === true;
+    const leaderHp = leader?.hp ? [`${leader.name} ${leader.hp}`] : [];
+    const rest = inBattle
+        ? enemiesLeft === undefined ? [] : [enemiesLeft === 1 ? '1 enemy left' : `${enemiesLeft} enemies left`]
+        : gil === undefined ? [] : [`${gil} gil`];
+    const detail = [...leaderHp, ...rest];
+    return {
+        label: inBattle ? `Battle: ${place}` : place,
+        ...(detail.length > 0 ? { detail: detail.join(' · '), detailShort: leader?.hp ?? rest.join('') } : {}),
+        ...(disc === undefined ? {} : { right: `Disc ${disc}` }),
+        tone: leader?.isLow ? 'warning' : 'normal',
+    };
+}
+
+function battleFacts({ counters = {} }: GameState): string[] {
+    const enemies = ENEMIES.flatMap(n => {
+        const [hp, maxHp, level] = [counters[`enemy${n}Hp`], counters[`enemy${n}MaxHp`], counters[`enemy${n}Level`]];
+        return hp === undefined || hp === 0 ? [] : [`enemy ${n} (level ${level}) ${hp}/${maxHp} HP`];
+    });
+    return enemies.length > 0 ? [`in battle with ${enemies.join(', ')}`] : ['in battle'];
+}
+
+function describeState(state: GameState, context: PackViewContext = noLabelsContext(catalogue)): string[] {
+    if (state.locationId === FF7_MENUS_ID) return [];
+    const { gil, disc, itemsHeld, materiaHeld } = state.counters ?? {};
+    const members = membersOf(state).map(m => [m.name, `level ${m.level}`, ...(m.hp ? [m.hp] : [])].join(' '));
+    return [
+        `at ${ff7PlaceName(state.locationId, context)}${disc === undefined ? '' : `, disc ${disc}`}`,
+        ...(state.flags.inBattle ? battleFacts(state) : []),
+        ...(state.flags.inMinigame ? ['in a minigame'] : []),
+        ...(members.length > 0 ? [`party: ${members.join('; ')}`] : []),
+        ...(gil === undefined ? [] : [`${gil} gil`]),
+        ...(itemsHeld === undefined ? [] : [`${itemsHeld} kinds of item and ${materiaHeld} kinds of materia held`]),
+    ];
+}
+
+const BASE = '#0a1030';
+const look = psxTheme({ base: BASE, accent: '#8fd0ff', page: ['#4a63d8', '#141d63'] });
+
+/* the page is dark as the game's window is, so the bar behind the current tab is the base itself: the tab stands off it */
+export const ff7Pack: GamePack = {
+    theme: { ...look, colors: { ...look.colors, panelBg: BASE } },
+    id: FF7_GAME_ID,
+    title: 'Final Fantasy VII',
+    /* a stand-in, as each field has a scale of its own: distances wait for a run (README) */
+    world: { unitsPerMeter: 100, northIsPositiveZ: true },
+    catalogue,
+    ui: { statusStrip },
+    describeState,
+};

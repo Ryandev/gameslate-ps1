@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "gameId": "final-fantasy-vii",
+  "requiresStateSchema": 2,
+  "title": "Final Fantasy VII",
+  "capabilities": [
+    "location",
+    "map_2d",
+    "inventory",
+    "objectives",
+    "stats",
+    "chat_chips"
+  ],
+  "locations": {
+    "world-map": {
+      "name": "World Map",
+      "reachedWhen": {
+        "counter": "storyProgress",
+        "gte": 335
+      }
+    },
+    "world-seabed": {
+      "name": "Under the sea",
+      "reachedWhen": {
+        "counter": "storyProgress",
+        "gte": 1299
+      }
+    },
+    "world-snowfield": {
+      "name": "The snowfield",
+      "reachedWhen": {
+        "counter": "storyProgress",
+        "gte": 677
+      }
+    },
+    "menus": {
+      "name": "Menus"
+    }
+  },
+  "items": {}
+}

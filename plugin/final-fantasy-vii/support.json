@@ -1,0 +1,297 @@
+{
+  "gameId": "final-fantasy-vii",
+  "title": "Final Fantasy VII",
+  "builds": [
+    {
+      "id": "SCUS-94163.580ff3b7",
+      "label": "US Disc 1 (SCUS_941.63)",
+      "verification": "shared_save"
+    },
+    {
+      "id": "SCUS-94164.580ff3b7",
+      "label": "US Disc 2 (SCUS_941.64)",
+      "verification": "shared_save"
+    },
+    {
+      "id": "SCUS-94165.580ff3b7",
+      "label": "US Disc 3 (SCUS_941.65)",
+      "verification": "shared_save"
+    }
+  ],
+  "map": {
+    "status": "partial",
+    "assetSource": "local_rom",
+    "geometry": "textured_2d",
+    "layers": "per_room",
+    "actors": {
+      "enemies": "none",
+      "npcs": "none",
+      "rivalsOrPlayers": "none"
+    }
+  },
+  "vitals": [
+    "level",
+    "hp",
+    "mp",
+    "limit",
+    "expToNext",
+    "gil",
+    "playtimeMs"
+  ],
+  "icons": "none",
+  "reference": [
+    "how_to_play",
+    "optional-party",
+    "side-quests",
+    "chocobo-breeding",
+    "materia-caves",
+    "optional-bosses",
+    "best-weapons",
+    "last-limits",
+    "summons",
+    "small-missables",
+    "enemy-skill-materia",
+    "enemy-skills",
+    "story-fights"
+  ],
+  "links": [],
+  "features": {
+    "map.follow": {
+      "state": "yes"
+    },
+    "map.notes": {
+      "state": "yes"
+    },
+    "map.render": {
+      "state": "yes",
+      "seen": "Seen in the app on shared saves."
+    },
+    "map.outline": {
+      "state": "yes",
+      "seen": "Seen in the app on shared saves."
+    },
+    "map.hybrid": {
+      "state": "yes",
+      "seen": "Seen in the app on shared saves."
+    },
+    "map.tilt3d": {
+      "state": "na"
+    },
+    "map.rotate": {
+      "state": "yes",
+      "seen": "Every map turns with two fingers, in every game."
+    },
+    "map.heightShading": {
+      "state": "na"
+    },
+    "map.floors": {
+      "state": "na"
+    },
+    "map.floorNames": {
+      "state": "na"
+    },
+    "map.floorsBelow": {
+      "state": "na"
+    },
+    "map.wholeMap": {
+      "state": "no"
+    },
+    "map.everyArea": {
+      "state": "yes",
+      "seen": "All 703 places and the World Map were read from a US disc."
+    },
+    "map.playerPosition": {
+      "state": "yes",
+      "seen": "Compared with the game’s own screens on shared saves."
+    },
+    "map.playerHeading": {
+      "state": "yes",
+      "seen": "Compared with the game’s own screens on shared saves."
+    },
+    "map.fogOfWar": {
+      "state": "no"
+    },
+    "map.secretAreasHidden": {
+      "state": "no"
+    },
+    "map.enemies": {
+      "state": "na"
+    },
+    "map.enemyPictures": {
+      "state": "na"
+    },
+    "map.enemyHealthBars": {
+      "state": "no"
+    },
+    "map.enemyTips": {
+      "state": "no"
+    },
+    "map.bosses": {
+      "state": "no"
+    },
+    "map.bossTips": {
+      "state": "no"
+    },
+    "map.people": {
+      "state": "no"
+    },
+    "map.rivals": {
+      "state": "na"
+    },
+    "map.items": {
+      "state": "no"
+    },
+    "map.exits": {
+      "state": "yes",
+      "seen": "Seen in the app on shared saves."
+    },
+    "map.stairLinks": {
+      "state": "na"
+    },
+    "map.pointsOfInterest": {
+      "state": "no"
+    },
+    "map.clearsFound": {
+      "state": "no"
+    },
+    "map.nextMarked": {
+      "state": "no"
+    },
+    "map.routes": {
+      "state": "no"
+    },
+    "items.carried": {
+      "state": "yes",
+      "seen": "Seen in the app on shared saves."
+    },
+    "items.equipment": {
+      "state": "yes",
+      "seen": "Seen in the app on shared saves: each weapon, armour and accessory carried or worn."
+    },
+    "items.counts": {
+      "state": "yes",
+      "seen": "Seen in the app on shared saves."
+    },
+    "items.vitals": {
+      "state": "yes",
+      "seen": "Compared with the game’s own screens on shared saves. The party’s HP has not been seen to fall in a fight."
+    },
+    "items.level": {
+      "state": "yes",
+      "seen": "Compared with the game’s own screens on shared saves."
+    },
+    "items.gamePictures": {
+      "state": "no"
+    },
+    "items.details": {
+      "state": "no"
+    },
+    "items.whereToFind": {
+      "state": "no"
+    },
+    "items.showOnMap": {
+      "state": "no"
+    },
+    "missions.main": {
+      "state": "partial",
+      "note": "The story’s chapters stand in for a list of missions: the walkthrough ticks them as you go."
+    },
+    "missions.walkthrough": {
+      "state": "yes",
+      "seen": "Seen in the app on shared saves, from Midgar to the last cave. 129 of its 133 steps tick by themselves."
+    },
+    "missions.side": {
+      "state": "no"
+    },
+    "missions.optionalBosses": {
+      "state": "partial",
+      "note": "The eight fights you can choose are in the Manual, with where and how. None is ticked."
+    },
+    "missions.requirements": {
+      "state": "partial",
+      "note": "Side quests in the Manual say what you need first. The story’s steps say it in their text."
+    },
+    "missions.collectibles": {
+      "state": "no"
+    },
+    "missions.showOnMap": {
+      "state": "no"
+    },
+    "missions.timeline": {
+      "state": "na"
+    },
+    "ref.controls": {
+      "state": "yes",
+      "seen": "Seen in the app on shared saves."
+    },
+    "ref.controllerPicture": {
+      "state": "yes",
+      "seen": "Seen in the app on shared saves."
+    },
+    "ref.onScreen": {
+      "state": "no"
+    },
+    "ref.howToPlay": {
+      "state": "yes",
+      "seen": "Seen in the app on shared saves."
+    },
+    "ref.moves": {
+      "state": "partial",
+      "note": "The 24 enemy skills, the 16 summons and everyone’s last limit break, with where to learn them. Not every spell."
+    },
+    "ref.moveButtons": {
+      "state": "no"
+    },
+    "ref.enemies": {
+      "state": "partial",
+      "note": "The story’s bosses and the optional ones, with how to win. Not the ordinary enemies."
+    },
+    "ref.enemyPictures": {
+      "state": "no"
+    },
+    "ref.enemyWeaknesses": {
+      "state": "partial",
+      "note": "For some bosses, in the lines on how to win."
+    },
+    "ref.enemyFilters": {
+      "state": "no"
+    },
+    "ref.storySoFar": {
+      "state": "no"
+    },
+    "ref.backstory": {
+      "state": "no"
+    },
+    "ref.people": {
+      "state": "no"
+    },
+    "ref.fillsInAsYouPlay": {
+      "state": "partial",
+      "note": "Each fight of the story appears once you come to it. The other lists are whole from the start."
+    },
+    "chat.knowsYourGame": {
+      "state": "yes",
+      "seen": "What the chat is told was read on shared saves: the place, the party, the gil and any fight."
+    },
+    "chat.suggestions": {
+      "state": "yes",
+      "seen": "Seen in the app on shared saves."
+    },
+    "chat.hints": {
+      "state": "no"
+    }
+  },
+  "pictures": [],
+  "notInGameReasons": {
+    "map.tilt3d": "Each place is one painting, seen from one side",
+    "map.heightShading": "Each place is one painting, with its height painted in",
+    "map.floors": "Each place is one painting, with no floors to choose",
+    "map.floorNames": "Places have no floors to name",
+    "map.floorsBelow": "Places have no floors to show",
+    "map.stairLinks": "Places have no floors to change",
+    "map.rivals": "Nobody races you",
+    "map.enemies": "Nearly every enemy is met at random, and is not there to see before the fight",
+    "map.enemyPictures": "Nearly every enemy is met at random, and is not there to see before the fight",
+    "missions.timeline": "Nothing in the game happens at a set time"
+  }
+}

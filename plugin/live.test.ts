@@ -21,6 +21,7 @@ import {
     SOTN_US_BUILD,
 } from './castlevania-sotn/addresses.js';
 import { SOTN_SUBWEAPONS } from './castlevania-sotn/items.js';
+import { FF7_NAMED_ANYWAY, withoutSafeNames } from './final-fantasy-vii/guide.fixtures.js';
 import { withStepsHeldByCastle } from './castlevania-sotn/step-turns.fixtures.js';
 import { ADDR, OVERLAY, STAT_REC, SUBMODE } from './chrono-cross/addresses.js';
 import { CC_US_CD1_BUILD } from './chrono-cross/assets.js';
@@ -300,9 +301,10 @@ it('builds live & asset bundles, preserves license headers, and decodes all PS1 
             const labels = open.map(id => pack.catalogue.counters?.find(c => c.id === id)?.label);
             expect(labelsNamedOpeningNothing(readme), pack.id).toEqual(labels);
             /* no always-drawn title or chip names what a reveal keeps back; Castlevania's sub-weapons, all named in Ref, wait only for a save (SOTN-111), and one of Chrono Cross's items has the game's own name (CC-28) */
-            const allowed: Record<string, string[]> = { 'castlevania-sotn': SOTN_SUBWEAPONS.map(w => w.label), 'chrono-cross': [pack.title] };
+            const allowed: Record<string, readonly string[]> = { 'final-fantasy-vii': FF7_NAMED_ANYWAY, 'castlevania-sotn': SOTN_SUBWEAPONS.map(w => w.label), 'chrono-cross': [pack.title] };
             const allowedNames = allowed[pack.id] ?? [];
-            const checked = pack.id === 'castlevania-sotn' ? withStepsHeldByCastle(pack.catalogue) : pack.catalogue;
+            const asDrawn: Record<string, typeof withoutSafeNames> = { 'castlevania-sotn': withStepsHeldByCastle, 'final-fantasy-vii': withoutSafeNames };
+            const checked = asDrawn[pack.id]?.(pack.catalogue) ?? pack.catalogue;
             expect(spoilerProblems(checked, { allowedNames }), pack.id).toEqual([]);
         }
     } finally {

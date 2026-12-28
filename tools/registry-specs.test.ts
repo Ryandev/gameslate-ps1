@@ -30,6 +30,7 @@ import {
 import { lomSource, lomState, type LomRaw } from '../plugin/legend-of-mana/source.js';
 import { VS_BATTLE_MODE, VS_SLOT0, VS_START_STATE } from '../plugin/vagrant-story/addresses.js';
 import { vsSource, vsState, type VsRaw } from '../plugin/vagrant-story/source.js';
+import { FF7_MENUS_ID, FF7_SEABED_ID, FF7_SNOWFIELD_ID, FF7_WORLD_ID, ff7Source } from '../plugin/final-fantasy-vii/source.js';
 import { XG_OVERLAY } from '../plugin/xenogears/addresses.js';
 import { xenogearsSource, xgState, type XgRaw } from '../plugin/xenogears/source.js';
 
@@ -521,6 +522,13 @@ describe('tools/registry-specs.ts', () => {
             const xgWmap = xgState({ ...BASE_XG_RAW, activeOverlay: XG_OVERLAY.worldmap }, 0);
             if (!xgWmap) throw new Error('expected Xenogears worldmap state');
             expect(xgSpec.locations).toHaveProperty(xgWmap.locationId);
+
+            /* Final Fantasy VII's fields are named off the player's disc, never here */
+            const ff7Spec = readSpec(out, ff7Source.gameId);
+            expect([...ff7Spec.capabilities].sort()).toEqual([...ff7Source.capabilities].sort());
+            expect(Object.keys(ff7Spec.locations).sort()).toEqual(
+                [FF7_MENUS_ID, FF7_SEABED_ID, FF7_SNOWFIELD_ID, FF7_WORLD_ID].sort(),
+            );
         } finally {
             fs.rmSync(out, { recursive: true, force: true });
         }

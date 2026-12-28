@@ -83,6 +83,7 @@ const GAMES: Readonly<Record<string, PadNotes>> = {
         sets: ['shared'],
         heldWith: { 'how_controls/The whole party in or out of their Gears': ['R2'] },
     },
+    'final-fantasy-vii': { sets: ['shared'], heldWith: { 'how_buttons/Run from a battle': ['R1'] } },
 };
 
 const howTo = (pack: GamePack) => {

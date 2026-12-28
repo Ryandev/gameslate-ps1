@@ -1,0 +1,127 @@
+import { namesMatcher, type Catalogue, type Condition, type ReferenceEntry, type ReferenceSection, type Walkthrough } from '@gameslate/sdk';
+import { COLLECTIONS } from './notes/collections.js';
+import { ENEMY_SKILLS } from './notes/enemy-skills.js';
+import { HOW_TO } from './notes/how-to.js';
+import type { GuideStep, QuestEntry, QuestList } from './notes/shape.js';
+import { SIDE_QUESTS } from './notes/side-quests.js';
+import { WALKTHROUGH } from './notes/walkthrough.js';
+import { ff7FieldLocation } from './source.js';
+import { FF7_STEP_PLACE, FF7_STEP_SHOWN, pastFf7Step } from './steps.js';
+
+/*
+ * The guide's words (`notes/`) as the app's pages, and what the save says of them. A step's
+ * `doneWhen` and `spoiler` are notes that give the story away: neither goes on a page.
+ */
+
+const STEPS: readonly GuideStep[] = WALKTHROUGH.flatMap(c => c.steps);
+
+/** Everything that shows the story has gone past step `at`. */
+const pastFrom = (at: number): Condition[] => STEPS.slice(at).flatMap(s => pastFf7Step(FF7_STEP_SHOWN[s.id] ?? {}));
+
+/**
+ * True in play. On the title screen, or at a number the game never sets, it isn't known, and neither is
+ * any step. In an `any` of one, so that the sdk's `playAsNext`, which makes conditions true one by one,
+ * leaves a number already read alone rather than setting it to 0.
+ */
+const STORY_READ: Condition = { any: [{ counter: 'storyProgress', gte: 0 }] };
+
+/** Done by its own things, or by the story being past it. None for a step nothing read shows. */
+function doneOf(step: GuideStep): Pick<Walkthrough['chapters'][number]['steps'][number], 'done'> {
+    const shown = FF7_STEP_SHOWN[step.id];
+    if (shown === undefined) return {};
+    const over: Condition = { any: [...(shown.holds ?? []).map(has => ({ has })), ...pastFrom(STEPS.indexOf(step))] };
+    /* `not` keeps a step that isn't over "not tracked" too: `all` alone would call it not done */
+    return { done: { any: [{ all: [STORY_READ, over] }, { not: STORY_READ }] } };
+}
+
+function placeOf(step: GuideStep): { locationId?: string } {
+    const place = FF7_STEP_PLACE[step.id];
+    if (place === undefined) return {};
+    return { locationId: typeof place === 'number' ? ff7FieldLocation(place) : place };
+}
+
+const textOf = (step: GuideStep): string =>
+    [`${step.place}. ${step.text}`, ...(step.missable ?? []).map(m => `Can be lost: ${m.what.replace(/\.$/, '')}, until ${m.until}`)].join(' ');
+
+const walkthrough: Walkthrough = {
+    chapters: WALKTHROUGH.map(chapter => ({
+        id: chapter.id,
+        title: chapter.title,
+        steps: chapter.steps.map(step => ({ id: step.id, title: step.title, text: textOf(step), ...placeOf(step), ...doneOf(step) })),
+    })),
+};
+
+/** Who has joined is the one thing a list's line can be ticked by yet. */
+const JOINED: Readonly<Record<string, string>> = { 'party-yuffie': 'char_5', 'party-vincent': 'char_7' };
+
+function questEntry(entry: QuestEntry): ReferenceEntry {
+    const joined = JOINED[entry.id];
+    return {
+        id: entry.id,
+        title: entry.name,
+        ...(entry.missable ? { badge: 'Can be lost' } : {}),
+        summary: entry.when,
+        where: entry.where,
+        ...(entry.needs === undefined ? {} : { needsText: entry.needs }),
+        ...(entry.reward === undefined ? {} : { reward: entry.reward }),
+        notes: [entry.how],
+        ...(joined === undefined ? {} : { done: { has: joined } }),
+    };
+}
+
+const questSection = (list: QuestList): ReferenceSection => ({
+    id: list.id,
+    title: list.title,
+    intro: list.intro,
+    defaultOpen: false,
+    entries: list.entries.map(questEntry),
+});
+
+/** The player has come to step `at`: the last one before it that anything shows is over. Always so for the first. */
+function reached(at: number): Pick<ReferenceEntry, 'revealWhen'> {
+    const before = STEPS.slice(0, at).filter(s => FF7_STEP_SHOWN[s.id] !== undefined).at(-1);
+    return before === undefined ? {} : { revealWhen: { any: pastFrom(STEPS.indexOf(before)) } };
+}
+
+/** From when a thing may be named: once the player has come to the first step that names it. None for one no step names. */
+export function ff7NamedFromStep(name: string): Pick<ReferenceEntry, 'revealWhen'> {
+    const names = namesMatcher([name]);
+    const at = STEPS.findIndex(step => names(`${step.title} ${textOf(step)}`));
+    return at < 0 ? {} : reached(at);
+}
+
+/**
+ * The story's fights. Who it is can tell, so a line names the place, and the name comes when the player
+ * opens it. The place can tell too, so it waits until the player has come to the step. "Fight:" is there
+ * for the app, which holds back every title that names a gated entry: "Fly to Mideel" is not to be one.
+ */
+const fights: ReferenceSection = {
+    id: 'story-fights',
+    title: 'The story’s fights',
+    intro: 'In the order you meet them, by where they are.',
+    defaultOpen: false,
+    entries: STEPS.flatMap((step, at) =>
+        step.fight
+            ? [{ id: `fight_${step.id}`, title: `Fight: ${step.place}`, summary: 'Who is there, and how to win.', ...reached(at), notes: [`${step.fight.name}. ${step.fight.tip}`] }]
+            : [],
+    ),
+};
+
+const howTo: ReferenceSection = {
+    id: 'how_to_play',
+    title: 'How to Play',
+    pad: 'ps',
+    defaultOpen: false,
+    entries: HOW_TO.map(({ id, title, lines, rows }) => ({
+        id: `how_${id}`,
+        title,
+        ...(lines ? { notes: [...lines] } : {}),
+        ...(rows ? { rows: rows.map(r => ({ ...r })) } : {}),
+    })),
+};
+
+export const FF7_GUIDE: Pick<Catalogue, 'missions' | 'walkthrough' | 'reference'> = {
+    missions: [],
+    walkthrough,
+    reference: [howTo, ...[...SIDE_QUESTS, ...COLLECTIONS, ...ENEMY_SKILLS].map(questSection), fights],
+};

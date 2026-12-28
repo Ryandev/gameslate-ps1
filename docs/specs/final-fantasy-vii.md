@@ -1,0 +1,40 @@
+# Final Fantasy VII
+
+Asked by the maintainer on 2026-12-28 ("start final fantasy vii please"), before a disc was there.
+
+- **FF7-01** The game attaches to no build until a disc has been read: until then it supports none and
+  isn't in the plugin's list of games, sources or packs. Once one is pinned it is in all three.
+- **FF7-02** A value no run on the game has shown stays out of the state. The player has no place while the
+  game loads one.
+- **FF7-03** A read of the game's memory that fails gives no state at all, never part of one.
+- **FF7-04** A field's Map opens on the game's own painted picture, and the player, exits and notes are
+  placed on it through the field's own camera. A gap its painters filled with a flat colour is drawn over
+  with the first of what the script puts there.
+- **FF7-05** A field file that isn't laid out as documented stops its map with the reason; no map is
+  drawn from a guess.
+- **FF7-06** Items, materia and key items go by the game's own names, each the one the player's disc has for
+  that number, and only what is held is drawn. No description of the game's is committed.
+- **FF7-07** A place is called what the game's own menu calls it there, read from the field's scripts on
+  the player's disc. Where a script says two, it's the one the player meets first, or a neutral word where
+  that one would be wrong. A field that says none goes by the field beside it, then by our own words, then by its
+  number.
+- **FF7-08** The walkthrough's notes on what shows a step is over, and its spoilers, are never on a page:
+  they give the story away.
+- **FF7-09** A step is ticked by what the save shows, and the next one is where the story is. A step with
+  nothing in the save to show it says it isn't tracked, never that it isn't done. At a story number no
+  scene of the game sets, no step is ticked and none is next. A step the player has passed doesn't come
+  back, but where the way on leads through it again.
+- **FF7-10** The World Map is the game's own ground drawn from above off the player's disc, north up, with
+  the player where the game has them. Under the sea and in the snowfield, which have grounds of their own,
+  while one ground is changed for another, and on a ground that isn't known, no player is on it.
+- **FF7-11** In a fight, the enemies counted are the ones still in it: one that is beaten shows 0 HP, one
+  that ran away goes from the list, and no count is given before the fight begins.
+- **FF7-12** What a step asks for can still be done while the step is next: nothing it asks for comes after
+  the thing that ticks it, and what can be lost for good is said before it is lost.
+- **FF7-13** Reference holds back the place of each story fight until the player has come to it, and names
+  who is there only in what the player opens.
+- **FF7-14** A step's picture and place name are of where the step is done, never of where the player stands.
+- **FF7-15** Items says whose each number is by the person's name, and shows only who is in the party.
+- **FF7-16** A name is held back only while it would tell something to come: nothing of the step that is next is
+  ever hidden, and places of one name can be named from the same point of the story. While the save isn't
+  read, no list names what isn't held.

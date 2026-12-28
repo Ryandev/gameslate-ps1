@@ -1,0 +1,258 @@
+import type { Bytes } from '@gameslate/sdk';
+import { seqlockSample, type GameMemory } from '@gameslate/sdk/plugin';
+import {
+    FF7_BATTLE,
+    FF7_CHARACTER,
+    FF7_EMPTY,
+    FF7_ENTITY,
+    FF7_FIELD_STATE,
+    FF7_FIGHTER,
+    FF7_ITEM,
+    FF7_MARKS, FF7_MATERIA_ID_MASK,
+    FF7_MODE,
+    FF7_RAM,
+    FF7_SAVE,
+    FF7_WORLD_ACTOR, FF7_WORLD_CHANGING,
+} from './addresses.js';
+import { readFf7Name } from './text.js';
+
+/* What one sample reads out of the console, before anything is made of it. */
+
+export interface Ff7Character {
+    readonly id: number;
+    /** As the player typed it; null when it has a letter we can't read. */
+    readonly name: string | null;
+    readonly level: number;
+    readonly limit: number;
+    readonly hp: number;
+    readonly maxHp: number;
+    readonly mp: number;
+    readonly maxMp: number;
+    readonly exp: number;
+    readonly expToNext: number;
+    /** The ids of the weapon, armour and accessory worn, in the item slots' one numbering. */
+    readonly worn: readonly number[];
+    /** The ids of the materia in the weapon and the armour. */
+    readonly materia: readonly number[];
+}
+
+export interface Ff7Fighter {
+    readonly slot: number;
+    readonly who: number;
+    readonly level: number;
+    readonly hp: number;
+    readonly maxHp: number;
+    readonly mp: number;
+    readonly maxMp: number;
+}
+
+export interface Ff7Spot {
+    readonly x: number;
+    readonly y: number;
+    readonly height: number;
+    /** In degrees as the game counts them; which way 0 points is the map's (`map.ts`). */
+    readonly facingDeg: number;
+}
+
+export interface Ff7Raw {
+    readonly mode: number;
+    readonly prevMode: number;
+    /** What the field last asked for (`FF7_ASKED`). */
+    readonly asked: number;
+    readonly field: number;
+    readonly characters: readonly Ff7Character[];
+    /** The ids in the three party slots, 0xFF for nobody. */
+    readonly party: readonly number[];
+    /** One bit for each character's id who can be called on. */
+    readonly joined: number;
+    /** How many of each item is held, by its id. */
+    readonly items: ReadonlyMap<number, number>;
+    /** The ids of the materia that nobody wears, one for each held. */
+    readonly materia: readonly number[];
+    readonly gil: number;
+    readonly seconds: number;
+    readonly story: number;
+    readonly disc: number;
+    readonly keyItems: readonly number[];
+    /** Which ground the World Map had when the game last left it. */
+    readonly savedGround: number;
+    /** The byte `FF7_MARKS` names bits of. */
+    readonly marks: number;
+    /** Which ground the World Map's program has loaded; null in any other program, and while one is taken away for another. */
+    readonly ground: number | null;
+    /** The player in a field, or on the World Map; null in any other program, or before one is there. */
+    readonly player: Ff7Spot | null;
+    /** The battle's fighters: the party's by slot 0 to 2, the enemies' by 4 to 9. */
+    readonly fighters: readonly Ff7Fighter[];
+    /** One bit for each slot an enemy is in. */
+    readonly enemyMask: number;
+    /** One bit for each slot still in the fight; 0 until the fight begins. */
+    readonly presentMask: number;
+}
+
+const at = (guest: number): bigint => BigInt(guest >>> 0);
+const RAM_START = 0x80000000;
+const RAM_END = 0x80200000;
+
+const materiaIds = (buf: Bytes, from: number, slots: number): number[] =>
+    Array.from({ length: slots }, (_, i) => buf.readUInt32LE(from + 4 * i))
+        .filter(word => word !== FF7_EMPTY.materia)
+        .map(word => word & FF7_MATERIA_ID_MASK);
+
+function characterAt(save: Bytes, slot: number): Ff7Character {
+    const base = FF7_SAVE.characters + slot * FF7_SAVE.characterBytes;
+    const byte = (offset: number): number => save.readUInt8(base + offset);
+    const word = (offset: number): number => save.readUInt16LE(base + offset);
+    const accessory = byte(FF7_CHARACTER.accessory);
+    return {
+        id: byte(FF7_CHARACTER.id),
+        name: readFf7Name(Array.from({ length: FF7_CHARACTER.nameBytes }, (_, i) => byte(FF7_CHARACTER.name + i))),
+        level: byte(FF7_CHARACTER.level),
+        limit: byte(FF7_CHARACTER.limit),
+        hp: word(FF7_CHARACTER.hp),
+        maxHp: word(FF7_CHARACTER.maxHp),
+        mp: word(FF7_CHARACTER.mp),
+        maxMp: word(FF7_CHARACTER.maxMp),
+        exp: save.readUInt32LE(base + FF7_CHARACTER.exp),
+        expToNext: save.readUInt32LE(base + FF7_CHARACTER.expToNext),
+        worn: [
+            FF7_ITEM.weapons + byte(FF7_CHARACTER.weapon),
+            FF7_ITEM.armour + byte(FF7_CHARACTER.armour),
+            ...(accessory === FF7_EMPTY.accessory ? [] : [FF7_ITEM.accessories + accessory]),
+        ],
+        materia: [
+            ...materiaIds(save, base + FF7_CHARACTER.weaponMateria, FF7_CHARACTER.materiaSlots),
+            ...materiaIds(save, base + FF7_CHARACTER.armourMateria, FF7_CHARACTER.materiaSlots),
+        ],
+    };
+}
+
+function itemsIn(save: Bytes): Map<number, number> {
+    const held = new Map<number, number>();
+    for (let slot = 0; slot < FF7_SAVE.itemSlots; slot++) {
+        const word = save.readUInt16LE(FF7_SAVE.items + 2 * slot);
+        const count = word >> FF7_ITEM.countShift;
+        if (word === FF7_EMPTY.item || count === 0) continue;
+        const id = word & FF7_ITEM.idMask;
+        held.set(id, (held.get(id) ?? 0) + count);
+    }
+    return held;
+}
+
+const bytesOf = (buf: Bytes, from: number, count: number): number[] =>
+    Array.from({ length: count }, (_, i) => buf.readUInt8(from + i));
+
+const readSave = (save: Bytes) => ({
+    characters: Array.from({ length: FF7_SAVE.characterCount }, (_, slot) => characterAt(save, slot)),
+    party: bytesOf(save, FF7_SAVE.party, FF7_SAVE.partySlots),
+    joined: save.readUInt16LE(FF7_SAVE.joined),
+    items: itemsIn(save),
+    materia: materiaIds(save, FF7_SAVE.materia, FF7_SAVE.materiaSlots),
+    gil: save.readUInt32LE(FF7_SAVE.gil),
+    seconds: save.readUInt32LE(FF7_SAVE.seconds),
+    story: save.readUInt16LE(FF7_SAVE.story),
+    disc: save.readUInt8(FF7_SAVE.disc),
+    savedGround: save.readUInt8(FF7_SAVE.ground),
+    marks: save.readUInt8(FF7_MARKS.byte),
+    keyItems: bytesOf(save, FF7_SAVE.keyItems, FF7_SAVE.keyItemBytes),
+});
+
+/** A read that failed; "nobody there" is a null `player`, which isn't one. */
+const FAILED = 'failed';
+type Failed = typeof FAILED;
+
+function fieldPlayer(memory: GameMemory, fieldState: Bytes): Ff7Spot | null | Failed {
+    const index = fieldState.readInt16LE(FF7_FIELD_STATE.playerIndex);
+    const count = fieldState.readInt16LE(FF7_FIELD_STATE.entityCount);
+    /* a scene with nobody to move, or a field still being set up */
+    if (index < 0 || index >= Math.min(count, FF7_ENTITY.most)) return null;
+    const entity = memory.read(at(FF7_RAM.fieldEntities + index * FF7_ENTITY.bytes), FF7_ENTITY.bytes);
+    if (!entity) return FAILED;
+    const unit = (offset: number): number => entity.readInt32LE(offset) / FF7_ENTITY.fraction;
+    return {
+        x: unit(FF7_ENTITY.x),
+        y: unit(FF7_ENTITY.y),
+        height: unit(FF7_ENTITY.height),
+        facingDeg: (entity.readUInt8(FF7_ENTITY.facing) * 360) / FF7_ENTITY.turn,
+    };
+}
+
+function worldPlayer(memory: GameMemory): Ff7Spot | null | Failed {
+    const pointer = memory.read(at(FF7_RAM.worldPlayerPointer), 4);
+    if (!pointer) return FAILED;
+    const actor = pointer.readUInt32LE(0);
+    /* cleared until the World Map is set up; before that the word is whatever was there last */
+    if (actor < RAM_START || actor + FF7_WORLD_ACTOR.bytes > RAM_END || actor % 4 !== 0) return null;
+    const held = memory.read(at(actor), FF7_WORLD_ACTOR.bytes);
+    if (!held) return FAILED;
+    const place = (i: number): number => held.readInt32LE(FF7_WORLD_ACTOR.place + 4 * i);
+    const turned = held.readUInt16LE(FF7_WORLD_ACTOR.facing) % FF7_WORLD_ACTOR.turn;
+    return { x: place(0), y: place(2), height: place(1), facingDeg: (turned * 360) / FF7_WORLD_ACTOR.turn };
+}
+
+function fighterAt(battle: Bytes, slot: number): Ff7Fighter {
+    const base = FF7_BATTLE.fighters + slot * FF7_BATTLE.fighterBytes;
+    return {
+        slot,
+        who: battle.readInt8(base + FF7_FIGHTER.who),
+        level: battle.readUInt8(base + FF7_FIGHTER.level),
+        hp: battle.readUInt32LE(base + FF7_FIGHTER.hp),
+        maxHp: battle.readUInt32LE(base + FF7_FIGHTER.maxHp),
+        mp: battle.readUInt16LE(base + FF7_FIGHTER.mp),
+        maxMp: battle.readUInt16LE(base + FF7_FIGHTER.maxMp),
+    };
+}
+
+function readBattle(memory: GameMemory): Pick<Ff7Raw, 'fighters' | 'enemyMask' | 'presentMask'> | null {
+    const battle = memory.read(at(FF7_RAM.battleState), FF7_BATTLE.fighters + FF7_BATTLE.fighterCount * FF7_BATTLE.fighterBytes);
+    if (!battle) return null;
+    return {
+        enemyMask: battle.readUInt16LE(FF7_BATTLE.enemyMask),
+        presentMask: battle.readUInt16LE(FF7_BATTLE.presentMask),
+        fighters: Array.from({ length: FF7_BATTLE.fighterCount }, (_, slot) => fighterAt(battle, slot)),
+    };
+}
+
+function readPlayer(memory: GameMemory, mode: number, fieldState: Bytes): Ff7Spot | null | Failed {
+    if (mode === FF7_MODE.field) return fieldPlayer(memory, fieldState);
+    return mode === FF7_MODE.world ? worldPlayer(memory) : null;
+}
+
+function worldGround(memory: GameMemory): number | null | Failed {
+    const ground = memory.read(at(FF7_RAM.worldGround), 4);
+    const stage = memory.read(at(FF7_RAM.worldStage), 4);
+    if (!ground || !stage) return FAILED;
+    return stage.readInt32LE(0) >= FF7_WORLD_CHANGING ? null : ground.readInt32LE(0);
+}
+
+function readOnce(memory: GameMemory): Ff7Raw | null {
+    const mode = memory.read(at(FF7_RAM.gameState), 2);
+    const prevMode = memory.read(at(FF7_RAM.prevGameState), 2);
+    const field = memory.read(at(FF7_RAM.fieldMap), 2);
+    const fieldState = memory.read(at(FF7_RAM.fieldState), FF7_FIELD_STATE.bytes);
+    const save = memory.read(at(FF7_RAM.save), FF7_SAVE.bytes);
+    if (!mode || !prevMode || !field || !fieldState || !save) return null;
+
+    const running = mode.readInt16LE(0);
+    const player = readPlayer(memory, running, fieldState);
+    /* the overlay that is loaded says what lies here: read it as a battle in a battle only */
+    const battle = running === FF7_MODE.battle ? readBattle(memory) : { fighters: [], enemyMask: 0, presentMask: 0 };
+    const ground = running === FF7_MODE.world ? worldGround(memory) : null;
+    if (player === FAILED || ground === FAILED || battle === null) return null;
+    return {
+        mode: running,
+        prevMode: prevMode.readInt16LE(0),
+        asked: fieldState.readUInt8(FF7_FIELD_STATE.asked),
+        field: field.readInt16LE(0),
+        ...readSave(save),
+        player,
+        ground,
+        ...battle,
+    };
+}
+
+/** One whole sample, or null when a read failed or the game moved on while it was taken. */
+export function readFf7Raw(memory: GameMemory): Ff7Raw | null {
+    const tick = (): number | null => memory.read(at(FF7_RAM.frameTick), 4)?.readUInt32LE(0) ?? null;
+    return seqlockSample(tick, () => readOnce(memory))?.value ?? null;
+}

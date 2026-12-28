@@ -7,6 +7,8 @@ import { ctExtractor } from './chrono-trigger/assets.js';
 import { CT_GAME_ID } from './chrono-trigger/source.js';
 import { fftExtractor } from './final-fantasy-tactics/assets.js';
 import { FFT_GAME_ID } from './final-fantasy-tactics/source.js';
+import { FF7_BUILDS, FF7_GAME_ID } from './final-fantasy-vii/addresses.js';
+import { ff7ExtractorFor } from './final-fantasy-vii/assets.js';
 import { lomExtractor } from './legend-of-mana/assets.js';
 import { LOM_GAME_ID } from './legend-of-mana/source.js';
 import { vsExtractor } from './vagrant-story/assets.js';
@@ -24,6 +26,7 @@ const assets: PluginAssetsModule = {
         [FFT_GAME_ID, fftExtractor],
         [CT_GAME_ID, ctExtractor],
         [XG_GAME_ID, xgExtractor],
+        [FF7_GAME_ID, () => ff7ExtractorFor(FF7_BUILDS)],
     ]),
 };
 export default assets;
