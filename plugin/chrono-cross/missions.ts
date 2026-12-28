@@ -165,7 +165,7 @@ export const CC_MISSIONS: readonly CcMissionSpec[] = [
     },
     {
         id: 'chapter_22',
-        title: 'Chapter 22: Viper Manor (Home World)',
+        title: 'Chapter 22: Viper Manor (Another World)',
         location: 'viper-manor',
         startScenario: 156,
         doneScenario: 164,

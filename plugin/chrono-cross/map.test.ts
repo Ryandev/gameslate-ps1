@@ -24,6 +24,7 @@ import { CC_CHARACTERS } from './characters.js';
 import { CC_KEY_ITEMS } from './items.js';
 import { CC_MAP_LOCATIONS } from './places.js';
 import { ccSource } from './source.js';
+import type { RoomChest } from './walkmesh.js';
 import { parseTriangles, type RoomWalkmesh } from './walkmesh.js';
 
 function fileInput(filePath: string): InputFile {
@@ -184,7 +185,7 @@ describe('Chrono Cross top-down walkmesh map & heading math', () => {
             roomId: 27, vertices, triangles: [tri(0, false), tri(3, true), tri(3, true), tri(6, false, false)],
             boundaryEdges: [[vertices[0] ?? [0, 0, 0], vertices[1] ?? [0, 0, 0]]],
             entrances: [], worldNodes: [{ entityIndex: 2, destRoom: null, label: 'Isle', position: [60, -30, 20] }], doorways: [{ destRoom: 28, destEntrance: 0, position: [50, -120, 10] }],
-            chests: [{ entityIndex: 1, position: [220, -300, 10], lootCodes: [], kind: 'gift', opened: null, absent: [] }],
+            chests: [{ entityIndex: 1, position: [220, -300, 10], heightKnown: false, lootCodes: [], kind: 'gift', opened: null, absent: [] }],
         };
         const { fit, drawing } = roomToDrawing(room);
         expect(drawing.heights?.reach).toBe(CC_HEIGHTS_REACH);
@@ -237,9 +238,22 @@ describe('Chrono Cross top-down walkmesh map & heading math', () => {
             boundaryEdges: [], entrances: [],
             worldNodes: [{ entityIndex: 2, destRoom: null, label: 'Isle', position: [30, 0, 10] }],
             doorways: [{ destRoom: 28, destEntrance: 0, position: [20, 0, 10] }],
-            chests: [{ entityIndex: 1, position: [10, 0, 10], lootCodes: [], kind: 'gift', opened: null, absent: [] }],
+            chests: [{ entityIndex: 1, position: [10, 0, 10], heightKnown: false, lootCodes: [], kind: 'gift', opened: null, absent: [] }],
         }]);
         expect(location.map?.layers[0]?.landmarks.map(p => p.world[1])).toEqual([300, 300, 300]);
+    });
+
+    it('CC-21: a thing the game puts above or below the floor there keeps its own height', () => {
+        const thing: Omit<RoomChest, 'entityIndex' | 'heightKnown'> = { lootCodes: [], kind: 'thing', opened: null, absent: [], position: [10, -340, 10] };
+        const heightOf = (heightKnown: boolean) =>
+            buildCcLocationMap({ id: 'arni-village', name: 'Arni Village', discNumber: 1 }, [{
+                roomId: 27, vertices: [[0, -80, 0], [100, -80, 0], [0, -80, 100]],
+                triangles: [{ v0: 0, v1: 1, v2: 2, neighbors: [-1, -1, -1], attrFlags: 0, walkable: true, conditional: false }],
+                boundaryEdges: [], entrances: [], worldNodes: [], doorways: [],
+                chests: [{ ...thing, entityIndex: 1, heightKnown }],
+            }]).location.map?.layers[0]?.landmarks.find(p => p.kind !== 'calibration')?.world[1];
+        expect(heightOf(true)).toBe(340);
+        expect(heightOf(false)).toBe(80);
     });
 
     const cd1Path = process.env.CC_CD1_ROM;

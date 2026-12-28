@@ -15,7 +15,9 @@ import { CC_ALL_GROUPS, CC_TRACKED, type CcEvidenceGroup } from './evidence.js';
 import { seedActiveFieldConsole } from './field.fixtures.js';
 import { CC_STORY_SECTION_ID, storyEntryId } from './manual.js';
 import type { CcStoryStage } from './manual-text.js';
+import { CC_CHARACTERS } from './characters.js';
 import { ccPack } from './pack.js';
+import { CC_MAP_LOCATIONS } from './places.js';
 import { ccSession } from './source.js';
 
 const cat = ccPack.catalogue;
@@ -269,17 +271,14 @@ describe('CC-02: the story so far opens by the save’s chapter', () => {
         expect(views(e, shipped(startOf(chapter) - 1))).toEqual(['withheld', 'masked', 'shown']);
     });
 
-    it('CC-02, CC-05: as shipped (New Game+ unread), what waits for New Game+ alone waits for the Reveal', () => {
-        /* when `newGamePlus` ships, the Story So Far intro's line about it changes with it */
-        expect(CC_TRACKED.has('newGamePlus')).toBe(false);
-        const shipped = decodeSave(startOf(27), { newGamePlus: true, groups: CC_TRACKED });
-        expect(shipped.flags['newGamePlus']).toBeUndefined();
-        const waits = MANUAL.flatMap(sec => sec.entries).filter(e => views(e, shipped)[0] !== 'shown');
+    it('CC-02, CC-05: as shipped, the ending and the last bosses wait for a New Game+ save, or the Reveal', () => {
+        const entries = MANUAL.flatMap(sec => sec.entries);
+        const last = decodeSave(startOf(27), { groups: CC_TRACKED });
+        const waits = entries.filter(e => views(e, last)[0] !== 'shown');
         expect(waits.map(e => e.id)).toEqual([storyEntryId('ending'), 'boss_dragon-god', 'boss_time-devourer']);
-        for (const e of waits) {
-            expect(reveal(e, shipped), e.id).toBe('unknown');
-            expect(views(e, shipped), e.id).toEqual(['withheld', 'masked', 'shown']);
-        }
+        for (const e of waits) expect(views(e, last), e.id).toEqual(['withheld', 'masked', 'shown']);
+        const again = decodeSave(0, { newGamePlus: true, groups: CC_TRACKED });
+        expect(entries.filter(e => views(e, again)[0] !== 'shown')).toEqual([]);
     });
 
     it('CC-02: at every step of a playthrough, nothing shown tells a turn the save hasn’t reached', () => {
@@ -480,6 +479,36 @@ describe('CC-05: bosses wait for the chapter after their fight', () => {
         const e = entry('bosses', id);
         expect(reveal(e, decodeSave(startOf(27) + 6))).toBe('unmet');
         expect(reveal(e, decodeSave(0, { newGamePlus: true }))).toBe('met');
+    });
+});
+
+describe('CC-22: Missions names the chapters the save has reached, and where each is', () => {
+    const chapter = (n: number) => cat.missions[n - 1]!;
+    const safe = (n: number, s: ReturnType<typeof decodeSave>) =>
+        evaluate(chapter(n).revealWhen!, s, createEvaluationContext(cat, s));
+
+    it('CC-22: a chapter waits for its first SCENARIO value, or a New Game+ save', () => {
+        const again = decodeSave(0, { newGamePlus: true, groups: CC_TRACKED });
+        for (let n = 1; n <= 27; n += 1) {
+            expect(safe(n, atChapter(n)), `chapter ${n}`).toBe('met');
+            if (n > 1) expect(safe(n, beforeChapter(n)), `before ${n}`).toBe('unmet');
+            expect(safe(n, again), `New Game+, ${n}`).toBe('met');
+        }
+    });
+
+    it('CC-22: every chapter says its place by name, never by id', () => {
+        const names = new Set(CC_MAP_LOCATIONS.map(l => l.name));
+        expect(cat.missions.filter(m => !names.has(m.where ?? ''))).toEqual([]);
+        expect(chapter(2).where).toBe('Arni Village');
+        /* its scripts run in rooms 189 and 190, which only the Another World's map opens */
+        expect(chapter(22).title).toBe('Chapter 22: Viper Manor (Another World)');
+    });
+
+    it('CC-22: Serge and Lynx share one place in the roster, so it can be filled', () => {
+        const roster = cat.inventoryLayouts.find(l => l.id === 'roster');
+        if (roster?.kind !== 'slotGrid') throw new Error('no roster grid');
+        expect(roster.slots).toHaveLength(CC_CHARACTERS.length);
+        expect(roster.slots[0]).toEqual({ chain: ['char_serge', 'char_lynx'] });
     });
 });
 
