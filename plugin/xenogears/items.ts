@@ -271,8 +271,8 @@ export const XG_GEARS: readonly XgGearSpec[] = [
         label: 'El-Fenrir',
         gearSlots: [11],
         ownerCharSlots: [2, 9],
-        locationId: 'anima-dungeon-1',
-        where: 'Aligned with the Zebulun Anima Relic inside Anima Relic Dungeon 1 on Disc 2.',
+        locationId: 'tauras-house-mahanon',
+        where: 'Handed to Citan at Taura’s House on Disc 2.',
         summary:
             'Citan’s blindingly fast sword-wielding Omnigear, pairing elite agility with high-multiplier Hyper Mode katana strikes.',
     },
@@ -281,8 +281,8 @@ export const XG_GEARS: readonly XgGearSpec[] = [
         label: 'El-Renmazuo',
         gearSlots: [13],
         ownerCharSlots: [4],
-        locationId: 'anima-dungeon-2',
-        where: 'Aligned with the Gad Anima Relic inside Anima Relic Dungeon 2 on Disc 2.',
+        locationId: 'anima-dungeon-1',
+        where: 'Aligned with the Anima Relic inside Anima Relic Dungeon 1 on Disc 2.',
         summary:
             'Billy’s white-winged Omnigear combining rapid firearm multi-hits with high-output Special Options.',
     },
@@ -291,8 +291,8 @@ export const XG_GEARS: readonly XgGearSpec[] = [
         label: 'El-Stier',
         gearSlots: [14],
         ownerCharSlots: [5],
-        locationId: 'tauras-house-mahanon',
-        where: 'Aligned with the Reuben Anima Relic during Disc 2.',
+        locationId: 'anima-dungeon-2',
+        where: 'Aligned with the Anima Relic inside Anima Relic Dungeon 2 on Disc 2.',
         summary:
             'Rico’s juggernaut Omnigear boasting the highest raw physical frame durability in the hangar.',
     },
@@ -861,7 +861,7 @@ export const XG_SIDE_QUESTS: readonly XgSideQuestSpec[] = [
     },
     {
         id: 'sq_zeboim_lighthouse',
-        label: 'Zeboim Lighthouse — Emeralda’s Awakening & Big Joe’s Shop',
+        label: 'Zeboim Lighthouse & Big Joe’s Shop',
         locationId: 'zeboim-dig-site',
     },
     {
