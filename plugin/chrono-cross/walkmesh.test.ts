@@ -76,7 +76,7 @@ describe('Chrono Cross CPT room walkmesh & Field VM parser (disc-free)', () => {
 
         /* Entity 3 (another gift): 0x26 XYZ (-30, -10, 40), 0x02 gate on var 0x0060, slot 3 0xBB literal 33 */
         const e3Init = new Uint8Array([
-            0x26, 0xe2, 0xff, 40, 0, 0xf6, 0xff, 0x00,
+            0x26, 0xe2, 0xff, 40, 0, 0xf6, 0xff, 0xe0,
             0x02, 0x60, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
             0x00,
         ]);
@@ -208,8 +208,14 @@ describe('Chrono Cross CPT room walkmesh & Field VM parser (disc-free)', () => {
         });
 
         it('takes a height the script gives, and knows none for a level worked out as the game runs', () => {
-            expect(chestAt([0x26, 20, 0, 30, 0, 0x9c, 0xff, 0])).toEqual({ position: [20, -100, 30], heightKnown: true });
+            expect(chestAt([0x26, 20, 0, 30, 0, 0x9c, 0xff, 0xe0])).toEqual({ position: [20, -100, 30], heightKnown: true });
             expect(chestAt(placed([0x99, 0x04]))).toEqual({ position: [20, 0, 30], heightKnown: false });
+        });
+
+        it('leaves a hidden spot under every floor there to the floor it is found from', () => {
+            /* 450 under the lowest floor, then 2,000 over the highest: only what hangs above is where it looks */
+            expect(chestAt([0x26, 20, 0, 30, 0, 0xc2, 0x01, 0xe0])).toEqual({ position: [20, 450, 30], heightKnown: false });
+            expect(chestAt([0x26, 20, 0, 30, 0, 0x75, 0xed, 0xe0])).toEqual({ position: [20, -4747, 30], heightKnown: true });
         });
     });
 

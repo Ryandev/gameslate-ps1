@@ -61,7 +61,7 @@ export interface RoomDoorway {
 export interface RoomChest {
     readonly entityIndex: number;
     readonly position: Vec3;
-    /** Whether the script gives the position's height: a height, or a floor's level. False for one it works out as it runs. */
+    /** Whether the script gives the position's height: a height, or a floor's level. False for one it works out as it runs, or that is under the lowest floor there. */
     readonly heightKnown: boolean;
     /** Every unified item code it can pass to Field VM opcode `0xBB` (`0x0001..0x043F`); none when one can't be told. */
     readonly lootCodes: readonly number[];
@@ -291,6 +291,17 @@ function forwardJumpTarget(
     return null;
 }
 
+/** The heights of the floors at a spot, from the lowest up, blocked ones included. */
+function floorsAt(vertices: readonly Vec3[], triangles: readonly WalkmeshTriangle[], x: number, z: number): number[] {
+    const heights = triangles.flatMap(t => {
+        const [a, b, c] = [vertices[t.v0], vertices[t.v1], vertices[t.v2]];
+        const height = a && b && c ? heightAt([a, b, c], x, z) : null;
+        return height === null ? [] : [Math.round(height)];
+    });
+    /* the console's y runs down, so the lowest floor has the greatest; two triangles sharing an edge are one floor */
+    return [...new Set(heights)].sort((a, b) => b - a);
+}
+
 /**
  * The height the game puts something down at when a script gives a place and a level (0x25). The
  * level counts the floors one over the other there from the lowest up, blocked ones included, and
@@ -303,13 +314,7 @@ function floorHeight(
     { x, z, level }: { x: number; z: number; level: number | undefined },
 ): number | null {
     if (level === undefined) return null;
-    const heights = triangles.flatMap(t => {
-        const [a, b, c] = [vertices[t.v0], vertices[t.v1], vertices[t.v2]];
-        const height = a && b && c ? heightAt([a, b, c], x, z) : null;
-        return height === null ? [] : [Math.round(height)];
-    });
-    /* the console's y runs down, so the lowest floor has the greatest; two triangles sharing an edge are one floor */
-    const floors = [...new Set(heights)].sort((a, b) => b - a);
+    const floors = floorsAt(vertices, triangles, x, z);
     return floors[Math.min(level, floors.length - 1)] ?? null;
 }
 
@@ -354,12 +359,12 @@ function scanEntityInit(
                 heightKnown = height !== null;
             }
         } else if (op === 0x26 && position === null && pc + 8 <= endPc) {
-            position = [
-                view.getInt16(pc + 1, true),
-                view.getInt16(pc + 5, true),
-                view.getInt16(pc + 3, true),
-            ];
-            heightKnown = true;
+            const [x, y, z] = [view.getInt16(pc + 1, true), view.getInt16(pc + 5, true), view.getInt16(pc + 3, true)];
+            position = [x, y, z];
+            /* above the floor it's on a shelf or some other thing, as the game draws it; under the lowest
+               floor it's a hidden spot, found from that floor */
+            const lowest = floorsAt(vertices, triangles, x, z)[0];
+            heightKnown = lowest === undefined || y <= lowest;
         } else if (op === 0x27 && position === null && pc + 3 <= endPc) {
             const rawTri = view.getUint16(pc + 1, true);
             if ((rawTri & LITERAL_U16_BIT) !== 0) {
