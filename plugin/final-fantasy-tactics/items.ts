@@ -42,7 +42,7 @@ export const FFT_ZODIAC_STONES: readonly FftTreasureSpec[] = [
         wldpicSectorOffset: 309,
         group: 'zodiac',
         summary: 'The Zodiac Stone of the Bull, unearthed beneath Goug Machine City.',
-        where: 'Goug Machine City (Chapter 2/3), entrusted by Besrodio and Mustadio.',
+        where: 'Goug Machine City (Chapter 2), entrusted by Besrodio and Mustadio. It leaves your Treasure list during Chapter 3 and is back at the chapter’s end.',
         locationId: 'goug-machine-city',
     },
     {
@@ -114,7 +114,7 @@ export const FFT_ZODIAC_STONES: readonly FftTreasureSpec[] = [
         wldpicSectorOffset: 334,
         group: 'zodiac',
         summary: 'The Zodiac Stone of the Scorpion.',
-        where: 'Lionel Castle (Chapter 2), at the end of the chapter.',
+        where: 'Lionel Castle (Chapter 2), at the end of the chapter. It leaves your Treasure list during Chapter 3 and is back at the chapter’s end.',
         locationId: 'lionel-castle',
     },
     {

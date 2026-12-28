@@ -291,7 +291,7 @@ const walkthrough: Walkthrough = {
                     id: 'step_dorter_meeting',
                     title: 'Return to Dorter Trade City',
                     text: 'The town is one stop from the monastery. No battle waits there.',
-                    done: { counter: 'storyProgress', gte: 37 },
+                    done: { counter: 'storyProgress', gte: 36 },
                     locationId: 'dorter-trade-city',
                 },
                 {
@@ -389,7 +389,7 @@ const walkthrough: Walkthrough = {
                     id: 'step_limberry_igros',
                     title: 'Storm Limberry Castle',
                     text: 'Three battles run back to back; Gemini is won in the last, beneath the castle.',
-                    done: { counter: 'storyProgress', gte: 51 },
+                    done: { counter: 'storyProgress', gte: 50 },
                     locationId: 'limberry-castle',
                 },
                 {
@@ -525,7 +525,8 @@ const catalogue: Catalogue = {
         { id: 'maxMp', label: 'Leader Max MP' },
         { id: 'ct', label: 'Charge Time (CT)', max: 100, amount: true },
         { id: 'chapter', label: 'Chapter', max: 4, amount: true },
-        { id: 'storyProgress', label: 'Story Step', max: 53, amount: true },
+        /* no max: the ending sets 99, past the 53 of the last battle */
+        { id: 'storyProgress', label: 'Story Step', amount: true },
         { id: 'ramzaLevel', label: 'Ramza Level', max: 99, amount: true },
         { id: 'ramzaExp', label: 'Ramza EXP', max: 99, amount: true },
         /* FFT-17 */

@@ -107,7 +107,9 @@ What ships with a known gap, in a line each. [Limitations](#limitations) has the
 - **Not shown:** Leo and Virgo before the game is won: only the ending's own event gives them, and a save made after it hasn't been seen.
 - **Can be wrong:** the World Map's parchment carries the game's own invented lettering, as the game shows it from the start. The large words, the nations', can be nearly made out; the small ones couldn't be read.
 - **Can be wrong:** between two battles that run back to back (inside Lionel, Riovanes, Limberry and St. Murond) the game offers Formation and a save; there the app says "loading".
-- **Can be wrong:** at four points a short scene plays as you leave the town you are in (Gariland, Mandalia, Zaland, Warjilis): Next already names the place after it.
+- **Can be wrong:** at six points a short scene plays as you leave the place you are in (Gariland, Zaland, Warjilis, Dorter, Limberry Castle) or on reaching Mandalia Plains: Next already names the place after it.
+- **Can be wrong:** Taurus and Scorpio leave the game's Treasure list after Orbonne's vaults and are back after Riovanes Castle, as the story has it. In between both read as not found; each one's Where says so.
+- **Can be wrong:** *Cloud & Materia Blade* ticks once the Materia Blade is owned, whether or not Cloud has joined.
 - **Not supported:** Japanese (`SLPS-00770`) and PSP *War of the Lions* releases.
 
 ## Verification

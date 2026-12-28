@@ -10,7 +10,7 @@ import { fftPortraitIconId } from './portraits.js';
  * Final Fantasy Tactics keeps its story as one script value (variable 0x6E, `storyProgress`),
  * which only rises, so a gate at a value holds every earlier one with it: one condition is the
  * whole chain. The values each battle sets are the pack's Missions' (`FFT_STORY_MILESTONES`), and
- * the disc's own events set them (`story-places.disc.test.ts`; the README's saves show them step). A part
+ * the disc's own events set them (`story-places.test.ts`; the README's saves show them step). A part
  * opens at the milestone after the last thing it tells, not at the battle itself, and a chapter's
  * last part at the next chapter's first value (the pack's `chapter` split, 15, 31 and 42).
  * Chapters 1 to 3 are told; Chapter 4 is the game's twists.
