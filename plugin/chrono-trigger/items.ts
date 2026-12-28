@@ -8,6 +8,7 @@
  */
 
 import type { EntryFactSpec } from '../entry-facts.js';
+import { CT_RAM } from './addresses.js';
 
 export interface CtCharacterSpec extends EntryFactSpec {
     readonly id: string;
@@ -26,6 +27,14 @@ export interface CtKeyItemSpec extends EntryFactSpec {
     readonly itemId: number; // GAME1/K_NEW3.BIN @ 0x12400 + itemId * 11
     /** the same thing under another item id (the Masamune as a key item, then as Frog's sword) */
     readonly alsoItemIds?: readonly number[];
+    /**
+     * What shows it was found though the story has used it up since: the item it became or was
+     * traded for, a quest it was needed for, or the chapter after it was spent (CT-23)
+     */
+    readonly usedUp?:
+        | { readonly madeInto: string }
+        | { readonly quest: string }
+        | { readonly chapter: number };
     readonly label: string;
     /** byte 0 of its K_NEW3.BIN name: the menu's type glyph drawn before the name */
     readonly menuGlyph: number;
@@ -176,6 +185,7 @@ export const CT_KEY_ITEMS: readonly CtKeyItemSpec[] = [
     },
     {
         id: 'item_c_trigger',
+        usedUp: { quest: 'questCronoRevived' },
         itemId: 0xd9,
         menuGlyph: 0xd8,
         label: 'C. Trigger (Time Egg)',
@@ -186,6 +196,7 @@ export const CT_KEY_ITEMS: readonly CtKeyItemSpec[] = [
     },
     {
         id: 'item_clone',
+        usedUp: { quest: 'questCronoRevived' },
         itemId: 0xe2,
         menuGlyph: 0xd8,
         label: 'Clone',
@@ -196,6 +207,7 @@ export const CT_KEY_ITEMS: readonly CtKeyItemSpec[] = [
     },
     {
         id: 'item_bent_sword',
+        usedUp: { madeInto: 'item_masamune' },
         itemId: 0x50,
         menuGlyph: 0x24,
         label: 'Bent Sword',
@@ -206,6 +218,7 @@ export const CT_KEY_ITEMS: readonly CtKeyItemSpec[] = [
     },
     {
         id: 'item_bent_hilt',
+        usedUp: { madeInto: 'item_masamune' },
         itemId: 0x51,
         menuGlyph: 0x24,
         label: 'Bent Hilt',
@@ -217,6 +230,7 @@ export const CT_KEY_ITEMS: readonly CtKeyItemSpec[] = [
     },
     {
         id: 'item_dreamstone',
+        usedUp: { madeInto: 'item_masamune' },
         itemId: 0xdc,
         menuGlyph: 0xd8,
         label: 'Dreamstone',
@@ -237,6 +251,7 @@ export const CT_KEY_ITEMS: readonly CtKeyItemSpec[] = [
     },
     {
         id: 'item_masamune',
+        usedUp: { madeInto: 'item_masamune_2' },
         itemId: 0x3d,
         alsoItemIds: [0x52],
         menuGlyph: 0x24,
@@ -259,6 +274,7 @@ export const CT_KEY_ITEMS: readonly CtKeyItemSpec[] = [
     },
     {
         id: 'item_ruby_knife',
+        usedUp: { chapter: 22 },
         itemId: 0xe0,
         menuGlyph: 0xd8,
         label: 'Ruby Knife',
@@ -291,6 +307,7 @@ export const CT_KEY_ITEMS: readonly CtKeyItemSpec[] = [
     },
     {
         id: 'item_moon_stone',
+        usedUp: { madeInto: 'item_sun_stone' },
         itemId: 0xde,
         menuGlyph: 0xd8,
         label: 'Moon Stone',
@@ -325,6 +342,7 @@ export const CT_KEY_ITEMS: readonly CtKeyItemSpec[] = [
     },
     {
         id: 'item_seed',
+        usedUp: { madeInto: 'item_bike_key' },
         itemId: 0xd4,
         menuGlyph: 0xd8,
         label: 'Seed',
@@ -356,6 +374,7 @@ export const CT_KEY_ITEMS: readonly CtKeyItemSpec[] = [
     },
     {
         id: 'item_jerky',
+        usedUp: { quest: 'questSunStone' },
         itemId: 0xdb,
         menuGlyph: 0xd8,
         label: 'Jerky',
@@ -366,6 +385,7 @@ export const CT_KEY_ITEMS: readonly CtKeyItemSpec[] = [
     },
     {
         id: 'item_tools',
+        usedUp: { quest: 'questNorthernRuins' },
         itemId: 0xda,
         menuGlyph: 0xd8,
         label: 'Tools',
@@ -488,8 +508,8 @@ export const CT_ENDGAME_QUESTS: readonly CtSideQuestSpec[] = [
     {
         id: 'side_crono_revival',
         flagKey: 'questCronoRevived',
-        ramVa: 0x800100d8,
-        bitMask: 0x10,
+        ramVa: CT_RAM.questCronoRevivalAddr,
+        bitMask: 0x40,
         title: 'The Summit of Death Peak',
         locationId: 'keepers-dome-death-peak',
         rewardSummary: 'Climb Death Peak with the Time Egg (C. Trigger) and the Clone, sheltering behind the Poyozo trees from the wind.',
@@ -497,7 +517,7 @@ export const CT_ENDGAME_QUESTS: readonly CtSideQuestSpec[] = [
     {
         id: 'side_ozzies_fort',
         flagKey: 'questOzziesFort',
-        ramVa: 0x800100a1,
+        ramVa: CT_RAM.questOzziesFortAddr,
         bitMask: 0x80,
         title: "Ozzie's Fort — Defeat Ozzie, Flea & Slash (600 A.D.)",
         locationId: 'ozzies-fort',
@@ -506,8 +526,8 @@ export const CT_ENDGAME_QUESTS: readonly CtSideQuestSpec[] = [
     {
         id: 'side_fionas_forest',
         flagKey: 'questFionasForest',
-        ramVa: 0x800100a7,
-        bitMask: 0x40,
+        ramVa: CT_RAM.questFionasForestAddr,
+        bitMask: 0x02,
         title: "Fiona's Forest — Slay Retinite & Replant the Desert",
         locationId: 'sunken-desert',
         rewardSummary: 'Restores Fiona’s lush forest in 1000 A.D., unlocks Lucca’s campfire memory (L-A-R-A), and grants GreenDream.',
@@ -515,7 +535,7 @@ export const CT_ENDGAME_QUESTS: readonly CtSideQuestSpec[] = [
     {
         id: 'side_sun_stone',
         flagKey: 'questSunStone',
-        ramVa: 0x8001003a,
+        ramVa: CT_RAM.questSunStoneAddr,
         bitMask: 0x40,
         title: 'The Sun Stone — Defeat Son of Sun & Charge Across 65M Years',
         locationId: 'sun-palace',
@@ -524,8 +544,8 @@ export const CT_ENDGAME_QUESTS: readonly CtSideQuestSpec[] = [
     {
         id: 'side_rainbow_shell',
         flagKey: 'questRainbowShell',
-        ramVa: 0x800100a3,
-        bitMask: 0x10,
+        ramVa: CT_RAM.questRainbowShellAddr,
+        bitMask: 0x40,
         title: "The Rainbow Shell — Giant's Claw & King Guardia's Trial",
         locationId: 'giants-claw',
         rewardSummary: 'Defeats Rust Tyrano & Yakra XIII, yielding Prism Dresses or a Prism Helm, PrismSpecs and Crono’s Rainbow.',
@@ -533,7 +553,7 @@ export const CT_ENDGAME_QUESTS: readonly CtSideQuestSpec[] = [
     {
         id: 'side_geno_dome',
         flagKey: 'questGenoDome',
-        ramVa: 0x8001003b,
+        ramVa: CT_RAM.questGenoDomeAddr,
         bitMask: 0x10,
         title: 'Geno Dome — Confront Atropos XR & Mother Brain (2300 A.D.)',
         locationId: 'geno-dome',
@@ -542,8 +562,8 @@ export const CT_ENDGAME_QUESTS: readonly CtSideQuestSpec[] = [
     {
         id: 'side_northern_ruins',
         flagKey: 'questNorthernRuins',
-        ramVa: 0x8001009e,
-        bitMask: 0x02,
+        ramVa: CT_RAM.questNorthernRuinsAddr,
+        bitMask: 0x40,
         title: "Northern Ruins — Repair Hero's Grave & Awaken Masamune II",
         locationId: 'northern-ruins',
         rewardSummary: 'Lays Cyrus’s Ghost to rest, upgrades Frog’s Masamune to Masamune II, and unlocks Nova Armor, Moon Armor, Valkerye & Shiva Edge.',
@@ -551,7 +571,7 @@ export const CT_ENDGAME_QUESTS: readonly CtSideQuestSpec[] = [
     {
         id: 'side_black_omen',
         flagKey: 'questBlackOmen',
-        ramVa: 0x800101ed,
+        ramVa: CT_RAM.questBlackOmenAddr,
         bitMask: 0x80,
         title: 'The Black Omen — Ascend Queen Zeal’s Sky Fortress',
         locationId: 'black-omen',

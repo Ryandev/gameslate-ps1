@@ -75,15 +75,17 @@ export const CT_RAM = {
     chestFlagsBase: 0x80010001, // u8[32] (256 bits) for all 249 treasure chests (LSB-first)
     chestFlagsBytes: 32,
     chestCount: 249, // bits, the first map 0's placeholder: the chests in GAME1/K_NEW3.BIN (addresses.test.ts counts them on the disc)
-    questSunStoneAddr: 0x8001003a, // bit 6 (0x40): Sun Stone charged in Sun Keep 2300 A.D.
-    questGenoDomeAddr: 0x8001003b, // bit 4 (0x10): Mother Brain defeated in Geno Dome
+    questCronoRevivalAddr: 0x80010057, // bit 6 (0x40): set by the scene on Death Peak that brings Crono back
     silverPoints: 0x8001005f, // u8 (0..200) Millennial Fair Silver Points
-    questNorthernRuinsAddr: 0x8001009e, // bit 1 (0x02): Cyrus's Ghost / Masamune II awakened
-    questOzziesFortAddr: 0x800100a1, // bit 7 (0x80): Ozzie's Fort cleared
-    questRainbowShellAddr: 0x800100a3, // bit 4 (0x10): Rainbow Shell & King's Trial completed
-    questFionasForestAddr: 0x800100a7, // bit 6 (0x40): Sunken Desert & Fiona's Forest restored
-    questCronoRevivalAddr: 0x800100d8, // bit 4 (0x10): Crono revived atop Death Peak
-    questBlackOmenAddr: 0x800101ed, // bit 7 (0x80): Queen Zeal defeated / Black Omen destroyed
+    /* Gaspar's script (room 0x1D0) asks about these six to say which quests are still open
+       (pickups.disc.test.ts); each came on in the shared save made after its own quest */
+    questRainbowShellAddr: 0x800100a7, // bit 6 (0x40): the King's trial over
+    questSunStoneAddr: 0x8001013a, // bit 6 (0x40): the Sun Stone taken in Sun Keep, 2300 A.D.
+    questGenoDomeAddr: 0x8001013b, // bit 4 (0x10): Mother Brain defeated
+    questFionasForestAddr: 0x8001019e, // bit 1 (0x02): Fiona's Shrine stands
+    questOzziesFortAddr: 0x800101a1, // bit 7 (0x80): Ozzie's Fort cleared
+    questNorthernRuinsAddr: 0x800101a3, // bit 6 (0x40): Cyrus laid to rest, the Masamune II won
+    questBlackOmenAddr: 0x800101a8, // bit 7 (0x80): the Black Omen brought down
 
     /* Segment 2: SNES $7E:2000..$7E:FFFF -> 0x80020000..0x8002DFFF */
     inventoryIdsBase: 0x80020400, // u8[256] item IDs (0x00 = empty, 0x01..0xF1)
@@ -104,8 +106,9 @@ export const CT_RAM = {
     partySlot1: 0x80020980, // u8 (0..6, or >=7 / 0x80 = empty)
     partySlot2: 0x80020981, // u8
     partySlot3: 0x80020982, // u8
-    reserveSlotsBase: 0x80020983, // u8[6]
-    recruitedMask: 0x800209af, // u8 MSB-first: 0x80=Crono, 0x40=Marle, 0x20=Lucca, 0x10=Robo, 0x08=Frog, 0x04=Ayla, 0x02=Magus
+    partySlotCount: 9, // the three walking, then the six waiting
+    reserveSlotsBase: 0x80020983, // u8[6]: a hero's id; 0x80 empty, 0x80 | id a hero who left it
+    recruitedMask: 0x800209af, // u8, everyone who ever joined (it keeps those who left: ctRoster), MSB-first: 0x80=Crono, 0x40=Marle, 0x20=Lucca, 0x10=Robo, 0x08=Frog, 0x04=Ayla, 0x02=Magus
 
     customNamesBase: 0x80020c23, // 8 entries * 6B (5 chars 0xA0-based + 0x00): 0..6=PCs, 7=Epoch
     customNameStride: 6,

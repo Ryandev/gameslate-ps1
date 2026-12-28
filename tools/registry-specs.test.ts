@@ -334,7 +334,6 @@ const BASE_CT_RAW: CtRaw = {
     chestsOpenedCount: 0,
     questFlags: {},
     partySlots: [0, 0x80, 0x80],
-    recruitedMask: 0x80,
     chars: [],
     levelExp: null,
     totalTechsLearned: 0,

@@ -1,6 +1,7 @@
 import type {
     Catalogue,
     CollectibleSet,
+    Condition,
     GamePack,
     GameState,
     ReferenceEntry,
@@ -88,6 +89,15 @@ const itemGuide: ReferenceEntry[] = [
     ),
 ];
 
+/*
+ * No save shows it: the game saves nothing after Lavos falls but a New Game +, which starts the
+ * story again. The decoder never sends the flag, so these stay open and never tick early (CT-22).
+ */
+const LAVOS_BEATEN: Condition = { flag: 'lavosBeaten' };
+
+/* The story's step from the end of Yakra's fight (the script of room 0x0C6 sets it) */
+const CT_YAKRA_BEATEN_STORYLINE = 27;
+
 const walkthrough: Walkthrough = {
     chapters: [
         {
@@ -106,7 +116,8 @@ const walkthrough: Walkthrough = {
                     id: 'step_cathedral_yakra',
                     title: 'Recruit Frog in Manoria Cathedral & Defeat Yakra',
                     text: 'Inspect the shiny Naga-ette Bromide/hairpin in Manoria Cathedral’s left nuns’ chapel to reveal the hidden organ switch, team up with Frog, and defeat Yakra with X-Strike.',
-                    done: { any: [{ has: 'item_gate_key' }, { counter: 'chapter', gte: 3 }] },
+                    /* the altar room's fight sets this step, chapters before the Gate Key */
+                    done: { counter: 'storyline', gte: CT_YAKRA_BEATEN_STORYLINE },
                     locationId: 'cathedral',
                 },
                 {
@@ -209,7 +220,7 @@ const walkthrough: Walkthrough = {
                     id: 'step_endgame_mastery',
                     title: 'Complete Gaspar’s Era Quests & Ascend the Black Omen',
                     text: 'Speak with Gaspar at The End of Time to track all seven endgame quests (Rainbow Shell, Sun Stone, Fiona’s Forest, Geno Dome, Cyrus’s Ghost, Ozzie’s Fort), then breach the Black Omen and defeat Lavos’s Core (target the Right Bit first!).',
-                    done: { flag: 'questBlackOmen' },
+                    done: LAVOS_BEATEN,
                     locationId: 'black-omen',
                 },
             ],
@@ -326,7 +337,7 @@ const catalogue: Catalogue = {
         { id: 'chapter', label: 'Chapter Index', max: 25, amount: true },
         { id: 'storyline', label: 'Storyline Step', max: 255, amount: true },
         { id: 'recruitedCount', label: 'Recruited Allies', max: 7, icon: 'ct_char_crono' },
-        { id: 'keyItemsHeld', label: 'Key Items Held', role: 'keys', max: CT_KEY_ITEMS.length, icon: KEY_ITEMS_ICON },
+        { id: 'keyItemsHeld', label: 'Key Items Found', role: 'keys', max: CT_KEY_ITEMS.length, icon: KEY_ITEMS_ICON },
         { id: 'rocksHeld', label: 'Elemental Rocks', max: 5, icon: ROCKS_ICON },
         { id: 'techsLearned', label: 'Techs Learned', max: CT_TECH_COUNT },
         { id: 'chestsOpened', label: 'Treasure Chests Opened', max: 248 },
@@ -408,7 +419,7 @@ const catalogue: Catalogue = {
             done:
                 ch.chapterIndex < 25
                     ? { counter: 'chapter', gte: ch.chapterIndex + 1 }
-                    : { flag: 'questBlackOmen' },
+                    : LAVOS_BEATEN,
         })),
         ...CT_ENDGAME_QUESTS.map(q => ({
             id: q.id,
@@ -689,7 +700,7 @@ export const ctPack: GamePack = {
         if (progress.length > 0) lines.push(progress.join(', '));
 
         if (allies.length > 0) lines.push(`Recruited Time Travelers: ${allies.join(', ')}`);
-        if (keyItems.length > 0) lines.push(`Key Items held: ${keyItems.join(', ')}`);
+        if (keyItems.length > 0) lines.push(`Key Items found (some may be used up): ${keyItems.join(', ')}`);
         if (rocks.length > 0) lines.push(`Elemental Rocks held: ${rocks.join(', ')}`);
         return lines;
     },

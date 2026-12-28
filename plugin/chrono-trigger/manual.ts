@@ -94,6 +94,8 @@ export const CT_PERSON_JOIN_CHAPTER: Readonly<Partial<Record<CtPersonId, number>
 export const CT_PERSON_STAYS_CHAPTER: Readonly<Partial<Record<CtPersonId, number>>> = {
     /* chapter 15: the sword mended, he is back */
     frog: 14,
+    /* she stays behind from here to chapter 17, but the player has met her */
+    ayla: 13,
 };
 
 const CHARACTER_BY_PERSON: Readonly<Record<CtPersonId, string>> = {

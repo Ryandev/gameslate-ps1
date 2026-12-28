@@ -63,7 +63,9 @@ function expectMatchesSave(state: GameState, save: Buffer, at: string) {
     const sum = (n: number, f: (i: number) => number) =>
         Array.from({ length: n }, (_, i) => f(i)).reduce((a, b) => a + b, 0);
 
-    const joined = (...who: number[]) => who.every(c => (u8(CT_RAM.recruitedMask) & (0x80 >> c)) !== 0);
+    /* the party's nine slots: a hero who left is in none of them */
+    const slots = Array.from({ length: CT_RAM.partySlotCount }, (_, i) => u8(CT_RAM.partySlot1 + i));
+    const joined = (...who: number[]) => who.every(c => slots.includes(c));
     const lead = CT_RAM.charStatsBase + u8(CT_RAM.partySlot1) * 0x50;
     expect(state.counters, at).toMatchObject({
         chapter: save.readUInt8(HEAD_CHAPTER),
@@ -89,19 +91,22 @@ function expectMatchesSave(state: GameState, save: Buffer, at: string) {
     expect(state.counters?.['playtimeMs'], at).toBeGreaterThanOrEqual(savedMs);
     expect(state.counters?.['playtimeMs'], at).toBeLessThan(savedMs + 120_000);
 
-    const roster = u8(CT_RAM.recruitedMask);
     for (const c of CT_CHARACTERS)
-        expect(state.inventory?.includes(c.id), `${at} ${c.id}`).toBe((roster & c.recruitMask) !== 0);
+        expect(state.inventory?.includes(c.id), `${at} ${c.id}`).toBe(joined(c.charIndex));
     const held = new Set<number>();
     for (let i = 0; i < CT_RAM.inventorySlots; i++)
         if (u8(CT_RAM.inventoryQtysBase + i) > 0) held.add(u8(CT_RAM.inventoryIdsBase + i));
     /* and what each hero wears: helm, armour, weapon, accessory */
     for (let c = 0; c < 7; c++)
         for (let k = 0; k < 4; k++) held.add(u8(CT_RAM.charStatsBase + c * 0x50 + CT_CHAR_OFF.helmId + k));
-    for (const item of [...CT_KEY_ITEMS, ...CT_ELEMENTAL_ROCKS])
-        expect(state.inventory?.includes(item.id), `${at} ${item.id}`).toBe(
-            [item.itemId, ...(item.alsoItemIds ?? [])].some(id => held.has(id)),
-        );
+    const carried = (item: { itemId: number; alsoItemIds?: readonly number[] }) =>
+        [item.itemId, ...(item.alsoItemIds ?? [])].some(id => held.has(id));
+    for (const rock of CT_ELEMENTAL_ROCKS)
+        expect(state.inventory?.includes(rock.id), `${at} ${rock.id}`).toBe(carried(rock));
+    /* a key item the story used up is still listed (CT-23): anything else only while carried */
+    for (const item of CT_KEY_ITEMS)
+        if (carried(item) || item.usedUp === undefined)
+            expect(state.inventory?.includes(item.id), `${at} ${item.id}`).toBe(carried(item));
 }
 
 /* the way the leader faces after each walk, from the button its label names */

@@ -68,3 +68,9 @@ Legend of Mana's: Ref read like the manuals that used to come with games.
   left, not what it is")
 - **CT-20** The step to Death Peak says who gives the Time Egg, and where, before the climb it is for (the walkthroughs'
   audit, 2026-12-27: it named the egg in its title and never said where to get it).
+- **CT-21** The heroes are those with the party now, walking or waiting: one the story takes away leaves the heroes and
+  the Techs until they're back, and an entry in Ref about someone met stays open. (2026-12-28, shared saves: Frog and Crono still showed while gone)
+- **CT-22** Each endgame quest ticks once its own is done, and Next moves on when a step is behind the player: from the
+  cathedral once Yakra falls, from Death Peak once Crono is back. The last fight never ticks: no save can show it won. (2026-12-28, shared saves)
+- **CT-23** A key item the story used up (the Seed for the Bike Key, the Bent Sword for the Masamune) still counts as found,
+  not as one still to find. (2026-12-28, shared saves)

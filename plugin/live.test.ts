@@ -246,10 +246,7 @@ it('builds live & asset bundles, preserves license headers, and decodes all PS1 
         ctPsx.writeU32(CT_RAM.overlayId, CT_OVERLAY.FIELD_KOK);
         ctPsx.writeU32(CT_RAM.masterMode, 1);
         ctPsx.write(CT_RAM.mapId, 2, 0x005); // the Millennial Fair
-        ctPsx.write(CT_RAM.partySlot1, 1, 0);
-        ctPsx.write(CT_RAM.partySlot2, 1, 0x80);
-        ctPsx.write(CT_RAM.partySlot3, 1, 0x80);
-        ctPsx.write(CT_RAM.recruitedMask, 1, 0x80);
+        for (let i = 0; i < CT_RAM.partySlotCount; i++) ctPsx.write(CT_RAM.partySlot1 + i, 1, i === 0 ? 0 : 0x80);
         ctPsx.write(CT_RAM.charStatsBase + CT_CHAR_OFF.hp, 2, 70);
         ctPsx.write(CT_RAM.charStatsBase + CT_CHAR_OFF.maxHp, 2, 70);
         ctPsx.write(CT_RAM.charStatsBase + CT_CHAR_OFF.level, 1, 1);
