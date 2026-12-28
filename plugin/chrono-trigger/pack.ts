@@ -172,19 +172,15 @@ const walkthrough: Walkthrough = {
                 {
                     id: 'step_masamune_reforge',
                     title: 'Seek the Masamune in the Denadoro Mountains, Cursed Woods & Prehistory',
-                    text: 'Climb to the top of the Denadoro Mountains, get the Hero Medal from Tata, and look in the chest in Frog’s Burrow. Show Melchior what you find: the stone he asks for is in prehistory, won in Ioka, and you must beat Nizbel in Reptite Lair to get home.',
-                    done: {
-                        any: [
-                            { has: 'item_masamune' },
-                            { counter: 'chapter', gte: 14 },
-                        ],
-                    },
+                    text: 'Climb to the top of the Denadoro Mountains, get the Hero Medal from Tata, and look in the chest in Frog’s Burrow. Show Melchior what you find: the stone he asks for is in prehistory, won in Ioka, and you must beat Nizbel in Reptite Lair to get home. Then take the mended sword to Frog in the Cursed Woods.',
+                    /* not the sword in hand: it is Frog who needs it */
+                    done: { counter: 'chapter', gte: 14 },
                     locationId: 'cursed-woods',
                 },
                 {
                     id: 'step_magus_keep',
                     title: 'Storm Magus’s Castle & Survive Tyrano Lair',
-                    text: 'Defeat Ozzie, Slash, and Flea inside Magus’s Castle, break Magus’s barrier shifts by matching whichever element he casts, then ride the Dactyls in 65,000,000 B.C. to bring down Azala and Black Tyrano.',
+                    text: 'With Frog in your party, the mended sword opens the Magic Cave, the way to the castle. Defeat Ozzie, Slash, and Flea inside, break Magus’s barrier shifts by matching whichever element he casts, then ride the Dactyls in 65,000,000 B.C. to bring down Azala and Black Tyrano.',
                     done: { counter: 'chapter', gte: 17 },
                     locationId: 'tyrano-lair',
                 },

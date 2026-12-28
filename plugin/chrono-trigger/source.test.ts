@@ -887,6 +887,22 @@ describe('chrono-trigger PS1 live RAM source and pack views', () => {
         expect(evaluate(step, decodeAll(psx.memory))).toBe('met');
     });
 
+    it('CT-25: Next keeps the way back to Frog with the mended sword in hand, until the story is past it', () => {
+        const psx = seedCtFieldConsole();
+        psx.write(CT_RAM.inventoryIdsBase + 3, 1, 0x52);
+        psx.write(CT_RAM.inventoryQtysBase + 3, 1, 1);
+        const textOf = (id: string) => ctPack.catalogue.walkthrough?.chapters.flatMap(c => c.steps).find(s => s.id === id)?.text;
+        for (const storyline of [0x78, 0x7e, 0x87]) {
+            psx.write(CT_RAM.storyline, 1, storyline);
+            expect(decodeAll(psx.memory).inventory).toContain('item_masamune');
+            expect(nextStep(psx), `storyline ${storyline}`).toBe('step_masamune_reforge');
+        }
+        expect(textOf('step_masamune_reforge')).toMatch(/take the mended sword to Frog in the Cursed Woods\.$/);
+        psx.write(CT_RAM.storyline, 1, 0x88);
+        expect(nextStep(psx)).toBe('step_magus_keep');
+        expect(textOf('step_magus_keep')).toMatch(/^With Frog in your party, the mended sword opens the Magic Cave/);
+    });
+
     it('CT-23: a key item the story used up still counts as found, and only then', () => {
         const psx = seedCtFieldConsole();
         const items = (rawIds: readonly number[]) => {

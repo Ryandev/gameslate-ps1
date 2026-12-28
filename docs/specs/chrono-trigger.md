@@ -76,3 +76,5 @@ Legend of Mana's: Ref read like the manuals that used to come with games.
   not as one still to find. (2026-12-28, shared saves)
 - **CT-24** At the endgame Next names a quest still open, one at a time, then the Black Omen, then Lavos. A quest left
   over is named even with the Black Omen down; and every open quest's title can be read, whatever has been found or visited. (2026-12-28, the lead)
+- **CT-25** The Masamune's step stays Next with the mended sword in hand, and says to take it to Frog, until the story is past that;
+  the next step starts with what the sword opens. (2026-12-28, the steps' sweep: it ticked as Melchior handed the sword over)
