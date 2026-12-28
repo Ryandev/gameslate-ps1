@@ -1,0 +1,36 @@
+# Legend of Mana (US, SLUS-01013.f8c50409) on BizHawk 2.10 (Nymashock, SCPH-5501): shared saves against the game's own screens
+# On an idle .bk2 (disc hash F86DEDA2) whose SaveRAM is one of the two shared cards (README, "Shared saves").
+# Every run loads the older of the card's files, at Home:
+# --press 2551:Start,3001:Down,3065:Cross,3529:Up,3569:Cross,3633:Left,3677:Cross
+# then opens a page of the menu (no poke in these). `x18` is a press every 18 frames.
+# The Event List, from top to bottom (one Down fewer to it with no partner, five in place of six):
+#   5000:Start,5130:Down:4 x18 (6 of them),5260:Cross,5320:Cross,5380:Down:4 x18 (60 of them)
+# The skill page's lists of abilities, then of techniques:
+#   5000:Start,5130:Down,5160:Down,5190:Cross,5250:Cross,5310:Cross,5390:Circle,5440:Down,5480:Down,5520:Cross,5580:Cross
+# The partner's page, then the pet's:
+#   5000:Start,5130:Down,5160:Down,5190:Down,5220:Cross,5290:Down,5330:Cross,5400:Down,5430:Down,5460:Cross
+# The rooms run: the pokes below ask for each room as a door does, and no press follows the load.
+5000:u32@0x80123004=4294967295   # the Study at Home: keep the music
+5000:u32@0x80123008=4294967295
+5000:u32@0x8012300c=4294967295
+5000:u32@0x80123018=1073741845   #   the scene, its room and door, and the request
+5600:u32@0x80123004=4294967295   # the Monster Corral: keep the music
+5600:u32@0x80123008=4294967295
+5600:u32@0x8012300c=4294967295
+5600:u32@0x80123018=1073741851   #   the scene, its room and door, and the request
+6200:u32@0x80123004=4294967295   # the Golem Workshop: keep the music
+6200:u32@0x80123008=4294967295
+6200:u32@0x8012300c=4294967295
+6200:u32@0x80123018=1073741850   #   the scene, its room and door, and the request
+6800:u32@0x80123004=4294967295   # the first area of Lake Kilma: its chest: keep the music
+6800:u32@0x80123008=4294967295
+6800:u32@0x8012300c=4294967295
+6800:u32@0x80123018=1073742142   #   the scene, its room and door, and the request
+7400:u32@0x80123004=4294967295   # downstairs at Home: keep the music
+7400:u32@0x80123008=3
+7400:u32@0x8012300c=4294967295
+7400:u32@0x80123018=1107296274   #   the scene, its room and door, and the request
+8000:u32@0x80123004=4294967295   # out to the World Map: keep the music
+8000:u32@0x80123008=4294967295
+8000:u32@0x8012300c=4294967295
+8000:u32@0x80123018=1073807359   #   the scene, its room and door, and the request

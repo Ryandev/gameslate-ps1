@@ -259,7 +259,7 @@ describe.skipIf(!rom || !runsFolder)("Legend of Mana's painted world beside the 
     it("LOM-18: the painting is the recorded World Map's paper, at the part of the world the player picked", () => {
         withLomDisc(rom, disc => {
             const world = drawLomWorld(lomWorldPapers(disc));
-            const views = new Map<string, { best: number; moved: number; elsewhere: number; placed: number; pointer: number; cells: number[] }>();
+            const views = new Map<string, { movie: string; best: number; moved: number; elsewhere: number; placed: number; pointer: number; cells: number[] }>();
             for (const run of fs.readdirSync(runsFolder))
                 for (const frame of fs.readdirSync(path.join(runsFolder, run))) {
                     const folder = path.join(runsFolder, run, frame);
@@ -270,11 +270,15 @@ describe.skipIf(!rom || !runsFolder)("Legend of Mana's painted world beside the 
                     if (ram.getInt32(LOM_ADDR_PRIMARY_OVERLAY & 0x1fffff, true) !== LOM_OVERLAY_WMAP) continue;
                     const state = lomSource.createSession(psx.memory)?.poll();
                     if (!state?.position) continue;
+                    /* the Lands of a longer game stand on the paper and hide it */
+                    if ((state.counters?.landsPlaced ?? 0) > 1) continue;
                     const pick = ram.getInt32(LOM_ADDR_WORLD_PICK & 0x1fffff, true);
                     const screen = readPng(path.join(folder, 'screen.png'));
                     const pixels = paperOnScreen(ram, cornerOf(pick));
                     const best = likeness(screen, world, pixels);
-                    const key = [0, 4].map(i => ram.getInt32((LOM_ADDR_WMAP_VIEW & 0x1fffff) + i, true)).join();
+                    /* a movie's views are its own: before and after are the one game's */
+                    const movie = run.split('-')[0] ?? run;
+                    const key = [movie, ...[0, 4].map(i => ram.getInt32((LOM_ADDR_WMAP_VIEW & 0x1fffff) + i, true))].join();
                     /* the paper isn't on the table yet, or a window lies on it */
                     if (!(best > (views.get(key)?.best ?? 0))) continue;
                     const moved = Math.max(...([[1, 0], [-1, 0], [0, 1], [0, -1]] as const).map(by => likeness(screen, world, pixels, by)));
@@ -289,7 +293,7 @@ describe.skipIf(!rom || !runsFolder)("Legend of Mana's painted world beside the 
                         /* a cell at the screen's edge shows too little to tell */
                         return pixels.filter(p => isHere(p) && isLookedAt(p)).length < 400 ? NaN : likeness(screen, world, pixels, [0, 0], isHere);
                     });
-                    views.set(key, { best, moved, elsewhere, placed: state.counters?.landsPlaced ?? NaN, pointer: (py ?? 0) * PART_CELLS + (px ?? 0), cells });
+                    views.set(key, { movie, best, moved, elsewhere, placed: state.counters?.landsPlaced ?? NaN, pointer: (py ?? 0) * PART_CELLS + (px ?? 0), cells });
                 }
             const seen = [...views.values()];
             expect(seen.length).toBeGreaterThan(1);
@@ -298,7 +302,8 @@ describe.skipIf(!rom || !runsFolder)("Legend of Mana's painted world beside the 
             expect(Math.min(...seen.map(s => s.best - s.moved))).toBeGreaterThan(0.1);
             expect(Math.max(...seen.map(s => s.elsewhere))).toBeLessThan(0.1);
             /* Home stands where the player put it: of the cells seen before and after, that one is hidden */
-            const [before, after] = seen.sort((m, n) => m.placed - n.placed);
+            const after = seen.find(v => v.placed === 1 && seen.some(o => o.movie === v.movie && o.placed === 0));
+            const before = seen.find(v => v.movie === after?.movie && v.placed === 0);
             expect([before?.placed, after?.placed]).toEqual([0, 1]);
             const hidden = (after?.cells ?? []).map((c, i) => (before?.cells[i] ?? NaN) - c);
             const inView = hidden.filter(h => !Number.isNaN(h));

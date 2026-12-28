@@ -1,5 +1,6 @@
 import type { consolePsx } from '../fake-psx.js';
 import {
+    LOM_CHARACTER,
     LOM_ADDR_BOOT_SENTINEL_A,
     LOM_ADDR_BOOT_SENTINEL_B,
     LOM_ADDR_CURRENT_LAND,
@@ -45,7 +46,8 @@ export function seedReadyHero(psx: FakePsx): void {
     writeAscii(psx, LOM_ADDR_HERO_RECORD, 'Shiloh');
     psx.writeU32(LOM_ADDR_HERO_RECORD + 0x20, 12 | (4800 << 8)); // Lv 12, EXP 4800
     psx.write(LOM_ADDR_HERO_RECORD + 0x24, 2, 185); // Saved Max HP
-    psx.write(LOM_ADDR_HERO_RECORD + 0x26, 2, 44); // Weapon Power
+    psx.write(LOM_ADDR_HERO_RECORD + 0x26, 2, 12); // the copy of the weapon's power, out of date
+    psx.write(LOM_ADDR_HERO_RECORD + LOM_CHARACTER.WEAPON_POWER, 2, 44);
     writeAscii(psx, LOM_ADDR_HERO_RECORD + 0x50, 'LorimarBlade');
     for (let i = 0; i < 8; i++) {
         psx.write(LOM_ADDR_HERO_RECORD + 0x30 + i * 2, 2, (15 + i) << 9);

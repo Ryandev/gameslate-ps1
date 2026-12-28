@@ -1,8 +1,8 @@
 /*! Derived from celophi/lom-decomp (MIT, Copyright (c) 2026 Christopher Harris) */
-import type { Catalogue, GamePack, GameState, StatusStripView } from '@gameslate/sdk';
+import type { Catalogue, Condition, GamePack, GameState, StatusStripView } from '@gameslate/sdk';
 import { psxTheme } from '../psx-theme.js';
 import { LOM_CHESTS_SET } from './addresses.js';
-import { LOM_ARTIFACTS, LOM_EVENTS, LOM_MANA_SPIRITS, lomSpiritItemId } from './items.js';
+import { LOM_ARTIFACTS, LOM_DIARY_IDS, LOM_EVENTS, LOM_MANA_SPIRITS, lomSpiritItemId } from './items.js';
 import { LOM_MANUAL } from './manual.js';
 import { LOM_LANDS, lomLocationName } from './places.js';
 import { LOM_GAME_ID } from './source.js';
@@ -55,7 +55,7 @@ const catalogue: Catalogue = {
         { id: 'eventsCompleted', label: 'Events Completed', max: 68 },
         { id: 'eventsActive', label: 'Active Events' },
         { id: 'eventsFailed', label: 'Missed Events' },
-        { id: 'cactusDiaries', label: 'Cactus Diaries', max: 70 },
+        { id: 'cactusDiaries', label: 'Cactus Diaries', max: LOM_DIARY_IDS.length },
         { id: 'techniquesLearned', label: 'Weapon Techniques' },
         { id: 'abilitiesLearned', label: 'Abilities Learned', max: 88 },
         { id: 'corralPets', label: 'Monster Corral Pets', max: 5, amount: true },
@@ -127,12 +127,20 @@ const catalogue: Catalogue = {
             slots: LOM_ARTIFACTS.map(art => art.id),
         },
     ],
-    missions: LOM_EVENTS.map(ev => ({
-        id: ev.id,
-        title: ev.fallbackTitle,
-        group: 'main',
-        done: { flag: ev.doneFlagId },
-    })),
+    missions: LOM_EVENTS.map(ev => {
+        /* the game's own Event List has it: a title ahead of time can give a tale away */
+        const isListed: Condition = { any: [{ flag: ev.activeFlagId }, { flag: ev.doneFlagId }, { flag: ev.failedFlagId }] };
+        return {
+            id: ev.id,
+            title: ev.fallbackTitle,
+            group: 'main',
+            done: { flag: ev.doneFlagId },
+            failed: { flag: ev.failedFlagId },
+            availableWhen: isListed,
+            /* on the title screen no Event is read, and an unread one is offered unless this holds it back */
+            revealWhen: isListed,
+        };
+    }),
     collectibles: [
         {
             id: 'lands_placed',
@@ -307,7 +315,7 @@ export const lomPack: GamePack = {
         return [
             `in ${lomLocationName(state.locationId)}${state.position?.roomId !== undefined ? ` (scene ${state.position.roomId})` : ''}${state.flags.inBattle ? ', in battle' : ''}`,
             `Hero Lv ${c.level ?? '?'}${c.expToNext !== undefined ? ` (${c.expToNext} EXP to the next level)` : ''}${hpFact ? `, ${hpFact}` : ''}${stFact}, Weapon Power ${c.weaponPower ?? '?'}, Lucre ${c.lucre ?? '?'}`,
-            `${c.landsPlaced ?? '?'}/26 Lands placed, ${c.eventsCompleted ?? '?'}/68 Events completed (${c.eventsActive ?? '?'} active), ${c.cactusDiaries ?? '?'}/70 Cactus Diaries, ${c.techniquesLearned ?? '?'} techniques & ${c.abilitiesLearned ?? '?'} abilities learned`,
+            `${c.landsPlaced ?? '?'}/26 Lands placed, ${c.eventsCompleted ?? '?'}/68 Events completed (${c.eventsActive ?? '?'} active), ${c.cactusDiaries ?? '?'}/${LOM_DIARY_IDS.length} Cactus Diaries, ${c.techniquesLearned ?? '?'} techniques & ${c.abilitiesLearned ?? '?'} abilities learned`,
             ...(unplacedArtifacts.length > 0
                 ? [`unplaced Artifacts in bag: ${unplacedArtifacts.join(', ')}`]
                 : []),

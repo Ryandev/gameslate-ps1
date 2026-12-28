@@ -26,7 +26,7 @@ const CommittedSchema = z.object({ locations: z.record(z.object({ reachedWhen: z
 /**
  * The places with the committed file's `reachedWhen` kept. It's written there by hand: the pack's
  * rule for it (story.ts) imports what plain Node can't load, and castlevania-sotn/story.test.ts
- * holds the two the same (SOTN-102).
+ * holds the two the same (SOTN-102); legend-of-mana's are held by manual.test.ts (LOM-23).
  */
 function withReached(gameId: string, places: Locations): Locations {
     const file = new URL(`../plugin/registry/games/${gameId}/manifest.json`, import.meta.url);
@@ -56,7 +56,7 @@ const SPECS = [
         id: 'legend-of-mana',
         title: 'Legend of Mana',
         capabilities: ['location', 'map_2d', 'inventory', 'objectives', 'stats', 'chat_chips'],
-        locations: named(LOM_REGISTRY_LOCATIONS),
+        locations: withReached('legend-of-mana', named(LOM_REGISTRY_LOCATIONS)),
     },
     {
         id: 'castlevania-sotn',
