@@ -67,13 +67,14 @@ export const XG_FIELD_LOCATIONS: readonly XgLocationSpec[] = [
         id: 'pirates-lair',
         name: "Bart's Lair",
         region: 'Ignas (Aveh)',
-        fieldRanges: [[74, 85]],
+        fieldRanges: [[74, 84]],
     },
     {
         id: 'nisan-sanctuary',
         name: 'Nisan & Road to Nisan',
         region: 'Ignas (Nisan)',
-        fieldRanges: [[86, 100]],
+        /* 85 is a shop of the town: its door opens on the same street as 86 to 92's */
+        fieldRanges: [[85, 100]],
     },
     {
         id: 'bledavik-aveh',

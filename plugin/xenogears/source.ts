@@ -300,12 +300,6 @@ export function xgState(
         flags['citanSwordUnlocked'] = (party.bits & (1 << 9)) !== 0;
         flags['emeraldaAdultUnlocked'] = (party.bits & (1 << 10)) !== 0;
     }
-    if (tracked.has('keyItems')) {
-        const held = owned.heldKeyCodes;
-        flags['hasAllBadges'] = held.has(0x4c) && held.has(0x4d) && held.has(0x4e);
-        flags['hasSteppingStones'] = held.has(0x65) && held.has(0x66) && held.has(0x67);
-        flags['hasThreeBooks'] = held.has(0x54) && held.has(0x55) && held.has(0x56);
-    }
 
     const { position, npcs } = xgActors(raw, tracked, onWorldMap, activeFieldId);
 

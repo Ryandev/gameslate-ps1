@@ -84,7 +84,6 @@ describe('xenogears PS1 live RAM source and pack views', () => {
                 onGear: false,
                 citanSwordUnlocked: true,
                 emeraldaAdultUnlocked: true,
-                hasAllBadges: true,
             },
         });
 
@@ -390,6 +389,11 @@ describe('xenogears PS1 live RAM source and pack views', () => {
             if (XG_TRACKED.has(group)) continue;
             expect(table, group).toContain(`| \`${group}\` |`);
         }
+    });
+
+    it('XG-27: lists the shop on Nisan’s street under Nisan, and the lair’s last room under the lair', () => {
+        expect(getXgLocationForField(85)).toBe('nisan-sanctuary');
+        expect(getXgLocationForField(84)).toBe('pirates-lair');
     });
 
     it('invents no party member, leader, enemy list or location', () => {
