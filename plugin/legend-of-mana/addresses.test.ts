@@ -208,9 +208,9 @@ describe('Legend of Mana addresses vs celophi/lom-decomp clang-18 probe', () => 
             expect(off.get('FieldCharacterRecord.info')).toBe(LOM_CHARACTER.INFO);
             expect(off.get('FieldCharacterRecord.progress')).toBe(LOM_CHARACTER.PROGRESS);
             expect(off.get('FieldCharacterRecord.hp')).toBe(LOM_CHARACTER.HP);
-            expect(off.get('FieldCharacterRecord.power')).toBe(LOM_CHARACTER.POWER);
             expect(off.get('FieldCharacterRecord.stats')).toBe(LOM_CHARACTER.STATS);
             expect(off.get('FieldCharacterRecord.equipment')).toBe(LOM_CHARACTER.EQUIPMENT);
+            expect(LOM_CHARACTER.EQUIPMENT + (off.get('FieldItemRecord.derived') ?? 0)).toBe(LOM_CHARACTER.WEAPON_POWER);
 
             expect(off.get('FieldActor.x')).toBe(LOM_FIELD_ACTOR.X);
             expect(off.get('FieldActor.y')).toBe(LOM_FIELD_ACTOR.Y);

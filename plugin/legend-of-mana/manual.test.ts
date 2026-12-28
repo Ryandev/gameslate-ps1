@@ -1,6 +1,8 @@
+import fs from 'node:fs';
 import {
     createEvaluationContext,
     evaluate,
+    GameManifestSchema,
     referenceFound,
     spoilerView,
     type GameState,
@@ -8,8 +10,7 @@ import {
 } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
 import { LOM_STORY_ORDER, LOM_STORY_REACH, LOM_STORY_SECTION_ID, storyEntryId } from './manual.js';
-import { LOM_TRACKED } from './evidence.js';
-import { LOM_EVENTS } from './items.js';
+import { LOM_ARTIFACTS, LOM_EVENTS } from './items.js';
 import { lomPack } from './pack.js';
 
 const cat = lomPack.catalogue;
@@ -45,8 +46,7 @@ const textOf = (e: ReferenceEntry) => [
 ];
 const ALL_TEXT = cat.reference.flatMap(s => [s.title, s.intro ?? '', ...s.entries.flatMap(textOf)]);
 
-/* a save in Home: the shipped decode leaves the Events' flags out (source.test.ts, HONEST-02),
- * so `events` absent is the shipped state, and a record of flags the state once they're read */
+/* a save in Home, with the flags the Events read as; none while they can't be read */
 const save = (events?: Readonly<Record<string, boolean>>): GameState => ({
     phase: 'in_stage',
     provenance: { source: 'ram', asOf: 1 },
@@ -55,16 +55,14 @@ const save = (events?: Readonly<Record<string, boolean>>): GameState => ({
     objectives: {},
     flags: { placed_artifact_mailbox: true, ...events },
 });
-/* every Event's flags, each done but the final story's (id 20) unless `finalDone` */
-const eventsRead = (finalDone: boolean) =>
+/* every Event's flags, only `done` of them done */
+const eventsRead = (...done: number[]) =>
     Object.fromEntries(
-        LOM_EVENTS.flatMap(ev => {
-            const done = ev.eventId === 20 ? finalDone : true;
-            return [
-                [ev.doneFlagId, done],
-                [ev.activeFlagId, false],
-            ];
-        }),
+        LOM_EVENTS.flatMap(ev => [
+            [ev.doneFlagId, done.includes(ev.eventId)],
+            [ev.activeFlagId, false],
+            [ev.failedFlagId, false],
+        ]),
     );
 
 describe("LOM-01: Ref reads like the game's manual", () => {
@@ -97,26 +95,19 @@ describe('LOM-02: the story so far waits for a proven read', () => {
     it('LOM-02: tells the opening, the three arcs and the final story, in that order', () =>
         expect(story.map(e => e.id)).toEqual((['home', 'jumi', 'faerie-war', 'dragons', 'mana-tree'] as const).map(storyEntryId)));
 
-    it('LOM-02: tells the opening from the start and holds every later part on the final story’s Event', () => {
-        expect(story.map(e => e.revealWhen)).toEqual([
-            undefined,
-            ...LOM_STORY_ORDER.slice(1).map(() => ({ flag: 'event_done_20' })),
-        ]);
+    it('LOM-02: tells the opening from the start, and each tale only once its own last Event is done', () => {
         expect(Object.keys(LOM_STORY_REACH)).toEqual([...LOM_STORY_ORDER]);
+        const told = (state: GameState) => story.filter(e => !e.revealWhen || evaluate(e.revealWhen, state) === 'met').map(e => e.id);
+        expect(told(save(eventsRead()))).toEqual(['story_home']);
+        expect(told(save(eventsRead(36)))).toEqual(['story_home', 'story_jumi']);
+        expect(told(save(eventsRead(16)))).toEqual(['story_home', 'story_faerie-war']);
+        expect(told(save(eventsRead(43)))).toEqual(['story_home', 'story_dragons']);
+        expect(told(save(eventsRead(20)))).toEqual(['story_home', 'story_mana-tree']);
+        /* begun again after the ending: the Events are cleared, the save says it was finished */
+        expect(told(save({ ...eventsRead(), newGamePlus: true }))).toEqual(['story_home', 'story_mana-tree']);
     });
 
-    /* the shared gate opens all three arcs at the end, played or not: fine while it never holds,
-     * wrong once the Events are read, so lifting the group fails here until each arc has its own */
-    it('LOM-02: uses the one shared gate only while the Events are unread', () => {
-        const arcs = story.slice(1, 4).map(e => JSON.stringify(e.revealWhen));
-        expect({
-            eventsTracked: LOM_TRACKED.has('events'),
-            arcsShareOneGate: new Set(arcs).size === 1,
-            introSaysUnread: /can’t yet tell/.test(section(LOM_STORY_SECTION_ID).intro ?? ''),
-        }).toEqual({ eventsTracked: false, arcsShareOneGate: true, introSaysUnread: true });
-    });
-
-    it('LOM-02: as shipped (the Events unread), holds every later part back: "?" at level 2, nothing at level 1', () => {
+    it('LOM-02: before the Events can be read (no game loaded), holds every later part back: "?" at level 2, nothing at level 1', () => {
         const s = save();
         const [first, ...rest] = story;
         if (!first) throw new Error('no story');
@@ -124,13 +115,6 @@ describe('LOM-02: the story so far waits for a proven read', () => {
         for (const e of rest) {
             expect(reveal(e, s), e.id).toBe('unknown');
             expect(views(e, s), e.id).toEqual(['withheld', 'masked', 'shown']);
-        }
-    });
-
-    it('LOM-02: once the Events are read, opens the later parts when the final story is done and not before', () => {
-        for (const e of story.slice(1)) {
-            expect(reveal(e, save(eventsRead(false))), e.id).toBe('unmet');
-            expect(reveal(e, save(eventsRead(true))), e.id).toBe('met');
         }
     });
 
@@ -204,4 +188,22 @@ describe('LOM-04: how to play names the PlayStation’s buttons the sources agre
     it('LOM-04: names no Circle, Square or Triangle anywhere in How to Play', () =>
         /* lower-case "square" stays allowed: Land Make's grid has squares */
         expect(howText.filter(t => /Circle|Square|Triangle|circle|triangle|square button|[○△□◯]/.test(t))).toEqual([]));
+});
+
+describe('LOM-23: a Land the hero has placed is named on any device', () => {
+    const { locations } = GameManifestSchema.parse(
+        JSON.parse(fs.readFileSync(new URL('../registry/games/legend-of-mana/manifest.json', import.meta.url), 'utf8')),
+    );
+
+    it.each(LOM_ARTIFACTS.map(a => [a.landName, a.id] as const))('%s is reached once its Artifact is placed', (name, artifactId) => {
+        const land = Object.values(locations).find(l => l.name === name);
+        expect(land?.reachedWhen).toEqual({ flag: `placed_${artifactId}` });
+    });
+
+    it('the places no Artifact makes say nothing', () =>
+        expect(Object.keys(locations).filter(id => !locations[id]?.reachedWhen)).toEqual(['the-flames', 'world-map', 'cutscene', 'menus']));
+
+    /* the app holds back a title that names a place not reached, and a new hero has only Home */
+    it("the story's opening names no place but Home in its title", () =>
+        expect(LOM_ARTIFACTS.filter(a => a.landName !== 'Home' && story[0]?.title.includes(a.landName))).toEqual([]));
 });

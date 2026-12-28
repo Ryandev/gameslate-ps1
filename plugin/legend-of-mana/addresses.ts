@@ -70,9 +70,11 @@ export const LOM_CHARACTER = {
     INFO: 0x18, // FieldCharacterRecord.info
     PROGRESS: 0x20, // FieldCharacterRecord.progress (low u8 level, high 24b experience)
     HP: 0x24, // FieldCharacterRecord.hp
-    POWER: 0x26, // FieldCharacterRecord.power
     STATS: 0x30, // FieldCharacterRecord.stats[8]
     EQUIPMENT: 0x50, // FieldCharacterRecord.equipment[0] (weapon FieldItemRecord)
+    /* the weapon's own `derived.weapon.power`, which the Equipment page and battles use:
+     * `FieldCharacterRecord.power` is a copy a save can hold out of date */
+    WEAPON_POWER: 0x74,
 } as const;
 
 /* Companions & battle totals inside `SavedGameLayout` */

@@ -73,7 +73,7 @@ export const LOM_BACKSTORY: ReadonlyArray<{ readonly id: string } & LomManualTex
 
 export const LOM_STORY: Readonly<Record<LomStoryStage, LomManualText>> = {
     home: {
-        title: 'Home and Domina',
+        title: 'Starting out from Home',
         summary: 'Li’l Cactus keeps house with you at Home; Domina is the first town you head for.',
         notes: [
             'No single road runs through the game: three long tales open as you go, in whatever order you meet them.',
@@ -158,9 +158,9 @@ export const LOM_HOW_TO_PLAY: readonly LomHowTo[] = [
         title: 'Mana and spirits',
         summary: 'Each land has Mana levels that shift as you build next to it.',
         notes: [
-            'Mana has eight elements, each ruled by a spirit.',
-            'A newly placed land changes the levels of its neighbors, from 0 up to 3.',
-            'Where an element runs high, its spirit may turn up when you walk in.',
+            'You may meet a spirit on arriving in a land that is strong in its element.',
+            'The eight of them, from Wisp’s light to Undine’s water, are listed above under The 8 Mana Spirits.',
+            'Levels are counted from 0 to 3, and setting an Artifact down alongside can alter them.',
         ],
     },
     {

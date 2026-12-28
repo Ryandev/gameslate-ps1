@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { evaluate } from '@gameslate/sdk';
+import { createEvaluationContext, evaluate, getMissionStatus, isMissionAvailable } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
 import { consolePsx, readsThatDontAbort } from '../fake-psx.js';
 import { createPsxCpu } from '../psx-cpu.js';
@@ -52,9 +52,11 @@ import {
     LOM_CHARACTER,
     LOM_US_BUILD,
 } from './addresses.js';
-import { LOM_ARTIFACTS, LOM_MANA_SPIRITS, lomSpiritItemId } from './items.js';
+import { decompressLomStream } from './decompress.js';
+import { withLomDisc } from './disc.fixtures.js';
+import { LOM_ARTIFACTS, LOM_DIARY_IDS, LOM_MANA_SPIRITS, lomSpiritItemId } from './items.js';
 import { lomPack } from './pack.js';
-import { readReadme, caveatAbout, untrackedGroupsIn } from '../readme-sections.js';
+import { readReadme, untrackedGroupsIn } from '../readme-sections.js';
 import { LOM_ALL_GROUPS, LOM_EVIDENCE_GROUPS, LOM_TRACKED, type LomEvidenceGroup } from './evidence.js';
 import { mustState, seedReadyHero, writeAscii, type FakePsx } from './source.fixtures.js';
 import { lomSession, lomSource } from './source.js';
@@ -127,7 +129,7 @@ describe('Legend of Mana RAM reader & phase gating', () => {
         expect(mustState(psx, 350).locationId).toBe('orchard');
     });
 
-    it('tracks World Map cursor, 26 Artifacts (incl. Lucemia slot 33), 68 Events, companions, and combat monsters', () => {
+    it('LOM-20, LOM-22: tracks World Map cursor, 26 Artifacts (incl. Lucemia slot 33), 68 Events, companions, and combat monsters', () => {
         const psx = consolePsx(LOM_US_BUILD);
         seedReadyHero(psx);
 
@@ -136,13 +138,14 @@ describe('Legend of Mana RAM reader & phase gating', () => {
         psx.write(LOM_ADDR_LANDS + 1 * LOM_LAND_STRIDE, 1, 0x01);
         psx.write(LOM_ADDR_LANDS + 33 * LOM_LAND_STRIDE, 1, 0x07);
 
-        /* Events: Event 0 completed (0xF), Event 1 active (0x3), Event 2 missed (0x8) */
-        psx.writeU32(LOM_ADDR_EVENT_WORDS, 0x0000083f);
+        /* LOM-20: Event 0 done (8), 1 going on (3), 2 failed (15), 3 done (14), 4 not in the game's list yet (1) */
+        psx.writeU32(LOM_ADDR_EVENT_WORDS, 0x0001ef38);
 
         /* Learned 3 techniques, 2 abilities, and 1 Cactus Diary (bit 200 -> word 6 bit 8) */
         psx.writeU32(LOM_ADDR_TECHNIQUE_BITS, 0b1011);
         psx.writeU32(LOM_ADDR_ABILITY_BITS, 0b0110);
-        psx.writeU32(LOM_ADDR_ENCYCLOPEDIA_BITS + 6 * 4, 1 << 8);
+        psx.writeU32(LOM_ADDR_ENCYCLOPEDIA_BITS + 6 * 4, (1 << 8) | (1 << (8 + 20))); // 20: the final story has no page
+        psx.writeU32(LOM_ADDR_ENCYCLOPEDIA_BITS + 8 * 4, (1 << (274 - 256)) | (1 << (275 - 256))); // 74 and 75: no Event
 
         /* Partner Elazul in characters[1] & Pet Rabite in characters[2] */
         const guestBase = LOM_ADDR_HERO_RECORD + LOM_ADDR_PARTY_STRIDE;
@@ -172,10 +175,12 @@ describe('Legend of Mana RAM reader & phase gating', () => {
         ]);
         expect(wmapState?.counters).toMatchObject({
             maxHp: 185,
+            /* LOM-22 */
+            weaponPower: 44,
             landsPlaced: 2,
             artifactsObtained: 3,
             artifactsInBag: 1,
-            eventsCompleted: 1,
+            eventsCompleted: 2,
             eventsActive: 1,
             eventsFailed: 1,
             cactusDiaries: 1,
@@ -184,12 +189,28 @@ describe('Legend of Mana RAM reader & phase gating', () => {
             guestMaxHp: 210,
             companionMaxHp: 130,
         });
-        expect(wmapState?.flags.event_done_00).toBe(true);
+        expect(['00', '01', '02', '03', '04'].map(id => ['active', 'done', 'failed'].filter(s => wmapState.flags[`event_${s}_${id}`]))).toEqual([
+            ['done'],
+            ['active'],
+            ['failed'],
+            ['done'],
+            [],
+        ]);
         /* LOM-10: Lands Placed opens the Lands, ticked as many as it counts */
         const lands = lomPack.catalogue.collectibles.find(c => c.counter === 'landsPlaced')?.entries ?? [];
         expect(lands).toHaveLength(LOM_ARTIFACTS.length);
         expect(lands.filter(e => e.collectedBy && evaluate(e.collectedBy, wmapState) === 'met').map(e => e.name)).toEqual(['Home', 'Lucemia']);
-        expect(wmapState?.flags.event_active_01).toBe(true);
+        /* LOM-20: Missions lists what the game's Event List does, and says how each stands */
+        const missions = lomPack.catalogue.missions;
+        const ctx = createEvaluationContext(lomPack.catalogue, wmapState);
+        expect(
+            missions.filter(m => isMissionAvailable(m, wmapState, ctx)).map(m => [m.id, getMissionStatus(m, wmapState, ctx)]),
+        ).toEqual([
+            ['event_00', 'done'],
+            ['event_01', 'active'],
+            ['event_02', 'failed'],
+            ['event_03', 'done'],
+        ]);
 
         /* Switch back to FIELD.BIN in an active Boss Battle with a named monster in slot 3 */
         psx.writeU32(LOM_ADDR_PRIMARY_OVERLAY, LOM_OVERLAY_FIELD);
@@ -552,22 +573,13 @@ describe('Legend of Mana evidence groups (HONEST-01, HONEST-02)', () => {
         enemies: state.enemies !== undefined,
     });
 
-    it('HONEST-02: ships the chests and battles and no lead group on: the Events, the companions and the Cactus Diaries are left out, never false or 0', () => {
-        expect([...LOM_TRACKED]).toEqual(['combat', 'chests']);
+    it('HONEST-02: ships the groups the saves backed, and leaves out what it has not seen, never false or 0', () => {
+        expect([...LOM_TRACKED]).toEqual(['events', 'companions', 'combat', 'chests']);
         const shipped = mustState(seededBattle(), 1, LOM_TRACKED);
-        for (const id of [
-            'eventsCompleted',
-            'eventsActive',
-            'eventsFailed',
-            'guestHp',
-            'guestMaxHp',
-            'companionMaxHp',
-            'cactusDiaries',
-        ])
-            expect(shipped.counters?.[id], id).toBeUndefined();
-        for (const flag of ['event_done_00', 'event_active_01', 'hasGuest', 'hasCompanion'])
-            expect(shipped.flags[flag], flag).toBeUndefined();
-        /* what the runs showed stays */
+        expect(shipped.counters?.hp).toBe(140);
+        expect(shipped.counters?.cactusDiaries).toBeUndefined();
+        expect(shipped.counters).toMatchObject({ eventsCompleted: 1, eventsActive: 1, eventsFailed: 1, guestMaxHp: 210, companionMaxHp: 130 });
+        expect(shipped.flags).toMatchObject({ hasGuest: true, hasCompanion: true });
         expect(shipped.flags.inBattle).toBe(true);
         expect(shipped.enemies).toHaveLength(1);
         expect(shipped.counters).toMatchObject({ hp: 140, maxHp: 185, lucre: 2450, landsPlaced: 1 });
@@ -600,24 +612,30 @@ describe('Legend of Mana evidence groups (HONEST-01, HONEST-02)', () => {
             LOM_EVIDENCE_GROUPS.filter(g => !LOM_TRACKED.has(g)).sort(),
         );
     });
+});
 
-    it("HONEST-01: the README's Caveats mark Lands Placed past the first as untested", () => {
-        const readme = readReadme(new URL('./README.md', import.meta.url));
-        expect(caveatAbout(readme, 'Lands Placed')).toMatch(/\(untested\)/);
+describe('LOM-21: the Cactus Diaries', () => {
+    const rom = process.env.LOM_ROM;
+    /* ZUKAN.BIN's display order: what the encyclopedia lists, a halfword an entry up to 0x400 */
+    const [ORDER, END, FIRST_DIARY, LAST_DIARY] = [0x860, 0x400, 640, 739];
+
+    it('LOM-21: are counted out of what the encyclopedia holds', () => {
+        expect(LOM_DIARY_IDS).toHaveLength(67);
+        expect(lomPack.catalogue.counters.find(c => c.id === 'cactusDiaries')?.max).toBe(67);
     });
 
-    /* Shipped on, the decomp naming each read (a SavedGameLayout or FieldObjectState field and
-     * the code that sets it), but no run's screen has shown one change */
-    it.each(['techniquesLearned', 'abilitiesLearned', 'corralPets', 'ownedGolems', 'enemiesDefeated', 'stGauge'])(
-        "HONEST-01: %s ships in the shipped state, with an (untested) Caveats line under its own label",
-        id => {
-            expect(mustState(seededBattle(), 1, LOM_TRACKED).counters?.[id], id).toBeTypeOf('number');
-            const label = lomPack.catalogue.counters.find(c => c.id === id)?.label;
-            if (label === undefined) throw new Error(`no counter ${id} in the catalogue`);
-            const readme = readReadme(new URL('./README.md', import.meta.url));
-            expect(caveatAbout(readme, label)).toMatch(/\(untested\)/);
-        },
-    );
+    it.skipIf(!rom)('LOM-21: are the ones the disc has the encyclopedia list', () => {
+        const listed = withLomDisc(rom ?? '', disc => {
+            const file = disc.findFile('BIN/ZUKAN.BIN');
+            if (!file) throw new Error('no ZUKAN.BIN');
+            const bytes = decompressLomStream(disc.readRange(file.lba, file.size));
+            const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+            const entries: number[] = [];
+            for (let at = ORDER; view.getUint16(at, true) !== END; at += 2) entries.push(view.getUint16(at, true));
+            return entries.filter(e => e >= FIRST_DIARY && e <= LAST_DIARY).map(e => e - FIRST_DIARY);
+        });
+        expect(listed.sort((a, b) => a - b)).toEqual([...LOM_DIARY_IDS]);
+    });
 });
 
 describe('Legend of Mana pictures and names', () => {

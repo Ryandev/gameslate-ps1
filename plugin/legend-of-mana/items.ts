@@ -75,6 +75,7 @@ export interface LomEventMissionSpec {
     readonly fallbackTitle: string;
     readonly doneFlagId: string;
     readonly activeFlagId: string;
+    readonly failedFlagId: string;
 }
 
 function buildEventMissionSpecs(): readonly LomEventMissionSpec[] {
@@ -89,6 +90,7 @@ function buildEventMissionSpecs(): readonly LomEventMissionSpec[] {
             fallbackTitle: `Event ${ordinal}`,
             doneFlagId: `event_done_${suffix}`,
             activeFlagId: `event_active_${suffix}`,
+            failedFlagId: `event_failed_${suffix}`,
         });
         ordinal += 1;
     }
@@ -97,3 +99,11 @@ function buildEventMissionSpecs(): readonly LomEventMissionSpec[] {
 
 /* Exactly 68 valid Teardrop Crystal / Cactus Diary quests (IDs 0..77 minus 10 unused slots) */
 export const LOM_EVENTS: readonly LomEventMissionSpec[] = buildEventMissionSpecs();
+
+/** The final story's Event: the one with no page in the Cactus Diary. */
+export const LOM_FINAL_EVENT_ID = 20;
+
+/** The Events Li'l Cactus writes a page on, as the game's own encyclopedia lists its Cactus Diaries. */
+export const LOM_DIARY_IDS: readonly number[] = LOM_EVENTS.map(ev => ev.eventId).filter(
+    id => id !== LOM_FINAL_EVENT_ID,
+);

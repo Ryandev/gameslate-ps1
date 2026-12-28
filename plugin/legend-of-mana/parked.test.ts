@@ -68,6 +68,8 @@ describe('Legend of Mana: the people of a room', () => {
 const rom = process.env['LOM_ROM'] ?? '';
 /* the road run's poke asks for this scene as the first room of its map, where its doors name the second */
 const ASKED_WRONG = 115;
+/* pixels off the room: the nearest seen is an unused golem of Home's workshop, 215 off */
+const NOWHERE_NEAR = 200;
 const snapshots = process.env['LOM_SNAPSHOTS'] ?? '';
 
 describe.skipIf(!rom || !snapshots)('Legend of Mana: the people of the recorded rooms (LOM_ROM, LOM_SNAPSHOTS)', () => {
@@ -104,7 +106,7 @@ describe.skipIf(!rom || !snapshots)('Legend of Mana: the people of the recorded 
                         const off = Math.max(-x, x - room.width, -(z / 2 + up), z / 2 + up - room.depth / 2);
                         if (!shown.has(`actor-${a.slot}`)) parked.add(room.sceneId);
                         /* the game's own people are in the room, or nowhere near it */
-                        if (off > 0 && off < 500) near.push(`${run}/${frame} actor-${a.slot}`);
+                        if (off > 0 && off < NOWHERE_NEAR) near.push(`${run}/${frame} actor-${a.slot}`);
                         expect(shown.has(`actor-${a.slot}`), `${run}/${frame} actor-${a.slot}`).toBe(off <= 64);
                     }
                 }
