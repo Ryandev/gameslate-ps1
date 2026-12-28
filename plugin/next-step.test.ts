@@ -67,7 +67,7 @@ const NOT_BEFORE: Record<string, ReadonlyArray<readonly [RegExp, string | null]>
     'vagrant-story': [
         [/Sydney|Hardin|Joshua|Callo|Merlose|Guildenstern|Samantha|Bardorba/, null],
         [/Duane|Grissom|Rosencrantz|Tieger|Neesa|Crimson Blade|Riskbreaker/, null],
-        [/minotaur|dullahan|golem|dragon|wyvern|ogre|\blich|kali|marid|ifrit|\bdao\b|crusader|elemental|earthquake\b(?!’s Mark)/i, null],
+        [/minotaur|dullahan|golem|dragon|wyvern|ogre|\blich|kali|marid|ifrit|\bdao\b|crusader|elemental|lizardm[ae]n|goblin|earthquake\b(?!’s Mark)/i, null],
         [/Catacombs/, 'step_cellar_down'],
         [/Sanctum/, 'step_catacombs_lily_door'],
         [/Town Center/, 'step_town_scout'],

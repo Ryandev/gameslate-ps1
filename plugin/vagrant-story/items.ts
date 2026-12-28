@@ -74,6 +74,7 @@ export interface VsStoryFlagSpec {
 }
 
 export const VS_STORY_FLAGS: readonly VsStoryFlagSpec[] = [
+    { id: 'shrine_open', offset: 0xbe, from: 2 },
     { id: 'won_ogre_lord', offset: 0xe6, from: 20 },
     { id: 'won_snow_dragon', offset: 0xe6, from: 30 },
     { id: 'won_marid', offset: 0x10f, from: 1 },

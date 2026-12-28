@@ -83,6 +83,7 @@ Legend of Mana's and the Chronos': Ref read like the manuals that used to come w
 - **VS-25** A step's title is the thing to do, in 48 characters at most; its text is one to four short sentences on where to
   go and how, in our own words. (2026-12-28)
 - **VS-26** The disc bears the steps out: each value a step waits for is set by the script of the place it sends the player
-  to and by no other, and each door a step opens is there and wants the key or sigil the step names. (2026-12-28)
+  to and by no other, never only once a later step's
+  own script has run, and each door a step opens is there and wants the key or sigil the step names. (2026-12-28)
 - **VS-27** No step or chapter heading names who is met or what is fought, and none names an area, key or later power
   before the step that brings the player to it. (2026-12-28)

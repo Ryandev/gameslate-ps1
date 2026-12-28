@@ -111,7 +111,7 @@ const CHAPTERS: readonly Chapter[] = [
                 in: 'catacombs',
                 title: 'Clear the Room East of the Shrine',
                 text: 'Take the shrine’s east door into The Lamenting Mother and beat what appears there. It fades if you are slow: leave and come back to try again. Then return to the shrine, and the north door will open.',
-                done: route(5),
+                done: won('shrine_open'),
             },
             {
                 id: 'step_catacombs_spring',
@@ -124,7 +124,7 @@ const CHAPTERS: readonly Chapter[] = [
                 id: 'step_catacombs_lily',
                 in: 'catacombs',
                 title: 'Win the Lily Sigil',
-                text: 'From The Withered Spring, keep south until you reach The Beast’s Domain. Two lizardmen drop from its ceiling, and one of them leaves the Lily Sigil.',
+                text: 'From The Withered Spring, keep south until you reach The Beast’s Domain. Two foes drop from its ceiling, and one of them leaves the Lily Sigil.',
                 done: route(6),
             },
             {
@@ -240,7 +240,7 @@ const CHAPTERS: readonly Chapter[] = [
                 id: 'step_mines_fern_door',
                 in: 'abandoned-mines-b1',
                 title: 'Open the Fern Door',
-                text: 'Past The Smeltry, cross the gap in Clash of Hyaenas and go east to Live Long and Prosper. Beat the goblins there, then use the Fern Sigil on the far door.',
+                text: 'Past The Smeltry, cross the gap in Clash of Hyaenas and go east to Live Long and Prosper. Win the fight there, then use the Fern Sigil on the far door.',
                 done: entered(281),
             },
             {
@@ -308,7 +308,7 @@ const CHAPTERS: readonly Chapter[] = [
                 in: 'snowfly-forest',
                 title: 'Find the Clearing in the Forest',
                 text: 'From The Faerie Circle keep south until you are in Traces of the Beast. There go west to Fluttering Hope, then south. If you lose your way, a mossy tree can turn you to face south.',
-                done: story(43),
+                done: entered(201),
             },
             {
                 id: 'step_forest_dragon',

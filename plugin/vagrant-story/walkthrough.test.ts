@@ -13,7 +13,7 @@ import { describe, expect, it } from 'vitest';
 import { consolePsx } from '../fake-psx.js';
 import { openPsxDisc } from '../psx-iso.js';
 import { VS_STATE_FLAGS_BASE, VS_STORY, VS_US_BUILD } from './addresses.js';
-import { VS_ROOMS_SET } from './checklists.js';
+import { VS_ROOMS_SET, vsBit } from './checklists.js';
 import { VS_SIGILS, VS_STORY_FLAGS } from './items.js';
 import { parseVsMenu5DoorTables, parseVsMpdRoom, readVsZoneMapLookup } from './mpd.js';
 import { vsPack } from './pack.js';
@@ -51,6 +51,7 @@ const newGame = (): GameState => ({
 function after(state: GameState, cond: Condition | undefined): GameState {
     if (!cond) return state;
     if ('any' in cond) return after(state, cond.any[0]);
+    if ('all' in cond) return cond.all.reduce(after, state);
     if ('counter' in cond) {
         const now = Math.max(state.counters?.[cond.counter] ?? 0, cond.gte ?? 0);
         return { ...state, counters: { ...state.counters, [cond.counter]: now } };
@@ -104,6 +105,20 @@ describe('VS-24: Next, from the manor to the last fight', () => {
         expect(nextId(after(having(STEPS.slice(0, at)), { counter: 'routeProgress', gte: 24 }))).toBe('step_mines2_dragon');
     });
 
+    it('VS-24: the fight in the clearing is Next while it goes on, before the story moves', () => {
+        const at = STEPS.findIndex(s => s.id === 'step_forest_south');
+        const fighting = after(having(STEPS.slice(0, at)), { all: [{ counter: 'storyProgress', gte: 42 }, vsBit(VS_ROOMS_SET, 201)] });
+        expect(fighting.counters).toMatchObject({ storyProgress: 42, routeProgress: 20 });
+        expect(nextId(fighting)).toBe('step_forest_dragon');
+    });
+
+    it('VS-24: the shrine’s door opens with the scene there, before anyone has touched it again', () => {
+        const at = STEPS.findIndex(s => s.id === 'step_catacombs_ghost');
+        const shaken = after(having(STEPS.slice(0, at)), { flag: 'shrine_open' });
+        expect(shaken.counters?.routeProgress).toBe(4);
+        expect(nextId(shaken)).toBe('step_catacombs_spring');
+    });
+
     it('VS-24: a sigil used up on its door stays found, and one never found is not', () => {
         const withSigil = (id: string, byte: number) => {
             const psx = seedWineCellarConsole();
@@ -146,7 +161,7 @@ const SET_BY: Readonly<Record<string, string>> = {
     step_sanctum_stone: '0017', step_sanctum_dragon: '0018', step_sanctum_up: 'MAP147', step_town_scout: '0064',
     step_town_crimson: '0036', step_town_crimson_door: 'MAP105', step_town_mines: 'MAP260', step_mines_wyvern: '0051',
     step_mines_fire: '0052', step_mines_ogre: '0053', step_mines_out: 'MAP152', step_town_villeport: '0042',
-    step_town_over: 'MAP220', step_undercity_crab: '0054', step_undercity_out: 'MAP200', step_forest_south: 'MAP201',
+    step_town_over: 'MAP220', step_undercity_crab: '0054', step_undercity_out: 'MAP200',
     step_forest_dragon: '0023', step_forest_hewn: 'MAP203 0025', step_forest_out: 'MAP108', step_keep_duel: '0065',
     step_mines2_clock: 'MAP288', step_mines2_dragon: '0077', step_mines2_out: 'MAP241', step_mines2_street: 'MAP162',
     step_east_bazaar: '0057', step_sigils_ambush: '0073', step_quarry_door: 'MAP311', step_quarry_water: '0060',
@@ -174,6 +189,78 @@ const SET_FLAG = 0x50;
 const EQUALS = 0x70;
 const setBytes = (offset: number, value: number) =>
     Buffer.from([SET_FLAG, EQUALS | (offset >> 6), (offset & 0x3f) << 2, value]);
+/** `[0x40, how | flag, flag << 2, value, u16 skip]`: skips ahead unless the flag compares as asked */
+const UNLESS = 0x40;
+/** `[0x42, u16 skip]`: skips ahead, as before the other half of a choice */
+const JUMP = 0x42;
+const COMPARE: Readonly<Record<number, readonly [string, (flag: number, value: number) => boolean]>> = {
+    0x00: ['<=', (f, v) => f <= v], 0x10: ['>=', (f, v) => f >= v], 0x20: ['==', (f, v) => f === v],
+    0x30: ['!=', (f, v) => f !== v], 0x40: ['<', (f, v) => f < v], 0x50: ['>', (f, v) => f > v],
+    0x60: ['&', (f, v) => (f & v) !== 0],
+};
+/** the first entries of `opcodeLengths` in `BATTLE.PRG`, which has how many bytes each opcode takes */
+const OPCODE_LENGTHS_START = [1, 10, 3, 3, 4, 18, 11, 11, 38, 0, 1, 1];
+const SCRIPT_HEADER_BYTES = 16;
+
+type Script = ReadonlyArray<{ readonly at: number; readonly bytes: Buffer }>;
+const flagOf = (op: Buffer) => ((op.readUInt8(1) & 0x0f) << 6) | (op.readUInt8(2) >> 2);
+
+/** One script's instructions, from its header to the text after them. */
+function readScript(script: Buffer, lengths: Buffer): Script {
+    const ops: Array<{ at: number; bytes: Buffer }> = [];
+    if (script.length < SCRIPT_HEADER_BYTES) return ops;
+    const end = Math.min(script.readUInt16LE(2), script.length);
+    for (let at = SCRIPT_HEADER_BYTES; at < end; ) {
+        const length = lengths.readUInt8(script.readUInt8(at));
+        if (length === 0) throw new Error(`no such opcode: 0x${script.readUInt8(at).toString(16)}`);
+        ops.push({ at, bytes: script.subarray(at, at + length) });
+        at += length;
+    }
+    return ops;
+}
+
+/** A room's scripts: the one run on entering, then its local ones, each at the place a table of 16 gives. */
+function roomScripts(room: Buffer, lengths: Buffer): Script[] {
+    const section = (header: number) => {
+        const from = room.readUInt32LE(header);
+        return room.subarray(from, from + room.readUInt16LE(header + 4));
+    };
+    const entry = section(0x10);
+    const local = section(0x18);
+    const starts = Array.from({ length: 16 }, (_, i) => (2 * i + 2 <= local.length ? local.readUInt16LE(2 * i) : 0));
+    const first = Math.min(...starts.filter(at => at > 0));
+    const own = starts.slice(0, Math.min(16, first / 2)).filter(at => at > 0 && at < local.length);
+    return [entry, ...own.map(at => local.subarray(at))].map(script => readScript(script, lengths));
+}
+
+interface FlagGuard {
+    readonly flag: number;
+    readonly holds: (value: number) => boolean;
+    readonly text: string;
+}
+
+/** What a script asks of flags on the way to its instruction at `at`: each test round it, and each whose other half it is in. */
+function guardsRound(script: Script, at: number): FlagGuard[] {
+    return script.flatMap(({ at: from, bytes: op }): FlagGuard[] => {
+        const compare = op.readUInt8(0) === UNLESS ? COMPARE[op.readUInt8(1) & 0xf0] : undefined;
+        if (!compare || from >= at) return [];
+        const [sign, met] = compare;
+        const value = op.readUInt8(3);
+        const flag = flagOf(op);
+        const text = `0x${flag.toString(16)} ${sign} ${value}`;
+        const other = from + op.readUInt16LE(4);
+        if (other > at) return [{ flag, holds: f => met(f, value), text }];
+        const over = script.find(o => o.at + o.bytes.length === other);
+        const skipped = over?.bytes.readUInt8(0) === JUMP && over.at + over.bytes.readUInt16LE(1) > at;
+        return skipped ? [{ flag, holds: f => !met(f, value), text: `not ${text}` }] : [];
+    });
+}
+
+/** Where a script sets flags outright, and to what. */
+const flagsSet = (script: Script) =>
+    script.filter(o => o.bytes.readUInt8(0) === SET_FLAG && (o.bytes.readUInt8(1) & 0xf0) === EQUALS)
+        .map(o => ({ at: o.at, flag: flagOf(o.bytes), value: o.bytes.readUInt8(3) }));
+
 /** the developers' own test room jumps to any point of the story: its events are 504 and up */
 const TEST_ROOM_EVENTS = 504;
 
@@ -236,22 +323,61 @@ describe.runIf(rom !== '')('VS-26: the disc has the story, the doors and the pla
     };
     const roomFile = (room: number) => `MAP${String(room).padStart(3, '0')}`;
 
+    const scripts = new Map<string, Buffer>();
+    for (let i = 0; i < 512; i++) {
+        const room = read(`MAP/${roomFile(i)}.MPD`);
+        if (room) scripts.set(roomFile(i), room);
+        const event = i < TEST_ROOM_EVENTS ? read(`EVENT/${String(i).padStart(4, '0')}.EVT`) : null;
+        if (event) scripts.set(String(i).padStart(4, '0'), event);
+    }
+
     it('VS-26: each value a step waits for is set where the step sends the player, and nowhere else', () => {
-        const files = new Map<string, Buffer>();
-        for (let i = 0; i < 512; i++) {
-            const room = read(`MAP/${roomFile(i)}.MPD`);
-            if (room) files.set(roomFile(i), room);
-            const event = i < TEST_ROOM_EVENTS ? read(`EVENT/${String(i).padStart(4, '0')}.EVT`) : null;
-            if (event) files.set(String(i).padStart(4, '0'), event);
-        }
-        expect(files.size).toBeGreaterThan(400);
+        expect(scripts.size).toBeGreaterThan(400);
         for (const step of STEPS) {
             const waits = waitsFor(step.done);
             if (!waits) continue;
             const pattern = setBytes(waits.offset, waits.value);
-            const setters = [...files].filter(([, bytes]) => bytes.includes(pattern)).map(([name]) => name);
+            const setters = [...scripts].filter(([, bytes]) => bytes.includes(pattern)).map(([name]) => name);
             expect(setters.sort(), step.id).toEqual((SET_BY[step.id] ?? '').split(' ').sort());
         }
+    }, 60_000);
+
+    it('VS-26: no value a step waits for is set only after a later step’s own script has run', () => {
+        const battle = read('BATTLE/BATTLE.PRG');
+        guardNotNull(battle, 'no BATTLE.PRG');
+        const table = battle.indexOf(Buffer.from(OPCODE_LENGTHS_START));
+        expect(table).toBeGreaterThan(0);
+        const lengths = battle.subarray(table, table + 256);
+        /* the step each script belongs to: the first that waits for what it sets, or for its room to be entered */
+        const belongsTo = new Map<string, number>();
+        STEPS.forEach((step, i) => {
+            const room = roomOf(step);
+            const own = [...(SET_BY[step.id]?.split(' ') ?? []), ...(room === undefined ? [] : [roomFile(room)])];
+            for (const name of own) if (!belongsTo.has(name)) belongsTo.set(name, i);
+        });
+        const allScripts = [...scripts].flatMap(([name, file]) =>
+            (name.startsWith('MAP') ? roomScripts(file, lengths) : [readScript(file, lengths)]).map(script => ({ name, script })),
+        );
+        const sets = allScripts.flatMap(({ name, script }) => flagsSet(script).map(set => ({ name, script, ...set })));
+        const tooLate: string[] = [];
+        let asked = 0;
+        STEPS.forEach((step, i) => {
+            const waits = waitsFor(step.done);
+            if (!waits) return;
+            const own = sets.filter(s => s.flag === waits.offset && s.value === waits.value);
+            expect([...new Set(own.map(s => s.name))].sort(), step.id).toEqual((SET_BY[step.id] ?? '').split(' ').sort());
+            for (const { name, script, at } of own) {
+                for (const guard of guardsRound(script, at).filter(g => !g.holds(0))) {
+                    const from = sets.filter(s => s.flag === guard.flag && guard.holds(s.value)).map(s => belongsTo.get(s.name) ?? -1);
+                    if (from.length === 0) continue;
+                    asked += 1;
+                    const first = Math.min(...from);
+                    if (first > i) tooLate.push(`${step.id}: ${name} asks ${guard.text}, first set by ${STEPS[first]?.id}`);
+                }
+            }
+        });
+        expect(asked).toBeGreaterThan(5);
+        expect([...new Set(tooLate)]).toEqual([]);
     }, 60_000);
 
     it('VS-26: each door is where its step says, wants what it says, and leads to the area it names', () => {
