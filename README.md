@@ -66,6 +66,15 @@ VS_ROM="/path/to/Vagrant.Story.English.bin" yarn test
 LOM_ROM="/path/to/Legend.of.Mana.English.bin" yarn test
 ```
 
+## Licence
+
+Copyright (C) 2026 Ryan Powell. This plugin is free software under the GNU General Public License,
+version 3 or later (`LICENSE`), and comes with no warranty, to the extent the law allows. Releases up
+to 0.4.68 stay under the MIT licence they came with. GameSlate itself is under the same licence, with
+an added permission that lets a plugin carry any licence
+([PLUGIN-EXCEPTION.md](https://github.com/Ryandev/gameslate/blob/main/PLUGIN-EXCEPTION.md)). Other
+people's work keeps its own licence (`THIRD_PARTY_NOTICES.md`).
+
 ## Disclaimer
 
 GameSlate is an unofficial, free, open source project. It is not made, endorsed or sponsored by, or
