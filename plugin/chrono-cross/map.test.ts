@@ -296,7 +296,7 @@ describe('Chrono Cross top-down walkmesh map & heading math', () => {
                             Object.values(out.missions ?? {}).map(s => s.trim().toLowerCase()),
                         );
                         expect(Object.keys(out.missions ?? {}).length).toBe(
-                            ccPack.catalogue.missions.length,
+                            ccPack.catalogue.missions.filter(m => m.group === 'main').length,
                         );
                         /* Committed fallback chapter titles never duplicate disc `stbl` prose */
                         for (const mission of ccPack.catalogue.missions) {

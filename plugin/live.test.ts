@@ -303,8 +303,9 @@ it('builds live & asset bundles, preserves license headers, and decodes all PS1 
             const readme = fs.readFileSync(path.join(__dirname, pack.id, 'README.md'), 'utf8');
             const labels = open.map(id => pack.catalogue.counters?.find(c => c.id === id)?.label);
             expect(labelsNamedOpeningNothing(readme), pack.id).toEqual(labels);
-            /* no always-drawn title or chip names what a reveal keeps back; Castlevania's sub-weapons, all named in Ref, wait only for a save (SOTN-111) */
-            const allowedNames = pack.id === 'castlevania-sotn' ? SOTN_SUBWEAPONS.map(w => w.label) : [];
+            /* no always-drawn title or chip names what a reveal keeps back; Castlevania's sub-weapons, all named in Ref, wait only for a save (SOTN-111), and one of Chrono Cross's items has the game's own name (CC-28) */
+            const allowed: Record<string, string[]> = { 'castlevania-sotn': SOTN_SUBWEAPONS.map(w => w.label), 'chrono-cross': [pack.title] };
+            const allowedNames = allowed[pack.id] ?? [];
             const checked = pack.id === 'castlevania-sotn' ? withStepsHeldByCastle(pack.catalogue) : pack.catalogue;
             expect(spoilerProblems(checked, { allowedNames }), pack.id).toEqual([]);
         }

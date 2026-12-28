@@ -215,3 +215,51 @@ export function activeMissionForScenario(scenario: number): CcMissionSpec | unde
     }
     return current;
 }
+
+/** Holds once the save has come to chapter `chapter` (from 1), or on a New Game+ save (CC-22). */
+export function chapterReachedOrAgain(chapter: number) {
+    const start = CC_MISSIONS[chapter - 1]?.startScenario;
+    /* plain Node loads this file (tools/registry-specs.ts), so no sdk guard */
+    if (start === undefined) throw new Error(`no chapter ${chapter}`);
+    return { any: [{ counter: 'scenario', gte: start }, { flag: 'newGamePlus' }] };
+}
+
+/*
+ * The first chapter (from 1) whose title names each place, the pack's title or the player's own
+ * disc's: the save has been told of the place by then, so the title reads though this device never
+ * saw the player there (CC-28). A place no chapter's title names isn't here, and keeps its "?".
+ */
+const PLACE_NAMED_FROM: Readonly<Record<string, number>> = {
+    'fort-dragonia-prologue': 1,
+    /* the prologue's own name holds this one */
+    'fort-dragonia': 1,
+    'arni-village': 2,
+    'lizard-rock': 3,
+    'cape-howl': 5,
+    'fossil-valley': 6,
+    termina: 7,
+    'viper-manor': 8,
+    guldove: 9,
+    'hermits-hideaway': 10,
+    'ss-invincible': 11,
+    'water-dragon-isle': 12,
+    'mount-pyre': 13,
+    'temporal-vortex': 14,
+    'hydra-marshes': 15,
+    'opassa-beach-home': 16,
+    'ss-zelbess': 18,
+    marbule: 18,
+    'isle-of-the-damned': 19,
+    'the-dead-sea': 20,
+    'opassa-beach-another': 21,
+    'sea-of-eden': 24,
+    chronopolis: 25,
+    'terra-tower': 26,
+    'darkness-beyond-time': 27,
+};
+
+/** The registry's `reachedWhen` for a place, `undefined` for one no chapter's title names. */
+export function placeReachedWhen(locationId: string) {
+    const chapter = PLACE_NAMED_FROM[locationId];
+    return chapter === undefined ? undefined : chapterReachedOrAgain(chapter);
+}
