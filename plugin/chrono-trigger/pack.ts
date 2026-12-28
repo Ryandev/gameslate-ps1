@@ -92,8 +92,8 @@ const itemGuide: ReferenceEntry[] = [
 ];
 
 /*
- * No save shows it: the game saves nothing after Lavos falls but a New Game +, which starts the
- * story again. The decoder never sends the flag, so these stay open and never tick early (CT-22).
+ * A quest must name what ticks it, but the game saves nothing after Lavos falls but a New Game +, which
+ * starts the story again. The decoder never sends this flag, so the last chapter never ticks early (CT-22).
  */
 const LAVOS_BEATEN: Condition = { flag: 'lavosBeaten' };
 
@@ -219,11 +219,67 @@ const walkthrough: Walkthrough = {
                     locationId: 'keepers-dome-death-peak',
                 },
                 {
-                    id: 'step_endgame_mastery',
-                    title: 'Complete Gaspar’s Era Quests & Ascend the Black Omen',
-                    text: 'Speak with Gaspar at The End of Time to track all seven endgame quests (Rainbow Shell, Sun Stone, Fiona’s Forest, Geno Dome, Cyrus’s Ghost, Ozzie’s Fort), then breach the Black Omen and defeat Lavos’s Core (target the Right Bit first!).',
-                    done: LAVOS_BEATEN,
+                    id: 'step_ozzies_fort',
+                    title: 'Beat Ozzie, Flea & Slash in Their Fort (600 A.D.)',
+                    text: 'Fly the Epoch to Ozzie’s Fort in 600 A.D. and chase the three of them through it. Before you leave, look for the hidden room in the wall: it holds the best gear for one of your party.',
+                    done: { flag: 'questOzziesFort' },
+                    revealWhen: { flag: 'endgameUnlocked' },
+                    locationId: 'ozzies-fort',
+                },
+                {
+                    id: 'step_fionas_forest',
+                    title: 'Bring Back Fiona’s Forest',
+                    text: 'Talk to Fiona at her villa in 600 A.D., then beat Retinite under the desert: hit it with water first. Let Robo stay to plant the trees, and go and meet him in 1000 A.D.',
+                    done: { flag: 'questFionasForest' },
+                    revealWhen: { flag: 'endgameUnlocked' },
+                    locationId: 'sunken-desert',
+                },
+                {
+                    id: 'step_rainbow_shell',
+                    title: 'Find the Shell Toma Looked For & Help the King',
+                    text: 'Meet Toma in the Choras Cafe in 600 A.D., and pour his Pop on his grave at West Cape in 1000 A.D.: he shows you the Giant’s Claw. Beat the Rust Tyrano at the bottom, then go to Guardia Castle in 1000 A.D., where the King needs you.',
+                    done: { flag: 'questRainbowShell' },
+                    revealWhen: { flag: 'endgameUnlocked' },
+                    locationId: 'giants-claw',
+                },
+                {
+                    id: 'step_sun_stone',
+                    title: 'Beat Son of Sun & Charge the Stone It Leaves',
+                    text: 'Win the Moon Stone in the Sun Palace (2300 A.D.) and leave it in the Sun Keep in prehistory. In 1000 A.D. it is gone, and the Mayor of Porre has it: give Jerky away for nothing in the Elder’s House in Porre in 600 A.D., and he hands it back. Return it to the Sun Keep, then pick it up in 2300 A.D.',
+                    done: { flag: 'questSunStone' },
+                    revealWhen: { flag: 'endgameUnlocked' },
+                    locationId: 'sun-palace',
+                },
+                {
+                    id: 'step_northern_ruins',
+                    title: 'Mend the Northern Ruins & Lay Cyrus to Rest',
+                    text: 'Borrow the Tools from the carpenter’s wife in Choras in 1000 A.D., and take them to the carpenter in the Choras Cafe in 600 A.D. Clear the ruins as he mends them, then visit the grave there with Frog in the party.',
+                    done: { flag: 'questNorthernRuins' },
+                    revealWhen: { flag: 'endgameUnlocked' },
+                    locationId: 'northern-ruins',
+                },
+                {
+                    id: 'step_geno_dome',
+                    title: 'Shut Down Mother Brain’s Factory (2300 A.D.)',
+                    text: 'Take Robo to the Geno Dome in 2300 A.D. He fights Atropos XR alone on the way. In the last fight, leave one of Mother Brain’s three Displays standing: she hits much harder once all are gone.',
+                    done: { flag: 'questGenoDome' },
+                    revealWhen: { flag: 'endgameUnlocked' },
+                    locationId: 'geno-dome',
+                },
+                {
+                    id: 'step_black_omen',
+                    title: 'Climb the Fortress in the Sky & Face Queen Zeal',
+                    text: 'Finish the quests you want first: Lavos comes soon after. Fly the Epoch up to the Black Omen and beat Queen Zeal at the top. For its treasures three times, clear it in 1000 A.D., then 600 A.D., then 12,000 B.C.',
+                    done: { flag: 'questBlackOmen' },
+                    revealWhen: { flag: 'endgameUnlocked' },
                     locationId: 'black-omen',
+                },
+                {
+                    id: 'step_lavos',
+                    title: 'Defeat Lavos',
+                    text: 'Reach Lavos from the Black Omen, by the bucket at The End of Time, or in the Epoch. In the last fight of all, aim at the Right Bit first.',
+                    /* no done: no save shows Lavos beaten, only a New Game +, which starts again */
+                    locationId: 'lavos',
                 },
             ],
         },

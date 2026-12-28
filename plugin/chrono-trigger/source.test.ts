@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { checkCatalogue, evaluate, GameStateSchema, packViewsFor } from '@gameslate/sdk';
+import { checkCatalogue, createEvaluationContext, evaluate, findNextStep, GameStateSchema, packViewsFor } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
 import { consolePsx } from '../fake-psx.js';
 import {
@@ -804,20 +804,39 @@ describe('chrono-trigger PS1 live RAM source and pack views', () => {
         expect(quests().filter(k => flags()[k])).toEqual([key]);
     });
 
-    it('CT-22: Next leaves Death Peak once Crono is back, and the last fight never ticks early', () => {
+    it('CT-22, CT-24: at the endgame Next names each quest still open, then the Black Omen, then Lavos', () => {
         const psx = seedCtFieldConsole();
-        const steps = ctPack.catalogue.walkthrough?.chapters.flatMap(c => c.steps) ?? [];
+        const { walkthrough, missions } = ctPack.catalogue;
+        if (!walkthrough) throw new Error('no walkthrough');
         const next = () => {
             const state = decodeAll(psx.memory);
-            return steps.find(s => s.done && evaluate(s.done, state) !== 'met')?.id;
+            const found = findNextStep(walkthrough, state, createEvaluationContext(ctPack.catalogue, state));
+            return found && [found.step.id, found.tracked];
         };
+        for (const q of CT_ENDGAME_QUESTS) psx.write(q.ramVa, 1, 0);
+        const order = [
+            ['questCronoRevived', 'step_death_peak_revive'],
+            ['questOzziesFort', 'step_ozzies_fort'],
+            ['questFionasForest', 'step_fionas_forest'],
+            ['questRainbowShell', 'step_rainbow_shell'],
+            ['questSunStone', 'step_sun_stone'],
+            ['questNorthernRuins', 'step_northern_ruins'],
+            ['questGenoDome', 'step_geno_dome'],
+            ['questBlackOmen', 'step_black_omen'],
+        ] as const;
+        expect(order.map(([flag]) => flag).sort()).toEqual(quests().sort());
+        for (const [flag, step] of order) {
+            expect(next()).toEqual([step, true]);
+            const q = CT_ENDGAME_QUESTS.find(x => x.flagKey === flag);
+            if (!q) throw new Error(flag);
+            psx.write(q.ramVa, 1, q.bitMask);
+        }
+        /* everything done and Lavos still ahead: no save shows it, and nothing says it's won */
+        expect(next()).toEqual(['step_lavos', false]);
+        /* the Omen brought down without Crono back: Lavos still */
         psx.write(CT_RAM.questCronoRevivalAddr, 1, 0);
-        expect(next()).toBe('step_death_peak_revive');
-        for (const q of CT_ENDGAME_QUESTS) psx.write(q.ramVa, 1, q.bitMask);
-        /* everything done and Lavos still ahead */
-        expect(next()).toBe('step_endgame_mastery');
-        const final = ctPack.catalogue.missions.find(m => m.id === 'chapter_25');
-        const done = final?.done;
+        expect(next()).toEqual(['step_lavos', false]);
+        const done = missions.find(m => m.id === 'chapter_25')?.done;
         if (!done) throw new Error('no last chapter');
         expect(evaluate(done, decodeAll(psx.memory))).toBe('unknown');
     });

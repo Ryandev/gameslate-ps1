@@ -74,3 +74,5 @@ Legend of Mana's: Ref read like the manuals that used to come with games.
   cathedral once Yakra falls, from Death Peak once Crono is back. The last fight never ticks: no save can show it won. (2026-12-28, shared saves)
 - **CT-23** A key item the story used up (the Seed for the Bike Key, the Bent Sword for the Masamune) still counts as found,
   not as one still to find. (2026-12-28, shared saves)
+- **CT-24** At the endgame Next names a quest still open, one at a time, then the Black Omen, then Lavos, which it says the game
+  doesn't record; and every open quest's title can be read, whatever has been found or visited. (2026-12-28, the lead)
