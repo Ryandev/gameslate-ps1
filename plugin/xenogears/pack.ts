@@ -51,12 +51,14 @@ function usesOf(summary: string): string[] {
 
 const SECTION_LABELS: Readonly<Record<XgActSection, string>> = {
     act1_ignas_aveh: 'Act I — Lahan, Aveh Desert & Nisan (Disc 1)',
-    act2_kislev_nortune: 'Act II — Nortune Prison, Sewers & Goliath (Disc 1)',
+    act2_kislev_nortune: 'Act II — Nortune, Sewers & Goliath Factory (Disc 1)',
     act3_aquvy_babel: 'Act III — Aquvy, Zeboim & Babel Tower (Disc 1)',
     act4_shevat_solaris: 'Act IV — Sky City Shevat & the Assault on Solaris (Disc 1)',
     act5_disc2_anima: 'Act V — Omnigears, Anima Relics & Mahanon (Disc 2)',
-    act6_merkava_deus: 'Act VI — Merkava, Snowfield & Deus (Disc 2)',
+    act6_merkava_deus: 'Act VI — Merkava, Snowfield & the Last Battle (Disc 2)',
 };
+/* Chapters (from 0) whose title on the disc tells a turn of the story: a "?" until reached (#12). */
+const XG_TELLING_CHAPTERS: ReadonlySet<number> = new Set([4, 15, 27, 28, 31, 32, 42, 43, 48, 50, 52, 55]);
 const SIDE_QUEST_SECTION = 'Side Quests, Relics & Hangar Upgrades';
 
 const itemGuide: ReferenceEntry[] = [
@@ -113,21 +115,21 @@ const walkthrough: Walkthrough = {
                 {
                     id: 'step_lahan_rps_citan',
                     title: 'Win the Missable RPS Badge in Lahan & Visit Citan’s Workshop',
-                    text: 'Before climbing Mountain Path to Citan’s House, challenge the RPS Champion in Lahan Village and win 5 straight rounds for the missable RPS Badge, plus inspect the bar/Alice’s house for the Mermaid Tear. After viewing Citan’s music box at night, board Weltall during the Lahan raid.',
+                    text: 'Before climbing Mountain Path to Citan’s House, challenge the RPS Champion in Lahan Village and win 5 straight rounds for the missable RPS Badge, plus inspect the bar/Alice’s house for the Mermaid Tear. After viewing Citan’s music box, go back down to Lahan that night.',
                     done: { counter: 'storyProgress', gte: 24 },
                     locationId: 'lahan-village',
                 },
                 {
                     id: 'step_blackmoon_dazil_bart',
-                    title: 'Cross Blackmoon Forest, Duel in Dazil & Ally with Bart in Stalactite Cave',
-                    text: 'Team up with Elly in Blackmoon Forest, rent a Gear repair crew in Dazil, survive Grahf and the Sand Pirates in the Aveh Desert, and defeat Calamity inside Stalactite Cave to reach Bart’s Lair.',
+                    title: 'Cross Blackmoon Forest, Rent a Sand Buggy in Dazil & Clear Stalactite Cave',
+                    text: 'Fight through Blackmoon Forest, rent the Sand Buggy outside Dazil’s Rental Shop, survive the battles in the Aveh Desert, and defeat Calamity inside Stalactite Cave to reach the hideout beyond.',
                     done: { counter: 'storyProgress', gte: 60 },
                     locationId: 'stalactite-cave',
                 },
                 {
                     id: 'step_bledavik_nisan_border',
                     title: 'Infiltrate Bledavik, Rescue Margie & Buy Nisan’s EtherDoubler',
-                    text: 'Win the H&S Badge in Bledavik, enter the Tournament as Dan/Wiseman’s rival while Bart infiltrates Fatima Castle to rescue Margie, then visit Nisan Shop to purchase at least one missable EtherDoubler before marching on the Kislev Border.',
+                    text: 'Win the H&S Badge in Bledavik, enter the Tournament while Bart infiltrates Fatima Castle to rescue Margie, then visit Nisan Shop to purchase at least one missable EtherDoubler before marching on the Kislev Border.',
                     done: { counter: 'storyProgress', gte: 99 },
                     locationId: 'nisan-sanctuary',
                 },
@@ -140,15 +142,15 @@ const walkthrough: Walkthrough = {
             steps: [
                 {
                     id: 'step_nortune_sewers_redrum',
-                    title: 'Climb D-Block Ranks & Purge Redrum in Nortune Sewers',
-                    text: 'Ally with Rico in Nortune D-Block, claim the Kislev Map, Sewer Keys, and Bell Amulet in the D-Block Sewers, and ring the bell in the murder room to defeat Redrum.',
+                    title: 'Climb the D-Block Ranks & Search the Nortune Sewers',
+                    text: 'Win your place in Nortune D-Block, claim the Kislev Map, Sewer Keys, and Bell Amulet in the D-Block Sewers, and ring the bell in the murder room to defeat Redrum.',
                     done: { counter: 'storyProgress', gte: 114 },
                     locationId: 'nortune-sewers',
                 },
                 {
                     id: 'step_gear_dock_goliath',
-                    title: 'Win the Gear Battling Arena, Raid the Gear Dock & Escape in Goliath',
-                    text: 'Reclaim Weltall in the Nortune Battling Arena, infiltrate the Kislev Gear Dock and Goliath Factory to defeat Fis-6, and shoot down Grahf/Vanderkaum as Goliath crashes into the Aquvy Sea.',
+                    title: 'Win the Gear Battling Arena, Raid the Gear Dock & Get Out of Kislev',
+                    text: 'Reclaim Weltall in the Nortune Battling Arena, infiltrate the Kislev Gear Dock and Goliath Factory to defeat Fis-6, then fight your way out.',
                     done: { counter: 'storyProgress', gte: 139 },
                     locationId: 'gear-dock-goliath',
                 },
@@ -161,15 +163,15 @@ const walkthrough: Walkthrough = {
             steps: [
                 {
                     id: 'step_thames_reaper_ship',
-                    title: "Earn the Tag Badge on Thames & Cleanse the Reaper's Ship with Billy",
-                    text: "Play Tag on the Thames supply ship for the Tag Badge, visit Billy’s Aquvy Orphanage, and clear the Wels-infested Reaper's Ship and Ethos H.Q. purge.",
+                    title: "Earn the Tag Badge on Thames & Clear the Reaper's Ship",
+                    text: "Play Tag on the Thames supply ship for the Tag Badge, visit the orphanage in Aquvy, clear the Wels-infested Reaper's Ship, and go on to the Ethos H.Q.",
                     done: { counter: 'storyProgress', gte: 165 },
                     locationId: 'thames-aquvy',
                 },
                 {
                     id: 'step_zeboim_babel_tower',
-                    title: 'Rescue Emeralda Below the Sea & Scale Babel Tower',
-                    text: 'Dive into the Ethos Dig Site to defeat Ramsus’s Elements and Emeralda, then platform up Babel Tower’s crane/tram shafts (grabbing Speed Shoes and DeathBlower1) to reach Sky City Shevat.',
+                    title: 'Explore the Ruins Below the Sea & Scale Babel Tower',
+                    text: 'Dive into the Ethos Dig Site and win the battles in the ruins beneath, then platform up Babel Tower’s crane/tram shafts (grabbing Speed Shoes and DeathBlower1) to reach Sky City Shevat.',
                     done: { counter: 'storyProgress', gte: 175 },
                     locationId: 'babel-tower',
                 },
@@ -182,8 +184,8 @@ const walkthrough: Walkthrough = {
             steps: [
                 {
                     id: 'step_shevat_defense_stones',
-                    title: 'Defend Sky City Shevat with Maria & Seibzehn',
-                    text: 'Collect Dawn Rock, Dusk Rock, and Books 1–3 across Shevat’s shafts, navigate the emergency hangar to Seibzehn, and defeat Nikola’s Achtzehn with Maria and Giant Chu-Chu.',
+                    title: 'Explore Sky City Shevat & Win the Battle There',
+                    text: 'Collect Dawn Rock, Dusk Rock, and Books 1–3 across Shevat’s shafts, then go through the emergency hangar to the Gear battle that decides the city’s fate.',
                     done: { counter: 'storyProgress', gte: 187 },
                     locationId: 'shevat',
                 },
@@ -196,8 +198,8 @@ const walkthrough: Walkthrough = {
                 },
                 {
                     id: 'step_solaris_krelian_lab',
-                    title: 'Infiltrate Etrenank, Soylent System & Krelian’s Lab',
-                    text: 'Acquire the Work Permit in Etrenank’s Third-Class block, unseal Citan’s katana, shut down the Soylent System, rescue Elly from Krelian’s Lab, and escape Solaris.',
+                    title: 'Infiltrate Solaris Etrenank & Get Out Again',
+                    text: 'Acquire the Work Permit in Etrenank’s Third-Class block, go on through the Soylent System and the laboratory, and escape Solaris.',
                     done: { counter: 'storyProgress', gte: 241 },
                     locationId: 'soylent-krelian-lab',
                 },
@@ -210,15 +212,15 @@ const walkthrough: Walkthrough = {
             steps: [
                 {
                     id: 'step_weltall2_anima_dungeons',
-                    title: 'Upgrade to Weltall-2 & Align El-Fenrir and El-Renmazuo',
-                    text: 'Wake at Taura’s House with Weltall-2, solve the elemental water-level puzzle in Anima Relic Dungeon 1 for Citan’s El-Fenrir, and clear Anima Relic Dungeon 2’s boulder/text maze for Billy’s El-Renmazuo.',
+                    title: 'Get Weltall-2 & Clear Both Anima Relic Dungeons',
+                    text: 'Set out from Taura’s House with Weltall-2, solve the elemental water-level puzzle in Anima Relic Dungeon 1, and clear Anima Relic Dungeon 2’s boulder/text maze.',
                     done: { counter: 'storyProgress', gte: 285 },
                     locationId: 'anima-dungeon-1',
                 },
                 {
                     id: 'step_mahanon_golgoda',
-                    title: 'Ascend Risen Mahanon & Confront Grahf',
-                    text: 'Climb the risen ruins at Mahanon to defeat its bosses and Grahf, then brave Golgoda before Merkava emerges.',
+                    title: 'Climb Mahanon & Brave Golgoda',
+                    text: 'Climb the ruins at Mahanon and defeat their bosses, then go on to Golgoda.',
                     done: { counter: 'storyProgress', gte: 298 },
                     locationId: 'tauras-house-mahanon',
                 },
@@ -226,20 +228,20 @@ const walkthrough: Walkthrough = {
         },
         {
             id: 'wt_act6_merkava_deus',
-            title: '6. Merkava, Xenogears Awakens & Deus (Chapters 64–68)',
+            title: '6. Merkava, the Snowfield & the Last Battle (Chapters 64–68)',
             locationId: 'deus',
             steps: [
                 {
                     id: 'step_merkava_xenogears_wakes',
-                    title: 'Storm Merkava & Awaken Xenogears in the Snowfield',
-                    text: 'Assault Ramsus and Miang inside Merkava (picking up the Merkava Map), then descend into Bethlehem in the Snowfield where the true Xenogears awakens.',
+                    title: 'Storm Merkava & Search the Snowfield',
+                    text: 'Fight through Merkava (picking up the Merkava Map), then descend into Bethlehem in the Snowfield.',
                     done: { counter: 'storyProgress', gte: 340 },
                     locationId: 'snowfield-hideout',
                 },
                 {
                     id: 'step_sidequests_and_deus',
                     title: 'Complete Lighthouse / Badge Side Quests & Defeat Deus',
-                    text: 'Before entering the core of Deus, mature Emeralda at Zeboim Lighthouse, buy GNRS50 & Frame HP90 parts, trade all three Badges at Snowfield Hideout, and dismantle Sundel/Marl/Metatron/Harl before defeating Deus and Urobolus.',
+                    text: 'Before entering the core of Deus, mature Emeralda at Zeboim Lighthouse, buy GNRS50 & Frame HP90 parts, trade all three Badges at Snowfield Hideout, and dismantle Sundel/Marl/Metatron/Harl before defeating Deus.',
                     done: { counter: 'storyProgress', gte: 353 },
                     locationId: 'deus',
                 },
@@ -455,6 +457,7 @@ const catalogue: Catalogue = {
             title: ch.fallbackTitle,
             group: 'main' as const,
             section: SECTION_LABELS[ch.section],
+            ...(XG_TELLING_CHAPTERS.has(ch.index) ? { revealWhen: { counter: 'chapter', gte: ch.index } } : {}),
             done: { counter: 'storyProgress', gte: ch.doneAtProgress },
         })),
         {
@@ -485,7 +488,7 @@ const catalogue: Catalogue = {
         },
         {
             id: 'sq_zeboim_lighthouse',
-            title: XG_SIDE_QUESTS[3]?.label ?? 'Zeboim Lighthouse — Emeralda’s Awakening',
+            title: XG_SIDE_QUESTS[3]?.label ?? 'Zeboim Lighthouse',
             group: 'side' as const,
             section: SIDE_QUEST_SECTION,
             done: { flag: 'emeraldaAdultUnlocked' },
@@ -508,31 +511,31 @@ const catalogue: Catalogue = {
     missionSections: [
         {
             section: SECTION_LABELS.act1_ignas_aveh,
-            note: 'Fei leaves Lahan in Weltall, meets Elly and Bart across the Aveh Desert, and rallies Nisan.',
+            note: 'From Lahan through Blackmoon Forest, and across the Aveh Desert to Nisan.',
         },
         {
             section: SECTION_LABELS.act2_kislev_nortune,
-            note: 'Imprisoned in Kislev’s Nortune D-Block, Fei and Rico purge the Sewers and raid the Goliath Factory.',
+            note: 'Kislev’s capital Nortune: its D-Block, its sewers and the Goliath Factory.',
         },
         {
             section: SECTION_LABELS.act3_aquvy_babel,
-            note: "Sailing Aquvy with Billy and the Thames, uncovering Zeboim beneath the sea, and scaling Babel Tower.",
+            note: "Sailing Aquvy on the Thames, uncovering Zeboim beneath the sea, and scaling Babel Tower.",
         },
         {
             section: SECTION_LABELS.act4_shevat_solaris,
-            note: 'Defending Sky City Shevat with Maria, shattering the Three Gates, and infiltrating Solaris Etrenank.',
+            note: 'Sky City Shevat, the Three Gates, and the way into Solaris Etrenank.',
         },
         {
             section: SECTION_LABELS.act5_disc2_anima,
-            note: 'Rebuilding Weltall-2, aligning the Omnigears inside the Anima Relic dungeons, and ascending Mahanon.',
+            note: 'The two Anima Relic dungeons, and the climb at Mahanon.',
         },
         {
             section: SECTION_LABELS.act6_merkava_deus,
-            note: 'Storming Merkava, awakening the true Xenogears in the Snowfield, and confronting Deus.',
+            note: 'Merkava, the Snowfield, and the last battle.',
         },
         {
             section: SIDE_QUEST_SECTION,
-            note: 'Missable Badges, Nisan’s EtherDoubler, Shevat’s Stepping Stones, Emeralda’s Zeboim awakening, and GNRS50 Gear tuning.',
+            note: 'Missable Badges, Nisan’s EtherDoubler, Shevat’s Stepping Stones, the Zeboim Lighthouse, and GNRS50 Gear tuning.',
         },
     ],
     collectibles,
@@ -586,7 +589,7 @@ const catalogue: Catalogue = {
                     id: 'ref_omnigear_list',
                     title: 'Every Omnigear & Alignment Location',
                     summary:
-                        'Brigandier → El-Andvari (Ft. Jasper / Nisan Mausoleum, Disc 1); Weltall → Weltall-2 (Taura’s House, Disc 2) → Xenogears (Bethlehem / Snowfield, Chapter 66); Heimdal → El-Fenrir (Anima Relic 1, Disc 2); Renmazuo → El-Renmazuo (Anima Relic 2, Disc 2); Stier → El-Stier (Mahanon/Taura arc, Disc 2).',
+                        'Brigandier → El-Andvari (Ft. Jasper / Nisan Mausoleum, Disc 1); Weltall → Weltall-2 (Taura’s House, Disc 2) → Xenogears (Bethlehem / Snowfield, Chapter 66); Heimdal → El-Fenrir (Taura’s House, Disc 2); Renmazuo → El-Renmazuo (Anima Relic 1, Disc 2); Stier → El-Stier (Anima Relic 2, Disc 2).',
                 },
                 {
                     id: 'ref_hyper_mode',

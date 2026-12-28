@@ -512,7 +512,7 @@ export const FFT_STORY_MILESTONES: readonly FftStoryMilestone[] = [
     },
     {
         id: 'ch1_mandalia_sweegy',
-        title: 'Rescue Algus at Mandalia Plains & March Through Sweegy Woods',
+        title: 'Win at Mandalia Plains & March Through Sweegy Woods',
         section: 'Chapter 1',
         minStoryProgress: 4,
     },
@@ -543,19 +543,19 @@ export const FFT_STORY_MILESTONES: readonly FftStoryMilestone[] = [
     },
     {
         id: 'ch2_zirekile_zaland',
-        title: 'Cross Zirekile Falls & Save Mustadio at Zaland',
+        title: 'Cross Zirekile Falls & Win at Zaland Fort City',
         section: 'Chapter 2',
         minStoryProgress: 21,
     },
     {
         id: 'ch2_goug_bariaus',
-        title: 'Free Mustadio’s Father at Goug Machine City',
+        title: 'Win at Goug Machine City',
         section: 'Chapter 2',
         minStoryProgress: 25,
     },
     {
         id: 'ch2_golgorand_lionel',
-        title: 'Survive Golgorand Execution Site & Take Lionel Castle Gate',
+        title: 'Win at Golgorand Execution Site & Reach Lionel Castle',
         section: 'Chapter 2',
         minStoryProgress: 29,
     },
@@ -568,7 +568,7 @@ export const FFT_STORY_MILESTONES: readonly FftStoryMilestone[] = [
     /* Chapter 3 (`story_progress 32..41`) */
     {
         id: 'ch3_goland_lesalia',
-        title: 'Defend Goland Coal City & Escape Zalmo at Lesalia Back Gate',
+        title: 'Defend Goland Coal City & Win at Lesalia Back Gate',
         section: 'Chapter 3',
         minStoryProgress: 34,
     },
@@ -593,7 +593,7 @@ export const FFT_STORY_MILESTONES: readonly FftStoryMilestone[] = [
     /* Chapter 4 (`story_progress 42..99`) */
     {
         id: 'ch4_bethla_orlandu',
-        title: 'Open Bethla Garrison Sluice & Recruit Count Cidolfas Orlandu',
+        title: 'Open the Sluice at Bethla Garrison',
         section: 'Chapter 4',
         minStoryProgress: 46,
     },

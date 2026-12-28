@@ -85,8 +85,8 @@ const walkthrough: Walkthrough = {
             steps: [
                 {
                     id: 'step_gariland_mandalia',
-                    title: 'Clear Gariland & Save Algus at Mandalia Plains',
-                    text: 'Equip Chemists with Potions at Gariland, then choose to save Algus at Mandalia Plains for an immediate Brave boost to your squad.',
+                    title: 'Clear Gariland & Save the Young Man Under Attack at Mandalia Plains',
+                    text: 'Equip Chemists with Potions at Gariland, then choose to save the young man under attack at Mandalia Plains for an immediate Brave boost to your squad.',
                     done: { counter: 'storyProgress', gte: 4 },
                     locationId: 'mandalia-plains',
                 },
@@ -113,14 +113,14 @@ const walkthrough: Walkthrough = {
             steps: [
                 {
                     id: 'step_mustadio_goug',
-                    title: 'Save Mustadio at Zaland & Reach Goug Machine City',
-                    text: 'Cross Zirekile Falls, aid Mustadio in Zaland and escort him south through Bariaus Hill to Goug.',
+                    title: 'Save the Man Under Attack at Zaland & Reach Goug Machine City',
+                    text: 'Cross Zirekile Falls, help the man under attack in Zaland and escort him south through Bariaus Hill to Goug.',
                     done: { counter: 'storyProgress', gte: 25 },
                     locationId: 'goug-machine-city',
                 },
                 {
                     id: 'step_golgorand_lionel_gate',
-                    title: 'Break Golgorand’s Trap & Take Lionel Castle Gate',
+                    title: 'Win at Golgorand Execution Site & Reach Lionel Castle',
                     text: 'Keep a Thief or Knight with Weapon Break ready for the swordsman at the gate, or send a high-Jump unit over the castle wall to flip the gate lever.',
                     done: { counter: 'storyProgress', gte: 29 },
                     locationId: 'lionel-castle',
@@ -164,15 +164,15 @@ const walkthrough: Walkthrough = {
             steps: [
                 {
                     id: 'step_bethla_cid',
-                    title: 'Open Bethla Garrison Sluice & Recruit Orlandu',
-                    text: 'Capture both northern sluice levers at Bethla Garrison to flood the basin and welcome Count Cidolfas Orlandu (with Excalibur) into your roster.',
+                    title: 'Open the Sluice at Bethla Garrison',
+                    text: 'Capture both northern sluice levers at Bethla Garrison to flood the basin. Keep a place free in your roster: a strong fighter joins afterwards.',
                     done: { counter: 'storyProgress', gte: 46 },
                     locationId: 'bethla-garrison',
                 },
                 {
                     id: 'step_limberry_igros',
-                    title: 'Claim Gemini at Limberry & Capricorn at Igros',
-                    text: 'Win Gemini beneath Limberry Castle, then Capricorn at Igros Castle.',
+                    title: 'Storm Limberry Castle & Return to Igros Castle',
+                    text: 'Win Gemini beneath Limberry Castle, then return to Igros Castle, ready for battle.',
                     done: {
                         all: [
                             { has: 'stone_gemini' },
@@ -416,7 +416,7 @@ const catalogue: Catalogue = {
         })),
         {
             id: 'side_beowulf_reis_goland',
-            title: 'Recruit Beowulf and Reis',
+            title: 'Clear the colliery',
             location: 'Goland Colliery',
             detail: 'The Libra and Cancer Zodiac Stones.',
             group: 'side',
@@ -434,7 +434,7 @@ const catalogue: Catalogue = {
         },
         {
             id: 'side_cloud_materia_blade',
-            title: 'Summon Cloud Strife and claim the Materia Blade',
+            title: 'Start Goug’s strange machine and claim the Materia Blade',
             location: 'Goug, then Bervenia Volcano',
             group: 'side',
             section: 'Chapter 4 Side Quests & Deep Dungeon',
@@ -442,7 +442,7 @@ const catalogue: Catalogue = {
         },
         {
             id: 'side_deep_dungeon_serpentarius',
-            title: 'Defeat Elidibs',
+            title: 'Reach the bottom of the Deep Dungeon',
             location: 'Deep Dungeon Floor 10 ("end")',
             detail: 'The Serpentarius Zodiac Stone.',
             group: 'side',
@@ -480,7 +480,7 @@ const catalogue: Catalogue = {
         },
         {
             section: 'Chapter 2',
-            note: 'Princess Ovelia, Mustadio and the Taurus stone, and the road to Lionel Castle.',
+            note: 'The ride after Princess Ovelia, and the road to Lionel Castle.',
         },
         {
             section: 'Chapter 3',
