@@ -96,7 +96,7 @@ panels:
 - **Can be wrong:** a pin waits (CC-17) only on the bits its own set-up asks about. One that asks for the chapter, a party member or an item is shown throughout, so it can be on the Map before the game puts the thing there. So is one a scene brings in, as no bit says when (room 248's, and room 479's chest on Disc 2). A giver who stands in one of two places is pinned at the first. A few pins name no contents: the giver has more than one thing to give, the disc's table has no name for the code, or the name holds a character's, which the player chose.
 - **Can be wrong:** a picture is the room as it opens, and so is its camera: what the story changes later, light and mist that come and go, and a camera a scene moves aren't in it. No recorded run moved the camera.
 - **Can be wrong:** after a battle or loading a save, the arrow or a person may stand in the wrong place for a second or two. What holds them back at a door (CC-20) can't tell there, as the room is the one already named. The arrow was right again in each battle and load of the Saves runs, but the seconds between weren't compared.
-- **Can be wrong:** a pin's height, and so the directions' "Higher" or "Lower", where the game works it out as it runs and two floors lie one over the other: the one nearest height 0 is taken. Maps built before 0.4.69 do that for every pin the script gives by a floor's number: build them again from the cog.
+- **Can be wrong:** a pin's height, and so the directions' "Higher" or "Lower", where the game works it out as it runs, or keeps a hidden spot under the ground (rooms 420 and 421), and two floors lie one over the other: the one nearest height 0 is taken. Maps built before 0.4.69 do that for every pin the script gives by a floor's number: build them again from the cog.
 - **Not supported:** Japanese (`SLPS-02364` / `SLPM-87395`) and demo (`SCUS-94640`) releases.
 
 ## Verification
@@ -136,11 +136,11 @@ panels:
   - **The smith:** forging one weapon takes Denadorite 49 to 48, Humour 18 to 17, Feather 20 to 18, Scale 69 to 67 and the gold 48,997 to 41,017, on screen and in the state. The other 18 materials weren't on screen.
   - **New Game+** from the finished save: the mark is set, the chapter is the first, and the roster falls from 40 to the opening's three, as its menu shows.
   - **Shop:** read as open while Arni's Element seller's, and the smith's, is on screen, and as closed before and after.
-  - **A battle** in Terra Tower: the party's HP is the screen's after every blow, a fallen member's 0 too. The game draws the enemies' as "????"; blows it shows as 56 and 143 take 598 to 542 to 399. The enemies alive fall 3, 2, 1, 0 (their HP was lowered by a poke to end it), and the battle ends after its spoils. The encounter's number is never on screen.
+  - **A battle** in Terra Tower: the party's HP is the screen's after every blow, a fallen member's 0 too. The game draws the enemies' as "????"; blows it shows as 56 and 143 take 598 to 542 to 399. The enemies alive fall 3, 2, 1, 0 (their HP was lowered by a poke to end it), and the battle ends after its spoils. The encounter's number is never on screen. While the battle loads its table is empty, and no HP or count is given.
   - **Chapters:** the first value of all 27, saved again, names the state's chapter on the game's own save screen.
   - **Disc 2** boots. The place and the way walked match the screen on the Home and Another World's maps and the Sea of Eden's by boat, and in Chronopolis and Terra Tower.
   - **Chests:** in seven rooms of both discs entered with the finished save (359, 452, 454, 477, 478, 480 and 493), every chest the Map ticks is gone from the room or open, and every other stands there. 85 of the 238 it pins are ticked.
-  - **Pins' heights (CC-21):** 45 things the game had placed, on both discs, stand where the pin is. By the rule before, about 30 pins were on another floor.
+  - **Pins' heights (CC-21):** 45 things the game had placed, on both discs, stand where the pin is. By the rule before, about 30 pins were on another floor. In room 463 the chest hangs 2,046 over the floor, on another thing, as the game has it. In room 420 (and 421 on the disc) the game keeps a hidden thing 450 under the only floor, so its pin is on that floor.
   - **Lynx's body:** with the byte that names Serge's model set by a poke, the party menu draws Lynx and the state says so; set back, Serge. The game's own change wasn't seen.
 
 ### Feature checks

@@ -76,7 +76,8 @@ from the 2022 Radical Dreamers Edition's added options.
   outside a door. After a battle or loading a save isn't covered: those seconds were never compared. (2026-12-27, the lead's
   brief: for 1.8 seconds a door put the arrow on a wrong spot of the new painting; the limit from its review)
 - **CC-21** A pin stands at the height the game puts the thing: the height its script gives, or the floor it names, counted
-  from the lowest one there. Only one the script works out as it runs is put on the floor nearest height 0. (2026-12-28,
+  from the lowest one there. One the script works out as it runs is put on the floor nearest
+  height 0, and a hidden spot it puts under every floor there on the nearest one. (2026-12-28,
   the lead's brief on saves: about 30 pins were on another floor than the thing)
 - **CC-22** Missions names a chapter once the save reaches it, or on a New Game+ save, as the disc's own titles tell what's
   coming, and says where it is by the place's name. (The app keeps an unfinished one a "?" while its title names a

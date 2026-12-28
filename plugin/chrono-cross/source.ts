@@ -64,6 +64,8 @@ export interface RawFieldActor {
 
 export interface RawBattleCombatant {
     readonly slot: number;
+    /** Its bit in the battle's slot mask: a beaten enemy loses it. */
+    readonly present: boolean;
     readonly hp: number;
     readonly maxHp: number;
     readonly stamina: number;
@@ -343,6 +345,16 @@ function buildInventoryAndCounts(
     };
 }
 
+/**
+ * The battle table, once it is one. While `battle.prg` loads or leaves, its memory is empty or
+ * still the field's: a fight has its leader in, and no one's HP is negative or above its maximum.
+ */
+function fightOf(raw: CcRaw): readonly RawBattleCombatant[] | null {
+    const table = raw.battle?.combatants;
+    if (!table?.some(c => c.slot === 0 && c.present && c.maxHp > 0)) return null;
+    return table.every(c => c.hp >= 0 && c.hp <= c.maxHp) ? table : null;
+}
+
 function partyStatsOf(
     raw: CcRaw,
     partyIndex: 0 | 1 | 2,
@@ -356,7 +368,7 @@ function partyStatsOf(
     if (inBattle) {
         /* In battle the HP is the battle table's (untracked: left out, never the stale saved HP) */
         if (!battleTracked) return { charStat, hp: null, maxHp: null };
-        const live = raw.battle?.combatants.find(c => c.slot === partyIndex);
+        const live = fightOf(raw)?.find(c => c.slot === partyIndex && c.present);
         if (live && live.maxHp > 0) {
             return { charStat, hp: live.hp, maxHp: live.maxHp };
         }
@@ -424,13 +436,12 @@ export function ccState(
     /* stars, gold, the story and HP as the game holds them, a hacked save's included
      * (fail-loud.md, "The game's own value", decided 2026-12-17) */
 
-    const battleEnemies =
-        mode.inBattle && raw.battle
-            ? raw.battle.combatants.filter(
-                  c => c.slot >= BATTLE_COMBATANT.PARTY_SLOTS && c.hp > 0 && c.maxHp > 0,
-              )
-            : [];
-    const leadEnemy = battleEnemies[0];
+    /* a beaten enemy leaves the mask but keeps its maximum: with none in the table, the count isn't known */
+    const enemies = (mode.inBattle ? (fightOf(raw) ?? []) : []).filter(
+        c => c.slot >= BATTLE_COMBATANT.PARTY_SLOTS && c.maxHp > 0,
+    );
+    const alive = enemies.filter(c => c.present && c.hp > 0);
+    const leadEnemy = alive[0];
     const slot0Model = raw.chars[0]?.modelId ?? 0;
 
     const counters: Record<string, number> = {
@@ -478,7 +489,7 @@ export function ccState(
         counters.party3Slot = p3.charStat.slot;
     }
     if (mode.inBattle && battleTracked) {
-        counters.battleEnemies = battleEnemies.length;
+        if (enemies.length > 0) counters.battleEnemies = alive.length;
         if (raw.battle) counters.battleGroupId = raw.battle.groupId;
         if (leadEnemy) {
             counters.enemyHp = leadEnemy.hp;
@@ -654,10 +665,10 @@ function readBattleState(memory: GameMemory): CcRaw['battle'] {
     if (groupId === undefined || slotMask === undefined || !buf) return null;
     const combatants: RawBattleCombatant[] = [];
     for (let slot = 0; slot < BATTLE_COMBATANT.SLOTS; slot++) {
-        if (((slotMask >>> slot) & 1) === 0) continue;
         const base = slot * BATTLE_COMBATANT.STRIDE;
         combatants.push({
             slot,
+            present: ((slotMask >>> slot) & 1) === 1,
             hp: buf.readInt16LE(base + BATTLE_COMBATANT.CURRENT_HP),
             maxHp: buf.readUInt16LE(base + BATTLE_COMBATANT.MAX_HP),
             stamina: buf.readInt16LE(base + BATTLE_COMBATANT.STAMINA),

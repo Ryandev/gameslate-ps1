@@ -267,6 +267,11 @@ describe('Chrono Cross pack & live RAM decoder', () => {
         expect(battle?.counters?.enemyHp).toBe(2400);
         expect(battle?.counters?.enemyMaxHp).toBe(3000);
 
+        /* the last enemy beaten leaves the mask and keeps its maximum: none alive, not unknown */
+        psx.write(foeBase + BATTLE_COMBATANT.CURRENT_HP, 2, 0);
+        psx.write(ADDR.BATTLE_SLOT_MASK, 2, 0b0011);
+        expect(session?.poll()?.counters?.battleEnemies).toBe(0);
+
         /* Each read in battle, failing alone, aborts the sample: no stale or default value */
         const decode = (m: typeof psx.memory) => allGroups(m)?.poll() ?? null;
         const inBattle = readsThatDontAbort(psx.memory, decode);
@@ -342,6 +347,7 @@ describe('Chrono Cross pack & live RAM decoder', () => {
         const preCombatants = session?.poll();
         expect(preCombatants?.flags.inBattle).toBe(true);
         expect(preCombatants?.counters?.hp).toBeUndefined();
+        expect(preCombatants?.counters).not.toHaveProperty('battleEnemies');
         if (!preCombatants) throw new Error('expected battle state');
 
         /* 6. Chapter boundary table test across all 27 CC_MISSIONS */
@@ -543,6 +549,32 @@ describe('Chrono Cross evidence groups (HONEST-02)', () => {
         expect(state?.inventoryUnread).toContain('char_serge');
         expect(state?.inventoryUnread).not.toContain('key_astral_amulet');
         expect(decodeWith(seededField(), CC_ALL_GROUPS)?.inventoryUnread).toBeUndefined();
+    });
+
+    describe('a battle table that is not one yet', () => {
+        const at = (slot: number, field: number) => ADDR.BATTLE_COMBATANTS + slot * BATTLE_COMBATANT.STRIDE + field;
+        const battleWith = (mask: number, rows: ReadonlyArray<readonly [slot: number, hp: number, maxHp: number]>) => {
+            const psx = seedActiveFieldConsole();
+            psx.writeU32(ADDR.OVERLAY_TAG, OVERLAY.BATTLE);
+            psx.write(ADDR.SCREEN_SUBMODE, 1, SUBMODE.BATTLE);
+            psx.write(ADDR.BATTLE_SLOT_MASK, 2, mask);
+            for (const [slot, hp, maxHp] of rows) {
+                psx.write(at(slot, BATTLE_COMBATANT.CURRENT_HP), 2, hp & 0xffff);
+                psx.write(at(slot, BATTLE_COMBATANT.MAX_HP), 2, maxHp);
+            }
+            const state = decodeWith(psx, CC_TRACKED);
+            expect(state?.flags.inBattle).toBe(true);
+            return ['hp', 'p2Hp', 'p3Hp', 'battleEnemies', 'enemyHp'].filter(c => state?.counters?.[c] !== undefined);
+        };
+        const party = [[0, 95, 210], [1, 80, 90]] as const;
+
+        it('reads a whole one', () => expect(battleWith(0b1011, [...party, [3, 50, 60]])).toEqual(['hp', 'p2Hp', 'battleEnemies', 'enemyHp']));
+        it('says nothing of the enemies before any is in it', () => expect(battleWith(0b0011, party)).toEqual(['hp', 'p2Hp']));
+        it.each([
+            ['the leader isn\'t in it', 0b1010, [...party, [3, 50, 60]]],
+            ['someone\'s HP is negative', 0b1111, [...party, [2, -40, 35971], [3, 50, 60]]],
+            ['someone\'s HP is above its maximum', 0b1011, [...party, [3, 61, 60]]],
+        ] as const)('gives no value while %s', (_, mask, rows) => expect(battleWith(mask, rows)).toEqual([]));
     });
 
     it('HONEST-02: in battle with the battle table untracked, leaves the party HP out, not the stale saved HP', () => {
