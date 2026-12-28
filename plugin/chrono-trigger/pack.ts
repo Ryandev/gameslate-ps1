@@ -40,10 +40,12 @@ function usesOf(summary: string): string[] {
 
 const SECTION_LABELS: Readonly<Record<CtChapterSpec['section'], string>> = {
     act1_time_gates: 'Act I — Leene Square & the First Time Gates',
-    act2_magus_war: 'Act II — Reforging the Sword, Magus & Prehistory',
+    act2_magus_war: 'Act II — The Masamune & Prehistory',
     act3_zeal_antiquity: 'Act III — Kingdom of Zeal & Ocean Palace',
     act4_endgame: 'Act IV — Death Peak & Facing Lavos',
 };
+/* Chapters (from 0) whose title on the disc tells a turn of the story: a "?" until reached (#12). */
+const CT_TELLING_CHAPTERS: ReadonlySet<number> = new Set([2, 4, 22, 23]);
 const ENDGAME_SECTION = 'Endgame — Era Side Quests';
 
 /* A set and its counter show the glyph the game draws on the items they count: key items are
@@ -405,6 +407,7 @@ const catalogue: Catalogue = {
             title: ch.fallbackTitle,
             group: 'main' as const,
             section: SECTION_LABELS[ch.section],
+            ...(CT_TELLING_CHAPTERS.has(ch.chapterIndex) ? { revealWhen: { counter: 'chapter', gte: ch.chapterIndex } } : {}),
             done:
                 ch.chapterIndex < 25
                     ? { counter: 'chapter', gte: ch.chapterIndex + 1 }
@@ -417,17 +420,19 @@ const catalogue: Catalogue = {
             section: ENDGAME_SECTION,
             location: ctLocationName(q.locationId),
             detail: q.rewardSummary,
+            /* what they give names who joins and what is lost */
+            revealWhen: { flag: 'endgameUnlocked' },
             done: { flag: q.flagKey },
         })),
     ],
     missionSections: [
         {
             section: SECTION_LABELS.act1_time_gates,
-            note: 'Crono, Marle, Lucca, and Robo cross from 1000 A.D. through 600 A.D. and 2300 A.D. to The End of Time.',
+            note: 'Crono, Marle and Lucca cross from 1000 A.D. through 600 A.D. and 2300 A.D. to The End of Time.',
         },
         {
             section: SECTION_LABELS.act2_magus_war,
-            note: 'Reforging the Masamune across 65,000,000 B.C. and storming Magus’s Keep & Tyrano Lair.',
+            note: 'The search for the Masamune, back as far as 65,000,000 B.C., and on to Tyrano Lair.',
         },
         {
             section: SECTION_LABELS.act3_zeal_antiquity,
@@ -435,11 +440,11 @@ const catalogue: Catalogue = {
         },
         {
             section: SECTION_LABELS.act4_endgame,
-            note: 'Hatching the Time Egg atop Death Peak and challenging Lavos across time.',
+            note: 'The climb up Death Peak, and the fight with Lavos.',
         },
         {
             section: ENDGAME_SECTION,
-            note: 'Gaspar’s endgame quests across every era for ultimate weapons, Prism armor, and character resolutions.',
+            note: 'Quests across every era for ultimate weapons and Prism armor.',
         },
     ],
     collectibles,

@@ -1,4 +1,4 @@
-import type { Condition } from '@gameslate/sdk';
+import type { Catalogue, Condition } from '@gameslate/sdk';
 import { playAsNext } from '@gameslate/sdk/testing';
 import { describe, expect, it } from 'vitest';
 import plugin from './live.js';
@@ -141,6 +141,61 @@ it.each(plugin.packs.map(p => [p.id, p.catalogue] as const))(
         expect(onPurpose.filter(s => !told.some(t => stepOf(t) === s))).toEqual([]);
     },
 );
+
+/* the same walk with each chapter's heading and directions read as part of its step's title */
+function withDirections(cat: Catalogue): Catalogue {
+    const chapters = cat.walkthrough?.chapters.map(c => ({
+        ...c,
+        steps: c.steps.map(s => ({ ...s, title: [c.title, s.title, s.text].join(' ') })),
+    }));
+    return chapters ? { ...cat, walkthrough: { ...cat.walkthrough, chapters } } : cat;
+}
+
+/*
+ * People a step's directions name though their entry waits: each is met by then, and the entry
+ * waits on something later, or on a count this walk doesn't set. Castlevania isn't walked so: a
+ * lift's shaft reads as the man, and its own tests hold its directions (SOTN-71, SOTN-160).
+ */
+const MET_BY_THEN: Record<string, readonly string[]> = {
+    'final-fantasy-tactics': ['step_dorter_ambush person_algus'],
+    'chrono-trigger': [
+        'step_heckran_zenan person_magus',
+        'step_masamune_reforge person_frog',
+        'step_masamune_reforge person_magus',
+        'step_magus_keep person_magus',
+    ],
+    xenogears: [
+        'step_bledavik_nisan_border person_bart',
+        'step_bledavik_nisan_border person_margie',
+        'step_three_solaris_gates person_bart',
+    ],
+};
+
+it.each(Object.entries(MET_BY_THEN))('%s: directions and chapter headings name only who is met by then', (id, met) => {
+    const cat = plugin.packs.find(p => p.id === id)?.catalogue;
+    const told = cat ? playAsNext(withDirections(cat)).told : [];
+    expect(told.map(t => t.replace(/^(\w+):[^]* names reference (\w+)$/, '$1 $2'))).toEqual(met);
+});
+
+/*
+ * Missions draws every section's heading and note, and every quest with no reveal of its own, from
+ * a new game at the default spoiler level: these may not be in any of them (#12).
+ */
+const NOT_IN_MISSIONS: Record<string, RegExp> = {
+    'final-fantasy-tactics': /Algus|Mustadio|Orlandu|Zalmo|Beowulf|Reis\b|Cloud|Elidibs/,
+    'chrono-trigger': /Frog|Robo\b|Magus|Ayla|Reforg|Time Egg|Clone|Gaspar|Cyrus/,
+    xenogears: /Elly|Bart\b|Margie|Rico|Billy|Maria|Emeralda|Grahf|Imprison|Prison|awaken/i,
+};
+
+it.each(Object.entries(NOT_IN_MISSIONS))('%s: Missions names nobody from a new game', (id, words) => {
+    const cat = plugin.packs.find(p => p.id === id)?.catalogue;
+    const drawn = [
+        ...(cat?.missionSections ?? []).flatMap(s => [s.section, s.note ?? '']),
+        ...(cat?.missions ?? []).filter(m => !m.revealWhen).flatMap(m => [m.section ?? '', m.title, m.detail ?? '']),
+    ];
+    expect(drawn.length).toBeGreaterThan(0);
+    expect([...new Set(drawn)].filter(t => words.test(t))).toEqual([]);
+});
 
 describe.each(Object.entries(NOT_BEFORE))('%s: a step’s words tell nothing ahead of the story (#12)', (id, rules) => {
     const chapters = plugin.packs.find(p => p.id === id)?.catalogue.walkthrough?.chapters ?? [];

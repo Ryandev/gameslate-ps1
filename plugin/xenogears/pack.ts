@@ -51,12 +51,14 @@ function usesOf(summary: string): string[] {
 
 const SECTION_LABELS: Readonly<Record<XgActSection, string>> = {
     act1_ignas_aveh: 'Act I — Lahan, Aveh Desert & Nisan (Disc 1)',
-    act2_kislev_nortune: 'Act II — Nortune Prison, Sewers & Goliath (Disc 1)',
+    act2_kislev_nortune: 'Act II — Nortune, Sewers & Goliath Factory (Disc 1)',
     act3_aquvy_babel: 'Act III — Aquvy, Zeboim & Babel Tower (Disc 1)',
     act4_shevat_solaris: 'Act IV — Sky City Shevat & the Assault on Solaris (Disc 1)',
     act5_disc2_anima: 'Act V — Omnigears, Anima Relics & Mahanon (Disc 2)',
-    act6_merkava_deus: 'Act VI — Merkava, Snowfield & Deus (Disc 2)',
+    act6_merkava_deus: 'Act VI — Merkava, Snowfield & the Last Battle (Disc 2)',
 };
+/* Chapters (from 0) whose title on the disc tells a turn of the story: a "?" until reached (#12). */
+const XG_TELLING_CHAPTERS: ReadonlySet<number> = new Set([4, 15, 27, 28, 31, 32, 42, 43, 48, 50, 52, 55]);
 const SIDE_QUEST_SECTION = 'Side Quests, Relics & Hangar Upgrades';
 
 const itemGuide: ReferenceEntry[] = [
@@ -455,6 +457,7 @@ const catalogue: Catalogue = {
             title: ch.fallbackTitle,
             group: 'main' as const,
             section: SECTION_LABELS[ch.section],
+            ...(XG_TELLING_CHAPTERS.has(ch.index) ? { revealWhen: { counter: 'chapter', gte: ch.index } } : {}),
             done: { counter: 'storyProgress', gte: ch.doneAtProgress },
         })),
         {
@@ -485,7 +488,7 @@ const catalogue: Catalogue = {
         },
         {
             id: 'sq_zeboim_lighthouse',
-            title: XG_SIDE_QUESTS[3]?.label ?? 'Zeboim Lighthouse — Emeralda’s Awakening',
+            title: XG_SIDE_QUESTS[3]?.label ?? 'Zeboim Lighthouse',
             group: 'side' as const,
             section: SIDE_QUEST_SECTION,
             done: { flag: 'emeraldaAdultUnlocked' },
@@ -508,31 +511,31 @@ const catalogue: Catalogue = {
     missionSections: [
         {
             section: SECTION_LABELS.act1_ignas_aveh,
-            note: 'Fei leaves Lahan in Weltall, meets Elly and Bart across the Aveh Desert, and rallies Nisan.',
+            note: 'From Lahan through Blackmoon Forest, and across the Aveh Desert to Nisan.',
         },
         {
             section: SECTION_LABELS.act2_kislev_nortune,
-            note: 'Imprisoned in Kislev’s Nortune D-Block, Fei and Rico purge the Sewers and raid the Goliath Factory.',
+            note: 'Kislev’s capital Nortune: its D-Block, its sewers and the Goliath Factory.',
         },
         {
             section: SECTION_LABELS.act3_aquvy_babel,
-            note: "Sailing Aquvy with Billy and the Thames, uncovering Zeboim beneath the sea, and scaling Babel Tower.",
+            note: "Sailing Aquvy on the Thames, uncovering Zeboim beneath the sea, and scaling Babel Tower.",
         },
         {
             section: SECTION_LABELS.act4_shevat_solaris,
-            note: 'Defending Sky City Shevat with Maria, shattering the Three Gates, and infiltrating Solaris Etrenank.',
+            note: 'Sky City Shevat, the Three Gates, and the way into Solaris Etrenank.',
         },
         {
             section: SECTION_LABELS.act5_disc2_anima,
-            note: 'Rebuilding Weltall-2, aligning the Omnigears inside the Anima Relic dungeons, and ascending Mahanon.',
+            note: 'The two Anima Relic dungeons, and the climb at Mahanon.',
         },
         {
             section: SECTION_LABELS.act6_merkava_deus,
-            note: 'Storming Merkava, awakening the true Xenogears in the Snowfield, and confronting Deus.',
+            note: 'Merkava, the Snowfield, and the last battle.',
         },
         {
             section: SIDE_QUEST_SECTION,
-            note: 'Missable Badges, Nisan’s EtherDoubler, Shevat’s Stepping Stones, Emeralda’s Zeboim awakening, and GNRS50 Gear tuning.',
+            note: 'Missable Badges, Nisan’s EtherDoubler, Shevat’s Stepping Stones, the Zeboim Lighthouse, and GNRS50 Gear tuning.',
         },
     ],
     collectibles,
@@ -586,7 +589,7 @@ const catalogue: Catalogue = {
                     id: 'ref_omnigear_list',
                     title: 'Every Omnigear & Alignment Location',
                     summary:
-                        'Brigandier → El-Andvari (Ft. Jasper / Nisan Mausoleum, Disc 1); Weltall → Weltall-2 (Taura’s House, Disc 2) → Xenogears (Bethlehem / Snowfield, Chapter 66); Heimdal → El-Fenrir (Anima Relic 1, Disc 2); Renmazuo → El-Renmazuo (Anima Relic 2, Disc 2); Stier → El-Stier (Mahanon/Taura arc, Disc 2).',
+                        'Brigandier → El-Andvari (Ft. Jasper / Nisan Mausoleum, Disc 1); Weltall → Weltall-2 (Taura’s House, Disc 2) → Xenogears (Bethlehem / Snowfield, Chapter 66); Heimdal → El-Fenrir (Taura’s House, Disc 2); Renmazuo → El-Renmazuo (Anima Relic 1, Disc 2); Stier → El-Stier (Anima Relic 2, Disc 2).',
                 },
                 {
                     id: 'ref_hyper_mode',

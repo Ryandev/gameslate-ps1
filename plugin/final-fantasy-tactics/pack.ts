@@ -416,7 +416,7 @@ const catalogue: Catalogue = {
         })),
         {
             id: 'side_beowulf_reis_goland',
-            title: 'Recruit Beowulf and Reis',
+            title: 'Clear the colliery',
             location: 'Goland Colliery',
             detail: 'The Libra and Cancer Zodiac Stones.',
             group: 'side',
@@ -434,7 +434,7 @@ const catalogue: Catalogue = {
         },
         {
             id: 'side_cloud_materia_blade',
-            title: 'Summon Cloud Strife and claim the Materia Blade',
+            title: 'Start Goug’s strange machine and claim the Materia Blade',
             location: 'Goug, then Bervenia Volcano',
             group: 'side',
             section: 'Chapter 4 Side Quests & Deep Dungeon',
@@ -442,7 +442,7 @@ const catalogue: Catalogue = {
         },
         {
             id: 'side_deep_dungeon_serpentarius',
-            title: 'Defeat Elidibs',
+            title: 'Reach the bottom of the Deep Dungeon',
             location: 'Deep Dungeon Floor 10 ("end")',
             detail: 'The Serpentarius Zodiac Stone.',
             group: 'side',
@@ -480,7 +480,7 @@ const catalogue: Catalogue = {
         },
         {
             section: 'Chapter 2',
-            note: 'Princess Ovelia, Mustadio and the Taurus stone, and the road to Lionel Castle.',
+            note: 'The ride after Princess Ovelia, and the road to Lionel Castle.',
         },
         {
             section: 'Chapter 3',
