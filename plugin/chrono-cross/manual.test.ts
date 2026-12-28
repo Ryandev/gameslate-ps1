@@ -19,6 +19,7 @@ import { CC_CHARACTERS } from './characters.js';
 import { ccPack } from './pack.js';
 import { CC_MAP_LOCATIONS } from './places.js';
 import { ccSession } from './source.js';
+import { NG, SWAP, TWISTS, UNTOLD } from './turns.fixtures.js';
 
 const cat = ccPack.catalogue;
 const sections = cat.reference ?? [];
@@ -87,35 +88,6 @@ const views = (e: ReferenceEntry, s: GameState) => {
         }),
     );
 };
-
-/*
- * The turns of the story, each with the chapter (from 1) from which it is safe to tell, or `NG`
- * for those told only once the game has been finished. One list, shared by the playthrough sweep
- * and the whole-pack scan (CC-06).
- */
-const NG = 99;
-/*
- * Turns, not places: the places (the Temporal Vortex, the Dead Sea, Chronopolis, Terra Tower) are
- * drawn by the missions and the places list from the start, the two worlds are the manual's own
- * premise, and the manual's opening names FATE and the Frozen Flame; what they are is the turn.
- */
-const SWAP = /swap|switch(es|ed)? bodies|\bbody\b|Lynx’s (form|shape)|in Lynx|as Lynx|\bstab/i;
-const TWISTS: ReadonlyArray<readonly [number, RegExp]> = [
-    [6, /grave|drown|tomb/i],
-    [9, /poison|\bsplit/i],
-    [15, SWAP],
-    [18, /vanished/i],
-    [20, /Garai’s/],
-    [21, /Miguel/i],
-    [24, /fake Serge|at his side/i],
-    [25, /own body|leaves the party/i],
-    [26, /FATE|\bcoma\b|research|reunite/],
-    /* Starky is a roster name, drawn from the start */
-    [27, /\bfly|flies|flying|wake Kid|woken/i],
-    [NG, /Time Devourer|Dragon God/i],
-];
-/* twists with fewer than three sources: never told at all */
-const UNTOLD = /Schala|clone|Belthasar|father|Wazuki|Arbiter|Lavos|interface/i;
 
 /* each step a save at the start of the next chapter, as a playthrough reaches them */
 const STEPS: readonly number[] = Array.from({ length: 27 }, (_, i) => i + 1);
@@ -498,7 +470,7 @@ describe('CC-22: Missions names the chapters the save has reached, and where eac
 
     it('CC-22: every chapter says its place by name, never by id', () => {
         const names = new Set(CC_MAP_LOCATIONS.map(l => l.name));
-        expect(cat.missions.filter(m => !names.has(m.where ?? ''))).toEqual([]);
+        expect(cat.missions.filter(m => m.group === 'main' && !names.has(m.where ?? ''))).toEqual([]);
         expect(chapter(2).where).toBe('Arni Village');
         /* its scripts run in rooms 189 and 190, which only the Another World's map opens */
         expect(chapter(22).title).toBe('Chapter 22: Viper Manor (Another World)');
@@ -525,7 +497,8 @@ describe('CC-06: the rest of the pack keeps the story’s turns back', () => {
         return out;
     }
     const manualIds = new Set(MANUAL_IDS);
-    const rest = { ...cat, reference: sections.filter(s => !manualIds.has(s.id)) };
+    /* the walkthrough's steps open one at a time: walkthrough.test.ts holds each to its chapter (CC-26) */
+    const rest = { ...cat, walkthrough: undefined, reference: sections.filter(s => !manualIds.has(s.id)) };
     it('CC-06: no mission, place, item, chip or other Ref text tells a turn of the story', () =>
         expect(strings(rest, []).filter(t => UNTOLD.test(t) || TWISTS.some(([, re]) => re.test(t)))).toEqual([]));
 

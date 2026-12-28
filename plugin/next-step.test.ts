@@ -38,6 +38,18 @@ const SAID_ON_PURPOSE: Record<string, Record<string, string>> = {
  * for null). The directions are open beside the title at the default spoiler level (#12).
  */
 const NOT_BEFORE: Record<string, ReadonlyArray<readonly [RegExp, string | null]>> = {
+    /* its own tests hold every person and turn to a chapter (CC-26); these are the ones that would
+     * hurt most, and nothing here may even hint at what Lynx does */
+    'chrono-cross': [
+        [/Lynx/, 'step_porre_key'],
+        [/\b(swap|switch bod|trade bod|in your place|your own (face|shape|body)|back to normal|no longer yourself)/i, null],
+        [/Kid (falls|is stabbed|sleeps|won’t wake|leaves)|poison|Harle (leaves|goes)/i, null],
+        [/Dream Seal|Time Devourer|Dragon God|FATE|Schala|Dario|Miguel|\bfake\b/, null],
+        [/Harle/, 'step_hermit_talk'],
+        [/Radius/, 'step_home_smithy'],
+        [/Starky|Terra Tower/, 'step_starky'],
+        [/Chrono Cross\b/, 'step_last_gate'],
+    ],
     'final-fantasy-tactics': [
         [/Algus/, 'step_dorter_ambush'],
         [/Mustadio/, 'step_golgorand_lionel_gate'],
@@ -158,6 +170,7 @@ function withDirections(cat: Catalogue): Catalogue {
  * lift's shaft reads as the man, and its own tests hold its directions (SOTN-71, SOTN-160).
  */
 const MET_BY_THEN: Record<string, readonly string[]> = {
+    'chrono-cross': [],
     'final-fantasy-tactics': ['step_dorter_ambush person_algus'],
     'chrono-trigger': [
         'step_heckran_zenan person_magus',

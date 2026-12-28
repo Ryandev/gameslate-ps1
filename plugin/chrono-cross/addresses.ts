@@ -175,3 +175,8 @@ export const INVENTORY_LIMITS = {
     ELEM_STOCK_SLOTS: 192, // SLUS_010.41 0x80019B88 slti 192
     GRID_NIBBLE_BYTES_PER_CHAR: 24, // SLUS_010.41 0x80019B94 li 44*24 - 1
 } as const;
+
+/** Holds while a script's bit is set: `byte` as the scripts count them, one of `CC_CHEST_FLAGS`' own. */
+export const scriptBitSet = (byte: number, mask: number) => ({
+    bit: { set: CC_CHESTS_SET, index: byte - CC_CHEST_FLAGS.start, mask },
+});

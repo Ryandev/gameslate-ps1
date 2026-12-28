@@ -13,22 +13,88 @@
   ],
   "locations": {
     "fort-dragonia-prologue": {
-      "name": "Fort Dragonia (Prologue)"
+      "name": "Fort Dragonia (Prologue)",
+      "reachedWhen": {
+        "any": [
+          {
+            "counter": "scenario",
+            "gte": 0
+          },
+          {
+            "flag": "newGamePlus"
+          }
+        ]
+      }
     },
     "arni-village": {
-      "name": "Arni Village"
+      "name": "Arni Village",
+      "reachedWhen": {
+        "any": [
+          {
+            "counter": "scenario",
+            "gte": 8
+          },
+          {
+            "flag": "newGamePlus"
+          }
+        ]
+      }
     },
     "lizard-rock": {
-      "name": "Lizard Rock"
+      "name": "Lizard Rock",
+      "reachedWhen": {
+        "any": [
+          {
+            "counter": "scenario",
+            "gte": 16
+          },
+          {
+            "flag": "newGamePlus"
+          }
+        ]
+      }
     },
     "cape-howl": {
-      "name": "Cape Howl"
+      "name": "Cape Howl",
+      "reachedWhen": {
+        "any": [
+          {
+            "counter": "scenario",
+            "gte": 26
+          },
+          {
+            "flag": "newGamePlus"
+          }
+        ]
+      }
     },
     "fossil-valley": {
-      "name": "Fossil Valley"
+      "name": "Fossil Valley",
+      "reachedWhen": {
+        "any": [
+          {
+            "counter": "scenario",
+            "gte": 28
+          },
+          {
+            "flag": "newGamePlus"
+          }
+        ]
+      }
     },
     "termina": {
-      "name": "Termina"
+      "name": "Termina",
+      "reachedWhen": {
+        "any": [
+          {
+            "counter": "scenario",
+            "gte": 30
+          },
+          {
+            "flag": "newGamePlus"
+          }
+        ]
+      }
     },
     "shadow-forest": {
       "name": "Shadow Forest"
@@ -37,13 +103,46 @@
       "name": "Viper Manor Sewers"
     },
     "viper-manor": {
-      "name": "Viper Manor & Bluffs"
+      "name": "Viper Manor & Bluffs",
+      "reachedWhen": {
+        "any": [
+          {
+            "counter": "scenario",
+            "gte": 36
+          },
+          {
+            "flag": "newGamePlus"
+          }
+        ]
+      }
     },
     "guldove": {
-      "name": "Guldove"
+      "name": "Guldove",
+      "reachedWhen": {
+        "any": [
+          {
+            "counter": "scenario",
+            "gte": 52
+          },
+          {
+            "flag": "newGamePlus"
+          }
+        ]
+      }
     },
     "hydra-marshes": {
-      "name": "Hydra Marshes"
+      "name": "Hydra Marshes",
+      "reachedWhen": {
+        "any": [
+          {
+            "counter": "scenario",
+            "gte": 108
+          },
+          {
+            "flag": "newGamePlus"
+          }
+        ]
+      }
     },
     "world-map-home": {
       "name": "World Map (Home World)"
@@ -52,40 +151,161 @@
       "name": "World Map (Another World)"
     },
     "ss-invincible": {
-      "name": "S.S. Invincible"
+      "name": "S.S. Invincible",
+      "reachedWhen": {
+        "any": [
+          {
+            "counter": "scenario",
+            "gte": 72
+          },
+          {
+            "flag": "newGamePlus"
+          }
+        ]
+      }
     },
     "hermits-hideaway": {
-      "name": "Hermit's Hideaway"
+      "name": "Hermit's Hideaway",
+      "reachedWhen": {
+        "any": [
+          {
+            "counter": "scenario",
+            "gte": 64
+          },
+          {
+            "flag": "newGamePlus"
+          }
+        ]
+      }
     },
     "water-dragon-isle": {
-      "name": "Water Dragon Isle"
+      "name": "Water Dragon Isle",
+      "reachedWhen": {
+        "any": [
+          {
+            "counter": "scenario",
+            "gte": 80
+          },
+          {
+            "flag": "newGamePlus"
+          }
+        ]
+      }
     },
     "mount-pyre": {
-      "name": "Mount Pyre"
+      "name": "Mount Pyre",
+      "reachedWhen": {
+        "any": [
+          {
+            "counter": "scenario",
+            "gte": 92
+          },
+          {
+            "flag": "newGamePlus"
+          }
+        ]
+      }
     },
     "fort-dragonia": {
-      "name": "Fort Dragonia"
+      "name": "Fort Dragonia",
+      "reachedWhen": {
+        "any": [
+          {
+            "counter": "scenario",
+            "gte": 0
+          },
+          {
+            "flag": "newGamePlus"
+          }
+        ]
+      }
     },
     "ss-zelbess": {
-      "name": "S.S. Zelbess"
+      "name": "S.S. Zelbess",
+      "reachedWhen": {
+        "any": [
+          {
+            "counter": "scenario",
+            "gte": 124
+          },
+          {
+            "flag": "newGamePlus"
+          }
+        ]
+      }
     },
     "temporal-vortex": {
-      "name": "Temporal Vortex"
+      "name": "Temporal Vortex",
+      "reachedWhen": {
+        "any": [
+          {
+            "counter": "scenario",
+            "gte": 100
+          },
+          {
+            "flag": "newGamePlus"
+          }
+        ]
+      }
     },
     "marbule": {
-      "name": "Marbule"
+      "name": "Marbule",
+      "reachedWhen": {
+        "any": [
+          {
+            "counter": "scenario",
+            "gte": 124
+          },
+          {
+            "flag": "newGamePlus"
+          }
+        ]
+      }
     },
     "opassa-beach-home": {
-      "name": "Opassa Beach (Home World)"
+      "name": "Opassa Beach (Home World)",
+      "reachedWhen": {
+        "any": [
+          {
+            "counter": "scenario",
+            "gte": 112
+          },
+          {
+            "flag": "newGamePlus"
+          }
+        ]
+      }
     },
     "opassa-beach-another": {
-      "name": "Opassa Beach (Another World)"
+      "name": "Opassa Beach (Another World)",
+      "reachedWhen": {
+        "any": [
+          {
+            "counter": "scenario",
+            "gte": 144
+          },
+          {
+            "flag": "newGamePlus"
+          }
+        ]
+      }
     },
     "earth-dragon-isle": {
       "name": "Earth Dragon Isle"
     },
     "isle-of-the-damned": {
-      "name": "Isle of the Damned"
+      "name": "Isle of the Damned",
+      "reachedWhen": {
+        "any": [
+          {
+            "counter": "scenario",
+            "gte": 128
+          },
+          {
+            "flag": "newGamePlus"
+          }
+        ]
+      }
     },
     "deaths-door": {
       "name": "Death's Door"
@@ -100,25 +320,80 @@
       "name": "Gaea's Navel"
     },
     "the-dead-sea": {
-      "name": "The Dead Sea"
+      "name": "The Dead Sea",
+      "reachedWhen": {
+        "any": [
+          {
+            "counter": "scenario",
+            "gte": 140
+          },
+          {
+            "flag": "newGamePlus"
+          }
+        ]
+      }
     },
     "sea-of-eden": {
-      "name": "Sea of Eden"
+      "name": "Sea of Eden",
+      "reachedWhen": {
+        "any": [
+          {
+            "counter": "scenario",
+            "gte": 172
+          },
+          {
+            "flag": "newGamePlus"
+          }
+        ]
+      }
     },
     "chronopolis": {
-      "name": "Chronopolis"
+      "name": "Chronopolis",
+      "reachedWhen": {
+        "any": [
+          {
+            "counter": "scenario",
+            "gte": 184
+          },
+          {
+            "flag": "newGamePlus"
+          }
+        ]
+      }
     },
     "forbidden-island": {
       "name": "Forbidden Island"
     },
     "terra-tower": {
-      "name": "Terra Tower"
+      "name": "Terra Tower",
+      "reachedWhen": {
+        "any": [
+          {
+            "counter": "scenario",
+            "gte": 195
+          },
+          {
+            "flag": "newGamePlus"
+          }
+        ]
+      }
     },
     "bend-of-time": {
       "name": "The Bend of Time"
     },
     "darkness-beyond-time": {
-      "name": "Darkness Beyond Time"
+      "name": "Darkness Beyond Time",
+      "reachedWhen": {
+        "any": [
+          {
+            "counter": "scenario",
+            "gte": 202
+          },
+          {
+            "flag": "newGamePlus"
+          }
+        ]
+      }
     },
     "opening": {
       "name": "Opening"

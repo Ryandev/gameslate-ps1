@@ -8,6 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { z } from 'zod';
 import { SOTN_REGISTRY_LOCATIONS } from '../plugin/castlevania-sotn/places.ts';
+import { placeReachedWhen } from '../plugin/chrono-cross/missions.ts';
 import { CC_REGISTRY_LOCATIONS } from '../plugin/chrono-cross/places.ts';
 import { CT_REGISTRY_LOCATIONS } from '../plugin/chrono-trigger/places.ts';
 import { FFT_REGISTRY_LOCATIONS } from '../plugin/final-fantasy-tactics/places.ts';
@@ -44,7 +45,12 @@ const SPECS = [
         id: 'chrono-cross',
         title: 'Chrono Cross',
         capabilities: ['location', 'map_2d', 'inventory', 'objectives', 'stats', 'chat_chips'],
-        locations: named(CC_REGISTRY_LOCATIONS),
+        locations: Object.fromEntries(
+            Object.entries(CC_REGISTRY_LOCATIONS).map(([id, name]) => {
+                const reachedWhen = placeReachedWhen(id);
+                return [id, reachedWhen ? { name, reachedWhen } : { name }];
+            }),
+        ),
     },
     {
         id: 'vagrant-story',
