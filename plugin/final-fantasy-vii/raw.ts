@@ -93,8 +93,10 @@ export interface Ff7Raw {
     readonly banks: readonly number[];
     /** Which ground the World Map's program has loaded; null in any other program, and while one is taken away for another. */
     readonly ground: number | null;
-    /** The player in a field, or on the World Map; null in any other program, or before one is there. */
+    /** The player in a field, or on the World Map, and in a fight where it began; null in any other program, or before one is there. */
     readonly player: Ff7Spot | null;
+    /** How big a person is in the field: 512 in most. */
+    readonly fieldScale: number;
     /** The battle's fighters: the party's by slot 0 to 2, the enemies' by 4 to 9. */
     readonly fighters: readonly Ff7Fighter[];
     /** The kinds of enemy: an enemy's `who` is a place in here. */
@@ -241,9 +243,31 @@ function readBattle(memory: GameMemory): Pick<Ff7Raw, 'fighters' | 'enemyKinds' 
     };
 }
 
-function readPlayer(memory: GameMemory, mode: number, fieldState: Bytes): Ff7Spot | null | Failed {
+/** The field's people stay where they were through a fight; the game's own note of where the player left says that they are still these. */
+function fieldLeftAt(memory: GameMemory, fieldState: Bytes): Ff7Spot | null | Failed {
+    const player = fieldPlayer(memory, fieldState);
+    if (player === null || player === FAILED) return player;
+    const [x, y] = [fieldState.readInt16LE(FF7_FIELD_STATE.leftX), fieldState.readInt16LE(FF7_FIELD_STATE.leftY)];
+    return Math.trunc(player.x) === x && Math.trunc(player.y) === y ? player : null;
+}
+
+function worldLeftAt(save: Bytes): Ff7Spot {
+    const [first, second] = [save.readUInt32LE(FF7_SAVE.worldPlace), save.readUInt32LE(FF7_SAVE.worldPlace + 4)];
+    return { x: first & 0x7ffff, y: second & 0x3ffff, height: second >>> 18, facingDeg: ((first >>> 24) * 360) / 256 };
+}
+
+interface Programs {
+    readonly mode: number;
+    readonly prevMode: number;
+    readonly fieldState: Bytes;
+    readonly save: Bytes;
+}
+
+function readPlayer(memory: GameMemory, { mode, prevMode, fieldState, save }: Programs): Ff7Spot | null | Failed {
     if (mode === FF7_MODE.field) return fieldPlayer(memory, fieldState);
-    return mode === FF7_MODE.world ? worldPlayer(memory) : null;
+    if (mode === FF7_MODE.world) return worldPlayer(memory);
+    if (mode !== FF7_MODE.battle) return null;
+    return prevMode === FF7_MODE.world ? worldLeftAt(save) : fieldLeftAt(memory, fieldState);
 }
 
 function worldGround(memory: GameMemory): number | null | Failed {
@@ -262,7 +286,7 @@ function readOnce(memory: GameMemory): Ff7Raw | null {
     if (!mode || !prevMode || !field || !fieldState || !save) return null;
 
     const running = mode.readInt16LE(0);
-    const player = readPlayer(memory, running, fieldState);
+    const player = readPlayer(memory, { mode: running, prevMode: prevMode.readInt16LE(0), fieldState, save });
     /* the overlay that is loaded says what lies here: read it as a battle in a battle only */
     const battle = running === FF7_MODE.battle ? readBattle(memory) : { fighters: [], enemyKinds: [], enemyMask: 0, presentMask: 0 };
     const ground = running === FF7_MODE.world ? worldGround(memory) : null;
@@ -274,6 +298,7 @@ function readOnce(memory: GameMemory): Ff7Raw | null {
         field: field.readInt16LE(0),
         ...readSave(save),
         player,
+        fieldScale: fieldState.readInt16LE(FF7_FIELD_STATE.scale),
         ground,
         ...battle,
     };

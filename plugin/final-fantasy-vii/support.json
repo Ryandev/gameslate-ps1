@@ -121,18 +121,20 @@
       "state": "na"
     },
     "map.enemyHealthBars": {
-      "state": "partial",
-      "note": "A boss’s, while you fight it. Other enemies’ HP is in Items: they have no place on the Map."
+      "state": "yes",
+      "seen": "Seen in the app on two recorded fights: a bar under each enemy’s name."
     },
     "map.enemyTips": {
-      "state": "no"
+      "state": "partial",
+      "note": "In a fight an enemy’s card says what it is weak to, resists or absorbs. No advice."
     },
     "map.bosses": {
       "state": "partial",
-      "note": "A boss has its name and health on the Map while you fight it. Where each waits isn’t marked."
+      "note": "A boss has its name, health and mark on the Map while you fight it. Where each waits isn’t marked."
     },
     "map.bossTips": {
-      "state": "no"
+      "state": "partial",
+      "note": "Its card in a fight, as for every enemy. How to win is in the Manual."
     },
     "map.people": {
       "state": "no"
@@ -257,7 +259,7 @@
     },
     "ref.enemyWeaknesses": {
       "state": "partial",
-      "note": "For some bosses, in the lines on how to win. In a fight, Items says what each enemy is weak to."
+      "note": "For some bosses, in how to win. In a fight, the enemy’s card on the Map says it."
     },
     "ref.enemyFilters": {
       "state": "no"

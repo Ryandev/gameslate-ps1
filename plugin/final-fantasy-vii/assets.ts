@@ -3,6 +3,7 @@ import type { AssetExtractor } from '@gameslate/sdk/plugin';
 import { openPsxDisc, type PsxDisc } from '../psx-iso.js';
 import type { Ff7Build } from './addresses.js';
 import { frameOfFf7Tiles, paintFf7Field, readFf7Tiles } from './background.js';
+import { FF7_ENEMIES_ASSET, FF7_FIGHTS_FILE, ff7EnemyCards } from './enemies.js';
 import { findFf7File, listFf7Fields, readFf7File, type Ff7FieldFiles } from './disc-files.js';
 import { readFf7Field, type Ff7Field } from './field-file.js';
 import { readFf7FieldWords } from './field-script.js';
@@ -116,6 +117,7 @@ export function ff7Parts(fields: Iterable<number>): AssetDescriptor[] {
         { id: FF7_WORLD_ID, label: 'World Map', locations: [FF7_WORLD_ID] },
         ...all.map(field => ({ id: ff7FieldLocation(field), label: `Field ${field}: map`, ...place(field) })),
         { id: ICONS, label: 'Pictures of items, materia and people' },
+        { id: FF7_ENEMIES_ASSET, label: 'What each enemy is weak to' },
         { id: `${PICTURE}${FF7_WORLD_ID}`, label: 'World Map: picture', locations: [FF7_WORLD_ID] },
         ...all.map(field => ({ id: `${PICTURE}${ff7FieldLocation(field)}`, label: `Field ${field}: picture`, ...place(field) })),
     ];
@@ -124,6 +126,7 @@ export function ff7Parts(fields: Iterable<number>): AssetDescriptor[] {
 /** One part's outputs. */
 export function buildFf7Part(id: string, discs: Ff7Discs): AssetOutput[] {
     if (id === ICONS) return ff7Icons(name => discs.file(name));
+    if (id === FF7_ENEMIES_ASSET) return ff7EnemyCards(discs.file(FF7_FIGHTS_FILE));
     const isPicture = id.startsWith(PICTURE);
     const place = isPicture ? id.slice(PICTURE.length) : id;
     if (place === FF7_WORLD_ID) {

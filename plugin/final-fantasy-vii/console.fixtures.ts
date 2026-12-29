@@ -4,7 +4,7 @@ import { FF7_BATTLE, FF7_CHARACTER, FF7_ENEMY, FF7_ENTITY, FF7_FIELD_STATE, FF7_
 /* A console with made-up values in it: no save, dump or table of the game's is here. Values that
  * could be read from two places differ between them, so a test tells which was read. */
 
-const PLAYER = 2;
+export const PLAYER = 2;
 export const WORLD_ACTOR = 0x80109d74;
 /** The save's HP of the leader, and the battle's. */
 export const LEADER_HP = { save: 314, battle: 271 } as const;
@@ -27,6 +27,10 @@ export function seedFf7Console(mode = 1) {
     write(FF7_RAM.fieldState + FF7_FIELD_STATE.playerIndex, 2, PLAYER);
     write(FF7_RAM.fieldState + FF7_FIELD_STATE.entityCount, 2, 4);
     write(FF7_RAM.fieldState + FF7_FIELD_STATE.asked, 1, 0);
+    /* where the player is below, in whole units */
+    write(FF7_RAM.fieldState + FF7_FIELD_STATE.leftX, 2, -40);
+    write(FF7_RAM.fieldState + FF7_FIELD_STATE.leftY, 2, 250);
+    write(FF7_RAM.fieldState + FF7_FIELD_STATE.scale, 2, 400);
 
     /* people 1 and 2 stand apart: 2 is the player */
     for (const [i, x] of [[1, 900], [PLAYER, -40]] as const) {
@@ -81,6 +85,10 @@ export function seedFf7Console(mode = 1) {
     writeU32(FF7_RAM.worldGround, FF7_GROUND.overworld);
     writeU32(FF7_RAM.worldStage, 1);
     writeBytes(FF7_RAM.save + FF7_SAVE.keyItems, Uint8Array.of(0b1000_0001, 0, 0, 0, 0, 0, 0b100, 0));
+
+    /* where the World Map was left, apart from where its program has the player */
+    writeU32(FF7_RAM.save + FF7_SAVE.worldPlace, ((64 << 24) | 160_000) >>> 0);
+    writeU32(FF7_RAM.save + FF7_SAVE.worldPlace + 4, ((700 << 18) | 80_000) >>> 0);
 
     writeU32(FF7_RAM.worldPlayerPointer, WORLD_ACTOR);
     const place = WORLD_ACTOR + FF7_WORLD_ACTOR.place;

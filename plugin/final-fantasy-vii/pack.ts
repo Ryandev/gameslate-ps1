@@ -2,6 +2,7 @@ import { noLabelsContext, type Catalogue, type GamePack, type GameState, type Pa
 import { psxTheme } from '../psx-theme.js';
 import { FF7_BATTLE, FF7_GAME_ID } from './addresses.js';
 import { FF7_PIN_PICTURES } from './find-pins.js';
+import { FF7_ENEMY_NOTES_FILE } from './enemies.js';
 import { FF7_ELEMENTS, FF7_ENEMY_NAMES } from './enemy-names.js';
 import { FF7_GUIDE, ff7NamedFromStep } from './guide.js';
 import { ff7LeaderCounter, ff7PersonCounter, FF7_MENUS_ID, FF7_WHO_COUNTERS } from './source.js';
@@ -91,6 +92,7 @@ const catalogue: Catalogue = {
     ],
     flagSets: [FF7_MARKS_SET],
     pinRules: FF7_PIN_PICTURES,
+    actorNotes: { file: FF7_ENEMY_NOTES_FILE },
     counterRow: [{ kind: 'count', counter: 'gil' }],
     levelProgress: { toNext: 'expToNext', level: 'level' },
     inventoryLayouts: [

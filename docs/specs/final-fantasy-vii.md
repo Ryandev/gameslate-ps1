@@ -50,7 +50,8 @@ Asked by the maintainer on 2026-12-29 (raise it from a first version to a good o
 
 - **FF7-20** Each enemy in a fight has the game's own name for it and the elements it is weak to. One whose record
   doesn't fit it, by name or level, has neither.
-- **FF7-21** A boss has the Map's bar with its name while it is fought: not before, so no fight to come is told, and not
+- **FF7-21** While a fight is on, each enemy still in it is on the Map beside the player with its name and a bar of
+  its health, full until it is hit, and a boss is marked as one: not before, so no fight to come is told, and not
   once it is beaten.
 
 From a look at the first pictures, 2026-12-29 (the pins couldn't be told apart, and a place's name was misspelt):
@@ -60,3 +61,10 @@ From a look at the first pictures, 2026-12-29 (the pins couldn't be told apart, 
 - **FF7-23** On the darkest rooms of the game, at a phone's size, an item, materia, a key item and a shop are told apart
   at a glance: a gold chest, a glowing ball, an orange key and a striped stall.
 - **FF7-24** A place the disc misspells is shown spelt right, everywhere the Map names it.
+
+From the maintainer's standing choice for a fight, 2026-12-29 (a name with its bar under it, and the weakness on the card):
+
+- **FF7-25** In a fight the player stays on the Map where it began: in the field, or where the World Map was left. Where
+  the ground has no map, or the game's own note of the place doesn't fit, nobody is drawn, and Items has the enemies.
+- **FF7-26** A tapped enemy's card says what the player's own disc says of that enemy at that level: its health, what it is
+  weak to, resists, is immune to and absorbs. Where the disc has two alike by name and level, only what holds for both.

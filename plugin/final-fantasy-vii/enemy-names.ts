@@ -56,3 +56,6 @@ export const FF7_BOSSES: ReadonlySet<string> = new Set([
 
 /** The elements by the number the game's own records give them (Final Fantasy Inside wiki). */
 export const FF7_ELEMENTS = ['Fire', 'Ice', 'Bolt', 'Earth', 'Poison', 'Gravity', 'Water', 'Wind', 'Holy'] as const;
+
+/** What the card of an enemy is filed under: some names come at several levels, each its own enemy. */
+export const ff7EnemyKey = (name: string, level: number): string => `${name.toLowerCase().replace(/[^a-z0-9]+/g, '_')}-level-${level}`;

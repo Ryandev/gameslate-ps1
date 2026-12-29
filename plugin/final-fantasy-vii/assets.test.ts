@@ -5,6 +5,7 @@ import { peekPsxBuildId, type PsxDisc } from '../psx-iso.js';
 import { FF7_BUILDS, type Ff7Build } from './addresses.js';
 import { buildFf7Part, Ff7Discs, ff7ExtractorFor, ff7Parts } from './assets.js';
 import { discImage } from './disc.fixtures.js';
+import { fightsFile, madeEnemy, sceneOf } from './enemies.fixtures.js';
 import { letters, madeDisc, scriptBytes, triggerBytes } from './field.fixtures.js';
 import { FF7_FIELDS } from './field-file.js';
 import { PICTURE_FILES } from './icons.fixtures.js';
@@ -24,7 +25,7 @@ function withFiles(disc: Disc, more: Record<string, Uint8Array>): Disc {
 }
 const sea = { texture: MADE_TEXTURES.sea, walk: 3 };
 const world = worldMapBytes(() => meshBytes(sea));
-const FILES = { ...PICTURE_FILES, 'WORLD/WM0.MAP': world, 'WORLD/WM0.TXZ': worldPicturesBytes() };
+const FILES = { ...PICTURE_FILES, 'WORLD/WM0.MAP': world, 'WORLD/WM0.TXZ': worldPicturesBytes(), 'BATTLE/SCENE.BIN': fightsFile([[sceneOf([madeEnemy('Aa', 1)])]]) };
 const discs = (...all: readonly Disc[]): Ff7Discs => new Ff7Discs(all);
 const only = (outputs: readonly AssetOutput[], kind: AssetOutput['kind']): AssetOutput => {
     const [found, more] = outputs.filter(o => o.kind === kind);
@@ -42,7 +43,7 @@ describe('Final Fantasy VII: the parts', () => {
 
     it('come outlines first, each field alone and naming its place', () => {
         const parts = ff7Parts([4, 9]);
-        expect(parts.map(p => p.id)).toEqual(['world-map', 'field-4', 'field-9', 'icons', 'picture-world-map', 'picture-field-4', 'picture-field-9']);
+        expect(parts.map(p => p.id)).toEqual(['world-map', 'field-4', 'field-9', 'icons', 'enemies', 'picture-world-map', 'picture-field-4', 'picture-field-9']);
         expect(parts.filter(p => p.id.endsWith('field-9')).map(p => p.locations)).toEqual([['field-9'], ['field-9']]);
         expect(new Set(parts.map(p => p.label)).size).toBe(parts.length);
     });

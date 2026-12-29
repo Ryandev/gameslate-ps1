@@ -105,6 +105,11 @@ export const FF7_SAVE = {
     disc: OFFSETS['SaveWork.memory_bank_4'],
     /** Which ground the World Map had when the game last left it, for a fight met there. */
     ground: OFFSETS['SaveWork.memory_bank_4'] + 0xfe,
+    /**
+     * Where the player was when the World Map was last left, for a fight too, in two u32: x in 19 bits and the
+     * facing in the top 8, then y in 18 bits and the height in 14 (Final Fantasy Inside wiki, "Savemap").
+     */
+    worldPlace: OFFSETS['SaveWork.memory_bank_4'] + 0xb8,
 } as const;
 
 /**
@@ -169,6 +174,11 @@ export const FF7_FIELD_STATE = {
     asked: OFFSETS['FieldState.eventCmd'],
     playerIndex: OFFSETS['FieldState.pcModelId'],
     entityCount: OFFSETS['FieldState.modelCount'],
+    /** Two i16: where the player stood when the field was last left, for a fight too. */
+    leftX: OFFSETS['FieldState.pcPosX'],
+    leftY: OFFSETS['FieldState.pcPosY'],
+    /** How big a person is in the field, 512 in most. */
+    scale: OFFSETS['FieldState.currentFieldScale'],
     bytes: SIZES.FieldState,
 } as const;
 
@@ -221,7 +231,15 @@ export const FF7_ENEMY = {
     affinityCount: 8,
     /** Twice the harm. Seen on the disc: Guard Scorpion has it for Bolt, Aps for Fire. */
     weak: 2,
+    /** Half the harm, none, and healed by it (Final Fantasy Inside wiki, "Battle scenes"). */
+    half: 4,
+    none: 5,
+    absorbs: 6,
+    hp: OFFSETS['SceneEnemy.hp'],
 } as const;
+
+/** One fight's scene on the disc, unpacked. */
+export const FF7_SCENE = { enemies: OFFSETS['SceneContainer.enemy'] } as const;
 
 export const FF7_WORLD_ACTOR = {
     bytes: SIZES.WorldActor,

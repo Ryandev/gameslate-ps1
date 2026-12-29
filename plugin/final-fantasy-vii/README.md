@@ -6,9 +6,9 @@
 |---|---|---|---|---|---|---|---|
 | [Final Fantasy VII](README.md) | `SCUS-94163.580ff3b7` (shared saves), `SCUS-94164.580ff3b7` (shared saves), `SCUS-94165.580ff3b7` (shared saves) | Textured 2D · per-room | pan/zoom, 2D rotate | player (heading) | exits, items, POIs, auto-hide, notes | items (full)+gear+game icons; missions (main) | ref (13), chips |
 
-**2.5 stars: 52%**
+**2.5 stars: 55%**
 
-Map 12 of 23, Items 5 of 9, Missions 1 of 7, Manual 3 of 14, Chat 2 of 3
+Map 13 of 23, Items 5 of 9, Missions 1 of 7, Manual 3 of 14, Chat 2 of 3
 
 Not in this game: 3D tilt (Each place is one painting, seen from one side); Height shading (Each place is one painting, with its height painted in); Switch floors (Each place is one painting, with no floors to choose); Floor names as in the game (Places have no floors to name); Other floors shown faintly (Places have no floors to show); Enemies (Nearly every enemy is met at random, and is not there to see before the fight); Enemy pictures (Nearly every enemy is met at random, and is not there to see before the fight); Rivals and other players (Nobody races you); Tap a stair to change floor (Places have no floors to change); Timeline or best results (Nothing in the game happens at a set time)
 
@@ -37,6 +37,7 @@ All three boot one program, sha1 `a95e8b16b97071203b953bb81a33980509262f30`, whi
 | Item slot: 9 bits of id, 7 of count. Materia: id in the low byte, AP above | Decomp and wiki agree | Good |
 | Key items: 64 bits | Decomp's item menu and wiki agree | Good |
 | Which program runs, field number, the field's people and which one is the player | Decomp's names | Good |
+| Where a fight began | In a field, the people are left as they were, and the decomp's field record keeps the spot the player left from: only when the two agree is he drawn. On the World Map, the save's own packed place, laid out as the wiki says | Seen: the spot a field fight gave was where he stood after it, and the World Map's note changed to where the fight was met |
 | Facing | Worked out from how the decomp turns a step into a facing: 0 is down the screen, 90 right. The World Map counts it the same way | Seen: he faces the way he was sent |
 | Battle: party and enemy HP, MP, level, which slots hold enemies | Decomp's names and probe | Good |
 | Battle: each enemy's name and what it is weak to | The decomp's record of a kind of enemy, one of up to three in the fight; what its "weak" number means is seen on the disc, where Guard Scorpion has it for Bolt and Aps for Fire | Name: good. Weakness: good for those, not tried in a fight |
@@ -53,7 +54,7 @@ All three boot one program, sha1 `a95e8b16b97071203b953bb81a33980509262f30`, whi
 
 Where the wiki and the discs differ, the discs are followed: a run of ground tiles comes before the record that names its page; 256 texts are written as 0; some tiles have 4 bits a pixel; the World Map's pixels are in one part of the file; and a field file of one sector is a leftover, not a place.
 
-**Not named anywhere read, so left out:** where enemies stand, and status effects' bits.
+**Not named anywhere read, so left out:** status effects' bits.
 
 ## Map
 
@@ -66,6 +67,7 @@ Where the wiki and the discs differ, the discs are followed: a run of ground til
 - **What each looks like:** an item is a gold chest, a key item an orange key and a shop a striped stall, drawn by us (`icons.ts`); materia is the game's own ball. All materia have the green one, whatever their kind.
 - **Shops** are the people, or the lines at a counter, whose scripts open one.
 - **Names the disc misspells** are mended (`FF7_SPELLINGS`): "Nothern", "Canon" and some twenty set unlike their neighbours, such as "Mideel,Clinic". "Corral Valley" and "Cet Wall" stay as the disc has them.
+- **Fights:** the player stays where the fight began, with each enemy still in it beside him: its name, a bar of its health and, on its card, what it is weak to, resists, is immune to and absorbs. The game fights on a ground of its own, so that they are here is the game's, and how they stand, in a ring round him, is ours. The cards are built from the disc's fights (`enemies.ts`), by name and level; two records alike in both say only what holds for each.
 - **The World Map** is the game's ground drawn from above with its own textures, 2304 by 1792, north up. It is the world as the story begins: the blocks that take others' place later are left out. So are towns' names, and the game's names of regions.
 - **Under the sea and in the snowfield** the World Map has grounds of their own. Each is a place here, without a map: the player is never drawn on the overworld there, nor while the game changes from one ground to another, nor on a ground it doesn't know. A fight met there keeps its place.
 
@@ -73,7 +75,7 @@ Where the wiki and the discs differ, the discs are followed: a run of ground til
 
 - **Vitals:** for each of the three in the party, by name (the leader's HP and MP are the bars): level, HP, MP, Limit, EXP to the next level. In a battle HP and MP come from the fight, for the save's stand still until it ends. Also gil, time played and disc. The story's number is read for Missions and shown nowhere.
 - **Inventory:** the bag, what everyone who has joined wears, materia held and worn, and key items, each by the game's own name (`item-names.ts`, held to the disc by `fields.disc.test.ts`). Only what is held has a slot. An item left off reads as not held, so the slots show only when all of it is read.
-- **Battle:** how many enemies are left, and each one's name, HP and the elements it is weak to. One that runs away leaves the list. A boss has the Map's own bar too, with its name; an ordinary enemy hasn't, as that bar needs a place on the Map and nobody has one here. Two enemies of one name are told apart by their number.
+- **Battle:** how many enemies are left, and each one's name, HP and the elements it is weak to. One that runs away leaves the list. Two enemies of one name are told apart by their number. The Map has them too: see Fights, above.
 - **Missions:** the walkthrough's 133 steps. 129 tick by themselves and give the next one; the other four can be skipped, or are the last fight, and say "not tracked". What shows each is in `steps.ts`: the story's number, or, where that stands still over several steps (Disc 1's end to the Whirlwind Maze is one number), the place the player is in, or one of the two marks above. A thing held ticks its own step only. Coming back out to the World Map brings an earlier step back only where the way on leads in again: `guide.test.ts` lists each one with its reason. At a number the game's scripts never set, every step says "not tracked" and none is next.
 - **Ref:** how to play, side quests, things to collect, enemy skills, and the story's fights by place, each held back until the player has come to it. Checked against guides only, not against the game.
 - **What the app holds back:** at its first spoiler level the app hides a line that names a thing or place not seen yet. Things that come and go, like a Potion, count as seen, for no name of theirs tells the story; people, key items and places count from the story number at which the walkthrough first names them (`things.ts`, `place-story.ts`). So nothing of the step that is next is ever hidden.
@@ -82,10 +84,11 @@ Where the wiki and the discs differ, the discs are followed: a run of ground til
 
 - **Not tracked:** Game Over: Untracked, below, says why. Of the walkthrough, four steps nothing read shows: Corel's thanks, Junon's airfield, the Shinra building on Disc 2 and the last fight.
 - **Not shown:** some things to find: those handed over in a scene, the prizes of the Gold Saucer, of Bone Village and of a clock's rooms, two chests that fall on Mt. Corel's tracks, the two bodies at the very first station, and what a party member finds rather than Cloud.
-- **Not shown:** where enemies stand, people, the walkthrough's spoilers, and what moves in a field's picture.
-- **Not shown:** that a fight is on, on the Map: it keeps the place's picture without your marker. Items lists the enemies, and a boss has its bar.
+- **Not shown:** where enemies wait before a fight, people, the walkthrough's spoilers, and what moves in a field's picture.
+- **Not shown:** a fight under the sea or in the snowfield, on the Map: those grounds have none. Items lists the enemies and their HP.
 - **Not shown:** a picture of each thing in Items: the disc has one sign for all items, one for all swords and so on, which would stand where the name does.
 - **Not shown:** that the menu is open on the World Map: the game's own mode word doesn't change there.
+- **Can be wrong:** how the enemies of a fight stand round you on the Map: the ring is ours.
 - **Can be wrong:** under the sea and in the snowfield nobody has been seen to move in play: which ground is loaded is known from the decomp's code there. If it were wrong, the marker would be on the overworld.
 - **Can be wrong:** if the red submarine gets away, Next goes on naming its wreck until the player is at Junon's airfield or in Rocket Town, or the plane has left. The step says what to do then.
 - **Can be wrong:** that a Huge Materia was lost isn't read. If the train or the rocket's code is failed, Next goes on naming that step until the story moves past it.
