@@ -38,3 +38,42 @@ Asked by the maintainer on 2026-12-28 ("start final fantasy vii please"), before
 - **FF7-16** A name is held back only while it would tell something to come: nothing of the step that is next is
   ever hidden, and places of one name can be named from the same point of the story. While the save isn't
   read, no list names what isn't held.
+
+Asked by the maintainer on 2026-12-29 (raise it from a first version to a good one):
+
+- **FF7-17** What a field's own scripts give is a pin where it lies, ticked by the bit of the save that the
+  script leaves and the thing looks at again. A thing with no such bit is a pin that says the save doesn't tell, or
+  is left out; no bit is guessed. Where some other script takes the bit
+  back, the thing is left out; where one sets it for something else, the pin doesn't say what was taken.
+- **FF7-18** A pin says what kind of thing lies there and never which one, until it is taken or the player
+  asks. Where the game chooses among several, the pin doesn't say which it gave.
+- **FF7-19** Whoever opens a shop is a pin.
+
+- **FF7-20** Each enemy in a fight has the game's own name for it and the elements it is weak to. One whose record
+  doesn't fit it, by name or level, has neither.
+- **FF7-21** While a fight is on, each enemy still in it is on the Map beside the player with its name and a bar of
+  its health, full until it is hit, and a boss is marked as one: not before, so no fight to come is told, and not
+  once it is beaten.
+
+From a look at the first pictures, 2026-12-29 (the pins couldn't be told apart, and a place's name was misspelt):
+
+- **FF7-22** Everyone in the party has their own face, and materia the game's ball, cut from the player's disc; no picture
+  of the game's is in the plugin. A thing carried keeps its name in Items, as the disc has one sign for all items.
+- **FF7-23** On the darkest rooms of the game, at a phone's size, an item, materia, a key item and a shop are told apart
+  at a glance: a gold chest, a glowing ball, an orange key and a striped stall.
+- **FF7-24** A place the disc misspells is shown spelt right, everywhere the Map names it.
+
+From the maintainer's standing choice for a fight, 2026-12-29 (a name with its bar under it, and the weakness on the card):
+
+- **FF7-25** In a fight the player stays on the Map where it began: in the field, or where the World Map was left. Where
+  the ground has no map, or the game's own note of the place doesn't fit, nobody is drawn, and Items has the enemies.
+- **FF7-26** A tapped enemy's card says what the player's own disc says of that enemy at that level: its health, what it is
+  weak to, resists, is immune to and absorbs. Where the disc has two alike by name and level, only what holds for both.
+
+Side quests, asked by the maintainer on 2026-12-29:
+
+- **FF7-27** Each side quest in Missions ticks by its own thing in the save and by no other; one nothing in the save shows
+  isn't listed there.
+- **FF7-28** A side quest, its heading and its line in Reference are told only from the point of the story where it can be
+  done. One that is lost for good says so from the point where it is, and not before.
+- **FF7-29** A side quest whose reward lies in a place shows it there on the Map.

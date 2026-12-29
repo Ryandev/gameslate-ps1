@@ -104,16 +104,20 @@ export const GROUND: readonly MadeTile[] = [
 /** The game's letters for plain text. */
 export const letters = (text: string): number[] => [...[...text].map(c => c.charCodeAt(0) - 0x20), 0xff];
 
-/** One person whose first script is `orders`, the other 31 a lone return; then the field's texts. */
-export function scriptBytes(orders: ArrayLike<number> = [0x43, 1], texts: readonly ArrayLike<number>[] = [letters('Not this'), letters('Made Up Town')]): Uint8Array {
-    const code = 32 + 8 + 4 + 64;
-    const first = join(orders, [0]);
-    const text = code + first.length + 31;
-    const starts = Array.from({ length: 32 }, (_, i) => (i === 0 ? code : code + first.length + i - 1));
+/** People, each by their own first scripts, the rest a lone return; then the field's texts. */
+export function peopleBytes(people: readonly (readonly ArrayLike<number>[])[], texts: readonly ArrayLike<number>[] = []): Uint8Array {
+    const code = 32 + people.length * (8 + 64) + 4;
+    const scripts = people.flatMap(own => Array.from({ length: 32 }, (_, i) => join(own[i] ?? [], [0])));
+    let at = code;
+    const starts = scripts.map(script => (at += script.length) - script.length);
     const offsets = texts.map((_, i) => 2 + 2 * texts.length + texts.slice(0, i).reduce((n, t) => n + t.length, 0));
-    const head = join(u16(0x0502), [1, 0], u16(text, 1, 512), new Uint8Array(22));
-    return join(head, new Uint8Array(8 + 4), u16(...starts), first, new Uint8Array(31), u16(texts.length, ...offsets), ...texts);
+    const head = join(u16(0x0502), [people.length, 0], u16(at, 1, 512), new Uint8Array(22));
+    return join(head, new Uint8Array(8 * people.length + 4), u16(...starts), ...scripts, u16(texts.length, ...offsets), ...texts);
 }
+
+/** One person whose first script is `orders`. */
+export const scriptBytes = (orders: ArrayLike<number> = [0x43, 1], texts: readonly ArrayLike<number>[] = [letters('Not this'), letters('Made Up Town')]): Uint8Array =>
+    peopleBytes([[orders]], texts);
 
 export const SECTIONS = 7;
 export function datBytes(parts: Partial<Record<'script' | 'floor' | 'tiles' | 'camera' | 'triggers', Uint8Array>> = {}): Uint8Array {

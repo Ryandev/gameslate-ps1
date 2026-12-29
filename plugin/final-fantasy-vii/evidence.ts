@@ -22,6 +22,8 @@ export const FF7_EVIDENCE_GROUPS = [
     /* Materia held and worn */
     'materia',
     'keyItems',
+    /* The marks the fields' scripts leave of what was taken, and of side quests done */
+    'finds',
     /* The party's HP and MP during a battle, and the enemies' */
     'battle',
     /* The field's order to show Game Over */
@@ -42,6 +44,7 @@ export const FF7_TRACKED: ReadonlySet<Ff7EvidenceGroup> = new Set<Ff7EvidenceGro
     'items',
     'materia',
     'keyItems',
+    'finds',
     'battle',
 ]);
 

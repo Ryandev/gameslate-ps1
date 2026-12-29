@@ -1,18 +1,24 @@
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
+import { catalogueRowPins, rowPinProblems } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
 import { openPsxDisc, type PsxDisc } from '../psx-iso.js';
 import { paintFf7Field } from './background.js';
 import { listFf7Fields, readFf7File } from './disc-files.js';
 import { readFf7Field } from './field-file.js';
+import { ff7MarkKey, readFf7FieldFinds } from './field-finds.js';
 import { readFf7FieldWords } from './field-script.js';
 import { buildFf7Part, Ff7Discs } from './assets.js';
 import { ff7NameLists, FF7_KERNEL_FILE, readFf7Kernel } from './kernel.js';
 import { ff7Floor, seenThrough } from './map.js';
 import { heldBack } from './guide.fixtures.js';
-import { FF7_NAMED_AFTER, FF7_TWICE_NAMED, ff7PlaceName } from './place-names.js';
+import { FF7_NAMED_AFTER, FF7_SPELLINGS, FF7_TWICE_NAMED, ff7PlaceName } from './place-names.js';
 import { ff7NamedFrom, ff7ReachedWhen } from './place-story.js';
-import { FF7_MARKS } from './addresses.js';
+import { FF7_ENEMY, FF7_MARKS } from './addresses.js';
+import { FF7_FIGHTS_FILE, ff7EnemyNotes, readFf7Enemies } from './enemies.js';
+import { FF7_BOSSES, FF7_ELEMENTS, FF7_ENEMY_NAMES, ff7EnemyKey } from './enemy-names.js';
+import { ff7MarkOrders, type Ff7MarkOrder } from './mark-orders.fixtures.js';
+import { ff7Pack } from './pack.js';
 import { ff7FieldLocation } from './source.js';
 import { FF7_STEP_SHOWN } from './steps.js';
 import { FF7_STORY_POINTS } from './story.js';
@@ -23,14 +29,35 @@ import { FF7_ITEMS } from './things.js';
  * the first thing to run once a disc is there (README). Expectations come from the disc itself.
  */
 const file = process.env.FF7_CD1_ROM;
+const DISCS = [1, 2, 3].flatMap(number => {
+    const path = process.env[`FF7_CD${number}_ROM`];
+    return path === undefined ? [] : [{ number, path }];
+});
 const SWEEP_MS = 900_000;
 /** The boot program the decomp rebuilds byte for byte (its `config/`): its addresses are this one's. */
 const DECOMP_BOOT = { name: 'SCUS_941.63', sha1: 'a95e8b16b97071203b953bb81a33980509262f30' } as const;
 /** The part of the ground's corners that must lie on the picture, over the whole disc. */
 const MOST_OF_THEM = 0.8;
 
-function withDisc(use: (disc: PsxDisc) => void): void {
-    const fd = fs.openSync(file ?? '', 'r');
+/** How far off the ground a thing may lie, in a field's units: a person is some 300 tall. */
+const A_STEP = 40;
+
+/** The heights of the ground at a spot. */
+function groundUnder(triangles: ReturnType<typeof readFf7Field>['triangles'], x: number, y: number): number[] {
+    return triangles.flatMap(([a, b, c]) => {
+        const across = (b[1] - c[1]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[1] - c[1]);
+        if (across === 0) return [];
+        const u = ((b[1] - c[1]) * (x - c[0]) + (c[0] - b[0]) * (y - c[1])) / across;
+        const v = ((c[1] - a[1]) * (x - c[0]) + (a[0] - c[0]) * (y - c[1])) / across;
+        return u >= 0 && v >= 0 && u + v <= 1 ? [u * a[2] + v * b[2] + (1 - u - v) * c[2]] : [];
+    });
+}
+
+/** Names the Japanese game left behind, which this one's letters turn into accents. */
+const LEFT_OVER = /êúô/;
+
+function withDisc(use: (disc: PsxDisc) => void, path = file ?? ''): void {
+    const fd = fs.openSync(path, 'r');
     try {
         const disc = openPsxDisc({
             name: 'disc',
@@ -100,6 +127,17 @@ describe.runIf(file !== undefined)('Final Fantasy VII: a real disc', () => {
         });
     });
 
+    it('FF7-24: spells no place as the disc misspells it, and mends no name the disc hasn’t got', { timeout: SWEEP_MS }, () => {
+        withDisc(disc => {
+            const words = new Map(listFf7Fields(disc).map(({ field, floor }) => [field, readFf7FieldWords(readFf7Field(readFf7File(disc, floor)).script).names]));
+            const onDisc = new Set([...words.values()].flat());
+            expect([...FF7_SPELLINGS.keys()].filter(name => !onDisc.has(name))).toEqual([]);
+            const shown = [...new Set([...words.keys()].map(field => ff7PlaceName(field, f => words.get(f) ?? [])))];
+            /* a small first letter, and a comma or a "Bldg." with no space after it */
+            expect(shown.filter(name => /^[a-z]|,\S|Bldg\.\S|[a-z]\(|Nothern|Canon/.test(name))).toEqual([]);
+        });
+    });
+
     it('FF7-09: sets the very story numbers we know in its fields’ scripts, and has every field a step looks for', { timeout: SWEEP_MS }, () => {
         withDisc(disc => {
             const fields = listFf7Fields(disc);
@@ -139,12 +177,69 @@ describe.runIf(file !== undefined)('Final Fantasy VII: a real disc', () => {
         });
     });
 
+    it('FF7-17: marks each thing with a bit no other thing has, and puts it on the ground', { timeout: SWEEP_MS }, () => {
+        withDisc(disc => {
+            const givers = new Map<string, Set<string>>();
+            const inTheAir: string[] = [];
+            let marked = 0;
+            for (const { field, floor } of listFf7Fields(disc)) {
+                if (floor.name.startsWith('BLACKBG')) continue;
+                const read = readFf7Field(readFf7File(disc, floor));
+                const { finds } = readFf7FieldFinds(read.script);
+                for (const { mark, thing, kind, spot, person } of finds) {
+                    const [x, y, height] = spot;
+                    /* a line on a wall or a counter has no ground right under it */
+                    const under = groundUnder(read.triangles, x, y);
+                    if (under.length > 0 && Math.min(...under.map(z => Math.abs(z - height))) > A_STEP) inTheAir.push(`${field}: ${person}`);
+                    if (mark === null) continue;
+                    marked++;
+                    const key = ff7MarkKey(mark);
+                    givers.set(key, (givers.get(key) ?? new Set()).add(`${kind} ${thing?.id}`));
+                }
+            }
+            expect(marked).toBeGreaterThan(250);
+            expect(inTheAir).toEqual([]);
+            /* one thing reached from two fields has one mark; two things never do */
+            expect([...givers].filter(([, things]) => things.size > 1)).toEqual([]);
+        });
+    });
+
+    it('FF7-29: shows each side quest’s own thing where that field’s script gives it', { timeout: SWEEP_MS }, () => {
+        withDisc(disc => {
+            const rows = catalogueRowPins(ff7Pack.catalogue);
+            const wanted = new Set(rows.flatMap(row => row.pins.map(pin => pin.locationId)));
+            const discs = new Ff7Discs([disc]);
+            const places = [...wanted].flatMap(locationId => buildFf7Part(locationId, discs).flatMap(output =>
+                output.kind === 'location' ? [{ locationId, pinIds: output.location.map?.layers.flatMap(l => l.landmarks.map(p => p.id)) ?? [] }] : [],
+            ));
+            expect(rows.length).toBeGreaterThan(8);
+            expect(rowPinProblems(rows, places)).toEqual([]);
+        });
+    });
+
     it('FF7-06: calls every item, materia and key item what the disc does', () => {
         withDisc(disc => {
             const lists = ff7NameLists(readFf7Kernel(new Ff7Discs([disc]).file(FF7_KERNEL_FILE)));
             const ours = FF7_ITEMS.filter(i => !i.id.startsWith('char_')).map(({ id, label }) => ({ id, name: label }));
             expect(lists.items.length).toBeGreaterThan(200);
             expect(ours).toEqual([...lists.items, ...lists.materia, ...lists.key_items]);
+        });
+    });
+
+    it('FF7-20: calls every enemy of the disc’s fights what the disc does, and has words for all their weaknesses', () => {
+        withDisc(disc => {
+            const kinds = readFf7Enemies(new Ff7Discs([disc]).file(FF7_FIGHTS_FILE));
+            const names = new Set(kinds.map(k => k.name).filter(name => name !== '' && !LEFT_OVER.test(name)));
+            expect([...names].sort()).toEqual([...FF7_ENEMY_NAMES]);
+            expect([...FF7_BOSSES].filter(name => !names.has(name))).toEqual([]);
+            /* the card a live enemy asks for is one the disc gives */
+            const { actors } = ff7EnemyNotes(kinds);
+            expect(kinds.filter(k => !(ff7EnemyKey(k.name, k.level) in actors))).toEqual([]);
+            expect(Object.values(actors).filter(facts => facts.weakTo).length).toBeGreaterThan(50);
+            const shown = ff7Pack.catalogue.counters.find(c => c.id === 'enemy1Weak')?.display ?? {};
+            const masks = kinds.map(k => FF7_ELEMENTS.reduce((mask, _, i) => (k.affinities.some(a => a.what === i && a.how === FF7_ENEMY.weak) ? mask | (1 << i) : mask), 0)).filter(mask => mask !== 0);
+            expect(masks.length).toBeGreaterThan(100);
+            expect(masks.filter(mask => !shown[String(mask)])).toEqual([]);
         });
     });
 
@@ -156,5 +251,67 @@ describe.runIf(file !== undefined)('Final Fantasy VII: a real disc', () => {
             const clear = picture.pixels.filter((n, i) => i % 4 === 3 && n === 0).length;
             expect(clear / (picture.width * picture.height)).toBeLessThan(0.01);
         });
+    });
+});
+
+/** Orders that look wrong and tell the truth, each by its mark, field and script, with why. */
+const RIGHT_ALL_THE_SAME: Readonly<Record<string, string>> = {
+    '168.5 in 195 0/0': 'clears a new game’s marks before the story has come to anything they mark',
+    '424.1 in 238 9/11': 'called by the two scripts that give the key card, and by no other',
+    '447.7 in 544 22/4': 'calls the script that gives the weapon just before',
+    '1171.6 in 763 7/1': 'gives it by the same choice that picks the mark, further from it than the other one',
+    '1171.7 in 763 7/1': 'gives it by the same choice that picks the mark, further from it than the other one',
+};
+const SEVERAL = 'several';
+const isOneBit = (mask: number): boolean => (mask & (mask - 1)) === 0;
+
+/** The marks that tick a side quest, each with the thing it stands for; the stables are counts and records, not marks. */
+const SIDE_MARKS = ff7Pack.catalogue.missions.filter(m => !m.id.startsWith('breed_')).flatMap(({ id, done }) => {
+    const either = done && 'any' in done ? done.any : done ? [done] : [];
+    const held = either.flatMap(c => ('has' in c ? [c.has] : [])).find(thing => thing.startsWith('item_'));
+    return either.flatMap(c => ('bit' in c && isOneBit(c.bit.mask) ? [{ id, mark: ff7MarkKey({ index: c.bit.index, bit: Math.log2(c.bit.mask) }), thing: held?.replace('_', 's ') }] : []));
+});
+
+describe.each(DISCS)('Final Fantasy VII: the marks against every order of disc $number', ({ path }) => {
+    const readDisc = () => {
+        const things = new Map<string, string>();
+        const orders: Ff7MarkOrder[] = [];
+        withDisc(disc => {
+            /* the makers' own test rooms set and clear everything, and nobody plays them */
+            for (const { field, floor } of listFf7Fields(disc).filter(f => !f.floor.name.startsWith('BLACKBG'))) {
+                const { script } = readFf7Field(readFf7File(disc, floor));
+                for (const { mark, kind, thing } of readFf7FieldFinds(script).finds) if (mark) things.set(ff7MarkKey(mark), thing ? `${kind} ${thing.id}` : SEVERAL);
+                orders.push(...ff7MarkOrders(field, script));
+            }
+        }, path);
+        return { things, orders };
+    };
+    const nameOf = (o: Ff7MarkOrder): string => `${o.mark} in ${o.field} ${o.script}`;
+    /** Each order that takes the mark of one of `things` back, or sets it without giving that thing. */
+    const liesAbout = (things: ReadonlyMap<string, string | undefined>, orders: readonly Ff7MarkOrder[]): string[] => {
+        const lies = orders.filter(o => {
+            if (!things.has(o.mark) || nameOf(o) in RIGHT_ALL_THE_SAME) return false;
+            const thing = things.get(o.mark);
+            return o.change !== 'set' || (thing === SEVERAL ? o.gives === null : thing !== undefined && o.gives !== thing);
+        });
+        return [...new Set(lies.map(o => `${nameOf(o)}: ${o.change}, giving ${o.gives}, for ${things.get(o.mark)}`))];
+    };
+
+    it('FF7-17: no order takes a thing’s mark back, and each that sets it gives that thing', { timeout: SWEEP_MS }, () => {
+        const { things, orders } = readDisc();
+        expect(things.size).toBeGreaterThan(250);
+        expect(liesAbout(things, orders)).toEqual([]);
+        /* no exception outlives what it is for */
+        const there = new Set(orders.map(nameOf));
+        expect(Object.keys(RIGHT_ALL_THE_SAME).filter(name => !there.has(name))).toEqual([]);
+    });
+
+    it('FF7-27: no order takes a side quest’s mark back, and each that sets a weapon’s gives that weapon', { timeout: SWEEP_MS }, () => {
+        const { orders } = readDisc();
+        expect(SIDE_MARKS.length).toBeGreaterThan(12);
+        expect(liesAbout(new Map(SIDE_MARKS.map(m => [m.mark, m.thing])), orders)).toEqual([]);
+        /* the great enemies' fights are met on the World Map: no field sets their bits (README) */
+        const set = new Set(orders.map(o => o.mark));
+        expect(SIDE_MARKS.filter(m => !set.has(m.mark)).map(m => m.id)).toEqual(['boss_ultimate_weapon', 'boss_ruby', 'boss_emerald', 'weapon_cloud']);
     });
 });

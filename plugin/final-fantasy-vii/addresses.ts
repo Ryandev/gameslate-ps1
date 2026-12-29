@@ -34,6 +34,8 @@ export const FF7_RAM = {
     fieldMap: SYMBOLS.g_FieldCurrentMap,
     fieldEntities: SYMBOLS.g_FieldEntity,
     battleState: SYMBOLS.g_BattleState,
+    /** The records of the up to three kinds of enemy in the battle, as the disc's fight file has them. */
+    battleKinds: SYMBOLS.g_BattleWork + OFFSETS['BattleWork.enemy'],
     save,
     /** Moves every frame in play, and stands still while the game copies the save block. */
     frameTick: save + OFFSETS['SaveWork.game_timer_fraction'],
@@ -103,7 +105,20 @@ export const FF7_SAVE = {
     disc: OFFSETS['SaveWork.memory_bank_4'],
     /** Which ground the World Map had when the game last left it, for a fight met there. */
     ground: OFFSETS['SaveWork.memory_bank_4'] + 0xfe,
+    /**
+     * Where the player was when the World Map was last left, for a fight too, in two u32: x in 19 bits and the
+     * facing in the top 8, then y in 18 bits and the height in 14 (Final Fantasy Inside wiki, "Savemap").
+     */
+    worldPlace: OFFSETS['SaveWork.memory_bank_4'] + 0xb8,
 } as const;
+
+/**
+ * The save's five banks of bytes, which the fields' scripts keep their marks in, end to end. A script names
+ * each by either of two numbers, one for bytes and one for words (Final Fantasy Inside wiki, "Savemap").
+ */
+export const FF7_BANK_BYTES = 0x100;
+export const FF7_BANKS: ReadonlyMap<number, number> = new Map([[1, 0], [2, 0], [3, 1], [4, 1], [11, 2], [12, 2], [13, 3], [14, 3], [7, 4], [15, 4]]);
+export const FF7_ALL_BANKS = { from: bank1, bytes: 5 * FF7_BANK_BYTES } as const;
 
 /** The grounds the World Map's program loads, by the game's number. */
 export const FF7_GROUND = { overworld: 0, seabed: 2, snowfield: 3 } as const;
@@ -159,6 +174,11 @@ export const FF7_FIELD_STATE = {
     asked: OFFSETS['FieldState.eventCmd'],
     playerIndex: OFFSETS['FieldState.pcModelId'],
     entityCount: OFFSETS['FieldState.modelCount'],
+    /** Two i16: where the player stood when the field was last left, for a fight too. */
+    leftX: OFFSETS['FieldState.pcPosX'],
+    leftY: OFFSETS['FieldState.pcPosY'],
+    /** How big a person is in the field, 512 in most. */
+    scale: OFFSETS['FieldState.currentFieldScale'],
     bytes: SIZES.FieldState,
 } as const;
 
@@ -197,6 +217,29 @@ export const FF7_FIGHTER = {
     hp: OFFSETS['BattleUnit.curHP'],
     maxHp: OFFSETS['BattleUnit.maxHP'],
 } as const;
+
+/** Offsets into the record of one kind of enemy. */
+export const FF7_ENEMY = {
+    bytes: SIZES.SceneEnemy,
+    kinds: CONSTANTS.NUM_ENEMY_TYPES,
+    name: OFFSETS['SceneEnemy.name'],
+    nameBytes: 32,
+    level: OFFSETS['SceneEnemy.level'],
+    /** Eight elements or states that count for it, and beside each how: 0xFF for none. */
+    affinities: OFFSETS['SceneEnemy.affinityIds'],
+    affinityKinds: OFFSETS['SceneEnemy.affinityTypes'],
+    affinityCount: 8,
+    /** Twice the harm. Seen on the disc: Guard Scorpion has it for Bolt, Aps for Fire. */
+    weak: 2,
+    /** Half the harm, none, and healed by it (Final Fantasy Inside wiki, "Battle scenes"). */
+    half: 4,
+    none: 5,
+    absorbs: 6,
+    hp: OFFSETS['SceneEnemy.hp'],
+} as const;
+
+/** One fight's scene on the disc, unpacked. */
+export const FF7_SCENE = { enemies: OFFSETS['SceneContainer.enemy'] } as const;
 
 export const FF7_WORLD_ACTOR = {
     bytes: SIZES.WorldActor,

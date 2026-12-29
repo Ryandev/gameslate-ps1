@@ -1,10 +1,10 @@
 import { consolePsx } from '../fake-psx.js';
-import { FF7_BATTLE, FF7_CHARACTER, FF7_ENTITY, FF7_FIELD_STATE, FF7_FIGHTER, FF7_GROUND, FF7_RAM, FF7_SAVE, FF7_WORLD_ACTOR } from './addresses.js';
+import { FF7_BATTLE, FF7_CHARACTER, FF7_ENEMY, FF7_ENTITY, FF7_FIELD_STATE, FF7_FIGHTER, FF7_GROUND, FF7_RAM, FF7_SAVE, FF7_WORLD_ACTOR } from './addresses.js';
 
 /* A console with made-up values in it: no save, dump or table of the game's is here. Values that
  * could be read from two places differ between them, so a test tells which was read. */
 
-const PLAYER = 2;
+export const PLAYER = 2;
 export const WORLD_ACTOR = 0x80109d74;
 /** The save's HP of the leader, and the battle's. */
 export const LEADER_HP = { save: 314, battle: 271 } as const;
@@ -27,6 +27,10 @@ export function seedFf7Console(mode = 1) {
     write(FF7_RAM.fieldState + FF7_FIELD_STATE.playerIndex, 2, PLAYER);
     write(FF7_RAM.fieldState + FF7_FIELD_STATE.entityCount, 2, 4);
     write(FF7_RAM.fieldState + FF7_FIELD_STATE.asked, 1, 0);
+    /* where the player is below, in whole units */
+    write(FF7_RAM.fieldState + FF7_FIELD_STATE.leftX, 2, -40);
+    write(FF7_RAM.fieldState + FF7_FIELD_STATE.leftY, 2, 250);
+    write(FF7_RAM.fieldState + FF7_FIELD_STATE.scale, 2, 400);
 
     /* people 1 and 2 stand apart: 2 is the player */
     for (const [i, x] of [[1, 900], [PLAYER, -40]] as const) {
@@ -82,6 +86,10 @@ export function seedFf7Console(mode = 1) {
     writeU32(FF7_RAM.worldStage, 1);
     writeBytes(FF7_RAM.save + FF7_SAVE.keyItems, Uint8Array.of(0b1000_0001, 0, 0, 0, 0, 0, 0b100, 0));
 
+    /* where the World Map was left, apart from where its program has the player */
+    writeU32(FF7_RAM.save + FF7_SAVE.worldPlace, ((64 << 24) | 160_000) >>> 0);
+    writeU32(FF7_RAM.save + FF7_SAVE.worldPlace + 4, ((700 << 18) | 80_000) >>> 0);
+
     writeU32(FF7_RAM.worldPlayerPointer, WORLD_ACTOR);
     const place = WORLD_ACTOR + FF7_WORLD_ACTOR.place;
     write(place, 4, 150_000);
@@ -89,6 +97,16 @@ export function seedFf7Console(mode = 1) {
     write(place + 8, 4, 90_000);
     write(WORLD_ACTOR + FF7_WORLD_ACTOR.facing, 2, 1024);
     return psx;
+}
+
+/** Gives the battle's kind number `kind` a name, a level and what counts for it: pairs of an element and how. */
+export function writeKind({ writeBytes }: ReturnType<typeof seedFf7Console>, kind: number, name: string, level: number, affinities: readonly (readonly [number, number])[] = []): void {
+    const base = FF7_RAM.battleKinds + kind * FF7_ENEMY.bytes;
+    writeBytes(base + FF7_ENEMY.name, Uint8Array.of(...[...name].map(c => c.charCodeAt(0) - 0x20), 0xff));
+    writeBytes(base + FF7_ENEMY.level, Uint8Array.of(level));
+    const eight = (i: 0 | 1): Uint8Array => Uint8Array.from({ length: FF7_ENEMY.affinityCount }, (_, at) => affinities[at]?.[i] ?? 0xff);
+    writeBytes(base + FF7_ENEMY.affinities, eight(0));
+    writeBytes(base + FF7_ENEMY.affinityKinds, eight(1));
 }
 
 /** A battle over the console above: the party's two, and enemies in the first and third places. */

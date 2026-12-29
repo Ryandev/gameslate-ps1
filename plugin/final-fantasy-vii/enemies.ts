@@ -1,0 +1,86 @@
+import { type ActorFacts, type ActorNotesFile, type AssetOutput } from '@gameslate/sdk';
+import { FF7_ENEMY, FF7_SCENE } from './addresses.js';
+import { FF7_ELEMENTS, ff7EnemyKey } from './enemy-names.js';
+import { gunzip } from './gunzip.js';
+import { readFf7Text } from './text.js';
+
+/*
+ * What the game's own record says of each kind of enemy, for the card of one on the Map: read off the
+ * player's disc, never committed. The fights' file is blocks of packed scenes, each with up to three kinds.
+ */
+export const FF7_ENEMIES_ASSET = 'enemies';
+export const FF7_ENEMY_NOTES_FILE = `notes/${FF7_ENEMIES_ASSET}.json`;
+export const FF7_FIGHTS_FILE = 'SCENE.BIN';
+
+const BLOCK_BYTES = 0x2000;
+const SCENES_IN_BLOCK = 16;
+const NO_SCENE = 0xffffffff;
+
+export interface Ff7EnemyRecord {
+    readonly name: string;
+    readonly level: number;
+    readonly hp: number;
+    /** An element or a state beside how it counts for this enemy. */
+    readonly affinities: readonly { readonly what: number; readonly how: number }[];
+}
+
+function recordAt(scene: Uint8Array, at: number): Ff7EnemyRecord | null {
+    const view = new DataView(scene.buffer, scene.byteOffset + at, FF7_ENEMY.bytes);
+    const name = readFf7Text(scene.subarray(at, at + FF7_ENEMY.nameBytes));
+    if (!name) return null;
+    const affinities = Array.from({ length: FF7_ENEMY.affinityCount }, (_, i) => ({
+        what: view.getUint8(FF7_ENEMY.affinities + i),
+        how: view.getUint8(FF7_ENEMY.affinityKinds + i),
+    }));
+    return { name, level: view.getUint8(FF7_ENEMY.level), hp: view.getUint32(FF7_ENEMY.hp, true), affinities };
+}
+
+/** Every kind of enemy in every fight of the disc. One that is in several fights comes as often. */
+export function readFf7Enemies(file: Uint8Array): Ff7EnemyRecord[] {
+    const view = new DataView(file.buffer, file.byteOffset, file.byteLength);
+    const records: Ff7EnemyRecord[] = [];
+    for (let block = 0; block + BLOCK_BYTES <= file.length; block += BLOCK_BYTES) {
+        for (let i = 0; i < SCENES_IN_BLOCK; i++) {
+            const word = view.getUint32(block + 4 * i, true);
+            if (word === NO_SCENE) break;
+            const scene = gunzip(file.subarray(block + 4 * word, block + BLOCK_BYTES));
+            for (let kind = 0; kind < FF7_ENEMY.kinds; kind++) {
+                const record = recordAt(scene, FF7_SCENE.enemies + kind * FF7_ENEMY.bytes);
+                if (record) records.push(record);
+            }
+        }
+    }
+    return records;
+}
+
+const elements = ({ affinities }: Ff7EnemyRecord, how: number): string[] =>
+    FF7_ELEMENTS.filter((_, what) => affinities.some(a => a.what === what && a.how === how));
+
+const LINES = { weakTo: FF7_ENEMY.weak, resists: FF7_ENEMY.half, immuneTo: FF7_ENEMY.none, absorbs: FF7_ENEMY.absorbs } as const;
+const LINE_KEYS = ['weakTo', 'resists', 'immuneTo', 'absorbs'] as const;
+
+/** The cards, by name and level. Where two records share both, a card says only what holds for each. */
+export function ff7EnemyNotes(records: readonly Ff7EnemyRecord[]): ActorNotesFile {
+    const byKey = new Map<string, Ff7EnemyRecord[]>();
+    for (const record of records) {
+        const key = ff7EnemyKey(record.name, record.level);
+        byKey.set(key, [...(byKey.get(key) ?? []), record]);
+    }
+    const actors: Record<string, ActorFacts> = {};
+    for (const [key, same] of byKey) {
+        const [first] = same;
+        if (!first) continue;
+        const facts: ActorFacts = { name: first.name, stats: [{ label: 'Level', value: String(first.level) }] };
+        for (const line of LINE_KEYS) {
+            const words = elements(first, LINES[line]).filter(word => same.every(record => elements(record, LINES[line]).includes(word)));
+            if (words.length > 0) facts[line] = words;
+        }
+        if (same.every(record => record.hp === first.hp)) facts.hp = first.hp;
+        actors[key] = facts;
+    }
+    return { actors };
+}
+
+export const ff7EnemyCards = (file: Uint8Array): AssetOutput[] => [
+    { kind: 'notes', id: FF7_ENEMIES_ASSET, json: JSON.stringify(ff7EnemyNotes(readFf7Enemies(file))) },
+];

@@ -43,11 +43,42 @@ export const FF7_TWICE_NAMED: readonly number[] = [...REACTOR_ROOMS, ...MET_FIRS
 /** The fields that go by another's name, and whose. */
 export const FF7_NAMED_AFTER: readonly (readonly [number, number])[] = [...GOES_BY];
 
+/**
+ * Names the disc misspells, or sets unlike the ones beside them, and what the Map says instead (FF7-24).
+ * `fields.disc.test.ts` holds each to the disc, and looks for more of the same.
+ */
+export const FF7_SPELLINGS: ReadonlyMap<string, string> = new Map([
+    ['Bottom of Nothern Cave', 'Bottom of Northern Cave'],
+    ['Inside Nothern Cave', 'Inside Northern Cave'],
+    ['Canon', 'Cannon'],
+    ['Shin-Ra Building 70f', 'Shinra Bldg. 70f.'],
+    ['Shinra Bldg.66f.', 'Shinra Bldg. 66f.'],
+    ['Shinra Bldg.67f.', 'Shinra Bldg. 67f.'],
+    ['Shinra Bldg.68f.', 'Shinra Bldg. 68f.'],
+    ['Corneo Hall,1f.', 'Corneo Hall, 1f.'],
+    ['Corneo Hall,2f.', 'Corneo Hall, 2f.'],
+    ['Junon branch,(ext.)', 'Junon Branch (ext.)'],
+    ['Nibel Reactor(Int.)', 'Nibel Reactor (Int.)'],
+    ['Mideel,Clinic', 'Mideel, Clinic'],
+    ['Mideel,House1', 'Mideel, House 1'],
+    ['Mideel,House2', 'Mideel, House 2'],
+    ['Mideel,Item Store', 'Mideel, Item Store'],
+    ['Mideel,Materia Store', 'Mideel, Materia Store'],
+    ['Mideel,Weapon Store', 'Mideel, Weapon Store'],
+    ['Wutai. Da-chao Statue', 'Wutai, Da-chao Statue'],
+    ['church in the slums', 'Church in the slums'],
+    ['deck', 'Deck'],
+    ['sector 0', 'Sector 0'],
+    ['top of the mountain', 'Top of the mountain'],
+]);
+
 /** A field's name, the first one where the story changes it; its number where nothing names it. `namesOf` reads what a field's script sets. */
 export function ff7PlaceName(field: number, namesOf: (field: number) => readonly string[]): string {
     const own = namesOf(field);
     const beside = GOES_BY.get(field);
     const names = own.length > 0 || beside === undefined ? own : namesOf(beside);
     if (REACTOR_ROOMS.has(field)) return 'Mako Reactor';
-    return names[MET_FIRST.get(field) ?? 0] ?? OUR_WORDS.get(field) ?? `Field ${field}`;
+    const onDisc = names[MET_FIRST.get(field) ?? 0];
+    if (onDisc !== undefined) return FF7_SPELLINGS.get(onDisc) ?? onDisc;
+    return OUR_WORDS.get(field) ?? `Field ${field}`;
 }

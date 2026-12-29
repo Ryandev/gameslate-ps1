@@ -4,6 +4,7 @@ import { ENEMY_SKILLS } from './notes/enemy-skills.js';
 import { HOW_TO } from './notes/how-to.js';
 import type { GuideStep, QuestEntry, QuestList } from './notes/shape.js';
 import { SIDE_QUESTS } from './notes/side-quests.js';
+import { FF7_SIDE_MISSIONS, ff7SideStatus } from './side-missions.js';
 import { WALKTHROUGH } from './notes/walkthrough.js';
 import { ff7FieldLocation } from './source.js';
 import { FF7_STEP_PLACE, FF7_STEP_SHOWN, pastFf7Step } from './steps.js';
@@ -51,11 +52,7 @@ const walkthrough: Walkthrough = {
     })),
 };
 
-/** Who has joined is the one thing a list's line can be ticked by yet. */
-const JOINED: Readonly<Record<string, string>> = { 'party-yuffie': 'char_5', 'party-vincent': 'char_7' };
-
 function questEntry(entry: QuestEntry): ReferenceEntry {
-    const joined = JOINED[entry.id];
     return {
         id: entry.id,
         title: entry.name,
@@ -65,7 +62,7 @@ function questEntry(entry: QuestEntry): ReferenceEntry {
         ...(entry.needs === undefined ? {} : { needsText: entry.needs }),
         ...(entry.reward === undefined ? {} : { reward: entry.reward }),
         notes: [entry.how],
-        ...(joined === undefined ? {} : { done: { has: joined } }),
+        ...ff7SideStatus(entry.id),
     };
 }
 
@@ -120,8 +117,8 @@ const howTo: ReferenceSection = {
     })),
 };
 
-export const FF7_GUIDE: Pick<Catalogue, 'missions' | 'walkthrough' | 'reference'> = {
-    missions: [],
+export const FF7_GUIDE: Pick<Catalogue, 'missions' | 'missionSections' | 'walkthrough' | 'reference'> = {
+    ...FF7_SIDE_MISSIONS,
     walkthrough,
     reference: [howTo, ...[...SIDE_QUESTS, ...COLLECTIONS, ...ENEMY_SKILLS].map(questSection), fights],
 };

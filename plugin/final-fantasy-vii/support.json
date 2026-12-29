@@ -38,7 +38,7 @@
     "gil",
     "playtimeMs"
   ],
-  "icons": "none",
+  "icons": "rom",
   "reference": [
     "how_to_play",
     "optional-party",
@@ -121,16 +121,20 @@
       "state": "na"
     },
     "map.enemyHealthBars": {
-      "state": "no"
+      "state": "yes",
+      "seen": "Seen in the app on two recorded fights: a bar under each enemy’s name."
     },
     "map.enemyTips": {
-      "state": "no"
+      "state": "partial",
+      "note": "In a fight an enemy’s card says what it is weak to, resists or absorbs. No advice."
     },
     "map.bosses": {
-      "state": "no"
+      "state": "partial",
+      "note": "A boss has its name, health and mark on the Map while you fight it. Where each waits isn’t marked."
     },
     "map.bossTips": {
-      "state": "no"
+      "state": "partial",
+      "note": "Its card in a fight, as for every enemy. How to win is in the Manual."
     },
     "map.people": {
       "state": "no"
@@ -139,7 +143,8 @@
       "state": "na"
     },
     "map.items": {
-      "state": "no"
+      "state": "yes",
+      "seen": "Items, materia and key items seen in the app on shared saves, taken and not."
     },
     "map.exits": {
       "state": "yes",
@@ -149,10 +154,12 @@
       "state": "na"
     },
     "map.pointsOfInterest": {
-      "state": "no"
+      "state": "partial",
+      "note": "Shops, from the fields’ own scripts. Save points and inns aren’t marked."
     },
     "map.clearsFound": {
-      "state": "no"
+      "state": "yes",
+      "seen": "Seen in the app on shared saves: what the save marks as taken is ticked."
     },
     "map.nextMarked": {
       "state": "no"
@@ -174,14 +181,15 @@
     },
     "items.vitals": {
       "state": "yes",
-      "seen": "Compared with the game’s own screens on shared saves. The party’s HP has not been seen to fall in a fight."
+      "seen": "Compared with the game’s own screens on shared saves, and in a fight where someone was hurt."
     },
     "items.level": {
       "state": "yes",
       "seen": "Compared with the game’s own screens on shared saves."
     },
     "items.gamePictures": {
-      "state": "no"
+      "state": "partial",
+      "note": "Everyone’s face. The disc has one sign for each kind of thing and none for a single one, so things keep their names."
     },
     "items.details": {
       "state": "no"
@@ -201,21 +209,23 @@
       "seen": "Seen in the app on shared saves, from Midgar to the last cave. 129 of its 133 steps tick by themselves."
     },
     "missions.side": {
-      "state": "no"
+      "state": "yes",
+      "seen": "Seen in the app on shared saves: 25 side quests, each ticked by its own field of the save."
     },
     "missions.optionalBosses": {
       "state": "partial",
-      "note": "The eight fights you can choose are in the Manual, with where and how. None is ticked."
+      "note": "Six of eight tick in Missions. Midgar Zolom and the sunken plane’s fight are in the Manual, unticked."
     },
     "missions.requirements": {
-      "state": "partial",
-      "note": "Side quests in the Manual say what you need first. The story’s steps say it in their text."
+      "state": "yes",
+      "seen": "Seen in the app on shared saves: a side quest says what it needs first."
     },
     "missions.collectibles": {
       "state": "no"
     },
     "missions.showOnMap": {
-      "state": "no"
+      "state": "partial",
+      "note": "For the ten side quests whose reward lies in a place with a pin of its own."
     },
     "missions.timeline": {
       "state": "na"
@@ -251,7 +261,7 @@
     },
     "ref.enemyWeaknesses": {
       "state": "partial",
-      "note": "For some bosses, in the lines on how to win."
+      "note": "For some bosses, in how to win. In a fight, the enemy’s card on the Map says it."
     },
     "ref.enemyFilters": {
       "state": "no"
@@ -267,7 +277,7 @@
     },
     "ref.fillsInAsYouPlay": {
       "state": "partial",
-      "note": "Each fight of the story appears once you come to it. The other lists are whole from the start."
+      "note": "The story’s fights and the side quests in Missions appear as you come to them. The other lists don’t wait."
     },
     "chat.knowsYourGame": {
       "state": "yes",

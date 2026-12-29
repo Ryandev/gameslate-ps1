@@ -2,7 +2,9 @@ import { extent, guardNotNull, type AssetOutput, type Camera, type FloorplanDraw
 import { edgePaths, outlineOf, shadeRoom, type GroundTriangle } from '../height-shading.js';
 import { VIEW_WIDTH, type Vec3 } from '../topdown.js';
 import type { Ff7Frame, Ff7Picture } from './background.js';
+import { readFf7FieldFinds } from './field-finds.js';
 import type { Ff7Camera, Ff7Field, FieldPoint } from './field-file.js';
+import { ff7FindPins } from './find-pins.js';
 
 /*
  * A field on the Map, seen as the game shows it: its painted picture, with the player, exits and notes
@@ -28,7 +30,7 @@ const MIN_PINS = 3;
 const PICTURE_QUALITY = 85;
 
 /** The game's (x, y, z up) as the state gives a place. */
-const placeOf = ([x, y, z]: FieldPoint): Vec3 => [x, z, y];
+const placeOf = ([x, y, z]: FieldPoint): [number, number, number] => [x, z, y];
 
 type Row = readonly [number, number, number, number];
 
@@ -106,7 +108,7 @@ export function ff7Floor(number: number, field: Ff7Field, picture: Ff7Frame, nam
     const tenth = (n: number): number => Math.round(n * 10) / 10;
     const outline = (t: GroundTriangle): string => `M${t.map(v => at(v).map(tenth).join(' ')).join('L')}Z`;
     const { affine, corners } = fromAbove(all.flat());
-    const pins = exitPins(number, field.exits, nameOf);
+    const pins = [...exitPins(number, field.exits, nameOf), ...ff7FindPins(number, readFf7FieldFinds(field.script), placeOf)];
     const missing = Math.max(0, MIN_PINS - pins.length);
     return {
         layer: {

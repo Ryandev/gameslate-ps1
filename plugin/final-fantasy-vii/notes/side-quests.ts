@@ -153,7 +153,7 @@ export const SIDE_QUESTS: readonly QuestList[] = [
                 id: 'quest-ancient-forest',
                 name: 'The Ancient Forest',
                 where: 'On top of the cliffs near Cosmo Canyon',
-                when: 'On a chocobo that crosses mountains, or on foot after you beat Ultimate Weapon for good.',
+                when: 'On a chocobo that crosses mountains, or on foot once Cloud has his best sword.',
                 how: 'The things you can carry here are your tools. An insect makes a pitcher plant close, so that you can stand on it for a little while. A frog makes it throw you up. A fly trap stays shut once it has a beehive. The trap near the start has an item in it: run in and tap Circle to snatch it.',
                 reward: 'Supershot ST, Spring Gun Clip, Minerva Band, Apocalypse, an Elixir, and the Slash-All and Typoon materia',
             },
@@ -258,7 +258,7 @@ export const SIDE_QUESTS: readonly QuestList[] = [
         entries: [
             {
                 id: 'cave-mime',
-                name: 'Mime',
+                name: 'The Mime cave',
                 where: 'A cape on the east side of Wutai’s continent, cut off by mountains',
                 when: 'On a chocobo that crosses mountains: green, black or gold.',
                 how: 'Land near Wutai and ride over the mountains to the cave.',
@@ -266,7 +266,7 @@ export const SIDE_QUESTS: readonly QuestList[] = [
             },
             {
                 id: 'cave-hp-mp',
-                name: 'HP<->MP',
+                name: 'The HP<->MP cave',
                 where: 'The desert’s edge near Mt. Corel',
                 when: 'With a black or gold chocobo.',
                 how: 'Ride over the river to the cave you can see from Mt. Corel’s foot.',
@@ -274,7 +274,7 @@ export const SIDE_QUESTS: readonly QuestList[] = [
             },
             {
                 id: 'cave-quadra-magic',
-                name: 'Quadra Magic',
+                name: 'The Quadra Magic cave',
                 where: 'A thin strip of land north-east of Mideel',
                 when: 'With a black or gold chocobo.',
                 how: 'Land near Mideel and ride from island to island to the cave.',
@@ -282,7 +282,7 @@ export const SIDE_QUESTS: readonly QuestList[] = [
             },
             {
                 id: 'cave-knights',
-                name: 'Knights of the Round',
+                name: 'The Knights of the Round cave',
                 where: 'A round island in the map’s north-eastern corner, which the map doesn’t show',
                 when: 'With a gold chocobo.',
                 how: 'Ride over the sea to the corner, and go into the cave on the island.',
