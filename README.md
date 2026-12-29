@@ -59,6 +59,9 @@ a part of its own, and Vagrant Story's and Xenogears' as outlines first, their r
 parts of eight. Final Fantasy Tactics' outlines come first too, then their pictures in parts of four
 (FFT-24). The other two games' builds are over in seconds.
 
+A change to what a game's maps or pictures hold is said at the release (`--maps ps1/<game>=changed`), which raises that
+game's `mapsSince`: without it, a player who built them before is never told to build again.
+
 Optional real-disc tests run when the corresponding disc path is set:
 
 ```sh
