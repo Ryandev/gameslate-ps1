@@ -1,5 +1,7 @@
 import { goalPinProblems, knownGoalPins, type Walkthrough } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
+import { ccPack } from './chrono-cross/pack.js';
+import { CC_WAYS_IN } from './chrono-cross/places.js';
 import { ctPack } from './chrono-trigger/pack.js';
 import { CT_WAYS_IN } from './chrono-trigger/places.js';
 import { wayInGoal, withWaysIn, type WaysIn } from './ways-in.js';
@@ -34,15 +36,18 @@ describe("NEXT-01: Next's mark on a world map", () => {
         });
         expect(wayInGoal(WAYS, 'harbour', 'Back Gate')).toEqual({});
         expect(wayInGoal(WAYS, 'cave', 'The Pier')).toEqual({});
+        expect(wayInGoal(WAYS, 'harbour', 'The Pier', 'home').goal?.pinId).toBe('way_in_home_harbour');
     });
 
     it.each([
         ['Chrono Trigger', ctPack, CT_WAYS_IN],
         ['Xenogears', xenogearsPack, XG_WAYS_IN],
-    ])('NEXT-01: %s has a step for every way in it lists', (_name, pack, ways) => {
+        ["Chrono Cross's own world", ccPack, CC_WAYS_IN.home, 'home'],
+        ["Chrono Cross's other world", ccPack, CC_WAYS_IN.another, 'another'],
+    ] as const)('NEXT-01: %s has a step for every way in it lists', (_name, pack, ways: WaysIn, world?: string) => {
         const { walkthrough } = pack.catalogue;
         if (!walkthrough) throw new Error('no walkthrough');
-        const pins = Object.entries(ways).map(([place, label]) => ({ id: label, ...wayInGoal(ways, place, label) }));
+        const pins = Object.entries(ways).map(([place, label]) => ({ id: label, ...wayInGoal(ways, place, label, world) }));
         expect(pins.length).toBeGreaterThan(5);
         expect(goalPinProblems(pins, knownGoalPins(walkthrough))).toEqual([]);
     });
@@ -52,6 +57,12 @@ describe("NEXT-01: Next's mark on a world map", () => {
         ['Chrono Trigger', ctPack, ['step_zeal_pendant', 'step_death_peak_revive']],
         /* planned in Nortune's D-Block; the last has places to visit first that can't be reached from its own */
         ['Xenogears', xenogearsPack, ['step_gear_dock_goliath', 'step_sidequests_and_deus']],
+        /* three ways in by the guide; two ends by the choice; one beach on each side; three isles; one of two worlds first */
+        [
+            'Chrono Cross',
+            ccPack,
+            ['step_manor_grounds', 'step_cure_or_termina', 'step_return_cross', 'step_relics_home', 'step_relics_another', 'step_dragon_tear', 'step_eden_isles', 'step_starky'],
+        ],
     ])('NEXT-01: %s marks no way in for a step that starts somewhere else', (_name, pack, ids) => {
         const steps = pack.catalogue.walkthrough?.chapters.flatMap(c => c.steps) ?? [];
         const named = steps.filter(s => ids.includes(s.id));

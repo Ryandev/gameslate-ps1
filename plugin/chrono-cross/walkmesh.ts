@@ -501,6 +501,7 @@ function openedBit(
     return bits.size === 1 && only ? only : null;
 }
 
+/** The name a World Map spot shows. Where the story renames it, the script tests for the later name first, so the last is the one it opens with. */
 function scanWorldMapNodeLabel(
     script: Uint8Array,
     view: DataView,
@@ -510,6 +511,7 @@ function scanWorldMapNodeLabel(
 ): string | null {
     let pc = startPc;
     let sawWindowSetup = false;
+    let first: string | null = null;
     while (pc < endPc) {
         const op = script[pc];
         if (op === undefined || op === 0x00) break;
@@ -520,11 +522,11 @@ function scanWorldMapNodeLabel(
         } else if (op === 0xe0 && sawWindowSetup && script[pc + 3] === 0x00 && pc + 4 <= endPc) {
             const idx = view.getUint16(pc + 1, true);
             const label = dialogStrings[idx];
-            if (label && label.length > 0) return label;
+            if (label && label.length > 0) first = label;
         }
         pc += len;
     }
-    return null;
+    return first;
 }
 
 function parseScriptEntities(

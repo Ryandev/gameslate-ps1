@@ -177,6 +177,17 @@ describe('Chrono Cross CPT room walkmesh & Field VM parser (disc-free)', () => {
         ]);
     });
 
+    it('CC-30: a World Map spot the story renames has the name it opens with', () => {
+        const flat = buildTrianglesSub4([{ v0: 0, v1: 1, v2: 2, n0: -1, n1: -1, n2: -1, attrIndex: 0 }]);
+        /* the later name "Bay" is shown behind a test, then the first one, "yaB" */
+        const names = new Uint8Array([16, 0, 4, 0, 1, 0, 32, 0, 20, 0, 4, 0, 1, 0, 32, 0, 0x33, 0x4c, 0x64, 0x00, 0x64, 0x4c, 0x33, 0x00]);
+        const shows = new Uint8Array([0x62, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0xe0, 0x00, 0x00, 0x00, 0xe0, 0x01, 0x00, 0x00, 0x00]);
+        const script = buildScriptSub3({ entrances: [], entitySlots: [{ 0: new Uint8Array([0x00]) }, { 0: new Uint8Array([0x27, 0x00, 0x80, 0x00]), 1: shows }] });
+        const none = new Uint8Array(0);
+        const cpt = packCpt([none, none, none, script, flat, buildVerticesSub5([[0, 0, 0], [90, 0, 0], [0, 0, 90]]), buildAttrSub6([0]), none, names]);
+        expect(parseRoomWalkmesh(252, cpt).worldNodes?.map(n => n.label)).toEqual(['yaB']);
+    });
+
     describe('CC-21: how high the game puts a thing down', () => {
         /* four floors one over the other, in no order, the lowest one blocked to walking; the console's y runs down */
         const HEIGHTS = [-550, 0, -1650, -2747];

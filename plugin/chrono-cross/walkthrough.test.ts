@@ -13,6 +13,7 @@ import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { CC_CHESTS_SET, CC_CHEST_FLAGS, scriptBitSet } from './addresses.js';
 import { scriptBit } from '../gift-flag.js';
+import { wayInPinId } from '../ways-in.js';
 import { ccExtractor } from './assets.js';
 import { withDisc } from './disc.fixtures.js';
 import { CC_ALL_GROUPS } from './evidence.js';
@@ -20,7 +21,7 @@ import { ccScriptReader } from './field-script.js';
 import { seedActiveFieldConsole } from './field.fixtures.js';
 import { activeMissionForScenario, CC_MISSIONS, placeReachedWhen } from './missions.js';
 import { ccPack } from './pack.js';
-import { CC_REGISTRY_LOCATIONS, locationIdForRoom } from './places.js';
+import { CC_REGISTRY_LOCATIONS, CC_WAYS_IN, locationIdForRoom } from './places.js';
 import { ccSession } from './source.js';
 import { TWISTS, UNTOLD } from './turns.fixtures.js';
 
@@ -309,23 +310,23 @@ describe('CC-26: a step tells nothing before the player is there', () => {
 const discs = [[1, process.env['CC_CD1_ROM'] ?? ''], [2, process.env['CC_CD2_ROM'] ?? '']] as const;
 const haveDiscs = discs.every(([, file]) => file !== '');
 
-describe('CC-27: the place Next names is where the disc has the player', () => {
-    /*
-     * Where a script moves the count on in another place than the step's, by the count it sets.
-     * Each is a scene that carries the player there from the step's own place.
-     */
-    const CARRIED: Readonly<Record<number, string>> = {
-        8: 'the dream ends at home, in bed',
-        24: 'the talk on the beach ends in the other world',
-        58: 'the boat to Termina, taken once the cure is found or given up',
-        72: 'the fog takes the party aboard',
-        100: 'the fight at the top ends elsewhere',
-        108: 'the pit comes out in the marshes',
-        156: 'a memory seen from the room in the bar',
-        168: 'the pirates carry the party off from the hideaway',
-        176: 'the talk on the ship, with no walking about, before the sea opens',
-    };
+/*
+ * Where a script moves the count on in another place than the step's, by the count it sets.
+ * Each is a scene that carries the player there from the step's own place.
+ */
+const CARRIED: Readonly<Record<number, string>> = {
+    8: 'the dream ends at home, in bed',
+    24: 'the talk on the beach ends in the other world',
+    58: 'the boat to Termina, taken once the cure is found or given up',
+    72: 'the fog takes the party aboard',
+    100: 'the fight at the top ends elsewhere',
+    108: 'the pit comes out in the marshes',
+    156: 'a memory seen from the room in the bar',
+    168: 'the pirates carry the party off from the hideaway',
+    176: 'the talk on the ship, with no walking about, before the sea opens',
+};
 
+describe('CC-27: the place Next names is where the disc has the player', () => {
     it.skipIf(!haveDiscs)('CC-27: at every value of the count, but for the scenes listed', () => {
         const setIn = new Map<number, Set<string>>();
         for (const [number, file] of discs) {
@@ -363,6 +364,61 @@ describe('CC-27: the place Next names is where the disc has the player', () => {
         /* and every count a step waits on is one a script sets */
         const waits = steps.flatMap(x => [...JSON.stringify(x.done ?? {}).matchAll(/"gte":(\d+)/g)].map(m => Number(m[1])));
         expect(waits.filter(v => !setIn.has(v))).toEqual([]);
+    }, 120_000);
+});
+
+describe('NEXT-01: the world whose map marks a step is the one the disc has it in', () => {
+    const marked = steps.flatMap(s => {
+        const world = (['home', 'another'] as const).find(w => s.locationId !== undefined && s.pinId === wayInPinId(s.locationId, w));
+        return world ? [{ ...s, world, at: s.locationId ?? '' }] : [];
+    });
+    const HOME_MAPS = [250, 252, 254, 258];
+    /* its door in the other world is one the script picks, among the sea's: the pier people sail from */
+    const GULDOVE_PIER = 204;
+    /* ended by a thing in hand, a scene's own bit or the last fight; the tower's last room, where the count ends, opens on
+       the other world's sea, but no plain door leads up to it */
+    const NO_COUNT: readonly string[] = ['step_ice_breath', 'step_dragon_emblem', 'step_triangle_dive', 'step_terra_boat', 'step_terra_climb', 'step_last_gate'];
+
+    it('NEXT-01: a step has the way in of one world, and one that could be either has none', () => {
+        expect(marked.length).toBeGreaterThan(40);
+        expect(steps.filter(s => s.pinId !== undefined)).toHaveLength(marked.length);
+    });
+
+    it.skipIf(!haveDiscs)('NEXT-01: through the way in marked is a room whose script moves the story on', () => {
+        const found = new Set<string>();
+        const word = (op: Uint8Array) => (op[1] ?? 0) | ((op[2] ?? 0) << 8);
+        const countOf = (s: (typeof marked)[number]) => Math.max(...[...JSON.stringify(s.done ?? {}).matchAll(/"gte":(\d+)/g)].map(m => Number(m[1])));
+        const named = new Set<string>();
+        for (const [number, file] of discs) {
+            withDisc(file, disc => {
+                /* the cells under the manor are in its sewers */
+                const isPart = (r: number, at: string) => [at, `${at}-sewers`].includes(locationIdForRoom(r, number) ?? '');
+                const waysIn = ({ world, at }: (typeof marked)[number]): number[] =>
+                    HOME_MAPS.flatMap(r => disc.room(world === 'home' ? r : r + 1)?.worldNodes ?? []).flatMap(n => {
+                        if (n.label === CC_WAYS_IN[world][at]) named.add(`${world} ${at}`);
+                        return n.destRoom ?? (n.label === 'Guldove' ? GULDOVE_PIER : []);
+                    });
+                const behind = (from: readonly number[], at: string): Set<number> => {
+                    const seen = new Set<number>();
+                    const todo = [...from];
+                    for (let r = todo.pop(); r !== undefined; r = todo.pop()) {
+                        if (seen.has(r) || !isPart(r, at)) continue;
+                        seen.add(r);
+                        todo.push(...disc.opsRun(r).filter(op => (op[0] === 0x5a || op[0] === 0xdc) && word(op) & 0x8000).map(op => word(op) & 0x7fff));
+                    }
+                    return seen;
+                };
+                for (const step of marked) {
+                    const sets = (r: number) => disc.opsRun(r).some(op => op[0] === 0x6c && word(op) === (0x8000 | countOf(step)));
+                    if ([...behind(waysIn(step), step.at)].some(sets)) found.add(step.id);
+                }
+            });
+        }
+        const missing = marked.filter(s => !found.has(s.id) && !(countOf(s) in CARRIED)).map(s => s.id);
+        expect(missing).toEqual(NO_COUNT);
+        /* and each way in has the disc's own name, but for the fog, which is a door and no named spot */
+        const listed = (['home', 'another'] as const).flatMap(w => Object.keys(CC_WAYS_IN[w]).map(at => `${w} ${at}`));
+        expect(listed.filter(l => !named.has(l))).toEqual(['another world-map-another']);
     }, 120_000);
 });
 

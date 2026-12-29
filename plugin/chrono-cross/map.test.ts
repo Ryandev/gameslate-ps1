@@ -205,6 +205,19 @@ describe('Chrono Cross top-down walkmesh map & heading math', () => {
         expect(pins?.filter(p => p.kind !== 'calibration').map(p => p.world)).toEqual([[60, 120, 20], [50, 120, 10], [220, 300, 10]]);
     });
 
+    it("NEXT-01: a world's map marks the way in to the place Next names, and only in that world", () => {
+        const pinsOf = (id: string, roomId: number) => buildCcLocationMap({ id, name: id, discNumber: 1 }, [{
+            roomId, vertices: [[0, 0, 0], [100, 0, 0], [0, 0, 100]],
+            triangles: [{ v0: 0, v1: 1, v2: 2, neighbors: [-1, -1, -1], attrFlags: 0, walkable: true, conditional: false }],
+            boundaryEdges: [], entrances: [], chests: [],
+            worldNodes: ['Termina', 'Marbule', 'Shadow Forest'].map((label, i) => ({ entityIndex: 2 + i, destRoom: 77, label, position: [30, 0, 10 + i] })),
+            doorways: [{ destRoom: 262, destEntrance: 0, position: [20, 0, 10] }],
+        }]).location.map?.layers[0]?.landmarks.filter(p => p.kind !== 'calibration').map(p => p.goal?.pinId);
+        expect(pinsOf('world-map-home', 252)).toEqual(['way_in_home_termina', 'way_in_home_marbule', undefined, undefined]);
+        expect(pinsOf('world-map-another', 253)).toEqual(['way_in_another_termina', undefined, undefined, 'way_in_another_world-map-another']);
+        expect(pinsOf('termina', 77)).toEqual([undefined, undefined, undefined, undefined]);
+    });
+
     it('HEIGHT-03: a floor over another is outlined, apart from the marked fills and walls', () => {
         const flat = { neighbors: [-1, -1, -1], attrFlags: 0, walkable: true, conditional: false } as const;
         const over: [Vec3, Vec3, Vec3] = [[200, -400, 200], [400, -400, 200], [200, -400, 400]];

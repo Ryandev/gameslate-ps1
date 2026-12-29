@@ -108,3 +108,5 @@ from the 2022 Radical Dreamers Edition's added options.
 - **CC-29** "Make the Chrono Cross" is a side quest from the end of chapter 25, once the Tear of Love is held or a Tear
   is on its stand, and is done with the Chrono Cross. No other thing worth knowing is one: the save
   doesn't tell when they open or are lost. (2026-12-28, the lead's brief)
+- **CC-30** A spot of the World Map that the story renames has the name it opens with: Death's Door, not the ruins it becomes,
+  and Terra Tower without its last form. (2026-12-29, found marking Next there: the Map told what comes)

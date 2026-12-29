@@ -3,6 +3,8 @@
  * Kept free of `.js`-suffixed relative imports so plain `node tools/registry-specs.ts` can load it.
  */
 
+import type { WaysIn } from '../ways-in.js';
+
 export interface CcLocationSpec {
     readonly id: string;
     readonly name: string;
@@ -23,6 +25,42 @@ const range = (start: number, endInclusive: number): number[] =>
 export const isAttractDemoRoom = (roomId: number): boolean => roomId >= 10 && roomId <= 21;
 
 export const isWorldMapRoom = (roomId: number): boolean => roomId >= 250 && roomId <= 261;
+
+export type CcWorld = 'home' | 'another';
+
+/** The way in to a place on each world's own map, by the name the disc gives it there (NEXT-01). */
+export const CC_WAYS_IN: Readonly<Record<CcWorld, WaysIn>> = {
+    home: {
+        'arni-village': 'Arni Village',
+        'lizard-rock': 'Lizard Rock - North -',
+        'opassa-beach-home': 'Opassa Beach',
+        termina: 'Termina',
+        'viper-manor': 'Viper Manor',
+        marbule: 'Marbule',
+        'ss-zelbess': 'Cruise Ship - S.S. Zelbess -',
+        'deaths-door': "Death's Door",
+        'hermits-hideaway': "Hermit's Hideaway",
+        'isle-of-the-damned': 'Isle of the Damned',
+        'water-dragon-isle': 'Water Dragon Isle',
+        'the-dead-sea': 'Tower of Geddon',
+    },
+    another: {
+        'arni-village': 'Arni Village',
+        'cape-howl': 'Cape Howl',
+        termina: 'Termina',
+        guldove: 'Guldove',
+        /* the fog off Pyre Shore: the step is done at sea */
+        'world-map-another': 'To S.S. Invincible',
+        'mount-pyre': 'Pyre Shore',
+        'fort-dragonia': 'Fort Dragonia',
+        'fossil-valley': 'Fossil Valley - South -',
+        'viper-manor': 'Viper Manor',
+        'hermits-hideaway': "Burned-out Hermit's Hideout",
+        'el-nido-triangle': 'El Nido Triangle',
+        chronopolis: 'Time Fortress - Chronopolis -',
+        'terra-tower': 'Terra Tower',
+    },
+};
 
 /** All playable map-extractable locations in Chrono Cross. */
 export const CC_MAP_LOCATIONS: readonly CcLocationSpec[] = [

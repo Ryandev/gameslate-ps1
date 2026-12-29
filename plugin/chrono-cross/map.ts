@@ -11,10 +11,11 @@ import {
 import { distinctTriangles, edgePaths, onGround, outlineOf, shadeRoom, yUp, type GroundTriangle } from '../height-shading.js';
 import { PADDING, VIEW_WIDTH, type Vec3 } from '../topdown.js';
 import { isTakenPin, treasurePins } from '../treasure-pins.js';
+import { wayInGoal } from '../ways-in.js';
 import { CC_CHEST_FLAGS, CC_CHESTS_SET } from './addresses.js';
 import { cameraMatrix, throughCamera, type CcCamera, type CcFrame, type CcView } from './backdrop.js';
 import { PIN_CATEGORIES } from './pin-categories.js';
-import { locationIdForRoom, locationNameOf } from './places.js';
+import { CC_WAYS_IN, locationIdForRoom, locationNameOf, type CcWorld } from './places.js';
 import type { BitState, TreasureKind } from './treasures.js';
 import type { RoomChest, RoomWalkmesh } from './walkmesh.js';
 
@@ -298,6 +299,17 @@ function treasureConditions({ opened, absent }: RoomChest): { collectedBy?: Cond
     };
 }
 
+const WORLD_OF_MAP: Readonly<Record<string, CcWorld>> = { 'world-map-home': 'home', 'world-map-another': 'another' };
+
+/** What a pin of a world's map adds as the way in to a place: Next's mark, when Next is a step there (NEXT-01). */
+function wayInOn(locationId: string, label: string): Pick<MapLandmark, 'goal'> {
+    const world = WORLD_OF_MAP[locationId];
+    if (world === undefined) return {};
+    const ways = CC_WAYS_IN[world];
+    const placeId = Object.keys(ways).find(id => ways[id] === label);
+    return placeId === undefined ? {} : wayInGoal(ways, placeId, label, world);
+}
+
 function roomLandmarks(
     locationId: string,
     room: RoomWalkmesh,
@@ -315,6 +327,7 @@ function roomLandmarks(
             label: node.label,
             world: onGround(ground, yUp(node.position)),
             kind: node.destRoom !== null ? 'exit' : 'poi',
+            ...wayInOn(locationId, node.label),
         });
     }
 
@@ -333,6 +346,7 @@ function roomLandmarks(
             label,
             world: onGround(ground, yUp(door.position)),
             kind: 'exit',
+            ...wayInOn(locationId, label),
         });
     });
 
