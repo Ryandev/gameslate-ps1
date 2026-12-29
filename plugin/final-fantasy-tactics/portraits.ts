@@ -1,10 +1,11 @@
-import type { AssetOutput } from '@gameslate/sdk';
+import { guardNotNull, type AssetOutput } from '@gameslate/sdk';
 import type { PsxDisc } from '../psx-iso.js';
 import { cropRgba, psx4bppToRgba, psxIconOutput } from '../psx-tim.js';
+import { FFT_GENERIC_JOBS } from './items.js';
 import { FFT_PEOPLE, type FftPersonId } from './manual-text.js';
 
 /*
- * Ref's Characters, each with the portrait the game's own unit lists draw of them, read from the
+ * Ref's Characters and the job tree, each with the portrait the game's own unit lists draw, read from the
  * player's disc at asset-build time and never committed (data-licensing.md).
  *
  * `EVENT/WLDFACE.BIN` is four pages of 256 x 256, 4 bits a pixel (0x8000 bytes each). A page holds
@@ -61,6 +62,36 @@ export const FFT_PORTRAITS: Readonly<Record<FftPersonId, number>> = {
     malak: 15,
 };
 
+/**
+ * Each job's portrait number: a man's, as Ramza is one, and a woman's for the Dancer. A job's sheets
+ * are in the sprite table by job number, a man's and then a woman's.
+ */
+export const FFT_JOB_FACES: Readonly<Record<string, number>> = {
+    Squire: 25,
+    Chemist: 27,
+    Knight: 29,
+    Archer: 31,
+    Monk: 33,
+    Priest: 35,
+    Wizard: 37,
+    'Time Mage': 39,
+    Summoner: 41,
+    Thief: 43,
+    Mediator: 45,
+    Oracle: 47,
+    Geomancer: 49,
+    Lancer: 51,
+    Samurai: 53,
+    Ninja: 55,
+    Calculator: 57,
+    Bard: 59,
+    Dancer: 60,
+    Mime: 61,
+};
+
+/** The icon id a job's portrait is filed under. */
+export const fftJobIconId = (careerSlot: number): string => `fft_job_${careerSlot}`;
+
 /** The icon id a person's portrait is filed under, the one their Ref entry names. */
 export const fftPortraitIconId = (person: FftPersonId): string => `fft_portrait_${person}`;
 
@@ -87,12 +118,19 @@ export function readFftPortrait(faces: Uint8Array, index: number): Uint8Array {
     );
 }
 
-/** The portraits asset: one icon per person in Ref's Characters. */
+/** The portraits asset: one icon per person in Ref's Characters, and one per job. */
 export function fftPortraitOutputs(disc: PsxDisc): AssetOutput[] {
     const entry = disc.findFile(FFT_FACE_FILE);
     if (!entry) throw new Error(`${FFT_FACE_FILE} missing on Final Fantasy Tactics disc`);
     const faces = disc.readRange(entry.lba, entry.size);
-    return FFT_PEOPLE.map(({ id }) =>
-        psxIconOutput(fftPortraitIconId(id), readFftPortrait(faces, FFT_PORTRAITS[id]), FFT_PORTRAIT_WIDTH, FFT_PORTRAIT_HEIGHT, PORTRAIT_SCALE),
-    );
+    const picture = (iconId: string, index: number): AssetOutput =>
+        psxIconOutput(iconId, readFftPortrait(faces, index), FFT_PORTRAIT_WIDTH, FFT_PORTRAIT_HEIGHT, PORTRAIT_SCALE);
+    return [
+        ...FFT_PEOPLE.map(({ id }) => picture(fftPortraitIconId(id), FFT_PORTRAITS[id])),
+        ...FFT_GENERIC_JOBS.map(({ careerSlot, name }) => {
+            const face = FFT_JOB_FACES[name];
+            guardNotNull(face, () => `the job ${name} has no portrait number`);
+            return picture(fftJobIconId(careerSlot), face);
+        }),
+    ];
 }

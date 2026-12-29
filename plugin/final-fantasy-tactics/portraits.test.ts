@@ -3,10 +3,12 @@ import { isValidAssetOutput, type InputFile } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
 import { openPsxDisc, type PsxDisc } from '../psx-iso.js';
 import { fftExtractor } from './assets.js';
+import { FFT_JOB_ENTRIES } from './checklists.js';
+import { FFT_GENERIC_JOBS } from './items.js';
 import { FFT_PEOPLE, type FftPersonId } from './manual-text.js';
 import { FFT_PERSON_GATE, storyReached } from './manual.js';
 import { fftPack } from './pack.js';
-import { FFT_PORTRAITS, FFT_PORTRAITS_ASSET_ID, FFT_PORTRAIT_HEIGHT, FFT_PORTRAIT_WIDTH, fftPortraitIconId, readFftPortrait } from './portraits.js';
+import { FFT_JOB_FACES, FFT_PORTRAITS, FFT_PORTRAITS_ASSET_ID, FFT_PORTRAIT_HEIGHT, FFT_PORTRAIT_WIDTH, fftJobIconId, fftPortraitIconId, readFftPortrait } from './portraits.js';
 import { decodeFftText } from './terrain.js';
 
 const PAGE = 0x8000;
@@ -63,6 +65,16 @@ describe('FFT-16: Characters show the portraits the game draws', () => {
         }
     });
 
+    it('FFT-31: every job has a picture of its own, the same in Ref’s tree and in Ramza’s checklist', () => {
+        const tree = fftPack.catalogue.reference?.find(s => s.id === 'job_unlock_tree')?.entries ?? [];
+        expect(tree.map(e => [e.title, e.icon])).toEqual(FFT_GENERIC_JOBS.map(j => [j.name, fftJobIconId(j.careerSlot)]));
+        const inTree = new Map(tree.map(e => [e.title, e.icon]));
+        expect(FFT_JOB_ENTRIES.map(e => e.icon)).toEqual(FFT_JOB_ENTRIES.map(e => inTree.get(e.name)));
+        expect(Object.keys(FFT_JOB_FACES)).toEqual(FFT_GENERIC_JOBS.map(j => j.name));
+        const faces = [...Object.values(FFT_JOB_FACES), ...Object.values(FFT_PORTRAITS)];
+        expect(new Set(faces).size).toBe(faces.length);
+    });
+
     it('FFT-16: shows no one’s later face: a later chapter’s Ramza and Delita, Wiegraf as he comes back, Zalbag at the end', () => {
         expect([FFT_PORTRAITS.ramza, FFT_PORTRAITS.delita, FFT_PORTRAITS.wiegraf, FFT_PORTRAITS.zalbag]).toEqual([0, 3, 133, 122]);
     });
@@ -94,7 +106,11 @@ const DISC_PEOPLE: Readonly<Record<Exclude<FftPersonId, 'miluda'>, readonly [num
 };
 const MILUDA_NAME = 75;
 /* the sprite table's row for a job's sheet: men and women in turn, from Squire (74) at row 96 */
-const LADY_KNIGHT_SHEET = 96 + (76 - 74) * 2 + 1;
+const manSheet = (jobId: number): number => 96 + (jobId - 74) * 2;
+const LADY_KNIGHT_SHEET = manSheet(76) + 1;
+/* no woman is a Bard and no man a Dancer, so each has one sheet and the Mime's come one earlier */
+const BARD_SHEET = manSheet(91);
+const LAST_SHEETS: Readonly<Record<string, number>> = { Bard: BARD_SHEET, Dancer: BARD_SHEET + 1, Mime: BARD_SHEET + 2 };
 
 const romPath = process.env.FFT_ROM;
 describe.skipIf(!romPath)('FFT-16: against the retail disc', () => {
@@ -180,14 +196,25 @@ describe.skipIf(!romPath)('FFT-16: against the retail disc', () => {
         }
     });
 
-    it('FFT-16: builds one picture a person, each its own', () => {
+    it('FFT-31: each job’s portrait is the one on its own battle sheet, a man’s but for the Dancer', () => {
+        const { disc, close } = openRom();
+        try {
+            const faces = file(disc, 'EVENT/WLDFACE.BIN');
+            for (const { jobId, name } of FFT_GENERIC_JOBS)
+                expect(faceIndices(faces, FFT_JOB_FACES[name] ?? -1), name).toEqual(sheetPortrait(disc, LAST_SHEETS[name] ?? manSheet(jobId)));
+        } finally {
+            close();
+        }
+    });
+
+    it('FFT-16, FFT-31: builds one picture a person and a job, each its own', () => {
         const { input, close } = openRom();
         try {
             const out = fftExtractor().buildAsset(FFT_PORTRAITS_ASSET_ID, [input]);
-            expect(out.map(o => o.id)).toEqual(FFT_PEOPLE.map(p => fftPortraitIconId(p.id)));
+            expect(out.map(o => o.id)).toEqual([...FFT_PEOPLE.map(p => fftPortraitIconId(p.id)), ...FFT_GENERIC_JOBS.map(j => fftJobIconId(j.careerSlot))]);
             expect(out.every(o => isValidAssetOutput(o))).toBe(true);
             const pixels = out.map(o => (o.kind === 'image' ? Buffer.from(o.pixels).toString('base64') : ''));
-            expect(new Set(pixels).size).toBe(FFT_PEOPLE.length);
+            expect(new Set(pixels).size).toBe(out.length);
         } finally {
             close();
         }

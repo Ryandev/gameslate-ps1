@@ -170,7 +170,7 @@ export function fftExtractor(): AssetExtractor {
                         { id: FFT_INTERLUDE_LOCATION_ID, label: 'Ivalice Interiors & Tutorial tactical grids', locations: [FFT_INTERLUDE_LOCATION_ID] },
                         ...PICTURE_PARTS.map(p => p.asset),
                         { id: ICONS_ASSET_ID, label: 'Zodiac Stone, Scripture, and Legendary Arm icons' },
-                        { id: FFT_PORTRAITS_ASSET_ID, label: 'Character portraits' },
+                        { id: FFT_PORTRAITS_ASSET_ID, label: 'Portraits of people and jobs' },
                         { id: FFT_CHECKLISTS_ASSET_ID, label: 'Treasures and Unexplored Lands still to find' },
                     ],
                     notes: [],

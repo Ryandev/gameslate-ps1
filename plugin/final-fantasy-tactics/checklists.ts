@@ -1,5 +1,6 @@
 import type { CollectibleEntry, Condition } from '@gameslate/sdk';
 import { FFT_GENERIC_JOBS } from './items.js';
+import { fftJobIconId } from './portraits.js';
 
 /*
  * What each count on Items has left (design rule 12). The treasures' and lands' names are read
@@ -85,6 +86,7 @@ function jobGroup(careerSlot: number): string {
 export const FFT_JOB_ENTRIES: readonly CollectibleEntry[] = FFT_RAMZA_JOBS.map(j => ({
     id: `job_${j.careerSlot}`,
     name: j.name,
+    icon: fftJobIconId(j.careerSlot),
     locationName: jobGroup(j.careerSlot),
     where: j.prereq,
     collectedBy: { flag: `job_${j.careerSlot}` },

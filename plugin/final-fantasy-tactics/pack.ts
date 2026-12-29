@@ -31,6 +31,7 @@ import {
 } from './items.js';
 import { FFT_MANUAL } from './manual.js';
 import { PIN_CATEGORIES } from './pin-categories.js';
+import { fftJobIconId } from './portraits.js';
 import { FFT_WORLD_MAP_LOCATION_ID, FFT_WORLD_NODES, FFT_WORLD_PLACES_SET, fftLocationName, fftWorldPinId } from './places.js';
 
 function usesOf(summary: string): string[] {
@@ -744,6 +745,7 @@ const catalogue: Catalogue = {
             entries: FFT_GENERIC_JOBS.map(j => ({
                 id: `ref_job_${j.careerSlot}`,
                 title: j.name,
+                icon: fftJobIconId(j.careerSlot),
                 summary: j.prereq,
                 done: { flag: `job_${j.careerSlot}` },
             })),
