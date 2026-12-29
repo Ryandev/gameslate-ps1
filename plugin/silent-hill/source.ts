@@ -6,8 +6,7 @@ import { SH_TRACKED, type ShEvidenceGroup } from './evidence.js';
 import { SH_ITEMS, SH_ROUNDS_FOR, SH_SHEETS, shItemId, shItemNumber, shItemOf } from './items.js';
 import { SH_MENUS_ID, shPlaceOf } from './places.js';
 import { readShRaw, type ShCharacter, type ShRaw } from './raw.js';
-import { shPositionOnSheet, shSheetFlags, shSheetReader } from './sheet-state.js';
-import type { ShProgram } from './sheets/program.js';
+import { shPositionOnSheet, shSheetFlags, shSheetReader, type ShSheets } from './sheet-state.js';
 import { SH_STORY_MARKS } from './story.js';
 
 type Tracked = ReadonlySet<ShEvidenceGroup>;
@@ -119,10 +118,10 @@ function flagsOf(raw: ShRaw, tracked: Tracked): Record<string, boolean> {
 }
 
 /**
- * The state, or null when what is running isn't known, or isn't proven yet. `readProgram` gives what the
+ * The state, or null when what is running isn't known, or isn't proven yet. `readSheets` gives what the
  * game's own program says of its paper maps, asked for only once he has one; null from it is a failed read, and there is no state.
  */
-export function shState(raw: ShRaw, asOf: number, readProgram: () => ShProgram | null, tracked: Tracked = SH_TRACKED): GameState | null {
+export function shState(raw: ShRaw, asOf: number, readSheets: () => ShSheets | null, tracked: Tracked = SH_TRACKED): GameState | null {
     const phase = shPhase(raw);
     if (phase === null || !tracked.has('place')) return null;
     const provenance = { source: 'ram', asOf } as const;
@@ -133,8 +132,8 @@ export function shState(raw: ShRaw, asOf: number, readProgram: () => ShProgram |
     }
     const locationId = shPlaceOf(raw.map);
     if (locationId === undefined) return null;
-    const program = raw.sheets === 0 ? undefined : readProgram();
-    if (program === null) return null;
+    const read = raw.sheets === 0 ? undefined : readSheets();
+    if (read === null) return null;
     /* through a door the save holds, but he and the creatures are the last room's or half made */
     const isLoading = phase === 'loading';
     const difficulty = DIFFICULTIES.get(raw.difficulty);
@@ -145,10 +144,10 @@ export function shState(raw: ShRaw, asOf: number, readProgram: () => ShProgram |
         provenance,
         locationId,
         ...(tracked.has('difficulty') && difficulty !== undefined ? { difficulty } : {}),
-        position: tracked.has('position') && !isLoading && isThere(raw) && program ? shPositionOnSheet(raw, locationId, program) : null,
+        position: tracked.has('position') && !isLoading && isThere(raw) && read ? shPositionOnSheet(raw, locationId, read) : null,
         ...(hasBag ? { inventory: inventoryOf(raw) } : {}),
         objectives: {},
-        flags: { ...flagsOf(raw, tracked), ...(tracked.has('sheets') ? shSheetFlags(raw) : {}), bagRead: hasBag },
+        flags: { ...flagsOf(raw, tracked), ...(tracked.has('sheets') ? shSheetFlags(raw, read) : {}), bagRead: hasBag },
         counters: countersOf(raw, tracked, isLoading),
     };
 }
@@ -161,11 +160,11 @@ export const shSourceFor = (builds: readonly ShBuild[]): GamePlugin => ({
     supportedBuildIds: new Map(builds.map(b => [b.id, { region: 'Silent Hill (US 1.1)' }])),
     executableHints: [],
     createSession: memory => {
-        const readProgram = shSheetReader(memory);
+        const readSheets = shSheetReader(memory);
         return {
             poll: () => {
                 const raw = readShRaw(memory);
-                return raw ? shState(raw, Date.now(), readProgram) : null;
+                return raw ? shState(raw, Date.now(), readSheets) : null;
             },
             close: () => undefined,
         };

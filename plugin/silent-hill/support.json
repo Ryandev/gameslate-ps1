@@ -129,7 +129,7 @@
     },
     "map.pointsOfInterest": {
       "state": "partial",
-      "note": "What the paper map itself names. Its red marks and the save points aren’t shown yet."
+      "note": "What the paper map itself names. Its red marks are drawn as the game draws them. The save points aren’t shown yet."
     },
     "map.clearsFound": {
       "state": "no"

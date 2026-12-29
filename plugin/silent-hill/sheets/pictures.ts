@@ -52,20 +52,11 @@ function sheetPicture(disc: ShSheetDisc, { number, pictureFile }: ShSheet): Asse
     return { kind: 'image', id: shSheetId(number), purpose: 'map', encoding: ENCODING, ...SH_SHEET_SIZE, pixels: widened(pixels, width) };
 }
 
-/**
- * The pen's colours are what it takes away from the paper: no red, and much of the green and blue. As paint
- * over the paper that is white less the colour, as thick as the most it takes.
- */
-function inkOf(taken: Uint8Array): Uint8Array {
-    const ink = new Uint8Array(taken.length);
-    for (let i = 0; i < taken.length; i += CHANNELS) {
-        const colour = [taken[i] ?? 0, taken[i + 1] ?? 0, taken[i + 2] ?? 0];
-        const most = Math.max(colour[0] ?? 0, colour[1] ?? 0, colour[2] ?? 0);
-        if (most === 0) continue;
-        colour.forEach((c, k) => { ink[i + k] = Math.round(FULL - (c * FULL) / most); });
-        ink[i + CHANNELS - 1] = most;
-    }
-    return ink;
+/** The pen's colours are what it takes away from the paper: no red, and much of the green and blue. See-through where it takes nothing. */
+function penOf(cut: Uint8Array): Uint8Array {
+    const pen = cut.slice();
+    for (let i = 0; i < pen.length; i += CHANNELS) pen[i + CHANNELS - 1] = pen[i] || pen[i + 1] || pen[i + 2] ? FULL : 0;
+    return pen;
 }
 
 /** Every piece some sheet uses, once. */
@@ -80,7 +71,7 @@ function markPictures(disc: ShSheetDisc): AssetOutput[] {
         const whole = pictures.get(file) ?? disc.picture(file, 'TIM/MR_');
         pictures.set(file, whole);
         const cut = cropRgba(whole.pixels, whole.width, whole.height, left, top, width, height);
-        const pixels = widened(inkOf(cut), width);
+        const pixels = widened(penOf(cut), width);
         return { kind: 'image', id, purpose: 'icon', encoding: ENCODING, width: width * SH_PIXEL.across, height: height * SH_PIXEL.down, pixels };
     });
 }

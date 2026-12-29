@@ -29,7 +29,7 @@ Not in this game: Outline map (The game’s map is a sheet of paper, with no wal
   review build and a beta carry the same serial, so the serial alone proves nothing. The CRC-32 of the first 4096 bytes of the
   boot program tells them apart: `CF9CD8E5` is the retail disc's, and this disc's.
 - **Extraction:** the 23 paper maps, in ten parts, one for each set of places that share them (`assets.ts`). The app's sandbox built all of them from the
-  disc in 15 s on a busy 12-core laptop, 1.5 MB, none failed (2026-12-29).
+  disc in 13 s on a 12-core laptop, 2 MB, none failed (2026-12-29).
 
 ### What is known, and how
 
@@ -63,9 +63,9 @@ Facts only were taken: names, offsets, formats and flag numbers. None of its cod
 - **Harry isn't drawn** while a scene back in the school shows the town's sheet to mark a place on it, nor when he first wakes in the changed hospital, where the game
   still has the town's sheet up.
 - **The app shows it in the dark too**, where the game says it is too dark to look.
-- **Not shown: the red marks** the game draws on doors tried and places found. They are read and match the game's (`sheets/marks.ts`), but at the "Everything"
-  spoiler level the app draws every part of a map there is, so a door would be both scribbled out and open. They wait for a mark that is drawn by its own
-  flag at every level (core #1064).
+- **The red marks** the game draws on doors tried and places found are on the sheet, each by its own story flag and at every spoiler level: they are Harry's own notes, not what is
+  still to come. A door has two, scribbled out and open. Which piece goes where, and under which flag, is read off the disc and off the running game (`sheets/marks.ts`); the
+  colour is the paper's less what the pen takes, as the game works it. None is drawn on a sheet he hasn't got.
 
 ## Vitals, Inventory, Missions & Reference
 
@@ -80,7 +80,8 @@ Facts only were taken: names, offsets, formats and flag numbers. None of its cod
 
 - **Not tracked:** the last fight: the save keeps nothing of it.
 - **Not tracked:** whether each choice that decides the ending is made, beyond the steps that tick. The decomp names no mark for one of the two.
-- **Not shown:** the red marks on the paper maps, save points, how many creatures are about, Game Over, pictures of items, ordinary creatures in the Manual, and a creature's full health, which the game doesn't keep.
+- **Not shown:** save points, how many creatures are about, Game Over, pictures of items, ordinary creatures in the Manual, and a creature's full health, which the game doesn't keep.
+- **Can be wrong:** in the police station and the antique shop the game can still have the town's other sheet up, which has marks of its own. The Map shows the place's own sheet, with that one's.
 - **Can be wrong:** while the game asks whether to pick a thing up it has set its mark already, so the step ticks, and unticks if the player leaves it.
 - **Can be wrong:** a few steps are shown over only by the place they lead to. If the player walks back from there before the next mark, Next goes back to that
   step until they return: over the drawbridge and back, or out of the Town Center without the rifle.
@@ -108,6 +109,7 @@ Everything here was seen on 2026-12-29 in RetroArch's PCSX-ReARMed with the core
 | Health | Only as the game shows it, a colour: green at 67 and up, orange at 47. A drink took 93 to 100 |
 | Harry's place and facing | On the game's own map screen beside ours, on a street, in the school and in the hospital; turned and walked west, then north, with the game's arrow following |
 | The sheet on show, and the sheets he has | 24 saves: always one of the place's own, and none in the last part |
+| The red marks | The game's own map screen beside ours on 14 saves' sheets, 8 of the 23, with 1 to 36 marks each: the same marks in the same places, nine in ten of their dots within a tenth of the game's colour, the rest where marks cross, under the game's arrow or in its dither. On the other sheets, only against the game's own drawing routine run from the disc, each flag alone and all together |
 | The lamp and the radio | Each switched off, on the screen and here |
 | Difficulty | Easy and Hard, picked in the menu |
 | Time played | The save screen's clock on two saves |
@@ -121,8 +123,7 @@ knows which was read; and the whole walkthrough is walked step by step, once in 
 
 ### Next
 
-1. **The red marks**, when the app can draw one by its own flag at every level.
-2. **A creature and a Game Over**, on the screen beside the two groups still off.
+1. **A creature and a Game Over**, on the screen beside the two groups still off.
 
 ### Untracked
 

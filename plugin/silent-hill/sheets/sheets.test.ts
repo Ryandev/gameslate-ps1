@@ -134,11 +134,11 @@ describe('the pictures', () => {
         expect([9, 10, 11, 12].map(x => pixel(sheet, x, 7))).toEqual([[255, 0, 0, 255], [0, 0, 0, 255], [0, 0, 0, 255], [255, 0, 0, 255]]);
     });
 
-    it('cuts a mark from its picture as red ink, as thick as what it takes from the paper', () => {
+    it('cuts a mark from its picture as what the pen takes from the paper', () => {
         const [first] = buildShSheetPart('sheet-marks', disc);
         expect(first).toMatchObject({ id: 'mark-5-1', width: 8, height: 2, purpose: 'icon' });
         /* the one dot, (4, 3) of the whole picture, is (1, 1) of the piece */
-        expect([1, 2, 3, 4].map(x => pixel(first, x, 1))).toEqual([[0, 0, 0, 0], [255, 0, 0, 132], [255, 0, 0, 132], [0, 0, 0, 0]]);
+        expect([1, 2, 3, 4].map(x => pixel(first, x, 1))).toEqual([[0, 0, 0, 0], [0, 132, 132, 255], [0, 132, 132, 255], [0, 0, 0, 0]]);
         expect(pixel(first, 2, 0)).toEqual([0, 0, 0, 0]);
     });
 

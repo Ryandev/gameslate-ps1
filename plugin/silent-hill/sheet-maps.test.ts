@@ -1,4 +1,4 @@
-import { cellViewFor, evaluate, guardNotNull, isValidAssetOutput, LocationMetaSchema, parseMesh, type AssetOutput, type GameState, type MapLayer } from '@gameslate/sdk';
+import { cellViewFor, evaluate, guardNotNull, isValidAssetOutput, LocationMetaSchema, parseMesh, type AssetOutput, type GameState, type MapLayer, type SpoilerLevel, SPOILER_LEVELS } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
 import { openPsxDisc } from '../psx-iso.js';
 import { SH_BUILDS, SH_RAM, SH_SAVE, SH_WORK, SH_CHARACTER } from './addresses.js';
@@ -8,22 +8,22 @@ import { CONSTANTS } from './decomp-addresses.js';
 import { SH_ALL_GROUPS } from './evidence.js';
 import { SH_PLACE_NAMES, shPlaceOf } from './places.js';
 import { readShRaw } from './raw.js';
-import { SH_PLACE_SHEETS, shOwnSheet, shSheetId, shSheetsOf } from './sheet-maps.js';
+import { SH_PLACE_SHEETS, shOwnSheet, shSheetId, shSheetMesh, shSheetsOf } from './sheet-maps.js';
 import { SH_SHEET_NUMBERS } from './sheets/marks.js';
 import { openShSheets } from './sheets/pictures.js';
 import { li, lui, madeUpDisc, ori, sra, word, type Write } from './sheets/sheets.fixtures.js';
 import { shState } from './source.js';
 
-/* The paper maps on the Map, from the made-up disc and the made-up console: marks on sheet 9 alone, which the Map leaves out. */
+/* The paper maps on the Map, from the made-up disc and the made-up console: marks on sheet 9 alone. */
 const SHEET = 9;
 const disc = openPsxDisc(madeUpDisc());
 guardNotNull(disc, 'the made-up disc opens');
-const sheetDisc = openShSheets(disc);
+const opened = { disc: openShSheets(disc) };
 /** All that the part with this sheet gives. */
 const partOf = (sheet: number): AssetOutput[] => {
     const part = shParts().find(p => p.id.split('-').includes(String(sheet)));
     guardNotNull(part, `no part has sheet ${sheet}`);
-    return buildShPart(part.id, sheetDisc);
+    return buildShPart(part.id, opened);
 };
 
 function layerFor(place: string, sheet: number): MapLayer {
@@ -101,15 +101,31 @@ function placedIn(map: number, sheet: number, held: readonly number[]): GameStat
 }
 
 /** The cells of a floor the Map draws. */
-const drawn = (layer: MapLayer, state: GameState): string[] =>
-    Object.keys(layer.secretWhen ?? {}).filter(cell => cellViewFor(layer, state, 'found')(cell) === 'shown');
+const drawn = (layer: MapLayer, state: GameState | null, level: SpoilerLevel = 'found'): string[] =>
+    [...new Set([...Object.keys(layer.secretWhen ?? {}), ...Object.keys(layer.drawnWhen ?? {})])].filter(cell => cellViewFor(layer, state, level)(cell) === 'shown');
+const marksDrawn = (layer: MapLayer, state: GameState | null, level: SpoilerLevel): string[] => drawn(layer, state, level).filter(cell => cell !== 'paper');
+
+/** The mesh's rectangles: whose cell each is, where it lies and which part of the picture is on it. */
+function quadsOf(data: Uint8Array) {
+    const mesh = parseMesh(data);
+    const view = new DataView(mesh.vertices.buffer, mesh.vertices.byteOffset);
+    const corners = Array.from(mesh.indices ?? [], i => {
+        const at = i * 36;
+        return { x: view.getFloat32(at, true), z: view.getFloat32(at + 8, true), tile: [0, 1, 2, 3].map(k => view.getUint16(at + 20 + 2 * k, true)) };
+    });
+    return (mesh.triangleCells ?? []).filter((_, i) => i % 2 === 0).map((cell, q) => {
+        const own = corners.slice(q * 6, q * 6 + 6);
+        const [xs, zs] = [own.map(c => c.x), own.map(c => c.z)];
+        return { cell, box: [Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)], tile: own[0]?.tile ?? [] };
+    });
+}
 
 describe('Silent Hill’s paper maps on the Map', () => {
     it('SH1-17: gives every sheet to the places it is for, and each place its own', () => {
         const listed = Object.values(SH_PLACE_SHEETS).flat();
         expect([...new Set(listed)].sort((a, b) => a - b)).toEqual(SH_SHEET_NUMBERS);
         for (const { id, label, locations = [] } of shParts()) {
-            const outputs = buildShPart(id, sheetDisc);
+            const outputs = buildShPart(id, opened);
             expect(outputs.filter(o => o.kind === 'location').map(o => o.id)).toEqual(locations);
             /* a place waits for every picture its floors name, so all of them are in its own part */
             const made = outputs.filter(o => o.kind === 'floorplan').map(o => o.id);
@@ -162,20 +178,60 @@ describe('Silent Hill’s paper maps on the Map', () => {
         expect([without, has].map(s => layer.revealWhen && evaluate(layer.revealWhen, s))).toEqual(['unmet', 'met']);
     });
 
-    it('SH1-19: draws the sheet’s own picture over the whole of it, and nothing of the marks yet', () => {
+    it.each(SPOILER_LEVELS)('SH1-19: at the level "%s", draws a mark once the pen has, each form by its own flag, and none on a sheet he hasn’t', level => {
+        const layer = layerFor('school-other', SHEET);
+        const psx = holding(1, SHEET);
+        expect(marksDrawn(layer, stateOf(psx), level)).toEqual([]);
+        /* 501 and 504 are no mark's */
+        for (const flag of [501, 503, 504]) setFlag(psx, flag);
+        expect(marksDrawn(layer, stateOf(psx), level)).toEqual(['mark-503']);
+        setFlag(psx, 505);
+        expect(marksDrawn(layer, stateOf(psx), level)).toEqual(['mark-503', 'mark-505']);
+        const unheld = holding(1);
+        for (const flag of [502, 503, 505]) setFlag(unheld, flag);
+        expect(marksDrawn(layer, stateOf(unheld), level)).toEqual([]);
+        expect(Object.keys(stateOf(unheld).flags).filter(f => f.startsWith('mark_'))).toEqual([]);
+        /* the map alone holds it back too, whatever a state says of a mark on a sheet he hasn't */
+        const { flags, ...rest } = stateOf(unheld);
+        expect(marksDrawn(layer, { ...rest, flags: { ...flags, mark_503: true } }, level)).toEqual([]);
+        expect(marksDrawn(layer, null, level)).toEqual([]);
+    });
+
+    it('SH1-19: lays each mark where the game does, cut from its own part of the picture', () => {
         const [atlas, plan, solid] = partOf(SHEET).filter(o => o.id === shSheetId(SHEET));
         if (atlas?.kind !== 'image' || solid?.kind !== 'mesh') throw new Error('a picture, a plan, a mesh');
-        expect([atlas.purpose, atlas.width, atlas.height, plan?.kind, solid.atlas]).toEqual(['atlas', 640, 480, 'floorplan', atlas.id]);
+        expect([atlas.purpose, plan?.kind, solid.atlas]).toEqual(['atlas', 'floorplan', atlas.id]);
+        const quads = quadsOf(solid.data);
+        expect(quads.map(({ cell, box }) => [cell, ...box])).toEqual([
+            ['paper', 0, 0, 640, 480],
+            ['mark-502', 360, 200, 368, 202],
+            ['mark-503', 360, 200, 370, 206],
+            ['mark-505', 200, 320, 208, 322],
+        ]);
+        /* each mark's own bit of paper, all under the sheet, none over another */
+        expect(quads.map(q => q.tile)).toEqual([[0, 0, 640, 480], [0, 480, 8, 2], [8, 480, 10, 6], [18, 480, 8, 2]]);
+        expect([atlas.width, atlas.height]).toEqual([640, 486]);
         const pixel = (x: number, y: number) => [...atlas.pixels.slice((y * 640 + x) * 4, (y * 640 + x) * 4 + 4)];
         expect([pixel(9, 7), pixel(10, 7)]).toEqual([[255, 0, 0, 255], [0, 0, 0, 255]]);
-        const mesh = parseMesh(solid.data);
-        const view = new DataView(mesh.vertices.buffer, mesh.vertices.byteOffset);
-        const corners = Array.from(mesh.indices ?? [], i => [0, 8, 12, 16].map(at => view.getFloat32(i * 36 + at, true)));
-        expect(corners).toEqual([[0, 0, 0, 0], [640, 0, 1, 0], [0, 480, 0, 1], [640, 0, 1, 0], [640, 480, 1, 1], [0, 480, 0, 1]]);
-        expect(mesh.triangleCells).toEqual(['paper', 'paper']);
-        const psx = holding(1, SHEET);
-        setFlag(psx, 503);
-        expect(Object.keys(stateOf(psx).flags).filter(f => f.startsWith('mark'))).toEqual([]);
+        expect([pixel(1, 481)[3], pixel(2, 481)[3]]).toEqual([0, 255]);
+    });
+
+    it('SH1-19: draws a mark as the paper less what the pen takes, so its red is the paper’s own', () => {
+        const plain = (width: number, height: number, colour: readonly number[]) => ({ width, height, pixels: Uint8Array.from({ length: width * height * 4 }, (_, i) => colour[i % 4] ?? 0) });
+        const piece = { id: 'piece', file: 5, left: 0, top: 0, width: 1, height: 1 };
+        const marks = [{ number: 1, x: 2, y: 1, forms: [{ flag: 502, piece, width: 2, height: 1 }] }];
+        const { atlas } = shSheetMesh({ number: SHEET, pictureFile: 4, marks }, plain(8, 4, [120, 110, 40, 255]), new Map([['piece', plain(2, 1, [0, 100, 90, 255])]]));
+        expect([...atlas.pixels.slice(8 * 4 * 4, 8 * 4 * 4 + 12)]).toEqual([120, 10, 0, 255, 120, 10, 0, 255, 0, 0, 0, 0]);
+        /* the paper itself keeps its colour: the mark is drawn over it, and can go */
+        expect([...atlas.pixels.slice((8 + 2) * 4, (8 + 3) * 4)]).toEqual([120, 110, 40, 255]);
+    });
+
+    it('SH1-19: cuts a mark off at the paper’s edge, as the game’s screen does', () => {
+        const blank = (width: number, height: number) => ({ width, height, pixels: new Uint8Array(width * height * 4) });
+        const piece = { id: 'piece', file: 5, left: 0, top: 0, width: 31, height: 31 };
+        const sheet = { number: SHEET, pictureFile: 4, marks: [{ number: 1, x: 600, y: 460, forms: [{ flag: 502, piece, width: 62, height: 31 }] }] };
+        const [, mark] = quadsOf(shSheetMesh(sheet, blank(640, 480), new Map([['piece', blank(62, 31)]])).mesh);
+        expect(mark).toEqual({ cell: 'mark-502', box: [600, 460, 640, 480], tile: [0, 480, 40, 20] });
     });
 
     it('SH1-20: puts Harry where the game’s arrow is, on the floor of the sheet it opens', () => {

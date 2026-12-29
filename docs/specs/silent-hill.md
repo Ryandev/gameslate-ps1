@@ -42,8 +42,9 @@ wasn't, is in the game's README, under Verification.
   leaves a place on is one of its floors, or the same sheet of paper by its other number; no two floors of a place are the same paper.
 - **SH1-18** A sheet is drawn, and listed as a floor, only once the player has picked it up. Until the first one is, nothing is
   read for the Map and Harry isn't drawn, as in the game.
-- **SH1-19** The sheet is drawn whole, as the game has it. The red marks on it are left out until each can be drawn by its
-  own flag at every spoiler level: at "Everything" a door would be both scribbled out and open.
+- **SH1-19** The sheet is drawn whole, as the game has it, with each of the red pen's marks on it once the game has drawn it, at every spoiler level: by the mark's own
+  flag, so a door is never both scribbled out and open by our doing, where the game puts it and in its colours, cut off at the paper's edge. A mark whose flag is off, or wasn't read, is
+  drawn at no level, and none is drawn, or told of, on a sheet he hasn't got.
 - **SH1-20** Harry is where the game's own arrow is on that sheet, facing the same way, on the place's own floor whichever number the game
   has the sheet by, and nowhere on a sheet the game puts no arrow on or that is another place's.
 - **SH1-26** What the pages wait for is worked out once as the plugin loads, not once for every step or thing that asks: the
