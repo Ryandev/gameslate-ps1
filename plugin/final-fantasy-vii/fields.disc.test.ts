@@ -17,6 +17,7 @@ import { ff7NamedFrom, ff7ReachedWhen } from './place-story.js';
 import { FF7_ENEMY, FF7_MARKS } from './addresses.js';
 import { FF7_FIGHTS_FILE, ff7EnemyNotes, readFf7Enemies } from './enemies.js';
 import { FF7_BOSSES, FF7_ELEMENTS, FF7_ENEMY_NAMES, ff7EnemyKey } from './enemy-names.js';
+import { ff7MarkOrders, type Ff7MarkOrder } from './mark-orders.fixtures.js';
 import { ff7Pack } from './pack.js';
 import { ff7FieldLocation } from './source.js';
 import { FF7_STEP_SHOWN } from './steps.js';
@@ -28,6 +29,10 @@ import { FF7_ITEMS } from './things.js';
  * the first thing to run once a disc is there (README). Expectations come from the disc itself.
  */
 const file = process.env.FF7_CD1_ROM;
+const DISCS = [1, 2, 3].flatMap(number => {
+    const path = process.env[`FF7_CD${number}_ROM`];
+    return path === undefined ? [] : [{ number, path }];
+});
 const SWEEP_MS = 900_000;
 /** The boot program the decomp rebuilds byte for byte (its `config/`): its addresses are this one's. */
 const DECOMP_BOOT = { name: 'SCUS_941.63', sha1: 'a95e8b16b97071203b953bb81a33980509262f30' } as const;
@@ -51,8 +56,8 @@ function groundUnder(triangles: ReturnType<typeof readFf7Field>['triangles'], x:
 /** Names the Japanese game left behind, which this one's letters turn into accents. */
 const LEFT_OVER = /êúô/;
 
-function withDisc(use: (disc: PsxDisc) => void): void {
-    const fd = fs.openSync(file ?? '', 'r');
+function withDisc(use: (disc: PsxDisc) => void, path = file ?? ''): void {
+    const fd = fs.openSync(path, 'r');
     try {
         const disc = openPsxDisc({
             name: 'disc',
@@ -246,5 +251,67 @@ describe.runIf(file !== undefined)('Final Fantasy VII: a real disc', () => {
             const clear = picture.pixels.filter((n, i) => i % 4 === 3 && n === 0).length;
             expect(clear / (picture.width * picture.height)).toBeLessThan(0.01);
         });
+    });
+});
+
+/** Orders that look wrong and tell the truth, each by its mark, field and script, with why. */
+const RIGHT_ALL_THE_SAME: Readonly<Record<string, string>> = {
+    '168.5 in 195 0/0': 'clears a new game’s marks before the story has come to anything they mark',
+    '424.1 in 238 9/11': 'called by the two scripts that give the key card, and by no other',
+    '447.7 in 544 22/4': 'calls the script that gives the weapon just before',
+    '1171.6 in 763 7/1': 'gives it by the same choice that picks the mark, further from it than the other one',
+    '1171.7 in 763 7/1': 'gives it by the same choice that picks the mark, further from it than the other one',
+};
+const SEVERAL = 'several';
+const isOneBit = (mask: number): boolean => (mask & (mask - 1)) === 0;
+
+/** The marks that tick a side quest, each with the thing it stands for; the stables are counts and records, not marks. */
+const SIDE_MARKS = ff7Pack.catalogue.missions.filter(m => !m.id.startsWith('breed_')).flatMap(({ id, done }) => {
+    const either = done && 'any' in done ? done.any : done ? [done] : [];
+    const held = either.flatMap(c => ('has' in c ? [c.has] : [])).find(thing => thing.startsWith('item_'));
+    return either.flatMap(c => ('bit' in c && isOneBit(c.bit.mask) ? [{ id, mark: ff7MarkKey({ index: c.bit.index, bit: Math.log2(c.bit.mask) }), thing: held?.replace('_', 's ') }] : []));
+});
+
+describe.each(DISCS)('Final Fantasy VII: the marks against every order of disc $number', ({ path }) => {
+    const readDisc = () => {
+        const things = new Map<string, string>();
+        const orders: Ff7MarkOrder[] = [];
+        withDisc(disc => {
+            /* the makers' own test rooms set and clear everything, and nobody plays them */
+            for (const { field, floor } of listFf7Fields(disc).filter(f => !f.floor.name.startsWith('BLACKBG'))) {
+                const { script } = readFf7Field(readFf7File(disc, floor));
+                for (const { mark, kind, thing } of readFf7FieldFinds(script).finds) if (mark) things.set(ff7MarkKey(mark), thing ? `${kind} ${thing.id}` : SEVERAL);
+                orders.push(...ff7MarkOrders(field, script));
+            }
+        }, path);
+        return { things, orders };
+    };
+    const nameOf = (o: Ff7MarkOrder): string => `${o.mark} in ${o.field} ${o.script}`;
+    /** Each order that takes the mark of one of `things` back, or sets it without giving that thing. */
+    const liesAbout = (things: ReadonlyMap<string, string | undefined>, orders: readonly Ff7MarkOrder[]): string[] => {
+        const lies = orders.filter(o => {
+            if (!things.has(o.mark) || nameOf(o) in RIGHT_ALL_THE_SAME) return false;
+            const thing = things.get(o.mark);
+            return o.change !== 'set' || (thing === SEVERAL ? o.gives === null : thing !== undefined && o.gives !== thing);
+        });
+        return [...new Set(lies.map(o => `${nameOf(o)}: ${o.change}, giving ${o.gives}, for ${things.get(o.mark)}`))];
+    };
+
+    it('FF7-17: no order takes a thing’s mark back, and each that sets it gives that thing', { timeout: SWEEP_MS }, () => {
+        const { things, orders } = readDisc();
+        expect(things.size).toBeGreaterThan(250);
+        expect(liesAbout(things, orders)).toEqual([]);
+        /* no exception outlives what it is for */
+        const there = new Set(orders.map(nameOf));
+        expect(Object.keys(RIGHT_ALL_THE_SAME).filter(name => !there.has(name))).toEqual([]);
+    });
+
+    it('FF7-27: no order takes a side quest’s mark back, and each that sets a weapon’s gives that weapon', { timeout: SWEEP_MS }, () => {
+        const { orders } = readDisc();
+        expect(SIDE_MARKS.length).toBeGreaterThan(12);
+        expect(liesAbout(new Map(SIDE_MARKS.map(m => [m.mark, m.thing])), orders)).toEqual([]);
+        /* the great enemies' fights are met on the World Map: no field sets their bits (README) */
+        const set = new Set(orders.map(o => o.mark));
+        expect(SIDE_MARKS.filter(m => !set.has(m.mark)).map(m => m.id)).toEqual(['boss_ultimate_weapon', 'boss_ruby', 'boss_emerald', 'weapon_cloud']);
     });
 });

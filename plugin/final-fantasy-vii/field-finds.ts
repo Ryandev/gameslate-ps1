@@ -9,6 +9,7 @@ import { ff7PeopleOf, openFf7Script, type Ff7Script } from './field-script.js';
  * A thing is found when one of a person's scripts gives it, and "person" is the game's word for a chest too. Its
  * mark is the bit of the save that the same script sets and the same person looks at again, to know that it
  * has gone. No bit is a mark unless it is the only one of that kind, so what can't be told is left out or has none.
+ * One field can't say what others do to its bit: `fields.disc.test.ts` holds each mark against every order that writes it.
  */
 const TEST_BYTE = 0x14;
 const TEST_BYTE_FAR = 0x15;
@@ -31,8 +32,18 @@ const KEY_ITEMS = { first: 0x40, bytes: 8 } as const;
 
 /** Bits several things of a town set beside their own ("something here was opened"), as `ff7Mark` counts them. */
 const SHARED_MARKS: ReadonlySet<string> = new Set(['281.0']);
-/** Bits that two places holding different things share: the game gives only the first one taken, so neither says which. */
-const EITHER_OR: ReadonlySet<string> = new Set(['281.1']);
+/**
+ * Bits another field's script takes back: a coupon handed in, an errand whose bit is turned over, and the chests of the Shinra
+ * building's gift room, which are emptied once and filled again. The thing would come back to the Map, so it isn't on it.
+ */
+const TAKEN_BACK: ReadonlySet<string> = new Set(['160.6', '162.3', '433.1', '433.2']);
+/**
+ * Bits that two places holding different things share, so that neither says which was taken: Kalm gives only the first, and
+ * the way Barret can go in the last cave marks two things of elsewhere as gone that it doesn't give.
+ */
+const EITHER_OR: ReadonlySet<string> = new Set(['281.1', '49.6', '1170.4']);
+
+const NO_MARKS: ReadonlySet<string> = new Set([...SHARED_MARKS, ...TAKEN_BACK]);
 
 export type Ff7ThingKind = 'items' | 'materia' | 'key_items';
 
@@ -160,7 +171,7 @@ function findIn(read: Orders, person: number, scripts: ReadonlyMap<number, reado
     const [first] = given;
     if (!first || !spot) return null;
     const lookedAt = new Set(all(everything, read.testedAt).map(ff7MarkKey));
-    const marks = oneOfEach(all(orders, read.setAt), ff7MarkKey).filter(m => lookedAt.has(ff7MarkKey(m)) && !isKeyItem(m) && !SHARED_MARKS.has(ff7MarkKey(m)));
+    const marks = oneOfEach(all(orders, read.setAt), ff7MarkKey).filter(m => lookedAt.has(ff7MarkKey(m)) && !isKeyItem(m) && !NO_MARKS.has(ff7MarkKey(m)));
     const [mark] = marks;
     const find = { person, kind: given.length === 1 ? first.kind : 'items', thing: given.length === 1 ? first : null, spot } as const;
     if (mark && marks.length === 1) return { ...find, mark, ...(EITHER_OR.has(ff7MarkKey(mark)) ? { thing: null } : {}) };

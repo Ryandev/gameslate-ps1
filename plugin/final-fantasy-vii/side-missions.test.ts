@@ -51,7 +51,7 @@ const TICKS: readonly { readonly id: string; readonly marks: Readonly<Record<num
     { id: 'cave_knights', marks: { 49: 1 << 3 } },
     { id: 'weapon_cloud', marks: { 123: 1 } },
     { id: 'weapon_tifa', marks: { 37: 1 << 5 } },
-    { id: 'weapon_barret', marks: { 1170: 1 << 4 } },
+    { id: 'weapon_barret', marks: {}, held: 'item_175' },
     { id: 'weapon_aeris', marks: { 1136: 1 << 6 } },
     { id: 'weapon_red_xiii', marks: { 447: 1 << 7 } },
     { id: 'weapon_cait_sith', marks: { 428: 1 << 2 } },
@@ -134,6 +134,11 @@ describe('Final Fantasy VII: the side quests in Missions', () => {
     ])('FF7-28: says %s is lost from the point of the story where it is', (id, last, lost) => {
         expect(statusOf(id, saveWith(last))).toBe('active');
         expect(statusOf(id, saveWith(lost))).toBe('failed');
+    });
+
+    it('FF7-27: takes Barret’s best weapon for lost, though a script of the last cave sets its mark', () => {
+        expect(statusOf('weapon_barret', saveWith(LAST_CAVE, { 1170: 1 << 4 }))).toBe('failed');
+        expect(statusOf('weapon_barret', saveWith(LAST_CAVE, { 1170: 1 << 4 }, ['item_175']))).toBe('done');
     });
 
     it('FF7-28: says no other is ever lost', () => {

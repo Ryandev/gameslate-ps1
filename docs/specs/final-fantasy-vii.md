@@ -43,7 +43,8 @@ Asked by the maintainer on 2026-12-29 (raise it from a first version to a good o
 
 - **FF7-17** What a field's own scripts give is a pin where it lies, ticked by the bit of the save that the
   script leaves and the thing looks at again. A thing with no such bit is a pin that says the save doesn't tell, or
-  is left out; no bit is guessed.
+  is left out; no bit is guessed. Where some other script takes the bit
+  back, the thing is left out; where one sets it for something else, the pin doesn't say what was taken.
 - **FF7-18** A pin says what kind of thing lies there and never which one, until it is taken or the player
   asks. Where the game chooses among several, the pin doesn't say which it gave.
 - **FF7-19** Whoever opens a shop is a pin.

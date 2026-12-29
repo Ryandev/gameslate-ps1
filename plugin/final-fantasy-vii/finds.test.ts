@@ -65,8 +65,21 @@ describe('Final Fantasy VII: what there is to find in a field', () => {
         expect(findsOf(chest(giveItem(3), set, test))).toMatchObject([{ mark: { index: 0x119, bit: 2 } }]);
     });
 
-    it('FF7-17: doesn’t say which of two things one bit is for was taken', () => {
-        expect(findsOf(chest(giveItem(3), setBit(3, 25, 1), ifBit(3, 25, 1)))).toMatchObject([{ mark: { index: 0x119, bit: 1 }, thing: null }]);
+    it.each([
+        ['Kalm', 3, 25, 1],
+        ['the last cave', 1, 49, 6],
+        ['the last cave and the cannon', 15, 0x92, 4],
+    ])('FF7-17: doesn’t say which of two things one bit is for was taken: %s', (_, bank, byte, bit) => {
+        expect(findsOf(chest(giveItem(3), setBit(bank, byte, bit), ifBit(bank, byte, bit)))).toMatchObject([{ mark: { bit }, thing: null }]);
+    });
+
+    it.each([
+        ['a coupon handed in', 1, 160, 6],
+        ['an errand', 1, 162, 3],
+        ['a chest filled again', 3, 177, 1],
+        ['the one beside it', 3, 177, 2],
+    ])('FF7-17: shows nothing whose bit another script takes back: %s', (_, bank, byte, bit) => {
+        expect(findsOf(chest(giveItem(3), setBit(bank, byte, bit), ifBit(bank, byte, bit)))).toEqual([]);
     });
 
     it('FF7-17: takes the lines round one thing for one, in the middle', () => {

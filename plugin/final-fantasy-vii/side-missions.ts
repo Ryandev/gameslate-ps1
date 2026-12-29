@@ -82,7 +82,8 @@ const FF7_SIDE_SHOWN: Readonly<Record<string, Shown>> = {
     /* the last fight with it gives the sword */
     'weapon-cloud': weapon(143, AFTER_DIAMOND, { index: GREAT_ENEMIES, bit: 0 }),
     'weapon-tifa': weapon(159, PARTY_WHOLE_AGAIN, { index: 37, bit: 5, field: 198 }),
-    'weapon-barret': weapon(175, RAID, { index: 1170, bit: 4, field: 740 }, DISC_3),
+    /* only in hand: a script of the last cave sets its mark too, and gives something else */
+    'weapon-barret': { ...weapon(175, RAID, { index: 1170, bit: 4, field: 740 }, DISC_3), done: { has: 'item_175' } },
     'weapon-aeris': weapon(200, 609, { index: 1136, bit: 6 }, 641),
     'weapon-red-xiii': weapon(189, DISC_3, { index: 447, bit: 7 }),
     'weapon-cait-sith': weapon(241, RAID, { index: 428, bit: 2, field: 247 }, DISC_3),

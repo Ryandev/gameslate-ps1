@@ -82,8 +82,13 @@ Read for a PS1 game. Its build ids are in `addresses.md`.
 - **Run a new rule over the recordings before its tests are called done.** A game cuts a fraction short where
   `Math.floor` rounds down, so every spot left of the middle failed a check that made-up whole numbers passed (Final
   Fantasy VII, 2026-12-29).
-- **A script that sets a bit and looks at the same bit again is a chest;** one that only sets it is a scene. Reading
-  both off each field's scripts found some 270 things with a tick each, and none shared by two (2026-12-29).
+- **A script that sets a bit and looks at the same bit again is a chest;** one that only sets it is a scene
+  (Final Fantasy VII, 2026-12-29).
+- **A mark needs every order that writes its bit, in every place, clears included, and what each setter gives.** The rule
+  above reads one place. Elsewhere in Final Fantasy VII a coupon's bit was turned over when it was handed in, two chests
+  were filled again, and another way through the last cave set a lost weapon's bit while giving something else, so a
+  quest that was lost read as done. A disc test lists every writer (set, clear, toggle, whole byte or word) and fails on
+  one that isn't beside the same gift; each exception is one order, named with its reason (2026-12-29).
 - **Judge a pin on the game's darkest room at a phone's size,** not on a bright one at a desk: brown chests on Final
   Fantasy VII's painted rooms could not be seen until each kind had a colour and a shape of its own (2026-12-29).
 - **Two places spelt alike become one name to the spoiler rule.** Mending "Nothern" joined two gates; take the names
