@@ -173,6 +173,20 @@ describe('Legend of Mana chests', () => {
     /* The recipe's run (verify/legend-of-mana-chests.steps): the game itself opens each chest. Every
        expectation is read from the disc and the snapshots. */
     const run = process.env['LOM_CHEST_RUN'] ?? '';
+    it.skipIf(!run)('LOM-26: no chest is among the people of a room, shut or open, so no person’s mark lies on its pin', () => {
+        let withChests = 0;
+        for (const frame of fs.readdirSync(run).sort()) {
+            const file = path.join(run, frame, 'ram.bin');
+            if (!fs.existsSync(file)) continue;
+            const psx = consolePsx(LOM_US_BUILD);
+            psx.ram.set(fs.readFileSync(file));
+            const state = lomSource.createSession(psx.memory)?.poll();
+            if (state?.position?.roomId !== undefined) withChests += 1;
+            expect((state?.npcs ?? []).filter(n => /chest/i.test(n.label ?? '')), frame).toEqual([]);
+        }
+        expect(withChests).toBeGreaterThan(0);
+    });
+
     it.skipIf(!run || !rom)('LOM-07: as the game opens a chest, the pin beside the player ticks, and stays ticked out on the World Map', () => {
         withLomDisc(rom, disc => {
             const index = indexLomDiscScenes(disc);

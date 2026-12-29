@@ -193,6 +193,12 @@ interface RoomSize {
 /** how far outside a room's painting, in its pixels, someone may walk on or off */
 const OFFSTAGE_PX = 64;
 
+/* the props every room shares, its chests the first of them */
+const SHARED_PROPS = 8;
+const FIRST_OTHER_PROP = 0x14;
+/** LOM-26: a chest stands in the room as people do, but its mark is the Map's own pin. */
+export const isLomChest = ({ resourceIndex, key }: Pick<LomRawFieldActor, 'resourceIndex' | 'key'>): boolean => resourceIndex === SHARED_PROPS && key < FIRST_OTHER_PROP;
+
 /** Not one of those the game parks far outside the room (LOM-19). With no room yet, nobody is hidden. */
 function isNearRoom({ x, z }: Pick<PlacedActor, 'x' | 'z'>, room: RoomSize | null): boolean {
     if (!room) return true;
@@ -506,10 +512,7 @@ export function lomState(
             if (actor.slot < 3 || (actor.presence !== 0x00 && !isStoodIn)) continue;
             const entry: PlacedActor = {
                 id: `actor-${actor.slot}`,
-                label:
-                    actor.resourceIndex === 8 && actor.key < 0x14
-                        ? 'Treasure Chest'
-                        : actor.label || (inBattle ? 'Monster' : 'NPC'),
+                label: actor.label || (inBattle ? 'Monster' : 'NPC'),
                 x: actor.x / 256,
                 y: -actor.y / 256 || 0,
                 z: lomPaintedZ(actor.z / 256, -actor.y / 256),
@@ -533,7 +536,7 @@ export function lomState(
                     health: { left: actor.hp, full: actor.maxHp },
                     ...(actor.isBoss ? { boss: true as const } : {}),
                 });
-            } else if (!inBattle && isNearRoom(entry, raw.room) && ((actor.enabledEvents & 0x03) !== 0 || actor.resourceIndex === 8)) {
+            } else if (!inBattle && !isLomChest(actor) && isNearRoom(entry, raw.room) && ((actor.enabledEvents & 0x03) !== 0 || actor.resourceIndex === SHARED_PROPS)) {
                 npcs.push(entry);
             }
         }

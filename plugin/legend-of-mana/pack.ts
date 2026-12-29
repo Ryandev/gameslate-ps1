@@ -4,6 +4,7 @@ import { psxTheme } from '../psx-theme.js';
 import { LOM_CHESTS_SET } from './addresses.js';
 import { LOM_ARTIFACTS, LOM_DIARY_IDS, LOM_EVENTS, LOM_MANA_SPIRITS, lomSpiritItemId } from './items.js';
 import { LOM_MANUAL } from './manual.js';
+import { PIN_CATEGORIES } from './pin-categories.js';
 import { LOM_LANDS, lomLocationName } from './places.js';
 import { LOM_GAME_ID } from './source.js';
 
@@ -155,6 +156,10 @@ const catalogue: Catalogue = {
                 collectedBy: { flag: `placed_${art.id}` },
             })),
         },
+    ],
+    pinCategories: [
+        { id: PIN_CATEGORIES.chests, label: 'Treasure Chests', shownByDefault: true, icon: 'bonus' },
+        { id: PIN_CATEGORIES.exits, label: 'Doorways', shownByDefault: true, icon: 'door' },
     ],
     reference: [
         {

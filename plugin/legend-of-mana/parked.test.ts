@@ -15,7 +15,7 @@ import {
 import { withLomDisc } from './disc.fixtures.js';
 import { LOM_LANDS } from './places.js';
 import { indexLomDiscScenes } from './skmap.js';
-import { lomSource, readLomRaw } from './source.js';
+import { isLomChest, lomSource, readLomRaw } from './source.js';
 import { mustState, seedReadyHero } from './source.fixtures.js';
 
 const [WIDTH, DEPTH] = [400, 480];
@@ -52,6 +52,17 @@ describe('Legend of Mana: the people of a room', () => {
         ['65 pixels above it', 200, DEPTH + 130, 0],
     ])('LOM-19: someone %s', (_, x, z, people) => {
         expect(peopleAt(x, z)).toBe(people);
+    });
+
+    it('LOM-26: a chest is nobody, though the game stands it in the room as it does people', () => {
+        const psx = consoleWith(200, 240);
+        const other = LOM_ADDR_FIELD_ACTORS + 3 * LOM_FIELD_ACTOR_STRIDE;
+        psx.write(other + LOM_FIELD_ACTOR.RESOURCE_INDEX, 1, 8);
+        const key = LOM_ADDR_FIELD_OBJECT_STATES + 3 * LOM_FIELD_STATE_STRIDE + LOM_FIELD_STATE.KEY;
+        psx.write(key, 1, 0x13);
+        expect(mustState(psx, 1).npcs).toEqual([]);
+        psx.write(key, 1, 0x14);
+        expect(mustState(psx, 1).npcs).toHaveLength(1);
     });
 
     it('LOM-19: nobody is left out before the first room', () => {
@@ -104,7 +115,7 @@ describe.skipIf(!rom || !snapshots)('Legend of Mana: the people of the recorded 
                     size.right += 1;
                     const shown = new Set((state.npcs ?? []).map(n => n.id));
                     for (const a of raw.fieldActors) {
-                        if (a.slot < 3 || a.presence !== 0 || (a.enabledEvents & 3) === 0 || state.flags.inBattle) continue;
+                        if (a.slot < 3 || a.presence !== 0 || (a.enabledEvents & 3) === 0 || state.flags.inBattle || isLomChest(a)) continue;
                         const [x, z, up] = [a.x / 256, a.z / 256, -a.y / 256];
                         const off = Math.max(-x, x - room.width, -(z / 2 + up), z / 2 + up - room.depth / 2);
                         if (!shown.has(`actor-${a.slot}`)) parked.add(room.sceneId);

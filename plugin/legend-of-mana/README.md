@@ -73,7 +73,7 @@ panels:
 - **Room names (LOM-17)**: the disc names no room, so `rooms.ts` says what a file's code plainly means ("Study", "Park") and numbers the rest as areas of their land.
 - **Geometry & Layers**: Per-room North-up (`+Z` north, `+X` east) vector walkmesh floorplans (`per_room` keyed by `sceneId` `0..934`) across all 27 playable Lands, plus Fa'Diel's World Map when `WMAP.BIN` is active.
 - **Not shaded by height:** most rooms are level.
-- **Live Entities**: Hero's 24.8 fixed-point 3D position (`g_field_actors[0]`, `0x800FDF58`), 256-step clockwise compass facing (`direction`, `headingSign = 1`, `headingOffsetDeg = 0`), active `sceneId` room, live World Map `(col, row)` cursor on `WMAP.BIN`, plus live room NPCs/chests and, in a battle, its monsters (`g_field_actors[3..12]` + `g_field_object_states` decoded US RAM labels) as map dots.
+- **Live Entities**: Hero's 24.8 fixed-point 3D position (`g_field_actors[0]`, `0x800FDF58`), 256-step clockwise compass facing (`direction`, `headingSign = 1`, `headingOffsetDeg = 0`), active `sceneId` room, live World Map `(col, row)` cursor on `WMAP.BIN`, plus live room NPCs (never its chests, whose mark is the Map's pin: LOM-26) and, in a battle, its monsters (`g_field_actors[3..12]` + `g_field_object_states` decoded US RAM labels) as map dots.
 - **Enemy health and bosses (LOM-12, LOM-13)**: each monster of a fight has a bar under its name on the Map, full until it's hurt, a boss too. The monsters are those of the group being fought (`g_field_active_group`), as the game's own HUD has it, and a boss is one the game gives its own boss panel (`hp_display` bit 31). Names are as the game writes them.
 - **Pins**: Parallelogram and cave-fork doorway exits labelled with their target room, neighboring Fa'Diel Land, or `"To Fa'Diel World Map"`, treasure chest pins (`COMMON_CHEST_INITIALIZER`), ticked as the game opens the chest (LOM-07) and saying then what it gave, its item named from the player's disc (`BIN/MENU.BIN`, LOM-24), and custom player map notes.
 
@@ -97,7 +97,7 @@ What ships with a known gap, a line each. [Limitations](#limitations) has the de
 - **Not tracked:** the Cactus Diaries count: the pack reads it, but no run has opened the encyclopedia's own list to hold it against ([Untracked](#untracked)).
 - **Not tracked:** the eight Mana Spirits have pictures on Reference but no read, so each reads as not tracked.
 - **Not shown:** one of the two chests in Madora Beach's scene 65: an Event places it by the Event's own variable, and its script gives nothing and sets a flag the game clears on leaving the land, so a pin could never tick (LOM-08). Maps built before this version still have its pin.
-- **Not shown:** what a chest holds, on maps built before this version: build them again from the cog.
+- **Not shown:** what a chest holds, and its own mark on the Map (LOM-25), on maps built before this version: build them again from the cog.
 - **Not shown:** the Lands placed on the World Map, which has the painting, the grid and the player; the Lands are listed under Ref.
 - **Not shown:** the painted rooms, and room names in words, on maps built before this version: build them again from the cog. Until then the arrow's angle, and anything moving on raised ground, are for the new maps and look a little off on the old ones.
 - **Not shown:** the painted World Map on maps built before this version: build them again from the cog. Until then the player's arrow is off the old grid.

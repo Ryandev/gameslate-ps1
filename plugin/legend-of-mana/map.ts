@@ -8,6 +8,7 @@ import {
 } from '@gameslate/sdk';
 import { PADDING, VIEW_WIDTH, type Vec3 } from '../topdown.js';
 import { treasurePins } from '../treasure-pins.js';
+import { PIN_CATEGORIES } from './pin-categories.js';
 import { LOM_CHESTS_SET } from './addresses.js';
 import { lomLocationName } from './places.js';
 import { lomRoomNames } from './rooms.js';
@@ -259,6 +260,7 @@ function landmarksForLomRoom(
             label: destination(exit.targetSceneId),
             world: onPainting(exit.position),
             kind: 'exit',
+            category: PIN_CATEGORIES.exits,
         });
     });
 
@@ -270,6 +272,7 @@ function landmarksForLomRoom(
             contents: 'item' in gives ? disc.itemName(gives.item) : `${gives.lucre} Lucre`,
             world: onPainting(chest.position),
             kind: 'poi',
+            category: PIN_CATEGORIES.chests,
             collectedBy: { bit: { set: LOM_CHESTS_SET, ...chest.opened } },
         });
         for (const pin of chestPins) pins.push(pin);

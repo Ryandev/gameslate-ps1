@@ -17,6 +17,7 @@ import {
     lomPictureOnMap,
     type LomNames,
 } from './map.js';
+import { lomPack } from './pack.js';
 import { LOM_LANDS } from './places.js';
 import { indexLomDiscScenes, type LomRoomFloorplan } from './skmap.js';
 
@@ -124,6 +125,14 @@ describe('Legend of Mana North-up map projection & compass heading', () => {
         const layer = location.map?.layers[0];
         expect(layer?.name).toBe('Home — Downstairs');
         expect(layer?.landmarks.find(l => l.kind === 'exit')?.label).toBe('Doorway');
+    });
+
+    it('LOM-25: a chest has a chest’s mark, opened or not, and a doorway a door’s', () => {
+        const icons = new Map(lomPack.catalogue.pinCategories?.map(c => [c.id, c.icon]));
+        const pins = buildLomLandMap({ id: 'home', name: 'Home' }, [ROOM], NAMES).location.map?.layers[0]?.landmarks ?? [];
+        const chests = pins.filter(p => p.id.startsWith('chest_'));
+        expect(chests.map(p => icons.get(p.category ?? ''))).toEqual(['bonus', 'bonus']);
+        expect(pins.filter(p => p.kind === 'exit').map(p => icons.get(p.category ?? ''))).toEqual(['door']);
     });
 
     it('LOM-14: a small room is drawn at twice its size, a large one as it is, clear around it', () => {
