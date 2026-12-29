@@ -248,7 +248,7 @@ const walkthrough: Walkthrough = {
                 },
                 {
                     id: 'step_sun_stone',
-                    title: 'Win the Dark Stone in the Sun Palace & Charge It',
+                    title: 'Win the Stone in the Sun Palace & Charge It',
                     text: 'Win the Moon Stone in the Sun Palace (2300 A.D.) and leave it in the Sun Keep in prehistory. In 1000 A.D. it is gone, and the Mayor of Porre has it: give Jerky away for nothing in the Elder’s House in Porre in 600 A.D., and he hands it back. Return it to the Sun Keep, then pick it up in 2300 A.D.',
                     done: { flag: 'questSunStone' },
                     revealWhen: { flag: 'endgameUnlocked' },

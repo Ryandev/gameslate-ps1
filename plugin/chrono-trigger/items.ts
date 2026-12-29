@@ -474,7 +474,7 @@ export const CT_ENDGAME_QUESTS: readonly CtSideQuestSpec[] = [
         flagKey: 'questSunStone',
         ramVa: CT_RAM.questSunStoneAddr,
         bitMask: 0x40,
-        title: 'Win the Dark Stone in the Sun Palace & Charge It',
+        title: 'Win the Stone in the Sun Palace & Charge It',
         locationId: 'sun-palace',
         rewardSummary: 'Charges the Moon Stone into the Sun Stone for Lucca’s Wondershot, Sun Shades, and Crono’s Rainbow.',
     },
