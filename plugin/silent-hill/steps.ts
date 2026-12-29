@@ -13,7 +13,7 @@ import type { ShMark } from './story.js';
 export interface StepShown {
     /** All of these marks. */
     readonly marks?: readonly ShMark[];
-    /** Or holding this, for what the decomp names no mark for. It goes again once it is used. */
+    /** Or holding this, for what the decomp names no mark for. The game takes a key away as it is used, so `marks` says that it was. */
     readonly holds?: ShItem;
     /** Or being in one of these places, once `after` is marked where the story goes there twice. */
     readonly at?: readonly ShPlace[];
@@ -28,7 +28,8 @@ export const SH_STEP_SHOWN: Readonly<Record<string, StepShown>> = {
     step_cafe_things: { marks: ['kitchenKnife', 'flashlight', 'townMap'], shows: 'all' },
     step_cafe_radio: { marks: ['radio'], shows: ['step_follow'] },
     step_alley_note: { marks: ['steelPipe'], shows: ['step_follow', 'step_cafe_things', 'step_cafe_radio'] },
-    step_doghouse: { marks: ['houseKey'], shows: ['step_follow', 'step_cafe_things', 'step_cafe_radio'] },
+    /* he has gone on with the story, so the pipe in the alley was left: Next doesn't send him back for it */
+    step_doghouse: { marks: ['houseKey'], shows: ['step_follow', 'step_cafe_things', 'step_cafe_radio', 'step_alley_note'] },
     step_key_woodman: { marks: ['woodmanKey'], shows: ['step_follow', 'step_cafe_things', 'step_cafe_radio'] },
     step_key_lion: { marks: ['lionKey'], shows: ['step_follow', 'step_cafe_things', 'step_cafe_radio'] },
     step_key_scarecrow: { marks: ['scarecrowKey'], shows: ['step_follow', 'step_cafe_things', 'step_cafe_radio'] },
@@ -87,7 +88,7 @@ export const SH_STEP_SHOWN: Readonly<Record<string, StepShown>> = {
     step_waterworks: { marks: ['reachedWaterworks'], shows: 'all' },
 
     step_sewer_key: { marks: ['sewerKey'] },
-    step_sewer_exit: { holds: 'SewerExitKey', shows: 'all' },
+    step_sewer_exit: { marks: ['sewerGateOpen'], holds: 'SewerExitKey', shows: 'all' },
     step_surface: { at: ['resort', 'resort-indoors', 'motel'], shows: 'all' },
 
     step_resort_map: { marks: ['resortMap'] },
@@ -104,7 +105,7 @@ export const SH_STEP_SHOWN: Readonly<Record<string, StepShown>> = {
     step_carousel: { at: ['nowhere', 'nowhere-end'], shows: 'all' },
 
     step_tools: { marks: ['pliers', 'screwdriver'] },
-    step_faucet: { holds: 'KeyOfOphiel' },
+    step_faucet: { marks: ['ophielDoorOpen'], holds: 'KeyOfOphiel' },
     step_names: { marks: ['amulet'], shows: ['step_faucet'] },
     step_signs: { marks: ['stoneOfTime'], shows: ['step_faucet'] },
     step_clock: { marks: ['hagithKey'], shows: ['step_faucet', 'step_signs'] },

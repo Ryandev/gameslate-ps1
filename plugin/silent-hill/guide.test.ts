@@ -54,26 +54,58 @@ const PLACES_IN_ORDER: Readonly<Record<string, ShPlace>> = {
 
 const PLACES_IN_ORDER_IDS: ReadonlySet<string> = new Set(Object.values(PLACES_IN_ORDER));
 
-/** One player's way through, doing each step as the guide has it: the state as each step comes up. */
-function walk(skip: readonly string[] = []): { id: string; state: GameState }[] {
+/**
+ * One player's way through, doing each step as the guide has it: the state as each step comes up. A step that ends
+ * with a key in hand gives two for the next one: with the key, and the moment it is used, when the game takes it
+ * away and only its mark is left. `leave` is what the player goes past without.
+ */
+function walk(leave: readonly string[] = []): { id: string; state: GameState }[] {
     const marks: ShMark[] = [];
+    let usedKey: readonly ShMark[] | undefined;
     let held: string[] = [];
     let arrivedAt: ShPlace | undefined;
     return WALKTHROUGH.flatMap(chapter =>
-        chapter.steps.map(({ id }) => {
-            const state = stateWith(marks, arrivedAt ?? PLACES_IN_ORDER[chapter.id], held);
-            const shown = SH_STEP_SHOWN[id];
-            /* what the last step led to, where the next one begins */
-            arrivedAt = shown?.marks || shown?.holds ? undefined : shown?.at?.[0];
-            if (!skip.includes(id)) {
-                marks.push(...(shown?.marks ?? []));
-                /* a key is gone once it is used, by the step after the next */
-                held = shown?.holds === undefined ? held.slice(-1) : [shItemId(shown.holds)];
+        chapter.steps.flatMap(({ id }) => {
+            const place = arrivedAt ?? PLACES_IN_ORDER[chapter.id];
+            const states = [stateWith(marks, place, held)];
+            if (usedKey) {
+                marks.push(...usedKey);
+                states.push(stateWith(marks, place, []));
             }
-            return { id, state };
+            [usedKey, held] = [undefined, []];
+            const shown = SH_STEP_SHOWN[id];
+            const isLeft = leave.includes(id);
+            /* what the last step led to, where the next one begins */
+            arrivedAt = (shown?.marks || shown?.holds) && !isLeft ? undefined : shown?.at?.[0];
+            if (!isLeft && shown?.holds) [usedKey, held] = [shown.marks ?? [], [shItemId(shown.holds)]];
+            else if (!isLeft) marks.push(...(shown?.marks ?? []));
+            return states.map(state => ({ id, state }));
         }),
     );
 }
+
+/**
+ * Each step the text says can be left or missed, and from where on Next never goes back to it: the end of the
+ * chapter where the thing can be had until then, sooner where the story has gone on without it.
+ */
+const LEFT_BEHIND_BY: Readonly<Record<string, string>> = {
+    step_alley_note: 'step_key_woodman',
+    step_shotgun: 'step_library',
+    step_police: 'step_basement_key',
+    step_hospital_map: 'step_bottle',
+    step_bottle: 'step_plates_third',
+    step_hammer: 'step_examination',
+    step_tape: 'step_examination',
+    step_shop_hole: 'step_town_center',
+    step_town_center_fight: 'step_rooftop',
+    step_resort_map: 'step_bridge',
+    step_bar: 'step_bridge',
+    step_store: 'step_bridge',
+    step_motel: 'step_bridge',
+    step_garage: 'step_boat',
+};
+/** What can be missed in the fight's step is the rifle, whose mark is the step before's. */
+const LEAVES: Readonly<Record<string, string>> = { step_town_center_fight: 'step_town_center' };
 
 describe('Silent Hill’s places in the registry', () => {
     const places = Object.entries(registry.locations).map(([id, place]) => ({ id, name: place.name, reachedWhen: 'reachedWhen' in place ? place.reachedWhen : undefined }));
@@ -121,10 +153,34 @@ describe('Silent Hill’s guide', () => {
     });
 
     it('SH1-13: leaves behind what a player skipped, once it can’t be had', () => {
-        const skipped = written.filter(s => s.optional || s.missable).map(s => s.id);
-        expect(skipped.length).toBeGreaterThan(8);
-        const later = walk(skipped).filter(({ id }) => WALKTHROUGH.some(c => c.steps[0]?.id === id));
-        expect(later.map(({ state }) => nextIn(state))).toEqual(later.map(({ id }) => id));
+        const skipped: string[] = written.filter(s => s.optional || s.missable).map(s => s.id);
+        expect(Object.keys(LEFT_BEHIND_BY)).toEqual(skipped);
+        const at = (id: string | undefined): number => written.findIndex(s => s.id === id);
+        for (const step of skipped) {
+            const later = walk([LEAVES[step] ?? step]).filter(({ id }) => at(id) > at(step));
+            /* until then Next may still offer it, and never anything else that is over */
+            const wrong = later.filter(({ id, state }) => nextIn(state) !== id && (nextIn(state) !== step || at(id) >= at(LEFT_BEHIND_BY[step])));
+            expect(wrong.map(({ id, state }) => `${id}: ${nextIn(state)}`), `without ${step}`).toEqual([]);
+        }
+        const starts = walk(skipped).filter(({ id }) => WALKTHROUGH.some(c => c.steps[0]?.id === id));
+        expect(starts.map(({ state }) => nextIn(state))).toEqual(starts.map(({ id }) => id));
+    });
+
+    it('SH1-13: keeps later steps open for a player who left behind what can be missed', () => {
+        const isShut = (id: string, state: GameState): boolean => !isOpen(steps.find(s => s.id === id)?.revealWhen, state);
+        for (const step of Object.keys(LEFT_BEHIND_BY)) {
+            const shut = walk([LEAVES[step] ?? step]).filter(({ id, state }) => isShut(id, state));
+            expect(shut.map(({ id }) => id), `without ${step}`).toEqual([]);
+        }
+    });
+
+    it('SH1-08, SH1-13: keeps a puzzle’s answer open after the key that led to it is used up', () => {
+        const atList = walk().filter(({ id }) => id === 'step_names');
+        expect(atList.map(({ state }) => state.inventory)).toEqual([[shItemId('KeyOfOphiel')], []]);
+        for (const { state } of atList) {
+            for (const id of ['puzzle_names', 'puzzle_signs']) expect(isOpen(entries.find(e => e.id === id)?.revealWhen, state), id).toBe(true);
+            expect(nextIn(state)).toBe('step_names');
+        }
     });
 
     it('SH1-13: takes a thing found out of turn as proof of its own step only', () => {

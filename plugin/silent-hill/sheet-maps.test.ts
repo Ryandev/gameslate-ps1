@@ -6,12 +6,12 @@ import { buildShPart, shExtractorFor, shParts } from './assets.js';
 import { ON_SHEET, seedShConsole, setFlag, sheetsOf, type Console } from './console.fixtures.js';
 import { CONSTANTS } from './decomp-addresses.js';
 import { SH_ALL_GROUPS } from './evidence.js';
-import { SH_PLACE_NAMES } from './places.js';
+import { SH_PLACE_NAMES, shPlaceOf } from './places.js';
 import { readShRaw } from './raw.js';
-import { SH_PLACE_SHEETS, shSheetId } from './sheet-maps.js';
+import { SH_PLACE_SHEETS, shOwnSheet, shSheetId, shSheetsOf } from './sheet-maps.js';
 import { SH_SHEET_NUMBERS } from './sheets/marks.js';
 import { openShSheets } from './sheets/pictures.js';
-import { madeUpDisc } from './sheets/sheets.fixtures.js';
+import { li, lui, madeUpDisc, ori, sra, word, type Write } from './sheets/sheets.fixtures.js';
 import { shState } from './source.js';
 
 /* The paper maps on the Map, from the made-up disc and the made-up console: marks on sheet 9 alone, which the Map leaves out. */
@@ -43,6 +43,63 @@ const holding = (...sheets: number[]): Console => {
     psx.writeU32(SH_RAM.save + SH_SAVE.sheets, sheets.reduce((bits, n) => bits | (1 << n), 0) >>> 0);
     return psx;
 };
+/**
+ * The sheets each map can be on: those its doors set, and those they leave as they were (`paperMapIdx` of the points in
+ * `src/maps/<map>/map_points.h`, where a door in `map_events.c` leads; `Game_PlayerMapPositionSet`,
+ * `src/bodyprog/events/player_pos_update.c`, leaves the sheet alone at 0).
+ */
+const { MapIdx_MAP4_S04 } = CONSTANTS;
+const SHEETS_BY_DOOR: readonly (readonly [map: number, sheets: readonly number[]])[] = [
+    [CONSTANTS.MapIdx_MAP0_S00, [1]],
+    [CONSTANTS.MapIdx_MAP0_S01, [1]],
+    [CONSTANTS.MapIdx_MAP0_S02, [1]],
+    [CONSTANTS.MapIdx_MAP1_S00, [5, 6]],
+    [CONSTANTS.MapIdx_MAP1_S01, [7, 8]],
+    [CONSTANTS.MapIdx_MAP1_S02, [9, 10]],
+    [CONSTANTS.MapIdx_MAP1_S03, [11, 12]],
+    [CONSTANTS.MapIdx_MAP1_S06, [5, 6, 7]],
+    [CONSTANTS.MapIdx_MAP2_S00, [1]],
+    [CONSTANTS.MapIdx_MAP2_S01, [1]],
+    [CONSTANTS.MapIdx_MAP2_S02, [2, 3]],
+    [CONSTANTS.MapIdx_MAP2_S04, [2, 3]],
+    [CONSTANTS.MapIdx_MAP3_S00, [17]],
+    [CONSTANTS.MapIdx_MAP3_S01, [16, 17, 18, 19]],
+    [CONSTANTS.MapIdx_MAP3_S03, [22, 23]],
+    [CONSTANTS.MapIdx_MAP3_S04, [21]],
+    [CONSTANTS.MapIdx_MAP3_S05, [20]],
+    [CONSTANTS.MapIdx_MAP3_S06, [17]],
+    [CONSTANTS.MapIdx_MAP4_S01, [2, 3]],
+    [CONSTANTS.MapIdx_MAP4_S02, [2, 3]],
+    [CONSTANTS.MapIdx_MAP4_S03, [2, 3]],
+    [MapIdx_MAP4_S04, [2, 3, 21]],
+    [CONSTANTS.MapIdx_MAP4_S05, [3]],
+    [CONSTANTS.MapIdx_MAP5_S00, [13, 14]],
+    [CONSTANTS.MapIdx_MAP5_S01, [4]],
+    [CONSTANTS.MapIdx_MAP5_S02, [4]],
+    [CONSTANTS.MapIdx_MAP5_S03, [4]],
+    [CONSTANTS.MapIdx_MAP6_S00, [4]],
+    [CONSTANTS.MapIdx_MAP6_S01, [4]],
+    [CONSTANTS.MapIdx_MAP6_S02, [4]],
+    [CONSTANTS.MapIdx_MAP6_S03, [15]],
+];
+
+/** Made-up numbers for the arrow in the police station, the shop and the school, for where the made-up console has him: 2 blocks left, 3 up. */
+const HIS_BLOCK = 1824;
+const INDOORS: readonly Write[] = [
+    word(0x80068780, li(HIS_BLOCK)), word(0x800687bc, li(30)), word(0x800687c4, li(-20)),
+    word(0x8006865c, li(-50)), word(0x80068664, li(10)),
+    word(0x80067cd0, li(-3)), word(0x80067d78, lui(0x20)), word(0x80067d7c, ori(0)), word(0x80067e04, sra(3)),
+    [0x800ae774 + 2 * (2 * 7 + 5), [15, 25]],
+];
+/** Where he is on the Map, in a map of the game's with this sheet on show. */
+function placedIn(map: number, sheet: number, held: readonly number[]): GameState['position'] {
+    const psx = holding(...held);
+    for (const [address, bytes] of INDOORS) psx.writeBytes(address, Uint8Array.from(bytes));
+    psx.write(SH_RAM.save + SH_SAVE.map, 1, map);
+    psx.write(SH_RAM.save + SH_SAVE.sheet, 1, sheet);
+    return stateOf(psx).position;
+}
+
 /** The cells of a floor the Map draws. */
 const drawn = (layer: MapLayer, state: GameState): string[] =>
     Object.keys(layer.secretWhen ?? {}).filter(cell => cellViewFor(layer, state, 'found')(cell) === 'shown');
@@ -60,6 +117,25 @@ describe('Silent Hill’s paper maps on the Map', () => {
             expect([...new Set(floors)]).toEqual(made);
             expect(label).toMatch(/^Paper maps, \d+ of 10$/);
         }
+    });
+
+    it('SH1-17: has a floor for every sheet a door of the game leaves a place on', () => {
+        const without = SHEETS_BY_DOOR.flatMap(([map, sheets]) => {
+            const place = shPlaceOf(map);
+            guardNotNull(place, `no place for map ${map}`);
+            return sheets.flatMap(sheet => {
+                const own = shOwnSheet(place, sheet);
+                return own !== undefined && shSheetsOf(place).includes(own) ? [] : [[map, sheet]];
+            });
+        });
+        /* he first wakes in that hospital with the town's sheet still on show: he isn't on it */
+        expect(without).toEqual([[MapIdx_MAP4_S04, 2], [MapIdx_MAP4_S04, 3]]);
+    });
+
+    it('SH1-17: lists no two floors of one place that are the same sheet of paper', () => {
+        const [before, changed] = [CONSTANTS.PaperMapIdx_FogCentralTown, CONSTANTS.PaperMapIdx_AltCentralTown];
+        const both = Object.entries(SH_PLACE_SHEETS).filter(([, sheets]) => sheets.includes(before) && sheets.includes(changed));
+        expect(both).toEqual([]);
     });
 
     it('SH1-17: makes only what the core takes', () => {
@@ -121,6 +197,27 @@ describe('Silent Hill’s paper maps on the Map', () => {
         const off = holding(1);
         off.write(SH_RAM.sysWork + SH_WORK.player + SH_CHARACTER.x, 4, 4000 * SH_CHARACTER.one);
         expect(at(off, 1)).toBeNull();
+    });
+
+    it('SH1-20: puts him on the place’s own sheet where the game still shows the town’s other one', () => {
+        const [before, changed] = [CONSTANTS.PaperMapIdx_FogCentralTown, CONSTANTS.PaperMapIdx_AltCentralTown];
+        const inPlace = (map: number, sheet: number, ...held: number[]) => placedIn(map, sheet, held);
+        const police = inPlace(CONSTANTS.MapIdx_MAP2_S04, before, before, changed);
+        expect(police).toMatchObject({ roomId: before });
+        expect(inPlace(CONSTANTS.MapIdx_MAP2_S04, changed, before, changed)).toEqual(police);
+        const shop = inPlace(CONSTANTS.MapIdx_MAP4_S01, changed, before, changed);
+        expect(shop).toMatchObject({ roomId: changed });
+        expect(inPlace(CONSTANTS.MapIdx_MAP4_S01, before, before, changed)).toEqual(shop);
+        /* a floor he hasn't got the sheet of isn't drawn, so he isn't either */
+        expect(inPlace(CONSTANTS.MapIdx_MAP4_S01, before, before)).toBeNull();
+        expect(inPlace(CONSTANTS.MapIdx_MAP4_S01, before, changed)).toBeNull();
+    });
+
+    it('SH1-20: is on the school’s sheets when back in it, and on none while the scene there shows the town’s', () => {
+        const groundFloor = CONSTANTS.PaperMapIdx_FogSchoolBF + 1;
+        const back = (sheet: number) => placedIn(CONSTANTS.MapIdx_MAP1_S06, sheet, [CONSTANTS.PaperMapIdx_OldTown, groundFloor]);
+        expect(back(groundFloor)).toMatchObject({ roomId: groundFloor });
+        expect(back(CONSTANTS.PaperMapIdx_OldTown)).toBeNull();
     });
 
     it('SH1-18: reads nothing of the maps before he has one, so a town without one still has a state', () => {

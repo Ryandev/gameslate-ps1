@@ -27,6 +27,10 @@ describe('Silent Hill addresses', () => {
         expect(SH_RAM.save).toBeGreaterThanOrEqual(SH_RAM.gameWork + OFFSETS['s_GameWork.autosave'] + SH_SAVE.bytes);
     });
 
+    it('SH1-08: reads no event the decomp has no name for but the one the spec lists', () => {
+        expect(Object.keys(CONSTANTS).filter(name => /^EventFlag_\d+$/.test(name))).toEqual(['EventFlag_530']);
+    });
+
     it('gives every value the decoder needs a place in the save block, clear of the others', () => {
         const spans = [
             [SH_SAVE.items, SH_SAVE.itemSlots * SH_SAVE.itemBytes],

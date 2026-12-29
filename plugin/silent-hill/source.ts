@@ -126,7 +126,9 @@ export function shState(raw: ShRaw, asOf: number, readProgram: () => ShProgram |
     const phase = shPhase(raw);
     if (phase === null || !tracked.has('place')) return null;
     const provenance = { source: 'ram', asOf } as const;
-    if (phase === 'title' || raw.gameState === SH_GAME_STATE.loading) {
+    /* a door loads by the same number as a saved game, but is come to from play, and only then is the save the one being played */
+    const isSaveLoading = raw.gameState === SH_GAME_STATE.loading && raw.prevGameState < SH_GAME_STATE.loading;
+    if (phase === 'title' || isSaveLoading) {
         return { phase, provenance, locationId: SH_MENUS_ID, position: null, objectives: {}, flags: { bagRead: false }, counters: {} };
     }
     const locationId = shPlaceOf(raw.map);

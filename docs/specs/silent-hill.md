@@ -6,7 +6,8 @@ wasn't, is in the game's README, under Verification.
 - **SH1-01** The game attaches only to a build whose disc has been read, and names it by its serial, its program and its
   sha1. With one pinned it is in the plugin's list of games, its sources and its packs; with none it is in none of them.
 - **SH1-02** A value no run on the game has shown stays out of the state. On the title screen, in a demo and while a
-  saved game loads, no place, thing or story of the last save is given.
+  saved game loads, no place, thing or story of the last save is given. A door loads by the same state of the game as a save does, and isn't one: what the
+  game did before it tells them apart.
 - **SH1-03** A read of the game's memory that fails, or that the game changed half-way, gives no state at all, never
   part of one. So does a map the game hasn't got.
 - **SH1-04** Harry is where the game has him now, not where he last saved, on the paper map the game itself opens there. While a door loads he has no place on
@@ -16,7 +17,9 @@ wasn't, is in the game's README, under Verification.
 - **SH1-06** Items draws only what is held, by name. An item number without a name is left out. Whether the light and the
   radio are on is said only once he has them.
 - **SH1-07** A paper map counts as held once any sheet of that place is picked up.
-- **SH1-08** The story is read only from marks the decompilation names. None is guessed.
+- **SH1-08** The story is read only from marks the decompilation names. None is guessed. A mark without a name may be read only when exactly one
+  routine sets it, and this list says which: 530, set by `MapEvent_KeyOfOphielUse` (`src/maps/map7_s01/map7_s01_2.c`) as it takes the key away. A step that ends
+  with a key in hand is over by the key, and once it is used by the mark of its use.
 - **SH1-09** The living creatures about are counted, and called nothing but "creature": people aren't counted, nor is
   a beaten one.
 - **SH1-10** Nobody is named before the player meets them, no monster, boss, place or chapter to come is named, and nothing
@@ -28,15 +31,17 @@ wasn't, is in the game's README, under Verification.
   for good is said in the step before it is lost.
 - **SH1-13** A step is ticked by what the save shows, and the next one is where the story is. A thing found out of turn
   ticks its own step only. What was skipped is left behind once it can't be had. A step nothing in the save shows
-  says it isn't tracked, and where the story isn't read no step is called undone.
+  says it isn't tracked, and where the story isn't read no step is called undone. Whatever the text says can be left or missed
+  holds no later step shut, and Next never goes back to it once it can't be had. The pipe in the alley is left behind as soon as the story goes on.
 - **SH1-14** Nothing of the step that is next is ever hidden, and a key is named only from the chapter that tells of it.
 - **SH1-15** Each row of How to Play is drawn on the buttons its words name.
 - **SH1-16** A place's name is in no list of places until the player has been there.
 - **SH1-17** Each place has the game's own paper maps of it as its floors, named as the sheet names them, and all the floors
-  of a place are built together. What is shown while they are built names no place.
+  of a place are built together. What is shown while they are built names no place. Every sheet a door of the game
+  leaves a place on is one of its floors, or the same sheet of paper by its other number; no two floors of a place are the same paper.
 - **SH1-18** A sheet is drawn, and listed as a floor, only once the player has picked it up. Until the first one is, nothing is
   read for the Map and Harry isn't drawn, as in the game.
 - **SH1-19** The sheet is drawn whole, as the game has it. The red marks on it are left out until each can be drawn by its
   own flag at every spoiler level: at "Everything" a door would be both scribbled out and open.
-- **SH1-20** Harry is where the game's own arrow is on that sheet, facing the same way, and nowhere on a sheet the game puts
-  no arrow on.
+- **SH1-20** Harry is where the game's own arrow is on that sheet, facing the same way, on the place's own floor whichever number the game
+  has the sheet by, and nowhere on a sheet the game puts no arrow on or that is another place's.

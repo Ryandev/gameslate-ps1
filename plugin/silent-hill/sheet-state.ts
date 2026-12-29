@@ -2,7 +2,7 @@ import type { GameState } from '@gameslate/sdk';
 import type { GameMemory } from '@gameslate/sdk/plugin';
 import type { ShPlace } from './places.js';
 import type { ShRaw } from './raw.js';
-import { shSheetFlag, shSheetsOf } from './sheet-maps.js';
+import { shOwnSheet, shSheetFlag } from './sheet-maps.js';
 import { shArrow } from './sheets/arrow.js';
 import { SH_SHEET_NUMBERS } from './sheets/marks.js';
 import { SH_SHEET_PARTS, shProgram, type ShProgram } from './sheets/program.js';
@@ -29,7 +29,9 @@ export const shSheetFlags = (raw: Pick<ShRaw, 'sheets'>): Record<string, boolean
 
 /** Where the game's own arrow is on the sheet he is on; none without the sheet, or where the game has none. */
 export function shPositionOnSheet({ sheet, map, player, sheets }: ShRaw, place: ShPlace, program: ShProgram): GameState['position'] {
-    if (!holds({ sheets }, sheet) || !shSheetsOf(place).includes(sheet)) return null;
+    const own = shOwnSheet(place, sheet);
+    /* the game shows no sheet he hasn't got, and the Map no floor without its own */
+    if (own === undefined || !holds({ sheets }, sheet) || !holds({ sheets }, own)) return null;
     const arrow = shArrow(program, { sheet, map, x: player.x, z: player.z, headingDeg: player.facingDeg });
-    return arrow && { x: arrow.x, y: 0, z: arrow.y, headingDeg: arrow.headingDeg, roomId: sheet };
+    return arrow && { x: arrow.x, y: 0, z: arrow.y, headingDeg: arrow.headingDeg, roomId: own };
 }

@@ -198,6 +198,8 @@
     "EventFlag_MapMark_AltHospital1F_RightEntranceBroken": "EventFlag_MapMark_AltHospital1F_RightEntranceBroken",
     "EventFlag_MapMark_ResortTown_LighthouseCircle": "EventFlag_MapMark_ResortTown_LighthouseCircle",
     "EventFlag_MapMark_ResortTown_LighthouseCheck": "EventFlag_MapMark_ResortTown_LighthouseCheck",
+    "EventFlag_MapMark_527": "EventFlag_MapMark_527",
+    "EventFlag_530": "EventFlag_530",
     "EventFlag_M0S01_CafeCutsceneStarted": "EventFlag_M0S01_CafeCutsceneStarted",
     "EventFlag_M0S01_PickupKitchenKnife": "EventFlag_M0S01_PickupKitchenKnife",
     "EventFlag_M0S01_PickupFlashlight": "EventFlag_M0S01_PickupFlashlight",

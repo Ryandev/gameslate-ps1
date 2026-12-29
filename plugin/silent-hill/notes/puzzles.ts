@@ -57,7 +57,7 @@ export const PUZZLES: readonly Entry[] = [
         id: 'signs',
         title: 'Signs and numbers',
         summary: 'Four signs have numbers. Three need one.',
-        from: 'step_signs',
+        from: 'step_names',
         notes: [
             'A nudge: count the arms and legs in each picture. The fish have none.',
             'The answer, from left to right on the pillar: 6, 4, 8.',

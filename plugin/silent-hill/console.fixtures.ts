@@ -55,14 +55,14 @@ export function writeOther({ write }: Pick<Console, 'write'>, slot: number, kind
 }
 
 /** Harry in the first streets, gun in hand, with the game being played. */
-export function seedShConsole(gameState: number = SH_GAME_STATE.play, sysState: number = SH_SYS_STATE.play) {
+export function seedShConsole(gameState: number = SH_GAME_STATE.play, sysState: number = SH_SYS_STATE.play, prevGameState: number = SH_GAME_STATE.loading) {
     const psx = consolePsx('test');
     const { write, writeU32 } = psx;
     const save = (offset: number, size: 1 | 2 | 4, value: number): void => write(SH_RAM.save + offset, size, value);
     const work = (offset: number, size: 1 | 2 | 4, value: number): void => write(SH_RAM.sysWork + offset, size, value);
 
     writeU32(SH_RAM.gameState, gameState);
-    writeU32(SH_RAM.prevGameState, SH_GAME_STATE.loading);
+    writeU32(SH_RAM.prevGameState, prevGameState);
     writeU32(SH_RAM.sysWork + SH_WORK.sysState, sysState);
     writeU32(SH_RAM.frames, FRAMES);
 

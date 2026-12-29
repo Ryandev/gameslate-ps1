@@ -2,8 +2,8 @@ import { CONSTANTS } from './decomp-addresses.js';
 
 /*
  * What can be held, by the game's own numbers (the decomp's `InvItemId_`, `include/bodyprog/items/items.h`)
- * and the names two guides give (README). The disc has the names too: they are held to it once one is
- * there. The numbers of things only a scene shows are left out.
+ * and the names two guides give (named in the message of the commit that added this file). The disc's own list has the
+ * same 76, but for capitals and "(s)" (README). The numbers of things only a scene shows are left out.
  */
 type Constant = Extract<keyof typeof CONSTANTS, `InvItemId_${string}`>;
 export type ShItem = Exclude<Constant extends `InvItemId_${infer Name}` ? Name : never, 'Unequipped'>;

@@ -98,7 +98,9 @@ describe('Silent Hill: a sample', () => {
 });
 
 describe('Silent Hill: what is going on', () => {
-    const { play, event, inventory, sheet, save, options, loading, title, credits, openingFilm, film } = SH_GAME_STATE;
+    const { play, event, inventory, sheet, save, options, loading, title, loadMenu, credits, openingFilm, film } = SH_GAME_STATE;
+    /** What the game was doing before it loaded a save by “Continue”, as every run from power-on shows it. */
+    const CONTINUED = 4;
     it.each<[string, { gameState: number; prevGameState?: number; sysState?: number; sysFlags?: number }, GameState['phase'] | null]>([
         ['starting up', { gameState: 0 }, 'title'],
         ['the title', { gameState: title }, 'title'],
@@ -127,7 +129,7 @@ describe('Silent Hill: what is going on', () => {
     });
 
     it('SH1-02: gives no place, things or story of a save that isn’t being played', () => {
-        for (const psx of [seedShConsole(title), seedShConsole(loading)]) {
+        for (const psx of [seedShConsole(title), ...[loadMenu, title, openingFilm, CONTINUED].map(before => seedShConsole(loading, SH_SYS_STATE.play, before))]) {
             const state = wholeState(psx);
             expect(state).toMatchObject({ locationId: SH_MENUS_ID, position: null });
             /* known not to be read, so no slot is drawn as one that isn't tracked */
@@ -271,9 +273,15 @@ describe('Silent Hill: the story and the others there', () => {
     });
 
     it('SH1-04: keeps the place, the things and the story through a door, which takes seconds', () => {
-        const state = wholeState(seedShConsole(SH_GAME_STATE.play, SH_SYS_STATE.loadRoom));
-        expect(state).toMatchObject({ phase: 'loading', locationId: 'old-town', flags: { houseKey: true } });
-        expect(state.counters).not.toHaveProperty('health');
-        expect(state.inventory).toContain(shItemId('HouseKey'));
+        /* the door itself, then the seconds of loading behind it: the same number as a saved game's, but come to from play */
+        const { play, loading } = SH_GAME_STATE;
+        for (const psx of [seedShConsole(play, SH_SYS_STATE.loadRoom), seedShConsole(loading, SH_SYS_STATE.play, play)]) {
+            writeOther(psx, 0, 4, 40);
+            const state = wholeState(psx);
+            expect(state).toMatchObject({ phase: 'loading', locationId: 'old-town', position: null, flags: { houseKey: true, bagRead: true } });
+            expect(state.counters).not.toHaveProperty('health');
+            expect(state.counters).not.toHaveProperty('creaturesNear');
+            expect(state.inventory).toContain(shItemId('HouseKey'));
+        }
     });
 });

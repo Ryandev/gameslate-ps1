@@ -32,7 +32,7 @@ export const SH_PLACE_SHEETS: Partial<Readonly<Record<ShPlace, readonly number[]
     school: SCHOOL,
     'school-other': SCHOOL_CHANGED,
     'school-boiler': SCHOOL_CHANGED,
-    'school-after': OLD_TOWN,
+    'school-after': SCHOOL,
     church: OLD_TOWN,
     central: CENTRAL,
     police: CENTRAL,
@@ -55,6 +55,19 @@ export const SH_PLACE_SHEETS: Partial<Readonly<Record<ShPlace, readonly number[]
 };
 
 export const shSheetsOf = (place: ShPlace): readonly number[] => SH_PLACE_SHEETS[place] ?? [];
+
+/** The town's middle, before and after it changes: two numbers for one sheet of paper, and one arrow. */
+const OTHER_OF_TOWN: ReadonlyMap<number, number> = new Map([
+    [CONSTANTS.PaperMapIdx_FogCentralTown, CONSTANTS.PaperMapIdx_AltCentralTown],
+    [CONSTANTS.PaperMapIdx_AltCentralTown, CONSTANTS.PaperMapIdx_FogCentralTown],
+]);
+
+/**
+ * The place's own sheet for the one the game has on show. Many doors leave the sheet as it was, so the police station
+ * and the antique shop can be entered on either of the town's two; the place still lists one. Undefined on any other
+ * place's sheet: the town's is up for a scene back in the school, and when he first wakes in the changed hospital.
+ */
+export const shOwnSheet = (place: ShPlace, sheet: number): number | undefined => [sheet, OTHER_OF_TOWN.get(sheet)].find(own => own !== undefined && shSheetsOf(place).includes(own));
 
 const BUILDING_FLOORS = ['Basement', '1F', '2F'] as const;
 const FLOOR_NAMES: ReadonlyMap<number, string> = new Map([

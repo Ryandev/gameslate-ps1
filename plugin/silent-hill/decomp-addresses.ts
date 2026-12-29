@@ -169,6 +169,8 @@ export const CONSTANTS = {
     EventFlag_MapMark_AltHospital1F_RightEntranceBroken: 1471,
     EventFlag_MapMark_ResortTown_LighthouseCircle: 1024,
     EventFlag_MapMark_ResortTown_LighthouseCheck: 1025,
+    EventFlag_MapMark_527: 1391,
+    EventFlag_530: 530,
     EventFlag_M0S01_CafeCutsceneStarted: 40,
     EventFlag_M0S01_PickupKitchenKnife: 35,
     EventFlag_M0S01_PickupFlashlight: 36,

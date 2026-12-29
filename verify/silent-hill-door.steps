@@ -1,0 +1,14 @@
+# Silent Hill (US 1.1, SLUS-00707.1c2b2258): out of the hospital's front door, from a save at its reception desk.
+# Proven 2026-12-29 in RetroArch's PCSX-ReARMed with the core's own BIOS, headless, no sound. Follows
+# silent-hill-load-save.steps as far as "Continue" and play; seconds are the game's own.
+Left 61f     # turns to the door
+wait 18f
+Up 84f       # to the wall beside it
+wait 12f
+Right 16f    # faces the door
+wait 12f
+Up 30f
+wait 12f
+Cross        # through it: the main state is 10, with 11 before it, for about 3 s
+wait 420f
+Triangle     # the town's sheet, with the arrow by the hospital's gate

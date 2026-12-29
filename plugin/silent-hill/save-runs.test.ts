@@ -3,11 +3,11 @@ import path from 'node:path';
 import { evaluate, GameStateSchema } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
 import { consolePsx } from '../fake-psx.js';
-import { SH_BUILDS } from './addresses.js';
+import { SH_BUILDS, SH_GAME_STATE } from './addresses.js';
 import { SH_GUIDE } from './guide.js';
 import { shPlaceOf, SH_MENUS_ID } from './places.js';
 import { readShRaw } from './raw.js';
-import { shSheetsOf } from './sheet-maps.js';
+import { shOwnSheet } from './sheet-maps.js';
 import { shSource } from './source.js';
 
 /*
@@ -28,6 +28,7 @@ describe('Silent Hill shared saves', () => {
         if (!build) throw new Error('a build is pinned');
         let played = 0;
         let drawn = 0;
+        let throughDoors = 0;
         for (const file of shotsOf(RUNS)) {
             const psx = consolePsx(build.id);
             psx.ram.set(fs.readFileSync(file));
@@ -39,16 +40,25 @@ describe('Silent Hill shared saves', () => {
             played++;
             const place = shPlaceOf(raw.map);
             if (place === undefined) throw new Error(`no place at ${file}`);
-            if (raw.sheet !== 0) expect(shSheetsOf(place), file).toContain(raw.sheet);
+            const own = shOwnSheet(place, raw.sheet);
+            /* a door changes the map a moment before the sheet */
+            if (raw.sheet !== 0 && state.phase !== 'loading') expect(own, file).toBeDefined();
             if (state.position) {
                 drawn++;
-                expect(state.position.roomId, file).toBe(raw.sheet);
+                expect(state.position.roomId, file).toBe(own);
                 expect([state.position.x >= 0 && state.position.x <= 640, state.position.z >= 0 && state.position.z <= 480], file).toEqual([true, true]);
+            }
+            /* a door: the same main state as a save's loading, but nothing he has or did goes */
+            if (raw.gameState === SH_GAME_STATE.loading) {
+                throughDoors++;
+                expect([state.phase, state.position, state.flags.bagRead], file).toEqual(['loading', null, true]);
+                expect(state.inventory?.length, file).toBeGreaterThan(0);
             }
             const met = STEPS.map(step => step.done !== undefined && evaluate(step.done, state) === 'met');
             expect(met.slice(met.indexOf(false)).filter(Boolean), file).toEqual([]);
         }
         expect(played).toBeGreaterThan(0);
         expect(drawn).toBeGreaterThan(0);
+        expect(throughDoors).toBeGreaterThan(0);
     }, 300_000);
 });

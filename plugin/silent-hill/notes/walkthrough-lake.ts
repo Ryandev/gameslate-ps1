@@ -40,6 +40,7 @@ export const LAKE_CHAPTERS: readonly GuideChapter[] = [
                 text: 'It stands by the road outside the ruined building, which has ammunition and a First Aid Kit. You could go straight to the lake now. Four stops along the way are worth making first.',
                 place: 'Resort area',
                 doneWhen: 'The map of the resort area is held.',
+                optional: true,
                 missable: { what: 'the errands in this chapter', until: 'you cross the bridge on Sandford Street' },
             },
             {
@@ -252,7 +253,7 @@ export const LAKE_CHAPTERS: readonly GuideChapter[] = [
                 doneWhen: 'Nothing the save keeps: the game ends.',
                 fight: {
                     name: 'The Incubator or the Incubus',
-                    tip: 'Which one you meet depends on the errands at the resort. Both throw lightning that keeps striking. Fire four or five rounds, then run wide circles while it falls. If it hits you, open the inventory and heal at once, for the rest of that strike then does no more harm.',
+                    tip: 'Keep well away, since the one on the ground has a shield that throws you back. Both gather light before they strike: shoot with the rifle or the shotgun until it shows, run while the lightning comes down, and shoot again once it stops. A hit costs a lot of health, so heal after each one before you go on.',
                 },
                 spoiler: 'With Kaufmann’s vial it is the winged Incubus, without it the Incubator.',
             },

@@ -43,9 +43,9 @@ Facts only were taken: names, offsets, formats and flag numbers. None of its cod
 | Difficulty | The top four bits of a word, in the save's header. A bit field, so the probe can't name it | Seen for Easy and Hard |
 | Harry's place, facing and health; everyone else's kind, place and health | The decomp's names and probe. The save has copies of his place and health that are written only at a save or a change of map: not read | His: seen. Everyone else's: not seen |
 | Rounds in the gun | What the game keeps of the weapon in hand. The gun's own slot in the inventory is behind it | Seen: the item screen's number follows the one read |
-| What the game is doing | Two numbers with names for every value. Options opened from the title are told from options in play by the state before | Seen for the title, its demo, play, scenes, loading, the items, the paper map and the save screen |
+| What the game is doing | Two numbers with names for every value. A door and a saved game load by the same one, 10; the state before tells them apart, 11 for a door and under 10 for a save. Options opened from the title are told from options in play by the state before | Seen for the title, its demo, play, scenes, loading, the items, the paper map and the save screen |
 | Which map is which place | The people, things and doors in each map's own folder of the decomp | Good for most; four maps no door leads to are only "Silent Hill" |
-| Story marks | The decomp's names. Hundreds have none, and none of those is read | Good for the named ones |
+| Story marks | The decomp's names. Hundreds have none, and only one of those is read, 530: the one routine that sets it uses the Key of “Ophiel” up (SH1-08) | Good for the named ones. The sewer gate's mark and 530 were set in every save past them (325 and 177 snapshots), and in none before |
 | The sheet the game would open, and the sheets he has | A byte of the save, and 23 bits of a word: one map picked up gives every sheet of its place | Seen |
 | The sheets' pictures and the arrow | The disc's own files and the program's numbers, read by code written without sight of the decomp's drawing code (`sheets/`) | Seen |
 | North | On each sheet its own compass shows it: up on most, to the right on the school's | Seen |
@@ -57,6 +57,10 @@ Facts only were taken: names, offsets, formats and flag numbers. None of its cod
   named as the sheet names it.
 - **A sheet is there once it is picked up.** Until then it is neither drawn nor listed, and Harry isn't drawn: the game has no map to show either. The
   last part of the game has no paper map at all.
+- **The town's middle has two numbers for one sheet**, before and after it changes, with the same picture and the same arrow. Many doors leave the sheet as it was, so
+  the game can still have the other one up in the police station and the antique shop. The Map shows the place's own (`shOwnSheet`).
+- **Harry isn't drawn** while a scene back in the school shows the town's sheet to mark a place on it, nor when he first wakes in the changed hospital, where the game
+  still has the town's sheet up.
 - **The app shows it in the dark too**, where the game says it is too dark to look.
 - **Not shown: the red marks** the game draws on doors tried and places found. They are read and match the game's (`sheets/marks.ts`), but at the "Everything"
   spoiler level the app draws every part of a map there is, so a door would be both scribbled out and open. They wait for a mark that is drawn by its own
@@ -76,10 +80,9 @@ Facts only were taken: names, offsets, formats and flag numbers. None of its cod
 - **Not tracked:** the last fight: the save keeps nothing of it.
 - **Not tracked:** whether each choice that decides the ending is made, beyond the steps that tick. The decomp names no mark for one of the two.
 - **Not shown:** the red marks on the paper maps, save points, how many creatures are about, Game Over, pictures of items, ordinary creatures in the Manual, and a creature's full health, which the game doesn't keep.
-- **Can be wrong:** while "take it?" is on screen the game has set the thing's mark already, so its step ticks, and unticks on No.
+- **Can be wrong:** while the game asks whether to pick a thing up it has set its mark already, so the step ticks, and unticks if the player leaves it.
 - **Can be wrong:** a few steps are shown over only by the place they lead to. If the player walks back from there before the next mark, Next goes back to that
   step until they return: over the drawbridge and back, or out of the Town Center without the rifle.
-- **Can be wrong:** a key the decomp names no mark for ticks its step only while it is held or once the story is past it.
 - **Not supported:** for now, the published dump of the US disc: its sha1 is not ours (Builds).
 - **Not supported:** the European and Japanese releases, the review build, the beta and the demo. Their memory is laid out otherwise.
 
@@ -89,9 +92,12 @@ Everything here was seen on 2026-12-29 in RetroArch's PCSX-ReARMed with the core
 
 - **The game's own demo:** 12,000 frames from power-on with no button pressed. The logos, the film, the title and the demo all read as the title, with
   nothing of a game in them.
-- **Shared saves:** 24 saves by Darsel, ohnoitschris and Warhawk (their cards in [MemCard-Pro-Packs](https://github.com/Pezz82/MemCard-Pro-Packs)), from the
+- **Shared saves:** 24 saves by Darsel, ohnoitschris and Warhawk (their cards in [MemCard-Pro-Packs](https://github.com/Pezz82/MemCard-Pro-Packs), MIT by its own licence file, which says the saves came from GameFAQs and other sites; none is in this repo), from the
   school to the last fight, on Easy, Normal and Hard. Each was loaded from power-on by a recipe written first and followed blind
-  (`verify/silent-hill-load-save.steps`), then its paper map and its whole item list were opened. `save-runs.test.ts` reads all 817 snapshots when `SH_SAVE_RUNS` is set.
+  (`verify/silent-hill-load-save.steps`), then its paper map and its whole item list were opened. `save-runs.test.ts` reads all 874 snapshots when `SH_SAVE_RUNS` is set.
+- **A door:** out of the hospital into the street, from one of those saves, snapshots several times a second. The main state went from 11 to 10 with 11 before it, and stayed there
+  until the street stood; the map's number changed at once, the sheet and his place a moment later. It reads as loading, with the bag and the story kept, and Harry back on the
+  town's sheet after it, on the very spot of the game's arrow (`verify/silent-hill-door.steps`). A saved game loading had 4 before it.
 - **New games:** two, started on Easy and on Hard, as far as the first street.
 
 | What | Seen |
@@ -107,7 +113,7 @@ Everything here was seen on 2026-12-29 in RetroArch's PCSX-ReARMed with the core
 | Time played | The save screen's clock on two saves |
 | The story | In every save, no step is ticked past the next one, and the next one is where the save is. A second game starts with the story's marks clear |
 
-**Unseen:** a hit taken, a Game Over, a creature on the screen beside the count of them, a step ticking in play, a door's loading screen with a paper map open before it, a save before the school but for the
+**Unseen:** a hit taken, a Game Over, a creature on the screen beside the count of them, a step ticking in play, a key used up, the police station or the shop on the town's other sheet, a save before the school but for the
 first street, and a play from start to end. Four creatures were counted in a room of the sewers with none in view, so the count stays out.
 
 On made-up memory: each read blocked in turn gives no state; the save's copies and the live values differ, so a test

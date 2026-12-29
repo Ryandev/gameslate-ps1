@@ -2,8 +2,9 @@ import { CONSTANTS } from './decomp-addresses.js';
 
 /*
  * The marks of the save the pages use, each by the decomp's name for it (`include/bodyprog/events/event_flags.h`).
- * Hundreds more have no name there: none of those is read. A mark for a thing picked up is set while the game
- * still asks "take it?", and cleared again on No (`Event_ItemTake`, `src/bodyprog/events/events_util.c`).
+ * Hundreds more have no name there, and none of those is read but one, 530, which says a key was used that the game
+ * takes away with it (SH1-08). A mark for a thing picked up is set while the game still asks whether to take it,
+ * and cleared again if the player says no (`Event_ItemTake`, `src/bodyprog/events/events_util.c`).
  */
 export const SH_STORY_MARKS = {
     reachedCafe: CONSTANTS.EventFlag_M0S01_CafeCutsceneStarted,
@@ -63,6 +64,8 @@ export const SH_STORY_MARKS = {
     reachedWaterworks: CONSTANTS.EventFlag_M2S00_WaterWorksCutscene,
     sewerMap: CONSTANTS.EventFlag_M5S00_PickupMap,
     sewerKey: CONSTANTS.EventFlag_M5S00_PickupSewerKey,
+    /** Set by the gate's own event as the key opens it, the only one that sets it (`src/maps/map5_s00/map_events.c`, 36 and 37). */
+    sewerGateOpen: CONSTANTS.EventFlag_MapMark_527,
     resortMap: CONSTANTS.EventFlag_M5S01_PickupMap,
     motelRoomOpen: CONSTANTS.EventFlag_M5S01_KaufmannKeyUsed,
     safeKey: CONSTANTS.EventFlag_M5S02_PickupSafeKey,
@@ -73,6 +76,8 @@ export const SH_STORY_MARKS = {
     lakeSewerMap: CONSTANTS.EventFlag_M6S03_PickupMap,
     pliers: CONSTANTS.EventFlag_M7S01_PickupPliers,
     screwdriver: CONSTANTS.EventFlag_M7S01_PickupScrewdriver,
+    /** Unnamed: set only where the Key of “Ophiel” is used (`MapEvent_KeyOfOphielUse`, `src/maps/map7_s01/map7_s01_2.c`). */
+    ophielDoorOpen: CONSTANTS.EventFlag_530,
     amulet: CONSTANTS.EventFlag_M7S01_PickupAmuletOfSolomon,
     stoneOfTime: CONSTANTS.EventFlag_M7S01_PickupStoneOfTime,
     hagithKey: CONSTANTS.EventFlag_M7S01_PickupKeyOfHagith,

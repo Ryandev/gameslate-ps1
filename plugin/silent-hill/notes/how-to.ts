@@ -28,7 +28,7 @@ export const HOW_TO: readonly HowToTopic[] = [
             'Guns turn to the nearest creature in front by themselves. Harry is no marksman, so wait until it is close.',
             'When something falls, walk up and kick it. While the radio still hisses, it isn’t dead.',
             'With a hand weapon, a tap swings it and a longer press brings it down harder.',
-            'Lower your gun and raise it again between shots, and it is full once more without the wait.',
+            'Raising a gun loads it. Let R2 go and hold it again when nothing is near, and Harry won’t stop to reload in the middle of a fight.',
             'If something has hold of you, hammer the direction and shoulder buttons.',
         ],
     },
@@ -45,7 +45,7 @@ export const HOW_TO: readonly HowToTopic[] = [
         id: 'health',
         title: 'Health',
         lines: [
-            'The color beside Harry’s picture in the inventory goes from green to red as he is hurt. The app shows it as a number out of 100.',
+            'Health here is a number out of 100. The game only shows a color for it, in the inventory: green while he is well, red when he is close to death.',
             'A Health Drink heals a little, a First Aid Kit much more, and an Ampoule heals him fully.',
             'You can heal in the inventory at any time, even in the middle of a fight.',
         ],
@@ -54,9 +54,11 @@ export const HOW_TO: readonly HowToTopic[] = [
         id: 'maps',
         title: 'Maps',
         lines: [
-            'You only have a map once you find it, mostly near the way in. Look for it first.',
-            'Harry marks what he learns: an arrow for a door that opens, a straight line for a locked one, a wavy line for one that never will.',
-            'Forget the doors with wavy lines. A locked one has a key, or opens from the other side.',
+            'The Map here is the paper map Harry carries for the place he is in, with him on it. It stays empty until he picks one up, and a few places have none.',
+            'On his own copy, in the game, he writes in red what each door did when he tried it:',
+            'An arrow: it opened, and that is the way through.',
+            'A straight line: locked for now. Something you find, or the far side, opens it.',
+            'A wavy line: stuck for good.',
         ],
     },
     {

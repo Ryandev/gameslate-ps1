@@ -1,6 +1,6 @@
 import type { GuideChapter } from './shape.js';
 
-/* From the crash to the far side of the drawbridge, in our own words from the guides the README names. */
+/* From the crash to the far side of the drawbridge, in our own words. The guides it was checked against are named in the message of the commit that added it. */
 export const SCHOOL_CHAPTERS: readonly GuideChapter[] = [
     {
         id: 'chapter_old_town',
@@ -35,6 +35,7 @@ export const SCHOOL_CHAPTERS: readonly GuideChapter[] = [
                 text: 'Return to the alley where you lost sight of her, off Finney Street. Past the second gate lie a drawing, bullets and a Steel Pipe, which saves you many bullets later. On the way, the shop at the north end of Bachman Road has drinks and a First Aid Kit.',
                 place: 'Old Silent Hill',
                 doneWhen: 'The Steel Pipe is held.',
+                optional: true,
                 missable: { what: 'the Steel Pipe', until: 'you have crossed into the next part of town' },
             },
             {

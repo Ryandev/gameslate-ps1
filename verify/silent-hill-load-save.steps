@@ -9,7 +9,7 @@ Start      # title -> menu, the cursor on "Continue" with a save on the card
 wait 90f
 Cross      # Continue
 wait 780f  # loading, then play
-Triangle   # the paper map; "Too dark" without the lamp
+Triangle   # the paper map; without the lamp the game says there is no light to read it by
 wait 180f
 Triangle   # back
 wait 150f

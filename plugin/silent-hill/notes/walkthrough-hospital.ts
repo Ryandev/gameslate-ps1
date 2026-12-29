@@ -20,6 +20,7 @@ export const HOSPITAL_CHAPTERS: readonly GuideChapter[] = [
                 text: 'The hospital is south on Crichton Street, with its gate on Koontz Street. Go to the examination room off the lobby, then behind the front desk, where the map hangs on the wall.',
                 place: 'Alchemilla Hospital',
                 doneWhen: 'The hospital map is held.',
+                optional: true,
                 spoiler: 'Kaufmann, a doctor, is in the examination room with a gun.',
             },
             {
@@ -195,7 +196,7 @@ export const HOSPITAL_CHAPTERS: readonly GuideChapter[] = [
                 missable: { what: 'the Hunting Rifle', until: 'you leave the pit' },
                 fight: {
                     name: 'The Twinfeeler',
-                    tip: 'It swims under the soil and comes up to spit. Stand on the fallen grating in the middle, where it can’t surface beneath you, and it has to crawl across in the open. Step aside from the spit, then use the shotgun from close by. When it curls up, stop.',
+                    tip: 'It stays under the sand and likes to come up right beneath you, so keep walking and listen. When it breaks through, turn and give it two or three shots of the shotgun before it dives again, and step out of the way of the red spit. Once it rolls itself up you have won: save your shells.',
                 },
             },
             {
@@ -209,12 +210,12 @@ export const HOSPITAL_CHAPTERS: readonly GuideChapter[] = [
             {
                 id: 'step_waterworks',
                 title: 'Win on the roof, then go to the waterworks',
-                text: 'Use the open roof to keep moving, or the water tower as cover. When the streets are themselves again, cross the bridge back to the first part of town. The waterworks gate is by the school: break its lock with something heavy.',
+                text: 'The place to win is the roof itself, with the water tower above it. When the streets are themselves again, cross the bridge back to the first part of town. The waterworks gate is by the school: break its lock with something heavy.',
                 place: 'The rooftop',
                 doneWhen: 'He stands at the waterworks.',
                 fight: {
                     name: 'The Floatstinger',
-                    tip: 'It spits from afar and strikes with its tail when you are near. Never stand still: fire once or twice, run aside the moment it draws breath, and fire again. The rifle suits the distance, the shotgun does more below it.',
+                    tip: 'Its tail is for whoever comes close, its spit for everyone else. The water tower on the upper level stops the spit, and gives you a place to heal. Step out after an attack, fire the rifle or the shotgun, and get behind it again.',
                 },
                 spoiler: 'It is the larva from the Town Center, grown.',
             },
