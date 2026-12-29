@@ -33,8 +33,8 @@ const GOLD_ALONE = { 347: 0b10, 575: 4 };
 
 /** Each quest beside the one thing that ticks it. */
 const TICKS: readonly { readonly id: string; readonly marks: Readonly<Record<number, number>>; readonly held?: string }[] = [
-    { id: 'party_yuffie', marks: {}, held: 'char_5' },
-    { id: 'party_vincent', marks: {}, held: 'char_7' },
+    { id: 'party_yuffie', marks: { 463: 1 } },
+    { id: 'party_vincent', marks: { 848: 1 << 2 } },
     { id: 'boss_lost_number', marks: { 1058: 1 << 4 } },
     { id: 'boss_rapps', marks: { 1160: 1 << 7 } },
     { id: 'boss_pagoda', marks: { 1166: 1 << 1 } },
@@ -83,6 +83,19 @@ describe('Final Fantasy VII: the side quests in Missions', () => {
             /* the thing is the one its title names */
             expect(mission(id).title).toContain(catalogue.items.find(i => i.id === thing)?.label);
         }
+    });
+
+    it('FF7-27: takes a friend for found by the mark or by the party, for one can leave it for a while', () => {
+        for (const [id, who] of [['party_yuffie', 'char_5'], ['party_vincent', 'char_7']] as const) {
+            const mark = TICKS.find(t => t.id === id)?.marks;
+            const held = [undefined, mark].flatMap(marks => [[], [who]].map(things => statusOf(id, saveWith(LAST_CAVE, marks, things))));
+            expect(held, id).toEqual(['active', 'done', 'done', 'done']);
+        }
+    });
+
+    it('FF7-28: tells of the weapon that a coloured chocobo reaches as soon as one can be had', () => {
+        expect(holds('weapon_vincent', saveWith(1032))).toBe('unmet');
+        expect(['weapon_vincent', 'breed_stables'].map(id => holds(id, saveWith(1033)))).toEqual(['met', 'met']);
     });
 
     it('FF7-27: takes a later chocobo for proof of the earlier ones, and an empty stable for none', () => {

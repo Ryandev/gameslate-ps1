@@ -35,6 +35,9 @@ const weapon = (id: number, from: number, place: Place, lostFrom?: number): Show
     ...(lostFrom === undefined ? {} : { lostFrom }),
 });
 
+/** Who has joined: the mark stays while they are away for a time, and some edited saves have them without it. */
+const friend = (who: string, from: number, place: Ff7Mark): Shown => ({ from, done: { any: [ff7Marked(place), { has: who }] } });
+
 /** The three great enemies are bits of one byte. The wiki names them, and two saves agree (README). */
 const GREAT_ENEMIES = 123;
 const STABLES_OWNED = 344;
@@ -61,8 +64,8 @@ const fromStory = (gte: number): Condition => ({ counter: 'storyProgress', gte }
 
 /** By the guide's own ids. */
 const FF7_SIDE_SHOWN: Readonly<Record<string, Shown>> = {
-    'party-yuffie': { from: 387, done: { has: 'char_5' } },
-    'party-vincent': { from: 523, done: { has: 'char_7' } },
+    'party-yuffie': friend('char_5', 387, { index: 463, bit: 0 }),
+    'party-vincent': friend('char_7', 523, { index: 848, bit: 2 }),
     /* the Odin materia lies where the fight was */
     'boss-lost-number': taken(523, { index: 1058, bit: 4, field: 299 }),
     'boss-rapps': taken(WUTAI, { index: 1160, bit: 7 }),
@@ -88,7 +91,7 @@ const FF7_SIDE_SHOWN: Readonly<Record<string, Shown>> = {
     'weapon-red-xiii': weapon(189, DISC_3, { index: 447, bit: 7 }),
     'weapon-cait-sith': weapon(241, RAID, { index: 428, bit: 2, field: 247 }, DISC_3),
     'weapon-yuffie': weapon(228, SUBMARINE, { index: 1105, bit: 6, field: 90 }),
-    'weapon-vincent': weapon(254, SUBMARINE, { index: 51, bit: 4 }),
+    'weapon-vincent': weapon(254, HIGHWIND, { index: 51, bit: 4 }),
     'weapon-cid': weapon(214, 1389, { index: 1108, bit: 5, field: 551 }),
 };
 
