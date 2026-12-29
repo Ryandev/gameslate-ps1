@@ -121,7 +121,7 @@ export const CT_STORY: Readonly<Record<CtStoryStage, CtManualText>> = {
         ],
     },
     'end-of-time': {
-        title: 'Arris Dome and the old man',
+        title: 'What the recording showed',
         summary: 'A recording of the year 1999 shows what has to be stopped.',
         notes: [
             'Kept in Arris Dome, it shows Lavos breaking out of the ground in 1999 and ruining the world.',
@@ -174,7 +174,7 @@ export const CT_STORY: Readonly<Record<CtStoryStage, CtManualText>> = {
         ],
     },
     'ocean-palace': {
-        title: 'The Epoch and the Ocean Palace',
+        title: 'Without Crono',
         summary: 'Crono falls to Lavos in the Ocean Palace, and the party goes on without him.',
         notes: [
             'The way back to Zeal is the Epoch, a time machine stored in Keeper’s Dome in 2300 A.D.',

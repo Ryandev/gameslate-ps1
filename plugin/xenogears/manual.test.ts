@@ -296,7 +296,7 @@ describe('XG-02: the story so far opens chapter by chapter, on both discs', () =
     it('XG-02: the twist and name lists catch every line of each part at its own chapter, so a reworded line can’t slip past them', () => {
         const AT: Readonly<Record<XgStoryStage, number>> = { lahan: 5, forest: 8, desert: 11, aveh: 16, nisan: 20, kislev: 24, goliath: 28, thames: 33, ethos: 39, shevat: 47, solaris: 53, id: 55, wels: 57, relics: 60, mahanon: 62, merkava: 64, xenogears: 67 };
         /* lines that tell nothing a player hasn't been shown by then */
-        const PLAIN = new Set(['', 'The road west', 'Through the forest', 'A world falling sick', 'A wreck from the stars', 'The way into Deus', 'One Fei']);
+        const PLAIN = new Set(['', 'The road west', 'Through the forest', 'A world falling sick', 'A wreck from the stars', 'What people were made for', 'One Fei']);
         const uncaught: string[] = [];
         for (const stage of XG_STORY_ORDER) {
             const at = AT[stage];

@@ -191,7 +191,7 @@ export const XG_STORY: Readonly<Record<XgStoryStage, XgManualText>> = {
         notes: ['Mahanon is what remains of a starship that fell ten thousand years ago.', 'It was carrying Deus, a weapon built to conquer whole worlds.'],
     },
     merkava: {
-        title: 'The way into Deus',
+        title: 'What people were made for',
         summary: 'Elly is no longer Elly: Ramsus struck Miang dead, and Miang came back in Elly’s body.',
         notes: [
             'She and Krelian are one with Deus now.',
