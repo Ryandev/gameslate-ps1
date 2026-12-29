@@ -104,3 +104,6 @@ Trigger's and Legend of Mana's: Ref read like the manuals that used to come with
   The game's own number for a room is never shown. (2026-12-29, as XG-30: "Area 14", "To Area 13")
 - **XG-32** On the World Map the Lighthouse and Duneman Isle, late parts of places that open early, are a "?" until the
   story is where Side Quests names them, each with a pin of its own. (2026-12-29, the review of XG-29: both were named from the first minutes)
+- **XG-33** Each of the 15 Gears has a picture, drawn from the model the battle loads for it, standing: which model is whose
+  comes from the game's own table by Gear slot. It is the Gear's own picture on Items, so it waits where the name does. The
+  whips of Brigandier and El-Andvari are left out. (2026-12-29, gameslate-ps1#9)

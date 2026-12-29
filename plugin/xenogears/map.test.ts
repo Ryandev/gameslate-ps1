@@ -319,8 +319,8 @@ describe.skipIf(!hasCd1)('xenogears retail CD1 ROM asset extraction', () => {
             try {
                 const listed = extractor.listAssets([input], 'folder');
                 expect(listed.notes).toEqual([]);
-                // icons + portraits + chapters + checklists + world map + all 31 field regions
-                expect(listed.assets.filter(a => !a.id.startsWith('picture-'))).toHaveLength(5 + XG_FIELD_LOCATIONS.length);
+                // icons + portraits + Gears + chapters + checklists + world map + all 31 field regions
+                expect(listed.assets.filter(a => !a.id.startsWith('picture-'))).toHaveLength(6 + XG_FIELD_LOCATIONS.length);
 
                 const icons = extractor.buildAsset('icons', [input]);
                 expect(icons).toHaveLength(XG_ICON_COUNT);

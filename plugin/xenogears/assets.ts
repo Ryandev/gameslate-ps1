@@ -32,6 +32,7 @@ import {
     xgLocationName,
     type XgLocationSpec,
 } from './places.js';
+import { XG_GEARS_ASSET_ID, xgGearOutputs } from './gears.js';
 import { XG_PORTRAITS_ASSET_ID, xgPortraitOutputs } from './portraits.js';
 import {
     extractXgWorldMapData,
@@ -209,6 +210,7 @@ export function xgExtractor(): AssetExtractor {
                 ...places.flatMap(loc => picturePartsOf(loc, discs)).map(p => p.asset),
                 { id: ICONS_ASSET_ID, label: 'Character Portraits & HUD Icons' },
                 { id: XG_PORTRAITS_ASSET_ID, label: 'Portraits of the people in Ref' },
+                { id: XG_GEARS_ASSET_ID, label: 'Pictures of the Gears' },
             ];
             if (primary.fs.fileSize(XG_DISC_DIRS.textTables, 5) > 0) {
                 assets.push({ id: CHECKLISTS_ASSET_ID, label: 'Deathblows still to learn' });
@@ -232,6 +234,9 @@ export function xgExtractor(): AssetExtractor {
             }
             if (assetId === XG_PORTRAITS_ASSET_ID) {
                 return xgPortraitOutputs(primary.fs);
+            }
+            if (assetId === XG_GEARS_ASSET_ID) {
+                return xgGearOutputs(primary.fs);
             }
             if (assetId === CHAPTERS_ASSET_ID) {
                 return [extractChapterLabels(primary.fs)];

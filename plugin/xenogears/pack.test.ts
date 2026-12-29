@@ -19,9 +19,10 @@ const STAND_INS = ['icon_equip_badge_a', 'icon_equip_badge_b', 'icon_zohar_emble
 const HEDGES = / \/ |\/|\bor\b|\b[Rr]are\b|[Ll]ate-game|trophy|keepsake/;
 
 describe('Xenogears pictures and facts', () => {
-    it("PICS-01: no Gear shows its pilot's portrait: a Gear with no picture of its own shows none", () => {
+    it("PICS-01: no Gear shows its pilot's portrait: each has a picture of its own", () => {
         expect(portraits.size).toBeGreaterThan(5);
-        for (const g of XG_GEARS) expect(itemIcon(g.id), g.id).toBeUndefined();
+        for (const g of XG_GEARS) expect(portraits.has(itemIcon(g.id)), g.id).toBe(false);
+        expect(new Set(XG_GEARS.map(g => itemIcon(g.id))).size).toBe(XG_GEARS.length);
     });
 
     it('PICS-01: no key item, accessory or Gear part shows a menu emblem in place of its own picture', () => {

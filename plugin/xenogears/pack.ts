@@ -29,6 +29,7 @@ import {
     type XgFactSpec,
 } from './items.js';
 import { XG_MANUAL } from './manual.js';
+import { xgGearIconId } from './gears.js';
 import { PIN_CATEGORIES } from './pin-categories.js';
 import { XG_ON_DISC_2, XG_SHIP_FLIES, XG_WAYS_IN, xgLocationName } from './places.js';
 
@@ -472,6 +473,7 @@ const collectibles: CollectibleSet[] = [
         entries: XG_GEARS.map(g => ({
             id: g.id,
             name: g.label,
+            icon: xgGearIconId(g.id),
             ...checklistFacts(g),
             locationId: g.locationId,
             locationName: xgLocationName(g.locationId),
@@ -523,6 +525,7 @@ const catalogue: Catalogue = {
         ...XG_GEARS.map(g => ({
             id: g.id,
             label: g.label,
+            icon: xgGearIconId(g.id),
             category: 'Gear & Omnigear',
             ...(g.where === undefined ? {} : { source: g.where }),
         })),

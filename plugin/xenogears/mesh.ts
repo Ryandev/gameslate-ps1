@@ -17,6 +17,7 @@ import type { XgThing } from './things.js';
  */
 const MODELS_AT = 0x138;
 const PART_HEADER = 0x10;
+const PART_BYTES = 0x38;
 const FACE_BYTES = 8;
 const SECTOR = 2048;
 
@@ -49,6 +50,12 @@ const TURN = 4096;
 const cos = (a: number): number => Math.cos((a * 2 * Math.PI) / TURN);
 const sin = (a: number): number => Math.sin((a * 2 * Math.PI) / TURN);
 
+/** Its turn alone, as the rows of a 3x3, y still down. */
+export function turnXg([rx, ry, rz]: Readonly<Vec3>): number[] {
+    const [sx, cx, sy, cy, sz, cz] = [sin(rx), cos(rx), sin(ry), cos(ry), sin(rz), cos(rz)];
+    return [cz * cy, -sz * cy, sy, sz * cx + cz * sy * sx, cz * cx - sz * sy * sx, -cy * sx, sz * sx - cz * sy * cx, cz * sx + sz * sy * cx, cy * cx];
+}
+
 /** The console's turn about x, then y, then z, and the thing's place; y up. */
 function placed({ turn: [rx, ry, rz], place: [tx, ty, tz] }: Pick<XgThing, 'turn' | 'place'>): (x: number, y: number, z: number) => Vec3 {
     if (rx === 0 && ry === 0 && rz === 0) return (x, y, z) => [x + tx, 0 - y - ty, z + tz];
@@ -67,12 +74,18 @@ export function readXgMesh(field: Uint8Array, things: readonly XgThing[]): XgFac
     const models = decompressXgLzss(field.subarray(view.getUint32(MODELS_AT, true)));
     const from = new DataView(models.buffer, models.byteOffset, models.byteLength);
     const faces: XgFace[] = [];
-    for (const thing of things) readModel(from, from.getUint32(4 + thing.model * 4, true), placed(thing), faces);
+    for (const thing of things) readModel(from, from.getUint32(4 + thing.model * 4, true), { part: 0, place: placed(thing) }, faces);
     return faces;
 }
 
-function readModel(from: DataView, base: number, place: (x: number, y: number, z: number) => Vec3, faces: XgFace[]): void {
-    const part = base + PART_HEADER;
+interface XgPart {
+    readonly part: number;
+    readonly place: (x: number, y: number, z: number) => Vec3;
+}
+
+/** The faces of one part of the model at `base`, added to `faces`: a field's thing has one part, a Gear one a joint. */
+export function readModel(from: DataView, base: number, { part: number, place }: XgPart, faces: XgFace[]): void {
+    const part = base + PART_HEADER + number * PART_BYTES;
     const vertices = base + from.getUint32(part + 8, true);
     const points = Array.from({ length: from.getUint16(part + 2, true) }, (_, i): Vec3 => {
         const o = vertices + i * 8;

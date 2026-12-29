@@ -189,6 +189,7 @@ export const XG_DISC_DIRS = {
     menuUi: 0x10,
     textTables: 0x11,
     worldmap: 0x24,
+    gears: 0x29,
 } as const;
 
 export interface XgFatEntry {
