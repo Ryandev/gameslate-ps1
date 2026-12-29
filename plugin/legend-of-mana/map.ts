@@ -7,6 +7,7 @@ import {
     type MapLandmark,
 } from '@gameslate/sdk';
 import { PADDING, VIEW_WIDTH, type Vec3 } from '../topdown.js';
+import { treasurePins } from '../treasure-pins.js';
 import { LOM_CHESTS_SET } from './addresses.js';
 import { lomLocationName } from './places.js';
 import { lomRoomNames } from './rooms.js';
@@ -234,16 +235,19 @@ function padNorthUpLandmarks(
     ];
 }
 
+/** What a land's pins ask the disc: another room's land, and an item's name. */
+export type LomNames = Pick<LomDiscIndex, 'findLand' | 'itemName'>;
+
 function landmarksForLomRoom(
     landId: string,
     room: LomRoomFloorplan,
     names: ReadonlyMap<number, string>,
-    findLand: LomDiscIndex['findLand'],
+    disc: LomNames,
 ): MapLandmark[] {
     const pins: MapLandmark[] = [];
     const destination = (sceneId: number): string => {
         if (sceneId === LOM_WORLD_MAP_TARGET) return "To Fa'Diel World Map";
-        const land = findLand(sceneId);
+        const land = disc.findLand(sceneId);
         if (land !== undefined && land !== landId) return `To ${lomLocationName(land)}`;
         const name = names.get(sceneId);
         /* a scene the build draws no room for has no name to give */
@@ -259,13 +263,16 @@ function landmarksForLomRoom(
     });
 
     room.chests.forEach((chest, idx) => {
-        pins.push({
+        const { gives } = chest;
+        const chestPins = treasurePins({
             id: `chest_s${room.sceneId}_${idx}`,
             label: 'Treasure Chest',
+            contents: 'item' in gives ? disc.itemName(gives.item) : `${gives.lucre} Lucre`,
             world: onPainting(chest.position),
             kind: 'poi',
-            ...(chest.opened ? { collectedBy: { bit: { set: LOM_CHESTS_SET, ...chest.opened } } } : {}),
+            collectedBy: { bit: { set: LOM_CHESTS_SET, ...chest.opened } },
         });
+        for (const pin of chestPins) pins.push(pin);
     });
     return pins;
 }
@@ -280,7 +287,7 @@ export interface LomRoomDrawing {
 export function buildLomLandMap(
     opts: { id: string; name: string },
     rooms: readonly LomRoomFloorplan[],
-    findLand: LomDiscIndex['findLand'],
+    disc: LomNames,
 ): { drawings: LomRoomDrawing[]; location: LomLocationMeta } {
     if (rooms.length === 0) {
         throw new Error(`${opts.id}: no field scenes found on Legend of Mana disc`);
@@ -309,7 +316,7 @@ export function buildLomLandMap(
                 headingSign: LOM_HEADING_SIGN,
                 landmarks: padNorthUpLandmarks(
                     fit,
-                    landmarksForLomRoom(opts.id, room, names, findLand),
+                    landmarksForLomRoom(opts.id, room, names, disc),
                     `s${room.sceneId}`,
                 ),
             },

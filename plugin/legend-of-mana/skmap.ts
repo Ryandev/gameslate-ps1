@@ -25,6 +25,10 @@ import { SKMAP_LOAD_BASE } from './skmap-base.js';
 const SKMAP_MAGIC = 'SKmapDat';
 const MAX_SCENE_ID = 935;
 const MENU_EVENT_TITLES_OFF = 0x1df9c;
+/* the names of the 256 things a bag holds: a `u16` from here to each, then the names (the same list as `BIN/FIELD.BIN`'s) */
+const MENU_ITEM_NAMES_OFF = 0x17f58;
+const ITEM_NAMES = 256;
+const ITEM_NAME_MAX_BYTES = 48;
 /* a map holds up to four rooms */
 const MAX_ROOMS_OF_MAP = 4;
 
@@ -36,6 +40,18 @@ const COMMON_CHEST_SIGNATURE: readonly number[] = [
     0x10, 0x00, 0x08, 0x40, 0x40, 0xe0, 0x0c, 0x01,
     0x02, 0xff, 0x10, 0x00, 0x09, 0x40, 0x50, 0xe0,
 ];
+
+/*
+ * Where a chest's script hands over what its record holds (slot 4 of the 16): these bytes, then the
+ * opcode, then `ENDS_GIVE`. Two are on the disc: an item by its number, and an amount of Lucre.
+ */
+const GIVES_SLOT = 4;
+const BEFORE_GIVE: readonly number[] = [0x44, 0x00, 0x4a, 0x1e, 0x44, 0x30];
+const AFTER_GIVE: readonly number[] = [0x40, 0xe0];
+const GIVE_ITEM = 0x13;
+const GIVE_LUCRE = 0x39;
+/* the longest of them gives 190 bytes in; past its own end is another script or the scene's text */
+const CHEST_SCRIPT_BYTES = 400;
 
 type Point = readonly [x: number, z: number];
 
@@ -58,8 +74,9 @@ export interface LomRoomExit {
 
 export interface LomRoomChest {
     readonly position: Vec3;
-    /** The bit of `LOM_CHEST_FLAGS` its own script sets as it opens; null where the game keeps none. */
-    readonly opened: { readonly index: number; readonly mask: number } | null;
+    /** The bit of `LOM_CHEST_FLAGS` its own script sets as it opens. */
+    readonly opened: { readonly index: number; readonly mask: number };
+    readonly gives: { readonly item: number } | { readonly lucre: number };
 }
 
 export interface LomRoomFloorplan {
@@ -86,6 +103,8 @@ export interface LomDiscIndex {
     readonly landRooms: (landId: string) => readonly LomRoomFloorplan[];
     /** the land a scene is in, without reading it */
     readonly findLand: (sceneId: number) => string | undefined;
+    /** what the game calls one of the 256 things a bag holds */
+    readonly itemName: (item: number) => string;
     /** a room as the game paints it */
     readonly picture: (room: Pick<LomRoomFloorplan, 'mapId' | 'roomOfMap'>) => LomPicture;
 }
@@ -223,9 +242,9 @@ export function lomRoomByCode(code: string, roomOf: (code: string) => number | u
 
 /**
  * The bit a treasure chest's script sets as it opens. The game itself places the chest only while
- * that bit is 0, so its record names the bit twice; the one chest that doesn't belongs to an Event.
+ * that bit is 0, so its record names the bit twice; null for the one that doesn't, which an Event places.
  */
-function chestOpenedBit(img: DataView, record: number): LomRoomChest['opened'] {
+function chestOpenedBit(img: DataView, record: number): LomRoomChest['opened'] | null {
     const flag = img.getUint16(record + 16 + 5 * 2, true) & 0x7fff;
     const placedWhile = { flag: img.getUint16(record + 4, true), atMost: img.getUint8(record + 7) };
     const index = (flag >>> 3) - LOM_CHEST_FLAGS.start;
@@ -235,6 +254,22 @@ function chestOpenedBit(img: DataView, record: number): LomRoomChest['opened'] {
         () => `a chest's flag 0x${flag.toString(16)} is outside the chests' bytes`,
     );
     return { index, mask: 1 << (flag & 7) };
+}
+
+/** What a treasure chest gives, by the script its record runs when it's opened (slot 0). */
+function chestGives(img: DataView, record: number, evBytes: Uint8Array): LomRoomChest['gives'] {
+    const events = new DataView(evBytes.buffer, evBytes.byteOffset, evBytes.byteLength);
+    const start = events.getUint16((img.getUint16(record + 16, true) & 0x7fff) * 2, true);
+    const amount = img.getUint16(record + 16 + GIVES_SLOT * 2, true);
+    const end = Math.min(evBytes.length, start + CHEST_SCRIPT_BYTES);
+    for (let p = start; p < end; p++) {
+        const op = p + BEFORE_GIVE.length;
+        if (!matchesSignature(evBytes, p, BEFORE_GIVE) || !matchesSignature(evBytes, op + 1, AFTER_GIVE)) continue;
+        if (evBytes[op] === GIVE_LUCRE) return { lucre: amount };
+        guard(evBytes[op] === GIVE_ITEM && amount < ITEM_NAMES, () => `a chest gives ${amount} by the unknown opcode 0x${evBytes[op]?.toString(16)}`);
+        return { item: amount };
+    }
+    throw new Error('a treasure chest whose script gives nothing');
 }
 
 function resolveEventScriptTargets(
@@ -491,7 +526,9 @@ export function parseLomSceneFloorplan(
                 if (sIdx < scriptCount) {
                     const sOff = evView.getUint16(sIdx * 2, true);
                     if (matchesSignature(evBytes, sOff, COMMON_CHEST_SIGNATURE)) {
-                        chests.push({ position: [wx, floorUnder(polygons, [wx, wz]), wz], opened: chestOpenedBit(imgView, rOff) });
+                        const opened = chestOpenedBit(imgView, rOff);
+                        /* LOM-08: the Event's own chest can never tick, so it isn't drawn */
+                        if (opened) chests.push({ position: [wx, floorUnder(polygons, [wx, wz]), wz], opened, gives: chestGives(imgView, rOff, evBytes) });
                         continue;
                     }
                 }
@@ -573,7 +610,14 @@ export function indexLomDiscScenes(disc: PsxDisc): LomDiscIndex {
             return parseLomSceneFloorplan(sceneId, code, landId, img, cdIndex, mapCache, roomOfMap) ?? [];
         });
     };
+    let itemNames: readonly string[] | undefined;
     return {
+        itemName(item) {
+            itemNames ??= readLomItemNames(disc);
+            const name = itemNames[item];
+            guard(name !== undefined && name !== '', () => `the disc names no item ${item}`);
+            return name;
+        },
         landRooms(landId) {
             const rooms = lands.get(landId) ?? readLand(landId);
             lands.set(landId, rooms);
@@ -588,12 +632,25 @@ export function indexLomDiscScenes(disc: PsxDisc): LomDiscIndex {
     };
 }
 
-export function extractLomEventLabels(disc: PsxDisc): MissionLabels {
+function readMenu(disc: PsxDisc): Uint8Array {
     const entry = disc.findFile('BIN/MENU.BIN');
     if (!entry || entry.size <= 0) {
         throw new Error('BIN/MENU.BIN missing on Legend of Mana disc');
     }
-    const menu = decompressLomStream(disc.readRange(entry.lba, entry.size));
+    return decompressLomStream(disc.readRange(entry.lba, entry.size));
+}
+
+export function readLomItemNames(disc: PsxDisc): string[] {
+    const menu = readMenu(disc);
+    const view = new DataView(menu.buffer, menu.byteOffset, menu.byteLength);
+    guard(MENU_ITEM_NAMES_OFF + ITEM_NAMES * 2 <= menu.byteLength, 'BIN/MENU.BIN ends before its item names (0x17F58)');
+    return Array.from({ length: ITEM_NAMES }, (_, i) =>
+        decodeLomText(menu, MENU_ITEM_NAMES_OFF + view.getUint16(MENU_ITEM_NAMES_OFF + i * 2, true), ITEM_NAME_MAX_BYTES),
+    );
+}
+
+export function extractLomEventLabels(disc: PsxDisc): MissionLabels {
+    const menu = readMenu(disc);
     if (MENU_EVENT_TITLES_OFF + 156 > menu.byteLength) {
         throw new Error('BIN/MENU.BIN truncated before Event title table (0x1DF9C)');
     }

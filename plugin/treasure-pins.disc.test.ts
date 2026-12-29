@@ -11,6 +11,8 @@ import { Ff7Discs, ff7ExtractorFor } from './final-fantasy-vii/assets.js';
 import { FF7_KERNEL_FILE, ff7NameLists, readFf7Kernel } from './final-fantasy-vii/kernel.js';
 import { openPsxDisc, type PsxDisc } from './psx-iso.js';
 import { isTakenPin } from './treasure-pins.js';
+import { lomExtractor } from './legend-of-mana/assets.js';
+import { readLomItemNames } from './legend-of-mana/skmap.js';
 import { openXgDiscFs } from './xenogears/addresses.js';
 import { xgExtractor } from './xenogears/assets.js';
 import { readXgItemNameTables } from './xenogears/walkmesh.js';
@@ -26,6 +28,8 @@ interface Game {
     readonly itemNames: (disc: PsxDisc) => readonly string[];
     /** at least so many things on the disc */
     readonly atLeast: number;
+    /** and so many names, over 200 unless said */
+    readonly names?: number;
 }
 const env = process.env;
 const GAMES: readonly Game[] = [
@@ -47,6 +51,7 @@ const GAMES: readonly Game[] = [
         },
         atLeast: 260,
     },
+    { id: 'LOM-24', files: [env['LOM_ROM']], extractor: lomExtractor, itemNames: readLomItemNames, atLeast: 160, names: 180 },
     {
         id: 'FF7-18',
         files: [env['FF7_CD1_ROM']],
@@ -76,7 +81,7 @@ const stateOf = (byte: number): GameState => ({
     flagSets: new Proxy({}, { get: () => new Array<number>(0x500).fill(byte) }),
 });
 
-describe.each(GAMES)('CT-19, XG-15, CC-15, FF7-18: what a treasure holds, on the disc: $id', ({ files, extractor, itemNames, atLeast }) => {
+describe.each(GAMES)('CT-19, XG-15, CC-15, FF7-18, LOM-24: what a treasure holds, on the disc: $id', ({ files, extractor, itemNames, atLeast, names: atLeastNames = 200 }) => {
     it.runIf(files.every(f => f))(
         'no pin of an unfound thing names an item, and a found one still says what it held',
         () => {
@@ -90,7 +95,7 @@ describe.each(GAMES)('CT-19, XG-15, CC-15, FF7-18: what a treasure holds, on the
                         return itemNames(disc);
                     }).filter(name => name.trim() !== ''),
                 );
-                expect(names.size).toBeGreaterThan(200);
+                expect(names.size).toBeGreaterThan(atLeastNames);
                 const built = extractor();
                 const pins: MapLandmark[] = built
                     .listAssets(inputs, 'folder')
@@ -127,7 +132,7 @@ describe.each(GAMES)('CT-19, XG-15, CC-15, FF7-18: what a treasure holds, on the
                 for (const fd of fds) fs.closeSync(fd);
             }
         },
-        /* not a budget: it builds every map of the four games */
+        /* not a budget: it builds every map of the five games */
         600_000,
     );
 });

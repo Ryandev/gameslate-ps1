@@ -27,8 +27,8 @@ Sonic Unleashed's: Ref read like the manuals that used to come with games.
   puts the flag its own script sets into the pin, and the live read watches the saved bytes those flags sit
   in. The game places a chest only while its flag is 0, so an opened one doesn't come back; starting again from a
   cleared save clears the flags, and the pins with them. (2026-12-24, the lead)
-- **LOM-08** A chest the game keeps no such flag for is pinned and never ticked: one of the two in Madora
-  Beach's scene 65, which an Event places.
+- **LOM-08** A chest the game keeps no such flag for has no pin, as it could never tick: one of the two in Madora
+  Beach's scene 65, which an Event places. (2026-12-29, the lead; it had a pin until then)
 - **LOM-09** A room's floor plan is its own: a map file holds up to four rooms and several scenes share it;
   the doors into a scene name which room it is,
   and for a scene no door leads to, its code where that says. (2026-12-24: every scene drew the first room, 191 of them wrongly)
@@ -67,3 +67,5 @@ Sonic Unleashed's: Ref read like the manuals that used to come with games.
   20, and 102 in a shared save that read 26. (2026-12-28, the lead)
 - **LOM-23** A Land the hero has placed is named wherever the app lists it, also on a device that never watched it being
   visited; one not placed stays back. The story's opening shows from the start. (2026-12-28, the lead)
+- **LOM-24** A treasure chest's pin says what the chest gives, an item by its name on the player's disc or an amount of
+  Lucre, and keeps it back until the chest is opened, at the spoiler levels that do that. (2026-12-29, gameslate-ps1#10)

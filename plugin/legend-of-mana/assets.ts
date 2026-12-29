@@ -123,7 +123,7 @@ export function lomExtractor(): AssetExtractor {
             const { drawings, location } = buildLomLandMap(
                 { id: land.id, name: land.name },
                 parsed.index.landRooms(land.id),
-                parsed.index.findLand,
+                parsed.index,
             );
             return [
                 ...drawings.flatMap(({ id: drawingId, drawing, room, fit }): AssetOutput[] => [

@@ -1,7 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { isPinCollected, type GameState, type MapLandmark } from '@gameslate/sdk';
+import { evaluate, isPinCollected, type GameState, type MapLandmark } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
+import { isTakenPin } from '../treasure-pins.js';
 import { consolePsx, readsThatDontAbort } from '../fake-psx.js';
 import {
     LOM_ADDR_BOOT_SENTINEL_A,
@@ -20,19 +21,26 @@ import {
 } from './addresses.js';
 import { CD_RES_FIELD_SCENE_BASE, openLomCdIndex } from './decompress.js';
 import { withLomDisc } from './disc.fixtures.js';
-import { buildLomLandMap } from './map.js';
+import { buildLomLandMap, type LomNames } from './map.js';
 import { lomPack } from './pack.js';
 import { LOM_LANDS } from './places.js';
 import { indexLomDiscScenes, lomRoomByCode, lomRoomsOfMaps, type LomRoomChest, type LomRoomFloorplan } from './skmap.js';
 import { lomSource } from './source.js';
 
 const SCENES = 935;
+/* Madora Beach's, with one chest of its own and one an Event places */
+const EVENT_CHEST_SCENE = 65;
 const CHEST_BYTES = LOM_CHEST_FLAGS.end - LOM_CHEST_FLAGS.start;
 
+const NAMES: LomNames = { findLand: () => undefined, itemName: item => `Item ${item}` };
+/* every chest of a hand-made room gives this */
+const HELD = 7;
+
+/* a chest is one pin until it's opened and another after (treasure-pins.ts): the one that stands for it here is the first */
 const pinsOf = (rooms: readonly LomRoomFloorplan[]): MapLandmark[] =>
-    (buildLomLandMap({ id: 'home', name: 'Home' }, rooms, () => undefined).location.map?.layers ?? [])
+    (buildLomLandMap({ id: 'home', name: 'Home' }, rooms, NAMES).location.map?.layers ?? [])
         .flatMap(l => l.landmarks)
-        .filter(p => p.id.startsWith('chest_'));
+        .filter(p => p.id.startsWith('chest_') && !isTakenPin(p));
 
 const roomOf = (opened: ReadonlyArray<LomRoomChest['opened']>): LomRoomFloorplan => ({
     sceneId: 18,
@@ -45,7 +53,7 @@ const roomOf = (opened: ReadonlyArray<LomRoomChest['opened']>): LomRoomFloorplan
     polygons: [],
     exits: [],
     spawns: [],
-    chests: opened.map((o, i) => ({ position: [40 + 40 * i, 0, 100], opened: o })),
+    chests: opened.map((o, i) => ({ position: [40 + 40 * i, 0, 100], opened: o, gives: { item: HELD } })),
 });
 
 const statusOf = (psx: ReturnType<typeof consolePsx>): GameState => {
@@ -100,14 +108,24 @@ describe('Legend of Mana chests', () => {
         expect(reads.survivors).toEqual([]);
     });
 
-    it('LOM-08: a chest the game keeps no flag for is pinned and never ticked', () => {
-        const [pin] = pinsOf([roomOf([null])]);
-        expect(pin?.label).toBe('Treasure Chest');
-        expect(pin?.collectedBy).toBeUndefined();
+    it('LOM-24: a chest says what is in it once opened, and until then keeps it back', () => {
+        const room = roomOf([{ index: 0, mask: 0x01 }]);
+        const [chest] = room.chests;
+        if (!chest) throw new Error('no chest');
+        const drawn = (gives: LomRoomChest['gives'], psx: ReturnType<typeof consoleWith>) => {
+            const state = statusOf(psx);
+            const { location } = buildLomLandMap({ id: 'home', name: 'Home' }, [{ ...room, chests: [{ ...chest, gives }] }], NAMES);
+            return (location.map?.layers[0]?.landmarks ?? [])
+                .filter(p => p.id.startsWith('chest_') && !(p.hiddenWhen && evaluate(p.hiddenWhen, state) === 'met'))
+                .map(p => [p.label, p.context, p.contextRevealWhen && evaluate(p.contextRevealWhen, state)]);
+        };
+        expect(drawn({ item: HELD }, consoleWith())).toEqual([['Treasure Chest', 'Holds Item 7.', 'unmet']]);
+        expect(drawn({ item: HELD }, consoleWith(0, 0x01))).toEqual([['Treasure Chest: Item 7', undefined, undefined]]);
+        expect(drawn({ lucre: HELD }, consoleWith(0, 0x01))).toEqual([['Treasure Chest: 7 Lucre', undefined, undefined]]);
     });
 
     const rom = process.env['LOM_ROM'] ?? '';
-    it.skipIf(!rom)("LOM-07, LOM-08, LOM-09: on the disc every chest but one Event's ticks, and stands inside its room", () => {
+    it.skipIf(!rom)("LOM-07, LOM-08, LOM-09, LOM-24: on the disc every chest drawn ticks, names what it holds and stands inside its room", () => {
         withLomDisc(rom, disc => {
             const index = indexLomDiscScenes(disc);
             const files = openLomCdIndex(disc);
@@ -117,7 +135,8 @@ describe('Legend of Mana chests', () => {
             );
             const idOfCode = new Map(LOM_LANDS.flatMap(l => index.landRooms(l.id)).map(r => [r.sceneCode, r.sceneId]));
             let [past, agree] = [0, 0];
-            const untold: number[] = [];
+            const held = new Set<string>();
+            const madora: number[] = [];
             const outside: number[] = [];
             let ticks = 0;
             for (const land of LOM_LANDS) {
@@ -131,16 +150,20 @@ describe('Legend of Mana chests', () => {
                         agree += 1;
                     }
                     past += room.roomOfMap > 0 ? 1 : 0;
-                    const bits = room.chests.flatMap(c => (c.opened ? [`${c.opened.index}:${c.opened.mask}`] : []));
+                    const bits = room.chests.map(c => `${c.opened.index}:${c.opened.mask}`);
                     expect(new Set(bits).size, `scene ${room.sceneId}`).toBe(bits.length);
                     ticks += bits.length;
-                    if (bits.length < room.chests.length) untold.push(room.sceneId);
+                    if (room.sceneId === EVENT_CHEST_SCENE) madora.push(bits.length);
+                    for (const { gives } of room.chests) held.add('item' in gives ? index.itemName(gives.item) : 'Lucre');
                     if (room.chests.some(({ position: [x, , z] }) => x > room.width || z > room.depth)) outside.push(room.sceneId);
                 }
             }
             expect(past).toBeGreaterThan(100);
             expect(agree).toBeGreaterThan(20);
-            expect(untold).toEqual([65]);
+            expect(madora).toEqual([1]);
+            expect(held).toContain('Lucre');
+            expect(held.size).toBeGreaterThan(40);
+            for (const name of held) expect(name).toMatch(/^[A-Z][\w' -]+$/);
             expect(outside).toEqual([]);
             expect(ticks).toBeGreaterThan(150);
         });

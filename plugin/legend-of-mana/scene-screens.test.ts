@@ -95,7 +95,7 @@ describe.skipIf(!rom || !runsFolder)("Legend of Mana's painted rooms beside the 
                     if (share > (places.get(key)?.best ?? 0)) places.set(key, { best: share, shifted });
 
                     /* the affine the Map is given, from the state's position to the picture's pixel and the screen's */
-                    const layer = buildLomLandMap({ id: land, name: land }, [room], index.findLand).location.map?.layers[0];
+                    const layer = buildLomLandMap({ id: land, name: land }, [room], index).location.map?.layers[0];
                     const [a, , , , d] = layer?.affine ?? [];
                     if (a === undefined || d === undefined) throw new Error('no affine');
                     /* how much of the screen isn't the painting where a sprite's feet are said to be, and 40 pixels either side */

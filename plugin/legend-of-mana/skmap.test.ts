@@ -113,6 +113,8 @@ interface SyntheticChest {
     readonly flag: number;
     /** what the game places it by; its own flag at 0 unless given */
     readonly placedWhile?: { readonly flag: number; readonly min: number; readonly max: number };
+    /** the opcode its script gives with, and what it's given: item 0x89 unless said */
+    readonly gives?: readonly [opcode: number, operand: number];
 }
 
 const CHEST: SyntheticChest = { x: 150, z: 140, flag: 0xb00 };
@@ -123,13 +125,14 @@ function buildSyntheticSceneImg(mapId: number, chest: SyntheticChest = CHEST): U
      * 0x00..0x27: SceneHeader (layoutOff=0x30, eventOff=0x94, stringsOff=0xE8, actorsOff=0x28)
      * 0x28..0x2F: actors header (+4 u16 mapId)
      * 0x30..0x93: layout section: count=2 + 2 * 48-byte FieldLayoutRecords:
-     *   - record 0: chest at (150, 140), kind 0, placed while its flag is 0, source=5, slot 5 = its flag, slot 15 = 0x8001 (script 1)
+     *   - record 0: chest at (150, 140), kind 0, placed while its flag is 0, source=5, slot 0 = 0x8003 (script 3), slot 4 = what it holds, slot 5 = its flag, slot 15 = 0x8001 (script 1)
      *   - record 1: cave doorway trigger at (310, 90), slot 0 = 0x8002 (script 2 -> scene 36)
      * 0x94..0xE7: event_scripts:
-     *   - 3 scripts (offset table = 6 bytes: [6, 12, 36])
-     *   - script 0 (6..12): `0x02 <s16 delta>` calling shared subroutine at offset 44 -> `0x85` World Map (nibble 10)
+     *   - 4 scripts (offset table = 8 bytes: [8, 12, 36, 52])
+     *   - script 0 (8..12): `0x02 <s16 delta>` calling shared subroutine at offset 44 -> `0x85` World Map (nibble 10)
      *   - script 1 (12..36): 24-byte `COMMON_CHEST_INITIALIZER` signature
      *   - script 2 (36..44): direct `0x85` `change_scene` to scene 36 (`d0 = 0x81`, `d1 = 0x88`, u16 36, trailing 0x00)
+     *   - script 3 (52..61): the opcode that gives what a chest holds, between the bytes the disc has round it
      *   - shared subroutine (44..50): `0x85`, `d0 = 0x8A` (k0=10 => 0xFFFF, k1=8 => 0), `d1 = 0x88`, trailing 0x00
      */
     const buf = new Uint8Array(0xf0);
@@ -147,6 +150,9 @@ function buildSyntheticSceneImg(mapId: number, chest: SyntheticChest = CHEST): U
     view.setUint16(r0 + 4, flag, true);
     buf.set([min, max], r0 + 6);
     view.setUint32(r0 + 8, chest.x | (chest.z << 16), true);
+    const [giveOpcode, given] = chest.gives ?? [0x13, 0x89];
+    view.setUint16(r0 + 16, 0x8003, true);
+    view.setUint16(r0 + 16 + 4 * 2, given, true);
     /* bit 15 is which way the chest faces */
     view.setUint16(r0 + 16 + 5 * 2, 0x8000 | chest.flag, true);
     buf[r0 + 12] = 0x05;
@@ -159,13 +165,14 @@ function buildSyntheticSceneImg(mapId: number, chest: SyntheticChest = CHEST): U
     /* Event scripts @ 0x94 */
     const ev = buf.subarray(0x94, 0xe8);
     const evView = new DataView(ev.buffer, ev.byteOffset, ev.byteLength);
-    evView.setUint16(0, 6, true);
+    evView.setUint16(0, 8, true);
     evView.setUint16(2, 12, true);
     evView.setUint16(4, 36, true);
+    evView.setUint16(6, 52, true);
 
-    /* Script 0 @ 6: call subroutine at ev offset 44 (`6 + 3 + delta = 44` => `delta = 35`) */
-    ev[6] = 0x02;
-    evView.setInt16(7, 35, true);
+    /* Script 0 @ 8: call subroutine at ev offset 44 (`8 + 3 + delta = 44` => `delta = 33`) */
+    ev[8] = 0x02;
+    evView.setInt16(9, 33, true);
 
     /* Script 1 @ 12: 24-byte COMMON_CHEST_INITIALIZER */
     ev.set(
@@ -179,6 +186,9 @@ function buildSyntheticSceneImg(mapId: number, chest: SyntheticChest = CHEST): U
 
     /* Script 2 @ 36: `0x85` direct scene 36 */
     ev.set([0x85, 0x81, 0x88, 36, 0, 0x00], 36);
+
+    /* Script 3 @ 52 */
+    ev.set([0x44, 0x00, 0x4a, 0x1e, 0x44, 0x30, giveOpcode, 0x40, 0xe0], 52);
 
     /* Shared subroutine @ 44: `0x85` World Map (`0xFFFF`) */
     ev.set([0x85, 0x8a, 0x88, 0x00], 44);
@@ -278,7 +288,7 @@ describe('Legend of Mana SKmapDat & .IMG room parser (disc-free)', () => {
         });
         expect(room?.spawns).toEqual([[120, 30, 240]]);
         /* LOM-15: the chest stands on the slope, and the door as high as its marker says */
-        expect(room?.chests).toEqual([{ position: [150, 12, 140], opened: { index: 0, mask: 1 } }]);
+        expect(room?.chests).toEqual([{ position: [150, 12, 140], opened: { index: 0, mask: 1 }, gives: { item: 0x89 } }]);
         expect(room?.exits).toEqual([
             { position: [200, 16, 300], targetSceneId: LOM_WORLD_MAP_TARGET },
             { position: [310, 0, 90], targetSceneId: 36 },
@@ -356,19 +366,27 @@ describe('Legend of Mana SKmapDat & .IMG room parser (disc-free)', () => {
         expect(() => lomRoomsOfMaps(imgs)).toThrow(/scene 40: doors name both room 0 and 1/);
     });
 
+    const chestsOf = (chest: SyntheticChest) => {
+        const { disc } = discOf([{ id: 18, code: 'MHM_RM00', lba: 200, img: buildSyntheticSceneImg(7, chest) }]);
+        return indexLomDiscScenes(disc).landRooms('home')[0]?.chests ?? [];
+    };
+
+    it('LOM-24: a chest gives what its own script hands over: an item by its number, or Lucre', () => {
+        const givenBy = (...gives: [number, number]) => chestsOf({ ...CHEST, gives }).map(c => c.gives);
+        expect(givenBy(0x13, 0x64)).toEqual([{ item: 0x64 }]);
+        expect(givenBy(0x39, 0x64)).toEqual([{ lucre: 0x64 }]);
+        expect(() => givenBy(0x14, 0x64)).toThrow(/unknown opcode 0x14/);
+        expect(() => givenBy(0x13, 0x100)).toThrow(/gives 256/);
+    });
+
     it('LOM-07: a chest is opened by the one flag its script sets and the game places it by', () => {
-        const openedBy = (chest: SyntheticChest) => {
-            const { disc } = discOf([{ id: 18, code: 'MHM_RM00', lba: 200, img: buildSyntheticSceneImg(7, chest) }]);
-            const chests = indexLomDiscScenes(disc).landRooms('home')[0]?.chests ?? [];
-            expect(chests).toHaveLength(1);
-            return chests[0]?.opened;
-        };
-        expect(openedBy({ ...CHEST, flag: 0xb0a })).toEqual({ index: 1, mask: 0x04 });
-        expect(openedBy({ ...CHEST, flag: 0xbe0 })).toEqual({ index: 28, mask: 0x01 });
-        /* LOM-08: placed by something else, as the Event's chest is */
-        expect(openedBy({ ...CHEST, flag: 0xff, placedWhile: { flag: 0x11ec, min: 7, max: 7 } })).toBeNull();
-        expect(openedBy({ ...CHEST, placedWhile: { flag: 0xb01, min: 0, max: 0 } })).toBeNull();
-        expect(openedBy({ ...CHEST, placedWhile: { flag: 0xb00, min: 0x10, max: 0x10 } })).toBeNull();
+        const openedBy = (chest: SyntheticChest) => chestsOf(chest).map(c => c.opened);
+        expect(openedBy({ ...CHEST, flag: 0xb0a })).toEqual([{ index: 1, mask: 0x04 }]);
+        expect(openedBy({ ...CHEST, flag: 0xbe0 })).toEqual([{ index: 28, mask: 0x01 }]);
+        /* LOM-08: placed by something else, as the Event's chest is, it isn't drawn */
+        expect(openedBy({ ...CHEST, flag: 0xff, placedWhile: { flag: 0x11ec, min: 7, max: 7 } })).toEqual([]);
+        expect(openedBy({ ...CHEST, placedWhile: { flag: 0xb01, min: 0, max: 0 } })).toEqual([]);
+        expect(openedBy({ ...CHEST, placedWhile: { flag: 0xb00, min: 0x10, max: 0x10 } })).toEqual([]);
         /* the words that are cleared on leaving a land are not the chests' */
         expect(() => openedBy({ ...CHEST, flag: 0xff })).toThrow(/outside the chests' bytes/);
         expect(() => openedBy({ ...CHEST, flag: 0xc00 })).toThrow(/outside the chests' bytes/);

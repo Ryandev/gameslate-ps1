@@ -24,7 +24,7 @@ describe("Legend of Mana's room names", () => {
             const index = indexLomDiscScenes(disc);
             for (const land of LOM_LANDS) {
                 const rooms = index.landRooms(land.id);
-                const layers = buildLomLandMap(land, rooms, index.findLand).location.map?.layers ?? [];
+                const layers = buildLomLandMap(land, rooms, index).location.map?.layers ?? [];
                 expect(layers.length, land.id).toBeGreaterThan(0);
                 expect(new Set(layers.map(l => l.name)).size, land.id).toBe(layers.length);
                 const shown = layers.flatMap(l => [l.name, ...l.landmarks.map(p => p.label)]).join('\n');

@@ -15,6 +15,7 @@ import {
     LOM_MAP_COLOURS,
     lomPaintedZ,
     lomPictureOnMap,
+    type LomNames,
 } from './map.js';
 import { LOM_LANDS } from './places.js';
 import { indexLomDiscScenes, type LomRoomFloorplan } from './skmap.js';
@@ -75,6 +76,7 @@ describe('Legend of Mana North-up map projection & compass heading', () => {
         }
     });
 
+    const NAMES: LomNames = { findLand: () => undefined, itemName: item => `Item ${item}` };
     const ROOM: LomRoomFloorplan = {
         sceneId: 18,
         sceneCode: 'MHM_RM00',
@@ -87,12 +89,12 @@ describe('Legend of Mana North-up map projection & compass heading', () => {
             { solid: false, slope: false, height0: 10, height1: 0, corners: null, points: [[0, 0], [20, 0], [20, 20]] },
         ],
         exits: [{ position: [40, 30, 0], targetSceneId: 99 }],
-        chests: [{ position: [10, 10, 20], opened: null }],
+        chests: [{ position: [10, 10, 20], opened: { index: 0, mask: 1 }, gives: { item: 7 } }],
         spawns: [],
     };
 
     it('LOM-15: a pin, the outline and the painting meet on the map, a height a pixel up for each unit', () => {
-        const { drawings, location } = buildLomLandMap({ id: 'home', name: 'Home' }, [ROOM], () => undefined);
+        const { drawings, location } = buildLomLandMap({ id: 'home', name: 'Home' }, [ROOM], NAMES);
         const layer = location.map?.layers[0];
         const fit = drawings[0]?.fit;
         if (!layer || !fit) throw new Error('no map');
@@ -118,7 +120,7 @@ describe('Legend of Mana North-up map projection & compass heading', () => {
     });
 
     it('LOM-17: a doorway to a room the build draws nothing for says no number', () => {
-        const { location } = buildLomLandMap({ id: 'home', name: 'Home' }, [ROOM], () => undefined);
+        const { location } = buildLomLandMap({ id: 'home', name: 'Home' }, [ROOM], NAMES);
         const layer = location.map?.layers[0];
         expect(layer?.name).toBe('Home — Downstairs');
         expect(layer?.landmarks.find(l => l.kind === 'exit')?.label).toBe('Doorway');
