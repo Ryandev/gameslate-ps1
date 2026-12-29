@@ -184,7 +184,7 @@ export function ctLocationName(locationId: string | undefined): string {
 
 /*
  * The way in to a step's place on its era's map, where it is where the step starts (NEXT-01). Left out: the
- * Cursed Woods and the Giant's Claw, whose steps begin elsewhere, and a place with more ways in than one.
+ * Cursed Woods, the Giant's Claw and Keeper's Dome, whose steps begin elsewhere, and a place with more ways in than one.
  */
 export const CT_WAYS_IN: WaysIn = {
     'leene-square': 'Millennial Fair',
@@ -192,7 +192,6 @@ export const CT_WAYS_IN: WaysIn = {
     cathedral: 'Cathedral',
     'guardia-castle-1000': 'Guardia Castle',
     'arris-dome': 'Arris Dome',
-    'keepers-dome-death-peak': "Keeper's Dome",
     'ozzies-fort': "Ozzie's Fort",
     'geno-dome': 'Geno Dome',
 };

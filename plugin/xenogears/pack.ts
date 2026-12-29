@@ -794,11 +794,17 @@ const catalogue: Catalogue = {
                         '1) RPS Badge: win 5 straight rounds in Lahan Village BEFORE climbing to Citan’s House. 2) H&S Badge: find the boy in each of his hiding places in Bledavik. 3) Tag Badge: bring the three chickens back to the coop at the orphanage in Aquvy. Keep all three: a Chu-chu beside a display case takes them later, still on the first disc, for an A Charger and a Power Ring S.',
                 },
                 {
-                    id: 'ref_missable_nisan_zeboim',
+                    id: 'ref_missable_etherdoubler',
+                    title: 'EtherDoubler from Nisan & Nortune',
+                    summary:
+                        'Nisan’s Accessory Shop sells the EtherDoubler for 30,000 G. Nortune’s arena gives one once your total Battle Points reach 8,000, if you hold none.',
+                },
+                {
+                    id: 'ref_missable_zeboim_lighthouse',
                     title: 'EtherDoubler & Disc 2 Zeboim Lighthouse',
                     revealWhen: ON_DISC_2,
                     summary:
-                        'Nisan’s Accessory Shop sells the EtherDoubler for 30,000 G. Nortune’s arena gives one once your total Battle Points reach 8,000, if you hold none, and a chest in the second Anima Relic dungeon on Disc 2 holds another. On Disc 2 before entering Deus, dive to Zeboim Lighthouse with Emeralda in the active party to trigger her permanent Adult awakening and unlock Big Joe’s GNRS50 shop.',
+                        'A chest in the second Anima Relic dungeon holds another EtherDoubler. Before entering Deus, dive to Zeboim Lighthouse with Emeralda in the active party to trigger her permanent Adult awakening and unlock Big Joe’s GNRS50 shop.',
                 },
             ],
         },

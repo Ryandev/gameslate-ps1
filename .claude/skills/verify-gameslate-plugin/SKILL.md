@@ -749,6 +749,8 @@ not deployed yet comes with the plugin build (`GAMESLATE_PLUGINS_DIR` pointing a
 3. Ask of each: is it true, does it tell what's ahead, can I read it, does it say what to do now? A
    finished save shows what never ticks and what Next still asks for.
 4. Number at most 15 faults, worst first, a cropped picture each. Fix the top ones, then the next.
+   One app run per save: places seen in a late save were named in the early save's next picture, and the judge
+   ranked that as a fault (gameslate-ps1, 2026-12-29).
 5. Have a fresh agent read the fixes: that day every such read found a real fault in one.
 
 **Before filing a fault in a shared tool or test,** read the newest template and `main`'s history: it

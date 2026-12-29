@@ -281,7 +281,8 @@ export const XG_REGISTRY_LOCATIONS: Readonly<Record<string, string>> = {
 
 /*
  * The way in to a step's place on the World Map, where it is where the step starts (NEXT-01). Left out:
- * places reached another way (Ft. Jasper from Nisan, Mahanon in a scene), and the gate caves, one place of several.
+ * places reached another way (Ft. Jasper from Nisan, Mahanon in a scene), the gate caves, one place of several,
+ * the Gear Dock, whose first step starts in Nortune, and Deus, with places to visit before it.
  */
 export const XG_WAYS_IN: WaysIn = {
     'lahan-village': 'Lahan Village',
@@ -291,7 +292,6 @@ export const XG_WAYS_IN: WaysIn = {
     'bledavik-aveh': 'Bledavik (Aveh)',
     'nisan-sanctuary': 'Nisan',
     'nortune-kislev': 'Nortune (Kislev)',
-    'gear-dock-goliath': 'Goliath Factory',
     'ethos-hq': "The 'Ethos' H.Q.",
     'ethos-orphanage': 'Orphanage',
     'zeboim-dig-site': "'Ethos' Dig Site",
@@ -299,7 +299,6 @@ export const XG_WAYS_IN: WaysIn = {
     'anima-dungeon-1': 'Anima Relic 1',
     'anima-dungeon-2': 'Anima Relic 2',
     'snowfield-hideout': 'SnowfieldHideout',
-    deus: 'Deus',
 };
 
 /** Places the story reaches on Disc 2: their names on the World Map wait until the player has been there (XG-29). */

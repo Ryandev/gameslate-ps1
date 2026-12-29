@@ -428,6 +428,8 @@ describe('XG-28: what the pack shows from the first minutes', () => {
         expect(shown.length).toBeGreaterThan(5);
         expect(shown.filter(t => LATE.test(t))).toEqual([]);
         expect(shown.some(t => /RPS Badge: win 5 straight rounds in Lahan Village/.test(t))).toBe(true);
+        /* an accessory sold and won on Disc 1: told then, not on Disc 2 */
+        expect(shown.some(t => /arena gives one once/.test(t))).toBe(true);
     });
 
     it('XG-28: each opens as the story gets there, and all are open on Disc 2', () => {

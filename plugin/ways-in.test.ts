@@ -46,4 +46,16 @@ describe("NEXT-01: Next's mark on a world map", () => {
         expect(pins.length).toBeGreaterThan(5);
         expect(goalPinProblems(pins, knownGoalPins(walkthrough))).toEqual([]);
     });
+
+    it.each([
+        /* the first has its start in Zeal, the second at the End of Time */
+        ['Chrono Trigger', ctPack, ['step_zeal_pendant', 'step_death_peak_revive']],
+        /* planned in Nortune's D-Block; the last has places to visit first that can't be reached from its own */
+        ['Xenogears', xenogearsPack, ['step_gear_dock_goliath', 'step_sidequests_and_deus']],
+    ])('NEXT-01: %s marks no way in for a step that starts somewhere else', (_name, pack, ids) => {
+        const steps = pack.catalogue.walkthrough?.chapters.flatMap(c => c.steps) ?? [];
+        const named = steps.filter(s => ids.includes(s.id));
+        expect(named.map(s => s.id)).toEqual(ids);
+        expect(named.filter(s => s.pinId !== undefined).map(s => s.id)).toEqual([]);
+    });
 });
