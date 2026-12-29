@@ -189,3 +189,5 @@ Read before you write the plugin's tests.
 - **Compare a game's lists by id, not name:** Castlevania has two enemies called "Minotaur".
 - **A longer label can pass every test and still break a line.** Look at it on a phone with the game's
   longest place name (Castlevania's strip, 2026-12-25).
+- **A rule that removes marks needs a test listing what it removed,** each with why: Legend of Mana lost four real doors
+  to a rule whose test only looked at what was left (gameslate-ps1 LOM-27, 2026-12-29).

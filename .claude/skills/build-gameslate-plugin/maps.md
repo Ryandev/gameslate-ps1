@@ -346,6 +346,8 @@ Anything with a place to move through, a track or a board still gets one.
 - **A pin's text must still be true once the thing is found** (Final Fantasy Tactics, 2026-12-24).
 - **A map file can hold several rooms.** Take which one a scene is from the doors that lead to it:
   Legend of Mana drew 191 scenes with another room's plan (2026-12-24).
+- **A door's name is checked by its way back:** build every map and list each named place with no door leading
+  back. That finds misfiled rooms, misread tables and scene jumps (gameslate-ps1 `doors.disc.test.ts`, 2026-12-29).
 - **A list of rooms left holds only rooms the player can enter.** Fill the open tiles from behind each
   shut way, and compare the map with a finished save: what is still grey or pinned there is a square
   nobody enters, or a rule of yours that is wrong. Check boss arenas and a second character's road

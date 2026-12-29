@@ -300,3 +300,5 @@ Read before you read the game's actor list, or put enemies or people on a map or
   choice, not two sections. A choice that would name something unmet takes `revealWhen` (QUEST-63).
 - **A Ref list's `filters` are in the file the player builds:** the release says to build again. A list
   built before them has none, and one opened on the player's area showed nothing (QUEST-24, 2026-12-24).
+- **"Drawn" doesn't mean "a person":** compare the marks with the screen in a room that has statues and doors, and on a
+  black one while a room loads, not only in a town (gameslate-ps1 CC-32, LOM-29, 2026-12-29).

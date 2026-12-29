@@ -30,7 +30,7 @@ const NO_CHARACTER = 0xffff;
 const ROOMS = 700;
 
 /* room/entity of who answers with no line (CC-32), by what their talk does; a body goes by its model elsewhere on the disc */
-/** Moves or makes a sound, no more, but for three where someone near it then speaks: mostly the same three bodies, room after room. */
+/** Moves or makes a sound, no more, but for three, looked at in their models, where the owner of a pet then speaks: 45/5 and 46/6 are cats, 47/7 a beast. */
 const CRIES = [
     '107/9', '155/6', '210/7', '215/4', '216/4', '248/8', '29/6', '29/7', '30/5', '34/4', '39/5', '40/5',
     '41/6', '42/5', '43/5', '44/7', '45/5', '46/6', '47/7', '532/14', '532/16',
