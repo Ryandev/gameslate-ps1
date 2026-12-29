@@ -238,6 +238,7 @@ ground, and the dialogue portraits' file numbers in:
 - `plugin/xenogears/portraits.ts`
 - `plugin/xenogears/portraits.test.ts`
 - `plugin/xenogears/source.ts`
+- `plugin/xenogears/talk.ts`
 - `plugin/xenogears/field-script.ts`
 - `plugin/xenogears/things.ts`
 - `plugin/xenogears/walkmesh.ts`

@@ -91,3 +91,11 @@ Trigger's and Legend of Mana's: Ref read like the manuals that used to come with
   such entry waits, its section's heading says nothing of it, and what can be missed in Lahan is told from the start.
   (2026-12-29, the pages looked at as a player: "Adult Emeralda" and Disc 2 stood in Ref in the first minutes)
 - **XG-29** On the World Map a place the story reaches on Disc 2 is a "?" until the player has been there. (2026-12-29, as XG-28)
+- **XG-30** Someone in a room goes by the name the game shows over what they say when talked to, tied to them by the script
+  they run then; by "Shopkeeper" or "Someone to talk to" where it shows none or more than one; and a thing or a person with
+  nothing to say isn't marked. Never by a number. Someone Ref holds back (XG-28) is named no earlier than Ref names them.
+  (2026-12-29, the pages looked at as a player: "NPC #14")
+- **XG-31** A room is called what the disc says it is: a shop, a Gear shop, the way out to the World Map, where a Memory Cube
+  stands. The disc has no names for rooms, so the floor buttons, which must differ, count the rest from 1 within their place.
+  A door says the place it leads to, or in the same place which of those rooms, else "Doorway". The game's own number for a
+  room is never shown. (2026-12-29, as XG-30: "Area 14", "To Area 13")

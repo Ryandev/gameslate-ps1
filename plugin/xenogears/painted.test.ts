@@ -15,7 +15,7 @@ function fieldOf(...squares: ReadonlyArray<readonly [Square, number]>): XgFieldW
         fieldId: 14,
         vertices: squares.flatMap(([[x0, z0, x1, z1], y]): Vec3[] => [[x0, 0 - y, z0], [x1, 0 - y, z0], [x0, 0 - y, z1], [x1, 0 - y, z1]]),
         triangles: squares.flatMap((_, i) => [[0, 1, 2], [1, 3, 2]].map(([a = 0, b = 0, c = 0]) => ({ v0: i * 4 + a, v1: i * 4 + b, v2: i * 4 + c, walkable: true, jumpLedge: false }))),
-        boundaryEdges: [], groundEdges: [], doorways: [], chests: [], savePoints: [],
+        boundaryEdges: [], groundEdges: [], doorways: [], chests: [], savePoints: [], sells: null,
     };
 }
 

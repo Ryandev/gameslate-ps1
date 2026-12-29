@@ -22,6 +22,7 @@ import {
     XG_WORLD_MAP_ID,
     xgFieldIdsForLocation,
     findXgLocationForField,
+    xgLocationName,
 } from './places.js';
 import { parseWalkmeshBundle, type XgFieldWalkmesh } from './walkmesh.js';
 
@@ -102,7 +103,7 @@ describe('xenogears field partition & map math', () => {
             groundEdges: [],
             doorways: [{ destField: 13, position: [-100, 0, -500] }],
             chests: [],
-            savePoints: [],
+            savePoints: [], sells: null,
         });
 
         expect(drawing.width).toBe(1000);
@@ -113,6 +114,33 @@ describe('xenogears field partition & map math', () => {
         expect(px).toBeLessThan(1000);
         expect(pz).toBeGreaterThan(0);
         expect(pz).toBeLessThan(1000);
+    });
+
+    it('XG-31: a room goes by what the disc says it is, and no door or room by the number the game has for it', () => {
+        const at: Vec3 = [0, 0, 0];
+        const room = (fieldId: number, over: Partial<XgFieldWalkmesh>): XgFieldWalkmesh => ({
+            fieldId,
+            vertices: [at, [100, 0, 0], [0, 0, 100]],
+            triangles: [{ v0: 0, v1: 1, v2: 2, walkable: true, jumpLedge: false }],
+            boundaryEdges: [], groundEdges: [], doorways: [], chests: [], savePoints: [], sells: null,
+            ...over,
+        });
+        const loc = XG_FIELD_LOCATIONS.find(l => xgFieldIdsForLocation(l).includes(14));
+        if (!loc) throw new Error('no place holds field 14');
+        const [first = 0, ...others] = xgFieldIdsForLocation(loc);
+        const [shop = 0, cube = 0, plain = 0] = others;
+        const doors = [-1, shop, cube, plain].map(destField => ({ destField, position: at }));
+        const layers = buildXgFieldLocationMap(loc, [
+            room(first, { doorways: doors }),
+            room(shop, { sells: 'shop' }),
+            room(cube, { savePoints: [{ position: at }] }),
+            room(plain, {}),
+            room(others[3] ?? 0, {}),
+        ]).location.map?.layers;
+        expect(layers?.map(l => l.name)).toEqual(['Way out', 'Shop', 'Memory Cube', 'Area 1', 'Area 2'].map(n => `${loc.name} (${n})`));
+        expect(layers?.[0]?.landmarks?.filter(p => p.kind === 'exit').map(p => p.label)).toEqual([
+            `To ${xgLocationName(XG_WORLD_MAP_ID)}`, 'To the shop', 'To the Memory Cube', 'Doorway',
+        ]);
     });
 
     it('HEIGHT-01, HEIGHT-04, HEIGHT-05: a field hands over its floors y up, a line round the ledge, and pins as high', () => {
@@ -129,7 +157,7 @@ describe('xenogears field partition & map math', () => {
             boundaryEdges: [], groundEdges: [edge],
             doorways: [{ destField: 13, position: [10, -40, 10] }],
             chests: [{ position: [210, -90, 10], itemCode: null, goldAmount: 5, isChest: false, opened: null }],
-            savePoints: [{ position: [0, 20, 90] }],
+            savePoints: [{ position: [0, 20, 90] }], sells: null,
         };
         const { fit, drawing } = xgRoomToDrawing(room);
         expect(drawing.heights?.reach).toBe(XG_HEIGHTS_REACH);
@@ -153,7 +181,7 @@ describe('xenogears field partition & map math', () => {
         const { drawing } = xgRoomToDrawing({
             fieldId: 14, vertices: [[0, 0, 0], [2000, 0, 0], [0, 0, 2000], ...over],
             triangles: [{ v0: 0, v1: 1, v2: 2, walkable: true, jumpLedge: false }, { v0: 3, v1: 4, v2: 5, walkable: true, jumpLedge: false }],
-            boundaryEdges: [], groundEdges: [[over[0], over[1]]], doorways: [], chests: [], savePoints: [],
+            boundaryEdges: [], groundEdges: [[over[0], over[1]]], doorways: [], chests: [], savePoints: [], sells: null,
         });
         const outline = drawing.layers.filter(l => l.stroke === BRIDGE_OUTLINE);
         expect(outline).toHaveLength(1);
@@ -167,7 +195,7 @@ describe('xenogears field partition & map math', () => {
             const { drawing } = xgRoomToDrawing({
                 fieldId: 14, vertices: [[0, 0, 0], [2000, 0, 0], [0, 0, 2000], ...over],
                 triangles: [0, 3].map(v0 => ({ v0, v1: v0 + 1, v2: v0 + 2, walkable: true, jumpLedge: false })),
-                boundaryEdges: [], groundEdges: [[over[0], over[1]]], doorways: [], chests: [], savePoints: [],
+                boundaryEdges: [], groundEdges: [[over[0], over[1]]], doorways: [], chests: [], savePoints: [], sells: null,
             });
             expect(drawing.layers.some(l => l.stroke === BRIDGE_OUTLINE), `${up}`).toBe(outlined);
         }
@@ -182,7 +210,7 @@ describe('xenogears field partition & map math', () => {
             boundaryEdges: [], groundEdges: [],
             doorways: [{ destField: 13, position: [20, 0, 10] }],
             chests: [{ position: [10, 0, 10], itemCode: null, goldAmount: 5, isChest: false, opened: null }],
-            savePoints: [{ position: [30, 0, 10] }],
+            savePoints: [{ position: [30, 0, 10] }], sells: null,
         }]);
         expect(location.map?.layers[0]?.landmarks.map(p => p.world[1])).toEqual([300, 300, 300]);
     });
@@ -194,7 +222,7 @@ describe('xenogears field partition & map math', () => {
         const { fit, drawing } = xgRoomToDrawing({
             fieldId: 14, vertices: corners,
             triangles: [{ v0: 0, v1: 1, v2: 2, walkable: true, jumpLedge: false }, { v0: 1, v1: 3, v2: 2, walkable: true, jumpLedge: false }],
-            boundaryEdges: sides, groundEdges: sides, doorways: [], chests: [], savePoints: [],
+            boundaryEdges: sides, groundEdges: sides, doorways: [], chests: [], savePoints: [], sells: null,
         });
         const places = (path: string): number[][] => [...path.matchAll(/(-?[\d.]+)[ ,](-?[\d.]+)/g)].map(m => [Number(m[1]), Number(m[2])]);
         const near = (p: readonly number[], q: readonly number[]): boolean => Math.hypot((p[0] ?? 0) - (q[0] ?? 0), (p[1] ?? 0) - (q[1] ?? 0)) < 0.2;

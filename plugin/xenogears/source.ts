@@ -31,7 +31,9 @@ import {
 } from './map.js';
 import { XG_DEATHBLOWS_SET, XG_FIGHTERS, xgLearnedMask } from './checklists.js';
 import { XG_TRACKED, type XgEvidenceGroup } from './evidence.js';
+import { XG_PERSON_CHAPTER } from './manual.js';
 import { XG_MENUS_ID, XG_WORLD_MAP_ID, getXgLocationForField } from './places.js';
+import { xgTalkReader, type XgTalkReader, type XgTalks } from './talk.js';
 
 export { XG_GAME_ID } from './addresses.js';
 
@@ -154,6 +156,8 @@ export interface XgRaw {
     readonly chestFlagBytes: readonly number[];
     readonly fieldPlayerActorIdx: number;
     readonly fieldActors: readonly XgRawFieldActor[];
+    /** Who the people among them are, by actor. */
+    readonly fieldTalks: XgTalks;
     readonly worldmapGearMode: number;
     readonly worldmapWx: number;
     readonly worldmapWz: number;
@@ -524,6 +528,31 @@ function xgCounters(
     return counters;
 }
 
+/** Who the game first names late: their name waits for the chapter their Ref entry does (XG-28). */
+const LATE_NAMES: ReadonlyMap<string, number> = new Map(Object.entries(XG_PERSON_CHAPTER));
+const SOMEONE = 'Someone to talk to';
+
+/** What to call someone in the field; null for one with nothing to say. */
+function xgActorName(actorIndex: number, raw: XgRaw): string | null {
+    const talk = raw.fieldTalks.get(actorIndex);
+    /* not read yet: a poll or two after the room opens */
+    if (!talk) return null;
+    switch (talk.kind) {
+        case 'nobody':
+            return null;
+        case 'someone':
+            return SOMEONE;
+        case 'shop':
+            return 'Shopkeeper';
+        case 'renamed':
+            return raw.characters[talk.customName]?.name ?? SOMEONE;
+        case 'named': {
+            const chapter = LATE_NAMES.get(talk.name.toLowerCase()) ?? 0;
+            return xgChapterIndexForProgress(raw.storyProgress) >= chapter ? talk.name : SOMEONE;
+        }
+    }
+}
+
 function xgActors(
     raw: XgRaw,
     tracked: ReadonlySet<XgEvidenceGroup>,
@@ -559,11 +588,12 @@ function xgActors(
             tracked.has('party') && ent.pcCharId < XG_RAM.characterCount
                 ? raw.characters[ent.pcCharId]
                 : undefined;
-        const label = !companion
-            ? `NPC #${ent.actorIndex}`
+        const label: string | null = !companion
+            ? xgActorName(ent.actorIndex, raw)
             : tracked.has('vitals')
               ? `${companion.name} (HP ${companion.hp}/${companion.maxHp})`
               : `Party member #${ent.pcCharId}`;
+        if (label === null) continue;
         npcs.push({
             id: companion ? `pc_${ent.pcCharId}_${ent.actorIndex}` : `npc_${ent.actorIndex}`,
             label,
@@ -596,7 +626,7 @@ function readSlotItemMap(
     return out;
 }
 
-export function readXgRaw(memory: GameMemory): XgRaw | null {
+export function readXgRaw(memory: GameMemory, readTalks: XgTalkReader = xgTalkReader()): XgRaw | null {
     const readTick = (): number | null => {
         const b = memory.read(addr(XG_RAM.playTimeInVsync), 4);
         return b ? b.readInt32LE(0) : null;
@@ -836,6 +866,11 @@ export function readXgRaw(memory: GameMemory): XgRaw | null {
             }
         }
 
+        /* while a room loads, its script and its actors can be two rooms' */
+        const people = fieldTransitionDone === 0 ? [] : fieldActors.filter(a => a.visibleSprite && a.actorIndex !== fieldPlayerActorIdx);
+        const fieldTalks = readTalks(memory, people.map(a => a.actorIndex));
+        if (!fieldTalks) return null;
+
         let worldmapGearMode = 1;
         let worldmapWx = gsBuf.readUInt16LE(gOff(XG_RAM.worldmapSavedPos)) & 0x7fff;
         let worldmapWz = gsBuf.readUInt16LE(gOff(XG_RAM.worldmapSavedPos) + 2) & 0x7fff;
@@ -891,6 +926,7 @@ export function readXgRaw(memory: GameMemory): XgRaw | null {
             chestFlagBytes,
             fieldPlayerActorIdx,
             fieldActors,
+            fieldTalks,
             worldmapGearMode,
             worldmapWx,
             worldmapWz,
@@ -910,11 +946,14 @@ export const xenogearsSource: GamePlugin = {
         [XG_US_CD2_BUILD, { region: 'Xenogears (US Disc 2, SLUS-00669)' }],
     ]),
     executableHints: [],
-    createSession: memory => ({
-        poll: () => {
-            const raw = readXgRaw(memory);
-            return raw ? xgState(raw, Date.now()) : null;
-        },
-        close: () => undefined,
-    }),
+    createSession: memory => {
+        const readTalks = xgTalkReader();
+        return {
+            poll: () => {
+                const raw = readXgRaw(memory, readTalks);
+                return raw ? xgState(raw, Date.now()) : null;
+            },
+            close: () => undefined,
+        };
+    },
 };

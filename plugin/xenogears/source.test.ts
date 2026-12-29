@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { checkCatalogue, evaluate, GameStateSchema, packViewsFor } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
-import { consolePsx } from '../fake-psx.js';
+import { consolePsx, readsThatDontAbort } from '../fake-psx.js';
 import {
     XG_CHAR_OFF,
     XG_CHESTS_SET,
@@ -18,7 +18,7 @@ import { xenogearsPack } from './pack.js';
 import { XG_LOCATION_BY_ID, XG_MENUS_ID, XG_WORLD_MAP_ID } from './places.js';
 import { XG_ALL_GROUPS, XG_EVIDENCE_GROUPS, XG_TRACKED } from './evidence.js';
 import { findXgLocationForField, getXgLocationForField } from './places.js';
-import { seedXgFieldConsole } from './source.fixtures.js';
+import { seedXgFieldConsole, seedXgTalk, xgLine } from './source.fixtures.js';
 import { classifyXgPhase, readXgRaw, xenogearsSource, xgState } from './source.js';
 
 /* The decoder with every evidence group on: what the evidence runs will turn on */
@@ -98,7 +98,7 @@ describe('xenogears PS1 live RAM source and pack views', () => {
             roomId: 423,
         });
         expect(state.npcs?.[1]).toMatchObject({
-            label: 'NPC #4',
+            label: 'Tester',
             x: -90,
             z: 150,
             headingDeg: 0,
@@ -168,6 +168,36 @@ describe('xenogears PS1 live RAM source and pack views', () => {
             },
         };
         expect(readXgRaw(failingMemory)).toBeNull();
+    });
+
+    it('XG-30: an NPC goes by the name over what they say, by what they do, or not at all, never by a number', () => {
+        const labelled = (talk: readonly number[], line: string, progress = 245) => {
+            const psx = seedXgFieldConsole();
+            psx.write(XG_RAM.fieldVarsBackup, 2, progress);
+            psx.write(XG_RAM.fieldVarsLive, 2, progress);
+            seedXgTalk(psx, new Map([[4, talk]]), [xgLine(line)]);
+            return decodeAll(psx.memory)?.npcs?.filter(n => n.id === 'npc_4').map(n => n.label);
+        };
+        const say = [0xd2, 0, 0, 0];
+        expect(labelled(say, 'Old Tester|Hello')).toEqual(['Old Tester']);
+        expect(labelled(say, 'Hello')).toEqual(['Someone to talk to']);
+        expect(labelled([...say, 0xfe, 0x59, 1, 0], 'Welcome')).toEqual(['Shopkeeper']);
+        expect(labelled([0x0d], 'Hello')).toEqual([]);
+        /* named only once Ref names them: at the very start, not yet */
+        expect(labelled(say, 'Billy|Hello', 0)).toEqual(['Someone to talk to']);
+        expect(labelled(say, 'Billy|Hello')).toEqual(['Billy']);
+    });
+
+    it('XG-30: the next room at the same address has its own people, and a failed read aborts the sample', () => {
+        const psx = seedXgFieldConsole();
+        const session = xenogearsSource.createSession(psx.memory);
+        const who = () => session?.poll()?.npcs?.at(-1)?.label;
+        expect(who()).toBe('Tester');
+        seedXgTalk(psx, new Map([[4, [0x0c, 0xd2, 0, 0, 0]]]), [xgLine('Another|Hello')]);
+        expect(who()).toBe('Another');
+        const { reads, survivors } = readsThatDontAbort(psx.memory, m => readXgRaw(m));
+        expect(reads).toContain(0x800adbf0);
+        expect(survivors).toEqual([]);
     });
 
     it('classifies Title (including Title Load Menu), World Map Yggdrasil flight, In-Game Menu, Cutscenes, and Battle Party Wipe Game Over', () => {
@@ -259,7 +289,7 @@ describe('xenogears PS1 live RAM source and pack views', () => {
             'maxEp', 'maxHp', 'playtimeMs', 'rareEquipHeld', 'storyProgress',
         ]);
         expect(state.inventory).toEqual(decodeAll(psx.memory)?.inventory);
-        expect(state.npcs?.map(n => n.label)).toEqual(['Citan (HP 580/580)', 'NPC #4']);
+        expect(state.npcs?.map(n => n.label)).toEqual(['Citan (HP 580/580)', 'Tester']);
 
         expect(Object.keys(state.flagSets ?? {})).toEqual([XG_CHESTS_SET, XG_DEATHBLOWS_SET]);
         expect(evaluate({ bit: { set: XG_CHESTS_SET, index: 448 - XG_CHEST_FLAGS_START, mask: 4 } }, state)).toBe('met');

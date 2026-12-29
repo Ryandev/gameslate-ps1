@@ -1,5 +1,6 @@
 import { consolePsx } from '../fake-psx.js';
 import { XG_CHAR_OFF, XG_FIELD_ENTITY, XG_GEAR_OFF, XG_OVERLAY, XG_RAM, XG_SIG, XG_US_CD1_BUILD, encodeXgCustomName } from './addresses.js';
+import { XG_FIELD_SCRIPT_PTR, XG_FIELD_TEXT_PTR } from './talk.js';
 
 /* A console in Sky City Shevat mid-game, as the live pack reads it: source.test.ts and manual.test.ts share it. */
 const ACTOR_ARRAY_ADDR = 0x80110000;
@@ -9,6 +10,48 @@ function writeBytes(psx: ReturnType<typeof consolePsx>, baseAddr: number, bytes:
     for (let i = 0; i < bytes.byteLength; i++) {
         psx.write(baseAddr + i, 1, bytes[i] ?? 0);
     }
+}
+
+const FIELD_TEXT_ADDR = 0x80120000;
+const FIELD_SCRIPT_ADDR = 0x80130000;
+const word = (n: number): number[] => [n & 255, n >> 8];
+
+/** Text as a field's lines hold it: `Name|what is said`, or only what is said. */
+export function xgLine(text: string): number[] {
+    const plain = (t: string) => [...encodeXgCustomName(t, t.length + 1)].slice(0, t.length);
+    const [by = '', said] = text.split('|');
+    return said === undefined ? [...plain(by), 0] : [...plain(by), 0x01, 0x58, ...plain(said), 0];
+}
+
+/** A field's script, `talks[actor]` being what each runs when talked to, and its lines. */
+export function xgFieldBlocks(talks: ReadonlyMap<number, readonly number[]>, lines: ReadonlyArray<readonly number[]>) {
+    const actors = Math.max(...talks.keys()) + 1;
+    /* a byte first, as a slot at 0 is one an actor hasn't */
+    const code = [0];
+    const slots = Array.from({ length: actors * 32 }, () => 0);
+    for (const [actor, ops] of talks) {
+        slots[actor * 32 + 2] = code.length;
+        code.push(...ops, 0);
+    }
+    const text: number[] = [];
+    const starts = lines.map(line => {
+        const at = 4 + lines.length * 2 + text.length;
+        text.push(...line);
+        return at;
+    });
+    return {
+        script: Uint8Array.from([...Array.from({ length: 0x80 }, () => 0), ...word(actors), 0, 0, ...slots.flatMap(word), ...code]),
+        text: Uint8Array.from([...word(lines.length - 1), 0, 0, ...starts.flatMap(word), ...text]),
+    };
+}
+
+/** Puts a field's script and lines where the running game has them. */
+export function seedXgTalk(psx: ReturnType<typeof consolePsx>, ...field: Parameters<typeof xgFieldBlocks>): void {
+    const { script, text } = xgFieldBlocks(...field);
+    psx.writeU32(XG_FIELD_TEXT_PTR, FIELD_TEXT_ADDR);
+    psx.writeU32(XG_FIELD_SCRIPT_PTR, FIELD_SCRIPT_ADDR);
+    psx.writeBytes(FIELD_TEXT_ADDR, text);
+    psx.writeBytes(FIELD_SCRIPT_ADDR, script);
 }
 
 export function seedXgFieldConsole() {
@@ -148,6 +191,7 @@ export function seedXgFieldConsole() {
     writeFieldActor(2, 0x240, 0, 180, -12, -380, 0, 9); // Citan companion
     writeFieldActor(3, 0x260, 0x800, 0, 0, 0, 0, 2); // Hidden unused party slot -> excluded!
     writeFieldActor(4, 0x241, 0, -90, 0, 150, 3072, 0xff); // Visible NPC facing North (rot 3072 -> 0 deg)
+    seedXgTalk(psx, new Map([[4, [0xd2, 0, 0, 0]]]), [xgLine('Tester|Hello')]);
 
     return psx;
 }

@@ -1,6 +1,6 @@
 /*! Derived from yaz0r/Noah (MIT, 2024 Noah authors) */
 
-import { findGiftBit, slotStart, u16At, type ScriptBit } from '../gift-flag.js';
+import { findGiftBit, slotStart, type ScriptBit } from '../gift-flag.js';
 import type { Vec3 } from '../topdown.js';
 import {
     XG_DISC_DIRS,
@@ -13,6 +13,7 @@ import {
 } from './addresses.js';
 import { flagSetBy, splitOps, xgOpLength, xgScriptReader } from './field-script.js';
 import { XG_WORLD_MAP_ID } from './places.js';
+import { TALK_SLOT, isXgChestTalk, shopOpened } from './talk.js';
 
 /*
  * Xenogears 3D Field Walkmesh (`sWalkMeshBundle`), Script (`rawFieldScriptData`), Trigger
@@ -59,6 +60,8 @@ export interface XgFieldWalkmesh {
     readonly doorways: readonly XgFieldDoorway[];
     readonly chests: readonly XgFieldChest[];
     readonly savePoints: readonly XgFieldSavePoint[];
+    /** What someone in the room sells when talked to; null when nobody does. */
+    readonly sells: 'shop' | 'gearShop' | null;
 }
 
 export interface XgItemNameTables {
@@ -248,14 +251,10 @@ function parseTriggers(triggerBytes: Uint8Array): Vec3[] {
     return out;
 }
 
-/** The slot a field actor runs when the player talks to it, or opens it. */
-const TALK_SLOT = 2;
 
 /*
- * Every treasure chest runs one script: hold the player still (`0xFE 0x54`), put the item in the
- * message's variable (`0x35 0x1C`), give that same item (`0x8C`). It keeps its opened bit itself,
- * or calls one of actor 0's slots that does. Two different bits mean the script picks one by the
- * story, and none that the game forgets, so neither says whether this chest is open. Anyone else's
+ * A treasure chest (`isXgChestTalk`) keeps its opened bit itself, or calls one of actor 0's slots that
+ * does. Two different bits mean the script picks one by the story, and none that the game forgets, so neither says whether this chest is open. Anyone else's
  * gift is found by what its script tests (`findGiftBit`).
  */
 function readChestScript(
@@ -263,12 +262,7 @@ function readChestScript(
     actor0Slot: (slot: number) => readonly Uint8Array[],
     giftBit: () => ScriptBit | null,
 ): Pick<XgFieldChest, 'isChest' | 'opened'> {
-    const given = talk.find(op => op[0] === 0x8c);
-    const isChest =
-        talk[0]?.[0] === 0xfe &&
-        talk[0][1] === 0x54 &&
-        given !== undefined &&
-        talk.some(op => op[0] === 0x35 && u16At(op, 1) === 0x1c && u16At(op, 3) === (u16At(given, 1) & 0x7fff));
+    const isChest = isXgChestTalk(talk);
     if (!isChest) return { isChest, opened: giftBit() };
     const called = talk
         .filter(op => (op[0] === 0x07 || op[0] === 0x08 || op[0] === 0x09) && op[1] === 0)
@@ -305,6 +299,7 @@ export function parseXgFieldRoom(fieldId: number, bundleBytes: Uint8Array): XgFi
     const doorways: XgFieldDoorway[] = [];
     const chests: XgFieldChest[] = [];
     const savePoints: XgFieldSavePoint[] = [];
+    let sells: XgFieldWalkmesh['sells'] = null;
 
     if (scBytes.byteLength >= 0x88) {
         const scView = new DataView(scBytes.buffer, scBytes.byteOffset, scBytes.byteLength);
@@ -385,6 +380,9 @@ export function parseXgFieldRoom(fieldId: number, bundleBytes: Uint8Array): XgFi
                 const at = scView.getUint16(0x84 + actor * 0x40 + slot * 2, true);
                 return at === 0 || at >= bc.byteLength ? [] : splitOps(bc.subarray(at, nextCut.get(at)));
             };
+
+            const shops = new Set(actorSlots.flatMap((_, a) => slotOps(a, TALK_SLOT).flatMap(op => shopOpened(op) ?? [])));
+            sells = shops.has('shop') ? 'shop' : shops.has('gearShop') ? 'gearShop' : null;
 
             const seenDoors = new Set<string>();
             for (let a = 0; a < nActors; a++) {
@@ -531,6 +529,7 @@ export function parseXgFieldRoom(fieldId: number, bundleBytes: Uint8Array): XgFi
         doorways,
         chests,
         savePoints,
+        sells,
     };
 }
 

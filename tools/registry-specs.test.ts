@@ -377,6 +377,7 @@ const BASE_XG_RAW: XgRaw = {
     chestFlagBytes: [],
     fieldPlayerActorIdx: 1,
     fieldActors: [],
+    fieldTalks: new Map(),
     worldmapGearMode: 1,
     worldmapWx: 29800,
     worldmapWz: 10600,
