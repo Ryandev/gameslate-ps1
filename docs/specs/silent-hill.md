@@ -46,3 +46,5 @@ wasn't, is in the game's README, under Verification.
   own flag at every spoiler level: at "Everything" a door would be both scribbled out and open.
 - **SH1-20** Harry is where the game's own arrow is on that sheet, facing the same way, on the place's own floor whichever number the game
   has the sheet by, and nowhere on a sheet the game puts no arrow on or that is another place's.
+- **SH1-26** What the pages wait for is worked out once as the plugin loads, not once for every step or thing that asks: the
+  app switches off a plugin that takes over 3 seconds to load.

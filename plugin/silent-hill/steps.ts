@@ -155,8 +155,16 @@ function shownBy(step: string, chapter: readonly string[], seen = new Set([step]
     return seen;
 }
 
-/** Everything that shows a step is over; empty for the last fight. */
-export function shStepOver(step: string): Condition[] {
+const OVER = new Map<string, readonly Condition[]>();
+
+/** Everything that shows a step is over; empty for the last fight. Worked out once a step: every later step asks, and the app gives a plugin 3 s to load. */
+export function shStepOver(step: string): readonly Condition[] {
+    const over = OVER.get(step) ?? stepOver(step);
+    OVER.set(step, over);
+    return over;
+}
+
+function stepOver(step: string): readonly Condition[] {
     const at = SH_CHAPTERS_IN_ORDER.findIndex(c => c.includes(step));
     const chapter = SH_CHAPTERS_IN_ORDER[at] ?? [];
     const own = [...shownBy(step, chapter)].flatMap(id => shStepSigns(SH_STEP_SHOWN[id] ?? {}));
