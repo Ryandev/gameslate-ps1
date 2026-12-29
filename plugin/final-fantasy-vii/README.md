@@ -16,11 +16,15 @@ Not in this game: 3D tilt (Each place is one painting, seen from one side); Heig
 
 ## Builds & Asset Extraction
 
-| Disc | Build id | Data track's sha1, from `gameslate drive sha1` (2026-12-28) |
-|---|---|---|
-| US Disc 1 | `SCUS-94163.580ff3b7` | `b826223c713e2d25b05512e16b362d29ceecab37`, from `gameslate drive sha1` |
-| US Disc 2 | `SCUS-94164.580ff3b7` | `9b8456c661722b032e24f2596840b06ea5cbdd46`, from `gameslate drive sha1` |
-| US Disc 3 | `SCUS-94165.580ff3b7` | `3328a03660fb306006154212234f5d1d35e32fb4`, from `gameslate drive sha1` |
+| Disc | Build id | Data track's sha1 | Which copy, and where the sha1 is from |
+|---|---|---|---|
+| US Disc 1 | `SCUS-94163.580ff3b7` | `b826223c713e2d25b05512e16b362d29ceecab37` | Ours, from `gameslate drive sha1` (2026-12-28). Every map was built from it |
+| US Disc 1 | `SCUS-94163.580ff3b7` | `1f890164ac4daeba07def64bb5b636bfaa1d3ab9` | The published dump, not from our own `gameslate drive sha1`: compared with ours sector by sector (below). Nothing was built from it |
+| US Disc 2 | `SCUS-94164.580ff3b7` | `9b8456c661722b032e24f2596840b06ea5cbdd46` | Ours, from `gameslate drive sha1` (2026-12-28), and the published one |
+| US Disc 3 | `SCUS-94165.580ff3b7` | `3328a03660fb306006154212234f5d1d35e32fb4` | Ours, from `gameslate drive sha1` (2026-12-28) |
+| US Disc 3 | `SCUS-94165.580ff3b7` | `0d9614fcd1288bbff2c53e690c6f626d3ac28fd0` | The published dump, not from our own `gameslate drive sha1`: no copy of it was here, and ours gives this sha1 once changed as Disc 1's differs (below). Nothing was built from it |
+
+**Two copies of Disc 1 and of Disc 3 are read, and the game on them is the same** (core #1059, 2026-12-29). Disc 1 against the published dump: the same boot program, and 1,867 of 317,787 sectors differ. Each of those is blank in ours, and only the form bit of its sub-header and the checksum that follows from it differ: no byte of game data does. The published dump of Disc 3 was never here: making that same change to ours, in 1,298 blank sectors before the last 150, gives its sha1 exactly, and the same rule on Disc 1 gives Disc 1's.
 
 All three boot one program, sha1 `a95e8b16b97071203b953bb81a33980509262f30`, which is the one the decompilation rebuilds, so its addresses hold for each. The field program, the names and the World Map's files are the same on all three, and every disc holds all 703 places: any one of them builds every map. Only one picture differs, field 778's, which ends short on Disc 1 and is drawn as far as it goes.
 

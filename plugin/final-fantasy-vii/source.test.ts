@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import { GameStateSchema } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
+import { z } from 'zod';
 import { readsThatDontAbort } from '../fake-psx.js';
 import plugin from '../live.js';
 import { FF7_BATTLE, FF7_BUILDS, FF7_CHARACTER, FF7_ENTITY, FF7_FIELD_STATE, FF7_FIGHTER, FF7_GAME_ID, FF7_GROUND, FF7_MARKS, FF7_RAM, FF7_SAVE } from './addresses.js';
@@ -44,10 +45,19 @@ describe('Final Fantasy VII: refusing to attach', () => {
     it('FF7-01: names a build by a disc that was read: its serial, its program and its sha1', () => {
         for (const build of FF7_BUILDS) {
             expect(build.id).toMatch(/^SCUS-9416[345]\.[0-9a-f]{8}$/);
-            expect(build.sha1).toMatch(/^[0-9a-f]{40}$/);
+            expect(build.sha1s.length).toBeGreaterThan(0);
+            for (const sha1 of build.sha1s) expect(sha1).toMatch(/^[0-9a-f]{40}$/);
         }
-        const made = ff7SourceFor([{ id: 'SCUS-94163.00000000', disc: 1, sha1: '0'.repeat(40) }]);
+        const made = ff7SourceFor([{ id: 'SCUS-94163.00000000', disc: 1, sha1s: ['0'.repeat(40)] }]);
         expect([...made.supportedBuildIds.keys()]).toEqual(['SCUS-94163.00000000']);
+    });
+
+    it('FF7-01: takes the published copies of Discs 1 and 3 beside ours, the same ones in the manifest as here', () => {
+        const Pins = z.object({ games: z.array(z.object({ id: z.string(), builds: z.array(z.object({ id: z.string(), sha1: z.string().optional(), sha1s: z.array(z.string()).optional() })) })) });
+        const game = Pins.parse(JSON.parse(manifest)).games.find(g => g.id === FF7_GAME_ID);
+        const pinned = game?.builds.map(b => [b.id, b.sha1s ?? [b.sha1]]);
+        expect(pinned).toEqual(FF7_BUILDS.map(b => [b.id, b.sha1s]));
+        expect(FF7_BUILDS.map(b => b.sha1s.length)).toEqual([2, 1, 2]);
     });
 
     it('FF7-02: ships no value that no run has shown', () => {

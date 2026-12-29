@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import { GameStateSchema, type GameState } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
+import { z } from 'zod';
 import { readsThatDontAbort } from '../fake-psx.js';
 import plugin from '../live.js';
 import { SH_BUILDS, SH_CHARACTER, SH_GAME_ID, SH_GAME_STATE, SH_RAM, SH_SAVE, SH_SYS_STATE, SH_WORK } from './addresses.js';
@@ -42,10 +43,18 @@ describe('Silent Hill: refusing to attach', () => {
     it('SH1-01: names a build by a disc that was read: its serial, its program and its sha1', () => {
         for (const build of SH_BUILDS) {
             expect(build.id).toMatch(/^SLUS-00707\.[0-9a-f]{8}$/);
-            expect(build.sha1).toMatch(/^[0-9a-f]{40}$/);
+            expect(build.sha1s.length).toBeGreaterThan(0);
+            for (const sha1 of build.sha1s) expect(sha1).toMatch(/^[0-9a-f]{40}$/);
         }
-        const made = shSourceFor([{ id: 'SLUS-00707.00000000', sha1: '0'.repeat(40) }]);
+        const made = shSourceFor([{ id: 'SLUS-00707.00000000', sha1s: ['0'.repeat(40)] }]);
         expect([...made.supportedBuildIds.keys()]).toEqual(['SLUS-00707.00000000']);
+    });
+
+    it('SH1-01: takes the published copy of the disc beside ours, the same ones in the manifest as here', () => {
+        const Pins = z.object({ games: z.array(z.object({ id: z.string(), builds: z.array(z.object({ id: z.string(), sha1s: z.array(z.string()).optional() })) })) });
+        const game = Pins.parse(JSON.parse(manifest)).games.find(g => g.id === SH_GAME_ID);
+        expect(game?.builds).toEqual(SH_BUILDS);
+        expect(SH_BUILDS.map(b => b.sha1s.length)).toEqual([2]);
     });
 
     it('SH1-02: ships no value that no run has shown', () => {

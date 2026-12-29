@@ -5,6 +5,7 @@ wasn't, is in the game's README, under Verification.
 
 - **SH1-01** The game attaches only to a build whose disc has been read, and names it by its serial, its program and its
   sha1. With one pinned it is in the plugin's list of games, its sources and its packs; with none it is in none of them.
+  The published dump is taken as well as the maintainer's copy: every file on the two is the same (#16, 2026-12-29).
 - **SH1-02** A value no run on the game has shown stays out of the state. On the title screen, in a demo and while a
   saved game loads, no place, thing or story of the last save is given. A door loads by the same state of the game as a save does, and isn't one: what the
   game did before it tells them apart.

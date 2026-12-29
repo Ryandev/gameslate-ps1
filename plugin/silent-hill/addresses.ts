@@ -12,15 +12,17 @@ export const SH_GAME_ID = 'silent-hill';
 export interface ShBuild {
     /** `<SERIAL>.<boot program crc32>`, as `peekPsxBuildId` gives it. */
     readonly id: string;
-    /** The disc's data track, from `gameslate drive sha1 <disc.cue>`. */
-    readonly sha1: string;
+    /** The data track of each good copy of the disc: the one read here first, then the published one (README). */
+    readonly sha1s: readonly string[];
 }
 
 /**
- * The build whose memory is known to be laid out as here: `gameslate drive sha1` gave both numbers. Its program is the
+ * The build whose memory is known to be laid out as here: `gameslate drive sha1` gave its id and first sha1. Its program is the
  * one the decompilation rebuilds. A review build and a beta carry the same serial, so the serial alone proves nothing.
  */
-export const SH_BUILDS: readonly ShBuild[] = [{ id: 'SLUS-00707.1c2b2258', sha1: '543b010e714ff2d2bbe4f099afd76fbff8f59cbd' }];
+export const SH_BUILDS: readonly ShBuild[] = [
+    { id: 'SLUS-00707.1c2b2258', sha1s: ['543b010e714ff2d2bbe4f099afd76fbff8f59cbd', '34278d31d9b9b12b3b5db5e45bcbe548991ecbc7'] },
+];
 
 const save = SYMBOLS.g_GameWork + OFFSETS['s_GameWork.savegame'];
 

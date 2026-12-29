@@ -16,14 +16,15 @@ Not in this game: Outline map (The game’s map is a sheet of paper, with no wal
 
 ## Builds & Asset Extraction
 
-| Disc | Build id | Data track's sha1, from `gameslate drive sha1` (2026-12-29) |
-|---|---|---|
-| US, version 1.1, `SLUS-00707` | `SLUS-00707.1c2b2258` | `543b010e714ff2d2bbe4f099afd76fbff8f59cbd`, from `gameslate drive sha1` |
+| Disc | Build id | Data track's sha1 | Which copy, and where the sha1 is from |
+|---|---|---|---|
+| US, version 1.1, `SLUS-00707` | `SLUS-00707.1c2b2258` | `543b010e714ff2d2bbe4f099afd76fbff8f59cbd` | Ours, from `gameslate drive sha1` (2026-12-29). The maps were built from it and every run was on it |
+| US, version 1.1, `SLUS-00707` | `SLUS-00707.1c2b2258` | `34278d31d9b9b12b3b5db5e45bcbe548991ecbc7` | The one published for "Silent Hill (USA)", not from our own `gameslate drive sha1`: no copy of it was here, and ours gives it once 154 sectors outside every file are written anew (below). Nothing was built from it |
 
-- **The published dump is another file, not seen here.** The sha1 published for "Silent Hill (USA)" is
-  `34278d31d9b9b12b3b5db5e45bcbe548991ecbc7`: the same length as ours, and the same program by its serial. Every sector of ours but the
-  last two passes its own checksum, and those two hold nothing of the game: they are where the writing of this copy stopped. Blanking them in the usual ways
-  didn't give the published number. So the emulator's file check knows ours only, until a build can name several.
+- **Our copy isn't the published dump, and the game on the two is the same** (2026-12-29). They differ in 154 of 262,115 sectors: 12 to 15, before the disc's
+  list of files, and the last 150, after the end of its last file. In ours those are blank with no form bit and no checksum, and the last two hold junk from where the
+  writing of this copy stopped. Written as blank sectors of form 2, the way the published copies of Final Fantasy VII have theirs, they give the published sha1 exactly. So every
+  sector of every file is the same in both.
 - **Which release:** the decompilation the addresses come from is of the US retail disc, version 1.1, dated 10 February 1999. A
   review build and a beta carry the same serial, so the serial alone proves nothing. The CRC-32 of the first 4096 bytes of the
   boot program tells them apart: `CF9CD8E5` is the retail disc's, and this disc's.
@@ -83,7 +84,6 @@ Facts only were taken: names, offsets, formats and flag numbers. None of its cod
 - **Can be wrong:** while the game asks whether to pick a thing up it has set its mark already, so the step ticks, and unticks if the player leaves it.
 - **Can be wrong:** a few steps are shown over only by the place they lead to. If the player walks back from there before the next mark, Next goes back to that
   step until they return: over the drawbridge and back, or out of the Town Center without the rifle.
-- **Not supported:** for now, the published dump of the US disc: its sha1 is not ours (Builds).
 - **Not supported:** the European and Japanese releases, the review build, the beta and the demo. Their memory is laid out otherwise.
 
 ## Verification
@@ -123,7 +123,6 @@ knows which was read; and the whole walkthrough is walked step by step, once in 
 
 1. **The red marks**, when the app can draw one by its own flag at every level.
 2. **A creature and a Game Over**, on the screen beside the two groups still off.
-3. **The published dump**, once a build can name several sha1s.
 
 ### Untracked
 

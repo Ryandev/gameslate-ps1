@@ -99,7 +99,7 @@ describe('Final Fantasy VII: the parts', () => {
 
     describe('from whole discs', () => {
         const [one, two] = [discImage('one.bin', 'SCUS_941.63', 7), discImage('two.bin', 'SCUS_941.64', 9)];
-        const buildOf = (file: typeof one, disc: 1 | 2): Ff7Build => ({ id: peekPsxBuildId(file) ?? '', disc, sha1: '' });
+        const buildOf = (file: typeof one, disc: 1 | 2): Ff7Build => ({ id: peekPsxBuildId(file) ?? '', disc, sha1s: [] });
         const builds = [buildOf(one, 1), buildOf(two, 2)];
 
         it('builds from the discs that are pinned, whatever order they come in', () => {
