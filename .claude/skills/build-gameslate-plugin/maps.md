@@ -362,3 +362,4 @@ Anything with a place to move through, a track or a board still gets one.
   renames has several names on the disc: take the one it opens with.
 - **Never show the game's own number for a room.** Call it what its script or doors say (a shop, the way out), a door
   to a nameless one "Doorway"; the floor buttons must differ, so count the rest from 1 within the place.
+  Then look for pins that now read alike at one spot: a door whose room the story picks had three (`XG-31`).
