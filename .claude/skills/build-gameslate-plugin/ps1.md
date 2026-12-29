@@ -74,3 +74,10 @@ Read for a PS1 game. Its build ids are in `addresses.md`.
 - **Give each step its own place.** Without a `locationId` the app draws the player's own place on every step.
 - **A field with no name keeps the last one in the game's menu.** Name it after the field beside it, or the Map
   says "Field 189" over a house the player spends an hour in.
+- **A person's name comes from the script they run when talked to, read from the running game.** Xenogears keeps
+  the field's lines and script unpacked in memory, the same bytes as the disc's, so no name need be committed.
+  Take a name only from that slot: in a scene's slot an actor often says someone else's lines. Two names, or none,
+  is a plain word ("Someone to talk to"), and whoever says nothing is no person: they were chests, save points and
+  scenery, and a third of the marks. Key what was read to the bytes in memory, not the field number, which changes first.
+- **Try a line that ends before the next one starts.** A search for the end of a name ran on into the next line and
+  took its name; a hand-made field with two lines showed it, the disc's names all looked right.

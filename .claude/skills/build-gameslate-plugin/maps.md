@@ -356,3 +356,9 @@ Anything with a place to move through, a track or a board still gets one.
   world map's way in `goal: { locationId, pinId, always: true }` (`plugin/ways-in.ts` in gameslate-ps1). Leave
   out a place whose step starts somewhere else: a mark there sends the player the wrong way. A step naming
   two places is two steps (2026-12-29).
+- **Two worlds on one set of places: each step says which it means, and the disc proves it.** From that world's door,
+  follow the rooms to the one whose script sets the count the step waits for (`chrono-cross/walkthrough.test.ts` in
+  gameslate-ps1); swap the worlds and the test must fail. A step that could be either marks none. A spot the story
+  renames has several names on the disc: take the one it opens with.
+- **Never show the game's own number for a room.** Call it what its script or doors say (a shop, the way out), a door
+  to a nameless one "Doorway"; the floor buttons must differ, so count the rest from 1 within the place.
