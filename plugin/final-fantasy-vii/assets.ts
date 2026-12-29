@@ -6,6 +6,7 @@ import { frameOfFf7Tiles, paintFf7Field, readFf7Tiles } from './background.js';
 import { findFf7File, listFf7Fields, readFf7File, type Ff7FieldFiles } from './disc-files.js';
 import { readFf7Field, type Ff7Field } from './field-file.js';
 import { readFf7FieldWords } from './field-script.js';
+import { ff7Icons } from './icons.js';
 import { ff7Floor, ff7PictureOutput, type Ff7Floor } from './map.js';
 import { ff7PlaceName } from './place-names.js';
 import { ff7ReachedWhen } from './place-story.js';
@@ -19,6 +20,7 @@ import { ff7WorldMap, paintFf7World } from './world-map.js';
  */
 const SERIAL = /^SC[UE]S-(?:94163|94164|94165)\./;
 const PICTURE = 'picture-';
+const ICONS = 'icons';
 const WORLD_FILE = 'WM0.MAP';
 const WORLD_PICTURES_FILE = 'WM0.TXZ';
 const HYSTERESIS_MS = 500;
@@ -113,6 +115,7 @@ export function ff7Parts(fields: Iterable<number>): AssetDescriptor[] {
     return [
         { id: FF7_WORLD_ID, label: 'World Map', locations: [FF7_WORLD_ID] },
         ...all.map(field => ({ id: ff7FieldLocation(field), label: `Field ${field}: map`, ...place(field) })),
+        { id: ICONS, label: 'Pictures of items, materia and people' },
         { id: `${PICTURE}${FF7_WORLD_ID}`, label: 'World Map: picture', locations: [FF7_WORLD_ID] },
         ...all.map(field => ({ id: `${PICTURE}${ff7FieldLocation(field)}`, label: `Field ${field}: picture`, ...place(field) })),
     ];
@@ -120,6 +123,7 @@ export function ff7Parts(fields: Iterable<number>): AssetDescriptor[] {
 
 /** One part's outputs. */
 export function buildFf7Part(id: string, discs: Ff7Discs): AssetOutput[] {
+    if (id === ICONS) return ff7Icons(name => discs.file(name));
     const isPicture = id.startsWith(PICTURE);
     const place = isPicture ? id.slice(PICTURE.length) : id;
     if (place === FF7_WORLD_ID) {

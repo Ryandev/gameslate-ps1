@@ -38,7 +38,7 @@
     "gil",
     "playtimeMs"
   ],
-  "icons": "none",
+  "icons": "rom",
   "reference": [
     "how_to_play",
     "optional-party",
@@ -184,7 +184,8 @@
       "seen": "Compared with the game’s own screens on shared saves."
     },
     "items.gamePictures": {
-      "state": "no"
+      "state": "partial",
+      "note": "Everyone’s face. The disc has one sign for each kind of thing and none for a single one, so things keep their names."
     },
     "items.details": {
       "state": "no"

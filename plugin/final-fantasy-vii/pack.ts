@@ -1,6 +1,7 @@
 import { noLabelsContext, type Catalogue, type GamePack, type GameState, type PackViewContext, type StatusStripView } from '@gameslate/sdk';
 import { psxTheme } from '../psx-theme.js';
 import { FF7_BATTLE, FF7_GAME_ID } from './addresses.js';
+import { FF7_PIN_PICTURES } from './find-pins.js';
 import { FF7_GUIDE, ff7NamedFromStep } from './guide.js';
 import { ff7LeaderCounter, ff7PersonCounter, FF7_MENUS_ID, FF7_WHO_COUNTERS } from './source.js';
 import { PIN_CATEGORIES } from './pin-categories.js';
@@ -76,6 +77,7 @@ const catalogue: Catalogue = {
         ...FF7_HELD_COUNTERS,
     ],
     flagSets: [FF7_MARKS_SET],
+    pinRules: FF7_PIN_PICTURES,
     counterRow: [{ kind: 'count', counter: 'gil' }],
     levelProgress: { toNext: 'expToNext', level: 'level' },
     inventoryLayouts: [
@@ -107,12 +109,11 @@ const catalogue: Catalogue = {
         },
     ],
     pinCategories: [
-        { id: PIN_CATEGORIES.items, label: 'Items', shownByDefault: true, icon: 'bonus', doneWord: 'Collected' },
+        { id: PIN_CATEGORIES.items, label: 'Items', shownByDefault: true, icon: 'item', doneWord: 'Collected' },
         { id: PIN_CATEGORIES.materia, label: 'Materia', shownByDefault: true, icon: 'powerup', doneWord: 'Collected' },
         { id: PIN_CATEGORIES.key_items, label: 'Key Items', shownByDefault: true, icon: 'key', doneWord: 'Collected' },
         { id: PIN_CATEGORIES.shops, label: 'Shops', shownByDefault: true, icon: 'npc' },
     ],
-    pinRules: [],
     variants: [],
 };
 

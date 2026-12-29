@@ -1,5 +1,6 @@
 import type { Catalogue, CatalogueSlot, Condition } from '@gameslate/sdk';
 import { FF7_ITEM } from './addresses.js';
+import { ff7FaceIcon } from './icons.js';
 import { FF7_THING_NAMES } from './item-names.js';
 
 /*
@@ -52,7 +53,7 @@ export const FF7_ITEMS: Catalogue['items'] = [
             ...(kind.prefix === 'key_' ? {} : { count: id, revealWhen: FF7_SAFE_TO_NAME }),
         })),
     ),
-    ...FF7_PEOPLE.map((name, i) => ({ id: `char_${i}`, label: name, short: name, category: 'Party', revealWhen: { counter: 'storyProgress', gte: NAMED_FROM[i] ?? 0 } })),
+    ...FF7_PEOPLE.map((name, i) => ({ id: `char_${i}`, label: name, short: name, icon: ff7FaceIcon(i), category: 'Party', revealWhen: { counter: 'storyProgress', gte: NAMED_FROM[i] ?? 0 } })),
 ];
 
 export const FF7_HELD_COUNTERS: Catalogue['counters'] = FF7_KINDS.filter(k => k.prefix !== 'key_').flatMap(kind =>

@@ -4,9 +4,9 @@
 
 | Game | Builds | Map & Layers | Camera | Live on Map | Pins & Wayfind | Inventory & Missions | Ref & AI |
 |---|---|---|---|---|---|---|---|
-| [Final Fantasy VII](README.md) | `SCUS-94163.580ff3b7` (shared saves), `SCUS-94164.580ff3b7` (shared saves), `SCUS-94165.580ff3b7` (shared saves) | Textured 2D · per-room | pan/zoom, 2D rotate | player (heading) | exits, items, POIs, auto-hide, notes | items (full)+gear; missions (main) | ref (13), chips |
+| [Final Fantasy VII](README.md) | `SCUS-94163.580ff3b7` (shared saves), `SCUS-94164.580ff3b7` (shared saves), `SCUS-94165.580ff3b7` (shared saves) | Textured 2D · per-room | pan/zoom, 2D rotate | player (heading) | exits, items, POIs, auto-hide, notes | items (full)+gear+game icons; missions (main) | ref (13), chips |
 
-**2.5 stars: 49%**
+**2.5 stars: 50%**
 
 Map 12 of 23, Items 5 of 9, Missions 1 of 7, Manual 3 of 14, Chat 2 of 3
 
@@ -26,7 +26,7 @@ All three boot one program, sha1 `a95e8b16b97071203b953bb81a33980509262f30`, whi
 
 - **Addresses:** [Xeeynamo/ff7-decomp](https://github.com/Xeeynamo/ff7-decomp) at `33ce78c9`: its symbol lists, and `offsetof` compiled over its headers (`tools/ff7-addresses.json` makes `decomp-addresses.ts`). It is AGPL-3.0, so only facts were taken: addresses, field names and layouts. No code, table or text of it is here, and its own file readers (archive, picture, camera, floor) were never opened.
 - **File formats:** the [Final Fantasy Inside wiki](https://ff7-mods.github.io/ff7-flat-wiki/): LZS, the field DAT and MIM files, the field scripts, the kernel file and its text, the World Map's files. Our readers are written from its descriptions. `gunzip.ts` is written from RFC 1951 and 1952.
-- **Extraction:** `ff7ExtractorFor` in `assets.ts` builds the World Map, each field's map, then the pictures. Each field is a part of its own, so one that can't be read fails alone.
+- **Extraction:** `ff7ExtractorFor` in `assets.ts` builds the World Map, each field's map, the small pictures (`icons.ts`), then the big ones. Each field is a part of its own, so one that can't be read fails alone.
 - **Time and size:** the app's sandbox built the World Map and all 703 places from Disc 1 in 5 min 12 s on a 12-core laptop, 42 MB, none failed (2026-12-28). Discs 2 and 3 were not built that way.
 
 ### What is known, and how
@@ -62,7 +62,9 @@ Where the wiki and the discs differ, the discs are followed: a run of ground til
 - **Exits** are the field's 12 gateways, at the middle of each line. They are named as below. A number with no files on the disc keeps its number.
 - **What a place is called:** the game's own menu shows the place, and a field's script sets that name (the order MPNAM) from the field's own text. The extractor reads every script. Where a script sets two, the place has the one the player meets first, for the other can tell what is to come; the rooms the two reactors share are "Mako Reactor". A field that sets none goes by the field beside it, or by our own words (`place-names.ts`); the few left, scenes and test rooms, are "Field 12". No name of the game's is committed.
 - **Things to find** (`field-finds.ts`): items, materia and key items, each where the field's script puts it. A thing is a script that gives something, and its mark is the one bit of the save's five banks that this script sets and the same person's scripts test again: that test is how the game knows not to give it twice. Some 270 have such a bit, no two things the same one but where one thing is reached from two fields, and where Kalm gives only the first of two. A pin says "Item", "Materia" or "Key item", and what it was once it's taken. Six with no bit say so. Lines on the ground round one thing are one pin, in their middle.
+- **What each looks like:** an item is a gold chest, a key item an orange key and a shop a striped stall, drawn by us (`icons.ts`); materia is the game's own ball. All materia have the green one, whatever their kind.
 - **Shops** are the people, or the lines at a counter, whose scripts open one.
+- **Names the disc misspells** are mended (`FF7_SPELLINGS`): "Nothern", "Canon" and some twenty set unlike their neighbours, such as "Mideel,Clinic". "Corral Valley" and "Cet Wall" stay as the disc has them.
 - **The World Map** is the game's ground drawn from above with its own textures, 2304 by 1792, north up. It is the world as the story begins: the blocks that take others' place later are left out. So are towns' names, and the game's names of regions.
 - **Under the sea and in the snowfield** the World Map has grounds of their own. Each is a place here, without a map: the player is never drawn on the overworld there, nor while the game changes from one ground to another, nor on a ground it doesn't know. A fight met there keeps its place.
 
@@ -81,6 +83,7 @@ Where the wiki and the discs differ, the discs are followed: a run of ground til
 - **Not shown:** some things to find: those handed over in a scene, the prizes of the Gold Saucer, of Bone Village and of a clock's rooms, two chests that fall on Mt. Corel's tracks, the two bodies at the very first station, and what a party member finds rather than Cloud.
 - **Not shown:** enemies' names and places, people, the walkthrough's spoilers, and what moves in a field's picture.
 - **Not shown:** that a fight is on, on the Map: it keeps the place's picture without your marker. Items lists the enemies' HP.
+- **Not shown:** a picture of each thing in Items: the disc has one sign for all items, one for all swords and so on, which would stand where the name does.
 - **Not shown:** that the menu is open on the World Map: the game's own mode word doesn't change there.
 - **Can be wrong:** under the sea and in the snowfield nobody has been seen to move in play: which ground is loaded is known from the decomp's code there. If it were wrong, the marker would be on the overworld.
 - **Can be wrong:** if the red submarine gets away, Next goes on naming its wreck until the player is at Junon's airfield or in Rocket Town, or the plane has left. The step says what to do then.

@@ -47,3 +47,11 @@ Asked by the maintainer on 2026-12-29 (raise it from a first version to a good o
 - **FF7-18** A pin says what kind of thing lies there and never which one, until it is taken or the player
   asks. Where the game chooses among several, the pin doesn't say which it gave.
 - **FF7-19** Whoever opens a shop is a pin.
+
+From a look at the first pictures, 2026-12-29 (the pins couldn't be told apart, and a place's name was misspelt):
+
+- **FF7-22** Everyone in the party has their own face, and materia the game's ball, cut from the player's disc; no picture
+  of the game's is in the plugin. A thing carried keeps its name in Items, as the disc has one sign for all items.
+- **FF7-23** On the darkest rooms of the game, at a phone's size, an item, materia, a key item and a shop are told apart
+  at a glance: a gold chest, a glowing ball, an orange key and a striped stall.
+- **FF7-24** A place the disc misspells is shown spelt right, everywhere the Map names it.

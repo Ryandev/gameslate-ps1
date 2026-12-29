@@ -1,4 +1,4 @@
-import { evaluate, type GameState } from '@gameslate/sdk';
+import { evaluate, findPinIcon, type GameState } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
 import { isTakenPin } from '../treasure-pins.js';
 import { FF7_ALL_BANKS, FF7_BANK_BYTES, FF7_RAM } from './addresses.js';
@@ -7,6 +7,7 @@ import { FF7_TRACKED } from './evidence.js';
 import { datBytes, mimBytes, peopleBytes, u16 } from './field.fixtures.js';
 import { readFf7Field } from './field-file.js';
 import { readFf7FieldFinds, type Ff7Find } from './field-finds.js';
+import { ff7FindPins } from './find-pins.js';
 import { ff7Floor } from './map.js';
 import { ff7Pack } from './pack.js';
 import { readFf7Raw } from './raw.js';
@@ -117,6 +118,22 @@ describe('Final Fantasy VII: a field’s things on the Map', () => {
         expect(untaken.map(p => p.context)).toEqual(['Holds Ether × 2.', expect.stringMatching(/^Holds /), expect.stringContaining('doesn’t say'), undefined]);
         for (const pin of untaken.slice(0, 2)) expect(pin.contextRevealWhen).toEqual(all.find(p => p.id === `${pin.id}_taken`)?.revealWhen);
         expect(all.filter(isTakenPin).map(p => p.label)[0]).toBe('Item: Ether × 2');
+    });
+
+    it('FF7-23: tells an item, materia, a key item and a shop apart, by what the Map draws', () => {
+        const script = peopleBytes([chest(giveItem(3)), chest(giveMateria(49), setBit(1, 48, 6), ifBit(1, 48, 6)), chest(setBit(1, 0x44, 6), setBit(1, 48, 5), ifBit(1, 48, 5)), [placed(4, 5, 6), openShop(1)]]);
+        const field = readFf7Field(datBytes({ script }));
+        const drawn = ff7FindPins(123, readFf7FieldFinds(field.script), spot => [...spot]);
+        const { pinRules, pinCategories = [] } = ff7Pack.catalogue;
+        const state = stateWith(48, 0);
+        const looks = (isTaken: boolean) =>
+            drawn.filter(p => isTakenPin(p) === isTaken).map(p => findPinIcon(p, pinRules, state));
+        expect(looks(false)).toEqual(['chest', 'ball', 'key', 'stall']);
+        expect(looks(true)).toEqual(['chest', 'ball', 'key']);
+        /* until the pictures are built */
+        expect(drawn.filter(p => !isTakenPin(p)).map(p => `${pinCategories.find(c => c.id === p.category)?.icon} ${p.tint}`)).toEqual(['item yellow', 'powerup green', 'key orange', 'npc undefined']);
+        /* a door to a place with such a word in its name keeps its door */
+        for (const label of ['To Materia Store', 'To Item Store']) expect(findPinIcon({ id: 'exit', label, kind: 'exit' }, pinRules, state)).toBeUndefined();
     });
 
     it('FF7-17: gives every kind of pin its own row in the Map’s list', () => {

@@ -11,7 +11,7 @@ import { buildFf7Part, Ff7Discs } from './assets.js';
 import { ff7NameLists, FF7_KERNEL_FILE, readFf7Kernel } from './kernel.js';
 import { ff7Floor, seenThrough } from './map.js';
 import { heldBack } from './guide.fixtures.js';
-import { FF7_NAMED_AFTER, FF7_TWICE_NAMED, ff7PlaceName } from './place-names.js';
+import { FF7_NAMED_AFTER, FF7_SPELLINGS, FF7_TWICE_NAMED, ff7PlaceName } from './place-names.js';
 import { ff7NamedFrom, ff7ReachedWhen } from './place-story.js';
 import { FF7_MARKS } from './addresses.js';
 import { ff7FieldLocation } from './source.js';
@@ -112,6 +112,17 @@ describe.runIf(file !== undefined)('Final Fantasy VII: a real disc', () => {
             /* one with a name of its own needs none lent, and one that lends has one */
             const has = new Set(named.map(f => f.field));
             expect(FF7_NAMED_AFTER.filter(([field, beside]) => has.has(field) || !has.has(beside))).toEqual([]);
+        });
+    });
+
+    it('FF7-24: spells no place as the disc misspells it, and mends no name the disc hasn’t got', { timeout: SWEEP_MS }, () => {
+        withDisc(disc => {
+            const words = new Map(listFf7Fields(disc).map(({ field, floor }) => [field, readFf7FieldWords(readFf7Field(readFf7File(disc, floor)).script).names]));
+            const onDisc = new Set([...words.values()].flat());
+            expect([...FF7_SPELLINGS.keys()].filter(name => !onDisc.has(name))).toEqual([]);
+            const shown = [...new Set([...words.keys()].map(field => ff7PlaceName(field, f => words.get(f) ?? [])))];
+            /* a small first letter, and a comma or a "Bldg." with no space after it */
+            expect(shown.filter(name => /^[a-z]|,\S|Bldg\.\S|[a-z]\(|Nothern|Canon/.test(name))).toEqual([]);
         });
     });
 
