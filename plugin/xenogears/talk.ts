@@ -144,8 +144,11 @@ const RAM_START = 0x80010000;
 const RAM_END = 0x80200000;
 /** More than the longest script, and the longest lines, of any field. */
 const BLOCK_BYTES = 0xc000;
-/** How much script one poll reads, so that a full room doesn't use up the poll's time: the rest waits for the next. */
-const OPS_PER_POLL = 400;
+/**
+ * How much script one call reads, so that a full room doesn't use up the poll's time: the rest waits for the
+ * next. A sample that is torn is tried again, up to three times in a poll, and each try has this much.
+ */
+const OPS_PER_CALL = 400;
 
 export type XgTalks = ReadonlyMap<number, XgTalk>;
 /** Who each of these actors is, as far as it has been read; null when the memory can't be. */
@@ -186,7 +189,7 @@ export function xgTalkReader(): XgTalkReader {
         }
         let ops = 0;
         for (const actor of actors) {
-            if (ops >= OPS_PER_POLL) break;
+            if (ops >= OPS_PER_CALL) break;
             if (held.talks.has(actor)) continue;
             const one = xgTalkOf(held.script, held.text, actor);
             held.talks.set(actor, one.talk);
