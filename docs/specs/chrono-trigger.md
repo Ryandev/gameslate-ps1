@@ -76,8 +76,11 @@ Legend of Mana's: Ref read like the manuals that used to come with games.
   not as one still to find. (2026-12-28, shared saves)
 - **CT-24** At the endgame Next names a quest still open, one at a time, then the Black Omen, then Lavos. A quest left
   over is named even with the Black Omen down; and every open quest's title can be read, whatever has been found or visited. (2026-12-28, the lead)
-- **CT-25** The Masamune's step stays Next with the mended sword in hand, and says to take it to Frog, until the story is past that;
-  the next step starts with what the sword opens. (2026-12-28, the steps' sweep: it ticked as Melchior handed the sword over)
+- **CT-25** With the mended sword in hand Next says to take it to Frog, until he has joined with it (story step 132, which his
+  burrow's script sets); the next step starts with what the sword opens. (2026-12-28, the steps' sweep: it ticked as Melchior handed the sword over)
+- **CT-31** Each step of the story is one job, and Next moves on at the story step the game's own script sets as that job ends:
+  at no value does Next go back, and none outlives its work. (2026-12-29, shared saves: at 132 and 135, with the sword
+  mended and Frog in the party, Next still said to seek it)
 - **CT-26** On arriving in 600 A.D. Next is Guardia Castle; it is the cathedral only once the scene in the Queen's Chamber is
   over, by the value its room's script sets. (2026-12-29, the pages looked at as a player: one step named both, and the Map marks one)
 - **CT-27** What Ref says of the sealed chests waits until the story reaches the place that opens them. (2026-12-29, the pages

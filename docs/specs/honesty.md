@@ -13,3 +13,6 @@ The core's rule: `gameslate/.claude/rules/memory-offsets.md`, "ship untested wit
   `inventoryUnread`, never read as not held), and the README's `### Untracked` table has a
   row for the group. _(the design audit, 2026-12-16: Chrono Cross and Legend of Mana shipped such
   groups as tracked)_
+- **HONEST-03** In every game whose steps wait for a number the story raises, Next never goes back as that number
+  rises, and passes no step over.
+  (2026-12-29, shared saves of Chrono Trigger: a step that ticked late still sent the player to work long done)

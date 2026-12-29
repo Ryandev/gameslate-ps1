@@ -105,6 +105,31 @@ const CT_QUEENS_CHAMBER_STORYLINE = 16;
 /* The story's step from the end of Yakra's fight (the script of room 0x0C6 sets it) */
 const CT_YAKRA_BEATEN_STORYLINE = 27;
 
+/*
+ * The story's steps where the work of Act II's parts ends, each set by the script of the room named
+ * (CT-31). None is a chapter's start: the save's chapters turn over later, or in the middle of a job.
+ */
+const CT_ACT_II_STORYLINE = {
+    /* room 0x087, as the bridge's last fight opens: nothing can be saved between the two */
+    zenanBridgeWon: 90,
+    /* room 0x097, once the fight in Masamune's Cave is won */
+    denadoroWon: 96,
+    /* room 0x08D, as the chest in Frog's Burrow gives up what it holds */
+    burrowChestOpened: 105,
+    /* room 0x028, once Melchior has said what he needs */
+    melchiorAsked: 108,
+    /* room 0x110, back at the Time Gate with the stone and the Gate Key */
+    prehistoryLeft: 126,
+    /* room 0x028, as Melchior hands the sword over */
+    swordMended: 129,
+    /* room 0x08D, after Frog has joined with it */
+    frogJoined: 132,
+    /* room 0x113, on waking in the Chief's Hut after the castle */
+    magusCastleOver: 141,
+    /* room 0x12D, once the fights on the lair's roof are won */
+    tyranoLairWon: 153,
+} as const;
+
 /* The story's step on waking after the Ocean Palace (the script of room 0x1A9 sets it) */
 const CT_OCEAN_PALACE_OVER_STORYLINE = 205;
 
@@ -176,22 +201,63 @@ const walkthrough: Walkthrough = {
                     id: 'step_heckran_zenan',
                     title: 'Clear Heckran Cave & Deliver Rations to Zenan Bridge',
                     text: 'Use magic-only attacks inside Heckran Cave, ask Guardia Castle’s 600 A.D. Chef for Spiced Jerky rations (plus a Power Tab), and defeat Zombor on Zenan Bridge.',
-                    done: { counter: 'chapter', gte: 10 },
+                    done: { counter: 'storyline', gte: CT_ACT_II_STORYLINE.zenanBridgeWon },
                     locationId: 'zenan-dorino-600',
                 },
                 {
+                    id: 'step_denadoro',
+                    title: 'Climb the Denadoro Mountains (600 A.D.)',
+                    text: 'The mountains are past Zenan Bridge, and the cave you want is at the very top. Whoever guards the sword there fights you twice: when a whirlwind starts to gather, have Crono use Slash to break it up.',
+                    done: { counter: 'storyline', gte: CT_ACT_II_STORYLINE.denadoroWon },
+                    locationId: 'denadoro-mts',
+                },
+                {
+                    id: 'step_frogs_burrow',
+                    title: 'Look in the Chest in the Cursed Woods (600 A.D.)',
+                    text: 'The chest is in Frog’s Burrow. Call on Tata at home in Porre first: his Hero Medal is what changes Frog’s mind about the chest.',
+                    done: { counter: 'storyline', gte: CT_ACT_II_STORYLINE.burrowChestOpened },
+                    locationId: 'cursed-woods',
+                },
+                {
+                    id: 'step_melchior_asks',
+                    title: 'Show Melchior What You Found (1000 A.D.)',
+                    text: 'Melchior’s Hut is near Medina, in 1000 A.D. His name is on one of the two pieces, and he can say what mending them takes.',
+                    done: { counter: 'storyline', gte: CT_ACT_II_STORYLINE.melchiorAsked },
+                    locationId: 'medina-village',
+                },
+                {
+                    id: 'step_dreamstone',
+                    title: 'Win the Stone Melchior Needs (65,000,000 B.C.)',
+                    text: 'No one has any left in 1000 A.D., but Ioka does: the pillar of light at The End of Time takes you there, and the feast is where you win it. You can’t go home until you have been through Reptite Lair, where lightning softens Nizbel’s hide.',
+                    done: { counter: 'storyline', gte: CT_ACT_II_STORYLINE.prehistoryLeft },
+                    locationId: 'ioka-prehistory',
+                },
+                {
                     id: 'step_masamune_reforge',
-                    title: 'Seek the Masamune in the Denadoro Mountains, Cursed Woods & Prehistory',
-                    text: 'Climb to the top of the Denadoro Mountains, get the Hero Medal from Tata, and look in the chest in Frog’s Burrow. Show Melchior what you find: the stone he asks for is in prehistory, won in Ioka, and you must beat Nizbel in Reptite Lair to get home. Then take the mended sword to Frog in the Cursed Woods.',
-                    /* not the sword in hand: it is Frog who needs it */
-                    done: { counter: 'chapter', gte: 14 },
+                    title: 'Take the Stone to Melchior (1000 A.D.)',
+                    text: 'Everything he asked for is in your bag now, so go back to Melchior’s Hut near Medina. The sword he hands you is not for Crono: it does nothing until its owner has it.',
+                    done: { counter: 'storyline', gte: CT_ACT_II_STORYLINE.swordMended },
+                    locationId: 'medina-village',
+                },
+                {
+                    id: 'step_sword_to_frog',
+                    title: 'Take the Mended Sword to the Cursed Woods (600 A.D.)',
+                    text: 'Frog is in his burrow there. Go in with the sword and he joins you: nobody else can open the way on.',
+                    done: { counter: 'storyline', gte: CT_ACT_II_STORYLINE.frogJoined },
                     locationId: 'cursed-woods',
                 },
                 {
                     id: 'step_magus_keep',
-                    title: 'Storm Magus’s Castle & Survive Tyrano Lair',
-                    text: 'With Frog in your party, the mended sword opens the Magic Cave, the way to the castle. Defeat Ozzie, Slash, and Flea inside, break Magus’s barrier shifts by matching whichever element he casts, then ride the Dactyls in 65,000,000 B.C. to bring down Azala and Black Tyrano.',
-                    done: { counter: 'chapter', gte: 17 },
+                    title: 'Storm Magus’s Castle (600 A.D.)',
+                    text: 'With Frog in your party, the mended sword opens the Magic Cave, the way to the castle. Defeat Ozzie, Slash, and Flea inside, then break Magus’s barrier shifts by matching whichever element he casts.',
+                    done: { counter: 'storyline', gte: CT_ACT_II_STORYLINE.magusCastleOver },
+                    locationId: 'magus-castle',
+                },
+                {
+                    id: 'step_tyrano_lair',
+                    title: 'Ride the Dactyls to Tyrano Lair (65,000,000 B.C.)',
+                    text: 'Go to the Laruba Ruins first, then to the top of the Dactyl Nest, where Ayla joins you. On the lair’s roof put everything into Azala before Black Tyrano, whose count to zero ends in a blast of fire.',
+                    done: { counter: 'storyline', gte: CT_ACT_II_STORYLINE.tyranoLairWon },
                     locationId: 'tyrano-lair',
                 },
             ],
@@ -204,7 +270,7 @@ const walkthrough: Walkthrough = {
                 {
                     id: 'step_zeal_pendant',
                     title: 'Charge Marle’s Pendant & Claim the Epoch in Keeper’s Dome',
-                    text: 'Charge Marle’s Pendant at Zeal Palace’s Mammon Machine, and later open Keeper’s Dome’s sealed inner vault in 2300 A.D. to pilot the Epoch.',
+                    text: 'The Time Gate where the lair stood leads to 12,000 B.C. Charge Marle’s Pendant at Zeal Palace’s Mammon Machine, and later open Keeper’s Dome’s sealed inner vault in 2300 A.D. to pilot the Epoch.',
                     done: { any: [{ flag: 'epochUnlocked' }, { counter: 'chapter', gte: 19 }] },
                     locationId: 'keepers-dome-death-peak',
                 },

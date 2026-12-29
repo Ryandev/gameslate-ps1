@@ -905,15 +905,62 @@ describe('chrono-trigger PS1 live RAM source and pack views', () => {
         psx.write(CT_RAM.inventoryIdsBase + 3, 1, 0x52);
         psx.write(CT_RAM.inventoryQtysBase + 3, 1, 1);
         const textOf = (id: string) => ctPack.catalogue.walkthrough?.chapters.flatMap(c => c.steps).find(s => s.id === id)?.text;
-        for (const storyline of [0x78, 0x7e, 0x87]) {
+        /* 131 is in hand but not yet Frog's; at 132 his burrow's script has put him in the party with it */
+        for (const storyline of [129, 131]) {
             psx.write(CT_RAM.storyline, 1, storyline);
             expect(decodeAll(psx.memory).inventory).toContain('item_masamune');
-            expect(nextStep(psx), `storyline ${storyline}`).toBe('step_masamune_reforge');
+            expect(nextStep(psx), `storyline ${storyline}`).toBe('step_sword_to_frog');
         }
-        expect(textOf('step_masamune_reforge')).toMatch(/take the mended sword to Frog in the Cursed Woods\.$/);
-        psx.write(CT_RAM.storyline, 1, 0x88);
-        expect(nextStep(psx)).toBe('step_magus_keep');
+        expect(textOf('step_sword_to_frog')).toMatch(/^Frog is in his burrow there/);
+        /* what a shared save at 132, and two at 135 and 136, still had wrong */
+        for (const storyline of [132, 135, 136]) {
+            psx.write(CT_RAM.storyline, 1, storyline);
+            expect(nextStep(psx), `storyline ${storyline}`).toBe('step_magus_keep');
+        }
         expect(textOf('step_magus_keep')).toMatch(/^With Frog in your party, the mended sword opens the Magic Cave/);
+    });
+
+    /*
+     * Each step of the story and the values it is next at, written out from the rooms' scripts: a value is set
+     * by the room named, as the work before it ends. The endgame's quests go by flags of their own (CT-24).
+     */
+    const NEXT_BY_STORYLINE: ReadonlyArray<readonly [step: string, from: number, setBy: string]> = [
+        ['step_fair_pendant', 0, 'a new game'],
+        ['step_castle_600', 12, 'Telepod Exhibit'],
+        ['step_cathedral_yakra', 16, 'Queen’s Chamber'],
+        ['step_trial_prison', 27, 'Cathedral Altar Room'],
+        ['step_arris_seed', 51, 'Guardia Forest Clearing, at the Time Gate'],
+        ['step_factory_end_of_time', 60, 'Proto Dome'],
+        ['step_heckran_zenan', 73, 'Pillars of Light'],
+        ['step_denadoro', 90, 'Zenan Bridge'],
+        ['step_frogs_burrow', 96, 'Masamune’s Cave'],
+        ['step_melchior_asks', 105, 'Frog’s Burrow'],
+        ['step_dreamstone', 108, 'Melchior’s Hut'],
+        ['step_masamune_reforge', 126, 'Mystic Mts. Gate'],
+        ['step_sword_to_frog', 129, 'Melchior’s Hut'],
+        ['step_magus_keep', 132, 'Frog’s Burrow'],
+        ['step_tyrano_lair', 141, 'Chief’s Hut'],
+        ['step_zeal_pendant', 153, 'Tyrano Lair Roof'],
+        ['step_woe_ocean_palace', 177, 'the save writer’s table of chapters'],
+        ['step_epoch_north_cape', 205, 'Last Village Empty Hut'],
+        ['step_death_peak_revive', 211, 'North Cape'],
+    ];
+
+    it('CT-31: at every value of the story Next is the step whose work is in hand: it never goes back, and none outlives its work', () => {
+        const psx = seedCtFieldConsole();
+        for (const [, ramVa] of QUEST_BITS) psx.write(ramVa, 1, 0);
+        const order = ctPack.catalogue.walkthrough?.chapters.flatMap(c => c.steps).map(s => s.id) ?? [];
+        /* what the table leaves out is only the endgame's, which the story's number doesn't tick */
+        expect(order.slice(0, NEXT_BY_STORYLINE.length)).toEqual(NEXT_BY_STORYLINE.map(([step]) => step));
+        let last = 0;
+        for (let storyline = 0; storyline <= 214; storyline++) {
+            psx.write(CT_RAM.storyline, 1, storyline);
+            const next = nextStep(psx);
+            expect(next, `storyline ${storyline}`).toBe(NEXT_BY_STORYLINE.filter(([, from]) => from <= storyline).at(-1)?.[0]);
+            const at = order.indexOf(next ?? '');
+            expect(at, `storyline ${storyline}`).toBeGreaterThanOrEqual(last);
+            last = at;
+        }
     });
 
     it('CT-23: a key item the story used up still counts as found, and only then', () => {
