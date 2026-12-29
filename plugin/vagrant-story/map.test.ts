@@ -123,6 +123,20 @@ describe('Vagrant Story North-up walkmesh floorplan & heading math', () => {
         expect(upper?.ground ?? upper?.walls).toBeUndefined();
     });
 
+    it('VS-28: a room or a door the disc has no title for never goes by its number', () => {
+        const room = (mpdId: number, isWorkshop: boolean, doors: readonly number[]) => ({
+            mpdId, sceneId: 9, isWorkshop, width: 8, height: 8,
+            lowerTiles: [[0, 0]] as const, upperTiles: [], wallSegments: [],
+            ground: () => ({ triangles: [], edges: [] }),
+            doors: doors.map((destMpdId): { destMpdId: number; position: Vec3 } => ({ destMpdId, position: [20, 0, 20] })), chests: [], items: [],
+        });
+        const layers = buildVsAreaMap({ id: 'wine-cellar', name: 'Wine Cellar' },
+            [room(9, false, [10, 11]), room(10, false, []), room(11, false, []), room(12, true, [])], new Map(), new Map([[10, 'Titled Room']]),
+        ).location.map?.layers;
+        expect(layers?.map(l => l.name)).toEqual(['Area 1', 'Titled Room', 'Area 2', 'Workshop'].map(n => `Wine Cellar — ${n}`));
+        expect(layers?.[0]?.landmarks.filter(p => p.kind === 'exit').map(p => p.label)).toEqual(['To Titled Room', 'Doorway']);
+    });
+
     it('HEIGHT-07: a door\'s and a chest\'s pins are as high as the ground they are on', () => {
         const at = (x: number, y: number): [Vec3, Vec3, Vec3] => [[x, y, 0], [x + 128, y, 0], [x, y, 128]];
         const { location } = buildVsAreaMap({ id: 'wine-cellar', name: 'Wine Cellar' }, [{

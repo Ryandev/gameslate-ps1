@@ -8,6 +8,7 @@ import {
 } from '@gameslate/sdk';
 import { heightAt, onGround, shadeRoom, type GroundTriangle } from '../height-shading.js';
 import { PADDING, VIEW_WIDTH, type Vec3 } from '../topdown.js';
+import { DOORWAY, countedRoomNames } from '../room-names.js';
 import type { VsRoomFloorplan } from './mpd.js';
 import { vsLocationForScene, vsLocationName } from './places.js';
 
@@ -207,9 +208,7 @@ function landmarksForRoom(
               ? `To ${vsLocationName(destAreaId)}`
               : destRoomTitle
                 ? `To ${destRoomTitle}`
-                : door.destMpdId !== null
-                  ? `To Room ${door.destMpdId}`
-                  : 'Doorway';
+                : DOORWAY;
         const label = door.lockLabel ? `${baseLabel} (${door.lockLabel})` : baseLabel;
         pins.push({
             id: `door_m${room.mpdId}_${idx}`,
@@ -248,6 +247,8 @@ export function buildVsAreaMap(
     if (rooms.length === 0) {
         throw new Error(`${opts.id}: no rooms found on Vagrant Story disc`);
     }
+    const untitled = rooms.filter(room => !roomTitles?.get(room.mpdId));
+    const names = countedRoomNames(untitled.map(room => (room.isWorkshop ? 'Workshop' : null)));
     const built = rooms.map((room, index) => {
         const { fit, drawing, ground } = vsRoomToDrawing(room);
         const id = vsDrawingId(opts.id, rooms, room.mpdId);
@@ -256,9 +257,7 @@ export function buildVsAreaMap(
             ? room.isWorkshop
                 ? `${roomTitle} (Workshop)`
                 : roomTitle
-            : room.isWorkshop
-              ? `Workshop (Room ${room.mpdId})`
-              : `Room ${room.mpdId}`;
+            : (names[untitled.indexOf(room)] ?? '');
         return {
             id,
             drawing,

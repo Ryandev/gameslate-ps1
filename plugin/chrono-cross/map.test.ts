@@ -218,6 +218,28 @@ describe('Chrono Cross top-down walkmesh map & heading math', () => {
         expect(pinsOf('termina', 77)).toEqual([undefined, undefined, undefined, undefined]);
     });
 
+    it('CC-31: the World Map is called that, and no room or door goes by the number the game has for it', () => {
+        const mapOf = (id: string, name: string, roomIds: readonly number[], doors: readonly number[]) =>
+            buildCcLocationMap({ id, name, discNumber: 1 }, roomIds.map(roomId => ({
+                roomId, vertices: [[0, 0, 0], [100, 0, 0], [0, 0, 100]],
+                triangles: [{ v0: 0, v1: 1, v2: 2, neighbors: [-1, -1, -1], attrFlags: 0, walkable: true, conditional: false }],
+                boundaryEdges: [], entrances: [], chests: [], worldNodes: [],
+                doorways: doors.map((destRoom, i) => ({ destRoom, destEntrance: 0, position: [20, 0, i === 0 ? 5 : 10] })),
+            }))).location.map?.layers ?? [];
+        const doorsOf = (layers: ReturnType<typeof mapOf>) => layers[0]?.landmarks.filter(p => p.kind === 'exit').map(p => p.label);
+
+        const world = mapOf('world-map-home', 'World Map (Home World)', [250, 252, 254, 256], [252, 256]);
+        expect(world.map(l => l.name)).toEqual([
+            'World Map (Sea)', 'World Map (Land)', 'World Map (Home World) (Area 1)', 'World Map (Home World) (Area 2)',
+        ]);
+        expect(doorsOf(world)).toEqual(['To World Map', 'Doorway']);
+
+        /* one door that opens on two of the place's rooms has one pin; another door has its own */
+        const village = mapOf('arni-village', 'Arni Village', [27, 28, 29], [28, 28, 29]);
+        expect(village.map(l => l.name)).toEqual(['Arni Village (Area 1)', 'Arni Village (Area 2)', 'Arni Village (Area 3)']);
+        expect(doorsOf(village)).toEqual(['Doorway', 'Doorway']);
+    });
+
     it('HEIGHT-03: a floor over another is outlined, apart from the marked fills and walls', () => {
         const flat = { neighbors: [-1, -1, -1], attrFlags: 0, walkable: true, conditional: false } as const;
         const over: [Vec3, Vec3, Vec3] = [[200, -400, 200], [400, -400, 200], [200, -400, 400]];

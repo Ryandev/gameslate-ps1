@@ -12,6 +12,7 @@ import { distinctTriangles, edgePaths, onGround, outlineOf, shadeRoom, yUp, type
 import { PADDING, VIEW_WIDTH, type Vec3 } from '../topdown.js';
 import { isTakenPin, treasurePins } from '../treasure-pins.js';
 import { wayInGoal } from '../ways-in.js';
+import { DOORWAY, countedRoomNames } from '../room-names.js';
 import { CC_CHEST_FLAGS, CC_CHESTS_SET } from './addresses.js';
 import { cameraMatrix, throughCamera, type CcCamera, type CcFrame, type CcView } from './backdrop.js';
 import { PIN_CATEGORIES } from './pin-categories.js';
@@ -310,6 +311,10 @@ function wayInOn(locationId: string, label: string): Pick<MapLandmark, 'goal'> {
     return placeId === undefined ? {} : wayInGoal(ways, placeId, label, world);
 }
 
+/** The World Map's own rooms: the main island up close, walked, and all the islands, sailed. */
+const WORLD_MAP_VIEWS: ReadonlyMap<number, string> = new Map([[250, 'Sea'], [251, 'Sea'], [252, 'Land'], [253, 'Land']]);
+const WORLD_MAP = 'World Map';
+
 function roomLandmarks(
     locationId: string,
     room: RoomWalkmesh,
@@ -331,6 +336,7 @@ function roomLandmarks(
         });
     }
 
+    const doorsPinned = new Set<string>();
     room.doorways.forEach((door, idx) => {
         if (coveredWorldCoords.has(`${door.position[0]}:${door.position[2]}`)) return;
         const destLocId = locationIdForRoom(door.destRoom, discNumber);
@@ -339,8 +345,14 @@ function roomLandmarks(
             destLocId === locationId ||
             destLocId === 'cutscene' ||
             destLocId === 'menus'
-                ? `To Room ${door.destRoom}`
+                ? WORLD_MAP_VIEWS.has(door.destRoom)
+                    ? `To ${WORLD_MAP}`
+                    : DOORWAY
                 : `To ${locationNameOf(destLocId)}`;
+        /* one door, whose script picks the room behind it: one pin, where they'd read alike */
+        const spot = `${label} ${door.position.join()}`;
+        if (doorsPinned.has(spot)) return;
+        doorsPinned.add(spot);
         pins.push({
             id: `exit_r${room.roomId}_${idx}`,
             label,
@@ -379,7 +391,10 @@ export function buildCcLocationMap(
     const layerIdOf = (roomId: number) =>
         rooms.length === 1 ? opts.id : `${opts.id}-r${roomId}`;
 
+    const counted = countedRoomNames(rooms.filter(r => !WORLD_MAP_VIEWS.has(r.roomId)).map(() => null));
     const built = rooms.map((room, index) => {
+        const worldView = WORLD_MAP_VIEWS.get(room.roomId);
+        const name = worldView === undefined ? `${opts.name} (${counted.shift() ?? ''})` : `${WORLD_MAP} (${worldView})`;
         const view = viewOf(room.roomId);
         const seen = view?.frame ? throughRoomCamera(room, view.camera, view.frame) : null;
         const { drawing } = seen ? roomToDrawing(seen.room, seen.fit) : roomToDrawing(room);
@@ -391,7 +406,7 @@ export function buildCcLocationMap(
             drawing,
             layer: {
                 id,
-                name: rooms.length === 1 ? opts.name : `${opts.name} (Room ${room.roomId})`,
+                name: rooms.length === 1 ? opts.name : name,
                 priority: index + 1,
                 rooms: [room.roomId],
                 svg: `maps/${id}.svg`,
