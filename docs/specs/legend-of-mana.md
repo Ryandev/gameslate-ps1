@@ -73,3 +73,8 @@ Sonic Unleashed's: Ref read like the manuals that used to come with games.
   doorways each by itself. (2026-12-29)
 - **LOM-26** A chest is not among the room's people: the game stands it there as it does them, so a person's mark lay on
   the pin of every chest. (2026-12-29, found in the app's pictures)
+- **LOM-27** A room's ways out lead to rooms of its own Land, to the World Map, or between the house and the Orchard behind it. The disc's
+  marks into other Lands, up to six in a room of Madora Beach, aren't on the Map: a Land is entered from the World Map.
+  (2026-12-29, found while checking Xenogears' XG-34: "To SS Buccaneer" stood in Lands reached long before the ship)
+- **LOM-28** Someone in a room the game has no name for is a "Person or object", as in Chrono Trigger: the diary on the bedroom's
+  post stands in the room as the cactus beside it does, and nothing tells them apart. (2026-12-29, as Chrono Cross' CC-32: it said "NPC")

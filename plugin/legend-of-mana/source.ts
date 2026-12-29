@@ -512,7 +512,7 @@ export function lomState(
             if (actor.slot < 3 || (actor.presence !== 0x00 && !isStoodIn)) continue;
             const entry: PlacedActor = {
                 id: `actor-${actor.slot}`,
-                label: actor.label || (inBattle ? 'Monster' : 'NPC'),
+                label: actor.label || (inBattle ? 'Monster' : 'Person or object'),
                 x: actor.x / 256,
                 y: -actor.y / 256 || 0,
                 z: lomPaintedZ(actor.z / 256, -actor.y / 256),

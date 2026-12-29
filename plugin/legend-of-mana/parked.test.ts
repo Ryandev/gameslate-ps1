@@ -54,6 +54,10 @@ describe('Legend of Mana: the people of a room', () => {
         expect(peopleAt(x, z)).toBe(people);
     });
 
+    it('LOM-28: what the game gives no name is a person or an object, since it stands both in a room the same way', () => {
+        expect(mustState(consoleWith(200, 240), 1).npcs?.map(n => n.label)).toEqual(['Person or object']);
+    });
+
     it('LOM-26: a chest is nobody, though the game stands it in the room as it does people', () => {
         const psx = consoleWith(200, 240);
         const other = LOM_ADDR_FIELD_ACTORS + 3 * LOM_FIELD_ACTOR_STRIDE;

@@ -72,6 +72,13 @@ export const LOM_REGISTRY_LOCATIONS: Readonly<Record<string, string>> = {
     cutscene: 'Story Scene',
 };
 
+/**
+ * A Land is entered from the World Map, but for the Orchard, which is behind the house. The disc's rooms hold
+ * marks into other Lands too, often several to a room: scenes that carry the hero off, and marks no story uses (LOM-27).
+ */
+export const lomLandsMeet = (one: string, other: string): boolean =>
+    one === other || (one === 'home' && other === 'orchard') || (one === 'orchard' && other === 'home');
+
 export function lomLandBySceneCode(code: string): LomLandSpec | null {
     const upper = code.toUpperCase();
     if (upper.startsWith('MHM_GDN')) {

@@ -10,7 +10,7 @@ import { PADDING, VIEW_WIDTH, type Vec3 } from '../topdown.js';
 import { treasurePins } from '../treasure-pins.js';
 import { PIN_CATEGORIES } from './pin-categories.js';
 import { LOM_CHESTS_SET } from './addresses.js';
-import { lomLocationName } from './places.js';
+import { lomLandsMeet, lomLocationName } from './places.js';
 import { lomRoomNames } from './rooms.js';
 import { LOM_DEPTH_PER_PX, type LomPicture } from './scene-picture.js';
 import { LOM_WORLD_MAP_TARGET, lomFloorHeight, type LomDiscIndex, type LomRoomFloorplan, type LomWalkmeshPolygon } from './skmap.js';
@@ -255,6 +255,7 @@ function landmarksForLomRoom(
         return name === undefined ? 'Doorway' : `To ${name}`;
     };
     room.exits.forEach((exit, idx) => {
+        if (!lomLandsMeet(landId, disc.findLand(exit.targetSceneId) ?? landId)) return;
         pins.push({
             id: `exit_s${room.sceneId}_${idx}`,
             label: destination(exit.targetSceneId),

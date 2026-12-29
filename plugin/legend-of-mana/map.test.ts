@@ -127,6 +127,15 @@ describe('Legend of Mana North-up map projection & compass heading', () => {
         expect(layer?.landmarks.find(l => l.kind === 'exit')?.label).toBe('Doorway');
     });
 
+    it('LOM-27: a room’s way into a Land it doesn’t open on is no way out, and the Orchard behind the house is', () => {
+        const lands: Record<number, string> = { 22: 'orchard', 505: 'ss-buccaneer', 21: 'home' };
+        const exits = [505, 22, 21, 0xffff].map((targetSceneId, i): LomRoomFloorplan['exits'][number] => ({ position: [i, 0, 0], targetSceneId }));
+        const { location } = buildLomLandMap({ id: 'home', name: 'Home' }, [{ ...ROOM, exits }], { ...NAMES, findLand: id => lands[id] });
+        expect(location.map?.layers[0]?.landmarks.filter(p => p.kind === 'exit').map(p => [p.id, p.label])).toEqual([
+            ['exit_s18_1', 'To Orchard'], ['exit_s18_2', 'Doorway'], ['exit_s18_3', "To Fa'Diel World Map"],
+        ]);
+    });
+
     it('LOM-25: a chest has a chest’s mark, opened or not, and a doorway a door’s', () => {
         const icons = new Map(lomPack.catalogue.pinCategories?.map(c => [c.id, c.icon]));
         const pins = buildLomLandMap({ id: 'home', name: 'Home' }, [ROOM], NAMES).location.map?.layers[0]?.landmarks ?? [];
