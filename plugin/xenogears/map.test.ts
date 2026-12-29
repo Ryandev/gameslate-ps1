@@ -130,7 +130,7 @@ describe('xenogears field partition & map math', () => {
         const [first = 0, ...others] = xgFieldIdsForLocation(loc);
         const [shop = 0, cube = 0, plain = 0] = others;
         const doors: XgFieldWalkmesh['doorways'] = [
-            ...[-1, shop, cube, plain, others[3] ?? 0].map(destField => ({ destField, position: at })),
+            ...[-1, shop, cube, plain, others[3] ?? 0, others[4] ?? 0].map(destField => ({ destField, position: at })),
             { destField: plain, position: [100, 0, 0] },
         ];
         const layers = buildXgFieldLocationMap(loc, [
@@ -139,9 +139,11 @@ describe('xenogears field partition & map math', () => {
             room(cube, { savePoints: [{ position: at }] }),
             room(plain, {}),
             room(others[3] ?? 0, {}),
+            /* a room out on the World Map can hold a Memory Cube too, as the Yggdrasil's bridge does */
+            room(others[4] ?? 0, { doorways: [{ destField: -1, position: at }], savePoints: [{ position: at }] }),
         ]).location.map?.layers;
-        expect(layers?.map(l => l.name)).toEqual(['Way out', 'Shop', 'Memory Cube', 'Area 1', 'Area 2'].map(n => `${loc.name} (${n})`));
-        /* one door that opens on either of two nameless rooms has one pin; another door has its own */
+        expect(layers?.map(l => l.name)).toEqual(['Area 1', 'Shop', 'Memory Cube', 'Area 2', 'Area 3', 'Area 4'].map(n => `${loc.name} (${n})`));
+        /* one door that opens on any of three nameless rooms has one pin; another door has its own */
         expect(layers?.[0]?.landmarks?.filter(p => p.kind === 'exit').map(p => p.label)).toEqual([
             `To ${xgLocationName(XG_WORLD_MAP_ID)}`, 'To the shop', 'To the Memory Cube', 'Doorway', 'Doorway',
         ]);

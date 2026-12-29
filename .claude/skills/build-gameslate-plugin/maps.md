@@ -360,6 +360,7 @@ Anything with a place to move through, a track or a board still gets one.
   follow the rooms to the one whose script sets the count the step waits for (`chrono-cross/walkthrough.test.ts` in
   gameslate-ps1); swap the worlds and the test must fail. A step that could be either marks none. A spot the story
   renames has several names on the disc: take the one it opens with.
-- **Never show the game's own number for a room.** Call it what its script or doors say (a shop, the way out), a door
+- **Never show the game's own number for a room.** Call it what its script or doors say (a shop), a door
   to a nameless one "Doorway"; the floor buttons must differ, so count the rest from 1 within the place.
+  A door's word is never the room's: a ship's bridge was titled "Way out", after the one door that is.
   Then look for pins that now read alike at one spot: a door whose room the story picks had three (`XG-31`).

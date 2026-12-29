@@ -12,6 +12,7 @@ import { distinctTriangles, edgePaths, onGround, outlineOf, shadeRoom, yUp, type
 import { PADDING, VIEW_WIDTH, type Vec3 } from '../topdown.js';
 import { isTakenPin, treasurePins } from '../treasure-pins.js';
 import { wayInGoal } from '../ways-in.js';
+import { DOORWAY, countedRoomNames } from '../room-names.js';
 import { XG_CHESTS_SET, XG_CHEST_FLAGS_START } from './addresses.js';
 import { PIN_CATEGORIES } from './pin-categories.js';
 import {
@@ -269,25 +270,14 @@ function contentsOf(chest: XgFieldChest, itemTables?: XgItemNameTables): string 
     return chest.itemCode === null ? null : resolveXgGlobalItemName(chest.itemCode, itemTables);
 }
 
-/** A door to a room there is nothing to call. */
-const DOORWAY = 'Doorway';
-
-/** What a room is, where the disc says so: it names no room. */
+/**
+ * What a room is, where the disc says so: it names no room. One that opens on the World Map has no word:
+ * the way out is one of its doors, and its Memory Cube, where it has one, isn't all it is.
+ */
 function roomWord(room: XgFieldWalkmesh): string | null {
     if (room.sells !== null) return room.sells === 'shop' ? 'Shop' : 'Gear shop';
-    if (room.doorways.some(d => d.destField === -1)) return 'Way out';
+    if (room.doorways.some(d => d.destField === -1)) return null;
     return room.savePoints.length > 0 ? 'Memory Cube' : null;
-}
-
-/**
- * The place's floor buttons need names that differ, so rooms there is one word for are counted, from 1:
- * never by the game's own number for them, which says nothing to a player.
- */
-function roomNames(rooms: readonly XgFieldWalkmesh[]): string[] {
-    const words = rooms.map(room => roomWord(room) ?? 'Area');
-    return words.map((word, i) =>
-        words.filter(w => w === word).length === 1 ? word : `${word} ${words.slice(0, i + 1).filter(w => w === word).length}`,
-    );
 }
 
 function buildRoomLandmarks(
@@ -383,7 +373,7 @@ export function buildXgFieldLocationMap(
         throw new Error(`${loc.id}: no extractable Xenogears field walkmeshes found on disc`);
     }
 
-    const names = roomNames(rooms);
+    const names = countedRoomNames(rooms.map(roomWord));
     const built = rooms.map((room, index) => {
         const { fit, ground } = xgRoomGround(room);
         const id = xgDrawingId(loc.id, rooms, room.fieldId);
