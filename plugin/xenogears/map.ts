@@ -299,6 +299,7 @@ function buildRoomLandmarks(
 ): MapLandmark[] {
     const pins: MapLandmark[] = [];
 
+    const doorsPinned = new Set<string>();
     room.doorways.forEach((door, idx) => {
         const destLocId =
             door.destField === -1 ? XG_WORLD_MAP_ID : findXgLocationForField(door.destField);
@@ -314,6 +315,10 @@ function buildRoomLandmarks(
                   : word !== null
                     ? `To the ${word === 'Memory Cube' ? word : word.toLowerCase().replace('gear', 'Gear')}`
                     : DOORWAY;
+        /* one door, whose script picks the room behind it by the story: one pin, where they'd read alike */
+        const spot = `${label} ${door.position.join()}`;
+        if (doorsPinned.has(spot)) return;
+        doorsPinned.add(spot);
         pins.push({
             id: `f${room.fieldId}_exit_${idx}`,
             label,

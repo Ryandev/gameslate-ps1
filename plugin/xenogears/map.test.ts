@@ -129,7 +129,10 @@ describe('xenogears field partition & map math', () => {
         if (!loc) throw new Error('no place holds field 14');
         const [first = 0, ...others] = xgFieldIdsForLocation(loc);
         const [shop = 0, cube = 0, plain = 0] = others;
-        const doors = [-1, shop, cube, plain].map(destField => ({ destField, position: at }));
+        const doors: XgFieldWalkmesh['doorways'] = [
+            ...[-1, shop, cube, plain, others[3] ?? 0].map(destField => ({ destField, position: at })),
+            { destField: plain, position: [100, 0, 0] },
+        ];
         const layers = buildXgFieldLocationMap(loc, [
             room(first, { doorways: doors }),
             room(shop, { sells: 'shop' }),
@@ -138,8 +141,9 @@ describe('xenogears field partition & map math', () => {
             room(others[3] ?? 0, {}),
         ]).location.map?.layers;
         expect(layers?.map(l => l.name)).toEqual(['Way out', 'Shop', 'Memory Cube', 'Area 1', 'Area 2'].map(n => `${loc.name} (${n})`));
+        /* one door that opens on either of two nameless rooms has one pin; another door has its own */
         expect(layers?.[0]?.landmarks?.filter(p => p.kind === 'exit').map(p => p.label)).toEqual([
-            `To ${xgLocationName(XG_WORLD_MAP_ID)}`, 'To the shop', 'To the Memory Cube', 'Doorway',
+            `To ${xgLocationName(XG_WORLD_MAP_ID)}`, 'To the shop', 'To the Memory Cube', 'Doorway', 'Doorway',
         ]);
     });
 
