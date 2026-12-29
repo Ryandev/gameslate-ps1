@@ -20,20 +20,20 @@ const STORY_READ: Condition = { any: [{ flag: 'reachedCafe' }, { not: { flag: 'r
 function doneOf(step: GuideStep): { done?: Condition } {
     const over = shStepOver(step.id);
     /* `not` keeps a step that isn't over "not tracked" too: `all` alone would call it not done */
-    return over.length === 0 ? {} : { done: { any: [{ all: [STORY_READ, { any: over }] }, { not: STORY_READ }] } };
+    return over.length === 0 ? {} : { done: { any: [{ all: [STORY_READ, { any: [...over] }] }, { not: STORY_READ }] } };
 }
 
 /** The player has come to the chapter that step `at` is in: the one before it is over. Always so for the first. */
 function reachedChapter(at: number): { revealWhen?: Condition } {
     const chapter = WALKTHROUGH.findIndex(c => c.steps.some(s => s.id === STEPS[at]?.id));
     const before = WALKTHROUGH[chapter - 1]?.steps.at(-1);
-    return before === undefined ? {} : { revealWhen: { any: shStepOver(before.id) } };
+    return before === undefined ? {} : { revealWhen: { any: [...shStepOver(before.id)] } };
 }
 
 /** The player has come to step `at`: the last one before it that has to be done is over. */
 function reachedStep(at: number): { revealWhen?: Condition } {
     const before = STEPS.slice(0, at).filter(s => !s.optional && shStepOver(s.id).length > 0).at(-1);
-    return before === undefined ? {} : { revealWhen: { any: shStepOver(before.id) } };
+    return before === undefined ? {} : { revealWhen: { any: [...shStepOver(before.id)] } };
 }
 
 /** Come to, or done out of turn already: what is still to come isn't told by its title. */
@@ -47,10 +47,16 @@ const indexOf = (id: string): number => STEPS.findIndex(s => s.id === id);
 const textOf = (step: GuideStep): string =>
     [`${step.place}. ${step.text}`, ...(step.missable ? [`Can be lost: ${step.missable.what}, until ${step.missable.until}.`] : [])].join(' ');
 
+const STEP_WORDS: readonly string[] = STEPS.map(step => `${step.title} ${textOf(step)}`);
+const STEP_WORDS_LOWER = STEP_WORDS.map(words => words.toLowerCase());
+
+/** The last of a name's longest words. No text has the name without it, and looking for it is quick where the whole search isn't. */
+const longestWord = (name: string): string => name.toLowerCase().split(/[^a-z0-9]+/).reduce((longest, word) => (word.length >= longest.length ? word : longest), '');
+
 /** From when a thing may be named: once the chapter that first names it has come. One no step names waits until it is held. */
 export function shNamedFromStep(name: string): { revealWhen?: Condition } {
-    const names = namesMatcher([name]);
-    const at = STEPS.findIndex(step => names(`${step.title} ${textOf(step)}`));
+    const word = longestWord(name);
+    const at = STEP_WORDS.findIndex((words, i) => STEP_WORDS_LOWER[i]?.includes(word) === true && namesMatcher([name])(words));
     return at < 0 ? {} : { revealWhen: SH_SAFE_TO_NAME, ...reachedChapter(at) };
 }
 

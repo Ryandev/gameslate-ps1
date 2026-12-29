@@ -55,3 +55,5 @@ wasn't, is in the game's README, under Verification.
 - **SH1-24** A mark is on the Map only while its step is next, only on a sheet the player has, and one at a time: a step with several
   things to do has the mark at the first that isn't done.
 - **SH1-25** A mark says its step's title and nothing more.
+- **SH1-26** What the pages wait for is worked out once as the plugin loads, not once for every step or thing that asks: the
+  app switches off a plugin that takes over 3 seconds to load.
