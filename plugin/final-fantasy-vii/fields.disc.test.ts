@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
+import { catalogueRowPins, rowPinProblems } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
 import { openPsxDisc, type PsxDisc } from '../psx-iso.js';
 import { paintFf7Field } from './background.js';
@@ -195,6 +196,19 @@ describe.runIf(file !== undefined)('Final Fantasy VII: a real disc', () => {
             expect(inTheAir).toEqual([]);
             /* one thing reached from two fields has one mark; two things never do */
             expect([...givers].filter(([, things]) => things.size > 1)).toEqual([]);
+        });
+    });
+
+    it('FF7-29: shows each side quest’s own thing where that field’s script gives it', { timeout: SWEEP_MS }, () => {
+        withDisc(disc => {
+            const rows = catalogueRowPins(ff7Pack.catalogue);
+            const wanted = new Set(rows.flatMap(row => row.pins.map(pin => pin.locationId)));
+            const discs = new Ff7Discs([disc]);
+            const places = [...wanted].flatMap(locationId => buildFf7Part(locationId, discs).flatMap(output =>
+                output.kind === 'location' ? [{ locationId, pinIds: output.location.map?.layers.flatMap(l => l.landmarks.map(p => p.id)) ?? [] }] : [],
+            ));
+            expect(rows.length).toBeGreaterThan(8);
+            expect(rowPinProblems(rows, places)).toEqual([]);
         });
     });
 

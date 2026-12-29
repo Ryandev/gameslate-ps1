@@ -209,21 +209,23 @@
       "seen": "Seen in the app on shared saves, from Midgar to the last cave. 129 of its 133 steps tick by themselves."
     },
     "missions.side": {
-      "state": "no"
+      "state": "yes",
+      "seen": "Seen in the app on shared saves: 25 side quests, each ticked by its own field of the save."
     },
     "missions.optionalBosses": {
       "state": "partial",
-      "note": "The eight fights you can choose are in the Manual, with where and how. None is ticked."
+      "note": "Six of eight tick in Missions. Midgar Zolom and the sunken plane’s fight are in the Manual, unticked."
     },
     "missions.requirements": {
-      "state": "partial",
-      "note": "Side quests in the Manual say what you need first. The story’s steps say it in their text."
+      "state": "yes",
+      "seen": "Seen in the app on shared saves: a side quest says what it needs first."
     },
     "missions.collectibles": {
       "state": "no"
     },
     "missions.showOnMap": {
-      "state": "no"
+      "state": "partial",
+      "note": "For the ten side quests whose reward lies in a place with a pin of its own."
     },
     "missions.timeline": {
       "state": "na"
@@ -275,7 +277,7 @@
     },
     "ref.fillsInAsYouPlay": {
       "state": "partial",
-      "note": "Each fight of the story appears once you come to it. The other lists are whole from the start."
+      "note": "The story’s fights and the side quests in Missions appear as you come to them. The other lists don’t wait."
     },
     "chat.knowsYourGame": {
       "state": "yes",

@@ -74,3 +74,20 @@ Read for a PS1 game. Its build ids are in `addresses.md`.
 - **Give each step its own place.** Without a `locationId` the app draws the player's own place on every step.
 - **A field with no name keeps the last one in the game's menu.** Name it after the field beside it, or the Map
   says "Field 189" over a house the player spends an hour in.
+- **A fight on a ground of its own still has a place: where it began.** The Map draws no enemy without a place, and no
+  bar along its top, so names and HP sat in Items as bare tiles. Final Fantasy VII keeps the spot the player left the
+  field or the World Map from; the enemies go in a ring round him, each with its name, bar and card, and the README says
+  the ring is ours (2026-12-29). Before a README or a message says what the app draws, read the core's spec for it as it
+  is now and look at it in the app: "a boss has a bar of its own" had been written of a bar the core had dropped.
+- **Run a new rule over the recordings before its tests are called done.** A game cuts a fraction short where
+  `Math.floor` rounds down, so every spot left of the middle failed a check that made-up whole numbers passed (Final
+  Fantasy VII, 2026-12-29).
+- **A script that sets a bit and looks at the same bit again is a chest;** one that only sets it is a scene. Reading
+  both off each field's scripts found some 270 things with a tick each, and none shared by two (2026-12-29).
+- **Judge a pin on the game's darkest room at a phone's size,** not on a bright one at a desk: brown chests on Final
+  Fantasy VII's painted rooms could not be seen until each kind had a colour and a shape of its own (2026-12-29).
+- **Two places spelt alike become one name to the spoiler rule.** Mending "Nothern" joined two gates; take the names
+  again after a spelling is mended (2026-12-29).
+- **A quest in Missions and its line in Reference share one gate and one tick, from one table.** Held back in one and
+  open in the other, the name is out. A quest named after its prize alone ("Mime") makes that word a secret in every
+  text: name the place too ("The Mime cave") (2026-12-29).

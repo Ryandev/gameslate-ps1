@@ -68,3 +68,11 @@ From the maintainer's standing choice for a fight, 2026-12-29 (a name with its b
   the ground has no map, or the game's own note of the place doesn't fit, nobody is drawn, and Items has the enemies.
 - **FF7-26** A tapped enemy's card says what the player's own disc says of that enemy at that level: its health, what it is
   weak to, resists, is immune to and absorbs. Where the disc has two alike by name and level, only what holds for both.
+
+Side quests, asked by the maintainer on 2026-12-29:
+
+- **FF7-27** Each side quest in Missions ticks by its own thing in the save and by no other; one nothing in the save shows
+  isn't listed there.
+- **FF7-28** A side quest, its heading and its line in Reference are told only from the point of the story where it can be
+  done. One that is lost for good says so from the point where it is, and not before.
+- **FF7-29** A side quest whose reward lies in a place shows it there on the Map.

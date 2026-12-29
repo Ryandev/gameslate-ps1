@@ -4,11 +4,11 @@
 
 | Game | Builds | Map & Layers | Camera | Live on Map | Pins & Wayfind | Inventory & Missions | Ref & AI |
 |---|---|---|---|---|---|---|---|
-| [Final Fantasy VII](README.md) | `SCUS-94163.580ff3b7` (shared saves), `SCUS-94164.580ff3b7` (shared saves), `SCUS-94165.580ff3b7` (shared saves) | Textured 2D · per-room | pan/zoom, 2D rotate | player (heading) | exits, items, POIs, auto-hide, notes | items (full)+gear+game icons; missions (main) | ref (13), chips |
+| [Final Fantasy VII](README.md) | `SCUS-94163.580ff3b7` (shared saves), `SCUS-94164.580ff3b7` (shared saves), `SCUS-94165.580ff3b7` (shared saves) | Textured 2D · per-room | pan/zoom, 2D rotate | player (heading) | exits, items, objectives, POIs, auto-hide, notes | items (full)+gear+game icons; missions (main+side) | ref (13), chips |
 
-**2.5 stars: 55%**
+**3 stars: 60%**
 
-Map 13 of 23, Items 5 of 9, Missions 1 of 7, Manual 3 of 14, Chat 2 of 3
+Map 13 of 23, Items 5 of 9, Missions 3 of 7, Manual 3 of 14, Chat 2 of 3
 
 Not in this game: 3D tilt (Each place is one painting, seen from one side); Height shading (Each place is one painting, with its height painted in); Switch floors (Each place is one painting, with no floors to choose); Floor names as in the game (Places have no floors to name); Other floors shown faintly (Places have no floors to show); Enemies (Nearly every enemy is met at random, and is not there to see before the fight); Enemy pictures (Nearly every enemy is met at random, and is not there to see before the fight); Rivals and other players (Nobody races you); Tap a stair to change floor (Places have no floors to change); Timeline or best results (Nothing in the game happens at a set time)
 
@@ -46,6 +46,7 @@ All three boot one program, sha1 `a95e8b16b97071203b953bb81a33980509262f30`, whi
 | World Map player | An address the decomp gives only in a comment | Seen beside the same buildings and trees |
 | Which ground the World Map has: the overworld, the sea floor or the Great Glacier's snowfield | Two of the World Map program's words with no name in the decomp, whose code returns one as the number of the ground loaded; and the byte of the save it keeps that number in | The overworld's number in every sample; the other two only in the decomp's code |
 | What marks a thing as taken | The fields' scripts on the disc, by the rule under Map; which bank of the save a script's number means is the wiki's | Good: see `finds` under Verification |
+| What ticks a side quest | The bits the fields' scripts set after the fight or beside the thing, read off the disc; the byte for the three great enemies and the stables' records are the wiki's | Read over the shared saves: each ticked weapon is held and each friend is in the party's records. The three great enemies: two saves have all three beaten and two only the first, with nothing on screen to hold them to |
 | Two marks the story leaves: the guard on Mt. Nibel is beaten, the plane has left Junon | The fields' scripts on the disc: field 317 sets the first after its fight, field 384 the second, and nothing clears either | In the shared saves the first is off up to story number 320 and on from 566; the second is on from 1391, but for one save of the 19 |
 | Names of items, materia and key items | `INIT/KERNEL.BIN`, laid out as the wiki says | Read, and the menu's lists agree |
 | The World Map's ground and pictures | The wiki's layout of `WM0.MAP` and `WM0.TXZ` | Read with no hole, and like the game's own screen |
@@ -77,12 +78,14 @@ Where the wiki and the discs differ, the discs are followed: a run of ground til
 - **Inventory:** the bag, what everyone who has joined wears, materia held and worn, and key items, each by the game's own name (`item-names.ts`, held to the disc by `fields.disc.test.ts`). Only what is held has a slot. An item left off reads as not held, so the slots show only when all of it is read.
 - **Battle:** how many enemies are left, and each one's name, HP and the elements it is weak to. One that runs away leaves the list. Two enemies of one name are told apart by their number. The Map has them too: see Fights, above.
 - **Missions:** the walkthrough's 133 steps. 129 tick by themselves and give the next one; the other four can be skipped, or are the last fight, and say "not tracked". What shows each is in `steps.ts`: the story's number, or, where that stands still over several steps (Disc 1's end to the Whirlwind Maze is one number), the place the player is in, or one of the two marks above. A thing held ticks its own step only. Coming back out to the World Map brings an earlier step back only where the way on leads in again: `guide.test.ts` lists each one with its reason. At a number the game's scripts never set, every step says "not tracked" and none is next.
+- **Side quests:** 25 in Missions, under five headings: the two friends one can miss, six fights one can choose, breeding for a gold chocobo, the four caves only a chocobo reaches, and the nine best weapons. Each ticks by its own field of the save (`side-missions.ts`): who is in the party's records, a bit the quest's own script leaves, or the kind of chocobo in a stable. A best weapon also counts once it is held. Three weapons can be lost, and say so from the story number where they are. Ten show their own thing on the Map. A quest, its heading and its line in Reference are held back until the story reaches the point where it can be done. Midgar Zolom, the fight in the sunken plane, catching the first pair and the wonderful one, and racing leave nothing in the save that was found, so they are in Reference alone.
 - **Ref:** how to play, side quests, things to collect, enemy skills, and the story's fights by place, each held back until the player has come to it. Checked against guides only, not against the game.
 - **What the app holds back:** at its first spoiler level the app hides a line that names a thing or place not seen yet. Things that come and go, like a Potion, count as seen, for no name of theirs tells the story; people, key items and places count from the story number at which the walkthrough first names them (`things.ts`, `place-story.ts`). So nothing of the step that is next is ever hidden.
 
 ## Limitations
 
 - **Not tracked:** Game Over: Untracked, below, says why. Of the walkthrough, four steps nothing read shows: Corel's thanks, Junon's airfield, the Shinra building on Disc 2 and the last fight.
+- **Not tracked:** side quests outside the five lists in Missions. Reference has them, with no tick.
 - **Not shown:** some things to find: those handed over in a scene, the prizes of the Gold Saucer, of Bone Village and of a clock's rooms, two chests that fall on Mt. Corel's tracks, the two bodies at the very first station, and what a party member finds rather than Cloud.
 - **Not shown:** where enemies wait before a fight, people, the walkthrough's spoilers, and what moves in a field's picture.
 - **Not shown:** a fight under the sea or in the snowfield, on the Map: those grounds have none. Items lists the enemies and their HP.
