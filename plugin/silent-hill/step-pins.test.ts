@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import { createEvaluationContext, evaluate, goalPinProblems, goalPinVisible, knownGoalPins, type GameState, type MapLandmark } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
 import { CONSTANTS } from './decomp-addresses.js';
@@ -149,6 +150,24 @@ describe('the steps that have a mark', () => {
         }
         const goals = Object.entries(SH_STEP_SPOTS).map(([id, spots]) => ({ id, goal: { locationId: shSpotsPlace(spots) ?? '', pinId: `next_${id}` } }));
         expect(goalPinProblems(goals, knownGoalPins(guide))).toEqual([]);
+    });
+
+    it('SH1-23: every other step has a reason why it has no mark, and the README names it', () => {
+        /* read from the disc's lists of events, 2026-12-29 */
+        const unmarked: Readonly<Record<string, readonly string[]>> = {
+            'its event waits for no place': ['step_follow', 'step_valves', 'step_boiler_fight', 'step_lift', 'step_waterworks', 'step_surface', 'step_manhole', 'step_lake_sewers', 'step_carousel'],
+            'no event sets its mark': ['step_back_door', 'step_library', 'step_town_center_fight'],
+            'the doors settle no sheet for its room': ['step_sewer_key', 'step_sewer_exit'],
+            'its room is on no sheet': ['step_tape', 'step_last_room'],
+            'its sheet is what he picks up there': ['step_school_map', 'step_resort_map'],
+            'its mark is set at the motel, not at the bar': ['step_bar'],
+            'the last chapter has no paper map': (WALKTHROUGH.at(-1)?.steps ?? []).map(s => s.id),
+        };
+        expect([...Object.keys(SH_STEP_SPOTS), ...Object.values(unmarked).flat()].sort()).toEqual(steps.map(s => s.id).sort());
+        const readme = fs.readFileSync(new URL('README.md', import.meta.url), 'utf8').replace(/\s+/g, ' ');
+        const last = new Set(WALKTHROUGH.at(-1)?.steps);
+        for (const step of steps) if (!last.has(step)) expect(readme.includes(`"${step.title}"`), step.title).toBe(!(step.id in SH_STEP_SPOTS));
+        expect(readme).toContain(`${Object.keys(SH_STEP_SPOTS).length} of the walkthrough's ${steps.length} steps`);
     });
 
     it('SH1-24: a step’s own marks are what shows it over', () => {

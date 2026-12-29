@@ -61,7 +61,7 @@ Facts only were taken: names, offsets, formats and flag numbers. None of its cod
   the game can still have the other one up in the police station and the antique shop. The Map shows the place's own (`shOwnSheet`).
 - **Harry isn't drawn** while a scene back in the school shows the town's sheet to mark a place on it, nor when he first wakes in the changed hospital, where the game
   still has the town's sheet up.
-- **Next is marked** for 47 of the walkthrough's 81 steps, on the sheet its place is on, once the player has that sheet (`step-pins.ts`). The mark is where the disc's own list of
+- **Next is marked** for 47 of the walkthrough's 82 steps, on the sheet its place is on, once the player has that sheet (`step-pins.ts`). The mark is where the disc's own list of
   events has the thing to pick up, the place a key is used, or the door to go through; `step-spots.ts` says which event, and no place is written anywhere. A step
   with several things to do has the mark at the first that isn't done.
 - **The app shows it in the dark too**, where the game says it is too dark to look.
@@ -83,12 +83,16 @@ Facts only were taken: names, offsets, formats and flag numbers. None of its cod
 - **Not tracked:** the last fight: the save keeps nothing of it.
 - **Not tracked:** whether each choice that decides the ending is made, beyond the steps that tick. The decomp names no mark for one of the two.
 - **Not shown:** the red marks on the paper maps, save points, how many creatures are about, Game Over, pictures of items, ordinary creatures in the Manual, and a creature's full health, which the game doesn't keep.
-- **Not shown:** a mark for Next on 34 steps, where nothing on the disc settles one spot on a paper map. Every step of the last chapter: that part has no paper map. And
-  "Follow the girl into the alley", "Open the back door on Levin Street", "Take the map and read the desk", "Read the open book in the library",
-  "Clear the way in the boiler room", "Face what waits below", "Try every floor in the elevator", "Search the first room below", "Enter the last room below",
-  "Get out by the back and reach the hospital", "Win on the roof, then go to the waterworks", "Find the office in the sewers", "Search the bloody water on the upper level",
-  "Climb out by the last ladder", "Take the map from the notice board", "Stop at the bar on Bachman Road", "Go back and find the open manhole",
-  "Take the tunnels to the amusement park" and "Go to the merry-go-round".
+- **Not shown:** a mark for Next on 35 steps:
+  - every step of the last chapter: that part has no paper map;
+  - the disc gives the event no place: "Follow the girl into the alley", "Clear the way in the boiler room", "Face what waits below", "Try every floor in the elevator",
+    "Win on the roof, then go to the waterworks", "Climb out by the last ladder", "Go back and find the open manhole", "Take the tunnels to the amusement park" and "Go to the merry-go-round";
+  - no event on the disc's lists sets the mark that ends the step: "Open the back door on Levin Street", "Read the open book in the library" and
+    "Get out by the back and reach the hospital";
+  - the doors don't settle which sheet the room is on: "Find the office in the sewers" and "Search the bloody water on the upper level";
+  - the room is on no sheet: "Search the first room below" and "Enter the last room below";
+  - the sheet is itself what the step picks up: "Take the map and read the desk" and "Take the map from the notice board";
+  - the key only shows on the disc where it is used: "Stop at the bar on Bachman Road".
 - **Can be wrong:** the distance Wayfind gives. The app has one scale for a game and each sheet has its own: it is right in the resort, twice too far in the middle of the town, 4 times
   in the sewers, 10 in the school and 15 in the hospital. The line and the direction are right.
 - **Can be wrong:** while the game asks whether to pick a thing up it has set its mark already, so the step ticks, and unticks if the player leaves it.
