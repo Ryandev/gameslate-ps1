@@ -3,13 +3,21 @@ import type { AssetExtractor } from '@gameslate/sdk/plugin';
 import { openPsxDisc, type PsxDisc } from '../psx-iso.js';
 import { SH_BUILDS, type ShBuild } from './addresses.js';
 import { isShPlace, type ShPlace } from './places.js';
-import { shLocation, SH_PLACE_SHEETS, SH_SHEET_DRAWING, shSheetId, shSheetMesh, shSheetsOf } from './sheet-maps.js';
+import { shLocation, SH_PLACE_SHEETS, SH_SHEET_DRAWING, shSheetId, shSheetMesh, shSheetsOf, type ShSheetPins } from './sheet-maps.js';
 import { buildShSheetPart, openShSheets, type ShSheetDisc } from './sheets/pictures.js';
+import { readShStepPins } from './step-pins.js';
 
 /*
- * What the player's disc gives: each of the game's paper maps, as the floor of the places it is for.
+ * What the player's disc gives: each of the game's paper maps, as the floor of the places it is for, with where
+ * the walkthrough's steps are on it.
  */
 const SERIAL = /^SLUS-00707\./;
+
+interface ShDisc extends ShSheetDisc {
+    readonly pinsOn: ShSheetPins;
+}
+
+export const openShDisc = (disc: PsxDisc, pinsFrom: typeof readShStepPins = readShStepPins): ShDisc => ({ ...openShSheets(disc), pinsOn: pinsFrom(disc) });
 
 /** The sheets some places share, and those places. A place needs all its floors at once, so they are built as one part. */
 interface ShSet {
@@ -27,7 +35,7 @@ const SETS: readonly ShSet[] = [...new Set(PLACES.map(shSheetsOf))].map(numbers 
 /** The label is shown while a part is built, so it names no place: that would tell what is still to come. */
 export const shParts = (): AssetDescriptor[] => SETS.map(({ id, places }, i) => ({ id, label: `Paper maps, ${i + 1} of ${SETS.length}`, locations: [...places] }));
 
-export function buildShPart(id: string, disc: ShSheetDisc): AssetOutput[] {
+export function buildShPart(id: string, disc: ShDisc): AssetOutput[] {
     const set = SETS.find(s => s.id === id);
     guardNotNull(set, `unknown Silent Hill part "${id}"`);
     const floors = set.numbers.map(shSheetId).flatMap((floor): AssetOutput[] => {
@@ -39,18 +47,18 @@ export function buildShPart(id: string, disc: ShSheetDisc): AssetOutput[] {
             { kind: 'mesh', id: floor, data: shSheetMesh(), atlas: floor },
         ];
     });
-    return [...floors, ...set.places.map((place): AssetOutput => ({ kind: 'location', id: place, location: shLocation(place) }))];
+    return [...floors, ...set.places.map((place): AssetOutput => ({ kind: 'location', id: place, location: shLocation(place, disc.pinsOn) }))];
 }
 
-export function shExtractorFor(builds: readonly ShBuild[] = SH_BUILDS): AssetExtractor {
-    let last: { readonly file: InputFile; readonly found: ShSheetDisc | null } | null = null;
+export function shExtractorFor(builds: readonly ShBuild[] = SH_BUILDS, pinsFrom: typeof readShStepPins = readShStepPins): AssetExtractor {
+    let last: { readonly file: InputFile; readonly found: ShDisc | null } | null = null;
     const isOurs = (disc: PsxDisc | null): disc is PsxDisc => builds.some(b => b.id === disc?.buildId);
-    const open = (inputs: readonly InputFile[]): ShSheetDisc | null => {
+    const open = (inputs: readonly InputFile[]): ShDisc | null => {
         for (const file of inputs.filter(f => !isCoreInput(f.name))) {
             if (last?.file === file && last.found) return last.found;
             const disc = openPsxDisc(file);
             if (!isOurs(disc)) continue;
-            const found = openShSheets(disc);
+            const found = openShDisc(disc, pinsFrom);
             last = { file, found };
             return found;
         }

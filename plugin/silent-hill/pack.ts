@@ -114,7 +114,7 @@ export const shPack: GamePack = {
     theme: { ...look, colors: { ...look.colors, panelBg: BASE } },
     id: SH_GAME_ID,
     title: 'Silent Hill',
-    /* a place is one on a sheet, 640 across and 480 down: about a metre a unit on the streets' sheets, less indoors */
+    /* a place is one on a sheet, 640 across and 480 down. True of the resort's sheet only: the town's middle has 2 to a metre, the sewers 4, the school 10, the hospital 15 */
     world: { unitsPerMeter: 1 },
     catalogue,
     ui: { statusStrip },

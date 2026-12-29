@@ -10,6 +10,7 @@
 export const SYMBOLS = {
     g_SysWork: 0x800b9fc0,
     g_GameWork: 0x800bc728,
+    g_MapOverlayHdr: 0x800c957c,
 } as const;
 
 export const OFFSETS = {
@@ -43,6 +44,14 @@ export const OFFSETS = {
     "s_Model.charaId": 0x0,
     "s_GameWork.autosave": 0x90,
     "s_Savegame.playerHealth": 0x240,
+    "s_MapOverlayHdr.mapPoints": 0x1c,
+    "s_MapOverlayHdr.mapEvents": 0x24,
+    "s_EventData.requiredFlag": 0x0,
+    "s_EventData.completeFlag": 0x2,
+    "s_EventData.mapPointIdx": 0x5,
+    "s_EventData.requiredItemId": 0x6,
+    "s_MapPoint2d.positionX": 0x0,
+    "s_MapPoint2d.positionZ": 0x8,
 } as const;
 
 export const SIZES = {
@@ -51,6 +60,8 @@ export const SIZES = {
     s_GameWork: 0x5d8,
     s_SubCharacter: 0x128,
     s_InventoryItem: 0x4,
+    s_EventData: 0xc,
+    s_MapPoint2d: 0xc,
 } as const;
 
 export const CONSTANTS = {
@@ -304,4 +315,7 @@ export const CONSTANTS = {
     PaperMapIdx_AltHospitalBF: 20,
     PaperMapIdx_FogHospital3F: 19,
     PaperMapIdx_AltHospital3F: 23,
+    FILE_VIN_MAP0_S00_BIN: 1995,
+    EventTriggerType_EndOfArray: -1,
+    EventTriggerType_Tick: 0,
 } as const;

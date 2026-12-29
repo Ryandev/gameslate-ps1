@@ -18,7 +18,9 @@ import { shState } from './source.js';
 const SHEET = 9;
 const disc = openPsxDisc(madeUpDisc());
 guardNotNull(disc, 'the made-up disc opens');
-const sheetDisc = openShSheets(disc);
+/* where the steps are on them has a test of its own (`step-pins.test.ts`) */
+const noPins = () => [];
+const sheetDisc = { ...openShSheets(disc), pinsOn: noPins };
 /** All that the part with this sheet gives. */
 const partOf = (sheet: number): AssetOutput[] => {
     const part = shParts().find(p => p.id.split('-').includes(String(sheet)));
@@ -236,7 +238,7 @@ describe('Silent Hill’s disc', () => {
         const id = openPsxDisc(file)?.buildId ?? '';
         const [pinned] = SH_BUILDS;
         guardNotNull(pinned, 'one is pinned');
-        const ours = shExtractorFor([{ ...pinned, id }]);
+        const ours = shExtractorFor([{ ...pinned, id }], () => noPins);
         expect(ours.listAssets([file], 'files').assets).toEqual(shParts());
         expect(ours.buildAsset('sheets-15', [file]).map(o => o.kind)).toEqual(['image', 'floorplan', 'mesh', 'location']);
         expect(shExtractorFor().listAssets([file], 'files')).toEqual({ assets: [], notes: [`made-up.iso is another build of Silent Hill, ${id}, which isn’t supported.`] });

@@ -135,7 +135,8 @@
       "state": "no"
     },
     "map.nextMarked": {
-      "state": "no"
+      "state": "partial",
+      "note": "47 of 81 steps. The rest are where nothing on the disc settles one spot on a paper map, or where there is no paper map."
     },
     "map.routes": {
       "state": "no"
