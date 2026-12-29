@@ -877,6 +877,19 @@ describe('chrono-trigger PS1 live RAM source and pack views', () => {
         expect(text).toMatch(/^Still in 600 A\.D\.\?.*Truce Canyon/);
     });
 
+    it('CT-26: on arriving in 600 A.D. Next is Guardia Castle, and the cathedral once the Queen’s Chamber has been seen', () => {
+        const psx = seedCtFieldConsole();
+        for (const [storyline, step] of [
+            [12, 'step_castle_600'],
+            [15, 'step_castle_600'],
+            [16, 'step_cathedral_yakra'],
+            [26, 'step_cathedral_yakra'],
+        ] as const) {
+            psx.write(CT_RAM.storyline, 1, storyline);
+            expect(nextStep(psx), `storyline ${storyline}`).toBe(step);
+        }
+    });
+
     it('CT-22: Next leaves the cathedral once Yakra has fallen, before the Gate Key', () => {
         const psx = seedCtFieldConsole();
         const step = ctPack.catalogue.walkthrough?.chapters.flatMap(c => c.steps).find(s => s.id === 'step_cathedral_yakra')?.done;

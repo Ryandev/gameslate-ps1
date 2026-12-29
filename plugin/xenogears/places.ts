@@ -1,5 +1,7 @@
 /*! Derived from yaz0r/Noah (MIT, 2024 Noah authors) */
 
+import type { WaysIn } from '../ways-in.js';
+
 const XG_TITLE_FIELD_ID = 490;
 
 export const XG_WORLD_MAP_ID = 'ignis-world-map';
@@ -277,3 +279,25 @@ export const XG_REGISTRY_LOCATIONS: Readonly<Record<string, string>> = {
     ...Object.fromEntries(XG_FIELD_LOCATIONS.map(l => [l.id, l.name])),
 };
 
+/*
+ * The way in to a step's place on the World Map, where it is where the step starts (NEXT-01). Left out:
+ * places reached another way (Ft. Jasper from Nisan, Mahanon in a scene), and the gate caves, one place of several.
+ */
+export const XG_WAYS_IN: WaysIn = {
+    'lahan-village': 'Lahan Village',
+    'blackmoon-forest': 'Blackmoon Forest',
+    'dazil-desert': 'Dazil',
+    'pirates-lair': "Bart's Lair",
+    'bledavik-aveh': 'Bledavik (Aveh)',
+    'nisan-sanctuary': 'Nisan',
+    'nortune-kislev': 'Nortune (Kislev)',
+    'gear-dock-goliath': 'Goliath Factory',
+    'ethos-hq': "The 'Ethos' H.Q.",
+    'ethos-orphanage': 'Orphanage',
+    'zeboim-dig-site': "'Ethos' Dig Site",
+    'babel-tower': 'Babel Tower',
+    'anima-dungeon-1': 'Anima Relic 1',
+    'anima-dungeon-2': 'Anima Relic 2',
+    'snowfield-hideout': 'SnowfieldHideout',
+    deus: 'Deus',
+};

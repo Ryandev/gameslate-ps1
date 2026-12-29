@@ -10,6 +10,7 @@ import type {
 } from '@gameslate/sdk';
 import { specToChecklistFacts, specToGuideFacts } from '../entry-facts.js';
 import { psxTheme } from '../psx-theme.js';
+import { withWaysIn } from '../ways-in.js';
 import { CT_GAME_ID } from './addresses.js';
 import {
     CT_CHECKLISTS_FILE,
@@ -30,7 +31,7 @@ import {
 import { CT_MANUAL } from './manual.js';
 import { PIN_CATEGORIES } from './pin-categories.js';
 import { CT_SCRIPT_FLAGS_SET, CT_SEALED_ALONE_RULE, CT_SEALED_PAIR_RULE } from './pickups.js';
-import { CT_ERA_WORLDS, ctLocationName } from './places.js';
+import { CT_ERA_WORLDS, CT_WAYS_IN, ctLocationName } from './places.js';
 
 function usesOf(summary: string): string[] {
     return summary
@@ -94,6 +95,9 @@ const itemGuide: ReferenceEntry[] = [
  */
 const LAVOS_BEATEN: Condition = { counter: 'chapter', gte: CT_MAIN_CHAPTERS.length };
 
+/* The story's step once the Queen's Chamber's scene is over (the script of room 0x07A sets it) */
+const CT_QUEENS_CHAMBER_STORYLINE = 16;
+
 /* The story's step from the end of Yakra's fight (the script of room 0x0C6 sets it) */
 const CT_YAKRA_BEATEN_STORYLINE = 27;
 
@@ -115,9 +119,16 @@ const walkthrough: Walkthrough = {
                     locationId: 'leene-square',
                 },
                 {
+                    id: 'step_castle_600',
+                    title: 'Visit Guardia Castle (600 A.D.)',
+                    text: 'Cross Truce Canyon and the forest to Guardia Castle, and look in at the Queen’s Chamber.',
+                    done: { counter: 'storyline', gte: CT_QUEENS_CHAMBER_STORYLINE },
+                    locationId: 'guardia-castle-600',
+                },
+                {
                     id: 'step_cathedral_yakra',
-                    title: 'Visit Guardia Castle & Search Manoria Cathedral (600 A.D.)',
-                    text: 'Cross Truce Canyon and the forest to Guardia Castle, then go on to Manoria Cathedral. Examine the shiny spot by the altar, be ready for a fight, then use the organ to find the hidden door. X-Strike, a Tech for two, works well on the boss.',
+                    title: 'Search Manoria Cathedral (600 A.D.)',
+                    text: 'Leave the castle through the forest and go on to Manoria Cathedral. Examine the shiny spot by the altar, be ready for a fight, then use the organ to find the hidden door. X-Strike, a Tech for two, works well on the boss.',
                     /* the altar room's fight sets this step, chapters before the Gate Key */
                     done: { counter: 'storyline', gte: CT_YAKRA_BEATEN_STORYLINE },
                     locationId: 'cathedral',
@@ -515,7 +526,7 @@ const catalogue: Catalogue = {
         },
     ],
     collectibles,
-    walkthrough,
+    walkthrough: withWaysIn(walkthrough, CT_WAYS_IN),
     itemGuide,
     reference: [
         {

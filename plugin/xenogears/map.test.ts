@@ -18,6 +18,7 @@ import {
 import {
     XG_FIELD_LOCATIONS,
     XG_MENUS_ID,
+    XG_WAYS_IN,
     XG_WORLD_MAP_ID,
     xgFieldIdsForLocation,
     findXgLocationForField,
@@ -271,6 +272,9 @@ describe.skipIf(!hasCd1)('xenogears retail CD1 ROM asset extraction', () => {
                     expect(pins.some(p => p.label === 'Lahan Village')).toBe(true);
                     expect(pins.some(p => p.label === 'Bledavik (Aveh)')).toBe(true);
                     expect(pins.some(p => p.label === 'Deus')).toBe(true);
+                    /* NEXT-01: each way in listed is one entrance of the disc's */
+                    const marked = pins.flatMap(p => p.goal?.locationId ?? []);
+                    expect(marked.sort()).toEqual(Object.keys(XG_WAYS_IN).sort());
                 }
 
                 const lahanOut = extractor.buildAsset('lahan-village', [input]);

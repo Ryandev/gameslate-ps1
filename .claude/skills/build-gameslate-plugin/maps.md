@@ -351,3 +351,8 @@ Anything with a place to move through, a track or a board still gets one.
   nobody enters, or a rule of yours that is wrong. Check boss arenas and a second character's road
   before leaving a room out (gameslate-ps1 SOTN-77, 2026-12-25).
 - **Pin a boss where the fight is,** not at the nearest save room, so "Show on map" and Next lead there.
+- **Next's place is marked on the world map only if you say which pin it is.** A step names a place, and the app
+  marks pins, so on a phone the player hunted through a dozen doors for "Cathedral". Give the step a `pinId` and the
+  world map's way in `goal: { locationId, pinId, always: true }` (`plugin/ways-in.ts` in gameslate-ps1). Leave
+  out a place whose step starts somewhere else: a mark there sends the player the wrong way. A step naming
+  two places is two steps (2026-12-29).

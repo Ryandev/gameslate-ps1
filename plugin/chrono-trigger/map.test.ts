@@ -11,7 +11,7 @@ import {
     ctFieldTileToWorld,
     ctPxAt,
 } from './map.js';
-import { CT_ERA_WORLDS, CT_FIELD_LOCATIONS } from './places.js';
+import { CT_ERA_WORLDS, CT_FIELD_LOCATIONS, CT_WAYS_IN } from './places.js';
 import type { CtFieldRoomGrid } from './terrain.js';
 
 describe('Chrono Trigger Field floorplan, Era Overworld & ROM icon extraction', () => {
@@ -138,15 +138,21 @@ describe('Chrono Trigger Field floorplan, Era Overworld & ROM icon extraction', 
                 expect(rows[CT_TECHS_KEY]).toHaveLength(CT_TECH_COUNT);
                 expect(rows[CT_CHESTS_KEY]).toHaveLength(CT_RAM.chestCount - 1);
 
+                const marked: string[] = [];
                 for (const asset of listed.assets) {
                     const outputs = extractor.buildAsset(asset.id, [inputFile]);
                     expect(outputs.length, `${CT_US_BUILD} ${asset.id}`).toBeGreaterThan(0);
                     for (const out of outputs) {
+                        if (out.kind === 'location')
+                            for (const layer of out.location.map?.layers ?? [])
+                                for (const pin of layer.landmarks) if (pin.goal) marked.push(pin.goal.locationId);
                         expect(isValidAssetOutput(out), `${asset.id}:${out.kind}:${out.id}`).toBe(
                             true,
                         );
                     }
                 }
+                /* NEXT-01: each way in listed is one entrance of the disc's */
+                expect(marked.sort()).toEqual(Object.keys(CT_WAYS_IN).sort());
             } finally {
                 fs.closeSync(fd);
             }

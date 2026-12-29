@@ -17,6 +17,7 @@ to these games is here.
 | `honesty.md` | What ships untested says so; what rests on a lead ships off |
 | `pictures.md` | One thing, one picture |
 | `pads.md` | How to Play: which of the pad's buttons each row is for |
+| `world-maps.md` | The mark on a world map for the place Next names |
 | `heights.md` | Vagrant Story, Chrono Cross, Xenogears and Final Fantasy Tactics: the Map's ground shaded by height |
 | `chrono-cross.md` | Chrono Cross: Ref read like the game's manual, the body swap and Kid's origin kept back |
 | `chrono-trigger.md` | Chrono Trigger: Ref read like the game's manual, Crono's fate and Magus kept back |

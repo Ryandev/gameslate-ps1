@@ -7,8 +7,9 @@ import {
 } from '@gameslate/sdk';
 import { PADDING, VIEW_WIDTH, type Vec3 } from '../topdown.js';
 import { treasurePins } from '../treasure-pins.js';
+import { wayInGoal } from '../ways-in.js';
 import { ctChestBit } from './checklists.js';
-import type { CtFieldLocationSpec } from './places.js';
+import { CT_WAYS_IN, type CtFieldLocationSpec } from './places.js';
 import { PIN_CATEGORIES } from './pin-categories.js';
 import { ctPickupAbsent, ctPickupTaken } from './pickups.js';
 import type { CtFieldRoomGrid, CtOverworldGrid } from './terrain.js';
@@ -437,6 +438,7 @@ export function buildCtOverworldMap(grid: CtOverworldGrid): {
             world: ctOverworldPixelToWorld(ent.tile8X * 8 + 4, ent.tile8Y * 8 + 4),
             kind: 'exit' as const,
             links: [{ label: ent.label, to: ent.toLocationId }],
+            ...wayInGoal(CT_WAYS_IN, ent.toLocationId, ent.label),
         };
         if (ent.kind === 'time_gate') {
             return { ...base, category: PIN_CATEGORIES.time_gates };

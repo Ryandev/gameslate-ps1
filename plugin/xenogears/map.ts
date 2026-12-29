@@ -11,10 +11,12 @@ import {
 import { distinctTriangles, edgePaths, onGround, outlineOf, shadeRoom, yUp, type GroundTriangle } from '../height-shading.js';
 import { PADDING, VIEW_WIDTH, type Vec3 } from '../topdown.js';
 import { isTakenPin, treasurePins } from '../treasure-pins.js';
+import { wayInGoal } from '../ways-in.js';
 import { XG_CHESTS_SET, XG_CHEST_FLAGS_START } from './addresses.js';
 import { PIN_CATEGORIES } from './pin-categories.js';
 import {
     XG_MENUS_ID,
+    XG_WAYS_IN,
     XG_WORLD_MAP_ID,
     findXgLocationForField,
     xgLocationName,
@@ -470,25 +472,15 @@ export function buildXgWorldMap(wm: XgWorldMapData): {
             destLocId !== undefined && destLocId !== XG_MENUS_ID
                 ? [{ label: `Enter ${ex.label}`, to: destLocId }]
                 : undefined;
-        if (ex.isDungeon) {
-            pins.push({
-                id: `wm_exit_${idx}`,
-                label: ex.label,
-                world: xgWorldmapToWorld(ex.wx, ex.wz),
-                kind: 'exit',
-                category: PIN_CATEGORIES.dungeons,
-                ...(links ? { links } : {}),
-            });
-        } else {
-            pins.push({
-                id: `wm_exit_${idx}`,
-                label: ex.label,
-                world: xgWorldmapToWorld(ex.wx, ex.wz),
-                kind: 'exit',
-                category: PIN_CATEGORIES.towns,
-                ...(links ? { links } : {}),
-            });
-        }
+        const exit = {
+            id: `wm_exit_${idx}`,
+            label: ex.label,
+            world: xgWorldmapToWorld(ex.wx, ex.wz),
+            ...(links ? { links } : {}),
+            ...(destLocId === undefined ? {} : wayInGoal(XG_WAYS_IN, destLocId, ex.label)),
+        };
+        if (ex.isDungeon) pins.push({ ...exit, kind: 'exit', category: PIN_CATEGORIES.dungeons });
+        else pins.push({ ...exit, kind: 'exit', category: PIN_CATEGORIES.towns });
     });
 
     const name = xgLocationName(XG_WORLD_MAP_ID);

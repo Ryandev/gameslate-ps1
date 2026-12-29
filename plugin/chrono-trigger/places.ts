@@ -1,4 +1,5 @@
 /* `.ts`: `tools/registry-specs.ts` runs this file under plain Node, which finds no `.js` */
+import type { WaysIn } from '../ways-in.js';
 import { CT_ROOM_PLACES, CT_WORLD_PIN_NAMES } from './rooms.ts';
 
 /*
@@ -180,3 +181,18 @@ export function ctLocationName(locationId: string | undefined): string {
     if (!locationId || locationId === 'menus') return 'Menus';
     return PLACE_NAME_BY_ID[locationId] ?? locationId;
 }
+
+/*
+ * The way in to a step's place on its era's map, where it is where the step starts (NEXT-01). Left out: the
+ * Cursed Woods and the Giant's Claw, whose steps begin elsewhere, and a place with more ways in than one.
+ */
+export const CT_WAYS_IN: WaysIn = {
+    'leene-square': 'Millennial Fair',
+    'guardia-castle-600': 'Guardia Castle',
+    cathedral: 'Cathedral',
+    'guardia-castle-1000': 'Guardia Castle',
+    'arris-dome': 'Arris Dome',
+    'keepers-dome-death-peak': "Keeper's Dome",
+    'ozzies-fort': "Ozzie's Fort",
+    'geno-dome': 'Geno Dome',
+};

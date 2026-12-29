@@ -16,6 +16,7 @@ import {
 } from './checklists.js';
 import { specToChecklistFacts, specToGuideFacts } from '../entry-facts.js';
 import { psxTheme } from '../psx-theme.js';
+import { withWaysIn } from '../ways-in.js';
 import { XG_CHESTS_SET, XG_CHEST_FLAGS_START, XG_GAME_ID } from './addresses.js';
 import {
     XG_CHAPTER_MISSIONS,
@@ -29,7 +30,7 @@ import {
 } from './items.js';
 import { XG_MANUAL } from './manual.js';
 import { PIN_CATEGORIES } from './pin-categories.js';
-import { xgLocationName } from './places.js';
+import { XG_WAYS_IN, xgLocationName } from './places.js';
 
 /* The shared spec helpers want a Where; an entry no source places has none (FACTS-05), so its
  * row and details leave the line out rather than show a guess. */
@@ -712,7 +713,7 @@ const catalogue: Catalogue = {
         },
     ],
     collectibles,
-    walkthrough,
+    walkthrough: withWaysIn(walkthrough, XG_WAYS_IN),
     itemGuide,
     reference: [
         {

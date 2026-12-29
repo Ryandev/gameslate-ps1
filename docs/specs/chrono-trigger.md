@@ -78,3 +78,5 @@ Legend of Mana's: Ref read like the manuals that used to come with games.
   over is named even with the Black Omen down; and every open quest's title can be read, whatever has been found or visited. (2026-12-28, the lead)
 - **CT-25** The Masamune's step stays Next with the mended sword in hand, and says to take it to Frog, until the story is past that;
   the next step starts with what the sword opens. (2026-12-28, the steps' sweep: it ticked as Melchior handed the sword over)
+- **CT-26** On arriving in 600 A.D. Next is Guardia Castle; it is the cathedral only once the scene in the Queen's Chamber is
+  over, by the value its room's script sets. (2026-12-29, the pages looked at as a player: one step named both, and the Map marks one)
