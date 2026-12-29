@@ -24,6 +24,7 @@ import {
 } from './characters.js';
 import { CC_TRACKED, type CcEvidenceGroup } from './evidence.js';
 import { CC_CONSUMABLES, CC_GEAR_NAMES, CC_KEY_ITEMS, CC_MATERIALS } from './items.js';
+import { answersOf, isSomebody, type Answer } from './people.js';
 import { isAttractDemoRoom, isWorldMapRoom, locationIdForRoom } from './places.js';
 
 export const GAME_ID = 'chrono-cross';
@@ -60,6 +61,9 @@ export interface RawFieldActor {
     readonly facing: number;
     readonly playerMoves: boolean;
     readonly visibleActor: boolean;
+    /** Bones in its body; 0 without one. */
+    readonly bones: number;
+    readonly answer: Answer;
 }
 
 export interface RawBattleCombatant {
@@ -200,6 +204,8 @@ const isBitSet64 = (lo: number, hi: number, bitIndex: number): boolean =>
 const facingToDeg = (facing: number): number =>
     ((facing & ANGLE_MASK) * 360) / ANGLE_UNITS;
 
+const isCharacter = ({ actorId }: RawFieldActor): boolean => actorId < CC_CHARACTERS.length || actorId === LYNX_MODEL_ID;
+
 function resolveFieldActors(
     raw: CcRaw,
     activeRoom: number,
@@ -225,20 +231,16 @@ function resolveFieldActors(
           }
         : null;
 
-    const partyIndices = new Set<number>([
-        leaderIdx,
-        partyEntityIdx[0],
-        partyEntityIdx[1],
-        partyEntityIdx[2],
-    ]);
     const slot0Model = raw.chars[0]?.modelId ?? 0;
     const npcs: NpcActor[] = entities
         /* what else stands on the World Map is a ship, never someone to talk to */
-        .filter(ent => ent.visibleActor && !partyIndices.has(ent.index) && !isWorldMapRoom(activeRoom))
+        .filter(ent => ent.visibleActor && ent.index !== leaderIdx && !isWorldMapRoom(activeRoom))
+        /* the party's others stand beside the leader, or apart in a scene (CC-33); a curtain or a statue is nobody (CC-32) */
+        .filter(ent => isCharacter(ent) || isSomebody(ent))
         .map(ent => ({
             id: `npc-${ent.index}`,
             label:
-                ent.actorId < CC_CHARACTERS.length || ent.actorId === LYNX_MODEL_ID
+                isCharacter(ent)
                     ? characterNameForSlot(
                           ent.actorId === LYNX_MODEL_ID ? 0 : ent.actorId,
                           ent.actorId === LYNX_MODEL_ID ? LYNX_MODEL_ID : slot0Model,
@@ -600,8 +602,34 @@ function readIdQtyTable(
     return out;
 }
 
+/* the longest script on either disc is 22,152 bytes */
+const SCRIPT_BYTES = 0x6000;
+const RAM_END = 0x80200000;
+
+/** How a room's entities answer, worked out once a room: its script is walked whole. */
+export type AnswerReader = (memory: GameMemory) => { ok: true; answers: readonly Answer[] } | { ok: false };
+
+export function answerReader(): AnswerReader {
+    let last: { readonly key: string; readonly answers: readonly Answer[] } | null = null;
+    return memory => {
+        const script = memory.read(addr(ADDR.FIELD_SCRIPT_PTR), 4)?.readUInt32LE(0);
+        const room = memory.read(addr(ADDR.FIELD_SCRIPT_VARS + SCRIPT_ROOM), 2)?.readUInt16LE(0);
+        if (script === undefined || room === undefined) return { ok: false };
+        const key = `${room}:${script}`;
+        if (last?.key === key) return { ok: true, answers: last.answers };
+        /* no script set up yet: nobody can be told apart, so nobody is marked */
+        if (script < FIELD_ENTITY.MIN_HEAP_PTR || script >= FIELD_ENTITY.MAX_HEAP_PTR) return { ok: true, answers: [] };
+        const bytes = memory.read(addr(script), Math.min(SCRIPT_BYTES, RAM_END - script));
+        if (!bytes) return { ok: false };
+        const answers = answersOf(bytes.data) ?? [];
+        last = { key, answers };
+        return { ok: true, answers };
+    };
+}
+
 function readFieldEntities(
     memory: GameMemory,
+    readAnswers: AnswerReader,
 ): { ok: true; field: CcRaw['field'] } | { ok: false } {
     const count = memory.read(addr(ADDR.FIELD_ENTITY_COUNT), 4)?.readUInt32LE(0);
     const arrayPtr = memory.read(addr(ADDR.FIELD_ENTITY_ARRAY_PTR), 4)?.readUInt32LE(0);
@@ -624,7 +652,15 @@ function readFieldEntities(
         return { ok: true, field: null };
     }
     const entityBuf = memory.read(addr(arrayPtr), count * FIELD_ENTITY.STRIDE);
-    if (!entityBuf) return { ok: false };
+    const read = readAnswers(memory);
+    if (!entityBuf || !read.ok) return { ok: false };
+
+    const bones = Array.from({ length: count }, (_, index) => {
+        const body = entityBuf.readUInt32LE(index * FIELD_ENTITY.STRIDE + FIELD_ENTITY.BODY_PTR);
+        if (body < FIELD_ENTITY.MIN_HEAP_PTR || body >= FIELD_ENTITY.MAX_HEAP_PTR) return 0;
+        return memory.read(addr(body + FIELD_ENTITY.BODY_BONES), 2)?.readUInt16LE(0);
+    });
+    if (bones.includes(undefined)) return { ok: false };
 
     const entities: RawFieldActor[] = Array.from({ length: count }, (_, index) => {
         const base = index * FIELD_ENTITY.STRIDE;
@@ -638,6 +674,9 @@ function readFieldEntities(
             facing: entityBuf.readUInt16LE(base + FIELD_ENTITY.FACING_U16),
             playerMoves: (flags38 & FIELD_ENTITY.PLAYER_MOVES_BIT) !== 0,
             visibleActor: (flags38 & FIELD_ENTITY.HIDDEN_OR_CONTROLLER_MASK) === 0,
+            bones: bones[index] ?? 0,
+            /* a script that doesn't know this entity says nothing for it */
+            answer: read.answers[index] ?? 'none',
         };
     });
 
@@ -677,7 +716,7 @@ function readBattleState(memory: GameMemory): CcRaw['battle'] {
     return { groupId, combatants };
 }
 
-export function readCcRaw(memory: GameMemory): CcRaw | null {
+export function readCcRaw(memory: GameMemory, readAnswers: AnswerReader = answerReader()): CcRaw | null {
     const readFrame = () =>
         memory.read(addr(ADDR.PLAYTIME_FRAMES), 4)?.readUInt32LE(0) ?? null;
 
@@ -795,7 +834,7 @@ export function readCcRaw(memory: GameMemory): CcRaw | null {
                 ((roomReady === 1 && loadedRoom === targetRoom) ||
                     (roomReady === 0 && (loadedRoom === 0xffff || loadedRoom === targetRoom)));
             if (readyInField) {
-                const fieldRead = readFieldEntities(memory);
+                const fieldRead = readFieldEntities(memory, readAnswers);
                 if (!fieldRead.ok) return null;
                 field = fieldRead.field;
             }
@@ -878,9 +917,10 @@ export function gearNameOf(itemId: number): string | null {
 
 /** A session decoding `tracked` groups: the shipped set, or every group for tests and evidence runs. */
 export function ccSession(memory: GameMemory, tracked: ReadonlySet<CcEvidenceGroup>) {
+    const readAnswers = answerReader();
     return {
         poll: () => {
-            const raw = readCcRaw(memory);
+            const raw = readCcRaw(memory, readAnswers);
             return raw ? ccState(raw, Date.now(), tracked) : null;
         },
         close: () => undefined,

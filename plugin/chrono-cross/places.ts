@@ -26,6 +26,15 @@ export const isAttractDemoRoom = (roomId: number): boolean => roomId >= 10 && ro
 
 export const isWorldMapRoom = (roomId: number): boolean => roomId >= 250 && roomId <= 261;
 
+/**
+ * The places a door joins, both ways (CC-34). Every other door from one place into another is a scene that
+ * carries the player off: they can't walk there, and its name tells what comes.
+ */
+export const CC_JOINED_PLACES: ReadonlyArray<readonly [string, string]> = [
+    ['viper-manor', 'viper-manor-sewers'],
+    ['shadow-forest', 'viper-manor-sewers'],
+];
+
 export type CcWorld = 'home' | 'another';
 
 /** The way in to a place on each world's own map, by the name the disc gives it there (NEXT-01). */

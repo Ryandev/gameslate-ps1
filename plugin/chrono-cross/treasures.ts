@@ -59,7 +59,7 @@ function opsOf(script: FieldScript, actor: number, slot: number): Uint8Array[] {
 }
 
 /** What the player's press can run of an entity's own: its talk, and the slots of its own that calls. */
-function talkOps(script: FieldScript, actor: number): Uint8Array[] {
+export function talkOps(script: FieldScript, actor: number): Uint8Array[] {
     const talk = opsOf(script, actor, TALK_SLOT);
     const called = talk
         .map(op => script.reader.readOp(script.code, 0, op))

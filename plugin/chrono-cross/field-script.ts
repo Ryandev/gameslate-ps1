@@ -5,6 +5,8 @@ import {
     readSharedOp,
     u16At,
     writerOf,
+    slotStart,
+    type FieldScript,
     type ScriptOp,
     type ScriptReader,
     type WrittenAt,
@@ -160,3 +162,20 @@ function readCcOp(op: Uint8Array): ScriptOp {
 }
 
 export const ccScriptReader: ScriptReader = { lengthAt: fieldOpLength, readOp: (_code, _pc, op) => readCcOp(op) };
+
+const SCRIPT_HEADER_BYTES = 0x84;
+const SLOTS = 32;
+const MAX_ENTITIES = 128;
+
+/** A room's unpacked script: how many entities, 32 slots each, then the code; `null` when it isn't one. */
+export function readFieldScript(script: Uint8Array): FieldScript | null {
+    if (script.length < SCRIPT_HEADER_BYTES) return null;
+    const view = new DataView(script.buffer, script.byteOffset, script.byteLength);
+    const entities = view.getUint32(SCRIPT_HEADER_BYTES - 4, true);
+    const codeAt = SCRIPT_HEADER_BYTES + 2 * SLOTS * entities;
+    if (entities < 1 || entities > MAX_ENTITIES || codeAt >= script.length) return null;
+    const slots = Array.from({ length: entities }, (_, entity) =>
+        Array.from({ length: SLOTS }, (__, slot) => slotStart(view.getUint16(SCRIPT_HEADER_BYTES + 2 * (SLOTS * entity + slot), true))),
+    );
+    return { reader: ccScriptReader, code: script.subarray(codeAt), slots };
+}

@@ -5,7 +5,7 @@ import { openPsxDisc } from '../psx-iso.js';
 import { readCcBackdrop, readCcView, type CcBackdrop, type CcView } from './backdrop.js';
 import { MENU_PRD_RECORD, openCcDiscFs, roomPicturesRecordIndex, parseCpt, parseDrp, readStblChapters } from './disc-fs.js';
 import { maybeDecompressSszl } from './sszl.js';
-import { ccScriptReader, fieldOpLength } from './field-script.js';
+import { ccScriptReader, fieldOpLength, readFieldScript } from './field-script.js';
 import { parseRoomWalkmesh, type RoomWalkmesh } from './walkmesh.js';
 
 /** Where the app draws a spot on a floor: through its `camera`, or by its `affine` where it has none. */
@@ -30,6 +30,12 @@ export interface TestDisc {
     ops: (id: number) => Uint8Array[];
     /** the script ops in a room that something can run: the disc also holds some that nothing starts */
     opsRun: (id: number) => Uint8Array[];
+    /** a room's unpacked script; null where the disc has no such room */
+    script: (id: number) => Uint8Array | null;
+    /** how many bones each of a room's own models has, as a script numbers them */
+    modelBones: (id: number) => number[];
+    /** which of the room's own models each entity is set up with; null for one with none, or another kind */
+    modelsSetUp: (id: number) => (number | null)[];
     /** the SCENARIO values the save screen's chapters start at */
     chapterStarts: () => number[];
 }
@@ -67,6 +73,17 @@ function slotsOf(roomBin: Uint8Array): { code: Uint8Array; slots: Array<{ start:
     return { code, slots };
 }
 
+/* a room file's parts from here on are its models: 12 bytes, then a count, six offsets (the second the bones') and the model */
+const FIRST_MODEL_PART = 11;
+const MODEL_AT = 12;
+const [LOAD_MODEL, LITERAL] = [0x0f, 0x80];
+
+function bonesOf(packed: Uint8Array): number {
+    const model = maybeDecompressSszl(packed);
+    const view = new DataView(model.buffer, model.byteOffset, model.byteLength);
+    return view.getUint32(MODEL_AT + view.getUint32(MODEL_AT + 8, true), true);
+}
+
 const opsOf = (roomBin: Uint8Array): Uint8Array[] => slotsOf(roomBin).slots.flatMap(s => s.ops.map(o => o.op));
 
 function opsRunOf(roomBin: Uint8Array): Uint8Array[] {
@@ -96,11 +113,12 @@ export function withDisc<T>(file: string, use: (disc: TestDisc) => T): T {
         });
         if (!disc) throw new Error('not a PlayStation disc');
         const ccFs = openCcDiscFs(disc);
-        const view = (id: number): CcView => {
+        const roomBin = (id: number): Uint8Array => {
             const bytes = ccFs.readRoomBin(id);
             guardNotNull(bytes, `room ${id} is not on the disc`);
-            return readCcView(bytes);
+            return bytes;
         };
+        const view = (id: number): CcView => readCcView(roomBin(id));
         return use({
             view,
             backdrop: id => {
@@ -118,6 +136,20 @@ export function withDisc<T>(file: string, use: (disc: TestDisc) => T): T {
             opsRun: id => {
                 const bytes = ccFs.readRoomBin(id);
                 return bytes ? opsRunOf(bytes) : [];
+            },
+            script: id => {
+                const bytes = ccFs.readRoomBin(id);
+                return bytes ? maybeDecompressSszl(parseCpt(bytes)[3] ?? new Uint8Array()) : null;
+            },
+            modelBones: id => parseCpt(roomBin(id)).slice(FIRST_MODEL_PART).map(bonesOf),
+            modelsSetUp: id => {
+                const script = readFieldScript(maybeDecompressSszl(parseCpt(roomBin(id))[3] ?? new Uint8Array()));
+                guardNotNull(script, `room ${id} has no script`);
+                return script.slots.map(([start]) => {
+                    const steps = start == null ? null : reachable(script, start);
+                    const model = steps?.map(s => script.code.subarray(s.pc, s.after)).find(op => op[0] === LOAD_MODEL && op[2] === LITERAL);
+                    return model?.[1] ?? null;
+                });
             },
             chapterStarts: () => {
                 const stbl = parseDrp(ccFs.readRecord(MENU_PRD_RECORD) ?? new Uint8Array()).find(e => e.tag === 'stbl');

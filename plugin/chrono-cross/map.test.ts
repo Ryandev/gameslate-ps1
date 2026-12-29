@@ -240,6 +240,20 @@ describe('Chrono Cross top-down walkmesh map & heading math', () => {
         expect(doorsOf(village)).toEqual(['Doorway', 'To World Map (Home World)']);
     });
 
+    it('CC-34: a door names another place only where a door there leads back, so no scene that carries the player off is named', () => {
+        const doorTo = (id: string, room: number, destRoom: number) => buildCcLocationMap({ id, name: id, discNumber: 1 }, [{
+            roomId: room, vertices: [[0, 0, 0], [100, 0, 0], [0, 0, 100]],
+            triangles: [{ v0: 0, v1: 1, v2: 2, neighbors: [-1, -1, -1], attrFlags: 0, walkable: true, conditional: false }],
+            boundaryEdges: [], entrances: [], chests: [], worldNodes: [], doorways: [{ destRoom, destEntrance: 0, position: [20, 0, 5] }],
+        }]).location.map?.layers[0]?.landmarks.find(p => p.kind === 'exit')?.label;
+        const roomOf = (id: string) => CC_MAP_LOCATIONS.find(l => l.id === id)?.rooms[0] ?? 0;
+        expect(doorTo('viper-manor', roomOf('viper-manor'), roomOf('viper-manor-sewers'))).toMatch(/^To /);
+        expect(doorTo('fort-dragonia', 368, 371)).toBe('Doorway');
+        expect(doorTo('fort-dragonia-prologue', 26, 31)).toBe('Doorway');
+        /* the ending's rooms, from Chronopolis */
+        expect(doorTo('chronopolis', 477, 479)).toBe('Doorway');
+    });
+
     it('HEIGHT-03: a floor over another is outlined, apart from the marked fills and walls', () => {
         const flat = { neighbors: [-1, -1, -1], attrFlags: 0, walkable: true, conditional: false } as const;
         const over: [Vec3, Vec3, Vec3] = [[200, -400, 200], [400, -400, 200], [200, -400, 400]];

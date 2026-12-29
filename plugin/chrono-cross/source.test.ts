@@ -9,7 +9,7 @@ import {
     type InputFile,
 } from '@gameslate/sdk';
 import { consolePsx, readsThatDontAbort } from '../fake-psx.js';
-import { seedActiveFieldConsole } from './field.fixtures.js';
+import { FIELD_HEAP, LINE_TALK, PERSON_TALK, roomScript, seedActiveFieldConsole } from './field.fixtures.js';
 import { openPsxDisc } from '../psx-iso.js';
 import {
     ADDR,
@@ -129,6 +129,59 @@ describe('Chrono Cross pack & live RAM decoder', () => {
             expect.arrayContaining([expect.stringMatching(/Disc 1|0 G/)]),
         );
 
+    });
+
+    it('CC-32: marks who answers the player, and never a statue, a curtain, a chest or a monster drawn beside them', () => {
+        const psx = seedActiveFieldConsole();
+        const labels = (talk: readonly number[], bones: number) => {
+            psx.write(FIELD_HEAP.body + FIELD_ENTITY.BODY_BONES, 2, bones);
+            psx.writeBytes(FIELD_HEAP.script, roomScript([[], [], [], talk]));
+            const state = allGroups(psx.memory).poll();
+            expect(state).not.toBeNull();
+            return state?.npcs?.map(n => n.label);
+        };
+        expect(labels(PERSON_TALK, 22)).toEqual(['Resident']);
+        /* someone who doesn't look up as they answer; a small one who does */
+        expect(labels(LINE_TALK, 22)).toEqual(['Resident']);
+        expect(labels([0xe3, 0x8c, 0, 0, 0, 0], 22)).toEqual(['Resident']);
+        expect(labels(PERSON_TALK, 13)).toEqual(['Resident']);
+        /* a valve, a chest */
+        expect(labels(LINE_TALK, 3)).toEqual([]);
+        /* a statue; a monster, a bird: a body, and nothing to say */
+        expect(labels([], 2)).toEqual([]);
+        expect(labels([0], 40)).toEqual([]);
+        /* turns away without a word */
+        expect(labels([0x2e, 0xff, 0], 22)).toEqual([]);
+        /* a script that can't be read, or isn't there: nobody can be told apart */
+        expect(labels([0xfe, 0x99], 22)).toEqual([]);
+        psx.writeU32(ADDR.FIELD_SCRIPT_PTR, 0);
+        expect(allGroups(psx.memory).poll()?.npcs).toEqual([]);
+    });
+
+    it('CC-32: each room’s people are told by its own script, though two rooms’ scripts lie in one place', () => {
+        const psx = seedActiveFieldConsole();
+        const session = allGroups(psx.memory);
+        expect(session.poll()?.npcs).toHaveLength(1);
+        for (const at of [ADDR.LOADED_ROOM_ID, ADDR.TARGET_ROOM_ID, ADDR.FIELD_SCRIPT_VARS + SCRIPT_ROOM]) psx.write(at, 2, 28);
+        psx.writeBytes(FIELD_HEAP.script, roomScript([[], [], [], []]));
+        expect(session.poll()?.npcs).toEqual([]);
+    });
+
+    it('CC-33: the party’s others are marked by name while the game draws them, and the player is the arrow alone', () => {
+        const psx = seedActiveFieldConsole();
+        const kid = FIELD_HEAP.entities + 2 * FIELD_ENTITY.STRIDE;
+        psx.write(kid + FIELD_ENTITY.POS_X_S16, 2, 90);
+        const names = () => allGroups(psx.memory).poll()?.npcs?.map(n => n.label);
+        expect(names()).toEqual(['Resident']);
+        psx.writeU32(kid + FIELD_ENTITY.FLAGS38, 0x40000c);
+        expect(names()).toEqual(['Kid', 'Resident']);
+        expect(allGroups(psx.memory).poll()?.npcs?.[0]).toMatchObject({ x: 90, roomId: 27 });
+    });
+
+    it('CC-32: a failed read of the script or of a body aborts the sample', () => {
+        const { reads, survivors } = readsThatDontAbort(seedActiveFieldConsole().memory, m => allGroups(m).poll());
+        expect(reads).toEqual(expect.arrayContaining([ADDR.FIELD_SCRIPT_PTR, FIELD_HEAP.script, FIELD_HEAP.body + FIELD_ENTITY.BODY_BONES]));
+        expect(survivors).toEqual([]);
     });
 
     it('CC-09: at sea, the player is the boat the pad moves, not the party hidden where it boarded', () => {

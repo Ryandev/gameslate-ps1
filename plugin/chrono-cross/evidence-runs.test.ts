@@ -8,8 +8,10 @@ import { FIELD_CAMERA_MOVE } from './addresses.js';
 import { CC_US_CD1_BUILD } from './assets.js';
 import { withDisc, type TestDisc } from './disc.fixtures.js';
 import { CC_CONSUMABLES, CC_KEY_ITEMS } from './items.js';
+import { readFieldScript } from './field-script.js';
 import { CC_MISSIONS } from './missions.js';
-import { isWorldMapRoom } from './places.js';
+import { answersOf, isSomebody, type Answer } from './people.js';
+import { isWorldMapRoom, locationIdForRoom } from './places.js';
 import { ccSource, readCcRaw } from './source.js';
 
 /*
@@ -21,6 +23,9 @@ const cd1 = process.env['CC_CD1_ROM'] ?? '';
 const cd2 = process.env['CC_CD2_ROM'] ?? '';
 /* not a budget: whole runs of 2 MiB snapshots, or every room of a disc */
 const LONG_MS = 300_000;
+/** An entity's number when it is none of the game's named characters. */
+const NO_CHARACTER = 0xffff;
+const ROOMS = 700;
 
 interface Sample {
     frame: number;
@@ -185,6 +190,77 @@ describe('Chrono Cross evidence runs', () => {
                 /* every door the runs go through, each caught at least once on the way */
                 expect(changes).toBeGreaterThanOrEqual(17);
                 expect(withheld).toBeGreaterThanOrEqual(changes);
+            });
+        },
+        LONG_MS,
+    );
+
+    const anyRun = allRuns.filter(run => run !== '');
+    it.skipIf(anyRun.length === 0 || !cd1)(
+        'CC-32, CC-33: in every recorded snapshot, a mark is one of the party the game draws, someone by name, or a body that answers',
+        () => {
+            withDisc(cd1, disc => {
+                const answers = new Map<number, Answer[]>();
+                const bodies = new Map<number, number[]>();
+                let [party, nobody] = [0, 0];
+                for (const run of anyRun) {
+                    for (const { frame, state, memory } of consolesOf(run)) {
+                        const field = readCcRaw(memory)?.field;
+                        const room = state.position?.roomId;
+                        if (!field || !state.npcs || room === undefined || isWorldMapRoom(room)) continue;
+                        const script = disc.script(room);
+                        if (!script) throw new Error(`room ${room} is not on the disc`);
+                        const own = answers.get(room) ?? answersOf(script) ?? [];
+                        const sizes = bodies.get(room) ?? disc.modelBones(room);
+                        answers.set(room, own);
+                        bodies.set(room, sizes);
+                        const marked = new Set(state.npcs.map(n => n.id));
+                        for (const e of field.entities.filter(one => one.visibleActor)) {
+                            const at = `${run} ${frame} ${e.index}`;
+                            expect(e.answer, at).toBe(own[e.index]);
+                            /* a chest's body and a character's are the game's own, kept out of the room's file */
+                            if (e.actorId === NO_CHARACTER && e.answer === 'none') expect(sizes, at).toContain(e.bones);
+                            const isParty = field.partyEntityIdx.includes(e.index);
+                            const isPlayer = state.position?.x === e.x && state.position.z === e.z;
+                            if (isParty && !isPlayer) {
+                                expect(marked.has(`npc-${e.index}`), at).toBe(true);
+                                party++;
+                            }
+                            if (e.actorId === NO_CHARACTER && own[e.index] === 'none') {
+                                expect(marked.has(`npc-${e.index}`), at).toBe(false);
+                                nobody++;
+                            }
+                        }
+                    }
+                }
+                expect(party).toBeGreaterThan(0);
+                expect(nobody).toBeGreaterThan(0);
+            });
+        },
+        LONG_MS,
+    );
+
+    it.skipIf(!cd1)(
+        'CC-32: on the disc, what answers without turning has a body far from the least a person has, either way',
+        () => {
+            withDisc(cd1, disc => {
+                const [small, large]: [number[], number[]] = [[], []];
+                for (let room = 0; room < ROOMS; room++) {
+                    if (locationIdForRoom(room, 1) === null) continue;
+                    const script = disc.script(room);
+                    const read = script && readFieldScript(script);
+                    if (!script || !read) continue;
+                    const answers = answersOf(script) ?? [];
+                    const bones = disc.modelBones(room);
+                    disc.modelsSetUp(room).forEach((model, entity) => {
+                        const count = model === null ? undefined : bones[model];
+                        if (answers[entity] !== 'says' || count === undefined) return;
+                        (isSomebody({ answer: 'says', bones: count }) ? large : small).push(count);
+                    });
+                }
+                expect(small.length).toBeGreaterThan(20);
+                expect(large.length).toBeGreaterThan(100);
+                expect(Math.min(...large) - Math.max(...small)).toBeGreaterThanOrEqual(4);
             });
         },
         LONG_MS,

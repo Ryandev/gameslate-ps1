@@ -2,6 +2,33 @@ import { consolePsx } from '../fake-psx.js';
 import { ADDR, FIELD_ENTITY, OVERLAY, SCRIPT_ROOM, STAT_REC, SUBMODE } from './addresses.js';
 import { CC_US_CD1_BUILD } from './assets.js';
 
+export const FIELD_HEAP = { entities: 0x80100000, script: 0x80110000, body: 0x80120000 } as const;
+const SLOTS = 32;
+const [INIT, TALK] = [0, 2];
+
+/** A room's script in which each entity's talk is these bytes; one with none has no talk. */
+export function roomScript(talks: readonly (readonly number[])[]): Uint8Array {
+    const codeAt = 0x84 + 2 * SLOTS * talks.length;
+    /* the code starts with a byte nothing points at, as a slot of 0 is one the entity hasn't */
+    const code = [0, 0];
+    const view = new DataView(new ArrayBuffer(0x1000));
+    view.setUint32(0x80, talks.length, true);
+    talks.forEach((talk, entity) => {
+        view.setUint16(0x84 + 2 * (SLOTS * entity + INIT), 1, true);
+        if (talk.length === 0) return;
+        view.setUint16(0x84 + 2 * (SLOTS * entity + TALK), code.length, true);
+        code.push(...talk);
+    });
+    const script = new Uint8Array(view.buffer);
+    script.set(code, codeAt);
+    return script;
+}
+
+/** Turns to the player, says a line, and is done. */
+export const PERSON_TALK = [0x2e, 0xff, 0xe0, 0, 0, 0, 0] as const;
+/** Only says a line. */
+export const LINE_TALK = [0xe0, 0, 0, 0, 0] as const;
+
 /*
  * Test support: fake console memory on a field map in Arni, as the live pack reads it (Serge and
  * Kid in the party, a key item, a stack of Medicine, an NPC). Only tests import it.
@@ -61,7 +88,7 @@ export function seedActiveFieldConsole(buildId = CC_US_CD1_BUILD) {
     psx.write(ADDR.ITEM_INV_QTY, 1, 2);
 
     /* Field entity array at 0x80100000: 0 = controller, 1 = Serge, 2 = Kid, 3 = Villager NPC */
-    const heapBase = 0x80100000;
+    const heapBase = FIELD_HEAP.entities;
     psx.writeU32(ADDR.FIELD_ENTITY_COUNT, 4);
     psx.writeU32(ADDR.FIELD_ENTITY_ARRAY_PTR, heapBase);
     psx.write(ADDR.FIELD_CONTROLLED_ENTITY, 2, 1);
@@ -81,13 +108,19 @@ export function seedActiveFieldConsole(buildId = CC_US_CD1_BUILD) {
     /* Entity 2: Kid */
     const kidEnt = heapBase + 2 * FIELD_ENTITY.STRIDE;
     psx.write(kidEnt + FIELD_ENTITY.ACTOR_ID, 2, 1);
+    /* out of sight, as in a room the party has just come into */
+    psx.writeU32(kidEnt + FIELD_ENTITY.FLAGS38, 0x40002c);
     /* Entity 3: visible Arni villager NPC at (120, -70, 900) */
     const npcEnt = heapBase + 3 * FIELD_ENTITY.STRIDE;
     psx.write(npcEnt + FIELD_ENTITY.POS_X_S16, 2, 120);
     psx.write(npcEnt + FIELD_ENTITY.POS_Y_S16, 2, 0x10000 - 70);
     psx.write(npcEnt + FIELD_ENTITY.POS_Z_S16, 2, 900);
     psx.write(npcEnt + FIELD_ENTITY.FACING_U16, 2, 2048);
-    psx.write(npcEnt + FIELD_ENTITY.ACTOR_ID, 2, 200);
+    psx.write(npcEnt + FIELD_ENTITY.ACTOR_ID, 2, 0xffff);
+    psx.writeU32(npcEnt + FIELD_ENTITY.BODY_PTR, FIELD_HEAP.body);
+    psx.write(FIELD_HEAP.body + FIELD_ENTITY.BODY_BONES, 2, 22);
+    psx.writeU32(ADDR.FIELD_SCRIPT_PTR, FIELD_HEAP.script);
+    psx.writeBytes(FIELD_HEAP.script, roomScript([[], [], [], PERSON_TALK]));
 
     return psx;
 }

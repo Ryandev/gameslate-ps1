@@ -68,6 +68,8 @@ export const ADDR = {
     FIELD_ENTITY_COUNT: 0x800e2578,
     /** u32 (valid when `OVERLAY_TAG == 6`): `FieldEntity*` array (`0x800E2508 + 0x74`, `field.prg` `0x800A599C` `lw`) */
     FIELD_ENTITY_ARRAY_PTR: 0x800e257c,
+    /** u32 (valid when `OVERLAY_TAG == 6`): the room's script, as unpacked from its file: the set-up stores it (`field.prg` `0x800A60A4` `sw`), the script's own look-ups load it (`0x800B5ADC` `lw`) */
+    FIELD_SCRIPT_PTR: 0x800e3a48,
     /** u8[4] (valid when `OVERLAY_TAG == 6`): open dialogue box window flags (`field.prg` `0x800CF198` `addiu`) */
     FIELD_DIALOG_OPEN: 0x800e3a04,
     /** u16 (valid when `OVERLAY_TAG == 6`): controlled entity index (`field.prg` `0x800BEACC` `sh`) */
@@ -149,6 +151,10 @@ export const FIELD_ENTITY = {
     POS_X_S16: 0x3e, // field.prg 0x800A7828 lh +0x3E
     POS_Y_S16: 0x42, // field.prg 0x800A7834 lh +0x42
     POS_Z_S16: 0x46, // field.prg 0x800A7840 lh +0x46
+    /** Its body, null without one: in every recorded snapshot, what every drawn entity has set */
+    BODY_PTR: 0xd8,
+    /** u16 in the body: how many bones it has, the count its model's own bone list on the disc starts with (`evidence-runs.test.ts`) */
+    BODY_BONES: 0x12,
     FACING_U16: 0xfa, // field.prg 0x800A7F74 lhu +0xFA
     ACTOR_ID: 0xfe, // field.prg 0x800B0164 sh +0xFE
     NO_CONTROLLED: 0x00ff,

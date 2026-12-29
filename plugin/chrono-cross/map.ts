@@ -17,7 +17,7 @@ import { DOORWAY, countedRoomNames } from '../room-names.js';
 import { CC_CHEST_FLAGS, CC_CHESTS_SET } from './addresses.js';
 import { cameraMatrix, throughCamera, type CcCamera, type CcFrame, type CcView } from './backdrop.js';
 import { PIN_CATEGORIES } from './pin-categories.js';
-import { CC_WAYS_IN, locationIdForRoom, locationNameOf, type CcWorld } from './places.js';
+import { CC_JOINED_PLACES, CC_MAP_LOCATIONS, CC_WAYS_IN, locationIdForRoom, locationNameOf, type CcWorld } from './places.js';
 import type { BitState, TreasureKind } from './treasures.js';
 import type { RoomChest, RoomWalkmesh } from './walkmesh.js';
 
@@ -316,6 +316,12 @@ function wayInOn(locationId: string, label: string): Pick<MapLandmark, 'goal'> {
 const WORLD_MAP_VIEWS: ReadonlyMap<number, string> = new Map([[250, 'Sea'], [251, 'Sea'], [252, 'Land'], [253, 'Land']]);
 const WORLD_MAP = 'World Map';
 
+/** Whether a door may name the place behind it: on a World Map or out to one, or where a door leads back (CC-34). */
+const isNamedFrom = (locationId: string, dest: string): boolean =>
+    dest in WORLD_OF_MAP ||
+    (locationId in WORLD_OF_MAP && CC_MAP_LOCATIONS.some(l => l.id === dest)) ||
+    CC_JOINED_PLACES.some(pair => pair.includes(locationId) && pair.includes(dest));
+
 function roomLandmarks(
     locationId: string,
     room: RoomWalkmesh,
@@ -341,14 +347,11 @@ function roomLandmarks(
         if (coveredWorldCoords.has(`${door.position[0]}:${door.position[2]}`)) return [];
         const destLocId = locationIdForRoom(door.destRoom, discNumber);
         const label =
-            destLocId === null ||
-            destLocId === locationId ||
-            destLocId === 'cutscene' ||
-            destLocId === 'menus'
-                ? WORLD_MAP_VIEWS.has(door.destRoom)
-                    ? `To ${WORLD_MAP}`
-                    : DOORWAY
-                : `To ${locationNameOf(destLocId)}`;
+            destLocId !== null && destLocId !== locationId && isNamedFrom(locationId, destLocId)
+                ? `To ${locationNameOf(destLocId)}`
+                : WORLD_MAP_VIEWS.has(door.destRoom)
+                  ? `To ${WORLD_MAP}`
+                  : DOORWAY;
         return [{ idx, label, world: onGround(ground, yUp(door.position)) }];
     });
     for (const { first, label, doors: behind } of doorsBySpot(doors)) {
