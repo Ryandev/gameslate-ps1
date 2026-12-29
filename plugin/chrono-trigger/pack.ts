@@ -49,11 +49,6 @@ const SECTION_LABELS: Readonly<Record<CtChapterSpec['section'], string>> = {
 const CT_TELLING_CHAPTERS: ReadonlySet<number> = new Set([2, 4, 22, 23]);
 const ENDGAME_SECTION = 'Endgame — Era Side Quests';
 
-/* A set and its counter show the glyph the game draws on the items they count: key items are
- * items (0xD8, as Tonic), the rocks accessories (0x29) (PICS-01). */
-const KEY_ITEMS_ICON = 'ct_icon_consumable';
-const ROCKS_ICON = 'ct_icon_accessory';
-
 const itemGuide: ReferenceEntry[] = [
     ...CT_CHARACTERS.map(
         (ch): ReferenceEntry => ({
@@ -315,7 +310,6 @@ const collectibles: CollectibleSet[] = [
         id: 'key_items_relics',
         title: 'Key Items & Legendary Relics (22)',
         noun: 'Key Item',
-        icon: KEY_ITEMS_ICON,
         counter: 'keyItemsHeld',
         entries: CT_KEY_ITEMS.map(k => ({
             id: k.id,
@@ -331,7 +325,6 @@ const collectibles: CollectibleSet[] = [
         id: 'elemental_rocks',
         title: 'Triple-Tech Elemental Rocks (5)',
         noun: 'Elemental Rock',
-        icon: ROCKS_ICON,
         counter: 'rocksHeld',
         entries: CT_ELEMENTAL_ROCKS.map(r => ({
             id: r.id,
@@ -373,14 +366,12 @@ const catalogue: Catalogue = {
         ...CT_KEY_ITEMS.map(k => ({
             id: k.id,
             label: k.label,
-            icon: k.iconId,
             category: 'Key Item & Relic',
             source: k.where,
         })),
         ...CT_ELEMENTAL_ROCKS.map(r => ({
             id: r.id,
             label: r.label,
-            icon: r.iconId,
             category: 'Elemental Rock',
             source: r.where,
         })),
@@ -404,8 +395,8 @@ const catalogue: Catalogue = {
         { id: 'chapter', label: 'Chapter Index', max: 25, amount: true },
         { id: 'storyline', label: 'Storyline Step', max: 255, amount: true },
         { id: 'recruitedCount', label: 'Recruited Allies', max: 7, icon: 'ct_char_crono' },
-        { id: 'keyItemsHeld', label: 'Key Items Found', role: 'keys', max: CT_KEY_ITEMS.length, icon: KEY_ITEMS_ICON },
-        { id: 'rocksHeld', label: 'Elemental Rocks', max: 5, icon: ROCKS_ICON },
+        { id: 'keyItemsHeld', label: 'Key Items Found', role: 'keys', max: CT_KEY_ITEMS.length },
+        { id: 'rocksHeld', label: 'Elemental Rocks', max: 5 },
         { id: 'techsLearned', label: 'Techs Learned', max: CT_TECH_COUNT },
         { id: 'chestsOpened', label: 'Treasure Chests Opened', max: 248 },
         { id: 'endgameQuestsDone', label: 'Endgame Quests', max: 8 },
@@ -704,11 +695,9 @@ export const ctPack: GamePack = {
         accent: '#ff8c5a',
         page: ['#fbede4', '#e0bfa8'],
         tabTitles: { inventory: 'Relics', reference: 'Epochs' },
+        /* the others keep the app's own: the disc has faces, and no picture for a map or a book (PICS-03) */
         tabIcons: {
-            map: 'ct_icon_star',
-            inventory: 'ct_icon_katana',
             missions: 'ct_char_crono',
-            reference: 'ct_icon_broadsword',
             chat: 'ct_char_lucca',
         },
     }),

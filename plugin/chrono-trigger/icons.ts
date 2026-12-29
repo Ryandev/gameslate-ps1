@@ -6,34 +6,12 @@ import { CT_CHARACTERS } from './items.js';
 
 /*
  * Lossless WebP HUD icons extracted locally from the player's Chrono Trigger US PS1 disc:
- * 1. `IMAI/PICCHARA.BIN` (`0..6` * `0x40800` B): 7 uncompressed 8bpp character portraits
- *    (`Crono, Marle, Lucca, Robo, Frog, Ayla, Magus`), cropped around the upper portrait square
- *    and box-downsampled to `64x64`.
- * 2. `IMAI/FONT8.TIM` (`120x108` 8bpp proportional menu font): 12x12 equipment, item, and magic
- *    glyphs in cells `73..83` (`4x` nearest-neighbour scaled to `48x48`).
+ * `IMAI/PICCHARA.BIN` (`0..6` * `0x40800` B), 7 uncompressed 8bpp character portraits
+ * (`Crono, Marle, Lucca, Robo, Frog, Ayla, Magus`), cropped around the upper portrait square and
+ * box-downsampled to `64x64`. The disc has no picture of an item, only a sign for its kind (PICS-01).
  */
 
 const PORTRAIT_OUT_PX = 64;
-
-interface Font8GlyphCrop {
-    readonly id: string;
-    readonly cell: number;
-}
-
-const FONT8_GLYPHS: readonly Font8GlyphCrop[] = [
-    { id: 'ct_icon_star', cell: 73 },
-    { id: 'ct_icon_broadsword', cell: 74 },
-    { id: 'ct_icon_bow', cell: 75 },
-    { id: 'ct_icon_katana', cell: 76 },
-    { id: 'ct_icon_scythe', cell: 77 },
-    { id: 'ct_icon_gun', cell: 78 },
-    { id: 'ct_icon_arm', cell: 79 },
-    { id: 'ct_icon_fist', cell: 79 },
-    { id: 'ct_icon_helm', cell: 80 },
-    { id: 'ct_icon_armor', cell: 81 },
-    { id: 'ct_icon_accessory', cell: 82 },
-    { id: 'ct_icon_consumable', cell: 83 },
-];
 
 function downsampleBoxRgba(
     src: Uint8Array,
@@ -101,26 +79,6 @@ export function extractCtIcons(disc: PsxDisc): AssetOutput[] {
         const square = cropRgba(tim.pixels, tim.width, tim.height, cropX, cropY, side, side);
         const scaled = downsampleBoxRgba(square, side, side, PORTRAIT_OUT_PX);
         outputs.push(psxIconOutput(ch.iconId, scaled, PORTRAIT_OUT_PX, PORTRAIT_OUT_PX, 1));
-    }
-
-    const fontEntry = disc.findFile(CT_DISC_FILES.FONT8_TIM);
-    if (!fontEntry) {
-        throw new Error(`Chrono Trigger disc is missing ${CT_DISC_FILES.FONT8_TIM}`);
-    }
-    const fontTim = decodePsxTim(disc.readRange(fontEntry.lba, fontEntry.size), 0);
-    for (const g of FONT8_GLYPHS) {
-        const row = Math.floor(g.cell / 10);
-        const col = g.cell % 10;
-        const cellRgba = cropRgba(
-            fontTim.pixels,
-            fontTim.width,
-            fontTim.height,
-            col * 12,
-            row * 12,
-            12,
-            12,
-        );
-        outputs.push(psxIconOutput(g.id, cellRgba, 12, 12, 4));
     }
 
     return outputs;

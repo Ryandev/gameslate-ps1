@@ -405,3 +405,6 @@ bundles; a package without a licence file fails the build) and copies the repo's
   7.8 GB, 2026-12-23). `extract-assets` saying "No plugin builds assets" can be the sandbox's time
   budget on a loaded machine: `DEBUG='gameslate:*'` shows the real reason.
 - **Whether maps need a rebuild:** compare the released `assets.js` with the pinned one.
+- **Look at every icon the build makes, on one sheet, beside its name.** Chrono Trigger's "star", "katana" and "item"
+  icons were a "#", a ")" and a "x" of the menu's font: the cells were guessed, and the tests checked only that
+  each had pixels (gameslate-ps1, 2026-12-29).

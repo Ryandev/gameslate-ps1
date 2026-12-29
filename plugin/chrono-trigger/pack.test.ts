@@ -1,12 +1,11 @@
 import type { GameState } from '@gameslate/sdk';
-import { createEvaluationContext, namesMatcher, unseenNames } from '@gameslate/sdk';
+import { createEvaluationContext, guardNotNull, namesMatcher, unseenNames } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
 import {
     CT_CHARACTERS,
     CT_ELEMENTAL_ROCKS,
     CT_ENDGAME_QUESTS,
     CT_KEY_ITEMS,
-    CT_MENU_GLYPH_ICONS,
     CT_TRACKED_ITEM_BY_RAW_ID,
 } from './items.js';
 import { ctPack } from './pack.js';
@@ -17,23 +16,29 @@ const itemById = new Map(cat.items.map(i => [i.id, i]));
 const guideById = new Map((cat.itemGuide ?? []).map(g => [g.id, g]));
 
 describe('Chrono Trigger pack: the design audit (2026-12-16)', () => {
-    it("PICS-01: a key item or rock shows the glyph its own menu name carries, never a hero's face", () => {
+    it("PICS-01: a key item or rock has no picture, for the game has none: a letter of its font, or a hero's face, is no picture of it", () => {
         for (const k of [...CT_KEY_ITEMS, ...CT_ELEMENTAL_ROCKS]) {
-            expect(itemById.get(k.id)?.icon, k.id).toBe(CT_MENU_GLYPH_ICONS.get(k.menuGlyph));
+            const item = itemById.get(k.id);
+            guardNotNull(item, () => `no item ${k.id}`);
+            expect(item.icon, k.id).toBeUndefined();
         }
-        const portraits = new Set(CT_CHARACTERS.map(c => c.iconId));
-        for (const k of CT_KEY_ITEMS) expect(portraits.has(k.iconId), k.id).toBe(false);
-        expect(itemById.get('item_moon_stone')?.icon).toBe(itemById.get('item_sun_stone')?.icon);
+        for (const id of ['key_items_relics', 'elemental_rocks']) {
+            const set = (cat.collectibles ?? []).find(c => c.id === id);
+            guardNotNull(set, () => `no set ${id}`);
+            expect(set.icon, id).toBeUndefined();
+        }
+        for (const id of ['keyItemsHeld', 'rocksHeld']) {
+            const counter = cat.counters.find(c => c.id === id);
+            guardNotNull(counter, () => `no counter ${id}`);
+            expect(counter.icon, id).toBeUndefined();
+        }
     });
 
-    it('PICS-01: a set and its counter show the picture of the things they count', () => {
-        const set = (id: string) => (cat.collectibles ?? []).find(c => c.id === id);
-        const counter = (id: string) => cat.counters.find(c => c.id === id);
-        const rockIcons = new Set(CT_ELEMENTAL_ROCKS.map(r => itemById.get(r.id)?.icon));
-        expect([...rockIcons]).toEqual([set('elemental_rocks')?.icon]);
-        expect(counter('rocksHeld')?.icon).toBe(set('elemental_rocks')?.icon);
-        expect(counter('keyItemsHeld')?.icon).toBe(set('key_items_relics')?.icon);
-        expect(set('key_items_relics')?.icon).toBe(CT_MENU_GLYPH_ICONS.get(0xd8));
+    it("PICS-03: a tab has a picture of something in the game, or the app's own", () => {
+        const faces = CT_CHARACTERS.map(c => c.iconId);
+        const icons = Object.values(ctPack.theme?.tabIcons ?? {});
+        expect(icons.length).toBeGreaterThan(0);
+        for (const icon of icons) expect(faces).toContain(icon);
     });
 
     it('PICS-01: the Masamune is one item, held under either of its two item ids', () => {
