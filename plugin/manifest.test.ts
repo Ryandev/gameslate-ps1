@@ -12,7 +12,7 @@ interface Manifest {
         id: string;
         mapsSince?: string;
         inputs?: { folders: string[]; extensions?: string[] }[];
-        builds?: { id: string; name: string; kind?: string; sha1?: string }[];
+        builds?: { id: string; name: string; kind?: string; sha1?: string; sha1s?: string[] }[];
     }[];
 }
 const manifest: Manifest = JSON.parse(
@@ -88,6 +88,7 @@ describe('plugin manifest', () => {
         ['chrono-trigger', '0.4.46'],
         ['xenogears', '0.4.50'],
         ['final-fantasy-vii', '0.4.69'],
+        ['silent-hill', '0.8.0'],
     ])('says %s’s maps come out the same since %s or a later release', (id, earliest) => {
         const since = manifest.games.find(g => g.id === id)?.mapsSince;
         expect(since).toMatch(/^\d+\.\d+\.\d+$/);
@@ -144,7 +145,9 @@ describe('plugin manifest', () => {
             expect((game.builds ?? []).map(b => b.id).sort(), game.id).toEqual(read.sort());
             for (const build of game.builds ?? []) {
                 expect(build.kind, `${game.id} ${build.id} kind`).toBe('image');
-                expect(build.sha1, `${game.id} ${build.id} sha1`).toMatch(/^[0-9a-f]{40}$/);
+                const listed = build.sha1s ?? [build.sha1];
+                expect(listed.length, `${game.id} ${build.id} sha1s`).toBeGreaterThan(0);
+                for (const sha1 of listed) expect(sha1, `${game.id} ${build.id} sha1`).toMatch(/^[0-9a-f]{40}$/);
             }
         }
     });

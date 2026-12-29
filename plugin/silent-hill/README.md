@@ -1,0 +1,135 @@
+# Silent Hill
+
+<!-- gameslate:game-support:start -->
+
+| Game | Builds | Map & Layers | Camera | Live on Map | Pins & Wayfind | Inventory & Missions | Ref & AI |
+|---|---|---|---|---|---|---|---|
+| [Silent Hill](README.md) | `SLUS-00707.1c2b2258` (shared saves) | Textured 2D · multi-floor | pan/zoom, 2D rotate | player (heading+room) | POIs, notes | items (full)+gear; missions (main) | ref (4), chips |
+
+**2 stars: 38%**
+
+Map 10 of 26, Items 3 of 8, Missions 1 of 7, Manual 4 of 14, Chat 2 of 3
+
+Not in this game: Outline map (The game’s map is a sheet of paper, with no walls of its own to trace); Outline over the picture (The game’s map is a sheet of paper, with no walls of its own to trace); 3D tilt (The game’s map is a flat sheet of paper); Height shading (The game’s map is a flat sheet of paper); Other floors shown faintly (Each floor is a sheet of paper of its own); Rivals and other players (Nobody races you); Level and experience (Harry has no level); Timeline or best results (Nothing in the game happens at a set time)
+
+<!-- gameslate:game-support:end -->
+
+## Builds & Asset Extraction
+
+| Disc | Build id | Data track's sha1 | Which copy, and where the sha1 is from |
+|---|---|---|---|
+| US, version 1.1, `SLUS-00707` | `SLUS-00707.1c2b2258` | `543b010e714ff2d2bbe4f099afd76fbff8f59cbd` | Ours, from `gameslate drive sha1` (2026-12-29). The maps were built from it and every run was on it |
+| US, version 1.1, `SLUS-00707` | `SLUS-00707.1c2b2258` | `34278d31d9b9b12b3b5db5e45bcbe548991ecbc7` | The one published for "Silent Hill (USA)", not from our own `gameslate drive sha1`: no copy of it was here, and ours gives it once 154 sectors outside every file are written anew (below). Nothing was built from it |
+
+- **Our copy isn't the published dump, and the game on the two is the same** (2026-12-29). They differ in 154 of 262,115 sectors: 12 to 15, before the disc's
+  list of files, and the last 150, after the end of its last file. In ours those are blank with no form bit and no checksum, and the last two hold junk from where the
+  writing of this copy stopped. Written as blank sectors of form 2, the way the published copies of Final Fantasy VII have theirs, they give the published sha1 exactly. So every
+  sector of every file is the same in both.
+- **Which release:** the decompilation the addresses come from is of the US retail disc, version 1.1, dated 10 February 1999. A
+  review build and a beta carry the same serial, so the serial alone proves nothing. The CRC-32 of the first 4096 bytes of the
+  boot program tells them apart: `CF9CD8E5` is the retail disc's, and this disc's.
+- **Extraction:** the 23 paper maps, in ten parts, one for each set of places that share them (`assets.ts`). The app's sandbox built all of them from the
+  disc in 13 s on a 12-core laptop, 2 MB, none failed (2026-12-29).
+
+### What is known, and how
+
+The source is [shdecompilations/silent-hill-decomp](https://github.com/shdecompilations/silent-hill-decomp) at `ae9ba34f3`, licensed GPL-3.0.
+Facts only were taken: names, offsets, formats and flag numbers. None of its code, tables of text or comments is here.
+`decomp-addresses.ts` is generated from its symbol list and a compiled probe of its headers (`tools/silent-hill-addresses.json`), and
+`addresses.test.ts` makes it again and compares when `SH_DECOMP` and `CLANG_INCLUDE` are set.
+
+| What | Where it's from | How sure |
+|---|---|---|
+| Save block, items, weapon in hand, light and radio, paper maps held, time, times finished | The decomp's names and probe; each struct's size is the one its header states | Seen |
+| Difficulty | The top four bits of a word, in the save's header. A bit field, so the probe can't name it | Seen for Easy and Hard |
+| Harry's place, facing and health; everyone else's kind, place and health | The decomp's names and probe. The save has copies of his place and health that are written only at a save or a change of map: not read | His: seen. Everyone else's: not seen |
+| Rounds in the gun | What the game keeps of the weapon in hand. The gun's own slot in the inventory is behind it | Seen: the item screen's number follows the one read |
+| What the game is doing | Two numbers with names for every value. A door and a saved game load by the same one, 10; the state before tells them apart, 11 for a door and under 10 for a save. Options opened from the title are told from options in play by the state before | Seen for the title, its demo, play, scenes, loading, the items, the paper map and the save screen |
+| Which map is which place | The people, things and doors in each map's own folder of the decomp | Good for most; four maps no door leads to are only "Silent Hill" |
+| Story marks | The decomp's names. Hundreds have none, and only one of those is read, 530: the one routine that sets it uses the Key of “Ophiel” up (SH1-08) | Good for the named ones. The sewer gate's mark and 530 were set in every save past them (325 and 177 snapshots), and in none before |
+| The sheet the game would open, and the sheets he has | A byte of the save, and 23 bits of a word: one map picked up gives every sheet of its place | Seen |
+| The sheets' pictures and the arrow | The disc's own files and the program's numbers, read by code written without sight of the decomp's drawing code (`sheets/`) | Seen |
+| North | On each sheet its own compass shows it: up on most, to the right on the school's | Seen |
+| Item and place names, the walkthrough, the puzzles, the fights | Two guides that agree on each fact, in our own words | Good. The game's own list has all 76 items' names: ours are the same but for capitals and "(s)" |
+
+## Map
+
+- **The Map is the game's own paper map**, the sheet it would open where Harry stands, with him on it where the game's own arrow is. Each sheet is a floor,
+  named as the sheet names it.
+- **A sheet is there once it is picked up.** Until then it is neither drawn nor listed, and Harry isn't drawn: the game has no map to show either. The
+  last part of the game has no paper map at all.
+- **The town's middle has two numbers for one sheet**, before and after it changes, with the same picture and the same arrow. Many doors leave the sheet as it was, so
+  the game can still have the other one up in the police station and the antique shop. The Map shows the place's own (`shOwnSheet`).
+- **Harry isn't drawn** while a scene back in the school shows the town's sheet to mark a place on it, nor when he first wakes in the changed hospital, where the game
+  still has the town's sheet up.
+- **The app shows it in the dark too**, where the game says it is too dark to look.
+- **The red marks** the game draws on doors tried and places found are on the sheet, each by its own story flag and at every spoiler level: they are Harry's own notes, not what is
+  still to come. A door has two, scribbled out and open. Which piece goes where, and under which flag, is read off the disc and off the running game (`sheets/marks.ts`); the
+  colour is the paper's less what the pen takes, as the game works it. None is drawn on a sheet he hasn't got.
+
+## Vitals, Inventory, Missions & Reference
+
+- **Vitals:** health out of 100, the weapon in hand, the rounds in it and to spare, time played, difficulty.
+- **Inventory:** weapons, supplies, keys, other things and paper maps, each drawn only while held.
+- **Missions:** the walkthrough's twelve chapters. A chapter appears when the player gets there, and a step once the one before it is over. Most steps tick by the mark the save keeps of
+  a thing picked up; the rest by a key held or by the place (`steps.ts`).
+- **Ref:** how to play, eight puzzles with a nudge before each answer, the five fights that have to be won, and what choices change, which
+  stays shut until the player's own Reveal.
+
+## Limitations
+
+- **Not tracked:** the last fight: the save keeps nothing of it.
+- **Not tracked:** whether each choice that decides the ending is made, beyond the steps that tick. The decomp names no mark for one of the two.
+- **Not shown:** save points, how many creatures are about, Game Over, pictures of items, ordinary creatures in the Manual, and a creature's full health, which the game doesn't keep.
+- **Can be wrong:** in the police station and the antique shop the game can still have the town's other sheet up, which has marks of its own. The Map shows the place's own sheet, with that one's.
+- **Can be wrong:** while the game asks whether to pick a thing up it has set its mark already, so the step ticks, and unticks if the player leaves it.
+- **Can be wrong:** a few steps are shown over only by the place they lead to. If the player walks back from there before the next mark, Next goes back to that
+  step until they return: over the drawbridge and back, or out of the Town Center without the rifle.
+- **Not supported:** the European and Japanese releases, the review build, the beta and the demo. Their memory is laid out otherwise.
+
+## Verification
+
+Everything here was seen on 2026-12-29 in RetroArch's PCSX-ReARMed with the core's own BIOS, headless and without sound: no one played it live.
+
+- **The game's own demo:** 12,000 frames from power-on with no button pressed. The logos, the film, the title and the demo all read as the title, with
+  nothing of a game in them.
+- **Shared saves:** 24 saves by Darsel, ohnoitschris and Warhawk (their cards in [MemCard-Pro-Packs](https://github.com/Pezz82/MemCard-Pro-Packs), MIT by its own licence file, which says the saves came from GameFAQs and other sites; none is in this repo), from the
+  school to the last fight, on Easy, Normal and Hard. Each was loaded from power-on by a recipe written first and followed blind
+  (`verify/silent-hill-load-save.steps`), then its paper map and its whole item list were opened. `save-runs.test.ts` reads all 874 snapshots when `SH_SAVE_RUNS` is set.
+- **A door:** out of the hospital into the street, from one of those saves, snapshots several times a second. The main state went from 11 to 10 with 11 before it, and stayed there
+  until the street stood; the map's number changed at once, the sheet and his place a moment later. It reads as loading, with the bag and the story kept, and Harry back on the
+  town's sheet after it, on the very spot of the game's arrow (`verify/silent-hill-door.steps`). A saved game loading had 4 before it.
+- **New games:** two, started on Easy and on Hard, as far as the first street.
+
+| What | Seen |
+|---|---|
+| Place, and what the game is doing | Each save's place on its screen; the title, scenes, loading, the items, the paper map and the save screen |
+| Items, by name and number | Each entry of the item screens, read beside the list; a health drink used, 15 to 14 |
+| The weapon in hand and its rounds | The item screen's number, 14, then 13 with one round fewer to spare, after two shots |
+| Health | Only as the game shows it, a colour: green at 67 and up, orange at 47. A drink took 93 to 100 |
+| Harry's place and facing | On the game's own map screen beside ours, on a street, in the school and in the hospital; turned and walked west, then north, with the game's arrow following |
+| The sheet on show, and the sheets he has | 24 saves: always one of the place's own, and none in the last part |
+| The red marks | The game's own map screen beside ours on 14 saves' sheets, 8 of the 23, with 1 to 36 marks each: the same marks in the same places, nine in ten of their dots within a tenth of the game's colour, the rest where marks cross, under the game's arrow or in its dither. On the other sheets, only against the game's own drawing routine run from the disc, each flag alone and all together |
+| The lamp and the radio | Each switched off, on the screen and here |
+| Difficulty | Easy and Hard, picked in the menu |
+| Time played | The save screen's clock on two saves |
+| The story | In every save, no step is ticked past the next one, and the next one is where the save is. A second game starts with the story's marks clear |
+
+**Unseen:** a hit taken, a Game Over, a creature on the screen beside the count of them, a step ticking in play, a key used up, the police station or the shop on the town's other sheet, a save before the school but for the
+first street, and a play from start to end. Four creatures were counted in a room of the sewers with none in view, so the count stays out.
+
+On made-up memory: each read blocked in turn gives no state; the save's copies and the live values differ, so a test
+knows which was read; and the whole walkthrough is walked step by step, once in full and once leaving out all that can be missed.
+
+### Next
+
+1. **A creature and a Game Over**, on the screen beside the two groups still off.
+
+### Untracked
+
+`evidence.ts` lists the groups. These two are off, and the state leaves them out.
+
+| Group | What | What would lift it |
+|---|---|---|
+| `enemies` | How many living creatures are about | One met, and beaten; and whether one far off is counted |
+| `gameOver` | Game Over | One death |

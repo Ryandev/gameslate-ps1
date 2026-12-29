@@ -27,6 +27,8 @@ import { seedFf7Console } from './final-fantasy-vii/console.fixtures.js';
 import { LOM_ADDR_GAME_STATE, LOM_ADDR_PRIMARY_OVERLAY, LOM_OVERLAY_TITLE, LOM_US_BUILD } from './legend-of-mana/addresses.js';
 import { seedReadyHero } from './legend-of-mana/source.fixtures.js';
 import plugin from './live.js';
+import { SH_BUILDS, SH_GAME_STATE, SH_SYS_STATE } from './silent-hill/addresses.js';
+import { seedShConsole } from './silent-hill/console.fixtures.js';
 import { VS_ADDR, VS_SLOT0, VS_US_BUILD } from './vagrant-story/addresses.js';
 import { seedWineCellarConsole } from './vagrant-story/source.fixtures.js';
 import { XG_RAM, XG_TITLE_FIELD_ID, XG_US_CD1_BUILD } from './xenogears/addresses.js';
@@ -103,6 +105,11 @@ const SCREENS: Readonly<Record<string, readonly (readonly [string, GameState['ph
     'final-fantasy-vii': [
         ['title', 'title', () => change(seedFf7Console(), psx => psx.write(FF7_RAM.save + FF7_SAVE.disc, 1, 0))],
         ['a save loading', 'loading', () => seedFf7Console(0)],
+    ],
+    'silent-hill': [
+        ['boot', 'title', () => consolePsx(SH_BUILDS[0]?.id ?? '')],
+        ['title', 'title', () => seedShConsole(SH_GAME_STATE.title)],
+        ['a save loading', 'loading', () => seedShConsole(SH_GAME_STATE.loading, SH_SYS_STATE.play, SH_GAME_STATE.loadMenu)],
     ],
 };
 

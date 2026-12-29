@@ -34,6 +34,7 @@ from their own PlayStation disc dumps and never committed.
 | [Chrono Trigger](plugin/chrono-trigger/README.md) | `SLUS-01363.12d8bb23` (attract) | 2D surfaces · per-room | pan/zoom, 2D rotate | player (heading+room), enemies (dots), NPCs (dots) | exits, items, objectives, POIs, auto-hide, wayfind, notes | items (partial)+gear+game icons; missions (main+side+collectibles) | ref (8), chips, wayfind UI |
 | [Xenogears](plugin/xenogears/README.md) | `SLUS-00664.25adc86e` (attract), `SLUS-00669.f566b6af` (attract) | 2D surfaces · per-room | pan/zoom, 2D rotate | player (heading+room), NPCs (dots) | exits, items, POIs, auto-hide, wayfind, notes | items (partial)+gear+game icons; missions (main+side+collectibles) | ref (8), chips, wayfind UI |
 | [Final Fantasy VII](plugin/final-fantasy-vii/README.md) | `SCUS-94163.580ff3b7` (shared saves), `SCUS-94164.580ff3b7` (shared saves), `SCUS-94165.580ff3b7` (shared saves) | Textured 2D · per-room | pan/zoom, 2D rotate | player (heading) | exits, items, objectives, POIs, auto-hide, notes | items (full)+gear+game icons; missions (main+side) | ref (13), chips |
+| [Silent Hill](plugin/silent-hill/README.md) | `SLUS-00707.1c2b2258` (shared saves) | Textured 2D · multi-floor | pan/zoom, 2D rotate | player (heading+room) | POIs, notes | items (full)+gear; missions (main) | ref (4), chips |
 
 <!-- gameslate:support-table:end -->
 

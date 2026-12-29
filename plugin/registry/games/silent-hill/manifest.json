@@ -1,0 +1,191 @@
+{
+  "schemaVersion": 1,
+  "gameId": "silent-hill",
+  "requiresStateSchema": 2,
+  "title": "Silent Hill",
+  "capabilities": [
+    "location",
+    "map_2d",
+    "inventory",
+    "objectives",
+    "stats",
+    "chat_chips"
+  ],
+  "locations": {
+    "menus": {
+      "name": "Menus"
+    },
+    "somewhere": {
+      "name": "Silent Hill"
+    },
+    "old-town-start": {
+      "name": "Old Silent Hill",
+      "reachedWhen": {
+        "flag": "reachedCafe"
+      }
+    },
+    "cafe": {
+      "name": "The café",
+      "reachedWhen": {
+        "flag": "reachedCafe"
+      }
+    },
+    "old-town": {
+      "name": "Old Silent Hill",
+      "reachedWhen": {
+        "flag": "backDoorOpen"
+      }
+    },
+    "old-town-indoors": {
+      "name": "Indoors, Old Silent Hill",
+      "reachedWhen": {
+        "flag": "backDoorOpen"
+      }
+    },
+    "school": {
+      "name": "Midwich Elementary School",
+      "reachedWhen": {
+        "flag": "silverMedallion"
+      }
+    },
+    "school-other": {
+      "name": "Midwich Elementary School, changed",
+      "reachedWhen": {
+        "flag": "classroomKey"
+      }
+    },
+    "school-boiler": {
+      "name": "The boiler room",
+      "reachedWhen": {
+        "flag": "churchMarked"
+      }
+    },
+    "school-after": {
+      "name": "Midwich Elementary School",
+      "reachedWhen": {
+        "flag": "churchMarked"
+      }
+    },
+    "church": {
+      "name": "Balkan Church",
+      "reachedWhen": {
+        "flag": "drawbridgeKey"
+      }
+    },
+    "central": {
+      "name": "Central Silent Hill",
+      "reachedWhen": {
+        "flag": "basementKey"
+      }
+    },
+    "police": {
+      "name": "Police station"
+    },
+    "hospital": {
+      "name": "Alchemilla Hospital",
+      "reachedWhen": {
+        "flag": "basementKey"
+      }
+    },
+    "hospital-other": {
+      "name": "Alchemilla Hospital, changed",
+      "reachedWhen": {
+        "flag": "examinationRoomKey"
+      }
+    },
+    "hospital-after": {
+      "name": "Alchemilla Hospital",
+      "reachedWhen": {
+        "flag": "antiqueShopKey"
+      }
+    },
+    "antique-shop": {
+      "name": "Green Lion antique shop",
+      "reachedWhen": {
+        "flag": "askedForWay"
+      }
+    },
+    "central-other": {
+      "name": "Central Silent Hill, changed",
+      "reachedWhen": {
+        "flag": "askedForWay"
+      }
+    },
+    "town-center": {
+      "name": "Town Center",
+      "reachedWhen": {
+        "flag": "askedForWay"
+      }
+    },
+    "hospital-visit": {
+      "name": "Alchemilla Hospital, changed",
+      "reachedWhen": {
+        "flag": "askedForWay"
+      }
+    },
+    "rooftop": {
+      "name": "The rooftop",
+      "reachedWhen": {
+        "flag": "reachedWaterworks"
+      }
+    },
+    "sewers": {
+      "name": "The sewers",
+      "reachedWhen": {
+        "flag": "sewerKey"
+      }
+    },
+    "resort": {
+      "name": "Resort area",
+      "reachedWhen": {
+        "flag": "lighthouseMarked"
+      }
+    },
+    "resort-indoors": {
+      "name": "Indoors, resort area"
+    },
+    "motel": {
+      "name": "Motel"
+    },
+    "resort-other": {
+      "name": "Resort area, changed",
+      "reachedWhen": {
+        "flag": "lighthouseMarked"
+      }
+    },
+    "boat": {
+      "name": "The boat",
+      "reachedWhen": {
+        "flag": "lighthouseMarked"
+      }
+    },
+    "lighthouse": {
+      "name": "Lighthouse",
+      "reachedWhen": {
+        "flag": "lighthouseDone"
+      }
+    },
+    "lake-sewers": {
+      "name": "The sewers by the lake",
+      "reachedWhen": {
+        "flag": "hagithKey"
+      }
+    },
+    "amusement-park": {
+      "name": "Amusement park",
+      "reachedWhen": {
+        "flag": "hagithKey"
+      }
+    },
+    "nowhere": {
+      "name": "Nowhere",
+      "reachedWhen": {
+        "flag": "hagithKey"
+      }
+    },
+    "nowhere-end": {
+      "name": "Nowhere, below"
+    }
+  },
+  "items": {}
+}

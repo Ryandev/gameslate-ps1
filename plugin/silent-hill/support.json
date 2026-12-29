@@ -1,0 +1,271 @@
+{
+  "gameId": "silent-hill",
+  "title": "Silent Hill",
+  "builds": [
+    {
+      "id": "SLUS-00707.1c2b2258",
+      "label": "US 1.1 (SLUS_007.07)",
+      "verification": "shared_save"
+    }
+  ],
+  "map": {
+    "status": "partial",
+    "assetSource": "local_rom",
+    "geometry": "textured_2d",
+    "layers": "multi_floor",
+    "actors": {
+      "enemies": "none",
+      "npcs": "none",
+      "rivalsOrPlayers": "none"
+    }
+  },
+  "vitals": [
+    "health",
+    "weapon",
+    "roundsLoaded",
+    "roundsSpare",
+    "playtimeMs"
+  ],
+  "icons": "none",
+  "reference": [
+    "how_to_play",
+    "puzzles",
+    "fights",
+    "after"
+  ],
+  "links": [],
+  "features": {
+    "map.follow": {
+      "state": "yes"
+    },
+    "map.notes": {
+      "state": "yes"
+    },
+    "map.render": {
+      "state": "yes",
+      "seen": "Seen in the app on shared saves."
+    },
+    "map.outline": {
+      "state": "na"
+    },
+    "map.hybrid": {
+      "state": "na"
+    },
+    "map.tilt3d": {
+      "state": "na"
+    },
+    "map.rotate": {
+      "state": "yes",
+      "seen": "Every map turns with two fingers, in every game."
+    },
+    "map.heightShading": {
+      "state": "na"
+    },
+    "map.floors": {
+      "state": "yes",
+      "seen": "Seen in the app on shared saves."
+    },
+    "map.floorNames": {
+      "state": "yes",
+      "seen": "Seen in the app on shared saves."
+    },
+    "map.floorsBelow": {
+      "state": "na"
+    },
+    "map.wholeMap": {
+      "state": "no"
+    },
+    "map.everyArea": {
+      "state": "yes",
+      "seen": "All 23 paper maps were read from a US disc. The last part of the game has none."
+    },
+    "map.playerPosition": {
+      "state": "yes",
+      "seen": "Compared with the game’s own map screen on shared saves."
+    },
+    "map.playerHeading": {
+      "state": "yes",
+      "seen": "Compared with the game’s own map screen on shared saves."
+    },
+    "map.fogOfWar": {
+      "state": "no"
+    },
+    "map.secretAreasHidden": {
+      "state": "yes",
+      "seen": "Seen in the app on shared saves: a sheet not picked up yet is neither drawn nor listed."
+    },
+    "map.enemies": {
+      "state": "no"
+    },
+    "map.enemyPictures": {
+      "state": "no"
+    },
+    "map.enemyHealthBars": {
+      "state": "no"
+    },
+    "map.enemyTips": {
+      "state": "no"
+    },
+    "map.bosses": {
+      "state": "no"
+    },
+    "map.bossTips": {
+      "state": "no"
+    },
+    "map.people": {
+      "state": "no"
+    },
+    "map.rivals": {
+      "state": "na"
+    },
+    "map.items": {
+      "state": "no"
+    },
+    "map.exits": {
+      "state": "no"
+    },
+    "map.stairLinks": {
+      "state": "no"
+    },
+    "map.pointsOfInterest": {
+      "state": "partial",
+      "note": "What the paper map itself names. Its red marks are drawn as the game draws them. The save points aren’t shown yet."
+    },
+    "map.clearsFound": {
+      "state": "no"
+    },
+    "map.nextMarked": {
+      "state": "no"
+    },
+    "map.routes": {
+      "state": "no"
+    },
+    "items.carried": {
+      "state": "yes",
+      "seen": "Seen in the app on shared saves, and each name and number held to the game’s own list."
+    },
+    "items.equipment": {
+      "state": "yes",
+      "seen": "Seen in the app on shared saves: the weapon in hand, and every weapon held."
+    },
+    "items.counts": {
+      "state": "yes",
+      "seen": "Compared with the game’s own list on shared saves, before and after one was used."
+    },
+    "items.vitals": {
+      "state": "partial",
+      "note": "Health is a number here; the game shows only a colour, which agrees with it."
+    },
+    "items.level": {
+      "state": "na"
+    },
+    "items.gamePictures": {
+      "state": "no"
+    },
+    "items.details": {
+      "state": "no"
+    },
+    "items.whereToFind": {
+      "state": "no"
+    },
+    "items.showOnMap": {
+      "state": "no"
+    },
+    "missions.main": {
+      "state": "partial",
+      "note": "The story’s chapters stand in for a list of missions: the walkthrough ticks them as you go."
+    },
+    "missions.walkthrough": {
+      "state": "yes",
+      "seen": "Seen in the app on shared saves from three players, from the school to the last fight."
+    },
+    "missions.side": {
+      "state": "no"
+    },
+    "missions.optionalBosses": {
+      "state": "no"
+    },
+    "missions.requirements": {
+      "state": "no"
+    },
+    "missions.collectibles": {
+      "state": "no"
+    },
+    "missions.showOnMap": {
+      "state": "no"
+    },
+    "missions.timeline": {
+      "state": "na"
+    },
+    "ref.controls": {
+      "state": "yes",
+      "seen": "Seen in the app on shared saves."
+    },
+    "ref.controllerPicture": {
+      "state": "yes",
+      "seen": "Seen in the app on shared saves."
+    },
+    "ref.onScreen": {
+      "state": "no"
+    },
+    "ref.howToPlay": {
+      "state": "yes",
+      "seen": "Seen in the app on shared saves."
+    },
+    "ref.moves": {
+      "state": "no"
+    },
+    "ref.moveButtons": {
+      "state": "no"
+    },
+    "ref.enemies": {
+      "state": "partial",
+      "note": "The fights that have to be won, with how. Not the ordinary creatures."
+    },
+    "ref.enemyPictures": {
+      "state": "no"
+    },
+    "ref.enemyWeaknesses": {
+      "state": "partial",
+      "note": "For those fights, in how to win."
+    },
+    "ref.enemyFilters": {
+      "state": "no"
+    },
+    "ref.storySoFar": {
+      "state": "no"
+    },
+    "ref.backstory": {
+      "state": "no"
+    },
+    "ref.people": {
+      "state": "no"
+    },
+    "ref.fillsInAsYouPlay": {
+      "state": "yes",
+      "seen": "Seen in the app on shared saves: chapters, puzzles and fights appear when you come to them."
+    },
+    "chat.knowsYourGame": {
+      "state": "yes",
+      "seen": "What the chat is told was read on shared saves: the place, health, the weapon and its rounds, the light and the radio."
+    },
+    "chat.suggestions": {
+      "state": "yes",
+      "seen": "Seen in the app on shared saves."
+    },
+    "chat.hints": {
+      "state": "no"
+    }
+  },
+  "pictures": [],
+  "notInGameReasons": {
+    "map.rivals": "Nobody races you",
+    "items.level": "Harry has no level",
+    "missions.timeline": "Nothing in the game happens at a set time",
+    "map.outline": "The game’s map is a sheet of paper, with no walls of its own to trace",
+    "map.hybrid": "The game’s map is a sheet of paper, with no walls of its own to trace",
+    "map.tilt3d": "The game’s map is a flat sheet of paper",
+    "map.heightShading": "The game’s map is a flat sheet of paper",
+    "map.floorsBelow": "Each floor is a sheet of paper of its own"
+  }
+}

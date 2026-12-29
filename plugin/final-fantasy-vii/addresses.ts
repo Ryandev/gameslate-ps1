@@ -13,15 +13,15 @@ export interface Ff7Build {
     /** `<SERIAL>.<boot program crc32>`, as `peekPsxBuildId` gives it. */
     readonly id: string;
     readonly disc: 1 | 2 | 3;
-    /** The disc's data track, from `gameslate drive sha1 <disc.cue>`. */
-    readonly sha1: string;
+    /** The data track of each good copy of the disc: the one read here first, then the published one where that is another file (README). */
+    readonly sha1s: readonly string[];
 }
 
-/** The builds whose memory is known to be laid out as here: ids and sha1s as `gameslate drive sha1` gave them. */
+/** The builds whose memory is known to be laid out as here: ids and first sha1s as `gameslate drive sha1` gave them. */
 export const FF7_BUILDS: readonly Ff7Build[] = [
-    { id: 'SCUS-94163.580ff3b7', disc: 1, sha1: 'b826223c713e2d25b05512e16b362d29ceecab37' },
-    { id: 'SCUS-94164.580ff3b7', disc: 2, sha1: '9b8456c661722b032e24f2596840b06ea5cbdd46' },
-    { id: 'SCUS-94165.580ff3b7', disc: 3, sha1: '3328a03660fb306006154212234f5d1d35e32fb4' },
+    { id: 'SCUS-94163.580ff3b7', disc: 1, sha1s: ['b826223c713e2d25b05512e16b362d29ceecab37', '1f890164ac4daeba07def64bb5b636bfaa1d3ab9'] },
+    { id: 'SCUS-94164.580ff3b7', disc: 2, sha1s: ['9b8456c661722b032e24f2596840b06ea5cbdd46'] },
+    { id: 'SCUS-94165.580ff3b7', disc: 3, sha1s: ['3328a03660fb306006154212234f5d1d35e32fb4', '0d9614fcd1288bbff2c53e690c6f626d3ac28fd0'] },
 ];
 
 const save = SYMBOLS.Savemap;

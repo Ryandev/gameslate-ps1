@@ -4,6 +4,7 @@ Asked by the maintainer on 2026-12-28 ("start final fantasy vii please"), before
 
 - **FF7-01** The game attaches to no build until a disc has been read: until then it supports none and
   isn't in the plugin's list of games, sources or packs. Once one is pinned it is in all three.
+  Discs 1 and 3 are taken as the maintainer's copies and as the published dumps, whose game data is the same (#16, 2026-12-29).
 - **FF7-02** A value no run on the game has shown stays out of the state. The player has no place while the
   game loads one.
 - **FF7-03** A read of the game's memory that fails gives no state at all, never part of one.
