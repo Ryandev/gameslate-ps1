@@ -38,3 +38,12 @@ Asked by the maintainer on 2026-12-28 ("start final fantasy vii please"), before
 - **FF7-16** A name is held back only while it would tell something to come: nothing of the step that is next is
   ever hidden, and places of one name can be named from the same point of the story. While the save isn't
   read, no list names what isn't held.
+
+Asked by the maintainer on 2026-12-29 (raise it from a first version to a good one):
+
+- **FF7-17** What a field's own scripts give is a pin where it lies, ticked by the bit of the save that the
+  script leaves and the thing looks at again. A thing with no such bit is a pin that says the save doesn't tell, or
+  is left out; no bit is guessed.
+- **FF7-18** A pin says what kind of thing lies there and never which one, until it is taken or the player
+  asks. Where the game chooses among several, the pin doesn't say which it gave.
+- **FF7-19** Whoever opens a shop is a pin.

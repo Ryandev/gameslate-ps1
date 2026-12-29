@@ -6,6 +6,9 @@ import { ctExtractor } from './chrono-trigger/assets.js';
 import { parseCtDiscMetadata } from './chrono-trigger/terrain.js';
 import { ccExtractor, readLootNameTables } from './chrono-cross/assets.js';
 import { openCcDiscFs } from './chrono-cross/disc-fs.js';
+import { FF7_BUILDS } from './final-fantasy-vii/addresses.js';
+import { Ff7Discs, ff7ExtractorFor } from './final-fantasy-vii/assets.js';
+import { FF7_KERNEL_FILE, ff7NameLists, readFf7Kernel } from './final-fantasy-vii/kernel.js';
 import { openPsxDisc, type PsxDisc } from './psx-iso.js';
 import { isTakenPin } from './treasure-pins.js';
 import { openXgDiscFs } from './xenogears/addresses.js';
@@ -13,7 +16,7 @@ import { xgExtractor } from './xenogears/assets.js';
 import { readXgItemNameTables } from './xenogears/walkmesh.js';
 
 /*
- * Every pin the three games' maps are built with, held against the names in the disc's own item
+ * Every pin these games' maps are built with, held against the names in the disc's own item
  * table: none says what an unfound thing is, and the one that takes its place once found does.
  */
 interface Game {
@@ -44,6 +47,13 @@ const GAMES: readonly Game[] = [
         },
         atLeast: 260,
     },
+    {
+        id: 'FF7-18',
+        files: [env['FF7_CD1_ROM']],
+        extractor: () => ff7ExtractorFor(FF7_BUILDS),
+        itemNames: d => Object.values(ff7NameLists(readFf7Kernel(new Ff7Discs([d]).file(FF7_KERNEL_FILE)))).flatMap(list => list.map(({ name }) => name)),
+        atLeast: 260,
+    },
 ];
 
 const inputOf = (fd: number) => ({
@@ -63,10 +73,10 @@ const stateOf = (byte: number): GameState => ({
     position: null,
     objectives: {},
     flags: {},
-    flagSets: new Proxy({}, { get: () => new Array<number>(0x400).fill(byte) }),
+    flagSets: new Proxy({}, { get: () => new Array<number>(0x500).fill(byte) }),
 });
 
-describe.each(GAMES)('CT-19, XG-15, CC-15: what a treasure holds, on the disc: $id', ({ files, extractor, itemNames, atLeast }) => {
+describe.each(GAMES)('CT-19, XG-15, CC-15, FF7-18: what a treasure holds, on the disc: $id', ({ files, extractor, itemNames, atLeast }) => {
     it.runIf(files.every(f => f))(
         'no pin of an unfound thing names an item, and a found one still says what it held',
         () => {
@@ -117,7 +127,7 @@ describe.each(GAMES)('CT-19, XG-15, CC-15: what a treasure holds, on the disc: $
                 for (const fd of fds) fs.closeSync(fd);
             }
         },
-        /* not a budget: it builds every map of the three games */
+        /* not a budget: it builds every map of the four games */
         600_000,
     );
 });

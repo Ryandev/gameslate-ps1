@@ -37,7 +37,8 @@
     "g_FieldEntity",
     "g_BattleState",
     "g_FieldFileInfo",
-    "g_PrevGameState"
+    "g_PrevGameState",
+    "g_BattleWork"
   ],
   "offsets": [
     "SaveWork.party",
@@ -103,7 +104,14 @@
     "FieldTilemap.texturePageOffset",
     "FieldTilemap.layer2Offset",
     "FieldTilemap.layer3Offset",
-    "FieldTilemap.data"
+    "FieldTilemap.data",
+    "BattleWork.enemy",
+    "SceneEnemy.name",
+    "SceneEnemy.level",
+    "SceneEnemy.affinityIds",
+    "SceneEnemy.affinityTypes",
+    "SceneEnemy.hp",
+    "SceneContainer.enemy"
   ],
   "sizes": [
     "SaveWork",
@@ -114,7 +122,9 @@
     "FieldTriggers",
     "FieldCamera",
     "FieldDatHeader",
-    "WorldActor"
+    "WorldActor",
+    "SceneEnemy",
+    "SceneContainer"
   ],
   "expectSizes": {
     "SaveWork": "0x10f4",
@@ -123,7 +133,10 @@
     "FieldState": "0x134",
     "BattleUnit": "0x68",
     "BattleState": "0x94c",
-    "WorldActor": "0xe0"
+    "WorldActor": "0xe0",
+    "BattleWork": "0x222c",
+    "SceneEnemy": "0xb8",
+    "SceneContainer": "0x1e80"
   },
   "constants": {
     "EVTCMD_GAME_OVER": "EVTCMD_GAME_OVER",
@@ -133,6 +146,7 @@
     "GAMESTATE_MENU_COMMANND": "GAMESTATE_MENU_COMMANND",
     "NUM_ENEMY": "NUM_ENEMY",
     "NUM_BATTLE_ACTOR": "NUM_BATTLE_ACTOR",
+    "NUM_ENEMY_TYPES": "NUM_ENEMY_TYPES",
     "GAMESTATE_FIELD": "GAMESTATE_FIELD",
     "GAMESTATE_BATTLE": "GAMESTATE_BATTLE",
     "GAMESTATE_WORLD": "GAMESTATE_WORLD",

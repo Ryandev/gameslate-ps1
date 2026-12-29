@@ -4,11 +4,11 @@
 
 | Game | Builds | Map & Layers | Camera | Live on Map | Pins & Wayfind | Inventory & Missions | Ref & AI |
 |---|---|---|---|---|---|---|---|
-| [Final Fantasy VII](README.md) | `SCUS-94163.580ff3b7` (shared saves), `SCUS-94164.580ff3b7` (shared saves), `SCUS-94165.580ff3b7` (shared saves) | Textured 2D · per-room | pan/zoom, 2D rotate | player (heading) | exits, notes | items (full)+gear; missions (main) | ref (13), chips |
+| [Final Fantasy VII](README.md) | `SCUS-94163.580ff3b7` (shared saves), `SCUS-94164.580ff3b7` (shared saves), `SCUS-94165.580ff3b7` (shared saves) | Textured 2D · per-room | pan/zoom, 2D rotate | player (heading) | exits, items, POIs, auto-hide, notes | items (full)+gear; missions (main) | ref (13), chips |
 
-**2 stars: 44%**
+**2.5 stars: 49%**
 
-Map 10 of 23, Items 5 of 9, Missions 1 of 7, Manual 3 of 14, Chat 2 of 3
+Map 12 of 23, Items 5 of 9, Missions 1 of 7, Manual 3 of 14, Chat 2 of 3
 
 Not in this game: 3D tilt (Each place is one painting, seen from one side); Height shading (Each place is one painting, with its height painted in); Switch floors (Each place is one painting, with no floors to choose); Floor names as in the game (Places have no floors to name); Other floors shown faintly (Places have no floors to show); Enemies (Nearly every enemy is met at random, and is not there to see before the fight); Enemy pictures (Nearly every enemy is met at random, and is not there to see before the fight); Rivals and other players (Nobody races you); Tap a stair to change floor (Places have no floors to change); Timeline or best results (Nothing in the game happens at a set time)
 
@@ -43,6 +43,7 @@ All three boot one program, sha1 `a95e8b16b97071203b953bb81a33980509262f30`, whi
 | Story progress | The wiki names it; the fields' scripts on the disc set and test it, 280 values in all | Good; no screen shows the number |
 | World Map player | An address the decomp gives only in a comment | Seen beside the same buildings and trees |
 | Which ground the World Map has: the overworld, the sea floor or the Great Glacier's snowfield | Two of the World Map program's words with no name in the decomp, whose code returns one as the number of the ground loaded; and the byte of the save it keeps that number in | The overworld's number in every sample; the other two only in the decomp's code |
+| What marks a thing as taken | The fields' scripts on the disc, by the rule under Map; which bank of the save a script's number means is the wiki's | Good: see `finds` under Verification |
 | Two marks the story leaves: the guard on Mt. Nibel is beaten, the plane has left Junon | The fields' scripts on the disc: field 317 sets the first after its fight, field 384 the second, and nothing clears either | In the shared saves the first is off up to story number 320 and on from 566; the second is on from 1391, but for one save of the 19 |
 | Names of items, materia and key items | `INIT/KERNEL.BIN`, laid out as the wiki says | Read, and the menu's lists agree |
 | The World Map's ground and pictures | The wiki's layout of `WM0.MAP` and `WM0.TXZ` | Read with no hole, and like the game's own screen |
@@ -51,7 +52,7 @@ All three boot one program, sha1 `a95e8b16b97071203b953bb81a33980509262f30`, whi
 
 Where the wiki and the discs differ, the discs are followed: a run of ground tiles comes before the record that names its page; 256 texts are written as 0; some tiles have 4 bits a pixel; the World Map's pixels are in one part of the file; and a field file of one sector is a leftover, not a place.
 
-**Not named anywhere read, so left out:** enemies' names, where enemies stand, chests' own flags, and status effects' bits.
+**Not named anywhere read, so left out:** enemies' names, where enemies stand, and status effects' bits.
 
 ## Map
 
@@ -60,6 +61,8 @@ Where the wiki and the discs differ, the discs are followed: a run of ground til
 - **The outline** of where one can walk lies on the same frame, seen through the same camera.
 - **Exits** are the field's 12 gateways, at the middle of each line. They are named as below. A number with no files on the disc keeps its number.
 - **What a place is called:** the game's own menu shows the place, and a field's script sets that name (the order MPNAM) from the field's own text. The extractor reads every script. Where a script sets two, the place has the one the player meets first, for the other can tell what is to come; the rooms the two reactors share are "Mako Reactor". A field that sets none goes by the field beside it, or by our own words (`place-names.ts`); the few left, scenes and test rooms, are "Field 12". No name of the game's is committed.
+- **Things to find** (`field-finds.ts`): items, materia and key items, each where the field's script puts it. A thing is a script that gives something, and its mark is the one bit of the save's five banks that this script sets and the same person's scripts test again: that test is how the game knows not to give it twice. Some 270 have such a bit, no two things the same one but where one thing is reached from two fields, and where Kalm gives only the first of two. A pin says "Item", "Materia" or "Key item", and what it was once it's taken. Six with no bit say so. Lines on the ground round one thing are one pin, in their middle.
+- **Shops** are the people, or the lines at a counter, whose scripts open one.
 - **The World Map** is the game's ground drawn from above with its own textures, 2304 by 1792, north up. It is the world as the story begins: the blocks that take others' place later are left out. So are towns' names, and the game's names of regions.
 - **Under the sea and in the snowfield** the World Map has grounds of their own. Each is a place here, without a map: the player is never drawn on the overworld there, nor while the game changes from one ground to another, nor on a ground it doesn't know. A fight met there keeps its place.
 
@@ -75,7 +78,8 @@ Where the wiki and the discs differ, the discs are followed: a run of ground til
 ## Limitations
 
 - **Not tracked:** Game Over: Untracked, below, says why. Of the walkthrough, four steps nothing read shows: Corel's thanks, Junon's airfield, the Shinra building on Disc 2 and the last fight.
-- **Not shown:** enemies' names and places, chests, people, the walkthrough's spoilers, and what moves in a field's picture.
+- **Not shown:** some things to find: those handed over in a scene, the prizes of the Gold Saucer, of Bone Village and of a clock's rooms, two chests that fall on Mt. Corel's tracks, the two bodies at the very first station, and what a party member finds rather than Cloud.
+- **Not shown:** enemies' names and places, people, the walkthrough's spoilers, and what moves in a field's picture.
 - **Not shown:** that a fight is on, on the Map: it keeps the place's picture without your marker. Items lists the enemies' HP.
 - **Not shown:** that the menu is open on the World Map: the game's own mode word doesn't change there.
 - **Can be wrong:** under the sea and in the snowfield nobody has been seen to move in play: which ground is loaded is known from the decomp's code there. If it were wrong, the marker would be on the overworld.
@@ -84,6 +88,7 @@ Where the wiki and the discs differ, the discs are followed: a run of ground til
 - **Can be wrong:** a few pictures keep a small patch of flat colour or black where the game draws a moving part: a wall in the cargo ship, a rail in the snow, a floor in the Honey Bee Inn.
 - **Can be wrong:** a place shows as the story first leaves it, so one the story changes keeps its first picture.
 - **Can be wrong:** a player's own names aren't used: Aeris stays Aeris, whatever she was called.
+- **Can be wrong:** a thing the story has put out of reach stays on the Map as not taken. One that moves, or falls, has its pin at the first place its script gives.
 - **Not supported:** the European and Japanese releases. The addresses are the US release's.
 
 ## Verification
@@ -103,6 +108,7 @@ Where the wiki and the discs differ, the discs are followed: a run of ground til
 | `story` | No screen shows the number, so it is held to what the screens do show. In 17 of the 19 saves its scene fits the place, who is in the party and the key items, and the next step it gives fits too. Fourteen of those are one player's game, saved from Sector 5 to the last cave, where it rises in the guide's order. The other three are from two more players and look boosted (level 99 by 6.8 and 12.2 hours, with 999983876 and 40435711 gil), and all three are at one point, so they add little. Two saves were set aside: an edited one (24 seconds played, 99 of everything, every key item, and Aeris in the party at the end of Disc 3), and one made in the makers' test rooms, at 0. It has not been seen to rise in play |
 | `materia` | All 32 lines of the materia list in one save, name for name and in order, and Cloud's own as he wore them. Taking off Restore, then Odin, moved each from him to the list and left the count as it was |
 | `battle` | One fight won on commands. The hits shown as 49 and 14 took the second enemy's HP from 68 to 19 to 5; each enemy left the count as it fell. Both people's HP and MP were as on the screen, but nobody was hurt, so the party's HP has not been seen to fall there. In a second fight both enemies ran away, and the game's list of who is still there dropped each |
+| `finds` | Fourteen saves of one player's game, from Sector 5 to the last cave: 9 of 265 things marked as taken in the first, 247 in the last, and never one fewer from one save to the next. Of 122 weapons, accessories, materia and key items that lie in one place only, each marked one is held and each unmarked one is not, but for eight key items the story uses up and five things that can be had elsewhere or sold. Not seen: a chest opened with the app beside it |
 | `keyItems` | The key item page name for name in four saves (none, 6, 11 and 16 of them), and its number of lines in four more |
 
 On made-up memory and files: each read blocked in turn gives no state, in a field, on the World Map, in a battle and in a menu; the save's HP and the fight's differ, so a test knows which was read; a file that isn't laid out as documented stops with the reason. With `FF7_CD1_ROM` set, `fields.disc.test.ts` checks the boot program, reads every field, script and name, checks that the floors land on their pictures, and draws the World Map. With `FF7_DECOMP` and `CLANG_INCLUDE` set, `addresses.test.ts` compiles the probe again and compares.

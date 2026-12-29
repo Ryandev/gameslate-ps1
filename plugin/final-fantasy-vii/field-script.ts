@@ -55,13 +55,21 @@ export interface Ff7FieldWords {
     readonly bits: readonly string[];
 }
 
-interface Script {
+/** A field's scripts as they lie in its file. */
+export interface Ff7Script {
     readonly bytes: Uint8Array;
     readonly view: DataView;
+    /** Where the texts start, which is where the scripts end. */
     readonly text: number;
 }
 
-function lengthAt({ bytes }: Script, at: number): number {
+export function openFf7Script(bytes: Uint8Array): Ff7Script {
+    guard(bytes.length >= HEADER, `a field's scripts take ${bytes.length} bytes`);
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    return { bytes, view, text: view.getUint16(4, true) };
+}
+
+function lengthAt({ bytes }: Ff7Script, at: number): number {
     const order = bytes[at] ?? 0;
     const next = bytes[at + 1] ?? 0;
     if (order === MODEL) return next;
@@ -69,33 +77,42 @@ function lengthAt({ bytes }: Script, at: number): number {
     return parseInt(LENGTHS[order] ?? '0', LENGTH_DIGITS);
 }
 
-/** Every order of the field's scripts, by where it starts; each script must end where the next begins. */
-function ordersOf(script: Script): number[] {
+/**
+ * Each person's scripts, as the places their orders start; a script two of their numbers share comes once, by the
+ * lower. The first script sets the person up, and the second is what they do when spoken to. Each script must
+ * end where the next begins.
+ */
+export function ff7PeopleOf(script: Ff7Script): ReadonlyMap<number, readonly number[]>[] {
     const { bytes, view, text } = script;
     const [people, songs] = [view.getUint8(2), view.getUint16(6, true)];
     const table = HEADER + people * NAME_BYTES + songs * 4;
     const code = table + people * SCRIPTS * 2;
     guard(code <= text && text <= bytes.length, `a field's scripts lie from ${code} to ${text} of ${bytes.length}`);
-    const starts = new Set(Array.from({ length: people * SCRIPTS }, (_, i) => view.getUint16(table + 2 * i, true)));
-    const bounds = [...starts].sort((a, b) => a - b);
+    const startOf = (person: number, number: number): number => view.getUint16(table + 2 * (person * SCRIPTS + number), true);
+    const numbers = Array.from({ length: SCRIPTS }, (_, i) => i);
+    const everyone = Array.from({ length: people }, (_, person) => numbers.map(number => startOf(person, number)));
+    const bounds = [...new Set(everyone.flat())].sort((a, b) => a - b);
     guard(bounds.length === 0 || (bounds[0] === code && (bounds.at(-1) ?? text) <= text), () => `a field's scripts start at ${bounds[0]}, not ${code}`);
+    const orders = new Map(bounds.map((start, i) => [start, ordersIn(script, start, bounds[i + 1] ?? text)]));
+    return everyone.map(starts => new Map(starts.flatMap((start, number) => (starts.indexOf(start) === number ? [[number, orders.get(start) ?? []] as const] : []))));
+}
+
+/** Where each order from `start` to `end` starts. */
+function ordersIn(script: Ff7Script, start: number, end: number): number[] {
     const orders: number[] = [];
-    for (const [i, start] of bounds.entries()) {
-        const end = bounds[i + 1] ?? text;
-        let at = start;
-        while (at < end) {
-            const length = lengthAt(script, at);
-            guard(length > 0, () => `a field's script at ${start} has no order ${bytes[at]?.toString(16)} (at ${at})`);
-            orders.push(at);
-            at += length;
-        }
-        guard(at === end, () => `a field's script at ${start} runs to ${at}, past ${end}`);
+    let at = start;
+    while (at < end) {
+        const length = lengthAt(script, at);
+        guard(length > 0, () => `a field's script at ${start} has no order ${script.bytes[at]?.toString(16)} (at ${at})`);
+        orders.push(at);
+        at += length;
     }
+    guard(at === end, () => `a field's script at ${start} runs to ${at}, past ${end}`);
     return orders;
 }
 
 /** A field's own text by its number: where each starts, counted from the start of the section. */
-function textAt({ bytes, view, text }: Script, id: number): string | null {
+function textAt({ bytes, view, text }: Ff7Script, id: number): string | null {
     if (text + 4 > bytes.length) return null;
     /* the texts start where the table ends; the count beside it is one byte, and says 0 for 256 */
     const count = view.getUint16(text + 2, true) / 2 - 1;
@@ -107,11 +124,10 @@ function textAt({ bytes, view, text }: Script, id: number): string | null {
 }
 
 export function readFf7FieldWords(bytes: Uint8Array): Ff7FieldWords {
-    guard(bytes.length >= HEADER, `a field's scripts take ${bytes.length} bytes`);
-    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-    const script: Script = { bytes, view, text: view.getUint16(4, true) };
+    const script = openFf7Script(bytes);
+    const { view } = script;
     const [names, story, bits] = [new Set<string>(), new Set<number>(), new Set<string>()];
-    for (const at of ordersOf(script)) {
+    for (const at of ff7PeopleOf(script).flatMap(scripts => [...scripts.values()].flat())) {
         if (bytes[at] === NAME_THE_FIELD) {
             /* one written with someone's name in it can't be read here, for the player chose that */
             const name = textAt(script, bytes[at + 1] ?? 0);

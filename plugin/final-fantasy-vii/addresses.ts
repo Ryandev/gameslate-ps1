@@ -105,6 +105,14 @@ export const FF7_SAVE = {
     ground: OFFSETS['SaveWork.memory_bank_4'] + 0xfe,
 } as const;
 
+/**
+ * The save's five banks of bytes, which the fields' scripts keep their marks in, end to end. A script names
+ * each by either of two numbers, one for bytes and one for words (Final Fantasy Inside wiki, "Savemap").
+ */
+export const FF7_BANK_BYTES = 0x100;
+export const FF7_BANKS: ReadonlyMap<number, number> = new Map([[1, 0], [2, 0], [3, 1], [4, 1], [11, 2], [12, 2], [13, 3], [14, 3], [7, 4], [15, 4]]);
+export const FF7_ALL_BANKS = { from: bank1, bytes: 5 * FF7_BANK_BYTES } as const;
+
 /** The grounds the World Map's program loads, by the game's number. */
 export const FF7_GROUND = { overworld: 0, seabed: 2, snowfield: 3 } as const;
 /** From this stage on the World Map's program is taking one ground away for another. */

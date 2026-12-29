@@ -12,3 +12,6 @@ export const FF7_REGISTRY_LOCATIONS: Readonly<Record<string, string>> = {
     [FF7_SNOWFIELD_ID]: 'The snowfield',
     [FF7_MENUS_ID]: 'Menus',
 };
+
+/** The state's flag set of the save's banks of marks, as the pins and the side quests read them (`FF7_ALL_BANKS`). */
+export const FF7_MARKS_SET = 'marks';

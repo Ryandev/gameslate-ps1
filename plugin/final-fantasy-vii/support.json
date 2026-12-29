@@ -139,7 +139,8 @@
       "state": "na"
     },
     "map.items": {
-      "state": "no"
+      "state": "yes",
+      "seen": "Items, materia and key items seen in the app on shared saves, taken and not."
     },
     "map.exits": {
       "state": "yes",
@@ -149,10 +150,12 @@
       "state": "na"
     },
     "map.pointsOfInterest": {
-      "state": "no"
+      "state": "partial",
+      "note": "Shops, from the fields’ own scripts. Save points and inns aren’t marked."
     },
     "map.clearsFound": {
-      "state": "no"
+      "state": "yes",
+      "seen": "Seen in the app on shared saves: what the save marks as taken is ticked."
     },
     "map.nextMarked": {
       "state": "no"

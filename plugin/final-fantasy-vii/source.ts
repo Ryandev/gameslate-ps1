@@ -2,7 +2,7 @@ import { append, guardNotNull, type GameState } from '@gameslate/sdk';
 import type { GamePlugin } from '@gameslate/sdk/plugin';
 import { FF7_ASKED, FF7_BATTLE, FF7_BUILDS, FF7_EMPTY, FF7_GAME_ID, FF7_GROUND, FF7_MARKS, FF7_MODE, type Ff7Build } from './addresses.js';
 import { FF7_TRACKED, type Ff7EvidenceGroup } from './evidence.js';
-import { FF7_MENUS_ID, FF7_SEABED_ID, FF7_SNOWFIELD_ID, FF7_WORLD_ID } from './places.js';
+import { FF7_MARKS_SET, FF7_MENUS_ID, FF7_SEABED_ID, FF7_SNOWFIELD_ID, FF7_WORLD_ID } from './places.js';
 import { FF7_STORY_POINTS } from './story.js';
 import { readFf7Raw, type Ff7Character, type Ff7Fighter, type Ff7Raw } from './raw.js';
 
@@ -188,6 +188,7 @@ export function ff7State(raw: Ff7Raw, asOf: number, tracked: Tracked = FF7_TRACK
         locationId: onWorldMap ? worldPlaceOf(raw) : ff7FieldLocation(raw.field),
         position: positionOf(raw, tracked),
         ...(held.inventory ? { inventory: held.inventory } : {}),
+        ...(tracked.has('finds') ? { flagSets: { [FF7_MARKS_SET]: [...raw.banks] } } : {}),
         objectives: {},
         flags: {
             /* the pack draws a slot for a thing held only while this is so */

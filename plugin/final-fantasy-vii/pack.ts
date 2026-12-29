@@ -3,7 +3,8 @@ import { psxTheme } from '../psx-theme.js';
 import { FF7_BATTLE, FF7_GAME_ID } from './addresses.js';
 import { FF7_GUIDE, ff7NamedFromStep } from './guide.js';
 import { ff7LeaderCounter, ff7PersonCounter, FF7_MENUS_ID, FF7_WHO_COUNTERS } from './source.js';
-import { FF7_REGISTRY_LOCATIONS } from './places.js';
+import { PIN_CATEGORIES } from './pin-categories.js';
+import { FF7_MARKS_SET, FF7_REGISTRY_LOCATIONS } from './places.js';
 import { FF7_HELD_COUNTERS, FF7_ITEMS, FF7_PEOPLE, FF7_SAFE_TO_NAME, FF7_THING_GRIDS } from './things.js';
 
 /*
@@ -74,7 +75,7 @@ const catalogue: Catalogue = {
         ]),
         ...FF7_HELD_COUNTERS,
     ],
-    flagSets: [],
+    flagSets: [FF7_MARKS_SET],
     counterRow: [{ kind: 'count', counter: 'gil' }],
     levelProgress: { toNext: 'expToNext', level: 'level' },
     inventoryLayouts: [
@@ -104,6 +105,12 @@ const catalogue: Catalogue = {
             prompt: 'Which Materia should my party wear at this point of Final Fantasy VII, and which work well linked together?',
             when: { counter: 'materiaHeld', gte: 1 },
         },
+    ],
+    pinCategories: [
+        { id: PIN_CATEGORIES.items, label: 'Items', shownByDefault: true, icon: 'bonus', doneWord: 'Collected' },
+        { id: PIN_CATEGORIES.materia, label: 'Materia', shownByDefault: true, icon: 'powerup', doneWord: 'Collected' },
+        { id: PIN_CATEGORIES.key_items, label: 'Key Items', shownByDefault: true, icon: 'key', doneWord: 'Collected' },
+        { id: PIN_CATEGORIES.shops, label: 'Shops', shownByDefault: true, icon: 'npc' },
     ],
     pinRules: [],
     variants: [],

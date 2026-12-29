@@ -16,6 +16,7 @@ export const SYMBOLS = {
     g_BattleState: 0x800f83a4,
     g_FieldFileInfo: 0x800da5b8,
     g_PrevGameState: 0x800965ec,
+    g_BattleWork: 0x800f5bb8,
 } as const;
 
 export const OFFSETS = {
@@ -83,6 +84,13 @@ export const OFFSETS = {
     "FieldTilemap.layer2Offset": 0x8,
     "FieldTilemap.layer3Offset": 0xc,
     "FieldTilemap.data": 0x10,
+    "BattleWork.enemy": 0x38c,
+    "SceneEnemy.name": 0x0,
+    "SceneEnemy.level": 0x20,
+    "SceneEnemy.affinityIds": 0x28,
+    "SceneEnemy.affinityTypes": 0x30,
+    "SceneEnemy.hp": 0xa4,
+    "SceneContainer.enemy": 0x298,
 } as const;
 
 export const SIZES = {
@@ -95,8 +103,11 @@ export const SIZES = {
     FieldCamera: 0x28,
     FieldDatHeader: 0x1c,
     WorldActor: 0xe0,
+    SceneEnemy: 0xb8,
+    SceneContainer: 0x1e80,
     FieldState: 0x134,
     BattleState: 0x94c,
+    BattleWork: 0x222c,
 } as const;
 
 export const CONSTANTS = {
@@ -107,6 +118,7 @@ export const CONSTANTS = {
     GAMESTATE_MENU_COMMANND: 13,
     NUM_ENEMY: 6,
     NUM_BATTLE_ACTOR: 10,
+    NUM_ENEMY_TYPES: 3,
     GAMESTATE_FIELD: 1,
     GAMESTATE_BATTLE: 2,
     GAMESTATE_WORLD: 3,

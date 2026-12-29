@@ -5,6 +5,7 @@ import { openPsxDisc, type PsxDisc } from '../psx-iso.js';
 import { paintFf7Field } from './background.js';
 import { listFf7Fields, readFf7File } from './disc-files.js';
 import { readFf7Field } from './field-file.js';
+import { ff7MarkKey, readFf7FieldFinds } from './field-finds.js';
 import { readFf7FieldWords } from './field-script.js';
 import { buildFf7Part, Ff7Discs } from './assets.js';
 import { ff7NameLists, FF7_KERNEL_FILE, readFf7Kernel } from './kernel.js';
@@ -28,6 +29,20 @@ const SWEEP_MS = 900_000;
 const DECOMP_BOOT = { name: 'SCUS_941.63', sha1: 'a95e8b16b97071203b953bb81a33980509262f30' } as const;
 /** The part of the ground's corners that must lie on the picture, over the whole disc. */
 const MOST_OF_THEM = 0.8;
+
+/** How far off the ground a thing may lie, in a field's units: a person is some 300 tall. */
+const A_STEP = 40;
+
+/** The heights of the ground at a spot. */
+function groundUnder(triangles: ReturnType<typeof readFf7Field>['triangles'], x: number, y: number): number[] {
+    return triangles.flatMap(([a, b, c]) => {
+        const across = (b[1] - c[1]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[1] - c[1]);
+        if (across === 0) return [];
+        const u = ((b[1] - c[1]) * (x - c[0]) + (c[0] - b[0]) * (y - c[1])) / across;
+        const v = ((c[1] - a[1]) * (x - c[0]) + (a[0] - c[0]) * (y - c[1])) / across;
+        return u >= 0 && v >= 0 && u + v <= 1 ? [u * a[2] + v * b[2] + (1 - u - v) * c[2]] : [];
+    });
+}
 
 function withDisc(use: (disc: PsxDisc) => void): void {
     const fd = fs.openSync(file ?? '', 'r');
@@ -136,6 +151,33 @@ describe.runIf(file !== undefined)('Final Fantasy VII: a real disc', () => {
                 listFf7Fields(disc).filter(({ floor }) => readFf7FieldWords(readFf7Field(readFf7File(disc, floor)).script).bits.includes(bitOf(mask))).map(f => f.field);
             expect(setters(FF7_MARKS.nibelGuardBeaten)).toEqual([317]);
             expect(setters(FF7_MARKS.planeGone)).toEqual([384]);
+        });
+    });
+
+    it('FF7-17: marks each thing with a bit no other thing has, and puts it on the ground', { timeout: SWEEP_MS }, () => {
+        withDisc(disc => {
+            const givers = new Map<string, Set<string>>();
+            const inTheAir: string[] = [];
+            let marked = 0;
+            for (const { field, floor } of listFf7Fields(disc)) {
+                if (floor.name.startsWith('BLACKBG')) continue;
+                const read = readFf7Field(readFf7File(disc, floor));
+                const { finds } = readFf7FieldFinds(read.script);
+                for (const { mark, thing, kind, spot, person } of finds) {
+                    const [x, y, height] = spot;
+                    /* a line on a wall or a counter has no ground right under it */
+                    const under = groundUnder(read.triangles, x, y);
+                    if (under.length > 0 && Math.min(...under.map(z => Math.abs(z - height))) > A_STEP) inTheAir.push(`${field}: ${person}`);
+                    if (mark === null) continue;
+                    marked++;
+                    const key = ff7MarkKey(mark);
+                    givers.set(key, (givers.get(key) ?? new Set()).add(`${kind} ${thing?.id}`));
+                }
+            }
+            expect(marked).toBeGreaterThan(250);
+            expect(inTheAir).toEqual([]);
+            /* one thing reached from two fields has one mark; two things never do */
+            expect([...givers].filter(([, things]) => things.size > 1)).toEqual([]);
         });
     });
 
