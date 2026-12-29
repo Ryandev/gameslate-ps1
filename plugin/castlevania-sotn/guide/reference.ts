@@ -1,10 +1,9 @@
-import type { ReferenceSection } from '@gameslate/sdk';
+import type { Condition, ReferenceSection } from '@gameslate/sdk';
 import { roomsToTenthsOfPercent, SECOND_CASTLE_OPEN } from '../story.js';
 import {
     CENTER_OPEN,
     has,
     heldOrDone,
-    RICHTER_PLAYED,
     SECOND_CENTER_OPEN,
     TA,
     timeAttack,
@@ -86,6 +85,9 @@ export const afterTheThroneRoom: ReferenceSection = {
     ],
 };
 
+/** His own game is known of: it is being played, or the game is beaten and it can be. The prologue tells of neither. */
+export const RICHTERS_GAME_REACHED: Condition = { any: [{ flag: 'richterGame' }, timeAttack(TA.finalBoss)] };
+
 export const endings: ReferenceSection = {
     id: 'endings',
     title: 'How it ends',
@@ -101,7 +103,7 @@ export const endings: ReferenceSection = {
         { id: 'ending_bad', title: 'Keep fight won, glasses held but not worn', summary: 'Beating the fight the plain way with the glasses only carried gives a short ending of its own, and the game ends.', revealWhen: SECOND_CASTLE_OPEN },
         { id: 'ending_maria_stays', title: `Dracula beaten, map under ${mariaFollowsFigure}`, summary: 'Maria stays with Richter when Alucard leaves.', revealWhen: SECOND_CASTLE_OPEN },
         { id: 'ending_maria_follows', title: `Dracula beaten, map ${mariaFollowsFigure} or more`, summary: 'Maria goes after Alucard when he leaves.', notes: [`The game counts the rooms explored in both castles: ${MARIA_FOLLOWS_ROOMS - 1} or fewer and Maria stays; ${MARIA_FOLLOWS_ROOMS} or more and she follows.`], revealWhen: SECOND_CASTLE_OPEN },
-        { id: 'ending_richter', title: 'Richter’s own game', summary: 'After a clear, name a new file RICHTER; beating Shaft in his game has an ending of its own.', revealWhen: RICHTER_PLAYED },
+        { id: 'ending_richter', title: 'Richter’s own game', summary: 'After a clear, name a new file RICHTER; beating Shaft in his game has an ending of its own.', revealWhen: RICHTERS_GAME_REACHED },
     ],
 };
 

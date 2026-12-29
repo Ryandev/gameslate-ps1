@@ -1,5 +1,6 @@
 import type { Condition, Manual, ReferenceEntry, ReferenceRow, ReferenceSection, Walkthrough } from '@gameslate/sdk';
 import { has, MET_LIBRARIAN, NOT_RICHTER, RICHTER_PLAYED, SECOND_CENTER_OPEN, TA, timeAttack } from './guide/conditions.js';
+import { RICHTERS_GAME_REACHED } from './guide/reference.js';
 import { SOTN_SCREEN_PICTURE_ID } from './addresses.js';
 import { inSecondCastle, SOTN_RELICS } from './items.js';
 import { SOTN_LOGO_ICON_ID } from './logo.js';
@@ -224,8 +225,8 @@ export function relicsSection(guide: Walkthrough): ReferenceSection {
     };
 }
 
-/** Its own ending too: the endings page opens for whoever has seen either (guide/reference.ts). */
-const PAST_THE_KEEP: Condition = { any: [SECOND_CASTLE_OPEN, RICHTER_PLAYED] };
+/** Its own ending too: the endings page opens for whoever has reached either (guide/reference.ts). */
+const PAST_THE_KEEP: Condition = { any: [SECOND_CASTLE_OPEN, RICHTERS_GAME_REACHED] };
 
 /**
  * Ref as the game's manual, page by page (gameslate#540): the maintainer's nine in their order, how to play after the buttons,

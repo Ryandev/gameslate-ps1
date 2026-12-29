@@ -21,8 +21,7 @@ import { openPsxDisc } from '../../psx-iso.js';
 import { parseAllSotnZones } from '../stage.js';
 import { roomsToTenthsOfPercent, SECOND_CASTLE_OPEN, zoneSeenFlag } from '../story.js';
 import { CHAPTERS_WITHOUT_CHIP, chapterDone, chapterChips } from './chips.js';
-import { RICHTER_PLAYED } from './conditions.js';
-import { guideReference, MARIA_FOLLOWS_ROOMS, mariaFollowsFigure } from './reference.js';
+import { guideReference, MARIA_FOLLOWS_ROOMS, mariaFollowsFigure, RICHTERS_GAME_REACHED } from './reference.js';
 import { walkthrough } from './walkthrough.js';
 
 const { catalogue } = sotnPack;
@@ -241,7 +240,7 @@ describe('SOTN-32: Ref has what opens what, the second castle, the endings and t
 
     it('keeps everything past the throne room back until the second castle opens', () => {
         for (const e of [...(section('second_castle')?.entries ?? []), ...(section('endings')?.entries ?? [])])
-            expect(e.revealWhen, e.id).toEqual(e.id === 'ending_richter' ? RICHTER_PLAYED : SECOND_CASTLE_OPEN);
+            expect(e.revealWhen, e.id).toEqual(e.id === 'ending_richter' ? RICHTERS_GAME_REACHED : SECOND_CASTLE_OPEN);
     });
 
     it('gives the map figure for Maria’s ending from the game’s own room count', () => {

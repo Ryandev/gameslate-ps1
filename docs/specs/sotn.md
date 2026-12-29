@@ -505,7 +505,8 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
 - **SOTN-100** Ref has the manual's pages in the maintainer's order: Story (opened by the game's logo),
   Characters, Controls, On screen, Relics, Weapons, Spells, Enemies and Castle, then the Librarian; two
   more, on the second castle and the endings, aren't listed until the save has reached them, unless the player's
-  spoiler setting shows everything, which lists them from the start. Every section of Ref is on one page.
+  spoiler setting shows everything, which lists them from the start. The prologue, though Richter is played in it,
+  reaches neither: the ending of his own game waits for that game, or for the game beaten. Every section of Ref is on one page.
   Relics is what each relic found does; one not found is left out at every spoiler level (`manual.test.ts`, `save-runs.test.ts` on a new save, a middle one and a
   finished one). _(gameslate#540)_
 - **SOTN-101** The two chapters of finds the story doesn't need, one a castle, are optional: the next

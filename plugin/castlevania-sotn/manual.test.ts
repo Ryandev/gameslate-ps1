@@ -619,7 +619,20 @@ describe('SOTN-100: Ref is the game’s manual, a page at a time', () => {
         const start = save({ ta_28: false });
         expect(listed(start)).toEqual([...TEN.filter(t => t !== 'Relics' && t !== 'Weapons'), 'Librarian']);
         expect(listed(save({ invertedCastleUnlocked: true, ta_28: false }))).toEqual([...TEN.filter(t => t !== 'Relics' && t !== 'Weapons'), 'Librarian', 'Later on', 'How it ends']);
-        expect(listed(save({ isRichter: true, ta_28: false }))).toEqual([...TEN.filter(t => t !== 'Relics' && t !== 'Weapons'), 'Librarian', 'How it ends']);
+        expect(listed(save({ isRichter: true, richterGame: true, ta_28: false }))).toEqual([...TEN.filter(t => t !== 'Relics' && t !== 'Weapons'), 'Librarian', 'How it ends']);
+    });
+
+    /* Regression: the prologue is played as Richter too, and a new game's first minutes told of his own game's ending */
+    it.each<[string, Record<string, boolean>, boolean]>([
+        ['the prologue', { isRichter: true, richterGame: false, ta_28: false }, false],
+        ['Alucard’s game', { isRichter: false, richterGame: false, ta_28: false }, false],
+        ['Richter’s own game', { isRichter: true, richterGame: true, ta_28: false }, true],
+        ['the game beaten', { isRichter: false, richterGame: false, ta_28: true }, true],
+        ['the prologue again, the game beaten', { isRichter: true, richterGame: false, ta_28: true }, true],
+    ])('SOTN-100: the ending of Richter’s own game, and its page, in %s', (_, flags, told) => {
+        const s = save(flags);
+        expect(reveal(entry('endings', 'ending_richter'), s)).toBe(told ? 'met' : 'unmet');
+        expect(listed(s).includes('How it ends')).toBe(told);
     });
 
     it('SOTN-100: a player who asked to see everything has those two pages from the start', () => {
