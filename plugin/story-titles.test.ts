@@ -30,3 +30,11 @@ it.each(told)('XG-02, FFT-02: %s titles no part of its story by an area only the
     for (const area of areas.slice(0, 1)) expect(namesAnArea(`The way to ${area}`)).toBe(true);
     expect(storyOf(id)?.entries.map(e => e.title).filter(namesAnArea)).toEqual([]);
 });
+
+/* A party member's name is kept back while they aren't in the party: Crono is lost for a time and Magus need never
+   join, so a part titled by either would shut again (or stay shut) on a save past it. */
+it('CT-02: Chrono Trigger titles no part of its story by Crono or Magus, whom a save past it may be without', () => {
+    const missing = namesMatcher(['Crono', 'Magus']);
+    expect(missing('At Magus’s stronghold')).toBe(true);
+    expect(storyOf('chrono-trigger')?.entries.map(e => e.title).filter(missing)).toEqual([]);
+});

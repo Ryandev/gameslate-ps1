@@ -146,7 +146,7 @@ export const CT_STORY: Readonly<Record<CtStoryStage, CtManualText>> = {
         ],
     },
     castle: {
-        title: 'Ayla, and the way to Magus',
+        title: 'A sword made whole',
         summary: 'The Masamune is whole again, thanks to a Dreamstone from Ayla and Melchior’s forge.',
         notes: [
             'Ayla leads Ioka, a prehistoric tribe fighting the Reptites and Azala.',
@@ -155,7 +155,7 @@ export const CT_STORY: Readonly<Record<CtStoryStage, CtManualText>> = {
         ],
     },
     summoning: {
-        title: 'At Magus’s stronghold',
+        title: 'The storming of the castle',
         summary: 'The party storms the castle while Magus calls up Lavos.',
         notes: ['A gate opens and flings the party into prehistory again, 65,000,000 B.C.'],
     },
@@ -174,7 +174,7 @@ export const CT_STORY: Readonly<Record<CtStoryStage, CtManualText>> = {
         ],
     },
     'ocean-palace': {
-        title: 'Without Crono',
+        title: 'Lost under the sea',
         summary: 'Crono falls to Lavos in the Ocean Palace, and the party goes on without him.',
         notes: [
             'The way back to Zeal is the Epoch, a time machine stored in Keeper’s Dome in 2300 A.D.',
