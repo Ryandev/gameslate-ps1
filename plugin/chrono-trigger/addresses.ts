@@ -255,6 +255,7 @@ export const CT_DISC_FILES = {
     PICCHARA_BIN: 'IMAI/PICCHARA.BIN',
     ICONS_8X8E_TIM: 'IMAI/8X8E.TIM',
     AGE_TIM: 'IMAI/AGE.TIM',
+    YANBIN6_BIN: 'GAME1/YANBIN6.BIN',
 } as const;
 
 export const CT_DISC_OFFSETS = {
@@ -274,6 +275,12 @@ export const CT_DISC_OFFSETS = {
     romExitTableBytes: 0x1a44,
     romScriptPtrsOff: 0x36a000, // 3 B each, less 0xC00000 -> a room's SNES-LZ script (map header bytes 8..9 = which)
     romScriptPtrBase: 0xc00000,
+    romFoesOff: 0xc4800, // 251 * 23 B: +0 HP (u16), +2 level, +16..19 how lightning, shadow, water and fire count
+    romFoeCount: 251,
+    romFoeBytes: 23,
+
+    /* GAME1/YANBIN6.BIN (372,756 B): the battle's list of foes' names, as it lies in memory at `CT_BATTLE.namesBase` */
+    yanbin6FoeNamesOff: 0x21714,
 
     /* GAME1/KAZ_ROM.BIN (655,360 B) */
     kazOverworldHdrPtrsOff: 0x7fd00, // 8 * u16 (+ 0x70000 -> 23 B Era Overworld headers)

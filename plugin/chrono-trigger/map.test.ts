@@ -123,7 +123,7 @@ describe('Chrono Trigger Field floorplan, Era Overworld & ROM icon extraction', 
                 const listed = extractor.listAssets([inputFile], 'folder');
                 expect(listed.notes).toEqual([]);
                 expect(listed.assets.filter(a => !a.id.startsWith('picture-'))).toHaveLength(
-                    3 + CT_ERA_WORLDS.length + CT_FIELD_LOCATIONS.length,
+                    4 + CT_ERA_WORLDS.length + CT_FIELD_LOCATIONS.length,
                 );
                 /* every plan is listed before any picture, so the Map never waits for one */
                 const kinds = listed.assets.map(a => a.id.startsWith('picture-'));

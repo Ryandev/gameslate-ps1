@@ -28,6 +28,7 @@ import {
     CT_MAIN_CHAPTERS,
     type CtChapterSpec,
 } from './items.js';
+import { CT_ENEMY_NOTES_FILE, CT_ENEMY_REFERENCE } from './enemies.js';
 import { CT_MANUAL } from './manual.js';
 import { PIN_CATEGORIES } from './pin-categories.js';
 import { CT_SCRIPT_FLAGS_SET, CT_SEALED_ALONE_RULE, CT_SEALED_PAIR_RULE } from './pickups.js';
@@ -646,6 +647,8 @@ const catalogue: Catalogue = {
         },
     ],
     pinRules: [],
+    /* CT-28: read from the player's disc (`enemies.ts`) */
+    actorNotes: { file: CT_ENEMY_NOTES_FILE, reference: CT_ENEMY_REFERENCE },
     pinCategories: [
         { id: PIN_CATEGORIES.chests, label: 'Treasure Chests', shownByDefault: true, icon: 'bonus' },
         { id: PIN_CATEGORIES.sealed_chests, label: 'Sealed Chests', shownByDefault: true, icon: 'key' },

@@ -82,3 +82,10 @@ Legend of Mana's: Ref read like the manuals that used to come with games.
   over, by the value its room's script sets. (2026-12-29, the pages looked at as a player: one step named both, and the Map marks one)
 - **CT-27** What Ref says of the sealed chests waits until the story reaches the place that opens them. (2026-12-29, the pages
   looked at as a player: it was the first thing open in Ref in Crono's House, and named that place)
+- **CT-28** Ref has an Enemies section, and a foe on the Map opens its card: health, level, what it is weak to, resists,
+  takes no harm from and absorbs, read from the player's disc, and the first place it lives in. Each is listed once. One the game leaves
+  unnamed, one that isn't fought, and the last boss, after whom nothing is saved, have no card. (2026-12-29, the lead)
+- **CT-29** Below "Everything", a boss is named there only once the story's own step or its fight's own flag says it is behind the
+  player, and any other enemy once the place it first lives in is. One named stays named. (2026-12-29, the lead)
+- **CT-30** A boss's card says how to beat it where two guides agree, in our own words, and names nobody and nothing
+  still ahead: the card is open during the fight. (2026-12-29, the lead)

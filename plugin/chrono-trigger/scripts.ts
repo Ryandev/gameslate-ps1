@@ -343,6 +343,24 @@ export function isCtScript(script: Uint8Array): boolean {
     );
 }
 
+/** The kinds of foe a room's script loads, read from its first instruction as far as every length is known. */
+export function findCtFoeKinds(script: Uint8Array): number[] {
+    if (!isCtScript(script)) return [];
+    const entries = (script[0] ?? 0) * (CT_SCRIPT.objectBytes / 2);
+    const entryAt = (i: number) => (script[1 + i * 2] ?? 0) | ((script[2 + i * 2] ?? 0) << 8);
+    const kinds = new Set<number>();
+    /* by loop: the sandbox refuses a spread argument */
+    let at = script.length;
+    for (let i = 0; i < entries; i++) at = Math.min(at, 1 + entryAt(i));
+    while (at < script.length) {
+        if (script[at] === OP.loadFoe) kinds.add(script[at + 1] ?? 0);
+        const bytes = stepBytes(script, at);
+        if (bytes === undefined) break;
+        at += bytes;
+    }
+    return [...kinds];
+}
+
 /** The sealed chests and the things lying on the ground in a room, or only what `objects` names. */
 export function findCtPickups(script: Uint8Array, objects?: readonly number[]): CtPickup[] {
     if (!isCtScript(script)) return [];
