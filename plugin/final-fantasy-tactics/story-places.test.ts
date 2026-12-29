@@ -1,9 +1,18 @@
 import fs from 'node:fs';
-import { createEvaluationContext, evaluate, findNextStep, guardNotNull, type GameState } from '@gameslate/sdk';
+import {
+    createEvaluationContext,
+    evaluate,
+    findNextStep,
+    goalPinMarked,
+    goalPinVisible,
+    guardNotNull,
+    type GameState,
+} from '@gameslate/sdk';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { openPsxDisc, type PsxDisc } from '../psx-iso.js';
 import { FFT_ADDR_SCRIPT_VARS, FFT_ADDR_WORLD_PLACES } from './addresses.js';
 import { FFT_LEGENDARY_ARMS, FFT_STORY_MILESTONES, FFT_ZODIAC_STONES } from './items.js';
+import { buildFftIvaliceWorldMap } from './map.js';
 import { fftPack } from './pack.js';
 import { fftLocationForBattleMap, FFT_WORLD_NODES } from './places.js';
 
@@ -83,6 +92,26 @@ function nextPlace(value: number): string | undefined {
     guardNotNull(cat.walkthrough, 'no walkthrough');
     return findNextStep(cat.walkthrough, state, createEvaluationContext(cat, state))?.step.locationId;
 }
+
+describe("FFT-30: Next's place is marked on the World Map", () => {
+    const nodes = FFT_WORLD_NODES.map((n, i) => ({ nodeId: n.nodeId, x: i * 4 - 80, y: i * 2 - 40 }));
+    const pins = (buildFftIvaliceWorldMap({ nodes, routes: [] }).location.map?.layers ?? []).flatMap(l => l.landmarks);
+
+    it.each(Object.keys(WAITS_AT))('FFT-30: at story value %s, one pin has the mark: the place Next names', value => {
+        const state = stateAt(Number(value));
+        guardNotNull(cat.walkthrough, 'no walkthrough');
+        const step = findNextStep(cat.walkthrough, state, createEvaluationContext(cat, state))?.step;
+        guardNotNull(step?.locationId, 'no place for the step');
+        guardNotNull(step.pinId, 'no pin for the step');
+        const next = { locationId: step.locationId, pinId: step.pinId };
+        expect(pins.filter(p => goalPinMarked(p, next)).map(p => p.id)).toEqual([`wld_${nextPlace(Number(value))}`]);
+    });
+
+    it('FFT-30: every place stays on the World Map whatever Next is, and none is marked without one', () => {
+        expect(pins).toHaveLength(FFT_WORLD_NODES.length);
+        expect(pins.filter(p => !goalPinVisible(p, null) || goalPinMarked(p, null))).toEqual([]);
+    });
+});
 
 describe('FFT-25: Next and the missions follow the World Map', () => {
     it.each(Object.entries(WAITS_AT))('FFT-25: at story value %s, Next is where the story waits', (value, place) => {

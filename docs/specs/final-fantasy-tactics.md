@@ -82,6 +82,8 @@ Xenogears': Ref read like the manuals that used to come with games.
   gives: the colliery Aquarius, the temple Cancer. (2026-12-28)
 - **FFT-28** On the World Map a place is named once the game's own Move list names it, by the save's bit for it, whether or
   not this device has seen the player there; no other is named before the player goes. (2026-12-28, the lead's brief)
+- **FFT-30** On the World Map, the place Next sends the player to has the app's Next mark, at every story value, one
+  place at a time; the other places stay as they are. (2026-12-29, the lead's brief: "as a player would")
 - **FFT-29** The Formation screen between two battles that run back to back reads as paused, and the black either side of
   it as loading. (2026-12-28, the lead's brief)
 - **FFT-27** Before a battle the deployment screen reads as paused, and the black before it, while it loads, as loading.

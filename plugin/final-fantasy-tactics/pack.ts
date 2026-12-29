@@ -31,7 +31,7 @@ import {
 } from './items.js';
 import { FFT_MANUAL } from './manual.js';
 import { PIN_CATEGORIES } from './pin-categories.js';
-import { FFT_WORLD_MAP_LOCATION_ID, FFT_WORLD_NODES, FFT_WORLD_PLACES_SET, fftLocationName } from './places.js';
+import { FFT_WORLD_MAP_LOCATION_ID, FFT_WORLD_NODES, FFT_WORLD_PLACES_SET, fftLocationName, fftWorldPinId } from './places.js';
 
 function usesOf(summary: string): string[] {
     return summary
@@ -49,7 +49,7 @@ const itemGuide: ReferenceEntry[] = [
             ...specToGuideFacts(s),
             uses: usesOf(s.summary),
             ...(s.locationId
-                ? { pinId: `wld_${s.locationId}`, locationId: FFT_WORLD_MAP_LOCATION_ID }
+                ? { pinId: fftWorldPinId(s.locationId), locationId: FFT_WORLD_MAP_LOCATION_ID }
                 : {}),
         }),
     ),
@@ -61,7 +61,7 @@ const itemGuide: ReferenceEntry[] = [
             ...specToGuideFacts(d),
             uses: usesOf(d.summary),
             ...(d.locationId
-                ? { pinId: `wld_${d.locationId}`, locationId: FFT_WORLD_MAP_LOCATION_ID }
+                ? { pinId: fftWorldPinId(d.locationId), locationId: FFT_WORLD_MAP_LOCATION_ID }
                 : {}),
         }),
     ),
@@ -76,7 +76,7 @@ const itemGuide: ReferenceEntry[] = [
     ),
 ];
 
-const walkthrough: Walkthrough = {
+const storySteps: Walkthrough = {
     /* One step for each place the World Map's own scripts wait at, by story value (FFT-25) */
     chapters: [
         {
@@ -87,7 +87,7 @@ const walkthrough: Walkthrough = {
                 {
                     id: 'step_gariland',
                     title: 'Clear the Streets of Gariland',
-                    text: 'Equip Chemists with Potions, then win the cadets’ first battle in the town.',
+                    text: 'Equip Chemists with Potions, then win the cadets’ first battle in the town. The fight at Orbonne Monastery, which opens the story, comes before it.',
                     done: { counter: 'storyProgress', gte: 1 },
                     locationId: 'magic-city-gariland',
                 },
@@ -418,6 +418,17 @@ const walkthrough: Walkthrough = {
     ],
 };
 
+/* every step waits at a place on the World Map, whose pin there has Next's mark (FFT-30) */
+const walkthrough: Walkthrough = {
+    ...storySteps,
+    chapters: storySteps.chapters.map(chapter => ({
+        ...chapter,
+        steps: chapter.steps.map(step =>
+            step.locationId === undefined ? step : { ...step, pinId: fftWorldPinId(step.locationId) },
+        ),
+    })),
+};
+
 const collectibles: CollectibleSet[] = [
     {
         id: 'auracite_zodiac_stones',
@@ -433,7 +444,7 @@ const collectibles: CollectibleSet[] = [
                 ? {
                       locationId: FFT_WORLD_MAP_LOCATION_ID,
                       locationName: fftLocationName(s.locationId),
-                      pinId: `wld_${s.locationId}`,
+                      pinId: fftWorldPinId(s.locationId),
                   }
                 : {}),
             collectedBy: { has: s.id },
@@ -782,7 +793,7 @@ const catalogue: Catalogue = {
             entries: FFT_WORLD_NODES.map(n => ({
                 id: `node_${n.id}`,
                 title: n.name,
-                pinId: `wld_${n.id}`,
+                pinId: fftWorldPinId(n.id),
                 locationId: FFT_WORLD_MAP_LOCATION_ID,
             })),
         },

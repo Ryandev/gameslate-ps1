@@ -335,6 +335,9 @@ export const FFT_WORLD_NODES: readonly FftWorldNodeSpec[] = [
     },
 ];
 
+/** A place's pin on the World Map: a walkthrough step names it, and the pin is Next's mark (FFT-30). */
+export const fftWorldPinId = (placeId: string): string => `wld_${placeId}`;
+
 /** Interior and tutorial maps (`93..96`, `101..102`). MAP116 to MAP119 are left out: no scene or battle of the game's own list is on them. */
 export const FFT_INTERLUDE_MAP_IDS: readonly number[] = [
     93, 94, 95, 96, 101, 102,

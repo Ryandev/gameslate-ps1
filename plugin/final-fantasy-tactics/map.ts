@@ -9,7 +9,7 @@ import { edgePaths, onGround, shadeRoom, type GroundEdge, type GroundTriangle } 
 import { PADDING, VIEW_WIDTH, type Vec3 } from '../topdown.js';
 import { battlefieldEdges, battlefieldGround } from './ground.js';
 import { PIN_CATEGORIES } from './pin-categories.js';
-import { fftPlaceOnMap, FFT_WORLD_MAP_LOCATION_ID, FFT_WORLD_NODES } from './places.js';
+import { fftPlaceOnMap, FFT_WORLD_MAP_LOCATION_ID, FFT_WORLD_NODES, fftWorldPinId } from './places.js';
 import { FFT_STEP_UNITS, FFT_TILE_UNITS } from './units.js';
 import type { FftIvaliceWorldGraph, FftTacticalGrid } from './terrain.js';
 
@@ -316,10 +316,13 @@ export function buildFftIvaliceWorldMap(graph: FftIvaliceWorldGraph): {
         if (!pt) {
             throw new Error(`WORLD/WLDCORE.BIN missing coordinates for node ${spec.nodeId}`);
         }
+        const id = fftWorldPinId(spec.id);
         const base = {
-            id: `wld_${spec.id}`,
+            id,
             label: spec.name,
             world: fftWorldCoordsToVec3(pt.x, pt.y),
+            /* always drawn, and Next's mark while the story waits there (FFT-30) */
+            goal: { locationId: spec.id, pinId: id, always: true },
         };
         if (spec.kind === 'castle') {
             landmarks.push({ ...base, kind: 'poi', category: PIN_CATEGORIES.castles });
