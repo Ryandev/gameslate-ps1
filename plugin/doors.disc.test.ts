@@ -105,11 +105,13 @@ const ONE_WAY: ReadonlyArray<{ name: string; extractor: () => AssetExtractor; di
             'Sand Cruiser Yggdrasil > Dazil, Aveh Desert & Duneman Isle',
             'Snowfield Hideout & Mass Driver > Sand Cruiser Yggdrasil',
             'Snowfield Hideout & Mass Driver > Thames (Sea Supply Ship)',
+            /* the lift between them (field 554), which goes either way by what the player picks, not by a door */
+            "Soylent System & Krelian's Lab > Etrenank (Solaris Capital)",
             'Thames (Sea Supply Ship) > Sand Cruiser Yggdrasil',
             "The 'Ethos' H.Q. > Sand Cruiser Yggdrasil",
         ],
     },
-    { name: 'CC-34: Chrono Cross', extractor: ccExtractor, discs: ['CC_CD1_ROM', 'CC_CD2_ROM'], outside: /World Map/, right: [] },
+    { name: 'CC-34: Chrono Cross', extractor: ccExtractor, discs: ['CC_CD1_ROM', 'CC_CD2_ROM'], outside: /World Map/, right: ["Death's Door > The Dead Sea"] },
     { name: 'LOM-27: Legend of Mana', extractor: lomExtractor, discs: ['LOM_ROM'], outside: /World Map/, right: [] },
     {
         name: 'VS-29: Vagrant Story',

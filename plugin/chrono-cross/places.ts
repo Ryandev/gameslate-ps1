@@ -27,13 +27,16 @@ export const isAttractDemoRoom = (roomId: number): boolean => roomId >= 10 && ro
 export const isWorldMapRoom = (roomId: number): boolean => roomId >= 250 && roomId <= 261;
 
 /**
- * The places a door joins, both ways (CC-34). Every other door from one place into another is a scene that
+ * The places a door joins, both ways (CC-34). Every other door from one place into another, but for `CC_ONE_WAY_DOORS`, is a scene that
  * carries the player off: they can't walk there, and its name tells what comes.
  */
 export const CC_JOINED_PLACES: ReadonlyArray<readonly [string, string]> = [
     ['viper-manor', 'viper-manor-sewers'],
     ['shadow-forest', 'viper-manor-sewers'],
 ];
+
+/** The one door the player walks through from a place into another that has none leading back, as [from, to]. */
+export const CC_ONE_WAY_DOORS: ReadonlyArray<readonly [string, string]> = [['deaths-door', 'the-dead-sea']];
 
 export type CcWorld = 'home' | 'another';
 

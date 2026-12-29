@@ -6,8 +6,15 @@ export const FIELD_HEAP = { entities: 0x80100000, script: 0x80110000, body: 0x80
 const SLOTS = 32;
 const [INIT, TALK] = [0, 2];
 
+/** A script of an entity's that only others call. */
+interface CalledScript {
+    readonly entity: number;
+    readonly slot: number;
+    readonly ops: readonly number[];
+}
+
 /** A room's script in which each entity's talk is these bytes; one with none has no talk. */
-export function roomScript(talks: readonly (readonly number[])[]): Uint8Array {
+export function roomScript(talks: readonly (readonly number[])[], called?: CalledScript): Uint8Array {
     const codeAt = 0x84 + 2 * SLOTS * talks.length;
     /* the code starts with a byte nothing points at, as a slot of 0 is one the entity hasn't */
     const code = [0, 0];
@@ -19,6 +26,10 @@ export function roomScript(talks: readonly (readonly number[])[]): Uint8Array {
         view.setUint16(0x84 + 2 * (SLOTS * entity + TALK), code.length, true);
         code.push(...talk);
     });
+    if (called) {
+        view.setUint16(0x84 + 2 * (SLOTS * called.entity + called.slot), code.length, true);
+        code.push(...called.ops);
+    }
     const script = new Uint8Array(view.buffer);
     script.set(code, codeAt);
     return script;

@@ -5,6 +5,7 @@ import {
     LOM_ADDR_BOOT_SENTINEL_B,
     LOM_ADDR_CURRENT_LAND,
     LOM_ADDR_FIELD_ACTORS,
+    LOM_ADDR_FIELD_BRIGHTNESS,
     LOM_ADDR_FIELD_ENTRY_SCENE,
     LOM_ADDR_FIELD_OBJECT_STATES,
     LOM_ADDR_GAME_STATE,
@@ -37,6 +38,7 @@ export function seedReadyHero(psx: FakePsx): void {
     psx.write(LOM_ADDR_SAVE_COMPAT_TAG, 1, 0xff);
     psx.writeU32(LOM_ADDR_PRIMARY_OVERLAY, LOM_OVERLAY_FIELD);
     psx.write(LOM_ADDR_GAME_STATE, 4, 0);
+    for (let i = 0; i < 3; i++) psx.write(LOM_ADDR_FIELD_BRIGHTNESS + i * 2, 2, 0x100);
     psx.write(LOM_ADDR_CURRENT_LAND, 2, 0); // Home
     psx.writeU32(LOM_ADDR_FIELD_ENTRY_SCENE, 18); // MHM_RM00
     psx.writeU32(LOM_ADDR_LUCRE, 2450);

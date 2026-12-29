@@ -6,7 +6,9 @@ import { describe, expect, it } from 'vitest';
 import { consolePsx } from '../fake-psx.js';
 import { FIELD_CAMERA_MOVE } from './addresses.js';
 import { CC_US_CD1_BUILD } from './assets.js';
+import { reachable } from '../gift-flag.js';
 import { withDisc, type TestDisc } from './disc.fixtures.js';
+import { TALK_SLOT } from './treasures.js';
 import { CC_CONSUMABLES, CC_KEY_ITEMS } from './items.js';
 import { readFieldScript } from './field-script.js';
 import { CC_MISSIONS } from './missions.js';
@@ -26,6 +28,17 @@ const LONG_MS = 300_000;
 /** An entity's number when it is none of the game's named characters. */
 const NO_CHARACTER = 0xffff;
 const ROOMS = 700;
+
+/* room/entity of who answers with no line (CC-32), by what their talk does; a body goes by its model elsewhere on the disc */
+/** Moves or makes a sound, no more, but for three where someone near it then speaks: mostly the same three bodies, room after room. */
+const CRIES = [
+    '107/9', '155/6', '210/7', '215/4', '216/4', '248/8', '29/6', '29/7', '30/5', '34/4', '39/5', '40/5',
+    '41/6', '42/5', '43/5', '44/7', '45/5', '46/6', '47/7', '532/14', '532/16',
+];
+/** Moves, then runs 0xC9 and asks how that ended, as before a fight. */
+const FIGHTS = ['135/5', '135/8', '136/8', '448/4', '469/5', '469/9', '523/5', '526/6'];
+/** Sets a variable, or runs a script with no line in it: in the endings, Chronopolis and the Forbidden Island. What follows isn't known. */
+const WORDLESS = ['477/11', '490/4', '492/4', '501/2', '542/4'];
 
 interface Sample {
     frame: number;
@@ -200,7 +213,7 @@ describe('Chrono Cross evidence runs', () => {
         'CC-32, CC-33: in every recorded snapshot, a mark is one of the party the game draws, someone by name, or a body that answers',
         () => {
             withDisc(cd1, disc => {
-                const answers = new Map<number, Answer[]>();
+                const answers = new Map<number, readonly Answer[]>();
                 const bodies = new Map<number, number[]>();
                 let [party, nobody] = [0, 0];
                 for (const run of anyRun) {
@@ -262,6 +275,35 @@ describe('Chrono Cross evidence runs', () => {
                 expect(large.length).toBeGreaterThan(100);
                 expect(Math.min(...large) - Math.max(...small)).toBeGreaterThanOrEqual(4);
             });
+        },
+        LONG_MS,
+    );
+
+    it.skipIf(!cd1 || !cd2)(
+        'CC-32: on both discs every talk can be read, and the bodies of a person’s size that answer without a line are these',
+        () => {
+            const wordless = new Set<string>();
+            for (const [file, number] of [[cd1, 1], [cd2, 2]] as const)
+                withDisc(file, disc => {
+                    for (let room = 0; room < ROOMS; room++) {
+                        if (locationIdForRoom(room, number) === null) continue;
+                        const script = disc.script(room);
+                        const read = script && readFieldScript(script);
+                        if (!script || !read) continue;
+                        const answers = answersOf(script) ?? [];
+                        const bones = disc.modelBones(room);
+                        disc.modelsSetUp(room).forEach((model, entity) => {
+                            const start = read.slots[entity]?.[TALK_SLOT] ?? null;
+                            if (start === null) return;
+                            const steps = reachable(read, start);
+                            expect(steps, `${room}/${entity}`).not.toBeNull();
+                            const isEmpty = steps?.length === 1 && steps[0]?.op.kind === 'end';
+                            const isPersonSized = model !== null && isSomebody({ answer: 'says', bones: bones[model] ?? 0 });
+                            if (!isEmpty && isPersonSized && answers[entity] === 'none') wordless.add(`${room}/${entity}`);
+                        });
+                    }
+                });
+            expect([...wordless].sort()).toEqual([...CRIES, ...FIGHTS, ...WORDLESS].sort());
         },
         LONG_MS,
     );

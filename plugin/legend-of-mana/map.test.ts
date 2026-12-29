@@ -89,7 +89,7 @@ describe('Legend of Mana North-up map projection & compass heading', () => {
         polygons: [
             { solid: false, slope: false, height0: 10, height1: 0, corners: null, points: [[0, 0], [20, 0], [20, 20]] },
         ],
-        exits: [{ position: [40, 30, 0], targetSceneId: 99 }],
+        exits: [{ position: [40, 30, 0], targetSceneIds: [99] }],
         chests: [{ number: 0, position: [10, 10, 20], opened: { index: 0, mask: 1 }, gives: { item: 7 } }],
         spawns: [],
     };
@@ -129,10 +129,12 @@ describe('Legend of Mana North-up map projection & compass heading', () => {
 
     it('LOM-27: a room’s way into a Land it doesn’t open on is no way out, and the Orchard behind the house is', () => {
         const lands: Record<number, string> = { 22: 'orchard', 505: 'ss-buccaneer', 21: 'home' };
-        const exits = [505, 22, 21, 0xffff].map((targetSceneId, i): LomRoomFloorplan['exits'][number] => ({ position: [i, 0, 0], targetSceneId }));
+        const exits = [[505], [22], [21], [0xffff], [505, 21], [505, 0xffff]].map((targetSceneIds, i): LomRoomFloorplan['exits'][number] => ({ position: [i, 0, 0], targetSceneIds }));
         const { location } = buildLomLandMap({ id: 'home', name: 'Home' }, [{ ...ROOM, exits }], { ...NAMES, findLand: id => lands[id] });
         expect(location.map?.layers[0]?.landmarks.filter(p => p.kind === 'exit').map(p => [p.id, p.label])).toEqual([
             ['exit_s18_1', 'To Orchard'], ['exit_s18_2', 'Doorway'], ['exit_s18_3', "To Fa'Diel World Map"],
+            /* one whose script asks the story which way it goes: the way that is a door */
+            ['exit_s18_4', 'Doorway'], ['exit_s18_5', "To Fa'Diel World Map"],
         ]);
     });
 

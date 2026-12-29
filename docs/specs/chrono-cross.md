@@ -117,8 +117,10 @@ from the 2022 Radical Dreamers Edition's added options.
   as a player: "Room 253"; Xenogears' XG-31)
 - **CC-32** On the Map a mark in a room is a person: one of the game's characters, or somebody who answers when talked to.
   A thing of the room the game draws the same way (a door, a statue, a lift, a chest, a plant) has none, and one that
-  can't be told is left out. (2026-12-29, seen in the website's pictures: five "Residents" in an empty hall of Fort Dragonia)
+  can't be told is left out. One who leaves the line to another of a pair answers too; a beast that cries out has no mark, though
+  someone near it may remark on it. (2026-12-29, seen in the website's pictures: five "Residents" in an empty hall of Fort Dragonia)
 - **CC-33** The others of the party have a mark where the game draws them beside the one the player moves, by their names.
   (2026-12-29, as CC-32: Kid and Poshul were left out)
-- **CC-34** A door names another place only where a door there leads back, or on the way out to a World Map. One the disc uses to carry
+- **CC-34** A door names another place only where a door there leads back, where the player walks in all the same (from Death's Door
+  into the Dead Sea), or on the way out to a World Map. One the disc uses to carry
   the player off in a scene is a "Doorway": it told what comes, the ending among it. (2026-12-29, found while checking Xenogears' XG-34)

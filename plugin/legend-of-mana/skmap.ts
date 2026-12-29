@@ -69,7 +69,8 @@ export interface LomWalkmeshPolygon {
 export interface LomRoomExit {
     /** x, the height above the ground (up) and z */
     readonly position: Vec3;
-    readonly targetSceneId: number; // 0..934 or 0xFFFF for Fa'Diel World Map
+    /** Every scene the door's script can go to, as they lie in it: which one can hang on the story. */
+    readonly targetSceneIds: readonly number[]; // 0..934 or 0xFFFF for Fa'Diel World Map
 }
 
 export interface LomRoomChest {
@@ -456,12 +457,12 @@ export function parseLomSceneFloorplan(
     /* 3. Parallelogram doorway markers (`FieldMarkerDef` linked list at `+0x0C`) */
     const exits: LomRoomExit[] = [];
     const seenExitKeys = new Set<string>();
-    const addExit = ([wx, height, wz]: Vec3, targetSceneId: number): void => {
-        if (targetSceneId === sceneId) return;
-        const key = `${Math.round(wx / 16)}:${Math.round(wz / 16)}:${targetSceneId}`;
-        if (seenExitKeys.has(key)) return;
+    const addExit = ([wx, height, wz]: Vec3, targets: readonly number[]): void => {
+        const elsewhere = targets.filter(target => target !== sceneId);
+        const key = `${Math.round(wx / 16)}:${Math.round(wz / 16)}:${elsewhere.join()}`;
+        if (elsewhere.length === 0 || seenExitKeys.has(key)) return;
         seenExitKeys.add(key);
-        exits.push({ position: [wx, height, wz], targetSceneId });
+        exits.push({ position: [wx, height, wz], targetSceneIds: elsewhere });
     };
 
     let edgePtr = skView.getUint32(obj0Off + 0x0c, true);
@@ -481,11 +482,8 @@ export function parseLomSceneFloorplan(
         const cx = Math.round((x0 + x1 + ox) / 2);
         const cz = Math.round((z0 + z1 + oz) / 2);
         const targets = resolveEventScriptTargets(evView, evBytes, scriptCount, label);
-        const firstTarget = targets[0];
-        if (firstTarget !== undefined) {
-            /* a door's own height, down from the ground */
-            addExit([cx, -skView.getInt16(eOff + 16, true) || 0, cz], firstTarget);
-        }
+        /* a door's own height, down from the ground */
+        addExit([cx, -skView.getInt16(eOff + 16, true) || 0, cz], targets);
     }
 
     /* 4. Entrance spawns (`FieldHeaderRec` linked list at `+0x10`) */
@@ -547,10 +545,7 @@ export function parseLomSceneFloorplan(
                     scriptCount,
                     scr & 0x7fff,
                 );
-                const firstTarget = targets[0];
-                if (firstTarget !== undefined) {
-                    addExit([wx, floorUnder(polygons, [wx, wz]), wz], firstTarget);
-                }
+                if (targets.length > 0) addExit([wx, floorUnder(polygons, [wx, wz]), wz], targets);
             }
         }
     }

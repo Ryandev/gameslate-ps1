@@ -86,8 +86,8 @@ Trigger's and Legend of Mana's: Ref read like the manuals that used to come with
   to the next. At every scenario value it is the chapter's own place, but for a short list of chapters, each with its
   reason. (2026-12-28, the lead's brief: shared saves)
 - **XG-27** A room is listed under the place its doors open on, and a room whose script moves the story on under the place of
-  the chapter it opens or ends: the shop in Nisan is in Nisan, Mahanon's wreck in Mahanon, Merkava's core in Merkava.
-  (2026-12-28, the lead's brief: shared saves)
+  the chapter it opens or ends: the shop in Nisan and the town under guard are in Nisan, Mahanon's
+  wreck in Mahanon, Merkava's core in Merkava. (2026-12-28, the lead's brief: shared saves)
 - **XG-28** Ref's own sections and Side Quests name no late place, grown person or changed Gear before the story is there: each
   such entry waits, its section's heading says nothing of it, and what can be missed in Lahan is told from the start.
   (2026-12-29, the pages looked at as a player: "Adult Emeralda" and Disc 2 stood in Ref in the first minutes)
@@ -108,7 +108,7 @@ Trigger's and Legend of Mana's: Ref read like the manuals that used to come with
   comes from the game's own table by Gear slot. It is the Gear's own picture on Items, so it waits where the name does. The
   whips of Brigandier and El-Andvari are left out. (2026-12-29, gameslate-ps1#9)
 - **XG-34** The second copy of Lahan's meadow is in Lahan, so the house by it has a door "Doorway", not "To Golgoda, Point
-  Bethlehem & Merkava", and the player there is in Lahan. No other room is listed away from the one place its doors join it to, but the first rooms
-  of three places. (2026-12-29, seen in the website's pictures)
+  Bethlehem & Merkava", and the player there is in Lahan. No room is listed away from the one
+  place its doors join it to. (2026-12-29, seen in the website's pictures)
 - **XG-35** A door into a place the story reaches an act or more later is a "?" until the story is at that place's first chapter: the
   Mausoleum's from Nisan, the Orphanage's from the Yggdrasil. (2026-12-29, found with XG-34)

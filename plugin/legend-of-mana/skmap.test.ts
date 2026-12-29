@@ -291,8 +291,8 @@ describe('Legend of Mana SKmapDat & .IMG room parser (disc-free)', () => {
         /* LOM-15: the chest stands on the slope, and the door as high as its marker says */
         expect(room?.chests).toEqual([{ number: 0, position: [150, 12, 140], opened: { index: 0, mask: 1 }, gives: { item: 0x89 } }]);
         expect(room?.exits).toEqual([
-            { position: [200, 16, 300], targetSceneId: LOM_WORLD_MAP_TARGET },
-            { position: [310, 0, 90], targetSceneId: 36 },
+            { position: [200, 16, 300], targetSceneIds: [LOM_WORLD_MAP_TARGET] },
+            { position: [310, 0, 90], targetSceneIds: [36, LOM_WORLD_MAP_TARGET] },
         ]);
     });
 

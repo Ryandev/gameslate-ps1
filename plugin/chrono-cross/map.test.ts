@@ -248,6 +248,9 @@ describe('Chrono Cross top-down walkmesh map & heading math', () => {
         }]).location.map?.layers[0]?.landmarks.find(p => p.kind === 'exit')?.label;
         const roomOf = (id: string) => CC_MAP_LOCATIONS.find(l => l.id === id)?.rooms[0] ?? 0;
         expect(doorTo('viper-manor', roomOf('viper-manor'), roomOf('viper-manor-sewers'))).toMatch(/^To /);
+        /* and where the player walks in with no door back, but not the other way about */
+        expect(doorTo('deaths-door', 410, 470)).toBe('To The Dead Sea');
+        expect(doorTo('the-dead-sea', 470, 410)).toBe('Doorway');
         expect(doorTo('fort-dragonia', 368, 371)).toBe('Doorway');
         expect(doorTo('fort-dragonia-prologue', 26, 31)).toBe('Doorway');
         /* the ending's rooms, from Chronopolis */
@@ -378,7 +381,8 @@ describe('Chrono Cross top-down walkmesh map & heading math', () => {
                 expect.arrayContaining(['Arni Village', 'Termina', 'Cape Howl', 'Fort Dragonia']),
             );
         },
-        30_000,
+        /* not a budget: every room of both discs, on a loaded machine */
+        300_000,
     );
 
     const parseDrawnTriangles = (

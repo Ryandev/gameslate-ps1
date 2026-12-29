@@ -156,9 +156,6 @@ describe('Vagrant Story MPD, ARM, and MENU5 parsers (disc-free)', () => {
         secFView.setUint32(0, 1, true);
         secFView.setUint32(8, 28, true);
         secFView.setUint32(16 + 20, 1, true); // numPoints = 1
-        /* VS-29: the door's place in its room, and the mark of one that leaves the area: neither says which area */
-        secF[16 + 24 + 1] = 1;
-        secF[16 + 24 + 2] = 0x04;
         secF[16 + 24 + 3] = 2; // lock = 2 -> doorLocks[1] ('Iron Key')
 
         /* section13: 1 chest (0x234 bytes) at tile (0, 1), chestFlagIndex = 7 */

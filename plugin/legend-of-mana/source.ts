@@ -21,6 +21,7 @@ import {
     LOM_ADDR_FIELD_GOVER_COUNTDOWN,
     LOM_ADDR_FIELD_MODAL_STATE,
     LOM_ADDR_FIELD_OBJECT_STATES,
+    LOM_ADDR_FIELD_BRIGHTNESS,
     LOM_ADDR_FIELD_SCENE_PENDING,
     LOM_ADDR_FIELD_TEXT_SESSION,
     LOM_ADDR_FIELD_TITLE_PROMPT,
@@ -179,6 +180,8 @@ export interface LomRaw {
     readonly fieldTextSession: number;
     readonly fieldScenePending: number;
     readonly fieldTransition: number;
+    /** The game has faded the whole field to black, as it does until a room is loaded. */
+    readonly fieldIsBlack: boolean;
     readonly fieldActiveGroup: number;
     readonly fieldBattleEntry: number;
     readonly fieldActorHeapWord: number;
@@ -463,14 +466,18 @@ export function lomState(
     const isGameOver =
         raw.fieldGoverCountdown > 0 ||
         (secondaryOverlayActive && raw.secondaryOverlay === LOM_OVERLAY_GOVER);
+    const isMenuOpen =
+        secondaryOverlayActive &&
+        (raw.secondaryOverlay === LOM_OVERLAY_MENU ||
+            raw.secondaryOverlay === LOM_OVERLAY_ZUKAN ||
+            raw.secondaryOverlay === LOM_OVERLAY_GOLEM);
+    /* LOM-29: a menu and Game Over draw over a field that may stay black */
+    const isBlack = raw.fieldIsBlack && !isMenuOpen && !isGameOver;
     const isLoading =
-        raw.fieldScenePending !== 0 || (raw.fieldTransition & 0xc0000000) !== 0;
+        isBlack || raw.fieldScenePending !== 0 || (raw.fieldTransition & 0xc0000000) !== 0;
     const isPaused =
         (raw.fieldModalState >= 1 && raw.fieldModalState <= 5) ||
-        (secondaryOverlayActive &&
-            (raw.secondaryOverlay === LOM_OVERLAY_MENU ||
-                raw.secondaryOverlay === LOM_OVERLAY_ZUKAN ||
-                raw.secondaryOverlay === LOM_OVERLAY_GOLEM)) ||
+        isMenuOpen ||
         raw.fieldTitlePrompt !== 0 ||
         raw.fieldTextSession !== 0;
     /* the group of monsters being fought, which the game's own HUD goes by */
@@ -777,6 +784,7 @@ export function readLomRaw(memory: GameMemory): LomRaw | null {
         let fieldTextSession = 0;
         let fieldScenePending = 0;
         let fieldTransition = 0;
+        let fieldIsBlack = false;
         let fieldActiveGroup = 0;
         let fieldBattleEntry = 0;
         let fieldActorHeapWord = 0;
@@ -794,6 +802,7 @@ export function readLomRaw(memory: GameMemory): LomRaw | null {
             const rawText = memory.read(addr(LOM_ADDR_FIELD_TEXT_SESSION), 4)?.readInt32LE(0);
             const rawPending = memory.read(addr(LOM_ADDR_FIELD_SCENE_PENDING), 4)?.readInt32LE(0);
             const rawTrans = memory.read(addr(LOM_ADDR_FIELD_TRANSITION), 4)?.readUInt32LE(0);
+            const brightness = memory.read(addr(LOM_ADDR_FIELD_BRIGHTNESS), 6);
             const rawGroup = memory.read(addr(LOM_ADDR_FIELD_ACTIVE_GROUP), 4)?.readInt32LE(0);
             const rawEntry = memory.read(addr(LOM_ADDR_FIELD_BATTLE_ENTRY), 4)?.readInt32LE(0);
             const rawHeapWord = memory.read(addr(LOM_ADDR_FIELD_ACTOR_HEAP), 4)?.readUInt32LE(0);
@@ -812,6 +821,7 @@ export function readLomRaw(memory: GameMemory): LomRaw | null {
                 rawText === undefined ||
                 rawPending === undefined ||
                 rawTrans === undefined ||
+                !brightness ||
                 rawGroup === undefined ||
                 rawEntry === undefined ||
                 rawHeapWord === undefined ||
@@ -826,6 +836,7 @@ export function readLomRaw(memory: GameMemory): LomRaw | null {
             fieldTextSession = rawText;
             fieldScenePending = rawPending;
             fieldTransition = rawTrans;
+            fieldIsBlack = [0, 2, 4].every(at => brightness.readUInt16LE(at) === 0);
             fieldActiveGroup = rawGroup;
             fieldBattleEntry = rawEntry;
             fieldActorHeapWord = rawHeapWord;
@@ -911,6 +922,7 @@ export function readLomRaw(memory: GameMemory): LomRaw | null {
             fieldTextSession,
             fieldScenePending,
             fieldTransition,
+            fieldIsBlack,
             fieldActiveGroup,
             fieldBattleEntry,
             fieldActorHeapWord,

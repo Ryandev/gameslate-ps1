@@ -80,8 +80,12 @@ export const XG_FIELD_LOCATIONS: readonly XgLocationSpec[] = [
         id: 'nisan-sanctuary',
         name: 'Nisan & Road to Nisan',
         region: 'Ignas (Nisan)',
-        /* 85 is a shop of the town: its door opens on the same street as 86 to 92's */
-        fieldRanges: [[85, 100]],
+        /* 85 is a shop of the town: its door opens on the same street as 86 to 92's. 474 is the town again, with
+           guards in it: its one door is the cathedral's, and what is said there is of Nisan (XG-34) */
+        fieldRanges: [
+            [85, 100],
+            [474, 474],
+        ],
     },
     {
         id: 'bledavik-aveh',
@@ -160,7 +164,7 @@ export const XG_FIELD_LOCATIONS: readonly XgLocationSpec[] = [
         name: 'Nisan Mausoleum & Ft. Jasper',
         region: 'Ignas (Nisan)',
         fieldRanges: [
-            [474, 489],
+            [475, 489],
             [491, 493],
         ],
     },
@@ -168,19 +172,27 @@ export const XG_FIELD_LOCATIONS: readonly XgLocationSpec[] = [
         id: 'sargasso-gate-caves',
         name: "Hermit's Hole, Sargasso & Gate Caves",
         region: 'Aquvy',
-        fieldRanges: [[494, 508]],
+        fieldRanges: [[494, 506]],
     },
     {
         id: 'solaris-etrenank',
         name: 'Etrenank (Solaris Capital)',
         region: 'Solaris',
-        fieldRanges: [[509, 554]],
+        fieldRanges: [
+            [509, 515],
+            [517, 554],
+        ],
     },
     {
         id: 'soylent-krelian-lab',
         name: "Soylent System & Krelian's Lab",
         region: 'Solaris',
-        fieldRanges: [[555, 611]],
+        /* 507 is where Krelian holds Elly, reached from 579; 508 and 516 have their only doors on 601, 606 and 607 */
+        fieldRanges: [
+            [555, 611],
+            [507, 508],
+            [516, 516],
+        ],
     },
     {
         id: 'tauras-house-mahanon',

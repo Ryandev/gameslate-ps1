@@ -38,7 +38,7 @@ const OP = {
     give: 0xbb,
     speech: [0xe3, 0xe4],
 } as const;
-const SELF_ENTITY = 0xfb;
+export const SELF_ENTITY = 0xfb;
 /** What a chest's lid does: opens, to the sound only a chest makes, then falls shut. */
 const LID = { opens: 0x02, shuts: 0x03, sound: [0x00, 0x04, 0x81] } as const;
 
@@ -52,7 +52,7 @@ export const shutsItsLid = (ops: readonly Uint8Array[]): boolean =>
     ops.some((op, i) => startsWith(op, [OP.animate, LID.shuts, 0x80]) && startsWith(ops[i + 1], [OP.awaitAnimation, SELF_ENTITY]));
 
 /** The ops a slot can reach, in the order they lie; none for a slot it hasn't, or can't be read. */
-function opsOf(script: FieldScript, actor: number, slot: number): Uint8Array[] {
+export function opsOf(script: FieldScript, actor: number, slot: number): Uint8Array[] {
     const start = script.slots[actor]?.[slot] ?? null;
     const steps = start === null ? null : reachable(script, start);
     return [...(steps ?? [])].sort((a, b) => a.pc - b.pc).map(s => script.code.subarray(s.pc, s.after));

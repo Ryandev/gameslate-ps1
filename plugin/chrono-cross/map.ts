@@ -17,7 +17,7 @@ import { DOORWAY, countedRoomNames } from '../room-names.js';
 import { CC_CHEST_FLAGS, CC_CHESTS_SET } from './addresses.js';
 import { cameraMatrix, throughCamera, type CcCamera, type CcFrame, type CcView } from './backdrop.js';
 import { PIN_CATEGORIES } from './pin-categories.js';
-import { CC_JOINED_PLACES, CC_MAP_LOCATIONS, CC_WAYS_IN, locationIdForRoom, locationNameOf, type CcWorld } from './places.js';
+import { CC_JOINED_PLACES, CC_MAP_LOCATIONS, CC_ONE_WAY_DOORS, CC_WAYS_IN, locationIdForRoom, locationNameOf, type CcWorld } from './places.js';
 import type { BitState, TreasureKind } from './treasures.js';
 import type { RoomChest, RoomWalkmesh } from './walkmesh.js';
 
@@ -320,7 +320,8 @@ const WORLD_MAP = 'World Map';
 const isNamedFrom = (locationId: string, dest: string): boolean =>
     dest in WORLD_OF_MAP ||
     (locationId in WORLD_OF_MAP && CC_MAP_LOCATIONS.some(l => l.id === dest)) ||
-    CC_JOINED_PLACES.some(pair => pair.includes(locationId) && pair.includes(dest));
+    CC_JOINED_PLACES.some(pair => pair.includes(locationId) && pair.includes(dest)) ||
+    CC_ONE_WAY_DOORS.some(([from, to]) => from === locationId && to === dest);
 
 function roomLandmarks(
     locationId: string,

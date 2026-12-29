@@ -255,10 +255,11 @@ function landmarksForLomRoom(
         return name === undefined ? 'Doorway' : `To ${name}`;
     };
     room.exits.forEach((exit, idx) => {
-        if (!lomLandsMeet(landId, disc.findLand(exit.targetSceneId) ?? landId)) return;
+        const target = exit.targetSceneIds.find(id => lomLandsMeet(landId, disc.findLand(id) ?? landId));
+        if (target === undefined) return;
         pins.push({
             id: `exit_s${room.sceneId}_${idx}`,
-            label: destination(exit.targetSceneId),
+            label: destination(target),
             world: onPainting(exit.position),
             kind: 'exit',
             category: PIN_CATEGORIES.exits,

@@ -15,8 +15,6 @@ const GIVE_OP = 0x8c;
 const PROGRESS_OP = 0x87;
 const STORY_END = XG_CHAPTER_MISSIONS.at(-1)?.endProgress ?? 0;
 const LITERAL = 0x8000;
-/* first rooms of a place, whose way further in is no door: what lies past each was looked up by its pictures */
-const FIRST_ROOMS: ReadonlySet<number> = new Set([474, 508, 516]);
 const [ACCESSORY_KIND, GEAR_PART_KIND] = [0x200, 0x400];
 const ACTORS_AT = 0x80;
 const ENTRIES_AT = 0x84;
@@ -140,6 +138,7 @@ describe.skipIf(discs.length < 2)('XG-27: the rooms that move the story on, agai
         316: 'the Thames, where the dive starts',
         452: 'Shevat, where the party leaves for Solaris',
         453: 'Shevat, where the party leaves for Solaris',
+        474: 'Nisan under guard, as the party comes to free it',
         515: 'a scene in Etrenank’s halls',
         579: 'a scene under Solaris that ends its last chapter',
         611: 'a scene of the ship getting out of Solaris',
@@ -193,7 +192,7 @@ describe.skipIf(discs.length < 2)('XG-34, XG-35: where the doors lead, against b
                 const around = new Set([...out, ...back].flatMap(r => placeOf.get(r) ?? []));
                 return out.some(r => back.includes(r)) && around.size === 1 && !around.has(place);
             });
-            expect(astray.map(([id]) => id).sort()).toEqual([...FIRST_ROOMS]);
+            expect(astray).toEqual([]);
 
             const first = (place: string | undefined) => XG_CHAPTER_MISSIONS.find(m => m.locationId === place);
             const late = new Set(

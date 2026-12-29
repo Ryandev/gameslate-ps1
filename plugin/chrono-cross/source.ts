@@ -24,7 +24,7 @@ import {
 } from './characters.js';
 import { CC_TRACKED, type CcEvidenceGroup } from './evidence.js';
 import { CC_CONSUMABLES, CC_GEAR_NAMES, CC_KEY_ITEMS, CC_MATERIALS } from './items.js';
-import { answersOf, isSomebody, type Answer } from './people.js';
+import { isSomebody, readRoomAnswers, type Answer } from './people.js';
 import { isAttractDemoRoom, isWorldMapRoom, locationIdForRoom } from './places.js';
 
 export const GAME_ID = 'chrono-cross';
@@ -606,24 +606,36 @@ function readIdQtyTable(
 const SCRIPT_BYTES = 0x6000;
 const RAM_END = 0x80200000;
 
-/** How a room's entities answer, worked out once a room: its script is walked whole. */
+/** Whether the bytes both start with are the same, four at a time: this runs every poll. */
+function startsAlike(one: Uint8Array, other: Uint8Array, length: number): boolean {
+    const [a, b] = [one, other].map(bytes => new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength));
+    if (!a || !b || a.byteLength < length || b.byteLength < length) return false;
+    let at = 0;
+    for (; at + 4 <= length; at += 4) if (a.getUint32(at) !== b.getUint32(at)) return false;
+    for (; at < length; at++) if (a.getUint8(at) !== b.getUint8(at)) return false;
+    return true;
+}
+
+/**
+ * How a room's entities answer. The script is walked whole once, and again whenever a byte the answers came
+ * from differs: a room's number, and where its script lies, can both be there before the script is unpacked.
+ */
 export type AnswerReader = (memory: GameMemory) => { ok: true; answers: readonly Answer[] } | { ok: false };
 
 export function answerReader(): AnswerReader {
-    let last: { readonly key: string; readonly answers: readonly Answer[] } | null = null;
+    let last: { readonly script: Uint8Array; readonly answers: readonly Answer[] } | null = null;
     return memory => {
         const script = memory.read(addr(ADDR.FIELD_SCRIPT_PTR), 4)?.readUInt32LE(0);
-        const room = memory.read(addr(ADDR.FIELD_SCRIPT_VARS + SCRIPT_ROOM), 2)?.readUInt16LE(0);
-        if (script === undefined || room === undefined) return { ok: false };
-        const key = `${room}:${script}`;
-        if (last?.key === key) return { ok: true, answers: last.answers };
+        if (script === undefined) return { ok: false };
         /* no script set up yet: nobody can be told apart, so nobody is marked */
         if (script < FIELD_ENTITY.MIN_HEAP_PTR || script >= FIELD_ENTITY.MAX_HEAP_PTR) return { ok: true, answers: [] };
         const bytes = memory.read(addr(script), Math.min(SCRIPT_BYTES, RAM_END - script));
         if (!bytes) return { ok: false };
-        const answers = answersOf(bytes.data) ?? [];
-        last = { key, answers };
-        return { ok: true, answers };
+        if (last && startsAlike(last.script, bytes.data, last.script.length)) return { ok: true, answers: last.answers };
+        const read = readRoomAnswers(bytes.data);
+        if (!read) return { ok: true, answers: [] };
+        last = { script: bytes.data.slice(0, read.bytesRead), answers: read.answers };
+        return { ok: true, answers: read.answers };
     };
 }
 

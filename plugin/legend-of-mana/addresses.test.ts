@@ -26,6 +26,7 @@ import {
     LOM_ADDR_FIELD_MODAL_STATE,
     LOM_ADDR_FIELD_OBJECT_STATES,
     LOM_ADDR_FIELD_RUNTIME_CTX,
+    LOM_ADDR_FIELD_BRIGHTNESS,
     LOM_ADDR_FIELD_SCENE_PENDING,
     LOM_ADDR_FIELD_TEXT_SESSION,
     LOM_ADDR_FIELD_TITLE_PROMPT,
@@ -152,6 +153,7 @@ describe('Legend of Mana addresses vs celophi/lom-decomp clang-18 probe', () => 
             expect(sym.get('g_field_battle_entry_state')).toBe(LOM_ADDR_FIELD_BATTLE_ENTRY);
             expect(sym.get('g_field_object_states')).toBe(LOM_ADDR_FIELD_OBJECT_STATES);
             expect(sym.get('g_field_scene_request_pending')).toBe(LOM_ADDR_FIELD_SCENE_PENDING);
+            expect(sym.get('g_field_fade_current')).toBe(LOM_ADDR_FIELD_BRIGHTNESS);
             expect(sym.get('g_field_modal_state')).toBe(LOM_ADDR_FIELD_MODAL_STATE);
             expect(sym.get('g_field_text_session_active')).toBe(LOM_ADDR_FIELD_TEXT_SESSION);
             expect(sym.get('g_field_script_locals')).toBe(LOM_ADDR_FIELD_RUNTIME_CTX);

@@ -117,6 +117,7 @@ export const LOM_ADDR_FIELD_MODAL_STATE = 0x8012269c; // s32 g_field_modal_state
 export const LOM_ADDR_FIELD_TEXT_SESSION = 0x801227c8; // s32 g_field_text_session_active
 export const LOM_ADDR_FIELD_RUNTIME_CTX = 0x80122c00; // FieldRuntimeContext (g_field_script_locals)
 export const LOM_ADDR_FIELD_TRANSITION = 0x80123018; // FieldRuntimeContext.transition (+0x418, bits 30..31 = transition pending)
+export const LOM_ADDR_FIELD_BRIGHTNESS = 0x800f2290; // s16[3] g_field_fade_current: red, green, blue, 0x100 each once a scene is lit, 0 on a black screen
 export const LOM_ADDR_FIELD_ACTOR_HEAP = 0x80158000; // FIELD_ACTOR_HEAP_AREA (SECONDARY_OVERLAY_AT(0x18000))
 /** First block header written by `field_reset_actor_resources()` (`used=1, tag=0x04, size=0x1800`). */
 export const LOM_FIELD_ACTOR_HEAP_ACTIVE = 0x80401800;

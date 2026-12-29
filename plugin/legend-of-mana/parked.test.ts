@@ -3,13 +3,18 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { consolePsx, readsThatDontAbort } from '../fake-psx.js';
 import {
+    LOM_ADDR_FIELD_ACTOR_HEAP,
     LOM_ADDR_FIELD_ACTORS,
+    LOM_ADDR_FIELD_BRIGHTNESS,
     LOM_ADDR_FIELD_OBJECT_STATES,
     LOM_ADDR_MAP_BOUNDS,
+    LOM_ADDR_SECONDARY_OVERLAY,
     LOM_FIELD_ACTOR,
+    LOM_FIELD_ACTOR_HEAP_ACTIVE,
     LOM_FIELD_ACTOR_STRIDE,
     LOM_FIELD_STATE,
     LOM_FIELD_STATE_STRIDE,
+    LOM_OVERLAY_MENU,
     LOM_US_BUILD,
 } from './addresses.js';
 import { withLomDisc } from './disc.fixtures.js';
@@ -67,6 +72,36 @@ describe('Legend of Mana: the people of a room', () => {
         expect(mustState(psx, 1).npcs).toEqual([]);
         psx.write(key, 1, 0x14);
         expect(mustState(psx, 1).npcs).toHaveLength(1);
+    });
+
+    /** Its room played in, with the screen's red, green and blue as the game's fade has them. */
+    function litBy(red: number, green: number, blue: number) {
+        const psx = consoleWith(200, 240);
+        psx.writeU32(LOM_ADDR_FIELD_ACTOR_HEAP, LOM_FIELD_ACTOR_HEAP_ACTIVE);
+        [red, green, blue].forEach((level, i) => psx.write(LOM_ADDR_FIELD_BRIGHTNESS + i * 2, 2, level));
+        return psx;
+    }
+
+    it('LOM-29: while the screen is black the room is still loading: nobody is marked in it, nor the player', () => {
+        const black = mustState(litBy(0, 0, 0), 1);
+        expect([black.phase, black.position, black.npcs ?? []]).toEqual(['loading', null, []]);
+        for (const lit of [litBy(8, 8, 8), litBy(0x100, 0x100, 0x100), litBy(0, 0, 0x100)]) {
+            const shown = mustState(lit, 1);
+            expect([shown.phase, shown.position?.roomId, shown.npcs?.length]).toEqual(['in_stage', 18, 1]);
+        }
+    });
+
+    it('LOM-29: a menu over a black field is a menu', () => {
+        const psx = litBy(0, 0, 0);
+        psx.writeU32(LOM_ADDR_SECONDARY_OVERLAY, LOM_OVERLAY_MENU);
+        psx.writeU32(LOM_ADDR_FIELD_ACTOR_HEAP, 0x0529051d);
+        expect(mustState(psx, 1).phase).toBe('paused');
+    });
+
+    it('LOM-29: a read of the fade that fails stops the sample', () => {
+        const { reads, survivors } = readsThatDontAbort(litBy(0x100, 0x100, 0x100).memory, m => lomSource.createSession(m)?.poll() ?? null);
+        expect(reads).toContain(LOM_ADDR_FIELD_BRIGHTNESS);
+        expect(survivors).toEqual([]);
     });
 
     it('LOM-19: nobody is left out before the first room', () => {

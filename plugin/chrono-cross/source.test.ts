@@ -167,6 +167,43 @@ describe('Chrono Cross pack & live RAM decoder', () => {
         expect(session.poll()?.npcs).toEqual([]);
     });
 
+    it('CC-32: a room polled before its script is unpacked, over the last room’s or half of its own, has its own people once it is', () => {
+        const psx = seedActiveFieldConsole();
+        const session = allGroups(psx.memory);
+        const people = () => session.poll()?.npcs?.length;
+        const [silent, own] = [roomScript([[], [], [], []]), roomScript([[], [], [], PERSON_TALK])];
+        psx.writeBytes(FIELD_HEAP.script, silent);
+        expect(people()).toBe(0);
+        for (const at of [ADDR.LOADED_ROOM_ID, ADDR.TARGET_ROOM_ID, ADDR.FIELD_SCRIPT_VARS + SCRIPT_ROOM]) psx.write(at, 2, 28);
+        expect(people()).toBe(0);
+        /* its last ops still to come; then nothing of it */
+        psx.writeBytes(FIELD_HEAP.script, own.map((b, i) => (i < own.lastIndexOf(0xe0) ? b : 0)));
+        expect(people()).toBe(0);
+        psx.writeBytes(FIELD_HEAP.script, new Uint8Array(own.length));
+        expect(people()).toBe(0);
+        psx.writeBytes(FIELD_HEAP.script, own);
+        expect(people()).toBe(1);
+    });
+
+    it('CC-32: one whose talk only runs another’s script answers with what that says, and a beast someone remarks on doesn’t', () => {
+        const psx = seedActiveFieldConsole();
+        /* entity 2 speaks from its slot 5; entity 3 is the one drawn */
+        const people = (talk: readonly number[]) => {
+            psx.writeBytes(FIELD_HEAP.script, roomScript([[], [], [], talk], { entity: 2, slot: 5, ops: LINE_TALK }));
+            return allGroups(psx.memory).poll()?.npcs?.length;
+        };
+        psx.write(FIELD_HEAP.body + FIELD_ENTITY.BODY_BONES, 2, 22);
+        expect(people([0x07, 2, 5, 0])).toBe(1);
+        expect(people([0x07, 2, 6, 0])).toBe(0);
+        /* calls that go round */
+        expect(people([0x07, 3, 2, 0])).toBe(0);
+        /* its own cry first */
+        expect(people([0xc6, 0, 0, 0, 0, 0, 0x07, 2, 5, 0])).toBe(0);
+        /* a door that has someone speak */
+        psx.write(FIELD_HEAP.body + FIELD_ENTITY.BODY_BONES, 2, 3);
+        expect(people([0x07, 2, 5, 0])).toBe(0);
+    });
+
     it('CC-33: the party’s others are marked by name while the game draws them, and the player is the arrow alone', () => {
         const psx = seedActiveFieldConsole();
         const kid = FIELD_HEAP.entities + 2 * FIELD_ENTITY.STRIDE;
