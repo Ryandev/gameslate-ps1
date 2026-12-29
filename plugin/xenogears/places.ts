@@ -34,7 +34,11 @@ export const XG_FIELD_LOCATIONS: readonly XgLocationSpec[] = [
         id: 'lahan-village',
         name: "Lahan Village & Fei's House",
         region: 'Ignas',
-        fieldRanges: [[1, 14]],
+        /* 684 is the village's meadow again, a copy of 1 whose one door is Fei's house's (XG-34) */
+        fieldRanges: [
+            [1, 14],
+            [684, 684],
+        ],
     },
     {
         id: 'mountain-path',
@@ -207,7 +211,7 @@ export const XG_FIELD_LOCATIONS: readonly XgLocationSpec[] = [
         region: 'Merkava',
         /* 709 to 716 are Merkava's central core, first walked before the Snowfield and again on the way to 717 */
         fieldRanges: [
-            [656, 684],
+            [656, 683],
             [709, 716],
         ],
     },
@@ -315,6 +319,15 @@ export const XG_DISC_2_PLACES: ReadonlySet<string> = new Set([
 export const XG_ON_DISC_2: Condition = { counter: 'storyProgress', gte: 241 };
 /** From Ft. Jasper's step on, the ship flies. */
 export const XG_SHIP_FLIES: Condition = { counter: 'storyProgress', gte: 187 };
+
+/**
+ * Places a door of an early one leads to that the story reaches an act or more later, each from its first
+ * chapter: the door is there from the start, its name isn't (XG-35).
+ */
+export const XG_LATE_BEYOND: Readonly<Record<string, Condition>> = {
+    'ft-jasper': XG_SHIP_FLIES,
+    'ethos-orphanage': { counter: 'storyProgress', gte: 152 },
+};
 
 /** Late spots on the World Map, by the disc's name, whose place has an early part too: named as their side quests are (XG-32). */
 export const XG_LATE_WAYS_IN: Readonly<Record<string, Condition>> = {

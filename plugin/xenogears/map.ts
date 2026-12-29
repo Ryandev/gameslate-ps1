@@ -2,13 +2,14 @@
 
 import {
     append,
+    type Condition,
     extent,
     type FloorplanDrawingOutput,
     type FloorplanLayer,
     type LocalManifest,
     type MapLandmark,
 } from '@gameslate/sdk';
-import { doorsBySpot } from '../doors.js';
+import { doorsBySpot, type DoorOnMap } from '../doors.js';
 import { distinctTriangles, edgePaths, onGround, outlineOf, shadeRoom, yUp, type GroundTriangle } from '../height-shading.js';
 import { PADDING, VIEW_WIDTH, type Vec3 } from '../topdown.js';
 import { isTakenPin, treasurePins } from '../treasure-pins.js';
@@ -18,6 +19,7 @@ import { XG_CHESTS_SET, XG_CHEST_FLAGS_START } from './addresses.js';
 import { PIN_CATEGORIES } from './pin-categories.js';
 import {
     XG_DISC_2_PLACES,
+    XG_LATE_BEYOND,
     XG_LATE_WAYS_IN,
     XG_MENUS_ID,
     XG_WAYS_IN,
@@ -282,6 +284,14 @@ function roomWord(room: XgFieldWalkmesh): string | null {
     return room.savePoints.length > 0 ? 'Memory Cube' : null;
 }
 
+/** The doors on each spot. A late one has a pin of its own, on a spot it shares too: its name waits, and the other's doesn't. */
+function spotsOf<D extends DoorOnMap & { readonly lateFrom: Condition | undefined }>(doors: readonly D[]): ReturnType<typeof doorsBySpot<D>> {
+    return [
+        ...doorsBySpot(doors.filter(door => door.lateFrom === undefined)),
+        ...doors.filter(door => door.lateFrom).map(door => ({ first: door, label: door.label, doors: [door] })),
+    ];
+}
+
 function buildRoomLandmarks(
     locationId: string,
     room: XgFieldWalkmesh,
@@ -306,9 +316,15 @@ function buildRoomLandmarks(
                   : word !== null
                     ? `To the ${word === 'Memory Cube' ? word : word.toLowerCase().replace('gear', 'Gear')}`
                     : DOORWAY;
-        return { idx, label, world: onGround(ground, yUp(door.position)), to: crossLocation ? destLocId : undefined };
+        return {
+            idx,
+            label,
+            world: onGround(ground, yUp(door.position)),
+            to: crossLocation ? destLocId : undefined,
+            lateFrom: crossLocation ? XG_LATE_BEYOND[destLocId] : undefined,
+        };
     });
-    for (const { first, label, doors: behind } of doorsBySpot(doors)) {
+    for (const { first, label, doors: behind } of spotsOf(doors)) {
         const links = new Map(behind.flatMap(d => (d.to === undefined ? [] : [[d.to, { label: d.label, to: d.to }]])));
         pins.push({
             id: `f${room.fieldId}_exit_${first.idx}`,
@@ -317,6 +333,7 @@ function buildRoomLandmarks(
             kind: 'exit',
             category: PIN_CATEGORIES.exits,
             ...(links.size > 0 ? { links: [...links.values()] } : {}),
+            ...(first.lateFrom ? { revealWhen: first.lateFrom } : {}),
         });
     }
 
@@ -496,12 +513,7 @@ export function buildXgWorldMap(wm: XgWorldMapData): {
         to: findXgLocationForField(ex.destField),
         lateFrom: XG_LATE_WAYS_IN[ex.label],
     }));
-    /* a late way in has a pin of its own, on a spot it shares too: its name waits, and the other's doesn't */
-    const spots = [
-        ...doorsBySpot(ways.filter(way => way.lateFrom === undefined)),
-        ...ways.filter(way => way.lateFrom).map(way => ({ first: way, label: way.label, doors: [way] })),
-    ];
-    const pins = spots.map(({ first, label, doors }): MapLandmark => {
+    const pins = spotsOf(ways).map(({ first, label, doors }): MapLandmark => {
         const links = doors.flatMap(d => (d.to === undefined || d.to === XG_MENUS_ID ? [] : [{ label: `Enter ${d.label}`, to: d.to }]));
         return {
             id: `wm_exit_${first.idx}`,

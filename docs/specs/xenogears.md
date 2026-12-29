@@ -107,3 +107,8 @@ Trigger's and Legend of Mana's: Ref read like the manuals that used to come with
 - **XG-33** Each of the 15 Gears has a picture, drawn from the model the battle loads for it, standing: which model is whose
   comes from the game's own table by Gear slot. It is the Gear's own picture on Items, so it waits where the name does. The
   whips of Brigandier and El-Andvari are left out. (2026-12-29, gameslate-ps1#9)
+- **XG-34** The second copy of Lahan's meadow is in Lahan, so the house by it has a door "Doorway", not "To Golgoda, Point
+  Bethlehem & Merkava", and the player there is in Lahan. No other room is listed away from the one place its doors join it to, but the first rooms
+  of three places. (2026-12-29, seen in the website's pictures)
+- **XG-35** A door into a place the story reaches an act or more later is a "?" until the story is at that place's first chapter: the
+  Mausoleum's from Nisan, the Orphanage's from the Yggdrasil. (2026-12-29, found with XG-34)

@@ -4,7 +4,7 @@ import { openPsxDisc } from '../psx-iso.js';
 import { decompressXgLzss, openXgDiscFs, XG_DISC_DIRS } from './addresses.js';
 import { xgOpLength } from './field-script.js';
 import { XG_CHAPTER_MISSIONS, XG_KEY_ITEMS, XG_RARE_EQUIP, xgChapterIndexForProgress } from './items.js';
-import { XG_FIELD_LOCATIONS, xgFieldIdsForLocation } from './places.js';
+import { XG_FIELD_LOCATIONS, XG_LATE_BEYOND, xgFieldIdsForLocation } from './places.js';
 import { parseXgFieldRoom } from './walkmesh.js';
 
 const discs = [process.env['XG_CD1_ROM'], process.env['XG_CD2_ROM']].flatMap(file => (file ? [file] : []));
@@ -15,6 +15,8 @@ const GIVE_OP = 0x8c;
 const PROGRESS_OP = 0x87;
 const STORY_END = XG_CHAPTER_MISSIONS.at(-1)?.endProgress ?? 0;
 const LITERAL = 0x8000;
+/* first rooms of a place, whose way further in is no door: what lies past each was looked up by its pictures */
+const FIRST_ROOMS: ReadonlySet<number> = new Set([474, 508, 516]);
 const [ACCESSORY_KIND, GEAR_PART_KIND] = [0x200, 0x400];
 const ACTORS_AT = 0x80;
 const ENTRIES_AT = 0x84;
@@ -166,6 +168,46 @@ describe.skipIf(discs.length < 2)('XG-27: the rooms that move the story on, agai
             expect([...wrong]).toEqual([]);
             expect([...used].sort((a, b) => a - b)).toEqual(Object.keys(ELSEWHERE).map(Number));
             expect(checked).toBeGreaterThan(100);
+        },
+        /* not a budget: it reads every room of both discs */
+        300_000,
+    );
+});
+
+describe.skipIf(discs.length < 2)('XG-34, XG-35: where the doors lead, against both discs', () => {
+    it(
+        'no room is listed away from every place its doors join it to, and no door names a much later place',
+        () => {
+            const placeOf = new Map<number, string>();
+            const doors: Array<{ from: number; to: number }> = [];
+            eachRoom(({ id, place, bundle }) => {
+                placeOf.set(id, place);
+                /* the debug rooms open on everything, and nothing opens on them */
+                if (place === 'scenario-chambers') return;
+                for (const d of parseXgFieldRoom(id, bundle)?.doorways ?? []) doors.push({ from: id, to: d.destField });
+            });
+            expect(doors.length).toBeGreaterThan(500);
+
+            const astray = [...placeOf].filter(([id, place]) => {
+                const [out, back] = [doors.filter(d => d.from === id).map(d => d.to), doors.filter(d => d.to === id).map(d => d.from)];
+                const around = new Set([...out, ...back].flatMap(r => placeOf.get(r) ?? []));
+                return out.some(r => back.includes(r)) && around.size === 1 && !around.has(place);
+            });
+            expect(astray.map(([id]) => id).sort()).toEqual([...FIRST_ROOMS]);
+
+            const first = (place: string | undefined) => XG_CHAPTER_MISSIONS.find(m => m.locationId === place);
+            const late = new Set(
+                doors.flatMap(({ from, to }) => {
+                    const [own, beyond] = [first(placeOf.get(from)), first(placeOf.get(to))];
+                    if (!own || !beyond || own.section === beyond.section || own.startProgress > beyond.startProgress) return [];
+                    return [beyond.locationId];
+                }),
+            );
+            /* the ship is Bart's, met long before the one chapter that is set on it */
+            late.delete('yggdrasil');
+            expect([...late].sort()).toEqual(Object.keys(XG_LATE_BEYOND).sort());
+            for (const [place, waits] of Object.entries(XG_LATE_BEYOND))
+                expect(waits, place).toEqual({ counter: 'storyProgress', gte: first(place)?.startProgress });
         },
         /* not a budget: it reads every room of both discs */
         300_000,

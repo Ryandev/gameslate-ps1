@@ -426,6 +426,11 @@ describe('xenogears PS1 live RAM source and pack views', () => {
         expect(getXgLocationForField(84)).toBe('pirates-lair');
     });
 
+    it('XG-34: lists the second copy of Lahan’s meadow under Lahan, whose house is its one way in and out', () => {
+        expect(getXgLocationForField(684)).toBe('lahan-village');
+        expect(getXgLocationForField(683)).toBe('golgoda-merkava');
+    });
+
     it.each([
         ['the wreck, the depths and the cavern of Mahanon', 652, 655, 'tauras-house-mahanon'],
         ['the first Anima Relic’s dungeon', 627, 638, 'anima-dungeon-1'],

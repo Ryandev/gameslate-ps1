@@ -162,6 +162,24 @@ describe('xenogears field partition & map math', () => {
         expect(exits?.[4]?.links).toEqual([{ label: `To ${nisan}`, to: 'nisan-sanctuary' }, { label: `To ${world}`, to: XG_WORLD_MAP_ID }]);
     });
 
+    it('XG-35: a door into a place the story reaches much later waits for it, on a pin of its own', () => {
+        const at: Vec3 = [0, 0, 0];
+        const nisan = XG_FIELD_LOCATIONS.find(l => l.id === 'nisan-sanctuary');
+        if (!nisan) throw new Error('no Nisan');
+        const fieldOf = (id: string) => xgFieldIdsForLocation(XG_FIELD_LOCATIONS.find(l => l.id === id) ?? nisan)[0] ?? 0;
+        const [room = 0] = xgFieldIdsForLocation(nisan);
+        const pins = buildXgFieldLocationMap(nisan, [{
+            fieldId: room, vertices: [at, [100, 0, 0], [0, 0, 100]],
+            triangles: [{ v0: 0, v1: 1, v2: 2, walkable: true, jumpLedge: false }],
+            boundaryEdges: [], groundEdges: [], chests: [], savePoints: [], sells: null,
+            doorways: [fieldOf('ft-jasper'), fieldOf('yggdrasil')].map(destField => ({ destField, position: at })),
+        }]).location.map?.layers[0]?.landmarks.filter(p => p.kind === 'exit');
+        expect(pins?.map(p => [p.label, p.revealWhen])).toEqual([
+            [`To ${xgLocationName('yggdrasil')}`, undefined],
+            [`To ${xgLocationName('ft-jasper')}`, { counter: 'storyProgress', gte: 187 }],
+        ]);
+    });
+
     it('XG-31: two ways in on one spot of the World Map have one pin, with Next\'s mark for either', () => {
         const nisan = XG_FIELD_LOCATIONS.find(l => l.id === 'nisan-sanctuary');
         const pins = buildXgWorldMap({
@@ -365,7 +383,8 @@ describe.skipIf(!hasCd1)('xenogears retail CD1 ROM asset extraction', () => {
                 expect(lahanLoc?.kind).toBe('location');
                 if (lahanLoc?.kind === 'location') {
                     const layers = lahanLoc.location.map?.layers ?? [];
-                    expect(layers).toHaveLength(14);
+                    /* the village, and its meadow a second time (XG-34) */
+                    expect(layers).toHaveLength(15);
                     const f14 = layers.find(l => l.rooms.includes(14));
                     expect(f14?.landmarks.some(p => p.kind === 'exit')).toBe(true);
                 }
