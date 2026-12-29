@@ -324,6 +324,22 @@ function readEnemyName(memory: GameMemory, enemyId: number, strPtr: number): str
     return decoded.length > 0 ? decoded : `Enemy #${enemyId}`;
 }
 
+/*
+ * A screen with no save's values to read: no item, no count. Its Enemy List alone is given, with nobody on it:
+ * left out it would be unknown, and the core names an enemy it can't tell was met (SOTN-23).
+ */
+const withoutSave = (phase: GameState['phase'], asOf: number, over: Partial<GameState> = {}): GameState => ({
+    phase,
+    provenance: { source: 'ram', asOf },
+    locationId: 'menus',
+    position: null,
+    objectives: {},
+    flags: {},
+    counters: {},
+    flagSets: { [SOTN_ENEMY_LIST_SET]: new Array<number>(SOTN_ENEMY_LIST_FLAG_BYTES).fill(0) },
+    ...over,
+});
+
 export function sotnState(raw: SotnRaw, asOf: number): GameState | null {
     /*
      * Before `DRA.BIN` copies `g_ApiInit` into `g_api` (`dra/42398.c`), the BIOS shell's code sits
@@ -333,40 +349,16 @@ export function sotnState(raw: SotnRaw, asOf: number): GameState | null {
      * once it has reached play (core #111)
      */
     if (raw.apiEquipDefsPtr !== EXPECTED_API_EQUIP_PTR) {
-        return {
-            phase: 'title',
-            provenance: { source: 'ram', asOf },
-            locationId: 'menus',
-            position: null,
-            objectives: {},
-            flags: {},
-            counters: {},
-        };
+        return withoutSave('title', asOf);
     }
 
     /* Title-screen attract demos run inside `SOTN_STATE_PLAY` with `g_DemoMode != 0` */
     if (raw.demoMode !== 0) {
-        return {
-            phase: 'title',
-            provenance: { source: 'ram', asOf },
-            locationId: 'menus',
-            position: null,
-            objectives: {},
-            flags: {},
-            counters: {},
-        };
+        return withoutSave('title', asOf);
     }
 
     if (raw.gameState === SOTN_STATE_NOW_LOADING) {
-        return {
-            phase: 'loading',
-            provenance: { source: 'ram', asOf },
-            locationId: 'menus',
-            position: null,
-            objectives: {},
-            flags: {},
-            counters: {},
-        };
+        return withoutSave('loading', asOf);
     }
 
     /* no writer leaves a negative word here (`SetGameState`'s states, `main/main.c`'s counts) */
@@ -388,27 +380,11 @@ export function sotnState(raw: SotnRaw, asOf: number): GameState | null {
         raw.gameState === SOTN_STATE_TITLE ||
         raw.gameState === SOTN_STATE_MAIN_MENU
     ) {
-        return {
-            phase: 'title',
-            provenance: { source: 'ram', asOf },
-            locationId: 'menus',
-            position: null,
-            objectives: {},
-            flags: {},
-            counters: {},
-        };
+        return withoutSave('title', asOf);
     }
 
     if (raw.gameState === SOTN_STATE_GAME_OVER) {
-        return {
-            phase: 'cutscene',
-            provenance: { source: 'ram', asOf },
-            locationId: 'menus',
-            position: null,
-            objectives: {},
-            flags: { gameOver: true },
-            counters: {},
-        };
+        return withoutSave('cutscene', asOf, { flags: { gameOver: true } });
     }
 
     const zone = sotnZoneForStageId(raw.stageId);
@@ -422,16 +398,7 @@ export function sotnState(raw: SotnRaw, asOf: number): GameState | null {
         raw.gameState === SOTN_STATE_PROLOGUE_END ||
         raw.gameState === SOTN_STATE_ENDING
     ) {
-        return {
-            phase: 'cutscene',
-            variant,
-            provenance: { source: 'ram', asOf },
-            locationId: zone?.id ?? 'menus',
-            position: null,
-            objectives: {},
-            flags: {},
-            counters: {},
-        };
+        return withoutSave('cutscene', asOf, { variant, locationId: zone?.id ?? 'menus' });
     }
 
     const isStageLoading =

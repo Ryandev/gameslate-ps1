@@ -1,4 +1,4 @@
-import { append, guardNotNull, type ActorFacts, type ActorNotesFile } from '@gameslate/sdk';
+import { append, guardNotNull, type ActorFacts, type ActorNotesFile, type Condition } from '@gameslate/sdk';
 import type { PsxDisc } from '../psx-iso.js';
 import { CT_BATTLE, CT_DISC_FILES, CT_DISC_OFFSETS, decodeCtFixedText } from './addresses.js';
 import { CT_BOSS_KINDS } from './battle.js';
@@ -88,11 +88,15 @@ const titleOf = (foe: CtFoeKind, isShared: boolean): string => (isShared ? `${fo
 
 const isBoss = (kind: number): boolean => CT_BOSS_KINDS.has(kind) || CT_BOSSES_WITHOUT_BAR.has(kind);
 
+/* The title and loading screens read no save. A condition is unknown there, and the core names an enemy it can't
+   tell was met. */
+const NOT_ON_THE_TITLE: Condition = { not: { at: 'menus' } };
+
 function factsOf(foe: CtFoeKind, place: CtFoePlace, isShared: boolean): ActorFacts {
     const tip = ctFoeTip(foe.kind);
     return {
         name: titleOf(foe, isShared),
-        seenWhen: CT_FOE_RECORDS.get(foe.kind) ?? place.doneWhen,
+        seenWhen: { all: [NOT_ON_THE_TITLE, CT_FOE_RECORDS.get(foe.kind) ?? place.doneWhen] },
         where: [ctLocationName(place.placeId)],
         ...(isCtSpekkio(foe.kind) ? {} : { hp: foe.hp, stats: [{ label: 'Level', value: String(foe.level) }] }),
         ...(isCtSpekkio(foe.kind) || foe.kind === CT_SHIFTING_BARRIER ? {} : affinities(foe)),
