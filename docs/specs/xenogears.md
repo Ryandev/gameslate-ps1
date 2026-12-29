@@ -98,5 +98,6 @@ Trigger's and Legend of Mana's: Ref read like the manuals that used to come with
 - **XG-31** A room is called what the disc says it is: a shop, a Gear shop, or where a Memory Cube stands. One that opens
   on the World Map has no word of its own: "way out" is a door's, not the room's. The disc has no names for rooms, so the
   floor buttons, which must differ, count the rest from 1 within their place. A door says the place it leads to, or in the
-  same place which of those rooms, else "Doorway": one pin for one door, though the story picks between rooms behind it.
+  same place which of those rooms, else "Doorway". One door has one pin, though the story picks between rooms behind it:
+  it says the one that has a name, or both of two ("To Mountain Path or World of Xenogears"), and is a "Doorway" for more. So does a spot of the World Map with two ways in.
   The game's own number for a room is never shown. (2026-12-29, as XG-30: "Area 14", "To Area 13")

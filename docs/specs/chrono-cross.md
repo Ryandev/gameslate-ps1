@@ -112,5 +112,6 @@ from the 2022 Radical Dreamers Edition's added options.
   and Terra Tower without its last form. (2026-12-29, found marking Next there: the Map told what comes)
 - **CC-31** On the World Map the floor buttons say "World Map (Land)" and "World Map (Sea)"; every other room of a place, as the
   disc names none, is counted from 1 within it. A door says the place it leads to, "To World Map" back out to it, or else
-  "Doorway", with one pin for one door. The game's own number for a room is never shown. (2026-12-29, the pages looked at
+  "Doorway". One door has one pin, though its script picks the room behind it: it says the one that has a name, or both of
+  two, and is a "Doorway" for more. The game's own number for a room is never shown. (2026-12-29, the pages looked at
   as a player: "Room 253"; Xenogears' XG-31)

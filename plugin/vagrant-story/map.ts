@@ -6,6 +6,7 @@ import {
     type LocalManifest,
     type MapLandmark,
 } from '@gameslate/sdk';
+import { doorsBySpot } from '../doors.js';
 import { heightAt, onGround, shadeRoom, type GroundTriangle } from '../height-shading.js';
 import { PADDING, VIEW_WIDTH, type Vec3 } from '../topdown.js';
 import { DOORWAY, countedRoomNames } from '../room-names.js';
@@ -196,7 +197,7 @@ function landmarksForRoom(
     roomTitles?: ReadonlyMap<number, string>,
 ): MapLandmark[] {
     const pins: MapLandmark[] = [];
-    room.doors.forEach((door, idx) => {
+    const doors = room.doors.map((door, idx) => {
         const destScene =
             door.destMpdId !== null ? sceneByMpd.get(door.destMpdId) : undefined;
         const destAreaId = destScene !== undefined ? vsLocationForScene(destScene) : areaId;
@@ -209,14 +210,17 @@ function landmarksForRoom(
               : destRoomTitle
                 ? `To ${destRoomTitle}`
                 : DOORWAY;
-        const label = door.lockLabel ? `${baseLabel} (${door.lockLabel})` : baseLabel;
+        return { idx, label: baseLabel, world: onGround(ground, door.position), lock: door.lockLabel };
+    });
+    for (const { first, label, doors: behind } of doorsBySpot(doors)) {
+        const locks = [...new Set(behind.flatMap(d => d.lock ?? []))];
         pins.push({
-            id: `door_m${room.mpdId}_${idx}`,
-            label,
-            world: onGround(ground, door.position),
+            id: `door_m${room.mpdId}_${first.idx}`,
+            label: locks.length > 0 ? `${label} (${locks.join(', ')})` : label,
+            world: first.world,
             kind: 'exit',
         });
-    });
+    }
     room.chests.forEach((chest, idx) => {
         if (chest.chestFlagIndex < 0 || chest.chestFlagIndex >= 64) return;
         pins.push({

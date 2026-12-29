@@ -8,6 +8,7 @@ import {
     type LocalManifest,
     type MapLandmark,
 } from '@gameslate/sdk';
+import { doorsBySpot } from '../doors.js';
 import { distinctTriangles, edgePaths, onGround, outlineOf, shadeRoom, yUp, type GroundTriangle } from '../height-shading.js';
 import { PADDING, VIEW_WIDTH, type Vec3 } from '../topdown.js';
 import { isTakenPin, treasurePins } from '../treasure-pins.js';
@@ -336,9 +337,8 @@ function roomLandmarks(
         });
     }
 
-    const doorsPinned = new Set<string>();
-    room.doorways.forEach((door, idx) => {
-        if (coveredWorldCoords.has(`${door.position[0]}:${door.position[2]}`)) return;
+    const doors = room.doorways.flatMap((door, idx) => {
+        if (coveredWorldCoords.has(`${door.position[0]}:${door.position[2]}`)) return [];
         const destLocId = locationIdForRoom(door.destRoom, discNumber);
         const label =
             destLocId === null ||
@@ -349,18 +349,18 @@ function roomLandmarks(
                     ? `To ${WORLD_MAP}`
                     : DOORWAY
                 : `To ${locationNameOf(destLocId)}`;
-        /* one door, whose script picks the room behind it: one pin, where they'd read alike */
-        const spot = `${label} ${door.position.join()}`;
-        if (doorsPinned.has(spot)) return;
-        doorsPinned.add(spot);
-        pins.push({
-            id: `exit_r${room.roomId}_${idx}`,
-            label,
-            world: onGround(ground, yUp(door.position)),
-            kind: 'exit',
-            ...wayInOn(locationId, label),
-        });
+        return [{ idx, label, world: onGround(ground, yUp(door.position)) }];
     });
+    for (const { first, label, doors: behind } of doorsBySpot(doors)) {
+        pins.push({
+            id: `exit_r${room.roomId}_${first.idx}`,
+            label,
+            world: first.world,
+            kind: 'exit',
+            /* Next's mark goes by a door's own name, not by the one it shares */
+            ...behind.map(d => wayInOn(locationId, d.label)).find(way => way.goal),
+        });
+    }
 
     for (const chest of room.chests ?? []) {
         const treasure = treasurePins({

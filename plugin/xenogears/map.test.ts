@@ -8,6 +8,7 @@ import { xgExtractor } from './assets.js';
 import { XG_ICON_COUNT } from './icons.js';
 import {
     buildXgFieldLocationMap,
+    buildXgWorldMap,
     XG_HEIGHTS_REACH,
     XG_MAP_COLOURS,
     xgFieldRotationToHeadingDeg,
@@ -129,9 +130,16 @@ describe('xenogears field partition & map math', () => {
         if (!loc) throw new Error('no place holds field 14');
         const [first = 0, ...others] = xgFieldIdsForLocation(loc);
         const [shop = 0, cube = 0, plain = 0] = others;
-        const doors: XgFieldWalkmesh['doorways'] = [
-            ...[-1, shop, cube, plain, others[3] ?? 0, others[4] ?? 0].map(destField => ({ destField, position: at })),
-            { destField: plain, position: [100, 0, 0] },
+        type Door = XgFieldWalkmesh['doorways'][number];
+        const other = XG_FIELD_LOCATIONS.find(l => l.id === 'nisan-sanctuary');
+        const elsewhere = other ? (xgFieldIdsForLocation(other)[0] ?? 0) : 0;
+        const doors: Door[] = [
+            { destField: -1, position: [10, 0, 0] },
+            { destField: shop, position: [20, 0, 0] },
+            /* one door, whose script picks the room by the story: nameless ones, one with a name too, two names */
+            ...[plain, others[3] ?? 0, others[4] ?? 0].map((destField): Door => ({ destField, position: [30, 0, 0] })),
+            ...[plain, cube].map((destField): Door => ({ destField, position: [40, 0, 0] })),
+            ...[elsewhere, plain, -1].map((destField): Door => ({ destField, position: [50, 0, 0] })),
         ];
         const layers = buildXgFieldLocationMap(loc, [
             room(first, { doorways: doors }),
@@ -143,9 +151,26 @@ describe('xenogears field partition & map math', () => {
             room(others[4] ?? 0, { doorways: [{ destField: -1, position: at }], savePoints: [{ position: at }] }),
         ]).location.map?.layers;
         expect(layers?.map(l => l.name)).toEqual(['Area 1', 'Shop', 'Memory Cube', 'Area 2', 'Area 3', 'Area 4'].map(n => `${loc.name} (${n})`));
-        /* one door that opens on any of three nameless rooms has one pin; another door has its own */
-        expect(layers?.[0]?.landmarks?.filter(p => p.kind === 'exit').map(p => p.label)).toEqual([
-            `To ${xgLocationName(XG_WORLD_MAP_ID)}`, 'To the shop', 'To the Memory Cube', 'Doorway', 'Doorway',
+        const [world, nisan] = [xgLocationName(XG_WORLD_MAP_ID), xgLocationName('nisan-sanctuary')];
+        const exits = layers?.[0]?.landmarks?.filter(p => p.kind === 'exit');
+        expect(exits?.map(p => [p.id, p.label])).toEqual([
+            [`f${first}_exit_0`, `To ${world}`], [`f${first}_exit_1`, 'To the shop'], [`f${first}_exit_2`, 'Doorway'],
+            [`f${first}_exit_5`, 'To the Memory Cube'], [`f${first}_exit_7`, `To ${nisan} or ${world}`],
+        ]);
+        expect(exits?.[4]?.links).toEqual([{ label: `To ${nisan}`, to: 'nisan-sanctuary' }, { label: `To ${world}`, to: XG_WORLD_MAP_ID }]);
+    });
+
+    it('XG-31: two ways in on one spot of the World Map have one pin, with Next\'s mark for either', () => {
+        const nisan = XG_FIELD_LOCATIONS.find(l => l.id === 'nisan-sanctuary');
+        const pins = buildXgWorldMap({
+            id: XG_WORLD_MAP_ID, cols: 1, rows: 1, cellStepX: 256, cellStepZ: 256, cells: ['land'],
+            exits: ['Aria', 'Nisan', 'Bram'].map((label, i) => ({
+                destField: nisan ? (xgFieldIdsForLocation(nisan)[0] ?? 0) : 0, label, wx: i < 2 ? 8 : 90, wz: 8, isDungeon: false,
+            })),
+        }).location.map?.layers[0]?.landmarks.filter(p => p.kind === 'exit');
+        expect(pins?.map(p => [p.id, p.label, p.links?.map(l => l.label), p.goal?.locationId])).toEqual([
+            ['wm_exit_0', 'Aria or Nisan', ['Enter Aria', 'Enter Nisan'], 'nisan-sanctuary'],
+            ['wm_exit_2', 'Bram', ['Enter Bram'], undefined],
         ]);
     });
 

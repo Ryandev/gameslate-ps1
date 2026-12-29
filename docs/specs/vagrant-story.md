@@ -88,4 +88,4 @@ Legend of Mana's and the Chronos': Ref read like the manuals that used to come w
 - **VS-27** No step or chapter heading names who is met or what is fought, and none names an area, key or later power
   before the step that brings the player to it. (2026-12-28)
 - **VS-28** A room goes by the title the disc has for it; one without is a "Workshop" or counted from 1 within its area, and
-  a door to one is a "Doorway". The game's own number for a room is never shown. (2026-12-29, as CC-31)
+  a door to one is a "Doorway". One door has one pin, named for the room with a title where it opens on several. The game's own number for a room is never shown. (2026-12-29, as CC-31)

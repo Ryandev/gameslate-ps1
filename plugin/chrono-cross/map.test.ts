@@ -234,10 +234,10 @@ describe('Chrono Cross top-down walkmesh map & heading math', () => {
         ]);
         expect(doorsOf(world)).toEqual(['To World Map', 'Doorway']);
 
-        /* one door that opens on two of the place's rooms has one pin; another door has its own */
-        const village = mapOf('arni-village', 'Arni Village', [27, 28, 29], [28, 28, 29]);
+        /* one door has one pin, whichever room its script picks, and says the place where one of them is another place */
+        const village = mapOf('arni-village', 'Arni Village', [27, 28, 29], [28, 28, 29, 252]);
         expect(village.map(l => l.name)).toEqual(['Arni Village (Area 1)', 'Arni Village (Area 2)', 'Arni Village (Area 3)']);
-        expect(doorsOf(village)).toEqual(['Doorway', 'Doorway']);
+        expect(doorsOf(village)).toEqual(['Doorway', 'To World Map (Home World)']);
     });
 
     it('HEIGHT-03: a floor over another is outlined, apart from the marked fills and walls', () => {

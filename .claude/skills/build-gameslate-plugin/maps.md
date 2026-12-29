@@ -363,4 +363,6 @@ Anything with a place to move through, a track or a board still gets one.
 - **Never show the game's own number for a room.** Call it what its script or doors say (a shop), a door
   to a nameless one "Doorway"; the floor buttons must differ, so count the rest from 1 within the place.
   A door's word is never the room's: a ship's bridge was titled "Way out", after the one door that is.
-  Then look for pins that now read alike at one spot: a door whose room the story picks had three (`XG-31`).
+  Then look for pins on one spot: a door whose room the story picks is several doors in the script. Group by the
+  spot, not by spot and name, and list them over every room of the disc (`doors.disc.test.ts` in gameslate-ps1): a
+  rule keyed by name too left 20 spots with two pins that disagreed (`XG-31`).

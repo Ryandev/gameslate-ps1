@@ -8,6 +8,7 @@ import {
     type LocalManifest,
     type MapLandmark,
 } from '@gameslate/sdk';
+import { doorsBySpot } from '../doors.js';
 import { distinctTriangles, edgePaths, onGround, outlineOf, shadeRoom, yUp, type GroundTriangle } from '../height-shading.js';
 import { PADDING, VIEW_WIDTH, type Vec3 } from '../topdown.js';
 import { isTakenPin, treasurePins } from '../treasure-pins.js';
@@ -289,8 +290,7 @@ function buildRoomLandmarks(
 ): MapLandmark[] {
     const pins: MapLandmark[] = [];
 
-    const doorsPinned = new Set<string>();
-    room.doorways.forEach((door, idx) => {
+    const doors = room.doorways.map((door, idx) => {
         const destLocId =
             door.destField === -1 ? XG_WORLD_MAP_ID : findXgLocationForField(door.destField);
         const crossLocation =
@@ -305,19 +305,19 @@ function buildRoomLandmarks(
                   : word !== null
                     ? `To the ${word === 'Memory Cube' ? word : word.toLowerCase().replace('gear', 'Gear')}`
                     : DOORWAY;
-        /* one door, whose script picks the room behind it by the story: one pin, where they'd read alike */
-        const spot = `${label} ${door.position.join()}`;
-        if (doorsPinned.has(spot)) return;
-        doorsPinned.add(spot);
+        return { idx, label, world: onGround(ground, yUp(door.position)), to: crossLocation ? destLocId : undefined };
+    });
+    for (const { first, label, doors: behind } of doorsBySpot(doors)) {
+        const links = new Map(behind.flatMap(d => (d.to === undefined ? [] : [[d.to, { label: d.label, to: d.to }]])));
         pins.push({
-            id: `f${room.fieldId}_exit_${idx}`,
+            id: `f${room.fieldId}_exit_${first.idx}`,
             label,
-            world: onGround(ground, yUp(door.position)),
+            world: first.world,
             kind: 'exit',
             category: PIN_CATEGORIES.exits,
-            ...(crossLocation ? { links: [{ label, to: destLocId }] } : {}),
+            ...(links.size > 0 ? { links: [...links.values()] } : {}),
         });
-    });
+    }
 
     room.chests.forEach((chest, idx) => {
         const treasure = treasurePins({
@@ -488,23 +488,25 @@ export function buildXgWorldMap(wm: XgWorldMapData): {
         paths: [rectPath(fit, 0, -maxH, maxW, 0)],
     });
 
-    const pins: MapLandmark[] = [];
-    wm.exits.forEach((ex, idx) => {
-        const destLocId = findXgLocationForField(ex.destField);
-        const links =
-            destLocId !== undefined && destLocId !== XG_MENUS_ID
-                ? [{ label: `Enter ${ex.label}`, to: destLocId }]
-                : undefined;
-        const exit = {
-            id: `wm_exit_${idx}`,
-            label: ex.label,
-            world: xgWorldmapToWorld(ex.wx, ex.wz),
-            ...(links ? { links } : {}),
-            ...(destLocId !== undefined && XG_DISC_2_PLACES.has(destLocId) ? { area: destLocId } : {}),
-            ...(destLocId === undefined ? {} : wayInGoal(XG_WAYS_IN, destLocId, ex.label)),
+    const ways = wm.exits.map((ex, idx) => ({
+        ...ex,
+        idx,
+        world: xgWorldmapToWorld(ex.wx, ex.wz),
+        to: findXgLocationForField(ex.destField),
+    }));
+    const pins = doorsBySpot(ways).map(({ first, label, doors }): MapLandmark => {
+        const links = doors.flatMap(d => (d.to === undefined || d.to === XG_MENUS_ID ? [] : [{ label: `Enter ${d.label}`, to: d.to }]));
+        return {
+            id: `wm_exit_${first.idx}`,
+            label,
+            world: first.world,
+            kind: 'exit',
+            ...(first.isDungeon ? { category: PIN_CATEGORIES.dungeons } : { category: PIN_CATEGORIES.towns }),
+            ...(links.length > 0 ? { links } : {}),
+            ...(first.to !== undefined && XG_DISC_2_PLACES.has(first.to) ? { area: first.to } : {}),
+            /* Next's mark goes by a way in's own name, not by the one it shares */
+            ...doors.map(d => (d.to === undefined ? {} : wayInGoal(XG_WAYS_IN, d.to, d.label))).find(way => 'goal' in way),
         };
-        if (ex.isDungeon) pins.push({ ...exit, kind: 'exit', category: PIN_CATEGORIES.dungeons });
-        else pins.push({ ...exit, kind: 'exit', category: PIN_CATEGORIES.towns });
     });
 
     const name = xgLocationName(XG_WORLD_MAP_ID);
