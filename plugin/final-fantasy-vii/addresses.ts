@@ -34,6 +34,8 @@ export const FF7_RAM = {
     fieldMap: SYMBOLS.g_FieldCurrentMap,
     fieldEntities: SYMBOLS.g_FieldEntity,
     battleState: SYMBOLS.g_BattleState,
+    /** The records of the up to three kinds of enemy in the battle, as the disc's fight file has them. */
+    battleKinds: SYMBOLS.g_BattleWork + OFFSETS['BattleWork.enemy'],
     save,
     /** Moves every frame in play, and stands still while the game copies the save block. */
     frameTick: save + OFFSETS['SaveWork.game_timer_fraction'],
@@ -204,6 +206,21 @@ export const FF7_FIGHTER = {
     maxMp: OFFSETS['BattleUnit.maxMP'],
     hp: OFFSETS['BattleUnit.curHP'],
     maxHp: OFFSETS['BattleUnit.maxHP'],
+} as const;
+
+/** Offsets into the record of one kind of enemy. */
+export const FF7_ENEMY = {
+    bytes: SIZES.SceneEnemy,
+    kinds: CONSTANTS.NUM_ENEMY_TYPES,
+    name: OFFSETS['SceneEnemy.name'],
+    nameBytes: 32,
+    level: OFFSETS['SceneEnemy.level'],
+    /** Eight elements or states that count for it, and beside each how: 0xFF for none. */
+    affinities: OFFSETS['SceneEnemy.affinityIds'],
+    affinityKinds: OFFSETS['SceneEnemy.affinityTypes'],
+    affinityCount: 8,
+    /** Twice the harm. Seen on the disc: Guard Scorpion has it for Bolt, Aps for Fire. */
+    weak: 2,
 } as const;
 
 export const FF7_WORLD_ACTOR = {

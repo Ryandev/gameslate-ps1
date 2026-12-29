@@ -5,6 +5,7 @@ import {
     FF7_BATTLE,
     FF7_CHARACTER,
     FF7_EMPTY,
+    FF7_ENEMY,
     FF7_ENTITY,
     FF7_FIELD_STATE,
     FF7_FIGHTER,
@@ -47,6 +48,15 @@ export interface Ff7Fighter {
     readonly maxMp: number;
 }
 
+/** A kind of enemy in the battle, by its place in the battle's own list. */
+export interface Ff7EnemyKind {
+    /** null when it has a letter we can't read. */
+    readonly name: string | null;
+    readonly level: number;
+    /** The elements that do it twice the harm, by the game's numbers. */
+    readonly weakTo: readonly number[];
+}
+
 export interface Ff7Spot {
     readonly x: number;
     readonly y: number;
@@ -87,6 +97,8 @@ export interface Ff7Raw {
     readonly player: Ff7Spot | null;
     /** The battle's fighters: the party's by slot 0 to 2, the enemies' by 4 to 9. */
     readonly fighters: readonly Ff7Fighter[];
+    /** The kinds of enemy: an enemy's `who` is a place in here. */
+    readonly enemyKinds: readonly Ff7EnemyKind[];
     /** One bit for each slot an enemy is in. */
     readonly enemyMask: number;
     /** One bit for each slot still in the fight; 0 until the fight begins. */
@@ -207,12 +219,24 @@ function fighterAt(battle: Bytes, slot: number): Ff7Fighter {
     };
 }
 
-function readBattle(memory: GameMemory): Pick<Ff7Raw, 'fighters' | 'enemyMask' | 'presentMask'> | null {
+function enemyKindAt(kinds: Bytes, kind: number): Ff7EnemyKind {
+    const base = kind * FF7_ENEMY.bytes;
+    const [affinities, how] = [FF7_ENEMY.affinities, FF7_ENEMY.affinityKinds].map(from => bytesOf(kinds, base + from, FF7_ENEMY.affinityCount));
+    return {
+        name: readFf7Name(bytesOf(kinds, base + FF7_ENEMY.name, FF7_ENEMY.nameBytes)),
+        level: kinds.readUInt8(base + FF7_ENEMY.level),
+        weakTo: (affinities ?? []).filter((_, i) => how?.[i] === FF7_ENEMY.weak),
+    };
+}
+
+function readBattle(memory: GameMemory): Pick<Ff7Raw, 'fighters' | 'enemyKinds' | 'enemyMask' | 'presentMask'> | null {
     const battle = memory.read(at(FF7_RAM.battleState), FF7_BATTLE.fighters + FF7_BATTLE.fighterCount * FF7_BATTLE.fighterBytes);
-    if (!battle) return null;
+    const kinds = memory.read(at(FF7_RAM.battleKinds), FF7_ENEMY.kinds * FF7_ENEMY.bytes);
+    if (!battle || !kinds) return null;
     return {
         enemyMask: battle.readUInt16LE(FF7_BATTLE.enemyMask),
         presentMask: battle.readUInt16LE(FF7_BATTLE.presentMask),
+        enemyKinds: Array.from({ length: FF7_ENEMY.kinds }, (_, kind) => enemyKindAt(kinds, kind)),
         fighters: Array.from({ length: FF7_BATTLE.fighterCount }, (_, slot) => fighterAt(battle, slot)),
     };
 }
@@ -240,7 +264,7 @@ function readOnce(memory: GameMemory): Ff7Raw | null {
     const running = mode.readInt16LE(0);
     const player = readPlayer(memory, running, fieldState);
     /* the overlay that is loaded says what lies here: read it as a battle in a battle only */
-    const battle = running === FF7_MODE.battle ? readBattle(memory) : { fighters: [], enemyMask: 0, presentMask: 0 };
+    const battle = running === FF7_MODE.battle ? readBattle(memory) : { fighters: [], enemyKinds: [], enemyMask: 0, presentMask: 0 };
     const ground = running === FF7_MODE.world ? worldGround(memory) : null;
     if (player === FAILED || ground === FAILED || battle === null) return null;
     return {

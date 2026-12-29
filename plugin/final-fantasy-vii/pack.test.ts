@@ -1,7 +1,7 @@
 import { checkCatalogue, createEvaluationContext, createPackViewContext, evaluate, layoutSlotViews, namesMatcher, packViewsFor, progressCountProblems, spoilerProblems, themeProblems, themesTooClose, type GameState } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
 import plugin from '../live.js';
-import { LEADER_HP, seedFf7Battle, seedFf7Console } from './console.fixtures.js';
+import { LEADER_HP, seedFf7Battle, seedFf7Console, writeKind } from './console.fixtures.js';
 import { FF7_ALL_GROUPS, type Ff7EvidenceGroup } from './evidence.js';
 import { FF7_NAMED_ANYWAY, withoutSafeNames } from './guide.fixtures.js';
 import { ff7Pack } from './pack.js';
@@ -87,6 +87,16 @@ describe('Final Fantasy VII’s pages', () => {
         expect(views.statusStrip?.detail).toContain(`Cloud ${LEADER_HP.battle}/`);
         expect(views.statusStrip?.detail).toMatch(/\d enem(y|ies) left$/);
         expect(facts(state).join('\n')).toMatch(/in battle with enemy 1 \(level \d+\) \d+\/\d+ HP/);
+    });
+
+    it('FF7-20: names who is left in the fight, and what each is weak to', () => {
+        const psx = seedFf7Battle();
+        writeKind(psx, 0, 'Hedgehog Pie', 24, [[1, 2], [8, 2]]);
+        const state = stateOf(psx);
+        expect(packViewsFor(ff7Pack, state).statusStrip?.detail).toMatch(/HP · Hedgehog Pie$/);
+        expect(facts(state).join('\n')).toContain('in battle with Hedgehog Pie (level 24, weak to Ice and Holy) 90/504 HP');
+        const both = { ...state, counters: { ...state.counters, enemy2Hp: 5, enemy2Who: state.counters?.enemy1Who ?? 0 } };
+        expect(packViewsFor(ff7Pack, both).statusStrip?.detail).toMatch(/2 × Hedgehog Pie$/);
     });
 
     it('FF7-15: names whose each number is, and draws cards for those in the party only', () => {

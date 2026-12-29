@@ -121,13 +121,15 @@
       "state": "na"
     },
     "map.enemyHealthBars": {
-      "state": "no"
+      "state": "partial",
+      "note": "A boss’s, while you fight it. Other enemies’ HP is in Items: they have no place on the Map."
     },
     "map.enemyTips": {
       "state": "no"
     },
     "map.bosses": {
-      "state": "no"
+      "state": "partial",
+      "note": "A boss has its name and health on the Map while you fight it. Where each waits isn’t marked."
     },
     "map.bossTips": {
       "state": "no"
@@ -177,7 +179,7 @@
     },
     "items.vitals": {
       "state": "yes",
-      "seen": "Compared with the game’s own screens on shared saves. The party’s HP has not been seen to fall in a fight."
+      "seen": "Compared with the game’s own screens on shared saves, and in a fight where someone was hurt."
     },
     "items.level": {
       "state": "yes",
@@ -255,7 +257,7 @@
     },
     "ref.enemyWeaknesses": {
       "state": "partial",
-      "note": "For some bosses, in the lines on how to win."
+      "note": "For some bosses, in the lines on how to win. In a fight, Items says what each enemy is weak to."
     },
     "ref.enemyFilters": {
       "state": "no"

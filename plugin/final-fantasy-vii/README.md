@@ -6,7 +6,7 @@
 |---|---|---|---|---|---|---|---|
 | [Final Fantasy VII](README.md) | `SCUS-94163.580ff3b7` (shared saves), `SCUS-94164.580ff3b7` (shared saves), `SCUS-94165.580ff3b7` (shared saves) | Textured 2D · per-room | pan/zoom, 2D rotate | player (heading) | exits, items, POIs, auto-hide, notes | items (full)+gear+game icons; missions (main) | ref (13), chips |
 
-**2.5 stars: 50%**
+**2.5 stars: 52%**
 
 Map 12 of 23, Items 5 of 9, Missions 1 of 7, Manual 3 of 14, Chat 2 of 3
 
@@ -39,6 +39,7 @@ All three boot one program, sha1 `a95e8b16b97071203b953bb81a33980509262f30`, whi
 | Which program runs, field number, the field's people and which one is the player | Decomp's names | Good |
 | Facing | Worked out from how the decomp turns a step into a facing: 0 is down the screen, 90 right. The World Map counts it the same way | Seen: he faces the way he was sent |
 | Battle: party and enemy HP, MP, level, which slots hold enemies | Decomp's names and probe | Good |
+| Battle: each enemy's name and what it is weak to | The decomp's record of a kind of enemy, one of up to three in the fight; what its "weak" number means is seen on the disc, where Guard Scorpion has it for Bolt and Aps for Fire | Name: good. Weakness: good for those, not tried in a fight |
 | Disc the story wants | Decomp's code compares it with the drive | Good; seen as the game asked for it |
 | Story progress | The wiki names it; the fields' scripts on the disc set and test it, 280 values in all | Good; no screen shows the number |
 | World Map player | An address the decomp gives only in a comment | Seen beside the same buildings and trees |
@@ -52,7 +53,7 @@ All three boot one program, sha1 `a95e8b16b97071203b953bb81a33980509262f30`, whi
 
 Where the wiki and the discs differ, the discs are followed: a run of ground tiles comes before the record that names its page; 256 texts are written as 0; some tiles have 4 bits a pixel; the World Map's pixels are in one part of the file; and a field file of one sector is a leftover, not a place.
 
-**Not named anywhere read, so left out:** enemies' names, where enemies stand, and status effects' bits.
+**Not named anywhere read, so left out:** where enemies stand, and status effects' bits.
 
 ## Map
 
@@ -72,7 +73,7 @@ Where the wiki and the discs differ, the discs are followed: a run of ground til
 
 - **Vitals:** for each of the three in the party, by name (the leader's HP and MP are the bars): level, HP, MP, Limit, EXP to the next level. In a battle HP and MP come from the fight, for the save's stand still until it ends. Also gil, time played and disc. The story's number is read for Missions and shown nowhere.
 - **Inventory:** the bag, what everyone who has joined wears, materia held and worn, and key items, each by the game's own name (`item-names.ts`, held to the disc by `fields.disc.test.ts`). Only what is held has a slot. An item left off reads as not held, so the slots show only when all of it is read.
-- **Battle:** how many enemies are left and each one's HP. One that runs away leaves the list. The app draws a health bar only for a boss or an enemy with a place on the Map, and an enemy here has no known place.
+- **Battle:** how many enemies are left, and each one's name, HP and the elements it is weak to. One that runs away leaves the list. A boss has the Map's own bar too, with its name; an ordinary enemy hasn't, as that bar needs a place on the Map and nobody has one here. Two enemies of one name are told apart by their number.
 - **Missions:** the walkthrough's 133 steps. 129 tick by themselves and give the next one; the other four can be skipped, or are the last fight, and say "not tracked". What shows each is in `steps.ts`: the story's number, or, where that stands still over several steps (Disc 1's end to the Whirlwind Maze is one number), the place the player is in, or one of the two marks above. A thing held ticks its own step only. Coming back out to the World Map brings an earlier step back only where the way on leads in again: `guide.test.ts` lists each one with its reason. At a number the game's scripts never set, every step says "not tracked" and none is next.
 - **Ref:** how to play, side quests, things to collect, enemy skills, and the story's fights by place, each held back until the player has come to it. Checked against guides only, not against the game.
 - **What the app holds back:** at its first spoiler level the app hides a line that names a thing or place not seen yet. Things that come and go, like a Potion, count as seen, for no name of theirs tells the story; people, key items and places count from the story number at which the walkthrough first names them (`things.ts`, `place-story.ts`). So nothing of the step that is next is ever hidden.
@@ -81,8 +82,8 @@ Where the wiki and the discs differ, the discs are followed: a run of ground til
 
 - **Not tracked:** Game Over: Untracked, below, says why. Of the walkthrough, four steps nothing read shows: Corel's thanks, Junon's airfield, the Shinra building on Disc 2 and the last fight.
 - **Not shown:** some things to find: those handed over in a scene, the prizes of the Gold Saucer, of Bone Village and of a clock's rooms, two chests that fall on Mt. Corel's tracks, the two bodies at the very first station, and what a party member finds rather than Cloud.
-- **Not shown:** enemies' names and places, people, the walkthrough's spoilers, and what moves in a field's picture.
-- **Not shown:** that a fight is on, on the Map: it keeps the place's picture without your marker. Items lists the enemies' HP.
+- **Not shown:** where enemies stand, people, the walkthrough's spoilers, and what moves in a field's picture.
+- **Not shown:** that a fight is on, on the Map: it keeps the place's picture without your marker. Items lists the enemies, and a boss has its bar.
 - **Not shown:** a picture of each thing in Items: the disc has one sign for all items, one for all swords and so on, which would stand where the name does.
 - **Not shown:** that the menu is open on the World Map: the game's own mode word doesn't change there.
 - **Can be wrong:** under the sea and in the snowfield nobody has been seen to move in play: which ground is loaded is known from the decomp's code there. If it were wrong, the marker would be on the overworld.
@@ -110,7 +111,7 @@ Where the wiki and the discs differ, the discs are followed: a run of ground til
 | `disc` | A Disc 2 save started from Disc 1: the game asked for Disc 2, and the read said 2 |
 | `story` | No screen shows the number, so it is held to what the screens do show. In 17 of the 19 saves its scene fits the place, who is in the party and the key items, and the next step it gives fits too. Fourteen of those are one player's game, saved from Sector 5 to the last cave, where it rises in the guide's order. The other three are from two more players and look boosted (level 99 by 6.8 and 12.2 hours, with 999983876 and 40435711 gil), and all three are at one point, so they add little. Two saves were set aside: an edited one (24 seconds played, 99 of everything, every key item, and Aeris in the party at the end of Disc 3), and one made in the makers' test rooms, at 0. It has not been seen to rise in play |
 | `materia` | All 32 lines of the materia list in one save, name for name and in order, and Cloud's own as he wore them. Taking off Restore, then Odin, moved each from him to the list and left the count as it was |
-| `battle` | One fight won on commands. The hits shown as 49 and 14 took the second enemy's HP from 68 to 19 to 5; each enemy left the count as it fell. Both people's HP and MP were as on the screen, but nobody was hurt, so the party's HP has not been seen to fall there. In a second fight both enemies ran away, and the game's list of who is still there dropped each |
+| `battle` | One fight won on commands. The hits shown as 49 and 14 took the second enemy's HP from 68 to 19 to 5; each enemy left the count as it fell. Both people's HP and MP were as on the screen. In a second fight both enemies ran away, and the game's list of who is still there dropped each. Each enemy's name (Vice) and level are the fight's own record's; the screen wasn't showing a name to hold it to. A third fight, out on the World Map from a late save: Cid's HP fell by the 79 the screen showed, and the enemy's (Hell Rider VR2) to 0 as he fell. No boss has been fought with the app, and no enemy with a weakness |
 | `finds` | Fourteen saves of one player's game, from Sector 5 to the last cave: 9 of 265 things marked as taken in the first, 247 in the last, and never one fewer from one save to the next. Of 122 weapons, accessories, materia and key items that lie in one place only, each marked one is held and each unmarked one is not, but for eight key items the story uses up and five things that can be had elsewhere or sold. Not seen: a chest opened with the app beside it |
 | `keyItems` | The key item page name for name in four saves (none, 6, 11 and 16 of them), and its number of lines in four more |
 

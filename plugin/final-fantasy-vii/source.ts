@@ -1,10 +1,11 @@
 import { append, guardNotNull, type GameState } from '@gameslate/sdk';
 import type { GamePlugin } from '@gameslate/sdk/plugin';
 import { FF7_ASKED, FF7_BATTLE, FF7_BUILDS, FF7_EMPTY, FF7_GAME_ID, FF7_GROUND, FF7_MARKS, FF7_MODE, type Ff7Build } from './addresses.js';
+import { FF7_BOSSES, FF7_ELEMENTS, FF7_ENEMY_NAMES } from './enemy-names.js';
 import { FF7_TRACKED, type Ff7EvidenceGroup } from './evidence.js';
 import { FF7_MARKS_SET, FF7_MENUS_ID, FF7_SEABED_ID, FF7_SNOWFIELD_ID, FF7_WORLD_ID } from './places.js';
 import { FF7_STORY_POINTS } from './story.js';
-import { readFf7Raw, type Ff7Character, type Ff7Fighter, type Ff7Raw } from './raw.js';
+import { readFf7Raw, type Ff7Character, type Ff7EnemyKind, type Ff7Fighter, type Ff7Raw } from './raw.js';
 
 export { FF7_MENUS_ID, FF7_SEABED_ID, FF7_SNOWFIELD_ID, FF7_WORLD_ID };
 /** A field by its number, until a disc gives the fields their places (README, "When the disc is there"). */
@@ -108,6 +109,26 @@ const enemiesOf = (raw: Ff7Raw): Ff7Fighter[] =>
         f => f.slot >= FF7_BATTLE.firstEnemy && (raw.enemyMask & (1 << f.slot)) !== 0 && f.who !== -1 && f.maxHp > 0 && (f.hp === 0 || isPresent(raw, f)),
     );
 
+/** An enemy's kind, once the battle's own list has it under a name the game has; its level tells an old list from this one's. */
+function kindOf(raw: Ff7Raw, enemy: Ff7Fighter): (Ff7EnemyKind & { readonly name: string }) | undefined {
+    const kind = raw.enemyKinds[enemy.who];
+    if (!kind || kind.name === null || kind.level !== enemy.level || !FF7_ENEMY_NAMES.includes(kind.name)) return undefined;
+    return { ...kind, name: kind.name };
+}
+
+/** One bit for each element that does it twice the harm; the game's other numbers are states, like sleep. */
+const weakMask = ({ weakTo }: Ff7EnemyKind): number => FF7_ELEMENTS.reduce((mask, _, i) => (weakTo.includes(i) ? mask | (1 << i) : mask), 0);
+
+/** The bosses of a fight, for the bar the Map gives one without a place. */
+function bossesOf(raw: Ff7Raw): NonNullable<GameState['enemies']> {
+    if (raw.presentMask === 0) return [];
+    return enemiesOf(raw).flatMap(enemy => {
+        const name = kindOf(raw, enemy)?.name;
+        if (name === undefined || !FF7_BOSSES.has(name) || enemy.hp === 0) return [];
+        return [{ id: `enemy_${enemy.slot}`, label: name, boss: true as const, health: { left: enemy.hp, full: enemy.maxHp } }];
+    });
+}
+
 function battleCounters(raw: Ff7Raw): Record<string, number> {
     /* nobody there, not even the party: the battle is still being set up, so how many there are isn't known */
     if (raw.presentMask === 0 || raw.enemyMask === 0) return {};
@@ -118,6 +139,11 @@ function battleCounters(raw: Ff7Raw): Record<string, number> {
         counters[`enemy${n}Hp`] = enemy.hp;
         counters[`enemy${n}MaxHp`] = enemy.maxHp;
         counters[`enemy${n}Level`] = enemy.level;
+        const kind = kindOf(raw, enemy);
+        if (!kind) continue;
+        counters[`enemy${n}Who`] = FF7_ENEMY_NAMES.indexOf(kind.name);
+        const weak = weakMask(kind);
+        if (weak !== 0) counters[`enemy${n}Weak`] = weak;
     }
     return counters;
 }
@@ -187,6 +213,7 @@ export function ff7State(raw: Ff7Raw, asOf: number, tracked: Tracked = FF7_TRACK
         provenance,
         locationId: onWorldMap ? worldPlaceOf(raw) : ff7FieldLocation(raw.field),
         position: positionOf(raw, tracked),
+        ...(tracked.has('battle') && isBattle(raw.mode) ? { enemies: bossesOf(raw) } : {}),
         ...(held.inventory ? { inventory: held.inventory } : {}),
         ...(tracked.has('finds') ? { flagSets: { [FF7_MARKS_SET]: [...raw.banks] } } : {}),
         objectives: {},

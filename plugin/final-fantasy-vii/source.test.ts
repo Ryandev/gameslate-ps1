@@ -4,7 +4,8 @@ import { describe, expect, it } from 'vitest';
 import { readsThatDontAbort } from '../fake-psx.js';
 import plugin from '../live.js';
 import { FF7_BATTLE, FF7_BUILDS, FF7_CHARACTER, FF7_FIELD_STATE, FF7_FIGHTER, FF7_GAME_ID, FF7_GROUND, FF7_MARKS, FF7_RAM, FF7_SAVE } from './addresses.js';
-import { clearPlayer, LEADER_HP, WORLD_ACTOR, seedFf7Battle, seedFf7Console } from './console.fixtures.js';
+import { clearPlayer, LEADER_HP, WORLD_ACTOR, seedFf7Battle, seedFf7Console, writeKind } from './console.fixtures.js';
+import { FF7_ENEMY_NAMES } from './enemy-names.js';
 import { FF7_ALL_GROUPS, FF7_EVIDENCE_GROUPS, FF7_TRACKED, type Ff7EvidenceGroup } from './evidence.js';
 import { readFf7Raw } from './raw.js';
 import { ff7Phase, ff7Source, ff7SourceFor, ff7State } from './source.js';
@@ -66,7 +67,7 @@ describe('Final Fantasy VII: a sample', () => {
     it.each([
         ['a field', () => seedFf7Console(1), 7],
         ['the World Map', () => seedFf7Console(3), 10],
-        ['a battle', () => seedFf7Battle(), 7],
+        ['a battle', () => seedFf7Battle(), 8],
         ['a menu', () => seedFf7Console(5), 6],
     ])('FF7-03: a failed read gives no state at all: %s', (_, seed, count) => {
         const { reads, survivors } = readsThatDontAbort(seed().memory, memory => {
@@ -238,6 +239,40 @@ describe('Final Fantasy VII: the party', () => {
 });
 
 describe('Final Fantasy VII: a battle', () => {
+    const numberOf = (name: string): number => FF7_ENEMY_NAMES.indexOf(name);
+
+    it('FF7-20: says who each enemy is and what it is weak to, by the kind the fight gives it', () => {
+        const psx = seedFf7Battle();
+        /* weak to Ice and Holy, half from Fire; 38 is a state, not an element */
+        writeKind(psx, 0, 'Hedgehog Pie', 24, [[1, 2], [0, 4], [8, 2], [38, 2]]);
+        writeKind(psx, 2, 'Vice', 26);
+        const { counters = {}, enemies } = wholeState(psx);
+        expect(counters).toMatchObject({ enemy1Who: numberOf('Hedgehog Pie'), enemy1Weak: 0b1_0000_0010, enemy3Who: numberOf('Vice') });
+        expect(counters).not.toHaveProperty('enemy3Weak');
+        expect(enemies).toEqual([]);
+    });
+
+    it.each([
+        ['a name the game hasn’t got', 'Hedgehog Pi', 24],
+        ['a list left from another fight, by its level', 'Hedgehog Pie', 23],
+    ])('FF7-20: names nobody by %s', (_, name, level) => {
+        const psx = seedFf7Battle();
+        writeKind(psx, 0, name, level, [[1, 2]]);
+        expect(wholeState(psx).counters).toMatchObject({ enemy1Hp: 90 });
+        for (const key of ['enemy1Who', 'enemy1Weak']) expect(wholeState(psx).counters).not.toHaveProperty(key);
+    });
+
+    it('FF7-21: gives a boss a bar of its own, with no place, until it is beaten or the fight is over', () => {
+        const psx = seedFf7Battle();
+        writeKind(psx, 0, 'Guard Scorpion', 24);
+        /* the third enemy is another, already beaten */
+        writeKind(psx, 2, 'Aps', 26);
+        expect(wholeState(psx).enemies).toEqual([{ id: 'enemy_4', label: 'Guard Scorpion', boss: true, health: { left: 90, full: 504 } }]);
+        expect(GameStateSchema.safeParse(wholeState(psx)).success).toBe(true);
+        psx.write(FF7_RAM.gameState, 2, 1);
+        expect(wholeState(psx)).not.toHaveProperty('enemies');
+    });
+
     it('counts and lists the enemies that are there, by their places', () => {
         const { counters } = wholeState(seedFf7Battle());
         /* the second place holds one the battle has taken away */

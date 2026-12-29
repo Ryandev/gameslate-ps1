@@ -13,7 +13,12 @@ import { ff7Floor, seenThrough } from './map.js';
 import { heldBack } from './guide.fixtures.js';
 import { FF7_NAMED_AFTER, FF7_SPELLINGS, FF7_TWICE_NAMED, ff7PlaceName } from './place-names.js';
 import { ff7NamedFrom, ff7ReachedWhen } from './place-story.js';
-import { FF7_MARKS } from './addresses.js';
+import { FF7_ENEMY, FF7_MARKS } from './addresses.js';
+import { OFFSETS } from './decomp-addresses.js';
+import { FF7_BOSSES, FF7_ELEMENTS, FF7_ENEMY_NAMES } from './enemy-names.js';
+import { gunzip } from './gunzip.js';
+import { ff7Pack } from './pack.js';
+import { readFf7Text } from './text.js';
 import { ff7FieldLocation } from './source.js';
 import { FF7_STEP_SHOWN } from './steps.js';
 import { FF7_STORY_POINTS } from './story.js';
@@ -41,6 +46,28 @@ function groundUnder(triangles: ReturnType<typeof readFf7Field>['triangles'], x:
         const u = ((b[1] - c[1]) * (x - c[0]) + (c[0] - b[0]) * (y - c[1])) / across;
         const v = ((c[1] - a[1]) * (x - c[0]) + (a[0] - c[0]) * (y - c[1])) / across;
         return u >= 0 && v >= 0 && u + v <= 1 ? [u * a[2] + v * b[2] + (1 - u - v) * c[2]] : [];
+    });
+}
+
+/** Names the Japanese game left behind, which this one's letters turn into accents. */
+const LEFT_OVER = /êúô/;
+const SCENE_BLOCK = 0x2000;
+const SCENES_IN_BLOCK = 16;
+
+/** Every enemy of the fight file: blocks of packed fights, each block led by where its fights start, counted in words. */
+function enemiesOnDisc(file: Uint8Array): { name: string; weakTo: number[] }[] {
+    const view = new DataView(file.buffer, file.byteOffset, file.byteLength);
+    const blocks = Array.from({ length: file.length / SCENE_BLOCK }, (_, i) => i * SCENE_BLOCK);
+    const starts = blocks.flatMap(block =>
+        Array.from({ length: SCENES_IN_BLOCK }, (_, i) => view.getUint32(block + 4 * i, true)).filter(word => word !== 0xffffffff).map(word => ({ from: block + 4 * word, to: block + SCENE_BLOCK })),
+    );
+    return starts.flatMap(({ from, to }) => {
+        const scene = gunzip(file.subarray(from, to));
+        return Array.from({ length: FF7_ENEMY.kinds }, (_, kind) => OFFSETS['SceneContainer.enemy'] + kind * FF7_ENEMY.bytes).map(at => {
+            const eight = (offset: number): number[] => [...scene.subarray(at + offset, at + offset + FF7_ENEMY.affinityCount)];
+            const how = eight(FF7_ENEMY.affinityKinds);
+            return { name: readFf7Text(scene.subarray(at, at + FF7_ENEMY.nameBytes)) ?? '', weakTo: eight(FF7_ENEMY.affinities).filter((_, i) => how[i] === FF7_ENEMY.weak) };
+        });
     });
 }
 
@@ -198,6 +225,19 @@ describe.runIf(file !== undefined)('Final Fantasy VII: a real disc', () => {
             const ours = FF7_ITEMS.filter(i => !i.id.startsWith('char_')).map(({ id, label }) => ({ id, name: label }));
             expect(lists.items.length).toBeGreaterThan(200);
             expect(ours).toEqual([...lists.items, ...lists.materia, ...lists.key_items]);
+        });
+    });
+
+    it('FF7-20: calls every enemy of the disc’s fights what the disc does, and has words for all their weaknesses', () => {
+        withDisc(disc => {
+            const kinds = enemiesOnDisc(new Ff7Discs([disc]).file('SCENE.BIN'));
+            const names = new Set(kinds.map(k => k.name).filter(name => name !== '' && !LEFT_OVER.test(name)));
+            expect([...names].sort()).toEqual([...FF7_ENEMY_NAMES]);
+            expect([...FF7_BOSSES].filter(name => !names.has(name))).toEqual([]);
+            const shown = ff7Pack.catalogue.counters.find(c => c.id === 'enemy1Weak')?.display ?? {};
+            const masks = kinds.map(k => FF7_ELEMENTS.reduce((mask, _, i) => (k.weakTo.includes(i) ? mask | (1 << i) : mask), 0)).filter(mask => mask !== 0);
+            expect(masks.length).toBeGreaterThan(100);
+            expect(masks.filter(mask => !shown[String(mask)])).toEqual([]);
         });
     });
 

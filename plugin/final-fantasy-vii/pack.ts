@@ -2,6 +2,7 @@ import { noLabelsContext, type Catalogue, type GamePack, type GameState, type Pa
 import { psxTheme } from '../psx-theme.js';
 import { FF7_BATTLE, FF7_GAME_ID } from './addresses.js';
 import { FF7_PIN_PICTURES } from './find-pins.js';
+import { FF7_ELEMENTS, FF7_ENEMY_NAMES } from './enemy-names.js';
 import { FF7_GUIDE, ff7NamedFromStep } from './guide.js';
 import { ff7LeaderCounter, ff7PersonCounter, FF7_MENUS_ID, FF7_WHO_COUNTERS } from './source.js';
 import { PIN_CATEGORIES } from './pin-categories.js';
@@ -15,6 +16,16 @@ const ENEMIES = Array.from({ length: FF7_BATTLE.fighterCount - FF7_BATTLE.firstE
 /** A full gauge, as the save keeps it. */
 const FULL_LIMIT = 255;
 const LOW = 0.25;
+
+const enemyNames = Object.fromEntries(FF7_ENEMY_NAMES.map((name, i) => [String(i), name]));
+/** The most elements any enemy on the disc is weak to (`fields.disc.test.ts`). */
+const MOST_WEAK = 3;
+/** "Ice and Holy", for each set of elements the state can give as bits. */
+const weaknesses = Object.fromEntries(
+    Array.from({ length: 1 << FF7_ELEMENTS.length }, (_, mask) => [String(mask), FF7_ELEMENTS.filter((_, i) => (mask & (1 << i)) !== 0)] as const)
+        .filter(([, elements]) => elements.length > 0 && elements.length <= MOST_WEAK)
+        .map(([mask, elements]) => [mask, elements.join(' and ')]),
+);
 
 const who = Object.fromEntries(FF7_PEOPLE.map((name, i) => [String(i), name]));
 
@@ -70,6 +81,8 @@ const catalogue: Catalogue = {
         { id: 'keyItemsHeld', label: 'Key Items' },
         { id: 'enemiesLeft', label: 'Enemies left', amount: true },
         ...ENEMIES.flatMap((n): Catalogue['counters'] => [
+            { id: `enemy${n}Who`, label: `Enemy ${n}`, display: enemyNames },
+            { id: `enemy${n}Weak`, label: `Enemy ${n} Weak to`, display: weaknesses },
             { id: `enemy${n}Hp`, label: `Enemy ${n} HP`, max: `enemy${n}MaxHp`, amount: true },
             { id: `enemy${n}MaxHp`, label: `Enemy ${n} Max HP`, amount: true },
             { id: `enemy${n}Level`, label: `Enemy ${n} Level`, amount: true },
@@ -81,7 +94,7 @@ const catalogue: Catalogue = {
     counterRow: [{ kind: 'count', counter: 'gil' }],
     levelProgress: { toNext: 'expToNext', level: 'level' },
     inventoryLayouts: [
-        { kind: 'counters', id: 'battle', title: 'Battle', counters: ['enemiesLeft', ...ENEMIES.map(n => `enemy${n}Hp`)], hideMissing: true },
+        { kind: 'counters', id: 'battle', title: 'Battle', counters: ['enemiesLeft', ...ENEMIES.flatMap(n => [`enemy${n}Who`, `enemy${n}Hp`, `enemy${n}Weak`])], hideMissing: true },
         PARTY,
         ...FF7_THING_GRIDS,
         { kind: 'counters', id: 'journey', title: 'Journey', counters: ['playtimeMs', 'disc'], hideMissing: true },
@@ -144,13 +157,14 @@ export function ff7PlaceName(id: string, context: Pick<PackViewContext, 'locatio
 
 function statusStrip(state: GameState, context: PackViewContext = noLabelsContext(catalogue)): StatusStripView | null {
     if (state.locationId === FF7_MENUS_ID) return null;
-    const { gil, disc, enemiesLeft } = state.counters ?? {};
+    const { gil, disc } = state.counters ?? {};
+    const enemies = enemiesLeftText(state.counters ?? {});
     const place = ff7PlaceName(state.locationId, context);
     const [leader] = membersOf(state);
     const inBattle = state.flags.inBattle === true;
     const leaderHp = leader?.hp ? [`${leader.name} ${leader.hp}`] : [];
     const rest = inBattle
-        ? enemiesLeft === undefined ? [] : [enemiesLeft === 1 ? '1 enemy left' : `${enemiesLeft} enemies left`]
+        ? enemies === null ? [] : [enemies]
         : gil === undefined ? [] : [`${gil} gil`];
     const detail = [...leaderHp, ...rest];
     return {
@@ -161,10 +175,23 @@ function statusStrip(state: GameState, context: PackViewContext = noLabelsContex
     };
 }
 
+const enemyName = (counters: NonNullable<GameState['counters']>, n: number): string | undefined => enemyNames[String(counters[`enemy${n}Who`])];
+
+/** "2 × Vice, Hedgehog Pie": who is left, or how many where one has no name. */
+function enemiesLeftText(counters: NonNullable<GameState['counters']>): string | null {
+    const { enemiesLeft } = counters;
+    if (enemiesLeft === undefined) return null;
+    const left = ENEMIES.filter(n => (counters[`enemy${n}Hp`] ?? 0) > 0).map(n => enemyName(counters, n));
+    if (left.length === 0 || left.includes(undefined)) return enemiesLeft === 1 ? '1 enemy left' : `${enemiesLeft} enemies left`;
+    return [...new Set(left)].map(name => [left.filter(n => n === name).length, name] as const).map(([n, name]) => (n === 1 ? name : `${n} × ${name}`)).join(', ');
+}
+
 function battleFacts({ counters = {} }: GameState): string[] {
     const enemies = ENEMIES.flatMap(n => {
         const [hp, maxHp, level] = [counters[`enemy${n}Hp`], counters[`enemy${n}MaxHp`], counters[`enemy${n}Level`]];
-        return hp === undefined || hp === 0 ? [] : [`enemy ${n} (level ${level}) ${hp}/${maxHp} HP`];
+        if (hp === undefined || hp === 0) return [];
+        const weak = weaknesses[String(counters[`enemy${n}Weak`])];
+        return [`${enemyName(counters, n) ?? `enemy ${n}`} (level ${level}${weak ? `, weak to ${weak}` : ''}) ${hp}/${maxHp} HP`];
     });
     return enemies.length > 0 ? [`in battle with ${enemies.join(', ')}`] : ['in battle'];
 }

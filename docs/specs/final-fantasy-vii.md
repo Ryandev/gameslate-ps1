@@ -48,6 +48,11 @@ Asked by the maintainer on 2026-12-29 (raise it from a first version to a good o
   asks. Where the game chooses among several, the pin doesn't say which it gave.
 - **FF7-19** Whoever opens a shop is a pin.
 
+- **FF7-20** Each enemy in a fight has the game's own name for it and the elements it is weak to. One whose record
+  doesn't fit it, by name or level, has neither.
+- **FF7-21** A boss has the Map's bar with its name while it is fought: not before, so no fight to come is told, and not
+  once it is beaten.
+
 From a look at the first pictures, 2026-12-29 (the pins couldn't be told apart, and a place's name was misspelt):
 
 - **FF7-22** Everyone in the party has their own face, and materia the game's ball, cut from the player's disc; no picture
