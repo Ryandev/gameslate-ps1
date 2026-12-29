@@ -36,19 +36,15 @@ const LOOT_BYTES = 0x220; // sizeof(vs_Loot)
 const SURE_DROP_RATE = 255;
 const SHAPE_BLOCKED = 5;
 
-const MENU5_CONNECTING_MAPS_OFFSET = 0x5e30;
 const MENU5_DOORS_OFFSET = 0x60b0;
-const ARM_POINT_CROSS_AREA_FLAG = 0x04;
 
 export interface VsMenu5DoorTables {
-    readonly connectingAreas: readonly string[];
     readonly doorLocks: readonly string[];
 }
 
 export interface VsDoorExit {
     readonly destMpdId: number | null;
     readonly position: Vec3;
-    readonly connectingLabel?: string;
     readonly lockLabel?: string;
 }
 
@@ -124,10 +120,9 @@ function readVsWordOffsetStringTable(bytes: Uint8Array, baseOffset: number): str
     });
 }
 
-/** Reads `connectingMaps` (`0x5E30`) and `doors` (`0x60B0`) lock names from `MENU/MENU5.PRG`. */
+/** Reads the `doors` (`0x60B0`) lock names from `MENU/MENU5.PRG`. */
 export function parseVsMenu5DoorTables(menu5Bytes: Uint8Array): VsMenu5DoorTables {
     return {
-        connectingAreas: readVsWordOffsetStringTable(menu5Bytes, MENU5_CONNECTING_MAPS_OFFSET),
         doorLocks: readVsWordOffsetStringTable(menu5Bytes, MENU5_DOORS_OFFSET),
     };
 }
@@ -168,8 +163,6 @@ export function parseVsArmRoomTitles(
 }
 
 interface ArmDoorPoint {
-    readonly pointId: number;
-    readonly flags: number;
     readonly lock: number;
 }
 
@@ -199,8 +192,6 @@ function parseSectionFRoom0Points(secF: Uint8Array): ArmDoorPoint[] {
     return Array.from({ length: numPoints }, (_, i): ArmDoorPoint => {
         const pOff = pos + 4 * i;
         return {
-            pointId: secF[pOff + 1] ?? 0,
-            flags: secF[pOff + 2] ?? 0,
             lock: secF[pOff + 3] ?? 0,
         };
     });
@@ -344,10 +335,6 @@ function parseDoors(
     }
     return [...grouped.values()].map((g): VsDoorExit => {
         const pt = points[g.doorId];
-        const connectingLabel =
-            pt && (pt.flags & ARM_POINT_CROSS_AREA_FLAG) !== 0
-                ? cleanMenu5Label(menu5?.connectingAreas[pt.pointId])
-                : undefined;
         const lockLabel =
             pt && pt.lock > 0 ? cleanMenu5Label(menu5?.doorLocks[pt.lock - 1]) : undefined;
         return {
@@ -357,7 +344,6 @@ function parseDoors(
                 0,
                 Math.round(g.zs.reduce((a, b) => a + b, 0) / g.zs.length),
             ],
-            ...(connectingLabel ? { connectingLabel } : {}),
             ...(lockLabel ? { lockLabel } : {}),
         };
     });

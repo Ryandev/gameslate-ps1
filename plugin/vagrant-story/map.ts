@@ -203,13 +203,12 @@ function landmarksForRoom(
         const destAreaId = destScene !== undefined ? vsLocationForScene(destScene) : areaId;
         const destRoomTitle =
             door.destMpdId !== null ? roomTitles?.get(door.destMpdId) : undefined;
-        const baseLabel = door.connectingLabel
-            ? door.connectingLabel
-            : destAreaId !== null && destAreaId !== areaId && destAreaId !== 'cutscene'
-              ? `To ${vsLocationName(destAreaId)}`
-              : destRoomTitle
-                ? `To ${destRoomTitle}`
-                : DOORWAY;
+        const baseLabel =
+            destAreaId !== null && destAreaId !== areaId && destAreaId !== 'cutscene'
+                ? `To ${vsLocationName(destAreaId)}`
+                : destRoomTitle
+                  ? `To ${destRoomTitle}`
+                  : DOORWAY;
         return { idx, label: baseLabel, world: onGround(ground, door.position), lock: door.lockLabel };
     });
     for (const { first, label, doors: behind } of doorsBySpot(doors)) {

@@ -95,23 +95,16 @@ describe('Vagrant Story MPD, ARM, and MENU5 parsers (disc-free)', () => {
         const titles = parseVsArmRoomTitles(arm, lookup);
         expect(titles.get(25)).toBe('West Hall');
 
-        /* Synthetic MENU5.PRG word-offset string tables at 0x5E30 and 0x60B0 */
+        /* Synthetic MENU5.PRG word-offset string table at 0x60B0 */
         const menu5 = new Uint8Array(0x6200);
         const m5View = new DataView(menu5.buffer);
-        /* Table at 0x5E30: 2 entries (wordOff[0] = 2 -> +4 bytes, wordOff[1] = 8 -> +16 bytes) */
-        m5View.setUint16(0x5e30, 2, true);
-        m5View.setUint16(0x5e32, 8, true);
-        menu5.set(encodeVsString('Unknown'), 0x5e30 + 4);
-        menu5.set(encodeVsString('North Keep'), 0x5e30 + 16);
-
-        /* Table at 0x60B0: 2 entries (wordOff[0] = 2 -> 'Oneway', wordOff[1] = 8 -> 'Iron Key') */
+        /* 2 entries (wordOff[0] = 2 -> 'Oneway', wordOff[1] = 8 -> 'Iron Key') */
         m5View.setUint16(0x60b0, 2, true);
         m5View.setUint16(0x60b2, 8, true);
         menu5.set(encodeVsString('Oneway'), 0x60b0 + 4);
         menu5.set(encodeVsString('Iron Key'), 0x60b0 + 16);
 
         const tables = parseVsMenu5DoorTables(menu5);
-        expect(tables.connectingAreas).toEqual(['Unknown', 'North Keep']);
         expect(tables.doorLocks).toEqual(['Oneway', 'Iron Key']);
     });
 
@@ -157,14 +150,15 @@ describe('Vagrant Story MPD, ARM, and MENU5 parsers (disc-free)', () => {
         new DataView(doorSec.buffer).setUint16(2, 0, true);
         doorSec[8] = 0;
 
-        /* sectionF: 1 room, gfx0Len = 28 (nv=0, 4 zero blocks, numPoints=1 -> pointId=1, flags=0x04, lock=2) */
+        /* sectionF: 1 room, gfx0Len = 28 (nv=0, 4 zero blocks, numPoints=1 -> lock=2) */
         const secF = new Uint8Array(4 + 12 + 28);
         const secFView = new DataView(secF.buffer);
         secFView.setUint32(0, 1, true);
         secFView.setUint32(8, 28, true);
         secFView.setUint32(16 + 20, 1, true); // numPoints = 1
-        secF[16 + 24 + 1] = 1; // pointId = 1 ('North Keep')
-        secF[16 + 24 + 2] = 0x04; // ARM_POINT_CROSS_AREA_FLAG
+        /* VS-29: the door's place in its room, and the mark of one that leaves the area: neither says which area */
+        secF[16 + 24 + 1] = 1;
+        secF[16 + 24 + 2] = 0x04;
         secF[16 + 24 + 3] = 2; // lock = 2 -> doorLocks[1] ('Iron Key')
 
         /* section13: 1 chest (0x234 bytes) at tile (0, 1), chestFlagIndex = 7 */
@@ -176,7 +170,6 @@ describe('Vagrant Story MPD, ARM, and MENU5 parsers (disc-free)', () => {
 
         const mpd = buildSyntheticMpd({ colSec, tileSec, doorSec, secF, chestSec });
         const room = parseVsMpdRoom(25, mpd, lookup, {
-            connectingAreas: ['Unknown', 'North Keep'],
             doorLocks: ['Oneway', 'Iron Key'],
         });
 
@@ -210,7 +203,6 @@ describe('Vagrant Story MPD, ARM, and MENU5 parsers (disc-free)', () => {
             {
                 destMpdId: 30,
                 position: [64, 0, 64],
-                connectingLabel: 'North Keep',
                 lockLabel: 'Iron Key',
             },
         ]);

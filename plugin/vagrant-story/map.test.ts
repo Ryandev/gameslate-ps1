@@ -123,6 +123,15 @@ describe('Vagrant Story North-up walkmesh floorplan & heading math', () => {
         expect(upper?.ground ?? upper?.walls).toBeUndefined();
     });
 
+    it('VS-29: a door into another area says the area its own warp opens on, though the room behind has a title', () => {
+        const { location } = buildVsAreaMap({ id: 'wine-cellar', name: 'Wine Cellar' }, [{
+            mpdId: 9, sceneId: 1, isWorkshop: false, width: 8, height: 8,
+            lowerTiles: [[0, 0]], upperTiles: [], wallSegments: [], ground: () => ({ triangles: [], edges: [] }),
+            doors: [{ destMpdId: 10, position: [20, 0, 20], lockLabel: 'Latch' }], chests: [], items: [],
+        }], new Map([[10, 3]]), new Map([[10, 'Titled Room']]));
+        expect(location.map?.layers[0]?.landmarks.filter(p => p.kind === 'exit').map(p => p.label)).toEqual(['To Sanctum (Latch)']);
+    });
+
     it('VS-28: a room or a door the disc has no title for never goes by its number', () => {
         const room = (mpdId: number, isWorkshop: boolean, doors: readonly number[], at: readonly number[] = []) => ({
             mpdId, sceneId: 9, isWorkshop, width: 8, height: 8,
