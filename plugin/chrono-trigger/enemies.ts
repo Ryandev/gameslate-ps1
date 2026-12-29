@@ -8,6 +8,7 @@ import {
     CT_FOE_RECORDS,
     CT_FOUGHT_IN,
     CT_NOT_FOES,
+    CT_OTHER_BOSSES,
     CT_SHIFTING_BARRIER,
     ctFoeKey,
     ctFoeTip,
@@ -29,7 +30,7 @@ const BOSS_CHOICE = 'boss';
 export const CT_ENEMY_REFERENCE = {
     id: 'enemies',
     title: 'Enemies',
-    intro: 'What each enemy is weak to, and how to beat the bosses. A boss is named here once you have beaten it, any other enemy once the place it lives in is behind you.',
+    intro: 'What each enemy is weak to, and how to beat the bosses. In a fight, tap an enemy on the Map for its card and how to beat it. A boss is named here once you have beaten it, any other enemy once the place it lives in is behind you.',
     filters: [{ id: KIND_FILTER, label: 'Kind', choices: [{ id: BOSS_CHOICE, label: 'Bosses' }] }],
 };
 
@@ -86,7 +87,7 @@ function affinities(foe: CtFoeKind): ActorFacts {
 /** Two of a name are told apart by their level, as nothing else on the list would. */
 const titleOf = (foe: CtFoeKind, isShared: boolean): string => (isShared ? `${foe.name}, level ${foe.level}` : foe.name);
 
-const isBoss = (kind: number): boolean => CT_BOSS_KINDS.has(kind) || CT_BOSSES_WITHOUT_BAR.has(kind);
+const isBoss = (kind: number): boolean => [CT_BOSS_KINDS, CT_BOSSES_WITHOUT_BAR, CT_OTHER_BOSSES].some(kinds => kinds.has(kind));
 
 /* The title and loading screens read no save. A condition is unknown there, and the core names an enemy it can't
    tell was met. */

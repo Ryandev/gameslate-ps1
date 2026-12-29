@@ -126,6 +126,9 @@ export const CT_FOUGHT_IN: ReadonlyMap<number, string> = new Map([
 /** Bosses the Map gives no bar along the top (`CT_BOSS_KINDS`), for how little it would tell: both Ozzies and the Golem Boss. */
 export const CT_BOSSES_WITHOUT_BAR: ReadonlySet<number> = new Set([0xa7, 0xa8, 0xf3]);
 
+/** Fights the guides count among the bosses, whose foes come as a group and get no bar: for the Bosses button. */
+export const CT_OTHER_BOSSES: ReadonlySet<number> = new Set([0x7e, 0x7f, 0xf8]); // Blue Beast, Red Beast, R Series
+
 /** Magus's barrier lets another element through each time, so what his record says of them would mislead. */
 export const CT_SHIFTING_BARRIER = 0xf9;
 

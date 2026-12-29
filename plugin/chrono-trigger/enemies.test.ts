@@ -1,10 +1,12 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { createEvaluationContext, evaluate, guardNotNull, type GameState } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
 import { CT_DISC_OFFSETS } from './addresses.js';
 import { CT_BOSS_KINDS } from './battle.js';
-import { ctEnemyNotes, readCtFoeKinds, type CtFoeKind } from './enemies.js';
+import { CT_ENEMY_REFERENCE, ctEnemyNotes, readCtFoeKinds, type CtFoeKind } from './enemies.js';
 import { CT_ENEMY_TIPS } from './foe-tips.js';
-import { CT_FOE_PLACES, CT_FOE_RECORDS, ctFoeKey } from './foes.js';
+import { CT_BOSSES_WITHOUT_BAR, CT_FOE_PLACES, CT_FOE_RECORDS, CT_OTHER_BOSSES, ctFoeKey } from './foes.js';
 import { ctPack } from './pack.js';
 import { CT_SCRIPT_FLAGS_SET } from './pickups.js';
 import { CT_FIELD_LOCATIONS } from './places.js';
@@ -88,6 +90,39 @@ describe('CT-29: when an enemy is named', () => {
 });
 
 describe('CT-30: how to beat the bosses', () => {
+    /* what two guides don't agree on: how to beat these, which the README's Limitations name */
+    const NO_TIP = new Map([[0x95, 'Golem'], [0xa5, 'Super Slash'], [0xba, 'Super Slash'], [0xc0, 'Atropos XR'], [0xfa, 'Magus, level 37'], [LAVOS, 'Lavos']]);
+    const fought = [...CT_BOSS_KINDS, ...CT_BOSSES_WITHOUT_BAR, ...CT_OTHER_BOSSES, 0x94, 0xad];
+
+    it('is on the card of every boss, but for the ones the README names', () => {
+        expect(fought.filter(k => !CT_ENEMY_TIPS.has(k)).sort((a, b) => a - b)).toEqual([...NO_TIP.keys()].sort((a, b) => a - b));
+        const readme = fs.readFileSync(path.join(import.meta.dirname, 'README.md'), 'utf8');
+        const limit = readme.split('\n').find(l => l.includes('**Not shown:** how to beat'));
+        guardNotNull(limit, 'the README names none');
+        for (const name of NO_TIP.values()) expect(limit).toContain(name.split(',')[0]);
+    });
+
+    it('is the whole fight’s on each part of it, and Slash’s on both of his', () => {
+        const [TANK, GRINDER, TANK_HEAD, SLASH, SLASH_ARMED] = [0x93, 0x94, 0xad, 0x9d, 0x9e];
+        for (const part of [GRINDER, TANK_HEAD]) expect(CT_ENEMY_TIPS.get(part)?.tip).toBe(CT_ENEMY_TIPS.get(TANK)?.tip);
+        expect(CT_ENEMY_TIPS.get(SLASH)?.tip).toBe(CT_ENEMY_TIPS.get(SLASH_ARMED)?.tip);
+    });
+
+    it('CT-28: puts R Series and the two Beasts under the Bosses button, with no bar of their own', () => {
+        const [R_SERIES, RED_BEAST, BLUE_BEAST, GNASHER] = [0xf8, 0x7f, 0x7e, 0x1c];
+        const kinds = Array.from({ length: 0x100 }, (_, kind) => foe(kind, `Foe ${kind}`));
+        const { actors } = ctEnemyNotes(kinds, () => scriptLoading(R_SERIES, RED_BEAST, BLUE_BEAST, GNASHER));
+        for (const kind of [R_SERIES, RED_BEAST, BLUE_BEAST]) {
+            expect(actors[ctFoeKey(kind)]?.filters).toEqual({ kind: ['boss'] });
+            expect(CT_BOSS_KINDS.has(kind)).toBe(false);
+        }
+        expect(actors[ctFoeKey(GNASHER)]?.filters).toBeUndefined();
+    });
+
+    it('says where the card is while the fight is on', () => {
+        expect(CT_ENEMY_REFERENCE.intro).toMatch(/In a fight, tap an enemy on the Map/);
+    });
+
     it('is told of the ones who need telling, and fits a card', () => {
         for (const [kind, { name, tip }] of CT_ENEMY_TIPS) {
             expect(CT_FOE_RECORDS.has(kind), name).toBe(true);

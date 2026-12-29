@@ -10,6 +10,8 @@ import { CT_ENEMY_TIPS } from './foe-tips.js';
 import { CT_FOE_RECORDS, CT_NOT_FOES, ctFoeKey } from './foes.js';
 import { ctPack } from './pack.js';
 import { CT_SCRIPT_FLAGS_SET } from './pickups.js';
+import { CT_FIELD_LOCATIONS, ctLocationName } from './places.js';
+import { findCtFoeKinds } from './scripts.js';
 import { parseCtDiscMetadata } from './terrain.js';
 
 /* The enemies held to the player's own disc (`CT_ROM`) and to the files on the shared card (`CT_SAVE_RUNS`) */
@@ -92,6 +94,20 @@ describe.skipIf(!rom)('CT-28 to CT-30: the enemies off the disc', () => {
 
     it('CT-30: the tips are for the kinds the disc names so', () => {
         for (const [kind, { name }] of CT_ENEMY_TIPS) expect(kinds[kind]?.name).toBe(name);
+    });
+
+    /* Guardia's basement, treasury and courtroom open for a quest at the end, but its row counts from the prison on */
+    it('CT-29: no foe of Guardia Castle lives only in the rooms of its late quest', () => {
+        const LATE_ROOMS = new Set([0x01a, 0x1b6, 0x1b8]);
+        const YAKRA_XIII = 0xc7;
+        guardNotNull(disc, 'no disc');
+        const { readScript } = parseCtDiscMetadata(disc);
+        const castle = CT_FIELD_LOCATIONS.find(l => l.id === 'guardia-castle-1000');
+        guardNotNull(castle, 'no castle');
+        const loadedIn = (rooms: readonly number[]) => new Set(rooms.flatMap(m => findCtFoeKinds(readScript(m))));
+        const early = loadedIn(castle.mapIds.filter(m => !LATE_ROOMS.has(m)));
+        const onlyLate = [...loadedIn([...LATE_ROOMS])].filter(k => !early.has(k) && card(k)?.where?.includes(ctLocationName(castle.id)));
+        expect(onlyLate).toEqual([YAKRA_XIII]);
     });
 
     /* BradyGames' and the Nintendo guide's tables: what each says the other does too */
