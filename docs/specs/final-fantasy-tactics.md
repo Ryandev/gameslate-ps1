@@ -9,12 +9,13 @@ Xenogears': Ref read like the manuals that used to come with games.
   Prima's and Sybex's guides, the English and Japanese Wikipedia), each person with a one-line
   summary. Nothing in it is titled by one of the game's chapter titles, and it quotes none of
   three words or more. (2026-12-22, the lead's brief)
-- **FFT-02** The Story So Far tells Chapters 1 to 3 in seven parts, each from the pack's story
+- **FFT-02** The Story So Far tells Chapters 1 to 4 in twelve parts, each from the pack's story
   value (`storyProgress`, the Missions' own milestones), once the last battle it tells is won, a
   chapter's last part at the next chapter's first value. A state without the value leaves each part
   as the spoiler level says (a "?" at level 2, nothing at level 1). No text shown at a
-  step of a playthrough tells a turn that step hasn't reached. Chapter 4 isn't told: it is the
-  game's twists, and nothing tells the ending.
+  step of a playthrough tells a turn that step hasn't reached. Chapter 4's turns are in its own
+  five parts and nowhere else. Nothing tells the ending: the game sets its last value as the ending
+  starts. (Chapter 4: 2026-12-29, the lead's brief)
 - **FFT-03** Characters are those the manual introduces, from the start, at the manual's depth;
   each other person once the save has reached the milestone after their first scene.
 - **FFT-04** How to Play gives the PlayStation's buttons as the US manual's controls pages set

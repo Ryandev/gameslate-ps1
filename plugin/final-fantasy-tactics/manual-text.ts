@@ -13,7 +13,7 @@ import type { ReferenceRow } from '@gameslate/sdk';
  */
 
 /** A part of the story, in the order the story value reaches it. */
-export type FftStoryStage = 'orbonne' | 'cadets' | 'zeakden' | 'escort' | 'lionel' | 'vaults' | 'riovanes';
+export type FftStoryStage = 'orbonne' | 'cadets' | 'zeakden' | 'escort' | 'lionel' | 'vaults' | 'riovanes' | 'bethla' | 'limberry' | 'igros' | 'murond' | 'airships';
 
 export interface FftManualText {
     readonly title: string;
@@ -149,6 +149,45 @@ export const FFT_STORY: Readonly<Record<FftStoryStage, FftManualText>> = {
             'Inside Riovanes Castle, Wiegraf met Ramza alone; beaten, he gave himself to the Aries stone and rose as the demon Velius.',
             'On the roof, Malak stepped in front of a shot aimed at his sister.',
         ],
+    },
+    bethla: {
+        title: 'Flood at Bethla',
+        summary: 'With the two dukes’ armies set to destroy each other at Bethla Garrison, Ramza opened its floodgates and there was no battle.',
+        notes: [
+            'Delita had told him the church’s plan at Zeltennia: be rid of both dukes, then step in as the peacemaker.',
+            'Larg is dead, but by the hand of his old friend and adviser Dycedarg.',
+            'Orlandu, the general Goltana had locked up, is out of his cell and in Ramza’s company.',
+        ],
+    },
+    limberry: {
+        title: 'The marquis’s crypt',
+        summary: 'Elmdor is gone. Under Limberry Castle he showed what a stone had made of him: the demon Zalera.',
+        notes: [
+            'Alma wasn’t there. Vormav, who commands the Shrine Knights, means to raise an angel in her body.',
+            'Meliadoul, Izlude’s sister, was an enemy at Bervenia; she has changed sides.',
+            'Goltana is dead as well, and it was Delita who killed him.',
+        ],
+    },
+    igros: {
+        title: 'Brother against brother',
+        summary: 'Both of Ramza’s brothers are dead, and House Beoulve is down to him and Alma.',
+        notes: [
+            'It was Dycedarg who poisoned their father, Balbanes. Once Zalbag was sure of it, he fought him at Ramza’s side.',
+            'Beaten, Dycedarg became the demon Adramelk, and Zalbag was the first to die by it.',
+        ],
+    },
+    murond: {
+        title: 'The knights of St. Murond',
+        summary: 'Vormav has the Germonik Scriptures now, and they open a way from Orbonne Monastery to Murond Death City.',
+        notes: [
+            'He had been using High Priest Funeral and the whole church for ends of his own.',
+            'He left Zalbag to fight Ramza in the chapel, raised again as a thing that drinks blood; Ramza put him to rest.',
+        ],
+    },
+    airships: {
+        title: 'The raised angel',
+        summary: 'Alma is free. Vormav, the demon Hashmalum, was beaten, and after him Altima, the angel he had wanted all along.',
+        notes: ['The airship blew apart around them at the end. What came of it is the game’s to tell.'],
     },
 };
 
