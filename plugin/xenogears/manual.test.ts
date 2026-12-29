@@ -404,6 +404,42 @@ describe('XG-04: how to play gives the PlayStation’s buttons the manual and a 
         expect([...section('how_to_play').entries, ...section('backstory').entries].filter(e => e.revealWhen).map(e => e.id)).toEqual([]));
 });
 
+describe('XG-28: what the pack shows from the first minutes', () => {
+    /* late places, people grown and Gears changed: each in a Ref entry or a side quest, whose name the app can't
+     * hold back by itself, for it isn't the place's whole name */
+    const LATE = /Shevat|Lighthouse|Duneman|Emeralda|Omnigear|El-|Weltall-2|Disc 2|Anima|Bethlehem|Snowfield|Deus|Taura/;
+    const shownAt = (progress: number) => {
+        const state = decodeAt(progress);
+        const ctx = createEvaluationContext(cat, state);
+        const open = (e: { revealWhen?: Parameters<typeof evaluate>[0] | undefined }) =>
+            !e.revealWhen || evaluate(e.revealWhen, state, ctx) === 'met';
+        const own = sections.filter(s => !MANUAL_IDS.includes(s.id));
+        const side = cat.missions.filter(m => m.group === 'side');
+        const sideNotes = (cat.missionSections ?? []).filter(s => side.some(m => m.section === s.section));
+        return [
+            ...own.flatMap(s => [s.title, s.intro ?? '', ...s.entries.filter(open).flatMap(textOf)]),
+            ...side.filter(open).map(m => m.title),
+            ...sideNotes.flatMap(s => [s.section, s.note ?? '']),
+        ];
+    };
+
+    it('XG-28: Ref and Side Quests name nothing late in Lahan, and still tell of the badge to be missed there', () => {
+        const shown = shownAt(3);
+        expect(shown.length).toBeGreaterThan(5);
+        expect(shown.filter(t => LATE.test(t))).toEqual([]);
+        expect(shown.some(t => /RPS Badge: win 5 straight rounds in Lahan Village/.test(t))).toBe(true);
+    });
+
+    it('XG-28: each opens as the story gets there, and all are open on Disc 2', () => {
+        const names = (progress: number) => shownAt(progress).filter(t => /Three Rocks|Duneman|Lighthouse &|Every Omnigear/.test(t));
+        expect(names(174)).toEqual([]);
+        expect(names(175)).toEqual(['Shevat’s Three Rocks & the Hidden Room']);
+        expect(names(187)).toHaveLength(2);
+        expect(names(240)).toHaveLength(2);
+        expect(names(241)).toHaveLength(4);
+    });
+});
+
 describe('XG-05: the rest of the pack keeps back what the manual does', () => {
     /* every string the pack draws, but ids, conditions and pictures */
     const SKIP = new Set(['id', 'icon', 'flag', 'counter', 'has', 'locationId', 'item', 'needs', 'slots', 'counters', 'location']);

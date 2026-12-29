@@ -95,6 +95,9 @@ const itemGuide: ReferenceEntry[] = [
  */
 const LAVOS_BEATEN: Condition = { counter: 'chapter', gte: CT_MAIN_CHAPTERS.length };
 
+/* The chapter, from 0, that opens in Zeal, whose Mammon Machine charges the Pendant (CT-27) */
+const CT_ZEAL_CHAPTER = 17;
+
 /* The story's step once the Queen's Chamber's scene is over (the script of room 0x07A sets it) */
 const CT_QUEENS_CHAMBER_STORYLINE = 16;
 
@@ -532,16 +535,18 @@ const catalogue: Catalogue = {
         {
             id: 'mysterious_sealed_chests',
             title: 'Sealed Mysterious Chests — 600 A.D. → 1000 A.D. Upgrade Rule',
-            defaultOpen: true,
+            defaultOpen: false,
             entries: [
                 {
                     id: 'rule_pendant_upgrade',
                     title: 'Touch in 600 A.D. (Say NO!), Loot in 1000 A.D., Then Return to 600 A.D.',
+                    revealWhen: { counter: 'chapter', gte: CT_ZEAL_CHAPTER },
                     summary: `Once Marle’s Pendant is charged in Zeal (12,000 B.C.), sealed chests open, and many stand in both 600 A.D. and 1000 A.D. ${CT_SEALED_PAIR_RULE} That is two treasures from each pair.`,
                 },
                 {
                     id: 'sealed_locations_list',
                     title: 'Upgradable Chest Pairs (Truce Inn, Guardia Castle, Porre, Northern Ruins)',
+                    revealWhen: { counter: 'chapter', gte: CT_ZEAL_CHAPTER },
                     summary:
                         `Truce Inn (Blue Vest → Blue Mail), Guardia Castle (Red Vest → Red Mail), Porre Elder’s House (Black Vest & White Vest → Black Mail & White Mail), and Northern Ruins (Nova Armor → Moon Armor, Kali Blade → Shiva Edge, Siren → Valkerye). A chest in Magic Cave, Heckran Cave or Guardia Forest is on its own. ${CT_SEALED_ALONE_RULE}`,
                 },

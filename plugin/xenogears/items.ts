@@ -830,7 +830,7 @@ export interface XgSideQuestSpec {
 export const XG_SIDE_QUESTS: readonly XgSideQuestSpec[] = [
     {
         id: 'sq_children_badges',
-        label: 'Children’s Game Badges (RPS, Hide & Seek & Tag → Trade in Shevat)',
+        label: 'Children’s Game Badges (RPS, Hide & Seek, Tag)',
         locationId: 'shevat',
     },
     {

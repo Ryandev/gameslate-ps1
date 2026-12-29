@@ -112,6 +112,9 @@ const itemGuide: ReferenceEntry[] = [
     ),
 ];
 
+/* the story's last events of Disc 1 are behind the player (XG-28) */
+const ON_DISC_2: Condition = { counter: 'storyProgress', gte: 241 };
+
 const walkthrough: Walkthrough = {
     chapters: [
         {
@@ -663,6 +666,7 @@ const catalogue: Catalogue = {
             title: XG_SIDE_QUESTS[1]?.label ?? 'Shevat’s Hidden Room',
             group: 'side' as const,
             section: SIDE_QUEST_SECTION,
+            revealWhen: { counter: 'storyProgress', gte: 175 },
             /* set as the hidden room's first gift is taken; the lift takes the three rocks */
             done: savedBit(717, 4),
         },
@@ -671,6 +675,7 @@ const catalogue: Catalogue = {
             title: XG_SIDE_QUESTS[2]?.label ?? 'Zeboim Lighthouse',
             group: 'side' as const,
             section: SIDE_QUEST_SECTION,
+            revealWhen: ON_DISC_2,
             done: { flag: 'emeraldaAdultUnlocked' },
         },
         {
@@ -678,6 +683,8 @@ const catalogue: Catalogue = {
             title: XG_SIDE_QUESTS[3]?.label ?? 'Duneman Isle',
             group: 'side' as const,
             section: SIDE_QUEST_SECTION,
+            /* an isle to fly to: from Ft. Jasper's step on, the ship flies */
+            revealWhen: { counter: 'storyProgress', gte: 187 },
             /* the sword drawn, then the two chests of the sand fall */
             done: { all: [savedBit(384, 4), savedBit(385, 1), savedBit(385, 2)] },
         },
@@ -709,7 +716,7 @@ const catalogue: Catalogue = {
         },
         {
             section: SIDE_QUEST_SECTION,
-            note: 'Missable Badges, Shevat’s hidden room, the Zeboim Lighthouse and Duneman Isle.',
+            note: 'The three badges can be missed, the first of them in Lahan. The rest open later in the story.',
         },
     ],
     collectibles,
@@ -731,7 +738,7 @@ const catalogue: Catalogue = {
                     id: 'ref_db_banking',
                     title: 'Banking up to 28 Combo Points for Boss Burst',
                     summary:
-                        'Every unused AP left over at the end of a foot turn banks into your Combo gauge (up to 28 CP). Equipping Speed Shoes or Combo Star lets Fei, Citan (Katana), and Adult Emeralda fire 4 consecutive 6- or 7-AP elemental Deathblows in a single turn to bypass boss counter-stances.',
+                        'Every unused AP left over at the end of a foot turn banks into your Combo gauge (up to 28 CP). Equipping Speed Shoes or Combo Star lets some fighters, Fei and Citan (Katana) among them, fire 4 consecutive 6- or 7-AP elemental Deathblows in a single turn to bypass boss counter-stances.',
                 },
             ],
         },
@@ -742,9 +749,9 @@ const catalogue: Catalogue = {
             entries: [
                 {
                     id: 'ref_gear_ether_doubler',
-                    title: 'EtherDoubler + Power Magic Synergy on Vierge, Renmazuo & Emeralda',
+                    title: 'EtherDoubler + Power Magic for Gears that Fight with Ether',
                     summary:
-                        'Equipping an EtherDoubler on a pilot ON FOOT doubles the damage of their Gear’s Ether-based Special Options (Vierge’s Aerod, El-Renmazuo/Jessie Cannon, Crescens, and Weltall-2’s Thor Wave / Flaming Hell) with ZERO extra Fuel cost! Stack Power Magic or E Circuit Gear parts for devastating Aerod bursts.',
+                        'Equipping an EtherDoubler on a pilot ON FOOT doubles the damage of their Gear’s Ether-based Special Options (Vierge’s Aerod, say) with ZERO extra Fuel cost! Stack Power Magic or E Circuit Gear parts for devastating Aerod bursts.',
                 },
                 {
                     id: 'ref_gear_fuel_sustain',
@@ -756,18 +763,20 @@ const catalogue: Catalogue = {
         },
         {
             id: 'anima_omnigears',
-            title: 'Anima Relics, Omnigears & Hyper Mode',
+            title: 'Gear Upgrades & Hyper Mode',
             defaultOpen: false,
             entries: [
                 {
                     id: 'ref_omnigear_list',
                     title: 'Every Omnigear & Alignment Location',
+                    revealWhen: ON_DISC_2,
                     summary:
                         'Brigandier → El-Andvari (Ft. Jasper / Nisan Mausoleum, Disc 1); Weltall → Weltall-2 (Taura’s House, Disc 2) → Xenogears (Bethlehem / Snowfield, Chapter 66); Heimdal → El-Fenrir (Taura’s House, Disc 2); Renmazuo → El-Renmazuo (Anima Relic 1, Disc 2); Stier → El-Stier (Anima Relic 2, Disc 2).',
                 },
                 {
                     id: 'ref_hyper_mode',
                     title: 'Attack Level 3 & Hyper Mode',
+                    revealWhen: ON_DISC_2,
                     summary:
                         'At Attack Level 3, Gears build Hyper Mode probability (indicated by the gold infinity gauge), unlocking three-turn god-tier X-button finishers. Weltall-2 can force Hyper Mode immediately at a heavy Fuel cost, while the awakened Xenogears starts with near-guaranteed innate Hyper Mode activation.',
                 },
@@ -775,18 +784,19 @@ const catalogue: Catalogue = {
         },
         {
             id: 'missables_checklist',
-            title: 'Permanent Missables & Disc 2 Cutoff Checklist',
+            title: 'Permanent Missables',
             defaultOpen: false,
             entries: [
                 {
                     id: 'ref_missable_badges',
                     title: 'Three Children’s Badges (RPS, Hide & Seek, Tag)',
                     summary:
-                        '1) RPS Badge: win 5 straight rounds in Lahan Village BEFORE climbing to Citan’s House. 2) H&S Badge: find the boy in each of his hiding places in Bledavik. 3) Tag Badge: bring the three chickens back to the coop at the orphanage in Aquvy. Then, still on Disc 1, show all three to the Chu-chu beside the display case in Shevat: they trade for an A Charger and a Power Ring S. Nobody takes them on Disc 2.',
+                        '1) RPS Badge: win 5 straight rounds in Lahan Village BEFORE climbing to Citan’s House. 2) H&S Badge: find the boy in each of his hiding places in Bledavik. 3) Tag Badge: bring the three chickens back to the coop at the orphanage in Aquvy. Keep all three: a Chu-chu beside a display case takes them later, still on the first disc, for an A Charger and a Power Ring S.',
                 },
                 {
                     id: 'ref_missable_nisan_zeboim',
                     title: 'EtherDoubler & Disc 2 Zeboim Lighthouse',
+                    revealWhen: ON_DISC_2,
                     summary:
                         'Nisan’s Accessory Shop sells the EtherDoubler for 30,000 G. Nortune’s arena gives one once your total Battle Points reach 8,000, if you hold none, and a chest in the second Anima Relic dungeon on Disc 2 holds another. On Disc 2 before entering Deus, dive to Zeboim Lighthouse with Emeralda in the active party to trigger her permanent Adult awakening and unlock Big Joe’s GNRS50 shop.',
                 },
@@ -812,7 +822,7 @@ const catalogue: Catalogue = {
             id: 'xg_disc2_endgame',
             label: 'Omnigear, Lighthouse & Deus prep',
             prompt: 'I am on Disc 2 of Xenogears at {location} (progress {counter:storyProgress}, {counter:gearsUnlocked}/15 Gears, {counter:rareEquipHeld}/16 rare equipment pieces). Which Anima Relic dungeons, Zeboim Lighthouse steps, or Gear parts (GNRS50, Frame HP90) should I finish before entering Deus?',
-            when: { counter: 'storyProgress', gte: 241 },
+            when: ON_DISC_2,
         },
     ],
     pinRules: [],

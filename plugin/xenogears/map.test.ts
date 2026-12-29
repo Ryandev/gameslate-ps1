@@ -272,6 +272,10 @@ describe.skipIf(!hasCd1)('xenogears retail CD1 ROM asset extraction', () => {
                     expect(pins.some(p => p.label === 'Lahan Village')).toBe(true);
                     expect(pins.some(p => p.label === 'Bledavik (Aveh)')).toBe(true);
                     expect(pins.some(p => p.label === 'Deus')).toBe(true);
+                    /* XG-29: a name of Disc 2 waits until the player has been there */
+                    const held = pins.filter(p => p.area !== undefined).map(p => p.label);
+                    expect(held).toEqual(expect.arrayContaining(['SnowfieldHideout', "Taura's House"]));
+                    expect(held).not.toContain('Lahan Village');
                     /* NEXT-01: each way in listed is one entrance of the disc's */
                     const marked = pins.flatMap(p => p.goal?.locationId ?? []);
                     expect(marked.sort()).toEqual(Object.keys(XG_WAYS_IN).sort());

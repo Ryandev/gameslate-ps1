@@ -130,3 +130,8 @@ Read before you name anything the player may not have met: missions, checklist r
   on a file of every kind the game has, made by the decoder (2026-12-25).
 - **Test "Only what I've found" without the dungeon's map:** holding it counts every room as found, so
   everything shows and the test proves nothing (gameslate-shipofharkinian, 2026-12-26).
+- **The app holds back an unvisited place by its whole name only.** "Shevat's Three Rocks" and the pin
+  "Taura's House" showed in the first hours, for the places are "Sky City Shevat" and "Taura's House &
+  Mahanon". A quest or Ref entry that shortens a place's name takes a `revealWhen`, and a pin an `area`. Test it
+  as Xenogears' XG-28 does: decode the first minutes and match what Ref and Side Quests draw against a list of
+  late names (gameslate-ps1, 2026-12-29).

@@ -244,6 +244,18 @@ const HELD_CHAPTERS: Record<string, { held: readonly number[]; last: number; end
     xenogears: { held: [4, 15, 27, 28, 31, 32, 42, 43, 48, 50, 52, 55], last: 67 },
 };
 
+/* the state with a quest's own record of being done set: a flag, a bit the save keeps, or several */
+function withDone(done: Condition, state: GameState): GameState {
+    if ('all' in done) return done.all.reduce((s, c) => withDone(c, s), state);
+    if ('flag' in done) return { ...state, flags: { ...state.flags, [done.flag]: true } };
+    if (!('bit' in done)) throw new Error(`a quest done by ${JSON.stringify(done)}`);
+    const { set, index, mask } = done.bit;
+    const bytes = [...(state.flagSets?.[set] ?? [])];
+    for (let i = bytes.length; i <= index; i++) bytes.push(0);
+    bytes[index] = (bytes[index] ?? 0) | mask;
+    return { ...state, flagSets: { ...state.flagSets, [set]: bytes } };
+}
+
 describe.each(Object.entries(HELD_CHAPTERS))('%s: quests held back until reached (#12)', (id, { held, last, endgame }) => {
     const found = plugin.packs.find(p => p.id === id);
     if (!found) throw new Error(`no pack ${id}`);
@@ -312,8 +324,7 @@ describe.each(Object.entries(HELD_CHAPTERS))('%s: quests held back until reached
         expect(views.flatMap((v, i) => (v === 'masked' ? [i] : []))).toEqual(held);
         for (const m of side.filter(q => q.revealWhen)) {
             expect(drawn(m, unread), m.id).toBe('masked');
-            const flag = 'flag' in m.done ? m.done.flag : '';
-            expect(drawn(m, { ...unread, flags: { [flag]: true } }), m.id).toBe('shown');
+            expect(drawn(m, withDone(m.done, unread)), m.id).toBe('shown');
         }
     });
 });

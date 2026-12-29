@@ -80,3 +80,5 @@ Legend of Mana's: Ref read like the manuals that used to come with games.
   the next step starts with what the sword opens. (2026-12-28, the steps' sweep: it ticked as Melchior handed the sword over)
 - **CT-26** On arriving in 600 A.D. Next is Guardia Castle; it is the cathedral only once the scene in the Queen's Chamber is
   over, by the value its room's script sets. (2026-12-29, the pages looked at as a player: one step named both, and the Map marks one)
+- **CT-27** What Ref says of the sealed chests waits until the story reaches the place that opens them. (2026-12-29, the pages
+  looked at as a player: it was the first thing open in Ref in Crono's House, and named that place)

@@ -219,6 +219,18 @@ describe("CT-18: sealed chests and things on the ground, from a room's script", 
         expect(text).toContain(CT_SEALED_ALONE_RULE);
     });
 
+    it('CT-27: what Ref says of sealed chests waits until the story reaches the place that opens them', () => {
+        const ref = ctPack.catalogue.reference?.find(s => s.id === 'mysterious_sealed_chests');
+        const state = { ...stateWith(), counters: { chapter: 16 } };
+        const zeal = { ...stateWith(), counters: { chapter: 17 } };
+        expect(ref?.entries).toHaveLength(2);
+        for (const e of ref?.entries ?? []) {
+            if (!e.revealWhen) throw new Error(`${e.id} shows from the start`);
+            expect(evaluate(e.revealWhen, state), e.id).toBe('unmet');
+            expect(evaluate(e.revealWhen, zeal), e.id).toBe('met');
+        }
+    });
+
     it('is no more open about itself than a treasure chest: its own category, and nothing revealed early', () => {
         const { mine, chest } = layerWith([earlier, sparkle(flag(0x33, 2))]);
         expect(mine.map(l => l.category)).toEqual([PIN_CATEGORIES.sealed_chests, PIN_CATEGORIES.pickups]);

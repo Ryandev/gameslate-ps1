@@ -15,6 +15,7 @@ import { wayInGoal } from '../ways-in.js';
 import { XG_CHESTS_SET, XG_CHEST_FLAGS_START } from './addresses.js';
 import { PIN_CATEGORIES } from './pin-categories.js';
 import {
+    XG_DISC_2_PLACES,
     XG_MENUS_ID,
     XG_WAYS_IN,
     XG_WORLD_MAP_ID,
@@ -477,6 +478,7 @@ export function buildXgWorldMap(wm: XgWorldMapData): {
             label: ex.label,
             world: xgWorldmapToWorld(ex.wx, ex.wz),
             ...(links ? { links } : {}),
+            ...(destLocId !== undefined && XG_DISC_2_PLACES.has(destLocId) ? { area: destLocId } : {}),
             ...(destLocId === undefined ? {} : wayInGoal(XG_WAYS_IN, destLocId, ex.label)),
         };
         if (ex.isDungeon) pins.push({ ...exit, kind: 'exit', category: PIN_CATEGORIES.dungeons });

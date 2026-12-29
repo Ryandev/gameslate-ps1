@@ -301,3 +301,12 @@ export const XG_WAYS_IN: WaysIn = {
     'snowfield-hideout': 'SnowfieldHideout',
     deus: 'Deus',
 };
+
+/** Places the story reaches on Disc 2: their names on the World Map wait until the player has been there (XG-29). */
+export const XG_DISC_2_PLACES: ReadonlySet<string> = new Set([
+    'tauras-house-mahanon',
+    'anima-dungeon-1',
+    'anima-dungeon-2',
+    'snowfield-hideout',
+    'deus',
+]);
