@@ -103,6 +103,8 @@ Where the wiki and the discs differ, the discs are followed: a run of ground til
 
 ## Verification
 
+**In the app (2026-12-29).** The Map, Items, Missions, its side quests and Reference, looked at on a phone's and an iPad's size at six points of one player's game: Sector 5, the Shinra building, before the temple, the Forgotten City, disc 2 with the airship, and the last cave. Fights were seen on two recordings.
+
 **Shared saves (2026-12-28).** Nineteen saves other players shared for the US release, from Sector 5 to the last cave, on the disc its part of the story is on, in RetroArch with PCSX ReARMed and no sound. A list of presses written before the run loaded each, walked four ways, and opened the menu; the decoder's values were then set beside the screenshots. The saves and pictures are not here.
 
 | Group | Seen on the game's own screen |

@@ -118,9 +118,9 @@ describe('Final Fantasy VII: the side quests in Missions', () => {
 
     it('FF7-28: holds a line of Reference back as long as its quest in Missions', () => {
         const entries = new Map(catalogue.reference.flatMap(s => s.entries).map(e => [e.id.replaceAll('-', '_'), e]));
-        /* the two nothing ticks, whose text tells of fights to come */
+        /* those nothing ticks, whose text tells of what is to come */
         const start = saveWith(NEW_GAME);
-        for (const id of ['quest_special_battle', 'boss_gelnika_turks']) {
+        for (const id of ['quest_special_battle', 'boss_gelnika_turks', 'quest_gelnika', 'quest_sector5_key', 'quest_kalm_traveller', 'limit_tifa']) {
             const gate = entries.get(id)?.revealWhen;
             expect(gate && evaluate(gate, start, createEvaluationContext(catalogue, start)), id).toBe('unmet');
         }

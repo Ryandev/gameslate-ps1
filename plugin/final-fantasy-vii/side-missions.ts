@@ -51,6 +51,7 @@ const keeps = (...kinds: readonly number[]): Condition => ({
 /* story numbers from which each can be done */
 const WUTAI = 566;
 const HIGHWIND = 1033;
+const PARTY_WHOLE_AGAIN = 1120;
 const SUBMARINE = 1299;
 const AFTER_DIAMOND = 1580;
 const RAID = 1602;
@@ -80,7 +81,7 @@ const FF7_SIDE_SHOWN: Readonly<Record<string, Shown>> = {
     'cave-knights': taken(HIGHWIND, { index: 49, bit: 3, field: 85 }),
     /* the last fight with it gives the sword */
     'weapon-cloud': weapon(143, AFTER_DIAMOND, { index: GREAT_ENEMIES, bit: 0 }),
-    'weapon-tifa': weapon(159, 1120, { index: 37, bit: 5, field: 198 }),
+    'weapon-tifa': weapon(159, PARTY_WHOLE_AGAIN, { index: 37, bit: 5, field: 198 }),
     'weapon-barret': weapon(175, RAID, { index: 1170, bit: 4, field: 740 }, DISC_3),
     'weapon-aeris': weapon(200, 609, { index: 1136, bit: 6 }, 641),
     'weapon-red-xiii': weapon(189, DISC_3, { index: 447, bit: 7 }),
@@ -90,8 +91,15 @@ const FF7_SIDE_SHOWN: Readonly<Record<string, Shown>> = {
     'weapon-cid': weapon(214, 1389, { index: 1108, bit: 5, field: 551 }),
 };
 
-/** Lines nothing in the save ticks, that would tell of a fight to come: told from this story number. */
-const NAMES_LATER: Readonly<Record<string, number>> = { 'quest-special-battle': AFTER_DIAMOND, 'boss-gelnika-turks': SUBMARINE };
+/** Lines nothing in the save ticks, that would tell of what is to come: told from this story number. */
+const NAMES_LATER: Readonly<Record<string, number>> = {
+    'quest-special-battle': AFTER_DIAMOND,
+    'boss-gelnika-turks': SUBMARINE,
+    'quest-gelnika': SUBMARINE,
+    'quest-sector5-key': PARTY_WHOLE_AGAIN,
+    'quest-kalm-traveller': PARTY_WHOLE_AGAIN,
+    'limit-tifa': PARTY_WHOLE_AGAIN,
+};
 
 /** What Reference says of a line by the save: whether it's done, and when it may be told. */
 export function ff7SideStatus(id: string): Pick<ReferenceEntry, 'done' | 'revealWhen'> {
