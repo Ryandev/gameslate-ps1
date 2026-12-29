@@ -23,7 +23,13 @@ export type XgStoryStage =
     | 'thames'
     | 'ethos'
     | 'shevat'
-    | 'solaris';
+    | 'solaris'
+    | 'id'
+    | 'wels'
+    | 'relics'
+    | 'mahanon'
+    | 'merkava'
+    | 'xenogears';
 
 export interface XgManualText {
     readonly title: string;
@@ -163,6 +169,45 @@ export const XG_STORY: Readonly<Record<XgStoryStage, XgManualText>> = {
         title: 'The empire above',
         summary: 'The party has made it out of Solaris, Elly’s and Citan’s homeland, the empire behind Gebler and the Ethos.',
         notes: [],
+    },
+    id: {
+        title: 'Another Fei',
+        summary: 'Solaris is gone, and it was Id who brought it down. Id is Fei: another self, who takes him over and leaves him no memory of it.',
+        notes: ['Citan had been keeping watch on Fei for Solaris’s Emperor, though he was on Fei’s side all along.'],
+    },
+    wels: {
+        title: 'A world falling sick',
+        summary: 'Everywhere, people are turning into Wels. The party has had to put down a mass of them grown into one.',
+        notes: ['Fei and Elly were hurt; Taura, an old man with a workshop, healed them both and gave Fei a stronger Gear, Weltall-2.', 'In Weltall-2, Fei beat Ramsus again.'],
+    },
+    relics: {
+        title: 'What the ruins held',
+        summary: 'The party brought two Anima Relics out of the ancient ruins. One remade Billy’s Gear, the other Rico’s.',
+        notes: ['Emperor Cain is dead: Krelian worked on Ramsus until he killed him.', 'Fei and Elly have owned up to loving each other.'],
+    },
+    mahanon: {
+        title: 'A wreck from the stars',
+        summary: 'Krelian has Elly. Grahf had crushed the whole party in Mahanon, and they couldn’t keep her from him.',
+        notes: ['Mahanon is what remains of a starship that fell ten thousand years ago.', 'It was carrying Deus, a weapon built to conquer whole worlds.'],
+    },
+    merkava: {
+        title: 'The way into Deus',
+        summary: 'Elly is no longer Elly: Ramsus struck Miang dead, and Miang came back in Elly’s body.',
+        notes: [
+            'She and Krelian are one with Deus now.',
+            'Humankind was made to mend Deus, and it is taking its parts back.',
+            'Krelian needed the Gazel Ministry no more, and wiped it out.',
+        ],
+    },
+    xenogears: {
+        title: 'One Fei',
+        summary: 'Id and the rest of him are a single Fei again, and his Gear has turned into the Xenogears.',
+        notes: [
+            'Shevat, afraid of Id, had put him on ice; he broke loose.',
+            'Wiseman was his father, Khan, and Grahf had been living in his body. Grahf gave himself up in the end.',
+            'Fei and Elly have lived and died before: once as Lacan and Sophia. Lacan’s rage is what became Grahf.',
+            'Deus has to be destroyed, to bring Elly back.',
+        ],
     },
 };
 

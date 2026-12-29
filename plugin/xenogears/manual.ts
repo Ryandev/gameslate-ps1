@@ -13,7 +13,8 @@ import { XG_PERSON_ICONS } from './portraits.js';
  * chapter that value falls in, counted from 0 here and in the comments below). Each part opens at
  * the first chapter after everything it tells, a person at the chapter after their first scene.
  * The value is monotonic, so a gate at a chapter holds every earlier one with it: one condition is
- * the whole chain. Only Disc 1 is told: Disc 2's story is the game's twists.
+ * the whole chain. Disc 2's rooms set the value as they tell each turn, and its parts wait for the next
+ * chapter after it. The last chapter starts before the last dungeon, so how it ends isn't told.
  */
 
 /** The story's parts, in the order the chapters reach them. */
@@ -29,6 +30,12 @@ export const XG_STORY_ORDER: readonly XgStoryStage[] = [
     'ethos',
     'shevat',
     'solaris',
+    'id',
+    'wels',
+    'relics',
+    'mahanon',
+    'merkava',
+    'xenogears',
 ];
 
 /** The chapter (from 0) from which each part is safe to tell: everything it tells has happened by then. */
@@ -55,6 +62,18 @@ export const XG_STORY_CHAPTER: Readonly<Record<XgStoryStage, number>> = {
     shevat: 47,
     /* chapter 53: Solaris has fallen behind them (chapter 52), the first chapter of Disc 2 */
     solaris: 53,
+    /* chapter 55: Shevat, where Citan explains Id (chapters 53 and 54), is behind them */
+    id: 55,
+    /* chapter 57: Taura's house and the Sufal Mass (chapter 56) are behind them */
+    wels: 57,
+    /* chapter 60: both ruins (57 and 58) and the night before Mahanon (59) */
+    relics: 60,
+    /* chapter 62: Mahanon, and Elly's going (chapters 60 and 61) */
+    mahanon: 62,
+    /* chapter 64: Merkava (chapter 63) */
+    merkava: 64,
+    /* chapter 67: Id, the father and Grahf (chapters 64 to 66) are past, the last dungeon ahead */
+    xenogears: 67,
 };
 
 /** The chapter after each person's first scene; absent: from the start (Fei and Citan, met in Lahan). */
@@ -121,7 +140,7 @@ export function manualSections(): ReferenceSection[] {
         {
             id: XG_STORY_SECTION_ID,
             title: 'The Story So Far',
-            intro: 'Disc 1’s story, each part once your save has reached the chapter after it.',
+            intro: 'The story on both discs, each part once your save has reached the chapter after it.',
             entries: story,
         },
         {
