@@ -13,11 +13,12 @@ import { fftPortraitIconId } from './portraits.js';
  * the disc's own events set them (`story-places.test.ts`; the README's saves show them step). A part
  * opens at the milestone after the last thing it tells, not at the battle itself, and a chapter's
  * last part at the next chapter's first value (the pack's `chapter` split, 15, 31 and 42).
- * Chapters 1 to 3 are told; Chapter 4 is the game's twists.
+ * Chapter 4's parts open at its own Missions. The ending isn't told: 99 is set as it starts, and no
+ * later value says it has been seen.
  */
 
 /** The story's parts, in the order the values reach them. */
-export const FFT_STORY_ORDER: readonly FftStoryStage[] = ['orbonne', 'cadets', 'zeakden', 'escort', 'lionel', 'vaults', 'riovanes'];
+export const FFT_STORY_ORDER: readonly FftStoryStage[] = ['orbonne', 'cadets', 'zeakden', 'escort', 'lionel', 'vaults', 'riovanes', 'bethla', 'limberry', 'igros', 'murond', 'airships'];
 
 /** The story value from which each part is safe to tell: everything it tells has happened by then. */
 export const FFT_STORY_GATE: Readonly<Record<FftStoryStage, number>> = {
@@ -35,6 +36,16 @@ export const FFT_STORY_GATE: Readonly<Record<FftStoryStage, number>> = {
     vaults: 39,
     /* 42: the first value of Chapter 4, after Riovanes Castle (41) */
     riovanes: 42,
+    /* 47: the sluice at Bethla Garrison, whose own event frees Orlandu */
+    bethla: 47,
+    /* 50: the battle under Limberry Castle; Goltana's end, seen soon after Bethla, waits for it */
+    limberry: 50,
+    /* 52: Igros Castle, both of its battles */
+    igros: 52,
+    /* 53: the last of the three battles in St. Murond Temple */
+    murond: 53,
+    /* 99: the last battle is won */
+    airships: 99,
 };
 
 /**
@@ -100,7 +111,7 @@ export function manualSections(): ReferenceSection[] {
         {
             id: FFT_STORY_SECTION_ID,
             title: 'The Story So Far',
-            intro: 'Chapters 1 to 3, each part once your save is past the battles it tells.',
+            intro: 'Chapters 1 to 4, each part once your save is past the battles it tells.',
             entries: story,
         },
         {

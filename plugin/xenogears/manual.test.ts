@@ -80,11 +80,12 @@ const views = (e: ReferenceEntry, s: GameState) => {
 };
 
 /*
- * The turns of Disc 1, each with the chapter (from 0) from which it is safe to tell, written out
+ * The story's turns, each with the chapter (from 0) from which it is safe to tell, written out
  * here rather than read from manual.ts: Lahan's end (5), the forest (8), Grahf and the pirates
  * (11), Aveh's throne and Margie (16), Nisan, Citan's birthplace and Fei's capture (20), the
  * Battling title and Wiseman's part (24), the flight and the sea (28), the Thames and Ramsus's
- * attack (33), the Ethos and Zeboim (39), Shevat and the gates (47), Solaris (53).
+ * attack (33), the Ethos and Zeboim (39), Shevat and the gates (47), Solaris (53). Then Disc 2's:
+ * Id (55), the Wels (57), the relics (60), Mahanon (62), Merkava (64) and Fei whole again (67).
  */
 const TWISTS: ReadonlyArray<readonly [number, RegExp]> = [
     [5, /in ruins|Weltall|village was attacked/i],
@@ -99,6 +100,12 @@ const TWISTS: ReadonlyArray<readonly [number, RegExp]> = [
     [39, /Fei healed|Babel Tower|got Fei treated|answers to Solaris|\bId\b|Behind the church/i],
     [47, /alongside Shevat|three gates|queen welcomed|joined them|save both Shevat and Nisan|Allies in the sky/i],
     [53, /out of Solaris|Citan['’]s homeland|empire behind Gebler|The empire above/i],
+    [55, /Another Fei|Solaris is gone|for Solaris['’]s Emperor/i],
+    [57, /turning into Wels|Weltall-2/i],
+    [60, /ruins held|Anima Relics|owned up/i],
+    [62, /has Elly|starship|conquer whole worlds/i],
+    [64, /no longer Elly|one with Deus|made to mend|Gazel Ministry/i],
+    [67, /Id and the rest of him|on ice|living in his body|lived and died before|bring Elly back/i],
 ];
 
 /* each person met on the way, by bare name, and the chapter from which they may be named */
@@ -117,9 +124,16 @@ const NAMED_FROM: ReadonlyArray<readonly [string, number]> = [
     ['Billy', 34],
     ['Primera', 34],
     ['Maria', 40],
+    ['Taura', 57],
+    ['Krelian', 60],
+    ['Cain', 60],
+    ['Deus', 62],
+    ['Khan', 67],
+    ['Lacan', 67],
+    ['Sophia', 67],
 ];
 
-/* what the manual never tells, Disc 2's turns among them: no string anywhere in the pack may */
+/* Disc 2's turns: only the story's own Disc 2 parts may tell them, and no other string anywhere in the pack */
 const HELD_BACK =
     /\bContact\b|Anti-?type|incarnation|reincarnat|\bLacan\b|\bSophia\b|split personality|Fei['’]s father|\bKhan\b|\bKim\b|Guardian Angel|double agent|\bCain\b|\bEmperor\b|\bclone\b|Wave Existence|\bAbel\b|Hyuga|Ricdeau|Id destroys|System Id|Alpha Weltall|Eldridge|embryonic/i;
 
@@ -197,10 +211,10 @@ describe("XG-01: Ref reads like the game's manual", () => {
     });
 });
 
-describe('XG-02: the story so far opens chapter by chapter, Disc 1 only', () => {
+describe('XG-02: the story so far opens chapter by chapter, on both discs', () => {
     it('XG-02: tells the parts in the chapters’ order', () =>
         expect(story.map(e => e.id)).toEqual(
-            (['lahan', 'forest', 'desert', 'aveh', 'nisan', 'kislev', 'goliath', 'thames', 'ethos', 'shevat', 'solaris'] as const).map(storyEntryId),
+            (['lahan', 'forest', 'desert', 'aveh', 'nisan', 'kislev', 'goliath', 'thames', 'ethos', 'shevat', 'solaris', 'id', 'wels', 'relics', 'mahanon', 'merkava', 'xenogears'] as const).map(storyEntryId),
         ));
 
     /* the chapter each part opens at, and that chapter's first scenario value on the disc, written out */
@@ -216,6 +230,12 @@ describe('XG-02: the story so far opens chapter by chapter, Disc 1 only', () => 
         ['ethos', 39, 169],
         ['shevat', 47, 208],
         ['solaris', 53, 241],
+        ['id', 55, 249],
+        ['wels', 57, 263],
+        ['relics', 60, 288],
+        ['mahanon', 62, 295],
+        ['merkava', 64, 310],
+        ['xenogears', 67, 340],
     ];
 
     it.each(OPENS)('XG-02: %s opens at chapter %i (scenario value %i), and not one value before', (stage, chapter, progress) => {
@@ -274,9 +294,9 @@ describe('XG-02: the story so far opens chapter by chapter, Disc 1 only', () => 
     });
 
     it('XG-02: the twist and name lists catch every line of each part at its own chapter, so a reworded line can’t slip past them', () => {
-        const AT: Readonly<Record<XgStoryStage, number>> = { lahan: 5, forest: 8, desert: 11, aveh: 16, nisan: 20, kislev: 24, goliath: 28, thames: 33, ethos: 39, shevat: 47, solaris: 53 };
+        const AT: Readonly<Record<XgStoryStage, number>> = { lahan: 5, forest: 8, desert: 11, aveh: 16, nisan: 20, kislev: 24, goliath: 28, thames: 33, ethos: 39, shevat: 47, solaris: 53, id: 55, wels: 57, relics: 60, mahanon: 62, merkava: 64, xenogears: 67 };
         /* lines that tell nothing a player hasn't been shown by then */
-        const PLAIN = new Set(['', 'The road west', 'Through the forest']);
+        const PLAIN = new Set(['', 'The road west', 'Through the forest', 'A world falling sick', 'A wreck from the stars', 'What people were made for', 'One Fei']);
         const uncaught: string[] = [];
         for (const stage of XG_STORY_ORDER) {
             const at = AT[stage];
@@ -293,7 +313,7 @@ describe('XG-02: the story so far opens chapter by chapter, Disc 1 only', () => 
     it('XG-02: no section’s heading or intro, always drawn, tells anything of the story', () => {
         expect(sections.flatMap(s => [s.title, s.intro ?? '']).filter(t => told(t, 0))).toEqual([]);
         const s = section(XG_STORY_SECTION_ID);
-        expect([s.title, s.intro]).toEqual(['The Story So Far', 'Disc 1’s story, each part once your save has reached the chapter after it.']);
+        expect([s.title, s.intro]).toEqual(['The Story So Far', 'The story on both discs, each part once your save has reached the chapter after it.']);
     });
 });
 
@@ -350,7 +370,7 @@ describe('XG-03: characters: Fei and Citan from the start, the rest as the story
 
     it('XG-03: the name list covers every person who waits', () =>
         expect(section('people').entries.filter(e => e.revealWhen).map(e => e.title.split(',')[0] ?? e.title).sort()).toEqual(
-            NAMED_FROM.map(([n]) => n).filter(n => !['Elhaym', 'Bartholomew', 'Primera'].includes(n)).sort(),
+            NAMED_FROM.map(([n]) => n).filter(n => !['Elhaym', 'Bartholomew', 'Primera', 'Taura', 'Krelian', 'Cain', 'Deus', 'Khan', 'Lacan', 'Sophia'].includes(n)).sort(),
         ));
     it('XG-03: says only these lines of each person, so a new or reworded line fails until someone has read it for spoilers at that person’s chapter', () => {
         const LINES: Readonly<Record<string, readonly string[]>> = {
@@ -455,8 +475,16 @@ describe('XG-05: the rest of the pack keeps back what the manual does', () => {
         return out;
     }
 
-    it('XG-05: no mission, step, section, chip, item or manual text tells a turn the manual keeps back', () =>
-        expect(strings(cat, []).filter(t => HELD_BACK.test(t))).toEqual([]));
+    it('XG-05: nothing but the story’s own Disc 2 parts tells that disc’s turns, and none of them how the game ends', () => {
+        const disc2 = new Set((['id', 'wels', 'relics', 'mahanon', 'merkava', 'xenogears'] as const).map(storyEntryId));
+        const reference = sections.map(s => ({ ...s, entries: s.entries.filter(e => !disc2.has(e.id)) }));
+        expect(strings({ ...cat, reference }, []).filter(t => HELD_BACK.test(t))).toEqual([]);
+        const parts = story.filter(e => disc2.has(e.id));
+        expect(parts).toHaveLength(6);
+        /* the last chapter starts before the last dungeon, so nothing says what comes of it */
+        const ENDING = /Uro?bolus|Urobolus|Ouroboros|Deus (is|was) (dead|destroyed|beaten)|Elly is (back|free|safe)|higher plane|Krelian (stays|forgiv)/i;
+        expect(parts.flatMap(textOf).filter(t => ENDING.test(t))).toEqual([]);
+    });
 
     it('XG-05: the status strip and the AI’s state summary tell none either, late in the game', () => {
         const state = decodeAt(340);

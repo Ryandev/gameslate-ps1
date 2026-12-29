@@ -121,7 +121,7 @@ export const CT_STORY: Readonly<Record<CtStoryStage, CtManualText>> = {
         ],
     },
     'end-of-time': {
-        title: 'Arris Dome and the old man',
+        title: 'What the recording showed',
         summary: 'A recording of the year 1999 shows what has to be stopped.',
         notes: [
             'Kept in Arris Dome, it shows Lavos breaking out of the ground in 1999 and ruining the world.',
@@ -146,7 +146,7 @@ export const CT_STORY: Readonly<Record<CtStoryStage, CtManualText>> = {
         ],
     },
     castle: {
-        title: 'Ayla, and the way to Magus',
+        title: 'A sword made whole',
         summary: 'The Masamune is whole again, thanks to a Dreamstone from Ayla and Melchior’s forge.',
         notes: [
             'Ayla leads Ioka, a prehistoric tribe fighting the Reptites and Azala.',
@@ -155,7 +155,7 @@ export const CT_STORY: Readonly<Record<CtStoryStage, CtManualText>> = {
         ],
     },
     summoning: {
-        title: 'At Magus’s stronghold',
+        title: 'The storming of the castle',
         summary: 'The party storms the castle while Magus calls up Lavos.',
         notes: ['A gate opens and flings the party into prehistory again, 65,000,000 B.C.'],
     },
@@ -174,7 +174,7 @@ export const CT_STORY: Readonly<Record<CtStoryStage, CtManualText>> = {
         ],
     },
     'ocean-palace': {
-        title: 'The Epoch and the Ocean Palace',
+        title: 'Lost under the sea',
         summary: 'Crono falls to Lavos in the Ocean Palace, and the party goes on without him.',
         notes: [
             'The way back to Zeal is the Epoch, a time machine stored in Keeper’s Dome in 2300 A.D.',

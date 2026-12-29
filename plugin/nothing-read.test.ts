@@ -1,0 +1,174 @@
+import { ActorNotesFileSchema, createEvaluationContext, evaluate, guardNotNull, resolveNamedConditions, type ActorFacts, type Catalogue, type Condition, type GameState } from '@gameslate/sdk';
+import { describe, expect, it } from 'vitest';
+import {
+    SOTN_ADDR_API_EQUIP_DEFS,
+    SOTN_ADDR_GAME_STATE,
+    SOTN_DRA_EQUIP_DEFS_OFF,
+    SOTN_DRA_LOAD_ADDR,
+    SOTN_ENEMY_LIST_ENTRIES,
+    SOTN_STATE_ENDING,
+    SOTN_STATE_GAME_OVER,
+    SOTN_STATE_NOW_LOADING,
+    SOTN_STATE_TITLE,
+    SOTN_STATE_VIDEO,
+    SOTN_US_BUILD,
+} from './castlevania-sotn/addresses.js';
+import { enemyListEntered } from './castlevania-sotn/enemies.js';
+import { ADDR as CC_ADDR, OVERLAY as CC_OVERLAY, SUBMODE as CC_SUBMODE } from './chrono-cross/addresses.js';
+import { CC_US_CD1_BUILD } from './chrono-cross/assets.js';
+import { seedActiveFieldConsole } from './chrono-cross/field.fixtures.js';
+import { CT_DISC_OFFSETS, CT_OVERLAY, CT_RAM, CT_RESIDENT_SIG_WORD0, CT_RESIDENT_SIG_WORD1, CT_US_BUILD } from './chrono-trigger/addresses.js';
+import { ctEnemyNotes } from './chrono-trigger/enemies.js';
+import { consolePsx } from './fake-psx.js';
+import { FFT_ADDR_OPEN_DEPTH, FFT_ADDR_OPEN_HANDLERS, FFT_ADDR_OVERLAY_MAIN, FFT_OVERLAY_OPEN_MAGIC, FFT_US_BUILD } from './final-fantasy-tactics/addresses.js';
+import { seedFftBattleConsole } from './final-fantasy-tactics/source.fixtures.js';
+import { FF7_RAM, FF7_SAVE } from './final-fantasy-vii/addresses.js';
+import { seedFf7Console } from './final-fantasy-vii/console.fixtures.js';
+import { LOM_ADDR_GAME_STATE, LOM_ADDR_PRIMARY_OVERLAY, LOM_OVERLAY_TITLE, LOM_US_BUILD } from './legend-of-mana/addresses.js';
+import { seedReadyHero } from './legend-of-mana/source.fixtures.js';
+import plugin from './live.js';
+import { VS_ADDR, VS_SLOT0, VS_US_BUILD } from './vagrant-story/addresses.js';
+import { seedWineCellarConsole } from './vagrant-story/source.fixtures.js';
+import { XG_RAM, XG_TITLE_FIELD_ID, XG_US_CD1_BUILD } from './xenogears/addresses.js';
+import { seedXgFieldConsole } from './xenogears/source.fixtures.js';
+
+/*
+ * On a title or loading screen a source reads no save, so a condition on one is `unknown`. The core draws an
+ * enemy whose `seenWhen` is unknown by name, at every spoiler level: Chrono Trigger and Castlevania named every
+ * boss there (2026-12-29). So nothing a pack gates may be open on such a screen that a new game keeps shut.
+ */
+type Psx = ReturnType<typeof consolePsx>;
+const change = (psx: Psx, write: (psx: Psx) => void): Psx => {
+    write(psx);
+    return psx;
+};
+
+function sotnAt(gameState: number): Psx {
+    return change(consolePsx(SOTN_US_BUILD), psx => {
+        psx.writeU32(SOTN_ADDR_API_EQUIP_DEFS, SOTN_DRA_LOAD_ADDR + SOTN_DRA_EQUIP_DEFS_OFF);
+        psx.writeU32(SOTN_ADDR_GAME_STATE, gameState);
+    });
+}
+
+/** Each game's screens with no save behind them: the phase each is read as, and the console that shows it. */
+const SCREENS: Readonly<Record<string, readonly (readonly [string, GameState['phase'], () => Psx])[]>> = {
+    'chrono-cross': [
+        ['boot', 'loading', () => consolePsx(CC_US_CD1_BUILD)],
+        ['title', 'title', () => change(seedActiveFieldConsole(), psx => {
+            psx.writeU32(CC_ADDR.OVERLAY_TAG, CC_OVERLAY.TITLE);
+            psx.write(CC_ADDR.SCREEN_SUBMODE, 1, CC_SUBMODE.TITLE);
+        })],
+    ],
+    'vagrant-story': [
+        ['boot', 'loading', () => consolePsx(VS_US_BUILD)],
+        ['title', 'title', () => change(seedWineCellarConsole(), psx => psx.writeU32(VS_ADDR.SLOT0_SIGNATURE, VS_SLOT0.TITLE_PRG))],
+    ],
+    'legend-of-mana': [
+        ['boot', 'loading', () => consolePsx(LOM_US_BUILD)],
+        ['title', 'title', () => change(consolePsx(LOM_US_BUILD), psx => {
+            seedReadyHero(psx);
+            psx.writeU32(LOM_ADDR_PRIMARY_OVERLAY, LOM_OVERLAY_TITLE);
+            psx.write(LOM_ADDR_GAME_STATE, 4, 8);
+        })],
+    ],
+    'castlevania-sotn': [
+        ['boot', 'title', () => consolePsx(SOTN_US_BUILD)],
+        ['title', 'title', () => sotnAt(SOTN_STATE_TITLE)],
+        ['a save loading', 'loading', () => sotnAt(SOTN_STATE_NOW_LOADING)],
+        ['the opening movie', 'cutscene', () => sotnAt(SOTN_STATE_VIDEO)],
+        ['the game over screen', 'cutscene', () => sotnAt(SOTN_STATE_GAME_OVER)],
+        ['the ending', 'cutscene', () => sotnAt(SOTN_STATE_ENDING)],
+    ],
+    'final-fantasy-tactics': [
+        ['boot', 'loading', () => consolePsx(FFT_US_BUILD)],
+        ['title', 'title', () => change(seedFftBattleConsole(), psx => {
+            psx.writeU32(FFT_ADDR_OVERLAY_MAIN, FFT_OVERLAY_OPEN_MAGIC);
+            psx.writeU32(FFT_ADDR_OPEN_DEPTH, 1);
+            psx.writeU32(FFT_ADDR_OPEN_HANDLERS, 2);
+        })],
+    ],
+    'chrono-trigger': [
+        ['boot', 'loading', () => consolePsx(CT_US_BUILD)],
+        ['title', 'title', () => change(consolePsx(CT_US_BUILD), psx => {
+            psx.writeU32(CT_RAM.residentSig0, CT_RESIDENT_SIG_WORD0);
+            psx.writeU32(CT_RAM.residentSig1, CT_RESIDENT_SIG_WORD1);
+            psx.writeU32(CT_RAM.overlayId, CT_OVERLAY.MC_READ);
+        })],
+    ],
+    xenogears: [
+        ['boot', 'loading', () => consolePsx(XG_US_CD1_BUILD)],
+        ['title', 'title', () => change(seedXgFieldConsole(), psx => psx.writeU32(XG_RAM.fieldMapNumber, XG_TITLE_FIELD_ID))],
+        ['a room loading', 'loading', () => change(seedXgFieldConsole(), psx => psx.write(XG_RAM.fieldTransitionDone, 1, 0))],
+    ],
+    'final-fantasy-vii': [
+        ['title', 'title', () => change(seedFf7Console(), psx => psx.write(FF7_RAM.save + FF7_SAVE.disc, 1, 0))],
+        ['a save loading', 'loading', () => seedFf7Console(0)],
+    ],
+};
+
+/* Each list of enemies in Ref, as the map build writes it */
+const ENEMY_LISTS: Readonly<Record<string, () => Readonly<Record<string, ActorFacts>>>> = {
+    'castlevania-sotn': () =>
+        Object.fromEntries(Array.from({ length: SOTN_ENEMY_LIST_ENTRIES }, (_, i) => [`entry-${i}`, { name: `Entry ${i}`, seenWhen: enemyListEntered(i) }])),
+    'chrono-trigger': () => {
+        const everyKind = Array.from({ length: CT_DISC_OFFSETS.romFoeCount }, (_, kind) => ({ kind, name: `Foe ${kind}`, hp: 1, level: 1, elements: [4, 4, 4, 4] }));
+        const entries = Array.from({ length: 16 }, () => [32, 0]).flat();
+        const everyFoe = Uint8Array.from([1, ...entries, ...everyKind.flatMap(({ kind }) => [0x83, kind, 0]), 0x00]);
+        return ctEnemyNotes(everyKind, () => everyFoe).actors;
+    },
+};
+
+/** A save with nothing done in it: whatever is asked of it is read, and is nought. */
+const allOf = <T>(value: T): Record<string, T> => new Proxy<Record<string, T>>({}, { get: () => value, has: () => true });
+const NEW_GAME = {
+    phase: 'in_stage', provenance: { source: 'ram', asOf: 0 }, locationId: 'a new game', position: null, objectives: {},
+    inventory: [], flags: allOf(false), counters: allOf(0), flagSets: allOf<number[]>(new Array<number>(4096).fill(0)),
+} satisfies GameState;
+
+/** Every `revealWhen` a catalogue holds, wherever it is, by where. */
+function revealsIn(value: unknown, at = ''): (readonly [string, Condition])[] {
+    if (typeof value !== 'object' || value === null) return [];
+    return Object.entries(value).flatMap(([key, child]) =>
+        key === 'revealWhen' && child ? [[at, child as Condition] as const] : revealsIn(child, `${at}/${key}`),
+    );
+}
+
+const opened = (pack: Catalogue, state: GameState): Set<string> => {
+    const cat = resolveNamedConditions(pack);
+    const ctx = createEvaluationContext(cat, state);
+    return new Set(revealsIn(cat).filter(([, gate]) => evaluate(gate, state, ctx) === 'met').map(([at]) => at));
+};
+/* what the core names below "Everything": an unknown is drawn, as it is for a thing not tracked */
+const named = (actors: Readonly<Record<string, ActorFacts>>, state: GameState): string[] =>
+    Object.entries(actors).filter(([, a]) => a.seenWhen && evaluate(a.seenWhen, state) !== 'unmet').map(([key]) => key);
+
+describe('a screen with no save read names nothing a new game keeps back', () => {
+    it('has the screens of every game, and every list of enemies', () => {
+        expect(Object.keys(SCREENS).sort()).toEqual(plugin.packs.map(p => p.id).sort());
+        expect(Object.keys(ENEMY_LISTS).sort()).toEqual(plugin.packs.filter(p => p.catalogue.actorNotes?.reference).map(p => p.id).sort());
+        for (const [id, list] of Object.entries(ENEMY_LISTS)) {
+            const actors = list();
+            expect(ActorNotesFileSchema.safeParse({ actors }).success, id).toBe(true);
+            expect(Object.keys(actors).length, id).toBeGreaterThan(40);
+            expect(named(actors, NEW_GAME), id).toEqual([]);
+        }
+    });
+
+    it.each(Object.entries(SCREENS).flatMap(([id, screens]) => screens.map(([screen, phase, seed]) => ({ id, screen, phase, seed }))))(
+        'CT-29, SOTN-23: $id, $screen',
+        ({ id, phase, seed }) => {
+            const psx = seed();
+            const pack = plugin.packs.find(p => p.id === id);
+            const source = plugin.sources.find(s => s.gameId === id);
+            guardNotNull(pack, `no pack ${id}`);
+            guardNotNull(source, `no source ${id}`);
+            const state = source.createSession(psx.memory)?.poll();
+            guardNotNull(state, 'the screen read as nothing at all');
+            expect(state.phase).toBe(phase);
+            const onNewGame = opened(pack.catalogue, NEW_GAME);
+            expect([...opened(pack.catalogue, state)].filter(at => !onNewGame.has(at))).toEqual([]);
+            const foes = ENEMY_LISTS[id]?.();
+            if (foes) expect(named(foes, state).length, 'enemies named').toBe(0);
+        },
+    );
+});

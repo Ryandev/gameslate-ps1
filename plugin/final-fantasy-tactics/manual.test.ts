@@ -86,10 +86,11 @@ const views = (e: ReferenceEntry, s: GameState) => {
 };
 
 /*
- * The turns of Chapters 1 to 3, each with the story value from which it is safe to tell, written
+ * The story's turns, each with the story value from which it is safe to tell, written
  * out here rather than read from manual.ts: the opening at Orbonne (1), the cadets' hunt to the
  * desert cellar (13), Thieves Fort to Zeakden (15), the princess's trail to Zaland (25), Goug to
- * the battle inside Lionel (31), Goland to the Orbonne vaults (39), Yardow to Riovanes (42). Place
+ * the battle inside Lionel (31), Goland to the Orbonne vaults (39), Yardow to Riovanes (42), then Chapter 4's: the sluice at Bethla
+ * (47), Limberry (50), Igros (52), St. Murond Temple (53) and the last battle (99). Place
  * names stay out: the gazetteer draws every one from the start.
  */
 const TWISTS: ReadonlyArray<readonly [number, RegExp]> = [
@@ -100,6 +101,11 @@ const TWISTS: ReadonlyArray<readonly [number, RegExp]> = [
     [31, /true face|Scorpio stone inside|monstrous form|set a trap|Gafgarion fell|not the true princess|arranged Ovelia['’]s abduction|took her to Goltana|fought the Bart Company/i],
     [39, /heretic|heresy|carried off by its knights|book vaults|Wiegraf alive|church['’]s armour|Virgo stone|Germonik|met Olan/i],
     [42, /Velius|demon|Barinten|shot aimed|Wiegraf is no more|Aries stone|in Ramza['’]s company|met Ramza alone|take her back/i],
+    [47, /floodgates|church['’]s plan|Larg is dead|Goltana had locked up/i],
+    [50, /marquis['’]s crypt|Zalera|an angel|changed sides|Goltana is dead/i],
+    [52, /brothers are dead|poisoned|Adramelk/i],
+    [53, /knights of St\. Murond|open a way from|been using|raised again/i],
+    [99, /Alma is free|Hashmalum|Altima|airship blew apart|the game['’]s to tell/i],
 ];
 
 /* each person met on the way, by bare name, and the story value from which they may be named */
@@ -119,6 +125,10 @@ const NAMED_FROM: ReadonlyArray<readonly [string, number]> = [
     ['Rafa', 42],
     ['Malak', 42],
     ['Barinten', 42],
+    ['Orlandu', 47],
+    ['Vormav', 50],
+    ['Meliadoul', 50],
+    ['Funeral', 53],
 ];
 
 /* each person met on the way, and the story value of the milestone after their first scene */
@@ -137,9 +147,9 @@ const MEETS: ReadonlyArray<readonly [string, number]> = [
 ];
 
 /*
- * What the manual never tells, Chapter 4's turns and the ending among them: no string anywhere in
- * the pack may. The Lucavi's names but Velius's (told at 42), whom the stones' holders become, the
- * church's secret, the princess's birth, the Beoulves' crimes and fates, and the ending.
+ * Chapter 4's turns and the ending: only the story's own Chapter 4 parts may tell them, and no
+ * other string anywhere in the pack. The Lucavi's names but Velius's (told at 42), whom the stones'
+ * holders become, the church's secret, the princess's birth, the Beoulves' crimes and fates.
  */
 const HELD_BACK =
     /Lucavi|Queklain|Zalera|Adramelk|Hashmalum|Altima|Ultima|Belias|Bloody Angel|poison|\bFuneral\b|Funebris|Vormav|Meliadoul|\bking\b.*Delita|Delita.*\bking\b|stand-in|impostor|undead|vampire|\bspy\b|treason|framed|Celia|\bLede\b|Rofel|Durai|conspiracy|vessel|resurrect|pact stone|transform|unmask|Reis.{0,40}(human|curse)/i;
@@ -212,9 +222,9 @@ describe("FFT-01: Ref reads like the game's manual", () => {
     });
 });
 
-describe('FFT-02: the story so far opens battle by battle, Chapters 1 to 3', () => {
+describe('FFT-02: the story so far opens battle by battle, Chapters 1 to 4', () => {
     it('FFT-02: tells the parts in the story’s order', () =>
-        expect(story.map(e => e.id)).toEqual((['orbonne', 'cadets', 'zeakden', 'escort', 'lionel', 'vaults', 'riovanes'] as const).map(storyEntryId)));
+        expect(story.map(e => e.id)).toEqual((['orbonne', 'cadets', 'zeakden', 'escort', 'lionel', 'vaults', 'riovanes', 'bethla', 'limberry', 'igros', 'murond', 'airships'] as const).map(storyEntryId)));
 
     /* the story value each part opens at, and the milestone or chapter start it is, written out */
     const OPENS: ReadonlyArray<readonly [FftStoryStage, number]> = [
@@ -225,12 +235,18 @@ describe('FFT-02: the story so far opens battle by battle, Chapters 1 to 3', () 
         ['lionel', 31],
         ['vaults', 39],
         ['riovanes', 42],
+        ['bethla', 47],
+        ['limberry', 50],
+        ['igros', 52],
+        ['murond', 53],
+        ['airships', 99],
     ];
 
     it.each(OPENS)('FFT-02: %s opens at story value %i, and not one value before', (stage, progress) => {
         const e = entry(FFT_STORY_SECTION_ID, storyEntryId(stage));
         expect(reveal(e, decodeAt(progress))).toBe('met');
-        expect(reveal(e, decodeAt(progress - 1))).toBe('unmet');
+        /* the last battle's value follows 53: the game sets none between */
+        expect(reveal(e, decodeAt(progress === 99 ? 53 : progress - 1))).toBe('unmet');
         expect(reveal(e, decodeAt(0))).toBe('unmet');
     });
 
@@ -285,9 +301,9 @@ describe('FFT-02: the story so far opens battle by battle, Chapters 1 to 3', () 
     });
 
     it('FFT-02: the twist and name lists catch every line of each part at its own value, so a reworded line can’t slip past them', () => {
-        const AT: Readonly<Record<FftStoryStage, number>> = { orbonne: 1, cadets: 13, zeakden: 15, escort: 25, lionel: 31, vaults: 39, riovanes: 42 };
+        const AT: Readonly<Record<FftStoryStage, number>> = { orbonne: 1, cadets: 13, zeakden: 15, escort: 25, lionel: 31, vaults: 39, riovanes: 42, bethla: 47, limberry: 50, igros: 52, murond: 53, airships: 99 };
         /* titles that tell nothing a player hasn't been shown by the time the list is drawn */
-        const PLAIN = new Set(['', 'The princess at Orbonne', 'Cadets of Gariland', 'The princess’s trail', 'Below the monastery', 'The roof of Riovanes']);
+        const PLAIN = new Set(['', 'The princess at Orbonne', 'Cadets of Gariland', 'The princess’s trail', 'Below the monastery', 'The roof of Riovanes', 'Flood at Bethla', 'Brother against brother', 'The raised angel']);
         const uncaught: string[] = [];
         for (const stage of FFT_STORY_ORDER) {
             const at = AT[stage];
@@ -304,7 +320,7 @@ describe('FFT-02: the story so far opens battle by battle, Chapters 1 to 3', () 
     it('FFT-02: no section’s heading or intro, always drawn, tells anything of the story', () => {
         expect(sections.flatMap(s => [s.title, s.intro ?? '']).filter(t => told(t, 0) || TURNS.test(t) || HELD_BACK.test(t))).toEqual([]);
         const s = section(FFT_STORY_SECTION_ID);
-        expect([s.title, s.intro]).toEqual(['The Story So Far', 'Chapters 1 to 3, each part once your save is past the battles it tells.']);
+        expect([s.title, s.intro]).toEqual(['The Story So Far', 'Chapters 1 to 4, each part once your save is past the battles it tells.']);
     });
 });
 
@@ -355,7 +371,7 @@ describe('FFT-03: characters: the manual’s and the opening’s from the start,
 
     it('FFT-03: the name list covers every person who waits', () =>
         expect(section('people').entries.filter(e => e.revealWhen).map(e => e.title.split(',')[0] ?? e.title).sort()).toEqual(
-            NAMED_FROM.map(([n]) => n).filter(n => !['Besrodio', 'Boco', 'Zalmo', 'Barinten'].includes(n)).sort(),
+            NAMED_FROM.map(([n]) => n).filter(n => !['Besrodio', 'Boco', 'Zalmo', 'Barinten', 'Orlandu', 'Vormav', 'Meliadoul', 'Funeral'].includes(n)).sort(),
         ));
 
     it('FFT-03: says only these lines of each person, so a new or reworded line fails until someone has read it for spoilers at that person’s value', () => {
@@ -429,8 +445,16 @@ describe('FFT-05: the rest of the pack keeps the story’s turns back', () => {
     const manualIds = new Set(MANUAL_IDS);
     const outsideManual = strings({ ...cat, reference: sections.filter(s => !manualIds.has(s.id)) }, []);
 
-    it('FFT-05: no mission, step, heading, chip, item or manual text tells what the manual never does', () =>
-        expect(strings(cat, []).filter(t => HELD_BACK.test(t))).toEqual([]));
+    it('FFT-05: nothing but the story’s own Chapter 4 parts tells that chapter’s turns, and none of them how the game ends', () => {
+        const chapter4 = new Set((['bethla', 'limberry', 'igros', 'murond', 'airships'] as const).map(storyEntryId));
+        const reference = sections.map(s => ({ ...s, entries: s.entries.filter(e => !chapter4.has(e.id)) }));
+        expect(strings({ ...cat, reference }, []).filter(t => HELD_BACK.test(t))).toEqual([]);
+        const parts = story.filter(e => chapter4.has(e.id));
+        expect(parts).toHaveLength(5);
+        /* 99 is set as the ending starts, so nothing says what it goes on to show */
+        const ENDING = /\bking\b|\bqueen\b|marr(y|ied)|Olan|Durai|chocobo|funeral of|burned|stab|surviv|\blive[sd]?\b|alive/i;
+        expect(parts.flatMap(textOf).filter(t => ENDING.test(t))).toEqual([]);
+    });
 
     it('FFT-05: nothing outside the manual, which has no gates, tells a turn the manual opens later', () =>
         expect(outsideManual.filter(t => TURNS.test(t))).toEqual([]));

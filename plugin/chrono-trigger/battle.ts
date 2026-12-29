@@ -1,6 +1,7 @@
 import type { Bytes, EnemyActor } from '@gameslate/sdk';
 import type { GameMemory } from '@gameslate/sdk/plugin';
 import { CT_BATTLE, CT_CHAR_OFF, decodeCtFixedText } from './addresses.js';
+import { ctFoeKey } from './foes.js';
 import { ctFieldPixelToWorld } from './map.js';
 
 /*
@@ -27,7 +28,7 @@ export interface CtRawFighter {
  * The kinds whose fight is a boss's: ids from Data Crystal's list, each checked against the
  * disc's own name for it, and which are bosses from Wikibooks' walkthrough.
  */
-const CT_BOSS_KINDS: ReadonlySet<number> = new Set([
+export const CT_BOSS_KINDS: ReadonlySet<number> = new Set([
     0x0a, // Mammon M.
     0x25, 0xb0, // Zeal, twice over
     0x35, 0x37, 0xb8, // Giga Mutant, TerraMutant, Mega Mutant
@@ -137,6 +138,7 @@ export function ctFoes(fighters: readonly CtRawFighter[], mapId: number): EnemyA
                 y,
                 z,
                 roomId: mapId,
+                ...(f.name === '' ? {} : { notes: ctFoeKey(f.id) }),
                 ...(hasBar ? { health: { left: f.hp, full: f.maxHp } } : {}),
                 ...(hasBar && CT_BOSS_KINDS.has(f.id) ? { boss: true as const } : {}),
             };

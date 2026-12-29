@@ -98,7 +98,7 @@ function poll(psx: Psx) {
 describe('Chrono Trigger: a battle on the map', () => {
     it('CT-12: a foe stands where it does in the room, named as the game names it, with its health', () => {
         expect(poll(battle()).enemies).toEqual([
-            { id: 'foe_5', label: 'Green Imp', x: 182, y: 0, z: -319, roomId: 0x70, health: { left: 9, full: 32 } },
+            { id: 'foe_5', label: 'Green Imp', x: 182, y: 0, z: -319, roomId: 0x70, notes: 'foe-0d', health: { left: 9, full: 32 } },
         ]);
         expect(poll(battle({ hp: 32 })).enemies?.[0]?.health).toEqual({ left: 32, full: 32 });
     });
