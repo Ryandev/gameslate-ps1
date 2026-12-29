@@ -39,30 +39,36 @@ const textures = (red: number): Uint8Array =>
         ...words(0x1101, 0, 0, 480, 0, 0, 2, 1, 0, 0x8000 | red),
     ]);
 
-/** One triangle, 10 wide and 20 high, seen from the front, in the texture above. */
-function triangle(): Uint8Array {
+const TRIANGLE = [[0, 0, 0], [10, 0, 0], [0, 20, 0]] as const;
+const QUAD = [...TRIANGLE, [10, 20, 0]] as const;
+const DRAW_TRIANGLE = 0x24;
+const DRAW_QUAD = 0x2c;
+
+/** One face, 10 wide and 20 high, seen from the front, in the texture above. */
+function faceOf(corners: readonly (readonly number[])[]): Uint8Array {
     const head = 0x10 + 0x38;
-    const points = [[0, 0, 0], [10, 0, 0], [0, 20, 0]].flatMap(p => [...p, 0]);
-    const at = { points: head, faces: head + 24, draw: head + 24 + 12 };
-    const out = new Uint8Array(at.draw + 16);
+    const points = corners.flatMap(p => [...p, 0]);
+    const faces = head + points.length * 2;
+    const at = { points: head, faces, draw: faces + 12 };
+    const out = new Uint8Array(at.draw + 20);
     const view = new DataView(out.buffer);
     view.setUint32(0, 1, true);
-    view.setUint16(0x12, 3, true);
+    view.setUint16(0x12, corners.length, true);
     view.setUint16(0x16, 1, true);
     view.setUint32(0x18, at.points, true);
     view.setUint32(0x20, at.faces, true);
     view.setUint32(0x24, at.draw, true);
     points.forEach((v, i) => view.setInt16(at.points + i * 2, v, true));
     view.setUint16(at.faces + 2, 1, true);
-    [0, 1, 2].forEach((v, i) => view.setUint16(at.faces + 4 + i * 2, v, true));
-    /* the page at 320, 256, then the colours at 0, 480, then a textured triangle */
-    out.set([0x15, 0, 0, 0xc4, 0x00, 0x78, 0, 0xc8, 0, 0, 0, 0x24, 0, 0, 0, 0], at.draw);
+    corners.forEach((_, i) => view.setUint16(at.faces + 4 + i * 2, i, true));
+    /* the page at 320, 256, then the colours at 0, 480, then a textured face */
+    out.set([0x15, 0, 0, 0xc4, 0x00, 0x78, 0, 0xc8, 0, 0, 0, corners.length === 4 ? DRAW_QUAD : DRAW_TRIANGLE], at.draw);
     return out;
 }
 
 /** The joints' parts and parents, then the end of the list. */
-const model = (joints: readonly (readonly [part: number, parent: number])[]): Uint8Array =>
-    archive([textures(31), triangle(), words(...joints.flat(), END, END), new Uint8Array(32)]);
+const model = (joints: readonly (readonly [part: number, parent: number])[], { red = 31, face = faceOf(TRIANGLE) } = {}): Uint8Array =>
+    archive([textures(red), face, words(...joints.flat(), END, END), new Uint8Array(32)]);
 
 /** One pose: a turn (4096ths about z) and a place a joint. */
 function movements(joints: readonly { turn: number; at: readonly number[] }[]): Uint8Array {
@@ -94,6 +100,41 @@ describe('XG-33: each Gear has the picture of its own model', () => {
         expect(face?.texel(0, 0)).toBe(0xff0000ff);
         /* below the two lines the texture has, nothing */
         expect(face?.texel(0, 2)).toBe(0);
+    });
+
+    it('XG-33: a face of four corners is drawn whole, as the two triangles either side of its middle', () => {
+        const triangles = cornersOf(readXgGear(model([[0, NONE]], { face: faceOf(QUAD) }), movements([still]))).map(t => t.map(String));
+        const [first = [], second = []] = triangles;
+        expect(triangles).toHaveLength(2);
+        expect(new Set([...first, ...second]).size).toBe(4);
+        /* the side they share runs across the middle: the second corner and the third */
+        expect(first.filter(c => second.includes(c)).sort()).toEqual(cornersOf(readXgGear(model([[0, NONE]]), movements([still]))).flat().slice(1).map(String).sort());
+    });
+
+    it('XG-33: each Gear is drawn from its own files, the two after the number its slot has in the table', () => {
+        /* each slot's files start somewhere of their own, and its model is a red of its own */
+        const startOf = (slot: number): number => 5 + slot * 3;
+        const redOf = (slot: number): number => slot + 1;
+        const battle = new Uint8Array(XG_GEAR_TABLE.at + XG_GEAR_TABLE.slots * 2);
+        const files = new Map<number, Uint8Array>();
+        for (let slot = 0; slot < XG_GEAR_TABLE.slots; slot++) {
+            battle[XG_GEAR_TABLE.at + slot * 2] = startOf(slot);
+            files.set(startOf(slot) + 1, model([[0, NONE]], { red: redOf(slot) }));
+            files.set(startOf(slot) + 2, movements([still]));
+        }
+        const asked: number[] = [];
+        const out = xgGearOutputs({
+            readFile(dir, file) {
+                if (dir === XG_DISC_DIRS.menuUi && file === XG_GEAR_TABLE.file) return battle;
+                if (dir !== XG_DISC_DIRS.gears) return null;
+                asked.push(file);
+                return files.get(file) ?? null;
+            },
+        });
+        const slots = XG_GEARS.map(g => g.gearSlots[0] ?? -1);
+        expect(asked).toEqual(slots.flatMap(slot => [startOf(slot) + 1, startOf(slot) + 2]));
+        const reds = out.map(o => (o.kind === 'image' ? Math.max(...o.pixels.filter((_, i) => i % 4 === 0)) : -1));
+        expect(out.map((o, i) => [o.id, reds[i]])).toEqual(XG_GEARS.map((g, i) => [xgGearIconId(g.id), ((redOf(slots[i] ?? -1) << 3) | (redOf(slots[i] ?? -1) >> 2))]));
     });
 
     it('XG-33: a whip’s ten links are left out, or the Gear is small in its picture', () => {
