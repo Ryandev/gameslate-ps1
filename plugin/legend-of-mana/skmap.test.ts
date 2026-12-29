@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { PsxDisc } from '../psx-iso.js';
 import { CD_RES_FIELD_MAP_BASE, CD_RES_FIELD_SCENE_BASE, type LomCdIndex } from './decompress.js';
 import { LOM_EVENTS } from './items.js';
+import { buildLomLandMap } from './map.js';
 import { LOM_LANDS } from './places.js';
 import {
     extractLomEventLabels,
@@ -288,7 +289,7 @@ describe('Legend of Mana SKmapDat & .IMG room parser (disc-free)', () => {
         });
         expect(room?.spawns).toEqual([[120, 30, 240]]);
         /* LOM-15: the chest stands on the slope, and the door as high as its marker says */
-        expect(room?.chests).toEqual([{ position: [150, 12, 140], opened: { index: 0, mask: 1 }, gives: { item: 0x89 } }]);
+        expect(room?.chests).toEqual([{ number: 0, position: [150, 12, 140], opened: { index: 0, mask: 1 }, gives: { item: 0x89 } }]);
         expect(room?.exits).toEqual([
             { position: [200, 16, 300], targetSceneId: LOM_WORLD_MAP_TARGET },
             { position: [310, 0, 90], targetSceneId: 36 },
@@ -377,6 +378,38 @@ describe('Legend of Mana SKmapDat & .IMG room parser (disc-free)', () => {
         expect(givenBy(0x39, 0x64)).toEqual([{ lucre: 0x64 }]);
         expect(() => givenBy(0x14, 0x64)).toThrow(/unknown opcode 0x14/);
         expect(() => givenBy(0x13, 0x100)).toThrow(/gives 256/);
+    });
+
+    it('LOM-24: an item is named by the row of the disc’s list that has its number', () => {
+        const [list, rows] = [0x17f58, 256];
+        const menu = new Uint8Array(list + rows * 2 + rows * 8);
+        const view = new DataView(menu.buffer);
+        for (let row = 0; row < rows; row++) {
+            const at = rows * 2 + row * 8;
+            view.setUint16(list + row * 2, at, true);
+            menu.set(Uint8Array.from(`Row ${row}`, c => c.charCodeAt(0)), list + at);
+        }
+        const MENU_LBA = 50;
+        const { disc } = discOf([{ id: 18, code: 'MHM_RM00', lba: 200, img: buildSyntheticSceneImg(7, { ...CHEST, gives: [0x13, 0x89] }) }]);
+        const index = indexLomDiscScenes({
+            ...disc,
+            findFile: p => (p === 'BIN/MENU.BIN' ? { name: 'MENU.BIN', lba: MENU_LBA, size: menu.length, isDirectory: false } : disc.findFile(p)),
+            readRange: (lba, size) => (lba === MENU_LBA ? menu : disc.readRange(lba, size)),
+        });
+        expect([0, 0x89, 255].map(index.itemName)).toEqual(['Row 0', 'Row 137', 'Row 255']);
+        const pins = buildLomLandMap({ id: 'home', name: 'Home' }, index.landRooms('home'), index).location.map?.layers[0]?.landmarks ?? [];
+        expect(pins.filter(p => p.id.startsWith('chest_')).map(p => p.label)).toEqual(['Treasure Chest', 'Treasure Chest: Row 137']);
+    });
+
+    it('LOM-08: a chest keeps its number when the one before it isn’t drawn, so a player’s own tick stays on it', () => {
+        /* an Event's chest first, and a chest of the room's own in the place of the cave doorway */
+        const img = buildSyntheticSceneImg(7, { ...CHEST, flag: 0xff, placedWhile: { flag: 0x11ec, min: 7, max: 7 } });
+        img.set(buildSyntheticSceneImg(7).subarray(0x34, 0x34 + 48), 0x34 + 48);
+        const { disc } = discOf([{ id: 18, code: 'MHM_RM00', lba: 200, img }]);
+        const rooms = indexLomDiscScenes(disc).landRooms('home');
+        const { location } = buildLomLandMap({ id: 'home', name: 'Home' }, rooms, { findLand: () => undefined, itemName: () => 'Thing' });
+        const pins = location.map?.layers[0]?.landmarks ?? [];
+        expect(pins.map(p => p.id).filter(id => id.startsWith('chest_'))).toEqual(['chest_s18_1', 'chest_s18_1_taken']);
     });
 
     it('LOM-07: a chest is opened by the one flag its script sets and the game places it by', () => {

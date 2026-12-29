@@ -90,7 +90,7 @@ describe('Legend of Mana North-up map projection & compass heading', () => {
             { solid: false, slope: false, height0: 10, height1: 0, corners: null, points: [[0, 0], [20, 0], [20, 20]] },
         ],
         exits: [{ position: [40, 30, 0], targetSceneId: 99 }],
-        chests: [{ position: [10, 10, 20], opened: { index: 0, mask: 1 }, gives: { item: 7 } }],
+        chests: [{ number: 0, position: [10, 10, 20], opened: { index: 0, mask: 1 }, gives: { item: 7 } }],
         spawns: [],
     };
 

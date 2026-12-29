@@ -73,6 +73,8 @@ export interface LomRoomExit {
 }
 
 export interface LomRoomChest {
+    /** Which of its scene's chests it is on the disc, any that isn't drawn counted too: a player's own tick is kept by it. */
+    readonly number: number;
     readonly position: Vec3;
     /** The bit of `LOM_CHEST_FLAGS` its own script sets as it opens. */
     readonly opened: { readonly index: number; readonly mask: number };
@@ -503,6 +505,7 @@ export function parseLomSceneFloorplan(
 
     /* 5. `FieldLayoutRecord` chests & actor-triggered cave/fork doorways (`48` B each) */
     const chests: LomRoomChest[] = [];
+    let chestsOnDisc = 0;
     if (layoutOff + 4 <= eventOff) {
         const recordCount = imgView.getUint32(layoutOff, true);
         for (let i = 0; i < recordCount; i++) {
@@ -526,9 +529,10 @@ export function parseLomSceneFloorplan(
                 if (sIdx < scriptCount) {
                     const sOff = evView.getUint16(sIdx * 2, true);
                     if (matchesSignature(evBytes, sOff, COMMON_CHEST_SIGNATURE)) {
+                        const number = chestsOnDisc++;
                         const opened = chestOpenedBit(imgView, rOff);
                         /* LOM-08: the Event's own chest can never tick, so it isn't drawn */
-                        if (opened) chests.push({ position: [wx, floorUnder(polygons, [wx, wz]), wz], opened, gives: chestGives(imgView, rOff, evBytes) });
+                        if (opened) chests.push({ number, position: [wx, floorUnder(polygons, [wx, wz]), wz], opened, gives: chestGives(imgView, rOff, evBytes) });
                         continue;
                     }
                 }

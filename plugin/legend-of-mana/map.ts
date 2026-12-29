@@ -264,10 +264,10 @@ function landmarksForLomRoom(
         });
     });
 
-    room.chests.forEach((chest, idx) => {
+    room.chests.forEach(chest => {
         const { gives } = chest;
         const chestPins = treasurePins({
-            id: `chest_s${room.sceneId}_${idx}`,
+            id: `chest_s${room.sceneId}_${chest.number}`,
             label: 'Treasure Chest',
             contents: 'item' in gives ? disc.itemName(gives.item) : `${gives.lucre} Lucre`,
             world: onPainting(chest.position),

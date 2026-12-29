@@ -25,6 +25,7 @@ import { buildLomLandMap, type LomNames } from './map.js';
 import { lomPack } from './pack.js';
 import { LOM_LANDS } from './places.js';
 import { indexLomDiscScenes, lomRoomByCode, lomRoomsOfMaps, type LomRoomChest, type LomRoomFloorplan } from './skmap.js';
+import { readPng } from './screens.fixtures.js';
 import { lomSource } from './source.js';
 
 const SCENES = 935;
@@ -53,8 +54,33 @@ const roomOf = (opened: ReadonlyArray<LomRoomChest['opened']>): LomRoomFloorplan
     polygons: [],
     exits: [],
     spawns: [],
-    chests: opened.map((o, i) => ({ position: [40 + 40 * i, 0, 100], opened: o, gives: { item: HELD } })),
+    chests: opened.map((o, i) => ({ number: i, position: [40 + 40 * i, 0, 100], opened: o, gives: { item: HELD } })),
 });
+
+/* the line of the message box's words on the emulator's 350 x 240 screen, inside the box's own edges */
+const WORDS = { left: 52, right: 290, top: 32, bottom: 44 };
+/* red, green and blue together: the ink is darker than this and the box lighter */
+const INK = 330;
+
+/** The letters on the message box's line, left to right, each as its own picture: a blank column parts two. */
+function lettersOnScreen(file: string): string[] {
+    const { width, rgb } = readPng(file);
+    const letters: string[] = [];
+    let letter = '';
+    for (let x = WORDS.left; x <= WORDS.right; x++) {
+        let column = '';
+        for (let y = WORDS.top; y < WORDS.bottom; y++) {
+            const at = (y * width + x) * 3;
+            column += (rgb[at] ?? 0) + (rgb[at + 1] ?? 0) + (rgb[at + 2] ?? 0) < INK ? '#' : '.';
+        }
+        if (column.includes('#')) letter += `${column}|`;
+        else if (letter !== '') {
+            letters.push(letter);
+            letter = '';
+        }
+    }
+    return letters;
+}
 
 const statusOf = (psx: ReturnType<typeof consolePsx>): GameState => {
     const state = lomSource.createSession(psx.memory)?.poll();
@@ -186,6 +212,50 @@ describe('Legend of Mana chests', () => {
         }
         expect(withChests).toBeGreaterThan(0);
     });
+
+    it.skipIf(!run || !rom)('LOM-24: a chest holds what the game’s own message says as it opens, read letter by letter off the screen', () => {
+        withLomDisc(rom, disc => {
+            const index = indexLomDiscScenes(disc);
+            const rooms = new Map(LOM_LANDS.flatMap(l => index.landRooms(l.id)).map(r => [r.sceneId, r]));
+            const messages: { said: string; letters: string[] }[] = [];
+            const known = new Set<string>();
+            for (const frame of fs.readdirSync(run).sort()) {
+                const file = path.join(run, frame, 'ram.bin');
+                if (!fs.existsSync(file)) continue;
+                const psx = consolePsx(LOM_US_BUILD);
+                psx.ram.set(fs.readFileSync(file));
+                const state = lomSource.createSession(psx.memory)?.poll();
+                const bytes = state?.flagSets?.[LOM_CHESTS_SET] ?? [];
+                for (const { opened, gives } of rooms.get(state?.position?.roomId ?? -1)?.chests ?? []) {
+                    const bit = `${opened.index}:${opened.mask}`;
+                    if (((bytes[opened.index] ?? 0) & opened.mask) === 0 || known.has(bit)) continue;
+                    known.add(bit);
+                    messages.push({ said: 'item' in gives ? index.itemName(gives.item) : `${gives.lucre} Lucre`, letters: [] });
+                }
+                /* the message comes up letter by letter, and is whole at its longest */
+                const last = messages.at(-1);
+                if (!last) continue;
+                const letters = lettersOnScreen(path.join(run, frame, 'screen.png'));
+                if (letters.length > last.letters.length) last.letters = letters;
+            }
+            expect(messages).toHaveLength(7);
+            /* a letter is drawn one way, and no two letters the same way, in all the messages together */
+            const [pictureOf, letterOf] = [new Map<string, string>(), new Map<string, string>()];
+            for (const { said, letters } of messages) {
+                const words = [...`You get ${said}!`.replaceAll(' ', '')];
+                expect(letters.length, said).toBe(words.length);
+                words.forEach((letter, i) => {
+                    const picture = letters[i] ?? '';
+                    expect(pictureOf.get(letter) ?? picture, `the ${letter} of ${said}`).toBe(picture);
+                    expect(letterOf.get(picture) ?? letter, `the ${letter} of ${said}`).toBe(letter);
+                    pictureOf.set(letter, picture);
+                    letterOf.set(picture, letter);
+                });
+            }
+            expect(pictureOf.size).toBeGreaterThan(20);
+        });
+        /* not a budget: the disc's every room, and the run's 2 MiB snapshots */
+    }, 300_000);
 
     it.skipIf(!run || !rom)('LOM-07: as the game opens a chest, the pin beside the player ticks, and stays ticked out on the World Map', () => {
         withLomDisc(rom, disc => {
