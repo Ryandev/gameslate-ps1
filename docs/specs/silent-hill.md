@@ -47,5 +47,15 @@ wasn't, is in the game's README, under Verification.
   drawn at no level, and none is drawn, or told of, on a sheet he hasn't got.
 - **SH1-20** Harry is where the game's own arrow is on that sheet, facing the same way, on the place's own floor whichever number the game
   has the sheet by, and nowhere on a sheet the game puts no arrow on or that is another place's.
+- **SH1-21** What an event of the game sets, asks for or leads to, and where, is read from the disc's own map files, within
+  fixed bounds. A file that isn't a map's, or whose lists point outside it or never end, stops the build of the maps: nothing is made up from it.
+- **SH1-22** The sheet a room is on is the one the doors that lead to it carry. A room no door settles, or that two sheets
+  could have, is on none.
+- **SH1-23** A step's mark on the Map is where the disc has the event that ends it: the thing picked up, the place a key is used, or the door
+  to where the step goes, put on the sheet by the numbers the game places its own arrow with. No place is written in the plugin. If the events
+  of a step are not at one spot of one sheet, the build stops. A step no event settles has no mark.
+- **SH1-24** A mark is on the Map only while its step is next, only on a sheet the player has, and one at a time: a step with several
+  things to do has the mark at the first that isn't done.
+- **SH1-25** A mark says its step's title and nothing more.
 - **SH1-26** What the pages wait for is worked out once as the plugin loads, not once for every step or thing that asks: the
   app switches off a plugin that takes over 3 seconds to load.

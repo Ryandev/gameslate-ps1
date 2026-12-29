@@ -6,7 +6,7 @@
 |---|---|---|---|---|---|---|---|
 | [Silent Hill](README.md) | `SLUS-00707.1c2b2258` (shared saves) | Textured 2D · multi-floor | pan/zoom, 2D rotate | player (heading+room) | POIs, notes | items (full)+gear; missions (main) | ref (4), chips |
 
-**2 stars: 38%**
+**2 stars: 39%**
 
 Map 10 of 26, Items 3 of 8, Missions 1 of 7, Manual 4 of 14, Chat 2 of 3
 
@@ -62,6 +62,9 @@ Facts only were taken: names, offsets, formats and flag numbers. None of its cod
   the game can still have the other one up in the police station and the antique shop. The Map shows the place's own (`shOwnSheet`).
 - **Harry isn't drawn** while a scene back in the school shows the town's sheet to mark a place on it, nor when he first wakes in the changed hospital, where the game
   still has the town's sheet up.
+- **Next is marked** for 47 of the walkthrough's 82 steps, on the sheet its place is on, once the player has that sheet (`step-pins.ts`). The mark is where the disc's own list of
+  events has the thing to pick up, the place a key is used, or the door to go through; `step-spots.ts` says which event, and no place is written anywhere. A step
+  with several things to do has the mark at the first that isn't done.
 - **The app shows it in the dark too**, where the game says it is too dark to look.
 - **The red marks** the game draws on doors tried and places found are on the sheet, each by its own story flag and at every spoiler level: they are Harry's own notes, not what is
   still to come. A door has two, scribbled out and open. Which piece goes where, and under which flag, is read off the disc and off the running game (`sheets/marks.ts`); the
@@ -81,7 +84,19 @@ Facts only were taken: names, offsets, formats and flag numbers. None of its cod
 - **Not tracked:** the last fight: the save keeps nothing of it.
 - **Not tracked:** whether each choice that decides the ending is made, beyond the steps that tick. The decomp names no mark for one of the two.
 - **Not shown:** save points, how many creatures are about, Game Over, pictures of items, ordinary creatures in the Manual, and a creature's full health, which the game doesn't keep.
+- **Not shown:** a mark for Next on 35 steps:
+  - every step of the last chapter: that part has no paper map;
+  - the disc gives the event no place: "Follow the girl into the alley", "Clear the way in the boiler room", "Face what waits below", "Try every floor in the elevator",
+    "Win on the roof, then go to the waterworks", "Climb out by the last ladder", "Go back and find the open manhole", "Take the tunnels to the amusement park" and "Go to the merry-go-round";
+  - no event on the disc's lists sets the mark that ends the step: "Open the back door on Levin Street", "Read the open book in the library" and
+    "Get out by the back and reach the hospital";
+  - the doors don't settle which sheet the room is on: "Find the office in the sewers" and "Search the bloody water on the upper level";
+  - the room is on no sheet: "Search the first room below" and "Enter the last room below";
+  - the sheet is itself what the step picks up: "Take the map and read the desk" and "Take the map from the notice board";
+  - the key only shows on the disc where it is used: "Stop at the bar on Bachman Road".
 - **Can be wrong:** in the police station and the antique shop the game can still have the town's other sheet up, which has marks of its own. The Map shows the place's own sheet, with that one's.
+- **Can be wrong:** the distance Wayfind gives. The app has one scale for a game and each sheet has its own: it is right in the resort, twice too far in the middle of the town, 4 times
+  in the sewers, 10 in the school and 15 in the hospital. The line and the direction are right.
 - **Can be wrong:** while the game asks whether to pick a thing up it has set its mark already, so the step ticks, and unticks if the player leaves it.
 - **Can be wrong:** a few steps are shown over only by the place they lead to. If the player walks back from there before the next mark, Next goes back to that
   step until they return: over the drawbridge and back, or out of the Town Center without the rifle.
@@ -95,7 +110,7 @@ Everything here was seen on 2026-12-29 in RetroArch's PCSX-ReARMed with the core
   nothing of a game in them.
 - **Shared saves:** 24 saves by Darsel, ohnoitschris and Warhawk (their cards in [MemCard-Pro-Packs](https://github.com/Pezz82/MemCard-Pro-Packs), MIT by its own licence file, which says the saves came from GameFAQs and other sites; none is in this repo), from the
   school to the last fight, on Easy, Normal and Hard. Each was loaded from power-on by a recipe written first and followed blind
-  (`verify/silent-hill-load-save.steps`), then its paper map and its whole item list were opened. `save-runs.test.ts` reads all 874 snapshots when `SH_SAVE_RUNS` is set.
+  (`verify/silent-hill-load-save.steps`), then its paper map and its whole item list were opened. `save-runs.test.ts` reads all 990 snapshots when `SH_SAVE_RUNS` is set.
 - **A door:** out of the hospital into the street, from one of those saves, snapshots several times a second. The main state went from 11 to 10 with 11 before it, and stayed there
   until the street stood; the map's number changed at once, the sheet and his place a moment later. It reads as loading, with the bag and the story kept, and Harry back on the
   town's sheet after it, on the very spot of the game's arrow (`verify/silent-hill-door.steps`). A saved game loading had 4 before it.
@@ -110,12 +125,14 @@ Everything here was seen on 2026-12-29 in RetroArch's PCSX-ReARMed with the core
 | Harry's place and facing | On the game's own map screen beside ours, on a street, in the school and in the hospital; turned and walked west, then north, with the game's arrow following |
 | The sheet on show, and the sheets he has | 24 saves: always one of the place's own, and none in the last part |
 | The red marks | The game's own map screen beside ours on 14 saves' sheets, 8 of the 23, with 1 to 36 marks each: the same marks in the same places, nine in ten of their dots within a tenth of the game's colour, the rest where marks cross, under the game's arrow or in its dither. On the other sheets, only against the game's own drawing routine run from the disc, each flag alone and all together |
+| The lists of events against the game's map screen | 22 saves stand within 0.6 m of their own save point's row. In a street, a drink taken at its row set that row's mark, with the game's arrow at the mark's spot. In the school, the door of the infirmary opened at its row, with the arrow there; what lies in that room was taken already |
+| Next's mark in the app | On saves in the town, the school and the hospital, on a phone and an iPad; on another floor and another place's sheet from Missions; and none on a step without one |
 | The lamp and the radio | Each switched off, on the screen and here |
 | Difficulty | Easy and Hard, picked in the menu |
 | Time played | The save screen's clock on two saves |
 | The story | In every save, no step is ticked past the next one, and the next one is where the save is. A second game starts with the story's marks clear |
 
-**Unseen:** a hit taken, a Game Over, a creature on the screen beside the count of them, a step ticking in play, a key used up, the police station or the shop on the town's other sheet, a save before the school but for the
+**Unseen:** a hit taken, a Game Over, a creature on the screen beside the count of them, a step ticking in play, a key used up, a pick-up in the school or the hospital against its row, a mark moving on to a step's second thing in play, the police station or the shop on the town's other sheet, a save before the school but for the
 first street, and a play from start to end. Four creatures were counted in a room of the sewers with none in view, so the count stays out.
 
 On made-up memory: each read blocked in turn gives no state; the save's copies and the live values differ, so a test
@@ -123,7 +140,8 @@ knows which was read; and the whole walkthrough is walked step by step, once in 
 
 ### Next
 
-1. **A creature and a Game Over**, on the screen beside the two groups still off.
+1. **A scale for each place**, when the app takes one, so that Wayfind's distance is right.
+2. **A creature and a Game Over**, on the screen beside the two groups still off.
 
 ### Untracked
 

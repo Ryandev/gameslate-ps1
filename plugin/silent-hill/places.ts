@@ -63,6 +63,9 @@ const PLACE_OF_MAP: ReadonlyMap<number, ShPlace> = new Map(MAPS);
 /** The place a map number is, or undefined for one the game hasn't got. */
 export const shPlaceOf = (map: number): ShPlace | undefined => PLACE_OF_MAP.get(map);
 
+/** The maps that are a place of the story. The game has four more, which no door leads to. */
+export const SH_PLACED_MAPS: readonly number[] = MAPS.flatMap(([map, place]) => (place === UNPLACED ? [] : [map]));
+
 export const isShPlace = (id: string): id is ShPlace => Object.hasOwn(SH_PLACE_NAMES, id);
 
 /**

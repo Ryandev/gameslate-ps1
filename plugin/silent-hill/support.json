@@ -135,7 +135,8 @@
       "state": "no"
     },
     "map.nextMarked": {
-      "state": "no"
+      "state": "partial",
+      "note": "47 of 82 steps. The README says why for each of the rest; most have no paper map or no place on the disc."
     },
     "map.routes": {
       "state": "no"

@@ -34,7 +34,8 @@
   },
   "symbols": [
     "g_SysWork",
-    "g_GameWork"
+    "g_GameWork",
+    "g_MapOverlayHdr"
   ],
   "offsets": [
     "s_GameWork.savegame",
@@ -66,21 +67,33 @@
     "s_SubCharacter.health",
     "s_Model.charaId",
     "s_GameWork.autosave",
-    "s_Savegame.playerHealth"
+    "s_Savegame.playerHealth",
+    "s_MapOverlayHdr.mapPoints",
+    "s_MapOverlayHdr.mapEvents",
+    "s_EventData.requiredFlag",
+    "s_EventData.completeFlag",
+    "s_EventData.mapPointIdx",
+    "s_EventData.requiredItemId",
+    "s_MapPoint2d.positionX",
+    "s_MapPoint2d.positionZ"
   ],
   "sizes": [
     "s_Savegame",
     "s_SysWork",
     "s_GameWork",
     "s_SubCharacter",
-    "s_InventoryItem"
+    "s_InventoryItem",
+    "s_EventData",
+    "s_MapPoint2d"
   ],
   "expectSizes": {
     "s_Savegame": "0x27c",
     "s_SysWork": "0x2768",
     "s_GameWork": "0x5d8",
     "s_SubCharacter": "0x128",
-    "s_InventoryItem": "0x4"
+    "s_InventoryItem": "0x4",
+    "s_EventData": "0xc",
+    "s_MapPoint2d": "0xc"
   },
   "constants": {
     "INV_ITEM_COUNT_MAX": "INV_ITEM_COUNT_MAX",
@@ -332,6 +345,9 @@
     "PaperMapIdx_FogHospitalBF": "PaperMapIdx_FogHospitalBF",
     "PaperMapIdx_AltHospitalBF": "PaperMapIdx_AltHospitalBF",
     "PaperMapIdx_FogHospital3F": "PaperMapIdx_FogHospital3F",
-    "PaperMapIdx_AltHospital3F": "PaperMapIdx_AltHospital3F"
+    "PaperMapIdx_AltHospital3F": "PaperMapIdx_AltHospital3F",
+    "FILE_VIN_MAP0_S00_BIN": "FILE_VIN_MAP0_S00_BIN",
+    "EventTriggerType_EndOfArray": "EventTriggerType_EndOfArray",
+    "EventTriggerType_Tick": "EventTriggerType_Tick"
   }
 }

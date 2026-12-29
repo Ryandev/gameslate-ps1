@@ -4,6 +4,7 @@ import { HOW_TO } from './notes/how-to.js';
 import { PUZZLES } from './notes/puzzles.js';
 import type { GuideStep } from './notes/shape.js';
 import { WALKTHROUGH } from './notes/walkthrough.js';
+import { SH_STEP_SPOTS, shSpotsPlace, shStepPinId } from './step-spots.js';
 import { SH_SAFE_TO_NAME, shStepOver } from './steps.js';
 
 /*
@@ -59,6 +60,12 @@ export function shNamedFromStep(name: string): { revealWhen?: Condition } {
     return at < 0 ? {} : { revealWhen: SH_SAFE_TO_NAME, ...reachedChapter(at) };
 }
 
+/** The mark the Map has for a step (`step-pins.ts`), and the place it is in. */
+function markOf(step: GuideStep): { locationId?: string; pinId?: string } {
+    const place = shSpotsPlace(SH_STEP_SPOTS[step.id] ?? []);
+    return place === undefined ? {} : { locationId: place, pinId: shStepPinId(step.id) };
+}
+
 const walkthrough: Walkthrough = {
     chapters: WALKTHROUGH.map(chapter => {
         const [first] = chapter.steps;
@@ -68,7 +75,7 @@ const walkthrough: Walkthrough = {
             id: chapter.id,
             title: chapter.title,
             ...gate,
-            steps: chapter.steps.map(step => ({ id: step.id, title: step.title, text: textOf(step), ...openStep(step), ...doneOf(step) })),
+            steps: chapter.steps.map(step => ({ id: step.id, title: step.title, text: textOf(step), ...markOf(step), ...openStep(step), ...doneOf(step) })),
         };
     }),
 };

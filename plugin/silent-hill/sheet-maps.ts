@@ -68,6 +68,9 @@ const OTHER_OF_TOWN: ReadonlyMap<number, number> = new Map([
  */
 export const shOwnSheet = (place: ShPlace, sheet: number): number | undefined => [sheet, OTHER_OF_TOWN.get(sheet)].find(own => own !== undefined && shSheetsOf(place).includes(own));
 
+/** Two numbers of one sheet of paper: what is on one is on the other, at the same place. */
+export const shIsSamePaper = (a: number, b: number): boolean => a === b || OTHER_OF_TOWN.get(a) === b;
+
 const BUILDING_FLOORS = ['Basement', '1F', '2F'] as const;
 const FLOOR_NAMES: ReadonlyMap<number, string> = new Map([
     ...[SCHOOL, SCHOOL_CHANGED].flatMap(s => s.map((n, i) => [n, BUILDING_FLOORS[i] ?? 'Roof'] as const)),
@@ -87,7 +90,10 @@ const markCell = (flag: number): string => `mark-${flag}`;
 
 const { width: WIDTH, height: HEIGHT } = SH_SHEET_SIZE;
 
-function layerOf({ number, marks }: ShSheet, place: ShPlace): MapLayer {
+/** What is marked on a sheet, by its number. */
+export type ShSheetPins = (sheet: number) => readonly MapLandmark[];
+
+function layerOf({ number, marks }: ShSheet, place: ShPlace, pinsOn: ShSheetPins): MapLayer {
     const isHeld: Condition = { flag: shSheetFlag(number) };
     const drawn = marks.flatMap(m => m.forms).map(({ flag }): [string, Condition] => [markCell(flag), { all: [isHeld, { flag: shMarkFlag(flag) }] }]);
     const corners = [[0, 0], [WIDTH, 0], [0, HEIGHT]] as const;
@@ -103,17 +109,20 @@ function layerOf({ number, marks }: ShSheet, place: ShPlace): MapLayer {
         revealWhen: isHeld,
         secretWhen: { [PAPER]: isHeld },
         drawnWhen: Object.fromEntries(drawn),
-        landmarks: corners.map(([x, y], i): MapLandmark => ({ id: `corner_${number}_${i}`, label: 'Map corner', world: [x, 0, y], kind: 'calibration' })),
+        landmarks: [
+            ...corners.map(([x, y], i): MapLandmark => ({ id: `corner_${number}_${i}`, label: 'Map corner', world: [x, 0, y], kind: 'calibration' })),
+            ...pinsOn(number),
+        ],
     };
 }
 
 /** A place with the floors of its sheets. `reachedWhen` is the registry's own, which this stands in for. */
-export function shLocation(place: ShPlace, all: readonly ShSheet[]): LocationMeta {
+export function shLocation(place: ShPlace, pinsOn: ShSheetPins, all: readonly ShSheet[]): LocationMeta {
     const mark = SH_PLACE_REACHED[place];
     const layers = shSheetsOf(place).map(number => {
         const sheet = all.find(s => s.number === number);
         guardNotNull(sheet, `no sheet ${number}`);
-        return layerOf(sheet, place);
+        return layerOf(sheet, place, pinsOn);
     });
     return {
         name: SH_PLACE_NAMES[place],

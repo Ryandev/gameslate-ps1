@@ -1,14 +1,12 @@
 import { createEvaluationContext, evaluate, findNextStep, namesMatcher, unseenNames, type GameState } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
 import registry from '../registry/games/silent-hill/manifest.json';
-import { seedShConsole, sheetsOf } from './console.fixtures.js';
-import { SH_ALL_GROUPS, SH_EVIDENCE_GROUPS } from './evidence.js';
+import { SH_EVIDENCE_GROUPS } from './evidence.js';
+import { stateWith } from './guide.fixtures.js';
 import { SH_ITEM_NAMES, shItemId } from './items.js';
 import { WALKTHROUGH } from './notes/walkthrough.js';
 import { shPack } from './pack.js';
 import { SH_MENUS_ID, SH_PLACE_NAMES, SH_PLACE_REACHED, type ShPlace } from './places.js';
-import { readShRaw } from './raw.js';
-import { shState } from './source.js';
 import { SH_STEP_SHOWN } from './steps.js';
 import { SH_STORY_MARKS, type ShMark } from './story.js';
 
@@ -20,14 +18,6 @@ const chapters = catalogue.walkthrough?.chapters ?? [];
 const steps = chapters.flatMap(c => c.steps);
 const entries = catalogue.reference.flatMap(s => s.entries);
 
-function stateWith(marks: readonly ShMark[], place: ShPlace = 'old-town-start', holding: readonly string[] = [], groups = SH_ALL_GROUPS): GameState {
-    const psx = seedShConsole();
-    const raw = readShRaw(psx.memory);
-    const state = raw && shState(raw, 1, sheetsOf(psx), groups);
-    if (!state) throw new Error('the made-up console gives no state');
-    const flags = { ...state.flags, ...Object.fromEntries(Object.keys(SH_STORY_MARKS).filter(m => m in state.flags).map(m => [m, marks.some(on => on === m)])) };
-    return { ...state, locationId: place, inventory: [...holding], flags };
-}
 const nextIn = (state: GameState): string | undefined =>
     catalogue.walkthrough && findNextStep(catalogue.walkthrough, state, createEvaluationContext(catalogue, state))?.step.id;
 const statusOf = (id: string, state: GameState): string => {
