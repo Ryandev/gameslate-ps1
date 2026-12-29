@@ -35,6 +35,12 @@ function reachedStep(at: number): { revealWhen?: Condition } {
     return before === undefined ? {} : { revealWhen: { any: shStepOver(before.id) } };
 }
 
+/** Come to, or done out of turn already: what is still to come isn't told by its title. */
+function openStep(step: GuideStep): { revealWhen?: Condition } {
+    const { revealWhen } = reachedStep(indexOf(step.id));
+    return revealWhen === undefined ? {} : { revealWhen: { any: [revealWhen, ...shStepOver(step.id)] } };
+}
+
 const indexOf = (id: string): number => STEPS.findIndex(s => s.id === id);
 
 const textOf = (step: GuideStep): string =>
@@ -56,7 +62,7 @@ const walkthrough: Walkthrough = {
             id: chapter.id,
             title: chapter.title,
             ...gate,
-            steps: chapter.steps.map(step => ({ id: step.id, title: step.title, text: textOf(step), ...gate, ...doneOf(step) })),
+            steps: chapter.steps.map(step => ({ id: step.id, title: step.title, text: textOf(step), ...openStep(step), ...doneOf(step) })),
         };
     }),
 };

@@ -13,7 +13,7 @@ export const AFTER: readonly LateEntry[] = [
     {
         id: 'save-cybil',
         title: 'The liquid from the hospital',
-        notes: ['Collect the Unknown Liquid in the Plastic Bottle before you first press the lift’s fourth button. At the merry-go-round, let Cybil come close and use it.'],
+        notes: ['Collect the Unknown Liquid in the Plastic Bottle before you first press the elevator’s fourth button. At the merry-go-round, let Cybil come close and use it.'],
     },
     {
         id: 'kaufmann',

@@ -1,0 +1,16 @@
+# Silent Hill (US 1.1, SLUS-00707.1c2b2258): power-on to a shared save, loaded, then its paper map and its items.
+# Proven 2026-12-29 in RetroArch's PCSX-ReARMed with the core's own BIOS, no sound, on 24 saves by three players.
+# The card holds one save file with the wanted save alone in it: that BIOS hangs on a card with two files, and on "Load".
+# Seconds are the game's own; a loaded machine needs more after "Continue".
+wait 990f  # logos; the opening film starts at about 15 s
+Start      # skips the film
+wait 180f
+Start      # title -> menu, the cursor on "Continue" with a save on the card
+wait 90f
+Cross      # Continue
+wait 780f  # loading, then play
+Triangle   # the paper map; "Too dark" without the lamp
+wait 180f
+Triangle   # back
+wait 150f
+Select     # the items; Right goes through them

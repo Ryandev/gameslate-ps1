@@ -95,7 +95,7 @@ export const SCHOOL_CHAPTERS: readonly GuideChapter[] = [
             },
             {
                 id: 'step_gold',
-                title: 'Take the bottle to the chemistry lab',
+                title: 'Find a bottle and take it to the chemistry lab',
                 text: 'Upstairs, the lab equipment room has a bottle on a shelf. Next door in the chemistry lab, a stone hand holds something it won’t let go. Put the two together.',
                 place: 'Midwich Elementary School',
                 doneWhen: 'The Gold Medallion is held.',
@@ -146,7 +146,7 @@ export const SCHOOL_CHAPTERS: readonly GuideChapter[] = [
             },
             {
                 id: 'step_locker',
-                title: 'Open the locker that knocks',
+                title: 'Go upstairs and search the locker room',
                 text: 'Step into the girls’ washroom and out again: you are upstairs. Work round to the locker room at the south end and open the noisy locker. Then make for the door, and look at the floor.',
                 place: 'Midwich Elementary School, changed',
                 doneWhen: 'The Library Reserve Key is held.',

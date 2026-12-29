@@ -88,6 +88,7 @@ describe('plugin manifest', () => {
         ['chrono-trigger', '0.4.46'],
         ['xenogears', '0.4.50'],
         ['final-fantasy-vii', '0.4.69'],
+        ['silent-hill', '0.6.0'],
     ])('says %s’s maps come out the same since %s or a later release', (id, earliest) => {
         const since = manifest.games.find(g => g.id === id)?.mapsSince;
         expect(since).toMatch(/^\d+\.\d+\.\d+$/);

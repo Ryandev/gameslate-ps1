@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { readsThatDontAbort } from '../fake-psx.js';
 import plugin from '../live.js';
 import { SH_BUILDS, SH_CHARACTER, SH_GAME_ID, SH_GAME_STATE, SH_RAM, SH_SAVE, SH_SYS_STATE, SH_WORK } from './addresses.js';
-import { FRAMES, HEALTH, ROUNDS, seedShConsole, setFlag, writeItems, writeOther, type Console } from './console.fixtures.js';
+import { FRAMES, HEALTH, ON_SHEET, ROUNDS, seedShConsole, setFlag, sheetsOf, writeItems, writeOther, type Console } from './console.fixtures.js';
 import { CONSTANTS } from './decomp-addresses.js';
 import { SH_ALL_GROUPS, SH_EVIDENCE_GROUPS, SH_TRACKED, type ShEvidenceGroup } from './evidence.js';
 import { shItemId } from './items.js';
@@ -14,7 +14,7 @@ import { shPhase, shSource, shSourceFor, shState } from './source.js';
 
 const stateOf = (psx: Console, tracked: ReadonlySet<ShEvidenceGroup> = SH_ALL_GROUPS): GameState | null => {
     const raw = readShRaw(psx.memory);
-    const state = raw && shState(raw, 1, tracked);
+    const state = raw && shState(raw, 1, sheetsOf(psx), tracked);
     if (state) GameStateSchema.parse(state);
     return state;
 };
@@ -49,8 +49,11 @@ describe('Silent Hill: refusing to attach', () => {
     });
 
     it('SH1-02: ships no value that no run has shown', () => {
-        expect(SH_TRACKED.size).toBe(0);
-        expect(stateOf(seedShConsole(), SH_TRACKED)).toBeNull();
+        const shipped = wholeState(seedShConsole(), SH_TRACKED);
+        expect(shipped.counters).toHaveProperty('health');
+        for (const unseen of ['creaturesNear', 'gameOver']) expect({ ...shipped.counters, ...shipped.flags }).not.toHaveProperty(unseen);
+        expect(wholeState(seedShConsole()).counters).toHaveProperty('creaturesNear');
+        expect(stateOf(seedShConsole(), new Set())).toBeNull();
         const placeOnly = wholeState(seedShConsole(), new Set<ShEvidenceGroup>(['place']));
         expect(placeOnly).toMatchObject({ phase: 'in_stage', locationId: 'old-town', position: null });
         expect(placeOnly.flags).toEqual({ bagRead: false });
@@ -63,9 +66,10 @@ describe('Silent Hill: a sample', () => {
     it('SH1-03: a failed read gives no state at all', () => {
         const { reads, survivors } = readsThatDontAbort(seedShConsole().memory, memory => {
             const raw = readShRaw(memory);
-            return raw && shState(raw, 1, SH_ALL_GROUPS);
+            return raw && shState(raw, 1, sheetsOf({ memory }), SH_ALL_GROUPS);
         });
-        expect(reads).toHaveLength(5);
+        /* and the five parts of the program its paper maps are in */
+        expect(reads).toHaveLength(10);
         expect(survivors).toEqual([]);
     });
 
@@ -140,8 +144,8 @@ describe('Silent Hill: what is going on', () => {
 });
 
 describe('Silent Hill: Harry', () => {
-    it('SH1-04: is where the game has him now, in metres, north up', () => {
-        expect(wholeState(seedShConsole())).toMatchObject({ locationId: 'old-town', position: { x: -41.5, y: 2, z: 120.25, headingDeg: 90, roomId: 4 } });
+    it('SH1-04: is where the game has him now, on the sheet the game opens there', () => {
+        expect(wholeState(seedShConsole())).toMatchObject({ locationId: 'old-town', position: { ...ON_SHEET, y: 0, headingDeg: 90, roomId: CONSTANTS.PaperMapIdx_OldTown } });
         expect(wholeState(seedShConsole(), without('position')).position).toBeNull();
     });
 
@@ -246,19 +250,16 @@ describe('Silent Hill: the story and the others there', () => {
 
     it('SH1-09: counts the living creatures about, and names none', () => {
         const psx = seedShConsole();
-        expect(wholeState(psx)).toMatchObject({ enemies: [], counters: { creaturesNear: 0 } });
+        expect(wholeState(psx)).toMatchObject({ counters: { creaturesNear: 0 } });
         writeOther(psx, 0, CONSTANTS.CHARA_LAST_ENEMY_ID, 40, 10, -20);
         /* beaten, a person, and the first kind there is */
         writeOther(psx, 1, CONSTANTS.CHARA_LAST_ENEMY_ID, 0);
         writeOther(psx, 2, CONSTANTS.CHARA_LAST_ENEMY_ID + 1, 100);
         writeOther(psx, 5, CONSTANTS.Chara_Harry + 1, 5, 3, 4);
         const state = wholeState(psx);
-        expect(state.enemies).toEqual([
-            { id: 'creature_0', label: 'Creature', x: 10, y: 0, z: -20 },
-            { id: 'creature_5', label: 'Creature', x: 3, y: 0, z: 4 },
-        ]);
+        /* the game's paper maps never show one, so neither does ours */
+        expect(state).not.toHaveProperty('enemies');
         expect(state.counters?.creaturesNear).toBe(2);
-        expect(wholeState(psx, without('enemies'))).not.toHaveProperty('enemies');
         expect(wholeState(psx, without('enemies')).counters).not.toHaveProperty('creaturesNear');
     });
 
@@ -266,7 +267,6 @@ describe('Silent Hill: the story and the others there', () => {
         const psx = seedShConsole(SH_GAME_STATE.play, SH_SYS_STATE.loadMap);
         writeOther(psx, 0, 4, 40);
         const state = wholeState(psx);
-        expect(state).not.toHaveProperty('enemies');
         expect(state.counters).not.toHaveProperty('creaturesNear');
     });
 

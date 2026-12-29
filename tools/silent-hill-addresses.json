@@ -45,6 +45,7 @@
     "s_Savegame.mapRoomIdx",
     "s_Savegame.equippedWeapon",
     "s_Savegame.itemToggleFlags",
+    "s_Savegame.paperMapIdx",
     "s_Savegame.paperMapFlags",
     "s_Savegame.eventFlags",
     "s_Savegame.clearGameCount",
@@ -320,11 +321,15 @@
     "PaperMapIdx_AltCentralTown": "PaperMapIdx_AltCentralTown",
     "PaperMapIdx_ResortTown": "PaperMapIdx_ResortTown",
     "PaperMapIdx_FogSchoolBF": "PaperMapIdx_FogSchoolBF",
+    "PaperMapIdx_AltSchoolBF": "PaperMapIdx_AltSchoolBF",
+    "PaperMapIdx_FogSchoolRF": "PaperMapIdx_FogSchoolRF",
     "PaperMapIdx_AltSchoolRF": "PaperMapIdx_AltSchoolRF",
     "PaperMapIdx_FogSewer1F": "PaperMapIdx_FogSewer1F",
     "PaperMapIdx_FogSewer2F": "PaperMapIdx_FogSewer2F",
     "PaperMapIdx_AltSewer": "PaperMapIdx_AltSewer",
     "PaperMapIdx_FogHospitalBF": "PaperMapIdx_FogHospitalBF",
+    "PaperMapIdx_AltHospitalBF": "PaperMapIdx_AltHospitalBF",
+    "PaperMapIdx_FogHospital3F": "PaperMapIdx_FogHospital3F",
     "PaperMapIdx_AltHospital3F": "PaperMapIdx_AltHospital3F"
   }
 }

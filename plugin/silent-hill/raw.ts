@@ -27,6 +27,9 @@ export interface ShRaw {
     readonly weapon: number;
     readonly rounds: number;
     readonly toggles: number;
+    /** The sheet of the paper maps he is on; 0 for none. */
+    readonly sheet: number;
+    /** The sheets he has, one bit each. */
     readonly sheets: number;
     readonly eventFlags: readonly number[];
     readonly timesFinished: number;
@@ -66,6 +69,7 @@ const readSave = (save: Bytes) => ({
     room: save.readInt8(SH_SAVE.room),
     items: itemsIn(save),
     weapon: save.readUInt8(SH_SAVE.weapon),
+    sheet: save.readUInt8(SH_SAVE.sheet),
     toggles: save.readUInt32LE(SH_SAVE.toggles),
     sheets: save.readUInt32LE(SH_SAVE.sheets),
     eventFlags: Array.from({ length: SH_SAVE.eventFlagWords }, (_, i) => save.readUInt32LE(SH_SAVE.eventFlags + 4 * i)),

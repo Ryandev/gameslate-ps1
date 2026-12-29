@@ -99,6 +99,7 @@ const along = (axis: Scale['across'] | Scale['down'], { x, z }: Spot): number =>
 const toScale = ({ across, down, shift, x0 = [], y0 = [], down0, turn }: Scale): Place => spot => {
     const { program } = spot;
     const unit = 2 ** shiftAt(program, shift);
+    /* spread-ok: two numbers */
     const before = down0 ? wideAt(program, ...down0) : 0;
     return {
         x: along(across, spot) / unit + sum(program, x0),

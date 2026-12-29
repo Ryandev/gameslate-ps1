@@ -23,7 +23,7 @@ const catalogue: Catalogue = {
     items: SH_CATALOGUE_ITEMS,
     counters: [
         { id: 'health', label: 'Health', max: SH_FULL_HEALTH, role: 'health' },
-        { id: 'weapon', label: 'In hand', display: weaponNames },
+        { id: 'weapon', label: 'Weapon', display: weaponNames },
         { id: 'roundsLoaded', label: 'Rounds in the gun', amount: true },
         { id: 'roundsSpare', label: 'Rounds to spare', amount: true },
         { id: 'creaturesNear', label: 'Creatures about', amount: true },
@@ -114,8 +114,8 @@ export const shPack: GamePack = {
     theme: { ...look, colors: { ...look.colors, panelBg: BASE } },
     id: SH_GAME_ID,
     title: 'Silent Hill',
-    /* the game's own numbers are metres, and its paper maps have +z at the top (README) */
-    world: { unitsPerMeter: 1, northIsPositiveZ: true },
+    /* a place is one on a sheet, 640 across and 480 down: about a metre a unit on the streets' sheets, less indoors */
+    world: { unitsPerMeter: 1 },
     catalogue,
     ui: { statusStrip },
     describeState,

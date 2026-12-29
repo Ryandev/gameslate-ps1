@@ -27,8 +27,19 @@ export const SH_EVIDENCE_GROUPS = [
 
 export type ShEvidenceGroup = (typeof SH_EVIDENCE_GROUPS)[number];
 
-/** None: nothing here has been seen on a running game yet. */
-export const SH_TRACKED: ReadonlySet<ShEvidenceGroup> = new Set<ShEvidenceGroup>();
+/** All but two: no run has shown a creature beside the count of them, nor a Game Over. */
+export const SH_TRACKED: ReadonlySet<ShEvidenceGroup> = new Set<ShEvidenceGroup>([
+    'place',
+    'position',
+    'health',
+    'weapon',
+    'items',
+    'sheets',
+    'light',
+    'story',
+    'playtime',
+    'difficulty',
+]);
 
 /** Every group on: for decoder tests, and for the runs that will prove them. */
 export const SH_ALL_GROUPS: ReadonlySet<ShEvidenceGroup> = new Set(SH_EVIDENCE_GROUPS);

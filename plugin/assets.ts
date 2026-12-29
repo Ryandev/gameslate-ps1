@@ -11,6 +11,8 @@ import { FF7_BUILDS, FF7_GAME_ID } from './final-fantasy-vii/addresses.js';
 import { ff7ExtractorFor } from './final-fantasy-vii/assets.js';
 import { lomExtractor } from './legend-of-mana/assets.js';
 import { LOM_GAME_ID } from './legend-of-mana/source.js';
+import { SH_GAME_ID } from './silent-hill/addresses.js';
+import { shExtractorFor } from './silent-hill/assets.js';
 import { vsExtractor } from './vagrant-story/assets.js';
 import { VS_GAME_ID } from './vagrant-story/source.js';
 import { xgExtractor } from './xenogears/assets.js';
@@ -27,6 +29,7 @@ const assets: PluginAssetsModule = {
         [CT_GAME_ID, ctExtractor],
         [XG_GAME_ID, xgExtractor],
         [FF7_GAME_ID, () => ff7ExtractorFor(FF7_BUILDS)],
+        [SH_GAME_ID, () => shExtractorFor()],
     ]),
 };
 export default assets;

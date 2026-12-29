@@ -1,31 +1,25 @@
-import { checkCatalogue, createEvaluationContext, createPackViewContext, evaluate, layoutSlotViews, progressCountProblems, spoilerProblems, themeProblems, themesTooClose, type Catalogue, type GameState } from '@gameslate/sdk';
+import { checkCatalogue, createEvaluationContext, createPackViewContext, evaluate, layoutSlotViews, progressCountProblems, spoilerProblems, themeProblems, themesTooClose, type GameState } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
 import plugin from '../live.js';
 import { SH_GAME_STATE, SH_RAM, SH_SAVE, SH_SYS_STATE } from './addresses.js';
-import { HEALTH, ROUNDS, seedShConsole, type Console } from './console.fixtures.js';
+import { HEALTH, ROUNDS, seedShConsole, type Console, sheetsOf } from './console.fixtures.js';
 import { CONSTANTS } from './decomp-addresses.js';
 import { SH_EVIDENCE_GROUPS, type ShEvidenceGroup } from './evidence.js';
 import { shPack } from './pack.js';
 import { readShRaw } from './raw.js';
 import { shState } from './source.js';
-import { SH_SAFE_TO_NAME } from './steps.js';
+import { withoutShSafeNames } from './guide.fixtures.js';
 
 const { catalogue } = shPack;
 
 function stateOf(psx: Console = seedShConsole(), without: readonly ShEvidenceGroup[] = []): GameState {
     const raw = readShRaw(psx.memory);
-    const state = raw && shState(raw, 1, new Set(SH_EVIDENCE_GROUPS.filter(g => !without.includes(g))));
+    const state = raw && shState(raw, 1, sheetsOf(psx), new Set(SH_EVIDENCE_GROUPS.filter(g => !without.includes(g))));
     if (!state) throw new Error('the made-up console gives no state');
     return state;
 }
 const facts = (state: GameState): string => (shPack.describeState?.(state) ?? []).join('\n');
 const strip = (state: GameState) => shPack.ui?.statusStrip?.(state, createPackViewContext(catalogue, {}, {}));
-
-/** The catalogue for the sdk's check of what gives a held name away: what is only marked safe to name holds none. */
-function withoutSafeNames(cat: Catalogue): Catalogue {
-    const safe = JSON.stringify(SH_SAFE_TO_NAME);
-    return { ...cat, items: cat.items.map(({ revealWhen, ...item }) => (revealWhen === undefined || JSON.stringify(revealWhen) === safe ? item : { ...item, revealWhen })) };
-}
 
 describe('Silent Hill’s pages', () => {
     it('is a catalogue the app takes, with no count that leads nowhere', () => {
@@ -34,7 +28,7 @@ describe('Silent Hill’s pages', () => {
     });
 
     it('SH1-10: gives nothing away that it holds back elsewhere', () => {
-        const gated = withoutSafeNames(catalogue);
+        const gated = withoutShSafeNames(catalogue);
         expect(gated.items.filter(i => i.revealWhen !== undefined).length).toBeGreaterThan(20);
         expect(spoilerProblems(gated, { entryNames: true })).toEqual([]);
     });

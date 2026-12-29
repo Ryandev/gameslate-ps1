@@ -1,15 +1,15 @@
 # Silent Hill
 
-Asked by the maintainer on 2026-12-29 (Silent Hill is the next game), before a disc was there. What the disc has
-to settle first is in the game's README, under Verification; what waits for it isn't promised here.
+Asked by the maintainer on 2026-12-29 (Silent Hill is the next game). What was seen on the running game, and what
+wasn't, is in the game's README, under Verification.
 
-- **SH1-01** The game attaches to no build until a disc has been read: until then it supports none and isn't in
-  the plugin's list of games, sources or packs. Once one is pinned it is in all three.
+- **SH1-01** The game attaches only to a build whose disc has been read, and names it by its serial, its program and its
+  sha1. With one pinned it is in the plugin's list of games, its sources and its packs; with none it is in none of them.
 - **SH1-02** A value no run on the game has shown stays out of the state. On the title screen, in a demo and while a
   saved game loads, no place, thing or story of the last save is given.
 - **SH1-03** A read of the game's memory that fails, or that the game changed half-way, gives no state at all, never
   part of one. So does a map the game hasn't got.
-- **SH1-04** Harry is where the game has him now, not where he last saved. While a door loads he has no place on
+- **SH1-04** Harry is where the game has him now, not where he last saved, on the paper map the game itself opens there. While a door loads he has no place on
   the Map, and what he carries and has done stays.
 - **SH1-05** His health is the number now, out of 100, rounded up so that it never says 0 while he stands. The gun
   in hand shows the rounds in it and those to spare; a weapon that fires none shows no rounds.
@@ -20,7 +20,8 @@ to settle first is in the game's README, under Verification; what waits for it i
 - **SH1-09** The living creatures about are counted, and called nothing but "creature": people aren't counted, nor is
   a beaten one.
 - **SH1-10** Nobody is named before the player meets them, no monster, boss, place or chapter to come is named, and nothing
-  says how the story can end. A chapter, its steps, its puzzles and its fight appear when the player gets there; who is in
+  says how the story can end. A chapter, its puzzles and its fight appear when the player gets there, and a step
+  once the last one before it that has to be done is over; who is in
   a fight is said only in what the player opens; the endings open by the player's own Reveal and nothing else.
 - **SH1-11** The walkthrough's notes on what shows a step is over, and its spoilers, are never on a page.
 - **SH1-12** A puzzle's answer is only in its entry in the Manual, after a nudge, and never in a step. What can be lost
@@ -30,3 +31,12 @@ to settle first is in the game's README, under Verification; what waits for it i
   says it isn't tracked, and where the story isn't read no step is called undone.
 - **SH1-14** Nothing of the step that is next is ever hidden, and a key is named only from the chapter that tells of it.
 - **SH1-15** Each row of How to Play is drawn on the buttons its words name.
+- **SH1-16** A place's name is in no list of places until the player has been there.
+- **SH1-17** Each place has the game's own paper maps of it as its floors, named as the sheet names them, and all the floors
+  of a place are built together. What is shown while they are built names no place.
+- **SH1-18** A sheet is drawn, and listed as a floor, only once the player has picked it up. Until the first one is, nothing is
+  read for the Map and Harry isn't drawn, as in the game.
+- **SH1-19** The sheet is drawn whole, as the game has it. The red marks on it are left out until each can be drawn by its
+  own flag at every spoiler level: at "Everything" a door would be both scribbled out and open.
+- **SH1-20** Harry is where the game's own arrow is on that sheet, facing the same way, and nowhere on a sheet the game puts
+  no arrow on.

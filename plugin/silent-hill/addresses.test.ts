@@ -32,6 +32,7 @@ describe('Silent Hill addresses', () => {
             [SH_SAVE.items, SH_SAVE.itemSlots * SH_SAVE.itemBytes],
             [SH_SAVE.map, 1],
             [SH_SAVE.room, 1],
+            [SH_SAVE.sheet, 1],
             [SH_SAVE.weapon, 1],
             [SH_SAVE.toggles, 4],
             [SH_SAVE.sheets, 4],

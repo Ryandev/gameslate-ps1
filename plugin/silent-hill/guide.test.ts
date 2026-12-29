@@ -1,11 +1,12 @@
 import { createEvaluationContext, evaluate, findNextStep, namesMatcher, unseenNames, type GameState } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
-import { seedShConsole } from './console.fixtures.js';
+import registry from '../registry/games/silent-hill/manifest.json';
+import { seedShConsole, sheetsOf } from './console.fixtures.js';
 import { SH_ALL_GROUPS, SH_EVIDENCE_GROUPS } from './evidence.js';
 import { SH_ITEM_NAMES, shItemId } from './items.js';
 import { WALKTHROUGH } from './notes/walkthrough.js';
 import { shPack } from './pack.js';
-import { SH_PLACE_NAMES, type ShPlace } from './places.js';
+import { SH_MENUS_ID, SH_PLACE_NAMES, SH_PLACE_REACHED, type ShPlace } from './places.js';
 import { readShRaw } from './raw.js';
 import { shState } from './source.js';
 import { SH_STEP_SHOWN } from './steps.js';
@@ -20,8 +21,9 @@ const steps = chapters.flatMap(c => c.steps);
 const entries = catalogue.reference.flatMap(s => s.entries);
 
 function stateWith(marks: readonly ShMark[], place: ShPlace = 'old-town-start', holding: readonly string[] = [], groups = SH_ALL_GROUPS): GameState {
-    const raw = readShRaw(seedShConsole().memory);
-    const state = raw && shState(raw, 1, groups);
+    const psx = seedShConsole();
+    const raw = readShRaw(psx.memory);
+    const state = raw && shState(raw, 1, sheetsOf(psx), groups);
     if (!state) throw new Error('the made-up console gives no state');
     const flags = { ...state.flags, ...Object.fromEntries(Object.keys(SH_STORY_MARKS).filter(m => m in state.flags).map(m => [m, marks.some(on => on === m)])) };
     return { ...state, locationId: place, inventory: [...holding], flags };
@@ -50,6 +52,8 @@ const PLACES_IN_ORDER: Readonly<Record<string, ShPlace>> = {
     chapter_nowhere: 'nowhere',
 };
 
+const PLACES_IN_ORDER_IDS: ReadonlySet<string> = new Set(Object.values(PLACES_IN_ORDER));
+
 /** One player's way through, doing each step as the guide has it: the state as each step comes up. */
 function walk(skip: readonly string[] = []): { id: string; state: GameState }[] {
     const marks: ShMark[] = [];
@@ -70,6 +74,27 @@ function walk(skip: readonly string[] = []): { id: string; state: GameState }[] 
         }),
     );
 }
+
+describe('Silent Hill’s places in the registry', () => {
+    const places = Object.entries(registry.locations).map(([id, place]) => ({ id, name: place.name, reachedWhen: 'reachedWhen' in place ? place.reachedWhen : undefined }));
+
+    it('SH1-16: has every place, named once a mark of the save shows it was been to', () => {
+        expect(places.map(p => p.id).sort()).toEqual(Object.keys(SH_PLACE_NAMES).sort());
+        const reached: Readonly<Record<string, ShMark>> = SH_PLACE_REACHED;
+        expect(places.filter(p => p.reachedWhen === undefined).map(p => p.id).sort()).toEqual([SH_MENUS_ID, 'nowhere-end', 'police', 'motel', 'resort-indoors', 'somewhere'].sort());
+        for (const { id, reachedWhen } of places) expect(reachedWhen, id).toEqual(reached[id] === undefined ? undefined : { flag: reached[id] });
+    });
+
+    it('SH1-16: names a place only once the walkthrough has been there', () => {
+        const visited = new Set<string>();
+        for (const { state } of walk()) {
+            visited.add(state.locationId);
+            const named = places.filter(p => p.reachedWhen !== undefined && evaluate(p.reachedWhen, state) === 'met');
+            const early = named.filter(p => !visited.has(p.id) && PLACES_IN_ORDER_IDS.has(p.id));
+            expect(early.map(p => p.id), state.locationId).toEqual([]);
+        }
+    });
+});
 
 describe('Silent Hill’s guide', () => {
     it('SH1-11: has every step, and never what a note to us gives away', () => {
@@ -131,12 +156,26 @@ describe('Silent Hill’s guide', () => {
     it('SH1-10: opens a chapter, its steps and its fight only when the player gets there', () => {
         const early = stateWith(['reachedCafe', 'houseKey'], 'old-town');
         expect(chapters.filter(c => isOpen(c.revealWhen, early)).map(c => c.id)).toEqual(['chapter_old_town']);
-        expect(steps.filter(s => isOpen(s.revealWhen, early)).map(s => s.id)).toEqual(WALKTHROUGH[0]?.steps.map(s => s.id));
         const open = (state: GameState): string[] => entries.filter(e => !e.id.startsWith('how_') && isOpen(e.revealWhen, state)).map(e => e.id);
         expect(open(early)).toEqual([]);
         const inSchool = stateWith(['reachedCafe', 'schoolMap', 'goldMedallion'], 'school');
         expect(open(inSchool)).toEqual(['puzzle_piano']);
         expect(open(stateWith(['keyDownDrain', 'libraryBookRead', 'classroomKey', 'reserveKey'], 'school-boiler'))).toContain('fight_step_boiler_fight');
+    });
+
+    it('SH1-10: opens a step only once the last one before it that has to be done is over', () => {
+        for (const { id, state } of walk()) {
+            const isOver = (step: string): boolean => statusOf(step, state) === 'met';
+            const later = written.slice(written.findIndex(s => s.id === id) + 1);
+            /* those that can be left out stay beside the one that is next */
+            const beside = later.slice(0, later.findIndex((_, i) => !(i === 0 ? written.find(s => s.id === id) : later[i - 1])?.optional)).map(s => s.id);
+            const early = later.filter(s => isOpen(steps.find(d => d.id === s.id)?.revealWhen, state) && !isOver(s.id) && !beside.includes(s.id));
+            expect(early.map(s => s.id), id).toEqual([]);
+            expect(isOpen(steps.find(s => s.id === id)?.revealWhen, state), id).toBe(true);
+        }
+        /* found out of turn, it is open for being done */
+        const ball = steps.find(s => s.id === 'step_shotgun');
+        expect(isOpen(ball?.revealWhen, stateWith(['shotgun'], 'school-other'))).toBe(true);
     });
 
     it('SH1-10: has everything the player has come to open by the time it is next', () => {

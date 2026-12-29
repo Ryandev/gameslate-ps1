@@ -237,6 +237,31 @@
           "sha1": "3328a03660fb306006154212234f5d1d35e32fb4"
         }
       ]
+    },
+    {
+      "id": "silent-hill",
+      "title": "Silent Hill",
+      "inputs": [
+        {
+          "label": "Silent Hill (US, SLUS-00707)",
+          "folders": [
+            "~/.local/share/chimera/content/ps1",
+            "~/Emulation/roms/psx",
+            "~/ROMs/psx",
+            "~/Games/PSX"
+          ],
+          "extensions": [".bin", ".cue", ".iso", ".img"]
+        }
+      ],
+      "builds": [
+        {
+          "id": "SLUS-00707.1c2b2258",
+          "name": "SLUS-00707 (Silent Hill US 1.1)",
+          "kind": "image",
+          "sha1": "543b010e714ff2d2bbe4f099afd76fbff8f59cbd"
+        }
+      ],
+      "mapsSince": "0.6.0"
     }
   ],
   "credits": [
@@ -274,6 +299,11 @@
       "name": "Final Fantasy Inside wiki",
       "for": "Final Fantasy VII: descriptions of its file formats",
       "url": "https://ff7-mods.github.io/ff7-flat-wiki/"
+    },
+    {
+      "name": "silent-hill-decomp (shdecompilations)",
+      "for": "Silent Hill decompilation: addresses and struct layouts (facts only)",
+      "url": "https://github.com/shdecompilations/silent-hill-decomp"
     },
     {
       "name": "RetroArch",

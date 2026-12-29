@@ -17,10 +17,10 @@ export interface ShBuild {
 }
 
 /**
- * The builds whose memory is known to be laid out as here. None until a disc has been read: a review
- * build and a beta carry the retail disc's serial, so the serial alone proves nothing (README).
+ * The build whose memory is known to be laid out as here: `gameslate drive sha1` gave both numbers. Its program is the
+ * one the decompilation rebuilds. A review build and a beta carry the same serial, so the serial alone proves nothing.
  */
-export const SH_BUILDS: readonly ShBuild[] = [];
+export const SH_BUILDS: readonly ShBuild[] = [{ id: 'SLUS-00707.1c2b2258', sha1: '543b010e714ff2d2bbe4f099afd76fbff8f59cbd' }];
 
 const save = SYMBOLS.g_GameWork + OFFSETS['s_GameWork.savegame'];
 
@@ -48,6 +48,8 @@ export const SH_SAVE = {
     room: OFFSETS['s_Savegame.mapRoomIdx'],
     /** The item number of the weapon in hand; 0 for none. */
     weapon: OFFSETS['s_Savegame.equippedWeapon'],
+    /** Which sheet of the paper maps the map screen opens on; 0 for none. The game sets it at doors and stairs. */
+    sheet: OFFSETS['s_Savegame.paperMapIdx'],
     toggles: OFFSETS['s_Savegame.itemToggleFlags'],
     /** One bit for each sheet of the paper maps he has. */
     sheets: OFFSETS['s_Savegame.paperMapFlags'],

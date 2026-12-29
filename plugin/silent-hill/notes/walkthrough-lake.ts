@@ -141,14 +141,14 @@ export const LAKE_CHAPTERS: readonly GuideChapter[] = [
             {
                 id: 'step_tools',
                 title: 'Find the tools behind the classroom',
-                text: 'No map covers this place, for its rooms come from everywhere you have been. Walk away from the lift as far as the corridor goes: the door on your right leads down to a classroom. The room behind it has Pliers and a Screwdriver. The shop opposite the lift has a place to save.',
+                text: 'No map covers this place, for its rooms come from everywhere you have been. Walk away from the elevator as far as the corridor goes: the door on your right leads down to a classroom. The room behind it has Pliers and a Screwdriver. The shop opposite the elevator has a place to save.',
                 place: 'Nowhere',
                 doneWhen: 'The Pliers and the Screwdriver are held.',
             },
             {
                 id: 'step_faucet',
                 title: 'Pull the key from the faucet',
-                text: 'It is in the washroom next to the lift. The Pliers get it out, and the name on it matches a door round the corner.',
+                text: 'It is in the washroom next to the elevator. The Pliers get it out, and the name on it matches a door round the corner.',
                 place: 'Nowhere',
                 doneWhen: 'The Key of “Ophiel” is held or has been used.',
             },
@@ -170,7 +170,7 @@ export const LAKE_CHAPTERS: readonly GuideChapter[] = [
             {
                 id: 'step_clock',
                 title: 'Give the stone to the clock',
-                text: 'The clock by the door of the shop has a square hollow under its face. Take what falls free and open the double doors to the other lift.',
+                text: 'The clock by the door of the shop has a square hollow under its face. Take what falls free and open the double doors to the other elevator.',
                 place: 'Nowhere',
                 doneWhen: 'The Key of “Hagith” is held.',
             },
@@ -198,7 +198,7 @@ export const LAKE_CHAPTERS: readonly GuideChapter[] = [
             {
                 id: 'step_bird_cage',
                 title: 'Open the bird cage',
-                text: 'It is in the room beside the first lift, across from the washroom. The name on this key is on a door along the corridor.',
+                text: 'It is in the room beside the first elevator, across from the washroom. The name on this key is on a door along the corridor.',
                 place: 'Nowhere',
                 doneWhen: 'The Key of “Phaleg” is held.',
             },
@@ -226,7 +226,7 @@ export const LAKE_CHAPTERS: readonly GuideChapter[] = [
             {
                 id: 'step_power',
                 title: 'Cut the power and fetch the last key',
-                text: 'The third named key opens the generator room. Switch it off. The lift stops as well, so go up by the door you unlocked before and take the key from behind the plate.',
+                text: 'The third named key opens the generator room. Switch it off. The elevator stops as well, so go up by the door you unlocked before and take the key from behind the plate.',
                 place: 'Nowhere',
                 doneWhen: 'The Key of “Aratron” is held.',
             },

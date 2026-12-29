@@ -6,6 +6,8 @@ import { SH_TRACKED, type ShEvidenceGroup } from './evidence.js';
 import { SH_ITEMS, SH_ROUNDS_FOR, SH_SHEETS, shItemId, shItemNumber, shItemOf } from './items.js';
 import { SH_MENUS_ID, shPlaceOf } from './places.js';
 import { readShRaw, type ShCharacter, type ShRaw } from './raw.js';
+import { shPositionOnSheet, shSheetFlags, shSheetReader } from './sheet-state.js';
+import type { ShProgram } from './sheets/program.js';
 import { SH_STORY_MARKS } from './story.js';
 
 type Tracked = ReadonlySet<ShEvidenceGroup>;
@@ -54,18 +56,8 @@ export function shPhase(raw: Pick<ShRaw, 'gameState' | 'prevGameState' | 'sysSta
 /** Before the game has made him, his record is empty or somebody else's. */
 const isThere = ({ player }: ShRaw): boolean => player.kind === CONSTANTS.Chara_Harry;
 
-function positionOf(raw: ShRaw): GameState['position'] {
-    if (!isThere(raw)) return null;
-    const { x, height, z, facingDeg } = raw.player;
-    return { x, y: height, z, headingDeg: facingDeg, roomId: raw.room };
-}
-
 /** Living creatures; a person has the same kind of record, with a higher number for who it is. */
 const isCreature = ({ kind, health }: ShCharacter): boolean => kind > CONSTANTS.Chara_Harry && kind <= CONSTANTS.CHARA_LAST_ENEMY_ID && health > 0;
-
-/** Named no more than "Creature": what it is would tell what is still to come. */
-const creaturesOf = (raw: ShRaw): NonNullable<GameState['enemies']> =>
-    raw.others.flatMap((other, slot) => (isCreature(other) ? [{ id: `creature_${slot}`, label: 'Creature', x: other.x, y: other.height, z: other.z }] : []));
 
 function weaponCounters(raw: ShRaw): Record<string, number> {
     if (raw.weapon === CONSTANTS.InvItemId_Unequipped) return { weapon: raw.weapon };
@@ -126,8 +118,11 @@ function flagsOf(raw: ShRaw, tracked: Tracked): Record<string, boolean> {
     };
 }
 
-/** The state, or null when what is running isn't known, or isn't proven yet. */
-export function shState(raw: ShRaw, asOf: number, tracked: Tracked = SH_TRACKED): GameState | null {
+/**
+ * The state, or null when what is running isn't known, or isn't proven yet. `readProgram` gives what the
+ * game's own program says of its paper maps, asked for only once he has one; null from it is a failed read, and there is no state.
+ */
+export function shState(raw: ShRaw, asOf: number, readProgram: () => ShProgram | null, tracked: Tracked = SH_TRACKED): GameState | null {
     const phase = shPhase(raw);
     if (phase === null || !tracked.has('place')) return null;
     const provenance = { source: 'ram', asOf } as const;
@@ -136,6 +131,8 @@ export function shState(raw: ShRaw, asOf: number, tracked: Tracked = SH_TRACKED)
     }
     const locationId = shPlaceOf(raw.map);
     if (locationId === undefined) return null;
+    const program = raw.sheets === 0 ? undefined : readProgram();
+    if (program === null) return null;
     /* through a door the save holds, but he and the creatures are the last room's or half made */
     const isLoading = phase === 'loading';
     const difficulty = DIFFICULTIES.get(raw.difficulty);
@@ -146,11 +143,10 @@ export function shState(raw: ShRaw, asOf: number, tracked: Tracked = SH_TRACKED)
         provenance,
         locationId,
         ...(tracked.has('difficulty') && difficulty !== undefined ? { difficulty } : {}),
-        position: tracked.has('position') && !isLoading ? positionOf(raw) : null,
-        ...(tracked.has('enemies') && !isLoading ? { enemies: creaturesOf(raw) } : {}),
+        position: tracked.has('position') && !isLoading && isThere(raw) && program ? shPositionOnSheet(raw, locationId, program) : null,
         ...(hasBag ? { inventory: inventoryOf(raw) } : {}),
         objectives: {},
-        flags: { ...flagsOf(raw, tracked), bagRead: hasBag },
+        flags: { ...flagsOf(raw, tracked), ...(tracked.has('sheets') ? shSheetFlags(raw) : {}), bagRead: hasBag },
         counters: countersOf(raw, tracked, isLoading),
     };
 }
@@ -159,16 +155,19 @@ export function shState(raw: ShRaw, asOf: number, tracked: Tracked = SH_TRACKED)
 export const shSourceFor = (builds: readonly ShBuild[]): GamePlugin => ({
     gameId: SH_GAME_ID,
     stateSchemaVersion: 2,
-    capabilities: ['location', 'inventory', 'stats', 'objectives', 'chat_chips'],
+    capabilities: ['location', 'map_2d', 'inventory', 'stats', 'objectives', 'chat_chips'],
     supportedBuildIds: new Map(builds.map(b => [b.id, { region: 'Silent Hill (US 1.1)' }])),
     executableHints: [],
-    createSession: memory => ({
-        poll: () => {
-            const raw = readShRaw(memory);
-            return raw ? shState(raw, Date.now()) : null;
-        },
-        close: () => undefined,
-    }),
+    createSession: memory => {
+        const readProgram = shSheetReader(memory);
+        return {
+            poll: () => {
+                const raw = readShRaw(memory);
+                return raw ? shState(raw, Date.now(), readProgram) : null;
+            },
+            close: () => undefined,
+        };
+    },
 });
 
 export const shSource: GamePlugin = shSourceFor(SH_BUILDS);

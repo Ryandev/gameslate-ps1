@@ -1,6 +1,9 @@
 import { consolePsx } from '../fake-psx.js';
 import { SH_CHARACTER, SH_COMBAT, SH_GAME_STATE, SH_ITEM, SH_RAM, SH_SAVE, SH_SYS_STATE, SH_WORK } from './addresses.js';
 import { CONSTANTS, OFFSETS } from './decomp-addresses.js';
+import { shSheetReader } from './sheet-state.js';
+import type { ShProgram } from './sheets/program.js';
+import { li, slti, sra, word } from './sheets/sheets.fixtures.js';
 
 /* A console with made-up values in it: no save or dump of the game's is here. What could be read from
  * two places differs between them, so a test tells which was read. */
@@ -10,8 +13,19 @@ export const HEALTH = { live: 62.5, saved: 88 } as const;
 /** Rounds in the gun in hand, and what its slot in the inventory still says. */
 export const ROUNDS = { live: 9, slot: 15, spare: 45 } as const;
 export const FRAMES = 5000;
+/** Where the game's arrow is on the old town's sheet for the player's place below, by the made-up numbers of `seedSheets`. */
+export const ON_SHEET = { x: 320 + 2 * (-41.5 / 2 + 7), z: 240 + 2 * (-120.25 / 2 - 3) } as const;
 
 const fixed = (value: number): number => Math.round(value * SH_CHARACTER.one);
+
+/** The numbers in the main program that are the streets' scale of the old town, two metres to a pixel. */
+function seedSheets(writeBytes: (guest: number, bytes: Uint8Array) => void): void {
+    const streets = [word(0x80067a6c, slti(4)), word(0x80067aa8, sra(13)), word(0x80067ab0, li(7)), word(0x80067acc, li(-3))];
+    for (const [address, bytes] of streets) writeBytes(address, Uint8Array.from(bytes));
+}
+
+/** The console's own tables of its paper maps. */
+export const sheetsOf = ({ memory }: Pick<Console, 'memory'>): (() => ShProgram | null) => shSheetReader(memory);
 
 export type Console = ReturnType<typeof seedShConsole>;
 
@@ -64,7 +78,9 @@ export function seedShConsole(gameState: number = SH_GAME_STATE.play, sysState: 
         [CONSTANTS.InvItemId_PocketRadio, 1],
         [CONSTANTS.InvItemId_HouseKey, 1],
     ]);
+    seedSheets(psx.writeBytes);
     save(SH_SAVE.map, 1, CONSTANTS.MapIdx_MAP2_S00);
+    save(SH_SAVE.sheet, 1, CONSTANTS.PaperMapIdx_OldTown);
     save(SH_SAVE.room, 1, 4);
     save(SH_SAVE.weapon, 1, CONSTANTS.InvItemId_Handgun);
     save(SH_SAVE.toggles, 4, CONSTANTS.ItemToggleFlag_RadioOn);

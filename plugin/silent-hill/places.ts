@@ -1,50 +1,15 @@
 import { CONSTANTS } from './decomp-addresses.js';
+import { SH_MENUS_ID, SH_PLACE_NAMES, UNPLACED } from './place-names.js';
+import type { ShMark } from './story.js';
+
+export { SH_MENUS_ID, SH_PLACE_NAMES };
 
 /*
- * The game's 43 maps as places, in our own words and the names the guides use. A map is one of the
+ * The game's 43 maps as places (`place-names.ts`). A map is one of the
  * decomp's `MapIdx_` numbers (`include/bodyprog/map/map.h`); what each is comes from the places,
  * people and things in its own folder there (`src/maps/`). A place in its changed form is a place of
  * its own, since it shows how far the story is.
  */
-export const SH_MENUS_ID = 'menus';
-/** Four maps no door leads to: named only as what every map is. */
-const UNPLACED = 'somewhere';
-
-export const SH_PLACE_NAMES = {
-    [SH_MENUS_ID]: 'Title screen',
-    [UNPLACED]: 'Silent Hill',
-    'old-town-start': 'Old Silent Hill',
-    cafe: 'The café',
-    'old-town': 'Old Silent Hill',
-    'old-town-indoors': 'Indoors, Old Silent Hill',
-    school: 'Midwich Elementary School',
-    'school-other': 'Midwich Elementary School, changed',
-    'school-boiler': 'The boiler room',
-    'school-after': 'Midwich Elementary School',
-    church: 'Balkan Church',
-    central: 'Central Silent Hill',
-    police: 'Police station',
-    hospital: 'Alchemilla Hospital',
-    'hospital-other': 'Alchemilla Hospital, changed',
-    'hospital-after': 'Alchemilla Hospital',
-    'antique-shop': 'Green Lion antique shop',
-    'central-other': 'Central Silent Hill, changed',
-    'town-center': 'Town Center',
-    'hospital-visit': 'Alchemilla Hospital, changed',
-    rooftop: 'The rooftop',
-    sewers: 'The sewers',
-    resort: 'Resort area',
-    'resort-indoors': 'Indoors, resort area',
-    motel: 'Motel',
-    'resort-other': 'Resort area, changed',
-    boat: 'The boat',
-    lighthouse: 'Lighthouse',
-    'lake-sewers': 'The sewers by the lake',
-    'amusement-park': 'Amusement park',
-    nowhere: 'Nowhere',
-    'nowhere-end': 'Nowhere, below',
-} as const;
-
 export type ShPlace = keyof typeof SH_PLACE_NAMES;
 
 const MAPS: readonly (readonly [map: number, place: ShPlace])[] = [
@@ -99,3 +64,36 @@ const PLACE_OF_MAP: ReadonlyMap<number, ShPlace> = new Map(MAPS);
 export const shPlaceOf = (map: number): ShPlace | undefined => PLACE_OF_MAP.get(map);
 
 export const isShPlace = (id: string): id is ShPlace => Object.hasOwn(SH_PLACE_NAMES, id);
+
+/**
+ * The mark that shows each place was been to, for a device that wasn't there: the first the story can't go on
+ * without, found in that place or past it. The save never takes a mark back. A place without one is the last there is.
+ */
+export const SH_PLACE_REACHED: Partial<Readonly<Record<ShPlace, ShMark>>> = {
+    'old-town-start': 'reachedCafe',
+    cafe: 'reachedCafe',
+    'old-town': 'backDoorOpen',
+    'old-town-indoors': 'backDoorOpen',
+    school: 'silverMedallion',
+    'school-other': 'classroomKey',
+    'school-boiler': 'churchMarked',
+    'school-after': 'churchMarked',
+    church: 'drawbridgeKey',
+    central: 'basementKey',
+    hospital: 'basementKey',
+    'hospital-other': 'examinationRoomKey',
+    'hospital-after': 'antiqueShopKey',
+    'antique-shop': 'askedForWay',
+    'central-other': 'askedForWay',
+    'town-center': 'askedForWay',
+    'hospital-visit': 'askedForWay',
+    rooftop: 'reachedWaterworks',
+    sewers: 'sewerKey',
+    resort: 'lighthouseMarked',
+    'resort-other': 'lighthouseMarked',
+    boat: 'lighthouseMarked',
+    lighthouse: 'lighthouseDone',
+    'lake-sewers': 'hagithKey',
+    'amusement-park': 'hagithKey',
+    nowhere: 'hagithKey',
+};
