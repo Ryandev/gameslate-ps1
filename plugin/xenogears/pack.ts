@@ -30,7 +30,7 @@ import {
 } from './items.js';
 import { XG_MANUAL } from './manual.js';
 import { PIN_CATEGORIES } from './pin-categories.js';
-import { XG_WAYS_IN, xgLocationName } from './places.js';
+import { XG_ON_DISC_2, XG_SHIP_FLIES, XG_WAYS_IN, xgLocationName } from './places.js';
 
 /* The shared spec helpers want a Where; an entry no source places has none (FACTS-05), so its
  * row and details leave the line out rather than show a guess. */
@@ -111,9 +111,6 @@ const itemGuide: ReferenceEntry[] = [
         }),
     ),
 ];
-
-/* the story's last events of Disc 1 are behind the player (XG-28) */
-const ON_DISC_2: Condition = { counter: 'storyProgress', gte: 241 };
 
 const walkthrough: Walkthrough = {
     chapters: [
@@ -675,7 +672,7 @@ const catalogue: Catalogue = {
             title: XG_SIDE_QUESTS[2]?.label ?? 'Zeboim Lighthouse',
             group: 'side' as const,
             section: SIDE_QUEST_SECTION,
-            revealWhen: ON_DISC_2,
+            revealWhen: XG_ON_DISC_2,
             done: { flag: 'emeraldaAdultUnlocked' },
         },
         {
@@ -683,8 +680,8 @@ const catalogue: Catalogue = {
             title: XG_SIDE_QUESTS[3]?.label ?? 'Duneman Isle',
             group: 'side' as const,
             section: SIDE_QUEST_SECTION,
-            /* an isle to fly to: from Ft. Jasper's step on, the ship flies */
-            revealWhen: { counter: 'storyProgress', gte: 187 },
+            /* an isle to fly to */
+            revealWhen: XG_SHIP_FLIES,
             /* the sword drawn, then the two chests of the sand fall */
             done: { all: [savedBit(384, 4), savedBit(385, 1), savedBit(385, 2)] },
         },
@@ -769,14 +766,14 @@ const catalogue: Catalogue = {
                 {
                     id: 'ref_omnigear_list',
                     title: 'Every Omnigear & Alignment Location',
-                    revealWhen: ON_DISC_2,
+                    revealWhen: XG_ON_DISC_2,
                     summary:
                         'Brigandier → El-Andvari (Ft. Jasper / Nisan Mausoleum, Disc 1); Weltall → Weltall-2 (Taura’s House, Disc 2) → Xenogears (Bethlehem / Snowfield, Chapter 66); Heimdal → El-Fenrir (Taura’s House, Disc 2); Renmazuo → El-Renmazuo (Anima Relic 1, Disc 2); Stier → El-Stier (Anima Relic 2, Disc 2).',
                 },
                 {
                     id: 'ref_hyper_mode',
                     title: 'Attack Level 3 & Hyper Mode',
-                    revealWhen: ON_DISC_2,
+                    revealWhen: XG_ON_DISC_2,
                     summary:
                         'At Attack Level 3, Gears build Hyper Mode probability (indicated by the gold infinity gauge), unlocking three-turn god-tier X-button finishers. Weltall-2 can force Hyper Mode immediately at a heavy Fuel cost, while the awakened Xenogears starts with near-guaranteed innate Hyper Mode activation.',
                 },
@@ -802,7 +799,7 @@ const catalogue: Catalogue = {
                 {
                     id: 'ref_missable_zeboim_lighthouse',
                     title: 'EtherDoubler & Disc 2 Zeboim Lighthouse',
-                    revealWhen: ON_DISC_2,
+                    revealWhen: XG_ON_DISC_2,
                     summary:
                         'A chest in the second Anima Relic dungeon holds another EtherDoubler. Before entering Deus, dive to Zeboim Lighthouse with Emeralda in the active party to trigger her permanent Adult awakening and unlock Big Joe’s GNRS50 shop.',
                 },
@@ -828,7 +825,7 @@ const catalogue: Catalogue = {
             id: 'xg_disc2_endgame',
             label: 'Omnigear, Lighthouse & Deus prep',
             prompt: 'I am on Disc 2 of Xenogears at {location} (progress {counter:storyProgress}, {counter:gearsUnlocked}/15 Gears, {counter:rareEquipHeld}/16 rare equipment pieces). Which Anima Relic dungeons, Zeboim Lighthouse steps, or Gear parts (GNRS50, Frame HP90) should I finish before entering Deus?',
-            when: ON_DISC_2,
+            when: XG_ON_DISC_2,
         },
     ],
     pinRules: [],

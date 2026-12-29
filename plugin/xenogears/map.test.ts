@@ -18,6 +18,7 @@ import {
 } from './map.js';
 import {
     XG_FIELD_LOCATIONS,
+    XG_LATE_WAYS_IN,
     XG_MENUS_ID,
     XG_WAYS_IN,
     XG_WORLD_MAP_ID,
@@ -25,6 +26,7 @@ import {
     findXgLocationForField,
     xgLocationName,
 } from './places.js';
+import { xenogearsPack } from './pack.js';
 import { parseWalkmeshBundle, type XgFieldWalkmesh } from './walkmesh.js';
 
 const CD1_PATH = process.env['XG_CD1_ROM'] ?? '';
@@ -172,6 +174,22 @@ describe('xenogears field partition & map math', () => {
             ['wm_exit_0', 'Aria or Nisan', ['Enter Aria', 'Enter Nisan'], 'nisan-sanctuary'],
             ['wm_exit_2', 'Bram', ['Enter Bram'], undefined],
         ]);
+    });
+
+    it('XG-32: the World Map names the Lighthouse and Duneman Isle no earlier than Side Quests does', () => {
+        const fieldOf = (id: string) => xgFieldIdsForLocation(XG_FIELD_LOCATIONS.find(l => l.id === id) ?? { id, name: id, region: id, fieldRanges: [] })[0] ?? 0;
+        const pins = buildXgWorldMap({
+            id: XG_WORLD_MAP_ID, cols: 1, rows: 1, cellStepX: 256, cellStepZ: 256, cells: ['land'],
+            exits: [['zeboim-dig-site', "'Ethos' Dig Site"], ['zeboim-dig-site', 'Lighthouse'], ['dazil-desert', 'Duneman Isle']]
+                .map(([place = '', label = ''], i) => ({ destField: fieldOf(place), label, wx: i, wz: i, isDungeon: false })),
+        }).location.map?.layers[0]?.landmarks;
+        const missions = xenogearsPack.catalogue.missions ?? [];
+        for (const [label, quest] of [['Lighthouse', 'sq_zeboim_lighthouse'], ['Duneman Isle', 'sq_duneman_isle']] as const) {
+            const waits = missions.find(m => m.id === quest)?.revealWhen;
+            expect(waits, quest).toBeDefined();
+            expect(pins?.find(p => p.label === label)?.revealWhen, label).toEqual(waits);
+        }
+        expect(pins?.filter(p => p.revealWhen).map(p => p.label)).toEqual(['Lighthouse', 'Duneman Isle']);
     });
 
     it('HEIGHT-01, HEIGHT-04, HEIGHT-05: a field hands over its floors y up, a line round the ledge, and pins as high', () => {
@@ -335,6 +353,8 @@ describe.skipIf(!hasCd1)('xenogears retail CD1 ROM asset extraction', () => {
                     const held = pins.filter(p => p.area !== undefined).map(p => p.label);
                     expect(held).toEqual(expect.arrayContaining(['SnowfieldHideout', "Taura's House"]));
                     expect(held).not.toContain('Lahan Village');
+                    /* XG-32: by the names the disc has */
+                    expect(pins.filter(p => p.revealWhen).map(p => p.label).sort()).toEqual(Object.keys(XG_LATE_WAYS_IN).sort());
                     /* NEXT-01: each way in listed is one entrance of the disc's */
                     const marked = pins.flatMap(p => p.goal?.locationId ?? []);
                     expect(marked.sort()).toEqual(Object.keys(XG_WAYS_IN).sort());

@@ -24,7 +24,8 @@ function waysOutBySpot(outputs: readonly AssetOutput[]): Array<readonly [string,
         if (out.kind !== 'location') return [];
         return (out.location.map?.layers ?? []).flatMap(layer => {
             const spots = new Map<string, string[]>();
-            for (const pin of layer.landmarks.filter(p => p.kind === 'exit'))
+            /* one whose name waits for the story (XG-32) can't share the pin of one that is named from the start */
+            for (const pin of layer.landmarks.filter(p => p.kind === 'exit' && p.revealWhen === undefined))
                 spots.set(pin.world.join(), [...(spots.get(pin.world.join()) ?? []), pin.label]);
             return [...spots.values()].map(labels => [`${out.id} ${layer.rooms.join()}`, labels] as const);
         });

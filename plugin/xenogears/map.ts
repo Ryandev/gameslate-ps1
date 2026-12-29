@@ -18,6 +18,7 @@ import { XG_CHESTS_SET, XG_CHEST_FLAGS_START } from './addresses.js';
 import { PIN_CATEGORIES } from './pin-categories.js';
 import {
     XG_DISC_2_PLACES,
+    XG_LATE_WAYS_IN,
     XG_MENUS_ID,
     XG_WAYS_IN,
     XG_WORLD_MAP_ID,
@@ -493,8 +494,14 @@ export function buildXgWorldMap(wm: XgWorldMapData): {
         idx,
         world: xgWorldmapToWorld(ex.wx, ex.wz),
         to: findXgLocationForField(ex.destField),
+        lateFrom: XG_LATE_WAYS_IN[ex.label],
     }));
-    const pins = doorsBySpot(ways).map(({ first, label, doors }): MapLandmark => {
+    /* a late way in has a pin of its own, on a spot it shares too: its name waits, and the other's doesn't */
+    const spots = [
+        ...doorsBySpot(ways.filter(way => way.lateFrom === undefined)),
+        ...ways.filter(way => way.lateFrom).map(way => ({ first: way, label: way.label, doors: [way] })),
+    ];
+    const pins = spots.map(({ first, label, doors }): MapLandmark => {
         const links = doors.flatMap(d => (d.to === undefined || d.to === XG_MENUS_ID ? [] : [{ label: `Enter ${d.label}`, to: d.to }]));
         return {
             id: `wm_exit_${first.idx}`,
@@ -504,6 +511,7 @@ export function buildXgWorldMap(wm: XgWorldMapData): {
             ...(first.isDungeon ? { category: PIN_CATEGORIES.dungeons } : { category: PIN_CATEGORIES.towns }),
             ...(links.length > 0 ? { links } : {}),
             ...(first.to !== undefined && XG_DISC_2_PLACES.has(first.to) ? { area: first.to } : {}),
+            ...(first.lateFrom ? { revealWhen: first.lateFrom } : {}),
             /* Next's mark goes by a way in's own name, not by the one it shares */
             ...doors.map(d => (d.to === undefined ? {} : wayInGoal(XG_WAYS_IN, d.to, d.label))).find(way => 'goal' in way),
         };

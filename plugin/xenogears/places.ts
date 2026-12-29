@@ -1,5 +1,6 @@
 /*! Derived from yaz0r/Noah (MIT, 2024 Noah authors) */
 
+import type { Condition } from '@gameslate/sdk';
 import type { WaysIn } from '../ways-in.js';
 
 const XG_TITLE_FIELD_ID = 490;
@@ -309,3 +310,14 @@ export const XG_DISC_2_PLACES: ReadonlySet<string> = new Set([
     'snowfield-hideout',
     'deus',
 ]);
+
+/** The story's last events of Disc 1 are behind the player (XG-28). */
+export const XG_ON_DISC_2: Condition = { counter: 'storyProgress', gte: 241 };
+/** From Ft. Jasper's step on, the ship flies. */
+export const XG_SHIP_FLIES: Condition = { counter: 'storyProgress', gte: 187 };
+
+/** Late spots on the World Map, by the disc's name, whose place has an early part too: named as their side quests are (XG-32). */
+export const XG_LATE_WAYS_IN: Readonly<Record<string, Condition>> = {
+    Lighthouse: XG_ON_DISC_2,
+    'Duneman Isle': XG_SHIP_FLIES,
+};

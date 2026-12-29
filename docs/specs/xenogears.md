@@ -101,3 +101,5 @@ Trigger's and Legend of Mana's: Ref read like the manuals that used to come with
   same place which of those rooms, else "Doorway". One door has one pin, though the story picks between rooms behind it:
   it says the one that has a name, or both of two ("To Mountain Path or World of Xenogears"), and is a "Doorway" for more. So does a spot of the World Map with two ways in.
   The game's own number for a room is never shown. (2026-12-29, as XG-30: "Area 14", "To Area 13")
+- **XG-32** On the World Map the Lighthouse and Duneman Isle, late parts of places that open early, are a "?" until the
+  story is where Side Quests names them, each with a pin of its own. (2026-12-29, the review of XG-29: both were named from the first minutes)

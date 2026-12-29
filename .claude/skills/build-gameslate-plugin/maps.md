@@ -366,3 +366,5 @@ Anything with a place to move through, a track or a board still gets one.
   Then look for pins on one spot: a door whose room the story picks is several doors in the script. Group by the
   spot, not by spot and name, and list them over every room of the disc (`doors.disc.test.ts` in gameslate-ps1): a
   rule keyed by name too left 20 spots with two pins that disagreed (`XG-31`).
+- **A place's late half needs a condition of its own.** A pin held back by its `area` shows once the place's early half
+  was visited: give it the `revealWhen` of the side quest that names it, from one constant (`XG-32`, 2026-12-29).
