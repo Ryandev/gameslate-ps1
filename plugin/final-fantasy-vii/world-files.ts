@@ -1,6 +1,6 @@
 import { guard } from '@mabelguide/sdk';
 import { unpackLzs } from './lzs.js';
-import { emptyVram, hasVramBlock, loadVramBlock, VRAM } from './vram.js';
+import { emptyVram, hasVramBlock, loadVramBlock, VRAM } from '../psx-vram.js';
 
 /*
  * The World Map's two files, as the Final Fantasy Inside wiki lays them out ("Worldmap module",

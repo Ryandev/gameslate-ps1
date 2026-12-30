@@ -22,6 +22,9 @@ import { ctEnemyNotes } from './chrono-trigger/enemies.js';
 import { consolePsx } from './fake-psx.js';
 import { FFT_ADDR_OPEN_DEPTH, FFT_ADDR_OPEN_HANDLERS, FFT_ADDR_OVERLAY_MAIN, FFT_OVERLAY_OPEN_MAGIC, FFT_US_BUILD } from './final-fantasy-tactics/addresses.js';
 import { seedFftBattleConsole } from './final-fantasy-tactics/source.fixtures.js';
+import { FF9_BUILDS, FF9_PROGRAM } from './final-fantasy-ix/addresses.js';
+import { seedFf9Console } from './final-fantasy-ix/console.fixtures.js';
+import { ff9FoeNotes } from './final-fantasy-ix/foe-notes.js';
 import { FF7_RAM, FF7_SAVE } from './final-fantasy-vii/addresses.js';
 import { seedFf7Console } from './final-fantasy-vii/console.fixtures.js';
 import { LOM_ADDR_GAME_STATE, LOM_ADDR_PRIMARY_OVERLAY, LOM_OVERLAY_TITLE, LOM_US_BUILD } from './legend-of-mana/addresses.js';
@@ -109,6 +112,10 @@ const SCREENS: Readonly<Record<string, readonly Screen[]>> = {
         ['title', 'title', () => change(seedFf7Console(), psx => psx.write(FF7_RAM.save + FF7_SAVE.disc, 1, 0))],
         ['a save loading', 'loading', () => seedFf7Console(0)],
     ],
+    'final-fantasy-ix': [
+        ...FF9_BUILDS.map((build): Screen => [`boot, disc ${build.disc}`, 'title', () => consolePsx(build.id)]),
+        ['title', 'title', () => seedFf9Console(FF9_PROGRAM.title)],
+    ],
     'silent-hill': [
         ['boot', 'title', () => consolePsx(SH_BUILDS[0]?.id ?? '')],
         ['title', 'title', () => seedShConsole(SH_GAME_STATE.title)],
@@ -133,6 +140,13 @@ const ENEMY_LISTS: Readonly<Record<string, () => Readonly<Record<string, ActorFa
         const entries = Array.from({ length: 16 }, () => [32, 0]).flat();
         const everyFoe = Uint8Array.from([1, ...entries, ...everyKind.flatMap(({ kind }) => [0x83, kind, 0]), 0x00]);
         return ctEnemyNotes(everyKind, () => everyFoe).actors;
+    },
+    /* one to each field from the first on, and one to each continent */
+    'final-fantasy-ix': () => {
+        const foe = (n: number) => ({ name: `Foe ${n}`, level: 1, hp: 1, gil: 0, exp: 1, drops: [1], steals: [], immuneTo: [], absorbs: [], resists: [], weakTo: [], looks: { model: 0, motion: 0, hidden: 0 } });
+        const fields = Array.from({ length: 60 }, (_, i) => ({ field: 1 + 50 * i, place: 'Place', battles: [i], isRandom: true }));
+        const areas = [1, 27, 40].map((number, i) => ({ area: 'Area', number, isForest: false, battles: [60 + i] }));
+        return ff9FoeNotes({ foesOf: battle => [foe(battle)], fields, world: { areas, friendly: new Set() } }).actors;
     },
 };
 

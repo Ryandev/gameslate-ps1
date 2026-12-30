@@ -1,7 +1,7 @@
 import type { AssetOutput } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { packLzs, u32 } from './field.fixtures.js';
-import { emptyVram, VRAM } from './vram.js';
+import { emptyVram, VRAM } from '../psx-vram.js';
 import { readFf7WorldBlock, readFf7WorldPictures, worldColourAt } from './world-files.js';
 import { ff7WorldMap, paintFf7World } from './world-map.js';
 import { MADE_COLOURS, MADE_TEXTURES, meshBytes, worldMapBytes, worldPicturesBytes, type MadeGround } from './world.fixtures.js';

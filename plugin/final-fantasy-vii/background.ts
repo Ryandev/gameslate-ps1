@@ -1,6 +1,6 @@
 import { guard } from '@mabelguide/sdk';
 import { OFFSETS } from './decomp-addresses.js';
-import { emptyVram, hasVramBlock, loadVramBlock, putColour, VRAM } from './vram.js';
+import { emptyVram, hasVramBlock, loadVramBlock, putColour, VRAM } from '../psx-vram.js';
 
 /*
  * A field's painted picture: 16x16 tiles, listed in the DAT file (`Ff7Field.tiles`) and cut out of

@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "gameId": "final-fantasy-ix",
+  "requiresStateSchema": 2,
+  "title": "Final Fantasy IX",
+  "capabilities": [
+    "location",
+    "map_2d",
+    "inventory",
+    "objectives",
+    "stats",
+    "chat_chips"
+  ],
+  "locations": {
+    "world-map": {
+      "name": "World Map"
+    },
+    "world-map-later": {
+      "name": "World Map"
+    },
+    "world-map-last": {
+      "name": "World Map"
+    },
+    "menus": {
+      "name": "Menus"
+    }
+  },
+  "items": {}
+}

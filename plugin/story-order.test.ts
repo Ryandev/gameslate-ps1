@@ -10,6 +10,7 @@ import plugin from './live.js';
 const STORY_COUNT: Readonly<Record<string, { counter: string; last: number }>> = {
     'final-fantasy-tactics': { counter: 'storyProgress', last: 99 },
     xenogears: { counter: 'storyProgress', last: 353 },
+    'final-fantasy-ix': { counter: 'storyProgress', last: 12_000 },
 };
 const OWN_SWEEP: Readonly<Record<string, string>> = {
     'castlevania-sotn': 'relics and bosses tick its steps; the only count is of rooms, which opens the first',

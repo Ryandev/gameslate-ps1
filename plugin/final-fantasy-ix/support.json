@@ -1,0 +1,300 @@
+{
+  "gameId": "final-fantasy-ix",
+  "title": "Final Fantasy IX",
+  "builds": [
+    {
+      "id": "SLUS-01251.44df2df8",
+      "label": "US Disc 1 (SLUS_012.51)",
+      "verification": "shared_save"
+    },
+    {
+      "id": "SLUS-01295.44df2df8",
+      "label": "US Disc 2 (SLUS_012.95)",
+      "verification": "unit_only"
+    },
+    {
+      "id": "SLUS-01296.44df2df8",
+      "label": "US Disc 3 (SLUS_012.96)",
+      "verification": "unit_only"
+    },
+    {
+      "id": "SLUS-01297.44df2df8",
+      "label": "US Disc 4 (SLUS_012.97)",
+      "verification": "shared_save"
+    }
+  ],
+  "map": {
+    "status": "partial",
+    "assetSource": "local_rom",
+    "geometry": "textured_2d",
+    "layers": "per_room",
+    "actors": {
+      "enemies": "none",
+      "npcs": "none",
+      "rivalsOrPlayers": "none"
+    }
+  },
+  "vitals": [
+    "level",
+    "hp",
+    "mp",
+    "magicStones",
+    "gil",
+    "playtimeMs"
+  ],
+  "icons": "rom",
+  "reference": [
+    "how_to_play",
+    "story-fights",
+    "enemies"
+  ],
+  "links": [],
+  "features": {
+    "map.follow": {
+      "state": "yes"
+    },
+    "map.notes": {
+      "state": "yes"
+    },
+    "map.render": {
+      "state": "yes",
+      "seen": "Seen in the app, on a phone and an iPad, on states made from a shared save."
+    },
+    "map.outline": {
+      "state": "yes",
+      "seen": "Seen in the app, on a phone and an iPad, on states made from a shared save."
+    },
+    "map.hybrid": {
+      "state": "no"
+    },
+    "map.tilt3d": {
+      "state": "na"
+    },
+    "map.rotate": {
+      "state": "yes",
+      "seen": "Every map turns with two fingers, in every game."
+    },
+    "map.heightShading": {
+      "state": "na"
+    },
+    "map.floors": {
+      "state": "partial",
+      "note": "A place painted from several sides has one floor for each side. The Map stays on the first; you choose the others."
+    },
+    "map.floorNames": {
+      "state": "partial",
+      "note": "The sides of a place are numbered, as the game has no name for them."
+    },
+    "map.floorsBelow": {
+      "state": "na"
+    },
+    "map.wholeMap": {
+      "state": "no"
+    },
+    "map.everyArea": {
+      "state": "yes",
+      "seen": "All 818 places and the World Map were built from the four US discs."
+    },
+    "map.playerPosition": {
+      "state": "yes",
+      "seen": "Compared with the game’s own screens on one shared save, on discs 1 and 4."
+    },
+    "map.playerHeading": {
+      "state": "yes",
+      "seen": "Compared with the game’s own screens on one shared save, on discs 1 and 4."
+    },
+    "map.fogOfWar": {
+      "state": "no"
+    },
+    "map.secretAreasHidden": {
+      "state": "no"
+    },
+    "map.enemies": {
+      "state": "na"
+    },
+    "map.enemyPictures": {
+      "state": "na"
+    },
+    "map.enemyHealthBars": {
+      "state": "no"
+    },
+    "map.enemyTips": {
+      "state": "no"
+    },
+    "map.bosses": {
+      "state": "no"
+    },
+    "map.bossTips": {
+      "state": "no"
+    },
+    "map.people": {
+      "state": "no"
+    },
+    "map.rivals": {
+      "state": "na"
+    },
+    "map.items": {
+      "state": "partial",
+      "note": "What lies there to be picked up. What people give, shops and hidden things have no pin."
+    },
+    "map.exits": {
+      "state": "partial",
+      "note": "Ways out, and the places on the World Map. A few places that are entered in one scene only aren’t marked."
+    },
+    "map.stairLinks": {
+      "state": "na"
+    },
+    "map.pointsOfInterest": {
+      "state": "partial",
+      "note": "Where a chocograph’s treasure is buried, once you have the chocograph. Shops and moogles aren’t marked."
+    },
+    "map.clearsFound": {
+      "state": "yes",
+      "seen": "A chest opened in the game: its mark in the save changed as the game said what was in it."
+    },
+    "map.nextMarked": {
+      "state": "partial",
+      "note": "On the World Map, the way in to the place the step leads to."
+    },
+    "map.routes": {
+      "state": "no"
+    },
+    "items.carried": {
+      "state": "yes",
+      "seen": "Compared with the game’s own screens on one shared save, on discs 1 and 4."
+    },
+    "items.equipment": {
+      "state": "yes",
+      "seen": "Compared with the game’s own screens on one shared save, on discs 1 and 4."
+    },
+    "items.counts": {
+      "state": "yes",
+      "seen": "Compared with the game’s own screens on one shared save, on discs 1 and 4."
+    },
+    "items.vitals": {
+      "state": "yes",
+      "seen": "Compared with the game’s own screens on one shared save, on discs 1 and 4."
+    },
+    "items.level": {
+      "state": "yes",
+      "seen": "Compared with the game’s own screens on one shared save, on discs 1 and 4."
+    },
+    "items.gamePictures": {
+      "state": "partial",
+      "note": "Everyone’s face, and the menu’s sign for each kind of thing in the list of gear. The bag has names only."
+    },
+    "items.details": {
+      "state": "partial",
+      "note": "The list of gear says who can wear each piece and what it teaches, not its strength."
+    },
+    "items.whereToFind": {
+      "state": "no"
+    },
+    "items.showOnMap": {
+      "state": "no"
+    },
+    "missions.main": {
+      "state": "partial",
+      "note": "The story’s chapters stand in for a list of missions: the walkthrough ticks them as you go."
+    },
+    "missions.walkthrough": {
+      "state": "partial",
+      "note": "100 steps, each over at a count the story sets. No whole story was played beside it yet."
+    },
+    "missions.side": {
+      "state": "partial",
+      "note": "The coins, the friendly monsters, the chocographs, some errands and one fight. Not every side quest of the game."
+    },
+    "missions.optionalBosses": {
+      "state": "partial",
+      "note": "One of them."
+    },
+    "missions.requirements": {
+      "state": "partial",
+      "note": "A note says what a kind of side quest asks for first."
+    },
+    "missions.collectibles": {
+      "state": "yes",
+      "seen": "The list of all gear, seen in the app on states made from a shared save."
+    },
+    "missions.showOnMap": {
+      "state": "partial",
+      "note": "For the chocographs’ buried treasure."
+    },
+    "missions.timeline": {
+      "state": "na"
+    },
+    "ref.controls": {
+      "state": "yes",
+      "seen": "Seen in the app, on a phone and an iPad, on states made from a shared save."
+    },
+    "ref.controllerPicture": {
+      "state": "yes",
+      "seen": "Seen in the app, on a phone and an iPad, on states made from a shared save."
+    },
+    "ref.onScreen": {
+      "state": "no"
+    },
+    "ref.howToPlay": {
+      "state": "yes",
+      "seen": "Seen in the app, on a phone and an iPad, on states made from a shared save."
+    },
+    "ref.moves": {
+      "state": "no"
+    },
+    "ref.moveButtons": {
+      "state": "no"
+    },
+    "ref.enemies": {
+      "state": "yes",
+      "seen": "160 kinds, from the four discs, seen in the app."
+    },
+    "ref.enemyPictures": {
+      "state": "yes",
+      "seen": "All 160 looked at."
+    },
+    "ref.enemyWeaknesses": {
+      "state": "yes",
+      "seen": "From the player’s own discs, seen in the app."
+    },
+    "ref.enemyFilters": {
+      "state": "yes",
+      "seen": "Bosses alone, seen in the app."
+    },
+    "ref.storySoFar": {
+      "state": "no"
+    },
+    "ref.backstory": {
+      "state": "no"
+    },
+    "ref.people": {
+      "state": "no"
+    },
+    "ref.fillsInAsYouPlay": {
+      "state": "partial",
+      "note": "The story’s fights and the enemies appear as you come past them. How to Play is open from the start."
+    },
+    "chat.knowsYourGame": {
+      "state": "yes",
+      "seen": "What the chat is told was read on the run: the place, who leads, the gil and that a fight is on."
+    },
+    "chat.suggestions": {
+      "state": "yes",
+      "seen": "Seen in the app, on a phone and an iPad, on states made from a shared save."
+    },
+    "chat.hints": {
+      "state": "no"
+    }
+  },
+  "pictures": [],
+  "notInGameReasons": {
+    "map.tilt3d": "Each place is one painting, seen from one side",
+    "map.heightShading": "Each place is one painting, with its height painted in",
+    "map.floorsBelow": "Places have no floors to show",
+    "map.stairLinks": "Places have no floors to change",
+    "map.rivals": "Nobody races you",
+    "map.enemies": "Nearly every enemy is met at random, and is not there to see before the fight",
+    "map.enemyPictures": "Nearly every enemy is met at random, and is not there to see before the fight",
+    "missions.timeline": "Nothing in the game happens at a set time"
+  }
+}

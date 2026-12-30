@@ -111,6 +111,13 @@ const SPECS = [
         capabilities: ['location', 'map_2d', 'inventory', 'objectives', 'stats', 'chat_chips'],
         locations: withReached('resident-evil-2', named(RE2_REGISTRY_LOCATIONS)),
     },
+    {
+        /* a field's name comes with its map, from the player's disc */
+        id: 'final-fantasy-ix',
+        title: 'Final Fantasy IX',
+        capabilities: ['location', 'map_2d', 'inventory', 'objectives', 'stats', 'chat_chips'],
+        locations: { 'world-map': { name: 'World Map' }, 'world-map-later': { name: 'World Map' }, 'world-map-last': { name: 'World Map' } },
+    },
 ];
 
 const out = process.argv[2] ?? 'plugin/registry';

@@ -35,6 +35,7 @@ from their own PlayStation disc dumps and never committed.
 | [Final Fantasy VII](plugin/final-fantasy-vii/README.md) | `SCUS-94163.580ff3b7` (shared saves), `SCUS-94164.580ff3b7` (shared saves), `SCUS-94165.580ff3b7` (shared saves) | Textured 2D · per-room | pan/zoom, 2D rotate | player (heading) | exits, items, objectives, POIs, auto-hide, notes | items (full)+gear+game icons; missions (main+side) | ref (13), chips |
 | [Silent Hill](plugin/silent-hill/README.md) | `SLUS-00707.1c2b2258` (shared saves) | 3D mesh + 2D · multi-floor | pan/zoom, 2D rotate, 3D tilt | player (heading+room) | POIs, notes | items (full)+gear; missions (main) | ref (4), chips |
 | [Resident Evil 2](plugin/resident-evil-2/README.md) | `SLUS-00421.d2ff1b37` (unit), `SLUS-00592.666d3824` (unit) | 2D surfaces · multi-floor | pan/zoom, 2D rotate | player (heading+room) | exits, items, auto-hide, notes | items (full)+gear+game icons; missions (main) | ref (8), chips |
+| [Final Fantasy IX](plugin/final-fantasy-ix/README.md) | `SLUS-01251.44df2df8` (shared saves), `SLUS-01295.44df2df8` (unit), `SLUS-01296.44df2df8` (unit), `SLUS-01297.44df2df8` (shared saves) | Textured 2D · per-room | pan/zoom, 2D rotate | player (heading+room) | exits, items, objectives, POIs, auto-hide, notes | items (full)+gear+game icons; missions (main+side+collectibles) | ref (3), chips |
 
 <!-- mabel:support-table:end -->
 

@@ -2,7 +2,7 @@ import { guard } from '@mabelguide/sdk';
 
 /*
  * The console's video memory, filled from a file's blocks: a u32 length with the header, the place
- * and size in words (four u16), then the words. Fields and the World Map keep pictures so (Final
+ * and size in words (four u16), then the words. Final Fantasy VII's fields and World Map keep pictures so (Final
  * Fantasy Inside wiki, "MIM file structure" and "TXZ").
  */
 export const VRAM = { width: 1024, height: 512 } as const;

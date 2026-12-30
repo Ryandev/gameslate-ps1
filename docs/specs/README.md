@@ -23,6 +23,7 @@ to these games is here.
 | `chrono-cross.md` | Chrono Cross: Ref read like the game's manual, the body swap and Kid's origin kept back |
 | `chrono-trigger.md` | Chrono Trigger: Ref read like the game's manual, Crono's fate and Magus kept back |
 | `final-fantasy-vii.md` | Final Fantasy VII: the fields on the game's own paintings, the World Map from its ground, place names off the disc |
+| `final-fantasy-ix.md` | Final Fantasy IX: the fields on the game's own paintings, the World Map from its ground, the party with faces and gear, enemies with pictures, and what a run has shown live |
 | `final-fantasy-tactics.md` | Final Fantasy Tactics: Ref read like the game's manual, Chapters 1 to 3 opened battle by battle; the battle map's marker and hidden items; battlefields drawn with the game's own ground |
 | `legend-of-mana.md` | Legend of Mana: Ref read like the game's manual |
 | `resident-evil-2.md` | Resident Evil 2: what of the running game is read and what is kept back until seen; the floors drawn from their real rooms, the locked doors and what lies about, from the player’s discs |
