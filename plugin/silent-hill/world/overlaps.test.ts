@@ -13,10 +13,14 @@ interface MadeFace {
     readonly y?: number;
     /** How much higher the right side is. */
     readonly rise?: number;
+    /** Painted so that what is under it is seen through it, as the lines on a road are. */
+    readonly marking?: boolean;
 }
 interface MadeRoom {
     readonly walked?: Box;
     readonly yard?: boolean;
+    /** The next square of the first room's own street, and not another room put on it. */
+    readonly isNext?: boolean;
 }
 const SIDE = 40;
 const DOT_PER_METRE = 1;
@@ -29,10 +33,10 @@ function heights(made: readonly MadeFace[], rooms: readonly MadeRoom[], quarters
             const [px, pz] = turned(x, z);
             return [px, up, pz];
         }));
-    const faces: ShFaces = { count: made.length, at: Float32Array.from(at), uv: new Uint8Array(8 * made.length), tile: new Uint16Array(made.length), square: Uint16Array.from(made, f => f.room), tiles: [] };
-    const squares = rooms.map(({ yard }, x): ShDrawnSquare => {
+    const faces: ShFaces = { count: made.length, at: Float32Array.from(at), uv: new Uint8Array(8 * made.length), tile: Uint16Array.from(made, f => (f.marking ? 1 : 0)), square: Uint16Array.from(made, f => f.room), tiles: [false, true].map(isSeeThrough => ({ picture: 'ROAD', row: 0, isSeeThrough, left: 0, top: 0, right: 8, bottom: 8 })) };
+    const squares = rooms.map(({ yard, isNext }, x): ShDrawnSquare => {
         const square = { x, z: 0 };
-        const placing = quarters === 0 ? { x: -SIDE * x, z: 0, quarters, isByDoor: false } : { x: SIDE * x, z: 0, quarters, isByDoor: false };
+        const placing = quarters === 0 ? { x: isNext ? 0 : -SIDE * x, z: 0, quarters, isByDoor: false } : { x: SIDE * x, z: 0, quarters, isByDoor: false };
         return { square, cell: shSquareId(square), placing, places: [], yard: yard ? [square] : null };
     });
     const kinds = rooms.map(({ walked: [left, near, right, far] = [0, 0, 0, 0] }) =>
@@ -71,6 +75,27 @@ describe('faces in one plane', () => {
 
     it('SH1-29: has a yard over the streets, being drawn only while he is in it', () => {
         expect(topOf([{ room: 0, box: HALL }, { room: 1, box: BY_DOOR }], [{ walked: HALL }, { yard: true }])).toBe(1);
+    });
+
+    it('SH1-29: has what is painted on a road over it, though it is the bigger face', () => {
+        expect(topOf([{ room: 0, box: BY_DOOR }, { room: 0, box: HALL, marking: true }], [{ walked: HALL }])).toBe(1);
+        expect(topOf([{ room: 0, box: BY_DOOR }, { room: 0, box: HALL, marking: true }], [{}])).toBe(1);
+    });
+
+    it('SH1-29: has it over the road of the next square too, where that is the bigger or the only one he walks on', () => {
+        const over: Box = [36, 0, 44, 10];
+        const next = { room: 1, box: [40, 0, 50, 10] } as const;
+        expect(topOf([{ room: 0, box: over, marking: true }, next], [{ walked: [30, 0, 40, 10] }, { walked: [0, 0, 40, 40], isNext: true }])).toBe(0);
+        expect(topOf([{ room: 0, box: over, marking: true }, next], [{}, { walked: [0, 0, 40, 40], isNext: true }])).toBe(0);
+    });
+
+    it('SH1-29: has it over all it lies on, where he can walk on one part of that and not on the other', () => {
+        const [marking = NaN, ...road] = heights([{ room: 0, box: [0, 0, 20, 10], marking: true }, { room: 0, box: HALL }, { room: 0, box: [10, 0, 21, 10] }], [{ walked: HALL }]);
+        expect(road.every(piece => marking - piece > LEAST_M)).toBe(true);
+    });
+
+    it('SH1-29: has another room’s floor over a marking, where he can walk on that floor and not on what is marked', () => {
+        expect(topOf([{ room: 0, box: BY_DOOR }, { room: 1, box: HALL, marking: true }], [{ walked: HALL }, {}])).toBe(0);
     });
 
     it('SH1-29: keeps a patch on its own floor when that goes under another room’s', () => {

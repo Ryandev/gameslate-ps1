@@ -67,7 +67,8 @@ wasn't, is in the game's README, under Verification.
 - **SH1-29** The Map is the place itself, from above: every face of the game's world that is seen from above, where it lies, in the game's own pixels and
   colours, with nothing smoothed, brightened or made up. It is framed by what is in it, the floors of one building alike. Between the streets, where the game has nothing, is plain grey, but in the changed towns nothing at all, and a chasm stays dark.
   A room is drawn on every floor the game's doors can have him on in it, as a lift is. Where two faces of a floor lie in one plane, one is
-  always seen whole over the other, however the Map is turned: that of a yard he is in; then that of the room whose floor he can walk on there, the bigger of two such; and of two others, or in one room, the smaller face. Neither is
+  always seen whole over the other, however the Map is turned: that of a yard he is in; then that of the room whose floor he can walk on there, the bigger of two such. In one room, and of two
+  others, what is painted to be seen through is on top, as the lines on a road are, and then the smaller face; the squares of a street are one room. Neither is
   left out, so a room shown alone has no hole.
 - **SH1-30** Until he has the sheet a floor shows only where Harry is: the room, or in the streets the squares next to his. With the sheet it is all there. A yard or a house behind the
   streets is drawn only while he is in it, at every spoiler level. While a door loads, the Map stays where he was. The game keeps no record of the rooms he has been in, and

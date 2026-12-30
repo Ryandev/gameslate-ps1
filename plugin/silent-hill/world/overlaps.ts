@@ -2,7 +2,7 @@ import { SH_BLOCK_M } from './block.js';
 import type { ShFaces } from './faces.js';
 import { shSquareId, type ShSquare } from './block-sets.js';
 import type { ShDrawnSquare } from './floors.js';
-import { shPlaced } from './placing.js';
+import { shIsOneFrame, shPlaced } from './placing.js';
 import { SH_NOTHING, type ShWalkable } from './walkable.js';
 
 /*
@@ -125,6 +125,10 @@ function onOneAnother(faces: ShFaces, triangles: readonly Triangle[], squares: r
     return met;
 }
 
+/** For each square, the first that it is one place with: the streets go on over the edge of a square, and so does what is painted on them. */
+const placesOf = (squares: readonly ShDrawnSquare[]): number[] =>
+    squares.map(a => squares.findIndex(b => (a.yard === null) === (b.yard === null) && shIsOneFrame(a.placing, b.placing)));
+
 /** Whether he can walk, or something he walks round stands, on most of a face, in its own room. */
 function walkedOn(faces: ShFaces, squares: readonly ShDrawnSquare[], { side, kinds }: ShWalkable): (face: number) => boolean {
     const toOwn = squares.map(({ square, placing }) => {
@@ -152,8 +156,8 @@ function walkedOn(faces: ShFaces, squares: readonly ShDrawnSquare[], { side, kin
 
 /**
  * Of faces in one plane, or all but, puts each under the one over it. On top is the room he is brought to alone (a yard); then the one whose floor
- * he can walk on there; then of two such the bigger room's, and of two where he walks on neither the smaller face. In
- * one room the smaller face lies on the bigger, as a patch on a road does.
+ * he can walk on there; then of two such the bigger room's. In one room, and of two
+ * where he walks on neither, what can be seen through is on top, as the lines on a road are, and then the smaller face.
  */
 export function shSinkHidden(faces: ShFaces, squares: readonly ShDrawnSquare[], { walkable, dotsPerMetre }: { walkable: ShWalkable; dotsPerMetre: number }): void {
     const apartM = APART_DOTS / dotsPerMetre;
@@ -170,22 +174,22 @@ export function shSinkHidden(faces: ShFaces, squares: readonly ShDrawnSquare[], 
             area.set(face, (area.get(face) ?? 0) + triangle.area);
         }
     const met = onOneAnother(faces, triangles, squares, Math.max(SAME_HEIGHT_M, LOOKED_AT * apartM));
-    const squareOf = (face: number): number => faces.square[face] ?? 0;
-    const bySize = [...met.keys()].sort((a, b) => (area.get(b) ?? 0) - (area.get(a) ?? 0) || a - b);
+    const places = placesOf(squares);
+    const placeOf = (face: number): number => places[faces.square[face] ?? 0] ?? 0;
+    const isSeeThrough = (face: number): boolean => faces.tiles[faces.tile[face] ?? 0]?.isSeeThrough === true;
+    /* what is under goes first: a patch goes where any of what it lies on goes */
+    const fromUnder = [...met.keys()].sort((a, b) => Number(isSeeThrough(a)) - Number(isSeeThrough(b)) || (area.get(b) ?? 0) - (area.get(a) ?? 0) || a - b);
     const isWalked = walkedOn(faces, squares, walkable);
     const walked = new Map<number, boolean>();
-    for (const face of bySize) {
-        /* a patch goes where what it lies on goes */
-        const under = [...(met.get(face)?.keys() ?? [])].find(other => squareOf(other) === squareOf(face) && walked.has(other));
-        walked.set(face, under === undefined ? isWalked(face) : walked.get(under) === true);
-    }
-    const sizes = walkable.kinds.map(kinds => kinds.reduce((all, kind) => all + (kind === SH_NOTHING ? 0 : 1), 0));
+    for (const face of fromUnder) walked.set(face, isWalked(face) || [...(met.get(face)?.keys() ?? [])].some(other => placeOf(other) === placeOf(face) && walked.get(other) === true));
+    const sizes = new Map<number, number>();
+    walkable.kinds.forEach((kinds, square) => { sizes.set(places[square] ?? 0, kinds.reduce((all, kind) => all + (kind === SH_NOTHING ? 0 : 1), sizes.get(places[square] ?? 0) ?? 0)); });
     const rank = (face: number): readonly number[] => {
-        const square = squareOf(face);
+        const place = placeOf(face);
         const isWalkedOn = walked.get(face) === true;
-        return [0 - (level.get(face) ?? 0), squares[square]?.yard ? 0 : 1, isWalkedOn ? 0 : 1, isWalkedOn ? 0 - (sizes[square] ?? 0) : 0, isWalkedOn ? square : 0, area.get(face) ?? 0, face];
+        return [0 - (level.get(face) ?? 0), squares[place]?.yard ? 0 : 1, isWalkedOn ? 0 : 1, isWalkedOn ? 0 - (sizes.get(place) ?? 0) : 0, isWalkedOn ? place : 0, isSeeThrough(face) ? 0 : 1, area.get(face) ?? 0, face];
     };
-    const ranked = bySize.map(face => ({ face, rank: rank(face) })).sort((a, b) => a.rank.reduce((off, own, i) => off || own - (b.rank[i] ?? 0), 0));
+    const ranked = fromUnder.map(face => ({ face, rank: rank(face) })).sort((a, b) => a.rank.reduce((off, own, i) => off || own - (b.rank[i] ?? 0), 0));
     /* how much lower each is put, from the top one down */
     const down = new Map<number, number>();
     for (const { face } of ranked) {
