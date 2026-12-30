@@ -9,7 +9,7 @@ import { fightsFile, madeEnemy, sceneOf } from './enemies.fixtures.js';
 import { letters, madeDisc, scriptBytes, triggerBytes } from './field.fixtures.js';
 import { FF7_FIELDS } from './field-file.js';
 import { PICTURE_FILES } from './icons.fixtures.js';
-import { MADE_TEXTURES, meshBytes, worldMapBytes, worldPicturesBytes } from './world.fixtures.js';
+import { enterRow, MADE_TEXTURES, meshBytes, worldMapBytes, worldPicturesBytes, worldScriptsBytes, worldTableBytes } from './world.fixtures.js';
 
 type Disc = Pick<PsxDisc, 'findFile' | 'listDir' | 'readRange'>;
 
@@ -25,7 +25,7 @@ function withFiles(disc: Disc, more: Record<string, Uint8Array>): Disc {
 }
 const sea = { texture: MADE_TEXTURES.sea, walk: 3 };
 const world = worldMapBytes(() => meshBytes(sea));
-const FILES = { ...PICTURE_FILES, 'WORLD/WM0.MAP': world, 'WORLD/WM0.TXZ': worldPicturesBytes(), 'BATTLE/SCENE.BIN': fightsFile([[sceneOf([madeEnemy('Aa', 1)])]]) };
+const FILES = { ...PICTURE_FILES, 'WORLD/WM0.MAP': world, 'WORLD/WM0.TXZ': worldPicturesBytes(), 'WORLD/WM0.EV': worldScriptsBytes([{ mesh: 0, script: 4, orders: enterRow(1) }]), 'WORLD/FIELD.TBL': worldTableBytes([335]), 'BATTLE/SCENE.BIN': fightsFile([[sceneOf([madeEnemy('Aa', 1)])]]) };
 const discs = (...all: readonly Disc[]): Ff7Discs => new Ff7Discs(all);
 const only = (outputs: readonly AssetOutput[], kind: AssetOutput['kind']): AssetOutput => {
     const [found, more] = outputs.filter(o => o.kind === kind);
@@ -91,6 +91,14 @@ describe('Final Fantasy VII: the parts', () => {
         const place = only(buildFf7Part('field-7', discs(first, second)), 'location');
         expect(place.kind === 'location' && place.location.name).toBe('First');
         expect([...discs(madeDisc(FF7_FIELDS - 1), first).fields.keys()]).toEqual([7, FF7_FIELDS - 1]);
+    });
+
+    it('FF7-31: names a town on the World Map as its own place is named, on the outline and the picture', { timeout: 180_000 }, () => {
+        const made = discs(withFiles(madeDisc(335), FILES));
+        for (const part of ['world-map', 'picture-world-map']) {
+            const place = only(buildFf7Part(part, made), 'location');
+            expect(place.kind === 'location' && place.location.map?.layers[0]?.placeNames, part).toEqual([{ label: 'Made Up Town', world: [4096, 0, -4096], area: 'field-335' }]);
+        }
     });
 
     it('says which file is missing', () => {

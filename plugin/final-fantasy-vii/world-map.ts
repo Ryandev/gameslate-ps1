@@ -1,9 +1,11 @@
-import { extent, guardNotNull, type AssetOutput, type FloorplanDrawingOutput, type LocationMeta, type MapLandmark } from '@gameslate/sdk';
+import { extent, guardNotNull, type AssetOutput, type FloorplanDrawingOutput, type LocationMeta, type MapLandmark, type PlaceName } from '@gameslate/sdk';
 import { VIEW_WIDTH } from '../topdown.js';
 import { FF7_HEADING_OFFSET_DEG, FF7_HEADING_SIGN } from './map.js';
-import { FF7_WORLD_NAMED } from './place-story.js';
-import { FF7_WORLD_ID } from './source.js';
+import { FF7_WORLD_WORDS } from './place-names.js';
+import { ff7NamedFrom, FF7_WORLD_NAMED, TELLS_NOTHING } from './place-story.js';
+import { ff7FieldLocation, FF7_WORLD_ID } from './source.js';
 import { putColour } from './vram.js';
+import type { Ff7Entrance } from './world-entrances.js';
 import { FF7_WORLD, readFf7WorldBlock, readFf7WorldPictures, worldColourAt, type Ff7WorldPictures, type Ff7WorldTriangle } from './world-files.js';
 
 /*
@@ -160,12 +162,27 @@ function groundRuns(map: Uint8Array): Record<Ground, string[]> {
     return runs;
 }
 
+/**
+ * The names over the World Map, from where each place is entered. The app draws one once its place is reached,
+ * which the story's number says (`ff7ReachedWhen`): the save keeps no mark for the towns seen (README). One the
+ * story never has a number for, or whose name tells nothing, is left out.
+ */
+export function ff7WorldNames(entrances: readonly Ff7Entrance[], nameOf: (field: number) => string): PlaceName[] {
+    return entrances.flatMap(({ field, x, z }) => {
+        const story = ff7NamedFrom(field);
+        const label = FF7_WORLD_WORDS.get(field) ?? nameOf(field);
+        if (story === undefined || story === TELLS_NOTHING || !/\p{L}/u.test(label)) return [];
+        return [{ label, world: [Math.round(x), 0, 0 - Math.round(z)], area: ff7FieldLocation(field) }];
+    });
+}
+
 export interface Ff7WorldMap {
     readonly drawing: FloorplanDrawingOutput;
     readonly location: LocationMeta;
 }
 
-export function ff7WorldMap(map: Uint8Array): Ff7WorldMap {
+/** `placeNames` are drawn over it, each once the story has reached its place (`ff7WorldNames`). */
+export function ff7WorldMap(map: Uint8Array, placeNames: PlaceName[] = []): Ff7WorldMap {
     const viewBox: [number, number] = [VIEW_WIDTH, HEIGHT * SCALE];
     const { land, steep } = groundRuns(map);
     const corners: readonly (readonly [string, MapLandmark['world']])[] = [
@@ -198,6 +215,7 @@ export function ff7WorldMap(map: Uint8Array): Ff7WorldMap {
                         headingOffsetDeg: FF7_HEADING_OFFSET_DEG,
                         headingSign: FF7_HEADING_SIGN,
                         landmarks: corners.map(([id, world]): MapLandmark => ({ id: `cal_world_${id}`, label: 'Map corner', world, kind: 'calibration' })),
+                        ...(placeNames.length > 0 ? { placeNames } : {}),
                     },
                 ],
             },

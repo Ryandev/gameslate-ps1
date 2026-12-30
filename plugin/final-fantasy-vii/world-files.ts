@@ -8,10 +8,10 @@ import { emptyVram, hasVramBlock, loadVramBlock, VRAM } from './vram.js';
  * down, and the rest take the place of some of them as the story goes. They are left out here: the
  * map is the world as the story begins. WM0.TXZ holds the pictures the ground is covered with.
  */
-export const FF7_WORLD = { across: 9, down: 7, blockUnits: 32768 } as const;
+export const FF7_WORLD = { across: 9, down: 7, blockUnits: 32768, meshesAcross: 4 } as const;
 const BLOCK_BYTES = 0xb800;
 const MESHES = 16;
-const MESHES_ACROSS = 4;
+const { meshesAcross: MESHES_ACROSS } = FF7_WORLD;
 const MESH_UNITS = FF7_WORLD.blockUnits / MESHES_ACROSS;
 const TRIANGLE = 12;
 const VERTEX = 8;
@@ -32,6 +32,10 @@ export interface Ff7WorldTriangle {
     readonly texture: number;
     /** What kind of ground: 3 is the sea. */
     readonly walk: number;
+    /** Which of its block's 16 meshes it is in. */
+    readonly mesh: number;
+    /** The number that says which of the mesh's scripts it runs (`world-entrances.ts`). */
+    readonly script: number;
 }
 export interface Ff7WorldTexture {
     readonly tableX: number;
@@ -73,7 +77,8 @@ function readMesh(mesh: Uint8Array, index: number): Ff7WorldTriangle[] {
                 v: view.getUint8(at + 5 + 2 * i),
             };
         };
-        return { corners: [corner(0), corner(1), corner(2)], texture: view.getUint16(at + 10, true) & (TEXTURES - 1), walk: view.getUint8(at + 3) & 31 };
+        const kind = view.getUint8(at + 3);
+        return { corners: [corner(0), corner(1), corner(2)], texture: view.getUint16(at + 10, true) & (TEXTURES - 1), walk: kind & 31, mesh: index, script: kind >> 5 };
     });
 }
 

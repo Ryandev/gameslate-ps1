@@ -83,3 +83,5 @@ From shared saves loaded beside the app, 2026-12-29:
 
 - **FF7-30** A way out on a place's Map says where it goes: "Another part of" a place whose name both sides share, "To
   World Map" out to that, and else the name of the place it opens on.
+- **FF7-31** The World Map names each town and cave where it is entered, once the story has reached it or this device has
+  seen the player there. The game keeps no list of towns visited, so a name says no more than that.

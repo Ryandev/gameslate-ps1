@@ -32,6 +32,13 @@ const OUR_WORDS: ReadonlyMap<number, string> = new Map([
     [742, 'Midgar'],
 ]);
 
+/** What the World Map calls a place whose first field has a narrower name: the town, not the corner of it one enters. */
+export const FF7_WORLD_WORDS: ReadonlyMap<number, string> = new Map([
+    [170, 'Midgar'],
+    [353, 'Fort Condor'],
+    [428, 'Junon'],
+]);
+
 /** The six rooms both reactors share: which of the two is a thing the story tells. */
 const REACTOR_ROOMS: ReadonlySet<number> = new Set([121, 122, 123, 124, 125, 131]);
 

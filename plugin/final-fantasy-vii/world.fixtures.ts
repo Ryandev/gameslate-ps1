@@ -6,13 +6,15 @@ export interface MadeGround {
     readonly texture: number;
     readonly walk: number;
     readonly height?: number;
+    /** The three bits that say which of the mesh's scripts it runs: all set unless given, to be left out of the walk. */
+    readonly script?: number;
 }
 const SIDE = 8192;
 /** The normals' y: up is where the made-up heights are more negative, as the player's are. */
 const UP = -4096;
 
 /** `across` by `across` squares of ground; `also` lies over its north-west quarter. */
-export function meshBytes({ texture, walk, height = 0 }: MadeGround, across = 1, also?: MadeGround, up = UP): Uint8Array {
+export function meshBytes({ texture, walk, height = 0, script }: MadeGround, across = 1, also?: MadeGround, up = UP): Uint8Array {
     const points: number[][] = [];
     const triangles: Uint8Array[] = [];
     const square = (x: number, z: number, side: number, ground: MadeGround): void => {
@@ -20,12 +22,12 @@ export function meshBytes({ texture, walk, height = 0 }: MadeGround, across = 1,
         for (const [dx, dz] of [[0, 0], [side, 0], [side, side], [0, side]] as const) points.push([x + dx, ground.height ?? 0, z + dz, 0]);
         for (const [i, j, k] of [[0, 1, 2], [0, 2, 3]] as const) {
             const uv = [[0, 0], [15, 0], [15, 15], [0, 15]] as const;
-            /* the script's 3 bits and the region's are filled, to be left alone */
-            triangles.push(join([first + i, first + j, first + k, ground.walk | 0xe0], uv[i], uv[j], uv[k], u16(ground.texture | 0xfe00)));
+            /* the region's bits are filled, to be left alone */
+            triangles.push(join([first + i, first + j, first + k, ground.walk | ((ground.script ?? 7) << 5)], uv[i], uv[j], uv[k], u16(ground.texture | 0xfe00)));
         }
     };
     const side = SIDE / across;
-    for (let z = 0; z < across; z++) for (let x = 0; x < across; x++) square(x * side, z * side, side, { texture, walk, height });
+    for (let z = 0; z < across; z++) for (let x = 0; x < across; x++) square(x * side, z * side, side, { texture, walk, height, ...(script === undefined ? {} : { script }) });
     if (also) square(0, 0, SIDE / 2, also);
     return join(u16(triangles.length, points.length), ...triangles, ...points.map(p => u16(...p)), ...points.map(() => u16(0, up, 0, 0)));
 }
@@ -75,3 +77,26 @@ export function worldPicturesBytes(): Uint8Array {
     const starts = sections.map((_, i) => 4 * sections.length + sections.slice(0, i).reduce((n, s) => n + s.length, 0));
     return packLzs(join(u32(sections.length, ...starts), ...sections));
 }
+
+export interface MadeScript {
+    readonly mesh: number;
+    readonly script: number;
+    readonly orders: readonly number[];
+}
+/** The orders that enter a row of the table, by the row's first or second field. */
+export const enterRow = (row: number, choice = 0): number[] => [0x100, 0x110, row, 0x110, choice, 0x318];
+
+/** WM0.EV with these scripts, each ended, after one that belongs to no mesh; a table entry not used is all ones. */
+export function worldScriptsBytes(scripts: readonly MadeScript[]): Uint8Array {
+    const table = Array.from({ length: 256 }, () => [0xffff, 0]);
+    const code = [0x100, 0x203];
+    table[0] = [1, 0];
+    for (const [i, { mesh, script, orders }] of scripts.entries()) {
+        table[i + 1] = [(2 << 14) | (mesh << 4) | script, code.length];
+        code.push(...orders, 0x203);
+    }
+    return join(u16(...table.flat()), u16(...code));
+}
+
+/** FIELD.TBL: each row opens the field given, by its first choice, and field 999 by its second. */
+export const worldTableBytes = (fields: readonly number[]): Uint8Array => join(...fields.map(field => u16(1, 2, 3, field, 0, 0, 4, 5, 6, 999, 0, 0)));

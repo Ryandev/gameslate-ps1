@@ -23,6 +23,7 @@ import { ff7IsWorldField } from './places.js';
 import { ff7FieldLocation } from './source.js';
 import { FF7_STEP_SHOWN } from './steps.js';
 import { FF7_STORY_POINTS } from './story.js';
+import { ff7ScriptedGround, readFf7MeshScripts } from './world-entrances.js';
 import { FF7_ITEMS } from './things.js';
 
 /*
@@ -275,6 +276,35 @@ describe.runIf(file !== undefined)('Final Fantasy VII: a real disc', () => {
             if (picture?.kind !== 'image') throw new Error('no picture');
             const clear = picture.pixels.filter((n, i) => i % 4 === 3 && n === 0).length;
             expect(clear / (picture.width * picture.height)).toBeLessThan(0.01);
+        });
+    });
+
+    it('FF7-31: each of the World Map’s mesh scripts has its ground, and each place it names is a place here', { timeout: SWEEP_MS }, () => {
+        withDisc(disc => {
+            const discs = new Ff7Discs([disc]);
+            const scripts = readFf7MeshScripts(discs.file('WM0.EV'));
+            const ground = ff7ScriptedGround(discs.file('WM0.MAP'));
+            expect(scripts.length).toBeGreaterThan(0);
+            expect(scripts.filter(({ mesh, script }) => !ground.has(`${mesh}.${script}`))).toEqual([]);
+            /* and next to no ground with a script's number is without one, which a wrong reading of either would give */
+            const known = new Set(scripts.map(({ mesh, script }) => `${mesh}.${script}`));
+            expect([...ground.keys()].filter(key => !known.has(key)).length).toBeLessThan(known.size / 10);
+
+            const [, place] = buildFf7Part('world-map', discs);
+            const names = place?.kind === 'location' ? (place.location.map?.layers[0]?.placeNames ?? []) : [];
+            expect(names.length).toBeGreaterThan(0);
+            expect(names.filter(({ area }) => !discs.fields.has(Number(area?.replace('field-', ''))))).toEqual([]);
+        });
+    });
+
+    it('FF7-31: the game keeps no mark for a town seen: one can walk into Kalm and nothing is set', { timeout: SWEEP_MS }, () => {
+        withDisc(disc => {
+            const kalm = listFf7Fields(disc).find(f => f.field === 335);
+            if (!kalm) throw new Error('no Kalm');
+            const orders = ff7MarkOrders(335, readFf7Field(readFf7File(disc, kalm.floor)).script);
+            /* script 0 of each person runs by itself; the others wait to be spoken to or called */
+            expect(orders.length).toBeGreaterThan(0);
+            expect(orders.filter(o => o.script.endsWith('/0') && o.change === 'set')).toEqual([]);
         });
     });
 });

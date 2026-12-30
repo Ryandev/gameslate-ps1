@@ -32,6 +32,9 @@ const NAMED_FROM: readonly (readonly [first: number, last: number, story: number
     [780, 780, 335], [781, 781, 48], [783, 786, 335],
 ];
 
+/** The number a plain word has: it says nothing of where it is. */
+export const TELLS_NOTHING = 1;
+
 /** The World Map, on leaving Midgar. */
 export const FF7_WORLD_NAMED: Condition = { counter: 'storyProgress', gte: 335 };
 

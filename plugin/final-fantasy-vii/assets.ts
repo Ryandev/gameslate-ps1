@@ -12,7 +12,8 @@ import { ff7Floor, ff7PictureOutput, type Ff7Floor } from './map.js';
 import { ff7PlaceName } from './place-names.js';
 import { ff7ReachedWhen } from './place-story.js';
 import { ff7FieldLocation, FF7_WORLD_ID } from './source.js';
-import { ff7WorldMap, paintFf7World } from './world-map.js';
+import { ff7Entrances } from './world-entrances.js';
+import { ff7WorldMap, ff7WorldNames, paintFf7World } from './world-map.js';
 
 /*
  * What the player's discs give: each field's map, painted picture and name, and the World Map.
@@ -24,6 +25,8 @@ const PICTURE = 'picture-';
 const ICONS = 'icons';
 const WORLD_FILE = 'WM0.MAP';
 const WORLD_PICTURES_FILE = 'WM0.TXZ';
+const WORLD_SCRIPTS_FILE = 'WM0.EV';
+const WORLD_FIELDS_FILE = 'FIELD.TBL';
 const HYSTERESIS_MS = 500;
 
 type Disc = Pick<PsxDisc, 'findFile' | 'listDir' | 'readRange'>;
@@ -73,7 +76,7 @@ export class Ff7Discs {
         return this.names.get(field) ?? [];
     };
 
-    private readonly nameOf = (field: number): string => ff7PlaceName(field, this.namesOf);
+    readonly nameOf = (field: number): string => ff7PlaceName(field, this.namesOf);
 
     private floorOf(field: number): Ff7Floor & { readonly read: Ff7Field } {
         const read = this.read(field);
@@ -131,7 +134,7 @@ export function buildFf7Part(id: string, discs: Ff7Discs): AssetOutput[] {
     const place = isPicture ? id.slice(PICTURE.length) : id;
     if (place === FF7_WORLD_ID) {
         const ground = discs.file(WORLD_FILE);
-        const { drawing, location } = ff7WorldMap(ground);
+        const { drawing, location } = ff7WorldMap(ground, ff7WorldNames(ff7Entrances(ground, discs.file(WORLD_SCRIPTS_FILE), discs.file(WORLD_FIELDS_FILE)), discs.nameOf));
         const shape: AssetOutput = isPicture ? paintFf7World(ground, discs.file(WORLD_PICTURES_FILE)) : { kind: 'floorplan', id: place, drawing };
         return [shape, { kind: 'location', id: place, location }];
     }
