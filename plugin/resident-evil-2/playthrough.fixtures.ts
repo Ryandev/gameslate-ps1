@@ -313,9 +313,17 @@ class Playthrough {
         return { rooms: this.rooms, ownRooms: this.walked.own, partnersRooms: this.walked.partner, items: this.bags.own, marks: this.marks, ownMarks: this.ownMarks, wanted: this.wanted(), assumed: this.assumed };
     }
 
+    /** Asked of each in the rooms they come to: some places ask only the one, or only the other. */
     private wanted(): Set<string> {
         const wanted = new Set<string>();
-        for (const room of this.rooms)
+        for (const who of ['own', 'partner'] as const) {
+            this.who = who;
+            this.wantedOf(this.walked[who], wanted);
+        }
+        return wanted;
+    }
+    private wantedOf(rooms: ReadonlySet<string>, wanted: Set<string>): void {
+        for (const room of rooms)
             for (const act of this.world.rooms.get(room) ?? []) {
                 const rest = act.when.map(w => ({ ...w, asks: w.asks.filter(a => a.kind !== 'item') }));
                 if (!this.may(rest.filter(w => !w.isOther || w.asks.length > 0))) continue;
@@ -323,7 +331,6 @@ class Playthrough {
                 const key = act.kind === 'door' && act.lock !== undefined && act.key !== KEY.bar && act.key !== KEY.otherSide ? [act.key] : [];
                 for (const item of [...asked, ...key]) wanted.add(`${item} in ${room}`);
             }
-        return wanted;
     }
 }
 

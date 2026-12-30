@@ -51,7 +51,8 @@ export const BELOW_CHAPTERS: readonly Re2Chapter[] = [
                 place: 'B2, the dump',
                 text: 'The Valve Handle moves the sewer bridge. Make sure the bridge is raised for your way back. A fight waits in the long tunnel on the way.',
                 /* the scene that marks it for the others is started in her first story only. Coming in is enough: the ways in are the long tunnel
-                 * and the fan, both past the way down from the chief's room, and her partner is played before that is open and nowhere after */
+                 * and the fan, both past the way down from the chief's room, and nobody gets there before that is open. A player who opens it first and
+                 * only then plays the partner's part could walk the partner here, through the station and down again: no mark tells the two apart */
                 stories: ['claire-b'],
                 area: 'sewer',
                 room: '410',
