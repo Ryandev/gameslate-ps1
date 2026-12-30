@@ -78,3 +78,8 @@ Side quests, asked by the maintainer on 2026-12-29:
 - **FF7-28** A side quest, its heading and its line in Reference are told only from the point of the story where it can be
   done. One that is lost for good says so from the point where it is, and not before.
 - **FF7-29** A side quest whose reward lies in a place shows it there on the Map.
+
+From shared saves loaded beside the app, 2026-12-29:
+
+- **FF7-30** A way out on a place's Map says where it goes: "Another part of" a place whose name both sides share, "To
+  World Map" out to that, and else the name of the place it opens on.

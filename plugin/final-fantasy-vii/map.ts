@@ -5,6 +5,7 @@ import type { Ff7Frame, Ff7Picture } from './background.js';
 import { readFf7FieldFinds } from './field-finds.js';
 import type { Ff7Camera, Ff7Field, FieldPoint } from './field-file.js';
 import { ff7FindPins } from './find-pins.js';
+import { FF7_REGISTRY_LOCATIONS, FF7_WORLD_ID, ff7IsWorldField } from './places.js';
 
 /*
  * A field on the Map, seen as the game shows it: its painted picture, with the player, exits and notes
@@ -53,12 +54,18 @@ export function seenThrough(camera: Camera, [x, y, z]: Vec3): [number, number] |
     return far > 0 ? [along(0) / far, along(4) / far] : null;
 }
 
+/** Where a way out leads. The game gives a whole town one name, so a door within it can't go by the name alone. */
+function wayOut(here: string, toField: number, nameOf: (field: number) => string): Pick<MapLandmark, 'label' | 'area'> {
+    if (ff7IsWorldField(toField)) return { label: `To ${FF7_REGISTRY_LOCATIONS[FF7_WORLD_ID]}`, area: FF7_WORLD_ID };
+    const there = nameOf(toField);
+    return { label: there === here ? `Another part of ${here}` : `To ${there}`, area: `field-${toField}` };
+}
+
 function exitPins(field: number, exits: Ff7Field['exits'], nameOf: (field: number) => string): MapLandmark[] {
     return exits.map(({ slot, line: [a, b], toField }) => ({
         id: `exit_f${field}_${slot}`,
-        label: `To ${nameOf(toField)}`,
         /* its name waits until the player has been there */
-        area: `field-${toField}`,
+        ...wayOut(nameOf(field), toField, nameOf),
         world: placeOf([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2]),
         kind: 'exit',
     }));

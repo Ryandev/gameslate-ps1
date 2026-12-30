@@ -14,7 +14,7 @@ const FOLDER = 'FIELD';
 const PROGRAM = `${FOLDER}/FIELD.BIN`;
 /** Where the console keeps the program once it's unpacked. */
 const PROGRAM_AT = 0x800a0000;
-const ROW_BYTES = 6 * 4;
+export const ROW_BYTES = 6 * 4;
 /** The packed program follows two lengths. */
 const PACKED_AT = 8;
 
@@ -27,13 +27,20 @@ export interface Ff7FieldFiles {
 /** A place kept for another disc, or never made, has a file of one sector here, with nothing of a place in it. */
 const LEFTOVER_BYTES = 2048;
 
-/** Every field whose two files are on this disc. */
-export function listFf7Fields(disc: Pick<PsxDisc, 'findFile' | 'listDir' | 'readRange'>): Ff7FieldFiles[] {
+type Disc = Pick<PsxDisc, 'findFile' | 'listDir' | 'readRange'>;
+
+/** The field program's table of files, a row for each field. */
+export function readFf7FileTable(disc: Pick<Disc, 'findFile' | 'readRange'>): DataView {
     const program = disc.findFile(PROGRAM);
     guardNotNull(program, `no ${PROGRAM} on this disc`);
     const table = gunzip(disc.readRange(program.lba, program.size), PACKED_AT).subarray(SYMBOLS.g_FieldFileInfo - PROGRAM_AT);
     guard(table.length >= FF7_FIELDS * ROW_BYTES, `the field program ends inside its table of files, ${table.length} bytes in`);
-    const view = new DataView(table.buffer, table.byteOffset, table.byteLength);
+    return new DataView(table.buffer, table.byteOffset, table.byteLength);
+}
+
+/** Every field whose two files are on this disc. */
+export function listFf7Fields(disc: Disc): Ff7FieldFiles[] {
+    const view = readFf7FileTable(disc);
     const files = new Map(disc.listDir(FOLDER).map(f => [f.lba, f]));
     const fileAt = (at: number, ending: string): IsoDirEntry | undefined => {
         const file = files.get(view.getUint32(at, true));

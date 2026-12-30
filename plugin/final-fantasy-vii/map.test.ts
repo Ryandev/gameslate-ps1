@@ -268,6 +268,21 @@ describe('Final Fantasy VII: a field on the Map', () => {
         expect(floor.drawing.layers.find(l => l.walls)?.paths).toHaveLength(4);
     });
 
+    it('FF7-30: a way out within a place says so, one to the World Map names it, and any other names where it goes', () => {
+        const across = (slot: number, toField: number) => ({ slot, line: [0, 200, 40, 100, 200, 40] satisfies number[], toField });
+        const triggers = triggerBytes([across(0, 124), across(1, 77), across(2, 1), across(3, 64), across(4, 65)]);
+        const field = readFf7Field(datBytes({ triggers }));
+        const names: Readonly<Record<number, string>> = { 123: 'Old Mill', 124: 'Old Mill', 77: 'Harbour' };
+        const { layer } = ff7Floor(123, field, paintFf7Field(field.tiles, mimBytes()), n => names[n] ?? `Field ${n}`);
+        expect(layer.landmarks.filter(p => p.kind === 'exit').map(p => [p.label, p.area])).toEqual([
+            ['Another part of Old Mill', 'field-124'],
+            ['To Harbour', 'field-77'],
+            ['To World Map', 'world-map'],
+            ['To World Map', 'world-map'],
+            ['To Field 65', 'field-65'],
+        ]);
+    });
+
     it('leaves out ground behind the camera, and draws the rest', () => {
         const behind = [[0, 0, 0], [10, -4000, 0], [0, -4000, 0]] satisfies FieldPoint[];
         const field = readFf7Field(datBytes({ floor: floorBytes([...SQUARE, [behind[0] ?? [0, 0, 0], behind[1] ?? [0, 0, 0], behind[2] ?? [0, 0, 0]]], [-1, -1, 1, 0, -1, -1, -1, -1, -1]) }));

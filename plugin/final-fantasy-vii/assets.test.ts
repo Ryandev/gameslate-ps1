@@ -68,21 +68,21 @@ describe('Final Fantasy VII: the parts', () => {
     });
 
     it('FF7-07: names a place, and the door to it, as the game’s menu does', () => {
-        const triggers = triggerBytes([{ slot: 3, line: [0, 200, 40, 100, 200, 40], toField: 12 }]);
+        const triggers = triggerBytes([{ slot: 3, line: [0, 200, 40, 100, 200, 40], toField: 112 }]);
         const here = madeDisc(7, { triggers });
-        const there = madeDisc(12, { script: scriptBytes([0x43, 0], [letters('Other Town')]) });
+        const there = madeDisc(112, { script: scriptBytes([0x43, 0], [letters('Other Town')]) });
         const doorOf = (made: Ff7Discs): unknown => {
             const place = only(buildFf7Part('field-7', made), 'location');
             if (place.kind !== 'location') throw new Error('no place');
             expect(place.location.name).toBe('Made Up Town');
             return place.location.map?.layers[0]?.landmarks.find(p => p.kind === 'exit');
         };
-        expect(doorOf(discs(here, there))).toMatchObject({ label: 'To Other Town', area: 'field-12' });
+        expect(doorOf(discs(here, there))).toMatchObject({ label: 'To Other Town', area: 'field-112' });
         /* one that is on no disc, and one whose scripts can't be read, keep the number */
-        expect(doorOf(discs(here))).toMatchObject({ label: 'To Field 12' });
-        const broken = discs(here, madeDisc(12, { script: new Uint8Array(8) }));
-        expect(doorOf(broken)).toMatchObject({ label: 'To Field 12' });
-        expect(() => buildFf7Part('field-12', broken)).toThrow(/take 8 bytes/);
+        expect(doorOf(discs(here))).toMatchObject({ label: 'To Field 112' });
+        const broken = discs(here, madeDisc(112, { script: new Uint8Array(8) }));
+        expect(doorOf(broken)).toMatchObject({ label: 'To Field 112' });
+        expect(() => buildFf7Part('field-112', broken)).toThrow(/take 8 bytes/);
     });
 
     it('takes a field two discs have from the first of them', () => {

@@ -5,6 +5,13 @@ export const FF7_WORLD_ID = 'world-map';
 export const FF7_SEABED_ID = 'world-seabed';
 export const FF7_SNOWFIELD_ID = 'world-snowfield';
 
+/**
+ * Fields 1 to 64 are the World Map: a way out to one of them leaves the player there, at a spot of its
+ * own. The disc names their files WM0 to WM63, one empty sector each (`fields.disc.test.ts`).
+ */
+const WORLD_FIELDS = { first: 1, last: 64 } as const;
+export const ff7IsWorldField = (field: number): boolean => WORLD_FIELDS.first <= field && field <= WORLD_FIELDS.last;
+
 /** The places the pack names itself. A field's name is the game's text, read off the player's disc (FF7-07). */
 export const FF7_REGISTRY_LOCATIONS: Readonly<Record<string, string>> = {
     [FF7_WORLD_ID]: 'World Map',

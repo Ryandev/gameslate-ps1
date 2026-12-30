@@ -4,8 +4,8 @@ import { catalogueRowPins, rowPinProblems } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
 import { openPsxDisc, type PsxDisc } from '../psx-iso.js';
 import { paintFf7Field } from './background.js';
-import { listFf7Fields, readFf7File } from './disc-files.js';
-import { readFf7Field } from './field-file.js';
+import { listFf7Fields, readFf7File, readFf7FileTable, ROW_BYTES } from './disc-files.js';
+import { FF7_FIELDS, readFf7Field } from './field-file.js';
 import { ff7MarkKey, readFf7FieldFinds } from './field-finds.js';
 import { readFf7FieldWords } from './field-script.js';
 import { buildFf7Part, Ff7Discs } from './assets.js';
@@ -19,6 +19,7 @@ import { FF7_FIGHTS_FILE, ff7EnemyNotes, readFf7Enemies } from './enemies.js';
 import { FF7_BOSSES, FF7_ELEMENTS, FF7_ENEMY_NAMES, ff7EnemyKey } from './enemy-names.js';
 import { ff7MarkOrders, type Ff7MarkOrder } from './mark-orders.fixtures.js';
 import { ff7Pack } from './pack.js';
+import { ff7IsWorldField } from './places.js';
 import { ff7FieldLocation } from './source.js';
 import { FF7_STEP_SHOWN } from './steps.js';
 import { FF7_STORY_POINTS } from './story.js';
@@ -103,6 +104,30 @@ describe.runIf(file !== undefined)('Final Fantasy VII: a real disc', () => {
             }
             expect(failed).toEqual([]);
             expect(onPicture / corners).toBeGreaterThan(MOST_OF_THEM);
+        });
+    });
+
+    it('FF7-30: fields 1 to 64 are the World Map’s, and no way out names the place it is in', { timeout: SWEEP_MS }, () => {
+        withDisc(disc => {
+            const table = readFf7FileTable(disc);
+            const nameAt = new Map(disc.listDir('FIELD').map(f => [f.lba, f.name]));
+            const namedWorld = Array.from({ length: FF7_FIELDS }, (_, field) => field).filter(field => /^WM\d+\.DAT$/.test(nameAt.get(table.getUint32(field * ROW_BYTES, true)) ?? ''));
+            expect(namedWorld).toEqual(Array.from({ length: 64 }, (_, i) => i + 1));
+            expect(namedWorld.filter(field => !ff7IsWorldField(field))).toEqual([]);
+            expect([0, 65].filter(ff7IsWorldField)).toEqual([]);
+
+            const discs = new Ff7Discs([disc]);
+            const labels = [...discs.fields.keys()].flatMap(field =>
+                buildFf7Part(ff7FieldLocation(field), discs).flatMap(o =>
+                    o.kind === 'location' ? (o.location.map?.layers[0]?.landmarks ?? []).filter(p => p.kind === 'exit').map(p => ({ here: o.location.name, ...p })) : [],
+                ),
+            );
+            expect(labels.length).toBeGreaterThan(0);
+            expect(labels.filter(p => p.label === `To ${p.here}`)).toEqual([]);
+            expect(labels.filter(p => /^To Field \d+$/.test(p.label) && namedWorld.includes(Number(p.label.slice('To Field '.length))))).toEqual([]);
+            /* each kind is there, and a way out to the World Map opens on it */
+            expect(labels.some(p => p.label.startsWith('Another part of '))).toBe(true);
+            expect(new Set(labels.filter(p => p.label === 'To World Map').map(p => p.area))).toEqual(new Set(['world-map']));
         });
     });
 
