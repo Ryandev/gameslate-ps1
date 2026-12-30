@@ -1,5 +1,5 @@
 import { extent, guardNotNull, type Condition, type LocationMeta, type MapLandmark, type MapLayer } from '@gameslate/sdk';
-import { re2ExploredOf, re2IsHalves, RE2_LOOKS, RE2_NARROWED, re2RoomsDrawn, type Re2Drawn, type Re2MapRaw } from './map-rules.js';
+import { re2ExploredOf, re2IsHalves, RE2_LOOKS, re2RoomsDrawn, type Re2Drawn, type Re2MapRaw } from './map-rules.js';
 import type { Re2Page } from './pages.js';
 import { RE2_PLACES as PLACES, type Re2PageName } from './place-names.js';
 import { isMarked, type Re2Raw } from './raw.js';
@@ -39,7 +39,7 @@ export function re2PlaceOf({ stage, room }: Pick<Re2Raw, 'stage' | 'room'>, { fl
 
 export const re2FloorId = (floor: number): string => `page-${floor}`;
 
-/* the state's flags: a floor the game would turn to, a room it draws, the look it has, and a room's whole width */
+/* the state's flags: a floor the game would turn to, a room it draws and the look it has */
 export const re2FloorFlag = (floor: number): string => `page_${floor}`;
 export const re2ShownFlag = (floor: number, piece: number): string => `room_${floor}_${piece}`;
 const lookName = ({ look, isSecond }: Re2Drawn): string => `${look}${isSecond ? 'b' : ''}`;
@@ -48,7 +48,6 @@ export const re2BeenFlag = (floor: number, piece: number): string => `${re2Shown
 /** The player is in the room now. */
 export const re2HereFlag = (floor: number, piece: number): string => `${re2ShownFlag(floor, piece)}_here`;
 export const re2LookFlag = (floor: number, piece: number, drawn: Re2Drawn): string => `${re2ShownFlag(floor, piece)}_${lookName(drawn)}`;
-export const RE2_WHOLE_FLAG = `${re2ShownFlag(RE2_NARROWED.floor, RE2_NARROWED.piece)}_whole`;
 
 /** What the Map draws now, by the game's own rule. A look a room hasn't got is left out: the Map draws only what is told. */
 export function re2MapFlags(raw: Re2MapRaw & Pick<Re2Raw, 'floorsSeen'>, floors: Re2Floors, page: Re2Page): Record<string, boolean> {
@@ -61,15 +60,13 @@ export function re2MapFlags(raw: Re2MapRaw & Pick<Re2Raw, 'floorsSeen'>, floors:
             [re2HereFlag(floor, i), floor === page.floor && i === page.piece] as const,
             ...(drawn === null ? [] : [[re2LookFlag(floor, i, drawn), true] as const]),
         ])),
-        [RE2_WHOLE_FLAG, !explored.isScenarioB] as const,
     ]);
 }
 
-/** A cell of a drawing: a room in one look. `isRest` is the part of the narrowed room that only scenario A has. */
+/** A cell of a drawing: a room in one look. */
 export interface Re2Cell {
     readonly id: string;
     readonly drawn: Re2Drawn;
-    readonly isRest: boolean;
 }
 
 const { outline, been, here, changedOutline, changedBeen, changedHere, otherHalf, otherHalfHere } = RE2_LOOKS;
@@ -82,13 +79,7 @@ const looksOf = (floor: number, index: number): Re2Drawn[] =>
         : only(outline, been, here, changedOutline, changedBeen, changedHere);
 
 /** The cells of one room on a page: one for each look the game may give it. */
-export function re2CellsOf(floor: number, index: number): Re2Cell[] {
-    const isNarrowed = floor === RE2_NARROWED.floor && index === RE2_NARROWED.piece;
-    return looksOf(floor, index).flatMap(drawn => {
-        const id = `room-${index}-${lookName(drawn)}`;
-        return [{ id, drawn, isRest: false }, ...(isNarrowed ? [{ id: `${id}-rest`, drawn, isRest: true }] : [])];
-    });
-}
+export const re2CellsOf = (floor: number, index: number): Re2Cell[] => looksOf(floor, index).map(drawn => ({ id: `room-${index}-${lookName(drawn)}`, drawn }));
 
 /** The room itself, for what is in it: no drawing has this cell, and a pin in it is kept back as the room is. */
 export const re2RoomCell = (piece: number): string => `room-${piece}`;
@@ -112,8 +103,9 @@ export interface Re2Cut {
     readonly height: number;
 }
 const MARGIN = 8;
-export function re2CutOf(place: Re2Place, floors: Re2Floors): Re2Cut {
-    const pieces = re2FloorsIn(place).flatMap(floor => floors[floor]?.pieces ?? []);
+/** Round the pieces of the area's pages, and round `rooms`, which may reach past theirs. */
+export function re2CutOf(place: Re2Place, floors: Re2Floors, rooms: readonly Re2Cut[] = []): Re2Cut {
+    const pieces = [...re2FloorsIn(place).flatMap(floor => floors[floor]?.pieces ?? []), ...rooms];
     const across = extent(pieces.flatMap(p => [p.x, p.x + p.width]), `the rooms of ${place}`);
     const down = extent(pieces.flatMap(p => [p.y, p.y + p.height]), `the rooms of ${place}`);
     return { x: across.min - MARGIN, y: down.min - MARGIN, width: across.max - across.min + 2 * MARGIN, height: down.max - down.min + 2 * MARGIN };
@@ -123,10 +115,7 @@ function layerOf({ floor, name }: Re2PageName, floors: Re2Floors, cut: Re2Cut, p
     const pieces = floors[floor]?.pieces ?? [];
     const goals = pieces.map((_, i): [string, Condition] => [re2GoalCell(i), goalShown(floor, i, floors)]);
     const cells = pieces.flatMap((_, i) => re2CellsOf(floor, i).map(cell => ({ ...cell, i })));
-    const looks = cells.map(({ id, drawn, isRest, i }): [string, Condition] => [
-        id,
-        isRest ? { all: [{ flag: re2LookFlag(floor, i, drawn) }, { flag: RE2_WHOLE_FLAG }] } : { flag: re2LookFlag(floor, i, drawn) },
-    ]);
+    const looks = cells.map(({ id, drawn, i }): [string, Condition] => [id, { flag: re2LookFlag(floor, i, drawn) }]);
     const corners = [[0, 0], [cut.width, 0], [0, cut.height]] as const;
     return {
         id: re2FloorId(floor),
@@ -154,8 +143,7 @@ function layerOf({ floor, name }: Re2PageName, floors: Re2Floors, cut: Re2Cut, p
     };
 }
 
-export function re2Location(place: Re2Place, floors: Re2Floors, pinsOn: (floor: number) => readonly MapLandmark[]): LocationMeta {
-    const cut = re2CutOf(place, floors);
+export function re2Location(place: Re2Place, floors: Re2Floors, cut: Re2Cut, pinsOn: (floor: number) => readonly MapLandmark[]): LocationMeta {
     return {
         name: re2PlaceName(place),
         reachedWhen: { any: re2FloorsIn(place).map(floor => ({ flag: re2FloorFlag(floor) })) },

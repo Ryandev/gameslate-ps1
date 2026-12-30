@@ -25,9 +25,9 @@ What was seen on the game's own screen, and what wasn't, is in the game's README
 - **RE2-12** While Ada or Sherry is played, neither what they carry nor how they are is told as Leon's or Claire's.
 - **RE2-13** A room that is on more than one page (a stairway, a lift, a platform, the train) is on the one the game would turn to, by how high
   the player stands, how they came in and what has happened.
-- **RE2-14** The Map's pages are the game's own, in its own colours, put together on the player's PC from either of their discs. Every page of
-  every area is there, and nothing of them is in this repository.
-- **RE2-15** A room is drawn as the game draws it now: red with the player in it, blue once been in, in outline on a floor whose map is
+- **RE2-14** The Map has every floor of the game's own map, each room where that map has it, put together on the player's PC from either of their
+  discs. Nothing of them is in this repository.
+- **RE2-15** A room is drawn when the game's own map draws it: brightest with the player in it, plain once been in, dark on a floor whose map is
   held, and not at all otherwise.
 - **RE2-16** What there is to pick up is pinned where it lies, in the stories that have it, from the rooms' own scripts on the player's disc,
   until the game marks it taken. One that has no spot in its room, because the story hands it over or a search turns it up, has no pin.
@@ -96,9 +96,9 @@ What was seen on the game's own screen, and what wasn't, is in the game's README
   from anywhere else, it is in the nearest room drawn of the eight nearest on that page. With none of those drawn, it stays where the step is. No way is
   looked for. A door that opens only from its other side, or that isn't there from the start of the story, never has the mark. The step can be shown on the
   Map from Missions all the while, and shows its own place.
-- **RE2-48** The rooms of the police station's 1F are drawn as they are, from the rooms' own files on the player's disc: the floor that can be walked
+- **RE2-48** The rooms of every floor are drawn as they are, from the rooms' own files on the player's disc: the floor that can be walked
   on, furniture apart from walls, one storey of floor apart from the next, steps, doorways, and the stairs to another floor. Wherever the player stood
-  in a recorded run there is floor. The other pages are still the game's own (RE2-14).
+  in a recorded run, and wherever a door lets them in, there is floor. The game's own drawings of its rooms are shown nowhere.
 - **RE2-49** Each room is where the game's page has it, and they lie side by side: no two have the same spot, no crack is left between their walls, and a
-  door between two is in the wall of both at one place. Each look a room can have is a cell of its own (RE2-15).
+  door between two is in the wall of both at one place, unless the game itself has its two sides apart. Each look a room can have is a cell of its own (RE2-15).
 - **RE2-50** Pins and Next's mark in such a room stand on its real floor, not on its furniture.

@@ -1,11 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { openPsxDisc } from '../psx-iso.js';
 import { RE2_BUILDS, RE2_FLOORS } from './addresses.js';
-import { openRe2Discs } from './assets.js';
+import { openRe2Discs, re2PlansOf } from './assets.js';
 import { DISCS, fileAt, locksOn } from './discs.fixtures.js';
-import { re2FloorDots, re2GroundOf, re2Picture } from './map-disc.js';
-import { RE2_LOOKS } from './map-rules.js';
 import { re2PinsOn, re2WaysOf } from './pins.js';
+import { re2RealDots } from './room-drawings.js';
 
 /* a pin is where the player stands to open the door, the game's mark on the door itself */
 const NEAR = 14;
@@ -13,14 +12,19 @@ const NEAR = 14;
 const LEAST_APART = 4;
 
 describe.runIf(DISCS.length > 0)("Resident Evil 2: the pins, against the disc's own tables", () => {
-    /* opened by the tests: this is run, and nothing of it kept, where there are no discs */
-    const open = () => {
+    /* opened by the first test that asks: this is run where there are no discs */
+    let opened: ReturnType<typeof read> | undefined;
+    const open = () => (opened ??= read());
+    const read = () => {
         const discs = DISCS.flatMap(at => openPsxDisc(fileAt(at)) ?? []);
-        const opened = openRe2Discs(discs);
-        if (!opened) throw new Error('no discs');
-        const pinsOn = re2PinsOn(opened.stories, opened.map.floors, re2FloorDots(opened.map));
+        const ours = openRe2Discs(discs);
+        if (!ours) throw new Error('no discs');
+        const { floors, stories } = ours;
+        const plans = Array.from({ length: RE2_FLOORS.count }, (_, floor) => new Map(re2PlansOf(ours, floor).map(p => [p.piece, re2RealDots(p.plan)])));
+        const floorOf = ({ floor, piece }: { readonly floor: number; readonly piece: number }) => plans[floor]?.get(piece) ?? [];
+        const pinsOn = re2PinsOn(stories, floors, floorOf);
         const all = Array.from({ length: RE2_FLOORS.count }, (_, floor) => pinsOn(floor).map(pin => ({ floor, pin }))).flat();
-        return { discs, map: opened.map, all, ways: opened.stories.flatMap(story => re2WaysOf(story, opened.map.floors)) };
+        return { discs, floors, plans, all, ways: stories.flatMap(story => re2WaysOf(story, floors)) };
     };
     const STORIES = RE2_BUILDS.flatMap(build => (['a', 'b'] as const).map(scenario => ({ build, scenario, story: `${build.character}-${scenario}` })));
 
@@ -39,12 +43,12 @@ describe.runIf(DISCS.length > 0)("Resident Evil 2: the pins, against the disc's 
     });
 
     it('RE2-16: every pin lies in its own room on the page', () => {
-        const { map, all } = open();
+        const { floors, all } = open();
         /* a mark that is only where Next points is held by steps.disc.test.ts */
         const things = all.filter(({ pin }) => !pin.goal || pin.goal.always);
         expect(things.length).toBeGreaterThan(0);
         const out = things.flatMap(({ floor, pin }) => {
-            const piece = map.floors[floor]?.pieces[Number(pin.cell?.split('-')[1])];
+            const piece = floors[floor]?.pieces[Number(pin.cell?.split('-')[1])];
             if (!piece) return [pin.id];
             const [x, , y] = pin.world;
             /* a door is on the wall */
@@ -56,15 +60,10 @@ describe.runIf(DISCS.length > 0)("Resident Evil 2: the pins, against the disc's 
     });
 
     it('RE2-25: every pin of a thing, and every mark of Next in the middle of a room, is on the floor and not in a wall', () => {
-        const { map, all, ways } = open();
+        const { plans, all, ways } = open();
         const spots = all.filter(({ pin }) => pin.category !== 'doors' && (pin.cell !== undefined || pin.id.startsWith('goal_')));
         const inWall = spots.filter(({ floor, pin: { cell, world: [x, , y] } }) =>
-            !(map.floors[floor]?.pieces ?? []).some((piece, i) => {
-                const [left, top] = [x - piece.x, y - piece.y];
-                if ((cell !== undefined && cell !== `room-${i}` && cell !== `goals-${i}`) || left < 0 || top < 0 || left >= piece.width || top >= piece.height) return false;
-                const picture = re2Picture(map, floor, i, { look: RE2_LOOKS.been, isSecond: false });
-                return picture[top * piece.width + left] === re2GroundOf(picture);
-            }));
+            ![...(plans[floor] ?? [])].some(([i, dots]) => (cell === undefined || cell === `room-${i}` || cell === `goals-${i}`) && dots.some(d => d.x === x && d.y === y)));
         /* a step at a door, and one through it, is on the door, where the game has it */
         const doors = [...all.filter(({ pin }) => pin.category === 'doors').map(({ floor, pin }) => ({ floor, world: pin.world })), ...ways.map(({ page, world }) => ({ floor: page.floor, world }))];
         const atDoors = new Set(doors.map(({ floor, world }) => `${floor} ${world.join()}`));

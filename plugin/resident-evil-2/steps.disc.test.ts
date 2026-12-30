@@ -234,7 +234,7 @@ describe.runIf(DISCS.length > 1)("Resident Evil 2: the walkthrough, against the 
     });
 
     it('RE2-47: from every room, each step can be shown on the Map and has one mark drawn, on no door that is shut from there', { timeout: 120_000 }, () => {
-        const { stories, map: { floors } } = opened;
+        const { stories, floors } = opened;
         const places = new Map(RE2_PLACE_IDS.map(id => [id, buildRe2Part(id, opened).flatMap(o => (o.kind === 'location' ? [o.location] : []))[0]?.map?.layers ?? []]));
         const [lost, many, shut]: [string[], string[], string[]] = [[], [], []];
         let pairs = 0;

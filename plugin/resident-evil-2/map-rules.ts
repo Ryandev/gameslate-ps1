@@ -21,8 +21,6 @@ export interface Re2Drawn {
 
 /** The room in two halves that are been in apart, by the changes that say so: where the player is, and which were been in. */
 export const RE2_HALVES = { floor: 2, piece: 14, inFirst: 8, inSecond: 9, beenSecond: 0xb, beenFirst: 0xc } as const;
-/** The room drawn only to a part of its width in scenario B. */
-export const RE2_NARROWED = { floor: 17, piece: 4 } as const;
 
 export interface Re2Explored {
     readonly isScenarioB: boolean;

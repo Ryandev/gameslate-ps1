@@ -25,6 +25,8 @@ export interface Re2Page {
     readonly piece: number;
 }
 
+/** The room whose door puts the lift's room on another page. */
+export const RE2_LIFT_BELOW = 0x602;
 /** What has happened, by the game's numbers for it: each moves a platform, or the train. */
 export const RE2_STORY = { platformUp: 0x62, platformDown: 0x63, atLaboratory: 0xbe, trainLeft: 0x89 } as const;
 
@@ -59,7 +61,7 @@ const factory: FloorOf = ({ room, isScenarioB, hasHappened }) => {
 };
 
 const laboratory: FloorOf = ({ room, level, cameFrom, entry }) => {
-    if (room === 1) return cameFrom === 0x602 ? 13 : 16;
+    if (room === 1) return cameFrom === RE2_LIFT_BELOW ? 13 : 16;
     if (room === 3 && level < 3) return 14;
     if (room === 0xe && entry === 1) return 17;
     return floorIn([[5, 13], [6, 15], [0x12, 16], [PAST_ALL, 17]], room);

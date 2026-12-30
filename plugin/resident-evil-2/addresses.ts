@@ -17,8 +17,6 @@ export interface Re2Build {
     /** How far below the first disc's this disc's program keeps the same values, and its map's table of floors. */
     readonly dataBelow: number;
     readonly tablesBelow: number;
-    /** Where the program sets the width it leaves of one room of the laboratory in scenario B (`map-rules.ts`). */
-    readonly narrowedWidth: number;
     /** Goes up by one a frame, in every screen of the game. */
     readonly frames: number;
 }
@@ -31,7 +29,6 @@ export const RE2_BUILDS: readonly Re2Build[] = [
         character: 'leon',
         dataBelow: 0,
         tablesBelow: 0,
-        narrowedWidth: 0x800640cc,
         frames: 0x800a3fe4,
     },
     {
@@ -40,7 +37,6 @@ export const RE2_BUILDS: readonly Re2Build[] = [
         character: 'claire',
         dataBelow: 0x238,
         tablesBelow: 0xf8,
-        narrowedWidth: 0x80064050,
         frames: 0x800a3eac,
     },
 ];

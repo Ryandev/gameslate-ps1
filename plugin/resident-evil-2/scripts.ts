@@ -19,7 +19,7 @@ const HEADER = { parts: 8, count: 23, scripts: [16, 17] } as const;
 export const RE2_ROOM_HEADER_BYTES = HEADER.parts + 4 * HEADER.count;
 /** A place given by four corners has this many bytes more than one given by a corner and two sides. */
 const CORNERS_MORE = 8;
-const FIELDS = { level: 4, area: 6, item: 14, count: 16, mark: 18, toStage: 22, toRoom: 23, lock: 29, key: 30 } as const;
+const FIELDS = { level: 4, area: 6, item: 14, count: 16, mark: 18, toStage: 22, toRoom: 23, lock: 29, key: 30, arriveX: 14, arriveY: 16, arriveZ: 18, arriveLevel: 25 } as const;
 const HAS_LOCK = 0x80;
 
 /** One test of a mark, by the game's numbers for the bank and the mark. */
@@ -55,12 +55,19 @@ export interface Re2Door extends Placed {
     readonly lock: number;
     readonly key: number;
 }
+export interface Re2Arrival {
+    readonly x: number;
+    readonly z: number;
+    readonly level: number;
+}
 /** Any door, locked or not, and where it leads. */
 export interface Re2Exit extends Placed {
     readonly kind: 'exit';
     readonly to: Re2Door['to'];
     /** What its lock asks for; null for a door with none. */
     readonly key: number | null;
+    /** Where the player then stands in that room. */
+    readonly arrives: Re2Arrival;
 }
 export type Re2Found = Re2Thing | Re2Door | Re2Exit;
 /** A step that sets a mark, or clears it. */
@@ -106,10 +113,11 @@ function foundIn(step: Bytes, when: readonly Re2When[]): Re2Found[] {
     if (kind !== STEP.door && kind !== STEP.doorCornered) return [];
     const lock = step.readUInt8(FIELDS.lock + more);
     const to = { stage: step.readUInt8(FIELDS.toStage + more), room: step.readUInt8(FIELDS.toRoom + more) };
+    const arrives = { x: step.readInt16LE(FIELDS.arriveX + more), z: step.readInt16LE(FIELDS.arriveZ + more), level: step.readUInt8(FIELDS.arriveLevel + more) };
     const key = (lock & HAS_LOCK) === 0 ? null : step.readUInt8(FIELDS.key + more);
-    const exit: Re2Exit = { kind: 'exit', ...areaOf(step, isCornered), level: step.readUInt8(FIELDS.level), when, to, key };
+    const exit: Re2Exit = { kind: 'exit', ...areaOf(step, isCornered), level: step.readUInt8(FIELDS.level), when, to, key, arrives };
     if (key === null) return [exit];
-    return [exit, { ...exit, kind: 'door', lock: lock & ~HAS_LOCK, key }];
+    return [exit, { ...areaOf(step, isCornered), level: exit.level, when, to, kind: 'door', lock: lock & ~HAS_LOCK, key }];
 }
 
 const markAt = (script: Bytes, at: number): Re2Test => ({ bank: script.readUInt8(at + 1), mark: script.readUInt8(at + 2), value: script.readUInt8(at + 3) });

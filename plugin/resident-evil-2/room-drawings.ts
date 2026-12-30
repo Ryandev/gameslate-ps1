@@ -1,14 +1,14 @@
-import { append, guard, type FloorplanDrawingOutput } from '@gameslate/sdk';
+import { append, extent, guard, type FloorplanDrawingOutput } from '@gameslate/sdk';
 import { outlinesOf } from './grid-paths.js';
 import { RE2_LOOKS, type Re2Look } from './map-rules.js';
 import { re2CellsOf, type Re2Cut } from './places.js';
 import { re2Joined, type Re2PlacedPlan } from './room-joins.js';
 import { RE2_FLOOR_AT, RE2_FURNITURE, RE2_NOTHING, RE2_SQUARES, RE2_WALL, re2PlanOf, type Re2Plan, type Re2RealRoom } from './room-plan.js';
 import { re2FloorDotsIn, type Re2FloorDot } from './set-out.js';
-import type { Re2Floors } from './sheets.js';
+import type { Re2Floors, Re2Piece } from './sheets.js';
 
 /*
- * A page of rooms as they are, as a drawing. Every look a room can have is a cell, as on the game's own page (`drawings.ts`). A room's
+ * A page of rooms as they are, as a drawing. Every look a room can have is a cell, and the Map draws the one it has now (`places.ts`). A room's
  * floor, walls and furniture are shapes of their own, and their colours are all in `INKS`.
  */
 
@@ -82,14 +82,42 @@ function partsOf({ piece, plan }: Re2PlacedPlan, cut: Re2Cut): Drawn[] {
     return parts.filter(p => p.path !== '');
 }
 
-/** Each piece's room; the first the disc has, where two share a piece. */
+/** How well a room fills its piece of the page: what of it is on the piece, less what is off it. */
+function fitOf({ plan }: Re2PlacedPlan, { x, y, width, height }: Pick<Re2Piece, 'x' | 'y' | 'width' | 'height'>): number {
+    const [left, top] = [(x - plan.x) * RE2_SQUARES, (y - plan.y) * RE2_SQUARES];
+    return plan.squares.reduce((sum, is, square) => {
+        if (is <= RE2_WALL) return sum;
+        const [across, down] = [square % plan.across, Math.floor(square / plan.across)];
+        const isOn = across >= left && down >= top && across < left + width * RE2_SQUARES && down < top + height * RE2_SQUARES;
+        return sum + (isOn ? 1 : -1);
+    }, 0);
+}
+
+/** Each piece's room. Of several that share a piece, as the coaches of the train do once it has left, the one the piece is the shape of. */
 export function re2PlacedOn(rooms: readonly Re2RealRoom[], floors: Re2Floors): Re2PlacedPlan[] {
-    const placed: Re2PlacedPlan[] = [];
+    const best = new Map<number, Re2PlacedPlan & { readonly fit: number }>();
     for (const room of rooms) {
-        const plan = placed.some(p => p.piece === room.page.piece) ? null : re2PlanOf(room, floors);
-        if (plan) placed.push({ piece: room.page.piece, plan });
+        const piece = floors[room.page.floor]?.pieces[room.page.piece];
+        const plan = piece && re2PlanOf(room, floors);
+        if (!plan) continue;
+        const placed = { piece: room.page.piece, plan };
+        const fit = fitOf(placed, piece);
+        if (fit > (best.get(placed.piece)?.fit ?? -Infinity)) best.set(placed.piece, { ...placed, fit });
     }
-    return re2Joined(placed);
+    return re2Joined([...best.values()]);
+}
+
+/** What of the page a room takes up, its walls with it. */
+export function re2BoundsOf(plan: Re2Plan): Re2Cut {
+    const [xs, ys]: [number[], number[]] = [[], []];
+    plan.squares.forEach((is, square) => {
+        if (is === RE2_NOTHING) return;
+        xs.push(square % plan.across);
+        ys.push(Math.floor(square / plan.across));
+    });
+    const [across, down] = [extent(xs, 'the squares of a room'), extent(ys, 'the squares of a room')];
+    const [left, top] = [Math.floor(across.min / RE2_SQUARES), Math.floor(down.min / RE2_SQUARES)];
+    return { x: plan.x + left, y: plan.y + top, width: Math.ceil((across.max + 1) / RE2_SQUARES) - left, height: Math.ceil((down.max + 1) / RE2_SQUARES) - top };
 }
 
 /** The dots of the page that are floor in a room, for its pins. */

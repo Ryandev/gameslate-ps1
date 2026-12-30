@@ -6,7 +6,7 @@ import { RE2_CHAPTERS } from './notes/walkthrough.js';
 import { re2Pack } from './pack.js';
 import { re2PageOf } from './pages.js';
 import { re2PinsOn, re2WaysOf, type Re2Story } from './pins.js';
-import { re2FloorId, re2Location, re2PlaceOfFloor } from './places.js';
+import { re2CutOf, re2FloorId, re2Location, re2PlaceOfFloor } from './places.js';
 import { readRe2Raw } from './raw.js';
 import type { Re2Exit } from './scripts.js';
 import { re2FloorDotsIn } from './set-out.js';
@@ -26,7 +26,7 @@ const pageOf = (room: string) => re2PageOf({ ...re2RoomOf(room), level: 0, isSce
 const step = RE2_CHAPTERS.flatMap(c => c.steps).find(s => s.stories.includes('leon-a') && pageOf(s.room).floor === HERE.floor && [2, 3, 4].includes(Math.abs(pageOf(s.room).piece - HERE.piece)));
 if (!step) throw new Error('no step on the floor');
 const goal = pageOf(step.room);
-const exit: Re2Exit = { kind: 'exit', x: -28000 + 450 * 2, z: -28000, reach: 1000, level: 0, when: [], to: re2RoomOf(step.room), key: null };
+const exit: Re2Exit = { kind: 'exit', x: -28000 + 450 * 2, z: -28000, reach: 1000, level: 0, when: [], to: re2RoomOf(step.room), key: null, arrives: { x: 0, z: 0, level: 0 } };
 const storyWith = (...found: Re2Exit[]): Re2Story => ({ character: 'leon', rooms: [{ stage: HERE.stage, room: HERE.room, found }] });
 
 /** The game counts the room the player is in as seen. */
@@ -43,7 +43,7 @@ const isMet = (condition: Parameters<typeof evaluate>[0] | undefined, state: Gam
 /** The step's marks that aren't hidden, and whether the Map draws each. */
 const pinId = re2StepPin(step);
 function marksOf(story: Re2Story, state: GameState) {
-    const layer = re2Location(re2PlaceOfFloor(HERE.floor), floors, re2PinsOn([story], floors, floorOf)).map?.layers.find(l => l.id === re2FloorId(HERE.floor));
+    const layer = re2Location(re2PlaceOfFloor(HERE.floor), floors, re2CutOf(re2PlaceOfFloor(HERE.floor), floors), re2PinsOn([story], floors, floorOf)).map?.layers.find(l => l.id === re2FloorId(HERE.floor));
     if (!layer) throw new Error('no such floor');
     const view = cellViewFor(layer, state, 'found');
     return layer.landmarks.filter(p => p.goal?.pinId === pinId && !isMet(p.hiddenWhen, state)).map(({ id, world, cell }) => ({ id, world, isDrawn: view(cell) === 'shown' }));

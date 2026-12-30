@@ -2,7 +2,7 @@ import { Bytes, guard, type AssetList } from '@gameslate/sdk';
 import type { PsxDisc } from '../psx-iso.js';
 import { RE2_BUILDS } from './addresses.js';
 import type { Re2Room, Re2Story } from './pins.js';
-import { re2PageOf, type Re2Page } from './pages.js';
+import { RE2_LIFT_BELOW, re2PageOf, RE2_STORY, type Re2Page, type Re2Where } from './pages.js';
 import { re2PlaceOfFloor } from './places.js';
 import { RE2_SHAPES_PART, re2ShapesIn, type Re2Shape } from './room-shapes.js';
 import type { Re2RealRoom } from './room-plan.js';
@@ -27,19 +27,43 @@ function shapesOf(disc: PsxDisc, lba: number, header: Bytes, size: number): Re2S
 }
 
 const STOREYS = Array.from({ length: 16 }, (_, i) => i);
-/** The rooms a page of the game's map has, each with what of it is on that page. */
-export function re2RoomsOn(floor: number, { rooms }: Re2DiscStory): Re2RealRoom[] {
-    const pageAt = (room: Pick<Re2Room, 'stage' | 'room'>, level: number): Re2Page => re2PageOf({ ...room, level, isScenarioB: false, cameFrom: 0, entry: 0, hasHappened: () => false });
-    return rooms.flatMap(room => {
-        const storeys = STOREYS.filter(level => pageAt(room, level).floor === floor);
-        const [first] = storeys;
-        if (first === undefined) return [];
+const NOTHING = { isScenarioB: false, cameFrom: 0, entry: 0, hasHappened: (): boolean => false } as const;
+/** What a room's page may turn on, one at a time: a platform or the train that has moved, the scenario, the way in. */
+const TIMES: readonly Omit<Re2Where, 'stage' | 'room' | 'level'>[] = [false, true].flatMap(isScenarioB => [
+    { ...NOTHING, isScenarioB },
+    ...Object.values(RE2_STORY).map(mark => ({ ...NOTHING, isScenarioB, hasHappened: (m: number): boolean => m === mark })),
+    { ...NOTHING, isScenarioB, entry: 1 },
+    { ...NOTHING, isScenarioB, cameFrom: RE2_LIFT_BELOW },
+]);
+type RoomId = Pick<Re2Room, 'stage' | 'room'>;
+
+/** The room's page with this number, at any time of the story. */
+function pageOn(floor: number, { stage, room }: RoomId, level: number): Re2Page | undefined {
+    return TIMES.map(time => re2PageOf({ ...time, stage, room, level })).find(page => page.floor === floor);
+}
+
+const isSame = (a: RoomId, b: RoomId): boolean => a.stage === b.stage && a.room === b.room;
+
+/**
+ * The rooms a page of the game's map has, each with what of it is on that page. A room is the same in every story but for its doors, so
+ * they are of all of them, and its shapes of the first that has it.
+ */
+export function re2RoomsOn(floor: number, stories: readonly Re2DiscStory[]): Re2RealRoom[] {
+    const place = re2PlaceOfFloor(floor);
+    const all = stories.flatMap(s => s.rooms);
+    const ways = all.flatMap(({ stage, room, found }) => found.flatMap(f => (f.kind === 'exit' ? [{ to: f.to, arrives: { ...f.arrives, from: { stage, room } } }] : [])));
+    return all.filter((room, i) => all.findIndex(r => isSame(r, room)) === i).flatMap(room => {
+        const storeys = STOREYS.filter(level => pageOn(floor, room, level));
+        const page = pageOn(floor, room, storeys[0] ?? NaN);
+        if (!page) return [];
+        const isHere = ({ level }: { readonly level: number }): boolean => storeys.includes(level);
         const leadsUpOrDown: Re2RealRoom['leadsUpOrDown'] = to => {
-            const there = pageAt(to, 0).floor;
-            return there !== floor && re2PlaceOfFloor(there) === re2PlaceOfFloor(floor);
+            const there = re2PageOf({ ...NOTHING, ...to, level: 0 }).floor;
+            return there !== floor && re2PlaceOfFloor(there) === place;
         };
-        const above = room.found.find(f => f.level > first && !storeys.includes(f.level) && re2PlaceOfFloor(pageAt(room, f.level).floor) === re2PlaceOfFloor(floor));
-        return [{ id: room, page: pageAt(room, first), shapes: room.shapes(), found: room.found.filter(f => storeys.includes(f.level)), leadsUpOrDown, goesUpTo: above?.level ?? null }];
+        const found = all.filter(r => isSame(r, room)).flatMap(r => r.found).filter(isHere);
+        const arrivals = ways.filter(w => isSame(w.to, room)).map(w => w.arrives).filter(isHere);
+        return [{ id: { stage: room.stage, room: room.room }, page, shapes: room.shapes(), found, arrivals, leadsUpOrDown }];
     });
 }
 

@@ -16,7 +16,7 @@
   "map": {
     "status": "partial",
     "assetSource": "local_rom",
-    "geometry": "textured_2d",
+    "geometry": "vector_surfaces",
     "layers": "multi_floor",
     "actors": {
       "enemies": "none",
@@ -49,24 +49,24 @@
       "state": "yes"
     },
     "map.render": {
-      "state": "yes",
-      "seen": "Compared with the game’s own screens on both discs."
+      "state": "na"
     },
     "map.outline": {
-      "state": "na"
+      "state": "yes",
+      "seen": "Every floor looked at in the app, on a phone and an iPad, on states made from a run. Each door and each spot the player stood at in a run is on the floor drawn."
     },
     "map.hybrid": {
       "state": "na"
     },
     "map.tilt3d": {
-      "state": "na"
+      "state": "no"
     },
     "map.rotate": {
       "state": "yes",
       "seen": "Every map turns with two fingers, in every game."
     },
     "map.heightShading": {
-      "state": "na"
+      "state": "no"
     },
     "map.floors": {
       "state": "yes",
@@ -83,8 +83,8 @@
       "state": "no"
     },
     "map.everyArea": {
-      "state": "partial",
-      "note": "All 20 of the game’s map pages. One, the factory’s lift on its way, wasn’t compared with the game."
+      "state": "yes",
+      "seen": "All 20 pages of the game’s map, every room from its own file."
     },
     "map.playerPosition": {
       "state": "yes",
@@ -274,10 +274,8 @@
     "map.rivals": "Nobody races you",
     "items.level": "Neither Leon nor Claire has a level",
     "missions.timeline": "Nothing in the game happens at a set time",
-    "map.outline": "The game’s own map is already an outline of its rooms",
-    "map.hybrid": "The game’s own map is already an outline of its rooms",
-    "map.tilt3d": "The game’s map is flat",
-    "map.heightShading": "The game’s map is flat",
-    "map.floorsBelow": "Each floor is a page of its own"
+    "map.hybrid": "Its rooms are pictures from fixed cameras, with no floor to draw from above",
+    "map.floorsBelow": "Each floor is a page of its own",
+    "map.render": "Its rooms are pictures from fixed cameras, with no floor to draw from above"
   }
 }

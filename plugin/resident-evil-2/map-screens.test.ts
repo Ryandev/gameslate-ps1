@@ -4,12 +4,13 @@ import { cellViewFor, createEvaluationContext, evaluate, isValidAssetOutput, typ
 import { describe, expect, it } from 'vitest';
 import { consolePsx } from '../fake-psx.js';
 import { openPsxDisc } from '../psx-iso.js';
-import { buildRe2Part, openRe2Discs, re2ExtractorFor, type Re2Discs } from './assets.js';
+import { buildRe2Part, openRe2Discs, re2ExtractorFor, re2PlansOf, type Re2Discs } from './assets.js';
 import { DISCS, fileAt, locksOn, type Lock } from './discs.fixtures.js';
-import { re2Drawing } from './drawings.js';
+import { gamePageOf, openGamePages, type GamePages } from './game-pages.fixtures.js';
+import { RE2_STATUS } from './addresses.js';
 import { RE2_PICTURES_ASSET } from './item-pictures.js';
 import { re2Pack } from './pack.js';
-import { isRe2Place, re2CutOf, RE2_PLACE_IDS, re2FloorId } from './places.js';
+import { RE2_PLACE_IDS, re2FloorId, re2PlaceOfFloor } from './places.js';
 import { isMarked, readRe2Raw } from './raw.js';
 import { readScreen, RUNS, snapshotsIn } from './runs.fixtures.js';
 import { re2FloorReader } from './sheets.js';
@@ -55,24 +56,42 @@ function isUp(pin: MapLandmark, state: GameState): boolean {
 }
 
 describe.runIf(DISCS.length > 0)("Resident Evil 2: the map, from the player's discs", () => {
-    const discs = new Map<string, Re2Discs & { readonly locks: readonly Lock[] }>();
+    const discs = new Map<string, Re2Discs & { readonly game: GamePages; readonly locks: readonly Lock[] }>();
     for (const at of DISCS) {
         const disc = openPsxDisc(fileAt(at));
         const opened = disc && openRe2Discs([disc]);
-        if (opened) discs.set(disc.buildId, { ...opened, locks: locksOn(disc) });
+        if (opened) discs.set(disc.buildId, { ...opened, game: openGamePages(disc), locks: locksOn(disc) });
     }
 
-    it('RE2-14: both discs give every page, and the same ones but for the one area their stories draw apart', { timeout: 120_000 }, () => {
+    const built = new Map<string, ReturnType<typeof buildRe2Part>>();
+    const partOn = (buildId: string, disc: Re2Discs, place: string): ReturnType<typeof buildRe2Part> => {
+        const key = `${buildId} ${place}`;
+        const part = built.get(key) ?? buildRe2Part(place, disc);
+        built.set(key, part);
+        return part;
+    };
+
+    it('RE2-14: either disc alone gives every page, and both put the rooms at the same spots but on one page', { timeout: 120_000 }, () => {
         expect(discs.size).toBe(2);
-        const [first, second] = [...discs.values()].map(disc => new Map(RE2_PLACE_IDS.map(id => [id, JSON.stringify(buildRe2Part(id, disc).filter(o => o.kind === 'floorplan'))])));
-        expect(RE2_PLACE_IDS.filter(id => first?.get(id) !== second?.get(id))).toEqual(['sewage-disposal']);
-        for (const output of [...discs.values()].flatMap(disc => RE2_PLACE_IDS.flatMap(id => buildRe2Part(id, disc)))) expect(isValidAssetOutput(output)).toBe(true);
+        const [first, second] = [...discs.values()].map(disc => disc.floors);
+        expect(first?.flatMap((page, floor) => (JSON.stringify(page) === JSON.stringify(second?.[floor]) ? [] : [re2PlaceOfFloor(floor)]))).toEqual(['sewage-disposal']);
+        for (const [buildId, disc] of discs) {
+            const outputs = RE2_PLACE_IDS.flatMap(id => partOn(buildId, disc, id));
+            expect(outputs.filter(o => o.kind === 'floorplan')).toHaveLength(disc.floors.length);
+            /* one coach of the train is in Claire's story only, and on her disc */
+            const undrawn = disc.floors.flatMap(({ pieces }, floor) => {
+                const drawn = new Set(re2PlansOf(disc, floor).map(p => p.piece));
+                return pieces.flatMap((_, i) => (drawn.has(i) ? [] : [`${floor}.${i}`]));
+            });
+            expect(undrawn).toEqual(disc.stories[0]?.character === 'leon' ? ['18.5'] : []);
+            for (const output of outputs) expect(isValidAssetOutput(output)).toBe(true);
+        }
         const { assets, notes } = re2ExtractorFor().listAssets(DISCS.map(fileAt), 'files');
         expect(assets.map(a => a.id)).toEqual([...RE2_PLACE_IDS, RE2_PICTURES_ASSET]);
         expect(notes).toEqual([]);
     });
 
-    it.runIf(RUNS !== undefined)("RE2-14, RE2-15, RE2-17: each page is drawn as the game's own screen has it, with a pin for each locked door on it", { timeout: 120_000 }, () => {
+    it.runIf(RUNS !== undefined)("RE2-14, RE2-15, RE2-17: the rooms drawn, their looks, the arrow and the locked doors are those of the game's own screen", { timeout: 120_000 }, () => {
         const pages = snapshotsIn(RUNS).filter(s => s.seen?.page);
         const alike: Record<string, number> = {};
         const wrongDoors: string[] = [];
@@ -85,20 +104,21 @@ describe.runIf(DISCS.length > 0)("Resident Evil 2: the map, from the player's di
             const state = raw && re2State(raw, 1, re2FloorReader(psx.memory));
             const disc = discs.get(buildId);
             if (!state || !disc) throw new Error(`no state or no disc: ${where}`);
-            const outputs = buildRe2Part(state.locationId, disc);
+            const outputs = partOn(buildId, disc, state.locationId);
             const id = re2FloorId(seen?.page?.floor ?? NaN);
-            /* a page drawn from its rooms is held by room-plan.disc.test.ts; the game's own picture of it still says which doors it marks */
-            const place = isRe2Place(state.locationId) ? state.locationId : null;
-            const drawing = place && re2Drawing(disc.map, seen?.page?.floor ?? NaN, re2CutOf(place, disc.map.floors));
-            const layer = outputs.flatMap(o => (o.kind === 'location' ? (o.location.map?.layers ?? []) : [])).find(l => l.id === id);
-            if (!drawing || !layer) throw new Error(`no ${id} in ${state.locationId}: ${where}`);
+            const [map] = outputs.flatMap(o => (o.kind === 'location' && o.location.map ? [o.location.map] : []));
+            const layer = map?.layers.find(l => l.id === id);
+            if (!map || !layer) throw new Error(`no ${id} in ${state.locationId}: ${where}`);
+            /* the rooms' own shapes are held by room-plan.disc.test.ts: this is the game's pictures of them, put where the Map puts a page and shown by its cells */
+            const cut = { x: -(layer.affine[2] ?? NaN), y: -(layer.affine[5] ?? NaN), width: map.viewBox[0], height: map.viewBox[1] };
+            const drawing = gamePageOf(disc.game, seen?.page?.floor ?? NaN, { cut, isScenarioB: (raw.status & RE2_STATUS.scenarioB) !== 0 });
             const view = cellViewFor(layer, state, 'found');
             const dots = dotsOf(drawing, cell => view(cell) === 'shown');
             const screen = readScreen(path.join(dir, 'screen.png'));
-            const [left, top] = [-(layer.affine[2] ?? NaN), -(layer.affine[5] ?? NaN)];
+            const { x: left, y: top } = cut;
             let [same, all] = [0, 0];
             const floor = seen?.page?.floor;
-            const holdsMap = isMarked(raw.floorMaps, disc.map.floors[floor ?? NaN]?.map ?? NaN);
+            const holdsMap = isMarked(raw.floorMaps, disc.floors[floor ?? NaN]?.map ?? NaN);
             const locks = disc.locks.filter(l => l.floor === floor).map(lock => ({ lock, dots: 0 }));
             const at = seen?.page?.hasArrow ? state.position : null;
             const isByArrow = (x: number, y: number): boolean => at !== null && Math.abs(x - at.x) <= ARROW_HALF && Math.abs(y - at.z) <= ARROW_HALF;

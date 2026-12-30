@@ -1,4 +1,4 @@
-import { RE2_FLOOR_AT, RE2_FURNITURE, RE2_NOTHING, RE2_SQUARES, RE2_WALL, type Re2Plan } from './room-plan.js';
+import { RE2_FLOOR_AT, RE2_FURNITURE, RE2_NOTHING, RE2_SQUARES, RE2_WALL, re2Spread, type Re2Plan } from './room-plan.js';
 
 /*
  * The rooms of a page put side by side. In the game each is on its own, so two may lie a little over each other, or leave a crack between.
@@ -38,29 +38,6 @@ function gridOf(plans: readonly Re2Plan[]): PageGrid {
 const onPage = ({ left, top, across }: PageGrid, plan: Re2Plan, square: number): number =>
     (plan.y * RE2_SQUARES - top + Math.floor(square / plan.across)) * across + plan.x * RE2_SQUARES - left + (square % plan.across);
 
-/** Each square with a marked one within `CRACK` of it, across and down. */
-function spread(on: Uint8Array, { across, down }: Pick<PageGrid, 'across' | 'down'>): Uint8Array {
-    const rows = new Uint8Array(on.length);
-    on.forEach((is, square) => {
-        if (is === 0) return;
-        const [x, row] = [square % across, square - (square % across)];
-        rows.fill(1, row + Math.max(0, x - CRACK), row + Math.min(across, x + CRACK + 1));
-    });
-    const all = new Uint8Array(on.length);
-    for (let x = 0; x < across; x++) {
-        /* the last marked square of the column, from above and then from below */
-        for (let y = 0, last = -Infinity; y < down; y++) {
-            if (rows[y * across + x] === 1) last = y;
-            if (y - last <= CRACK) all[y * across + x] = 1;
-        }
-        for (let y = down - 1, last = Infinity; y >= 0; y--) {
-            if (rows[y * across + x] === 1) last = y;
-            if (last - y <= CRACK) all[y * across + x] = 1;
-        }
-    }
-    return all;
-}
-
 const isFloor = (square: number): boolean => square >= RE2_FLOOR_AT;
 
 /** What two rooms both have is the smaller one's, and wall in the other; but one's furniture never takes another's floor. */
@@ -87,9 +64,9 @@ function closeCracks(plans: readonly Re2Plan[], grid: PageGrid): void {
         plan.squares.forEach((is, square) => {
             if (is !== RE2_NOTHING) on[onPage(grid, plan, square)] = 1;
         });
-    const outside = spread(spread(on, grid).map(is => 1 - is), grid);
+    const outside = re2Spread(re2Spread(on, grid, CRACK).map(is => 1 - is), grid, CRACK);
     for (const plan of plans) {
-        const near = spread(plan.squares.map(is => (is === RE2_NOTHING ? 0 : 1)), plan);
+        const near = re2Spread(plan.squares.map(is => (is === RE2_NOTHING ? 0 : 1)), plan, CRACK);
         plan.squares.forEach((is, square) => {
             if (is !== RE2_NOTHING || near[square] !== 1) return;
             const at = onPage(grid, plan, square);
