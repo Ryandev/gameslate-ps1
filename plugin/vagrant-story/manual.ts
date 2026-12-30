@@ -1,4 +1,4 @@
-import type { Condition, ReferenceEntry, ReferenceSection } from '@gameslate/sdk';
+import type { Condition, ReferenceEntry, ReferenceSection } from '@mabelguide/sdk';
 import { VS_BOSS_MISSIONS } from './items.js';
 import { VS_BACKSTORY, VS_HOW_TO_PLAY, VS_PEOPLE, VS_STORY, type VsPersonId, type VsStoryStage } from './manual-text.js';
 import { vsPortraitIcon } from './portraits.js';

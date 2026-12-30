@@ -1,4 +1,4 @@
-import { Bytes, guard, type AssetList } from '@gameslate/sdk';
+import { Bytes, guard, type AssetList } from '@mabelguide/sdk';
 import type { PsxDisc } from '../psx-iso.js';
 import { RE2_BUILDS } from './addresses.js';
 import type { Re2Room, Re2Story } from './pins.js';

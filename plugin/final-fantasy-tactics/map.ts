@@ -4,7 +4,7 @@ import {
     type FloorplanLayer,
     type LocalManifest,
     type MapLandmark,
-} from '@gameslate/sdk';
+} from '@mabelguide/sdk';
 import { edgePaths, onGround, shadeRoom, type GroundEdge, type GroundTriangle } from '../height-shading.js';
 import { PADDING, VIEW_WIDTH, type Vec3 } from '../topdown.js';
 import { battlefieldEdges, battlefieldGround } from './ground.js';

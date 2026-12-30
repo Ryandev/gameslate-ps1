@@ -7,7 +7,7 @@ import {
     unseenNames,
     type Condition,
     type GameState,
-} from '@gameslate/sdk';
+} from '@mabelguide/sdk';
 import fs from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';

@@ -4,8 +4,8 @@ import {
     type AssetList,
     type AssetOutput,
     type InputFile,
-} from '@gameslate/sdk';
-import type { AssetExtractor } from '@gameslate/sdk/plugin';
+} from '@mabelguide/sdk';
+import type { AssetExtractor } from '@mabelguide/sdk/plugin';
 import { openPsxDisc, type PsxDisc } from '../psx-iso.js';
 import { LOM_US_BUILD } from './addresses.js';
 import { extractLomIcons } from './icons.js';

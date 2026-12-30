@@ -1,4 +1,4 @@
-import type { InputFile } from '@gameslate/sdk';
+import type { InputFile } from '@mabelguide/sdk';
 import { datBytes, fieldProgramBytes, join, mimBytes, onDisc, u32 } from './field.fixtures.js';
 import { kernelBytes } from './kernel.fixtures.js';
 

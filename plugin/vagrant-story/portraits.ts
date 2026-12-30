@@ -1,4 +1,4 @@
-import type { AssetOutput } from '@gameslate/sdk';
+import type { AssetOutput } from '@mabelguide/sdk';
 import { HOME, renderFigures, turnXyz, type ModelFace } from '../model-render.js';
 import type { PsxDisc } from '../psx-iso.js';
 import { psxIconOutput } from '../psx-tim.js';

@@ -1,4 +1,4 @@
-import type { CatalogueCounter, Condition } from '@gameslate/sdk';
+import type { CatalogueCounter, Condition } from '@mabelguide/sdk';
 import { SOTN_CASTLE_FLAG, SOTN_NAME_CARD_FLAG } from './addresses.js';
 import { inSecondCastle } from './items.js';
 

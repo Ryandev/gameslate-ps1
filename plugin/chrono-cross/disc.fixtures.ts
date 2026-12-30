@@ -1,5 +1,5 @@
 import fs from 'node:fs';
-import { findCameraPoint, guardNotNull, type MapLayer } from '@gameslate/sdk';
+import { findCameraPoint, guardNotNull, type MapLayer } from '@mabelguide/sdk';
 import { reachable, slotStart } from '../gift-flag.js';
 import { openPsxDisc } from '../psx-iso.js';
 import { readCcBackdrop, readCcView, type CcBackdrop, type CcView } from './backdrop.js';

@@ -1,5 +1,5 @@
 import fs from 'node:fs';
-import { createEvaluationContext, evaluate, goalPinProblems, goalPinVisible, knownGoalPins, type GameState, type MapLandmark } from '@gameslate/sdk';
+import { createEvaluationContext, evaluate, goalPinProblems, goalPinVisible, knownGoalPins, type GameState, type MapLandmark } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { CONSTANTS } from './decomp-addresses.js';
 import { stateWith } from './guide.fixtures.js';

@@ -1,4 +1,4 @@
-import { Bytes } from '@gameslate/sdk';
+import { Bytes } from '@mabelguide/sdk';
 import type { PsxDisc } from '../psx-iso.js';
 import { maybeDecompressSszl } from './sszl.js';
 

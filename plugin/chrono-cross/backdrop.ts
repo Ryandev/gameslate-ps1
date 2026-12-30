@@ -1,4 +1,4 @@
-import { extent, guard, type Camera } from '@gameslate/sdk';
+import { extent, guard, type Camera } from '@mabelguide/sdk';
 import { parseCpt } from './disc-fs.js';
 import { maybeDecompressSszl } from './sszl.js';
 

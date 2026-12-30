@@ -1,4 +1,4 @@
-import { goalPinProblems, goalPinVisible, type MapLandmark } from '@gameslate/sdk';
+import { goalPinProblems, goalPinVisible, type MapLandmark } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { openSotnDisc, SOTN_ROM_PATH } from './disc.fixtures.js';
 import { sotnDoorPins, STEP_DOORS } from './door-pins.js';

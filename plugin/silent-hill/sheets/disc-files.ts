@@ -1,4 +1,4 @@
-import { Bytes, guard, guardNotNull } from '@gameslate/sdk';
+import { Bytes, guard, guardNotNull } from '@mabelguide/sdk';
 import type { PsxDisc } from '../../psx-iso.js';
 
 /*

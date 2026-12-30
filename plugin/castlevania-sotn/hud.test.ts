@@ -1,5 +1,5 @@
 import fs from 'node:fs';
-import { builtAssetProblems } from '@gameslate/sdk';
+import { builtAssetProblems } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { openPsxDisc } from '../psx-iso.js';
 import { extractSotnIcons } from './icons.js';

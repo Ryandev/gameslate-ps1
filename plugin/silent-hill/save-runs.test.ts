@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { evaluate, GameStateSchema } from '@gameslate/sdk';
+import { evaluate, GameStateSchema } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { consolePsx } from '../fake-psx.js';
 import { SH_BUILDS, SH_GAME_STATE } from './addresses.js';

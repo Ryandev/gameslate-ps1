@@ -58,10 +58,10 @@ panels:
 ## Builds & Asset Extraction
 
 - **Supported Builds (`SLUS-00664.25adc86e` & `SLUS-00669.f566b6af`)**: North American 2-disc PlayStation release. Both executables share a unified PS1 KSEG0 RAM layout across `0x80018080..0x801FFFFF`, differing only in their boot FAT cache and `discNumber` (`u16` at `0x8001807C`).
-  - `SLUS-00664.25adc86e` (US Disc 1): data-track SHA-1 `12db8ccb93516c391630f046a143762337cc21f4` from `gameslate drive sha1` (`2026-12-13`).
-  - `SLUS-00669.f566b6af` (US Disc 2): data-track SHA-1 `0a4c56e6c64db11f8eada43545c2af08e948665c` from `gameslate drive sha1` (`2026-12-13`).
+  - `SLUS-00664.25adc86e` (US Disc 1): data-track SHA-1 `12db8ccb93516c391630f046a143762337cc21f4` from `mabel drive sha1` (`2026-12-13`).
+  - `SLUS-00669.f566b6af` (US Disc 2): data-track SHA-1 `0a4c56e6c64db11f8eada43545c2af08e948665c` from `mabel drive sha1` (`2026-12-13`).
   - Struct, LZSS, hidden `LBA 0x18 / 0x28` filesystem, and 3D walkmesh/worldmap formats were derived from `yaz0r/Noah` (MIT License, `Copyright (c) 2024 Noah authors`, listed in `THIRD_PARTY_NOTICES.md`) and verified against retail `SLUS_006.64`, `SLUS_006.69`, and `field.ovl`. Non-MIT debug room strings (`fieldNames.cpp`) were excluded.
-- **Asset Extraction (`gameslate extract-assets xenogears`)**: Extracts all visual and structural assets locally inside QuickJS from Disc 1 alone, Disc 2 alone, or both discs together:
+- **Asset Extraction (`mabel extract-assets xenogears`)**: Extracts all visual and structural assets locally inside QuickJS from Disc 1 alone, Disc 2 alone, or both discs together:
   - **28 lossless WebP ROM icons**: all **11 `48x48` 8bpp Character Status Portraits** (`Dir 0x10 File 1 sub[4]`, including Sword Citan & Adult Emeralda), **11 `24x24` 8bpp Mini-Portraits** (`sub[1][18..28]`), **4 Menu & Zohar Emblem TIMs** (`sub[1][0,1,2,31]`), and **2 Field Compass Ring/Rose TIMs** (`Dir 4 File 167`).
   - **15 pictures of the Gears** (`gears`), drawn from the models the battle loads: the battle's program (`Dir 0x10 File 12`) has a table at `0xC5A4`, two bytes a Gear slot, whose first is the file (`Dir 0x29`) the Gear's own start after; `+1` holds textures, parts and joints, `+2` the poses, the first of them the Gear standing (Noah's `createGearLoadingFileRequests`, `mechaSetPoseFromKeyframe`) (XG-33).
   - **6 dialogue portraits** (`portraits`) for the people in Ref who never join the party: `64x64` 8bpp TIMs, `Dir 4 File 0x46 + n` (XG-11).

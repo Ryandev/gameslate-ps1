@@ -1,4 +1,4 @@
-import { CatalogueIdSchema } from '@gameslate/sdk';
+import { CatalogueIdSchema } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { SOTN_LIB_PATH, SOTN_STAGE_OVERLAY_ADDR } from './addresses.js';
 import { openSotnDiscFiles, SOTN_ROM_PATH } from './disc.fixtures.js';

@@ -7,7 +7,7 @@ import {
     spoilerView,
     type GameState,
     type ReferenceEntry,
-} from '@gameslate/sdk';
+} from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { VS_ADDR } from './addresses.js';
 import { VS_STORY_ORDER, VS_STORY_SECTION_ID, storyEntryId } from './manual.js';

@@ -1,5 +1,5 @@
-import type { InputFile } from '@gameslate/sdk';
-import { currentLocationFirst } from '@gameslate/sdk/assets-core';
+import type { InputFile } from '@mabelguide/sdk';
+import { currentLocationFirst } from '@mabelguide/sdk/assets-core';
 import { describe, expect, it, vi } from 'vitest';
 import assets from './assets.js';
 import { SOTN_US_BUILD } from './castlevania-sotn/addresses.js';

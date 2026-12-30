@@ -1,5 +1,5 @@
 /*! Derived from celophi/lom-decomp (MIT, Copyright (c) 2026 Christopher Harris) */
-import type { Catalogue, Condition, GamePack, GameState, StatusStripView } from '@gameslate/sdk';
+import type { Catalogue, Condition, GamePack, GameState, StatusStripView } from '@mabelguide/sdk';
 import { psxTheme } from '../psx-theme.js';
 import { LOM_CHESTS_SET } from './addresses.js';
 import { LOM_ARTIFACTS, LOM_DIARY_IDS, LOM_EVENTS, LOM_MANA_SPIRITS, lomSpiritItemId } from './items.js';

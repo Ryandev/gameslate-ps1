@@ -1,4 +1,4 @@
-import { guard, guardNotNull, type AssetOutput, type Condition, type MapLandmark, type MapLayer } from '@gameslate/sdk';
+import { guard, guardNotNull, type AssetOutput, type Condition, type MapLandmark, type MapLayer } from '@mabelguide/sdk';
 import { CONSTANTS } from '../decomp-addresses.js';
 import type { ShMaps } from '../map-sheets.js';
 import type { ShPlace } from '../places.js';

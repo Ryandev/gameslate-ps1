@@ -8,7 +8,7 @@ import {
     type FloorplanLayer,
     type LocalManifest,
     type MapLandmark,
-} from '@gameslate/sdk';
+} from '@mabelguide/sdk';
 import { doorsBySpot, type DoorOnMap } from '../doors.js';
 import { distinctTriangles, edgePaths, onGround, outlineOf, shadeRoom, yUp, type GroundTriangle } from '../height-shading.js';
 import { PADDING, VIEW_WIDTH, type Vec3 } from '../topdown.js';

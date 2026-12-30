@@ -1,4 +1,4 @@
-import type { Condition, ReferenceEntry, ReferenceSection } from '@gameslate/sdk';
+import type { Condition, ReferenceEntry, ReferenceSection } from '@mabelguide/sdk';
 import { ccBossIcon } from './bosses.js';
 import { CC_CHARACTERS, LYNX_SPEC } from './characters.js';
 import {

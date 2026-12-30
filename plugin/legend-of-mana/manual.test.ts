@@ -8,7 +8,7 @@ import {
     spoilerView,
     type GameState,
     type ReferenceEntry,
-} from '@gameslate/sdk';
+} from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { LOM_STORY_ORDER, LOM_STORY_REACH, LOM_STORY_SECTION_ID, storyEntryId } from './manual.js';
 import { LOM_ARTIFACTS, LOM_EVENTS } from './items.js';

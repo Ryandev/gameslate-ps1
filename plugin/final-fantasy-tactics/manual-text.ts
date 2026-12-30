@@ -1,8 +1,8 @@
-import type { ReferenceRow } from '@gameslate/sdk';
+import type { ReferenceRow } from '@mabelguide/sdk';
 
 /*
  * The Ref manual's text (manual.ts wires when each part shows), in our own words from the sources
- * the commit names, two agreeing for every fact; `gameslate-plugin overlap` finds no run of 6 or
+ * the commit names, two agreeing for every fact; `mabel-plugin overlap` finds no run of 6 or
  * more words shared with them. Names of people, places and stones only; no game text (the Brave
  * Story's entries, the opening's narration, the battles' win lines), and nothing titled by one of
  * the game's chapter titles.

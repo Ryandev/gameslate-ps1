@@ -1,5 +1,5 @@
-import type { EnemyActor, GameState, NpcActor } from '@gameslate/sdk';
-import { seqlockSample, type GameMemory, type GamePlugin } from '@gameslate/sdk/plugin';
+import type { EnemyActor, GameState, NpcActor } from '@mabelguide/sdk';
+import { seqlockSample, type GameMemory, type GamePlugin } from '@mabelguide/sdk/plugin';
 import {
     FFT_ADDR_BATTLE_COMPANION_STATE,
     FFT_ADDR_BATTLE_DEPLOY_FINISHED,

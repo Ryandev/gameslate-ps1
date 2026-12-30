@@ -1,6 +1,6 @@
 /*! Derived from yaz0r/Noah (MIT, 2024 Noah authors) */
 
-import type { Condition } from '@gameslate/sdk';
+import type { Condition } from '@mabelguide/sdk';
 import type { WaysIn } from '../ways-in.js';
 
 const XG_TITLE_FIELD_ID = 490;

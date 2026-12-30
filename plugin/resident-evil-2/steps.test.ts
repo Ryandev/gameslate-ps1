@@ -1,5 +1,5 @@
-import { checkCatalogue, createEvaluationContext, evaluate, findNextStep, knownGoalPins, namesMatcher, unseenNames, walkthroughNow, type GameState } from '@gameslate/sdk';
-import { playAsNext } from '@gameslate/sdk/testing';
+import { checkCatalogue, createEvaluationContext, evaluate, findNextStep, knownGoalPins, namesMatcher, unseenNames, walkthroughNow, type GameState } from '@mabelguide/sdk';
+import { playAsNext } from '@mabelguide/sdk/testing';
 import { describe, expect, it } from 'vitest';
 import { CLAIRES_DISC, LEONS_DISC, seedRe2Console } from './console.fixtures.js';
 import { RE2_SAVE, RE2_STATUS } from './addresses.js';

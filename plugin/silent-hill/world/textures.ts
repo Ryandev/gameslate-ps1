@@ -1,4 +1,4 @@
-import { Bytes, guard } from '@gameslate/sdk';
+import { Bytes, guard } from '@mabelguide/sdk';
 
 /*
  * The parts of the game's pictures that a floor's faces wear, put together as one, the game's own dots as they are.

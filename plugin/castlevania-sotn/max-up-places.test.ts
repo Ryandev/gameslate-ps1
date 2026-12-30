@@ -1,4 +1,4 @@
-import { findCounterChecklist } from '@gameslate/sdk';
+import { findCounterChecklist } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { openSotnDiscFiles, SOTN_ROM_PATH } from './disc.fixtures.js';
 import { readSotnLayoutEntities } from './layout.js';

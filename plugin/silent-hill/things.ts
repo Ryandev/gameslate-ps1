@@ -1,4 +1,4 @@
-import type { Catalogue, CatalogueSlot, Condition } from '@gameslate/sdk';
+import type { Catalogue, CatalogueSlot, Condition } from '@mabelguide/sdk';
 import { shNamedFromStep } from './guide.js';
 import { SH_ITEM_NAMES, SH_ITEMS, SH_SHEETS, shItemId, type ShItem, type ShItemKind } from './items.js';
 import { SH_SAFE_TO_NAME } from './steps.js';

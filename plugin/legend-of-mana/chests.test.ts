@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { evaluate, isPinCollected, type GameState, type MapLandmark } from '@gameslate/sdk';
+import { evaluate, isPinCollected, type GameState, type MapLandmark } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { isTakenPin } from '../treasure-pins.js';
 import { consolePsx, readsThatDontAbort } from '../fake-psx.js';

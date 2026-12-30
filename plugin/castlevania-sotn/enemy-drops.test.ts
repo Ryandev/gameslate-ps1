@@ -1,4 +1,4 @@
-import { createEvaluationContext, namesMatcher, resolveNamedConditions, unseenNames, type ActorFacts, type GameState, type SpoilerLevel } from '@gameslate/sdk';
+import { createEvaluationContext, namesMatcher, resolveNamedConditions, unseenNames, type ActorFacts, type GameState, type SpoilerLevel } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { SOTN_CASTLE_FLAGS_BYTES, SOTN_DRA_ENEMY_DEFS_OFF, SOTN_DRA_ENEMY_STRIDE } from './addresses.js';
 import { openSotnDiscFiles, SOTN_ROM_PATH } from './disc.fixtures.js';

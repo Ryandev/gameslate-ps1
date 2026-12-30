@@ -1,4 +1,4 @@
-import { guardNotNull, type Condition, type Walkthrough } from '@gameslate/sdk';
+import { guardNotNull, type Condition, type Walkthrough } from '@mabelguide/sdk';
 import { RE2_FLAG_SETS } from './flag-sets.js';
 import { textsNaming } from '../texts-naming.js';
 import type { Re2Chapter, Re2Sign, Re2Step, Re2StoryId } from './notes/shape.js';

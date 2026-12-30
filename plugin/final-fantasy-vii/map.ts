@@ -1,4 +1,4 @@
-import { extent, guardNotNull, type AssetOutput, type Camera, type FloorplanDrawingOutput, type MapLandmark, type MapLayer } from '@gameslate/sdk';
+import { extent, guardNotNull, type AssetOutput, type Camera, type FloorplanDrawingOutput, type MapLandmark, type MapLayer } from '@mabelguide/sdk';
 import { edgePaths, outlineOf, shadeRoom, type GroundTriangle } from '../height-shading.js';
 import { VIEW_WIDTH, type Vec3 } from '../topdown.js';
 import type { Ff7Frame, Ff7Picture } from './background.js';

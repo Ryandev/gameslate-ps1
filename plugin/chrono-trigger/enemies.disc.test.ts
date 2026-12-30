@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { ActorNotesFileSchema, createEvaluationContext, evaluate, guardNotNull, type ActorFacts, type GameState } from '@gameslate/sdk';
+import { ActorNotesFileSchema, createEvaluationContext, evaluate, guardNotNull, type ActorFacts, type GameState } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { openPsxDisc } from '../psx-iso.js';
 import { CT_RAM } from './addresses.js';

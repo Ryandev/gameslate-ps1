@@ -1,4 +1,4 @@
-import { type ActorFacts, type ActorNotesFile, type AssetOutput } from '@gameslate/sdk';
+import { type ActorFacts, type ActorNotesFile, type AssetOutput } from '@mabelguide/sdk';
 import { FF7_ENEMY, FF7_SCENE } from './addresses.js';
 import { FF7_ELEMENTS, ff7EnemyKey } from './enemy-names.js';
 import { gunzip } from './gunzip.js';

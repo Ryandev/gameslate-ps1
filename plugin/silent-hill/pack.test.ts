@@ -1,4 +1,4 @@
-import { checkCatalogue, createEvaluationContext, createPackViewContext, evaluate, layoutSlotViews, progressCountProblems, spoilerProblems, themeProblems, themesTooClose, type GameState } from '@gameslate/sdk';
+import { checkCatalogue, createEvaluationContext, createPackViewContext, evaluate, layoutSlotViews, progressCountProblems, spoilerProblems, themeProblems, themesTooClose, type GameState } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import plugin from '../live.js';
 import { SH_GAME_STATE, SH_RAM, SH_SAVE, SH_SYS_STATE } from './addresses.js';

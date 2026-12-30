@@ -1,4 +1,4 @@
-import { guard } from '@gameslate/sdk';
+import { guard } from '@mabelguide/sdk';
 import { OFFSETS, SIZES } from './decomp-addresses.js';
 
 /*

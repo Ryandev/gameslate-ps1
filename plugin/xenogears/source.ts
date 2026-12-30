@@ -1,7 +1,7 @@
 /*! Derived from yaz0r/Noah (MIT, 2024 Noah authors) */
 
-import type { Bytes, GameState, NpcActor } from '@gameslate/sdk';
-import { seqlockSample, type GameMemory, type GamePlugin } from '@gameslate/sdk/plugin';
+import type { Bytes, GameState, NpcActor } from '@mabelguide/sdk';
+import { seqlockSample, type GameMemory, type GamePlugin } from '@mabelguide/sdk/plugin';
 import {
     XG_CHAR_OFF,
     XG_CHESTS_SET,

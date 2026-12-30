@@ -6,7 +6,7 @@ import {
     spoilerView,
     type GameState,
     type MapLandmark,
-} from '@gameslate/sdk';
+} from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { consolePsx } from '../fake-psx.js';
 import { openPsxDisc } from '../psx-iso.js';

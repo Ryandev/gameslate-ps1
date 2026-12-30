@@ -1,4 +1,4 @@
-import type { Condition, MapLandmark } from '@gameslate/sdk';
+import type { Condition, MapLandmark } from '@mabelguide/sdk';
 import type { PsxDisc } from '../psx-iso.js';
 import {
     FFT_BATTLE_MOVE_FIND_OFF,

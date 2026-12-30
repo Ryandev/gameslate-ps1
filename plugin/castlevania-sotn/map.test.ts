@@ -13,7 +13,7 @@ import {
     type GameState,
     type MapLayer,
     type SpoilerView,
-} from '@gameslate/sdk';
+} from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { SOTN_ENEMY_LIST_ENTRIES, SOTN_US_BUILD } from './addresses.js';

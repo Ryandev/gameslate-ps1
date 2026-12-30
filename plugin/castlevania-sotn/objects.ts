@@ -1,4 +1,4 @@
-import { guard } from '@gameslate/sdk';
+import { guard } from '@mabelguide/sdk';
 import { createPsxCpu, PsxCpuError, type PsxCpu, type PsxHook } from '../psx-cpu.js';
 import { VRAM_H, VRAM_W, type PsxVram } from '../psx-gpu.js';
 import { createPsxGte } from '../psx-gte.js';

@@ -1,4 +1,4 @@
-import type { CollectibleEntry, Condition } from '@gameslate/sdk';
+import type { CollectibleEntry, Condition } from '@mabelguide/sdk';
 import { FFT_GENERIC_JOBS } from './items.js';
 import { fftJobIconId } from './portraits.js';
 

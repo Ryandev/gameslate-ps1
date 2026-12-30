@@ -1,4 +1,4 @@
-import type { Catalogue, Condition, ReferenceEntry, ReferenceSection, Walkthrough } from '@gameslate/sdk';
+import type { Catalogue, Condition, ReferenceEntry, ReferenceSection, Walkthrough } from '@mabelguide/sdk';
 import { textsNaming } from '../texts-naming.js';
 import { COLLECTIONS } from './notes/collections.js';
 import { ENEMY_SKILLS } from './notes/enemy-skills.js';

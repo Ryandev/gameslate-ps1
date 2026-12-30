@@ -1,4 +1,4 @@
-import { guardNotNull, type GameState } from '@gameslate/sdk';
+import { guardNotNull, type GameState } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { seedShConsole, type Console } from './console.fixtures.js';
 import { CONSTANTS } from './decomp-addresses.js';

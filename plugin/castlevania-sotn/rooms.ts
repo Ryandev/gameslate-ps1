@@ -1,4 +1,4 @@
-import { guardNotNull, type CollectibleEntry, type Condition } from '@gameslate/sdk';
+import { guardNotNull, type CollectibleEntry, type Condition } from '@mabelguide/sdk';
 import { castleCellId, cellEntered, neighboursPassages, roomCells } from './castle-map.js';
 import { isZoneOnCastleMap } from './places.js';
 import { sotnRoomWords } from './room-words.js';

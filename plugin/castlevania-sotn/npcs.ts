@@ -1,4 +1,4 @@
-import type { Condition, MapLandmark } from '@gameslate/sdk';
+import type { Condition, MapLandmark } from '@mabelguide/sdk';
 import type { PsxDisc } from '../psx-iso.js';
 import type { Vec3 } from '../topdown.js';
 import type { SotnCastleFlagName } from './addresses.js';

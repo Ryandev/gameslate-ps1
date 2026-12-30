@@ -1,9 +1,9 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { checkCatalogue, progressCountProblems, spoilerProblems } from '@gameslate/sdk';
-import { buildPlugin } from '@gameslate/sdk/build';
-import { inspectPlugin, loadQuickJs, readPluginManifest } from '@gameslate/sdk/host';
+import { checkCatalogue, progressCountProblems, spoilerProblems } from '@mabelguide/sdk';
+import { buildPlugin } from '@mabelguide/sdk/build';
+import { inspectPlugin, loadQuickJs, readPluginManifest } from '@mabelguide/sdk/host';
 import { expect, it } from 'vitest';
 import {
     SOTN_ADDR_API_OVERLAY,

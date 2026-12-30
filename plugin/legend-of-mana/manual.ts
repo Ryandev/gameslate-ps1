@@ -1,4 +1,4 @@
-import { guardNotNull, type Condition, type ReferenceEntry, type ReferenceSection } from '@gameslate/sdk';
+import { guardNotNull, type Condition, type ReferenceEntry, type ReferenceSection } from '@mabelguide/sdk';
 import { LOM_EVENTS, LOM_FINAL_EVENT_ID, type LomEventMissionSpec } from './items.js';
 import { LOM_BACKSTORY, LOM_HOW_TO_PLAY, LOM_PEOPLE, LOM_STORY, type LomStoryStage } from './manual-text.js';
 import { lomPortraitIcon } from './portraits.js';

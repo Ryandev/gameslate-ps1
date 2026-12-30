@@ -1,5 +1,5 @@
-import type { Bytes } from '@gameslate/sdk';
-import { seqlockSample, type GameMemory } from '@gameslate/sdk/plugin';
+import type { Bytes } from '@mabelguide/sdk';
+import { seqlockSample, type GameMemory } from '@mabelguide/sdk/plugin';
 import { SH_CHARACTER, SH_COMBAT, SH_ITEM, SH_RAM, SH_SAVE, SH_WORK } from './addresses.js';
 
 /** Harry, a creature or a person, as the game's record has them; places in metres. */

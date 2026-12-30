@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { decodeHeights, type InputFile } from '@gameslate/sdk';
+import { decodeHeights, type InputFile } from '@mabelguide/sdk';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { consolePsx } from '../fake-psx.js';
 import { openPsxDisc, type PsxDisc } from '../psx-iso.js';

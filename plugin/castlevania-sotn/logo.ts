@@ -1,4 +1,4 @@
-import type { AssetOutput } from '@gameslate/sdk';
+import type { AssetOutput } from '@mabelguide/sdk';
 import { psxBgr555ToRgba } from '../psx-tim.js';
 import {
     SOTN_TITLE_CLUT_X,

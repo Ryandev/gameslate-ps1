@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { checkCatalogue, evaluate, GameManifestSchema, GameStateSchema, packViewsFor, reachedAreas } from '@gameslate/sdk';
+import { checkCatalogue, evaluate, GameManifestSchema, GameStateSchema, packViewsFor, reachedAreas } from '@mabelguide/sdk';
 import { consolePsx, readsThatDontAbort } from '../fake-psx.js';
 import {
     VS_ACTOR,

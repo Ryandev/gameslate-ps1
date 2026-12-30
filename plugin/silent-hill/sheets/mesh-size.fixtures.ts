@@ -1,4 +1,4 @@
-import { parseMesh } from '@gameslate/sdk';
+import { parseMesh } from '@mabelguide/sdk';
 
 const VERTEX_BYTES = 36;
 

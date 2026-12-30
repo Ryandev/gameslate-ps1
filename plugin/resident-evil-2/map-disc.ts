@@ -1,4 +1,4 @@
-import { Bytes, guardNotNull } from '@gameslate/sdk';
+import { Bytes, guardNotNull } from '@mabelguide/sdk';
 import type { PsxDisc } from '../psx-iso.js';
 import { RE2_BUILDS } from './addresses.js';
 import { re2FloorsOf, type Re2Floors } from './sheets.js';

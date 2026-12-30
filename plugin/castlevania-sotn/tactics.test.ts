@@ -1,4 +1,4 @@
-import { ActorNotesFileSchema, actorLabelToSlug, guardNotNull } from '@gameslate/sdk';
+import { ActorNotesFileSchema, actorLabelToSlug, guardNotNull } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { SOTN_ENEMY_LIST_ENTRIES, SOTN_LIB_PATH } from './addresses.js';
 import { openSotnDiscFiles, SOTN_ROM_PATH } from './disc.fixtures.js';

@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { createEvaluationContext, evaluate, GameStateSchema, type GameState } from '@gameslate/sdk';
+import { createEvaluationContext, evaluate, GameStateSchema, type GameState } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { consolePsx } from '../fake-psx.js';
 import { RE2_BUILDS, RE2_RAM, RE2_STATUS, RE2_SYSTEM } from './addresses.js';

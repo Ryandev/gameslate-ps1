@@ -1,4 +1,4 @@
-import { guard } from '@gameslate/sdk';
+import { guard } from '@mabelguide/sdk';
 
 /*
  * The console's video memory, filled from a file's blocks: a u32 length with the header, the place

@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { isPinCollected, type GameState, type MapLandmark } from '@gameslate/sdk';
+import { isPinCollected, type GameState, type MapLandmark } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { consolePsx } from '../fake-psx.js';
 import { END, ifAnyBit, scriptAt, u16, type Script } from '../gift-flag.fixtures.js';

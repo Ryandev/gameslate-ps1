@@ -1,6 +1,6 @@
 /*! Derived from yaz0r/Noah (MIT, 2024 Noah authors) */
 
-import { guard, guardNotNull, type AssetOutput } from '@gameslate/sdk';
+import { guard, guardNotNull, type AssetOutput } from '@mabelguide/sdk';
 import { HOME, placeIn, placePoint, renderFigures, type ModelFace, type Placement, type Vec3 } from '../model-render.js';
 import { VRAM_H, VRAM_W, type PsxVram } from '../psx-gpu.js';
 import { psxIconOutput } from '../psx-tim.js';

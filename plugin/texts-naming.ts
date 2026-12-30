@@ -1,4 +1,4 @@
-import { namesMatcher } from '@gameslate/sdk';
+import { namesMatcher } from '@mabelguide/sdk';
 
 /*
  * Which of a guide's texts name a thing, as the app tells names (`namesMatcher`). Every game here loads at once and has

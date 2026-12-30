@@ -1,5 +1,5 @@
-import type { Bytes } from '@gameslate/sdk';
-import { seqlockSample, type GameMemory } from '@gameslate/sdk/plugin';
+import type { Bytes } from '@mabelguide/sdk';
+import { seqlockSample, type GameMemory } from '@mabelguide/sdk/plugin';
 import {
     FF7_ALL_BANKS,
     FF7_BATTLE,

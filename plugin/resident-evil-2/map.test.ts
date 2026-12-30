@@ -1,4 +1,4 @@
-import type { MapLayer } from '@gameslate/sdk';
+import type { MapLayer } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import registry from '../registry/games/resident-evil-2/manifest.json' with { type: 'json' };
 import { RE2_SAVE } from './addresses.js';

@@ -1,4 +1,4 @@
-import { append } from '@gameslate/sdk';
+import { append } from '@mabelguide/sdk';
 import type { CcDiscFs } from './disc-fs.js';
 import { HOME, placeIn, placePoint, turnXyz, type ModelCorner, type ModelFace, type Placement, type Vec3 } from '../model-render.js';
 

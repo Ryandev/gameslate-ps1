@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { createEvaluationContext, evaluate, findCounterChecklist, findItemCount, GameStateSchema, getCollectibleStatus, layoutSlotViews, packViewsFor, resolveNamedConditions, variantShuffling, type GameState } from '@gameslate/sdk';
+import { createEvaluationContext, evaluate, findCounterChecklist, findItemCount, GameStateSchema, getCollectibleStatus, layoutSlotViews, packViewsFor, resolveNamedConditions, variantShuffling, type GameState } from '@mabelguide/sdk';
 import { enemyListEntered, rareDropHad } from './enemies.js';
 import { maxUpsIn, SOTN_PICKUP_SET } from './pickups.js';
 import { describe, expect, it } from 'vitest';

@@ -69,7 +69,7 @@ Sonic Unleashed's: Ref read like the manuals that used to come with games.
 - **LOM-23** A Land the hero has placed is named wherever the app lists it, also on a device that never watched it being
   visited; one not placed stays back. The story's opening shows from the start. (2026-12-28, the lead)
 - **LOM-24** A treasure chest's pin says what the chest gives, an item by its name on the player's disc or an amount of
-  Lucre, and keeps it back until the chest is opened, at the spoiler levels that do that. (2026-12-29, gameslate-ps1#10)
+  Lucre, and keeps it back until the chest is opened, at the spoiler levels that do that. (2026-12-29, mabelguide-ps1#10)
 - **LOM-25** A chest has a chest's mark on the Map, as in the other games, and the Map's options can hide chests and
   doorways each by itself. (2026-12-29)
 - **LOM-26** A chest is not among the room's people: the game stands it there as it does them, so a person's mark lay on

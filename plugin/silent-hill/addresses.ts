@@ -17,7 +17,7 @@ export interface ShBuild {
 }
 
 /**
- * The build whose memory is known to be laid out as here: `gameslate drive sha1` gave its id and first sha1. Its program is the
+ * The build whose memory is known to be laid out as here: `mabel drive sha1` gave its id and first sha1. Its program is the
  * one the decompilation rebuilds. A review build and a beta carry the same serial, so the serial alone proves nothing.
  */
 export const SH_BUILDS: readonly ShBuild[] = [

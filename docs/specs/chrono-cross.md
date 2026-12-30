@@ -54,7 +54,7 @@ from the 2022 Radical Dreamers Edition's added options.
   with no holes in it. (2026-12-24: 13 of Characters' 16 showed only hair or a hat, under the maintainer's same report)
 - **CC-14** The pin of a person, creature or spot that gives once ticks as they give, and stays ticked: by the one bit their
   own script keeps the gift back on (or stays away on, once taken) and sets as it gives, which nothing else in the room
-  touches. Where no bit, or more than one, passes, it never ticks. (2026-12-24, gameslate-ps1#7)
+  touches. Where no bit, or more than one, passes, it never ticks. (2026-12-24, mabelguide-ps1#7)
 - **CC-15** The pin of a chest or a gift says what it is, never what it holds, which waits
   until it's found: the card then offers its Reveal, and shows it at "Everything" (SPOILERS-19 and 24 in the core). Once found, the
   pin says what was in it. (2026-12-25, the lead's brief: the default level is "What's left, not what it is")

@@ -1,7 +1,7 @@
 # Honesty
 
 What ships as tracked is what a run has shown, or what the decomp names beyond doubt, said so.
-The core's rule: `gameslate/.claude/rules/memory-offsets.md`, "ship untested with a caveat".
+The core's rule: `mabel/.claude/rules/memory-offsets.md`, "ship untested with a caveat".
 
 - **HONEST-01** A value the decomp names unambiguously (a symbol or struct field, an `offsetof`
   probe that passed, the code that sets it) but no screen has shown yet ships with a line marked

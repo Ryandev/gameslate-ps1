@@ -1,4 +1,4 @@
-import { extent } from '@gameslate/sdk';
+import { extent } from '@mabelguide/sdk';
 import type { Re2Page } from './pages.js';
 import type { Re2Pin } from './pins.js';
 

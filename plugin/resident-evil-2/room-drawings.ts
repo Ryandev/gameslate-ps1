@@ -1,4 +1,4 @@
-import { append, extent, guard, type FloorplanDrawingOutput } from '@gameslate/sdk';
+import { append, extent, guard, type FloorplanDrawingOutput } from '@mabelguide/sdk';
 import { outlinesOf } from './grid-paths.js';
 import { re2IsHalves, RE2_LOOKS, type Re2Look } from './map-rules.js';
 import { re2CellsOf, type Re2Cut } from './places.js';

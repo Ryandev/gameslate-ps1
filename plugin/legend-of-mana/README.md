@@ -54,9 +54,9 @@ panels:
 
 ## Builds & Asset Extraction
 
-- **Supported Build (`SLUS-01013.f8c50409`)**: North American PlayStation release (`SLUS_010.13;1` boot executable, 194,560 bytes, EXE SHA-1 `d11dfdd5…`), with data-track SHA-1 `c1b536c99f0d390584eb30462a7e37f2bbef3902` from `gameslate drive sha1` (`2026-12-13`), matched across all 17 runtime overlays of `celophi/lom-decomp` (`MIT License`, credited in `THIRD_PARTY_NOTICES.md`) and driven from power-on in BizHawk 2.9.1 by a boot recipe (`verification: attract_only`: no route run is recorded).
+- **Supported Build (`SLUS-01013.f8c50409`)**: North American PlayStation release (`SLUS_010.13;1` boot executable, 194,560 bytes, EXE SHA-1 `d11dfdd5…`), with data-track SHA-1 `c1b536c99f0d390584eb30462a7e37f2bbef3902` from `mabel drive sha1` (`2026-12-13`), matched across all 17 runtime overlays of `celophi/lom-decomp` (`MIT License`, credited in `THIRD_PARTY_NOTICES.md`) and driven from power-on in BizHawk 2.9.1 by a boot recipe (`verification: attract_only`: no route run is recorded).
   - Decomp search (`2026-12-11`): matched `celophi/lom-decomp` (`MIT License`); excluded proprietary Sony Psy-Q SDK headers (`include/sdk/`) and library routines (`src/psyq/`).
-- **Asset Extraction (`gameslate extract-assets legend-of-mana`)**: Decompresses `BIN/WMAP.BIN` and `BIN/MENU.BIN` (`0x01` RLE/delta/LZ stream) and reads `WM/WMAP/WM1.TIM`, `WM/WMAP/WM2.TIM`, `SKCDPOSE.DAT`, `ANA/*/*.IMG`, and `MAP/MAP0..4/*.PRS` (`"SKmapDat"`) locally inside QuickJS to extract:
+- **Asset Extraction (`mabel extract-assets legend-of-mana`)**: Decompresses `BIN/WMAP.BIN` and `BIN/MENU.BIN` (`0x01` RLE/delta/LZ stream) and reads `WM/WMAP/WM1.TIM`, `WM/WMAP/WM2.TIM`, `SKCDPOSE.DAT`, `ANA/*/*.IMG`, and `MAP/MAP0..4/*.PRS` (`"SKmapDat"`) locally inside QuickJS to extract:
   - All **26 painted 8bpp Artifact icons**, all **8 Mana Spirit icons**, and **3 HUD tab icons** (`37` lossless WebP icons).
   - The **10 paintings** of Ref's Characters, from the pages of the game's own encyclopedia (`ANA/ZUKAN_P/Z03/JT*.DAT`, `portraits.ts`, LOM-06).
   - Official English quest titles for all **68 Teardrop Crystal Events** (`events` labels asset, `BIN/MENU.BIN` `0x1DF9C`), keeping zero copyrighted diary or quest prose in git.

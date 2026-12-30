@@ -1,4 +1,4 @@
-import { append } from '@gameslate/sdk';
+import { append } from '@mabelguide/sdk';
 import type { Re2Page } from './pages.js';
 import { isInShape, type Re2Shape } from './room-shapes.js';
 import { RE2_LEAST_REACH, type Re2Arrival, type Re2Found } from './scripts.js';

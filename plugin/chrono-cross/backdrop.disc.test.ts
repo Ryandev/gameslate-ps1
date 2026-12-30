@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { consolePsx } from '../fake-psx.js';
-import type { GameMemory } from '@gameslate/sdk/plugin';
+import type { GameMemory } from '@mabelguide/sdk/plugin';
 import { ADDR, FIELD_ENTITY } from './addresses.js';
 import { throughCamera, type CcBackdrop } from './backdrop.js';
 import { pointOnFloor, withDisc, type TestDisc } from './disc.fixtures.js';

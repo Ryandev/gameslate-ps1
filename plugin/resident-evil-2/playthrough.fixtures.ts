@@ -1,4 +1,4 @@
-import { Bytes } from '@gameslate/sdk';
+import { Bytes } from '@mabelguide/sdk';
 import type { PsxDisc } from '../psx-iso.js';
 import { RE2_BUILDS, RE2_OTHERS } from './addresses.js';
 import { re2KnownIn } from './pins.js';

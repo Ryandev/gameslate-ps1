@@ -1,4 +1,4 @@
-import { Bytes, guard, guardNotNull, type FloorplanDrawingOutput } from '@gameslate/sdk';
+import { Bytes, guard, guardNotNull, type FloorplanDrawingOutput } from '@mabelguide/sdk';
 import type { PsxDisc } from '../psx-iso.js';
 import { RE2_BUILDS, RE2_FLOORS } from './addresses.js';
 import { re2FloorsOnDisc } from './map-disc.js';

@@ -1,4 +1,4 @@
-import { guardNotNull } from '@gameslate/sdk';
+import { guardNotNull } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { CONSTANTS } from '../decomp-addresses.js';
 import type { ShMaps } from '../map-sheets.js';

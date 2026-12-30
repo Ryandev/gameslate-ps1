@@ -1,4 +1,4 @@
-import type { Condition } from '@gameslate/sdk';
+import type { Condition } from '@mabelguide/sdk';
 import { CONSTANTS } from './decomp-addresses.js';
 import { shItemId, type ShItem } from './items.js';
 import { shPlaceOf, type ShPlace } from './places.js';

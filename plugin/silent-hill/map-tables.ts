@@ -1,4 +1,4 @@
-import { Bytes, guard, guardNotNull } from '@gameslate/sdk';
+import { Bytes, guard, guardNotNull } from '@mabelguide/sdk';
 import type { PsxDisc } from '../psx-iso.js';
 import { CONSTANTS, OFFSETS, SIZES, SYMBOLS } from './decomp-addresses.js';
 import { listShFiles, readShFile, type ShFile } from './sheets/disc-files.js';

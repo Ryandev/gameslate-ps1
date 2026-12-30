@@ -1,6 +1,6 @@
 /*! Derived from yaz0r/Noah (MIT, 2024 Noah authors) */
 
-import type { AssetOutput } from '@gameslate/sdk';
+import type { AssetOutput } from '@mabelguide/sdk';
 import { decodePsxTim, psxIconOutput } from '../psx-tim.js';
 import {
     XG_DISC_DIRS,

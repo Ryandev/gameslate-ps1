@@ -1,4 +1,4 @@
-import { isValidAssetOutput } from '@gameslate/sdk';
+import { isValidAssetOutput } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { CC_CHARACTERS, LYNX_SPEC } from './characters.js';
 import type { CcDiscFs } from './disc-fs.js';

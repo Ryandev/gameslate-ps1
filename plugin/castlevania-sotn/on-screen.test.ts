@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { builtAssetProblems, isCoreInput, type InputFile } from '@gameslate/sdk';
+import { builtAssetProblems, isCoreInput, type InputFile } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { SOTN_SCREEN_PICTURE_ID } from './addresses.js';
 import { sotnExtractor } from './assets.js';

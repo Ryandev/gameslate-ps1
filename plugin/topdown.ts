@@ -1,4 +1,4 @@
-import { extent, type MapLandmark } from '@gameslate/sdk';
+import { extent, type MapLandmark } from '@mabelguide/sdk';
 
 /*
  * Top-down 2D map projection shared by PSX field/walkmesh extractors: world x runs right and z

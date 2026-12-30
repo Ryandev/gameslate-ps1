@@ -1,4 +1,4 @@
-import type { Condition, ReferenceEntry, ReferenceSection } from '@gameslate/sdk';
+import type { Condition, ReferenceEntry, ReferenceSection } from '@mabelguide/sdk';
 import { CT_CHARACTERS } from './items.js';
 import {
     CT_BACKSTORY,

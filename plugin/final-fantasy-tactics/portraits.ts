@@ -1,4 +1,4 @@
-import { guardNotNull, type AssetOutput } from '@gameslate/sdk';
+import { guardNotNull, type AssetOutput } from '@mabelguide/sdk';
 import type { PsxDisc } from '../psx-iso.js';
 import { cropRgba, psx4bppToRgba, psxIconOutput } from '../psx-tim.js';
 import { FFT_GENERIC_JOBS } from './items.js';

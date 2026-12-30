@@ -1,4 +1,4 @@
-import { Bytes, cellViewFor, createEvaluationContext, evaluate, type GameState, type LocationMeta } from '@gameslate/sdk';
+import { Bytes, cellViewFor, createEvaluationContext, evaluate, type GameState, type LocationMeta } from '@mabelguide/sdk';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { openPsxDisc, type PsxDisc } from '../psx-iso.js';
 import { RE2_BUILDS } from './addresses.js';

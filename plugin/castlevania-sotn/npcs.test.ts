@@ -1,4 +1,4 @@
-import { evaluate, type GameState } from '@gameslate/sdk';
+import { evaluate, type GameState } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { SOTN_CASTLE_FLAG, SOTN_CASTLE_FLAGS_BYTES } from './addresses.js';
 import { stageOverlay, type Entry } from './layout.fixtures.js';

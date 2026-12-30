@@ -1,4 +1,4 @@
-import { extent, guardNotNull, type Condition, type LocationMeta, type MapLandmark, type MapLayer } from '@gameslate/sdk';
+import { extent, guardNotNull, type Condition, type LocationMeta, type MapLandmark, type MapLayer } from '@mabelguide/sdk';
 import { re2ExploredOf, re2IsHalves, RE2_LOOKS, re2RoomsDrawn, type Re2Drawn, type Re2MapRaw } from './map-rules.js';
 import type { Re2Page } from './pages.js';
 import { RE2_PLACES as PLACES, type Re2PageName } from './place-names.js';

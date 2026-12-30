@@ -5,8 +5,8 @@ import {
     type AssetList,
     type AssetOutput,
     type InputFile,
-} from '@gameslate/sdk';
-import type { AssetExtractor } from '@gameslate/sdk/plugin';
+} from '@mabelguide/sdk';
+import type { AssetExtractor } from '@mabelguide/sdk/plugin';
 import { openPsxDisc, type PsxDisc } from '../psx-iso.js';
 import { SOTN_LIB_PATH, SOTN_MONSTER_PATH, SOTN_SCREEN_PICTURE_ID, SOTN_US_BUILD } from './addresses.js';
 import {

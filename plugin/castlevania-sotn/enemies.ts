@@ -6,7 +6,7 @@ import {
     type ActorFacts,
     type ActorNotesFile,
     type Condition,
-} from '@gameslate/sdk';
+} from '@mabelguide/sdk';
 import {
     SOTN_DRA_ACCESSORY_DEFS_OFF,
     SOTN_DRA_ACCESSORY_STRIDE,

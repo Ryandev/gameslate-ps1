@@ -1,4 +1,4 @@
-import type { AssetOutput } from '@gameslate/sdk';
+import type { AssetOutput } from '@mabelguide/sdk';
 import type { PsxDisc } from '../psx-iso.js';
 import { cropRgba, decodePsxTim, psxIconOutput } from '../psx-tim.js';
 import { CT_DISC_FILES, CT_DISC_OFFSETS } from './addresses.js';

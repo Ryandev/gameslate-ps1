@@ -1,4 +1,4 @@
-import { isValidAssetOutput, type AssetOutput } from '@gameslate/sdk';
+import { isValidAssetOutput, type AssetOutput } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { PICTURE_FILES, rowRed } from './icons.fixtures.js';
 import { FF7_ICON_IDS, ff7Icons } from './icons.js';

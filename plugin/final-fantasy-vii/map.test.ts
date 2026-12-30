@@ -1,5 +1,5 @@
 import zlib from 'node:zlib';
-import { MapLayerSchema } from '@gameslate/sdk';
+import { MapLayerSchema } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { paintFf7Field, readFf7Mim } from './background.js';
 import { listFf7Fields, readFf7File } from './disc-files.js';

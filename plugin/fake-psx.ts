@@ -1,5 +1,5 @@
-import { Bytes } from '@gameslate/sdk';
-import type { GameMemory } from '@gameslate/sdk/plugin';
+import { Bytes } from '@mabelguide/sdk';
+import type { GameMemory } from '@mabelguide/sdk/plugin';
 
 export const PSX_RAM_BYTES = 2 * 1024 * 1024;
 const KSEG_MASK = 0x1fffffff;

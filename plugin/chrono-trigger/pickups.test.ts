@@ -1,4 +1,4 @@
-import { evaluate, type Condition, type GameState } from '@gameslate/sdk';
+import { evaluate, type Condition, type GameState } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { isTakenPin } from '../treasure-pins.js';
 import { CT_SCRIPT } from './addresses.js';

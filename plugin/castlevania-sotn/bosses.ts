@@ -1,4 +1,4 @@
-import { guard, guardNotNull, type Condition, type MapLandmark } from '@gameslate/sdk';
+import { guard, guardNotNull, type Condition, type MapLandmark } from '@mabelguide/sdk';
 import type { Vec3 } from '../topdown.js';
 import { SOTN_RICHTER_ELIMINATED_EVENTS } from './addresses.js';
 import { inSecondCastle, metFlagId, SOTN_MILESTONES } from './items.js';

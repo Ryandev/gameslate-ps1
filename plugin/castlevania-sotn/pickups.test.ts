@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { CollectibleEntrySchema, evaluate, type GameState } from '@gameslate/sdk';
+import { CollectibleEntrySchema, evaluate, type GameState } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { openPsxDisc } from '../psx-iso.js';
 import { SOTN_PICKUP_FLAG_BYTES, SOTN_PICKUP_FLAGS_OFF } from './addresses.js';

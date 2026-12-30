@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { checkCatalogue, createEvaluationContext, evaluate, findNextStep, GameStateSchema, packViewsFor } from '@gameslate/sdk';
+import { checkCatalogue, createEvaluationContext, evaluate, findNextStep, GameStateSchema, packViewsFor } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { consolePsx } from '../fake-psx.js';
 import {

@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { decodeHeights, isValidAssetOutput, type GameState, type InputFile } from '@gameslate/sdk';
-import type { AssetExtractor, GamePlugin } from '@gameslate/sdk/plugin';
+import { decodeHeights, isValidAssetOutput, type GameState, type InputFile } from '@mabelguide/sdk';
+import type { AssetExtractor, GamePlugin } from '@mabelguide/sdk/plugin';
 import { describe, expect, it } from 'vitest';
 import { CC_US_CD1_BUILD, ccExtractor } from './chrono-cross/assets.js';
 import { pointOnFloor } from './chrono-cross/disc.fixtures.js';

@@ -4,7 +4,7 @@
  * never shown to a player.
  */
 
-import type { ReferenceRow } from '@gameslate/sdk';
+import type { ReferenceRow } from '@mabelguide/sdk';
 
 /** something that can be lost for good, and the last moment it can be had */
 export interface Missable {

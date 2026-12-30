@@ -1,10 +1,10 @@
 /*
  * Addresses from the silent-hill-decomp decompilation (commit ae9ba34f3), by
- * gameslate-plugin addresses silent-hill-addresses.json:
+ * mabel-plugin addresses silent-hill-addresses.json:
  * - symbols from configs/USA/sym.bodyprog.txt;
  * - offsets, sizes and constants from a probe of gpu.h, bodyprog/view/structs.h, bodyprog/bodyprog.h, bodyprog/items/items.h, bodyprog/events/event_flags.h, bodyprog/map/map.h, bodyprog/chara/chara.h,
  *   compiled by clang-18 --target=mipsel-unknown-linux-gnu -mabi=32 -fno-pic -std=gnu89 -ffreestanding -nostdinc -isystem /usr/lib/llvm-18/lib/clang/18/include -DVER_USA -Wno-everything.
- * Generated: rerun `gameslate-plugin addresses` rather than editing.
+ * Generated: rerun `mabel-plugin addresses` rather than editing.
  */
 
 export const SYMBOLS = {

@@ -1,4 +1,4 @@
-import type { Condition } from '@gameslate/sdk';
+import type { Condition } from '@mabelguide/sdk';
 import { SOTN_CASTLE_BLUEPRINT_BYTES, SOTN_CASTLE_MAP_BYTES } from './addresses.js';
 
 /*

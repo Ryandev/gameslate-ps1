@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { GameStateSchema, type EnemyActor } from '@gameslate/sdk';
+import { GameStateSchema, type EnemyActor } from '@mabelguide/sdk';
 import { consolePsx, readsThatDontAbort } from '../fake-psx.js';
 import {
     LOM_ACTOR_HIDDEN,

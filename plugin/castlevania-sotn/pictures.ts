@@ -1,4 +1,4 @@
-import { guard, guardNotNull, type AssetOutput } from '@gameslate/sdk';
+import { guard, guardNotNull, type AssetOutput } from '@mabelguide/sdk';
 import { ENEMIES_ASSET_ID, sotnActorNotes, sotnEnemyPictureIds, type EntryFilters, type SotnEnemyDef } from './enemies.js';
 import { psxBgr555ToRgba } from '../psx-tim.js';
 import { readSotnStandingDouble, withoutAfterImages } from './boss-pictures.js';

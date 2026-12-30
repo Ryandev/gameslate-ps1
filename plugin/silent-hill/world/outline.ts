@@ -1,4 +1,4 @@
-import type { FloorplanDrawingOutput } from '@gameslate/sdk';
+import type { FloorplanDrawingOutput } from '@mabelguide/sdk';
 import { SH_BLOCK_M, type ShBlock } from './block.js';
 import { shSquareId } from './block-sets.js';
 import { shRings, type ShDot, type ShRing } from './contours.js';

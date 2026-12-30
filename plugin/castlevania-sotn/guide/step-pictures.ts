@@ -1,4 +1,4 @@
-import type { StepShow, Walkthrough } from '@gameslate/sdk';
+import type { StepShow, Walkthrough } from '@mabelguide/sdk';
 
 /** A picture the pack already has: an actor's (`actors/<id>`), an item's icon, or any icon by its id. */
 export type StepPicture = StepShow;

@@ -1,4 +1,4 @@
-import { themeProblems, themesTooClose } from '@gameslate/sdk';
+import { themeProblems, themesTooClose } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import plugin from './live.js';
 

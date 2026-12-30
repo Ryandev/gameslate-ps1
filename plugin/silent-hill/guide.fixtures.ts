@@ -1,4 +1,4 @@
-import type { Catalogue, GameState } from '@gameslate/sdk';
+import type { Catalogue, GameState } from '@mabelguide/sdk';
 import { seedShConsole, sheetsOf } from './console.fixtures.js';
 import { SH_ALL_GROUPS } from './evidence.js';
 import type { ShPlace } from './places.js';

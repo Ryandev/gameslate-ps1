@@ -1,4 +1,4 @@
-import type { Catalogue, Condition, MapLandmark } from '@gameslate/sdk';
+import type { Catalogue, Condition, MapLandmark } from '@mabelguide/sdk';
 import { FF7_ITEM } from './addresses.js';
 import { treasurePins } from '../treasure-pins.js';
 import type { FieldPoint } from './field-file.js';

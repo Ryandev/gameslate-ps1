@@ -1,5 +1,5 @@
-import type { GameState } from '@gameslate/sdk';
-import { evaluate } from '@gameslate/sdk';
+import type { GameState } from '@mabelguide/sdk';
+import { evaluate } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { XG_CHESTS_SET, XG_CHEST_FLAGS_START, XG_RAM } from './addresses.js';
 import { XG_CHAPTER_MISSIONS, XG_GEARS, XG_HEROES, XG_KEY_ITEMS, XG_NO_SOURCE_WHERE, XG_RARE_EQUIP } from './items.js';

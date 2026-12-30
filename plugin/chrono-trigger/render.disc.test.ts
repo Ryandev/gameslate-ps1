@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { inflateSync } from 'node:zlib';
-import type { AssetOutput, InputFile } from '@gameslate/sdk';
+import type { AssetOutput, InputFile } from '@mabelguide/sdk';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { consolePsx } from '../fake-psx.js';
 import { CT_US_BUILD } from './addresses.js';

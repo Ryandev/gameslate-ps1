@@ -17,7 +17,7 @@ export interface Ff7Build {
     readonly sha1s: readonly string[];
 }
 
-/** The builds whose memory is known to be laid out as here: ids and first sha1s as `gameslate drive sha1` gave them. */
+/** The builds whose memory is known to be laid out as here: ids and first sha1s as `mabel drive sha1` gave them. */
 export const FF7_BUILDS: readonly Ff7Build[] = [
     { id: 'SCUS-94163.580ff3b7', disc: 1, sha1s: ['b826223c713e2d25b05512e16b362d29ceecab37', '1f890164ac4daeba07def64bb5b636bfaa1d3ab9'] },
     { id: 'SCUS-94164.580ff3b7', disc: 2, sha1s: ['9b8456c661722b032e24f2596840b06ea5cbdd46'] },

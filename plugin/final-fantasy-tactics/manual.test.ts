@@ -9,7 +9,7 @@ import {
     spoilerView,
     type GameState,
     type ReferenceEntry,
-} from '@gameslate/sdk';
+} from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { FFT_ADDR_STORY_PROGRESS } from './addresses.js';
 import { FFT_ALL_GROUPS, FFT_TRACKED, type FftEvidenceGroup } from './evidence.js';

@@ -1,4 +1,4 @@
-import { cellViewFor, evaluate, guardNotNull, isValidAssetOutput, LocationMetaSchema, meshProblem, parseMesh, type AssetOutput, type GameState, type SpoilerLevel } from '@gameslate/sdk';
+import { cellViewFor, evaluate, guardNotNull, isValidAssetOutput, LocationMetaSchema, meshProblem, parseMesh, type AssetOutput, type GameState, type SpoilerLevel } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { CONSTANTS } from '../decomp-addresses.js';
 import { readShMapEvents } from '../map-tables.js';

@@ -1,4 +1,4 @@
-import { append, guard, guardNotNull, type ActorFilter } from '@gameslate/sdk';
+import { append, guard, guardNotNull, type ActorFilter } from '@mabelguide/sdk';
 import { SOTN_STAGE_OVERLAY_ADDR } from './addresses.js';
 import { SOTN_LISTED_AS, type SotnEnemyDef } from './enemies.js';
 import { readSotnLayoutEntities, type SotnLayoutEntity } from './layout.js';

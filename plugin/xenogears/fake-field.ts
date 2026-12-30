@@ -1,6 +1,6 @@
 /*! Derived from yaz0r/Noah (MIT, 2024 Noah authors) */
 
-import { append } from '@gameslate/sdk';
+import { append } from '@mabelguide/sdk';
 
 /*
  * A field's file made by hand, for tests: what stands in it, its models and its scripts, laid out as

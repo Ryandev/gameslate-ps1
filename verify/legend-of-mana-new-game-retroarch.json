@@ -1,6 +1,6 @@
 {
   "game": "legend-of-mana",
-  "gameslate": "${GAMESLATE}",
+  "mabel": "${MABEL}",
   "emulator": {
     "command": [
       "${RETROARCH}",

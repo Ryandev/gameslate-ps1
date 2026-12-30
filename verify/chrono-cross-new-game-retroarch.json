@@ -1,6 +1,6 @@
 {
   "game": "chrono-cross",
-  "gameslate": "${GAMESLATE}",
+  "mabel": "${MABEL}",
   "emulator": {
     "command": [
       "${RETROARCH}",

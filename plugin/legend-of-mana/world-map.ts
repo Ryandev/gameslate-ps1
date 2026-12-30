@@ -1,5 +1,5 @@
 /*! Derived from celophi/lom-decomp (MIT, Copyright (c) 2026 Christopher Harris) */
-import { guard, type FloorplanDrawingOutput, type MapLandmark } from '@gameslate/sdk';
+import { guard, type FloorplanDrawingOutput, type MapLandmark } from '@mabelguide/sdk';
 import type { PsxDisc } from '../psx-iso.js';
 import { decodePsxTim } from '../psx-tim.js';
 import { VIEW_WIDTH, type Vec3 } from '../topdown.js';

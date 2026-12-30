@@ -1,5 +1,5 @@
-import type { Bytes, EnemyActor, GameState } from '@gameslate/sdk';
-import { seqlockSample, type GameMemory, type GamePlugin } from '@gameslate/sdk/plugin';
+import type { Bytes, EnemyActor, GameState } from '@mabelguide/sdk';
+import { seqlockSample, type GameMemory, type GamePlugin } from '@mabelguide/sdk/plugin';
 import {
     SOTN_ADDR_API_EQUIP_DEFS,
     SOTN_ADDR_API_ROOMS_PTR,

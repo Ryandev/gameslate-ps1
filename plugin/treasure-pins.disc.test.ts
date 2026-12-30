@@ -1,6 +1,6 @@
 import fs from 'node:fs';
-import { evaluate, type GameState, type MapLandmark } from '@gameslate/sdk';
-import type { AssetExtractor } from '@gameslate/sdk/plugin';
+import { evaluate, type GameState, type MapLandmark } from '@mabelguide/sdk';
+import type { AssetExtractor } from '@mabelguide/sdk/plugin';
 import { describe, expect, it } from 'vitest';
 import { ctExtractor } from './chrono-trigger/assets.js';
 import { parseCtDiscMetadata } from './chrono-trigger/terrain.js';

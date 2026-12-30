@@ -1,4 +1,4 @@
-import { append, type CollectibleEntry, type Condition } from '@gameslate/sdk';
+import { append, type CollectibleEntry, type Condition } from '@mabelguide/sdk';
 import { CT_RAM } from './addresses.js';
 import { CT_CHARACTERS, CT_ELEMENTAL_ROCKS } from './items.js';
 import { findCtPlaceForMapId } from './places.js';

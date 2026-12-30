@@ -1,4 +1,4 @@
-import { extent, guardNotNull, type AssetOutput, type FloorplanDrawingOutput, type LocationMeta, type MapLandmark, type PlaceName } from '@gameslate/sdk';
+import { extent, guardNotNull, type AssetOutput, type FloorplanDrawingOutput, type LocationMeta, type MapLandmark, type PlaceName } from '@mabelguide/sdk';
 import { VIEW_WIDTH } from '../topdown.js';
 import { FF7_HEADING_OFFSET_DEG, FF7_HEADING_SIGN } from './map.js';
 import { FF7_WORLD_WORDS } from './place-names.js';

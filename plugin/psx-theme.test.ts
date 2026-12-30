@@ -23,7 +23,7 @@ function srgbChannelToLinear(c: number): number {
     return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
 }
 
-/* sRGB -> CIELAB (D65), matching gameslate-n64's SKIN-04 perceptual theme distance check */
+/* sRGB -> CIELAB (D65), matching mabelguide-n64's SKIN-04 perceptual theme distance check */
 export function cielab(hex: string): [number, number, number] {
     if (!/^#[0-9a-f]{6}$/i.test(hex)) throw new Error(`${hex} isn't a #rrggbb colour`);
     const r = srgbChannelToLinear(parseInt(hex.slice(1, 3), 16) / 255);

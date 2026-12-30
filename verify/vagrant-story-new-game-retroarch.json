@@ -1,6 +1,6 @@
 {
   "game": "vagrant-story",
-  "gameslate": "${GAMESLATE}",
+  "mabel": "${MABEL}",
   "emulator": {
     "command": [
       "${RETROARCH}",

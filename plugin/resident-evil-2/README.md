@@ -1,6 +1,6 @@
 # Resident Evil 2
 
-<!-- gameslate:game-support:start -->
+<!-- mabel:game-support:start -->
 
 | Game | Builds | Map & Layers | Camera | Live on Map | Pins & Wayfind | Inventory & Missions | Ref & AI |
 |---|---|---|---|---|---|---|---|
@@ -12,7 +12,7 @@ Map 13 of 28, Items 4 of 8, Missions 0 of 7, Manual 5 of 14, Chat 2 of 3
 
 Not in this game: Picture of the rooms (Its rooms are pictures from fixed cameras, with no floor to draw from above); Outline over the picture (Its rooms are pictures from fixed cameras, with no floor to draw from above); Other floors shown faintly (Each floor is a page of its own); Rivals and other players (Nobody races you); Level and experience (Neither Leon nor Claire has a level); Timeline or best results (Nothing in the game happens at a set time)
 
-<!-- gameslate:game-support:end -->
+<!-- mabel:game-support:end -->
 
 ## Builds & Asset Extraction
 
@@ -21,10 +21,10 @@ volumes are dated 19 December 1997. The Dual Shock release is `SLUS-00748` and `
 
 | Disc | Build id | sha1 | Which copy, and where the sha1 is from |
 |---|---|---|---|
-| 1, Leon | `SLUS-00421.d2ff1b37` | `692464fde709e59cd43cf4e4d0a5a98a90827521` | Ours, the whole disc in one file, from `gameslate drive sha1` (2026-12-29). Every run of disc 1 was on it |
-| 1, Leon | `SLUS-00421.d2ff1b37` | `289af72d48c8758bca46b7fedef97a88ea376bde` | The one published for the data track, not from our own `gameslate drive sha1` |
-| 2, Claire | `SLUS-00592.666d3824` | `55cc6d6b6689a194f1d8b71742b4c8ee8fa98df9` | Ours, the whole disc in one file, from `gameslate drive sha1` (2026-12-29). Every run of disc 2 was on it |
-| 2, Claire | `SLUS-00592.666d3824` | `d18e962d473a3e0f42315115f7c3e11912e0694d` | The one published for the data track, not from our own `gameslate drive sha1` |
+| 1, Leon | `SLUS-00421.d2ff1b37` | `692464fde709e59cd43cf4e4d0a5a98a90827521` | Ours, the whole disc in one file, from `mabel drive sha1` (2026-12-29). Every run of disc 1 was on it |
+| 1, Leon | `SLUS-00421.d2ff1b37` | `289af72d48c8758bca46b7fedef97a88ea376bde` | The one published for the data track, not from our own `mabel drive sha1` |
+| 2, Claire | `SLUS-00592.666d3824` | `55cc6d6b6689a194f1d8b71742b4c8ee8fa98df9` | Ours, the whole disc in one file, from `mabel drive sha1` (2026-12-29). Every run of disc 2 was on it |
+| 2, Claire | `SLUS-00592.666d3824` | `d18e962d473a3e0f42315115f7c3e11912e0694d` | The one published for the data track, not from our own `mabel drive sha1` |
 
 **The game on our copy is the published one.** The data tracks differ in four bytes: the header of the last sector, which is empty and past
 every file, is blank in ours. With its address written in, both tracks give the published sha1 exactly (2026-12-29).

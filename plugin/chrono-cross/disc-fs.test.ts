@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { isValidAssetOutput, type InputFile } from '@gameslate/sdk';
+import { isValidAssetOutput, type InputFile } from '@mabelguide/sdk';
 import { openPsxDisc } from '../psx-iso.js';
 import {
     decodeUsaGlyphs,

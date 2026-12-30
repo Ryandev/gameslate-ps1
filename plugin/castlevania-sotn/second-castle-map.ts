@@ -1,4 +1,4 @@
-import { guard } from '@gameslate/sdk';
+import { guard } from '@mabelguide/sdk';
 import { SOTN_DRA_LOAD_ADDR, SOTN_DRA_SECOND_CASTLE_PAINT } from './addresses.js';
 import { SOTN_BLUEPRINT_ROW_BYTES } from './castle-map.js';
 

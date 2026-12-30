@@ -1,5 +1,5 @@
 import fs from 'node:fs';
-import { CollectibleEntrySchema, isValidAssetOutput } from '@gameslate/sdk';
+import { CollectibleEntrySchema, isValidAssetOutput } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { CT_RAM, CT_US_BUILD } from './addresses.js';

@@ -1,4 +1,4 @@
-import type { PluginAssetsModule } from '@gameslate/sdk/plugin';
+import type { PluginAssetsModule } from '@mabelguide/sdk/plugin';
 import { sotnExtractor } from './castlevania-sotn/assets.js';
 import { SOTN_GAME_ID } from './castlevania-sotn/source.js';
 import { ccExtractor } from './chrono-cross/assets.js';

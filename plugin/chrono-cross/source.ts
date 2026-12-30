@@ -1,5 +1,5 @@
-import type { GameState, NpcActor } from '@gameslate/sdk';
-import { seqlockSample, type GameMemory, type GamePlugin } from '@gameslate/sdk/plugin';
+import type { GameState, NpcActor } from '@mabelguide/sdk';
+import { seqlockSample, type GameMemory, type GamePlugin } from '@mabelguide/sdk/plugin';
 import {
     ADDR,
     BATTLE_COMBATANT,

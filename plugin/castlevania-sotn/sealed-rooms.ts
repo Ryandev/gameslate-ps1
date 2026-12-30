@@ -1,4 +1,4 @@
-import { guard, guardNotNull } from '@gameslate/sdk';
+import { guard, guardNotNull } from '@mabelguide/sdk';
 import { SOTN_ARRIVAL_STAGE, SOTN_TRAP_DOOR } from './addresses.js';
 import { castleCellId, roomCells } from './castle-map.js';
 import { readSotnLayoutEntities } from './layout.js';

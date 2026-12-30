@@ -6,7 +6,7 @@ import {
     type GameState,
     type StatusStripView,
     type TimelineView,
-} from '@gameslate/sdk';
+} from '@mabelguide/sdk';
 import { CLEAR_TIME_PICTURES } from './guide/step-pictures.js';
 import { SOTN_MILESTONES, SOTN_RELICS, SOTN_SUBWEAPONS, inSecondCastle } from './items.js';
 import { sotnLocationName } from './places.js';

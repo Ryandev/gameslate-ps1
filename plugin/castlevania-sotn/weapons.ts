@@ -1,4 +1,4 @@
-import { guard, guardNotNull, type Condition, type ReferenceEntry, type ReferenceRow, type ReferenceSection } from '@gameslate/sdk';
+import { guard, guardNotNull, type Condition, type ReferenceEntry, type ReferenceRow, type ReferenceSection } from '@mabelguide/sdk';
 import { SOTN_BAG_ITEMS, SOTN_TWO_HANDED } from './equipment.js';
 import { inSecondCastle, SOTN_KEY_GEAR } from './items.js';
 import { equipOwned } from './shop.js';

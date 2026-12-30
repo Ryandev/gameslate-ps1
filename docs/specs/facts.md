@@ -1,7 +1,7 @@
 # Entry facts
 
 Where a thing is, what it takes and what it gives, each on its own labelled line (the core's
-design rule 10 in `gameslate/docs/game-skins.md`, sdk 0.5.16).
+design rule 10 in `mabel/docs/game-skins.md`, sdk 0.5.16).
 
 - **FACTS-01** A checklist row is named for the thing alone, with its place in Where, never in
   its name, so a row reads "Soul of Bat", not "Soul of Bat — Long Library, behind …". Sets whose

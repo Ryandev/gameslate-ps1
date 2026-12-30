@@ -27,7 +27,7 @@ Read before you name anything the player may not have met: missions, checklist r
     button and level 1 leaves it out.
     A boss the game keeps no "met" flag for waits on its own clear flag, not on its country's or
     chapter's opening, which names it before the player meets it: the "?" and its Reveal serve
-    the player stuck in the fight (gameslate-xbox360 SU-22, 2026-12-21).
+    the player stuck in the fight (mabelguide-xbox360 SU-22, 2026-12-21).
   - A pin's `area` (the location id it is in or leads to): its label is held back until the
     player has been there. `contextRevealWhen` holds back what a chest holds apart from the pin.
     `storyLayer` on a pin, matched by a pin rule's `match.storyLayer` with `hiddenWhen` on the
@@ -47,7 +47,7 @@ Read before you name anything the player may not have met: missions, checklist r
     names a gated thing takes that thing's condition as its `revealWhen` (offered below level 3
     only once it holds), or a `when` equal to it. Keep a
     reveal-word test beside the guide as well, listing the boss and twist words that must not
-    appear in always-shown text before their reveal (gameslate-gamecube's TWW-48 in
+    appear in always-shown text before their reveal (mabelguide-gamecube's TWW-48 in
     `plugin/wind-waker/guide.test.ts` is the worked example). Names match whatever their
     leading "The", "A" or "An" (sdk 0.7.4, SPOILERS-28): a heading "Tower of the Gods" names
     the gated chapter "The Tower of the Gods", so dropping the article doesn't hide a name of
@@ -56,12 +56,12 @@ Read before you name anything the player may not have met: missions, checklist r
     `spoilerProblems` reads a walkthrough step as drawn under its chapter's and its own
     `revealWhen`, so "Beat Volvagia" under an ungated chapter names the gated "Beat Volvagia"
     mission. Give each step its place's reveal (the condition its mission or chapter carries),
-    or word it by the place ("Climb to the volcano's peak") (gameslate-ps1 `abe1473`, 2026-12-16).
+    or word it by the place ("Climb to the volcano's peak") (mabelguide-ps1 `abe1473`, 2026-12-16).
   - **A progress counter at 1 reads the quest reached.** `getMissionReach` takes progress above
     nought as a sign the quest has begun, and a reached quest is drawn whatever its
     `revealWhen`. A counter that fills before the quest starts (Wind Waker's pearls, before the
     Master Sword quest) shows it early: give the quest its real start as `availableWhen`, which
-    keeps it out until it holds (SPOILERS-23; gameslate-gamecube `2318b9d`, 2026-12-16).
+    keeps it out until it holds (SPOILERS-23; mabelguide-gamecube `2318b9d`, 2026-12-16).
   - **A heading that is itself the spoiler gets the section's own reveal.** A Missions section's
     heading is drawn whatever its quests gate, so a heading naming a late place or twist ("Tower
     of the Gods") takes `missionSections: [{ section, revealWhen }]` (sdk 0.7.6, SPOILERS-29; the
@@ -69,7 +69,7 @@ Read before you name anything the player may not have met: missions, checklist r
     until it holds, and `spoilerProblems` reads the heading, note and the section's quest titles
     as drawn under it. Give the section the condition of the thing its heading names (the gated
     chapter's), and its quests the same as `availableWhen` where their progress would read them
-    reached early (gameslate-gamecube, 2026-12-17). The held-back heading and its quests' titles
+    reached early (mabelguide-gamecube, 2026-12-17). The held-back heading and its quests' titles
     become unseen names, so other text naming them hides too and `spoilerProblems` names any
     always-drawn text that gives them away: gate only a heading that is a specific name ("Tower
     of the Gods"), never a generic one ("Dungeons") that would hide every text holding the word.
@@ -84,7 +84,7 @@ Read before you name anything the player may not have met: missions, checklist r
     "0/N" (N its rows) at every level, so "0/5" under the endings told how many; `badge: ''`
     draws none. The pack's always-shown test reads every section's title, intro and badge, and
     pins, for each section held back whole, its heading, intro and count as drawn, so a reworded
-    heading needs a reviewer (gameslate-ps1 SOTN-02, 2026-12-22).
+    heading needs a reviewer (mabelguide-ps1 SOTN-02, 2026-12-22).
 
 ## Pitfalls seen in real plugins: Spoilers
 
@@ -94,20 +94,20 @@ Read before you name anything the player may not have met: missions, checklist r
   opens as a page of "?"s on a new save. Don't paper over it with a reveal that always holds
   (`{ counter, gte: 0 }`): `spoilerProblems` then reads every mission title naming a row as a
   gated name given away, and the pack test refuses it. Say so in Limitations until the core lets
-  a set call its names safe (GameSlate #256). And give every row a `locationName` (or
+  a set call its names safe (Mabel #256). And give every row a `locationName` (or
   `locationId`): the sheet groups rows by place and falls back to the row's own name, so seven
   place-less rows drew as seven headings over themselves (Paper Mario's Star Spirits). Found by
-  the correctness lens and the pack tests, gameslate-n64#3 (2026-12-23).
+  the correctness lens and the pack tests, mabelguide-n64#3 (2026-12-23).
 - **Missions checklist before the check refuses it.** The catalogue check
   (`checkCatalogue`) refuses a `revealWhen`-gated title that an ungated mission, item or section
   also names (Sonic's "Emerald Coast" beside Big's gated one), and a `missionSections` entry with
   neither a `note` nor a `revealWhen`; gate a whole family alike or not at all. A story's steps
   can't be gated one by one, so leave out a step whose name tells what's ahead (a boss). And the
   README's `panels.missions`/`inventory` flags must match the catalogue: regenerate the support
-  table with `gameslate-plugin support plugin --built dist/<id> --write` (gameslate-dreamcast
+  table with `mabel-plugin support plugin --built dist/<id> --write` (mabelguide-dreamcast
   0.2.7, 2026-12-20).
 - **A Ref manual's sweep covers the pack's own older sections too.** Doom 64's always-shown Levels
-  list named its four secret levels from a new game (gameslate-n64#2). With no lasting record of
+  list named its four secret levels from a new game (mabelguide-n64#2). With no lasting record of
   levels reached, gate each secret level on `{ at: <its map> }`, in a section of its own: a gated
   entry in a shared section gives its header a count at Everything ("1/5"). Hold the names back
   from asset-build labels as well. A changed Ref section list also changes the README's
@@ -115,23 +115,23 @@ Read before you name anything the player may not have met: missions, checklist r
   before the full check (2026-12-23).
 - **A counter labelled exactly like a gated Ref title is hidden by the app's spoiler rule,** and
   its AI line dropped: test labels and AI lines with `unseenNames` and `namesMatcher`
-  (gameslate-ps3 0.2.12, 2026-12-23).
+  (mabelguide-ps3 0.2.12, 2026-12-23).
 - **A name the game's own menu shows from the first minute is no spoiler:** check the menu in a
-  fresh save before gating it (gameslate-ps3 0.2.12, 2026-12-23).
+  fresh save before gating it (mabelguide-ps3 0.2.12, 2026-12-23).
 - **"Area reached" can't rest on the area's name card:** it shows in one room, or never, so a player who
   came in by another door had the area's quests held back. Test it on every shared save, and look for
   what the game keeps of every way in; places worked out from the disc follow `data-licensing.md`
-  (gameslate-ps1, 2026-12-25).
+  (mabelguide-ps1, 2026-12-25).
 - **A gated title hides every text that contains it,** so never gate a bare word like "Woodfall" or
-  "Piece of Heart": name the quest instead ("Woodfall's fountain") (gameslate-shipofharkinian,
+  "Piece of Heart": name the quest instead ("Woodfall's fountain") (mabelguide-shipofharkinian,
   2026-12-26).
 - **A record can be set by the mode, not the player.** Boss Rush starts with every fight marked begun,
   and a randomizer hands out a boss's remains, so both named bosses nobody had met. Test each reveal
   on a file of every kind the game has, made by the decoder (2026-12-25).
 - **Test "Only what I've found" without the dungeon's map:** holding it counts every room as found, so
-  everything shows and the test proves nothing (gameslate-shipofharkinian, 2026-12-26).
+  everything shows and the test proves nothing (mabelguide-shipofharkinian, 2026-12-26).
 - **The app holds back an unvisited place by its whole name only.** "Shevat's Three Rocks" and the pin
   "Taura's House" showed in the first hours, for the places are "Sky City Shevat" and "Taura's House &
   Mahanon". A quest or Ref entry that shortens a place's name takes a `revealWhen`, and a pin an `area`. Test it
   as Xenogears' XG-28 does: decode the first minutes and match what Ref and Side Quests draw against a list of
-  late names (gameslate-ps1, 2026-12-29).
+  late names (mabelguide-ps1, 2026-12-29).

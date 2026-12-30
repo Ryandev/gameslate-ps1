@@ -1,4 +1,4 @@
-import type { ReferenceRow } from '@gameslate/sdk';
+import type { ReferenceRow } from '@mabelguide/sdk';
 import type { Re2Sign, Re2Step, Re2StoryId } from './shape.js';
 
 /*

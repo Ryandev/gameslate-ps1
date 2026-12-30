@@ -11,7 +11,7 @@ export const SOTN_SCREEN = { width: 256, height: 240 } as const;
 
 export interface SotnOnScreen {
     readonly id: string;
-    /** 40 characters at most (gameslate#564) */
+    /** 40 characters at most (mabelguide#564) */
     readonly label: string;
     readonly text: string;
     /** where its number goes, in the game's pixels: beside the thing, never over its words or digits;

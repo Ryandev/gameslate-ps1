@@ -1,4 +1,4 @@
-import { guardNotNull } from '@gameslate/sdk';
+import { guardNotNull } from '@mabelguide/sdk';
 import { CONSTANTS } from '../decomp-addresses.js';
 import type { ShMapEvent, ShPoint } from '../map-tables.js';
 import { shPlaceOf } from '../places.js';

@@ -1,4 +1,4 @@
-import { guardNotNull } from '@gameslate/sdk';
+import { guardNotNull } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { readShBlock, readShPieces, shFloorRuns, shHeightOf } from './block.js';
 import { madeUpBlock, madeUpPieces, room } from './world.fixtures.js';

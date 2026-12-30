@@ -247,7 +247,7 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   plays the intro movie (`st/sel/logo.c`) and follows only start-up and the ending, both back to
   the title. A new game's opening movie
   (`Game_VideoPlayback`), the prologue's end, the ending and a scene or movie in play stay
-  `cutscene`; loading a save stays `loading` (`source.test.ts`). _(gameslate-ps1#2, from core
+  `cutscene`; loading a save stays `loading` (`source.test.ts`). _(mabelguide-ps1#2, from core
   #111: "read the BIOS boot and the intro movie before any save is loaded as `title`")_
 - **SOTN-41** In Richter's game, the five time-attack records the game sets as it starts, to mark
   the events Richter can't play (Minotaur & Werewolf, Succubus, Death, the Keep's throne room and
@@ -255,7 +255,7 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   not clears: their missions are hidden in his game, they aren't counted in Bosses Defeated, they
   have no clear time, and the walkthrough steps and the clock-room pin they tick stay open. The
   same records in Alucard's game, its Richter prologue included, are clears as before (`source.test.ts`, `pack.test.ts`,
-  `addresses.test.ts`). _(gameslate-ps1#1, section 3: "a new Richter save pre-sets some
+  `addresses.test.ts`). _(mabelguide-ps1#1, section 3: "a new Richter save pre-sets some
   time-attack records, so a few first-castle walkthrough steps show done"; the 6684M TAS's
   Richter frames read 4 bosses beaten in the Castle Entrance's first room)_
 - **SOTN-42** Ref keeps the pack's own sections, then reads like the game's manual, in its order:
@@ -345,7 +345,7 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   names its level progress and sends how much EXP the level takes from start to end beside what is
   left of it, both from the game's own table. No layout lists the first as a number; level 99, which
   has no next, sends none, and the moment a level is due nothing is said to be left (`source.test.ts`).
-  _(gameslate#458)_
+  _(mabelguide#458)_
 - **SOTN-59** Every zone of the first castle that has them pins its levers, switches, buttons,
   elevators, gates that open from one side and breakable walls, floors, rocks and steps, each where
   the player's own disc places it. Gates have a Map Options switch of their own, Gates & Blocked
@@ -363,7 +363,7 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   pieces belong to, so nothing left behind passes for it, and a piece that can't be hit is no second
   enemy. Followed hit by hit, one only loses health until it dies (`source.test.ts`,
   `live-enemies.test.ts`, on the frames of Slogra and Gaibon's fight with `SOTN_SNAPSHOTS` set).
-  _(gameslate#458)_
+  _(mabelguide#458)_
 - **SOTN-62** The second castle's zones have theirs too, from their own stages' object lists and
   flags, named by the second castle's map alone. The switches and lifts a new game sets going by
   itself have no pin to look for (`switches.test.ts`, `switches-decomp.test.ts`).
@@ -373,7 +373,7 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   sight) isn't on the Map, its pin or its bar, until the scene has shown who it is
   (`source.test.ts`; `live-enemies.test.ts` with `SOTN_DECOMP` set). The Gold Ring's step goes to the coffin room, the last place
   he can see, on both maps and in its picture: its "Show on map" opened the dream and named her
-  (`goal-pins.test.ts`, `bosses.test.ts`). _(gameslate#469; the step, the walk of 2026-12-27)_
+  (`goal-pins.test.ts`, `bosses.test.ts`). _(mabelguide#469; the step, the walk of 2026-12-27)_
 - **SOTN-70** A walkthrough step says where to start, which way to go, what to do there and how you
   know it worked, and names the abilities it takes. Each direction, door, switch, lever or lift a
   step or a Where line names is where the player's disc puts it: the test holds the words beside the
@@ -412,44 +412,44 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   from above, are in no list of rooms left, have no save room pin and no unexplored mark, in either
   castle; both maps keep them secret (SOTN-91). They are found on the player's disc at build time, by filling the
   castle's open tiles from behind the door; a fill that finds another way in fails the asset
-  (`sealed-rooms.test.ts`, `rooms.test.ts`). _(gameslate-ps1#1: three cells the game doesn't count)_
+  (`sealed-rooms.test.ts`, `rooms.test.ts`). _(mabelguide-ps1#1: three cells the game doesn't count)_
 - **SOTN-78** Where one game screen meets the next below it, a drawn room's rows come from the screen half way
   between them when that joins the two clearly better across the screen's width (a gap narrower than that can stay), and a sky the
   game holds still, whose edges don't meet, has every other copy turned left to right so they do
-  (`render.test.ts`). _(gameslate-ps1#1)_
+  (`render.test.ts`). _(mabelguide-ps1#1)_
 - **SOTN-79** What a room's layout sets up at each of its ways in is drawn on every screen of the room,
   as in play: the Long Library's far shelves, the caverns' lakes and falls (`objects.test.ts`).
-  _(gameslate-ps1#1)_
+  _(mabelguide-ps1#1)_
 - **SOTN-80** Every use of a button is in the game's own code for the US PlayStation release, and the
   test names the function. A use that takes several relics shows once all are held, and a form's
-  spell once it's been cast too (`controls-decomp.test.ts`, `manual.test.ts`). _(gameslate#540)_
+  spell once it's been cast too (`controls-decomp.test.ts`, `manual.test.ts`). _(mabelguide#540)_
 - **SOTN-81** A relic's and a spell's own text names the button and the hold the game takes: mist is
   L1 alone, Wolf Charge Square alone, swimming takes another relic too, which How to Play names
-  once both are held, and the two spells with a held Up say how long (`manual.test.ts`, `controls-decomp.test.ts`). _(gameslate#540)_
+  once both are held, and the two spells with a held Up say how long (`manual.test.ts`, `controls-decomp.test.ts`). _(mabelguide#540)_
 - **SOTN-82** Ref's On screen page says what each thing the game draws over play is, when it
   changes and when it isn't there, and a picture of that display is put together on the player's PC
   from their disc, with a place on it for each callout it can show: inside it, apart from the others, at most 12,
   beside the thing and never over its words or digits (the maintainer, 2026-12-26);
   what it can't show (Alucard's own numbers, a level up, an area's name, Richter's bars) is told below it
-  (`on-screen.test.ts`). _(gameslate#540)_
+  (`on-screen.test.ts`). _(mabelguide#540)_
 - **SOTN-83** Each of the castle's obstacles says what gets past it: every item it takes (a relic and
   the form it works in both), or in words where it takes none, such as a switch, a wait or a weapon
-  (`guide/guide.test.ts`). _(gameslate#540)_
+  (`guide/guide.test.ts`). _(mabelguide#540)_
 - **SOTN-84** A spell's name and motion in Ref's spell table wait until it's been cast or bought, as in How to
-  Play, unless the player's spoiler setting shows everything (`manual.test.ts`). _(gameslate#540)_
+  Play, unless the player's spoiler setting shows everything (`manual.test.ts`). _(mabelguide#540)_
 - **SOTN-85** Ref's Weapons is a grid of pictures, a card for each weapon, shield and thrown item
   Alucard has now, whose details open under its row: what kind it is, and what it does that a plain
   swing doesn't. One he hasn't is left out at every spoiler level and nothing says how many there
-  are; a shield's spell waits for a weapon that wakes it (`weapons.test.ts`). _(gameslate#540: "icon,
+  are; a shield's spell waits for a weapon that wakes it (`weapons.test.ts`). _(mabelguide#540: "icon,
   name, what it does, shown on finding it")_
 - **SOTN-86** Each motion, MP cost, pair and kind a Weapons card gives is the player's disc's: a
   weapon whose own def names a move has its motion on the card and no other has one
   (`weapons.test.ts` with `SOTN_ROM` set). A number or an element is never written there.
-  _(gameslate#540)_
+  _(mabelguide#540)_
 - **SOTN-90** The Castle Entrance's two tall outside rooms each have one sky from top to bottom, in either castle:
   its clouds, which the game holds still on the screen, are turned upside down every other copy from the
   ground on, so none is cut off flat, and its far trees stand at the ground alone, not in the air a
-  screen away (`render.test.ts`; `objects.test.ts` with `SOTN_ROM` set). _(gameslate-ps1#1)_
+  screen away (`render.test.ts`; `objects.test.ts` with `SOTN_ROM` set). _(mabelguide-ps1#1)_
 - **SOTN-91** A map the player has finished looks finished: a room nobody can enter is not
   marked unexplored on the Local map or the Whole map: it is drawn as nothing until the save has been in it, as a
   glitched one can. Those are the trap door's (SOTN-77) and every room or cell of a stage that its castle's own map
@@ -502,23 +502,23 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   while he's played, the opening fight included, or once the game is beaten. A move says all it
   needs, relics and plain things such as MP or a sub-weapon, and its motion as arrows; it isn't there at
   any spoiler level until what it needs is found, and a form's spell not until it's cast. A set's notes name no
-  relic but its own form's (`manual.test.ts`, `controls-decomp.test.ts`). _(gameslate#540)_
+  relic but its own form's (`manual.test.ts`, `controls-decomp.test.ts`). _(mabelguide#540)_
 - **SOTN-100** Ref has the manual's pages in the maintainer's order: Story (opened by the game's logo),
   Characters, Controls, On screen, Relics, Weapons, Spells, Enemies and Castle, then the Librarian; two
   more, on the second castle and the endings, aren't listed until the save has reached them, unless the player's
   spoiler setting shows everything, which lists them from the start. The prologue, though Richter is played in it,
   reaches neither: the ending of his own game waits for that game, or for the game beaten. Every section of Ref is on one page.
   Relics is what each relic found does; one not found is left out at every spoiler level (`manual.test.ts`, `save-runs.test.ts` on a new save, a middle one and a
-  finished one). _(gameslate#540)_
+  finished one). _(mabelguide#540)_
 - **SOTN-101** The two chapters of finds the story doesn't need, one a castle, are optional: the next
   step passes them by while the story has a step left, and comes to them after it. They're listed after the
   story too, so passing one by names none of its finds (`guide/guide.test.ts`). The Spirit Orb is one of them: in a
   story chapter, a player who walked past it left that chapter at 3/4 for good, with nothing saying why.
-  _(gameslate#565)_
+  _(mabelguide#565)_
 - **SOTN-102** A zone the save has reached is named on a device that never saw the player there, by the same
   record that names its missions (SOTN-03); the second castle's places keep no record each,
   so all count from when it opens; any other place with no record says nothing
-  (`story.test.ts`, `save-runs.test.ts`). The first castle's Warp Rooms: SOTN-114. _(gameslate#565)_
+  (`story.test.ts`, `save-runs.test.ts`). The first castle's Warp Rooms: SOTN-114. _(mabelguide#565)_
 - **SOTN-103** Ref says from the start what each of the nine sub-weapons does as Alucard throws it, in the same words
   as its item card, and which costs the fewest and the most hearts by the player's disc; a card says so
   where Richter's throw differs (`sub-weapons.test.ts`,
@@ -557,7 +557,7 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
 - **SOTN-114** The first castle's Warp Rooms are named once the game has marked one of them entered
   (`g_CastleFlags[WRP_UNLOCKS]`, set as a Warp Room starts, `st/wrp/warp.c`), on any device: the area, its rooms in the
   Rooms list and the exits that lead there (`story.test.ts`, `save-runs.test.ts`, `addresses.test.ts`).
-  _(gameslate#565: "To Castle Warp Rooms" a "?" at 48%, 140% and 188%)_
+  _(mabelguide#565: "To Castle Warp Rooms" a "?" at 48%, 140% and 188%)_
 - **SOTN-115** The Lesser Demon is a story boss: books shut both ends of his room until he falls (`st/lib/unk_3B200.c`), and
   the Soul of Bat, which later steps need, is past him. A boss whose step is in a story chapter is
   a Main Quest, one in an optional chapter a Side Quest, never both (`pack.test.ts`). _(the player's pass, 2026-12-25)_
@@ -571,7 +571,7 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   show it; no two rows of an area read alike. A row says nothing more, so one tap
   opens the map on its square (ITEMS-45); its column and row are its name where nothing is near.
   Worked out from the player's disc as the maps are built, never committed: maps built before say the column and row until
-  they are built again (`room-words.test.ts`). _(gameslate-ps1#13: a fresh player couldn't use "Column 15, row 12")_
+  they are built again (`room-words.test.ts`). _(mabelguide-ps1#13: a fresh player couldn't use "Column 15, row 12")_
 - **SOTN-118** A person in Characters has one line under the name, true from the first save to the last. What
   the game tells of them after that joins it once the save has met them or reached the part of The Story So Far
   that tells it, each as a row with its own reveal: with no state, or a flag not read, none is told. Told as past, so no later part undoes
@@ -579,7 +579,7 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   the second castle open, tells none of them (`manual.test.ts`, `save-runs.test.ts`).
 - **SOTN-119** Richter's own game has no Next and no chapters: the walkthrough is Alucard's, and the page says it
   doesn't know this game. The prologue, the start of Alucard's, keeps his (`source.test.ts`, `save-runs.test.ts`).
-  _(gameslate-ps1#14: his game asked for the prologue)_
+  _(mabelguide-ps1#14: his game asked for the prologue)_
 - **SOTN-120** No section of Ref draws two entries with one title, whatever is read: no state, a state without the
   flags, or any save (`manual.test.ts`, `save-runs.test.ts`).
 - **SOTN-121** While Richter is played, in his own game or the prologue, no relic is told as held, whatever the
@@ -588,7 +588,7 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   _(the lead's pass, 2026-12-26: all five relics of Vlad at 1 min 16 s)_
 - **SOTN-122** On the pad of How to Play a button that does nothing until a relic is found says "?" and that it takes
   something not found yet, at every spoiler level, and its move once the relic is held. It never says "?" while Richter
-  is played, whose buttons no relic wakes, nor for a spell not cast yet (`manual.test.ts`). _(gameslate#540: the
+  is played, whose buttons no relic wakes, nor for a spell not cast yet (`manual.test.ts`). _(mabelguide#540: the
   ticket's Controls page asks for it; L1, R1 and R2 were drawn faint and couldn't be tapped)_
 - **SOTN-123** A step of the walkthrough that names a pin has one pin on its castle's Whole map, in its own area's
   square, with the name, picture and reveal of its Local map's pin. A fight's or a lever's is drawn only while Next is
@@ -701,7 +701,7 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
 - **SOTN-161** In Richter's game Missions leaves out what only happens to Alucard as well as the events SOTN-41 names:
   the prologue, Death's first meeting and the Holy Glasses, none of which his game has. In Alucard's no
   fight or meeting counts as come to because Richter's game lacks it: each keeps its name back as the others do
-  (`pack.test.ts`, `addresses.test.ts` on the decomp). _(gameslate-ps1#14)_
+  (`pack.test.ts`, `addresses.test.ts` on the decomp). _(mabelguide-ps1#14)_
 - **SOTN-162** Next serves a player who goes their own way, for the castle can be taken in many orders. Each story chapter
   ends on a step the story can't go on without, so once the player has gone on, a relic or a fight walked past isn't Next any more.
   In every order the needed steps can be done in, Next is in the chapter of the first one missing, never goes back a chapter,

@@ -1,5 +1,5 @@
-import type { GameState } from '@gameslate/sdk';
-import { createEvaluationContext, guardNotNull, namesMatcher, unseenNames } from '@gameslate/sdk';
+import type { GameState } from '@mabelguide/sdk';
+import { createEvaluationContext, guardNotNull, namesMatcher, unseenNames } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import {
     CT_CHARACTERS,

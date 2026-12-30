@@ -7,7 +7,7 @@ import {
     goalPinVisible,
     guardNotNull,
     type GameState,
-} from '@gameslate/sdk';
+} from '@mabelguide/sdk';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { openPsxDisc, type PsxDisc } from '../psx-iso.js';
 import { FFT_ADDR_SCRIPT_VARS, FFT_ADDR_WORLD_PLACES } from './addresses.js';

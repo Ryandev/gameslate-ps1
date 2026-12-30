@@ -1,4 +1,4 @@
-import type { AssetOutput } from '@gameslate/sdk';
+import type { AssetOutput } from '@mabelguide/sdk';
 import { cropRgba, decodePsxTim, psxIconOutput } from '../psx-tim.js';
 import { CC_CHARACTERS, LYNX_MODEL_ID, LYNX_SPEC } from './characters.js';
 import type { CcDiscFs } from './disc-fs.js';

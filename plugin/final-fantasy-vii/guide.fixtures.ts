@@ -1,4 +1,4 @@
-import { createEvaluationContext, findNextStep, GameManifestSchema, namesMatcher, reachedAreas, unseenNames, type Catalogue, type GameState, type LocationMeta } from '@gameslate/sdk';
+import { createEvaluationContext, findNextStep, GameManifestSchema, namesMatcher, reachedAreas, unseenNames, type Catalogue, type GameState, type LocationMeta } from '@mabelguide/sdk';
 import registry from '../registry/games/final-fantasy-vii/manifest.json';
 import { seedFf7Console } from './console.fixtures.js';
 import { FF7_ALL_GROUPS } from './evidence.js';

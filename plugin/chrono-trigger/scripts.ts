@@ -1,4 +1,4 @@
-import { append } from '@gameslate/sdk';
+import { append } from '@mabelguide/sdk';
 import { CT_SCRIPT } from './addresses.js';
 
 /*

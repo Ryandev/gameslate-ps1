@@ -1,4 +1,4 @@
-import { cellViewFor, evaluate, guardNotNull, isValidAssetOutput, LocationMetaSchema, parseMesh, type AssetOutput, type GameState, type MapLayer, type SpoilerLevel, SPOILER_LEVELS } from '@gameslate/sdk';
+import { cellViewFor, evaluate, guardNotNull, isValidAssetOutput, LocationMetaSchema, parseMesh, type AssetOutput, type GameState, type MapLayer, type SpoilerLevel, SPOILER_LEVELS } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { openPsxDisc } from '../psx-iso.js';
 import { SH_BUILDS, SH_RAM, SH_SAVE, SH_WORK, SH_CHARACTER } from './addresses.js';

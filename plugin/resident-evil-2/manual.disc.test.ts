@@ -1,5 +1,5 @@
 import path from 'node:path';
-import { Bytes, isValidAssetOutput } from '@gameslate/sdk';
+import { Bytes, isValidAssetOutput } from '@mabelguide/sdk';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { openPsxDisc, type PsxDisc } from '../psx-iso.js';
 import { RE2_BUILDS } from './addresses.js';

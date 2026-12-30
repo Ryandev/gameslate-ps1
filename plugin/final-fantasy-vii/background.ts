@@ -1,4 +1,4 @@
-import { guard } from '@gameslate/sdk';
+import { guard } from '@mabelguide/sdk';
 import { OFFSETS } from './decomp-addresses.js';
 import { emptyVram, hasVramBlock, loadVramBlock, putColour, VRAM } from './vram.js';
 

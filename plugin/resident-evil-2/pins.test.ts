@@ -1,4 +1,4 @@
-import { evaluate, createEvaluationContext, type GameState, type MapLandmark } from '@gameslate/sdk';
+import { evaluate, createEvaluationContext, type GameState, type MapLandmark } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { HERE, seedRe2Console } from './console.fixtures.js';
 import { re2PinPlace } from './goals.js';

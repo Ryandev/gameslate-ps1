@@ -1,4 +1,4 @@
-import { ActorNotesFileSchema } from '@gameslate/sdk';
+import { ActorNotesFileSchema } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { fightsFile, madeEnemy as enemy, sceneOf } from './enemies.fixtures.js';
 import { ff7EnemyNotes, readFf7Enemies } from './enemies.js';

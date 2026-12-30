@@ -1,4 +1,4 @@
-import type { Condition, Walkthrough } from '@gameslate/sdk';
+import type { Condition, Walkthrough } from '@mabelguide/sdk';
 import { wayInPinId } from '../ways-in.js';
 import { scriptBitSet } from './addresses.js';
 import { CC_MISSIONS, chapterReachedOrAgain } from './missions.js';

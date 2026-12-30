@@ -1,5 +1,5 @@
 import fs from 'node:fs';
-import { evaluate, slotItemIds, type GameState, resolveNamedConditions } from '@gameslate/sdk';
+import { evaluate, slotItemIds, type GameState, resolveNamedConditions } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { openPsxDisc } from '../psx-iso.js';
 import {

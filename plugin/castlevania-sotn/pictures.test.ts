@@ -1,5 +1,5 @@
 import fs from 'node:fs';
-import { ActorNotesFileSchema, actorLabelToSlug, builtAssetProblems } from '@gameslate/sdk';
+import { ActorNotesFileSchema, actorLabelToSlug, builtAssetProblems } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { openPsxDisc } from '../psx-iso.js';
 import { openSotnDiscFiles } from './disc.fixtures.js';

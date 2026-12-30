@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import type { InputFile } from '@gameslate/sdk';
+import type { InputFile } from '@mabelguide/sdk';
 import { openPsxDisc } from '../psx-iso.js';
 import { openCcDiscFs, parseCpt } from './disc-fs.js';
 import { decompressSszl, isSszl } from './sszl.js';

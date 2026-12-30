@@ -1,4 +1,4 @@
-import type { CollectibleEntry, ReferenceEntry, Reward } from '@gameslate/sdk';
+import type { CollectibleEntry, ReferenceEntry, Reward } from '@mabelguide/sdk';
 
 /*
  * An entry's facts kept apart (design rule 10, sdk 0.5.16): where it is, what it takes, what it

@@ -1,5 +1,5 @@
-import type { Bytes, EnemyActor } from '@gameslate/sdk';
-import type { GameMemory } from '@gameslate/sdk/plugin';
+import type { Bytes, EnemyActor } from '@mabelguide/sdk';
+import type { GameMemory } from '@mabelguide/sdk/plugin';
 import { CT_BATTLE, CT_CHAR_OFF, decodeCtFixedText } from './addresses.js';
 import { ctFoeKey } from './foes.js';
 import { ctFieldPixelToWorld } from './map.js';

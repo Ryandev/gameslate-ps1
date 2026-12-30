@@ -1,4 +1,4 @@
-import type { Condition, ReferenceEntry, ReferenceSection } from '@gameslate/sdk';
+import type { Condition, ReferenceEntry, ReferenceSection } from '@mabelguide/sdk';
 import { XG_CHAPTER_MISSIONS } from './items.js';
 import { XG_BACKSTORY, XG_HOW_TO_PLAY, XG_PEOPLE, XG_STORY, type XgPersonId, type XgStoryStage } from './manual-text.js';
 import { XG_PERSON_ICONS } from './portraits.js';

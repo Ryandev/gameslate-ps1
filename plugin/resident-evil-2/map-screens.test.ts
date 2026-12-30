@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { cellViewFor, createEvaluationContext, evaluate, isValidAssetOutput, type FloorplanDrawingOutput, type GameState, type MapLandmark } from '@gameslate/sdk';
+import { cellViewFor, createEvaluationContext, evaluate, isValidAssetOutput, type FloorplanDrawingOutput, type GameState, type MapLandmark } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { consolePsx } from '../fake-psx.js';
 import { openPsxDisc } from '../psx-iso.js';

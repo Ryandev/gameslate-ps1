@@ -1,4 +1,4 @@
-import { guardNotNull } from '@gameslate/sdk';
+import { guardNotNull } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { timBytes } from '../sheets/sheets.fixtures.js';
 import { SH_ATLAS_MARGIN, SH_WHITE, shAtlas, type ShTile } from './textures.js';

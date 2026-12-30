@@ -12,7 +12,7 @@ import {
     rowPinProblems,
     type GameState,
     type MapLandmark,
-} from '@gameslate/sdk';
+} from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { consolePsx } from '../fake-psx.js';

@@ -8,7 +8,7 @@ import {
     spoilerProblems,
     type Condition,
     type GameState,
-} from '@gameslate/sdk';
+} from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { SOTN_BAG_ITEMS } from './equipment.js';
 import { inSecondCastle, SOTN_KEY_GEAR, SOTN_MILESTONES, SOTN_SUBWEAPONS, SOTN_RELICS } from './items.js';
@@ -19,7 +19,7 @@ import { withStepsHeldByCastle } from './step-turns.fixtures.js';
 
 /*
  * The story's twists stay out of what shows before the player reaches them (the 2026-12-16
- * spoiler audit; gameslate-gamecube's TWW-48 is the pattern). Always shown: mission titles,
+ * spoiler audit; mabelguide-gamecube's TWW-48 is the pattern). Always shown: mission titles,
  * places and section notes (for missions reached before the throne room), the walkthrough's
  * chapter and step titles, Ref and item-guide entries with no revealWhen, the catalogue's
  * "where" lines, checklist rows whose counter is always there, grid titles and their ungated

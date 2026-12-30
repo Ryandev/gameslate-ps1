@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { checkMissionLabels, decodeHeights, isValidAssetOutput, type FloorplanDrawingOutput, type InputFile } from '@gameslate/sdk';
+import { checkMissionLabels, decodeHeights, isValidAssetOutput, type FloorplanDrawingOutput, type InputFile } from '@mabelguide/sdk';
 import { consolePsx } from '../fake-psx.js';
 import { BRIDGE_OUTLINE } from '../height-shading.js';
 import { type Vec3 } from '../topdown.js';

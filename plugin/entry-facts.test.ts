@@ -1,4 +1,4 @@
-import type { CollectibleEntry, GamePack, ReferenceEntry } from '@gameslate/sdk';
+import type { CollectibleEntry, GamePack, ReferenceEntry } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { specToChecklistFacts, specToGuideFacts } from './entry-facts.js';
 import plugin from './live.js';

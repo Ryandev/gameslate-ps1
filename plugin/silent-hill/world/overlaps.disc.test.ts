@@ -1,4 +1,4 @@
-import { guardNotNull, parseMesh } from '@gameslate/sdk';
+import { guardNotNull, parseMesh } from '@mabelguide/sdk';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { openedDisc } from '../disc.fixtures.js';
 import type { ShMaps } from '../map-sheets.js';

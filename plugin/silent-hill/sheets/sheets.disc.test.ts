@@ -1,4 +1,4 @@
-import { guardNotNull, isValidAssetOutput } from '@gameslate/sdk';
+import { guardNotNull, isValidAssetOutput } from '@mabelguide/sdk';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { PsxDisc } from '../../psx-iso.js';
 import { openedDisc } from '../disc.fixtures.js';

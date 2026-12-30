@@ -1,4 +1,4 @@
-import { padProblems } from '@gameslate/sdk';
+import { padProblems } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { SH_GUIDE } from '../guide.js';
 import { AFTER } from './after.js';

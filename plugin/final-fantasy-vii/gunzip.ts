@@ -1,4 +1,4 @@
-import { append, guard } from '@gameslate/sdk';
+import { append, guard } from '@mabelguide/sdk';
 
 /*
  * Unpacks a gzip member (RFC 1952, RFC 1951): the game's own programs lie packed on the disc, and

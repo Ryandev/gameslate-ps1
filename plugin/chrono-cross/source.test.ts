@@ -7,7 +7,7 @@ import {
     GameStateSchema,
     packViewsFor,
     type InputFile,
-} from '@gameslate/sdk';
+} from '@mabelguide/sdk';
 import { consolePsx, readsThatDontAbort } from '../fake-psx.js';
 import { FIELD_HEAP, LINE_TALK, PERSON_TALK, roomScript, seedActiveFieldConsole } from './field.fixtures.js';
 import { openPsxDisc } from '../psx-iso.js';
@@ -30,7 +30,7 @@ import { CC_MISSIONS } from './missions.js';
 import { ccPack } from './pack.js';
 import { CC_ALL_GROUPS, CC_EVIDENCE_GROUPS, CC_TRACKED, type CcEvidenceGroup } from './evidence.js';
 import { readReadme, untrackedGroupsIn } from '../readme-sections.js';
-import type { GameMemory } from '@gameslate/sdk/plugin';
+import type { GameMemory } from '@mabelguide/sdk/plugin';
 import { ccSession } from './source.js';
 
 /* Decodes with every evidence group on, so a test of a read can fail while the shipped set is empty */

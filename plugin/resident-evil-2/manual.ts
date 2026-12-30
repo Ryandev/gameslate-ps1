@@ -1,4 +1,4 @@
-import type { Condition, ReferenceEntry, ReferenceSection } from '@gameslate/sdk';
+import type { Condition, ReferenceEntry, ReferenceSection } from '@mabelguide/sdk';
 import { RE2_ITEMS, RE2_PAPERS } from './items.js';
 import { RE2_CREATURES, RE2_FIGHTS, RE2_PUZZLES } from './notes/manual-creatures.js';
 import { RE2_HOW_TO } from './notes/manual-how-to.js';

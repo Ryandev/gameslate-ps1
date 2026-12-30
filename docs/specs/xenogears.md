@@ -45,7 +45,7 @@ Trigger's and Legend of Mana's: Ref read like the manuals that used to come with
   waits. (2026-12-24, the maintainer: no pictures of the characters, enemies or bosses in Ref)
 - **XG-12** The pin of a person, creature or spot that gives once ticks as they give, and stays ticked: by the one bit their
   own script keeps the gift back on and sets as it gives, which nothing else in the field touches. Where no bit, or more
-  than one, passes, it never ticks: a wrong tick is worse than none. (2026-12-24, gameslate-ps1#7)
+  than one, passes, it never ticks: a wrong tick is worse than none. (2026-12-24, mabelguide-ps1#7)
 - **XG-13** A field's script is read op by op as the game steps through it, so no chest, gift, doorway or Memory Cube is missed or made
   up by reading from the middle of one. (2026-12-24, found on the way to XG-12)
 - **XG-14** Beside the leader's Level, Items says how much Exp is left to the next one: the menu's own Next LV, falling as
@@ -106,7 +106,7 @@ Trigger's and Legend of Mana's: Ref read like the manuals that used to come with
   story is where Side Quests names them, each with a pin of its own. (2026-12-29, the review of XG-29: both were named from the first minutes)
 - **XG-33** Each of the 15 Gears has a picture, drawn from the model the battle loads for it, standing: which model is whose
   comes from the game's own table by Gear slot. It is the Gear's own picture on Items, so it waits where the name does. The
-  whips of Brigandier and El-Andvari are left out. (2026-12-29, gameslate-ps1#9)
+  whips of Brigandier and El-Andvari are left out. (2026-12-29, mabelguide-ps1#9)
 - **XG-34** The second copy of Lahan's meadow is in Lahan, so the house by it has a door "Doorway", not "To Golgoda, Point
   Bethlehem & Merkava", and the player there is in Lahan. No room is listed away from the one
   place its doors join it to. (2026-12-29, seen in the website's pictures)

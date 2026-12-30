@@ -1,4 +1,4 @@
-import { isValidAssetOutput } from '@gameslate/sdk';
+import { isValidAssetOutput } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { cropRgba, decodePsxTim, psxIconOutput } from './psx-tim.js';
 

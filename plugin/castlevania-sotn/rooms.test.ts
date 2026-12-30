@@ -1,5 +1,5 @@
 import fs from 'node:fs';
-import { evaluate, type GameState } from '@gameslate/sdk';
+import { evaluate, type GameState } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { openPsxDisc } from '../psx-iso.js';
 import { castleCellId, castleMapCellBits, roomCells } from './castle-map.js';

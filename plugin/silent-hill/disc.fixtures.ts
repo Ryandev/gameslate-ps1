@@ -1,5 +1,5 @@
 import fs from 'node:fs';
-import { guardNotNull } from '@gameslate/sdk';
+import { guardNotNull } from '@mabelguide/sdk';
 import { openPsxDisc, type PsxDisc } from '../psx-iso.js';
 
 /** The player's own disc, for the tests that `SH_ROM` turns on: opened to read, and its path never said. */

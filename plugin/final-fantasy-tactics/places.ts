@@ -7,7 +7,7 @@
  * than committed here (`data-licensing.md`).
  */
 
-import type { Condition } from '@gameslate/sdk';
+import type { Condition } from '@mabelguide/sdk';
 
 export const FFT_WORLD_MAP_LOCATION_ID = 'ivalice-world-map';
 export const FFT_INTERLUDE_LOCATION_ID = 'ivalice-interlude';

@@ -1,4 +1,4 @@
-import type { AssetOutput } from '@gameslate/sdk';
+import type { AssetOutput } from '@mabelguide/sdk';
 import { psxBgr555ToRgba, psxIconOutput } from '../psx-tim.js';
 import { SOTN_STAGE_OVERLAY_ADDR } from './addresses.js';
 import { SOTN_PEOPLE, type SotnPersonId } from './manual-text.js';

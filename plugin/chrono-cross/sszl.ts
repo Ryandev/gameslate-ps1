@@ -1,4 +1,4 @@
-import { Bytes } from '@gameslate/sdk';
+import { Bytes } from '@mabelguide/sdk';
 
 /*
  * Chrono Cross SSZL ("sszl") LZSS decompressor, implemented from the clean-room binary format

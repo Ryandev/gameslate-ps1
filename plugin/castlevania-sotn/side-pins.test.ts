@@ -9,7 +9,7 @@ import {
     spoilerView,
     type CatalogueMission,
     type GameState,
-} from '@gameslate/sdk';
+} from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { SOTN_RICHTER_ELIMINATED_EVENTS } from './addresses.js';
 import { fightNamedWhen, findBossPinId } from './bosses.js';

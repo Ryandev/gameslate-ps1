@@ -1,4 +1,4 @@
-import type { PackTheme } from '@gameslate/sdk';
+import type { PackTheme } from '@mabelguide/sdk';
 
 /*
  * Every PSX game's look from four seed colours, following docs/game-skins.md in the core: a dark

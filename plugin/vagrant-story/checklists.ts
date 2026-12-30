@@ -1,5 +1,5 @@
 /*! Derived from ser-pounce/rood-reverse (CC0-1.0) */
-import type { CollectibleEntry, Condition } from '@gameslate/sdk';
+import type { CollectibleEntry, Condition } from '@mabelguide/sdk';
 import {
     VS_ACTIONS,
     VS_EXE_ACTIONS_FILE_OFFSET,

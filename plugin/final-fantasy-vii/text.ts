@@ -1,4 +1,4 @@
-import { guard } from '@gameslate/sdk';
+import { guard } from '@mabelguide/sdk';
 
 /*
  * The game's own letters (Final Fantasy Inside wiki, "FF Text"): a byte below 0x5F is an ASCII

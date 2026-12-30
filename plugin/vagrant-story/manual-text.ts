@@ -1,8 +1,8 @@
-import type { ReferenceRow } from '@gameslate/sdk';
+import type { ReferenceRow } from '@mabelguide/sdk';
 
 /*
  * The Ref manual's text (manual.ts wires when each part shows), in our own words from the sources
- * the commit names; `gameslate-plugin overlap` finds no run of 6 or more words shared with them.
+ * the commit names; `mabel-plugin overlap` finds no run of 6 or more words shared with them.
  * Names of people, places, items and spells only; no game text.
  *
  * The buttons are the US disc's, read by eye from the US manual's Basic Controls pages (its text

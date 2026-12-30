@@ -1,4 +1,4 @@
-import { guard } from '@gameslate/sdk';
+import { guard } from '@mabelguide/sdk';
 import { FF7_ITEM } from './addresses.js';
 import { gunzip } from './gunzip.js';
 import { readFf7Text, unpackFf7Text } from './text.js';

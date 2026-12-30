@@ -1,4 +1,4 @@
-import { revealOnly, type Catalogue, type Condition, type ReferenceEntry, type ReferenceSection, type Walkthrough } from '@gameslate/sdk';
+import { revealOnly, type Catalogue, type Condition, type ReferenceEntry, type ReferenceSection, type Walkthrough } from '@mabelguide/sdk';
 import { textsNaming } from '../texts-naming.js';
 import { AFTER } from './notes/after.js';
 import { HOW_TO } from './notes/how-to.js';

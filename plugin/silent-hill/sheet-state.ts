@@ -1,5 +1,5 @@
-import { guardNotNull, type GameState } from '@gameslate/sdk';
-import type { GameMemory } from '@gameslate/sdk/plugin';
+import { guardNotNull, type GameState } from '@mabelguide/sdk';
+import type { GameMemory } from '@mabelguide/sdk/plugin';
 import { SH_MAP_FILE_BASE, readShMapEvents } from './map-tables.js';
 import { SH_MENUS_ID, shPlaceOf, type ShPlace } from './places.js';
 import type { ShRaw } from './raw.js';

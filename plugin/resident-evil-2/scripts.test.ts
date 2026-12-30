@@ -1,4 +1,4 @@
-import { Bytes } from '@gameslate/sdk';
+import { Bytes } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { re2FoundIn, re2MayBe, re2ScriptParts, type Re2Found } from './scripts.js';
 

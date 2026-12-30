@@ -1,4 +1,4 @@
-import { guard } from '@gameslate/sdk';
+import { guard } from '@mabelguide/sdk';
 import { unpackLzs } from './lzs.js';
 import { emptyVram, hasVramBlock, loadVramBlock, VRAM } from './vram.js';
 

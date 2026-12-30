@@ -1,5 +1,5 @@
 import fs from 'node:fs';
-import { decodeHeights, isValidAssetOutput, type InputFile } from '@gameslate/sdk';
+import { decodeHeights, isValidAssetOutput, type InputFile } from '@mabelguide/sdk';
 import { BRIDGE_OUTLINE } from '../height-shading.js';
 import type { Vec3 } from '../topdown.js';
 import { describe, expect, it } from 'vitest';

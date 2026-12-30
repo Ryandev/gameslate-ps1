@@ -1,5 +1,5 @@
 import fs from 'node:fs';
-import { isValidAssetOutput } from '@gameslate/sdk';
+import { isValidAssetOutput } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { openPsxDisc } from '../psx-iso.js';
 import { FFT_US_BUILD } from './addresses.js';

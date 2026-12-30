@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { AddressSpecSchema, buildAddressTable, expandEnv } from '@gameslate/sdk/host';
+import { AddressSpecSchema, buildAddressTable, expandEnv } from '@mabelguide/sdk/host';
 import { describe, expect, it } from 'vitest';
 import { FF7_ALL_BANKS, FF7_ENTITY, FF7_MARKS, FF7_RAM, FF7_SAVE } from './addresses.js';
 import { CONSTANTS, OFFSETS, SIZES, SYMBOLS } from './decomp-addresses.js';

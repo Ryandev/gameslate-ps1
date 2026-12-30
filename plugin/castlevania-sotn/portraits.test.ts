@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { createEvaluationContext, evaluate, findPinIcon, isValidAssetOutput, referenceFound, spoilerView, type GameState } from '@gameslate/sdk';
+import { createEvaluationContext, evaluate, findPinIcon, isValidAssetOutput, referenceFound, spoilerView, type GameState } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { openPsxDisc } from '../psx-iso.js';
 import { SOTN_CASTLE_FLAGS_BYTES } from './addresses.js';

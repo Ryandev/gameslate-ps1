@@ -1,4 +1,4 @@
-import { findCameraPoint } from '@gameslate/sdk';
+import { findCameraPoint } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { readCcBackdrop, throughCamera } from './backdrop.js';
 import { pointOnFloor } from './disc.fixtures.js';

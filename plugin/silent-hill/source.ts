@@ -1,5 +1,5 @@
-import { guardNotNull, type GameState } from '@gameslate/sdk';
-import type { GamePlugin } from '@gameslate/sdk/plugin';
+import { guardNotNull, type GameState } from '@mabelguide/sdk';
+import type { GamePlugin } from '@mabelguide/sdk/plugin';
 import { SH_BUILDS, SH_GAME_ID, SH_GAME_STATE, SH_SYS_STATE, type ShBuild } from './addresses.js';
 import { CONSTANTS } from './decomp-addresses.js';
 import { SH_TRACKED, type ShEvidenceGroup } from './evidence.js';

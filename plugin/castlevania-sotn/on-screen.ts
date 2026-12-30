@@ -1,4 +1,4 @@
-import type { AssetOutput } from '@gameslate/sdk';
+import type { AssetOutput } from '@mabelguide/sdk';
 import { psxBlend, type PsxVram } from '../psx-gpu.js';
 import { cropRgba, psxBgr555ToRgba, psxIconOutput } from '../psx-tim.js';
 import {

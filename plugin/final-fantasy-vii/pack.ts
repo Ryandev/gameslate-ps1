@@ -1,4 +1,4 @@
-import { noLabelsContext, type Catalogue, type GamePack, type GameState, type PackViewContext, type StatusStripView } from '@gameslate/sdk';
+import { noLabelsContext, type Catalogue, type GamePack, type GameState, type PackViewContext, type StatusStripView } from '@mabelguide/sdk';
 import { psxTheme } from '../psx-theme.js';
 import { FF7_BATTLE, FF7_GAME_ID } from './addresses.js';
 import { FF7_PIN_PICTURES } from './find-pins.js';

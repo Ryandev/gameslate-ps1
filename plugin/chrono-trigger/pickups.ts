@@ -1,4 +1,4 @@
-import type { Condition } from '@gameslate/sdk';
+import type { Condition } from '@mabelguide/sdk';
 import { ctFlagBit, type CtFlag, type CtPickup } from './scripts.js';
 
 /*

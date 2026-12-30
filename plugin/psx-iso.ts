@@ -1,4 +1,4 @@
-import { Bytes, type InputFile } from '@gameslate/sdk';
+import { Bytes, type InputFile } from '@mabelguide/sdk';
 
 /*
  * Reading a PlayStation (PSX) disc image inside the asset sandbox: either a raw 2352-byte-per-sector
@@ -36,7 +36,7 @@ const CRC32_TABLE = Array.from({ length: 256 }, (_, n) => {
     return c >>> 0;
 });
 
-/** IEEE CRC-32, formatted or numeric, matching `@gameslate/sources`. */
+/** IEEE CRC-32, formatted or numeric, matching `@mabelguide/sources`. */
 export function crc32(bytes: Uint8Array): number {
     let c = 0xffffffff;
     for (const b of bytes) c = (CRC32_TABLE[(c ^ b) & 0xff] ?? 0) ^ (c >>> 8);

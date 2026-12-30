@@ -1,4 +1,4 @@
-import { Bytes, isValidAssetOutput } from '@gameslate/sdk';
+import { Bytes, isValidAssetOutput } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { HERE, seedRe2Console } from './console.fixtures.js';
 import { outlinesOf } from './grid-paths.js';

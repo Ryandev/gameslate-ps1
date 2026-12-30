@@ -1,5 +1,5 @@
-import { guardNotNull, isCoreInput, type AssetDescriptor, type AssetList, type AssetOutput, type InputFile } from '@gameslate/sdk';
-import type { AssetExtractor } from '@gameslate/sdk/plugin';
+import { guardNotNull, isCoreInput, type AssetDescriptor, type AssetList, type AssetOutput, type InputFile } from '@mabelguide/sdk';
+import type { AssetExtractor } from '@mabelguide/sdk/plugin';
 import { openPsxDisc, type PsxDisc } from '../psx-iso.js';
 import { RE2_BUILDS } from './addresses.js';
 import { re2ItemPictures, re2PictureFile, RE2_PICTURES_ASSET } from './item-pictures.js';

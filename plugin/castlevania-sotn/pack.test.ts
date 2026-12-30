@@ -1,5 +1,5 @@
-import { createEvaluationContext, evaluate, findCounterChecklist, getMissionReach, isMissionAvailable, progressCountProblems, readCounterView, type GameState } from '@gameslate/sdk';
-import { playAsNext } from '@gameslate/sdk/testing';
+import { createEvaluationContext, evaluate, findCounterChecklist, getMissionReach, isMissionAvailable, progressCountProblems, readCounterView, type GameState } from '@mabelguide/sdk';
+import { playAsNext } from '@mabelguide/sdk/testing';
 import { describe, expect, it } from 'vitest';
 import { caveatAbout, caveatsIn, readReadme } from '../readme-sections.js';
 import { SOTN_RICHTER_ELIMINATED_EVENTS } from './addresses.js';

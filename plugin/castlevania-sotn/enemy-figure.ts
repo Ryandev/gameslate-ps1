@@ -1,4 +1,4 @@
-import { extent, guard } from '@gameslate/sdk';
+import { extent, guard } from '@mabelguide/sdk';
 import type { SotnPicture } from './pictures.js';
 
 /*

@@ -1,5 +1,5 @@
-import type { GameState } from '@gameslate/sdk';
-import type { GamePlugin } from '@gameslate/sdk/plugin';
+import type { GameState } from '@mabelguide/sdk';
+import type { GamePlugin } from '@mabelguide/sdk/plugin';
 import { RE2_BUILDS, RE2_CONDITION, RE2_GAME_ID, RE2_STATUS, RE2_SYSTEM } from './addresses.js';
 import { RE2_TRACKED, type Re2EvidenceGroup } from './evidence.js';
 import { RE2_FLAG_SETS } from './flag-sets.js';

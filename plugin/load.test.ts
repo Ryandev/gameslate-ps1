@@ -1,9 +1,9 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { buildPlugin } from '@gameslate/sdk/build';
-import { inspectPlugin, loadQuickJs, readPluginManifest } from '@gameslate/sdk/host';
-import type * as Sdk from '@gameslate/sdk';
+import { buildPlugin } from '@mabelguide/sdk/build';
+import { inspectPlugin, loadQuickJs, readPluginManifest } from '@mabelguide/sdk/host';
+import type * as Sdk from '@mabelguide/sdk';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import plugin from './live.js';
 import { textsNaming } from './texts-naming.js';
@@ -13,7 +13,7 @@ import { textsNaming } from './texts-naming.js';
  * budget's clock every so many of its own steps, so the reads count the work, the same on every machine.
  */
 const made = vi.hoisted(() => ({ searches: 0 }));
-vi.mock('@gameslate/sdk', async importOriginal => {
+vi.mock('@mabelguide/sdk', async importOriginal => {
     const sdk = await importOriginal<typeof Sdk>();
     return { ...sdk, namesMatcher: (names: Parameters<typeof sdk.namesMatcher>[0]) => { made.searches++; return sdk.namesMatcher(names); } };
 });
@@ -74,7 +74,7 @@ describe('which texts name a thing', () => {
     });
 
     it.each(plugin.packs.filter(p => p.catalogue.walkthrough))('LOAD-02: finds in $id what the app’s own search of every step finds', async ({ catalogue }) => {
-        const { namesMatcher } = await vi.importActual<typeof Sdk>('@gameslate/sdk');
+        const { namesMatcher } = await vi.importActual<typeof Sdk>('@mabelguide/sdk');
         const texts = (catalogue.walkthrough?.chapters ?? []).flatMap(c => c.steps).map(s => `${s.title} ${s.text ?? ''}`);
         const naming = textsNaming(texts);
         const names = [...new Set([...catalogue.items.map(i => i.label), 'the Gas Tank', "Kaufmann's Key", 'Kaufmann’s Key', 'É', 'Up', 'The', '1/35 Soldier', ''])];

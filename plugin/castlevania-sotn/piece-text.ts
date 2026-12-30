@@ -1,4 +1,4 @@
-import { guardNotNull } from '@gameslate/sdk';
+import { guardNotNull } from '@mabelguide/sdk';
 import type { SotnBagItem } from './equipment.js';
 import { getWeaponText, type SotnPieceText } from './weapons.js';
 

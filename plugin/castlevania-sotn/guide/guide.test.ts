@@ -12,7 +12,7 @@ import {
     walkthroughReach,
     type Condition,
     type GameState,
-} from '@gameslate/sdk';
+} from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { SOTN_CASTLE_FLAG, SOTN_LAST_ARENA, SOTN_NAME_CARD_FLAG } from '../addresses.js';
 import { findBossPinId, fightNamedWhen, SOTN_BOSSES } from '../bosses.js';

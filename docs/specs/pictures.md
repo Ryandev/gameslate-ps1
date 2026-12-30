@@ -1,6 +1,6 @@
 # Pictures
 
-One thing, one picture (the core's design rule 7 in `gameslate/docs/game-skins.md`).
+One thing, one picture (the core's design rule 7 in `mabel/docs/game-skins.md`).
 
 - **PICS-01** An item shows its own picture from the disc, or none, so the app draws its "?"
   frame: never another thing's picture (a pilot's face for a mech, a set's emblem for a key item,

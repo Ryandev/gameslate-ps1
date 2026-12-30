@@ -1,4 +1,4 @@
-import { evaluate, type GameState } from '@gameslate/sdk';
+import { evaluate, type GameState } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { SOTN_DRA_SECOND_CASTLE_PAINT } from './addresses.js';
 import { castleCellId, castleMapCellBits, roomCells, roomsExploredHere, SOTN_CASTLE_MAP_SET } from './castle-map.js';

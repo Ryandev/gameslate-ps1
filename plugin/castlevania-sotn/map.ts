@@ -7,7 +7,7 @@ import {
     type LocalManifest,
     type MapLandmark,
     type PlaceName,
-} from '@gameslate/sdk';
+} from '@mabelguide/sdk';
 import { PADDING, VIEW_WIDTH, type Vec3 } from '../topdown.js';
 import { SOTN_LAST_ARENA } from './addresses.js';
 import {

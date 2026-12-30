@@ -1,7 +1,7 @@
 /*! Derived from yaz0r/Noah (MIT, 2024 Noah authors) */
 
-import { append } from '@gameslate/sdk';
-import type { GameMemory } from '@gameslate/sdk/plugin';
+import { append } from '@mabelguide/sdk';
+import type { GameMemory } from '@mabelguide/sdk/plugin';
 import { reachable, slotStart, u16At, type FieldScript, type Step } from '../gift-flag.js';
 import { decodeXgText } from './addresses.js';
 import { xgScriptReader } from './field-script.js';

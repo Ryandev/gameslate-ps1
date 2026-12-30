@@ -1,4 +1,4 @@
-import { guard, guardNotNull } from '@gameslate/sdk';
+import { guard, guardNotNull } from '@mabelguide/sdk';
 import { FF7_WORLD, readFf7WorldBlock } from './world-files.js';
 
 /*

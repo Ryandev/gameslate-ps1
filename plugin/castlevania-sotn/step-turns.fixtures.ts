@@ -1,5 +1,5 @@
 import { isDeepStrictEqual } from 'node:util';
-import type { Catalogue } from '@gameslate/sdk';
+import type { Catalogue } from '@mabelguide/sdk';
 
 /*
  * For `spoilerProblems`: a step of the second castle waits for its turn (SOTN-03), but what its name

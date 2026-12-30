@@ -1,6 +1,6 @@
 /*! Derived from celophi/lom-decomp (MIT, Copyright (c) 2026 Christopher Harris) */
-import type { EnemyActor, GameState, NpcActor, PlacedActor } from '@gameslate/sdk';
-import { seqlockSample, type GameMemory, type GamePlugin } from '@gameslate/sdk/plugin';
+import type { EnemyActor, GameState, NpcActor, PlacedActor } from '@mabelguide/sdk';
+import { seqlockSample, type GameMemory, type GamePlugin } from '@mabelguide/sdk/plugin';
 import {
     LOM_ADDR_ABILITY_BITS,
     LOM_ADDR_BOOT_SENTINEL_A,

@@ -6,7 +6,7 @@ import {
     type GameState,
     type PackViewContext,
     type StatusStripView,
-} from '@gameslate/sdk';
+} from '@mabelguide/sdk';
 import { psxTheme } from '../psx-theme.js';
 import { CC_CHESTS_SET, scriptBitSet } from './addresses.js';
 import { CC_CHARACTERS, characterNameForSlot, LYNX_MODEL_ID, LYNX_SPEC } from './characters.js';

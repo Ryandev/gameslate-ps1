@@ -1,4 +1,4 @@
-import type { Condition, ReferenceEntry, ReferenceSection } from '@gameslate/sdk';
+import type { Condition, ReferenceEntry, ReferenceSection } from '@mabelguide/sdk';
 import { FFT_BACKSTORY, FFT_HOW_TO_PLAY, FFT_PEOPLE, FFT_STORY, type FftPersonId, type FftStoryStage } from './manual-text.js';
 import { fftPortraitIconId } from './portraits.js';
 

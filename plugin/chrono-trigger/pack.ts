@@ -7,8 +7,8 @@ import type {
     ReferenceEntry,
     StatusStripView,
     Walkthrough,
-} from '@gameslate/sdk';
-import { evaluate } from '@gameslate/sdk';
+} from '@mabelguide/sdk';
+import { evaluate } from '@mabelguide/sdk';
 import { specToChecklistFacts, specToGuideFacts } from '../entry-facts.js';
 import { psxTheme } from '../psx-theme.js';
 import { withWaysIn } from '../ways-in.js';

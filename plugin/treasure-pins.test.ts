@@ -1,4 +1,4 @@
-import { evaluate, LandmarkSchema, type Condition, type GameState, type MapLandmark } from '@gameslate/sdk';
+import { evaluate, LandmarkSchema, type Condition, type GameState, type MapLandmark } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { isTakenPin, treasurePins, type Treasure } from './treasure-pins.js';
 

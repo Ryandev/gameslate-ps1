@@ -1,4 +1,4 @@
-import { createEvaluationContext, evaluate, findNextStep, namesMatcher, unseenNames, type GameState } from '@gameslate/sdk';
+import { createEvaluationContext, evaluate, findNextStep, namesMatcher, unseenNames, type GameState } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import registry from '../registry/games/silent-hill/manifest.json';
 import { SH_EVIDENCE_GROUPS } from './evidence.js';

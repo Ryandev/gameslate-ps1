@@ -1,9 +1,9 @@
-import type { ReferenceRow } from '@gameslate/sdk';
+import type { ReferenceRow } from '@mabelguide/sdk';
 import { SOTN_SUBWEAPONS } from './items.js';
 
 /*
  * The Ref manual's text (manual.ts wires when each part shows), in our own words from the sources
- * the commit names; `gameslate-plugin overlap` finds no run of 6 or more words shared with them.
+ * the commit names; `mabel-plugin overlap` finds no run of 6 or more words shared with them.
  * Names of people, places, relics and moves only; no game text.
  *
  * The controls are the PlayStation's defaults on the US disc: the decomp's button settings
@@ -59,7 +59,7 @@ export type SotnHowToId = SotnHowToSetId | 'any' | 'hearts' | 'sub_weapons' | 'r
 
 /**
  * A row as the text gives it: manual.ts holds it back until all it `needs` is found and, for a
- * form's spell, until the game lists it as cast (gameslate#540). So a row's own words may name its
+ * form's spell, until the game lists it as cast (mabelguide#540). So a row's own words may name its
  * relic, and an entry's notes, which are shown with the entry, may not.
  */
 export interface SotnHowToRow extends Omit<ReferenceRow, 'revealWhen'> {

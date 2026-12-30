@@ -1,4 +1,4 @@
-import { createEvaluationContext, evaluate, packViewsFor, type GameState } from '@gameslate/sdk';
+import { createEvaluationContext, evaluate, packViewsFor, type GameState } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { SOTN_LIB_PATH } from '../addresses.js';
 import { findBossPinId, SOTN_BOSSES } from '../bosses.js';

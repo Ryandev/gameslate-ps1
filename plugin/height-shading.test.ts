@@ -1,4 +1,4 @@
-import { decodeHeights, isValidAssetOutput } from '@gameslate/sdk';
+import { decodeHeights, isValidAssetOutput } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import {
     bridgeEdges,

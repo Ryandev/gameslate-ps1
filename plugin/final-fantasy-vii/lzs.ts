@@ -1,4 +1,4 @@
-import { guard } from '@gameslate/sdk';
+import { guard } from '@mabelguide/sdk';
 
 /*
  * The game's LZS files, written from the Final Fantasy Inside wiki's "LZSS format": a flag byte says

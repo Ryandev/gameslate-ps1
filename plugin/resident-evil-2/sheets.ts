@@ -1,5 +1,5 @@
-import { guard, type Bytes, type GameState } from '@gameslate/sdk';
-import type { GameMemory } from '@gameslate/sdk/plugin';
+import { guard, type Bytes, type GameState } from '@mabelguide/sdk';
+import type { GameMemory } from '@mabelguide/sdk/plugin';
 import { RE2_FLOORS, RE2_RAM, RE2_ROOMS_IN_STAGE, type Re2Build } from './addresses.js';
 import type { Re2Page } from './pages.js';
 import { re2BuildOf, type Re2Raw } from './raw.js';

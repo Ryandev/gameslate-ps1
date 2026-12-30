@@ -1,4 +1,4 @@
-import type { MapLandmark, Walkthrough } from '@gameslate/sdk';
+import type { MapLandmark, Walkthrough } from '@mabelguide/sdk';
 
 /*
  * Next's mark on a game's own world map (NEXT-01): a step names a place, whose map has no pin for the

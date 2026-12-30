@@ -1,4 +1,4 @@
-import { append, type Condition, type MapLandmark } from '@gameslate/sdk';
+import { append, type Condition, type MapLandmark } from '@mabelguide/sdk';
 import type { Re2StoryId } from './notes/shape.js';
 import type { Re2Page } from './pages.js';
 import { re2HereFlag, re2PlaceOfFloor, re2ShownFlag } from './places.js';

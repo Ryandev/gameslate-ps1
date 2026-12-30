@@ -1,4 +1,4 @@
-import { guardNotNull, type MapLandmark } from '@gameslate/sdk';
+import { guardNotNull, type MapLandmark } from '@mabelguide/sdk';
 import { walkthrough } from './guide/walkthrough.js';
 import { PIN_CATEGORIES } from './pin-categories.js';
 import type { SotnParsedZone } from './stage.js';

@@ -1,4 +1,4 @@
-import { CollectibleEntrySchema, evaluate, type CollectibleEntry, type GameState } from '@gameslate/sdk';
+import { CollectibleEntrySchema, evaluate, type CollectibleEntry, type GameState } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import {
     CT_CHECKLISTS_FILE,

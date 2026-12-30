@@ -1,4 +1,4 @@
-import type { Condition, MapLandmark } from '@gameslate/sdk';
+import type { Condition, MapLandmark } from '@mabelguide/sdk';
 import { RE2_LATE_STAGE, type Re2Build } from './addresses.js';
 import { re2PageOf, type Re2Page } from './pages.js';
 import { re2StepPins, re2WithGoals } from './goals.js';

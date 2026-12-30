@@ -1,4 +1,4 @@
-import { guardNotNull, type MapLandmark, type Walkthrough } from '@gameslate/sdk';
+import { guardNotNull, type MapLandmark, type Walkthrough } from '@mabelguide/sdk';
 import { castleCellId } from './castle-map.js';
 import { walkthrough } from './guide/walkthrough.js';
 import { buildSotnZoneMap, onCastleMap, SOTN_INVERTED_OVERVIEW_ID, type SotnCastleOverview, type SotnPlacedThings } from './map.js';

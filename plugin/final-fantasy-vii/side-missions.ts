@@ -1,4 +1,4 @@
-import type { Catalogue, Condition, ReferenceEntry } from '@gameslate/sdk';
+import type { Catalogue, Condition, ReferenceEntry } from '@mabelguide/sdk';
 import type { Ff7Mark } from './field-finds.js';
 import { ff7Marked } from './find-pins.js';
 import { COLLECTIONS } from './notes/collections.js';

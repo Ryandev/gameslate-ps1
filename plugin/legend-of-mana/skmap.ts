@@ -1,5 +1,5 @@
 /*! Derived from celophi/lom-decomp (MIT, Copyright (c) 2026 Christopher Harris) */
-import { guard, type MissionLabels } from '@gameslate/sdk';
+import { guard, type MissionLabels } from '@mabelguide/sdk';
 import type { PsxDisc } from '../psx-iso.js';
 import type { Vec3 } from '../topdown.js';
 import { LOM_CHEST_FLAGS } from './addresses.js';

@@ -1,5 +1,5 @@
 /*! Derived from celophi/lom-decomp (MIT, Copyright (c) 2026 Christopher Harris) */
-import { guard } from '@gameslate/sdk';
+import { guard } from '@mabelguide/sdk';
 import { psxBlend, VRAM_H, VRAM_W } from '../psx-gpu.js';
 import { SKMAP_LOAD_BASE } from './skmap-base.js';
 

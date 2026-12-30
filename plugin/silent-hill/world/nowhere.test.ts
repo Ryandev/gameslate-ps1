@@ -1,4 +1,4 @@
-import { cellViewFor, evaluate, guardNotNull, isValidAssetOutput, type GameState } from '@gameslate/sdk';
+import { cellViewFor, evaluate, guardNotNull, isValidAssetOutput, type GameState } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { CONSTANTS } from '../decomp-addresses.js';
 import type { ShMaps } from '../map-sheets.js';

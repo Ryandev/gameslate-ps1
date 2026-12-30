@@ -1,4 +1,4 @@
-import type { Catalogue, GamePack, GameState, StatusStripView } from '@gameslate/sdk';
+import type { Catalogue, GamePack, GameState, StatusStripView } from '@mabelguide/sdk';
 import { psxTheme } from '../psx-theme.js';
 import { SH_FULL_HEALTH, SH_GAME_ID } from './addresses.js';
 import { CONSTANTS } from './decomp-addresses.js';

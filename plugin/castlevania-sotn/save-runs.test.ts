@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { createEvaluationContext, evaluate, findNextStep, GameManifestSchema, GameStateSchema, listedManualSections, manualSectionRevealed, reachedAreas, variantShuffling } from '@gameslate/sdk';
-import type { GameState } from '@gameslate/sdk';
+import { createEvaluationContext, evaluate, findNextStep, GameManifestSchema, GameStateSchema, listedManualSections, manualSectionRevealed, reachedAreas, variantShuffling } from '@mabelguide/sdk';
+import type { GameState } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { consolePsx } from '../fake-psx.js';
 import { SOTN_ADDR_BOSSES_MET, SOTN_ADDR_SETTINGS, SOTN_FAMILIAR, SOTN_FAMILIAR_EXP_PER_LEVEL, SOTN_FAMILIAR_STRIDE, SOTN_MAX_LEVEL, SOTN_STATUS, SOTN_US_BUILD } from './addresses.js';
@@ -24,7 +24,7 @@ import { castleFlagsToState, placeReachedWhen } from './story.js';
 
 /*
  * Shared memory-card saves, loaded with a boot recipe (`verify/castlevania-sotn-load-save.steps`)
- * and replayed in BizHawk (`gameslate drive tas`, an idle movie whose SaveRAM is the card). Each
+ * and replayed in BizHawk (`mabel drive tas`, an idle movie whose SaveRAM is the card). Each
  * folder of `SOTN_SAVE_RUNS` holds one save's run:
  *   card.mcr        the raw 128 KiB card the run started from
  *   shots.txt       "<frame> <label>" for each screen the recipe opened (`# shot <label>`)
@@ -253,7 +253,7 @@ describe('Ref’s pages, the next step and the areas reached, on the shared save
     const framesOf = (dir: string) =>
         fs.existsSync(dir) ? fs.readdirSync(dir).filter(f => /^\d+$/.test(f)).sort((a, b) => Number(a) - Number(b)) : [];
     const childrenOf = (dir: string) => fs.readdirSync(dir).map(name => path.join(dir, name));
-    /* the shared-save runs' snapshots, and every `gameslate drive` run recorded beside SOTN_SNAPSHOTS */
+    /* the shared-save runs' snapshots, and every `mabel drive` run recorded beside SOTN_SNAPSHOTS */
     const tasRun = process.env.SOTN_SNAPSHOTS ?? '';
     const snapshotDirs = [
         ...(runsDir === '' ? [] : childrenOf(runsDir).map(run => path.join(run, 'snapshots'))),

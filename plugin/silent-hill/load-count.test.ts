@@ -1,4 +1,4 @@
-import type * as Sdk from '@gameslate/sdk';
+import type * as Sdk from '@mabelguide/sdk';
 import { afterEach, expect, it, vi } from 'vitest';
 
 /*
@@ -6,7 +6,7 @@ import { afterEach, expect, it, vi } from 'vitest';
  * work takes says as much of the machine as of the code. Each count starts from modules not loaded yet.
  */
 const searched = vi.hoisted(() => ({ texts: 0 }));
-vi.mock('@gameslate/sdk', async importOriginal => {
+vi.mock('@mabelguide/sdk', async importOriginal => {
     const sdk = await importOriginal<typeof Sdk>();
     return {
         ...sdk,
@@ -22,7 +22,7 @@ afterEach(() => { vi.restoreAllMocks(); });
 async function conditionsWritten(work: () => Promise<unknown>): Promise<number> {
     vi.resetModules();
     /* loaded first, so that only this game's own work is counted */
-    await import('@gameslate/sdk');
+    await import('@mabelguide/sdk');
     const written = vi.spyOn(JSON, 'stringify');
     await work();
     const count = written.mock.calls.length;

@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { namesMatcher } from '@gameslate/sdk';
+import { namesMatcher } from '@mabelguide/sdk';
 import { expect, it } from 'vitest';
 import { z } from 'zod';
 import plugin from './live.js';

@@ -1,4 +1,4 @@
-import { checkCatalogue, createEvaluationContext, evaluate, getReferenceEntryStatus, namesMatcher, referenceNow, type GameState, type ReferenceEntry } from '@gameslate/sdk';
+import { checkCatalogue, createEvaluationContext, evaluate, getReferenceEntryStatus, namesMatcher, referenceNow, type GameState, type ReferenceEntry } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { CLAIRES_DISC, LEONS_DISC, seedRe2Console } from './console.fixtures.js';
 import { RE2_SAVE, RE2_STATUS } from './addresses.js';

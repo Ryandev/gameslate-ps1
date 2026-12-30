@@ -1,6 +1,6 @@
 # Silent Hill
 
-<!-- gameslate:game-support:start -->
+<!-- mabel:game-support:start -->
 
 | Game | Builds | Map & Layers | Camera | Live on Map | Pins & Wayfind | Inventory & Missions | Ref & AI |
 |---|---|---|---|---|---|---|---|
@@ -12,14 +12,14 @@ Map 12 of 31, Items 3 of 8, Missions 1 of 7, Manual 4 of 14, Chat 2 of 3
 
 Not in this game: Rivals and other players (Nobody races you); Level and experience (Harry has no level); Timeline or best results (Nothing in the game happens at a set time)
 
-<!-- gameslate:game-support:end -->
+<!-- mabel:game-support:end -->
 
 ## Builds & Asset Extraction
 
 | Disc | Build id | Data track's sha1 | Which copy, and where the sha1 is from |
 |---|---|---|---|
-| US, version 1.1, `SLUS-00707` | `SLUS-00707.1c2b2258` | `543b010e714ff2d2bbe4f099afd76fbff8f59cbd` | Ours, from `gameslate drive sha1` (2026-12-29). The maps were built from it and every run was on it |
-| US, version 1.1, `SLUS-00707` | `SLUS-00707.1c2b2258` | `34278d31d9b9b12b3b5db5e45bcbe548991ecbc7` | The one published for "Silent Hill (USA)", not from our own `gameslate drive sha1`: no copy of it was here, and ours gives it once 154 sectors outside every file are written anew (below). Nothing was built from it |
+| US, version 1.1, `SLUS-00707` | `SLUS-00707.1c2b2258` | `543b010e714ff2d2bbe4f099afd76fbff8f59cbd` | Ours, from `mabel drive sha1` (2026-12-29). The maps were built from it and every run was on it |
+| US, version 1.1, `SLUS-00707` | `SLUS-00707.1c2b2258` | `34278d31d9b9b12b3b5db5e45bcbe548991ecbc7` | The one published for "Silent Hill (USA)", not from our own `mabel drive sha1`: no copy of it was here, and ours gives it once 154 sectors outside every file are written anew (below). Nothing was built from it |
 
 - **Our copy isn't the published dump, and the game on the two is the same** (2026-12-29). They differ in 154 of 262,115 sectors: 12 to 15, before the disc's
   list of files, and the last 150, after the end of its last file. In ours those are blank with no form bit and no checksum, and the last two hold junk from where the

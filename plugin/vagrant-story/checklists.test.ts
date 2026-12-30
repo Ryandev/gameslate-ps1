@@ -1,6 +1,6 @@
 /*! Derived from ser-pounce/rood-reverse (CC0-1.0) */
 import fs from 'node:fs';
-import { CollectibleEntrySchema, evaluate, type CollectibleEntry, type GameState } from '@gameslate/sdk';
+import { CollectibleEntrySchema, evaluate, type CollectibleEntry, type GameState } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { VS_ACTIONS, VS_EXE_ACTIONS_FILE_OFFSET, VS_EXE_ARTS_POINTS_FILE_OFFSET } from './addresses.js';
 import { vsExtractor } from './assets.js';

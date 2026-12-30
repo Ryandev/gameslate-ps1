@@ -1,4 +1,4 @@
-import type { CollectibleEntry, Condition } from '@gameslate/sdk';
+import type { CollectibleEntry, Condition } from '@mabelguide/sdk';
 import { parseXgStringTable, splitXgArchive, XG_DISC_DIRS, type XgDiscFs } from './addresses.js';
 import { XG_HEROES } from './items.js';
 

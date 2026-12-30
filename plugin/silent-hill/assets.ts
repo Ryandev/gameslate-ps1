@@ -1,5 +1,5 @@
-import { guard, guardNotNull, isCoreInput, type AssetDescriptor, type AssetList, type AssetOutput, type InputFile } from '@gameslate/sdk';
-import type { AssetExtractor } from '@gameslate/sdk/plugin';
+import { guard, guardNotNull, isCoreInput, type AssetDescriptor, type AssetList, type AssetOutput, type InputFile } from '@mabelguide/sdk';
+import type { AssetExtractor } from '@mabelguide/sdk/plugin';
 import { openPsxDisc, type PsxDisc } from '../psx-iso.js';
 import { SH_BUILDS, type ShBuild } from './addresses.js';
 import { isShPlace, SH_PLACED_MAPS, type ShPlace } from './places.js';

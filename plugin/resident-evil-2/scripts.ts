@@ -1,4 +1,4 @@
-import { append, extent, guard, type Bytes } from '@gameslate/sdk';
+import { append, extent, guard, type Bytes } from '@mabelguide/sdk';
 
 /*
  * What a room's own scripts put in it, from the room's file on the disc. A script is a row of steps, each a number and as

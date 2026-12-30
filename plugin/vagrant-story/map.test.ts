@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { decodeHeights, isValidAssetOutput, type InputFile } from '@gameslate/sdk';
+import { decodeHeights, isValidAssetOutput, type InputFile } from '@mabelguide/sdk';
 import type { Vec3 } from '../topdown.js';
 import { VS_US_BUILD } from './addresses.js';
 import { vsExtractor } from './assets.js';

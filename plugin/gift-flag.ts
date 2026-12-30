@@ -9,7 +9,7 @@
  * or more than one passes, the gift has none: a pin that never ticks beats one that ticks wrongly.
  */
 
-import { append } from '@gameslate/sdk';
+import { append } from '@mabelguide/sdk';
 
 export interface ScriptBit {
     /** Byte of the script variables the game saves. */

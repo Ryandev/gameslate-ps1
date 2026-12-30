@@ -1,5 +1,5 @@
 import fs from 'node:fs';
-import { GameStateSchema, type GameState } from '@gameslate/sdk';
+import { GameStateSchema, type GameState } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { readsThatDontAbort } from '../fake-psx.js';

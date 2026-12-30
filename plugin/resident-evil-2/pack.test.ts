@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
-import { checkCatalogue, createEvaluationContext, createPackViewContext, evaluate, layoutSlotViews, namesMatcher, spoilerProblems, themeProblems, themesTooClose, unseenNames, type GameState } from '@gameslate/sdk';
+import { checkCatalogue, createEvaluationContext, createPackViewContext, evaluate, layoutSlotViews, namesMatcher, spoilerProblems, themeProblems, themesTooClose, unseenNames, type GameState } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import plugin from '../live.js';
 import { CLAIRES_DISC, seedRe2Console, type Console } from './console.fixtures.js';
@@ -118,7 +118,7 @@ describe('Resident Evil 2’s pages', () => {
     it('RE2-35: every file is code the plugin’s build takes', async () => {
         const root = path.resolve(import.meta.dirname, '../..');
         /* asked for, not guessed: a checkout may have no `node_modules` */
-        const checks = path.dirname(createRequire(import.meta.url).resolve('@gameslate/sdk/build'));
+        const checks = path.dirname(createRequire(import.meta.url).resolve('@mabelguide/sdk/build'));
         const { findUnboundedCalls } = (await import(path.join(checks, 'spread-limit.mjs'))) as Finder<'findUnboundedCalls'>;
         const { findTypeAssertions } = (await import(path.join(checks, 'type-assertions.mjs'))) as Finder<'findTypeAssertions'>;
         const files = fs.readdirSync(import.meta.dirname, { recursive: true, encoding: 'utf8' }).filter(f => f.endsWith('.ts') && !/\.(test|fixtures)\.ts$/.test(f));

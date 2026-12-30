@@ -1,4 +1,4 @@
-import { guardNotNull, isValidAssetOutput, type InputFile } from '@gameslate/sdk';
+import { guardNotNull, isValidAssetOutput, type InputFile } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { openPsxDisc, type PsxDisc } from '../../psx-iso.js';
 import { findShFile, listShFiles, readShFile } from './disc-files.js';

@@ -8,7 +8,7 @@ import {
     type Condition,
     type GameState,
     type WalkthroughStep,
-} from '@gameslate/sdk';
+} from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { consolePsx } from '../fake-psx.js';
 import { openPsxDisc } from '../psx-iso.js';

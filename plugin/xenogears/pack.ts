@@ -7,7 +7,7 @@ import type {
     ReferenceEntry,
     StatusStripView,
     Walkthrough,
-} from '@gameslate/sdk';
+} from '@mabelguide/sdk';
 import {
     XG_CHECKLISTS_FILE,
     XG_DEATHBLOWS_KEY,

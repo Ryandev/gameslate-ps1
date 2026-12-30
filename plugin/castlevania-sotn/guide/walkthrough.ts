@@ -1,4 +1,4 @@
-import type { Condition, Walkthrough, WalkthroughStep } from '@gameslate/sdk';
+import type { Condition, Walkthrough, WalkthroughStep } from '@mabelguide/sdk';
 import { fightNamedWhen, findBossPinId } from '../bosses.js';
 import { placeReachedWhen, SECOND_CASTLE_OPEN } from '../story.js';
 import {
@@ -13,7 +13,7 @@ import {
 
 /*
  * The story in chapters, both castles. Our own words, cut from the git-ignored
- * private/sotn/master.md and checked with `gameslate-plugin overlap`. Written for a player who
+ * private/sotn/master.md and checked with `mabel-plugin overlap`. Written for a player who
  * knows the genre: where to go and what opens it, no hand-holding. A step ticks from the game's
  * own record (a relic or ring held, a time-attack clear, a castle flag); a step with no record
  * has no `done` and reads not tracked. A step's place reveals it (pack.ts `withStepReveals`), so a

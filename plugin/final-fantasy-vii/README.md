@@ -1,6 +1,6 @@
 # Final Fantasy VII
 
-<!-- gameslate:game-support:start -->
+<!-- mabel:game-support:start -->
 
 | Game | Builds | Map & Layers | Camera | Live on Map | Pins & Wayfind | Inventory & Missions | Ref & AI |
 |---|---|---|---|---|---|---|---|
@@ -12,17 +12,17 @@ Map 13 of 23, Items 5 of 9, Missions 3 of 7, Manual 3 of 14, Chat 2 of 3
 
 Not in this game: 3D tilt (Each place is one painting, seen from one side); Height shading (Each place is one painting, with its height painted in); Switch floors (Each place is one painting, with no floors to choose); Floor names as in the game (Places have no floors to name); Other floors shown faintly (Places have no floors to show); Enemies (Nearly every enemy is met at random, and is not there to see before the fight); Enemy pictures (Nearly every enemy is met at random, and is not there to see before the fight); Rivals and other players (Nobody races you); Tap a stair to change floor (Places have no floors to change); Timeline or best results (Nothing in the game happens at a set time)
 
-<!-- gameslate:game-support:end -->
+<!-- mabel:game-support:end -->
 
 ## Builds & Asset Extraction
 
 | Disc | Build id | Data track's sha1 | Which copy, and where the sha1 is from |
 |---|---|---|---|
-| US Disc 1 | `SCUS-94163.580ff3b7` | `b826223c713e2d25b05512e16b362d29ceecab37` | Ours, from `gameslate drive sha1` (2026-12-28). Every map was built from it |
-| US Disc 1 | `SCUS-94163.580ff3b7` | `1f890164ac4daeba07def64bb5b636bfaa1d3ab9` | The published dump, not from our own `gameslate drive sha1`: compared with ours sector by sector (below). Nothing was built from it |
-| US Disc 2 | `SCUS-94164.580ff3b7` | `9b8456c661722b032e24f2596840b06ea5cbdd46` | Ours, from `gameslate drive sha1` (2026-12-28), and the published one |
-| US Disc 3 | `SCUS-94165.580ff3b7` | `3328a03660fb306006154212234f5d1d35e32fb4` | Ours, from `gameslate drive sha1` (2026-12-28) |
-| US Disc 3 | `SCUS-94165.580ff3b7` | `0d9614fcd1288bbff2c53e690c6f626d3ac28fd0` | The published dump, not from our own `gameslate drive sha1`: no copy of it was here, and ours gives this sha1 once changed as Disc 1's differs (below). Nothing was built from it |
+| US Disc 1 | `SCUS-94163.580ff3b7` | `b826223c713e2d25b05512e16b362d29ceecab37` | Ours, from `mabel drive sha1` (2026-12-28). Every map was built from it |
+| US Disc 1 | `SCUS-94163.580ff3b7` | `1f890164ac4daeba07def64bb5b636bfaa1d3ab9` | The published dump, not from our own `mabel drive sha1`: compared with ours sector by sector (below). Nothing was built from it |
+| US Disc 2 | `SCUS-94164.580ff3b7` | `9b8456c661722b032e24f2596840b06ea5cbdd46` | Ours, from `mabel drive sha1` (2026-12-28), and the published one |
+| US Disc 3 | `SCUS-94165.580ff3b7` | `3328a03660fb306006154212234f5d1d35e32fb4` | Ours, from `mabel drive sha1` (2026-12-28) |
+| US Disc 3 | `SCUS-94165.580ff3b7` | `0d9614fcd1288bbff2c53e690c6f626d3ac28fd0` | The published dump, not from our own `mabel drive sha1`: no copy of it was here, and ours gives this sha1 once changed as Disc 1's differs (below). Nothing was built from it |
 
 **Two copies of Disc 1 and of Disc 3 are read, and the game on them is the same** (core #1059, 2026-12-29). Disc 1 against the published dump: the same boot program, and 1,867 of 317,787 sectors differ. Each of those is blank in ours, and only the form bit of its sub-header and the checksum that follows from it differ: no byte of game data does. The published dump of Disc 3 was never here: making that same change to ours, in 1,298 blank sectors before the last 150, gives its sha1 exactly, and the same rule on Disc 1 gives Disc 1's.
 
@@ -76,7 +76,7 @@ Where the wiki and the discs differ, the discs are followed: a run of ground til
 - **Names the disc misspells** are mended (`FF7_SPELLINGS`): "Nothern", "Canon" and some twenty set unlike their neighbours, such as "Mideel,Clinic". "Corral Valley" and "Cet Wall" stay as the disc has them.
 - **Fights:** the player stays where the fight began, with each enemy still in it beside him: its name, a bar of its health and, on its card, what it is weak to, resists, is immune to and absorbs. The game fights on a ground of its own, so that they are here is the game's, and how they stand, in a ring round him, is ours. The cards are built from the disc's fights (`enemies.ts`), by name and level; two records alike in both say only what holds for each.
 - **The World Map** is the game's ground drawn from above with its own textures, 2304 by 1792, north up. It is the world as the story begins: the blocks that take others' place later are left out. So are the game's names of regions.
-- **Names on the World Map** are the places one enters from it, read off the disc: the World Map's scripts (`WM0.EV`), the ground that runs each, and the field each opens (`FIELD.TBL`). The game keeps no list of the towns visited (nothing is marked on walking into Kalm), so a name shows once **the story has reached it**, by the number its place has in `place-story.ts`, or once this device has seen the player there. It never means "visited". Nibelheim and Mt. Nibel wait until the way there opens: the memory told in Kalm is played in their own fields and doesn’t count. **Mystery House and the four materia caves** are named only once this device has seen the player in them, for the story sends nobody there, so a cave entered before GameSlate ran has no name until it is entered again. An open plain and a place the game calls "???" have none. Five shared saves made on the World Map have the player beside one of these ways in, all within 1% of the world's width of it. The names have not been seen beside the game's own screen.
+- **Names on the World Map** are the places one enters from it, read off the disc: the World Map's scripts (`WM0.EV`), the ground that runs each, and the field each opens (`FIELD.TBL`). The game keeps no list of the towns visited (nothing is marked on walking into Kalm), so a name shows once **the story has reached it**, by the number its place has in `place-story.ts`, or once this device has seen the player there. It never means "visited". Nibelheim and Mt. Nibel wait until the way there opens: the memory told in Kalm is played in their own fields and doesn’t count. **Mystery House and the four materia caves** are named only once this device has seen the player in them, for the story sends nobody there, so a cave entered before Mabel ran has no name until it is entered again. An open plain and a place the game calls "???" have none. Five shared saves made on the World Map have the player beside one of these ways in, all within 1% of the world's width of it. The names have not been seen beside the game's own screen.
 - **Under the sea and in the snowfield** the World Map has grounds of their own. Each is a place here, without a map: the player is never drawn on the overworld there, nor while the game changes from one ground to another, nor on a ground it doesn't know. A fight met there keeps its place.
 
 ## Vitals, Inventory, Missions & Reference

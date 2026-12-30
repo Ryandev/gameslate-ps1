@@ -54,11 +54,11 @@ panels:
 
 ## Builds & Asset Extraction
 
-- **Supported Build (`SLUS-01363.12d8bb23`)**: North American PlayStation release (`Final Fantasy Chronicles — Chrono Trigger`, `SLUS_013.63;1` boot executable, 192,512 bytes), with data-track SHA-1 `d169c65f4d2ed543ac9bcb961e429c04a2674f28` from `gameslate drive sha1` (`2026-12-13`), verified from power-on in BizHawk 2.10 (`Nymashock`, `SCPH-5501` BIOS) (`verification: attract_only`).
+- **Supported Build (`SLUS-01363.12d8bb23`)**: North American PlayStation release (`Final Fantasy Chronicles — Chrono Trigger`, `SLUS_013.63;1` boot executable, 192,512 bytes), with data-track SHA-1 `d169c65f4d2ed543ac9bcb961e429c04a2674f28` from `mabel drive sha1` (`2026-12-13`), verified from power-on in BizHawk 2.10 (`Nymashock`, `SCPH-5501` BIOS) (`verification: attract_only`).
   - Decomp search (`2026-12-13`): no permissive or open-source Chrono Trigger PlayStation decompilation exists; every PS1 RAM address, non-contiguous 3-segment SNES WRAM translation (`0x80010000` `$7F`, `0x80020000` `$7E:2000..FFFF`, `0x8002E000` `$7E:0000..1FFF`), overlay ID tag (`0x8009FC00`), multi-chunk SNES-LZ stream, and RLE collision format was derived clean-room from `SLUS_013.63`, `GAME1/KOK.BIN`, `GAME1/KAZ.BIN`, `GAME1/K_NEW3.BIN`, `GAME1/KAZ_ROM.BIN`, `GAME2/MC_WRITE.BIN`, `ROM.BIN`, `DATA/SUBMAP.DAT`, and `IMAI/*.TIM`.
   - Rooms' names (`2026-12-25`, CT-17): which room is which, from Data Crystal's list of the game's locations (GFDL), read for the facts; a title is the game's own name for a place, or says what the room is or looks like (`rooms.ts`), each checked against the doors on the disc and the room as drawn. It put right many rooms named by guess before, and the two last worlds, which were the wrong way round (`0x1F6` is the Last Village's, `0x1F7` 1999 A.D.'s).
   - Bosses (`2026-12-25`): which kinds are bosses, from Data Crystal's list of enemy ids (GFDL) and Wikibooks' walkthrough (CC BY-SA); ids only, no text, each checked against the name the disc gives it.
-- **Asset Extraction (`gameslate extract-assets chrono-trigger`)**: Extracts all visual and structural assets locally inside QuickJS from the player's disc:
+- **Asset Extraction (`mabel extract-assets chrono-trigger`)**: Extracts all visual and structural assets locally inside QuickJS from the player's disc:
   - **7 lossless WebP ROM icons**: the **Playable Character Portraits** (`Crono`, `Marle`, `Lucca`, `Robo`, `Frog`, `Ayla`, `Magus`) from `IMAI/PICCHARA.BIN` 8bpp PS1 TIMs (`64x64`).
   - **26 Official Chapter Titles (`chapters` `labels` asset)**: extracted directly from `GAME2/MC_WRITE.BIN` (`0xD85C` pointer table) so mission titles use the player's own disc strings without committing game text.
   - **All 8 Era World Maps** (`1000-ad`, `600-ad`, `2300-ad`, `65000000-bc`, `12000-bc-dark-ages`, `12000-bc-zeal`, `1999-ad`, `12000-bc-antiquity`): `96 x 64` metatile (`1536 x 1024` px) continent, forest, mountain, and ocean vector maps extracted from `GAME1/KAZ_ROM.BIN` (`0x7FD00`..`0x7FF80`), pinned with every town, dome, castle, dungeon, and Time Gate entrance.
@@ -87,7 +87,7 @@ panels:
 
 ## Limitations
 
-- **Not tracked:** what the leader's level takes in all (for a bar), until the game has loaded its own table since GameSlate started: in the field no place holds it dependably, so it waits for an Overworld, a battle, a menu or a file's load. The EXP left is always there.
+- **Not tracked:** what the leader's level takes in all (for a bar), until the game has loaded its own table since Mabel started: in the field no place holds it dependably, so it waits for an Overworld, a battle, a menu or a file's load. The EXP left is always there.
 - **Not tracked:** standard shop consumables (`Tonic`, `Heal`, `Revive`, `Shelter`) and non-relic store-bought weapons/armors are not listed individually in the Inventory slot grids.
 - **Not tracked:** the Fair's Silver Points, the Telepod's warp and the game-over screen (the Untracked table under Verification): no run has shown them, so the app says not tracked rather than 0 or missing.
 - **Not tracked:** the last fight. The game saves nothing after Lavos falls but a New Game +, which starts the story again, so the last chapter never ticks, and Next stays on "Defeat Lavos" once every quest is done.

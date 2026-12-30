@@ -1,4 +1,4 @@
-import type { CatalogueChip, Condition } from '@gameslate/sdk';
+import type { CatalogueChip, Condition } from '@mabelguide/sdk';
 import { walkthrough } from './walkthrough.js';
 
 /*

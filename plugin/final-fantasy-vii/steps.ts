@@ -1,4 +1,4 @@
-import type { Condition } from '@gameslate/sdk';
+import type { Condition } from '@mabelguide/sdk';
 import type { FF7_MARKS } from './addresses.js';
 import { ff7FieldLocation, FF7_SEABED_ID, FF7_SNOWFIELD_ID, FF7_WORLD_ID } from './source.js';
 

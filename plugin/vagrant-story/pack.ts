@@ -1,5 +1,5 @@
 /*! Derived from ser-pounce/rood-reverse (CC0-1.0) */
-import { evaluate, type Catalogue, type GamePack, type GameState, type StatusStripView } from '@gameslate/sdk';
+import { evaluate, type Catalogue, type GamePack, type GameState, type StatusStripView } from '@mabelguide/sdk';
 import { psxTheme } from '../psx-theme.js';
 import {
     VS_ABILITIES_KEY,

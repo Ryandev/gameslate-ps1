@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { guardNotNull, isValidAssetOutput, meshProblem } from '@gameslate/sdk';
+import { guardNotNull, isValidAssetOutput, meshProblem } from '@mabelguide/sdk';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { consolePsx } from '../../fake-psx.js';
 import { SH_BUILDS } from '../addresses.js';

@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { SOTN_CASTLE_FLAG, SOTN_CASTLE_FLAGS_BYTES, SOTN_NAME_CARD_FLAG } from './addresses.js';
-import { evaluate, getCounterView, packViewsFor, reachedAreas, GameManifestSchema, type GameState } from '@gameslate/sdk';
+import { evaluate, getCounterView, packViewsFor, reachedAreas, GameManifestSchema, type GameState } from '@mabelguide/sdk';
 import { sotnPack } from './pack.js';
 import { castleFlagsToState, placeReachedWhen, roomsToTenthsOfPercent, SOTN_MAP_COVERAGE_COUNTER } from './story.js';
 import { timeAttackToClock } from './views.js';

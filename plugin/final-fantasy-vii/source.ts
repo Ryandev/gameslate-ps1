@@ -1,5 +1,5 @@
-import { append, guardNotNull, type GameState } from '@gameslate/sdk';
-import type { GamePlugin } from '@gameslate/sdk/plugin';
+import { append, guardNotNull, type GameState } from '@mabelguide/sdk';
+import type { GamePlugin } from '@mabelguide/sdk/plugin';
 import { FF7_ASKED, FF7_BATTLE, FF7_BUILDS, FF7_EMPTY, FF7_GAME_ID, FF7_GROUND, FF7_MARKS, FF7_MODE, type Ff7Build } from './addresses.js';
 import { FF7_BOSSES, FF7_ELEMENTS, FF7_ENEMY_NAMES, ff7EnemyKey } from './enemy-names.js';
 import { FF7_TRACKED, type Ff7EvidenceGroup } from './evidence.js';

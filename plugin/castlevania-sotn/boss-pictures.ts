@@ -1,4 +1,4 @@
-import { guard } from '@gameslate/sdk';
+import { guard } from '@mabelguide/sdk';
 import { psx4bppToRgba } from '../psx-tim.js';
 import { cutTo } from './enemy-figure.js';
 import type { SotnPicture } from './pictures.js';

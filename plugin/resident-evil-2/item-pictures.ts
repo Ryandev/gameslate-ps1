@@ -1,4 +1,4 @@
-import { guard, guardNotNull, type AssetOutput } from '@gameslate/sdk';
+import { guard, guardNotNull, type AssetOutput } from '@mabelguide/sdk';
 import type { PsxDisc } from '../psx-iso.js';
 import { decodePsxTim, type DecodedPsxTim } from '../psx-tim.js';
 import { RE2_ITEMS } from './items.js';

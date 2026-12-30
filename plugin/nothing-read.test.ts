@@ -1,4 +1,4 @@
-import { ActorNotesFileSchema, createEvaluationContext, evaluate, guardNotNull, resolveNamedConditions, type ActorFacts, type Catalogue, type Condition, type GameState } from '@gameslate/sdk';
+import { ActorNotesFileSchema, createEvaluationContext, evaluate, guardNotNull, resolveNamedConditions, type ActorFacts, type Catalogue, type Condition, type GameState } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import {
     SOTN_ADDR_API_EQUIP_DEFS,

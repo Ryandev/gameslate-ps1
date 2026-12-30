@@ -9,7 +9,7 @@ import {
     type GameState,
     type ReferenceEntry,
     type SpoilerLevel,
-} from '@gameslate/sdk';
+} from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import {
     SOTN_BODY_ITEM_COUNT,

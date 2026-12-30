@@ -1,4 +1,4 @@
-import { guard, guardNotNull } from '@gameslate/sdk';
+import { guard, guardNotNull } from '@mabelguide/sdk';
 import type {
     Catalogue,
     CatalogueCounter,
@@ -9,7 +9,7 @@ import type {
     GamePack,
     ReferenceEntry,
     Walkthrough,
-} from '@gameslate/sdk';
+} from '@mabelguide/sdk';
 import { specToChecklistFacts, specToGuideFacts } from '../entry-facts.js';
 import { psxTheme } from '../psx-theme.js';
 import { SOTN_ALUCARDS_EVENTS, SOTN_GAME_ID, SOTN_HEART_ICON_ID, SOTN_RICHTER_ELIMINATED_EVENTS } from './addresses.js';
@@ -629,7 +629,7 @@ const catalogue: Catalogue = {
                 ...(sp.needsText ? { needsText: sp.needsText } : {}),
                 ...(sp.castNote ? { notes: [sp.castNote] } : {}),
                 done: { flag: sp.flagId },
-                /* one rule with How to Play's spells (gameslate#540) */
+                /* one rule with How to Play's spells (mabelguide#540) */
                 revealWhen: { flag: sp.flagId },
             })),
         },

@@ -5,8 +5,8 @@ import {
     type AssetOutput,
     type InputFile,
     type MissionLabels,
-} from '@gameslate/sdk';
-import type { AssetExtractor } from '@gameslate/sdk/plugin';
+} from '@mabelguide/sdk';
+import type { AssetExtractor } from '@mabelguide/sdk/plugin';
 import { openPsxDisc, type PsxDisc } from '../psx-iso.js';
 import {
     MENU_PRD_RECORD,

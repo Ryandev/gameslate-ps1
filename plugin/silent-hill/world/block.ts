@@ -1,4 +1,4 @@
-import { Bytes, guard } from '@gameslate/sdk';
+import { Bytes, guard } from '@mabelguide/sdk';
 
 /*
  * The game's world, as its files have it: squares of 40 m, each a file of its own (kind 6), and the pieces the

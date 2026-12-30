@@ -1,4 +1,4 @@
-import { goalPinProblems, knownGoalPins, type Walkthrough } from '@gameslate/sdk';
+import { goalPinProblems, knownGoalPins, type Walkthrough } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { ccPack } from './chrono-cross/pack.js';
 import { CC_WAYS_IN } from './chrono-cross/places.js';

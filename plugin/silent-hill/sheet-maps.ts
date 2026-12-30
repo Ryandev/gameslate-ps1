@@ -1,4 +1,4 @@
-import { guardNotNull, meshWithCells, type Condition, type FloorplanDrawingOutput, type LocationMeta, type MapLandmark, type MapLayer } from '@gameslate/sdk';
+import { guardNotNull, meshWithCells, type Condition, type FloorplanDrawingOutput, type LocationMeta, type MapLandmark, type MapLayer } from '@mabelguide/sdk';
 import { CONSTANTS } from './decomp-addresses.js';
 import { SH_PLACE_NAMES, SH_PLACE_REACHED, type ShPlace } from './places.js';
 import { SH_HOSPITAL, SH_HOSPITAL_CHANGED, SH_SCHOOL, SH_SCHOOL_CHANGED, shSheetsOf } from './sheet-numbers.js';

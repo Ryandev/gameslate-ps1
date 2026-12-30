@@ -1,6 +1,6 @@
 # The Map's ground shaded by height
 
-The look is the core's (`gameslate/docs/specs/map.md`, MAP-65 to MAP-92): ground at the player's height
+The look is the core's (`mabel/docs/specs/map.md`, MAP-65 to MAP-92): ground at the player's height
 is always the same mid grey, higher ground is lighter, lower ground darker. _(the maintainer,
 2026-12-23, core #291: for "any map outline")_ Here: what these games hand over for it.
 

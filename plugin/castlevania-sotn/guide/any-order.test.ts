@@ -1,4 +1,4 @@
-import { createEvaluationContext, evaluate, findNextStep, guardNotNull, type Condition, type GameState } from '@gameslate/sdk';
+import { createEvaluationContext, evaluate, findNextStep, guardNotNull, type Condition, type GameState } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { sotnPack } from '../pack.js';
 import { TA, timeAttack } from './conditions.js';

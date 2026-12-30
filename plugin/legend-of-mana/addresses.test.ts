@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { AddressSpecSchema, buildAddressTable, expandEnv } from '@gameslate/sdk/host';
+import { AddressSpecSchema, buildAddressTable, expandEnv } from '@mabelguide/sdk/host';
 import { describe, expect, it } from 'vitest';
 import {
     LOM_ADDR_ABILITY_BITS,

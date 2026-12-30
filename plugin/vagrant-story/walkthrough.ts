@@ -1,4 +1,4 @@
-import type { Condition, Walkthrough, WalkthroughStep } from '@gameslate/sdk';
+import type { Condition, Walkthrough, WalkthroughStep } from '@mabelguide/sdk';
 import { VS_ROOMS_SET, vsBit } from './checklists.js';
 import { vsFoundFlag } from './items.js';
 

@@ -5,8 +5,8 @@ import {
     type AssetList,
     type AssetOutput,
     type InputFile,
-} from '@gameslate/sdk';
-import type { AssetExtractor } from '@gameslate/sdk/plugin';
+} from '@mabelguide/sdk';
+import type { AssetExtractor } from '@mabelguide/sdk/plugin';
 import { openPsxDisc, type PsxDisc } from '../psx-iso.js';
 import { VS_EXE_ZONE_MAP_FILE_OFFSET, VS_MAINMENU_ITEM_ACTIONS_OFFSET, VS_US_BUILD } from './addresses.js';
 import { CHECKLISTS_ASSET_ID, vsChecklistsFile } from './checklists.js';

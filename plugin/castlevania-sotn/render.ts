@@ -1,4 +1,4 @@
-import { extent } from '@gameslate/sdk';
+import { extent } from '@mabelguide/sdk';
 import { VIEW_WIDTH } from '../topdown.js';
 import { SOTN_STAGE_OVERLAY_ADDR } from './addresses.js';
 import { psxBlend, PsxGpu, PsxGpuError, VRAM_H, VRAM_W, type PsxVram } from '../psx-gpu.js';

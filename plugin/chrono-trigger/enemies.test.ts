@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { createEvaluationContext, evaluate, guardNotNull, type GameState } from '@gameslate/sdk';
+import { createEvaluationContext, evaluate, guardNotNull, type GameState } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { CT_DISC_OFFSETS } from './addresses.js';
 import { CT_BOSS_KINDS } from './battle.js';

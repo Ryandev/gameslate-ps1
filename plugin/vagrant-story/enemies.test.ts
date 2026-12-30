@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { GameStateSchema, type EnemyActor, type GameState } from '@gameslate/sdk';
+import { GameStateSchema, type EnemyActor, type GameState } from '@mabelguide/sdk';
 import { consolePsx, readsThatDontAbort } from '../fake-psx.js';
 import { openPsxDisc } from '../psx-iso.js';
 import {

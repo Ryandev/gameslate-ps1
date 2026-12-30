@@ -1,4 +1,4 @@
-import { createEvaluationContext, findNextStep, type GameState, type Walkthrough } from '@gameslate/sdk';
+import { createEvaluationContext, findNextStep, type GameState, type Walkthrough } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import plugin from './live.js';
 

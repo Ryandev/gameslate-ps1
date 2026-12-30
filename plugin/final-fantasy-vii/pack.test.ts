@@ -1,4 +1,4 @@
-import { checkCatalogue, createEvaluationContext, createPackViewContext, evaluate, layoutSlotViews, namesMatcher, packViewsFor, progressCountProblems, spoilerProblems, themeProblems, themesTooClose, type GameState } from '@gameslate/sdk';
+import { checkCatalogue, createEvaluationContext, createPackViewContext, evaluate, layoutSlotViews, namesMatcher, packViewsFor, progressCountProblems, spoilerProblems, themeProblems, themesTooClose, type GameState } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import plugin from '../live.js';
 import { LEADER_HP, seedFf7Battle, seedFf7Console, writeKind } from './console.fixtures.js';

@@ -14,7 +14,7 @@ import {
     type GameState,
     type ReferenceEntry,
     type ReferenceRow,
-} from '@gameslate/sdk';
+} from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { SOTN_CASTLE_FLAGS_BYTES } from './addresses.js';
 import { inSecondCastle, SOTN_MILESTONES, SOTN_RELICS, SOTN_SPELLS } from './items.js';

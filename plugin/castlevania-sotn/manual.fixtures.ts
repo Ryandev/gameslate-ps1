@@ -1,4 +1,4 @@
-import { belongsNow, createEvaluationContext, type Catalogue, type GameState } from '@gameslate/sdk';
+import { belongsNow, createEvaluationContext, type Catalogue, type GameState } from '@mabelguide/sdk';
 
 /**
  * The titles a section of Ref draws twice with this state: an entry is drawn unless its `when` reads

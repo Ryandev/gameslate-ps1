@@ -1,4 +1,4 @@
-import { guard, guardNotNull, type Condition, type ReferenceEntry, type ReferenceRow } from '@gameslate/sdk';
+import { guard, guardNotNull, type Condition, type ReferenceEntry, type ReferenceRow } from '@mabelguide/sdk';
 import { SOTN_BAG_ITEMS, type SotnBagItem } from './equipment.js';
 import { getPickupZone, pickupId, pickupTaken, SOTN_PICKUP_STAGES } from './pickups.js';
 import { SOTN_PIECE_SOURCES } from './piece-sources.js';

@@ -1,6 +1,6 @@
-import type { Catalogue, Condition, GameState, SpoilerView } from '@gameslate/sdk';
-import { createEvaluationContext, evaluate, getMissionReach, namesMatcher, spoilerView, unseenNames } from '@gameslate/sdk';
-import { playAsNext } from '@gameslate/sdk/testing';
+import type { Catalogue, Condition, GameState, SpoilerView } from '@mabelguide/sdk';
+import { createEvaluationContext, evaluate, getMissionReach, namesMatcher, spoilerView, unseenNames } from '@mabelguide/sdk';
+import { playAsNext } from '@mabelguide/sdk/testing';
 import { describe, expect, it } from 'vitest';
 import plugin from './live.js';
 

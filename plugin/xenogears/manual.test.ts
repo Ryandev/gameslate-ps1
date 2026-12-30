@@ -9,7 +9,7 @@ import {
     spoilerView,
     type GameState,
     type ReferenceEntry,
-} from '@gameslate/sdk';
+} from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { openPsxDisc } from '../psx-iso.js';
 import { XG_DISC_DIRS, XG_RAM, openXgDiscFs, parseXgChapterRuns } from './addresses.js';

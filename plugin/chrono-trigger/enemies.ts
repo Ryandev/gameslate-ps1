@@ -1,4 +1,4 @@
-import { append, guardNotNull, type ActorFacts, type ActorNotesFile, type Condition } from '@gameslate/sdk';
+import { append, guardNotNull, type ActorFacts, type ActorNotesFile, type Condition } from '@mabelguide/sdk';
 import type { PsxDisc } from '../psx-iso.js';
 import { CT_BATTLE, CT_DISC_FILES, CT_DISC_OFFSETS, decodeCtFixedText } from './addresses.js';
 import { CT_BOSS_KINDS } from './battle.js';

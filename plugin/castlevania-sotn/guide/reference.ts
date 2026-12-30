@@ -1,4 +1,4 @@
-import type { Condition, ReferenceSection } from '@gameslate/sdk';
+import type { Condition, ReferenceSection } from '@mabelguide/sdk';
 import { roomsToTenthsOfPercent, SECOND_CASTLE_OPEN } from '../story.js';
 import {
     CENTER_OPEN,
@@ -13,7 +13,7 @@ import {
  * Ref sections a completionist reaches for: what each relic opens, in the order the castle asks
  * for them; what the second castle asks and gives; the endings and what decides them; and the
  * Master Librarian. Our own words, cut from the git-ignored private/sotn/master.md and checked
- * with `gameslate-plugin overlap`. Game facts come from sotn-decomp where it decides them (the
+ * with `mabel-plugin overlap`. Game facts come from sotn-decomp where it decides them (the
  * ending's room count, the Vlad relics' bonuses, the clock room's check), named beside them.
  * Everything past the throne room waits for the second castle (SOTN-02). A section's heading and
  * intro are drawn at every level whatever its entries gate (a Ref section has no reveal of its

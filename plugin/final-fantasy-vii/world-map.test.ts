@@ -1,4 +1,4 @@
-import type { AssetOutput } from '@gameslate/sdk';
+import type { AssetOutput } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { packLzs, u32 } from './field.fixtures.js';
 import { emptyVram, VRAM } from './vram.js';

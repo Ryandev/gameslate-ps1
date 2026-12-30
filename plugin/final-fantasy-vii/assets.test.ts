@@ -1,4 +1,4 @@
-import { isValidAssetOutput, type AssetOutput } from '@gameslate/sdk';
+import { isValidAssetOutput, type AssetOutput } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import plugin from '../assets.js';
 import { peekPsxBuildId, type PsxDisc } from '../psx-iso.js';

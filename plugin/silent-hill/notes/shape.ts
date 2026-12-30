@@ -2,7 +2,7 @@
  * The shape of Silent Hill's guide text: words only, nothing here reads the game. `steps.ts` turns a
  * step's `doneWhen` into a condition; it and `spoiler` are notes to whoever wires it, never shown.
  */
-import type { ReferenceRow } from '@gameslate/sdk';
+import type { ReferenceRow } from '@mabelguide/sdk';
 
 /** A fight the step leads to; its name is shown only where the player opens it. */
 export interface Fight {

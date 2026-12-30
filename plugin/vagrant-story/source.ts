@@ -1,6 +1,6 @@
 /*! Derived from ser-pounce/rood-reverse (CC0-1.0) */
-import { guardNotNull, type Bytes, type EnemyActor, type GameState, type NpcActor, type PlacedActor } from '@gameslate/sdk';
-import { seqlockSample, type GameMemory, type GamePlugin } from '@gameslate/sdk/plugin';
+import { guardNotNull, type Bytes, type EnemyActor, type GameState, type NpcActor, type PlacedActor } from '@mabelguide/sdk';
+import { seqlockSample, type GameMemory, type GamePlugin } from '@mabelguide/sdk/plugin';
 import {
     VS_ACTIONS,
     VS_ACTOR,

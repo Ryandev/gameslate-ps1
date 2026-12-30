@@ -6,7 +6,7 @@ import type {
     ReferenceEntry,
     StatusStripView,
     Walkthrough,
-} from '@gameslate/sdk';
+} from '@mabelguide/sdk';
 import { specToChecklistFacts, specToGuideFacts } from '../entry-facts.js';
 import { psxTheme } from '../psx-theme.js';
 import { FFT_GAME_ID } from './addresses.js';

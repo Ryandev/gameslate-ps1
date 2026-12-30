@@ -1,5 +1,5 @@
 import fs from 'node:fs';
-import { CollectibleEntrySchema, evaluate, type Condition, type GameState } from '@gameslate/sdk';
+import { CollectibleEntrySchema, evaluate, type Condition, type GameState } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { openPsxDisc, type PsxDisc } from '../psx-iso.js';
 import { caveatAbout, readReadme } from '../readme-sections.js';

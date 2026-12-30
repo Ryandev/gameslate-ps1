@@ -1,4 +1,4 @@
-import type { AssetOutput } from '@gameslate/sdk';
+import type { AssetOutput } from '@mabelguide/sdk';
 
 /*
  * PlayStation 1 `.TIM` texture & raw `ABGR1555` (`STP + BGR555` little-endian) decoders for

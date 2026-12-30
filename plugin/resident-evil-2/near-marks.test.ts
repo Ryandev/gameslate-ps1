@@ -1,4 +1,4 @@
-import { cellViewFor, createEvaluationContext, evaluate, type GameState } from '@gameslate/sdk';
+import { cellViewFor, createEvaluationContext, evaluate, type GameState } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { RE2_SAVE } from './addresses.js';
 import { HERE, markOf, seedRe2Console } from './console.fixtures.js';

@@ -1,4 +1,4 @@
-import { guard, type AssetOutput } from '@gameslate/sdk';
+import { guard, type AssetOutput } from '@mabelguide/sdk';
 import { cropRgba, decodePsxTim, psxIconOutput } from '../psx-tim.js';
 import { gunzip } from './gunzip.js';
 

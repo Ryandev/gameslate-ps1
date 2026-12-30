@@ -1,4 +1,4 @@
-import { revealOnly, type Condition, type MapLandmark } from '@gameslate/sdk';
+import { revealOnly, type Condition, type MapLandmark } from '@mabelguide/sdk';
 
 /*
  * A treasure's pins. Its name says what it is ("Treasure chest") and never what it holds, which waits

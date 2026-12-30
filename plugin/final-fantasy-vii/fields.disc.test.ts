@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
-import { catalogueRowPins, rowPinProblems } from '@gameslate/sdk';
+import { catalogueRowPins, rowPinProblems } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { openPsxDisc, type PsxDisc } from '../psx-iso.js';
 import { paintFf7Field } from './background.js';

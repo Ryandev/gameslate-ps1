@@ -1,6 +1,6 @@
 /*! Derived from yaz0r/Noah (MIT, 2024 Noah authors) */
 import fs from 'node:fs';
-import { isValidAssetOutput, type InputFile } from '@gameslate/sdk';
+import { isValidAssetOutput, type InputFile } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { openPsxDisc } from '../psx-iso.js';
 import { XG_DISC_DIRS, decodeXgText, decompressXgLzss, openXgDiscFs, type XgDiscFs } from './addresses.js';

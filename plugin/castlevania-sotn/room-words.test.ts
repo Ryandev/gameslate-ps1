@@ -1,4 +1,4 @@
-import { createEvaluationContext, namesMatcher, SPOILER_LEVELS, unseenNames, type GameState } from '@gameslate/sdk';
+import { createEvaluationContext, namesMatcher, SPOILER_LEVELS, unseenNames, type GameState } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { castleCellId } from './castle-map.js';
 import { openSotnDisc, openSotnDiscFiles, SOTN_ROM_PATH } from './disc.fixtures.js';

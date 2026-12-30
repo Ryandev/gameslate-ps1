@@ -1,4 +1,4 @@
-import type { CollectibleEntry, Condition } from '@gameslate/sdk';
+import type { CollectibleEntry, Condition } from '@mabelguide/sdk';
 import { SOTN_BODY_ITEM_COUNT, SOTN_HAND_ITEM_COUNT } from './addresses.js';
 import { SOTN_RELICS, SOTN_SPELLS } from './items.js';
 import { sotnLocationName } from './places.js';

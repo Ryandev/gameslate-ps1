@@ -1,4 +1,4 @@
-import type { PluginModule } from '@gameslate/sdk/plugin';
+import type { PluginModule } from '@mabelguide/sdk/plugin';
 import { sotnPack } from './castlevania-sotn/pack.js';
 import { sotnSource } from './castlevania-sotn/source.js';
 import { ccPack } from './chrono-cross/pack.js';

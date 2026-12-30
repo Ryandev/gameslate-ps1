@@ -89,6 +89,6 @@ Xenogears': Ref read like the manuals that used to come with games.
   it as loading. (2026-12-28, the lead's brief)
 - **FFT-31** Each of the 20 jobs has a face, in Ref's job tree and on Ramza's own checklist: the one the game's unit lists draw
   of a man of that job, a woman for the Dancer, built from the player's disc. On the checklist it waits with the job's
-  name. (2026-12-29, gameslate-ps1#9)
+  name. (2026-12-29, mabelguide-ps1#9)
 - **FFT-27** Before a battle the deployment screen reads as paused, and the black before it, while it loads, as loading.
   (2026-12-28)

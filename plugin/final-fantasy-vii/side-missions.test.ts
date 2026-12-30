@@ -1,4 +1,4 @@
-import { createEvaluationContext, evaluate, getMissionStatus, type GameState } from '@gameslate/sdk';
+import { createEvaluationContext, evaluate, getMissionStatus, type GameState } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { stateAt } from './guide.fixtures.js';
 import { ff7Pack } from './pack.js';

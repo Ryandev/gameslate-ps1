@@ -5,7 +5,7 @@
  * (`SMALL/MON.BIN` `subType` bit indices at `0x8005FF3C`).
  */
 
-import type { Condition } from '@gameslate/sdk';
+import type { Condition } from '@mabelguide/sdk';
 
 export interface VsFlagItemSpec {
     readonly offset: number;

@@ -1,4 +1,4 @@
-import type { InputFile } from '@gameslate/sdk';
+import type { InputFile } from '@mabelguide/sdk';
 
 /*
  * A made-up disc in the shape of Silent Hill's: its list of files, a scrambled main program with made-up

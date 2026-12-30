@@ -1,4 +1,4 @@
-import type { Catalogue, CatalogueSlot, Condition, GamePack, GameState, StatusStripView } from '@gameslate/sdk';
+import type { Catalogue, CatalogueSlot, Condition, GamePack, GameState, StatusStripView } from '@mabelguide/sdk';
 import { psxTheme } from '../psx-theme.js';
 import { RE2_GAME_ID } from './addresses.js';
 import { RE2_FLAG_SETS } from './flag-sets.js';

@@ -1,4 +1,4 @@
-import { guard, guardNotNull } from '@gameslate/sdk';
+import { guard, guardNotNull } from '@mabelguide/sdk';
 import { SH_BLOCK_M, type ShPart, type ShPieces, type ShPlacedPiece } from './block.js';
 import { shSquareId, type ShSet, type ShWorld } from './block-sets.js';
 import type { ShDrawnSquare } from './floors.js';

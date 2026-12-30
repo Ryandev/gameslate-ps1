@@ -1,4 +1,4 @@
-import type { Condition } from '@gameslate/sdk';
+import type { Condition } from '@mabelguide/sdk';
 import { WALKTHROUGH } from './notes/walkthrough.js';
 import { shItemId, type ShItem } from './items.js';
 import type { ShPlace } from './places.js';

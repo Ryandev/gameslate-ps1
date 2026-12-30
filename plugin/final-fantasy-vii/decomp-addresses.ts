@@ -1,10 +1,10 @@
 /*
  * Addresses from the ff7-decomp decompilation (commit 33ce78c), by
- * gameslate-plugin addresses ff7-addresses.json:
+ * mabel-plugin addresses ff7-addresses.json:
  * - symbols from config/symbols.main.us.txt, config/symbols.battle.txt, config/symbols.field.us.txt;
  * - offsets, sizes and constants from a probe of include/game.h, src/field/field_private.h, src/battle/battle.h, src/world/world.h,
  *   compiled by clang-18 --target=mipsel-unknown-linux-gnu -mabi=32 -fno-pic -std=gnu89 -ffreestanding -nostdinc -isystem /usr/lib/llvm-18/lib/clang/18/include -Wno-everything.
- * Generated: rerun `gameslate-plugin addresses` rather than editing.
+ * Generated: rerun `mabel-plugin addresses` rather than editing.
  */
 
 export const SYMBOLS = {

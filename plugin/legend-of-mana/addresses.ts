@@ -2,7 +2,7 @@
 /*
  * Verified PlayStation 1 RAM addresses and struct layouts for Legend of Mana (`SLUS-01013.f8c50409`),
  * derived from `celophi/lom-decomp` (MIT License, credited in THIRD_PARTY_NOTICES.md) and machine-
- * checked via `tools/lom-addresses.json` (`gameslate-plugin addresses` + `clang-18`).
+ * checked via `tools/lom-addresses.json` (`mabel-plugin addresses` + `clang-18`).
  */
 
 export const LOM_US_BUILD = 'SLUS-01013.f8c50409';

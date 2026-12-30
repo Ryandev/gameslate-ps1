@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { Bytes, type InputFile } from '@gameslate/sdk';
+import { Bytes, type InputFile } from '@mabelguide/sdk';
 import type { PsxDisc } from '../psx-iso.js';
 import { RE2_BUILDS } from './addresses.js';
 

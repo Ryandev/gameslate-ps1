@@ -1,6 +1,6 @@
 import fs from 'node:fs';
-import type { AssetOutput, InputFile } from '@gameslate/sdk';
-import type { AssetExtractor } from '@gameslate/sdk/plugin';
+import type { AssetOutput, InputFile } from '@mabelguide/sdk';
+import type { AssetExtractor } from '@mabelguide/sdk/plugin';
 import { describe, expect, it } from 'vitest';
 import { ccExtractor } from './chrono-cross/assets.js';
 import { ctExtractor } from './chrono-trigger/assets.js';

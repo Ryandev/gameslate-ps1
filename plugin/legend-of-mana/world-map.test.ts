@@ -1,7 +1,7 @@
 /*! Derived from celophi/lom-decomp (MIT, Copyright (c) 2026 Christopher Harris) */
 import fs from 'node:fs';
 import path from 'node:path';
-import { FloorplanDrawingSchema, floorplanToSvg } from '@gameslate/sdk';
+import { FloorplanDrawingSchema, floorplanToSvg } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { consolePsx, readsThatDontAbort } from '../fake-psx.js';
 import {

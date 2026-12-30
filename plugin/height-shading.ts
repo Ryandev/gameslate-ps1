@@ -3,7 +3,7 @@ import {
     extent,
     type FloorplanDrawingOutput,
     type FloorplanLayer,
-} from '@gameslate/sdk';
+} from '@mabelguide/sdk';
 import type { Vec3 } from './topdown.js';
 
 /*

@@ -1,4 +1,4 @@
-import type { Catalogue, CatalogueSlot, Condition } from '@gameslate/sdk';
+import type { Catalogue, CatalogueSlot, Condition } from '@mabelguide/sdk';
 import { FF7_ITEM } from './addresses.js';
 import { ff7FaceIcon } from './icons.js';
 import { FF7_THING_NAMES } from './item-names.js';

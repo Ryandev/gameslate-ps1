@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { createEvaluationContext, evaluate, getMissionStatus, isMissionAvailable } from '@gameslate/sdk';
+import { createEvaluationContext, evaluate, getMissionStatus, isMissionAvailable } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { consolePsx, readsThatDontAbort } from '../fake-psx.js';
 import { createPsxCpu } from '../psx-cpu.js';

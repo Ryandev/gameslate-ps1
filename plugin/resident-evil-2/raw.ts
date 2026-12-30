@@ -1,5 +1,5 @@
-import { guard, guardNotNull, type Bytes } from '@gameslate/sdk';
-import { seqlockSample, type GameMemory } from '@gameslate/sdk/plugin';
+import { guard, guardNotNull, type Bytes } from '@mabelguide/sdk';
+import { seqlockSample, type GameMemory } from '@mabelguide/sdk/plugin';
 import { RE2_BUILDS, RE2_OTHERS, RE2_PLAYER, RE2_RAM, RE2_SAVE, RE2_SLOT, type Re2Build } from './addresses.js';
 
 export interface Re2Slot {

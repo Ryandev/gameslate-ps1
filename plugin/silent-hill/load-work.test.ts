@@ -1,4 +1,4 @@
-import { namesMatcher } from '@gameslate/sdk';
+import { namesMatcher } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { shNamedFromStep } from './guide.js';
 import { WALKTHROUGH } from './notes/walkthrough.js';

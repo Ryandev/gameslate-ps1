@@ -1,4 +1,4 @@
-import { guard, type Bytes } from '@gameslate/sdk';
+import { guard, type Bytes } from '@mabelguide/sdk';
 
 /*
  * What stands in the way in a room, from the room's own file on the disc: each a figure on the floor, and the storeys it is there on.

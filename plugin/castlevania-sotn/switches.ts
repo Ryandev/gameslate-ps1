@@ -1,4 +1,4 @@
-import { guardNotNull, type Condition, type MapLandmark } from '@gameslate/sdk';
+import { guardNotNull, type Condition, type MapLandmark } from '@mabelguide/sdk';
 import type { Vec3 } from '../topdown.js';
 import { SOTN_SWITCH_FLAGS_BYTES } from './addresses.js';
 import { cellOnGameMap } from './castle-map.js';

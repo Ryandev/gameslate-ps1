@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { isValidAssetOutput, type AssetOutput, type InputFile } from '@gameslate/sdk';
+import { isValidAssetOutput, type AssetOutput, type InputFile } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { openPsxDisc } from '../psx-iso.js';
 import { LOM_US_BUILD } from './addresses.js';

@@ -1,4 +1,4 @@
-import { ActorNotesFileSchema, actorLabelToSlug } from '@gameslate/sdk';
+import { ActorNotesFileSchema, actorLabelToSlug } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import {
     SOTN_DRA_ACCESSORY_DEFS_OFF,

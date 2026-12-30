@@ -1,6 +1,6 @@
-# gameslate-ps1
+# mabelguide-ps1
 
-A [GameSlate](https://www.npmjs.com/package/@gameslate/sdk) plugin for PlayStation games in an
+A [Mabel](https://www.npmjs.com/package/@mabelguide/sdk) plugin for PlayStation games in an
 emulator (Beetle PSX / `mednafen_psx_hw`, SwanStation / DuckStation, PCSX-ReARMed). Each game's
 folder under `plugin/<game-id>/` carries its own `README.md`, and its support record: a `support.json`
 beside it (Castlevania), or YAML at the top of the README until the game moves over.
@@ -11,7 +11,7 @@ yarn run check   # typecheck, lint:caps, tests (in the core's own sandbox), buil
 yarn check-and-commit -m "type(scope): description" <path>...
 ```
 
-Built against `@gameslate/sdk` ^0.56.0, which is also its `minSdk`: an app with an older sdk doesn't take this version, for any of
+Built against `@mabelguide/sdk` ^0.56.0, which is also its `minSdk`: an app with an older sdk doesn't take this version, for any of
 its games. It says to update the app, and keeps the version it has.
 
 Each game's registry entry (title, capabilities, location names, hints) is committed in
@@ -21,7 +21,7 @@ from their own PlayStation disc dumps and never committed.
 
 ## Support Matrix
 
-<!-- gameslate:support-table:start -->
+<!-- mabel:support-table:start -->
 
 | Game | Builds | Map & Layers | Camera | Live on Map | Pins & Wayfind | Inventory & Missions | Ref & AI |
 |---|---|---|---|---|---|---|---|
@@ -36,7 +36,7 @@ from their own PlayStation disc dumps and never committed.
 | [Silent Hill](plugin/silent-hill/README.md) | `SLUS-00707.1c2b2258` (shared saves) | 3D mesh + 2D · multi-floor | pan/zoom, 2D rotate, 3D tilt | player (heading+room) | POIs, notes | items (full)+gear; missions (main) | ref (4), chips |
 | [Resident Evil 2](plugin/resident-evil-2/README.md) | `SLUS-00421.d2ff1b37` (unit), `SLUS-00592.666d3824` (unit) | 2D surfaces · multi-floor | pan/zoom, 2D rotate | player (heading+room) | exits, items, auto-hide, notes | items (full)+gear+game icons; missions (main) | ref (8), chips |
 
-<!-- gameslate:support-table:end -->
+<!-- mabel:support-table:end -->
 
 ## Themes
 
@@ -48,7 +48,7 @@ holds every text pair to WCAG 4.5:1 contrast on a dark base.
 
 Map floorplans and location manifests are extracted on the player's PC from their own PlayStation
 disc images (`.bin`/`.cue` or `.iso`, via the cog's Build button or
-`gameslate extract-assets <game-id>`) inside GameSlate's QuickJS asset sandbox. Nothing derived from
+`mabel extract-assets <game-id>`) inside Mabel's QuickJS asset sandbox. Nothing derived from
 a disc is committed to this repository.
 
 In Vagrant Story, Symphony of the Night, Legend of Mana, Final Fantasy Tactics and Xenogears a build
@@ -75,19 +75,19 @@ LOM_ROM="/path/to/Legend.of.Mana.English.bin" yarn test
 
 Copyright (C) 2026 Ryan Powell. This plugin is free software under the GNU General Public License,
 version 3 or later (`LICENSE`), and comes with no warranty, to the extent the law allows. Releases up
-to 0.4.68 stay under the MIT licence they came with. GameSlate itself is under the same licence, with
+to 0.4.68 stay under the MIT licence they came with. Mabel itself is under the same licence, with
 an added permission that lets a plugin carry any licence
-([PLUGIN-EXCEPTION.md](https://github.com/Ryandev/gameslate/blob/main/PLUGIN-EXCEPTION.md)). Other
+([PLUGIN-EXCEPTION.md](https://github.com/mabelguide/mabelguide/blob/main/PLUGIN-EXCEPTION.md)). Other
 people's work keeps its own licence (`THIRD_PARTY_NOTICES.md`).
 
 ## Disclaimer
 
-GameSlate is an unofficial, free, open source project. It is not made, endorsed or sponsored by, or
+Mabel is an unofficial, free, open source project. It is not made, endorsed or sponsored by, or
 affiliated with, any game's publisher or developer, or any console maker. Game and console names
-are trademarks of their owners and are used only to say what GameSlate works with. This repository
+are trademarks of their owners and are used only to say what Mabel works with. This repository
 contains no games, ROMs, or artwork or audio copied from them: maps and pictures are built on your
 own PC from your own copy of the game.
 
 If you hold rights in something you think this repository contains, please
-[open an issue](https://github.com/Ryandev/gameslate-ps1/issues/new) saying what and where, and
+[open an issue](https://github.com/mabelguide/mabelguide-ps1/issues/new) saying what and where, and
 it will be looked at promptly.

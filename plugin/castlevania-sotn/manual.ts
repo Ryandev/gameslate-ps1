@@ -1,4 +1,4 @@
-import type { Condition, Manual, ReferenceEntry, ReferenceRow, ReferenceSection, Walkthrough } from '@gameslate/sdk';
+import type { Condition, Manual, ReferenceEntry, ReferenceRow, ReferenceSection, Walkthrough } from '@mabelguide/sdk';
 import { has, MET_LIBRARIAN, NOT_RICHTER, RICHTER_PLAYED, SECOND_CENTER_OPEN, TA, timeAttack } from './guide/conditions.js';
 import { RICHTERS_GAME_REACHED } from './guide/reference.js';
 import { SOTN_SCREEN_PICTURE_ID } from './addresses.js';
@@ -120,7 +120,7 @@ const setOf = (id: SotnHowToId): Partial<ReferenceEntry> => {
     return set ? { pad: 'ps', ...set[1] } : {};
 };
 
-/** A move waits for all it needs, and a form's spell for its cast, when the game lists its motion (gameslate#540). */
+/** A move waits for all it needs, and a form's spell for its cast, when the game lists its motion (mabelguide#540). */
 function howToRow({ cast, ...row }: SotnHowToRow): ReferenceRow {
     const held = [...(row.needs ?? []).map(has), ...(cast ? [{ flag: cast }] : [])];
     return held.length > 0 ? { ...row, revealWhen: { all: held } } : row;
@@ -229,7 +229,7 @@ export function relicsSection(guide: Walkthrough): ReferenceSection {
 const PAST_THE_KEEP: Condition = { any: [SECOND_CASTLE_OPEN, RICHTERS_GAME_REACHED] };
 
 /**
- * Ref as the game's manual, page by page (gameslate#540): the maintainer's nine in their order, how to play after the buttons,
+ * Ref as the game's manual, page by page (mabelguide#540): the maintainer's nine in their order, how to play after the buttons,
  * then the shop, and two that wait for the second castle, unless the player asked to see everything. The sections above
  * are what each page holds.
  */

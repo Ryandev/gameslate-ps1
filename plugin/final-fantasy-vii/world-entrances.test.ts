@@ -1,4 +1,4 @@
-import { createEvaluationContext, GameManifestSchema, reachedAreas } from '@gameslate/sdk';
+import { createEvaluationContext, GameManifestSchema, reachedAreas } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import registry from '../registry/games/final-fantasy-vii/manifest.json';
 import { nextIn, stateAt } from './guide.fixtures.js';
