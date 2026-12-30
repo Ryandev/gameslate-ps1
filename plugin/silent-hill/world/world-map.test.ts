@@ -93,10 +93,10 @@ describe('a floor of the game’s own world', () => {
         const [a, b, x, c, d, y] = floor.affine;
         const at = (east: number, north: number): number[] => [a * east + b * north + x, c * east + d * north + y];
         const { width, height } = floor.frame;
-        /* 120 m by 40 m, a dot of the sheet to a metre, as clear of one side as of the other */
+        /* 120 m by 40 m, the longer side as many dots on every floor there is, as clear of one side as of the other */
         const [left = 0, top = 0] = at(0, 40);
         const [right = 0, bottom = 0] = at(120, 0);
-        expect([right - left, bottom - top]).toEqual([120, 40]);
+        expect([right - left, bottom - top]).toEqual([480, 160]);
         expect(left).toBeGreaterThan(0);
         expect([Math.abs(width - right - left), Math.abs(height - bottom - top)].every(off => off <= 1)).toBe(true);
         expect(layer.viewBox).toEqual([width, height]);
@@ -125,6 +125,18 @@ describe('a floor of the game’s own world', () => {
         expect(LocationMetaSchema.safeParse(place).success).toBe(true);
         expect([layer, paper].map(l => [l.id, l.name, l.rooms])).toEqual([['old-town-1', 'Old Silent Hill', [1]], ['sheet-1', 'Paper map', []]]);
         expect(layer.priority).toBeGreaterThan(paper.priority);
+    });
+
+    it('SH1-33: draws the amusement park and the changed resort as their Outline alone, and every other place in both views', () => {
+        const kindsOf = (id: string): string[] => {
+            const shared = SH_SHARED_WORLDS.find(w => w.id === id);
+            guardNotNull(shared, `there is ${id}`);
+            const of = shDrawnWorld(world, shared, new Map());
+            return of.floors.flatMap(f => of.draw(f).map(o => o.kind));
+        };
+        expect(new Set(kindsOf('amusement-park'))).toEqual(new Set(['floorplan']));
+        expect(outputs.map(o => o.kind)).toEqual(['image', 'floorplan', 'mesh']);
+        expect(SH_SHARED_WORLDS.filter(w => w.isOutlineOnly).map(w => w.id)).toEqual(['resort-other', 'amusement-park']);
     });
 
     it('SH1-31: draws the Outline from what he can walk on, each square’s own', () => {

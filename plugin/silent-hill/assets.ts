@@ -12,7 +12,7 @@ import { shPinsFor } from './step-pins.js';
 import { openShWorld } from './world/block-sets.js';
 import { shSheetAffine } from './world/placing.js';
 import { shDrawnWorld, type ShDrawnWorld } from './world/world-map.js';
-import { shWorldOf } from './world/worlds.js';
+import { hasShPaper, SH_SHARED_WORLDS, shWorldOf } from './world/worlds.js';
 
 /*
  * What the player's disc gives: the floors of the game's own world, and its paper maps, for the places each is of, with
@@ -22,23 +22,20 @@ const SERIAL = /^SLUS-00707\./;
 
 /** What a disc's map files say: where the steps are, how each sheet lies, and the floors of the world. */
 interface ShGroundwork extends Omit<ShFloorParts, 'sheets' | 'floors'> {
-    /** The world a place is drawn from; null for one that has only its paper map. */
-    readonly worldOf: (place: ShPlace) => ShDrawnWorld | null;
+    /** The world a place is drawn from. */
+    readonly worldOf: (place: ShPlace) => ShDrawnWorld;
 }
 
 export function readShGroundwork(disc: PsxDisc): ShGroundwork {
     const maps = readShMaps(disc, SH_PLACED_MAPS);
     const world = openShWorld(disc);
-    let last: { readonly id: string; readonly drawn: ShDrawnWorld } | null = null;
     return {
         pinsOn: shPinsFor(SH_STEP_SPOTS, world.program, maps),
         affineOf: sheet => shSheetAffine(world.program, sheet),
         worldOf: place => {
             const shared = shWorldOf(place);
-            if (!shared) return null;
-            /* the last one is kept: the places of a part mostly share theirs, and a street is a lot to hold */
-            if (last?.id !== shared.id) last = { id: shared.id, drawn: shDrawnWorld(world, shared, maps) };
-            return last.drawn;
+            guardNotNull(shared, () => `${place} is in no world`);
+            return shDrawnWorld(world, shared, maps);
         },
     };
 }
@@ -57,11 +54,11 @@ interface ShSet {
     readonly places: readonly ShPlace[];
 }
 const PLACES = Object.keys(SH_PLACE_SHEETS).filter(isShPlace);
-const SETS: readonly ShSet[] = [...new Set(PLACES.map(shSheetsOf))].map(numbers => ({
-    id: `sheets-${numbers.join('-')}`,
-    numbers,
-    places: PLACES.filter(place => shSheetsOf(place) === numbers),
-}));
+const WITHOUT_PAPER = SH_SHARED_WORLDS.filter(world => !hasShPaper(world));
+const SETS: readonly ShSet[] = [
+    ...[...new Set(PLACES.map(shSheetsOf))].map(numbers => ({ id: `sheets-${numbers.join('-')}`, numbers, places: PLACES.filter(place => shSheetsOf(place) === numbers) })),
+    ...WITHOUT_PAPER.map(({ id, places }) => ({ id: `rooms-${id}`, numbers: [], places })),
+];
 
 const pictureIn = (output: AssetOutput | undefined): ShPicture => {
     guard(output?.kind === 'image', 'a sheet has a picture');
@@ -76,12 +73,17 @@ export function buildShPart(id: string, disc: ShDisc): AssetOutput[] {
     guardNotNull(set, `unknown Silent Hill part "${id}"`);
     disc.pieces ??= new Map(buildShSheetPart(SH_MARKS_ASSET, disc).map(o => [o.id, pictureIn(o)]));
     const { pieces } = disc;
-    const worlds = new Map(set.places.map(place => [place, disc.worldOf(place)]));
-    const drawn = [...new Set(worlds.values())].flatMap(world => (world ? world.floors.flatMap(world.draw) : []));
-    const floorsOf = (place: ShPlace): ShDrawnWorld['floors'] => worlds.get(place)?.floors ?? [];
-    /* a place with floors of its own has its sheets on one, and another with the same sheets may not */
-    const papers = new Map(set.places.flatMap(place => shPapersOf(set.numbers, floorsOf(place))).map(numbers => [shSheetsId(numbers), numbers]));
-    const paper = [...papers].flatMap(([id, numbers]): AssetOutput[] => {
+    /* several places are one world, which is a lot to lay out: once for all of them */
+    const worlds = new Map<string | undefined, ShDrawnWorld>();
+    const worldOf = (place: ShPlace): ShDrawnWorld => {
+        const id = shWorldOf(place)?.id;
+        const world = worlds.get(id) ?? disc.worldOf(place);
+        worlds.set(id, world);
+        return world;
+    };
+    const drawn = [...new Set(set.places.map(worldOf))].flatMap(({ floors, draw }) => floors.flatMap(draw));
+    const paper = shPapersOf(set.numbers, disc.affineOf).flatMap((numbers): AssetOutput[] => {
+        const id = shSheetsId(numbers);
         const papered = numbers.map(number => {
             const sheet = disc.sheets.find(s => s.number === number);
             guardNotNull(sheet, () => `no sheet ${number}`);
@@ -94,7 +96,7 @@ export function buildShPart(id: string, disc: ShDisc): AssetOutput[] {
             { kind: 'mesh', id, data: mesh, atlas: id },
         ];
     });
-    return [...drawn, ...paper, ...set.places.map((place): AssetOutput => ({ kind: 'location', id: place, location: shLocation(place, { ...disc, floors: floorsOf(place) }) }))];
+    return [...drawn, ...paper, ...set.places.map((place): AssetOutput => ({ kind: 'location', id: place, location: shLocation(place, { ...disc, floors: worldOf(place).floors }) }))];
 }
 
 export function shExtractorFor(builds: readonly ShBuild[] = SH_BUILDS, read: typeof readShGroundwork = readShGroundwork): AssetExtractor {

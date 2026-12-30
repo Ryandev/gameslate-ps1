@@ -72,6 +72,16 @@ describe('where a square of Silent Hill’s world belongs', () => {
         expect(at({ x: 1, z: 2 })).toBeNull();
     });
 
+    it('SH1-28: puts rooms no door ties to the street on the one spot the game has for them', () => {
+        const map = CONSTANTS.MapIdx_MAP2_S01;
+        const at = shPlacer(program, { map, together: [map], events: events([{ x: 20, z: 12 }, { x: 95, z: 15 }], { point: 0 }, door(0, 1)) });
+        const spot = placed(at({ x: 0, z: 0 }), 20, 20);
+        /* the arrow's (5, 6) on the screen, on the streets' own sheet */
+        expect(spot).toEqual({ x: 330 - 334, z: 234 - 252 });
+        /* and what a door leads to from there goes by that */
+        expect(placed(at({ x: 2, z: 0 }), 95, 15)).toEqual(placed(at({ x: 0, z: 0 }), 20, 12));
+    });
+
     it('SH1-28: has no place for a map without a paper map', () => {
         const map = CONSTANTS.MapIdx_MAP7_S00;
         expect(shPlacer(program, { map, together: [map], events: [] })({ x: 0, z: 0 })).toBeNull();

@@ -101,5 +101,6 @@ export function madeUpBlock({ placed = [], points = [], floors = [], edges = [],
 export const room = (left: number, near: number, right: number, far: number, down = 0): Pick<MadeBlock, 'points' | 'floors' | 'edges'> => ({
     points: [[left, down, near], [right, down, near], [right, down, far], [left, down, far]].map(([x = 0, y = 0, z = 0]): Three => [x * 256, y * 256, z * 256]),
     floors: [{ at: [left * 256, down * 256, near * 256] }],
-    edges: [[0, 1, 0, 255], [1, 2, 0, 255], [2, 3, 0, 255], [3, 0, 0, 255]],
+    /* on the disc the floor named first is always on a line's right (`world.disc.test.ts`) */
+    edges: [[0, 1, 255, 0], [1, 2, 255, 0], [2, 3, 255, 0], [3, 0, 255, 0]],
 });

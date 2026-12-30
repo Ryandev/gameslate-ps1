@@ -1,23 +1,22 @@
 import { guardNotNull, type GameState } from '@gameslate/sdk';
 import type { GameMemory } from '@gameslate/sdk/plugin';
 import { SH_MAP_FILE_BASE, readShMapEvents } from './map-tables.js';
-import { SH_MENUS_ID, type ShPlace } from './places.js';
+import { SH_MENUS_ID, shPlaceOf, type ShPlace } from './places.js';
 import type { ShRaw } from './raw.js';
 import { SH_ON, shFloorFlag, shMarkFlag, shOwnSheet, shSheetFlag } from './sheet-maps.js';
 import { shSheetsOf } from './sheet-numbers.js';
-import { shArrow } from './sheets/arrow.js';
 import { readShSheets, SH_SHEET_NUMBERS, shMarksDrawn, type ShSheet } from './sheets/marks.js';
 import { SH_SHEET_PARTS, shProgram, type ShProgram } from './sheets/program.js';
-import { shHeadingOffset, shOffSheet, shPlaced, shPlacer, shSheetAffine, shSquareOf, type ShAffine, type ShPlacer } from './world/placing.js';
-import { SH_IN, shInFlag } from './world/world-map.js';
-import { shTogether, shWorldOf } from './world/worlds.js';
+import { shAsOnDisc, shPlaced, shPlacer, shRoomPlacer, shSheetAffine, shSquareOf, type ShAffine, type ShPlacer } from './world/placing.js';
+import { SH_IN, shInFlag, shRoomId } from './world/world-map.js';
+import { hasShPaper, shTogether, shWorldOf, type ShSharedWorld } from './world/worlds.js';
 
 /** What the running game's own program says of its paper maps, and of where the squares of its world lie. */
 export interface ShSheets {
     readonly program: ShProgram;
     readonly sheets: readonly ShSheet[];
     readonly affineOf: (sheet: number) => ShAffine;
-    /** Where the squares of the map he is in belong; null for a map that isn't drawn from the world, or while one loads. */
+    /** Where the squares of the map he is in belong; null while one loads, and for the maps no door leads to. */
     readonly placer: ShPlacer | null;
 }
 /** `map` is the one he is in, null while another loads: its lists aren't whole then. Null when a read failed. */
@@ -71,7 +70,10 @@ export function shSheetReader(memory: GameMemory): ShSheetReader {
     return map => {
         kept ??= readProgram(memory);
         if (!kept) return null;
-        if (map === null || shTogether(map).length === 0) return { ...kept, placer: null };
+        const place = map === null ? undefined : shPlaceOf(map);
+        const world = place === undefined ? undefined : shWorldOf(place);
+        if (map === null || !world) return { ...kept, placer: null };
+        if (!hasShPaper(world)) return { ...kept, placer: world.kind === 'nowhere' ? shRoomPlacer : shAsOnDisc };
         const placer = placerOf(kept.program, map);
         return placer && { ...kept, placer };
     };
@@ -94,35 +96,29 @@ const QUARTER_DEG = 90;
 const turnedBy = (deg: number): number => ((deg % FULL_CIRCLE_DEG) + FULL_CIRCLE_DEG) % FULL_CIRCLE_DEG;
 
 /** In a world he is where he stands, whatever he has picked up. A square nothing leads to has no place on the Map. */
-function inWorld({ player }: ShRaw, sheet: number, placer: ShPlacer): GameState['position'] {
+function inWorld({ player }: ShRaw, { sheet, world }: { sheet: number; world: ShSharedWorld }, placer: ShPlacer): GameState['position'] {
     const placing = placer(shSquareOf(player));
-    return placing && { ...shPlaced(placing, player), y: player.height, headingDeg: turnedBy(player.facingDeg + placing.quarters * QUARTER_DEG), roomId: sheet };
+    return placing && { ...shPlaced(placing, player), y: player.height, headingDeg: turnedBy(player.facingDeg + placing.quarters * QUARTER_DEG), roomId: shRoomId(world, sheet, shSquareOf(player)) };
 }
 
-/** Where there is only the paper he is where the game's own arrow is; nowhere without the sheet, or where the game has no arrow. */
-function onPaper({ sheet, map, player, sheets }: ShRaw, own: number, { program, affineOf }: ShSheets): GameState['position'] {
-    /* the game shows no sheet he hasn't got, and the Map no floor without its own */
-    if (!holds({ sheets }, sheet) || !holds({ sheets }, own)) return null;
-    const arrow = shArrow(program, { sheet, map, x: player.x, z: player.z, headingDeg: player.facingDeg });
-    const affine = affineOf(own);
-    return arrow && { ...shOffSheet(affine, arrow.x, arrow.y), y: 0, headingDeg: turnedBy(arrow.headingDeg - shHeadingOffset(affine)), roomId: own };
+/** The sheet of the floor he is on. Before the first door the game has none up at all, but a place with one floor needs none; 0 where there is no paper. */
+export function shFloorSheet(raw: Pick<ShRaw, 'sheet'>, place: ShPlace): number | undefined {
+    const [only = 0, ...others] = shSheetsOf(place);
+    return shOwnSheet(place, raw.sheet) ?? (shWorldOf(place) && others.length === 0 ? only : undefined);
 }
 
-/** Where he is on the Map, in metres, on the floor of the sheet the game has up. */
-export function shPosition(raw: ShRaw, place: ShPlace, read: ShSheets): GameState['position'] {
-    const [only, ...others] = shSheetsOf(place);
-    /* before the first door the game has no sheet up at all, but a place with one floor needs none */
-    const own = shOwnSheet(place, raw.sheet) ?? (read.placer && others.length === 0 ? only : undefined);
-    if (own === undefined) return null;
-    return read.placer ? inWorld(raw, own, read.placer) : onPaper(raw, own, read);
+/** Where he is on the Map, in metres. */
+export function shPosition(raw: ShRaw, place: ShPlace, read: Pick<ShSheets, 'placer'>): GameState['position'] {
+    const [sheet, world] = [shFloorSheet(raw, place), shWorldOf(place)];
+    if (sheet === undefined || !world || !read.placer) return null;
+    return inWorld(raw, { sheet, world }, read.placer);
 }
 
-/** Which square of the world and which floor he is in, for a place that is drawn from it. */
-export function shInFlags({ player }: Pick<ShRaw, 'player'>, place: ShPlace, { roomId: sheet }: NonNullable<GameState['position']>): Record<string, boolean> {
-    const world = shWorldOf(place);
+/** Which square of the world and which floor he is in. */
+export function shInFlags(raw: Pick<ShRaw, 'player' | 'sheet'>, place: ShPlace): Record<string, boolean> {
+    const [world, sheet] = [shWorldOf(place), shFloorSheet(raw, place)];
     guardNotNull(world, () => `${place} isn't drawn from the world`);
-    guardNotNull(sheet, 'his place on the Map is on a sheet');
-    return { [shInFlag(world, shSquareOf(player))]: true, [shFloorFlag(sheet)]: true };
+    return { [shInFlag(world, shSquareOf(raw.player))]: true, ...(sheet ? { [shFloorFlag(sheet)]: true } : {}) };
 }
 
 const isInFlag = (flag: string): boolean => flag.startsWith(SH_IN) || flag.startsWith(SH_ON);

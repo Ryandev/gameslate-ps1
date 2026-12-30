@@ -1,4 +1,4 @@
-import { guard, guardNotNull, meshWithCells, type Condition, type FloorplanDrawingOutput, type LocationMeta, type MapLandmark, type MapLayer } from '@gameslate/sdk';
+import { guardNotNull, meshWithCells, type Condition, type FloorplanDrawingOutput, type LocationMeta, type MapLandmark, type MapLayer } from '@gameslate/sdk';
 import { CONSTANTS } from './decomp-addresses.js';
 import { SH_PLACE_NAMES, SH_PLACE_REACHED, type ShPlace } from './places.js';
 import { SH_HOSPITAL, SH_HOSPITAL_CHANGED, SH_SCHOOL, SH_SCHOOL_CHANGED, shSheetsOf } from './sheet-numbers.js';
@@ -6,11 +6,11 @@ import { SH_SHEET_SIZE, shMarksDrawn, type ShSheet } from './sheets/marks.js';
 import type { ShWorldFloor } from './world/floors.js';
 import { shHeadingOffset, shOffSheet, type ShAffine } from './world/placing.js';
 import { shFloorLayer } from './world/world-map.js';
+import { hasShPaper } from './world/worlds.js';
 
 /*
- * A place's floors on the Map. Where the game's own world is drawn (`world/`), each floor is that, and the game's paper
- * map is one floor beside them, never the one the Map opens by itself. Elsewhere the paper map is the floor. All are measured in
- * metres.
+ * A place's floors on the Map: the game's own world (`world/`), and beside them the game's paper map as one floor, never
+ * the one the Map opens by itself. All are measured in metres.
  *
  * A sheet is a flat mesh with a picture: the paper, then each of the red pen's marks over it. Paper and marks are
  * cells: the paper is nothing at all until the save says he has the sheet, and a mark, at every spoiler level,
@@ -71,33 +71,28 @@ export interface ShFloorParts {
 
 const PAPER_NAME = 'Paper map';
 
-/**
- * A floor that is one sheet, or, `beside` the floors of the world, all the sheets of a building as one: of those it shows
- * the one of the floor he is on.
- */
-function paperLayer(sheets: readonly ShSheet[], name: string, { pinsOn, affineOf }: ShFloorParts, isBeside: boolean): MapLayer {
+/** The sheets of a place as one floor: of several it shows only the one of the floor he is on. */
+function paperLayer(sheets: readonly ShSheet[], { name, affine, isOneOfMore }: { readonly name: string; readonly affine: ShAffine; readonly isOneOfMore: boolean }): MapLayer {
     const numbers = sheets.map(s => s.number);
     const [first] = numbers;
     guardNotNull(first, 'a paper map has a sheet');
-    const affine = affineOf(first);
-    guard(numbers.every(n => affineOf(n).join() === affine.join()), () => `sheets ${numbers.join()} don't lie alike`);
-    const isUp = (sheet: number): Condition => (numbers.length === 1 ? { flag: shSheetFlag(sheet) } : { all: [{ flag: shSheetFlag(sheet) }, { flag: shFloorFlag(sheet) }] });
+    const isUp = (sheet: number): Condition => (!isOneOfMore ? { flag: shSheetFlag(sheet) } : { all: [{ flag: shSheetFlag(sheet) }, { flag: shFloorFlag(sheet) }] });
     const drawn = sheets.flatMap(({ number, marks }) => marks.flatMap(m => m.forms).map(({ flag }): [string, Condition] => [markCell(number, flag), { all: [isUp(number), { flag: shMarkFlag(flag) }] }]));
     const papers = numbers.map((number): [string, Condition] => [paperCell(number), isUp(number)]);
     return {
         id: shSheetsId(numbers),
         name,
         priority: 1,
-        /* with a floor of the world for it, no room is ever on the paper */
-        rooms: isBeside ? [] : numbers,
+        /* he is on the floor of the world it is the map of, so no room is ever on the paper */
+        rooms: [],
         svg: `maps/${shSheetsId(numbers)}.svg`,
         affine: [...affine],
         headingOffsetDeg: shHeadingOffset(affine),
         headingSign: 1,
         revealWhen: { any: numbers.map(isUp) },
         /* one sheet lies on another, so of several only his is ever drawn, whatever may be shown */
-        ...(numbers.length === 1 ? { secretWhen: Object.fromEntries(papers), drawnWhen: Object.fromEntries(drawn) } : { drawnWhen: Object.fromEntries([...papers, ...drawn]) }),
-        landmarks: [...cornersOf(first, affine), ...(isBeside ? [] : numbers.flatMap(pinsOn))],
+        ...(!isOneOfMore ? { secretWhen: Object.fromEntries(papers), drawnWhen: Object.fromEntries(drawn) } : { drawnWhen: Object.fromEntries([...papers, ...drawn]) }),
+        landmarks: cornersOf(first, affine),
     };
 }
 
@@ -108,31 +103,50 @@ function cornersOf(number: number, affine: ShAffine, { width, height }: ShWorldF
     });
 }
 
-/** The sheets of a place that go on one floor: each its own, but beside the floors of the world all together. */
-export const shPapersOf = (numbers: readonly number[], floors: readonly ShWorldFloor[]): readonly (readonly number[])[] =>
-    numbers.every(n => floors.some(f => f.sheet === n)) ? [numbers] : numbers.map(n => [n]);
+/** The sheets of a place that go on one floor: all together that lie alike. */
+export function shPapersOf(numbers: readonly number[], affineOf: ShFloorParts['affineOf']): readonly (readonly number[])[] {
+    const alike = new Map<string, number[]>();
+    for (const n of numbers) alike.set(affineOf(n).join(), [...(alike.get(affineOf(n).join()) ?? []), n]);
+    return [...alike.values()];
+}
+
+/** What is marked on the sheet a room's door is on may be far from the room. */
+function isInFrame({ affine: [a, b, x0, c, d, y0], frame }: ShWorldFloor, { world: [x, , z] }: MapLandmark): boolean {
+    const [across, down] = [a * x + b * z + x0, c * x + d * z + y0];
+    return across >= 0 && across <= frame.width && down >= 0 && down <= frame.height;
+}
+
+/** The rooms of a place that is only "indoors" in a part of the town have no name of their own. */
+const INDOORS = 'Indoors';
+
+/** One building of a place takes the place's name: only the one he is in is listed until he asks for more. */
+function floorName(place: ShPlace, { part, sheet, world }: ShWorldFloor): string {
+    if (part !== undefined && !hasShPaper(world)) return `Part ${part}`;
+    const name = SH_PLACE_NAMES[place];
+    return name.startsWith(INDOORS) ? INDOORS : (FLOOR_NAMES.get(sheet) ?? name);
+}
 
 /** A place with the floors of its sheets. `reachedWhen` is the registry's own, which this stands in for. */
 export function shLocation(place: ShPlace, parts: ShFloorParts): LocationMeta {
     const mark = SH_PLACE_REACHED[place];
     const numbers = shSheetsOf(place);
     const nameOf = (number: number): string => FLOOR_NAMES.get(number) ?? SH_PLACE_NAMES[place];
-    const floors = parts.floors.filter(f => numbers.includes(f.sheet) && f.world.places.includes(place));
+    const floors = parts.floors.filter(f => f.world.places.includes(place));
     const ofWorld = floors.map(floor => shFloorLayer(floor, {
         place,
-        name: nameOf(floor.sheet),
+        name: floorName(place, floor),
         isHeld: { flag: shSheetFlag(floor.sheet) },
-        landmarks: [...cornersOf(floor.sheet, floor.affine, floor.frame), ...parts.pinsOn(floor.sheet)],
+        landmarks: [...cornersOf(floor.sheet, floor.affine, floor.frame), ...parts.pinsOn(floor.sheet).filter(pin => isInFrame(floor, pin))],
     }));
-    const papers = shPapersOf(numbers, floors).map(on => {
+    const papers = shPapersOf(numbers, parts.affineOf).map((on, _, all) => {
         const sheets = on.map(number => {
             const sheet = parts.sheets.find(s => s.number === number);
             guardNotNull(sheet, `no sheet ${number}`);
             return sheet;
         });
         const [first = 0] = on;
-        const isBeside = floors.some(f => f.sheet === first);
-        return paperLayer(sheets, isBeside ? PAPER_NAME : nameOf(first), parts, isBeside);
+        const name = all.length > 1 ? `${PAPER_NAME}, ${nameOf(first).toLowerCase()}` : PAPER_NAME;
+        return paperLayer(sheets, { name, affine: parts.affineOf(first), isOneOfMore: numbers.length > 1 });
     });
     return {
         name: SH_PLACE_NAMES[place],

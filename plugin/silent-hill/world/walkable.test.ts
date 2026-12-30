@@ -15,12 +15,12 @@ function blockOf(made: readonly Made[]): ShBlock {
     const floors = made.map(({ box: [x, z], y, slopeX = 0 }): ShFloor => ({ x, y, z, slopeX, slopeZ: 0 }));
     const edges = made.flatMap(({ box: [left, near, right, far] }, i): ShEdge[] => {
         const corners = [[left, near], [right, near], [right, far], [left, far]] as const;
-        return corners.map((from, k) => ({ from, to: corners[(k + 1) % 4] ?? from, sides: [i, SH_NO_FLOOR] }));
+        return corners.map((from, k) => ({ from, to: corners[(k + 1) % 4] ?? from, sides: [SH_NO_FLOOR, i] }));
     });
     return { placed: [], pieces: { materials: [], models: new Map() }, floors, edges };
 }
 const none = (): boolean => false;
-const squareOf = (made: readonly Made[], more: Partial<ShWalkSquare> = {}): ShWalkSquare => ({ square: { x: 0, z: 0 }, block: blockOf(made), spots: [[3, 3]], isRoad: none, isJoined: none, ...more });
+const squareOf = (made: readonly Made[], more: Partial<ShWalkSquare> = {}): ShWalkSquare => ({ square: { x: 0, z: 0 }, block: blockOf(made), spots: [[3, 3]], isDrawn: () => true, isRoad: none, isJoined: none, ...more });
 const kindsIn = (squares: readonly ShWalkSquare[]) => {
     const { kinds } = shWalkable(squares, SIDE);
     return (x: number, z: number, square = 0): number | undefined => kinds[square]?.[Math.floor(z * 2) * SIDE + Math.floor(x * 2)];
@@ -58,7 +58,8 @@ describe('where he can walk in a square', () => {
             const beside = (x: number) => (next: ShSquare): boolean => joined && next.x === x;
             return [
                 squareOf([{ box: [30, 2, 40, 12], y: 0 }], { spots: [[35, 5]], isJoined: beside(1) }),
-                squareOf([{ box: [0, 2, 10, 12], y: 0 }], { square: { x: 1, z: 0 }, spots: [], isJoined: beside(0) }),
+                /* its own door leads nowhere he can stand */
+                squareOf([{ box: [0, 2, 10, 12], y: 0 }], { square: { x: 1, z: 0 }, spots: [[35, 35]], isJoined: beside(0) }),
             ];
         };
         expect([kindsIn(pair(true))(5, 5, 1), kindsIn(pair(false))(5, 5, 1)]).toEqual([SH_FLOOR, SH_NOTHING]);
@@ -66,8 +67,23 @@ describe('where he can walk in a square', () => {
         expect([past(0, SIDE, 10), past(0, SIDE, 60), past(0, -1, 10)]).toEqual([SH_FLOOR, SH_NOTHING, -1]);
     });
 
+    it('SH1-31: begins on the lowest floor of a square that nothing leads into, and on none far off the ground', () => {
+        const unasked = (made: readonly Made[]) => kindsIn([squareOf(made, { spots: [] })])(5, 5);
+        expect([unasked([ROOM, { box: [20, 2, 24, 12], y: 1 }]), unasked([{ ...ROOM, y: 3 }])]).toEqual([SH_FLOOR, SH_NOTHING]);
+    });
+
+    it('SH1-31: counts no floor where the game draws nothing', () => {
+        const at = kindsIn([squareOf([ROOM], { isDrawn: x => x < 8 })]);
+        expect([at(5, 5), at(10, 5)]).toEqual([SH_FLOOR, SH_NOTHING]);
+    });
+
     it('SH1-31: has the road where the game has no floor but draws one', () => {
         const at = kindsIn([squareOf([ROOM], { isRoad: x => x < 20 })]);
         expect([at(16, 5), at(25, 5)]).toEqual([SH_ROAD, SH_NOTHING]);
+    });
+
+    it('SH1-31: has the road where the game draws one on a floor of its own, and the pavement a kerb above it as floor', () => {
+        const at = kindsIn([squareOf([{ box: [2, 2, 12, 12], y: 0 }, { box: [12, 2, 20, 12], y: 0.15 }], { isRoad: () => true })]);
+        expect([at(6, 5), at(16, 5)]).toEqual([SH_ROAD, SH_FLOOR]);
     });
 });

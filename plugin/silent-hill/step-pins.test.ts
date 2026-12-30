@@ -24,6 +24,8 @@ const NUMBERS: readonly Write[] = [
     ...MADE_UP_STREETS,
     word(0x800683a0, sra(12)), word(0x800683b0, li(0)),
     word(0x8006865c, li(-50)), word(0x80068664, li(10)),
+    /* the boat is one spot of the sheet */
+    word(0x800683e0, li(99)), word(0x80068430, li(99)), word(0x8006845c, li(0)), word(0x80068454, li(0)), word(0x800683e8, li(0)),
     /* two rooms of the school, side by side in the world, at one place each on its own sheet */
     word(0x80067cd0, li(-3)), word(0x80067d78, lui(0x20)), word(0x80067d7c, ori(0)), word(0x80067e04, sra(3)),
     [0x800ae774 + 2 * (4 * 7 + 2), [15, 25]], [0x800ae774 + 2 * (5 * 7 + 2), [15, 25]],

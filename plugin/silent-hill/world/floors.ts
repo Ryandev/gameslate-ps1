@@ -7,8 +7,8 @@ import { shSheetsOf } from '../sheet-numbers.js';
 import { SH_SHEET_SIZE } from '../sheets/marks.js';
 import type { ShProgram } from '../sheets/program.js';
 import { shSquareId, type ShSquare } from './block-sets.js';
-import { shIsOneFrame, shPlacer, shSheetAffine, shSquareOf, type ShAffine, type ShPlacing } from './placing.js';
-import { shMapsOf, type ShSharedWorld } from './worlds.js';
+import { SH_NO_PAPER, shAsOnDisc, shIsOneFrame, shPlacer, shSheetAffine, shSquareOf, type ShAffine, type ShPlacing } from './placing.js';
+import { hasShPaper, isShByRoom, isShStreets, shMapsOf, type ShSharedWorld } from './worlds.js';
 
 /*
  * The floors of a world: which of its squares are on which sheet, and where. The disc has no such list. A square with a
@@ -16,11 +16,15 @@ import { shMapsOf, type ShSharedWorld } from './worlds.js';
  */
 export interface ShDrawnSquare {
     readonly square: ShSquare;
+    /** What the Map calls it. A room can be drawn more than once (`nowhere.ts`). */
+    readonly cell: string;
     readonly placing: ShPlacing;
     /** The places whose story comes to it. */
     readonly places: readonly ShPlace[];
     /** Behind the streets, or on no sheet the doors settle: drawn only while he is in it, or in a square of the same yard. */
     readonly yard: readonly ShSquare[] | null;
+    /** The rooms it is seen from, where each square is a room of its own: itself and those a door away. */
+    readonly from?: readonly ShSquare[];
 }
 export interface ShWorldFloor {
     readonly world: ShSharedWorld;
@@ -29,9 +33,11 @@ export interface ShWorldFloor {
     /** The size of what `affine` puts it on: the sheet's, until the floor is given a frame of its own (`world-map.ts`). */
     readonly frame: { readonly width: number; readonly height: number };
     readonly squares: readonly ShDrawnSquare[];
+    /** Which of several floors on one sheet, from 1: rooms no door leads between are each on their own. */
+    readonly part?: number;
 }
 
-export const shFloorId = ({ world, sheet }: Pick<ShWorldFloor, 'world' | 'sheet'>): string => `${world.id}-${sheet}`;
+export const shFloorId = ({ world, sheet, part }: Pick<ShWorldFloor, 'world' | 'sheet' | 'part'>): string => `${world.id}-${sheet}${part === undefined ? '' : `-${part}`}`;
 
 interface Found {
     readonly square: ShSquare;
@@ -63,7 +69,7 @@ function findSquares(shared: ShSharedWorld, squares: readonly ShSquare[], progra
     const sheetAt = shSheetFinder(maps);
     const found = new Map<string, Found>();
     for (const { map, place } of all) {
-        const placer = shPlacer(program, { map, together, events: maps.get(map) ?? [] });
+        const placer = hasShPaper(shared) ? shPlacer(program, { map, together, events: maps.get(map) ?? [] }) : shAsOnDisc;
         for (const square of squares) {
             const placing = placer(square);
             if (placing && !found.has(shSquareId(square))) found.set(shSquareId(square), { square, placing, places: new Set<ShPlace>() });
@@ -91,32 +97,60 @@ function spread(squares: ReadonlyMap<string, Found>): void {
     }
 }
 
-function yardOf(squares: ReadonlyMap<string, Found>, from: Found): ShSquare[] {
-    const yard = new Set([from]);
+/** The rooms with a door between them, or that he walks from one into the other. */
+function doorsAway(squares: ReadonlyMap<string, Found>, shared: ShSharedWorld, maps: ShMaps): (from: Found) => Found[] {
+    const pairs = shMapsOf(shared).flatMap(({ map }) => (maps.get(map) ?? []).flatMap(({ at, to, state }) => (state === CONSTANTS.SysState_LoadRoom && at && to ? [[shSquareId(shSquareOf(at)), shSquareId(shSquareOf(to))] as const] : [])));
+    return from => {
+        const id = shSquareId(from.square);
+        const beyond = pairs.flatMap(([a, b]) => (a === id ? [b] : b === id ? [a] : [])).flatMap(other => squares.get(other) ?? []);
+        return [...new Set([from, ...besides(squares, from), ...beyond])];
+    };
+}
+
+/** All that he can get to from one, a step at a time. */
+function reached(from: Found, next: (from: Found) => readonly Found[]): Found[] {
+    const all = new Set([from]);
     /* a set is gone through as it grows */
-    for (const each of yard) for (const next of besides(squares, each)) yard.add(next);
-    return [...yard].map(s => s.square);
+    for (const each of all) for (const other of next(each)) all.add(other);
+    return [...all];
+}
+
+function indoorFloors(floor: Omit<ShWorldFloor, 'squares'>, squares: ReadonlyMap<string, Found>, next: (from: Found) => readonly Found[]): ShWorldFloor[] {
+    const groups: Found[][] = [];
+    for (const each of squares.values()) if (!groups.some(group => group.includes(each))) groups.push(reached(each, next));
+    return groups.map((group, i) => ({
+        ...floor,
+        ...(groups.length === 1 ? {} : { part: i + 1 }),
+        squares: group.map(each => ({ square: each.square, cell: shSquareId(each.square), placing: each.placing, places: [...each.places], yard: null, from: next(each).map(f => f.square) })),
+    }));
+}
+
+/** The placing most of a floor's squares share: the streets are one frame, and what the game puts elsewhere is behind them. */
+function streetsPlacing(squares: readonly Found[]): ShPlacing | undefined {
+    const alike = (a: Found): number => squares.filter(b => shIsOneFrame(a.placing, b.placing)).length;
+    return squares.reduce<Found | undefined>((best, each) => (best && alike(best) >= alike(each) ? best : each), undefined)?.placing;
 }
 
 export function shWorldFloors(shared: ShSharedWorld, squares: readonly ShSquare[], program: ShProgram, maps: ShMaps): ShWorldFloor[] {
     const [place] = shared.places;
     guardNotNull(place, 'a world has a place');
-    const sheets = shSheetsOf(place);
+    const sheets = hasShPaper(shared) ? shSheetsOf(place) : [0];
     const [only, ...others] = sheets;
     const found = findSquares(shared, squares, program, maps);
     if (others.length === 0) for (const square of found.values()) square.sheet ??= only;
     else spread(found);
     const all = [...found.values()];
-    return sheets.map(sheet => ({
-        world: shared,
-        sheet,
-        affine: shSheetAffine(program, sheet),
-        frame: SH_SHEET_SIZE,
-        squares: all.flatMap((each): ShDrawnSquare[] => {
+    return sheets.flatMap(sheet => {
+        const floor = { world: shared, sheet, affine: sheet === 0 ? SH_NO_PAPER : shSheetAffine(program, sheet), frame: SH_SHEET_SIZE };
+        if (isShByRoom(shared)) return indoorFloors(floor, found, shared.kind === 'grounds' ? each => [each, ...besides(found, each)] : doorsAway(found, shared, maps));
+        const streets = isShStreets(shared) ? streetsPlacing(all.filter(each => each.sheet === sheet)) : undefined;
+        const drawn = all.flatMap((each): ShDrawnSquare[] => {
             const { square, placing } = each;
-            const isYard = each.sheet === undefined ? each.places.size > 0 : each.sheet === sheet && placing.isByDoor;
+            const isBehind = streets ? !shIsOneFrame(placing, streets) : placing.isByDoor;
+            const isYard = each.sheet === undefined ? each.places.size > 0 : each.sheet === sheet && isBehind;
             if (!isYard && each.sheet !== sheet) return [];
-            return [{ square, placing, places: [...each.places], yard: isYard ? yardOf(found, each) : null }];
-        }),
-    }));
+            return [{ square, cell: shSquareId(square), placing, places: [...each.places], yard: isYard ? reached(each, f => besides(found, f)).map(f => f.square) : null }];
+        });
+        return [{ ...floor, squares: drawn }];
+    });
 }

@@ -43,18 +43,18 @@
     },
     "map.render": {
       "state": "yes",
-      "seen": "Seen in the app on shared saves: Old Silent Hill and the school from the game’s own world, the rest its paper maps."
+      "seen": "Seen in the app on shared saves: the places the saves are in, from the game’s own world. The README lists the nine no save is in."
     },
     "map.outline": {
-      "state": "partial",
-      "note": "Old Silent Hill and the school, both times. The other places have only the game’s paper map so far."
+      "state": "yes",
+      "seen": "In the app on shared saves. The game wasn’t running."
     },
     "map.hybrid": {
       "state": "no"
     },
     "map.tilt3d": {
-      "state": "partial",
-      "note": "Old Silent Hill and the school, both times. The other places have only the game’s paper map so far."
+      "state": "yes",
+      "seen": "In the app on shared saves. The game wasn’t running."
     },
     "map.rotate": {
       "state": "yes",
@@ -79,7 +79,7 @@
     },
     "map.everyArea": {
       "state": "yes",
-      "seen": "All 23 paper maps were read from a US disc. The last part of the game has none."
+      "seen": "Every place was built from a US disc, and all 23 paper maps. The last part of the game has no paper map."
     },
     "map.playerPosition": {
       "state": "yes",

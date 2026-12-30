@@ -148,7 +148,7 @@ export function shState(raw: ShRaw, asOf: number, readSheets: ShSheetReader, tra
         position,
         ...(hasBag ? { inventory: inventoryOf(raw) } : {}),
         objectives: {},
-        flags: { ...flagsOf(raw, tracked), ...(tracked.has('sheets') ? shSheetFlags(raw, read) : {}), ...(position && read.placer ? shInFlags(raw, locationId, position) : {}), bagRead: hasBag },
+        flags: { ...flagsOf(raw, tracked), ...(tracked.has('sheets') ? shSheetFlags(raw, read) : {}), ...(position && read.placer ? shInFlags(raw, locationId) : {}), bagRead: hasBag },
         counters: countersOf(raw, tracked, isLoading),
     };
 }

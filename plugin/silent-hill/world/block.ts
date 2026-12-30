@@ -67,7 +67,7 @@ export interface ShFloor {
 export interface ShEdge {
     readonly from: readonly [x: number, z: number];
     readonly to: readonly [x: number, z: number];
-    /** The floor on each side, by its place in the square's list, or `SH_NO_FLOOR`. */
+    /** The floor on its right as it goes, x to the right and z up, and the one on its left; by their places in the square's list, or `SH_NO_FLOOR`. */
     readonly sides: readonly [number, number];
 }
 export interface ShBlock {
@@ -189,14 +189,45 @@ export function readShBlock(contents: Uint8Array): ShBlock {
 /** How high a floor is at a spot of its square. */
 export const shHeightOf = (floor: ShFloor, x: number, z: number): number => floor.y + floor.slopeX * (x - floor.x) + floor.slopeZ * (z - floor.z);
 
-/** The floors a spot of a square lies on, by their place in its list. A road has none: its height is 0. */
-export function shFloorsAt({ floors, edges }: Pick<ShBlock, 'floors' | 'edges'>, x: number, z: number): number[] {
-    return floors.flatMap((_, number) => {
-        let isInside = false;
-        for (const { from, to, sides } of edges) {
-            if (sides[0] === sides[1] || !sides.includes(number)) continue;
-            if (from[1] > z !== to[1] > z && x < ((to[0] - from[0]) * (z - from[1])) / (to[1] - from[1]) + from[0]) isInside = !isInside;
-        }
-        return isInside ? [number] : [];
-    });
+type Run = readonly [from: number, to: number];
+
+/** How far a spot is from a line, and how far off the line itself drawn on: of two that meet nearest it, the second tells its side. */
+function offLine({ from, to }: ShEdge, x: number, z: number): { readonly near: number; readonly right: number } {
+    const [dx, dz] = [to[0] - from[0], to[1] - from[1]];
+    const length = Math.hypot(dx, dz) || 1;
+    const along = Math.max(0, Math.min(1, ((x - from[0]) * dx + (z - from[1]) * dz) / (length * length)));
+    return { near: Math.hypot(x - from[0] - along * dx, z - from[1] - along * dz), right: ((x - from[0]) * dz - (z - from[1]) * dx) / length };
+}
+
+/** Whether a spot is on the side of its nearest line that the floor is on. */
+function isOnSide(edges: readonly ShEdge[], floor: number, x: number, z: number): boolean {
+    let best = { near: Infinity, right: 0, isRight: false };
+    for (const edge of edges) {
+        const off = offLine(edge, x, z);
+        const isNearer = off.near < best.near - SAME_M || (off.near < best.near + SAME_M && Math.abs(off.right) > Math.abs(best.right));
+        if (isNearer) best = { ...off, isRight: edge.sides[0] === floor };
+    }
+    return best.right > 0 === best.isRight;
+}
+const SAME_M = 1e-6;
+/** Every corner is on a whole unit: between two units no row goes through one, or along a line. */
+const OFF_GRID_M = 1 / (4 * UNITS);
+
+/**
+ * Where a floor is across its square at each z, as runs along x. One that runs on into the next square has no line where it
+ * leaves its own, so it is told by which side of its lines it is on and not by going round it.
+ */
+export function shFloorRuns({ edges }: Pick<ShBlock, 'edges'>, floor: number): (row: number) => Run[] {
+    const own = edges.filter(({ sides }) => sides[0] !== sides[1] && sides.includes(floor));
+    return row => {
+        const z = row + OFF_GRID_M;
+        const cuts = own.filter(({ from, to }) => from[1] > z !== to[1] > z).map(({ from, to, sides }) => ({
+            x: from[0] + ((to[0] - from[0]) * (z - from[1])) / (to[1] - from[1]),
+            isInAfter: (sides[0] === floor) === to[1] > from[1],
+        })).sort((a, b) => a.x - b.x);
+        const [first] = cuts;
+        if (!first) return own.length > 0 && isOnSide(own, floor, SH_BLOCK_M / 2, z) ? [[0, SH_BLOCK_M]] : [];
+        const runs = cuts.flatMap(({ x, isInAfter }, i): Run[] => (isInAfter ? [[x, cuts[i + 1]?.x ?? SH_BLOCK_M]] : []));
+        return first.isInAfter ? runs : [[0, first.x], ...runs];
+    };
 }

@@ -9,8 +9,9 @@ import { shPlaceOf, SH_MENUS_ID } from './places.js';
 import { readShRaw } from './raw.js';
 import { shOwnSheet } from './sheet-maps.js';
 import { shSheetsOf } from './sheet-numbers.js';
-import { shSheetReader } from './sheet-state.js';
 import { shSource } from './source.js';
+import { shSquareOf } from './world/placing.js';
+import { shRoomId } from './world/world-map.js';
 import { shWorldOf } from './world/worlds.js';
 
 /*
@@ -37,7 +38,6 @@ describe('Silent Hill shared saves', () => {
             psx.ram.set(fs.readFileSync(file));
             const state = shSource.createSession(psx.memory)?.poll();
             const raw = readShRaw(psx.memory);
-            const sheets = shSheetReader(psx.memory)(null);
             if (!state || !raw) throw new Error(`no state at ${file}`);
             expect(GameStateSchema.safeParse(state).success, file).toBe(true);
             if (state.locationId === SH_MENUS_ID) continue;
@@ -50,13 +50,9 @@ describe('Silent Hill shared saves', () => {
             if (raw.sheet !== 0 && state.phase !== 'loading') expect(own, file).toBeDefined();
             if (state.position) {
                 drawn++;
-                expect(state.position.roomId, file).toBe(own);
-                const affine = own === undefined ? undefined : sheets?.affineOf(own);
-                if (!affine) throw new Error(`no sheet at ${file}`);
-                const [a, b, x0, c, d, y0] = affine;
-                const { x, z } = state.position;
-                const [across, down] = [a * x + b * z + x0, c * x + d * z + y0];
-                expect([across >= 0 && across <= 640, down >= 0 && down <= 480], file).toEqual([true, true]);
+                const world = shWorldOf(place);
+                if (!world) throw new Error(`no world at ${file}`);
+                expect(state.position.roomId, file).toBe(shRoomId(world, own ?? 0, shSquareOf(raw.player)));
             }
             /* a door: the same main state as a save's loading, but nothing he has or did goes */
             if (raw.gameState === SH_GAME_STATE.loading) {

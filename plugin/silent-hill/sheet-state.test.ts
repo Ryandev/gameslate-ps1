@@ -46,12 +46,15 @@ describe('what the loaded map says of its squares', () => {
         expect(Math.max(...taken())).toBe(Math.max(...first));
     });
 
-    it('SH1-28: asks nothing of a file that is still loading, or of a map with only its paper', () => {
+    it('SH1-28: asks nothing of a file that is still loading, or of a map without a paper map', () => {
         const { memory, taken } = watched(seedShConsole());
         const read = shSheetReader(memory);
         guardNotNull(read(TOWN), 'the program is read');
         taken();
-        expect([read(null)?.placer, read(CONSTANTS.MapIdx_MAP5_S01)?.placer]).toEqual([null, null]);
+        expect(read(null)?.placer).toBeNull();
+        /* the park lies as on the disc, and each room of Nowhere is in the middle by itself */
+        expect(placerOf(read(CONSTANTS.MapIdx_MAP6_S04))({ x: 1, z: 2 })).toMatchObject({ x: 0, z: 0, quarters: 0 });
+        expect(placerOf(read(CONSTANTS.MapIdx_MAP7_S00))({ x: 1, z: -2 })).toMatchObject({ x: -60, z: 60, quarters: 0 });
         expect(taken()).toEqual([]);
     });
 

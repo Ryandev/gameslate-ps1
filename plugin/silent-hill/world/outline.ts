@@ -35,6 +35,8 @@ export interface ShOutlined extends ShDrawnSquare {
     readonly block: ShBlock;
     /** Where the events of the game are in it, from its own corner. */
     readonly spots: readonly (readonly [x: number, z: number])[];
+    /** Whether the game draws anything at a place of the floor, in metres. */
+    readonly isDrawn: (x: number, z: number) => boolean;
 }
 
 const isWalked = (kind: number): boolean => kind === SH_ROAD || kind === SH_FLOOR || kind === SH_SLOPE;
@@ -88,22 +90,27 @@ export function shOutline(floor: ShWorldFloor, squares: readonly ShOutlined[], g
     const { spotM, wall, thing } = ground ? STREETS : ROOMS;
     const side = Math.round(SH_BLOCK_M / spotM);
     const byId = new Map(squares.map(s => [shSquareId(s.square), s]));
-    const walkable = shWalkable(squares.map(({ square, placing, yard, block, spots }) => ({
+    const walkable = shWalkable(squares.map(({ square, placing, yard, block, spots, isDrawn }) => ({
         square,
         block,
         spots,
+        isDrawn: (x, z) => {
+            const at = shPlaced(placing, { x: square.x * SH_BLOCK_M + x, z: square.z * SH_BLOCK_M + z });
+            return isDrawn(at.x, at.z);
+        },
         isRoad: (x, z) => {
             if (!ground || yard) return false;
             const at = shPlaced(placing, { x: square.x * SH_BLOCK_M + x, z: square.z * SH_BLOCK_M + z });
             return isShRoad(ground, at.x, at.z);
         },
         isJoined: next => {
-            const other = byId.get(shSquareId(next));
+            /* a room of Nowhere is there more than once, and ends where it does */
+            const other = floor.world.kind === 'nowhere' ? undefined : byId.get(shSquareId(next));
             return other !== undefined && shIsOneFrame(other.placing, placing);
         },
     })), side);
     const drawn = squares.map((square, i) => ({
-        cell: shSquareId(square.square),
+        cell: square.cell,
         paths: pathsOf(walkable, i, drawnAt(floor, square, spotM), (ground && !square.yard ? POST_M : SPECK_M) / spotM),
     }));
     const layer = (part: keyof Paths, paint: Omit<FloorplanDrawingOutput['layers'][number], 'paths' | 'cells'>): FloorplanDrawingOutput['layers'] => {

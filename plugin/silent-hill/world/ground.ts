@@ -2,7 +2,7 @@ import type { ShFaces } from './faces.js';
 import type { ShPlate } from './mesh.js';
 
 /*
- * What is under the open sky of the streets, seen from above on a grid. The game's road has no floor of its own, being
+ * What is under the open sky of the streets, seen from above on a grid. In some squares the road has no floor of its own, being
  * the ground at height 0, so the road is where the disc's own faces lie there. It has nothing at all for the inside of
  * a block of houses: that is filled in plain. Where the ground is torn away it goes down, and stays dark.
  */
@@ -130,7 +130,8 @@ function insideOf({ kind, across, down }: ShGround): Uint8Array {
     return sides.map(all => (all === 15 ? 1 : 0));
 }
 
-function fillHouses(ground: ShGround): void {
+/** Fills what is between the streets with houses, but for round what is torn. */
+export function shFillHouses(ground: ShGround): void {
     const { kind } = ground;
     outwards(ground, spotsOf(kind, k => k === TORN), TORN_REACH_M / SH_GRID_M, spot => {
         if (kind[spot] !== NOTHING) return false;
@@ -152,17 +153,41 @@ export interface ShBounds {
     readonly far: number;
 }
 
+/** What is drawn at each spot; `isStreet` says which of the floor's squares count. */
 export function shGround(faces: ShFaces, { left, near, right, far }: ShBounds, isStreet: (square: number) => boolean): ShGround {
     const [across, down] = [Math.ceil((right - left) / SH_GRID_M), Math.ceil((far - near) / SH_GRID_M)];
     const ground: ShGround = { left, near, across, down, road: new Uint8Array(across * down), kind: new Uint8Array(across * down) };
     markFaces(ground, faces, isStreet);
-    fillHouses(ground);
     return ground;
 }
 
-export function isShRoad({ left, near, across, down, road }: ShGround, x: number, z: number): boolean {
+const spotAt = ({ left, near, across, down }: ShGround, x: number, z: number): number => {
     const [column, row] = [Math.floor((x - left) / SH_GRID_M), Math.floor((z - near) / SH_GRID_M)];
-    return column >= 0 && column < across && row >= 0 && row < down && road[row * across + column] === 1;
+    return column >= 0 && column < across && row >= 0 && row < down ? row * across + column : -1;
+};
+
+/**
+ * Whether the game draws anything within a step of there, as it is before the houses are filled in. A gap between what is drawn no
+ * wider than twice `gapM` is drawn too: he walks through the water of the sewers, which has no face.
+ */
+export function shDrawnNear(ground: ShGround, gapM = 0): (x: number, z: number) => boolean {
+    const near = { ...ground, kind: ground.kind.map(kind => (kind === NOTHING ? NOTHING : DRAWN)) };
+    const grow = (into: number, steps: number): void => {
+        outwards(near, spotsOf(near.kind, kind => kind !== (into === DRAWN ? NOTHING : DRAWN)), steps, spot => {
+            if (near.kind[spot] === into) return false;
+            near.kind[spot] = into;
+            return true;
+        });
+    };
+    const steps = Math.round(gapM / SH_GRID_M);
+    grow(DRAWN, steps + 1);
+    grow(NOTHING, steps);
+    return (x, z) => near.kind[spotAt(ground, x, z)] === DRAWN;
+}
+
+export function isShRoad(ground: ShGround, x: number, z: number): boolean {
+    const spot = spotAt(ground, x, z);
+    return spot >= 0 && ground.road[spot] === 1;
 }
 
 interface Run {

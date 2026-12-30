@@ -141,13 +141,19 @@ export function shPlacer(program: ShProgram, { map, together, events }: ShFloorM
         const place = shPlaceOf(inMap);
         return place === undefined ? undefined : shSheetsOf(place)[0];
     };
-    const sheet = sheetOf(map);
+    const place = shPlaceOf(map);
+    const [sheet, ...others] = place === undefined ? [] : shSheetsOf(place);
     if (sheet === undefined) return () => null;
     const floor = shSheetAffine(program, sheet);
     const byDoor = new Map<string, ShPlacing>();
+    /* the levels of the sewers lie side by side in the world, each with its own scale of paper */
+    const floors = [{ sheet, floor }, ...others.map(other => ({ sheet: other, floor: shSheetAffine(program, other) }))];
     const byNumber = (inMap: number, square: ShSquare): ShPlacing | null => {
-        const rule = arrowRule(program, { sheet, map: inMap }, square);
-        return rule && onFloor(floor, rule);
+        for (const on of floors) {
+            const rule = arrowRule(program, { sheet: on.sheet, map: inMap }, square);
+            if (rule) return onFloor(on.floor, rule);
+        }
+        return null;
     };
     const find = (inMap: number, square: ShSquare): ShPlacing | null => (together.includes(inMap) ? byDoor.get(shSquareId(square)) : undefined) ?? byNumber(inMap, square);
     const put = (square: ShSquare, spot: OnFloor, spotOnFloor: OnFloor): void => {
@@ -192,9 +198,29 @@ export function shPlacer(program: ShProgram, { map, together, events }: ShFloorM
         }
         return false;
     };
-    while (throughDoors() || beside());
+    /** Rooms no door ties to the street, but which the game has one spot for on the paper: the first is put on it. */
+    const atItsSpot = (): boolean => {
+        for (const { at } of events) {
+            if (!at || (at.x === 0 && at.z === 0) || find(map, shSquareOf(at))) continue;
+            const square = shSquareOf(at);
+            const arrow = arrowIn(program, { sheet, map }, square)(0, 0);
+            if (!arrow) continue;
+            put(square, { x: (square.x + 0.5) * SH_BLOCK_M, z: (square.z + 0.5) * SH_BLOCK_M }, shOffSheet(floor, arrow.x, arrow.y));
+            return true;
+        }
+        return false;
+    };
+    while (throughDoors() || beside() || atItsSpot());
     return square => find(map, square);
 }
+
+/** North up, as every sheet has it. */
+export const SH_NO_PAPER: ShAffine = [1, 0, 0, 0, -1, 0];
+/** Where there is no paper, but what he walks through is all in one place. */
+export const shAsOnDisc: ShPlacer = () => ({ x: 0, z: 0, quarters: 0, isByDoor: false });
+
+/** Where there is no paper to put anything on, every room is alone: its own middle is the middle of the Map. */
+export const shRoomPlacer: ShPlacer = ({ x, z }) => ({ x: 0 - (x + 0.5) * SH_BLOCK_M, z: 0 - (z + 0.5) * SH_BLOCK_M, quarters: 0, isByDoor: false });
 
 /** How the arrow on a floor's sheet is turned for a heading of 0. */
 export function shHeadingOffset([, b, , , d]: ShAffine): number {

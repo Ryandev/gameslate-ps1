@@ -4,7 +4,7 @@ import { readShMapEvents, readShMaps } from './map-tables.js';
 import { LOADS_MAP, LOADS_ROOM, madeUpMap, type MadeEvent } from './maps.fixtures.js';
 import { MADE_UP_SHEETS, madeUpDisc, madeUpFiles, programBytes } from './sheets/sheets.fixtures.js';
 
-const POINTS = [{ x: 1.5, z: -2.25, sheet: 7 }, { x: -300, z: 40, sheet: 31 }];
+const POINTS = [{ x: 1.5, z: -2.25, sheet: 7, facing: 0x40 }, { x: -300, z: 40, sheet: 31, facing: 0x81 }];
 
 /** A disc whose file 1995 + `map`, the first being the game's first map, is this one. */
 const discWith = (map: number, contents: Uint8Array, name = 'MAP0_S01', folder = 9) => {
@@ -21,7 +21,7 @@ describe('what the game’s maps say happens in them', () => {
             { state: LOADS_MAP, toMap: 42, param: 1, point: 0 },
             { state: LOADS_ROOM, param: 0, point: 1 },
         ]));
-        const [first, second] = [{ x: 1.5, z: -2.25, sheet: 7 }, { x: -300, z: 40, sheet: 31 }];
+        const [first, second] = [{ x: 1.5, z: -2.25, sheet: 7, facingDeg: 90 }, { x: -300, z: 40, sheet: 31, facingDeg: 181.40625 }];
         expect(events).toEqual([
             { isLater: true, sets: 345, item: 77, state: 10, at: second, toMap: 0, to: null },
             { isLater: false, sets: 3, item: 0, state: 10, at: null, toMap: 0, to: null },

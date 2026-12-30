@@ -1,4 +1,4 @@
-import { SH_BLOCK_M, shHeightOf, type ShBlock } from './block.js';
+import { SH_BLOCK_M, shFloorRuns, shHeightOf, type ShBlock } from './block.js';
 import { shSquareId, type ShSquare } from './block-sets.js';
 
 /*
@@ -18,8 +18,12 @@ const STEP_M = 0.5;
 const THING_M = 2;
 /** Half of what he needs to get through: a slit between two walls is no way on. */
 const HALF_WIDTH_M = 0.3;
+/** Lower than the kerb, and what is drawn as road is the road and no pavement. */
+const KERB_M = 0.05;
 /** Steeper than this is a stair or a ramp. */
 const SLOPE = 0.05;
+/** Further off the level of the ground than this is no floor to begin from. */
+const LOW_M = 1.5;
 /** How far from a door's own spot the floor in front of it can be. */
 const DOOR_REACH_M = 1.2;
 
@@ -28,6 +32,8 @@ export interface ShWalkSquare {
     readonly block: ShBlock;
     /** Where the doors and the events are, from its own corner. */
     readonly spots: readonly (readonly [x: number, z: number])[];
+    /** Whether the game draws anything at a spot: where it doesn't, a floor is only there to catch what falls. */
+    readonly isDrawn: (x: number, z: number) => boolean;
     /** Whether the game's road is at a spot of it. */
     readonly isRoad: (x: number, z: number) => boolean;
     /** What he can walk on into from it lies next to it on the floor too. */
@@ -54,16 +60,13 @@ function heightsOf(block: ShBlock, side: number): Heights {
     const isSlope = new Uint8Array(side * side);
     const spots = side / SH_BLOCK_M;
     block.floors.forEach((floor, number) => {
-        const edges = block.edges.filter(({ sides }) => sides[0] !== sides[1] && sides.includes(number));
+        const runsAt = shFloorRuns(block, number);
         const slope = Math.hypot(floor.slopeX, floor.slopeZ) > SLOPE ? 1 : 0;
-        const ends = edges.flatMap(({ from, to }) => [from[1], to[1]]);
-        const last = Math.min(side - 1, Math.ceil(ends.reduce((a, b) => Math.max(a, b), 0) * spots));
-        for (let row = Math.max(0, Math.floor(ends.reduce((a, b) => Math.min(a, b), SH_BLOCK_M) * spots)); row <= last; row++) {
+        for (let row = 0; row < side; row++) {
             const z = (row + 0.5) / spots;
-            const cuts = edges.flatMap(({ from, to }) => (from[1] > z === to[1] > z ? [] : [from[0] + ((to[0] - from[0]) * (z - from[1])) / (to[1] - from[1])])).sort((a, b) => a - b);
-            for (let i = 0; i + 1 < cuts.length; i += 2) {
-                const end = Math.min(side, Math.ceil((cuts[i + 1] ?? 0) * spots - 0.5));
-                for (let column = Math.max(0, Math.ceil((cuts[i] ?? 0) * spots - 0.5)); column < end; column++) {
+            for (const [from, to] of runsAt(z)) {
+                const end = Math.min(side, Math.ceil(to * spots - 0.5));
+                for (let column = Math.max(0, Math.ceil(from * spots - 0.5)); column < end; column++) {
                     const at = row * side + column;
                     const here = shHeightOf(floor, (column + 0.5) / spots, z);
                     if (here <= (height[at] ?? NO_HEIGHT)) continue;
@@ -91,15 +94,20 @@ class Grid {
         this.road = new Uint8Array(squares.length * size);
         this.kind = new Uint8Array(squares.length * size);
         const byId = new Map(squares.map(({ square }, i) => [shSquareId(square), i]));
-        squares.forEach(({ block, isRoad }, i) => {
+        squares.forEach(({ block, isRoad, isDrawn }, i) => {
             const { height, isSlope } = heightsOf(block, side);
+            const spotM = SH_BLOCK_M / side;
+            for (let spot = 0; spot < size; spot++) {
+                const [x, z] = [((spot % side) + 0.5) * spotM, (Math.floor(spot / side) + 0.5) * spotM];
+                const here = height[spot] ?? NO_HEIGHT;
+                const hasFloor = here !== NO_HEIGHT;
+                if ((!hasFloor || Math.abs(here) < KERB_M) && isRoad(x, z)) {
+                    this.road[i * size + spot] = 1;
+                    if (!hasFloor) height[spot] = 0;
+                } else if (hasFloor && !isDrawn(x, z)) height[spot] = NO_HEIGHT;
+            }
             this.height.set(height, i * size);
             this.isSlope.set(isSlope, i * size);
-            for (let spot = 0; spot < size; spot++) {
-                if (height[spot] !== NO_HEIGHT || !isRoad(((spot % side) + 0.5) * (SH_BLOCK_M / side), (Math.floor(spot / side) + 0.5) * (SH_BLOCK_M / side))) continue;
-                this.height[i * size + spot] = 0;
-                this.road[i * size + spot] = 1;
-            }
         });
         this.next = squares.map(({ square, isJoined }) => {
             const to = (x: number, z: number): number => {
@@ -162,6 +170,21 @@ function startAt(grid: Grid, square: number, [x, z]: readonly [number, number], 
     return best;
 }
 
+/**
+ * In a square with no door or event, that he got to from none: a spot of its lowest floor. Grounds have gates that open later,
+ * and the last fight's room has nothing in it that names a place.
+ */
+function startUnasked(grid: Grid, { spots }: ShWalkSquare, square: number, halfWidth: number): number {
+    const size = grid.side * grid.side;
+    if (spots.length > 0 || grid.kind.subarray(square * size, (square + 1) * size).some(kind => kind !== SH_NOTHING)) return -1;
+    let [best, lowest] = [-1, LOW_M];
+    for (let at = square * size; at < (square + 1) * size; at++) {
+        const height = Math.abs(grid.height[at] ?? NO_HEIGHT);
+        if (height < lowest && hasRoom(grid, at, halfWidth)) [best, lowest] = [at, height];
+    }
+    return best;
+}
+
 /** From these spots on to every one that `enter` lets in. */
 function flood(grid: Grid, from: readonly number[], enter: (to: number, by: number) => boolean, steps = Infinity): void {
     const todo = new Int32Array(grid.kind.length + from.length);
@@ -216,8 +239,13 @@ export function shWalkable(squares: readonly ShWalkSquare[], side: number): ShWa
         walked.push(at);
         return true;
     };
+    const walkOn = (from: readonly number[]): void => { flood(grid, from, (to, by) => isStep(grid, to, by) && hasRoom(grid, to, halfWidth) && walk(to)); };
     for (const start of starts) if (grid.kind[start] === SH_NOTHING) walk(start);
-    flood(grid, walked.slice(), (to, by) => isStep(grid, to, by) && hasRoom(grid, to, halfWidth) && walk(to));
+    walkOn(walked.slice());
+    squares.forEach((square, i) => {
+        const start = startUnasked(grid, square, i, halfWidth);
+        if (start >= 0 && walk(start)) walkOn([start]);
+    });
     /* and up to the walls, into the corners: that many steps across and as many along */
     flood(grid, walked.slice(), (to, by) => isStep(grid, to, by) && walk(to), 2 * halfWidth);
     /* what stands on it, however many heights that has, is measured from the floor he sees it from */
