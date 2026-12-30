@@ -24,12 +24,17 @@ const PLACE_OF: ReadonlyMap<number, Re2Place> = new Map(RE2_PLACE_IDS.flatMap(pl
 /** The one room upstairs in the station that has no piece on any page: the game turns to the streets' first page for it. */
 const NO_PIECE = { stage: 0, room: 0x1c, place: 'police-station' } as const;
 
-/** The place the player is in. Every one of the game's pages is in one (`places.test.ts`). */
-export function re2PlaceOf({ stage, room }: Pick<Re2Raw, 'stage' | 'room'>, { floor }: Re2Page): Re2Place {
-    if (stage === NO_PIECE.stage && room === NO_PIECE.room) return NO_PIECE.place;
+/** The place a page is in. Every one of the game's is in one (`places.test.ts`). */
+export function re2PlaceOfFloor(floor: number): Re2Place {
     const place = PLACE_OF.get(floor);
     guardNotNull(place, `page ${floor} is in no place`);
     return place;
+}
+
+/** The place the player is in. */
+export function re2PlaceOf({ stage, room }: Pick<Re2Raw, 'stage' | 'room'>, { floor }: Re2Page): Re2Place {
+    if (stage === NO_PIECE.stage && room === NO_PIECE.room) return NO_PIECE.place;
+    return re2PlaceOfFloor(floor);
 }
 
 export const re2FloorId = (floor: number): string => `page-${floor}`;
@@ -40,6 +45,8 @@ export const re2ShownFlag = (floor: number, piece: number): string => `room_${fl
 const lookName = ({ look, isSecond }: Re2Drawn): string => `${look}${isSecond ? 'b' : ''}`;
 /** The player has been in the room. */
 export const re2BeenFlag = (floor: number, piece: number): string => `${re2ShownFlag(floor, piece)}_been`;
+/** The player is in the room now. */
+export const re2HereFlag = (floor: number, piece: number): string => `${re2ShownFlag(floor, piece)}_here`;
 export const re2LookFlag = (floor: number, piece: number, drawn: Re2Drawn): string => `${re2ShownFlag(floor, piece)}_${lookName(drawn)}`;
 export const RE2_WHOLE_FLAG = `${re2ShownFlag(RE2_NARROWED.floor, RE2_NARROWED.piece)}_whole`;
 
@@ -51,6 +58,7 @@ export function re2MapFlags(raw: Re2MapRaw & Pick<Re2Raw, 'floorsSeen'>, floors:
         ...re2RoomsDrawn(floors, page, explored).flatMap((rooms, floor) => rooms.flatMap(({ isShown, drawn }, i) => [
             [re2ShownFlag(floor, i), isShown] as const,
             [re2BeenFlag(floor, i), explored.hasSeen(floors[floor]?.pieces[i]?.mark ?? NaN)] as const,
+            [re2HereFlag(floor, i), floor === page.floor && i === page.piece] as const,
             ...(drawn === null ? [] : [[re2LookFlag(floor, i, drawn), true] as const]),
         ])),
         [RE2_WHOLE_FLAG, !explored.isScenarioB] as const,

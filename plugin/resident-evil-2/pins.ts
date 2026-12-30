@@ -2,6 +2,7 @@ import type { Condition, MapLandmark } from '@gameslate/sdk';
 import { RE2_LATE_STAGE, type Re2Build } from './addresses.js';
 import { re2PageOf, type Re2Page } from './pages.js';
 import { re2StepPins, re2WithGoals } from './goals.js';
+import type { Re2Way } from './near-marks.js';
 import { PIN_CATEGORIES } from './pin-categories.js';
 import { re2BeenFlag, re2DoorsCell, re2RoomCell, re2ShownFlag } from './places.js';
 import { re2MayBe, type Re2Door, type Re2Found, type Re2Known, type Re2Thing } from './scripts.js';
@@ -79,14 +80,14 @@ const LEAST_REACH = 100;
 const PAGE_EDGE = 5;
 
 function hasSpot(found: Re2Found, spot: { readonly x: number; readonly y: number }, piece: Re2Piece): boolean {
-    if (found.kind === 'door') return true;
+    if (found.kind !== 'thing') return true;
     const isIn = (at: number, from: number, size: number): boolean => at >= from - PAGE_EDGE && at <= from + size + PAGE_EDGE;
     return found.mark !== NO_MARK && found.reach >= LEAST_REACH && isIn(spot.x, piece.x, piece.width) && isIn(spot.y, piece.y, piece.height);
 }
 
 /** A thing on a shelf is reached for past the wall the page draws: its pin stays in the room. */
 function worldOf(found: Re2Found, spot: { readonly x: number; readonly y: number }, piece: Re2Piece): MapLandmark['world'] {
-    if (found.kind === 'door') return [spot.x, 0, spot.y];
+    if (found.kind !== 'thing') return [spot.x, 0, spot.y];
     const inside = (at: number, from: number, size: number): number => Math.min(Math.max(at, from), from + size);
     return [inside(spot.x, piece.x, piece.width), 0, inside(spot.y, piece.y, piece.height)];
 }
@@ -128,6 +129,7 @@ export function re2PinsOf({ character, rooms }: Re2Story, floors: Re2Floors): Re
                 const spot = re2SpotOn(floors, page, found);
                 const piece = floors[page.floor]?.pieces[page.piece];
                 if (!spot || !piece || !hasSpot(found, spot, piece)) continue;
+                if (found.kind === 'exit') continue;
                 const told = found.kind === 'thing' ? thingPin(found, room, page) : doorPin(found, room, page);
                 if (!told) continue;
                 /* the same thing may wait in another place in the other scenario */
@@ -145,9 +147,23 @@ export function re2PinsOf({ character, rooms }: Re2Story, floors: Re2Floors): Re
     });
 }
 
+/** Every door of one character's disc that leads to another room, in the stories that have it. */
+export function re2WaysOf({ character, rooms }: Re2Story, floors: Re2Floors): Re2Way[] {
+    return rooms.flatMap(room =>
+        room.found.flatMap((found): Re2Way[] => {
+            const page = re2PageOf({ ...room, level: found.level, isScenarioB: false, cameFrom: 0, entry: 0, hasHappened: () => false });
+            const spot = re2SpotOn(floors, page, found);
+            /* one kept in a speck of an area is used by a scene, not by the player */
+            if (found.kind !== 'exit' || found.reach < LEAST_REACH || !spot) return [];
+            const stories = SCENARIOS.filter(scenario => re2MayBe(found.when, re2KnownIn(character, scenario))).map(s => `${character}-${s}`);
+            return [{ page, to: nameOf(found.to), world: [spot.x, 0, spot.y], stories }];
+        }),
+    );
+}
+
 /** Every pin of the discs that are given, for the floor it is on; `floorOf` has the dots of each room's floor. */
 export function re2PinsOn(stories: readonly Re2Story[], floors: Re2Floors, floorOf: Re2FloorOf): (floor: number) => MapLandmark[] {
     const pins = re2SetOut(stories.flatMap(story => re2PinsOf(story, floors)), floorOf);
-    const all = [...re2WithGoals(pins), ...re2StepPins(pins, floors, floorOf)];
+    const all = [...re2WithGoals(pins), ...re2StepPins(pins, stories.flatMap(story => re2WaysOf(story, floors)), floors, floorOf)];
     return floor => all.filter(p => p.page.floor === floor).map(p => p.mark);
 }

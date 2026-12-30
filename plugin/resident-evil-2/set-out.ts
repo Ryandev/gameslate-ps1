@@ -33,13 +33,16 @@ export function re2FloorDotsIn({ x, y, width, height }: Dot & { readonly width: 
 }
 
 const away = (a: Dot, b: Dot): number => Math.hypot(a.x - b.x, a.y - b.y);
+const costOf = (dot: Re2FloorDot, at: Dot): number => away(dot, at) + PER_CLEAR * (CLEAREST - dot.clear);
 /** The floor from the best dot for a pin of something at `at` on: near it, and clear of the walls. */
-const bestFirst = (floor: readonly Re2FloorDot[], at: Dot): Re2FloorDot[] => {
-    const cost = (dot: Re2FloorDot): number => away(dot, at) + PER_CLEAR * (CLEAREST - dot.clear);
-    return floor.map(dot => ({ dot, cost: cost(dot) })).sort((a, b) => a.cost - b.cost).map(({ dot }) => dot);
-};
+const bestFirst = (floor: readonly Re2FloorDot[], at: Dot): Re2FloorDot[] =>
+    floor.map(dot => ({ dot, cost: costOf(dot, at) })).sort((a, b) => a.cost - b.cost).map(({ dot }) => dot);
 /** The best dot for a mark at `at`, or the spot itself where a room has no floor. */
-export const re2BestOn = (floor: readonly Re2FloorDot[], at: Dot): Dot => bestFirst(floor, at)[0] ?? at;
+export const re2BestOn = (floor: readonly Re2FloorDot[], at: Dot): Dot =>
+    floor.reduce<{ readonly dot: Dot; readonly cost: number }>((best, dot) => {
+        const cost = costOf(dot, at);
+        return cost < best.cost ? { dot, cost } : best;
+    }, { dot: at, cost: Infinity }).dot;
 
 const isTogether = (a: Re2Pin, b: Re2Pin): boolean => a.page.floor === b.page.floor && a.stories.some(s => b.stories.includes(s));
 const dotOf = ({ mark: { world } }: Re2Pin): Dot => ({ x: world[0], y: world[2] });

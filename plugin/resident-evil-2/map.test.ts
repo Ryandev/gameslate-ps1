@@ -23,7 +23,7 @@ const lookFlag = (look: Re2Drawn['look'], floor: number, piece: number, isSecond
 const OTHER = HERE.piece + 1;
 /** The looks a room is told to have. */
 const looksOf = (flags: Record<string, boolean>, piece: number): string[] =>
-    Object.keys(flags).filter(f => f.startsWith(`${re2ShownFlag(HERE.floor, piece)}_`) && !f.endsWith('_been') && flags[f]);
+    Object.keys(flags).filter(f => f.startsWith(`${re2ShownFlag(HERE.floor, piece)}_`) && !f.endsWith('_been') && !f.endsWith('_here') && flags[f]);
 
 const at = { stage: 0, room: 0, level: 0, isScenarioB: false, cameFrom: 0, entry: 0, hasHappened: () => false };
 

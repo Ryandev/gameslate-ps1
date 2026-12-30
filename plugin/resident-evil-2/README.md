@@ -56,7 +56,8 @@ every file, is blank in ours. With its address written in, both tracks give the 
 - **A room is drawn as the game draws it now**: red with the player in it, blue once been in, in outline on a floor whose map is held, and not at all otherwise.
 - **Locked doors** are pinned with the key each needs, until unlocked. The key is said once the room is been in.
 - **What lies about** is pinned in the stories that have it, until the game marks it taken.
-- **Next is marked** for every step: on its thing or its door, else in the middle of its room.
+- **Next is marked** for every step: on its thing or its door, else in the middle of its room. While that room isn't drawn yet, the mark is on the
+  door to it if you are in the room beside it, else in the nearest room that is drawn.
 
 ## Vitals, Inventory, Missions & Reference
 

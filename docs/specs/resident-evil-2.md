@@ -92,3 +92,5 @@ What was seen on the game's own screen, and what wasn't, is in the game's README
 - **RE2-46** Next leaves no chapter while a step of it is undone that, by the scripts, a later one waits for: going down to the basement before all it
   takes is in hand, or setting the clock going before the three plugs are in, ends neither chapter. A step the scripts don't show to be needed is not waited
   for. _(the lead session, 2026-12-30: with the clock done first, Next passed the three plugs by for good)_
+- **RE2-47** While the room of Next's step isn't drawn, its mark waits where something is drawn. From a room with a door to it, the mark is on that door;
+  from anywhere else, it is in the nearest room drawn of the eight nearest on that page. With none of those drawn, it stays where the step is. No way is looked for.
