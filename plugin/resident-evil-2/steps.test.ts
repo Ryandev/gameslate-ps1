@@ -56,6 +56,13 @@ const waysOf = ({ done, orDone = [] }: Re2Step, story: Re2StoryId): readonly (re
     ...orDone.filter(s => (story.startsWith('leon') ? !isClaires(s) : !isLeons(s))).map(s => [s]),
 ];
 
+/** The steps of the story whose marks this one's tick waits for as well. */
+const waitsOf = (step: Re2Step | undefined, story: Re2StoryId): Re2Step[] =>
+    (step?.waitsFor ?? []).flatMap(w => {
+        const { step: id, stories } = typeof w === 'string' ? { step: w, stories: STORIES } : w;
+        return MAIN.filter(s => s.id === id && s.stories.includes(story) && stories.includes(story));
+    });
+
 /** One story from its first step on: the state as each step comes up. */
 function walk(story: Re2StoryId): { readonly step: Re2Step; readonly state: GameState }[] {
     const signs: Re2Sign[] = [];
@@ -87,9 +94,35 @@ describe.each(STORIES)('Resident Evil 2: what to do next, in %s', story => {
         expect(new Set(played.map(p => p.id)).size).toBe(steps.length - 1);
     });
 
+    it('RE2-46: one who goes down to the basement early is still sent to what the way on needs, step by step', () => {
+        const steps = walk(story);
+        const last = steps.findIndex(({ step }) => step.id === 'step_basement');
+        const waits = waitsOf(steps[last]?.step, story);
+        expect(waits.length).toBeGreaterThan(1);
+        for (const left of waits) {
+            const signs = steps.slice(0, last + 1).flatMap(({ step }) => (step === left ? [] : marksOf(step, story)));
+            expect(nextIn(stateAfter(story, signs)), left.id).toBe(left.id);
+        }
+    });
+
+    it('RE2-46: one who sets the clock going first is still sent to the three plugs', () => {
+        const steps = walk(story);
+        const at = steps.findIndex(({ step }) => step.id === 'step_three_plugs');
+        const clock = steps.findIndex(({ step }) => step.id === 'step_clock');
+        expect([at >= 0, clock > 0]).toEqual([story.startsWith('leon'), true]);
+        const without = at < 0 ? clock : at;
+        const signs = steps.slice(0, clock + 1).flatMap(({ step }, i) => (i === without ? [] : marksOf(step, story)));
+        expect(nextIn(stateAfter(story, signs))).toBe(steps[without]?.step.id);
+    });
+
     it('RE2-20, RE2-21: a step done at any time ticks itself alone', () => {
         expect(doneIds(stateAfter(story, []), story)).toEqual([]);
-        for (const step of own(story).filter(s => !s.untracked)) expect(doneIds(stateAfter(story, marksOf(step, story)), story), step.id).toEqual([step.id]);
+        for (const step of own(story).filter(s => !s.untracked)) {
+            const waits = waitsOf(step, story);
+            expect(doneIds(stateAfter(story, marksOf(step, story)), story), step.id).toEqual(waits.length > 0 ? [] : [step.id]);
+            const all = [...waits, step];
+            expect(doneIds(stateAfter(story, all.flatMap(s => marksOf(s, story))), story).sort(), step.id).toEqual(all.map(s => s.id).sort());
+        }
     });
 
     it('RE2-20: a step that ends on several marks isn’t over with one of them missing', () => {

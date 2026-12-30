@@ -31,6 +31,9 @@ export interface Re2Step {
     /** Or when any of these is, where the game has another mark for the same thing. */
     readonly orDone?: readonly Re2Sign[];
     readonly untracked?: string;
+    /** For a chapter's last step that can be done early: the steps before it that a later chapter needs. Its tick waits for them,
+     * since Next leaves a chapter for good once its last step is done. In the stories named, or in all. */
+    readonly waitsFor?: ReadonlyArray<Re2Step['id'] | { readonly step: Re2Step['id']; readonly stories: readonly Re2StoryId[] }>;
     /** For a detour: the step after which it can be done. */
     readonly after?: Re2Step['id'];
 }

@@ -332,6 +332,13 @@ export const STATION_CHAPTERS: readonly Re2Chapter[] = [
                 room: '20b',
                 door: 4,
                 done: [been('211')],
+                /* what each story carries down there, and what leads to it */
+                waitsFor: [
+                    'step_officer', 'step_medal_a', 'step_medal_b', 'step_spade_key', 'step_library', 'step_valve_a', 'step_jewels',
+                    'step_explosive', 'step_detonator', 'step_lighter_ca', 'step_lighter_cb',
+                    /* by the scripts, the other character can go on without */
+                    { step: 'step_fire_a', stories: ['claire-a'] }, { step: 'step_interrogation', stories: LEON },
+                ],
             },
         ],
     },

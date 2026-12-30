@@ -40,7 +40,20 @@ export function re2StepOver({ done, orDone = [] }: Pick<Re2Step, 'done' | 'orDon
 const isPlayed = (stories: readonly Re2StoryId[]): Condition => any(stories.map(variant => ({ variant })));
 
 /** A story's last step, which no mark ends, is never over while it is there: with no `done` at all, a detour done late would pass it by. */
-const overIn = (step: Re2Step): Condition => re2StepOver(step) ?? { not: isPlayed(step.stories) };
+const overIn = (step: Re2Step): Condition => {
+    const over = re2StepOver(step) ?? { not: isPlayed(step.stories) };
+    return all([over, ...(step.waitsFor ?? []).map(waited)]);
+};
+
+/** A step waited for is over, or isn't of the story played. */
+function waited(wait: NonNullable<Re2Step['waitsFor']>[number]): Condition {
+    const { step: id, stories } = typeof wait === 'string' ? { step: wait, stories: STORY_IDS } : wait;
+    const step = stepById(id);
+    const over = re2StepOver(step);
+    guardNotNull(over, `${id} is waited for and has no mark`);
+    const inPlay = step.stories.filter(s => stories.includes(s));
+    return inPlay.length === STORY_IDS.length ? over : { any: [over, { not: isPlayed(inPlay) }] };
+}
 
 const MAIN: readonly Re2Step[] = RE2_CHAPTERS.filter(c => !c.optional).flatMap(c => c.steps);
 const stepById = (id: string): Re2Step => {

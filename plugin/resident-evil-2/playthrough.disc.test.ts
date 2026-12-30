@@ -100,6 +100,16 @@ const NOT_SHOWN: Readonly<Record<Re2StoryId, readonly string[]>> = {
     'claire-b': ['step_computer', 'step_statues', 'step_diamond_cb', 'step_fireplace', 'step_interrogation', 'step_blow_wall', 'step_heart_key_c', 'step_basement', 'step_club_key', 'step_crank_cb', 'step_stones', 'step_sewer_lift', 'step_dump_cb', 'step_medals', 'step_up_key', 'step_ride', 'step_shaft_power', 'step_lab_power', 'step_down_to_train', 'step_joint_plugs', 'step_train_start'],
 };
 
+/** A chapter's last step that the scripts let be done before another: the fire on the roof and the falling water bar the way, and both are
+ * in the room itself, which no script says. */
+const TRAM = ['step_tram without step_wolf_medal', 'step_tram without step_eagle_medal'];
+const BY_NO_SCRIPT: Readonly<Record<Re2StoryId, readonly string[]>> = {
+    'leon-a': TRAM,
+    'claire-a': ['step_tram without step_wolf_medal_ca', 'step_tram without step_eagle_medal'],
+    'leon-b': ['step_blue_card_b without step_valve_b', ...TRAM],
+    'claire-b': ['step_blue_card_b without step_valve_b', 'step_blue_card_b without step_fire_b', ...TRAM],
+};
+
 describe.runIf(DISCS.length > 1)("Resident Evil 2: each story, by the discs' own scripts", () => {
     const worlds = new Map<string, Re2World>();
     beforeAll(() => {
@@ -192,6 +202,21 @@ describe.runIf(DISCS.length > 1)("Resident Evil 2: each story, by the discs' own
             return main.slice(i + 1).every(later => canEnd(without, later));
         });
         expect(alone.map(s => s.id)).toEqual(NOT_SHOWN[story]);
+    }, 120_000);
+
+    it.each(STORIES)('RE2-46: in %s Next leaves no chapter with a step undone that a later one waits for', story => {
+        const chapters = RE2_CHAPTERS.filter(c => !c.optional).map(c => c.steps.filter(s => s.stories.includes(story)));
+        const waits = (step: Re2Step) => (step.waitsFor ?? []).flatMap(w => (typeof w === 'string' ? [w] : w.stories.includes(story) ? [w.step] : []));
+        const early = chapters.flatMap(steps => {
+            const last = steps.at(-1);
+            /* a story's own last step has no mark, so nobody is ever past it */
+            if (!last || last.untracked) return [];
+            const needed = steps.slice(0, -1).filter(s => !NOT_SHOWN[story].includes(s.id));
+            /* one that isn't needed would hold Next there for good */
+            expect(waits(last).filter(id => NOT_SHOWN[story].includes(id)), last.id).toEqual([]);
+            return needed.filter(s => !waits(last).includes(s.id) && canEnd(play(story, [...signsOf(s), PARTNERS_MEDAL]), last)).map(s => `${last.id} without ${s.id}`);
+        });
+        expect(early).toEqual(BY_NO_SCRIPT[story]);
     }, 120_000);
 
     it('RE2-43: a mark a step ends on is of the same thing in every room of the story', () => {
