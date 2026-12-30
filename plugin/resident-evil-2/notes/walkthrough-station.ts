@@ -124,10 +124,22 @@ export const STATION_CHAPTERS: readonly Re2Chapter[] = [
                 title: 'Reach the top of the file shelves',
                 place: '1F, the file room',
                 text: 'The Spade Key opens this room in the west wing. Push the steps up against the shelves, climb and take the Crank.',
-                stories: FIRST,
+                stories: ['leon-a'],
                 ...STATION,
                 room: '203',
                 done: [took(188)],
+            },
+            {
+                id: 'step_crank_ca',
+                title: 'Climb to the top of the file shelves',
+                place: '1F, the file room',
+                text: 'The Spade Key opens this room in the west wing. Push the steps up against the shelves, climb and take the Crank.',
+                stories: ['claire-a'],
+                ...STATION,
+                room: '203',
+                done: [took(188)],
+                /* or the one in the kennel: with that in hand she has no need of this */
+                orDone: [took(29)],
             },
             {
                 id: 'step_lighter_cb',

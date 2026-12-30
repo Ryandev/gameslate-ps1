@@ -77,3 +77,9 @@ What was seen on the game's own screen, and what wasn't, is in the game's README
   What is only for it goes with it, as shells name what fires them. No step, pin or other entry gives its name away before.
 - **RE2-41** Next's own mark has the step's place in fewer of the same words, without the floor it stands on. Missions still says the floor.
 - **RE2-42** Where a direction says that one thing comes before another can be taken, the room's script holds it back until then.
+- **RE2-43** By the discs' own scripts, each of the four stories can be gone through from its first step to its last: each step's room can be come to, and its
+  mark set, with only what the steps before it give. The way is found by the doors, their keys, what a script shuts and opens, and what a place asks for. A step's
+  mark is of the same thing in every room of its story. Claire's crank in the first and the Wolf Medal can each be had in two places, and either ends the step.
+- **RE2-44** No step needs a thing its story hasn't. What a story's rooms ask for in vain is listed in the test of the discs, by the room.
+- **RE2-45** A later step waits for each step, by the scripts, but for those the test names for each story. For those the scripts don't show it: what stands
+  inside a room is in no script.

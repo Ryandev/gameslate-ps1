@@ -130,9 +130,19 @@ describe('Resident Evil 2: the walkthrough', () => {
         const ids = STEPS.map(s => s.id);
         expect(new Set(ids).size).toBe(ids.length);
         expect(knownGoalPins(walkthrough).flatMap(p => p.pinIds).sort()).toEqual(STEPS.map(re2StepPin).sort());
-        /* the same marks in the same room, but for a thing that waits in it for one character only, is one step in two copies */
+        /* the same marks in the same room, but for a thing that waits in it for one character only, is one step in two copies;
+         * the first crank is two, for hers may be another one, by a mark that is a herb's in his story */
         const twice = STEPS.filter((s, i) => s.done.length > 0 && STEPS.findIndex(t => t.room === s.room && JSON.stringify(t.done) === JSON.stringify(s.done)) !== i);
-        expect(twice.map(s => s.id).sort()).toEqual(['step_diamond_cb', 'step_fire_a', 'step_heart_key_l', 'step_power_key']);
+        expect(twice.map(s => s.id).sort()).toEqual(['step_crank_ca', 'step_diamond_cb', 'step_fire_a', 'step_heart_key_l', 'step_power_key']);
+    });
+
+    it('RE2-43: no story waits for what only another has, or for a thing when another of it is in hand', () => {
+        const endsOf = (story: string) => STEPS.filter(s => s.stories.some(own => own === story)).flatMap(s => [...s.done, ...(s.orDone ?? [])]);
+        const [sceneAtTheDump, kennelMark] = [{ kind: 'story', mark: 52 }, { kind: 'pickups', mark: 29 }];
+        expect(['leon-a', 'claire-a', 'leon-b', 'claire-b'].filter(story => endsOf(story).some(e => JSON.stringify(e) === JSON.stringify(sceneAtTheDump)))).toEqual(['leon-a', 'claire-a', 'leon-b']);
+        expect(endsOf('claire-b')).toContainEqual({ kind: 'been', room: '410' });
+        expect(['leon-a', 'claire-a', 'leon-b', 'claire-b'].filter(story => endsOf(story).some(e => JSON.stringify(e) === JSON.stringify(kennelMark)))).toEqual(['claire-a', 'claire-b']);
+        expect(STEPS.find(s => s.id === 'step_wolf_medal')?.orDone).toEqual([{ kind: 'pickups', mark: 45 }]);
     });
 
     it('RE2-41: a pin of Next’s has the step’s own place in fewer words, without the floor it stands on', () => {
