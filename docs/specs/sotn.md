@@ -194,6 +194,7 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
 - **SOTN-33** Each story chapter has a chip, offered in its zones while the chapter is open (the story chapter
   before it done, this one not yet), not in
   Richter's game, and a second-castle chapter's chip waits for the second castle (SPOILERS-26).
+  It names no zone but the one the player is in, or the core would drop it.
   _(the same; per chapter as The Wind Waker's are, the lead's brief)_
 - **SOTN-34** Each Rooms row (SOTN-22) is its castle cell on the map (the core's MAP-29, MAP-30,
   ITEMS-45): the whole map tags the cell, and each zone's Local map names each castle cell its
@@ -704,5 +705,5 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
 - **SOTN-162** Next serves a player who goes their own way, for the castle can be taken in many orders. Each story chapter
   ends on a step the story can't go on without, so once the player has gone on, a relic or a fight walked past isn't Next any more.
   In every order the needed steps can be done in, Next is in the chapter of the first one missing, never goes back a chapter,
-  never names what is done, and ends on the last fight. A step walked past stays Next until its chapter's last step is
+  never names what is done, not even once a ring is gone after the floor it opens, and ends on the last fight. A step walked past stays Next until its chapter's last step is
   done (`guide/any-order.test.ts`, by what the game asks for in the decomp and by the guides).

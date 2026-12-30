@@ -203,7 +203,7 @@ export const walkthrough: Walkthrough = {
                     text: 'Warp to the Castle Entrance and go through the laboratory to the Royal Chapel. High in the first bell tower, a Hunting Girl guards an opening on the left. Put the Spike Breaker on: a few spikes come first, then a grate to pass as Mist, then the long run of spikes. The ring lies past the blue door at the end.',
                     locationId: 'royal-chapel',
                     pinId: 'pickup_9a',
-                    done: has('gear_silver_ring'),
+                    done: heldOrDone('gear_silver_ring', CENTER_OPEN),
                     needs: ['gear_spike_breaker', 'relic_form_of_mist'],
                 }),
             ],
