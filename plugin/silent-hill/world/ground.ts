@@ -16,8 +16,8 @@ const TORN_M = -1.2;
 const TORN_REACH_M = 3;
 /** Outside the town, this much of the houses is drawn. */
 const RIM_M = 5;
-/** Under the road, so that it hides nothing. */
-const PLATE_Y = -1;
+/** Under the road, so that it hides nothing, and off the whole metre, where the game has ground of its own. */
+const PLATE_Y = -1.05;
 
 const NOTHING = 0;
 const DRAWN = 1;

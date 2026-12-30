@@ -76,8 +76,8 @@ describe('a floor of the game’s own world', () => {
             cell: mesh.triangleCells?.[Math.floor(i / 3)] ?? '',
             x: view.getFloat32(corner * 36, true), y: view.getFloat32(corner * 36 + 4, true), z: view.getFloat32(corner * 36 + 8, true),
         }));
-        /* the plain grey of the houses lies lower */
-        const ground = corners.filter(c => c.y === 0);
+        /* the plain grey of the houses lies lower; the streets are a hair under the yard put on them */
+        const ground = corners.filter(c => c.y > -0.1);
         expect(ground).toHaveLength(floor.squares.length * 6);
         const boxOf = (cell: string): number[] => {
             const own = ground.filter(c => c.cell === cell);

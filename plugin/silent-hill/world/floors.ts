@@ -21,7 +21,7 @@ export interface ShDrawnSquare {
     readonly placing: ShPlacing;
     /** The places whose story comes to it. */
     readonly places: readonly ShPlace[];
-    /** Behind the streets, on no sheet the doors settle, or on many, as a lift is: drawn only while he is in it, or in a square of the same yard. */
+    /** Behind the streets, or on no sheet the doors settle: drawn only while he is in it, or in a square of the same yard. */
     readonly yard: readonly ShSquare[] | null;
     /** The rooms it is seen from, where each square is a room of its own: itself and those a door away. */
     readonly from?: readonly ShSquare[];
@@ -98,12 +98,6 @@ function findSquares(shared: ShSharedWorld, squares: readonly ShSquare[], progra
     return found;
 }
 
-/**
- * A lift has its own copy of the hall outside it, at the height of the hall's own on each floor, and the two show through one
- * another as the Map turns. So a room on more sheets than a stair between two floors is shown only while he is in it.
- */
-const MOST_SHEETS_SHOWN = 2;
-
 /** What he walks on into is on the same sheet. */
 function spread(squares: ReadonlyMap<string, Found>): void {
     const todo = [...squares.values()].filter(s => s.sheets.size > 0);
@@ -166,7 +160,7 @@ export function shWorldFloors(shared: ShSharedWorld, squares: readonly ShSquare[
         const drawn = all.flatMap((each): ShDrawnSquare[] => {
             const { square, placing } = each;
             const isBehind = streets ? !shIsOneFrame(placing, streets) : placing.isByDoor;
-            const isYard = each.sheets.size === 0 ? each.places.size > 0 : each.sheets.has(sheet) && (isBehind || each.sheets.size > MOST_SHEETS_SHOWN);
+            const isYard = each.sheets.size === 0 ? each.places.size > 0 : each.sheets.has(sheet) && isBehind;
             if (!isYard && !each.sheets.has(sheet)) return [];
             return [{ square, cell: shSquareId(square), placing, places: [...each.places], yard: isYard ? reached(each, f => besides(found, f)).map(f => f.square) : null }];
         });

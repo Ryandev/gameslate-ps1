@@ -86,11 +86,12 @@ function pathsOf(walkable: ShWalkable, square: number, at: (dot: ShDot) => strin
     };
 }
 
-export function shOutline(floor: ShWorldFloor, squares: readonly ShOutlined[], ground: ShGround | null, size: { readonly width: number; readonly height: number }): FloorplanDrawingOutput {
-    const { spotM, wall, thing } = ground ? STREETS : ROOMS;
+/** Where he can walk on a floor. */
+export function shWalkedOn(floor: ShWorldFloor, squares: readonly ShOutlined[], ground: ShGround | null): ShWalkable {
+    const { spotM } = ground ? STREETS : ROOMS;
     const side = Math.round(SH_BLOCK_M / spotM);
     const byId = new Map(squares.map(s => [shSquareId(s.square), s]));
-    const walkable = shWalkable(squares.map(({ square, placing, yard, block, spots, isDrawn }) => ({
+    return shWalkable(squares.map(({ square, placing, yard, block, spots, isDrawn }) => ({
         square,
         block,
         spots,
@@ -109,6 +110,10 @@ export function shOutline(floor: ShWorldFloor, squares: readonly ShOutlined[], g
             return other !== undefined && shIsOneFrame(other.placing, placing);
         },
     })), side);
+}
+
+export function shOutline(floor: ShWorldFloor, squares: readonly ShOutlined[], ground: ShGround | null, walkable: ShWalkable): FloorplanDrawingOutput {
+    const { spotM, wall, thing } = ground ? STREETS : ROOMS;
     const drawn = squares.map((square, i) => ({
         cell: square.cell,
         paths: pathsOf(walkable, i, drawnAt(floor, square, spotM), (ground && !square.yard ? POST_M : SPECK_M) / spotM),
@@ -118,7 +123,7 @@ export function shOutline(floor: ShWorldFloor, squares: readonly ShOutlined[], g
         return all.length === 0 ? [] : [{ ...paint, paths: all.map(d => d.paths[part]), cells: all.map(d => d.cell) }];
     };
     return {
-        ...size,
+        ...floor.frame,
         layers: [
             /* under the floors, which have a hole for each thing: what is a thing in one room can lie under the next one's floor */
             ...layer('thing', { fill: SH_MAP_COLOURS.thing, fillRule: 'evenodd' }),
