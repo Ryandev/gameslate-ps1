@@ -44,4 +44,16 @@ describe('which floors of a world a square is on, and where', () => {
         expect(sheetsOf(madeUp([[FIRST, [{ x: 10, z: 10 }, into(6)], [door(1)]], [SECOND, [{ x: 10, z: 10 }, into(7)], [door(1)]]]))).toEqual([6, 7]);
         expect(sheetsOf(madeUp([[FIRST, [{ x: 10, z: 10 }, into(5), into(6)], [door(1), door(2)]]]))).toEqual([5, 6]);
     });
+
+    it('SH1-30: shows a room on more than two sheets, as a lift is, only while he is in it', () => {
+        const lift = { x: -2, z: 3 };
+        const into = (sheet: number): MadePoint => ({ x: -60, z: 140, sheet });
+        const yardsOn = (sheets: readonly number[]) => {
+            const doors = sheets.map((_, i): MadeEvent => ({ state: LOADS_ROOM, param: i + 1 }));
+            const maps = madeUp([[CONSTANTS.MapIdx_MAP1_S00, [{ x: 10, z: 10 }, ...sheets.map(into)], doors]]);
+            return shWorldFloors(world('school'), [lift], program, maps).flatMap(f => f.squares.map(s => [f.sheet, s.yard]));
+        };
+        expect(yardsOn([5, 6])).toEqual([[5, null], [6, null]]);
+        expect(yardsOn([5, 6, 7])).toEqual([[5, [lift]], [6, [lift]], [7, [lift]]]);
+    });
 });

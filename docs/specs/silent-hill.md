@@ -68,7 +68,7 @@ wasn't, is in the game's README, under Verification.
   colours, with nothing smoothed, brightened or made up. It is framed by what is in it, the floors of one building alike. Between the streets, where the game has nothing, is plain grey, but in the changed towns nothing at all, and a chasm stays dark.
   A room is drawn on every floor the game's doors can have him on in it, as a lift is.
 - **SH1-30** Until he has the sheet a floor shows only where Harry is: the room, or in the streets the squares next to his. With the sheet it is all there. A yard or a house behind the
-  streets is drawn only while he is in it, at every spoiler level. While a door loads, the Map stays where he was. The game keeps no record of the rooms he has been in, and
+  streets is drawn only while he is in it, at every spoiler level, and so is a room on more than two floors, as a lift is: it has its own copy of the hall outside it. While a door loads, the Map stays where he was. The game keeps no record of the rooms he has been in, and
   the app makes none.
 - **SH1-31** The Outline is drawn from what the game lets him walk on: the ground he can reach from a door, its slopes, the things that stand on it and the walls round it. He goes through no slit he
   wouldn't fit, and where the game draws nothing there is no ground. A floor that runs on past its square's edge goes as far as the edge. Indoors, what lies clear of every room
