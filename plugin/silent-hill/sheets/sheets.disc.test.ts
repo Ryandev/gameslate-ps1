@@ -2,11 +2,14 @@ import { guardNotNull, isValidAssetOutput } from '@gameslate/sdk';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { PsxDisc } from '../../psx-iso.js';
 import { openedDisc } from '../disc.fixtures.js';
+import { shSheetId, shSheetMesh } from '../sheet-maps.js';
+import { shSheetAffine } from '../world/placing.js';
 import { shArrow } from './arrow.js';
 import { findShFile, listShFiles, readShFile, type ShFile } from './disc-files.js';
 import { gameRoutines } from './game-routines.fixtures.js';
+import { sizeOf } from './mesh-size.fixtures.js';
 import { readShSheets, SH_SHEET_NUMBERS, shMarksDrawn, type ShSheet } from './marks.js';
-import { buildShSheetPart, openShSheets, shPieces, shSheetParts } from './pictures.js';
+import { buildShSheetPart, openShSheets, SH_MARKS_ASSET, shPieces, shSheetParts } from './pictures.js';
 import { readShProgram, SH_PROGRAM_BASE, SH_PROGRAM_PATH, SH_SHEET_PARTS, shProgram, unscrambleShProgram, type ShProgram } from './program.js';
 
 /*
@@ -41,6 +44,23 @@ describe.runIf(file)('the sheets of a disc', () => {
         sheets = readShSheets(program);
         game = gameRoutines(plain);
     });
+
+    it('SH1-32: lays every paper flat enough to be drawn without 3D graphics, its marks under a hundredth of its width over it', () => {
+        const disk = openShSheets(disc);
+        const picture = (id: string): { width: number; height: number; pixels: Uint8Array } => {
+            const [output] = buildShSheetPart(id, disk);
+            if (output?.kind !== 'image') throw new Error(`${id} is a picture`);
+            return output;
+        };
+        const pieces = new Map(buildShSheetPart(SH_MARKS_ASSET, disk).flatMap(o => (o.kind === 'image' ? [[o.id, o] as const] : [])));
+        for (const sheet of sheets) {
+            const { mesh } = shSheetMesh([{ sheet, paper: picture(shSheetId(sheet.number)) }], pieces, shSheetAffine(program, sheet.number));
+            const { width, height } = sizeOf(mesh);
+            expect(width, `sheet ${sheet.number}`).toBeGreaterThan(1);
+            expect(height / width, `sheet ${sheet.number}`).toBeLessThan(0.01);
+        }
+        expect(sheets.map(s => s.number).sort((x, y) => x - y)).toEqual(SH_SHEET_NUMBERS);
+    }, SWEEP_MS);
 
     it('lists files that follow each other to the end of the archives, none twice', () => {
         const inOrder = files.slice().sort((a, b) => a.sector - b.sector);

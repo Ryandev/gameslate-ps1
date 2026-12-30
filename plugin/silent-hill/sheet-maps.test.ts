@@ -15,6 +15,7 @@ import { SH_PLACE_SHEETS, shSheetsOf } from './sheet-numbers.js';
 import { SH_SHEET_NUMBERS } from './sheets/marks.js';
 import { buildShSheetPart, openShSheets, SH_MARKS_ASSET } from './sheets/pictures.js';
 import { li, lui, madeUpDisc, ori, sra, word, type Write } from './sheets/sheets.fixtures.js';
+import { sizeOf } from './sheets/mesh-size.fixtures.js';
 import { shState } from './source.js';
 import { shFloorId, type ShWorldFloor } from './world/floors.js';
 import type { ShDrawnWorld } from './world/world-map.js';
@@ -243,6 +244,18 @@ describe('Silent Hill’s paper maps on the Map', () => {
         const pixel = (x: number, y: number) => [...atlas.pixels.slice((y * 640 + x) * 4, (y * 640 + x) * 4 + 4)];
         expect([pixel(9, 7), pixel(10, 7)]).toEqual([[255, 0, 0, 255], [0, 0, 0, 255]]);
         expect([pixel(1, 481)[3], pixel(2, 481)[3]]).toEqual([0, 255]);
+    });
+
+    it.each([['a dot', 1], ['ten dots', 10], ['fifteen dots', 15]])('SH1-32: keeps a sheet of %s to a metre as flat as the app takes for a picture it can draw without 3D graphics', (_, dots) => {
+        const blank = { width: 640, height: 480, pixels: new Uint8Array(640 * 480 * 4) };
+        const piece = { id: 'piece', file: 5, left: 0, top: 0, width: 1, height: 1 };
+        const sheet = { number: SHEET, pictureFile: 4, marks: [{ number: 1, x: 2, y: 1, forms: [{ flag: 502, piece, width: 1, height: 1 }] }] };
+        const { mesh } = shSheetMesh([{ sheet, paper: blank }], new Map([['piece', { width: 1, height: 1, pixels: new Uint8Array(4) }]]), [dots, 0, 0, 0, 0 - dots, 0]);
+        const { height, width } = sizeOf(mesh);
+        expect(width).toBeCloseTo(640 / dots, 3);
+        /* over the paper, and by no more than a hundredth of its width */
+        expect(height).toBeGreaterThan(0);
+        expect(height / width).toBeLessThan(0.01);
     });
 
     it('SH1-19: draws a mark as the paper less what the pen takes, so its red is the paper’s own', () => {

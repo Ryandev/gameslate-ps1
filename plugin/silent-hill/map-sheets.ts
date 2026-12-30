@@ -68,11 +68,10 @@ const onlyOne = (sheets: Iterable<number>): number | undefined => {
     return more.length === 0 ? only : undefined;
 };
 
-/**
- * The sheet a spot of a map is on, or undefined where the doors leave it open: a room they lead to on two sheets,
- * or one that none leads to in a map that has several.
- */
-export function shSheetFinder(maps: ShMaps): (map: number, point: Pick<ShPoint, 'x' | 'z'>) => number | undefined {
+type OnMap<Found> = (map: number, point: Pick<ShPoint, 'x' | 'z'>) => Found;
+
+/** Every sheet a spot of a map can be on: several for a lift or a stair, none where the doors leave it open. */
+export function shSheetsFinder(maps: ShMaps): OnMap<readonly number[]> {
     const doors = doorsOf(maps);
     const rooms = sheetsByRoom(doors);
     const inMap = (map: number): number[] => [...rooms].flatMap(([room, sheets]) => (mapOfRoom(room) === map ? [...sheets] : []));
@@ -81,9 +80,19 @@ export function shSheetFinder(maps: ShMaps): (map: number, point: Pick<ShPoint, 
     return (map, point) => {
         const place = shPlaceOf(map);
         const own = place === undefined ? [] : shSheetsOf(place);
-        if (own.length <= 1) return own[0];
+        if (own.length <= 1) return own;
         const here = rooms.get(roomOf(map, point));
-        if (here) return onlyOne(here);
-        return isOpen(map) ? undefined : onlyOne(inMap(map));
+        if (here) return [...here];
+        const only = isOpen(map) ? undefined : onlyOne(inMap(map));
+        return only === undefined ? [] : [only];
     };
+}
+
+/**
+ * The sheet a spot of a map is on, or undefined where the doors leave it open: a room they lead to on two sheets,
+ * or one that none leads to in a map that has several.
+ */
+export function shSheetFinder(maps: ShMaps): OnMap<number | undefined> {
+    const sheetsAt = shSheetsFinder(maps);
+    return (map, point) => onlyOne(sheetsAt(map, point));
 }

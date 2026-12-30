@@ -174,8 +174,11 @@ interface Laid {
 const VERTEX_BYTES = 36;
 const HEADER_BYTES = 32;
 const CORNERS = [[0, 0], [1, 0], [0, 1], [1, 0], [1, 1], [0, 1]] as const;
-/** A mark lies just over the paper, so that neither shows through the other. */
-const MARK_HEIGHT = 1;
+/**
+ * A mark lies just over the paper, so that neither shows through the other: by one of the sheet's own dots, whatever
+ * that is in metres. The app draws a sheet without 3D graphics only while it is flat, under a hundredth of its width.
+ */
+const MARK_HEIGHT_DOTS = 1;
 /** How the picture ends at a part's edge: held, not repeated. */
 const HELD = 2;
 const FULL = 255;
@@ -184,6 +187,8 @@ function meshOf(papers: readonly Laid[], marks: readonly Laid[], affine: ShAffin
     const laid = [...papers, ...marks];
     const out = new Uint8Array(HEADER_BYTES + laid.length * CORNERS.length * VERTEX_BYTES);
     const view = new DataView(out.buffer);
+    const [a, , , c] = affine;
+    const markHeightM = MARK_HEIGHT_DOTS / Math.hypot(a, c);
     out.set([...'GS3D'].map(c => c.charCodeAt(0)));
     view.setUint32(4, 1, true);
     view.setUint32(8, papers.length * CORNERS.length, true);
@@ -192,7 +197,7 @@ function meshOf(papers: readonly Laid[], marks: readonly Laid[], affine: ShAffin
         CORNERS.forEach(([u, v], corner) => {
             const at = HEADER_BYTES + (n * CORNERS.length + corner) * VERTEX_BYTES;
             const on = shOffSheet(affine, x + u * from.width, y + v * from.height);
-            const place = [on.x, n < papers.length ? 0 : MARK_HEIGHT, on.z, u, v];
+            const place = [on.x, n < papers.length ? 0 : markHeightM, on.z, u, v];
             place.forEach((value, i) => { view.setFloat32(at + 4 * i, value, true); });
             [from.left, from.top, from.width, from.height].forEach((value, i) => { view.setUint16(at + 20 + 2 * i, value, true); });
             out.set([FULL, FULL, FULL, FULL, HELD, HELD], at + 28);

@@ -62,9 +62,11 @@ wasn't, is in the game's README, under Verification.
   nowhere, stops the build.
 - **SH1-28** Each square is put where the game's own arrow has it on the paper map, turned as the arrow is there. One the
   game has no number for is put where the door to it is, and what he walks on into from there goes with it. Rooms no door ties to the street are put on the one spot
-  the game has for them. A square nothing leads to has no place. The disc's build and the running game work it out alike.
+  the game has for them. A square nothing leads to has no place. The disc's build and the running game work it out alike,
+  and where two of a place's maps have one square in two spots, it is drawn where the map that brings him to it has it.
 - **SH1-29** The Map is the place itself, from above: every face of the game's world that is seen from above, where it lies, in the game's own pixels and
   colours, with nothing smoothed, brightened or made up. It is framed by what is in it, the floors of one building alike. Between the streets, where the game has nothing, is plain grey, but in the changed towns nothing at all, and a chasm stays dark.
+  A room is drawn on every floor the game's doors can have him on in it, as a lift is.
 - **SH1-30** Until he has the sheet a floor shows only where Harry is: the room, or in the streets the squares next to his. With the sheet it is all there. A yard or a house behind the
   streets is drawn only while he is in it, at every spoiler level. While a door loads, the Map stays where he was. The game keeps no record of the rooms he has been in, and
   the app makes none.
@@ -72,7 +74,7 @@ wasn't, is in the game's README, under Verification.
   wouldn't fit, and where the game draws nothing there is no ground. A floor that runs on past its square's edge goes as far as the edge. Indoors, what lies clear of every room
   with a door or an event in it, there for a scene, isn't drawn in either view. A lamp post or a tree in the streets is left out.
 - **SH1-32** A place has its paper map beside its world, as one floor called "Paper map" however many sheets it has, or one for each way they lie. It shows the sheet of the floor he is on, or was last on, with
-  the red marks, once he has that sheet, and is never the floor the Map opens by itself.
+  the red marks, once he has that sheet, and is never the floor the Map opens by itself. It lies flat enough, marks and all, for the app to draw it on a device without 3D graphics.
 - **SH1-33** Rooms with no plan on paper are shown by the room Harry is in and those a door away, whatever may be shown. Where the doors lead where they can't, his room is in the middle
   and each next one is put on through its door the way he goes, once for every room it is beside; one that would lie on another is left out. Grounds with no paper map lie as on the disc. The amusement park
   and the changed resort are drawn as their Outline only: from above their own pixels can't be read. A building of a place has the place's name on its tab, or "Indoors" where it has none.

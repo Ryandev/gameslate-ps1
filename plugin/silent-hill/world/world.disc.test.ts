@@ -6,13 +6,13 @@ import { consolePsx } from '../../fake-psx.js';
 import { SH_BUILDS } from '../addresses.js';
 import { CONSTANTS } from '../decomp-addresses.js';
 import { readShMaps } from '../map-tables.js';
-import type { ShMaps } from '../map-sheets.js';
+import { shSheetsFinder, type ShMaps } from '../map-sheets.js';
 import { isShPlace, SH_PLACED_MAPS, shPlaceOf } from '../places.js';
 import { openedDisc } from '../disc.fixtures.js';
 import { shSheetsOf } from '../sheet-numbers.js';
 import { shSource } from '../source.js';
 import { openShWorld, shSquareId, type ShWorld } from './block-sets.js';
-import { shFloorId, type ShWorldFloor } from './floors.js';
+import { shFloorId, shSpotsIn, shWorldFloors, type ShWorldFloor } from './floors.js';
 import { shBesideRoom, shRoomDoors } from './nowhere.js';
 import { shPlaced, shPlacer, shSquareOf } from './placing.js';
 import { shDrawnWorld, shFloorLayer, shInFlag } from './world-map.js';
@@ -125,6 +125,47 @@ describe.runIf(file)('Silent Hill’s world on a disc', () => {
         const spots = shMapsOf(shared).flatMap(({ map }) => (maps.get(map) ?? []).flatMap(e => (e.state === CONSTANTS.SysState_LoadRoom && e.at ? [e.at] : [])));
         expect(spots.filter(at => !drawn.has(shSquareId(shSquareOf(at))))).toEqual([]);
     }, SWEEP_MS);
+
+    /** Every square the disc has of a map with paper that a door or an event of the game's is in, with what is drawn of it. */
+    const visited = () => SH_SHARED_WORLDS.filter(hasShPaper).flatMap(shared => {
+        const all = shMapsOf(shared);
+        const [first] = all;
+        guardNotNull(first, 'a world has a map');
+        const { squares: onDisc } = world.setOf(first.map);
+        const floors = shWorldFloors(shared, onDisc, world.program, maps);
+        return all.flatMap(({ map }) => {
+            const at = shPlacer(world.program, { map, together: all.map(m => m.map), events: maps.get(map) ?? [] });
+            const spots = shSpotsIn(maps, map);
+            const comesTo = new Set(spots.map(spot => shSquareId(shSquareOf(spot))));
+            return onDisc.filter(square => comesTo.has(shSquareId(square))).map(square => ({
+                name: `${map} ${shSquareId(square)}`,
+                map,
+                live: at(square),
+                spots: spots.filter(spot => shSquareId(shSquareOf(spot)) === shSquareId(square)),
+                drawn: floors.flatMap(({ sheet, squares: own }) => own.filter(s => shSquareId(s.square) === shSquareId(square)).map(({ placing }) => ({ sheet, placing }))),
+            }));
+        });
+    });
+    /* a scene with the town's sheet up, and the game has no arrow for the room: he has no place on the Map in it either */
+    const WAKES_IN = `${CONSTANTS.MapIdx_MAP3_S02} 3:3`;
+
+    it('SH1-28: draws every square where the running game’s own map has it, whichever of a world’s maps he is in', () => {
+        const all = visited();
+        expect(all.length).toBeGreaterThan(200);
+        expect(all.filter(v => v.live === null || v.drawn.length === 0).map(v => v.name)).toEqual([WAKES_IN]);
+        const off = all.flatMap(({ name, live, drawn }) => drawn.flatMap(({ placing }) => (live && (live.quarters !== placing.quarters || Math.hypot(live.x - placing.x, live.z - placing.z) > 0.01) ? [`${name}: ${Math.hypot(live.x - placing.x, live.z - placing.z).toFixed(1)} m, ${Math.abs(live.quarters - placing.quarters)} turns`] : [])));
+        /* the roof's own door is a step to one side of the one that leads to it, and one roof is drawn */
+        expect(off).toEqual([`${CONSTANTS.MapIdx_MAP4_S05} -3:2: 1.0 m, 0 turns`]);
+    });
+
+    it('SH1-29: draws a room on every floor the game’s doors can have him on in it', () => {
+        const sheetsAt = shSheetsFinder(maps);
+        const without = visited().filter(v => v.name !== WAKES_IN).flatMap(({ name, map, spots, drawn }) => {
+            const on = new Set(drawn.map(d => d.sheet));
+            return [...new Set(spots.flatMap(spot => sheetsAt(map, spot)))].filter(sheet => !on.has(sheet)).map(sheet => `${name}: not on sheet ${sheet}`);
+        });
+        expect(without).toEqual([]);
+    });
 
     it('SH1-33: turns the next room by the way he faces in its door as the game’s own arrow does, wherever it has one', () => {
         let same = 0;

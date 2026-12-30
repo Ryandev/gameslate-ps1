@@ -43,7 +43,7 @@
     },
     "map.render": {
       "state": "yes",
-      "seen": "Seen in the app on shared saves: the places the saves are in, from the game’s own world. The README lists the nine no save is in."
+      "seen": "Seen in the app on shared saves: the places the saves are in, from the game’s own world. The README lists every place without a save."
     },
     "map.outline": {
       "state": "yes",
