@@ -183,8 +183,8 @@ export function ctLocationName(locationId: string | undefined): string {
 }
 
 /*
- * The way in to a step's place on its era's map, where it is where the step starts (NEXT-01). Left out: the
- * Cursed Woods, the Giant's Claw and Keeper's Dome, whose steps begin elsewhere, and a place with more ways in than one.
+ * The way in to a step's place on its era's map, where it is where the step starts (NEXT-01). Left out: a place
+ * with more ways in than one, one that holds several towns, and the Cursed Woods and Keeper's Dome, not looked at yet.
  */
 export const CT_WAYS_IN: WaysIn = {
     'leene-square': 'Millennial Fair',

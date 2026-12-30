@@ -797,7 +797,7 @@ describe('chrono-trigger PS1 live RAM source and pack views', () => {
 
     /* written out here, not read from the table under test: each bit is clear before its quest and set after it in the shared saves */
     const QUEST_BITS = [
-        ['questCronoRevived', 0x80010057, 0x40, 'step_death_peak_revive'],
+        ['questCronoRevived', 0x80010057, 0x40, 'step_time_egg'],
         ['questOzziesFort', 0x800101a1, 0x80, 'step_ozzies_fort'],
         ['questFionasForest', 0x8001019e, 0x02, 'step_fionas_forest'],
         ['questRainbowShell', 0x800100a7, 0x40, 'step_rainbow_shell'],
@@ -806,6 +806,9 @@ describe('chrono-trigger PS1 live RAM source and pack views', () => {
         ['questGenoDome', 0x8001013b, 0x10, 'step_geno_dome'],
         ['questBlackOmen', 0x800101a8, 0x80, 'step_black_omen'],
     ] as const;
+
+    /* the made-up console has the Time Egg in its bag; without it and with no quest done, the endgame's first step is to get it */
+    const dropTimeEgg = (psx: ReturnType<typeof seedCtFieldConsole>) => psx.write(CT_RAM.inventoryQtysBase + 1, 1, 0);
 
     it('CT-22: the quests are the eight whose bits are written out here', () =>
         expect(quests().sort()).toEqual(QUEST_BITS.map(([key]) => key).sort()));
@@ -829,6 +832,7 @@ describe('chrono-trigger PS1 live RAM source and pack views', () => {
 
     it('CT-22, CT-24: at the endgame Next names each quest still open, then the Black Omen, then Lavos', () => {
         const psx = seedCtFieldConsole();
+        dropTimeEgg(psx);
         for (const [, ramVa] of QUEST_BITS) psx.write(ramVa, 1, 0);
         for (const [, ramVa, mask, step] of QUEST_BITS) {
             expect(nextStep(psx)).toBe(step);
@@ -845,6 +849,7 @@ describe('chrono-trigger PS1 live RAM source and pack views', () => {
 
     it.each(QUEST_BITS)('CT-24: %s alone left is what Next names, whatever else is done', (_key, ramVa, mask, step) => {
         const psx = seedCtFieldConsole();
+        dropTimeEgg(psx);
         for (const [, other, bit] of QUEST_BITS) psx.write(other, 1, bit);
         psx.write(ramVa, 1, 0);
         /* the Omen down, and the story at Lavos's own chapter */
@@ -858,6 +863,7 @@ describe('chrono-trigger PS1 live RAM source and pack views', () => {
 
     it('CT-22: Next leaves the Ocean Palace on waking in the Last Village, for the way to the endgame', () => {
         const psx = seedCtFieldConsole();
+        dropTimeEgg(psx);
         psx.write(CT_RAM.storyline, 1, 204);
         expect(nextStep(psx)).toBe('step_woe_ocean_palace');
         for (const storyline of [205, 207, 210]) {
@@ -866,15 +872,24 @@ describe('chrono-trigger PS1 live RAM source and pack views', () => {
         }
         for (const [, ramVa] of QUEST_BITS) psx.write(ramVa, 1, 0);
         psx.write(CT_RAM.storyline, 1, 211);
-        expect(nextStep(psx)).toBe('step_death_peak_revive');
+        expect(nextStep(psx)).toBe('step_time_egg');
+        /* the egg, then the Clone, then the mountain */
+        for (const [slot, id, step] of [
+            [3, 0xd9, 'step_clone'],
+            [4, 0xe2, 'step_death_peak_revive'],
+        ] as const) {
+            psx.write(CT_RAM.inventoryIdsBase + slot, 1, id);
+            psx.write(CT_RAM.inventoryQtysBase + slot, 1, 1);
+            expect(nextStep(psx)).toBe(step);
+        }
     });
 
     it('CT-22: on the way home from the cathedral, Next says how to leave 600 A.D.', () => {
         const psx = seedCtFieldConsole();
         psx.write(CT_RAM.storyline, 1, 27);
-        expect(nextStep(psx)).toBe('step_trial_prison');
-        const text = ctPack.catalogue.walkthrough?.chapters.flatMap(c => c.steps).find(s => s.id === 'step_trial_prison')?.text;
-        expect(text).toMatch(/^Still in 600 A\.D\.\?.*Truce Canyon/);
+        expect(nextStep(psx)).toBe('step_king_600');
+        const text = ctPack.catalogue.walkthrough?.chapters.flatMap(c => c.steps).find(s => s.id === 'step_king_600')?.text;
+        expect(text).toMatch(/Time Gate in Truce Canyon home\.$/);
     });
 
     it('CT-26: on arriving in 600 A.D. Next is Guardia Castle, and the cathedral once the Queen’s Chamber has been seen', () => {
@@ -924,30 +939,44 @@ describe('chrono-trigger PS1 live RAM source and pack views', () => {
      * Each step of the story and the values it is next at, written out from the rooms' scripts: a value is set
      * by the room named, as the work before it ends. The endgame's quests go by flags of their own (CT-24).
      */
-    const NEXT_BY_STORYLINE: ReadonlyArray<readonly [step: string, from: number, setBy: string]> = [
-        ['step_fair_pendant', 0, 'a new game'],
-        ['step_castle_600', 12, 'Telepod Exhibit'],
-        ['step_cathedral_yakra', 16, 'Queen’s Chamber'],
-        ['step_trial_prison', 27, 'Cathedral Altar Room'],
-        ['step_arris_seed', 51, 'Guardia Forest Clearing, at the Time Gate'],
-        ['step_factory_end_of_time', 60, 'Proto Dome'],
-        ['step_heckran_zenan', 73, 'Pillars of Light'],
-        ['step_denadoro', 90, 'Zenan Bridge'],
-        ['step_frogs_burrow', 96, 'Masamune’s Cave'],
-        ['step_melchior_asks', 105, 'Frog’s Burrow'],
-        ['step_dreamstone', 108, 'Melchior’s Hut'],
-        ['step_masamune_reforge', 126, 'Mystic Mts. Gate'],
-        ['step_sword_to_frog', 129, 'Melchior’s Hut'],
-        ['step_magus_keep', 132, 'Frog’s Burrow'],
-        ['step_tyrano_lair', 141, 'Chief’s Hut'],
-        ['step_zeal_pendant', 153, 'Tyrano Lair Roof'],
-        ['step_woe_ocean_palace', 177, 'the save writer’s table of chapters'],
-        ['step_epoch_north_cape', 205, 'Last Village Empty Hut'],
-        ['step_death_peak_revive', 211, 'North Cape'],
+    const NEXT_BY_STORYLINE: ReadonlyArray<readonly [step: string, from: number, setBy: string, firstJobAt: string]> = [
+        ['step_fair_pendant', 0, 'a new game', 'leene-square'],
+        ['step_castle_600', 12, 'Telepod Exhibit', 'guardia-castle-600'],
+        ['step_cathedral_yakra', 16, 'Queen’s Chamber', 'cathedral'],
+        ['step_king_600', 27, 'Cathedral Altar Room', 'guardia-castle-600'],
+        ['step_trial_prison', 36, 'Truce Canyon Gate', 'guardia-castle-1000'],
+        ['step_arris_seed', 51, 'Guardia Forest Clearing, at the Time Gate', 'arris-dome'],
+        ['step_lab32', 55, 'Arris Dome', 'lab32-proto-dome'],
+        ['step_factory_power', 60, 'Proto Dome', 'factory-ruins'],
+        ['step_factory_end_of_time', 66, 'Factory Lower Level', 'lab32-proto-dome'],
+        ['step_learn_magic', 73, 'Pillars of Light', 'end-of-time'],
+        ['step_heckran_cave', 77, 'Spekkio’s Room', 'heckran-cave'],
+        ['step_zenan_rations', 81, 'Heckran Cave Passages', 'guardia-castle-600'],
+        ['step_zenan_bridge', 87, 'Zenan Bridge', 'zenan-dorino-600'],
+        ['step_denadoro', 90, 'Zenan Bridge', 'denadoro-mts'],
+        ['step_tata_medal', 96, 'Masamune’s Cave', 'zenan-dorino-600'],
+        ['step_frogs_burrow', 102, 'Tata’s House', 'cursed-woods'],
+        ['step_melchior_asks', 105, 'Frog’s Burrow', 'medina-village'],
+        ['step_dreamstone', 108, 'Melchior’s Hut', 'ioka-prehistory'],
+        ['step_masamune_reforge', 126, 'Mystic Mts. Gate', 'medina-village'],
+        ['step_sword_to_frog', 129, 'Melchior’s Hut', 'cursed-woods'],
+        ['step_magus_keep', 132, 'Frog’s Burrow', 'magus-castle'],
+        ['step_laruba', 141, 'Chief’s Hut', 'ioka-prehistory'],
+        ['step_dactyl_nest', 142, 'Laruba Ruins', 'tyrano-lair'],
+        ['step_tyrano_lair', 147, 'Dactyl Nest Summit', 'tyrano-lair'],
+        ['step_lair_gate', 153, 'Tyrano Lair Roof', 'tyrano-lair'],
+        ['step_zeal_pendant', 159, 'Dark Ages Gate', 'zeal-palace'],
+        ['step_keepers_dome', 168, 'Queen’s Throne Room', 'keepers-dome-death-peak'],
+        ['step_mountain_woe', 177, 'the save writer’s table of chapters', 'mountain-of-woe'],
+        ['step_zeal_return', 187, 'Terra Cave Elder’s Room', 'zeal-palace'],
+        ['step_woe_ocean_palace', 189, 'Queen’s Throne Room, later', 'ocean-palace'],
+        ['step_epoch_north_cape', 205, 'Last Village Empty Hut', 'last-village'],
+        ['step_time_egg', 211, 'North Cape', 'end-of-time'],
     ];
 
     it('CT-31: at every value of the story Next is the step whose work is in hand: it never goes back, and none outlives its work', () => {
         const psx = seedCtFieldConsole();
+        dropTimeEgg(psx);
         for (const [, ramVa] of QUEST_BITS) psx.write(ramVa, 1, 0);
         const order = ctPack.catalogue.walkthrough?.chapters.flatMap(c => c.steps).map(s => s.id) ?? [];
         /* what the table leaves out is only the endgame's, which the story's number doesn't tick */
@@ -960,6 +989,56 @@ describe('chrono-trigger PS1 live RAM source and pack views', () => {
             const at = order.indexOf(next ?? '');
             expect(at, `storyline ${storyline}`).toBeGreaterThanOrEqual(last);
             last = at;
+        }
+    });
+
+    it('CT-32: the place Next marks is where its step’s first job is, at every value of the story', () => {
+        const steps = ctPack.catalogue.walkthrough?.chapters.flatMap(c => c.steps) ?? [];
+        const marked = NEXT_BY_STORYLINE.map(([id]) => [id, steps.find(s => s.id === id)?.locationId]);
+        expect(marked).toEqual(NEXT_BY_STORYLINE.map(([id, , , firstJobAt]) => [id, firstJobAt]));
+        /* the endgame's go by their quests, not the story's number: the same, by what each text says first */
+        const endgame = steps.slice(NEXT_BY_STORYLINE.length).map(s => [s.id, s.locationId]);
+        expect(endgame).toEqual([
+            ['step_clone', 'leene-square'],
+            ['step_death_peak_revive', 'keepers-dome-death-peak'],
+            ['step_ozzies_fort', 'ozzies-fort'],
+            ['step_fionas_forest', 'sunken-desert'],
+            ['step_rainbow_shell', 'zenan-dorino-600'],
+            ['step_sun_stone', 'sun-palace'],
+            ['step_northern_ruins', 'choras-1000'],
+            ['step_geno_dome', 'geno-dome'],
+            ['step_black_omen', 'black-omen'],
+            ['step_lavos', 'lavos'],
+        ]);
+    });
+
+    it('CT-32: at 90 the bridge’s last fight is still on, and Next stays with it until it is over', () => {
+        const psx = seedCtFieldConsole();
+        const at = (storyline: number, room: number, battleActive: number) => {
+            psx.write(CT_RAM.storyline, 1, storyline);
+            psx.write(CT_RAM.mapId, 2, room);
+            psx.write(CT_RAM.battleActive, 2, battleActive);
+            return nextStep(psx);
+        };
+        expect(at(89, 0x87, 0)).toBe('step_zenan_bridge');
+        expect(at(90, 0x87, 1)).toBe('step_zenan_bridge');
+        expect(at(90, 0x87, 0)).toBe('step_denadoro');
+        /* a fight anywhere else, or later on the bridge, brings nothing back */
+        expect(at(90, 0x70, 1)).toBe('step_denadoro');
+        expect(at(93, 0x87, 1)).toBe('step_denadoro');
+    });
+
+    it('CT-32: with the Chef’s food in hand Next is the bridge, and Jerky bought before anyone asks changes nothing', () => {
+        const psx = seedCtFieldConsole();
+        psx.write(CT_RAM.inventoryIdsBase + 3, 1, 0xdb);
+        psx.write(CT_RAM.inventoryQtysBase + 3, 1, 1);
+        for (const [storyline, step] of [
+            [40, 'step_trial_prison'],
+            [80, 'step_heckran_cave'],
+            [84, 'step_zenan_bridge'],
+        ] as const) {
+            psx.write(CT_RAM.storyline, 1, storyline);
+            expect(nextStep(psx), `storyline ${storyline}`).toBe(step);
         }
     });
 

@@ -53,7 +53,7 @@ describe("NEXT-01: Next's mark on a world map", () => {
     });
 
     it.each([
-        /* the first has its start in Zeal, the second at the End of Time */
+        /* the skyways lead to the first, and Death Peak is on the same place as Keeper's Dome */
         ['Chrono Trigger', ctPack, ['step_zeal_pendant', 'step_death_peak_revive']],
         /* planned in Nortune's D-Block; the last has places to visit first that can't be reached from its own */
         ['Xenogears', xenogearsPack, ['step_gear_dock_goliath', 'step_sidequests_and_deus']],

@@ -106,14 +106,32 @@ const CT_QUEENS_CHAMBER_STORYLINE = 16;
 const CT_YAKRA_BEATEN_STORYLINE = 27;
 
 /*
- * The story's steps where the work of Act II's parts ends, each set by the script of the room named
- * (CT-31). None is a chapter's start: the save's chapters turn over later, or in the middle of a job.
+ * The story's steps where a step's work ends, each set by the script of the room named (CT-31). None is a
+ * chapter's start: the save's chapters turn over later, or in the middle of a job.
  */
-const CT_ACT_II_STORYLINE = {
-    /* room 0x087, as the bridge's last fight opens: nothing can be saved between the two */
-    zenanBridgeWon: 90,
+const CT_STORYLINE = {
+    /* room 0x071, at the Time Gate, as it takes the party home */
+    past600Left: 36,
+    /* room 0x0D6, as Doan takes the Seed and gives the Bike Key */
+    bikeKeyGiven: 55,
+    /* room 0x0E2, once the robot there is mended */
+    protoDomeReached: 60,
+    /* room 0x0E6, after the last fight of the Factory */
+    factoryDone: 66,
+    /* room 0x1D1, as Spekkio teaches the first spells; the pillars of light wait for it */
+    magicLearned: 77,
+    /* room 0x02F, as Heckran falls. 84 is set later, by room 0x071 on coming to 600 A.D. */
+    heckranBeaten: 81,
+    /* room 0x087, as the bridge takes the food */
+    rationsDelivered: 87,
+    /* room 0x087, just before the bridge's last fight opens, not after it: `BRIDGE_WON` */
+    bridgeLastFight: 90,
+    /* room 0x091, on coming to the Denadoro Mountains */
+    denadoroReached: 93,
     /* room 0x097, once the fight in Masamune's Cave is won */
     denadoroWon: 96,
+    /* room 0x098, as Tata hands over the Hero Medal */
+    medalGiven: 102,
     /* room 0x08D, as the chest in Frog's Burrow gives up what it holds */
     burrowChestOpened: 105,
     /* room 0x028, once Melchior has said what he needs */
@@ -126,9 +144,37 @@ const CT_ACT_II_STORYLINE = {
     frogJoined: 132,
     /* room 0x113, on waking in the Chief's Hut after the castle */
     magusCastleOver: 141,
+    /* room 0x124, the Laruba Ruins */
+    larubaSeen: 142,
+    /* room 0x127, as Ayla joins at the Dactyl Nest's summit */
+    dactylsReady: 147,
     /* room 0x12D, once the fights on the lair's roof are won */
     tyranoLairWon: 153,
+    /* room 0x15F, on coming out in 12,000 B.C. */
+    zealReached: 159,
+    /* room 0x14C, as the party is taken in the Queen's Throne Room */
+    pendantCharged: 168,
+    /* room 0x17E, as the Ruby Knife is handed over */
+    rubyKnifeGiven: 187,
+    /* room 0x14E, after the fight in the Queen's Throne Room */
+    throneRoomWon: 189,
 } as const;
+
+/*
+ * The bridge is won when the story's number is there and the fight it opens is over. Only a fight at the
+ * bridge's own place counts, or a later one anywhere would bring the step back.
+ */
+const BRIDGE_WON: Condition = {
+    any: [
+        { counter: 'storyline', gte: CT_STORYLINE.denadoroReached },
+        {
+            all: [
+                { counter: 'storyline', gte: CT_STORYLINE.bridgeLastFight },
+                { not: { all: [{ flag: 'inBattle' }, { at: 'zenan-dorino-600' }] } },
+            ],
+        },
+    ],
+};
 
 /* The story's step on waking after the Ocean Palace (the script of room 0x1A9 sets it) */
 const CT_OCEAN_PALACE_OVER_STORYLINE = 205;
@@ -163,9 +209,16 @@ const walkthrough: Walkthrough = {
                     locationId: 'cathedral',
                 },
                 {
+                    id: 'step_king_600',
+                    title: 'See the King in Guardia Castle (600 A.D.)',
+                    text: 'Talk to the King in the throne room, look in at the Queen’s Chamber, then take the Time Gate in Truce Canyon home.',
+                    done: { counter: 'storyline', gte: CT_STORYLINE.past600Left },
+                    locationId: 'guardia-castle-600',
+                },
+                {
                     id: 'step_trial_prison',
                     title: 'Go Back to Guardia Castle (1000 A.D.) & Find a New Time Gate',
-                    text: 'Still in 600 A.D.? Talk to the King in Guardia Castle, look in at the Queen’s Chamber, then take the Time Gate in Truce Canyon home. In 1000 A.D., go from the fair to Guardia Castle. If you get stuck there, wait and help comes. Destroy the Dragon Tank’s head first so it cannot heal, then make for the Time Gate in Guardia Forest.',
+                    text: 'From the fair, go to Guardia Castle. If you get stuck there, wait and help comes. Destroy the Dragon Tank’s head first so it cannot heal, then make for the Time Gate in Guardia Forest.',
                     done: { counter: 'chapter', gte: 5 },
                     locationId: 'guardia-castle-1000',
                 },
@@ -180,15 +233,29 @@ const walkthrough: Walkthrough = {
                     id: 'step_arris_seed',
                     title: 'Defeat Guardian in Arris Dome & Bring Back the Seed',
                     text: 'Catch the scurrying rat in Arris Dome’s rafters to learn the console password (L+R, then A/X), destroy Guardian’s two Bits before hitting its core, and deliver the Seed to Doan for the Bike Key.',
-                    done: { any: [{ has: 'item_bike_key' }, { counter: 'chapter', gte: 6 }] },
+                    done: { counter: 'storyline', gte: CT_STORYLINE.bikeKeyGiven },
                     locationId: 'arris-dome',
                 },
                 {
+                    id: 'step_lab32',
+                    title: 'Cross Lab 32 to Proto Dome (2300 A.D.)',
+                    text: 'Johnny races you across Lab 32 for the way through, and he can be beaten by keeping in front of him: save your boosts for the end. Proto Dome is on the far side.',
+                    done: { counter: 'storyline', gte: CT_STORYLINE.protoDomeReached },
+                    locationId: 'lab32-proto-dome',
+                },
+                {
+                    id: 'step_factory_power',
+                    title: 'Turn the Power On in the Factory Ruins (2300 A.D.)',
+                    text: 'Proto Dome’s inner door has no power, and the Factory Ruins can give it some. X-A-B-Y (Cross-Circle-Square-Triangle) gets you past the security cranes there.',
+                    done: { counter: 'storyline', gte: CT_STORYLINE.factoryDone },
+                    locationId: 'factory-ruins',
+                },
+                {
                     id: 'step_factory_end_of_time',
-                    title: 'Power Up Proto Dome & Reach The End of Time',
-                    text: 'Race Johnny across Lab 32, power up Proto Dome’s portal via the Factory Ruins security cranes (X-A-B-Y / Cross-Circle-Square-Triangle), and step into the End of Time, where you can learn Magic.',
+                    title: 'Go Through Proto Dome’s Gate',
+                    text: 'The power is on, so the inner door of Proto Dome opens. The Time Gate behind it leads somewhere new.',
                     done: { counter: 'chapter', gte: 7 },
-                    locationId: 'end-of-time',
+                    locationId: 'lab32-proto-dome',
                 },
             ],
         },
@@ -198,66 +265,114 @@ const walkthrough: Walkthrough = {
             locationId: 'magus-castle',
             steps: [
                 {
-                    id: 'step_heckran_zenan',
-                    title: 'Clear Heckran Cave & Deliver Rations to Zenan Bridge',
-                    text: 'Use magic-only attacks inside Heckran Cave, ask Guardia Castle’s 600 A.D. Chef for Spiced Jerky rations (plus a Power Tab), and defeat Zombor on Zenan Bridge.',
-                    done: { counter: 'storyline', gte: CT_ACT_II_STORYLINE.zenanBridgeWon },
+                    id: 'step_learn_magic',
+                    title: 'Learn Magic at The End of Time',
+                    text: 'Spekkio is behind the door at the back. He teaches you once you have been three times round his room along the walls, clockwise from the door.',
+                    done: { counter: 'storyline', gte: CT_STORYLINE.magicLearned },
+                    locationId: 'end-of-time',
+                },
+                {
+                    id: 'step_heckran_cave',
+                    title: 'Clear Heckran Cave (1000 A.D.)',
+                    text: 'One of the pillars of light at The End of Time takes you to Medina, and the cave is near it. Weapons do next to nothing to Heckran, at the far end: magic is what hurts, so save your MP for him.',
+                    done: { counter: 'storyline', gte: CT_STORYLINE.heckranBeaten },
+                    locationId: 'heckran-cave',
+                },
+                {
+                    id: 'step_zenan_rations',
+                    title: 'Fetch the Soldiers’ Food from Guardia Castle (600 A.D.)',
+                    text: 'The men who hold Zenan Bridge are going hungry. Ask the Chef in the castle’s kitchen, and he brings the food to you in the throne room, with a Power Tab.',
+                    done: {
+                        any: [
+                            { counter: 'storyline', gte: CT_STORYLINE.rationsDelivered },
+                            /* the Snail Stop sells the same Jerky, long before anyone asks for it */
+                            { all: [{ has: 'item_jerky' }, { counter: 'storyline', gte: CT_STORYLINE.heckranBeaten }] },
+                        ],
+                    },
+                    locationId: 'guardia-castle-600',
+                },
+                {
+                    id: 'step_zenan_bridge',
+                    title: 'Take the Food to Zenan Bridge (600 A.D.)',
+                    text: 'Give it to the soldiers, and the bridge is yours to cross. Zombor at the end comes in two halves: finish the top one first, with ice, and the lower one with fire or lightning.',
+                    done: BRIDGE_WON,
                     locationId: 'zenan-dorino-600',
                 },
                 {
                     id: 'step_denadoro',
                     title: 'Climb the Denadoro Mountains (600 A.D.)',
                     text: 'The mountains are past Zenan Bridge, and the cave you want is at the very top. Whoever guards the sword there fights you twice: when a whirlwind starts to gather, have Crono use Slash to break it up.',
-                    done: { counter: 'storyline', gte: CT_ACT_II_STORYLINE.denadoroWon },
+                    done: { counter: 'storyline', gte: CT_STORYLINE.denadoroWon },
                     locationId: 'denadoro-mts',
+                },
+                {
+                    id: 'step_tata_medal',
+                    title: 'Call on Tata in Porre (600 A.D.)',
+                    text: 'Everyone takes Tata for the hero. He is at home now, and gives you his Hero Medal: it is what changes Frog’s mind.',
+                    done: { counter: 'storyline', gte: CT_STORYLINE.medalGiven },
+                    locationId: 'zenan-dorino-600',
                 },
                 {
                     id: 'step_frogs_burrow',
                     title: 'Look in the Chest in the Cursed Woods (600 A.D.)',
-                    text: 'The chest is in Frog’s Burrow. Call on Tata at home in Porre first: his Hero Medal is what changes Frog’s mind about the chest.',
-                    done: { counter: 'storyline', gte: CT_ACT_II_STORYLINE.burrowChestOpened },
+                    text: 'The chest is in Frog’s Burrow. With the Hero Medal in your bag, Frog lets you look.',
+                    done: { counter: 'storyline', gte: CT_STORYLINE.burrowChestOpened },
                     locationId: 'cursed-woods',
                 },
                 {
                     id: 'step_melchior_asks',
                     title: 'Show Melchior What You Found (1000 A.D.)',
                     text: 'Melchior’s Hut is near Medina, in 1000 A.D. His name is on one of the two pieces, and he can say what mending them takes.',
-                    done: { counter: 'storyline', gte: CT_ACT_II_STORYLINE.melchiorAsked },
+                    done: { counter: 'storyline', gte: CT_STORYLINE.melchiorAsked },
                     locationId: 'medina-village',
                 },
                 {
                     id: 'step_dreamstone',
                     title: 'Win the Stone Melchior Needs (65,000,000 B.C.)',
                     text: 'No one has any left in 1000 A.D., but Ioka does: the pillar of light at The End of Time takes you there, and the feast is where you win it. You can’t go home until you have been through Reptite Lair, where lightning softens Nizbel’s hide.',
-                    done: { counter: 'storyline', gte: CT_ACT_II_STORYLINE.prehistoryLeft },
+                    done: { counter: 'storyline', gte: CT_STORYLINE.prehistoryLeft },
                     locationId: 'ioka-prehistory',
                 },
                 {
                     id: 'step_masamune_reforge',
                     title: 'Take the Stone to Melchior (1000 A.D.)',
                     text: 'Everything he asked for is in your bag now, so go back to Melchior’s Hut near Medina. The sword he hands you is not for Crono: it does nothing until its owner has it.',
-                    done: { counter: 'storyline', gte: CT_ACT_II_STORYLINE.swordMended },
+                    done: { counter: 'storyline', gte: CT_STORYLINE.swordMended },
                     locationId: 'medina-village',
                 },
                 {
                     id: 'step_sword_to_frog',
                     title: 'Take the Mended Sword to the Cursed Woods (600 A.D.)',
                     text: 'Frog is in his burrow there. Go in with the sword and he joins you: nobody else can open the way on.',
-                    done: { counter: 'storyline', gte: CT_ACT_II_STORYLINE.frogJoined },
+                    done: { counter: 'storyline', gte: CT_STORYLINE.frogJoined },
                     locationId: 'cursed-woods',
                 },
                 {
                     id: 'step_magus_keep',
                     title: 'Storm Magus’s Castle (600 A.D.)',
                     text: 'With Frog in your party, the mended sword opens the Magic Cave, the way to the castle. Defeat Ozzie, Slash, and Flea inside, then break Magus’s barrier shifts by matching whichever element he casts.',
-                    done: { counter: 'storyline', gte: CT_ACT_II_STORYLINE.magusCastleOver },
+                    done: { counter: 'storyline', gte: CT_STORYLINE.magusCastleOver },
                     locationId: 'magus-castle',
+                },
+                {
+                    id: 'step_laruba',
+                    title: 'Go to the Laruba Ruins (65,000,000 B.C.)',
+                    text: 'You wake in Ioka, and there is trouble at Laruba. Talk to the people left in the ruins.',
+                    done: { counter: 'storyline', gte: CT_STORYLINE.larubaSeen },
+                    locationId: 'ioka-prehistory',
+                },
+                {
+                    id: 'step_dactyl_nest',
+                    title: 'Climb the Dactyl Nest (65,000,000 B.C.)',
+                    text: 'Ayla joins you at the very top, where the Dactyls are.',
+                    done: { counter: 'storyline', gte: CT_STORYLINE.dactylsReady },
+                    locationId: 'tyrano-lair',
                 },
                 {
                     id: 'step_tyrano_lair',
                     title: 'Ride the Dactyls to Tyrano Lair (65,000,000 B.C.)',
-                    text: 'Go to the Laruba Ruins first, then to the top of the Dactyl Nest, where Ayla joins you. On the lair’s roof put everything into Azala before Black Tyrano, whose count to zero ends in a blast of fire.',
-                    done: { counter: 'storyline', gte: CT_ACT_II_STORYLINE.tyranoLairWon },
+                    text: 'On the lair’s roof put everything into Azala before Black Tyrano, whose count to zero ends in a blast of fire.',
+                    done: { counter: 'storyline', gte: CT_STORYLINE.tyranoLairWon },
                     locationId: 'tyrano-lair',
                 },
             ],
@@ -268,16 +383,44 @@ const walkthrough: Walkthrough = {
             locationId: 'zeal-palace',
             steps: [
                 {
+                    id: 'step_lair_gate',
+                    title: 'Take the Time Gate Where the Lair Stood (65,000,000 B.C.)',
+                    text: 'A Time Gate is open in what is left of the lair. It leads to 12,000 B.C.',
+                    done: { counter: 'storyline', gte: CT_STORYLINE.zealReached },
+                    locationId: 'tyrano-lair',
+                },
+                {
                     id: 'step_zeal_pendant',
-                    title: 'Charge Marle’s Pendant & Claim the Epoch in Keeper’s Dome',
-                    text: 'The Time Gate where the lair stood leads to 12,000 B.C. Charge Marle’s Pendant at Zeal Palace’s Mammon Machine, and later open Keeper’s Dome’s sealed inner vault in 2300 A.D. to pilot the Epoch.',
+                    title: 'Charge Marle’s Pendant in Zeal Palace (12,000 B.C.)',
+                    text: 'The Skyways lift you from the snow to the lands above it. In the palace, hold the Pendant to the Mammon Machine: it then opens the door to the throne room.',
+                    done: { counter: 'storyline', gte: CT_STORYLINE.pendantCharged },
+                    locationId: 'zeal-palace',
+                },
+                {
+                    id: 'step_keepers_dome',
+                    title: 'Open the Sealed Door in Keeper’s Dome (2300 A.D.)',
+                    text: 'Marle’s Pendant is charged now, so the door that would not move opens. The Epoch stands behind it, and it travels through time.',
                     done: { any: [{ flag: 'epochUnlocked' }, { counter: 'chapter', gte: 19 }] },
                     locationId: 'keepers-dome-death-peak',
                 },
                 {
+                    id: 'step_mountain_woe',
+                    title: 'Climb the Mountain of Woe (12,000 B.C.)',
+                    text: 'The way up starts in Terra Cave. On the summit, put one of Giga Gaia’s hands out of action before you turn on the head.',
+                    done: { counter: 'storyline', gte: CT_STORYLINE.rubyKnifeGiven },
+                    locationId: 'mountain-of-woe',
+                },
+                {
+                    id: 'step_zeal_return',
+                    title: 'Go Back to the Throne Room in Zeal Palace (12,000 B.C.)',
+                    text: 'You have the Ruby Knife, and the palace has the only way down to the Ocean Palace. Be ready for a fight in the throne room.',
+                    done: { counter: 'storyline', gte: CT_STORYLINE.throneRoomWon },
+                    locationId: 'zeal-palace',
+                },
+                {
                     id: 'step_woe_ocean_palace',
-                    title: 'Climb the Mountain of Woe & Descend into the Ocean Palace',
-                    text: 'Shatter Giga Gaia’s arms on the Mountain of Woe, then carry the Ruby Knife into the Ocean Palace.',
+                    title: 'Descend into the Ocean Palace (12,000 B.C.)',
+                    text: 'It is a long way down, with fights all along it, so stock up first. Take the Ruby Knife to the very bottom.',
                     done: { counter: 'storyline', gte: CT_OCEAN_PALACE_OVER_STORYLINE },
                     locationId: 'ocean-palace',
                 },
@@ -296,9 +439,25 @@ const walkthrough: Walkthrough = {
             locationId: 'end-of-time',
             steps: [
                 {
+                    id: 'step_time_egg',
+                    title: 'Speak to the Old Man at The End of Time',
+                    text: 'Gaspar, the old man there, has the Time Egg for you.',
+                    done: { has: 'item_c_trigger' },
+                    revealWhen: { flag: 'endgameUnlocked' },
+                    locationId: 'end-of-time',
+                },
+                {
+                    id: 'step_clone',
+                    title: 'Win Crono’s Clone at the Millennial Fair',
+                    text: 'Bekkler’s Tent of Horrors is at Leene Square in 1000 A.D., and one of its games has the Clone for a prize.',
+                    done: { all: [{ has: 'item_clone' }, { has: 'item_c_trigger' }] },
+                    revealWhen: { flag: 'endgameUnlocked' },
+                    locationId: 'leene-square',
+                },
+                {
                     id: 'step_death_peak_revive',
                     title: 'Hatch the Time Egg atop Death Peak',
-                    text: 'Get the Time Egg from Gaspar at the End of Time. Win Crono’s Clone at Bekkler’s Tent of Horrors, consult Belthasar’s Nu in Keeper’s Dome for the three Poyozo dolls, and brace behind Death Peak’s trees during wind gusts to reach the summit.',
+                    text: 'Ask Belthasar’s Nu in Keeper’s Dome for the three Poyozo dolls first. On Death Peak, stand behind the trees while the wind blows.',
                     done: { flag: 'questCronoRevived' },
                     revealWhen: { flag: 'endgameUnlocked' },
                     locationId: 'keepers-dome-death-peak',
@@ -325,7 +484,7 @@ const walkthrough: Walkthrough = {
                     text: 'Meet Toma in the Choras Cafe in 600 A.D., and pour his Pop on his grave at West Cape in 1000 A.D.: he shows you the Giant’s Claw. Beat the Rust Tyrano at the bottom, then go to Guardia Castle in 1000 A.D., where the King needs you.',
                     done: { flag: 'questRainbowShell' },
                     revealWhen: { flag: 'endgameUnlocked' },
-                    locationId: 'giants-claw',
+                    locationId: 'zenan-dorino-600',
                 },
                 {
                     id: 'step_sun_stone',
@@ -341,7 +500,7 @@ const walkthrough: Walkthrough = {
                     text: 'Borrow the Tools from the carpenter’s wife in Choras in 1000 A.D., and take them to the carpenter in the Choras Cafe in 600 A.D. Clear the ruins as he mends them, then visit the grave there with Frog in the party.',
                     done: { flag: 'questNorthernRuins' },
                     revealWhen: { flag: 'endgameUnlocked' },
-                    locationId: 'northern-ruins',
+                    locationId: 'choras-1000',
                 },
                 {
                     id: 'step_geno_dome',
