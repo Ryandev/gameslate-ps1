@@ -168,12 +168,15 @@ function groundRuns(map: Uint8Array): Record<Ground, string[]> {
  * story never has a number for, or whose name tells nothing, is left out.
  */
 export function ff7WorldNames(entrances: readonly Ff7Entrance[], nameOf: (field: number) => string): PlaceName[] {
-    return entrances.flatMap(({ field, x, z }) => {
+    const names = entrances.flatMap(({ field, x, z }): PlaceName[] => {
         const story = ff7NamedFrom(field);
         const label = FF7_WORLD_WORDS.get(field) ?? nameOf(field);
         if (story === undefined || story === TELLS_NOTHING || !/\p{L}/u.test(label)) return [];
         return [{ label, world: [Math.round(x), 0, 0 - Math.round(z)], area: ff7FieldLocation(field) }];
     });
+    /* the app gives room to the first ones first: a second way in to a mountain comes after every town */
+    const isAgain = (name: PlaceName, i: number): boolean => names.findIndex(n => n.label === name.label) < i;
+    return [...names.filter((n, i) => !isAgain(n, i)), ...names.filter(isAgain)];
 }
 
 export interface Ff7WorldMap {

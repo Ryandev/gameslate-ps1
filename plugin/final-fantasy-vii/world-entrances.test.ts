@@ -44,6 +44,12 @@ describe('Final Fantasy VII: the places on the World Map', () => {
         expect([170, 353, 428].map(field => ff7WorldNames(enters(field), nameOf)[0]?.label)).toEqual(['Midgar', 'Fort Condor', 'Junon']);
     });
 
+    it('FF7-31: puts a name’s second place after every other name, for room goes to the first', () => {
+        const at = { x: 0, z: 0 };
+        const entrances = [311, 313, 284].map(field => ({ field, ...at }));
+        expect(ff7WorldNames(entrances, field => (field === 284 ? 'Town' : 'Mountain')).map(n => n.area)).toEqual(['field-311', 'field-284', 'field-313']);
+    });
+
     it('FF7-31: leaves out a name that tells nothing, and a place the story has no number for', () => {
         expect(ff7WorldNames(enters(335), () => '???')).toEqual([]);
         /* a plain, and one of the makers' own rooms */
