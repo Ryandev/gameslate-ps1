@@ -55,6 +55,9 @@ function writeOverworldObject(
     psx.write(at + CT_OVERWORLD_OBJECT.facing, 1, facing);
 }
 
+/* the field's 64 objects: whether each is there, two bytes apiece */
+const FIELD_PEOPLE = 0x8002ef00;
+
 /* A made-up table: level n takes n * 500 */
 function writeLevelExp(psx: ReturnType<typeof consolePsx>, overlay: number) {
     const place = CT_LEVEL_EXP_BY_OVERLAY[overlay];
@@ -374,6 +377,67 @@ describe('chrono-trigger PS1 live RAM source and pack views', () => {
         expect(labels.get('ent_10')).toBe('Robo');
         expect(labels.has('ent_11')).toBe(false);
         expect(labels.has('ent_12')).toBe(false);
+    });
+
+    /* the room's people gone and the party's slot empty: what a loading room looks like */
+    const emptyRoom = (psx: ReturnType<typeof consolePsx>) => {
+        psx.writeBytes(FIELD_PEOPLE, new Uint8Array(0x100));
+        psx.write(CT_RAM.leadPcSlotOffset, 1, 0x80);
+    };
+
+    it('CT-33: names no place after a save loads, until its room is set up', () => {
+        const psx = seedCtFieldConsole();
+        const session = ctSource.createSession(psx.memory);
+        const people = psx.ram.slice(FIELD_PEOPLE & 0x1fffff, (FIELD_PEOPLE & 0x1fffff) + 0x100);
+        psx.write(CT_RAM.mapId, 2, 0x1d7);
+        emptyRoom(psx);
+        expect(session?.poll()).toMatchObject({ phase: 'loading', locationId: 'menus', position: null });
+
+        psx.writeBytes(FIELD_PEOPLE, people);
+        psx.write(CT_RAM.leadPcSlotOffset, 1, 0x02);
+        expect(session?.poll()).toMatchObject({
+            phase: 'in_stage',
+            locationId: 'magus-castle',
+            position: { roomId: 0x1d7 },
+        });
+    });
+
+    it('CT-33: through a door the party stays in the place it left until the next room is set up', () => {
+        const psx = seedCtFieldConsole();
+        const session = ctSource.createSession(psx.memory);
+        expect(session?.poll()?.locationId).toBe('cronos-house');
+        const gold = session?.poll()?.counters?.['gold'];
+
+        psx.write(CT_RAM.mapId, 2, 0x1d7);
+        emptyRoom(psx);
+        const between = session?.poll();
+        expect(between).toMatchObject({ phase: 'in_stage', locationId: 'cronos-house', position: null });
+        expect(between?.counters?.['gold']).toBe(gold);
+
+        /* a scene the party isn't in is still that room's */
+        psx.write(FIELD_PEOPLE + 0x10, 1, 0x80);
+        expect(session?.poll()).toMatchObject({ locationId: 'magus-castle', position: null });
+
+        /* back at the title nothing is left of it for the next save */
+        psx.writeU32(CT_RAM.overlayId, CT_OVERLAY.MC_READ);
+        expect(session?.poll()?.phase).toBe('title');
+        psx.writeU32(CT_RAM.overlayId, CT_OVERLAY.FIELD_KOK);
+        emptyRoom(psx);
+        expect(session?.poll()).toMatchObject({ phase: 'loading', locationId: 'menus' });
+    });
+
+    it('CT-33: walking in from the Overworld, the party is there until the room’s own program is in', () => {
+        const psx = seedCtFieldConsole();
+        const session = ctSource.createSession(psx.memory);
+        psx.writeU32(CT_RAM.overlayId, CT_OVERLAY.OVERWORLD_KAZ);
+        psx.writeU32(CT_RAM.masterMode, 0);
+        psx.write(CT_RAM.mapId, 2, 0x1f1);
+        const outside = session?.poll()?.locationId;
+        expect(outside).toBe('600-ad');
+        psx.write(CT_RAM.mapId, 2, 0x1d7);
+        expect(session?.poll()?.locationId).toBe(outside);
+        psx.writeU32(CT_RAM.overlayId, CT_OVERLAY.FIELD_KOK);
+        expect(session?.poll()?.locationId).toBe('magus-castle');
     });
 
     it('CT-18: draws no dot for a sealed chest or a thing on the ground that has a pin, and keeps the rest', () => {
@@ -1179,6 +1243,10 @@ describe('chrono-trigger PS1 live RAM source and pack views', () => {
             /* the opening flight over the town: nobody walks the Overworld yet */
             expect(ow.position).toBeNull();
             expect(ow.inventory).toContain('char_crono');
+
+            /* the first room is named while the Overworld's program is still in, then read in */
+            for (const frame of ['006501', '006621'])
+                expect(loadFrame(frame), frame).toMatchObject({ phase: 'loading', locationId: 'menus' });
 
             /* 4. Crono's Bedroom (KOK.BIN, mapId 0x002): walking to the stairs */
             /* Positions are checked by the walk's direction, never by numbers from the run:

@@ -91,11 +91,36 @@ describe('CT-14: a room drawn from its package', () => {
     });
 });
 
+describe('CT-34: where the outline has a wall', () => {
+    const blank = [0, 0, 0, 0, 0x03, 0, ...layer(() => 0), ...layer(() => 0)];
+    /* a room's facts, place by place: its shape, then the levels someone can stand at */
+    const roomOf = (at: (x: number, y: number) => readonly [shape: number, levels: number]) => {
+        const facts = Array.from({ length: SIDE * SIDE }, (_, i) => at(i % SIDE, i >>> 4)).flatMap(([shape, levels]) => [shape, 0, levels]);
+        const { tiles, minX, minY, maxX } = parseCtFieldRoomGrid(openCtRoomPackage(roomPackage({ 9: [...blank, ...facts] })), MAP_ID, meta);
+        return (x: number, y: number) => tiles[(y - minY) * (maxX - minX + 1) + x - minX];
+    };
+
+    it('is where nobody can stand, though its shape is a floor\'s', () => {
+        const kind = roomOf((x, y) => (x === 4 && y === 4 ? [0x01, 0x80] : x === 5 && y === 4 ? [0x00, 0x88] : [0x01, 0x81]));
+        expect([kind(4, 4), kind(5, 4), kind(6, 4), kind(4, 5)]).toEqual(['blocked', 'blocked', 'floor', 'floor']);
+    });
+
+    it('leaves a ledge or a step as it was, and a wall whose shape says so', () => {
+        const kind = roomOf((x, y) => (y !== 4 ? [0, 1] : x === 4 ? [0x64, 0x80] : x === 5 ? [0x5c, 0x80] : [0x04, 1]));
+        expect([kind(4, 4), kind(5, 4), kind(6, 4)]).toEqual(['floor', 'stairs', 'blocked']);
+    });
+
+    it('says nothing of a room no one can stand in anywhere', () => {
+        const kind = roomOf(() => [0x01, 0x80]);
+        expect(kind(5, 4)).toBe('floor');
+    });
+});
+
 describe("a room's layout", () => {
     it('reads three layers of their own sizes, then the facts, single and in runs, and stops where they do', () => {
         const [one, two, three] = [new Array<number>(16 * 32).fill(1), new Array<number>(32 * 16).fill(2), new Array<number>(48 * 16).fill(3)];
         /* one: 1 x 2 sixteens; two: 2 x 1; three: 3 x 1 */
-        const raw = Uint8Array.from([0x14, 0x82, 0, 0, 0x25, 0x44, ...one, ...two, ...three, 0x05, 9, 9, 0x80 | 0x06, 9, 9, 3, 0x07, 9, 9]);
+        const raw = Uint8Array.from([0x14, 0x82, 0, 0, 0x25, 0x44, ...one, ...two, ...three, 0x05, 9, 1, 0x80 | 0x06, 9, 2, 3, 0x07, 9, 0]);
         const layout = parseCtRoomLayout(raw);
         expect(layout.layers.map(l => l && [l.width, l.height, l.blocks.length, new Set(l.blocks)])).toEqual([
             [16, 32, 512, new Set([1])],
@@ -103,6 +128,7 @@ describe("a room's layout", () => {
             [48, 16, 768, new Set([3])],
         ]);
         expect([...layout.facts]).toEqual([5, 6, 6, 6, 7]);
+        expect([...layout.standing]).toEqual([1, 2, 2, 2, 0]);
         expect(layout.rules).toEqual({ main: 5, sub: 2, math: 0x44 });
     });
 });

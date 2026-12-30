@@ -112,6 +112,31 @@ function classifyFieldPropByte(p0: number): CtFieldTileKind {
     return 'floor';
 }
 
+const CT_STANDING_LEVELS = 0x03;
+/* from here a block's own shape says how it's climbed: a few of those have no level and are walked on */
+const CT_FIRST_CLIMBED = 0x58;
+
+/**
+ * Where nobody can stand is wall too. The rooms of a dungeon mostly have no other mark for one, and
+ * without it each was a plain box (CT-34). A room with no level anywhere says nothing about its walls.
+ */
+function markCtWalls(
+    tiles: CtFieldTileKind[],
+    { layers, facts, standing }: CtRoomPackage['layout'],
+    part: Pick<CtFieldRoomGrid, 'minX' | 'minY' | 'maxX' | 'maxY'>,
+): void {
+    const walls: number[] = [];
+    let isAnyStoodOn = false;
+    for (let y = part.minY; y <= part.maxY; y++) {
+        for (let x = part.minX; x <= part.maxX; x++) {
+            const i = y * layers[0].width + x;
+            if (((standing[i] ?? 0) & CT_STANDING_LEVELS) !== 0) isAnyStoodOn = true;
+            else if ((facts[i] ?? 0) < CT_FIRST_CLIMBED) walls.push(i);
+        }
+    }
+    if (isAnyStoodOn) for (const i of walls) tiles[i] = 'blocked';
+}
+
 export function parseCtDiscMetadata(disc: PsxDisc): CtDiscMetadata {
     const kNew3Entry = disc.findFile(CT_DISC_FILES.K_NEW3_BIN);
     if (!kNew3Entry) throw new Error(`Missing ${CT_DISC_FILES.K_NEW3_BIN} on Chrono Trigger disc`);
@@ -357,6 +382,7 @@ export function parseCtFieldRoomGrid(
 
     const subW = maxX - minX + 1;
     const subH = maxY - minY + 1;
+    markCtWalls(fullProps, layout, { minX, minY, maxX, maxY });
     const tiles: CtFieldTileKind[] = new Array<CtFieldTileKind>(subW * subH);
     for (let y = 0; y < subH; y++) {
         for (let x = 0; x < subW; x++) {

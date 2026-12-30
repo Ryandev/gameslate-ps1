@@ -38,6 +38,8 @@ export interface CtRoomLayout {
     /** a byte a block of layer 1: how it's walked on, and in bits 0 and 1 which half of the block
      * list layers 1 and 2 use there; shorter than the layer where the disc's list ends early */
     readonly facts: Uint8Array;
+    /** a byte a block of layer 1: bits 0 and 1 are the levels someone can stand at there, none for a wall */
+    readonly standing: Uint8Array;
     readonly rules: CtScreenRules;
 }
 
@@ -62,6 +64,7 @@ export function parseCtRoomLayout(raw: Uint8Array): CtRoomLayout {
 
     const count = one.width * one.height;
     const facts = new Uint8Array(count);
+    const standing = new Uint8Array(count);
     let filled = 0;
     while (pos + TILE_FACT_BYTES <= raw.length && filled < count) {
         const first = raw[pos] ?? 0;
@@ -69,12 +72,14 @@ export function parseCtRoomLayout(raw: Uint8Array): CtRoomLayout {
         const run = isRun ? raw[pos + TILE_FACT_BYTES] || 256 : 1;
         const end = Math.min(count, filled + run);
         facts.fill(first & ~RUN_FLAG, filled, end);
+        standing.fill(raw[pos + 2] ?? 0, filled, end);
         filled = end;
         pos += TILE_FACT_BYTES + (isRun ? 1 : 0);
     }
     return {
         layers: [one, two, three],
         facts: facts.subarray(0, filled),
+        standing: standing.subarray(0, filled),
         rules: { main: screens & 0x0f, sub: screens >>> 4, math },
     };
 }

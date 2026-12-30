@@ -43,6 +43,8 @@ export { CT_GAME_ID } from './addresses.js';
 
 /* A field object's byte offset is `slot * 2` over 64 slots */
 const CT_FIELD_SLOT_OFFSET_MASK = 0x7e;
+/* a slot byte's top bit: nobody holds the slot */
+const CT_NO_SLOT = 0x80;
 /* The storyline byte from which the endgame side quests open */
 const CT_ENDGAME_STORYLINE = 0xd3;
 
@@ -197,27 +199,49 @@ export function classifyCtPhase(
     return { phase: 'in_stage', gameOver: false };
 }
 
+const ctMenusState = (phase: 'loading' | 'title', asOf: number): GameState => ({
+    phase,
+    provenance: { source: 'ram', asOf },
+    locationId: 'menus',
+    position: null,
+    objectives: {},
+    flags: {},
+    counters: {},
+});
+
+type CtPlace = ReturnType<typeof getCtPlaceForMapId>;
+
+/**
+ * The place the game has set up, or null while it still loads the room it has already named: the
+ * Overworld's program is still in, or the room has no leader and nobody in it yet.
+ */
+export function ctSetUpPlace(raw: CtRaw): CtPlace | null {
+    const place = getCtPlaceForMapId(raw.mapId & 0x01ff);
+    if (place.isOverworld) return place;
+    const isEmptyRoom =
+        raw.overlayId === CT_OVERLAY.FIELD_KOK &&
+        (raw.leadPcSlotOffset & CT_NO_SLOT) !== 0 &&
+        raw.fieldEntities.length === 0;
+    return raw.overlayId === CT_OVERLAY.OVERWORLD_KAZ || isEmptyRoom ? null : place;
+}
+
+/**
+ * `before` is the last place that was set up: through a door the party stays there until the next
+ * room is, and after a save's load there is none. With no position to go by, the app would open
+ * the next place at its first room (CT-33).
+ */
 export function ctState(
     raw: CtRaw,
     asOf: number,
     tracked: ReadonlySet<CtEvidenceGroup> = CT_TRACKED,
+    before: CtPlace | null = null,
 ): GameState {
     const { phase, gameOver } = classifyCtPhase(raw, tracked);
-
-    if (phase === 'loading' || phase === 'title') {
-        return {
-            phase,
-            provenance: { source: 'ram', asOf },
-            locationId: 'menus',
-            position: null,
-            objectives: {},
-            flags: {},
-            counters: {},
-        };
-    }
+    if (phase === 'loading' || phase === 'title') return ctMenusState(phase, asOf);
 
     const effectiveMapId = raw.mapId & 0x01ff;
-    const place = getCtPlaceForMapId(effectiveMapId);
+    const place = ctSetUpPlace(raw) ?? before;
+    if (place === null) return ctMenusState('loading', asOf);
     const owned = ctOwned(raw);
 
     /* The active party's lead slot, or null when it is empty: never Crono by default */
@@ -882,12 +906,15 @@ export const ctSource: GamePlugin = {
     createSession: memory => {
         /* the disc's own table, out of memory in the field: the last copy seen still holds there */
         let levelExp: CtRaw['levelExp'] = null;
+        let place: CtPlace | null = null;
         return {
             poll: () => {
                 const raw = readCtRaw(memory);
                 if (!raw) return null;
                 levelExp = raw.levelExp ?? levelExp;
-                return ctState({ ...raw, levelExp }, Date.now());
+                const state = ctState({ ...raw, levelExp }, Date.now(), CT_TRACKED, place);
+                place = state.locationId === 'menus' ? null : (ctSetUpPlace(raw) ?? place);
+                return state;
             },
             close: () => undefined,
         };

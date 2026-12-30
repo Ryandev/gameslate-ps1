@@ -85,6 +85,11 @@ Legend of Mana's: Ref read like the manuals that used to come with games.
   and where a job's end sets no number, its step ends by the mark the next scene's script asks for: the Chef's food, the
   bridge's last fight, the Clone won and then collected. (2026-12-30,
   the lead's review: at 96 Next marked the Cursed Woods, whose chest can't be opened without Tata's medal)
+- **CT-33** No place is named until its room is set up: nothing after a save's load, and through a door the place left
+  behind, until the game has put the room's people in it. (2026-12-30, #17: for six seconds after a load the Map
+  opened Magus's Castle at its first room, when the save was made in the Cellar)
+- **CT-34** A room's outline has a wall wherever the disc says nobody can stand, not only where a block's own shape is a
+  wall's. (2026-12-30, #17: the Cellar was one plain box in Outline, and so were 49 more rooms)
 - **CT-26** On arriving in 600 A.D. Next is Guardia Castle; it is the cathedral only once the scene in the Queen's Chamber is
   over, by the value its room's script sets. (2026-12-29, the pages looked at as a player: one step named both, and the Map marks one)
 - **CT-27** What Ref says of the sealed chests waits until the story reaches the place that opens them. (2026-12-29, the pages
