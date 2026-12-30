@@ -89,3 +89,5 @@ What was seen on the game's own screen, and what wasn't, is in the game's README
 - **RE2-44** No step needs a thing its story hasn't. What a story's rooms ask for in vain is listed in the test of the discs, by the room.
 - **RE2-45** A later step waits for each step, by the scripts, but for those the test names for each story. For those the scripts don't show it: what stands
   inside a room is in no script.
+- **RE2-46** While the room of Next's step isn't drawn, its mark waits where something is drawn. From a room with a door to it, the mark is on that door;
+  from anywhere else, it is in the nearest room drawn of the eight nearest on that page. With none of those drawn, it stays where the step is. No way is looked for.

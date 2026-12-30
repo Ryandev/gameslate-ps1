@@ -5,7 +5,7 @@ import { openRe2Discs } from './assets.js';
 import { DISCS, fileAt, locksOn } from './discs.fixtures.js';
 import { re2FloorDots, re2GroundOf, re2Picture } from './map-disc.js';
 import { RE2_LOOKS } from './map-rules.js';
-import { re2PinsOn } from './pins.js';
+import { re2PinsOn, re2WaysOf } from './pins.js';
 
 /* a pin is where the player stands to open the door, the game's mark on the door itself */
 const NEAR = 14;
@@ -20,7 +20,7 @@ describe.runIf(DISCS.length > 0)("Resident Evil 2: the pins, against the disc's 
         if (!opened) throw new Error('no discs');
         const pinsOn = re2PinsOn(opened.stories, opened.map.floors, re2FloorDots(opened.map));
         const all = Array.from({ length: RE2_FLOORS.count }, (_, floor) => pinsOn(floor).map(pin => ({ floor, pin }))).flat();
-        return { discs, map: opened.map, all };
+        return { discs, map: opened.map, all, ways: opened.stories.flatMap(story => re2WaysOf(story, opened.map.floors)) };
     };
     const STORIES = RE2_BUILDS.flatMap(build => (['a', 'b'] as const).map(scenario => ({ build, scenario, story: `${build.character}-${scenario}` })));
 
@@ -56,7 +56,7 @@ describe.runIf(DISCS.length > 0)("Resident Evil 2: the pins, against the disc's 
     });
 
     it('RE2-25: every pin of a thing, and every mark of Next in the middle of a room, is on the floor and not in a wall', () => {
-        const { map, all } = open();
+        const { map, all, ways } = open();
         const spots = all.filter(({ pin }) => pin.category !== 'doors' && (pin.cell !== undefined || pin.id.startsWith('goal_')));
         const inWall = spots.filter(({ floor, pin: { cell, world: [x, , y] } }) =>
             !(map.floors[floor]?.pieces ?? []).some((piece, i) => {
@@ -65,8 +65,9 @@ describe.runIf(DISCS.length > 0)("Resident Evil 2: the pins, against the disc's 
                 const picture = re2Picture(map, floor, i, { look: RE2_LOOKS.been, isSecond: false });
                 return picture[top * piece.width + left] === re2GroundOf(picture);
             }));
-        /* a step at a door is on the door, where the game has it */
-        const atDoors = new Set(all.filter(({ pin }) => pin.category === 'doors').map(({ floor, pin }) => `${floor} ${pin.world.join()}`));
+        /* a step at a door, and one through it, is on the door, where the game has it */
+        const doors = [...all.filter(({ pin }) => pin.category === 'doors').map(({ floor, pin }) => ({ floor, world: pin.world })), ...ways.map(({ page, world }) => ({ floor: page.floor, world }))];
+        const atDoors = new Set(doors.map(({ floor, world }) => `${floor} ${world.join()}`));
         expect(inWall.filter(({ floor, pin }) => !atDoors.has(`${floor} ${pin.world.join()}`)).map(({ pin }) => pin.id)).toEqual([]);
         expect(spots.length).toBeGreaterThan(0);
     });

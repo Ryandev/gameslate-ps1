@@ -55,7 +55,12 @@ export interface Re2Door extends Placed {
     readonly lock: number;
     readonly key: number;
 }
-export type Re2Found = Re2Thing | Re2Door;
+/** Any door, locked or not, and where it leads. */
+export interface Re2Exit extends Placed {
+    readonly kind: 'exit';
+    readonly to: Re2Door['to'];
+}
+export type Re2Found = Re2Thing | Re2Door | Re2Exit;
 /** A step that sets a mark, or clears it. */
 export interface Re2Set extends Re2Test {
     readonly when: readonly Re2When[];
@@ -93,9 +98,10 @@ function foundIn(step: Bytes, when: readonly Re2When[]): Re2Found[] {
     }
     if (kind !== STEP.door && kind !== STEP.doorCornered) return [];
     const lock = step.readUInt8(FIELDS.lock + more);
-    if ((lock & HAS_LOCK) === 0) return [];
     const to = { stage: step.readUInt8(FIELDS.toStage + more), room: step.readUInt8(FIELDS.toRoom + more) };
-    return [{ kind: 'door', ...areaOf(step, isCornered), level: step.readUInt8(FIELDS.level), when, to, lock: lock & ~HAS_LOCK, key: step.readUInt8(FIELDS.key + more) }];
+    const exit: Re2Exit = { kind: 'exit', ...areaOf(step, isCornered), level: step.readUInt8(FIELDS.level), when, to };
+    if ((lock & HAS_LOCK) === 0) return [exit];
+    return [exit, { ...exit, kind: 'door', lock: lock & ~HAS_LOCK, key: step.readUInt8(FIELDS.key + more) }];
 }
 
 const markAt = (script: Bytes, at: number): Re2Test => ({ bank: script.readUInt8(at + 1), mark: script.readUInt8(at + 2), value: script.readUInt8(at + 3) });
@@ -192,7 +198,7 @@ function runIn(parts: readonly Bytes[]): Script[] {
     return [...before, ...main.filter((_, i) => run.has(i))];
 }
 
-/** The things and the locked doors a room's scripts put in it. */
+/** The things and the doors a room's scripts put in it. */
 export const re2FoundIn = (parts: readonly Bytes[]): Re2Found[] => runIn(parts).flatMap(s => s.found);
 /** The marks they set and clear. */
 export const re2SetsIn = (parts: readonly Bytes[]): Re2Set[] => runIn(parts).flatMap(s => s.sets);

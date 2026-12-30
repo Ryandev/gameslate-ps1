@@ -9,6 +9,7 @@ import { re2Pack } from './pack.js';
 import { isMarked, re2BuildOf, readRe2Raw } from './raw.js';
 import { RE2_FLAG_SETS } from './flag-sets.js';
 import { re2PageNow } from './map-rules.js';
+import { re2ShownFlag } from './places.js';
 import { RUNS, snapshotsIn, type Snapshot } from './runs.fixtures.js';
 import { readRe2Floors } from './sheets.js';
 import { re2State } from './source.js';
@@ -95,6 +96,7 @@ describe.runIf(RUNS !== undefined)('Resident Evil 2: the runs', () => {
 
     it('RE2-10: every snapshot is told as what it is, and in a room the arrow stands inside that room on the page', { timeout: 120_000 }, () => {
         const placed = new Map<string, number>();
+        const hidden: string[] = [];
         for (const snapshot of snapshots) {
             const psx = consoleOf(snapshot);
             const raw = readRe2Raw(psx.memory);
@@ -110,6 +112,9 @@ describe.runIf(RUNS !== undefined)('Resident Evil 2: the runs', () => {
             const isClaire = (psx.word(RE2_RAM.status - psx.below) & RE2_STATUS.claire) !== 0;
             expect(isClaire, where).toBe(snapshot.buildId.startsWith('SLUS-00592'));
             expect(state.variant?.startsWith(isClaire ? 'claire' : 'leon'), where).toBe(true);
+            /* Next's mark may wait in the room the player is in, so that one is drawn */
+            const now = re2PageNow(raw);
+            if (state.flags[re2ShownFlag(now.floor, now.piece)] !== true) hidden.push(`${where}: ${now.floor}-${now.piece}`);
             /* on the game's own page the arrow itself is there to compare with (map-screens.test.ts): the game has it outside the room now and then */
             if (state.position === null || snapshot.seen?.page?.hasArrow) continue;
             const { floor, piece } = re2PageNow(raw);
@@ -120,6 +125,7 @@ describe.runIf(RUNS !== undefined)('Resident Evil 2: the runs', () => {
             expect(x >= box.left && x <= box.right && z >= box.top && z <= box.bottom, `${where}: ${x},${z} in ${JSON.stringify(box)}`).toBe(true);
             placed.set(snapshot.buildId, (placed.get(snapshot.buildId) ?? 0) + 1);
         }
+        expect(hidden).toEqual([]);
         /* on each disc: addresses that are off find no play at all, and nothing above would say so */
         expect([...placed.values()].filter(rooms => rooms > 5)).toHaveLength(2);
     });
