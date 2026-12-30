@@ -39,8 +39,11 @@ export interface CtChestPinSpec {
 export interface CtExitPinSpec {
     readonly exitIndex: number;
     readonly srcMapId: number;
+    /** the middle of it, where its pin is */
     readonly tileX: number;
     readonly tileY: number;
+    /** every tile that takes the party through */
+    readonly tiles: ReadonlyArray<readonly [x: number, y: number]>;
     readonly destMapId: number;
     readonly destTileX: number;
     readonly destTileY: number;
@@ -98,7 +101,11 @@ export interface CtOverworldGrid {
     readonly entrances: readonly CtOverworldEntranceSpec[];
 }
 
-function classifyFieldPropByte(p0: number): CtFieldTileKind {
+const CT_STANDING_LEVELS = 0x03;
+/* in the third byte: the block's shape stops nobody. Every 600 A.D. house's floor is a full wall with it */
+const CT_SHAPE_STOPS_NOBODY = 0x08;
+
+function classifyFieldPropByte(p0: number, standing: number): CtFieldTileKind {
     /*
      * Verified against `Map 0x001` (Crono's House 1F), `Map 0x002` (Crono's Bedroom), and
      * `Map 0x01B` (Leene Square):
@@ -107,14 +114,23 @@ function classifyFieldPropByte(p0: number): CtFieldTileKind {
      * - `0x00..0x03`, `0x60..0x6F` (under-overhead canopy/bed/archway), and open plaza tiles are walkable floor.
      */
     if (p0 >= 0x58 && p0 <= 0x5f) return 'stairs';
-    if (p0 >= 0x04 && p0 <= 0x07) return 'blocked';
+    if (p0 >= 0x04 && p0 <= 0x07) {
+        const isFloor = (standing & CT_SHAPE_STOPS_NOBODY) !== 0 && (standing & CT_STANDING_LEVELS) !== 0;
+        return isFloor ? 'floor' : 'blocked';
+    }
     if (p0 >= 0x10 && p0 < 0x50 && (p0 & 0x04) !== 0) return 'blocked';
     return 'floor';
 }
 
-const CT_STANDING_LEVELS = 0x03;
 /* from here a block's own shape says how it's climbed: a few of those have no level and are walked on */
 const CT_FIRST_CLIMBED = 0x58;
+/* and where these stop nobody they are doors, with no level either: their shape alone says which are wall */
+const CT_DOORWAYS = { from: 0x38, to: 0x3f };
+
+function isCtStoodOnNowhere(fact: number, standing: number): boolean {
+    const isDoorway = fact >= CT_DOORWAYS.from && fact <= CT_DOORWAYS.to && (standing & CT_SHAPE_STOPS_NOBODY) !== 0;
+    return (standing & CT_STANDING_LEVELS) === 0 && fact < CT_FIRST_CLIMBED && !isDoorway;
+}
 
 /**
  * Where nobody can stand is wall too. The rooms of a dungeon mostly have no other mark for one, and
@@ -131,7 +147,7 @@ function markCtWalls(
         for (let x = part.minX; x <= part.maxX; x++) {
             const i = y * layers[0].width + x;
             if (((standing[i] ?? 0) & CT_STANDING_LEVELS) !== 0) isAnyStoodOn = true;
-            else if ((facts[i] ?? 0) < CT_FIRST_CLIMBED) walls.push(i);
+            if (isCtStoodOnNowhere(facts[i] ?? 0, standing[i] ?? 0)) walls.push(i);
         }
     }
     if (isAnyStoodOn) for (const i of walls) tiles[i] = 'blocked';
@@ -235,6 +251,9 @@ export function parseCtDiscMetadata(disc: PsxDisc): CtDiscMetadata {
                 srcMapId: mapId,
                 tileX: midX,
                 tileY: midY,
+                tiles: Array.from({ length: spanLen + 1 }, (_, i) =>
+                    vertical ? ([srcX, srcY + i] as const) : ([srcX + i, srcY] as const),
+                ),
                 destMapId,
                 destTileX: destX,
                 destTileY: destY,
@@ -359,7 +378,7 @@ export function parseCtFieldRoomGrid(
     const { width: l1w, height: l1h } = layout.layers[0];
     const fullProps = new Array<CtFieldTileKind>(l1w * l1h).fill('blocked');
     layout.facts.forEach((fact, i) => {
-        fullProps[i] = classifyFieldPropByte(fact);
+        fullProps[i] = classifyFieldPropByte(fact, layout.standing[i] ?? 0);
     });
 
     /* Active sub-room bounds in 14-byte header bytes `10..13` (`0x80` in byte 10 = full tilemap) */

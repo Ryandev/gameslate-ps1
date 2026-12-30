@@ -551,7 +551,7 @@ const STEPS: ReadonlyArray<readonly StepSpec[]> = [
         {
             id: 'step_relic_blue',
             title: 'Win the Blue Relic on Water Dragon Isle',
-            text: 'Show Steena the Dragon Emblem in Guldove first. Water Dragon Isle is in your own world. Use red Elements there.',
+            text: 'Water Dragon Isle is in your own world. Use red Elements there.',
             at: 'water-dragon-isle',
             world: 'home',
             when: has('key_blue_relic'),
@@ -597,7 +597,7 @@ const STEPS: ReadonlyArray<readonly StepSpec[]> = [
         {
             id: 'step_dragon_tear',
             title: 'Get the Dragon Tear in Guldove',
-            text: 'With all six relics, Steena in Guldove, in your own world, gives you the Dragon Tear and joins.',
+            text: 'Bring all six relics to Steena in Guldove, in your own world. Show her the Dragon Emblem if you haven’t yet. She gives you the Dragon Tear and joins.',
             at: 'guldove',
             world: 'home',
             when: { any: [has('key_dragon_tear'), has('key_tear_of_love')] },

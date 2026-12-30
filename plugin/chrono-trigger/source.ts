@@ -45,6 +45,9 @@ export { CT_GAME_ID } from './addresses.js';
 const CT_FIELD_SLOT_OFFSET_MASK = 0x7e;
 /* a slot byte's top bit: nobody holds the slot */
 const CT_NO_SLOT = 0x80;
+/** The field slot a party member's byte names, or null for none: the mask alone would make it slot 0. */
+const ctFieldSlotOf = (slotByte: number): number | null =>
+    (slotByte & CT_NO_SLOT) === 0 ? slotByte & CT_FIELD_SLOT_OFFSET_MASK : null;
 /* The storyline byte from which the endgame side quests open */
 const CT_ENDGAME_STORYLINE = 0xd3;
 
@@ -220,7 +223,7 @@ export function ctSetUpPlace(raw: CtRaw): CtPlace | null {
     if (place.isOverworld) return place;
     const isEmptyRoom =
         raw.overlayId === CT_OVERLAY.FIELD_KOK &&
-        (raw.leadPcSlotOffset & CT_NO_SLOT) !== 0 &&
+        ctFieldSlotOf(raw.leadPcSlotOffset) === null &&
         raw.fieldEntities.length === 0;
     return raw.overlayId === CT_OVERLAY.OVERWORLD_KAZ || isEmptyRoom ? null : place;
 }
@@ -455,7 +458,7 @@ function ctFieldActors(
     tracked: ReadonlySet<CtEvidenceGroup>,
     mapId: number,
 ): { position: GameState['position']; npcs: NpcActor[] | undefined } {
-    const leadOff = raw.leadPcSlotOffset & CT_FIELD_SLOT_OFFSET_MASK;
+    const leadOff = ctFieldSlotOf(raw.leadPcSlotOffset);
     /* Only the lead's own object: no position from the room's spawn tile when it's missing */
     const leadEntity = raw.fieldEntities.find(e => e.slotOffset === leadOff);
     let position: GameState['position'] = null;
@@ -485,7 +488,7 @@ function ctFieldActors(
         if (tracked.has('scriptFlags') && raw.pinnedSlots.includes(ent.slotOffset >>> 1)) continue;
         const [ex, ey, ez] = ctFieldPixelToWorld(ent.pixelX, ent.pixelY);
         const companion = companions.find(
-            c => (c.off & CT_FIELD_SLOT_OFFSET_MASK) === ent.slotOffset,
+            c => ctFieldSlotOf(c.off) === ent.slotOffset,
         );
         const label = companion
             ? ctCompanionLabel(raw, tracked, companion.n)
@@ -789,12 +792,13 @@ export function readCtRaw(memory: GameMemory): CtRaw | null {
         /* 64-slot Field Entity SoA (`0x8002EF00..0x8002F9FF`, `off = slot * 2` in `0x00..0x7E`):
            the X and Y arrays sit 0x80 apart, so each holds 64 u16 slots */
         const fieldEntities: CtRawFieldEntity[] = [];
-        const leadOff = leadPcSlotOffset & CT_FIELD_SLOT_OFFSET_MASK;
+        const leadOff = ctFieldSlotOf(leadPcSlotOffset);
         /* a battle puts the table aside, and the field is back a moment before the table is */
         const isPutAside =
             inBattle ||
             (overlayId === CT_OVERLAY.FIELD_KOK &&
                 battleActive !== 0 &&
+                leadOff !== null &&
                 liveSoaBuf.readUInt16LE(0x900 + leadOff) === 0 &&
                 liveSoaBuf.readUInt16LE(0x980 + leadOff) === 0);
         const soaBuf = isPutAside

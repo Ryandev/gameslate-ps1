@@ -140,6 +140,12 @@ describe('XG-25: a side quest ticks by what the save keeps of it, and stays tick
 describe('XG-26: Next is where the save has got to', () => {
     const steps = cat.walkthrough?.chapters.flatMap(c => c.steps) ?? [];
 
+    it('XG-36: the way back to the Thames shows once the party is out of the Ethos H.Q., so it asks for the sail alone', () => {
+        const back = steps.find(s => s.id === 'step_back_to_thames');
+        expect(back?.text).toMatch(/^Sail back to the Thames/);
+        expect(back?.text).not.toContain('Ethos');
+    });
+
     /* the shared saves' scenario values, each with the place its own chapter is in */
     it.each<[number, string, string]>([
         [7, 'step_lahan_rps_citan', 'lahan-village'],

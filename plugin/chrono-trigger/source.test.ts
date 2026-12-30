@@ -379,10 +379,13 @@ describe('chrono-trigger PS1 live RAM source and pack views', () => {
         expect(labels.has('ent_12')).toBe(false);
     });
 
-    /* the room's people gone and the party's slot empty: what a loading room looks like */
+    /* the room's people gone and the party's slot empty: what a loading room looks like. Where the
+     * one in the first slot last stood is left behind */
     const emptyRoom = (psx: ReturnType<typeof consolePsx>) => {
         psx.writeBytes(FIELD_PEOPLE, new Uint8Array(0x100));
         psx.write(CT_RAM.leadPcSlotOffset, 1, 0x80);
+        psx.write(CT_RAM.fieldEntityX88Base, 2, 120 << 4);
+        psx.write(CT_RAM.fieldEntityY88Base, 2, 88 << 4);
     };
 
     it('CT-33: names no place after a save loads, until its room is set up', () => {

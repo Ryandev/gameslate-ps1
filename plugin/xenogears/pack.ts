@@ -284,7 +284,7 @@ const walkthrough: Walkthrough = {
                 {
                     id: 'step_back_to_thames',
                     title: 'Go Back Aboard the Thames',
-                    text: 'Leave the Ethos H.Q. and sail back to the Thames: the dive to the ruins starts there.',
+                    text: 'Sail back to the Thames: the dive to the ruins starts there.',
                     done: { counter: 'storyProgress', gte: 165 },
                     locationId: 'thames-aquvy',
                 },

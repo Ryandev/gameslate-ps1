@@ -126,4 +126,5 @@ from the 2022 Radical Dreamers Edition's added options.
   the player off in a scene is a "Doorway": it told what comes, the ending among it. (2026-12-29, found while checking Xenogears' XG-34)
 - **CC-35** A step holds one job in one place: each relic, the Dragon Tear and the fort that takes it, the Star Fragment and
   Starky have a step each, marked where the job starts, so with one relic won Next names the place of one that isn't.
+  The Dragon Emblem is shown at home Guldove, so the step that goes there says it.
   (2026-12-30, the lead's sweep, after Chrono Trigger's CT-32: Next kept naming an isle already cleared)

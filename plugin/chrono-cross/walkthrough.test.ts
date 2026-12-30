@@ -518,6 +518,34 @@ describe('CC-35: a step that ends on a thing is where the disc gives that thing'
     }, 120_000);
 });
 
+describe('CC-35: the Dragon Emblem is shown where the Dragon Tear is given', () => {
+    const EMBLEM = 'Dragon Emblem';
+
+    it('CC-35: no step before that one sends the player to another place with it', () => {
+        const telling = steps.filter(s => s.text.includes(EMBLEM) && s.id !== 'step_dragon_emblem').map(s => s.id);
+        expect(telling).toEqual(['step_dragon_tear']);
+    });
+
+    it.skipIf(!haveDiscs)('CC-35: nothing outside Guldove asks for it, or for the bit showing it sets', () => {
+        const SHOWN = { byteIndex: 394, mask: 128 };
+        const EMBLEM_ITEM = 0x8400 + 49;
+        withDisc(discs[0][1], disc => {
+            const uses = Array.from({ length: 518 }, (_, i) => 22 + i).flatMap(room =>
+                disc.opsRun(room).flatMap(op => {
+                    const o = ccScriptReader.readOp(op, 0, op);
+                    const bits = o.kind === 'set' ? o.bits : o.kind === 'test' && o.compare === 'anyBit' ? o.value : 0;
+                    const bit = bits !== 0 && 'word' in o ? scriptBit({ word: o.word, bits }) : undefined;
+                    const isShown = bit?.byteIndex === SHOWN.byteIndex && bit.mask === SHOWN.mask;
+                    const asks = op[0] === 0xb4 && ((op[1] ?? 0) | ((op[2] ?? 0) << 8)) === EMBLEM_ITEM;
+                    return isShown || asks ? [{ place: locationIdForRoom(room, 1), kind: asks ? 'asks' : o.kind }] : [];
+                }),
+            );
+            expect(new Set(uses.map(u => u.kind))).toEqual(new Set(['asks', 'set', 'test']));
+            expect(new Set(uses.map(u => u.place))).toEqual(new Set(['guldove']));
+        });
+    }, 120_000);
+});
+
 describe('CC-28: the chapter under way reads, on a device that never saw its place', () => {
     const Registry = z.object({ locations: z.record(z.object({ name: z.string(), reachedWhen: z.unknown() })) });
     const registry = Registry.parse(JSON.parse(fs.readFileSync(new URL('../registry/games/chrono-cross/manifest.json', import.meta.url), 'utf8')));
