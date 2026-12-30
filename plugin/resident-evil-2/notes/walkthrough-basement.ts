@@ -87,6 +87,8 @@ export const BASEMENT_CHAPTERS: readonly Re2Chapter[] = [
                 ...STATION,
                 room: '111',
                 done: [took(55)],
+                /* the fourth plug can be had before the other three are in */
+                waitsFor: ['step_three_plugs'],
             },
         ],
     },

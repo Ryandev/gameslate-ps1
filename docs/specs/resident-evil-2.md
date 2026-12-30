@@ -89,3 +89,6 @@ What was seen on the game's own screen, and what wasn't, is in the game's README
 - **RE2-44** No step needs a thing its story hasn't. What a story's rooms ask for in vain is listed in the test of the discs, by the room.
 - **RE2-45** A later step waits for each step, by the scripts, but for those the test names for each story. For those the scripts don't show it: what stands
   inside a room is in no script.
+- **RE2-46** Next leaves no chapter while a step of it is undone that, by the scripts, a later one waits for: going down to the basement before all it
+  takes is in hand, or setting the clock going before the three plugs are in, ends neither chapter. A step the scripts don't show to be needed is not waited
+  for. _(the lead session, 2026-12-30: with the clock done first, Next passed the three plugs by for good)_
