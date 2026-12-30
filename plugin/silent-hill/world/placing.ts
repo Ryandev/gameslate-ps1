@@ -49,6 +49,15 @@ export function shPlaced({ x, z, quarters }: Pick<ShPlacing, 'x' | 'z' | 'quarte
     return { x: x + own.x, z: z + own.z };
 }
 
+/** A place on a sheet, in its own dots, as one on the floor in metres. */
+export function shOffSheet([a, b, x0, c, d, y0]: ShAffine, x: number, y: number): OnFloor {
+    const size = a * d - b * c;
+    return { x: 0 + (d * (x - x0) - b * (y - y0)) / size, z: 0 + (a * (y - y0) - c * (x - x0)) / size };
+}
+
+/** Two squares that lie on the floor as they lie on the disc: he can walk from one into the other. */
+export const shIsOneFrame = (a: ShPlacing, b: ShPlacing): boolean => a.quarters === b.quarters && Math.abs(a.x - b.x) < 0.01 && Math.abs(a.z - b.z) < 0.01;
+
 /** The opening is in the same streets as the old town after it, and the game has no arrow of its own for it. */
 const ARROW_OF: ReadonlyMap<number, number> = new Map([[CONSTANTS.MapIdx_MAP0_S00, CONSTANTS.MapIdx_MAP2_S00]]);
 /** The map whose streets a town's sheet is drawn to the scale of. The other sheets have one scale whatever the map. */
@@ -164,16 +173,22 @@ export function shPlacer(program: ShProgram, { map, together, events }: ShFloorM
         }
         return isNew;
     };
-    /** He walks from one square into the next: what lies beside a square that was put somewhere went there with it. */
+    /**
+     * What lies beside a square that was put somewhere went there with it. In the open he walks from one into the next.
+     * A building has a room to a square, and the ones with no door are the same shaft, further up.
+     */
     const beside = (): boolean => {
         const spots = events.flatMap(e => [e.at, e.state === CONSTANTS.SysState_LoadRoom ? e.to : null]).filter(spot => spot !== null);
         for (const spot of spots) {
             const square = shSquareOf(spot);
             if (find(map, square)) continue;
-            const next = BESIDE.map(([x, z]) => byDoor.get(shSquareId({ x: square.x + x, z: square.z + z }))).find(p => p !== undefined);
-            if (!next) continue;
-            byDoor.set(shSquareId(square), next);
-            return true;
+            for (const [x, z] of BESIDE) {
+                const next = byDoor.get(shSquareId({ x: square.x + x, z: square.z + z }));
+                if (!next) continue;
+                const off = isByRoom(sheet) ? turned({ x: x * SH_BLOCK_M, z: z * SH_BLOCK_M }, next.quarters) : { x: 0, z: 0 };
+                byDoor.set(shSquareId(square), { ...next, x: next.x + off.x, z: next.z + off.z });
+                return true;
+            }
         }
         return false;
     };

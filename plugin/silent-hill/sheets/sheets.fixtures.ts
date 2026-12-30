@@ -41,6 +41,19 @@ export const MADE_UP_SHEETS: readonly Write[] = [
     [SHEET_9_MARKS, [10, 0x100 - 20, 1, 2, 0x100 - 30, 40, 0, 1, 9, 9, 0, 0]],
 ];
 
+const nowhere = (at: readonly number[]): Write[] => at.map(address => word(address, li(-1)));
+/**
+ * Made-up numbers for the arrow in the streets, whose squares all have one rule: the old town's below the fourth square
+ * up and the town's middle at a dot of the sheet to a metre, the resort at two. No square has a spot of its own.
+ */
+export const MADE_UP_STREETS: readonly Write[] = [
+    word(0x80067a6c, slti(4)), word(0x80067a78, slti(4)), word(0x80067a80, li(0)), word(0x80067a84, li(0)), word(0x80067aa8, sra(13)), word(0x80067ab0, li(7)), word(0x80067acc, li(-3)),
+    ...nowhere([0x80067b04, 0x80067b74, 0x80067b1c, 0x80067b14, 0x80067b24, 0x80067b2c, 0x80067b40, 0x80067bac, 0x80067b48, 0x80067b5c, 0x80067b6c, 0x80067b88, 0x80067b98]),
+    ...nowhere([0x80068580, 0x80068570, 0x80068588, 0x8006859c, 0x800685a8, 0x800685b4]),
+    word(0x80068638, sra(13)), word(0x80068640, li(10)),
+    word(0x80068074, li(99)), word(0x80068124, li(99)), word(0x8006802c, sra(12)), word(0x80068040, li(5)), word(0x80068058, li(20)),
+];
+
 export function programBytes(writes: readonly Write[]): Uint8Array {
     const bytes = new Uint8Array(PROGRAM_BYTES);
     for (const [address, values] of writes) bytes.set(values, address - PROGRAM_BASE);

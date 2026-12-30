@@ -9,18 +9,19 @@ import { LOADS_MAP, LOADS_ROOM, madeUpMap, type MadeEvent, type MadePoint } from
 import { WALKTHROUGH } from './notes/walkthrough.js';
 import { shPack } from './pack.js';
 import { SH_PROGRAM_BASE, shProgram } from './sheets/program.js';
-import { li, lui, ori, programBytes, sra, word, type Write } from './sheets/sheets.fixtures.js';
+import { li, lui, MADE_UP_STREETS, ori, programBytes, sra, word, type Write } from './sheets/sheets.fixtures.js';
 import { shPinsFor } from './step-pins.js';
 import { SH_STEP_SPOTS, shSpotsPlace, type ShSpot } from './step-spots.js';
 import { SH_STEP_SHOWN } from './steps.js';
 import type { ShMark } from './story.js';
 
 /*
- * Where Next is on the paper maps, from made-up lists of events. In the changed resort a metre is made 2 of the sheet's
- * 640 across and 2 of its 480 down, from its middle; the shop is put at one place.
+ * Where Next is on the Map, from made-up lists of events. The changed resort's arrow is made to stand 5 m left of the
+ * resort's own streets and 20 m above them; the shop is put at one place.
  */
 const { MapIdx_MAP6_S00: RESORT, MapIdx_MAP6_S01: BOAT, MapIdx_MAP4_S01: SHOP, MapIdx_MAP1_S05: BOILER, MapIdx_MAP1_S00: SCHOOL } = CONSTANTS;
 const NUMBERS: readonly Write[] = [
+    ...MADE_UP_STREETS,
     word(0x800683a0, sra(12)), word(0x800683b0, li(0)),
     word(0x8006865c, li(-50)), word(0x80068664, li(10)),
     /* two rooms of the school, side by side in the world, at one place each on its own sheet */
@@ -46,16 +47,16 @@ const holding = (marks: readonly ShMark[], items: readonly string[] = [], sheet 
     return { ...state, flags: { ...state.flags, sheet_3: sheet, sheet_4: sheet } };
 };
 
-describe('where Next is on the paper maps', () => {
+describe('where Next is on the Map', () => {
     it('SH1-23: puts a step where the event that sets its mark is, by the numbers of the game’s own arrow', () => {
         const [pin, ...more] = pinsFor({ step_motel: [mark('magnet')] }, [RESORT, POINTS, [{ sets: SAFE_KEY, point: 0 }, { sets: MAGNET, point: 1 }]])(RESORT_SHEET);
         expect(more).toEqual([]);
-        expect(pin?.world).toEqual([320 - 60, 0, 240 + 10]);
+        expect(pin?.world).toEqual([-30 - 5, 0, -5 + 20]);
     });
 
     it('SH1-23: puts it where an item is asked for, or where the door to its place is', () => {
         const items = pinsFor({ step_store: [{ kind: 'item', map: RESORT, items: ['SafeKey', 'Magnet'] }] }, [RESORT, POINTS, [{ item: 99, point: 0 }, { item: CONSTANTS.InvItemId_Magnet, point: 1 }]]);
-        expect(items(RESORT_SHEET)[0]?.world).toEqual([260, 0, 250]);
+        expect(items(RESORT_SHEET)[0]?.world).toEqual([-35, 0, 15]);
         const door = pinsFor({ step_boat: [{ kind: 'door', map: RESORT, to: BOAT }] }, [
             RESORT,
             POINTS,
@@ -68,18 +69,18 @@ describe('where Next is on the paper maps', () => {
                 { state: LOADS_MAP, toMap: BOAT, point: 1, needs: 410 },
             ],
         ]);
-        expect(door(RESORT_SHEET)[0]?.world).toEqual([340, 0, 200]);
+        expect(door(RESORT_SHEET)[0]?.world).toEqual([5, 0, 40]);
     });
 
     it('SH1-23: takes a way that opens later where it is the only one', () => {
         const door = pinsFor({ step_boat: [{ kind: 'door', map: RESORT, to: BOAT }] }, [RESORT, POINTS, [{ state: LOADS_MAP, toMap: BOAT, point: 1, needs: 410 }, /* a scene's, from anywhere */ { state: LOADS_MAP, toMap: BOAT, point: 0, trigger: 0 }]]);
-        expect(door(RESORT_SHEET)[0]?.world).toEqual([260, 0, 250]);
+        expect(door(RESORT_SHEET)[0]?.world).toEqual([-35, 0, 15]);
     });
 
     it('SH1-23: takes events side by side for one spot, and fails on two, on none and on one off the paper', () => {
         const step = { step_motel: [mark('magnet')] };
         const at = (...points: number[]): Map => [RESORT, [...POINTS, { x: 900, z: 0 }], points.map(point => ({ sets: MAGNET, point }))];
-        expect(pinsFor(step, at(0, 2))(RESORT_SHEET)[0]?.world).toEqual([340, 0, 200]);
+        expect(pinsFor(step, at(0, 2))(RESORT_SHEET)[0]?.world).toEqual([5, 0, 40]);
         expect(() => pinsFor(step, at(0, 1))).toThrow(/more than one spot/);
         expect(() => pinsFor(step, at())).toThrow(/no event of map/);
         expect(() => pinsFor(step, at(4))).toThrow(/no event of map/);

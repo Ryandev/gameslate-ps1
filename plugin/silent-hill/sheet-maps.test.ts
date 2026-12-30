@@ -3,17 +3,19 @@ import { describe, expect, it } from 'vitest';
 import { openPsxDisc } from '../psx-iso.js';
 import { SH_BUILDS, SH_RAM, SH_SAVE, SH_WORK, SH_CHARACTER } from './addresses.js';
 import { buildShPart, shExtractorFor, shParts } from './assets.js';
-import { ON_SHEET, seedShConsole, setFlag, sheetsOf, type Console } from './console.fixtures.js';
+import { seedShConsole, setFlag, sheetsOf, STANDS, type Console } from './console.fixtures.js';
 import { CONSTANTS } from './decomp-addresses.js';
 import { SH_ALL_GROUPS } from './evidence.js';
 import { SH_PLACE_NAMES, shPlaceOf } from './places.js';
 import { readShRaw } from './raw.js';
-import { shOwnSheet, shSheetId, shSheetMesh } from './sheet-maps.js';
+import { shFloorFlag, shOwnSheet, shSheetId, shSheetsId, shSheetMesh } from './sheet-maps.js';
 import { SH_PLACE_SHEETS, shSheetsOf } from './sheet-numbers.js';
 import { SH_SHEET_NUMBERS } from './sheets/marks.js';
 import { openShSheets } from './sheets/pictures.js';
 import { li, lui, madeUpDisc, ori, sra, word, type Write } from './sheets/sheets.fixtures.js';
 import { shState } from './source.js';
+import type { ShWorldFloor } from './world/floors.js';
+import { SH_SHARED_WORLDS } from './world/worlds.js';
 
 /* The paper maps on the Map, from the made-up disc and the made-up console: marks on sheet 9 alone. */
 const SHEET = 9;
@@ -21,7 +23,10 @@ const disc = openPsxDisc(madeUpDisc());
 guardNotNull(disc, 'the made-up disc opens');
 /* where the steps are on them has a test of its own (`step-pins.test.ts`) */
 const noPins = () => [];
-const opened = { ...openShSheets(disc), pinsOn: noPins };
+/** How every sheet lies in these tests: two dots to a metre, from its middle. The floors of the world have tests of their own (`world/`). */
+const LIES = [2, 0, 320, 0, -2, 240] as const;
+const groundwork = { pinsOn: noPins, affineOf: () => LIES, worldOf: () => null };
+const opened = { ...openShSheets(disc), ...groundwork };
 /** All that the part with this sheet gives. */
 const partOf = (sheet: number): AssetOutput[] => {
     const part = shParts().find(p => p.id.split('-').includes(String(sheet)));
@@ -106,7 +111,7 @@ function placedIn(map: number, sheet: number, held: readonly number[]): GameStat
 /** The cells of a floor the Map draws. */
 const drawn = (layer: MapLayer, state: GameState | null, level: SpoilerLevel = 'found'): string[] =>
     [...new Set([...Object.keys(layer.secretWhen ?? {}), ...Object.keys(layer.drawnWhen ?? {})])].filter(cell => cellViewFor(layer, state, level)(cell) === 'shown');
-const marksDrawn = (layer: MapLayer, state: GameState | null, level: SpoilerLevel): string[] => drawn(layer, state, level).filter(cell => cell !== 'paper');
+const marksDrawn = (layer: MapLayer, state: GameState | null, level: SpoilerLevel): string[] => drawn(layer, state, level).filter(cell => cell !== 'paper-9');
 
 /** The mesh's rectangles: whose cell each is, where it lies and which part of the picture is on it. */
 function quadsOf(data: Uint8Array) {
@@ -134,7 +139,7 @@ describe('Silent Hill’s paper maps on the Map', () => {
             const made = outputs.filter(o => o.kind === 'floorplan').map(o => o.id);
             const floors = outputs.flatMap(o => (o.kind === 'location' ? (o.location.map?.layers ?? []) : [])).map(l => l.id);
             expect([...new Set(floors)]).toEqual(made);
-            expect(label).toMatch(/^Paper maps, \d+ of 10$/);
+            expect(label).toMatch(/^Maps, \d+ of 10$/);
         }
     });
 
@@ -176,7 +181,7 @@ describe('Silent Hill’s paper maps on the Map', () => {
         const layer = layerFor('school-other', SHEET);
         const [without, has] = [stateOf(holding(1)), stateOf(holding(1, SHEET))];
         expect(drawn(layer, without)).toEqual([]);
-        expect(drawn(layer, has)).toEqual(['paper']);
+        expect(drawn(layer, has)).toEqual(['paper-9']);
         guardNotNull(layer.revealWhen, 'the floor waits');
         expect([without, has].map(s => layer.revealWhen && evaluate(layer.revealWhen, s))).toEqual(['unmet', 'met']);
     });
@@ -187,9 +192,9 @@ describe('Silent Hill’s paper maps on the Map', () => {
         expect(marksDrawn(layer, stateOf(psx), level)).toEqual([]);
         /* 501 and 504 are no mark's */
         for (const flag of [501, 503, 504]) setFlag(psx, flag);
-        expect(marksDrawn(layer, stateOf(psx), level)).toEqual(['mark-503']);
+        expect(marksDrawn(layer, stateOf(psx), level)).toEqual(['mark-9-503']);
         setFlag(psx, 505);
-        expect(marksDrawn(layer, stateOf(psx), level)).toEqual(['mark-503', 'mark-505']);
+        expect(marksDrawn(layer, stateOf(psx), level)).toEqual(['mark-9-503', 'mark-9-505']);
         const unheld = holding(1);
         for (const flag of [502, 503, 505]) setFlag(unheld, flag);
         expect(marksDrawn(layer, stateOf(unheld), level)).toEqual([]);
@@ -206,10 +211,10 @@ describe('Silent Hill’s paper maps on the Map', () => {
         expect([atlas.purpose, plan?.kind, solid.atlas]).toEqual(['atlas', 'floorplan', atlas.id]);
         const quads = quadsOf(solid.data);
         expect(quads.map(({ cell, box }) => [cell, ...box])).toEqual([
-            ['paper', 0, 0, 640, 480],
-            ['mark-502', 360, 200, 368, 202],
-            ['mark-503', 360, 200, 370, 206],
-            ['mark-505', 200, 320, 208, 322],
+            ['paper-9', -160, -120, 160, 120],
+            ['mark-9-502', 20, 19, 24, 20],
+            ['mark-9-503', 20, 17, 25, 20],
+            ['mark-9-505', -60, -41, -56, -40],
         ]);
         /* each mark's own bit of paper, all under the sheet, none over another */
         expect(quads.map(q => q.tile)).toEqual([[0, 0, 640, 480], [0, 480, 8, 2], [8, 480, 10, 6], [18, 480, 8, 2]]);
@@ -223,7 +228,7 @@ describe('Silent Hill’s paper maps on the Map', () => {
         const plain = (width: number, height: number, colour: readonly number[]) => ({ width, height, pixels: Uint8Array.from({ length: width * height * 4 }, (_, i) => colour[i % 4] ?? 0) });
         const piece = { id: 'piece', file: 5, left: 0, top: 0, width: 1, height: 1 };
         const marks = [{ number: 1, x: 2, y: 1, forms: [{ flag: 502, piece, width: 2, height: 1 }] }];
-        const { atlas } = shSheetMesh({ number: SHEET, pictureFile: 4, marks }, plain(8, 4, [120, 110, 40, 255]), new Map([['piece', plain(2, 1, [0, 100, 90, 255])]]));
+        const { atlas } = shSheetMesh([{ sheet: { number: SHEET, pictureFile: 4, marks }, paper: plain(8, 4, [120, 110, 40, 255]) }], new Map([['piece', plain(2, 1, [0, 100, 90, 255])]]), LIES);
         expect([...atlas.pixels.slice(8 * 4 * 4, 8 * 4 * 4 + 12)]).toEqual([120, 10, 0, 255, 120, 10, 0, 255, 0, 0, 0, 0]);
         /* the paper itself keeps its colour: the mark is drawn over it, and can go */
         expect([...atlas.pixels.slice((8 + 2) * 4, (8 + 3) * 4)]).toEqual([120, 110, 40, 255]);
@@ -233,29 +238,85 @@ describe('Silent Hill’s paper maps on the Map', () => {
         const blank = (width: number, height: number) => ({ width, height, pixels: new Uint8Array(width * height * 4) });
         const piece = { id: 'piece', file: 5, left: 0, top: 0, width: 31, height: 31 };
         const sheet = { number: SHEET, pictureFile: 4, marks: [{ number: 1, x: 600, y: 460, forms: [{ flag: 502, piece, width: 62, height: 31 }] }] };
-        const [, mark] = quadsOf(shSheetMesh(sheet, blank(640, 480), new Map([['piece', blank(62, 31)]])).mesh);
-        expect(mark).toEqual({ cell: 'mark-502', box: [600, 460, 640, 480], tile: [0, 480, 40, 20] });
+        const [, mark] = quadsOf(shSheetMesh([{ sheet, paper: blank(640, 480) }], new Map([['piece', blank(62, 31)]]), LIES).mesh);
+        expect(mark).toEqual({ cell: 'mark-9-502', box: [140, -120, 160, -110], tile: [0, 480, 40, 20] });
     });
 
-    it('SH1-20: puts Harry where the game’s arrow is, on the floor of the sheet it opens', () => {
-        const { position } = stateOf(holding(1));
-        expect(position).toEqual({ ...ON_SHEET, y: 0, headingDeg: 90, roomId: 1 });
-        const layer = layerFor('old-town', 1);
-        expect(layer).toMatchObject({ rooms: [1], affine: [1, 0, 0, 0, 1, 0], headingSign: 1, headingOffsetDeg: 0 });
+    it('SH1-32: has all the sheets of a building on one floor beside its own, and draws the one he is on', () => {
+        const [school] = SH_SHARED_WORLDS.filter(w => w.places.includes('school-other'));
+        guardNotNull(school, 'the changed school is drawn from the world');
+        const numbers = shSheetsOf('school-other');
+        const floors = numbers.map((sheet): ShWorldFloor => ({ world: school, sheet, affine: LIES, frame: { width: 200, height: 300 }, squares: [] }));
+        const outputs = buildShPart(`sheets-${numbers.join('-')}`, { ...opened, worldOf: () => ({ floors, draw: () => [] }) });
+        const place = outputs.find(o => o.kind === 'location' && o.id === 'school-other');
+        const layers = place?.kind === 'location' ? (place.location.map?.layers ?? []) : [];
+        expect(layers.map(l => l.name)).toEqual(['Basement', '1F', '2F', 'Roof', 'Paper map']);
+        const paper = layers.at(-1);
+        guardNotNull(paper, 'the paper');
+        expect([paper.id, paper.rooms]).toEqual([shSheetsId(numbers), []]);
+        for (const output of outputs) expect(isValidAssetOutput(output), output.kind).toBe(true);
+        const on = (sheet: number, held: readonly number[], level: SpoilerLevel) => {
+            const psx = holding(...held);
+            setFlag(psx, 503);
+            const state = stateOf(psx);
+            return drawn(paper, { ...state, flags: { ...state.flags, [shFloorFlag(sheet)]: true } }, level);
+        };
+        for (const level of SPOILER_LEVELS) {
+            expect(on(SHEET, [SHEET, 10], level)).toEqual(['paper-9', 'mark-9-503']);
+            expect(on(10, [SHEET, 10], level)).toEqual(['paper-10']);
+            /* a floor whose sheet he hasn't got shows no other's */
+            expect(on(11, [SHEET, 10], level)).toEqual([]);
+        }
+        const solid = outputs.find(o => o.kind === 'mesh' && o.id === paper.id);
+        if (solid?.kind !== 'mesh') throw new Error('a mesh');
+        const quads = quadsOf(solid.data);
+        const papers = quads.filter(q => q.cell?.startsWith('paper-'));
+        expect(papers.map(q => q.cell)).toEqual(numbers.map(n => `paper-${n}`));
+        /* one over another on the Map, and each from its own part of the picture */
+        expect(new Set(papers.map(q => q.box.join())).size).toBe(1);
+        expect(new Set(papers.map(q => q.tile.join())).size).toBe(numbers.length);
     });
 
-    it('SH1-20: has no place for him without the sheet, on another place’s sheet, or where the game draws no arrow', () => {
-        const at = (psx: Console, sheet: number) => {
+    it('SH1-20: has Harry in the streets where he stands, on the floor of the town’s sheet, whether he has it or not', () => {
+        for (const held of [[], [1]]) expect(stateOf(holding(...held)).position).toEqual({ ...STANDS, headingDeg: 90, roomId: 1 });
+        /* and says which square of the world that is: 40 m each, from -80 and from 120 */
+        expect(Object.keys(stateOf(holding()).flags).filter(f => f.startsWith('in_'))).toEqual(['in_old-town_-2_3']);
+    });
+
+    it('SH1-20: puts him by the game’s arrow where there is only the paper', () => {
+        const at = (heading: number) => {
+            const psx = holding(4);
+            psx.write(SH_RAM.save + SH_SAVE.map, 1, CONSTANTS.MapIdx_MAP5_S01);
+            psx.write(SH_RAM.save + SH_SAVE.sheet, 1, 4);
+            psx.write(SH_RAM.sysWork + SH_WORK.player + SH_CHARACTER.facing, 2, heading);
+            return stateOf(psx);
+        };
+        /* the resort's sheet lies by the same rule as its arrow, so it comes to his own metres, but for the height */
+        expect(at(1024).position).toEqual({ x: STANDS.x, y: 0, z: STANDS.z, headingDeg: 90, roomId: 4 });
+        expect(at(2048).position?.headingDeg).toBe(180);
+        expect(Object.keys(at(0).flags).filter(f => f.startsWith('in_'))).toEqual([]);
+    });
+
+    it('SH1-20: has no place for him on another place’s sheet, on the paper without the sheet, or where the game draws no arrow', () => {
+        const at = (psx: Console, sheet: number, map: number = CONSTANTS.MapIdx_MAP5_S01) => {
+            psx.write(SH_RAM.save + SH_SAVE.map, 1, map);
             psx.write(SH_RAM.save + SH_SAVE.sheet, 1, sheet);
             return stateOf(psx).position;
         };
-        expect(at(holding(1), 1)).not.toBeNull();
-        expect(at(holding(4), 1)).toBeNull();
-        expect(at(holding(1, SHEET), SHEET)).toBeNull();
-        expect(at(holding(1), 0)).toBeNull();
-        const off = holding(1);
-        off.write(SH_RAM.sysWork + SH_WORK.player + SH_CHARACTER.x, 4, 4000 * SH_CHARACTER.one);
-        expect(at(off, 1)).toBeNull();
+        expect(at(holding(4), 4)).not.toBeNull();
+        expect(at(holding(1), 4)).toBeNull();
+        expect(at(holding(4, SHEET), SHEET)).toBeNull();
+        expect(at(holding(4), 0)).toBeNull();
+        /* the school has four floors, and with no sheet up nothing says which */
+        expect(placedIn(CONSTANTS.MapIdx_MAP1_S00, 0, [6])).toBeNull();
+        expect(placedIn(CONSTANTS.MapIdx_MAP1_S00, 6, [])).toMatchObject({ roomId: 6 });
+        /* the streets have one */
+        expect(at(holding(1), 0, CONSTANTS.MapIdx_MAP2_S00)).not.toBeNull();
+        for (const map of [CONSTANTS.MapIdx_MAP5_S01, CONSTANTS.MapIdx_MAP2_S00]) {
+            const off = holding(1, 4);
+            off.write(SH_RAM.sysWork + SH_WORK.player + SH_CHARACTER.x, 4, 4000 * SH_CHARACTER.one);
+            expect(at(off, map === CONSTANTS.MapIdx_MAP2_S00 ? 1 : 4, map)).toBeNull();
+        }
     });
 
     it('SH1-20: puts him on the place’s own sheet where the game still shows the town’s other one', () => {
@@ -279,13 +340,10 @@ describe('Silent Hill’s paper maps on the Map', () => {
         expect(back(CONSTANTS.PaperMapIdx_OldTown)).toBeNull();
     });
 
-    it('SH1-18: reads nothing of the maps before he has one, so a town without one still has a state', () => {
-        const psx = holding();
-        const raw = readShRaw(psx.memory);
+    it('SH1-03: has no state where the game’s own numbers for its maps can’t be read', () => {
+        const raw = readShRaw(holding().memory);
         guardNotNull(raw, 'a sample');
-        const never = () => { throw new Error('asked for'); };
-        expect(shState(raw, 1, never, SH_ALL_GROUPS)).toMatchObject({ locationId: 'old-town', position: null, flags: { sheet_1: false } });
-        expect(shState({ ...raw, sheets: 1 << CONSTANTS.PaperMapIdx_OldTown }, 1, () => null, SH_ALL_GROUPS)).toBeNull();
+        expect(shState(raw, 1, () => null, SH_ALL_GROUPS)).toBeNull();
     });
 });
 
@@ -295,7 +353,7 @@ describe('Silent Hill’s disc', () => {
         const id = openPsxDisc(file)?.buildId ?? '';
         const [pinned] = SH_BUILDS;
         guardNotNull(pinned, 'one is pinned');
-        const ours = shExtractorFor([{ ...pinned, id }], () => noPins);
+        const ours = shExtractorFor([{ ...pinned, id }], () => groundwork);
         expect(ours.listAssets([file], 'files').assets).toEqual(shParts());
         expect(ours.buildAsset('sheets-15', [file]).map(o => o.kind)).toEqual(['image', 'floorplan', 'mesh', 'location']);
         expect(shExtractorFor().listAssets([file], 'files')).toEqual({ assets: [], notes: [`made-up.iso is another build of Silent Hill, ${id}, which isn’t supported.`] });

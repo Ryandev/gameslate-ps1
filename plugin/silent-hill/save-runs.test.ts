@@ -8,7 +8,10 @@ import { SH_GUIDE } from './guide.js';
 import { shPlaceOf, SH_MENUS_ID } from './places.js';
 import { readShRaw } from './raw.js';
 import { shOwnSheet } from './sheet-maps.js';
+import { shSheetsOf } from './sheet-numbers.js';
+import { shSheetReader } from './sheet-state.js';
 import { shSource } from './source.js';
+import { shWorldOf } from './world/worlds.js';
 
 /*
  * Shared memory-card saves, loaded by a recipe written before the run (verify/silent-hill-load-save.steps).
@@ -34,19 +37,26 @@ describe('Silent Hill shared saves', () => {
             psx.ram.set(fs.readFileSync(file));
             const state = shSource.createSession(psx.memory)?.poll();
             const raw = readShRaw(psx.memory);
+            const sheets = shSheetReader(psx.memory)(null);
             if (!state || !raw) throw new Error(`no state at ${file}`);
             expect(GameStateSchema.safeParse(state).success, file).toBe(true);
             if (state.locationId === SH_MENUS_ID) continue;
             played++;
             const place = shPlaceOf(raw.map);
             if (place === undefined) throw new Error(`no place at ${file}`);
-            const own = shOwnSheet(place, raw.sheet);
+            const [only, ...others] = shSheetsOf(place);
+            const own = shOwnSheet(place, raw.sheet) ?? (shWorldOf(place) && others.length === 0 ? only : undefined);
             /* a door changes the map a moment before the sheet */
             if (raw.sheet !== 0 && state.phase !== 'loading') expect(own, file).toBeDefined();
             if (state.position) {
                 drawn++;
                 expect(state.position.roomId, file).toBe(own);
-                expect([state.position.x >= 0 && state.position.x <= 640, state.position.z >= 0 && state.position.z <= 480], file).toEqual([true, true]);
+                const affine = own === undefined ? undefined : sheets?.affineOf(own);
+                if (!affine) throw new Error(`no sheet at ${file}`);
+                const [a, b, x0, c, d, y0] = affine;
+                const { x, z } = state.position;
+                const [across, down] = [a * x + b * z + x0, c * x + d * z + y0];
+                expect([across >= 0 && across <= 640, down >= 0 && down <= 480], file).toEqual([true, true]);
             }
             /* a door: the same main state as a save's loading, but nothing he has or did goes */
             if (raw.gameState === SH_GAME_STATE.loading) {

@@ -1,13 +1,15 @@
-import { guardNotNull } from '@gameslate/sdk';
+import { guardNotNull, isValidAssetOutput, meshProblem } from '@gameslate/sdk';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { CONSTANTS } from '../decomp-addresses.js';
 import { readShMaps } from '../map-tables.js';
 import type { ShMaps } from '../map-sheets.js';
 import { SH_PLACED_MAPS } from '../places.js';
 import { openedDisc } from '../disc.fixtures.js';
-import { openShWorld, type ShWorld } from './block-sets.js';
+import { shSheetsOf } from '../sheet-numbers.js';
+import { openShWorld, shSquareId, type ShWorld } from './block-sets.js';
 import { shPlaced, shPlacer, shSquareOf } from './placing.js';
-import { SH_SHARED_WORLDS, shTogether } from './worlds.js';
+import { shDrawnWorld } from './world-map.js';
+import { SH_SHARED_WORLDS, shMapsOf, shTogether } from './worlds.js';
 
 /* The player's own disc: every square of every map is read, and the rooms the game's numbers put together meet at their doors. */
 const file = process.env.SH_ROM;
@@ -73,4 +75,23 @@ describe.runIf(file)('Silent Hill’s world on a disc', () => {
         expect(gaps.length).toBeGreaterThan(0);
         expect(gaps.filter(gap => gap > AT_DOOR_M).length / gaps.length).toBeLessThan(0.1);
     });
+
+    it.each(SH_SHARED_WORLDS.map(shared => [shared.id, shared] as const))('SH1-29, SH1-31: draws every floor of %s, within what the core takes', (_, shared) => {
+        const { floors, draw } = shDrawnWorld(world, shared, maps);
+        const [place] = shared.places;
+        guardNotNull(place, 'a world has a place');
+        expect(floors.map(f => f.sheet)).toEqual(shSheetsOf(place));
+        for (const floor of floors) {
+            const outputs = draw(floor);
+            expect(outputs.map(o => o.kind)).toEqual(['image', 'floorplan', 'mesh']);
+            for (const output of outputs) {
+                expect(isValidAssetOutput(output), `${output.id}: ${output.kind}`).toBe(true);
+                if (output.kind === 'mesh') expect(meshProblem(output.data), output.id).toBeFalsy();
+            }
+        }
+        /* he is always on a floor: every spot his doors and events name is in a square of one, but for those nothing leads to */
+        const drawn = new Set(floors.flatMap(f => f.squares.map(s => shSquareId(s.square))));
+        const spots = shMapsOf(shared).flatMap(({ map }) => (maps.get(map) ?? []).flatMap(e => (e.state === CONSTANTS.SysState_LoadRoom && e.at ? [e.at] : [])));
+        expect(spots.filter(at => !drawn.has(shSquareId(shSquareOf(at))))).toEqual([]);
+    }, SWEEP_MS);
 });

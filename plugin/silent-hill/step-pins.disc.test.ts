@@ -4,14 +4,14 @@ import { goalPinProblems, guardNotNull, knownGoalPins, type InputFile } from '@g
 import { beforeAll, describe, expect, it } from 'vitest';
 import { consolePsx } from '../fake-psx.js';
 import { openPsxDisc, type PsxDisc } from '../psx-iso.js';
-import { buildShPart, openShDisc, shParts } from './assets.js';
+import { openShDisc } from './assets.js';
 import { shSheetFinder } from './map-sheets.js';
 import { readShMaps } from './map-tables.js';
 import { shPack } from './pack.js';
-import { SH_PLACED_MAPS, shPlaceOf } from './places.js';
+import { isShPlace, SH_PLACED_MAPS, shPlaceOf } from './places.js';
 import { readShRaw } from './raw.js';
-import { shLocation, shOwnSheet } from './sheet-maps.js';
-import { shSheetsOf } from './sheet-numbers.js';
+import { shLocation, shOwnSheet, shSheetFlag } from './sheet-maps.js';
+import { SH_PLACE_SHEETS, shSheetsOf } from './sheet-numbers.js';
 import { SH_SHEET_SIZE } from './sheets/marks.js';
 import { SH_STEP_SPOTS, shSpotsPlace, shStepPinId } from './step-spots.js';
 
@@ -45,8 +45,12 @@ describe.runIf(file)('the steps on a disc’s sheets', () => {
             guardNotNull(place, `${step} is in a place`);
             const pins = shSheetsOf(place).flatMap(disc.pinsOn).filter(pin => pin.goal?.pinId === shStepPinId(step));
             expect(pins.map(p => p.id).sort(), step).toEqual(spots.map((_, i) => shStepPinId(step, i)).sort());
-            for (const { world: [x, , y] } of pins) {
-                expect(x > 0 && x < SH_SHEET_SIZE.width, step).toBe(true);
+            for (const { world: [x, , z], hiddenWhen } of pins) {
+                const sheet: number | undefined = shSheetsOf(place).find(n => JSON.stringify(hiddenWhen).includes(`"${shSheetFlag(n)}"`));
+                guardNotNull(sheet, `${step} waits for a sheet`);
+                const [a, b, left, c, d, top] = disc.affineOf(sheet);
+                const [across, y] = [a * x + b * z + left, c * x + d * z + top];
+                expect(across > 0 && across < SH_SHEET_SIZE.width, step).toBe(true);
                 expect(y > 0 && y < SH_SHEET_SIZE.height, step).toBe(true);
             }
         }
@@ -55,11 +59,11 @@ describe.runIf(file)('the steps on a disc’s sheets', () => {
     it('SH1-24: the built places name no goal the walkthrough hasn’t got', () => {
         const guide = shPack.catalogue.walkthrough;
         guardNotNull(guide, 'a walkthrough');
-        const places = shParts().flatMap(({ id }) => buildShPart(id, disc)).flatMap(o => (o.kind === 'location' ? [o.location] : []));
+        const places = Object.keys(SH_PLACE_SHEETS).filter(isShPlace).map(place => shLocation(place, { ...disc, floors: [] }));
         const pins = places.flatMap(p => p.map?.layers.flatMap(l => l.landmarks) ?? []);
         expect(pins.filter(p => p.goal).length).toBeGreaterThan(Object.keys(SH_STEP_SPOTS).length);
         expect(goalPinProblems(pins, knownGoalPins(guide))).toEqual([]);
-        expect(shLocation('police', disc.pinsOn, disc.sheets).map?.layers[0]?.landmarks.some(p => p.goal)).toBe(true);
+        expect(shLocation('police', { ...disc, floors: [] }).map?.layers[0]?.landmarks.some(p => p.goal)).toBe(true);
     });
 
     it.runIf(runs)('SH1-22: has each room on the sheet the game itself has up there, in every shot of the saves', () => {

@@ -7,11 +7,13 @@ import { SH_PLACED_MAPS, shPlaceOf, type ShPlace } from '../places.js';
 export interface ShSharedWorld {
     readonly id: string;
     readonly places: readonly ShPlace[];
+    /** Streets have a road with no floor of its own, and houses with nothing in them. */
+    readonly isStreets: boolean;
 }
 export const SH_SHARED_WORLDS: readonly ShSharedWorld[] = [
-    { id: 'old-town', places: ['old-town-start', 'cafe', 'old-town'] },
-    { id: 'school', places: ['school', 'school-after'] },
-    { id: 'school-other', places: ['school-other', 'school-boiler'] },
+    { id: 'old-town', places: ['old-town-start', 'cafe', 'old-town'], isStreets: true },
+    { id: 'school', places: ['school', 'school-after'], isStreets: false },
+    { id: 'school-other', places: ['school-other', 'school-boiler'], isStreets: false },
 ];
 
 export interface ShMapOfPlace {

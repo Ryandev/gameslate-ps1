@@ -42,6 +42,7 @@ const signed = (hex: string): number => (parseInt(hex, 16) << 24) >> 24;
 const lettersAt = (program: ShProgram, at: number): string => {
     const codes = Array.from({ length: RECORD_NAME.letters }, (_, i) => program.u8(at + i));
     const end = codes.indexOf(0);
+    /* spread-ok: four letters */
     return String.fromCharCode(...codes.slice(0, end < 0 ? codes.length : end));
 };
 

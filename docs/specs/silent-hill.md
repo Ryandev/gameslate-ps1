@@ -11,7 +11,7 @@ wasn't, is in the game's README, under Verification.
   game did before it tells them apart.
 - **SH1-03** A read of the game's memory that fails, or that the game changed half-way, gives no state at all, never
   part of one. So does a map the game hasn't got.
-- **SH1-04** Harry is where the game has him now, not where he last saved, on the paper map the game itself opens there. While a door loads he has no place on
+- **SH1-04** Harry is where the game has him now, not where he last saved, on the floor of the paper map the game itself opens there. While a door loads he has no place on
   the Map, and what he carries and has done stays.
 - **SH1-05** His health is the number now, out of 100, rounded up so that it never says 0 while he stands. The gun
   in hand shows the rounds in it and those to spare; a weapon that fires none shows no rounds.
@@ -37,22 +37,23 @@ wasn't, is in the game's README, under Verification.
 - **SH1-14** Nothing of the step that is next is ever hidden, and a key is named only from the chapter that tells of it.
 - **SH1-15** Each row of How to Play is drawn on the buttons its words name.
 - **SH1-16** A place's name is in no list of places until the player has been there.
-- **SH1-17** Each place has the game's own paper maps of it as its floors, named as the sheet names them, and all the floors
-  of a place are built together. What is shown while they are built names no place. Every sheet a door of the game
+- **SH1-17** Each place has a floor for each of the game's own paper maps of it, named as the sheet names it, and all the floors
+  of a place are built together. A place drawn from the game's world (SH1-29) has the paper itself on one more floor (SH1-32); any other has the paper as its floors. What is shown while they are built names no place. Every sheet a door of the game
   leaves a place on is one of its floors, or the same sheet of paper by its other number; no two floors of a place are the same paper.
-- **SH1-18** A sheet is drawn, and listed as a floor, only once the player has picked it up. Until the first one is, nothing is
-  read for the Map and Harry isn't drawn, as in the game.
+- **SH1-18** A sheet is drawn, and listed as a floor, only once the player has picked it up. Where there is only the paper, Harry isn't
+  drawn before that either, as in the game.
 - **SH1-19** The sheet is drawn whole, as the game has it, with each of the red pen's marks on it once the game has drawn it, at every spoiler level: by the mark's own
   flag, so a door is never both scribbled out and open by our doing, where the game puts it and in its colours, cut off at the paper's edge. A mark whose flag is off, or wasn't read, is
   drawn at no level, and none is drawn, or told of, on a sheet he hasn't got.
-- **SH1-20** Harry is where the game's own arrow is on that sheet, facing the same way, on the place's own floor whichever number the game
+- **SH1-20** On the Map Harry is in metres. In a place drawn from the game's world he is where he stands, whether he has the sheet or
+  not. Where there is only the paper he is where the game's own arrow is on that sheet, facing the same way. Either way he is on the place's own floor whichever number the game
   has the sheet by, and nowhere on a sheet the game puts no arrow on or that is another place's.
 - **SH1-21** What an event of the game sets, asks for or leads to, and where, is read from the disc's own map files, within
   fixed bounds. A file that isn't a map's, or whose lists point outside it or never end, stops the build of the maps: nothing is made up from it.
 - **SH1-22** The sheet a room is on is the one the doors that lead to it carry. A room no door settles, or that two sheets
   could have, is on none.
 - **SH1-23** A step's mark on the Map is where the disc has the event that ends it: the thing picked up, the place a key is used, or the door
-  to where the step goes, put on the sheet by the numbers the game places its own arrow with. No place is written in the plugin. If the events
+  to where the step goes, put on its floor as the squares of the world are (SH1-28), or by the numbers the game places its own arrow with. No place is written in the plugin. If the events
   of a step are not at one spot of one sheet, the build stops. A step no event settles has no mark.
 - **SH1-24** A mark is on the Map only while its step is next, only on a sheet the player has, and one at a time: a step with several
   things to do has the mark at the first that isn't done.
@@ -65,3 +66,12 @@ wasn't, is in the game's README, under Verification.
 - **SH1-28** Each square is put where the game's own arrow has it on the paper map, turned as the arrow is there. One the
   game has no number for is put where the door to it is, and what he walks on into from there goes with it. A square nothing leads to has no
   place. The disc's build and the running game work it out alike.
+- **SH1-29** The Map is the place itself, from above: every face of the game's world that is seen from above, where it lies, in the game's own pixels and
+  colours, with nothing smoothed, brightened or made up. It is framed by what is in it. Between the streets, where the game has nothing, is plain grey, and a chasm stays dark.
+- **SH1-30** Until he has the sheet a floor shows only where Harry is: the room, or in the streets the squares next to his. With the sheet it is all there. A yard or a house behind the
+  streets is drawn only while he is in it, at every spoiler level. While a door loads, the Map stays where he was. The game keeps no record of the rooms he has been in, and
+  the app makes none.
+- **SH1-31** The Outline is drawn from what the game lets him walk on: the ground he can reach from a door, its slopes, the things that stand on it and the walls round it. He goes through no slit he
+  wouldn't fit. A lamp post or a tree in the streets is left out.
+- **SH1-32** A place drawn from the world has its paper map beside it, as one floor called "Paper map" however many sheets it has. It shows the sheet of the floor he is on, or was last on, with
+  the red marks, once he has that sheet, and is never the floor the Map opens by itself.

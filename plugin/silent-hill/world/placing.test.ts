@@ -3,15 +3,9 @@ import { CONSTANTS } from '../decomp-addresses.js';
 import { LOADS_MAP, LOADS_ROOM, madeUpMap, type MadeEvent, type MadePoint } from '../maps.fixtures.js';
 import { readShMapEvents } from '../map-tables.js';
 import { SH_PROGRAM_BASE, shProgram } from '../sheets/program.js';
-import { li, lui, ori, programBytes, slti, sra, word, type Write } from '../sheets/sheets.fixtures.js';
+import { li, lui, MADE_UP_STREETS, ori, programBytes, sra, word, type Write } from '../sheets/sheets.fixtures.js';
 import { shHeadingOffset, shPlaced, shPlacer, shSheetAffine } from './placing.js';
 
-/* Made-up numbers for the arrow: the streets below the fourth square up at half a dot of the console's to a metre, and no yard with a spot of its own. */
-const YARDS = [0x80067b04, 0x80067b74, 0x80067b1c, 0x80067b14, 0x80067b24, 0x80067b2c, 0x80067b40, 0x80067bac, 0x80067b48, 0x80067b5c, 0x80067b6c, 0x80067b88, 0x80067b98];
-const STREETS: readonly Write[] = [
-    word(0x80067a6c, slti(4)), word(0x80067a78, slti(4)), word(0x80067a80, li(0)), word(0x80067a84, li(0)), word(0x80067aa8, sra(13)), word(0x80067ab0, li(7)), word(0x80067acc, li(-3)),
-    ...YARDS.map(at => word(at, li(-1))),
-];
 /** Indoors, one spot, turned a quarter. */
 const CHURCH: readonly Write[] = [word(0x80067ca8, li(5)), word(0x80067cb0, li(6)), word(0x80068898, li(1024))];
 /** The school's list: five dots of the console's to a metre, a room at (-2, 3), and one at (-3, 0) the other way up. */
@@ -20,7 +14,7 @@ const SCHOOL: readonly Write[] = [
     [0x800ae774 + 2 * (2 * 7 + 5), [15, 25]],
     [0x800ae774 + 2 * (1 * 7 + 2), [40, 0xf0]],
 ];
-const program = shProgram([{ address: SH_PROGRAM_BASE, bytes: programBytes([...STREETS, ...CHURCH, ...SCHOOL]) }]);
+const program = shProgram([{ address: SH_PROGRAM_BASE, bytes: programBytes([...MADE_UP_STREETS, ...CHURCH, ...SCHOOL]) }]);
 
 const events = (points: readonly MadePoint[], ...list: readonly MadeEvent[]) => readShMapEvents(madeUpMap(points, list));
 const door = (point: number, param: number): MadeEvent => ({ state: LOADS_ROOM, point, param });
