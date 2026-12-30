@@ -103,5 +103,6 @@ What was seen on the game's own screen, and what wasn't, is in the game's README
   door between two is in the wall of both at one place, unless the game itself has its two sides apart. Each look a room can have is a cell of its own (RE2-15).
 - **RE2-50** Pins and Next's mark in such a room stand on its real floor, not on its furniture.
 - **RE2-51** A key in the Manual is ticked from when it is taken, by the disc's own mark of taking it in that story, and stays so once it is used up. A
-  weapon or a key in the item box is ticked too. A mark that stands for one key in one story and another in the next ticks only the right one.
+  weapon or a key in the item box is ticked too. A mark that stands for one key in one story and another in the next ticks only the right one,
+  and names only it. What someone hands over counts as taken: the officer's card in the first stories.
 - **RE2-52** Nothing on the Map is ticked where no room is drawn: a door undone from its other side gets its tick with its room.

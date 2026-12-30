@@ -14,8 +14,9 @@ import type { Re2StoryId } from './notes/shape.js';
 import { RE2_CHAPTERS } from './notes/walkthrough.js';
 import { re2PageOf } from './pages.js';
 import { re2KnownIn } from './pins.js';
+import { re2WorldOf, type Re2World } from './playthrough.fixtures.js';
 import { readScreen, RUNS, snapshotsIn } from './runs.fixtures.js';
-import { RE2_ROOM_HEADER_BYTES, RE2_STEP_BYTES, re2FoundIn, re2MayBe, re2ScriptParts, re2ScriptsIn, type Re2Found } from './scripts.js';
+import { RE2_ROOM_HEADER_BYTES, RE2_STEP_BYTES, re2FoundIn, re2MayBe, re2ScriptParts, re2ScriptsIn, type Re2Found, type Re2Known } from './scripts.js';
 import { re2RoomOf } from './steps.js';
 import { re2ThingLabel } from './things.js';
 
@@ -62,6 +63,42 @@ function roomsOn(disc: PsxDisc): Room[] {
     });
 }
 
+/** A thing the player can come by, and the mark that is set as they do, by its set. */
+interface Way {
+    readonly item: number;
+    readonly mark: string;
+}
+const TAKEN_BANKS: ReadonlyMap<string, string> = new Map([['8', 'pickups'], ['34', 'latePickups']]);
+
+/** What someone hands over in a script that the story starts, with the mark of a thing taken set beside it. */
+function givenIn(world: Re2World, known: Re2Known): Way[] {
+    type Act = NonNullable<ReturnType<Re2World['rooms']['get']>>[number];
+    const isRun = ({ when }: Act): boolean =>
+        re2MayBe(when.map(w => ({ isOther: w.isOther, tests: w.asks.map(a => (a.kind === 'mark' ? markAsked(a.mark, a.value) : null)) })), known);
+    return [...world.rooms].flatMap(([room, acts]) =>
+        acts.flatMap((act): Way[] => {
+            if (act.kind !== 'gives' || !isRun(act)) return [];
+            const isStarted = act.script === undefined || act.script < 2 || acts.some(a => a.kind === 'start' && a.starts === act.script && isRun(a));
+            if (!isStarted) return [];
+            const beside = acts.flatMap(a => (a.kind === 'set' && a.value === 1 && a.script === act.script && JSON.stringify(a.when) === JSON.stringify(act.when) ? [a.mark.split('/')] : []));
+            const marks = beside.flatMap(([bank = '', mark]) => (TAKEN_BANKS.has(bank) ? [`${TAKEN_BANKS.get(bank)} ${mark}`] : []));
+            return marks.length > 0 ? marks.map(mark => ({ item: act.item, mark })) : [{ item: act.item, mark: `none in ${room}` }];
+        }),
+    );
+}
+const markAsked = (key: string, value: number) => {
+    const [bank = NaN, mark = NaN] = key.split('/').map(Number);
+    return { bank, mark, value };
+};
+
+/** In a story whose scripts never hand it over: two are carried from the start, and the rest are the other scenario's (its rooms ask for them all the same). */
+const NEVER_HAD: readonly string[] = [
+    'lighter in leon-a', 'power-room-key in leon-a',
+    'lockpick in claire-a', 'power-room-key in claire-a',
+    'lighter in leon-b', 'cord in leon-b', 'mo-disk in leon-b',
+    'lockpick in claire-b', 'cord in claire-b', 'mo-disk in claire-b',
+];
+
 /** Where on the game's screen the large picture is, and a step of the console's 32 shades. */
 const LOOKED_AT = { x: 57, y: 88 } as const;
 const SHADE = 8;
@@ -96,9 +133,11 @@ const idsOf = ({ item, also = [] }: (typeof NOTES)[number]): string[] => [item, 
 describe.runIf(DISCS.length > 0)('Resident Evil 2: the Manual, against the player’s discs', () => {
     const discs: PsxDisc[] = [];
     const rooms: Room[] = [];
+    const worlds: Re2World[] = [];
     beforeAll(() => {
         discs.push(...DISCS.map(at => openPsxDisc(fileAt(at))).filter(d => d !== null && d !== undefined));
         rooms.push(...discs.flatMap(roomsOn));
+        worlds.push(...discs.map(re2WorldOf));
     }, 120_000);
 
     /** The stories a disc's script may put a thing out in. */
@@ -145,23 +184,37 @@ describe.runIf(DISCS.length > 0)('Resident Evil 2: the Manual, against the playe
         expect(wrong).toEqual([]);
     });
 
+    /** Every way a story's scripts have of handing a thing over: put out to be taken, or given by someone, with the mark each sets. */
+    const waysIn = (story: Re2StoryId): Way[] => {
+        const [character, scenario] = [story.startsWith('leon') ? 'leon' : 'claire', story.endsWith('b') ? 'b' : 'a'] as const;
+        const known = re2KnownIn(character, scenario);
+        const putOut = rooms.filter(r => r.character === character).flatMap(({ name, found }) =>
+            found.flatMap(f => (f.kind === 'thing' && re2MayBe(f.when, known) ? [{ item: f.item, mark: `${Number(name[0]) >= 5 ? 'latePickups' : 'pickups'} ${f.mark}` }] : [])));
+        return [...putOut, ...worlds.filter(w => w.character === character).flatMap(w => givenIn(w, known))];
+    };
+
     it('RE2-51: the marks that tick a key are those of its own taking, in each story, and no other thing’s there', () => {
-        const banks = rooms.flatMap(({ name, character, found }) => found.flatMap(f => (f.kind === 'thing' ? [{ f, character, kind: Number(name[0]) >= 5 ? 'latePickups' : 'pickups' }] : [])));
-        const single = RE2_KEY_NOTES.filter(n => n.title === undefined);
+        const marksIn = (note: (typeof NOTES)[number], story: Re2StoryId): string[] =>
+            (note.taken ?? []).filter(t => t.stories?.includes(story) ?? true).flatMap(t => (t.kind === 'been' ? [] : [`${t.kind} ${t.mark}`]));
+        const noWay: string[] = [];
+        const everywhere = new Map(RE2_KEY_NOTES.map(n => [n.item, new Set<string>()]));
         let held = 0;
         for (const story of STORIES) {
-            const here = banks.filter(({ f, character }) => story.startsWith(character) && re2MayBe(f.when, re2KnownIn(character, story.endsWith('b') ? 'b' : 'a')));
-            for (const note of single.filter(n => n.stories?.includes(story) ?? true)) {
-                const [number] = numbersOf([note.item]);
-                const theirs = (note.taken ?? []).filter(t => t.stories?.includes(story) ?? true).flatMap(t => (t.kind === 'been' ? [] : [`${t.kind} ${t.mark}`]));
-                const own = here.filter(({ f }) => f.item === number).map(({ f, kind }) => `${kind} ${f.mark}`);
-                expect(own.filter(m => !theirs.includes(m)), `${note.item} in ${story}`).toEqual([]);
-                expect(here.filter(({ f, kind }) => f.item !== number && theirs.includes(`${kind} ${f.mark}`)).map(({ f }) => RE2_ITEMS.get(f.item) ?? f.item), `${note.item} in ${story}`).toEqual([]);
+            const ways = waysIn(story);
+            for (const note of RE2_KEY_NOTES.filter(n => n.stories?.includes(story) ?? true)) {
+                const numbers = numbersOf(idsOf(note));
+                const theirs = marksIn(note, story);
+                const own = ways.filter(w => numbers.includes(w.item)).map(w => w.mark);
+                own.forEach(m => everywhere.get(note.item)?.add(m));
+                if (own.length === 0) noWay.push(`${note.item} in ${story}`);
+                /* an entry for several things with no marks has no tick, and is named by the bag alone */
+                if (note.title === undefined || note.taken) expect(own.filter(m => !theirs.includes(m)), `${note.item} in ${story}`).toEqual([]);
+                expect(ways.filter(w => !numbers.includes(w.item) && theirs.includes(w.mark)).map(w => RE2_ITEMS.get(w.item) ?? w.item), `${note.item} in ${story}`).toEqual([]);
                 held += own.length;
             }
-            const everywhere = new Set(banks.map(({ f, kind }) => `${f.item} ${kind} ${f.mark}`));
-            expect(single.flatMap(n => (n.taken ?? []).flatMap(t => (t.kind === 'been' || everywhere.has(`${numbersOf([n.item])[0]} ${t.kind} ${t.mark}`) ? [] : [`${n.item} ${t.mark}`])))).toEqual([]);
         }
+        expect(RE2_KEY_NOTES.flatMap(n => STORIES.flatMap(s => marksIn(n, s)).filter(m => !everywhere.get(n.item)?.has(m)).map(m => `${n.item} ${m}`))).toEqual([]);
+        expect(noWay).toEqual(NEVER_HAD);
         expect(held).toBeGreaterThan(80);
     });
 

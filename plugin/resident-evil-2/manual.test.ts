@@ -187,6 +187,21 @@ describe('Resident Evil 2: the Manual', () => {
         }
     });
 
+    it('RE2-51: the Blue Card Key ticks as the officer hands it over in the first stories, and as it is picked up in the second', () => {
+        const ticks = (story: Re2StoryId, mark: number) => {
+            const state = stateAt({ story, signs: [{ kind: 'pickups', mark }] });
+            const entry = (catalogue.reference ?? []).flatMap(s => s.entries).find(e => e.id === 'thing_blue-key-card');
+            return entry && getReferenceEntryStatus(entry, state, createEvaluationContext(catalogue, state));
+        };
+        for (const story of ['leon-a', 'claire-a'] as const) expect(ticks(story, 5), story).toBe('done');
+        for (const story of ['leon-b', 'claire-b'] as const) expect([ticks(story, 5), ticks(story, 98)], story).toEqual(['not_done', 'done']);
+    });
+
+    it('RE2-51: bullets taken in Leon’s first story name no film, though a film has their mark in the others', () => {
+        const isNamed = (story: Re2StoryId) => toldAt({ story, signs: [{ kind: 'pickups', mark: 117 }] }).includes('thing_film-a');
+        expect((['leon-a', 'leon-b', 'claire-a', 'claire-b'] as const).filter(isNamed)).toEqual(['leon-b', 'claire-a', 'claire-b']);
+    });
+
     it('RE2-29: folds away what is only for whoever opens it, under a line of its own', () => {
         const folded = (catalogue.reference ?? []).filter(s => ['Creatures', 'Fights', 'Puzzles', 'Papers'].includes(s.title)).flatMap(s => s.entries);
         expect(folded.length).toBeGreaterThan(30);
