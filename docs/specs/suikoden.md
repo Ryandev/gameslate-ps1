@@ -1,0 +1,23 @@
+# Suikoden
+
+On the maintainer's list of games to add. A first version, 2026-12-30: read from the disc and from one shared save. The game
+isn't in the plugin's lists yet, for no run has shown a live value.
+
+- **SUIKO-01** The reader is for the first US release only, and gives no live value until a run on the game has shown it.
+- **SUIKO-02** What is read comes from one place each: the place and its screen or the World Map, the hero's spot and facing,
+  who is in the party and how they are, the potch, the time, what is held, the story's marks and who has joined.
+- **SUIKO-03** A read that fails gives no state at all, never part of one. Where the running program, the mode, the place or
+  a person isn't one the game has, there is no state. While a screen is still being loaded, the hero is nowhere on it.
+- **SUIKO-04** A screen's Map is the game's own ground, whole, one pixel to one of the game's, neither smoothed nor brightened,
+  with what stands on it as the screen opens. A small one is drawn double, so that its edges stay sharp.
+- **SUIKO-05** What is held is the bag, the castle's vault, and what everyone who is with the player carries or wears, by the game's
+  names. What a slot only remembers isn't held, nor is what somebody has who is gone.
+- **SUIKO-06** The 108 Stars are a list with who has joined ticked. Somebody the player hasn't had with them has no name on it.
+  Somebody gone for good isn't counted.
+- **SUIKO-07** A fight stays where it was begun, and the party's health in it is the fight's own.
+- **SUIKO-08** The outline is the ground the hero can come to, by the game's own rule for what is in the way.
+- **SUIKO-09** Ways out and treasure are what the screen's scripts say. A door is one pin, however many forms the story gives it;
+  a treasure is ticked by the mark that takes it away, and says what it held only once taken, or when the player asks.
+- **SUIKO-10** The World Map is the game's own ground in its eleven parts, never the map screen the game shows, with a pin where
+  each place is gone into.
+- **SUIKO-11** A file that isn't laid out as documented stops its own map, with the reason; no map is drawn from a guess.

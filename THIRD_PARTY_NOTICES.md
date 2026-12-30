@@ -267,3 +267,57 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+-------------------------------------------------------------------------------
+opensuiko (Suikoden's files, in Zig)
+Source: https://github.com/juhuanan/opensuiko
+License: MIT License
+-------------------------------------------------------------------------------
+
+How the game lays out its places, their ground, pictures and packing, its World Map and the list of places on it, the rule
+for what is in the way of somebody walking, and what some rooms are, in:
+- `plugin/suikoden/addresses.ts`
+- `plugin/suikoden/area.ts`
+- `plugin/suikoden/disc.ts`
+- `plugin/suikoden/ground.ts`
+- `plugin/suikoden/overlay.ts`
+- `plugin/suikoden/paint.ts`
+- `plugin/suikoden/places.ts`
+- `plugin/suikoden/world-files.ts`
+were derived from it (commit 283abf3014db).
+
+MIT License
+
+Copyright (c) 2026 菊花男
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+-------------------------------------------------------------------------------
+retro-save-docs (Suikoden's saved game)
+Source: https://github.com/RodrigoFNascimento/retro-save-docs
+License: CC0 1.0 Universal (Public Domain Dedication; its text is above, under rood-reverse)
+-------------------------------------------------------------------------------
+
+The layout of the saved game, the scripts' orders and conditions, and the names of people, places and things, in:
+- `plugin/suikoden/addresses.ts`
+- `plugin/suikoden/disc.ts`
+- `plugin/suikoden/names.ts`
+- `plugin/suikoden/places.ts`
+- `plugin/suikoden/script.ts`
+were derived from it (commit 7a4a02841257).
