@@ -69,6 +69,8 @@ export interface Re2Exit extends Placed {
     /** Where the player then stands in that room. */
     readonly arrives: Re2Arrival;
 }
+/** A thing or a way kept in less of an area than this is for a scene to use, or a search: it has no spot of its own. */
+export const RE2_LEAST_REACH = 100;
 export type Re2Found = Re2Thing | Re2Door | Re2Exit;
 /** A step that sets a mark, or clears it. */
 export interface Re2Set extends Re2Test {

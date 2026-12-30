@@ -2,6 +2,7 @@ import { Bytes, isValidAssetOutput } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
 import { HERE, seedRe2Console } from './console.fixtures.js';
 import { outlinesOf } from './grid-paths.js';
+import { RE2_HALVES, re2RoomsDrawn } from './map-rules.js';
 import { re2CellsOf } from './places.js';
 import { re2BoundsOf, re2PlacedOn, re2RealDots, re2RealDrawing } from './room-drawings.js';
 import { re2Joined } from './room-joins.js';
@@ -75,6 +76,19 @@ describe('Resident Evil 2: a room from its own file', () => {
         const { plan } = planned({ ...roomWith(walls, [door(500, 500)]), arrivals: [from(20, 5), { ...from(5, 20), from: { stage: 3, room: 3 } }] });
         const spot = re2SpotOn(floors, HERE, { x: at(20), z: at(2) });
         expect(plan.doorways.map(d => [Math.round(plan.x + (d.x + d.width / 2) / 4), Math.round(plan.y + (d.y + d.height / 2) / 4 - 1)])).toEqual([[Math.round(spot?.x ?? NaN), Math.round(spot?.y ?? NaN)]]);
+    });
+
+    it('RE2-48: a door used from a speck of an area is one a script opens too, though the speck is in the room', () => {
+        const speck = { ...door(20, 20), reach: 1 };
+        const plain = planned({ ...roomWith(walls, [door(500, 500)]), arrivals: [from(20, 5)] }).plan.doorways;
+        expect(plain).toHaveLength(1);
+        expect(planned({ ...roomWith(walls, [speck]), arrivals: [from(20, 5)] }).plan.doorways).toEqual(plain);
+    });
+
+    it('RE2-48: a way from a room to itself has no doorway, whatever its reach', () => {
+        const itself = { ...door(20, 4), to: { stage: 0, room: 0 } };
+        const room = { ...roomWith(walls, [door(4, 20), itself, { ...itself, reach: 1 }]), arrivals: [{ ...from(20, 36), from: { stage: 0, room: 0 } }] };
+        expect(planned(room).plan.doorways).toEqual(planned(roomWith(walls, [door(4, 20)])).plan.doorways);
     });
 
     it('RE2-48: one crawls in a tunnel, and nothing beside it is floor', () => {
@@ -215,6 +229,22 @@ describe('Resident Evil 2: a page of real rooms', () => {
         expect(isValidAssetOutput({ kind: 'floorplan', id: 'page', drawing })).toBe(true);
         /* wall, floor, furniture, edge and door, for each cell */
         for (const { id } of re2CellsOf(HERE.floor, HERE.piece)) expect(drawing.layers.filter(l => l.cells?.includes(id))).toHaveLength(5);
+    });
+
+    it('RE2-15: the room of two halves is brightest with the player in it, once both were been in too', () => {
+        const { floor, piece, beenFirst, beenSecond, inFirst, inSecond } = RE2_HALVES;
+        const placed = re2PlacedOn([room], floors).map(p => ({ ...p, piece }));
+        const drawing = re2RealDrawing(floor, placed, { x: 0, y: 0, width: 100, height: 100 });
+        const coloursOf = (page: { floor: number; piece: number }, ...changes: number[]): unknown[] => {
+            const drawn = re2RoomsDrawn(floors, page, { isScenarioB: false, isClaires: false, hasSeen: () => false, holdsMap: () => true, hasChanged: c => changes.includes(c) })[floor]?.[piece]?.drawn;
+            const cell = re2CellsOf(floor, piece).find(c => c.drawn.look === drawn?.look && c.drawn.isSecond === drawn.isSecond)?.id;
+            return drawing.layers.filter(l => cell !== undefined && l.cells?.includes(cell)).map(l => l.fill ?? l.stroke);
+        };
+        const [there, elsewhere] = [{ floor, piece }, { floor, piece: 0 }];
+        const brightest = coloursOf(there);
+        expect(brightest).toHaveLength(5);
+        for (const half of [inFirst, inSecond]) expect(coloursOf(there, beenFirst, beenSecond, half)).toEqual(brightest);
+        expect(coloursOf(elsewhere, beenFirst, beenSecond)).not.toEqual(brightest);
     });
 
     it('RE2-50: its pins have only its floor to stand on', () => {

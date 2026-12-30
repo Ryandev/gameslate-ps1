@@ -5,7 +5,7 @@ import { re2StepPins, re2WithGoals } from './goals.js';
 import type { Re2Way } from './near-marks.js';
 import { PIN_CATEGORIES } from './pin-categories.js';
 import { re2BeenFlag, re2DoorsCell, re2RoomCell, re2ShownFlag } from './places.js';
-import { re2IsSure, re2MayBe, type Re2Door, type Re2Found, type Re2Known, type Re2Thing } from './scripts.js';
+import { RE2_LEAST_REACH, re2IsSure, re2MayBe, type Re2Door, type Re2Found, type Re2Known, type Re2Thing } from './scripts.js';
 import { RE2_FLAG_SETS } from './flag-sets.js';
 import { re2SetOut, type Re2FloorOf } from './set-out.js';
 import { re2SpotOn, type Re2Floors, type Re2Piece } from './sheets.js';
@@ -75,14 +75,12 @@ function thingPin({ item, count, mark }: Re2Thing, { stage, room }: Re2Room, pag
 
 /** Nothing is ever marked as taken by this one. */
 const NO_MARK = 255;
-/** A thing handed over in a scene, or found by searching, waits out of the room or in a speck of an area: it has no spot to show. */
-const LEAST_REACH = 100;
 const PAGE_EDGE = 5;
 
 function hasSpot(found: Re2Found, spot: { readonly x: number; readonly y: number }, piece: Re2Piece): boolean {
     if (found.kind !== 'thing') return true;
     const isIn = (at: number, from: number, size: number): boolean => at >= from - PAGE_EDGE && at <= from + size + PAGE_EDGE;
-    return found.mark !== NO_MARK && found.reach >= LEAST_REACH && isIn(spot.x, piece.x, piece.width) && isIn(spot.y, piece.y, piece.height);
+    return found.mark !== NO_MARK && found.reach >= RE2_LEAST_REACH && isIn(spot.x, piece.x, piece.width) && isIn(spot.y, piece.y, piece.height);
 }
 
 /** A thing on a shelf is reached for past the wall the page draws: its pin stays in the room. */
@@ -152,7 +150,7 @@ export function re2WaysOf({ character, rooms }: Re2Story, floors: Re2Floors): Re
     return rooms.flatMap(room =>
         room.found.flatMap((found): Re2Way[] => {
             /* one kept in a speck of an area is used by a scene, not by the player */
-            if (found.kind !== 'exit' || found.reach < LEAST_REACH || found.key === FROM_OTHER_SIDE) return [];
+            if (found.kind !== 'exit' || found.reach < RE2_LEAST_REACH || found.key === FROM_OTHER_SIDE) return [];
             return SCENARIOS.filter(scenario => re2IsSure(found.when, re2KnownIn(character, scenario))).flatMap(scenario => {
                 const page = re2PageOf({ ...room, level: found.level, isScenarioB: scenario === 'b', cameFrom: 0, entry: 0, hasHappened: () => false });
                 const spot = re2SpotOn(floors, page, found);

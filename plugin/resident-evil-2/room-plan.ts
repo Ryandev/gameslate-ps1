@@ -1,7 +1,7 @@
 import { append } from '@gameslate/sdk';
 import type { Re2Page } from './pages.js';
 import { isInShape, type Re2Shape } from './room-shapes.js';
-import type { Re2Arrival, Re2Found } from './scripts.js';
+import { RE2_LEAST_REACH, type Re2Arrival, type Re2Found } from './scripts.js';
 import { re2SpotOn, RE2_UNITS_A_PIXEL, type Re2Floors } from './sheets.js';
 
 /*
@@ -272,15 +272,16 @@ const isCleared = (shape: Re2Shape, { arrivals }: Re2RealRoom): boolean => {
 };
 
 /** The doorways: each where the door is used from, or, for one a script opens from no spot in the room, where the player comes in by it. */
-function doorwaysOf(squares: Uint8Array, ground: Ground, { found, arrivals }: Re2RealRoom, flights: readonly Re2Shape[]): Box[] {
+function doorwaysOf(squares: Uint8Array, ground: Ground, { id, found, arrivals }: Re2RealRoom, flights: readonly Re2Shape[]): Box[] {
     const at = ({ x, z }: { readonly x: number; readonly z: number }): Box | null => (flights.some(s => isInShape(s, [x, z])) ? null : doorwayAt(squares, ground, ground.squareAt(x, z)));
     const isOff = ({ x, z }: { readonly x: number; readonly z: number }): boolean => {
         const [left, top] = ground.squareAt(x, z);
         return left < 0 || top < 0 || left >= ground.across || top >= ground.down;
     };
     const ways = found.flatMap(f => {
-        if (f.kind !== 'exit') return [];
-        if (!isOff(f)) return at(f) ?? [];
+        /* a way from a room to itself is a scene's, or the other end of the room */
+        if (f.kind !== 'exit' || (f.to.stage === id.stage && f.to.room === id.room)) return [];
+        if (f.reach >= RE2_LEAST_REACH && !isOff(f)) return at(f) ?? [];
         return arrivals.filter(a => a.from.stage === f.to.stage && a.from.room === f.to.room).flatMap(a => at(a) ?? []);
     });
     return ways.filter((d, i) => ways.findIndex(o => o.x === d.x && o.y === d.y) === i);

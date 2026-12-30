@@ -26,6 +26,8 @@ const DOOR_APART = 6;
 /** The rooms whose doors to each other the game itself has further apart on the page than that: a lift, ladders, and rooms the page moves. */
 const APART_IN_THE_GAME: readonly string[] = ['302 30b', '305 307'];
 
+/** A doorway's middle is this near to where the door is used from or lets the player in, in pixels of the page. */
+const FROM_DOORWAY = 13;
 const ROUND = 4;
 const isOn = (spot: Spot, { x, y, width, height }: Re2Piece): boolean => spot.x >= x - ROUND && spot.y >= y - ROUND && spot.x <= x + width + ROUND && spot.y <= y + height + ROUND;
 
@@ -99,6 +101,39 @@ describe.runIf(DISCS.length > 0)("Resident Evil 2: the real rooms, from the play
         expect(wrong).toEqual([]);
         expect([...apartInTheGame].sort()).toEqual(APART_IN_THE_GAME);
         expect(doors).toBeGreaterThan(80);
+    });
+
+    it('RE2-48: no doorway is of a way from a room to itself, and one a scene opens has its doorway where the player comes in', () => {
+        const { floors, pages } = open();
+        const page = (floor: number) => {
+            const found = pages[floor];
+            if (!found) throw new Error(`no floor ${floor}`);
+            return found;
+        };
+        const waysIn = ({ floor, piece }: { floor: number; piece: number }, room: Re2RealRoom, isItself: boolean): Spot[] =>
+            room.found.flatMap(f => (f.kind === 'exit' && (f.to.stage === room.id.stage && f.to.room === room.id.room) === isItself ? (re2SpotOn(floors, { floor, piece }, f) ?? []) : []));
+        const [ofItself, drawn]: [string[], string[]] = [[], []];
+        for (const { floor, rooms, plans } of pages) {
+            for (const room of rooms) {
+                const plan = plans.get(room.page.piece);
+                const [itself, others] = [waysIn(room.page, room, true), waysIn(room.page, room, false)];
+                if (!plan || itself.length === 0) continue;
+                ofItself.push(`${floor}: ${nameOf(room)}`);
+                /* each doorway has a way to another room to be of, or a place where one lets the player in */
+                const all = [...others, ...room.arrivals.filter(a => a.from.stage !== room.id.stage || a.from.room !== room.id.room).flatMap(a => re2SpotOn(floors, room.page, a) ?? [])];
+                for (const d of plan.doorways) if (nearest([{ x: plan.x + (d.x + d.width / 2) / RE2_SQUARES, y: plan.y + (d.y + d.height / 2) / RE2_SQUARES }], all) > FROM_DOORWAY) drawn.push(`${floor}: ${nameOf(room)}`);
+            }
+        }
+        expect(ofItself.length).toBeGreaterThan(8);
+        expect(drawn).toEqual([]);
+        /* 508 to 503 and 603 to 605 are opened from no spot at all */
+        for (const [floor, name, from] of [[9, '508', '503'], [14, '603', '605']] as const) {
+            const room = page(floor).rooms.find(r => nameOf(r) === name);
+            const plan = room && page(floor).plans.get(room.page.piece);
+            const comesIn = room?.arrivals.filter(a => nameOf({ ...room, id: a.from }) === from).flatMap(a => re2SpotOn(floors, room.page, a) ?? []) ?? [];
+            const middles = plan?.doorways.map(d => ({ x: plan.x + (d.x + d.width / 2) / RE2_SQUARES, y: plan.y + (d.y + d.height / 2) / RE2_SQUARES })) ?? [];
+            expect(nearest(middles, comesIn), name).toBeLessThan(FROM_DOORWAY);
+        }
     });
 
     it.runIf(RUNS !== undefined)('RE2-48: wherever the player stood in a run is floor there', { timeout: 120_000 }, () => {

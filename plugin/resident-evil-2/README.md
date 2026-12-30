@@ -117,7 +117,10 @@ they disagree.
   what a script puts in a room or takes away is drawn as the room's file has it.
 - **Can be wrong:** in two places of the Sewage Disposal, the two sides of a door lie a little apart, as they do on the game's own map.
 - **Can be wrong:** four coaches of the train share one spot, and one of them is drawn for all; so do two rooms of the Laboratory. One more coach is on Claire's disc only.
-- **Can be wrong:** the Laboratory's room that the game's map draws narrower in the second scenario is drawn whole in both.
+- **Can be wrong:** the Laboratory's room that the game's map draws narrower in the second scenario is drawn whole in both. On a map built before
+  the rooms were drawn as they are, a strip of it is missing until the map is built again.
+- **Can be wrong:** the interrogation room's two halves are one drawing, brightest with the player in either. The game's own map shows which half was been in.
+- **Can be wrong:** a room has the doorways of all four stories, so rooms 117, 404, 40C, 40F and 611 can show one the story played hasn't got.
 - **Can be wrong:** with spoilers set to show everything, Next can have two marks for one step, its thing's and its room's.
 - **Can be wrong:** two rooms of the Sewage Disposal are drawn a little apart on the two discs, and the Map has the first one's.
 - **Can be wrong:** a thing the game may not have put out yet is pinned all the same, where a script asks about something other than the story played.

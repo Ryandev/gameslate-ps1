@@ -1,6 +1,6 @@
 import { append, extent, guard, type FloorplanDrawingOutput } from '@gameslate/sdk';
 import { outlinesOf } from './grid-paths.js';
-import { RE2_LOOKS, type Re2Look } from './map-rules.js';
+import { re2IsHalves, RE2_LOOKS, type Re2Look } from './map-rules.js';
 import { re2CellsOf, type Re2Cut } from './places.js';
 import { re2Joined, type Re2PlacedPlan } from './room-joins.js';
 import { RE2_FLOOR_AT, RE2_FURNITURE, RE2_NOTHING, RE2_SQUARES, RE2_WALL, re2PlanOf, type Re2Plan, type Re2RealRoom } from './room-plan.js';
@@ -28,7 +28,9 @@ const INKS: Readonly<Record<'outline' | 'been' | 'here', Inks>> = {
     been: { ...DOORS, floor: '#1f3a5c', raised: '#2a4c76', furniture: '#152639', wall: '#4d6480', edge: '#9dbbdc', steps: '#9dbbdc' },
     here: { ...DOORS, floor: '#2f5f8f', raised: '#3b75ad', furniture: '#1d3a57', wall: '#7f9dbd', edge: '#e3f0ff', steps: '#e3f0ff' },
 };
-function inksOf(look: Re2Look): Inks {
+function inksOf(look: Re2Look, isHalves: boolean): Inks {
+    /* the room in two halves has this look only with the player in it, once both were been in */
+    if (isHalves && look === RE2_LOOKS.changedBeen) return INKS.here;
     if (look === RE2_LOOKS.here || look === RE2_LOOKS.changedHere || look === RE2_LOOKS.otherHalfHere) return INKS.here;
     return look === RE2_LOOKS.outline || look === RE2_LOOKS.changedOutline ? INKS.outline : INKS.been;
 }
@@ -138,7 +140,7 @@ export function re2RealDrawing(floor: number, plans: readonly Re2PlacedPlan[], c
     const layers: FloorplanDrawingOutput['layers'][number][] = [];
     for (const part of ORDER) {
         for (const inks of Object.values(INKS)) {
-            const on = parts.filter(p => p.part === part).flatMap(p => re2CellsOf(floor, p.piece).filter(c => inksOf(c.drawn.look) === inks).map(c => ({ ...p, cell: c.id })));
+            const on = parts.filter(p => p.part === part).flatMap(p => re2CellsOf(floor, p.piece).filter(c => inksOf(c.drawn.look, re2IsHalves(floor, p.piece)) === inks).map(c => ({ ...p, cell: c.id })));
             const [first] = on;
             if (!first) continue;
             const paths = { paths: on.map(p => p.path), cells: on.map(p => p.cell) };
