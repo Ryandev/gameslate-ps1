@@ -94,3 +94,9 @@ What was seen on the game's own screen, and what wasn't, is in the game's README
   for. _(the lead session, 2026-12-30: with the clock done first, Next passed the three plugs by for good)_
 - **RE2-47** While the room of Next's step isn't drawn, its mark waits where something is drawn. From a room with a door to it, the mark is on that door;
   from anywhere else, it is in the nearest room drawn of the eight nearest on that page. With none of those drawn, it stays where the step is. No way is looked for.
+- **RE2-48** The rooms of the police station's 1F are drawn as they are, from the rooms' own files on the player's disc: the floor that can be walked
+  on, furniture apart from walls, one storey of floor apart from the next, steps, doorways, and the stairs to another floor. Wherever the player stood
+  in a recorded run there is floor. The other pages are still the game's own (RE2-14).
+- **RE2-49** Each room is where the game's page has it, and they lie side by side: no two have the same spot, no crack is left between their walls, and a
+  door between two is in the wall of both at one place. Each look a room can have is a cell of its own (RE2-15).
+- **RE2-50** Pins and Next's mark in such a room stand on its real floor, not on its furniture.

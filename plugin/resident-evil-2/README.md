@@ -53,6 +53,7 @@ every file, is blank in ours. With its address written in, both tracks give the 
 ## Map
 
 - **The Map is the game's own**: its pages in its own colours, one a floor, in seven areas, with the player where the game's own arrow is.
+- **The police station's 1F is its real rooms**: floor, walls, furniture, steps, stairs and doors, from the rooms' own files on the disc, each where the game's page has it.
 - **A room is drawn as the game draws it now**: red with the player in it, blue once been in, in outline on a floor whose map is held, and not at all otherwise.
 - **Locked doors** are pinned with the key each needs, until unlocked. The key is said once the room is been in.
 - **What lies about** is pinned in the stories that have it, until the game marks it taken.
@@ -112,6 +113,7 @@ they disagree.
   seen to tick on the running game.
 - **Can be wrong:** one of the 20 pages, the Vacant Factory's lift on its way, where a scene plays: it wasn't compared with the game's screen. It comes from the same
   tables by the same rule. The other areas' were compared on disc 1 only.
+- **Can be wrong:** furniture with a slanted side is drawn as a full box, on a floor drawn from its real rooms.
 - **Can be wrong:** two rooms of the Sewage Disposal are drawn a little apart on the two discs, and the Map has the first one's.
 - **Can be wrong:** a thing the game may not have put out yet is pinned all the same, where a script asks about something other than the story played.
 - **Can be wrong:** a thing's pin is near its spot, not on it: moved off a wall's line, or beside another pin (`set-out.ts`).

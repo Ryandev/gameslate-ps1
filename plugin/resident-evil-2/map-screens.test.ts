@@ -6,9 +6,10 @@ import { consolePsx } from '../fake-psx.js';
 import { openPsxDisc } from '../psx-iso.js';
 import { buildRe2Part, openRe2Discs, re2ExtractorFor, type Re2Discs } from './assets.js';
 import { DISCS, fileAt, locksOn, type Lock } from './discs.fixtures.js';
+import { re2Drawing } from './drawings.js';
 import { RE2_PICTURES_ASSET } from './item-pictures.js';
 import { re2Pack } from './pack.js';
-import { RE2_PLACE_IDS, re2FloorId } from './places.js';
+import { isRe2Place, re2CutOf, RE2_PLACE_IDS, re2FloorId } from './places.js';
 import { isMarked, readRe2Raw } from './raw.js';
 import { readScreen, RUNS, snapshotsIn } from './runs.fixtures.js';
 import { re2FloorReader } from './sheets.js';
@@ -86,7 +87,9 @@ describe.runIf(DISCS.length > 0)("Resident Evil 2: the map, from the player's di
             if (!state || !disc) throw new Error(`no state or no disc: ${where}`);
             const outputs = buildRe2Part(state.locationId, disc);
             const id = re2FloorId(seen?.page?.floor ?? NaN);
-            const drawing = outputs.flatMap(o => (o.kind === 'floorplan' && o.id === id ? [o.drawing] : []))[0];
+            /* a page drawn from its rooms is held by room-plan.disc.test.ts; the game's own picture of it still says which doors it marks */
+            const place = isRe2Place(state.locationId) ? state.locationId : null;
+            const drawing = place && re2Drawing(disc.map, seen?.page?.floor ?? NaN, re2CutOf(place, disc.map.floors));
             const layer = outputs.flatMap(o => (o.kind === 'location' ? (o.location.map?.layers ?? []) : [])).find(l => l.id === id);
             if (!drawing || !layer) throw new Error(`no ${id} in ${state.locationId}: ${where}`);
             const view = cellViewFor(layer, state, 'found');

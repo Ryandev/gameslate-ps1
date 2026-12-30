@@ -1,13 +1,15 @@
-import { guardNotNull, isCoreInput, type AssetDescriptor, type AssetList, type AssetOutput, type InputFile } from '@gameslate/sdk';
+import { guardNotNull, isCoreInput, type AssetDescriptor, type AssetList, type AssetOutput, type FloorplanDrawingOutput, type InputFile } from '@gameslate/sdk';
 import type { AssetExtractor } from '@gameslate/sdk/plugin';
 import { openPsxDisc, type PsxDisc } from '../psx-iso.js';
 import { RE2_BUILDS } from './addresses.js';
 import { re2Drawing } from './drawings.js';
 import { re2ItemPictures, re2PictureFile, RE2_PICTURES_ASSET } from './item-pictures.js';
 import { openRe2Map, re2FloorDots, type Re2MapDisc } from './map-disc.js';
-import { re2PinsOn, type Re2Story } from './pins.js';
+import { re2PinsOn } from './pins.js';
 import { isRe2Place, re2CutOf, RE2_PLACE_IDS, re2FloorId, re2FloorsIn, re2Location } from './places.js';
-import { readRe2Story, re2MissingNote } from './rooms-disc.js';
+import { re2PlacedOn, re2RealDots, re2RealDrawing } from './room-drawings.js';
+import type { Re2FloorOf } from './set-out.js';
+import { readRe2Story, re2MissingNote, re2RoomsOn, type Re2DiscStory } from './rooms-disc.js';
 
 /*
  * What the player's disc gives: the pictures of the things, and the pages of the game's own map, as the floors of the area each is of. Either disc has them all, but
@@ -26,7 +28,7 @@ export interface Re2Discs {
     readonly map: Re2MapDisc;
     /** Read when the pictures are built, and not before. */
     pictures(this: void): Uint8Array;
-    readonly stories: readonly Re2Story[];
+    readonly stories: readonly Re2DiscStory[];
 }
 
 export const openRe2Discs = (discs: readonly PsxDisc[]): Re2Discs | null => {
@@ -35,14 +37,29 @@ export const openRe2Discs = (discs: readonly PsxDisc[]): Re2Discs | null => {
     return first ? { map: openRe2Map(first), pictures: () => re2PictureFile(first), stories: ours.map(readRe2Story) } : null;
 };
 
+/** The pages drawn from their rooms' own files; the others are still the game's own pictures of them. */
+export const RE2_REAL_ROOMS: readonly number[] = [2];
+
 export function buildRe2Part(id: string, { map: disc, stories, pictures }: Re2Discs): AssetOutput[] {
     if (id === RE2_PICTURES_ASSET) return re2ItemPictures(pictures());
     const place = isRe2Place(id) ? id : null;
     guardNotNull(place, `unknown Resident Evil 2 part "${id}"`);
     const cut = re2CutOf(place, disc.floors);
+    const [story] = stories;
+    guardNotNull(story, 'no story on the disc');
+    const real = new Map(re2FloorsIn(place).filter(floor => RE2_REAL_ROOMS.includes(floor)).map(floor => [floor, re2PlacedOn(re2RoomsOn(floor, story), disc.floors)]));
+    const drawingOf = (floor: number): FloorplanDrawingOutput => {
+        const plans = real.get(floor);
+        return plans ? re2RealDrawing(floor, plans, cut) : re2Drawing(disc, floor, cut);
+    };
+    const pageDots = re2FloorDots(disc);
+    const dotsOf: Re2FloorOf = page => {
+        const plan = real.get(page.floor)?.find(p => p.piece === page.piece)?.plan;
+        return plan ? re2RealDots(plan) : pageDots(page);
+    };
     return [
-        ...re2FloorsIn(place).map((floor): AssetOutput => ({ kind: 'floorplan', id: re2FloorId(floor), drawing: re2Drawing(disc, floor, cut) })),
-        { kind: 'location', id: place, location: re2Location(place, disc.floors, re2PinsOn(stories, disc.floors, re2FloorDots(disc))) },
+        ...re2FloorsIn(place).map((floor): AssetOutput => ({ kind: 'floorplan', id: re2FloorId(floor), drawing: drawingOf(floor) })),
+        { kind: 'location', id: place, location: re2Location(place, disc.floors, re2PinsOn(stories, disc.floors, dotsOf)) },
     ];
 }
 

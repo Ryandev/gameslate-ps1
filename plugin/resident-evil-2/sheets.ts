@@ -50,7 +50,8 @@ const RAM_FROM = 0x80010000;
 const RAM_TO = 0x80200000;
 
 /** The arrow is a 12 by 12 picture placed by its corner, a pixel for 450 of the game's units, counted from -28000. */
-const ARROW = { half: 6, unitsAPixel: 450, from: 28000 } as const;
+export const RE2_UNITS_A_PIXEL = 450;
+const ARROW = { half: 6, from: 28000 } as const;
 const TURN = 4096;
 
 /** The room's number among all of the game's, or undefined for a room the game hasn't got. */
@@ -117,7 +118,7 @@ export function re2FloorReader(memory: GameMemory): () => Re2Floors | null {
 export function re2SpotOn(floors: Re2Floors, { floor, piece }: Re2Page, { x, z }: Pick<Re2Raw, 'x' | 'z'>): { readonly x: number; readonly y: number } | null {
     const on = floors[floor]?.pieces[piece];
     if (on === undefined) return null;
-    const pixels = (units: number): number => (units + ARROW.from) / ARROW.unitsAPixel;
+    const pixels = (units: number): number => (units + ARROW.from) / RE2_UNITS_A_PIXEL;
     return { x: on.arrowX + pixels(x) + ARROW.half, y: on.arrowY - pixels(z) + ARROW.half };
 }
 

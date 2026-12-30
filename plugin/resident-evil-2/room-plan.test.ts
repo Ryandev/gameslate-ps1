@@ -1,0 +1,151 @@
+import { Bytes, isValidAssetOutput } from '@gameslate/sdk';
+import { describe, expect, it } from 'vitest';
+import { HERE, seedRe2Console } from './console.fixtures.js';
+import { outlinesOf } from './grid-paths.js';
+import { re2CellsOf } from './places.js';
+import { re2PlacedOn, re2RealDots, re2RealDrawing } from './room-drawings.js';
+import { re2Joined } from './room-joins.js';
+import { re2PlanOf, RE2_FLOOR_AT, RE2_FURNITURE, RE2_NOTHING, RE2_WALL, type Re2Plan, type Re2RealRoom } from './room-plan.js';
+import { isInShape, re2ShapesIn, type Re2Shape } from './room-shapes.js';
+import type { Re2Exit } from './scripts.js';
+import { readRe2Floors, re2SpotOn, RE2_UNITS_A_PIXEL, type Re2Floors } from './sheets.js';
+
+/* a made-up room of 40 by 40 on its page, the game's own scale: from -28000 on, a pixel for 450 */
+const SIDE = 40;
+const seeded = readRe2Floors(seedRe2Console().memory);
+if (!seeded) throw new Error('no floors');
+const floors: Re2Floors = seeded.map(f => ({ ...f, pieces: f.pieces.map(p => ({ ...p, x: 20, y: 20, width: SIDE, height: SIDE, arrowX: 14, arrowY: 54 })) }));
+const at = (pixels: number): number => -28000 + pixels * RE2_UNITS_A_PIXEL;
+const TALL = [0, 1, 2, 3];
+const shape = (left: number, front: number, width: number, depth: number, more: Partial<Re2Shape> = {}): Re2Shape =>
+    ({ x: at(left), z: at(front), width: width * RE2_UNITS_A_PIXEL, depth: depth * RE2_UNITS_A_PIXEL, figure: 'box', stops: true, isSteps: false, storeys: TALL, ...more });
+const walls = [shape(-10, -10, 60, 12), shape(-10, 38, 60, 12), shape(-10, -10, 12, 60), shape(38, -10, 12, 60)];
+const door = (left: number, front: number, level = 0): Re2Exit => ({ kind: 'exit', x: at(left), z: at(front), level, reach: 1000, when: [], to: { stage: 1, room: 9 } });
+const roomWith = (shapes: readonly Re2Shape[], found: readonly Re2Exit[] = [door(4, 10)], more: Partial<Re2RealRoom> = {}): Re2RealRoom => ({ id: { stage: 0, room: 0 }, page: HERE, shapes, found, leadsUpOrDown: () => false, goesUpTo: null, ...more });
+function planned(room: Re2RealRoom) {
+    const plan = re2PlanOf(room, floors);
+    if (!plan) throw new Error('no plan');
+    /** What is at a spot of the room. */
+    const squareOf = (left: number, front: number): number | undefined => {
+        const spot = re2SpotOn(floors, room.page, { x: at(left), z: at(front) });
+        return spot ? plan.squares[Math.floor((spot.y - plan.y) * 4) * plan.across + Math.floor((spot.x - plan.x) * 4)] : undefined;
+    };
+    return { plan, squareOf };
+}
+
+describe('Resident Evil 2: a room from its own file', () => {
+    it('RE2-48: tells floor, furniture, wall and what is outside', () => {
+        const { squareOf } = planned(roomWith([...walls, shape(15, 15, 6, 6, { storeys: [0] })]));
+        expect([squareOf(8, 8), squareOf(18, 18), squareOf(1.5, 20), squareOf(-3, 20)]).toEqual([RE2_FLOOR_AT, RE2_FURNITURE, RE2_WALL, RE2_NOTHING]);
+    });
+
+    it('RE2-48: a tall block inside is wall all through', () => {
+        expect(planned(roomWith([...walls, shape(10, 10, 16, 16)])).squareOf(18, 18)).toBe(RE2_WALL);
+    });
+
+    it('RE2-48: draws no floor for a room nothing holds in', () => {
+        expect(re2PlanOf(roomWith(walls.slice(1)), floors)).toBeNull();
+    });
+
+    it('RE2-48: tells the floor of one storey from the next, with the steps between', () => {
+        const steps = shape(2, 18, 36, 4, { stops: false, isSteps: true, storeys: [0, 1] });
+        const { plan, squareOf } = planned(roomWith([...walls, steps], [door(10, 4), door(10, 34, 1)]));
+        expect([squareOf(20, 10), squareOf(20, 30)]).toEqual([RE2_FLOOR_AT, RE2_FLOOR_AT + 1]);
+        expect(plan.steps).toHaveLength(1);
+    });
+
+    it('RE2-48: puts a doorway in the wall by where it is used from', () => {
+        const { plan } = planned(roomWith(walls));
+        const [way] = plan.doorways;
+        expect([plan.doorways.length, way && plan.squares[Math.floor(way.y + way.height / 2) * plan.across + Math.floor(way.x + way.width / 2)]]).toEqual([1, RE2_WALL]);
+    });
+
+    it('RE2-48: a doorway is where along the wall it is used from, on a front wall and on a side one', () => {
+        const middleOf = (left: number, front: number): number[] => {
+            const { plan } = planned(roomWith(walls, [door(left, front)]));
+            const [way] = plan.doorways;
+            const spot = re2SpotOn(floors, HERE, { x: at(left), z: at(front) });
+            if (!way || !spot) throw new Error('no doorway');
+            return [Math.round(plan.x + (way.x + way.width / 2) / 4 - spot.x), Math.round(plan.y + (way.y + way.height / 2) / 4 - spot.y)];
+        };
+        /* in the wall, two pixels thick, that begins two from the room's side */
+        expect([middleOf(20, 4), middleOf(4, 20)]).toEqual([[0, 3], [-3, 0]]);
+    });
+
+    it('RE2-48: a way to another floor on a flight of stairs has them for floor, and no door', () => {
+        const flight = { stops: false, storeys: [0] };
+        const room = roomWith([...walls, shape(4, 26, 20, 8, flight), shape(4.3, 26, 20, 8)], [door(20, 8), door(6, 30)]);
+        const { plan, squareOf } = planned({ ...room, leadsUpOrDown: () => true });
+        expect([plan.steps.length, plan.doorways.length, squareOf(20, 30)]).toEqual([1, 1, RE2_FLOOR_AT]);
+        /* the same shapes where the way leads to a room of this floor are no stairs */
+        expect(planned(room).plan.steps).toHaveLength(0);
+    });
+
+    it('RE2-48: the stairs of a room that goes on a floor up are what rises to there', () => {
+        const shapes = [...walls, shape(4, 26, 20, 8, { storeys: [1, 2, 3, 4] })];
+        expect(planned(roomWith(shapes, undefined, { goesUpTo: 4 })).plan.steps).toHaveLength(1);
+        expect(planned(roomWith(shapes)).plan.steps).toHaveLength(0);
+    });
+
+    it('RE2-48: takes a round figure as round', () => {
+        const [round, long] = [shape(0, 0, 10, 10, { figure: 'round' }), shape(0, 0, 20, 10, { figure: 'long-round' })];
+        expect([isInShape(round, [at(0.5), at(0.5)]), isInShape(round, [at(5), at(5)]), isInShape(long, [at(0.5), at(0.5)]), isInShape(long, [at(5), at(0.5)])]).toEqual([false, true, false, true]);
+    });
+
+    it('RE2-48: reads the shapes of a room by its list, and refuses a list longer than its part', () => {
+        const part = Buffer.alloc(48);
+        part.writeUInt32LE(3, 4);
+        part.writeInt16LE(-500, 16);
+        part.writeUInt16LE(40000, 20);
+        part.writeUInt8(0x86, 24);
+        part.writeUInt32LE(0b11, 28);
+        part.writeUInt8(0x0b, 40);
+        expect(re2ShapesIn(new Bytes(part))).toMatchObject([{ x: -500, width: 40000, figure: 'round', stops: true, isSteps: false, storeys: [0, 1] }, { figure: 'box', stops: false, isSteps: true }]);
+        part.writeUInt32LE(9, 4);
+        expect(() => re2ShapesIn(new Bytes(part))).toThrow("don't fit");
+    });
+
+    it('RE2-48: an outline keeps its corners, and has one of its own for a hole', () => {
+        const ring = (x: number, y: number): boolean => x >= 0 && y >= 0 && x < 9 && y < 9 && !(x > 2 && x < 6 && y > 2 && y < 6);
+        const loops = outlinesOf({ across: 9, down: 9 }, ring).map(loop => loop.length);
+        expect(loops).toHaveLength(2);
+        expect(loops.every(corners => corners === 4 || corners === 5)).toBe(true);
+    });
+});
+
+describe('Resident Evil 2: rooms side by side', () => {
+    /* a page of one row's height: `.` floor, `f` furniture, `#` wall */
+    const KINDS: Readonly<Record<string, number>> = { ' ': RE2_NOTHING, '#': RE2_WALL, f: RE2_FURNITURE, '.': RE2_FLOOR_AT };
+    const rowOf = (x: number, row: string): Re2Plan => ({ x, y: 0, across: row.length, down: 40, squares: Uint8Array.from({ length: row.length * 40 }, (_, i) => KINDS[row[i % row.length] ?? ' '] ?? 0), steps: [], doorways: [] });
+    const joined = (...plans: readonly Re2Plan[]): string[] =>
+        re2Joined(plans.map((plan, piece) => ({ piece, plan }))).map(({ plan }) => [...plan.squares.slice(20 * plan.across, 21 * plan.across)].map(s => Object.keys(KINDS).find(k => KINDS[k] === s)).join(''));
+
+    it('RE2-49: a spot two rooms have is the smaller one’s, and floor before furniture', () => {
+        expect(joined(rowOf(0, '##..........'), rowOf(2, '....##'))).toEqual(['##......####', '....##']);
+        /* the second starts eight squares in */
+        expect(joined(rowOf(0, '##..........'), rowOf(2, 'ff..##'))).toEqual(['##........##', '##..##']);
+    });
+
+    it('RE2-49: a crack between two rooms is wall, and a gap wider than a room’s two walls is not', () => {
+        expect(joined(rowOf(0, '..##    '), rowOf(2, '    ##..')).join('|')).toBe('..######|######..');
+        expect(joined(rowOf(0, `..##${' '.repeat(20)}`), rowOf(8, `${' '.repeat(20)}##..`)).every(row => row.includes(' '))).toBe(true);
+    });
+});
+
+describe('Resident Evil 2: a page of real rooms', () => {
+    const room = roomWith([...walls, shape(15, 15, 6, 6, { storeys: [0] })]);
+
+    it('RE2-49: gives floor, furniture, walls and doors apart, each look of the room a cell of its own', () => {
+        const drawing = re2RealDrawing(HERE.floor, re2PlacedOn([room], floors), { x: 0, y: 0, width: 100, height: 100 });
+        expect(isValidAssetOutput({ kind: 'floorplan', id: 'page', drawing })).toBe(true);
+        /* wall, floor, furniture, edge and door, for each cell */
+        for (const { id } of re2CellsOf(HERE.floor, HERE.piece)) expect(drawing.layers.filter(l => l.cells?.includes(id))).toHaveLength(5);
+    });
+
+    it('RE2-50: its pins have only its floor to stand on', () => {
+        const dots = re2RealDots(planned(room).plan);
+        expect(dots.length).toBeGreaterThan(500);
+        const table = re2SpotOn(floors, HERE, { x: at(18), z: at(18) });
+        expect(dots.some(d => Math.hypot(d.x - (table?.x ?? NaN), d.y - (table?.y ?? NaN)) < 2)).toBe(false);
+    });
+});

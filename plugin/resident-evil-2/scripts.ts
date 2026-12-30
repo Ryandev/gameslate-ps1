@@ -66,14 +66,19 @@ export interface Re2Set extends Re2Test {
     readonly when: readonly Re2When[];
 }
 
-/** Where the parts with the scripts lie in a room's file, by its header. */
-export function re2ScriptParts(header: Bytes, fileBytes: number): { readonly from: number; readonly to: number }[] {
-    const parts = Array.from({ length: HEADER.count }, (_, i) => header.readUInt32LE(HEADER.parts + 4 * i));
-    return HEADER.scripts.flatMap(i => {
-        const from = parts[i] ?? 0;
-        return from === 0 ? [] : [{ from, to: extent([fileBytes, ...parts.filter(at => at > from)], 'where a part may end').min }];
-    });
+interface Part {
+    readonly from: number;
+    readonly to: number;
 }
+/** Where one part of a room's file lies, by its header; null for one the room hasn't got. */
+export function re2PartOf(header: Bytes, part: number, fileBytes: number): Part | null {
+    const parts = Array.from({ length: HEADER.count }, (_, i) => header.readUInt32LE(HEADER.parts + 4 * i));
+    const from = parts[part] ?? 0;
+    return from === 0 ? null : { from, to: extent([fileBytes, ...parts.filter(at => at > from)], 'where a part may end').min };
+}
+
+/** Where the parts with the scripts lie. */
+export const re2ScriptParts = (header: Bytes, fileBytes: number): Part[] => HEADER.scripts.flatMap(part => re2PartOf(header, part, fileBytes) ?? []);
 
 function areaOf(step: Bytes, isCornered: boolean): Pick<Placed, 'x' | 'z' | 'reach'> {
     const at = (i: number): number => step.readInt16LE(FIELDS.area + 2 * i);
