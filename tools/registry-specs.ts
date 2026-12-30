@@ -14,6 +14,7 @@ import { CT_REGISTRY_LOCATIONS } from '../plugin/chrono-trigger/places.ts';
 import { FFT_REGISTRY_LOCATIONS } from '../plugin/final-fantasy-tactics/places.ts';
 import { FF7_REGISTRY_LOCATIONS } from '../plugin/final-fantasy-vii/places.ts';
 import { LOM_REGISTRY_LOCATIONS } from '../plugin/legend-of-mana/places.ts';
+import { RE2_REGISTRY_LOCATIONS } from '../plugin/resident-evil-2/place-names.ts';
 import { SH_REGISTRY_LOCATIONS } from '../plugin/silent-hill/place-names.ts';
 import { VS_REGISTRY_LOCATIONS } from '../plugin/vagrant-story/places.ts';
 import { XG_REGISTRY_LOCATIONS } from '../plugin/xenogears/places.ts';
@@ -30,8 +31,8 @@ const CommittedSchema = z.object({ locations: z.record(z.object({ reachedWhen: z
  * The places with the committed file's `reachedWhen` kept. It's written there by hand: the pack's
  * rule for it imports what plain Node can't load. Tests hold the two the same:
  * castlevania-sotn/story.test.ts (SOTN-102), vagrant-story/source.test.ts (VS-23),
- * legend-of-mana's manual.test.ts (LOM-23), final-fantasy-vii/guide.test.ts (FF7-07) and
- * silent-hill/guide.test.ts (SH1-16).
+ * legend-of-mana's manual.test.ts (LOM-23), final-fantasy-vii/guide.test.ts (FF7-07),
+ * silent-hill/guide.test.ts (SH1-16) and resident-evil-2/map.test.ts (RE2-37).
  */
 function withReached(gameId: string, places: Locations): Locations {
     const file = new URL(`../plugin/registry/games/${gameId}/manifest.json`, import.meta.url);
@@ -103,6 +104,12 @@ const SPECS = [
         title: 'Silent Hill',
         capabilities: ['location', 'map_2d', 'inventory', 'objectives', 'stats', 'chat_chips'],
         locations: withReached('silent-hill', named(SH_REGISTRY_LOCATIONS)),
+    },
+    {
+        id: 'resident-evil-2',
+        title: 'Resident Evil 2',
+        capabilities: ['location', 'map_2d', 'inventory', 'objectives', 'stats', 'chat_chips'],
+        locations: withReached('resident-evil-2', named(RE2_REGISTRY_LOCATIONS)),
     },
 ];
 

@@ -27,6 +27,8 @@ import { seedFf7Console } from './final-fantasy-vii/console.fixtures.js';
 import { LOM_ADDR_GAME_STATE, LOM_ADDR_PRIMARY_OVERLAY, LOM_OVERLAY_TITLE, LOM_US_BUILD } from './legend-of-mana/addresses.js';
 import { seedReadyHero } from './legend-of-mana/source.fixtures.js';
 import plugin from './live.js';
+import { RE2_BUILDS } from './resident-evil-2/addresses.js';
+import { seedRe2Console } from './resident-evil-2/console.fixtures.js';
 import { SH_BUILDS, SH_GAME_STATE, SH_SYS_STATE } from './silent-hill/addresses.js';
 import { seedShConsole } from './silent-hill/console.fixtures.js';
 import { VS_ADDR, VS_SLOT0, VS_US_BUILD } from './vagrant-story/addresses.js';
@@ -52,8 +54,9 @@ function sotnAt(gameState: number): Psx {
     });
 }
 
+type Screen = readonly [string, GameState['phase'], () => Psx];
 /** Each game's screens with no save behind them: the phase each is read as, and the console that shows it. */
-const SCREENS: Readonly<Record<string, readonly (readonly [string, GameState['phase'], () => Psx])[]>> = {
+const SCREENS: Readonly<Record<string, readonly Screen[]>> = {
     'chrono-cross': [
         ['boot', 'loading', () => consolePsx(CC_US_CD1_BUILD)],
         ['title', 'title', () => change(seedActiveFieldConsole(), psx => {
@@ -111,6 +114,14 @@ const SCREENS: Readonly<Record<string, readonly (readonly [string, GameState['ph
         ['title', 'title', () => seedShConsole(SH_GAME_STATE.title)],
         ['a save loading', 'loading', () => seedShConsole(SH_GAME_STATE.loading, SH_SYS_STATE.play, SH_GAME_STATE.loadMenu)],
     ],
+    'resident-evil-2': RE2_BUILDS.flatMap((build, disc): readonly Screen[] => [
+        [`boot, disc ${disc + 1}`, 'title', () => consolePsx(build.id)],
+        [`title, disc ${disc + 1}`, 'title', () => {
+            const psx = seedRe2Console(disc);
+            psx.setSystem(0);
+            return psx;
+        }],
+    ]),
 };
 
 /* Each list of enemies in Ref, as the map build writes it */

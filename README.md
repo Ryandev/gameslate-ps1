@@ -11,9 +11,8 @@ yarn run check   # typecheck, lint:caps, tests (in the core's own sandbox), buil
 yarn check-and-commit -m "type(scope): description" <path>...
 ```
 
-Built against `@gameslate/sdk` ^0.7.3. Castlevania: Symphony of the Night's zone maps draw each
-castle's whole-castle map from its own asset (MAP-21), so they need a GameSlate core at sdk 0.7.3's
-(`de17333`) or later; an older core fails every zone asset with a castle layer.
+Built against `@gameslate/sdk` ^0.56.0, which is also its `minSdk`: an app with an older sdk doesn't take this version, for any of
+its games. It says to update the app, and keeps the version it has.
 
 Each game's registry entry (title, capabilities, location names, hints) is committed in
 `plugin/registry/games/<game-id>/` (generated from `node tools/registry-specs.ts`) and ships in the
@@ -35,6 +34,7 @@ from their own PlayStation disc dumps and never committed.
 | [Xenogears](plugin/xenogears/README.md) | `SLUS-00664.25adc86e` (attract), `SLUS-00669.f566b6af` (attract) | 2D surfaces · per-room | pan/zoom, 2D rotate | player (heading+room), NPCs (dots) | exits, items, POIs, auto-hide, wayfind, notes | items (partial)+gear+game icons; missions (main+side+collectibles) | ref (8), chips, wayfind UI |
 | [Final Fantasy VII](plugin/final-fantasy-vii/README.md) | `SCUS-94163.580ff3b7` (shared saves), `SCUS-94164.580ff3b7` (shared saves), `SCUS-94165.580ff3b7` (shared saves) | Textured 2D · per-room | pan/zoom, 2D rotate | player (heading) | exits, items, objectives, POIs, auto-hide, notes | items (full)+gear+game icons; missions (main+side) | ref (13), chips |
 | [Silent Hill](plugin/silent-hill/README.md) | `SLUS-00707.1c2b2258` (shared saves) | Textured 2D · multi-floor | pan/zoom, 2D rotate | player (heading+room) | POIs, notes | items (full)+gear; missions (main) | ref (4), chips |
+| [Resident Evil 2](plugin/resident-evil-2/README.md) | `SLUS-00421.d2ff1b37` (unit), `SLUS-00592.666d3824` (unit) | Textured 2D · multi-floor | pan/zoom, 2D rotate | player (heading+room) | exits, items, auto-hide, notes | items (full)+gear+game icons; missions (main) | ref (8), chips |
 
 <!-- gameslate:support-table:end -->
 

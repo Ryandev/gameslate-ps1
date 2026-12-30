@@ -1,0 +1,283 @@
+{
+  "gameId": "resident-evil-2",
+  "title": "Resident Evil 2",
+  "builds": [
+    {
+      "id": "SLUS-00421.d2ff1b37",
+      "label": "US disc 1, Leon (SLUS_004.21)",
+      "verification": "unit_only"
+    },
+    {
+      "id": "SLUS-00592.666d3824",
+      "label": "US disc 2, Claire (SLUS_005.92)",
+      "verification": "unit_only"
+    }
+  ],
+  "map": {
+    "status": "partial",
+    "assetSource": "local_rom",
+    "geometry": "textured_2d",
+    "layers": "multi_floor",
+    "actors": {
+      "enemies": "none",
+      "npcs": "none",
+      "rivalsOrPlayers": "none"
+    }
+  },
+  "vitals": [
+    "condition",
+    "bag",
+    "item_box"
+  ],
+  "icons": "rom",
+  "reference": [
+    "how_to_play",
+    "weapons",
+    "supplies",
+    "keys",
+    "creatures",
+    "fights",
+    "puzzles",
+    "papers"
+  ],
+  "links": [],
+  "features": {
+    "map.follow": {
+      "state": "yes"
+    },
+    "map.notes": {
+      "state": "yes"
+    },
+    "map.render": {
+      "state": "yes",
+      "seen": "Compared with the game’s own screens on both discs."
+    },
+    "map.outline": {
+      "state": "na"
+    },
+    "map.hybrid": {
+      "state": "na"
+    },
+    "map.tilt3d": {
+      "state": "na"
+    },
+    "map.rotate": {
+      "state": "yes",
+      "seen": "Every map turns with two fingers, in every game."
+    },
+    "map.heightShading": {
+      "state": "na"
+    },
+    "map.floors": {
+      "state": "yes",
+      "seen": "Seen in the app on states made from the runs on both discs."
+    },
+    "map.floorNames": {
+      "state": "yes",
+      "seen": "Compared with the game’s own screens on both discs."
+    },
+    "map.floorsBelow": {
+      "state": "na"
+    },
+    "map.wholeMap": {
+      "state": "no"
+    },
+    "map.everyArea": {
+      "state": "partial",
+      "note": "All 20 of the game’s map pages. One, the factory’s lift on its way, wasn’t compared with the game."
+    },
+    "map.playerPosition": {
+      "state": "yes",
+      "seen": "Compared with the game’s own screens on both discs."
+    },
+    "map.playerHeading": {
+      "state": "yes",
+      "seen": "Compared with the game’s own screens on both discs."
+    },
+    "map.fogOfWar": {
+      "state": "yes",
+      "seen": "Rooms come up as the game’s own map draws them: in outline with the floor’s map, coloured once been in."
+    },
+    "map.secretAreasHidden": {
+      "state": "yes",
+      "seen": "A room the game’s map doesn’t draw yet is neither drawn nor named."
+    },
+    "map.enemies": {
+      "state": "no"
+    },
+    "map.enemyPictures": {
+      "state": "no"
+    },
+    "map.enemyHealthBars": {
+      "state": "no"
+    },
+    "map.enemyTips": {
+      "state": "no"
+    },
+    "map.bosses": {
+      "state": "no"
+    },
+    "map.bossTips": {
+      "state": "no"
+    },
+    "map.people": {
+      "state": "no"
+    },
+    "map.rivals": {
+      "state": "na"
+    },
+    "map.items": {
+      "state": "partial",
+      "note": "What lies in a room. What is handed over or turns up in a search has no pin."
+    },
+    "map.exits": {
+      "state": "partial",
+      "note": "Locked doors, with the key each needs. Other doors have no mark."
+    },
+    "map.stairLinks": {
+      "state": "no"
+    },
+    "map.pointsOfInterest": {
+      "state": "no"
+    },
+    "map.clearsFound": {
+      "state": "yes",
+      "seen": "A thing taken and a door unlocked leave the Map by the save’s own marks."
+    },
+    "map.nextMarked": {
+      "state": "yes",
+      "seen": "Every step has its mark, held to both discs."
+    },
+    "map.routes": {
+      "state": "no"
+    },
+    "items.carried": {
+      "state": "yes",
+      "seen": "Compared with the game’s own screens on both discs."
+    },
+    "items.equipment": {
+      "state": "partial",
+      "note": "Every weapon carried, but not which is in hand."
+    },
+    "items.counts": {
+      "state": "yes",
+      "seen": "Compared with the game’s own screens on both discs."
+    },
+    "items.vitals": {
+      "state": "yes",
+      "seen": "The status screen’s word, Fine to Danger, compared with the game’s own."
+    },
+    "items.level": {
+      "state": "na"
+    },
+    "items.gamePictures": {
+      "state": "yes",
+      "seen": "The game’s own large pictures, made from the player’s disc."
+    },
+    "items.details": {
+      "state": "no"
+    },
+    "items.whereToFind": {
+      "state": "no"
+    },
+    "items.showOnMap": {
+      "state": "no"
+    },
+    "missions.main": {
+      "state": "partial",
+      "note": "The story’s chapters stand in for a list of missions: the walkthrough ticks them as you go."
+    },
+    "missions.walkthrough": {
+      "state": "partial",
+      "note": "All four stories. Each step ends on a mark the game keeps; no whole story was played beside it yet."
+    },
+    "missions.side": {
+      "state": "no"
+    },
+    "missions.optionalBosses": {
+      "state": "no"
+    },
+    "missions.requirements": {
+      "state": "no"
+    },
+    "missions.collectibles": {
+      "state": "no"
+    },
+    "missions.showOnMap": {
+      "state": "no"
+    },
+    "missions.timeline": {
+      "state": "na"
+    },
+    "ref.controls": {
+      "state": "yes",
+      "seen": "Seen in the app on states made from the runs on both discs."
+    },
+    "ref.controllerPicture": {
+      "state": "yes",
+      "seen": "Seen in the app on states made from the runs on both discs."
+    },
+    "ref.onScreen": {
+      "state": "no"
+    },
+    "ref.howToPlay": {
+      "state": "yes",
+      "seen": "Seen in the app on states made from the runs on both discs."
+    },
+    "ref.moves": {
+      "state": "no"
+    },
+    "ref.moveButtons": {
+      "state": "no"
+    },
+    "ref.enemies": {
+      "state": "yes",
+      "seen": "Seen in the app on states made from the runs on both discs."
+    },
+    "ref.enemyPictures": {
+      "state": "no"
+    },
+    "ref.enemyWeaknesses": {
+      "state": "partial",
+      "note": "In how to fight each, where a weapon is best for it."
+    },
+    "ref.enemyFilters": {
+      "state": "no"
+    },
+    "ref.storySoFar": {
+      "state": "no"
+    },
+    "ref.backstory": {
+      "state": "no"
+    },
+    "ref.people": {
+      "state": "no"
+    },
+    "ref.fillsInAsYouPlay": {
+      "state": "yes",
+      "seen": "Seen in the app on states made from the runs on both discs."
+    },
+    "chat.knowsYourGame": {
+      "state": "yes",
+      "seen": "What the chat is told was read on the runs: the place, the story played, and the Condition."
+    },
+    "chat.suggestions": {
+      "state": "yes",
+      "seen": "Seen in the app on states made from the runs on both discs."
+    },
+    "chat.hints": {
+      "state": "no"
+    }
+  },
+  "pictures": [],
+  "notInGameReasons": {
+    "map.rivals": "Nobody races you",
+    "items.level": "Neither Leon nor Claire has a level",
+    "missions.timeline": "Nothing in the game happens at a set time",
+    "map.outline": "The game’s own map is already an outline of its rooms",
+    "map.hybrid": "The game’s own map is already an outline of its rooms",
+    "map.tilt3d": "The game’s map is flat",
+    "map.heightShading": "The game’s map is flat",
+    "map.floorsBelow": "Each floor is a page of its own"
+  }
+}

@@ -24,6 +24,7 @@ to these games is here.
 | `final-fantasy-vii.md` | Final Fantasy VII: the fields on the game's own paintings, the World Map from its ground, place names off the disc |
 | `final-fantasy-tactics.md` | Final Fantasy Tactics: Ref read like the game's manual, Chapters 1 to 3 opened battle by battle; the battle map's marker and hidden items; battlefields drawn with the game's own ground |
 | `legend-of-mana.md` | Legend of Mana: Ref read like the game's manual |
+| `resident-evil-2.md` | Resident Evil 2: what of the running game is read and what is kept back until seen; the game’s own map, its locked doors and what lies about, from the player’s discs |
 | `silent-hill.md` | Silent Hill, before a disc: what is read, when it is given, and who, what and which ending is kept back |
 | `sotn.md` | Symphony of the Night: twists kept back, story flags, the percentage, the AI's facts |
 | `vagrant-story.md` | Vagrant Story: Ref read like the game's manual, opened boss by boss; the maps built in the player's order; foes' health; rooms drawn with the game's own ground |

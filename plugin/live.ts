@@ -11,6 +11,8 @@ import { fftPack } from './final-fantasy-tactics/pack.js';
 import { fftSource } from './final-fantasy-tactics/source.js';
 import { lomPack } from './legend-of-mana/pack.js';
 import { lomSource } from './legend-of-mana/source.js';
+import { re2Pack } from './resident-evil-2/pack.js';
+import { re2Source } from './resident-evil-2/source.js';
 import { shPack } from './silent-hill/pack.js';
 import { shSource } from './silent-hill/source.js';
 import { vsPack } from './vagrant-story/pack.js';
@@ -20,7 +22,7 @@ import { xenogearsSource } from './xenogears/source.js';
 
 const plugin: PluginModule = {
     id: 'ps1',
-    packs: [ccPack, vsPack, lomPack, sotnPack, fftPack, ctPack, xenogearsPack, ff7Pack, shPack],
-    sources: [ccSource, vsSource, lomSource, sotnSource, fftSource, ctSource, xenogearsSource, ff7Source, shSource],
+    packs: [ccPack, vsPack, lomPack, sotnPack, fftPack, ctPack, xenogearsPack, ff7Pack, shPack, re2Pack],
+    sources: [ccSource, vsSource, lomSource, sotnSource, fftSource, ctSource, xenogearsSource, ff7Source, shSource, re2Source],
 };
 export default plugin;

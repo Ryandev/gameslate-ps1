@@ -1,0 +1,129 @@
+{
+  "schemaVersion": 1,
+  "gameId": "resident-evil-2",
+  "requiresStateSchema": 2,
+  "title": "Resident Evil 2",
+  "capabilities": [
+    "location",
+    "map_2d",
+    "inventory",
+    "objectives",
+    "stats",
+    "chat_chips"
+  ],
+  "locations": {
+    "city": {
+      "name": "City Area",
+      "reachedWhen": {
+        "any": [
+          {
+            "flag": "page_0"
+          },
+          {
+            "flag": "page_1"
+          }
+        ]
+      }
+    },
+    "police-station": {
+      "name": "Police Station",
+      "reachedWhen": {
+        "any": [
+          {
+            "flag": "page_5"
+          },
+          {
+            "flag": "page_2"
+          },
+          {
+            "flag": "page_3"
+          },
+          {
+            "flag": "page_4"
+          }
+        ]
+      }
+    },
+    "sewage-disposal": {
+      "name": "Sewage Disposal",
+      "reachedWhen": {
+        "any": [
+          {
+            "flag": "page_6"
+          }
+        ]
+      }
+    },
+    "sewer": {
+      "name": "Sewer",
+      "reachedWhen": {
+        "any": [
+          {
+            "flag": "page_8"
+          },
+          {
+            "flag": "page_7"
+          }
+        ]
+      }
+    },
+    "factory": {
+      "name": "Vacant Factory",
+      "reachedWhen": {
+        "any": [
+          {
+            "flag": "page_9"
+          },
+          {
+            "flag": "page_11"
+          },
+          {
+            "flag": "page_10"
+          },
+          {
+            "flag": "page_12"
+          }
+        ]
+      }
+    },
+    "laboratory": {
+      "name": "Laboratory",
+      "reachedWhen": {
+        "any": [
+          {
+            "flag": "page_17"
+          },
+          {
+            "flag": "page_16"
+          },
+          {
+            "flag": "page_15"
+          },
+          {
+            "flag": "page_14"
+          },
+          {
+            "flag": "page_13"
+          }
+        ]
+      }
+    },
+    "transport": {
+      "name": "Transport",
+      "reachedWhen": {
+        "any": [
+          {
+            "flag": "page_18"
+          },
+          {
+            "flag": "page_19"
+          }
+        ]
+      }
+    },
+    "menus": {
+      "name": "Menus"
+    }
+  },
+  "items": {}
+}

@@ -163,10 +163,14 @@ describe('playing a walkthrough as Next', () => {
     });
 });
 
-it.each(plugin.packs.map(p => [p.id, p.catalogue] as const))(
-    '%s: what is next names nothing the pack still holds back',
-    (id, catalogue) => {
-        const { seen, told } = playAsNext(catalogue);
+/* a game of several stories is walked once in each: a step of another is never next */
+const storiesOf = ({ walkthrough, variants = [] }: Catalogue): (string | undefined)[] =>
+    walkthrough?.chapters.some(c => c.when ?? c.steps.some(s => s.when)) ? variants.map(v => v.id) : [undefined];
+
+it.each(plugin.packs.flatMap(p => storiesOf(p.catalogue).map(variant => ({ id: p.id, catalogue: p.catalogue, variant, played: [p.id, variant].join(' ').trim() }))))(
+    '$played: what is next names nothing the pack still holds back',
+    ({ id, catalogue, variant }) => {
+        const { seen, told } = variant === undefined ? playAsNext(catalogue) : playAsNext(catalogue, { variant });
         expect(seen.length > 0).toBe(catalogue.walkthrough !== undefined);
         const onPurpose = Object.keys(SAID_ON_PURPOSE[id] ?? {});
         const stepOf = (line: string) => line.slice(0, line.indexOf(':'));

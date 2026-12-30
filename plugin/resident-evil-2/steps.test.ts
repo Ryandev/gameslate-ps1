@@ -1,0 +1,147 @@
+import { checkCatalogue, createEvaluationContext, evaluate, findNextStep, knownGoalPins, namesMatcher, unseenNames, walkthroughNow, type GameState } from '@gameslate/sdk';
+import { playAsNext } from '@gameslate/sdk/testing';
+import { describe, expect, it } from 'vitest';
+import { CLAIRES_DISC, LEONS_DISC, seedRe2Console } from './console.fixtures.js';
+import { RE2_SAVE, RE2_STATUS } from './addresses.js';
+import { RE2_ALL_GROUPS } from './evidence.js';
+import type { Re2Sign, Re2Step, Re2StoryId } from './notes/shape.js';
+import { RE2_CHAPTERS } from './notes/walkthrough.js';
+import { re2Pack } from './pack.js';
+import { readRe2Raw } from './raw.js';
+import { readRe2Floors } from './sheets.js';
+import { re2State } from './source.js';
+import { re2MarkOf, re2StepPin } from './steps.js';
+
+/* The walkthrough as the app reads it, over the made-up console: a mark goes in the save the way the game writes it. */
+
+const { catalogue } = re2Pack;
+const STORIES: readonly Re2StoryId[] = ['leon-a', 'claire-a', 'leon-b', 'claire-b'];
+const walkthrough = catalogue.walkthrough ?? { chapters: [] };
+const MAIN = RE2_CHAPTERS.filter(c => !c.optional).flatMap(c => c.steps);
+const DETOURS = RE2_CHAPTERS.filter(c => c.optional).flatMap(c => c.steps);
+const STEPS = [...MAIN, ...DETOURS];
+const own = (story: Re2StoryId): Re2Step[] => STEPS.filter(s => s.stories.includes(story));
+const BANKS = { pickups: RE2_SAVE.pickups, latePickups: RE2_SAVE.latePickups, story: RE2_SAVE.story, scenes: RE2_SAVE.scenes, been: RE2_SAVE.roomsSeen } as const;
+const isLeons = (sign: Re2Sign): boolean => sign.kind === 'pickups' && sign.mark === 95;
+const isClaires = (sign: Re2Sign): boolean => sign.kind === 'pickups' && sign.mark === 96;
+/** The marks one way of doing the step leaves: of two ways, the one that story has. */
+const marksOf = ({ done, orDone = [] }: Re2Step, story: Re2StoryId): readonly Re2Sign[] =>
+    done.length > 0 ? done : orDone.filter(s => (story.startsWith('leon') ? !isClaires(s) : !isLeons(s))).slice(0, 1);
+
+function stateAfter(story: Re2StoryId, signs: readonly Re2Sign[], isTitle = false): GameState {
+    const psx = seedRe2Console(story.startsWith('claire') ? CLAIRES_DISC : LEONS_DISC);
+    psx.setStatus((story.startsWith('claire') ? RE2_STATUS.claire : 0) | (story.endsWith('b') ? RE2_STATUS.scenarioB : 0));
+    psx.setSlots(RE2_SAVE.bag.at, [[2, 15], [0, 0], [0, 0], [0, 0], [0, 0], [0, 0]]);
+    for (const sign of signs) psx.setMark(BANKS[sign.kind].at, re2MarkOf(sign));
+    if (isTitle) psx.setSystem(0);
+    const raw = readRe2Raw(psx.memory);
+    const state = raw && re2State(raw, 1, () => readRe2Floors(psx.memory), RE2_ALL_GROUPS);
+    if (!state) throw new Error('the made-up console gives no state');
+    return state;
+}
+const ctxOf = (state: GameState) => createEvaluationContext(catalogue, state);
+const nextIn = (state: GameState): string | undefined => findNextStep(walkthrough, state, ctxOf(state))?.step.id;
+const compiled = (id: string) => {
+    const step = walkthrough.chapters.flatMap(c => c.steps).find(s => s.id === id);
+    if (!step?.done || !step.revealWhen) throw new Error(`${id} has no conditions`);
+    return { ...step, done: step.done, revealWhen: step.revealWhen };
+};
+const doneIds = (state: GameState, story: Re2StoryId): string[] => own(story).filter(s => evaluate(compiled(s.id).done, state, ctxOf(state)) === 'met').map(s => s.id);
+const isOpen = (id: string, state: GameState): boolean => evaluate(compiled(id).revealWhen, state, ctxOf(state)) === 'met';
+
+/** One story from its first step on: the state as each step comes up. */
+function walk(story: Re2StoryId): { readonly step: Re2Step; readonly state: GameState }[] {
+    const signs: Re2Sign[] = [];
+    return MAIN.filter(s => s.stories.includes(story)).map(step => {
+        const state = stateAfter(story, signs);
+        signs.push(...marksOf(step, story));
+        return { step, state };
+    });
+}
+
+/* what a player may not be told: who is met and what becomes of them, and what the fights are with */
+const NEVER = /\b(Ada|Sherry|Annette|Birkin|William|Irons|Marvin|Ben|Kendo|Tyrant|T-103|Mr\. ?X|alligator|crocodile|monster|mutat\w+|boss|G-Virus|spy|betray\w*|dies|dead|death|killed|infected|self-destruct|explodes)\b/i;
+
+describe.each(STORIES)('Resident Evil 2: what to do next, in %s', story => {
+    it('RE2-21: Next is each step in turn, then the detours', () => {
+        const steps = walk(story);
+        expect(steps.length).toBeGreaterThan(25);
+        expect(steps.map(({ state }) => nextIn(state))).toEqual(steps.map(({ step }) => step.id));
+    });
+
+    it('RE2-20, RE2-21: a step done at any time ticks itself alone', () => {
+        expect(doneIds(stateAfter(story, []), story)).toEqual([]);
+        for (const step of own(story).filter(s => !s.untracked)) expect(doneIds(stateAfter(story, marksOf(step, story)), story), step.id).toEqual([step.id]);
+    });
+
+    it('RE2-20: a step that ends on several marks isn’t over with one of them missing', () => {
+        const several = own(story).filter(s => s.done.length > 1);
+        for (const step of several) for (const left of step.done) expect(doneIds(stateAfter(story, step.done.filter(s => s !== left)), story), step.id).toEqual([]);
+    });
+
+    it('RE2-20: only the last step has no mark, and it stays next to the end', () => {
+        expect(MAIN.filter(s => s.stories.includes(story) && s.untracked).map(s => s.id)).toEqual([MAIN.filter(s => s.stories.includes(story)).at(-1)?.id]);
+        const everything = stateAfter(story, STEPS.flatMap(s => marksOf(s, story)));
+        expect(nextIn(everything)).toBe(MAIN.filter(s => s.stories.includes(story)).at(-1)?.id);
+    });
+
+    it('RE2-19: only the steps of the story played are there, and no chapter without one', () => {
+        const state = stateAfter(story, STEPS.flatMap(s => s.done));
+        const now = walkthroughNow(walkthrough, state, ctxOf(state)).chapters;
+        expect(now.flatMap(c => c.steps.map(s => s.id))).toEqual(own(story).map(s => s.id));
+        expect(now.map(c => c.id)).toEqual(RE2_CHAPTERS.filter(c => c.steps.some(s => s.stories.includes(story))).map(c => c.id));
+    });
+
+    it('RE2-19: a step of another story is never next, nor has its title shown', () => {
+        for (const { state } of walk(story)) {
+            expect(own(story).map(s => s.id)).toContain(nextIn(state));
+            expect(STEPS.filter(s => !s.stories.includes(story) && isOpen(s.id, state)).map(s => s.id)).toEqual([]);
+        }
+    });
+
+    it('RE2-23: a title waits until its step is come to', () => {
+        const steps = walk(story);
+        steps.forEach(({ step, state }, i) => {
+            expect(isOpen(step.id, state), step.id).toBe(true);
+            expect(steps.slice(i + 1).filter(later => isOpen(later.step.id, state)).map(later => later.step.id), step.id).toEqual([]);
+        });
+    });
+
+    it('RE2-23: nothing the next step says is held back, and its things are named by it', () => {
+        for (const { step, state } of walk(story)) {
+            const hidden = unseenNames({ catalogue, state, ctx: ctxOf(state), level: 'left', isRevealed: () => false, unvisitedAreas: [] });
+            expect(hidden.length).toBeGreaterThan(0);
+            expect(hidden.filter(name => namesMatcher([name])(`${step.title} ${compiled(step.id).text}`)), step.id).toEqual([]);
+        }
+    });
+
+    it('RE2-23: tells nothing on the title screen', () => {
+        const state = stateAfter(story, own(story).flatMap(s => marksOf(s, story)), true);
+        expect(nextIn(state)).toBeUndefined();
+        expect(walkthroughNow(walkthrough, state, ctxOf(state)).chapters).toEqual([]);
+        expect(STEPS.filter(s => evaluate(compiled(s.id).done, state, ctxOf(state)) === 'met' || isOpen(s.id, state))).toEqual([]);
+    });
+});
+
+describe('Resident Evil 2: the walkthrough', () => {
+    it('RE2-19: is one the app takes, each step once, with a place and a pin of its own', () => {
+        expect(checkCatalogue(catalogue)).toEqual([]);
+        const ids = STEPS.map(s => s.id);
+        expect(new Set(ids).size).toBe(ids.length);
+        expect(knownGoalPins(walkthrough).flatMap(p => p.pinIds).sort()).toEqual(STEPS.map(re2StepPin).sort());
+        /* the same marks in the same room, but for a thing that waits in it for one character only, is one step in two copies */
+        const twice = STEPS.filter((s, i) => s.done.length > 0 && STEPS.findIndex(t => t.room === s.room && JSON.stringify(t.done) === JSON.stringify(s.done)) !== i);
+        expect(twice.map(s => s.id).sort()).toEqual(['step_diamond_cb', 'step_fire_a', 'step_heart_key_l', 'step_power_key']);
+    });
+
+    it('RE2-23: says nobody’s name and no fight’s, in a title or a direction', () => {
+        const words = [...RE2_CHAPTERS.map(c => c.title), ...STEPS.flatMap(s => [s.title, s.place, s.text])];
+        expect(words.filter(w => NEVER.test(w))).toEqual([]);
+    });
+
+    it.each(STORIES)('RE2-23: names nothing in a title that is still held back as it comes up, in %s', variant => {
+        const { seen, told } = playAsNext(catalogue, { variant });
+        expect(told).toEqual([]);
+        expect(seen.length).toBeGreaterThan(25);
+    });
+});
