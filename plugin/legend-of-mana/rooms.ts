@@ -51,7 +51,12 @@ export interface LomRoomName {
     readonly door: string;
     /** its floor's, which says the land too; the land is in either only once */
     readonly floor: string;
+    /** Given where the floor's name says the land: the app's line under it then says what the land is in, not the land again. */
+    readonly levels?: readonly string[];
 }
+
+const WORLD = "Fa'Diel";
+const inTheLand = (name: string): LomRoomName => ({ door: name, floor: name, levels: [WORLD, name] });
 
 /** Each of a land's rooms' names by its scene, no two alike. */
 export function lomRoomNames(land: string, rooms: ReadonlyArray<Pick<LomRoomFloorplan, 'sceneId' | 'sceneCode'>>): Map<number, LomRoomName> {
@@ -62,10 +67,10 @@ export function lomRoomNames(land: string, rooms: ReadonlyArray<Pick<LomRoomFloo
             const word = findWord(sceneCode);
             const nth = (seen.get(word) ?? 0) + 1;
             seen.set(word, nth);
-            if (word === undefined) return [sceneId, { door: `${land}, ${nth}`, floor: `${land}, ${nth}` }];
+            if (word === undefined) return [sceneId, inTheLand(`${land}, ${nth}`)];
             const door = nth === 1 ? word : `${word} ${nth}`;
-            /* the Orchard's one room is the Orchard */
-            return [sceneId, { door, floor: word === land ? door : `${land} — ${door}` }];
+            /* one of the Orchard's rooms is the Orchard */
+            return [sceneId, word === land ? inTheLand(door) : { door, floor: `${land} — ${door}` }];
         }),
     );
 }

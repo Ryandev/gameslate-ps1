@@ -26,13 +26,13 @@ describe("Legend of Mana's room names", () => {
         expect([...names]).toEqual([
             [18, { door: 'Park', floor: 'Domina — Park' }],
             /* the land once, in either */
-            [30, { door: 'Domina, 1', floor: 'Domina, 1' }],
-            [40, { door: 'Domina, 2', floor: 'Domina, 2' }],
+            [30, { door: 'Domina, 1', floor: 'Domina, 1', levels: ["Fa'Diel", 'Domina, 1'] }],
+            [40, { door: 'Domina, 2', floor: 'Domina, 2', levels: ["Fa'Diel", 'Domina, 2'] }],
         ]);
     });
 
     it('LOM-17: a room with its land’s own name says it once', () => {
-        expect([...lomRoomNames('Orchard', [room(22, 'MHM_GDN0')]).values()]).toEqual([{ door: 'Orchard', floor: 'Orchard' }]);
+        expect([...lomRoomNames('Orchard', [room(22, 'MHM_GDN0')]).values()]).toEqual([{ door: 'Orchard', floor: 'Orchard', levels: ["Fa'Diel", 'Orchard'] }]);
     });
 
     it('LOM-17: rooms that would share a name are numbered from the second on, in the order of the disc', () => {
@@ -49,7 +49,12 @@ describe("Legend of Mana's room names", () => {
                 const layers = buildLomLandMap(land, rooms, index).location.map?.layers ?? [];
                 expect(layers.length, land.id).toBeGreaterThan(0);
                 expect(new Set(layers.map(l => l.name)).size, land.id).toBe(layers.length);
-                for (const { name } of layers) expect(name.split(land.name), name).toHaveLength(2);
+                for (const { name, levels } of layers) {
+                    expect(name.split(land.name), name).toHaveLength(2);
+                    /* the app says the land under a floor that gives no level above its own */
+                    const button = levels?.at(-1) ?? name.replace(`${land.name} — `, '');
+                    expect([button, levels?.at(-2) ?? land.name].filter(said => said.includes(land.name)), name).toHaveLength(1);
+                }
                 const shown = layers.flatMap(l => [l.name, ...l.landmarks.map(p => p.label)]).join('\n');
                 expect(shown).not.toMatch(/_|\(|Scene \d|\bArea \d/);
                 for (const { sceneCode } of rooms) expect(shown).not.toContain(sceneCode);

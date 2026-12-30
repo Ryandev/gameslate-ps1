@@ -306,7 +306,7 @@ export function buildLomLandMap(
     const built = sorted.map((room, index) => {
         const { fit, drawing } = lomRoomToDrawing(room);
         const id = layerIdOf(room.sceneId);
-        const name = names.get(room.sceneId)?.floor;
+        const name = names.get(room.sceneId);
         guardNotNull(name, `scene ${room.sceneId} has no name`);
         return {
             id,
@@ -315,7 +315,8 @@ export function buildLomLandMap(
             fit,
             layer: {
                 id,
-                name,
+                name: name.floor,
+                ...(name.levels ? { levels: [...name.levels] } : {}),
                 priority: index + 1,
                 rooms: [room.sceneId],
                 svg: `maps/${id}.svg`,
