@@ -50,6 +50,12 @@ const compiled = (id: string) => {
 const doneIds = (state: GameState, story: Re2StoryId): string[] => own(story).filter(s => evaluate(compiled(s.id).done, state, ctxOf(state)) === 'met').map(s => s.id);
 const isOpen = (id: string, state: GameState): boolean => evaluate(compiled(id).revealWhen, state, ctxOf(state)) === 'met';
 
+/** Every way the step ends in the story: all of `done`, or any one of `orDone`. */
+const waysOf = ({ done, orDone = [] }: Re2Step, story: Re2StoryId): readonly (readonly Re2Sign[])[] => [
+    ...(done.length > 0 ? [done] : []),
+    ...orDone.filter(s => (story.startsWith('leon') ? !isClaires(s) : !isLeons(s))).map(s => [s]),
+];
+
 /** One story from its first step on: the state as each step comes up. */
 function walk(story: Re2StoryId): { readonly step: Re2Step; readonly state: GameState }[] {
     const signs: Re2Sign[] = [];
@@ -68,6 +74,17 @@ describe.each(STORIES)('Resident Evil 2: what to do next, in %s', story => {
         const steps = walk(story);
         expect(steps.length).toBeGreaterThan(25);
         expect(steps.map(({ state }) => nextIn(state))).toEqual(steps.map(({ step }) => step.id));
+    });
+
+    it('RE2-21: each way a step ends ticks it, and Next is the one after', () => {
+        const steps = walk(story);
+        const signsBefore = (i: number): Re2Sign[] => steps.slice(0, i).flatMap(({ step }) => marksOf(step, story));
+        const played = steps.slice(0, -1).flatMap(({ step }, i) => waysOf(step, story).map(way => {
+            const state = stateAfter(story, [...signsBefore(i), ...way]);
+            return { id: step.id, isOver: doneIds(state, story).includes(step.id), next: nextIn(state), expected: steps[i + 1]?.step.id };
+        }));
+        expect(played.filter(p => !p.isOver || p.next !== p.expected)).toEqual([]);
+        expect(new Set(played.map(p => p.id)).size).toBe(steps.length - 1);
     });
 
     it('RE2-20, RE2-21: a step done at any time ticks itself alone', () => {
@@ -142,7 +159,8 @@ describe('Resident Evil 2: the walkthrough', () => {
         expect(['leon-a', 'claire-a', 'leon-b', 'claire-b'].filter(story => endsOf(story).some(e => JSON.stringify(e) === JSON.stringify(sceneAtTheDump)))).toEqual(['leon-a', 'claire-a', 'leon-b']);
         expect(endsOf('claire-b')).toContainEqual({ kind: 'been', room: '410' });
         expect(['leon-a', 'claire-a', 'leon-b', 'claire-b'].filter(story => endsOf(story).some(e => JSON.stringify(e) === JSON.stringify(kennelMark)))).toEqual(['claire-a', 'claire-b']);
-        expect(STEPS.find(s => s.id === 'step_wolf_medal')?.orDone).toEqual([{ kind: 'pickups', mark: 45 }]);
+        /* the medal the partner finds never comes to the one whose story it is */
+        expect(STEPS.flatMap(s => [...s.done, ...(s.orDone ?? [])])).not.toContainEqual({ kind: 'pickups', mark: 45 });
     });
 
     it('RE2-41: a pin of Next’s has the step’s own place in fewer words, without the floor it stands on', () => {

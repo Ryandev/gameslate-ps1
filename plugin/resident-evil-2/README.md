@@ -74,6 +74,8 @@ One walkthrough holds the four stories: Leon A, Claire B, Claire A and Leon B. A
 - **Each story was gone through by the scripts** (`playthrough.disc.test.ts`), from its first step to its last: the doors, their keys, what a script shuts and
   what a place asks for. Every step can be come to and ended with what came before it, and none needs a thing its story hasn't. For 103
   of the 179 steps, counted story by story, a later one is shown to wait for them. The test names the rest: a wall or water inside a room is in no script.
+  It finds more than there is where a thing is used up, where a way goes only one way, and where a door shuts for good; it takes 58 marks
+  that no script sets to be set, and things no step mentions to be taken, each of them named in the test.
 - **The last step of each story has no mark** and stays next to the end.
 - **The order** is that of the guides, and what a locked door needs always comes before the step behind it. Where a story does two steps
   the other way round, either may be done first and ticks itself alone.

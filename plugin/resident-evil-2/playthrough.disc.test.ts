@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { openPsxDisc } from '../psx-iso.js';
+import { RE2_OTHERS } from './addresses.js';
 import { DISCS, fileAt } from './discs.fixtures.js';
 import type { Re2Sign, Re2Step, Re2StoryId } from './notes/shape.js';
 import { RE2_CHAPTERS } from './notes/walkthrough.js';
@@ -10,6 +11,14 @@ import { re2ItemLabel } from './things.js';
  * Each story gone through by the discs' own scripts, step after step. A way is found by the doors, their keys, what a script shuts
  * and opens, and what a place asks for. What stands inside a room (a wall, water, a ladder that isn't down) is in no script, so a way
  * found here may still be shut in the game, and a step nothing here waits for may still be needed.
+ *
+ * Nor does it see these, all of which make it find more than there is:
+ * - a thing used up still opens the next place that asks for it: a script's step that takes it away isn't followed;
+ * - what is left behind a way that goes only one way can still be fetched;
+ * - a door that a mark shuts for good stays open, since it was open before the mark;
+ * - a mark asked for that no script sets counts as set where that helps: `TAKEN_AS_SET` names each;
+ * - a thing that is needed and that no step says to take is taken all the same: `NO_STEP_TAKES` names each;
+ * - the partner may walk on past where they are handed back.
  */
 
 const STORIES: readonly Re2StoryId[] = ['leon-a', 'claire-a', 'leon-b', 'claire-b'];
@@ -23,12 +32,17 @@ const DEEDS: Re2Start['deeds'] = [
 ];
 /** Behind the picture, which three stones open: no script on Leon's disc asks for one. */
 const PICTURE = '21b>308';
+/** The dump, the room the partner is played from in Claire's second story, and the mark of the way down under the chief's room. */
+const [DUMP, PARTNERS_START, WAY_DOWN] = ['410', '30d', markKey(BANKS.story, 58)];
 const CARRIES = { leon: [ITEM.knife, ITEM.handgunLeon, ITEM.lighter], claire: [ITEM.knife, ITEM.handgunClaire, ITEM.lockpick] } as const;
 const startOf = (story: Re2StoryId): Re2Start => {
     const scenario = story.endsWith('a') ? 'a' : 'b';
     const isLeon = story.startsWith('leon');
     return { scenario, room: scenario === 'a' ? '100' : '104', carries: isLeon ? CARRIES.leon : CARRIES.claire, deeds: DEEDS, closed: isLeon ? [PICTURE] : [] };
 };
+
+/** "53 in 200", by the thing's name. */
+const named = (want: string): string => want.replace(/^\d+/, item => re2ItemLabel(Number(item)) ?? item);
 
 const keyOf = (sign: Re2Sign): string => (sign.kind === 'been' ? sign.room : markKey(BANKS[sign.kind], sign.mark));
 const signsOf = (step: Re2Step): string[] => [...step.done, ...(step.orDone ?? [])].map(keyOf);
@@ -58,6 +72,22 @@ const ASKED_IN_VAIN: Readonly<Record<Re2StoryId, readonly string[]>> = {
     'claire-b': ['Base Vaccine in 615', 'Cord in 204', 'Cord in 20f', 'Down Key in 504', 'Film A in 208', 'MO Disk in 616', 'Manhole Opener in 21a', 'Vaccine Cartridge in 610'],
 };
 
+/** What the rooms ask for that is there to take though no step says so, by the room it is asked for in. */
+const NO_STEP_TAKES: Readonly<Record<Re2StoryId, readonly string[]>> = {
+    'leon-a': ['Cabin Key in 105', 'Film A in 208', 'Film B in 208', 'Film D in 208', 'Joint N Plug in 702', 'Joint S Plug in 702', 'Platform Key in 700', 'Special Key in 208'],
+    'claire-a': ['Cabin Key in 105', 'Film A in 208', 'Film B in 208', 'Film C in 208', 'Film D in 208', 'Joint N Plug in 702', 'Joint S Plug in 702', 'Platform Key in 700', 'Special Key in 208'],
+    'leon-b': ['Film B in 208', 'Film C in 208', 'Film D in 208', 'Small Key in 401', 'Spade Key in 204', 'Special Key in 208', 'Unicorn Medal in 200'],
+    'claire-b': ['Film B in 208', 'Film C in 208', 'Film D in 208', 'Special Key in 208'],
+};
+
+/** The marks asked for that no script sets, by the bank: the program's own, or left over. A way that hangs on one is taken to be open. */
+const TAKEN_AS_SET: Readonly<Record<Re2StoryId, readonly string[]>> = {
+    'leon-a': ['1: 5 11', '4: 91', '5: 30', '6: 0 1 2 3 4 5 28 56 60 61 62 63 64 65 66 67 79 80 88 89 90 98 107 108 195 213', '7: 0 17 19 21 22 23 27 33 34 35 36 37 40 46 164 165', '11: 29 30 31', '26: 0', '31: 16 24'],
+    'claire-a': ['1: 5 11', '4: 91', '6: 0 1 2 3 4 5 28 56 60 61 62 63 64 65 66 67 79 80 87 88 89 90 98 107 108 195 213', '7: 0 19 21 22 23 27 33 34 35 36 37 40 46 164 165', '11: 29 30 31', '31: 16 24'],
+    'leon-b': ['1: 5 11', '4: 91', '5: 30', '6: 0 1 2 3 4 5 20 28 56 60 61 66 67 79 80 98 108 195 196 197 198', '7: 0 17 19 21 22 23 27 33 34 35 36 37 40 46 142 164 165', '11: 29 30 31', '26: 0', '31: 16 24'],
+    'claire-b': ['1: 5 11', '4: 91', '6: 0 1 2 3 4 5 20 28 56 60 61 66 67 79 80 87 98 108 195 197 198', '7: 0 19 21 22 23 27 33 34 35 36 37 40 46 142 164 165', '11: 29 30 31', '31: 16 24'],
+};
+
 /** Steps the scripts don't show to be needed: without one, every later step can still be come to by the doors. Nothing says one can be left out. */
 const NOT_SHOWN: Readonly<Record<Re2StoryId, readonly string[]>> = {
     'leon-a': ['step_computer', 'step_crank_a', 'step_statues', 'step_fire_a', 'step_fireplace', 'step_diamond_a', 'step_cells', 'step_manhole', 'step_club_key', 'step_sewer_lift', 'step_after_her', 'step_dump', 'step_medals', 'step_ride', 'step_lab_power', 'step_exit_door'],
@@ -76,11 +106,12 @@ describe.runIf(DISCS.length > 1)("Resident Evil 2: each story, by the discs' own
             worlds.set(world.character, world);
         }
     });
-    const play = (story: Re2StoryId, held: readonly string[]): Re2Reached => {
+    const worldOf = (story: Re2StoryId): Re2World => {
         const world = worlds.get(story.startsWith('leon') ? 'leon' : 'claire');
         if (!world) throw new Error(`no disc for ${story}`);
-        return playRe2(world, startOf(story), new Set(held));
+        return world;
     };
+    const play = (story: Re2StoryId, held: readonly string[]): Re2Reached => playRe2(worldOf(story), startOf(story), new Set(held));
 
     it.each(STORIES)('RE2-43: in %s each step can be come to and ended with only what came before it', story => {
         const [main, detours] = [stepsOf(story, false), stepsOf(story, true)];
@@ -102,11 +133,48 @@ describe.runIf(DISCS.length > 1)("Resident Evil 2: each story, by the discs' own
 
     it.each(STORIES)('RE2-44: in %s no step needs a thing the story hasn’t', story => {
         const reached = play(story, []);
-        const lacks = [...reached.lacks].map(lack => lack.replace(/^\d+/, item => re2ItemLabel(Number(item)) ?? item));
+        const lacks = [...reached.wanted].filter(want => !reached.items.has(Number.parseInt(want, 10))).map(named);
         expect(lacks.sort()).toEqual(ASKED_IN_VAIN[story]);
         /* and with none of those to be had, every step is still ended */
         expect([...stepsOf(story, false), ...stepsOf(story, true)].filter(step => !canEnd(reached, step)).map(s => s.id)).toEqual([]);
     }, 120_000);
+
+    it.each(STORIES)('RE2-43: in %s what is taken for granted is named', story => {
+        const { items, wanted, assumed } = play(story, []);
+        const steps = [...stepsOf(story, false), ...stepsOf(story, true)];
+        const signs = new Set(steps.flatMap(signsOf));
+        const things = [...(worldOf(story).rooms.values())].flat().flatMap(a => (a.kind === 'thing' && signs.has(a.mark) ? [a.item] : []));
+        const told = new Set<number>([...things, ...startOf(story).carries, ...DEEDS.flatMap(d => d.item ?? [])]);
+        const untold = [...wanted].filter(want => items.has(Number.parseInt(want, 10)) && !told.has(Number.parseInt(want, 10)));
+        expect(untold.map(named).sort()).toEqual(NO_STEP_TAKES[story]);
+        const marks = [...assumed].map(mark => mark.split('/').map(Number)).sort(([a = 0, x = 0], [b = 0, y = 0]) => a - b || x - y);
+        const banks = [...new Set(marks.map(([bank]) => bank))];
+        expect(banks.map(bank => `${bank}: ${marks.filter(([of]) => of === bank).map(([, mark]) => mark).join(' ')}`)).toEqual(TAKEN_AS_SET[story]);
+    });
+
+    it('RE2-43: nobody can be in the dump early in Claire’s second story, where being there ends the step', () => {
+        const { rooms } = worldOf('claire-b');
+        const waysIn = [...rooms].filter(([, acts]) => acts.some(a => a.kind === 'door' && a.to === DUMP)).map(([room]) => room);
+        expect(waysIn.sort()).toEqual(['409', '40a']);
+        /* the partner is played from one room on in that story, and can be before the way down is open: then nobody gets to the dump */
+        const beginsIn = [...rooms].filter(([, acts]) => acts.some(a => a.kind === 'plays' && RE2_OTHERS.includes(a.model) && isInScenario(a.when, 'claire-b'))).map(([room]) => room);
+        expect(beginsIn).toEqual([PARTNERS_START]);
+        const early = play('claire-b', [WAY_DOWN]);
+        expect(early.partnersRooms.has(PARTNERS_START)).toBe(true);
+        expect(early.rooms.has(DUMP)).toBe(false);
+        /* and she comes there herself */
+        expect(play('claire-b', [PARTNERS_START]).ownRooms.has(DUMP)).toBe(true);
+    });
+
+    it('RE2-43: each way a step ends can happen, and to the one whose story it is', () => {
+        /* each character has their own mark for the same key */
+        const others = ['step_jewels by 8/96 in leon-a', 'step_jewels by 8/95 in claire-a', 'step_jewels by 8/96 in leon-b', 'step_jewels by 8/95 in claire-b'];
+        const never = STORIES.flatMap(story => {
+            const { ownRooms, ownMarks } = play(story, []);
+            return [...stepsOf(story, false), ...stepsOf(story, true)].flatMap(step => signsOf(step).filter(sign => !ownMarks.has(sign) && !ownRooms.has(sign)).map(sign => `${step.id} by ${sign} in ${story}`));
+        });
+        expect(never).toEqual(others);
+    });
 
     it.each(STORIES)('RE2-45: in %s a later step waits for each step, but for those named', story => {
         const main = stepsOf(story, false);
