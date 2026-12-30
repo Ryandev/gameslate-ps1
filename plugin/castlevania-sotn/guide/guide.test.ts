@@ -5,7 +5,10 @@ import {
     evaluate,
     findNextStep,
     getActiveChips,
+    namesMatcher,
+    SPOILER_LEVELS,
     spoilerView,
+    unseenNames,
     walkthroughReach,
     type Condition,
     type GameState,
@@ -293,8 +296,27 @@ describe('SOTN-33: a chip per chapter, in its zones while the chapter is open', 
         ['Marble Gallery at the start: not the rings chapter', 'rings_and_glasses', state('marble-gallery'), false],
         ['the laboratory at the start: not the chapel chapter', 'chapel_and_keep', state('alchemy-laboratory'), false],
         ['the laboratory, Jewel of Open bought', 'chapel_and_keep', state('alchemy-laboratory', { ta_25: true }, ['relic_jewel_of_open']), true],
-        ['Marble Gallery, Form of Mist held', 'taking_flight', state('long-library', {}, ['relic_form_of_mist']), true],
+        ['the Long Library, Form of Mist held', 'taking_flight', state('long-library', {}, ['relic_form_of_mist']), true],
+        ['Marble Gallery, Soul of Bat held', 'caverns', state('marble-gallery', {}, ['relic_soul_of_bat']), true],
     ])('%s', (_, chapter, s, shown) => expect(offered(s).includes(`sotn_chapter_${chapter}`)).toBe(shown));
+
+    /* the core drops a chip that names something kept back (`ChipList.push`), so no other zone may be counted on as visited, but the first castle from the second */
+    it.each(chapterChips.map(c => [c.id, c] as const))('%s names no other zone than the one the player is in', (_, chip) => {
+        const zones = SOTN_ZONES.filter(z => JSON.stringify(chip.when).includes(`{"at":"${z.id}"}`));
+        expect(zones.length).toBeGreaterThan(0);
+        /* come this far by the story: every chapter before is done */
+        const before = walkthrough.chapters.slice(0, walkthrough.chapters.findIndex(c => `sotn_chapter_${c.id}` === chip.id));
+        const { flags, items } = namesIn({ all: before.flatMap(c => c.steps.flatMap(step => step.done ?? [])) });
+        const dropped = zones.flatMap(zone =>
+            SPOILER_LEVELS.flatMap(level => {
+                const s = state(zone.id, { ...Object.fromEntries(flags.map(f => [f, true])), invertedCastleUnlocked: zone.inverted }, items);
+                const unvisitedAreas = SOTN_ZONES.filter(z => z.id !== zone.id && !(zone.inverted && !z.inverted)).map(z => z.name);
+                const unseen = unseenNames({ catalogue, state: s, ctx: createEvaluationContext(catalogue, s), level, isRevealed: () => false, unvisitedAreas });
+                return [chip.label, chip.prompt].map(text => text.replaceAll('{location}', zone.name)).flatMap(text => unseen.filter(name => namesMatcher([name])(text)).map(name => `${level}, ${zone.id}: ${name}`));
+            }),
+        );
+        expect(dropped).toEqual([]);
+    });
 
     it('every chip is written and in the catalogue', () => {
         for (const c of chapterChips) {
@@ -451,7 +473,8 @@ describe('SOTN-30: the next step waits on a chapter until all of it is done, wha
                 if (!reveal) throw new Error(`${word} has no reveal`);
                 if (step.title.includes(word) && evaluate(reveal, before) !== 'met') told.push(`${step.title}: ${word}`);
             }
-            const { flags: set, items } = namesIn(step.done);
+            /* done the step's own way, the first: a later record that also counts isn't there yet */
+            const { flags: set, items } = namesIn(step.done && 'any' in step.done ? step.done.any[0] : step.done);
             for (const f of set) flags[f] = true;
             inventory.push(...items);
             /* the fight in the Keep opens the second castle */
