@@ -55,6 +55,12 @@ function spotFor({ pins, floors, floorOf }: Ground, step: Re2Step, story: Re2Sto
     return { page, world: [x, 0, y], isPinned: false };
 }
 
+/** The step's place as a pin has room for it: the pin stands on its floor already, and Missions says which one that is. */
+export function re2PinPlace(place: string): string {
+    const short = place.replace(/^B?\d+F?(?: of [^,]+)?, /, '').replace(/^the room (?=behind|south)/, '');
+    return short.charAt(0).toUpperCase() + short.slice(1);
+}
+
 /** Each step's own mark: one for every spot it has, as two stories may do the same thing in two places. */
 export function re2StepPins(pins: readonly Re2Pin[], floors: Re2Floors, floorOf: Re2FloorOf): Placed[] {
     return STEPS.flatMap(step => {
@@ -73,7 +79,7 @@ export function re2StepPins(pins: readonly Re2Pin[], floors: Re2Floors, floorOf:
             const been: Condition = { flag: re2BeenFlag(page.floor, page.piece) };
             return {
                 page,
-                mark: { id: i === 0 ? pinId : `${pinId}_${i + 1}`, label: step.place, world, kind: 'poi', goal: { locationId: step.area, pinId }, hiddenWhen: isPinned ? { any: [others, been] } : others },
+                mark: { id: i === 0 ? pinId : `${pinId}_${i + 1}`, label: re2PinPlace(step.place), world, kind: 'poi', goal: { locationId: step.area, pinId }, hiddenWhen: isPinned ? { any: [others, been] } : others },
             };
         });
     });

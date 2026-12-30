@@ -5,13 +5,10 @@ import { CLAIRE, LEON, took, tookLate } from './shape.js';
 
 export const RE2_WEAPON_NOTES: readonly Re2ThingNote[] = [
     { item: 'knife', summary: 'For when there is nothing left to shoot.', notes: ['You have to stand within reach to use it. The box is a good place for it: it fills a square.'] },
-    { item: 'handgun-leon', summary: 'Leon’s from the start: quick, weak, and with the most bullets about.', stories: LEON, notes: ['Right for one or two at a time. The Handgun Parts make a better weapon of it.'] },
+    { item: 'handgun-leon', also: ['custom-handgun'], summary: 'Leon’s from the start: quick, weak, and with the most bullets about.', stories: LEON, notes: ['Right for one or two at a time. The Handgun Parts make a better weapon of it.'] },
     { item: 'handgun-claire', summary: 'Claire’s from the start: quick, weak, and with the most bullets about.', stories: CLAIRE, notes: ['Right for one or two at a time.'] },
-    { item: 'custom-handgun', summary: 'The Handgun with its parts on.', stories: LEON, notes: ['It fires three at a time, which stops a thing sooner and empties the clip sooner too.'] },
-    { item: 'shotgun', summary: 'For a crowd, close up.', stories: LEON, notes: ['The shot spreads, so let them come near and stand together. Aimed high it can take off heads.'] },
-    { item: 'custom-shotgun', summary: 'The Shotgun with its parts on.', stories: LEON, notes: ['It hits harder and kicks harder: you need a moment longer between shots.'] },
-    { item: 'magnum', summary: 'The strongest one Leon can keep loaded.', stories: LEON, notes: ['Its bullets are the rarest. Save them for what the Fights below are about.'] },
-    { item: 'custom-magnum', summary: 'The Magnum with its parts on.', stories: LEON, notes: ['Stronger again, and slower to bring down for the next shot.'] },
+    { item: 'shotgun', also: ['custom-shotgun'], summary: 'For a crowd, close up.', stories: LEON, notes: ['The shot spreads, so let them come near and stand together. Aimed high it can take off heads.', 'The Shotgun Parts make a better weapon of it.'] },
+    { item: 'magnum', also: ['custom-magnum'], summary: 'The strongest one Leon can keep loaded.', stories: LEON, notes: ['Its bullets are the rarest. Save them for what the Fights below are about.', 'The Magnum Parts make a better weapon of it.'] },
     {
         item: 'grenade-launcher',
         also: ['grenade-launcher-flame', 'grenade-launcher-acid'],
@@ -26,6 +23,13 @@ export const RE2_WEAPON_NOTES: readonly Re2ThingNote[] = [
     { item: 'flamethrower', summary: 'A short, wide flame.', stories: LEON, notes: ['Its count is in hundredths of a full tank. Plants are what it is for.'] },
     { item: 'rocket-launcher', summary: 'You will know what to do with it.', notes: ['Aim well, and let nothing come between.'] },
     { item: 'gatling-gun', summary: 'A reward for finishing fast.', notes: ['It needs a moment to spin up before it fires.'] },
+];
+
+/** A weapon with its parts on. */
+export const RE2_CUSTOM_NOTES: readonly Re2ThingNote[] = [
+    { item: 'custom-handgun', summary: 'The Handgun with its parts on.', stories: LEON, notes: ['It fires three at a time, which stops a thing sooner and empties the clip sooner too.'] },
+    { item: 'custom-shotgun', summary: 'The Shotgun with its parts on.', stories: LEON, notes: ['It hits harder and kicks harder: you need a moment longer between shots.'] },
+    { item: 'custom-magnum', summary: 'The Magnum with its parts on.', stories: LEON, notes: ['Stronger again, and slower to bring down for the next shot.'] },
 ];
 
 export const RE2_SUPPLY_NOTES: readonly Re2ThingNote[] = [

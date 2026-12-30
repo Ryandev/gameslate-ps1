@@ -7,7 +7,7 @@ import { RE2_ITEMS } from './items.js';
 import { RE2_CREATURES, RE2_FIGHTS, RE2_PUZZLES } from './notes/manual-creatures.js';
 import { RE2_HOW_TO } from './notes/manual-how-to.js';
 import { RE2_PAPER_NOTES } from './notes/manual-papers.js';
-import { RE2_KEY_NOTES, RE2_SUPPLY_NOTES, RE2_WEAPON_NOTES } from './notes/manual-things.js';
+import { RE2_CUSTOM_NOTES, RE2_KEY_NOTES, RE2_SUPPLY_NOTES, RE2_WEAPON_NOTES } from './notes/manual-things.js';
 import { been, type Re2Sign, type Re2StoryId } from './notes/shape.js';
 import { RE2_CHAPTERS } from './notes/walkthrough.js';
 import { re2Pack } from './pack.js';
@@ -34,6 +34,8 @@ function stateAt({ story = 'leon-a', signs = [], item = 0, isTitle = false }: Mo
     const psx = seedRe2Console(isClaire ? CLAIRES_DISC : LEONS_DISC);
     psx.setStatus((isClaire ? RE2_STATUS.claire : 0) | (story.endsWith('b') ? RE2_STATUS.scenarioB : 0));
     psx.setSlots(RE2_SAVE.bag.at, [[2, 15], [item, item === 0 ? 0 : 1], [0, 0], [0, 0], [0, 0], [0, 0]]);
+    /* the made-up box has shotgun shells in it, which name the weapon */
+    psx.setSlots(RE2_SAVE.box.at, [[30, 3], [0, 0]]);
     for (const sign of signs) psx.setMark(BANKS[sign.kind].at, re2MarkOf(sign));
     if (isTitle) psx.setSystem(0);
     const raw = readRe2Raw(psx.memory);
@@ -67,16 +69,17 @@ describe('Resident Evil 2: the Manual', () => {
     it('RE2-28: has every thing there is to carry in one entry, with a picture', () => {
         const covered = NOTES.flatMap(n => [n.item, ...(n.also ?? [])]);
         expect(new Set(covered).size).toBe(covered.length);
+        expect(RE2_CUSTOM_NOTES.filter(n => !covered.includes(n.item))).toEqual([]);
         /* two pictures the program has a name for: no room of either disc puts them out, and no story step gives them */
         expect([...RE2_ITEMS.values()].filter(id => !covered.includes(id)).sort()).toEqual(['photo-a', 'photo-b']);
-        const things = catalogue.reference?.flatMap(s => s.entries).filter(e => e.id.startsWith('thing_')) ?? [];
-        expect(things.length).toBe(NOTES.length);
+        const things = catalogue.reference?.flatMap(s => s.entries).concat(catalogue.itemGuide ?? []).filter(e => e.id.startsWith('thing_')) ?? [];
+        expect(things.length).toBe(NOTES.length + RE2_CUSTOM_NOTES.length);
         const ids = new Set(RE2_ITEMS.values());
         expect(things.filter(e => !ids.has(e.item ?? e.icon ?? '')).map(e => e.id)).toEqual([]);
         expect(catalogue.items.filter(i => i.icon !== i.id)).toEqual([]);
     });
 
-    it('RE2-29: on the title screen tells How to Play, weapons, supplies and the first creature, and nobody’s name in any entry', () => {
+    it('RE2-29: on the title screen tells How to Play, the first weapons, supplies and the first creature, and nobody’s name in any entry', () => {
         const title = stateAt({ isTitle: true });
         const told = drawnAt(title).filter(e => isTold(e, title));
         const waits = told.filter(e => !/^(how|thing)_/.test(e.id)).map(e => e.id);
@@ -85,6 +88,27 @@ describe('Resident Evil 2: the Manual', () => {
         expect(told.filter(e => keys.includes(e.id))).toEqual([]);
         expect(told.map(wordsOf).filter(w => TWISTS.test(w))).toEqual([]);
         expect((catalogue.reference ?? []).flatMap(s => [s.title, s.intro ?? '', ...s.entries.map(wordsOf)]).filter(w => NOBODY.test(w))).toEqual([]);
+    });
+
+    it('RE2-40: tells of a weapon once the player has had it, and of the ones a character starts with from the first minute', () => {
+        const weapons = (ids: readonly string[]) => ids.filter(id => RE2_WEAPON_NOTES.some(n => `thing_${n.item}` === id));
+        expect(weapons(toldAt({}))).toEqual(['thing_knife', 'thing_handgun-leon']);
+        expect(weapons(toldAt({ story: 'claire-a' }))).toEqual(['thing_knife', 'thing_handgun-claire']);
+        expect(weapons(toldAt({ item: 21 }))).toEqual(['thing_knife', 'thing_handgun-leon', 'thing_shotgun']);
+        const waiting = catalogue.reference?.find(s => s.id === 'weapons')?.entries.filter(e => e.revealWhen !== undefined) ?? [];
+        expect(waiting.length).toBeGreaterThan(8);
+        for (const [number, id] of RE2_ITEMS) {
+            const entry = waiting.find(e => e.id === `thing_${id}`);
+            if (entry) expect(STORIES.some(story => toldAt({ story, item: number }).includes(entry.id)), id).toBe(true);
+        }
+    });
+
+    it('RE2-40: tells what a weapon with its parts on is like on its own square, and ticks the weapon it was made from', () => {
+        expect(catalogue.itemGuide?.map(e => e.item)).toEqual(['custom-handgun', 'custom-shotgun', 'custom-magnum']);
+        const state = stateAt({ item: 8 });
+        const entry = drawnAt(state).find(e => e.id === 'thing_shotgun');
+        expect(entry?.item).toBe('shotgun');
+        expect(entry && getReferenceEntryStatus(entry, state, createEvaluationContext(catalogue, state))).toBe('done');
     });
 
     it('RE2-29: lists nothing that only the other character has', () => {

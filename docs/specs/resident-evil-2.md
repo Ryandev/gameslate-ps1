@@ -61,8 +61,8 @@ What was seen on the game's own screen, and what wasn't, is in the game's README
   its entry says, and its tick is the mark the disc gives it.
 - **RE2-31** Each thing carried has its picture, made on the player's PC from the game's own large one. It is the picture the game shows for that number.
   Only the thing itself is drawn: the white line round it and the blue behind it are the game's screen's.
-- **RE2-32** What tells nothing has its name at "Where to go next", on the Map as in the Manual: weapons and what loads them, herbs, sprays
-  and ribbons. A key or a thing of the story keeps its name back until it is carried or put in the box, or a step come to names it.
+- **RE2-32** What tells nothing has its name at "Where to go next", on the Map as in the Manual: the weapons a character starts with and what is for
+  them, herbs, sprays and ribbons. A key or a thing of the story keeps its name back until it is carried or put in the box, or a step come to names it.
 - **RE2-33** A key has no "×1" beside its picture; a thing that lies several to a square has its number.
 - **RE2-34** A pin can be told from the blue of the rooms: a locked door's is yellow like the door, and no pin has the app's blue.
   What heals is a green cross, apart from the bullets.
@@ -73,3 +73,7 @@ What was seen on the game's own screen, and what wasn't, is in the game's README
   laboratory's middle, on the Map.
 - **RE2-39** A thing carried has the name the game's own screen gives it, on its pin, in the Inventory and in the words, but where the game's is
   short for something or is the same for several.
+- **RE2-40** Any other weapon is held back as the story's things are, in the Manual, on the Map and in the item box, until it is carried or put in the box.
+  What is only for it goes with it, as shells name what fires them. No step, pin or other entry gives its name away before.
+- **RE2-41** Next's own mark has the step's place in fewer of the same words, without the floor it stands on. Missions still says the floor.
+- **RE2-42** Where a direction says that one thing comes before another can be taken, the room's script holds it back until then.

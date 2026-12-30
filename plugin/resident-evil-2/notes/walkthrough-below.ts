@@ -210,6 +210,7 @@ export const BELOW_CHAPTERS: readonly Re2Chapter[] = [
                 room: '610',
                 done: [tookLate(15)],
             },
+            /* the room's script makes the disk's spot nothing while its mark for the light is unset, and gives it back as the light is put on (RE2-42) */
             {
                 id: 'step_mo_disk',
                 title: 'Take the disk from the room with the culture machine',

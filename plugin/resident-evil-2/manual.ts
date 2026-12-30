@@ -4,10 +4,10 @@ import { RE2_CREATURES, RE2_FIGHTS, RE2_PUZZLES } from './notes/manual-creatures
 import { RE2_HOW_TO } from './notes/manual-how-to.js';
 import { RE2_PAPER_NOTES } from './notes/manual-papers.js';
 import type { Re2AtStep, Re2Creature, Re2Paper, Re2ThingNote } from './notes/manual-shape.js';
-import { RE2_KEY_NOTES, RE2_SUPPLY_NOTES, RE2_WEAPON_NOTES } from './notes/manual-things.js';
+import { RE2_CUSTOM_NOTES, RE2_KEY_NOTES, RE2_SUPPLY_NOTES, RE2_WEAPON_NOTES } from './notes/manual-things.js';
 import { been } from './notes/shape.js';
 import { re2CameTo, re2NamedFrom, re2PlayedIn, re2SignSet } from './steps.js';
-import { RE2_BOX, re2KindOf, re2ThingLabel } from './things.js';
+import { RE2_BOX, re2KindOf, re2ThingLabel, re2Waits, re2WeaponsLot } from './things.js';
 
 /*
  * The Manual: the words in `notes/manual-*`, each with what the save has to say before it is told. What a player hasn't met waits the
@@ -15,17 +15,19 @@ import { RE2_BOX, re2KindOf, re2ThingLabel } from './things.js';
  */
 
 const KIND_OF = new Map([...RE2_ITEMS].map(([number, id]) => [id, re2KindOf(number)] as const));
+const WAITING = new Set([...RE2_ITEMS].filter(([number, id]) => re2Waits(number, id)).map(([, id]) => id));
 
 const NOTES: readonly Re2ThingNote[] = [...RE2_WEAPON_NOTES, ...RE2_SUPPLY_NOTES, ...RE2_KEY_NOTES];
 const idsOf = ({ item, also = [] }: Re2ThingNote): readonly string[] => [item, ...also];
 
 /**
- * From when a key or a thing of the story's may be named: held, had once, or named by a step the player has come to. Things that go
- * together are named together: one of four plugs says there are four. The catalogue's own items wait the same way.
+ * From when a thing that waits may be named: held, had once, or named by a step the player has come to. Things that go together are
+ * named together: one of four plugs says there are four, and shells say what fires them. The catalogue's own items wait the same way.
  */
 export function re2MayName(id: string): Condition[] {
-    const note = NOTES.find(n => idsOf(n).includes(id));
-    const ids = note ? idsOf(note) : [id];
+    const lot = re2WeaponsLot(id);
+    const note = lot ? undefined : NOTES.find(n => idsOf(n).includes(id));
+    const ids = lot ?? (note ? idsOf(note) : [id]);
     const names = [...ids.map(re2ThingLabel), ...(note?.title === undefined ? [] : [note.title])];
     return [...ids.flatMap((id): Condition[] => [{ has: id }, { counter: RE2_BOX + id, gte: 0 }]), ...names.flatMap(re2NamedFrom), ...(note?.taken ?? []).map(re2SignSet)];
 }
@@ -33,12 +35,12 @@ export function re2MayName(id: string): Condition[] {
 /** What is carried from the start or used up as it is found: there is nothing to tick. */
 const isUnticked = ({ item, title }: Re2ThingNote): boolean => item === 'knife' || (KIND_OF.get(item) === 'supplies' && title === undefined);
 
-const thingGate = ({ item }: Re2ThingNote): { revealWhen?: Condition } => (KIND_OF.get(item) === 'keys' ? { revealWhen: { any: re2MayName(item) } } : {});
+const thingGate = ({ item }: Re2ThingNote): { revealWhen?: Condition } => (WAITING.has(item) ? { revealWhen: { any: re2MayName(item) } } : {});
 
 /** Its picture, and the tick of having it. Several things have no one square to be ticked by; one thing in another make has. */
 function pictureOf(note: Re2ThingNote): Pick<ReferenceEntry, 'item' | 'icon' | 'done'> {
     if (note.title !== undefined || isUnticked(note)) return { icon: note.item };
-    return note.also === undefined ? { item: note.item } : { icon: note.item, done: { any: idsOf(note).map((has): Condition => ({ has })) } };
+    return { item: note.item, ...(note.also === undefined ? {} : { done: { any: idsOf(note).map((has): Condition => ({ has })) } }) };
 }
 
 const thingEntry = (note: Re2ThingNote): ReferenceEntry => ({
@@ -82,6 +84,9 @@ function paperEntry({ number, place, room, taken, stories, use }: Re2Paper): Ref
     };
 }
 
+/** What a weapon with its parts on is like: told on its own square, as its name would give away the plain one's on a page. */
+export const RE2_ITEM_GUIDE: ReferenceEntry[] = RE2_CUSTOM_NOTES.map(thingEntry);
+
 const section = (id: string, title: string, intro: string, entries: ReferenceEntry[]): ReferenceSection => ({ id, title, intro, badge: '', defaultOpen: false, entries });
 
 export const RE2_MANUAL: ReferenceSection[] = [
@@ -92,7 +97,7 @@ export const RE2_MANUAL: ReferenceSection[] = [
         defaultOpen: false,
         entries: RE2_HOW_TO.map(({ id, title, lines, rows }) => ({ id: `how_${id}`, title, ...(lines ? { notes: [...lines] } : {}), ...(rows ? { rows: rows.map(r => ({ ...r })) } : {}) })),
     },
-    section('weapons', 'Weapons', 'What each is good for.', RE2_WEAPON_NOTES.map(thingEntry)),
+    section('weapons', 'Weapons', 'What each is good for. One is named when you have it, or something that is only for it.', RE2_WEAPON_NOTES.map(thingEntry)),
     section('supplies', 'Supplies', 'What loads, heals and saves.', RE2_SUPPLY_NOTES.map(thingEntry)),
     section('keys', 'Keys and other things', 'What each is for. One is named when you have it, or when Missions first speaks of it.', RE2_KEY_NOTES.map(thingEntry)),
     section('creatures', 'Creatures', 'Each is named once you have been where it is.', RE2_CREATURES.map(creatureEntry)),

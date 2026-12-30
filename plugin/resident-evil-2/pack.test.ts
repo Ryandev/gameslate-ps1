@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
-import { checkCatalogue, createEvaluationContext, createPackViewContext, evaluate, layoutSlotViews, spoilerProblems, themeProblems, themesTooClose, type GameState } from '@gameslate/sdk';
+import { checkCatalogue, createEvaluationContext, createPackViewContext, evaluate, layoutSlotViews, namesMatcher, spoilerProblems, themeProblems, themesTooClose, unseenNames, type GameState } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
 import plugin from '../live.js';
 import { CLAIRES_DISC, seedRe2Console, type Console } from './console.fixtures.js';
@@ -10,7 +10,8 @@ import { re2Pack } from './pack.js';
 import { readRe2Raw } from './raw.js';
 import { readRe2Floors } from './sheets.js';
 import { re2State } from './source.js';
-import { RE2_BOX, RE2_NAMED_ANYWAY } from './things.js';
+import { RE2_ITEMS } from './items.js';
+import { RE2_BOX, RE2_NAMED_ANYWAY, re2ItemLabel, re2ThingLabel } from './things.js';
 
 /** One of the build's own checks of the plugin's code: what it finds, or nothing. */
 type Finder<Name extends string> = Record<Name, (files: string[], root: string) => string | undefined>;
@@ -56,18 +57,42 @@ describe('Resident Evil 2’s pages', () => {
         expect(drawn(stateOf(title))).toEqual([]);
     });
 
-    it('RE2-32: names weapons and supplies whatever is carried, and a key only once it is carried or put in the box', () => {
-        const nameOf = (id: string, state: GameState) => {
-            const { revealWhen } = catalogue.items.find(i => i.id === id) ?? {};
-            return revealWhen && evaluate(revealWhen, state, createEvaluationContext(catalogue, state));
-        };
-        const bare = { ...stateOf(), inventory: ['handgun-leon'], counters: {} };
-        const plain = catalogue.items.filter(i => i.category !== 'Keys and other things').map(i => i.id);
-        expect(plain).toEqual(expect.arrayContaining(['green-herb', 'handgun-bullets', 'knife', 'shotgun']));
-        expect(plain.filter(id => nameOf(id, bare) !== 'met')).toEqual([]);
+    const nameOf = (id: string, state: GameState) => {
+        const { revealWhen } = catalogue.items.find(i => i.id === id) ?? {};
+        return revealWhen && evaluate(revealWhen, state, createEvaluationContext(catalogue, state));
+    };
+    const bare = { ...stateOf(), inventory: ['handgun-leon'], counters: {} };
+
+    it('RE2-32: names what tells nothing whatever is carried, and a key only once it is carried or put in the box', () => {
+        const plain = catalogue.items.filter(i => i.category !== 'Keys and other things' && nameOf(i.id, bare) === 'met').map(i => i.id);
+        const herbs = [...RE2_ITEMS.values()].filter(id => id.includes('herb'));
+        expect(plain.sort()).toEqual(['knife', 'handgun-leon', 'handgun-claire', 'handgun-bullets', 'handgun-parts', 'ink-ribbon', 'first-aid-spray', ...herbs].sort());
+        expect([...new Set(plain.map(re2ThingLabel))].sort()).toEqual([...new Set(RE2_NAMED_ANYWAY)].sort());
         expect(nameOf('diamond-key', bare)).not.toBe('met');
         expect(nameOf('diamond-key', { ...bare, inventory: ['diamond-key'] })).toBe('met');
         expect(nameOf('diamond-key', { ...bare, counters: { [`${RE2_BOX}diamond-key`]: 1 } })).toBe('met');
+    });
+
+    it('RE2-40: names no weapon before it, or what is only for it, is carried or in the box, and then with all that goes with it', () => {
+        const waiting = catalogue.items.filter(i => i.category !== 'Keys and other things' && !RE2_NAMED_ANYWAY.includes(i.label)).map(i => i.id);
+        expect(waiting).toEqual(expect.arrayContaining(['shotgun', 'rocket-launcher', 'gatling-gun', 'magnum-bullets', 'acid-rounds', 'fuel-tank']));
+        expect(waiting.filter(id => nameOf(id, bare) === 'met')).toEqual([]);
+        for (const id of waiting) for (const state of [{ ...bare, inventory: [id] }, { ...bare, counters: { [`${RE2_BOX}${id}`]: 1 } }]) expect(nameOf(id, state), id).toBe('met');
+        const armed = { ...bare, inventory: ['handgun-leon', 'custom-shotgun'] };
+        expect(waiting.filter(id => nameOf(id, armed) === 'met').sort()).toEqual(['custom-shotgun', 'shotgun', 'shotgun-parts', 'shotgun-shells']);
+    });
+
+    it('RE2-40: gives no weapon’s name away on a pin, in a step or in any words of the Manual but its own', () => {
+        const hidden = unseenNames({ catalogue, state: bare, ctx: createEvaluationContext(catalogue, bare), level: 'left', isRevealed: () => false, unvisitedAreas: [] });
+        const isHeldBack = namesMatcher(hidden);
+        const labels = [...RE2_ITEMS].filter(([, id]) => /shotgun|magnum|grenade|rounds|launcher|bowgun|colt|sparkshot|submachine|flamethrower|gatling|fuel/.test(id)).map(([item]) => re2ItemLabel(item));
+        expect(labels.length).toBeGreaterThan(20);
+        expect(labels.filter(label => !isHeldBack(label))).toEqual([]);
+        const namesOne = namesMatcher([...labels, 'Colt']);
+        const steps = catalogue.walkthrough?.chapters.flatMap(c => c.steps.flatMap(s => [s.title, s.text ?? ''])) ?? [];
+        const others = (catalogue.reference ?? []).flatMap(s => [s.intro ?? '', ...s.entries.filter(e => !labels.includes(e.title)).flatMap(e => [e.title, e.summary ?? '', ...(e.notes ?? [])])]);
+        expect(steps.length).toBeGreaterThan(80);
+        expect([...steps, ...others].filter(namesOne)).toEqual([]);
     });
 
     it('RE2-36: lists a key that is left in the item box, by name, and none that isn’t there', () => {

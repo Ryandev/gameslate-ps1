@@ -3,12 +3,12 @@ import { psxTheme } from '../psx-theme.js';
 import { RE2_GAME_ID } from './addresses.js';
 import { RE2_FLAG_SETS } from './flag-sets.js';
 import { RE2_ITEMS } from './items.js';
-import { re2MayName, RE2_MANUAL } from './manual.js';
+import { re2MayName, RE2_ITEM_GUIDE, RE2_MANUAL } from './manual.js';
 import { PIN_CATEGORIES } from './pin-categories.js';
 import { isRe2Place, re2PlaceName } from './places.js';
 import { RE2_MENUS_ID } from './source.js';
 import { RE2_WALKTHROUGH } from './steps.js';
-import { RE2_BOX, re2KindOf, re2ThingLabel, type Re2ThingKind } from './things.js';
+import { RE2_BOX, re2KindOf, re2ThingLabel, re2Waits, type Re2ThingKind } from './things.js';
 
 /*
  * Resident Evil 2's pages: what is carried, how the player is, and the names of the Map's places and marks. The look is the
@@ -24,7 +24,7 @@ const GRIDS: readonly { readonly kind: BagKind; readonly title: string }[] = [
 /** The game's own bag has eight or ten squares, two across: four is what a phone shows well. */
 const COLUMNS = 4;
 
-const things = [...RE2_ITEMS].map(([number, id]) => ({ id, kind: re2KindOf(number), label: re2ThingLabel(id) }));
+const things = [...RE2_ITEMS].map(([number, id]) => ({ id, kind: re2KindOf(number), waits: re2Waits(number, id), label: re2ThingLabel(id) }));
 const titleOf = (kind: Re2ThingKind): string | undefined => GRIDS.find(g => g.kind === kind)?.title;
 
 const heldSlot = (id: string): CatalogueSlot => ({ id, when: { all: [{ flag: 'bagRead' }, { has: id }] } });
@@ -42,23 +42,23 @@ const inPlay = { not: { at: RE2_MENUS_ID } };
 const ALWAYS: Condition = { any: [{ at: RE2_MENUS_ID }, inPlay] };
 
 /**
- * From when a thing has its name, on the Map too. Without a word here the app holds back whatever isn't carried yet. Weapons and what
- * loads them, herbs and ribbons tell nothing; the keys and the story's things do, and wait until carried or named by a step come to.
+ * From when a thing has its name, on the Map too. Without a word here the app holds back whatever isn't carried yet. What a character
+ * starts with, herbs and ribbons tell nothing; the rest waits until carried, or named by a step come to.
  */
-const namedFrom = (kind: Re2ThingKind, id: string): Condition => (kind === 'keys' ? { any: re2MayName(id) } : ALWAYS);
+const namedFrom = (waits: boolean, id: string): Condition => (waits ? { any: re2MayName(id) } : ALWAYS);
 
 const catalogue: Catalogue = {
-    items: things.map(({ id, kind, label }) => ({
+    items: things.map(({ id, kind, waits, label }) => ({
         id,
         label,
         icon: id,
         category: titleOf(kind),
         /* one of a kind has no number beside it: two small keys lie in one square, as rounds do */
         ...((kind === 'keys' && id !== 'small-key') || id === 'knife' ? {} : { count: id }),
-        revealWhen: namedFrom(kind, id),
+        revealWhen: namedFrom(waits, id),
     })),
-    counters: things.flatMap(({ id, kind, label }) => {
-        const revealWhen = namedFrom(kind, id);
+    counters: things.flatMap(({ id, waits, label }) => {
+        const revealWhen = namedFrom(waits, id);
         return [
             { id, label: `${label} carried`, amount: true as const, revealWhen },
             { id: RE2_BOX + id, label, amount: true as const, revealWhen },
@@ -71,6 +71,7 @@ const catalogue: Catalogue = {
     missions: [],
     walkthrough: RE2_WALKTHROUGH,
     reference: RE2_MANUAL,
+    itemGuide: RE2_ITEM_GUIDE,
     collectibles: [],
     chips: [
         {

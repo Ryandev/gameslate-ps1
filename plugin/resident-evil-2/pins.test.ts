@@ -1,6 +1,9 @@
 import { evaluate, createEvaluationContext, type GameState, type MapLandmark } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
 import { HERE, seedRe2Console } from './console.fixtures.js';
+import { re2PinPlace } from './goals.js';
+import { RE2_CHAPTERS } from './notes/walkthrough.js';
+import { re2StepPin } from './steps.js';
 import { re2Pack } from './pack.js';
 import { re2PinsOn, type Re2Story } from './pins.js';
 import { re2BeenFlag } from './places.js';
@@ -105,6 +108,13 @@ describe("Resident Evil 2: the Map's pins", () => {
     it('RE2-17: says so of a door that opens from its other side, on the side where it doesn’t', () => {
         const pins = pinsOf(story(door({ key: 255 }), door({ lock: 9, key: 254 })));
         expect(pins.map(p => p.label)).toEqual(['Door locked from the other side']);
+    });
+
+    it('RE2-41: gives Next’s own mark the step’s place without its floor', () => {
+        const marks = floors.flatMap((_, floor) => re2PinsOn([], floors, floorOf)(floor)).filter(p => p.goal && !p.goal.always);
+        const places = new Map(RE2_CHAPTERS.flatMap(c => c.steps).map(s => [re2StepPin(s), re2PinPlace(s.place)]));
+        expect(marks.length).toBeGreaterThan(0);
+        expect(marks.filter(p => p.label !== places.get(p.goal?.pinId ?? '')).map(p => p.id)).toEqual([]);
     });
 
     it('RE2-34: gives every pin a colour that isn’t the rooms’ blue, and a door its own', () => {

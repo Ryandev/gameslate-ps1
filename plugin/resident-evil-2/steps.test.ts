@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { CLAIRES_DISC, LEONS_DISC, seedRe2Console } from './console.fixtures.js';
 import { RE2_SAVE, RE2_STATUS } from './addresses.js';
 import { RE2_ALL_GROUPS } from './evidence.js';
+import { re2PinPlace } from './goals.js';
 import type { Re2Sign, Re2Step, Re2StoryId } from './notes/shape.js';
 import { RE2_CHAPTERS } from './notes/walkthrough.js';
 import { re2Pack } from './pack.js';
@@ -132,6 +133,14 @@ describe('Resident Evil 2: the walkthrough', () => {
         /* the same marks in the same room, but for a thing that waits in it for one character only, is one step in two copies */
         const twice = STEPS.filter((s, i) => s.done.length > 0 && STEPS.findIndex(t => t.room === s.room && JSON.stringify(t.done) === JSON.stringify(s.done)) !== i);
         expect(twice.map(s => s.id).sort()).toEqual(['step_diamond_cb', 'step_fire_a', 'step_heart_key_l', 'step_power_key']);
+    });
+
+    it('RE2-41: a pin of Next’s has the step’s own place in fewer words, without the floor it stands on', () => {
+        expect(['1F, the room behind the briefing room', '1F, the room south of the west office', '2F, the S.T.A.R.S. office', 'B1 of the sewer, over the fan', 'B2 of the laboratory', 'Behind the station', 'The train'].map(re2PinPlace)).toEqual([
+            'Behind the briefing room', 'South of the west office', 'The S.T.A.R.S. office', 'Over the fan', 'B2 of the laboratory', 'Behind the station', 'The train',
+        ]);
+        expect(STEPS.map(s => re2PinPlace(s.place)).filter(p => /^B?\d+F?,|^[a-z]/.test(p) || p === '')).toEqual([]);
+        for (const s of STEPS) expect(s.place.toLowerCase(), s.id).toContain(re2PinPlace(s.place).toLowerCase());
     });
 
     it('RE2-23: says nobody’s name and no fight’s, in a title or a direction', () => {

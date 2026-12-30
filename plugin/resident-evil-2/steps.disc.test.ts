@@ -8,7 +8,7 @@ import type { Re2Sign, Re2StoryId } from './notes/shape.js';
 import { RE2_CHAPTERS } from './notes/walkthrough.js';
 import { re2KnownIn } from './pins.js';
 import { RE2_PLACE_IDS } from './places.js';
-import { RE2_ROOM_HEADER_BYTES, re2FoundIn, re2MayBe, re2ScriptParts, re2SetsIn, type Re2When } from './scripts.js';
+import { RE2_ROOM_HEADER_BYTES, RE2_STEP_BYTES, re2FoundIn, re2MayBe, re2ScriptParts, re2ScriptsIn, re2SetsIn, type Re2When } from './scripts.js';
 import { re2StepPin } from './steps.js';
 
 /* The steps against what the discs' own scripts do with the marks they end on: the script is the authority, never the pack. */
@@ -44,6 +44,36 @@ function changesOn(disc: PsxDisc): MarkChange[] {
         const taken = re2FoundIn(parts).flatMap(f => (f.kind === 'thing' ? [{ bank: Number(room[0]) >= 5 ? BANKS.latePickups : BANKS.pickups, mark: f.mark, value: 1, item: f.item, when: f.when }] : []));
         return [...taken, ...re2SetsIn(parts).map(set => ({ ...set, item: undefined }))].filter(c => !isTesters(c.when)).map(({ bank, mark, value, item, when }) => ({ room, bank, mark, value, item, stories: storiesOf(when) }));
     });
+}
+
+/** A step of a script that makes a spot of the room a thing to take, or with nothing in it but noughts makes it nothing. */
+const REMAKES = { step: 0x46, spot: 1, item: 4 } as const;
+const TEST = 0x21;
+const SET = 0x22;
+/** What the light of the room with the culture machine is kept by, and the disk that lies there. */
+const LIGHT = { bank: 4, mark: 100 } as const;
+const MO_DISK = 96;
+
+/** Every remaking of a spot in a room's scripts: what of, and whether the step before it asks for the light to be off, or puts it on. */
+function remakesIn(disc: PsxDisc, name: string): { readonly spot: number; readonly item: number; readonly lightBefore: 'asked for off' | 'put on' | undefined }[] {
+    const file = ['PL0/RDT', 'PL1/RDT'].flatMap(folder => disc.listDir(folder)).find(f => f.name.startsWith(name));
+    if (!file) throw new Error(`no ${name}`);
+    const parts = re2ScriptParts(new Bytes(disc.readRange(file.lba, RE2_ROOM_HEADER_BYTES)), file.size).map(({ from, to }) => new Bytes(disc.readRange(file.lba, to - from, from)));
+    return parts.flatMap(part =>
+        re2ScriptsIn(part).flatMap(({ from, end }) => {
+            const remakes: ReturnType<typeof remakesIn> = [];
+            let lightBefore: ReturnType<typeof remakesIn>[number]['lightBefore'];
+            for (let at = from; at < end; at += RE2_STEP_BYTES[part.readUInt8(at)] ?? NaN) {
+                const kind = part.readUInt8(at);
+                if ((kind === TEST || kind === SET) && part.readUInt8(at + 1) === LIGHT.bank && part.readUInt8(at + 2) === LIGHT.mark) {
+                    const value = part.readUInt8(at + 3);
+                    lightBefore = kind === SET && value === 1 ? 'put on' : kind === TEST && value === 0 ? 'asked for off' : undefined;
+                }
+                if (kind === REMAKES.step) remakes.push({ spot: part.readUInt8(at + REMAKES.spot), item: part.readUInt8(at + REMAKES.item), lightBefore });
+            }
+            return remakes;
+        }),
+    );
 }
 
 type Step = (typeof STEPS)[number];
@@ -150,6 +180,21 @@ describe.runIf(DISCS.length > 1)("Resident Evil 2: the walkthrough, against the 
 
     it('RE2-20: no script ever takes such a mark back', () => {
         expect(STEPS.flatMap(step => signsOf(step).flatMap(sign => setters(sign, 0).map(r => `${step.id} in ${r.room}`)))).toEqual([]);
+    });
+
+    it('RE2-42: the MO Disk can’t be taken while its room is dark, and can once the light is on', () => {
+        const step = STEPS.find(s => s.id === 'step_mo_disk');
+        expect(step?.text).toContain('Turn on the light');
+        for (const at of DISCS) {
+            const disc = openPsxDisc(fileAt(at));
+            if (!disc) throw new Error('not a disc');
+            const remakes = remakesIn(disc, `ROOM${step?.room}`);
+            const given = remakes.filter(r => r.item === MO_DISK);
+            expect(given.map(r => r.lightBefore)).toEqual(given.map(() => 'put on'));
+            expect(given.length).toBeGreaterThan(0);
+            /* the same spot is made nothing where the light is off as the room is come into */
+            expect(remakes.filter(r => r.spot === given[0]?.spot && r.item === 0).map(r => r.lightBefore)).toEqual(['asked for off']);
+        }
     });
 
     it('RE2-22: every step has its mark on a floor of the place it names, in every story, on the page the game has its room on', () => {

@@ -35,8 +35,29 @@ export function re2KindOf(item: number): Re2ThingKind {
 export type Re2PinCategory = Re2ThingKind | 'healing';
 export const re2PinCategoryOf = (item: number): Re2PinCategory => (/herb|spray/.test(RE2_ITEMS.get(item) ?? '') ? 'healing' : re2KindOf(item));
 
-/** What tells nothing of the story is named whatever is carried: every weapon, and all that loads, heals or saves. */
-export const RE2_NAMED_ANYWAY: readonly string[] = [...RE2_ITEMS].filter(([item]) => re2KindOf(item) !== 'keys').map(([, id]) => re2ThingLabel(id));
+/** Carried from the first minute, by one character or the other. */
+const STARTED_WITH: readonly string[] = ['knife', 'handgun-leon', 'handgun-claire'];
+/** A weapon, what it is made into, and what is only for it: the name of one gives away the others'. */
+const GO_TOGETHER: readonly (readonly string[])[] = [
+    ['custom-handgun'],
+    ['shotgun', 'custom-shotgun', 'shotgun-shells', 'shotgun-parts'],
+    ['magnum', 'custom-magnum', 'magnum-bullets', 'magnum-parts'],
+    ['grenade-launcher', 'grenade-launcher-flame', 'grenade-launcher-acid', 'grenade-rounds', 'flame-rounds', 'acid-rounds'],
+    ['bowgun', 'bowgun-bolts'],
+    ['sparkshot', 'sparkshot-rounds'],
+    ['submachine-gun', 'submachine-gun-bullets'],
+    ['flamethrower', 'fuel-tank'],
+];
+export const re2WeaponsLot = (id: string): readonly string[] | undefined => GO_TOGETHER.find(ids => ids.includes(id));
+
+/** Whether a thing's name waits. A key's and a story thing's does, and a weapon's with all that is only for it, but for those a character starts with. */
+export const re2Waits = (item: number, id: string): boolean => {
+    const kind = re2KindOf(item);
+    return kind === 'keys' || (kind === 'weapons' ? !STARTED_WITH.includes(id) : re2WeaponsLot(id) !== undefined);
+};
+
+/** Named whatever is carried: what a character starts with, and what heals, saves or is for the handgun. */
+export const RE2_NAMED_ANYWAY: readonly string[] = [...RE2_ITEMS].filter(([item, id]) => !re2Waits(item, id)).map(([, id]) => re2ThingLabel(id));
 
 /** What a number is called on a pin. */
 export const re2ItemLabel = (item: number): string => {

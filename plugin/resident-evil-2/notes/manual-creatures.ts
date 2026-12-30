@@ -25,7 +25,7 @@ export const RE2_CREATURES: readonly Re2Creature[] = [
         notes: [
             'Walk, don’t run, and one that hasn’t noticed you may stay where it is.',
             'Look for them on ceilings. Their tongue reaches far, and their leap takes a great deal off you.',
-            'When you must fight, use the strongest thing you can spare. Acid Rounds and shotgun shells do well.',
+            'When you must fight, use the strongest thing you can spare. Acid does well, and so does shot that spreads.',
             'In the laboratory there is a darker kind, and it takes more.',
         ],
         kinds: [0x22, 0x24],
@@ -67,7 +67,7 @@ export const RE2_FIGHTS: readonly Re2AtStep[] = [
         summary: 'Mind the edge.',
         from: ['step_below_chief'],
         stories: ['claire-a'],
-        notes: ['Something large and slow that keeps coughing up small ones. Acid Rounds are best for it. Leave the small ones, and don’t let them pen you in at the edge.'],
+        notes: ['Something large and slow that keeps coughing up small ones. Acid is best for it. Leave the small ones, and don’t let them pen you in at the edge.'],
     },
     {
         id: 'platform_b',

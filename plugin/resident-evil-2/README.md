@@ -87,8 +87,8 @@ they disagree.
 ### The Manual
 
 - **The words are ours** (`notes/manual-*.ts`); what decides when each is told is in `manual.ts`. A key waits until it is carried, put in the box or
-  named by a step come to, a creature until its room is been in, a fight and a puzzle until their step, a paper until its room. Weapons, bullets,
-  herbs and ribbons are named from the start. What only the other character has isn't listed.
+  named by a step come to, a creature until its room is been in, a fight and a puzzle until their step, a paper until its room. A weapon waits
+  until it, or something only for it, is carried or in the box; the ones a character starts with, herbs and ribbons are named from the start. What only the other character has isn't listed.
 - **Held to the discs** (`manual.disc.test.ts`): the room a thing is for asks for it by its number, or a lock does; every creature's kind is placed by the
   scripts of the rooms that name it; every paper is in its room, by its own mark.
 - **Checked in the guides**: the safe's number, the order of the burners, the advice on weapons and creatures.
