@@ -3,11 +3,9 @@ import type { LomRoomFloorplan } from './skmap.js';
 /*
  * What a room is called on the Map. The disc has no names for its rooms, only the short codes their
  * files go by, which players never see: where a code plainly says what the room is (and its painting
- * shows it) it gets that word, and every other room is an area of its land. Rooms of a land that would
- * share a name are numbered from the second on, in the disc's own order.
+ * shows it) it gets that word, and every other room goes by its land and a number: "Junkyard, 3". Rooms of a
+ * land that would share a word are numbered from the second on. Numbers follow the disc's own order.
  */
-
-const AREA = 'Area';
 
 /** a scene's code, or the end of it that means the same in every land */
 const ROOM_WORDS: Readonly<Record<string, string>> = {
@@ -46,18 +44,28 @@ const ROOM_WORDS: Readonly<Record<string, string>> = {
     VLLG: 'Village',
 };
 
-const wordFor = (code: string): string => ROOM_WORDS[code] ?? ROOM_WORDS[code.slice(code.indexOf('_') + 1)] ?? AREA;
+const findWord = (code: string): string | undefined => ROOM_WORDS[code] ?? ROOM_WORDS[code.slice(code.indexOf('_') + 1)];
+
+export interface LomRoomName {
+    /** what a doorway to it says it leads to */
+    readonly door: string;
+    /** its floor's, which says the land too; the land is in either only once */
+    readonly floor: string;
+}
 
 /** Each of a land's rooms' names by its scene, no two alike. */
-export function lomRoomNames(rooms: ReadonlyArray<Pick<LomRoomFloorplan, 'sceneId' | 'sceneCode'>>): Map<number, string> {
+export function lomRoomNames(land: string, rooms: ReadonlyArray<Pick<LomRoomFloorplan, 'sceneId' | 'sceneCode'>>): Map<number, LomRoomName> {
     const sorted = [...rooms].sort((a, b) => a.sceneId - b.sceneId);
-    const seen = new Map<string, number>();
+    const seen = new Map<string | undefined, number>();
     return new Map(
         sorted.map(({ sceneId, sceneCode }) => {
-            const word = wordFor(sceneCode);
+            const word = findWord(sceneCode);
             const nth = (seen.get(word) ?? 0) + 1;
             seen.set(word, nth);
-            return [sceneId, word !== AREA && nth === 1 ? word : `${word} ${nth}`];
+            if (word === undefined) return [sceneId, { door: `${land}, ${nth}`, floor: `${land}, ${nth}` }];
+            const door = nth === 1 ? word : `${word} ${nth}`;
+            /* the Orchard's one room is the Orchard */
+            return [sceneId, { door, floor: word === land ? door : `${land} — ${door}` }];
         }),
     );
 }

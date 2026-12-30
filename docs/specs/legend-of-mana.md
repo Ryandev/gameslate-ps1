@@ -50,8 +50,8 @@ Sonic Unleashed's: Ref read like the manuals that used to come with games.
   ground at a slant, a pixel up for two steps north or one of height, so the map is drawn that way too, and what
   stands on raised ground is put where it is painted. The arrow points the way the painting shows the player facing.
 - **LOM-16** What a scene opens with hidden stays out of its picture: the game shows it later.
-- **LOM-17** A room's name is in words, never the code its file goes by: what the room plainly is, or an area of its
-  land with a number, and no two rooms of a land alike. A doorway is named after where it leads.
+- **LOM-17** A room's name is in words, never the code its file goes by: what the room plainly is, or its
+  land with a number ("Junkyard, 3"), the land's name said once, and no two rooms of a land alike. A doorway is named after where it leads.
 - **LOM-18** The World Map is the game's own painting of Fa'Diel, built from the player's disc: the whole world the
   player picks a part of as the game starts, with the player's pointer on its own cell of the part they picked. The
   grid of cells stays as the other view. No land is drawn on it, placed or not, so none is given away.

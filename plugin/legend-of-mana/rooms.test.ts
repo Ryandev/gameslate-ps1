@@ -21,14 +21,23 @@ const NO_WAY_OUT = [774, 779, 98];
 const room = (sceneId: number, sceneCode: string) => ({ sceneId, sceneCode });
 
 describe("Legend of Mana's room names", () => {
-    it('LOM-17: a room is what its code plainly says, and an area of its land where it says nothing', () => {
-        const names = lomRoomNames([room(40, 'HTW_X100'), room(18, 'HTW_PRK0'), room(30, 'HTW_X200')]);
-        expect([...names]).toEqual([[18, 'Park'], [30, 'Area 1'], [40, 'Area 2']]);
+    it('LOM-17: a room is what its code plainly says, and its land with a number where it says nothing', () => {
+        const names = lomRoomNames('Domina', [room(40, 'HTW_X100'), room(18, 'HTW_PRK0'), room(30, 'HTW_X200')]);
+        expect([...names]).toEqual([
+            [18, { door: 'Park', floor: 'Domina — Park' }],
+            /* the land once, in either */
+            [30, { door: 'Domina, 1', floor: 'Domina, 1' }],
+            [40, { door: 'Domina, 2', floor: 'Domina, 2' }],
+        ]);
+    });
+
+    it('LOM-17: a room with its land’s own name says it once', () => {
+        expect([...lomRoomNames('Orchard', [room(22, 'MHM_GDN0')]).values()]).toEqual([{ door: 'Orchard', floor: 'Orchard' }]);
     });
 
     it('LOM-17: rooms that would share a name are numbered from the second on, in the order of the disc', () => {
-        const names = lomRoomNames([room(39, 'HTW_INN1'), room(38, 'HTW_INN0'), room(40, 'HTW_INN2')]);
-        expect([...names.values()]).toEqual(['Inn', 'Inn Bedroom', 'Inn Bedroom 2']);
+        const names = lomRoomNames('Domina', [room(39, 'HTW_INN1'), room(38, 'HTW_INN0'), room(40, 'HTW_INN2')]);
+        expect([...names.values()].map(n => n.door)).toEqual(['Inn', 'Inn Bedroom', 'Inn Bedroom 2']);
     });
 
     const rom = process.env['LOM_ROM'] ?? '';
@@ -40,8 +49,9 @@ describe("Legend of Mana's room names", () => {
                 const layers = buildLomLandMap(land, rooms, index).location.map?.layers ?? [];
                 expect(layers.length, land.id).toBeGreaterThan(0);
                 expect(new Set(layers.map(l => l.name)).size, land.id).toBe(layers.length);
+                for (const { name } of layers) expect(name.split(land.name), name).toHaveLength(2);
                 const shown = layers.flatMap(l => [l.name, ...l.landmarks.map(p => p.label)]).join('\n');
-                expect(shown).not.toMatch(/_|\(|Scene \d/);
+                expect(shown).not.toMatch(/_|\(|Scene \d|\bArea \d/);
                 for (const { sceneCode } of rooms) expect(shown).not.toContain(sceneCode);
             }
         });

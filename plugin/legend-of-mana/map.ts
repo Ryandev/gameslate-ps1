@@ -1,6 +1,7 @@
 /*! Derived from celophi/lom-decomp (MIT, Copyright (c) 2026 Christopher Harris) */
 import {
     extent,
+    guardNotNull,
     type FloorplanDrawingOutput,
     type FloorplanLayer,
     type LocalManifest,
@@ -11,7 +12,7 @@ import { treasurePins } from '../treasure-pins.js';
 import { PIN_CATEGORIES } from './pin-categories.js';
 import { LOM_CHESTS_SET } from './addresses.js';
 import { lomLandsMeet, lomLocationName } from './places.js';
-import { lomRoomNames } from './rooms.js';
+import { lomRoomNames, type LomRoomName } from './rooms.js';
 import { LOM_DEPTH_PER_PX, type LomPicture } from './scene-picture.js';
 import { LOM_WORLD_MAP_TARGET, lomFloorHeight, type LomDiscIndex, type LomRoomFloorplan, type LomWalkmeshPolygon } from './skmap.js';
 
@@ -242,7 +243,7 @@ export type LomNames = Pick<LomDiscIndex, 'findLand' | 'itemName'>;
 function landmarksForLomRoom(
     landId: string,
     room: LomRoomFloorplan,
-    names: ReadonlyMap<number, string>,
+    names: ReadonlyMap<number, LomRoomName>,
     disc: LomNames,
 ): MapLandmark[] {
     const pins: MapLandmark[] = [];
@@ -250,7 +251,7 @@ function landmarksForLomRoom(
         if (sceneId === LOM_WORLD_MAP_TARGET) return "To Fa'Diel World Map";
         const land = disc.findLand(sceneId);
         if (land !== undefined && land !== landId) return `To ${lomLocationName(land)}`;
-        const name = names.get(sceneId);
+        const name = names.get(sceneId)?.door;
         /* a scene the build draws no room for has no name to give */
         return name === undefined ? 'Doorway' : `To ${name}`;
     };
@@ -298,13 +299,15 @@ export function buildLomLandMap(
         throw new Error(`${opts.id}: no field scenes found on Legend of Mana disc`);
     }
     const sorted = [...rooms].sort((a, b) => a.sceneId - b.sceneId);
-    const names = lomRoomNames(sorted);
+    const names = lomRoomNames(opts.name, sorted);
     const layerIdOf = (sceneId: number) =>
         sorted.length === 1 ? opts.id : `${opts.id}-s${sceneId}`;
 
     const built = sorted.map((room, index) => {
         const { fit, drawing } = lomRoomToDrawing(room);
         const id = layerIdOf(room.sceneId);
+        const name = names.get(room.sceneId)?.floor;
+        guardNotNull(name, `scene ${room.sceneId} has no name`);
         return {
             id,
             drawing,
@@ -312,7 +315,7 @@ export function buildLomLandMap(
             fit,
             layer: {
                 id,
-                name: `${opts.name} — ${names.get(room.sceneId)}`,
+                name,
                 priority: index + 1,
                 rooms: [room.sceneId],
                 svg: `maps/${id}.svg`,
