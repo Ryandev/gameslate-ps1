@@ -81,7 +81,8 @@ What was seen on the game's own screen, and what wasn't, is in the game's README
   mark set, with only what the steps before it give. The way is found by the doors, their keys, what a script shuts and opens, and what a place asks for. A step's
   mark is of the same thing in every room of its story. Claire's crank can be had in two places, and either ends the step.
   Each way a step ends can happen, and to the one whose story it is: what the partner takes stays with the partner, but for what a script hands over. Claire's step
-  for the dump in the second story ends as she comes in, since nobody can be there before her.
+  for the dump in the second story ends as she comes in, since nobody can be there before the way down
+  from the chief's room is open. Only a player who opens it before the partner's part could walk the partner there first.
   What the test can't see, so that it finds more than there is: a thing used up still opens the next place that asks for it, what is left behind a way that goes
   only one way can still be fetched, a door that a mark shuts for good stays open, and the partner may walk on past where they are handed back. A mark no script
   sets counts as set, and a thing no step says to take is taken: the test names each, by the story.

@@ -34,6 +34,8 @@ const DEEDS: Re2Start['deeds'] = [
 const PICTURE = '21b>308';
 /** The dump, the room the partner is played from in Claire's second story, and the mark of the way down under the chief's room. */
 const [DUMP, PARTNERS_START, WAY_DOWN] = ['410', '30d', markKey(BANKS.story, 58)];
+/** The mark that opens the door between the kennel's basement and the sewer, set on its sewer side. */
+const DOOR_FROM_THE_SEWER = markKey(BANKS.story, 88);
 /** The medal the partner finds and throws away: walking on past the hand-over, they would put it in the wall for her. */
 const PARTNERS_MEDAL = markKey(BANKS.pickups, 45);
 const CARRIES = { leon: [ITEM.knife, ITEM.handgunLeon, ITEM.lighter], claire: [ITEM.knife, ITEM.handgunClaire, ITEM.lockpick] } as const;
@@ -164,6 +166,11 @@ describe.runIf(DISCS.length > 1)("Resident Evil 2: each story, by the discs' own
         const early = play('claire-b', [WAY_DOWN]);
         expect(early.partnersRooms.has(PARTNERS_START)).toBe(true);
         expect(early.rooms.has(DUMP)).toBe(false);
+        /* with that open first, the partner's only way is back up through the station and down there: shut anywhere along it, there is none */
+        for (const shut of ['21b>308', '300>309', '309>30a', '400>401', '401>404']) {
+            const { partnersRooms } = playRe2(worldOf('claire-b'), { ...startOf('claire-b'), closed: [shut] }, new Set([DOOR_FROM_THE_SEWER]));
+            expect(partnersRooms.has(PARTNERS_START) && !partnersRooms.has(DUMP), shut).toBe(true);
+        }
         /* and she comes there herself */
         expect(play('claire-b', [PARTNERS_START]).ownRooms.has(DUMP)).toBe(true);
     });
