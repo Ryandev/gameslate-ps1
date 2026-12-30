@@ -37,6 +37,12 @@ export const SOTN_TIME_ATTACK_COUNT = 32;
  */
 export const SOTN_RICHTER_ELIMINATED_EVENTS: readonly number[] = [4, 9, 12, 14, 26];
 /*
+ * What only happens to Alucard, though Richter's game sets no record of it (SOTN-161): the prologue (0), a stage his game
+ * doesn't start in; Death's theft (23), whose scene goes away for him (`st/no3/cutscene.c`); and the Holy Glasses (24),
+ * past a floor that opens for two worn rings (`st/no0/clock_room.c`), where he wears nothing.
+ */
+export const SOTN_ALUCARDS_EVENTS: readonly number[] = [0, 23, 24];
+/*
  * `g_Settings.D_8003CB00` (+0x108): bit `eventId` set by `TimeAttackController(eventId,
  * TIMEATTACK_SET_VISITED)` as a boss fight begins (`dra/timeattack.c`; e.g. `nz0/bossfight.c`
  * once the doors close and the player walks in). Cleared on power-on and a new game; a loaded save

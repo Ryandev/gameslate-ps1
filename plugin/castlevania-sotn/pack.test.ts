@@ -1,4 +1,5 @@
-import { createEvaluationContext, evaluate, findCounterChecklist, getMissionReach, progressCountProblems, readCounterView, type GameState } from '@gameslate/sdk';
+import { createEvaluationContext, evaluate, findCounterChecklist, getMissionReach, isMissionAvailable, progressCountProblems, readCounterView, type GameState } from '@gameslate/sdk';
+import { playAsNext } from '@gameslate/sdk/testing';
 import { describe, expect, it } from 'vitest';
 import { caveatAbout, caveatsIn, readReadme } from '../readme-sections.js';
 import { SOTN_RICHTER_ELIMINATED_EVENTS } from './addresses.js';
@@ -63,7 +64,7 @@ describe('Castlevania: Symphony of the Night pack', () => {
         }
     });
 
-    it("SOTN-41: the five events a Richter game marks as not his are hidden in his game, and only those", () => {
+    it("SOTN-41: SOTN-161: what a Richter game marks as not his, and what only happens to Alucard, is hidden in his game, and only that", () => {
         const play = (isRichter: boolean): GameState => ({
             phase: 'in_stage',
             variant: isRichter ? 'richter' : 'alucard',
@@ -77,15 +78,45 @@ describe('Castlevania: Symphony of the Night pack', () => {
         });
         const hiddenFor = (state: GameState) =>
             sotnPack.catalogue.missions
-                .filter(m => m.availableWhen && evaluate(m.availableWhen, state) !== 'met')
+                .filter(m => !isMissionAvailable(m, state, createEvaluationContext(sotnPack.catalogue, state)))
                 .map(m => m.id)
                 .sort();
         const eliminated = SOTN_MILESTONES.filter(ms => SOTN_RICHTER_ELIMINATED_EVENTS.includes(ms.eventIndex));
         expect(eliminated).toHaveLength(SOTN_RICHTER_ELIMINATED_EVENTS.length);
-        expect(hiddenFor(play(true))).toEqual(eliminated.map(ms => ms.id).sort());
+        const alucards = ['boss_prologue_dracula', 'event_meet_death', 'event_holy_glasses'];
+        expect(hiddenFor(play(true))).toEqual([...eliminated.map(ms => ms.id), ...alucards].sort());
         expect(hiddenFor(play(false))).toEqual([]);
         /* the prologue: Richter played, Alucard's game */
         expect(hiddenFor({ ...play(true), flags: { isRichter: true, richterGame: false } })).toEqual([]);
+    });
+
+    it('SOTN-161: at a new game of Alucard’s no fight Richter doesn’t have counts as come to, so none is named for it', () => {
+        const flags = Object.fromEntries(SOTN_MILESTONES.flatMap(ms => [[ms.flagId, false], [`${ms.flagId}_met`, false]]));
+        const fresh: GameState = {
+            phase: 'in_stage',
+            variant: 'alucard',
+            provenance: { source: 'ram', asOf: 0 },
+            locationId: 'castle-entrance',
+            position: null,
+            inventory: [],
+            objectives: {},
+            flags: { ...flags, isRichter: false, richterGame: false },
+            counters: {},
+        };
+        const his = sotnPack.catalogue.missions.filter(m => SOTN_MILESTONES.some(ms => ms.id === m.id && SOTN_RICHTER_ELIMINATED_EVENTS.includes(ms.eventIndex)));
+        expect(his).toHaveLength(SOTN_RICHTER_ELIMINATED_EVENTS.length);
+        expect(his.filter(m => getMissionReach(m, fresh, createEvaluationContext(sotnPack.catalogue, fresh)) === 'reached').map(m => m.id)).toEqual([]);
+    });
+
+    it('SOTN-119: Alucard’s Next comes up step by step in the walkthrough’s own order, his prologue first', () => {
+        const chapters = sotnPack.catalogue.walkthrough?.chapters ?? [];
+        /* a chapter's tally is done with the last step above it, so it is never Next */
+        const isTally = (step: (typeof chapters)[number]['steps'][number], above: readonly (typeof step)[]) =>
+            above.length > 0 && JSON.stringify(step.done) === JSON.stringify({ all: above.flatMap(s => (s.done ? [s.done] : [])) });
+        const steps = chapters.flatMap(c => c.steps.filter((s, i) => !isTally(s, c.steps.slice(0, i))).map(s => s.id));
+        expect(steps[0]).toBe('prologue_dracula');
+        expect(steps.length).toBeGreaterThan(40);
+        expect(playAsNext(sotnPack.catalogue, { variant: 'alucard' }).seen).toEqual(steps);
     });
 
     it('SOTN-09: the Silver Ring needs Spike Breaker and Form of Mist, in its row, details and walkthrough', () => {

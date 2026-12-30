@@ -697,3 +697,7 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
 - **SOTN-160** Nothing a step tells the player to use comes as a surprise: a relic or a thing its words name is in the
   step's needs, or an earlier step or the step itself gives it. A name that is nothing to bring is written down with why
   (`guide/guide.test.ts`; the walkthroughs' audit, 2026-12-27, after Majora's Mask sent a player off without bombs).
+- **SOTN-161** In Richter's game Missions leaves out what only happens to Alucard as well as the events SOTN-41 names:
+  the prologue, Death's first meeting and the Holy Glasses, none of which his game has. In Alucard's no
+  fight or meeting counts as come to because Richter's game lacks it: each keeps its name back as the others do
+  (`pack.test.ts`, `addresses.test.ts` on the decomp). _(gameslate-ps1#14)_

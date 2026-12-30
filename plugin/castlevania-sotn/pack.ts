@@ -12,7 +12,7 @@ import type {
 } from '@gameslate/sdk';
 import { specToChecklistFacts, specToGuideFacts } from '../entry-facts.js';
 import { psxTheme } from '../psx-theme.js';
-import { SOTN_GAME_ID, SOTN_HEART_ICON_ID, SOTN_RICHTER_ELIMINATED_EVENTS } from './addresses.js';
+import { SOTN_ALUCARDS_EVENTS, SOTN_GAME_ID, SOTN_HEART_ICON_ID, SOTN_RICHTER_ELIMINATED_EVENTS } from './addresses.js';
 import {
     inSecondCastle,
     SOTN_KEY_GEAR,
@@ -304,9 +304,9 @@ function milestoneToMission(ms: SotnMilestoneSpec): CatalogueMission {
         section: missionSection(ms),
         done: { flag: ms.flagId },
         ...(namedWhen ? { revealWhen: namedWhen } : {}),
-        /* SOTN-41: an event Richter's game can't play isn't one of his missions */
-        ...(SOTN_RICHTER_ELIMINATED_EVENTS.includes(ms.eventIndex) ? { availableWhen: NOT_RICHTER } : {}),
-        /* no `availableWhen` here: one that holds counts as reached, and the core then names the boss at once */
+        /* SOTN-161: what Richter's game hasn't isn't one of his missions. Never `availableWhen`: one that holds counts as
+         * reached, and the core then names the boss at once in Alucard's */
+        ...([...SOTN_RICHTER_ELIMINATED_EVENTS, ...SOTN_ALUCARDS_EVENTS].includes(ms.eventIndex) ? { when: NOT_RICHTER } : {}),
         ...(ms.group === 'side' && namedWhen ? { steps: optionalBossSteps(ms, namedWhen) } : {}),
         /* SOTN-149: to the fight; the core draws no button on a row still kept back, or done */
         ...(ms.group === 'side' && pinId !== undefined ? { pins: [{ pinId, locationId: ms.locationId }] } : {}),
