@@ -8,7 +8,11 @@ import { SH_GUIDE } from './guide.js';
 import { shPlaceOf, SH_MENUS_ID } from './places.js';
 import { readShRaw } from './raw.js';
 import { shOwnSheet } from './sheet-maps.js';
+import { shSheetsOf } from './sheet-numbers.js';
 import { shSource } from './source.js';
+import { shSquareOf } from './world/placing.js';
+import { shRoomId } from './world/world-map.js';
+import { shWorldOf } from './world/worlds.js';
 
 /*
  * Shared memory-card saves, loaded by a recipe written before the run (verify/silent-hill-load-save.steps).
@@ -40,13 +44,15 @@ describe('Silent Hill shared saves', () => {
             played++;
             const place = shPlaceOf(raw.map);
             if (place === undefined) throw new Error(`no place at ${file}`);
-            const own = shOwnSheet(place, raw.sheet);
+            const [only, ...others] = shSheetsOf(place);
+            const own = shOwnSheet(place, raw.sheet) ?? (shWorldOf(place) && others.length === 0 ? only : undefined);
             /* a door changes the map a moment before the sheet */
             if (raw.sheet !== 0 && state.phase !== 'loading') expect(own, file).toBeDefined();
             if (state.position) {
                 drawn++;
-                expect(state.position.roomId, file).toBe(own);
-                expect([state.position.x >= 0 && state.position.x <= 640, state.position.z >= 0 && state.position.z <= 480], file).toEqual([true, true]);
+                const world = shWorldOf(place);
+                if (!world) throw new Error(`no world at ${file}`);
+                expect(state.position.roomId, file).toBe(shRoomId(world, own ?? 0, shSquareOf(raw.player)));
             }
             /* a door: the same main state as a save's loading, but nothing he has or did goes */
             if (raw.gameState === SH_GAME_STATE.loading) {

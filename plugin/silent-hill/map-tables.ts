@@ -8,7 +8,7 @@ import { listShFiles, readShFile, type ShFile } from './sheets/disc-files.js';
  * name a point (`s_MapPoint2d`, `s_EventData`, `include/bodyprog/map/map.h`). Each map is one file of the disc, read
  * into memory at one address, so its own pointers say where in the file they lead (`configs/USA/maps/*.yaml`, `vram`).
  */
-const MAP_FILE_BASE = 0x800c9578;
+export const SH_MAP_FILE_BASE = 0x800c9578;
 /** The folder of the game's maps, which its list of files has only a number for, and how a map's file is named. */
 const MAP_FILE_PATH = /^9\/MAP\d_S\d\d\.BIN$/;
 /** The longest list is half of this; one that says more has no end. */
@@ -18,7 +18,9 @@ const ONE = 4096;
 
 /* the bit fields `offsetof` can't name, by the order and the widths `map.h` gives them */
 const TRIGGER_BITS = { at: 4, shift: 28 } as const;
-const POINT_WORD = { at: 4, sheetMask: 0x1f } as const;
+const POINT_WORD = { at: 4, sheetMask: 0x1f, facingShift: 16, facingMask: 0xff } as const;
+/** A whole turn, in the numbers a point's facing is written in. */
+const FACINGS = 256;
 const EVENT_WORD = { at: 8, stateMask: 0x1f, paramShift: 5, paramMask: 0xff, mapShift: 25, mapMask: 0x3f } as const;
 
 export interface ShPoint {
@@ -26,6 +28,8 @@ export interface ShPoint {
     readonly z: number;
     /** The sheet a door that leads here puts on show; 0 leaves the one there is. */
     readonly sheet: number;
+    /** Which way he looks when a door has put him here, clockwise from up, in degrees. Any number at a point no door leads to. */
+    readonly facingDeg: number;
 }
 
 export interface ShMapEvent {
@@ -50,7 +54,7 @@ const DOORS: readonly number[] = [CONSTANTS.SysState_LoadRoom, CONSTANTS.SysStat
 export function readShMapEvents(contents: Uint8Array): ShMapEvent[] {
     const file = new Bytes(contents);
     const listAt = (field: number): number => {
-        const at = file.readUInt32LE(SYMBOLS.g_MapOverlayHdr - MAP_FILE_BASE + field) - MAP_FILE_BASE;
+        const at = file.readUInt32LE(SYMBOLS.g_MapOverlayHdr - SH_MAP_FILE_BASE + field) - SH_MAP_FILE_BASE;
         guard(at > 0 && at < file.length, "a Silent Hill map's list isn't in its own file");
         return at;
     };
@@ -58,10 +62,12 @@ export function readShMapEvents(contents: Uint8Array): ShMapEvent[] {
     const events = listAt(OFFSETS['s_MapOverlayHdr.mapEvents']);
     const pointAt = (number: number): ShPoint => {
         const at = points + number * SIZES.s_MapPoint2d;
+        const word = file.readUInt32LE(at + POINT_WORD.at);
         return {
             x: file.readInt32LE(at + OFFSETS['s_MapPoint2d.positionX']) / ONE,
             z: file.readInt32LE(at + OFFSETS['s_MapPoint2d.positionZ']) / ONE,
-            sheet: file.readUInt32LE(at + POINT_WORD.at) & POINT_WORD.sheetMask,
+            sheet: word & POINT_WORD.sheetMask,
+            facingDeg: (((word >>> POINT_WORD.facingShift) & POINT_WORD.facingMask) * 360) / FACINGS,
         };
     };
     const found: ShMapEvent[] = [];

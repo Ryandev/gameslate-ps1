@@ -4,13 +4,13 @@
 
 | Game | Builds | Map & Layers | Camera | Live on Map | Pins & Wayfind | Inventory & Missions | Ref & AI |
 |---|---|---|---|---|---|---|---|
-| [Silent Hill](README.md) | `SLUS-00707.1c2b2258` (shared saves) | Textured 2D · multi-floor | pan/zoom, 2D rotate | player (heading+room) | POIs, notes | items (full)+gear; missions (main) | ref (4), chips |
+| [Silent Hill](README.md) | `SLUS-00707.1c2b2258` (shared saves) | 3D mesh + 2D · multi-floor | pan/zoom, 2D rotate, 3D tilt | player (heading+room) | POIs, notes | items (full)+gear; missions (main) | ref (4), chips |
 
 **2 stars: 39%**
 
-Map 10 of 26, Items 3 of 8, Missions 1 of 7, Manual 4 of 14, Chat 2 of 3
+Map 12 of 31, Items 3 of 8, Missions 1 of 7, Manual 4 of 14, Chat 2 of 3
 
-Not in this game: Outline map (The game’s map is a sheet of paper, with no walls of its own to trace); Outline over the picture (The game’s map is a sheet of paper, with no walls of its own to trace); 3D tilt (The game’s map is a flat sheet of paper); Height shading (The game’s map is a flat sheet of paper); Other floors shown faintly (Each floor is a sheet of paper of its own); Rivals and other players (Nobody races you); Level and experience (Harry has no level); Timeline or best results (Nothing in the game happens at a set time)
+Not in this game: Rivals and other players (Nobody races you); Level and experience (Harry has no level); Timeline or best results (Nothing in the game happens at a set time)
 
 <!-- gameslate:game-support:end -->
 
@@ -28,8 +28,8 @@ Not in this game: Outline map (The game’s map is a sheet of paper, with no wal
 - **Which release:** the decompilation the addresses come from is of the US retail disc, version 1.1, dated 10 February 1999. A
   review build and a beta carry the same serial, so the serial alone proves nothing. The CRC-32 of the first 4096 bytes of the
   boot program tells them apart: `CF9CD8E5` is the retail disc's, and this disc's.
-- **Extraction:** the 23 paper maps, in ten parts, one for each set of places that share them (`assets.ts`). The app's sandbox built all of them from the
-  disc in 13 s on a 12-core laptop, 2 MB, none failed (2026-12-29).
+- **Extraction:** every place from the game's own world, and the 23 paper maps, in thirteen parts, one for each set of places that share their sheets and one for each world that has none (`assets.ts`). The app's sandbox
+  built all of them from the disc in 128 to 230 s on a 12-core laptop with other work on it, with at most 1.8 GB in use by the whole builder, 119 MB, none failed (2026-12-30).
 
 ### What is known, and how
 
@@ -54,15 +54,22 @@ Facts only were taken: names, offsets, formats and flag numbers. None of its cod
 
 ## Map
 
-- **The Map is the game's own paper map**, the sheet it would open where Harry stands, with him on it where the game's own arrow is. Each sheet is a floor,
-  named as the sheet names it.
-- **A sheet is there once it is picked up.** Until then it is neither drawn nor listed, and Harry isn't drawn: the game has no map to show either. The
-  last part of the game has no paper map at all.
+- **Every place is the game's own world from above** (`world/`): Render has every face that is seen from above in the game's own pixels, and Outline the ground Harry can walk
+  on, from the game's collision data. Between the streets, where the game has nothing, is plain grey. The changed school is dark because the game's floors there are gratings.
+- **The world is squares of 40 m, scattered.** Each is put where the game's own arrow has it on the paper map (`world/placing.ts`); a yard or a house the arrow has no number for goes where the door
+  to it is. Until he has the sheet the Map shows only the room he is in, or the squares next to his in the streets. A yard or a house is drawn only while he is in it.
+- **Their paper map is one more floor**, "Paper map": the sheet of the floor he is on, or was last on, with the red marks. The app never opens it by itself.
+- **Rooms with no plan of their own** (a shop, the motel, the church, the boat) are a floor for each set of rooms its doors join, put where the door from the street is and
+  shown one door away from Harry, with or without the sheet.
+- **Nowhere can't be laid out:** its doors lead where they can't, and it has no paper map. The room Harry is in is in the middle, with the rooms a door away round it, each turned by the way he faces as he comes
+  in (`world/nowhere.ts`). A room that would lie on another isn't drawn beside it: 12 of its 58 doors. The amusement park has no paper map either, and lies as on the disc, as an Outline only: its floor is near black gratings
+  with holes in them, and from above can't be read. So does the resort once it changes. The town's middle is dark then too, but its streets can be followed.
+- **A sheet is there once it is picked up.** Until then it is neither drawn nor listed.
 - **The town's middle has two numbers for one sheet**, before and after it changes, with the same picture and the same arrow. Many doors leave the sheet as it was, so
   the game can still have the other one up in the police station and the antique shop. The Map shows the place's own (`shOwnSheet`).
 - **Harry isn't drawn** while a scene back in the school shows the town's sheet to mark a place on it, nor when he first wakes in the changed hospital, where the game
   still has the town's sheet up.
-- **Next is marked** for 47 of the walkthrough's 82 steps, on the sheet its place is on, once the player has that sheet (`step-pins.ts`). The mark is where the disc's own list of
+- **Next is marked** for 47 of the walkthrough's 82 steps, on the floor its place is on, once the player has that floor's sheet (`step-pins.ts`). The mark is where the disc's own list of
   events has the thing to pick up, the place a key is used, or the door to go through; `step-spots.ts` says which event, and no place is written anywhere. A step
   with several things to do has the mark at the first that isn't done.
 - **The app shows it in the dark too**, where the game says it is too dark to look.
@@ -95,8 +102,7 @@ Facts only were taken: names, offsets, formats and flag numbers. None of its cod
   - the sheet is itself what the step picks up: "Take the map and read the desk" and "Take the map from the notice board";
   - the key only shows on the disc where it is used: "Stop at the bar on Bachman Road".
 - **Can be wrong:** in the police station and the antique shop the game can still have the town's other sheet up, which has marks of its own. The Map shows the place's own sheet, with that one's.
-- **Can be wrong:** the distance Wayfind gives. The app has one scale for a game and each sheet has its own: it is right in the resort, twice too far in the middle of the town, 4 times
-  in the sewers, 10 in the school and 15 in the hospital. The line and the direction are right.
+- **Can be wrong:** a few edges in the Outline, and the jetty of the changed resort has gaps where it lies lower than the street. The game's collision is made for bumping into, not for looks: a school desk has a cut corner, and the reception's furniture is missing.
 - **Can be wrong:** while the game asks whether to pick a thing up it has set its mark already, so the step ticks, and unticks if the player leaves it.
 - **Can be wrong:** a few steps are shown over only by the place they lead to. If the player walks back from there before the next mark, Next goes back to that
   step until they return: over the drawbridge and back, or out of the Town Center without the rifle.
@@ -123,6 +129,7 @@ Everything here was seen on 2026-12-29 in RetroArch's PCSX-ReARMed with the core
 | The weapon in hand and its rounds | The item screen's number, 14, then 13 with one round fewer to spare, after two shots |
 | Health | Only as the game shows it, a colour: green at 67 and up, orange at 47. A drink took 93 to 100 |
 | Harry's place and facing | On the game's own map screen beside ours, on a street, in the school and in the hospital; turned and walked west, then north, with the game's arrow following |
+| The places from the game's world | In the app on saves' states, on an iPad and a phone size. Harry is on a floor that is drawn, in its frame, in every snapshot of the shared saves; none is in the church, the police station, the changed middle of the town, the resort before it changes and its rooms, the motel, the sewers by the lake, the amusement park or the last fight, so those are drawn from the disc and not yet seen with him in them. The game wasn't running |
 | The sheet on show, and the sheets he has | 24 saves: always one of the place's own, and none in the last part |
 | The red marks | The game's own map screen beside ours on 14 saves' sheets, 8 of the 23, with 1 to 36 marks each: the same marks in the same places, nine in ten of their dots within a tenth of the game's colour, the rest where marks cross, under the game's arrow or in its dither. On the other sheets, only against the game's own drawing routine run from the disc, each flag alone and all together |
 | The lists of events against the game's map screen | 22 saves stand within 0.6 m of their own save point's row. In a street, a drink taken at its row set that row's mark, with the game's arrow at the mark's spot. In the school, the door of the infirmary opened at its row, with the arrow there; what lies in that room was taken already |
@@ -140,8 +147,7 @@ knows which was read; and the whole walkthrough is walked step by step, once in 
 
 ### Next
 
-1. **A scale for each place**, when the app takes one, so that Wayfind's distance is right.
-2. **A creature and a Game Over**, on the screen beside the two groups still off.
+1. **A creature and a Game Over**, on the screen beside the two groups still off.
 
 ### Untracked
 

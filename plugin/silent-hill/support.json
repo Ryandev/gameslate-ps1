@@ -11,7 +11,7 @@
   "map": {
     "status": "partial",
     "assetSource": "local_rom",
-    "geometry": "textured_2d",
+    "geometry": "3d_mesh",
     "layers": "multi_floor",
     "actors": {
       "enemies": "none",
@@ -43,23 +43,25 @@
     },
     "map.render": {
       "state": "yes",
-      "seen": "Seen in the app on shared saves."
+      "seen": "Seen in the app on shared saves: the places the saves are in, from the game’s own world. The README lists the nine no save is in."
     },
     "map.outline": {
-      "state": "na"
+      "state": "yes",
+      "seen": "In the app on shared saves. The game wasn’t running."
     },
     "map.hybrid": {
-      "state": "na"
+      "state": "no"
     },
     "map.tilt3d": {
-      "state": "na"
+      "state": "yes",
+      "seen": "In the app on shared saves. The game wasn’t running."
     },
     "map.rotate": {
       "state": "yes",
       "seen": "Every map turns with two fingers, in every game."
     },
     "map.heightShading": {
-      "state": "na"
+      "state": "no"
     },
     "map.floors": {
       "state": "yes",
@@ -70,14 +72,14 @@
       "seen": "Seen in the app on shared saves."
     },
     "map.floorsBelow": {
-      "state": "na"
+      "state": "no"
     },
     "map.wholeMap": {
       "state": "no"
     },
     "map.everyArea": {
       "state": "yes",
-      "seen": "All 23 paper maps were read from a US disc. The last part of the game has none."
+      "seen": "Every place was built from a US disc, and all 23 paper maps. The last part of the game has no paper map."
     },
     "map.playerPosition": {
       "state": "yes",
@@ -262,11 +264,6 @@
   "notInGameReasons": {
     "map.rivals": "Nobody races you",
     "items.level": "Harry has no level",
-    "missions.timeline": "Nothing in the game happens at a set time",
-    "map.outline": "The game’s map is a sheet of paper, with no walls of its own to trace",
-    "map.hybrid": "The game’s map is a sheet of paper, with no walls of its own to trace",
-    "map.tilt3d": "The game’s map is a flat sheet of paper",
-    "map.heightShading": "The game’s map is a flat sheet of paper",
-    "map.floorsBelow": "Each floor is a sheet of paper of its own"
+    "missions.timeline": "Nothing in the game happens at a set time"
   }
 }

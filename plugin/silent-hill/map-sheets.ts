@@ -1,7 +1,8 @@
 import { CONSTANTS } from './decomp-addresses.js';
 import type { ShMapEvent, ShPoint } from './map-tables.js';
 import { shPlaceOf } from './places.js';
-import { shOwnSheet, shSheetsOf } from './sheet-maps.js';
+import { shOwnSheet } from './sheet-maps.js';
+import { shSheetsOf } from './sheet-numbers.js';
 
 /*
  * Which sheet a spot is on. The game keeps no such list: it puts a sheet on show as he comes through a door, and
@@ -12,7 +13,7 @@ const ROOM_M = 40;
 
 export type ShMaps = ReadonlyMap<number, readonly ShMapEvent[]>;
 
-const roomOf = (map: number, { x, z }: ShPoint): string => `${map}:${Math.floor(x / ROOM_M)}:${Math.floor(z / ROOM_M)}`;
+const roomOf = (map: number, { x, z }: Pick<ShPoint, 'x' | 'z'>): string => `${map}:${Math.floor(x / ROOM_M)}:${Math.floor(z / ROOM_M)}`;
 const mapOfRoom = (room: string): number => Number(room.split(':')[0]);
 
 interface Door {
@@ -71,7 +72,7 @@ const onlyOne = (sheets: Iterable<number>): number | undefined => {
  * The sheet a spot of a map is on, or undefined where the doors leave it open: a room they lead to on two sheets,
  * or one that none leads to in a map that has several.
  */
-export function shSheetFinder(maps: ShMaps): (map: number, point: ShPoint) => number | undefined {
+export function shSheetFinder(maps: ShMaps): (map: number, point: Pick<ShPoint, 'x' | 'z'>) => number | undefined {
     const doors = doorsOf(maps);
     const rooms = sheetsByRoom(doors);
     const inMap = (map: number): number[] => [...rooms].flatMap(([room, sheets]) => (mapOfRoom(room) === map ? [...sheets] : []));

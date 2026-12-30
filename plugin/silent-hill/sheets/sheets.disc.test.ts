@@ -1,7 +1,7 @@
-import fs from 'node:fs';
-import { guardNotNull, isValidAssetOutput, type InputFile } from '@gameslate/sdk';
+import { guardNotNull, isValidAssetOutput } from '@gameslate/sdk';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { openPsxDisc, type PsxDisc } from '../../psx-iso.js';
+import type { PsxDisc } from '../../psx-iso.js';
+import { openedDisc } from '../disc.fixtures.js';
 import { shArrow } from './arrow.js';
 import { findShFile, listShFiles, readShFile, type ShFile } from './disc-files.js';
 import { gameRoutines } from './game-routines.fixtures.js';
@@ -16,21 +16,6 @@ import { readShProgram, SH_PROGRAM_BASE, SH_PROGRAM_PATH, SH_SHEET_PARTS, shProg
 const file = process.env.SH_ROM;
 const SWEEP_MS = 600_000;
 const [METRE, BLOCK] = [4096, 40 * 4096];
-
-function opened(path: string): PsxDisc {
-    const handle = fs.openSync(path, 'r');
-    const input: InputFile = {
-        name: 'disc',
-        size: fs.fstatSync(handle).size,
-        read: (offset, length) => {
-            const bytes = new Uint8Array(length);
-            return bytes.subarray(0, fs.readSync(handle, bytes, 0, length, offset));
-        },
-    };
-    const disc = openPsxDisc(input);
-    guardNotNull(disc, 'SH_ROM is not a PlayStation disc');
-    return disc;
-}
 
 /** What the routine does for each sheet's blocks, as far as its lists of rooms go; past them it reads whatever comes next. */
 const LISTS = [
@@ -49,7 +34,7 @@ describe.runIf(file)('the sheets of a disc', () => {
     let game: ReturnType<typeof gameRoutines>;
     beforeAll(() => {
         guardNotNull(file, 'SH_ROM is set');
-        disc = opened(file);
+        disc = openedDisc(file);
         files = listShFiles(disc);
         plain = unscrambleShProgram(readShFile(disc, findShFile(files, SH_PROGRAM_PATH)));
         program = readShProgram(disc);

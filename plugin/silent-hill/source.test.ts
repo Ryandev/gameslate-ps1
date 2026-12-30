@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { readsThatDontAbort } from '../fake-psx.js';
 import plugin from '../live.js';
 import { SH_BUILDS, SH_CHARACTER, SH_GAME_ID, SH_GAME_STATE, SH_RAM, SH_SAVE, SH_SYS_STATE, SH_WORK } from './addresses.js';
-import { FRAMES, HEALTH, ON_SHEET, ROUNDS, seedShConsole, setFlag, sheetsOf, writeItems, writeOther, type Console } from './console.fixtures.js';
+import { FRAMES, HEALTH, ROUNDS, seedShConsole, setFlag, sheetsOf, STANDS, writeItems, writeOther, type Console } from './console.fixtures.js';
 import { CONSTANTS } from './decomp-addresses.js';
 import { SH_ALL_GROUPS, SH_EVIDENCE_GROUPS, SH_TRACKED, type ShEvidenceGroup } from './evidence.js';
 import { shItemId } from './items.js';
@@ -77,8 +77,8 @@ describe('Silent Hill: a sample', () => {
             const raw = readShRaw(memory);
             return raw && shState(raw, 1, sheetsOf({ memory }), SH_ALL_GROUPS);
         });
-        /* and the five parts of the program its paper maps are in */
-        expect(reads).toHaveLength(10);
+        /* and the five parts of the program its paper maps are in, and the map's own file */
+        expect(reads).toHaveLength(11);
         expect(survivors).toEqual([]);
     });
 
@@ -156,7 +156,7 @@ describe('Silent Hill: what is going on', () => {
 
 describe('Silent Hill: Harry', () => {
     it('SH1-04: is where the game has him now, on the sheet the game opens there', () => {
-        expect(wholeState(seedShConsole())).toMatchObject({ locationId: 'old-town', position: { ...ON_SHEET, y: 0, headingDeg: 90, roomId: CONSTANTS.PaperMapIdx_OldTown } });
+        expect(wholeState(seedShConsole())).toMatchObject({ locationId: 'old-town', position: { ...STANDS, headingDeg: 90, roomId: CONSTANTS.PaperMapIdx_OldTown } });
         expect(wholeState(seedShConsole(), without('position')).position).toBeNull();
     });
 

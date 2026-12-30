@@ -12,6 +12,8 @@ export interface MadePoint {
     readonly x: number;
     readonly z: number;
     readonly sheet?: number;
+    /** In 256ths of a turn; every bit set without one. */
+    readonly facing?: number;
 }
 export interface MadeEvent {
     readonly needs?: number;
@@ -27,15 +29,16 @@ export interface MadeEvent {
 export const LOADS_MAP = 5;
 export const LOADS_ROOM = 6;
 
-export function madeUpMap(points: readonly MadePoint[], events: readonly MadeEvent[], says: { points?: number; events?: number; endless?: boolean } = {}): Uint8Array {
+export function madeUpMap(points: readonly MadePoint[], events: readonly MadeEvent[], says: { points?: number; events?: number; endless?: boolean; record?: number } = {}): Uint8Array {
     const file = new Uint8Array(FILE_BYTES);
     const view = new DataView(file.buffer);
+    view.setUint32(4, says.record ?? 0, true);
     view.setUint32(POINTS_POINTER, says.points ?? BASE + POINTS, true);
     view.setUint32(EVENTS_POINTER, says.events ?? BASE + EVENTS, true);
-    points.forEach(({ x, z, sheet = 0 }, i) => {
+    points.forEach(({ x, z, sheet = 0, facing = 0xff }, i) => {
         view.setInt32(POINTS + i * ROW, Math.round(x * 4096), true);
-        /* every bit beside the sheet's five is set, so that one read too many shows */
-        view.setUint32(POINTS + i * ROW + 4, (0xffffffe0 | sheet) >>> 0, true);
+        /* every bit beside the sheet's five and the facing's eight is set, so that one read too many shows */
+        view.setUint32(POINTS + i * ROW + 4, (0xff00ffe0 | (facing << 16) | sheet) >>> 0, true);
         view.setInt32(POINTS + i * ROW + 8, Math.round(z * 4096), true);
     });
     /* the first row is no event: the game steps past it */

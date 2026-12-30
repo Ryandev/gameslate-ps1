@@ -1,8 +1,9 @@
 import { consolePsx } from '../fake-psx.js';
 import { SH_CHARACTER, SH_COMBAT, SH_GAME_STATE, SH_ITEM, SH_RAM, SH_SAVE, SH_SYS_STATE, SH_WORK } from './addresses.js';
 import { CONSTANTS, OFFSETS } from './decomp-addresses.js';
-import { shSheetReader, type ShSheets } from './sheet-state.js';
-import { li, MADE_UP_SHEETS, slti, sra, word } from './sheets/sheets.fixtures.js';
+import { shSheetReader, type ShSheetReader } from './sheet-state.js';
+import { madeUpMap } from './maps.fixtures.js';
+import { MADE_UP_SHEETS, MADE_UP_STREETS } from './sheets/sheets.fixtures.js';
 
 /* A console with made-up values in it: no save or dump of the game's is here. What could be read from
  * two places differs between them, so a test tells which was read. */
@@ -12,19 +13,20 @@ export const HEALTH = { live: 62.5, saved: 88 } as const;
 /** Rounds in the gun in hand, and what its slot in the inventory still says. */
 export const ROUNDS = { live: 9, slot: 15, spare: 45 } as const;
 export const FRAMES = 5000;
-/** Where the game's arrow is on the old town's sheet for the player's place below, by the made-up numbers of `seedSheets`. */
-export const ON_SHEET = { x: 320 + 2 * (-41.5 / 2 + 7), z: 240 + 2 * (-120.25 / 2 - 3) } as const;
+/** Where the game loads the file of the map he is in. */
+const MAP_FILE = 0x800c9578;
+/** Where he stands: the streets of the old town lie on the Map as they lie in the game. */
+export const STANDS = { x: -41.5, y: 2, z: 120.25 } as const;
 
 const fixed = (value: number): number => Math.round(value * SH_CHARACTER.one);
 
-/** The numbers in the main program that are the streets' scale of the old town, two metres to a pixel; and its lists of marks, on sheet 9 alone. */
+/** The numbers in the main program that place the arrow in the streets; and its lists of marks, on sheet 9 alone. */
 function seedSheets(writeBytes: (guest: number, bytes: Uint8Array) => void): void {
-    const streets = [word(0x80067a6c, slti(4)), word(0x80067aa8, sra(13)), word(0x80067ab0, li(7)), word(0x80067acc, li(-3))];
-    for (const [address, bytes] of [...streets, ...MADE_UP_SHEETS]) writeBytes(address, Uint8Array.from(bytes));
+    for (const [address, bytes] of [...MADE_UP_STREETS, ...MADE_UP_SHEETS]) writeBytes(address, Uint8Array.from(bytes));
 }
 
 /** The console's own tables of its paper maps. */
-export const sheetsOf = ({ memory }: Pick<Console, 'memory'>): (() => ShSheets | null) => shSheetReader(memory);
+export const sheetsOf = ({ memory }: Pick<Console, 'memory'>): ShSheetReader => shSheetReader(memory);
 
 export type Console = ReturnType<typeof seedShConsole>;
 
@@ -78,6 +80,7 @@ export function seedShConsole(gameState: number = SH_GAME_STATE.play, sysState: 
         [CONSTANTS.InvItemId_HouseKey, 1],
     ]);
     seedSheets(psx.writeBytes);
+    psx.writeBytes(MAP_FILE, madeUpMap([], []));
     save(SH_SAVE.map, 1, CONSTANTS.MapIdx_MAP2_S00);
     save(SH_SAVE.sheet, 1, CONSTANTS.PaperMapIdx_OldTown);
     save(SH_SAVE.room, 1, 4);
@@ -92,9 +95,9 @@ export function seedShConsole(gameState: number = SH_GAME_STATE.play, sysState: 
     work(SH_WORK.combat + SH_COMBAT.rounds, 1, ROUNDS.live);
     const player = SH_WORK.player;
     work(player + SH_CHARACTER.kind, 1, CONSTANTS.Chara_Harry);
-    work(player + SH_CHARACTER.x, 4, fixed(-41.5));
-    work(player + SH_CHARACTER.y, 4, fixed(-2));
-    work(player + SH_CHARACTER.z, 4, fixed(120.25));
+    work(player + SH_CHARACTER.x, 4, fixed(STANDS.x));
+    work(player + SH_CHARACTER.y, 4, fixed(0 - STANDS.y));
+    work(player + SH_CHARACTER.z, 4, fixed(STANDS.z));
     work(player + SH_CHARACTER.facing, 2, 1024);
     work(player + SH_CHARACTER.health, 4, fixed(HEALTH.live));
     return psx;
