@@ -45,24 +45,24 @@ const marksUp = (story: Re2Story, state: GameState) =>
 const inPiece = (piece: number, [x]: readonly [number, number, number]): boolean => x >= 12 * piece && x < 12 * piece + 10;
 
 describe("Resident Evil 2: Next's mark while its room isn't drawn", () => {
-    it('RE2-46: is on the door that leads there, from the room next to it', () => {
+    it('RE2-47: is on the door that leads there, from the room next to it', () => {
         const door = re2SpotOn(floors, HERE, exit);
         expect(marksUp(storyWith(exit), stateWith())).toEqual([[door?.x, 0, door?.y]]);
     });
 
-    it('RE2-46: is in the nearest room that is drawn, from anywhere else', () => {
+    it('RE2-47: is in the nearest room that is drawn, from anywhere else', () => {
         const up = marksUp(storyWith(), stateWith());
         expect(up.map(at => inPiece(HERE.piece, at))).toEqual([true]);
         const between = HERE.piece + Math.sign(goal.piece - HERE.piece);
         expect(marksUp(storyWith(), stateWith(between)).map(at => inPiece(between, at))).toEqual([true]);
     });
 
-    it('RE2-46: is in its own room and nowhere else once that is drawn', () => {
+    it('RE2-47: is in its own room and nowhere else once that is drawn', () => {
         const up = marksUp(storyWith(exit), stateWith(goal.piece));
         expect(up.map(at => inPiece(goal.piece, at))).toEqual([true]);
     });
 
-    it('RE2-46: takes no door a scene alone uses, nor one of another story', () => {
+    it('RE2-47: takes no door a scene alone uses, nor one of another story', () => {
         const scenes = [{ ...exit, reach: 10 }, { ...exit, when: [{ isOther: false, tests: [{ bank: 1, mark: 1, value: 1 }] }] }];
         for (const found of scenes) expect(marksUp(storyWith(found), stateWith()).map(at => inPiece(HERE.piece, at))).toEqual([true]);
         const door = re2SpotOn(floors, HERE, exit);

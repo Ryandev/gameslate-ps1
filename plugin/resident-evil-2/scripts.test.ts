@@ -35,7 +35,7 @@ describe("Resident Evil 2: a room's scripts", () => {
         expect(cornered).toMatchObject({ x: 40, z: 20, reach: 40, item: 38, mark: 7 });
     });
 
-    it('RE2-17, RE2-46: gives every door as an exit with where it leads, and one with a lock as a door too, with its key', () => {
+    it('RE2-17, RE2-47: gives every door as an exit with where it leads, and one with a lock as a door too, with its key', () => {
         const found = re2FoundIn([part([...door(1, 9, 0x88, 90), ...door(1, 5, 0, 0), ...END])]);
         expect(found).toMatchObject([{ kind: 'exit', to: { stage: 1, room: 9 } }, { kind: 'door', to: { stage: 1, room: 9 }, lock: 8, key: 90 }, { kind: 'exit', to: { stage: 1, room: 5 } }]);
     });
