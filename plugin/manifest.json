@@ -2,7 +2,7 @@
   "id": "ps1",
   "name": "PlayStation",
   "author": "Ryandev",
-  "version": "0.10.0",
+  "version": "0.11.0",
   "sdkApi": 5,
   "minSdk": "0.56.0",
   "games": [
@@ -307,7 +307,7 @@
           ]
         }
       ],
-      "mapsSince": "0.10.0"
+      "mapsSince": "0.11.0"
     }
   ],
   "credits": [
