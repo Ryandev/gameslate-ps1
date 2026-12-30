@@ -284,6 +284,9 @@ describe.each(Object.entries(HELD_CHAPTERS))('%s: quests held back until reached
     const main = cat.missions.filter(m => m.group === 'main');
     const side = cat.missions.filter(m => m.group === 'side');
 
+    /* the game's own marks of its side quests, which a save always holds, all clear */
+    const questsUndone = Object.fromEntries(side.flatMap(({ done }) => ('flag' in done ? [[done.flag, false]] : [])));
+
     /* a save at the start of chapter `at`, every count that says so set together; `last + 1` is a
      * finished game, whose last value is the last quest's own */
     function saveAt(at: number): GameState {
@@ -297,7 +300,7 @@ describe.each(Object.entries(HELD_CHAPTERS))('%s: quests held back until reached
             position: null,
             inventory: [],
             objectives: {},
-            flags: endgame === undefined ? {} : { endgameUnlocked: at >= endgame, questBlackOmen: at > last },
+            flags: endgame === undefined ? {} : { ...questsUndone, endgameUnlocked: at >= endgame, questBlackOmen: at > last },
             counters: { chapter: Math.min(at, last), ...counters },
         };
     }
