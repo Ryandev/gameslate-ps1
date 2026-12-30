@@ -71,6 +71,11 @@ One walkthrough holds the four stories: Leon A, Claire B, Claire A and Leon B. A
   rooms on both discs, and `steps.disc.test.ts` plays every step against them: something in the step's own room sets its mark in each story that has
   the step, nothing sets it earlier or elsewhere (but for the ones named there with the reason), and no script takes it back. One mark is set by no
   script: the program sets it as the card is used at the hall's computer.
+- **Each story was gone through by the scripts** (`playthrough.disc.test.ts`), from its first step to its last: the doors, their keys, what a script shuts and
+  what a place asks for. Every step can be come to and ended with what came before it, and none needs a thing its story hasn't. For 103
+  of the 179 steps, counted story by story, a later one is shown to wait for them. The test names the rest: a wall or water inside a room is in no script.
+  It finds more than there is where a thing is used up, where a way goes only one way, and where a door shuts for good; it takes 58 marks
+  that no script sets to be set, and things no step mentions to be taken, each of them named in the test.
 - **The last step of each story has no mark** and stays next to the end.
 - **The order** is that of the guides, and what a locked door needs always comes before the step behind it. Where a story does two steps
   the other way round, either may be done first and ticks itself alone.
@@ -102,7 +107,7 @@ they disagree.
 - **Not shown:** creatures, people, typewriters and item boxes on the Map, and doors that aren't locked.
 - **Not shown:** the other character's pins, with one disc. Each has only its own character's rooms, so that story has the map and no pins; the build says so.
 - **Not shown:** the papers' own titles. Their names are ours.
-- **Can be wrong:** when a step ends. **No whole story was played.** That each step ends when it should rests on the scripts, not on a save from someone's play; one was
+- **Can be wrong:** when a step ends. **No whole story was played.** That each step ends when it should, and that the player has to do it, rests on the scripts and the guides, not on a save from someone's play; one was
   seen to tick on the running game.
 - **Can be wrong:** one of the 20 pages, the Vacant Factory's lift on its way, where a scene plays: it wasn't compared with the game's screen. It comes from the same
   tables by the same rule. The other areas' were compared on disc 1 only.

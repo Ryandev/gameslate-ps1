@@ -75,6 +75,7 @@ import {
     SOTN_TILEMAP_SIZE,
     SOTN_US_BUILD,
     SOTN_TIME_ATTACK_COUNT,
+    SOTN_ALUCARDS_EVENTS,
     SOTN_RICHTER_ELIMINATED_EVENTS,
 } from './addresses.js';
 import { hasMetStep, SOTN_FAMILIARS, SOTN_MET_EVENTS_NOT_DECOMPILED, SOTN_MILESTONES, SOTN_RELICS } from './items.js';
@@ -393,6 +394,19 @@ describe('Castlevania: Symphony of the Night addresses & binary tables', () => {
             m => indexOf.get(m[1] ?? '') ?? -1,
         );
         expect(set.sort((a, b) => a - b)).toEqual([...SOTN_RICHTER_ELIMINATED_EVENTS]);
+    });
+
+    it.skipIf(!decompDir)("SOTN-161: the prologue, Death's theft and the Holy Glasses are no part of Richter's game in the decomp", () => {
+        const read = (file: string) => fs.readFileSync(path.join(decompDir ?? '', file), 'utf8');
+        expect(SOTN_ALUCARDS_EVENTS).toEqual([0, 23, 24]);
+        /* a new game that isn't Alucard's has the prologue done and Death's theft behind it as it starts */
+        const handlers = read('src/dra/game_handlers.c');
+        expect(handlers).toMatch(/g_StageId == STAGE_NO3 && g_PlayableCharacter != PLAYER_ALUCARD\) \{\s*D_8006C374 = 0x11;\s*g_CastleFlags\[PROLOGUE_COMPLETE\] = 1;/);
+        expect(handlers).toMatch(/if \(g_PlayableCharacter != PLAYER_ALUCARD\) \{\s*g_CastleFlags\[IVE_BEEN_ROBBED\] = 1;/);
+        expect(read('src/st/no3/cutscene.c')).toMatch(/\(g_PlayableCharacter != PLAYER_ALUCARD\)\) \{[^}]*DestroyEntity\(self\);/);
+        /* the way to the Holy Glasses opens for the two rings, worn; he starts with nothing worn, and has no menu to wear it by */
+        expect(read('src/st/no0/clock_room.c')).toMatch(/if \(!g_CastleFlags\[CEN_OPEN\]\)[\s\S]{0,400}i == ITEM_GOLD_RING \|\| i == ITEM_SILVER_RING/);
+        expect(read('src/dra/5F60C.c')).toMatch(/g_PlayableCharacter != PLAYER_ALUCARD\)[\s\S]*?ACCESSORY_1_SLOT\] = ITEM_NO_ACCESSORY;\s*g_Status\.equipment\[ACCESSORY_2_SLOT\] = ITEM_NO_ACCESSORY;[\s\S]*?Eliminate the time attacks/);
     });
 
     it.skipIf(!romPath)(

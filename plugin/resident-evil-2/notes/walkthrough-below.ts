@@ -40,21 +40,33 @@ export const BELOW_CHAPTERS: readonly Re2Chapter[] = [
                 title: 'Cross the bridge to the dump',
                 place: 'B2, the dump',
                 text: 'The Valve Handle moves the sewer bridge. Make sure the bridge is raised for your way back. A fight waits in the long tunnel on the way.',
-                stories: ALL,
+                stories: ['leon-a', 'claire-a', 'leon-b'],
                 area: 'sewer',
                 room: '410',
                 done: [story(52)],
             },
             {
+                id: 'step_dump_cb',
+                title: 'Get over to the dump',
+                place: 'B2, the dump',
+                text: 'The Valve Handle moves the sewer bridge. Make sure the bridge is raised for your way back. A fight waits in the long tunnel on the way.',
+                /* the scene that marks it for the others is started in her first story only. Coming in is enough: the ways in are the long tunnel
+                 * and the fan, both past the way down from the chief's room, and her partner is played before that is open and nowhere after */
+                stories: ['claire-b'],
+                area: 'sewer',
+                room: '410',
+                done: [been('410')],
+            },
+            {
                 id: 'step_wolf_medal_ca',
                 title: 'Look over the dump',
                 place: 'B2, the dump',
-                text: 'The Wolf Medal is here, unless you picked it up earlier.',
+                text: 'The Wolf Medal is here.',
                 stories: ['claire-a'],
                 area: 'sewer',
                 room: '410',
-                done: [],
-                orDone: [took(182), took(45)],
+                /* the one her partner finds is thrown away in the scene after it: this is hers */
+                done: [took(182)],
             },
             {
                 id: 'step_eagle_medal',

@@ -77,3 +77,14 @@ What was seen on the game's own screen, and what wasn't, is in the game's README
   What is only for it goes with it, as shells name what fires them. No step, pin or other entry gives its name away before.
 - **RE2-41** Next's own mark has the step's place in fewer of the same words, without the floor it stands on. Missions still says the floor.
 - **RE2-42** Where a direction says that one thing comes before another can be taken, the room's script holds it back until then.
+- **RE2-43** By the discs' own scripts, each of the four stories can be gone through from its first step to its last: each step's room can be come to, and its
+  mark set, with only what the steps before it give. The way is found by the doors, their keys, what a script shuts and opens, and what a place asks for. A step's
+  mark is of the same thing in every room of its story. Claire's crank can be had in two places, and either ends the step.
+  Each way a step ends can happen, and to the one whose story it is: what the partner takes stays with the partner, but for what a script hands over. Claire's step
+  for the dump in the second story ends as she comes in, since nobody can be there before her.
+  What the test can't see, so that it finds more than there is: a thing used up still opens the next place that asks for it, what is left behind a way that goes
+  only one way can still be fetched, a door that a mark shuts for good stays open, and the partner may walk on past where they are handed back. A mark no script
+  sets counts as set, and a thing no step says to take is taken: the test names each, by the story.
+- **RE2-44** No step needs a thing its story hasn't. What a story's rooms ask for in vain is listed in the test of the discs, by the room.
+- **RE2-45** A later step waits for each step, by the scripts, but for those the test names for each story. For those the scripts don't show it: what stands
+  inside a room is in no script.
