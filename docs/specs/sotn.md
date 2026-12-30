@@ -701,3 +701,8 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   the prologue, Death's first meeting and the Holy Glasses, none of which his game has. In Alucard's no
   fight or meeting counts as come to because Richter's game lacks it: each keeps its name back as the others do
   (`pack.test.ts`, `addresses.test.ts` on the decomp). _(gameslate-ps1#14)_
+- **SOTN-162** Next serves a player who goes their own way, for the castle can be taken in many orders. Each story chapter
+  ends on a step the story can't go on without, so once the player has gone on, a relic or a fight walked past isn't Next any more.
+  In every order the needed steps can be done in, Next is in the chapter of the first one missing, never goes back a chapter,
+  never names what is done, and ends on the last fight. A step walked past stays Next until its chapter's last step is
+  done (`guide/any-order.test.ts`, by what the game asks for in the decomp and by the guides).

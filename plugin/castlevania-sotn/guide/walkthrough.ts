@@ -19,6 +19,8 @@ import {
  * has no `done` and reads not tracked. A step's place reveals it (pack.ts `withStepReveals`), so a
  * boss is named only once its zone is; a chapter of the second castle waits for it to open, and a step there
  * to be next or done.
+ * Each story chapter ends on a step the story can't go on without (SOTN-162): the app takes a chapter for
+ * behind the player once its last step is done, so one ending on a relic nobody needs would hold Next there for good.
  * The first castle's optional finds are a chapter of their own after the rings, so the next-step
  * card never sends the player to one before the story needs it.
  */
@@ -87,20 +89,20 @@ export const walkthrough: Walkthrough = {
         },
         {
             id: 'gallery_and_outer_wall',
-            title: 'Marble Gallery and Outer Wall',
+            title: 'Marble Gallery',
             locationId: 'marble-gallery',
             steps: [
                 { ...boss('first_maria', TA.firstMaria, 'marble-gallery', 'Meet Maria in the Clock Room', 'From Slogra and Gaibon’s arena leave at the bottom right, climb the next shaft and go out at its top right. A long corridor and a tall room lead to the gallery. At its first fork a save room is on the right. Go up from the fork and right along the hallway of clocks. She is in the big Clock Room at its end.'), pinId: 'npc_maria-clock-room' },
-                boss('doppleganger10', TA.doppleganger10, 'outer-wall', 'The Doppleganger in the Outer Wall', 'Go right from the Clock Room, up the stairs and along the upper hall. Where the stairs split take the lower right way, down the long corridor to a red door. In the Outer Wall go up, then left past two blue Axe Knights to the writer’s room. Save through its lower left doorway; the boss is through the upper right.'),
-                /* its lever's pin, not the relic's: the lever is the part that's hard to find */
-                { ...relic('relic_soul_of_wolf', 'outer-wall', 'Soul of Wolf', 'From the Doppleganger’s arena go right and climb. The relic is behind the elevator’s top door, now shut: keep climbing past it, then past a red door too, to the big machine in the tower’s top left corner. Strike its lever three times, until a message says the elevator runs. Go back down and stand at the door until it opens.'), pinId: 'switch_outer-wall-lever' },
             ],
         },
         {
             id: 'long_library',
-            title: 'Long Library',
-            locationId: 'long-library',
+            title: 'Outer Wall and Long Library',
+            locationId: 'outer-wall',
             steps: [
+                boss('doppleganger10', TA.doppleganger10, 'outer-wall', 'The Doppleganger in the Outer Wall', 'Go right from the Clock Room, up the stairs and along the upper hall. Where the stairs split take the lower right way, down the long corridor to a red door. In the Outer Wall go up, then left past two blue Axe Knights to the writer’s room. Save through its lower left doorway; the boss is through the upper right.'),
+                /* its lever's pin, not the relic's: the lever is the part that's hard to find */
+                { ...relic('relic_soul_of_wolf', 'outer-wall', 'Soul of Wolf', 'From the Doppleganger’s arena go right and climb. The relic is behind the elevator’s top door, now shut: keep climbing past it, then past a red door too, to the big machine in the tower’s top left corner. Strike its lever three times, until a message says the elevator runs. Go back down and stand at the door until it opens.'), pinId: 'switch_outer-wall-lever' },
                 step({ id: 'meet_librarian', title: 'Meet the Master Librarian', text: 'Ride the Outer Wall’s elevator down one stop; the library’s red door is below, left. Go left, up the short stair, then right until the hall ends, and climb. Now head left, past the turning that goes up, down the long stair and on across two rooms to his desk.', locationId: 'long-library', pinId: 'npc_librarian', done: MET_LIBRARIAN }),
                 step({
                     id: 'buy_jewel_of_open',
@@ -141,28 +143,21 @@ export const walkthrough: Walkthrough = {
         },
         {
             id: 'taking_flight',
-            title: 'Long Library and Marble Gallery again',
+            title: 'Long Library again',
             locationId: 'long-library',
             steps: [
                 boss('lesser_demon', TA.lesserDemon, 'long-library', 'Lesser Demon', 'From the sword room above the Clock Room go upper right, past Hammer and Blade, to a Warp Room for the Outer Wall. In the library, climb to where the long stair starts and jump to the lower of the two openings on its left: a save room is behind it. Keep left into the big room and take the shaft on its right to the bottom. The arena is on the left. Books shut both its ends until he falls, and the Soul of Bat is past him.', ['relic_leap_stone']),
                 relic('relic_soul_of_bat', 'long-library', 'Soul of Bat', 'From the Lesser Demon’s arena go left and follow the drop down and right, into a storeroom. High on its right is a grate: hop up, turn to Mist and drift through. You can now fly.', ['relic_form_of_mist']),
-                relic('relic_gravity_boots', 'marble-gallery', 'Gravity Boots', 'Go to the Marble Gallery’s Clock Room; the nearest Warp Room is in the Outer Wall. Fly up from its centre, through the ceiling’s gap. The Boots are at the far right of the wide room above.', ['relic_soul_of_bat']),
-            ],
-        },
-        {
-            id: 'olroxs_quarters',
-            title: 'Olrox’s Quarters',
-            locationId: 'olroxs-quarters',
-            steps: [
-                boss('olrox', TA.olrox, 'olroxs-quarters', 'Olrox’s arena', 'In the Clock Room, wait for the left statue and climb to the sword room. Go upper right past Hammer and Blade and fly up the shaft in the last room’s ceiling. Go left through the prison, drop into the open ruins and cross their top level to the left. A low gap there needs Mist, Wolf or Bat; the yellow door beyond is the arena.', ['relic_soul_of_bat', 'relic_jewel_of_open']),
-                relic('relic_echo_of_bat', 'olroxs-quarters', 'Echo of Bat', 'The way on is high up on the left of Olrox’s arena: fly to it. The relic is in the last room to the left.'),
             ],
         },
         {
             id: 'caverns',
-            title: 'Underground Caverns',
-            locationId: 'underground-caverns',
+            title: 'Olrox’s Quarters and Underground Caverns',
+            locationId: 'olroxs-quarters',
             steps: [
+                relic('relic_gravity_boots', 'marble-gallery', 'Gravity Boots', 'Go to the Marble Gallery’s Clock Room; the nearest Warp Room is in the Outer Wall. Fly up from its centre, through the ceiling’s gap. The Boots are at the far right of the wide room above.', ['relic_soul_of_bat']),
+                boss('olrox', TA.olrox, 'olroxs-quarters', 'Olrox’s arena', 'In the Clock Room, wait for the left statue and climb to the sword room. Go upper right past Hammer and Blade and fly up the shaft in the last room’s ceiling. Go left through the prison, drop into the open ruins and cross their top level to the left. A low gap there needs Mist, Wolf or Bat; the yellow door beyond is the arena.', ['relic_soul_of_bat', 'relic_jewel_of_open']),
+                relic('relic_echo_of_bat', 'olroxs-quarters', 'Echo of Bat', 'The way on is high up on the left of Olrox’s arena: fly to it. The relic is in the last room to the left.'),
                 boss('scylla', TA.scylla, 'underground-caverns', 'Scylla', 'In Marble Gallery go right from the Clock Room along the upper hall. Where the stairs split go upper right to a blue door and stand on the switch past it. Go back left: the floor under the bowing statue has opened. Drop in and follow the Caverns’ shaft to the bottom. Save on the right, then take the lower right exit: beat the serpent, climb ahead of the rising water, go up at the end, then left.', ['relic_jewel_of_open']),
                 /* at the coffin room, the last place he can see: the fight's own place would tell the dream and whom he meets (SOTN-64) */
                 savingAt('underground-caverns', 37, step({
@@ -179,7 +174,7 @@ export const walkthrough: Walkthrough = {
         },
         {
             id: 'mine_and_catacombs',
-            title: 'Abandoned Mine and Catacombs',
+            title: 'Abandoned Mine, Catacombs and Royal Chapel',
             locationId: 'catacombs',
             steps: [
                 step({
@@ -202,13 +197,6 @@ export const walkthrough: Walkthrough = {
                     done: has('gear_spike_breaker'),
                     needs: ['relic_echo_of_bat'],
                 }),
-            ],
-        },
-        {
-            id: 'rings_and_glasses',
-            title: 'Royal Chapel, Marble Gallery and Castle Keep',
-            locationId: 'marble-gallery',
-            steps: [
                 step({
                     id: 'claim_silver_ring',
                     title: 'Silver Ring in the Royal Chapel',
@@ -218,6 +206,13 @@ export const walkthrough: Walkthrough = {
                     done: has('gear_silver_ring'),
                     needs: ['gear_spike_breaker', 'relic_form_of_mist'],
                 }),
+            ],
+        },
+        {
+            id: 'rings_and_glasses',
+            title: 'Marble Gallery and Castle Keep',
+            locationId: 'marble-gallery',
+            steps: [
                 step({
                     id: 'clock_room_floor',
                     title: 'Open the Clock Room’s floor',

@@ -293,7 +293,7 @@ describe('SOTN-33: a chip per chapter, in its zones while the chapter is open', 
         ['Marble Gallery at the start: not the rings chapter', 'rings_and_glasses', state('marble-gallery'), false],
         ['the laboratory at the start: not the chapel chapter', 'chapel_and_keep', state('alchemy-laboratory'), false],
         ['the laboratory, Jewel of Open bought', 'chapel_and_keep', state('alchemy-laboratory', { ta_25: true }, ['relic_jewel_of_open']), true],
-        ['Marble Gallery, Form of Mist held', 'taking_flight', state('marble-gallery', {}, ['relic_form_of_mist']), true],
+        ['Marble Gallery, Form of Mist held', 'taking_flight', state('long-library', {}, ['relic_form_of_mist']), true],
     ])('%s', (_, chapter, s, shown) => expect(offered(s).includes(`sotn_chapter_${chapter}`)).toBe(shown));
 
     it('every chip is written and in the catalogue', () => {
@@ -304,15 +304,15 @@ describe('SOTN-33: a chip per chapter, in its zones while the chapter is open', 
     });
 
     it.each<[string, GameState, boolean]>([
-        ['Olrox’s Quarters, Olrox ahead', state('olroxs-quarters', {}, ['relic_gravity_boots']), true],
-        ['Olrox’s Quarters, Echo of Bat held', state('olroxs-quarters', { ta_1: true }, ['relic_gravity_boots', 'relic_echo_of_bat']), false],
-        ['elsewhere', state('clock-tower', {}, ['relic_gravity_boots']), false],
-        ['Richter’s game', state('olroxs-quarters', { isRichter: true }, ['relic_gravity_boots']), false],
-    ])('%s', (_, s, shown) => expect(offered(s).includes('sotn_chapter_olroxs_quarters')).toBe(shown));
+        ['Olrox’s Quarters, Olrox ahead', state('olroxs-quarters', {}, ['relic_soul_of_bat']), true],
+        ['Olrox’s Quarters, the Gold Ring held', state('olroxs-quarters', { ta_1: true }, ['relic_soul_of_bat', 'gear_gold_ring']), false],
+        ['elsewhere', state('clock-tower', {}, ['relic_soul_of_bat']), false],
+        ['Richter’s game', state('olroxs-quarters', { isRichter: true }, ['relic_soul_of_bat']), false],
+    ])('%s', (_, s, shown) => expect(offered(s).includes('sotn_chapter_caverns')).toBe(shown));
 
     it('a chapter’s chip goes once its last tracked step is done', () => {
-        const done = chapterDone('olroxs_quarters');
-        expect(evaluate(done, state('olroxs-quarters', {}, ['relic_echo_of_bat']), createEvaluationContext(catalogue, state('x')))).toBe('met');
+        const done = chapterDone('caverns');
+        expect(evaluate(done, state('olroxs-quarters', {}, ['gear_gold_ring']), createEvaluationContext(catalogue, state('x')))).toBe('met');
     });
 
     it('a second-castle chapter’s chip waits for the second castle', () => {
