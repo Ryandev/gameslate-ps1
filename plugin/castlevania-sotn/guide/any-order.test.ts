@@ -1,6 +1,7 @@
 import { createEvaluationContext, evaluate, findNextStep, guardNotNull, type Condition, type GameState } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
 import { sotnPack } from '../pack.js';
+import { TA, timeAttack } from './conditions.js';
 
 /*
  * SOTN-162: this castle is taken out of order more than any other, so Next is gone through for a player who did
@@ -134,6 +135,26 @@ describe('SOTN-162: Next for a player who goes their own way', () => {
             expect(early?.step.id).not.toBe(id);
             if (without?.step.id !== id) expect(early?.step.id).toBe(without?.step.id);
         }
+    });
+
+    it('goes on to what is still needed with everything else done early', () => {
+        const wrong = WAYS.flatMap(done => {
+            const next = nextAfter([...done, ...PASSED_BY]);
+            const ready = readyAfter(done);
+            return ready.length === 0 || ready.includes(next?.step.id ?? '') ? [] : [`${ready.join()} ready, and Next is ${next?.step.id}`];
+        });
+        expect([...new Set(wrong)]).toEqual([]);
+    });
+
+    it.each(['gear_gold_ring', 'gear_silver_ring'])('doesn’t go back for %s once the floor has opened', ring => {
+        const upToFloor = ALL_NEEDED.slice(0, ALL_NEEDED.indexOf('clock_room_floor') + 1);
+        const { inventory = [], flags, ...rest } = stateAfter(upToFloor);
+        expect(inventory).toContain(ring);
+        /* the ring's own fight stays on record */
+        const fought: Marks = { flags: new Set(), items: new Set() };
+        meet(timeAttack(TA.succubus), fought);
+        const state = { ...rest, inventory: inventory.filter(i => i !== ring), flags: { ...flags, ...Object.fromEntries([...fought.flags].map(f => [f, true])) } };
+        expect(findNextStep(guide, state, createEvaluationContext(catalogue, state))?.step.id).toBe('holy_glasses');
     });
 
     it('is over with the last fight, and not before', () => {

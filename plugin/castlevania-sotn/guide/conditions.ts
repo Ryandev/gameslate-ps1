@@ -42,7 +42,7 @@ export const TA = {
 
 export const has = (id: string): Condition => ({ has: id });
 
-/** Held, or a later record only reached with it: a ring is worn and can be sold, its fight can't be undone. */
+/** Held, or a later record only reached with it: a record stands whatever has become of the ring. (The Librarian buys gems alone, so not by a sale.) */
 export const heldOrDone = (id: string, done: Condition): Condition => ({ any: [has(id), done] });
 
 /** Both rings worn in the clock room opened the floor to Castle Center (`st/no0/clock_room.c`). */
