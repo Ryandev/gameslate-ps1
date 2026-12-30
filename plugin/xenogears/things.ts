@@ -76,7 +76,8 @@ function always(steps: readonly Step[], start: number): Set<number> {
     return run;
 }
 
-function readScript(field: Uint8Array, view: DataView): FieldScript {
+export function readXgScript(field: Uint8Array): FieldScript {
+    const view = new DataView(field.buffer, field.byteOffset, field.byteLength);
     const bytes = decompressXgLzss(field.subarray(view.getUint32(SCRIPT_AT, true)));
     const from = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
     const actors = from.getUint32(ACTORS_AT, true);
@@ -141,7 +142,7 @@ export function readXgThings(field: Uint8Array): XgThing[] {
     });
     const models = listed.filter(({ flags }) => (flags & (NOT_A_MODEL | FACES_CAMERA)) === 0);
     if (models.length === 0) return [];
-    const script = readScript(field, view);
+    const script = readXgScript(field);
     const opening = openings(script, new Map(listed.map(({ index, flags }) => [index, (flags & HIDDEN) === 0])));
     const three = (at: number): [number, number, number] => [view.getInt16(at, true), view.getInt16(at + 2, true), view.getInt16(at + 4, true)];
     return models.map(({ index, o, flags }) => ({

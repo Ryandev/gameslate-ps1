@@ -1,8 +1,9 @@
 import type { GameState } from '@mabelguide/sdk';
-import { evaluate } from '@mabelguide/sdk';
+import { createEvaluationContext, evaluate, findCounterChecklist, getReferenceEntryStatus } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { XG_CHESTS_SET, XG_CHEST_FLAGS_START, XG_RAM } from './addresses.js';
 import { XG_CHAPTER_MISSIONS, XG_GEARS, XG_HEROES, XG_KEY_ITEMS, XG_NO_SOURCE_WHERE, XG_RARE_EQUIP } from './items.js';
+import { XG_ONCE_HAD } from './key-marks.js';
 import { xenogearsPack } from './pack.js';
 
 const cat = xenogearsPack.catalogue;
@@ -230,5 +231,63 @@ describe('XG-26: Next is where the save has got to', () => {
 
     it('says who in Lahan gives the Mermaid Tear', () => {
         expect(steps.find(s => /Mermaid Tear/.test(s.text ?? ''))?.text).toMatch(/drunk man in the village gives you the Mermaid Tear/);
+    });
+});
+
+describe('XG-37: a key item once had stays ticked', () => {
+    const ticks = (id: string, state: GameState) => {
+        const row = cat.collectibles.find(s => s.id === 'key_items')?.entries?.find(e => e.id === id);
+        const card = cat.itemGuide?.find(g => g.id === id);
+        if (!row?.collectedBy || !card) throw new Error(`no row or card for ${id}`);
+        const inRef = getReferenceEntryStatus(card, state, createEvaluationContext(cat, state));
+        return [evaluate(row.collectedBy, state), inRef];
+    };
+    const [TICKED, NOT_TICKED] = [['met', 'done'], ['unmet', 'not_done']];
+
+    /* each with the save as it stands once the thing is gone from the bag */
+    it.each<[string, string, GameState]>([
+        ['traded in Shevat', 'key_rps_badge', save(187, [], [[719, 128], [712, 4]])],
+        ['traded in Shevat', 'key_hs_badge', save(187, [], [[190, 5], [712, 4]])],
+        ['cooked for dinner', 'key_bird_egg', save(12, [], [[448, 1 | 32]])],
+        ['given for Book 3', 'key_bell_amulet', save(170, [], [[513, 32]])],
+        ['put on the shelf', 'key_book_1', save(170, [], [[452, 4 | 1]])],
+        ['made into a ring', 'key_mermaid_tear', save(320, [], [[705, 8]])],
+        ['lost in the fountain, the one from Lahan', 'key_spider_web', save(178, [], [[706, 8]])],
+        ['lost in the fountain after the rock came up', 'key_spider_web', save(178, [], [[716, 4]])],
+        ['sold, from the last of its chests', 'key_gold_nugget', save(232, [], [[546, 128]])],
+        ['the story past it', 'key_army_cardkey', save(222)],
+        ['the story past it', 'key_merkava_map', save(350)],
+    ])('%s: %s', (_what, id, state) => {
+        expect(ticks(id, state)).toEqual(TICKED);
+    });
+
+    it('while carried each is ticked, and in a new game none is', () => {
+        for (const { id } of XG_KEY_ITEMS) {
+            expect(ticks(id, save(0, [id])), id).toEqual(TICKED);
+            expect(ticks(id, save(0)), id).toEqual(NOT_TICKED);
+        }
+    });
+
+    it('the boy found four times has not given his badge yet, and a story one step short is no proof', () => {
+        expect(ticks('key_hs_badge', save(61, [], [[190, 4]]))).toEqual(NOT_TICKED);
+        expect(ticks('key_hs_badge', save(61, [], [[190, 1]]))).toEqual(NOT_TICKED);
+        expect(ticks('key_army_cardkey', save(221))).toEqual(NOT_TICKED);
+        expect(ticks('key_merkava_map', save(349))).toEqual(NOT_TICKED);
+    });
+
+    it('having asked to buy a web in Shevat is no proof of one: that bit is set without the money too', () => {
+        expect(ticks('key_spider_web', save(178, [], [[717, 32]]))).toEqual(NOT_TICKED);
+    });
+
+    it('two leave no mark, so they tick only while carried', () => {
+        expect(XG_KEY_ITEMS.filter(k => XG_ONCE_HAD[k.id] === undefined).map(k => k.id)).toEqual(['key_spider', 'key_dog_food']);
+    });
+
+    it('the list counts what is ticked, and the count of what is carried still opens it', () => {
+        const set = cat.collectibles.find(s => s.id === 'key_items');
+        expect(set && 'counter' in set).toBe(false);
+        expect(findCounterChecklist(cat, 'keyItemsHeld')?.id).toBe('key_items');
+        /* what is carried goes down again, so it is out of no total */
+        expect(cat.counters.find(c => c.id === 'keyItemsHeld')?.max).toBeUndefined();
     });
 });

@@ -1,10 +1,14 @@
 import fs from 'node:fs';
+import type { Condition } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { openPsxDisc } from '../psx-iso.js';
-import { decompressXgLzss, openXgDiscFs, XG_DISC_DIRS } from './addresses.js';
+import { XG_CHEST_FLAGS_START, decompressXgLzss, openXgDiscFs, XG_DISC_DIRS } from './addresses.js';
+import { reachable, scriptBit, type Step } from '../gift-flag.js';
 import { xgOpLength } from './field-script.js';
 import { XG_CHAPTER_MISSIONS, XG_KEY_ITEMS, XG_RARE_EQUIP, xgChapterIndexForProgress } from './items.js';
+import { XG_ONCE_HAD } from './key-marks.js';
 import { XG_FIELD_LOCATIONS, XG_LATE_BEYOND, xgFieldIdsForLocation } from './places.js';
+import { readXgScript } from './things.js';
 import { parseXgFieldRoom } from './walkmesh.js';
 
 const discs = [process.env['XG_CD1_ROM'], process.env['XG_CD2_ROM']].flatMap(file => (file ? [file] : []));
@@ -117,6 +121,98 @@ describe.skipIf(discs.length < 2)('XG-24: where key items and signature gear com
                 expect(anywhere).not.toContain(never);
                 expect(XG_KEY_ITEMS.map(k => k.itemCode)).not.toContain(never);
             }
+        },
+        /* not a budget: it reads every room of both discs */
+        300_000,
+    );
+});
+
+/* how far past a give its script still belongs to it: the line that says so, and the mark */
+const GIVE_BYTES = 48;
+/* the op that puts a number in a variable */
+const PUT_OP = 0x35;
+
+/** The marks a condition asks for, as "byte/mask" or "story/value". */
+function marksOf(condition: Condition | undefined): string[] {
+    if (!condition) return [];
+    if ('any' in condition) return condition.any.flatMap(marksOf);
+    if ('all' in condition) return condition.all.flatMap(marksOf);
+    if ('bit' in condition) return [`${condition.bit.index + XG_CHEST_FLAGS_START}/${condition.bit.mask}`];
+    if ('counter' in condition && 'gte' in condition) return [`story/${condition.gte}`];
+    throw new Error(`a mark of another kind: ${JSON.stringify(condition)}`);
+}
+
+/** The marks an op leaves: the bits it sets or clears, a small number it puts in a variable (as its bits), the story value. */
+function marksLeft({ op, pc }: Step, code: Uint8Array, kind: 'set' | 'clear'): string[] {
+    const u16 = (at: number) => (code[pc + at] ?? 0) | ((code[pc + at + 1] ?? 0) << 8);
+    if (op.kind === kind)
+        return Array.from({ length: 16 }, (_, i) => 1 << i)
+            .filter(bits => (op.bits & bits) !== 0)
+            .map(bits => scriptBit({ word: op.word, bits }))
+            .map(b => `${b.byteIndex}/${b.mask}`);
+    if (kind === 'clear') return [];
+    if (code[pc] === PUT_OP) return [1, 2, 4, 8].filter(m => (u16(3) & m) !== 0).map(m => `${u16(1)}/${m}`);
+    return code[pc] === PROGRESS_OP ? [`story/${u16(1) & ~LITERAL}`] : [];
+}
+
+describe.skipIf(discs.length < 2)('XG-37: what says a key item was had, against both discs', () => {
+    /* marks not set by the script that gives, each with the room that sets it */
+    const SET_BY_ANOTHER: Readonly<Record<string, number>> = {
+        '706/8': 14 /* who has Lahan's web given */,
+        'story/222': 543 /* where the Army Cardkey's scene leads */,
+    };
+
+    it(
+        'each mark is left as the thing is given, by nothing else, and never taken off',
+        () => {
+            const wanted = new Map(XG_KEY_ITEMS.map(k => [k.id, marksOf(XG_ONCE_HAD[k.id])] as const));
+            const marks = new Set([...wanted.values()].flat());
+            const given = new Map(XG_KEY_ITEMS.map(k => [k.id, new Set<string>()] as const));
+            const chestMarks = new Map(XG_KEY_ITEMS.map(k => [k.id, new Set<string>()] as const));
+            const [setIn, clearedIn] = [new Map<string, Set<number>>(), new Set<string>()];
+            const givenIn = new Map(XG_KEY_ITEMS.map(k => [k.id, new Set<number>()] as const));
+            const idOf = (code: number) => XG_KEY_ITEMS.find(k => k.itemCode === code)?.id ?? '';
+            eachRoom(({ id: room, place, bundle }) => {
+                if (place === 'scenario-chambers') return;
+                for (const chest of parseXgFieldRoom(room, bundle)?.chests ?? []) {
+                    const id = idOf(chest.itemCode ?? -1);
+                    if (!chest.opened) continue;
+                    chestMarks.get(id)?.add(`${chest.opened.byteIndex}/${chest.opened.mask}`);
+                    givenIn.get(id)?.add(room);
+                }
+                const script = readXgScript(bundle);
+                for (const start of new Set(script.slots.flat())) {
+                    const steps = start === null ? null : reachable(script, start);
+                    if (!steps) continue;
+                    for (const step of steps) {
+                        for (const mark of marksLeft(step, script.code, 'clear')) clearedIn.add(mark);
+                        for (const mark of marksLeft(step, script.code, 'set')) setIn.set(mark, (setIn.get(mark) ?? new Set()).add(room));
+                        if (script.code[step.pc] !== GIVE_OP) continue;
+                        const id = idOf(((script.code[step.pc + 1] ?? 0) | ((script.code[step.pc + 2] ?? 0) << 8)) & ~LITERAL);
+                        givenIn.get(id)?.add(room);
+                        /* the mark comes with the gift: just after it, or just before */
+                        for (const near of steps.filter(s => Math.abs(s.pc - step.pc) <= GIVE_BYTES))
+                            for (const mark of marksLeft(near, script.code, 'set')) given.get(id)?.add(mark);
+                    }
+                }
+            });
+            for (const [id, own] of wanted) {
+                const left = new Set([...(given.get(id) ?? []), ...(chestMarks.get(id) ?? [])]);
+                /* a web in hand is what the Dark Rock comes up with */
+                if (id === 'key_spider_web') left.add('716/4');
+                expect(own.filter(m => !left.has(m) && !(m in SET_BY_ANOTHER)), `${id}: not left as it is given`).toEqual([]);
+                /* every chest that holds one counts */
+                expect([...(chestMarks.get(id) ?? [])].filter(m => !own.includes(m)), `${id}: a chest left out`).toEqual([]);
+                for (const mark of own) {
+                    const rooms = [...(setIn.get(mark) ?? [])].filter(r => !givenIn.get(id)?.has(r) && SET_BY_ANOTHER[mark] !== r);
+                    /* the Dark Rock's own room, and the room after the Cardkey's that says the story value again */
+                    expect(rooms, `${id}: ${mark} set elsewhere`).toEqual(mark === '716/4' && id === 'key_spider_web' ? [431] : mark === 'story/222' ? [525] : []);
+                }
+            }
+            expect([...marks].filter(m => clearedIn.has(m))).toEqual([]);
+            /* the two with none: one's giver leaves nothing behind, the other's bit is taken off again */
+            expect([...(given.get('key_spider') ?? [])]).toEqual([]);
+            expect([...(given.get('key_dog_food') ?? [])].filter(m => !clearedIn.has(m))).toEqual([]);
         },
         /* not a budget: it reads every room of both discs */
         300_000,

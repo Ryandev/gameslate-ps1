@@ -17,7 +17,7 @@ import {
 import { specToChecklistFacts, specToGuideFacts } from '../entry-facts.js';
 import { psxTheme } from '../psx-theme.js';
 import { withWaysIn } from '../ways-in.js';
-import { XG_CHESTS_SET, XG_CHEST_FLAGS_START, XG_GAME_ID } from './addresses.js';
+import { XG_CHESTS_SET, XG_GAME_ID } from './addresses.js';
 import {
     XG_CHAPTER_MISSIONS,
     XG_GEARS,
@@ -28,6 +28,7 @@ import {
     type XgActSection,
     type XgFactSpec,
 } from './items.js';
+import { savedBit, XG_ONCE_HAD } from './key-marks.js';
 import { XG_MANUAL } from './manual.js';
 import { xgGearIconId } from './gears.js';
 import { PIN_CATEGORIES } from './pin-categories.js';
@@ -62,10 +63,12 @@ const SECTION_LABELS: Readonly<Record<XgActSection, string>> = {
 };
 /* Chapters (from 0) whose title on the disc tells a turn of the story: a "?" until reached (#12). */
 const XG_TELLING_CHAPTERS: ReadonlySet<number> = new Set([4, 15, 27, 28, 31, 32, 42, 43, 48, 50, 52, 55]);
-/** A bit of the save's field variables, by its byte there as the field scripts name it. */
-const savedBit = (byteIndex: number, mask: number): Condition => ({
-    bit: { set: XG_CHESTS_SET, index: byteIndex - XG_CHEST_FLAGS_START, mask },
-});
+
+/** A key item is ticked while carried, and once anything says it was had (XG-37). */
+function keyItemHad(id: string): Condition {
+    const once = XG_ONCE_HAD[id];
+    return once ? { any: [{ has: id }, once] } : { has: id };
+}
 
 const SIDE_QUEST_SECTION = 'Side Quests, Relics & Hangar Upgrades';
 
@@ -96,6 +99,7 @@ const itemGuide: ReferenceEntry[] = [
             id: k.id,
             title: k.label,
             item: k.id,
+            done: keyItemHad(k.id),
             ...guideFacts(k),
             uses: usesOf(k.summary),
             locationId: k.locationId,
@@ -513,14 +517,13 @@ const collectibles: CollectibleSet[] = [
         title: `Key Items & Badges (${XG_KEY_ITEMS.length})`,
         noun: 'Key Item',
         icon: 'icon_compass_ring',
-        counter: 'keyItemsHeld',
         entries: XG_KEY_ITEMS.map(k => ({
             id: k.id,
             name: k.label,
             ...checklistFacts(k),
             locationId: k.locationId,
             locationName: xgLocationName(k.locationId),
-            collectedBy: { has: k.id },
+            collectedBy: keyItemHad(k.id),
         })),
     },
     {
@@ -593,7 +596,7 @@ const catalogue: Catalogue = {
         { id: 'storyProgress', label: 'Scenario Progress', max: 353, amount: true },
         { id: 'heroesRecruited', label: 'Playable Heroes', max: 9, icon: 'icon_fei' },
         { id: 'gearsUnlocked', label: 'Gears & Omnigears', max: 15, icon: 'icon_zohar_emblem' },
-        { id: 'keyItemsHeld', label: 'Key Items Held', role: 'keys', max: XG_KEY_ITEMS.length, icon: 'icon_compass_ring' },
+        { id: 'keyItemsHeld', label: 'Key Items Held', role: 'keys', icon: 'icon_compass_ring', opens: { checklist: 'key_items' } },
         { id: 'rareEquipHeld', label: 'Rare Accessories & Parts', max: 16, icon: 'icon_equip_badge_a' },
         { id: 'deathblowsLearned', label: 'Deathblows Learned', max: XG_DEATHBLOW_COUNT },
         { id: 'playtimeMs', label: 'Play Time', format: 'duration' },
@@ -1042,7 +1045,7 @@ export const xenogearsPack: GamePack = {
             tallyParts.push(`${c['gearsUnlocked']}/15 Gears`);
         }
         if (c['keyItemsHeld'] !== undefined) {
-            tallyParts.push(`${c['keyItemsHeld']}/${XG_KEY_ITEMS.length} Key Items`);
+            tallyParts.push(`${c['keyItemsHeld']} Key Items held`);
         }
         if (tallyParts.length > 0) lines.push(tallyParts.join(', '));
 

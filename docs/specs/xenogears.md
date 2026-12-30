@@ -115,3 +115,7 @@ Trigger's and Legend of Mana's: Ref read like the manuals that used to come with
 - **XG-36** A chapter with two jobs in two places has a step for each, parted at the story value the first one's own room
   sets: the plan in Nortune before the Gear Dock, Nisan's guards before Ft. Jasper, the Captain of the Thames before the last
   gate, and the way back to the Thames after the Ethos H.Q. (2026-12-30, the lead's sweep: Next sent the player to the second place first)
+- **XG-37** A key item once had stays ticked in its checklist and in Ref, though it was handed over, used up or sold: by the bit
+  its giver or its chest leaves in the save, or by the story value set as its scene ends. The checklist counts what is ticked;
+  "Key Items Held" is only what is carried. The Spider and the Dog Food leave no lasting mark, so they tick only while
+  carried. (2026-12-30, the lead's brief: the badges unticked as they were traded)
