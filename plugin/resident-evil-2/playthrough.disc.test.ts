@@ -34,6 +34,8 @@ const DEEDS: Re2Start['deeds'] = [
 const PICTURE = '21b>308';
 /** The dump, the room the partner is played from in Claire's second story, and the mark of the way down under the chief's room. */
 const [DUMP, PARTNERS_START, WAY_DOWN] = ['410', '30d', markKey(BANKS.story, 58)];
+/** The medal the partner finds and throws away: walking on past the hand-over, they would put it in the wall for her. */
+const PARTNERS_MEDAL = markKey(BANKS.pickups, 45);
 const CARRIES = { leon: [ITEM.knife, ITEM.handgunLeon, ITEM.lighter], claire: [ITEM.knife, ITEM.handgunClaire, ITEM.lockpick] } as const;
 const startOf = (story: Re2StoryId): Re2Start => {
     const scenario = story.endsWith('a') ? 'a' : 'b';
@@ -49,8 +51,8 @@ const signsOf = (step: Re2Step): string[] => [...step.done, ...(step.orDone ?? [
 const stepsOf = (story: Re2StoryId, isDetour: boolean): Re2Step[] =>
     RE2_CHAPTERS.filter(c => (c.optional ?? false) === isDetour).flatMap(c => c.steps.filter(s => s.stories.includes(story)));
 
-/** Whether the player can be where the step is, and what ends it can happen. */
-function canEnd({ rooms, marks }: Re2Reached, step: Re2Step): boolean {
+/** Whether the story's own character can be where the step is, and what ends it can happen to them. */
+function canEnd({ ownRooms: rooms, ownMarks: marks }: Re2Reached, step: Re2Step): boolean {
     const has = (sign: Re2Sign): boolean => rooms.has(keyOf(sign)) || marks.has(keyOf(sign));
     return rooms.has(step.room) && (step.untracked !== undefined || (step.done.length > 0 && step.done.every(has)) || (step.orDone ?? []).some(has));
 }
@@ -179,7 +181,7 @@ describe.runIf(DISCS.length > 1)("Resident Evil 2: each story, by the discs' own
     it.each(STORIES)('RE2-45: in %s a later step waits for each step, but for those named', story => {
         const main = stepsOf(story, false);
         const alone = main.slice(0, -1).filter((step, i) => {
-            const without = play(story, signsOf(step));
+            const without = play(story, [...signsOf(step), PARTNERS_MEDAL]);
             return main.slice(i + 1).every(later => canEnd(without, later));
         });
         expect(alone.map(s => s.id)).toEqual(NOT_SHOWN[story]);
