@@ -132,6 +132,7 @@ describe('Chrono Trigger walkthrough', () => {
     it('CT-20: the Death Peak step sends the player for the Time Egg first', () => {
         const steps = cat.walkthrough?.chapters.flatMap(c => c.steps) ?? [];
         const at = steps.findIndex(s => s.id === 'step_death_peak_revive');
-        expect(steps.slice(at - 2, at).map(s => s.done)).toEqual([{ has: 'item_c_trigger' }, { all: [{ has: 'item_clone' }, { has: 'item_c_trigger' }] }]);
+        expect(steps.slice(at - 3, at).map(s => s.id)).toEqual(['step_time_egg', 'step_clone', 'step_clone_collect']);
+        expect(steps[at - 3]?.done).toEqual({ has: 'item_c_trigger' });
     });
 });

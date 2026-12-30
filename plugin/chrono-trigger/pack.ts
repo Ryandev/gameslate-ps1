@@ -31,7 +31,7 @@ import {
 import { CT_ENEMY_NOTES_FILE, CT_ENEMY_REFERENCE } from './enemies.js';
 import { CT_MANUAL } from './manual.js';
 import { PIN_CATEGORIES } from './pin-categories.js';
-import { CT_SCRIPT_FLAGS_SET, CT_SEALED_ALONE_RULE, CT_SEALED_PAIR_RULE } from './pickups.js';
+import { CT_SCRIPT_FLAGS_SET, CT_SEALED_ALONE_RULE, CT_SEALED_PAIR_RULE, ctFlagSet } from './pickups.js';
 import { CT_ERA_WORLDS, CT_WAYS_IN, ctLocationName } from './places.js';
 
 function usesOf(summary: string): string[] {
@@ -124,8 +124,6 @@ const CT_STORYLINE = {
     heckranBeaten: 81,
     /* room 0x087, as the bridge takes the food */
     rationsDelivered: 87,
-    /* room 0x087, just before the bridge's last fight opens, not after it: `BRIDGE_WON` */
-    bridgeLastFight: 90,
     /* room 0x091, on coming to the Denadoro Mountains */
     denadoroReached: 93,
     /* room 0x097, once the fight in Masamune's Cave is won */
@@ -160,21 +158,15 @@ const CT_STORYLINE = {
     throneRoomWon: 189,
 } as const;
 
-/*
- * The bridge is won when the story's number is there and the fight it opens is over. Only a fight at the
- * bridge's own place counts, or a later one anywhere would bring the step back.
- */
-const BRIDGE_WON: Condition = {
-    any: [
-        { counter: 'storyline', gte: CT_STORYLINE.denadoroReached },
-        {
-            all: [
-                { counter: 'storyline', gte: CT_STORYLINE.bridgeLastFight },
-                { not: { all: [{ flag: 'inBattle' }, { at: 'zenan-dorino-600' }] } },
-            ],
-        },
-    ],
-};
+/* Marks the rooms' scripts keep, for work whose end sets no step of the story */
+const CT_STORY_FLAGS = {
+    /* room 0x078, as the Chef hands over the food; the bridge's script asks for this, not for the Jerky, which a shop sells too */
+    chefsFood: 0xa9 * 8 + 4,
+    /* room 0x087, after the bridge's last fight: step 90 is set before it, and before the talk that leads to it */
+    bridgeWon: 0x19a * 8 + 2,
+    /* room 0x1B2, as the Clone is won; room 0x002 clears it as it hands the Clone over */
+    cloneWon: 0x5e * 8,
+} as const;
 
 /* The story's step on waking after the Ocean Palace (the script of room 0x1A9 sets it) */
 const CT_OCEAN_PALACE_OVER_STORYLINE = 205;
@@ -232,7 +224,7 @@ const walkthrough: Walkthrough = {
                 {
                     id: 'step_arris_seed',
                     title: 'Defeat Guardian in Arris Dome & Bring Back the Seed',
-                    text: 'Catch the scurrying rat in Arris Dome’s rafters to learn the console password (L+R, then A/X), destroy Guardian’s two Bits before hitting its core, and deliver the Seed to Doan for the Bike Key.',
+                    text: 'Catch the scurrying rat in Arris Dome’s rafters to learn how to open the console, destroy Guardian’s two Bits before hitting its core, and deliver the Seed to Doan for the Bike Key.',
                     done: { counter: 'storyline', gte: CT_STORYLINE.bikeKeyGiven },
                     locationId: 'arris-dome',
                 },
@@ -246,7 +238,7 @@ const walkthrough: Walkthrough = {
                 {
                     id: 'step_factory_power',
                     title: 'Turn the Power On in the Factory Ruins (2300 A.D.)',
-                    text: 'Proto Dome’s inner door has no power, and the Factory Ruins can give it some. X-A-B-Y (Cross-Circle-Square-Triangle) gets you past the security cranes there.',
+                    text: 'Proto Dome’s inner door has no power, and the Factory Ruins can give it some. A computer in there shows the codes for the cranes: note them before you work one.',
                     done: { counter: 'storyline', gte: CT_STORYLINE.factoryDone },
                     locationId: 'factory-ruins',
                 },
@@ -282,20 +274,14 @@ const walkthrough: Walkthrough = {
                     id: 'step_zenan_rations',
                     title: 'Fetch the Soldiers’ Food from Guardia Castle (600 A.D.)',
                     text: 'The men who hold Zenan Bridge are going hungry. Ask the Chef in the castle’s kitchen, and he brings the food to you in the throne room, with a Power Tab.',
-                    done: {
-                        any: [
-                            { counter: 'storyline', gte: CT_STORYLINE.rationsDelivered },
-                            /* the Snail Stop sells the same Jerky, long before anyone asks for it */
-                            { all: [{ has: 'item_jerky' }, { counter: 'storyline', gte: CT_STORYLINE.heckranBeaten }] },
-                        ],
-                    },
+                    done: { any: [ctFlagSet(CT_STORY_FLAGS.chefsFood), { counter: 'storyline', gte: CT_STORYLINE.rationsDelivered }] },
                     locationId: 'guardia-castle-600',
                 },
                 {
                     id: 'step_zenan_bridge',
                     title: 'Take the Food to Zenan Bridge (600 A.D.)',
                     text: 'Give it to the soldiers, and the bridge is yours to cross. Zombor at the end comes in two halves: finish the top one first, with ice, and the lower one with fire or lightning.',
-                    done: BRIDGE_WON,
+                    done: { any: [ctFlagSet(CT_STORY_FLAGS.bridgeWon), { counter: 'storyline', gte: CT_STORYLINE.denadoroReached }] },
                     locationId: 'zenan-dorino-600',
                 },
                 {
@@ -450,9 +436,18 @@ const walkthrough: Walkthrough = {
                     id: 'step_clone',
                     title: 'Win Crono’s Clone at the Millennial Fair',
                     text: 'Bekkler’s Tent of Horrors is at Leene Square in 1000 A.D., and one of its games has the Clone for a prize.',
-                    done: { all: [{ has: 'item_clone' }, { has: 'item_c_trigger' }] },
+                    /* a Clone held counts once the quest is done too, when it is used up */
+                    done: { all: [{ has: 'item_c_trigger' }, { any: [ctFlagSet(CT_STORY_FLAGS.cloneWon), { has: 'item_clone' }] }] },
                     revealWhen: { flag: 'endgameUnlocked' },
                     locationId: 'leene-square',
+                },
+                {
+                    id: 'step_clone_collect',
+                    title: 'Collect the Clone from Crono’s Room (1000 A.D.)',
+                    text: 'The tent doesn’t hand it over: it waits for you upstairs in Crono’s House.',
+                    done: { all: [{ has: 'item_c_trigger' }, { has: 'item_clone' }] },
+                    revealWhen: { flag: 'endgameUnlocked' },
+                    locationId: 'cronos-house',
                 },
                 {
                     id: 'step_death_peak_revive',

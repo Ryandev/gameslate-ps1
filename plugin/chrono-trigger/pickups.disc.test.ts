@@ -100,6 +100,30 @@ describe('CT-22: the endgame quests, on the disc', () => {
     }, 120_000);
 });
 
+describe('CT-32: the marks three steps end by, on the disc', () => {
+    /* `0x65 bit flag` sets a mark and `0x66 bit flag` clears it; the bit has 0x80 for the second 256 bytes */
+    const [SET, CLEAR, FIGHT, GIVE] = [0x65, 0x66, 0xd8, 0xca];
+    it.runIf(rom !== '')('the Chef’s food, the bridge’s last fight and the Clone are marked by the very rooms the pack says', () => {
+        const { readScript } = parseCtDiscMetadata(openDisc().disc);
+        const rooms = CT_FIELD_LOCATIONS.filter(l => l.id !== CT_STORY_PLACE_ID).flatMap(l => l.mapIds);
+        const scripts = new Map(rooms.map(room => [room, Buffer.from(readScript(room))]));
+        const having = (...bytes: number[]): number[] => rooms.filter(room => scripts.get(room)?.includes(Buffer.from(bytes)));
+        expect(having(SET, 0x04, 0xa9)).toEqual([0x078]);
+        expect(having(0x16, 0xa9, 0x10, 0x06)).toEqual(expect.arrayContaining([0x087]));
+        expect(having(SET, 0x82, 0x9a)).toEqual([0x087]);
+        expect(having(SET, 0x00, 0x5e)).toEqual([0x1b2]);
+        /* cleared and the Clone given, one order after the other */
+        expect(having(CLEAR, 0x00, 0x5e, GIVE, 0xe2)).toEqual([0x002]);
+        /* on the bridge: step 90, then the last fight, then its mark */
+        const bridge = scripts.get(0x087) ?? Buffer.alloc(0);
+        const step90 = bridge.indexOf(Buffer.from([0x5a, 90]));
+        const fight = bridge.indexOf(FIGHT, step90);
+        expect(step90).toBeGreaterThan(0);
+        expect(fight).toBeGreaterThan(step90);
+        expect(bridge.indexOf(Buffer.from([SET, 0x82, 0x9a]))).toBeGreaterThan(fight);
+    }, 120_000);
+});
+
 describe('CT-18: sealed chests and things on the ground, on the disc', () => {
     const load = () => {
         const { disc, submapLba } = openDisc();

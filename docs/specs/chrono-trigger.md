@@ -82,7 +82,8 @@ Legend of Mana's: Ref read like the manuals that used to come with games.
   at no value does Next go back, and none outlives its work. (2026-12-29, shared saves: at 132 and 135, with the sword
   mended and Frog in the party, Next still said to seek it)
 - **CT-32** The place Next marks is where its step's first job is, so a job in another place or time is a step of its own;
-  and at the bridge Next waits for the last fight to end, though the story's number is there as it opens. (2026-12-30,
+  and where a job's end sets no number, its step ends by the mark the next scene's script asks for: the Chef's food, the
+  bridge's last fight, the Clone won and then collected. (2026-12-30,
   the lead's review: at 96 Next marked the Cursed Woods, whose chest can't be opened without Tata's medal)
 - **CT-26** On arriving in 600 A.D. Next is Guardia Castle; it is the cathedral only once the scene in the Queen's Chamber is
   over, by the value its room's script sets. (2026-12-29, the pages looked at as a player: one step named both, and the Map marks one)

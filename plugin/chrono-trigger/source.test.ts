@@ -807,6 +807,9 @@ describe('chrono-trigger PS1 live RAM source and pack views', () => {
         ['questBlackOmen', 0x800101a8, 0x80, 'step_black_omen'],
     ] as const;
 
+    /* the bytes of the scripts' own marks: bit 4 of the first, 2 of the second, 0 of the third */
+    const FLAG_BYTES = { chefsFood: 0x800100a9, bridgeWon: 0x8001019a, cloneWon: 0x8001005e } as const;
+
     /* the made-up console has the Time Egg in its bag; without it and with no quest done, the endgame's first step is to get it */
     const dropTimeEgg = (psx: ReturnType<typeof seedCtFieldConsole>) => psx.write(CT_RAM.inventoryQtysBase + 1, 1, 0);
 
@@ -984,6 +987,8 @@ describe('chrono-trigger PS1 live RAM source and pack views', () => {
         let last = 0;
         for (let storyline = 0; storyline <= 214; storyline++) {
             psx.write(CT_RAM.storyline, 1, storyline);
+            /* the bridge's fight, which sets no number of its own, is won as its scene ends */
+            if (storyline === 90) psx.write(FLAG_BYTES.bridgeWon, 1, 0x04);
             const next = nextStep(psx);
             expect(next, `storyline ${storyline}`).toBe(NEXT_BY_STORYLINE.filter(([, from]) => from <= storyline).at(-1)?.[0]);
             const at = order.indexOf(next ?? '');
@@ -1000,6 +1005,7 @@ describe('chrono-trigger PS1 live RAM source and pack views', () => {
         const endgame = steps.slice(NEXT_BY_STORYLINE.length).map(s => [s.id, s.locationId]);
         expect(endgame).toEqual([
             ['step_clone', 'leene-square'],
+            ['step_clone_collect', 'cronos-house'],
             ['step_death_peak_revive', 'keepers-dome-death-peak'],
             ['step_ozzies_fort', 'ozzies-fort'],
             ['step_fionas_forest', 'sunken-desert'],
@@ -1012,34 +1018,52 @@ describe('chrono-trigger PS1 live RAM source and pack views', () => {
         ]);
     });
 
-    it('CT-32: at 90 the bridge’s last fight is still on, and Next stays with it until it is over', () => {
+    it('CT-32: at 90 the bridge’s last fight is still ahead, and Next stays there until its script marks it won', () => {
         const psx = seedCtFieldConsole();
-        const at = (storyline: number, room: number, battleActive: number) => {
+        psx.write(CT_RAM.mapId, 2, 0x87);
+        const at = (storyline: number, won: boolean, battleActive = 0) => {
             psx.write(CT_RAM.storyline, 1, storyline);
-            psx.write(CT_RAM.mapId, 2, room);
+            psx.write(FLAG_BYTES.bridgeWon, 1, won ? 0x04 : 0xfb);
             psx.write(CT_RAM.battleActive, 2, battleActive);
             return nextStep(psx);
         };
-        expect(at(89, 0x87, 0)).toBe('step_zenan_bridge');
-        expect(at(90, 0x87, 1)).toBe('step_zenan_bridge');
-        expect(at(90, 0x87, 0)).toBe('step_denadoro');
-        /* a fight anywhere else, or later on the bridge, brings nothing back */
-        expect(at(90, 0x70, 1)).toBe('step_denadoro');
-        expect(at(93, 0x87, 1)).toBe('step_denadoro');
+        expect(at(89, false)).toBe('step_zenan_bridge');
+        /* the talk before the fight, the fight, and after it */
+        expect(at(90, false)).toBe('step_zenan_bridge');
+        expect(at(90, false, 1)).toBe('step_zenan_bridge');
+        expect(at(90, true)).toBe('step_denadoro');
+        expect(at(93, false)).toBe('step_denadoro');
     });
 
-    it('CT-32: with the Chef’s food in hand Next is the bridge, and Jerky bought before anyone asks changes nothing', () => {
+    it('CT-32: Next is the bridge once the Chef has given the food, and Jerky from a shop doesn’t count', () => {
         const psx = seedCtFieldConsole();
         psx.write(CT_RAM.inventoryIdsBase + 3, 1, 0xdb);
         psx.write(CT_RAM.inventoryQtysBase + 3, 1, 1);
-        for (const [storyline, step] of [
-            [40, 'step_trial_prison'],
-            [80, 'step_heckran_cave'],
-            [84, 'step_zenan_bridge'],
-        ] as const) {
-            psx.write(CT_RAM.storyline, 1, storyline);
-            expect(nextStep(psx), `storyline ${storyline}`).toBe(step);
-        }
+        psx.write(CT_RAM.storyline, 1, 84);
+        psx.write(FLAG_BYTES.chefsFood, 1, 0xef);
+        expect(decodeAll(psx.memory).inventory).toContain('item_jerky');
+        expect(nextStep(psx)).toBe('step_zenan_rations');
+        psx.write(FLAG_BYTES.chefsFood, 1, 0x10);
+        expect(nextStep(psx)).toBe('step_zenan_bridge');
+    });
+
+    it('CT-32: the Clone is won at the tent, and collected in Crono’s Room', () => {
+        const psx = seedCtFieldConsole();
+        for (const [, ramVa] of QUEST_BITS) psx.write(ramVa, 1, 0);
+        psx.write(CT_RAM.storyline, 1, 213);
+        psx.write(FLAG_BYTES.cloneWon, 1, 0xfe);
+        expect(nextStep(psx)).toBe('step_clone');
+        psx.write(FLAG_BYTES.cloneWon, 1, 0x01);
+        expect(nextStep(psx)).toBe('step_clone_collect');
+        /* the room clears the mark as it hands the Clone over */
+        psx.write(FLAG_BYTES.cloneWon, 1, 0);
+        psx.write(CT_RAM.inventoryIdsBase + 3, 1, 0xe2);
+        psx.write(CT_RAM.inventoryQtysBase + 3, 1, 1);
+        expect(nextStep(psx)).toBe('step_death_peak_revive');
+        /* and both are behind the player once the quest is done, with nothing in the bag */
+        psx.write(CT_RAM.inventoryQtysBase + 3, 1, 0);
+        psx.write(CT_RAM.questCronoRevivalAddr, 1, 0x40);
+        expect(nextStep(psx)).toBe('step_ozzies_fort');
     });
 
     it('CT-23: a key item the story used up still counts as found, and only then', () => {
