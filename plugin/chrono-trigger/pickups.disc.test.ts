@@ -124,6 +124,24 @@ describe('CT-32: the marks three steps end by, on the disc', () => {
     }, 120_000);
 });
 
+describe('CT-35: North Cape can be left for later, by the rooms’ own scripts', () => {
+    /* `0x5a n` sets the story's step to n; `0x18 n skip` asks whether it is below n */
+    const [SET_STORY, IS_BELOW] = [0x5a, 0x18];
+    const [EPOCH_BACK, NORTH_CAPE] = [210, 211];
+    it.runIf(rom !== '')('only its own scene sets the step after the Epoch’s, and other times are open before it', () => {
+        const { readScript } = parseCtDiscMetadata(openDisc().disc);
+        const rooms = CT_FIELD_LOCATIONS.flatMap(l => l.mapIds);
+        const having = (...bytes: number[]) => rooms.filter(room => Buffer.from(readScript(room)).includes(Buffer.from(bytes)));
+        expect(having(SET_STORY, NORTH_CAPE)).toEqual([0x1ac]);
+        expect(having(SET_STORY, EPOCH_BACK)).toContain(0x1a8);
+        /* Fiona's desert in 600 A.D. opens with the Epoch; landing in 1999 A.D. has words for those who come at just that step */
+        expect(having(IS_BELOW, EPOCH_BACK)).toEqual(expect.arrayContaining([0x9e, 0x1d8]));
+        expect(having(IS_BELOW, NORTH_CAPE)).toContain(0x1d8);
+        /* and Gaspar's room, where the Time Egg is given, never asks for the cape's */
+        expect(having(IS_BELOW, NORTH_CAPE)).not.toContain(0x1d0);
+    }, 120_000);
+});
+
 describe('CT-18: sealed chests and things on the ground, on the disc', () => {
     const load = () => {
         const { disc, submapLba } = openDisc();

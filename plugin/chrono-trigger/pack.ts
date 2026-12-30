@@ -156,6 +156,8 @@ const CT_STORYLINE = {
     rubyKnifeGiven: 187,
     /* room 0x14E, after the fight in the Queen's Throne Room */
     throneRoomWon: 189,
+    /* room 0x1A8, as the party lands with the Epoch, free to go to other times */
+    epochBack: 210,
 } as const;
 
 /* Marks the rooms' scripts keep, for work whose end sets no step of the story */
@@ -170,6 +172,11 @@ const CT_STORY_FLAGS = {
 
 /* The story's step on waking after the Ocean Palace (the script of room 0x1A9 sets it) */
 const CT_OCEAN_PALACE_OVER_STORYLINE = 205;
+
+/** North Cape is behind the party: its scene played, or a quest of the endgame's under way without it. */
+const ENDGAME_BEGUN: Condition = {
+    any: [{ flag: 'endgameUnlocked' }, { counter: 'chapter', gte: 23 }, { has: 'item_c_trigger' }, ...CT_ENDGAME_QUESTS.map(q => ({ flag: q.flagKey }))],
+};
 
 const walkthrough: Walkthrough = {
     chapters: [
@@ -411,10 +418,10 @@ const walkthrough: Walkthrough = {
                     locationId: 'ocean-palace',
                 },
                 {
-                    id: 'step_epoch_north_cape',
+                    id: 'step_epoch_back',
                     title: 'Get Back to the Epoch (12,000 B.C.)',
-                    text: 'Talk to everyone in the Last Village. If you lose your gear, look for it in the rooms the air ducts lead to before you fight your way out. Then go to North Cape, and say no to the fight offered there: refusing gains you more.',
-                    done: { any: [{ flag: 'endgameUnlocked' }, { counter: 'chapter', gte: 23 }] },
+                    text: 'Talk to everyone in the Last Village. If you lose your gear, look for it in the rooms the air ducts lead to before you fight your way out.',
+                    done: { any: [{ counter: 'storyline', gte: CT_STORYLINE.epochBack }, { counter: 'chapter', gte: 23 }] },
                     locationId: 'last-village',
                 },
             ],
@@ -425,11 +432,19 @@ const walkthrough: Walkthrough = {
             locationId: 'end-of-time',
             steps: [
                 {
+                    /* the Epoch can go anywhere before this: a chapter that ended on it held Next there for one who went (CT-35) */
+                    id: 'step_north_cape',
+                    title: 'Go to North Cape (12,000 B.C.)',
+                    text: 'The Epoch can take you anywhere now, but go to North Cape in 12,000 B.C. first. Say no to the fight offered there: refusing gains you more.',
+                    done: ENDGAME_BEGUN,
+                    locationId: 'last-village',
+                },
+                {
                     id: 'step_time_egg',
                     title: 'Speak to the Old Man at The End of Time',
                     text: 'Gaspar, the old man there, has the Time Egg for you.',
                     done: { has: 'item_c_trigger' },
-                    revealWhen: { flag: 'endgameUnlocked' },
+                    revealWhen: ENDGAME_BEGUN,
                     locationId: 'end-of-time',
                 },
                 {
@@ -438,7 +453,7 @@ const walkthrough: Walkthrough = {
                     text: 'Bekkler’s Tent of Horrors is at Leene Square in 1000 A.D., and one of its games has the Clone for a prize.',
                     /* a Clone held counts once the quest is done too, when it is used up */
                     done: { all: [{ has: 'item_c_trigger' }, { any: [ctFlagSet(CT_STORY_FLAGS.cloneWon), { has: 'item_clone' }] }] },
-                    revealWhen: { flag: 'endgameUnlocked' },
+                    revealWhen: ENDGAME_BEGUN,
                     locationId: 'leene-square',
                 },
                 {
@@ -446,7 +461,7 @@ const walkthrough: Walkthrough = {
                     title: 'Collect the Clone from Crono’s Room (1000 A.D.)',
                     text: 'The tent doesn’t hand it over: it waits for you upstairs in Crono’s House.',
                     done: { all: [{ has: 'item_c_trigger' }, { has: 'item_clone' }] },
-                    revealWhen: { flag: 'endgameUnlocked' },
+                    revealWhen: ENDGAME_BEGUN,
                     locationId: 'cronos-house',
                 },
                 {
@@ -454,7 +469,7 @@ const walkthrough: Walkthrough = {
                     title: 'Hatch the Time Egg atop Death Peak',
                     text: 'Ask Belthasar’s Nu in Keeper’s Dome for the three Poyozo dolls first. On Death Peak, stand behind the trees while the wind blows.',
                     done: { flag: 'questCronoRevived' },
-                    revealWhen: { flag: 'endgameUnlocked' },
+                    revealWhen: ENDGAME_BEGUN,
                     locationId: 'keepers-dome-death-peak',
                 },
                 {
@@ -462,7 +477,7 @@ const walkthrough: Walkthrough = {
                     title: 'Beat Ozzie, Flea & Slash in Their Fort (600 A.D.)',
                     text: 'Fly the Epoch to Ozzie’s Fort in 600 A.D. and chase the three of them through it. Before you leave, look for the hidden room in the wall: it holds the best gear for one of your party.',
                     done: { flag: 'questOzziesFort' },
-                    revealWhen: { flag: 'endgameUnlocked' },
+                    revealWhen: ENDGAME_BEGUN,
                     locationId: 'ozzies-fort',
                 },
                 {
@@ -470,7 +485,7 @@ const walkthrough: Walkthrough = {
                     title: 'Bring Back Fiona’s Forest',
                     text: 'Talk to Fiona at her villa in 600 A.D., then beat Retinite under the desert: hit it with water first. Let Robo stay to plant the trees, and go and meet him in 1000 A.D.',
                     done: { flag: 'questFionasForest' },
-                    revealWhen: { flag: 'endgameUnlocked' },
+                    revealWhen: ENDGAME_BEGUN,
                     locationId: 'sunken-desert',
                 },
                 {
@@ -478,7 +493,7 @@ const walkthrough: Walkthrough = {
                     title: 'Find the Many-Coloured Shell & Help the King',
                     text: 'Meet Toma in the Choras Cafe in 600 A.D., and pour his Pop on his grave at West Cape in 1000 A.D.: he shows you the Giant’s Claw. Beat the Rust Tyrano at the bottom, then go to Guardia Castle in 1000 A.D., where the King needs you.',
                     done: { flag: 'questRainbowShell' },
-                    revealWhen: { flag: 'endgameUnlocked' },
+                    revealWhen: ENDGAME_BEGUN,
                     locationId: 'zenan-dorino-600',
                 },
                 {
@@ -486,7 +501,7 @@ const walkthrough: Walkthrough = {
                     title: 'Win the Stone in the Sun Palace & Charge It',
                     text: 'Win the Moon Stone in the Sun Palace (2300 A.D.) and leave it in the Sun Keep in prehistory. In 1000 A.D. it is gone, and the Mayor of Porre has it: give Jerky away for nothing in the Elder’s House in Porre in 600 A.D., and he hands it back. Return it to the Sun Keep, then pick it up in 2300 A.D.',
                     done: { flag: 'questSunStone' },
-                    revealWhen: { flag: 'endgameUnlocked' },
+                    revealWhen: ENDGAME_BEGUN,
                     locationId: 'sun-palace',
                 },
                 {
@@ -494,7 +509,7 @@ const walkthrough: Walkthrough = {
                     title: 'Mend the Northern Ruins & Lay Cyrus to Rest',
                     text: 'Borrow the Tools from the carpenter’s wife in Choras in 1000 A.D., and take them to the carpenter in the Choras Cafe in 600 A.D. Clear the ruins as he mends them, then visit the grave there with Frog in the party.',
                     done: { flag: 'questNorthernRuins' },
-                    revealWhen: { flag: 'endgameUnlocked' },
+                    revealWhen: ENDGAME_BEGUN,
                     locationId: 'choras-1000',
                 },
                 {
@@ -502,7 +517,7 @@ const walkthrough: Walkthrough = {
                     title: 'Shut Down the Robots’ Factory (2300 A.D.)',
                     text: 'Take Robo to the Geno Dome in 2300 A.D. He fights Atropos XR alone on the way. In the last fight, leave one of Mother Brain’s three Displays standing: she hits much harder once all are gone.',
                     done: { flag: 'questGenoDome' },
-                    revealWhen: { flag: 'endgameUnlocked' },
+                    revealWhen: ENDGAME_BEGUN,
                     locationId: 'geno-dome',
                 },
                 {
@@ -510,7 +525,7 @@ const walkthrough: Walkthrough = {
                     title: 'Climb the Fortress in the Sky & Face Queen Zeal',
                     text: 'Finish the quests you want first: Lavos comes soon after. Fly the Epoch up to the Black Omen and beat Queen Zeal at the top. For its treasures three times, clear it in 1000 A.D., then 600 A.D., then 12,000 B.C.',
                     done: { flag: 'questBlackOmen' },
-                    revealWhen: { flag: 'endgameUnlocked' },
+                    revealWhen: ENDGAME_BEGUN,
                     locationId: 'black-omen',
                 },
                 {
@@ -723,7 +738,7 @@ const catalogue: Catalogue = {
             location: ctLocationName(q.locationId),
             detail: q.rewardSummary,
             /* what they give names who joins and what is lost */
-            revealWhen: { flag: 'endgameUnlocked' },
+            revealWhen: ENDGAME_BEGUN,
             done: { flag: q.flagKey },
         })),
     ],

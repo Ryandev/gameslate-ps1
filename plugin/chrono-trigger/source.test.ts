@@ -936,11 +936,15 @@ describe('chrono-trigger PS1 live RAM source and pack views', () => {
         dropTimeEgg(psx);
         psx.write(CT_RAM.storyline, 1, 204);
         expect(nextStep(psx)).toBe('step_woe_ocean_palace');
-        for (const storyline of [205, 207, 210]) {
-            psx.write(CT_RAM.storyline, 1, storyline);
-            expect(nextStep(psx), `storyline ${storyline}`).toBe('step_epoch_north_cape');
-        }
         for (const [, ramVa] of QUEST_BITS) psx.write(ramVa, 1, 0);
+        for (const [storyline, step] of [
+            [205, 'step_epoch_back'],
+            [207, 'step_epoch_back'],
+            [210, 'step_north_cape'],
+        ] as const) {
+            psx.write(CT_RAM.storyline, 1, storyline);
+            expect(nextStep(psx), `storyline ${storyline}`).toBe(step);
+        }
         psx.write(CT_RAM.storyline, 1, 211);
         expect(nextStep(psx)).toBe('step_time_egg');
         /* the egg, then the Clone, then the mountain */
@@ -951,6 +955,34 @@ describe('chrono-trigger PS1 live RAM source and pack views', () => {
             psx.write(CT_RAM.inventoryIdsBase + slot, 1, id);
             psx.write(CT_RAM.inventoryQtysBase + slot, 1, 1);
             expect(nextStep(psx)).toBe(step);
+        }
+    });
+
+    it('CT-35: one who takes the Epoch and leaves North Cape for later isn’t held there, nor kept from the names of what is next', () => {
+        const steps = ctPack.catalogue.walkthrough?.chapters.flatMap(c => c.steps) ?? [];
+        const nextAt210 = (more: (psx: ReturnType<typeof seedCtFieldConsole>) => void) => {
+            const psx = seedCtFieldConsole();
+            dropTimeEgg(psx);
+            for (const [, ramVa] of QUEST_BITS) psx.write(ramVa, 1, 0);
+            psx.write(CT_RAM.storyline, 1, 210);
+            more(psx);
+            const id = nextStep(psx);
+            const reveal = steps.find(s => s.id === id)?.revealWhen;
+            const state = decodeAll(psx.memory);
+            /* Missions names the endgame's quests no later than Next does */
+            const held = ctPack.catalogue.missions.filter(m => m.id.startsWith('side_') && m.revealWhen && evaluate(m.revealWhen, state) !== 'met');
+            return [id, reveal && evaluate(reveal, state), held.length];
+        };
+        expect(nextAt210(() => undefined)[0]).toBe('step_north_cape');
+        const withEgg = nextAt210(psx => {
+            psx.write(CT_RAM.inventoryIdsBase + 3, 1, 0xd9);
+            psx.write(CT_RAM.inventoryQtysBase + 3, 1, 1);
+        });
+        expect(withEgg).toEqual(['step_clone', 'met', 0]);
+        for (const [key, ramVa, mask] of QUEST_BITS) {
+            const [id, reveal, held] = nextAt210(psx => psx.write(ramVa, 1, mask));
+            expect(id, key).not.toBe('step_north_cape');
+            expect([reveal, held], key).toEqual(['met', 0]);
         }
     });
 
@@ -1040,7 +1072,8 @@ describe('chrono-trigger PS1 live RAM source and pack views', () => {
         ['step_mountain_woe', 177, 'the save writer’s table of chapters', 'mountain-of-woe'],
         ['step_zeal_return', 187, 'Terra Cave Elder’s Room', 'zeal-palace'],
         ['step_woe_ocean_palace', 189, 'Queen’s Throne Room, later', 'ocean-palace'],
-        ['step_epoch_north_cape', 205, 'Last Village Empty Hut', 'last-village'],
+        ['step_epoch_back', 205, 'Last Village Empty Hut', 'last-village'],
+        ['step_north_cape', 210, 'Last Village', 'last-village'],
         ['step_time_egg', 211, 'North Cape', 'end-of-time'],
     ];
 

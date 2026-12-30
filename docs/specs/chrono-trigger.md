@@ -85,6 +85,10 @@ Legend of Mana's: Ref read like the manuals that used to come with games.
   and where a job's end sets no number, its step ends by the mark the next scene's script asks for: the Chef's food, the
   bridge's last fight, the Clone won and then collected. (2026-12-30,
   the lead's review: at 96 Next marked the Cursed Woods, whose chest can't be opened without Tata's medal)
+- **CT-35** Getting back to the Epoch ends the story's fourth chapter, since other times are open from then on. North Cape comes
+  first in the next, and is behind the party once its scene has played, or once a quest of the endgame's is done or the
+  Time Egg held without it; those are named from then on. (2026-12-30, the lead: the chapter ended on North Cape, and
+  held Next there for one who flew off)
 - **CT-33** No place is named until its room is set up: nothing after a save's load, and through a door the place left
   behind, until the game has put the room's people in it. (2026-12-30, #17: for six seconds after a load the Map
   opened Magus's Castle at its first room, when the save was made in the Cellar)
