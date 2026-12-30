@@ -12,6 +12,7 @@ to these games is here.
 | File | Covers |
 |---|---|
 | `sources.md` | Which folders a map build is offered |
+| `load.md` | How much work the plugin does as it loads |
 | `skins.md` | Every game's theme, and whether icons come from the player's disc |
 | `facts.md` | Checklist rows, item details, missions and Ref: Where, Needs and Reward apart |
 | `honesty.md` | What ships untested says so; what rests on a lead ships off |

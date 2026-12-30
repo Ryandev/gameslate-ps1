@@ -1,4 +1,5 @@
-import { namesMatcher, revealOnly, type Catalogue, type Condition, type ReferenceEntry, type ReferenceSection, type Walkthrough } from '@gameslate/sdk';
+import { revealOnly, type Catalogue, type Condition, type ReferenceEntry, type ReferenceSection, type Walkthrough } from '@gameslate/sdk';
+import { textsNaming } from '../texts-naming.js';
 import { AFTER } from './notes/after.js';
 import { HOW_TO } from './notes/how-to.js';
 import { PUZZLES } from './notes/puzzles.js';
@@ -30,9 +31,12 @@ function reachedChapter(at: number): { revealWhen?: Condition } {
     return before === undefined ? {} : { revealWhen: { any: [...shStepOver(before.id)] } };
 }
 
+/* told once: every step after one asks for it again */
+const HAS_TO_BE_DONE: readonly boolean[] = STEPS.map(s => !s.optional && shStepOver(s.id).length > 0);
+
 /** The player has come to step `at`: the last one before it that has to be done is over. */
 function reachedStep(at: number): { revealWhen?: Condition } {
-    const before = STEPS.slice(0, at).filter(s => !s.optional && shStepOver(s.id).length > 0).at(-1);
+    const before = STEPS[HAS_TO_BE_DONE.slice(0, at).lastIndexOf(true)];
     return before === undefined ? {} : { revealWhen: { any: [...shStepOver(before.id)] } };
 }
 
@@ -47,17 +51,12 @@ const indexOf = (id: string): number => STEPS.findIndex(s => s.id === id);
 const textOf = (step: GuideStep): string =>
     [`${step.place}. ${step.text}`, ...(step.missable ? [`Can be lost: ${step.missable.what}, until ${step.missable.until}.`] : [])].join(' ');
 
-const STEP_WORDS: readonly string[] = STEPS.map(step => `${step.title} ${textOf(step)}`);
-const STEP_WORDS_LOWER = STEP_WORDS.map(words => words.toLowerCase());
-
-/** The last of a name's longest words. No text has the name without it, and looking for it is quick where the whole search isn't. */
-const longestWord = (name: string): string => name.toLowerCase().split(/[^a-z0-9]+/).reduce((longest, word) => (word.length >= longest.length ? word : longest), '');
+const stepsNaming = textsNaming(STEPS.map(step => `${step.title} ${textOf(step)}`));
 
 /** From when a thing may be named: once the chapter that first names it has come. One no step names waits until it is held. */
 export function shNamedFromStep(name: string): { revealWhen?: Condition } {
-    const word = longestWord(name);
-    const at = STEP_WORDS.findIndex((words, i) => STEP_WORDS_LOWER[i]?.includes(word) === true && namesMatcher([name])(words));
-    return at < 0 ? {} : { revealWhen: SH_SAFE_TO_NAME, ...reachedChapter(at) };
+    const [at] = stepsNaming(name);
+    return at === undefined ? {} : { revealWhen: SH_SAFE_TO_NAME, ...reachedChapter(at) };
 }
 
 /** The mark the Map has for a step (`step-pins.ts`), and the place it is in. */

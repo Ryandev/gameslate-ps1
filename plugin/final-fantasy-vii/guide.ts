@@ -1,4 +1,5 @@
-import { namesMatcher, type Catalogue, type Condition, type ReferenceEntry, type ReferenceSection, type Walkthrough } from '@gameslate/sdk';
+import type { Catalogue, Condition, ReferenceEntry, ReferenceSection, Walkthrough } from '@gameslate/sdk';
+import { textsNaming } from '../texts-naming.js';
 import { COLLECTIONS } from './notes/collections.js';
 import { ENEMY_SKILLS } from './notes/enemy-skills.js';
 import { HOW_TO } from './notes/how-to.js';
@@ -7,7 +8,7 @@ import { SIDE_QUESTS } from './notes/side-quests.js';
 import { FF7_SIDE_MISSIONS, ff7SideStatus } from './side-missions.js';
 import { WALKTHROUGH } from './notes/walkthrough.js';
 import { ff7FieldLocation } from './source.js';
-import { FF7_STEP_PLACE, FF7_STEP_SHOWN, pastFf7Step } from './steps.js';
+import { FF7_STEP_PLACE, FF7_STEP_SHOWN, pastFf7Step, type StepShown } from './steps.js';
 
 /*
  * The guide's words (`notes/`) as the app's pages, and what the save says of them. A step's
@@ -16,8 +17,18 @@ import { FF7_STEP_PLACE, FF7_STEP_SHOWN, pastFf7Step } from './steps.js';
 
 const STEPS: readonly GuideStep[] = WALKTHROUGH.flatMap(c => c.steps);
 
-/** Everything that shows the story has gone past step `at`. */
-const pastFrom = (at: number): Condition[] => STEPS.slice(at).flatMap(s => pastFf7Step(FF7_STEP_SHOWN[s.id] ?? {}));
+const SHOWN: readonly StepShown[] = STEPS.map(s => FF7_STEP_SHOWN[s.id] ?? {});
+
+/**
+ * Everything that shows the story has gone past step `at`. The story word only rises, so the lowest value it can be over by stands for
+ * every later one, and for a place told only from that value on: written out for each step, they were a third of all this plugin holds.
+ */
+function pastFrom(at: number): Condition[] {
+    const later = SHOWN.slice(at);
+    const lowest = later.reduce((low, { story = Infinity }) => Math.min(low, story), Infinity);
+    const sooner = later.flatMap(({ story: _story, ...elsewhere }) => ((elsewhere.from ?? Infinity) < lowest ? pastFf7Step(elsewhere) : []));
+    return [...(lowest === Infinity ? [] : pastFf7Step({ story: lowest })), ...sooner];
+}
 
 /**
  * True in play. On the title screen, or at a number the game never sets, it isn't known, and neither is
@@ -80,11 +91,12 @@ function reached(at: number): Pick<ReferenceEntry, 'revealWhen'> {
     return before === undefined ? {} : { revealWhen: { any: pastFrom(STEPS.indexOf(before)) } };
 }
 
+const stepsNaming = textsNaming(STEPS.map(step => `${step.title} ${textOf(step)}`));
+
 /** From when a thing may be named: once the player has come to the first step that names it. None for one no step names. */
 export function ff7NamedFromStep(name: string): Pick<ReferenceEntry, 'revealWhen'> {
-    const names = namesMatcher([name]);
-    const at = STEPS.findIndex(step => names(`${step.title} ${textOf(step)}`));
-    return at < 0 ? {} : reached(at);
+    const [at] = stepsNaming(name);
+    return at === undefined ? {} : reached(at);
 }
 
 /**

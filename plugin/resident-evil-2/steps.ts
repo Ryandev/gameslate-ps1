@@ -1,5 +1,6 @@
-import { guardNotNull, namesMatcher, type Condition, type Walkthrough } from '@gameslate/sdk';
+import { guardNotNull, type Condition, type Walkthrough } from '@gameslate/sdk';
 import { RE2_FLAG_SETS } from './flag-sets.js';
+import { textsNaming } from '../texts-naming.js';
 import type { Re2Chapter, Re2Sign, Re2Step, Re2StoryId } from './notes/shape.js';
 import { RE2_CHAPTERS } from './notes/walkthrough.js';
 import { re2RoomMark } from './sheets.js';
@@ -63,10 +64,17 @@ function reached(step: Re2Step): Condition {
     }));
 }
 
+/* asked for by every thing a step names, so each step's is made once */
+const opened = new Map<Re2Step, Condition>();
+
 /** Come to, or done out of turn already: a title says what is to come. */
 function openStep(step: Re2Step): Condition {
+    const known = opened.get(step);
+    if (known) return known;
     const over = re2StepOver(step);
-    return over ? { any: [reached(step), { all: [isPlayed(step.stories), over] }] } : reached(step);
+    const open: Condition = over ? { any: [reached(step), { all: [isPlayed(step.stories), over] }] } : reached(step);
+    opened.set(step, open);
+    return open;
 }
 
 /** A chapter's heading waits for the first of its steps that the story has. */
@@ -99,11 +107,11 @@ export const RE2_WALKTHROUGH: Walkthrough = {
 };
 
 const EVERY_STEP: readonly Re2Step[] = RE2_CHAPTERS.flatMap(c => c.steps);
+const stepsNaming = textsNaming(EVERY_STEP.map(s => `${s.title} ${re2StepText(s)}`));
 
 /** The steps that name a thing: once one is come to, the thing may be named. */
 export function re2NamedFrom(name: string): Condition[] {
-    const isNamed = namesMatcher([name]);
-    return EVERY_STEP.filter(s => isNamed(`${s.title} ${re2StepText(s)}`)).map(openStep);
+    return stepsNaming(name).flatMap(at => EVERY_STEP[at] ?? []).map(openStep);
 }
 
 /** The player has come to the step, or done it already. */

@@ -70,6 +70,18 @@ describe('Final Fantasy VII’s guide on its pages', () => {
         }
     });
 
+    it('FF7-09: is done by whatever shows a later step is over, but for a thing held', () => {
+        const shown = Object.entries(FF7_STEP_SHOWN);
+        shown.forEach(([later, { story, from = NaN, at = [], mark }], n) => {
+            const states = [
+                ...(story === undefined ? [] : [stateAt(story)]),
+                ...at.map(place => stateAt(from, typeof place === 'string' ? place : ff7FieldLocation(typeof place === 'number' ? place : place[0]))),
+                ...(mark === undefined ? [] : [stateAt(from, undefined, [], { [mark]: true })]),
+            ];
+            for (const [id] of shown.slice(0, n)) expect(states.map(s => statusOf(id, s)), `${id}, by ${later}`).toEqual(states.map(() => 'met'));
+        });
+    });
+
     it('waits only for story numbers the game sets', () => {
         const numbers = Object.values(FF7_STEP_SHOWN).flatMap(s => [s.story, s.from]).filter(n => n !== undefined);
         expect(numbers.filter(n => !FF7_STORY_POINTS.has(n))).toEqual([]);
