@@ -59,3 +59,9 @@ wasn't, is in the game's README, under Verification.
 - **SH1-25** A mark says its step's title and nothing more.
 - **SH1-26** What the pages wait for is worked out once as the plugin loads, not once for every step or thing that asks: the
   app switches off a plugin that takes over 3 seconds to load.
+- **SH1-27** The game's own world is read from the player's disc: its squares of 40 m, their pieces, what each face wears, the floors
+  and the walls. Which squares a map is made of is what the map's own file says. A file that isn't one of these, or a number in one that leads
+  nowhere, stops the build.
+- **SH1-28** Each square is put where the game's own arrow has it on the paper map, turned as the arrow is there. One the
+  game has no number for is put where the door to it is, and what he walks on into from there goes with it. A square nothing leads to has no
+  place. The disc's build and the running game work it out alike.

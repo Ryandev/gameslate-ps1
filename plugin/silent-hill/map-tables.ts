@@ -8,7 +8,7 @@ import { listShFiles, readShFile, type ShFile } from './sheets/disc-files.js';
  * name a point (`s_MapPoint2d`, `s_EventData`, `include/bodyprog/map/map.h`). Each map is one file of the disc, read
  * into memory at one address, so its own pointers say where in the file they lead (`configs/USA/maps/*.yaml`, `vram`).
  */
-const MAP_FILE_BASE = 0x800c9578;
+export const SH_MAP_FILE_BASE = 0x800c9578;
 /** The folder of the game's maps, which its list of files has only a number for, and how a map's file is named. */
 const MAP_FILE_PATH = /^9\/MAP\d_S\d\d\.BIN$/;
 /** The longest list is half of this; one that says more has no end. */
@@ -50,7 +50,7 @@ const DOORS: readonly number[] = [CONSTANTS.SysState_LoadRoom, CONSTANTS.SysStat
 export function readShMapEvents(contents: Uint8Array): ShMapEvent[] {
     const file = new Bytes(contents);
     const listAt = (field: number): number => {
-        const at = file.readUInt32LE(SYMBOLS.g_MapOverlayHdr - MAP_FILE_BASE + field) - MAP_FILE_BASE;
+        const at = file.readUInt32LE(SYMBOLS.g_MapOverlayHdr - SH_MAP_FILE_BASE + field) - SH_MAP_FILE_BASE;
         guard(at > 0 && at < file.length, "a Silent Hill map's list isn't in its own file");
         return at;
     };

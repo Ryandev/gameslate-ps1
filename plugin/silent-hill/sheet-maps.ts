@@ -1,6 +1,7 @@
 import { guardNotNull, meshWithCells, type Condition, type FloorplanDrawingOutput, type LocationMeta, type MapLandmark, type MapLayer } from '@gameslate/sdk';
 import { CONSTANTS } from './decomp-addresses.js';
 import { SH_PLACE_NAMES, SH_PLACE_REACHED, type ShPlace } from './places.js';
+import { SH_HOSPITAL, SH_HOSPITAL_CHANGED, SH_SCHOOL, SH_SCHOOL_CHANGED, shSheetsOf } from './sheet-numbers.js';
 import { SH_SHEET_SIZE, shMarksDrawn, type ShSheet } from './sheets/marks.js';
 
 /*
@@ -11,50 +12,6 @@ import { SH_SHEET_SIZE, shMarksDrawn, type ShSheet } from './sheets/marks.js';
  * cells: the paper is nothing at all until the save says he has the sheet, and a mark, at every spoiler level,
  * until the pen has drawn it there too. A door has two, scribbled out and open, and never shows both.
  */
-const sheets = (first: number, last: number = first): readonly number[] => Array.from({ length: last - first + 1 }, (_, i) => first + i);
-
-const OLD_TOWN = sheets(CONSTANTS.PaperMapIdx_OldTown);
-const CENTRAL = sheets(CONSTANTS.PaperMapIdx_FogCentralTown);
-const CENTRAL_CHANGED = sheets(CONSTANTS.PaperMapIdx_AltCentralTown);
-const RESORT = sheets(CONSTANTS.PaperMapIdx_ResortTown);
-const SCHOOL = sheets(CONSTANTS.PaperMapIdx_FogSchoolBF, CONSTANTS.PaperMapIdx_FogSchoolRF);
-const SCHOOL_CHANGED = sheets(CONSTANTS.PaperMapIdx_AltSchoolBF, CONSTANTS.PaperMapIdx_AltSchoolRF);
-const HOSPITAL = sheets(CONSTANTS.PaperMapIdx_FogHospitalBF, CONSTANTS.PaperMapIdx_FogHospital3F);
-const HOSPITAL_CHANGED = sheets(CONSTANTS.PaperMapIdx_AltHospitalBF, CONSTANTS.PaperMapIdx_AltHospital3F);
-
-/** The sheets of each place that has any. The changed form of a place has sheets, and marks, of its own. */
-export const SH_PLACE_SHEETS: Partial<Readonly<Record<ShPlace, readonly number[]>>> = {
-    'old-town-start': OLD_TOWN,
-    cafe: OLD_TOWN,
-    'old-town': OLD_TOWN,
-    'old-town-indoors': OLD_TOWN,
-    school: SCHOOL,
-    'school-other': SCHOOL_CHANGED,
-    'school-boiler': SCHOOL_CHANGED,
-    'school-after': SCHOOL,
-    church: OLD_TOWN,
-    central: CENTRAL,
-    police: CENTRAL,
-    hospital: HOSPITAL,
-    'hospital-other': HOSPITAL_CHANGED,
-    'hospital-after': HOSPITAL,
-    'antique-shop': CENTRAL_CHANGED,
-    'central-other': CENTRAL_CHANGED,
-    'town-center': CENTRAL_CHANGED,
-    'hospital-visit': HOSPITAL_CHANGED,
-    rooftop: CENTRAL_CHANGED,
-    sewers: sheets(CONSTANTS.PaperMapIdx_FogSewer1F, CONSTANTS.PaperMapIdx_FogSewer2F),
-    resort: RESORT,
-    'resort-indoors': RESORT,
-    motel: RESORT,
-    'resort-other': RESORT,
-    boat: RESORT,
-    lighthouse: RESORT,
-    'lake-sewers': sheets(CONSTANTS.PaperMapIdx_AltSewer),
-};
-
-export const shSheetsOf = (place: ShPlace): readonly number[] => SH_PLACE_SHEETS[place] ?? [];
-
 /** The town's middle, before and after it changes: two numbers for one sheet of paper, and one arrow. */
 const OTHER_OF_TOWN: ReadonlyMap<number, number> = new Map([
     [CONSTANTS.PaperMapIdx_FogCentralTown, CONSTANTS.PaperMapIdx_AltCentralTown],
@@ -73,8 +30,8 @@ export const shIsSamePaper = (a: number, b: number): boolean => a === b || OTHER
 
 const BUILDING_FLOORS = ['Basement', '1F', '2F'] as const;
 const FLOOR_NAMES: ReadonlyMap<number, string> = new Map([
-    ...[SCHOOL, SCHOOL_CHANGED].flatMap(s => s.map((n, i) => [n, BUILDING_FLOORS[i] ?? 'Roof'] as const)),
-    ...[HOSPITAL, HOSPITAL_CHANGED].flatMap(s => s.map((n, i) => [n, BUILDING_FLOORS[i] ?? '3F'] as const)),
+    ...[SH_SCHOOL, SH_SCHOOL_CHANGED].flatMap(s => s.map((n, i) => [n, BUILDING_FLOORS[i] ?? 'Roof'] as const)),
+    ...[SH_HOSPITAL, SH_HOSPITAL_CHANGED].flatMap(s => s.map((n, i) => [n, BUILDING_FLOORS[i] ?? '3F'] as const)),
     [CONSTANTS.PaperMapIdx_FogSewer1F, 'Upper level'],
     [CONSTANTS.PaperMapIdx_FogSewer2F, 'Lower level'],
 ]);

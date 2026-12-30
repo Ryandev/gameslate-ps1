@@ -27,9 +27,10 @@ export interface MadeEvent {
 export const LOADS_MAP = 5;
 export const LOADS_ROOM = 6;
 
-export function madeUpMap(points: readonly MadePoint[], events: readonly MadeEvent[], says: { points?: number; events?: number; endless?: boolean } = {}): Uint8Array {
+export function madeUpMap(points: readonly MadePoint[], events: readonly MadeEvent[], says: { points?: number; events?: number; endless?: boolean; record?: number } = {}): Uint8Array {
     const file = new Uint8Array(FILE_BYTES);
     const view = new DataView(file.buffer);
+    view.setUint32(4, says.record ?? 0, true);
     view.setUint32(POINTS_POINTER, says.points ?? BASE + POINTS, true);
     view.setUint32(EVENTS_POINTER, says.events ?? BASE + EVENTS, true);
     points.forEach(({ x, z, sheet = 0 }, i) => {

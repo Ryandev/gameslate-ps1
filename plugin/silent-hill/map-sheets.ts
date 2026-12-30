@@ -1,7 +1,8 @@
 import { CONSTANTS } from './decomp-addresses.js';
 import type { ShMapEvent, ShPoint } from './map-tables.js';
 import { shPlaceOf } from './places.js';
-import { shOwnSheet, shSheetsOf } from './sheet-maps.js';
+import { shOwnSheet } from './sheet-maps.js';
+import { shSheetsOf } from './sheet-numbers.js';
 
 /*
  * Which sheet a spot is on. The game keeps no such list: it puts a sheet on show as he comes through a door, and

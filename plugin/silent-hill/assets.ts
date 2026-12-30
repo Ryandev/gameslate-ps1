@@ -3,7 +3,8 @@ import type { AssetExtractor } from '@gameslate/sdk/plugin';
 import { openPsxDisc, type PsxDisc } from '../psx-iso.js';
 import { SH_BUILDS, type ShBuild } from './addresses.js';
 import { isShPlace, type ShPlace } from './places.js';
-import { shLocation, SH_PLACE_SHEETS, SH_SHEET_DRAWING, shSheetId, shSheetMesh, shSheetsOf, type ShPicture, type ShSheetPins } from './sheet-maps.js';
+import { SH_PLACE_SHEETS, shSheetsOf } from './sheet-numbers.js';
+import { shLocation, SH_SHEET_DRAWING, shSheetId, shSheetMesh, type ShPicture, type ShSheetPins } from './sheet-maps.js';
 import { buildShSheetPart, openShSheets, SH_MARKS_ASSET, type ShSheetDisc } from './sheets/pictures.js';
 import { readShStepPins } from './step-pins.js';
 

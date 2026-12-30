@@ -10,7 +10,8 @@ import { readShMaps } from './map-tables.js';
 import { shPack } from './pack.js';
 import { SH_PLACED_MAPS, shPlaceOf } from './places.js';
 import { readShRaw } from './raw.js';
-import { shLocation, shOwnSheet, shSheetsOf } from './sheet-maps.js';
+import { shLocation, shOwnSheet } from './sheet-maps.js';
+import { shSheetsOf } from './sheet-numbers.js';
 import { SH_SHEET_SIZE } from './sheets/marks.js';
 import { SH_STEP_SPOTS, shSpotsPlace, shStepPinId } from './step-spots.js';
 
