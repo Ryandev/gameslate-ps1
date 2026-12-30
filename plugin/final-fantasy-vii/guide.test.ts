@@ -27,6 +27,8 @@ describe('Final Fantasy VII’s guide on its pages', () => {
         const from = (step: string) => ({ counter: 'storyProgress', gte: FF7_STEP_SHOWN[step]?.from });
         expect(Object.fromEntries(Object.entries(registry.locations).map(([id, place]) => [id, 'reachedWhen' in place ? place.reachedWhen : undefined]))).toEqual({
             [FF7_WORLD_ID]: FF7_WORLD_NAMED,
+            /* no ground: when the World Map may name what waits longer than its own place does (FF7-32) */
+            ...Object.fromEntries([427, 523, 677].map(gte => [`world-from-${gte}`, { counter: 'storyProgress', gte }])),
             [FF7_SEABED_ID]: from('step_seabed_huge_materia'),
             [FF7_SNOWFIELD_ID]: from('step_snowboard'),
             [FF7_MENUS_ID]: undefined,

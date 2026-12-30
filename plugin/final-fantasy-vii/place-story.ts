@@ -9,7 +9,7 @@ import type { Condition } from '@gameslate/sdk';
  */
 const NAMED_FROM: readonly (readonly [first: number, last: number, story: number])[] = [
     [66, 66, 1025], [67, 67, 1], [68, 70, 1025], [71, 71, 1], [72, 76, 1025], [78, 78, 387], [79, 79, 566],
-    [80, 85, 1025], [88, 89, 1], [90, 91, 1250], [101, 103, 1], [116, 143, 1], [144, 157, 48], [158, 160, 215],
+    [81, 81, 1025], [88, 89, 1], [90, 91, 1250], [101, 103, 1], [116, 143, 1], [144, 157, 48], [158, 160, 215],
     [161, 169, 105], [170, 173, 140], [174, 175, 1], [176, 177, 140], [178, 181, 1], [182, 190, 140], [191, 194, 167],
     [195, 195, 176], [196, 196, 1], [197, 197, 176], [198, 204, 1], [205, 205, 176], [206, 211, 191], [212, 213, 1],
     [214, 222, 176], [223, 225, 236], [226, 226, 320], [227, 231, 257], [232, 232, 1], [233, 269, 257], [270, 276, 335],
@@ -35,10 +35,16 @@ const NAMED_FROM: readonly (readonly [first: number, last: number, story: number
 /** The number a plain word has: it says nothing of where it is. */
 export const TELLS_NOTHING = 1;
 
+/**
+ * Mystery House and the four materia caves: nothing in the story sends anyone there, so no number names them,
+ * only this device having seen the player there (FF7-32).
+ */
+export const FF7_NAMED_ONCE_SEEN: ReadonlySet<number> = new Set([80, 82, 83, 84, 85]);
+
 /** The World Map, on leaving Midgar. */
 export const FF7_WORLD_NAMED: Condition = { counter: 'storyProgress', gte: 335 };
 
-/** The story number a field may be named from; none for the makers' test rooms and scenes. */
+/** The story number a field may be named from; none for the makers' test rooms and scenes, and for `FF7_NAMED_ONCE_SEEN`. */
 export const ff7NamedFrom = (field: number): number | undefined => NAMED_FROM.find(([first, last]) => first <= field && field <= last)?.[2];
 
 /** For a field's location: the app takes it as reached once this holds. */

@@ -2,7 +2,8 @@ import { extent, guardNotNull, type AssetOutput, type FloorplanDrawingOutput, ty
 import { VIEW_WIDTH } from '../topdown.js';
 import { FF7_HEADING_OFFSET_DEG, FF7_HEADING_SIGN } from './map.js';
 import { FF7_WORLD_WORDS } from './place-names.js';
-import { ff7NamedFrom, FF7_WORLD_NAMED, TELLS_NOTHING } from './place-story.js';
+import { FF7_NAMED_ONCE_SEEN, ff7NamedFrom, FF7_WORLD_NAMED, TELLS_NOTHING } from './place-story.js';
+import { FF7_WORLD_NAMED_LATER, ff7WorldFromId } from './places.js';
 import { ff7FieldLocation, FF7_WORLD_ID } from './source.js';
 import { putColour } from './vram.js';
 import type { Ff7Entrance } from './world-entrances.js';
@@ -164,15 +165,18 @@ function groundRuns(map: Uint8Array): Record<Ground, string[]> {
 
 /**
  * The names over the World Map, from where each place is entered. The app draws one once its place is reached,
- * which the story's number says (`ff7ReachedWhen`): the save keeps no mark for the towns seen (README). One the
- * story never has a number for, or whose name tells nothing, is left out.
+ * which the story's number says (`ff7ReachedWhen`, or later: `FF7_WORLD_NAMED_LATER`): the save keeps no mark for
+ * the towns seen (README). One the story has no number for is left out, but for those to be found by looking,
+ * and so is one whose name tells nothing.
  */
 export function ff7WorldNames(entrances: readonly Ff7Entrance[], nameOf: (field: number) => string): PlaceName[] {
     const names = entrances.flatMap(({ field, x, z }): PlaceName[] => {
         const story = ff7NamedFrom(field);
         const label = FF7_WORLD_WORDS.get(field) ?? nameOf(field);
-        if (story === undefined || story === TELLS_NOTHING || !/\p{L}/u.test(label)) return [];
-        return [{ label, world: [Math.round(x), 0, 0 - Math.round(z)], area: ff7FieldLocation(field) }];
+        const isTold = story !== undefined && story !== TELLS_NOTHING;
+        if ((!isTold && !FF7_NAMED_ONCE_SEEN.has(field)) || !/\p{L}/u.test(label)) return [];
+        const later = FF7_WORLD_NAMED_LATER.get(field);
+        return [{ label, world: [Math.round(x), 0, 0 - Math.round(z)], area: later === undefined ? ff7FieldLocation(field) : ff7WorldFromId(later) }];
     });
     /* the app gives room to the first ones first: a second way in to a mountain comes after every town */
     const isAgain = (name: PlaceName, i: number): boolean => names.findIndex(n => n.label === name.label) < i;

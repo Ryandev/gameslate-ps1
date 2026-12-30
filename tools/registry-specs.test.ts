@@ -529,7 +529,7 @@ describe('tools/registry-specs.ts', () => {
             const ff7Spec = readSpec(out, ff7Source.gameId);
             expect([...ff7Spec.capabilities].sort()).toEqual([...ff7Source.capabilities].sort());
             expect(Object.keys(ff7Spec.locations).sort()).toEqual(
-                [FF7_MENUS_ID, FF7_SEABED_ID, FF7_SNOWFIELD_ID, FF7_WORLD_ID].sort(),
+                [FF7_MENUS_ID, FF7_SEABED_ID, FF7_SNOWFIELD_ID, FF7_WORLD_ID, 'world-from-427', 'world-from-523', 'world-from-677'].sort(),
             );
         } finally {
             fs.rmSync(out, { recursive: true, force: true });

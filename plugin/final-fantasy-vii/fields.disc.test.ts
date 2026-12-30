@@ -19,11 +19,13 @@ import { FF7_FIGHTS_FILE, ff7EnemyNotes, readFf7Enemies } from './enemies.js';
 import { FF7_BOSSES, FF7_ELEMENTS, FF7_ENEMY_NAMES, ff7EnemyKey } from './enemy-names.js';
 import { ff7MarkOrders, type Ff7MarkOrder } from './mark-orders.fixtures.js';
 import { ff7Pack } from './pack.js';
-import { ff7IsWorldField } from './places.js';
+import { FF7_REGISTRY_LOCATIONS, ff7IsWorldField } from './places.js';
 import { ff7FieldLocation } from './source.js';
 import { FF7_STEP_SHOWN } from './steps.js';
 import { FF7_STORY_POINTS } from './story.js';
-import { ff7ScriptedGround, readFf7MeshScripts } from './world-entrances.js';
+import { ff7Entrances, ff7ScriptedGround, readFf7MeshScripts } from './world-entrances.js';
+import { ff7WorldNames } from './world-map.js';
+import { FF7_WORLD_NAME_STEPS } from './world-names.fixtures.js';
 import { FF7_ITEMS } from './things.js';
 
 /*
@@ -293,7 +295,11 @@ describe.runIf(file !== undefined)('Final Fantasy VII: a real disc', () => {
             const [, place] = buildFf7Part('world-map', discs);
             const names = place?.kind === 'location' ? (place.location.map?.layers[0]?.placeNames ?? []) : [];
             expect(names.length).toBeGreaterThan(0);
-            expect(names.filter(({ area }) => !discs.fields.has(Number(area?.replace('field-', ''))))).toEqual([]);
+            const places = new Set([...Object.keys(FF7_REGISTRY_LOCATIONS), ...[...discs.fields.keys()].map(ff7FieldLocation)]);
+            expect(names.filter(({ area }) => area === undefined || !places.has(area))).toEqual([]);
+            /* FF7-32: the list that says which step sends the player to each has them all */
+            const named = ff7Entrances(discs.file('WM0.MAP'), discs.file('WM0.EV'), discs.file('FIELD.TBL')).filter(e => ff7WorldNames([e], discs.nameOf).length > 0);
+            expect([...new Set(named.map(e => e.field))].sort((a, b) => a - b)).toEqual(Object.keys(FF7_WORLD_NAME_STEPS).map(Number));
         });
     });
 

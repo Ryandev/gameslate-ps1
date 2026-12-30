@@ -1,6 +1,14 @@
+import { createEvaluationContext, GameManifestSchema, reachedAreas } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
+import registry from '../registry/games/final-fantasy-vii/manifest.json';
+import { nextIn, stateAt } from './guide.fixtures.js';
+import { ff7Pack } from './pack.js';
+import { ff7ReachedWhen } from './place-story.js';
+import { ff7FieldLocation } from './source.js';
 import { ff7Entrances, readFf7MeshScripts } from './world-entrances.js';
+import { FF7_STORY_POINTS } from './story.js';
 import { ff7WorldMap, ff7WorldNames } from './world-map.js';
+import { FF7_WORLD_NAME_STEPS } from './world-names.fixtures.js';
 import { enterRow, MADE_TEXTURES, meshBytes, worldMapBytes, worldScriptsBytes, worldTableBytes } from './world.fixtures.js';
 
 const LAND = { texture: MADE_TEXTURES.land, walk: 0 };
@@ -47,13 +55,55 @@ describe('Final Fantasy VII: the places on the World Map', () => {
     it('FF7-31: puts a name’s second place after every other name, for room goes to the first', () => {
         const at = { x: 0, z: 0 };
         const entrances = [311, 313, 284].map(field => ({ field, ...at }));
-        expect(ff7WorldNames(entrances, field => (field === 284 ? 'Town' : 'Mountain')).map(n => n.area)).toEqual(['field-311', 'field-284', 'field-313']);
+        expect(ff7WorldNames(entrances, field => (field === 284 ? 'Town' : 'Mountain')).map(n => n.area)).toEqual(['world-from-523', 'world-from-523', 'world-from-523']);
+        expect(ff7WorldNames(entrances, field => (field === 284 ? 'Town' : 'Mountain')).map(n => n.label)).toEqual(['Mountain', 'Town', 'Mountain']);
     });
 
     it('FF7-31: leaves out a name that tells nothing, and a place the story has no number for', () => {
         expect(ff7WorldNames(enters(335), () => '???')).toEqual([]);
         /* a plain, and one of the makers' own rooms */
         expect([572, 65].flatMap(field => ff7WorldNames(enters(field), nameOf))).toEqual([]);
+    });
+
+    const onWorldMap = stateAt(1, 'world-map');
+    /** As the app does: a name is drawn once its area is one this device saw the player in, or one the story has reached. */
+    const drawnFrom = (field: number) => {
+        const locations = { ...GameManifestSchema.parse(registry).locations, [ff7FieldLocation(field)]: { name: nameOf(field), ...ff7ReachedWhen(field) } };
+        const area = ff7WorldNames(enters(field), nameOf)[0]?.area;
+        /* an area nobody lists would never be drawn */
+        if (area === undefined || !Object.hasOwn(locations, area)) throw new Error(`field ${field} has no name with an area`);
+        return (story: number, seen: readonly number[] = []): boolean => {
+            const state = { ...onWorldMap, counters: { ...onWorldMap.counters, storyProgress: story } };
+            return [...seen.map(ff7FieldLocation), ...reachedAreas(locations, state, createEvaluationContext(ff7Pack.catalogue, state))].includes(area);
+        };
+    };
+
+    it.each([284, 311, 313])('FF7-32: field %i, played through in a memory, is not named until the story goes there', field => {
+        const isDrawn = drawnFrom(field);
+        expect([335, 344, 385, 522].filter(story => isDrawn(story, [field]))).toEqual([]);
+        expect(isDrawn(523)).toBe(true);
+    });
+
+    it.each([80, 82, 83, 84, 85])('FF7-32: field %i, where the story sends nobody, is named only once this device has seen the player in it', field => {
+        const isDrawn = drawnFrom(field);
+        expect(isDrawn(1999)).toBe(false);
+        expect(isDrawn(1033, [field])).toBe(true);
+    });
+
+    it('FF7-32: no name comes before the step that sends the player there', () => {
+        const order = ff7Pack.catalogue.walkthrough?.chapters.flatMap(c => c.steps).map(s => s.id) ?? [];
+        const early = Object.entries(FF7_WORLD_NAME_STEPS).flatMap(([key, sent]) => {
+            const field = Number(key);
+            if (!('step' in sent)) return [];
+            expect(order).toContain(sent.step);
+            const isDrawn = drawnFrom(field);
+            const first = [...FF7_STORY_POINTS].find(story => isDrawn(story));
+            if (first === undefined) return [`${field}: never named`];
+            /* standing at the place as its name comes up, Next is that step or one after it */
+            const next = nextIn(stateAt(first, ff7FieldLocation(field), sent.holds ?? []));
+            return next !== undefined && order.indexOf(next) >= order.indexOf(sent.step) ? [] : [`${field}: at ${first}, when Next is ${next}`];
+        });
+        expect(early).toEqual([]);
     });
 
     it.each([

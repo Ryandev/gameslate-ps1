@@ -35,6 +35,27 @@
     },
     "menus": {
       "name": "Menus"
+    },
+    "world-from-523": {
+      "name": "World Map, later on",
+      "reachedWhen": {
+        "counter": "storyProgress",
+        "gte": 523
+      }
+    },
+    "world-from-427": {
+      "name": "World Map, later on",
+      "reachedWhen": {
+        "counter": "storyProgress",
+        "gte": 427
+      }
+    },
+    "world-from-677": {
+      "name": "World Map, later on",
+      "reachedWhen": {
+        "counter": "storyProgress",
+        "gte": 677
+      }
     }
   },
   "items": {}

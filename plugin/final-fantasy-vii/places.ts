@@ -12,12 +12,22 @@ export const FF7_SNOWFIELD_ID = 'world-snowfield';
 const WORLD_FIELDS = { first: 1, last: 64 } as const;
 export const ff7IsWorldField = (field: number): boolean => WORLD_FIELDS.first <= field && field <= WORLD_FIELDS.last;
 
+/**
+ * Where the World Map's name for a place waits longer than the place's own does, and from which story number
+ * (FF7-32). A memory told in Kalm is played in Nibelheim's own fields, long before the way there opens; two
+ * others are named with the ones before them on the road.
+ */
+export const FF7_WORLD_NAMED_LATER: ReadonlyMap<number, number> = new Map([[284, 523], [311, 523], [313, 523], [450, 427], [629, 677]]);
+/** Such a name's area: no one is ever in it, so only the story opens it. The registry has its number. */
+export const ff7WorldFromId = (story: number): string => `world-from-${story}`;
+
 /** The places the pack names itself. A field's name is the game's text, read off the player's disc (FF7-07). */
 export const FF7_REGISTRY_LOCATIONS: Readonly<Record<string, string>> = {
     [FF7_WORLD_ID]: 'World Map',
     [FF7_SEABED_ID]: 'Under the sea',
     [FF7_SNOWFIELD_ID]: 'The snowfield',
     [FF7_MENUS_ID]: 'Menus',
+    ...Object.fromEntries([...FF7_WORLD_NAMED_LATER.values()].map(story => [ff7WorldFromId(story), 'World Map, later on'])),
 };
 
 /** The state's flag set of the save's banks of marks, as the pins and the side quests read them (`FF7_ALL_BANKS`). */

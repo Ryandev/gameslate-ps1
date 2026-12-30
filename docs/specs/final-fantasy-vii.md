@@ -85,3 +85,7 @@ From shared saves loaded beside the app, 2026-12-29:
   World Map" out to that, and else the name of the place it opens on.
 - **FF7-31** The World Map names each town and cave where it is entered, once the story has reached it or this device has
   seen the player there. The game keeps no list of towns visited, so a name says no more than that.
+- **FF7-32** A name on the World Map never comes before the walkthrough sends the player there, and a memory played
+  through at a place doesn't count as having been there. A place the story sends nobody to, to be found by looking, is
+  named once this device has seen the player in it. (2026-12-30, the lead's review: Nibelheim and Mt. Nibel were named
+  on leaving Midgar, for the memory told in Kalm is played there)
