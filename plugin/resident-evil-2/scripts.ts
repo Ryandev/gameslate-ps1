@@ -19,7 +19,7 @@ const HEADER = { parts: 8, count: 23, scripts: [16, 17] } as const;
 export const RE2_ROOM_HEADER_BYTES = HEADER.parts + 4 * HEADER.count;
 /** A place given by four corners has this many bytes more than one given by a corner and two sides. */
 const CORNERS_MORE = 8;
-const FIELDS = { level: 4, area: 6, item: 14, count: 16, mark: 18, toStage: 22, toRoom: 23, lock: 29, key: 30 } as const;
+const FIELDS = { level: 4, area: 6, item: 14, count: 16, mark: 18, toStage: 22, toRoom: 23, lock: 29, key: 30, arriveX: 14, arriveY: 16, arriveZ: 18, arriveLevel: 25 } as const;
 const HAS_LOCK = 0x80;
 
 /** One test of a mark, by the game's numbers for the bank and the mark. */
@@ -55,20 +55,41 @@ export interface Re2Door extends Placed {
     readonly lock: number;
     readonly key: number;
 }
-export type Re2Found = Re2Thing | Re2Door;
+export interface Re2Arrival {
+    readonly x: number;
+    readonly z: number;
+    readonly level: number;
+}
+/** Any door, locked or not, and where it leads. */
+export interface Re2Exit extends Placed {
+    readonly kind: 'exit';
+    readonly to: Re2Door['to'];
+    /** What its lock asks for; null for a door with none. */
+    readonly key: number | null;
+    /** Where the player then stands in that room. */
+    readonly arrives: Re2Arrival;
+}
+/** A thing or a way kept in less of an area than this is for a scene to use, or a search: it has no spot of its own. */
+export const RE2_LEAST_REACH = 100;
+export type Re2Found = Re2Thing | Re2Door | Re2Exit;
 /** A step that sets a mark, or clears it. */
 export interface Re2Set extends Re2Test {
     readonly when: readonly Re2When[];
 }
 
-/** Where the parts with the scripts lie in a room's file, by its header. */
-export function re2ScriptParts(header: Bytes, fileBytes: number): { readonly from: number; readonly to: number }[] {
-    const parts = Array.from({ length: HEADER.count }, (_, i) => header.readUInt32LE(HEADER.parts + 4 * i));
-    return HEADER.scripts.flatMap(i => {
-        const from = parts[i] ?? 0;
-        return from === 0 ? [] : [{ from, to: extent([fileBytes, ...parts.filter(at => at > from)], 'where a part may end').min }];
-    });
+interface Part {
+    readonly from: number;
+    readonly to: number;
 }
+/** Where one part of a room's file lies, by its header; null for one the room hasn't got. */
+export function re2PartOf(header: Bytes, part: number, fileBytes: number): Part | null {
+    const parts = Array.from({ length: HEADER.count }, (_, i) => header.readUInt32LE(HEADER.parts + 4 * i));
+    const from = parts[part] ?? 0;
+    return from === 0 ? null : { from, to: extent([fileBytes, ...parts.filter(at => at > from)], 'where a part may end').min };
+}
+
+/** Where the parts with the scripts lie. */
+export const re2ScriptParts = (header: Bytes, fileBytes: number): Part[] => HEADER.scripts.flatMap(part => re2PartOf(header, part, fileBytes) ?? []);
 
 function areaOf(step: Bytes, isCornered: boolean): Pick<Placed, 'x' | 'z' | 'reach'> {
     const at = (i: number): number => step.readInt16LE(FIELDS.area + 2 * i);
@@ -93,9 +114,12 @@ function foundIn(step: Bytes, when: readonly Re2When[]): Re2Found[] {
     }
     if (kind !== STEP.door && kind !== STEP.doorCornered) return [];
     const lock = step.readUInt8(FIELDS.lock + more);
-    if ((lock & HAS_LOCK) === 0) return [];
     const to = { stage: step.readUInt8(FIELDS.toStage + more), room: step.readUInt8(FIELDS.toRoom + more) };
-    return [{ kind: 'door', ...areaOf(step, isCornered), level: step.readUInt8(FIELDS.level), when, to, lock: lock & ~HAS_LOCK, key: step.readUInt8(FIELDS.key + more) }];
+    const arrives = { x: step.readInt16LE(FIELDS.arriveX + more), z: step.readInt16LE(FIELDS.arriveZ + more), level: step.readUInt8(FIELDS.arriveLevel + more) };
+    const key = (lock & HAS_LOCK) === 0 ? null : step.readUInt8(FIELDS.key + more);
+    const exit: Re2Exit = { kind: 'exit', ...areaOf(step, isCornered), level: step.readUInt8(FIELDS.level), when, to, key, arrives };
+    if (key === null) return [exit];
+    return [exit, { ...areaOf(step, isCornered), level: exit.level, when, to, kind: 'door', lock: lock & ~HAS_LOCK, key }];
 }
 
 const markAt = (script: Bytes, at: number): Re2Test => ({ bank: script.readUInt8(at + 1), mark: script.readUInt8(at + 2), value: script.readUInt8(at + 3) });
@@ -192,7 +216,7 @@ function runIn(parts: readonly Bytes[]): Script[] {
     return [...before, ...main.filter((_, i) => run.has(i))];
 }
 
-/** The things and the locked doors a room's scripts put in it. */
+/** The things and the doors a room's scripts put in it. */
 export const re2FoundIn = (parts: readonly Bytes[]): Re2Found[] => runIn(parts).flatMap(s => s.found);
 /** The marks they set and clear. */
 export const re2SetsIn = (parts: readonly Bytes[]): Re2Set[] => runIn(parts).flatMap(s => s.sets);
@@ -200,13 +224,21 @@ export const re2SetsIn = (parts: readonly Bytes[]): Re2Set[] => runIn(parts).fla
 /** Marks whose value is known: undefined for one that isn't. */
 export type Re2Known = (bank: number, mark: number) => number | undefined;
 
+/** What each test comes to; undefined for one that isn't known. */
+const answersTo = (tests: Re2When['tests'], known: Re2Known): (boolean | undefined)[] =>
+    tests.map(t => {
+        const value = t && known(t.bank, t.mark);
+        return t === null || value === undefined || value === null ? undefined : value === t.value;
+    });
+
+/** Whether a step is run whatever the marks that aren't known are. */
+export const re2IsSure = (when: readonly Re2When[], known: Re2Known): boolean =>
+    when.every(({ isOther, tests }) => (isOther ? answersTo(tests, known).includes(false) : answersTo(tests, known).every(a => a === true)));
+
 /** Whether a step may be run at all, whatever the marks that aren't known are. */
 export function re2MayBe(when: readonly Re2When[], known: Re2Known): boolean {
     return when.every(({ isOther, tests }) => {
-        const answers = tests.map(t => {
-            const value = t && known(t.bank, t.mark);
-            return t === null || value === undefined || value === null ? undefined : value === t.value;
-        });
+        const answers = answersTo(tests, known);
         return isOther ? tests.length === 0 || answers.some(a => a !== true) : !answers.includes(false);
     });
 }

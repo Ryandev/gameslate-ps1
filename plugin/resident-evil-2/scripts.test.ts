@@ -25,7 +25,7 @@ function part(...scripts: readonly (readonly number[])[]): Bytes {
     const starts = scripts.flatMap(s => word((at += s.length) - s.length));
     return new Bytes(Uint8Array.from([...starts, ...scripts.flat()]));
 }
-const named = (found: readonly Re2Found[]): number[] => found.map(f => (f.kind === 'thing' ? f.mark : -f.lock));
+const named = (found: readonly Re2Found[]): number[] => found.flatMap(f => (f.kind === 'thing' ? f.mark : f.kind === 'door' ? -f.lock : []));
 const known = (values: Readonly<Record<string, number>>) => (bank: number, mark: number) => values[`${bank}.${mark}`];
 
 describe("Resident Evil 2: a room's scripts", () => {
@@ -35,10 +35,9 @@ describe("Resident Evil 2: a room's scripts", () => {
         expect(cornered).toMatchObject({ x: 40, z: 20, reach: 40, item: 38, mark: 7 });
     });
 
-    it('RE2-17: gives a door only when it has a lock, with where it leads and its key', () => {
-        const [locked, ...rest] = re2FoundIn([part([...door(1, 9, 0x88, 90), ...door(1, 5, 0, 0), ...END])]);
-        expect(locked).toMatchObject({ kind: 'door', to: { stage: 1, room: 9 }, lock: 8, key: 90 });
-        expect(rest).toEqual([]);
+    it('RE2-17, RE2-47: gives every door as an exit with where it leads, and one with a lock as a door too, with its key', () => {
+        const found = re2FoundIn([part([...door(1, 9, 0x88, 90), ...door(1, 5, 0, 0), ...END])]);
+        expect(found).toMatchObject([{ kind: 'exit', to: { stage: 1, room: 9 } }, { kind: 'door', to: { stage: 1, room: 9 }, lock: 8, key: 90 }, { kind: 'exit', to: { stage: 1, room: 5 } }]);
     });
 
     it('RE2-16: knows which story each side of a test is for', () => {

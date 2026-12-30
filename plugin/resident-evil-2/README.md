@@ -4,13 +4,13 @@
 
 | Game | Builds | Map & Layers | Camera | Live on Map | Pins & Wayfind | Inventory & Missions | Ref & AI |
 |---|---|---|---|---|---|---|---|
-| [Resident Evil 2](README.md) | `SLUS-00421.d2ff1b37` (unit), `SLUS-00592.666d3824` (unit) | Textured 2D · multi-floor | pan/zoom, 2D rotate | player (heading+room) | exits, items, auto-hide, notes | items (full)+gear+game icons; missions (main) | ref (8), chips |
+| [Resident Evil 2](README.md) | `SLUS-00421.d2ff1b37` (unit), `SLUS-00592.666d3824` (unit) | 2D surfaces · multi-floor | pan/zoom, 2D rotate | player (heading+room) | exits, items, auto-hide, notes | items (full)+gear+game icons; missions (main) | ref (8), chips |
 
-**2.5 stars: 45%**
+**2 stars: 44%**
 
-Map 12 of 26, Items 4 of 8, Missions 0 of 7, Manual 5 of 14, Chat 2 of 3
+Map 13 of 28, Items 4 of 8, Missions 0 of 7, Manual 5 of 14, Chat 2 of 3
 
-Not in this game: Outline map (The game’s own map is already an outline of its rooms); Outline over the picture (The game’s own map is already an outline of its rooms); 3D tilt (The game’s map is flat); Height shading (The game’s map is flat); Other floors shown faintly (Each floor is a page of its own); Rivals and other players (Nobody races you); Level and experience (Neither Leon nor Claire has a level); Timeline or best results (Nothing in the game happens at a set time)
+Not in this game: Picture of the rooms (Its rooms are pictures from fixed cameras, with no floor to draw from above); Outline over the picture (Its rooms are pictures from fixed cameras, with no floor to draw from above); Other floors shown faintly (Each floor is a page of its own); Rivals and other players (Nobody races you); Level and experience (Neither Leon nor Claire has a level); Timeline or best results (Nothing in the game happens at a set time)
 
 <!-- gameslate:game-support:end -->
 
@@ -31,7 +31,7 @@ every file, is blank in ours. With its address written in, both tracks give the 
 
 - **It needs an app of its time.** Missions keeps the four stories apart with a rule the app has from sdk 0.56.0, so the plugin asks for that (`minSdk`). An
   older app doesn't take this version of the plugin, for any of its games: it says to update the app, and a version already there stays.
-- **Extraction:** the game's map pages, in seven parts, one an area, and one part with the pictures of the things. Give it both discs (Limitations).
+- **Extraction:** the rooms of every floor, in seven parts, one an area, and one part with the pictures of the things. Give it both discs (Limitations).
 
 ### Where the addresses come from
 
@@ -43,8 +43,8 @@ every file, is blank in ours. With its address written in, both tracks give the 
   this pack had read the same rule there, and passed nothing of it on, in a note or in code.
 - **[biorand/biohazard-utils](https://github.com/biorand/biohazard-utils)** (MIT) and eggu's agree on the items' numbers. Their names are the game's own, from its program,
   but where it shortens one or gives several the same.
-- **The map and the pins come from the discs alone**: the program's own routine that draws the map, `COMMON/DATA/MAPS.PIX` and the colours in the
-  second picture of `COMMON/DATA/ST0.TIM`, and the scripts of each room's file. The length of each step of a script is from the program's
+- **The map and the pins come from the discs alone**: the program's own routine that draws the map, for where each room
+  lies, and each room's file, for its shape and its scripts. The length of each step of a script is from the program's
   routine for it, and every script of both discs reads to its end with them.
 - The addresses themselves were found in each disc's own program: the table of its flag banks gives the save, and the code that picks the
   word for Condition gives the health. Disc 2 keeps the save, the player and the program's marks 0x238 below disc 1's, the count of
@@ -52,11 +52,13 @@ every file, is blank in ours. With its address written in, both tracks give the 
 
 ## Map
 
-- **The Map is the game's own**: its pages in its own colours, one a floor, in seven areas, with the player where the game's own arrow is.
-- **A room is drawn as the game draws it now**: red with the player in it, blue once been in, in outline on a floor whose map is held, and not at all otherwise.
+- **The Map is the real rooms**: floor, walls, furniture, steps, stairs and doors, from each room's own file on the disc. The game's own map says only where each
+  room lies: 20 floors in seven areas, with the player where the game's own arrow is.
+- **A room is drawn when the game's map has it**: brightest with the player in it, blue once been in, dark on a floor whose map is held, and not at all otherwise.
 - **Locked doors** are pinned with the key each needs, until unlocked. The key is said once the room is been in.
 - **What lies about** is pinned in the stories that have it, until the game marks it taken.
-- **Next is marked** for every step: on its thing or its door, else in the middle of its room.
+- **Next is marked** for every step: on its thing or its door, else in the middle of its room. While that room isn't drawn yet, the mark is on the
+  door to it if you are in the room beside it, else in the nearest room that is drawn.
 
 ## Vitals, Inventory, Missions & Reference
 
@@ -109,8 +111,17 @@ they disagree.
 - **Not shown:** the papers' own titles. Their names are ours.
 - **Can be wrong:** when a step ends. **No whole story was played.** That each step ends when it should, and that the player has to do it, rests on the scripts and the guides, not on a save from someone's play; one was
   seen to tick on the running game.
-- **Can be wrong:** one of the 20 pages, the Vacant Factory's lift on its way, where a scene plays: it wasn't compared with the game's screen. It comes from the same
-  tables by the same rule. The other areas' were compared on disc 1 only.
+- **Can be wrong:** where the rooms lie on one of the 20 floors, the Vacant Factory's lift on its way, where a scene plays: it wasn't compared with the game's screen. It
+  comes from the same tables by the same rule. The other areas' were compared on disc 1 only.
+- **Can be wrong:** a room is what stops the player in it, not what the eye sees. The lift on its way is square for that reason, though its walls look eight-sided, and
+  what a script puts in a room or takes away is drawn as the room's file has it.
+- **Can be wrong:** in two places of the Sewage Disposal, the two sides of a door lie a little apart, as they do on the game's own map.
+- **Can be wrong:** four coaches of the train share one spot, and one of them is drawn for all; so do two rooms of the Laboratory. One more coach is on Claire's disc only.
+- **Can be wrong:** the Laboratory's room that the game's map draws narrower in the second scenario is drawn whole in both. On a map built before
+  the rooms were drawn as they are, a strip of it is missing until the map is built again.
+- **Can be wrong:** the interrogation room's two halves are one drawing, brightest with the player in either. The game's own map shows which half was been in.
+- **Can be wrong:** a room has the doorways of all four stories, so rooms 117, 404, 40C, 40F and 611 can show one the story played hasn't got.
+- **Can be wrong:** with spoilers set to show everything, Next can have two marks for one step, its thing's and its room's.
 - **Can be wrong:** two rooms of the Sewage Disposal are drawn a little apart on the two discs, and the Map has the first one's.
 - **Can be wrong:** a thing the game may not have put out yet is pinned all the same, where a script asks about something other than the story played.
 - **Can be wrong:** a thing's pin is near its spot, not on it: moved off a wall's line, or beside another pin (`set-out.ts`).
@@ -134,8 +145,9 @@ screen by eye is in a `seen.json` beside it, and the test holds the state to it 
 | The bag | 15 kinds of thing by their pictures and counts, and the character's own (lighter, lockpick) among them |
 | The item box | Its first three things and their counts on the box's own screen, then one of them swapped for the handgun: both lists changed as the screen did |
 | Floors, rooms, floor maps | The pages of 1F and 2F drew the rooms marked and no others; with the map of 1F held, all of its rooms in outline |
-| The map's pages | The police station's four floors on both discs, first scenario and second, from rooms on 1F, 2F, 3F and the outside stairs; on disc 1 the two pages of the streets, the Sewage Disposal, the Sewer's two, three of the Vacant Factory's four, the Laboratory's five and the two of Transport. On each, at least 97 dots in 100 of what the Map draws are the colour on the game's screen (`map-screens.test.ts`), rooms in outline, blue and red, and the interrogation room's two halves among them. What differs is the faint lines of the page, and a strip of the train's where two rooms lie over each other and the game mixes their colours. The arrow is where ours is on each page that has it |
+| Where the rooms lie, and which are drawn | The police station's four floors on both discs, first scenario and second, from rooms on 1F, 2F, 3F and the outside stairs; on disc 1 the two pages of the streets, the Sewage Disposal, the Sewer's two, three of the Vacant Factory's four, the Laboratory's five and the two of Transport. On each, at least 97 dots in 100 of the game's own pictures of the rooms, put where the Map has each room and shown when it shows it, are the colour on the game's screen (`map-screens.test.ts`), the interrogation room's two halves among them. What differs is the faint lines of the page, and a strip of the train's where two rooms lie over each other and the game mixes their colours. The arrow is where ours is on each page that has it |
 | Locked doors | On each of those pages, every coloured door the game draws has its pin showing, and with the floor's map held no other has |
+| The rooms' shapes | Not compared with the game's screen by eye, but every spot the player stood at in a run is on the floor drawn, and so is every spot where a door lets them in (`room-plan.disc.test.ts`) |
 | Which page a room is on | The program's own routine, run against ours for every room (`pages.test.ts`) |
 | Locks opened | On each disc, the spade key in 204 set the number that the disc's own room file gives that door, the game asked to throw the key away, and it left the bag |
 | Things picked up | Taking a green herb in 116, on each disc, set the number that the disc's own room file gives that herb. Taking one in 60E, on each disc, set its number in the second set and none in the first |

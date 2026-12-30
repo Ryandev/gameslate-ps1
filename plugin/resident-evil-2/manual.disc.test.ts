@@ -146,7 +146,7 @@ describe.runIf(DISCS.length > 0)('Resident Evil 2: the Manual, against the playe
     });
 
     it('RE2-38: a side named in words is that side of the middle on the Map', () => {
-        const floors = openRe2Discs(discs)?.map.floors;
+        const floors = openRe2Discs(discs)?.floors;
         if (!floors) throw new Error('no discs');
         const middleOf = (name: string): { readonly floor: number; readonly x: number } | null => {
             const page = re2PageOf({ ...re2RoomOf(name), level: 0, isScenarioB: false, cameFrom: 0, entry: 0, hasHappened: () => false });

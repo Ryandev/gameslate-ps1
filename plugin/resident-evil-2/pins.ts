@@ -2,9 +2,10 @@ import type { Condition, MapLandmark } from '@gameslate/sdk';
 import { RE2_LATE_STAGE, type Re2Build } from './addresses.js';
 import { re2PageOf, type Re2Page } from './pages.js';
 import { re2StepPins, re2WithGoals } from './goals.js';
+import type { Re2Way } from './near-marks.js';
 import { PIN_CATEGORIES } from './pin-categories.js';
 import { re2BeenFlag, re2DoorsCell, re2RoomCell, re2ShownFlag } from './places.js';
-import { re2MayBe, type Re2Door, type Re2Found, type Re2Known, type Re2Thing } from './scripts.js';
+import { RE2_LEAST_REACH, re2IsSure, re2MayBe, type Re2Door, type Re2Found, type Re2Known, type Re2Thing } from './scripts.js';
 import { RE2_FLAG_SETS } from './flag-sets.js';
 import { re2SetOut, type Re2FloorOf } from './set-out.js';
 import { re2SpotOn, type Re2Floors, type Re2Piece } from './sheets.js';
@@ -74,19 +75,17 @@ function thingPin({ item, count, mark }: Re2Thing, { stage, room }: Re2Room, pag
 
 /** Nothing is ever marked as taken by this one. */
 const NO_MARK = 255;
-/** A thing handed over in a scene, or found by searching, waits out of the room or in a speck of an area: it has no spot to show. */
-const LEAST_REACH = 100;
 const PAGE_EDGE = 5;
 
 function hasSpot(found: Re2Found, spot: { readonly x: number; readonly y: number }, piece: Re2Piece): boolean {
-    if (found.kind === 'door') return true;
+    if (found.kind !== 'thing') return true;
     const isIn = (at: number, from: number, size: number): boolean => at >= from - PAGE_EDGE && at <= from + size + PAGE_EDGE;
-    return found.mark !== NO_MARK && found.reach >= LEAST_REACH && isIn(spot.x, piece.x, piece.width) && isIn(spot.y, piece.y, piece.height);
+    return found.mark !== NO_MARK && found.reach >= RE2_LEAST_REACH && isIn(spot.x, piece.x, piece.width) && isIn(spot.y, piece.y, piece.height);
 }
 
 /** A thing on a shelf is reached for past the wall the page draws: its pin stays in the room. */
 function worldOf(found: Re2Found, spot: { readonly x: number; readonly y: number }, piece: Re2Piece): MapLandmark['world'] {
-    if (found.kind === 'door') return [spot.x, 0, spot.y];
+    if (found.kind !== 'thing') return [spot.x, 0, spot.y];
     const inside = (at: number, from: number, size: number): number => Math.min(Math.max(at, from), from + size);
     return [inside(spot.x, piece.x, piece.width), 0, inside(spot.y, piece.y, piece.height)];
 }
@@ -128,6 +127,7 @@ export function re2PinsOf({ character, rooms }: Re2Story, floors: Re2Floors): Re
                 const spot = re2SpotOn(floors, page, found);
                 const piece = floors[page.floor]?.pieces[page.piece];
                 if (!spot || !piece || !hasSpot(found, spot, piece)) continue;
+                if (found.kind === 'exit') continue;
                 const told = found.kind === 'thing' ? thingPin(found, room, page) : doorPin(found, room, page);
                 if (!told) continue;
                 /* the same thing may wait in another place in the other scenario */
@@ -145,9 +145,24 @@ export function re2PinsOf({ character, rooms }: Re2Story, floors: Re2Floors): Re
     });
 }
 
+/** The doors of one character's disc that lead to another room from the start of the story, and open from this side, in the stories that have them. */
+export function re2WaysOf({ character, rooms }: Re2Story, floors: Re2Floors): Re2Way[] {
+    return rooms.flatMap(room =>
+        room.found.flatMap((found): Re2Way[] => {
+            /* one kept in a speck of an area is used by a scene, not by the player */
+            if (found.kind !== 'exit' || found.reach < RE2_LEAST_REACH || found.key === FROM_OTHER_SIDE) return [];
+            return SCENARIOS.filter(scenario => re2IsSure(found.when, re2KnownIn(character, scenario))).flatMap(scenario => {
+                const page = re2PageOf({ ...room, level: found.level, isScenarioB: scenario === 'b', cameFrom: 0, entry: 0, hasHappened: () => false });
+                const spot = re2SpotOn(floors, page, found);
+                return spot ? [{ page, to: nameOf(found.to), world: [spot.x, 0, spot.y], stories: [`${character}-${scenario}`] }] : [];
+            });
+        }),
+    );
+}
+
 /** Every pin of the discs that are given, for the floor it is on; `floorOf` has the dots of each room's floor. */
 export function re2PinsOn(stories: readonly Re2Story[], floors: Re2Floors, floorOf: Re2FloorOf): (floor: number) => MapLandmark[] {
     const pins = re2SetOut(stories.flatMap(story => re2PinsOf(story, floors)), floorOf);
-    const all = [...re2WithGoals(pins), ...re2StepPins(pins, floors, floorOf)];
+    const all = [...re2WithGoals(pins), ...re2StepPins(pins, stories.flatMap(story => re2WaysOf(story, floors)), floors, floorOf)];
     return floor => all.filter(p => p.page.floor === floor).map(p => p.mark);
 }

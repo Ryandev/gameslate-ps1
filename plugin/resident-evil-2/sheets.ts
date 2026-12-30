@@ -50,7 +50,8 @@ const RAM_FROM = 0x80010000;
 const RAM_TO = 0x80200000;
 
 /** The arrow is a 12 by 12 picture placed by its corner, a pixel for 450 of the game's units, counted from -28000. */
-const ARROW = { half: 6, unitsAPixel: 450, from: 28000 } as const;
+export const RE2_UNITS_A_PIXEL = 450;
+const ARROW = { half: 6, from: 28000 } as const;
 const TURN = 4096;
 
 /** The room's number among all of the game's, or undefined for a room the game hasn't got. */
@@ -113,11 +114,28 @@ export function re2FloorReader(memory: GameMemory): () => Re2Floors | null {
     return () => (known ??= readRe2Floors(memory));
 }
 
+export const re2MiddleOf = ({ x, y, width, height }: Re2Piece): { readonly x: number; readonly y: number } => ({ x: x + width / 2, y: y + height / 2 });
+
+/** The rooms of a page that Next's mark may wait in for one on it: enough for all but a few steps, and each is one more pin to weigh. */
+const NEAREST = 8;
+export function re2NearestTo({ floor, piece }: Re2Page, floors: Re2Floors): Re2Page[] {
+    const pieces = floors[floor]?.pieces ?? [];
+    const goal = pieces[piece];
+    if (!goal) return [];
+    const from = re2MiddleOf(goal);
+    return pieces
+        .map((p, i) => ({ page: { floor, piece: i }, at: re2MiddleOf(p) }))
+        .filter(({ page }) => page.piece !== piece)
+        .sort((a, b) => Math.hypot(a.at.x - from.x, a.at.y - from.y) - Math.hypot(b.at.x - from.x, b.at.y - from.y))
+        .slice(0, NEAREST)
+        .map(({ page }) => page);
+}
+
 /** Where a spot of a room is on its floor's page, as the game places the middle of its arrow; null in a room it has no piece for. */
 export function re2SpotOn(floors: Re2Floors, { floor, piece }: Re2Page, { x, z }: Pick<Re2Raw, 'x' | 'z'>): { readonly x: number; readonly y: number } | null {
     const on = floors[floor]?.pieces[piece];
     if (on === undefined) return null;
-    const pixels = (units: number): number => (units + ARROW.from) / ARROW.unitsAPixel;
+    const pixels = (units: number): number => (units + ARROW.from) / RE2_UNITS_A_PIXEL;
     return { x: on.arrowX + pixels(x) + ARROW.half, y: on.arrowY - pixels(z) + ARROW.half };
 }
 

@@ -111,7 +111,8 @@ describe("Resident Evil 2: the Map's pins", () => {
     });
 
     it('RE2-41: gives Next’s own mark the step’s place without its floor', () => {
-        const marks = floors.flatMap((_, floor) => re2PinsOn([], floors, floorOf)(floor)).filter(p => p.goal && !p.goal.always);
+        const pinsOnFloor = re2PinsOn([], floors, floorOf);
+        const marks = floors.flatMap((_, floor) => pinsOnFloor(floor)).filter(p => p.goal && !p.goal.always);
         const places = new Map(RE2_CHAPTERS.flatMap(c => c.steps).map(s => [re2StepPin(s), re2PinPlace(s.place)]));
         expect(marks.length).toBeGreaterThan(0);
         expect(marks.filter(p => p.label !== places.get(p.goal?.pinId ?? '')).map(p => p.id)).toEqual([]);
