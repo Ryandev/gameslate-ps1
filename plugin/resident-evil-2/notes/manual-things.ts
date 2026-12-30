@@ -1,5 +1,5 @@
-import type { Re2ThingNote } from './manual-shape.js';
-import { CLAIRE, LEON, took, tookLate } from './shape.js';
+import { only, type Re2ThingNote } from './manual-shape.js';
+import { CLAIRE, FIRST, LEON, SECOND, took, tookLate } from './shape.js';
 
 /* What each thing carried is for. Where one lies is the Map's to say, and which step wants it is Missions'. */
 
@@ -58,23 +58,23 @@ export const RE2_SUPPLY_NOTES: readonly Re2ThingNote[] = [
 ];
 
 export const RE2_KEY_NOTES: readonly Re2ThingNote[] = [
-    { item: 'small-key', summary: 'Opens one locked drawer or desk, and is used up.', stories: LEON, taken: [took(38), took(249), took(60), took(191)], askedIn: ['401'] },
-    { item: 'lighter', summary: 'Lights what has been laid ready: a fireplace, gas burners, a flare.' },
+    { item: 'small-key', summary: 'Opens one locked drawer or desk, and is used up.', stories: LEON, taken: [took(38), only(['leon-a'], took(60)), only(['leon-b'], took(249)), only(['leon-b'], took(191))], askedIn: ['401'] },
+    { item: 'lighter', summary: 'Lights what has been laid ready: a fireplace, gas burners, a flare.', taken: [only(CLAIRE, took(39))] },
     { item: 'lockpick', summary: 'Claire opens simple locks with it, drawers and desks among them. It is never used up.', stories: CLAIRE },
-    { item: 'cabin-key', summary: 'Opens the shed across the yard from the hut it was in.', askedIn: ['105'] },
-    { item: 'valve-handle', summary: 'Fits every valve that has lost its own, at the station and far below it.', notes: ['Don’t leave it behind when you go down.'] },
-    { item: 'blue-key-card', summary: 'For the computer on the main hall’s front desk.' },
-    { item: 'red-key-card', summary: 'For the reader beside the basement’s weapon store, once that has power.', askedIn: ['211'] },
-    { item: 'unicorn-medal', summary: 'Fits the big statue in the main hall.', askedIn: ['200'] },
-    { item: 'spade-key', summary: 'Opens two doors of the station, one on 1F and one on 2F.', askedIn: ['114', '204'] },
-    { item: 'diamond-key', summary: 'Opens two doors on 1F, one in each wing.', askedIn: ['207', '20c'] },
-    { item: 'heart-key', summary: 'Opens the rear door of the east office, on the way to the basement.', askedIn: ['20b'] },
-    { item: 'club-key', summary: 'Opens the last doors of the station, on 1F and in the basement.', askedIn: ['20c', '20f', '211'] },
-    { item: 'red-jewel', summary: 'One of a pair, for the three statues in the art store.', askedIn: ['10b'] },
-    { item: 'crank', summary: 'Goes in the wall of the clock room, and brings the steps down.', askedIn: ['111'] },
-    { item: 'cogwheel', summary: 'The piece the clock’s works are missing.', askedIn: ['111'] },
-    { item: 'cord', summary: 'Mends the boxes that work the shutters, in two corridors on 1F.', askedIn: ['204', '20f'] },
-    { item: 'manhole-opener', summary: 'For the cover in the kennel.', stories: LEON, askedIn: ['21a'] },
+    { item: 'cabin-key', summary: 'Opens the shed across the yard from the hut it was in.', taken: [took(4)], askedIn: ['105'] },
+    { item: 'valve-handle', summary: 'Fits every valve that has lost its own, at the station and far below it.', taken: [took(8), took(82)], notes: ['Don’t leave it behind when you go down.'] },
+    { item: 'blue-key-card', summary: 'For the computer on the main hall’s front desk.', taken: [took(98)] },
+    { item: 'red-key-card', summary: 'For the reader beside the basement’s weapon store, once that has power.', taken: [took(50)], askedIn: ['211'] },
+    { item: 'unicorn-medal', summary: 'Fits the big statue in the main hall.', taken: [only(FIRST, took(104)), took(17)], askedIn: ['200'] },
+    { item: 'spade-key', summary: 'Opens two doors of the station, one on 1F and one on 2F.', taken: [took(93)], askedIn: ['114', '204'] },
+    { item: 'diamond-key', summary: 'Opens two doors on 1F, one in each wing.', taken: [only(FIRST, took(97)), only(['leon-b'], took(30)), only(['claire-b'], took(104))], askedIn: ['207', '20c'] },
+    { item: 'heart-key', summary: 'Opens the rear door of the east office, on the way to the basement.', taken: [only(LEON, took(113)), only(CLAIRE, took(12))], askedIn: ['20b'] },
+    { item: 'club-key', summary: 'Opens the last doors of the station, on 1F and in the basement.', taken: [took(119), took(124)], askedIn: ['20c', '20f', '211'] },
+    { item: 'red-jewel', summary: 'One of a pair, for the three statues in the art store.', taken: [took(31), took(32)], askedIn: ['10b'] },
+    { item: 'crank', summary: 'Goes in the wall of the clock room, and brings the steps down.', taken: [took(188), only(LEON, took(106)), only(CLAIRE, took(29))], askedIn: ['111'] },
+    { item: 'cogwheel', summary: 'The piece the clock’s works are missing.', taken: [took(108)], askedIn: ['111'] },
+    { item: 'cord', summary: 'Mends the boxes that work the shutters, in two corridors on 1F.', taken: [took(199)], askedIn: ['204', '20f'] },
+    { item: 'manhole-opener', summary: 'For the cover in the kennel.', taken: [took(118)], stories: LEON, askedIn: ['21a'] },
     { item: 'bishop-plug', title: 'The four plugs', also: ['rook-plug', 'knight-plug', 'king-plug'], summary: 'Each fits its own socket at the big door below the kennel.', stories: LEON, askedIn: ['303'] },
     {
         item: 'jaguar-stone-left',
@@ -88,15 +88,15 @@ export const RE2_KEY_NOTES: readonly Re2ThingNote[] = [
     { item: 'film-a', title: 'Films', also: ['film-b', 'film-c', 'film-d'], summary: 'Develop them in the darkroom on 1F. You can read the photos, and need none of them.', taken: [took(69), took(70), took(109), took(117), took(209), took(159)], askedIn: ['208'] },
     { item: 'special-key', summary: 'Opens the clothes locker in the darkroom.', taken: [took(156)], askedIn: ['208'], notes: ['It has other clothes to change into. Nothing in the story needs them.'] },
     { item: 'wolf-medal', title: 'The two medals', also: ['eagle-medal'], summary: 'Both go in the panel beside the falling water, on B2.', askedIn: ['407'] },
-    { item: 'weapons-locker-key', summary: 'Opens the locker in the furthest room of the laboratory’s B5.', askedIn: ['615'] },
-    { item: 'down-key', summary: 'Starts the big lift from its control panel, in story A.', askedIn: ['504'] },
-    { item: 'up-key', summary: 'Starts the big lift from its control panel, in story B.', askedIn: ['503'] },
-    { item: 'fuse-case', summary: 'Empty as you find it: the machine in the freezer fills it.', askedIn: ['60d'] },
-    { item: 'main-fuse', summary: 'Brings the power back at the middle of the laboratory.', askedIn: ['608'] },
-    { item: 'umbrella-key-card', summary: 'Opens two rooms of the laboratory, one on B4 and one on B5.', askedIn: ['60c', '614'] },
-    { item: 'mo-disk', summary: 'For the reader by the locked door at the bottom of the laboratory.', askedIn: ['616'] },
-    { item: 'power-room-key', summary: 'Opens the laboratory’s power room.', askedIn: ['603'] },
-    { item: 'master-key', summary: 'Starts the laboratory’s big lift, and opens the security room.', askedIn: ['601', '606'] },
+    { item: 'weapons-locker-key', summary: 'Opens the locker in the furthest room of the laboratory’s B5.', taken: [tookLate(18)], askedIn: ['615'] },
+    { item: 'down-key', summary: 'Starts the big lift from its control panel, in story A.', taken: [tookLate(23)], askedIn: ['504'] },
+    { item: 'up-key', summary: 'Starts the big lift from its control panel, in story B.', taken: [tookLate(9)], askedIn: ['503'] },
+    { item: 'fuse-case', summary: 'Empty as you find it: the machine in the freezer fills it.', taken: [tookLate(61)], askedIn: ['60d'] },
+    { item: 'main-fuse', summary: 'Brings the power back at the middle of the laboratory.', taken: [tookLate(24)], askedIn: ['608'] },
+    { item: 'umbrella-key-card', summary: 'Opens two rooms of the laboratory, one on B4 and one on B5.', taken: [only(FIRST, tookLate(43)), tookLate(47)], askedIn: ['60c', '614'] },
+    { item: 'mo-disk', summary: 'For the reader by the locked door at the bottom of the laboratory.', taken: [tookLate(14)], askedIn: ['616'] },
+    { item: 'power-room-key', summary: 'Opens the laboratory’s power room.', taken: [only(SECOND, tookLate(43))], askedIn: ['603'] },
+    { item: 'master-key', summary: 'Starts the laboratory’s big lift, and opens the security room.', taken: [only(LEON, tookLate(20)), only(CLAIRE, tookLate(29))], askedIn: ['601', '606'] },
     {
         item: 'vaccine-cartridge',
         title: 'The vaccine and what it is made in',
@@ -107,6 +107,6 @@ export const RE2_KEY_NOTES: readonly Re2ThingNote[] = [
         notes: ['The computer in the culture room fills the empty cartridge: that is the base. The machine at the bottom of the laboratory makes the finished one of it.'],
     },
     { item: 'g-virus', summary: 'You can carry it, and no door or machine asks for it.', stories: LEON, taken: [tookLate(16)] },
-    { item: 'platform-key', summary: 'Opens the gate on the train’s platform.', askedIn: ['700'] },
+    { item: 'platform-key', summary: 'Opens the gate on the train’s platform.', taken: [tookLate(79)], askedIn: ['700'] },
     { item: 'joint-plug-blue', title: 'The joint plugs', also: ['joint-plug-red'], summary: 'Both go in the machine in the power room by the train.', askedIn: ['702'] },
 ];

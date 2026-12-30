@@ -145,6 +145,26 @@ describe.runIf(DISCS.length > 0)('Resident Evil 2: the Manual, against the playe
         expect(wrong).toEqual([]);
     });
 
+    it('RE2-51: the marks that tick a key are those of its own taking, in each story, and no other thing’s there', () => {
+        const banks = rooms.flatMap(({ name, character, found }) => found.flatMap(f => (f.kind === 'thing' ? [{ f, character, kind: Number(name[0]) >= 5 ? 'latePickups' : 'pickups' }] : [])));
+        const single = RE2_KEY_NOTES.filter(n => n.title === undefined);
+        let held = 0;
+        for (const story of STORIES) {
+            const here = banks.filter(({ f, character }) => story.startsWith(character) && re2MayBe(f.when, re2KnownIn(character, story.endsWith('b') ? 'b' : 'a')));
+            for (const note of single.filter(n => n.stories?.includes(story) ?? true)) {
+                const [number] = numbersOf([note.item]);
+                const theirs = (note.taken ?? []).filter(t => t.stories?.includes(story) ?? true).flatMap(t => (t.kind === 'been' ? [] : [`${t.kind} ${t.mark}`]));
+                const own = here.filter(({ f }) => f.item === number).map(({ f, kind }) => `${kind} ${f.mark}`);
+                expect(own.filter(m => !theirs.includes(m)), `${note.item} in ${story}`).toEqual([]);
+                expect(here.filter(({ f, kind }) => f.item !== number && theirs.includes(`${kind} ${f.mark}`)).map(({ f }) => RE2_ITEMS.get(f.item) ?? f.item), `${note.item} in ${story}`).toEqual([]);
+                held += own.length;
+            }
+            const everywhere = new Set(banks.map(({ f, kind }) => `${f.item} ${kind} ${f.mark}`));
+            expect(single.flatMap(n => (n.taken ?? []).flatMap(t => (t.kind === 'been' || everywhere.has(`${numbersOf([n.item])[0]} ${t.kind} ${t.mark}`) ? [] : [`${n.item} ${t.mark}`])))).toEqual([]);
+        }
+        expect(held).toBeGreaterThan(80);
+    });
+
     it('RE2-38: a side named in words is that side of the middle on the Map', () => {
         const floors = openRe2Discs(discs)?.floors;
         if (!floors) throw new Error('no discs');

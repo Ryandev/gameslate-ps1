@@ -4,6 +4,8 @@ import { RE2_ITEMS, RE2_PAPERS } from './items.js';
 
 /** Before a thing's id: how many of it are in the item box. */
 export const RE2_BOX = 'box-';
+/** The thing is carried or in the item box. False says it is in neither, which no count says of what isn't there. */
+export const re2HaveFlag = (id: string): string => `have_${id}`;
 
 export type Re2ThingKind = 'supplies' | 'weapons' | 'keys' | 'files';
 

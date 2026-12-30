@@ -27,15 +27,16 @@ interface Moment {
     readonly story?: Re2StoryId;
     readonly signs?: readonly Re2Sign[];
     readonly item?: number;
+    readonly boxed?: number;
     readonly isTitle?: boolean;
 }
-function stateAt({ story = 'leon-a', signs = [], item = 0, isTitle = false }: Moment): GameState {
+function stateAt({ story = 'leon-a', signs = [], item = 0, boxed = 0, isTitle = false }: Moment): GameState {
     const isClaire = story.startsWith('claire');
     const psx = seedRe2Console(isClaire ? CLAIRES_DISC : LEONS_DISC);
     psx.setStatus((isClaire ? RE2_STATUS.claire : 0) | (story.endsWith('b') ? RE2_STATUS.scenarioB : 0));
     psx.setSlots(RE2_SAVE.bag.at, [[2, 15], [item, item === 0 ? 0 : 1], [0, 0], [0, 0], [0, 0], [0, 0]]);
     /* the made-up box has shotgun shells in it, which name the weapon */
-    psx.setSlots(RE2_SAVE.box.at, [[30, 3], [0, 0]]);
+    psx.setSlots(RE2_SAVE.box.at, [[30, 3], [boxed, boxed === 0 ? 0 : 1]]);
     for (const sign of signs) psx.setMark(BANKS[sign.kind].at, re2MarkOf(sign));
     if (isTitle) psx.setSystem(0);
     const raw = readRe2Raw(psx.memory);
@@ -164,6 +165,26 @@ describe('Resident Evil 2: the Manual', () => {
         expect(isTicked('thing_grenade-launcher', numberOf('bowgun'))).toBe(false);
         expect(isTicked('thing_bowgun', numberOf('bowgun'))).toBe(true);
         expect(isTicked('thing_ink-ribbon', numberOf('ink-ribbon'))).toBe(false);
+    });
+
+    it('RE2-51: a key stays ticked once it is used up, and a thing while it is in the box', () => {
+        const statusOf = (id: string, moment: Moment) => {
+            const state = stateAt(moment);
+            const entry = drawnAt(state).find(e => e.id === `thing_${id}`);
+            return entry && getReferenceEntryStatus(entry, state, createEvaluationContext(catalogue, state));
+        };
+        const numberOf = (id: string): number => [...RE2_ITEMS].find(([, x]) => x === id)?.[0] ?? NaN;
+        const after = (mark: number): Moment => ({ signs: [{ kind: 'pickups', mark }] });
+        expect(statusOf('red-key-card', {})).toBe('not_done');
+        expect(statusOf('red-key-card', after(50))).toBe('done');
+        expect(statusOf('red-key-card', { boxed: numberOf('red-key-card') })).toBe('done');
+        expect(statusOf('magnum', {})).toBe('not_done');
+        expect(statusOf('magnum', { boxed: numberOf('magnum') })).toBe('done');
+        /* one mark, two keys: the unicorn's in the first story, the diamond's in Claire's second */
+        for (const [story, had, not] of [['claire-a', 'unicorn-medal', 'diamond-key'], ['claire-b', 'diamond-key', 'unicorn-medal']] as const) {
+            expect([statusOf(had, { ...after(104), story }), statusOf(not, { ...after(104), story })], story).toEqual(['done', 'not_done']);
+            expect(toldAt({ ...after(104), story })).not.toContain(`thing_${not}`);
+        }
     });
 
     it('RE2-29: folds away what is only for whoever opens it, under a line of its own', () => {

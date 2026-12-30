@@ -6,7 +6,7 @@ import { RE2_CHAPTERS } from './notes/walkthrough.js';
 import { re2StepPin } from './steps.js';
 import { re2Pack } from './pack.js';
 import { re2PinsOn, type Re2Story } from './pins.js';
-import { re2BeenFlag } from './places.js';
+import { re2BeenFlag, re2ShownFlag } from './places.js';
 import { readRe2Raw } from './raw.js';
 import type { Re2Page } from './pages.js';
 import { re2FloorDotsIn } from './set-out.js';
@@ -52,14 +52,18 @@ describe("Resident Evil 2: the Map's pins", () => {
         const { position } = stateWith();
         expect(pin?.world).toEqual([position?.x, 0, position?.z]);
         expect(holds(pin?.collectedBy, stateWith())).toBe(false);
-        expect(holds(pin?.collectedBy, stateWith(c => c.setMark(RE2_SAVE.pickups.at, 44)))).toBe(true);
-        expect(holds(pin?.collectedBy, stateWith(c => c.setMark(RE2_SAVE.latePickups.at, 44)))).toBe(false);
+        const after = (set: { readonly at: number }) => stateWith(c => {
+            c.setMark(set.at, 44);
+            c.setMark(RE2_SAVE.roomsSeen.at, HERE.mark);
+        });
+        expect(holds(pin?.collectedBy, after(RE2_SAVE.pickups))).toBe(true);
+        expect(holds(pin?.collectedBy, after(RE2_SAVE.latePickups))).toBe(false);
     });
 
     it('RE2-16: asks the second set of marks for what lies in the later parts', () => {
         const late: Re2Story = { character: 'leon', rooms: [{ stage: 4, room: 4, found: [thing()] }] };
         const [pin] = floors.flatMap((_, floor) => pinsOn([late], floor));
-        expect(pin?.collectedBy).toEqual({ bit: { set: RE2_FLAG_SETS.latePickups, index: 5, mask: 1 << 4 } });
+        expect(pin?.collectedBy).toMatchObject({ all: [{ bit: { set: RE2_FLAG_SETS.latePickups, index: 5, mask: 1 << 4 } }, {}] });
     });
 
     it('RE2-16: shows a thing only in the stories that have it', () => {
@@ -102,7 +106,19 @@ describe("Resident Evil 2: the Map's pins", () => {
         expect(holds(pin?.revealWhen, stateWith())).toBe(false);
         expect(holds(pin?.revealWhen, stateWith(c => c.setMark(RE2_SAVE.floorMaps.at, HERE.floor)))).toBe(true);
         expect(holds(pin?.collectedBy, stateWith())).toBe(false);
-        expect(holds(pin?.collectedBy, stateWith(c => c.setMark(RE2_SAVE.doorsUnlocked.at, 8)))).toBe(true);
+        const open = stateWith(c => {
+            c.setMark(RE2_SAVE.doorsUnlocked.at, 8);
+            c.setMark(RE2_SAVE.roomsSeen.at, HERE.mark);
+        });
+        expect(holds(pin?.collectedBy, open)).toBe(true);
+    });
+
+    it('RE2-52: ticks a door undone from beyond only once its room is drawn', () => {
+        const [pin] = pinsOf(story(door()));
+        const undone = stateWith(c => c.setMark(RE2_SAVE.doorsUnlocked.at, 8));
+        const shown = re2ShownFlag(HERE.floor, HERE.piece);
+        expect(holds(pin?.collectedBy, { ...undone, flags: { ...undone.flags, [shown]: true } })).toBe(true);
+        expect(holds(pin?.collectedBy, { ...undone, flags: { ...undone.flags, [shown]: false } })).toBe(false);
     });
 
     it('RE2-17: says so of a door that opens from its other side, on the side where it doesn’t', () => {

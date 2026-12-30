@@ -3,11 +3,11 @@ import { RE2_ITEMS, RE2_PAPERS } from './items.js';
 import { RE2_CREATURES, RE2_FIGHTS, RE2_PUZZLES } from './notes/manual-creatures.js';
 import { RE2_HOW_TO } from './notes/manual-how-to.js';
 import { RE2_PAPER_NOTES } from './notes/manual-papers.js';
-import type { Re2AtStep, Re2Creature, Re2Paper, Re2ThingNote } from './notes/manual-shape.js';
+import type { Re2AtStep, Re2Creature, Re2Paper, Re2Taken, Re2ThingNote } from './notes/manual-shape.js';
 import { RE2_CUSTOM_NOTES, RE2_KEY_NOTES, RE2_SUPPLY_NOTES, RE2_WEAPON_NOTES } from './notes/manual-things.js';
 import { been } from './notes/shape.js';
-import { re2CameTo, re2NamedFrom, re2PlayedIn, re2SignSet } from './steps.js';
-import { RE2_BOX, re2KindOf, re2ThingLabel, re2Waits, re2WeaponsLot } from './things.js';
+import { re2CameTo, re2IsPlayed, re2NamedFrom, re2PlayedIn, re2SignSet } from './steps.js';
+import { RE2_BOX, re2HaveFlag, re2KindOf, re2ThingLabel, re2Waits, re2WeaponsLot } from './things.js';
 
 /*
  * The Manual: the words in `notes/manual-*`, each with what the save has to say before it is told. What a player hasn't met waits the
@@ -20,6 +20,8 @@ const WAITING = new Set([...RE2_ITEMS].filter(([number, id]) => re2Waits(number,
 const NOTES: readonly Re2ThingNote[] = [...RE2_WEAPON_NOTES, ...RE2_SUPPLY_NOTES, ...RE2_KEY_NOTES];
 const idsOf = ({ item, also = [] }: Re2ThingNote): readonly string[] => [item, ...also];
 
+const wasTaken = ({ stories, ...sign }: Re2Taken): Condition => (stories ? { all: [re2IsPlayed(stories), re2SignSet(sign)] } : re2SignSet(sign));
+
 /**
  * From when a thing that waits may be named: held, had once, or named by a step the player has come to. Things that go together are
  * named together: one of four plugs says there are four, and shells say what fires them. The catalogue's own items wait the same way.
@@ -29,7 +31,7 @@ export function re2MayName(id: string): Condition[] {
     const note = lot ? undefined : NOTES.find(n => idsOf(n).includes(id));
     const ids = lot ?? (note ? idsOf(note) : [id]);
     const names = [...ids.map(re2ThingLabel), ...(note?.title === undefined ? [] : [note.title])];
-    return [...ids.flatMap((id): Condition[] => [{ has: id }, { counter: RE2_BOX + id, gte: 0 }]), ...names.flatMap(re2NamedFrom), ...(note?.taken ?? []).map(re2SignSet)];
+    return [...ids.flatMap((id): Condition[] => [{ has: id }, { counter: RE2_BOX + id, gte: 0 }]), ...names.flatMap(re2NamedFrom), ...(note?.taken ?? []).map(wasTaken)];
 }
 
 /** What is carried from the start or used up as it is found: there is nothing to tick. */
@@ -37,10 +39,10 @@ const isUnticked = ({ item, title }: Re2ThingNote): boolean => item === 'knife' 
 
 const thingGate = ({ item }: Re2ThingNote): { revealWhen?: Condition } => (WAITING.has(item) ? { revealWhen: { any: re2MayName(item) } } : {});
 
-/** Its picture, and the tick of having it. Several things have no one square to be ticked by; one thing in another make has. */
+/** Its picture, and the tick of having it or having had it: a key is used up, and what is in the box isn't carried. Several things have no one square to be ticked by; one thing in another make has. */
 function pictureOf(note: Re2ThingNote): Pick<ReferenceEntry, 'item' | 'icon' | 'done'> {
     if (note.title !== undefined || isUnticked(note)) return { icon: note.item };
-    return { item: note.item, ...(note.also === undefined ? {} : { done: { any: idsOf(note).map((has): Condition => ({ has })) } }) };
+    return { item: note.item, done: { any: [...idsOf(note).map((id): Condition => ({ flag: re2HaveFlag(id) })), ...(note.taken ?? []).map(wasTaken)] } };
 }
 
 const thingEntry = (note: Re2ThingNote): ReferenceEntry => ({

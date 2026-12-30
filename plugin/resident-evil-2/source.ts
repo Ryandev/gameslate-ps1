@@ -8,7 +8,7 @@ import { readRe2Raw, type Re2Raw, type Re2Slot } from './raw.js';
 import { re2PageNow } from './map-rules.js';
 import { re2MapFlags, re2PlaceOf } from './places.js';
 import { re2FloorReader, re2PositionOn, re2RoomMark, type Re2Floors } from './sheets.js';
-import { RE2_BOX } from './things.js';
+import { RE2_BOX, re2HaveFlag } from './things.js';
 
 type Tracked = ReadonlySet<Re2EvidenceGroup>;
 type Phase = GameState['phase'];
@@ -87,6 +87,12 @@ const flagSetsOf = (raw: Re2Raw, tracked: Tracked): Record<string, number[]> => 
  * The state, or null when what is running isn't known. `readFloors` gives the running program's own tables of its
  * map, asked for only in a room; null from it is a failed read, and there is no state.
  */
+/** Each thing there is, and whether it is the player's now. */
+function havesOf({ bag, box }: Re2Raw): Record<string, boolean> {
+    const have = new Set([...idsIn(bag), ...idsIn(box)]);
+    return Object.fromEntries([...RE2_ITEMS.values()].map(id => [re2HaveFlag(id), have.has(id)]));
+}
+
 export function re2State(raw: Re2Raw, asOf: number, readFloors: () => Re2Floors | null, tracked: Tracked = RE2_TRACKED): GameState | null {
     if (!tracked.has('place')) return null;
     const phase = re2Phase(raw);
@@ -113,7 +119,7 @@ export function re2State(raw: Re2Raw, asOf: number, readFloors: () => Re2Floors 
         position: isPlaced ? re2PositionOn(floors, page, raw) : null,
         ...(hasBag ? { inventory: idsIn(raw.bag) } : {}),
         objectives: {},
-        flags: { ...flagsOf(raw, tracked), ...(tracked.has('explored') ? re2MapFlags(raw, floors, page) : {}) },
+        flags: { ...flagsOf(raw, tracked), ...(hasBag && tracked.has('box') ? havesOf(raw) : {}), ...(tracked.has('explored') ? re2MapFlags(raw, floors, page) : {}) },
         flagSets: flagSetsOf(raw, tracked),
         counters: { ...(hasBag ? countsIn(raw.bag, '') : {}), ...(tracked.has('box') ? countsIn(raw.box, RE2_BOX) : {}) },
     };

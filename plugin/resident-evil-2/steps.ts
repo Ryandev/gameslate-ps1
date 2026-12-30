@@ -38,11 +38,11 @@ export function re2StepOver({ done, orDone = [] }: Pick<Re2Step, 'done' | 'orDon
     return ways.length === 0 ? null : any(ways);
 }
 
-const isPlayed = (stories: readonly Re2StoryId[]): Condition => any(stories.map(variant => ({ variant })));
+export const re2IsPlayed = (stories: readonly Re2StoryId[]): Condition => any(stories.map(variant => ({ variant })));
 
 /** A story's last step, which no mark ends, is never over while it is there: with no `done` at all, a detour done late would pass it by. */
 const overIn = (step: Re2Step): Condition => {
-    const over = re2StepOver(step) ?? { not: isPlayed(step.stories) };
+    const over = re2StepOver(step) ?? { not: re2IsPlayed(step.stories) };
     return all([over, ...(step.waitsFor ?? []).map(waited)]);
 };
 
@@ -53,7 +53,7 @@ function waited(wait: NonNullable<Re2Step['waitsFor']>[number]): Condition {
     const over = re2StepOver(step);
     guardNotNull(over, `${id} is waited for and has no mark`);
     const inPlay = step.stories.filter(s => stories.includes(s));
-    return inPlay.length === STORY_IDS.length ? over : { any: [over, { not: isPlayed(inPlay) }] };
+    return inPlay.length === STORY_IDS.length ? over : { any: [over, { not: re2IsPlayed(inPlay) }] };
 }
 
 const MAIN: readonly Re2Step[] = RE2_CHAPTERS.filter(c => !c.optional).flatMap(c => c.steps);
@@ -73,7 +73,7 @@ function reached(step: Re2Step): Condition {
     for (const story of step.stories) byStep.set(before(step, story), [...(byStep.get(before(step, story)) ?? []), story]);
     return any([...byStep].map(([last, stories]) => {
         const over = last && re2StepOver(last);
-        return over ? { all: [isPlayed(stories), over] } : isPlayed(stories);
+        return over ? { all: [re2IsPlayed(stories), over] } : re2IsPlayed(stories);
     }));
 }
 
@@ -85,7 +85,7 @@ function openStep(step: Re2Step): Condition {
     const known = opened.get(step);
     if (known) return known;
     const over = re2StepOver(step);
-    const open: Condition = over ? { any: [reached(step), { all: [isPlayed(step.stories), over] }] } : reached(step);
+    const open: Condition = over ? { any: [reached(step), { all: [re2IsPlayed(step.stories), over] }] } : reached(step);
     opened.set(step, open);
     return open;
 }
@@ -112,7 +112,7 @@ export const RE2_WALKTHROUGH: Walkthrough = {
             text: re2StepText(step),
             locationId: step.area,
             pinId: re2StepPin(step),
-            when: isPlayed(step.stories),
+            when: re2IsPlayed(step.stories),
             revealWhen: openStep(step),
             done: overIn(step),
         })),
@@ -135,4 +135,4 @@ export function re2CameTo(id: Re2Step['id']): Condition {
 }
 
 /** One of the stories is the one played. None told: everybody's. */
-export const re2PlayedIn = (stories: readonly Re2StoryId[] | undefined): { readonly when?: Condition } => (stories ? { when: isPlayed(stories) } : {});
+export const re2PlayedIn = (stories: readonly Re2StoryId[] | undefined): { readonly when?: Condition } => (stories ? { when: re2IsPlayed(stories) } : {});

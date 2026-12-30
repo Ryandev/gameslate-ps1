@@ -14,6 +14,10 @@ export interface Re2Topic {
     readonly rows?: readonly ReferenceRow[];
 }
 
+/** A mark that says a thing was taken. The same one may stand for another thing in another story: then it says whose it is. */
+export type Re2Taken = Re2Sign & { readonly stories?: readonly Re2StoryId[] };
+export const only = (stories: readonly Re2StoryId[], sign: Re2Sign): Re2Taken => ({ ...sign, stories });
+
 /** Something carried. */
 export interface Re2ThingNote {
     /** Its id in `items.ts`: it gives the title and the picture. */
@@ -27,8 +31,8 @@ export interface Re2ThingNote {
     readonly stories?: readonly Re2StoryId[];
     /** The rooms whose scripts ask for it, by the number of their files. */
     readonly askedIn?: readonly string[];
-    /** The marks of taking it, for a thing no step names: it is used up, and its entry stays. */
-    readonly taken?: readonly Re2Sign[];
+    /** The marks of taking it, each in the stories where it is this thing's: it is used up, and its entry stays, ticked. */
+    readonly taken?: readonly Re2Taken[];
 }
 
 export interface Re2Creature {

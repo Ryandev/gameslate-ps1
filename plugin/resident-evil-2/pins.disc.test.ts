@@ -1,10 +1,20 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { createEvaluationContext, evaluate, type MapLandmark } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
+import { consolePsx } from '../fake-psx.js';
 import { openPsxDisc } from '../psx-iso.js';
 import { RE2_BUILDS, RE2_FLOORS } from './addresses.js';
 import { openRe2Discs, re2PlansOf } from './assets.js';
 import { DISCS, fileAt, locksOn } from './discs.fixtures.js';
+import { re2Pack } from './pack.js';
 import { re2PinsOn, re2WaysOf } from './pins.js';
+import { re2ShownFlag } from './places.js';
+import { readRe2Raw } from './raw.js';
 import { re2RealDots } from './room-drawings.js';
+import { RUNS, snapshotsIn } from './runs.fixtures.js';
+import { readRe2Floors } from './sheets.js';
+import { re2State } from './source.js';
 
 /* a pin is where the player stands to open the door, the game's mark on the door itself */
 const NEAR = 14;
@@ -40,6 +50,25 @@ describe.runIf(DISCS.length > 0)("Resident Evil 2: the pins, against the disc's 
         });
         expect(wrong).toEqual([]);
         expect(rows.some(r => r.isHiddenIn(scenario)) && rows.some(r => !r.isHiddenIn(scenario))).toBe(true);
+    });
+
+    it.runIf(RUNS !== undefined)('RE2-52: in no moment of the runs is anything ticked where no room is drawn', () => {
+        const { all } = open();
+        let ticked = 0;
+        const alone = snapshotsIn(RUNS).flatMap(({ dir, where, buildId }) => {
+            const psx = consolePsx(buildId);
+            psx.ram.set(fs.readFileSync(path.join(dir, 'ram.bin')));
+            const raw = readRe2Raw(psx.memory);
+            const state = raw && re2State(raw, 1, () => readRe2Floors(psx.memory));
+            if (!state) return [];
+            const context = createEvaluationContext(re2Pack.catalogue, state);
+            const isMet = (when: MapLandmark['collectedBy']): boolean => when !== undefined && evaluate(when, state, context) === 'met';
+            const taken = all.filter(({ pin }) => isMet(pin.collectedBy) && !isMet(pin.hiddenWhen));
+            ticked += taken.length;
+            return taken.filter(({ floor, pin }) => !state.flags[re2ShownFlag(floor, Number(pin.cell?.split('-')[1]))]).map(({ pin }) => `${where} ${pin.id}`);
+        });
+        expect(alone).toEqual([]);
+        expect(ticked).toBeGreaterThan(10);
     });
 
     it('RE2-16: every pin lies in its own room on the page', () => {

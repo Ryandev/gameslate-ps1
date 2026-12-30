@@ -58,7 +58,7 @@ export interface Re2Pin {
     readonly of: { readonly set: string; readonly mark: number };
     readonly stories: readonly string[];
 }
-type Told = Pick<MapLandmark, 'id' | 'label' | 'category' | 'collectedBy'> & Partial<MapLandmark>;
+type Told = Pick<MapLandmark, 'id' | 'label' | 'category'> & Partial<MapLandmark> & { readonly collectedBy: Condition };
 
 const takenSet = ({ stage }: Pick<Re2Room, 'stage'>): string => (stage >= RE2_LATE_STAGE ? RE2_FLAG_SETS.latePickups : RE2_FLAG_SETS.pickups);
 
@@ -135,8 +135,10 @@ export function re2PinsOf({ character, rooms }: Re2Story, floors: Re2Floors): Re
                 const known = pins.get(id);
                 if (known) known.in.add(scenario);
                 else {
+                    /* what is had from elsewhere, or undone from beyond, has no tick before the room is drawn: it would stand in the empty */
+                    const collectedBy: Condition = { all: [told.collectedBy, { flag: re2ShownFlag(page.floor, page.piece) }] };
                     const of = found.kind === 'door' ? { set: RE2_FLAG_SETS.doors, mark: found.lock } : { set: takenSet(room), mark: found.mark };
-                    pins.set(id, { pin: { page, of, room: nameOf(room), mark: { ...told, id, world: worldOf(found, spot, piece) } }, in: new Set([scenario]) });
+                    pins.set(id, { pin: { page, of, room: nameOf(room), mark: { ...told, collectedBy, id, world: worldOf(found, spot, piece) } }, in: new Set([scenario]) });
                 }
             }
     return [...pins.values()].map(({ pin, in: scenarios }) => {
