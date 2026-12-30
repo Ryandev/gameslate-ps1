@@ -8,6 +8,7 @@ import type {
     StatusStripView,
     Walkthrough,
 } from '@gameslate/sdk';
+import { evaluate } from '@gameslate/sdk';
 import { specToChecklistFacts, specToGuideFacts } from '../entry-facts.js';
 import { psxTheme } from '../psx-theme.js';
 import { withWaysIn } from '../ways-in.js';
@@ -878,7 +879,7 @@ const catalogue: Catalogue = {
             id: 'ct_endgame_checklist',
             label: 'Endgame side quests & ultimate gear',
             prompt: 'I have reached the endgame side quests in Chrono Trigger ({counter:chestsOpened} chests opened) and am currently at {location}. Which remaining Gaspar side quests, sealed chest upgrades, or Black Omen Charm steals should I prioritize before fighting Lavos?',
-            when: { flag: 'endgameUnlocked' },
+            when: ENDGAME_BEGUN,
         },
     ],
     pinRules: [],
@@ -906,7 +907,7 @@ function buildCtStatusStrip(state: GameState): StatusStripView | null {
     if (state.locationId === 'menus') return null;
     const c = state.counters ?? {};
     const rightParts: string[] = [];
-    if (state.flags.endgameUnlocked && c.endgameQuestsDone !== undefined) {
+    if (evaluate(ENDGAME_BEGUN, state) === 'met' && c.endgameQuestsDone !== undefined) {
         rightParts.push(`Quests ${c.endgameQuestsDone}/8`);
     } else if (c.chapter !== undefined) {
         rightParts.push(`Ch.${c.chapter + 1}`);

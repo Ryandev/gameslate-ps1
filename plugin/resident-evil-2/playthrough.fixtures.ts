@@ -23,7 +23,7 @@ const RUN = 0x18;
 const CORNERS_MORE = 8;
 const HAS_LOCK = 0x80;
 /** A door opened for good from this side, and one that opens only from the other. */
-const KEY = { bar: 255, otherSide: 254 } as const;
+const KEY = { bar: 254, otherSide: 255 } as const;
 const BANK = { pickups: 8, latePickups: 34 } as const;
 const LATE_PART = 5;
 /* each room's script begins with a row for testing the game with: all of it asks for this mark, which nothing sets */

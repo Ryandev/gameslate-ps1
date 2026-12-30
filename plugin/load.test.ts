@@ -20,8 +20,12 @@ vi.mock('@gameslate/sdk', async importOriginal => {
 /* before any test here makes a search of its own */
 const searchesOfLoad = made.searches;
 
-/** Clock reads of a load. 309 took about 3 s on the dev machine (2026-12-30); a game that adds much more than its share works something out twice. */
-const MOST_CLOCK_READS = 100;
+/** Clock reads of a load that took about 3 s on the dev machine (2026-12-30): all the time the app gives one. */
+const READS_OF_3_SECONDS = 309;
+/** Half of it, so a PC half as fast still loads every game. A new game fits; one that works something out twice, as two did, doesn't. */
+const MOST_CLOCK_READS = READS_OF_3_SECONDS / 2;
+/** Not a budget: room for the build and the load on a busy machine. */
+const SETUP_MS = 180_000;
 /** Letters of the description. 3.3 million took about a quarter of a second to write out there. */
 const MOST_DESCRIBED = 2_500_000;
 
@@ -37,7 +41,7 @@ describe('the plugin as the app loads it', () => {
         const loaded = inspectPlugin(await loadQuickJs(), out, manifest, { coreVersion: 'test', log: () => {}, now: () => ++clockReads });
         if (typeof loaded === 'string') throw new Error(loaded);
         loaded.dispose();
-    });
+    }, SETUP_MS);
     afterAll(() => { fs.rmSync(out, { recursive: true, force: true }); });
 
     it('LOAD-01: loads with little work', () => {

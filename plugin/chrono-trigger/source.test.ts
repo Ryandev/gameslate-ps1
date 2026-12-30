@@ -986,6 +986,22 @@ describe('chrono-trigger PS1 live RAM source and pack views', () => {
         }
     });
 
+    it('CT-35: with North Cape left for later, Chat and the strip along the top know the endgame has begun', () => {
+        const shownAt210 = (eggs: number) => {
+            const psx = seedCtFieldConsole();
+            dropTimeEgg(psx);
+            for (const [, ramVa] of QUEST_BITS) psx.write(ramVa, 1, 0);
+            psx.write(CT_RAM.storyline, 1, 210);
+            psx.write(CT_RAM.inventoryIdsBase + 3, 1, 0xd9);
+            psx.write(CT_RAM.inventoryQtysBase + 3, 1, eggs);
+            const state = decodeAll(psx.memory);
+            const when = ctPack.catalogue.chips?.find(c => c.id === 'ct_endgame_checklist')?.when;
+            return [when && evaluate(when, state), packViewsFor(ctPack, state).statusStrip?.right?.split(' · ')[0]];
+        };
+        expect(shownAt210(0)).toEqual(['unmet', 'Ch.23']);
+        expect(shownAt210(1)).toEqual(['met', 'Quests 0/8']);
+    });
+
     it('CT-22: on the way home from the cathedral, Next says how to leave 600 A.D.', () => {
         const psx = seedCtFieldConsole();
         psx.write(CT_RAM.storyline, 1, 27);
