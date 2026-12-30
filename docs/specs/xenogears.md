@@ -112,3 +112,6 @@ Trigger's and Legend of Mana's: Ref read like the manuals that used to come with
   place its doors join it to. (2026-12-29, seen in the website's pictures)
 - **XG-35** A door into a place the story reaches an act or more later is a "?" until the story is at that place's first chapter: the
   Mausoleum's from Nisan, the Orphanage's from the Yggdrasil. (2026-12-29, found with XG-34)
+- **XG-36** A chapter with two jobs in two places has a step for each, parted at the story value the first one's own room
+  sets: the plan in Nortune before the Gear Dock, Nisan's guards before Ft. Jasper, the Captain of the Thames before the last
+  gate, and the way back to the Thames after the Ethos H.Q. (2026-12-30, the lead's sweep: Next sent the player to the second place first)

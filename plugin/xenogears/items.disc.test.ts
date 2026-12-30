@@ -173,6 +173,28 @@ describe.skipIf(discs.length < 2)('XG-27: the rooms that move the story on, agai
     );
 });
 
+describe.skipIf(discs.length < 2)('XG-36: the first of two jobs is where the disc ends it, against both discs', () => {
+    it(
+        'the rooms that set each value between two steps of a chapter are in the first one’s place',
+        () => {
+            const placesOf = new Map<number, Set<string>>([123, 160, 165, 189, 205].map(value => [value, new Set()]));
+            eachRoom(({ place, bundle }) => {
+                if (place === 'scenario-chambers') return;
+                for (const progress of literalsOf(bundle, PROGRESS_OP)) placesOf.get(progress)?.add(place);
+            });
+            expect(Object.fromEntries([...placesOf].map(([value, places]) => [value, [...places].join()]))).toEqual({
+                123: 'nortune-kislev',
+                160: 'ethos-hq',
+                165: 'thames-aquvy',
+                189: 'nisan-sanctuary',
+                205: 'thames-aquvy',
+            });
+        },
+        /* not a budget: it reads every room of both discs */
+        300_000,
+    );
+});
+
 describe.skipIf(discs.length < 2)('XG-34, XG-35: where the doors lead, against both discs', () => {
     it(
         'no room is listed away from every place its doors join it to, and no door names a much later place',

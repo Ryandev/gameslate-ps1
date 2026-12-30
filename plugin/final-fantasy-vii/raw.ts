@@ -10,7 +10,7 @@ import {
     FF7_FIELD_STATE,
     FF7_FIGHTER,
     FF7_ITEM,
-    FF7_MARKS, FF7_MATERIA_ID_MASK,
+    FF7_MATERIA_ID_MASK,
     FF7_MODE,
     FF7_RAM,
     FF7_SAVE,
@@ -87,8 +87,6 @@ export interface Ff7Raw {
     readonly keyItems: readonly number[];
     /** Which ground the World Map had when the game last left it. */
     readonly savedGround: number;
-    /** The byte `FF7_MARKS` names bits of. */
-    readonly marks: number;
     /** The save's five banks of bytes (`FF7_ALL_BANKS`), where the fields' scripts leave their marks. */
     readonly banks: readonly number[];
     /** Which ground the World Map's program has loaded; null in any other program, and while one is taken away for another. */
@@ -170,7 +168,6 @@ const readSave = (save: Bytes) => ({
     story: save.readUInt16LE(FF7_SAVE.story),
     disc: save.readUInt8(FF7_SAVE.disc),
     savedGround: save.readUInt8(FF7_SAVE.ground),
-    marks: save.readUInt8(FF7_MARKS.byte),
     banks: bytesOf(save, FF7_ALL_BANKS.from, FF7_ALL_BANKS.bytes),
     keyItems: bytesOf(save, FF7_SAVE.keyItems, FF7_SAVE.keyItemBytes),
 });

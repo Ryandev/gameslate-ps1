@@ -98,7 +98,8 @@ describe('CC-24: every chapter has its steps', () => {
     it('CC-24: the 27 chapters, in order and by the title Missions gives them', () => {
         expect(chapters.map(c => c.title)).toEqual(CC_MISSIONS.map(m => m.title));
         const counts = chapters.map(c => c.steps.length);
-        expect(counts.filter(n => n > 5)).toEqual([]);
+        /* the relics' chapter has one for each of its ten jobs, no two in one place at once (CC-35) */
+        expect(counts.flatMap((n, i) => (n > 5 ? [[i + 1, n]] : []))).toEqual([[24, 10]]);
         expect(counts.flatMap((n, i) => (n < 2 ? [i + 1] : []))).toEqual([]);
     });
 
@@ -178,7 +179,8 @@ describe('CC-25: Next is right from a new game to the last fight', () => {
         });
         expect(early).toEqual([
             '8 key_manor_key', '12 key_ice_breath', '17 key_smith_spirit', '18 key_handle', '20 key_station_pass', '22 key_prison_key',
-            '24 key_dragon_emblem', '24 key_tear_of_love', '25 key_card_key', '26 char_starky',
+            '24 key_dragon_emblem', '24 key_blue_relic', '24 key_yellow_relic', '24 key_green_relic', '24 key_red_relic', '24 key_black_relic',
+            '24 key_white_relic', '24 key_dragon_tear', '24 key_tear_of_love', '25 key_card_key', '26 key_star_fragment', '26 char_starky',
         ]);
     });
 });
@@ -206,7 +208,8 @@ describe('CC-25: whichever way a choice went, Next goes on', () => {
         expect(nextId(saveAt(40))).toBe('step_manor_grounds');
         expect(nextId(saveAt(44))).toBe('step_manor_key');
         expect(nextId(saveAt(44, { held: ['key_manor_key'] }))).toBe('step_manor_library');
-        expect(nextId(saveAt(195))).toBe('step_starky');
+        expect(nextId(saveAt(195))).toBe('step_star_fragment');
+        expect(nextId(saveAt(195, { held: ['key_star_fragment'] }))).toBe('step_starky');
         expect(nextId(saveAt(195, { held: ['char_starky'] }))).toBe('step_triangle_dive');
     });
 
@@ -241,12 +244,25 @@ describe('CC-25: whichever way a choice went, Next goes on', () => {
     it('CC-25: the relics can be won in either order', () => {
         const home = ['key_blue_relic', 'key_yellow_relic', 'key_green_relic'];
         const another = ['key_red_relic', 'key_black_relic', 'key_white_relic'];
-        const held = ['key_dragon_emblem'];
-        expect(nextId(saveAt(176, { held }))).toBe('step_relics_home');
-        expect(nextId(saveAt(176, { held: [...held, ...another] }))).toBe('step_relics_home');
-        expect(nextId(saveAt(176, { held: [...held, ...home] }))).toBe('step_relics_another');
-        expect(nextId(saveAt(176, { held: [...held, ...home, ...another] }))).toBe('step_dragon_tear');
-        expect(nextId(saveAt(176, { held: [...held, ...home, ...another, 'key_tear_of_love'] }))).toBe('step_enter_eden');
+        const next = (...more: string[]) => nextId(saveAt(176, { held: ['key_dragon_emblem', ...more] }));
+        expect(next()).toBe('step_relic_blue');
+        expect(next(...another)).toBe('step_relic_blue');
+        expect(next(...home)).toBe('step_relic_red');
+        expect(next(...home, ...another)).toBe('step_dragon_tear');
+        /* the fort takes the Dragon Tear and gives another */
+        expect(next(...home, ...another, 'key_dragon_tear')).toBe('step_tear_to_fort');
+        expect(next(...home, ...another, 'key_tear_of_love')).toBe('step_enter_eden');
+    });
+
+    it('CC-35: with one relic won, Next names the place of one that isn’t', () => {
+        const placeWith = (...held: string[]) => nextAt(saveAt(176, { held: ['key_dragon_emblem', ...held] }))?.step.locationId;
+        expect(placeWith()).toBe('water-dragon-isle');
+        expect(placeWith('key_blue_relic')).toBe('earth-dragon-isle');
+        expect(placeWith('key_blue_relic', 'key_yellow_relic')).toBe('hydra-marshes');
+        const home = ['key_blue_relic', 'key_yellow_relic', 'key_green_relic'];
+        expect(placeWith(...home, 'key_red_relic')).toBe('marbule');
+        /* its script asks for the five others */
+        expect(placeWith(...home, 'key_red_relic', 'key_black_relic')).toBe('sky-dragon-isle');
     });
 });
 
@@ -375,9 +391,11 @@ describe('NEXT-01: the world whose map marks a step is the one the disc has it i
     const HOME_MAPS = [250, 252, 254, 258];
     /* its door in the other world is one the script picks, among the sea's: the pier people sail from */
     const GULDOVE_PIER = 204;
+    /* ended by the thing a room there gives (CC-35) */
+    const GIVEN = ['step_relic_blue', 'step_relic_yellow', 'step_relic_black', 'step_relic_white', 'step_dragon_tear', 'step_tear_to_fort', 'step_star_fragment', 'step_starky'];
     /* ended by a thing in hand, a scene's own bit or the last fight; the tower's last room, where the count ends, opens on
        the other world's sea, but no plain door leads up to it */
-    const NO_COUNT: readonly string[] = ['step_ice_breath', 'step_dragon_emblem', 'step_triangle_dive', 'step_terra_boat', 'step_terra_climb', 'step_last_gate'];
+    const NO_COUNT: readonly string[] = ['step_ice_breath', 'step_dragon_emblem', ...GIVEN, 'step_triangle_dive', 'step_terra_boat', 'step_terra_climb', 'step_last_gate'];
 
     it('NEXT-01: a step has the way in of one world, and one that could be either has none', () => {
         expect(marked.length).toBeGreaterThan(40);
@@ -474,6 +492,29 @@ describe('CC-25, CC-27: what a step waits on is what the disc does', () => {
         }
         /* the dive's scene is the one that carries the party to the harbour */
         withDisc(discs[1][1], disc => expect(goesTo(disc.opsRun(449), 489)).toBe(true));
+    }, 120_000);
+});
+
+describe('CC-35: a step that ends on a thing is where the disc gives that thing', () => {
+    it.skipIf(!haveDiscs)('CC-35: the relics, the tears and the fragment, each from the room of its step', () => {
+        /* a word with the top bit is the item itself, one without it a variable */
+        const [KEY_ITEM, BEEBA_FLUTE, ANCIENT_FRUIT] = [0x8400, 5, 39];
+        /* the flight to Gaea's Navel is asked for in the marshes, and no spot on the World Map leads in */
+        const STARTS_ELSEWHERE: Readonly<Record<string, string>> = { step_relic_green: 'gaeas-navel' };
+        const word = (op: Uint8Array, at: number) => (op[at] ?? 0) | ((op[at + 1] ?? 0) << 8);
+        const things = [
+            ['step_relic_blue', 28], ['step_relic_yellow', 29], ['step_relic_green', 30], ['step_relic_red', 27], ['step_relic_black', 26],
+            ['step_relic_white', 25], ['step_dragon_tear', 24], ['step_tear_to_fort', 37], ['step_star_fragment', 33],
+        ] as const;
+        withDisc(discs[0][1], disc => {
+            const rooms = Array.from({ length: 518 }, (_, i) => ({ place: locationIdForRoom(22 + i, 1), ops: disc.opsRun(22 + i) }));
+            const givenIn = (code: number) => [...new Set(rooms.filter(r => r.ops.some(op => op[0] === 0xbb && op[1] === 0 && word(op, 2) === KEY_ITEM + code)).map(r => r.place))];
+            for (const [id, code] of things) expect(givenIn(code), id).toEqual([STARTS_ELSEWHERE[id] ?? stepOf(id).locationId]);
+            /* one room of the marshes asks for both the flute and the fruit */
+            const asksFor = (code: number) => rooms.filter(r => r.ops.some(op => op[0] === 0xb4 && word(op, 1) === KEY_ITEM + code)).map(r => r.place);
+            expect(stepOf('step_relic_green').locationId).toBe('hydra-marshes');
+            for (const code of [BEEBA_FLUTE, ANCIENT_FRUIT]) expect(new Set(asksFor(code)), `${code}`).toEqual(new Set(['hydra-marshes']));
+        });
     }, 120_000);
 });
 

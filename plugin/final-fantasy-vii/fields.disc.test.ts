@@ -195,13 +195,17 @@ describe.runIf(file !== undefined)('Final Fantasy VII: a real disc', () => {
         });
     });
 
-    it('FF7-09: leaves its two marks in the save from the fields we say, and from no other', { timeout: SWEEP_MS }, () => {
+    it('FF7-09, FF7-33: leaves its marks in the save from the fields we say, and none is ever taken back', { timeout: SWEEP_MS }, () => {
         withDisc(disc => {
-            const bitOf = (mask: number): string => `232.${Math.log2(mask)}`;
-            const setters = (mask: number): number[] =>
-                listFf7Fields(disc).filter(({ floor }) => readFf7FieldWords(readFf7Field(readFf7File(disc, floor)).script).bits.includes(bitOf(mask))).map(f => f.field);
-            expect(setters(FF7_MARKS.nibelGuardBeaten)).toEqual([317]);
-            expect(setters(FF7_MARKS.planeGone)).toEqual([384]);
+            const marks = new Map(Object.entries(FF7_MARKS).map(([name, mark]) => [ff7MarkKey(mark), name]));
+            const writers = new Set<string>();
+            /* the makers' own test rooms set everything, and nobody plays them */
+            for (const { field, floor } of listFf7Fields(disc).filter(f => !f.floor.name.startsWith('BLACKBG'))) {
+                for (const { mark, change } of ff7MarkOrders(field, readFf7Field(readFf7File(disc, floor)).script)) {
+                    if (marks.has(mark)) writers.add(`${marks.get(mark)}: ${change} in ${field}`);
+                }
+            }
+            expect([...writers].sort()).toEqual(['captainHeard: set in 564', 'nibelGuardBeaten: set in 317', 'paradeOver: set in 361', 'planeGone: set in 384']);
         });
     });
 

@@ -126,14 +126,16 @@ export const FF7_GROUND = { overworld: 0, seabed: 2, snowfield: 3 } as const;
 export const FF7_WORLD_CHANGING = 6;
 
 /**
- * Lasting marks of the fields' own scripts, each a bit of one byte in the save. Read off the disc
- * (`fields.disc.test.ts`): field 317 sets the first when its guard is beaten, field 384 the second when
- * the plane has left Junon. Neither is ever cleared.
+ * Lasting marks of the fields' own scripts, each a bit of the save's banks, by the byte from the first bank on.
+ * Read off the disc (`fields.disc.test.ts`), which also has that none is ever cleared: field 317 sets the first
+ * when its guard is beaten, 384 the second when the plane has left Junon, 361 the third as the parade ends, and
+ * 564 the last once the captain in the rocket has been heard.
  */
 export const FF7_MARKS = {
-    byte: bank1 + 232,
-    nibelGuardBeaten: 1 << 5,
-    planeGone: 1 << 2,
+    nibelGuardBeaten: { index: 232, bit: 5 },
+    planeGone: { index: 232, bit: 2 },
+    paradeOver: { index: FF7_BANK_BYTES + 0xeb, bit: 4 },
+    captainHeard: { index: FF7_BANK_BYTES + 0x82, bit: 6 },
 } as const;
 
 /** Offsets into one character's record. */

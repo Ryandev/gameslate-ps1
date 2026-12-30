@@ -210,10 +210,10 @@ describe('Chrono Cross top-down walkmesh map & heading math', () => {
             roomId, vertices: [[0, 0, 0], [100, 0, 0], [0, 0, 100]],
             triangles: [{ v0: 0, v1: 1, v2: 2, neighbors: [-1, -1, -1], attrFlags: 0, walkable: true, conditional: false }],
             boundaryEdges: [], entrances: [], chests: [],
-            worldNodes: ['Termina', 'Marbule', 'Shadow Forest'].map((label, i) => ({ entityIndex: 2 + i, destRoom: 77, label, position: [30, 0, 10 + i] })),
+            worldNodes: ['Termina', "Death's Door", 'Shadow Forest'].map((label, i) => ({ entityIndex: 2 + i, destRoom: 77, label, position: [30, 0, 10 + i] })),
             doorways: [{ destRoom: 262, destEntrance: 0, position: [20, 0, 10] }],
         }]).location.map?.layers[0]?.landmarks.filter(p => p.kind !== 'calibration').map(p => p.goal?.pinId);
-        expect(pinsOf('world-map-home', 252)).toEqual(['way_in_home_termina', 'way_in_home_marbule', undefined, undefined]);
+        expect(pinsOf('world-map-home', 252)).toEqual(['way_in_home_termina', 'way_in_home_deaths-door', undefined, undefined]);
         expect(pinsOf('world-map-another', 253)).toEqual(['way_in_another_termina', undefined, undefined, 'way_in_another_world-map-another']);
         expect(pinsOf('termina', 77)).toEqual([undefined, undefined, undefined, undefined]);
     });

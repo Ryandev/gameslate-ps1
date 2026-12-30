@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { AddressSpecSchema, buildAddressTable, expandEnv } from '@gameslate/sdk/host';
 import { describe, expect, it } from 'vitest';
-import { FF7_ENTITY, FF7_MARKS, FF7_RAM, FF7_SAVE } from './addresses.js';
+import { FF7_ALL_BANKS, FF7_ENTITY, FF7_MARKS, FF7_RAM, FF7_SAVE } from './addresses.js';
 import { CONSTANTS, OFFSETS, SIZES, SYMBOLS } from './decomp-addresses.js';
 
 const SPEC = path.resolve(import.meta.dirname, '../../tools/ff7-addresses.json');
@@ -33,7 +33,7 @@ describe('Final Fantasy VII addresses', () => {
             [FF7_RAM.frameTick - FF7_RAM.save, 4],
             [FF7_SAVE.story, 2],
             [FF7_SAVE.keyItems, FF7_SAVE.keyItemBytes],
-            [FF7_MARKS.byte, 1],
+            [FF7_ALL_BANKS.from + FF7_MARKS.planeGone.index, 1],
             [FF7_SAVE.disc, 1],
             [FF7_SAVE.ground, 1],
             [FF7_SAVE.joined, 2],

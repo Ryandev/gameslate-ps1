@@ -100,6 +100,20 @@ describe('Final Fantasy VII’s guide on its pages', () => {
         [320, 'field-264', 'step_bike_chase'],
         [566, 'world-map', 'step_keystone_clue'],
         [583, 'field-496', 'step_saucer_night'],
+        /* the parade is over, and the drill in the locker room is what is next, not once it is learned */
+        [406, 'field-360', 'step_junon_parade'],
+        [406, 'field-387', 'step_junon_sendoff', [], { paradeOver: true }],
+        /* Cid has told of his rocket, and his house is next */
+        [538, 'field-564', 'step_rocket_captain'],
+        [538, 'field-564', 'step_rocket_visit', [], { captainHeard: true }],
+        [550, 'field-558', 'step_rocket_visit'],
+        /* back on the airship, before the pilot has been asked for anything */
+        [1106, 'field-73', 'step_mideel_first'],
+        [1108, 'field-73', 'step_corel_train'],
+        /* Bugenhagen has asked for the key: to be found, then brought */
+        [1396, 'world-map', 'step_ancient_key'],
+        [1396, 'world-seabed', 'step_key_to_crystal', ['key_24']],
+        [1397, 'world-map', 'step_key_to_crystal'],
         [604, 'world-map', 'step_temple_gate'],
         [664, 'field-646', 'step_capital_night'],
         [677, 'field-634', 'step_shell_climb'],
@@ -186,6 +200,7 @@ describe('Final Fantasy VII’s guide on its pages', () => {
             step_corel_train: /stop it with both levers[^.]*\.$/,
             step_seabed_huge_materia: /down there\.$/,
             step_rocket_launch: /enter the code[^.]*\.$/,
+            step_ancient_key: /has the key at its end\.$/,
         };
         expect(Object.keys(LAST)).toEqual(Object.keys(FF7_STEP_SHOWN).filter(id => FF7_STEP_SHOWN[id]?.holds));
         expect(Object.entries(LAST).filter(([id, last]) => !last.test(steps.find(s => s.id === id)?.text ?? '')).map(([id]) => id)).toEqual([]);
@@ -300,6 +315,13 @@ describe('Final Fantasy VII’s guide on its pages', () => {
             return from !== undefined && statusOf(id, stateAt(from, place)) !== 'unmet';
         });
         expect(ticked.map(([id]) => id)).toEqual([]);
+    });
+
+    it('FF7-33: marks the place of a step’s first job, not of what follows it', () => {
+        /* read off the disc: Aeris’ house, Tifa’s floor, the ropeway that is out of order, Cid’s house, the sea with the key */
+        const first = { step_back_to_aeris_house: 188, step_bike_chase: 264, step_saucer_night: 496, step_rocket_visit: 558 };
+        for (const [id, field] of Object.entries(first)) expect(drawn.find(s => s.id === id)?.locationId, id).toBe(ff7FieldLocation(field));
+        expect(drawn.find(s => s.id === 'step_ancient_key')?.locationId).toBe(FF7_SEABED_ID);
     });
 
     it('ticks who has joined', () => {

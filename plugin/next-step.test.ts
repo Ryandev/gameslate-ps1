@@ -47,7 +47,7 @@ const NOT_BEFORE: Record<string, ReadonlyArray<readonly [RegExp, string | null]>
         [/Dream Seal|Time Devourer|Dragon God|FATE|Schala|Dario|Miguel|\bfake\b/, null],
         [/Harle/, 'step_hermit_talk'],
         [/Radius/, 'step_home_smithy'],
-        [/Starky|Terra Tower/, 'step_starky'],
+        [/Starky|Terra Tower/, 'step_star_fragment'],
         [/Chrono Cross\b/, 'step_last_gate'],
     ],
     'final-fantasy-tactics': [

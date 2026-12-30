@@ -1,4 +1,5 @@
 import type { Condition } from '@gameslate/sdk';
+import type { FF7_MARKS } from './addresses.js';
 import { ff7FieldLocation, FF7_SEABED_ID, FF7_SNOWFIELD_ID, FF7_WORLD_ID } from './source.js';
 
 /*
@@ -15,7 +16,7 @@ export interface StepShown {
     readonly from?: number;
     readonly at?: readonly (number | readonly [first: number, last: number] | string)[];
     /** A lasting mark of the game's own shows it too, from that story value on. */
-    readonly mark?: 'nibelGuardBeaten' | 'planeGone';
+    readonly mark?: keyof typeof FF7_MARKS;
     readonly holds?: readonly string[];
 }
 
@@ -76,7 +77,7 @@ export const FF7_STEP_SHOWN: Readonly<Record<string, StepShown>> = {
     step_junon_beach: { story: 388 },
     step_junon_night: { story: 400 },
     step_junon_tower: { story: 406 },
-    step_junon_parade: { story: 409 },
+    step_junon_parade: { story: 409, from: 406, mark: 'paradeOver' },
     step_junon_sendoff: { story: 415, from: 409, at: [[436, 440]] },
     step_ship_friends: { story: 415 },
     step_ship_engine: { story: 422, from: 415, at: [[441, 449], FF7_WORLD_ID] },
@@ -95,7 +96,8 @@ export const FF7_STEP_SHOWN: Readonly<Record<string, StepShown>> = {
     step_shinra_mansion: { from: 523, at: [[311, 327]] },
     step_mt_nibel: { story: 535, from: 523, at: [[551, 561]], mark: 'nibelGuardBeaten' },
     step_rocket_plane: { story: 538, from: 535, at: [[561, 568]] },
-    step_rocket_captain: { story: 553 },
+    step_rocket_captain: { story: 550, from: 538, mark: 'captainHeard' },
+    step_rocket_visit: { story: 553 },
     step_rocket_escape: { story: 566 },
     step_keystone_clue: { story: 580, from: 566, at: [[484, 512]] },
     step_keystone: { story: 583, holds: ['key_42'] },
@@ -127,7 +129,7 @@ export const FF7_STEP_SHOWN: Readonly<Record<string, StepShown>> = {
     step_junon_chamber: { story: 1020, from: 1017, at: [413, 414] },
     step_junon_cannon: { story: 1025 },
     step_highwind: { story: 1033 },
-    step_mideel_first: { story: 1110 },
+    step_mideel_first: { story: 1108 },
     step_corel_train: { story: 1116, holds: [HUGE_MATERIA.corel] },
     /* the last of its chapter, which the app takes for the whole chapter: ticked by the thing held, it would
      * put Corel behind a player who came here first. The story moves once both are over. */
@@ -141,8 +143,9 @@ export const FF7_STEP_SHOWN: Readonly<Record<string, StepShown>> = {
     step_rocket_launch: { story: 1318, holds: [HUGE_MATERIA.rocket] },
     step_rocket_pod: { story: 1389 },
     step_cosmo_huge_materia: { story: 1391 },
-    step_capital_return: { story: 1397 },
-    step_ancient_key: { story: 1566 },
+    step_capital_return: { story: 1396 },
+    step_ancient_key: { story: 1397, holds: ['key_24'] },
+    step_key_to_crystal: { story: 1566 },
     step_diamond_weapon: { story: 1580 },
     step_crater_flyover: { story: 1600 },
     step_raid_landing: { story: 1601 },
@@ -190,7 +193,7 @@ export const FF7_STEP_PLACE: Readonly<Record<string, number | string>> = {
     step_sewer: 212,
     step_train_graveyard: 144,
     step_pillar: 158,
-    step_back_to_aeris_house: 192,
+    step_back_to_aeris_house: 188,
     step_climb_wall: 223,
     step_hq_way_in: 234,
     step_hq_59_60: 238,
@@ -204,7 +207,7 @@ export const FF7_STEP_PLACE: Readonly<Record<string, number | string>> = {
     step_cells: 258,
     step_blood_trail: 264,
     step_top_floor_fights: 268,
-    step_bike_chase: 234,
+    step_bike_chase: 264,
     step_kalm_arrive: FF7_WORLD_ID,
     step_kalm_story: 332,
     step_kalm_leave: 335,
@@ -235,10 +238,11 @@ export const FF7_STEP_PLACE: Readonly<Record<string, number | string>> = {
     step_mt_nibel: 312,
     step_rocket_plane: 551,
     step_rocket_captain: 562,
+    step_rocket_visit: 558,
     step_rocket_escape: 558,
     step_keystone_clue: FF7_WORLD_ID,
     step_keystone: 503,
-    step_saucer_night: 491,
+    step_saucer_night: 496,
     step_temple_gate: 600,
     step_temple_maze: 604,
     step_temple_stones: 606,
@@ -279,7 +283,8 @@ export const FF7_STEP_PLACE: Readonly<Record<string, number | string>> = {
     step_rocket_pod: 569,
     step_cosmo_huge_materia: 540,
     step_capital_return: 633,
-    step_ancient_key: FF7_WORLD_ID,
+    step_ancient_key: FF7_SEABED_ID,
+    step_key_to_crystal: 633,
     step_diamond_weapon: FF7_WORLD_ID,
     step_crater_flyover: FF7_WORLD_ID,
     step_raid_landing: 732,

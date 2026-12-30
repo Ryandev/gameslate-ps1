@@ -299,7 +299,7 @@ export const XG_REGISTRY_LOCATIONS: Readonly<Record<string, string>> = {
 /*
  * The way in to a step's place on the World Map, where it is where the step starts (NEXT-01). Left out:
  * places reached another way (Ft. Jasper from Nisan, Mahanon in a scene), the gate caves, one place of several,
- * the Gear Dock, whose first step starts in Nortune, and Deus, with places to visit before it.
+ * the Gear Dock, reached through Nortune, and Deus, with places to visit before it.
  */
 export const XG_WAYS_IN: WaysIn = {
     'lahan-village': 'Lahan Village',

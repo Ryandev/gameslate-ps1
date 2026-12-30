@@ -55,13 +55,13 @@ describe("NEXT-01: Next's mark on a world map", () => {
     it.each([
         /* the skyways lead to the first, and Death Peak is on the same place as Keeper's Dome */
         ['Chrono Trigger', ctPack, ['step_zeal_pendant', 'step_death_peak_revive']],
-        /* planned in Nortune's D-Block; the last has places to visit first that can't be reached from its own */
+        /* reached through Nortune, on foot; the last has places to visit first that can't be reached from its own */
         ['Xenogears', xenogearsPack, ['step_gear_dock_goliath', 'step_sidequests_and_deus']],
-        /* three ways in by the guide; two ends by the choice; one beach on each side; three isles; one of two worlds first */
+        /* three ways in by the guide; two ends by the choice; one beach on each side; asked for in the marshes; two sides of a mountain; three isles */
         [
             'Chrono Cross',
             ccPack,
-            ['step_manor_grounds', 'step_cure_or_termina', 'step_return_cross', 'step_relics_home', 'step_relics_another', 'step_dragon_tear', 'step_eden_isles', 'step_starky'],
+            ['step_manor_grounds', 'step_cure_or_termina', 'step_return_cross', 'step_relic_green', 'step_relic_red', 'step_eden_isles'],
         ],
     ])('NEXT-01: %s marks no way in for a step that starts somewhere else', (_name, pack, ids) => {
         const steps = pack.catalogue.walkthrough?.chapters.flatMap(c => c.steps) ?? [];

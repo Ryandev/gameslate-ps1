@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { readsThatDontAbort } from '../fake-psx.js';
 import plugin from '../live.js';
-import { FF7_BATTLE, FF7_BUILDS, FF7_CHARACTER, FF7_ENTITY, FF7_FIELD_STATE, FF7_FIGHTER, FF7_GAME_ID, FF7_GROUND, FF7_MARKS, FF7_RAM, FF7_SAVE } from './addresses.js';
+import { FF7_ALL_BANKS, FF7_BATTLE, FF7_BUILDS, FF7_CHARACTER, FF7_ENTITY, FF7_FIELD_STATE, FF7_FIGHTER, FF7_GAME_ID, FF7_GROUND, FF7_MARKS, FF7_RAM, FF7_SAVE } from './addresses.js';
 import { clearPlayer, LEADER_HP, PLAYER, WORLD_ACTOR, seedFf7Battle, seedFf7Console, writeKind } from './console.fixtures.js';
 import { FF7_ENEMY_NAMES } from './enemy-names.js';
 import { FF7_ALL_GROUPS, FF7_EVIDENCE_GROUPS, FF7_TRACKED, type Ff7EvidenceGroup } from './evidence.js';
@@ -381,14 +381,17 @@ describe('Final Fantasy VII: what is held', () => {
         expect(wholeState(psx).counters).toMatchObject({ gil: 4321 });
     });
 
-    it('reads the two marks the story leaves in the save, each from its own bit', () => {
-        const marksOf = (byte: number) => {
+    it('FF7-33: reads the marks the story leaves in the save, each from its own bit', () => {
+        const marksOf = (byte: number, value: number) => {
             const psx = seedFf7Console();
-            psx.write(FF7_RAM.save + FF7_MARKS.byte, 1, byte);
-            const { nibelGuardBeaten, planeGone } = wholeState(psx).flags;
-            return [nibelGuardBeaten, planeGone];
+            psx.write(FF7_RAM.save + FF7_ALL_BANKS.from + byte, 1, value);
+            const { flags } = wholeState(psx);
+            return Object.keys(FF7_MARKS).filter(mark => flags[mark]);
         };
-        expect([0, 0b10_0000, 0b100, 0b1101_1011].map(marksOf)).toEqual([[false, false], [true, false], [false, true], [false, false]]);
+        expect([0, 0b10_0000, 0b100, 0b1101_1011].map(value => marksOf(232, value))).toEqual([[], ['nibelGuardBeaten'], ['planeGone'], []]);
+        /* the second bank's */
+        expect([0b1_0000, 0b1110_1111].map(value => marksOf(256 + 235, value))).toEqual([['paradeOver'], []]);
+        expect([0b100_0000, 0b1011_1111].map(value => marksOf(256 + 130, value))).toEqual([['captainHeard'], []]);
     });
 
     it('reads the gil, the clock, the story and the disc', () => {

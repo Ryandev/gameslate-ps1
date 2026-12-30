@@ -300,8 +300,15 @@ export const DISC1_CHAPTERS: readonly GuideChapter[] = [
             {
                 id: 'step_rocket_captain',
                 title: 'Talk to the captain in the rocket',
-                text: 'Climb the ladder to the cabin of the rocket and ask Cid about it. Then go back to his house, sit down, and wait through the visit that follows.',
+                text: 'Climb the ladder to the cabin of the rocket and ask Cid about it.',
                 place: 'Rocket Town, the rocket',
+                doneWhen: 'Cid has told of the rocket',
+            },
+            {
+                id: 'step_rocket_visit',
+                title: 'Go back to Cid’s house',
+                text: 'In Cid’s house, sit down and wait through the visit that follows.',
+                place: 'Rocket Town, Cid’s house',
                 doneWhen: 'the scene at Cid’s house is over and Cid has gone outside',
             },
             {

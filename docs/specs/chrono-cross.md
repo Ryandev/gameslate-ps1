@@ -86,7 +86,7 @@ from the 2022 Radical Dreamers Edition's added options.
   Opassa Beach is the beach where the worlds meet, and the way in at Death's Door is Death's Door. (2026-12-28, found
   writing the walkthrough: Next would have sent the player to a beach the Map called Lizard Rock)
 - **CC-24** Missions has a walkthrough: the 27 chapters in order, by the titles Missions gives them, each with two to five
-  steps. A step's title is the thing to do in a few words, its text one to four short sentences, and it is at a place
+  steps, but for the relics' chapter, which has one for each of its ten jobs (CC-35). A step's title is the thing to do in a few words, its text one to four short sentences, and it is at a place
   the pack knows.
   (2026-12-28, the lead's brief: "No objectives here yet", and no Next)
 - **CC-25** Next names a step of the chapter in force at every value of the story's count, from a new game to the last
@@ -124,3 +124,6 @@ from the 2022 Radical Dreamers Edition's added options.
 - **CC-34** A door names another place only where a door there leads back, where the player walks in all the same (from Death's Door
   into the Dead Sea), or on the way out to a World Map. One the disc uses to carry
   the player off in a scene is a "Doorway": it told what comes, the ending among it. (2026-12-29, found while checking Xenogears' XG-34)
+- **CC-35** A step holds one job in one place: each relic, the Dragon Tear and the fort that takes it, the Star Fragment and
+  Starky have a step each, marked where the job starts, so with one relic won Next names the place of one that isn't.
+  (2026-12-30, the lead's sweep, after Chrono Trigger's CT-32: Next kept naming an isle already cleared)

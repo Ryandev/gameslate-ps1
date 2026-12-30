@@ -233,6 +233,7 @@ export function ff7State(raw: Ff7Raw, asOf: number, tracked: Tracked = FF7_TRACK
     const onWorldMap = isOnWorldMap(raw);
     const held = heldOf(raw, tracked);
     const position = positionOf(raw, tracked);
+    const isMarked = (mark: keyof typeof FF7_MARKS): boolean => ((raw.banks[FF7_MARKS[mark].index] ?? 0) & (1 << FF7_MARKS[mark].bit)) !== 0;
     return {
         phase,
         provenance,
@@ -248,8 +249,10 @@ export function ff7State(raw: Ff7Raw, asOf: number, tracked: Tracked = FF7_TRACK
             inBattle: isBattle(raw.mode),
             onWorldMap,
             inMinigame: isMinigame(raw.mode),
-            nibelGuardBeaten: (raw.marks & FF7_MARKS.nibelGuardBeaten) !== 0,
-            planeGone: (raw.marks & FF7_MARKS.planeGone) !== 0,
+            nibelGuardBeaten: isMarked('nibelGuardBeaten'),
+            planeGone: isMarked('planeGone'),
+            paradeOver: isMarked('paradeOver'),
+            captainHeard: isMarked('captainHeard'),
             ...(tracked.has('gameOver')
                 ? { gameOver: raw.mode === FF7_MODE.field && raw.asked === FF7_ASKED.gameOver }
                 : {}),

@@ -89,3 +89,6 @@ From shared saves loaded beside the app, 2026-12-29:
   through at a place doesn't count as having been there. A place the story sends nobody to, to be found by looking, is
   named once this device has seen the player in it. (2026-12-30, the lead's review: Nibelheim and Mt. Nibel were named
   on leaving Midgar, for the memory told in Kalm is played there)
+- **FF7-33** A step ends when its own job does, by the mark the next scene's script asks for, and its place is where its first
+  job is: the parade before the drill, the captain before his house, the key found before it is brought.
+  (2026-12-30, the lead's sweep: "Learn the drill" came up only once it was learned)

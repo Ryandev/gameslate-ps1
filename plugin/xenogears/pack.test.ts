@@ -147,6 +147,11 @@ describe('XG-26: Next is where the save has got to', () => {
         [64, 'step_bledavik_nisan_border', 'bledavik-aveh'],
         [81, 'step_nisan_ether_doubler', 'nisan-sanctuary'],
         [96, 'step_kislev_border', 'kislev-border'],
+        [122, 'step_gear_dock_plan', 'nortune-kislev'],
+        [123, 'step_gear_dock_goliath', 'gear-dock-goliath'],
+        [160, 'step_back_to_thames', 'thames-aquvy'],
+        [188, 'step_nisan_guards', 'nisan-sanctuary'],
+        [204, 'step_third_gate_way', 'thames-aquvy'],
         [111, 'step_nortune_sewers_redrum', 'nortune-sewers'],
         [114, 'step_battling_arena', 'nortune-kislev'],
         [135, 'step_goliath_factory', 'gear-dock-goliath'],
@@ -179,14 +184,23 @@ describe('XG-26: Next is where the save has got to', () => {
         65: ['snowfield-hideout', 'scenes in a mind; the rooms walked before and after are the Snowfield’s'],
     };
 
+    /* chapters with two jobs in two places: up to what story value the other place, and why (XG-36) */
+    const SPLIT: ReadonlyArray<{ from: number; before: number; place: string; why: string }> = [
+        { from: 120, before: 123, place: 'nortune-kislev', why: 'the raid is planned in D-Block, whose rooms set 123' },
+        { from: 160, before: 165, place: 'thames-aquvy', why: 'the H.Q. sets 160 as it ends, and the Thames 165' },
+        { from: 187, before: 189, place: 'nisan-sanctuary', why: 'the town under guard sets 189' },
+        { from: 204, before: 205, place: 'thames-aquvy', why: 'the Captain sets 205 as he tells the way' },
+    ];
+
     it('names the chapter’s own place at every scenario value of the story', () => {
         const wrong: string[] = [];
         const used = new Set<number>();
         for (const ch of XG_CHAPTER_MISSIONS)
             for (let progress = ch.startProgress; progress < ch.doneAtProgress; progress++) {
                 const next = steps.find(s => s.done && evaluate(s.done, save(progress)) !== 'met');
-                const place = ELSEWHERE[ch.index]?.[0] ?? ch.locationId;
-                if (place !== ch.locationId) used.add(ch.index);
+                const split = SPLIT.find(s => progress >= s.from && progress < s.before);
+                const place = split?.place ?? ELSEWHERE[ch.index]?.[0] ?? ch.locationId;
+                if (place !== ch.locationId && !split) used.add(ch.index);
                 if (next?.locationId !== place) wrong.push(`${progress}: ${next?.id} in ${next?.locationId}, chapter ${ch.index} in ${place}`);
             }
         expect(wrong).toEqual([]);
@@ -195,7 +209,7 @@ describe('XG-26: Next is where the save has got to', () => {
 
     it('sends you to the gates in the order the game destroys them, and only the second by the cannon', () => {
         const at = (progress: number) => steps.find(s => s.done && evaluate(s.done, save(progress)) !== 'met');
-        expect([198, 200, 201, 203, 204].map(p => at(p)?.id)).toEqual(['step_first_gate', 'step_first_gate', 'step_second_gate', 'step_second_gate', 'step_third_gate']);
+        expect([198, 200, 201, 203, 205].map(p => at(p)?.id)).toEqual(['step_first_gate', 'step_first_gate', 'step_second_gate', 'step_second_gate', 'step_third_gate']);
         expect(steps.filter(s => /cannon/.test(s.text ?? '')).map(s => s.id)).toEqual(['step_second_gate']);
     });
 
