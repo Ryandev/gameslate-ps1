@@ -59,6 +59,8 @@ export interface Re2Door extends Placed {
 export interface Re2Exit extends Placed {
     readonly kind: 'exit';
     readonly to: Re2Door['to'];
+    /** What its lock asks for; null for a door with none. */
+    readonly key: number | null;
 }
 export type Re2Found = Re2Thing | Re2Door | Re2Exit;
 /** A step that sets a mark, or clears it. */
@@ -104,9 +106,10 @@ function foundIn(step: Bytes, when: readonly Re2When[]): Re2Found[] {
     if (kind !== STEP.door && kind !== STEP.doorCornered) return [];
     const lock = step.readUInt8(FIELDS.lock + more);
     const to = { stage: step.readUInt8(FIELDS.toStage + more), room: step.readUInt8(FIELDS.toRoom + more) };
-    const exit: Re2Exit = { kind: 'exit', ...areaOf(step, isCornered), level: step.readUInt8(FIELDS.level), when, to };
-    if ((lock & HAS_LOCK) === 0) return [exit];
-    return [exit, { ...exit, kind: 'door', lock: lock & ~HAS_LOCK, key: step.readUInt8(FIELDS.key + more) }];
+    const key = (lock & HAS_LOCK) === 0 ? null : step.readUInt8(FIELDS.key + more);
+    const exit: Re2Exit = { kind: 'exit', ...areaOf(step, isCornered), level: step.readUInt8(FIELDS.level), when, to, key };
+    if (key === null) return [exit];
+    return [exit, { ...exit, kind: 'door', lock: lock & ~HAS_LOCK, key }];
 }
 
 const markAt = (script: Bytes, at: number): Re2Test => ({ bank: script.readUInt8(at + 1), mark: script.readUInt8(at + 2), value: script.readUInt8(at + 3) });
@@ -211,13 +214,21 @@ export const re2SetsIn = (parts: readonly Bytes[]): Re2Set[] => runIn(parts).fla
 /** Marks whose value is known: undefined for one that isn't. */
 export type Re2Known = (bank: number, mark: number) => number | undefined;
 
+/** What each test comes to; undefined for one that isn't known. */
+const answersTo = (tests: Re2When['tests'], known: Re2Known): (boolean | undefined)[] =>
+    tests.map(t => {
+        const value = t && known(t.bank, t.mark);
+        return t === null || value === undefined || value === null ? undefined : value === t.value;
+    });
+
+/** Whether a step is run whatever the marks that aren't known are. */
+export const re2IsSure = (when: readonly Re2When[], known: Re2Known): boolean =>
+    when.every(({ isOther, tests }) => (isOther ? answersTo(tests, known).includes(false) : answersTo(tests, known).every(a => a === true)));
+
 /** Whether a step may be run at all, whatever the marks that aren't known are. */
 export function re2MayBe(when: readonly Re2When[], known: Re2Known): boolean {
     return when.every(({ isOther, tests }) => {
-        const answers = tests.map(t => {
-            const value = t && known(t.bank, t.mark);
-            return t === null || value === undefined || value === null ? undefined : value === t.value;
-        });
+        const answers = answersTo(tests, known);
         return isOther ? tests.length === 0 || answers.some(a => a !== true) : !answers.includes(false);
     });
 }

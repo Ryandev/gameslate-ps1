@@ -1,15 +1,21 @@
-import { Bytes, type LocationMeta } from '@gameslate/sdk';
+import { Bytes, cellViewFor, createEvaluationContext, evaluate, type GameState, type LocationMeta } from '@gameslate/sdk';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { openPsxDisc, type PsxDisc } from '../psx-iso.js';
 import { RE2_BUILDS } from './addresses.js';
 import { buildRe2Part, openRe2Discs, type Re2Discs } from './assets.js';
+import { seedRe2Console } from './console.fixtures.js';
 import { DISCS, fileAt } from './discs.fixtures.js';
 import type { Re2Sign, Re2StoryId } from './notes/shape.js';
 import { RE2_CHAPTERS } from './notes/walkthrough.js';
+import { re2Pack } from './pack.js';
+import { re2PageOf } from './pages.js';
 import { re2KnownIn } from './pins.js';
-import { RE2_PLACE_IDS } from './places.js';
+import { re2BeenFlag, re2HereFlag, RE2_PLACE_IDS, re2PlaceOfFloor, re2ShownFlag } from './places.js';
+import { readRe2Raw } from './raw.js';
 import { RE2_ROOM_HEADER_BYTES, RE2_STEP_BYTES, re2FoundIn, re2MayBe, re2ScriptParts, re2ScriptsIn, re2SetsIn, type Re2When } from './scripts.js';
-import { re2StepPin } from './steps.js';
+import { re2SpotOn, type Re2Floors } from './sheets.js';
+import { re2State } from './source.js';
+import { re2RoomOf, re2StepPin } from './steps.js';
 
 /* The steps against what the discs' own scripts do with the marks they end on: the script is the authority, never the pack. */
 
@@ -45,6 +51,23 @@ function changesOn(disc: PsxDisc): MarkChange[] {
         return [...taken, ...re2SetsIn(parts).map(set => ({ ...set, item: undefined }))].filter(c => !isTesters(c.when)).map(({ bank, mark, value, item, when }) => ({ room, bank, mark, value, item, stories: storiesOf(when) }));
     });
 }
+
+type RoomId = { readonly stage: number; readonly room: number };
+const pageOf = (story: Re2StoryId, room: RoomId) => re2PageOf({ ...room, level: 0, isScenarioB: story.endsWith('b'), cameFrom: 0, entry: 0, hasHappened: () => false });
+/** Early in a story, the player in one room and no other been in. */
+function stateIn(story: Re2StoryId, room: RoomId, floors: Re2Floors) {
+    const page = pageOf(story, room);
+    const raw = readRe2Raw(seedRe2Console().memory);
+    const seeded = raw && re2State(raw, 1, () => floors);
+    if (!seeded) throw new Error('no state');
+    const flags = Object.fromEntries(floors.flatMap(({ pieces }, floor) => pieces.flatMap((_, i) => {
+        const isHere = floor === page.floor && i === page.piece;
+        return [re2ShownFlag, re2BeenFlag, re2HereFlag].map(flag => [flag(floor, i), isHere] as const);
+    })));
+    const state: GameState = { ...seeded, variant: story, flags: { ...seeded.flags, ...flags } };
+    return { page, state };
+}
+const OTHER_SIDE = 255;
 
 /** A step of a script that makes a spot of the room a thing to take, or with nothing in it but noughts makes it nothing. */
 const REMAKES = { step: 0x46, spot: 1, item: 4 } as const;
@@ -208,5 +231,36 @@ describe.runIf(DISCS.length > 1)("Resident Evil 2: the walkthrough, against the 
         expect(missing).toEqual([]);
         const strays = [...places].flatMap(([id, place]) => pinsIn(place).filter(p => p.goal && p.goal.locationId !== id).map(p => `${p.id} is in ${id}`));
         expect(strays).toEqual([]);
+    });
+
+    it('RE2-47: from every room, each step can be shown on the Map and has one mark drawn, on no door that is shut from there', { timeout: 120_000 }, () => {
+        const { stories, map: { floors } } = opened;
+        const places = new Map(RE2_PLACE_IDS.map(id => [id, buildRe2Part(id, opened).flatMap(o => (o.kind === 'location' ? [o.location] : []))[0]?.map?.layers ?? []]));
+        const [lost, many, shut]: [string[], string[], string[]] = [[], [], []];
+        let pairs = 0;
+        for (const { character, rooms } of stories) {
+            for (const story of STORIES.filter(s => s.startsWith(character))) {
+                for (const room of rooms) {
+                    const { page, state } = stateIn(story, room, floors);
+                    if (!floors[page.floor]?.pieces[page.piece]) continue;
+                    const context = createEvaluationContext(re2Pack.catalogue, state);
+                    const shutDoors = room.found.flatMap(f => (f.kind === 'exit' && f.key === OTHER_SIDE ? (re2SpotOn(floors, page, f) ?? []) : []));
+                    const layers = (places.get(re2PlaceOfFloor(page.floor)) ?? []).map(layer => ({ view: cellViewFor(layer, state, 'found'), layer }));
+                    for (const step of STEPS.filter(s => s.stories.includes(story) && s.area === re2PlaceOfFloor(page.floor))) {
+                        const name = `${story} ${step.id} from ${room.stage + 1}${room.room.toString(16)}`;
+                        const up = layers.map(({ view, layer }) => layer.landmarks.filter(p => p.goal?.pinId === re2StepPin(step) && !p.goal.always && evaluate(p.hiddenWhen ?? { any: [] }, state, context) !== 'met').map(p => ({ id: p.id, world: p.world, isDrawn: view(p.cell) === 'shown' })));
+                        const target = pageOf(story, re2RoomOf(step.room));
+                        /* in its room, once been in, the thing's or the door's own pin has the mark */
+                        if (target.floor === page.floor && target.piece === page.piece) continue;
+                        pairs++;
+                        if (!up.flat().some(p => !p.id.includes('_near_'))) lost.push(name);
+                        if (up.some(marks => marks.filter(m => m.isDrawn).length > 1) || !up.flat().some(m => m.isDrawn)) many.push(name);
+                        if (up.flat().some(m => m.id.includes('_near_') && shutDoors.some(d => d.x === m.world[0] && d.y === m.world[2]))) shut.push(name);
+                    }
+                }
+            }
+        }
+        expect({ lost, many, shut }).toEqual({ lost: [], many: [], shut: [] });
+        expect(pairs).toBeGreaterThan(1000);
     });
 });

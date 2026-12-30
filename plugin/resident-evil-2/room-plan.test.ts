@@ -20,7 +20,7 @@ const TALL = [0, 1, 2, 3];
 const shape = (left: number, front: number, width: number, depth: number, more: Partial<Re2Shape> = {}): Re2Shape =>
     ({ x: at(left), z: at(front), width: width * RE2_UNITS_A_PIXEL, depth: depth * RE2_UNITS_A_PIXEL, figure: 'box', stops: true, isSteps: false, storeys: TALL, ...more });
 const walls = [shape(-10, -10, 60, 12), shape(-10, 38, 60, 12), shape(-10, -10, 12, 60), shape(38, -10, 12, 60)];
-const door = (left: number, front: number, level = 0): Re2Exit => ({ kind: 'exit', x: at(left), z: at(front), level, reach: 1000, when: [], to: { stage: 1, room: 9 } });
+const door = (left: number, front: number, level = 0): Re2Exit => ({ kind: 'exit', x: at(left), z: at(front), level, reach: 1000, when: [], to: { stage: 1, room: 9 }, key: null });
 const roomWith = (shapes: readonly Re2Shape[], found: readonly Re2Exit[] = [door(4, 10)], more: Partial<Re2RealRoom> = {}): Re2RealRoom => ({ id: { stage: 0, room: 0 }, page: HERE, shapes, found, leadsUpOrDown: () => false, goesUpTo: null, ...more });
 function planned(room: Re2RealRoom) {
     const plan = re2PlanOf(room, floors);

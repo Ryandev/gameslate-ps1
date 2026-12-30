@@ -2,14 +2,14 @@ import { append, type Condition, type MapLandmark } from '@gameslate/sdk';
 import type { Re2StoryId } from './notes/shape.js';
 import type { Re2Page } from './pages.js';
 import { re2HereFlag, re2PlaceOfFloor, re2ShownFlag } from './places.js';
-import type { Re2Floors, Re2Piece } from './sheets.js';
+import { re2NearestTo, type Re2Floors } from './sheets.js';
 
 /*
  * Where Next's mark goes while its room isn't drawn: a mark there would stand in empty space. From the room next to it, it is on
  * the door that leads there; from anywhere else, in the nearest room of that page that is drawn. No way is looked for.
  */
 
-/** A door from one room to another, and where it is on its page. */
+/** A door from one room to another that the player can go through from there, but for a key, and where it is on its page. */
 export interface Re2Way {
     readonly page: Re2Page;
     readonly to: string;
@@ -33,22 +33,6 @@ interface Goal {
 const shown = ({ floor, piece }: Re2Page): Condition => ({ flag: re2ShownFlag(floor, piece) });
 const here = ({ floor, piece }: Re2Page): Condition => ({ flag: re2HereFlag(floor, piece) });
 const isSame = (a: Re2Page, b: Re2Page): boolean => a.floor === b.floor && a.piece === b.piece;
-export const re2MiddleOf = ({ x, y, width, height }: Re2Piece): { readonly x: number; readonly y: number } => ({ x: x + width / 2, y: y + height / 2 });
-
-/** The rooms of its page that a mark may wait in: enough for all but a few steps, and each is one more pin to weigh. */
-const NEAREST = 8;
-function nearestTo({ floor, piece }: Re2Page, floors: Re2Floors): Re2Page[] {
-    const pieces = floors[floor]?.pieces ?? [];
-    const goal = pieces[piece];
-    if (!goal) return [];
-    const from = re2MiddleOf(goal);
-    return pieces
-        .map((p, i) => ({ page: { floor, piece: i }, at: re2MiddleOf(p) }))
-        .filter(({ page }) => page.piece !== piece)
-        .sort((a, b) => Math.hypot(a.at.x - from.x, a.at.y - from.y) - Math.hypot(b.at.x - from.x, b.at.y - from.y))
-        .slice(0, NEAREST)
-        .map(({ page }) => page);
-}
 
 interface Door {
     readonly page: Re2Page;
@@ -81,7 +65,7 @@ export function re2NearMarks(goal: Goal, ways: readonly Re2Way[], floors: Re2Flo
     const isGone: Condition = { not: shown(page) };
     return [
         ...doors.map(door => ({ page: door.page, world: door.world, showWhen: { all: [isGone, door.isBeside] } })),
-        ...nearestTo(page, floors).map((other, i, all): Re2NearMark => {
+        ...re2NearestTo(page, floors).map((other, i, all): Re2NearMark => {
             const nearer: Condition[] = [...all.slice(0, i).map(shown), ...doors.map(door => door.isBeside)];
             return { page: other, world: middleOn(other), showWhen: { all: [isGone, shown(other), ...nearer.map(not => ({ not }))] } };
         }),

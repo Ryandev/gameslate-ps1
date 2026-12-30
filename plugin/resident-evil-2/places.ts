@@ -3,7 +3,7 @@ import { re2ExploredOf, re2IsHalves, RE2_LOOKS, RE2_NARROWED, re2RoomsDrawn, typ
 import type { Re2Page } from './pages.js';
 import { RE2_PLACES as PLACES, type Re2PageName } from './place-names.js';
 import { isMarked, type Re2Raw } from './raw.js';
-import type { Re2Floors, Re2Piece } from './sheets.js';
+import { re2NearestTo, type Re2Floors } from './sheets.js';
 
 /*
  * The game's areas as the Map's places, and its pages as their floors. The state's position is already a place on
@@ -95,6 +95,15 @@ export const re2RoomCell = (piece: number): string => `room-${piece}`;
 /** Its locked doors, which the game marks on a room it draws only in outline too. */
 export const re2DoorsCell = (piece: number): string => `doors-${piece}`;
 
+/** Where Next's own mark in it is drawn: with the room, or where no room that the mark could wait in is. */
+export const re2GoalCell = (piece: number): string => `goals-${piece}`;
+const goalShown = (floor: number, piece: number, floors: Re2Floors): Condition => {
+    const shown: Condition = { flag: re2ShownFlag(floor, piece) };
+    const others = re2NearestTo({ floor, piece }, floors).map((p): Condition => ({ flag: re2ShownFlag(p.floor, p.piece) }));
+    /* the only room of a page has nowhere else for it to wait */
+    return { any: [shown, others.length > 0 ? { not: { any: others } } : { not: shown }] };
+};
+
 /** Where on the screen an area's pages are drawn, all of them cut alike so that a floor lies over the one below. */
 export interface Re2Cut {
     readonly x: number;
@@ -110,7 +119,9 @@ export function re2CutOf(place: Re2Place, floors: Re2Floors): Re2Cut {
     return { x: across.min - MARGIN, y: down.min - MARGIN, width: across.max - across.min + 2 * MARGIN, height: down.max - down.min + 2 * MARGIN };
 }
 
-function layerOf({ floor, name }: Re2PageName, pieces: readonly Re2Piece[], cut: Re2Cut, pins: readonly MapLandmark[]): MapLayer {
+function layerOf({ floor, name }: Re2PageName, floors: Re2Floors, cut: Re2Cut, pins: readonly MapLandmark[]): MapLayer {
+    const pieces = floors[floor]?.pieces ?? [];
+    const goals = pieces.map((_, i): [string, Condition] => [re2GoalCell(i), goalShown(floor, i, floors)]);
     const cells = pieces.flatMap((_, i) => re2CellsOf(floor, i).map(cell => ({ ...cell, i })));
     const looks = cells.map(({ id, drawn, isRest, i }): [string, Condition] => [
         id,
@@ -127,8 +138,14 @@ function layerOf({ floor, name }: Re2PageName, pieces: readonly Re2Piece[], cut:
         headingOffsetDeg: 0,
         headingSign: 1,
         revealWhen: { flag: re2FloorFlag(floor) },
-        exploredWhen: Object.fromEntries(pieces.flatMap((_, i) => [[re2RoomCell(i), { flag: re2BeenFlag(floor, i) }], [re2DoorsCell(i), { flag: re2ShownFlag(floor, i) }]])),
-        secretWhen: Object.fromEntries([...cells, ...pieces.flatMap((_, i) => [re2RoomCell(i), re2DoorsCell(i)].map(id => ({ id, i })))].map(({ id, i }) => [id, { flag: re2ShownFlag(floor, i) }])),
+        exploredWhen: Object.fromEntries([
+            ...pieces.flatMap((_, i): [string, Condition][] => [[re2RoomCell(i), { flag: re2BeenFlag(floor, i) }], [re2DoorsCell(i), { flag: re2ShownFlag(floor, i) }]]),
+            ...goals,
+        ]),
+        secretWhen: Object.fromEntries([
+            ...[...cells, ...pieces.flatMap((_, i) => [re2RoomCell(i), re2DoorsCell(i)].map(id => ({ id, i })))].map(({ id, i }): [string, Condition] => [id, { flag: re2ShownFlag(floor, i) }]),
+            ...goals,
+        ]),
         drawnWhen: Object.fromEntries(looks),
         landmarks: [
             ...corners.map(([x, y], i): MapLandmark => ({ id: `corner_${floor}_${i}`, label: 'Map corner', world: [cut.x + x, 0, cut.y + y], kind: 'calibration' })),
@@ -142,6 +159,6 @@ export function re2Location(place: Re2Place, floors: Re2Floors, pinsOn: (floor: 
     return {
         name: re2PlaceName(place),
         reachedWhen: { any: re2FloorsIn(place).map(floor => ({ flag: re2FloorFlag(floor) })) },
-        map: { viewBox: [cut.width, cut.height], hysteresisMs: 0, layers: pagesOf(place).map(page => layerOf(page, floors[page.floor]?.pieces ?? [], cut, pinsOn(page.floor))) },
+        map: { viewBox: [cut.width, cut.height], hysteresisMs: 0, layers: pagesOf(place).map(page => layerOf(page, floors, cut, pinsOn(page.floor))) },
     };
 }

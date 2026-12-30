@@ -61,7 +61,7 @@ describe.runIf(DISCS.length > 0)("Resident Evil 2: the pins, against the disc's 
         const inWall = spots.filter(({ floor, pin: { cell, world: [x, , y] } }) =>
             !(map.floors[floor]?.pieces ?? []).some((piece, i) => {
                 const [left, top] = [x - piece.x, y - piece.y];
-                if ((cell !== undefined && cell !== `room-${i}`) || left < 0 || top < 0 || left >= piece.width || top >= piece.height) return false;
+                if ((cell !== undefined && cell !== `room-${i}` && cell !== `goals-${i}`) || left < 0 || top < 0 || left >= piece.width || top >= piece.height) return false;
                 const picture = re2Picture(map, floor, i, { look: RE2_LOOKS.been, isSecond: false });
                 return picture[top * piece.width + left] === re2GroundOf(picture);
             }));
@@ -74,7 +74,7 @@ describe.runIf(DISCS.length > 0)("Resident Evil 2: the pins, against the disc's 
 
     it.each(STORIES)('RE2-26: no two pins of $story lie on each other', ({ story }) => {
         const { all } = open();
-        const things = all.filter(({ pin }) => pin.cell !== undefined && JSON.stringify(pin.hiddenWhen).includes(`"${story}"`));
+        const things = all.filter(({ pin }) => (!pin.goal || pin.goal.always) && pin.cell !== undefined && JSON.stringify(pin.hiddenWhen).includes(`"${story}"`));
         const close = things.flatMap((a, i) => things.slice(i + 1).filter(b => a.floor === b.floor && !(a.pin.category === 'doors' && b.pin.category === 'doors')).map(b => ({ a: a.pin.id, b: b.pin.id, far: Math.hypot(a.pin.world[0] - b.pin.world[0], a.pin.world[2] - b.pin.world[2]) })))
             .filter(({ far }) => far < LEAST_APART);
         expect(close).toEqual([]);

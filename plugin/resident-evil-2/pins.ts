@@ -5,7 +5,7 @@ import { re2StepPins, re2WithGoals } from './goals.js';
 import type { Re2Way } from './near-marks.js';
 import { PIN_CATEGORIES } from './pin-categories.js';
 import { re2BeenFlag, re2DoorsCell, re2RoomCell, re2ShownFlag } from './places.js';
-import { re2MayBe, type Re2Door, type Re2Found, type Re2Known, type Re2Thing } from './scripts.js';
+import { re2IsSure, re2MayBe, type Re2Door, type Re2Found, type Re2Known, type Re2Thing } from './scripts.js';
 import { RE2_FLAG_SETS } from './flag-sets.js';
 import { re2SetOut, type Re2FloorOf } from './set-out.js';
 import { re2SpotOn, type Re2Floors, type Re2Piece } from './sheets.js';
@@ -147,16 +147,17 @@ export function re2PinsOf({ character, rooms }: Re2Story, floors: Re2Floors): Re
     });
 }
 
-/** Every door of one character's disc that leads to another room, in the stories that have it. */
+/** The doors of one character's disc that lead to another room from the start of the story, and open from this side, in the stories that have them. */
 export function re2WaysOf({ character, rooms }: Re2Story, floors: Re2Floors): Re2Way[] {
     return rooms.flatMap(room =>
         room.found.flatMap((found): Re2Way[] => {
-            const page = re2PageOf({ ...room, level: found.level, isScenarioB: false, cameFrom: 0, entry: 0, hasHappened: () => false });
-            const spot = re2SpotOn(floors, page, found);
             /* one kept in a speck of an area is used by a scene, not by the player */
-            if (found.kind !== 'exit' || found.reach < LEAST_REACH || !spot) return [];
-            const stories = SCENARIOS.filter(scenario => re2MayBe(found.when, re2KnownIn(character, scenario))).map(s => `${character}-${s}`);
-            return [{ page, to: nameOf(found.to), world: [spot.x, 0, spot.y], stories }];
+            if (found.kind !== 'exit' || found.reach < LEAST_REACH || found.key === FROM_OTHER_SIDE) return [];
+            return SCENARIOS.filter(scenario => re2IsSure(found.when, re2KnownIn(character, scenario))).flatMap(scenario => {
+                const page = re2PageOf({ ...room, level: found.level, isScenarioB: scenario === 'b', cameFrom: 0, entry: 0, hasHappened: () => false });
+                const spot = re2SpotOn(floors, page, found);
+                return spot ? [{ page, to: nameOf(found.to), world: [spot.x, 0, spot.y], stories: [`${character}-${scenario}`] }] : [];
+            });
         }),
     );
 }

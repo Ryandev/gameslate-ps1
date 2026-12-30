@@ -114,6 +114,23 @@ export function re2FloorReader(memory: GameMemory): () => Re2Floors | null {
     return () => (known ??= readRe2Floors(memory));
 }
 
+export const re2MiddleOf = ({ x, y, width, height }: Re2Piece): { readonly x: number; readonly y: number } => ({ x: x + width / 2, y: y + height / 2 });
+
+/** The rooms of a page that Next's mark may wait in for one on it: enough for all but a few steps, and each is one more pin to weigh. */
+const NEAREST = 8;
+export function re2NearestTo({ floor, piece }: Re2Page, floors: Re2Floors): Re2Page[] {
+    const pieces = floors[floor]?.pieces ?? [];
+    const goal = pieces[piece];
+    if (!goal) return [];
+    const from = re2MiddleOf(goal);
+    return pieces
+        .map((p, i) => ({ page: { floor, piece: i }, at: re2MiddleOf(p) }))
+        .filter(({ page }) => page.piece !== piece)
+        .sort((a, b) => Math.hypot(a.at.x - from.x, a.at.y - from.y) - Math.hypot(b.at.x - from.x, b.at.y - from.y))
+        .slice(0, NEAREST)
+        .map(({ page }) => page);
+}
+
 /** Where a spot of a room is on its floor's page, as the game places the middle of its arrow; null in a room it has no piece for. */
 export function re2SpotOn(floors: Re2Floors, { floor, piece }: Re2Page, { x, z }: Pick<Re2Raw, 'x' | 'z'>): { readonly x: number; readonly y: number } | null {
     const on = floors[floor]?.pieces[piece];

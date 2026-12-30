@@ -2,18 +2,19 @@ import { guardNotNull, type Condition, type MapLandmark } from '@gameslate/sdk';
 import { RE2_FLAG_SETS } from './flag-sets.js';
 import type { Re2Step, Re2StoryId } from './notes/shape.js';
 import { RE2_CHAPTERS } from './notes/walkthrough.js';
-import { re2MiddleOf, re2NearMarks, type Re2Way } from './near-marks.js';
+import { re2NearMarks, type Re2Way } from './near-marks.js';
 import { re2PageOf, type Re2Page } from './pages.js';
 import type { Re2Pin } from './pins.js';
-import { re2BeenFlag } from './places.js';
+import { re2BeenFlag, re2GoalCell } from './places.js';
 import { re2BestOn, type Re2FloorOf } from './set-out.js';
-import type { Re2Floors } from './sheets.js';
+import { re2MiddleOf, type Re2Floors } from './sheets.js';
 import { re2MarkOf, re2RoomOf, re2StepPin } from './steps.js';
 
 /*
  * Where Next's mark goes. A step whose thing or door has a pin marks that pin once its room is been in; until then, and for every
  * other step, it has a mark of its own, drawn only while the step is next: on the same spot, or in the middle of its room. While that
- * room isn't drawn, others stand in for it (`near-marks.ts`).
+ * room isn't drawn, others stand in for it (`near-marks.ts`), and the Map leaves the step's own out by its cell. It isn't hidden then: Missions
+ * asks for it by its name, and one that is hidden can't be shown on the Map.
  */
 
 const STEPS: readonly Re2Step[] = RE2_CHAPTERS.flatMap(c => c.steps);
@@ -97,7 +98,7 @@ export function re2StepPins(pins: readonly Re2Pin[], ways: readonly Re2Way[], fl
             const told = { label: re2PinPlace(step.place), kind: 'poi', goal: { locationId: step.area, pinId } } as const;
             const near = re2NearMarks({ page, room: step.room, stories }, ways, floors, middleOn);
             return [
-                { page, mark: { ...told, id, world, hiddenWhen: { any: [others, ...near.map(n => n.showWhen), ...(isPinned ? [been] : [])] } } },
+                { page, mark: { ...told, id, world, cell: re2GoalCell(page.piece), hiddenWhen: { any: [others, ...(isPinned ? [been] : [])] } } },
                 ...near.map((n, j): Placed => ({ page: n.page, mark: { ...told, id: `${id}_near_${j + 1}`, world: n.world, hiddenWhen: { any: [others, { not: n.showWhen }] } } })),
             ];
         });
