@@ -25,6 +25,8 @@ export const BOF4_EVIDENCE_GROUPS = [
     'masters',
     /* Which kinds of enemy were beaten */
     'kinds',
+    /* Those who are fought, with their health */
+    'foes',
     /* The shapes one can change into */
     'shapes',
 ] as const;

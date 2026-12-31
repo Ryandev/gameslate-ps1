@@ -50,3 +50,5 @@ On the maintainer's list of games to add. Every place from the disc, the story, 
   numbers in them. Each is ticked once the game has marked it as held, or it is held or worn now, by those who are played or by the others who have come along. The tiles of what is held keep its name and not the sign, which is the same for 88 things.
 - **BOF4-26** A thing's row says where it is once the story has been there: the first place that has it, and where that is an enemy that may leave one, the first sure place from its own time
   on. Never a later place, nothing where the time isn't known, and nobody who isn't there now: when a shop shuts, the next place takes its turn. Who can wear it, and words that name somebody, are told once they are met; the other traveller is never named.
+- **BOF4-27** In a fight those still up are on the Map round the player, each with its name, the health it has left and the card of its own kind, two of one name told apart by their
+  health on the disc. One that falls or runs goes, and when the fight ends nobody is there. A failed read shows nothing. One made for a scene, with a million HP, has no bar.

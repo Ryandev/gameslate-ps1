@@ -118,11 +118,22 @@ interface Known {
     readonly isGated: boolean;
 }
 /** Whose going away is for good, by the story: their row says so while it lasts. */
-function whenThere(there: Condition): { readonly turn: number; readonly closes: boolean } {
+function whenThere(there: Condition): { readonly turn: number; readonly closes: boolean; readonly isThere: readonly boolean[] } {
     const isThere = storyStates().map(state => evaluate(there, state) === 'met');
     const turn = isThere.indexOf(true);
     /* a mark that ends no step isn't in the states: one that waits for it comes last, and is told live all the same */
-    return { turn: turn < 0 ? isThere.length : turn, closes: turn >= 0 && isThere.at(-1) === false };
+    return { turn: turn < 0 ? isThere.length : turn, closes: turn >= 0 && isThere.at(-1) === false, isThere };
+}
+/** A place's name without the time: the game has another file for the same shop later in the story. */
+const everNamed = (name: string): string => name.replace(/ \(.*\)$/, '');
+/** Whether the shop goes on under another of the game's files once this one shuts. */
+function goesOn(first: Bof4WayTo, name: string, isThere: readonly boolean[], ways: readonly Bof4WayTo[]): boolean {
+    const last = isThere.lastIndexOf(true);
+    return ways.some(({ at, how, goneWhen }) => {
+        const [place, been] = [placeOf(at), bof4BeenOn(at)];
+        if (at === first.at || how !== first.how || !place || !been || everNamed(place.name) !== everNamed(name)) return false;
+        return whenThere(goneWhen ? { all: [been, { not: goneWhen }] } : been).isThere.lastIndexOf(true) > last;
+    });
 }
 /** Two that trade in one shop, one after the other, are one way. */
 function knownWays(ways: readonly Bof4WayTo[], price: number): Known[] {
@@ -135,9 +146,10 @@ function knownWays(ways: readonly Bof4WayTo[], price: number): Known[] {
         const gates = same.flatMap(({ goneWhen }) => (goneWhen ? [goneWhen] : []));
         const isGated = gates.length === same.length;
         const there: Condition = isGated ? { all: [been, { not: { all: gates } }] } : been;
-        const { turn, closes } = isGated ? whenThere(there) : { turn: Math.ceil(visit) + 1, closes: false };
+        const { turn, closes, isThere } = isGated ? whenThere(there) : { turn: Math.ceil(visit) + 1, closes: false, isThere: [] };
+        const isLast = closes && !goesOn(first, place.name, isThere, ways);
         const elsewhere = ways.some(w => placeOf(w.at) !== place) ? '. Elsewhere too' : '';
-        return [{ how: first.how, where: `${place.name}, ${said(first.how, price)}${closes ? ', until the story goes on' : ''}${elsewhere}`, there, turn, isGated }];
+        return [{ how: first.how, where: `${place.name}, ${said(first.how, price)}${isLast ? ', until the story goes on' : ''}${elsewhere}`, there, turn, isGated }];
     });
 }
 /**

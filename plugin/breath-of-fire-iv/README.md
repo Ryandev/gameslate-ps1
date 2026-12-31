@@ -6,11 +6,11 @@
 |---|---|---|---|---|---|---|---|
 | [Breath of Fire IV](README.md) | `SLUS-01324.33c88cff` (shared saves) | Textured 2D · multi-floor | pan/zoom, 2D rotate | player (heading+room) | exits, items, POIs, auto-hide, notes | items (full)+gear; missions (main+side+collectibles) | ref (3), chips |
 
-**2.5 stars: 49%**
+**2.5 stars: 52%**
 
-Map 12 of 27, Items 5 of 9, Missions 0 of 7, Manual 4 of 14, Chat 1 of 3
+Map 14 of 29, Items 5 of 9, Missions 0 of 7, Manual 4 of 14, Chat 1 of 3
 
-Not in this game: 3D tilt (Each place is drawn flat, seen from above); Height shading (Each place is drawn flat, with its height painted in); Enemies (Nearly every enemy is met at random, and is not there to see before the fight); Enemy pictures (Nearly every enemy is met at random, and is not there to see before the fight); Rivals and other players (Nobody races you); Timeline or best results (Nothing in the game happens at a set time)
+Not in this game: 3D tilt (Each place is drawn flat, seen from above); Height shading (Each place is drawn flat, with its height painted in); Rivals and other players (Nobody races you); Timeline or best results (Nothing in the game happens at a set time)
 
 <!-- mabel:game-support:end -->
 
@@ -79,6 +79,7 @@ Names of places are the game's own, as its World Map writes them ("N.Chamba").
 | Who is in the party | `0x8011ad88`, 6 bytes | documented; run: Nina alone, then Nina and Ryu | yes |
 | HP and AP, now and at most | `+0x14`, `+0x18`, `+0x38`, `+0x3c` of a record at `0x8011a94c`, `0x98` each | documented; run: 301 / 301 and 21 / 21, and 175 / 230 after a fight | yes |
 | HP and AP in a fight | six places at `0x801c79b8`, `0x1a4` each: a copy of the record at `+0x9c`; the fight goes on while bit 0 of any place's first byte is on | documented twice (bof4-recomp, bof4-notes); run: 230 fell to 175 there as the screen did, 13 seconds before the record. Laptop: AP 142 to 137 by a spell and HP 1108 to 1209 by it; two fallen at 0, and 1 HP after the fight for one of them; a dragon's shape with its own HP, 1813 | yes |
+| The enemies of a fight | six places at `0x801c6ec0`, `0x1c8` each: bit 0 of the first byte says one is there; name `+0x9c` (8 letters), HP `+0xb0`, most HP `+0xd4`, its kind's own HP `+0xf8` | documented; laptop: in snapshots of a run's fights each name and own HP is a card of the disc's list, HP falls as the fight goes on (1700, 1478, 201, 0), and nobody is left after it (`fights.disc.test.ts`) | yes |
 | Level and what is worn | `+0xa`, two bytes; `+0x80` to `+0x82` | documented; run: level 5, Baton (weapon 32), Fancy Dress (armor 32) and Hairband (2), as the Status page has them. Which of the first two is the weapon is told by the other six records, whose numbers are a sword for one with a sword only this way round. Laptop: weapon 12 to 4 and other 5 to 3 as they were put on; Ryu from level 2 to 3, with 254 to 284 HP and 7 to 9 AP. Not seen: a level over 255 | yes |
 | Zenny | `0x8011ad80` | documented; run: 500, and 512 after a fight's 12. Laptop: 2064 to 1814 in a shop, 24150 to 24390 by a fight | yes |
 | Time | `0x8011ad90` hours, `0x8011ad94` minutes | documented; run: 0:06 and 0:07. Thirteen saves: up to 74:36, as each save's own title has it | yes |
@@ -95,6 +96,8 @@ Names of places are the game's own, as its World Map writes them ("N.Chamba").
 ## Vitals, Inventory, Missions & Reference
 
 - **Party:** a block for each of the six places: who, level, HP, AP and what is worn. In a fight HP and AP are the fight's own.
+- **Those you fight:** on the Map while the fight lasts, each with its name and its health, and its card at a tap. **Where they stand is ours, not the game's:** a ring round the player. One that nothing
+  brings down has no bar, and one the game writes as question marks is "Enemy".
 - **Things:** what is held, in the game's five lists, by the names the disc gives. `names.ts` is held to the disc by `story.disc.test.ts`.
 - **What each thing does:** Things found so far, under Journey, opens all 359 there are to use and to wear, in the game's own lists: the sign the game's menus draw, the game's own words with the thing's numbers in
   them, and once the story has been there, where the first is (a chest, a shop with its price, a fish trader, an enemy). A shop or a trader is named only while they are there, by the rule the Map has, and one that shuts for good says so. Who can wear it is told from the step in which everybody is met. It is built from the disc on the
@@ -147,6 +150,7 @@ What is shown though no screen has borne it out, with the test that holds what c
 - **Can be wrong:** what else can be missed for good. Only the three places above are shown to close. Others the story leaves may not open again either, and what an enemy drops or somebody swaps
   for a time wasn't looked at.
 - **Can be wrong:** when somebody is first named. The game counts one as along a while before the player meets them, and the party's block then has their name.
+- **Can be wrong:** where an enemy stands in a fight. That it is there is read; the ring round the player is drawn by us.
 - **Can be wrong:** how far one is with Stoll. They count the different things in the bag, which comes and goes.
 - **Can be wrong:** what no run has shown ([Caveats](#caveats)).
 - **Can be wrong:** a gate that opens. A map the game changes as it runs (a gate that opens) is drawn as the file has it.

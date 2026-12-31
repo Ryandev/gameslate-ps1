@@ -1,10 +1,16 @@
 import { consolePsx } from '../fake-psx.js';
-import { BOF4_FIGHTER, BOF4_MODE, BOF4_NOBODY, BOF4_RAM, BOF4_RECORD, BOF4_SAVE, BOF4_WALKER } from './addresses.js';
+import { BOF4_FIGHTER, BOF4_FOE, BOF4_MODE, BOF4_NOBODY, BOF4_RAM, BOF4_RECORD, BOF4_SAVE, BOF4_WALKER } from './addresses.js';
 
 /* A console with made-up values in it: no save, dump or table of the game's. Values that could be read from two places
  * differ between them, so a test tells which was read. */
 export const HERE = { map: 0x1000, section: 2 } as const;
 export const PARTY = [1, 0, 4] as const;
+
+/** Those of the fight: one that is hurt and lowered by a spell, one that fell, one with as long a name as there can be, one that ran, and one with no name that nothing brings down. */
+const FOES = [
+    { name: 'Moth', first: 0x0b, hp: 41, maxHp: 61, ownHp: 68 }, { name: 'Newt', first: 9, hp: 0, maxHp: 80, ownHp: 80 }, { name: 'Molehill', first: 0x0b, hp: 70_000, maxHp: 80_000, ownHp: 80_000 },
+    { name: 'Moth', first: 0x0a, hp: 68, maxHp: 68, ownHp: 68 }, { name: '???', first: 0x0b, hp: 1_000_000, maxHp: 1_000_000, ownHp: 1_000_000 },
+] as const;
 
 /** A fight, where the party has other HP than in their records: by default it goes on. */
 export function seedBof4Fight({ goesOn = true } = {}) {
@@ -19,6 +25,12 @@ export function seedBof4Fight({ goesOn = true } = {}) {
         psx.writeU32(record + BOF4_RECORD.maxHp, 410 + who);
         psx.writeU32(record + BOF4_RECORD.ap, 30 + who);
         psx.writeU32(record + BOF4_RECORD.maxAp, 65 + who);
+    });
+    FOES.forEach(({ name, first, hp, maxHp, ownHp }, slot) => {
+        const at = BOF4_RAM.foes + slot * BOF4_FOE.bytes;
+        psx.write(at, 1, goesOn ? first : 0);
+        [...name].forEach((letter, i) => psx.write(at + BOF4_FOE.name + i, 1, letter.charCodeAt(0)));
+        for (const [offset, value] of [[BOF4_FOE.hp, hp], [BOF4_FOE.maxHp, maxHp], [BOF4_FOE.ownHp, ownHp]] as const) psx.writeU32(at + offset, value);
     });
     return psx;
 }

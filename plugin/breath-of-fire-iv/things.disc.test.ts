@@ -98,6 +98,24 @@ describe.runIf(ROM)('BOF4-25: the things, on the disc', () => {
         /* the Plains after the meeting, the empty village, the way over the sea, and what follows it; Astana is the one that lies in ruins */
         expect(joins.sort()).toEqual(['D111', 'D145', 'D146', 'D155', 'E018', 'M013', 'M017', 'M055', 'S030', 'S036', 'S044']);
     }, wholeGame);
+    it('BOF4-26: says that a shop has a thing for a time only where nobody sells it there later', () => {
+        const shopOf = (place: string, list: number, item: number): string => `${place.replace(/ \(.*\)$/, '')} ${list} ${item}`;
+        const timed = new Set(rows().flatMap(row => {
+            const [, place] = /^(.*?), for \d+ zenny in a shop, until the story goes on/.exec(row.where ?? '') ?? [];
+            const thing = BOF4_THINGS.find(({ id }) => id === row.icon);
+            return place && thing ? [shopOf(place, thing.list, thing.item)] : [];
+        }));
+        expect([...timed].filter(key => key.startsWith('Kyoin')).length).toBeGreaterThan(3);
+        const atTheEnd = storyStates().at(-1);
+        const disc = new Bof4Disc(openRom());
+        const sold = BOF4_PLACES.flatMap(({ name, files }) => files.flatMap(file => {
+            const map = disc.map(file);
+            return map.block.sections().flatMap(floors => map.keepers(floors[0]?.number ?? 0, disc.stock, disc.names).flatMap(({ trade, gives, goneWhen }) =>
+                (trade === 'shop' && !(goneWhen && atTheEnd && evaluate(goneWhen, atTheEnd) === 'met') ? gives.map(({ list, item }) => shopOf(name, list, item)) : [])));
+        }));
+        expect(sold.length).toBeGreaterThan(50);
+        expect(sold.filter(key => timed.has(key))).toEqual([]);
+    }, wholeGame);
     it('each have a sign, and there are not many of them', () => {
         const signs = buildBof4Part(BOF4_SIGNS_ASSET, new Bof4Disc(openRom())).flatMap(out => (out.kind === 'image' ? [out] : []));
         expect(signs.map(sign => sign.id)).toEqual(BOF4_THINGS.map(thing => thing.id));

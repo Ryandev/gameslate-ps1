@@ -9,7 +9,7 @@ import { BOF4_CHESTS_SET, BOF4_FINDS_SET } from './treasure.js';
 import { BOF4_FEATS, bof4Gave } from './feats.js';
 import { BOF4_MASTERS, BOF4_SHAPES_COUNTER, bof4FeatCounter, bof4GaveCounter, bof4ShapeFlag } from './masters.js';
 import { BOF4_MARKS_SET } from './marks.js';
-import { BOF4_KINDS_SET } from './foe-notes.js';
+import { bof4FoeKey, bof4IsNamed, BOF4_KINDS_SET } from './foe-notes.js';
 import { bof4EverHad, BOF4_HAD_COUNTER, bof4HadCount, BOF4_HAD_SET } from './thing-list.js';
 import { readBof4Raw, type Bof4Person, type Bof4Raw } from './raw.js';
 
@@ -37,6 +37,27 @@ const masterCounters = ({ deeds: { feats, gave } }: Bof4Raw): Record<string, num
     ...BOF4_MASTERS.map(({ marks }, i): [string, number] => [bof4GaveCounter(i), bof4Gave(gave[i] ?? 0, marks.length)]),
 ]);
 
+/** How far from the player those of a fight are drawn, in the map's own squares: a few steps, on the same floor. */
+const STEPS_OFF = 2;
+/** One with more is there for a scene, and its bar would never move. */
+const MOST_HP = 1_000_000;
+/**
+ * Those of a fight on the Map, each with its name and its bar. The game fights where one stands but says nowhere here how they stand, so they are
+ * drawn in a ring round the player: that they are here is the game's, and where in the ring is ours (README).
+ */
+function foesOnMap({ foes }: Bof4Raw, position: GameState['position']): NonNullable<GameState['enemies']> {
+    if (position === null) return [];
+    return foes.map(({ slot, name, hp, maxHp, ownHp }, i) => {
+        const turn = (2 * Math.PI * (i + 0.5)) / foes.length;
+        return {
+            id: `foe_${slot}`, label: bof4IsNamed(name) ? name : 'Enemy', notes: bof4FoeKey(name, ownHp),
+            x: position.x + STEPS_OFF * Math.cos(turn), y: position.y, z: position.z + STEPS_OFF * Math.sin(turn),
+            ...(position.roomId === undefined ? {} : { roomId: position.roomId }),
+            ...(maxHp < MOST_HP ? { health: { left: hp, full: maxHp } } : {}),
+        };
+    });
+}
+
 /** The state, or null while the place isn't proven yet. */
 export function bof4State(raw: Bof4Raw | 'title', asOf: number, tracked: Tracked = BOF4_TRACKED): GameState | null {
     if (!tracked.has('place')) return null;
@@ -52,11 +73,13 @@ export function bof4State(raw: Bof4Raw | 'title', asOf: number, tracked: Tracked
         ...(tracked.has('had') ? { [BOF4_HAD_SET]: everHad } : {}),
         ...(tracked.has('kinds') ? { [BOF4_KINDS_SET]: [...raw.kinds] } : {}),
     };
+    const position = place && leader && tracked.has('position') ? { x: leader.x, y: leader.height, z: leader.z, headingDeg: leader.facingDeg, roomId: bof4Room(raw.map, raw.section + leader.floor) } : null;
     return {
         phase: raw.mode === BOF4_MODE.event ? 'cutscene' : 'in_stage',
         provenance: { source: 'ram', asOf },
         locationId: place?.id ?? (file === BOF4_WORLD.file ? BOF4_WORLD.id : BOF4_ELSEWHERE_ID),
-        position: place && leader && tracked.has('position') ? { x: leader.x, y: leader.height, z: leader.z, headingDeg: leader.facingDeg, roomId: bof4Room(raw.map, raw.section + leader.floor) } : null,
+        position,
+        ...(tracked.has('foes') && raw.mode === BOF4_MODE.battle ? { enemies: foesOnMap(raw, position) } : {}),
         inventory: Object.keys(held),
         objectives: {},
         flags: { inBattle: raw.mode === BOF4_MODE.battle, ...(tracked.has('shapes') ? Object.fromEntries(raw.deeds.shapes.map((has, i) => [bof4ShapeFlag(i), has])) : {}) },

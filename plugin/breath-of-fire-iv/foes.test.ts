@@ -84,22 +84,22 @@ describe('BOF4-24: the list of enemies', () => {
 
     it('has each once, two of a name by their health, and leaves out who has no name and who can’t be beaten', () => {
         expect(Object.values(actors).map(a => a.name)).toEqual(ORDER);
-        expect(actors.moth).toMatchObject({ hp: 68, weakTo: ['Fire'], stats: [{ label: 'Zenny', value: '12' }, { label: 'Experience', value: '20' }], filters: { weak: ['fire'] } });
-        expect(actors.moth?.drops).toEqual([{ item: 'thing 0', chance: 0.25, itemId: 'item_1' }, { item: 'thing 1', chance: 4 / 256, itemId: 'weapon_1' }]);
-        expect(actors.warden).toMatchObject({ weakTo: ['Water'], filters: { weak: ['water'], kind: ['boss'] } });
+        expect(actors['moth-68']).toMatchObject({ hp: 68, weakTo: ['Fire'], stats: [{ label: 'Zenny', value: '12' }, { label: 'Experience', value: '20' }], filters: { weak: ['fire'] } });
+        expect(actors['moth-68']?.drops).toEqual([{ item: 'thing 0', chance: 0.25, itemId: 'item_1' }, { item: 'thing 1', chance: 4 / 256, itemId: 'weapon_1' }]);
+        expect(actors['warden-500']).toMatchObject({ weakTo: ['Water'], filters: { weak: ['water'], kind: ['boss'] } });
     });
 
     const name = (id: string) => BOF4_PLACES.find(p => p.id === id)?.name;
     it('says one place, the first the story goes to or passes', () => {
-        expect(actors.moth?.where).toEqual([`${name('cliff')}, and elsewhere`]);
-        expect(actors.moth_200_hp?.where).toEqual(['On the road']);
-        expect(actors.newt?.where).toEqual([name('en-jhou')]);
+        expect(actors['moth-68']?.where).toEqual([`${name('cliff')}, and elsewhere`]);
+        expect(actors['moth-200']?.where).toEqual(['On the road']);
+        expect(actors['newt-80']?.where).toEqual([name('en-jhou')]);
         /* the flats beside Pabpab come before the ruins, though no step sends one to either */
-        expect(actors.mole?.where).toEqual([`${name('near-pabpab')}, and elsewhere`]);
-        expect(actors.warden?.where).toEqual([name('near-tomb-first')]);
+        expect(actors['mole-80']?.where).toEqual([`${name('near-pabpab')}, and elsewhere`]);
+        expect(actors['warden-500']?.where).toEqual([name('near-tomb-first')]);
     });
 
-    const whereOf = (at: readonly string[]) => bof4FoeNotes([{ foes: [foe(moth)], at }], [], thing).actors.moth?.where;
+    const whereOf = (at: readonly string[]) => bof4FoeNotes([{ foes: [foe(moth)], at }], [], thing).actors['moth-68']?.where;
     it.each([
         ['a tower the story opens at its second visit', ['D106', 'D171'], `${name('fane')}, and elsewhere`],
         ['the same place at its first', ['D015', 'D171'], `${name('astana')}, and elsewhere`],
@@ -113,8 +113,8 @@ describe('BOF4-24: the list of enemies', () => {
 
     it('has the same one of two fights once, named by either’s mark', () => {
         const twice = bof4FoeNotes([{ foes: [foe(moth)], at: ['D000'] }, { foes: [foe({ ...moth, kind: 40 })], at: ['D020'] }], [], thing).actors;
-        expect(Object.keys(twice)).toEqual(['moth']);
-        const when = twice.moth?.seenWhen;
+        expect(Object.keys(twice)).toEqual(['moth-68']);
+        const when = twice['moth-68']?.seenWhen;
         guardNotNull(when, 'no mark');
         expect([[], [9], [40]].map(kinds => evaluate(when, stateWith(kinds)))).toEqual(['unmet', 'met', 'met']);
         /* on the title nothing is read */
@@ -124,15 +124,15 @@ describe('BOF4-24: the list of enemies', () => {
 
     it('names one once the game has its mark, and one of the story’s once that step is over', () => {
         const seen = (id: string, state: GameState) => { const when = actors[id]?.seenWhen; return when && evaluate(when, state); };
-        expect([seen('moth', stateWith([])), seen('moth', stateWith([10])), seen('moth', stateWith([9]))]).toEqual(['unmet', 'unmet', 'met']);
+        expect([seen('moth-68', stateWith([])), seen('moth-68', stateWith([10])), seen('moth-68', stateWith([9]))]).toEqual(['unmet', 'unmet', 'met']);
         const mark = BOF4_STEPS.find(s => s.id === 'step_burning')?.mark;
         guardNotNull(mark, 'the step has no mark');
         /* the same number as one met by chance says nothing of it */
-        expect([seen('warden', stateWith([9])), seen('warden', stateWith([], [mark]))]).toEqual(['unmet', 'met']);
+        expect([seen('warden-500', stateWith([9])), seen('warden-500', stateWith([], [mark]))]).toEqual(['unmet', 'met']);
     });
 
     it('names one that can be passed by at its own mark, and says of one whose mark is taken back that nothing is tracked', () => {
-        const [angler, guard] = [bof4FoeNotes([], [{ file: ANGLER, foes: [foe(moth)] }], thing).actors.moth, bof4FoeNotes([], [{ file: GUARD, foes: [foe(moth)] }], thing).actors.moth];
+        const [angler, guard] = [bof4FoeNotes([], [{ file: ANGLER, foes: [foe(moth)] }], thing).actors['moth-68'], bof4FoeNotes([], [{ file: GUARD, foes: [foe(moth)] }], thing).actors['moth-68']];
         guardNotNull(angler?.seenWhen, 'no mark');
         expect([stateWith([9], BOF4_STEPS.map(s => s.mark)), stateWith([], [[42, 159]])].map(state => angler?.seenWhen && evaluate(angler.seenWhen, state))).toEqual(['unmet', 'met']);
         expect(guard).toMatchObject({ name: 'Moth' });
@@ -143,8 +143,8 @@ describe('BOF4-24: the list of enemies', () => {
         expect(BOF4_BOSSES.filter(({ over }) => over !== null && 'step' in over && !BOF4_STEPS.some(s => s.id === `step_${over.step}`))).toEqual([]);
         const files = [...BOF4_BOSSES.map(b => b.file), ...Object.keys(BOF4_BOSSES_LEFT_OUT).map(Number)];
         expect(new Set(files).size).toBe(files.length);
-        for (const { file } of BOF4_BOSSES) expect(bof4FoeNotes([], [{ file, foes: [foe(moth)] }], thing).actors.moth?.where, `fight ${file}`).not.toEqual([BOF4_NOT_KNOWN]);
-        expect(bof4FoeNotes([], [{ file: DREAM, foes: [foe(moth)] }], thing).actors.moth?.where).toEqual([name('wychwood')]);
+        for (const { file } of BOF4_BOSSES) expect(bof4FoeNotes([], [{ file, foes: [foe(moth)] }], thing).actors['moth-68']?.where, `fight ${file}`).not.toEqual([BOF4_NOT_KNOWN]);
+        expect(bof4FoeNotes([], [{ file: DREAM, foes: [foe(moth)] }], thing).actors['moth-68']?.where).toEqual([name('wychwood')]);
     });
 
     it('is built from the disc, and is what the pack asks for', () => {
@@ -155,9 +155,9 @@ describe('BOF4-24: the list of enemies', () => {
         const [built] = buildBof4Part(BOF4_FOES_ASSET, new Bof4Disc(discOf(maps, fights)));
         guardNotNull(built?.kind === 'notes' ? built : null, 'no list was built');
         const list = ActorNotesFileSchema.parse(JSON.parse(built?.kind === 'notes' ? built.json : ''));
-        expect(list.actors.moth).toMatchObject({ where: ['Sarai'], drops: [{ item: 'thing 1' }, { item: 'weapon 1' }] });
+        expect(list.actors['moth-68']).toMatchObject({ where: ['Sarai'], drops: [{ item: 'thing 1' }, { item: 'weapon 1' }] });
         expect(Object.keys(list.actors)).toHaveLength(2 + BOF4_BOSSES.length);
-        expect(list.actors.mole?.where).toEqual([BOF4_NOT_KNOWN]);
+        expect(list.actors['mole-5']?.where).toEqual([BOF4_NOT_KNOWN]);
         expect(bof4Pack.catalogue.actorNotes?.file).toBe(`notes/${built?.kind === 'notes' ? built.id : ''}.json`);
     });
 });

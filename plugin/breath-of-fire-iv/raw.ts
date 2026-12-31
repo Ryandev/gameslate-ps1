@@ -1,7 +1,7 @@
 import type { Bytes } from '@mabelguide/sdk';
 import { seqlockSample, type GameMemory } from '@mabelguide/sdk/plugin';
 import { bof4DeedsIn, type Bof4Deeds } from './feats.js';
-import { BOF4_CAMPS, BOF4_DRAGONS, BOF4_FIGHTER, BOF4_MODE, BOF4_NO_MAP, BOF4_NOBODY, BOF4_ONE, BOF4_RAM, BOF4_RECORD, BOF4_SAVE, BOF4_WALKER, BOF4_WALKERS } from './addresses.js';
+import { BOF4_CAMPS, BOF4_DRAGONS, BOF4_FIGHTER, BOF4_FOE, BOF4_MODE, BOF4_NO_MAP, BOF4_NOBODY, BOF4_ONE, BOF4_RAM, BOF4_RECORD, BOF4_SAVE, BOF4_WALKER, BOF4_WALKERS } from './addresses.js';
 
 /* What one sample reads out of the console, before anything is made of it. */
 export interface Bof4Person {
@@ -31,6 +31,14 @@ export interface Bof4Held {
     readonly item: number;
     readonly count: number;
 }
+export interface Bof4LiveFoe {
+    readonly slot: number;
+    readonly name: string;
+    readonly hp: number;
+    readonly maxHp: number;
+    /** As its kind has it on the disc. */
+    readonly ownHp: number;
+}
 export interface Bof4Raw {
     readonly mode: number;
     readonly map: number;
@@ -54,6 +62,8 @@ export interface Bof4Raw {
     /** A mark for each thing that was ever held. */
     readonly had: readonly number[];
     readonly deeds: Bof4Deeds;
+    /** Who is still up of those the party fights: nobody while no fight goes on. */
+    readonly foes: readonly Bof4LiveFoe[];
 }
 
 const at = (address: number): bigint => BigInt(address >>> 0);
@@ -103,11 +113,23 @@ const heldIn = (save: Bytes, lists: readonly (readonly [from: number, slots: num
 
 const bytesOf = (save: Bytes, from: number, length: number): number[] => Array.from({ length }, (_, i) => save.readUInt8(from + i));
 
+/** One that ran, or that nobody is any more, has the lowest bit off; one that fell keeps it, with no health left. */
+function foesIn(foes: Bytes): Bof4LiveFoe[] {
+    return Array.from({ length: BOF4_FOE.count }, (_, slot) => slot).flatMap(slot => {
+        const from = slot * BOF4_FOE.bytes;
+        const [hp = 0, maxHp = 0, ownHp = 0] = [BOF4_FOE.hp, BOF4_FOE.maxHp, BOF4_FOE.ownHp].map(offset => foes.readUInt32LE(from + offset));
+        if ((foes.readUInt8(from) & BOF4_FOE.fights) === 0 || hp === 0 || hp > maxHp) return [];
+        const letters = bytesOf(foes, from + BOF4_FOE.name, BOF4_FOE.nameBytes);
+        const end = letters.indexOf(0);
+        return [{ slot, name: (end < 0 ? letters : letters.slice(0, end)).map(letter => String.fromCharCode(letter)).join('').trim(), hp, maxHp, ownHp }];
+    });
+}
+
 function walkerIn(walkers: Bytes, number: number): Bof4Walker | null {
     const from = number * BOF4_WALKER.bytes;
     const facing = walkers.readUInt8(from + BOF4_WALKER.facing);
-    /* a place that nobody was put in yet is all noughts, and nobody walks in the very corner of a map */
-    if (facing >= FACINGS || [BOF4_WALKER.x, BOF4_WALKER.z].every(offset => walkers.readInt32LE(from + offset) === 0)) return null;
+    /* a record nobody was put in yet is all noughts: one who stands in the corner of a map has something else in it */
+    if (facing >= FACINGS || bytesOf(walkers, from, BOF4_WALKER.bytes).every(byte => byte === 0)) return null;
     const cells = (offset: number): number => walkers.readInt32LE(from + offset) / BOF4_ONE;
     return { x: cells(BOF4_WALKER.x) + 0.5, height: cells(BOF4_WALKER.height), z: cells(BOF4_WALKER.z) + 0.5, floor: walkers.readUInt8(from + BOF4_WALKER.floor), facingDeg: facing * FACING_DEG };
 }
@@ -121,8 +143,10 @@ function readOnce(memory: GameMemory): Bof4Raw | 'title' | null {
     const map = where.readUInt16LE(0) === BOF4_NO_MAP ? loaded.readUInt16LE(0) : where.readUInt16LE(0);
     const party = partyOf(save, map);
     if (party === null) return null;
-    const fighters = mode.readUInt16LE(0) === BOF4_MODE.battle ? memory.read(at(BOF4_RAM.fighters), BOF4_FIGHTER.count * BOF4_FIGHTER.bytes) : undefined;
-    if (fighters === null) return null;
+    const isFight = mode.readUInt16LE(0) === BOF4_MODE.battle;
+    const fighters = isFight ? memory.read(at(BOF4_RAM.fighters), BOF4_FIGHTER.count * BOF4_FIGHTER.bytes) : undefined;
+    const foes = isFight ? memory.read(at(BOF4_RAM.foes), BOF4_FOE.count * BOF4_FOE.bytes) : undefined;
+    if (fighters === null || foes === null) return null;
     const inFight = fighters ? fightersIn(fighters) : new Map<number, Vitals>();
     const held = heldIn(save, BOF4_SAVE.held);
     const isThere = loaded.readUInt16LE(0) === map && leader.readUInt8(0) < BOF4_WALKERS;
@@ -139,6 +163,7 @@ function readOnce(memory: GameMemory): Bof4Raw | 'title' | null {
         finds: bytesOf(save, BOF4_SAVE.finds, BOF4_SAVE.findBytes),
         kinds: bytesOf(save, BOF4_SAVE.kinds, BOF4_SAVE.kindBytes),
         had: bytesOf(save, BOF4_SAVE.had, BOF4_SAVE.hadBytes),
+        foes: foes ? foesIn(foes) : [],
         deeds: bof4DeedsIn(save, save.readUInt32LE(BOF4_SAVE.hours), held),
     };
 }

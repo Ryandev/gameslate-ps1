@@ -61,6 +61,11 @@ const NOT_TO_BE_BEATEN = 1_000_000;
 /** What the game itself writes for one it gives no name, and the makers' own stand-in, in a fight that no map has. */
 const NO_NAME = /^\?*$|^Dummy$/;
 
+/** Whether the game names it: it writes question marks for one it doesn't. */
+export const bof4IsNamed = (name: string): boolean => !NO_NAME.test(name);
+/** Its card, by its name and its kind's own health: two of a name are told apart in a fight as well. */
+export const bof4FoeKey = (name: string, hp: number): string => `${actorLabelToSlug(name)}-${hp}`;
+
 export interface Bof4Met {
     readonly foes: readonly Bof4Foe[];
     /** The maps it is met on by chance, by their files. */
@@ -81,7 +86,7 @@ interface Kind {
     readonly at: ReadonlySet<string>;
     readonly isBoss: boolean;
 }
-const isTold = ({ name, hp }: Bof4Foe): boolean => !NO_NAME.test(name) && hp < NOT_TO_BE_BEATEN;
+const isTold = ({ name, hp }: Bof4Foe): boolean => bof4IsNamed(name) && hp < NOT_TO_BE_BEATEN;
 export const bof4KindMet = (kind: number): Condition => ({ bit: { set: BOF4_KINDS_SET, index: kind >> 3, mask: 1 << (kind & 7) } });
 
 const LAST = BOF4_STEPS.length;
@@ -154,7 +159,7 @@ export function bof4FoeNotes(met: readonly Bof4Met[], story: readonly Bof4StoryF
         const { name, hp } = kind.foe;
         /* the first of a name has it alone: its health beside it would tell that there is another */
         const title = kinds.findIndex(k => k.foe.name === name) === nth ? name : `${name}, ${hp} HP`;
-        return [actorLabelToSlug(title), factsOf(kind, title, thing)];
+        return [bof4FoeKey(name, hp), factsOf(kind, title, thing)];
     })) };
 }
 export const bof4FoeCards = (notes: ActorNotesFile): AssetOutput[] => [{ kind: 'notes', id: BOF4_FOES_ASSET, json: JSON.stringify(notes) }];

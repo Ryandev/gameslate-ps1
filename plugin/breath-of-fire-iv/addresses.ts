@@ -32,6 +32,8 @@ export const BOF4_RAM = {
     save: 0x8011a94c,
     /** Documented: those who fight, the party's. A run has shown it. */
     fighters: 0x801c79b8,
+    /** Documented by bof4-recomp, and seen in a run: those the party fights. */
+    foes: 0x801c6ec0,
 } as const;
 
 /** 0 (from the start to the first map, the title too), 2, 3, 4 and 5 were seen in a run; the others are documented. What 9 is nobody says, so nothing is read then. */
@@ -74,6 +76,7 @@ export const BOF4_NOBODY = 0xff;
  * One who fights: a copy of their record, which is what the fight changes; the record itself is written when it ends. The lowest
  * bit of the first byte is on while the fight goes on. A copy is left lying there after it, with that bit off.
  */
+export const BOF4_FOE = { bytes: 0x1c8, count: 6, fights: 1, name: 0x9c, nameBytes: 8, hp: 0xb0, maxHp: 0xd4, /** What its kind has on the disc: a spell can lower the most it has. */ ownHp: 0xf8 } as const;
 export const BOF4_FIGHTER = { bytes: 0x1a4, count: 6, fights: 1, record: 0x9c, who: 8 } as const;
 /** Seen of the first, read of the other: a dragon fights under a number of its own, with HP of its own, in the place of the one who changed. */
 export const BOF4_DRAGONS: ReadonlyMap<number, number> = new Map([[7, 0], [8, 6]]);

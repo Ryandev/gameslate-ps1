@@ -94,16 +94,19 @@
       "state": "no"
     },
     "map.enemies": {
-      "state": "na"
+      "state": "yes",
+      "seen": "A test: “has those still up in a fight round the player, by name, with their health and the card of their kind”."
     },
     "map.enemyPictures": {
-      "state": "na"
+      "state": "no"
     },
     "map.enemyHealthBars": {
-      "state": "no"
+      "state": "yes",
+      "seen": "A test: “has those still up in a fight round the player, by name, with their health and the card of their kind”."
     },
     "map.enemyTips": {
-      "state": "no"
+      "state": "partial",
+      "note": "Its weaknesses; how to beat it isn't said."
     },
     "map.bosses": {
       "state": "no"
@@ -276,8 +279,6 @@
     "map.tilt3d": "Each place is drawn flat, seen from above",
     "map.heightShading": "Each place is drawn flat, with its height painted in",
     "map.rivals": "Nobody races you",
-    "map.enemies": "Nearly every enemy is met at random, and is not there to see before the fight",
-    "map.enemyPictures": "Nearly every enemy is met at random, and is not there to see before the fight",
     "missions.timeline": "Nothing in the game happens at a set time"
   }
 }
