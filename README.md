@@ -39,6 +39,7 @@ from their own PlayStation disc dumps and never committed.
 | [Metal Gear Solid](plugin/metal-gear-solid/README.md) | `SLUS-00594.b8fabd8e` (shared saves), `SLUS-00776.b8fabd8e` (shared saves) | Textured 2D · multi-floor | pan/zoom, 2D rotate | player (heading+room), enemies (dots) | exits, items, POIs, auto-hide, notes | items (full)+gear+game icons; missions (main) | ref (3), chips |
 | [Resident Evil: Director’s Cut](plugin/resident-evil-1/README.md) | `SLUS-00747.437c968a` (unit) | 2D surfaces · multi-floor | pan/zoom, 2D rotate | player (heading+room) | exits, items, auto-hide, notes | items (full)+gear+game icons; missions (main) | ref (8), chips |
 | [Suikoden](plugin/suikoden/README.md) | `SLUS-00292.6050fac7` (shared saves) | Textured 2D · multi-floor | pan/zoom, 2D rotate | player (heading+room) | exits, items, auto-hide, notes | items (full)+gear; missions (main+side+collectibles) | ref (1), chips |
+| [Final Fantasy VIII](plugin/final-fantasy-viii/README.md) | `SLUS-00892.0c172592` (unit), `SLUS-00908.0c172592` (unit), `SLUS-00909.0c172592` (unit), `SLUS-00910.0c172592` (shared saves) | Textured 2D · per-room | pan/zoom, 2D rotate | player (heading) | exits, items, objectives, POIs, notes | items (full)+game icons; missions (side) | ref (3), chips |
 
 <!-- mabel:support-table:end -->
 

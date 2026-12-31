@@ -446,6 +446,50 @@
         }
       ],
       "mapsSince": "0.17.0"
+    },
+    {
+      "id": "final-fantasy-viii",
+      "title": "Final Fantasy VIII",
+      "aliases": ["ff8"],
+      "mapsSince": "0.18.0",
+      "inputs": [
+        {
+          "label": "Final Fantasy VIII (US Discs 1 to 4, SLUS-00892 / 00908 / 00909 / 00910)",
+          "folders": [
+            "~/.local/share/chimera/content/ps1",
+            "~/Emulation/roms/psx",
+            "~/ROMs/psx",
+            "~/Games/PSX"
+          ],
+          "extensions": [".bin", ".cue", ".iso", ".img"]
+        }
+      ],
+      "builds": [
+        {
+          "id": "SLUS-00892.0c172592",
+          "name": "SLUS-00892 (Final Fantasy VIII US Disc 1)",
+          "kind": "image",
+          "sha1": "5028a4f815a50d6ffe16f9c3e44ec6235a81f3f5"
+        },
+        {
+          "id": "SLUS-00908.0c172592",
+          "name": "SLUS-00908 (Final Fantasy VIII US Disc 2)",
+          "kind": "image",
+          "sha1": "2af26ce916c1b5bbb74fbacb0a8ca1a5171dc510"
+        },
+        {
+          "id": "SLUS-00909.0c172592",
+          "name": "SLUS-00909 (Final Fantasy VIII US Disc 3)",
+          "kind": "image",
+          "sha1": "9417003499803d9a9c3d26783570a967b0e4fba2"
+        },
+        {
+          "id": "SLUS-00910.0c172592",
+          "name": "SLUS-00910 (Final Fantasy VIII US Disc 4)",
+          "kind": "image",
+          "sha1": "68a3e8e96eb63018f728014a8044959bcb1b2272"
+        }
+      ]
     }
   ],
   "credits": [

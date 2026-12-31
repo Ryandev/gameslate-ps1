@@ -9,7 +9,7 @@ import { FF8_CARDS_WON_SET, FF8_MARKS_SET, ff8FieldLocation, ff8WayInPinId } fro
 import { readFf8Raw } from './raw.js';
 import { FF8_SIDE_MISSIONS, FF8_SIDES } from './side-quests.js';
 import { ff8State } from './source.js';
-import { FF8_STEPS, FF8_TOWNS_SHUT } from './steps.js';
+import { FF8_CHAPTERS, FF8_STEPS, FF8_TOWNS_SHUT } from './steps.js';
 import { FF8_WAYS, ff8WorldUntil } from './world-ways.js';
 
 const catalogue = resolveNamedConditions(ff8Pack.catalogue);
@@ -45,6 +45,13 @@ describe('Final Fantasy VIII’s story in steps', () => {
         const unread = { ...stateAt(2000), counters };
         expect(drawn.map(s => says(s.done, unread)).filter(s => s !== 'unknown')).toEqual([]);
         expect(nextAt(unread)).toBeUndefined();
+    });
+
+    it('FF8-15: names no place in a chapter that the story hasn’t come to: the app shows each title from the start', () => {
+        const titles = FF8_CHAPTERS.map(c => c.title.toLowerCase());
+        for (const place of ['Fishermans Horizon', 'Esthar', 'Missile Base', 'Lunar', 'Ragnarok', 'Trabia', 'Ultimecia']) {
+            expect(titles.filter(t => t.includes(place.toLowerCase())), place).toEqual([]);
+        }
     });
 
     it('FF8-16: each step one walks, sails or flies to names its way in, open while the step is next', () => {

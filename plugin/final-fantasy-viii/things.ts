@@ -1,12 +1,12 @@
 import type { Catalogue, CatalogueSlot, Condition } from '@mabelguide/sdk';
 import { ff8CardIcon, ff8GuardianIcon } from './icons.js';
 import { FF8_CARDS, FF8_COMMON_CARDS, FF8_GUARDIANS, FF8_ITEMS } from './names.js';
-import { ff8CardId } from './places.js';
+import { ff8CardId, FF8_MENUS_ID } from './places.js';
 
 /* What can be held, by the game's own numbers and names. A slot is drawn only while the thing is held. */
 
 /** Always true: things here come and go, and no ordinary thing's name tells the story. Written once, for every thing says it. */
-export const FF8_ALWAYS: Condition = { any: [{ flag: 'inBattle' }, { not: { flag: 'inBattle' } }] };
+export const FF8_ALWAYS: Condition = { any: [{ at: FF8_MENUS_ID }, { not: { at: FF8_MENUS_ID } }] };
 export const FF8_SAFE_TO_NAME: Condition = { ref: 'always' };
 /** Five, so the longest word of a name fits its tile on a phone. */
 const COLUMNS = 5;

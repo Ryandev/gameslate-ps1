@@ -91,6 +91,7 @@ describe('plugin manifest', () => {
         ['silent-hill', '0.8.0'],
         ['resident-evil-2', '0.10.0'],
         ['final-fantasy-ix', '0.13.2'],
+        ['final-fantasy-viii', '0.15.0'],
         ['metal-gear-solid', '0.13.2'],
         ['suikoden', '0.15.0'],
     ])('says %s’s maps come out the same since %s or a later release', (id, earliest) => {

@@ -33,6 +33,8 @@ export const FF8_RAM = {
     worldPlayer: 0x800c9868,
     /** Which way they are turned there, 4096 to a turn. */
     worldTurn: 0x800c977a,
+    /** Which of the four discs is in the drive. */
+    discInDrive: 0x8008a3da,
 } as const;
 
 export const FF8_PROGRAM = { none: 0, field: 1, world: 2, battle: 3, battleTest: 4, battleWon: 5, menu: 6, cards: 8, discChange: 9, scriptMenu: 10 } as const;
@@ -47,8 +49,11 @@ export const FF8_SAVE = {
     dreamGil: 0xb10,
     items: { at: 0xb44, slots: 198 },
     seconds: 0xcd0,
-    /** Who walks with the player: three of them, 0xff for an empty place. Those of the dream are numbered from `dreamers`. */
-    party: { at: 0xd38, slots: 3, dreamers: 8, all: 11 },
+    /**
+     * Whose records walk with the player, in the order the menu has them; 0xff for an empty place. The save has the same three once more
+     * at 0xd38, in the order they joined. Those of the dream are numbered from `dreamers`, and use the record of whoever they stand in for.
+     */
+    party: { at: 0xaf4, slots: 3, dreamers: 8, all: 11 },
     /** The scripts' own variables, the first of them. */
     marks: { at: 0xd60, bytes: 1024 },
     /** Inside the scripts' variables: the SeeD level is this in hundreds. */
@@ -56,6 +61,8 @@ export const FF8_SAVE = {
     story: 0x100,
     worldStage: 0x10a,
     drawPoints: 0x74,
+    /** The disc this part of the story is on: with another in the drive the game asks for it. */
+    discNeeded: 0xcc,
     /** Which of the field's people each one in the party is. */
     walkers: 0xc2,
     /** How many of each common card, then for each rare one where it is: this number is the player. */

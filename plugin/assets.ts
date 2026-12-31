@@ -14,6 +14,9 @@ import { FF7_BUILDS, FF7_GAME_ID } from './final-fantasy-vii/addresses.js';
 import { ff7ExtractorFor } from './final-fantasy-vii/assets.js';
 import { MGS_GAME_ID } from './metal-gear-solid/addresses.js';
 import { mgsExtractorFor } from './metal-gear-solid/assets.js';
+import { FF8_BUILDS } from './final-fantasy-viii/addresses.js';
+import { ff8ExtractorFor } from './final-fantasy-viii/assets.js';
+import { FF8_GAME_ID } from './final-fantasy-viii/places.js';
 import { lomExtractor } from './legend-of-mana/assets.js';
 import { LOM_GAME_ID } from './legend-of-mana/source.js';
 import { RE1_GAME_ID } from './resident-evil-1/addresses.js';
@@ -40,6 +43,7 @@ const assets: PluginAssetsModule = {
         [CT_GAME_ID, ctExtractor],
         [XG_GAME_ID, xgExtractor],
         [FF7_GAME_ID, () => ff7ExtractorFor(FF7_BUILDS)],
+        [FF8_GAME_ID, () => ff8ExtractorFor(FF8_BUILDS)],
         [SH_GAME_ID, () => shExtractorFor()],
         [RE2_GAME_ID, () => re2ExtractorFor()],
         [FF9_GAME_ID, () => ff9ExtractorFor(FF9_BUILDS)],

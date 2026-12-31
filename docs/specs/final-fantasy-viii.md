@@ -2,12 +2,12 @@
 
 Asked for by the maintainer. A first version, 2026-12-30, made without starting the game.
 
-- **FF8-01** The game attaches to the US release's four discs only, which boot one program, and gives no live
-  value until a run on the game has shown it. Until the first one has, it is in none of the plugin's lists of
-  games, sources or packs.
+- **FF8-01** The game attaches to the US release's four discs only, which boot one program, and gives a value live only
+  once a run on the game has shown it: the README's Verification names each one that ships, and its Untracked table what would lift each of the others.
 - **FF8-02** What is read comes from one place each: the field or the World Map, the player's spot and facing, who is
   in the party and how they are, their magic, the Guardian Forces, the gil, the time, the SeeD level, the story's
   number, what is held, the cards, and what has been taken. In a part of the game nobody has named there is no state.
+  The party is in the order the game's menu has it.
 - **FF8-03** A read of the game's memory that fails gives no state at all, never part of one.
 - **FF8-04** A field's Map is the game's own painted picture, one pixel to one of the game's, laid down in the
   console's own order; the player, the ways out and what lies about are placed on it through the camera it was
@@ -30,7 +30,8 @@ Asked for by the maintainer. A first version, 2026-12-30, made without starting 
 - **FF8-13** A Guardian Force that somebody has junctioned is held like any other.
 - **FF8-14** No list of numbers off the disc is in this repository: rewards, amounts and places are read on the player's PC.
 - **FF8-15** Missions tells the story in short steps, one at a time and never going back: a step is over at a count that a
-  script of the game sets. Where the count isn't read, no step is ticked and none is next. A step's words name nobody who
+  script of the game sets. Where the count isn't read, no step is ticked and none is next. A chapter's title
+  names no place the story brings later, for the app lists them all. A step's words name nobody who
   is fought; Reference says who, once the player has come to that step.
 - **FF8-16** The World Map has a pin at each way into a place, from the disc's own list, shown from when the story opens it
   and gone once the story shuts it for good. A step that is reached that way names its pin.
@@ -43,3 +44,5 @@ Asked for by the maintainer. A first version, 2026-12-30, made without starting 
 - **FF8-19** Reference has How to Play, the story's fights, and each enemy with where it lives, what harms it and what it
   carries, from the player's discs. An enemy is named once the story is past where it first is; the place a line names is
   one the story has come to by then.
+- **FF8-20** While the game asks for another disc it is loading, and no place: neither the one the save is in nor the one
+  the player came from.

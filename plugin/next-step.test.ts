@@ -75,6 +75,9 @@ const NOT_BEFORE: Record<string, ReadonlyArray<readonly [RegExp, string | null]>
         [/crashes|Achtzehn|Nikola|rescue Elly|Citan’s katana|Awaken(s|ing)? Xenogears|Xenogears awakens|Urobolus/i, null],
         [/(Confront|defeat|shoot down).*Grahf/i, null],
     ],
+    'final-fantasy-viii': [
+        [/Edea|Matron|orphan|Ultimecia|Adel\b|Griever|time compression|Ellone|Julia|Raine|Sorceress (is|was)|possess/i, null],
+    ],
     'final-fantasy-ix': [
         [/\bDagger\b/, 'step_dali_shops'],
         [/princess (is|was)\b|\bGarnet\b|kidnap/i, null],
@@ -232,6 +235,7 @@ const MET_BY_THEN: Record<string, readonly string[]> = {
         'step_three_solaris_gates person_bart',
     ],
     'vagrant-story': [],
+    'final-fantasy-viii': [],
     'final-fantasy-ix': [],
 };
 
@@ -249,6 +253,7 @@ const NOT_IN_MISSIONS: Record<string, RegExp> = {
     'final-fantasy-tactics': /Algus|Mustadio|Orlandu|Zalmo|Beowulf|Reis\b|Cloud|Elidibs/,
     'chrono-trigger': /Frog|Robo\b|Magus|Ayla|Reforg|Time Egg|Clone|Gaspar|Cyrus/,
     xenogears: /Elly|Bart\b|Margie|Rico|Billy|Maria|Emeralda|Grahf|Imprison|Prison|awaken/i,
+    'final-fantasy-viii': /Edea|Matron|orphan|Ultimecia|Adel\b|Griever|Ellone|Julia|Raine/i,
     'final-fantasy-ix': /Garnet|Eiko|Amarant|Kuja|Garland|Necron|Beatrix|Brahne|Genome|Terra\b|Bran Bal|Memoria|summoner|eidolon/i,
     'vagrant-story': /Sydney|Guildenstern|Rosencrantz|Duane|Grissom|Hardin|Joshua|Samantha|Tieger|Neesa|Kali\b/,
 };

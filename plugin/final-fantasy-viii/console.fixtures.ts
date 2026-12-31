@@ -6,8 +6,10 @@ import { FF8_PROGRAM, FF8_RAM, FF8_SAVE, FF8_WALKER } from './addresses.js';
 export const PEOPLE = 0x80140000;
 const WALKER = 3;
 export const walkerAt = (index: number): number => PEOPLE + index * FF8_WALKER.stride + FF8_WALKER.from;
-/** Squall, Quistis and an empty place. */
-export const MEMBERS = [0, 3, 0xff] as const;
+/** Quistis, Squall and an empty place, as the menu has them. */
+export const MEMBERS = [3, 0, 0xff] as const;
+const JOINED = [0, 3, 0xff] as const;
+export const DISC = 2;
 
 /** Writes a made-up journey through `write`, whose places count from the save's first byte. */
 export function seedSave(write: (offset: number, size: 1 | 2 | 4, value: number) => void): void {
@@ -36,7 +38,10 @@ export function seedSave(write: (offset: number, size: 1 | 2 | 4, value: number)
         write(items.at + 2 * slot, 1, id);
         write(items.at + 2 * slot + 1, 1, count);
     }
-    MEMBERS.forEach((who, slot) => { write(party.at + slot, 1, who); });
+    MEMBERS.forEach((record, slot) => { write(party.at + slot, 1, record); });
+    /* the same people in the order they joined */
+    JOINED.forEach((who, slot) => { write(0xd38 + slot, 1, who); });
+    write(marks.at + FF8_SAVE.discNeeded, 1, DISC);
     write(marks.at + FF8_SAVE.seed, 2, 1099);
     write(marks.at + FF8_SAVE.story, 2, 350);
     write(marks.at + FF8_SAVE.worldStage, 1, 2);
@@ -57,6 +62,7 @@ export function seedFf8Console(program: number = FF8_PROGRAM.field, previous: nu
     write(FF8_RAM.program, 2, program);
     write(FF8_RAM.previousProgram, 2, previous);
     write(FF8_RAM.field, 2, 232);
+    write(FF8_RAM.discInDrive, 1, DISC);
     seedSave((offset, size, value) => { write(FF8_RAM.save + offset, size, value); });
     writeU32(FF8_RAM.people, PEOPLE);
     /* each of them somewhere else */

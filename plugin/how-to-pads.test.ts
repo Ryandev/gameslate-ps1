@@ -90,6 +90,7 @@ const GAMES: Readonly<Record<string, PadNotes>> = {
     'metal-gear-solid': { sets: ['shared'] },
     'resident-evil-1': { sets: ['shared'] },
     suikoden: { sets: ['shared'] },
+    'final-fantasy-viii': { sets: ['shared'], heldWith: { 'how_battle_buttons/Boost a Guardian Force': ['Square'], 'how_battle_buttons/Run away': ['R2'] } },
 };
 
 const howTo = (pack: GamePack) => {

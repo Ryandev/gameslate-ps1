@@ -9,6 +9,8 @@ import { ff7Pack } from './final-fantasy-vii/pack.js';
 import { ff7Source } from './final-fantasy-vii/source.js';
 import { ff9Pack } from './final-fantasy-ix/pack.js';
 import { ff9Source } from './final-fantasy-ix/source.js';
+import { ff8Pack } from './final-fantasy-viii/pack.js';
+import { ff8Source } from './final-fantasy-viii/source.js';
 import { fftPack } from './final-fantasy-tactics/pack.js';
 import { fftSource } from './final-fantasy-tactics/source.js';
 import { mgsPack } from './metal-gear-solid/pack.js';
@@ -31,7 +33,7 @@ import { xenogearsSource } from './xenogears/source.js';
 
 const plugin: PluginModule = {
     id: 'ps1',
-    packs: [ccPack, vsPack, lomPack, sotnPack, fftPack, ctPack, xenogearsPack, ff7Pack, shPack, re2Pack, ff9Pack, mgsPack, re1Pack, suikodenPack].map(withNamedConditions),
-    sources: [ccSource, vsSource, lomSource, sotnSource, fftSource, ctSource, xenogearsSource, ff7Source, shSource, re2Source, ff9Source, mgsSource, re1Source, suikodenSource],
+    packs: [ccPack, vsPack, lomPack, sotnPack, fftPack, ctPack, xenogearsPack, ff7Pack, shPack, re2Pack, ff9Pack, mgsPack, re1Pack, suikodenPack, ff8Pack].map(withNamedConditions),
+    sources: [ccSource, vsSource, lomSource, sotnSource, fftSource, ctSource, xenogearsSource, ff7Source, shSource, re2Source, ff9Source, mgsSource, re1Source, suikodenSource, ff8Source],
 };
 export default plugin;

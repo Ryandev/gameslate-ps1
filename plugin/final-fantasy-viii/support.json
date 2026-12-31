@@ -1,0 +1,289 @@
+{
+  "gameId": "final-fantasy-viii",
+  "title": "Final Fantasy VIII",
+  "builds": [
+    {
+      "id": "SLUS-00892.0c172592",
+      "label": "US Disc 1 (SLUS_008.92)",
+      "verification": "unit_only"
+    },
+    {
+      "id": "SLUS-00908.0c172592",
+      "label": "US Disc 2 (SLUS_009.08)",
+      "verification": "unit_only"
+    },
+    {
+      "id": "SLUS-00909.0c172592",
+      "label": "US Disc 3 (SLUS_009.09)",
+      "verification": "unit_only"
+    },
+    {
+      "id": "SLUS-00910.0c172592",
+      "label": "US Disc 4 (SLUS_009.10)",
+      "verification": "shared_save"
+    }
+  ],
+  "map": {
+    "status": "partial",
+    "assetSource": "local_rom",
+    "geometry": "textured_2d",
+    "layers": "per_room",
+    "actors": {
+      "enemies": "none",
+      "npcs": "none",
+      "rivalsOrPlayers": "none"
+    }
+  },
+  "vitals": [
+    "level",
+    "hp",
+    "seedLevel",
+    "gil",
+    "playtimeMs"
+  ],
+  "icons": "rom",
+  "reference": [
+    "how_to_play",
+    "story-fights",
+    "enemies"
+  ],
+  "links": [],
+  "features": {
+    "map.follow": {
+      "state": "yes"
+    },
+    "map.notes": {
+      "state": "yes"
+    },
+    "map.render": {
+      "state": "yes",
+      "seen": "Seen in the app, on a phone and an iPad, on states made from a shared save."
+    },
+    "map.outline": {
+      "state": "yes",
+      "seen": "Seen in the app, on a phone and an iPad, on states made from a shared save."
+    },
+    "map.hybrid": {
+      "state": "no"
+    },
+    "map.tilt3d": {
+      "state": "na"
+    },
+    "map.rotate": {
+      "state": "yes",
+      "seen": "Every map turns with two fingers, in every game."
+    },
+    "map.heightShading": {
+      "state": "na"
+    },
+    "map.floors": {
+      "state": "no"
+    },
+    "map.floorNames": {
+      "state": "na"
+    },
+    "map.floorsBelow": {
+      "state": "na"
+    },
+    "map.wholeMap": {
+      "state": "no"
+    },
+    "map.everyArea": {
+      "state": "yes",
+      "seen": "All 851 places and the four World Maps were built from the four US discs."
+    },
+    "map.playerPosition": {
+      "state": "partial",
+      "note": "In every place but the World Map: you aren’t on that one yet."
+    },
+    "map.playerHeading": {
+      "state": "partial",
+      "note": "In every place but the World Map: you aren’t on that one yet."
+    },
+    "map.fogOfWar": {
+      "state": "no"
+    },
+    "map.secretAreasHidden": {
+      "state": "no"
+    },
+    "map.enemies": {
+      "state": "na"
+    },
+    "map.enemyPictures": {
+      "state": "na"
+    },
+    "map.enemyHealthBars": {
+      "state": "no"
+    },
+    "map.enemyTips": {
+      "state": "no"
+    },
+    "map.bosses": {
+      "state": "no"
+    },
+    "map.bossTips": {
+      "state": "no"
+    },
+    "map.people": {
+      "state": "no"
+    },
+    "map.rivals": {
+      "state": "na"
+    },
+    "map.items": {
+      "state": "partial",
+      "note": "What a script gives in one plain way. What people hand you, shops and card players have no pin."
+    },
+    "map.exits": {
+      "state": "partial",
+      "note": "Ways out of a place. The ways in on the World Map wait until Mabel reads how far the story is."
+    },
+    "map.stairLinks": {
+      "state": "na"
+    },
+    "map.pointsOfInterest": {
+      "state": "partial",
+      "note": "Save points and draw points. Shops and the World Map’s own draw points aren’t marked."
+    },
+    "map.clearsFound": {
+      "state": "no"
+    },
+    "map.nextMarked": {
+      "state": "no"
+    },
+    "map.routes": {
+      "state": "no"
+    },
+    "items.carried": {
+      "state": "yes",
+      "seen": "Compared with the game’s own screens on one shared save, on disc 4."
+    },
+    "items.equipment": {
+      "state": "no"
+    },
+    "items.counts": {
+      "state": "yes",
+      "seen": "Compared with the game’s own screens on one shared save, on disc 4."
+    },
+    "items.vitals": {
+      "state": "yes",
+      "seen": "Compared with the game’s own screens on one shared save, on disc 4."
+    },
+    "items.level": {
+      "state": "yes",
+      "seen": "Compared with the game’s own screens on one shared save, on disc 4."
+    },
+    "items.gamePictures": {
+      "state": "partial",
+      "note": "Everyone’s face, the Guardian Forces and the cards. Items have only a name, as in the game."
+    },
+    "items.details": {
+      "state": "no"
+    },
+    "items.whereToFind": {
+      "state": "no"
+    },
+    "items.showOnMap": {
+      "state": "no"
+    },
+    "missions.main": {
+      "state": "no"
+    },
+    "missions.walkthrough": {
+      "state": "partial",
+      "note": "117 steps, each “Not seen yet” until you reveal it: how far the story is isn’t read."
+    },
+    "missions.side": {
+      "state": "partial",
+      "note": "One shows only once it is done: a Guardian Force that has joined, or a thing you hold."
+    },
+    "missions.optionalBosses": {
+      "state": "partial",
+      "note": "Two, told like the other side quests."
+    },
+    "missions.requirements": {
+      "state": "partial",
+      "note": "Side quests say what they need, once they are told."
+    },
+    "missions.collectibles": {
+      "state": "no"
+    },
+    "missions.showOnMap": {
+      "state": "partial",
+      "note": "For side quests, once they are told."
+    },
+    "missions.timeline": {
+      "state": "na"
+    },
+    "ref.controls": {
+      "state": "yes",
+      "seen": "Seen in the app, on a phone and an iPad, on states made from a shared save."
+    },
+    "ref.controllerPicture": {
+      "state": "yes",
+      "seen": "Seen in the app, on a phone and an iPad, on states made from a shared save."
+    },
+    "ref.onScreen": {
+      "state": "no"
+    },
+    "ref.howToPlay": {
+      "state": "yes",
+      "seen": "Seen in the app, on a phone and an iPad, on states made from a shared save."
+    },
+    "ref.moves": {
+      "state": "no"
+    },
+    "ref.moveButtons": {
+      "state": "no"
+    },
+    "ref.enemies": {
+      "state": "partial",
+      "note": "Written from the discs, but none is named yet: how far the story is isn’t read."
+    },
+    "ref.enemyPictures": {
+      "state": "no"
+    },
+    "ref.enemyWeaknesses": {
+      "state": "partial",
+      "note": "With each enemy, once it is named."
+    },
+    "ref.enemyFilters": {
+      "state": "no"
+    },
+    "ref.storySoFar": {
+      "state": "no"
+    },
+    "ref.backstory": {
+      "state": "no"
+    },
+    "ref.people": {
+      "state": "no"
+    },
+    "ref.fillsInAsYouPlay": {
+      "state": "no"
+    },
+    "chat.knowsYourGame": {
+      "state": "partial",
+      "note": "The place, who leads the party, their HP and the gil. Not that a fight is on."
+    },
+    "chat.suggestions": {
+      "state": "yes",
+      "seen": "Seen in the app, on a phone and an iPad, on states made from a shared save."
+    },
+    "chat.hints": {
+      "state": "no"
+    }
+  },
+  "pictures": [],
+  "notInGameReasons": {
+    "map.tilt3d": "Each place is one painting, seen from one side",
+    "map.heightShading": "Each place is one painting, with its height painted in",
+    "map.floorsBelow": "Places have no floors to show",
+    "map.stairLinks": "Places have no floors to change",
+    "map.rivals": "Nobody races you",
+    "map.enemies": "Nearly every enemy is met at random, and is not there to see before the fight",
+    "map.enemyPictures": "Nearly every enemy is met at random, and is not there to see before the fight",
+    "missions.timeline": "Nothing in the game happens at a set time",
+    "map.floorNames": "Places have no floors to name"
+  }
+}

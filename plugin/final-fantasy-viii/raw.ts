@@ -14,6 +14,8 @@ export interface Ff8Raw {
     readonly previousProgram: number;
     readonly field: number;
     readonly save: Ff8Save;
+    /** The disc in the drive, by its number. */
+    readonly disc: number;
     /** The one the player moves; null in any other program than a field or the World Map, or before they are placed. */
     readonly player: Ff8Spot | null;
 }
@@ -52,11 +54,12 @@ function playerIn(memory: GameMemory, program: number, walker: number): Ff8Spot 
 function readOnce(memory: GameMemory): Ff8Raw | null {
     const [program, previousProgram, field] = [FF8_RAM.program, FF8_RAM.previousProgram, FF8_RAM.field].map(where => memory.read(at(where), 2));
     const bytes = memory.read(at(FF8_RAM.save), FF8_SAVE.bytes);
-    if (!program || !previousProgram || !field || !bytes) return null;
+    const disc = memory.read(at(FF8_RAM.discInDrive), 1);
+    if (!program || !previousProgram || !field || !bytes || !disc) return null;
     const save = readFf8Save(bytes);
     const player = playerIn(memory, program.readInt16LE(0), save.walker);
     if (player === FAILED) return null;
-    return { program: program.readInt16LE(0), previousProgram: previousProgram.readInt16LE(0), field: field.readInt16LE(0), save, player };
+    return { program: program.readInt16LE(0), previousProgram: previousProgram.readInt16LE(0), field: field.readInt16LE(0), save, disc: disc.readUInt8(0), player };
 }
 
 /** One whole sample, or null when a read failed or the game moved on while it was taken. */

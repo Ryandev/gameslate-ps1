@@ -55,7 +55,7 @@ const DISC_1: readonly Ff8Chapter[] = [
         ],
     },
     {
-        id: 'chapter_timber', title: 'The first job',
+        id: 'chapter_timber', title: 'Out into the world',
         steps: [
             { id: 'step_train', title: 'Take the train in Balamb', place: 104, way: 1, until: 216, text: 'A ticket costs 3,000 Gil. Go to your cabin once you are aboard.' },
             { id: 'step_wood', title: 'Lead the three soldiers through the wood', place: 820, until: 220, text: 'You are somebody else for a while, with your own magic and Guardian Forces. Check who has what in the menu, and follow the path.' },
@@ -107,7 +107,7 @@ const DISC_2: readonly Ff8Chapter[] = [
         ],
     },
     {
-        id: 'chapter_missiles', title: 'The missile base',
+        id: 'chapter_missiles', title: 'Behind the desert fence',
         steps: [
             { id: 'step_base_in', title: 'Drive into the base', place: 774, way: 11, until: 456, text: 'You are with the other team now. Drive up in the car, and say as little as you can.' },
             { id: 'step_base_look', title: 'Look about as soldiers', place: 779, until: 464, text: 'Run no errand twice, and salute when you are spoken to. Two men by a door want help with a message: carry it for them, and follow them about.' },
@@ -130,7 +130,7 @@ const DISC_2: readonly Ff8Chapter[] = [
         ],
     },
     {
-        id: 'chapter_fh', title: 'Fishermans Horizon',
+        id: 'chapter_fh', title: 'The town on the long bridge',
         steps: [
             { id: 'step_fh_rest', title: 'Rest until something happens', place: 245, until: 632, text: 'Go to your room, and wait.' },
             { id: 'step_fh_deck', title: 'Go down to the town on the sea', place: 601, until: 640, text: 'Leave by the deck on the second floor.' },
@@ -173,7 +173,7 @@ const DISC_3: readonly Ff8Chapter[] = [
         ],
     },
     {
-        id: 'chapter_esthar', title: 'Esthar',
+        id: 'chapter_esthar', title: 'Across the salt lake',
         steps: [
             { id: 'step_salt_lake', title: 'Cross the white plain', place: 518, way: 25, until: 1730, text: 'Go up over the great skeleton, over the stone bridge, and jump down from the ledge. Below, a save point is to the right and the way on is to the left.', fight: { name: 'Abadon', tip: 'It is undead: a Phoenix Down or an Elixir can end it at once.' } },
             { id: 'step_strange_door', title: 'Find the way in', place: 549, until: 1750, text: 'Climb the ladder that isn’t quite there, and go through the hatch.' },
@@ -199,7 +199,7 @@ const DISC_3: readonly Ff8Chapter[] = [
         ],
     },
     {
-        id: 'chapter_ship', title: 'The red ship',
+        id: 'chapter_ship', title: 'Adrift',
         steps: [
             { id: 'step_memorial', title: 'Fly to the memorial', place: 489, way: 30, until: 3300, text: 'It is the round building on the plain east of the city. Go in and don’t mind the guards.' },
             { id: 'step_flowers', title: 'Fly to the house by the sea', place: 506, way: 18, until: 3500, text: 'Walk past the house to the field of flowers behind it.' },

@@ -10,7 +10,8 @@ type Tracked = ReadonlySet<Ff8EvidenceGroup>;
 
 /** Who is in each place of the party, by the game's number for them. */
 export const FF8_WHO_COUNTERS = ['who', 'member2Who', 'member3Who'] as const;
-export const ff8PersonCounter = (who: number, key: 'level' | 'hp'): string => `person${who}_${key}`;
+/** Somebody's level or HP, by the place they have in the party: Inventory has a block for each, in the menu's order. */
+export const ff8PersonCounter = (place: number, who: number, key: 'level' | 'hp'): string => `place${place}_person${who}_${key}`;
 export const ff8SpellCounter = (who: number, spell: number): string => `magic${who}_${spell}`;
 /** Who has junctioned a Guardian Force, by their number. */
 export const ff8JunctionCounter = (guardian: number): string => `guardian_${guardian}_with`;
@@ -32,11 +33,11 @@ function partyCounters(raw: Ff8Raw, tracked: Tracked): Record<string, number> {
         if (member === null || place === undefined) continue;
         if (tracked.has('party')) {
             counters[place] = member.who;
-            counters[ff8PersonCounter(member.who, 'level')] = member.level;
-            if (!isFight(raw)) counters[ff8PersonCounter(member.who, 'hp')] = member.hp;
+            counters[ff8PersonCounter(slot, member.who, 'level')] = member.level;
+            if (!isFight(raw)) counters[ff8PersonCounter(slot, member.who, 'hp')] = member.hp;
         }
         /* junctioned is held all the same: the list of what is held has it too */
-        if (tracked.has('guardians')) for (const id of member.guardians) counters[ff8JunctionCounter(id)] = member.who;
+        if (tracked.has('junctions')) for (const id of member.guardians) counters[ff8JunctionCounter(id)] = member.who;
         if (tracked.has('spells')) for (const [spell, count] of member.spells) counters[ff8SpellCounter(member.who, spell)] = count;
     }
     return counters;
@@ -78,36 +79,44 @@ function countersOf(raw: Ff8Raw, tracked: Tracked): Record<string, number> {
 }
 
 function flagSetsOf({ save }: Ff8Raw, tracked: Tracked): Pick<GameState, 'flagSets'> {
-    const sets = { ...(tracked.has('finds') ? { [FF8_MARKS_SET]: [...save.marks] } : {}), ...(tracked.has('cards') ? { [FF8_CARDS_WON_SET]: [...save.cardsWon] } : {}) };
-    return Object.keys(sets).length > 0 ? { flagSets: sets } : {};
+    return tracked.has('finds') ? { flagSets: { [FF8_MARKS_SET]: [...save.marks], [FF8_CARDS_WON_SET]: [...save.cardsWon] } } : {};
 }
 
 /** The numbers left out are ones the game never sets while somebody plays. */
 const PHASES: ReadonlyMap<number, GameState['phase']> = new Map([
     [FF8_PROGRAM.field, 'in_stage'], [FF8_PROGRAM.world, 'in_stage'], [FF8_PROGRAM.battle, 'in_stage'], [FF8_PROGRAM.battleWon, 'in_stage'],
-    [FF8_PROGRAM.menu, 'paused'], [FF8_PROGRAM.cards, 'in_stage'], [FF8_PROGRAM.discChange, 'paused'], [FF8_PROGRAM.scriptMenu, 'paused'],
+    [FF8_PROGRAM.menu, 'paused'], [FF8_PROGRAM.cards, 'in_stage'], [FF8_PROGRAM.discChange, 'loading'], [FF8_PROGRAM.scriptMenu, 'paused'],
 ]);
 
 /** On the World Map, or in a fight or a menu come to from there. */
 const isOutside = ({ program, previousProgram, field }: Ff8Raw): boolean =>
     program === FF8_PROGRAM.world || (program !== FF8_PROGRAM.field && previousProgram === FF8_PROGRAM.world) || ff8IsWorldField(field);
 
+/**
+ * The page that asks for another disc. It has a program of its own in the middle of the story; for a save of another disc the field's
+ * program shows it, with that field already asked for.
+ */
+const isAskingForDisc = ({ program, disc, save }: Ff8Raw): boolean => program === FF8_PROGRAM.discChange || (program === FF8_PROGRAM.field && disc !== save.discNeeded);
+
+/** A page that is no place, with nobody's journey to tell. */
+const nowhere = (phase: 'title' | 'loading', asOf: number): GameState => ({ phase, provenance: { source: 'ram', asOf }, locationId: FF8_MENUS_ID, position: null, objectives: {}, flags: {}, counters: {} });
+
 /** The state, or null when what is running isn't known, or isn't proven yet. */
 export function ff8State(raw: Ff8Raw, asOf: number, tracked: Tracked = FF8_TRACKED): GameState | null {
     const phase = PHASES.get(raw.program);
     if (phase === undefined || !tracked.has('place')) return null;
-    const provenance = { source: 'ram', asOf } as const;
     /* the title is shown by the field's program before any field is asked for */
-    if (raw.program === FF8_PROGRAM.field && raw.field === 0) return { phase: 'title', provenance, locationId: FF8_MENUS_ID, position: null, objectives: {}, flags: {}, counters: {} };
+    if (raw.program === FF8_PROGRAM.field && raw.field === 0) return nowhere('title', asOf);
+    if (isAskingForDisc(raw)) return nowhere('loading', asOf);
     return {
         phase,
-        provenance,
+        provenance: { source: 'ram', asOf },
         locationId: isOutside(raw) ? ff8WorldAt(tracked.has('story') ? raw.save.worldStage : 0) : ff8FieldLocation(raw.field),
         position: positionOf(raw, tracked),
         ...heldOf(raw, tracked),
         ...flagSetsOf(raw, tracked),
         objectives: {},
-        flags: { inBattle: raw.program === FF8_PROGRAM.battle },
+        flags: tracked.has('fights') ? { inBattle: raw.program === FF8_PROGRAM.battle } : {},
         counters: countersOf(raw, tracked),
     };
 }

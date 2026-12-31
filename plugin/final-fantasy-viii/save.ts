@@ -12,7 +12,7 @@ export interface Ff8Person {
     readonly guardians: readonly number[];
 }
 export interface Ff8Save {
-    /** Those in the party, in their order; nobody for an empty place. */
+    /** Those in the party, in the menu's order; nobody for an empty place. */
     readonly party: readonly (Ff8Person | null)[];
     readonly guardians: readonly { readonly id: number; readonly hp: number }[];
     readonly gil: number;
@@ -24,6 +24,8 @@ export interface Ff8Save {
     readonly worldStage: number;
     /** Which of the field's people the player is. */
     readonly walker: number;
+    /** Which of the four discs holds this part of the story. */
+    readonly discNeeded: number;
     /** How many of each card, by its number: the common ones, then the rare ones, of which there is one each. */
     readonly cards: readonly number[];
     /** The rare cards won at least once, a bit each from the lowest. */
@@ -44,18 +46,13 @@ function countsIn(save: Bytes, at: number, slots: number): Map<number, number> {
     return held;
 }
 
-/** Whose record somebody has: their own, or in the dream that of the one they stand in for. Null when nobody's says so. */
-function recordOf(save: Bytes, who: number): number | null {
+/** The person whose record this is, or in the dream whoever has it for now; null for an empty place, or one with no name. */
+function personIn(save: Bytes, record: number): Ff8Person | null {
     const { people, party } = FF8_SAVE;
-    if (who < party.dreamers) return who;
-    return upTo(people.count).find(i => save.readUInt8(people.at + i * people.stride + people.actsAs) === who) ?? null;
-}
-
-function personIn(save: Bytes, who: number): Ff8Person | null {
-    const { people, party } = FF8_SAVE;
-    const record = who < party.all ? recordOf(save, who) : null;
-    if (record === null) return null;
+    if (record >= people.count) return null;
     const at = people.at + record * people.stride;
+    const who = save.readUInt8(at + people.actsAs);
+    if (who >= party.all) return null;
     const junctioned = save.readUInt16LE(at + people.guardians);
     return {
         who,
@@ -68,10 +65,10 @@ function personIn(save: Bytes, who: number): Ff8Person | null {
 
 export function readFf8Save(save: Bytes): Ff8Save {
     const { guardians, party, items, marks, cards } = FF8_SAVE;
-    const walking = upTo(party.slots).map(slot => save.readUInt8(party.at + slot));
-    const isDream = walking.some(who => who >= party.dreamers && who < party.all);
+    const walking = upTo(party.slots).map(slot => personIn(save, save.readUInt8(party.at + slot)));
+    const isDream = walking.some(person => person !== null && person.who >= party.dreamers);
     return {
-        party: walking.map(who => personIn(save, who)),
+        party: walking,
         guardians: upTo(guardians.count)
             .filter(id => (save.readUInt8(guardians.at + id * guardians.stride + guardians.isHere) & 1) === 1)
             .map(id => ({ id, hp: save.readUInt16LE(guardians.at + id * guardians.stride + guardians.hp) })),
@@ -82,6 +79,7 @@ export function readFf8Save(save: Bytes): Ff8Save {
         story: save.readUInt16LE(marks.at + FF8_SAVE.story),
         worldStage: save.readUInt8(marks.at + FF8_SAVE.worldStage) & 0x1f,
         walker: save.readUInt8(marks.at + FF8_SAVE.walkers),
+        discNeeded: save.readUInt8(marks.at + FF8_SAVE.discNeeded),
         cards: [
             /* the top bit says the card has been seen */
             ...upTo(cards.common).map(i => save.readUInt8(cards.at + i) & 0x7f),

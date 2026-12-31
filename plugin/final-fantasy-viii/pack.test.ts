@@ -1,12 +1,12 @@
 import fs from 'node:fs';
-import { checkCatalogue, guardNotNull, spoilerProblems, themeProblems, type GameState } from '@mabelguide/sdk';
+import { checkCatalogue, guardNotNull, resolveNamedConditions, spoilerProblems, themeProblems, type GameState } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { FF8_PROGRAM, FF8_RAM, FF8_SAVE } from './addresses.js';
 import { seedFf8Console } from './console.fixtures.js';
 import { FF8_ALL_GROUPS } from './evidence.js';
 import { menuPictureBytes } from './files.fixtures.js';
 import { ff8Icons } from './icons.js';
-import { FF8_PEOPLE } from './names.js';
+import { FF8_CARDS, FF8_COMMON_CARDS, FF8_GUARDIANS, FF8_PEOPLE } from './names.js';
 import { FF8_NAMED_ANYWAY, withoutFf8SafeNames } from './pack.fixtures.js';
 import { ff8Pack } from './pack.js';
 import { readFf8Raw } from './raw.js';
@@ -26,7 +26,21 @@ describe('Final Fantasy VIII’s pages', () => {
     it('fit together', () => {
         expect(checkCatalogue(ff8Pack.catalogue)).toEqual([]);
         expect(themeProblems(ff8Pack.theme ?? {})).toEqual([]);
-        expect(spoilerProblems(withoutFf8SafeNames(ff8Pack.catalogue), { allowedNames: FF8_NAMED_ANYWAY })).toEqual([]);
+        /* as written here, and with its conditions put back as the app reads it */
+        for (const catalogue of [ff8Pack.catalogue, resolveNamedConditions(ff8Pack.catalogue)]) {
+            const checked = withoutFf8SafeNames(catalogue);
+            expect(spoilerProblems(checked, { allowedNames: FF8_NAMED_ANYWAY })).toEqual([]);
+            /* what waits still waits: the Guardian Forces and the rare cards */
+            expect(checked.items.filter(i => i.revealWhen !== undefined)).toHaveLength(FF8_GUARDIANS.length + FF8_CARDS.length - FF8_COMMON_CARDS);
+        }
+    });
+
+    it('FF8-10: a side quest that names a thing is told only from the day the quest can be done', () => {
+        const { missions, items } = ff8Pack.catalogue;
+        const things = items.filter(i => i.id.startsWith('item_')).map(i => i.label.toLowerCase());
+        const naming = missions.filter(m => [m.needsText, m.detail, m.where].some(t => things.some(n => t?.toString().toLowerCase().includes(n))));
+        expect(naming.map(m => m.id)).toContain('side_doomtrain');
+        expect(naming.filter(m => m.revealWhen === undefined).map(m => m.id)).toEqual([]);
     });
 
     it('FF8-10: every number the decoder gives has a word for it', () => {
@@ -62,8 +76,15 @@ describe('Final Fantasy VIII’s pages', () => {
     it('FF8-11: has a name and a card for each who may walk with the player', () => {
         const labels = new Map(ff8Pack.catalogue.counters?.map(c => [c.id, c.label]));
         expect(FF8_PEOPLE).toHaveLength(FF8_SAVE.party.all);
-        FF8_PEOPLE.forEach((name, who) => { expect(labels.get(`person${who}_hp`)).toBe(`${name} HP`); });
+        FF8_PEOPLE.forEach((name, who) => { expect([0, 1, 2].map(place => labels.get(`place${place}_person${who}_hp`))).toEqual(Array(3).fill(`${name} HP`)); });
         expect(ff8Pack.catalogue.counters?.find(c => c.id === 'who')?.display).toEqual(Object.fromEntries(FF8_PEOPLE.map((name, who) => [String(who), name])));
+    });
+
+    it('FF8-18: has a block for each in the party, in the menu’s order', () => {
+        const { inventoryLayouts = [] } = ff8Pack.catalogue;
+        const given = stateOf().counters ?? {};
+        const shown = inventoryLayouts.filter(l => l.kind === 'counters' && l.id.startsWith('place_') && l.counters.some(id => id in given));
+        expect(shown.map(l => l.title)).toEqual(['Quistis', 'Squall']);
     });
 
     it('FF8-14: no file here holds a list of numbers off the disc', () => {
@@ -77,7 +98,7 @@ describe('Final Fantasy VIII’s pages', () => {
     it('says where the player is and how they are, and nothing at the title', () => {
         const strip = ff8Pack.ui?.statusStrip;
         guardNotNull(strip, 'no status strip');
-        expect(strip(stateOf())).toMatchObject({ label: 'Field 232', detail: 'Squall 300 HP · 123456 gil', detailShort: 'Squall 300 HP' });
+        expect(strip(stateOf())).toMatchObject({ label: 'Field 232', detail: 'Quistis 303 HP · 123456 gil', detailShort: 'Quistis 303 HP' });
         expect(strip(stateOf(seedFf8Console(FF8_PROGRAM.world)))?.label).toBe('World Map');
         const title = seedFf8Console();
         title.write(FF8_RAM.field, 2, 0);

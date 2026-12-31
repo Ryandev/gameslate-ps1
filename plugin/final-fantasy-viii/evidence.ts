@@ -1,6 +1,6 @@
 /*
  * Which of the values the decoder reads ship as tracked. A group ships only once the README names the run that
- * proved it (.claude/rules/memory-offsets.md). None has yet, so Mabel shows nothing live for this game.
+ * proved it (.claude/rules/memory-offsets.md), and its Untracked table what would lift each of the others.
  */
 export const FF8_EVIDENCE_GROUPS = [
     /* Which field, or the World Map: every state needs it */
@@ -12,7 +12,10 @@ export const FF8_EVIDENCE_GROUPS = [
     /* Who is in the party, their level and HP */
     'party',
     'spells',
+    /* Which Guardian Forces have joined */
     'guardians',
+    /* Who has junctioned each of them */
+    'junctions',
     'gil',
     'playtime',
     'seed',
@@ -20,13 +23,17 @@ export const FF8_EVIDENCE_GROUPS = [
     'story',
     'items',
     'cards',
-    /* The marks the scripts leave of what was taken */
+    /* That a fight is on */
+    'fights',
+    /* The marks the scripts leave of what was taken, and the rare cards once won */
     'finds',
 ] as const;
 
 export type Ff8EvidenceGroup = (typeof FF8_EVIDENCE_GROUPS)[number];
 
-export const FF8_TRACKED: ReadonlySet<Ff8EvidenceGroup> = new Set<Ff8EvidenceGroup>();
+export const FF8_TRACKED: ReadonlySet<Ff8EvidenceGroup> = new Set<Ff8EvidenceGroup>([
+    'place', 'position', 'party', 'spells', 'guardians', 'gil', 'playtime', 'seed', 'items', 'cards',
+]);
 
 /** Every group on: for decoder tests, and for the runs that will prove them. */
 export const FF8_ALL_GROUPS: ReadonlySet<Ff8EvidenceGroup> = new Set(FF8_EVIDENCE_GROUPS);

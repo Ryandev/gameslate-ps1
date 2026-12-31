@@ -13,13 +13,16 @@ import { FF8_GRIDS, FF8_HELD, FF8_HELD_COUNTERS, FF8_SAFE_TO_NAME } from './thin
 const who = Object.fromEntries(FF8_PEOPLE.map((name, i) => [String(i), name]));
 
 const personCounters = (name: string, person: number): Catalogue['counters'] => [
-    { id: ff8PersonCounter(person, 'level'), label: `${name} Level`, icon: ff8FaceIcon(person), amount: true },
-    { id: ff8PersonCounter(person, 'hp'), label: `${name} HP`, amount: true },
+    ...FF8_WHO_COUNTERS.flatMap((_, place) => [
+        { id: ff8PersonCounter(place, person, 'level'), label: `${name} Level`, icon: ff8FaceIcon(person), amount: true as const },
+        { id: ff8PersonCounter(place, person, 'hp'), label: `${name} HP`, amount: true as const },
+    ]),
     ...FF8_SPELLS.flatMap((spell, id) => (spell === '' ? [] : [{ id: ff8SpellCounter(person, id), label: `${name}: ${spell}`, amount: true as const }])),
 ];
 type Layout = NonNullable<Catalogue['inventoryLayouts']>[number];
-const cardOf = (title: string, person: number): Layout => ({
-    kind: 'counters', id: `person_${person}`, title, hideMissing: true, revealWhen: FF8_SAFE_TO_NAME, counters: [ff8PersonCounter(person, 'level'), ff8PersonCounter(person, 'hp')],
+/** One for each person in each place: only those three show whose counts are given, and so in the menu's order. */
+const cardOf = (title: string, person: number, place: number): Layout => ({
+    kind: 'counters', id: `place_${place}_person_${person}`, title, hideMissing: true, revealWhen: FF8_SAFE_TO_NAME, counters: [ff8PersonCounter(place, person, 'level'), ff8PersonCounter(place, person, 'hp')],
 });
 /** After everything else, as a person may carry thirty kinds. */
 const magicOf = (name: string, person: number): Layout => ({
@@ -46,7 +49,7 @@ const catalogue: Catalogue = {
     flagSets: [FF8_MARKS_SET, FF8_CARDS_WON_SET],
     counterRow: [{ kind: 'count', counter: 'gil' }],
     inventoryLayouts: [
-        ...FF8_PEOPLE.map(cardOf),
+        ...FF8_WHO_COUNTERS.flatMap((_, place) => FF8_PEOPLE.map((name, person) => cardOf(name, person, place))),
         { kind: 'counters', id: 'junctioned', title: 'Junctioned to', hideMissing: true, counters: FF8_GUARDIANS.map((_, id) => ff8JunctionCounter(id)) },
         { kind: 'counters', id: 'journey', title: 'Journey', counters: ['playtimeMs', 'seedLevel', 'guardians', 'cards'], hideMissing: true },
         ...(FF8_GRIDS ?? []),
@@ -74,7 +77,7 @@ const placeName = (id: string, context: Pick<PackViewContext, 'locationName'>): 
 
 function detailsOf({ counters = {} }: GameState): string[] {
     const person = counters[FF8_WHO_COUNTERS[0]];
-    const [name, hp] = [who[String(person)], person === undefined ? undefined : counters[ff8PersonCounter(person, 'hp')]];
+    const [name, hp] = [who[String(person)], person === undefined ? undefined : counters[ff8PersonCounter(0, person, 'hp')]];
     return [...(name === undefined || hp === undefined ? [] : [`${name} ${hp} HP`]), ...(counters.gil === undefined ? [] : [`${counters.gil} gil`])];
 }
 
