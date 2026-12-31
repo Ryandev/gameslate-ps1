@@ -103,7 +103,8 @@ Four stars, asked by the maintainer on 2026-12-31. First, that Next can't be lef
 - **FF7-36** An enemy's card says what it leaves behind, what it has to steal and what it becomes by Morph, as the
   player's disc has it; where the disc has two alike by name and level, only what both carry.
 - **FF7-37** Next has a mark on the Map: the way out, the person, the line or the way in on the World Map that its step
-  goes to, at the spot the player's disc has it, for nine steps in ten. It says the step's own title and is there only
+  goes to, at the spot the player's disc has it, for nine steps in ten. One that has a pin already (a way out, a
+  fight, a shop) takes the mark itself, so a tap still opens it; any other says the step's own title and is there only
   while Next is that step. A step without one has its reason in the test.
 - **FF7-38** Each great fight has a pin where the field's own script starts it, with how to win on its card. The name and
   the words are there from the point of the story the fight is at, at the player's spoiler level, and the pin is beaten

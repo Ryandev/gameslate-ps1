@@ -1,5 +1,5 @@
 import { guardNotNull, type Condition, type MapLandmark } from '@mabelguide/sdk';
-import { FF7_BOSS_FIGHTS, type Ff7BossFight } from './boss-fights.js';
+import { FF7_BOSS_FIGHTS, ff7BossPinId, type Ff7BossFight } from './boss-fights.js';
 import type { FieldPoint } from './field-file.js';
 import { ff7PersonSpots } from './field-finds.js';
 import { ff7StepDone, ff7StepFight, ff7StepReached } from './guide.js';
@@ -34,7 +34,7 @@ export function ff7BossPins(field: number, script: Uint8Array, placeOf: (spot: F
         guardNotNull(spot, () => `field ${field} has nobody where the fight ${fight.id} is`);
         const { tip, from, over } = ff7BossTold(fight);
         return {
-            id: `boss_${fight.id}`,
+            id: ff7BossPinId(fight.id),
             label: fight.label,
             world: placeOf(spot),
             kind: 'poi',

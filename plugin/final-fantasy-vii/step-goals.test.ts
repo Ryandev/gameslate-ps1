@@ -1,4 +1,4 @@
-import { goalPinProblems, goalPinVisible, knownGoalPins } from '@mabelguide/sdk';
+import { goalPinMarked, goalPinProblems, goalPinVisible, knownGoalPins, type MapLandmark } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { paintFf7Field } from './background.js';
 import { datBytes, mimBytes, peopleBytes, triggerBytes, u16 } from './field.fixtures.js';
@@ -7,7 +7,7 @@ import { ff7PersonSpots } from './field-finds.js';
 import { ff7Floor } from './map.js';
 import { WALKTHROUGH } from './notes/walkthrough.js';
 import { ff7Pack } from './pack.js';
-import { FF7_STEP_GOALS, ff7GoalPin, ff7GoalPins, ff7WorldGoalPins } from './step-goals.js';
+import { FF7_STEP_GOALS, ff7GoalPin, ff7WorldGoalPins } from './step-goals.js';
 import { FF7_STEP_PLACE } from './steps.js';
 import { ff7WorldMap } from './world-map.js';
 import { MADE_TEXTURES, meshBytes, worldMapBytes } from './world.fixtures.js';
@@ -15,7 +15,6 @@ import { MADE_TEXTURES, meshBytes, worldMapBytes } from './world.fixtures.js';
 const placed = (x: number, y: number, z: number): number[] => [0xa5, 0, 0, ...u16(x, y, z, 0)];
 const line = (...ends: readonly number[]): number[] => [0xd0, ...u16(...ends)];
 const nobody = [[]];
-const asPlace = ([x, y, z]: readonly [number, number, number]): [number, number, number] => [x, z, y];
 
 const steps = WALKTHROUGH.flatMap(c => c.steps);
 const titleOf = (id: string): string | undefined => steps.find(s => s.id === id)?.title;
@@ -53,31 +52,43 @@ describe('Final Fantasy VII: Next’s mark on the Map', () => {
         expect(ff7PersonSpots(script)).toEqual([[[1, 2, 3], [4, 5, 6]], [[5, 10, 15]], []]);
     });
 
-    it('FF7-37: marks a way out at its line, and a person at the spot the step says', () => {
-        /* two steps of one field: out by slot 1, and nobody else’s way */
-        const exits = [{ slot: 0, line: [9, 9, 9, 9, 9, 9], toField: 5 }, { slot: 1, line: [0, 200, 40, 100, 200, 40], toField: 6 }];
-        const out = ff7GoalPins(120, readFf7Field(datBytes({ triggers: triggerBytes(exits) })), asPlace);
-        expect(out).toMatchObject([{ id: 'goal_step_reactor1_down', label: titleOf('step_reactor1_down'), world: [50, 40, 200], goal: { locationId: 'field-120', pinId: 'goal_step_reactor1_down' } }]);
+    const pinsOf = (field: number, parts: Parameters<typeof datBytes>[0]): MapLandmark[] => {
+        const read = readFf7Field(datBytes(parts));
+        return ff7Floor(field, read, paintFf7Field(read.tiles, mimBytes())).layer.landmarks.filter(p => p.goal);
+    };
+    const wayOut = { triggers: triggerBytes([{ slot: 0, line: [9, 9, 9, 9, 9, 9], toField: 5 }, { slot: 1, line: [0, 200, 40, 100, 200, 40], toField: 77 }]) };
+    const openShop = [0x49, 0, 8, 3];
 
-        const people = [...Array.from({ length: 34 }, () => nobody), [placed(1, 1, 1), placed(7, 8, 9)]];
-        const talk = ff7GoalPins(139, readFf7Field(datBytes({ script: peopleBytes(people.map((p, i) => (i === 29 ? [line(0, 0, 0, 2, 4, 6)] : p))) })), asPlace);
-        expect(talk.map(p => [p.id, p.world])).toEqual([['goal_step_train_home', [7, 9, 8]], ['goal_step_train_cars', [1, 3, 2]]]);
+    it('FF7-37: a way out, a fight and a shop take the mark themselves, so that a tap still opens them', () => {
+        expect(pinsOf(120, wayOut)).toMatchObject([{ id: 'exit_f120_1', label: 'To Field 77', kind: 'exit', area: 'field-77', goal: { locationId: 'field-120', pinId: 'exit_f120_1', always: true } }]);
+        const person = (at: number, ...orders: (readonly ArrayLike<number>[])[]): Uint8Array => peopleBytes([...Array.from({ length: at }, () => nobody), ...orders]);
+        expect(pinsOf(125, { script: person(7, [line(0, 0, 0, 2, 4, 6)]) })).toMatchObject([{ id: 'boss_guard_scorpion', label: 'Guard Scorpion', goal: { pinId: 'boss_guard_scorpion', always: true } }]);
+        expect(pinsOf(148, { script: person(9, [placed(1, 1, 1), openShop]) })).toMatchObject([{ id: 'shop_f148_9', goal: { pinId: 'shop_f148_9', always: true } }]);
+    });
+
+    it('FF7-37: a person has a mark of its own, at the spot the step says, with the step’s words', () => {
+        const people = [...Array.from({ length: 34 }, (_, i) => (i === 29 ? [line(0, 0, 0, 2, 4, 6)] : nobody)), [placed(1, 1, 1), placed(7, 8, 9)]];
+        const pins = pinsOf(139, { script: peopleBytes(people) });
+        expect(pins.map(p => [p.id, p.label, p.world])).toEqual([
+            ['goal_step_train_home', titleOf('step_train_home'), [7, 9, 8]],
+            ['goal_step_train_cars', titleOf('step_train_cars'), [1, 3, 2]],
+        ]);
     });
 
     it('FF7-37: a field no step is in has none, and one without what its step goes to stops', () => {
-        const field = readFf7Field(datBytes());
-        expect(ff7GoalPins(300, field, asPlace)).toEqual([]);
-        expect(() => ff7GoalPins(120, field, asPlace)).toThrow(/field 120 has nothing where step_reactor1_down is/);
+        expect(pinsOf(300, {})).toEqual([]);
+        expect(() => pinsOf(120, {})).toThrow(/field 120 has nothing where step_reactor1_down is/);
+        expect(() => pinsOf(183, {})).toThrow(/field 183 has nothing where step_church is/);
         expect(() => ff7WorldGoalPins([])).toThrow(/no way into 335, where step_kalm_arrive goes/);
     });
 
-    it('FF7-37: the field’s own map has the mark, and it is drawn only while Next is its step', () => {
-        const field = readFf7Field(datBytes({ triggers: triggerBytes([{ slot: 1, line: [0, 200, 40, 100, 200, 40], toField: 6 }]) }));
-        const pin = ff7Floor(120, field, paintFf7Field(field.tiles, mimBytes())).layer.landmarks.find(p => p.goal);
-        if (!pin?.goal) throw new Error('a mark');
-        expect(goalPinVisible(pin, { locationId: 'field-120', pinId: 'goal_step_reactor1_down' })).toBe(true);
-        expect(goalPinVisible(pin, { locationId: 'field-120', pinId: 'goal_step_reactor1_bomb' })).toBe(false);
-        expect(goalPinVisible(pin, null)).toBe(false);
+    it('FF7-37: a mark of its own is drawn only while Next is its step, and any other pin always, marked only then', () => {
+        const [own] = pinsOf(183, { script: peopleBytes([...Array.from({ length: 6 }, () => nobody), [placed(1, 2, 3)]]) });
+        const [door] = pinsOf(120, wayOut);
+        if (!own || !door) throw new Error('two marks');
+        const next = { locationId: 'field-183', pinId: 'goal_step_church' };
+        expect([goalPinVisible(own, next), goalPinVisible(own, null), goalPinVisible(door, next), goalPinVisible(door, null)]).toEqual([true, false, true, true]);
+        expect([goalPinMarked(own, next), goalPinMarked(door, next), goalPinMarked(door, { locationId: 'field-120', pinId: 'exit_f120_1' })]).toEqual([true, false, true]);
     });
 
     it('FF7-37: the World Map has a mark at the way in a step asks for', () => {

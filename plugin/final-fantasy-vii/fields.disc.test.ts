@@ -269,10 +269,12 @@ describe.runIf(file !== undefined)('Final Fantasy VII: a real disc', () => {
                     const under = groundUnder(triangles, x, y);
                     if (under.length > 0 && Math.min(...under.map(z => Math.abs(z - height))) > A_STEP) inTheAir.push(id);
                 }
-                return pins.map(p => `${p.goal?.locationId} ${p.id} ${p.label}`);
+                expect(pins.filter(p => !p.goal?.always).map(p => p.label).filter(label => !steps.some(s => s.title === label))).toEqual([]);
+                return pins.map(p => `${p.goal?.locationId} ${p.id}`);
             });
             expect(steps.length).toBeGreaterThan(110);
-            expect(drawn.sort()).toEqual(steps.map(s => `${s.locationId} ${s.pinId} ${s.title}`).sort());
+            /* two steps may go to one door */
+            expect(drawn.sort()).toEqual([...new Set(steps.map(s => `${s.locationId} ${s.pinId}`))].sort());
             expect(inTheAir).toEqual(FF7_GOALS_OFF_THE_GROUND);
         });
     });

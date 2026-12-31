@@ -23,6 +23,8 @@ export interface Ff7BossFight {
 
 export const FF7_UNNAMED = 'Boss';
 
+export const ff7BossPinId = (id: string): string => `boss_${id}`;
+
 export const FF7_BOSS_FIGHTS: readonly Ff7BossFight[] = [
     { id: 'guard_scorpion', label: 'Guard Scorpion', field: 125, person: 7, fights: [324], step: 'step_reactor1_bomb' },
     { id: 'air_buster', label: 'Air Buster', field: 127, person: 7, spot: 1, fights: [364], step: 'step_reactor5_bridge' },

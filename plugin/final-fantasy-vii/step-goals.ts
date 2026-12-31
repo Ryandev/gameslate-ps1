@@ -1,5 +1,6 @@
-import { guardNotNull, type MapLandmark } from '@mabelguide/sdk';
-import type { Ff7Exit, FieldPoint } from './field-file.js';
+import { guard, guardNotNull, type MapLandmark } from '@mabelguide/sdk';
+import { ff7BossPinId } from './boss-fights.js';
+import type { FieldPoint } from './field-file.js';
 import { ff7PersonSpots } from './field-finds.js';
 import { WALKTHROUGH } from './notes/walkthrough.js';
 import { ff7FieldLocation, FF7_WORLD_ID } from './source.js';
@@ -9,11 +10,14 @@ import type { Ff7Entrance } from './world-entrances.js';
 
 /*
  * Next's mark on the Map (FF7-37): what in a step's own place the player goes to for it, as the game's own numbers. Where that is
- * comes off the player's disc. The pin has the step's title and is there only while Next says the same words, so it tells nothing more.
+ * comes off the player's disc. A pin of its own has the step's title and is there only while Next says the same words, so it tells nothing more.
  */
 type Goal =
     /** A way out, by its slot in the field's own list. */
     | { readonly exit: number }
+    /** One of the great fights (`boss-fights.ts`), or a shop, by whoever keeps it. */
+    | { readonly boss: string }
+    | { readonly shop: number }
     /** Somebody or a line on the ground, by its place among the field's people, and which of the spots its scripts put it on, 0 for the first. */
     | { readonly person: number; readonly spot?: number }
     /** On the World Map: the way into a field. */
@@ -23,13 +27,13 @@ type Goal =
 export const FF7_STEP_GOALS: Readonly<Record<string, Goal>> = {
     step_station_guards: { exit: 0 },
     step_reactor1_down: { exit: 1 },
-    step_reactor1_bomb: { person: 7 },
+    step_reactor1_bomb: { boss: 'guard_scorpion' },
     step_reactor1_escape: { exit: 1 },
     step_sector8_streets: { exit: 0 },
     step_train_home: { person: 34, spot: 1 },
     step_seventh_heaven: { person: 20, spot: 1 },
     step_bar_night: { person: 8 },
-    step_sector7_shops: { person: 9 },
+    step_sector7_shops: { shop: 9 },
     step_board_train: { person: 17, spot: 1 },
     step_train_cars: { person: 29 },
     step_tunnel_vent: { person: 2 },
@@ -75,7 +79,7 @@ export const FF7_STEP_GOALS: Readonly<Record<string, Goal>> = {
     step_junon_parade: { person: 10 },
     step_junon_sendoff: { person: 20 },
     step_ship_friends: { person: 15 },
-    step_ship_engine: { person: 15 },
+    step_ship_engine: { boss: 'ship' },
     step_costa_del_sol: { exit: 6 },
     step_mt_corel: { exit: 1 },
     step_north_corel: { person: 4 },
@@ -104,7 +108,7 @@ export const FF7_STEP_GOALS: Readonly<Record<string, Goal>> = {
     step_temple_murals: { person: 7 },
     step_temple_exit: { person: 4 },
     step_gongaga_wake: { person: 11 },
-    step_bone_village: { person: 4 },
+    step_bone_village: { shop: 4 },
     step_sleeping_forest: { exit: 3 },
     step_forgotten_capital: { exit: 1 },
     step_capital_night: { person: 10 },
@@ -135,7 +139,7 @@ export const FF7_STEP_GOALS: Readonly<Record<string, Goal>> = {
     step_raid_ducts: { exit: 0 },
     step_raid_tunnels: { person: 15 },
     step_raid_hq: { person: 15 },
-    step_raid_left: { person: 13 },
+    step_raid_left: { boss: 'proud_clod' },
     step_raid_cannon: { person: 3 },
     step_disc3_prepare: { person: 5 },
     step_final_descent: { person: 3 },
@@ -145,7 +149,17 @@ export const FF7_STEP_GOALS: Readonly<Record<string, Goal>> = {
     step_final_battle: { person: 12 },
 };
 
-export const ff7GoalPin = (step: string): string => `goal_${step}`;
+/**
+ * The pin a step names. A way out, a fight or a shop has one already, which takes the mark: a second one on top would take the
+ * tap from it, and its card says more. Anything else gets one of its own.
+ */
+export function ff7GoalPin(step: string): string {
+    const [goal, field] = [FF7_STEP_GOALS[step], FF7_STEP_PLACE[step]];
+    if (goal && 'exit' in goal) return `exit_f${field}_${goal.exit}`;
+    if (goal && 'boss' in goal) return ff7BossPinId(goal.boss);
+    if (goal && 'shop' in goal) return `shop_f${field}_${goal.shop}`;
+    return `goal_${step}`;
+}
 
 const TITLES: ReadonlyMap<string, string> = new Map(WALKTHROUGH.flatMap(c => c.steps).map(step => [step.id, step.title]));
 
@@ -157,24 +171,26 @@ function pinFor(step: string, locationId: string, world: MapLandmark['world']): 
     return { id, label, world, kind: 'poi', goal: { locationId, pinId: id }, revealWhen: FF7_SAFE_TO_NAME };
 }
 
-function spotOf(goal: Goal, exits: readonly Ff7Exit[], spots: readonly (readonly FieldPoint[])[]): FieldPoint | undefined {
-    if ('exit' in goal) {
-        const line = exits.find(e => e.slot === goal.exit)?.line;
-        return line && [(line[0][0] + line[1][0]) / 2, (line[0][1] + line[1][1]) / 2, (line[0][2] + line[1][2]) / 2];
-    }
-    return 'person' in goal ? spots[goal.person]?.[goal.spot ?? 0] : undefined;
-}
-
-/** The marks of the steps that are in this field. One whose thing the disc hasn't got stops the field: it would point at nothing. */
-export function ff7GoalPins(field: number, { exits, script }: { readonly exits: readonly Ff7Exit[]; readonly script: Uint8Array }, placeOf: (spot: FieldPoint) => [number, number, number]): MapLandmark[] {
+/** A field's pins with Next's marks: on the pin a step names, or on one more. A step whose thing the disc hasn't got stops the field. */
+export function withFf7Goals(field: number, pins: readonly MapLandmark[], script: Uint8Array, placeOf: (spot: FieldPoint) => [number, number, number]): MapLandmark[] {
     const steps = Object.entries(FF7_STEP_GOALS).filter(([step]) => FF7_STEP_PLACE[step] === field);
-    if (steps.length === 0) return [];
+    if (steps.length === 0) return [...pins];
     const spots = ff7PersonSpots(script);
-    return steps.map(([step, goal]) => {
-        const spot = spotOf(goal, exits, spots);
-        guardNotNull(spot, () => `field ${field} has nothing where ${step} is`);
-        return pinFor(step, ff7FieldLocation(field), placeOf(spot));
-    });
+    const locationId = ff7FieldLocation(field);
+    const [marked, more] = [new Set<string>(), new Array<MapLandmark>()];
+    for (const [step, goal] of steps) {
+        const missing = (): string => `field ${field} has nothing where ${step} is`;
+        if ('person' in goal) {
+            const spot = spots[goal.person]?.[goal.spot ?? 0];
+            guardNotNull(spot, missing);
+            more.push(pinFor(step, locationId, placeOf(spot)));
+        } else {
+            const id = ff7GoalPin(step);
+            guard(pins.some(pin => pin.id === id), missing);
+            marked.add(id);
+        }
+    }
+    return [...pins.map(pin => (marked.has(pin.id) ? { ...pin, goal: { locationId, pinId: pin.id, always: true } } : pin)), ...more];
 }
 
 /** The World Map's: each at the way in the step asks for. */
