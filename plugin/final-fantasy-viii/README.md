@@ -4,19 +4,19 @@
 
 | Game | Builds | Map & Layers | Camera | Live on Map | Pins & Wayfind | Inventory & Missions | Ref & AI |
 |---|---|---|---|---|---|---|---|
-| [Final Fantasy VIII](README.md) | `SLUS-00892.0c172592` (unit), `SLUS-00908.0c172592` (unit), `SLUS-00909.0c172592` (unit), `SLUS-00910.0c172592` (shared saves) | Textured 2D · per-room | pan/zoom, 2D rotate | player (heading) | exits, items, objectives, POIs, notes | items (full)+game icons; missions (side) | ref (3), chips |
+| [Final Fantasy VIII](README.md) | `SLUS-00892.0c172592` (shared saves), `SLUS-00908.0c172592` (unit), `SLUS-00909.0c172592` (unit), `SLUS-00910.0c172592` (shared saves) | Textured 2D · per-room | pan/zoom, 2D rotate | player (heading) | exits, items, objectives, POIs, notes | items (full)+game icons; missions (side) | ref (3), chips |
 
-**2 stars: 37%**
+**2 stars: 39%**
 
-Map 6 of 24, Items 4 of 9, Missions 0 of 7, Manual 3 of 14, Chat 1 of 3
+Map 8 of 24, Items 4 of 9, Missions 0 of 7, Manual 3 of 14, Chat 1 of 3
 
 Not in this game: 3D tilt (Each place is one painting, seen from one side); Height shading (Each place is one painting, with its height painted in); Floor names as in the game (Places have no floors to name); Other floors shown faintly (Places have no floors to show); Enemies (Nearly every enemy is met at random, and is not there to see before the fight); Enemy pictures (Nearly every enemy is met at random, and is not there to see before the fight); Rivals and other players (Nobody races you); Tap a stair to change floor (Places have no floors to change); Timeline or best results (Nothing in the game happens at a set time)
 
 <!-- mabel:game-support:end -->
 
-Every place on the game's own paintings with you on them, and what you hold, read live from the US release. One run on the PC
-has been compared with the game's screen, on disc 4 (Verification). **Mabel doesn't read yet how far the story is, so Missions has
-no next step, and most side quests and all enemies stay back.** The World Map and fights haven't been seen beside it either.
+Every place on the game's own paintings and the World Map with you on them, and what you hold, read live from the US release. Two runs
+on the PC have been compared with the game's screen, on discs 1 and 4 (Verification). **Mabel doesn't read yet how far the story is, so Missions has
+no next step, and most side quests and all enemies stay back.**
 
 ## Builds & Asset Extraction
 
@@ -88,9 +88,10 @@ file, compared here; it was not built here.
 - **Not tracked:** how far the story is. Missions says that it can't read your progress: every chapter is listed and each step says "Not seen
   yet" until you reveal it. A side quest shows only once it is done, by a Guardian Force that has joined or a thing that is held. The story's
   fights, the enemies and the ways in on the World Map wait too. All of them are written.
-- **Not tracked:** where you are on the World Map. Mabel shows the map without you on it, and always as it is early in the story.
-- **Not tracked:** that a fight is on. The Map stays on the place, and HP is left out until the fight is over: the game counts it elsewhere then.
-- **Not tracked:** what has been picked up, so a pin stays open once its thing is taken; and who has which Guardian Force.
+- **Not tracked:** how far the World Map has come: it is always as it is early in the story.
+- **Not tracked:** HP in a fight. It is left out until the fight is over: the game counts it elsewhere then.
+- **Not tracked:** the rare cards once won. One that you hold is in Inventory.
+- **Not shown:** who has a Guardian Force, when it is somebody who isn't in the party.
 - **Not shown:** the draw points already found: the save says only whether each was drawn from lately, not that it was ever seen.
 - **Not shown:** pins for card players and shops, for a dozen things given once by somebody the script puts in place later (three
   magazines among them), and for one of several things given by chance.
@@ -106,7 +107,7 @@ file, compared here; it was not built here.
 
 ## Verification
 
-**On the game (2026-12-31).** Disc 4 in RetroArch with Beetle PSX HW, headless and with no sound, from one shared save. A list of presses
+**On the game, disc 4 (2026-12-31).** RetroArch with Beetle PSX HW, headless and with no sound, from one shared save. A list of presses
 written before each run loaded it, and the decoder, with every group on, was read once a second beside the game's pictures and Mabel's own
 Map. Disc 1 was started too, with the same card changed to an early place: its disc id was told and its title read as the title, and
 then the game asked for disc 4. The saves and pictures are not here.
@@ -115,24 +116,34 @@ then the game asked for disc 4. The saves and pictures are not here.
 |---|---|
 | `place` | The Clock Tower, by the menu's own name for it; the place outside it, as he walked there; the title; the menu opened and closed five times. While a place loads there is no spot |
 | `position` | Four ways walked in the Clock Tower: the spot moved and the arrow turned as he did, and it lies where he stands on the picture |
-| `party` | Zell, Squall and Irvine, each at level 100 with 9999 HP. The order was wrong and is mended (below) |
+| `worldMap` | Out of the front gate, and four walks: the spot moved and the arrow turned as he did, by the Garden, the coast and the mountains |
+| `party` | Zell, Squall and Irvine, each at level 100 with 9999 HP, in the menu's order |
 | `spells` | The first four of Zell's magic, name and number: Aura 95, Life 97, Full-life 100, Esuna 100 |
 | `guardians` | All 16 on the menu's page of them. A save with some still missing has not been seen |
+| `junctions` | One: Quezacotl's page marks Quistis, and so does her record. She isn't in the party, so Inventory has no line for it |
 | `gil` | 1,349,565 in the menu |
 | `playtime` | 89:54 in the menu, and it went on as the clock did |
 | `seed` | Level 29 in the menu |
 | `items` | The first page, eleven names and numbers, from Hero 100 to Antidote 11 |
 | `cards` | The first page, eleven names and numbers, from Geezard 16 to Cockatrice 7, and the total of 606 |
+| `fights` | One, from its first page to the World Map again. No HP was given in it; Squall ended it on 9918, and had 9918 after |
+| `finds` | "Received [Weapons Monthly, April Issue]!" in Squall's room: its mark went on, and one in the bag became two |
 
-Each list was seen on one page and never changing: one table gives the names and one loop reads them all.
+But for that magazine, each list was seen on one page and never changing: one table gives the names and one loop reads them all.
 
-What the run showed wrong, and what was changed, by ff8-decomp's names and the memory kept from the run. **Neither has been seen in a run since:**
+What the run showed wrong, and what was changed, by ff8-decomp's names and the memory kept from the run. The run of disc 1 below has the first right:
 
 - **The party's order.** The reader took the list of who joined (`battleParty`: Squall, Zell, Irvine). The menu goes by `partyMembers`, which held Zell,
   Squall, Irvine in the same memory.
 - **"Please insert disc 4"** read as the Garden's front gate. The game shows that page while the disc the save needs (`expectedDiscId`, 4 then) isn't the
   one in the drive (`discId`, 1 then; 4 in the runs of disc 4). It is loading now, with no place. The page at the end of a disc has a program number of
-  its own, which no run has shown.
+  its own, which no run has shown. No run has come to either page since; on the memory kept from the first, this reader says loading.
+
+**On the game, disc 1 (2026-12-31).** The same way, four loads of that save put at the Garden's front gate and in Squall's room, early in the story.
+
+- **The Junction page:** while Zell's own was open the game's list of the party had only him, and Squall and Irvine left Inventory. The party stays as
+  last seen now: held by a test, and right on the memory kept from this run, played through in its order.
+- **The card club's scene** took one load; the bit that starts it was cleared for the next.
 
 **The same save, read off the card (2026-12-30).** One card from [MemCard-Pro-Packs](https://github.com/Pezz82/MemCard-Pro-Packs) (MIT by its own licence file; its save by
 Space Ace, 2000, from GameFAQs), its `SLUS-00892` card, sha1 `c463f4c07b84963c2e14077e0a0d1424e9d3f453`, read by this decoder, never on the game (2026-12-30). Its sum is right by the game's own way
@@ -152,14 +163,11 @@ the disc tests read every field, the World Map, the enemies and the scripts' mar
 
 | Group | What | What would lift it |
 |---|---|---|
-| `worldMap` | Where the player is on the World Map | A walk there each way |
-| `junctions` | Who has each Guardian Force | The menu's page of one |
-| `story` | How far the story is, and which of the four World Maps it is | The World Map as an early save has it, or a scene that moves it on |
-| `fights` | That a fight is on | One fight, to the page after it |
-| `finds` | What was picked up, and the rare cards once won | Something taken, or a card game won |
+| `story` | How far the story is, and which of the four World Maps it is | A scene that moves it on. At 177 the game played the scene its script has for 177 and no other, but no run has seen it change |
+| `cardsWon` | The rare cards once won | A card game won |
 
 ### Next
 
-1. The World Map, a fight, a Guardian Force's page and something picked up, from a save that disc 1 takes.
+1. The scene after count 177, to its end.
 2. Early and middle saves, one from the dream among them, and discs 2 and 3 in the emulator.
 3. How many units a metre is (`unitsPerMeter` in `pack.ts` is a stand-in).

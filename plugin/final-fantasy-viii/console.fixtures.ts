@@ -40,7 +40,7 @@ export function seedSave(write: (offset: number, size: 1 | 2 | 4, value: number)
     }
     MEMBERS.forEach((record, slot) => { write(party.at + slot, 1, record); });
     /* the same people in the order they joined */
-    JOINED.forEach((who, slot) => { write(0xd38 + slot, 1, who); });
+    JOINED.forEach((who, slot) => { write(party.joined + slot, 1, who); });
     write(marks.at + FF8_SAVE.discNeeded, 1, DISC);
     write(marks.at + FF8_SAVE.seed, 2, 1099);
     write(marks.at + FF8_SAVE.story, 2, 350);

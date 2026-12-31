@@ -5,7 +5,7 @@
     {
       "id": "SLUS-00892.0c172592",
       "label": "US Disc 1 (SLUS_008.92)",
-      "verification": "unit_only"
+      "verification": "shared_save"
     },
     {
       "id": "SLUS-00908.0c172592",
@@ -93,12 +93,12 @@
       "seen": "All 851 places and the four World Maps were built from the four US discs."
     },
     "map.playerPosition": {
-      "state": "partial",
-      "note": "In every place but the World Map: you aren’t on that one yet."
+      "state": "yes",
+      "seen": "Compared with the game’s own screens, in places and on the World Map."
     },
     "map.playerHeading": {
-      "state": "partial",
-      "note": "In every place but the World Map: you aren’t on that one yet."
+      "state": "yes",
+      "seen": "Compared with the game’s own screens, in places and on the World Map."
     },
     "map.fogOfWar": {
       "state": "no"
@@ -264,7 +264,7 @@
     },
     "chat.knowsYourGame": {
       "state": "partial",
-      "note": "The place, who leads the party, their HP and the gil. Not that a fight is on."
+      "note": "The place, a fight, who leads the party, their HP and the gil. Not how far the story is."
     },
     "chat.suggestions": {
       "state": "yes",

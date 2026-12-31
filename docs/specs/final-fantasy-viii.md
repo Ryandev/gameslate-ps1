@@ -46,3 +46,5 @@ Asked for by the maintainer. A first version, 2026-12-30, made without starting 
   one the story has come to by then.
 - **FF8-20** While the game asks for another disc it is loading, and no place: neither the one the save is in nor the one
   the player came from.
+- **FF8-21** While somebody's own page of the menu is open, when the game's list of the party has only them, the party
+  stays as it was last seen, with what each has by now.

@@ -14,6 +14,12 @@ export interface Ff8Person {
 export interface Ff8Save {
     /** Those in the party, in the menu's order; nobody for an empty place. */
     readonly party: readonly (Ff8Person | null)[];
+    /** Whose record is in each place of it. */
+    readonly partyRecords: readonly number[];
+    /** How many the game's other list of the party has. */
+    readonly joined: number;
+    /** Everybody with a record, whether or not they are in the party. */
+    readonly people: readonly (Ff8Person | null)[];
     readonly guardians: readonly { readonly id: number; readonly hp: number }[];
     readonly gil: number;
     readonly items: ReadonlyMap<number, number>;
@@ -46,10 +52,9 @@ function countsIn(save: Bytes, at: number, slots: number): Map<number, number> {
     return held;
 }
 
-/** The person whose record this is, or in the dream whoever has it for now; null for an empty place, or one with no name. */
+/** The person whose record this is, or in the dream whoever has it for now; null for one with no name. */
 function personIn(save: Bytes, record: number): Ff8Person | null {
     const { people, party } = FF8_SAVE;
-    if (record >= people.count) return null;
     const at = people.at + record * people.stride;
     const who = save.readUInt8(at + people.actsAs);
     if (who >= party.all) return null;
@@ -63,12 +68,26 @@ function personIn(save: Bytes, record: number): Ff8Person | null {
     };
 }
 
+/** How many places of a party's list are taken. */
+export const ff8PartySize = (list: readonly number[]): number => list.filter(n => n !== FF8_SAVE.party.empty).length;
+
+/** The same save with this list for its party. */
+export function withFf8Party(save: Ff8Save, partyRecords: readonly number[]): Ff8Save {
+    return { ...save, partyRecords, party: partyRecords.map(record => save.people[record] ?? null) };
+}
+
 export function readFf8Save(save: Bytes): Ff8Save {
-    const { guardians, party, items, marks, cards } = FF8_SAVE;
-    const walking = upTo(party.slots).map(slot => personIn(save, save.readUInt8(party.at + slot)));
+    const { guardians, party, people, items, marks, cards } = FF8_SAVE;
+    const listAt = (at: number): number[] => upTo(party.slots).map(slot => save.readUInt8(at + slot));
+    const partyRecords = listAt(party.at);
+    const everybody = upTo(people.count).map(record => personIn(save, record));
+    const walking = partyRecords.map(record => everybody[record] ?? null);
     const isDream = walking.some(person => person !== null && person.who >= party.dreamers);
     return {
         party: walking,
+        partyRecords,
+        joined: ff8PartySize(listAt(party.joined)),
+        people: everybody,
         guardians: upTo(guardians.count)
             .filter(id => (save.readUInt8(guardians.at + id * guardians.stride + guardians.isHere) & 1) === 1)
             .map(id => ({ id, hp: save.readUInt16LE(guardians.at + id * guardians.stride + guardians.hp) })),

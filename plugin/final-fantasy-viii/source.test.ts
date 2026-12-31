@@ -26,18 +26,19 @@ const recordAt = (who: number): number => FF8_RAM.save + FF8_SAVE.people.at + wh
 const without = (group: Ff8EvidenceGroup): Set<Ff8EvidenceGroup> => new Set([...FF8_ALL_GROUPS].filter(g => g !== group));
 
 describe('FF8-01: a value is live only once a run has shown it', () => {
-    it('ships what the run of the README showed and nothing of the rest', () => {
+    it('ships what the runs of the README showed and nothing of the rest', () => {
         const poll = (psx: Console) => ff8SourceFor(FF8_BUILDS).createSession(psx.memory)?.poll();
         const state = poll(seedFf8Console());
-        expect(state).toMatchObject({ phase: 'in_stage', locationId: 'field-232', position: { x: -40, z: 253, headingDeg: 90 }, flags: {} });
-        expect(state?.counters).toMatchObject({ who: 3, place0_person3_hp: 303, magic3_1: 13, gil: 123_456, playtimeMs: 125_000, seedLevel: 10, item_1: 9, cards: 5, guardians: 2 });
+        expect(state).toMatchObject({ phase: 'in_stage', locationId: 'field-232', position: { x: -40, z: 253, headingDeg: 90 }, flags: { inBattle: false } });
+        expect(state?.counters).toMatchObject({ who: 3, place0_person3_hp: 303, magic3_1: 13, gil: 123_456, playtimeMs: 125_000, seedLevel: 10, item_1: 9, cards: 5, guardians: 2, guardian_0_with: 0 });
         expect(state?.inventory).toEqual(['item_1', 'item_33', 'guardian_0', 'guardian_2', 'card_0', 'card_76', 'card_78']);
-        for (const id of ['storyProgress', 'worldStage', 'guardian_0_with']) expect(state?.counters).not.toHaveProperty(id);
-        expect(state?.flagSets).toBeUndefined();
-        /* the World Map without the player on it, and a fight that isn't said to be one, without HP */
-        expect(poll(seedFf8Console(FF8_PROGRAM.world))).toMatchObject({ locationId: FF8_WORLD_ID, position: null });
+        expect(state?.flagSets?.[FF8_MARKS_SET]?.[450]).toBe(0b10);
+        expect(state?.flagSets).not.toHaveProperty(FF8_CARDS_WON_SET);
+        for (const id of ['storyProgress', 'worldStage']) expect(state?.counters).not.toHaveProperty(id);
+        /* the first of the World Maps, whichever the story is at */
+        expect(poll(seedFf8Console(FF8_PROGRAM.world))).toMatchObject({ locationId: FF8_WORLD_ID, position: { x: 4000, z: -9000, headingDeg: 90 } });
         const fight = poll(seedFf8Console(FF8_PROGRAM.battle));
-        expect(fight).toMatchObject({ locationId: 'field-232', flags: {}, counters: { who: 3 } });
+        expect(fight).toMatchObject({ locationId: 'field-232', flags: { inBattle: true }, counters: { who: 3 } });
         expect(fight?.counters).not.toHaveProperty('place0_person3_hp');
     });
 
@@ -72,7 +73,9 @@ describe('FF8-01: a value is live only once a run has shown it', () => {
         expect(known(seedFf8Console()).inventory).toEqual(['item_1', 'item_33', 'guardian_0', 'guardian_2', 'card_0', 'card_76', 'card_78']);
         for (const group of ['items', 'guardians', 'cards'] as const) expect(known(seedFf8Console(), without(group)).inventory).toBeUndefined();
         expect(Object.keys(known(seedFf8Console()).flagSets ?? {})).toEqual([FF8_MARKS_SET, FF8_CARDS_WON_SET]);
-        expect(known(seedFf8Console(), without('finds')).flagSets).toBeUndefined();
+        expect(Object.keys(known(seedFf8Console(), without('finds')).flagSets ?? {})).toEqual([FF8_CARDS_WON_SET]);
+        expect(Object.keys(known(seedFf8Console(), without('cardsWon')).flagSets ?? {})).toEqual([FF8_MARKS_SET]);
+        expect(known(seedFf8Console(), new Set<Ff8EvidenceGroup>(['place'])).flagSets).toBeUndefined();
         expect(known(seedFf8Console(FF8_PROGRAM.battle), without('fights')).flags).toEqual({});
         expect(known(seedFf8Console(), without('position'))).toMatchObject({ position: null, locationId: 'field-232' });
         const outside = seedFf8Console(FF8_PROGRAM.world);
@@ -130,8 +133,42 @@ describe('FF8-02: what is read, and from where', () => {
     it('FF8-02: has the party in the menu’s order, not in the one they joined in', () => {
         const psx = seedFf8Console();
         [1, 0, 2].forEach((record, slot) => { psx.write(FF8_RAM.save + FF8_SAVE.party.at + slot, 1, record); });
-        [0, 1, 2].forEach((who, slot) => { psx.write(FF8_RAM.save + 0xd38 + slot, 1, who); });
+        [0, 1, 2].forEach((who, slot) => { psx.write(FF8_RAM.save + FF8_SAVE.party.joined + slot, 1, who); });
         expect(known(psx).counters).toMatchObject({ who: 1, member2Who: 0, member3Who: 2 });
+    });
+
+    describe('FF8-21: while somebody’s own page of the menu is open', () => {
+        const list = (psx: Console, records: readonly number[]) => { records.forEach((record, slot) => { psx.write(FF8_RAM.save + FF8_SAVE.party.at + slot, 1, record); }); };
+        const pageOf = (psx: Console, record: number) => { psx.write(FF8_RAM.program, 2, FF8_PROGRAM.menu); list(psx, [record, 0xff, 0xff]); };
+
+        it('still has the whole party, with what each has by now', () => {
+            const psx = seedFf8Console();
+            const session = ff8SourceFor(FF8_BUILDS, FF8_ALL_GROUPS).createSession(psx.memory);
+            expect(session?.poll()?.counters).toMatchObject({ who: 3, member2Who: 0, guardian_0_with: 0 });
+            pageOf(psx, 0);
+            psx.write(recordAt(3) + FF8_SAVE.people.hp, 2, 111);
+            expect(session?.poll()?.counters).toMatchObject({ who: 3, member2Who: 0, place0_person3_hp: 111, place1_person0_hp: 300, guardian_0_with: 0 });
+            /* closed again, with the two in the other order */
+            list(psx, [0, 3, 0xff]);
+            expect(session?.poll()?.counters).toMatchObject({ who: 0, member2Who: 3 });
+            pageOf(psx, 3);
+            expect(session?.poll()?.counters).toMatchObject({ who: 0, member2Who: 3 });
+        });
+
+        it('has only that one where Mabel came to it on that page, and one who walks alone stays alone', () => {
+            const late = seedFf8Console();
+            pageOf(late, 0);
+            const first = ff8SourceFor(FF8_BUILDS).createSession(late.memory)?.poll();
+            expect(first?.counters).toMatchObject({ who: 0 });
+            expect(first?.counters).not.toHaveProperty('member2Who');
+            /* two walk, then one leaves: both of the game’s lists say so */
+            const psx = seedFf8Console();
+            const session = ff8SourceFor(FF8_BUILDS).createSession(psx.memory);
+            session?.poll();
+            pageOf(psx, 0);
+            [0, 0xff, 0xff].forEach((who, slot) => { psx.write(FF8_RAM.save + FF8_SAVE.party.joined + slot, 1, who); });
+            expect(session?.poll()?.counters).not.toHaveProperty('member2Who');
+        });
     });
 
     it('FF8-11: calls each of the eleven who walk with the player by their own number, whichever place they have', () => {

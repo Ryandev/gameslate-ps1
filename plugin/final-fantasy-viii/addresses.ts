@@ -50,10 +50,10 @@ export const FF8_SAVE = {
     items: { at: 0xb44, slots: 198 },
     seconds: 0xcd0,
     /**
-     * Whose records walk with the player, in the order the menu has them; 0xff for an empty place. The save has the same three once more
-     * at 0xd38, in the order they joined. Those of the dream are numbered from `dreamers`, and use the record of whoever they stand in for.
+     * Whose records walk with the player, in the order the menu has them; 0xff for an empty place. The save has the same three once more,
+     * by their own numbers, in the order they joined: `joined`. Those of the dream are numbered from `dreamers`, and use the record of whoever they stand in for.
      */
-    party: { at: 0xaf4, slots: 3, dreamers: 8, all: 11 },
+    party: { at: 0xaf4, joined: 0xd38, slots: 3, empty: 0xff, dreamers: 8, all: 11 },
     /** The scripts' own variables, the first of them. */
     marks: { at: 0xd60, bytes: 1024 },
     /** Inside the scripts' variables: the SeeD level is this in hundreds. */

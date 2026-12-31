@@ -5,6 +5,7 @@ import { FF8_TRACKED, type Ff8EvidenceGroup } from './evidence.js';
 import { FF8_COMMON_CARDS, FF8_ITEMS } from './names.js';
 import { ff8CardId, FF8_CARDS_WON_SET, FF8_GAME_ID, FF8_MARKS_SET, FF8_MENUS_ID, FF8_WORLD_STAGE, ff8FieldLocation, ff8IsWorldField, ff8WorldAt } from './places.js';
 import { readFf8Raw, type Ff8Raw } from './raw.js';
+import { ff8PartySize, withFf8Party } from './save.js';
 
 type Tracked = ReadonlySet<Ff8EvidenceGroup>;
 
@@ -79,7 +80,11 @@ function countersOf(raw: Ff8Raw, tracked: Tracked): Record<string, number> {
 }
 
 function flagSetsOf({ save }: Ff8Raw, tracked: Tracked): Pick<GameState, 'flagSets'> {
-    return tracked.has('finds') ? { flagSets: { [FF8_MARKS_SET]: [...save.marks], [FF8_CARDS_WON_SET]: [...save.cardsWon] } } : {};
+    const sets = {
+        ...(tracked.has('finds') ? { [FF8_MARKS_SET]: [...save.marks] } : {}),
+        ...(tracked.has('cardsWon') ? { [FF8_CARDS_WON_SET]: [...save.cardsWon] } : {}),
+    };
+    return Object.keys(sets).length > 0 ? { flagSets: sets } : {};
 }
 
 /** The numbers left out are ones the game never sets while somebody plays. */
@@ -121,19 +126,36 @@ export function ff8State(raw: Ff8Raw, asOf: number, tracked: Tracked = FF8_TRACK
     };
 }
 
+/**
+ * While somebody's own page of the menu is open the game cuts its list of the party to that one, for its sums, and the other list still has
+ * them all. Till it is whole again the party is the one seen last.
+ */
+function ff8WholeParty(): (raw: Ff8Raw) => Ff8Raw {
+    let seen: readonly number[] | null = null;
+    return raw => {
+        const { partyRecords, joined } = raw.save;
+        const isCut = raw.program === FF8_PROGRAM.menu && ff8PartySize(partyRecords) < joined;
+        if (!isCut) seen = partyRecords;
+        return isCut && seen !== null ? { ...raw, save: withFf8Party(raw.save, seen) } : raw;
+    };
+}
+
 export const ff8SourceFor = (builds: readonly Ff8Build[], tracked: Tracked = FF8_TRACKED): GamePlugin => ({
     gameId: FF8_GAME_ID,
     stateSchemaVersion: 2,
     capabilities: ['location', 'map_2d', 'inventory', 'stats', 'chat_chips'],
     supportedBuildIds: new Map(builds.map(b => [b.id, { region: `Final Fantasy VIII (US Disc ${b.disc})` }])),
     executableHints: [],
-    createSession: memory => ({
-        poll: () => {
-            const raw = readFf8Raw(memory);
-            return raw ? ff8State(raw, Date.now(), tracked) : null;
-        },
-        close: () => undefined,
-    }),
+    createSession: memory => {
+        const whole = ff8WholeParty();
+        return {
+            poll: () => {
+                const raw = readFf8Raw(memory);
+                return raw ? ff8State(whole(raw), Date.now(), tracked) : null;
+            },
+            close: () => undefined,
+        };
+    },
 });
 
 export const ff8Source: GamePlugin = ff8SourceFor(FF8_BUILDS);
