@@ -8,9 +8,11 @@ import { suikoden2Path, Suikoden2Disc } from './disc.js';
 import { blockedCells } from './ground.js';
 import { paintSuikoden2Ground } from './paint.js';
 import { SUIKODEN2_PLACES, SUIKODEN2_SCENES, SUIKODEN2_WORLDS } from './places.js';
-import { readSuikoden2Events } from './script.js';
+import { COMMAND2, readSuikoden2Events, readSuikoden2Figures } from './script.js';
 import { waysOf } from './ways.js';
 
+/** The hero and his party come before a screen's own figures in a script's count. */
+const PARTY = 8;
 const FILES = [...SUIKODEN2_PLACES.flatMap(p => p.files), ...SUIKODEN2_SCENES].sort();
 
 describe('Suikoden II’s disc', () => {
@@ -46,6 +48,26 @@ describe('Suikoden II’s disc', () => {
         expect(empty).toEqual([]);
         expect(count.grounds).toBeGreaterThan(450);
         expect(count.events).toBe(21_613);
+    }, wholeGame);
+
+    it.runIf(ROM)('SUIKO2-13: no script on it shows, hides or moves a part of the ground: only somebody, or a thing of its own that the Map doesn’t draw', () => {
+        const disc = new Suikoden2Disc(openRom());
+        const orders: ReadonlySet<number> = new Set([COMMAND2.show, COMMAND2.hide, COMMAND2.put]);
+        const strays: string[] = [];
+        let given = 0;
+        for (const file of FILES) {
+            const area = disc.area(file);
+            for (const screen of area.screens()) {
+                const last = PARTY + readSuikoden2Figures(area, screen).length;
+                for (const { number, commands } of readSuikoden2Events(area, screen)) for (const { kind, args: [whom = -1] } of commands) {
+                    if (!orders.has(kind)) continue;
+                    given++;
+                    if (whom < 0 || whom >= last) strays.push(`${file} ${screen.number} ${number}: ${whom} of ${last}`);
+                }
+            }
+        }
+        expect(strays).toEqual([]);
+        expect(given).toBeGreaterThan(20_000);
     }, wholeGame);
 
     it.runIf(ROM)('SUIKO2-03: wherever the party is set down it can stand', () => {

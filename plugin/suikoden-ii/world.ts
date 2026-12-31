@@ -12,7 +12,8 @@ import type { SuikodenGround, Spot } from '../suikoden/ground.js';
  */
 const [TILE, SHEET_TILES, SHEET_BYTES, SHEET_ROW_BYTES, COLOURS, SEE_THROUGH, NO_BLEND] = [8, 256, 8192, 64, 16, 0x8000, 4];
 const UNSEEN = 0xf000;
-/** Behind the water's own tiles the game draws a light that goes from 255 at the top of the TV to 32 at its foot: this is the middle. */
+/** Behind the water's own tiles the game draws a light that goes from 255 at the top of the TV to 32 at its foot: this is the middle.
+ * Seen so beside the lake in a run, 2026-12-31. */
 const LIGHT_ON_WATER = 0xff8f8f8f;
 
 export interface Suikoden2World {

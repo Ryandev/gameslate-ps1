@@ -369,6 +369,8 @@ were derived from it (commit 7a4a02841257), and, for Suikoden II, in:
 - `plugin/suikoden-ii/addresses.ts`
 - `plugin/suikoden-ii/disc.ts`
 - `plugin/suikoden-ii/names.ts`
+- `plugin/suikoden-ii/people.ts`
 - `plugin/suikoden-ii/places.ts`
+- `plugin/suikoden-ii/recruits.ts`
 - `plugin/suikoden-ii/script.ts`
 (commit b8d35e12fa9c).

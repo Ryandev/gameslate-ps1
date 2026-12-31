@@ -11,6 +11,10 @@ export const SUIKODEN2_MENUS_ID = 'menus';
 /** The story's marks, and what was taken, a byte at a time. */
 export const SUIKODEN2_MARKS_SET = 'marks';
 export const SUIKODEN2_TAKEN_SET = 'taken';
+/** Who has joined, whom the player has met as one of theirs, and who can join now, a byte for each person. */
+export const [SUIKODEN2_JOINED_SET, SUIKODEN2_MET_SET, SUIKODEN2_CALLS_SET] = ['joined', 'met', 'calls'] as const;
+/** The towns that were come to, by the game's own numbers for them. */
+export const SUIKODEN2_TOWNS_SET = 'towns';
 
 export interface Suikoden2Place {
     readonly id: string;
@@ -82,21 +86,20 @@ export const SUIKODEN2_PLACES: readonly Suikoden2Place[] = [
     place(later('Greenhill', 2), 'E13', cityOf('E13')),
     town('Forest Village', 'E02'),
     place('Path to Matilda', 'E04'),
+    place(later('Path to Matilda'), 'E09'),
     place('Muse-Greenhill Checkpoint', 'E05'),
-    place(later('Muse-Greenhill Checkpoint'), 'E09'),
     place('Rokkaku Hamlet', 'F01'),
     place('Gregminster', 'F04 F02 F03', ['F04:0 Gate', 'F02:0 Outside', 'F03:0 Indoors', 'F03:7 Palace']),
     place('Banner', 'F05', ['F05:0 Outside', 'F05:1 Indoors']),
     place('Banner Pass', 'F06 F07'),
     place('Tinto', 'G01 G08 G09 G14', ['G01:0 Outside', 'G08:0 Indoors', 'G08:1 Indoors, upstairs', 'G09:0 Mayor’s house', 'G14:0 Outside, by night']),
-    place(later('Tinto'), 'G17', ['G17:0 Outside']),
+    place(later('Tinto'), 'G17 G18', ['G17:0 Outside', 'G18:0 Indoors', 'G18:1 Indoors, upstairs']),
     place('Tinto Mine', 'G02 G15 G10 G11'),
     place('Crom', 'G03 G13', ['G03:0 Outside', 'G13:0 Indoors', 'G13:1 Indoors, upstairs']),
     place('Twin Head Pass', 'G04 G16 G05'),
     town('Drakemouth Village', 'G06'),
     town('Tigermouth Village', 'G07'),
     place('Lakewest', 'H02', ['H02:0 Outside', 'H02:1 Indoors']),
-    place(later('Lakewest'), 'G18'),
     place('Two River', 'H01 H05 H06 H11 H04', ['H01:0 Human district', 'H11:0 Human district, indoors', 'H05:0 Kobold district', 'H05:1 Kobold district, indoors', 'H06:0 Winger district', 'H06:1 Winger district, indoors', 'H04:0 Sewers']),
     place(later('Two River'), 'H12'),
     place(later('Two River', 2), 'H13 H14 H15 H16 H17', ['H13:0 Human district', 'H17:0 Human district, indoors', 'H14:0 Kobold district', 'H14:1 Kobold district, indoors', 'H16:0 Winger district', 'H16:1 Winger district, indoors', 'H15:0 Sewers']),

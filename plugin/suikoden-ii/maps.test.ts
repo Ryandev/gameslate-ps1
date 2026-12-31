@@ -94,6 +94,14 @@ describe('SUIKO2-02: a screen is the game’s own ground, pixel for pixel', () =
         expect(at({ ...empty, things: [{ x: 4, y: 4, layer: 1 }] }, 32, 16)).toEqual(grey);
     });
 
+    it('SUIKO2-13: shows no figure, whatever the screen’s scripts bring onto it as it opens', () => {
+        const [show, hide, first] = [0x00, 0x01, 8];
+        const opening = (order: number): MadeUpScreen => ({ ...TOWN, events: [{ begins: [0x04, 9, 1], script: [order, first] }] });
+        const picture = (screen: MadeUpScreen): string => Buffer.from(paintSuikoden2Ground(groundOf(screen)).pixels).toString('hex');
+        const bare = picture({ ...TOWN, figures: [], events: [] });
+        for (const screen of [TOWN, opening(show), opening(hide)]) expect(picture(screen)).toBe(bare);
+    });
+
     it('puts one floor for the screens that are on one ground, and the player where the picture has them', () => {
         const [town, house] = layersOf(buildSuikoden2Part('vb05', disc()));
         const [scale = 0] = town?.affine ?? [];
