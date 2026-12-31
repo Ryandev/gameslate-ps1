@@ -14,20 +14,23 @@ import { textsNaming } from './texts-naming.js';
  * budget's clock every so many of its own steps, so the reads count the work, the same on every machine.
  */
 
-/** Clock reads of a load that took about 3 s on the dev machine (2026-12-30): all the time the app gives one. */
-const READS_OF_3_SECONDS = 309;
-/** Half of it, so a PC half as fast still loads every game. A new game fits; one that works something out twice, as two did, doesn't. */
-const MOST_CLOCK_READS = READS_OF_3_SECONDS / 2;
+/**
+ * Clock reads of a load. Fifteen games took 132 (2026-12-31), and each game about 8. Those ran in 265 ms on the gaming PC and 454 on a
+ * quiet laptop, of the 3 s the app gives, and still loaded on a machine 11 times slower than that PC. At 200 one about 7 times slower
+ * should still load them. Don't raise it again: twenty more games would leave a machine 3 or 4 times slower than the PC with none
+ * of them, for the app refuses the whole plugin. The next step is a file for each game, opened when it runs (the core's `plugin-games.md`).
+ */
+const MOST_CLOCK_READS = 200;
 /** The sdk makes two of its own as it loads, whatever the games. One for each thing a guide names was 144 more. */
 const MOST_PATTERNS = 10;
 /** Not a budget: room for the build and the load on a busy machine. */
 const SETUP_MS = 180_000;
 /**
- * Letters of the description. 3.3 million took about a quarter of a second to write out there, which is all the time a call has. The sixteen
- * games take 2,387,279 (2026-12-31), so the next game needs room made first: a condition it repeats made only once (`named-conditions.ts`), or a
- * shorter description of another game.
+ * Letters of the description. The sixteen games of 0.19.0 take 2,387,279 (2026-12-31), about 150 thousand each. Fifteen of them, 2.20 million, were
+ * written out in 42 ms on the gaming PC and 66 on the laptop, where Mabel 2.5.0 gives it 250. So 3.3 million has room for about six more.
+ * Don't raise it again: it goes with the reads above, and at 8.5 million the text no longer fits the sandbox's memory, on any machine.
  */
-const MOST_DESCRIBED = 2_400_000;
+const MOST_DESCRIBED = 3_300_000;
 /** Letters of long conditions one game writes out again. The most is 37 thousand; Resident Evil 2 had 66 with only its things' names made anew each time. */
 const MOST_REPEATED = 50_000;
 
