@@ -1,4 +1,4 @@
-import { evaluate, guard, parseMesh, type AssetOutput, type Condition } from '@mabelguide/sdk';
+import { Bytes, evaluate, guard, parseMesh, type AssetOutput, type Condition } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import type { Vec3 } from '../topdown.js';
 import { HALL, makeSrLevel, makeSrPictures, PLAIN_PICTURE, type MadeLevel } from './level.fixtures.js';
@@ -66,6 +66,16 @@ describe('Soul Reaver’s Map as the game draws it', () => {
         expect(atlas.pixels.filter((n, i) => i % 4 === 3 && n > 0)).toHaveLength(9);
     });
 
+    it('SR-09: leaves out a face that wears no picture', () => {
+        const blank = { ...PLAIN_PICTURE, page: 0, palette: 0 };
+        expect(meshOf(outputsOf([{ ...HALL, name: 'aa1', id: 1, faces: [{ of: [0, 1, 2] }, { of: [0, 2, 3], worn: blank }] }]), 'hall-material').mesh.triangleCells).toHaveLength(1);
+        const bytes = makeSrLevel({ ...HALL, name: 'aa1', id: 1 });
+        const none = Uint8Array.from({ length: bytes.length }, (_, i) => bytes.readUInt8(i));
+        /* the second face's place in the list of pictures */
+        none.set([0xff, 0xff], 0x1000 + 12 + 10);
+        expect(meshOf(srPlaceOutputs(PLACE, [readSrLevel(new Bytes(none))], () => makeSrPictures()), 'hall-material').mesh.triangleCells).toHaveLength(1);
+    });
+
     it('SR-09: refuses a picture that isn’t the level’s own', () => {
         const memory = makeSrPictures();
         expect(() => srPicture(memory, { page: 7, palette: PLAIN_PICTURE.palette })).toThrow('outside the level’s own');
@@ -105,8 +115,8 @@ describe('Soul Reaver’s levels over one another', () => {
         const plan = outputs.find(o => o.kind === 'floorplan');
         guard(plan?.kind === 'floorplan', 'no drawing');
         for (const { paths, cells } of plan.drawing.layers) expect(cells).toHaveLength(paths.length);
-        /* the lowest first: the third is level with the first */
-        expect(plan.drawing.layers.filter(l => l.ground).map(l => l.cells?.[0])).toEqual(['part_1', 'part_3', 'part_2']);
+        /* the lowest first: the third is level with the first, and drawn with it */
+        expect(plan.drawing.layers.filter(l => l.ground).map(l => [...new Set(l.cells)])).toEqual([['part_1', 'part_3'], ['part_2']]);
         expect(new Set(meshOf(outputs, 'hall-material').mesh.triangleCells)).toEqual(new Set(['part_1', 'part_2', 'part_3']));
     });
 });

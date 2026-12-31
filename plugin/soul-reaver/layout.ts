@@ -36,6 +36,9 @@ function besideOf(from: SrLevel, { to, toGate, size }: SrGate, byName: ReadonlyM
     return { level, gate };
 }
 
+/** One gate on the disc is less than nothing wide: no opening, and nothing leads back by it. */
+const isOpening = ({ size }: SrGate): boolean => size.every(n => n >= 0);
+
 export function layOutSrLevels(levels: readonly SrLevel[]): SrLayout {
     const byName = new Map(levels.map(l => [l.name, l]));
     const [first] = levels;
@@ -45,7 +48,7 @@ export function layOutSrLevels(levels: readonly SrLevel[]): SrLayout {
     /* a map's own order: those put in while it runs come up in turn */
     for (const { level, at } of placed.values())
         for (const way of level.gates) {
-            const beside = besideOf(level, way, byName);
+            const beside = isOpening(way) ? besideOf(level, way, byName) : null;
             if (beside === null) continue;
             const [here, there] = [way.corner, beside.gate.corner];
             const spot: Vec3 = [at[0] + here[0] - there[0], at[1] + here[1] - there[1], at[2] + here[2] - there[2]];

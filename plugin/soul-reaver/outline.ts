@@ -27,7 +27,6 @@ export function srGroundOf(placed: readonly SrPlaced[], realm: SrRealm): SrGroun
     });
 }
 
-const lowest = ({ ground, water }: SrGround): number => [...ground, ...water].reduce((least, t) => t.reduce((so, v) => Math.min(so, v[1]), least), Infinity);
 const sideKey = (edge: GroundEdge): string => edge.map(v => v.map(n => Math.round(n * 100)).join()).sort().join('|');
 
 /** Where each level's ground ends, less where another's goes on. */
@@ -38,14 +37,31 @@ function edgesOf(levels: readonly SrGround[]): GroundEdge[][] {
     return all.map(own => own.filter(edge => times.get(sideKey(edge)) === 1));
 }
 
-export function srOutline(fit: TopDownFit, grounds: readonly SrGround[]): FloorplanDrawingOutput {
+/** The order a level's layers come in: the line round its ground, the ground, the water, its bridges, its walls. */
+const ORDER = ['line', 'ground', 'water', 'bridge', 'wall edge', 'wall'];
+const kindOf = ({ fill, stroke, ground, walls }: FloorplanLayer): string => {
+    if (walls) return stroke === WALL ? 'wall' : 'wall edge';
+    if (fill !== undefined) return ground ? 'ground' : 'water';
+    return stroke === GROUND_OUTLINE ? 'line' : 'bridge';
+};
+
+/** The levels of one storey drawn together: a layer for each kind, whose paths still say which level they are of. */
+function joined(layers: readonly FloorplanLayer[]): FloorplanLayer[] {
+    return ORDER.flatMap(kind => {
+        const [first, ...rest] = layers.filter(layer => kindOf(layer) === kind);
+        return first ? [{ ...first, paths: [first, ...rest].flatMap(l => l.paths), cells: [first, ...rest].flatMap(l => l.cells ?? []) }] : [];
+    });
+}
+
+export function srOutline(fit: TopDownFit, grounds: readonly SrGround[], storeys: readonly number[]): FloorplanDrawingOutput {
     /* from the lowest up, so that where the app draws no heights a level still lies over what is under it */
-    const levels = [...grounds].sort((a, b) => lowest(a) - lowest(b));
+    const byStorey = grounds.map((own, i) => ({ own, storey: storeys[i] ?? 0 })).sort((a, b) => a.storey - b.storey);
+    const levels = byStorey.map(({ own }) => own);
     const edges = edgesOf(levels);
     /* one shape: of its own, each triangle would show its sides */
     const fill = (colour: string, shapes: readonly (readonly Vec3[])[]): FloorplanLayer[] => (shapes.length > 0 ? [{ fill: colour, fillRule: 'nonzero', paths: [shapes.map(t => `M${t.map(v => svgAt(fit, v)).join('L')}Z`).join('')] }] : []);
     const line = (stroke: string, strokeWidth: number, own: readonly GroundEdge[]): FloorplanLayer => ({ stroke, strokeWidth, lineCap: 'round', paths: own.map(([a, b]) => `M${svgAt(fit, a)}L${svgAt(fit, b)}`) });
-    const layers = levels.flatMap(({ cell, ground, water }, i) => {
+    const drawings = levels.map(({ cell, ground, water }, i) => {
         const own = edges[i] ?? [];
         const drawn = shadeRoom({
             at: v => pxAt(fit, v), ground, edges: own, reach: REACH, bridge: { clearance: CLEARANCE, stretch: STRETCH },
@@ -53,6 +69,7 @@ export function srOutline(fit: TopDownFit, grounds: readonly SrGround[]): Floorp
         });
         return drawn.layers.map((layer): FloorplanLayer => ({ ...layer, cells: layer.paths.map(() => cell) }));
     });
+    const layers = [...new Set(byStorey.map(({ storey }) => storey))].flatMap(storey => joined(drawings.flatMap((own, i) => (byStorey[i]?.storey === storey ? own : []))));
     const spot = (v: GroundTriangle[number]): readonly [number, number] => pxAt(fit, v);
     return {
         width: fit.width, height: fit.height, layers,

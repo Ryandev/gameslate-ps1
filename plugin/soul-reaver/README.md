@@ -32,8 +32,8 @@ No run has shown any of it yet.
 
 ## Map
 
-- **Places:** the first six: the Underworld, the Lake of the Dead, the halls past the lake, the Necropolis, the lair past it and the halls beside it, 62 of the disc's
-  371 levels. All 371 join through their gates into one world, but for one piece of two.
+- **Places:** the whole world, 20 places of 369 levels. The disc has two more, `city10` and `city11`, which join only each other: no gate leads
+  to them, so they aren't shown.
 - **As the game draws it:** the level's own faces and pictures, under the light the game keeps for each corner. The pictures of a level are the
   block of picture memory its `.crm` file fills, 16 colours each.
 - **Both sides:** the game keeps one set of faces and moves some corners when he shifts, and has a second list of lights for the spectral side.
@@ -41,13 +41,13 @@ No run has shown any of it yet.
 - **Over one another:** some levels lie up to 50 metres over others. What is over him is left out while he is under it.
 - **To find:** 15 health upgrades, 5 glyph energy upgrades and 14 warp gates are placed on the disc, as many as the guides count
   ([PowerPyx](https://www.powerpyx.com/legacy-of-kain-soul-reaver-1-2-remastered-all-collectibles-locations/),
-  [Dark Chronicle](https://dark-chronicle.co.uk/sr1/artefacts-health.php)). The Map marks the ones in its places, and ticks an upgrade by the game's own mark.
+  [Dark Chronicle](https://dark-chronicle.co.uk/sr1/artefacts-health.php)). The Map marks them all, and ticks an upgrade by the game's own mark.
 - **Missed for good:** none of these, as far as is known. PowerPyx says all can still be reached from a save before the last fight, but it is a
   guide to the 2024 remaster; Dark Chronicle and
   [Core Gamers](https://coregamers.com/walkthrough/legacy) (read in part), on the first release, say only when to come back. So the app claims nothing about it.
 - **Water** is blue. In Outline it goes round the ground that stands over it. He can't stay in it on the material side until he has learnt to swim.
-- **Names:** the game's files name no place, and it has no written text that does, only speech. Three are what the public guides agree on; the others
-  say what one sees. None is called after a person: a guide's name for one can come once a mark of the scene that says it is known.
+- **Names:** the game's files name no place, and it has no written text that does, only speech. The Underworld, the Lake of the Dead, the Necropolis, the Sanctuary of the Clans, the
+  Silenced Cathedral, the Human Citadel and the Drowned Abbey are what the public guides call them; the others say what one sees. None is called after a person: a guide's name for one can come once a mark of the scene that says it is known.
 
 ## Limitations
 
@@ -55,10 +55,12 @@ No run has shown any of it yet.
 - **Drawn too much:** the tops of rocks and walls he can't climb, where they are flat and solid.
 - **Warp gates:** the Map doesn't say which are open.
 - **Floors within one level:** only whole levels are left out over him. Where a level has a floor over another of its own, the upper one is drawn.
+- **Black ground:** where the game gives a floor no light at all, as round the last of the halls past the caves, Render shows it black.
 - **Not quite the console's light:** a beam of light or water is laid over what is behind, where the console adds the two.
 - **Drawn as the game begins:** ground that comes or goes with the story is as it is then, and blocks, doors and moving floors aren't drawn.
-- **One seam:** two caves of the Necropolis that lead into each other lie apart on the Map. The game's own world doesn't close there.
-- **Not shown yet:** the rest of the world and what can be found there, ways out, the story and what he has learnt.
+- **Seams:** 15 pairs of levels that lead into each other lie apart on the Map, in ten of the places. The game's own world doesn't close there.
+- **Where one place ends** and the next begins is our choice, by the game's own names for its levels: the game itself has no such borders.
+- **Not shown yet:** ways out, the story and what he has learnt.
 - **Not supported:** any other region's release.
 
 ## Verification

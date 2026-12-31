@@ -16,13 +16,13 @@ const HIDES = 0.2;
 /** Squares are numbered along rows this long, past any place's width. */
 const ROW = 65_536;
 
-interface Ground {
+export interface SrSquares {
     readonly low: Map<number, number>;
     readonly high: Map<number, number>;
 }
 
 /** The heights of the ground in each square, by the middle of the square. */
-function groundOf({ level, at }: SrPlaced): Ground {
+export function srSquaresOf({ level, at }: SrPlaced): SrSquares {
     const [low, high] = [new Map<number, number>(), new Map<number, number>()];
     for (const { corners } of level.faces('material')) {
         if (upwardOf(corners) < FLAT) continue;
@@ -42,15 +42,31 @@ function groundOf({ level, at }: SrPlaced): Ground {
     return { low, high };
 }
 
-const isOver = (upper: Ground, lower: Ground): boolean => {
+const isOver = (upper: SrSquares, lower: SrSquares): boolean => {
     let hidden = 0;
     for (const [square, height] of lower.low) if ((upper.high.get(square) ?? -Infinity) > height + OVER_M) hidden++;
     return lower.low.size > 0 && hidden / lower.low.size >= HIDES;
 };
 
+const lowestOf = ({ low }: SrSquares): number => [...low.values()].reduce((least, y) => Math.min(least, y), Infinity);
+
+/**
+ * How many levels lie one under another below each: those of one storey share no ground, so they can be drawn together. A drawing
+ * holds only so many layers, and a place has up to 61 levels.
+ */
+export function srStoreysOf(grounds: readonly SrSquares[]): number[] {
+    const storeys = grounds.map(() => 0);
+    const done: number[] = [];
+    for (const { i } of grounds.map((ground, i) => ({ i, y: lowestOf(ground) })).sort((a, b) => a.y - b.y)) {
+        const own = [...(grounds[i]?.low.keys() ?? [])];
+        storeys[i] = done.reduce((storey, k) => ((storeys[k] ?? 0) >= storey && own.some(square => grounds[k]?.low.has(square)) ? (storeys[k] ?? 0) + 1 : storey), 0);
+        done.push(i);
+    }
+    return storeys;
+}
+
 /** When each cell that lies over another is drawn: not while he is in one of those under it. */
-export function srDrawnWhen(placed: readonly SrPlaced[]): Record<string, Condition> {
-    const grounds = placed.map(groundOf);
+export function srDrawnWhen(placed: readonly SrPlaced[], grounds: readonly SrSquares[]): Record<string, Condition> {
     return Object.fromEntries(grounds.flatMap((upper, i): [string, Condition][] => {
         const under = placed.filter((_, k) => {
             const lower = grounds[k];

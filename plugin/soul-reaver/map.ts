@@ -7,7 +7,7 @@ import { srGroundOf, srOutline } from './outline.js';
 import { srRoom, type SrPlace } from './places.js';
 import { srRender } from './render.js';
 import { SR_METRE } from './spots.js';
-import { srDrawnWhen } from './stacked.js';
+import { srDrawnWhen, srSquaresOf, srStoreysOf } from './stacked.js';
 
 /*
  * A place on the Map is its real ground seen from above, once for each side of the world. Render draws it as the game does, Outline
@@ -21,7 +21,8 @@ export function srPlaceOutputs(place: SrPlace, levels: readonly SrLevel[], pictu
     const { placed } = layOutSrLevels(levels);
     const sides = REALMS.map(({ realm, name }) => ({ id: `${place.id}-${realm}`, realm, name, grounds: srGroundOf(placed, realm) }));
     const fit = fitTopDownSquare(sides.flatMap(s => s.grounds.flatMap(g => [...g.ground, ...g.water])).flat());
-    const [drawnWhen, finds] = [srDrawnWhen(placed), srFinds(placed)];
+    const squares = placed.map(srSquaresOf);
+    const [drawnWhen, storeys, finds] = [srDrawnWhen(placed, squares), srStoreysOf(squares), srFinds(placed)];
     const layers = sides.map(({ id, realm, name }, i): MapLayer => {
         const rooms = placed.map(({ level, at }) => ({ room: srRoom(level.id, realm === 'spectral'), at }));
         return {
@@ -36,7 +37,7 @@ export function srPlaceOutputs(place: SrPlace, levels: readonly SrLevel[], pictu
     guardNotNull(first?.viewBox, () => `${place.name} has no sides`);
     return [
         ...srRender(place.id, sides, placed, picturesOf),
-        ...sides.map((side): AssetOutput => ({ kind: 'floorplan', id: side.id, drawing: srOutline(fit, side.grounds) })),
+        ...sides.map((side): AssetOutput => ({ kind: 'floorplan', id: side.id, drawing: srOutline(fit, side.grounds, storeys) })),
         { kind: 'location', id: place.id, location: { name: place.name, map: { viewBox: first.viewBox, hysteresisMs: HYSTERESIS_MS, layers } } },
     ];
 }

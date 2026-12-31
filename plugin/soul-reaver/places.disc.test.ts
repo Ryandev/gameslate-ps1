@@ -1,4 +1,4 @@
-import { Bytes, guardNotNull } from '@mabelguide/sdk';
+import { Bytes, guardNotNull, isValidAssetOutput } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import * as known from './addresses.js';
 import { SrArchive } from './bigfile.js';
@@ -50,17 +50,28 @@ describe('Soul Reaver’s disc', () => {
             expect(placed).toHaveLength(levels.length);
             for (const seam of seams) seamed.push(`${place.id}: ${seam}`);
         }
-        /* the one place where the game's world comes back elsewhere */
-        expect(seamed).toEqual(['necropolis: out5 out9']);
+        /* where the game's world comes back elsewhere */
+        expect(seamed.sort()).toEqual([
+            'abbey: aluka19 aluka20', 'abbey: aluka20 aluka22', 'abbey: aluka28 aluka4', 'abbey: aluka34 aluka41', 'cathedral: cathy13 cathy18',
+            'cathedral: cathy51 cathy8', 'citadel: tower3 tower4', 'far-caves: oracle3 oracle6', 'forge: fire5 fire9', 'necropolis: out5 out9',
+            'ruined-city: stone5 stone6', 'ruins: nighta11 nighta4', 'ruins: nighta4 nighta6', 'tomb: conect1 tomb1', 'tunnels: pisaira1 pisairb1',
+        ]);
     }, wholeDisc);
 
     it.runIf(DISC)('SR-14: each thing to find has a number of its own that the game keeps a mark for', () => {
         const archive = new SrArchive(openDisc());
         const pins = SR_PLACES.flatMap(place => srFinds(layOutSrLevels(place.levels.map(name => readSrLevel(archive.level(name)))).placed));
         const marks = pins.flatMap(p => (p.collectedBy ? [JSON.stringify(p.collectedBy)] : []));
-        expect(marks.length).toBeGreaterThan(0);
+        /* as many as the guides count (README) */
+        expect(Object.values(SR_CATEGORIES).map(c => pins.filter(p => p.category === c).length)).toEqual([15, 5, 14]);
         expect(new Set(marks).size).toBe(marks.length);
-        expect(new Set(pins.map(p => p.category))).toEqual(new Set(Object.values(SR_CATEGORIES)));
+    }, wholeDisc);
+
+    it.runIf(DISC)('SR-15: the app takes every drawing of every place', () => {
+        const archive = new SrArchive(openDisc());
+        const refused = SR_PLACES.flatMap(place => srPlaceOutputs(place, place.levels.map(name => readSrLevel(archive.level(name))), name => archive.pictures(name))
+            .flatMap(o => (isValidAssetOutput(o) ? [] : [`${place.id}: ${o.kind}`])));
+        expect(refused).toEqual([]);
     }, wholeDisc);
 
     it.runIf(DISC)('SR-05: every place has ground on both sides, and the two sides differ where the world shifts', () => {

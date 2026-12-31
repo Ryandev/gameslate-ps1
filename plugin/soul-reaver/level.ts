@@ -54,11 +54,16 @@ const [CORNER_BYTES, FACE_BYTES, MOVED_BYTES, TREE_BYTES, LEAF_BYTES, GATE_BYTES
 const TREE = { leaves: 4, end: 8, flags: 0x12, id: 0x1a } as const;
 /** A tree nothing is seen of. */
 const NOT_SEEN = 1;
-/** A tree nothing is stopped by: only seen, or gone until the story changes it. */
-const NO_COLLISION = 2;
+/**
+ * A tree he isn't stopped by: only seen, or gone until the story changes it (2), or there only for blocks (0x100), for the game's
+ * monsters (0x2000) or for one move of his (0x4000).
+ */
+const NOT_FOR_HIM = 2 | 0x100 | 0x2000 | 0x4000;
 /** The tree of the places where something happens, which isn't there to be stood on. */
 const SIGNALS = -1;
 const FACE = { gate: 0x40, water: 8 } as const;
+/** Said of a face that wears no picture, and so isn't drawn. */
+const NO_PICTURE = 0xffff;
 const NAME_BYTES = 16;
 const MOST_GATES = 40;
 const THING = { bytes: 0x4c, number: 0x14, at: 0x20 } as const;
@@ -87,6 +92,9 @@ function gatesOf(bytes: Bytes, at: number): SrGate[] {
     });
 }
 
+/** A picture with no page and no colours: one face of the disc has it. */
+const isBlank = (bytes: Bytes, worn: number): boolean => bytes.readUInt16LE(worn + 2) === 0 && bytes.readUInt16LE(worn + 6) === 0;
+
 function thingsOf(bytes: Bytes): SrThing[] {
     const count = bytes.readUInt32LE(HEAD.thingCount);
     guard(count <= MOST_THINGS, () => `a level with ${count} things in it`);
@@ -110,7 +118,7 @@ export function readSrLevel(bytes: Bytes): SrLevel {
         return corners;
     };
 
-    /** The faces of the trees without a mark: `NO_COLLISION` leaves what something can stand on or swim in, `NOT_SEEN` what is drawn. */
+    /** The faces of the trees without a mark: `NOT_FOR_HIM` leaves what something can stand on or swim in, `NOT_SEEN` what is drawn. */
     const facesWithout = (mark: number): number[] => {
         const found = new Set<number>();
         for (let t = 0; t < of(TERRAIN.trees); t++) {
@@ -151,7 +159,7 @@ export function readSrLevel(bytes: Bytes): SrLevel {
         things: thingsOf(bytes),
         faces: realm => {
             const corners = cornersIn(realm);
-            return facesWithout(NO_COLLISION).flatMap((at): SrFace[] => {
+            return facesWithout(NOT_FOR_HIM).flatMap((at): SrFace[] => {
                 const kind = kindOf(at);
                 return kind === null ? [] : [{ corners: [cornerOf(corners, at), cornerOf(corners, at + 2), cornerOf(corners, at + 4)], isWater: (kind & FACE.water) !== 0 }];
             });
@@ -161,7 +169,9 @@ export function readSrLevel(bytes: Bytes): SrLevel {
             return facesWithout(NOT_SEEN).flatMap((at): SrDrawnFace[] => {
                 const kind = kindOf(at);
                 if (kind === null) return [];
-                const worn = of(TERRAIN.pictures) + bytes.readUInt16LE(at + 10);
+                const picture = bytes.readUInt16LE(at + 10);
+                const worn = of(TERRAIN.pictures) + picture;
+                if (picture === NO_PICTURE || isBlank(bytes, worn)) return [];
                 const corner = (i: number): SrLitCorner => ({ at: cornerOf(corners, at + 2 * i), dot: [bytes.readUInt8(worn + 4 * i), bytes.readUInt8(worn + 4 * i + 1)], light: cornerOf(lights, at + 2 * i) });
                 return [{ corners: [corner(0), corner(1), corner(2)], palette: bytes.readUInt16LE(worn + 2), page: bytes.readUInt16LE(worn + 6), isWater: (kind & FACE.water) !== 0 }];
             });

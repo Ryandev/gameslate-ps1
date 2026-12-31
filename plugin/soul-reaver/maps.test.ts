@@ -1,5 +1,5 @@
 import type { AssetOutput } from '@mabelguide/sdk';
-import { guard } from '@mabelguide/sdk';
+import { guard, isValidAssetOutput } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { buildSrPart, srAssets, srParts } from './assets.js';
 import { layOutSrLevels } from './layout.js';
@@ -8,6 +8,7 @@ import { readSrLevel } from './level.js';
 import { srPlaceOutputs } from './map.js';
 import { SR_PLACES, srLevelNumber, srPlaceOfLevel, srRoom } from './places.js';
 import { upwardOf } from './spots.js';
+import { srSquaresOf, srStoreysOf } from './stacked.js';
 
 const level = (made: MadeLevel) => readSrLevel(makeSrLevel(made));
 const first = level({ ...HALL, name: 'aa1', id: 7, gates: [{ to: 'aa2,5', gate: 1, corner: [1000, 0, 0] }] });
@@ -97,6 +98,31 @@ describe('Soul Reaver’s Map', () => {
             expect(pins[0]?.world[0]).toBeCloseTo(2 + across, 6);
             expect(pins[0]?.world[2]).toBeCloseTo(down - 0.5, 6);
         }
+    });
+
+    it('SR-03: leaves out what stops only blocks or monsters', () => {
+        const ground = (flags: number) => level({ ...HALL, name: 'aa1', id: 1, trees: [{ id: 0, flags }] }).faces('material').length;
+        expect([0, 1, 0x1000, 0x100, 0x2000, 0x4000, 0x4101].map(ground)).toEqual([2, 2, 2, 0, 0, 0, 0]);
+    });
+
+    it('SR-04: a gate that is less than nothing wide is no way through', () => {
+        const { placed } = layOutSrLevels([
+            level({ ...HALL, name: 'aa1', id: 7, gates: [{ to: 'aa2,9', gate: 2, corner: [0, 0, 0], size: [-500, 0, 300] }, { to: 'aa2,5', gate: 1, corner: [1000, 0, 0] }] }), second]);
+        expect(placed[1]?.at).toEqual([700, -40, 10]);
+    });
+
+    it('SR-15: draws the levels that lie over no other together, and one over another after it', () => {
+        const spots = (levels: Parameters<typeof srSquaresOf>[0][]) => srStoreysOf(levels.map(srSquaresOf));
+        expect(spots([{ level: first, at: [0, 0, 3000] }, { level: first, at: [0, 0, 0] }, { level: first, at: [5000, 0, 1000] }, { level: first, at: [0, 0, 6000] }])).toEqual([1, 0, 0, 2]);
+        const row = Array.from({ length: 60 }, (_, i) => level({ ...HALL, name: `aa${i + 1}`, id: i + 1, gates: [{ to: `aa${i + 2},5`, gate: 1, corner: [1000, 0, 0] }, { to: `aa${i},1`, gate: 5, corner: [0, 0, 0] }] }));
+        const outputs = srPlaceOutputs({ id: 'row', name: 'A Row', levels: row.map(l => l.name) }, row, () => makeSrPictures());
+        expect(outputs.filter(o => !isValidAssetOutput(o))).toEqual([]);
+        const plan = outputs.find(o => o.kind === 'floorplan');
+        guard(plan?.kind === 'floorplan', 'no drawing');
+        const floor = plan.drawing.layers.filter(l => l.ground);
+        /* the walls over the ground they stand round */
+        expect(plan.drawing.layers.findIndex(l => l.walls)).toBeGreaterThan(plan.drawing.layers.findIndex(l => l.ground));
+        expect(floor.map(l => [l.paths.length, new Set(l.cells).size])).toEqual([[60, 60]]);
     });
 
     it('SR-06: says nothing of what is still to come while it builds, and why there is nothing to build', () => {
