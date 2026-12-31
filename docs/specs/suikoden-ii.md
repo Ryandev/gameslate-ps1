@@ -49,7 +49,7 @@ Both are pinned in the manifest (DISC-01).
 "Saves" is retro-save-docs, whose authors changed a save and saw the game show it; "program" is this release's own, read here; "run" is
 what the reader said beside what the screen showed, in short silent runs on the gaming PC on 2026-12-31: `t1` and `t2` a town, the
 World Map and a fight, `t4` a town, the World Map beside the lake and the menu, `t5`, `t7` and `t9` the headquarters' hall and its stone tablet,
-`t10` the Unicorn Woods: a chest opened and the bag, `t12` Viki's list of towns and the headquarters' yard. Three began in a place that never finished loading: `t6` and `t8`, for a saved place loads
+`t10` the Unicorn Woods: a chest opened and the bag, `t12` Viki's list of towns and the headquarters' passage below the hall. Three began in a place that never finished loading: `t6` and `t8`, for a saved place loads
 only when the card also says which half of the memory its file is made for, and `t3`, out on the World Map, which wasn't looked into.
 
 | What | Where | Known by |
@@ -70,7 +70,7 @@ only when the card also says which half of the memory its file is made for, and 
 | What is carried | `addresses.ts` | saves; program; `t10`: the menu's first ten things and their counts, and what the chest held come in |
 | The story's marks | `addresses.ts` | saves; program; `t9`: Luc's words at the tablet are said only with one mark on. `t10`: a bird lies on the ground only with one off |
 | Towns been in | `addresses.ts` | saves; program: its table gives each town its number; `t12`: the first ten towns of Viki's list. One not been in wasn't seen missing |
-| The headquarters' level | `addresses.ts` | saves; program; `t12`: the game itself went from 3 to 4 as the party came into the hall, and the guard who comes at 4 stood in the yard |
+| The headquarters' level | `addresses.ts` | saves; program; `t12`: the game itself went from 3 to 4 as the party came into the hall, and the guard who comes at 4 stood in that passage |
 | How well somebody likes the hero, how often the party ran, who counts as a woman | `addresses.ts` | saves; program. **No screen says any of it**, so it isn't given |
 
 The program itself, not a script, asks some of what somebody waits for: how many have joined, a weapon of level 14, a party of women or with

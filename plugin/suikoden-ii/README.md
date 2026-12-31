@@ -93,6 +93,6 @@ What is read, where, and how each is known is in the spec's table.
 | The menu's first ten things, with their counts | The same ten in the same order, and the Gauntlet come in |
 | A bird on the ground | The mark that puts it back in its nest is off. Putting it back wasn't seen |
 | Viki's list of places to go: its first ten towns | The ten as come to. The page with the one taken off wasn't opened |
-| The headquarters grew as the party came into its hall, and a guard stands in its yard who comes only at level 4 | Level 3, then level 4 as they came in |
+| The headquarters grew as the party came into its hall, and a guard stands in the passage below who comes only at level 4 | Level 3, then level 4 as they came in |
 
 `places.disc.test.ts` and `recruits.disc.test.ts` read the player's disc (`SUIKODEN_II_ROM`).
