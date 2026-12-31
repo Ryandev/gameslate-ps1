@@ -21,3 +21,5 @@ On the maintainer's list of games to add; not offered yet (2026-12-31). So far: 
 - **BOF4-11** Every chest, bag and hidden thing has a pin where one can walk to it, with the mark the game keeps for it. The pin says what it is, and
   what it holds only as other games' do; one that the story takes away is gone from the Map then.
 - **BOF4-12** On the World Map the page says so, in place of a map it hasn't got.
+- **BOF4-13** In a fight HP and AP are the ones the game's screen shows, as they change; before and after it, the ones each has. While the winnings
+  are shown the page stays where the fight was.

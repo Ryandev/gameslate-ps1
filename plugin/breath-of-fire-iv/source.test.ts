@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readsThatDontAbort } from '../fake-psx.js';
 import { BOF4_BUILD, BOF4_MODE, BOF4_NOBODY, BOF4_RAM, BOF4_SAVE, BOF4_WALKER } from './addresses.js';
-import { seedBof4Console } from './console.fixtures.js';
+import { seedBof4Console, seedBof4Fight } from './console.fixtures.js';
 import { BOF4_ALL_GROUPS, BOF4_TRACKED, type Bof4EvidenceGroup } from './evidence.js';
 import { bof4IdOf, bof4Room, BOF4_ELSEWHERE_ID, BOF4_WORLD } from './places.js';
 import { readBof4Raw } from './raw.js';
@@ -85,6 +85,21 @@ describe('BOF4-08: what is read, and from where', () => {
         expect(stateOf(lost)).toMatchObject({ locationId: 'sarai', position: null });
     });
 
+    it('BOF4-13: gives the HP and AP of the fight while it goes on, a fallen one’s too, and the records’ before and after', () => {
+        const [fight, records] = [stateOf(seedBof4Fight())?.counters, stateOf(seedBof4Fight({ goesOn: false }))?.counters];
+        expect(fight).toMatchObject({ member1_who: 1, member1_hp: 201, member1_maxHp: 411, member1_ap: 31, member1_maxAp: 66, member2_who: 0, member2_hp: 0, member2_maxHp: 410, member3_who: 4, member3_hp: 204, member1_level: 11, member1_weapon: 71 });
+        expect(records).toMatchObject({ member1_hp: 301, member1_maxHp: 401, member1_ap: 51, member1_maxAp: 61, member2_hp: 300, member3_hp: 304 });
+        const field = seedBof4Fight();
+        field.write(BOF4_RAM.mode, 2, BOF4_MODE.field);
+        expect(stateOf(field)?.counters).toMatchObject({ member1_hp: 301 });
+    });
+
+    it('BOF4-13: stays where the fight was while its winnings are shown', () => {
+        const winnings = seedBof4Fight();
+        winnings.write(BOF4_RAM.map, 2, 0xffff);
+        expect(stateOf(winnings)).toMatchObject({ locationId: 'sarai', flags: { inBattle: true }, position: { x: 11.75, z: 21.5, roomId: bof4Room(0x1000, 3) } });
+    });
+
     it.each<[string, (psx: Console) => void]>([
         ['a mode nobody knows', psx => psx.write(BOF4_RAM.mode, 2, 0)],
         ['loading', psx => psx.write(BOF4_RAM.mode, 2, BOF4_MODE.loading)],
@@ -102,5 +117,8 @@ describe('BOF4-08: what is read, and from where', () => {
         const { reads, survivors } = readsThatDontAbort(seedBof4Console().memory, readBof4Raw);
         expect(reads).toEqual(expect.arrayContaining([BOF4_RAM.mode, BOF4_RAM.frames, BOF4_RAM.map, BOF4_RAM.loaded, BOF4_RAM.walkers, BOF4_RAM.leader, BOF4_RAM.save]));
         expect(survivors).toEqual([]);
+        const fight = readsThatDontAbort(seedBof4Fight().memory, readBof4Raw);
+        expect(fight.reads).toContain(BOF4_RAM.fighters);
+        expect(fight.survivors).toEqual([]);
     });
 });

@@ -30,6 +30,8 @@ export const BOF4_RAM = {
     walkers: 0x80116fb0, leader: 0x801172af,
     /** Read: the start of what a save keeps. */
     save: 0x8011a94c,
+    /** Documented: those who fight, the party's. A run has shown it. */
+    fighters: 0x801c79b8,
 } as const;
 
 /** 2, 3 and 4 were seen in a run; the others are documented. What 9 is nobody says, so nothing is read then. */
@@ -54,3 +56,10 @@ export const BOF4_SAVE = {
 /** In a character's record. */
 export const BOF4_RECORD = { level: 0xa, experience: 0xc, hp: 0x14, ap: 0x18, maxHp: 0x38, maxAp: 0x3c, weapon: 0x80, armor: 0x81, other: 0x82 } as const;
 export const BOF4_NOBODY = 0xff;
+/**
+ * One who fights: a copy of their record, which is what the fight changes; the record itself is written when it ends. The lowest
+ * bit of the first byte is on while the fight goes on. A copy is left lying there after it, with that bit off.
+ */
+export const BOF4_FIGHTER = { bytes: 0x1a4, count: 6, fights: 1, record: 0x9c, who: 8 } as const;
+/** What the map's number is while a fight's winnings are shown. */
+export const BOF4_NO_MAP = 0xffff;

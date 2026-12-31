@@ -1,10 +1,27 @@
 import { consolePsx } from '../fake-psx.js';
-import { BOF4_MODE, BOF4_NOBODY, BOF4_RAM, BOF4_RECORD, BOF4_SAVE, BOF4_WALKER } from './addresses.js';
+import { BOF4_FIGHTER, BOF4_MODE, BOF4_NOBODY, BOF4_RAM, BOF4_RECORD, BOF4_SAVE, BOF4_WALKER } from './addresses.js';
 
 /* A console with made-up values in it: no save, dump or table of the game's. Values that could be read from two places
  * differ between them, so a test tells which was read. */
 export const HERE = { map: 0x1000, section: 2 } as const;
 export const PARTY = [1, 0, 4] as const;
+
+/** A fight, where the party has other HP than in their records: by default it goes on. */
+export function seedBof4Fight({ goesOn = true } = {}) {
+    const psx = seedBof4Console(BOF4_MODE.battle);
+    PARTY.forEach((who, slot) => {
+        const at = BOF4_RAM.fighters + slot * BOF4_FIGHTER.bytes;
+        const record = at + BOF4_FIGHTER.record;
+        /* the second has fallen: nobody has seen what the first byte is then */
+        psx.write(at, 1, goesOn && slot !== 1 ? 0x0b : 0);
+        psx.write(record + BOF4_FIGHTER.who, 1, who);
+        psx.writeU32(record + BOF4_RECORD.hp, slot === 1 ? 0 : 200 + who);
+        psx.writeU32(record + BOF4_RECORD.maxHp, 410 + who);
+        psx.writeU32(record + BOF4_RECORD.ap, 30 + who);
+        psx.writeU32(record + BOF4_RECORD.maxAp, 65 + who);
+    });
+    return psx;
+}
 
 export function seedBof4Console(mode: number = BOF4_MODE.field) {
     const psx = consolePsx('test');
