@@ -747,7 +747,8 @@ const catalogue: Catalogue = {
                 title: j.name,
                 icon: fftJobIconId(j.careerSlot),
                 summary: j.prereq,
-                done: { flag: `job_${j.careerSlot}` },
+                /* only a woman can be a Dancer, so his save never says: its row has no mark and isn't counted */
+                ...(FFT_RAMZA_JOBS.includes(j) ? { done: { flag: `job_${j.careerSlot}` } } : {}),
             })),
         },
         {

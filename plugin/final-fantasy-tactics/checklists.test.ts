@@ -76,6 +76,10 @@ describe("Final Fantasy Tactics' checklists (design rule 12)", () => {
     it('FFT-06: the jobs leave out Dancer, which no man can be, and tick from Ramza’s own bits', () => {
         expect(FFT_JOB_ENTRIES.map(j => j.name)).not.toContain('Dancer');
         expect(FFT_GENERIC_JOBS.filter(j => !FFT_RAMZA_JOBS.includes(j)).map(j => j.name)).toEqual(['Dancer']);
+        /* nor does Ref's job tree mark or count it: its row is there to read, never "not tracked" */
+        const tree = fftPack.catalogue.reference.find(s => s.id === 'job_unlock_tree')?.entries ?? [];
+        expect(tree).toHaveLength(FFT_GENERIC_JOBS.length);
+        expect(tree.filter(e => !e.done).map(e => e.title)).toEqual(['Dancer']);
 
         const psx = seedFftBattleConsole();
         const jobsAt = FFT_ADDR_PARTY_UNITS + FFT_PARTY_UNIT.unlockedJobs;

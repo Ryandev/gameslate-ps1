@@ -1,9 +1,17 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { checkCatalogue, progressCountProblems, spoilerProblems } from '@mabelguide/sdk';
+import {
+    checkCatalogue,
+    GameManifestSchema,
+    progressCountProblems,
+    spoilerProblems,
+    type GamePack,
+    type GameState,
+} from '@mabelguide/sdk';
 import { buildPlugin } from '@mabelguide/sdk/build';
 import { inspectPlugin, loadQuickJs, readPluginManifest } from '@mabelguide/sdk/host';
+import { unreadConditions } from '@mabelguide/sdk/testing';
 import { expect, it } from 'vitest';
 import {
     SOTN_ADDR_API_OVERLAY,
@@ -117,6 +125,23 @@ function labelsNamedOpeningNothing(readme: string): string[] {
     const names = /^- \*\*Not shown:\*\* (.+) on Items open no checklist/.exec(lines[0] ?? '')?.[1];
     if (lines.length === 1 && names === undefined) throw new Error(`can't read: ${lines[0]}`);
     return names === undefined ? [] : names.split(/, | and /);
+}
+
+/*
+ * What a game's conditions ask, its places' too, that this state doesn't say (sdk 0.60.0). Such a
+ * condition is `unknown`, not "no": a row reads "not tracked" for good, a pin meant to go stays,
+ * and nothing else reports it. What only another moment sends goes in `sentElsewhere`, each with
+ * its test there.
+ */
+function unread(packs: readonly GamePack[], id: string, state: GameState | null | undefined) {
+    const pack = packs.find(p => p.id === id);
+    if (!pack || state?.phase !== 'in_stage') throw new Error(`no pack, or no state in play: ${id}`);
+    const file = path.join(__dirname, 'registry/games', id, 'manifest.json');
+    /* a game with no places of its own has no such file */
+    const { locations: places, sharedLayers = [] } = fs.existsSync(file)
+        ? GameManifestSchema.parse(JSON.parse(fs.readFileSync(file, 'utf8')))
+        : { locations: {} };
+    return unreadConditions(pack.catalogue, state, { places, sharedLayers });
 }
 
 it('builds live & asset bundles, preserves license headers, and decodes all PS1 games inside QuickJS', async () => {
@@ -298,6 +323,13 @@ it('builds live & asset bundles, preserves license headers, and decodes all PS1 
         expect(xgState?.counters).toMatchObject({ hp: 50, maxHp: 50, ep: 10, level: 1, gold: 100, disc: 1 });
         expect(xgState?.counters?.atk).toBeUndefined();
         expect(xgState?.inventory).toContain('char_fei');
+
+        /* Vagrant Story stands on its title here, and Legend of Mana in a scene: neither is in play */
+        expect(unread(plugin.live.packs, 'chrono-cross', ccState)).toEqual([]);
+        expect(unread(plugin.live.packs, 'castlevania-sotn', sotnState)).toEqual([]);
+        expect(unread(plugin.live.packs, 'final-fantasy-tactics', fftState)).toEqual([]);
+        expect(unread(plugin.live.packs, 'chrono-trigger', ctState)).toEqual([]);
+        expect(unread(plugin.live.packs, 'xenogears', xgState)).toEqual([]);
 
         for (const pack of plugin.live.packs.map(asRead)) {
             expect(checkCatalogue(pack.catalogue), pack.id).toEqual([]);
