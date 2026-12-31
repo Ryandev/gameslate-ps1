@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readsThatDontAbort } from '../fake-psx.js';
-import { BOF4_BUILD, BOF4_MODE, BOF4_NOBODY, BOF4_RAM, BOF4_SAVE, BOF4_WALKER } from './addresses.js';
-import { seedBof4Console, seedBof4Fight } from './console.fixtures.js';
+import { BOF4_BUILD, BOF4_FIGHTER, BOF4_MODE, BOF4_NOBODY, BOF4_RAM, BOF4_RECORD, BOF4_SAVE, BOF4_WALKER } from './addresses.js';
+import { PARTY, seedBof4Console, seedBof4Fight } from './console.fixtures.js';
 import { BOF4_ALL_GROUPS, BOF4_TRACKED, type Bof4EvidenceGroup } from './evidence.js';
 import { bof4IdOf, bof4Room, BOF4_ELSEWHERE_ID, BOF4_WORLD } from './places.js';
 import { readBof4Raw } from './raw.js';
@@ -115,6 +115,30 @@ describe('BOF4-08: what is read, and from where', () => {
 
     it('BOF4-08: says it is the title, and nothing of the last game, while none is played', () => {
         expect(stateOf(seedBof4Console(BOF4_MODE.title))).toEqual({ phase: 'title', provenance: { source: 'ram', asOf: 1 }, locationId: 'menus', position: null, inventory: [], objectives: {}, flags: {} });
+    });
+
+    it.each([[0, 7], [6, 8]])('BOF4-13: gives %i the HP and AP of the dragon they have changed into', (who, dragon) => {
+        const psx = seedBof4Fight();
+        const [HERO_SLOT, HP, AP] = [PARTY.indexOf(0), 1813, 79];
+        psx.write(BOF4_RAM.save + BOF4_SAVE.party + HERO_SLOT, 1, who);
+        const record = BOF4_RAM.fighters + HERO_SLOT * BOF4_FIGHTER.bytes + BOF4_FIGHTER.record;
+        psx.write(record + BOF4_FIGHTER.who, 1, dragon);
+        for (const [at, value] of [[BOF4_RECORD.hp, HP], [BOF4_RECORD.maxHp, HP + 4], [BOF4_RECORD.ap, AP]] as const) psx.writeU32(record + at, value);
+        const raw = readBof4Raw(psx.memory);
+        expect(raw).toMatchObject({ party: { [HERO_SLOT]: { who, hp: HP, maxHp: HP + 4, ap: AP } } });
+    });
+
+    it.each([0x21e, 0x101a, 0x102e])('BOF4-08: in the tent of map %i all who camp are the party, where the leader alone walks about', map => {
+        const psx = seedBof4Console();
+        [PARTY[0], 5, 3].forEach((who, slot) => psx.write(BOF4_RAM.save + BOF4_SAVE.camping + slot, 1, who));
+        [3, 4, 5].forEach(slot => psx.write(BOF4_RAM.save + BOF4_SAVE.camping + slot, 1, BOF4_NOBODY));
+        const who = (): readonly number[] => {
+            const raw = readBof4Raw(psx.memory);
+            return raw === null || raw === 'title' ? [] : raw.party.map(p => p.who);
+        };
+        expect(who()).toEqual([...PARTY]);
+        psx.write(BOF4_RAM.map, 2, map);
+        expect(who()).toEqual([PARTY[0], 5, 3]);
     });
 
     it('gives nothing when any one read fails', () => {

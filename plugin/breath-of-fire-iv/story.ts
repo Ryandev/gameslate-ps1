@@ -265,7 +265,7 @@ export const BOF4_STORY: readonly Bof4Chapter[] = [
         title: 'The last way',
         steps: [
             step('last_castle', 'castle-inside', 22, 0, 'Go to the castle', 'It lies beyond Chedo. From here you can still go back to every place you know: SELECT on the World Map takes you there.'),
-            step('blue_seal', 'castle-inside', 22, 2, 'Open the seals', 'Each door with a coloured seal needs its key. The night watch keeps one key in its own room, and the others lie on the upper floors. Two strong beasts hold the way up: water hurts both.'),
+            step('seals', 'castle-inside', 22, 7, 'Open the seals', 'Each door with a coloured seal needs its key. The night watch keeps one key in its own room, and the others lie on the upper floors. Two strong beasts hold the way up: water hurts both.'),
             step('throne_again', 'castle-later', 22, 5, 'Go up to the throne', 'Go on through the sealed doors to the top. Heal and save on the way.'),
             step('last_stairs', 'castle-later', 23, 1, 'Finish it', 'Save at the last diary. What waits first is weak to magic and hardly feels blows. Bring everything that heals, and keep all six ready to change places.'),
         ],

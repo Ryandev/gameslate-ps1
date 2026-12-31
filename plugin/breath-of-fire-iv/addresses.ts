@@ -45,7 +45,10 @@ export const [BOF4_WALKERS, BOF4_ONE] = [3, 65536];
 export const BOF4_SAVE = {
     bytes: 0xf50,
     records: 0, recordBytes: 0x98, recordCount: 7,
-    zenny: 0x434, party: 0x43c, partySlots: 6, hours: 0x444, minutes: 0x448,
+    zenny: 0x434, party: 0x43c, partySlots: 6,
+    /** Read: who is in the party while it camps, for the leader alone walks about there and the list above has nobody else. */
+    camping: 0xd62,
+    hours: 0x444, minutes: 0x448,
     /** Read: the program's own table of what is held: things, weapons, armor, the rest and what the story gives, each a number and how many. After each of the first four lies the other party's. */
     held: [[0x44c, 128], [0x64c, 128], [0x84c, 128], [0xa4c, 128], [0xc4c, 24]],
     /** The story's marks: a word for each part of the story. */
@@ -61,5 +64,9 @@ export const BOF4_NOBODY = 0xff;
  * bit of the first byte is on while the fight goes on. A copy is left lying there after it, with that bit off.
  */
 export const BOF4_FIGHTER = { bytes: 0x1a4, count: 6, fights: 1, record: 0x9c, who: 8 } as const;
+/** Seen of the first, read of the other: a dragon fights under a number of its own, with HP of its own, in the place of the one who changed. */
+export const BOF4_DRAGONS: ReadonlyMap<number, number> = new Map([[7, 0], [8, 6]]);
+/** Read: the inside of a tent, in the program's own words three maps. */
+export const BOF4_CAMPS: ReadonlySet<number> = new Set([0x21e, 0x101a, 0x102e]);
 /** What the map's number is while a fight's winnings are shown. */
 export const BOF4_NO_MAP = 0xffff;

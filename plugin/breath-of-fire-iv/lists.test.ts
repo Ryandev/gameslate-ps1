@@ -81,6 +81,17 @@ describe('BOF4-11: what can be picked up', () => {
         expect(chestsIn([IF, 15, 9, ...again, END, LAST]).map(c => c.goneWhen)).toEqual([undefined]);
     });
 
+    it('is there too while a shape stands for it, whose scene hands it over', () => {
+        const [SHUT, EMPTIED] = [0, 1];
+        const shape = (number: number, x = 4): number[] => [11, number, 2, 0, x, 0, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+        const chestThen = [IF, ...story(1, 0), ...chest(3, 0, 1, 1, 0), END];
+        const goneIn = (there: readonly number[]) => chestsIn([...there, ...chestThen, LAST]).map(c => c.goneWhen);
+        const stands = [NOT, ...story(1, 0), NOT, ...story(1, 7), ...shape(SHUT), ELSE, ...shape(EMPTIED), END, END];
+        expect(goneIn(stands)).toEqual([{ all: [{ not: { all: [{ not: mark(1, 0) }, { not: mark(1, 7) }] } }, { not: mark(1, 0) }] }]);
+        /* one that stands elsewhere says nothing of it */
+        expect(goneIn([NOT, ...story(1, 0), ...shape(SHUT, 5), END])).toEqual([{ not: mark(1, 0) }]);
+    });
+
     it('reads the hidden things of one floor, and not the spots that only say a line', () => {
         const program = programOf({ spots: [[1, 1, 0, 1, 0, 1, 0, 1], [5, 2, 0x82, 3, 0, 7, 8, 2, 9, 9, 0, 1, 0x28, 0, 6, 0x10, 3, 3, 0, 1, 1, 1, 1, 0x20]] });
         expect(bof4FindsOf(program, BOF4_PARTS.program, 0, 1)).toEqual([

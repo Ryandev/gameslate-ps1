@@ -22,10 +22,15 @@ export interface Bof4Treasure {
     readonly goneWhen: Condition | undefined;
 }
 
-const [ZENNY, NO_MARK, BAG] = [0xff, 0xff, 2];
+const [ZENNY, NO_MARK, BAG, CELL] = [0xff, 0xff, 2, 256];
 
 interface Chest extends Omit<Bof4Treasure, 'goneWhen'> {
     readonly when: Bof4When;
+}
+/** When a shape of the map's own stands for the chest: a scene then hands over what is in it. The first shape there is the shut one. */
+function standsShut(program: Bof4Program, there: readonly Bof4There[], { x, z }: Bof4Spot): Bof4When {
+    const cellAt = (at: number): number => Math.floor(program.u16(at) / CELL);
+    return there.find(({ kind, at }) => kind === BOF4_THERE.figure && cellAt(at + 3) === x && cellAt(at + 7) === z)?.when ?? false;
 }
 /** The chests and bags. One that the list has for two answers is one chest. */
 export function bof4ChestsOf(program: Bof4Program, there: readonly Bof4There[]): Bof4Treasure[] {
@@ -38,7 +43,7 @@ export function bof4ChestsOf(program: Bof4Program, there: readonly Bof4There[]):
         chests.set(mark, {
             set: BOF4_CHESTS_SET, mark, floor, at: { x, z }, look: program.u8(at + 9) === BAG ? 'bag' : 'chest',
             loot: list === ZENNY ? { zenny: program.u16(at + 7) } : { list, item: program.u8(at + 7), count: program.u8(at + 8) },
-            when: bof4Either(chests.get(mark)?.when ?? false, when),
+            when: bof4Either(chests.get(mark)?.when ?? standsShut(program, there, { x, z }), when),
         });
     }
     return [...chests.values()].map(({ when, ...chest }) => ({ ...chest, goneWhen: bof4GoneWhen(when) }));

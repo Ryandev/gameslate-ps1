@@ -1,6 +1,6 @@
 import type { Bytes } from '@mabelguide/sdk';
 import { seqlockSample, type GameMemory } from '@mabelguide/sdk/plugin';
-import { BOF4_FIGHTER, BOF4_MODE, BOF4_NO_MAP, BOF4_NOBODY, BOF4_ONE, BOF4_RAM, BOF4_RECORD, BOF4_SAVE, BOF4_WALKER, BOF4_WALKERS } from './addresses.js';
+import { BOF4_CAMPS, BOF4_DRAGONS, BOF4_FIGHTER, BOF4_MODE, BOF4_NO_MAP, BOF4_NOBODY, BOF4_ONE, BOF4_RAM, BOF4_RECORD, BOF4_SAVE, BOF4_WALKER, BOF4_WALKERS } from './addresses.js';
 
 /* What one sample reads out of the console, before anything is made of it. */
 export interface Bof4Person {
@@ -66,9 +66,10 @@ function personAt(save: Bytes, who: number): Bof4Person {
     };
 }
 
-/** The party in its order, or null while what is there is no party. */
-function partyOf(save: Bytes): Bof4Person[] | null {
-    const slots = Array.from({ length: BOF4_SAVE.partySlots }, (_, i) => save.readUInt8(BOF4_SAVE.party + i)).filter(who => who !== BOF4_NOBODY);
+/** The party in its order, or null while what is there is no party. In a tent the others sit about, and the game lists them elsewhere. */
+function partyOf(save: Bytes, map: number): Bof4Person[] | null {
+    const list = BOF4_CAMPS.has(map) ? BOF4_SAVE.camping : BOF4_SAVE.party;
+    const slots = Array.from({ length: BOF4_SAVE.partySlots }, (_, i) => save.readUInt8(list + i)).filter(who => who !== BOF4_NOBODY);
     const isParty = slots.length > 0 && slots.every(who => who < BOF4_SAVE.recordCount) && new Set(slots).size === slots.length;
     return isParty ? slots.map(who => personAt(save, who)) : null;
 }
@@ -82,7 +83,8 @@ function fightersIn(fighters: Bytes): Map<number, Vitals> {
         const record = from + BOF4_FIGHTER.record;
         const at = (offset: number): number => fighters.readUInt32LE(record + offset);
         /* a place nobody stands in is all noughts, which would be the first of the seven */
-        return at(BOF4_RECORD.maxHp) === 0 ? [] : [[fighters.readUInt8(record + BOF4_FIGHTER.who), { hp: at(BOF4_RECORD.hp), maxHp: at(BOF4_RECORD.maxHp), ap: at(BOF4_RECORD.ap), maxAp: at(BOF4_RECORD.maxAp) }]];
+        const who = fighters.readUInt8(record + BOF4_FIGHTER.who);
+        return at(BOF4_RECORD.maxHp) === 0 ? [] : [[BOF4_DRAGONS.get(who) ?? who, { hp: at(BOF4_RECORD.hp), maxHp: at(BOF4_RECORD.maxHp), ap: at(BOF4_RECORD.ap), maxAp: at(BOF4_RECORD.maxAp) }]];
     }));
 }
 
@@ -105,12 +107,12 @@ function readOnce(memory: GameMemory): Bof4Raw | 'title' | null {
     if (mode.readUInt16LE(0) === BOF4_MODE.title) return 'title';
     const [walkers, leader, save] = [memory.read(at(BOF4_RAM.walkers), BOF4_WALKERS * BOF4_WALKER.bytes), memory.read(at(BOF4_RAM.leader), 1), memory.read(at(BOF4_RAM.save), BOF4_SAVE.bytes)];
     if (!walkers || !leader || !save) return null;
-    const party = partyOf(save);
+    const map = where.readUInt16LE(0) === BOF4_NO_MAP ? loaded.readUInt16LE(0) : where.readUInt16LE(0);
+    const party = partyOf(save, map);
     if (party === null) return null;
     const fighters = mode.readUInt16LE(0) === BOF4_MODE.battle ? memory.read(at(BOF4_RAM.fighters), BOF4_FIGHTER.count * BOF4_FIGHTER.bytes) : undefined;
     if (fighters === null) return null;
     const inFight = fighters ? fightersIn(fighters) : new Map<number, Vitals>();
-    const map = where.readUInt16LE(0) === BOF4_NO_MAP ? loaded.readUInt16LE(0) : where.readUInt16LE(0);
     const isThere = loaded.readUInt16LE(0) === map && leader.readUInt8(0) < BOF4_WALKERS;
     return {
         mode: mode.readUInt16LE(0), map, section: where.readUInt8(2),
