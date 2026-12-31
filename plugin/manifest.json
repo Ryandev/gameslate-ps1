@@ -2,7 +2,7 @@
   "id": "ps1",
   "name": "PlayStation",
   "author": "Ryandev",
-  "version": "0.20.0",
+  "version": "0.21.0",
   "sdkApi": 5,
   "minSdk": "0.59.0",
   "games": [
@@ -541,7 +541,7 @@
           "sha1s": ["123ad3a15b3f634afd2ba0144405f9d156417907", "5a1c6314fb79c2cdab90ccae72f1e7e6fcb89cc4"]
         }
       ],
-      "mapsSince": "0.20.0"
+      "mapsSince": "0.21.0"
     },
     {
       "id": "final-fantasy-iv",
@@ -593,12 +593,12 @@
           "sha1": "b3a28f8c5ec02dfbd1f9bd47adbe1d75186a5d3f"
         }
       ],
-      "mapsSince": "0.19.0"
+      "mapsSince": "0.21.0"
     },
     {
       "id": "soul-reaver",
       "title": "Legacy of Kain: Soul Reaver",
-      "mapsSince": "0.19.0",
+      "mapsSince": "0.21.0",
       "inputs": [
         {
           "label": "Legacy of Kain: Soul Reaver (US, SLUS-00708)",
