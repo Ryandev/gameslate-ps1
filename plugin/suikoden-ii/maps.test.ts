@@ -4,7 +4,7 @@ import { discOf } from '../suikoden/files.fixtures.js';
 import { Suikoden2Area } from './area.js';
 import { buildSuikoden2Part, suikoden2Assets, suikoden2Parts } from './assets.js';
 import { Suikoden2Disc } from './disc.js';
-import { areaBytes, BASE, PERSON, THING, u32, type MadeUpScreen } from './files.fixtures.js';
+import { areaBytes, BASE, PERSON, THING, u32, type MadeUpEvent, type MadeUpScreen } from './files.fixtures.js';
 import { readSuikoden2Ground } from './ground.js';
 import { suikoden2Names, suikoden2Text, SUIKODEN2_THINGS } from './names.js';
 import { openSuikoden2Overlay, unpackLong } from './overlay.js';
@@ -136,6 +136,28 @@ describe('SUIKO2-04: the ways out and what is found are pins', () => {
         const [first] = area.screens();
         guardNotNull(first, 'no screen');
         expect(treasuresOf(readSuikoden2Events(area, first), readSuikoden2Figures(area, first)).map(t => t.event)).toEqual([3]);
+    });
+
+    it('takes a door’s place from what is got ready at it, then as the screen opens, then from farther off', () => {
+        const [atDoor, opening, far] = [{ begins: [0x01, 2, 4, 0x02, 3, 5], script: [0x1f, 1, 1, 10] }, { begins: [], script: [0x1f, 1, 1, 13] }, { begins: [0x01, 60, 62, 0x02, 3, 5], script: [0x1f, 1, 1, 14] }];
+        const world = { begins: [0x01, 2, 4, 0x02, 3, 5], script: [0x1f, 2, 12, 1] };
+        const placesOf = (events: readonly MadeUpEvent[]) => {
+            const area = areaOf([{ ...TOWN, events: [{ begins: [0x01, 2, 4, 0x02, 1, 2], script: [0x20, 2, 1, 5, 5] }, ...events] }]);
+            const [first] = area.screens();
+            guardNotNull(first, 'no screen');
+            return doorsOf(readSuikoden2Events(area, first), 0, readSuikoden2Ground(groundOf(TOWN), [{ x: 3, y: 2 }])).map(d => d.way.place);
+        };
+        expect(placesOf([opening, far, atDoor])).toEqual([{ zone: 1, area: 10 }]);
+        expect(placesOf([far, opening])).toEqual([{ zone: 1, area: 13 }]);
+        expect(placesOf([far])).toEqual([{ zone: 1, area: 14 }]);
+        /* the World Map has no second screen to come out on */
+        expect(placesOf([world, far])).toEqual([{ zone: 1, area: 14 }]);
+        expect(placesOf([world])).toEqual([]);
+        /* somewhere the story takes him to once is no door */
+        expect(placesOf([atDoor, { begins: [0x04, 9, 1, 0x01, 8, 9, 0x02, 6, 7], script: [0x09, 9, 1, 0x20, 2, 1, 9, 9] }])).toEqual([{ zone: 1, area: 10 }]);
+        const walked = (who: number): MadeUpEvent => ({ begins: [0x01, 8, 9, 0x02, 6, 7], script: [0x04, who, 8, 6, 8, 0x20, 2, 1, 9, 9] });
+        expect(placesOf([atDoor, walked(9)])).toHaveLength(1);
+        expect(placesOf([atDoor, walked(0)])).toHaveLength(2);
     });
 
     it('follows a place that was got ready before it is gone to', () => {

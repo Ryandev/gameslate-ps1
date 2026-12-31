@@ -69,12 +69,16 @@ describe('Suikoden II’s disc', () => {
         expect([...missed].sort()).toEqual(['VB12 3', 'VB12 4', 'VC06 1', 'VC10 0', 'VH12 1', 'VI12 0', 'VI12 1', 'VK02 3', 'VK02 4']);
     }, wholeGame);
 
-    it.runIf(ROM)('SUIKO2-04: every way out leads to a named place but seven, which go to a scene; every treasure has the disc’s name for it', () => {
+    it.runIf(ROM)('SUIKO2-04: every way out leads to a named place but two, which go to a scene; every treasure has the disc’s name for it', () => {
         const inputs = [romInput()];
         const layers = suikoden2Assets.listAssets(inputs, 'files').assets.filter(a => !a.id.startsWith('picture-')).flatMap(a => suikoden2Assets.buildAsset(a.id, inputs)).flatMap(o => (o.kind === 'location' ? (o.location.map?.layers ?? []) : []));
         const pins = layers.flatMap(l => l.landmarks);
         expect(new Set(pins.map(p => p.id)).size).toBe(pins.length);
-        expect(pins.filter(p => p.label === 'Way out').map(p => p.id)).toHaveLength(7);
+        expect(pins.filter(p => p.label === 'Way out').map(p => p.id)).toHaveLength(2);
+        /* the fortress as one first comes to it, and not its later form; from its balcony no way in is told, for the disc doesn't say which */
+        const exits = (id: string): string[] => (layers.find(l => l.id === id)?.landmarks ?? []).filter(p => p.kind === 'exit').map(p => p.label);
+        expect(exits('vb02-0')).toEqual(['To the World Map', 'To Ground floor']);
+        expect(exits('vb13-0').every(label => label === 'To the World Map')).toBe(true);
         expect(pins.filter(p => /something/.test(p.context ?? '')).map(p => p.id)).toEqual([]);
         expect(pins.filter(p => p.id.startsWith('treasure') && !p.id.endsWith('_taken')).length).toBeGreaterThan(150);
     }, wholeGame);

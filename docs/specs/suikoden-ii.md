@@ -9,7 +9,7 @@ plugin's lists yet: nothing of it has been seen beside the running game, and the
   draws them, with what stands on them as the screen opens. A thing that waits where there is no ground isn't drawn. Screens that share a ground are one floor.
 - **SUIKO2-03** The outline is the ground the hero can come to, by the game's own rule for what is in the way.
 - **SUIKO2-04** Ways out and treasure are what the screen's scripts say. A door is one pin, however many forms the story gives it, and leads
-  where it does when one first comes. A treasure is ticked by the mark that says it is taken, and says what it held only once taken, or when the player asks.
+  where it does when one first comes: to what is got ready at the door, or else as the screen opens. One whose place the screen's scripts don't tell isn't shown, nor is somewhere a scene takes the hero. A treasure is ticked by the mark that says it is taken, and says what it held only once taken, or when the player asks.
 - **SUIKO2-05** A place has the game's name for it. The same place at another time of the story is a place of its own, called "later": its
   name doesn't say what has changed.
 - **SUIKO2-06** What things are called is read from the player's disc as the maps are built.

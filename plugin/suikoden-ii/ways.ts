@@ -27,7 +27,7 @@ const LAST_ZONE = 12;
 const screenOf = (screen: number): number | null => (screen === ITS_OWN ? null : screen);
 type Place = NonNullable<Suikoden2Way['place']>;
 /** `isReadyThere`: which place another event of the screen got ready, for one that goes to it without saying which. */
-export function waysOf({ commands }: Pick<Suikoden2Event, 'commands'>, isReadyThere: (which: 0 | 1) => Place | null = () => null): Suikoden2Way[] {
+export function waysOf({ commands }: Pick<Suikoden2Event, 'commands'>, isReadyThere: (which: 0 | 1, screen: number | null) => Place | null = () => null): Suikoden2Way[] {
     const ready: [Place | null, Place | null] = [null, null];
     return commands.flatMap(({ kind, args }): Suikoden2Way[] => {
         const [first = 0, a = 0, b = 0, c = 0, d = 0, e = 0] = args;
@@ -39,7 +39,7 @@ export function waysOf({ commands }: Pick<Suikoden2Event, 'commands'>, isReadyTh
                 return [];
             case COMMAND2.loaded: {
                 const which = READY[first];
-                const place = which === undefined ? null : (ready[which] ?? isReadyThere(which));
+                const place = which === undefined ? null : (ready[which] ?? isReadyThere(which, screenOf(a)));
                 if (which !== undefined && place === null) return [];
                 const isFar = args.length === 6;
                 return [{ place, screen: screenOf(a), x: isFar ? b * FAR_STEP + c : b, y: isFar ? d * FAR_STEP + e : c }];
@@ -94,16 +94,28 @@ export function spotOf(event: Pick<Suikoden2Event, 'begins'>, { width, height, f
 /** How much of the story must have happened first. */
 const askedOf = ({ begins }: Pick<Suikoden2Event, 'begins'>): number => begins.filter(({ kind }) => kind === CONDITION2.isSet).length;
 
-/** The place that was got ready by the time the hero is at `at`: by the stretch he is in, or the nearest; the earliest in the story, then the smallest. */
-function readyAt(events: readonly Suikoden2Event[], ground: SuikodenGround, at: Spot): (which: 0 | 1) => Place | null {
-    return which => {
+/** A scene of the story and no door: it waits for a mark that isn't set and sets it, or somebody else than the hero walks in it. */
+const isScene = ({ begins, commands }: Suikoden2Event): boolean =>
+    commands.some(({ kind, args: [who] }) => kind === COMMAND2.walk && who !== 0)
+    || begins.some(({ kind, args: [index, mask] }) => kind === CONDITION2.isClear && commands.some(c => c.kind === COMMAND2.set && c.args[0] === index && c.args[1] === mask));
+
+/** How far from a door what gets its place ready can be, and what counts as farther than any: got ready as the screen opens; a stretch beyond that. */
+const [BY_THE_DOOR, AS_IT_OPENS, FAR] = [20, 1000, 2000];
+/**
+ * The place that was got ready by the time the hero is at `at`: by a stretch he comes through at the door, or as the screen
+ * opens, or by the nearest one; of those, the earliest in the story, then the smallest. The World Map has one screen only.
+ */
+function readyAt(events: readonly Suikoden2Event[], ground: SuikodenGround, at: Spot): (which: 0 | 1, screen: number | null) => Place | null {
+    return (which, screen) => {
         const found = events.flatMap(event => {
             const [last] = event.commands.filter(({ kind, args: [first = 0, zone = 0] }) => kind === COMMAND2.load && (first === 0 ? 0 : 1) === which && zone <= LAST_ZONE).slice(-1);
-            if (!last) return [];
+            if (!last || (last.args[1] === LAST_ZONE && screen !== null && screen > 0)) return [];
             const { x, y } = stretchesOf(event, ground);
             const past = (stretch: Stretch | null, to: number): number => (stretch === null ? 0 : Math.max(0, stretch.from - to, to - stretch.to));
             const size = (stretch: Stretch | null, most: number): number => (stretch === null ? most : stretch.to - stretch.from + 1);
-            return [{ place: { zone: last.args[1] ?? 0, area: last.args[2] ?? 0 }, away: past(x, at.x) + past(y, at.y), later: askedOf(event), size: size(x, ground.width) * size(y, ground.height) }];
+            const off = past(x, at.x) + past(y, at.y);
+            const away = x === null && y === null ? AS_IT_OPENS : off > BY_THE_DOOR ? FAR + off : off;
+            return [{ place: { zone: last.args[1] ?? 0, area: last.args[2] ?? 0 }, away, later: askedOf(event), size: size(x, ground.width) * size(y, ground.height) }];
         });
         return found.sort((a, b) => a.away - b.away || a.later - b.later || a.size - b.size)[0]?.place ?? null;
     };
@@ -119,7 +131,7 @@ const isNear = (a: Spot, b: Spot): boolean => Math.hypot(a.x - b.x, a.y - b.y) <
 export function doorsOf(events: readonly Suikoden2Event[], screen: number, ground: SuikodenGround): Suikoden2Door[] {
     const found = events.flatMap(event => {
         const at = spotOf(event, ground);
-        if (at === null || event.commands.length > DOOR_COMMANDS || event.begins.some(({ kind }) => kind === CONDITION2.talk)) return [];
+        if (at === null || event.commands.length > DOOR_COMMANDS || isScene(event) || event.begins.some(({ kind }) => kind === CONDITION2.talk)) return [];
         const [way] = waysOf(event, readyAt(events, ground, at));
         return way === undefined || (way.place === null && way.screen === screen) ? [] : [{ event: event.number, length: event.commands.length, later: askedOf(event), way, at }];
     });
