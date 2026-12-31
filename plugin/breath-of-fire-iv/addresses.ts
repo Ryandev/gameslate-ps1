@@ -34,6 +34,8 @@ export const BOF4_RAM = {
     fighters: 0x801c79b8,
     /** Documented by bof4-recomp, and seen in a run: those the party fights. */
     foes: 0x801c6ec0,
+    /** Read: the program's own table of what each level takes. */
+    levels: 0x8019bbf8,
 } as const;
 
 /** 0 (from the start to the first map, the title too), 2, 3, 4 and 5 were seen in a run; the others are documented. What 9 is nobody says, so nothing is read then. */
@@ -70,7 +72,9 @@ export const BOF4_SAVE = {
     shapes: { at: 0xf8c, bytes: 6, count: 6 },
 } as const;
 /** In a character's record. */
-export const BOF4_RECORD = { level: 0xa, experience: 0xc, hp: 0x14, ap: 0x18, maxHp: 0x38, maxAp: 0x3c, weapon: 0x80, armor: 0x81, other: 0x82 } as const;
+export const BOF4_RECORD = { level: 0xa, experience: 0xc, hp: 0x14, ap: 0x18, maxHp: 0x38, maxAp: 0x3c, /** Seen in the menu and in a fight: 16 numbers, 0 for none. */ magic: 0x1e, weapon: 0x80, armor: 0x81, other: 0x82 } as const;
+/** For each of the seven, and each level to the last: half of the experience it takes from the one before, and what grows with it. */
+export const BOF4_LEVELS = { personBytes: 800, bytes: 8, last: 99 } as const;
 export const BOF4_NOBODY = 0xff;
 /**
  * One who fights: a copy of their record, which is what the fight changes; the record itself is written when it ends. The lowest

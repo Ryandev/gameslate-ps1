@@ -183,12 +183,12 @@ describe('BOF4-25: what was ever held', () => {
         expect(bof4HadCount(had([ITEM, 0], [ITEM, 1], [WEAPON, 0], [WEAPON, noName], [OTHER, 1]))).toBe(2);
     });
     it('is what is held and worn now too, which the game marks later or never, and not what the story gives', () => {
-        const worn = { who: 0, level: 1, experience: 0, hp: 1, maxHp: 1, ap: 1, maxAp: 1, weapon: 3, armor: 0, other: 9 };
+        const worn = { who: 0, level: 1, experience: 0, hp: 1, maxHp: 1, ap: 1, maxAp: 1, weapon: 3, armor: 0, other: 9, magic: [], toNext: null };
         const all = bof4EverHad({ had: had([ITEM, 5]), held: [{ list: ITEM, item: 2, count: 1 }, { list: 4, item: 3, count: 1 }], laidBy: [], party: [worn], everybody: [], marks: [] });
         expect(all).toEqual(had([ITEM, 5], [ITEM, 2], [WEAPON, 3], [ARMOR, 0], [OTHER, 9]));
     });
     it('is what the others wear and what lies in their bag too, while somebody else is played, but nothing of whom nobody has met', () => {
-        const everybody = Array.from({ length: 7 }, (_, who) => ({ who, level: 1, experience: 0, hp: 1, maxHp: 1, ap: 1, maxAp: 1, weapon: 10 + who, armor: 0, other: 0 }));
+        const everybody = Array.from({ length: 7 }, (_, who) => ({ who, level: 1, experience: 0, hp: 1, maxHp: 1, ap: 1, maxAp: 1, weapon: 10 + who, armor: 0, other: 0, magic: [], toNext: null }));
         const during = (steps: number) => {
             const marks = after(steps).flagSets?.[BOF4_MARKS_SET];
             const all = bof4EverHad({ had: had(), held: [], laidBy: [{ list: OTHER, item: 80, count: 1 }], party: everybody.slice(6), everybody, marks: Array.isArray(marks) ? marks : [] });

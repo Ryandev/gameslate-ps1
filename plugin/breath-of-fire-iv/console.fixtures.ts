@@ -1,5 +1,7 @@
 import { consolePsx } from '../fake-psx.js';
-import { BOF4_FIGHTER, BOF4_FOE, BOF4_MODE, BOF4_NOBODY, BOF4_RAM, BOF4_RECORD, BOF4_SAVE, BOF4_WALKER } from './addresses.js';
+import { BOF4_FIGHTER, BOF4_FOE, BOF4_LEVELS, BOF4_MODE, BOF4_NOBODY, BOF4_RAM, BOF4_RECORD, BOF4_SAVE, BOF4_WALKER } from './addresses.js';
+import { BOF4_BACKSTORY, BOF4_WHO } from './manual-text.js';
+import { BOF4_STORY } from './story.js';
 
 /* A console with made-up values in it: no save, dump or table of the game's. Values that could be read from two places
  * differ between them, so a test tells which was read. */
@@ -64,7 +66,12 @@ export function seedBof4Console(mode: number = BOF4_MODE.field) {
         save(from + BOF4_RECORD.weapon, 1, 70 + who);
         save(from + BOF4_RECORD.armor, 1, 80 + who);
         save(from + BOF4_RECORD.other, 1, 90 + who);
+        /* one spell each, a gap, and one more */
+        save(from + BOF4_RECORD.magic, 1, 1 + who);
+        save(from + BOF4_RECORD.magic + 15, 1, 29 + who);
     }
+    /* each level takes one more than the last, and somewhat more for each of the seven; the last of them has no more to come */
+    for (let at = 0; at < BOF4_SAVE.recordCount * 100; at++) write(BOF4_RAM.levels + at * BOF4_LEVELS.bytes, 2, at < 600 ? 400 + (at % 100) + Math.floor(at / 100) : 1);
     for (let slot = 0; slot < BOF4_SAVE.partySlots; slot++) save(BOF4_SAVE.party + slot, 1, PARTY[slot] ?? BOF4_NOBODY);
     save(BOF4_SAVE.zenny, 4, 123_456);
     save(BOF4_SAVE.hours, 4, 3);
@@ -106,3 +113,8 @@ export function seedBof4Console(mode: number = BOF4_MODE.field) {
 
 /** A shape's name that is also the first word of a ring's, Aura Ring: the ring's name tells nothing of the shape. */
 export const BOF4_WITHIN_ANOTHER: readonly string[] = ['Aura'];
+/**
+ * What a check of the pack's words alone can't tell from a secret told: a chapter's part of the story has the chapter's own title, and
+ * is told after it. When each person may be named is held by its order in the story, everywhere, in manual.test.ts.
+ */
+export const BOF4_NAMED_IN_ORDER: readonly string[] = [...BOF4_WITHIN_ANOTHER, ...BOF4_STORY.map(({ title }) => title), ...[...BOF4_BACKSTORY, ...BOF4_WHO].map(({ title }) => title)];

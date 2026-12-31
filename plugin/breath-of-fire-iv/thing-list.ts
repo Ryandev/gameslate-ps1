@@ -62,17 +62,17 @@ export const bof4Had = ({ list, item }: Pick<Bof4ThingId, 'list' | 'item'>): Con
 };
 /** The step by whose end each has come along for certain; none for the one the game begins with. Till then only what the present party wears counts. */
 const ALONG_BY: readonly (string | null)[] = ['ledge', null, 'mist', 'castle_gate', 'wait_there', 'mist', 'burning'];
+export const bof4Along = <Person extends { readonly who: number }>(everybody: readonly Person[], marks: Bof4Raw['marks']): Person[] => everybody.filter(({ who }) => {
+    const by = ALONG_BY[who];
+    return by === null || (by !== undefined && bof4IsSet(marks, bof4StepNamed(by).mark));
+});
 /**
  * The game's own marks, and what is held or worn now: what somebody comes with, or puts on in the shop, has no mark. While others are
  * played, the rest go on wearing theirs and what they hold lies beside, so both count; what somebody not met yet will bring doesn't.
  */
 export function bof4EverHad({ had, held, laidBy, party, everybody, marks }: Pick<Bof4Raw, 'had' | 'held' | 'laidBy' | 'party' | 'everybody' | 'marks'>): number[] {
     const all = [...had];
-    const along = everybody.filter(({ who }) => {
-        const by = ALONG_BY[who];
-        return by === null || (by !== undefined && bof4IsSet(marks, bof4StepNamed(by).mark));
-    });
-    const worn = [...party, ...along].flatMap(({ weapon, armor, other }) => [weapon, armor, other].map((item, i) => ({ list: i + 1, item })));
+    const worn = [...party, ...bof4Along(everybody, marks)].flatMap(({ weapon, armor, other }) => [weapon, armor, other].map((item, i) => ({ list: i + 1, item })));
     for (const { list, item } of [...held, ...laidBy, ...worn]) {
         const index = list * BOF4_HAD_PER_LIST + item;
         const byte = all[index >> 3];

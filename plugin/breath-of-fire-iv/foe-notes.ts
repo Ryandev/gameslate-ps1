@@ -1,7 +1,9 @@
 import { actorLabelToSlug, type ActorFacts, type ActorNotesFile, type ActorNotesReference, type AssetOutput, type Condition } from '@mabelguide/sdk';
+import { BOF4_BOSS_TIPS } from './boss-tips.js';
 import { bof4Harms, type Bof4Foe } from './foes.js';
 import { BOF4_HELD_LISTS, BOF4_NAMES } from './names.js';
 import { BOF4_MENUS_ID, BOF4_PLACES } from './places.js';
+import { BOF4_MIST_MARK } from './on-the-side.js';
 import { bof4MarkSet, type Bof4Mark } from './marks.js';
 import { BOF4_STEPS, bof4Over } from './story.js';
 import { BOF4_ROAD, bof4TurnOf } from './turns.js';
@@ -44,7 +46,7 @@ export const BOF4_BOSSES: readonly StoryFight[] = [
     won(21, 'D154', 'throne'), won(22, 'D154', 'throne'), won(24, 'D166', 'throne'), won(16, 'D041', 'emperors_tomb'), won(19, 'D117', 'emperors_tomb'),
     won(20, 'M050', 'chedo'), won(30, 'D161', 'seals'),
     /* off the story's way: the mark is set as the fight begins, and only who wins it can save afterwards */
-    { file: 31, map: 'D012', over: { mark: [42, 159] } },
+    { file: 31, map: 'D012', over: { mark: BOF4_MIST_MARK } },
 ];
 /** The other files of a story fight on the disc, and why nobody of theirs is in the list. */
 export const BOF4_BOSSES_LEFT_OUT: Readonly<Record<number, string>> = {
@@ -85,6 +87,7 @@ interface Kind {
     readonly seenWhen: Condition | null;
     readonly at: ReadonlySet<string>;
     readonly isBoss: boolean;
+    readonly tip: string | undefined;
 }
 const isTold = ({ name, hp }: Bof4Foe): boolean => bof4IsNamed(name) && hp < NOT_TO_BE_BEATEN;
 export const bof4KindMet = (kind: number): Condition => ({ bit: { set: BOF4_KINDS_SET, index: kind >> 3, mask: 1 << (kind & 7) } });
@@ -114,19 +117,19 @@ const turnOf = ({ at }: Kind): number => [...at].reduce((least, file) => Math.mi
 
 /** One of a name and a health is one enemy, whatever its numbers: the same one in two fights, or two heads of one beast. */
 function kindsOf(met: readonly Bof4Met[], story: readonly Bof4StoryFight[]): Kind[] {
-    const byName = new Map<string, { foe: Bof4Foe; at: Set<string>; seen: Map<string, Condition>; isBoss: boolean }>();
-    const add = (foe: Bof4Foe, at: readonly string[], seen: Condition | null, isBoss: boolean): void => {
+    const byName = new Map<string, { foe: Bof4Foe; at: Set<string>; seen: Map<string, Condition>; isBoss: boolean; tip: string | undefined }>();
+    const add = (foe: Bof4Foe, at: readonly string[], seen: Condition | null, fight?: number): void => {
         if (!isTold(foe)) return;
         const id = `${foe.name} ${foe.hp}`;
-        const kind = byName.get(id) ?? { foe, at: new Set<string>(), seen: new Map<string, Condition>(), isBoss: false };
+        const kind = byName.get(id) ?? { foe, at: new Set<string>(), seen: new Map<string, Condition>(), isBoss: false, tip: undefined };
         at.forEach(file => kind.at.add(file));
         if (seen !== null) kind.seen.set(JSON.stringify(seen), seen);
-        byName.set(id, { ...kind, isBoss: kind.isBoss || isBoss });
+        byName.set(id, { ...kind, isBoss: kind.isBoss || fight !== undefined, tip: kind.tip ?? (fight === undefined ? undefined : BOF4_BOSS_TIPS[fight]) });
     };
-    for (const { foes, at } of met) for (const foe of foes) add(foe, at, bof4KindMet(foe.kind), false);
+    for (const { foes, at } of met) for (const foe of foes) add(foe, at, bof4KindMet(foe.kind));
     for (const { file, map, over } of BOF4_BOSSES) {
         const seen = over === null ? null : 'mark' in over ? bof4MarkSet(over.mark) : bof4Over(over.step);
-        for (const foe of story.find(f => f.file === file)?.foes ?? []) add(foe, [BOF4_TOLD_AS[map] ?? map], seen, true);
+        for (const foe of story.find(f => f.file === file)?.foes ?? []) add(foe, [BOF4_TOLD_AS[map] ?? map], seen, file);
     }
     return [...byName.values()].map(({ seen, ...kind }): Kind => {
         const [first, ...more] = seen.values();
@@ -136,7 +139,7 @@ function kindsOf(met: readonly Bof4Met[], story: readonly Bof4StoryFight[]): Kin
 }
 
 const ODDS = 256;
-function factsOf({ foe, at, seenWhen, isBoss }: Kind, name: string, thing: (list: number, item: number) => string | null): ActorFacts {
+function factsOf({ foe, at, seenWhen, isBoss, tip }: Kind, name: string, thing: (list: number, item: number) => string | null): ActorFacts {
     const harms = Object.fromEntries(Object.entries(bof4Harms(foe)).filter(([, list]) => list.length > 0));
     const weak = ELEMENTS.filter(element => bof4Harms(foe).weakTo.includes(element)).map(element => element.toLowerCase());
     const drops = foe.drops.flatMap(({ list, item, of256 }) => {
@@ -149,6 +152,7 @@ function factsOf({ foe, at, seenWhen, isBoss }: Kind, name: string, thing: (list
         name, ...(seenWhen === null ? {} : { seenWhen }), hp: foe.hp, ...harms, where: [!isBoss && MET_SOONER.has(foe.kind) ? BOF4_MANY_PLACES : whereMet(at)],
         ...(pays.length > 0 ? { stats: pays.map(({ label, value }) => ({ label, value: String(value) })) } : {}),
         ...(drops.length > 0 ? { drops } : {}),
+        ...(tip === undefined ? {} : { tip }),
         ...(isBoss || weak.length > 0 ? { filters: { ...(weak.length > 0 ? { [FILTER.weak]: weak } : {}), ...(isBoss ? { [FILTER.kind]: [BOSS] } : {}) } } : {}),
     };
 }

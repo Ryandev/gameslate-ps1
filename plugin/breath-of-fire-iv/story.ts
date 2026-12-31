@@ -275,6 +275,14 @@ export const BOF4_STORY: readonly Bof4Chapter[] = [
 
 export const BOF4_STEPS: readonly Bof4Step[] = BOF4_STORY.flatMap(chapter => chapter.steps);
 
+/** The steps that end by somebody who stands in one spot, or by a spot one comes to: they have a mark on the Map (goals.ts). The others end by a scene, or by code. */
+export const BOF4_GOALS: ReadonlySet<string> = new Set([
+    'crater', 'tomb', 'look_for_parts', 'black_market', 'back_to_tavern', 'another_road', 'guide', 'ask_chino', 'castle_gate', 'chief_wanted', 'camp', 'smith', 'smith_again',
+    'nursed', 'key', 'ruins', 'oracle', 'spirit_way', 'hall', 'mountain_god', 'calling', 'stone_ring', 'dragons_word', 'night_plains', 'wait_there', 'mountain_path', 'sanctum',
+    'sandflier', 'put_off', 'blessing', 'mast', 'medicine', 'dance', 'fu', 'highway', 'courtier', 'found',
+].map(id => `step_${id}`));
+export const bof4GoalPin = (step: string): string => `goal_${step}`;
+
 /** Next leaves a chapter once its last step is over, so one that can be done early waits for the step before it. */
 const over = ({ mark, after }: Bof4Step): Condition => (after ? { all: [bof4MarkSet(after), bof4MarkSet(mark)] } : bof4MarkSet(mark));
 
@@ -289,7 +297,7 @@ export const BOF4_WALKTHROUGH: Walkthrough = {
         id: `story_${id}`,
         title,
         ...told(steps[0]),
-        steps: steps.map(one => ({ id: one.id, title: one.title, text: one.text, locationId: one.at, ...told(one), done: over(one) })),
+        steps: steps.map(one => ({ id: one.id, title: one.title, text: one.text, locationId: one.at, ...(BOF4_GOALS.has(one.id) ? { pinId: bof4GoalPin(one.id) } : {}), ...told(one), done: over(one) })),
     })),
 };
 

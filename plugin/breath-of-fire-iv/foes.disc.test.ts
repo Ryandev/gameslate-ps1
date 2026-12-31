@@ -1,11 +1,12 @@
 import { ActorNotesFileSchema, evaluate, guardNotNull, type GameState } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { buildBof4Part } from './assets.js';
+import { BOF4_BOSS_TIPS } from './boss-tips.js';
 import { openRom, ROM, wholeGame } from './disc.fixtures.js';
 import { Bof4Disc } from './disc.js';
 import { BOF4_ALL_GROUPS } from './evidence.js';
 import { BOF4_BOSSES, BOF4_BOSSES_LEFT_OUT, BOF4_FOES_ASSET, BOF4_TOLD_AS } from './foe-notes.js';
-import { BOF4_FIGHTS } from './foes.js';
+import { bof4Harms, BOF4_FIGHTS } from './foes.js';
 import { BOF4_NO_PLACE, BOF4_PLACES } from './places.js';
 import { savesIn, SAVES } from './saves.fixtures.js';
 import { bof4State } from './source.js';
@@ -73,6 +74,23 @@ describe.runIf(ROM)('BOF4-24: the enemies, on the disc', () => {
             const place = BOF4_PLACES.find(p => p.files.includes(BOF4_TOLD_AS[map] ?? map))?.name;
             const told = disc.foes('story', file).map(f => Object.values(actors).find(a => (a.name ?? '').startsWith(f.name) && a.hp === f.hp && a.filters?.kind));
             expect(told.filter(a => a !== undefined).map(a => a.where), `fight ${file}`).toContainEqual([place]);
+        }
+    }, wholeGame);
+
+    it('BOF4-33: say how each of the story’s own is beaten, by what the disc says harms it', () => {
+        const { disc } = all();
+        expect(Object.keys(BOF4_BOSS_TIPS).map(Number).sort((a, b) => a - b)).toEqual(BOF4_BOSSES.map(b => b.file).sort((a, b) => a - b));
+        for (const { file } of BOF4_BOSSES) {
+            const tip = BOF4_BOSS_TIPS[file] ?? '';
+            /* the part before "heals", "do little" and the like is what is told to be used */
+            const use = tip.split(/[.:,]/).filter(part => !/heals|wasted|little|nothing|hardly|never|has no weak/i.test(part)).join(' ').toLowerCase();
+            const harms = disc.foes('story', file).map(bof4Harms);
+            const weak = new Set(harms.flatMap(h => h.weakTo).map(w => w.toLowerCase()));
+            const useless = new Set(harms.flatMap(h => [...h.immuneTo, ...h.absorbs]).map(w => w.toLowerCase()));
+            if (weak.size > 0) expect([...weak].some(w => use.includes(w)), `${file}: ${tip}`).toBe(true);
+            else expect(tip, `${file}`).toMatch(/no weak side|Use (blows|magic)|blows do nothing/);
+            /* of the four and of the pair, what is nothing to one is told for another */
+            if (file !== 18 && file !== 16) expect([...useless].filter(w => use.includes(w)), `${file}: ${tip}`).toEqual([]);
         }
     }, wholeGame);
 

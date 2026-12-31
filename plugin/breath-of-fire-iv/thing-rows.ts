@@ -75,6 +75,16 @@ const [FIRST_LETTER, DEPTH] = [0x20, 3];
 const [ONE, ALL] = [1, 2];
 const [HP_EACH, AP_EACH] = [10, 5];
 
+/** Read off what lies there: a spell or a skill. Its name is in a list of its own. */
+const SKILLS = { names: 4, at: 0x8019add0, bytes: 12, cost: 4, element: 6, words: 10 } as const;
+export interface Bof4SkillFacts {
+    readonly name: string;
+    readonly cost: number;
+    readonly words: string;
+}
+/** The game's font has "number" as a sign of its own, where a letter is in ours. */
+const smooth = (said: string): string => said.replaceAll('one target(s)', 'one target').replaceAll('target(s)', 'targets').replaceAll('one targets', 'one target').replaceAll(']', 'number').replace(/\s+/g, ' ').trim();
+
 export class Bof4Words {
     constructor(private readonly lines: Bof4Program, private readonly game: Bof4Program, private readonly names: Bof4Names) {}
 
@@ -82,22 +92,36 @@ export class Bof4Words {
     of(thing: Which): string {
         const { table, at } = rowOf(thing);
         const said = this.line(this.game.u16(at + table.words) & LINE, this.valuesOf(thing), DEPTH);
-        return said.replaceAll('one target(s)', 'one target').replaceAll('target(s)', 'targets').replaceAll('one targets', 'one target').replace(/\s+/g, ' ').trim();
+        return smooth(said);
+    }
+
+    /** The same of a spell or a skill. */
+    ofSkill(n: number): Bof4SkillFacts {
+        const name = this.names.find(SKILLS.names, n);
+        guardNotNull(name, () => `skill ${n} has no name`);
+        const at = SKILLS.at + n * SKILLS.bytes;
+        const values = new Map([[0, this.reach(at)], [6, this.element(this.game.u8(at + SKILLS.element))]]);
+        return { name, cost: this.game.u8(at + SKILLS.cost), words: smooth(this.line(this.game.u16(at + SKILLS.words) & LINE, values, DEPTH)) };
+    }
+    private reach(at: number): string {
+        return this.line((this.game.u16(at) & 1) === 0 ? ONE : ALL, new Map(), 0);
+    }
+    private element(element: number): string {
+        const line = element < ELEMENTS ? this.game.u8(ELEMENT_LINES + element) : 0;
+        return line === 0 ? '' : this.line(line, new Map(), 0);
     }
 
     /** By the number that stands for each in a line. */
     private valuesOf(thing: Which): ReadonlyMap<number, string> {
         const { table: { power, weight }, at } = rowOf(thing);
-        const reach = this.line((this.game.u16(at) & 1) === 0 ? ONE : ALL, new Map(), 0);
+        const reach = this.reach(at);
         if (thing.list === ITEMS) {
             const much = this.game.u8(at + 3);
             return new Map([[0, reach], [3, String(much * HP_EACH)], [7, String(much * AP_EACH)]]);
         }
         const worn: [number, string][] = [[1, power === undefined ? '' : ` ${this.game.u16(at + power)},`], [2, weight === undefined ? '' : ` ${this.game.u8(at + weight)}.`]];
         if (thing.list !== WEAPONS) return new Map(worn);
-        const element = this.game.u8(at + 5) & 0x1f;
-        const line = element < ELEMENTS ? this.game.u8(ELEMENT_LINES + element) : 0;
-        return new Map([...worn, [4, reach], [5, String(this.game.u8(at + 7) >> 4)], [6, line === 0 ? '' : this.line(line, new Map(), 0)]]);
+        return new Map([...worn, [4, reach], [5, String(this.game.u8(at + 7) >> 4)], [6, this.element(this.game.u8(at + 5) & 0x1f)]]);
     }
 
     private line(number: number, values: ReadonlyMap<number, string>, depth: number): string {

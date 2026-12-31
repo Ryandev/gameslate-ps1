@@ -45,7 +45,7 @@ from their own PlayStation disc dumps and never committed.
 | [Final Fantasy IV](plugin/final-fantasy-iv/README.md) | `SLUS-01360.29b021c5` (shared saves) | Textured 2D · multi-floor | pan/zoom, 2D rotate | player (heading+room) | exits, items, objectives, POIs, auto-hide, notes | items (full)+gear; missions (main+side+collectibles) | ref (3), chips |
 | [Spyro 2: Ripto’s Rage!](plugin/spyro-2/README.md) | `SCUS-94425.cdc0917c` (shared saves) | Textured 2D · single | pan/zoom, 2D rotate | player (heading+room) | exits, items, POIs, auto-hide, notes | counters; missions (main) | ref (3), timeline, chips |
 | [Legacy of Kain: Soul Reaver](plugin/soul-reaver/README.md) | `SLUS-00708.3773b4d3` (unit) | Textured 2D · single | pan/zoom, 2D rotate | player (heading+room) | items, objectives, POIs, auto-hide, notes | counters; missions (main+collectibles) | ref (1), chips |
-| [Breath of Fire IV](plugin/breath-of-fire-iv/README.md) | `SLUS-01324.33c88cff` (shared saves) | Textured 2D · multi-floor | pan/zoom, 2D rotate | player (heading+room) | exits, items, POIs, auto-hide, notes | items (full)+gear; missions (main+side+collectibles) | ref (3), chips |
+| [Breath of Fire IV](plugin/breath-of-fire-iv/README.md) | `SLUS-01324.33c88cff` (shared saves) | Textured 2D · multi-floor | pan/zoom, 2D rotate | player (heading+room) | exits, items, objectives, POIs, auto-hide, notes | items (full)+gear+game icons; missions (main+side+collectibles) | ref (6), chips, hints |
 
 <!-- mabel:support-table:end -->
 

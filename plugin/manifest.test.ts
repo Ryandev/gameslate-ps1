@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { parseSupportFile, type GamePack } from '@mabelguide/sdk';
+import { parseSupportFile, showsGamePictures } from '@mabelguide/sdk';
 import assets from './assets.js';
 import plugin from './live.js';
 
@@ -30,10 +30,6 @@ const REQUIRED_HEADINGS = [
     '## Limitations',
     '## Verification',
 ];
-
-const showsRomPictures = (pack: GamePack) =>
-    pack.theme?.tabIcons !== undefined ||
-    [...pack.catalogue.counters, ...pack.catalogue.items].some(c => c.icon !== undefined);
 
 interface SupportRecord {
     gameId: string | undefined;
@@ -187,7 +183,7 @@ describe('plugin manifest', () => {
             const pack = plugin.packs.find(p => p.id === game.id);
             expect(pack, `${game.id} has a pack`).toBeDefined();
             expect(record.icons, `${game.id} icons`).toBe(
-                pack && showsRomPictures(pack) ? 'rom' : 'none',
+                pack && showsGamePictures(pack) ? 'rom' : 'none',
             );
 
             let lastPos = -1;

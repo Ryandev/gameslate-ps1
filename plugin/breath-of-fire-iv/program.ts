@@ -47,7 +47,7 @@ export interface Bof4Spot {
 }
 
 /** What a map's lists begin with: where its ways out are, who and what is there, what can be looked at, and who is met by chance. */
-export const BOF4_LISTS = { ways: 0, choices: 4, there: 16, spots: 20, grounds: 0x2c, fights: 0x3c } as const;
+export const BOF4_LISTS = { ways: 0, choices: 4, scripts: 12, there: 16, spots: 20, grounds: 0x2c, fights: 0x3c } as const;
 
 /** The list a table in a map's program has for one of its sections; null when it has none. */
 export function bof4ListOf(program: Bof4Program, table: number, section: number): number | null {

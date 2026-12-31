@@ -98,6 +98,7 @@ describe.runIf(ROM)('BOF4-25: the things, on the disc', () => {
         /* the Plains after the meeting, the empty village, the way over the sea, and what follows it; Astana is the one that lies in ruins */
         expect(joins.sort()).toEqual(['D111', 'D145', 'D146', 'D155', 'E018', 'M013', 'M017', 'M055', 'S030', 'S036', 'S044']);
     }, wholeGame);
+
     it('BOF4-26: says that a shop has a thing for a time only where nobody sells it there later', () => {
         const shopOf = (place: string, list: number, item: number): string => `${place.replace(/ \(.*\)$/, '')} ${list} ${item}`;
         const timed = new Set(rows().flatMap(row => {

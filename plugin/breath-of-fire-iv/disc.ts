@@ -4,6 +4,7 @@ import { BOF4_GAME_PROGRAM, BOF4_NAMES, BOF4_PARTS } from './addresses.js';
 import { Bof4Block } from './block.js';
 import { readEmi, readEmiPart, type EmiPart } from './emi.js';
 import { bof4FightsOf, BOF4_FIGHT_PART, readBof4Fight, type Bof4Foe } from './foes.js';
+import { bof4GoalsOf, type Bof4Goal } from './goals.js';
 import { bof4KeepersOf, BOF4_STOCK, type Bof4Keeper, type Bof4Stock } from './keepers.js';
 import { bof4IdOf } from './places.js';
 import { bof4Header, Bof4Program } from './program.js';
@@ -50,6 +51,11 @@ export class Bof4Map {
 
     keepers(section: number, stock: Bof4Stock, names: Bof4Names): Bof4Keeper[] {
         return bof4KeepersOf(this.program, this.there(section), stock, names);
+    }
+
+    /** Those by whom a step of the story ends, in a section of a place's map. */
+    goals(section: number, place: string): Bof4Goal[] {
+        return bof4GoalsOf(this.program, this.header, this.there(section), place);
     }
 
     /** The fights one meets by chance here, by their files' numbers. */

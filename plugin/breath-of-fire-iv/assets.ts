@@ -13,6 +13,8 @@ import { bof4MapName } from './map-number.js';
 import { bof4RoomKey, bof4RoomNames, inWalkingOrder, type Bof4RoomKind, type Bof4RoomNames } from './rooms.js';
 import { bof4FigureOf, bof4StandsAt, BOF4_THERE } from './there.js';
 import { BOF4_SIGNS_ASSET, bof4SignIcons } from './signs.js';
+import { bof4ScreenOutput, BOF4_SCREEN_ASSET } from './on-screen.js';
+import { bof4SkillList, BOF4_SKILLS_ASSET } from './skill-list.js';
 import { bof4ThingList, BOF4_THINGS_ASSET, type Bof4WayTo } from './thing-list.js';
 import { bof4PriceOf, bof4WearersOf } from './thing-rows.js';
 import { bof4LootName } from './treasure.js';
@@ -74,9 +76,10 @@ function roomLevels(disc: Bof4Disc, place: Bof4Place, { names, starts }: Survey,
     /* the list doesn't say on which floor somebody stands: the first where one can come up to them */
     const floorOf = ({ x, z }: Bof4Keeper['at']): number => Math.max(0, grounds.findIndex(({ walked, width }) => walked.some((is, cell) => is === 1 && Math.abs((cell % width) - x) + Math.abs(Math.floor(cell / width) - z) <= COUNTER)));
     const keepers = map.keepers(number, disc.stock, disc.names).map(k => ({ ...k, on: floorOf(k.at) }));
+    const goals = map.goals(number, place.id).map(g => ({ ...g, on: floorOf(g.at) }));
     return grounds.map((ground, level): Bof4Level => {
         const floors = section.filter(f => f.cells === ground.floor.cells).map(f => f.number);
-        return { ...shared, level, name: level === 0 ? name : `${name}, floor ${level + 1}`, ground, floors, prizes: prizes.filter(({ floor }) => floors.includes(number + floor)), keepers: keepers.filter(({ on }) => on === level) };
+        return { ...shared, level, name: level === 0 ? name : `${name}, floor ${level + 1}`, ground, floors, prizes: prizes.filter(({ floor }) => floors.includes(number + floor)), keepers: keepers.filter(({ on }) => on === level), goals: goals.filter(({ on }) => on === level) };
     });
 }
 
@@ -150,6 +153,8 @@ export function bof4Parts(): AssetDescriptor[] {
         ...BOF4_PLACES.map(({ id, name }) => ({ id, label: `${name}: map`, locations: [id] })),
         { id: BOF4_FOES_ASSET, label: 'What each enemy is weak to' },
         { id: BOF4_THINGS_ASSET, label: 'What each thing does, and where it is' },
+        { id: BOF4_SKILLS_ASSET, label: 'What each spell and skill does' },
+        { id: BOF4_SCREEN_ASSET, label: 'The Manual’s picture of a fight' },
         { id: BOF4_SIGNS_ASSET, label: 'The sign of each thing' },
         ...BOF4_PLACES.flatMap(({ id, name, files }) => files.map((file, i) => ({ id: pictureId(file), label: `${name}: picture ${i + 1} of ${files.length}`, locations: [id] }))),
     ];
@@ -158,6 +163,8 @@ export function bof4Parts(): AssetDescriptor[] {
 export function buildBof4Part(id: string, disc: Bof4Disc): AssetOutput[] {
     if (id === BOF4_FOES_ASSET) return buildFoes(disc);
     if (id === BOF4_THINGS_ASSET) return buildThings(disc);
+    if (id === BOF4_SKILLS_ASSET) return bof4SkillList(n => disc.words.ofSkill(n));
+    if (id === BOF4_SCREEN_ASSET) return [bof4ScreenOutput()];
     if (id === BOF4_SIGNS_ASSET) return bof4SignIcons(disc.game, disc.signs);
     const whole = BOF4_PLACES.find(p => p.id === id);
     if (whole) return buildPlace(disc, whole, null);

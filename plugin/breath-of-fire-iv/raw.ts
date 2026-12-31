@@ -1,7 +1,7 @@
 import type { Bytes } from '@mabelguide/sdk';
 import { seqlockSample, type GameMemory } from '@mabelguide/sdk/plugin';
 import { bof4DeedsIn, type Bof4Deeds } from './feats.js';
-import { BOF4_CAMPS, BOF4_DRAGONS, BOF4_FIGHTER, BOF4_FOE, BOF4_MODE, BOF4_NO_MAP, BOF4_NOBODY, BOF4_ONE, BOF4_RAM, BOF4_RECORD, BOF4_SAVE, BOF4_WALKER, BOF4_WALKERS } from './addresses.js';
+import { BOF4_CAMPS, BOF4_DRAGONS, BOF4_FIGHTER, BOF4_FOE, BOF4_LEVELS, BOF4_MODE, BOF4_NO_MAP, BOF4_NOBODY, BOF4_ONE, BOF4_RAM, BOF4_RECORD, BOF4_SAVE, BOF4_WALKER, BOF4_WALKERS } from './addresses.js';
 
 /* What one sample reads out of the console, before anything is made of it. */
 export interface Bof4Person {
@@ -9,6 +9,8 @@ export interface Bof4Person {
     readonly who: number;
     readonly level: number;
     readonly experience: number;
+    /** The experience the next level takes yet; null at the last. */
+    readonly toNext: number | null;
     readonly hp: number;
     readonly maxHp: number;
     readonly ap: number;
@@ -16,6 +18,8 @@ export interface Bof4Person {
     readonly weapon: number;
     readonly armor: number;
     readonly other: number;
+    /** The numbers of the magic they know. */
+    readonly magic: readonly number[];
 }
 export interface Bof4Walker {
     /** In cells; a cell's middle is half past its number, as on the Map. */
@@ -68,14 +72,21 @@ export interface Bof4Raw {
 
 const at = (address: number): bigint => BigInt(address >>> 0);
 const MODES: ReadonlySet<number> = new Set(Object.values(BOF4_MODE));
-const [FACINGS, FACING_DEG, MINUTES] = [8, 45, 60];
+const [FACINGS, FACING_DEG, MINUTES, MAGIC_SLOTS] = [8, 45, 60, 16];
 
-function personAt(save: Bytes, who: number): Bof4Person {
+/** As the winnings' screen counts it. The other traveller stops growing sooner, with more than the next would take. */
+function toNextOf(levels: Bytes, { who, level, experience }: Pick<Bof4Person, 'who' | 'level' | 'experience'>): number | null {
+    if (level >= BOF4_LEVELS.last) return null;
+    const takes = Array.from({ length: level + 1 }, (_, i) => 2 * levels.readUInt16LE(who * BOF4_LEVELS.personBytes + i * BOF4_LEVELS.bytes)).reduce((sum, n) => sum + n, 0);
+    return takes > experience ? takes - experience : null;
+}
+
+function personAt(save: Bytes, levels: Bytes, who: number): Bof4Person {
     const base = BOF4_SAVE.records + who * BOF4_SAVE.recordBytes;
+    const [level, experience] = [save.readUInt16LE(base + BOF4_RECORD.level), save.readUInt32LE(base + BOF4_RECORD.experience)];
     return {
-        who,
-        level: save.readUInt16LE(base + BOF4_RECORD.level),
-        experience: save.readUInt32LE(base + BOF4_RECORD.experience),
+        who, level, experience,
+        toNext: toNextOf(levels, { who, level, experience }),
         hp: save.readUInt32LE(base + BOF4_RECORD.hp),
         maxHp: save.readUInt32LE(base + BOF4_RECORD.maxHp),
         ap: save.readUInt32LE(base + BOF4_RECORD.ap),
@@ -83,15 +94,16 @@ function personAt(save: Bytes, who: number): Bof4Person {
         weapon: save.readUInt8(base + BOF4_RECORD.weapon),
         armor: save.readUInt8(base + BOF4_RECORD.armor),
         other: save.readUInt8(base + BOF4_RECORD.other),
+        magic: Array.from({ length: MAGIC_SLOTS }, (_, i) => save.readUInt8(base + BOF4_RECORD.magic + i)).filter(n => n !== 0),
     };
 }
 
 /** The party in its order, or null while what is there is no party. In a tent the others sit about, and the game lists them elsewhere. */
-function partyOf(save: Bytes, map: number): Bof4Person[] | null {
+function partyOf(save: Bytes, levels: Bytes, map: number): Bof4Person[] | null {
     const list = BOF4_CAMPS.has(map) ? BOF4_SAVE.camping : BOF4_SAVE.party;
     const slots = Array.from({ length: BOF4_SAVE.partySlots }, (_, i) => save.readUInt8(list + i)).filter(who => who !== BOF4_NOBODY);
     const isParty = slots.length > 0 && slots.every(who => who < BOF4_SAVE.recordCount) && new Set(slots).size === slots.length;
-    return isParty ? slots.map(who => personAt(save, who)) : null;
+    return isParty ? slots.map(who => personAt(save, levels, who)) : null;
 }
 
 type Vitals = Pick<Bof4Person, 'hp' | 'maxHp' | 'ap' | 'maxAp'>;
@@ -139,9 +151,10 @@ function readOnce(memory: GameMemory): Bof4Raw | 'title' | null {
     if (!mode || !where || !loaded || !MODES.has(mode.readUInt16LE(0)) || mode.readUInt16LE(0) === BOF4_MODE.loading) return null;
     if (mode.readUInt16LE(0) === BOF4_MODE.title) return 'title';
     const [walkers, leader, save] = [memory.read(at(BOF4_RAM.walkers), BOF4_WALKERS * BOF4_WALKER.bytes), memory.read(at(BOF4_RAM.leader), 1), memory.read(at(BOF4_RAM.save), BOF4_SAVE.bytes)];
-    if (!walkers || !leader || !save) return null;
+    const levels = memory.read(at(BOF4_RAM.levels), BOF4_SAVE.recordCount * BOF4_LEVELS.personBytes);
+    if (!walkers || !leader || !save || !levels) return null;
     const map = where.readUInt16LE(0) === BOF4_NO_MAP ? loaded.readUInt16LE(0) : where.readUInt16LE(0);
-    const party = partyOf(save, map);
+    const party = partyOf(save, levels, map);
     if (party === null) return null;
     const isFight = mode.readUInt16LE(0) === BOF4_MODE.battle;
     const fighters = isFight ? memory.read(at(BOF4_RAM.fighters), BOF4_FIGHTER.count * BOF4_FIGHTER.bytes) : undefined;
@@ -157,7 +170,7 @@ function readOnce(memory: GameMemory): Bof4Raw | 'title' | null {
         zenny: save.readUInt32LE(BOF4_SAVE.zenny),
         minutes: save.readUInt32LE(BOF4_SAVE.hours) * MINUTES + save.readUInt8(BOF4_SAVE.minutes),
         held, laidBy: heldIn(save, BOF4_SAVE.laidBy),
-        everybody: Array.from({ length: BOF4_SAVE.recordCount }, (_, who) => personAt(save, who)),
+        everybody: Array.from({ length: BOF4_SAVE.recordCount }, (_, who) => personAt(save, levels, who)),
         marks: bytesOf(save, BOF4_SAVE.marks, BOF4_SAVE.markWords * 4),
         chests: bytesOf(save, BOF4_SAVE.chests, BOF4_SAVE.chestBytes),
         finds: bytesOf(save, BOF4_SAVE.finds, BOF4_SAVE.findBytes),
