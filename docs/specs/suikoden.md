@@ -12,7 +12,8 @@ isn't in the plugin's lists yet, for no run has shown a live value.
   with what stands on it as the screen opens. A small one is drawn double, so that its edges stay sharp.
 - **SUIKO-05** What is held is the bag, the castle's vault, and what everyone who is with the player carries or wears, by the game's
   names. What a slot only remembers isn't held, nor is what somebody has who is gone.
-- **SUIKO-06** The 108 Stars are a list with who has joined ticked. Somebody the player hasn't had with them has no name on it.
+- **SUIKO-06** The 108 Stars are a list with who has joined ticked. Somebody the player hasn't had with them has no name on it,
+  nor in the name of a place or a room.
   Somebody gone for good isn't counted.
 - **SUIKO-07** A fight stays where it was begun, and the party's health in it is the fight's own.
 - **SUIKO-08** The outline is the ground the hero can come to, by the game's own rule for what is in the way.

@@ -29,8 +29,9 @@ const castle = (level: number, letter: string, files: string, rooms: Readonly<Re
     id: `headquarters-${level}`, name: 'Headquarters', files: [...files].map(end => `VB5${letter}${end}`), rooms,
 });
 
+/* Whose house it is stays out of its name when they are a Star: nobody is named before they are met (SUIKO-06). */
 const GREGMINSTER = {
-    1: 'Home', 2: 'Home, upstairs', 3: 'Inn', 4: 'Inn, upstairs', 5: 'Room at the inn', 6: 'Shops', 7: 'Sonya’s house', 8: 'Rune shop', 9: 'Milich’s mansion', 10: 'Milich’s room', 11: 'Appraiser', 16: 'Kraze’s mansion', 17: 'Gate',
+    1: 'Home', 2: 'Home, upstairs', 3: 'Inn', 4: 'Inn, upstairs', 5: 'Room at the inn', 6: 'Shops', 8: 'Rune shop', 9: 'Mansion', 10: 'Mansion, room', 11: 'Appraiser', 16: 'Kraze’s mansion', 17: 'Gate',
 };
 const ROCKLAND = { 3: 'Grady’s mansion', 4: 'Inn', 5: 'Item shop', 6: 'Armory', 7: 'Grady’s mansion, room 1', 8: 'Grady’s mansion, room 2', 9: 'Grady’s mansion, room 3', 10: 'Grady’s dungeon' };
 const LENANKAMP = { 1: 'Under the inn', 2: 'Inn', 3: 'Inn, upstairs' };
@@ -51,7 +52,7 @@ export const SUIKODEN_PLACES: readonly SuikodenPlace[] = [
     place('VAAD', 'Clearing'),
     town('VB1', 'Seika', { 5: 'School' }),
     town('VB2', 'Kaku', { 5: 'Tavern', 6: 'Under the tavern' }),
-    town('VB3', 'Kouan', { 2: 'Inn', 11: 'Lepant’s mansion, roof', 12: 'Lepant’s mansion, attic', 13: 'Lepant’s mansion, east', 14: 'Lepant’s mansion, store', 15: 'Lepant’s mansion, room', 17: 'Lepant’s mansion, trap room', 20: 'Lepant’s mansion', 28: 'Lepant’s mansion, wheel', 29: 'Lepant’s mansion, passage', 30: 'Lepant’s mansion, last room' }),
+    town('VB3', 'Kouan', { 2: 'Inn', 11: 'Mansion, roof', 12: 'Mansion, attic', 13: 'Mansion, east', 14: 'Mansion, store', 15: 'Mansion, room', 17: 'Mansion, trap room', 20: 'Mansion', 28: 'Mansion, wheel', 29: 'Mansion, passage', 30: 'Mansion, last room' }),
     place('VB4', 'Garan'),
     place('VB5', 'Castle of Toran'),
     place('VB5G', 'Castle of Toran, caves'),
@@ -75,7 +76,7 @@ export const SUIKODEN_PLACES: readonly SuikodenPlace[] = [
     town('VD1', 'Antei'),
     town('VD2', 'Teien'),
     town('VD3', 'Rikon'),
-    place('VD4', 'Liukan’s Hermitage', { rooms: { 0: 'Outside', 1: 'Inside' } }),
+    place('VD4', 'Hermitage', { rooms: { 0: 'Outside', 1: 'Inside' } }),
     place('VD5', 'Soniere'),
     place('VD6', 'Scarleticia'),
     place('VD7', 'Northern Checkpoint'),

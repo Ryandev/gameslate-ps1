@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { SUIKODEN_MODE, SUIKODEN_RAM } from './addresses.js';
 import { seedSuikodenConsole } from './console.fixtures.js';
 import { SUIKODEN_ALL_GROUPS } from './evidence.js';
-import { SUIKODEN_ITEMS, SUIKODEN_PEOPLE } from './names.js';
+import { SUIKODEN_ITEMS, SUIKODEN_PEOPLE, SUIKODEN_STARS } from './names.js';
 import { suikodenPack } from './pack.js';
 import { SUIKODEN_MENUS_ID, SUIKODEN_PLACES } from './places.js';
 import { readSuikodenRaw } from './raw.js';
@@ -46,6 +46,13 @@ describe('Suikoden’s pages', () => {
         expect(spoilerProblems(suikodenPack.catalogue, { allowedNames: SUIKODEN_NAMED_ANYWAY })).toEqual([]);
         /* one name fewer allowed, and it is seen */
         expect(spoilerProblems(suikodenPack.catalogue, { allowedNames: SUIKODEN_NAMED_ANYWAY.slice(1) })).not.toEqual([]);
+    });
+
+    it('SUIKO-06: names nobody of them in the name of a place or a room', () => {
+        const names = SUIKODEN_PLACES.flatMap(p => [p.name, ...Object.values(p.rooms ?? {})]);
+        expect(names.length).toBeGreaterThan(80);
+        /* the temple's own name, which one of them has too */
+        expect(names.filter(name => SUIKODEN_PEOPLE.slice(0, SUIKODEN_STARS).some(who => new RegExp(`\\b${who}\\b`).test(name)))).toEqual(['Qlon']);
     });
 
     it('says where, who leads, their health and the potch, and nothing on the title', () => {
