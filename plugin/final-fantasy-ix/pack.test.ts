@@ -35,6 +35,8 @@ describe('Final Fantasy IX’s pages', () => {
         const labels = new Set(ff9Pack.catalogue.counters?.filter(c => state.counters?.[c.id] !== undefined).map(c => c.label));
         expect(['Zidane HP', 'Zidane MP', 'Zidane Weapon', 'Zidane Head', 'Zidane Armor'].filter(l => !labels.has(l))).toEqual([]);
         expect(state.inventory?.length).toBeGreaterThan(0);
+        /* a place shares its name with others here, and a question that quotes one is held back while any of them is unseen */
+        expect(ff9Pack.catalogue.chips.filter(c => c.prompt.includes('{location}')).map(c => c.id)).toEqual([]);
     });
 
     it('FF9-09: has every thing by the game’s name, in one list by its kind', () => {

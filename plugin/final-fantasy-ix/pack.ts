@@ -64,15 +64,16 @@ const catalogue: Catalogue = {
     collectibles: [FF9_GEAR_SET],
     actorNotes: { file: FF9_FOES_FILE, reference: FF9_FOES_REFERENCE },
     pinRules: [],
+    /* none quotes the place: the chat is told it, and a name that another place has too is held back until both are seen */
     chips: [{
         id: 'where_next',
         label: 'Where do I go next?',
-        prompt: 'In Final Fantasy IX I am at {location}. Where should I go next in the story? Please don’t tell me what happens there.',
+        prompt: 'Where should I go next in the story of Final Fantasy IX, from where I am now? Please don’t tell me what happens there.',
         when: { not: { at: FF9_MENUS_ID } },
     }, {
         id: 'battle_help',
         label: 'Help with this fight',
-        prompt: 'I am in a fight in Final Fantasy IX at {location}. Ask me which enemy it is if you can’t tell, then say what each of my party should do, going by the HP, the MP and the gear they have now.',
+        prompt: 'I am in a fight in Final Fantasy IX. Ask me which enemy it is if you can’t tell, then say what each of my party should do, going by the HP, the MP and the gear they have now.',
         when: { flag: 'inBattle' },
     }, {
         id: 'what_to_wear',
