@@ -138,3 +138,4 @@ Four stars, asked by the maintainer on 2026-12-31. First, that Next can't be lef
   A door to a house the story has taken away is none.
   The World Map's towns have their names and no door each: with both, a phone had room for seven names of eleven.
 - **FF7-46** The support record says yes or half only of what a test holds, and names that test; a number it gives is the pack's.
+- **FF7-47** The quest to find Yuffie, who can be met in any of many woods and so has no pin, shows Yuffie's face at its row.

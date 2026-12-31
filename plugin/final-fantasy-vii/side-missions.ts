@@ -1,6 +1,7 @@
 import type { Catalogue, Condition, ReferenceEntry } from '@mabelguide/sdk';
 import type { Ff7Mark } from './field-finds.js';
 import { ff7Marked } from './find-pins.js';
+import { ff7FaceIcon } from './icons.js';
 import { COLLECTIONS } from './notes/collections.js';
 import type { QuestEntry } from './notes/shape.js';
 import { SIDE_QUESTS } from './notes/side-quests.js';
@@ -20,6 +21,8 @@ interface Shown {
     readonly lost?: Condition;
     /** Its own pin on the Map, where the field's script gives it one. */
     readonly pin?: { readonly locationId: string; readonly pinId: string };
+    /** Whose face stands at its row: for one with no place on the Map, whose row would be bare. */
+    readonly face?: number;
 }
 
 type Place = Ff7Mark & { readonly field?: number };
@@ -98,7 +101,7 @@ const NEVER_ROBBED: Condition = { all: [fromStory(RAID), { not: ff7Marked({ inde
 
 /** By the guide's own ids. */
 const FF7_SIDE_SHOWN: Readonly<Record<string, Shown>> = {
-    'party-yuffie': friend('char_5', 387, { index: 463, bit: 0 }),
+    'party-yuffie': { ...friend('char_5', 387, { index: 463, bit: 0 }), face: 5 },
     'party-vincent': friend('char_7', 523, { index: 848, bit: 2 }),
     /* the Odin materia lies where the fight was */
     'boss-lost-number': taken(523, { index: 1058, bit: 4, field: 299 }),
@@ -262,7 +265,7 @@ function pinOf(place: Ff7QuestPlace): NonNullable<Mission['pins']>[number] {
     return { ...(when === undefined ? {} : { when }), locationId: ff7FieldLocation(place.field), pinId: place.pinId };
 }
 
-function missionOf(section: string, entry: QuestEntry, { done, from, lost, pin }: Shown): Mission {
+function missionOf(section: string, entry: QuestEntry, { done, from, lost, pin, face }: Shown): Mission {
     const pins = pin === undefined ? ff7QuestPlaces(entry.id).map(pinOf) : [pin];
     return {
         id: entry.id.replaceAll('-', '_'),
@@ -277,6 +280,7 @@ function missionOf(section: string, entry: QuestEntry, { done, from, lost, pin }
         ...(lost === undefined ? {} : { failed: lost }),
         revealWhen: fromStory(from),
         ...(pins.length === 0 ? {} : { pins }),
+        ...(face === undefined ? {} : { shows: [{ icon: ff7FaceIcon(face) }] }),
     };
 }
 

@@ -117,7 +117,7 @@ Where the wiki and the discs differ, the discs are followed: a run of ground til
 
 ## Verification
 
-**In the app (2026-12-29).** The Map, Items, Missions, its side quests and Reference, looked at on a phone's and an iPad's size at six points of one player's game: Sector 5, the Shinra building, before the temple, the Forgotten City, disc 2 with the airship, and the last cave. Fights were seen on two recordings. Looked at again by the lead, who built none of it (2026-12-31): Wall Market with its doors, their names and the arrow, beside the game, on a phone and an iPad; and the side quests with where, needs, reward and Show on map.
+**In the app (2026-12-29).** The Map, Items, Missions, its side quests and Reference, looked at on a phone's and an iPad's size at six points of one player's game: Sector 5, the Shinra building, before the temple, the Forgotten City, disc 2 with the airship, and the last cave. Fights were seen on two recordings. The lead, who built none of it, looked at pictures of the app on 2026-12-31, not at the app running: Wall Market with its doors, their names and the arrow, beside the game's own screen, on a phone and an iPad; and the side quests with where, needs, reward and Show on map.
 
 **Shared saves (2026-12-28).** Nineteen saves other players shared for the US release, from Sector 5 to the last cave, on the disc its part of the story is on, in RetroArch with PCSX ReARMed and no sound. A list of presses written before the run loaded each, walked four ways, and opened the menu; the decoder's values were then set beside the screenshots. The saves and pictures are not here.
 

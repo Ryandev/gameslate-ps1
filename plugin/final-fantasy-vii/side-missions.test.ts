@@ -147,6 +147,14 @@ describe('Final Fantasy VII: the side quests in Missions', () => {
         }
     });
 
+    it('FF7-47: Yuffie’s quest, which has no place on the Map, has Yuffie’s face at its row', () => {
+        const face = catalogue.items.find(item => item.label === 'Yuffie')?.icon;
+        expect(face).toBeDefined();
+        const quest = catalogue.missions.find(m => m.id === 'party_yuffie');
+        expect(quest?.pins).toBeUndefined();
+        expect(quest?.shows).toEqual([{ icon: face }]);
+    });
+
     it('FF7-28: holds a line of Reference back as long as its quest in Missions', () => {
         const entries = new Map(catalogue.reference.flatMap(s => s.entries).map(e => [e.id.replaceAll('-', '_'), e]));
         /* those nothing ticks, whose text tells of what is to come */
