@@ -1,8 +1,9 @@
-import { guardNotNull } from '@mabelguide/sdk';
+import { guardNotNull, type Condition } from '@mabelguide/sdk';
 import { FF7_BOSS_FIGHTS } from './boss-fights.js';
 import { ff7BossTold } from './bosses.js';
 import { ff7StepFight } from './guide.js';
 import { COLLECTIONS } from './notes/collections.js';
+import { ff7SideStatus } from './side-missions.js';
 
 /*
  * How to win a great fight, on the card of whoever is fought in it (FF7-42): the words the Map's pin has, so there is
@@ -51,7 +52,9 @@ const IN_QUEST: Readonly<Record<string, readonly string[]>> = {
 
 const questHow = (id: string): string | undefined => COLLECTIONS.flatMap(list => list.entries).find(entry => entry.id === id)?.how;
 
-function tipsOf(table: Readonly<Record<string, readonly string[]>>, tipOf: (id: string) => string | undefined): [string, string][] {
+type Names = Readonly<Record<string, readonly string[]>>;
+
+function tipsOf(table: Names, tipOf: (id: string) => string | undefined): [string, string][] {
     return Object.entries(table).flatMap(([id, names]) => {
         const tip = tipOf(id);
         guardNotNull(tip, `nothing says how to win ${id}`);
@@ -64,5 +67,19 @@ const TIPS: ReadonlyMap<string, string> = new Map([
     ...tipsOf(IN_STEP, id => ff7StepFight(id)?.tip),
     ...tipsOf(IN_QUEST, questHow),
 ]);
+
+const byName = <Told>(table: Names, toldOf: (id: string) => Told | undefined): [string, Told][] =>
+    Object.entries(table).flatMap(([id, names]) => {
+        const told = toldOf(id);
+        return told === undefined ? [] : names.map((name): [string, Told] => [name, told]);
+    });
+
+/** The fights one can go past without, by what the save keeps of a win: the story's number says nothing of them. */
+const WON: ReadonlyMap<string, Condition> = new Map([
+    ...byName(IN_FIGHT, id => FF7_BOSS_FIGHTS.filter(fight => fight.id === id && (fight.quest ?? fight.mark) !== undefined).map(fight => ff7BossTold(fight).over)[0]),
+    ...byName(IN_QUEST, id => ff7SideStatus(id).done),
+]);
+
+export const ff7EnemyWon = (name: string, level: number): Condition | undefined => WON.get(`${name}-${level}`) ?? WON.get(name);
 
 export const ff7EnemyTip = (name: string, level: number): string | undefined => TIPS.get(`${name}-${level}`) ?? TIPS.get(name);

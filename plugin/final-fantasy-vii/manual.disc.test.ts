@@ -7,10 +7,12 @@ import { FF7_FIGHTS_FILE } from './enemies.js';
 import { FF7_ENEMY_PLACES } from './enemy-places.js';
 import { readFf7Field } from './field-file.js';
 import { gunzip } from './gunzip.js';
+import { ff7ItemPlaceOf } from './item-places.js';
 import { FF7_KERNEL_FILE, readFf7Kernel } from './kernel.js';
 import { COLLECTIONS } from './notes/collections.js';
 import { ENEMY_SKILLS } from './notes/enemy-skills.js';
 import { COMMANDS, LIMITS, MAGIC } from './notes/moves.js';
+import { ff7NamedFrom } from './place-story.js';
 import { withFf7Disc } from './player-disc.fixtures.js';
 import { readFf7Text, unpackFf7Text } from './text.js';
 
@@ -65,15 +67,19 @@ const GROUND: Readonly<Record<string, { fields: readonly (readonly [number, numb
     gongaga: { fields: [[514, 521]], regions: [5] },
     cosmo: { fields: [[522, 550]], regions: [6] },
     nibel: { fields: [[270, 327], [551, 560], [774, 774]], regions: [7, 8] },
-    wutai: { fields: [[575, 599]], regions: [9] },
+    wutai: { fields: [[572, 599]], regions: [9] },
     temple: { fields: [[600, 616]], regions: [10] },
     forest: { fields: [[625, 657]] },
     north: { fields: [[658, 699]], regions: [11] },
     crater_rim: { fields: [[700, 711]] },
     islands: { fields: [[617, 624], [712, 728]], regions: [12, 13, 14, 15] },
-    junon_deep: { fields: [[384, 384], [388, 427], [561, 574], [730, 730]] },
+    junon_again: { fields: [[384, 384], [388, 404], [409, 416]] },
+    coal_train: { fields: [[729, 730]] },
+    /* its submarine too, which leaves from there */
+    reactor_deep: { fields: [[405, 408], [417, 427]] },
+    rocket: { fields: [[561, 571]] },
     seabed: { fields: [[86, 91]] },
-    midgar_again: { fields: [[347, 347], [729, 729], [731, 742], [778, 779]] },
+    midgar_again: { fields: [[347, 347], [731, 742], [778, 779]] },
     northern_cave: { fields: [[743, 773]] },
 };
 /** Met where no field's script and no open ground has them: in the World Map's own scripts, as a fight's later form, on the road, or in the arena. */
@@ -103,6 +109,33 @@ describe.skipIf(!file)('Final Fantasy VII: what the Manual says, on the disc', (
         });
     });
 
+    it('FF7-42: names nobody before the first place that has them is open', { timeout: SWEEP_MS }, () => {
+        withDisc(disc => {
+            const discs = new Ff7Discs([disc]);
+            const lineUps = ff7LineUps(discs.file(FF7_FIGHTS_FILE));
+            /* the first story number at which each is there, in each part: from its fields, for those of the open ground are met at once */
+            const opens = new Map<string, number>();
+            for (const { field, floor } of discs.fields.values()) {
+                const from = ff7ItemPlaceOf(field)?.from ?? ff7NamedFrom(field);
+                if (floor.name.startsWith('BLACKBG') || from === undefined) continue;
+                const dat = readFf7File(disc, floor);
+                for (const { id } of FF7_ENEMY_PLACES.filter(p => GROUND[p.id]?.fields.some(([first, last]) => first <= field && field <= last)))
+                    for (const name of [...walkedInto(dat), ...ff7FightsIn(readFf7Field(dat).script)].flatMap(fight => lineUps.get(fight) ?? [])) {
+                        const key = `${id}: ${name}`;
+                        opens.set(key, Math.min(from, opens.get(key) ?? from));
+                    }
+            }
+            const { file: program, packedFrom, at, sets, bytes, lineUps: many } = WORLD_FIGHTS;
+            const world = gunzip(discs.file(program).subarray(packedFrom));
+            const view = new DataView(world.buffer, world.byteOffset, world.byteLength);
+            const outdoors = new Set(FF7_ENEMY_PLACES.flatMap(({ id }) => (GROUND[id]?.regions ?? []).flatMap(region => setsIn(view, at + region * sets * bytes, { sets, bytes, lineUps: many })).flatMap(fight => lineUps.get(fight) ?? []).map(name => `${id}: ${name}`)));
+            const early = FF7_ENEMY_PLACES.flatMap(({ id, foes }) => Object.entries(foes).flatMap(([story, names]) => names.map(name => ({ key: `${id}: ${plain(name)}`, story: Number(story) }))))
+                .filter(({ key, story }) => !outdoors.has(key) && story < (opens.get(key) ?? 0));
+            expect(opens.size).toBeGreaterThan(150);
+            expect(early).toEqual([]);
+        });
+    });
+
     it('FF7-42: names in each part of the world those whom its places and its open ground have, and no other', { timeout: SWEEP_MS }, () => {
         withDisc(disc => {
             const discs = new Ff7Discs([disc]);
@@ -125,7 +158,7 @@ describe.skipIf(!file)('Final Fantasy VII: what the Manual says, on the disc', (
             const view = new DataView(world.buffer, world.byteOffset, world.byteLength);
             for (const [id, { regions = [] }] of Object.entries(GROUND)) for (const region of regions) meet([id], setsIn(view, at + region * sets * bytes, { sets, bytes, lineUps: many }));
             const problems = FF7_ENEMY_PLACES.flatMap(({ id, foes, bosses }) => {
-                const ours = new Set([...foes, ...Object.keys(bosses)].map(plain));
+                const ours = new Set([...Object.values(foes).flat(), ...Object.keys(bosses)].map(plain));
                 const there = met[id] ?? new Set<string>();
                 return [...[...ours].filter(name => !there.has(name) && !ELSEWHERE.has(name)).map(name => `${id}: ${name} isn’t there`), ...[...there].filter(name => !ours.has(name)).map(name => `${id}: ${name} is there too`)];
             });

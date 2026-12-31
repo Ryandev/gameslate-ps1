@@ -10,8 +10,11 @@ export interface Ff7EnemyPlace {
     readonly id: string;
     readonly label: string;
     readonly from: number;
-    /** By name, with the level after a dash where kinds of one name are met in different parts. */
-    readonly foes: readonly string[];
+    /**
+     * By the story number each group is met from: a part of the world opens a place at a time. By name, with the level after a dash
+     * where kinds of one name are met in different parts.
+     */
+    readonly foes: Readonly<Record<number, readonly string[]>>;
     readonly bosses: Readonly<Record<string, number>>;
 }
 
@@ -23,134 +26,184 @@ export const FF7_ENEMY_PLACES: readonly Ff7EnemyPlace[] = [
         id: 'reactors',
         label: 'Midgar’s reactors',
         from: FIRST_FIGHT,
-        foes: ['MP', 'Guard Hound', 'Mono Drive', 'Grunt', '1st Ray', 'Sweeper', 'Grashtrike', 'Chuse Tank', 'Rocket Launcher-5', 'Blugu', 'Special Combatant', 'Blood Taste', 'Proto Machinegun', 'Smogger'],
+        foes: {
+            [FIRST_FIGHT]: ['MP', 'Guard Hound', 'Mono Drive', 'Grunt', '1st Ray', 'Sweeper'],
+            117: ['Grashtrike', 'Chuse Tank', 'Rocket Launcher-5', 'Blugu', 'Special Combatant', 'Blood Taste', 'Proto Machinegun', 'Smogger'],
+        },
         bosses: { 'Guard Scorpion': 27, 'Air Buster': 140 },
     },
     {
         id: 'slums',
         label: 'Midgar’s slums',
         from: 140,
-        foes: ['MP', 'Guard Hound', 'Mono Drive', 'Sweeper', 'Hedgehog Pie', 'Whole Eater', 'Vice', 'Hell House', 'Corneo’s Lackey', 'Scotch', 'Sahagin', 'Ceasar', 'Ghost', 'Cripshay', 'Deenglow', 'Eligor', 'Aero Combatant'],
+        foes: {
+            140: ['MP'],
+            158: ['Guard Hound', 'Hedgehog Pie', 'Whole Eater', 'Vice'],
+            176: ['Hell House'],
+            191: ['Corneo’s Lackey', 'Scotch'],
+            206: ['Sahagin', 'Ceasar'],
+            212: ['Mono Drive', 'Sweeper', 'Ghost', 'Cripshay', 'Deenglow', 'Eligor'],
+            215: ['Aero Combatant'],
+        },
         bosses: { Aps: 212, 'Turks:Reno-17': 236, Pyramid: 236 },
     },
     {
         id: 'shinra',
         label: 'The Shinra building',
         from: 260,
-        foes: ['Mighty Grunt', 'Grenade Combatant', 'Hammer Blaster', 'Sword Dance', 'Warning Board', 'Machine Gun', 'Laser Cannon', 'SOLDIER:3rd', 'Moth Slasher', 'Brain Pod', 'Vargid Police', 'Zenene'],
+        foes: { 260: ['Mighty Grunt', 'Grenade Combatant', 'Hammer Blaster', 'Sword Dance', 'Warning Board', 'Machine Gun', 'Laser Cannon', 'SOLDIER:3rd', 'Moth Slasher', 'Brain Pod', 'Vargid Police', 'Zenene'] },
         bosses: { 'Sample:H0512': 284, 'Sample:H0512-opt': 284, 'Hundred Gunner': 320, 'Heli Gunner': 320, Rufus: 320, 'Dark Nation': 320, 'Motor Ball': 335 },
     },
-    { id: 'midgar_plain', label: 'Round Midgar and Kalm', from: 335, foes: ['Kalm Fang', 'Prowler', 'Devil Ride', 'Custom Sweeper'], bosses: {} },
+    { id: 'midgar_plain', label: 'Round Midgar and Kalm', from: 335, foes: { 335: ['Kalm Fang', 'Prowler', 'Devil Ride', 'Custom Sweeper'] }, bosses: {} },
     {
         id: 'grasslands',
         label: 'Chocobo Farm, Mythril Mine',
         from: 385,
-        foes: ['Levrikon', 'Mu', 'Mandragora', 'Elfadunk', 'Chocobo-13', 'Chocobo-16', 'Ark Dragon', 'Madouge', 'Crawler', 'Castanets'],
+        foes: { 385: ['Levrikon', 'Mu', 'Mandragora', 'Elfadunk', 'Chocobo-13', 'Chocobo-16', 'Ark Dragon', 'Madouge', 'Crawler', 'Castanets'] },
         bosses: { 'Midgar Zolom': 387 },
     },
     {
         id: 'junon',
         label: 'Junon and the cargo ship',
         from: 387,
-        foes: ['Nerosuferoth', 'Formula', 'Zemzelett', 'Capparwire', 'Chocobo-19', 'Hell Rider VR2', 'Mystery Ninja', 'CMD.Grand Horn', 'Scrutin Eye', 'Marine'],
+        foes: {
+            387: ['Nerosuferoth', 'Formula', 'Zemzelett', 'Capparwire', 'Chocobo-19', 'Hell Rider VR2', 'Mystery Ninja', 'CMD.Grand Horn'],
+            409: ['Scrutin Eye', 'Marine'],
+        },
         bosses: { Bottomswell: 388, Waterpolo: 388, 'Jenova·BIRTH': 422 },
     },
     {
         id: 'corel',
         label: 'Costa del Sol, Mt. Corel',
         from: 422,
-        foes: ['Grangalan', 'Grangalan Jr.', 'Grangalan Jr.Jr.', 'Needle Kiss', 'Cokatolis', 'Beachplug', 'Search Crown', 'Bagnadrana', 'Bloatfloat', 'Bomb'],
+        foes: { 422: ['Grangalan', 'Grangalan Jr.', 'Grangalan Jr.Jr.', 'Needle Kiss', 'Cokatolis', 'Beachplug', 'Search Crown', 'Bagnadrana', 'Bloatfloat', 'Bomb'] },
         bosses: {},
     },
     {
         id: 'gold_saucer',
         label: 'The desert and its prison',
         from: 446,
-        foes: ['2-Faced', 'Bandit', 'Death Claw', 'Bullmotor', 'Land Worm', 'Cactuar', 'Spencer', 'Flapbeat', 'Joker', 'Chocobo-29', 'Chocobo-22', 'Harpy', 'Ho-chu', 'Grangalan', 'Grangalan Jr.', 'Grangalan Jr.Jr.', 'Beachplug'],
+        foes: { 446: ['2-Faced', 'Bandit', 'Death Claw', 'Bullmotor', 'Land Worm', 'Cactuar', 'Spencer', 'Flapbeat', 'Joker', 'Chocobo-29', 'Chocobo-22', 'Harpy', 'Ho-chu', 'Grangalan', 'Grangalan Jr.', 'Grangalan Jr.Jr.', 'Beachplug'] },
         bosses: { Dyne: 466, 'Ruby Weapon': 1580, 'Ruby’s Tentacle': 1580 },
     },
     {
         id: 'gongaga',
         label: 'Gongaga',
         from: 469,
-        foes: ['Grand Horn', 'Gagighandi', 'Touch Me', 'Kimara Bug', 'Flower Prong', 'Heavy Tank', 'Grangalan', 'Grangalan Jr.', 'Grangalan Jr.Jr.', 'Beachplug'],
+        foes: { 469: ['Grand Horn', 'Gagighandi', 'Touch Me', 'Kimara Bug', 'Flower Prong', 'Heavy Tank', 'Grangalan', 'Grangalan Jr.', 'Grangalan Jr.Jr.', 'Beachplug'] },
         bosses: { 'Turks:Reno-22': 493, 'Turks:Rude-23': 493 },
     },
     {
         id: 'cosmo',
         label: 'Cosmo Canyon',
         from: 469,
-        foes: ['Grand Horn', 'Gagighandi', 'Bagrisk', 'Griffin', 'Desert Sahagin', 'Skeeskee', 'Golem', 'Crown Lance', 'Sneaky Step', 'Heg', 'Gi Spector', 'Stinger', 'Soul Fire'],
+        foes: {
+            469: ['Grand Horn', 'Gagighandi', 'Bagrisk', 'Griffin', 'Desert Sahagin', 'Skeeskee', 'Golem', 'Crown Lance'],
+            502: ['Sneaky Step', 'Heg', 'Gi Spector', 'Stinger', 'Soul Fire'],
+        },
         bosses: { 'Gi Nattak': 523 },
     },
     {
         id: 'nibel',
         label: 'Nibelheim, Rocket Town',
         from: 523,
-        foes: ['Nibel Wolf', 'Valron', 'Bahba Velamyu', 'Battery Cap', 'Velcher Task', 'Kyuvilduns', 'Chocobo-22', 'Crown Lance', 'Dorky Face', 'Ghirofelgo', 'Chain', 'Mirage', 'Jersey', 'Black Bat', 'Ying', 'Yang', 'Ying/Yang', 'Sonic Speed', 'Zuu', 'Twin Brain', 'Screamer', 'Dragon'],
+        foes: { 523: ['Nibel Wolf', 'Valron', 'Bahba Velamyu', 'Battery Cap', 'Velcher Task', 'Kyuvilduns', 'Chocobo-22', 'Crown Lance', 'Dorky Face', 'Ghirofelgo', 'Chain', 'Mirage', 'Jersey', 'Black Bat', 'Ying', 'Yang', 'Ying/Yang', 'Sonic Speed', 'Zuu', 'Twin Brain', 'Screamer', 'Dragon'] },
         bosses: { 'Lost Number': 535, 'Materia Keeper': 535, Palmer: 566 },
     },
     {
         id: 'wutai',
         label: 'Wutai',
         from: 566,
-        foes: ['Tail Vault', 'Razor Weed', 'Edgehead', 'Thunderbird', 'Bizarre Bug', 'Chocobo-30', 'Adamantaimai', 'Jayjujayme', 'Foulander', 'Garuda', 'Attack Squad'],
+        foes: { 566: ['Tail Vault', 'Razor Weed', 'Edgehead', 'Thunderbird', 'Bizarre Bug', 'Chocobo-30', 'Adamantaimai', 'Jayjujayme', 'Foulander', 'Garuda', 'Attack Squad'] },
         bosses: { Rapps: 566, Gorkii: 566, Shake: 566, Chekhov: 566, Staniv: 566, Godo: 566 },
     },
     {
         id: 'temple',
         label: 'Temple of the Ancients',
         from: 604,
-        foes: ['Under Lizard', 'Dual Horn', 'Tonadu', 'Slaps', 'Kelzmelzer', 'Toxic Frog', 'Doorbull', 'Ancient Dragon', 'Jemnezmy', '8 eye'],
+        foes: { 604: ['Under Lizard', 'Dual Horn', 'Tonadu', 'Slaps', 'Kelzmelzer', 'Toxic Frog', 'Doorbull', 'Ancient Dragon', 'Jemnezmy', '8 eye'] },
         bosses: { 'Red Dragon': 630, 'Demons Gate': 641 },
     },
     {
         id: 'forest',
         label: 'Sleeping Forest',
         from: 652,
-        foes: ['Trickplay', 'Boundfat', 'Malldancer', 'Hungry', 'Grimguard', 'Acrophies'],
+        foes: {
+            652: ['Trickplay', 'Boundfat', 'Malldancer', 'Hungry'],
+            677: ['Grimguard', 'Acrophies'],
+        },
         bosses: { 'Jenova·LIFE': 677 },
     },
     {
         id: 'north',
         label: 'The snow and Gaea’s Cliff',
         from: 677,
-        foes: ['Vlakorados', 'Trickplay', 'Tonadu', 'Hungry', 'Bandersnatch', 'Jumping', 'Chocobo-33', 'Lessaloploth', 'Ice Golem', 'Shred', 'Frozen Nail', 'Snow', 'Magnade', 'Malboro', 'Headbomber', 'Zolokalter', 'Stilva', 'Evilhead', 'Blue Dragon', 'Cuahl', 'Icicle'],
+        foes: { 677: ['Vlakorados', 'Trickplay', 'Tonadu', 'Hungry', 'Bandersnatch', 'Jumping', 'Chocobo-33', 'Lessaloploth', 'Ice Golem', 'Shred', 'Frozen Nail', 'Snow', 'Magnade', 'Malboro', 'Headbomber', 'Zolokalter', 'Stilva', 'Evilhead', 'Blue Dragon', 'Cuahl', 'Icicle'] },
         bosses: { 'Schizo(Right)': 770, 'Schizo(Left)': 770 },
     },
     {
         id: 'crater_rim',
         label: 'Whirlwind Maze',
         from: 677,
-        foes: ['Gigas', 'Grenade', 'Gremlin', 'Ironite', 'Sculpture', 'Wind Wing', 'Dragon Rider', 'Killbin', 'Tonberry'],
+        foes: { 677: ['Gigas', 'Grenade', 'Gremlin', 'Ironite', 'Sculpture', 'Wind Wing', 'Dragon Rider', 'Killbin', 'Tonberry'] },
         bosses: { 'Jenova·DEATH': 770 },
     },
     {
         id: 'islands',
         label: 'Mideel and the far islands',
         from: 1033,
-        foes: ['Hippogriff', 'Spiral', 'Head Hunter', 'Crysales', 'Chocobo-36', 'Sea Worm', 'Cactuer', 'Goblin', 'Rilfsak', 'Diablo', 'Epiolnis', 'Under Lizard', 'Dual Horn', 'Tonadu'],
+        foes: {
+            1033: ['Hippogriff', 'Spiral', 'Head Hunter', 'Crysales', 'Chocobo-36', 'Sea Worm', 'Cactuer', 'Goblin', 'Under Lizard', 'Dual Horn', 'Tonadu'],
+            1580: ['Rilfsak', 'Diablo', 'Epiolnis'],
+        },
         bosses: { 'Ultimate Weapon': 1250 },
     },
     {
-        id: 'junon_deep',
-        label: 'Underwater Reactor, the rocket',
+        id: 'junon_again',
+        label: 'Junon, the second time',
         from: 1010,
-        foes: ['Roulette Cannon', 'Pedestal', 'SOLDIER:2nd', 'Death Machine', 'Slalom', 'Guard System', 'Quick Machine Gun', 'Rocket Launcher-20', 'Submarine Crew', 'Ghost Ship', 'Corvette', 'Diver Nest', 'Underwater MP', 'Senior Grunt', 'Hard Attacker', 'Gun Carrier', 'Guardian', 'Guardian(Right)', 'Guardian(Left)', 'Captain', 'Attack Squad'],
-        bosses: { 'Carry Armor': 1280, 'Right Arm-45': 1280, 'Left Arm-45': 1280, 'Turks:Rude-42': 1318 },
+        foes: {
+            1010: ['Roulette Cannon', 'Pedestal', 'SOLDIER:2nd', 'Attack Squad'],
+            1253: ['Slalom', 'Death Machine', 'Guard System', 'Quick Machine Gun', 'Rocket Launcher-20', 'Submarine Crew'],
+        },
+        bosses: {},
+    },
+    {
+        id: 'coal_train',
+        label: 'The coal train',
+        from: 1110,
+        foes: { 1110: ['Gas Ducter', 'Wolfmeister', 'Eagle Gun', 'Attack Squad'] },
+        bosses: {},
+    },
+    {
+        id: 'reactor_deep',
+        label: 'Underwater Reactor',
+        from: 1253,
+        foes: {
+            1253: ['Ghost Ship', 'Corvette', 'Diver Nest', 'Underwater MP', 'Submarine Crew', 'Senior Grunt', 'Hard Attacker', 'Gun Carrier', 'Guardian', 'Guardian(Right)', 'Guardian(Left)'],
+            1280: ['Captain'],
+        },
+        bosses: { 'Carry Armor': 1280, 'Right Arm-45': 1280, 'Left Arm-45': 1280 },
+    },
+    {
+        id: 'rocket',
+        label: 'The rocket',
+        from: 1299,
+        foes: { 1299: ['Senior Grunt', 'Attack Squad'] },
+        bosses: { 'Turks:Rude-42': 1318 },
     },
     {
         id: 'seabed',
         label: 'The seabed',
         from: 1299,
-        foes: ['Poodler', 'Bad Rap', 'Unknown', 'Unknown 2', 'Unknown 3', 'Serpent'],
+        foes: { 1299: ['Poodler', 'Bad Rap', 'Unknown', 'Unknown 2', 'Unknown 3', 'Serpent'] },
         bosses: { 'Turks:Reno-42': 1299, 'Turks:Rude-49': 1299, 'Emerald Weapon': 1299, Leg: 1299, Eye: 1299 },
     },
     {
         id: 'midgar_again',
         label: 'Midgar, the second time',
-        from: 1600,
-        foes: ['Gas Ducter', 'Wolfmeister', 'Eagle Gun', 'Cromwell', 'Manhole', 'Manhole(Lid)', 'Behemoth', 'Crazy Saw', 'Shadow Maker', 'Grosspanzer·Big', 'Grosspanzer·Small', 'Grosspanzer·Mobile', 'SOLDIER:1st', 'XCannon', 'Maximum Kimaira'],
+        from: 1601,
+        foes: { 1601: ['Cromwell', 'Manhole', 'Manhole(Lid)', 'Behemoth', 'Crazy Saw', 'Shadow Maker', 'Grosspanzer·Big', 'Grosspanzer·Small', 'Grosspanzer·Mobile', 'SOLDIER:1st', 'XCannon', 'Maximum Kimaira'] },
         bosses: {
             'Diamond Weapon': 1580, 'Turks:Elena': 1602, 'Turks:Reno-50': 1602, 'Turks:Rude-51': 1602, 'Proud Clod': 1603, 'Jamar Armor': 1603,
             Hojo: 1604, 'Bad Rap Sample': 1604, 'Poodler Sample': 1604, 'Helletic Hojo': 1604, 'Right Arm-55': 1604, 'Left Arm-55': 1604, 'Lifeform-Hojo N': 1604,
@@ -160,7 +213,7 @@ export const FF7_ENEMY_PLACES: readonly Ff7EnemyPlace[] = [
         id: 'northern_cave',
         label: 'Northern Crater',
         from: 1620,
-        foes: ['Scissors', 'Scissors(Upper)', 'Scissors(Lower)', 'Gargoyle', 'Dark Dragon', 'Master Tonberry', 'Parasite', 'Malboro', 'Pollensalta', 'Death Dealer', 'Dragon Zombie', 'Magic Pot', 'Christopher', 'Gighee', 'Allemagne', 'Mover', 'King Behemoth', 'Armored Golem', 'Iron Man'],
+        foes: { 1620: ['Scissors', 'Scissors(Upper)', 'Scissors(Lower)', 'Gargoyle', 'Dark Dragon', 'Master Tonberry', 'Parasite', 'Malboro', 'Pollensalta', 'Death Dealer', 'Dragon Zombie', 'Magic Pot', 'Christopher', 'Gighee', 'Allemagne', 'Mover', 'King Behemoth', 'Armored Golem', 'Iron Man'] },
         bosses: { 'Jenova·SYNTHESIS': 1999, 'Bizarro·Sephiroth': 1999, 'Safer·Sephiroth': 1999, Sephiroth: 1999 },
     },
 ];
@@ -185,22 +238,25 @@ export interface Ff7EnemyMet {
     readonly filters: Record<string, string[]>;
 }
 
-/** Where this kind is met; null for one that is met nowhere. */
+/** From when one of these names is met there, as one of its ordinary enemies. */
+const metFrom = ({ foes }: Ff7EnemyPlace, names: readonly string[]): number | undefined => Object.entries(foes).flatMap(([story, there]) => (names.some(n => there.includes(n)) ? [Number(story)] : []))[0];
+
 /** Where in the list a kind comes: by the first part of the world that has it, a place's great ones after its others. */
 export function ff7EnemyOrder(name: string, level: number): number {
     const names = [name, `${name}-${level}`];
-    const [foe, boss] = [(p: Ff7EnemyPlace) => names.some(n => p.foes.includes(n)), (p: Ff7EnemyPlace) => names.some(n => n in p.bosses)];
+    const [foe, boss] = [(p: Ff7EnemyPlace) => metFrom(p, names) !== undefined, (p: Ff7EnemyPlace) => names.some(n => n in p.bosses)];
     const first = FF7_ENEMY_PLACES.findIndex(p => foe(p) || boss(p));
     const place = FF7_ENEMY_PLACES[first];
     return place === undefined ? 2 * FF7_ENEMY_PLACES.length : 2 * first + (foe(place) ? 0 : 1);
 }
 
+/** Where this kind is met; null for one that is met nowhere. */
 export function ff7EnemyMet(name: string, level: number): Ff7EnemyMet | null {
     const names = [name, `${name}-${level}`];
     const met = FF7_ENEMY_PLACES.flatMap(place => {
         const won = names.flatMap(n => place.bosses[n] ?? []);
-        const isFoe = names.some(n => place.foes.includes(n));
-        return won.length > 0 || isFoe ? [{ place, story: won[0] ?? place.from, isBoss: won.length > 0 }] : [];
+        const story = won[0] ?? metFrom(place, names);
+        return story === undefined ? [] : [{ place, story, isBoss: won.length > 0 }];
     });
     if (met.length === 0) return null;
     return {

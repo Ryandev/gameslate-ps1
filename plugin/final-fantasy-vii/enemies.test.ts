@@ -1,10 +1,12 @@
-import { ActorNotesFileSchema } from '@mabelguide/sdk';
+import { ActorNotesFileSchema, evaluate, type Condition, type GameState } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { fightsFile, madeEnemy as enemy, sceneOf } from './enemies.fixtures.js';
 import { ff7EnemyNotes, readFf7Enemies } from './enemies.js';
 import { FF7_ENEMY_NAMES, ff7EnemyKey } from './enemy-names.js';
 import { FF7_ENEMY_PLACES } from './enemy-places.js';
 import { ff7EnemyTip } from './enemy-tips.js';
+import { stateAt } from './guide.fixtures.js';
+import { FF7_MARKS_SET } from './places.js';
 
 /** Made-up kinds are met in no place of the game's. */
 const NO_WEAKNESS = { label: 'Weak to', value: 'No element' };
@@ -52,14 +54,33 @@ describe('Final Fantasy VII: the cards of its enemies', () => {
     });
     it('FF7-42: says where a kind is met, from when it may be named, and of a great one how to win', () => {
         const kind = (name: string, level: number) => ff7EnemyNotes([enemy(name, level)]).actors[ff7EnemyKey(name, level)];
-        expect(kind('Vice', 7)).toMatchObject({ where: ['Midgar’s slums'], seenWhen: seenFrom(140), filters: { area: ['slums'] } });
+        expect(kind('Vice', 7)).toMatchObject({ where: ['Midgar’s slums'], seenWhen: seenFrom(158), filters: { area: ['slums'] } });
         /* two of one name, each where its own level is fought */
         expect(kind('Turks:Reno', 17)?.filters).toEqual({ area: ['slums'], kind: ['boss'] });
         expect(kind('Turks:Reno', 50)?.where).toEqual(['Midgar, the second time']);
         expect(kind('Turks:Reno', 50)?.tip).not.toBe(kind('Turks:Reno', 17)?.tip);
+        /* one part of the world, and a later place in it */
+        expect(kind('Ceasar', 8)?.seenWhen).toEqual(seenFrom(206));
+        expect(kind('Hard Attacker', 32)).toMatchObject({ where: ['Underwater Reactor'], seenWhen: seenFrom(1253) });
+        expect(kind('Roulette Cannon', 38)).toMatchObject({ where: ['Junon, the second time'], seenWhen: seenFrom(1010) });
         /* met twice: named from the first time */
         expect(kind('Malboro', 44)).toMatchObject({ where: ['The snow and Gaea’s Cliff', 'Northern Crater'], seenWhen: seenFrom(677) });
         expect(kind('Aa', 1)).toBeUndefined();
+    });
+
+    it('FF7-42: names one that can be gone past only once the save has it beaten', () => {
+        const seen = (name: string, level: number) => ff7EnemyNotes([enemy(name, level)]).actors[ff7EnemyKey(name, level)]?.seenWhen;
+        const at = (story: number, marks: Readonly<Record<number, number>> = {}): GameState => ({ ...stateAt(story), flagSets: { [FF7_MARKS_SET]: Array.from({ length: 1280 }, (_, i) => marks[i] ?? 0) } });
+        const told = (condition: Condition | undefined, state: GameState) => (condition === undefined ? 'none' : evaluate(condition, state, {}));
+        for (const [name, level, index, bit] of [
+            ['Lost Number', 35, 1058, 4], ['Rapps', 39, 1160, 7], ['Godo', 41, 1166, 1], ['Turks:Reno', 22, 385, 3], ['Schizo(Left)', 43, 134, 2],
+            ['Turks:Reno', 42, 391, 4], ['Ultimate Weapon', 61, 123, 0], ['Ruby Weapon', 90, 123, 3], ['Emerald Weapon', 99, 123, 4],
+        ] as const) {
+            expect(told(seen(name, level), at(1998)), name).toBe('unmet');
+            expect(told(seen(name, level), at(1998, { [index]: 1 << bit })), name).toBe('met');
+        }
+        /* the story itself says it of the others */
+        expect(told(seen('Aps', 18), at(1998))).toBe('met');
     });
 
     it('FF7-42: lists them as they are met, a place’s great ones after its others', () => {
@@ -68,7 +89,7 @@ describe('Final Fantasy VII: the cards of its enemies', () => {
     });
 
     it('FF7-42: has a place for every kind with a name, and a way to win for every great one', () => {
-        const levels = FF7_ENEMY_PLACES.flatMap(({ foes, bosses }) => [...foes, ...Object.keys(bosses)]);
+        const levels = FF7_ENEMY_PLACES.flatMap(({ foes, bosses }) => [...Object.values(foes).flat(), ...Object.keys(bosses)]);
         const plain = new Set(levels.map(name => name.replace(/-\d+$/, '')));
         expect([...plain].sort()).toEqual([...FF7_ENEMY_NAMES].sort());
         const great = FF7_ENEMY_PLACES.flatMap(({ bosses }) => Object.keys(bosses)).filter(name => !ff7EnemyTip(name, 0));

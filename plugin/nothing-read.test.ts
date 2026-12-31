@@ -192,7 +192,7 @@ const ENEMY_LISTS: Readonly<Record<string, () => Readonly<Record<string, ActorFa
         return ctEnemyNotes(everyKind, () => everyFoe).actors;
     },
     /* everyone the list has a place for */
-    'final-fantasy-vii': () => ff7EnemyNotes([...new Set(FF7_ENEMY_PLACES.flatMap(place => place.foes))].map(name => madeEnemy(name, 1))).actors,
+    'final-fantasy-vii': () => ff7EnemyNotes([...new Set(FF7_ENEMY_PLACES.flatMap(place => Object.values(place.foes).flat()))].map(name => madeEnemy(name, 1))).actors,
     /* one to each field from the first on, and one to each continent */
     'final-fantasy-viii': () => {
         const foe = (n: number) => ({ name: `Foe ${n}`, health: [1, 1, 1, 1] as const, isHpHidden: false, draws: [1], mugs: [], drops: [1], elements: [100, 100, 100, 100, 100, 100, 100, 100], ills: [], isUndead: false, guardians: [] });

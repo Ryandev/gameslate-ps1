@@ -2,7 +2,7 @@ import { guardNotNull, type ActorFacts, type ActorNotesFile, type AssetOutput } 
 import { FF7_ENEMY, FF7_SCENE } from './addresses.js';
 import { FF7_ELEMENTS, ff7EnemyKey } from './enemy-names.js';
 import { ff7EnemyMet, ff7EnemyOrder, type Ff7EnemyMet } from './enemy-places.js';
-import { ff7EnemyTip } from './enemy-tips.js';
+import { ff7EnemyTip, ff7EnemyWon } from './enemy-tips.js';
 import { gunzip } from './gunzip.js';
 import { readFf7Text } from './text.js';
 import { FF7_ITEMS } from './things.js';
@@ -118,7 +118,9 @@ export function ff7EnemyNotes(records: readonly Ff7EnemyRecord[], metAt: (name: 
         const weakTo = elements(first, FF7_ENEMY.weak).filter(word => same.every(record => elements(record, FF7_ENEMY.weak).includes(word)));
         const none = same.every(record => elements(record, FF7_ENEMY.weak).length === 0) ? [{ label: 'Weak to', value: 'No element' }] : [];
         const tip = ff7EnemyTip(first.name, first.level);
-        const facts: ActorFacts = { name: first.name, ...met, ...(tip === undefined ? {} : { tip }), stats: [{ label: 'Level', value: String(first.level) }, ...none, ...carried] };
+        const won = ff7EnemyWon(first.name, first.level);
+        const seen = won === undefined || met.seenWhen === undefined ? {} : { seenWhen: { all: [met.seenWhen, won] } };
+        const facts: ActorFacts = { name: first.name, ...met, ...seen, ...(tip === undefined ? {} : { tip }), stats: [{ label: 'Level', value: String(first.level) }, ...none, ...carried] };
         if (weakTo.length > 0) facts.weakTo = weakTo;
         const drops = carriedBy(same, 'drops').map(thing => ({ item: thingName(thing), itemId: thingId(thing) }));
         if (drops.length > 0) facts.drops = drops;
