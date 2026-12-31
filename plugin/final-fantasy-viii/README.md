@@ -6,9 +6,9 @@
 |---|---|---|---|---|---|---|---|
 | [Final Fantasy VIII](README.md) | `SLUS-00892.0c172592` (shared saves), `SLUS-00908.0c172592` (shared saves), `SLUS-00909.0c172592` (unit), `SLUS-00910.0c172592` (shared saves) | Textured 2D · per-room | pan/zoom | player (heading) | exits, items, objectives, POIs, auto-hide, notes | items (full)+gear+game icons; missions (main+side+collectibles) | ref (8), chips |
 
-**3 stars: 64%**
+**3 stars: 65%**
 
-Map 12 of 28, Items 7 of 9, Missions 2 of 7, Manual 11 of 14, Chat 1 of 3
+Map 12 of 28, Items 7 of 9, Missions 3 of 7, Manual 11 of 14, Chat 1 of 3
 
 Not in this game: Floor names as in the game (Places have no floors to name); Other floors shown faintly (Places have no floors to show); Rivals and other players (Nobody races you); Tap a stair to change floor (Places have no floors to change); Timeline or best results (Nothing in the game happens at a set time)
 
@@ -114,6 +114,10 @@ file, compared here; it was not built here.
 - **Not shown:** the draw points already found: the save says only whether each was drawn from lately, not that it was ever seen.
 - **Not shown:** where in its place a side quest is, for those whose script puts somebody there only later: the May magazine, the first one, two of the strange ones, the chocobo
   forests, the Shumi errands, one copy of Timber Maniacs, the club's Heart, three rare cards (Rinoa, Selphie and Edea), and the magazine Zone wants. They lead to the way in on the World Map, or say the place in words.
+- **Not shown:** a way out in 147 of the 855 places. By the discs' scripts, each followed back to what sets it off (2026-12-31), 101 are left only by a scene or by nothing at all, and so are 27 more
+  whose script looked like the player's own. The other 19 have one the player sets off, for three causes. In eight a line on the floor asks somebody else's script to leave, and we read only the line's own; two of
+  those lead into a scene. In nine it is talking to or using somebody or something, which we don't read as a way out. In two the way out
+  and all the ground by it lie off the picture.
 - **Not shown:** the World Map's own draw points: the disc has a list of 128, and where each lies isn't known.
 - **Not shown:** what moves in a picture: water, smoke, people. Two places are all black by design, and a few have a black edge where the
   disc has no picture.
@@ -189,7 +193,10 @@ party's places fill first, then the enemies'. Nobody is taken from it now until 
 
 **A second fight, with Scan (disc 2, the World Map, 2026-12-31).** The game's Scan page said "Gayla, LEVEL 36, HP 3016/3016"; two of 3016 of 3016 at level 36 were read. The name we gave was wrong, Iron Giant: in memory an
 enemy's number is 16 more than the disc's, as in the disc's own list of fights, and the reader now takes the 16 off. By the disc's HP rule a Gayla has 3016 at level 36, and the two of the first fight (Jelleyes, by the same 16)
-1418 at level 34. The party's three had 9999 on the screen and in memory. No blow landed, so HP going down was not compared, and a fight's HP stays off until somebody has looked.
+1418 at level 34. The party's three had 9999 on the screen and in memory. No blow landed there.
+
+**A third fight (disc 2, the World Map, 2026-12-31).** One Mesmerize at level 54 with 2448 of 2448 was read, and one stood on the screen, alone; by the disc's HP rule it has just that, and the Life Ring the game then gave is one of its drops. 25 seconds later it fell,
+and 0 was read, with nobody left. The game never printed its HP. So nothing in between, an enemy hurt and still standing, has been compared on any screen, and a fight's HP stays off until somebody has looked.
 
 **Shared saves, read off their cards (2026-12-31).** 134 saves out of the Internet Archive's copy of GameFAQs' (`game-faqs-saves-2024-09-05`), a new game to the last disc, each with its sum right by
 the game's own way of adding. They are nobody's here: not kept in this repo, and but for four never on the game. In each of the 108 with somebody in the party's first place, that person's level and HP are what
@@ -213,7 +220,7 @@ the disc tests read every field, the World Map, the enemies and the scripts' mar
 
 | Group | What | What would lift it |
 |---|---|---|
-| `battle` | Who is in a fight, their HP and level, and the party's HP meanwhile. On the Map the enemies stand in a ring round where the player left: that they are there is the game's, how they stand is ours | A fight with Scan cast on an enemy, and one with a boss. One won has been seen (above): two enemies on the screen and two read, both down to 0, but no HP of theirs on the screen |
+| `battle` | Who is in a fight, their HP and level, and the party's HP meanwhile. On the Map the enemies stand in a ring round where the player left: that they are there is the game's, how they stand is ours | An enemy hurt but not beaten, scanned, and a fight with a boss. Three fights have been seen (above): who was there, and an enemy at its full HP |
 
 ### Next
 

@@ -145,7 +145,7 @@
     },
     "map.exits": {
       "state": "partial",
-      "note": "Ways out, and the ways in on the World Map from when the story opens each. A few have only a name."
+      "note": "Ways out, and the ways in on the World Map. Nineteen places have a way out that isn’t marked."
     },
     "map.stairLinks": {
       "state": "na"
@@ -226,8 +226,8 @@
       "seen": "Looked at in pictures of the app at a real point of disc 2, by somebody who didn’t build it. Not beside the game running."
     },
     "missions.showOnMap": {
-      "state": "partial",
-      "note": "The next step and side quests. A dozen quests have only the way in on the World Map, or the place in words."
+      "state": "yes",
+      "seen": "114 of the story’s 116 steps open their place, held by a test (2026-12-31); the other two are done out on the World Map, with nowhere to go in. About a dozen side quests lead only to the way in."
     },
     "missions.timeline": {
       "state": "na"
