@@ -26,7 +26,7 @@ on the PC have been compared with the game's screen, on discs 1 and 4 (Verificat
 | US disc 3 | `SLUS-00909.0c172592` | `9417003499803d9a9c3d26783570a967b0e4fba2`, from `mabel drive sha1` (2026-12-31) |
 | US disc 4 | `SLUS-00910.0c172592` | `68a3e8e96eb63018f728014a8044959bcb1b2272`, from `mabel drive sha1` (2026-12-31) |
 
-The ids are what the core's own disc reader gives for each. All four boot one program, sha1
+Each is the standard copy, the one Redump lists. The ids are what the core's own disc reader gives for each. All four boot one program, sha1
 `40706b4e0553fc6cbeb044ca1e0e9004d5ac2561`, and load the same programs after it, so one set of addresses holds for all.
 A disc has the fields of its own part of the story: 851 between them that a player can come to, 401 on more than one,
 and those are the same on each.

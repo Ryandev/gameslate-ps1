@@ -451,7 +451,7 @@
       "id": "final-fantasy-viii",
       "title": "Final Fantasy VIII",
       "aliases": ["ff8"],
-      "mapsSince": "0.18.0",
+      "mapsSince": "0.17.0",
       "inputs": [
         {
           "label": "Final Fantasy VIII (US Discs 1 to 4, SLUS-00892 / 00908 / 00909 / 00910)",
