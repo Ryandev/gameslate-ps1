@@ -7,6 +7,8 @@ export interface Ff7QuestSpot {
     readonly person: number;
     /** Which of the spots the scripts put them on, 0 for the first. */
     readonly spot?: number;
+    /** Nobody is let in before this story number. */
+    readonly from?: number;
     /** Where they are instead from this story number on. */
     readonly later?: { readonly field: number; readonly person: number; readonly from: number };
 }
@@ -19,7 +21,7 @@ export const FF7_QUEST_SPOTS: Readonly<Record<string, Ff7QuestSpot>> = {
     'weapon-red-xiii': { field: 544, person: 22 },
     'weapon-vincent': { field: 81, person: 12 },
     'quest-flyers': { field: 580, person: 11 },
-    'quest-great-gospel': { field: 79, person: 4 },
+    'quest-great-gospel': { field: 79, person: 4, from: 566 },
     'quest-piano': { field: 287, person: 17 },
     'quest-chocobo-sage': { field: 80, person: 8 },
     'quest-curse-ring': { field: 717, person: 12 },
@@ -55,6 +57,6 @@ export function ff7QuestPlaces(id: string): readonly Ff7QuestPlace[] {
     const spot = FF7_QUEST_SPOTS[at];
     if (spot === undefined) return FIGHTS[id] ? [FIGHTS[id]] : [];
     const pinId = ff7QuestPinId(at);
-    const { field, later } = spot;
-    return later === undefined ? [{ field, pinId }] : [{ field, pinId, until: later.from }, { field: later.field, pinId, from: later.from }];
+    const { field, from, later } = spot;
+    return later === undefined ? [{ field, pinId, ...(from === undefined ? {} : { from }) }] : [{ field, pinId, until: later.from }, { field: later.field, pinId, from: later.from }];
 }

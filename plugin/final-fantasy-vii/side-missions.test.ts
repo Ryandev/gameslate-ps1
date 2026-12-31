@@ -181,7 +181,7 @@ describe('Final Fantasy VII: the side quests in Missions', () => {
         ];
         /* the first place of each name: some are named again for a later visit, and the story begins in Midgar */
         const opens = (name: string): number => name === 'Midgar' ? 0 : Math.min(...NAMED.filter(([n]) => n === name).map(([, from]) => from));
-        const storyOf = (c: Condition | undefined): number => (c && 'counter' in c && c.gte !== undefined ? c.gte : 0);
+        const storyOf = (c: Condition | undefined): number => (c && 'counter' in c && c.gte !== undefined ? c.gte : c && 'all' in c ? storyOf(c.all[0]) : 0);
         const PAGES = ['side-quests', 'optional-bosses', 'chocobo-breeding', 'best-weapons', 'last-limits', 'summons', 'small-missables', 'enemy-skills'];
         const sections = catalogue.reference.filter(s => PAGES.includes(s.id));
         expect(sections.map(s => s.id).sort()).toEqual([...PAGES].sort());
@@ -202,8 +202,8 @@ describe('Final Fantasy VII: the side quests in Missions', () => {
 
     it.each([
         ['weapon_aeris', 640, 641],
-        ['weapon_barret', 1619, 1620],
-        ['weapon_cait_sith', 1619, 1620],
+        ['weapon_barret', 1603, 1604],
+        ['weapon_cait_sith', 1603, 1604],
     ])('FF7-28: says %s is lost from the point of the story where it is', (id, last, lost) => {
         expect(statusOf(id, saveWith(last))).toBe('active');
         expect(statusOf(id, saveWith(lost))).toBe('failed');
@@ -217,8 +217,15 @@ describe('Final Fantasy VII: the side quests in Missions', () => {
     it.each([
         ['quest_great_gospel', { 51: 1 << 1 }, saveWith(640), saveWith(641)],
         /* the one in the Shinra building hangs where nobody comes back to; those who read it still can */
-        ['quest_flyers', { 450: 1 << 7 }, saveWith(1620, { 450: 1 << 1 }), saveWith(1620)],
-        ['quest_flyers', { 450: 1 << 7 }, saveWith(1619), saveWith(1620, { 450: 0b11_1101 })],
+        ['quest_flyers', { 450: 1 << 7 }, saveWith(1604, { 450: 1 << 1 }), saveWith(1604)],
+        ['quest_flyers', { 450: 1 << 7 }, saveWith(1603), saveWith(1604, { 450: 0b11_1101 })],
+        /* she can only rob the party before the raid: a theft begun by then can still be ended */
+        ['quest_wutai', { 1160: 1 << 7 }, saveWith(1601), saveWith(1602)],
+        ['quest_wutai', { 1160: 1 << 7 }, saveWith(LAST_CAVE, { 463: 1 << 5 }), saveWith(LAST_CAVE)],
+        ['boss_rapps', { 1160: 1 << 7 }, saveWith(LAST_CAVE, { 463: 1 << 5 }), saveWith(1602)],
+        /* the piano answers only Tifa in the lead, and only somebody who played it in the memory */
+        ['quest_piano', { 769: 0b110 }, saveWith(1101, { 769: 1 << 1 }), saveWith(1102, { 769: 1 << 1 })],
+        ['quest_piano', { 769: 0b110 }, saveWith(1033, { 769: 1 << 1 }), saveWith(1033)],
         /* a lie to the shopkeeper ends it, and so does what becomes of the town */
         ['quest_curse_ring', { 1201: 1 << 7 }, saveWith(1119), saveWith(1119, { 1202: 1 << 2 })],
         ['quest_curse_ring', { 1201: 1 << 7 }, saveWith(1119), saveWith(1120)],
@@ -231,7 +238,7 @@ describe('Final Fantasy VII: the side quests in Missions', () => {
 
     it('FF7-28: says no other is ever lost', () => {
         const lost = catalogue.missions.filter(m => statusOf(m.id, saveWith(LAST_CAVE)) === 'failed').map(m => m.id);
-        expect(lost.sort()).toEqual(['quest_curse_ring', 'quest_flyers', 'quest_great_gospel', 'weapon_aeris', 'weapon_barret', 'weapon_cait_sith']);
+        expect(lost.sort()).toEqual(['boss_rapps', 'quest_curse_ring', 'quest_flyers', 'quest_great_gospel', 'quest_piano', 'quest_wutai', 'weapon_aeris', 'weapon_barret', 'weapon_cait_sith']);
     });
 
     it('FF7-44: says what each quest needs, but for those that need nothing', () => {
@@ -257,7 +264,7 @@ describe('Final Fantasy VII: the side quests in Missions', () => {
         /* one that can be lost leaves the Map with it */
         const [lost] = ff7QuestPins(79, peopleBytes(people), () => [0, 0, 0]);
         const { failed, revealWhen: told } = mission('quest_great_gospel');
-        expect(lost?.hiddenWhen).toEqual({ any: [failed, { not: told }] });
+        expect(lost?.hiddenWhen).toEqual({ any: [{ not: { counter: 'storyProgress', gte: 566 } }, failed, { not: told }] });
     });
 
     it('FF7-44: a quest whose place moves opens the one it is at now, and has a pin at no other', () => {

@@ -6,7 +6,7 @@ import { ff7PersonSpots } from './field-finds.js';
 import { ff7StepDone, ff7StepFight, ff7StepReached } from './guide.js';
 import { COLLECTIONS } from './notes/collections.js';
 import { PIN_CATEGORIES } from './pin-categories.js';
-import { ff7SideStatus } from './side-missions.js';
+import { ff7SideLost, ff7SideStatus } from './side-missions.js';
 import { fromStory } from './story.js';
 
 /** What the guide says of a fight, from when it may be told, and when it is over. */
@@ -38,7 +38,7 @@ export function ff7BossTold({ id, step, quest, tip, ...ends }: Omit<Told, 'label
     const status = quest === undefined ? null : ff7SideStatus(quest);
     const how = tip ?? (step === undefined ? entry?.how : ff7StepFight(step)?.tip);
     guardNotNull(how, () => `nothing says how to win the fight ${id}`);
-    return { tip: how, from: step === undefined ? status?.revealWhen : ff7StepReached(step), over: overOf({ step, ...ends }) ?? status?.done, missed: missedOf(ends) };
+    return { tip: how, from: step === undefined ? status?.revealWhen : ff7StepReached(step), over: overOf({ step, ...ends }) ?? status?.done, missed: missedOf(ends) ?? (quest === undefined ? undefined : ff7SideLost(quest)) };
 }
 
 function pinOf(fight: Told, world: MapLandmark['world']): MapLandmark {

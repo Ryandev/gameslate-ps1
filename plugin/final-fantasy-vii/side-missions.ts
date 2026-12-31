@@ -72,6 +72,8 @@ const TEMPLE = 604;
 const SLEEPING_FOREST = 652;
 const SNOWFIELD = 677;
 const TEMPLE_GONE = 641;
+/** Cid leads from here on: Tifa, whom the piano wants in front, never does again (field 720). */
+const TIFA_LED_UNTIL = 1102;
 const HIGHWIND = 1033;
 const MIDEEL = 1033;
 const COREL_TRAIN = 1116;
@@ -91,13 +93,16 @@ const COLLECTOR = 393;
 const SPECIAL_BATTLES = 664;
 const MIDEEL_SHOP = { given: { index: 1201, bit: 7 }, lied: { index: 1202, bit: 2 } } as const;
 
+/** The World Map's own scripts let her rob the party only before the raid (WM0.EV, meshes 364 and 690): begun by then, it can still be ended. */
+const NEVER_ROBBED: Condition = { all: [fromStory(RAID), { not: ff7Marked({ index: 463, bit: 5 }) }] };
+
 /** By the guide's own ids. */
 const FF7_SIDE_SHOWN: Readonly<Record<string, Shown>> = {
     'party-yuffie': friend('char_5', 387, { index: 463, bit: 0 }),
     'party-vincent': friend('char_7', 523, { index: 848, bit: 2 }),
     /* the Odin materia lies where the fight was */
     'boss-lost-number': taken(523, { index: 1058, bit: 4, field: 299 }),
-    'boss-rapps': taken(WUTAI, { index: 1160, bit: 7 }),
+    'boss-rapps': { ...taken(WUTAI, { index: 1160, bit: 7 }), lost: NEVER_ROBBED },
     /* the last master hands over Leviathan */
     'boss-pagoda': taken(WUTAI, { index: 1166, bit: 1 }),
     /* the raid's own mark: those two are elsewhere from then on */
@@ -117,22 +122,23 @@ const FF7_SIDE_SHOWN: Readonly<Record<string, Shown>> = {
     'weapon-cloud': weapon(143, AFTER_DIAMOND, { index: GREAT_ENEMIES, bit: 0 }),
     'weapon-tifa': weapon(159, PARTY_WHOLE_AGAIN, { index: 37, bit: 5, field: 198 }),
     /* only in hand: a script of the last cave sets its mark too, and gives something else */
-    'weapon-barret': { ...weapon(175, RAID, { index: 1170, bit: 4, field: 740 }, fromStory(DISC_3)), done: { has: 'item_175' } },
+    'weapon-barret': { ...weapon(175, RAID, { index: 1170, bit: 4, field: 740 }, fromStory(LAST_CAVE)), done: { has: 'item_175' } },
     'weapon-aeris': weapon(200, 609, { index: 1136, bit: 6 }, fromStory(TEMPLE_GONE)),
     'weapon-red-xiii': weapon(189, DISC_3, { index: 447, bit: 7 }),
-    'weapon-cait-sith': weapon(241, RAID, { index: 428, bit: 2, field: 247 }, fromStory(DISC_3)),
+    'weapon-cait-sith': weapon(241, RAID, { index: 428, bit: 2, field: 247 }, fromStory(LAST_CAVE)),
     'weapon-yuffie': weapon(228, SUBMARINE, { index: 1105, bit: 6, field: 90 }),
     'weapon-vincent': weapon(254, HIGHWIND, { index: 51, bit: 4 }),
     'weapon-cid': weapon(214, 1389, { index: 1108, bit: 5, field: 551 }),
     'quest-flyers': {
         /* the steps tell of each flyer on the way: the list of them all names towns still to come */
         ...taken(WUTAI, { index: FLYERS, bit: FLYERS_PAID }),
-        lost: { all: [fromStory(DISC_3), { not: ff7Marked({ index: FLYERS, bit: SHINRA_FLYER }) }] },
+        lost: { all: [fromStory(LAST_CAVE), { not: ff7Marked({ index: FLYERS, bit: SHINRA_FLYER }) }] },
     },
     'quest-great-gospel': { ...taken(BUGGY, { index: 51, bit: 1 }), lost: fromStory(TEMPLE_GONE) },
     /* it ends with the fight on the mountain */
-    'quest-wutai': taken(WUTAI, { index: 1160, bit: 7 }),
-    'quest-piano': taken(HIGHWIND, { index: 769, bit: 2 }),
+    'quest-wutai': { ...taken(WUTAI, { index: 1160, bit: 7 }), lost: NEVER_ROBBED },
+    /* and it says something only to somebody who played it in the memory */
+    'quest-piano': { ...taken(HIGHWIND, { index: 769, bit: 2 }), lost: { any: [fromStory(TIFA_LED_UNTIL), { not: ff7Marked({ index: 769, bit: 1 }) }] } },
     'quest-chocobo-sage': taken(HIGHWIND, { index: 51, bit: 7 }),
     'quest-curse-ring': { ...taken(MIDEEL, MIDEEL_SHOP.given), lost: { any: [ff7Marked(MIDEEL_SHOP.lied), fromStory(PARTY_WHOLE_AGAIN)] } },
     'quest-contain': taken(MIDEEL, { index: 1203, bit: 0 }),
@@ -162,9 +168,10 @@ const TOLD_FROM: Readonly<Record<string, number>> = {
  * these are the names of things too: with Titan kept, the bag would not name the Titan Bangle.
  */
 export const FF7_PLACE_TOLD_FROM: Readonly<Record<string, number>> = {
-    'limit-aeris': BUGGY,
+    /* the seller's hut turns everyone out before (field 79) */
+    'limit-aeris': WUTAI,
     'limit-red-xiii': NIBELHEIM,
-    'limit-cloud': TEMPLE,
+    'limit-cloud': WUTAI,
     'limit-barret': COREL_TRAIN,
     'limit-yuffie': WUTAI,
     'limit-tifa': PARTY_WHOLE_AGAIN,
@@ -228,6 +235,9 @@ export function ff7SideStatus(id: string): Pick<ReferenceEntry, 'done' | 'reveal
     const from = shown?.from ?? TOLD_FROM[id];
     return { ...(shown ? { done: shown.done } : {}), ...(from === undefined ? {} : { revealWhen: fromStory(from) }) };
 }
+
+/** From when a side quest or its fight can't be begun any more; none for one that waits for ever. */
+export const ff7SideLost = (id: string): Condition | undefined => FF7_SIDE_SHOWN[id]?.lost;
 
 /** Each list by the heading Missions gives it, and the note under it. */
 const LISTS: Readonly<Record<string, { readonly section: string; readonly note: string }>> = {
