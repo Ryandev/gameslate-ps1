@@ -37,4 +37,4 @@ The Map, the guide and what of the running game is read, 2026-12-31. What a run 
 - **SR-18** Inventory lists the seven powers, the six glyphs, the 15 health and five glyph energy upgrades and the 14 warp gates, each ticked by
   its own mark and, where it lies somewhere, with its pin.
 - **SR-20** Before a game is begun or loaded the state says the title, and nothing of him.
-- **SR-19** The guide's words name nobody the game brings on later, and a chapter's title waits for the power that opens it.
+- **SR-19** The guide's words name nobody the game brings on later, and a chapter's title waits for the power that opens it. On the title screen no chapter is listed.

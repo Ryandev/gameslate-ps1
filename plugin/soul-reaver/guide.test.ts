@@ -1,4 +1,4 @@
-import { createEvaluationContext, evaluate, findNextStep, type Condition, type GameState } from '@mabelguide/sdk';
+import { createEvaluationContext, evaluate, findNextStep, guardNotNull, walkthroughNow, type Condition, type GameState } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { withNamedConditions } from '../named-conditions.js';
 import { asRead } from '../packs-as-read.fixtures.js';
@@ -6,6 +6,8 @@ import { SR_GATES, SR_GLYPHS, SR_POWERS, srBeenFlags, srGateBytes, type SrPower 
 import { SR_STORY } from './notes/story.js';
 import { srPack } from './pack.js';
 import { SR_PLACES, srLevelNumber } from './places.js';
+import { srState } from './source.js';
+import { SR_TITLE } from './raw.js';
 import { SR_UPGRADES } from './upgrades.js';
 
 const { catalogue } = asRead(withNamedConditions(srPack));
@@ -93,6 +95,12 @@ describe('Soul Reaver’s guide', () => {
         const start = gameWith({});
         expect(chapters.filter(c => isTold(start, c.revealWhen)).map(c => c.id)).toEqual(['first_steps']);
         expect(chapters.filter(c => isTold(gameWith({ powers: ['climb'] }), c.revealWhen)).map(c => c.id)).toEqual(['first_steps', 'sanctuary', 'cathedral', 'tomb']);
+        /* before a game is played nothing is known, and the app would list every title: there are no chapters then */
+        const title = srState(SR_TITLE, 0);
+        guardNotNull(title, 'a title state');
+        expect(walkthroughNow({ chapters }, title, createEvaluationContext(catalogue, title)).chapters).toEqual([]);
+        expect(nextIn(title)).toBeUndefined();
+        expect(walkthroughNow({ chapters }, start, createEvaluationContext(catalogue, start)).chapters.length).toBeGreaterThan(0);
         /* what a list's row says is told once it is had: at the strictest level only an upgrade, which is no secret, has a name */
         expect(catalogue.collectibles.filter(s => s.namesSafe).map(s => s.id)).toEqual(['health_upgrades', 'glyph_upgrades']);
     });

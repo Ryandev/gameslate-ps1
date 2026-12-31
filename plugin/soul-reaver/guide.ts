@@ -6,11 +6,15 @@ import { SR_HOW_TO } from './notes/how-to.js';
 import { SR_LEARNT } from './notes/learnt.js';
 import { SR_STORY, type SrChapter } from './notes/story.js';
 import { SR_PLACES, srLevelNumber, srPlaceOfLevel } from './places.js';
+import { SR_ELSEWHERE_ID } from './source.js';
 import { SR_UPGRADES, type SrUpgrade } from './upgrades.js';
 
 /* The guide's words (`notes/`) as the app's pages: the story in Missions, what stays with him as lists, and how the game is played. */
 const placeName = (id: string | undefined): string => SR_PLACES.find(p => p.id === id)?.name ?? 'Nosgoth';
 const powerName = (id: SrPower): string => SR_POWERS.find(p => p.id === id)?.name ?? id;
+
+/** On the title screen nothing is known yet, and the app lists a chapter it can't tell is still to come: none is offered there. */
+const IN_PLAY: Condition = { not: { at: SR_ELSEWHERE_ID } };
 
 /** Each power gives way only to the next, so a later one says every fight before it is over. Made from the last back, each once. */
 const WON: ReadonlyMap<SrPower, Condition> = (() => {
@@ -34,7 +38,7 @@ function chapterOf({ id, title, after, gives, steps }: SrChapter): Walkthrough['
         told.unshift({ ...step, locationId: at, ...(pin ? { pinId: pin } : {}), ...(mark && over ? { done: over } : {}) });
     }
     const revealWhen = after && WON.get(after);
-    return { id, title, ...(revealWhen ? { revealWhen } : {}), steps: told };
+    return { id, title, when: IN_PLAY, ...(revealWhen ? { revealWhen } : {}), steps: told };
 }
 
 const upgradeOf = ({ kind, number, level, needs, where }: SrUpgrade): NonNullable<CollectibleSet['entries']>[number] => {
