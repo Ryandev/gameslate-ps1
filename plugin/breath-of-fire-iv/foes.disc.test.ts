@@ -6,7 +6,7 @@ import { Bof4Disc } from './disc.js';
 import { BOF4_ALL_GROUPS } from './evidence.js';
 import { BOF4_BOSSES, BOF4_BOSSES_LEFT_OUT, BOF4_FOES_ASSET, BOF4_TOLD_AS } from './foe-notes.js';
 import { BOF4_FIGHTS } from './foes.js';
-import { BOF4_PLACES } from './places.js';
+import { BOF4_NO_PLACE, BOF4_PLACES } from './places.js';
 import { savesIn, SAVES } from './saves.fixtures.js';
 import { bof4State } from './source.js';
 import { BOF4_STEPS } from './story.js';
@@ -64,8 +64,8 @@ describe.runIf(ROM)('BOF4-24: the enemies, on the disc', () => {
         const { disc, actors } = all();
         expect(Object.keys(actors).length).toBeGreaterThan(130);
         const begunOn = new Map(BOF4_BOSSES.map(({ file }) => [file, new Set<string>()]));
-        /* a dream is no place of the Map, and has its fight all the same */
-        const maps = [...new Set([...BOF4_PLACES.flatMap(p => p.files), ...BOF4_BOSSES.map(b => b.map)])];
+        /* those that are no place of the Map too: a dream has its fight all the same */
+        const maps = [...BOF4_PLACES.flatMap(p => p.files), ...BOF4_NO_PLACE];
         for (const map of maps) for (const [file, on] of begunOn) if (begins(disc, map, file)) on.add(map);
         /* the guards of the night walk on two maps */
         expect(Object.fromEntries(begunOn)).toEqual(Object.fromEntries(BOF4_BOSSES.map(({ file, map }) => [file, new Set(file === 9 ? [map, 'D142'] : [map])])));

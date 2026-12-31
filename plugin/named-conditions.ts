@@ -1,8 +1,9 @@
 import { guard, guardNotNull, type Catalogue, type Condition, type GamePack } from '@mabelguide/sdk';
 
 /*
- * A pack is written with a condition wherever one goes, and hands the app each long one that several places share only once: in the
- * catalogue's `conditions`, with `{ ref }` in every place. The app puts it back as it reads the pack, so nothing asks anything else.
+ * A pack is written with a condition wherever one goes, and hands the app each one that several places share only once, long or short,
+ * where a name takes fewer letters: in the catalogue's `conditions`, with `{ ref }` in every place. The app puts it back as it reads the
+ * pack, so nothing asks anything else.
  * Shared means it says the same, word for word, whatever object says it. Only where a thing waits or is over is looked at, and each
  * wording once: a walk of the whole of every catalogue took more of the load than all the rest of it (LOAD-01).
  */

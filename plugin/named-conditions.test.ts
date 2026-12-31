@@ -1,12 +1,14 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { CatalogueSchema, resolveNamedConditions, type Catalogue, type Condition, type GamePack } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
-import { sotnPack } from './castlevania-sotn/pack.js';
-import { ff7Pack } from './final-fantasy-vii/pack.js';
 import { ff8Pack } from './final-fantasy-viii/pack.js';
 import plugin from './live.js';
 import { withNamedConditions } from './named-conditions.js';
-import { re2Pack } from './resident-evil-2/pack.js';
 import { shPack } from './silent-hill/pack.js';
+
+/** Not a budget: room to read every game's pack twice on a busy machine. */
+const EVERY_GAME_MS = 180_000;
 
 const packOf = (revealWhens: readonly Condition[], conditions?: Record<string, Condition>): GamePack => ({
     ...shPack,
@@ -98,14 +100,37 @@ describe('LOAD-04: a condition several places share is told once', () => {
         expect(() => withNamedConditions(packOf([later, later], { c0: a as Condition }))).toThrow('a condition of its own called c0');
     });
 
-    /* the biggest, the one with names of its own, and the two that share long ones */
-    it.each([sotnPack, ff7Pack, ff8Pack, shPack, re2Pack].map(p => [p.id, p] as const))('%s: the app reads back just what the game wrote', (id, pack) => {
-        const told = plugin.packs.find(p => p.id === id)?.catalogue;
-        if (!told) throw new Error(`no pack ${id}`);
-        expect(Object.keys(told.conditions ?? {}).length).toBeGreaterThan(Object.keys(pack.catalogue.conditions ?? {}).length);
-        expect(CatalogueSchema.safeParse(told).error).toBeUndefined();
-        const { conditions: _, ...read } = resolveNamedConditions(told);
-        const { conditions: __, ...wrote } = resolveNamedConditions(pack.catalogue);
-        expect(read).toEqual(wrote);
+    it('keeps apart what differs by a number, by what is asked, or by a number and its digits', () => {
+        const alike: Condition[] = [
+            { counter: 'bellsRung', gte: 1 }, { counter: 'bellsRung', gte: 2 }, { counter: 'bellsRung', lte: 1 },
+            { has: 'theOldBell' }, { flag: 'theOldBell' },
+            { difficulty: '1' }, { difficulty: 1 as unknown as string },
+        ];
+        const places = Array.from({ length: 30 }, () => alike).flat();
+        const { catalogue } = withNamedConditions(packOf(places));
+        expect(Object.values(catalogue.conditions ?? {})).toEqual(alike);
+        expect(gatesOf(resolveNamedConditions(catalogue))).toEqual(places);
     });
+
+    /* every game there is, as its own folder writes it: a new one is held to this by being there */
+    it('the app reads back just what each game wrote', async () => {
+        const written = new Map<string, GamePack>();
+        for (const folder of fs.readdirSync(import.meta.dirname).filter(name => fs.existsSync(path.join(import.meta.dirname, name, 'pack.ts')))) {
+            const exported: Record<string, unknown> = await import(`./${folder}/pack.ts`);
+            for (const one of Object.values(exported)) if (typeof one === 'object' && one !== null && 'catalogue' in one) written.set((one as GamePack).id, one as GamePack);
+        }
+        expect(plugin.packs.length).toBeGreaterThan(20);
+        let named = 0;
+        for (const { id, catalogue: told } of plugin.packs) {
+            const pack = written.get(id);
+            if (!pack) throw new Error(`no pack ${id}`);
+            if (Object.keys(told.conditions ?? {}).length > Object.keys(pack.catalogue.conditions ?? {}).length) named++;
+            expect(CatalogueSchema.safeParse(told).error, id).toBeUndefined();
+            const { conditions: _, ...read } = resolveNamedConditions(told);
+            const { conditions: __, ...wrote } = resolveNamedConditions(pack.catalogue);
+            expect(read, id).toEqual(wrote);
+        }
+        /* a game may share nothing that a name would shorten; most do */
+        expect(named).toBeGreaterThan(plugin.packs.length / 2);
+    }, EVERY_GAME_MS);
 });
