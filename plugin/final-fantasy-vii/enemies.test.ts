@@ -32,4 +32,13 @@ describe('Final Fantasy VII: the cards of its enemies', () => {
         expect(actors['aa-level-2']?.weakTo).toEqual(['Ice']);
         expect(actors['bb-level-1']).toEqual({ name: 'Bb', stats: [{ label: 'Level', value: '1' }], immuneTo: ['Ice'] });
     });
+
+    it('FF7-36: says what an enemy leaves behind, has to steal and becomes, and of two alike only what both carry', () => {
+        const both = [enemy('Aa', 1, [], { drops: [0, 7], steals: [128], morphs: [71] }), enemy('Aa', 1, [], { drops: [7], steals: [128, 1], morphs: [] })];
+        const { actors } = ff7EnemyNotes(readFf7Enemies(fightsFile([[sceneOf([...both, enemy('Bb', 2, [], { drops: [0, 0], morphs: [319] })])]])));
+        expect(actors['aa-level-1']).toMatchObject({ drops: [{ item: 'Phoenix Down', itemId: 'item_7' }], stats: [{ label: 'Level', value: '1' }, { label: 'To steal', value: 'Buster Sword' }] });
+        expect(actors['bb-level-2']?.drops).toEqual([{ item: 'Potion', itemId: 'item_0' }]);
+        expect(actors['bb-level-2']?.stats?.at(-1)).toEqual({ label: 'By Morph', value: 'HypnoCrown' });
+        expect(() => ff7EnemyNotes([enemy('Cc', 3, [], { drops: [900] })])).toThrow('an enemy carries 900');
+    });
 });

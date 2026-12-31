@@ -9,7 +9,7 @@ const SCENE_BYTES = 0x1e80;
 export function sceneOf(kinds: readonly Ff7EnemyRecord[]): Uint8Array {
     const scene = new Uint8Array(SCENE_BYTES).fill(0xff);
     const view = new DataView(scene.buffer);
-    for (const [kind, { name, level, hp, affinities }] of kinds.entries()) {
+    for (const [kind, { name, level, hp, affinities, drops, steals, morphs }] of kinds.entries()) {
         const at = FF7_SCENE.enemies + kind * FF7_ENEMY.bytes;
         scene.set(letters(name), at + FF7_ENEMY.name);
         view.setUint8(at + FF7_ENEMY.level, level);
@@ -18,6 +18,11 @@ export function sceneOf(kinds: readonly Ff7EnemyRecord[]): Uint8Array {
             view.setUint8(at + FF7_ENEMY.affinities + i, what);
             view.setUint8(at + FF7_ENEMY.affinityKinds + i, how);
         }
+        for (const [i, [thing, chance]] of [...drops.map(d => [d, 8] as const), ...steals.map(s => [s, FF7_ENEMY.stolen | 8] as const)].entries()) {
+            view.setUint8(at + FF7_ENEMY.carriedChances + i, chance);
+            view.setUint16(at + FF7_ENEMY.carried + 2 * i, thing, true);
+        }
+        for (const thing of morphs) view.setUint16(at + FF7_ENEMY.morph, thing, true);
     }
     return scene;
 }
@@ -38,6 +43,6 @@ export function fightsFile(blocks: readonly (readonly Uint8Array[])[]): Uint8Arr
     return file;
 }
 
-export const madeEnemy = (name: string, level: number, affinities: readonly (readonly [number, number])[] = []): Ff7EnemyRecord => ({
-    name, level, hp: 70_000 + level, affinities: affinities.map(([what, how]) => ({ what, how })),
+export const madeEnemy = (name: string, level: number, affinities: readonly (readonly [number, number])[] = [], carries: Partial<Pick<Ff7EnemyRecord, 'drops' | 'steals' | 'morphs'>> = {}): Ff7EnemyRecord => ({
+    name, level, hp: 70_000 + level, affinities: affinities.map(([what, how]) => ({ what, how })), drops: [], steals: [], morphs: [], ...carries,
 });

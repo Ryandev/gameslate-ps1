@@ -5,6 +5,7 @@ import { FF7_PIN_PICTURES } from './find-pins.js';
 import { FF7_ENEMY_NOTES_FILE } from './enemies.js';
 import { FF7_ELEMENTS, FF7_ENEMY_NAMES } from './enemy-names.js';
 import { FF7_GUIDE, ff7NamedFromStep } from './guide.js';
+import { FF7_ITEM_GUIDE } from './item-guide.js';
 import { ff7LeaderCounter, ff7PersonCounter, FF7_MENUS_ID, FF7_WHO_COUNTERS } from './source.js';
 import { PIN_CATEGORIES } from './pin-categories.js';
 import { FF7_MARKS_SET, FF7_REGISTRY_LOCATIONS } from './places.js';
@@ -102,6 +103,7 @@ const catalogue: Catalogue = {
         { kind: 'counters', id: 'journey', title: 'Journey', counters: ['playtimeMs', 'disc'], hideMissing: true },
     ],
     ...FF7_GUIDE,
+    itemGuide: FF7_ITEM_GUIDE,
     collectibles: [],
     chips: [
         {

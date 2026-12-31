@@ -1,8 +1,9 @@
-import { type ActorFacts, type ActorNotesFile, type AssetOutput } from '@mabelguide/sdk';
+import { guardNotNull, type ActorFacts, type ActorNotesFile, type AssetOutput } from '@mabelguide/sdk';
 import { FF7_ENEMY, FF7_SCENE } from './addresses.js';
 import { FF7_ELEMENTS, ff7EnemyKey } from './enemy-names.js';
 import { gunzip } from './gunzip.js';
 import { readFf7Text } from './text.js';
+import { FF7_ITEMS } from './things.js';
 
 /*
  * What the game's own record says of each kind of enemy, for the card of one on the Map: read off the
@@ -22,6 +23,10 @@ export interface Ff7EnemyRecord {
     readonly hp: number;
     /** An element or a state beside how it counts for this enemy. */
     readonly affinities: readonly { readonly what: number; readonly how: number }[];
+    /** The things it leaves behind, has to steal, or becomes, by the game's numbers. */
+    readonly drops: readonly number[];
+    readonly steals: readonly number[];
+    readonly morphs: readonly number[];
 }
 
 function recordAt(scene: Uint8Array, at: number): Ff7EnemyRecord | null {
@@ -32,7 +37,20 @@ function recordAt(scene: Uint8Array, at: number): Ff7EnemyRecord | null {
         what: view.getUint8(FF7_ENEMY.affinities + i),
         how: view.getUint8(FF7_ENEMY.affinityKinds + i),
     }));
-    return { name, level: view.getUint8(FF7_ENEMY.level), hp: view.getUint32(FF7_ENEMY.hp, true), affinities };
+    const carried = Array.from({ length: FF7_ENEMY.carriedCount }, (_, i) => ({
+        thing: view.getUint16(FF7_ENEMY.carried + 2 * i, true),
+        isStolen: (view.getUint8(FF7_ENEMY.carriedChances + i) & FF7_ENEMY.stolen) !== 0,
+    })).filter(({ thing }) => thing !== FF7_ENEMY.nothing);
+    const morph = view.getUint16(FF7_ENEMY.morph, true);
+    return {
+        name,
+        level: view.getUint8(FF7_ENEMY.level),
+        hp: view.getUint32(FF7_ENEMY.hp, true),
+        affinities,
+        drops: carried.filter(c => !c.isStolen).map(c => c.thing),
+        steals: carried.filter(c => c.isStolen).map(c => c.thing),
+        morphs: morph === FF7_ENEMY.nothing ? [] : [morph],
+    };
 }
 
 /** Every kind of enemy in every fight of the disc. One that is in several fights comes as often. */
@@ -59,6 +77,22 @@ const elements = ({ affinities }: Ff7EnemyRecord, how: number): string[] =>
 const LINES = { weakTo: FF7_ENEMY.weak, resists: FF7_ENEMY.half, immuneTo: FF7_ENEMY.none, absorbs: FF7_ENEMY.absorbs } as const;
 const LINE_KEYS = ['weakTo', 'resists', 'immuneTo', 'absorbs'] as const;
 
+const thingId = (thing: number): string => `item_${thing}`;
+const NAMES = new Map(FF7_ITEMS.map(({ id, label }) => [id, label]));
+/** A number the game has no thing for would be a wrong reading, and a player's build stops there rather than name another. */
+function thingName(thing: number): string {
+    const name = NAMES.get(thingId(thing));
+    guardNotNull(name, `an enemy carries ${thing}, which is no thing of the game`);
+    return name;
+}
+
+const CARRIED_LINES = [['steals', 'To steal'], ['morphs', 'By Morph']] as const;
+
+/** What each of these records carries alike, each thing once. */
+function carriedBy(same: readonly Ff7EnemyRecord[], how: 'drops' | 'steals' | 'morphs'): number[] {
+    return [...new Set(same[0]?.[how])].filter(thing => same.every(record => record[how].includes(thing)));
+}
+
 /** The cards, by name and level. Where two records share both, a card says only what holds for each. */
 export function ff7EnemyNotes(records: readonly Ff7EnemyRecord[]): ActorNotesFile {
     const byKey = new Map<string, Ff7EnemyRecord[]>();
@@ -70,7 +104,13 @@ export function ff7EnemyNotes(records: readonly Ff7EnemyRecord[]): ActorNotesFil
     for (const [key, same] of byKey) {
         const [first] = same;
         if (!first) continue;
-        const facts: ActorFacts = { name: first.name, stats: [{ label: 'Level', value: String(first.level) }] };
+        const carried = CARRIED_LINES.flatMap(([how, label]) => {
+            const things = carriedBy(same, how).map(thingName);
+            return things.length === 0 ? [] : [{ label, value: things.join(', ') }];
+        });
+        const facts: ActorFacts = { name: first.name, stats: [{ label: 'Level', value: String(first.level) }, ...carried] };
+        const drops = carriedBy(same, 'drops').map(thing => ({ item: thingName(thing), itemId: thingId(thing) }));
+        if (drops.length > 0) facts.drops = drops;
         for (const line of LINE_KEYS) {
             const words = elements(first, LINES[line]).filter(word => same.every(record => elements(record, LINES[line]).includes(word)));
             if (words.length > 0) facts[line] = words;

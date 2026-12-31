@@ -238,6 +238,16 @@ export const FF7_ENEMY = {
     none: 5,
     absorbs: 6,
     hp: OFFSETS['SceneEnemy.hp'],
+    /**
+     * What it carries (the same page): four chances a byte each, with the top bit set for what is stolen rather than left
+     * behind, then the four things, two bytes each, and the thing it becomes by Morph. 0xFFFF for none.
+     */
+    carriedChances: 0x88,
+    carried: 0x8c,
+    carriedCount: 4,
+    stolen: 0x80,
+    morph: 0xa0,
+    nothing: 0xffff,
 } as const;
 
 /** One fight's scene on the disc, unpacked. */

@@ -42,6 +42,13 @@ describe('LOAD-04: a condition several places share is told once', () => {
         expect(Object.values(catalogue.conditions ?? {})).toContainEqual({ any: [a, second] });
     });
 
+    it('names one a thing’s card asks for in its places and its pins', () => {
+        const pack = packOf([later]);
+        const itemGuide = [{ id: 'about', title: 'Rope', summary: 'Long.', rows: [{ label: 'Attic', detail: 'Lies there.', revealWhen: later }], pins: [{ pinId: 'p', locationId: 'l', when: later }, { pinId: 'q', locationId: 'l' }] }];
+        const { catalogue } = withNamedConditions({ ...pack, catalogue: { ...pack.catalogue, itemGuide } });
+        expect(catalogue.itemGuide?.[0]).toMatchObject({ rows: [{ revealWhen: { ref: 'c0' } }], pins: [{ pinId: 'p', when: { ref: 'c0' } }, { pinId: 'q' }] });
+    });
+
     it('leaves the pack it is given alone, and hands on one that shares nothing', () => {
         const pack = packOf([later, later]);
         const before = structuredClone(pack.catalogue);

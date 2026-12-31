@@ -12,9 +12,13 @@ interface Gated {
     readonly done?: Condition | undefined;
 }
 
-function gatesIn({ items, counters = [], missions, walkthrough, reference }: Catalogue): Gated[] {
+type Entry = NonNullable<Catalogue['itemGuide']>[number];
+/** A thing's card asks in its later places and its pins too: a shop's pin waits for the same on each of its goods. */
+const gatesOfCard = ({ rows = [], pins = [] }: Entry): Gated[] => [...rows, ...pins.map(({ when }) => ({ revealWhen: when }))];
+
+function gatesIn({ items, counters = [], missions, walkthrough, reference, itemGuide = [] }: Catalogue): Gated[] {
     const chapters = walkthrough?.chapters ?? [];
-    return [...items, ...counters, ...missions, ...chapters, ...chapters.flatMap(c => c.steps), ...reference.flatMap(s => s.entries)];
+    return [...items, ...counters, ...missions, ...chapters, ...chapters.flatMap(c => c.steps), ...reference.flatMap(s => s.entries), ...itemGuide, ...itemGuide.flatMap(gatesOfCard)];
 }
 
 /** The conditions a condition is made of; none for a single test, which is no longer than a name. */
@@ -64,7 +68,12 @@ export function withNamedConditions(pack: GamePack): GamePack {
         if (!revealWhen && !done) return place;
         return { ...place, ...(revealWhen ? { revealWhen: told(revealWhen) } : {}), ...(done ? { done: told(done) } : {}) };
     };
-    const { items, counters, missions, walkthrough, reference, conditions = {} } = catalogue;
+    const card = (entry: Entry): Entry => ({
+        ...gated(entry),
+        ...(entry.rows ? { rows: entry.rows.map(gated) } : {}),
+        ...(entry.pins ? { pins: entry.pins.map(pin => (pin.when ? { ...pin, when: told(pin.when) } : pin)) } : {}),
+    });
+    const { items, counters, missions, walkthrough, reference, itemGuide, conditions = {} } = catalogue;
     const named = [...names].map(([condition, name]): [string, Condition] => {
         guard(!Object.hasOwn(conditions, name), () => `${pack.id} has a condition of its own called ${name}`);
         return [name, writtenOut(condition)];
@@ -79,6 +88,7 @@ export function withNamedConditions(pack: GamePack): GamePack {
             missions: missions.map(gated),
             ...(walkthrough ? { walkthrough: { ...walkthrough, chapters: walkthrough.chapters.map(c => ({ ...gated(c), steps: c.steps.map(gated) })) } } : {}),
             reference: reference.map(section => ({ ...section, entries: section.entries.map(gated) })),
+            ...(itemGuide ? { itemGuide: itemGuide.map(card) } : {}),
         },
     };
 }

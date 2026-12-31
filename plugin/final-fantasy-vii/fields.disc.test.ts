@@ -1,9 +1,9 @@
 import { createHash } from 'node:crypto';
-import fs from 'node:fs';
 import { catalogueRowPins, rowPinProblems } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
-import { openPsxDisc, type PsxDisc } from '../psx-iso.js';
+import { type PsxDisc } from '../psx-iso.js';
 import { paintFf7Field } from './background.js';
+import { withFf7Disc } from './player-disc.fixtures.js';
 import { listFf7Fields, readFf7File, readFf7FileTable, ROW_BYTES } from './disc-files.js';
 import { FF7_FIELDS, readFf7Field } from './field-file.js';
 import { ff7MarkKey, readFf7FieldFinds } from './field-finds.js';
@@ -63,23 +63,7 @@ function groundUnder(triangles: ReturnType<typeof readFf7Field>['triangles'], x:
 /** Names the Japanese game left behind, which this one's letters turn into accents. */
 const LEFT_OVER = /êúô/;
 
-function withDisc(use: (disc: PsxDisc) => void, path = file ?? ''): void {
-    const fd = fs.openSync(path, 'r');
-    try {
-        const disc = openPsxDisc({
-            name: 'disc',
-            size: fs.fstatSync(fd).size,
-            read: (offset, length) => {
-                const bytes = new Uint8Array(length);
-                return bytes.subarray(0, fs.readSync(fd, bytes, 0, length, offset));
-            },
-        });
-        if (!disc) throw new Error('not a PlayStation disc');
-        use(disc);
-    } finally {
-        fs.closeSync(fd);
-    }
-}
+const withDisc = (use: (disc: PsxDisc) => void, path = file ?? ''): void => withFf7Disc(path, use);
 
 describe.runIf(file !== undefined)('Final Fantasy VII: a real disc', () => {
     it('FF7-01: boots the very program the addresses come from', () => {

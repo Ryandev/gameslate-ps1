@@ -96,3 +96,9 @@ From shared saves loaded beside the app, 2026-12-29:
 Four stars, asked by the maintainer on 2026-12-31. First, that Next can't be left behind:
 
 - **FF7-34** Next goes on from Mt. Corel's train once it is over, stopped or not: the game marks each of its ends.
+- **FF7-35** A tap on a thing in Items says in our words what it does and where it is from: the first place that has it, and
+  each later one while the story has reached it and one is still to be had there. What an enemy may give sooner says so
+  instead, and what most shops sell says that. Show on map leads to one that is reached, not shut again and not taken.
+  Three key items no script gives have no card.
+- **FF7-36** An enemy's card says what it leaves behind, what it has to steal and what it becomes by Morph, as the
+  player's disc has it; where the disc has two alike by name and level, only what both carry.
