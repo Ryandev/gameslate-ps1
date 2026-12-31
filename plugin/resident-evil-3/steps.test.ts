@@ -2,6 +2,7 @@ import { checkCatalogue, createEvaluationContext, evaluate, findNextStep, knownG
 import { playAsNext } from '@mabelguide/sdk/testing';
 import { describe, expect, it } from 'vitest';
 import { re2PinPlace } from '../resident-evil-2/goals.js';
+import { tookLate } from './notes/shape.js';
 import { RE3_CHAPTERS } from './notes/walkthrough.js';
 import { re3Pack } from './pack.js';
 import { DETOURS, isFirstsWeapon, isSecondsWeapon, leaves, MAIN, START, stateAfter, STEPS, andThen, walk, waysOf, type Played } from './steps.fixtures.js';
@@ -100,6 +101,19 @@ describe('Resident Evil 3: what to do next', () => {
         expect(ways).toBeGreaterThan(steps.length + 20);
     });
 
+    it('RE3-24: a thing used up in the room it is used in ends its step still, before any other room is entered', () => {
+        /* the mark of its being taken is all that is left of it */
+        const after = (id: string, ...marks: readonly number[]) => nextAfter(andThen(upTo(id), { who: 'first', signs: marks.map(mark => ({ sign: tookLate(mark, 'any'), who: 'first' })) }));
+        expect(after('step_system_disk')).toBe('step_system_disk');
+        const other = upTo('step_treatment', 'step_system_disk');
+        const used = andThen(other, { who: 'first', signs: [{ sign: tookLate(110, 'any'), who: 'first' }] });
+        expect([nextAfter(other), nextAfter(used)]).toEqual(['step_system_disk', 'step_treatment']);
+        expect(after('step_card_key', 42)).toBe('step_radio_tower');
+        expect(after('step_tape', 21)).toBe('step_sickroom_key');
+        expect(after('step_silver_gear', 14)).toBe('step_clock_door');
+        expect(after('step_gold_gear', 37)).toBe('step_bell');
+    });
+
     it('RE3-24: a step that wants several things isn’t over with one of them missing', () => {
         const several = MAIN.filter(s => s.done.length > 1 && !s.done.flat().some(isFirstsWeapon));
         expect(several.map(s => s.id)).toContain('step_tower_keys');
@@ -134,7 +148,7 @@ describe('Resident Evil 3: what to do next', () => {
 
     it('RE3-25: what a later step asks for, left behind, is Next at every step until that one, with where it is', () => {
         /* every step that has the player take something is in one of the two lists, so a new one has to be put there */
-        const takes = MAIN.filter(s => s.done.flat().some(sign => sign.kind === 'pickups' || (sign.kind === 'held' && !isFirstsWeapon(sign) && !isSecondsWeapon(sign)))).map(s => s.id);
+        const takes = MAIN.filter(s => s.done.flat().some(sign => sign.kind === 'pickups' || sign.kind === 'latePickups' || (sign.kind === 'held' && !isFirstsWeapon(sign) && !isSecondsWeapon(sign)))).map(s => s.id);
         expect([...Object.keys(ASKED_FOR_BY), ...NOT_ALWAYS_NEEDED].sort()).toEqual([...takes].sort());
         let left = 0;
         for (const [id, by] of Object.entries(ASKED_FOR_BY)) for (const later of MAIN.slice(at(id) + 1, at(by) + 1)) {

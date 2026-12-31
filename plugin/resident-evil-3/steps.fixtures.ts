@@ -40,7 +40,7 @@ export function stateAfter({ who, signs, isTitle = false }: Played): GameState {
         for (let slot = 0; slot < 10; slot++) psx.setSlot('bag', set, slot, [0, 0]);
         for (let slot = 0; slot < 64; slot++) psx.setSlot('box', set, slot, [0, 0]);
     }
-    for (const { at, words } of [RE3_MARKS.pickups, RE3_MARKS.doors]) for (let i = 0; i < words; i++) psx.writeU32(RE3_RAM.marks + at + 4 * i, 0);
+    for (const { at, words } of [RE3_MARKS.pickups, RE3_MARKS.latePickups, RE3_MARKS.doors]) for (let i = 0; i < words; i++) psx.writeU32(RE3_RAM.marks + at + 4 * i, 0);
     psx.setSlot('bag', SET.first, 0, [WEAPON.first, 15]);
     psx.setSlot('bag', SET.second, 0, [WEAPON.second, 15]);
     for (const { sign, who: whose } of signs) {

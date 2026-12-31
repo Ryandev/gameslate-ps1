@@ -1,8 +1,8 @@
-import { been, held, undone, type Re3Chapter, type Re3Sign } from './shape.js';
+import { been, held, tookLate, undone, type Re3Chapter, type Re3Sign } from './shape.js';
 
 /*
- * The clock tower and the hospital beside it. The marks of what is taken here haven't been seen on a run, so a step ends by what is
- * carried, by a lock, or by a later room.
+ * The clock tower and the hospital beside it. A step ends by what is carried, by a lock, or by a later room. What is used up in the
+ * room it is used in ends its step by its own mark too: shared saves have each of those, and only once it was taken (`saves.test.ts`).
  */
 const BEZEL = held('clock-tower-key-bezel', 'bezel-key'), WINDER = held('clock-tower-key-winder', 'winder-key', 'chronos-key');
 /** Carried only by the one, and by the other, of the two who are played. */
@@ -29,9 +29,9 @@ export const RE3_TOWER: readonly Re3Chapter[] = [
             },
             { id: 'step_balcony', title: 'Bring the ladder down', place: '2F, the balcony', text: 'The Clock Tower Key with the bezel goes in the copper plate on the wall.', room: '30B', done: [[undone(26), been('30C')]] },
             { id: 'step_music_box', title: 'Open the music box', place: '3F, the room with the cogs', text: 'Set its six switches until its tune has no wrong note. Take the Chronos Chain out of it.', room: '30C', done: [[held('chronos-chain', 'chronos-key'), undone(24)]] },
-            { id: 'step_silver_gear', title: 'Take the silver wheel', place: '3F, the room with the cogs', text: 'The Silver Gear lies on the shelves.', room: '30C', done: [[held('silver-gear', 'chronos-gear'), SECOND]] },
+            { id: 'step_silver_gear', title: 'Take the silver wheel', place: '3F, the room with the cogs', text: 'The Silver Gear lies on the shelves.', room: '30C', done: [[held('silver-gear', 'chronos-gear'), tookLate(14, 'silver-gear'), SECOND]] },
             { id: 'step_clock_door', title: 'Unlock the door with the clock on it', place: '1F, the small library', text: 'Join the Chronos Chain to the winder’s key: the Chronos Key opens the far door.', room: '307', door: 24, done: [[undone(24)]] },
-            { id: 'step_gold_gear', title: 'Set the three clocks', place: '1F, the clock room', text: 'Take the three balls from the statues’ trays and lay one under each picture, until the middle clock says the same as the other two. The Gold Gear is behind it.', room: '309', done: [[held('gold-gear', 'chronos-gear'), SECOND]] },
+            { id: 'step_gold_gear', title: 'Set the three clocks', place: '1F, the clock room', text: 'Take the three balls from the statues’ trays and lay one under each picture, until the middle clock says the same as the other two. The Gold Gear is behind it.', room: '309', done: [[held('gold-gear', 'chronos-gear'), tookLate(37, 'gold-gear'), SECOND]] },
             { id: 'step_bell', title: 'Ring the bell', place: '3F, the room with the cogs', text: 'Join the two gears and put the Chronos Gear in the machine. Save first. Then go down and out to the courtyard.', room: '30C', done: [[SECOND]] },
             { id: 'step_way_out', title: 'Push the big bell aside', place: '1F, the clock room', text: 'The spare bell that stood in the way can be moved now. Go out behind it.', room: '309', done: [[been('400')]] },
         ],
@@ -41,7 +41,7 @@ export const RE3_TOWER: readonly Re3Chapter[] = [
         title: 'Inside the hospital',
         past: ['401'],
         steps: [
-            { id: 'step_tape', title: 'Find a voice for the lift', place: '1F, the doctors’ lounge', text: 'The Tape Recorder is on a desk. Hold it to the lift’s microphone.', room: '404', done: [[held('tape-recorder'), been('405'), been('409')]] },
+            { id: 'step_tape', title: 'Find a voice for the lift', place: '1F, the doctors’ lounge', text: 'The Tape Recorder is on a desk. Hold it to the lift’s microphone.', room: '404', done: [[held('tape-recorder'), tookLate(21, 'tape-recorder'), been('405'), been('409')]] },
             { id: 'step_sickroom_key', title: 'Search the data room', place: '4F, the data room', text: 'The Sickroom Key is on a desk at the far end.', room: '408', done: [[held('sickroom-key'), undone(10)]] },
             {
                 id: 'step_vaccine_base',

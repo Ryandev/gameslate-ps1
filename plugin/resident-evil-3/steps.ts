@@ -116,7 +116,7 @@ export const RE3_WALKTHROUGH: Walkthrough = {
 };
 
 /** The thing that a sign is of, by the first of the names it goes on to have. */
-const thingOf = (sign: Re3Sign | undefined): string | undefined => (sign?.kind === 'held' ? sign.items[0] : sign?.kind === 'pickups' ? sign.item : undefined);
+const thingOf = (sign: Re3Sign | undefined): string | undefined => (sign?.kind === 'held' ? sign.items[0] : sign?.kind === 'pickups' || sign?.kind === 'latePickups' ? sign.item : undefined);
 /**
  * What says that a thing was taken though it isn't carried any more: its own signs, and the rooms and locks that stand in for the first of
  * a step's, which come after it. Another thing isn't one: who holds what tells who is played, and one of those is so from the start.

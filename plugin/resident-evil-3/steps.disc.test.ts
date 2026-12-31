@@ -28,6 +28,13 @@ const HAD_BY_THE_LOCK: Readonly<Record<string, readonly string[]>> = {
 /** With a spot in no room: the player joins it from the two halves the step names. */
 const NOT_LYING_THERE: Readonly<Record<string, readonly string[]>> = { 'step_vaccine: vaccine': [] };
 
+type Pickup = Extract<Re3Sign, { kind: 'pickups' | 'latePickups' }>;
+const isPickup = (sign: Re3Sign): sign is Pickup => sign.kind === 'pickups' || sign.kind === 'latePickups';
+/** Each row of marks counts from the start again. */
+const isOf = (sign: Pickup, thing: { readonly mark: number; readonly isLate: boolean }): boolean => sign.mark === thing.mark && (sign.kind === 'latePickups') === thing.isLate;
+/** Used up as a scene begins, after which somebody else is played: that says it (`isBack`). */
+const USED_INTO_A_SCENE: readonly string[] = ['step_vaccine_base: 310', 'step_vaccine: 310'];
+
 const signsOf = ({ done }: Re3Step): Re3Sign[] => done.flat();
 /** A thing's own names: it has another once it has been looked at. */
 const numbersOf = (items: readonly string[]): number[] => [...RE3_ITEMS].filter(([, id]) => items.includes(id)).map(([n]) => n);
@@ -59,20 +66,20 @@ describe.runIf(DISC)("Resident Evil 3: the walkthrough, against the disc's own s
 
     it('RE3-28: what a step has the player take is in its room, or is made or handed over there', () => {
         const wrong = STEPS.flatMap(step => {
-            const taken = signsOf(step).flatMap(sign => (sign.kind === 'pickups' ? [sign.mark] : []));
+            const taken = signsOf(step).filter(isPickup);
             const [first] = taken;
             if (first === undefined) return [];
-            const rooms = things().filter(t => !t.isLate && taken.includes(t.mark)).map(t => t.room);
+            const rooms = things().filter(t => taken.some(sign => isOf(sign, t))).map(t => t.room);
             return rooms.some(r => isOnePlace(r, step.room)) ? [] : [`${step.id} ${rooms.join()}`];
         });
         expect(wrong).toEqual([]);
     });
 
     it('RE3-28: a mark that is said to be of a thing is of that one on the disc', () => {
-        const named = STEPS.flatMap(step => signsOf(step).flatMap(sign => (sign.kind === 'pickups' && sign.item !== undefined ? [[sign.mark, sign.item] as const] : [])));
-        expect(named.length).toBeGreaterThan(20);
-        const wrong = named.filter(([mark, item]) => {
-            const there = things().filter(t => !t.isLate && t.mark === mark).map(t => t.item);
+        const named = STEPS.flatMap(step => signsOf(step).flatMap(sign => (isPickup(sign) && sign.item !== undefined ? [[sign, sign.item] as const] : [])));
+        expect(named.length).toBeGreaterThan(25);
+        const wrong = named.filter(([sign, item]) => {
+            const there = things().filter(t => isOf(sign, t)).map(t => t.item);
             return there.length === 0 || there.some(t => !numbersOf([item]).includes(t));
         });
         expect(wrong).toEqual([]);
@@ -85,6 +92,18 @@ describe.runIf(DISC)("Resident Evil 3: the walkthrough, against the disc's own s
             return rooms.some(r => isOnePlace(r, step.room)) ? [] : [[`${step.id}: ${sign.items[0]}`, [...new Set(rooms)]] as const];
         }));
         expect(Object.fromEntries(wrong)).toEqual(NOT_LYING_THERE);
+    });
+
+    it('RE3-24: a step that ends by a thing had, which a room’s scripts take, has a sign that is there once it is gone', () => {
+        const takenIn = (items: readonly string[]) => disc.rooms.filter(r => r.takesAway.some(item => numbersOf(items).includes(item)));
+        let taken = 0;
+        const open = STEPS.flatMap(step => step.done.flatMap(signs => signs.flatMap(held => (held.kind !== 'held' ? [] : takenIn(held.items).flatMap(room => {
+            taken++;
+            const isLeft = signs.some(sign => isPickup(sign) || (sign.kind === 'doors' && room.sets.some(s => s.bank === RE3_BANK.doors && s.mark === sign.mark && s.value === 1)));
+            return isLeft ? [] : [`${step.id}: ${re3NameOf(room)}`];
+        })))));
+        expect(taken).toBeGreaterThan(8);
+        expect([...new Set(open)]).toEqual(USED_INTO_A_SCENE);
     });
 
     it('RE3-28: a lock a step ends on is a door of its room, or is undone by its scripts, and nothing locks it again', () => {

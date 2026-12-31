@@ -52,8 +52,9 @@ One walkthrough for the whole story, with a list of detours.
   Clock Tower on it ends by what is had or was used. No run has shown the marks of the story, so no step rests on them.
 - **The game's choices** change the way, not the story. A step they touch ends by whichever sign comes, and its words give both places: where the second gem is, how the
   cable car's ride ends, and which way leads into the factory. No step says that there is a choice, nor what comes of one.
-- **When the game has you play another**, their bag and box are another's. The gears had by then don't show, so Missions goes by who is played. Between the bell and that change, for a scene and a fight,
-  Next points back to the silver wheel.
+- **When the game has you play another**, their bag and box are another's. The gears had by then don't show, so Missions goes by the game's marks for them, and by who is played.
+- **What is used up** where the player stays in the room (the two gears, the Tape Recorder, the System Disk, the Card Key) ends its step by the game's mark for having taken
+  it. In 17 shared saves each mark is there wherever the thing is held or behind the player, and nowhere before.
 - **On the disc** (`steps.disc.test.ts`, by hand with `RE3_DISC`): every room a step names, every thing it has the player take, every lock and mark it ends on is in that room by its
   scripts, and no step goes through a door before its key.
 - **Next has one mark** from every room of a step's area: on the thing or the door, else in the middle of the room, else in the nearest room that is drawn.

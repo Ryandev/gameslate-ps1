@@ -7,7 +7,7 @@ import { RE3_TRACKED } from './evidence.js';
 import { RE3_FLAG_SETS } from './flag-sets.js';
 import { re3WithGoals } from './goals.js';
 import { RE3_KEY_NOTES } from './notes/manual-things.js';
-import type { Re3Sign } from './notes/shape.js';
+import { been, type Re3Sign } from './notes/shape.js';
 import { RE3_CHAPTERS } from './notes/walkthrough.js';
 import { re3Pack } from './pack.js';
 import { re3SheetOfPage } from './pages.js';
@@ -67,6 +67,21 @@ describe.runIf(SAVES !== undefined)('Resident Evil 3: saves of players further o
             for (const sign of step.done.flat().filter(isLasting)) if (past.length > 0 && !past.some(s => isMet(sign, s.state))) never.push(`${step.id} ${JSON.stringify(sign)}`);
         }
         expect(never).toEqual([]);
+    });
+
+    it('RE3-24: a thing’s own mark is there in every save that holds it or has it behind it, and in none before', () => {
+        const marked = RE3_CHAPTERS.flatMap(({ steps, past = [] }) => steps.flatMap(step => step.done.flatMap(signs =>
+            signs.filter(s => s.kind === 'latePickups').map(mark => ({ step, mark, others: [...signs.filter(s => s !== mark), ...past.map(been)] })))));
+        expect(marked).toHaveLength(5);
+        for (const { step, mark, others } of marked) {
+            const had = saves.filter(({ state }) => others.some(sign => isMet(sign, state)));
+            const has = saves.filter(({ state }) => isMet(mark, state));
+            expect(had.length, step.id).toBeGreaterThan(3);
+            expect(had.filter(s => !has.includes(s)).map(s => s.where), step.id).toEqual([]);
+            /* it is never there with the step before still to do */
+            expect(has.filter(s => nextAt(s.state) < MAIN.indexOf(step)).map(s => s.where), step.id).toEqual([]);
+            expect(has.length, step.id).toBeLessThan(saves.length);
+        }
     });
 
     it('RE3-38: Ref has what a step had the player take ticked, once that step is past', () => {

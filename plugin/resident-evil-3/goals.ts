@@ -31,7 +31,7 @@ function isOf({ of, page, mark }: Re3Pin, step: Re3Step): boolean {
     if (!isSame(page, pageOf(re3RoomNamed(step.room)))) return false;
     if (step.door !== undefined) return of.set === RE3_FLAG_SETS.doors && of.marks.includes(step.door);
     return step.done.flat().some(sign => {
-        if (sign.kind === 'pickups') return of.set === RE3_FLAG_SETS.pickups && of.marks.includes(sign.mark);
+        if (sign.kind === 'pickups' || sign.kind === 'latePickups') return of.set === RE3_FLAG_SETS[sign.kind] && of.marks.includes(sign.mark);
         return sign.kind === 'held' && of.set === RE3_FLAG_SETS.latePickups && sign.items.some(item => re3ThingLabel(item) === mark.label);
     });
 }

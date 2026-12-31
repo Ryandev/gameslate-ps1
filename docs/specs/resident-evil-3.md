@@ -44,7 +44,7 @@ written from the program and has been held against the start of the story. What 
 - **RE3-21** A locked door has a pin until it is unlocked, on a room drawn in outline too, and once the room has been in, it says what opens it. One undone from beyond has no pin until its room is drawn.
 - **RE3-22** Every thing there is is told as had or not, in the bag or the box alike. While either isn't read, neither is told.
 - **RE3-23** Missions tells what to do next, step by step in our own words, from the first key to the way out. Every step is there once, with its place, and its mark on the Map.
-- **RE3-24** A step ends on what is certain, and never on a mark no run has shown. Where the game has a choice, either way of it ends the step, and the words give both places without saying that there is one.
+- **RE3-24** A step ends on what is certain, and never on a mark no run or shared save has shown. A thing that is used up ends its step by a sign that stays: Next never asks for it again. Where the game has a choice, either way of it ends the step, and the words give both places without saying that there is one.
 - **RE3-25** Played through in order, Next is each step in turn, whichever way each ends; the last stays next. A step done out of turn ends itself alone. What the story goes on without is a detour: never next
   while anything else is, and open only from when it can be done. A thing that a later step needs and that was left behind is next until it is had, at every step until the one that asks for it:
   the last step of a chapter waits for what a later chapter needs of it, by the disc's scripts.
