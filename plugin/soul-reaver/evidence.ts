@@ -15,6 +15,8 @@ export const SR_EVIDENCE_GROUPS = [
     'abilities',
     /* What he has found for good */
     'found',
+    /* The places he has been to, and the warp gates that are lit */
+    'been',
 ] as const;
 export type SrEvidenceGroup = (typeof SR_EVIDENCE_GROUPS)[number];
 export const SR_TRACKED: ReadonlySet<SrEvidenceGroup> = new Set<SrEvidenceGroup>(['place', 'position']);

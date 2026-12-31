@@ -94,7 +94,7 @@ describe('Soul Reaver’s levels over one another', () => {
     const outputs = outputsOf(over);
     const drawnWhen = outputs.flatMap(o => (o.kind === 'location' ? (o.location.map?.layers ?? []) : []))[0]?.drawnWhen ?? {};
     const inLevel = (level: number) => {
-        const state = srState({ mode: 0, level, isSpectral: false, x: 0, y: 0, height: 0, turnDeg: 0, health: 200_000, coils: 1, pieces: 0, glyph: 0, glyphMost: 0, abilities: 0, found: [] }, 1, SR_ALL_GROUPS);
+        const state = srState({ mode: 0, level, isSpectral: false, x: 0, y: 0, height: 0, turnDeg: 0, health: 200_000, coils: 1, pieces: 0, glyph: 0, glyphMost: 0, abilities: 0, found: [], marked: [], lit: [] }, 1, SR_ALL_GROUPS);
         guard(state !== null, 'a state');
         return (condition: Condition | undefined) => (condition ? evaluate(condition, state) : 'always');
     };

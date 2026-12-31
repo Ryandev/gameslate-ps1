@@ -8,6 +8,7 @@ import { layOutSrLevels } from './layout.js';
 import { readSrLevel } from './level.js';
 import { srPlaceOutputs } from './map.js';
 import { upwardOf } from './spots.js';
+import { srPack } from './pack.js';
 import { SR_PLACES, srLevelNumber } from './places.js';
 
 const [GP, FIRST_LOAD] = [28, 0x20];
@@ -65,6 +66,20 @@ describe('Soul Reaver’s disc', () => {
         /* as many as the guides count (README) */
         expect(Object.values(SR_CATEGORIES).map(c => pins.filter(p => p.category === c).length)).toEqual([15, 5, 14]);
         expect(new Set(marks).size).toBe(marks.length);
+    }, wholeDisc);
+
+    it.runIf(DISC)('SR-18: each entry of a list is on the Map of the place it names, ticked by the same mark, and none is left out', () => {
+        const archive = new SrArchive(openDisc());
+        const onMap = SR_PLACES.flatMap(place => srFinds(layOutSrLevels(place.levels.map(name => readSrLevel(archive.level(name)))).placed).map(pin => ({ ...pin, place: place.id })));
+        const pinned = srPack.catalogue.collectibles.flatMap(({ entries = [] }) => entries).filter(e => e.pinId !== undefined);
+        expect(pinned.map(e => e.pinId).sort()).toEqual(onMap.map(p => p.id).sort());
+        const wrong = pinned.filter(entry => !onMap.some(pin => {
+            const isSame = pin.id === entry.pinId && pin.place === entry.locationId;
+            return isSame && (pin.collectedBy === undefined || JSON.stringify(pin.collectedBy) === JSON.stringify(entry.collectedBy));
+        }));
+        expect(wrong.map(e => e.id)).toEqual([]);
+        const stepPins = (srPack.catalogue.walkthrough?.chapters ?? []).flatMap(c => c.steps).filter(s => s.pinId !== undefined);
+        expect(stepPins.filter(s => !onMap.some(p => p.id === s.pinId && p.place === s.locationId)).map(s => s.id)).toEqual([]);
     }, wholeDisc);
 
     it.runIf(DISC)('SR-15: the app takes every drawing of every place', () => {

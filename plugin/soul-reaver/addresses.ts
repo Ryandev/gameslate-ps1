@@ -36,3 +36,7 @@ export const SR_MOST_COILS = 4;
 export const SR_MOST_PIECES = 15;
 /** The save is block after block, each with its kind and its length in words; one of them is the marks of what is gone for good. */
 export const SR_SAVED = { kind: 0, words: 1, marks: 2, gone: 4, most: 0x8000 } as const;
+/** What has happened in a level: five values under a number of its own, in words or, when they are small, in bytes. */
+export const SR_EVENT = { wide: 2, small: 9, level: 2, number: 4, wideValues: 6, smallValues: 5, values: 5 } as const;
+/** In a level with a warp gate, the first event's first value is 1 once the gate is lit. */
+export const SR_GATE_LIT = { event: 1, value: 1 } as const;

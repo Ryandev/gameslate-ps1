@@ -1,0 +1,99 @@
+import { createEvaluationContext, evaluate, findNextStep, type Condition, type GameState } from '@mabelguide/sdk';
+import { describe, expect, it } from 'vitest';
+import { withNamedConditions } from '../named-conditions.js';
+import { asRead } from '../packs-as-read.fixtures.js';
+import { SR_GATES, SR_GLYPHS, SR_POWERS, srBeenFlags, srGateBytes, type SrPower } from './marks.js';
+import { SR_STORY } from './notes/story.js';
+import { srPack } from './pack.js';
+import { SR_PLACES, srLevelNumber } from './places.js';
+import { SR_UPGRADES } from './upgrades.js';
+
+const { catalogue } = asRead(withNamedConditions(srPack));
+const chapters = catalogue.walkthrough?.chapters ?? [];
+const steps = chapters.flatMap(c => c.steps);
+
+interface Made { powers?: readonly SrPower[]; marked?: readonly string[]; lit?: readonly string[]; here?: string }
+/** A game with just these powers, with something kept for these levels. */
+function gameWith({ powers = [], marked = [], lit = [], here = 'under1' }: Made): GameState {
+    const bits = SR_POWERS.filter(({ id }) => powers.includes(id)).reduce((so, { bit }) => so | (1 << bit), 1 << 24);
+    return {
+        phase: 'in_stage', provenance: { source: 'ram', asOf: 0 }, locationId: 'underworld', position: null, objectives: {},
+        flags: { spectral: true, ...srBeenFlags(marked.map(srLevelNumber), srLevelNumber(here)) },
+        flagSets: { abilities: [0, 8, 16, 24].map(shift => (bits >>> shift) & 0xff), gates: srGateBytes(lit.map(srLevelNumber)), found: Array.from({ length: 832 }, () => 0) },
+        counters: {},
+    };
+}
+const nextIn = (state: GameState): string | undefined => findNextStep({ chapters }, state, createEvaluationContext(catalogue, state))?.step.id;
+const isTold = (state: GameState, revealWhen: Condition | undefined): boolean => revealWhen === undefined || evaluate(revealWhen, state) === 'met';
+const ORDER: readonly SrPower[] = ['phase', 'reaver', 'climb', 'force', 'swim', 'constrict'];
+
+describe('Soul Reaver’s guide', () => {
+    it('SR-17: the story goes from power to power, and each one ends every step up to it', () => {
+        expect(SR_STORY.flatMap(({ gives }) => gives ?? [])).toEqual(ORDER);
+        for (const [i, power] of ORDER.entries()) {
+            /* only the last of them: what came before is known by it */
+            const state = gameWith({ powers: [power] });
+            expect([power, nextIn(state)]).toEqual([power, chapters[i + 1]?.steps[0]?.id]);
+            const over = chapters.map(c => c.steps.filter(s => s.done && evaluate(s.done, state) === 'met').length);
+            expect(over).toEqual(chapters.map((c, at) => (at <= i ? c.steps.length : 0)));
+        }
+    });
+
+    it('SR-17: within a chapter Next goes from step to step, and never back', () => {
+        const order = steps.map(s => s.id);
+        const seen: string[] = [];
+        const been: Made = { powers: [], marked: [], lit: [] };
+        const now = { powers: [...(been.powers ?? [])], marked: [...(been.marked ?? [])], lit: [...(been.lit ?? [])] };
+        const look = (): void => { const next = nextIn(gameWith(now)); if (next !== undefined && next !== seen.at(-1)) seen.push(next); };
+        look();
+        const way = ['train1', 'cliff1', 'huba1', 'out2', 'skinnr1', 'skinnr9', '+phase', 'pillars1', '+reaver', 'cathy2', '*cathy62', '+climb', 'tomb1', '+force', 'aluka43', 'aluka6', '+swim', 'hubb1', 'nighta1', 'nightb3', '+constrict', 'oracle1', 'chrono1'];
+        for (const thing of way) {
+            const power = ORDER.find(p => `+${p}` === thing);
+            if (power) now.powers.push(power);
+            else if (thing.startsWith('*')) now.lit.push(thing.slice(1));
+            else now.marked.push(thing);
+            look();
+        }
+        expect(seen).toEqual(order);
+    });
+
+    it('SR-17: a place he goes back to doesn’t undo a step, and a place alone ends no other chapter', () => {
+        /* the game kept nothing for the lake, but it did for the halls after it */
+        expect(nextIn(gameWith({ marked: ['huba1'] }))).toBe('through_stronghold');
+        expect(nextIn(gameWith({ marked: ['cathy2'] }))).toBe('leave_underworld');
+    });
+
+    it('SR-17: every step says first where it is, by the name on the Map', () => {
+        for (const { id, text, locationId } of steps) {
+            const name = SR_PLACES.find(p => p.id === locationId)?.name ?? '?';
+            expect([id, text.startsWith(name)]).toEqual([id, true]);
+        }
+        const places = catalogue.collectibles.flatMap(({ entries = [] }) => entries).map(e => e.locationId);
+        expect(places.filter(id => !SR_PLACES.some(p => p.id === id))).toEqual([]);
+        expect(steps.filter(s => !s.done).map(s => s.id)).toEqual(['face_kain_again']);
+    });
+
+    it('SR-18: every upgrade, glyph, power and gate is in a list, ticked by its own mark alone', () => {
+        expect(catalogue.collectibles.map(({ id, entries = [] }) => [id, entries.length])).toEqual([['powers', 7], ['health_upgrades', 15], ['glyphs', 6], ['glyph_upgrades', 5], ['gates', 14]]);
+        const all = catalogue.collectibles.flatMap(({ entries = [] }) => entries);
+        const none = gameWith({});
+        expect(all.filter(e => !e.collectedBy || evaluate(e.collectedBy, none) !== 'unmet').map(e => e.id)).toEqual([]);
+        const ticked = (state: GameState): string[] => all.filter(e => e.collectedBy && evaluate(e.collectedBy, state) === 'met').map(e => e.id);
+        for (const { id } of SR_POWERS) expect(ticked(gameWith({ powers: [id] }))).toEqual([id]);
+        for (const { level } of SR_GATES) expect(ticked(gameWith({ lit: [level] }))).toEqual([`gate_${level}`]);
+        for (const { kind, number } of SR_UPGRADES) {
+            const found = Array.from({ length: 832 }, (_, i) => (i === number >> 3 ? 1 << (number & 7) : 0));
+            expect(ticked({ ...none, flagSets: { ...none.flagSets, found } })).toEqual([`${kind}_${number}`]);
+        }
+        for (const { id, bit } of SR_GLYPHS) expect(ticked({ ...none, flagSets: { ...none.flagSets, abilities: [0, 0, (1 << bit) >>> 16, 0] } })).toEqual([id]);
+    });
+
+    it('SR-19: names nobody the game brings on later, and shows no title of a chapter still to come', () => {
+        expect(JSON.stringify(catalogue)).not.toMatch(/Melchiah|Zephon|Rahab|Dumah|Turel|Morlock|Ariel|Nupraptor|Moebius|Oracle|Serafan|Sarafan|[Bb]rother/);
+        const start = gameWith({});
+        expect(chapters.filter(c => isTold(start, c.revealWhen)).map(c => c.id)).toEqual(['first_steps']);
+        expect(chapters.filter(c => isTold(gameWith({ powers: ['climb'] }), c.revealWhen)).map(c => c.id)).toEqual(['first_steps', 'sanctuary', 'cathedral', 'tomb']);
+        /* what a list's row says is told once it is had: at the strictest level only an upgrade, which is no secret, has a name */
+        expect(catalogue.collectibles.filter(s => s.namesSafe).map(s => s.id)).toEqual(['health_upgrades', 'glyph_upgrades']);
+    });
+});

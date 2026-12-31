@@ -1,6 +1,6 @@
 # Legacy of Kain: Soul Reaver
 
-The first milestone, 2026-12-31, read from the disc alone. It isn't in the plugin's lists: no run on the game has shown a live value.
+The first milestones, 2026-12-31. What a run on the game hasn't shown stays switched off (the README's Verification).
 
 - **SR-01** The reader is for the US release only, and gives no state until a run on the game has shown each group of values beside its screen.
 - **SR-02** Raziel's spot is told within the level he is in, by the game's own number for it. How far the game has moved that level is taken off.
@@ -29,3 +29,12 @@ The first milestone, 2026-12-31, read from the disc alone. It isn't in the plugi
 - **SR-07** Health is what the spiral on the screen shows: in the material realm the coil that keeps him there isn't counted. It is told as
   low at a quarter.
 - **SR-08** A read that fails, or a value the game doesn't have, gives no state at all, never part of one.
+- **SR-16** A warp gate is lit, and a place was visited, when the game's save, as it keeps it in memory, says so of the level; the level he is
+  in counts as visited too. The game writes a level's own events there when he leaves it, so a gate he has just lit ticks a level later.
+- **SR-17** Missions tells the story in the game's order, each step beginning with the place's name on the Map. A step is over by the
+  game's own mark for it, or by any later mark of its chapter or any later power: each fight needs the power of the one before. A place alone ends
+  no other chapter's step. The last fight leaves no mark, so its step says it isn't tracked.
+- **SR-18** Inventory lists the seven powers, the six glyphs, the 15 health and five glyph energy upgrades and the 14 warp gates, each ticked by
+  its own mark and, where it lies somewhere, with its pin.
+- **SR-20** Before a game is begun or loaded the state says the title, and nothing of him.
+- **SR-19** The guide's words name nobody the game brings on later, and a chapter's title waits for the power that opens it.

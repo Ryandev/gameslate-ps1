@@ -15,7 +15,8 @@ value (Limitations). `docs/specs/soul-reaver.md` has the criteria.
 |---|---|---|
 | The player's own disc | | Its program was read for each address; its levels for the maps |
 | [soul-re](https://github.com/fmil95/soul-re), commit `5083683fa10b` | MIT | Facts only, no code: where this release keeps its values, what they mean, and how the archive and a level are laid out. It is a decompilation, chiefly of a prototype, so its licence covers its authors' work and not the game's |
-| Public guides | | What players call the places, and how many of each thing there is to find |
+| Public guides: [Core Gamers](https://coregamers.com/walkthrough/legacy), [DLH](https://dlh.net), [PowerPyx](https://www.powerpyx.com/legacy-of-kain-soul-reaver-1-2-remastered-all-collectibles-locations/), GIGA | | Facts only: what players call the places, how many of each thing there is, where each is and what it takes, and the order of the story. The words are our own, and share no run of six with any of them |
+| A shared save, from [MemCard-Pro-Packs](https://github.com/Pezz82/MemCard-Pro-Packs) | MIT | Only to check the reading of a save. It isn't in the repo |
 
 ### What is known, and how
 
@@ -28,6 +29,8 @@ A run has shown which level he is in, his spot and his turn, on the spectral sid
 | How far a level has been moved | The first tree of faces of the level, from the list of loaded levels at `0x800d1984` | From soul-re: the game moves that number with the level, and on the disc it is 0. Shown by the run: five levels, each moved by another amount |
 | What he holds, by its kind (not read yet) | `0x800d5664` | 42 places in this program read it. What each kind is, a run must show |
 | What he has found for good | One bit for each thing placed in the world, in the save the game keeps in memory: its blocks start where `0x800d5a28` points | This program's routine that sets a bit walks those blocks and stops at 832 bytes, as soul-re has it. The disc's upgrades each have a number of their own below that |
+| Which warp gates are lit, and where he has been | Blocks of the same save, one for each thing that has happened in a level: five small numbers under a number of its own. In a level with a gate, the first number of event 1 is 1 once it is lit | From soul-re and from the disc's program. A shared endgame save bears it out: 9 of the 14 gates, in 16 of the 20 places |
+| What he can do | One bit for each power and glyph in the word at `0x800d5680`: 0 bars, 1 climb, 2 force, 3 the Soul Reaver, 4 swim, 5 constrict, 15 the Fire Reaver, 18 to 23 the glyphs | Which bit does what is from soul-re. Which of six bits is which glyph is told from what the program has each one do |
 | Whether a game is played | `0x800d1182`: 0 played, 4 a menu, 6 paused | From soul-re. The run: 0 as he walks and in the game's own scenes, 4 before the new game starts. A pause wasn't seen |
 
 ## Map
@@ -49,12 +52,21 @@ A run has shown which level he is in, his spot and his turn, on the spectral sid
 - **Names:** the game's files name no place, and it has no written text that does, only speech. The Underworld, the Lake of the Dead, the Necropolis, the Sanctuary of the Clans, the
   Silenced Cathedral, the Human Citadel and the Drowned Abbey are what the public guides call them; the others say what one sees. None is called after a person: a guide's name for one can come once a mark of the scene that says it is known.
 
+## Story, Next and lists
+
+- **Missions** has seven chapters, one for each power and the way to Kain. A step is ticked by a power, a lit gate or a place he has been to.
+- **Inventory** lists the powers, glyphs, upgrades and warp gates, each with where to look; the upgrades and gates open on the Map.
+- **Said by the game's marks only:** that a place was visited is known once something has happened in it. One he only ran through ticks with the next.
+- **The Tunnels, the Citadel and what else is off the story** are in the lists and not in the steps, for nobody needs them to finish.
+
 ## Limitations
+
+- **A gate just lit** ticks once he leaves its room: the game writes it into its save then.
+- **The last fight** leaves no mark that is known, so its step can't be ticked.
 
 - **Not shown, for no run has proved it:** his health, glyph energy, what he can do, and which upgrades he has found, so no pin is ticked.
 - **Untested in play:** the material side. The run stayed on the spectral one; that the game says 1 for the material side is from its program.
 - **Drawn too much:** the tops of rocks and walls he can't climb, where they are flat and solid.
-- **Warp gates:** the Map doesn't say which are open.
 - **Floors within one level:** only whole levels are left out over him. Where a level has a floor over another of its own, the upper one is drawn.
 - **Dark ground:** the game leaves about 2% of its ground all but unlit. Render shows it as dark, so a short passage in the ruins past the canyon
   can look like a gap, and the last of the halls past the caves is mostly black. Outline shows both.
@@ -62,7 +74,7 @@ A run has shown which level he is in, his spot and his turn, on the spectral sid
 - **Drawn as the game begins:** ground that comes or goes with the story is as it is then, and blocks, doors and moving floors aren't drawn.
 - **Seams:** 15 pairs of levels that lead into each other lie apart on the Map, in ten of the places. The game's own world doesn't close there.
 - **Where one place ends** and the next begins is our choice, by the game's own names for its levels: the game itself has no such borders.
-- **Not shown yet:** ways out, the story and what he has learnt.
+- **Not shown yet:** ways out.
 - **Not supported:** any other region's release.
 
 ## Verification
@@ -75,7 +87,7 @@ Underworld and into the caves past it, steered by the values themselves.
 - In all 15 moments kept, his spot is on the disc's own ground, within a hundredth of a metre, though the game had moved the five levels by five
   different amounts (`run.test.ts`, `SR_RUNS`).
 - Over 44 straight walks he went the way his turn says. The first reading of it was mirrored; the run showed it.
-- Before the new game started, at the credits, there was no state.
+- Before the new game started, at the credits, the game had nobody to read of. The app says that is the title.
 - His health read 100 of 100,000 all along beside an empty spiral, and his glyph energy 0 of 0 beside "0/0". Neither changed, so neither is proved.
 - By hand, in this run's own emulator only, he was given the power to shift. The game offered it but he stayed on the spectral side. Nothing above
   rests on that.

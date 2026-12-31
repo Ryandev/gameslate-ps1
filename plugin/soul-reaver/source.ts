@@ -3,13 +3,14 @@ import type { GamePlugin } from '@mabelguide/sdk/plugin';
 import { SR_BUILD, SR_COIL, SR_MODE } from './addresses.js';
 import { SR_TRACKED, type SrEvidenceGroup } from './evidence.js';
 import { SR_FOUND_SET } from './finds.js';
+import { SR_ABILITIES_SET, SR_GATES_SET, srBeenFlags, srGateBytes } from './marks.js';
+import { srTallies } from './tallies.js';
 import { SR_GAME_ID, srPlaceOfLevel, srRoom } from './places.js';
-import { readSrRaw, type SrRaw } from './raw.js';
+import { readSrRaw, SR_TITLE, type SrRaw } from './raw.js';
 import { srSpot } from './spots.js';
 import { SR_LEVEL_COUNTER } from './stacked.js';
 
 type Tracked = ReadonlySet<SrEvidenceGroup>;
-export const SR_ABILITIES_SET = 'abilities';
 /** Somewhere no Map is made of yet. */
 export const SR_ELSEWHERE_ID = 'elsewhere';
 
@@ -25,8 +26,9 @@ export function srHealthOf({ health, coils, isSpectral }: Pick<SrRaw, 'health' |
 }
 
 /** The state, or null while nothing says it is proven. */
-export function srState(raw: SrRaw, asOf: number, tracked: Tracked = SR_TRACKED): GameState | null {
+export function srState(raw: SrRaw | typeof SR_TITLE, asOf: number, tracked: Tracked = SR_TRACKED): GameState | null {
     if (!tracked.has('place')) return null;
+    if (raw === SR_TITLE) return { phase: 'title', provenance: { source: 'ram', asOf }, locationId: SR_ELSEWHERE_ID, position: null, objectives: {}, flags: {} };
     const { mode, level, isSpectral, x, y, height, turnDeg, abilities } = raw;
     const phase = PHASES.get(mode);
     guardNotNull(phase, () => `a mode the game doesn’t have: ${mode}`);
@@ -39,13 +41,15 @@ export function srState(raw: SrRaw, asOf: number, tracked: Tracked = SR_TRACKED)
         flagSets: {
             ...(tracked.has('abilities') ? { [SR_ABILITIES_SET]: [0, 8, 16, 24].map(shift => (abilities >>> shift) & 0xff) } : {}),
             ...(tracked.has('found') ? { [SR_FOUND_SET]: [...raw.found] } : {}),
+            ...(tracked.has('been') ? { [SR_GATES_SET]: srGateBytes(raw.lit) } : {}),
         },
         objectives: {},
-        flags: { spectral: isSpectral },
+        flags: { spectral: isSpectral, ...(tracked.has('been') ? srBeenFlags(raw.marked, level) : {}) },
         counters: {
             [SR_LEVEL_COUNTER]: level,
             ...(tracked.has('health') ? { ...srHealthOf(raw), healthCoils: raw.coils, healthPieces: raw.pieces } : {}),
             ...(tracked.has('glyph') ? { glyph: raw.glyph, glyphMax: raw.glyphMost } : {}),
+            ...srTallies(raw, tracked),
         },
     };
 }

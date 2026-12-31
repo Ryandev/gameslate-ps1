@@ -34,7 +34,7 @@ describe('Soul Reaver beside a real run', () => {
             const psx = consolePsx(SR_BUILD);
             psx.ram.set(fs.readFileSync(file));
             const state = srSource.createSession(psx.memory)?.poll();
-            if (!state) return [];
+            if (!state || state.phase === 'title') return [];
             const { position, counters, flags } = state;
             guardNotNull(position, 'a spot');
             const ground = levelOf(Number(counters?.level)).faces(flags?.spectral ? 'spectral' : 'material').map(({ corners: [a, b, c] }): GroundTriangle => [srSpot(a, [0, 0, 0]), srSpot(b, [0, 0, 0]), srSpot(c, [0, 0, 0])]);
