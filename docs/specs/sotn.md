@@ -707,3 +707,8 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   In every order the needed steps can be done in, Next is in the chapter of the first one missing, never goes back a chapter,
   never names what is done, not even once a ring is gone after the floor it opens, and ends on the last fight. A step walked past stays Next until its chapter's last step is
   done (`guide/any-order.test.ts`, by what the game asks for in the decomp and by the guides).
+- **SOTN-163** The Dracula of the fight that opens the game is ticked in the Manual's Enemies once that fight is won, by
+  the game's own record of the win: its Enemy List has no mark of him then (seen in the maintainer's running game on
+  2026-12-31: the win recorded, no mark). The last fight's Dracula, an entry of his own, and everybody else are ticked by the
+  list alone, as SOTN-23 says (`enemies.test.ts`). _(the maintainer, 2026-12-31: "ref->enemies dracula shows unticked,
+  right now, yet I'm upto the next boss")_

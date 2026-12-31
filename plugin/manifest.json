@@ -94,7 +94,7 @@
       "id": "castlevania-sotn",
       "title": "Castlevania: Symphony of the Night",
       "aliases": ["sotn"],
-      "mapsSince": "0.4.67",
+      "mapsSince": "0.24.0",
       "inputs": [
         {
           "label": "Castlevania: Symphony of the Night (US Disc, SLUS-00067)",

@@ -713,7 +713,7 @@ const catalogue: Catalogue = {
         reference: {
             id: 'enemies',
             title: 'Enemies',
-            intro: "The Master Librarian's Enemy List, in its order, read from your disc. An enemy is named here once the game's list names it.",
+            intro: "The Master Librarian's Enemy List, in its order, read from your disc. An enemy is named here once the game's list names it; the first Dracula, once he is beaten.",
             /* SOTN-73, SOTN-74 */
             filters: SOTN_ENEMY_FILTERS,
         },

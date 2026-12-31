@@ -1,4 +1,4 @@
-import { ActorNotesFileSchema, actorLabelToSlug } from '@mabelguide/sdk';
+import { ActorNotesFileSchema, actorLabelToSlug, evaluate, guardNotNull } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import {
     SOTN_DRA_ACCESSORY_DEFS_OFF,
@@ -11,6 +11,7 @@ import {
     SOTN_BODY_ITEM_COUNT,
     SOTN_HAND_ITEM_COUNT,
     SOTN_ENEMY_LIST_ENTRIES,
+    SOTN_ENEMY_LIST_FLAG_BYTES,
     SOTN_LIB_ENEMY_LIST_OFF,
 } from './addresses.js';
 import {
@@ -23,6 +24,8 @@ import {
     sotnActorNotes,
     type SotnEnemyDef,
 } from './enemies.js';
+import { SOTN_BOSSES } from './bosses.js';
+import { SOTN_MILESTONES } from './items.js';
 import { enemyNotesKey } from './live-enemies.js';
 
 /*
@@ -352,6 +355,24 @@ describe("SOTN-23: Ref's Enemies, the game's own Enemy List", () => {
         expect(notes.actors.bat?.hp).toBe(1);
         expect(notes.actors.bat?.name).toBeUndefined();
         expect(enemyListKey(0)).toBe('enemy-list-001');
+    });
+
+    it('SOTN-163: the Dracula who opens the game is ticked by the win over him, the last one and everybody else only by the list', () => {
+        const [first, last] = [169, 379];
+        /* both are the disc's own rows for the two fights, and the win is the one Missions reads */
+        expect(SOTN_BOSSES.find(b => b.zoneId === 'prologue-bloodlines')).toMatchObject({ eventIndex: 0, fought: [{ enemyId: first }] });
+        expect(SOTN_MILESTONES.find(m => m.eventIndex === 0)).toMatchObject({ flagId: 'ta_0', locationId: 'prologue-bloodlines' });
+        const defs = readSotnEnemyDefs(handDra([{ id: first, name: 'Dracula' }, { id: last, name: 'Dracula' }, { id: 12, name: 'Bat' }]));
+        const { actors } = sotnActorNotes(defs, [first, last, ...listOf(12).slice(2)], caveEach);
+        const met = (index: number, won: boolean, entered: number[]) => {
+            const seenWhen = actors[enemyListKey(index)]?.seenWhen;
+            guardNotNull(seenWhen, `entry ${index} is never ticked`);
+            const bits = Array.from({ length: SOTN_ENEMY_LIST_FLAG_BYTES }, (_, b) => entered.reduce((v, i) => (i >> 3 === b ? v | (1 << (i & 7)) : v), 0));
+            return evaluate(seenWhen, { phase: 'in_stage', provenance: { source: 'ram', asOf: 0 }, locationId: 'castle-entrance', position: null, inventory: [], objectives: {}, counters: {}, flags: { ta_0: won }, flagSets: { enemyList: bits } });
+        };
+        expect([0, 1, 2].map(i => met(i, true, []))).toEqual(['met', 'unmet', 'unmet']);
+        expect([0, 1, 2].map(i => met(i, false, []))).toEqual(['unmet', 'unmet', 'unmet']);
+        expect([0, 1, 2].map(i => met(i, false, [i]))).toEqual(['met', 'met', 'met']);
     });
 
     it("SOTN-73, SOTN-74: puts each entry, and no name's card, under its own filters, one for every entry", () => {

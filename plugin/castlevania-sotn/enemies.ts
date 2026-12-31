@@ -304,6 +304,20 @@ export function enemyListEntered(index: number): Condition {
     return { bit: { set: SOTN_ENEMY_LIST_SET, index: index >> 3, mask: 1 << (index & 7) } };
 }
 
+/** The Dracula of the fight that opens the game, by his `g_EnemyDefs` row; the last fight's is another. */
+const FIRST_DRACULA = 169;
+/** the game's record of that win, as Missions reads it (`SOTN_MILESTONES`, the first) */
+const FIRST_DRACULA_WON = 'ta_0';
+
+/**
+ * Whether the player has met the enemy of list entry `index`: the game's list has it, or, for the Dracula
+ * of the fight that opens the game, that fight is won. The list has no mark of him then (SOTN-163).
+ */
+export function enemyMet(index: number, enemyId: number): Condition {
+    const entered = enemyListEntered(index);
+    return enemyId === FIRST_DRACULA ? { any: [entered, { flag: FIRST_DRACULA_WON }] } : entered;
+}
+
 /** The Enemy List's enemy ids, in its order, from the player's `ST/LIB/LIB.BIN`. */
 export function readSotnEnemyList(lib: Uint8Array): number[] {
     const end = SOTN_LIB_ENEMY_LIST_OFF + SOTN_ENEMY_LIST_ENTRIES * 2;
@@ -384,7 +398,7 @@ function enemyListActors(
         const dropped = dropsOfEntry(def, index);
         actors[enemyListKey(index)] = {
             name: def.name,
-            seenWhen: enemyListEntered(index),
+            seenWhen: enemyMet(index, def.id),
             /* the page the list draws of this entry (`pictures.ts`, SOTN-24) */
             picture,
             ...def.facts,
