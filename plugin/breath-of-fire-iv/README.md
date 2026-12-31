@@ -106,8 +106,9 @@ Names of places are the game's own, as its World Map writes them ("N.Chamba").
 - **While you can:** the chests of three places that close for good (three in the Dam, one in Ludia by night, one outside Soma) are side quests, ticked when all are opened and missed once one can't
   be. The Dam and Soma close by a line of the World Map's own, which turns the player away. Two more chests with pins on Soma's Map, in the town itself, are in no quest: no save has opened either, and nothing
   here shows yet that one can walk to them before the town is shut.
-- **Enemies:** 175, from the disc's 130 fights and the story's own: health, weaknesses, what each pays and leaves, and one place it is in. Each has its name once the game marks it as beaten, and a boss once
-  its step is over (`foes.disc.test.ts`). Which maps a fight belongs to is read off the maps' own lists; 25 of the enemies have no place, for no list names their fights or one can’t tell which place comes first.
+- **Enemies:** 172, from the disc's 130 fights and the story's own: health, weaknesses, what each pays and leaves, and one place it is in. Each has its name once the game marks it as beaten, and a boss
+  once a step is over that comes after its fight. The boss who can be passed by has a mark of its own; the guard at night has none that stays, and is "Not tracked" (`foes.disc.test.ts`). Which maps a
+  fight belongs to is read off the maps' own lists. Ten have no place, for no list names their fights, and for two it can’t be told which place comes first. Three more had been beaten in a save that had not come to their one place, the Cove, so none is named: each card says so.
 - **Reference:** what is worth a trip; How to Play. The stalls in Kyoin that go for good are told in the step before they do.
 
 ## Caveats
@@ -122,7 +123,7 @@ What is shown though no screen has borne it out, with the test that holds what c
 - **The chests that go away, as they are missed (untested):** eleven of the thirteen saves are past all three places. None lacks a chest of the Dam's, four lack Ludia's and six lack Soma's. `story.test.ts` holds when each is told, and
   `story.disc.test.ts` what shuts the place.
 - **Where a shape is come by (untested):** nobody walked there. `story.disc.test.ts` holds which place's code gives each.
-- **How much an enemy's weakness does (untested):** the numbers are the disc's, and what each does is documented; no blow was counted beside the list. `foes.test.ts` holds each number to its word.
+- **How much an enemy's weakness does (untested):** the numbers are the disc's, and what each does is documented; no blow was counted beside the list. `foes.test.ts` holds each number to its word. What an enemy pays was held to two fights only, in `foes.disc.test.ts`.
 - **What a shop sells after the story has changed it (untested):** one shop's list was compared with its screen. `lists.test.ts` holds how the time is chosen, and `places.disc.test.ts` the rest.
 
 ## Limitations

@@ -42,5 +42,7 @@ On the maintainer's list of games to add. Every place from the disc, the story, 
 - **BOF4-23** The shapes a dragon can take are a set of six, each ticked when the game has it. Each says where it is come by, held to the disc. One that lies about for the taking has a
   name once the player can go there, and one the story brings has none until it is had.
 - **BOF4-24** Ref lists the enemies, built from the player's disc: health, what harms one more, less or not at all, what heals it, what it pays and leaves and how often, and one
-  place it is in. One is named once the game has marked it as beaten, and one of the story's own fights once that step is over; nobody is on the title. The place is the first the
-  story goes to, never a later one. Whom the game gives no name, or who can't be beaten, isn't there.
+  place it is in. One is named once the game has marked it as beaten, and one of the story's own fights once a step is over that comes after it, or its own mark is set where it can be
+  passed by; where the game keeps no mark, it is said not to be tracked. Nobody is on the title. The place is the first the story goes to or passes, by the map and not by the place,
+  for some maps open only at a second visit; it is never a later one, and the card says so where it isn't known. The first of a name has it alone, so nothing tells of another. Whom the
+  game gives no name, or who can't be beaten, isn't there; every file of a story fight on the disc is in the list or left out by its number with a reason.

@@ -114,10 +114,10 @@ const pictureId = (file: string): string => `${PICTURE}${file.toLowerCase()}`;
 
 /** Every kind of enemy: those met by chance, by the places whose maps name their fights, and the story's own. */
 function buildFoes(disc: Bof4Disc): AssetOutput[] {
-    const places = new Map<number, Set<string>>();
-    for (const { id, files } of BOF4_PLACES) for (const file of files) for (const fight of disc.map(file).fights) places.set(fight, (places.get(fight) ?? new Set()).add(id));
+    const maps = new Map<number, string[]>();
+    for (const { files } of BOF4_PLACES) for (const file of files) for (const fight of disc.map(file).fights) maps.set(fight, [...(maps.get(fight) ?? []), file]);
     /* a scene can start one that no map names: it has no place, and is marked all the same */
-    const met = Array.from({ length: BOF4_FIGHTS }, (_, fight) => ({ foes: disc.foes('chance', fight), at: [...(places.get(fight) ?? [])] }));
+    const met = Array.from({ length: BOF4_FIGHTS }, (_, fight) => ({ foes: disc.foes('chance', fight), at: maps.get(fight) ?? [] }));
     return bof4FoeCards(bof4FoeNotes(met, BOF4_BOSSES.map(({ file }) => ({ file, foes: disc.foes('story', file) })), (list, item) => disc.names.find(list, item)));
 }
 

@@ -234,11 +234,11 @@
     },
     "ref.enemyWeaknesses": {
       "state": "partial",
-      "note": "Built from the disc and held to thirteen saves; not looked at in the app yet."
+      "note": "Read from the disc; no blow was counted beside it, and it was not looked at in the app yet."
     },
     "ref.enemyFilters": {
       "state": "partial",
-      "note": "Built from the disc and held to thirteen saves; not looked at in the app yet."
+      "note": "Read from the disc; no blow was counted beside it, and it was not looked at in the app yet."
     },
     "ref.storySoFar": {
       "state": "no"
