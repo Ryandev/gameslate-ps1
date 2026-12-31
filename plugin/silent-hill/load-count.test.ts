@@ -39,14 +39,14 @@ it('SH1-26: works out what shows each step over once in all as the plugin loads'
     expect(await conditionsWritten(() => import('./pack.js'))).toBeLessThanOrEqual(onceEach);
 });
 
-it('SH1-26: looks for each thing’s name in a few steps’ words as the plugin loads, not in every step’s', async () => {
+it('SH1-26: asks the app’s own slow search for no thing’s name as the plugin loads', async () => {
     vi.resetModules();
+    const { namesMatcher } = await import('@mabelguide/sdk');
+    searched.texts = 0;
+    expect(namesMatcher(['gold key'])('The gold key.')).toBe(true);
+    expect(searched.texts).toBe(1);
     searched.texts = 0;
     const { shPack } = await import('./pack.js');
-    const { SH_CHAPTERS_IN_ORDER } = await import('./steps.js');
-    const names = shPack.catalogue.items.length;
-    expect(searched.texts).toBeGreaterThan(0);
-    /* a few words are in a step or two before the whole name is */
-    expect(searched.texts).toBeLessThan(3 * names);
-    expect(SH_CHAPTERS_IN_ORDER.flat().length).toBeGreaterThan(30);
+    expect(shPack.catalogue.items.length).toBeGreaterThan(30);
+    expect(searched.texts).toBe(0);
 });

@@ -1,11 +1,11 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import vm from 'node:vm';
 import { buildPlugin } from '@mabelguide/sdk/build';
 import { inspectPlugin, loadQuickJs, readPluginManifest } from '@mabelguide/sdk/host';
-import type * as Sdk from '@mabelguide/sdk';
-import type { Condition } from '@mabelguide/sdk';
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { namesMatcher, type Condition } from '@mabelguide/sdk';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import plugin from './live.js';
 import { textsNaming } from './texts-naming.js';
 
@@ -13,18 +13,13 @@ import { textsNaming } from './texts-naming.js';
  * What a load costs, counted and not timed: how long it takes says as much of the machine as of the code. QuickJS reads the
  * budget's clock every so many of its own steps, so the reads count the work, the same on every machine.
  */
-const made = vi.hoisted(() => ({ searches: 0 }));
-vi.mock('@mabelguide/sdk', async importOriginal => {
-    const sdk = await importOriginal<typeof Sdk>();
-    return { ...sdk, namesMatcher: (names: Parameters<typeof sdk.namesMatcher>[0]) => { made.searches++; return sdk.namesMatcher(names); } };
-});
-/* before any test here makes a search of its own */
-const searchesOfLoad = made.searches;
 
 /** Clock reads of a load that took about 3 s on the dev machine (2026-12-30): all the time the app gives one. */
 const READS_OF_3_SECONDS = 309;
 /** Half of it, so a PC half as fast still loads every game. A new game fits; one that works something out twice, as two did, doesn't. */
 const MOST_CLOCK_READS = READS_OF_3_SECONDS / 2;
+/** The sdk makes two of its own as it loads, whatever the games. One for each thing a guide names was 144 more. */
+const MOST_PATTERNS = 10;
 /** Not a budget: room for the build and the load on a busy machine. */
 const SETUP_MS = 180_000;
 /**
@@ -35,6 +30,19 @@ const SETUP_MS = 180_000;
 const MOST_DESCRIBED = 2_400_000;
 /** Letters of long conditions one game writes out again. The most is 37 thousand; Resident Evil 2 had 66 with only its things' names made anew each time. */
 const MOST_REPEATED = 50_000;
+
+/** The patterns a file makes out of text (`new RegExp`) as it is read. One written in the code (`/a/`) isn't counted: it asks for nothing by name. */
+function patternsMadeBy(code: string): string[] {
+    const patterns: string[] = [];
+    const counting = new Proxy(RegExp, {
+        construct(target, [pattern, flags]: [string | RegExp, string?]) {
+            patterns.push(String(pattern));
+            return new target(pattern, flags);
+        },
+    });
+    vm.runInNewContext(code, { RegExp: counting });
+    return patterns;
+}
 
 /** Letters of the conditions of several parts that are in a value word for word more than once, each counted from its second time on. */
 function lettersRepeated(value: unknown, met = new Set<string>()): number {
@@ -67,6 +75,15 @@ describe('the plugin as the app loads it', () => {
         expect(clockReads).toBeLessThan(MOST_CLOCK_READS);
     });
 
+    /* LOAD-01 can't see these: making a pattern takes time and none of the sandbox's steps */
+    it('LOAD-05: makes no search pattern for a thing’s name', () => {
+        expect(patternsMadeBy("new RegExp('gold key', 'iu'); /rope/.test('');")).toEqual(['gold key']);
+        const patterns = patternsMadeBy(fs.readFileSync(path.join(out, 'live.js'), 'utf8'));
+        /* the sdk's own, so the file was read with the counter in place */
+        expect(patterns.length).toBeGreaterThan(0);
+        expect(patterns.length).toBeLessThan(MOST_PATTERNS);
+    });
+
     it('LOAD-03: describes itself in few enough words', () => {
         const letters = JSON.stringify(plugin.packs.map(({ catalogue, theme }) => ({ catalogue, theme }))).length;
         expect(letters).toBeGreaterThan(1_000_000);
@@ -82,24 +99,24 @@ describe('the plugin as the app loads it', () => {
 });
 
 describe('which texts name a thing', () => {
-    const items = plugin.packs.flatMap(p => p.catalogue.items.map(i => i.label));
-
-    it('LOAD-02: makes fewer searches as it loads than there are things to name', () => {
-        expect(searchesOfLoad).toBeGreaterThan(0);
-        expect(searchesOfLoad).toBeLessThan(items.length / 4);
-    });
-
     it('LOAD-02: asks for each name once', () => {
         const naming = textsNaming(['Take the Gold Key.', 'Nothing here.', 'The gold key opens it.']);
-        const before = made.searches;
-        expect(naming('Gold Key')).toEqual([0, 2]);
-        expect(naming('Gold Key')).toEqual([0, 2]);
+        const found = naming('Gold Key');
+        expect(found).toEqual([0, 2]);
+        expect(naming('Gold Key')).toBe(found);
         expect(naming('Silver Rope')).toEqual([]);
-        expect(made.searches - before).toBe(1);
     });
 
-    it.each(plugin.packs.filter(p => p.catalogue.walkthrough))('LOAD-02: finds in $id what the app’s own search of every step finds', async ({ catalogue }) => {
-        const { namesMatcher } = await vi.importActual<typeof Sdk>('@mabelguide/sdk');
+    it('LOAD-02: tells names apart as the app does', () => {
+        const texts = ['Kaufmann’s “Key”, the KEY', 'monkeys', 'keys', 'key2', 'éclair key', 'a key. The Gas Tank', 'gas tank', 'Tank', 'The', '(1/35 Soldier)', 'monkey, then key', 'keyé', 'x_key'];
+        const naming = textsNaming(texts);
+        for (const name of ['Key', 'key ', "Kaufmann's \"Key\"", 'the Gas Tank', 'The Key', 'A Gas Tank', 'an', 'The', 'the ', 'É', 'éclair', '1/35 Soldier', '35 soldier)', '.*', '']) {
+            const isNamed = namesMatcher([name]);
+            expect(naming(name), name).toEqual(texts.flatMap((text, at) => (isNamed(text) ? [at] : [])));
+        }
+    });
+
+    it.each(plugin.packs.filter(p => p.catalogue.walkthrough))('LOAD-02: finds in $id what the app’s own search of every step finds', ({ catalogue }) => {
         const texts = (catalogue.walkthrough?.chapters ?? []).flatMap(c => c.steps).map(s => `${s.title} ${s.text ?? ''}`);
         const naming = textsNaming(texts);
         const names = [...new Set([...catalogue.items.map(i => i.label), 'the Gas Tank', "Kaufmann's Key", 'Kaufmann’s Key', 'É', 'Up', 'The', '1/35 Soldier', ''])];
