@@ -296,10 +296,13 @@ describe('FF8-27: the shops on the Map', () => {
     const shops = { 0: [34, -42], 1: [1, 7] };
     const pinsOf = (thing: MadeUpThing) => placeOf(made({ 110: { code: 'inn1', place: INN, things: [thing] } }, { shops }).fieldMap(110)).layer.landmarks.filter(l => l.category === 'shops');
     it('stand at their counter, with what this disc’s list has them sell', () => {
-        expect(pinsOf(counter(1))).toMatchObject([{ id: 'shop_f110_line_0', label: 'Shop', context: 'Potion, Phoenix Down.', world: [0, 0, -30] }]);
+        expect(pinsOf(counter(1))).toMatchObject([{ id: 'shop_f110_line_0_1', label: 'Shop', context: 'Potion, Phoenix Down.', world: [0, 0, -30] }]);
     });
-    it('are one mark where a counter opens several', () => {
-        expect(pinsOf(counter(0, 39))).toMatchObject([{ label: 'Shops', context: 'Pet shop: Pet House. With Familiar: HP-J Scroll. Junk shop: Makes better weapons out of parts you find.' }]);
+    it('are a mark each where a counter opens several, side by side', () => {
+        const [left, right] = pinsOf(counter(0, 39)).map(l => l.world);
+        expect(left?.slice(1)).toEqual(right?.slice(1));
+        expect((right?.[0] ?? 0) - (left?.[0] ?? 0)).toBeGreaterThan(1);
+        expect(pinsOf(counter(0, 39))).toMatchObject([{ id: 'shop_f110_line_0_0', label: 'Pet shop', context: 'Pet House. With Familiar: HP-J Scroll.' }, { id: 'shop_f110_line_0_39', label: 'Junk shop', context: 'Makes better weapons out of parts you find.' }]);
     });
     it('are in the middle of the ground where the script puts nobody', () => {
         expect(pinsOf(unplaced)).toHaveLength(1);

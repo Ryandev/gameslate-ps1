@@ -16,13 +16,13 @@ const shownAt = (id: string, story: number): string[] => section(id).entries.fil
 
 describe('FF8-28: the story so far, who is who and what came before', () => {
     it('tells each part only once a step that ends its chapter is over, one part a chapter', () => {
-        const ends = FF8_CHAPTERS.map(c => c.steps.at(-1)?.until);
+        /* two open before their chapter ends: all they tell has happened by then */
+        const EARLIER: Readonly<Record<string, number>> = { dollet: 180, castle: 4020 };
+        expect(FF8_STORY.map(p => p.from)).toEqual(FF8_CHAPTERS.map((c, i) => EARLIER[FF8_STORY[i]?.id ?? ''] ?? c.steps.at(-1)?.until));
         const steps = new Set(FF8_STEPS.map(s => s.until));
         expect(FF8_STORY.filter(p => p.from === undefined || !steps.has(p.from)).map(p => p.id)).toEqual([]);
         const inOrder = FF8_STORY.map(p => p.from ?? 0);
         expect(inOrder).toEqual([...inOrder].sort((a, b) => a - b));
-        expect(FF8_STORY).toHaveLength(FF8_CHAPTERS.length);
-        expect(ends).toHaveLength(FF8_CHAPTERS.length);
     });
     it('begins with nothing but what everybody knows, and is whole before the last castle', () => {
         expect(shownAt('story_so_far', 0)).toEqual([]);
@@ -35,6 +35,10 @@ describe('FF8-28: the story so far, who is who and what came before', () => {
         expect(FF8_PEOPLE.filter((name, face) => !FF8_PEOPLE_WORDS.some(p => p.face === face && p.name.includes(name)))).toEqual([]);
         expect(shownAt('people', 379)).toContain('person_edea');
         expect(shownAt('people', 379)).not.toContain('person_edea_later');
+        /* she says who she is in her own house, and he tells of the coffin on his ship */
+        expect([1103, 1104].map(story => shownAt('people', story).includes('person_edea_later'))).toEqual([false, true]);
+        expect(shownAt('people', 3605)).toContain('person_adel');
+        expect(shownAt('people', 3605)).not.toContain('person_adel_later');
         expect(FF8_PEOPLE_WORDS.filter(p => p.later && p.later.from <= (p.from ?? 0))).toEqual([]);
     });
     it('names nobody whose own page is still closed when it opens', () => {
@@ -43,7 +47,8 @@ describe('FF8-28: the story so far, who is who and what came before', () => {
         const parts = [...FF8_BACKSTORY.map(p => ({ ...p, id: `backstory_${p.id}` })), ...FF8_STORY.map(p => ({ ...p, id: `story_${p.id}` }))].map(p => ({ id: p.id, from: p.from ?? 0, words: [p.title, p.summary, ...p.notes].join(' ') }));
         const people = FF8_PEOPLE_WORDS.flatMap(p => [{ id: `person_${p.id}`, from: p.from ?? 0, words: p.summary }, ...(p.later ? [{ id: `person_${p.id}_later`, from: p.later.from, words: p.later.note }] : [])]);
         const called = ({ name, face }: (typeof FF8_PEOPLE_WORDS)[number]): string => (face === undefined ? name.split(' ').at(-1) : FF8_PEOPLE[face]) ?? name;
-        const early = [...parts, ...people].flatMap(({ id, from, words }) => FF8_PEOPLE_WORDS.filter(p => id !== `person_${p.id}` && (p.from ?? 0) > from && new RegExp(`\\b${called(p)}\\b(?! City)`).test(words)).map(p => `${id}: ${p.name}`));
+        const moves = FF8_MOVES.map(m => ({ id: `moves_${m.id}`, from: m.from ?? 0, words: [m.title, m.summary, ...m.lines.flat()].join(' ') }));
+        const early = [...parts, ...people, ...moves].flatMap(({ id, from, words }) => FF8_PEOPLE_WORDS.filter(p => id !== `person_${p.id}` && (p.from ?? 0) > from && new RegExp(`\\b${called(p)}\\b(?! City)`).test(words)).map(p => `${id}: ${p.name}`));
         expect(early.sort()).toEqual(TOLD_FIRST.sort());
     });
     it('hides no group in Inventory: none has the name of a page that is still closed', () => {
@@ -65,6 +70,11 @@ describe('FF8-29: the limit breaks and the magic', () => {
         const taught = FF8_ITEM_WORDS.flatMap(w => { const move = /Teaches Quistis (.*?), for/.exec(w.does)?.[1]; return move === undefined ? [] : [`${move}: ${w.name}`]; });
         expect(lines.slice(1).map(([name, does]) => `${name}: ${does.split('; ').at(-1)}`)).toEqual(taught);
         expect(taught.every(t => FF8_ITEMS.includes(t.split(': ')[1] ?? ''))).toBe(true);
+    });
+    it('open with whoever they are of: at the start there are only those already met', () => {
+        expect(shownAt('moves', 0)).toEqual(['moves_squall', 'moves_zell', 'moves_quistis']);
+        expect([95, 245, 345].map(story => shownAt('moves', story).at(-1))).toEqual(['moves_selphie', 'moves_guests', 'moves_guests']);
+        for (const [who, from] of [['selphie', 95], ['rinoa', 245], ['irvine', 345]] as const) expect([from - 1, from].map(story => shownAt('moves', story).includes(`moves_${who}`)), who).toEqual([false, true]);
     });
     it('hold back what a sorceress’s power gives until she has it', () => {
         expect(shownAt('moves', 3100)).not.toContain('moves_rinoa_later');

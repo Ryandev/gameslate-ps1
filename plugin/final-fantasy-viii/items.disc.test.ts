@@ -4,16 +4,19 @@ import { Ff8Archive } from './archive.js';
 import { DISCS, openDisc } from './disc.fixtures.js';
 import { readFf8Field } from './field-file.js';
 import { ff8Finds } from './finds.js';
-import { FF8_GUARDIAN_WORDS } from './item-guide.js';
+import { FF8_GUARDIAN_WORDS, FF8_ITEM_GUIDE } from './item-guide.js';
 import { FF8_ITEM_WORDS } from './item-words.js';
 import { FF8_DUEL } from './manual-text.js';
-import { FF8_GUARDIANS, FF8_ITEMS } from './names.js';
-import { readFf8Script } from './script.js';
-import { ff8ShopPinId, FF8_SHOP_PINS } from './shops.js';
+import { FF8_CARDS, FF8_GUARDIANS, FF8_ITEMS } from './names.js';
+import { OP, readFf8Script } from './script.js';
+import { scanFf8Script } from './script-run.js';
+import { ff8ShopPinId, FF8_SHOP_PINS, ff8ShopWords } from './shops.js';
 
 /* What the item pages say, against a player's own disc. */
 const SWEEP_MS = 900_000;
 const SECTOR = 2048;
+/** What a script puts down for a game of cards: who it is against comes first. */
+const CARD_GAME_VALUES = 7;
 /** In the disc's big file: what the menu does with each thing, four bytes each, and what the program knows of the Guardian Forces. */
 const LISTED = { menuItems: 0x48, kernel: 0x400 } as const;
 const ITEMS_AT = 0x4f0c;
@@ -81,14 +84,43 @@ describe.skipIf(DISCS.length < 4)('Final Fantasy VIII’s things, on the four di
                 [/^The pet shop in Timber\./, () => has(0, item, false)],
                 [/^The pet shop in Timber, once/, () => has(0, item, true) && has(17, item, false)],
                 [/A shop in a city later in the story\./, () => has(8, item, false)],
-                [/A shop in a city later in the story, once/, () => [8, 17, 18].some(s => has(s, item, true))],
-                [/A pet shop later/, () => has(17, item, false)],
-                [/A book shop later/, () => has(18, item, false)],
+                [/A pet shop later in the story, once/, () => has(17, item, true)],
+                [/A book shop later in the story sells it too, once/, () => has(18, item, true)],
+                [/A shop in a city later in the story, once/, () => [8, 19].some(s => has(s, item, true))],
+                [/A pet shop later in the story\./, () => has(17, item, false)],
+                [/A book shop later in the story sells it too\./, () => has(18, item, false)],
             ];
             return says.filter(([says_, holds]) => says_.test(where) && !holds()).map(([says_]) => `${name}: ${says_.source}`);
         });
         expect(wrong).toEqual([]);
         expect(sold.flat().filter(w => FF8_ITEMS[w.item] === undefined)).toEqual([]);
+        /* and the other way round: whatever a shop sells, its page says so */
+        expect([...new Set(sold.flat().map(w => w.item))].filter(item => !/shop/i.test(FF8_ITEM_WORDS[item - 1]?.where ?? '')).map(item => FF8_ITEMS[item])).toEqual([]);
+        /* and “Show on map” is at a shop that has it */
+        const pinned = FF8_ITEM_GUIDE.flatMap(({ title, item, pins = [] }) => pins.flatMap(({ pinId }) => { const shop = /^shop_.*_(\d+)$/.exec(pinId)?.[1]; return shop === undefined ? [] : [{ title, item: Number(item?.replace('item_', '')), shop: Number(shop) }]; }));
+        expect(pinned.length).toBeGreaterThan(60);
+        expect(pinned.filter(({ item, shop }) => !(sold[shop] ?? []).some(w => w.item === item))).toEqual([]);
+    });
+    it('FF8-27: no shop’s list is longer than a card shows', () => {
+        const sold = new Ff8Archive(firstDisc()).shops();
+        expect(sold.map((wares, shop) => ff8ShopWords(shop, wares).context.length).filter(n => n < 100)).toEqual([]);
+        expect(sold).toHaveLength(20);
+    });
+    it('FF8-26: a rare card is played for where its page says: a player there has the number of whoever holds that card as the game begins', { timeout: SWEEP_MS }, () => {
+        const FIRST_HOLDER = 123;
+        const HELD_IN: Readonly<Record<string, number>> = {
+            'Quistis': 156, 'MiniMog': 165, 'Zell': 114, 'Seifer': 251, 'Siren': 337, 'Rinoa': 721, 'Quezacotl': 637, 'Selphie': 886, 'Edea': 499, 'Laguna': 865, 'Alexander': 862, 'Ward': 524, 'Squall': 834, 'Gilgamesh': 257, 'Angelo': 892,
+        };
+        const archives = discs().map(d => new Ff8Archive(d));
+        const holders = (field: number): (number | null | undefined)[] => {
+            const archive = archives.find(a => a.fields.has(field));
+            const files = archive?.fields.get(field);
+            guardNotNull(archive, `no field ${field}`);
+            guardNotNull(files, `no field ${field}`);
+            return readFf8Script(readFf8Field(archive.unpack(files.data)).script).flatMap(t => t.scripts.flatMap(scanFf8Script)).filter(t => t.op === OP.cardGame).map(t => t.stack.at(0 - CARD_GAME_VALUES));
+        };
+        expect(Object.entries(HELD_IN).filter(([name, field]) => !holders(field).includes(FF8_CARDS.indexOf(name) + FIRST_HOLDER)).map(([name]) => name)).toEqual([]);
+        expect(holders(156)).not.toContain(FF8_CARDS.indexOf('Zell') + FIRST_HOLDER);
     });
     it('FF8-29: Zell’s moves have the buttons the disc has for them', () => {
         const kernel = file(LISTED.kernel);
@@ -103,7 +135,7 @@ describe.skipIf(DISCS.length < 4)('Final Fantasy VIII’s things, on the four di
     });
     it('FF8-27: “Show on map” opens a counter that a script of that place opens', { timeout: SWEEP_MS }, () => {
         const archives = discs().map(d => new Ff8Archive(d));
-        const pinsIn = (field: number): string[] => archives.flatMap(a => { const files = a.fields.get(field); if (!files) return []; const data = readFf8Field(a.unpack(files.data)); return ff8Finds(data, readFf8Script(data.script)).counters.map(c => ff8ShopPinId(field, c.key)); });
+        const pinsIn = (field: number): string[] => archives.flatMap(a => { const files = a.fields.get(field); if (!files) return []; const data = readFf8Field(a.unpack(files.data)); return ff8Finds(data, readFf8Script(data.script)).counters.flatMap(c => c.shops.map(shop => ff8ShopPinId(field, c.key, shop))); });
         const missing = Object.values(FF8_SHOP_PINS).flat().filter(p => !pinsIn(Number(p.locationId.replace('field-', ''))).includes(p.pinId));
         expect(missing).toEqual([]);
     });

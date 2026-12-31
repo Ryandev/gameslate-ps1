@@ -45,7 +45,7 @@ const STORY: readonly Ff8Boss[] = [
     { id: 'oilboyles', label: 'Two Oilboyles', field: 205, fight: 79, foes: [99], since: 522, beaten: wonBy(542) },
     { id: 'master', label: 'The Garden’s master', field: 189, fight: 63, foes: [], since: 570, beaten: wonBy(610), tip: 'Break the shell open with plain blows, and hit an orb that has gone red, or strong magic follows. Once it is open, draw Leviathan: it is a Guardian Force. Wind hurts him.' },
     { id: 'fh_gate', label: 'BGH251F2', field: 629, fight: 194, foes: [102], since: 641, beaten: wonBy(650) },
-    { id: 'balamb', label: 'Raijin, then Fujin and Raijin', field: 109, fight: 84, foes: [119, 120], since: 750, beaten: wonBy(760) },
+    { id: 'balamb', label: 'The captain, then two at once', field: 109, fight: 84, foes: [], since: 750, beaten: wonBy(760), tip: 'Two fights, one after the other. Thunder heals the captain, so use none; blind him and most of his blows miss. In the second a Guardian Force can be drawn from the other one, whom wind heals.' },
     { id: 'gg_master', label: 'Seifer', field: 715, fight: 119, foes: [86], since: 892, beaten: wonBy(895) },
     { id: 'auditorium', label: 'Seifer, then Edea', field: 688, fight: 120, foes: [100, 87], since: 895, beaten: wonBy(900) },
     { id: 'film', label: 'Ruby Dragon', field: 950, fight: 812, foes: [52], since: 1200, beaten: wonBy(1225) },

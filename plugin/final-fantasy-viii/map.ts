@@ -1,7 +1,7 @@
 import { PIN_CATEGORIES } from './pin-categories.js';
 import { FF8_BOSSES, type Ff8Boss } from './bosses.js';
 import type { Ff8FoePage } from './foe-notes.js';
-import type { MapLandmark } from '@mabelguide/sdk';
+import { extent, type MapLandmark } from '@mabelguide/sdk';
 import { paintedCameraMatrix, paintedFloor, seenThrough, type PaintedFloor, type PaintedFrame } from '../painted-room.js';
 import type { Vec3 } from '../topdown.js';
 import { ff8ShopPinId, ff8ShopWords } from './shops.js';
@@ -99,20 +99,29 @@ function bossPins(number: number, { field, finds }: Ff8FieldParts, { nameOf, foe
         const at = here.length === 0 ? null : (here.find(f => f.at !== null)?.at ?? middleOfGround(field));
         if (at === null) return [];
         const revealWhen = { counter: 'story', gte: since };
-        const context = twin === undefined ? tip : `The other one of its colour: ${nameOf(twin)}${nameOf(twin) === nameOf(number) ? ', another part of it' : ''}. Beat that one next.`;
+        const context = twin === undefined ? (tip ?? 'A boss.') : `The other one of its colour: ${nameOf(twin)}${nameOf(twin) === nameOf(number) ? ', another part of it' : ''}. Beat that one next.`;
         return [{ at, pin: {
             id: `boss_${id}`, label, ...cardOf(boss, foeOf), category: PIN_CATEGORIES.bosses, revealWhen,
             ...(beaten === undefined ? {} : { collectedBy: beaten }),
             ...(gone === undefined ? {} : { hiddenWhen: { counter: 'story', gte: gone } }),
-            ...(context === undefined ? {} : { context, contextRevealWhen: revealWhen }),
+            context, contextRevealWhen: revealWhen,
         } }];
     });
+}
+
+/** Shops at one counter are drawn side by side round it, this share of the ground's width apart: on one spot only the last could be tapped. */
+const BESIDE = 0.09;
+function sideBySide(at: Vec3, count: number, { ground }: Ff8Field): Vec3[] {
+    const { min, max } = extent(ground.flat().map(([x]) => x), 'the ground from side to side');
+    const step = BESIDE * (max - min);
+    return Array.from({ length: count }, (_, i): Vec3 => [at[0] + step * (i - (count - 1) / 2), at[1], at[2]]);
 }
 
 function shopPins(number: number, { field, finds }: Ff8FieldParts, sold: Ff8Naming['sold']): { readonly at: Vec3; readonly pin: Omit<MapLandmark, 'world'> }[] {
     return finds.counters.flatMap(({ key, at, shops }) => {
         const place = at ?? middleOfGround(field);
-        return place === null ? [] : [{ at: place, pin: { id: ff8ShopPinId(number, key), ...ff8ShopWords(shops, sold), kind: 'poi', category: PIN_CATEGORIES.shops, tint: 'green' } }];
+        const places = place === null ? [] : sideBySide(place, shops.length, field);
+        return places.flatMap((spot, i) => shops.slice(i, i + 1).map(shop => ({ at: spot, pin: { id: ff8ShopPinId(number, key, shop), ...ff8ShopWords(shop, sold[shop] ?? []), kind: 'poi' as const, category: PIN_CATEGORIES.shops, tint: 'green' as const } })));
     });
 }
 

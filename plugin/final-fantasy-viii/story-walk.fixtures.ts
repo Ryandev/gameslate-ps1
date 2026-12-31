@@ -1,3 +1,4 @@
+import { guard } from '@mabelguide/sdk';
 import { OP, type Ff8Instruction } from './script.js';
 
 /* Walks every way a script can go, for what it does to the story's count: a question about the count is answered by the count, any other one goes both ways. */
@@ -32,11 +33,12 @@ export function ff8CountsAfter(code: readonly Ff8Instruction[], variable: number
     const back: Ff8CountBack[] = [];
     const seen = new Set<string>();
     const todo: Place[] = [{ at: 0, count: begun, stack: [], hasPut: false }];
-    for (let place = todo.pop(); place !== undefined && seen.size < MOST_PLACES; place = todo.pop()) {
+    for (let place = todo.pop(); place !== undefined; place = todo.pop()) {
         const { at, count, stack, hasPut } = place;
         const now = code[at];
         const key = `${at}:${count}:${hasPut}:${stack.join()}`;
         if (now === undefined || now.op === OP.end || seen.has(key)) continue;
+        guard(seen.size < MOST_PLACES, 'a script with more ways through it than are followed');
         seen.add(key);
         const { op, value } = now;
         const go = (by: number, change: Partial<Place> = {}): void => { todo.push({ ...place, at: at + by, ...change }); };

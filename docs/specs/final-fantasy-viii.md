@@ -53,17 +53,19 @@ Asked for by the maintainer. A first version, 2026-12-30, made without starting 
   Game Over, and the page a new game begins on, are no place.
 - **FF8-21** While somebody's own page of the menu is open, when the game's list of the party has only them, the party
   stays as it was last seen, with what each has by now.
-- **FF8-23** Next can neither freeze nor go back: no script puts the story's count back over the end of a step it has put it past, whichever way it goes.
+- **FF8-23** No script that puts the story's count past the end of a step takes it back over that end later in the same script, whichever way it goes. Two scripts,
+  one after the other, are not followed: that Next never goes back between them is not proved.
   A step with a fight isn't over before the fight is won, and the step the player is on is the one that tells of it.
 - **FF8-24** Each boss has a mark on the Map, in the field whose script begins the fight, where the disc has whoever begins it standing, or in the middle of
-  the ground where nobody does. It is told from the step it is met in, or from when a side quest's place can be reached, and its card says how to win. Where a name would
+  the ground where nobody does. Its card says it is a boss, where no page of an enemy says more. It is told from the step it is met in, or from when a side quest's place can be reached, and its card says how to win. Where a name would
   tell a turn of the story the mark has plain words instead and opens no page of an enemy. It is ticked by what a script sets for the win; one that can be left behind goes with its step.
 - **FF8-25** Every enemy in the list has a line on how to beat it, in our own words, and what it can be hit by from the player's disc. What a line says of an
   element, an ill, a spell to draw or a Guardian Force is what the enemy's own table has.
 - **FF8-26** A held item, Guardian Force or card opens a page: what it does, what it is good for and where to get it, in our own words, and what drops it from the
   player's disc. "Show on Map" leads to a place that has it, and only while that place can be reached. What a page says an item does is what the disc's own tables have.
-- **FF8-27** Each shop is a mark on the Map at its counter, open while the story lets the player in, and its card lists what the player's disc has it sell. What only
-  the Familiar ability brings out is told apart.
+- **FF8-27** Each shop is a mark on the Map at its counter, one for each where a counter opens several, and its card lists all that the player's disc has it sell: a
+  list too long for a card stops the build. What only the Familiar ability brings out is told apart. The mark is there whenever its place is on the Map; the story
+  decides only when "Show on Map" leads to it.
 - **FF8-28** The Manual tells what came before from the start; each part of the story, and each person, waits until the story is past all that it tells. No page names
   somebody whose own page is still closed, and who somebody turns out to be is a page of its own.
 - **FF8-29** The Manual says what each limit break and each spell does, with the buttons of Zell's moves as the disc has them.

@@ -129,6 +129,9 @@ describe.skipIf(DISCS.length < 4)('Final Fantasy VIII’s guide, on the four dis
             const said = (pattern: string): string[] => [...tip.matchAll(new RegExp(pattern, 'gi'))].flatMap(m => m.slice(1).flatMap(w => (w ? [w] : [])));
             const three = `${WORD}${ALL} ?${WORD}?${ALL} ?${WORD}?(?: magic)?`;
             const check = (words: readonly string[], is: (h: number) => boolean, what: string): string[] => words.filter(w => !is(harm(w))).map(w => `${name} (${enemy}): ${w} ${what}`);
+            /* "draw Regen from it", and "has Double, Pain and Holy to draw", which names several */
+            const lists = [.../\b(?:have|has) ([^.]*?) to draw/g[Symbol.matchAll](tip)].map(m => m[1] ?? '').join(' ');
+            const isSaidToHave = (spell: string): boolean => new RegExp(`[Dd]raw ${spell}\\b`).test(tip) || new RegExp(`\\b${spell}\\b`).test(lists);
             const ills = ([['silenc(?:e|ing) (?:it|him)', 'Silence'], ['blind(?:ing)? (?:it|him)', 'Blind'], ['(?:put it to|be put to) sleep', 'Sleep']] as const).filter(([words, ill]) => new RegExp(words, 'i').test(tip) && !takes(ill));
             return [
                 ...check([...said(`${three} (?:still )?(?:hurts?|ends|breaks|works)`), ...said(`(?:use|with|and use) ${three}[.:, ]`)].filter(w => !/never use/.test(tip) || w.toLowerCase() !== 'fire'), h => h > 100, 'doesn’t hurt it'),
@@ -136,11 +139,12 @@ describe.skipIf(DISCS.length < 4)('Final Fantasy VIII’s guide, on the four dis
                 ...check(said(`${three} (?:does|do) nothing`), h => h === 0, 'does something'),
                 ...ills.map(([, ill]) => `${name} (${enemy}): ${ill} never takes`),
                 ...FF8_GUARDIANS.filter(g => new RegExp(`Draw ${g}\\b`).test(tip) && !foe.guardians.includes(FF8_GUARDIANS.indexOf(g))).map(g => `${name} (${enemy}): ${g} can’t be drawn`),
-                ...FF8_SPELLS.filter(s => s !== '' && new RegExp(`[Dd]raw ${s}\\b`).test(tip) && !foe.draws.includes(FF8_SPELLS.indexOf(s))).map(s => `${name} (${enemy}): ${s} can’t be drawn`),
+                ...FF8_SPELLS.filter(s => s !== '' && isSaidToHave(s) && !foe.draws.includes(FF8_SPELLS.indexOf(s))).map(s => `${name} (${enemy}): ${s} can’t be drawn`),
                 ...(/undead/.test(tip) && !/other half/.test(tip) !== foe.isUndead ? [`${name} (${enemy}): undead or not`] : []),
             ];
         });
         expect(wrong).toEqual([]);
+        expect(FF8_FOE_TIPS.filter(t => /ha(?:s|ve) [^.]* to draw/.test(t.tip)).length).toBeGreaterThan(3);
     });
 
     it('FF8-19: an enemy of a set fight is named no sooner than the count its own script sets after it, but for a boss with a mark on the Map', { timeout: SWEEP_MS }, () => {

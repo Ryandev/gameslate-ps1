@@ -63,8 +63,9 @@ file, compared here; it was not built here.
 - **Bosses:** 48 marks, each in the field whose script begins the fight. Where nobody stands there as the field opens, it is in the
   middle of the ground. The eight on the red ship each name the place of the other one of their colour, by the pairs the scripts keep. The castle's guardians
   tick by a bit each: two of them have one that the win takes away.
-- **Shops:** one mark a counter, by the script that opens it, with what the player's disc has it sell. A counter is open by the story's count, which was read
-  from the scripts of the way there; what only the Familiar ability brings out is said apart.
+- **Shops:** one mark a shop, at the counter whose script opens it, with what the player's disc has it sell; one counter in Esthar opens five, drawn side by side. What only the Familiar
+  ability brings out is said apart. A mark has no times of its own. An item's "Show on Map" leads to a shop only in the steps of the story in which we know the party can
+  walk there; in some others it may be possible too, and nothing is shown.
 - **World Map:** 32 by 24 pieces of the game's own ground and pictures from above, 96 pixels a piece. Outline is land and
   mountains. There are four, by the story's count: the scripts change its ground beside 483, 570 and 1750.
 - **Ways in on the World Map** are pins at the disc's own spots, from when the story opens each to when it shuts it. A place

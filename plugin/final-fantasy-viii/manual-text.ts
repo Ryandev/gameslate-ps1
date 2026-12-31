@@ -122,7 +122,7 @@ export const FF8_PEOPLE_WORDS: readonly Ff8Person[] = [
     { id: 'julia', name: 'Julia', from: 233, summary: 'Plays the piano in the hotel in Deling City. Laguna goes there every night to listen, and she has noticed.' },
     { id: 'rinoa', name: 'Rinoa Heartilly', face: 4, from: 245, summary: 'Leads the Forest Owls, a very small band who want Timber to be free. Her dog Angelo fights beside her.', later: { from: 3167, note: 'She has Edea’s power now, and is a sorceress.' } },
     { id: 'deling', name: 'President Deling', from: 285, summary: 'Galbadia’s ruler for life, who holds Timber by force.' },
-    { id: 'edea', name: 'Sorceress Edea', face: 7, from: 379, summary: 'The sorceress whom Galbadia made its voice.', later: { from: 912, note: 'Cid’s wife, who brought up Squall and his friends in the house by the sea. It was somebody else who used her body.' } },
+    { id: 'edea', name: 'Sorceress Edea', face: 7, from: 379, summary: 'The sorceress whom Galbadia made its voice.', later: { from: 1104, note: 'Cid’s wife, who brought up Squall and his friends in the house by the sea. It was somebody else who used her body.' } },
     { id: 'irvine', name: 'Irvine Kinneas', face: 2, from: 345, summary: 'Galbadia Garden’s best shot, with a long coat and a word for every girl. He hates to wait before he fires.' },
     { id: 'caraway', name: 'General Caraway', from: 358, summary: 'An officer in Deling City who wants the sorceress gone. Rinoa is his daughter.' },
     { id: 'ellone', name: 'Ellone', from: 618, summary: 'The girl from the library, whom two countries are looking for. She can send a mind into somebody’s past, and does it to show Squall Laguna’s days.' },
@@ -132,7 +132,7 @@ export const FF8_PEOPLE_WORDS: readonly Ff8Person[] = [
     { id: 'nida', name: 'Nida', from: 750, summary: 'Passed the exam on the same day as Squall. Few remember that, but he steers the Garden.' },
     { id: 'dobe', name: 'Mayor Dobe', from: 641, summary: 'Runs Fishermans Horizon with his wife Flo. He would rather talk than fight, whoever is at the door.' },
     { id: 'odine', name: 'Doctor Odine', from: 2145, summary: 'Esthar’s great scientist, in a wide ruff. He found out how to draw magic, and cares for nothing but the next discovery.' },
-    { id: 'adel', name: 'Adel', from: 2534, summary: 'The sorceress who ruled Esthar in the war. Laguna tricked her into a coffin that was sent up into space.' },
+    { id: 'adel', name: 'Adel', from: 2534, summary: 'The sorceress who ruled Esthar in the war. She sleeps in a coffin out in space.', later: { from: 3606, note: 'It was Laguna who tricked her into the coffin.' } },
     { id: 'ultimecia', name: 'Ultimecia', from: 1300, summary: 'A sorceress who lives far in the future. She reaches into the past through other sorceresses, and wants every moment of time for herself.' },
 ];
 
@@ -155,7 +155,7 @@ export const FF8_MOVES: readonly { readonly id: string; readonly title: string; 
     { id: 'squall', title: 'Squall: Renzokuken', summary: 'Press R1 as each mark reaches the box: a hit lands harder. A better gunblade can add a last blow by itself.', lines: [
         ['Rough Divide', 'one enemy; any gunblade'], ['Fated Circle', 'every enemy; from Shear Trigger on'], ['Blasting Zone', 'every enemy; from Flame Saber on'], ['Lion Heart', 'one enemy, many blows; only with the gunblade of that name'],
     ] },
-    { id: 'irvine', title: 'Irvine: Shot', summary: 'Press R1 to fire until the time is up. Each shot uses one of the ammo you chose.', lines: [
+    { id: 'irvine', title: 'Irvine: Shot', summary: 'Press R1 to fire until the time is up. Each shot uses one of the ammo you chose.', from: 345, lines: [
         ['Normal Shot', 'one enemy'], ['Scatter Shot', 'every enemy, with Shotgun Ammo'], ['Dark Shot', 'ills, with Dark Ammo'], ['Flame Shot', 'fire on every enemy, with Fire Ammo'], ['Canister Shot', 'one enemy, with Demolition Ammo'], ['Quick Shot', 'the most shots, with Fast Ammo'], ['Armor Shot', 'whatever Vitality it has, with AP Ammo'], ['Hyper Shot', 'the strongest, with Pulse Ammo'],
     ] },
     { id: 'quistis', title: 'Quistis: Blue Magic', summary: 'She learns each from one thing, used on her from the menu. The less HP she has left, the better it works.', lines: [
@@ -163,10 +163,10 @@ export const FF8_MOVES: readonly { readonly id: string; readonly title: string; 
         ['Aqua Breath', 'water on every enemy; Water Crystal'], ['Micro Missiles', 'a share of its HP; Missile'], ['Acid', 'harm, and its Vitality goes; Mystery Fluid'], ['Gatling Gun', 'one enemy; Running Fire'], ['Fire Breath', 'fire on every enemy; Inferno Fang'],
         ['Bad Breath', 'nearly every ill on every enemy; Malboro Tentacle'], ['White Wind', 'HP for all of you; Whisper'], ['Homing Laser', 'one enemy; Laser Cannon'], ['Mighty Guard', 'guards all of you; Barrier'], ['Ray-Bomb', 'every enemy; Power Generator'], ['Shockwave Pulsar', 'the strongest, on every enemy; Dark Matter'],
     ] },
-    { id: 'selphie', title: 'Selphie: Slot', summary: 'Gives a spell and how many times it is cast, by chance. Do Over rolls again and time runs on meanwhile; Cast uses it. It costs no magic.', lines: [
+    { id: 'selphie', title: 'Selphie: Slot', summary: 'Gives a spell and how many times it is cast, by chance. Do Over rolls again and time runs on meanwhile; Cast uses it. It costs no magic.', from: 95, lines: [
         ['Full-Cure', 'all HP for all of you, and every ill cured; only in Slot'], ['Wall', 'Protect and Shell on all of you; only in Slot'], ['Rapture', 'carries off every enemy that can’t hold out; only in Slot'], ['The End', 'ends nearly any fight at once; only in Slot, and very rare'],
     ] },
-    { id: 'rinoa', title: 'Rinoa: Combine', summary: 'Her dog picks one of the tricks it knows. Choose the next one to learn under Status, and walk: it learns as you go. Pet Pals magazines open more.', lines: [
+    { id: 'rinoa', title: 'Rinoa: Combine', summary: 'Her dog picks one of the tricks it knows. Choose the next one to learn under Status, and walk: it learns as you go. Pet Pals magazines open more.', from: 245, lines: [
         ['Angelo Rush', 'one enemy; may also come by itself'], ['Angelo Cannon', 'every enemy'], ['Angelo Strike', 'one enemy, hard'], ['Angelo Recover', 'HP for whoever is weak; comes by itself'], ['Angelo Reverse', 'gets somebody up; comes by itself'], ['Angelo Search', 'finds things; comes by itself'], ['Invincible Moon', 'nobody can be hurt for a while'], ['Wishing Star', 'every enemy, many blows'],
     ] },
     { id: 'rinoa_later', title: 'Rinoa: Angel Wing', summary: 'Her second limit break, once she has a sorceress’s power.', from: 3167, lines: [['Angel Wing', 'she casts attack magic by herself to the fight’s end, at five times its strength and for nothing: but not the kinds she has none of']] },

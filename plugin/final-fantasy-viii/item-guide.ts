@@ -2,7 +2,7 @@ import { guard, type ReferenceEntry } from '@mabelguide/sdk';
 import { FF8_ITEM_WORDS, type Ff8ItemWords } from './item-words.js';
 import { FF8_CARDS, FF8_COMMON_CARDS, FF8_GUARDIANS } from './names.js';
 import { ff8CardId } from './places.js';
-import { FF8_SHOP_PINS } from './shops.js';
+import { FF8_SHOP_PINS, type Ff8SoldBy } from './shops.js';
 import { ff8PinsOf, FF8_SIDES } from './side-quests.js';
 
 /*
@@ -18,15 +18,22 @@ const pinsAt = (side: ReturnType<typeof sideFor>): Pick<ReferenceEntry, 'pins'> 
     const pins = side && ff8PinsOf(side);
     return pins && pins.length > 0 ? { pins } : {};
 };
-const shopOf = (where: string): keyof typeof FF8_SHOP_PINS | null => {
-    if (where.startsWith('The shop in any town.')) return 'towns';
-    if (where.startsWith('The pet shop in Timber.')) return 'pets';
-    return where.startsWith('A shop in a city later') ? 'later' : null;
+/** What the city's shop for ammo has, rather than the one for what heals. */
+const SUPPLIES = / Ammo$|^Fuel$|^G-/;
+/** Only the shop in Timber has these. */
+const TIMBER_ONLY = /^(?:Magic|GF|Draw|Item) Scroll$|^Pet Pals Vol\.[34]$/;
+/** By how the page's own line begins, and which shop has it: `items.disc.test.ts` holds each to the shop's own list. */
+const shopOf = (name: string, where: string): Ff8SoldBy | null => {
+    const starts: readonly (readonly [string, Ff8SoldBy])[] = [
+        ['The shop in any town.', SUPPLIES.test(name) ? 'supplies' : 'towns'], ['The pet shop in Timber.', TIMBER_ONLY.test(name) ? 'timberPets' : 'pets'],
+        ['A pet shop later', 'laterPets'], ['A book shop later', 'laterBooks'], ['A shop in a city later', where.includes('Familiar') && !SUPPLIES.test(name) ? 'laterBest' : 'later'],
+    ];
+    return starts.find(([line]) => where.startsWith(line))?.[1] ?? null;
 };
 
 function itemPage({ name, does, where, uses }: Ff8ItemWords, i: number): ReferenceEntry {
     const id = `item_${i + 1}`;
-    const shop = where === undefined ? null : shopOf(where);
+    const shop = where === undefined ? null : shopOf(name, where);
     return {
         id: `about_${id}`, title: name, item: id, summary: does, droppedBy: 'No enemy you have met yet.',
         ...(where === undefined ? {} : { where }),
