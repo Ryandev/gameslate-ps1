@@ -100,12 +100,21 @@ const isScene = ({ begins, commands }: Suikoden2Event): boolean =>
     || begins.some(({ kind, args: [index, mask] }) => kind === CONDITION2.isClear && commands.some(c => c.kind === COMMAND2.set && c.args[0] === index && c.args[1] === mask));
 
 /** How far from a door what gets its place ready can be, and what counts as farther than any: got ready as the screen opens; a stretch beyond that. */
-const [BY_THE_DOOR, AS_IT_OPENS, FAR] = [20, 1000, 2000];
+const [AS_IT_OPENS, FAR] = [1000, 2000];
+export interface Suikoden2DoorRule {
+    /** The most commands a door's script has. */
+    readonly longest: number;
+    /** How far from a door the stretch that gets its place ready can be. */
+    readonly byTheDoor: number;
+}
+const IN_A_PLACE: Suikoden2DoorRule = { longest: DOOR_COMMANDS, byTheDoor: 20 };
+/** The World Map has no scenes, and a way into a town also puts the walking party in its place. */
+export const ON_THE_WORLD_MAP: Suikoden2DoorRule = { longest: 13, byTheDoor: 25 };
 /**
  * The place that was got ready by the time the hero is at `at`: by a stretch he comes through at the door, or as the screen
  * opens, or by the nearest one; of those, the earliest in the story, then the smallest. The World Map has one screen only.
  */
-function readyAt(events: readonly Suikoden2Event[], ground: SuikodenGround, at: Spot): (which: 0 | 1, screen: number | null) => Place | null {
+function readyAt(events: readonly Suikoden2Event[], ground: SuikodenGround, at: Spot, byTheDoor: number): (which: 0 | 1, screen: number | null) => Place | null {
     return (which, screen) => {
         const found = events.flatMap(event => {
             const [last] = event.commands.filter(({ kind, args: [first = 0, zone = 0] }) => kind === COMMAND2.load && (first === 0 ? 0 : 1) === which && zone <= LAST_ZONE).slice(-1);
@@ -114,7 +123,7 @@ function readyAt(events: readonly Suikoden2Event[], ground: SuikodenGround, at: 
             const past = (stretch: Stretch | null, to: number): number => (stretch === null ? 0 : Math.max(0, stretch.from - to, to - stretch.to));
             const size = (stretch: Stretch | null, most: number): number => (stretch === null ? most : stretch.to - stretch.from + 1);
             const off = past(x, at.x) + past(y, at.y);
-            const away = x === null && y === null ? AS_IT_OPENS : off > BY_THE_DOOR ? FAR + off : off;
+            const away = x === null && y === null ? AS_IT_OPENS : off > byTheDoor ? FAR + off : off;
             return [{ place: { zone: last.args[1] ?? 0, area: last.args[2] ?? 0 }, away, later: askedOf(event), size: size(x, ground.width) * size(y, ground.height) }];
         });
         return found.sort((a, b) => a.away - b.away || a.later - b.later || a.size - b.size)[0]?.place ?? null;
@@ -128,11 +137,11 @@ const isNear = (a: Spot, b: Spot): boolean => Math.hypot(a.x - b.x, a.y - b.y) <
  * The ways out of a screen, each once. The same door can have an event for each part of the story: of those in one
  * spot, or that lead to one, the door is the one the story asks least for, and then the shortest.
  */
-export function doorsOf(events: readonly Suikoden2Event[], screen: number, ground: SuikodenGround): Suikoden2Door[] {
+export function doorsOf(events: readonly Suikoden2Event[], screen: number, ground: SuikodenGround, rule = IN_A_PLACE): Suikoden2Door[] {
     const found = events.flatMap(event => {
         const at = spotOf(event, ground);
-        if (at === null || event.commands.length > DOOR_COMMANDS || isScene(event) || event.begins.some(({ kind }) => kind === CONDITION2.talk)) return [];
-        const [way] = waysOf(event, readyAt(events, ground, at));
+        if (at === null || event.commands.length > rule.longest || isScene(event) || event.begins.some(({ kind }) => kind === CONDITION2.talk)) return [];
+        const [way] = waysOf(event, readyAt(events, ground, at, rule.byTheDoor));
         return way === undefined || (way.place === null && way.screen === screen) ? [] : [{ event: event.number, length: event.commands.length, later: askedOf(event), way, at }];
     });
     const doors: Suikoden2Door[] = [];

@@ -158,6 +158,10 @@ describe('Suikoden II’s disc', () => {
         const disc = new Suikoden2Disc(openRom());
         const names = (id: string): string[] => buildSuikoden2Part(id, disc).flatMap(o => (o.kind === 'location' ? (o.location.map?.layers ?? []) : [])).flatMap(l => l.landmarks).filter(p => p.kind === 'exit').map(p => p.label).sort();
         expect(names('world-b')).toEqual(['Mercenary Fortress', 'North Sparrow Pass', 'Radat', 'Ryube', 'Toto']);
+        /* the way into a big town has the longest script, and the lake's far shore gets its place ready a long way off */
+        expect(names('world-c')).toEqual(['Coronet', 'Muse', 'Muse-Greenhill Checkpoint', 'Muse-Highland Checkpoint', 'Muse-Matilda Checkpoint', 'Toto', 'White Deer Inn']);
+        expect(names('world-i')).toEqual(['Highway Village', 'Muse-Matilda Checkpoint', 'Path to Matilda', 'Rakutei Mountain', 'Rockaxe']);
+        expect(names('world-k')).toEqual(['Coronet', 'Headquarters', 'Kuskus', 'Lakewest']);
         expect(SUIKODEN2_WORLDS.filter(w => names(w.id).length < 3).map(w => w.id)).toEqual([]);
         for (const { id } of SUIKODEN2_WORLDS) {
             const image = buildSuikoden2Part(`picture-${id}`, disc).find(o => o.kind === 'image');

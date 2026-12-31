@@ -12,7 +12,7 @@ import { suikoden2Floor, suikoden2LayerId, suikoden2WorldFloor, type Suikoden2Ar
 import { paintSuikoden2Ground } from './paint.js';
 import { suikoden2HasHouses, SUIKODEN2_PLACES, suikoden2PlaceOf, suikoden2RoomName, SUIKODEN2_WORLDS, type Suikoden2Place, type Suikoden2WorldPart } from './places.js';
 import { readSuikoden2Events, readSuikoden2Figures, type Suikoden2Event, type Suikoden2Figure } from './script.js';
-import { doorsOf, spotsOf, treasuresOf, waysOf, type Suikoden2Door, type Suikoden2Way } from './ways.js';
+import { doorsOf, spotsOf, treasuresOf, waysOf, ON_THE_WORLD_MAP, type Suikoden2Door, type Suikoden2Way } from './ways.js';
 import { paintSuikoden2World, readSuikoden2World, worldFloor } from './world.js';
 
 /*
@@ -104,7 +104,7 @@ function buildWorld(disc: Suikoden2Disc, part: Suikoden2WorldPart, isPicture: bo
     const world = readSuikoden2World(area);
     const events = area.screens().flatMap(screen => readSuikoden2Events(area, screen));
     const ground = worldFloor(world, spotsOf(events, world));
-    const floor = suikoden2WorldFloor(part, ground, doorsOf(events, 0, ground));
+    const floor = suikoden2WorldFloor(part, ground, doorsOf(events, 0, ground, ON_THE_WORLD_MAP));
     return [...(isPicture ? [suikodenPictureOutput(part.id, paintSuikoden2World(world))] : outlinesOf([floor])), locationOf(part.id, part.name, [floor])];
 }
 
