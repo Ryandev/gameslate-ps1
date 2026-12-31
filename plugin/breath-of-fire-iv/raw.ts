@@ -99,9 +99,10 @@ function walkerIn(walkers: Bytes, number: number): Bof4Walker | null {
     return { x: cells(BOF4_WALKER.x) + 0.5, height: cells(BOF4_WALKER.height), z: cells(BOF4_WALKER.z) + 0.5, floor: walkers.readUInt8(from + BOF4_WALKER.floor), facingDeg: facing * FACING_DEG };
 }
 
-function readOnce(memory: GameMemory): Bof4Raw | null {
+function readOnce(memory: GameMemory): Bof4Raw | 'title' | null {
     const [mode, where, loaded] = [memory.read(at(BOF4_RAM.mode), 2), memory.read(at(BOF4_RAM.map), 4), memory.read(at(BOF4_RAM.loaded), 2)];
     if (!mode || !where || !loaded || !MODES.has(mode.readUInt16LE(0)) || mode.readUInt16LE(0) === BOF4_MODE.loading) return null;
+    if (mode.readUInt16LE(0) === BOF4_MODE.title) return 'title';
     const [walkers, leader, save] = [memory.read(at(BOF4_RAM.walkers), BOF4_WALKERS * BOF4_WALKER.bytes), memory.read(at(BOF4_RAM.leader), 1), memory.read(at(BOF4_RAM.save), BOF4_SAVE.bytes)];
     if (!walkers || !leader || !save) return null;
     const party = partyOf(save);
@@ -124,8 +125,8 @@ function readOnce(memory: GameMemory): Bof4Raw | null {
     };
 }
 
-/** One whole sample, or null when a read failed, no game is played, or it moved on while it was taken. */
-export function readBof4Raw(memory: GameMemory): Bof4Raw | null {
+/** One whole sample, 'title' while no game is played, or null when a read failed or it moved on while it was taken. */
+export function readBof4Raw(memory: GameMemory): Bof4Raw | 'title' | null {
     const tick = (): number | null => memory.read(at(BOF4_RAM.frames), 4)?.readUInt32LE(0) ?? null;
     return seqlockSample(tick, () => readOnce(memory))?.value ?? null;
 }

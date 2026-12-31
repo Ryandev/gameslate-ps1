@@ -1,0 +1,810 @@
+{
+  "schemaVersion": 1,
+  "gameId": "breath-of-fire-iv",
+  "requiresStateSchema": 2,
+  "title": "Breath of Fire IV",
+  "capabilities": [
+    "location",
+    "map_2d",
+    "inventory",
+    "objectives",
+    "stats",
+    "chat_chips"
+  ],
+  "locations": {
+    "crash": {
+      "name": "Crash",
+      "reachedWhen": {
+        "bit": {
+          "set": "marks",
+          "index": 0,
+          "mask": 1
+        }
+      }
+    },
+    "cliff": {
+      "name": "Cliff",
+      "reachedWhen": {
+        "bit": {
+          "set": "marks",
+          "index": 8,
+          "mask": 16
+        }
+      }
+    },
+    "sarai": {
+      "name": "Sarai",
+      "reachedWhen": {
+        "bit": {
+          "set": "marks",
+          "index": 16,
+          "mask": 1
+        }
+      }
+    },
+    "valley": {
+      "name": "Valley",
+      "reachedWhen": {
+        "bit": {
+          "set": "marks",
+          "index": 18,
+          "mask": 8
+        }
+      }
+    },
+    "near-valley": {
+      "name": "Near Valley",
+      "reachedWhen": {
+        "bit": {
+          "set": "marks",
+          "index": 19,
+          "mask": 4
+        }
+      }
+    },
+    "fishspot-valley": {
+      "name": "FishSpot near Valley"
+    },
+    "chamba": {
+      "name": "Chamba",
+      "reachedWhen": {
+        "bit": {
+          "set": "marks",
+          "index": 12,
+          "mask": 2
+        }
+      }
+    },
+    "north-chamba": {
+      "name": "N.Chamba",
+      "reachedWhen": {
+        "bit": {
+          "set": "marks",
+          "index": 13,
+          "mask": 2
+        }
+      }
+    },
+    "kurok": {
+      "name": "Kurok"
+    },
+    "dam": {
+      "name": "Dam",
+      "reachedWhen": {
+        "bit": {
+          "set": "marks",
+          "index": 4,
+          "mask": 16
+        }
+      }
+    },
+    "near-dam": {
+      "name": "Near Dam",
+      "reachedWhen": {
+        "bit": {
+          "set": "marks",
+          "index": 5,
+          "mask": 128
+        }
+      }
+    },
+    "kyria": {
+      "name": "Kyria",
+      "reachedWhen": {
+        "bit": {
+          "set": "marks",
+          "index": 5,
+          "mask": 8
+        }
+      }
+    },
+    "woods": {
+      "name": "Woods",
+      "reachedWhen": {
+        "bit": {
+          "set": "marks",
+          "index": 5,
+          "mask": 32
+        }
+      }
+    },
+    "synesta": {
+      "name": "Synesta",
+      "reachedWhen": {
+        "bit": {
+          "set": "marks",
+          "index": 20,
+          "mask": 2
+        }
+      }
+    },
+    "near-crash": {
+      "name": "Near Crash",
+      "reachedWhen": {
+        "bit": {
+          "set": "marks",
+          "index": 8,
+          "mask": 1
+        }
+      }
+    },
+    "wharf": {
+      "name": "Wharf",
+      "reachedWhen": {
+        "bit": {
+          "set": "marks",
+          "index": 23,
+          "mask": 8
+        }
+      }
+    },
+    "near-wharf": {
+      "name": "Near Wharf"
+    },
+    "hideout": {
+      "name": "Hideout",
+      "reachedWhen": {
+        "bit": {
+          "set": "marks",
+          "index": 23,
+          "mask": 2
+        }
+      }
+    },
+    "fishspot-hideout": {
+      "name": "FishSpot near Hideout"
+    },
+    "kyoin": {
+      "name": "Kyoin",
+      "reachedWhen": {
+        "bit": {
+          "set": "marks",
+          "index": 28,
+          "mask": 8
+        }
+      }
+    },
+    "shyde": {
+      "name": "Shyde",
+      "reachedWhen": {
+        "bit": {
+          "set": "marks",
+          "index": 56,
+          "mask": 4
+        }
+      }
+    },
+    "near-shyde": {
+      "name": "Near Shyde"
+    },
+    "west-gate": {
+      "name": "WestGate",
+      "reachedWhen": {
+        "bit": {
+          "set": "marks",
+          "index": 28,
+          "mask": 16
+        }
+      }
+    },
+    "aqueduct": {
+      "name": "Aqueduct",
+      "reachedWhen": {
+        "bit": {
+          "set": "marks",
+          "index": 29,
+          "mask": 2
+        }
+      }
+    },
+    "astana": {
+      "name": "Astana",
+      "reachedWhen": {
+        "bit": {
+          "set": "marks",
+          "index": 29,
+          "mask": 1
+        }
+      }
+    },
+    "astana-first": {
+      "name": "Astana (at first)"
+    },
+    "astana-later": {
+      "name": "Astana (later)"
+    },
+    "ludia": {
+      "name": "Ludia",
+      "reachedWhen": {
+        "bit": {
+          "set": "marks",
+          "index": 25,
+          "mask": 16
+        }
+      }
+    },
+    "ludia-night": {
+      "name": "Ludia (at night)",
+      "reachedWhen": {
+        "bit": {
+          "set": "marks",
+          "index": 35,
+          "mask": 2
+        }
+      }
+    },
+    "fishspot-ludia": {
+      "name": "FishSpot near Ludia"
+    },
+    "wychwood": {
+      "name": "Wychwood",
+      "reachedWhen": {
+        "bit": {
+          "set": "marks",
+          "index": 32,
+          "mask": 1
+        }
+      }
+    },
+    "worent": {
+      "name": "Worent",
+      "reachedWhen": {
+        "bit": {
+          "set": "marks",
+          "index": 26,
+          "mask": 128
+        }
+      }
+    },
+    "plains": {
+      "name": "Plains",
+      "reachedWhen": {
+        "bit": {
+          "set": "marks",
+          "index": 51,
+          "mask": 4
+        }
+      }
+    },
+    "plains-night": {
+      "name": "Plains (at night)",
+      "reachedWhen": {
+        "bit": {
+          "set": "marks",
+          "index": 50,
+          "mask": 128
+        }
+      }
+    },
+    "faeries": {
+      "name": "Faerie village"
+    },
+    "camp": {
+      "name": "Camp near Plains",
+      "reachedWhen": {
+        "bit": {
+          "set": "marks",
+          "index": 25,
+          "mask": 128
+        }
+      }
+    },
+    "mt-glom": {
+      "name": "Mt. Glom",
+      "reachedWhen": {
+        "bit": {
+          "set": "marks",
+          "index": 27,
+          "mask": 1
+        }
+      }
+    },
+    "shrine": {
+      "name": "Shrine",
+      "reachedWhen": {
+        "bit": {
+          "set": "marks",
+          "index": 36,
+          "mask": 128
+        }
+      }
+    },
+    "ahm-fen": {
+      "name": "Ahm Fen"
+    },
+    "near-ahm-fen": {
+      "name": "Near Ahm Fen"
+    },
+    "wyndia": {
+      "name": "Wyndia",
+      "reachedWhen": {
+        "bit": {
+          "set": "marks",
+          "index": 40,
+          "mask": 1
+        }
+      }
+    },
+    "fishspot-kasq": {
+      "name": "FishSpot near Kasq Wds"
+    },
+    "pungtap": {
+      "name": "Pung'tap",
+      "reachedWhen": {
+        "bit": {
+          "set": "marks",
+          "index": 41,
+          "mask": 1
+        }
+      }
+    },
+    "kasq-woods": {
+      "name": "Kasq Wds",
+      "reachedWhen": {
+        "bit": {
+          "set": "marks",
+          "index": 40,
+          "mask": 2
+        }
+      }
+    },
+    "sonne": {
+      "name": "Sonne",
+      "reachedWhen": {
+        "bit": {
+          "set": "marks",
+          "index": 35,
+          "mask": 4
+        }
+      }
+    },
+    "mt-yogy": {
+      "name": "Mt. Yogy",
+      "reachedWhen": {
+        "bit": {
+          "set": "marks",
+          "index": 48,
+          "mask": 64
+        }
+      }
+    },
+    "near-mt-yogy": {
+      "name": "Near Mt. Yogy"
+    },
+    "highway": {
+      "name": "Highway",
+      "reachedWhen": {
+        "bit": {
+          "set": "marks",
+          "index": 72,
+          "mask": 128
+        }
+      }
+    },
+    "sanctum": {
+      "name": "Sanctum",
+      "reachedWhen": {
+        "bit": {
+          "set": "marks",
+          "index": 52,
+          "mask": 128
+        }
+      }
+    },
+    "soma": {
+      "name": "Soma"
+    },
+    "chedo": {
+      "name": "Chedo",
+      "reachedWhen": {
+        "bit": {
+          "set": "marks",
+          "index": 63,
+          "mask": 1
+        }
+      }
+    },
+    "castle": {
+      "name": "Castle",
+      "reachedWhen": {
+        "bit": {
+          "set": "marks",
+          "index": 65,
+          "mask": 2
+        }
+      }
+    },
+    "castle-inside": {
+      "name": "Inside the Castle",
+      "reachedWhen": {
+        "bit": {
+          "set": "marks",
+          "index": 66,
+          "mask": 64
+        }
+      }
+    },
+    "castle-later": {
+      "name": "Castle (later)",
+      "reachedWhen": {
+        "bit": {
+          "set": "marks",
+          "index": 88,
+          "mask": 32
+        }
+      }
+    },
+    "hut": {
+      "name": "Hut",
+      "reachedWhen": {
+        "bit": {
+          "set": "marks",
+          "index": 29,
+          "mask": 16
+        }
+      }
+    },
+    "near-hut": {
+      "name": "Near Hut"
+    },
+    "fishspot-hut": {
+      "name": "FishSpot near Hut"
+    },
+    "kwanso": {
+      "name": "Kwanso",
+      "reachedWhen": {
+        "bit": {
+          "set": "marks",
+          "index": 73,
+          "mask": 128
+        }
+      }
+    },
+    "mukto": {
+      "name": "Mukto"
+    },
+    "tomb": {
+      "name": "Tomb",
+      "reachedWhen": {
+        "bit": {
+          "set": "marks",
+          "index": 72,
+          "mask": 4
+        }
+      }
+    },
+    "tomb-first": {
+      "name": "Tomb (at first)",
+      "reachedWhen": {
+        "bit": {
+          "set": "marks",
+          "index": 9,
+          "mask": 2
+        }
+      }
+    },
+    "near-tomb": {
+      "name": "Near Tomb"
+    },
+    "near-tomb-first": {
+      "name": "Near Tomb (at first)",
+      "reachedWhen": {
+        "bit": {
+          "set": "marks",
+          "index": 9,
+          "mask": 16
+        }
+      }
+    },
+    "fishspot-tomb": {
+      "name": "FishSpot near Tomb"
+    },
+    "pauk": {
+      "name": "Pauk",
+      "reachedWhen": {
+        "bit": {
+          "set": "marks",
+          "index": 70,
+          "mask": 1
+        }
+      }
+    },
+    "near-pauk": {
+      "name": "Near Pauk"
+    },
+    "river": {
+      "name": "River"
+    },
+    "near-river": {
+      "name": "Near River"
+    },
+    "chiqua": {
+      "name": "Chiqua",
+      "reachedWhen": {
+        "bit": {
+          "set": "marks",
+          "index": 68,
+          "mask": 2
+        }
+      }
+    },
+    "fishspot-chiqua": {
+      "name": "FishSpot near Chiqua"
+    },
+    "shan-river": {
+      "name": "Shan Rvr"
+    },
+    "koshka": {
+      "name": "Koshka"
+    },
+    "en-jhou": {
+      "name": "En Jhou"
+    },
+    "saldine": {
+      "name": "Saldine",
+      "reachedWhen": {
+        "bit": {
+          "set": "marks",
+          "index": 62,
+          "mask": 8
+        }
+      }
+    },
+    "near-saldine": {
+      "name": "Near Saldine"
+    },
+    "pabpab": {
+      "name": "Pabpab",
+      "reachedWhen": {
+        "bit": {
+          "set": "marks",
+          "index": 60,
+          "mask": 128
+        }
+      }
+    },
+    "near-pabpab": {
+      "name": "Near Pabpab"
+    },
+    "jungle": {
+      "name": "Jungle"
+    },
+    "fishspot-jungle": {
+      "name": "FishSpot near Jungle"
+    },
+    "lyp": {
+      "name": "Lyp",
+      "reachedWhen": {
+        "bit": {
+          "set": "marks",
+          "index": 59,
+          "mask": 64
+        }
+      }
+    },
+    "near-lyp": {
+      "name": "Near Lyp"
+    },
+    "cove": {
+      "name": "Cove",
+      "reachedWhen": {
+        "bit": {
+          "set": "marks",
+          "index": 59,
+          "mask": 8
+        }
+      }
+    },
+    "fishspot-cove": {
+      "name": "FishSpot near Cove"
+    },
+    "aboard": {
+      "name": "Aboard ship",
+      "reachedWhen": {
+        "bit": {
+          "set": "marks",
+          "index": 58,
+          "mask": 128
+        }
+      }
+    },
+    "at-sea": {
+      "name": "At sea",
+      "reachedWhen": {
+        "bit": {
+          "set": "marks",
+          "index": 59,
+          "mask": 32
+        }
+      }
+    },
+    "shikk": {
+      "name": "Shikk",
+      "reachedWhen": {
+        "bit": {
+          "set": "marks",
+          "index": 57,
+          "mask": 8
+        }
+      }
+    },
+    "near-shikk": {
+      "name": "Near Shikk"
+    },
+    "checkpoint": {
+      "name": "Chkpoint",
+      "reachedWhen": {
+        "bit": {
+          "set": "marks",
+          "index": 57,
+          "mask": 2
+        }
+      }
+    },
+    "near-checkpoint": {
+      "name": "Near Chkpoint"
+    },
+    "mt-giga": {
+      "name": "Mt. Giga"
+    },
+    "near-mt-giga": {
+      "name": "Near Mt. Giga",
+      "reachedWhen": {
+        "bit": {
+          "set": "marks",
+          "index": 56,
+          "mask": 128
+        }
+      }
+    },
+    "fane": {
+      "name": "Fane",
+      "reachedWhen": {
+        "bit": {
+          "set": "marks",
+          "index": 57,
+          "mask": 128
+        }
+      }
+    },
+    "ice-peak": {
+      "name": "Ice Peak"
+    },
+    "near-ice-peak": {
+      "name": "Near Ice Peak",
+      "reachedWhen": {
+        "bit": {
+          "set": "marks",
+          "index": 40,
+          "mask": 16
+        }
+      }
+    },
+    "chek": {
+      "name": "Chek",
+      "reachedWhen": {
+        "bit": {
+          "set": "marks",
+          "index": 44,
+          "mask": 1
+        }
+      }
+    },
+    "chek-night": {
+      "name": "Chek (at night)"
+    },
+    "chek-later": {
+      "name": "Chek (later)",
+      "reachedWhen": {
+        "bit": {
+          "set": "marks",
+          "index": 52,
+          "mask": 32
+        }
+      }
+    },
+    "beyond-chek": {
+      "name": "Beyond Chek",
+      "reachedWhen": {
+        "bit": {
+          "set": "marks",
+          "index": 47,
+          "mask": 8
+        }
+      }
+    },
+    "near-chek": {
+      "name": "Near Chek"
+    },
+    "empty-village": {
+      "name": "Abandoned village",
+      "reachedWhen": {
+        "bit": {
+          "set": "marks",
+          "index": 52,
+          "mask": 1
+        }
+      }
+    },
+    "empty-village-later": {
+      "name": "Abandoned village (later)",
+      "reachedWhen": {
+        "bit": {
+          "set": "marks",
+          "index": 52,
+          "mask": 8
+        }
+      }
+    },
+    "sinchon": {
+      "name": "Sinchon",
+      "reachedWhen": {
+        "bit": {
+          "set": "marks",
+          "index": 48,
+          "mask": 1
+        }
+      }
+    },
+    "near-sinchon": {
+      "name": "Near Sinchon",
+      "reachedWhen": {
+        "bit": {
+          "set": "marks",
+          "index": 46,
+          "mask": 64
+        }
+      }
+    },
+    "mt-ryft": {
+      "name": "Mt. Ryft",
+      "reachedWhen": {
+        "bit": {
+          "set": "marks",
+          "index": 53,
+          "mask": 16
+        }
+      }
+    },
+    "road": {
+      "name": "On the road",
+      "reachedWhen": {
+        "bit": {
+          "set": "marks",
+          "index": 17,
+          "mask": 4
+        }
+      }
+    },
+    "world-map": {
+      "name": "On the World Map"
+    },
+    "elsewhere": {
+      "name": "Elsewhere"
+    },
+    "menus": {
+      "name": "Menus"
+    }
+  },
+  "items": {}
+}

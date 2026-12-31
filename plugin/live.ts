@@ -40,10 +40,12 @@ import { vsPack } from './vagrant-story/pack.js';
 import { vsSource } from './vagrant-story/source.js';
 import { xenogearsPack } from './xenogears/pack.js';
 import { xenogearsSource } from './xenogears/source.js';
+import { bof4Pack } from './breath-of-fire-iv/pack.js';
+import { bof4Source } from './breath-of-fire-iv/source.js';
 
 const plugin: PluginModule = {
     id: 'ps1',
-    packs: [ccPack, vsPack, lomPack, sotnPack, fftPack, ctPack, xenogearsPack, ff7Pack, shPack, re2Pack, ff9Pack, mgsPack, re1Pack, suikodenPack, ff8Pack, spyro1Pack, suikoden2Pack, ffivPack, spyro2Pack, srPack].map(withNamedConditions),
-    sources: [ccSource, vsSource, lomSource, sotnSource, fftSource, ctSource, xenogearsSource, ff7Source, shSource, re2Source, ff9Source, mgsSource, re1Source, suikodenSource, ff8Source, spyro1Source, suikoden2Source, ffivSource, spyro2Source, srSource],
+    packs: [ccPack, vsPack, lomPack, sotnPack, fftPack, ctPack, xenogearsPack, ff7Pack, shPack, re2Pack, ff9Pack, mgsPack, re1Pack, suikodenPack, ff8Pack, spyro1Pack, suikoden2Pack, ffivPack, spyro2Pack, srPack, bof4Pack].map(withNamedConditions),
+    sources: [ccSource, vsSource, lomSource, sotnSource, fftSource, ctSource, xenogearsSource, ff7Source, shSource, re2Source, ff9Source, mgsSource, re1Source, suikodenSource, ff8Source, spyro1Source, suikoden2Source, ffivSource, spyro2Source, srSource, bof4Source],
 };
 export default plugin;

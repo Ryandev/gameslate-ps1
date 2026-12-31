@@ -7,6 +7,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { z } from 'zod';
+import { BOF4_REGISTRY_LOCATIONS } from '../plugin/breath-of-fire-iv/reached.ts';
 import { SOTN_REGISTRY_LOCATIONS } from '../plugin/castlevania-sotn/places.ts';
 import { placeReachedWhen } from '../plugin/chrono-cross/missions.ts';
 import { CC_REGISTRY_LOCATIONS } from '../plugin/chrono-cross/places.ts';
@@ -158,6 +159,12 @@ const SPECS = [
                 return [id, reachedWhen ? { name, reachedWhen } : { name }];
             }),
         ),
+    },
+    {
+        id: 'breath-of-fire-iv',
+        title: 'Breath of Fire IV',
+        capabilities: ['location', 'map_2d', 'inventory', 'objectives', 'stats', 'chat_chips'],
+        locations: BOF4_REGISTRY_LOCATIONS,
     },
     {
         id: 'spyro-the-dragon',

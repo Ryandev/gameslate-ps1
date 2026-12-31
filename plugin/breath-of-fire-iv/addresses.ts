@@ -34,8 +34,8 @@ export const BOF4_RAM = {
     fighters: 0x801c79b8,
 } as const;
 
-/** 2, 3 and 4 were seen in a run; the others are documented. What 9 is nobody says, so nothing is read then. */
-export const BOF4_MODE = { loading: 1, field: 2, menu: 3, event: 4, battle: 5, turning: 6, shop: 7, inn: 8, trade: 10 } as const;
+/** 0 (from the start to the first map, the title too), 2, 3, 4 and 5 were seen in a run; the others are documented. What 9 is nobody says, so nothing is read then. */
+export const BOF4_MODE = { title: 0, loading: 1, field: 2, menu: 3, event: 4, battle: 5, turning: 6, shop: 7, inn: 8, trade: 10 } as const;
 
 /** One who walks about. The place is in cells, with 16 bits after the point, and a whole number is a cell's middle. */
 export const BOF4_WALKER = { bytes: 0xfc, x: 12, height: 16, z: 20, floor: 24, facing: 0x4c } as const;

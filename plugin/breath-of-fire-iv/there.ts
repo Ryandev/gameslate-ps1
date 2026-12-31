@@ -1,4 +1,5 @@
 import { guard, type Condition } from '@mabelguide/sdk';
+import { bof4MarkSet } from './marks.js';
 import { BOF4_LISTS, type Bof4Program, type Bof4Spot } from './program.js';
 
 /*
@@ -6,8 +7,6 @@ import { BOF4_LISTS, type Bof4Program, type Bof4Spot } from './program.js';
  * one comes in ("is this the inn?", "has this happened?"). Only questions about the section and the story's marks are
  * understood here; what hangs on another stays unknown, and is taken as there.
  */
-export const BOF4_MARKS_SET = 'marks';
-
 /** Whether something is there: always, never, by the story's marks, or by something not read here (null). */
 export type Bof4When = boolean | Condition | null;
 
@@ -47,8 +46,7 @@ class ListReader {
     private asked(asks: number, at: number): Bof4When {
         if (asks === ASKS_SECTION) return this.program.u8(at) === this.section;
         if (asks !== ASKS_STORY) return null;
-        const [part, bit] = [this.program.u8(at), this.program.u8(at + 1)];
-        return { bit: { set: BOF4_MARKS_SET, index: part * 4 + (bit >> 3), mask: 1 << (bit & 7) } };
+        return bof4MarkSet([this.program.u8(at), this.program.u8(at + 1)]);
     }
 
     /** A question: one or two things asked, and how they are put together. */

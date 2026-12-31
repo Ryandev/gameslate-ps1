@@ -5,7 +5,7 @@ import { seedBof4Console, seedBof4Fight } from './console.fixtures.js';
 import { BOF4_ALL_GROUPS, BOF4_TRACKED, type Bof4EvidenceGroup } from './evidence.js';
 import { bof4IdOf, bof4Room, BOF4_ELSEWHERE_ID, BOF4_WORLD } from './places.js';
 import { readBof4Raw } from './raw.js';
-import { BOF4_MARKS_SET } from './there.js';
+import { BOF4_MARKS_SET } from './marks.js';
 import { BOF4_CHESTS_SET, BOF4_FINDS_SET } from './treasure.js';
 import { bof4Source, bof4SourceFor, bof4State } from './source.js';
 
@@ -64,7 +64,7 @@ describe('BOF4-08: what is read, and from where', () => {
         expect(state?.flagSets?.[BOF4_MARKS_SET]?.[9]).toBe(0x20);
         expect(state?.flagSets?.[BOF4_CHESTS_SET]).toEqual([...Array<number>(21).fill(0), 8]);
         expect(state?.flagSets?.[BOF4_FINDS_SET]).toEqual([0, 0, 0, 0, 0, 2]);
-        expect(readBof4Raw(seedBof4Console().memory)?.party[0]?.experience).toBe(7001);
+        expect(readBof4Raw(seedBof4Console().memory)).toMatchObject({ party: [{ experience: 7001 }, {}, {}] });
     });
 
     it('BOF4-12: says a scene and a battle apart, stays as it is with the menu open, and has no spot while a map is on its way or isn’t on the Map', () => {
@@ -101,7 +101,7 @@ describe('BOF4-08: what is read, and from where', () => {
     });
 
     it.each<[string, (psx: Console) => void]>([
-        ['a mode nobody knows', psx => psx.write(BOF4_RAM.mode, 2, 0)],
+        ['a mode nobody knows', psx => psx.write(BOF4_RAM.mode, 2, 9)],
         ['loading', psx => psx.write(BOF4_RAM.mode, 2, BOF4_MODE.loading)],
         ['an empty party', psx => [0, 1, 2].forEach(i => psx.write(BOF4_RAM.save + BOF4_SAVE.party + i, 1, BOF4_NOBODY))],
         ['the same one twice', psx => psx.write(BOF4_RAM.save + BOF4_SAVE.party + 1, 1, 1)],
@@ -111,6 +111,10 @@ describe('BOF4-08: what is read, and from where', () => {
         expect(stateOf(psx)).not.toBeNull();
         change(psx);
         expect(stateOf(psx)).toBeNull();
+    });
+
+    it('BOF4-08: says it is the title, and nothing of the last game, while none is played', () => {
+        expect(stateOf(seedBof4Console(BOF4_MODE.title))).toEqual({ phase: 'title', provenance: { source: 'ram', asOf: 1 }, locationId: 'menus', position: null, inventory: [], objectives: {}, flags: {} });
     });
 
     it('gives nothing when any one read fails', () => {

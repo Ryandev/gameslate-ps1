@@ -1,6 +1,6 @@
 # Breath of Fire IV
 
-On the maintainer's list of games to add; not offered yet (2026-12-31). So far: every place from the disc, with its ways out and its treasure, and the reader.
+On the maintainer's list of games to add. Every place from the disc, the story, the masters, and the reader (2026-12-31).
 
 - **BOF4-01** The maps are built from the US release only; another disc, or none, gives nothing and says which one is needed.
 - **BOF4-02** What can be walked is worked out by the game's own rules: walls, rails and ledges stop, a stair leads to the floor above or
@@ -23,3 +23,12 @@ On the maintainer's list of games to add; not offered yet (2026-12-31). So far: 
 - **BOF4-12** On the World Map the page says so, in place of a map it hasn't got.
 - **BOF4-13** In a fight HP and AP are the ones the game's screen shows, as they change; before and after it, the ones each has. While the winnings
   are shown the page stays where the fight was.
+- **BOF4-14** Main Quests has the story in steps, and Next the one to do now. Each ends by one mark of the game's own that is set where the step sends the player, and that nothing there
+  takes back. A step and its chapter are told once the step before is over. One done before its turn leaves Next where it is.
+- **BOF4-15** A step says where to go and the one trick, never what happens there. It names somebody only once the player has met them, and no title names anybody. Who the other
+  traveller is, is said nowhere.
+- **BOF4-16** Ref has the masters, with where each lives, what they want to see and how much of it, as the disc has it; and what is worth a trip. Each is told once the story has been there.
+- **BOF4-17** What goes away is told while it can still be had, and no longer. Only what the disc's own lists take away counts.
+- **BOF4-18** What can be held is shown in the game's own lists, by the names the disc gives, while it is held.
+- **BOF4-19** The line at the top says where, who leads and their HP, and the zenny; nothing on the title. No place's name names one of the party.
+- **BOF4-20** A place counts as come to once a step that ends there is over, so a save played without Mabel names those places too.

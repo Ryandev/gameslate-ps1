@@ -1,0 +1,271 @@
+{
+  "gameId": "breath-of-fire-iv",
+  "title": "Breath of Fire IV",
+  "builds": [
+    {
+      "id": "SLUS-01324.33c88cff",
+      "label": "US (SLUS_013.24)",
+      "verification": "attract_only"
+    }
+  ],
+  "map": {
+    "status": "partial",
+    "assetSource": "local_rom",
+    "geometry": "textured_2d",
+    "layers": "multi_floor",
+    "actors": {
+      "enemies": "none",
+      "npcs": "none",
+      "rivalsOrPlayers": "none"
+    }
+  },
+  "vitals": [
+    "level",
+    "hp",
+    "ap",
+    "zenny",
+    "playtimeMs"
+  ],
+  "icons": "none",
+  "reference": [
+    "while_you_can",
+    "masters",
+    "on_the_side",
+    "how_to_play"
+  ],
+  "links": [],
+  "features": {
+    "map.follow": {
+      "state": "yes"
+    },
+    "map.notes": {
+      "state": "yes"
+    },
+    "map.render": {
+      "state": "yes",
+      "seen": "Seen in the app, on a phone and an iPad, on states from the runs and on ones made for it."
+    },
+    "map.outline": {
+      "state": "yes",
+      "seen": "Seen in the app, on a phone and an iPad, on states from the runs and on ones made for it."
+    },
+    "map.hybrid": {
+      "state": "no"
+    },
+    "map.tilt3d": {
+      "state": "na"
+    },
+    "map.rotate": {
+      "state": "yes",
+      "seen": "Every map turns with two fingers, in every game."
+    },
+    "map.heightShading": {
+      "state": "na"
+    },
+    "map.floors": {
+      "state": "yes",
+      "seen": "Seen in the app, on a phone and an iPad, on states from the runs and on ones made for it."
+    },
+    "map.floorNames": {
+      "state": "partial",
+      "note": "The inn and the shops have names. The game has none for other rooms, which are numbered."
+    },
+    "map.floorsBelow": {
+      "state": "no"
+    },
+    "map.wholeMap": {
+      "state": "no"
+    },
+    "map.everyArea": {
+      "state": "partial",
+      "note": "All 105 places were built from the US disc. The World Map isn’t drawn."
+    },
+    "map.playerPosition": {
+      "state": "yes",
+      "seen": "Compared with the game’s own screens on runs from a new game."
+    },
+    "map.playerHeading": {
+      "state": "yes",
+      "seen": "Compared with the game’s own screens on runs from a new game."
+    },
+    "map.fogOfWar": {
+      "state": "no"
+    },
+    "map.secretAreasHidden": {
+      "state": "no"
+    },
+    "map.enemies": {
+      "state": "na"
+    },
+    "map.enemyPictures": {
+      "state": "na"
+    },
+    "map.enemyHealthBars": {
+      "state": "no"
+    },
+    "map.enemyTips": {
+      "state": "no"
+    },
+    "map.bosses": {
+      "state": "no"
+    },
+    "map.bossTips": {
+      "state": "no"
+    },
+    "map.people": {
+      "state": "no"
+    },
+    "map.rivals": {
+      "state": "na"
+    },
+    "map.items": {
+      "state": "yes",
+      "seen": "Every chest, bag and hidden thing in the disc’s own lists: 207 of them."
+    },
+    "map.exits": {
+      "state": "yes",
+      "seen": "Seen in the app, on a phone and an iPad, on states from the runs and on ones made for it."
+    },
+    "map.stairLinks": {
+      "state": "yes",
+      "seen": "Seen in the app, on a phone and an iPad, on states from the runs and on ones made for it."
+    },
+    "map.pointsOfInterest": {
+      "state": "no"
+    },
+    "map.clearsFound": {
+      "state": "no"
+    },
+    "map.nextMarked": {
+      "state": "no"
+    },
+    "map.routes": {
+      "state": "no"
+    },
+    "items.carried": {
+      "state": "yes",
+      "seen": "Compared with the game’s own screens on runs from a new game."
+    },
+    "items.equipment": {
+      "state": "yes",
+      "seen": "Compared with the game’s own screens on runs from a new game."
+    },
+    "items.counts": {
+      "state": "yes",
+      "seen": "Compared with the game’s own screens on runs from a new game."
+    },
+    "items.vitals": {
+      "state": "yes",
+      "seen": "Compared with the game’s own screens on runs from a new game."
+    },
+    "items.level": {
+      "state": "yes",
+      "seen": "Compared with the game’s own screens on runs from a new game."
+    },
+    "items.gamePictures": {
+      "state": "no"
+    },
+    "items.details": {
+      "state": "no"
+    },
+    "items.whereToFind": {
+      "state": "no"
+    },
+    "items.showOnMap": {
+      "state": "no"
+    },
+    "missions.main": {
+      "state": "partial",
+      "note": "The story’s chapters, each ticked as you go. No whole story was played beside it yet."
+    },
+    "missions.walkthrough": {
+      "state": "partial",
+      "note": "The whole story, 129 steps. When a step ends comes from the disc’s own scripts; no whole story was played beside it yet."
+    },
+    "missions.side": {
+      "state": "no"
+    },
+    "missions.optionalBosses": {
+      "state": "no"
+    },
+    "missions.requirements": {
+      "state": "partial",
+      "note": "What each master asks, from the disc’s own lists, in Ref. How far you are isn’t shown."
+    },
+    "missions.collectibles": {
+      "state": "no"
+    },
+    "missions.showOnMap": {
+      "state": "no"
+    },
+    "missions.timeline": {
+      "state": "na"
+    },
+    "ref.controls": {
+      "state": "yes",
+      "seen": "Seen in the app, on a phone and an iPad, on states from the runs and on ones made for it."
+    },
+    "ref.controllerPicture": {
+      "state": "yes",
+      "seen": "Seen in the app, on a phone and an iPad, on states from the runs and on ones made for it."
+    },
+    "ref.onScreen": {
+      "state": "no"
+    },
+    "ref.howToPlay": {
+      "state": "yes",
+      "seen": "Seen in the app, on a phone and an iPad, on states from the runs and on ones made for it."
+    },
+    "ref.moves": {
+      "state": "no"
+    },
+    "ref.moveButtons": {
+      "state": "no"
+    },
+    "ref.enemies": {
+      "state": "no"
+    },
+    "ref.enemyPictures": {
+      "state": "no"
+    },
+    "ref.enemyWeaknesses": {
+      "state": "no"
+    },
+    "ref.enemyFilters": {
+      "state": "no"
+    },
+    "ref.storySoFar": {
+      "state": "no"
+    },
+    "ref.backstory": {
+      "state": "no"
+    },
+    "ref.people": {
+      "state": "no"
+    },
+    "ref.fillsInAsYouPlay": {
+      "state": "yes",
+      "seen": "A test opens the masters and trips as the story’s marks go on."
+    },
+    "chat.knowsYourGame": {
+      "state": "yes",
+      "seen": "What the chat is told was read on the runs: the place, who leads, the zenny and that a fight is on."
+    },
+    "chat.suggestions": {
+      "state": "partial",
+      "note": "One question to start from."
+    },
+    "chat.hints": {
+      "state": "no"
+    }
+  },
+  "pictures": [],
+  "notInGameReasons": {
+    "map.tilt3d": "Each place is drawn flat, seen from above",
+    "map.heightShading": "Each place is drawn flat, with its height painted in",
+    "map.rivals": "Nobody races you",
+    "map.enemies": "Nearly every enemy is met at random, and is not there to see before the fight",
+    "map.enemyPictures": "Nearly every enemy is met at random, and is not there to see before the fight",
+    "missions.timeline": "Nothing in the game happens at a set time"
+  }
+}

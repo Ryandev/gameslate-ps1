@@ -619,6 +619,32 @@
           "sha1": "a7b4a52966db2576995c7b8236ca6d472dc33bcb"
         }
       ]
+    },
+    {
+      "id": "breath-of-fire-iv",
+      "title": "Breath of Fire IV",
+      "aliases": ["bof4"],
+      "inputs": [
+        {
+          "label": "Breath of Fire IV (US, SLUS-01324)",
+          "folders": [
+            "~/.local/share/chimera/content/ps1",
+            "~/Emulation/roms/psx",
+            "~/ROMs/psx",
+            "~/Games/PSX"
+          ],
+          "extensions": [".bin", ".cue", ".iso", ".img"]
+        }
+      ],
+      "builds": [
+        {
+          "id": "SLUS-01324.33c88cff",
+          "name": "SLUS-01324 (Breath of Fire IV US)",
+          "kind": "image",
+          "sha1s": ["ccf902616e6275adec54392302d6cbde9b3b1380", "24be71b32aeb52a930bc08dccda5db61e904de8a"]
+        }
+      ],
+      "mapsSince": "0.21.0"
     }
   ],
   "credits": [
@@ -786,6 +812,26 @@
       "name": "AetherKnight and Caves of Narshe",
       "for": "a shared save used to verify addresses: Final Fantasy IV",
       "url": "https://www.cavesofnarshe.com/ff4/downloads/"
+    },
+    {
+      "name": "plaught-armor, and nadiv",
+      "for": "Breath of Fire IV: where its values are kept in memory (facts only)",
+      "url": "https://github.com/plaught-armor/bof4-recomp"
+    },
+    {
+      "name": "Red Herring",
+      "for": "Breath of Fire IV: a character’s record, who fights, and the masters (facts only)",
+      "url": "https://github.com/glitch-in-the-herring/bof4-notes"
+    },
+    {
+      "name": "ChimeraGaming",
+      "for": "Breath of Fire IV: the masters, fishing and what is held (facts only)",
+      "url": "https://github.com/ChimeraGaming/BreathOfFireKnowledgeBase"
+    },
+    {
+      "name": "rages4calm",
+      "for": "Breath of Fire IV: the order of the story’s marks and how many chests there are (facts only)",
+      "url": "https://github.com/rages4calm/BreathOfFire4PSXRecomp"
     },
     {
       "name": "Zod",

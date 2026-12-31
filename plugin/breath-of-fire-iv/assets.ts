@@ -6,7 +6,7 @@ import { Bof4Disc, type Bof4Map } from './disc.js';
 import { readBof4Ground, type Bof4Start } from './ground.js';
 import { bof4Layer, bof4Picture, type Bof4Drawn, type Bof4Level } from './map.js';
 import { BOF4_LEFT_OUT, BOF4_PLACES, type Bof4Place } from './places.js';
-import { bof4MapName } from './program.js';
+import { bof4MapName } from './map-number.js';
 import { bof4RoomKey, bof4RoomNames, inWalkingOrder, type Bof4RoomKind, type Bof4RoomNames } from './rooms.js';
 import { bof4FigureOf, bof4StandsAt, BOF4_THERE } from './there.js';
 import { bof4LootName } from './treasure.js';

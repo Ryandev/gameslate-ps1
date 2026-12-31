@@ -10,7 +10,7 @@ import { isBof4StepOpen, readBof4Ground } from './ground.js';
 import { bof4Edges, bof4Triangles } from './outline.js';
 import { paintBof4Floor } from './paint.js';
 import { BOF4_LEFT_OUT, BOF4_PLACES, bof4IdOf, bof4PlaceOf, bof4Room } from './places.js';
-import { bof4MapName, bof4MapOf } from './program.js';
+import { bof4MapName, bof4MapOf } from './map-number.js';
 import { bof4Vram } from './textures.js';
 
 const [o, W, X] = [OPEN, WALL, EXIT];

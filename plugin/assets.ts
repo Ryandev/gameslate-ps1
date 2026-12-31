@@ -29,6 +29,8 @@ import { SH_GAME_ID } from './silent-hill/addresses.js';
 import { shExtractorFor } from './silent-hill/assets.js';
 import { srAssets } from './soul-reaver/assets.js';
 import { SR_GAME_ID } from './soul-reaver/places.js';
+import { bof4Assets } from './breath-of-fire-iv/assets.js';
+import { BOF4_GAME_ID } from './breath-of-fire-iv/places.js';
 import { suikodenAssets } from './suikoden/assets.js';
 import { SUIKODEN_GAME_ID } from './suikoden/places.js';
 import { SPYRO2_GAME_ID } from './spyro-2/addresses.js';
@@ -60,6 +62,7 @@ const assets: PluginAssetsModule = {
         [MGS_GAME_ID, () => mgsExtractorFor()],
         [RE1_GAME_ID, re1Extractor],
         [SUIKODEN_GAME_ID, () => suikodenAssets],
+        [BOF4_GAME_ID, () => bof4Assets],
         [SPYRO1_GAME_ID, () => spyro1ExtractorFor()],
         [SUIKODEN2_GAME_ID, () => suikoden2Assets],
         [FFIV_GAME_ID, () => ffivAssets],

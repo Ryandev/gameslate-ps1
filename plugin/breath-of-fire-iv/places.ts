@@ -1,5 +1,5 @@
 import { guardNotNull } from '@mabelguide/sdk';
-import { bof4MapId, type Bof4MapKind } from './program.js';
+import { bof4MapId, type Bof4MapKind } from './map-number.ts';
 
 /*
  * The places of the game, each with the game's own files for it. A name is the one the game's World Map gives it; where
@@ -8,6 +8,8 @@ import { bof4MapId, type Bof4MapKind } from './program.js';
  * and at another, each is a place of its own, so that the later one's name stays back until it is come to.
  */
 export const BOF4_GAME_ID = 'breath-of-fire-iv';
+/** The title, with no game played. */
+export const BOF4_MENUS_ID = 'menus';
 /** Anywhere the Map has nothing for: a scene nobody walks in. */
 export const BOF4_ELSEWHERE_ID = 'elsewhere';
 export const BOF4_WORLD = { id: 'world-map', name: 'On the World Map', file: 'E005' } as const;

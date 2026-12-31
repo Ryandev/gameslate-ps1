@@ -1,6 +1,6 @@
 import { guardNotNull, type MapLandmark } from '@mabelguide/sdk';
 import { BOF4_AGAIN, BOF4_WORLD, bof4PlaceOf, type Bof4Place } from './places.js';
-import { bof4MapName } from './program.js';
+import { bof4MapName } from './map-number.js';
 import type { Bof4Exit } from './ways.js';
 
 /*

@@ -40,6 +40,8 @@ import { RE2_BUILDS } from './resident-evil-2/addresses.js';
 import { seedRe2Console } from './resident-evil-2/console.fixtures.js';
 import { RE1_BUILD, RE1_RAM, RE1_TITLE_STEPS } from './resident-evil-1/addresses.js';
 import { seedRe1Console } from './resident-evil-1/console.fixtures.js';
+import { BOF4_MODE } from './breath-of-fire-iv/addresses.js';
+import { seedBof4Console } from './breath-of-fire-iv/console.fixtures.js';
 import { SUIKODEN_RAM } from './suikoden/addresses.js';
 import { seedSuikodenConsole } from './suikoden/console.fixtures.js';
 import { SUIKODEN2_MODE } from './suikoden-ii/addresses.js';
@@ -145,6 +147,7 @@ const SCREENS: Readonly<Record<string, readonly Screen[]>> = {
         ['title', 'title', () => seedMgsConsole('title')],
         ['a save loading', 'title', () => change(seedMgsConsole('title'), psx => psx.writeU32(MGS_RAM.loading, 1))],
     ],
+    'breath-of-fire-iv': [['title', 'title', () => seedBof4Console(BOF4_MODE.title)]],
     suikoden: [['title', 'title', () => change(seedSuikodenConsole(), psx => psx.writeU32(SUIKODEN_RAM.running, 0x800c98ec))]],
     'spyro-2': [['title', 'title', () => seedSpyro2Console(SPYRO2_DOING.title)]],
     'spyro-the-dragon': [['title', 'title', () => seedSpyro1Console(SPYRO1_DOING.title)]],

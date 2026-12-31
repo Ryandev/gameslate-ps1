@@ -1,4 +1,5 @@
-import { BOF4_LISTS, bof4Cells, bof4ListOf, bof4MapOf, type Bof4Program, type Bof4Spot } from './program.js';
+import { bof4MapOf } from './map-number.js';
+import { BOF4_LISTS, bof4Cells, bof4ListOf, type Bof4Program, type Bof4Spot } from './program.js';
 
 /*
  * The ways out of a room, as its map's own list has them. Most name a map; a few numbers mean something else, and one

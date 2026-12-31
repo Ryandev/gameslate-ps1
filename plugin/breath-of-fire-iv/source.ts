@@ -2,25 +2,26 @@ import type { GameState } from '@mabelguide/sdk';
 import type { GamePlugin } from '@mabelguide/sdk/plugin';
 import { BOF4_BUILD, BOF4_MODE } from './addresses.js';
 import { BOF4_TRACKED, type Bof4EvidenceGroup } from './evidence.js';
-import { BOF4_ELSEWHERE_ID, BOF4_GAME_ID, bof4PlaceOf, bof4Room, BOF4_WORLD } from './places.js';
-import { bof4MapName } from './program.js';
+import { BOF4_HELD_LISTS } from './names.js';
+import { BOF4_ELSEWHERE_ID, BOF4_GAME_ID, BOF4_MENUS_ID, bof4PlaceOf, bof4Room, BOF4_WORLD } from './places.js';
+import { bof4MapName } from './map-number.js';
 import { BOF4_CHESTS_SET, BOF4_FINDS_SET } from './treasure.js';
-import { BOF4_MARKS_SET } from './there.js';
+import { BOF4_MARKS_SET } from './marks.js';
 import { readBof4Raw, type Bof4Person, type Bof4Raw } from './raw.js';
 
 type Tracked = ReadonlySet<Bof4EvidenceGroup>;
 type PersonKey = Exclude<keyof Bof4Person, 'experience'>;
 const HEALTH = ['who', 'hp', 'maxHp', 'ap', 'maxAp'] as const satisfies readonly PersonKey[];
 const GEAR = ['level', 'weapon', 'armor', 'other'] as const satisfies readonly PersonKey[];
+/** What is said of each in the party. */
+export const BOF4_PERSON_KEYS = ['who', 'level', 'hp', 'maxHp', 'ap', 'maxAp', 'weapon', 'armor', 'other'] as const satisfies readonly PersonKey[];
 export const bof4PersonCounter = (slot: number, key: PersonKey): string => `member${slot + 1}_${key}`;
-/** The lists of what is held, in the game's order. */
-const LISTS = ['item', 'weapon', 'armor', 'other', 'key'] as const;
 const MINUTE_MS = 60_000;
 
 const heldCounters = ({ held }: Bof4Raw): Record<string, number> => {
     const counters: Record<string, number> = {};
     for (const { list, item, count } of held) {
-        const id = `${LISTS[list] ?? 'thing'}_${item}`;
+        const id = `${BOF4_HELD_LISTS[list] ?? 'thing'}_${item}`;
         counters[id] = (counters[id] ?? 0) + count;
     }
     return counters;
@@ -28,8 +29,9 @@ const heldCounters = ({ held }: Bof4Raw): Record<string, number> => {
 const partyCounters = ({ party }: Bof4Raw, keys: readonly PersonKey[]): Record<string, number> => Object.fromEntries(party.flatMap((person, slot) => keys.map(key => [bof4PersonCounter(slot, key), person[key]])));
 
 /** The state, or null while the place isn't proven yet. */
-export function bof4State(raw: Bof4Raw, asOf: number, tracked: Tracked = BOF4_TRACKED): GameState | null {
+export function bof4State(raw: Bof4Raw | 'title', asOf: number, tracked: Tracked = BOF4_TRACKED): GameState | null {
     if (!tracked.has('place')) return null;
+    if (raw === 'title') return { phase: 'title', provenance: { source: 'ram', asOf }, locationId: BOF4_MENUS_ID, position: null, inventory: [], objectives: {}, flags: {} };
     const file = bof4MapName(raw.map);
     const place = bof4PlaceOf(file);
     const { leader } = raw;
@@ -60,7 +62,7 @@ export function bof4State(raw: Bof4Raw, asOf: number, tracked: Tracked = BOF4_TR
 export const bof4SourceFor = (tracked: Tracked = BOF4_TRACKED): GamePlugin => ({
     gameId: BOF4_GAME_ID,
     stateSchemaVersion: 2,
-    capabilities: ['location', 'map_2d', 'inventory', 'stats'],
+    capabilities: ['location', 'map_2d', 'inventory', 'stats', 'objectives', 'chat_chips'],
     supportedBuildIds: new Map([[BOF4_BUILD, { region: 'Breath of Fire IV (US)' }]]),
     executableHints: [],
     createSession: memory => ({

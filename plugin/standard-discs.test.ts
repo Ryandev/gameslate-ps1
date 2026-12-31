@@ -45,6 +45,7 @@ const STANDARD: Readonly<Record<string, string>> = {
     'SLUS-01360.29b021c5': 'a84f64d3281b8b5122536a8954629629d0efd9a5',
     'SCUS-94425.cdc0917c': 'b3a28f8c5ec02dfbd1f9bd47adbe1d75186a5d3f',
     'SLUS-00708.3773b4d3': 'a7b4a52966db2576995c7b8236ca6d472dc33bcb',
+    'SLUS-01324.33c88cff': '24be71b32aeb52a930bc08dccda5db61e904de8a',
 };
 
 /** Why a build's standard copy isn't pinned, in one line. Each goes once it is. */

@@ -96,6 +96,7 @@ const GAMES: Readonly<Record<string, PadNotes>> = {
     'final-fantasy-iv': { sets: ['shared'] },
     'spyro-2': { sets: ['shared'], withoutButtons: ['how_sparx', 'how_found'] },
     'soul-reaver': { sets: ['shared'] },
+    'breath-of-fire-iv': { sets: ['shared'] },
 };
 
 const howTo = (pack: GamePack) => {

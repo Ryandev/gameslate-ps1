@@ -6,7 +6,7 @@ import { isBof4Exit } from './block.js';
 import { openRom, ROM, romInput, wholeGame } from './disc.fixtures.js';
 import { Bof4Disc } from './disc.js';
 import { BOF4_AGAIN, BOF4_LEFT_OUT, BOF4_NO_PLACE, BOF4_PLACES, BOF4_WORLD, bof4PlaceOf } from './places.js';
-import { bof4MapName } from './program.js';
+import { bof4MapName } from './map-number.js';
 import { bof4LootName } from './treasure.js';
 
 const pinsOf = (disc: Bof4Disc, id: string): MapLandmark[] =>
