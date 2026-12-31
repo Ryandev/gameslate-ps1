@@ -78,12 +78,12 @@ function partyNowIn(memory: GameMemory): Ff8Raw['partyNow'] | Failed {
  */
 function fightersIn(memory: GameMemory, program: number, { party }: Ff8Save): Ff8Fighter[] | Failed {
     if (program !== FF8_PROGRAM.battle) return [];
-    const { stride, slots, flags, isThere, hp, maxHp, kind, level, firstEnemy } = FF8_FIGHTER;
+    const { stride, slots, flags, isThere, hp, maxHp, kind, level, firstEnemy, enemyKinds } = FF8_FIGHTER;
     const body = memory.read(at(FF8_RAM.fighters), stride * slots);
     if (!body) return FAILED;
     const there = Array.from({ length: slots }, (_, slot) => ({ slot, from: slot * stride }))
         .filter(({ from }) => (body.readUInt32LE(from + flags) & isThere) !== 0)
-        .map(({ slot, from }) => ({ slot, hp: body.readInt32LE(from + hp), maxHp: body.readInt32LE(from + maxHp), kind: body.readUInt8(from + kind), level: body.readUInt8(from + level) }));
+        .map(({ slot, from }) => ({ slot, hp: body.readInt32LE(from + hp), maxHp: body.readInt32LE(from + maxHp), kind: body.readUInt8(from + kind) - (slot < firstEnemy ? 0 : enemyKinds), level: body.readUInt8(from + level) }));
     const isSetUp = there.some(({ slot }) => slot < firstEnemy) && there.every(f =>
         f.hp >= 0 && f.hp <= f.maxHp && f.maxHp > 0 && f.level > 0 && f.level <= FF8_LEVEL.most && (f.slot >= firstEnemy || f.kind === party[f.slot]?.who));
     return isSetUp ? there : [];

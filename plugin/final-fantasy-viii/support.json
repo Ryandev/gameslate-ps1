@@ -72,13 +72,14 @@
       "state": "no"
     },
     "map.tilt3d": {
-      "state": "na"
+      "state": "no"
     },
     "map.rotate": {
       "state": "no"
     },
     "map.heightShading": {
-      "state": "na"
+      "state": "yes",
+      "seen": "Looked at in pictures of the app at a shared save on disc 2, by somebody who didn’t build it. Not beside the game running."
     },
     "map.floors": {
       "state": "no"
@@ -90,7 +91,8 @@
       "state": "na"
     },
     "map.wholeMap": {
-      "state": "no"
+      "state": "yes",
+      "seen": "Looked at in pictures of the app at a real point of disc 2, by somebody who didn’t build it. Not beside the game running."
     },
     "map.everyArea": {
       "state": "yes",
@@ -111,10 +113,10 @@
       "state": "no"
     },
     "map.enemies": {
-      "state": "na"
+      "state": "no"
     },
     "map.enemyPictures": {
-      "state": "na"
+      "state": "no"
     },
     "map.enemyHealthBars": {
       "state": "no"
@@ -123,13 +125,16 @@
       "state": "no"
     },
     "map.bosses": {
-      "state": "no"
+      "state": "yes",
+      "seen": "Looked at in pictures of the app at a shared save on disc 2, by somebody who didn’t build it. Not beside the game running."
     },
     "map.bossTips": {
-      "state": "no"
+      "state": "yes",
+      "seen": "Looked at in pictures of the app at a shared save on disc 2, by somebody who didn’t build it. Not beside the game running."
     },
     "map.people": {
-      "state": "no"
+      "state": "partial",
+      "note": "Those who play for a rare card or are part of a side quest. Nobody else has a mark."
     },
     "map.rivals": {
       "state": "na"
@@ -185,21 +190,24 @@
       "note": "Everyone’s face, the Guardian Forces and the cards. Items have only a name, as in the game."
     },
     "items.details": {
-      "state": "no"
+      "state": "yes",
+      "seen": "Looked at in pictures of the app at a real point of disc 2, by somebody who didn’t build it. Not beside the game running."
     },
     "items.whereToFind": {
-      "state": "no"
+      "state": "yes",
+      "seen": "Looked at in pictures of the app at a real point of disc 2, by somebody who didn’t build it. Not beside the game running."
     },
     "items.showOnMap": {
-      "state": "no"
+      "state": "yes",
+      "seen": "Looked at in pictures of the app at a real point of disc 2, by somebody who didn’t build it. Not beside the game running."
     },
     "missions.main": {
       "state": "partial",
       "note": "The story’s chapters stand in for a list of missions: the walkthrough ticks them as you go."
     },
     "missions.walkthrough": {
-      "state": "partial",
-      "note": "116 steps, each over at a count the story sets. No whole story was played beside it yet."
+      "state": "yes",
+      "seen": "Looked at in pictures of the app at a real point of disc 2, by somebody who didn’t build it. Not beside the game running."
     },
     "missions.side": {
       "state": "partial",
@@ -214,8 +222,8 @@
       "note": "Side quests say what they need, where they need something."
     },
     "missions.collectibles": {
-      "state": "partial",
-      "note": "Guardian Forces, cards, magazines, Timber Maniacs. Not looked at yet by anybody who didn’t build it."
+      "state": "yes",
+      "seen": "Looked at in pictures of the app at a real point of disc 2, by somebody who didn’t build it. Not beside the game running."
     },
     "missions.showOnMap": {
       "state": "partial",
@@ -240,10 +248,12 @@
       "seen": "Seen in the app, on a phone and an iPad, on states made from a shared save."
     },
     "ref.moves": {
-      "state": "no"
+      "state": "yes",
+      "seen": "Looked at in pictures of the app at a real point of disc 2, by somebody who didn’t build it. Not beside the game running."
     },
     "ref.moveButtons": {
-      "state": "no"
+      "state": "partial",
+      "note": "The buttons of Zell’s moves, and R1 for Squall and Irvine."
     },
     "ref.enemies": {
       "state": "yes",
@@ -258,20 +268,24 @@
       "seen": "From the player’s own discs, seen in the app."
     },
     "ref.enemyFilters": {
-      "state": "no"
+      "state": "yes",
+      "seen": "Looked at in pictures of the app at a shared save on disc 2, by somebody who didn’t build it. Not beside the game running."
     },
     "ref.storySoFar": {
-      "state": "no"
+      "state": "yes",
+      "seen": "Looked at in pictures of the app at a real point of disc 2, by somebody who didn’t build it. Not beside the game running."
     },
     "ref.backstory": {
-      "state": "no"
+      "state": "yes",
+      "seen": "Looked at in pictures of the app at a real point of disc 2, by somebody who didn’t build it. Not beside the game running."
     },
     "ref.people": {
-      "state": "no"
+      "state": "yes",
+      "seen": "Looked at in pictures of the app at a real point of disc 2, by somebody who didn’t build it. Not beside the game running."
     },
     "ref.fillsInAsYouPlay": {
-      "state": "partial",
-      "note": "The story’s fights and the enemies appear as you come past them. How to Play is open from the start."
+      "state": "yes",
+      "seen": "Looked at in pictures of the app at a real point of disc 2, by somebody who didn’t build it. Not beside the game running."
     },
     "chat.knowsYourGame": {
       "state": "partial",
@@ -287,13 +301,9 @@
   },
   "pictures": [],
   "notInGameReasons": {
-    "map.tilt3d": "Each place is one painting, seen from one side",
-    "map.heightShading": "Each place is one painting, with its height painted in",
     "map.floorsBelow": "Places have no floors to show",
     "map.stairLinks": "Places have no floors to change",
     "map.rivals": "Nobody races you",
-    "map.enemies": "Nearly every enemy is met at random, and is not there to see before the fight",
-    "map.enemyPictures": "Nearly every enemy is met at random, and is not there to see before the fight",
     "missions.timeline": "Nothing in the game happens at a set time",
     "map.floorNames": "Places have no floors to name"
   }

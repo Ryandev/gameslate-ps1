@@ -67,6 +67,11 @@ describe('Final Fantasy VIII’s story in steps', () => {
         }
     });
 
+    it('FF8-31: opens its place on the Map from Next, but for the two done out on the World Map with nowhere to go in', () => {
+        expect(drawn.filter(s => s.pinId === undefined).map(s => s.id)).toEqual(['step_orphanage_sea', 'step_ram']);
+        expect(FF8_STEPS.filter(s => s.place === 'world' && s.way === undefined).map(s => s.id)).toEqual(['step_orphanage_sea', 'step_ram']);
+    });
+
     it('FF8-15: has short words, and none that tells who is fought', () => {
         const enemies = FF8_STEPS.flatMap(s => (s.fight ? s.fight.name.split(/, then | and |, /) : [])).map(n => n.replace(/^(?:Two|two|The) /, ''));
         expect(enemies.length).toBeGreaterThan(25);

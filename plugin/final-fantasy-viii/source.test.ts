@@ -3,8 +3,9 @@ import { Bytes, guardNotNull } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import plugin from '../live.js';
 import { readsThatDontAbort } from '../fake-psx.js';
-import { FF8_BUILDS, FF8_PART, FF8_PARTY_NOW, FF8_PROGRAM, FF8_RAM, FF8_SAVE, FF8_WALKER } from './addresses.js';
+import { FF8_BUILDS, FF8_FIGHTER, FF8_PART, FF8_PARTY_NOW, FF8_PROGRAM, FF8_RAM, FF8_SAVE, FF8_WALKER } from './addresses.js';
 import { DISC, putFighter, seedFf8Console, seedSave } from './console.fixtures.js';
+import { FF8_ENEMY_NAMES } from './enemy-names.js';
 import { FF8_ALL_GROUPS, FF8_EVIDENCE_GROUPS, FF8_TRACKED, type Ff8EvidenceGroup } from './evidence.js';
 import { FF8_PEOPLE, FF8_WEAPONS, ff8WeaponHeld } from './names.js';
 import { FF8_FIRST_FIELD, FF8_FIRST_PLACE, FF8_GAME_ID, FF8_MARKS_SET, FF8_MENUS_ID, FF8_WORLD_ID } from './places.js';
@@ -348,6 +349,15 @@ describe('FF8-36: a fight as it goes', () => {
         putFighter(psx, { slot: 3, hp: 40, maxHp: 77, kind: 82 });
         expect(known(psx).counters).toMatchObject({ enemiesLeft: 1, enemy1Hp: 40 });
         expect(known(psx).counters).not.toHaveProperty('enemy1Who');
+    });
+    it('names an enemy as the game’s own Scan does', () => {
+        /* the bytes of a fight on disc 2, whose Scan page said: Gayla, LEVEL 36, HP 3016/3016 */
+        const psx = seedFf8Console(FF8_PROGRAM.battle);
+        const at = FF8_RAM.fighters + FF8_FIGHTER.firstEnemy * FF8_FIGHTER.stride;
+        for (const [offset, size, value] of [[FF8_FIGHTER.hp, 4, 3016], [FF8_FIGHTER.maxHp, 4, 3016], [FF8_FIGHTER.kind, 1, 49], [FF8_FIGHTER.level, 1, 36]] as const) psx.write(at + offset, size, value);
+        const { counters } = known(psx);
+        expect(counters).toMatchObject({ enemy1Hp: 3016, enemy1MaxHp: 3016, enemy1Level: 36 });
+        expect(FF8_ENEMY_NAMES[counters?.enemy1Who ?? 0]).toBe('Gayla');
     });
     /* the first second of a fight on the game had three enemies, one with 218,897,962 HP */
     it.each([

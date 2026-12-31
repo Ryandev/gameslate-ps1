@@ -73,7 +73,7 @@ export function putFighter({ write }: ReturnType<typeof consolePsx>, { slot, hp,
     write(base + FF8_FIGHTER.hp, 4, hp);
     write(base + FF8_FIGHTER.maxHp, 4, maxHp);
     write(base + FF8_FIGHTER.flags, 4, isThere ? FF8_FIGHTER.isThere : 0);
-    write(base + FF8_FIGHTER.kind, 1, kind);
+    write(base + FF8_FIGHTER.kind, 1, slot < FF8_FIGHTER.firstEnemy ? kind : kind + FF8_FIGHTER.enemyKinds);
     write(base + FF8_FIGHTER.level, 1, level);
 }
 

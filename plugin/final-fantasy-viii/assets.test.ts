@@ -1,6 +1,7 @@
 import { ActorNotesFileSchema, guardNotNull, LocationMetaSchema, type AssetOutput } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
-import { ff8FoeBook, ff8SeenIn } from './foe-notes.js';
+import { FF8_BOSS_FOES } from './bosses.js';
+import { FF8_FOES_REFERENCE, ff8FoeBook, ff8SeenIn } from './foe-notes.js';
 import { seenThrough } from '../painted-room.js';
 import { FF8_BUILDS } from './addresses.js';
 import { buildFf8Part, ff8DiscsOf, ff8ExtractorFor, ff8Parts, type Ff8Discs } from './assets.js';
@@ -254,6 +255,25 @@ describe('FF8-19: the enemies, from the player’s own discs', () => {
             fields: [{ field: 131, code: 'bdin1', place: 'Cavern', random: [1], scripted: [2] }], world: [{ region: 'Balamb', from: 20, numbers: [3] }],
         });
         expect(Object.values(all).map(a => a.name).sort()).toEqual(['Foe 1', 'Foe 2', 'Foe 3', 'Foe 51', 'Foe 52']);
+    });
+
+    it('FF8-19: “Bosses” leaves each boss of the Map’s marks and nobody met only by chance', () => {
+        const foe = (n: number) => ({ name: `Foe ${n}`, health: [1, 0, 0, 1] as const, isHpHidden: false, draws: [1], mugs: [], drops: [], elements: [], ills: [], isUndead: false, guardians: [] });
+        const everyFoe = Array.from({ length: 144 }, (_, n) => n);
+        const { notes: { actors: all } } = ff8FoeBook({
+            fights: { enemiesIn: n => (n < 144 ? [n] : []), laterIn: () => [], foe }, world: [],
+            fields: [{ field: 131, code: 'bdin1', place: 'Cavern', random: [], scripted: everyFoe }],
+        });
+        const [filter] = FF8_FOES_REFERENCE.filters ?? [];
+        const [choice] = filter?.choices ?? [];
+        expect([filter?.label, choice?.label]).toEqual(['Kind', 'Bosses']);
+        const left = Object.values(all).filter(a => a.filters?.[filter?.id ?? '']?.includes(choice?.id ?? '')).map(a => a.name);
+        expect(Object.keys(all)).toHaveLength(everyFoe.length);
+        expect(left.sort()).toEqual([...FF8_BOSS_FOES].map(n => `Foe ${n}`).sort());
+        /* Ifrit, Ultima Weapon and Adel are; a Geezard and a Bite Bug aren't */
+        expect(left).toEqual(expect.arrayContaining(['Foe 61', 'Foe 90', 'Foe 112']));
+        expect(left).not.toEqual(expect.arrayContaining(['Foe 4']));
+        expect(left).not.toEqual(expect.arrayContaining(['Foe 28']));
     });
 
     it('have their card’s picture', () => {

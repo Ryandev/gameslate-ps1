@@ -6,11 +6,11 @@
 |---|---|---|---|---|---|---|---|
 | [Final Fantasy VIII](README.md) | `SLUS-00892.0c172592` (shared saves), `SLUS-00908.0c172592` (shared saves), `SLUS-00909.0c172592` (unit), `SLUS-00910.0c172592` (shared saves) | Textured 2D · per-room | pan/zoom | player (heading) | exits, items, objectives, POIs, auto-hide, notes | items (full)+gear+game icons; missions (main+side+collectibles) | ref (8), chips |
 
-**2.5 stars: 45%**
+**3 stars: 64%**
 
-Map 8 of 24, Items 4 of 9, Missions 0 of 7, Manual 5 of 14, Chat 1 of 3
+Map 12 of 28, Items 7 of 9, Missions 2 of 7, Manual 11 of 14, Chat 1 of 3
 
-Not in this game: 3D tilt (Each place is one painting, seen from one side); Height shading (Each place is one painting, with its height painted in); Floor names as in the game (Places have no floors to name); Other floors shown faintly (Places have no floors to show); Enemies (Nearly every enemy is met at random, and is not there to see before the fight); Enemy pictures (Nearly every enemy is met at random, and is not there to see before the fight); Rivals and other players (Nobody races you); Tap a stair to change floor (Places have no floors to change); Timeline or best results (Nothing in the game happens at a set time)
+Not in this game: Floor names as in the game (Places have no floors to name); Other floors shown faintly (Places have no floors to show); Rivals and other players (Nobody races you); Tap a stair to change floor (Places have no floors to change); Timeline or best results (Nothing in the game happens at a set time)
 
 <!-- mabel:game-support:end -->
 
@@ -184,8 +184,12 @@ What agreed is in the table above, under `weapons`, `nextLevel` and `maxHp`. The
 and weapon, on discs 1, 2 and 4. It was a look at pictures, not at the game running. **Not seen:** anything on disc 3; the most HP changing with a junction while the menu is open.
 
 **What the one fight showed (disc 2, the World Map; two of kind 45, level 34).** The party's HP on the screen, 7120, 4147 and 3932, is what was read. Two enemies stood there and two were read, 1418 of 1418 each and then 0,
-but the game never printed their HP: Odin ended the fight before Scan could be cast. So a fight's HP stays off. In its first second the fight's places still held something else (three enemies, one of 218,897,962 HP): the
+but the game never printed their HP: Odin ended the fight before Scan could be cast. In its first second the fight's places still held something else (three enemies, one of 218,897,962 HP): the
 party's places fill first, then the enemies'. Nobody is taken from it now until all of it is set up.
+
+**A second fight, with Scan (disc 2, the World Map, 2026-12-31).** The game's Scan page said "Gayla, LEVEL 36, HP 3016/3016"; two of 3016 of 3016 at level 36 were read. The name we gave was wrong, Iron Giant: in memory an
+enemy's number is 16 more than the disc's, as in the disc's own list of fights, and the reader now takes the 16 off. By the disc's HP rule a Gayla has 3016 at level 36, and the two of the first fight (Jelleyes, by the same 16)
+1418 at level 34. The party's three had 9999 on the screen and in memory. No blow landed, so HP going down was not compared, and a fight's HP stays off until somebody has looked.
 
 **Shared saves, read off their cards (2026-12-31).** 134 saves out of the Internet Archive's copy of GameFAQs' (`game-faqs-saves-2024-09-05`), a new game to the last disc, each with its sum right by
 the game's own way of adding. They are nobody's here: not kept in this repo, and but for four never on the game. In each of the 108 with somebody in the party's first place, that person's level and HP are what

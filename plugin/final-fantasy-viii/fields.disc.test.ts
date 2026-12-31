@@ -5,8 +5,12 @@ import type { Vec3 } from '../topdown.js';
 import { FF8_BUILDS } from './addresses.js';
 import { buildFf8Part, ff8DiscsOf, ff8Parts } from './assets.js';
 import { DISCS, openDisc } from './disc.fixtures.js';
+import { readFf8Field } from './field-file.js';
+import { ff8Finds } from './finds.js';
 import { FF8_ITEMS, FF8_SPELLS } from './names.js';
 import { FF8_WORLD_ID } from './places.js';
+import { OP, readFf8Script, type Ff8Thing } from './script.js';
+import { scanFf8Script } from './script-run.js';
 import { readFf8Text } from './text.js';
 
 /*
@@ -28,6 +32,10 @@ function namesIn(kernel: Uint8Array, rows: number, texts: number, stride: number
 
 const isBetween = (corners: readonly Vec3[], [x, , z]: Vec3): boolean =>
     [[x, corners.map(c => c[0])] as const, [z, corners.map(c => c[2])] as const].every(([at, all]) => all.some(edge => edge <= at) && all.some(edge => edge >= at));
+
+const LEAVES: readonly number[] = [OP.mapJump, OP.mapJump0, OP.mapJump3, OP.discJump, OP.worldJump];
+/** Leads elsewhere once the player walks over it or uses it. What runs by itself, its first two scripts, is a scene. */
+const isWayOut = (thing: Ff8Thing): boolean => thing.scripts.slice(2).some(code => scanFf8Script(code).some(({ op }) => LEAVES.includes(op)));
 
 describe.each(DISCS)('Final Fantasy VIII: a real disc $number', ({ number, path }) => {
     const disc = openDisc(path);
@@ -78,6 +86,17 @@ describe.each(DISCS)('Final Fantasy VIII: a real disc $number', ({ number, path 
         /* the World Map says where the places are: by a pin on the way in, or by a name where there is none */
         const world = places.find(p => p.name === 'World Map')?.map?.layers[0];
         expect((world?.placeNames?.length ?? 0) + (world?.landmarks.filter(m => m.kind === 'exit').length ?? 0)).toBeGreaterThan(5);
+    });
+
+    it('FF8-07: finds a way out in eight of ten places the player can leave, those only a scene leaves not counted', { timeout: SWEEP_MS }, () => {
+        const places = [...ff8DiscsOf([disc]).fields.values()].map(({ files, archive }) => {
+            const field = readFf8Field(archive.unpack(files.data));
+            const things = readFf8Script(field.script);
+            return { isMarked: ff8Finds(field, things).exits.length > 0, canLeave: field.gateways.length > 0 || things.some(isWayOut) };
+        });
+        const left = places.filter(p => p.canLeave || p.isMarked);
+        expect(left.length).toBeGreaterThan(100);
+        expect(left.filter(p => p.isMarked).length / left.length).toBeGreaterThan(0.8);
     });
 });
 

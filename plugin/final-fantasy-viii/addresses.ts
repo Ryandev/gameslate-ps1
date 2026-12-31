@@ -84,5 +84,5 @@ export const FF8_WORLD_PLAYER = { bytes: 12, x: 0, y: 4, height: 8, facings: 409
 export const FF8_LEVEL = { exp: 1000, most: 100 } as const;
 /** One of the party in `partyNow`. */
 export const FF8_PARTY_NOW = { stride: 0x1d0, slots: 3, maxHp: 0x174, who: 0x1c3 } as const;
-/** One of `fighters`: the party's three places, then the enemies' four. `kind` is an enemy's number on the disc. */
-export const FF8_FIGHTER = { stride: 0xd0, slots: 7, firstEnemy: 3, hp: 0x18, maxHp: 0x1c, flags: 0x7c, isThere: 1, kind: 0xbb, level: 0xbc } as const;
+/** One of `fighters`: the party's three places, then the enemies' four. `kind` is somebody of the party's own number, or an enemy's on the disc with `enemyKinds` before it. */
+export const FF8_FIGHTER = { stride: 0xd0, slots: 7, firstEnemy: 3, hp: 0x18, maxHp: 0x1c, flags: 0x7c, isThere: 1, kind: 0xbb, level: 0xbc, enemyKinds: 0x10 } as const;
