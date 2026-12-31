@@ -7,7 +7,7 @@ import { stateWith } from './pack.fixtures.js';
 import { ff8FieldLocation, FF8_WORLD_ID } from './places.js';
 import { ff8NextPins, ff8QuestPins, ff8StepPinId, FF8_QUEST_MARKS } from './quest-marks.js';
 import { FF8_SIDES } from './side-quests.js';
-import { FF8_STEPS } from './steps.js';
+import { FF8_STEPS, FF8_TOWNS_SHUT } from './steps.js';
 
 const catalogue = resolveNamedConditions(ff8Pack.catalogue);
 const stateIn = (field: number, story: number) => ({ ...stateWith(story), locationId: ff8FieldLocation(field) });
@@ -37,6 +37,15 @@ describe('FF8-30: where a side quest is done, on the Map', () => {
         expect([481, 482, 570, 571].map(s => opens('card_minimog', s))).toEqual(['who_card_minimog_f165', 'who_card_minimog_f167', 'who_card_minimog_f167', 'who_card_minimog_f171']);
         expect([555, 556, 571, 631, 659].map(s => opens('card_seifer', s))).toEqual(['who_card_seifer_f251', 'who_card_seifer_f258', undefined, 'who_card_seifer_f258', undefined]);
         expect([2503, 2504, 2505, 2550].map(s => opens('card_alexander', s))).toEqual(['who_card_alexander_f861', undefined, 'who_card_alexander_f862', undefined]);
+    });
+    it('is gone with the towns when disc 4 begins, for all but whoever comes along', () => {
+        const people = FF8_QUEST_MARKS.filter(m => m.pin.category === 'people');
+        const shownAt = (story: number): string[] => people.filter(({ field, pin }) => isMet(pin.revealWhen, stateIn(field, story)) && !isMet(pin.hiddenWhen, stateIn(field, story))).map(m => m.pin.id);
+        expect(shownAt(FF8_TOWNS_SHUT - 1).length).toBeGreaterThan(8);
+        expect(shownAt(FF8_TOWNS_SHUT)).toEqual(['who_card_squall_f834']);
+        /* the list keeps their line, for the card club brings the cards on that disc */
+        const mission = catalogue.missions.find(m => m.id === 'side_card_zell');
+        expect([mission?.failed, mission?.pins?.filter(p => p.pinId.startsWith('who_') && (p.when === undefined || isMet(p.when, stateIn(170, FF8_TOWNS_SHUT))))]).toEqual([undefined, []]);
     });
     it('stands where whoever it is for stands at that count of the story', () => {
         const [mark] = FF8_QUEST_MARKS.filter(m => (m.stays[0]?.from ?? 0) > 1 && m.pin.category === 'quests');

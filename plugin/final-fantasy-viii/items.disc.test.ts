@@ -9,7 +9,7 @@ import { ff8CountsAsked, ff8Finds, type Ff8Finds } from './finds.js';
 import { FF8_FIRST_PLACE } from './places.js';
 import { FF8_QUEST_MARKS, type Ff8QuestMark } from './quest-marks.js';
 import { FF8_SIDES } from './side-quests.js';
-import { FF8_STEPS } from './steps.js';
+import { FF8_STEPS, FF8_TOWNS_SHUT } from './steps.js';
 import { FF8_GUARDIAN_WORDS, FF8_ITEM_GUIDE } from './item-guide.js';
 import { FF8_ITEM_WORDS } from './item-words.js';
 import { FF8_DUEL } from './manual-text.js';
@@ -177,7 +177,10 @@ describe.skipIf(DISCS.length < 4)('Final Fantasy VIII’s things, on the four di
     });
     it('FF8-30: whoever has a mark is there from its first count to its last, and the way in leads there', { timeout: SWEEP_MS }, () => {
         const things = new Map<number, { field: Ff8Field; things: Ff8Thing[] }>();
-        for (const archive of discs().map(d => new Ff8Archive(d))) {
+        const archives = discs().map(d => new Ff8Archive(d));
+        const lastDisc = archives.at(-1);
+        guardNotNull(lastDisc, 'no disc 4');
+        for (const archive of archives) {
             for (const [id, files] of archive.fields) {
                 if (id < FF8_FIRST_PLACE || things.has(id)) continue;
                 const field = readFf8Field(archive.unpack(files.data));
@@ -223,15 +226,15 @@ describe.skipIf(DISCS.length < 4)('Final Fantasy VIII’s things, on the four di
             guardNotNull(thing, `nobody for ${pin.id}`);
             return stays.flatMap(({ from, until = ENDS }) => [from, ...ff8CountsAsked(thing).filter(c => c > from && c < until), until - 1].flatMap(story => {
                 lookedAt.push(pin.id);
-                return [...(isThere(thing, story) ? [] : [`${pin.id} is away at ${story}`]), ...(isOpen(field, story) ? [] : [`${pin.id} is shut at ${story}`])];
+                return [...(story >= FF8_TOWNS_SHUT && !lastDisc.fields.has(field) ? [`${pin.id} isn’t on disc 4 at ${story}`] : []), ...(isThere(thing, story) ? [] : [`${pin.id} is away at ${story}`]), ...(isOpen(field, story) ? [] : [`${pin.id} is shut at ${story}`])];
             }));
         });
         expect(wrong(FF8_QUEST_MARKS)).toEqual([]);
         expect(new Set(lookedAt).size).toBe(FF8_QUEST_MARKS.length);
         /* it finds those who had left when their marks were still up */
         const longer = (id: string, from: number, until: number) => FF8_QUEST_MARKS.filter(m => m.pin.id === id).map(m => ({ ...m, stays: [{ from, until }] }));
-        expect(wrong([...longer('who_card_alexander_f861', 2502, 2560), ...longer('who_card_seifer_f251', 180, 912), ...longer('who_card_minimog_f165', 0, 700), ...longer('quest_maniacs_balamb_hotel_f104', 40, 3855)]).map(w => w.replace(/ at \d+$/, '')))
-            .toEqual(expect.arrayContaining(['who_card_alexander_f861 is away', 'who_card_seifer_f251 is shut', 'who_card_minimog_f165 is shut', 'quest_maniacs_balamb_hotel_f104 is away']));
+        expect(wrong([...longer('who_card_alexander_f861', 2502, 2560), ...longer('who_card_seifer_f251', 180, 912), ...longer('who_card_minimog_f165', 0, 700), ...longer('quest_maniacs_balamb_hotel_f104', 40, 3855), ...longer('who_card_zell_f114', 175, 5000)]).map(w => w.replace(/ at \d+$/, '')))
+            .toEqual(expect.arrayContaining(['who_card_alexander_f861 is away', 'who_card_seifer_f251 is shut', 'who_card_minimog_f165 is shut', 'quest_maniacs_balamb_hotel_f104 is away', 'who_card_zell_f114 isn’t on disc 4']));
     });
     it('FF8-32: the two copies in Balamb are one: each is gone once either is had', () => {
         const archives = discs().map(d => new Ff8Archive(d));

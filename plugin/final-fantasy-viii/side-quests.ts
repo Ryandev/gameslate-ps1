@@ -246,13 +246,15 @@ function during({ from, until }: Omit<Ff8Stay, 'field'>): { when?: Condition } {
     return only === undefined ? {} : { when: says.length === 1 ? only : { all: says } };
 }
 const earlier = (a: number | undefined, b: number | undefined): number | undefined => (a === undefined || b === undefined ? (a ?? b) : Math.min(a, b));
+/** Where they are, and till when: with no end of their own it is disc 4, which has none of their rooms. */
+export const ff8StaysOf = (who: Side['who']): readonly Ff8Stay[] => (who?.at ?? []).map(stay => ({ ...stay, until: stay.until ?? FF8_TOWNS_SHUT }));
 /** What has a mark of its own: what the quest begins with, or else each mark that is placed. */
 export const ff8PlacedMarks = ({ begins, marks = [] }: Pick<Side, 'begins' | 'marks'>): readonly Ff8Mark[] => (begins === undefined ? marks.filter(m => !m.isUnplaced) : [begins]);
 function spotsOf({ id, find, boss, who, begins, marks, lostFrom }: PinnedSide): Pins {
     const until = during(lostFrom === undefined ? {} : { until: lostFrom });
     if (find !== undefined) return [{ locationId: ff8FieldLocation(find.field), pinId: `find_f${find.field}_${find.key}`, ...until }];
     if (boss !== undefined) return [{ locationId: ff8FieldLocation(boss.field), pinId: `boss_${boss.id}`, ...until }];
-    if (who !== undefined) return who.at.map(stay => { const ends = earlier(stay.until, lostFrom); return { locationId: ff8FieldLocation(stay.field), pinId: ff8WhoPinId(id, stay.field), ...during({ ...(stay.from === undefined ? {} : { from: stay.from }), ...(ends === undefined ? {} : { until: ends }) }) }; });
+    if (who !== undefined) return ff8StaysOf(who).map(stay => { const ends = earlier(stay.until, lostFrom); return { locationId: ff8FieldLocation(stay.field), pinId: ff8WhoPinId(id, stay.field), ...during({ ...(stay.from === undefined ? {} : { from: stay.from }), ...(ends === undefined ? {} : { until: ends }) }) }; });
     /* the first of them does for "Show on Map" */
     return ff8PlacedMarks({ ...(begins === undefined ? {} : { begins }), ...(marks === undefined ? {} : { marks }) }).slice(0, 1).map(({ field }) => ({ locationId: ff8FieldLocation(field), pinId: ff8QuestPinId(id, field), ...until }));
 }

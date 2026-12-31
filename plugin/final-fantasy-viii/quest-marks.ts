@@ -4,7 +4,7 @@ import { ff8StandsAt, type Ff8Finds, type Ff8Spot } from './finds.js';
 import { FF8_CARDS } from './names.js';
 import { PIN_CATEGORIES } from './pin-categories.js';
 import { ff8FieldLocation, ff8WayInPinId } from './places.js';
-import { ff8DoneOf, ff8PlacedMarks, ff8QuestPinId, ff8WhoPinId, FF8_SIDES, FF8_SIDE_SECTIONS, type Ff8Mark, type Ff8Side, type Ff8Stay } from './side-quests.js';
+import { ff8DoneOf, ff8PlacedMarks, ff8QuestPinId, ff8StaysOf, ff8WhoPinId, FF8_SIDES, FF8_SIDE_SECTIONS, type Ff8Mark, type Ff8Side, type Ff8Stay } from './side-quests.js';
 import { FF8_STEPS, type Ff8Step } from './steps.js';
 
 /*
@@ -49,8 +49,8 @@ function peopleOf(side: Ff8Side): Ff8QuestMark[] {
     const until = (count: number | undefined): Partial<Ff8Shown> => (count === undefined ? {} : { until: count });
     /* the later line has a place of its own, or none: never the first one's */
     const lines = [{ ...side, id, line: { from: side.from, ...until(later?.from ?? lostFrom) } }, ...(later === undefined ? [] : [{ ...later, id: `${id}_later`, line: { from: later.from, ...until(lostFrom) } }])];
-    return lines.flatMap(({ id: own, who, title, detail, line }) => [...new Set(who?.at.map(s => s.field))].map((field): Ff8QuestMark => {
-        const stays = (who?.at ?? []).filter(s => s.field === field).map(s => shown(s, line));
+    return lines.flatMap(({ id: own, who, title, detail, line }) => [...new Set(ff8StaysOf(who).map(s => s.field))].map((field): Ff8QuestMark => {
+        const stays = ff8StaysOf(who).filter(s => s.field === field).map(s => shown(s, line));
         return {
             field, stays, isHere: spot => spot.players.includes(ff8HolderOf(reward.replace(/ Card$/, ''))),
             pin: {
