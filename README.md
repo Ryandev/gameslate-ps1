@@ -44,6 +44,7 @@ from their own PlayStation disc dumps and never committed.
 | [Suikoden II](plugin/suikoden-ii/README.md) | `SLUS-00958.9eaa9ae8` (shared saves) | Textured 2D · multi-floor | pan/zoom, 2D rotate | player (heading+room) | exits, items, auto-hide, notes | —; missions (side+collectibles) | ref (1), chips |
 | [Final Fantasy IV](plugin/final-fantasy-iv/README.md) | `SLUS-01360.29b021c5` (shared saves) | Textured 2D · multi-floor | pan/zoom, 2D rotate | player (heading+room) | exits, items, objectives, POIs, auto-hide, notes | items (full)+gear; missions (main+side+collectibles) | ref (3), chips |
 | [Spyro 2: Ripto’s Rage!](plugin/spyro-2/README.md) | `SCUS-94425.cdc0917c` (shared saves) | Textured 2D · single | pan/zoom, 2D rotate | player (heading+room) | exits, items, POIs, auto-hide, notes | counters; missions (main) | ref (3), timeline, chips |
+| [Legacy of Kain: Soul Reaver](plugin/soul-reaver/README.md) | `SLUS-00708.3773b4d3` (unit) | Textured 2D · single | pan/zoom, 2D rotate | player (heading+room) | items, objectives, POIs, auto-hide, notes | counters; missions (main+collectibles) | ref (1), chips |
 
 <!-- mabel:support-table:end -->
 

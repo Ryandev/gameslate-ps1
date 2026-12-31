@@ -1,0 +1,139 @@
+{
+  "schemaVersion": 1,
+  "gameId": "soul-reaver",
+  "requiresStateSchema": 2,
+  "title": "Legacy of Kain: Soul Reaver",
+  "capabilities": [
+    "location",
+    "map_2d",
+    "objectives",
+    "stats",
+    "chat_chips"
+  ],
+  "locations": {
+    "underworld": {
+      "name": "Underworld",
+      "reachedWhen": {
+        "flag": "been_underworld"
+      }
+    },
+    "lake": {
+      "name": "Lake of the Dead",
+      "reachedWhen": {
+        "flag": "been_lake"
+      }
+    },
+    "stronghold": {
+      "name": "The halls past the lake",
+      "reachedWhen": {
+        "flag": "been_stronghold"
+      }
+    },
+    "necropolis": {
+      "name": "Necropolis",
+      "reachedWhen": {
+        "flag": "been_necropolis"
+      }
+    },
+    "lair": {
+      "name": "The lair past the Necropolis",
+      "reachedWhen": {
+        "flag": "been_lair"
+      }
+    },
+    "fortress": {
+      "name": "The halls beside the Necropolis",
+      "reachedWhen": {
+        "flag": "been_fortress"
+      }
+    },
+    "caves": {
+      "name": "The caves past the Underworld",
+      "reachedWhen": {
+        "flag": "been_caves"
+      }
+    },
+    "sanctuary": {
+      "name": "Sanctuary of the Clans",
+      "reachedWhen": {
+        "flag": "been_sanctuary"
+      }
+    },
+    "cathedral": {
+      "name": "Silenced Cathedral",
+      "reachedWhen": {
+        "flag": "been_cathedral"
+      }
+    },
+    "shrine": {
+      "name": "The caves beside the cathedral",
+      "reachedWhen": {
+        "flag": "been_shrine"
+      }
+    },
+    "tunnels": {
+      "name": "The tunnels beside the cathedral",
+      "reachedWhen": {
+        "flag": "been_tunnels"
+      }
+    },
+    "canyon": {
+      "name": "The canyon past the lake",
+      "reachedWhen": {
+        "flag": "been_canyon"
+      }
+    },
+    "ruins": {
+      "name": "The ruins past the canyon",
+      "reachedWhen": {
+        "flag": "been_ruins"
+      }
+    },
+    "citadel": {
+      "name": "Human Citadel",
+      "reachedWhen": {
+        "flag": "been_citadel"
+      }
+    },
+    "forge": {
+      "name": "The halls before the abbey",
+      "reachedWhen": {
+        "flag": "been_forge"
+      }
+    },
+    "abbey": {
+      "name": "Drowned Abbey",
+      "reachedWhen": {
+        "flag": "been_abbey"
+      }
+    },
+    "tomb": {
+      "name": "The tomb past the Sanctuary",
+      "reachedWhen": {
+        "flag": "been_tomb"
+      }
+    },
+    "ruined-city": {
+      "name": "The ruined city",
+      "reachedWhen": {
+        "flag": "been_ruined-city"
+      }
+    },
+    "far-caves": {
+      "name": "The caves past the canyon",
+      "reachedWhen": {
+        "flag": "been_far-caves"
+      }
+    },
+    "far-halls": {
+      "name": "The halls past the caves",
+      "reachedWhen": {
+        "flag": "been_far-halls"
+      }
+    },
+    "menus": {
+      "name": "Menus"
+    }
+  },
+  "items": {}
+}

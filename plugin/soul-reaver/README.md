@@ -1,13 +1,26 @@
 # Legacy of Kain: Soul Reaver
 
-Not in the plugin's lists yet: the first maps come from the disc and the reader is written, but no run on the game has shown a live
-value (Limitations). `docs/specs/soul-reaver.md` has the criteria.
+<!-- mabel:game-support:start -->
+
+| Game | Builds | Map & Layers | Camera | Live on Map | Pins & Wayfind | Inventory & Missions | Ref & AI |
+|---|---|---|---|---|---|---|---|
+| [Legacy of Kain: Soul Reaver](README.md) | `SLUS-00708.3773b4d3` (unit) | Textured 2D · single | pan/zoom, 2D rotate | player (heading+room) | items, objectives, POIs, auto-hide, notes | counters; missions (main+collectibles) | ref (1), chips |
+
+**2 stars: 37%**
+
+Map 9 of 30, Items 3 of 7, Missions 1 of 7, Manual 3 of 14, Chat 1 of 3
+
+Not in this game: Rivals and other players (Nobody races you); Tap a stair to change floor (Levels have no floors to change); Equipment (His one weapon is a power); Level and experience (Raziel has no level); Optional bosses (Every boss belongs to the story)
+
+<!-- mabel:game-support:end -->
+
+`docs/specs/soul-reaver.md` has the criteria.
 
 ## Builds & Asset Extraction
 
 | Disc | Build id | What was read here |
 |---|---|---|
-| US | `SLUS-00708.3773b4d3` | A copy whose image is sha1 `a7b4a52966db2576995c7b8236ca6d472dc33bcb` (sha1sum of the one .bin, 683,030,208 bytes), as Redump's list has it; its `SLUS_007.08` is sha1 `f6843694a39d6cf357c3c466f22c5f1ed95b80dd`, the very program soul-re's table is for |
+| US | `SLUS-00708.3773b4d3` | A copy whose image is sha1 `a7b4a52966db2576995c7b8236ca6d472dc33bcb` (from `mabel drive sha1`, and sha1sum of the one .bin, 683,030,208 bytes), as Redump's list has it; its `SLUS_007.08` is sha1 `f6843694a39d6cf357c3c466f22c5f1ed95b80dd`, the very program soul-re's table is for |
 
 ### Where it's from
 
@@ -20,7 +33,7 @@ value (Limitations). `docs/specs/soul-reaver.md` has the criteria.
 
 ### What is known, and how
 
-A run has shown which level he is in, his spot and his turn, on the spectral side only (Verification). The rest waits for one, and isn't shown.
+Three runs have shown each group of these beside the game's own screen (Verification). What was not seen one by one is said there.
 
 | What | Where it's from | How sure |
 |---|---|---|
@@ -30,8 +43,8 @@ A run has shown which level he is in, his spot and his turn, on the spectral sid
 | What he holds, by its kind (not read yet) | `0x800d5664` | 42 places in this program read it. What each kind is, a run must show |
 | What he has found for good | One bit for each thing placed in the world, in the save the game keeps in memory: its blocks start where `0x800d5a28` points | This program's routine that sets a bit walks those blocks and stops at 832 bytes, as soul-re has it. The disc's upgrades each have a number of their own below that |
 | Which warp gates are lit, and where he has been | Blocks of the same save, one for each thing that has happened in a level: five small numbers under a number of its own. In a level with a gate, the first number of event 1 is 1 once it is lit | From soul-re and from the disc's program. A shared endgame save bears it out: 9 of the 14 gates, in 16 of the 20 places |
-| What he can do | One bit for each power and glyph in the word at `0x800d5680`: 0 bars, 1 climb, 2 force, 3 the Soul Reaver, 4 swim, 5 constrict, 15 the Fire Reaver, 18 to 23 the glyphs | Which bit does what is from soul-re. Which of six bits is which glyph is told from what the program has each one do |
-| Whether a game is played | `0x800d1182`: 0 played, 4 a menu, 6 paused | From soul-re. The run: 0 as he walks and in the game's own scenes, 4 before the new game starts. A pause wasn't seen |
+| What he can do | One bit for each power and glyph in the word at `0x800d5680`: 0 bars, 1 climb, 2 force, 3 the Soul Reaver, 4 swim, 5 constrict, 15 the Fire Reaver, 18 to 23 the glyphs, 24 the shift | Which bit does what is from soul-re. Which of six bits is which glyph is told from what the program has each one do |
+| Whether a game is played | `0x800d1182`: 0 played, 4 a menu, 6 paused | From soul-re. The run: 0 as he walks and in the game's own scenes, 4 before a game starts, 6 beside the word “Paused” |
 
 ## Map
 
@@ -52,7 +65,7 @@ A run has shown which level he is in, his spot and his turn, on the spectral sid
 - **Names:** the game's files name no place, and it has no written text that does, only speech. The Underworld, the Lake of the Dead, the Necropolis, the Sanctuary of the Clans, the
   Silenced Cathedral, the Human Citadel and the Drowned Abbey are what the public guides call them; the others say what one sees. None is called after a person: a guide's name for one can come once a mark of the scene that says it is known.
 
-## Story, Next and lists
+## Vitals, Inventory, Missions & Reference
 
 - **Missions** has seven chapters, one for each power and the way to Kain. A step is ticked by a power, a lit gate or a place he has been to.
 - **Inventory** lists the powers, glyphs, upgrades and warp gates, each with where to look; the upgrades and gates open on the Map.
@@ -61,20 +74,18 @@ A run has shown which level he is in, his spot and his turn, on the spectral sid
 
 ## Limitations
 
-- **A gate just lit** ticks once he leaves its room: the game writes it into its save then.
-- **The last fight** leaves no mark that is known, so its step can't be ticked.
-
-- **Not shown, for no run has proved it:** his health, glyph energy, what he can do, and which upgrades he has found, so no pin is ticked.
-- **Untested in play:** the material side. The run stayed on the spectral one; that the game says 1 for the material side is from its program.
-- **Drawn too much:** the tops of rocks and walls he can't climb, where they are flat and solid.
-- **Floors within one level:** only whole levels are left out over him. Where a level has a floor over another of its own, the upper one is drawn.
-- **Dark ground:** the game leaves about 2% of its ground all but unlit. Render shows it as dark, so a short passage in the ruins past the canyon
+- **Not tracked:** the last fight. It leaves no mark that is known, so its step can't be ticked.
+- **Not shown:** ground that comes or goes with the story is as the game begins, and blocks, doors and moving floors aren't drawn.
+- **Not shown:** ways out.
+- **Can be wrong:** a gate just lit ticks once he leaves its room: the game writes it into its save then.
+- **Can be wrong:** which power or glyph is which. Their number was seen, and the Soul Reaver; the rest is from the program. A tick may name a neighbour.
+- **Can be wrong:** drawn too much are the tops of rocks and walls he can't climb, where they are flat and solid.
+- **Can be wrong:** floors within one level. Only whole levels are left out over him. Where a level has a floor over another of its own, the upper one is drawn.
+- **Can be wrong:** dark ground. The game leaves about 2% of its ground all but unlit. Render shows it as dark, so a short passage in the ruins past the canyon
   can look like a gap, and the last of the halls past the caves is mostly black. Outline shows both.
-- **Not quite the console's light:** a beam of light or water is laid over what is behind, where the console adds the two.
-- **Drawn as the game begins:** ground that comes or goes with the story is as it is then, and blocks, doors and moving floors aren't drawn.
-- **Seams:** 15 pairs of levels that lead into each other lie apart on the Map, in ten of the places. The game's own world doesn't close there.
-- **Where one place ends** and the next begins is our choice, by the game's own names for its levels: the game itself has no such borders.
-- **Not shown yet:** ways out.
+- **Can be wrong:** a beam of light or water is laid over what is behind, where the console adds the two.
+- **Can be wrong:** 15 pairs of levels that lead into each other lie apart on the Map, in ten of the places. The game's own world doesn't close there.
+- **Can be wrong:** where one place ends and the next begins is our choice, by the game's own names for its levels: the game itself has no such borders.
 - **Not supported:** any other region's release.
 
 ## Verification
@@ -91,3 +102,22 @@ Underworld and into the caves past it, steered by the values themselves.
 - His health read 100 of 100,000 all along beside an empty spiral, and his glyph energy 0 of 0 beside "0/0". Neither changed, so neither is proved.
 - By hand, in this run's own emulator only, he was given the power to shift. The game offered it but he stayed on the spectral side. Nothing above
   rests on that.
+
+**Run 2** (2026-12-31, the same way): on from run 1's Underworld, through the caves, to the first soul.
+
+- At "Hold Circle to feed" the spiral was empty and his health read 0 of 100. He fed, and it read 21 beside a spiral part filled. The game made that change.
+- Once he had left the room of the Underworld's warp gate, the game's marks said that gate is lit, and the Underworld and the caves are visited. Before, neither.
+
+**Run 3** (2026-12-31, the same way): a shared save, from [MemCard-Pro-Packs](https://github.com/Pezz82/MemCard-Pro-Packs) (from 2001; the card is sha1
+`7622708b6017445b07cbaae7706045ac60ffcc2e`), loaded by the game's own menu, walked to the first warp gate, through it, and into the material realm and back.
+
+- **Read as in the save:** every power, glyph, upgrade, gate and place read from the running game, and Next, are as they are in the card's own file, in all 19 moments.
+- **Glyph energy** read 99 of 99 beside "99", where the new game read 0 of 0 beside "0/0". The game's own upgrades come to 52, so somebody had raised it.
+- **Health** read 100 of 100 beside a full spiral of one coil, and on the material side 400 of 400 beside one of four.
+- **Upgrades:** four are marked as found, his count says four, and the ring that the pause shows is four parts of five full.
+- **Powers and glyphs:** he carries the Soul Reaver, and the ring of glyphs has the shift and six more, as many as are read. The new game's had the shift alone. The other powers weren't used.
+- **Warp gates:** nine read as lit. The one that the first gate opened on is among them.
+- **The other side:** the world went from green to grey and back as the reading said, and his spot is on the ground of that side.
+- None of these values was written by us, in any run but at the end of run 1.
+
+**Not seen in a run:** an upgrade, a glyph or a power being got, a fight won, and any step of Missions being ticked as it is done.

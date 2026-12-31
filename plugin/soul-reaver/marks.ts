@@ -1,5 +1,5 @@
 import { guardNotNull, type Condition } from '@mabelguide/sdk';
-import { SR_PLACES, srLevelNumber } from './places.js';
+import { SR_PLACES, srBeenFlag, srLevelNumber } from './places.js';
 
 /*
  * What the game itself keeps of how far he is: one bit for each power he has, one number for each warp gate that is lit, and the levels
@@ -41,20 +41,20 @@ export function srHas(id: SrPower | (typeof SR_GLYPHS)[number]['id']): Condition
 
 /** The fourteen gates in the game's own round, each with its level and the number its first half has on the disc. */
 export const SR_GATES = [
-    { level: 'under3', thing: 209, place: 'underworld', name: 'Underworld' },
-    { level: 'clfpil3', thing: 363, place: 'lake', name: 'Lake of the Dead' },
-    { level: 'huba8', thing: 238, place: 'stronghold', name: 'The halls past the lake' },
-    { level: 'out10', thing: 413, place: 'necropolis', name: 'Necropolis' },
-    { level: 'city6', thing: 380, place: 'citadel', name: 'Human Citadel' },
-    { level: 'cathy58', thing: 273, place: 'cathedral', name: 'Silenced Cathedral, near the way in' },
-    { level: 'cathy62', thing: 255, place: 'cathedral', name: 'Silenced Cathedral, high up' },
-    { level: 'stone15', thing: 448, place: 'ruined-city', name: 'The ruined city' },
-    { level: 'add6', thing: 397, place: 'tomb', name: 'The tomb past the Sanctuary' },
-    { level: 'aluka43', thing: 430, place: 'abbey', name: 'Drowned Abbey' },
-    { level: 'fill3', thing: 347, place: 'tunnels', name: 'The tunnels beside the cathedral' },
-    { level: 'hubb4', thing: 327, place: 'canyon', name: 'The canyon past the lake' },
-    { level: 'oracle1', thing: 309, place: 'far-caves', name: 'The caves past the canyon' },
-    { level: 'chrono17', thing: 291, place: 'far-halls', name: 'The halls past the caves' },
+    { level: 'under3', thing: 209, place: 'underworld' },
+    { level: 'clfpil3', thing: 363, place: 'lake' },
+    { level: 'huba8', thing: 238, place: 'stronghold' },
+    { level: 'out10', thing: 413, place: 'necropolis' },
+    { level: 'city6', thing: 380, place: 'citadel' },
+    { level: 'cathy58', thing: 273, place: 'cathedral' },
+    { level: 'cathy62', thing: 255, place: 'cathedral' },
+    { level: 'stone15', thing: 448, place: 'ruined-city' },
+    { level: 'add6', thing: 397, place: 'tomb' },
+    { level: 'aluka43', thing: 430, place: 'abbey' },
+    { level: 'fill3', thing: 347, place: 'tunnels' },
+    { level: 'hubb4', thing: 327, place: 'canyon' },
+    { level: 'oracle1', thing: 309, place: 'far-caves' },
+    { level: 'chrono17', thing: 291, place: 'far-halls' },
 ] as const;
 export type SrGateLevel = (typeof SR_GATES)[number]['level'];
 const GATE_LIT: ReadonlyMap<string, Condition> = new Map(SR_GATES.map(({ level }, i) => [level, inSet(SR_GATES_SET, i)] as const));
@@ -68,8 +68,6 @@ const MARKED_FROM_AFAR: ReadonlySet<number> = new Set(['out1', 'train12'].map(sr
 
 /** The rooms a step ends at, each a level of its own. */
 export const SR_ROOMS = { pit: 'skinnr9', bellTower: 'aluka6', throne: 'nightb3' } as const;
-/** The flag for having been in a place, or in one of those rooms. */
-export const srBeenFlag = (id: string): string => `been_${id}`;
 const FLAGS_OF: ReadonlyMap<number, readonly string[]> = new Map(
     SR_PLACES.flatMap(({ id, levels }) =>
         levels.map(name => [srLevelNumber(name), [srBeenFlag(id), ...Object.entries(SR_ROOMS).flatMap(([room, level]) => (level === name ? [srBeenFlag(room)] : []))]] as const),

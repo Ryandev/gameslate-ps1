@@ -1,0 +1,264 @@
+{
+  "gameId": "soul-reaver",
+  "title": "Legacy of Kain: Soul Reaver",
+  "builds": [
+    {
+      "id": "SLUS-00708.3773b4d3",
+      "label": "US (SLUS_007.08)",
+      "verification": "unit_only"
+    }
+  ],
+  "map": {
+    "status": "done",
+    "assetSource": "local_rom",
+    "geometry": "textured_2d",
+    "layers": "single",
+    "actors": {
+      "enemies": "none",
+      "npcs": "none",
+      "rivalsOrPlayers": "none"
+    }
+  },
+  "vitals": [
+    "health",
+    "glyph"
+  ],
+  "icons": "none",
+  "reference": [
+    "how_to_play"
+  ],
+  "links": [],
+  "features": {
+    "map.follow": {
+      "state": "yes"
+    },
+    "map.notes": {
+      "state": "yes"
+    },
+    "map.render": {
+      "state": "yes",
+      "seen": "Seen in the app, on a phone and an iPad, on game states from the runs and on ones made for it."
+    },
+    "map.outline": {
+      "state": "yes",
+      "seen": "Seen in the app, on a phone and an iPad, on game states from the runs and on ones made for it."
+    },
+    "map.hybrid": {
+      "state": "no"
+    },
+    "map.tilt3d": {
+      "state": "no"
+    },
+    "map.rotate": {
+      "state": "yes",
+      "seen": "Every map turns with two fingers, in every game."
+    },
+    "map.heightShading": {
+      "state": "yes",
+      "seen": "Seen in the app, on a phone and an iPad, on game states from the runs and on ones made for it."
+    },
+    "map.floors": {
+      "state": "partial",
+      "note": "No floors to choose: a level that lies over you is left out while you are under it."
+    },
+    "map.floorNames": {
+      "state": "no"
+    },
+    "map.floorsBelow": {
+      "state": "no"
+    },
+    "map.wholeMap": {
+      "state": "no"
+    },
+    "map.everyArea": {
+      "state": "yes",
+      "seen": "All 20 places are drawn, and each was looked at in a picture."
+    },
+    "map.playerPosition": {
+      "state": "yes",
+      "seen": "Compared with the game’s own ground in runs from a new game and from a shared save, on both sides of the world."
+    },
+    "map.playerHeading": {
+      "state": "yes",
+      "seen": "44 straight walks in a run went the way the arrow says."
+    },
+    "map.fogOfWar": {
+      "state": "no"
+    },
+    "map.secretAreasHidden": {
+      "state": "no"
+    },
+    "map.enemies": {
+      "state": "no"
+    },
+    "map.enemyPictures": {
+      "state": "no"
+    },
+    "map.enemyHealthBars": {
+      "state": "no"
+    },
+    "map.enemyTips": {
+      "state": "no"
+    },
+    "map.bosses": {
+      "state": "no"
+    },
+    "map.bossTips": {
+      "state": "no"
+    },
+    "map.people": {
+      "state": "no"
+    },
+    "map.rivals": {
+      "state": "na"
+    },
+    "map.items": {
+      "state": "partial",
+      "note": "The health and glyph energy upgrades. Nothing else is kept for good."
+    },
+    "map.exits": {
+      "state": "no"
+    },
+    "map.stairLinks": {
+      "state": "na"
+    },
+    "map.pointsOfInterest": {
+      "state": "partial",
+      "note": "The warp gates."
+    },
+    "map.clearsFound": {
+      "state": "partial",
+      "note": "By the game’s own mark for each. A shared save had four, as its screen shows. None was picked up in a run."
+    },
+    "map.nextMarked": {
+      "state": "partial",
+      "note": "The warp gate, where the step is at one."
+    },
+    "map.routes": {
+      "state": "no"
+    },
+    "items.carried": {
+      "state": "no"
+    },
+    "items.equipment": {
+      "state": "na"
+    },
+    "items.counts": {
+      "state": "partial",
+      "note": "Read from a shared save in the running game. Which power is which is from its program, not seen one by one."
+    },
+    "items.vitals": {
+      "state": "yes",
+      "seen": "Compared with the game’s own screen in runs from a new game and from a shared save, before and after he fed."
+    },
+    "items.level": {
+      "state": "na"
+    },
+    "items.gamePictures": {
+      "state": "no"
+    },
+    "items.details": {
+      "state": "no"
+    },
+    "items.whereToFind": {
+      "state": "yes",
+      "seen": "Seen in the app, on a phone and an iPad, on game states from the runs and on ones made for it."
+    },
+    "items.showOnMap": {
+      "state": "yes",
+      "seen": "Seen in the app, on a phone and an iPad, on game states from the runs and on ones made for it."
+    },
+    "missions.main": {
+      "state": "partial",
+      "note": "The story in seven chapters, ticked by the game’s own marks. No whole game was played beside it."
+    },
+    "missions.walkthrough": {
+      "state": "partial",
+      "note": "One step for each place, fight or gate, with where it is, not each room."
+    },
+    "missions.side": {
+      "state": "no"
+    },
+    "missions.optionalBosses": {
+      "state": "na"
+    },
+    "missions.requirements": {
+      "state": "no"
+    },
+    "missions.collectibles": {
+      "state": "yes",
+      "seen": "Seen in the app, on a phone and an iPad, on game states from the runs and on ones made for it."
+    },
+    "missions.showOnMap": {
+      "state": "partial",
+      "note": "The two steps at a warp gate."
+    },
+    "missions.timeline": {
+      "state": "no"
+    },
+    "ref.controls": {
+      "state": "yes",
+      "seen": "Seen in the app, on a phone and an iPad, on game states from the runs and on ones made for it."
+    },
+    "ref.controllerPicture": {
+      "state": "yes",
+      "seen": "Seen in the app, on a phone and an iPad, on game states from the runs and on ones made for it."
+    },
+    "ref.onScreen": {
+      "state": "no"
+    },
+    "ref.howToPlay": {
+      "state": "yes",
+      "seen": "Seen in the app, on a phone and an iPad, on game states from the runs and on ones made for it."
+    },
+    "ref.moves": {
+      "state": "no"
+    },
+    "ref.moveButtons": {
+      "state": "no"
+    },
+    "ref.enemies": {
+      "state": "no"
+    },
+    "ref.enemyPictures": {
+      "state": "no"
+    },
+    "ref.enemyWeaknesses": {
+      "state": "no"
+    },
+    "ref.enemyFilters": {
+      "state": "no"
+    },
+    "ref.storySoFar": {
+      "state": "no"
+    },
+    "ref.backstory": {
+      "state": "no"
+    },
+    "ref.people": {
+      "state": "no"
+    },
+    "ref.fillsInAsYouPlay": {
+      "state": "no"
+    },
+    "chat.knowsYourGame": {
+      "state": "partial",
+      "note": "The place, the side of the world and what he can do."
+    },
+    "chat.suggestions": {
+      "state": "yes",
+      "seen": "Seen in the app, on a phone and an iPad, on game states from the runs and on ones made for it."
+    },
+    "chat.hints": {
+      "state": "no"
+    }
+  },
+  "pictures": [],
+  "notInGameReasons": {
+    "map.rivals": "Nobody races you",
+    "map.stairLinks": "Levels have no floors to change",
+    "items.equipment": "His one weapon is a power",
+    "items.level": "Raziel has no level",
+    "missions.optionalBosses": "Every boss belongs to the story"
+  }
+}

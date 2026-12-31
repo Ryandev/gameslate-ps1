@@ -1,9 +1,10 @@
 import type { Catalogue, GamePack, GameState, StatusStripView } from '@mabelguide/sdk';
 import { psxTheme } from '../psx-theme.js';
-import { SR_CATEGORIES, SR_FOUND_SET } from './finds.js';
+import { SR_FOUND_SET } from './finds.js';
 import { SR_GAME_ID, SR_PLACES } from './places.js';
 import { SR_GUIDE } from './guide.js';
 import { SR_ABILITIES_SET, SR_GATES_SET } from './marks.js';
+import { PIN_CATEGORIES } from './pin-categories.js';
 import { SR_ELSEWHERE_ID } from './source.js';
 
 /* Soul Reaver's pages. The words are in `notes/`, and `guide.ts` makes the pages of them. */
@@ -11,10 +12,12 @@ const LOW = 0.25;
 const catalogue: Catalogue = {
     items: [],
     counters: [
-        { id: 'health', label: 'Health', max: 'healthMax' },
+        { id: 'health', label: 'Health', role: 'health', max: 'healthMax' },
+        { id: 'healthMax', label: 'Most health' },
         { id: 'healthCoils', label: 'Coils of health', amount: true },
         { id: 'healthPieces', label: 'Health upgrades found', amount: true },
-        { id: 'glyph', label: 'Glyph energy', max: 'glyphMax' },
+        { id: 'glyph', label: 'Glyph energy', role: 'magic', max: 'glyphMax' },
+        { id: 'glyphMax', label: 'Most glyph energy' },
         { id: 'powers', label: 'Powers', amount: true },
         { id: 'glyphs', label: 'Glyphs', amount: true },
         { id: 'glyphUpgrades', label: 'Glyph energy upgrades found', amount: true },
@@ -23,8 +26,7 @@ const catalogue: Catalogue = {
     flagSets: [SR_ABILITIES_SET, SR_FOUND_SET, SR_GATES_SET],
     counterRow: [],
     inventoryLayouts: [
-        { kind: 'counters', id: 'raziel', title: 'Raziel', counters: ['health', 'healthCoils', 'glyph'], hideMissing: true },
-        { kind: 'counters', id: 'kept', title: 'Found and learnt', counters: ['powers', 'glyphs', 'healthPieces', 'glyphUpgrades', 'gatesLit'], hideMissing: true },
+        { kind: 'counters', id: 'kept', title: 'Found and learnt', counters: ['powers', 'glyphs', 'healthCoils', 'healthPieces', 'glyphUpgrades', 'gatesLit'], hideMissing: true },
     ],
     missions: [],
     ...SR_GUIDE,
@@ -34,9 +36,9 @@ const catalogue: Catalogue = {
         { id: 'whats_left', label: 'What’s left here?', prompt: 'In Legacy of Kain: Soul Reaver on the PlayStation, which upgrades am I still missing near {location}, and can I reach them with the powers I have?', when: { not: { at: SR_ELSEWHERE_ID } } },
     ],
     pinCategories: [
-        { id: SR_CATEGORIES.health, label: 'Health upgrades', shownByDefault: true, icon: 'health', doneWord: 'Collected' },
-        { id: SR_CATEGORIES.glyph, label: 'Glyph energy upgrades', shownByDefault: true, icon: 'bonus', doneWord: 'Collected' },
-        { id: SR_CATEGORIES.warp, label: 'Warp gates', shownByDefault: true, icon: 'start' },
+        { id: PIN_CATEGORIES.health, label: 'Health upgrades', shownByDefault: true, icon: 'health', doneWord: 'Collected' },
+        { id: PIN_CATEGORIES.glyph, label: 'Glyph energy upgrades', shownByDefault: true, icon: 'bonus', doneWord: 'Collected' },
+        { id: PIN_CATEGORIES.warp, label: 'Warp gates', shownByDefault: true, icon: 'start' },
     ],
     variants: [],
 };
@@ -55,7 +57,7 @@ function statusStrip(state: GameState): StatusStripView | null {
 }
 
 export const srPack: GamePack = {
-    theme: psxTheme({ base: '#0b1210', accent: '#8fd0b0', page: ['#1d3a33', '#0b1512'] }),
+    theme: psxTheme({ base: '#081311', accent: '#a9dbe9', page: ['#3f9073', '#3e8d70'] }),
     id: SR_GAME_ID,
     title: 'Legacy of Kain: Soul Reaver',
     /* Raziel is some 400 units tall */

@@ -20,6 +20,7 @@ import { RE1_REGISTRY_LOCATIONS } from '../plugin/resident-evil-1/rooms-named.ts
 import { RE2_REGISTRY_LOCATIONS } from '../plugin/resident-evil-2/place-names.ts';
 import { SH_REGISTRY_LOCATIONS } from '../plugin/silent-hill/place-names.ts';
 import { SPYRO2_PLACES, spyro2Visited } from '../plugin/spyro-2/places.ts';
+import { SR_PLACES, srBeenFlag } from '../plugin/soul-reaver/places.ts';
 import { SPYRO1_PLACES, spyro1Visited } from '../plugin/spyro-the-dragon/places.ts';
 import { SUIKODEN_PLACES, SUIKODEN_WORLDS } from '../plugin/suikoden/places.ts';
 import { SUIKODEN_REACHED } from '../plugin/suikoden/visited.ts';
@@ -186,6 +187,12 @@ const SPECS = [
         title: 'Spyro 2: Ripto’s Rage!',
         capabilities: ['location', 'map_2d', 'objectives', 'stats', 'chat_chips'],
         locations: Object.fromEntries(SPYRO2_PLACES.map(place => [place.id, { name: place.name, reachedWhen: { flag: spyro2Visited(place) } }])),
+    },
+    {
+        id: 'soul-reaver',
+        title: 'Legacy of Kain: Soul Reaver',
+        capabilities: ['location', 'map_2d', 'objectives', 'stats', 'chat_chips'],
+        locations: Object.fromEntries(SR_PLACES.map(({ id, name }) => [id, { name, reachedWhen: { flag: srBeenFlag(id) } }])),
     },
 ];
 

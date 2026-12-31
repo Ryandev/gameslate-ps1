@@ -19,6 +19,6 @@ export const SR_EVIDENCE_GROUPS = [
     'been',
 ] as const;
 export type SrEvidenceGroup = (typeof SR_EVIDENCE_GROUPS)[number];
-export const SR_TRACKED: ReadonlySet<SrEvidenceGroup> = new Set<SrEvidenceGroup>(['place', 'position']);
+export const SR_TRACKED: ReadonlySet<SrEvidenceGroup> = new Set<SrEvidenceGroup>(['place', 'position', 'health', 'glyph', 'abilities', 'found', 'been']);
 /** Every group on: for decoder tests, and for the runs that prove them. */
 export const SR_ALL_GROUPS: ReadonlySet<SrEvidenceGroup> = new Set(SR_EVIDENCE_GROUPS);

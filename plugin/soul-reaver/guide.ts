@@ -1,6 +1,7 @@
 import type { Catalogue, CollectibleSet, Condition, ReferenceSection, Walkthrough } from '@mabelguide/sdk';
 import { srFoundWhen } from './finds.js';
 import { SR_GATES, SR_GLYPHS, SR_POWERS, srGateLit, srHas, type SrPower } from './marks.js';
+import { SR_GATE_WHERE } from './notes/gates.js';
 import { SR_HOW_TO } from './notes/how-to.js';
 import { SR_LEARNT } from './notes/learnt.js';
 import { SR_STORY, type SrChapter } from './notes/story.js';
@@ -61,7 +62,7 @@ const collectibles: CollectibleSet[] = [
     { id: 'glyph_upgrades', title: 'Glyph energy upgrades', noun: 'glyph energy upgrade', icon: 'bonus', counter: 'glyphUpgrades', namesSafe: true, entries: SR_UPGRADES.filter(u => u.kind === 'glyph').map(upgradeOf) },
     {
         id: 'gates', title: 'Warp gates', noun: 'warp gate', icon: 'start', counter: 'gatesLit',
-        entries: SR_GATES.map(({ level, thing, place, name }) => ({ id: `gate_${level}`, name, locationId: place, locationName: placeName(place), pinId: `warpg_${thing}`, collectedBy: srGateLit(level) })),
+        entries: SR_GATES.map(({ level, thing, place }) => ({ id: `gate_${level}`, name: 'Warp gate', locationId: place, locationName: placeName(place), pinId: `warpg_${thing}`, collectedBy: srGateLit(level), where: SR_GATE_WHERE[level] })),
     },
 ];
 

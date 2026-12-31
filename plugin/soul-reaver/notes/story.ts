@@ -77,7 +77,7 @@ export const SR_STORY: readonly SrChapter[] = [
         after: 'force',
         gives: 'swim',
         steps: [
-            { id: 'reach_abbey', title: 'Shoot open the way from the tomb', text: 'The tomb past the Sanctuary, where you fought the guardian. Shoot the target across from the bars until the wall gives, then go on to the ship.', at: 'tomb', mark: srBeen('abbey') },
+            { id: 'reach_abbey', title: 'Shoot the wall open', text: 'The tomb past the Sanctuary, where you fought the guardian. Shoot the target across from the bars until the wall gives, then go on to the ship.', at: 'tomb', mark: srBeen('abbey') },
             { id: 'reach_bell', title: 'Ring the bell', text: 'Drowned Abbey, across the beams and out of the window at their end. Jump along the spouts to the bell and pull its chain: a door opens at the foot of the stairs.', at: 'abbey', mark: srBeen('bellTower') },
             { id: 'beat_abbey', title: 'Let the sun in', text: 'Drowned Abbey, in the round hall under the bell. Shoot out its stained windows, one after another, until the light is on all the water.', at: 'abbey', mark: srHas('swim') },
         ],

@@ -57,7 +57,7 @@ export function srState(raw: SrRaw | typeof SR_TITLE, asOf: number, tracked: Tra
 export const srSourceFor = (tracked: Tracked = SR_TRACKED): GamePlugin => ({
     gameId: SR_GAME_ID,
     stateSchemaVersion: 2,
-    capabilities: ['location', 'map_2d', 'stats'],
+    capabilities: ['location', 'map_2d', 'objectives', 'stats', 'chat_chips'],
     supportedBuildIds: new Map([[SR_BUILD, { region: 'Legacy of Kain: Soul Reaver (US)' }]]),
     executableHints: [],
     createSession: memory => ({

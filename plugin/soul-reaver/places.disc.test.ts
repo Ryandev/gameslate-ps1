@@ -3,11 +3,12 @@ import { describe, expect, it } from 'vitest';
 import * as known from './addresses.js';
 import { SrArchive } from './bigfile.js';
 import { DISC, openDisc, wholeDisc } from './disc.fixtures.js';
-import { SR_CATEGORIES, srFinds } from './finds.js';
+import { srFinds } from './finds.js';
 import { layOutSrLevels } from './layout.js';
 import { readSrLevel } from './level.js';
 import { srPlaceOutputs } from './map.js';
 import { upwardOf } from './spots.js';
+import { PIN_CATEGORIES } from './pin-categories.js';
 import { srPack } from './pack.js';
 import { SR_PLACES, srLevelNumber } from './places.js';
 
@@ -64,7 +65,7 @@ describe('Soul Reaver’s disc', () => {
         const pins = SR_PLACES.flatMap(place => srFinds(layOutSrLevels(place.levels.map(name => readSrLevel(archive.level(name)))).placed));
         const marks = pins.flatMap(p => (p.collectedBy ? [JSON.stringify(p.collectedBy)] : []));
         /* as many as the guides count (README) */
-        expect(Object.values(SR_CATEGORIES).map(c => pins.filter(p => p.category === c).length)).toEqual([15, 5, 14]);
+        expect(Object.values(PIN_CATEGORIES).map(c => pins.filter(p => p.category === c).length)).toEqual([15, 5, 14]);
         expect(new Set(marks).size).toBe(marks.length);
     }, wholeDisc);
 

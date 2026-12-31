@@ -26,6 +26,8 @@ import { re2Pack } from './resident-evil-2/pack.js';
 import { re2Source } from './resident-evil-2/source.js';
 import { shPack } from './silent-hill/pack.js';
 import { shSource } from './silent-hill/source.js';
+import { srPack } from './soul-reaver/pack.js';
+import { srSource } from './soul-reaver/source.js';
 import { suikodenPack } from './suikoden/pack.js';
 import { suikodenSource } from './suikoden/source.js';
 import { spyro2Pack } from './spyro-2/pack.js';
@@ -41,7 +43,7 @@ import { xenogearsSource } from './xenogears/source.js';
 
 const plugin: PluginModule = {
     id: 'ps1',
-    packs: [ccPack, vsPack, lomPack, sotnPack, fftPack, ctPack, xenogearsPack, ff7Pack, shPack, re2Pack, ff9Pack, mgsPack, re1Pack, suikodenPack, ff8Pack, spyro1Pack, suikoden2Pack, ffivPack, spyro2Pack].map(withNamedConditions),
-    sources: [ccSource, vsSource, lomSource, sotnSource, fftSource, ctSource, xenogearsSource, ff7Source, shSource, re2Source, ff9Source, mgsSource, re1Source, suikodenSource, ff8Source, spyro1Source, suikoden2Source, ffivSource, spyro2Source],
+    packs: [ccPack, vsPack, lomPack, sotnPack, fftPack, ctPack, xenogearsPack, ff7Pack, shPack, re2Pack, ff9Pack, mgsPack, re1Pack, suikodenPack, ff8Pack, spyro1Pack, suikoden2Pack, ffivPack, spyro2Pack, srPack].map(withNamedConditions),
+    sources: [ccSource, vsSource, lomSource, sotnSource, fftSource, ctSource, xenogearsSource, ff7Source, shSource, re2Source, ff9Source, mgsSource, re1Source, suikodenSource, ff8Source, spyro1Source, suikoden2Source, ffivSource, spyro2Source, srSource],
 };
 export default plugin;

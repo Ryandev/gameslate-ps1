@@ -95,6 +95,7 @@ const GAMES: Readonly<Record<string, PadNotes>> = {
     'suikoden-ii': { sets: ['shared'] },
     'final-fantasy-iv': { sets: ['shared'] },
     'spyro-2': { sets: ['shared'], withoutButtons: ['how_sparx', 'how_found'] },
+    'soul-reaver': { sets: ['shared'] },
 };
 
 const howTo = (pack: GamePack) => {

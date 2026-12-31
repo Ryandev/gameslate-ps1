@@ -1,6 +1,6 @@
 # Legacy of Kain: Soul Reaver
 
-The first milestones, 2026-12-31. What a run on the game hasn't shown stays switched off (the README's Verification).
+The Map, the guide and what of the running game is read, 2026-12-31. What a run on the game hasn't shown stays switched off (the README's Verification).
 
 - **SR-01** The reader is for the US release only, and gives no state until a run on the game has shown each group of values beside its screen.
 - **SR-02** Raziel's spot is told within the level he is in, by the game's own number for it. How far the game has moved that level is taken off.

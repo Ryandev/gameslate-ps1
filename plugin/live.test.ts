@@ -41,6 +41,7 @@ import { RE2_NAMED_ANYWAY } from './resident-evil-2/things.js';
 import { SPYRO2_RAM } from './spyro-2/addresses.js';
 import { seedSpyro2Console } from './spyro-2/console.fixtures.js';
 import { SPYRO2_PLACES } from './spyro-2/places.js';
+import { seedSrConsole } from './soul-reaver/console.fixtures.js';
 import { SPYRO1_RAM } from './spyro-the-dragon/addresses.js';
 import { seedSpyro1Console } from './spyro-the-dragon/console.fixtures.js';
 import { SPYRO1_PLACES } from './spyro-the-dragon/places.js';
@@ -352,6 +353,7 @@ it('builds live & asset bundles, preserves license headers, and decodes all PS1 
         const spyro2 = seedSpyro2Console();
         for (const { at } of SPYRO2_PLACES) spyro2.write(SPYRO2_RAM.visited + at, 1, 1);
         expect(unread(plugin.live.packs, 'spyro-2', polled('spyro-2', 'SCUS-94425.cdc0917c', spyro2))).toEqual([]);
+        expect(unread(plugin.live.packs, 'soul-reaver', polled('soul-reaver', 'SLUS-00708.3773b4d3', seedSrConsole()))).toEqual([]);
 
         for (const pack of plugin.live.packs.map(asRead)) {
             expect(checkCatalogue(pack.catalogue), pack.id).toEqual([]);

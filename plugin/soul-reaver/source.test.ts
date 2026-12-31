@@ -1,66 +1,18 @@
 import { evaluate, guard } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
-import { consolePsx, readsThatDontAbort } from '../fake-psx.js';
-import { SR_EVENT, SR_GATE_LIT, SR_MODE, SR_PLANE, SR_PLAYER, SR_RAM, SR_RAZIEL, SR_SAVED, SR_TRACKER, SR_UNITS } from './addresses.js';
-import { SR_ALL_GROUPS, SR_TRACKED } from './evidence.js';
+import { readsThatDontAbort } from '../fake-psx.js';
+import { SR_EVENT, SR_MODE, SR_PLANE, SR_PLAYER, SR_RAM, SR_RAZIEL, SR_TRACKER } from './addresses.js';
+import { seedSrConsole, SR_HIM, SR_SAVE } from './console.fixtures.js';
+import { SR_ALL_GROUPS, SR_TRACKED, type SrEvidenceGroup } from './evidence.js';
 import { srFoundWhen } from './finds.js';
-import { SR_GATES, SR_ROOMS, srBeen, srGateLit } from './marks.js';
+import { SR_GATES, srBeen, srGateLit } from './marks.js';
 import { srPack } from './pack.js';
 import { SR_PLACES, srLevelNumber } from './places.js';
 import { readSrRaw } from './raw.js';
 import { srHealthOf, srSource, srState } from './source.js';
 
-/* A console with made-up values in it. The level he is in is the second loaded, and has been moved. */
-const [HIM, FILE, TERRAIN, TREE, OTHER, SAVE] = [0x80150000, 0x80160000, 0x80161000, 0x80162000, 0x80170000, 0x80180000];
-const LEVEL = srLevelNumber('under2');
-function seed(plane: number = SR_PLANE.material) {
-    const psx = consolePsx('test');
-    const { write, writeU32 } = psx;
-    const raziel = (at: number, size: 2 | 4, value: number): void => write(SR_RAM.raziel + SR_RAZIEL.from + at, size, value);
-    writeU32(SR_RAM.tracker + SR_TRACKER.frames, 500);
-    writeU32(SR_RAM.tracker + SR_TRACKER.player, HIM);
-    write(SR_RAM.tracker + SR_TRACKER.mode, 2, SR_MODE.playing);
-    writeU32(SR_RAM.tracker + SR_TRACKER.unit, 99);
-    /* the save in memory: a block of another kind, 12 bytes long and with marks of its own, then the marks */
-    writeU32(SR_RAM.saved, SAVE);
-    writeU32(SR_RAM.saved + 4, SAVE + 12 + 844 + 4 * 16);
-    [[0, 6], [1, 3], [2 + 5, 0xff], [12, SR_SAVED.gone], [13, 211], [12 + 2 + 200, 0b100]].forEach(([at = 0, value = 0]) => write(SAVE + at, 1, value));
-    /* what happened in four levels: a gate that is lit, a pit, one the game lists with nothing in it, and one it lists from the start */
-    const event = (i: number, level: string, number: number, five: readonly number[]): void => {
-        const at = SAVE + 12 + 844 + 16 * i;
-        const isWide = five.some(value => value > 127);
-        [[0, isWide ? SR_EVENT.wide : SR_EVENT.small], [1, 4]].forEach(([to = 0, value = 0]) => write(at + to, 1, value));
-        write(at + SR_EVENT.level, 2, srLevelNumber(level) & 0xffff);
-        write(at + SR_EVENT.number, isWide ? 2 : 1, number);
-        five.forEach((value, n) => (isWide ? write(at + SR_EVENT.wideValues + 2 * n, 2, value) : write(at + SR_EVENT.smallValues + n, 1, value)));
-    };
-    event(0, 'hubb4', SR_GATE_LIT.event, [SR_GATE_LIT.value, 0, 0, 0, 0]);
-    event(1, SR_ROOMS.pit, 3, [0, 0, 900, 0, 0]);
-    event(2, 'oracle1', SR_GATE_LIT.event, [0, 0, 0, 0, 0]);
-    event(3, 'out1', 1, [1, 0, 0, 0, 0]);
-    const unit = (i: number, id: number, used: number, level: number): void => {
-        writeU32(SR_RAM.units + i * SR_UNITS.bytes, id >>> 0);
-        write(SR_RAM.units + i * SR_UNITS.bytes + SR_UNITS.used, 2, used);
-        writeU32(SR_RAM.units + i * SR_UNITS.bytes + SR_UNITS.level, level);
-    };
-    /* one still being loaded has the same number, and nothing behind it */
-    unit(0, LEVEL, 1, OTHER);
-    unit(3, LEVEL, SR_UNITS.loaded, FILE);
-    writeU32(FILE, TERRAIN);
-    writeU32(TERRAIN + 0x48, TREE);
-    [100, 200, 300].forEach((n, i) => write(TREE + 0xc + 2 * i, 2, n));
-    writeU32(HIM + SR_PLAYER.unit, LEVEL >>> 0);
-    [1100, 1250, 1330].forEach((n, i) => write(HIM + SR_PLAYER.position + 2 * i, 2, n));
-    write(HIM + SR_PLAYER.turn, 2, 512);
-    raziel(SR_RAZIEL.coils, 2, 2);
-    raziel(SR_RAZIEL.pieces, 2, 6);
-    raziel(SR_RAZIEL.health, 4, plane === SR_PLANE.material ? 250_000 : 60_000);
-    raziel(SR_RAZIEL.abilities, 4, 0x0104_0009);
-    raziel(SR_RAZIEL.glyph, 2, 3);
-    raziel(SR_RAZIEL.glyphMost, 2, 8);
-    raziel(SR_RAZIEL.plane, 4, plane);
-    return psx;
-}
+const [HIM, SAVE, LEVEL] = [SR_HIM, SR_SAVE, srLevelNumber('under2')];
+const seed = seedSrConsole;
 const stateOf = (psx: ReturnType<typeof seed>) => {
     const raw = readSrRaw(psx.memory);
     return raw && srState(raw, 1, SR_ALL_GROUPS);
@@ -70,9 +22,12 @@ describe('Soul Reaver as it runs', () => {
     it('SR-01: tells nothing until a run has shown it', () => {
         const raw = readSrRaw(seed().memory);
         expect(raw).not.toBeNull();
-        expect([...SR_TRACKED]).toEqual(['place', 'position']);
+        expect([...SR_TRACKED]).toEqual([...SR_ALL_GROUPS]);
         expect(raw && srState(raw, 1, new Set())).toBeNull();
-        const shown = raw && srState(raw, 1);
+        /* the three runs have shown them all */
+        expect(raw && srState(raw, 1)).toEqual(raw && srState(raw, 1, SR_ALL_GROUPS));
+        /* a group that is off is left out */
+        const shown = raw && srState(raw, 1, new Set<SrEvidenceGroup>(['place', 'position']));
         expect(shown?.position).not.toBeNull();
         expect([shown?.counters, shown?.flagSets]).toEqual([{ level: LEVEL }, {}]);
         expect([...srSource.supportedBuildIds.keys()]).toEqual(['SLUS-00708.3773b4d3']);

@@ -18,7 +18,7 @@ export const SR_HOW_TO: readonly SrTopic[] = [
             { label: 'Glide', detail: 'Hold Cross in the air', buttons: ['Cross'], when: ['held'] },
             { label: 'Strike, pull, push or use', detail: 'Square', buttons: ['Square'] },
             { label: 'Draw in a soul', detail: 'Hold Circle', buttons: ['Circle'], when: ['held'] },
-            { label: 'Pick up a stunned enemy, then throw it', detail: 'Triangle', buttons: ['Triangle'] },
+            { label: 'Pick up, or throw, an enemy', detail: 'Triangle, once it is stunned', buttons: ['Triangle'] },
             { label: 'Crouch', detail: 'Hold L1', buttons: ['L1'], when: ['held'] },
             { label: 'Turn the view', detail: 'L2 or R2', buttons: ['L2', 'R2'] },
             { label: 'Glyphs, and changing sides', detail: 'Select', buttons: ['select'] },

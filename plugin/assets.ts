@@ -27,6 +27,8 @@ import { RE2_GAME_ID } from './resident-evil-2/addresses.js';
 import { re2ExtractorFor } from './resident-evil-2/assets.js';
 import { SH_GAME_ID } from './silent-hill/addresses.js';
 import { shExtractorFor } from './silent-hill/assets.js';
+import { srAssets } from './soul-reaver/assets.js';
+import { SR_GAME_ID } from './soul-reaver/places.js';
 import { suikodenAssets } from './suikoden/assets.js';
 import { SUIKODEN_GAME_ID } from './suikoden/places.js';
 import { SPYRO2_GAME_ID } from './spyro-2/addresses.js';
@@ -62,6 +64,7 @@ const assets: PluginAssetsModule = {
         [SUIKODEN2_GAME_ID, () => suikoden2Assets],
         [FFIV_GAME_ID, () => ffivAssets],
         [SPYRO2_GAME_ID, () => spyro2ExtractorFor()],
+        [SR_GAME_ID, () => srAssets],
     ]),
 };
 export default assets;

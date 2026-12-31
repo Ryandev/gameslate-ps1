@@ -434,13 +434,16 @@ Source: https://github.com/fmil95/soul-re
 License: MIT License
 -------------------------------------------------------------------------------
 
-Where the game keeps its values and what they mean, and how its archive and its levels are laid out, in:
+Where the game keeps its values and what they mean, and how its archive, its levels and its save are laid out, in:
 - `plugin/soul-reaver/addresses.ts`
 - `plugin/soul-reaver/bigfile.ts`
 - `plugin/soul-reaver/layout.ts`
 - `plugin/soul-reaver/level.ts`
+- `plugin/soul-reaver/marks.ts`
 - `plugin/soul-reaver/places.ts`
 - `plugin/soul-reaver/raw.ts`
+- `plugin/soul-reaver/save.ts`
+- `plugin/soul-reaver/notes/how-to.ts`
 are facts taken from it (commit 5083683fa10b); no code of it is here.
 
 MIT License

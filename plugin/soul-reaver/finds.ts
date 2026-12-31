@@ -1,5 +1,6 @@
 import { guard, type Condition, type MapLandmark } from '@mabelguide/sdk';
 import type { SrPlaced } from './layout.js';
+import { PIN_CATEGORIES } from './pin-categories.js';
 import { srSpot } from './spots.js';
 import { srCell } from './stacked.js';
 
@@ -10,19 +11,17 @@ import { srCell } from './stacked.js';
 export const SR_FOUND_SET = 'found';
 /** How many bytes of marks the game keeps: one for each number. */
 export const SR_FOUND_BYTES = 832;
-export const SR_CATEGORIES = { health: 'health', glyph: 'glyph', warp: 'warp' } as const;
 
 interface Kind {
-    readonly label: string;
-    readonly category: string;
+    readonly pin: Pick<MapLandmark, 'label' | 'category'>;
     /** Once taken it is gone; a warp gate stays. */
     readonly isTaken: boolean;
 }
 /** By the names of the game's own objects. */
 const KINDS: ReadonlyMap<string, Kind> = new Map([
-    ['healthu', { label: 'Health upgrade', category: SR_CATEGORIES.health, isTaken: true }],
-    ['eaggotu', { label: 'Glyph energy upgrade', category: SR_CATEGORIES.glyph, isTaken: true }],
-    ['warpg', { label: 'Warp gate', category: SR_CATEGORIES.warp, isTaken: false }],
+    ['healthu', { pin: { label: 'Health upgrade', category: PIN_CATEGORIES.health }, isTaken: true }],
+    ['eaggotu', { pin: { label: 'Glyph energy upgrade', category: PIN_CATEGORIES.glyph }, isTaken: true }],
+    ['warpg', { pin: { label: 'Warp gate', category: PIN_CATEGORIES.warp }, isTaken: false }],
 ]);
 
 export function srFoundWhen(number: number): Condition {
@@ -39,7 +38,7 @@ export function srFinds(placed: readonly SrPlaced[]): MapLandmark[] {
             if (kind === undefined || (!kind.isTaken && seen.has(thing.name))) return [];
             seen.add(thing.name);
             return [{
-                id: `${thing.name}_${thing.number}`, label: kind.label, category: kind.category, kind: 'poi', cell: srCell(i), world: srSpot(thing.at, at),
+                id: `${thing.name}_${thing.number}`, ...kind.pin, kind: 'poi', cell: srCell(i), world: srSpot(thing.at, at),
                 ...(kind.isTaken ? { collectedBy: srFoundWhen(thing.number) } : {}),
             }];
         });

@@ -38,6 +38,9 @@ export const SR_PLACES: readonly SrPlace[] = [
     { id: 'far-halls', name: 'The halls past the caves', levels: several('chrono', upTo(19)) },
 ];
 
+/** The flag for having been in a place, or in one of the rooms a step ends at (`marks.ts`). */
+export const srBeenFlag = (id: string): string => `been_${id}`;
+
 /** A room is a level on one side of the world. */
 export const srRoom = (level: number, isSpectral: boolean): number => level * 2 + (isSpectral ? 1 : 0);
 
