@@ -15,7 +15,7 @@ value (Limitations). `docs/specs/soul-reaver.md` has the criteria.
 |---|---|---|
 | The player's own disc | | Its program was read for each address; its levels for the maps |
 | [soul-re](https://github.com/fmil95/soul-re), commit `5083683fa10b` | MIT | Facts only, no code: where this release keeps its values, what they mean, and how the archive and a level are laid out. It is a decompilation, chiefly of a prototype, so its licence covers its authors' work and not the game's |
-| Public guides | | What players call the first places, and how many of each thing there is to find |
+| Public guides | | What players call the places, and how many of each thing there is to find |
 
 ### What is known, and how
 
