@@ -14,6 +14,8 @@ import { FF7_MARKS_SET } from './places.js';
  */
 const LABELS: Readonly<Record<Ff7ThingKind, string>> = { items: 'Item', materia: 'Materia', key_items: 'Key item' };
 const SHOP = 'Shop';
+/** Who lets the party rest (`people-pins.ts`). */
+export const FF7_REST = 'Rest';
 /** On the pin of a thing that can't tick, so that nobody waits for it to. */
 const UNTRACKED = 'The game’s save doesn’t say whether you have this one, so it stays on the Map.';
 
@@ -50,7 +52,10 @@ export const FF7_PIN_PICTURES: Catalogue['pinRules'] = [
     ...pictured(LABELS.key_items, FF7_PIN_ICONS.keyItem),
     ...pictured(LABELS.items, FF7_PIN_ICONS.item),
     { id: 'shop_pin', match: { label: SHOP }, icon: FF7_PIN_ICONS.shop },
+    { id: 'rest_pin', match: { label: FF7_REST }, icon: FF7_PIN_ICONS.rest },
 ];
+
+export const ff7ShopPin = (field: number, person: number): string => `shop_f${field}_${person}`;
 
 export function ff7FindPins(field: number, { finds, shops }: Ff7FieldFinds, placeOf: (spot: FieldPoint) => [number, number, number]): MapLandmark[] {
     return [
@@ -61,7 +66,7 @@ export function ff7FindPins(field: number, { finds, shops }: Ff7FieldFinds, plac
             return treasurePins({ ...pin, id: `find_f${field}_${index}_${bit}`, collectedBy: ff7Marked(find.mark), contents: contentsOf(find) });
         }),
         ...shops.map((shop): MapLandmark => ({
-            id: `shop_f${field}_${shop.person}`,
+            id: ff7ShopPin(field, shop.person),
             label: SHOP,
             world: placeOf(shop.spot),
             kind: 'npc',

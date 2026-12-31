@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { catalogueRowPins, rowPinProblems } from '@mabelguide/sdk';
+import { catalogueRowPins, isPinHidden, rowPinProblems } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { type PsxDisc } from '../psx-iso.js';
 import { paintFf7Field } from './background.js';
@@ -7,12 +7,13 @@ import { withFf7Disc } from './player-disc.fixtures.js';
 import { listFf7Fields, readFf7File, readFf7FileTable, ROW_BYTES } from './disc-files.js';
 import { FF7_FIELDS, readFf7Field } from './field-file.js';
 import { ff7MarkKey, readFf7FieldFinds } from './field-finds.js';
+import { readFf7People } from './field-people.js';
 import { readFf7FieldWords } from './field-script.js';
 import { buildFf7Part, Ff7Discs } from './assets.js';
 import { ff7NameLists, FF7_KERNEL_FILE, readFf7Kernel } from './kernel.js';
 import { seenThrough } from '../painted-room.js';
 import { ff7Floor } from './map.js';
-import { heldBack } from './guide.fixtures.js';
+import { heldBack, stateAt } from './guide.fixtures.js';
 import { FF7_NAMED_AFTER, FF7_SPELLINGS, FF7_TWICE_NAMED, ff7PlaceName } from './place-names.js';
 import { ff7NamedFrom, ff7ReachedWhen } from './place-story.js';
 import { FF7_BOSS_FIGHTS } from './boss-fights.js';
@@ -22,8 +23,8 @@ import { FF7_FIGHTS_FILE, ff7EnemyNotes, readFf7Enemies } from './enemies.js';
 import { FF7_BOSSES, FF7_ELEMENTS, FF7_ENEMY_NAMES, ff7EnemyKey } from './enemy-names.js';
 import { ff7BitsAskedFor, ff7MarkOrders, type Ff7MarkOrder } from './mark-orders.fixtures.js';
 import { ff7Pack } from './pack.js';
-import { FF7_REGISTRY_LOCATIONS, ff7IsWorldField } from './places.js';
-import { ff7FieldLocation } from './source.js';
+import { FF7_REGISTRY_LOCATIONS, ff7IsWorldField, ff7FieldLocation } from './places.js';
+import { FF7_STEP_GOALS } from './step-goals.js';
 import { FF7_STEP_SHOWN, FF7_TRAIN_OVER } from './steps.js';
 import { FF7_STORY_POINTS } from './story.js';
 import { ff7Entrances, ff7ScriptedGround, readFf7MeshScripts } from './world-entrances.js';
@@ -295,6 +296,38 @@ describe.runIf(file !== undefined)('Final Fantasy VII: a real disc', () => {
             const without = [...inScripts].filter(fight => !pinned.includes(fight));
             /* two that come out of the sea and the sky, and the last duel, which can't be lost */
             expect(without.sort()).toEqual(['347: 980', '715: 280', '763: 925']);
+        });
+    });
+
+    it('FF7-39: stands four in five of the people with a name, and every save point that isn’t the player’s own', { timeout: SWEEP_MS }, () => {
+        withDisc(disc => {
+            const discs = new Ff7Discs([disc]);
+            const all = [...discs.fields.values()].filter(({ floor }) => !floor.name.startsWith('BLACKBG')).map(({ field, floor }) => ({ field, ...readFf7People(readFf7Field(readFf7File(disc, floor)).script) }));
+            const named = all.flatMap(({ field, named }) => named.map(p => ({ ...p, at: `${field} ${p.name}` })));
+            const without = named.filter(p => p.stands.length === 0).map(p => p.at);
+            expect(1 - without.length / named.length).toBeGreaterThanOrEqual(0.8);
+            /* the last cave's are made by the player, and one waits on a scene; one keeper in a temple walks a maze */
+            const LAST_CAVE = 747;
+            expect(all.flatMap(({ field, saves }) => (field < LAST_CAVE && saves.some(s => s.stands.length === 0) ? [field] : []))).toEqual([610, 736]);
+            expect(all.flatMap(({ field, rests }) => (rests.length > 0 ? [field] : []))).toEqual([65, 73, 331, 344, 376, 436, 444, 456, 522, 532, 555, 605, 606, 610, 714, 720]);
+        });
+    });
+
+    it('FF7-39: whoever a step goes to stands there while Next is that step', { timeout: SWEEP_MS }, () => {
+        withDisc(disc => {
+            const discs = new Ff7Discs([disc]);
+            const [steps, chapters] = [Object.entries(FF7_STEP_GOALS).filter(([, goal]) => 'standing' in goal).map(([step]) => step), ff7Pack.catalogue.walkthrough?.chapters ?? []];
+            expect(steps.length).toBe(4);
+            /* the scene of getting on moves the story on before anyone can be spoken to */
+            const from: Readonly<Record<string, number>> = { step_train_home: 51 };
+            let story = 1;
+            for (const { id, locationId = '', pinId } of chapters.flatMap(c => c.steps)) {
+                if (steps.includes(id)) {
+                    const pin = buildFf7Part(locationId, discs).flatMap(o => (o.kind === 'location' ? (o.location.map?.layers[0]?.landmarks ?? []) : [])).find(p => p.id === pinId);
+                    expect(pin && isPinHidden(pin, [], stateAt(from[id] ?? story)), `${id} at ${story}`).toBe(false);
+                }
+                story = Math.max(story, FF7_STEP_SHOWN[id]?.story ?? 0);
+            }
         });
     });
 

@@ -1,7 +1,7 @@
 import { goalPinMarked, goalPinProblems, goalPinVisible, knownGoalPins, type MapLandmark } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { paintFf7Field } from './background.js';
-import { datBytes, mimBytes, peopleBytes, triggerBytes, u16 } from './field.fixtures.js';
+import { datBytes, letters, mimBytes, peopleBytes, triggerBytes, u16 } from './field.fixtures.js';
 import { readFf7Field } from './field-file.js';
 import { ff7PersonSpots } from './field-finds.js';
 import { ff7Floor } from './map.js';
@@ -66,13 +66,15 @@ describe('Final Fantasy VII: Next’s mark on the Map', () => {
         expect(pinsOf(148, { script: person(9, [placed(1, 1, 1), openShop]) })).toMatchObject([{ id: 'shop_f148_9', goal: { pinId: 'shop_f148_9', always: true } }]);
     });
 
-    it('FF7-37: a person has a mark of its own, at the spot the step says, with the step’s words', () => {
-        const people = [...Array.from({ length: 34 }, (_, i) => (i === 29 ? [line(0, 0, 0, 2, 4, 6)] : nobody)), [placed(1, 1, 1), placed(7, 8, 9)]];
-        const pins = pinsOf(139, { script: peopleBytes(people) });
-        expect(pins.map(p => [p.id, p.label, p.world])).toEqual([
-            ['goal_step_train_home', titleOf('step_train_home'), [7, 9, 8]],
-            ['goal_step_train_cars', titleOf('step_train_cars'), [1, 3, 2]],
-        ]);
+    it('FF7-37: a person without a name of their own has a mark of its own, at the spot the step says, with the step’s words', () => {
+        const pins = pinsOf(146, { script: peopleBytes([...Array.from({ length: 17 }, () => nobody), [placed(1, 1, 1), placed(7, 8, 9)]]) });
+        expect(pins.map(p => [p.id, p.label, p.world])).toEqual([['goal_step_board_train', titleOf('step_board_train'), [7, 9, 8]]]);
+    });
+
+    it('FF7-37: a person with a pin of their own takes the mark on it', () => {
+        const hello = [...letters('Tom').slice(0, -1), 0xe7, 0xb2, ...letters('Hello')];
+        const tom = [[0xa1, 0, ...placed(1, 2, 3)], [0x40, 0, 0]];
+        expect(pinsOf(242, { script: peopleBytes([...Array.from({ length: 26 }, () => nobody), tom], [hello]) })).toMatchObject([{ id: 'who_f242_26_0', label: 'Tom', goal: { pinId: 'who_f242_26_0', always: true } }]);
     });
 
     it('FF7-37: a field no step is in has none, and one without what its step goes to stops', () => {

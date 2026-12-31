@@ -4,8 +4,7 @@ import { ff7Marked } from './find-pins.js';
 import { COLLECTIONS } from './notes/collections.js';
 import type { QuestEntry } from './notes/shape.js';
 import { SIDE_QUESTS } from './notes/side-quests.js';
-import { FF7_MARKS_SET } from './places.js';
-import { ff7FieldLocation } from './source.js';
+import { FF7_MARKS_SET, ff7FieldLocation } from './places.js';
 
 /*
  * The side quests Missions lists: those of the guide's lists that something in the save ticks (FF7-25).

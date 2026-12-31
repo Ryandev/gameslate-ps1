@@ -3,7 +3,7 @@ import { cropRgba, decodePsxTim, psxIconOutput } from '../psx-tim.js';
 import { gunzip } from './gunzip.js';
 
 /*
- * Small pictures: everyone's face and the ball of a materia, cut from the player's disc (FF7-22), and three drawn
+ * Small pictures: everyone's face and the ball of a materia, cut from the player's disc (FF7-22), and four drawn
  * here, for what the disc has no picture of (FF7-23). Things carried keep their names in Items: the menu's own
  * sign is one for all items and one for all swords, and would stand where the name does.
  */
@@ -18,7 +18,7 @@ const BALL = { x: 130, y: 34, size: 8, colours: 4 } as const;
 const FACES = ['CLOUD', 'BARRE', 'TIFA', 'EARITH', 'RED', 'YUFI', 'KETC', 'BINS', 'CIDO', 'PCLOUD', 'PCEFI'] as const;
 export const ff7FaceIcon = (person: number): string => `face_${person}`;
 
-export const FF7_PIN_ICONS = { materia: 'ball', item: 'chest', keyItem: 'key', shop: 'stall' } as const;
+export const FF7_PIN_ICONS = { materia: 'ball', item: 'chest', keyItem: 'key', shop: 'stall', rest: 'bed' } as const;
 
 const INKS: Readonly<Record<string, readonly [number, number, number]>> = {
     k: [40, 22, 8],
@@ -85,6 +85,24 @@ const DRAWN: Readonly<Record<string, readonly string[]>> = {
         '..kbbbbbbbbbbk..',
         '..kbbbbbbbbbbk..',
         '..kkkkkkkkkkkk..',
+        '................',
+        '................',
+    ],
+    [FF7_PIN_ICONS.rest]: [
+        '................',
+        '................',
+        '................',
+        '................',
+        '.kk.............',
+        '.kbk............',
+        '.kbkkkk.........',
+        '.kbkwwwkkkkkkk..',
+        '.kbkwwwkrrrrrrk.',
+        '.kbkkkkkrrrrrrk.',
+        '.kbwwwwwwwwwwbk.',
+        '.kbbbbbbbbbbbbk.',
+        '.kbkkkkkkkkkkbk.',
+        '.kk..........kk.',
         '................',
         '................',
     ],

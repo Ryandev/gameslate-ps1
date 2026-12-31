@@ -8,7 +8,7 @@ import type { Fight, GuideStep, QuestEntry, QuestList } from './notes/shape.js';
 import { SIDE_QUESTS } from './notes/side-quests.js';
 import { FF7_SIDE_MISSIONS, ff7SideStatus } from './side-missions.js';
 import { WALKTHROUGH } from './notes/walkthrough.js';
-import { ff7FieldLocation } from './source.js';
+import { ff7FieldLocation } from './places.js';
 import { FF7_STEP_GOALS, ff7GoalPin } from './step-goals.js';
 import { FF7_STEP_PLACE, FF7_STEP_SHOWN, pastFf7Step, type StepShown } from './steps.js';
 

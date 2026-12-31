@@ -5,7 +5,7 @@ import { ff7NamedFromStep } from './guide.js';
 import { ff7ItemPlaceOf, FF7_SECOND_VISIT, type Ff7ItemPlace } from './item-places.js';
 import { FF7_CARRIED, FF7_FOUND, FF7_SHOP_GOODS, FF7_SHOP_LISTS } from './item-sources.js';
 import { FF7_ACCESSORY_WORDS, FF7_ARMOUR_WORDS, FF7_ITEM_WORDS, FF7_KEY_WORDS, FF7_MATERIA_WORDS, FF7_WEAPON_WORDS, type Ff7ThingWords } from './notes/item-words.js';
-import { ff7FieldLocation } from './source.js';
+import { ff7FieldLocation } from './places.js';
 import { FF7_ITEMS } from './things.js';
 
 /*

@@ -7,9 +7,9 @@ import { heldBack, nextIn, stateAt, withMarks } from './guide.fixtures.js';
 import { WALKTHROUGH } from './notes/walkthrough.js';
 import { ff7Pack } from './pack.js';
 import { FF7_WORLD_NAMED } from './place-story.js';
-import { FF7_MENUS_ID, FF7_SEABED_ID, FF7_SNOWFIELD_ID, FF7_WORLD_ID } from './places.js';
+import { FF7_MENUS_ID, FF7_SEABED_ID, FF7_SNOWFIELD_ID, FF7_WORLD_ID, ff7FieldLocation } from './places.js';
 import { readFf7Raw } from './raw.js';
-import { ff7FieldLocation, ff7State } from './source.js';
+import { ff7State } from './source.js';
 import { FF7_STEP_PLACE, FF7_STEP_SHOWN, FF7_TRAIN_OVER } from './steps.js';
 import { FF7_STORY_POINTS } from './story.js';
 

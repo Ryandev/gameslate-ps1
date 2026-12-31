@@ -6,9 +6,9 @@ import { FF7_ENEMY_NOTES_FILE } from './enemies.js';
 import { FF7_ELEMENTS, FF7_ENEMY_NAMES } from './enemy-names.js';
 import { FF7_GUIDE, ff7NamedFromStep } from './guide.js';
 import { FF7_ITEM_GUIDE } from './item-guide.js';
-import { ff7LeaderCounter, ff7PersonCounter, FF7_MENUS_ID, FF7_WHO_COUNTERS } from './source.js';
+import { ff7LeaderCounter, ff7PersonCounter, FF7_WHO_COUNTERS } from './source.js';
+import { FF7_MENUS_ID, FF7_MARKS_SET, FF7_REGISTRY_LOCATIONS } from './places.js';
 import { PIN_CATEGORIES } from './pin-categories.js';
-import { FF7_MARKS_SET, FF7_REGISTRY_LOCATIONS } from './places.js';
 import { FF7_HELD_COUNTERS, FF7_ITEMS, FF7_PEOPLE, FF7_SAFE_TO_NAME, FF7_THING_GRIDS } from './things.js';
 
 /*
@@ -131,6 +131,9 @@ const catalogue: Catalogue = {
         { id: PIN_CATEGORIES.materia, label: 'Materia', shownByDefault: true, icon: 'powerup', doneWord: 'Collected' },
         { id: PIN_CATEGORIES.key_items, label: 'Key Items', shownByDefault: true, icon: 'key', doneWord: 'Collected' },
         { id: PIN_CATEGORIES.shops, label: 'Shops', shownByDefault: true, icon: 'npc' },
+        { id: PIN_CATEGORIES.people, label: 'People', shownByDefault: true, icon: 'npc' },
+        { id: PIN_CATEGORIES.saves, label: 'Save points', shownByDefault: true, icon: 'health' },
+        { id: PIN_CATEGORIES.rests, label: 'Places to rest', shownByDefault: true, icon: 'bonus' },
     ],
     variants: [],
 };

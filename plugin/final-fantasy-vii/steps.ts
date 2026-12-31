@@ -1,7 +1,7 @@
 import type { Condition } from '@mabelguide/sdk';
 import { FF7_BANK_BYTES, type FF7_MARKS } from './addresses.js';
 import type { Ff7Mark } from './field-finds.js';
-import { ff7FieldLocation, FF7_SEABED_ID, FF7_SNOWFIELD_ID, FF7_WORLD_ID } from './source.js';
+import { ff7FieldLocation, FF7_SEABED_ID, FF7_SNOWFIELD_ID, FF7_WORLD_ID } from './places.js';
 
 /*
  * What shows each step of the walkthrough is over. The story word (`storyProgress`) only rises, and the

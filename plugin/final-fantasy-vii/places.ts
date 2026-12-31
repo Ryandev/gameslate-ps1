@@ -1,6 +1,8 @@
 /* Imports nothing: `tools/registry-specs.ts` loads it in plain Node. */
 export const FF7_MENUS_ID = 'menus';
 export const FF7_WORLD_ID = 'world-map';
+/** A field by its number, until a disc gives the fields their places (README, "When the disc is there"). */
+export const ff7FieldLocation = (field: number): string => `field-${field}`;
 /** The World Map's two other grounds, each with coordinates of its own: neither has a map, so no player is placed there. */
 export const FF7_SEABED_ID = 'world-seabed';
 export const FF7_SNOWFIELD_ID = 'world-snowfield';

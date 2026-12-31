@@ -69,6 +69,12 @@ export function openFf7Script(bytes: Uint8Array): Ff7Script {
     return { bytes, view, text: view.getUint16(4, true) };
 }
 
+/** What the field's own file calls a person, in small letters. */
+export function ff7PersonName({ bytes }: Ff7Script, person: number): string {
+    const name = [...bytes.subarray(HEADER + person * NAME_BYTES, HEADER + (person + 1) * NAME_BYTES)];
+    return name.map(letter => String.fromCharCode(letter)).join('').replace(/\0.*$/, '').toLowerCase();
+}
+
 function lengthAt({ bytes }: Ff7Script, at: number): number {
     const order = bytes[at] ?? 0;
     const next = bytes[at + 1] ?? 0;
@@ -111,8 +117,8 @@ function ordersIn(script: Ff7Script, start: number, end: number): number[] {
     return orders;
 }
 
-/** A field's own text by its number: where each starts, counted from the start of the section. */
-function textAt({ bytes, view, text }: Ff7Script, id: number): string | null {
+/** The bytes of a field's own text by its number: where each starts, counted from the start of the section. */
+export function ff7TextAt({ bytes, view, text }: Ff7Script, id: number): Uint8Array | null {
     if (text + 4 > bytes.length) return null;
     /* the texts start where the table ends; the count beside it is one byte, and says 0 for 256 */
     const count = view.getUint16(text + 2, true) / 2 - 1;
@@ -120,7 +126,7 @@ function textAt({ bytes, view, text }: Ff7Script, id: number): string | null {
     if (id >= count) return null;
     const at = text + view.getUint16(text + 2 + 2 * id, true);
     guard(at < bytes.length, () => `a field's text ${id} lies past its end`);
-    return readFf7Text(bytes.subarray(at));
+    return bytes.subarray(at);
 }
 
 export function readFf7FieldWords(bytes: Uint8Array): Ff7FieldWords {
@@ -130,7 +136,8 @@ export function readFf7FieldWords(bytes: Uint8Array): Ff7FieldWords {
     for (const at of ff7PeopleOf(script).flatMap(scripts => [...scripts.values()].flat())) {
         if (bytes[at] === NAME_THE_FIELD) {
             /* one written with someone's name in it can't be read here, for the player chose that */
-            const name = textAt(script, bytes[at + 1] ?? 0);
+            const text = ff7TextAt(script, bytes[at + 1] ?? 0);
+            const name = text && readFf7Text(text);
             if (name !== null) names.add(name);
         }
         const isStory = bytes[at] === SET_WORD && bytes[at + 1] === STORY_BANKS && bytes[at + 2] === 0;

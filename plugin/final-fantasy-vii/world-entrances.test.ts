@@ -4,7 +4,7 @@ import registry from '../registry/games/final-fantasy-vii/manifest.json';
 import { nextIn, stateAt } from './guide.fixtures.js';
 import { ff7Pack } from './pack.js';
 import { ff7ReachedWhen } from './place-story.js';
-import { ff7FieldLocation } from './source.js';
+import { ff7FieldLocation } from './places.js';
 import { ff7Entrances, readFf7MeshScripts } from './world-entrances.js';
 import { FF7_STORY_POINTS } from './story.js';
 import { ff7WorldMap, ff7WorldNames } from './world-map.js';

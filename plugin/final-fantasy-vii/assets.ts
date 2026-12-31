@@ -13,7 +13,7 @@ import { ff7Floor, ff7PictureOutput } from './map.js';
 import { ff7WorldGoalPins } from './step-goals.js';
 import { ff7PlaceName } from './place-names.js';
 import { ff7ReachedWhen } from './place-story.js';
-import { ff7FieldLocation, FF7_WORLD_ID } from './source.js';
+import { ff7FieldLocation, FF7_WORLD_ID } from './places.js';
 import { ff7Entrances } from './world-entrances.js';
 import { ff7WorldMap, ff7WorldNames, paintFf7World } from './world-map.js';
 

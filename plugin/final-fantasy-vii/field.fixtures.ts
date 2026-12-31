@@ -105,14 +105,15 @@ export const GROUND: readonly MadeTile[] = [
 export const letters = (text: string): number[] => [...[...text].map(c => c.charCodeAt(0) - 0x20), 0xff];
 
 /** People, each by their own first scripts, the rest a lone return; then the field's texts. */
-export function peopleBytes(people: readonly (readonly ArrayLike<number>[])[], texts: readonly ArrayLike<number>[] = []): Uint8Array {
+export function peopleBytes(people: readonly (readonly ArrayLike<number>[])[], texts: readonly ArrayLike<number>[] = [], names: readonly string[] = []): Uint8Array {
     const code = 32 + people.length * (8 + 64) + 4;
     const scripts = people.flatMap(own => Array.from({ length: 32 }, (_, i) => join(own[i] ?? [], [0])));
     let at = code;
     const starts = scripts.map(script => (at += script.length) - script.length);
     const offsets = texts.map((_, i) => 2 + 2 * texts.length + texts.slice(0, i).reduce((n, t) => n + t.length, 0));
     const head = join(u16(0x0502), [people.length, 0], u16(at, 1, 512), new Uint8Array(22));
-    return join(head, new Uint8Array(8 * people.length + 4), u16(...starts), ...scripts, u16(texts.length, ...offsets), ...texts);
+    const called = people.flatMap((_, i) => [...(names[i] ?? '').padEnd(8, '\0')].map(c => c.charCodeAt(0)));
+    return join(head, called, new Uint8Array(4), u16(...starts), ...scripts, u16(texts.length, ...offsets), ...texts);
 }
 
 /** One person whose first script is `orders`. */

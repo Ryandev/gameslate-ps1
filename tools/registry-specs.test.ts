@@ -30,7 +30,8 @@ import {
 import { lomSource, lomState, type LomRaw } from '../plugin/legend-of-mana/source.js';
 import { VS_BATTLE_MODE, VS_SLOT0, VS_START_STATE } from '../plugin/vagrant-story/addresses.js';
 import { vsSource, vsState, type VsRaw } from '../plugin/vagrant-story/source.js';
-import { FF7_MENUS_ID, FF7_SEABED_ID, FF7_SNOWFIELD_ID, FF7_WORLD_ID, ff7Source } from '../plugin/final-fantasy-vii/source.js';
+import { FF7_MENUS_ID, FF7_SEABED_ID, FF7_SNOWFIELD_ID, FF7_WORLD_ID } from '../plugin/final-fantasy-vii/places.js';
+import { ff7Source } from '../plugin/final-fantasy-vii/source.js';
 import { XG_OVERLAY } from '../plugin/xenogears/addresses.js';
 import { xenogearsSource, xgState, type XgRaw } from '../plugin/xenogears/source.js';
 

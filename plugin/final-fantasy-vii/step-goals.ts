@@ -2,8 +2,10 @@ import { guard, guardNotNull, type MapLandmark } from '@mabelguide/sdk';
 import { ff7BossPinId } from './boss-fights.js';
 import type { FieldPoint } from './field-file.js';
 import { ff7PersonSpots } from './field-finds.js';
+import { ff7ShopPin } from './find-pins.js';
 import { WALKTHROUGH } from './notes/walkthrough.js';
-import { ff7FieldLocation, FF7_WORLD_ID } from './source.js';
+import { ff7FieldLocation, FF7_WORLD_ID } from './places.js';
+import { ff7StandingPin } from './people-pins.js';
 import { FF7_STEP_PLACE } from './steps.js';
 import { FF7_SAFE_TO_NAME } from './things.js';
 import type { Ff7Entrance } from './world-entrances.js';
@@ -18,6 +20,8 @@ type Goal =
     /** One of the great fights (`boss-fights.ts`), or a shop, by whoever keeps it. */
     | { readonly boss: string }
     | { readonly shop: number }
+    /** Someone with a pin of their own (`people-pins.ts`), by which of the spots they stand on. */
+    | { readonly standing: number; readonly at: number }
     /** Somebody or a line on the ground, by its place among the field's people, and which of the spots its scripts put it on, 0 for the first. */
     | { readonly person: number; readonly spot?: number }
     /** On the World Map: the way into a field. */
@@ -30,7 +34,7 @@ export const FF7_STEP_GOALS: Readonly<Record<string, Goal>> = {
     step_reactor1_bomb: { boss: 'guard_scorpion' },
     step_reactor1_escape: { exit: 1 },
     step_sector8_streets: { exit: 0 },
-    step_train_home: { person: 34, spot: 1 },
+    step_train_home: { standing: 34, at: 1 },
     step_seventh_heaven: { person: 20, spot: 1 },
     step_bar_night: { person: 8 },
     step_sector7_shops: { shop: 9 },
@@ -53,11 +57,11 @@ export const FF7_STEP_GOALS: Readonly<Record<string, Goal>> = {
     step_sewer: { person: 9 },
     step_train_graveyard: { exit: 0 },
     step_pillar: { exit: 1 },
-    step_back_to_aeris_house: { person: 8, spot: 4 },
+    step_back_to_aeris_house: { standing: 8, at: 4 },
     step_hq_way_in: { person: 15 },
     step_hq_59_60: { person: 24 },
     step_hq_61: { person: 12 },
-    step_hq_62: { person: 26 },
+    step_hq_62: { standing: 26, at: 0 },
     step_hq_63_64: { exit: 1 },
     step_hq_65: { person: 20 },
     step_hq_66: { person: 25 },
@@ -124,7 +128,7 @@ export const FF7_STEP_GOALS: Readonly<Record<string, Goal>> = {
     step_crater_centre: { person: 18 },
     step_junon_wake: { exit: 1 },
     step_junon_chamber: { person: 9 },
-    step_highwind: { person: 12 },
+    step_highwind: { standing: 12, at: 0 },
     step_mideel_first: { person: 11 },
     step_corel_train: { exit: 1 },
     step_corel_thanks: { exit: 2 },
@@ -150,14 +154,16 @@ export const FF7_STEP_GOALS: Readonly<Record<string, Goal>> = {
 };
 
 /**
- * The pin a step names. A way out, a fight or a shop has one already, which takes the mark: a second one on top would take the
+ * The pin a step names. A way out, a fight, a shop or a person with a name has one already, which takes the mark: a second one on top would take the
  * tap from it, and its card says more. Anything else gets one of its own.
  */
 export function ff7GoalPin(step: string): string {
     const [goal, field] = [FF7_STEP_GOALS[step], FF7_STEP_PLACE[step]];
-    if (goal && 'exit' in goal) return `exit_f${field}_${goal.exit}`;
-    if (goal && 'boss' in goal) return ff7BossPinId(goal.boss);
-    if (goal && 'shop' in goal) return `shop_f${field}_${goal.shop}`;
+    if (!goal || typeof field !== 'number') return `goal_${step}`;
+    if ('exit' in goal) return `exit_f${field}_${goal.exit}`;
+    if ('boss' in goal) return ff7BossPinId(goal.boss);
+    if ('shop' in goal) return ff7ShopPin(field, goal.shop);
+    if ('standing' in goal) return ff7StandingPin(field, goal.standing, goal.at);
     return `goal_${step}`;
 }
 

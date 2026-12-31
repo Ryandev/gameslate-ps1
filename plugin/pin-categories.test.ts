@@ -16,7 +16,7 @@ import plugin from './live.js';
  */
 
 /** The games whose maps mark where one saves. */
-const SAVE_MARKS = ['castlevania-sotn', 'final-fantasy-iv', 'final-fantasy-viii', 'resident-evil-1', 'xenogears'];
+const SAVE_MARKS = ['castlevania-sotn', 'final-fantasy-iv', 'final-fantasy-vii', 'final-fantasy-viii', 'resident-evil-1', 'xenogears'];
 
 const PinCategoriesModule = z.object({ PIN_CATEGORIES: z.record(z.string(), z.string()) });
 

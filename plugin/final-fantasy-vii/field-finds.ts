@@ -215,3 +215,6 @@ export function ff7PersonSpots(bytes: Uint8Array): FieldPoint[][] {
         return placed.length === 0 && line ? [line] : placed;
     });
 }
+
+/** The middle of the lines on the ground that these orders draw. */
+export const ff7LineOf = (script: Ff7Script, orders: readonly number[]): FieldPoint | null => middleOf(all(orders, new Orders(script).lineAt));
