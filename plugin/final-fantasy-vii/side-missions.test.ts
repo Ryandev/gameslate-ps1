@@ -259,4 +259,16 @@ describe('Final Fantasy VII: the side quests in Missions', () => {
         const { failed, revealWhen: told } = mission('quest_great_gospel');
         expect(lost?.hiddenWhen).toEqual({ any: [failed, { not: told }] });
     });
+
+    it('FF7-44: a quest whose place moves opens the one it is at now, and has a pin at no other', () => {
+        const people = peopleBytes(Array.from({ length: 13 }, () => [placed(1, 2, 3)]));
+        for (const [story, there] of [[1033, 717], [1119, 717], [1120, 714], [LAST_CAVE, 714]] as const) {
+            const state = saveWith(story);
+            const holdsNow = (c: Condition | undefined): boolean => c === undefined || evaluate(c, state, createEvaluationContext(catalogue, state)) === 'met';
+            const opened = mission('quest_contain').pins?.filter(p => holdsNow(p.when)).map(p => p.locationId);
+            expect(opened, `at ${story}`).toEqual([`field-${there}`]);
+            const drawn = [714, 717].filter(field => ff7QuestPins(field, people, () => [0, 0, 0]).some(p => p.id === 'side_quest_contain' && p.hiddenWhen && !holdsNow(p.hiddenWhen)));
+            expect(drawn, `at ${story}`).toEqual([there]);
+        }
+    });
 });

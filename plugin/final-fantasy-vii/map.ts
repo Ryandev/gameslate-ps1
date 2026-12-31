@@ -5,7 +5,7 @@ import type { Ff7Frame, Ff7Picture } from './background.js';
 import { readFf7FieldFinds } from './field-finds.js';
 import { readFf7People } from './field-people.js';
 import type { Ff7Camera, Ff7Field, FieldPoint } from './field-file.js';
-import { ff7WayPin, ff7WaysOut, readFf7Ways, type Ff7Beyond } from './field-ways.js';
+import { ff7WayPin, ff7WaysOut, isFf7WayStanding, readFf7Ways, type Ff7Beyond } from './field-ways.js';
 import { ff7FindPins } from './find-pins.js';
 import { FF7_REGISTRY_LOCATIONS, FF7_WORLD_ID, ff7IsWorldField } from './places.js';
 import { ff7BossPins } from './bosses.js';
@@ -61,7 +61,7 @@ function exitPins(field: number, { exits, script }: Pick<Ff7Field, 'exits' | 'sc
     });
     const inTable = exits.map(({ slot, line: [a, b], toField }) => ({ slot, toField, spot: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2] as const }));
     return [
-        ...inTable.map(({ slot, toField, spot }) => pin(`exit_f${field}_${slot}`, toField, spot)),
+        ...inTable.filter(({ toField }) => isFf7WayStanding(field, toField)).map(({ slot, toField, spot }) => pin(`exit_f${field}_${slot}`, toField, spot)),
         ...ff7WaysOut(field, readFf7Ways(script), inTable, beyond).map(({ person, spot, toField }) => pin(ff7WayPin(field, person), toField, spot)),
     ];
 }

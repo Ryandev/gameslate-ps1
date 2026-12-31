@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { join, peopleBytes, u16 } from './field.fixtures.js';
-import { ff7WaysOut, readFf7Ways } from './field-ways.js';
+import { ff7WaysOut, isFf7WayStanding, readFf7Ways } from './field-ways.js';
 
 const line = (x: number): Uint8Array => join([0xd0], u16(x, 0, 0, x, 100, 40));
 const goTo = (field: number): Uint8Array => join([0x60], u16(field, 0, 0, 0), [0]);
@@ -22,6 +22,11 @@ describe('the ways out a field’s scripts make', () => {
 
     it('FF7-45: is no way out where the game goes there by itself as the player walks in', () => {
         expect(readFf7Ways(peopleBytes([[join(line(10), goTo(71))]])).lines).toEqual([]);
+    });
+
+    it('FF7-45: a door to a house the story has taken away can’t be walked, and in the town as it was it can', () => {
+        expect([717, 722, 11].map(to => isFf7WayStanding(714, to))).toEqual([false, false, true]);
+        expect([717, 722, 11].map(to => isFf7WayStanding(712, to))).toEqual([true, true, true]);
     });
 
     it('FF7-45: marks a line whose field leads back, once, and no other', () => {

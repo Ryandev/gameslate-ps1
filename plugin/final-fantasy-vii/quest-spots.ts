@@ -7,6 +7,8 @@ export interface Ff7QuestSpot {
     readonly person: number;
     /** Which of the spots the scripts put them on, 0 for the first. */
     readonly spot?: number;
+    /** Where they are instead from this story number on. */
+    readonly later?: { readonly field: number; readonly person: number; readonly from: number };
 }
 
 export const FF7_QUEST_SPOTS: Readonly<Record<string, Ff7QuestSpot>> = {
@@ -21,7 +23,8 @@ export const FF7_QUEST_SPOTS: Readonly<Record<string, Ff7QuestSpot>> = {
     'quest-piano': { field: 287, person: 17 },
     'quest-chocobo-sage': { field: 80, person: 8 },
     'quest-curse-ring': { field: 717, person: 12 },
-    'quest-contain': { field: 714, person: 3 },
+    /* each of the three shops has the bird until the town is gone: this is the weapon shop, and then what is left of the town */
+    'quest-contain': { field: 717, person: 11, later: { field: 714, person: 3, from: 1120 } },
     'quest-kalm-traveller': { field: 342, person: 5 },
     'quest-special-battle': { field: 500, person: 18 },
 };
@@ -38,9 +41,20 @@ const FIGHTS: Readonly<Record<string, { readonly field: number; readonly pinId: 
 
 export const ff7QuestPinId = (id: string): string => `side_${id.replaceAll('-', '_')}`;
 
-/** The field and the pin a quest opens on the Map; none for one that can be anywhere. */
-export function ff7QuestPlace(id: string): { readonly field: number; readonly pinId: string } | undefined {
+export interface Ff7QuestPlace {
+    readonly field: number;
+    readonly pinId: string;
+    /** The place counts from this story number on, or up to it. */
+    readonly from?: number;
+    readonly until?: number;
+}
+
+/** The field and the pin a quest opens on the Map, one for each place it is at in turn; none for one that can be anywhere. */
+export function ff7QuestPlaces(id: string): readonly Ff7QuestPlace[] {
     const at = SAME_PLACE[id] ?? id;
     const spot = FF7_QUEST_SPOTS[at];
-    return spot === undefined ? FIGHTS[id] : { field: spot.field, pinId: ff7QuestPinId(at) };
+    if (spot === undefined) return FIGHTS[id] ? [FIGHTS[id]] : [];
+    const pinId = ff7QuestPinId(at);
+    const { field, later } = spot;
+    return later === undefined ? [{ field, pinId }] : [{ field, pinId, until: later.from }, { field: later.field, pinId, from: later.from }];
 }

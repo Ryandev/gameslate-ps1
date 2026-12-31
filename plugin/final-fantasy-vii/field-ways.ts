@@ -44,6 +44,15 @@ export interface Ff7WayOut {
     readonly toField: number;
 }
 
+/**
+ * Mideel as the disaster leaves it keeps the doors of the whole town in its table, to houses that are gone: none of them leads back
+ * to it, and who sold there or nursed there stands outside. Other fields have doors that lead back elsewhere and are real, so the
+ * place is named here.
+ */
+const DOORS_GONE: Readonly<Record<number, ReadonlySet<number>>> = { 714: new Set([717, 718, 719, 720, 721, 722]) };
+/** A way of the field's own table that can be walked. */
+export const isFf7WayStanding = (field: number, toField: number): boolean => DOORS_GONE[field]?.has(toField) !== true;
+
 /** Lines nearer than this are one door: those the discs lay side by side are within 20 of each other. */
 const BESIDE = 60;
 const isBeside = ([ax, ay]: FieldPoint, [bx, by]: FieldPoint): boolean => Math.hypot(ax - bx, ay - by) < BESIDE;

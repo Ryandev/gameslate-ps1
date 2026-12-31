@@ -158,6 +158,9 @@ describe.runIf(file !== undefined)('Final Fantasy VII: a real disc', () => {
                 pins.filter((p, i) => p.id.startsWith('way_') && pins.some((q, j) => i !== j && Math.hypot(p.world[0] - q.world[0], p.world[2] - q.world[2]) < 20)).map(p => `${field}: ${p.id}`),
             );
             expect(stacked).toEqual([]);
+            /* the town that is gone has its way back to the world, and no door */
+            expect([...new Set(exits.get(714)?.map(p => p.area))]).toEqual(['world-map']);
+            expect(exits.get(712)?.map(p => p.area)).toContain('field-717');
         });
     });
 
@@ -371,7 +374,8 @@ describe.runIf(file !== undefined)('Final Fantasy VII: a real disc', () => {
     it('FF7-44: has whom each side quest turns on in its field, and one marsh in the whole world', { timeout: SWEEP_MS }, () => {
         withDisc(disc => {
             const discs = new Ff7Discs([disc]);
-            for (const [id, { field, person, spot = 0 }] of Object.entries(FF7_QUEST_SPOTS)) {
+            const spots = Object.entries(FF7_QUEST_SPOTS).flatMap(([id, { later, ...first }]) => [{ id, spot: 0, ...first }, ...(later ? [{ id, spot: 0, ...later }] : [])]);
+            for (const { id, field, person, spot } of spots) {
                 const file = discs.fields.get(field);
                 if (!file) throw new Error(`no field ${field}`);
                 expect(ff7PersonSpots(readFf7Field(readFf7File(disc, file.floor)).script)[person]?.[spot], id).toBeDefined();

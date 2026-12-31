@@ -121,9 +121,9 @@ export const SIDE_QUESTS: readonly QuestList[] = [
             {
                 id: 'quest-contain',
                 name: 'The white chocobo of Mideel',
-                where: 'Mideel, the house in the north-east',
+                where: 'Mideel',
                 when: 'On disc 2, from your first visit on.',
-                how: 'The bird in the house is hungry. Mimett Greens make a friend of it, and a tickle by its ears earns the gift.',
+                how: 'It stands in the shops at first, and out of doors later on, and it is hungry. Mimett Greens make a friend of it, and a tickle by its ears earns the gift.',
                 needs: 'Mimett Greens from the Chocobo Farm',
                 reward: 'The Contain materia',
             },

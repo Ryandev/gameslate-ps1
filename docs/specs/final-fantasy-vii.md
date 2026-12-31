@@ -132,4 +132,5 @@ Four stars, asked by the maintainer on 2026-12-31. First, that Next can't be lef
 - **FF7-45** A way out that a field's scripts make (a door, a ladder, a lift) is marked as those of the field's own table are,
   and a tap opens the map beyond, where the field beyond leads back. A line where the story carries the player off is none, and one
   that may lead to places of several names isn't marked. Nine in ten of the places one walks between have a way out marked.
+  A door to a house the story has taken away is none.
   The World Map's towns have their names and no door each: with both, a phone had room for seven names of eleven.

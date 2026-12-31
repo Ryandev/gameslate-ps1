@@ -5,7 +5,7 @@ import { COLLECTIONS } from './notes/collections.js';
 import type { QuestEntry } from './notes/shape.js';
 import { SIDE_QUESTS } from './notes/side-quests.js';
 import { FF7_MARKS_SET, ff7FieldLocation } from './places.js';
-import { ff7QuestPlace } from './quest-spots.js';
+import { ff7QuestPlaces, type Ff7QuestPlace } from './quest-spots.js';
 
 /*
  * The side quests Missions lists: those of the guide's lists that something in the save ticks (FF7-25).
@@ -242,8 +242,19 @@ const LISTS: Readonly<Record<string, { readonly section: string; readonly note: 
 
 type Mission = Catalogue['missions'][number];
 
+/** While the quest is at this one of its places; nothing for one that never moves. */
+export function atQuestPlace({ from, until }: Pick<Ff7QuestPlace, 'from' | 'until'>): Condition | undefined {
+    if (from !== undefined) return fromStory(from);
+    return until === undefined ? undefined : { not: fromStory(until) };
+}
+
+function pinOf(place: Ff7QuestPlace): NonNullable<Mission['pins']>[number] {
+    const when = atQuestPlace(place);
+    return { ...(when === undefined ? {} : { when }), locationId: ff7FieldLocation(place.field), pinId: place.pinId };
+}
+
 function missionOf(section: string, entry: QuestEntry, { done, from, lost, pin }: Shown): Mission {
-    const place = pin === undefined ? ff7QuestPlace(entry.id) : undefined;
+    const pins = pin === undefined ? ff7QuestPlaces(entry.id).map(pinOf) : [pin];
     return {
         id: entry.id.replaceAll('-', '_'),
         title: entry.name,
@@ -256,8 +267,7 @@ function missionOf(section: string, entry: QuestEntry, { done, from, lost, pin }
         done,
         ...(lost === undefined ? {} : { failed: lost }),
         revealWhen: fromStory(from),
-        ...(pin === undefined ? {} : { pins: [pin] }),
-        ...(place === undefined ? {} : { pins: [{ locationId: ff7FieldLocation(place.field), pinId: place.pinId }] }),
+        ...(pins.length === 0 ? {} : { pins }),
     };
 }
 
