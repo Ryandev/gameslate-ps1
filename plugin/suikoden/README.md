@@ -14,6 +14,8 @@ The copy's data track is sha1 `150bd9ab729aba465ce18e3a7044d62b5be3c028` (sha1su
 
 The second US release (Rev 1) keeps things at other addresses and isn't supported.
 
+The whole build, 154 parts, took 274 s in the app's sandbox on a busy laptop (2026-12-31) and is 34 MB.
+
 ### Where it's from
 
 Decomp search (2026-12-30), by name and by serial: no decompilation of the game in C exists. Two projects document its files and its save.
@@ -43,7 +45,7 @@ Decomp search (2026-12-30), by name and by serial: no decompilation of the game 
 - **Places:** 66 places and the eleven parts of the World Map. A place's screens are its floors, 615 of them. Each is the game's
   ground with what stands on it as the screen opens, a pixel for a pixel. People aren't drawn.
 - **Names:** a place has the game's name. Most of its screens have none in the game: known rooms are named, a town's others are "House 3",
-  another place's "Part 3".
+  another place's "Part 3". A house of somebody who can join says nothing of whose it is.
 - **Outline:** the ground one can come to from the screen's own doors, people and arrivals, by the game's rule. Ground behind a wall is left out. In some caves the game's own ground
   goes on behind the rock round a doorway, and the outline with it.
 - **Pins:** ways out, by where they lead; treasure, by the mark that takes it away. What people give isn't pinned.
