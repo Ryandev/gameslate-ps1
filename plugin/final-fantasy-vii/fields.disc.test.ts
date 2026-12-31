@@ -15,10 +15,10 @@ import { ff7Floor } from './map.js';
 import { heldBack } from './guide.fixtures.js';
 import { FF7_NAMED_AFTER, FF7_SPELLINGS, FF7_TWICE_NAMED, ff7PlaceName } from './place-names.js';
 import { ff7NamedFrom, ff7ReachedWhen } from './place-story.js';
-import { FF7_ENEMY, FF7_MARKS } from './addresses.js';
+import { FF7_BANK_BYTES, FF7_ENEMY, FF7_MARKS } from './addresses.js';
 import { FF7_FIGHTS_FILE, ff7EnemyNotes, readFf7Enemies } from './enemies.js';
 import { FF7_BOSSES, FF7_ELEMENTS, FF7_ENEMY_NAMES, ff7EnemyKey } from './enemy-names.js';
-import { ff7MarkOrders, type Ff7MarkOrder } from './mark-orders.fixtures.js';
+import { ff7BitsAskedFor, ff7MarkOrders, type Ff7MarkOrder } from './mark-orders.fixtures.js';
 import { ff7Pack } from './pack.js';
 import { FF7_REGISTRY_LOCATIONS, ff7IsWorldField } from './places.js';
 import { ff7FieldLocation } from './source.js';
@@ -39,6 +39,8 @@ const DISCS = [1, 2, 3].flatMap(number => {
     return path === undefined ? [] : [{ number, path }];
 });
 const SWEEP_MS = 900_000;
+/** The rocket's code: the room it is entered in, the bits that keep how that went, and the story number its flight ends with. */
+const ROCKET = { codeRoom: 566, howItWent: [4, 5, 6, 7].map(bit => ff7MarkKey({ index: FF7_BANK_BYTES + 134, bit })), over: 1318, sceneAfter: 742 };
 /** The boot program the decomp rebuilds byte for byte (its `config/`): its addresses are this one's. */
 const DECOMP_BOOT = { name: 'SCUS_941.63', sha1: 'a95e8b16b97071203b953bb81a33980509262f30' } as const;
 /** The part of the ground's corners that must lie on the picture, over the whole disc. */
@@ -207,6 +209,21 @@ describe.runIf(file !== undefined)('Final Fantasy VII: a real disc', () => {
                 }
             }
             expect([...writers].sort()).toEqual(['captainHeard: set in 564', 'nibelGuardBeaten: set in 317', 'paradeOver: set in 361', 'planeGone: set in 384', 'trainOver: set in 728', 'trainOver: set in 729', 'trainOver: set in 730']);
+        });
+    });
+
+    it('FF7-34: goes on from the rocket whether its code was right or not', { timeout: SWEEP_MS }, () => {
+        withDisc(disc => {
+            const [askers, enders] = [new Set<number>(), new Set<number>()];
+            for (const { field, floor } of listFf7Fields(disc).filter(f => !f.floor.name.startsWith('BLACKBG'))) {
+                const { script } = readFf7Field(readFf7File(disc, floor));
+                if (readFf7FieldWords(script).story.includes(ROCKET.over)) enders.add(field);
+                if (ff7BitsAskedFor(script).some(bit => ROCKET.howItWent.includes(bit))) askers.add(field);
+            }
+            /* no field but the code's own asks how it went, and the story moves on in the scene after the pod */
+            expect([...askers]).toEqual([ROCKET.codeRoom]);
+            expect([...enders]).toEqual([ROCKET.sceneAfter]);
+            expect(FF7_STEP_SHOWN.step_rocket_launch?.story).toBe(ROCKET.over);
         });
     });
 

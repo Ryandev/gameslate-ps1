@@ -60,3 +60,19 @@ function givenAt(bytes: Uint8Array, at: number): string[] {
     const isKeyItem = order === SET_BIT && banks === 0x10 && low >= KEY_ITEMS.from && low < KEY_ITEMS.to;
     return isKeyItem ? [`key_items ${(low - KEY_ITEMS.from) * 8 + high}`] : [];
 }
+
+const [IF_BYTE, IF_BYTE_FAR] = [0x14, 0x15];
+const [ANY_OF, IS_ON, IS_OFF] = [6, 9, 10];
+
+/** Every bit of the save a field's scripts ask for by itself or in a mask, as `ff7MarkKey` writes it; a byte compared whole counts as all eight. */
+export function ff7BitsAskedFor(script: Uint8Array): string[] {
+    return ff7PeopleOf(openFf7Script(script)).flatMap(scripts => [...scripts.values()].flat()).flatMap(at => {
+        const [order = 0, banks = 0, from = 0, value = 0, how = 0] = script.subarray(at, at + 5);
+        const bank = FF7_BANKS.get(banks >> 4);
+        if ((order !== IF_BYTE && order !== IF_BYTE_FAR) || bank === undefined) return [];
+        const isPlain = (banks & 0xf) === 0;
+        const one = isPlain && (how === IS_ON || how === IS_OFF);
+        const asked = one ? [value] : BITS.filter(bit => !isPlain || how !== ANY_OF || (value & (1 << bit)) !== 0);
+        return asked.map(bit => ff7MarkKey({ index: bank * FF7_BANK_BYTES + from, bit }));
+    });
+}
