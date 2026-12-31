@@ -1,0 +1,93 @@
+import type { AssetOutput } from '@mabelguide/sdk';
+import { guard } from '@mabelguide/sdk';
+import { describe, expect, it } from 'vitest';
+import { buildSrPart, srAssets, srParts } from './assets.js';
+import { layOutSrLevels } from './layout.js';
+import { HALL, makeSrLevel, type MadeLevel } from './level.fixtures.js';
+import { readSrLevel } from './level.js';
+import { srPlaceOutputs, upwardOf } from './map.js';
+import { SR_PLACES, srLevelNumber, srPlaceOfLevel, srRoom } from './places.js';
+
+const level = (made: MadeLevel) => readSrLevel(makeSrLevel(made));
+const first = level({ ...HALL, name: 'aa1', id: 7, gates: [{ to: 'aa2,5', gate: 1, corner: [1000, 0, 0] }] });
+/* counts from a middle of its own: its gate is at 300, 40, -10 there */
+const second = level({ ...HALL, name: 'aa2', id: -9, gates: [{ to: 'aa1,1', gate: 5, corner: [300, 40, -10] }], spectral: { 1: [1500, 0, 90] } });
+const PLACE = { id: 'halls', name: 'Two Halls', levels: ['aa1', 'aa2'] };
+const locationIn = (outputs: readonly AssetOutput[]) => {
+    const found = outputs.find(o => o.kind === 'location');
+    guard(found?.kind === 'location' && found.location.map !== undefined, 'no place');
+    return found.location.map;
+};
+
+describe('Soul Reaver’s Map', () => {
+    it('SR-04: puts a level where the two halves of their gate meet', () => {
+        const { placed, seams } = layOutSrLevels([first, second]);
+        expect(placed.map(({ level: { name }, at }) => [name, at])).toEqual([['aa1', [0, 0, 0]], ['aa2', [700, -40, 10]]]);
+        expect(seams).toEqual([]);
+    });
+
+    it('SR-04: a way round that comes back somewhere else leaves a seam, and the level where it was first put', () => {
+        const around = level({ ...HALL, name: 'aa2', id: 2, gates: [{ to: 'aa1,1', gate: 5, corner: [300, 40, -10] }, { to: 'aa1,1', gate: 6, corner: [400, 40, -10] }] });
+        const { placed, seams } = layOutSrLevels([first, around]);
+        expect(placed[1]?.at).toEqual([700, -40, 10]);
+        expect(seams).toEqual(['aa1 aa2']);
+    });
+
+    it('SR-04: makes no map of a gate whose halves aren’t one opening, or of a level that no gate leads to', () => {
+        const narrow = level({ ...HALL, name: 'aa2', id: 2, gates: [{ to: 'aa1,1', gate: 5, corner: [300, 40, -10], size: [0, 100, 300] }] });
+        expect(() => layOutSrLevels([first, narrow])).toThrow('has two sizes');
+        expect(() => layOutSrLevels([first, level({ ...HALL, name: 'aa2', id: 2 })])).toThrow('aa2 has no gate 5');
+        expect(() => layOutSrLevels([first, second, level({ ...HALL, name: 'aa3', id: 3 })])).toThrow('no gate leads to aa3');
+    });
+
+    it('SR-05: has the corners each side of the world has', () => {
+        expect(second.faces('material')[0]?.corners[1]).toEqual([1000, 0, 0]);
+        expect(second.faces('spectral')[0]?.corners).toEqual([[0, 0, 0], [1500, 0, 90], [1000, 200, 0]]);
+        expect(first.faces('spectral')).toEqual(first.faces('material'));
+    });
+
+    it('SR-03: leaves out what nothing stands on: gates, signals and what isn’t solid', () => {
+        const made = level({ ...HALL, name: 'aa1', id: 1, trees: [{ id: 0, flags: 0 }, { id: 1, flags: 2 }, { id: 2, flags: 1 }, { id: -1, flags: 0 }], faces: [{ of: [0, 1, 2] }, { of: [0, 2, 3], kind: 0x44 }, { of: [1, 2, 3], kind: 8 }, { of: [3, 2, 1], tree: 1 }, { of: [3, 1, 0], tree: 2 }, { of: [1, 0, 2], tree: 3 }] });
+        expect(made.faces('material').map(f => [f.corners[0][0], f.corners[0][1], f.isWater])).toEqual([[0, 0, false], [1000, 0, true], [0, 200, false]]);
+    });
+
+    it('SR-03: a floor looks up, a ceiling down and a wall neither way', () => {
+        expect(upwardOf([[0, 0, 0], [1, 0, 0], [0, 1, 0]])).toBe(1);
+        expect(upwardOf([[0, 0, 0], [0, 1, 0], [1, 0, 0]])).toBe(-1);
+        expect(upwardOf([[0, 0, 0], [1, 0, 0], [0, 0, 1]])).toBe(0);
+    });
+
+    it('SR-05: a place has a map for each side, in one frame, and each finds him by the level and the side he is in', () => {
+        const { layers } = locationIn(srPlaceOutputs(PLACE, [first, second]));
+        expect(layers.map(l => [l.id, l.rooms])).toEqual([['halls-material', [14, -18]], ['halls-spectral', [15, -17]]]);
+        expect(layers[1]?.roomShift).toEqual({ 15: [0, 0], '-17': [700, -40] });
+        expect(layers[0]?.affine).toEqual(layers[1]?.affine);
+        /* further up the page is a larger second number */
+        expect(layers[0]?.affine[4]).toBeLessThan(0);
+    });
+
+    it('SR-03: draws the ground of both levels, with its heights', () => {
+        const outputs = srPlaceOutputs(PLACE, [first, second]);
+        const plan = outputs.find(o => o.kind === 'floorplan' && o.id === 'halls-material');
+        guard(plan?.kind === 'floorplan', 'no drawing');
+        expect(plan.drawing.layers.find(l => l.ground)?.paths).toHaveLength(4);
+        expect(plan.drawing.heights?.data.length).toBeGreaterThan(0);
+    });
+
+    it('SR-06: says nothing of what is still to come while it builds, and why there is nothing to build', () => {
+        const labels = srParts().map(p => p.label).join(' ');
+        for (const { name } of SR_PLACES) expect(labels).not.toContain(name);
+        expect(srAssets.listAssets([], 'files')).toEqual({ assets: [], notes: ['No Soul Reaver disc found: choose the .bin, .img or .iso file of your US disc.'] });
+        expect(() => buildSrPart('nowhere', { level: () => makeSrLevel({ ...HALL, name: 'aa1', id: 1 }) })).toThrow('unknown Soul Reaver part');
+    });
+
+    it('SR-02: knows a level by the number the game makes from its name', () => {
+        /* b is one on from a, and counts 32 times; c is one on from b */
+        expect(srLevelNumber('abc12')).toBe((0 * 4 + 32) * 4 + 1 + 12);
+        const numbers = SR_PLACES.flatMap(p => p.levels.map(srLevelNumber));
+        expect(new Set(numbers).size).toBe(numbers.length);
+        expect(srPlaceOfLevel(srLevelNumber('huba6'))).toBe('stronghold');
+        expect(srPlaceOfLevel(1)).toBeUndefined();
+        expect(srRoom(-9, true)).toBe(-17);
+    });
+});

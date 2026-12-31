@@ -1,0 +1,91 @@
+import { describe, expect, it } from 'vitest';
+import { consolePsx, readsThatDontAbort } from '../fake-psx.js';
+import { SR_MODE, SR_PLANE, SR_PLAYER, SR_RAM, SR_RAZIEL, SR_TRACKER, SR_UNITS } from './addresses.js';
+import { SR_ALL_GROUPS, SR_TRACKED } from './evidence.js';
+import { srPack } from './pack.js';
+import { srLevelNumber } from './places.js';
+import { readSrRaw } from './raw.js';
+import { srHealthOf, srSource, srState } from './source.js';
+
+/* A console with made-up values in it. The level he is in is the second loaded, and has been moved. */
+const [HIM, FILE, TERRAIN, TREE, OTHER] = [0x80150000, 0x80160000, 0x80161000, 0x80162000, 0x80170000];
+const LEVEL = srLevelNumber('under2');
+function seed(plane: number = SR_PLANE.material) {
+    const psx = consolePsx('test');
+    const { write, writeU32 } = psx;
+    const raziel = (at: number, size: 2 | 4, value: number): void => write(SR_RAM.raziel + SR_RAZIEL.from + at, size, value);
+    writeU32(SR_RAM.tracker + SR_TRACKER.frames, 500);
+    writeU32(SR_RAM.tracker + SR_TRACKER.player, HIM);
+    write(SR_RAM.tracker + SR_TRACKER.mode, 2, SR_MODE.playing);
+    writeU32(SR_RAM.tracker + SR_TRACKER.unit, 99);
+    const unit = (i: number, id: number, used: number, level: number): void => {
+        writeU32(SR_RAM.units + i * SR_UNITS.bytes, id >>> 0);
+        write(SR_RAM.units + i * SR_UNITS.bytes + SR_UNITS.used, 2, used);
+        writeU32(SR_RAM.units + i * SR_UNITS.bytes + SR_UNITS.level, level);
+    };
+    /* one still being loaded has the same number, and nothing behind it */
+    unit(0, LEVEL, 1, OTHER);
+    unit(3, LEVEL, SR_UNITS.loaded, FILE);
+    writeU32(FILE, TERRAIN);
+    writeU32(TERRAIN + 0x48, TREE);
+    [100, 200, 300].forEach((n, i) => write(TREE + 0xc + 2 * i, 2, n));
+    writeU32(HIM + SR_PLAYER.unit, LEVEL >>> 0);
+    [1100, 1250, 1330].forEach((n, i) => write(HIM + SR_PLAYER.position + 2 * i, 2, n));
+    write(HIM + SR_PLAYER.turn, 2, 1024);
+    raziel(SR_RAZIEL.coils, 2, 2);
+    raziel(SR_RAZIEL.pieces, 2, 6);
+    raziel(SR_RAZIEL.health, 4, plane === SR_PLANE.material ? 250_000 : 60_000);
+    raziel(SR_RAZIEL.abilities, 4, 0x0104_0009);
+    raziel(SR_RAZIEL.glyph, 2, 3);
+    raziel(SR_RAZIEL.glyphMost, 2, 8);
+    raziel(SR_RAZIEL.plane, 4, plane);
+    return psx;
+}
+const stateOf = (psx: ReturnType<typeof seed>) => {
+    const raw = readSrRaw(psx.memory);
+    return raw && srState(raw, 1, SR_ALL_GROUPS);
+};
+
+describe('Soul Reaver as it runs', () => {
+    it('SR-01: tells nothing until a run has shown it', () => {
+        const raw = readSrRaw(seed().memory);
+        expect(raw).not.toBeNull();
+        expect(SR_TRACKED.size).toBe(0);
+        expect(raw && srState(raw, 1)).toBeNull();
+        expect([...srSource.supportedBuildIds.keys()]).toEqual(['SLUS-00708.3773b4d3']);
+    });
+
+    it('SR-02: he is where he is in his own level, however far the game has moved it', () => {
+        const state = stateOf(seed());
+        expect(state?.locationId).toBe('underworld');
+        expect(state?.position).toEqual({ x: 1000, z: 1050, y: 1030, headingDeg: 90, roomId: LEVEL * 2 });
+        expect(stateOf(seed(SR_PLANE.spectral))?.position?.roomId).toBe(LEVEL * 2 + 1);
+    });
+
+    it('SR-07: his health is what the spiral shows: the coil that holds him in the material realm isn’t counted', () => {
+        expect(stateOf(seed())?.counters).toEqual({ health: 150, healthMax: 200, healthCoils: 2, healthPieces: 6, glyph: 3, glyphMax: 8 });
+        expect(stateOf(seed(SR_PLANE.spectral))?.counters).toMatchObject({ health: 60, healthMax: 100 });
+        expect(srHealthOf({ health: 99_000, coils: 1, isSpectral: false }).health).toBe(0);
+        expect(stateOf(seed())?.flagSets).toEqual({ abilities: [9, 0, 4, 1] });
+    });
+
+    it('SR-08: a read that fails, or a value the game doesn’t have, gives no state at all', () => {
+        const { memory } = seed();
+        const { reads, survivors } = readsThatDontAbort(memory, m => readSrRaw(m));
+        expect(reads.length).toBeGreaterThanOrEqual(8);
+        expect(survivors).toEqual([]);
+        for (const [at, size, value] of [[SR_RAM.tracker + SR_TRACKER.mode, 2, 9], [SR_RAM.tracker + SR_TRACKER.player, 4, 0], [SR_RAM.raziel + SR_RAZIEL.from + SR_RAZIEL.plane, 4, 3], [SR_RAM.raziel + SR_RAZIEL.from, 2, 5], [HIM + SR_PLAYER.unit, 4, 12345]] as const) {
+            const psx = seed();
+            psx.write(at, size, value);
+            expect(readSrRaw(psx.memory)).toBeNull();
+        }
+    });
+
+    it('SR-07: says when his health is low, and which side he is on', () => {
+        const strip = (psx: ReturnType<typeof seed>) => { const state = stateOf(psx); return state && srPack.ui?.statusStrip?.(state); };
+        expect(strip(seed())).toMatchObject({ label: 'Underworld', detail: 'Material realm', tone: 'normal' });
+        const hurt = seed(SR_PLANE.spectral);
+        hurt.write(SR_RAM.raziel + SR_RAZIEL.from + SR_RAZIEL.health, 4, 20_000);
+        expect(strip(hurt)).toMatchObject({ detail: 'Spectral realm', tone: 'warning' });
+    });
+});
