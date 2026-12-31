@@ -4,7 +4,7 @@
 
 | Game | Builds | Map & Layers | Camera | Live on Map | Pins & Wayfind | Inventory & Missions | Ref & AI |
 |---|---|---|---|---|---|---|---|
-| [Final Fantasy VIII](README.md) | `SLUS-00892.0c172592` (shared saves), `SLUS-00908.0c172592` (unit), `SLUS-00909.0c172592` (unit), `SLUS-00910.0c172592` (shared saves) | Textured 2D · per-room | pan/zoom | player (heading) | exits, items, objectives, POIs, auto-hide, notes | items (full)+gear+game icons; missions (main+side+collectibles) | ref (8), chips |
+| [Final Fantasy VIII](README.md) | `SLUS-00892.0c172592` (shared saves), `SLUS-00908.0c172592` (shared saves), `SLUS-00909.0c172592` (unit), `SLUS-00910.0c172592` (shared saves) | Textured 2D · per-room | pan/zoom | player (heading) | exits, items, objectives, POIs, auto-hide, notes | items (full)+gear+game icons; missions (main+side+collectibles) | ref (8), chips |
 
 **2.5 stars: 45%**
 
@@ -156,6 +156,9 @@ then the game asked for disc 4. The saves and pictures are not here.
 | `cards` | The first page, eleven names and numbers, from Geezard 16 to Cockatrice 7, and the total of 606 |
 | `fights` | One, from its first page to the World Map again. No HP was given in it; Squall ended it on 9918, and had 9918 after |
 | `finds` | "Received [Weapons Monthly, April Issue]!" in Squall's room: its mark went on, and one in the bag became two |
+| `weapons` | Status pages from three saves and the Junk Shop's page of all six people: Maverick, Punishment, Chain Whip; Shooting Star, Lion Heart, Strange Vision; Ehrgeiz, Valiant, Save the Queen. In the dream the game names Machine Gun, Harpoon and Katal, one each: the record still holds the dreamer's, so the reader of that run gave none. They are given since, by the disc's own table of weapons, and that has not been on the game |
+| `nextLevel` | The same Status pages: 333, 655, 442; 49, 705, 229; in the dream 500, 1000, 1000. A fight won gave 290 EXP each, and Zell's page went from 333 to 43 with the reader |
+| `maxHp` | 544/1944, 529/529 and 501/1901 on the menu's first page, read before the menu was opened; 390/447, 428/558 and 438/438 in the dream; and six at full health |
 
 But for that magazine, each list was seen on one page and never changing: one table gives the names and one loop reads them all.
 
@@ -173,9 +176,20 @@ What the run showed wrong, and what was changed, by ff8-decomp's names and the m
   last seen now: held by a test, and right on the memory kept from this run, played through in its order.
 - **The card club's scene** took one load; the bit that starts it was cleared for the next.
 
+**On the game, four shared saves (2026-12-31).** RetroArch with Beetle PSX HW, headless, its sound sent to an output that goes nowhere, each from a list of presses written before it. The saves are four of
+the 134 below; on our copies Scan was put first in everybody's magic, the cursor's memory was turned off and the fight's clock set to wait (disc 2, the middle one), and the buttons put back as the
+game has them (disc 1).
+
+What agreed is in the table above, under `weapons`, `nextLevel` and `maxHp`. The lead, who didn't build it, looked at the pictures of the game's screens beside the reader's values on 2026-12-31: level, HP, most HP, EXP to the next level
+and weapon, on discs 1, 2 and 4. It was a look at pictures, not at the game running. **Not seen:** anything on disc 3; the most HP changing with a junction while the menu is open.
+
+**What the one fight showed (disc 2, the World Map; two of kind 45, level 34).** The party's HP on the screen, 7120, 4147 and 3932, is what was read. Two enemies stood there and two were read, 1418 of 1418 each and then 0,
+but the game never printed their HP: Odin ended the fight before Scan could be cast. So a fight's HP stays off. In its first second the fight's places still held something else (three enemies, one of 218,897,962 HP): the
+party's places fill first, then the enemies'. Nobody is taken from it now until all of it is set up.
+
 **Shared saves, read off their cards (2026-12-31).** 134 saves out of the Internet Archive's copy of GameFAQs' (`game-faqs-saves-2024-09-05`), a new game to the last disc, each with its sum right by
-the game's own way of adding. They are nobody's here: not kept in this repo, and never on the game yet. In each of the 108 with somebody in the party's first place, that person's level and HP are what
-the game wrote at the save's head. Everybody awake holds a weapon of their own; in the dream the record has the dreamer's (Kiros with Zell's Metal Knuckle), so none is shown there.
+the game's own way of adding. They are nobody's here: not kept in this repo, and but for four never on the game. In each of the 108 with somebody in the party's first place, that person's level and HP are what
+the game wrote at the save's head. Everybody awake holds a weapon of their own; in the dream the record has the dreamer's (Kiros with Zell's Metal Knuckle), so each of those three is given the one weapon the disc's table has for them.
 
 **The same save, read off the card (2026-12-30).** One card from [MemCard-Pro-Packs](https://github.com/Pezz82/MemCard-Pro-Packs) (MIT by its own licence file; its save by
 Space Ace, 2000, from GameFAQs), its `SLUS-00892` card, sha1 `c463f4c07b84963c2e14077e0a0d1424e9d3f453`, read by this decoder, never on the game (2026-12-30). Its sum is right by the game's own way
@@ -195,13 +209,10 @@ the disc tests read every field, the World Map, the enemies and the scripts' mar
 
 | Group | What | What would lift it |
 |---|---|---|
-| `weapons` | The weapon each of the party holds, but in the dream | The Junk Shop, which prints the name of the one each holds; the ability of that name opens it from the menu |
-| `nextLevel` | EXP to the next level | The same page |
-| `maxHp` | The most HP each can have, from what the game last worked out | The menu's first page, before and after a change of junctions, and in a field with no menu opened |
-| `battle` | Who is in a fight, their HP and level, and the party's HP meanwhile. On the Map the enemies stand in a ring round where the player left: that they are there is the game's, how they stand is ours | A fight with Scan cast on an enemy, one won, and one with a boss |
+| `battle` | Who is in a fight, their HP and level, and the party's HP meanwhile. On the Map the enemies stand in a ring round where the player left: that they are there is the game's, how they stand is ours | A fight with Scan cast on an enemy, and one with a boss. One won has been seen (above): two enemies on the screen and two read, both down to 0, but no HP of theirs on the screen |
 
 ### Next
 
 1. The World Map from a late save, on disc 4.
-2. Early and middle saves, one from the dream among them, and discs 2 and 3 in the emulator.
+2. A save on disc 3 in the emulator, and the dream's weapons beside the game's Status page.
 3. How many units a metre is (`unitsPerMeter` in `pack.ts` is a stand-in).

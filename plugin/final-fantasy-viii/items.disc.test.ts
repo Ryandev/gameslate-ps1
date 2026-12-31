@@ -156,9 +156,10 @@ describe.skipIf(DISCS.length < 4)('Final Fantasy VIII’s things, on the four di
         /* each person's are one holder's, all of them, and nobody else's */
         for (const [who, name] of FF8_PEOPLE.entries()) {
             const own = ff8WeaponsOf(who);
-            if (own.length > 0) expect(FF8_WEAPONS.flatMap((_, i) => (holder(i) === holder(own[0] ?? -1) ? [i] : [])), name).toEqual(own);
+            if (own.length > 0) expect(FF8_WEAPONS.flatMap((_, i) => (holder(i) === who ? [i] : [])), name).toEqual(own);
         }
-        expect(FF8_PEOPLE.filter((_, who) => ff8WeaponsOf(who).length === 0)).toEqual(['Edea', 'Laguna', 'Kiros', 'Ward']);
+        expect(FF8_PEOPLE.filter((_, who) => ff8WeaponsOf(who).length === 0)).toEqual(['Edea']);
+        expect([8, 9, 10].map(who => `${FF8_PEOPLE[who] ?? ''}: ${ff8WeaponsOf(who).map(i => FF8_WEAPONS[i] ?? '').join()}`)).toEqual(['Laguna: Machine Gun', 'Kiros: Katal', 'Ward: Harpoon']);
     });
     it('FF8-35: a level is a thousand EXP for everybody', () => {
         const kernel = file(LISTED.kernel);

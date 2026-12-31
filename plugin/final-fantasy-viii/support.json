@@ -10,7 +10,7 @@
     {
       "id": "SLUS-00908.0c172592",
       "label": "US Disc 2 (SLUS_009.08)",
-      "verification": "unit_only"
+      "verification": "shared_save"
     },
     {
       "id": "SLUS-00909.0c172592",
@@ -166,7 +166,7 @@
     },
     "items.equipment": {
       "state": "partial",
-      "note": "Guardian Forces and magic, by who has them. Not what each weapon is."
+      "note": "Each one's weapon, Guardian Forces and magic. Not the commands and abilities they have set."
     },
     "items.counts": {
       "state": "yes",
@@ -174,11 +174,11 @@
     },
     "items.vitals": {
       "state": "yes",
-      "seen": "Compared with the game’s own screens on one shared save, on disc 4."
+      "seen": "Compared with pictures of the game’s own screens on four shared saves, on discs 1, 2 and 4, on 2026-12-31."
     },
     "items.level": {
       "state": "yes",
-      "seen": "Compared with the game’s own screens on one shared save, on disc 4."
+      "seen": "Compared with pictures of the game’s own screens on four shared saves, on discs 1, 2 and 4, on 2026-12-31."
     },
     "items.gamePictures": {
       "state": "partial",

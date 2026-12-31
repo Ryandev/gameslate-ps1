@@ -40,7 +40,7 @@ export const FF8_EVIDENCE_GROUPS = [
 export type Ff8EvidenceGroup = (typeof FF8_EVIDENCE_GROUPS)[number];
 
 export const FF8_TRACKED: ReadonlySet<Ff8EvidenceGroup> = new Set<Ff8EvidenceGroup>([
-    'place', 'position', 'worldMap', 'party', 'spells', 'guardians', 'junctions', 'gil', 'playtime', 'seed', 'story', 'items', 'cards', 'fights', 'finds',
+    'place', 'position', 'worldMap', 'party', 'spells', 'guardians', 'junctions', 'gil', 'playtime', 'seed', 'story', 'items', 'cards', 'fights', 'finds', 'weapons', 'nextLevel', 'maxHp',
 ]);
 
 /** Every group on: for decoder tests, and for the runs that will prove them. */

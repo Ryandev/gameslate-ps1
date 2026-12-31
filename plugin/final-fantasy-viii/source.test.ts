@@ -6,7 +6,7 @@ import { readsThatDontAbort } from '../fake-psx.js';
 import { FF8_BUILDS, FF8_PART, FF8_PARTY_NOW, FF8_PROGRAM, FF8_RAM, FF8_SAVE, FF8_WALKER } from './addresses.js';
 import { DISC, putFighter, seedFf8Console, seedSave } from './console.fixtures.js';
 import { FF8_ALL_GROUPS, FF8_EVIDENCE_GROUPS, FF8_TRACKED, type Ff8EvidenceGroup } from './evidence.js';
-import { FF8_PEOPLE } from './names.js';
+import { FF8_PEOPLE, FF8_WEAPONS, ff8WeaponHeld } from './names.js';
 import { FF8_FIRST_FIELD, FF8_FIRST_PLACE, FF8_GAME_ID, FF8_MARKS_SET, FF8_MENUS_ID, FF8_WORLD_ID } from './places.js';
 import { readFf8Raw } from './raw.js';
 import { readFf8Save } from './save.js';
@@ -39,8 +39,9 @@ describe('FF8-01: a value is live only once a run has shown it', () => {
         expect(fight).toMatchObject({ locationId: 'field-232', flags: { inBattle: true }, counters: { who: 3 } });
         expect(fight?.counters).not.toHaveProperty('p0_3_hp');
         /* read, and still to be shown right */
-        expect(FF8_EVIDENCE_GROUPS.filter(g => !FF8_TRACKED.has(g))).toEqual(['weapons', 'nextLevel', 'maxHp', 'battle']);
-        for (const counters of [state?.counters, fight?.counters]) expect(Object.keys(counters ?? {}).filter(id => /_(?:maxHp|next|weapon)$|^enem/.test(id))).toEqual([]);
+        expect(FF8_EVIDENCE_GROUPS.filter(g => !FF8_TRACKED.has(g))).toEqual(['battle']);
+        expect(Object.keys(fight?.counters ?? {}).filter(id => /_(?:maxHp|hp)$|^enem/.test(id))).toEqual([]);
+        expect(state?.counters).toMatchObject({ p0_3_maxHp: 903, p0_3_weapon: 18 });
         expect(fight).toMatchObject({ position: null });
         expect(fight).not.toHaveProperty('enemies');
     });
@@ -306,11 +307,19 @@ describe('FF8-35: what each of the party wears, and how far they are', () => {
         expect(known(psx).counters).toMatchObject({ p0_3_level: 100 });
         expect(known(psx).counters).not.toHaveProperty('p0_3_next');
     });
-    it('is no weapon in the dream, for the record still has the dreamer’s own', () => {
+    it.each([['Laguna', 8, 'Machine Gun'], ['Kiros', 9, 'Katal'], ['Ward', 10, 'Harpoon']])('is in the dream the one %s has, not the dreamer’s that the record still holds', (_name, who, weapon) => {
         const psx = seedFf8Console();
-        psx.write(recordAt(0) + FF8_SAVE.people.actsAs, 1, 8);
+        psx.write(recordAt(0) + FF8_SAVE.people.actsAs, 1, who);
         const { counters = {} } = known(psx);
-        expect(Object.keys(counters).filter(id => /_8_(?:next|weapon)$/.test(id))).toEqual([expect.stringMatching(/_8_next$/)]);
+        const held = Object.entries(counters).filter(([id]) => id.endsWith(`_${who}_weapon`)).map(([, number]) => FF8_WEAPONS[number]);
+        expect(held).toEqual([weapon]);
+    });
+    it('is none where the record holds a weapon of somebody else’s, or hers whose hands are bare', () => {
+        const psx = seedFf8Console();
+        psx.write(recordAt(3) + FF8_SAVE.people.weapon, 1, 0);
+        expect(known(psx).counters).toMatchObject({ p0_3_level: expect.any(Number) });
+        expect(known(psx).counters).not.toHaveProperty('p0_3_weapon');
+        expect(ff8WeaponHeld({ who: 7, recorded: 29 })).toBeUndefined();
     });
     it('has the most HP only where the game worked it out for that very person', () => {
         const psx = seedFf8Console();
@@ -334,13 +343,28 @@ describe('FF8-36: a fight as it goes', () => {
         /* the prizes are being counted: nobody is there any more */
         expect(Object.keys(known(seedFf8Console(FF8_PROGRAM.battleWon)).counters ?? {}).filter(id => id.startsWith('enem'))).toEqual([]);
     });
-    it('gives no name to a number that is nobody, and leaves out a place that is being set up', () => {
+    it('gives no name to a number that is nobody, and nobody at all while a place is being set up', () => {
         const psx = seedFf8Console(FF8_PROGRAM.battle);
         putFighter(psx, { slot: 3, hp: 40, maxHp: 77, kind: 82 });
-        putFighter(psx, { slot: 4, hp: 99, maxHp: 88, kind: 4 });
-        const { counters } = known(psx);
-        expect(counters).toMatchObject({ enemiesLeft: 1, enemy1Hp: 40 });
-        for (const id of ['enemy1Who', 'enemy2Hp']) expect(counters).not.toHaveProperty(id);
+        expect(known(psx).counters).toMatchObject({ enemiesLeft: 1, enemy1Hp: 40 });
+        expect(known(psx).counters).not.toHaveProperty('enemy1Who');
+    });
+    /* the first second of a fight on the game had three enemies, one with 218,897,962 HP */
+    it.each([
+        ['more HP than its most', { slot: 4, hp: 99, maxHp: 88, kind: 4 }],
+        ['no level anybody has', { slot: 4, hp: 218_897_962, maxHp: 218_897_963, kind: 4, level: 101 }],
+        ['somebody else in the party’s place', { slot: 0, hp: 40, maxHp: 77, kind: 9 }],
+    ])('has nobody in a fight that isn’t set up: %s', (_, odd) => {
+        const psx = seedFf8Console(FF8_PROGRAM.battle);
+        const inFight = () => Object.keys(known(psx).counters ?? {}).filter(id => /^enem|_hp$/.test(id));
+        expect(inFight()).not.toEqual([]);
+        putFighter(psx, odd);
+        expect(inFight()).toEqual([]);
+    });
+    it('has nobody while the party isn’t there yet', () => {
+        const psx = seedFf8Console(FF8_PROGRAM.battle);
+        for (const slot of [0, 1, 2]) putFighter(psx, { slot, hp: 1, maxHp: 1, kind: 0, isThere: false });
+        expect(Object.keys(known(psx).counters ?? {}).filter(id => /^enem|_hp$/.test(id))).toEqual([]);
     });
     it.each([['a place', FF8_PROGRAM.field], ['the World Map', FF8_PROGRAM.world]])('draws who is left round where the player stood in %s, and nobody where that wasn’t seen', (_, from) => {
         const psx = seedFf8Console(from);
@@ -349,6 +373,7 @@ describe('FF8-36: a fight as it goes', () => {
         guardNotNull(before, 'nobody stood there');
         psx.write(FF8_RAM.program, 2, FF8_PROGRAM.battle);
         psx.write(FF8_RAM.previousProgram, 2, from);
+        putFighter(psx, { slot: 0, hp: 211, maxHp: 911, kind: 3 });
         putFighter(psx, { slot: 3, hp: 40, maxHp: 77, kind: 61 });
         const state = session?.poll();
         expect(state?.position).toEqual(before);

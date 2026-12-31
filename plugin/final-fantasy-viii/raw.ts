@@ -1,5 +1,5 @@
 import { seqlockSample, type GameMemory } from '@mabelguide/sdk/plugin';
-import { FF8_FIGHTER, FF8_PARTY_NOW, FF8_PROGRAM, FF8_RAM, FF8_SAVE, FF8_WALKER, FF8_WORLD_PLAYER } from './addresses.js';
+import { FF8_FIGHTER, FF8_LEVEL, FF8_PARTY_NOW, FF8_PROGRAM, FF8_RAM, FF8_SAVE, FF8_WALKER, FF8_WORLD_PLAYER } from './addresses.js';
 import { readFf8Save, type Ff8Save } from './save.js';
 
 /* What one sample reads out of the console, before anything is made of it. */
@@ -72,18 +72,21 @@ function partyNowIn(memory: GameMemory): Ff8Raw['partyNow'] | Failed {
     return body ? Array.from({ length: slots }, (_, i) => ({ who: body.readUInt8(i * stride + who), maxHp: body.readUInt16LE(i * stride + maxHp) })) : FAILED;
 }
 
-function fightersIn(memory: GameMemory, program: number): Ff8Fighter[] | Failed {
+/**
+ * Everybody in a fight, or nobody until the game has set all of it up: for its first second the places still hold what was there before,
+ * and the party's are filled first. So the party's have to hold this very party, and every other a level and HP that somebody can have.
+ */
+function fightersIn(memory: GameMemory, program: number, { party }: Ff8Save): Ff8Fighter[] | Failed {
     if (program !== FF8_PROGRAM.battle) return [];
-    const { stride, slots, flags, isThere, hp, maxHp, kind, level } = FF8_FIGHTER;
+    const { stride, slots, flags, isThere, hp, maxHp, kind, level, firstEnemy } = FF8_FIGHTER;
     const body = memory.read(at(FF8_RAM.fighters), stride * slots);
     if (!body) return FAILED;
-    return Array.from({ length: slots }, (_, slot) => slot).flatMap(slot => {
-        const from = slot * stride;
-        const [left, full] = [body.readInt32LE(from + hp), body.readInt32LE(from + maxHp)];
-        /* while the fight is being set up its places still hold anything */
-        if ((body.readUInt32LE(from + flags) & isThere) === 0 || full <= 0 || left < 0 || left > full) return [];
-        return [{ slot, hp: left, maxHp: full, kind: body.readUInt8(from + kind), level: body.readUInt8(from + level) }];
-    });
+    const there = Array.from({ length: slots }, (_, slot) => ({ slot, from: slot * stride }))
+        .filter(({ from }) => (body.readUInt32LE(from + flags) & isThere) !== 0)
+        .map(({ slot, from }) => ({ slot, hp: body.readInt32LE(from + hp), maxHp: body.readInt32LE(from + maxHp), kind: body.readUInt8(from + kind), level: body.readUInt8(from + level) }));
+    const isSetUp = there.some(({ slot }) => slot < firstEnemy) && there.every(f =>
+        f.hp >= 0 && f.hp <= f.maxHp && f.maxHp > 0 && f.level > 0 && f.level <= FF8_LEVEL.most && (f.slot >= firstEnemy || f.kind === party[f.slot]?.who));
+    return isSetUp ? there : [];
 }
 
 function readOnce(memory: GameMemory): Ff8Raw | null {
@@ -94,7 +97,7 @@ function readOnce(memory: GameMemory): Ff8Raw | null {
     if (!part || !program || !previousProgram || !field || !bytes || !disc) return null;
     const save = readFf8Save(bytes);
     const player = playerIn(memory, program.readInt16LE(0), save.walker);
-    const [partyNow, fighters] = [partyNowIn(memory), fightersIn(memory, program.readInt16LE(0))];
+    const [partyNow, fighters] = [partyNowIn(memory), fightersIn(memory, program.readInt16LE(0), save)];
     if (player === FAILED || partyNow === FAILED || fighters === FAILED) return null;
     return { program: program.readInt16LE(0), previousProgram: previousProgram.readInt16LE(0), field: field.readInt16LE(0), part: part.readUInt32LE(0), save, disc: disc.readUInt8(0), player, partyNow, fighters };
 }

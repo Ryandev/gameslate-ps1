@@ -65,7 +65,7 @@ interface MadeUpFighter {
 }
 /** The party's two, a Bite Bug, a beaten Geezard, and a third enemy's place that holds what an earlier fight left. */
 const FIGHTERS: readonly MadeUpFighter[] = [
-    { slot: 0, hp: 211, maxHp: 911, kind: 255 }, { slot: 1, hp: 212, maxHp: 912, kind: 255 },
+    { slot: 0, hp: 211, maxHp: 911, kind: 3 }, { slot: 1, hp: 212, maxHp: 912, kind: 0 },
     { slot: 3, hp: 40, maxHp: 77, kind: 28, level: 9 }, { slot: 4, hp: 0, maxHp: 88, kind: 4, level: 10 }, { slot: 5, hp: 66, maxHp: 99, kind: 1, level: 11, isThere: false },
 ];
 export function putFighter({ write }: ReturnType<typeof consolePsx>, { slot, hp, maxHp, kind, level = 8, isThere = true }: MadeUpFighter): void {

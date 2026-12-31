@@ -4,7 +4,7 @@ import { FF8_BUILDS, FF8_FIGHTER, FF8_PART, FF8_PROGRAM, type Ff8Build } from '.
 import { FF8_BOSS_FOES } from './bosses.js';
 import { FF8_ENEMY_NAMES } from './enemy-names.js';
 import { FF8_TRACKED, type Ff8EvidenceGroup } from './evidence.js';
-import { FF8_COMMON_CARDS, FF8_ITEMS, ff8WeaponsOf } from './names.js';
+import { FF8_COMMON_CARDS, FF8_ITEMS, ff8WeaponHeld } from './names.js';
 import { ff8CardId, FF8_GAME_ID, FF8_MARKS_SET, FF8_MENUS_ID, ff8FieldLocation, ff8IsNoPlace, ff8IsWorldField, ff8WorldOf } from './places.js';
 import { readFf8Raw, type Ff8Fighter, type Ff8Raw, type Ff8Spot } from './raw.js';
 import { ff8SetCounts } from './sets.js';
@@ -49,7 +49,8 @@ function partyCounters(raw: Ff8Raw, tracked: Tracked): Record<string, number> {
             counters[ff8PersonCounter(slot, member.who, 'level')] = member.level;
             if (!isFight(raw)) counters[ff8PersonCounter(slot, member.who, 'hp')] = member.hp;
         }
-        if (tracked.has('weapons') && ff8WeaponsOf(member.who).includes(member.weapon)) counters[ff8PersonCounter(slot, member.who, 'weapon')] = member.weapon;
+        const weapon = tracked.has('weapons') ? ff8WeaponHeld({ who: member.who, recorded: member.weapon }) : undefined;
+        if (weapon !== undefined) counters[ff8PersonCounter(slot, member.who, 'weapon')] = weapon;
         if (tracked.has('nextLevel') && member.toNext !== null) counters[ff8PersonCounter(slot, member.who, 'next')] = member.toNext;
         Object.assign(counters, healthOf(raw, tracked, slot, member));
         /* junctioned is held all the same: the list of what is held has it too */

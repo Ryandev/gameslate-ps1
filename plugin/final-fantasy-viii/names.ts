@@ -1,3 +1,5 @@
+import { FF8_SAVE } from './addresses.js';
+
 /* The names the game shows, by its own number for a thing; number 0 is nothing. `fields.disc.test.ts` holds them to a disc's own. */
 export const FF8_SPELLS: readonly string[] = [
     '', 'Fire', 'Fira', 'Firaga', 'Blizzard', 'Blizzara', 'Blizzaga', 'Thunder', 'Thundara', 'Thundaga', 'Water', 'Aero', 'Bio', 'Demi', 'Holy',
@@ -58,13 +60,18 @@ export const FF8_WEAPONS: readonly string[] = [
     'Hyperion',
     '', 'Machine Gun', 'Katal', 'Harpoon',
 ];
-/** The first weapon of each person who has more than their hands, and the first that is somebody else's. */
+/** The first weapon of each person awake who has more than their hands, and the first that is somebody else's. */
 const HELD_BY: readonly (readonly [first: number, next: number])[] = [[0, 7], [7, 11], [11, 15], [15, 19], [19, 24], [24, 28], [28, 29]];
 /**
- * The numbers of the weapons this person can hold. None for the three in the dream: they have one each, and the record they are read from
- * still has the weapon of whoever dreams it.
+ * The numbers of the weapons this person can hold: one each for the three in the dream, and none for her whose hands are bare.
  */
 export function ff8WeaponsOf(who: number): number[] {
+    if (who >= FF8_SAVE.party.dreamers) return [FF8_WEAPONS.indexOf('Machine Gun') + who - FF8_SAVE.party.dreamers];
     const [first, next] = HELD_BY[who] ?? [0, 0];
     return Array.from({ length: next - first }, (_, i) => first + i);
+}
+/** What they hold, by the number in their record. In the dream that number is still the dreamer's, and each has only one of their own. */
+export function ff8WeaponHeld({ who, recorded }: { who: number; recorded: number }): number | undefined {
+    const own = ff8WeaponsOf(who);
+    return who >= FF8_SAVE.party.dreamers ? own[0] : own.find(weapon => weapon === recorded);
 }

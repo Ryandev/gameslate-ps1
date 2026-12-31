@@ -81,7 +81,7 @@ Asked for by the maintainer. A first version, 2026-12-30, made without starting 
   twenty. Each asks only about what the chat is told: the party's magic, the Guardian Forces and who has them, and the cards.
 - **FF8-34** Every step has a written hint in three answers: something to think about, then the place, then the step's own text with its fight's tip. One hint holds at a time, the next step's, wherever the player is.
   The registry's file stays empty until the sdk takes a hint with a condition.
-- **FF8-35** Inventory has each one's weapon by name (none for those in the dream, whose own the record doesn't hold), the EXP to their next level (none at the last), and the most HP they can have beside what they have. The most is left out where
+- **FF8-35** Inventory has each one's weapon by name (in the dream the one each of the three has, by the disc's table, not the dreamer's that the record still holds), the EXP to their next level (none at the last), and the most HP they can have beside what they have. The most is left out where
   the game last worked it out for somebody else.
 - **FF8-36** In a fight Mabel has the party's HP as it goes, and each enemy's name, level and HP. Those left stand on the Map, each with its bar, round where the player was when the fight began; none
-  where Mabel didn't see that place. A place of the fight that is empty or being set up is left out.
+  where Mabel didn't see that place. An empty place of the fight is left out, and nobody is given until all of it is set up.
