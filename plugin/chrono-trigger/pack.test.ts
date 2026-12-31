@@ -22,11 +22,6 @@ describe('Chrono Trigger pack: the design audit (2026-12-16)', () => {
             guardNotNull(item, () => `no item ${k.id}`);
             expect(item.icon, k.id).toBeUndefined();
         }
-        for (const id of ['key_items_relics', 'elemental_rocks']) {
-            const set = (cat.collectibles ?? []).find(c => c.id === id);
-            guardNotNull(set, () => `no set ${id}`);
-            expect(set.icon, id).toBeUndefined();
-        }
         for (const id of ['keyItemsHeld', 'rocksHeld']) {
             const counter = cat.counters.find(c => c.id === id);
             guardNotNull(counter, () => `no counter ${id}`);

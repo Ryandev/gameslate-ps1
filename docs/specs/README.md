@@ -16,7 +16,8 @@ to these games is here.
 | `load.md` | How much work the plugin does as it loads |
 | `skins.md` | Every game's theme, and whether icons come from the player's disc |
 | `facts.md` | Checklist rows, item details, missions and Ref: Where, Needs and Reward apart |
-| `honesty.md` | What ships untested says so; what rests on a lead ships off |
+| `honesty.md` | What ships untested says so; what rests on a lead ships off; a test a support record names is there |
+| `lists.md` | A player can open every list of things to find |
 | `pictures.md` | One thing, one picture |
 | `pads.md` | How to Play: which of the pad's buttons each row is for |
 | `world-maps.md` | The mark on a world map for the place Next names |

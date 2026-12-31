@@ -464,18 +464,6 @@ const collectibles: CollectibleSet[] = [
             collectedBy: { has: d.id },
         })),
     },
-    {
-        id: 'legendary_arms_set',
-        title: 'Legendary Weapons & Relics (14)',
-        noun: 'Legendary Arm',
-        icon: 'fft_item_35',
-        entries: FFT_LEGENDARY_ARMS.map(a => ({
-            id: a.id,
-            name: a.label,
-            ...specToChecklistFacts(a),
-            collectedBy: { has: a.id },
-        })),
-    },
 ];
 
 /* what the other counts open (design rule 12); names from the player's disc (checklists.ts) */

@@ -557,36 +557,6 @@ const collectibles: CollectibleSet[] = [
             collectedBy: { has: ch.id },
         })),
     },
-    {
-        id: 'key_items_relics',
-        title: 'Key Items & Legendary Relics (22)',
-        noun: 'Key Item',
-        counter: 'keyItemsHeld',
-        entries: CT_KEY_ITEMS.map(k => ({
-            id: k.id,
-            name: k.label,
-            ...specToChecklistFacts(k),
-            ...(k.locationId
-                ? { locationId: k.locationId, locationName: ctLocationName(k.locationId) }
-                : {}),
-            collectedBy: { has: k.id },
-        })),
-    },
-    {
-        id: 'elemental_rocks',
-        title: 'Triple-Tech Elemental Rocks (5)',
-        noun: 'Elemental Rock',
-        counter: 'rocksHeld',
-        entries: CT_ELEMENTAL_ROCKS.map(r => ({
-            id: r.id,
-            name: r.label,
-            ...specToChecklistFacts(r),
-            ...(r.locationId
-                ? { locationId: r.locationId, locationName: ctLocationName(r.locationId) }
-                : {}),
-            collectedBy: { has: r.id },
-        })),
-    },
     /* built from the player's disc (checklists.ts) */
     {
         id: 'techs',
