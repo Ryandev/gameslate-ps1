@@ -9,13 +9,14 @@ import { readFf7Field, type Ff7Field } from './field-file.js';
 import { readFf7FieldWords } from './field-script.js';
 import { ff7Icons } from './icons.js';
 import type { PaintedFloor } from '../painted-room.js';
+import { ff7MarshPins } from './bosses.js';
 import { ff7Floor, ff7PictureOutput } from './map.js';
 import { ff7WorldGoalPins } from './step-goals.js';
 import { ff7PlaceName } from './place-names.js';
 import { ff7ReachedWhen } from './place-story.js';
 import { ff7FieldLocation, FF7_WORLD_ID } from './places.js';
 import { ff7Entrances } from './world-entrances.js';
-import { ff7WorldMap, ff7WorldNames, paintFf7World } from './world-map.js';
+import { ff7Marsh, ff7WorldMap, ff7WorldNames, paintFf7World } from './world-map.js';
 
 /*
  * What the player's discs give: each field's map, painted picture and name, and the World Map.
@@ -137,7 +138,7 @@ export function buildFf7Part(id: string, discs: Ff7Discs): AssetOutput[] {
     if (place === FF7_WORLD_ID) {
         const ground = discs.file(WORLD_FILE);
         const entrances = ff7Entrances(ground, discs.file(WORLD_SCRIPTS_FILE), discs.file(WORLD_FIELDS_FILE));
-        const { drawing, location } = ff7WorldMap(ground, ff7WorldNames(entrances, discs.nameOf), ff7WorldGoalPins(entrances));
+        const { drawing, location } = ff7WorldMap(ground, ff7WorldNames(entrances, discs.nameOf), [...ff7WorldGoalPins(entrances), ...ff7MarshPins(ff7Marsh(ground))]);
         const shape: AssetOutput = isPicture ? paintFf7World(ground, discs.file(WORLD_PICTURES_FILE)) : { kind: 'floorplan', id: place, drawing };
         return [shape, { kind: 'location', id: place, location }];
     }

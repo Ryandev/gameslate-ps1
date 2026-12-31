@@ -1,7 +1,7 @@
 import { createEvaluationContext, evaluate, type Condition } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { FF7_BOSS_FIGHTS, FF7_FIGHTS_WITHOUT_A_PIN, FF7_UNNAMED } from './boss-fights.js';
-import { ff7BossPins, ff7BossTold } from './bosses.js';
+import { ff7BossPins, ff7BossTold, ff7MarshPins } from './bosses.js';
 import { FF7_BOSSES } from './enemy-names.js';
 import { stateAt, withMarks } from './guide.fixtures.js';
 import { peopleBytes, u16 } from './field.fixtures.js';
@@ -46,6 +46,14 @@ describe('Final Fantasy VII: the great fights on the Map', () => {
         expect(ff7BossPins(126, peopleBytes(people), asPlace)).toEqual([]);
         expect(() => ff7BossPins(125, peopleBytes([[[]]]), asPlace)).toThrow(/field 125 has nobody where the fight guard_scorpion is/);
         expect(ff7Pack.catalogue.pinCategories?.find(c => c.id === 'bosses')).toMatchObject({ doneWord: 'Beaten' });
+    });
+
+    it('FF7-44: the one that keeps to its marsh has a pin in the middle of it, with no tick, for it comes back', () => {
+        expect(ff7MarshPins(null)).toEqual([]);
+        const [pin] = ff7MarshPins({ x: 10.4, z: 20.6 });
+        expect(pin).toMatchObject({ id: 'boss_midgar_zolom', label: 'Midgar Zolom', world: [10, 0, -21], category: 'bosses' });
+        expect(pin).not.toHaveProperty('collectedBy');
+        expect([384, 385].map(story => met(pin?.revealWhen, story))).toEqual(['unmet', 'met']);
     });
 
     const TURKS = { index: 385, bit: 3 };

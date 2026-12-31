@@ -3,7 +3,7 @@ import type { GamePlugin } from '@mabelguide/sdk/plugin';
 import { FF7_ASKED, FF7_BATTLE, FF7_BUILDS, FF7_EMPTY, FF7_GAME_ID, FF7_GROUND, FF7_MARKS, FF7_MODE, type Ff7Build } from './addresses.js';
 import { FF7_BOSSES, FF7_ELEMENTS, FF7_ENEMY_NAMES, ff7EnemyKey } from './enemy-names.js';
 import { FF7_TRACKED, type Ff7EvidenceGroup } from './evidence.js';
-import { ff7FieldLocation, FF7_MARKS_SET, FF7_MENUS_ID, FF7_SEABED_ID, FF7_SNOWFIELD_ID, FF7_WORLD_ID } from './places.js';
+import { ff7FieldLocation, FF7_LEARNED, FF7_LEARNED_SET, FF7_MARKS_SET, FF7_MENUS_ID, FF7_SEABED_ID, FF7_SNOWFIELD_ID, FF7_WORLD_ID } from './places.js';
 import { withFf7Next } from './next-flag.js';
 import { FF7_STORY_POINTS } from './story.js';
 import { readFf7Raw, type Ff7Character, type Ff7EnemyKind, type Ff7Fighter, type Ff7Raw } from './raw.js';
@@ -179,11 +179,13 @@ const tally = (ids: readonly number[]): Map<number, number> => {
     return counts;
 };
 
+/** Everyone who has joined keeps what they wear, in the party or not; a record is there before they do. */
+const wearersOf = (raw: Ff7Raw): readonly Ff7Character[] => raw.characters.filter(c => raw.party.includes(c.id) || (raw.joined & (1 << c.id)) !== 0);
+
 /** What is held, as ids (`item_0`, `materia_49`, `key_38`, `char_5` for who has joined) and how many of each. */
 function heldOf(raw: Ff7Raw, tracked: Tracked): { inventory?: string[]; counters: Record<string, number> } {
     const counters: Record<string, number> = {};
-    /* everyone who has joined keeps what they wear, in the party or not; a record is there before they do */
-    const wearers = raw.characters.filter(c => raw.party.includes(c.id) || (raw.joined & (1 << c.id)) !== 0);
+    const wearers = wearersOf(raw);
     const inventory: string[] = [];
     const add = (id: string, count: number): void => {
         inventory.push(id);
@@ -207,6 +209,15 @@ function heldOf(raw: Ff7Raw, tracked: Tracked): { inventory?: string[]; counters
     Object.assign(counters, { itemsHeld: kinds('item_'), materiaHeld: kinds('materia_'), keyItemsHeld: kinds('key_') });
     append(inventory, wearers.map(c => `char_${c.id}`));
     return { inventory, counters };
+}
+
+/** By `FF7_LEARNED`, a bit for each. */
+function learnedOf(raw: Ff7Raw): number[] {
+    const known = [
+        ...Array.from({ length: FF7_LEARNED.lastLimits }, (_, skill) => wearersOf(raw).some(({ skills }) => skills & (1 << skill)) || (raw.skills & (1 << skill)) !== 0),
+        ...Array.from({ length: 8 * FF7_LEARNED.bytes - FF7_LEARNED.lastLimits }, (_, id) => raw.characters.some(c => c.id === id && c.knowsLastLimit)),
+    ];
+    return Array.from({ length: FF7_LEARNED.bytes }, (_, byte) => known.slice(8 * byte, 8 * byte + 8).reduce((bits, isKnown, bit) => bits | (isKnown ? 1 << bit : 0), 0));
 }
 
 function countersOf(raw: Ff7Raw, tracked: Tracked): Record<string, number> {
@@ -239,7 +250,10 @@ export function ff7State(raw: Ff7Raw, asOf: number, tracked: Tracked = FF7_TRACK
         position,
         ...(tracked.has('battle') && isBattle(raw.mode) ? { enemies: enemiesOnMap(raw, position) } : {}),
         ...(held.inventory ? { inventory: held.inventory } : {}),
-        ...(tracked.has('finds') ? { flagSets: { [FF7_MARKS_SET]: [...raw.banks] } } : {}),
+        flagSets: {
+            ...(tracked.has('finds') ? { [FF7_MARKS_SET]: [...raw.banks] } : {}),
+            ...(tracked.has('learned') ? { [FF7_LEARNED_SET]: learnedOf(raw) } : {}),
+        },
         objectives: {},
         flags: {
             /* the pack draws a slot for a thing held only while this is so */

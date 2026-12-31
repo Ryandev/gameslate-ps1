@@ -37,6 +37,7 @@ export const OFFSETS = {
     "SavePartyMember.weapon": 0x1c,
     "SavePartyMember.armor": 0x1d,
     "SavePartyMember.accessory": 0x1e,
+    "SavePartyMember.limit_learn": 0x22,
     "SavePartyMember.curHP": 0x2c,
     "SavePartyMember.curMP": 0x30,
     "SavePartyMember.hp_max": 0x38,

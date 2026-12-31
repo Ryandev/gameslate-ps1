@@ -8,6 +8,7 @@ import { readFf7Raw } from './raw.js';
 import { ff7State } from './source.js';
 import { ff7FieldLocation, FF7_MARKS_SET } from './places.js';
 import type { Ff7Mark } from './field-finds.js';
+import { PEOPLE } from './notes/story.js';
 import { FF7_STEP_SHOWN } from './steps.js';
 import { FF7_PEOPLE, FF7_SAFE_TO_NAME } from './things.js';
 
@@ -64,6 +65,6 @@ export function withoutSafeNames(cat: Catalogue): Catalogue {
 
 /**
  * Names that check may find: a person's own cards bear their name, and the app draws none of someone who isn't
- * there. The five key items are in the titles of the steps to get them, which the app holds back until then.
+ * there, and the Manual's story and people name each other (`manual.test.ts` holds who is named when). The five key items are in the titles of the steps to get them, which the app holds back until then.
  */
-export const FF7_NAMED_ANYWAY: readonly string[] = [...FF7_PEOPLE, 'Wig', 'PHS', 'Keystone', 'Lunar Harp', 'Huge Materia'];
+export const FF7_NAMED_ANYWAY: readonly string[] = [...FF7_PEOPLE, ...PEOPLE.map(({ name }) => name), 'Wig', 'PHS', 'Keystone', 'Lunar Harp', 'Huge Materia'];

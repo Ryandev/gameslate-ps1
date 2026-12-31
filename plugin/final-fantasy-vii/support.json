@@ -41,18 +41,21 @@
   "icons": "rom",
   "reference": [
     "how_to_play",
-    "optional-party",
     "side-quests",
     "chocobo-breeding",
-    "materia-caves",
     "optional-bosses",
     "best-weapons",
     "last-limits",
     "summons",
     "small-missables",
-    "enemy-skill-materia",
     "enemy-skills",
-    "story-fights"
+    "story-fights",
+    "backstory",
+    "story-so-far",
+    "people",
+    "magic",
+    "limits",
+    "enemies"
   ],
   "links": [],
   "features": {
@@ -221,7 +224,8 @@
       "seen": "Seen in the app on shared saves: a side quest says what it needs first."
     },
     "missions.collectibles": {
-      "state": "no"
+      "state": "partial",
+      "note": "The enemy skills, the summons and the last limit breaks, each with what is left."
     },
     "missions.showOnMap": {
       "state": "partial",

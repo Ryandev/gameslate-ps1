@@ -1,6 +1,7 @@
 import { guard, type AssetOutput } from '@mabelguide/sdk';
 import { cropRgba, decodePsxTim, psxIconOutput } from '../psx-tim.js';
 import { gunzip } from './gunzip.js';
+import { FF7_SCREEN_ICON, ff7ScreenOutput } from './on-screen.js';
 
 /*
  * Small pictures: everyone's face and the ball of a materia, cut from the player's disc (FF7-22), and four drawn
@@ -109,7 +110,7 @@ const DRAWN: Readonly<Record<string, readonly string[]>> = {
 };
 
 /** Every picture the pack may ask for. */
-export const FF7_ICON_IDS: readonly string[] = [FF7_PIN_ICONS.materia, ...FACES.map((_, person) => ff7FaceIcon(person)), ...Object.keys(DRAWN)];
+export const FF7_ICON_IDS: readonly string[] = [FF7_PIN_ICONS.materia, ...FACES.map((_, person) => ff7FaceIcon(person)), ...Object.keys(DRAWN), FF7_SCREEN_ICON];
 
 /** The first packed part of the menu's file: the sheet with the ball on it. */
 function menuSheet(file: Uint8Array): Uint8Array {
@@ -133,5 +134,6 @@ export function ff7Icons(file: (name: string) => Uint8Array): AssetOutput[] {
         psxIconOutput(FF7_PIN_ICONS.materia, cropRgba(sheet.pixels, sheet.width, sheet.height, BALL.x, BALL.y, BALL.size, BALL.size), BALL.size),
         ...faces,
         ...Object.entries(DRAWN).map(([id, rows]) => drawn(id, rows)),
+        ff7ScreenOutput(),
     ];
 }

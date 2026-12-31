@@ -1,10 +1,13 @@
 import { createEvaluationContext, evaluate, getMissionStatus, type GameState } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
+import { peopleBytes, u16 } from './field.fixtures.js';
 import { stateAt } from './guide.fixtures.js';
 import { ff7Pack } from './pack.js';
 import { FF7_MARKS_SET } from './places.js';
+import { ff7QuestPins } from './quest-pins.js';
 
 const { catalogue } = ff7Pack;
+const placed = (x: number, y: number, z: number): number[] => [0xa5, 0, 0, ...u16(x, y, z, 0)];
 const SAVE_MARKS = 1280;
 /** The first day, and long after the last quest can be done. */
 const [NEW_GAME, LAST_CAVE] = [1, 1999];
@@ -27,7 +30,7 @@ const holds = (id: string, state: GameState): string => {
 };
 
 /** Each story number at which a quest is told, and the one before it. */
-const STORY_ENDS = [387, 523, 566, 609, 1033, 1120, 1299, 1389, 1580, 1602, 1620].flatMap(n => [n - 1, n]);
+const STORY_ENDS = [158, 387, 469, 523, 566, 609, 1033, 1120, 1299, 1389, 1580, 1602, 1620].flatMap(n => [n - 1, n]);
 
 const GOLD_ALONE = { 347: 0b10, 575: 4 };
 
@@ -41,6 +44,7 @@ const TICKS: readonly { readonly id: string; readonly marks: Readonly<Record<num
     { id: 'boss_ultimate_weapon', marks: { 123: 1 } },
     { id: 'boss_ruby', marks: { 123: 1 << 3 } },
     { id: 'boss_emerald', marks: { 123: 1 << 4 } },
+    { id: 'boss_gelnika_turks', marks: { 391: 1 << 4 } },
     { id: 'breed_stables', marks: { 344: 1 } },
     { id: 'breed_green_blue', marks: { 347: 1, 559: 2 } },
     { id: 'breed_black', marks: { 347: 1 << 5, 1279: 3 } },
@@ -58,6 +62,18 @@ const TICKS: readonly { readonly id: string; readonly marks: Readonly<Record<num
     { id: 'weapon_yuffie', marks: { 1105: 1 << 6 } },
     { id: 'weapon_vincent', marks: { 51: 1 << 4 } },
     { id: 'weapon_cid', marks: { 1108: 1 << 5 } },
+    { id: 'quest_flyers', marks: { 450: 1 << 7 } },
+    { id: 'quest_great_gospel', marks: { 51: 1 << 1 } },
+    { id: 'quest_wutai', marks: { 1160: 1 << 7 } },
+    { id: 'quest_piano', marks: { 769: 1 << 2 } },
+    { id: 'quest_chocobo_sage', marks: { 51: 1 << 7 } },
+    { id: 'quest_curse_ring', marks: { 1201: 1 << 7 } },
+    { id: 'quest_contain', marks: { 1203: 1 } },
+    { id: 'quest_fire_cave', marks: { 58: 1 << 5, 1166: 1 << 3 } },
+    { id: 'quest_sector5_key', marks: { 67: 1 << 5, 37: 1 << 5 } },
+    { id: 'quest_kalm_traveller', marks: { 393: 0b11_1000 } },
+    /* a number, not bits */
+    { id: 'quest_special_battle', marks: { 664: 0xff } },
 ];
 
 describe('Final Fantasy VII: the side quests in Missions', () => {
@@ -133,7 +149,7 @@ describe('Final Fantasy VII: the side quests in Missions', () => {
         const entries = new Map(catalogue.reference.flatMap(s => s.entries).map(e => [e.id.replaceAll('-', '_'), e]));
         /* those nothing ticks, whose text tells of what is to come */
         const start = saveWith(NEW_GAME);
-        for (const id of ['quest_special_battle', 'boss_gelnika_turks', 'quest_gelnika', 'quest_sector5_key', 'quest_kalm_traveller', 'limit_tifa']) {
+        for (const id of ['quest_gelnika', 'limit_tifa', 'boss_midgar_zolom']) {
             const gate = entries.get(id)?.revealWhen;
             expect(gate && evaluate(gate, start, createEvaluationContext(catalogue, start)), id).toBe('unmet');
         }
@@ -154,8 +170,48 @@ describe('Final Fantasy VII: the side quests in Missions', () => {
         expect(statusOf('weapon_barret', saveWith(LAST_CAVE, { 1170: 1 << 4 }, ['item_175']))).toBe('done');
     });
 
+    it.each([
+        ['quest_great_gospel', { 51: 1 << 1 }, saveWith(640), saveWith(641)],
+        /* the one in the Shinra building hangs where nobody comes back to; those who read it still can */
+        ['quest_flyers', { 450: 1 << 7 }, saveWith(1620, { 450: 1 << 1 }), saveWith(1620)],
+        ['quest_flyers', { 450: 1 << 7 }, saveWith(1619), saveWith(1620, { 450: 0b11_1101 })],
+        /* a lie to the shopkeeper ends it, and so does what becomes of the town */
+        ['quest_curse_ring', { 1201: 1 << 7 }, saveWith(1119), saveWith(1119, { 1202: 1 << 2 })],
+        ['quest_curse_ring', { 1201: 1 << 7 }, saveWith(1119), saveWith(1120)],
+        ['boss_gelnika_turks', { 391: 1 << 4 }, saveWith(1601), saveWith(1602, { 1152: 1 << 2 })],
+    ] as const)('FF7-44: says %s is lost only once it is', (id, won, still, gone) => {
+        expect(statusOf(id, still)).toBe('active');
+        expect(statusOf(id, gone)).toBe('failed');
+        expect(statusOf(id, saveWith(LAST_CAVE, won))).toBe('done');
+    });
+
     it('FF7-28: says no other is ever lost', () => {
         const lost = catalogue.missions.filter(m => statusOf(m.id, saveWith(LAST_CAVE)) === 'failed').map(m => m.id);
-        expect(lost).toEqual(['weapon_barret', 'weapon_aeris', 'weapon_cait_sith']);
+        expect(lost.sort()).toEqual(['quest_curse_ring', 'quest_flyers', 'quest_great_gospel', 'weapon_aeris', 'weapon_barret', 'weapon_cait_sith']);
+    });
+
+    it('FF7-44: says what each quest needs, but for those that need nothing', () => {
+        const nothing = ['party_yuffie', 'quest_wutai', 'weapon_aeris', 'weapon_cait_sith', 'weapon_cid', 'weapon_cloud'];
+        const without = catalogue.missions.filter(m => m.needsText === undefined).map(m => m.id);
+        expect(without.filter(id => !nothing.includes(id))).toEqual([]);
+        expect(1 - without.length / catalogue.missions.length).toBeGreaterThan(0.8);
+    });
+
+    it('FF7-44: opens four quests in five on the Map, and the others can be anywhere', () => {
+        const nowhere = catalogue.missions.filter(m => m.pins === undefined).map(m => m.id);
+        expect(nowhere.sort()).toEqual(['boss_emerald', 'boss_ruby', 'boss_ultimate_weapon', 'party_yuffie', 'weapon_cloud']);
+    });
+
+    it('FF7-44: a quest’s pin has its words and its tick, and waits for the same point of the story', () => {
+        const people = [...Array.from({ length: 4 }, () => [[]]), [placed(4, 5, 6)], [placed(1, 2, 3)]];
+        const [pin, more] = ff7QuestPins(342, peopleBytes(people), ([x, y, z]) => [x, z, y]);
+        expect(more).toBeUndefined();
+        const { title, detail, done, revealWhen } = mission('quest_kalm_traveller');
+        expect(pin).toMatchObject({ id: 'side_quest_kalm_traveller', label: title, context: detail, world: [1, 3, 2], collectedBy: done, revealWhen, contextRevealWhen: revealWhen });
+        expect(ff7QuestPins(341, peopleBytes(people), () => [0, 0, 0])).toEqual([]);
+        expect(() => ff7QuestPins(342, peopleBytes([[[]]]), () => [0, 0, 0])).toThrow(/nobody where the side quest quest-kalm-traveller is/);
+        /* one that can be lost leaves the Map with it */
+        const [lost] = ff7QuestPins(79, peopleBytes(people), () => [0, 0, 0]);
+        expect(lost?.hiddenWhen).toEqual(mission('quest_great_gospel').failed);
     });
 });

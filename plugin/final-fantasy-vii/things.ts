@@ -13,6 +13,7 @@ export const FF7_PEOPLE = ['Cloud', 'Barret', 'Tifa', 'Aeris', 'Red XIII', 'Yuff
 const WHO_JOIN = 9;
 /** The story number each may be named from, so that their name isn't kept back once they have left. */
 const NAMED_FROM: readonly number[] = [1, 1, 48, 140, 284, 387, 446, 523, 535, 335, 335];
+export const FF7_PERSON_NAMED: readonly Condition[] = NAMED_FROM.map(gte => ({ counter: 'storyProgress', gte }));
 
 /**
  * Always true. The app takes what isn't held now for unseen, and holds back every text that names it. Things
@@ -53,7 +54,7 @@ export const FF7_ITEMS: Catalogue['items'] = [
             ...(kind.prefix === 'key_' ? {} : { count: id, revealWhen: FF7_SAFE_TO_NAME }),
         })),
     ),
-    ...FF7_PEOPLE.map((name, i) => ({ id: `char_${i}`, label: name, short: name, icon: ff7FaceIcon(i), category: 'Party', revealWhen: { counter: 'storyProgress', gte: NAMED_FROM[i] ?? 0 } })),
+    ...FF7_PEOPLE.map((name, i) => ({ id: `char_${i}`, label: name, short: name, icon: ff7FaceIcon(i), category: 'Party', revealWhen: FF7_PERSON_NAMED[i] })),
 ];
 
 export const FF7_HELD_COUNTERS: Catalogue['counters'] = FF7_KINDS.filter(k => k.prefix !== 'key_').flatMap(kind =>

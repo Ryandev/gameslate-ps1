@@ -58,6 +58,7 @@
     "SavePartyMember.weapon",
     "SavePartyMember.armor",
     "SavePartyMember.accessory",
+    "SavePartyMember.limit_learn",
     "SavePartyMember.curHP",
     "SavePartyMember.curMP",
     "SavePartyMember.hp_max",

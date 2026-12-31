@@ -116,3 +116,14 @@ Four stars, asked by the maintainer on 2026-12-31. First, that Next can't be lef
   save doesn't hold, nobody is marked. A shop's keeper has the shop's pin alone, with the name on its card.
 - **FF7-40** The chat answers a call for help without an AI at each step of the story: a nudge, then where or how, then the
   step's own words, for the step Next is, in the part of the game it is played in.
+- **FF7-41** Ref reads like the game's manual, a page at a time: the story before the game and so far, who is who, the
+  buttons and rules, a fight's display with a number at each part, magic and commands, limit breaks, then the guide's
+  lists. The words are ours. A part of the story, and each person, waits until the game has told it.
+- **FF7-42** The Manual lists every enemy of the player's own disc: what it is weak to, carries and where it is met, with
+  filters for bosses and for the part of the world. An enemy is named from the point of the story that comes to its
+  place, a boss once it is beaten, and a boss's card says how to win.
+- **FF7-43** Missions lists what a player hunts through the whole game, with what is left: the enemy skills, the summons and
+  the last limit breaks. Each ticks by the save, says where it is and how to get it, and opens the Map where it lies in one
+  place. A hunt is told once it can begin.
+- **FF7-44** Every side quest says what it needs, opens its place on the Map where it has one, and is lost only once it
+  really is. Whoever a quest turns on has a pin there, from when the quest may be told until it can't be done.

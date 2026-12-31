@@ -34,3 +34,6 @@ export const FF7_REGISTRY_LOCATIONS: Readonly<Record<string, string>> = {
 
 /** The state's flag set of the save's banks of marks, as the pins and the side quests read them (`FF7_ALL_BANKS`). */
 export const FF7_MARKS_SET = 'marks';
+/** What the party has learned: three bytes of enemy skills, then two of whose last limit break is known, by the person's number. */
+export const FF7_LEARNED_SET = 'learned';
+export const FF7_LEARNED = { skills: 0, lastLimits: 24, bytes: 5 } as const;

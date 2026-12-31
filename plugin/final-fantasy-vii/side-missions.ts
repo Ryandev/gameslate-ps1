@@ -5,6 +5,7 @@ import { COLLECTIONS } from './notes/collections.js';
 import type { QuestEntry } from './notes/shape.js';
 import { SIDE_QUESTS } from './notes/side-quests.js';
 import { FF7_MARKS_SET, ff7FieldLocation } from './places.js';
+import { ff7QuestPlace } from './quest-spots.js';
 
 /*
  * The side quests Missions lists: those of the guide's lists that something in the save ticks (FF7-25).
@@ -14,8 +15,8 @@ interface Shown {
     readonly done: Condition;
     /** The story number from which the player can do it, so may be told its name. */
     readonly from: number;
-    /** From this story number on there is no way back to it. */
-    readonly lostFrom?: number;
+    /** There is no way back to it once this holds. */
+    readonly lost?: Condition;
     /** Its own pin on the Map, where the field's script gives it one. */
     readonly pin?: { readonly locationId: string; readonly pinId: string };
 }
@@ -26,12 +27,14 @@ const anyBit = (index: number, mask: number): Condition => ({ bit: { set: FF7_MA
 
 const pinAt = ({ index, bit, field }: Place): Pick<Shown, 'pin'> =>
     field === undefined ? {} : { pin: { locationId: ff7FieldLocation(field), pinId: `find_f${field}_${index}_${bit}` } };
+const fromStory = (gte: number): Condition => ({ counter: 'storyProgress', gte });
+
 const taken = (from: number, place: Place): Shown => ({ from, done: ff7Marked(place), ...pinAt(place) });
 /** Taken where the script marks it, or held: some shared saves were edited to hold everything. */
-const weapon = (id: number, from: number, place: Place, lostFrom?: number): Shown => ({
+const weapon = (id: number, from: number, place: Place, lost?: Condition): Shown => ({
     ...taken(from, place),
     done: { any: [ff7Marked(place), { has: `item_${id}` }] },
-    ...(lostFrom === undefined ? {} : { lostFrom }),
+    ...(lost === undefined ? {} : { lost }),
 });
 
 /** Who has joined: the mark stays while they are away for a time, and some edited saves have them without it. */
@@ -51,15 +54,26 @@ const keeps = (...kinds: readonly number[]): Condition => ({
 });
 
 /* story numbers from which each can be done */
+const SECTOR_5 = 158;
+const MARSH = 385;
+const BUGGY = 469;
 const WUTAI = 566;
+const TEMPLE_GONE = 641;
 const HIGHWIND = 1033;
+const MIDEEL = 1033;
 const PARTY_WHOLE_AGAIN = 1120;
 const SUBMARINE = 1299;
 const AFTER_DIAMOND = 1580;
 const RAID = 1602;
 const DISC_3 = 1620;
 
-const fromStory = (gte: number): Condition => ({ counter: 'storyProgress', gte });
+/** The first of these the player can read, and the one that hangs where nobody comes back to. */
+const FLYERS = 450;
+const [SHINRA_FLYER, FLYERS_PAID] = [1, 7];
+const COLLECTOR = 393;
+/** How many of its special battles were won, as a number. */
+const SPECIAL_BATTLES = 664;
+const MIDEEL_SHOP = { given: { index: 1201, bit: 7 }, lied: { index: 1202, bit: 2 } } as const;
 
 /** By the guide's own ids. */
 const FF7_SIDE_SHOWN: Readonly<Record<string, Shown>> = {
@@ -70,6 +84,8 @@ const FF7_SIDE_SHOWN: Readonly<Record<string, Shown>> = {
     'boss-rapps': taken(WUTAI, { index: 1160, bit: 7 }),
     /* the last master hands over Leviathan */
     'boss-pagoda': taken(WUTAI, { index: 1166, bit: 1 }),
+    /* the raid's own mark: those two are elsewhere from then on */
+    'boss-gelnika-turks': { ...taken(SUBMARINE, { index: 391, bit: 4 }), lost: ff7Marked({ index: 1152, bit: 2 }) },
     'boss-ultimate-weapon': taken(AFTER_DIAMOND, { index: GREAT_ENEMIES, bit: 0 }),
     'boss-ruby': taken(AFTER_DIAMOND, { index: GREAT_ENEMIES, bit: 3 }),
     'boss-emerald': taken(SUBMARINE, { index: GREAT_ENEMIES, bit: 4 }),
@@ -85,22 +101,35 @@ const FF7_SIDE_SHOWN: Readonly<Record<string, Shown>> = {
     'weapon-cloud': weapon(143, AFTER_DIAMOND, { index: GREAT_ENEMIES, bit: 0 }),
     'weapon-tifa': weapon(159, PARTY_WHOLE_AGAIN, { index: 37, bit: 5, field: 198 }),
     /* only in hand: a script of the last cave sets its mark too, and gives something else */
-    'weapon-barret': { ...weapon(175, RAID, { index: 1170, bit: 4, field: 740 }, DISC_3), done: { has: 'item_175' } },
-    'weapon-aeris': weapon(200, 609, { index: 1136, bit: 6 }, 641),
+    'weapon-barret': { ...weapon(175, RAID, { index: 1170, bit: 4, field: 740 }, fromStory(DISC_3)), done: { has: 'item_175' } },
+    'weapon-aeris': weapon(200, 609, { index: 1136, bit: 6 }, fromStory(TEMPLE_GONE)),
     'weapon-red-xiii': weapon(189, DISC_3, { index: 447, bit: 7 }),
-    'weapon-cait-sith': weapon(241, RAID, { index: 428, bit: 2, field: 247 }, DISC_3),
+    'weapon-cait-sith': weapon(241, RAID, { index: 428, bit: 2, field: 247 }, fromStory(DISC_3)),
     'weapon-yuffie': weapon(228, SUBMARINE, { index: 1105, bit: 6, field: 90 }),
     'weapon-vincent': weapon(254, HIGHWIND, { index: 51, bit: 4 }),
     'weapon-cid': weapon(214, 1389, { index: 1108, bit: 5, field: 551 }),
+    'quest-flyers': {
+        ...taken(SECTOR_5, { index: FLYERS, bit: FLYERS_PAID }),
+        lost: { all: [fromStory(DISC_3), { not: ff7Marked({ index: FLYERS, bit: SHINRA_FLYER }) }] },
+    },
+    'quest-great-gospel': { ...taken(BUGGY, { index: 51, bit: 1 }), lost: fromStory(TEMPLE_GONE) },
+    /* it ends with the fight on the mountain */
+    'quest-wutai': taken(WUTAI, { index: 1160, bit: 7 }),
+    'quest-piano': taken(HIGHWIND, { index: 769, bit: 2 }),
+    'quest-chocobo-sage': taken(HIGHWIND, { index: 51, bit: 7 }),
+    'quest-curse-ring': { ...taken(MIDEEL, MIDEEL_SHOP.given), lost: { any: [ff7Marked(MIDEEL_SHOP.lied), fromStory(PARTY_WHOLE_AGAIN)] } },
+    'quest-contain': taken(MIDEEL, { index: 1203, bit: 0 }),
+    'quest-fire-cave': { from: SUBMARINE, done: { all: [ff7Marked({ index: 58, bit: 5 }), ff7Marked({ index: 1166, bit: 3 })] }, ...pinAt({ index: 58, bit: 5, field: 585 }) },
+    /* the key, and what the machine in Wall Market gives */
+    'quest-sector5-key': { from: PARTY_WHOLE_AGAIN, done: { all: [ff7Marked({ index: 67, bit: 5 }), ff7Marked({ index: 37, bit: 5 })] }, ...pinAt({ index: 37, bit: 5, field: 198 }) },
+    'quest-kalm-traveller': { from: PARTY_WHOLE_AGAIN, done: { all: [3, 4, 5].map(bit => ff7Marked({ index: COLLECTOR, bit })) } },
+    'quest-special-battle': { from: AFTER_DIAMOND, done: { not: { byte: { set: FF7_MARKS_SET, index: SPECIAL_BATTLES, eq: 0 } } } },
 };
 
 /** Lines nothing in the save ticks, that would tell of what is to come: told from this story number. */
 const NAMES_LATER: Readonly<Record<string, number>> = {
-    'quest-special-battle': AFTER_DIAMOND,
-    'boss-gelnika-turks': SUBMARINE,
+    'boss-midgar-zolom': MARSH,
     'quest-gelnika': SUBMARINE,
-    'quest-sector5-key': PARTY_WHOLE_AGAIN,
-    'quest-kalm-traveller': PARTY_WHOLE_AGAIN,
     'limit-tifa': PARTY_WHOLE_AGAIN,
 };
 
@@ -116,13 +145,15 @@ const LISTS: Readonly<Record<string, { readonly section: string; readonly note: 
     'optional-party': { section: 'Friends to Find', note: 'Two people join only if you go looking for them.' },
     'optional-bosses': { section: 'Extra Fights', note: 'The story needs none of these.' },
     'chocobo-breeding': { section: 'Breeding for a Gold One', note: 'Each step needs the one before it.' },
+    'side-quests': { section: 'Other Quests', note: 'Everything here can be left alone.' },
     'materia-caves': { section: 'Caves by Chocobo', note: 'Only a chocobo of the right kind gets you there.' },
     'best-weapons': { section: 'Best Weapons', note: 'The strongest weapon for each of the party.' },
 };
 
 type Mission = Catalogue['missions'][number];
 
-function missionOf(section: string, entry: QuestEntry, { done, from, lostFrom, pin }: Shown): Mission {
+function missionOf(section: string, entry: QuestEntry, { done, from, lost, pin }: Shown): Mission {
+    const place = pin === undefined ? ff7QuestPlace(entry.id) : undefined;
     return {
         id: entry.id.replaceAll('-', '_'),
         title: entry.name,
@@ -133,9 +164,10 @@ function missionOf(section: string, entry: QuestEntry, { done, from, lostFrom, p
         ...(entry.reward === undefined ? {} : { reward: entry.reward }),
         detail: `${entry.when} ${entry.how}`,
         done,
-        ...(lostFrom === undefined ? {} : { failed: fromStory(lostFrom) }),
+        ...(lost === undefined ? {} : { failed: lost }),
         revealWhen: fromStory(from),
         ...(pin === undefined ? {} : { pins: [pin] }),
+        ...(place === undefined ? {} : { pins: [{ locationId: ff7FieldLocation(place.field), pinId: place.pinId }] }),
     };
 }
 

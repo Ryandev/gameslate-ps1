@@ -6,7 +6,7 @@ import { paintFf7Field } from './background.js';
 import { withFf7Disc } from './player-disc.fixtures.js';
 import { listFf7Fields, readFf7File, readFf7FileTable, ROW_BYTES } from './disc-files.js';
 import { FF7_FIELDS, readFf7Field } from './field-file.js';
-import { ff7MarkKey, readFf7FieldFinds } from './field-finds.js';
+import { ff7MarkKey, ff7PersonSpots, readFf7FieldFinds } from './field-finds.js';
 import { readFf7People } from './field-people.js';
 import { readFf7FieldWords } from './field-script.js';
 import { buildFf7Part, Ff7Discs } from './assets.js';
@@ -24,11 +24,12 @@ import { FF7_BOSSES, FF7_ELEMENTS, FF7_ENEMY_NAMES, ff7EnemyKey } from './enemy-
 import { ff7BitsAskedFor, ff7MarkOrders, type Ff7MarkOrder } from './mark-orders.fixtures.js';
 import { ff7Pack } from './pack.js';
 import { FF7_REGISTRY_LOCATIONS, ff7IsWorldField, ff7FieldLocation } from './places.js';
+import { FF7_QUEST_SPOTS } from './quest-spots.js';
 import { FF7_STEP_GOALS } from './step-goals.js';
 import { FF7_STEP_PLACE, FF7_STEP_SHOWN, FF7_TRAIN_OVER } from './steps.js';
 import { FF7_STORY_POINTS } from './story.js';
 import { ff7Entrances, ff7ScriptedGround, readFf7MeshScripts } from './world-entrances.js';
-import { ff7WorldNames } from './world-map.js';
+import { ff7Marsh, ff7WorldNames } from './world-map.js';
 import { FF7_WORLD_NAME_STEPS } from './world-names.fixtures.js';
 import { FF7_ITEMS } from './things.js';
 
@@ -332,6 +333,21 @@ describe.runIf(file !== undefined)('Final Fantasy VII: a real disc', () => {
         });
     });
 
+    it('FF7-44: has whom each side quest turns on in its field, and one marsh in the whole world', { timeout: SWEEP_MS }, () => {
+        withDisc(disc => {
+            const discs = new Ff7Discs([disc]);
+            for (const [id, { field, person, spot = 0 }] of Object.entries(FF7_QUEST_SPOTS)) {
+                const file = discs.fields.get(field);
+                if (!file) throw new Error(`no field ${field}`);
+                expect(ff7PersonSpots(readFf7Field(readFf7File(disc, file.floor)).script)[person]?.[spot], id).toBeDefined();
+            }
+            const marsh = ff7Marsh(discs.file('WM0.MAP'));
+            /* between the Chocobo Farm and the Mythril Mine */
+            expect(marsh?.x).toBeCloseTo(224_800, -4);
+            expect(marsh?.z).toBeCloseTo(145_800, -4);
+        });
+    });
+
     it('FF7-39: stands four in five of the people with a name, and every save point that isn’t the player’s own', { timeout: SWEEP_MS }, () => {
         withDisc(disc => {
             const discs = new Ff7Discs([disc]);
@@ -381,7 +397,7 @@ describe.runIf(file !== undefined)('Final Fantasy VII: a real disc', () => {
             expect([...FF7_BOSSES].filter(name => !names.has(name))).toEqual([]);
             /* the card a live enemy asks for is one the disc gives */
             const { actors } = ff7EnemyNotes(kinds);
-            expect(kinds.filter(k => !(ff7EnemyKey(k.name, k.level) in actors))).toEqual([]);
+            expect(kinds.filter(k => !LEFT_OVER.test(k.name) && !(ff7EnemyKey(k.name, k.level) in actors))).toEqual([]);
             expect(Object.values(actors).filter(facts => facts.weakTo).length).toBeGreaterThan(50);
             const shown = ff7Pack.catalogue.counters.find(c => c.id === 'enemy1Weak')?.display ?? {};
             const masks = kinds.map(k => FF7_ELEMENTS.reduce((mask, _, i) => (k.affinities.some(a => a.what === i && a.how === FF7_ENEMY.weak) ? mask | (1 << i) : mask), 0)).filter(mask => mask !== 0);
@@ -447,7 +463,7 @@ const isOneBit = (mask: number): boolean => (mask & (mask - 1)) === 0;
 
 /** The marks that tick a side quest, each with the thing it stands for; the stables are counts and records, not marks. */
 const SIDE_MARKS = ff7Pack.catalogue.missions.filter(m => !m.id.startsWith('breed_')).flatMap(({ id, done }) => {
-    const either = done && 'any' in done ? done.any : done ? [done] : [];
+    const either = 'any' in done ? done.any : 'all' in done ? done.all : [done];
     const held = either.flatMap(c => ('has' in c ? [c.has] : [])).find(thing => thing.startsWith('item_'));
     return either.flatMap(c => ('bit' in c && isOneBit(c.bit.mask) ? [{ id, mark: ff7MarkKey({ index: c.bit.index, bit: Math.log2(c.bit.mask) }), thing: held?.replace('_', 's ') }] : []));
 });

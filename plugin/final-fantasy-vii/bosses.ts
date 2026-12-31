@@ -1,5 +1,5 @@
 import { guardNotNull, type Condition, type MapLandmark } from '@mabelguide/sdk';
-import { FF7_BOSS_FIGHTS, ff7BossPinId, type Ff7BossFight } from './boss-fights.js';
+import { FF7_BOSS_FIGHTS, FF7_MARSH_FIGHT, ff7BossPinId, type Ff7BossFight } from './boss-fights.js';
 import { ff7Marked } from './find-pins.js';
 import type { FieldPoint } from './field-file.js';
 import { ff7PersonSpots } from './field-finds.js';
@@ -18,6 +18,8 @@ export interface Ff7BossTold {
     readonly missed: Condition | undefined;
 }
 
+type Told = Pick<Ff7BossFight, 'id' | 'label' | 'step' | 'quest' | 'tip' | 'over' | 'mark' | 'gone'>;
+
 const storyAt = (gte: number): Condition => ({ counter: 'storyProgress', gte });
 
 /** Past it, and never fought: one that was won stays, as beaten. */
@@ -32,13 +34,32 @@ function overOf({ step, over, mark }: Pick<Ff7BossFight, 'step' | 'over' | 'mark
     return step === undefined ? undefined : ff7StepDone(step);
 }
 
-export function ff7BossTold({ id, step, quest, tip, ...ends }: Ff7BossFight): Ff7BossTold {
+export function ff7BossTold({ id, step, quest, tip, ...ends }: Omit<Told, 'label'>): Ff7BossTold {
     const [entry] = COLLECTIONS.flatMap(list => list.entries).filter(e => e.id === quest);
     const status = quest === undefined ? null : ff7SideStatus(quest);
     const how = tip ?? (step === undefined ? entry?.how : ff7StepFight(step)?.tip);
     guardNotNull(how, () => `nothing says how to win the fight ${id}`);
     return { tip: how, from: step === undefined ? status?.revealWhen : ff7StepReached(step), over: overOf({ step, ...ends }) ?? status?.done, missed: missedOf(ends) };
 }
+
+function pinOf(fight: Told, world: MapLandmark['world']): MapLandmark {
+    const { tip, from, over, missed } = ff7BossTold(fight);
+    return {
+        id: ff7BossPinId(fight.id),
+        label: fight.label,
+        world,
+        kind: 'poi',
+        category: PIN_CATEGORIES.bosses,
+        tint: 'red',
+        context: tip,
+        ...(over === undefined ? {} : { collectedBy: over }),
+        ...(missed === undefined ? {} : { hiddenWhen: missed }),
+        ...(from === undefined ? {} : { revealWhen: from, contextRevealWhen: from }),
+    };
+}
+
+/** The World Map's one fight with a ground of its own. None where the map has no marsh. */
+export const ff7MarshPins = (marsh: { readonly x: number; readonly z: number } | null): MapLandmark[] => (marsh === null ? [] : [pinOf(FF7_MARSH_FIGHT, [Math.round(marsh.x), 0, 0 - Math.round(marsh.z)])]);
 
 /** The pins of the fights in this field: the name and how to win once the player has come to that point of the story. */
 export function ff7BossPins(field: number, script: Uint8Array, placeOf: (spot: FieldPoint) => [number, number, number]): MapLandmark[] {
@@ -48,18 +69,6 @@ export function ff7BossPins(field: number, script: Uint8Array, placeOf: (spot: F
     return here.map(fight => {
         const spot = spots[fight.person]?.[fight.spot ?? 0];
         guardNotNull(spot, () => `field ${field} has nobody where the fight ${fight.id} is`);
-        const { tip, from, over, missed } = ff7BossTold(fight);
-        return {
-            id: ff7BossPinId(fight.id),
-            label: fight.label,
-            world: placeOf(spot),
-            kind: 'poi',
-            category: PIN_CATEGORIES.bosses,
-            tint: 'red',
-            context: tip,
-            ...(over === undefined ? {} : { collectedBy: over }),
-            ...(missed === undefined ? {} : { hiddenWhen: missed }),
-            ...(from === undefined ? {} : { revealWhen: from, contextRevealWhen: from }),
-        };
+        return pinOf(fight, placeOf(spot));
     });
 }

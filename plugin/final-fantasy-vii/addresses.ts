@@ -149,6 +149,8 @@ export const FF7_CHARACTER = {
     weapon: OFFSETS['SavePartyMember.weapon'],
     armour: OFFSETS['SavePartyMember.armor'],
     accessory: OFFSETS['SavePartyMember.accessory'],
+    /** One bit for each limit break learned, three to a level (`FF7_LAST_LIMIT_BIT`). */
+    limitsLearned: OFFSETS['SavePartyMember.limit_learn'],
     hp: OFFSETS['SavePartyMember.curHP'],
     maxHp: OFFSETS['SavePartyMember.hp_max'],
     mp: OFFSETS['SavePartyMember.curMP'],
@@ -171,6 +173,10 @@ export const FF7_EMPTY = {
 export const FF7_ITEM = { idMask: 0x1ff, countShift: 9, weapons: 0x80, armour: 0x100, accessories: 0x120, end: 0x140 } as const;
 /** A materia is one u32: which in the low byte, its AP above. */
 export const FF7_MATERIA_ID_MASK = 0xff;
+/** In place of AP this one holds a bit for each enemy skill it has learned, in the order of the kernel's list. */
+export const FF7_ENEMY_SKILL = { materia: 44, skills: 24, shift: 8 } as const;
+/** The first of the fourth level, which has only one. */
+export const FF7_LAST_LIMIT_BIT = 9;
 
 export const FF7_FIELD_STATE = {
     asked: OFFSETS['FieldState.eventCmd'],

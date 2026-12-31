@@ -68,10 +68,12 @@ export const FF7_BOSS_FIGHTS: readonly Ff7BossFight[] = [
     { id: 'last', label: FF7_UNNAMED, field: 768, person: 16, fights: [912, 916, 920, 924, 928, 932, 936], step: 'step_final_battle' },
 ];
 
+/** The one of the World Map that never leaves its ground: its pin is at the middle of the marsh. */
+export const FF7_MARSH_FIGHT = { id: 'midgar_zolom', label: 'Midgar Zolom', quest: 'boss-midgar-zolom' } as const;
+
 /** Great fights that have no pin, and why. */
 export const FF7_FIGHTS_WITHOUT_A_PIN: Readonly<Record<string, string>> = {
     'Motor Ball': 'it stops the lorry on the road out of Midgar, in no field',
-    'Midgar Zolom': 'it goes about its marsh',
     'Ultimate Weapon': 'it comes down on Mideel, and later flies about the world',
     'Diamond Weapon': 'it walks ashore',
     'Ruby Weapon': 'it lies in the desert, and moves',

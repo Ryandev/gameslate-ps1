@@ -31,6 +31,9 @@ import { seedFf9Console } from './final-fantasy-ix/console.fixtures.js';
 import { ff9FoeNotes } from './final-fantasy-ix/foe-notes.js';
 import { FF7_RAM, FF7_SAVE } from './final-fantasy-vii/addresses.js';
 import { seedFf7Console } from './final-fantasy-vii/console.fixtures.js';
+import { madeEnemy } from './final-fantasy-vii/enemies.fixtures.js';
+import { ff7EnemyNotes } from './final-fantasy-vii/enemies.js';
+import { FF7_ENEMY_PLACES } from './final-fantasy-vii/enemy-places.js';
 import { LOM_ADDR_GAME_STATE, LOM_ADDR_PRIMARY_OVERLAY, LOM_OVERLAY_TITLE, LOM_US_BUILD } from './legend-of-mana/addresses.js';
 import { seedReadyHero } from './legend-of-mana/source.fixtures.js';
 import plugin from './live.js';
@@ -188,6 +191,8 @@ const ENEMY_LISTS: Readonly<Record<string, () => Readonly<Record<string, ActorFa
         const everyFoe = Uint8Array.from([1, ...entries, ...everyKind.flatMap(({ kind }) => [0x83, kind, 0]), 0x00]);
         return ctEnemyNotes(everyKind, () => everyFoe).actors;
     },
+    /* everyone the list has a place for */
+    'final-fantasy-vii': () => ff7EnemyNotes([...new Set(FF7_ENEMY_PLACES.flatMap(place => place.foes))].map(name => madeEnemy(name, 1))).actors,
     /* one to each field from the first on, and one to each continent */
     'final-fantasy-viii': () => {
         const foe = (n: number) => ({ name: `Foe ${n}`, health: [1, 1, 1, 1] as const, isHpHidden: false, draws: [1], mugs: [], drops: [1], elements: [100, 100, 100, 100, 100, 100, 100, 100], ills: [], isUndead: false, guardians: [] });

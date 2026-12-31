@@ -23,6 +23,7 @@ const SCALE = VIEW_WIDTH / WIDTH;
 /** The wiki's walkmap: 2 mountain and 12 cliff stop nearly everyone; 3 to 6 are water. */
 const WATER: ReadonlySet<number> = new Set([3, 4, 5, 6]);
 const STEEP: ReadonlySet<number> = new Set([2, 12]);
+const MARSH = 7;
 const LAND_FILL = '#2f5d50';
 const STEEP_FILL = '#5b5148';
 
@@ -102,6 +103,17 @@ export function ff7WorldNames(entrances: readonly Ff7Entrance[], nameOf: (field:
     /* the app gives room to the first ones first: a second way in to a mountain comes after every town */
     const isAgain = (name: PlaceName, i: number): boolean => names.findIndex(n => n.label === name.label) < i;
     return [...names.filter((n, i) => !isAgain(n, i)), ...names.filter(isAgain)];
+}
+
+/** The middle of the one marsh the world has; null for a made-up world without. */
+export function ff7Marsh(map: Uint8Array): { readonly x: number; readonly z: number } | null {
+    const corners = BLOCKS.flatMap(({ block }) => {
+        const [column, row] = [block % FF7_WORLD.across, Math.floor(block / FF7_WORLD.across)];
+        const wet = readFf7WorldBlock(map, block).filter(({ walk }) => walk === MARSH);
+        return wet.flatMap(t => t.corners.map(({ x, z }) => ({ x: column * FF7_WORLD.blockUnits + x, z: row * FF7_WORLD.blockUnits + z })));
+    });
+    const middle = (of: 'x' | 'z'): number => corners.reduce((sum, corner) => sum + corner[of], 0) / corners.length;
+    return corners.length === 0 ? null : { x: middle('x'), z: middle('z') };
 }
 
 export interface Ff7WorldMap {

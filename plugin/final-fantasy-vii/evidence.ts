@@ -22,6 +22,8 @@ export const FF7_EVIDENCE_GROUPS = [
     /* Materia held and worn */
     'materia',
     'keyItems',
+    /* The enemy skills in the materia held, and who has learned their last limit break */
+    'learned',
     /* The marks the fields' scripts leave of what was taken, and of side quests done */
     'finds',
     /* The party's HP and MP during a battle, and the enemies' */
@@ -44,6 +46,7 @@ export const FF7_TRACKED: ReadonlySet<Ff7EvidenceGroup> = new Set<Ff7EvidenceGro
     'items',
     'materia',
     'keyItems',
+    'learned',
     'finds',
     'battle',
 ]);

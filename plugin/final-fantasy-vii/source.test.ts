@@ -4,9 +4,10 @@ import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { readsThatDontAbort } from '../fake-psx.js';
 import plugin from '../live.js';
-import { FF7_ALL_BANKS, FF7_BATTLE, FF7_BUILDS, FF7_CHARACTER, FF7_ENTITY, FF7_FIELD_STATE, FF7_FIGHTER, FF7_GAME_ID, FF7_GROUND, FF7_MARKS, FF7_RAM, FF7_SAVE } from './addresses.js';
+import { FF7_ALL_BANKS, FF7_BATTLE, FF7_BUILDS, FF7_CHARACTER, FF7_ENEMY_SKILL, FF7_ENTITY, FF7_FIELD_STATE, FF7_FIGHTER, FF7_GAME_ID, FF7_GROUND, FF7_MARKS, FF7_RAM, FF7_SAVE } from './addresses.js';
 import { clearPlayer, LEADER_HP, PLAYER, WORLD_ACTOR, seedFf7Battle, seedFf7Console, writeKind } from './console.fixtures.js';
 import { FF7_ENEMY_NAMES } from './enemy-names.js';
+import { FF7_LEARNED_SET } from './places.js';
 import { FF7_ALL_GROUPS, FF7_EVIDENCE_GROUPS, FF7_TRACKED, type Ff7EvidenceGroup } from './evidence.js';
 import { readFf7Raw } from './raw.js';
 import { ff7Phase, ff7Source, ff7SourceFor, ff7State } from './source.js';
@@ -392,6 +393,33 @@ describe('Final Fantasy VII: what is held', () => {
         /* the second bank's */
         expect([0b1_0000, 0b1110_1111].map(value => marksOf(256 + 235, value))).toEqual([['paradeOver'], []]);
         expect([0b100_0000, 0b1011_1111].map(value => marksOf(256 + 130, value))).toEqual([['captainHeard'], []]);
+    });
+
+    it('FF7-43: reads the enemy skills of every such materia held, worn or not, and of nobody yet to join', () => {
+        const learnedAt = (put: (psx: ReturnType<typeof seedFf7Console>) => void): readonly number[] => {
+            const psx = seedFf7Console();
+            put(psx);
+            return wholeState(psx).flagSets?.[FF7_LEARNED_SET] ?? [];
+        };
+        const skills = (bits: number): number => ((bits << 8) | FF7_ENEMY_SKILL.materia) >>> 0;
+        const wornBy = (slot: number): number => FF7_RAM.save + FF7_SAVE.characters + slot * FF7_SAVE.characterBytes + FF7_CHARACTER.armourMateria;
+        expect(learnedAt(() => undefined)).toEqual([0, 0, 0, 0, 0]);
+        /* an empty slot is all ones, and another materia's AP is no skill */
+        expect(learnedAt(psx => psx.write(FF7_RAM.save + FF7_SAVE.materia + 40, 4, 0xffffff31))).toEqual([0, 0, 0, 0, 0]);
+        expect(learnedAt(psx => {
+            psx.write(FF7_RAM.save + FF7_SAVE.materia + 40, 4, skills(1));
+            psx.write(wornBy(4), 4, skills(0x80_0200));
+            psx.write(wornBy(5), 4, skills(0x7f_0000));
+        })).toEqual([1, 2, 0x80, 0, 0]);
+    });
+
+    it('FF7-43: reads whose last limit break is learned, by the one bit of the fourth level', () => {
+        const psx = seedFf7Console();
+        const limits = (slot: number, bits: number): void => psx.write(FF7_RAM.save + FF7_SAVE.characters + slot * FF7_SAVE.characterBytes + FF7_CHARACTER.limitsLearned, 2, bits);
+        limits(0, 1 << 9);
+        limits(1, 0b1101_1111_1111);
+        limits(8, 1 << 9);
+        expect(wholeState(psx).flagSets?.[FF7_LEARNED_SET]).toEqual([0, 0, 0, 1, 1]);
     });
 
     it('reads the gil, the clock, the story and the disc', () => {

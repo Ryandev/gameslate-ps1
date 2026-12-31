@@ -5,6 +5,7 @@ export const PIN_CATEGORIES = {
     key_items: 'key_items',
     shops: 'shops',
     people: 'people',
+    side_quests: 'side_quests',
     saves: 'saves',
     rests: 'rests',
 } as const;

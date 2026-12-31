@@ -13,6 +13,7 @@ export const COLLECTIONS: readonly QuestList[] = [
                 where: 'The marsh south of the Chocobo Farm',
                 when: 'From disc 1 on.',
                 how: 'Run from it at first. Come back later to beat it, and wear Enemy Skill, because Beta is a very strong attack to learn. Big Guard or something that blocks fire keeps you alive through it.',
+                needs: 'A chocobo, to cross the marsh without the fight',
             },
             {
                 id: 'boss-lost-number',
@@ -20,6 +21,7 @@ export const COLLECTIONS: readonly QuestList[] = [
                 where: 'Nibelheim, the mansion’s safe',
                 when: 'From your first visit to Nibelheim.',
                 how: 'At half its health, it changes to suit the last thing that hit it. Use magic for the whole first half, so that it takes the form that is easier to live through.',
+                needs: 'The numbers of the safe: right 36, left 10, right 59, right 97',
                 reward: 'Cosmo Memory, Odin and a key for the cellar',
             },
             {
@@ -28,6 +30,7 @@ export const COLLECTIONS: readonly QuestList[] = [
                 where: 'Wutai, on Da-chao',
                 when: 'During Yuffie’s quest in Wutai.',
                 how: 'You may have no materia at all. Use limit breaks and items that cast spells, and heal after its wind attack.',
+                needs: 'Yuffie’s quest in Wutai begun',
                 missable: true,
             },
             {
@@ -36,6 +39,7 @@ export const COLLECTIONS: readonly QuestList[] = [
                 where: 'Wutai, the pagoda',
                 when: 'After Yuffie’s quest in Wutai, or on disc 3.',
                 how: 'Yuffie fights Gorki, Shake, Chekhov, Staniv and Godo one after the other, alone. Godo heals himself, so save your strongest attacks for the end.',
+                needs: 'Yuffie, well equipped',
                 reward: 'All Creation and the Leviathan materia',
             },
             {
@@ -44,6 +48,7 @@ export const COLLECTIONS: readonly QuestList[] = [
                 where: 'The sunken plane',
                 when: 'On disc 2, before you raid Midgar.',
                 how: 'Steal a Touph Ring from Reno and a Ziedrich from Rude before you finish them. Something that stops confusion helps.',
+                needs: 'The submarine',
                 missable: true,
             },
             {
@@ -52,6 +57,7 @@ export const COLLECTIONS: readonly QuestList[] = [
                 where: 'The crater near Junon, then all over the world',
                 when: 'After you beat Diamond Weapon on disc 2.',
                 how: 'Fly the Highwind into it. It flees after each fight, so keep it in sight and ram it again until it settles. The last fight is near Cosmo Canyon. Its last act is Shadow Flare, which you can learn as an enemy skill.',
+                needs: 'The Highwind',
                 reward: 'The Ultima Weapon, Cloud’s best sword, and a way into the Ancient Forest',
             },
             {
@@ -60,6 +66,7 @@ export const COLLECTIONS: readonly QuestList[] = [
                 where: 'The desert round the Gold Saucer',
                 when: 'After you beat Ultimate Weapon for good, and one more battle after that.',
                 how: 'Touch the red thing sticking out of the sand. It throws people out of the fight unless only one is standing, so many players start with two of the party knocked out. Knights of the Round with Mime does most of the work.',
+                needs: 'Ultimate Weapon beaten',
                 reward: 'A treasure for the collector in Kalm',
             },
             {
@@ -84,6 +91,7 @@ export const COLLECTIONS: readonly QuestList[] = [
                 where: 'Near Cosmo Canyon',
                 when: 'After Diamond Weapon on disc 2.',
                 how: 'Beat Ultimate Weapon for good. It hits hardest at full health.',
+                needs: 'Ultimate Weapon beaten',
             },
             {
                 id: 'weapon-tifa',
@@ -91,6 +99,7 @@ export const COLLECTIONS: readonly QuestList[] = [
                 where: 'Midgar, Wall Market',
                 when: 'On disc 2 after Mideel, or on disc 3.',
                 how: 'Use the Key to Sector 5 to go back to Midgar, and try the machine in the item shop.',
+                needs: 'The Key to Sector 5, and Tifa in the party',
             },
             {
                 id: 'weapon-barret',
@@ -98,6 +107,7 @@ export const COLLECTIONS: readonly QuestList[] = [
                 where: 'Midgar, the stairs to the great cannon',
                 when: 'Only during the raid on Midgar on disc 2.',
                 how: 'Put Barret in the party at the last save point before the stairs, or the chest isn’t there. The more the materia in it has grown, the harder it hits.',
+                needs: 'Barret in the party',
                 missable: true,
             },
             {
@@ -114,6 +124,7 @@ export const COLLECTIONS: readonly QuestList[] = [
                 where: 'Cosmo Canyon, the observatory',
                 when: 'On disc 3.',
                 how: 'Go there with Red XIII in the party and see Bugenhagen.',
+                needs: 'Red XIII in the party',
             },
             {
                 id: 'weapon-cait-sith',
@@ -129,6 +140,7 @@ export const COLLECTIONS: readonly QuestList[] = [
                 where: 'The sunken plane, the northern room',
                 when: 'Once you have the submarine.',
                 how: 'It is in a hidden chest at the top left. Morph loses none of its force with this weapon.',
+                needs: 'The submarine',
             },
             {
                 id: 'weapon-vincent',
@@ -136,6 +148,7 @@ export const COLLECTIONS: readonly QuestList[] = [
                 where: 'The cave behind the waterfall near Nibelheim',
                 when: 'Once you have the submarine, or a coloured chocobo.',
                 how: 'Visit with Vincent, and come back after some battles. It grows with every enemy he beats.',
+                needs: 'Vincent in the party, and the submarine or a coloured chocobo',
             },
             {
                 id: 'weapon-cid',
@@ -166,6 +179,7 @@ export const COLLECTIONS: readonly QuestList[] = [
                 where: 'Nibelheim, the Shinra mansion',
                 when: 'From your first visit to Nibelheim.',
                 how: 'Open the safe and beat Lost Number.',
+                needs: 'The safe’s numbers, and its fight won',
             },
             {
                 id: 'limit-cloud',
@@ -173,6 +187,7 @@ export const COLLECTIONS: readonly QuestList[] = [
                 where: 'Gold Saucer, Battle Square',
                 when: 'From late on disc 1, and for half the price once you have the Highwind.',
                 how: 'Win it with battle points. It costs 32,000 on disc 2. Points are lost when you leave Battle Square, so earn them in one stay.',
+                needs: 'Battle points: 32,000 at first, 16,000 once you have the Highwind',
             },
             {
                 id: 'limit-barret',
@@ -187,6 +202,7 @@ export const COLLECTIONS: readonly QuestList[] = [
                 where: 'Wutai, the pagoda',
                 when: 'After Yuffie’s quest in Wutai, or on disc 3.',
                 how: 'Beat all five masters with Yuffie alone.',
+                needs: 'Yuffie, well equipped',
             },
             {
                 id: 'limit-tifa',
@@ -202,6 +218,7 @@ export const COLLECTIONS: readonly QuestList[] = [
                 where: 'The sunken plane, the hold',
                 when: 'Once you have the submarine.',
                 how: 'It is in a chest on the lower floor of the hold.',
+                needs: 'The submarine',
             },
             {
                 id: 'limit-vincent',
@@ -209,6 +226,7 @@ export const COLLECTIONS: readonly QuestList[] = [
                 where: 'The cave behind the waterfall near Nibelheim',
                 when: 'Once you have the submarine, or a coloured chocobo.',
                 how: 'It lies in the cave with Death Penalty, on your later visit.',
+                needs: 'The submarine or a coloured chocobo',
             },
         ],
     },

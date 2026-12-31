@@ -6,10 +6,12 @@ import {
     FF7_CHARACTER,
     FF7_EMPTY,
     FF7_ENEMY,
+    FF7_ENEMY_SKILL,
     FF7_ENTITY,
     FF7_FIELD_STATE,
     FF7_FIGHTER,
     FF7_ITEM,
+    FF7_LAST_LIMIT_BIT,
     FF7_MATERIA_ID_MASK,
     FF7_MODE,
     FF7_RAM,
@@ -34,6 +36,10 @@ export interface Ff7Character {
     readonly expToNext: number;
     /** The ids of the weapon, armour and accessory worn, in the item slots' one numbering. */
     readonly worn: readonly number[];
+    /** Has learned the limit break of the fourth level. */
+    readonly knowsLastLimit: boolean;
+    /** The enemy skills learned by the Enemy Skill materia worn, a bit for each. */
+    readonly skills: number;
     /** The ids of the materia in the weapon and the armour. */
     readonly materia: readonly number[];
 }
@@ -80,6 +86,8 @@ export interface Ff7Raw {
     readonly items: ReadonlyMap<number, number>;
     /** The ids of the materia that nobody wears, one for each held. */
     readonly materia: readonly number[];
+    /** The enemy skills learned by the Enemy Skill materia that nobody wears, a bit for each. */
+    readonly skills: number;
     readonly gil: number;
     readonly seconds: number;
     readonly story: number;
@@ -109,16 +117,18 @@ const at = (guest: number): bigint => BigInt(guest >>> 0);
 const RAM_START = 0x80000000;
 const RAM_END = 0x80200000;
 
-const materiaIds = (buf: Bytes, from: number, slots: number): number[] =>
-    Array.from({ length: slots }, (_, i) => buf.readUInt32LE(from + 4 * i))
-        .filter(word => word !== FF7_EMPTY.materia)
-        .map(word => word & FF7_MATERIA_ID_MASK);
+const materiaWords = (buf: Bytes, from: number, slots: number): number[] =>
+    Array.from({ length: slots }, (_, i) => buf.readUInt32LE(from + 4 * i)).filter(word => word !== FF7_EMPTY.materia);
+const materiaIds = (words: readonly number[]): number[] => words.map(word => word & FF7_MATERIA_ID_MASK);
+const skillsIn = (words: readonly number[]): number =>
+    words.filter(word => (word & FF7_MATERIA_ID_MASK) === FF7_ENEMY_SKILL.materia).reduce((all, word) => all | (word >>> FF7_ENEMY_SKILL.shift), 0);
 
 function characterAt(save: Bytes, slot: number): Ff7Character {
     const base = FF7_SAVE.characters + slot * FF7_SAVE.characterBytes;
     const byte = (offset: number): number => save.readUInt8(base + offset);
     const word = (offset: number): number => save.readUInt16LE(base + offset);
     const accessory = byte(FF7_CHARACTER.accessory);
+    const materia = [FF7_CHARACTER.weaponMateria, FF7_CHARACTER.armourMateria].flatMap(from => materiaWords(save, base + from, FF7_CHARACTER.materiaSlots));
     return {
         id: byte(FF7_CHARACTER.id),
         name: readFf7Name(Array.from({ length: FF7_CHARACTER.nameBytes }, (_, i) => byte(FF7_CHARACTER.name + i))),
@@ -135,10 +145,9 @@ function characterAt(save: Bytes, slot: number): Ff7Character {
             FF7_ITEM.armour + byte(FF7_CHARACTER.armour),
             ...(accessory === FF7_EMPTY.accessory ? [] : [FF7_ITEM.accessories + accessory]),
         ],
-        materia: [
-            ...materiaIds(save, base + FF7_CHARACTER.weaponMateria, FF7_CHARACTER.materiaSlots),
-            ...materiaIds(save, base + FF7_CHARACTER.armourMateria, FF7_CHARACTER.materiaSlots),
-        ],
+        materia: materiaIds(materia),
+        skills: skillsIn(materia),
+        knowsLastLimit: (word(FF7_CHARACTER.limitsLearned) & (1 << FF7_LAST_LIMIT_BIT)) !== 0,
     };
 }
 
@@ -157,20 +166,24 @@ function itemsIn(save: Bytes): Map<number, number> {
 const bytesOf = (buf: Bytes, from: number, count: number): number[] =>
     Array.from({ length: count }, (_, i) => buf.readUInt8(from + i));
 
-const readSave = (save: Bytes) => ({
-    characters: Array.from({ length: FF7_SAVE.characterCount }, (_, slot) => characterAt(save, slot)),
-    party: bytesOf(save, FF7_SAVE.party, FF7_SAVE.partySlots),
-    joined: save.readUInt16LE(FF7_SAVE.joined),
-    items: itemsIn(save),
-    materia: materiaIds(save, FF7_SAVE.materia, FF7_SAVE.materiaSlots),
-    gil: save.readUInt32LE(FF7_SAVE.gil),
-    seconds: save.readUInt32LE(FF7_SAVE.seconds),
-    story: save.readUInt16LE(FF7_SAVE.story),
-    disc: save.readUInt8(FF7_SAVE.disc),
-    savedGround: save.readUInt8(FF7_SAVE.ground),
-    banks: bytesOf(save, FF7_ALL_BANKS.from, FF7_ALL_BANKS.bytes),
-    keyItems: bytesOf(save, FF7_SAVE.keyItems, FF7_SAVE.keyItemBytes),
-});
+const readSave = (save: Bytes) => {
+    const materia = materiaWords(save, FF7_SAVE.materia, FF7_SAVE.materiaSlots);
+    return {
+        characters: Array.from({ length: FF7_SAVE.characterCount }, (_, slot) => characterAt(save, slot)),
+        party: bytesOf(save, FF7_SAVE.party, FF7_SAVE.partySlots),
+        joined: save.readUInt16LE(FF7_SAVE.joined),
+        items: itemsIn(save),
+        materia: materiaIds(materia),
+        skills: skillsIn(materia),
+        gil: save.readUInt32LE(FF7_SAVE.gil),
+        seconds: save.readUInt32LE(FF7_SAVE.seconds),
+        story: save.readUInt16LE(FF7_SAVE.story),
+        disc: save.readUInt8(FF7_SAVE.disc),
+        savedGround: save.readUInt8(FF7_SAVE.ground),
+        banks: bytesOf(save, FF7_ALL_BANKS.from, FF7_ALL_BANKS.bytes),
+        keyItems: bytesOf(save, FF7_SAVE.keyItems, FF7_SAVE.keyItemBytes),
+    };
+};
 
 /** A read that failed; "nobody there" is a null `player`, which isn't one. */
 const FAILED = 'failed';

@@ -9,6 +9,7 @@ import { ff7FindPins } from './find-pins.js';
 import { FF7_REGISTRY_LOCATIONS, FF7_WORLD_ID, ff7IsWorldField } from './places.js';
 import { ff7BossPins } from './bosses.js';
 import { withFf7People } from './people-pins.js';
+import { ff7QuestPins } from './quest-pins.js';
 import { withFf7Goals } from './step-goals.js';
 
 /*
@@ -71,7 +72,7 @@ export function ff7Floor(number: number, field: Ff7Field, frame: Ff7Frame, nameO
         camera: paintedBy(field.cameras[0]),
         frame,
         ground: field.triangles.map(([a, b, c]): GroundTriangle => [placeOf(a), placeOf(b), placeOf(c)]),
-        pins: withFf7Goals(number, withFf7People(number, [...exitPins(number, field.exits, nameOf), ...ff7FindPins(number, readFf7FieldFinds(field.script), placeOf), ...ff7BossPins(number, field.script, placeOf)], readFf7People(field.script), placeOf), field.script, placeOf),
+        pins: withFf7Goals(number, withFf7People(number, [...exitPins(number, field.exits, nameOf), ...ff7FindPins(number, readFf7FieldFinds(field.script), placeOf), ...ff7BossPins(number, field.script, placeOf), ...ff7QuestPins(number, field.script, placeOf)], readFf7People(field.script), placeOf), field.script, placeOf),
         corner: `cal_f${number}`,
         heightsReach: HEIGHTS_REACH,
     });

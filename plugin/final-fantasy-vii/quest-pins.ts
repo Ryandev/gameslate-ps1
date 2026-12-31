@@ -1,0 +1,32 @@
+import { guardNotNull, type MapLandmark } from '@mabelguide/sdk';
+import type { FieldPoint } from './field-file.js';
+import { ff7PersonSpots } from './field-finds.js';
+import { PIN_CATEGORIES } from './pin-categories.js';
+import { FF7_QUEST_SPOTS, ff7QuestPinId } from './quest-spots.js';
+import { FF7_SIDE_MISSIONS } from './side-missions.js';
+
+/** The side quests that turn on someone in this field (FF7-44), each told when Missions tells it and gone once it can't be done. */
+export function ff7QuestPins(field: number, script: Uint8Array, placeOf: (spot: FieldPoint) => [number, number, number]): MapLandmark[] {
+    const here = Object.entries(FF7_QUEST_SPOTS).filter(([, quest]) => quest.field === field);
+    if (here.length === 0) return [];
+    const spots = ff7PersonSpots(script);
+    return here.map(([id, { person, spot = 0 }]) => {
+        const at = spots[person]?.[spot];
+        guardNotNull(at, () => `field ${field} has nobody where the side quest ${id} is`);
+        const mission = FF7_SIDE_MISSIONS.missions.find(m => m.id === id.replaceAll('-', '_'));
+        guardNotNull(mission, () => `Missions has no side quest ${id}`);
+        const { title, detail, done, failed, revealWhen } = mission;
+        return {
+            id: ff7QuestPinId(id),
+            label: title,
+            world: placeOf(at),
+            kind: 'poi',
+            category: PIN_CATEGORIES.side_quests,
+            tint: 'orange',
+            ...(detail === undefined ? {} : { context: detail }),
+            collectedBy: done,
+            ...(failed === undefined ? {} : { hiddenWhen: failed }),
+            ...(revealWhen === undefined ? {} : { revealWhen, contextRevealWhen: revealWhen }),
+        };
+    });
+}

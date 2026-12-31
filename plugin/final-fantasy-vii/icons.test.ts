@@ -30,8 +30,9 @@ describe('Final Fantasy VII: small pictures', () => {
     });
 
     it('FF7-22: asks for no picture that isn’t made, and makes none that nothing asks for', () => {
-        const { items, pinRules } = ff7Pack.catalogue;
+        const { items, pinRules, manual } = ff7Pack.catalogue;
         const asked = [...items, ...pinRules].flatMap(i => (i.icon === undefined ? [] : [i.icon]));
+        for (const page of manual?.sections ?? []) if (page.kind === 'onScreen') asked.push(page.picture);
         expect([...new Set(asked)].sort()).toEqual([...FF7_ICON_IDS].sort());
     });
 

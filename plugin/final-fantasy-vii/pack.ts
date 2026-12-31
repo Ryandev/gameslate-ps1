@@ -4,10 +4,13 @@ import { FF7_BATTLE, FF7_GAME_ID } from './addresses.js';
 import { FF7_PIN_PICTURES } from './find-pins.js';
 import { FF7_ENEMY_NOTES_FILE } from './enemies.js';
 import { FF7_ELEMENTS, FF7_ENEMY_NAMES } from './enemy-names.js';
+import { FF7_ENEMY_FILTERS } from './enemy-places.js';
 import { FF7_GUIDE, ff7NamedFromStep } from './guide.js';
+import { FF7_HUNTS } from './hunts.js';
 import { FF7_ITEM_GUIDE } from './item-guide.js';
+import { FF7_ENEMY_LIST, FF7_MANUAL, FF7_MANUAL_REFERENCE } from './manual.js';
 import { ff7LeaderCounter, ff7PersonCounter, FF7_WHO_COUNTERS } from './source.js';
-import { FF7_MENUS_ID, FF7_MARKS_SET, FF7_REGISTRY_LOCATIONS } from './places.js';
+import { FF7_LEARNED_SET, FF7_MENUS_ID, FF7_MARKS_SET, FF7_REGISTRY_LOCATIONS } from './places.js';
 import { PIN_CATEGORIES } from './pin-categories.js';
 import { FF7_HELD_COUNTERS, FF7_ITEMS, FF7_PEOPLE, FF7_SAFE_TO_NAME, FF7_THING_GRIDS } from './things.js';
 
@@ -91,9 +94,17 @@ const catalogue: Catalogue = {
         ]),
         ...FF7_HELD_COUNTERS,
     ],
-    flagSets: [FF7_MARKS_SET],
+    flagSets: [FF7_MARKS_SET, FF7_LEARNED_SET],
     pinRules: FF7_PIN_PICTURES,
-    actorNotes: { file: FF7_ENEMY_NOTES_FILE },
+    actorNotes: {
+        file: FF7_ENEMY_NOTES_FILE,
+        reference: {
+            id: FF7_ENEMY_LIST,
+            title: 'Enemies',
+            intro: 'Read from your own disc. An enemy is named here once you have come to where it lives, and a great one once you have beaten it.',
+            filters: FF7_ENEMY_FILTERS,
+        },
+    },
     counterRow: [{ kind: 'count', counter: 'gil' }],
     levelProgress: { toNext: 'expToNext', level: 'level' },
     inventoryLayouts: [
@@ -103,8 +114,10 @@ const catalogue: Catalogue = {
         { kind: 'counters', id: 'journey', title: 'Journey', counters: ['playtimeMs', 'disc'], hideMissing: true },
     ],
     ...FF7_GUIDE,
+    reference: [...FF7_GUIDE.reference, ...FF7_MANUAL_REFERENCE],
+    manual: FF7_MANUAL,
     itemGuide: FF7_ITEM_GUIDE,
-    collectibles: [],
+    collectibles: [...FF7_HUNTS],
     chips: [
         {
             id: 'where_next',
@@ -132,6 +145,7 @@ const catalogue: Catalogue = {
         { id: PIN_CATEGORIES.key_items, label: 'Key Items', shownByDefault: true, icon: 'key', doneWord: 'Collected' },
         { id: PIN_CATEGORIES.shops, label: 'Shops', shownByDefault: true, icon: 'npc' },
         { id: PIN_CATEGORIES.people, label: 'People', shownByDefault: true, icon: 'npc' },
+        { id: PIN_CATEGORIES.side_quests, label: 'Side quests', shownByDefault: true, icon: 'start', doneWord: 'Found' },
         { id: PIN_CATEGORIES.saves, label: 'Save points', shownByDefault: true, icon: 'health' },
         { id: PIN_CATEGORIES.rests, label: 'Places to rest', shownByDefault: true, icon: 'bonus' },
     ],

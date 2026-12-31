@@ -4,6 +4,7 @@ import { ff7Marked } from './find-pins.js';
 import { COLLECTIONS } from './notes/collections.js';
 import { ENEMY_SKILLS } from './notes/enemy-skills.js';
 import { HOW_TO } from './notes/how-to.js';
+import { SKILLS_DO, SUMMONS_DO } from './notes/moves.js';
 import type { Fight, GuideStep, QuestEntry, QuestList } from './notes/shape.js';
 import { SIDE_QUESTS } from './notes/side-quests.js';
 import { FF7_SIDE_MISSIONS, ff7SideStatus } from './side-missions.js';
@@ -80,15 +81,16 @@ const walkthrough: Walkthrough = {
 };
 
 function questEntry(entry: QuestEntry): ReferenceEntry {
+    const does = SKILLS_DO[entry.id] ?? SUMMONS_DO[entry.id];
     return {
         id: entry.id,
         title: entry.name,
         ...(entry.missable ? { badge: 'Can be lost' } : {}),
-        summary: entry.when,
+        summary: does ?? entry.when,
         where: entry.where,
         ...(entry.needs === undefined ? {} : { needsText: entry.needs }),
         ...(entry.reward === undefined ? {} : { reward: entry.reward }),
-        notes: [entry.how],
+        notes: does === undefined ? [entry.how] : [`${entry.when} ${entry.how}`],
         ...ff7SideStatus(entry.id),
     };
 }
@@ -99,6 +101,18 @@ const questSection = (list: QuestList): ReferenceSection => ({
     intro: list.intro,
     defaultOpen: false,
     entries: list.entries.map(questEntry),
+});
+
+/** The lists that stand on another's page, before or after its own lines: the Manual has room for so many. */
+const JOINED: Readonly<Record<string, readonly string[]>> = {
+    'side-quests': ['optional-party', 'side-quests'],
+    'chocobo-breeding': ['chocobo-breeding', 'materia-caves'],
+    'enemy-skills': ['enemy-skill-materia', 'enemy-skills'],
+};
+const LISTS = [...SIDE_QUESTS, ...COLLECTIONS, ...ENEMY_SKILLS];
+const lists = LISTS.filter(({ id }) => id in JOINED || !Object.values(JOINED).flat().includes(id)).map(list => {
+    const joined = (JOINED[list.id] ?? [list.id]).flatMap(id => LISTS.filter(other => other.id === id));
+    return questSection({ ...list, intro: joined.map(({ intro }) => intro).join(' '), entries: joined.flatMap(({ entries }) => entries) });
 });
 
 /** The player has come to step `at`: the last one before it that anything shows is over. Always so for the first. */
@@ -148,5 +162,5 @@ const howTo: ReferenceSection = {
 export const FF7_GUIDE: Pick<Catalogue, 'missions' | 'missionSections' | 'walkthrough' | 'reference'> = {
     ...FF7_SIDE_MISSIONS,
     walkthrough,
-    reference: [howTo, ...[...SIDE_QUESTS, ...COLLECTIONS, ...ENEMY_SKILLS].map(questSection), fights],
+    reference: [howTo, ...lists, fights],
 };

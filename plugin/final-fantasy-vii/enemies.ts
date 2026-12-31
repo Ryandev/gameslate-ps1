@@ -1,6 +1,8 @@
 import { guardNotNull, type ActorFacts, type ActorNotesFile, type AssetOutput } from '@mabelguide/sdk';
 import { FF7_ENEMY, FF7_SCENE } from './addresses.js';
 import { FF7_ELEMENTS, ff7EnemyKey } from './enemy-names.js';
+import { ff7EnemyMet, type Ff7EnemyMet } from './enemy-places.js';
+import { ff7EnemyTip } from './enemy-tips.js';
 import { gunzip } from './gunzip.js';
 import { readFf7Text } from './text.js';
 import { FF7_ITEMS } from './things.js';
@@ -74,8 +76,8 @@ export const readFf7Enemies = (file: Uint8Array): Ff7EnemyRecord[] =>
 const elements = ({ affinities }: Ff7EnemyRecord, how: number): string[] =>
     FF7_ELEMENTS.filter((_, what) => affinities.some(a => a.what === what && a.how === how));
 
-const LINES = { weakTo: FF7_ENEMY.weak, resists: FF7_ENEMY.half, immuneTo: FF7_ENEMY.none, absorbs: FF7_ENEMY.absorbs } as const;
-const LINE_KEYS = ['weakTo', 'resists', 'immuneTo', 'absorbs'] as const;
+const LINES = { resists: FF7_ENEMY.half, immuneTo: FF7_ENEMY.none, absorbs: FF7_ENEMY.absorbs } as const;
+const LINE_KEYS = ['resists', 'immuneTo', 'absorbs'] as const;
 
 const thingId = (thing: number): string => `item_${thing}`;
 const NAMES = new Map(FF7_ITEMS.map(({ id, label }) => [id, label]));
@@ -94,7 +96,7 @@ function carriedBy(same: readonly Ff7EnemyRecord[], how: 'drops' | 'steals' | 'm
 }
 
 /** The cards, by name and level. Where two records share both, a card says only what holds for each. */
-export function ff7EnemyNotes(records: readonly Ff7EnemyRecord[]): ActorNotesFile {
+export function ff7EnemyNotes(records: readonly Ff7EnemyRecord[], metAt: (name: string, level: number) => Partial<Ff7EnemyMet> | null = ff7EnemyMet): ActorNotesFile {
     const byKey = new Map<string, Ff7EnemyRecord[]>();
     for (const record of records) {
         const key = ff7EnemyKey(record.name, record.level);
@@ -104,11 +106,18 @@ export function ff7EnemyNotes(records: readonly Ff7EnemyRecord[]): ActorNotesFil
     for (const [key, same] of byKey) {
         const [first] = same;
         if (!first) continue;
+        /* a few of the disc's records are met nowhere, some of them left over from the Japanese game */
+        const met = metAt(first.name, first.level);
+        if (met === null) continue;
         const carried = CARRIED_LINES.flatMap(([how, label]) => {
             const things = carriedBy(same, how).map(thingName);
             return things.length === 0 ? [] : [{ label, value: things.join(', ') }];
         });
-        const facts: ActorFacts = { name: first.name, stats: [{ label: 'Level', value: String(first.level) }, ...carried] };
+        const weakTo = elements(first, FF7_ENEMY.weak).filter(word => same.every(record => elements(record, FF7_ENEMY.weak).includes(word)));
+        const none = same.every(record => elements(record, FF7_ENEMY.weak).length === 0) ? [{ label: 'Weak to', value: 'No element' }] : [];
+        const tip = ff7EnemyTip(first.name, first.level);
+        const facts: ActorFacts = { name: first.name, ...met, ...(tip === undefined ? {} : { tip }), stats: [{ label: 'Level', value: String(first.level) }, ...none, ...carried] };
+        if (weakTo.length > 0) facts.weakTo = weakTo;
         const drops = carriedBy(same, 'drops').map(thing => ({ item: thingName(thing), itemId: thingId(thing) }));
         if (drops.length > 0) facts.drops = drops;
         for (const line of LINE_KEYS) {
