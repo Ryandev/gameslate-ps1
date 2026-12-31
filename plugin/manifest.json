@@ -2,7 +2,7 @@
   "id": "ps1",
   "name": "PlayStation",
   "author": "Ryandev",
-  "version": "0.19.0",
+  "version": "0.20.0",
   "sdkApi": 5,
   "minSdk": "0.59.0",
   "games": [
@@ -541,7 +541,7 @@
           "sha1s": ["123ad3a15b3f634afd2ba0144405f9d156417907", "5a1c6314fb79c2cdab90ccae72f1e7e6fcb89cc4"]
         }
       ],
-      "mapsSince": "0.19.0"
+      "mapsSince": "0.20.0"
     },
     {
       "id": "final-fantasy-iv",
@@ -567,7 +567,7 @@
           "sha1s": ["a84f64d3281b8b5122536a8954629629d0efd9a5"]
         }
       ],
-      "mapsSince": "0.19.0"
+      "mapsSince": "0.20.0"
     }
   ],
   "credits": [
