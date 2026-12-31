@@ -94,6 +94,7 @@ Decomp search (2026-12-30), by name and by serial: no decompilation of the game 
 - **Can be wrong:** who can join now, while the story keeps a town shut or its people away. The scripts ask for no more than is told here.
 - **Can be wrong:** the picture and the map of a step in the headquarters. They are another place at each level, and a step has one: the first.
 - **Can be wrong:** the story's advice, what to bring and how to win. It is what guides say, and no whole story has been played beside it.
+- **Can be wrong:** the shops and furniture on the headquarters' maps. They are drawn from the start, and the game puts them there as the people who keep them join.
 - **Can be wrong:** the headquarters' level. It is where the save's layout has it, and is 4 with all the Stars as it should be, but no screen of the game writes it.
 - **Can be wrong:** what no run has met: somebody as they join, a party of fewer than six, somebody who walks behind, somebody gone for good, the big battles, the duels and the lake.
 - **Not supported:** a copy of the disc with neither of the two sums above, the second US release, and any other region's.
