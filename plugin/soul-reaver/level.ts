@@ -32,16 +32,23 @@ export interface SrGate {
     /** How far it is across, up and down, and through. */
     readonly size: Vec3;
 }
+/** Something the level puts in the world: what the game calls it, its own number, and where it is. */
+export interface SrThing {
+    readonly name: string;
+    readonly number: number;
+    readonly at: Vec3;
+}
 export interface SrLevel {
     readonly name: string;
     readonly id: number;
     readonly gates: readonly SrGate[];
+    readonly things: readonly SrThing[];
     readonly faces: (realm: SrRealm) => SrFace[];
     /** What is seen of it, solid or not. */
     readonly drawn: (realm: SrRealm) => SrDrawnFace[];
 }
 
-const HEAD = { terrain: 0, name: 0x98, id: 0xf8 } as const;
+const HEAD = { terrain: 0, thingCount: 0x78, things: 0x7c, name: 0x98, id: 0xf8 } as const;
 const TERRAIN = { corners: 0x10, faces: 0x14, cornerList: 0x1c, faceList: 0x20, gates: 0x30, pictures: 0x34, moved: 0x3c, lights: 0x40, trees: 0x44, treeList: 0x48 } as const;
 const [CORNER_BYTES, FACE_BYTES, MOVED_BYTES, TREE_BYTES, LEAF_BYTES, GATE_BYTES] = [12, 12, 14, 0x24, 0x30, 0x5c];
 const TREE = { leaves: 4, end: 8, flags: 0x12, id: 0x1a } as const;
@@ -54,6 +61,8 @@ const SIGNALS = -1;
 const FACE = { gate: 0x40, water: 8 } as const;
 const NAME_BYTES = 16;
 const MOST_GATES = 40;
+const THING = { bytes: 0x4c, number: 0x14, at: 0x20 } as const;
+const MOST_THINGS = 1000;
 
 function textAt(bytes: Bytes, at: number): string {
     let text = '';
@@ -76,6 +85,12 @@ function gatesOf(bytes: Bytes, at: number): SrGate[] {
         const [least, most] = [vec(bytes, from + 0x18), vec(bytes, from + 0x20)];
         return { to: to.toLowerCase(), toGate: Number(toGate), gate: bytes.readInt32LE(from + 0x10), corner: least, size: [most[0] - least[0], most[1] - least[1], most[2] - least[2]] };
     });
+}
+
+function thingsOf(bytes: Bytes): SrThing[] {
+    const count = bytes.readUInt32LE(HEAD.thingCount);
+    guard(count <= MOST_THINGS, () => `a level with ${count} things in it`);
+    return Array.from({ length: count }, (_, i) => bytes.readUInt32LE(HEAD.things) + i * THING.bytes).map(at => ({ name: textAt(bytes, at), number: bytes.readInt32LE(at + THING.number), at: vec(bytes, at + THING.at) }));
 }
 
 export function readSrLevel(bytes: Bytes): SrLevel {
@@ -133,6 +148,7 @@ export function readSrLevel(bytes: Bytes): SrLevel {
         name,
         id: bytes.readInt32LE(HEAD.id),
         gates: gatesOf(bytes, of(TERRAIN.gates)),
+        things: thingsOf(bytes),
         faces: realm => {
             const corners = cornersIn(realm);
             return facesWithout(NO_COLLISION).flatMap((at): SrFace[] => {

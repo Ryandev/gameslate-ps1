@@ -1,5 +1,6 @@
 import type { Catalogue, GamePack, GameState, StatusStripView } from '@mabelguide/sdk';
 import { psxTheme } from '../psx-theme.js';
+import { SR_CATEGORIES, SR_FOUND_SET } from './finds.js';
 import { SR_GAME_ID, SR_PLACES } from './places.js';
 import { SR_ABILITIES_SET, SR_ELSEWHERE_ID } from './source.js';
 
@@ -13,7 +14,7 @@ const catalogue: Catalogue = {
         { id: 'healthPieces', label: 'Health upgrades found', amount: true },
         { id: 'glyph', label: 'Glyph energy', max: 'glyphMax' },
     ],
-    flagSets: [SR_ABILITIES_SET],
+    flagSets: [SR_ABILITIES_SET, SR_FOUND_SET],
     counterRow: [],
     inventoryLayouts: [{ kind: 'counters', id: 'raziel', title: 'Raziel', counters: ['health', 'healthCoils', 'healthPieces', 'glyph'], hideMissing: true }],
     collectibles: [],
@@ -21,7 +22,11 @@ const catalogue: Catalogue = {
     reference: [],
     pinRules: [],
     chips: [],
-    pinCategories: [],
+    pinCategories: [
+        { id: SR_CATEGORIES.health, label: 'Health upgrades', shownByDefault: true, icon: 'health', doneWord: 'Collected' },
+        { id: SR_CATEGORIES.glyph, label: 'Glyph energy upgrades', shownByDefault: true, icon: 'bonus', doneWord: 'Collected' },
+        { id: SR_CATEGORIES.warp, label: 'Warp gates', shownByDefault: true, icon: 'start' },
+    ],
     variants: [],
 };
 

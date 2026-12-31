@@ -11,6 +11,8 @@ export const SR_RAM = {
     units: 0x800d1984,
     /** What the game knows of Raziel himself. */
     raziel: 0x800d5278,
+    /** Where the save the game keeps in memory begins, and where it ends. */
+    saved: 0x800d5a28,
 } as const;
 /** The program reaches its small values from here. */
 export const SR_GLOBAL_POINTER = 0x800d5cf8;
@@ -32,3 +34,5 @@ export const SR_PLANE = { material: 1, spectral: 2 } as const;
 export const SR_COIL = 100_000;
 export const SR_MOST_COILS = 4;
 export const SR_MOST_PIECES = 15;
+/** The save is block after block, each with its kind and its length in words; one of them is the marks of what is gone for good. */
+export const SR_SAVED = { kind: 0, words: 1, marks: 2, gone: 4, most: 0x8000 } as const;

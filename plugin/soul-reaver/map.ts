@@ -1,5 +1,6 @@
 import { guardNotNull, type AssetOutput, type Bytes, type MapLayer } from '@mabelguide/sdk';
 import { fitTopDownSquare, padWithCalibration } from '../topdown.js';
+import { srFinds } from './finds.js';
 import { layOutSrLevels } from './layout.js';
 import type { SrLevel, SrRealm } from './level.js';
 import { srGroundOf, srOutline } from './outline.js';
@@ -20,7 +21,7 @@ export function srPlaceOutputs(place: SrPlace, levels: readonly SrLevel[], pictu
     const { placed } = layOutSrLevels(levels);
     const sides = REALMS.map(({ realm, name }) => ({ id: `${place.id}-${realm}`, realm, name, grounds: srGroundOf(placed, realm) }));
     const fit = fitTopDownSquare(sides.flatMap(s => s.grounds.flatMap(g => [...g.ground, ...g.water])).flat());
-    const drawnWhen = srDrawnWhen(placed);
+    const [drawnWhen, finds] = [srDrawnWhen(placed), srFinds(placed)];
     const layers = sides.map(({ id, realm, name }, i): MapLayer => {
         const rooms = placed.map(({ level, at }) => ({ room: srRoom(level.id, realm === 'spectral'), at }));
         return {
@@ -28,7 +29,7 @@ export function srPlaceOutputs(place: SrPlace, levels: readonly SrLevel[], pictu
             affine: [fit.scale, 0, fit.dx, 0, fit.scale, fit.dz], viewBox: [fit.width, fit.height], headingOffsetDeg: 0, headingSign: 1,
             roomShift: Object.fromEntries(rooms.map(({ room, at }) => [String(room), [at[0] / SR_METRE, 0 - at[1] / SR_METRE]])),
             ...(Object.keys(drawnWhen).length > 0 ? { drawnWhen } : {}),
-            landmarks: padWithCalibration(fit, [], `cal_${id}`),
+            landmarks: padWithCalibration(fit, finds, `cal_${id}`),
         };
     });
     const [first] = layers;

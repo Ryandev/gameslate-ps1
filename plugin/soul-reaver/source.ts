@@ -2,6 +2,7 @@ import { guardNotNull, type GameState } from '@mabelguide/sdk';
 import type { GamePlugin } from '@mabelguide/sdk/plugin';
 import { SR_BUILD, SR_COIL, SR_MODE } from './addresses.js';
 import { SR_TRACKED, type SrEvidenceGroup } from './evidence.js';
+import { SR_FOUND_SET } from './finds.js';
 import { SR_GAME_ID, srPlaceOfLevel, srRoom } from './places.js';
 import { readSrRaw, type SrRaw } from './raw.js';
 import { srSpot } from './spots.js';
@@ -33,7 +34,10 @@ export function srState(raw: SrRaw, asOf: number, tracked: Tracked = SR_TRACKED)
         provenance: { source: 'ram', asOf },
         locationId: srPlaceOfLevel(level) ?? SR_ELSEWHERE_ID,
         position: tracked.has('position') ? { x: across, y: high, z: down, headingDeg: degrees(turnDeg), roomId: srRoom(level, isSpectral) } : null,
-        ...(tracked.has('abilities') ? { flagSets: { [SR_ABILITIES_SET]: [0, 8, 16, 24].map(shift => (abilities >>> shift) & 0xff) } } : {}),
+        flagSets: {
+            ...(tracked.has('abilities') ? { [SR_ABILITIES_SET]: [0, 8, 16, 24].map(shift => (abilities >>> shift) & 0xff) } : {}),
+            ...(tracked.has('found') ? { [SR_FOUND_SET]: [...raw.found] } : {}),
+        },
         objectives: {},
         flags: { spectral: isSpectral },
         counters: {

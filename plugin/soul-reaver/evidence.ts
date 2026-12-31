@@ -13,6 +13,8 @@ export const SR_EVIDENCE_GROUPS = [
     'glyph',
     /* What he has learnt */
     'abilities',
+    /* What he has found for good */
+    'found',
 ] as const;
 export type SrEvidenceGroup = (typeof SR_EVIDENCE_GROUPS)[number];
 export const SR_TRACKED: ReadonlySet<SrEvidenceGroup> = new Set<SrEvidenceGroup>();

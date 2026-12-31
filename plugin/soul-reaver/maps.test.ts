@@ -85,6 +85,20 @@ describe('Soul Reaver’s Map', () => {
         expect(blueOf(pond.faces)).toBeGreaterThan(1 + 2);
     });
 
+    it('SR-14: marks what can be found, and one warp gate for its two halves, where the disc puts them, on both sides', () => {
+        const things: MadeLevel['things'] = [{ name: 'healthu', number: 12, at: [400, 100, 200] }, { name: 'crate', number: 13, at: [0, 0, 0] }, { name: 'warpg', number: 14, at: [0, 0, 0] }, { name: 'warpg', number: 15, at: [0, 0, 0] }];
+        const { layers } = locationIn(srPlaceOutputs(PLACE, [first, level({ ...HALL, name: 'aa2', id: -9, gates: [{ to: 'aa1,1', gate: 5, corner: [300, 40, -10] }], things })], () => makeSrPictures()));
+        expect(layers).toHaveLength(2);
+        for (const { landmarks, roomShift } of layers) {
+            const pins = landmarks.filter(l => l.kind !== 'calibration');
+            const [across = 0, down = 0] = Object.values(roomShift ?? {})[1] ?? [];
+            expect(pins.map(p => [p.label, p.category, p.cell, p.collectedBy])).toEqual([['Health upgrade', 'health', 'part_2', { bit: { set: 'found', index: 1, mask: 16 } }], ['Warp gate', 'warp', 'part_2', undefined]]);
+            /* where he would be, stood on it */
+            expect(pins[0]?.world[0]).toBeCloseTo(2 + across, 6);
+            expect(pins[0]?.world[2]).toBeCloseTo(down - 0.5, 6);
+        }
+    });
+
     it('SR-06: says nothing of what is still to come while it builds, and why there is nothing to build', () => {
         const labels = srParts().map(p => p.label).join(' ');
         for (const { name } of SR_PLACES) expect(labels).not.toContain(name);

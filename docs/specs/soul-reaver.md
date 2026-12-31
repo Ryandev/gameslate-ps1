@@ -21,6 +21,8 @@ The first milestone, 2026-12-31, read from the disc alone. It isn't in the plugi
 - **SR-06** Building the maps names no place, since that would tell what is still to come. With no disc, or another release's, it says so.
 - **SR-12** The state says whether he is played, in a menu or paused.
 - **SR-13** Outline's water is only what is seen of it from above: ground that stands over it isn't blue.
+- **SR-14** The Map marks each upgrade that can be found for good, and each warp gate, where the player's disc puts it. An upgrade is ticked by the
+  game's own mark for it.
 - **SR-07** Health is what the spiral on the screen shows: in the material realm the coil that keeps him there isn't counted. It is told as
   low at a quarter.
 - **SR-08** A read that fails, or a value the game doesn't have, gives no state at all, never part of one.

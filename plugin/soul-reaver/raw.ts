@@ -1,6 +1,7 @@
 import type { Bytes } from '@mabelguide/sdk';
 import { seqlockSample, type GameMemory } from '@mabelguide/sdk/plugin';
-import { SR_FULL_TURN, SR_LEVEL, SR_MODE, SR_MOST_COILS, SR_MOST_PIECES, SR_PLANE, SR_PLAYER, SR_RAM, SR_RAZIEL, SR_TRACKER, SR_UNITS } from './addresses.js';
+import { SR_FULL_TURN, SR_LEVEL, SR_MODE, SR_MOST_COILS, SR_MOST_PIECES, SR_PLANE, SR_PLAYER, SR_RAM, SR_RAZIEL, SR_SAVED, SR_TRACKER, SR_UNITS } from './addresses.js';
+import { SR_FOUND_BYTES } from './finds.js';
 
 /* What one sample reads out of the console, before anything is made of it. */
 export interface SrRaw {
@@ -19,6 +20,8 @@ export interface SrRaw {
     readonly glyph: number;
     readonly glyphMost: number;
     readonly abilities: number;
+    /** One bit for each thing placed in the world: it is gone for good. */
+    readonly found: readonly number[];
 }
 
 const [RAM_START, RAM_END] = [0x80000000, 0x80200000];
@@ -56,6 +59,23 @@ function razielOf(memory: GameMemory): Pick<SrRaw, 'health' | 'coils' | 'pieces'
     };
 }
 
+/** The marks of what is gone, in the save the game keeps in memory; null when they aren't there, or a read fails. */
+function foundIn(memory: GameMemory): number[] | null {
+    const ends = read(memory, SR_RAM.saved, 8);
+    const [start, end] = ends ? [pointerIn(ends, 0), pointerIn(ends, 4)] : [null, null];
+    if (start === null || end === null || end <= start || end - start > SR_SAVED.most) return null;
+    const save = read(memory, start, end - start);
+    if (save === null) return null;
+    for (let at = 0; at + SR_SAVED.marks <= save.length; ) {
+        const bytes = save.readUInt8(at + SR_SAVED.words) * 4;
+        if (bytes === 0) return null;
+        const marks = at + SR_SAVED.marks;
+        if (save.readUInt8(at + SR_SAVED.kind) === SR_SAVED.gone) return marks + SR_FOUND_BYTES <= save.length ? Array.from({ length: SR_FOUND_BYTES }, (_, i) => save.readUInt8(marks + i)) : null;
+        at += bytes;
+    }
+    return null;
+}
+
 function readOnce(memory: GameMemory): SrRaw | null {
     const tracker = read(memory, SR_RAM.tracker, SR_TRACKER.bytes);
     if (tracker === null || !MODES.has(tracker.readInt16LE(SR_TRACKER.mode))) return null;
@@ -63,10 +83,10 @@ function readOnce(memory: GameMemory): SrRaw | null {
     const player = him === null ? null : read(memory, him, SR_PLAYER.bytes);
     if (player === null) return null;
     const level = player.readInt32LE(SR_PLAYER.unit);
-    const [moved, raziel] = [movedOf(memory, level), razielOf(memory)];
-    if (moved === null || raziel === null) return null;
+    const [moved, raziel, found] = [movedOf(memory, level), razielOf(memory), foundIn(memory)];
+    if (moved === null || raziel === null || found === null) return null;
     const along = (axis: 0 | 1 | 2): number => player.readInt16LE(SR_PLAYER.position + 2 * axis) - moved[axis];
-    return { mode: tracker.readInt16LE(SR_TRACKER.mode), level, x: along(0), y: along(1), height: along(2), turnDeg: (player.readInt16LE(SR_PLAYER.turn) * 360) / SR_FULL_TURN, ...raziel };
+    return { mode: tracker.readInt16LE(SR_TRACKER.mode), level, x: along(0), y: along(1), height: along(2), turnDeg: (player.readInt16LE(SR_PLAYER.turn) * 360) / SR_FULL_TURN, found, ...raziel };
 }
 
 /** One sample, whole, or null: the game's count of its pictures says whether it moved on while it was read. */

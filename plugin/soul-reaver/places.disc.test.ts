@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import * as known from './addresses.js';
 import { SrArchive } from './bigfile.js';
 import { DISC, openDisc, wholeDisc } from './disc.fixtures.js';
+import { SR_CATEGORIES, srFinds } from './finds.js';
 import { layOutSrLevels } from './layout.js';
 import { readSrLevel } from './level.js';
 import { srPlaceOutputs } from './map.js';
@@ -51,6 +52,15 @@ describe('Soul Reaver’s disc', () => {
         }
         /* the one place where the game's world comes back elsewhere */
         expect(seamed).toEqual(['necropolis: out5 out9']);
+    }, wholeDisc);
+
+    it.runIf(DISC)('SR-14: each thing to find has a number of its own that the game keeps a mark for', () => {
+        const archive = new SrArchive(openDisc());
+        const pins = SR_PLACES.flatMap(place => srFinds(layOutSrLevels(place.levels.map(name => readSrLevel(archive.level(name)))).placed));
+        const marks = pins.flatMap(p => (p.collectedBy ? [JSON.stringify(p.collectedBy)] : []));
+        expect(marks.length).toBeGreaterThan(0);
+        expect(new Set(marks).size).toBe(marks.length);
+        expect(new Set(pins.map(p => p.category))).toEqual(new Set(Object.values(SR_CATEGORIES)));
     }, wholeDisc);
 
     it.runIf(DISC)('SR-05: every place has ground on both sides, and the two sides differ where the world shifts', () => {

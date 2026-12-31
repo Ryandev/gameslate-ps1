@@ -1,14 +1,16 @@
+import { evaluate, guard } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { consolePsx, readsThatDontAbort } from '../fake-psx.js';
-import { SR_MODE, SR_PLANE, SR_PLAYER, SR_RAM, SR_RAZIEL, SR_TRACKER, SR_UNITS } from './addresses.js';
+import { SR_MODE, SR_PLANE, SR_PLAYER, SR_RAM, SR_RAZIEL, SR_SAVED, SR_TRACKER, SR_UNITS } from './addresses.js';
 import { SR_ALL_GROUPS, SR_TRACKED } from './evidence.js';
+import { srFoundWhen } from './finds.js';
 import { srPack } from './pack.js';
 import { srLevelNumber } from './places.js';
 import { readSrRaw } from './raw.js';
 import { srHealthOf, srSource, srState } from './source.js';
 
 /* A console with made-up values in it. The level he is in is the second loaded, and has been moved. */
-const [HIM, FILE, TERRAIN, TREE, OTHER] = [0x80150000, 0x80160000, 0x80161000, 0x80162000, 0x80170000];
+const [HIM, FILE, TERRAIN, TREE, OTHER, SAVE] = [0x80150000, 0x80160000, 0x80161000, 0x80162000, 0x80170000, 0x80180000];
 const LEVEL = srLevelNumber('under2');
 function seed(plane: number = SR_PLANE.material) {
     const psx = consolePsx('test');
@@ -18,6 +20,10 @@ function seed(plane: number = SR_PLANE.material) {
     writeU32(SR_RAM.tracker + SR_TRACKER.player, HIM);
     write(SR_RAM.tracker + SR_TRACKER.mode, 2, SR_MODE.playing);
     writeU32(SR_RAM.tracker + SR_TRACKER.unit, 99);
+    /* the save in memory: a block of another kind, 12 bytes long and with marks of its own, then the marks */
+    writeU32(SR_RAM.saved, SAVE);
+    writeU32(SR_RAM.saved + 4, SAVE + 12 + 844);
+    [[0, 6], [1, 3], [2 + 5, 0xff], [12, SR_SAVED.gone], [13, 211], [12 + 2 + 200, 0b100]].forEach(([at = 0, value = 0]) => write(SAVE + at, 1, value));
     const unit = (i: number, id: number, used: number, level: number): void => {
         writeU32(SR_RAM.units + i * SR_UNITS.bytes, id >>> 0);
         write(SR_RAM.units + i * SR_UNITS.bytes + SR_UNITS.used, 2, used);
@@ -66,7 +72,7 @@ describe('Soul Reaver as it runs', () => {
         expect(stateOf(seed())?.counters).toEqual({ level: LEVEL, health: 150, healthMax: 200, healthCoils: 2, healthPieces: 6, glyph: 3, glyphMax: 8 });
         expect(stateOf(seed(SR_PLANE.spectral))?.counters).toMatchObject({ health: 60, healthMax: 100 });
         expect(srHealthOf({ health: 99_000, coils: 1, isSpectral: false }).health).toBe(0);
-        expect(stateOf(seed())?.flagSets).toEqual({ abilities: [9, 0, 4, 1] });
+        expect(stateOf(seed())?.flagSets).toMatchObject({ abilities: [9, 0, 4, 1] });
     });
 
     it('SR-08: a read that fails, or a value the game doesn’t have, gives no state at all', () => {
@@ -79,6 +85,18 @@ describe('Soul Reaver as it runs', () => {
             psx.write(at, size, value);
             expect(readSrRaw(psx.memory)).toBeNull();
         }
+    });
+
+    it('SR-14: what he has found is the game’s own mark, by the number of the thing', () => {
+        const state = stateOf(seed());
+        guard(state !== null, 'a state');
+        expect([1601, 1602, 1603, 42].map(number => evaluate(srFoundWhen(number), state))).toEqual(['unmet', 'met', 'unmet', 'unmet']);
+        const lost = seed();
+        lost.write(SAVE + 12, 1, 9);
+        expect(readSrRaw(lost.memory)).toBeNull();
+        const endless = seed();
+        endless.write(SAVE + 1, 1, 0);
+        expect(readSrRaw(endless.memory)).toBeNull();
     });
 
     it('SR-12: says whether he is played, in a menu or paused', () => {

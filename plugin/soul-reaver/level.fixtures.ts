@@ -21,13 +21,14 @@ export interface MadeLevel {
     /** Where some corners are on the other side of the world. */
     readonly spectral?: Readonly<Record<number, Vec3>>;
     readonly trees?: readonly { readonly id: number; readonly flags: number }[];
+    readonly things?: readonly { readonly name: string; readonly number: number; readonly at: Vec3 }[];
 }
-const [TERRAIN, NAME, GATES, CORNERS, FACES, MOVED, TREES, LEAVES, PICTURES, LIGHTS, SIZE] = [0x200, 0x280, 0x300, 0x800, 0x1000, 0x1800, 0x1c00, 0x2000, 0x2400, 0x2800, 0x2c00];
+const [TERRAIN, NAME, GATES, CORNERS, FACES, MOVED, TREES, LEAVES, PICTURES, LIGHTS, THINGS, SIZE] = [0x200, 0x280, 0x300, 0x800, 0x1000, 0x1800, 0x1c00, 0x2000, 0x2400, 0x2800, 0x2c00, 0x3000];
 /** Page 8 is the first of a level's own, and its colours are in the last line. */
 export const PLAIN_PICTURE: MadePicture = { dots: [[0, 0], [31, 0], [31, 31]], page: 8, palette: 255 * 64 + 32 };
 const PLAIN: Vec3 = [128, 128, 128];
 
-export function makeSrLevel({ name, id, gates = [], corners, faces, light, spectralLight, spectral = {}, trees = [{ id: 0, flags: 0 }] }: MadeLevel): Bytes {
+export function makeSrLevel({ name, id, gates = [], corners, faces, light, spectralLight, spectral = {}, trees = [{ id: 0, flags: 0 }], things = [] }: MadeLevel): Bytes {
     const bytes = new Uint8Array(SIZE);
     const view = new DataView(bytes.buffer);
     const [word, short] = [(at: number, v: number) => view.setInt32(at, v, true), (at: number, v: number) => view.setInt16(at, v, true)];
@@ -35,6 +36,8 @@ export function makeSrLevel({ name, id, gates = [], corners, faces, light, spect
     const vec = (at: number, v: Vec3): void => v.forEach((n, i) => short(at + 2 * i, n));
     word(0, TERRAIN); word(0x98, NAME); word(0xf8, id); text(NAME, name);
     for (const [at, value] of [[0x10, corners.length], [0x14, faces.length], [0x1c, CORNERS], [0x20, FACES], [0x30, GATES], [0x3c, MOVED], [0x34, PICTURES], [0x40, spectralLight ? LIGHTS : 0], [0x44, trees.length], [0x48, TREES]] as const) word(TERRAIN + at, value);
+    word(0x78, things.length); word(0x7c, THINGS);
+    things.forEach((thing, i) => { const at = THINGS + i * 0x4c; text(at, thing.name); word(at + 0x14, thing.number); vec(at + 0x20, thing.at); });
     word(GATES, gates.length);
     gates.forEach(({ to, gate, corner, size = [0, 200, 300] }, i) => { const at = GATES + 4 + i * 0x5c; text(at, to); word(at + 0x10, gate); vec(at + 0x18, corner); vec(at + 0x20, [corner[0] + size[0], corner[1] + size[1], corner[2] + size[2]]); });
     corners.forEach((v, i) => { vec(CORNERS + i * 12, v); bytes.set(light?.[i] ?? PLAIN, CORNERS + i * 12 + 8); });
