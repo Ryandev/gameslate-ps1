@@ -78,8 +78,8 @@ const catalogue: Catalogue = {
     }, {
         id: 'what_to_wear',
         label: 'What should we wear?',
-        prompt: 'In Final Fantasy IX, going by what each of my party wears now and the gear in my bag, what should each change? Say which piece still has an ability worth learning for them.',
-        when: { all: [{ counter: FF9_WHO_COUNTERS[0], gte: 0 }, { not: { flag: 'inBattle' } }] },
+        prompt: 'In Final Fantasy IX, going by what each of my party wears now and the gear in my bag, what should each change? Ask me first which abilities they have learnt already.',
+        when: { all: [{ counter: FF9_WHO_COUNTERS[0], gte: 0 }, { flag: 'bagRead' }, { not: { flag: 'inBattle' } }] },
     }],
     pinCategories: [{ id: PIN_CATEGORIES.items, label: 'Items', shownByDefault: true, icon: 'item', doneWord: 'Collected' }, { id: PIN_CATEGORIES.buried, label: 'Buried Treasure', shownByDefault: true, icon: 'bonus', doneWord: 'Found' }],
     variants: [],

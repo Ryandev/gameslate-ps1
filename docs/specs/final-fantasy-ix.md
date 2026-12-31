@@ -57,5 +57,5 @@ Third on the maintainer's list of games to add. A first version, 2026-12-30, run
 - **FF9-26** What somebody who has joined wears is held, as what is in the bag is, whether or not they are in the party. A
   guest's things are not.
 - **FF9-27** In a fight everybody's health and magic are what the fight has, not what they came to it with.
-- **FF9-28** The chat offers a question for a fight while one is on, and one for what to wear while the party is known and none is. Each asks only about what the chat is
-  told: the party's HP, MP and gear, and what is in the bag.
+- **FF9-28** The chat offers a question for a fight while one is on, and one for what to wear while the party and the bag are known and none is. Each asks only about what the chat is
+  told: the party's HP, MP and gear, and what is in the bag. Which abilities somebody has learnt it isn't, so it has the player asked.

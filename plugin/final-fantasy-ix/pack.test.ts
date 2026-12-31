@@ -28,13 +28,17 @@ describe('Final Fantasy IX’s pages', () => {
     it('FF9-28: has a question for a fight, and one for what to wear, each only when Mabel is told what it asks about', () => {
         const offered = (state: GameState): string[] => ff9Pack.catalogue.chips.filter(c => !c.when || evaluate(c.when, state) === 'met').map(c => c.id);
         const state = stateOf();
-        expect(offered({ ...state, flags: { inBattle: false } })).toEqual(['where_next', 'what_to_wear']);
-        expect(offered({ ...state, flags: { inBattle: true } })).toEqual(['where_next', 'battle_help']);
+        expect(offered({ ...state, flags: { bagRead: true, inBattle: false } })).toEqual(['where_next', 'what_to_wear']);
+        /* it asks about the bag */
+        expect(offered({ ...state, flags: { bagRead: false, inBattle: false } })).toEqual(['where_next']);
+        expect(offered({ ...state, flags: { bagRead: true, inBattle: true } })).toEqual(['where_next', 'battle_help']);
         expect(offered({ ...state, locationId: FF9_MENUS_ID, flags: {}, counters: {} })).toEqual([]);
         /* what they go by, under the names the chat is given */
         const labels = new Set(ff9Pack.catalogue.counters?.filter(c => state.counters?.[c.id] !== undefined).map(c => c.label));
         expect(['Zidane HP', 'Zidane MP', 'Zidane Weapon', 'Zidane Head', 'Zidane Armor'].filter(l => !labels.has(l))).toEqual([]);
         expect(state.inventory?.length).toBeGreaterThan(0);
+        /* nobody tells it what they have learnt, so it asks */
+        expect(ff9Pack.catalogue.chips.find(c => c.id === 'what_to_wear')?.prompt).toContain('Ask me first which abilities they have learnt already.');
         /* a place shares its name with others here, and a question that quotes one is held back while any of them is unseen */
         expect(ff9Pack.catalogue.chips.filter(c => c.prompt.includes('{location}')).map(c => c.id)).toEqual([]);
     });
