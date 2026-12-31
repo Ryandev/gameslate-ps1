@@ -20,6 +20,7 @@ import {
     SOTN_STATUS,
     SOTN_US_BUILD,
 } from './castlevania-sotn/addresses.js';
+import { asRead } from './packs-as-read.fixtures.js';
 import { SOTN_SUBWEAPONS } from './castlevania-sotn/items.js';
 import { FF7_NAMED_ANYWAY, withoutSafeNames } from './final-fantasy-vii/guide.fixtures.js';
 import { withoutFf9SafeNames } from './final-fantasy-ix/pack.fixtures.js';
@@ -295,7 +296,7 @@ it('builds live & asset bundles, preserves license headers, and decodes all PS1 
         expect(xgState?.counters?.atk).toBeUndefined();
         expect(xgState?.inventory).toContain('char_fei');
 
-        for (const pack of plugin.live.packs) {
+        for (const pack of plugin.live.packs.map(asRead)) {
             expect(checkCatalogue(pack.catalogue), pack.id).toEqual([]);
             /* design rule 12: the counts that open nothing yet, which only shrink */
             const open = progressCountProblems(pack.catalogue).map(counterIdIn);

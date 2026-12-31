@@ -45,7 +45,7 @@ const ALWAYS: Condition = { any: [{ at: RE2_MENUS_ID }, inPlay] };
  * From when a thing has its name, on the Map too. Without a word here the app holds back whatever isn't carried yet. What a character
  * starts with, herbs and ribbons tell nothing; the rest waits until carried, or named by a step come to.
  */
-const namedFrom = (waits: boolean, id: string): Condition => (waits ? { any: re2MayName(id) } : ALWAYS);
+const namedFrom = (waits: boolean, id: string): Condition => (waits ? re2MayName(id) : ALWAYS);
 
 const catalogue: Catalogue = {
     items: things.map(({ id, kind, waits, label }) => ({

@@ -1,4 +1,4 @@
-import { revealOnly, type Catalogue, type Condition, type ReferenceEntry, type ReferenceSection, type Walkthrough } from '@mabelguide/sdk';
+import { guardNotNull, revealOnly, type Catalogue, type Condition, type ReferenceEntry, type ReferenceSection, type Walkthrough } from '@mabelguide/sdk';
 import { textsNaming } from '../texts-naming.js';
 import { AFTER } from './notes/after.js';
 import { HOW_TO } from './notes/how-to.js';
@@ -21,29 +21,36 @@ const STORY_READ: Condition = { any: [{ flag: 'reachedCafe' }, { not: { flag: 'r
 function doneOf(step: GuideStep): { done?: Condition } {
     const over = shStepOver(step.id);
     /* `not` keeps a step that isn't over "not tracked" too: `all` alone would call it not done */
-    return over.length === 0 ? {} : { done: { any: [{ all: [STORY_READ, { any: [...over] }] }, { not: STORY_READ }] } };
+    return over === null ? {} : { done: { any: [{ all: [STORY_READ, over] }, { not: STORY_READ }] } };
+}
+
+/** From when something waits for this step, or for none. */
+function overOnce(step: GuideStep | undefined): { revealWhen?: Condition } {
+    if (step === undefined) return {};
+    const over = shStepOver(step.id);
+    guardNotNull(over, `${step.id} is waited for and nothing shows it over`);
+    return { revealWhen: over };
 }
 
 /** The player has come to the chapter that step `at` is in: the one before it is over. Always so for the first. */
 function reachedChapter(at: number): { revealWhen?: Condition } {
     const chapter = WALKTHROUGH.findIndex(c => c.steps.some(s => s.id === STEPS[at]?.id));
-    const before = WALKTHROUGH[chapter - 1]?.steps.at(-1);
-    return before === undefined ? {} : { revealWhen: { any: [...shStepOver(before.id)] } };
+    return overOnce(WALKTHROUGH[chapter - 1]?.steps.at(-1));
 }
 
 /* told once: every step after one asks for it again */
-const HAS_TO_BE_DONE: readonly boolean[] = STEPS.map(s => !s.optional && shStepOver(s.id).length > 0);
+const HAS_TO_BE_DONE: readonly boolean[] = STEPS.map(s => !s.optional && shStepOver(s.id) !== null);
 
 /** The player has come to step `at`: the last one before it that has to be done is over. */
 function reachedStep(at: number): { revealWhen?: Condition } {
-    const before = STEPS[HAS_TO_BE_DONE.slice(0, at).lastIndexOf(true)];
-    return before === undefined ? {} : { revealWhen: { any: [...shStepOver(before.id)] } };
+    return overOnce(STEPS[HAS_TO_BE_DONE.slice(0, at).lastIndexOf(true)]);
 }
 
 /** Come to, or done out of turn already: what is still to come isn't told by its title. */
 function openStep(step: GuideStep): { revealWhen?: Condition } {
     const { revealWhen } = reachedStep(indexOf(step.id));
-    return revealWhen === undefined ? {} : { revealWhen: { any: [revealWhen, ...shStepOver(step.id)] } };
+    const over = shStepOver(step.id);
+    return revealWhen === undefined ? {} : { revealWhen: over === null ? revealWhen : { any: [revealWhen, over] } };
 }
 
 const indexOf = (id: string): number => STEPS.findIndex(s => s.id === id);

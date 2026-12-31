@@ -22,11 +22,22 @@ const idsOf = ({ item, also = [] }: Re2ThingNote): readonly string[] => [item, .
 
 const wasTaken = ({ stories, ...sign }: Re2Taken): Condition => (stories ? { all: [re2IsPlayed(stories), re2SignSet(sign)] } : re2SignSet(sign));
 
+/* asked for by its square, by both its counts and by its entry: made once, so it is told once (`named-conditions.ts`) */
+const MAY_NAME = new Map<string, Condition>();
+
 /**
  * From when a thing that waits may be named: held, had once, or named by a step the player has come to. Things that go together are
  * named together: one of four plugs says there are four, and shells say what fires them. The catalogue's own items wait the same way.
  */
-export function re2MayName(id: string): Condition[] {
+export function re2MayName(id: string): Condition {
+    const known = MAY_NAME.get(id);
+    if (known) return known;
+    const may: Condition = { any: waysToName(id) };
+    MAY_NAME.set(id, may);
+    return may;
+}
+
+function waysToName(id: string): Condition[] {
     const lot = re2WeaponsLot(id);
     const note = lot ? undefined : NOTES.find(n => idsOf(n).includes(id));
     const ids = lot ?? (note ? idsOf(note) : [id]);
@@ -37,7 +48,7 @@ export function re2MayName(id: string): Condition[] {
 /** What is carried from the start or used up as it is found: there is nothing to tick. */
 const isUnticked = ({ item, title }: Re2ThingNote): boolean => item === 'knife' || (KIND_OF.get(item) === 'supplies' && title === undefined);
 
-const thingGate = ({ item }: Re2ThingNote): { revealWhen?: Condition } => (WAITING.has(item) ? { revealWhen: { any: re2MayName(item) } } : {});
+const thingGate = ({ item }: Re2ThingNote): { revealWhen?: Condition } => (WAITING.has(item) ? { revealWhen: re2MayName(item) } : {});
 
 /** Its picture, and the tick of having it or having had it: a key is used up, and what is in the box isn't carried. Several things have no one square to be ticked by; one thing in another make has. */
 function pictureOf(note: Re2ThingNote): Pick<ReferenceEntry, 'item' | 'icon' | 'done'> {

@@ -1,6 +1,6 @@
 import { createEvaluationContext, findNextStep, type GameState, type Walkthrough } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
-import plugin from './live.js';
+import { PACKS_AS_READ } from './packs-as-read.fixtures.js';
 
 /*
  * The games whose steps wait for a number the story raises, with the last value it takes. The others with
@@ -34,13 +34,13 @@ const at = (counter: string, value: number): GameState => ({
 
 describe('HONEST-03: as the story goes on Next never goes back, and passes no step over', () => {
     it('has every game whose steps wait for a count', () => {
-        const counted = plugin.packs.filter(p => JSON.stringify(p.catalogue.walkthrough ?? '').includes('"gte"'));
+        const counted = PACKS_AS_READ.filter(p => JSON.stringify(p.catalogue.walkthrough ?? '').includes('"gte"'));
         const swept = [...Object.keys(STORY_COUNT), ...Object.keys(OWN_SWEEP)];
         expect(counted.map(p => p.id).sort()).toEqual(swept.sort());
     });
 
     it.each(Object.entries(STORY_COUNT))('%s', (id, { counter, last }) => {
-        const catalogue = plugin.packs.find(p => p.id === id)?.catalogue;
+        const catalogue = PACKS_AS_READ.find(p => p.id === id)?.catalogue;
         const walkthrough: Walkthrough = catalogue?.walkthrough ?? { chapters: [] };
         const order = walkthrough.chapters.flatMap(c => c.steps).map(s => s.id);
         const seen: number[] = [];

@@ -2,7 +2,7 @@ import type { Catalogue, Condition, GameState, SpoilerView } from '@mabelguide/s
 import { createEvaluationContext, evaluate, getMissionReach, namesMatcher, spoilerView, unseenNames } from '@mabelguide/sdk';
 import { playAsNext } from '@mabelguide/sdk/testing';
 import { describe, expect, it } from 'vitest';
-import plugin from './live.js';
+import { PACKS_AS_READ } from './packs-as-read.fixtures.js';
 
 /*
  * Steps that name a held-back thing on purpose, by pack: the step's id, and why ("the song it
@@ -114,7 +114,7 @@ const NOT_BEFORE: Record<string, ReadonlyArray<readonly [RegExp, string | null]>
  */
 
 describe('playing a walkthrough as Next', () => {
-    const [first] = plugin.packs;
+    const [first] = PACKS_AS_READ;
     if (!first) throw new Error('the plugin has no pack');
     const met = { flag: 'met_warden' };
     const play = (title: string, done: Condition) =>
@@ -173,7 +173,7 @@ describe('playing a walkthrough as Next', () => {
 const storiesOf = ({ walkthrough, variants = [] }: Catalogue): (string | undefined)[] =>
     walkthrough?.chapters.some(c => c.when ?? c.steps.some(s => s.when)) ? variants.map(v => v.id) : [undefined];
 
-it.each(plugin.packs.flatMap(p => storiesOf(p.catalogue).map(variant => ({ id: p.id, catalogue: p.catalogue, variant, played: [p.id, variant].join(' ').trim() }))))(
+it.each(PACKS_AS_READ.flatMap(p => storiesOf(p.catalogue).map(variant => ({ id: p.id, catalogue: p.catalogue, variant, played: [p.id, variant].join(' ').trim() }))))(
     '$played: what is next names nothing the pack still holds back',
     ({ id, catalogue, variant }) => {
         const { seen, told } = variant === undefined ? playAsNext(catalogue) : playAsNext(catalogue, { variant });
@@ -236,7 +236,7 @@ const MET_BY_THEN: Record<string, readonly string[]> = {
 };
 
 it.each(Object.entries(MET_BY_THEN))('%s: directions and chapter headings name only who is met by then', (id, met) => {
-    const cat = plugin.packs.find(p => p.id === id)?.catalogue;
+    const cat = PACKS_AS_READ.find(p => p.id === id)?.catalogue;
     const told = cat ? playAsNext(withDirections(cat)).told : [];
     expect(told.map(t => t.replace(/^(\w+):[^]* names reference (\w+)$/, '$1 $2'))).toEqual(met);
 });
@@ -254,7 +254,7 @@ const NOT_IN_MISSIONS: Record<string, RegExp> = {
 };
 
 it.each(Object.entries(NOT_IN_MISSIONS))('%s: Missions names nobody from a new game', (id, words) => {
-    const cat = plugin.packs.find(p => p.id === id)?.catalogue;
+    const cat = PACKS_AS_READ.find(p => p.id === id)?.catalogue;
     const drawn = [
         ...(cat?.missionSections ?? []).flatMap(s => [s.section, s.note ?? '']),
         ...(cat?.missions ?? []).filter(m => !m.revealWhen).flatMap(m => [m.section ?? '', m.title, m.detail ?? '']),
@@ -286,7 +286,7 @@ function withDone(done: Condition, state: GameState): GameState {
 }
 
 describe.each(Object.entries(HELD_CHAPTERS))('%s: quests held back until reached (#12)', (id, { held, last, endgame }) => {
-    const found = plugin.packs.find(p => p.id === id);
+    const found = PACKS_AS_READ.find(p => p.id === id);
     if (!found) throw new Error(`no pack ${id}`);
     const cat = found.catalogue;
     const main = cat.missions.filter(m => m.group === 'main');
@@ -362,7 +362,7 @@ describe.each(Object.entries(HELD_CHAPTERS))('%s: quests held back until reached
 });
 
 describe.each(Object.entries(NOT_BEFORE))('%s: a step’s words tell nothing ahead of the story (#12)', (id, rules) => {
-    const chapters = plugin.packs.find(p => p.id === id)?.catalogue.walkthrough?.chapters ?? [];
+    const chapters = PACKS_AS_READ.find(p => p.id === id)?.catalogue.walkthrough?.chapters ?? [];
     const steps = chapters.flatMap(c => c.steps.map(s => ({ id: s.id, words: `${c.title}\n${s.title}\n${s.text}` })));
 
     it.each(rules)('%s, before %s', (word, from) => {

@@ -155,20 +155,33 @@ function shownBy(step: string, chapter: readonly string[], seen = new Set([step]
     return seen;
 }
 
-const OVER = new Map<string, readonly Condition[]>();
+/** Each once, as one condition; null for none. */
+function anyOf(conditions: readonly Condition[]): Condition | null {
+    const unique = [...new Map(conditions.map(c => [JSON.stringify(c), c])).values()];
+    return unique.length === 0 ? null : { any: unique };
+}
 
-/** Everything that shows a step is over; empty for the last fight. Worked out once a step: every later step asks, and the app gives a plugin 3 s to load. */
-export function shStepOver(step: string): readonly Condition[] {
-    const over = OVER.get(step) ?? stepOver(step);
+/** By chapter: the player has come to it or to one after it. Each holds the next one's, so the later chapters' signs are told once and not at every step. */
+const COME_TO: readonly (Condition | null)[] = SH_CHAPTERS_IN_ORDER.reduceRight<(Condition | null)[]>((after, chapter) => {
+    const [next] = after;
+    return [anyOf([...chapter.flatMap(id => comeTo(SH_STEP_SHOWN[id] ?? {})), ...(next ? [next] : [])]), ...after];
+}, []);
+
+const OVER = new Map<string, Condition | null>();
+
+/** What shows a step is over; null for the last fight. Made once a step: every later step asks, the app gives a plugin 3 s to load, and one shared is told once (`named-conditions.ts`). */
+export function shStepOver(step: string): Condition | null {
+    const known = OVER.get(step);
+    if (known !== undefined) return known;
+    const over = stepOver(step);
     OVER.set(step, over);
     return over;
 }
 
-function stepOver(step: string): readonly Condition[] {
+function stepOver(step: string): Condition | null {
+    if (SH_STEP_SHOWN[step] === undefined) return null;
     const at = SH_CHAPTERS_IN_ORDER.findIndex(c => c.includes(step));
-    const chapter = SH_CHAPTERS_IN_ORDER[at] ?? [];
-    const own = [...shownBy(step, chapter)].flatMap(id => shStepSigns(SH_STEP_SHOWN[id] ?? {}));
-    const later = SH_CHAPTERS_IN_ORDER.slice(at + 1).flat().flatMap(id => comeTo(SH_STEP_SHOWN[id] ?? {}));
-    const unique = new Map([...own, ...later].map(c => [JSON.stringify(c), c]));
-    return SH_STEP_SHOWN[step] === undefined ? [] : [...unique.values()];
+    const own = [...shownBy(step, SH_CHAPTERS_IN_ORDER[at] ?? [])].flatMap(id => shStepSigns(SH_STEP_SHOWN[id] ?? {}));
+    const later = COME_TO[at + 1];
+    return anyOf([...own, ...(later ? [later] : [])]);
 }
