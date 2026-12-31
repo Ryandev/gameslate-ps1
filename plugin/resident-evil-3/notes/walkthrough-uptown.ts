@@ -29,7 +29,7 @@ export const RE3_UPTOWN: readonly Re3Chapter[] = [
             { id: 'step_stars_office', title: 'Unlock the office upstairs', place: '2F, the corridor', text: 'The Emblem Key opens the S.T.A.R.S. office.', room: '119', door: 7, done: [[undone(7)]] },
             { id: 'step_lockpick', title: 'Search the desks', place: '2F, the S.T.A.R.S. office', text: 'The Lockpick is on a desk. It opens every simple lock from here on.', room: '11A', done: [[took(5, 'lockpick')]] },
             { id: 'step_blue_gem', title: 'Open the small locker', place: '1F, the evidence room', text: 'The Lockpick opens it. Take the Blue Gem out before you leave the station: a gate further on wants it.', room: '113', done: [[took(72, 'blue-gem')]] },
-            { id: 'step_alley_door', title: 'Unlock the door past the bookshop', place: 'The street with the bookshop', text: 'Outside the station again, the Lockpick opens the door at the far corner of the street. It is the way out of these streets.', room: '10A', door: 2, done: [[undone(2)]] },
+            { id: 'step_alley_door', title: 'Unlock the door past the bookshop', place: 'The street with the bookshop', text: 'Outside the station again, the Lockpick opens the door at the far corner of the street. It is the way out of these streets.', room: '10A', door: 2, waitsFor: ['step_blue_gem'], done: [[undone(2)]] },
         ],
     },
 ];

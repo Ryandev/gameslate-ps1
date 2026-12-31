@@ -46,7 +46,8 @@ written from the program and has been held against the start of the story. What 
 - **RE3-23** Missions tells what to do next, step by step in our own words, from the first key to the way out. Every step is there once, with its place, and its mark on the Map.
 - **RE3-24** A step ends on what is certain, and never on a mark no run has shown. Where the game has a choice, either way of it ends the step, and the words give both places without saying that there is one.
 - **RE3-25** Played through in order, Next is each step in turn, whichever way each ends; the last stays next. A step done out of turn ends itself alone. What the story goes on without is a detour: never next
-  while anything else is, and open only from when it can be done.
+  while anything else is, and open only from when it can be done. A thing that a later step needs and that was left behind is next until it is had, at every step until the one that asks for it:
+  the last step of a chapter waits for what a later chapter needs of it, by the disc's scripts.
 - **RE3-26** On the title nothing is next, done or named. A step's title waits until it is come to, and no title or direction names anybody or tells who comes, what a fight is or how anything turns out.
 - **RE3-27** Next's mark is on the step's thing or door where that has a pin, else in the middle of its room. While that room isn't drawn it is on the way to it, or in the nearest room that is. From
   every room of its area a step has one mark, never two.

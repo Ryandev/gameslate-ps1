@@ -12,7 +12,7 @@ export const RE3_DOWNTOWN: readonly Re3Chapter[] = [
             { id: 'step_press_office', title: 'Get upstairs in the press office', place: 'The press office’s hall', text: 'Push the steps up to the drinks machine and climb them to turn the power on. Then work the switch of the shutter.', room: '210', done: [[been('20F')]] },
             { id: 'step_green_gem', title: 'Find the second gem', place: 'The press office, upstairs', text: 'Look on the small table in the main room. If it isn’t there, it is in the cellar under the restaurant: which of the two depends on where you went first.', room: '20F', done: [[took(95, 'green-gem'), took(64, 'green-gem')]] },
             { id: 'step_city_gate', title: 'Open the gate of the city hall', place: 'The gate of the city hall', text: 'Set the Blue Gem and the Green Gem in the clock beside it.', room: '207', done: [[been('208')]] },
-            { id: 'step_cable_car', title: 'Look into the cable car', place: 'The cable car, the front carriage', text: 'Go past the gate and on through the alleys to the end of the line. The Wrench is on the seats. The car needs a cable, a fuse and mixed oil before it will move.', room: '20C', done: [[took(33, 'wrench')]] },
+            { id: 'step_cable_car', title: 'Look into the cable car', place: 'The cable car, the front carriage', text: 'Go past the gate and on through the alleys to the end of the line. The Wrench is on the seats. The car needs a cable, a fuse and mixed oil before it will move.', room: '20C', waitsFor: ['step_power_cable', 'step_rusted_crank'], done: [[took(33, 'wrench')]] },
         ],
     },
     {

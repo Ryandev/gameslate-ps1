@@ -31,6 +31,43 @@ const stepOf = (id: string) => {
 /** The story up to a step, some of what came before it left out. */
 const upTo = (id: string, ...without: readonly string[]): Played => MAIN.slice(0, at(id)).filter(s => !without.includes(s.id)).reduce((played, step) => andThen(played, leaves(step, played.who)), START);
 
+/** What a step has the player take, and the step that can't be done without it: as far as that one it may be left behind. */
+const ASKED_FOR_BY: Readonly<Record<string, string>> = {
+    step_warehouse_key: 'step_back_door',
+    step_lighter_oil: 'step_rope',
+    step_lighter: 'step_rope',
+    step_stars_card: 'step_locker',
+    step_locker: 'step_stars_office',
+    step_lockpick: 'step_blue_gem',
+    step_blue_gem: 'step_city_gate',
+    step_power_cable: 'step_leave_town',
+    step_rusted_crank: 'step_filling_station',
+    step_green_gem: 'step_city_gate',
+    step_cable_car: 'step_filling_station',
+    step_machine_oil: 'step_leave_town',
+    step_bronze_book: 'step_bronze_compass',
+    step_bronze_compass: 'step_battery',
+    step_battery: 'step_substation',
+    step_fuse: 'step_leave_town',
+    step_fire_hose: 'step_put_out_fire',
+    step_oil_additive: 'step_leave_town',
+    step_tower_keys: 'step_clock_door',
+    step_music_box: 'step_clock_door',
+    step_silver_gear: 'step_bell',
+    step_gold_gear: 'step_bell',
+    step_tape: 'step_sickroom_key',
+    step_sickroom_key: 'step_vaccine_base',
+    step_vaccine_base: 'step_vaccine',
+    step_vaccine: 'step_cure',
+    step_park_office: 'step_main_gate',
+    step_graveyard_key: 'step_cabin',
+    step_rear_key: 'step_rear_gate',
+    step_system_disk: 'step_treatment',
+    step_card_key: 'step_radio_tower',
+};
+/** The hook opens one of the two places the second gem may be in. */
+const NOT_ALWAYS_NEEDED = ['step_fire_hook'];
+
 /* who is met, what becomes of them, what the fights are with, and that the player chooses or is somebody else for a while */
 const NEVER = /\b(Jill|Carlos|Nikolai|Nicholai|Mikhail|Brad|Dario|Tyrell|Murphy|Marvin|Nemesis|Umbrella|U\.B\.C\.S\.|S\.T\.A\.R\.S\. member|Grave Digger|worm|boss|monster|mutat\w+|betray\w*|dies|killed|infected|missile|nuclear|explo\w+|choose|choice\w*|decide\w*)\b/i;
 /* said of a thing the game deals out, and not of the player */
@@ -93,6 +130,27 @@ describe('Resident Evil 3: what to do next', () => {
         /* the second of the two places the gem may be in */
         const cellar = andThen(upTo('step_green_gem'), leaves(stepOf('step_green_gem'), 'first', [{ kind: 'pickups', mark: 64 }]));
         expect(nextAfter(cellar)).toBe('step_city_gate');
+    });
+
+    it('RE3-25: what a later step asks for, left behind, is Next at every step until that one, with where it is', () => {
+        /* every step that has the player take something is in one of the two lists, so a new one has to be put there */
+        const takes = MAIN.filter(s => s.done.flat().some(sign => sign.kind === 'pickups' || (sign.kind === 'held' && !isFirstsWeapon(sign) && !isSecondsWeapon(sign)))).map(s => s.id);
+        expect([...Object.keys(ASKED_FOR_BY), ...NOT_ALWAYS_NEEDED].sort()).toEqual([...takes].sort());
+        let left = 0;
+        for (const [id, by] of Object.entries(ASKED_FOR_BY)) for (const later of MAIN.slice(at(id) + 1, at(by) + 1)) {
+            const state = stateAfter(upTo(later.id, id));
+            expect(nextIn(state), `${id} left, come to ${later.id}`).toBe(id);
+            expect(isOpen(id, state), id).toBe(true);
+            left++;
+        }
+        expect(left).toBeGreaterThan(50);
+    });
+
+    it('RE3-25: a step that waits for another shows the ones after it all the same', () => {
+        const without = stateAfter(upTo('step_filling_station', 'step_rusted_crank'));
+        expect(isOpen('step_filling_station', without)).toBe(true);
+        expect(doneIds(without)).not.toContain('step_cable_car');
+        expect(doneIds(stateAfter(andThen(upTo('step_filling_station', 'step_rusted_crank'), leaves(stepOf('step_rusted_crank'), 'first'))))).toContain('step_cable_car');
     });
 
     it('RE3-25: a step done out of turn is told, though the one before it is left', () => {

@@ -27,6 +27,9 @@ export interface Re3Step {
     readonly done: readonly (readonly Re3Sign[])[];
     /** Why nothing ends it: the last step alone. */
     readonly untracked?: string;
+    /** For a chapter's last step that can be done early: the steps before it that a later chapter needs. Its tick waits for them,
+     * since Next leaves a chapter for good once its last step is done. */
+    readonly waitsFor?: readonly Re3Step['id'][];
     /** For a detour: the step after which it can be done. */
     readonly after?: Re3Step['id'];
 }

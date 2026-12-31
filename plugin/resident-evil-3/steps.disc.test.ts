@@ -114,6 +114,22 @@ describe.runIf(DISC)("Resident Evil 3: the walkthrough, against the disc's own s
         expect(checked.size).toBeGreaterThan(6);
     });
 
+    it('RE3-25: a chapter’s last step waits for just what a later chapter’s scripts take, and no lock or script asks for on the way there', () => {
+        const main = RE3_CHAPTERS.filter(c => !c.optional);
+        /* the last that goes there: the cable car is looked into in one and mended in the next */
+        const chapterOf = (room: string): number => main.map(c => c.steps.some(s => s.room === room)).lastIndexOf(true);
+        const waits = main.flatMap((chapter, c) => chapter.steps.slice(0, -1).filter(step => signsOf(step).some(sign => {
+            if (sign.kind !== 'pickups' || sign.item === undefined) return false;
+            const things = numbersOf([sign.item]);
+            const takenIn = disc.rooms.filter(r => r.takesAway.some(item => things.includes(item))).map(re3NameOf);
+            const isKey = locks().some(l => things.includes(l.key));
+            const asksForMark = disc.rooms.filter(r => [...r.doors, ...r.things].some(x => x.when.some(w => w.tests.some(t => t?.bank === RE3_BANK.pickups && t.mark === sign.mark)))).map(re3NameOf);
+            return takenIn.length > 0 && takenIn.every(room => chapterOf(room) > c) && !isKey && asksForMark.every(room => room === step.room);
+        })).map(step => [chapter.steps.at(-1)?.id, step.id]));
+        expect(waits.length).toBeGreaterThan(2);
+        expect(main.flatMap(c => c.steps.flatMap(s => (s.waitsFor ?? []).map(w => [s.id, w])))).toEqual(waits);
+    });
+
     it('RE3-28: every step has its mark on a page of its own area', () => {
         const strays = RE3_AREAS.flatMap(area => pinsIn(area).filter(p => p.goal && p.goal.locationId !== area).map(p => p.id));
         expect(strays).toEqual([]);

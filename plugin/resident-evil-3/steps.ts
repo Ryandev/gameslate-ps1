@@ -56,6 +56,9 @@ function overBy(step: Re3Step, chapter: Re3Chapter): Condition {
     return any(ways);
 }
 
+/** Its tick: it waits for the steps that a later chapter needs too. What comes after it is come to all the same. */
+const tickOf = (placed: Placed): Condition => all([re3StepOver(placed), ...(placed.step.waitsFor ?? []).map(id => re3StepOver(placedOf(id)))]);
+
 /** The step that has to be over before this one is come to. */
 function before({ step, chapter }: Placed): Placed | undefined {
     if (step.after !== undefined) return placedOf(step.after);
@@ -98,7 +101,7 @@ function stepOf(placed: Placed): Walkthrough['chapters'][number]['steps'][number
         pinId: re3StepPin(step),
         when: IN_PLAY,
         revealWhen: re3CameTo(step.id),
-        done: re3StepOver(placed),
+        done: tickOf(placed),
     };
 }
 

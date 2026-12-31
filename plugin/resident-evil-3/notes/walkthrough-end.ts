@@ -23,7 +23,7 @@ export const RE3_END: readonly Re3Chapter[] = [
         title: 'Inside the factory',
         steps: [
             { id: 'step_facility_key', title: 'Get to the control room', place: '2F, the control room', text: 'From the entrance on 2F, the Facility Key in the resting room’s cupboard opens it. From the drains on 1F, go on past the pool and take the lift up.', room: '503', done: [[undone(31), been('503')]] },
-            { id: 'step_system_disk', title: 'Take the disk from the panel', place: '2F, the control room', text: 'It is in the big control panel.', room: '503', done: [[held('system-disk'), undone(35), been('509')]] },
+            { id: 'step_system_disk', title: 'Take the disk from the panel', place: '2F, the control room', text: 'It is in the big control panel.', room: '503', done: [[held('system-disk'), been('509')]] },
             { id: 'step_steam', title: 'Power the safety system', place: '2F, the steam room', text: 'Work the switches round the room until no steam stands between you and the panel on the wall, and turn the power on.', room: '502', done: [[been('506'), undone(35)]] },
             { id: 'step_water_check', title: 'Pass the water check', place: '1F, the water control room', text: 'Take the Water Sample from the wall of the monitoring room on the way, and use it on the machine. Move the three waves until they add up to the one above. If the door in the control room stays shut after it, the steam room’s power is still off.', room: '506', done: [[undone(35)]] },
             { id: 'step_treatment', title: 'Go through the treatment room', place: '2F, the entry to the treatment room', text: 'Put the System Disk in the panel by the door. Load your best weapon and save before you go in.', room: '508', done: [[been('509')]] },
