@@ -5,6 +5,7 @@ import type { Ff7Frame, Ff7Picture } from './background.js';
 import { readFf7FieldFinds } from './field-finds.js';
 import { readFf7People } from './field-people.js';
 import type { Ff7Camera, Ff7Field, FieldPoint } from './field-file.js';
+import { ff7WayPin, ff7WaysOut, readFf7Ways, type Ff7Beyond } from './field-ways.js';
 import { ff7FindPins } from './find-pins.js';
 import { FF7_REGISTRY_LOCATIONS, FF7_WORLD_ID, ff7IsWorldField } from './places.js';
 import { ff7BossPins } from './bosses.js';
@@ -49,30 +50,39 @@ function wayOut(here: string, toField: number, nameOf: (field: number) => string
     return { label: there === here ? `Another part of ${here}` : `To ${there}`, area: `field-${toField}` };
 }
 
-function exitPins(field: number, exits: Ff7Field['exits'], nameOf: (field: number) => string): MapLandmark[] {
-    return exits.map(({ slot, line: [a, b], toField }) => ({
-        id: `exit_f${field}_${slot}`,
+/** The ways out of the field's own table, then those its scripts make. */
+function exitPins(field: number, { exits, script }: Pick<Ff7Field, 'exits' | 'script'>, beyond: Ff7Beyond): MapLandmark[] {
+    const pin = (id: string, toField: number, spot: FieldPoint): MapLandmark => ({
+        id,
         /* its name waits until the player has been there */
-        ...wayOut(nameOf(field), toField, nameOf),
-        world: placeOf([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2]),
+        ...wayOut(beyond.nameOf(field), toField, beyond.nameOf),
+        world: placeOf(spot),
         kind: 'exit',
-    }));
+    });
+    const inTable = exits.map(({ slot, line: [a, b], toField }) => ({ slot, toField, spot: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2] as const }));
+    return [
+        ...inTable.map(({ slot, toField, spot }) => pin(`exit_f${field}_${slot}`, toField, spot)),
+        ...ff7WaysOut(field, readFf7Ways(script), inTable, beyond).map(({ person, spot, toField }) => pin(ff7WayPin(field, person), toField, spot)),
+    ];
 }
+
+/** For a field looked at alone. */
+const ALONE: Ff7Beyond = { nameOf: field => `Field ${field}`, leadsTo: () => false };
 
 export const ff7PictureOutput = (number: number, picture: Ff7Picture): AssetOutput => paintedPicture(`field-${number}`, picture, picture.pixels);
 
 /** One field's floor, framed as its picture is: the outline of where one can walk, and its pins. */
-export function ff7Floor(number: number, field: Ff7Field, frame: Ff7Frame, nameOf: (field: number) => string = n => `Field ${n}`): PaintedFloor {
+export function ff7Floor(number: number, field: Ff7Field, frame: Ff7Frame, beyond: Ff7Beyond = ALONE): PaintedFloor {
     return paintedFloor({
         id: `field-${number}`,
-        name: nameOf(number),
+        name: beyond.nameOf(number),
         rooms: [number],
         headingOffsetDeg: FF7_HEADING_OFFSET_DEG,
         headingSign: FF7_HEADING_SIGN,
         camera: paintedBy(field.cameras[0]),
         frame,
         ground: field.triangles.map(([a, b, c]): GroundTriangle => [placeOf(a), placeOf(b), placeOf(c)]),
-        pins: withFf7Goals(number, withFf7People(number, [...exitPins(number, field.exits, nameOf), ...ff7FindPins(number, readFf7FieldFinds(field.script), placeOf), ...ff7BossPins(number, field.script, placeOf), ...ff7QuestPins(number, field.script, placeOf)], readFf7People(field.script), placeOf), field.script, placeOf),
+        pins: withFf7Goals(number, withFf7People(number, [...exitPins(number, field, beyond), ...ff7FindPins(number, readFf7FieldFinds(field.script), placeOf), ...ff7BossPins(number, field.script, placeOf), ...ff7QuestPins(number, field.script, placeOf)], readFf7People(field.script), placeOf), field.script, placeOf),
         corner: `cal_f${number}`,
         heightsReach: HEIGHTS_REACH,
     });

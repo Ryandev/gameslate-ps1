@@ -127,3 +127,7 @@ Four stars, asked by the maintainer on 2026-12-31. First, that Next can't be lef
   place. A hunt is told once it can begin.
 - **FF7-44** Every side quest says what it needs, opens its place on the Map where it has one, and is lost only once it
   really is. Whoever a quest turns on has a pin there, from when the quest may be told until it can't be done.
+- **FF7-45** A way out that a field's scripts make (a door, a ladder, a lift) is marked as those of the field's own table are,
+  and a tap opens the map beyond, where the field beyond leads back. A line where the story carries the player off is none, and one
+  that may lead to places of several names isn't marked. Nine in ten of the places one walks between have a way out marked.
+  The World Map's towns have their names and no door each: with both, a phone had room for seven names of eleven.

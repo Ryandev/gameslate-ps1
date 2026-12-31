@@ -62,6 +62,11 @@ describe('Final Fantasy VII: the cards of its enemies', () => {
         expect(kind('Aa', 1)).toBeUndefined();
     });
 
+    it('FF7-42: lists them as they are met, a place’s great ones after its others', () => {
+        const mixed = [enemy('Malboro', 44), enemy('Aps', 18), enemy('Vice', 7), enemy('Guard Scorpion', 12), enemy('MP', 2), enemy('Hedgehog Pie', 6)];
+        expect(Object.values(ff7EnemyNotes(mixed).actors).map(a => a.name)).toEqual(['MP', 'Guard Scorpion', 'Hedgehog Pie', 'Vice', 'Aps', 'Malboro']);
+    });
+
     it('FF7-42: has a place for every kind with a name, and a way to win for every great one', () => {
         const levels = FF7_ENEMY_PLACES.flatMap(({ foes, bosses }) => [...foes, ...Object.keys(bosses)]);
         const plain = new Set(levels.map(name => name.replace(/-\d+$/, '')));

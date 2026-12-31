@@ -36,6 +36,20 @@ function hiddenUnless(when: readonly Ff7When[]): Pick<MapLandmark, 'hiddenWhen'>
     return ways.some(way => way.length === 0) ? {} : { hiddenWhen: { not: { any: ways.map((all): Condition => ({ all })) } } };
 }
 
+/**
+ * Someone's pin beside the others on their spot, for two there take each other's tap. A fight's pin stands for whoever it is with, whose own
+ * name may tell the story; a side quest's does while it is there, and before and after it they have their own.
+ */
+function besides(pin: MapLandmark, onSpot: readonly MapLandmark[]): MapLandmark[] {
+    if (onSpot.some(p => p.category === PIN_CATEGORIES.bosses)) return [];
+    const quests = onSpot.filter(p => p.category === PIN_CATEGORIES.side_quests);
+    if (quests.length === 0) return [pin];
+    const gone = quests.flatMap(({ hiddenWhen }) => (hiddenWhen === undefined ? [] : [hiddenWhen]));
+    /* one that is always there leaves them no time of their own */
+    if (gone.length < quests.length) return [];
+    return [{ ...pin, hiddenWhen: { any: [...(pin.hiddenWhen === undefined ? [] : [pin.hiddenWhen]), { not: { all: gone } }] } }];
+}
+
 /** A field's pins with its people's. A shop's keeper has a pin already, and what else is known of them goes on its card. */
 export function withFf7People(field: number, pins: readonly MapLandmark[], people: Ff7FieldPeople, placeOf: (spot: FieldPoint) => [number, number, number]): MapLandmark[] {
     const { saves, rests } = people;
@@ -57,5 +71,5 @@ export function withFf7People(field: number, pins: readonly MapLandmark[], peopl
         const context = does(person);
         return stands.map(({ spot, when }, at): MapLandmark => ({ id: ff7StandingPin(field, person, at), world: placeOf(spot), ...look, ...(context === '' ? {} : { context }), ...hiddenUnless(when) }));
     });
-    return [...pins.map(pin => ({ ...pin, ...(keepers.get(pin.id) ? { context: keepers.get(pin.id) } : {}) })), ...more];
+    return [...pins.map(pin => ({ ...pin, ...(keepers.get(pin.id) ? { context: keepers.get(pin.id) } : {}) })), ...more.flatMap(pin => besides(pin, pins.filter(p => p.world.join() === pin.world.join())))];
 }

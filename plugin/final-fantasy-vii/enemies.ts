@@ -1,7 +1,7 @@
 import { guardNotNull, type ActorFacts, type ActorNotesFile, type AssetOutput } from '@mabelguide/sdk';
 import { FF7_ENEMY, FF7_SCENE } from './addresses.js';
 import { FF7_ELEMENTS, ff7EnemyKey } from './enemy-names.js';
-import { ff7EnemyMet, type Ff7EnemyMet } from './enemy-places.js';
+import { ff7EnemyMet, ff7EnemyOrder, type Ff7EnemyMet } from './enemy-places.js';
 import { ff7EnemyTip } from './enemy-tips.js';
 import { gunzip } from './gunzip.js';
 import { readFf7Text } from './text.js';
@@ -103,7 +103,9 @@ export function ff7EnemyNotes(records: readonly Ff7EnemyRecord[], metAt: (name: 
         byKey.set(key, [...(byKey.get(key) ?? []), record]);
     }
     const actors: Record<string, ActorFacts> = {};
-    for (const [key, same] of byKey) {
+    const order = ([, [first]]: readonly [string, readonly Ff7EnemyRecord[]]): number => (first ? ff7EnemyOrder(first.name, first.level) : 0);
+    const inOrder = [...byKey].sort((a, b) => order(a) - order(b) || (a[1][0]?.level ?? 0) - (b[1][0]?.level ?? 0));
+    for (const [key, same] of inOrder) {
         const [first] = same;
         if (!first) continue;
         /* a few of the disc's records are met nowhere, some of them left over from the Japanese game */

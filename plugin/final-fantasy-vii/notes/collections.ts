@@ -162,7 +162,7 @@ export const COLLECTIONS: readonly QuestList[] = [
     {
         id: 'last-limits',
         title: 'The last limit breaks',
-        intro: 'A manual teaches someone their last limit break only once they know all their others. The first of each level comes from beating enemies, and the second from using the first. Cait Sith has only two in all, and no manual.',
+        intro: 'A manual teaches someone their last limit break only once they know all their others. The first of each level comes from beating enemies, and the second from using the first. One of the party has only two in all, and no manual.',
         entries: [
             {
                 id: 'limit-aeris',

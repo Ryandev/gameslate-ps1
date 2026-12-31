@@ -94,12 +94,13 @@ describe.runIf(file !== undefined)('Final Fantasy VII: a real disc', () => {
 
     it('FF7-04: reads every field, and its camera puts the floor on its picture', { timeout: SWEEP_MS }, () => {
         withDisc(disc => {
+            const discs = new Ff7Discs([disc]);
             const failed: string[] = [];
             let [corners, onPicture] = [0, 0];
             for (const { field, floor, pixels } of listFf7Fields(disc)) {
                 try {
                     const read = readFf7Field(readFf7File(disc, floor));
-                    const { layer } = ff7Floor(field, read, paintFf7Field(read.tiles, readFf7File(disc, pixels)));
+                    const { layer } = ff7Floor(field, read, paintFf7Field(read.tiles, readFf7File(disc, pixels)), discs);
                     for (const [x, y, z] of read.triangles.flat()) {
                         const spot = layer.camera && seenThrough(layer.camera, [x, z, y]);
                         corners++;
@@ -136,6 +137,26 @@ describe.runIf(file !== undefined)('Final Fantasy VII: a real disc', () => {
             /* each kind is there, and a way out to the World Map opens on it */
             expect(labels.some(p => p.label.startsWith('Another part of '))).toBe(true);
             expect(new Set(labels.filter(p => p.label === 'To World Map').map(p => p.area))).toEqual(new Set(['world-map']));
+        });
+    });
+
+    it('FF7-45: nine in ten of the places one walks between have a way out marked, and no two lie on one spot', { timeout: SWEEP_MS }, () => {
+        withDisc(disc => {
+            const discs = new Ff7Discs([disc]);
+            const exits = new Map([...discs.fields.keys()].map(field => [
+                field,
+                buildFf7Part(ff7FieldLocation(field), discs).flatMap(o => (o.kind === 'location' ? (o.location.map?.layers[0]?.landmarks ?? []) : [])).filter(p => p.kind === 'exit'),
+            ]));
+            const leadTo = [...exits.values()].flat().flatMap(p => Number(/^field-(\d+)$/.exec(p.area ?? '')?.[1] ?? []));
+            const walked = new Set([...[...exits].filter(([, pins]) => pins.length > 0).map(([field]) => field), ...leadTo]);
+            const without = [...walked].filter(field => (exits.get(field) ?? []).length === 0);
+            expect(walked.size).toBeGreaterThan(500);
+            expect(without.length / walked.size).toBeLessThan(0.1);
+            /* the ones the scripts make lie apart from every other */
+            const stacked = [...exits].flatMap(([field, pins]) =>
+                pins.filter((p, i) => p.id.startsWith('way_') && pins.some((q, j) => i !== j && Math.hypot(p.world[0] - q.world[0], p.world[2] - q.world[2]) < 20)).map(p => `${field}: ${p.id}`),
+            );
+            expect(stacked).toEqual([]);
         });
     });
 

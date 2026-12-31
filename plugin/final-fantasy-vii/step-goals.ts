@@ -2,6 +2,7 @@ import { guard, guardNotNull, type MapLandmark } from '@mabelguide/sdk';
 import { ff7BossPinId } from './boss-fights.js';
 import type { FieldPoint } from './field-file.js';
 import { ff7PersonSpots } from './field-finds.js';
+import { ff7WayPin } from './field-ways.js';
 import { ff7ShopPin } from './find-pins.js';
 import { WALKTHROUGH } from './notes/walkthrough.js';
 import { ff7FieldLocation, FF7_WORLD_ID } from './places.js';
@@ -17,6 +18,8 @@ import type { Ff7Entrance } from './world-entrances.js';
 type Goal =
     /** A way out, by its slot in the field's own list. */
     | { readonly exit: number }
+    /** A way out that a line's script makes (`field-ways.ts`), by its place among the field's people. */
+    | { readonly way: number }
     /** One of the great fights (`boss-fights.ts`), or a shop, by whoever keeps it. */
     | { readonly boss: string }
     | { readonly shop: number }
@@ -36,19 +39,19 @@ export const FF7_STEP_GOALS: Readonly<Record<string, Goal>> = {
     step_sector8_streets: { exit: 0 },
     step_train_home: { standing: 34, at: 1 },
     step_seventh_heaven: { person: 20, spot: 1 },
-    step_bar_night: { person: 8 },
+    step_bar_night: { way: 8 },
     step_sector7_shops: { shop: 9 },
     step_board_train: { person: 17, spot: 1 },
     step_train_cars: { person: 29 },
-    step_tunnel_vent: { person: 2 },
-    step_reactor5_bomb: { person: 6 },
+    step_tunnel_vent: { way: 2 },
+    step_reactor5_bomb: { way: 6 },
     step_reactor5_buttons: { person: 6 },
     step_reactor5_bridge: { person: 1 },
     step_church: { person: 6 },
-    step_church_barrels: { person: 1 },
+    step_church_barrels: { way: 1 },
     step_sector5_town: { exit: 0 },
     step_leave_at_night: { exit: 0 },
-    step_sector6_playground: { person: 7 },
+    step_sector6_playground: { way: 7 },
     step_market_leads: { exit: 0 },
     step_market_dress: { person: 11 },
     step_market_wig: { person: 12 },
@@ -58,14 +61,14 @@ export const FF7_STEP_GOALS: Readonly<Record<string, Goal>> = {
     step_train_graveyard: { exit: 0 },
     step_pillar: { exit: 1 },
     step_back_to_aeris_house: { standing: 8, at: 4 },
-    step_hq_way_in: { person: 15 },
+    step_hq_way_in: { way: 15 },
     step_hq_59_60: { person: 24 },
     step_hq_61: { person: 12 },
     step_hq_62: { standing: 26, at: 0 },
     step_hq_63_64: { exit: 1 },
     step_hq_65: { person: 20 },
     step_hq_66: { person: 25 },
-    step_hq_67_68: { person: 11 },
+    step_hq_67_68: { way: 11 },
     step_hq_leave: { person: 14 },
     step_cells: { person: 9 },
     step_blood_trail: { exit: 0 },
@@ -86,31 +89,31 @@ export const FF7_STEP_GOALS: Readonly<Record<string, Goal>> = {
     step_ship_engine: { boss: 'ship' },
     step_costa_del_sol: { exit: 6 },
     step_mt_corel: { exit: 1 },
-    step_north_corel: { person: 4 },
-    step_corel_prison: { person: 15 },
+    step_north_corel: { way: 4 },
+    step_corel_prison: { way: 15 },
     step_junkyard: { person: 8 },
     step_chocobo_race: { exit: 0 },
     step_gongaga: { exit: 0 },
     step_cosmo_elder: { person: 7 },
-    step_cosmo_fire: { person: 16 },
-    step_cave_gi: { person: 24 },
+    step_cosmo_fire: { way: 16 },
+    step_cave_gi: { way: 24 },
     step_nibelheim: { into: 284 },
     step_shinra_mansion: { exit: 4 },
     step_mt_nibel: { person: 10 },
     step_rocket_plane: { exit: 1 },
     step_rocket_captain: { person: 6 },
     step_rocket_visit: { person: 23, spot: 4 },
-    step_rocket_escape: { person: 5 },
+    step_rocket_escape: { way: 5 },
     step_keystone_clue: { into: 79 },
     step_keystone: { person: 5 },
-    step_saucer_night: { person: 13 },
-    step_temple_gate: { person: 6 },
+    step_saucer_night: { way: 13 },
+    step_temple_gate: { way: 6 },
     step_temple_maze: { exit: 2 },
-    step_temple_stones: { person: 16 },
+    step_temple_stones: { way: 16 },
     step_temple_clock: { exit: 1 },
-    step_temple_doors: { person: 15 },
-    step_temple_murals: { person: 7 },
-    step_temple_exit: { person: 4 },
+    step_temple_doors: { way: 15 },
+    step_temple_murals: { way: 7 },
+    step_temple_exit: { way: 4 },
     step_gongaga_wake: { person: 11 },
     step_bone_village: { shop: 4 },
     step_sleeping_forest: { exit: 3 },
@@ -121,7 +124,7 @@ export const FF7_STEP_GOALS: Readonly<Record<string, Goal>> = {
     step_icicle_inn: { exit: 5 },
     step_snowboard: { person: 10 },
     step_holzoff: { exit: 0 },
-    step_gaea_lower: { person: 4 },
+    step_gaea_lower: { way: 4 },
     step_gaea_upper: { exit: 1 },
     step_crater_path: { exit: 1 },
     step_crater_wind: { exit: 2 },
@@ -135,20 +138,20 @@ export const FF7_STEP_GOALS: Readonly<Record<string, Goal>> = {
     step_fort_condor_last: { person: 29 },
     step_mideel_return: { person: 2, spot: 2 },
     step_junon_reactor: { exit: 0 },
-    step_junon_airport: { person: 16 },
+    step_junon_airport: { way: 16 },
     step_rocket_launch: { person: 3 },
     step_cosmo_huge_materia: { person: 7 },
     step_capital_return: { exit: 0 },
     step_key_to_crystal: { exit: 0 },
     step_raid_ducts: { exit: 0 },
-    step_raid_tunnels: { person: 15 },
-    step_raid_hq: { person: 15 },
+    step_raid_tunnels: { way: 15 },
+    step_raid_hq: { way: 15 },
     step_raid_left: { boss: 'proud_clod' },
-    step_raid_cannon: { person: 3 },
-    step_disc3_prepare: { person: 5 },
-    step_final_descent: { person: 3 },
+    step_raid_cannon: { way: 3 },
+    step_disc3_prepare: { way: 5 },
+    step_final_descent: { way: 3 },
     step_final_split: { exit: 1 },
-    step_final_meeting: { person: 13 },
+    step_final_meeting: { way: 12 },
     step_final_platforms: { person: 12 },
     step_final_battle: { person: 12 },
 };
@@ -161,6 +164,7 @@ export function ff7GoalPin(step: string): string {
     const [goal, field] = [FF7_STEP_GOALS[step], FF7_STEP_PLACE[step]];
     if (!goal || typeof field !== 'number') return `goal_${step}`;
     if ('exit' in goal) return `exit_f${field}_${goal.exit}`;
+    if ('way' in goal) return ff7WayPin(field, goal.way);
     if ('boss' in goal) return ff7BossPinId(goal.boss);
     if ('shop' in goal) return ff7ShopPin(field, goal.shop);
     if ('standing' in goal) return ff7StandingPin(field, goal.standing, goal.at);

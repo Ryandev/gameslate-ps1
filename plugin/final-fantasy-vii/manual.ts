@@ -4,7 +4,7 @@ import { ff7FaceIcon } from './icons.js';
 import { COMMANDS, LIMITS, MAGIC, type MoveGroup } from './notes/moves.js';
 import { BACKSTORY, PEOPLE, STORY, type StoryPart } from './notes/story.js';
 import { FF7_CALLOUTS, FF7_SCREEN_ICON } from './on-screen.js';
-import { FF7_PEOPLE, FF7_PERSON_NAMED } from './things.js';
+import { FF7_PERSON_NAMED } from './things.js';
 
 /*
  * The Ref page read like the game's own manual (FF7-41): the words are in `notes/`, and here is when each may be read. A part of
@@ -44,7 +44,7 @@ export const FF7_MANUAL_REFERENCE: ReferenceSection[] = [
     section('story-so-far', 'The story so far', STORY.map(storyEntry)),
     section('people', 'Who is who', people),
     section('magic', 'Magic and commands', [...MAGIC, ...COMMANDS].map(moveEntry), 'A spell stands under the materia that teaches it, in the order it comes as the materia grows.'),
-    section('limits', 'Limit breaks', LIMITS.map(moveEntry), `Everyone has their own. ${FF7_PEOPLE[6]} has two and ${FF7_PEOPLE[7]} four, and the others have seven each.`),
+    section('limits', 'Limit breaks', LIMITS.map(moveEntry), 'Everyone has their own, and most have seven. The bar fills up as they are hurt.'),
 ];
 
 /** The pages, in the order of the bar. */
@@ -57,7 +57,8 @@ export const FF7_MANUAL: Manual = {
         { id: 'enemies', title: 'Enemies', kind: 'bestiary', ref: FF7_ENEMY_LIST },
         { id: 'fights', title: 'Story fights', kind: 'items', ref: 'story-fights' },
         { id: 'magic', title: 'Magic', kind: 'items', ref: 'magic' },
-        { id: 'limits', title: 'Limits', kind: 'items', ref: 'limits' },
+        /* a page of people, for that is whose they are, and a list of things greys whatever isn't ticked */
+        { id: 'limits', title: 'Limits', kind: 'people', ref: 'limits' },
         { id: 'last_limits', title: 'Last limits', kind: 'items', ref: 'last-limits' },
         { id: 'summons', title: 'Summons', kind: 'items', ref: 'summons' },
         { id: 'enemy_skills', title: 'Enemy skills', kind: 'items', ref: 'enemy-skills' },

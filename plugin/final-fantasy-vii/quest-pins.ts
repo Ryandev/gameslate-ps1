@@ -1,4 +1,4 @@
-import { guardNotNull, type MapLandmark } from '@mabelguide/sdk';
+import { guardNotNull, type Condition, type MapLandmark } from '@mabelguide/sdk';
 import type { FieldPoint } from './field-file.js';
 import { ff7PersonSpots } from './field-finds.js';
 import { PIN_CATEGORIES } from './pin-categories.js';
@@ -16,6 +16,8 @@ export function ff7QuestPins(field: number, script: Uint8Array, placeOf: (spot: 
         const mission = FF7_SIDE_MISSIONS.missions.find(m => m.id === id.replaceAll('-', '_'));
         guardNotNull(mission, () => `Missions has no side quest ${id}`);
         const { title, detail, done, failed, revealWhen } = mission;
+        /* until it may be told it isn't there at all: a mark with a question for a name says that something is, and nothing of use */
+        const away: Condition[] = [...(failed === undefined ? [] : [failed]), ...(revealWhen === undefined ? [] : [{ not: revealWhen }])];
         return {
             id: ff7QuestPinId(id),
             label: title,
@@ -25,7 +27,7 @@ export function ff7QuestPins(field: number, script: Uint8Array, placeOf: (spot: 
             tint: 'orange',
             ...(detail === undefined ? {} : { context: detail }),
             collectedBy: done,
-            ...(failed === undefined ? {} : { hiddenWhen: failed }),
+            ...(away.length === 0 ? {} : { hiddenWhen: { any: away } }),
             ...(revealWhen === undefined ? {} : { revealWhen, contextRevealWhen: revealWhen }),
         };
     });

@@ -7,6 +7,7 @@ import { FF7_ENEMIES_ASSET, FF7_FIGHTS_FILE, ff7EnemyCards } from './enemies.js'
 import { findFf7File, listFf7Fields, readFf7File, type Ff7FieldFiles } from './disc-files.js';
 import { readFf7Field, type Ff7Field } from './field-file.js';
 import { readFf7FieldWords } from './field-script.js';
+import { readFf7Ways } from './field-ways.js';
 import { ff7Icons } from './icons.js';
 import type { PaintedFloor } from '../painted-room.js';
 import { ff7MarshPins } from './bosses.js';
@@ -14,7 +15,7 @@ import { ff7Floor, ff7PictureOutput } from './map.js';
 import { ff7WorldGoalPins } from './step-goals.js';
 import { ff7PlaceName } from './place-names.js';
 import { ff7ReachedWhen } from './place-story.js';
-import { ff7FieldLocation, FF7_WORLD_ID } from './places.js';
+import { ff7FieldLocation, ff7IsWorldField, FF7_WORLD_ID } from './places.js';
 import { ff7Entrances } from './world-entrances.js';
 import { ff7Marsh, ff7WorldMap, ff7WorldNames, paintFf7World } from './world-map.js';
 
@@ -48,6 +49,8 @@ function fieldsOf(discs: readonly Disc[]): Map<number, FieldOnDisc> {
 export class Ff7Discs {
     readonly fields: ReadonlyMap<number, FieldOnDisc>;
     private readonly names = new Map<number, readonly string[]>();
+    /** Where each field read so far leads, by its own table and by its scripts. */
+    private readonly ways = new Map<number, ReadonlySet<number>>();
 
     constructor(private readonly discs: readonly Disc[]) {
         this.fields = fieldsOf(discs);
@@ -63,6 +66,7 @@ export class Ff7Discs {
         const { disc, floor } = this.filesOf(field);
         const read = readFf7Field(readFf7File(disc, floor));
         this.names.set(field, readFf7FieldWords(read.script).names);
+        this.ways.set(field, new Set([...read.exits.map(e => e.toField), ...readFf7Ways(read.script).toFields]));
         return read;
     }
 
@@ -81,9 +85,16 @@ export class Ff7Discs {
 
     readonly nameOf = (field: number): string => ff7PlaceName(field, this.namesOf);
 
+    /** Whether one field has a way to another; the World Map's own have no scripts to ask, and lead everywhere. */
+    readonly leadsTo = (from: number, to: number): boolean => {
+        if (ff7IsWorldField(from)) return true;
+        this.namesOf(from);
+        return this.ways.get(from)?.has(to) ?? false;
+    };
+
     private floorOf(field: number): PaintedFloor & { readonly read: Ff7Field } {
         const read = this.read(field);
-        return { ...ff7Floor(field, read, frameOfFf7Tiles(readFf7Tiles(read.tiles)), this.nameOf), read };
+        return { ...ff7Floor(field, read, frameOfFf7Tiles(readFf7Tiles(read.tiles)), this), read };
     }
 
     fieldMap(field: number): AssetOutput[] {

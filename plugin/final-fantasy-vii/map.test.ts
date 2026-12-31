@@ -274,7 +274,7 @@ describe('Final Fantasy VII: a field on the Map', () => {
         const triggers = triggerBytes([across(0, 124), across(1, 77), across(2, 1), across(3, 64), across(4, 65)]);
         const field = readFf7Field(datBytes({ triggers }));
         const names: Readonly<Record<number, string>> = { 123: 'Old Mill', 124: 'Old Mill', 77: 'Harbour' };
-        const { layer } = ff7Floor(123, field, paintFf7Field(field.tiles, mimBytes()), n => names[n] ?? `Field ${n}`);
+        const { layer } = ff7Floor(123, field, paintFf7Field(field.tiles, mimBytes()), { nameOf: n => names[n] ?? `Field ${n}`, leadsTo: () => false });
         expect(layer.landmarks.filter(p => p.kind === 'exit').map(p => [p.label, p.area])).toEqual([
             ['Another part of Old Mill', 'field-124'],
             ['To Harbour', 'field-77'],

@@ -186,6 +186,15 @@ export interface Ff7EnemyMet {
 }
 
 /** Where this kind is met; null for one that is met nowhere. */
+/** Where in the list a kind comes: by the first part of the world that has it, a place's great ones after its others. */
+export function ff7EnemyOrder(name: string, level: number): number {
+    const names = [name, `${name}-${level}`];
+    const [foe, boss] = [(p: Ff7EnemyPlace) => names.some(n => p.foes.includes(n)), (p: Ff7EnemyPlace) => names.some(n => n in p.bosses)];
+    const first = FF7_ENEMY_PLACES.findIndex(p => foe(p) || boss(p));
+    const place = FF7_ENEMY_PLACES[first];
+    return place === undefined ? 2 * FF7_ENEMY_PLACES.length : 2 * first + (foe(place) ? 0 : 1);
+}
+
 export function ff7EnemyMet(name: string, level: number): Ff7EnemyMet | null {
     const names = [name, `${name}-${level}`];
     const met = FF7_ENEMY_PLACES.flatMap(place => {

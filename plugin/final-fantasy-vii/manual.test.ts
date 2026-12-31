@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { heldBack, stateAt } from './guide.fixtures.js';
 import { ff7Pack } from './pack.js';
 import { FF7_STORY_POINTS } from './story.js';
+import { FF7_PEOPLE } from './things.js';
 
 const { catalogue } = ff7Pack;
 const POINTS = [...FF7_STORY_POINTS].sort((a, b) => a - b);
@@ -38,6 +39,12 @@ describe('Final Fantasy VII: the Manual', () => {
         });
         expect(early).toEqual([]);
         expect(people.filter(p => p.from === Infinity)).toEqual([]);
+    });
+
+    it('FF7-41: names nobody in a page’s opening words, which everyone sees from the start', () => {
+        const intros = catalogue.reference.map(({ intro = '' }) => intro);
+        expect(intros.filter(Boolean).length).toBeGreaterThan(0);
+        expect(FF7_PEOPLE.filter(name => name !== 'Cloud' && intros.some(intro => new RegExp(`\\b${name}\\b`).test(intro)))).toEqual([]);
     });
 
     it('FF7-41: has a picture of a fight’s display with a number at each thing it tells of', () => {

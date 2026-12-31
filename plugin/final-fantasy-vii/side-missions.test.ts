@@ -207,11 +207,12 @@ describe('Final Fantasy VII: the side quests in Missions', () => {
         const [pin, more] = ff7QuestPins(342, peopleBytes(people), ([x, y, z]) => [x, z, y]);
         expect(more).toBeUndefined();
         const { title, detail, done, revealWhen } = mission('quest_kalm_traveller');
-        expect(pin).toMatchObject({ id: 'side_quest_kalm_traveller', label: title, context: detail, world: [1, 3, 2], collectedBy: done, revealWhen, contextRevealWhen: revealWhen });
+        expect(pin).toMatchObject({ id: 'side_quest_kalm_traveller', label: title, context: detail, world: [1, 3, 2], collectedBy: done, revealWhen, contextRevealWhen: revealWhen, hiddenWhen: { any: [{ not: revealWhen }] } });
         expect(ff7QuestPins(341, peopleBytes(people), () => [0, 0, 0])).toEqual([]);
         expect(() => ff7QuestPins(342, peopleBytes([[[]]]), () => [0, 0, 0])).toThrow(/nobody where the side quest quest-kalm-traveller is/);
         /* one that can be lost leaves the Map with it */
         const [lost] = ff7QuestPins(79, peopleBytes(people), () => [0, 0, 0]);
-        expect(lost?.hiddenWhen).toEqual(mission('quest_great_gospel').failed);
+        const { failed, revealWhen: told } = mission('quest_great_gospel');
+        expect(lost?.hiddenWhen).toEqual({ any: [failed, { not: told }] });
     });
 });

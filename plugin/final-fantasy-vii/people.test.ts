@@ -81,6 +81,17 @@ describe('Final Fantasy VII: the people on the Map', () => {
         expect(pinsOf([keeper], [], [shop])).toEqual([{ ...shop, context: 'Tom. Gives everyone their HP and MP back. Saves the game for you.' }]);
     });
 
+    it('FF7-39: whoever a fight or a side quest is with has that pin alone', () => {
+        const [tom, ann] = [[...model, ...placed(1, 1, 1)], [...model, ...placed(9, 9, 9)]].map((setup, i) => [setup, say(2 * i)]);
+        const pin = (category: string): MapLandmark => ({ id: 'its_own', label: 'Boss', world: [1, 1, 1], kind: 'poi', category });
+        const others = (category: string) => pinsOf([tom ?? [], ann ?? []], [], [pin(category)]).slice(1).length;
+        expect(['bosses', 'side_quests', 'shops'].map(others)).toEqual([1, 1, 2]);
+        /* a quest that isn't told yet has no pin, and whoever it is with has their own until then */
+        const told = { not: { counter: 'storyProgress', gte: 500 } };
+        const both = pinsOf([tom ?? []], [], [{ ...pin('side_quests'), hiddenWhen: told }]);
+        expect([499, 500].map(story => shownIn(both, stateAt(story)))).toEqual([['who_f300_0_0'], ['its_own']]);
+    });
+
     it('FF7-39: each kind has its row in the Map’s list', () => {
         const rows = (ff7Pack.catalogue.pinCategories ?? []).map(c => c.id);
         expect(rows).toEqual(expect.arrayContaining(['people', 'saves', 'rests']));
