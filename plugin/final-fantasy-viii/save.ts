@@ -26,8 +26,6 @@ export interface Ff8Save {
     readonly seconds: number;
     readonly seedLevel: number;
     readonly story: number;
-    /** How far the World Map has come. */
-    readonly worldStage: number;
     /** Which of the field's people the player is. */
     readonly walker: number;
     /** Which of the four discs holds this part of the story. */
@@ -96,7 +94,6 @@ export function readFf8Save(save: Bytes): Ff8Save {
         seconds: save.readUInt32LE(FF8_SAVE.seconds),
         seedLevel: Math.floor(save.readUInt16LE(marks.at + FF8_SAVE.seed) / 100),
         story: save.readUInt16LE(marks.at + FF8_SAVE.story),
-        worldStage: save.readUInt8(marks.at + FF8_SAVE.worldStage) & 0x1f,
         walker: save.readUInt8(marks.at + FF8_SAVE.walkers),
         discNeeded: save.readUInt8(marks.at + FF8_SAVE.discNeeded),
         cards: [

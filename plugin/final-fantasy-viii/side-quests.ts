@@ -52,12 +52,12 @@ const numberOf = (names: readonly string[], name: string): number => {
 };
 const joined = (name: string): Condition => ({ has: `guardian_${numberOf(FF8_GUARDIANS, name)}` });
 const held = (name: string): Condition => ({ has: `item_${numberOf(FF8_ITEMS, name)}` });
-/** A rare card once won stays ticked when it is lost again, or made into something. The game keeps no such mark for the others. */
+/** A card that is held; and a rare one once won, though it was lost again or made into something. The game keeps no such mark for the others. */
 function won(name: string): Condition {
     const card = numberOf(FF8_CARDS, name);
     if (card < FF8_COMMON_CARDS) return { has: ff8CardId(card) };
     const rare = card - FF8_COMMON_CARDS;
-    return { bit: { set: FF8_CARDS_WON_SET, index: rare >> 3, mask: 1 << (rare & 7) } };
+    return { any: [{ has: ff8CardId(card) }, { bit: { set: FF8_CARDS_WON_SET, index: rare >> 3, mask: 1 << (rare & 7) } }] };
 }
 
 /* when each can first be done, by the story's count */

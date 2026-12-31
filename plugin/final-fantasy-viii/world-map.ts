@@ -3,7 +3,7 @@ import { blendFiner, FINER, highestGround, type ValuesOf } from '../highest-grou
 import { putColour } from '../psx-vram.js';
 import { VIEW_WIDTH } from '../topdown.js';
 import { FF8_HEADING_OFFSET_DEG, FF8_HEADING_SIGN } from './map.js';
-import { FF8_WORLD_STAGE, ff8FieldLocation, ff8WorldAt } from './places.js';
+import { FF8_WORLD_REDRAWN_AT, ff8FieldLocation, ff8WorldAt } from './places.js';
 import { FF8_WORLD, type Ff8Landing, type Ff8WorldFace, type Ff8WorldFiles } from './world-files.js';
 
 /*
@@ -91,6 +91,7 @@ export function ff8WorldMap(files: Ff8WorldFiles, stage: number, { names, pins }
     const viewBox: [number, number] = [VIEW_WIDTH, HEIGHT * SCALE];
     const { land, steep } = groundRuns(files, stage);
     const id = ff8WorldAt(stage);
+    const from = FF8_WORLD_REDRAWN_AT[stage - 1];
     const placeNames = names.filter(n => !pins.some(p => p.label === n.label));
     const { west, north } = FF8_WORLD;
     const corners: readonly (readonly [string, MapLandmark['world']])[] = [['nw', [west, 0, north]], ['ne', [west + WIDTH, 0, north]], ['sw', [west, 0, north + HEIGHT]]];
@@ -99,7 +100,7 @@ export function ff8WorldMap(files: Ff8WorldFiles, stage: number, { names, pins }
         drawing: { width: viewBox[0], height: viewBox[1], layers: [{ fill: LAND_FILL, paths: [land] }, { fill: STEEP_FILL, paths: [steep] }] },
         location: {
             name: 'World Map',
-            ...(stage > 0 ? { reachedWhen: { counter: FF8_WORLD_STAGE, gte: stage } } : {}),
+            ...(from === undefined ? {} : { reachedWhen: { counter: 'storyProgress', gte: from } }),
             map: {
                 viewBox,
                 hysteresisMs: HYSTERESIS_MS,

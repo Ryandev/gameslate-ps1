@@ -44,7 +44,6 @@ export function seedSave(write: (offset: number, size: 1 | 2 | 4, value: number)
     write(marks.at + FF8_SAVE.discNeeded, 1, DISC);
     write(marks.at + FF8_SAVE.seed, 2, 1099);
     write(marks.at + FF8_SAVE.story, 2, 350);
-    write(marks.at + FF8_SAVE.worldStage, 1, 2);
     write(marks.at + FF8_SAVE.walkers, 1, WALKER);
     write(marks.at + 450, 1, 0b10);
     write(cards.at, 1, 0x80 | 3);

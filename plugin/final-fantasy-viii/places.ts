@@ -4,7 +4,9 @@ export const FF8_WORLD_ID = 'world-map';
 /** The World Map as the story has it: one for each time it changes the ground. */
 export const FF8_WORLD_STAGES = [0, 1, 2, 3] as const;
 export const ff8WorldAt = (stage: number): string => (stage === 0 ? FF8_WORLD_ID : `${FF8_WORLD_ID}-${Math.min(stage, FF8_WORLD_STAGES.length - 1)}`);
-export const FF8_WORLD_STAGE = 'worldStage';
+/** The story's counts at which the game draws the World Map anew: the scripts change its ground beside each. */
+export const FF8_WORLD_REDRAWN_AT = [483, 570, 1750] as const;
+export const ff8WorldOf = (story: number): string => ff8WorldAt(FF8_WORLD_REDRAWN_AT.filter(at => at <= story).length);
 export const ff8FieldLocation = (field: number): string => `field-${field}`;
 /** Fields are numbered from here; a lower number is a way onto the World Map. */
 export const FF8_FIRST_FIELD = 72;

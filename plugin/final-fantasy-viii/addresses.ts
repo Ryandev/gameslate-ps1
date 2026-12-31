@@ -59,7 +59,6 @@ export const FF8_SAVE = {
     /** Inside the scripts' variables: the SeeD level is this in hundreds. */
     seed: 0x10,
     story: 0x100,
-    worldStage: 0x10a,
     drawPoints: 0x74,
     /** The disc this part of the story is on: with another in the drive the game asks for it. */
     discNeeded: 0xcc,

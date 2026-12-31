@@ -127,7 +127,7 @@ const SPECS = [
         /* a field's name comes with its map, from the player's disc */
         id: 'final-fantasy-viii',
         title: 'Final Fantasy VIII',
-        capabilities: ['location', 'map_2d', 'inventory', 'stats', 'chat_chips'],
+        capabilities: ['location', 'map_2d', 'inventory', 'objectives', 'stats', 'chat_chips'],
         locations: { 'world-map': { name: 'World Map' }, 'world-map-1': { name: 'World Map' }, 'world-map-2': { name: 'World Map' }, 'world-map-3': { name: 'World Map' } },
     },
     {

@@ -34,8 +34,7 @@ describe('FF8-01: a value is live only once a run has shown it', () => {
         expect(state?.inventory).toEqual(['item_1', 'item_33', 'guardian_0', 'guardian_2', 'card_0', 'card_76', 'card_78']);
         expect(state?.flagSets?.[FF8_MARKS_SET]?.[450]).toBe(0b10);
         expect(state?.flagSets).not.toHaveProperty(FF8_CARDS_WON_SET);
-        for (const id of ['storyProgress', 'worldStage']) expect(state?.counters).not.toHaveProperty(id);
-        /* the first of the World Maps, whichever the story is at */
+        expect(state?.counters).toMatchObject({ storyProgress: 350 });
         expect(poll(seedFf8Console(FF8_PROGRAM.world))).toMatchObject({ locationId: FF8_WORLD_ID, position: { x: 4000, z: -9000, headingDeg: 90 } });
         const fight = poll(seedFf8Console(FF8_PROGRAM.battle));
         expect(fight).toMatchObject({ locationId: 'field-232', flags: { inBattle: true }, counters: { who: 3 } });
@@ -80,7 +79,9 @@ describe('FF8-01: a value is live only once a run has shown it', () => {
         expect(known(seedFf8Console(), without('position'))).toMatchObject({ position: null, locationId: 'field-232' });
         const outside = seedFf8Console(FF8_PROGRAM.world);
         expect(known(outside, without('worldMap')).position).toBeNull();
-        /* the World Map's stage is the story's to say */
+        outside.write(FF8_RAM.save + FF8_SAVE.marks.at + FF8_SAVE.story, 2, 600);
+        expect(known(outside).locationId).toBe('world-map-2');
+        /* the first of the World Maps, till the story is read */
         expect(known(outside, without('story')).locationId).toBe(FF8_WORLD_ID);
         expect(stateOf(seedFf8Console(), without('place'))).toBeNull();
     });
@@ -92,7 +93,7 @@ describe('FF8-02: what is read, and from where', () => {
         expect(state).toMatchObject({ phase: 'in_stage', locationId: 'field-232', position: { x: -40, y: -20, z: 253, headingDeg: 90, roomId: 232 }, flags: { inBattle: false } });
         expect(state.counters).toMatchObject({
             who: 3, member2Who: 0, place1_person0_level: 8, place1_person0_hp: 300, magic0_1: 10, magic0_21: 30, place0_person3_level: 11, place0_person3_hp: 303, magic3_1: 13,
-            gil: 123_456, playtimeMs: 125_000, storyProgress: 350, worldStage: 2, seedLevel: 10, guardians: 2, cards: 5, card_0: 3, card_76: 1, item_1: 9, item_33: 1,
+            gil: 123_456, playtimeMs: 125_000, storyProgress: 350, seedLevel: 10, guardians: 2, cards: 5, card_0: 3, card_76: 1, item_1: 9, item_33: 1,
         });
         for (const id of ['member3Who', 'place0_person1_hp', 'magic0_5', 'item_7', 'card_1', 'card_78', 'guardian_1_with']) expect(state.counters).not.toHaveProperty(id);
         expect(state.flagSets?.[FF8_MARKS_SET]?.[450]).toBe(0b10);
@@ -100,15 +101,21 @@ describe('FF8-02: what is read, and from where', () => {
 
     it('has the World Map, a fight, a menu and the title apart', () => {
         const { world, field, battle, menu, cards } = FF8_PROGRAM;
-        expect(known(seedFf8Console(world))).toMatchObject({ locationId: 'world-map-2', position: { x: 4000, y: 120, z: -9000, headingDeg: 90 } });
+        expect(known(seedFf8Console(world))).toMatchObject({ locationId: 'world-map', position: { x: 4000, y: 120, z: -9000, headingDeg: 90 } });
         expect(known(seedFf8Console(battle))).toMatchObject({ locationId: 'field-232', position: null, flags: { inBattle: true } });
         /* a fight and a menu are where they were come to from */
-        expect([battle, menu].map(p => known(seedFf8Console(p, world)).locationId)).toEqual(['world-map-2', 'world-map-2']);
+        expect([battle, menu].map(p => known(seedFf8Console(p, world)).locationId)).toEqual(['world-map', 'world-map']);
         expect(known(seedFf8Console(field, world)).locationId).toBe('field-232');
         expect([menu, cards].map(p => known(seedFf8Console(p)).phase)).toEqual(['paused', 'in_stage']);
         const title = seedFf8Console();
         title.write(FF8_RAM.field, 2, 0);
         expect(known(title)).toMatchObject({ phase: 'title', locationId: FF8_MENUS_ID, counters: {}, position: null });
+    });
+
+    it.each([[482, 'world-map'], [483, 'world-map-1'], [569, 'world-map-1'], [570, 'world-map-2'], [1749, 'world-map-2'], [1750, 'world-map-3'], [4500, 'world-map-3']])('FF8-09: at %i of the story the World Map is %s', (story, map) => {
+        const psx = seedFf8Console(FF8_PROGRAM.world);
+        psx.write(FF8_RAM.save + FF8_SAVE.marks.at + FF8_SAVE.story, 2, story);
+        expect(known(psx).locationId).toBe(map);
     });
 
     it('FF8-20: a page that asks for another disc is loading, and no place', () => {

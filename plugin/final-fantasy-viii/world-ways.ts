@@ -1,5 +1,5 @@
 import { guardNotNull, type Condition, type MapLandmark } from '@mabelguide/sdk';
-import { ff8FieldLocation, ff8WayInPinId, ff8WorldAt } from './places.js';
+import { FF8_WORLD_REDRAWN_AT as REDRAWN_AT, ff8FieldLocation, ff8WayInPinId, ff8WorldAt, ff8WorldOf } from './places.js';
 import { FF8_STEPS, FF8_TOWNS_SHUT } from './steps.js';
 import type { Ff8Landing } from './world-files.js';
 
@@ -56,15 +56,13 @@ export const FF8_WAYS: readonly Way[] = [
     ...CHOCOBO_FORESTS.map(way => ({ way, seen: 750 })),
 ];
 
-/** The story's counts at which the World Map is drawn anew. */
-const REDRAWN_AT = [483, 570, 1750] as const;
 const isBefore = (at: number): string => `before${at}`;
 /** A catalogue's names for "the World Map isn't drawn anew yet", which every way in asks. */
 export const FF8_WORLD_CONDITIONS: Readonly<Record<string, Condition>> = Object.fromEntries([...REDRAWN_AT, FF8_TOWNS_SHUT].map(at => [isBefore(at), { not: { counter: 'storyProgress', gte: at } }]));
 /** True until the story is at `at`. */
 export const ff8Before = (at: number): Condition => (isBefore(at) in FF8_WORLD_CONDITIONS ? { ref: isBefore(at) } : { not: { counter: 'storyProgress', gte: at } });
 /** The World Map a step on it is on, by the count at which the step is over. */
-export const ff8WorldUntil = (until: number): string => ff8WorldAt(REDRAWN_AT.filter(at => at < until).length);
+export const ff8WorldUntil = (until: number): string => ff8WorldOf(until - 1);
 /** The World Maps that have a way in, each with the count it is left behind at; the last has none, unless the way in goes. */
 export function ff8WorldsBy(way: number): { readonly id: string; readonly before: number | undefined }[] {
     const gone = FF8_WAYS.find(w => w.way === way)?.gone;

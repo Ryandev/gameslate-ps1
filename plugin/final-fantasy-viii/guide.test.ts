@@ -103,13 +103,13 @@ describe('Final Fantasy VIII’s side quests', () => {
         }
     });
 
-    it('FF8-17: a Guardian Force ticks once it has joined, and a rare card once it was won, held or not', () => {
+    it('FF8-17: a Guardian Force ticks once it has joined, and a rare card while it is held and once it was won', () => {
         expect(ticked(stateAt(0, [`guardian_${FF8_GUARDIANS.indexOf('Siren')}`]))).toEqual(['side_siren']);
         expect(ticked(stateAt(0, ['guardian_0']))).toEqual([]);
         expect(ticked(stateAt(0, ['guardian_0', 'guardian_1']))).toEqual(['side_desk']);
         const rare = FF8_CARDS.indexOf('Zell') - 77;
         expect(ticked(stateAt(0, [], {}, { [rare >> 3]: 1 << (rare & 7) }))).toEqual(['side_card_zell']);
-        expect(ticked(stateAt(0, [`card_${FF8_CARDS.indexOf('Zell')}`]))).toEqual([]);
+        expect(ticked(stateAt(0, [`card_${FF8_CARDS.indexOf('Zell')}`]))).toEqual(['side_card_zell']);
         expect(ticked(stateAt(0, [`item_${FF8_ITEMS.indexOf('Weapons Mon Apr')}`]))).toEqual(['side_weapons_april']);
     });
 

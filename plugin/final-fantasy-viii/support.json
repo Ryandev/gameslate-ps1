@@ -136,7 +136,7 @@
     },
     "map.exits": {
       "state": "partial",
-      "note": "Ways out of a place. The ways in on the World Map wait until Mabel reads how far the story is."
+      "note": "Ways out, and the ways in on the World Map from when the story opens each. A few have only a name."
     },
     "map.stairLinks": {
       "state": "na"
@@ -146,10 +146,12 @@
       "note": "Save points and draw points. Shops and the World Map’s own draw points aren’t marked."
     },
     "map.clearsFound": {
-      "state": "no"
+      "state": "yes",
+      "seen": "A magazine picked up in the game: its mark in the save changed as the game said what it was."
     },
     "map.nextMarked": {
-      "state": "no"
+      "state": "partial",
+      "note": "On the World Map, the way in to the place the step leads to."
     },
     "map.routes": {
       "state": "no"
@@ -159,7 +161,8 @@
       "seen": "Compared with the game’s own screens on one shared save, on disc 4."
     },
     "items.equipment": {
-      "state": "no"
+      "state": "partial",
+      "note": "Guardian Forces and magic, by who has them. Not what each weapon is."
     },
     "items.counts": {
       "state": "yes",
@@ -187,30 +190,31 @@
       "state": "no"
     },
     "missions.main": {
-      "state": "no"
+      "state": "partial",
+      "note": "The story’s chapters stand in for a list of missions: the walkthrough ticks them as you go."
     },
     "missions.walkthrough": {
       "state": "partial",
-      "note": "117 steps, each “Not seen yet” until you reveal it: how far the story is isn’t read."
+      "note": "117 steps, each over at a count the story sets. No whole story was played beside it yet."
     },
     "missions.side": {
       "state": "partial",
-      "note": "One shows only once it is done: a Guardian Force that has joined, or a thing you hold."
+      "note": "Guardian Forces, cards, magazines and errands. A rare card ticks while you hold it, else it has a question mark."
     },
     "missions.optionalBosses": {
       "state": "partial",
-      "note": "Two, told like the other side quests."
+      "note": "Two, ticked like the other side quests."
     },
     "missions.requirements": {
       "state": "partial",
-      "note": "Side quests say what they need, once they are told."
+      "note": "Side quests say what they need, where they need something."
     },
     "missions.collectibles": {
       "state": "no"
     },
     "missions.showOnMap": {
       "state": "partial",
-      "note": "For side quests, once they are told."
+      "note": "For side quests with a way in on the World Map or a find in a place."
     },
     "missions.timeline": {
       "state": "na"
@@ -237,15 +241,16 @@
       "state": "no"
     },
     "ref.enemies": {
-      "state": "partial",
-      "note": "Written from the discs, but none is named yet: how far the story is isn’t read."
+      "state": "yes",
+      "seen": "117 kinds, from the four discs, seen in the app."
     },
     "ref.enemyPictures": {
-      "state": "no"
+      "state": "partial",
+      "note": "Those with a card of their own, by its picture."
     },
     "ref.enemyWeaknesses": {
-      "state": "partial",
-      "note": "With each enemy, once it is named."
+      "state": "yes",
+      "seen": "From the player’s own discs, seen in the app."
     },
     "ref.enemyFilters": {
       "state": "no"
@@ -260,11 +265,12 @@
       "state": "no"
     },
     "ref.fillsInAsYouPlay": {
-      "state": "no"
+      "state": "partial",
+      "note": "The story’s fights and the enemies appear as you come past them. How to Play is open from the start."
     },
     "chat.knowsYourGame": {
       "state": "partial",
-      "note": "The place, a fight, who leads the party, their HP and the gil. Not how far the story is."
+      "note": "The place, a fight, who leads the party, their HP and the gil. Not everything you hold."
     },
     "chat.suggestions": {
       "state": "yes",

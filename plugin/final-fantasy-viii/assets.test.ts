@@ -138,7 +138,7 @@ describe('FF8-08: the World Map is the game’s own ground', () => {
         const [GREEN, RED] = [[0, 255, 0], [255, 0, 0]];
         const [column, row] = [CHANGED.place % 32, Math.floor(CHANGED.place / 32)];
         expect([colourAt(0, column, row), colourAt(0, column + 3, row), colourAt(3, column, row)]).toEqual([RED, GREEN, GREEN]);
-        expect(placeOf(world.world(3, false))).toMatchObject({ reachedWhen: { counter: 'worldStage', gte: 3 }, layer: { id: 'world-map-3' } });
+        expect(placeOf(world.world(3, false))).toMatchObject({ reachedWhen: { counter: 'storyProgress', gte: 1750 }, layer: { id: 'world-map-3' } });
     });
 });
 

@@ -5,7 +5,7 @@ import { FF8_GUIDE } from './guide.js';
 import { ff8FaceIcon, ff8GuardianIcon } from './icons.js';
 import { PIN_CATEGORIES } from './pin-categories.js';
 import { FF8_GUARDIANS, FF8_PEOPLE, FF8_SPELLS } from './names.js';
-import { FF8_CARDS_WON_SET, FF8_GAME_ID, FF8_MARKS_SET, FF8_MENUS_ID, FF8_WORLD_ID, FF8_WORLD_STAGE } from './places.js';
+import { FF8_CARDS_WON_SET, FF8_GAME_ID, FF8_MARKS_SET, FF8_MENUS_ID, FF8_WORLD_ID } from './places.js';
 import { ff8JunctionCounter, ff8PersonCounter, ff8SpellCounter, FF8_WHO_COUNTERS } from './source.js';
 import { FF8_GRIDS, FF8_HELD, FF8_HELD_COUNTERS, FF8_SAFE_TO_NAME } from './things.js';
 
@@ -42,7 +42,6 @@ const catalogue: Catalogue = {
         { id: 'guardians', label: 'Guardian Forces', amount: true },
         { id: 'cards', label: 'Cards', amount: true },
         { id: 'storyProgress', label: 'Story progress', amount: true },
-        { id: FF8_WORLD_STAGE, label: 'World Map stage', amount: true },
         ...FF8_GUARDIANS.map((label, id) => ({ id: ff8JunctionCounter(id), label, icon: ff8GuardianIcon(id), display: who, revealWhen: { has: `guardian_${id}` } })),
         ...(FF8_HELD_COUNTERS ?? []),
     ],

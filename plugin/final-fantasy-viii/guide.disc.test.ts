@@ -8,6 +8,7 @@ import { scanFf8Script, type Ff8Told } from './script-run.js';
 import { OP, readFf8Script } from './script.js';
 import { FF8_SIDES } from './side-quests.js';
 import { FF8_STEPS, FF8_STORY_END, FF8_TOWNS_SHUT } from './steps.js';
+import { FF8_WORLD_REDRAWN_AT } from './places.js';
 import { readFf8Text } from './text.js';
 import { FF8_WAYS, readFf8WayFields } from './world-ways.js';
 
@@ -35,6 +36,16 @@ describe.skipIf(DISCS.length < 4)('Final Fantasy VIII’s guide, on the four dis
         const counts = new Set([...ff8DiscsOf(discs.map(d => d.disc)).fields.keys()].flatMap(field => toldIn(field).flatMap(t => (isSetTo(t, STORY, () => true) ? [t.stack.at(-1)] : []))));
         expect(counts.size).toBeGreaterThan(FF8_STEPS.length);
         expect(FF8_STEPS.filter(s => s.until !== FF8_STORY_END && !counts.has(s.until)).map(s => s.id)).toEqual([]);
+    });
+
+    it('FF8-09: the World Map is drawn anew where a script changes its ground beside that count of the story', { timeout: SWEEP_MS }, () => {
+        /* the field that does it, and the variable for which ground it is */
+        const [CHANGED_IN, GROUND] = [[776, 258, 549], 266];
+        FF8_WORLD_REDRAWN_AT.forEach((count, i) => {
+            const script = toldIn(CHANGED_IN[i] ?? -1);
+            expect(script.some(t => isSetTo(t, GROUND, put => put === i + 1)), `${count}`).toBe(true);
+            expect(script.some(t => isSetTo(t, STORY, put => put === count)), `${count}`).toBe(true);
+        });
     });
 
     it('FF8-17: a side quest ticks by a mark that a script of the field named for it sets', { timeout: SWEEP_MS }, () => {

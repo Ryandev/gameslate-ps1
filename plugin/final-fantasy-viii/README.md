@@ -4,19 +4,18 @@
 
 | Game | Builds | Map & Layers | Camera | Live on Map | Pins & Wayfind | Inventory & Missions | Ref & AI |
 |---|---|---|---|---|---|---|---|
-| [Final Fantasy VIII](README.md) | `SLUS-00892.0c172592` (shared saves), `SLUS-00908.0c172592` (unit), `SLUS-00909.0c172592` (unit), `SLUS-00910.0c172592` (shared saves) | Textured 2D · per-room | pan/zoom, 2D rotate | player (heading) | exits, items, objectives, POIs, notes | items (full)+game icons; missions (side) | ref (3), chips |
+| [Final Fantasy VIII](README.md) | `SLUS-00892.0c172592` (shared saves), `SLUS-00908.0c172592` (unit), `SLUS-00909.0c172592` (unit), `SLUS-00910.0c172592` (shared saves) | Textured 2D · per-room | pan/zoom, 2D rotate | player (heading) | exits, items, objectives, POIs, auto-hide, notes | items (full)+gear+game icons; missions (main+side) | ref (3), chips |
 
-**2 stars: 39%**
+**2.5 stars: 46%**
 
-Map 8 of 24, Items 4 of 9, Missions 0 of 7, Manual 3 of 14, Chat 1 of 3
+Map 9 of 24, Items 4 of 9, Missions 0 of 7, Manual 5 of 14, Chat 1 of 3
 
 Not in this game: 3D tilt (Each place is one painting, seen from one side); Height shading (Each place is one painting, with its height painted in); Floor names as in the game (Places have no floors to name); Other floors shown faintly (Places have no floors to show); Enemies (Nearly every enemy is met at random, and is not there to see before the fight); Enemy pictures (Nearly every enemy is met at random, and is not there to see before the fight); Rivals and other players (Nobody races you); Tap a stair to change floor (Places have no floors to change); Timeline or best results (Nothing in the game happens at a set time)
 
 <!-- mabel:game-support:end -->
 
-Every place on the game's own paintings and the World Map with you on them, and what you hold, read live from the US release. Two runs
-on the PC have been compared with the game's screen, on discs 1 and 4 (Verification). **Mabel doesn't read yet how far the story is, so Missions has
-no next step, and most side quests and all enemies stay back.**
+Every place on the game's own paintings and the World Map with you on them, and what you hold, read live from the US release, with the story's next step. Three runs
+on the PC have been compared with the game's screen, on discs 1 and 4 (Verification). **Nobody has played the whole story beside Mabel yet.**
 
 ## Builds & Asset Extraction
 
@@ -32,7 +31,8 @@ The ids are what the core's own disc reader gives for each. All four boot one pr
 A disc has the fields of its own part of the story: 851 between them that a player can come to, 401 on more than one,
 and those are the same on each.
 
-Building every map from the four discs took 24 minutes on a laptop that was busy with other work (2026-12-30).
+Building every map from the four discs took 5 and a half minutes on the gaming PC (328 s, 1,712 files, at most 1.2 GB of memory and 54 MB
+on the disk, 2026-12-31), and 24 on a laptop that was busy with other work (2026-12-30).
 
 ### Where it’s from
 
@@ -61,7 +61,7 @@ file, compared here; it was not built here.
   program's list, kept back; places where the script allows saving; and what a script gives once, with a bit to remember it.
   One past the picture's edge is put on the nearest ground that shows.
 - **World Map:** 32 by 24 pieces of the game's own ground and pictures from above, 96 pixels a piece. Outline is land and
-  mountains. There are four, by the stage the save has it at.
+  mountains. There are four, by the story's count: the scripts change its ground beside 483, 570 and 1750.
 - **Ways in on the World Map** are pins at the disc's own spots, from when the story opens each to when it shuts it. A place
   without one is a name where it lets the player out, drawn once they have been there.
 
@@ -85,12 +85,9 @@ file, compared here; it was not built here.
 
 ## Limitations
 
-- **Not tracked:** how far the story is. Missions says that it can't read your progress: every chapter is listed and each step says "Not seen
-  yet" until you reveal it. A side quest shows only once it is done, by a Guardian Force that has joined or a thing that is held. The story's
-  fights, the enemies and the ways in on the World Map wait too. All of them are written.
-- **Not tracked:** how far the World Map has come: it is always as it is early in the story.
 - **Not tracked:** HP in a fight. It is left out until the fight is over: the game counts it elsewhere then.
-- **Not tracked:** the rare cards once won. One that you hold is in Inventory.
+- **Not tracked:** the rare cards once won. One that you hold is in Inventory, and a side quest for one ticks while it is held.
+  Without the card it has a question mark: Mabel can't tell whether it was won before.
 - **Not shown:** who has a Guardian Force, when it is somebody who isn't in the party.
 - **Not shown:** the draw points already found: the save says only whether each was drawn from lately, not that it was ever seen.
 - **Not shown:** pins for card players and shops, for a dozen things given once by somebody the script puts in place later (three
@@ -100,6 +97,7 @@ file, compared here; it was not built here.
   disc has no picture.
 - **Can be wrong:** a place is as it opens the first time. One that the story changes keeps its first look, unless the game has a place of its
   own for the change, as most do. A pin in a place the story has shut stays open on that place's own Map.
+- **Can be wrong:** the World Map later in the story. Only the first of the four has been seen beside the game.
 - **Can be wrong:** a save point is told by what its script allows, not by the mark on the floor.
 - **Can be wrong:** the player's own names aren't used: Squall stays Squall, whatever he was called.
 - **Can be wrong:** the missions' order and marks are the discs', their directions two guides'. Nobody has played them beside Mabel.
@@ -124,6 +122,7 @@ then the game asked for disc 4. The saves and pictures are not here.
 | `gil` | 1,349,565 in the menu |
 | `playtime` | 89:54 in the menu, and it went on as the clock did |
 | `seed` | Level 29 in the menu |
+| `story` | Squall lay down to sleep in his room: 177 became 180. Zell woke him, "Meet by the front gate": 180 became 195, and Next went from "Sleep in your new room" to "Report at the front gate" |
 | `items` | The first page, eleven names and numbers, from Hero 100 to Antidote 11 |
 | `cards` | The first page, eleven names and numbers, from Geezard 16 to Cockatrice 7, and the total of 606 |
 | `fights` | One, from its first page to the World Map again. No HP was given in it; Squall ended it on 9918, and had 9918 after |
@@ -139,7 +138,7 @@ What the run showed wrong, and what was changed, by ff8-decomp's names and the m
   one in the drive (`discId`, 1 then; 4 in the runs of disc 4). It is loading now, with no place. The page at the end of a disc has a program number of
   its own, which no run has shown. No run has come to either page since; on the memory kept from the first, this reader says loading.
 
-**On the game, disc 1 (2026-12-31).** The same way, four loads of that save put at the Garden's front gate and in Squall's room, early in the story.
+**On the game, disc 1 (2026-12-31).** The same way, five loads of that save put at the Garden's front gate and in Squall's room, early in the story.
 
 - **The Junction page:** while Zell's own was open the game's list of the party had only him, and Squall and Irvine left Inventory. The party stays as
   last seen now: held by a test, and right on the memory kept from this run, played through in its order.
@@ -163,11 +162,10 @@ the disc tests read every field, the World Map, the enemies and the scripts' mar
 
 | Group | What | What would lift it |
 |---|---|---|
-| `story` | How far the story is, and which of the four World Maps it is | A scene that moves it on. At 177 the game played the scene its script has for 177 and no other, but no run has seen it change |
 | `cardsWon` | The rare cards once won | A card game won |
 
 ### Next
 
-1. The scene after count 177, to its end.
+1. The World Map from a late save, on disc 4.
 2. Early and middle saves, one from the dream among them, and discs 2 and 3 in the emulator.
 3. How many units a metre is (`unitsPerMeter` in `pack.ts` is a stand-in).

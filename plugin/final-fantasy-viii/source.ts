@@ -3,7 +3,7 @@ import type { GamePlugin } from '@mabelguide/sdk/plugin';
 import { FF8_BUILDS, FF8_PROGRAM, type Ff8Build } from './addresses.js';
 import { FF8_TRACKED, type Ff8EvidenceGroup } from './evidence.js';
 import { FF8_COMMON_CARDS, FF8_ITEMS } from './names.js';
-import { ff8CardId, FF8_CARDS_WON_SET, FF8_GAME_ID, FF8_MARKS_SET, FF8_MENUS_ID, FF8_WORLD_STAGE, ff8FieldLocation, ff8IsWorldField, ff8WorldAt } from './places.js';
+import { ff8CardId, FF8_CARDS_WON_SET, FF8_GAME_ID, FF8_MARKS_SET, FF8_MENUS_ID, ff8FieldLocation, ff8IsWorldField, ff8WorldOf } from './places.js';
 import { readFf8Raw, type Ff8Raw } from './raw.js';
 import { ff8PartySize, withFf8Party } from './save.js';
 
@@ -68,7 +68,7 @@ function countersOf(raw: Ff8Raw, tracked: Tracked): Record<string, number> {
     return {
         ...(tracked.has('gil') ? { gil: save.gil } : {}),
         ...(tracked.has('playtime') ? { playtimeMs: save.seconds * 1000 } : {}),
-        ...(tracked.has('story') ? { storyProgress: save.story, [FF8_WORLD_STAGE]: save.worldStage } : {}),
+        ...(tracked.has('story') ? { storyProgress: save.story } : {}),
         /* none until the exam is passed */
         ...(tracked.has('seed') && save.seedLevel > 0 ? { seedLevel: save.seedLevel } : {}),
         ...(tracked.has('items') ? ofItems(save.items) : {}),
@@ -116,7 +116,7 @@ export function ff8State(raw: Ff8Raw, asOf: number, tracked: Tracked = FF8_TRACK
     return {
         phase,
         provenance: { source: 'ram', asOf },
-        locationId: isOutside(raw) ? ff8WorldAt(tracked.has('story') ? raw.save.worldStage : 0) : ff8FieldLocation(raw.field),
+        locationId: isOutside(raw) ? ff8WorldOf(tracked.has('story') ? raw.save.story : 0) : ff8FieldLocation(raw.field),
         position: positionOf(raw, tracked),
         ...heldOf(raw, tracked),
         ...flagSetsOf(raw, tracked),
@@ -143,7 +143,7 @@ function ff8WholeParty(): (raw: Ff8Raw) => Ff8Raw {
 export const ff8SourceFor = (builds: readonly Ff8Build[], tracked: Tracked = FF8_TRACKED): GamePlugin => ({
     gameId: FF8_GAME_ID,
     stateSchemaVersion: 2,
-    capabilities: ['location', 'map_2d', 'inventory', 'stats', 'chat_chips'],
+    capabilities: ['location', 'map_2d', 'inventory', 'stats', 'objectives', 'chat_chips'],
     supportedBuildIds: new Map(builds.map(b => [b.id, { region: `Final Fantasy VIII (US Disc ${b.disc})` }])),
     executableHints: [],
     createSession: memory => {
