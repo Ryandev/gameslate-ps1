@@ -5,33 +5,48 @@ import { FF8_GUIDE } from './guide.js';
 import { FF8_ITEM_GUIDE } from './item-guide.js';
 import { ff8FaceIcon, ff8GuardianIcon } from './icons.js';
 import { PIN_CATEGORIES } from './pin-categories.js';
-import { FF8_GUARDIANS, FF8_PEOPLE, FF8_SPELLS } from './names.js';
+import { FF8_GUARDIANS, FF8_PEOPLE, FF8_SPELLS, FF8_WEAPONS, ff8WeaponsOf } from './names.js';
 import { FF8_GAME_ID, FF8_MARKS_SET, FF8_MENUS_ID, FF8_WORLD_ID } from './places.js';
+import { FF8_ENEMY_NAMES } from './enemy-names.js';
 import { FF8_SETS, FF8_SET_COUNTERS } from './sets.js';
 import { ff8JunctionCounter, ff8PersonCounter, ff8SpellCounter, FF8_WHO_COUNTERS } from './source.js';
 import { FF8_GRIDS, FF8_HELD, FF8_HELD_COUNTERS, FF8_SAFE_TO_NAME } from './things.js';
 
 /* Final Fantasy VIII's pages. The look is the game's own menu: plain grey. */
+const weaponsOf = (person: number) => Object.fromEntries(ff8WeaponsOf(person).map(i => [String(i), FF8_WEAPONS[i] ?? '']));
 const who = Object.fromEntries(FF8_PEOPLE.map((name, i) => [String(i), name]));
 
 /* a thousand of them, so their ids are short (LOAD-03); with no `max` the app takes each for an amount held, which needn't be said */
 const personCounters = (name: string, person: number): Catalogue['counters'] => [
     ...FF8_WHO_COUNTERS.flatMap((_, place) => [
         { id: ff8PersonCounter(place, person, 'level'), label: `${name} Level`, icon: ff8FaceIcon(person) },
-        { id: ff8PersonCounter(place, person, 'hp'), label: `${name} HP` },
+        { id: ff8PersonCounter(place, person, 'hp'), label: `${name} HP`, max: ff8PersonCounter(place, person, 'maxHp'), amount: true },
+        { id: ff8PersonCounter(place, person, 'maxHp'), label: `${name} Max HP` },
+        { id: ff8PersonCounter(place, person, 'next'), label: `${name} EXP to next level` },
+        ...(ff8WeaponsOf(person).length > 0 ? [{ id: ff8PersonCounter(place, person, 'weapon'), label: `${name} Weapon`, display: weaponsOf(person) }] : []),
     ]),
     ...FF8_SPELLS.flatMap((spell, id) => (spell === '' ? [] : [{ id: ff8SpellCounter(person, id), label: `${name}: ${spell}` }])),
 ];
 type Layout = NonNullable<Catalogue['inventoryLayouts']>[number];
 /** One for each person in each place: only those three show whose counts are given, and so in the menu's order. */
 const cardOf = (title: string, person: number, place: number): Layout => ({
-    kind: 'counters', id: `p${place}_${person}`, title, hideMissing: true, revealWhen: FF8_SAFE_TO_NAME, counters: [ff8PersonCounter(place, person, 'level'), ff8PersonCounter(place, person, 'hp')],
+    kind: 'counters', id: `p${place}_${person}`, title, hideMissing: true, revealWhen: FF8_SAFE_TO_NAME, counters: (['level', 'hp', 'next', ...(ff8WeaponsOf(person).length > 0 ? ['weapon'] as const : [])] as const).map(key => ff8PersonCounter(place, person, key)),
 });
 /** After everything else, as a person may carry thirty kinds. */
 const magicOf = (name: string, person: number): Layout => ({
     kind: 'counters', id: `magic_${person}`, title: `${name}: magic`, hideMissing: true, revealWhen: FF8_SAFE_TO_NAME,
     counters: FF8_SPELLS.flatMap((spell, id) => (spell === '' ? [] : [ff8SpellCounter(person, id)])),
 });
+
+/** As many as a fight has places for. */
+const ENEMIES = [1, 2, 3, 4] as const;
+const enemyNames = Object.fromEntries(FF8_ENEMY_NAMES.flatMap((name, i) => (name === null ? [] : [[String(i), name]])));
+const enemyCounters = (n: number): Catalogue['counters'] => [
+    { id: `enemy${n}Who`, label: `Enemy ${n}`, display: enemyNames },
+    { id: `enemy${n}Hp`, label: `Enemy ${n} HP`, max: `enemy${n}MaxHp`, amount: true },
+    { id: `enemy${n}MaxHp`, label: `Enemy ${n} Max HP` },
+    { id: `enemy${n}Level`, label: `Enemy ${n} Level` },
+];
 
 /** Fewer are all needed to play with. */
 const MANY_CARDS = 20;
@@ -47,6 +62,8 @@ const catalogue: Catalogue = {
         { id: 'playtimeMs', label: 'Time', format: 'playtime' },
         { id: 'seedLevel', label: 'SeeD Level' },
         ...FF8_SET_COUNTERS,
+        { id: 'enemiesLeft', label: 'Enemies left' },
+        ...ENEMIES.flatMap(enemyCounters),
         { id: 'cards', label: 'Cards' },
         { id: 'story', label: 'Story progress' },
         ...FF8_GUARDIANS.map((label, id) => ({ id: ff8JunctionCounter(id), label, icon: ff8GuardianIcon(id), display: who, revealWhen: { has: `guardian_${id}` } })),
@@ -55,6 +72,7 @@ const catalogue: Catalogue = {
     flagSets: [FF8_MARKS_SET],
     counterRow: [{ kind: 'count', counter: 'gil' }],
     inventoryLayouts: [
+        { kind: 'counters', id: 'battle', title: 'Battle', counters: ENEMIES.flatMap(n => [`enemy${n}Who`, `enemy${n}Hp`]), hideMissing: true },
         ...FF8_WHO_COUNTERS.flatMap((_, place) => FF8_PEOPLE.map((name, person) => cardOf(name, person, place))),
         { kind: 'counters', id: 'junctioned', title: 'Junctioned to', hideMissing: true, counters: FF8_GUARDIANS.map((_, id) => ff8JunctionCounter(id)) },
         { kind: 'counters', id: 'journey', title: 'Journey', counters: ['playtimeMs', 'seedLevel', 'cards'], hideMissing: true },
@@ -114,8 +132,17 @@ function statusStrip(state: GameState, context: PackViewContext = noLabelsContex
     return { label: placeName(state.locationId, context), ...(details.length > 0 ? { detail: details.join(' · '), detailShort: details[0] ?? '' } : {}), tone: 'normal' };
 }
 
+/** Whom the fight is with, for the chat. */
+function battleFact({ counters = {} }: GameState): string {
+    const enemies = ENEMIES.flatMap(n => {
+        const [kind, hp, maxHp, level] = [counters[`enemy${n}Who`], counters[`enemy${n}Hp`], counters[`enemy${n}MaxHp`], counters[`enemy${n}Level`]];
+        return hp === undefined || hp === 0 ? [] : [`${enemyNames[String(kind)] ?? `enemy ${n}`} (level ${level}) ${hp}/${maxHp} HP`];
+    });
+    return enemies.length > 0 ? `in battle with ${enemies.join(', ')}` : 'in battle';
+}
+
 const describeState = (state: GameState, context: PackViewContext = noLabelsContext(catalogue)): string[] =>
-    state.locationId === FF8_MENUS_ID ? [] : [`at ${placeName(state.locationId, context)}`, ...(state.flags.inBattle ? ['in battle'] : []), ...detailsOf(state)];
+    state.locationId === FF8_MENUS_ID ? [] : [`at ${placeName(state.locationId, context)}`, ...(state.flags.inBattle ? [battleFact(state)] : []), ...detailsOf(state)];
 
 export const ff8Pack: GamePack = {
     theme: psxTheme({ base: '#14161a', accent: '#9db4c8', page: ['#a6aab0', '#868b92'] }),

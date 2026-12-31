@@ -35,6 +35,10 @@ export const FF8_RAM = {
     worldTurn: 0x800c977a,
     /** Where each part of the game is put as it takes over: the title's, the intro's, the fields', the World Map's, the fights'. */
     part: 0x80098000,
+    /** The party as the game last worked it out from the record: what a menu shows. */
+    partyNow: 0x80078720,
+    /** Everybody in a fight: only there while that part of the game is loaded. */
+    fighters: 0x800ed158,
     /** Which of the four discs is in the drive. */
     discInDrive: 0x8008a3da,
 } as const;
@@ -48,7 +52,7 @@ export const FF8_PART = { title: 0x27bdffe8, intro: 0x27bdffd0 } as const;
 export const FF8_SAVE = {
     bytes: 0x13a0,
     guardians: { at: 0x50, stride: 0x44, count: 16, isHere: 0x11, hp: 0x12 },
-    people: { at: 0x490, stride: 0x98, count: 8, hp: 0x0, exp: 0x4, actsAs: 0x8, spells: 0x10, spellSlots: 32, guardians: 0x58, flags: 0x94, isHere: 0x1 },
+    people: { at: 0x490, stride: 0x98, count: 8, hp: 0x0, exp: 0x4, actsAs: 0x8, weapon: 0x9, spells: 0x10, spellSlots: 32, guardians: 0x58, flags: 0x94, isHere: 0x1 },
     gil: 0xb0c,
     /** The purse of the people in the dream. */
     dreamGil: 0xb10,
@@ -78,3 +82,7 @@ export const FF8_WALKER = { stride: 0x264, bytes: 0xb4, from: 0x190, x: 0x0, y: 
 export const FF8_WORLD_PLAYER = { bytes: 12, x: 0, y: 4, height: 8, facings: 4096 } as const;
 /** What a level costs: the same for everybody. */
 export const FF8_LEVEL = { exp: 1000, most: 100 } as const;
+/** One of the party in `partyNow`. */
+export const FF8_PARTY_NOW = { stride: 0x1d0, slots: 3, maxHp: 0x174, who: 0x1c3 } as const;
+/** One of `fighters`: the party's three places, then the enemies' four. `kind` is an enemy's number on the disc. */
+export const FF8_FIGHTER = { stride: 0xd0, slots: 7, firstEnemy: 3, hp: 0x18, maxHp: 0x1c, flags: 0x7c, isThere: 1, kind: 0xbb, level: 0xbc } as const;

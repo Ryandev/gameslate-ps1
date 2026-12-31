@@ -156,7 +156,7 @@ export class Ff8Discs {
         return this.foeBook().enemies;
     }
 
-    private readonly foeOf = (enemy: number): Ff8FoePage | undefined => this.foeBook().pageOf(enemy);
+    readonly foeOf = (enemy: number): Ff8FoePage | undefined => this.foeBook().pageOf(enemy);
 
     private floorOf(field: number, { data, things, frame }: ReadField): PaintedFloor {
         return ff8Floor(field, { name: this.nameOf(field), field: data, frame, finds: ff8Finds(data, things) }, { nameOf: this.nameOf, spellOf: this.spellOf, foeOf: this.foeOf, sold: this.sold() });

@@ -1,5 +1,5 @@
 import { actorLabelToSlug, type ActorFacts, type ActorNotesFile, type ActorNotesReference, type Condition } from '@mabelguide/sdk';
-import { FF8_BOSSES } from './bosses.js';
+import { FF8_BOSSES, FF8_BOSS_FOES } from './bosses.js';
 import { FF8_FOE_TIPS } from './foe-tips.js';
 import { FF8_ELEMENTS, FF8_ILLS, ff8HealthAt, type Ff8Fights, type Ff8Foe } from './foes.js';
 import { FF8_CARDS, FF8_ITEMS, FF8_SPELLS } from './names.js';
@@ -60,7 +60,6 @@ const FIGHT_OVER_AT: ReadonlyMap<number, number> = new Map([
 const AFTER_THE_LAST = 5000;
 /** A boss is named from where its mark on the Map is. */
 const BOSS_FROM: ReadonlyMap<number, number> = new Map(FF8_BOSSES.filter(b => b.foes.length > 0).map(({ fight, since }) => [fight, since]));
-const BOSS_FOES: ReadonlySet<number> = new Set(FF8_BOSSES.flatMap(b => b.foes));
 
 type Room = Pick<Ff8FieldFights, 'field' | 'code' | 'place'>;
 /** From when a field's enemies may be named: those of a set fight once it is over, or for a boss from the step it is met in, or else once every step there is; those by chance once the town has first been left behind. */
@@ -184,7 +183,7 @@ function factsOf({ foe, enemies, places, regions, seen }: Kind, name: string): A
         stats: [...healthOf(foe), ...(draws === '' ? [] : [{ label: 'Draw', value: draws }]), ...(mugs === '' ? [] : [{ label: 'Mug', value: mugs }]), ...illsOf(foe)],
         ...elementsOf(foe),
         ...(foe.drops.length > 0 ? { drops: foe.drops.flatMap(n => (FF8_ITEMS[n] ? [{ item: FF8_ITEMS[n], itemId: `item_${n}` }] : [])) } : {}),
-        ...([...enemies].some(e => BOSS_FOES.has(e)) ? { filters: { kind: ['boss'] } } : {}),
+        ...([...enemies].some(e => FF8_BOSS_FOES.has(e)) ? { filters: { kind: ['boss'] } } : {}),
         ...(how === undefined ? {} : { tip: how }),
     };
 }

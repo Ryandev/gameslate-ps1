@@ -27,7 +27,7 @@ Asked for by the maintainer. A first version, 2026-12-30, made without starting 
 - **FF8-10** Things and spells go by the game's own names and numbers. A Guardian Force isn't named until it has joined.
 - **FF8-11** Everybody who walks with the player goes by their own name, guests and the three of the dream too. Those three
   have the record of whoever they stand in for, and a purse of their own.
-- **FF8-12** In a fight, and on the page after it, HP is left out: the fight has its own count and writes it back at the end.
+- **FF8-12** In a fight whose own count isn't shown yet, and on the page after any, HP is left out: the fight writes it back at the end.
 - **FF8-13** A Guardian Force that somebody has junctioned is held like any other.
 - **FF8-14** No list of numbers off the disc is in this repository: rewards, amounts and places are read on the player's PC.
 - **FF8-15** Missions tells the story in short steps, one at a time and never going back: a step is over at a count that a
@@ -81,3 +81,7 @@ Asked for by the maintainer. A first version, 2026-12-30, made without starting 
   twenty. Each asks only about what the chat is told: the party's magic, the Guardian Forces and who has them, and the cards.
 - **FF8-34** Every step has a written hint in three answers: something to think about, then the place, then the step's own text with its fight's tip. One hint holds at a time, the next step's, wherever the player is.
   The registry's file stays empty until the sdk takes a hint with a condition.
+- **FF8-35** Inventory has each one's weapon by name (none for those in the dream, whose own the record doesn't hold), the EXP to their next level (none at the last), and the most HP they can have beside what they have. The most is left out where
+  the game last worked it out for somebody else.
+- **FF8-36** In a fight Mabel has the party's HP as it goes, and each enemy's name, level and HP. Those left stand on the Map, each with its bar, round where the player was when the fight began; none
+  where Mabel didn't see that place. A place of the fight that is empty or being set up is left out.

@@ -91,3 +91,5 @@ const OPTIONAL: readonly Ff8Boss[] = [
 ];
 
 export const FF8_BOSSES: readonly Ff8Boss[] = [...STORY, ...RED_SHIP, ...CASTLE, ...OPTIONAL];
+/** Everybody one of those fights is with, by the discs' number. */
+export const FF8_BOSS_FOES: ReadonlySet<number> = new Set(FF8_BOSSES.flatMap(b => b.foes));

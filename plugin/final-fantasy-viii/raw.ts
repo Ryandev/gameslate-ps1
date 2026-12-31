@@ -1,5 +1,5 @@
 import { seqlockSample, type GameMemory } from '@mabelguide/sdk/plugin';
-import { FF8_PROGRAM, FF8_RAM, FF8_SAVE, FF8_WALKER, FF8_WORLD_PLAYER } from './addresses.js';
+import { FF8_FIGHTER, FF8_PARTY_NOW, FF8_PROGRAM, FF8_RAM, FF8_SAVE, FF8_WALKER, FF8_WORLD_PLAYER } from './addresses.js';
 import { readFf8Save, type Ff8Save } from './save.js';
 
 /* What one sample reads out of the console, before anything is made of it. */
@@ -8,6 +8,15 @@ export interface Ff8Spot {
     readonly height: number;
     readonly z: number;
     readonly facingDeg: number;
+}
+/** One place of a fight that somebody is in. */
+export interface Ff8Fighter {
+    readonly slot: number;
+    readonly hp: number;
+    readonly maxHp: number;
+    /** An enemy's number on the disc. */
+    readonly kind: number;
+    readonly level: number;
 }
 export interface Ff8Raw {
     readonly program: number;
@@ -20,6 +29,10 @@ export interface Ff8Raw {
     readonly disc: number;
     /** The one the player moves; null in any other program than a field or the World Map, or before they are placed. */
     readonly player: Ff8Spot | null;
+    /** The party's places as the game last worked them out. */
+    readonly partyNow: readonly { readonly who: number; readonly maxHp: number }[];
+    /** Those who stand in the fight, the beaten too; none in any other program. */
+    readonly fighters: readonly Ff8Fighter[];
 }
 
 const at = (guest: number): bigint => BigInt(guest >>> 0);
@@ -53,6 +66,26 @@ function playerIn(memory: GameMemory, program: number, walker: number): Ff8Spot 
     return program === FF8_PROGRAM.field ? walkerIn(memory, walker) : null;
 }
 
+function partyNowIn(memory: GameMemory): Ff8Raw['partyNow'] | Failed {
+    const { stride, slots, maxHp, who } = FF8_PARTY_NOW;
+    const body = memory.read(at(FF8_RAM.partyNow), stride * slots);
+    return body ? Array.from({ length: slots }, (_, i) => ({ who: body.readUInt8(i * stride + who), maxHp: body.readUInt16LE(i * stride + maxHp) })) : FAILED;
+}
+
+function fightersIn(memory: GameMemory, program: number): Ff8Fighter[] | Failed {
+    if (program !== FF8_PROGRAM.battle) return [];
+    const { stride, slots, flags, isThere, hp, maxHp, kind, level } = FF8_FIGHTER;
+    const body = memory.read(at(FF8_RAM.fighters), stride * slots);
+    if (!body) return FAILED;
+    return Array.from({ length: slots }, (_, slot) => slot).flatMap(slot => {
+        const from = slot * stride;
+        const [left, full] = [body.readInt32LE(from + hp), body.readInt32LE(from + maxHp)];
+        /* while the fight is being set up its places still hold anything */
+        if ((body.readUInt32LE(from + flags) & isThere) === 0 || full <= 0 || left < 0 || left > full) return [];
+        return [{ slot, hp: left, maxHp: full, kind: body.readUInt8(from + kind), level: body.readUInt8(from + level) }];
+    });
+}
+
 function readOnce(memory: GameMemory): Ff8Raw | null {
     const [program, previousProgram, field] = [FF8_RAM.program, FF8_RAM.previousProgram, FF8_RAM.field].map(where => memory.read(at(where), 2));
     const bytes = memory.read(at(FF8_RAM.save), FF8_SAVE.bytes);
@@ -61,8 +94,9 @@ function readOnce(memory: GameMemory): Ff8Raw | null {
     if (!part || !program || !previousProgram || !field || !bytes || !disc) return null;
     const save = readFf8Save(bytes);
     const player = playerIn(memory, program.readInt16LE(0), save.walker);
-    if (player === FAILED) return null;
-    return { program: program.readInt16LE(0), previousProgram: previousProgram.readInt16LE(0), field: field.readInt16LE(0), part: part.readUInt32LE(0), save, disc: disc.readUInt8(0), player };
+    const [partyNow, fighters] = [partyNowIn(memory), fightersIn(memory, program.readInt16LE(0))];
+    if (player === FAILED || partyNow === FAILED || fighters === FAILED) return null;
+    return { program: program.readInt16LE(0), previousProgram: previousProgram.readInt16LE(0), field: field.readInt16LE(0), part: part.readUInt32LE(0), save, disc: disc.readUInt8(0), player, partyNow, fighters };
 }
 
 /** One whole sample, or null when a read failed or the game moved on while it was taken. */

@@ -173,6 +173,10 @@ What the run showed wrong, and what was changed, by ff8-decomp's names and the m
   last seen now: held by a test, and right on the memory kept from this run, played through in its order.
 - **The card club's scene** took one load; the bit that starts it was cleared for the next.
 
+**Shared saves, read off their cards (2026-12-31).** 134 saves out of the Internet Archive's copy of GameFAQs' (`game-faqs-saves-2024-09-05`), a new game to the last disc, each with its sum right by
+the game's own way of adding. They are nobody's here: not kept in this repo, and never on the game yet. In each of the 108 with somebody in the party's first place, that person's level and HP are what
+the game wrote at the save's head. Everybody awake holds a weapon of their own; in the dream the record has the dreamer's (Kiros with Zell's Metal Knuckle), so none is shown there.
+
 **The same save, read off the card (2026-12-30).** One card from [MemCard-Pro-Packs](https://github.com/Pezz82/MemCard-Pro-Packs) (MIT by its own licence file; its save by
 Space Ace, 2000, from GameFAQs), its `SLUS-00892` card, sha1 `c463f4c07b84963c2e14077e0a0d1424e9d3f453`, read by this decoder, never on the game (2026-12-30). Its sum is right by the game's own way
 of making it, which leaves the last row of its table empty.
@@ -191,7 +195,10 @@ the disc tests read every field, the World Map, the enemies and the scripts' mar
 
 | Group | What | What would lift it |
 |---|---|---|
-| None | Every group ships | |
+| `weapons` | The weapon each of the party holds, but in the dream | The Junk Shop, which prints the name of the one each holds; the ability of that name opens it from the menu |
+| `nextLevel` | EXP to the next level | The same page |
+| `maxHp` | The most HP each can have, from what the game last worked out | The menu's first page, before and after a change of junctions, and in a field with no menu opened |
+| `battle` | Who is in a fight, their HP and level, and the party's HP meanwhile. On the Map the enemies stand in a ring round where the player left: that they are there is the game's, how they stand is ours | A fight with Scan cast on an enemy, one won, and one with a boss |
 
 ### Next
 

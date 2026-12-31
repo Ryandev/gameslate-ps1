@@ -48,3 +48,23 @@ export const FF8_CARDS: readonly string[] = [
 export const FF8_COMMON_CARDS = 77;
 /** Fields inside something that moves, which the disc gives no name. Ours. */
 export const FF8_VEHICLES: Readonly<Record<number, string>> = { 260: 'Boat', 261: 'Boat', 262: 'Car' };
+
+/** By the game's number; the one between has none, for her hands are bare. `items.disc.test.ts` holds each to the player's disc. */
+export const FF8_WEAPONS: readonly string[] = [
+    'Revolver', 'Shear Trigger', 'Cutting Trigger', 'Flame Saber', 'Twin Lance', 'Punishment', 'Lion Heart',
+    'Metal Knuckle', 'Maverick', 'Gauntlet', 'Ehrgeiz', 'Valiant', 'Ulysses', 'Bismarck',
+    'Exeter', 'Chain Whip', 'Slaying Tail', 'Red Scorpion', 'Save the Queen', 'Pinwheel', 'Valkyrie',
+    'Rising Sun', 'Cardinal', 'Shooting Star', 'Flail', 'Morning Star', 'Crescent Wish', 'Strange Vision',
+    'Hyperion',
+    '', 'Machine Gun', 'Katal', 'Harpoon',
+];
+/** The first weapon of each person who has more than their hands, and the first that is somebody else's. */
+const HELD_BY: readonly (readonly [first: number, next: number])[] = [[0, 7], [7, 11], [11, 15], [15, 19], [19, 24], [24, 28], [28, 29]];
+/**
+ * The numbers of the weapons this person can hold. None for the three in the dream: they have one each, and the record they are read from
+ * still has the weapon of whoever dreams it.
+ */
+export function ff8WeaponsOf(who: number): number[] {
+    const [first, next] = HELD_BY[who] ?? [0, 0];
+    return Array.from({ length: next - first }, (_, i) => first + i);
+}

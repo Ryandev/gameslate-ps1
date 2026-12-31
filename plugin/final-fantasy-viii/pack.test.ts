@@ -118,6 +118,6 @@ describe('Final Fantasy VIII’s pages', () => {
         title.write(FF8_RAM.field, 2, 0);
         expect(strip(stateOf(title))).toBeNull();
         expect(ff8Pack.describeState?.(stateOf(title))).toEqual([]);
-        expect(ff8Pack.describeState?.(stateOf(seedFf8Console(FF8_PROGRAM.battle)))).toEqual(['at Field 232', 'in battle', '123456 gil']);
+        expect(ff8Pack.describeState?.(stateOf(seedFf8Console(FF8_PROGRAM.battle)))).toEqual(['at Field 232', 'in battle with Bite Bug (level 9) 40/77 HP', 'Quistis 211 HP', '123456 gil']);
     });
 });

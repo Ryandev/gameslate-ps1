@@ -3,8 +3,8 @@ import { Bytes, guardNotNull } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import plugin from '../live.js';
 import { readsThatDontAbort } from '../fake-psx.js';
-import { FF8_BUILDS, FF8_PART, FF8_PROGRAM, FF8_RAM, FF8_SAVE, FF8_WALKER } from './addresses.js';
-import { DISC, seedFf8Console, seedSave } from './console.fixtures.js';
+import { FF8_BUILDS, FF8_PART, FF8_PARTY_NOW, FF8_PROGRAM, FF8_RAM, FF8_SAVE, FF8_WALKER } from './addresses.js';
+import { DISC, putFighter, seedFf8Console, seedSave } from './console.fixtures.js';
 import { FF8_ALL_GROUPS, FF8_EVIDENCE_GROUPS, FF8_TRACKED, type Ff8EvidenceGroup } from './evidence.js';
 import { FF8_PEOPLE } from './names.js';
 import { FF8_FIRST_FIELD, FF8_FIRST_PLACE, FF8_GAME_ID, FF8_MARKS_SET, FF8_MENUS_ID, FF8_WORLD_ID } from './places.js';
@@ -38,6 +38,11 @@ describe('FF8-01: a value is live only once a run has shown it', () => {
         const fight = poll(seedFf8Console(FF8_PROGRAM.battle));
         expect(fight).toMatchObject({ locationId: 'field-232', flags: { inBattle: true }, counters: { who: 3 } });
         expect(fight?.counters).not.toHaveProperty('p0_3_hp');
+        /* read, and still to be shown right */
+        expect(FF8_EVIDENCE_GROUPS.filter(g => !FF8_TRACKED.has(g))).toEqual(['weapons', 'nextLevel', 'maxHp', 'battle']);
+        for (const counters of [state?.counters, fight?.counters]) expect(Object.keys(counters ?? {}).filter(id => /_(?:maxHp|next|weapon)$|^enem/.test(id))).toEqual([]);
+        expect(fight).toMatchObject({ position: null });
+        expect(fight).not.toHaveProperty('enemies');
     });
 
     it('has every group either in the README’s table of what was seen or in the one of what wasn’t', () => {
@@ -227,7 +232,7 @@ describe('FF8-02: what is read, and from where', () => {
 
     it('FF8-12: leaves HP out while a fight goes on, as the record waits for its end', () => {
         for (const program of [FF8_PROGRAM.battle, FF8_PROGRAM.battleWon]) {
-            const { counters } = known(seedFf8Console(program));
+            const { counters } = known(seedFf8Console(program), without('battle'));
             expect(counters).toMatchObject({ who: 3, p1_0_level: 8 });
             for (const id of ['p1_0_hp', 'p0_3_hp']) expect(counters).not.toHaveProperty(id);
         }
@@ -291,8 +296,72 @@ describe('FF8-02: what is read, and from where', () => {
     });
 });
 
+describe('FF8-35: what each of the party wears, and how far they are', () => {
+    it('is the weapon of the record, and what is missing to the next level', () => {
+        const psx = seedFf8Console();
+        psx.writeU32(recordAt(3) + FF8_SAVE.people.exp, 10_250);
+        expect(known(psx).counters).toMatchObject({ p0_3_level: 11, p0_3_next: 750, p0_3_weapon: 18, p1_0_next: 1, p1_0_weapon: 6 });
+        /* nothing comes after the last level */
+        psx.writeU32(recordAt(3) + FF8_SAVE.people.exp, 99_250);
+        expect(known(psx).counters).toMatchObject({ p0_3_level: 100 });
+        expect(known(psx).counters).not.toHaveProperty('p0_3_next');
+    });
+    it('is no weapon in the dream, for the record still has the dreamer’s own', () => {
+        const psx = seedFf8Console();
+        psx.write(recordAt(0) + FF8_SAVE.people.actsAs, 1, 8);
+        const { counters = {} } = known(psx);
+        expect(Object.keys(counters).filter(id => /_8_(?:next|weapon)$/.test(id))).toEqual([expect.stringMatching(/_8_next$/)]);
+    });
+    it('has the most HP only where the game worked it out for that very person', () => {
+        const psx = seedFf8Console();
+        expect(known(psx).counters).toMatchObject({ p0_3_hp: 303, p0_3_maxHp: 903, p1_0_maxHp: 900 });
+        psx.write(FF8_RAM.partyNow + FF8_PARTY_NOW.who, 1, 1);
+        /* less than they have now is an old number */
+        psx.write(FF8_RAM.partyNow + FF8_PARTY_NOW.stride + FF8_PARTY_NOW.maxHp, 2, 299);
+        const { counters } = known(psx);
+        for (const id of ['p0_3_maxHp', 'p1_0_maxHp']) expect(counters).not.toHaveProperty(id);
+    });
+});
+
+describe('FF8-36: a fight as it goes', () => {
+    it('has the party’s HP from the fight, and each enemy there with its own', () => {
+        const { counters } = known(seedFf8Console(FF8_PROGRAM.battle));
+        expect(counters).toMatchObject({
+            p0_3_hp: 211, p0_3_maxHp: 911, p1_0_hp: 212, p1_0_maxHp: 912,
+            enemiesLeft: 1, enemy1Who: 28, enemy1Hp: 40, enemy1MaxHp: 77, enemy1Level: 9, enemy2Who: 4, enemy2Hp: 0,
+        });
+        for (const id of ['enemy3Hp', 'enemy4Hp']) expect(counters).not.toHaveProperty(id);
+        /* the prizes are being counted: nobody is there any more */
+        expect(Object.keys(known(seedFf8Console(FF8_PROGRAM.battleWon)).counters ?? {}).filter(id => id.startsWith('enem'))).toEqual([]);
+    });
+    it('gives no name to a number that is nobody, and leaves out a place that is being set up', () => {
+        const psx = seedFf8Console(FF8_PROGRAM.battle);
+        putFighter(psx, { slot: 3, hp: 40, maxHp: 77, kind: 82 });
+        putFighter(psx, { slot: 4, hp: 99, maxHp: 88, kind: 4 });
+        const { counters } = known(psx);
+        expect(counters).toMatchObject({ enemiesLeft: 1, enemy1Hp: 40 });
+        for (const id of ['enemy1Who', 'enemy2Hp']) expect(counters).not.toHaveProperty(id);
+    });
+    it.each([['a place', FF8_PROGRAM.field], ['the World Map', FF8_PROGRAM.world]])('draws who is left round where the player stood in %s, and nobody where that wasn’t seen', (_, from) => {
+        const psx = seedFf8Console(from);
+        const session = ff8SourceFor(FF8_BUILDS, FF8_ALL_GROUPS).createSession(psx.memory);
+        const before = session?.poll()?.position;
+        guardNotNull(before, 'nobody stood there');
+        psx.write(FF8_RAM.program, 2, FF8_PROGRAM.battle);
+        psx.write(FF8_RAM.previousProgram, 2, from);
+        putFighter(psx, { slot: 3, hp: 40, maxHp: 77, kind: 61 });
+        const state = session?.poll();
+        expect(state?.position).toEqual(before);
+        expect(state?.enemies).toMatchObject([{ id: 'enemy_3', label: 'Ifrit', notes: 'ifrit', boss: true, health: { left: 40, full: 77 } }]);
+        /* a fight in another place, or one Mabel came to in the middle */
+        psx.write(FF8_RAM.field, 2, 233);
+        expect(session?.poll()).toMatchObject({ position: null });
+        expect(ff8SourceFor(FF8_BUILDS, FF8_ALL_GROUPS).createSession(psx.memory)?.poll()).not.toHaveProperty('enemies');
+    });
+});
+
 describe('FF8-03: a read that fails gives no state at all', () => {
-    it.each([['a field', FF8_PROGRAM.field, 9], ['the World Map', FF8_PROGRAM.world, 9]])('in %s, whichever it is', (_, program, count) => {
+    it.each([['a field', FF8_PROGRAM.field, 10], ['the World Map', FF8_PROGRAM.world, 10], ['a fight', FF8_PROGRAM.battle, 9]])('in %s, whichever it is', (_, program, count) => {
         const { memory } = seedFf8Console(program);
         const { reads, survivors } = readsThatDontAbort(memory, m => readFf8Raw(m));
         expect(reads).toHaveLength(count);
