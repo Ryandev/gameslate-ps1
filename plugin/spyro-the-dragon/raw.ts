@@ -24,6 +24,7 @@ export interface Spyro1Raw {
     readonly dragonsMost: readonly number[];
     readonly eggsMost: readonly number[];
     readonly visited: readonly number[];
+    readonly exited: readonly number[];
     readonly taken: readonly number[];
 }
 
@@ -70,6 +71,7 @@ function readOnce(memory: GameMemory): Spyro1Raw | null {
         dragonsMost: bytesAt(SPYRO1_RAM.dragonsMost, SPYRO1_LEVELS),
         eggsMost: bytesAt(SPYRO1_RAM.eggsMost, SPYRO1_EGG_LEVELS),
         visited: bytesAt(SPYRO1_RAM.visited, SPYRO1_LEVELS),
+        exited: bytesAt(SPYRO1_RAM.exited, SPYRO1_LEVELS),
         taken: bytesAt(SPYRO1_RAM.taken, SPYRO1_TAKEN_BYTES * SPYRO1_LEVELS),
     };
     return isWhole ? raw : null;

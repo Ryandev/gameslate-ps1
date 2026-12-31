@@ -1,11 +1,13 @@
 import type { Catalogue, GamePack, GameState, StatusStripView } from '@mabelguide/sdk';
 import { SPYRO_HEIGHT_COUNTER } from '../spyro/level-map.js';
 import { SPYRO1_GAME_ID, SPYRO1_KEY } from './addresses.js';
+import { SPYRO1_GUIDE } from './guide.js';
+import { spyro1Timelines } from './left.js';
 import { SPYRO1_LOOK } from './look.js';
 import { PIN_CATEGORIES } from './pin-categories.js';
 import { SPYRO1_MENUS_ID, SPYRO1_PLACES, SPYRO1_TAKEN, spyro1Count, spyro1Most, spyro1Place, spyro1Visited, type Spyro1Level } from './places.js';
 
-/* Spyro the Dragon's pages: the Map, and what is found of what there is, level by level. Missions and Reference are for round 2. */
+/* Spyro the Dragon's pages: the Map, and what is found of what there is, level by level. The guide's pages are in `guide.ts`. */
 type Counted = 'treasure' | 'dragons' | 'eggs';
 const EGG_WORLDS = 3;
 const LEVELS_A_WORLD = 6;
@@ -48,7 +50,7 @@ const catalogue: Catalogue = {
         ...KINDS.map(what => ({ kind: 'counters' as const, id: `by_level_${what}`, title: TITLES[what], counters: COUNTED[what].map(level => spyro1Count(what, level)), hideMissing: true })),
     ],
     missions: [],
-    reference: [],
+    ...SPYRO1_GUIDE,
     collectibles: [],
     chips: [
         {
@@ -120,6 +122,6 @@ export const spyro1Pack: GamePack = {
     title: 'Spyro the Dragon',
     world: { unitsPerMeter: 1 },
     catalogue,
-    ui: { statusStrip },
+    ui: { statusStrip, timelines: spyro1Timelines },
     describeState,
 };

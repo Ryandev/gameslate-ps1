@@ -44,3 +44,15 @@ Spyro the Dragon's own (`plugin/spyro-the-dragon/`):
 - **SPYRO1-17** The treasure, dragons and eggs on the Map of a level add up to the game's own count for it, in every level.
 - **SPYRO1-18** What is there to take lies on ground that is drawn, but for what flies, and no pin is off the Map.
 - **SPYRO1-19** The faces drawn and the ground he stands on are one place: he starts on a face in every level he walks in.
+
+Round two (asked by the lead, 2026-12-31): Missions, Reference and what is left.
+
+- **SPYRO1-20** A level counts as got through once he came home from it by its whirlwind, or has all of it; a flight once it has paid; a boss once
+  he is beaten. Each by the game's own mark.
+- **SPYRO1-21** Missions goes from world to world in the game's order: the levels, the flight, the boss, and the balloonist with what he wants. Each step
+  names where its way starts, and shows it on the Map. The last world ends with the boss, and what only a full count opens comes after, on its own.
+- **SPYRO1-22** A new game is told of no world it hasn't been to: no name of one, nor of a level or a boss in it, is in anything shown.
+- **SPYRO1-23** Side Quests says what is left in each level he has been in ("2 dragons, 1 egg and 112 treasure left"), sends him to its portal, and says when
+  everything is found. The balloonist's count is there until he has flown on.
+- **SPYRO1-24** Reference has the buttons, Sparx's colours, what a gem is worth, chests, and what a flight asks. Who is in a level, by what beats them,
+  is there once he has been in it, and so is how its boss is beaten, behind a nudge.

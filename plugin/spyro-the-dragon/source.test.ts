@@ -1,8 +1,9 @@
 import type { GameState } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { consolePsx, readsThatDontAbort } from '../fake-psx.js';
-import { SPYRO1_BUILDS, SPYRO1_DOING, SPYRO1_RAM } from './addresses.js';
+import { SPYRO1_BUILDS, SPYRO1_DOING, SPYRO1_RAM, SPYRO1_TAKEN_BYTES } from './addresses.js';
 import { COUNTS, HILL, seedSpyro1Console, STANDS, TAKEN, type Console } from './console.fixtures.js';
+import { SPYRO1_BOSS_THINGS, SPYRO1_PLACES, spyro1Over } from './places.js';
 import { readSpyro1Raw } from './raw.js';
 import { spyro1Heading, spyro1Source } from './source.js';
 
@@ -39,6 +40,33 @@ describe('Spyro the Dragon: what is read', () => {
         expect(counters).not.toHaveProperty('dragons_sunny_flight');
         expect(Object.keys(counters).filter(id => id.includes('dark_hollow'))).toEqual([]);
         expect([flags.visited_artisans, flags.visited_stone_hill, flags.visited_dark_hollow]).toEqual([true, true, false]);
+    });
+
+    it('SPYRO1-20: a level is over once he came home from it, or has all of it, a flight once it has paid', () => {
+        const over = (psx: Console): string[] => Object.entries(stateOf(psx).flags).flatMap(([flag, on]) => (on && flag.startsWith('over_') ? [flag] : []));
+        const psx = seedSpyro1Console();
+        expect(over(psx)).toEqual([]);
+        psx.write(SPYRO1_RAM.exited + 2, 1, 1);
+        psx.write(SPYRO1_RAM.treasureIn + 4 * 5, 4, 50);
+        expect(over(psx)).toEqual(['over_dark_hollow', 'over_sunny_flight']);
+        /* all of the hill but one dragon, then that one too */
+        psx.write(SPYRO1_RAM.treasureIn + 4 * HILL.at, 4, COUNTS.hillMost);
+        expect(over(psx)).not.toContain('over_stone_hill');
+        psx.write(SPYRO1_RAM.dragonsIn + 4 * HILL.at, 4, COUNTS.dragonsMost);
+        expect(over(psx)).toContain('over_stone_hill');
+        expect(Object.keys(stateOf(psx).flags)).not.toContain('over_artisans');
+    });
+
+    it('SPYRO1-20: a boss is over by the mark on what he carried, not by who came home from his level', () => {
+        expect([...SPYRO1_BOSS_THINGS.keys()]).toEqual(SPYRO1_PLACES.filter(({ kind }) => kind === 'boss').map(({ id }) => id));
+        for (const boss of SPYRO1_PLACES.filter(({ kind }) => kind === 'boss')) {
+            const psx = seedSpyro1Console();
+            psx.write(SPYRO1_RAM.exited + boss.at, 1, 1);
+            expect([boss.id, stateOf(psx).flags[spyro1Over(boss)]]).toEqual([boss.id, false]);
+            const thing = SPYRO1_BOSS_THINGS.get(boss.id) ?? -1;
+            psx.write(SPYRO1_RAM.taken + SPYRO1_TAKEN_BYTES * boss.at + (thing >> 3), 1, 1 << (thing & 7));
+            expect([boss.id, stateOf(psx).flags[spyro1Over(boss)]]).toEqual([boss.id, true]);
+        }
     });
 
     it('SPYRO1-03: gives the bit of each thing taken, by level', () => {

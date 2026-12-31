@@ -9,7 +9,7 @@ import { SPYRO1_BUILDS, SPYRO1_EGG_LEVELS, SPYRO1_RAM } from './addresses.js';
 import { buildSpyro1Level, spyro1ExtractorFor, spyro1File, spyro1LevelFile } from './assets.js';
 import { openedSpyro1Disc, SPYRO1_DISC } from './discs.fixtures.js';
 import { SPYRO1_GEMS, SPYRO1_THING, spyro1Stands } from './pins.js';
-import { SPYRO1_PLACES } from './places.js';
+import { SPYRO1_BOSS_THINGS, SPYRO1_PLACES, spyro1Place } from './places.js';
 
 /*
  * On the player's own disc: each address in the routine `addresses.ts` names beside it, and every level against the game's own tables of
@@ -22,7 +22,7 @@ const ROUTINES: Readonly<Record<string, readonly [from: number, to: number, ...n
     BuildLoadedLevelRuntime: [0x8001364c, 0x800144c8, 'frames', 'level', 'doing', 'position', 'facing', 'demo', 'key', 'taken', 'sparx'],
     PauseMenu_Draw: [0x8001b4a0, 0x8001c590, 'treasure', 'dragons', 'eggs', 'treasureIn', 'dragonsMost', 'eggsMost', 'treasureMost'],
     CommitActorKillGems: [0x8003b850, 0x8003b9d4, 'treasure', 'treasureIn', 'taken'],
-    BuildSaveGameBuffer: [0x80059900, 0x80059b00, 'treasureIn', 'dragonsIn', 'eggsIn', 'visited', 'taken'],
+    BuildSaveGameBuffer: [0x80059900, 0x80059b00, 'treasureIn', 'dragonsIn', 'eggsIn', 'visited', 'exited', 'taken'],
 };
 
 /** What neither flies nor walks, beside the gems. */
@@ -85,6 +85,22 @@ suite('Spyro the Dragon: the disc', () => {
             expect([level.id, count('eggs')]).toEqual([level.id, level.at < SPYRO1_EGG_LEVELS ? view.getUint8(at(SPYRO1_RAM.eggsMost) + level.at) : 0]);
             expect([level.id, count('targets')]).toEqual([level.id, isFlight ? 32 : 0]);
             expect(count('keys')).toBe(things.some(t => t.type === SPYRO1_THING.lockedChest) ? 1 : 0);
+        }
+    });
+
+    it('SPYRO1-20: the thing that marks a boss as beaten is his own, or one he carries', () => {
+        const read = spyro1File(opened());
+        /* by the game's number for the kind; the first world's boss is a kind of the dogs' keeper that only his level has */
+        const kinds = new Map([['toasty', 314], ['doctor_shemp', 371], ['blowhard', 495], ['metalhead', 48], ['jacques', 150], ['gnasty_gnorc', 161]]);
+        for (const [id, thing] of SPYRO1_BOSS_THINGS) {
+            const level = spyro1Place(id);
+            if (!level) throw new Error(id);
+            const { things } = spyroThings(spyro1LevelFile(read, level).things());
+            let by = things[thing];
+            while (by?.type === SPYRO1_THING.rider) by = things[by.word(0)];
+            expect([id, by?.type]).toEqual([id, kinds.get(id)]);
+            const marked = things[thing];
+            expect([id, SPYRO1_GEMS.has(marked?.drops ?? 0)]).toEqual([id, true]);
         }
     });
 

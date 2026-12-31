@@ -42,6 +42,12 @@ describe('Spyro the Dragon: what is in a level', () => {
         expect([takenState(0, 1), takenState(0, 1, 2)].map(state => isTicked(pins[0], state))).toEqual(['unmet', 'met']);
     });
 
+    it('SPYRO1-08: a boss is named on his own pin, and on no other', () => {
+        const shemp = [{ type: 5, at, drops: 0x55 }, { type: 5, at }, { type: 371, at, drops: 0x57 }];
+        expect(pinsOf(shemp, level('doctor_shemp')).map(p => p.label)).toEqual(['Something carrying 5 treasure', 'Doctor Shemp, with 25 treasure']);
+        expect(pinsOf(shemp).map(p => p.label)).toEqual(['Something carrying 5 treasure', 'Something carrying 25 treasure']);
+    });
+
     it('SPYRO1-08: refuses things that carry one another in a ring', () => {
         expect(() => pinsOf([{ type: 13, at, drops: 0x53, by: 1 }, { type: 13, at, drops: 0x53, by: 0 }])).toThrow('ring');
     });

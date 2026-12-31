@@ -42,6 +42,8 @@ export const SPYRO1_RAM = {
     taken: 0x80077908,
     /** A byte for each level: he has been in it. BuildSaveGameBuffer. */
     visited: 0x80078e78,
+    /** A byte for each level: he has come home from it by its whirlwind. BuildSaveGameBuffer. */
+    exited: 0x8007a6a8,
     /** How much there is in each level: a half-word, a byte and a byte. PauseMenu_Draw. */
     treasureMost: 0x8006f438,
     dragonsMost: 0x8006f414,

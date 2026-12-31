@@ -45,6 +45,28 @@ export const spyro1Place = (id: string): Spyro1Level | undefined => byId.get(id)
 export const spyro1Home = (number: number): Spyro1Level | undefined => byNumber.get(number - (number % 10));
 
 export const spyro1Visited = ({ id }: Spyro1Level): string => `visited_${id}`;
+/** He is through with the way to it: what else is there to find in it is a side quest. */
+export const spyro1Over = ({ id }: Spyro1Level): string => `over_${id}`;
+/** The thing of a boss's level whose treasure is his: it is marked as taken once he is beaten. */
+export const SPYRO1_BOSS_THINGS: ReadonlyMap<string, number> = new Map([['toasty', 51], ['doctor_shemp', 2], ['blowhard', 11], ['metalhead', 34], ['jacques', 42], ['gnasty_gnorc', 0]]);
+/** The levels of each world, its home first, in the game's order. */
+export const SPYRO1_WORLDS: readonly (readonly Spyro1Level[])[] = WORLDS.map((_, world) => SPYRO1_PLACES.slice(LEVELS_A_WORLD * world, LEVELS_A_WORLD * (world + 1)));
+/** What each world's balloonist wants before he flies on, as he says it himself; the last world has nowhere further. */
+interface Asks {
+    readonly counter: 'dragons' | 'treasure' | 'eggs';
+    readonly gte: number;
+    readonly words: string;
+}
+const ASKS: readonly Asks[] = [
+    { counter: 'dragons', gte: 10, words: '10 dragons freed' },
+    { counter: 'treasure', gte: 1200, words: '1,200 treasure' },
+    { counter: 'eggs', gte: 5, words: '5 eggs' },
+    { counter: 'dragons', gte: 50, words: '50 dragons freed' },
+    { counter: 'treasure', gte: 6000, words: '6,000 treasure' },
+];
+export const spyro1WorldAsks = (world: number): Asks | undefined => ASKS[world];
+/** The one level that opens only once everything before it is found. */
+export const SPYRO1_LAST_GATE = 'gnastys_loot';
 /** The counts kept for each level, by what they count. */
 export const spyro1Count = (what: 'treasure' | 'dragons' | 'eggs', { id }: Spyro1Level): string => `${what}_${id}`;
 export const spyro1Most = (count: string): string => `${count}_most`;

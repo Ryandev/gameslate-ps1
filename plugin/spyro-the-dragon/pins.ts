@@ -5,7 +5,7 @@ import type { SpyroThing } from '../spyro/things.js';
 import type { SpyroPortal } from '../spyro/world.js';
 import { SPYRO1_KEY, SPYRO1_TAKEN_BYTES } from './addresses.js';
 import { PIN_CATEGORIES } from './pin-categories.js';
-import { spyro1Count, spyro1Home, spyro1Level, SPYRO1_TAKEN, type Spyro1Level } from './places.js';
+import { SPYRO1_BOSS_THINGS, spyro1Count, spyro1Home, spyro1Level, SPYRO1_TAKEN, type Spyro1Level, spyro1WorldAsks } from './places.js';
 
 /*
  * What is in a level, as pins. Where each is and what it holds is read from the player's disc; written here is only what the game's
@@ -23,7 +23,6 @@ const ROCKS: readonly number[] = [312, 401];
 const TARGETS: readonly number[] = [78, 162, 163, 308, 353, 397];
 const BALLOONISTS: readonly number[] = [187, 188, 189, 190, 191, 192];
 /** What each world's balloonist wants before he flies on, from the first. */
-const ASKS = ['10 dragons freed', '1,200 treasure', '5 eggs', '50 dragons freed', '6,000 treasure'];
 /** Of the two dragons at the last home's one statue. */
 const TWICE = 'gnorc_gnexus';
 
@@ -55,6 +54,8 @@ function carriers(things: readonly SpyroThing[]): ReadonlyMap<number, SpyroThing
 function treasurePin(level: Spyro1Level, by: SpyroThing, held: readonly SpyroThing[]): Pin {
     const worth = held.reduce((all, { type, drops }) => all + (SPYRO1_GEMS.get(type) ?? SPYRO1_GEMS.get(drops) ?? 0), 0);
     const base = { world: spyroWorld(by), kind: 'poi', collectedBy: allOf(held.map(({ index }) => takenBit(level, index))) } as const;
+    const boss = SPYRO1_BOSS_THINGS.get(level.id);
+    if (held.some(({ index }) => index === boss)) return { ...base, label: `${level.name}, with ${worth} treasure`, category: PIN_CATEGORIES.carried, context: 'How he is beaten is in Reference, under Bosses. He moves on as he is hit, so he may not be where he starts.' };
     if (SPYRO1_GEMS.has(by.type)) return { ...base, label: `Gem worth ${worth}`, category: PIN_CATEGORIES.treasure };
     if (by.type === T.held) return { ...base, label: `Gem worth ${worth}`, category: PIN_CATEGORIES.treasure, context: 'It isn’t lying there from the start: something in this level has to give it up first.' };
     if (by.type === T.lockedChest) return { ...base, label: `Locked chest with ${worth} treasure`, category: PIN_CATEGORIES.chests, context: 'It opens with the key that is in this level.' };
@@ -81,7 +82,7 @@ function otherPin(level: Spyro1Level, thing: SpyroThing): Pin | undefined {
     if (type === T.key) return { ...base, label: 'Key', category: PIN_CATEGORIES.keys, collectedBy: { all: [{ at: level.id }, { counter: 'key', gte: SPYRO1_KEY.held }] }, context: 'It opens the locked chest of this level, and is lost on leaving.' };
     if (type === T.whirlwind) return { ...base, label: 'Whirlwind', category: PIN_CATEGORIES.whirlwinds, context: 'It carries you up. Some start only once something near them is taken.' };
     if (BALLOONISTS.includes(type)) {
-        const asks = ASKS[Math.floor(level.at / 6)];
+        const asks = spyro1WorldAsks(Math.floor(level.at / 6))?.words;
         return { ...base, kind: 'npc', label: 'Balloonist', category: PIN_CATEGORIES.people, ...(asks ? { context: `He takes you to the next world for ${asks}, and back to any you have been to.` } : {}) };
     }
     if (type === T.exit) {
