@@ -1,7 +1,8 @@
 import { guardNotNull, LocationMetaSchema, type AssetOutput } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { bof4Assets, bof4Parts, buildBof4Part } from './assets.js';
-import { Bof4Block, cornersOfPicture } from './block.js';
+import { BOF4_CELL, Bof4Block, cornersOfPicture } from './block.js';
+import { VRAM_W } from '../psx-gpu.js';
 import { Bof4Disc } from './disc.js';
 import { readEmi } from './emi.js';
 import { blockBytes, discOf, DOWN, emi, EXIT, mapBytes, OPEN, UP, WALL, type MadeUpFloor } from './files.fixtures.js';
@@ -10,6 +11,7 @@ import { bof4Edges, bof4Triangles } from './outline.js';
 import { paintBof4Floor } from './paint.js';
 import { BOF4_LEFT_OUT, BOF4_PLACES, bof4IdOf, bof4PlaceOf, bof4Room } from './places.js';
 import { bof4MapName, bof4MapOf } from './program.js';
+import { bof4Vram } from './textures.js';
 
 const [o, W, X] = [OPEN, WALL, EXIT];
 /** Four tiles by two: a ledge two cells high on the right, a wall down the middle but for its last row. */
@@ -55,6 +57,16 @@ describe('BOF4-02: where one can walk', () => {
         expect(levels.map(rowsOf)).toEqual([['1100', '0000', '0000', '0000'], ['0011', '0001', '0000', '0000']]);
     });
 
+    it('takes no stair to where there is no ground, and starts on a floor of its own where one is named', () => {
+        const flat = [[0, 0], [0, 0]];
+        const below: MadeUpFloor = { tiles: flat, cells: [[o, UP | 1, UP | 1, W], [W, W, W, W], [W, W, W, W], [W, W, W, o]] };
+        const above: MadeUpFloor = { tiles: [[4, NaN], [4, 4]], cells: [[W, W, DOWN | 3, o], [W, W, W, W], [W, W, W, W], [W, W, W, o]] };
+        const block = blockOf([below, above]);
+        const { section, levels } = levelsOf(block, [{ x: 0, z: 0 }]);
+        expect(levels.map(({ walked }) => walked.includes(1))).toEqual([true, false]);
+        expect(readBof4Ground(block, section, [{ x: 3, z: 3, floor: 1 }]).map(rowsOf)).toEqual([['0000', '0000', '0000', '0000'], ['0000', '0000', '0000', '0001']]);
+    });
+
     it('stands on a thing that can be stood on, over the ground under it', () => {
         const [cells, tiles] = [[[o, o], [o, o]], [[0]]];
         const heightOn = (isGround: boolean) => levelsOf(blockOf([{ cells, tiles, roofs: [{ x: 0, z: 0, height: 1, isGround }] }]), []).levels[0]?.slopes[0]?.height;
@@ -91,6 +103,36 @@ describe('BOF4-03: a floor from above', () => {
         expect(at(picture, 5, 5)).toEqual(colour);
     });
 
+    it('puts the first step of a picture that moves where the ground takes it from', () => {
+        const bytes = blockBytes([[YARD]]);
+        const [view, table] = [new DataView(bytes.buffer), 0x140];
+        expect(new Bof4Block('made up', bytes).moving()).toEqual([]);
+        view.setUint32(0x124, table, true);
+        view.setUint32(table, 1, true);
+        [[4, 600], [6, 100], [8, 2], [10, 2], [12, 700], [14, 710], [28, 90], [30, 95]].forEach(([at = 0, value = 0]) => view.setUint16(table + 4 + at, value, true));
+        const moving = new Bof4Block('made up', bytes).moving();
+        expect(moving).toEqual([{ x: 600, y: 100, width: 2, height: 2, fromX: 700, fromY: 90 }]);
+        /* a square of pictures at (640, 64), each word its own number */
+        const square = new Uint8Array(new Uint16Array(1024).map((_, i) => i + 1).buffer);
+        const wordsAt = (steps: typeof moving) => {
+            const vram = bof4Vram([{ to: 0x14020100, bytes: square, isPicture: true }], steps);
+            return [100, 101, 102].map(y => [...vram.subarray(y * VRAM_W + 600, y * VRAM_W + 603)]);
+        };
+        expect(wordsAt([])).toEqual([[0, 0, 0], [0, 0, 0], [0, 0, 0]]);
+        expect(wordsAt([{ x: 600, y: 100, width: 2, height: 2, fromX: 641, fromY: 66 }])).toEqual([[66, 67, 0], [98, 99, 0], [0, 0, 0]]);
+    });
+
+    it('draws a thing that always stands there where the list puts it, and none for a shape the map hasn’t got', () => {
+        const map = new Bof4Disc(discOf({ M000: mapBytes([[{ tiles: [[0, 0]], cells: [[o, o, o, o], [o, o, o, o]] }]], [[]]) })).map('M000');
+        const [section] = map.block.sections();
+        guardNotNull(section, 'no section');
+        const seen = (shape: number) => at(paintBof4Floor(map.block, map.vram, section, {
+            ceiling: { width: 4, heights: new Float32Array(8).fill(Infinity) }, window: { x: 0, z: 0, width: 4, height: 2 }, cellPixels: 4,
+            figures: [{ shape, x: 3 * BOF4_CELL, y: 64, z: BOF4_CELL, lean: 0 }],
+        }), 12, 4);
+        expect([seen(0), seen(1)]).toEqual([[120, 120, 0, 255], [248, 0, 0, 255]]);
+    });
+
     /* as this release's own routine for a tile has them: turned over, a picture is mirrored across its slant */
     it.each<[number, boolean, string]>([
         [0, false, '0,0 15,0 0,15 15,15'], [1, false, '15,0 0,0 15,15 0,15'], [2, false, '0,15 15,15 0,0 15,0'], [3, false, '15,15 0,15 15,0 0,0'],
@@ -115,13 +157,15 @@ describe('BOF4-04: the Outline', () => {
 
 describe('BOF4-05: a place on the Map', () => {
     const room: MadeUpFloor = { tiles: [[0, 0]], cells: [[o, o, X, X], [o, o, o, o]] };
+    /* in the second section an innkeeper, whatever has happened */
+    const innInTheSecond = [0xf0, 7, 1, 6, ...Array<number>(12).fill(0), 0xfd, 0xff];
     const disc = new Bof4Disc(discOf({
         M000: mapBytes([[YARD]], [[
             { map: 0x805, section: 0, at: [0, 0], count: 2, isDown: true },
             { map: 0x201, section: 0, at: [2, 3], count: 1, arrives: [1, 1] },
         ]]),
-        S001: mapBytes([[room], [room]], [[{ map: 0x1000, section: 0, at: [2, 0], count: 2, arrives: [1, 2] }], [{ map: 0x1003, section: 0, at: [2, 0], count: 1 }]]),
-        S004: mapBytes([[room]], [[{ map: 0xfffe, section: 0, at: [3, 0], count: 1 }]]),
+        S001: mapBytes([[room], [room]], [[{ map: 0x1000, section: 0, at: [2, 0], count: 2, arrives: [1, 2] }], [{ map: 0x1003, section: 0, at: [2, 0], count: 1 }]], { there: innInTheSecond }),
+        S004: mapBytes([[room]], [[{ map: 0, section: 0, at: [3, 0], count: 1 }]]),
     }));
     const locationOf = (outputs: readonly AssetOutput[]) => {
         const found = outputs.find(out => out.kind === 'location');
@@ -135,13 +179,13 @@ describe('BOF4-05: a place on the Map', () => {
         expect(LocationMetaSchema.safeParse(location).success).toBe(true);
         expect(location.map?.layers.map(l => [l.id, l.name, l.rooms])).toEqual([
             ['m000-0-0', 'Sarai', [bof4Room(0x1000, 0)]],
-            ['s001-0-0', 'Sarai, inside 2', [bof4Room(0x201, 0)]],
-            ['s001-1-0', 'Sarai, inside 3', [bof4Room(0x201, 1)]],
-            ['s004-0-0', 'Sarai, inside 4', [bof4Room(0x204, 0)]],
+            ['s001-0-0', 'Sarai, room 1', [bof4Room(0x201, 0)]],
+            ['s001-1-0', 'Sarai, the inn', [bof4Room(0x201, 1)]],
+            ['s004-0-0', 'Sarai, room 2', [bof4Room(0x204, 0)]],
         ]);
         const pins = location.map?.layers.map(l => l.landmarks.filter(p => p.kind === 'exit').map(p => [p.label, p.world]));
         /* the way whose cell isn't marked as one is no pin */
-        expect(pins).toEqual([[['To the World Map', [0.5, 0, 1.5]]], [['To another part', [3.5, 0, 0.5]]], [['To Chamba', [2.5, 0, 0.5]]], [['Way out', [3.5, 0, 0.5]]]]);
+        expect(pins).toEqual([[['To the World Map', [0.5, 0, 1.5]]], [['Outside', [3.5, 0, 0.5]]], [['To Chamba', [2.5, 0, 0.5]]], [['Back the way you came', [3.5, 0, 0.5]]]]);
         expect(outputs.filter(out => out.kind === 'floorplan').map(out => out.id)).toEqual(['m000-0-0', 's001-0-0', 's001-1-0', 's004-0-0']);
     });
 
@@ -172,6 +216,16 @@ describe('BOF4-05: a place on the Map', () => {
         for (const file of files) expect(bof4MapName(bof4IdOf(file))).toBe(file);
         for (const left of BOF4_LEFT_OUT) expect(bof4PlaceOf(left.slice(0, 4))).toBeDefined();
         expect([bof4MapOf(0xfffe), bof4MapOf(2), bof4PlaceOf(null)]).toEqual([null, null, undefined]);
+    });
+
+    it('makes one of the ways to the World Map along one edge, and not of two rooms’ doors as far apart', () => {
+        const wide: MadeUpFloor = { tiles: [Array<number>(10).fill(0)], cells: [Array<number>(20).fill(X), Array<number>(20).fill(o)] };
+        const waysTo = (map: number) => {
+            const ways = [0, 6, 19].map(x => ({ map, section: 0, at: [x, 0] as const, count: 1 }));
+            const place = buildBof4Part('sarai', new Bof4Disc(discOf({ M000: mapBytes([[wide]], [ways]), S001: mapBytes([[room]], [[]]), S004: mapBytes([[room]], [[]]) }))).find(out => out.kind === 'location');
+            return place?.location.map?.layers[0]?.landmarks.filter(p => p.kind === 'exit').length;
+        };
+        expect([waysTo(0x805), waysTo(1), waysTo(0x201)]).toEqual([2, 2, 3]);
     });
 });
 

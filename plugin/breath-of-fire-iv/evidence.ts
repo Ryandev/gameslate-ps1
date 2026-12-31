@@ -17,10 +17,12 @@ export const BOF4_EVIDENCE_GROUPS = [
     'items',
     /* The story's marks */
     'marks',
+    /* Which chests are opened and which hidden things are found */
+    'treasure',
 ] as const;
 
 export type Bof4EvidenceGroup = (typeof BOF4_EVIDENCE_GROUPS)[number];
 /** Seen in the runs of 2026-12-31; the README says what of each. */
-export const BOF4_TRACKED: ReadonlySet<Bof4EvidenceGroup> = new Set<Bof4EvidenceGroup>(['place', 'position', 'party', 'zenny', 'playtime', 'items', 'marks']);
+export const BOF4_TRACKED: ReadonlySet<Bof4EvidenceGroup> = new Set<Bof4EvidenceGroup>(['place', 'position', 'party', 'gear', 'zenny', 'playtime', 'items', 'marks']);
 /** Every group on: for decoder tests, and for the runs that prove them. */
 export const BOF4_ALL_GROUPS: ReadonlySet<Bof4EvidenceGroup> = new Set(BOF4_EVIDENCE_GROUPS);

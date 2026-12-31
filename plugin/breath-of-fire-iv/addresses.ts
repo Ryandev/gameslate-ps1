@@ -9,6 +9,8 @@ export const BOF4_PARTS = { block: 0x80069800, colours: 0x80036000, coloursEnd: 
 
 /** In the program that runs while a game is played (`GAME.EMI`, its first part): for each kind of map, its headers by number. */
 export const BOF4_GAME_PROGRAM = { path: 'BIN/SYSTEM/GAME.EMI', base: 0x8018d800 } as const;
+/** The names of what can be held: which part of which file. */
+export const BOF4_NAMES = { path: 'BIN/SYSTEM/INIT.EMI', part: 6 } as const;
 export const BOF4_HEADERS = { S: 0x8019d560, D: 0x8019d2a0, E: 0x8019d734, M: 0x8019d654 } as const;
 
 /*
@@ -46,6 +48,8 @@ export const BOF4_SAVE = {
     held: [[0x44c, 128], [0x64c, 128], [0x84c, 128], [0xa4c, 128], [0xc4c, 24]],
     /** The story's marks: a word for each part of the story. */
     marks: 0xe84, markWords: 0x33,
+    /** Read: a mark for each chest that is opened, and for each hidden thing that is found, by its number. */
+    chests: 0xcf0, chestBytes: 0x16, finds: 0xd10, findBytes: 6,
 } as const;
 /** In a character's record. */
 export const BOF4_RECORD = { level: 0xa, experience: 0xc, hp: 0x14, ap: 0x18, maxHp: 0x38, maxAp: 0x3c, weapon: 0x80, armor: 0x81, other: 0x82 } as const;

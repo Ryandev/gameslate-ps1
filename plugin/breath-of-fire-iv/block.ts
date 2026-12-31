@@ -1,13 +1,19 @@
 import { guard, guardNotNull } from '@mabelguide/sdk';
+import type { Bof4Figure } from './there.js';
 
 /*
  * A map's ground, as the game keeps it: layers of tiles two cells a side, each with ground of its own or faces (a wall,
  * a roof), things that are put down on it, and for each cell what may be done there. A map has several sections (the
  * rooms), and a section several floors, one over another.
  */
-const AT = { layers: 4, models: 0x24, cells: 0xa4, floors: 0xc4, pages: 0xe4, palettes: 0x104, modelColours: 0x128 } as const;
+const AT = { layers: 4, models: 0x24, cells: 0xa4, floors: 0xc4, pages: 0xe4, palettes: 0x104, moving: 0x124, modelColours: 0x128 } as const;
 const [TILE_BYTES, FACE_BYTES, MODEL_FACE_BYTES, THING_BYTES] = [16, 32, 24, 12];
+/** A picture that moves: where it is shown, how large it is, and where each of its eight steps lies. */
+const MOVING = { bytes: 0x2c, to: 4, size: 8, fromX: 0xc, fromY: 0x1c } as const;
 const NO_FACES = 0x3ff;
+/** Every colour as its picture has it. */
+const PLAIN_LIGHT = 0x4210;
+type Point = readonly [x: number, y: number, z: number];
 /** How many of a map's own textures there are: the ones after are the game's. */
 export const BOF4_TEXTURES = 29;
 /** A tile's side in the game's units, and a cell's. */
@@ -44,6 +50,16 @@ const IN_THE_WAY: ReadonlySet<number> = new Set([WALL, 0x11, 0x12, 0x13, 0x30, 0
 export const isBof4Wall = (cell: number): boolean => IN_THE_WAY.has(cell) || (cell & 0xf0) === CLOSED;
 export const isBof4Exit = (cell: number): boolean => (cell & 0xf0) === EXIT && !isBof4Wall(cell);
 export const isBof4Stair = (cell: number): boolean => (cell & 0xf0) === STAIR;
+
+/** A part of the picture memory that is copied to another, in the console's words. */
+export interface Bof4Moving {
+    readonly x: number;
+    readonly y: number;
+    readonly width: number;
+    readonly height: number;
+    readonly fromX: number;
+    readonly fromY: number;
+}
 
 interface Tiles {
     readonly width: number;
@@ -109,6 +125,20 @@ export class Bof4Block {
     texture(number: number): { page: number; clut: number } {
         const [page, colours] = [this.u8(AT.pages + number), this.u8(AT.palettes + number)];
         return { page, clut: ((0xf0 | (colours & 15)) << 6) | (colours >> 4) };
+    }
+
+    /**
+     * The first step of each picture that moves (water, lava). The game copies one after another to where the ground
+     * takes its picture from; until then only a mark of its makers' lies there.
+     */
+    moving(): Bof4Moving[] {
+        const table = this.u32(AT.moving);
+        if (table === 0) return [];
+        return Array.from({ length: this.u16(table) }, (_, i): Bof4Moving => {
+            const at = table + 4 + i * MOVING.bytes;
+            const [x, y] = [this.u16(at + MOVING.to), this.u16(at + MOVING.to + 2)];
+            return { x, y, width: this.u16(at + MOVING.size), height: this.u16(at + MOVING.size + 2), fromX: this.u16(at + MOVING.fromX), fromY: this.u16(at + MOVING.fromY) };
+        });
     }
 
     private tilesOf(number: number): Tiles {
@@ -208,24 +238,34 @@ export class Bof4Block {
     }
 
     private thing(at: number): Bof4Face[] {
-        const [group, colours, flags] = [this.u8(at), this.u8(at + 1), this.u8(at + 2)];
-        const isGround = (flags & 8) !== 0;
-        const model = this.u32(AT.models + group * 4);
+        const [shape, colours, flags] = [this.u8(at), this.u8(at + 1), this.u8(at + 2)];
         const table = this.u32(AT.modelColours);
         const lights = table + this.u16(table + 4 + colours * 2);
         const [x, y, z] = [this.u16(at + 4) * STEP, ((this.u16(at + 6) << 16) >> 16) * STEP, this.u16(at + 8) * STEP];
-        const turned = (across: number, down: number): readonly [number, number] => {
-            const quarter = flags & 3;
-            return quarter === 0 ? [across, down] : quarter === 1 ? [down, 0 - across] : quarter === 2 ? [0 - across, 0 - down] : [0 - down, across];
+        const quarter = flags & 3;
+        const placed = ([across, up, down]: Point): Point => {
+            const [right, along] = quarter === 0 ? [across, down] : quarter === 1 ? [down, 0 - across] : quarter === 2 ? [0 - across, 0 - down] : [0 - down, across];
+            return [x + right, y + up, z + along];
         };
+        return this.shape(shape, placed, { isGround: (flags & 8) !== 0, light: (face, i) => this.u16(lights + face * 8 + i * 2) });
+    }
+
+    /** A thing the map's program stands there, in a light of its own. */
+    figure({ shape, x, y, z, lean }: Bof4Figure): Bof4Face[] {
+        const [along, over] = [Math.cos(lean * 2 * Math.PI), Math.sin(lean * 2 * Math.PI)];
+        const placed = ([across, up, down]: Point): Point => [x + across * along - up * over, y + across * over + up * along, z + down];
+        return this.shape(shape, placed, { isGround: false, light: () => PLAIN_LIGHT });
+    }
+
+    private shape(number: number, placed: (corner: Point) => Point, { isGround, light }: { isGround: boolean; light: (face: number, corner: number) => number }): Bof4Face[] {
+        /* as the game has it, a number past the last shape is nothing to draw */
+        if (number >= this.u8(1)) return [];
+        const model = this.u32(AT.models + number * 4);
         return Array.from({ length: this.u16(model) }, (_, face): Bof4Face => {
             const from = model + 8 + face * MODEL_FACE_BYTES;
             const corner = (i: number): Bof4Corner => {
-                const [across, down] = turned(this.s8(from + i * 4) * STEP, this.s8(from + i * 4 + 2) * STEP);
-                return {
-                    x: x + across, y: y + this.s8(from + i * 4 + 1) * STEP, z: z + down,
-                    u: this.u8(from + 0x10 + i * 2), v: this.u8(from + 0x11 + i * 2), light: this.u16(lights + face * 8 + i * 2),
-                };
+                const [x, y, z] = placed([this.s8(from + i * 4) * STEP, this.s8(from + i * 4 + 1) * STEP, this.s8(from + i * 4 + 2) * STEP]);
+                return { x, y, z, u: this.u8(from + 0x10 + i * 2), v: this.u8(from + 0x11 + i * 2), light: light(face, i) };
             };
             const kept = this.u8(from + 7);
             return { corners: [corner(0), corner(1), corner(2), corner(3)], texture: this.u8(from + 3), isGlassy: (kept & 0x10) !== 0, stands: isGround ? standsOf(kept) : 0, tile: null };

@@ -41,6 +41,9 @@ export interface Bof4Raw {
     readonly minutes: number;
     readonly held: readonly Bof4Held[];
     readonly marks: readonly number[];
+    /** A bit for each chest that is opened, and for each hidden thing that is found. */
+    readonly chests: readonly number[];
+    readonly finds: readonly number[];
 }
 
 const at = (address: number): bigint => BigInt(address >>> 0);
@@ -73,6 +76,8 @@ function partyOf(save: Bytes): Bof4Person[] | null {
 const heldIn = (save: Bytes): Bof4Held[] => BOF4_SAVE.held.flatMap(([from, slots], list) =>
     Array.from({ length: slots }, (_, i): Bof4Held => ({ list, item: save.readUInt8(from + i * 2), count: save.readUInt8(from + i * 2 + 1) })).filter(({ item, count }) => item !== 0 && count !== 0));
 
+const bytesOf = (save: Bytes, from: number, length: number): number[] => Array.from({ length }, (_, i) => save.readUInt8(from + i));
+
 function walkerIn(walkers: Bytes, number: number): Bof4Walker | null {
     const from = number * BOF4_WALKER.bytes;
     const facing = walkers.readUInt8(from + BOF4_WALKER.facing);
@@ -97,7 +102,9 @@ function readOnce(memory: GameMemory): Bof4Raw | null {
         zenny: save.readUInt32LE(BOF4_SAVE.zenny),
         minutes: save.readUInt32LE(BOF4_SAVE.hours) * MINUTES + save.readUInt8(BOF4_SAVE.minutes),
         held: heldIn(save),
-        marks: Array.from({ length: BOF4_SAVE.markWords * 4 }, (_, i) => save.readUInt8(BOF4_SAVE.marks + i)),
+        marks: bytesOf(save, BOF4_SAVE.marks, BOF4_SAVE.markWords * 4),
+        chests: bytesOf(save, BOF4_SAVE.chests, BOF4_SAVE.chestBytes),
+        finds: bytesOf(save, BOF4_SAVE.finds, BOF4_SAVE.findBytes),
     };
 }
 

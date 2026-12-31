@@ -82,11 +82,16 @@ const isStepLow = (from: Bof4Slope | null, to: Bof4Slope | null): boolean => fro
 export const isBof4Open = ({ cells, slopes }: Bof4Ground, from: number, to: number): boolean =>
     isBof4StepOpen(cells[from] ?? 0, cells[to] ?? 0) && isStepLow(slopes[from] ?? null, slopes[to] ?? null);
 
+/** Where one comes in: on one of the section's floors, or on any that has the spot. */
+export interface Bof4Start extends Bof4Spot {
+    readonly floor?: number;
+}
+
 /**
  * The floors of a section that have cells of their own, each with what can be come to from `starts`. Where nothing is
  * said of how one comes in, every cell that isn't a wall counts.
  */
-export function readBof4Ground(block: Bof4Block, section: readonly Bof4Floor[], starts: readonly Bof4Spot[]): Bof4Ground[] {
+export function readBof4Ground(block: Bof4Block, section: readonly Bof4Floor[], starts: readonly Bof4Start[]): Bof4Ground[] {
     const levels = section
         .filter((floor, i) => section.findIndex(f => f.cells === floor.cells) === i)
         .map(floor => ({ floor, width: floor.width, height: floor.height, walked: new Uint8Array(floor.width * floor.height), slopes: slopesOf(block, floor), cells: block.cellsOf(floor) }));
@@ -97,17 +102,18 @@ export function readBof4Ground(block: Bof4Block, section: readonly Bof4Floor[], 
         ground.walked[cell] = 1;
         queue.push({ level, cell });
     };
-    const startAt = ({ x, z }: Bof4Spot): void => levels.forEach(({ width, height, cells, slopes }, level) => {
+    const startAt = ({ x, z, floor: only }: Bof4Start): void => levels.forEach(({ floor, width, height, cells, slopes }, level) => {
+        if (only !== undefined && section[only]?.cells !== floor.cells) return;
         const cell = Math.floor(z) * width + Math.floor(x);
         if (x >= 0 && z >= 0 && x < width && z < height && !isBof4Wall(cells[cell] ?? 0) && slopes[cell]) visit(level, cell);
     });
-    /** A stair's cell leads to the floor above or below it, where the next cell is a stair too. */
+    /** A stair's cell leads to the floor above or below it, where the next cell is a stair with ground too. */
     const takeStair = (level: number, kind: number, x: number, z: number): void => {
         const step = (kind & STAIR_DOWN) !== 0 ? -1 : 1;
         for (let to = level + step; to >= 0 && to < levels.length; to += step) {
             const ground = levels[to];
             const cell = z * (ground?.width ?? 0) + x;
-            if (ground && x < ground.width && isBof4Stair(ground.cells[cell] ?? 0)) return visit(to, cell);
+            if (ground && x < ground.width && isBof4Stair(ground.cells[cell] ?? 0) && ground.slopes[cell]) return visit(to, cell);
         }
     };
     const flood = (): void => {

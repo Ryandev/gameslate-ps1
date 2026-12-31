@@ -49,5 +49,8 @@ export function seedBof4Console(mode: number = BOF4_MODE.field) {
     save(BOF4_SAVE.held[0][0] + 0x100, 1, 44);
     save(BOF4_SAVE.held[0][0] + 0x101, 1, 1);
     save(BOF4_SAVE.marks + 2 * 4 + 1, 1, 0x20);
+    /* a chest and a hidden thing, each by its number */
+    save(BOF4_SAVE.chests + 0x15, 1, 0x08);
+    save(BOF4_SAVE.finds + 5, 1, 0x02);
     return psx;
 }

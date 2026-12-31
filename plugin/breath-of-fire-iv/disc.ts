@@ -1,20 +1,24 @@
 import { guardNotNull } from '@mabelguide/sdk';
 import type { PsxDisc } from '../psx-iso.js';
-import { BOF4_GAME_PROGRAM, BOF4_PARTS } from './addresses.js';
+import { BOF4_GAME_PROGRAM, BOF4_NAMES, BOF4_PARTS } from './addresses.js';
 import { Bof4Block } from './block.js';
 import { readEmi, type EmiPart } from './emi.js';
 import { bof4IdOf } from './places.js';
-import { bof4Header, Bof4Program, exitsOf, type Bof4Exit } from './program.js';
+import { bof4Header, Bof4Program } from './program.js';
 import { bof4Vram } from './textures.js';
+import { bof4ThereIn, type Bof4There } from './there.js';
+import { bof4ChestsOf, bof4FindsOf, Bof4Names, type Bof4Treasure } from './treasure.js';
+import { bof4ExitsOf, type Bof4Exit } from './ways.js';
 
 /** A map as it lies on the disc: its ground, its pictures, and where its ways out lead. */
 export class Bof4Map {
     readonly id: number;
     readonly block: Bof4Block;
-    private readonly program: Bof4Program;
+    readonly program: Bof4Program;
+    private readonly header: number;
     private seen: Uint16Array | null = null;
 
-    constructor(readonly file: string, private readonly parts: readonly EmiPart[], private readonly game: Bof4Program) {
+    constructor(readonly file: string, private readonly parts: readonly EmiPart[], game: Bof4Program) {
         const partAt = (to: number): Uint8Array => {
             const part = parts.find(p => p.to === to);
             guardNotNull(part, () => `${file} has nothing for ${to.toString(16)}`);
@@ -23,15 +27,25 @@ export class Bof4Map {
         this.id = bof4IdOf(file);
         this.block = new Bof4Block(file, partAt(BOF4_PARTS.block));
         this.program = new Bof4Program(file, partAt(BOF4_PARTS.program), BOF4_PARTS.program);
+        const header = bof4Header(game, this.id);
+        guardNotNull(header, () => `${file} has no lists`);
+        this.header = header;
     }
 
     exits(section: number): Bof4Exit[] {
-        const header = bof4Header(this.game, this.id);
-        return header === null ? [] : exitsOf(this.program, header, section);
+        return bof4ExitsOf(this.program, this.header, this.id, section);
+    }
+    there(section: number): Bof4There[] {
+        return bof4ThereIn(this.program, this.header, section);
+    }
+    /** What can be picked up in a section of so many floors. */
+    treasures(section: number, floors: number): Bof4Treasure[] {
+        const finds = Array.from({ length: floors }, (_, floor) => bof4FindsOf(this.program, this.header, section, floor)).flat();
+        return [...bof4ChestsOf(this.program, this.there(section)), ...finds];
     }
 
     get vram(): Uint16Array {
-        this.seen ??= bof4Vram(this.parts);
+        this.seen ??= bof4Vram(this.parts, this.block.moving());
         return this.seen;
     }
 }
@@ -40,6 +54,7 @@ export class Bof4Map {
 export class Bof4Disc {
     private last: Bof4Map | null = null;
     private game: Bof4Program | null = null;
+    private called: Bof4Names | null = null;
 
     constructor(private readonly disc: Pick<PsxDisc, 'findFile' | 'readRange'>) {}
 
@@ -58,5 +73,14 @@ export class Bof4Disc {
         }
         this.last = new Bof4Map(file, this.parts(`BIN/WORLD/AREA${file}.EMI`), this.game);
         return this.last;
+    }
+
+    get names(): Bof4Names {
+        if (this.called === null) {
+            const part = this.parts(BOF4_NAMES.path)[BOF4_NAMES.part];
+            guardNotNull(part, 'the disc has no names of things');
+            this.called = new Bof4Names(part.bytes);
+        }
+        return this.called;
     }
 }

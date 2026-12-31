@@ -1,4 +1,4 @@
-import { BOF4_GAME_PROGRAM, BOF4_HEADERS, BOF4_PARTS } from './addresses.js';
+import { BOF4_GAME_PROGRAM, BOF4_HEADERS, BOF4_NAMES, BOF4_PARTS } from './addresses.js';
 
 /* Made-up files in the disc's own layouts: nothing of the game's is here. */
 export const [WALL, EXIT, OPEN, UP, DOWN] = [0x10, 0xa0, 0x00, 0xc0, 0xc4];
@@ -31,7 +31,7 @@ export function emi(parts: readonly { readonly to: number; readonly bytes: Uint8
 }
 
 export interface MadeUpFloor {
-    /** Each row's tiles, a height in half cells for each. A tile is two cells a side. */
+    /** Each row's tiles, a height in half cells for each, or NaN at a row's end where there is no tile. A tile is two cells a side. */
     readonly tiles: readonly (readonly number[])[];
     /** Each row's cells. */
     readonly cells: readonly (readonly number[])[];
@@ -45,6 +45,7 @@ export interface MadeUpFloor {
 export function blockBytes(sections: readonly (readonly MadeUpFloor[])[]): Uint8Array {
     const out = new Writer(0x4000);
     const floors = sections.flatMap(section => section.map((floor, i) => ({ floor, count: i === 0 ? section.length : 1 })));
+    out.u8(1, 1);
     out.u8(3, floors.length);
     let end = 0x200;
     const take = (size: number): number => {
@@ -74,7 +75,7 @@ export function blockBytes(sections: readonly (readonly MadeUpFloor[])[]): Uint8
         out.u16(layer, width, height);
         out.u32(layer + 4, rows, rows + height * 4, 0, 0);
         tiles.forEach((row, z) => {
-            out.u8(layer + rows + z * 4, 0, width);
+            out.u8(layer + rows + z * 4, 0, row.filter(up => !Number.isNaN(up)).length);
             out.u16(layer + rows + z * 4 + 2, z * width);
             row.forEach((up, x) => {
                 const at = layer + rows + height * 4 + (z * width + x) * 16;
@@ -105,14 +106,34 @@ export interface MadeUpExit {
     readonly isDown?: boolean;
     readonly arrives?: readonly [x: number, z: number];
 }
-/** A map's program with nothing in it but its lists of ways out, one for each floor's number. */
-export function programBytes(lists: readonly (readonly MadeUpExit[])[]): Uint8Array {
+/** A map's other lists, byte for byte. */
+export interface MadeUpLists {
+    /** Who and what is there. */
+    readonly there?: readonly number[];
+    /** For each floor's number, the spots one looks at. */
+    readonly spots?: readonly (readonly number[])[];
+    /** What the story's marks choose from. */
+    readonly choices?: readonly (readonly number[])[];
+}
+/** A map's program with nothing in it but its lists: the ways out, one list for each floor's number, and the others. */
+export function programBytes(lists: readonly (readonly MadeUpExit[])[], { there, spots = [], choices = [] }: MadeUpLists = {}): Uint8Array {
     const base = BOF4_PARTS.program;
     const out = new Writer(0x1000);
-    out.u32(0, base + 0x10);
+    const [ways, spotLists, choiceLists] = [0x40, 0x60, 0x80];
+    out.u32(0, base + ways, base + choiceLists);
+    out.u32(16, there ? base + 0x800 : 0, base + spotLists);
+    out.u8(0x800, ...(there ?? []));
+    spots.forEach((bytes, i) => {
+        out.u32(spotLists + i * 4, base + 0xa00 + i * 0x40);
+        out.u8(0xa00 + i * 0x40, ...bytes, 0, 0xff);
+    });
+    choices.forEach((bytes, i) => {
+        out.u32(choiceLists + i * 4, base + 0xc00 + i * 0x40);
+        out.u8(0xc00 + i * 0x40, ...bytes);
+    });
     let at = 0x100;
     lists.forEach((exits, i) => {
-        out.u32(0x10 + i * 4, base + at);
+        out.u32(ways + i * 4, base + at);
         for (const { map, section, at: [x, z], count, isDown, arrives = [0, 0] } of exits) {
             out.u16(at, map);
             out.u8(at + 2, section, isDown ? 1 : 0, x, z);
@@ -135,8 +156,8 @@ function colours(): Uint8Array {
     out.u16(0x202, 0x81ef);
     return out.bytes;
 }
-export const mapBytes = (sections: readonly (readonly MadeUpFloor[])[], lists: readonly (readonly MadeUpExit[])[]): Uint8Array =>
-    emi([{ to: BOF4_PARTS.block, bytes: blockBytes(sections) }, { to: BOF4_PARTS.program, bytes: programBytes(lists) }, PICTURE, { to: BOF4_PARTS.colours, bytes: colours() }]);
+export const mapBytes = (sections: readonly (readonly MadeUpFloor[])[], lists: readonly (readonly MadeUpExit[])[], others?: MadeUpLists): Uint8Array =>
+    emi([{ to: BOF4_PARTS.block, bytes: blockBytes(sections) }, { to: BOF4_PARTS.program, bytes: programBytes(lists, others) }, PICTURE, { to: BOF4_PARTS.colours, bytes: colours() }]);
 
 /** The game's own program, where every map's lists are at the start of its own. */
 function gameBytes(): Uint8Array {
@@ -145,9 +166,23 @@ function gameBytes(): Uint8Array {
     return emi([{ to: BOF4_GAME_PROGRAM.base, bytes: out.bytes }]);
 }
 
+/** Two names in each of six lists: `thing 1`, `weapon 1` and so on; the first of each list is empty. */
+export const LISTS_OF_NAMES = ['thing', 'weapon', 'armor', 'other', 'skill', 'key'];
+export function namesBytes(): Uint8Array {
+    const out = new Writer(0x200);
+    LISTS_OF_NAMES.forEach((what, list) => {
+        const at = 0x20 + list * 0x40;
+        out.u16(list * 4, at);
+        out.u16(at, 4, 5);
+        out.u8(at + 5, ...new TextEncoder().encode(`${what} 1`));
+    });
+    return out.bytes;
+}
+
 export function discOf(maps: Readonly<Record<string, Uint8Array>>) {
     const files = new Map(Object.entries(maps).map(([file, bytes]) => [`BIN/WORLD/AREA${file}.EMI`, bytes]));
     files.set(BOF4_GAME_PROGRAM.path, gameBytes());
+    files.set(BOF4_NAMES.path, emi(Array.from({ length: BOF4_NAMES.part + 1 }, () => ({ to: 1, bytes: namesBytes() }))));
     const names = [...files.keys()];
     return {
         findFile: (path: string) => {

@@ -1,6 +1,7 @@
 import { VRAM_W } from '../psx-gpu.js';
 import { emptyVram } from '../psx-vram.js';
 import { BOF4_PARTS } from './addresses.js';
+import type { Bof4Moving } from './block.js';
 import type { EmiPart } from './emi.js';
 
 /*
@@ -33,12 +34,14 @@ function putColours(vram: Uint16Array, { to, bytes }: EmiPart): void {
 
 const isColours = ({ to }: EmiPart): boolean => to >= BOF4_PARTS.colours && to < BOF4_PARTS.coloursEnd && (to - BOF4_PARTS.colours) % ROW_BYTES === 0;
 
-export function bof4Vram(parts: readonly EmiPart[]): Uint16Array {
+export function bof4Vram(parts: readonly EmiPart[], moving: readonly Bof4Moving[]): Uint16Array {
     const vram = emptyVram();
     for (const part of parts) {
         if (part.isPicture) putPicture(vram, part);
         else if (isColours(part)) putColours(vram, part);
         /* the rest is no picture: the ground, the people, the words, the program */
     }
+    for (const { x, y, width, height, fromX, fromY } of moving)
+        for (let row = 0; row < height; row++) vram.copyWithin((y + row) * VRAM_W + x, (fromY + row) * VRAM_W + fromX, (fromY + row) * VRAM_W + fromX + width);
     return vram;
 }

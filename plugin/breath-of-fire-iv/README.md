@@ -1,6 +1,6 @@
 # Breath of Fire IV (US)
 
-**Not offered yet** (2026-12-31): not in the plugin's lists. This is the first step: the disc, the first eleven places on the Map, and the reader.
+**Not offered yet** (2026-12-31): not in the plugin's lists. So far: the disc, all its places on the Map with their treasure, and the reader.
 `docs/specs/breath-of-fire-iv.md` has the criteria.
 
 ## Builds & Asset Extraction
@@ -29,12 +29,18 @@ Names of places are the game's own, as its World Map writes them ("N.Chamba").
 
 ## Map
 
-- **Places:** Crash, Cliff, Sarai, Valley, Chamba, N.Chamba, Kurok, Dam, Kyria, Woods and Synesta. Each floor of each room is a layer.
-- **Render:** the game's ground, walls and things from straight above, in their own textures and light. What is over a head is left out where one can walk. People aren't drawn, nor
-  what the game stands there as it does people: at Crash the ship itself is missing, and only its hollow is there.
+- **Places:** 105, in the order of the World Map's points, each with the game's own name for it ("N.Chamba", "Mt. Glom"); one that has none says what it is near.
+  348 of the disc's 374 maps are in them; the World Map is one more, and 25 are in no place (`BOF4_NO_PLACE`): scenes nobody walks in, and maps nothing leads to. Each floor of each
+  room is a layer. The disc has no names for rooms, so an inn is "the inn", a shop "the shop", and the rest are counted as one comes to them.
+- **A place at another time:** the disc has some places twice or more. Where only the light or the people differ it is one place ("another time"); where the story closes the first,
+  the later is a place of its own ("later", "at night"), whose name the app holds back until the player has been there.
+- **Render:** the game's ground, walls and things from straight above, in their own textures and light. What is over a head is left out where one can walk. Water and lava that move are shown at
+  their first step. A thing the map's list always stands somewhere is drawn there, the ship at Crash among them.
+- **Not drawn:** people; doors and lids, which the game takes from the ground's own things and moves; and what a scene moves about, such as the lift in the towers of Kyoin and WestGate.
 - **Outline:** the ground one can come to by the game's own rules, with its heights.
-- **Pins:** ways out.
-- **Which way is up:** the map lies as the game's cells do. The game's own view is turned an eighth from that, so what is up on its screen is to a corner here.
+- **Pins:** ways out, with where they lead, and treasure: 167 marks for chests and bags and 40 for hidden things, each read from the map that has it. What the game puts in a clearing
+  by the road by chance has no mark and no pin.
+- **Which way is up:** the map lies as the game's cells do. The game's own view is turned an eighth from that and the player can turn it, so what is up on its screen is mostly to a corner here.
 
 ## What is read, and how it is known
 
@@ -50,23 +56,26 @@ Names of places are the game's own, as its World Map writes them ("N.Chamba").
 | Facing | `+0x4c`, 0 to 7, 0 up on the Map, clockwise | program; run: all four ways of the pad, which are 45, 135, 225 and 315 degrees here | yes |
 | Who is in the party | `0x8011ad88`, 6 bytes | documented; run: Nina alone | yes |
 | HP and AP, now and at most | `+0x14`, `+0x18`, `+0x38`, `+0x3c` of a record at `0x8011a94c`, `0x98` each | documented; run: 301 / 301 and 21 / 21. Not seen: less than all | yes |
-| Level and what is worn | `+0xa`; `+0x80` to `+0x82` | documented only. Level is two bytes here and one in another project | no |
+| Level and what is worn | `+0xa`, two bytes; `+0x80` to `+0x82` | documented; run: level 5, Baton (weapon 32), Fancy Dress (armor 32) and Hairband (2), as the Status page has them. Which of the first two is the weapon is told by the other six records, whose numbers are a sword for one with a sword only this way round. Not seen: a change of gear, a level over 255 | yes |
 | Zenny | `0x8011ad80` | documented; run: 500 | yes |
 | Time | `0x8011ad90` hours, `0x8011ad94` minutes | documented; run: 0:06 and 0:07. Not seen: an hour | yes |
 | What is held | five lists from `0x8011ad98`; 128 places each, the last 24 | program; run: Healing Herb 3 (1), Aurum 1 (35), King's Sword 1 (weapon 1), and 128 places. Not seen: armor, the rest, what the story gives | yes |
+| Which chests are opened, which hidden things are found | `0x8011b63c`, 22 bytes; `0x8011b65c`, 6 bytes | program: the routine that opens a chest sets its bit. No run has opened one | no |
 | The story's marks | `0x8011b7d0`, a word for each part | documented; run: the first went on in the scene where the King's Sword is given. No other seen | yes |
 
 ## Limitations
 
-- **Not here yet:** the other places, the World Map, treasure, the story, anything to do, and every page but the Map.
+- **Not here yet:** the World Map (left out on purpose: the Map says "On the World Map" there), the story, anything to do, and every page but the Map.
+- **Treasure doesn't tick yet:** its marks are given once a run has shown one go on.
 - **Not checked:** what `9` of what the game is doing means. Nothing is read then.
 - **Before the party has a page:** the game counts somebody as along a while before the player meets them, so who is along isn't yet who may be named.
-- **Not known:** a map the game changes as it runs (water that moves, a gate that opens) is drawn as the file has it.
-- **Left out:** three rooms of the Woods' second map, whose lists point outside the file and to which nothing leads.
+- **Not known:** a map the game changes as it runs (a gate that opens) is drawn as the file has it.
+- **Left out:** ten rooms of six maps (`BOF4_LEFT_OUT`), to which nothing leads: their lists point outside the file, or there is next to nothing to see.
+- **"Way out" alone:** two doors (in Ludia's shop and the tent on the Plains) say no more, for the disc has them lead to the very room they are in.
 
 ## Verification
 
-- **2026-12-31, live on the PC** (RetroArch, headless; the disc above): five starts of a new game, with no save. Three reached Nina's first steps at Crash: one walked all four ways, one opened the menu, one left
+- **2026-12-31, live on the PC** (RetroArch, headless; the disc above): six starts of a new game, with no save. Four reached Nina's first steps at Crash: one walked all four ways, two opened the menu, one left
   for the World Map, where the game writes "Crash" and "Cliff" as this Map does. The run changed the reader in one thing: with the menu open nothing was read.
-- The World Map and the scene after it are "Elsewhere": neither is drawn yet.
-- `places.disc.test.ts` reads the player's disc (`BREATH_OF_FIRE_IV_ROM`): the first places' ground, the ways out, and that each arrival but one lies in the room it leads to.
+- The World Map is "On the World Map", and a scene that is in no place "Elsewhere": neither is drawn.
+- `places.disc.test.ts` reads the player's disc (`BREATH_OF_FIRE_IV_ROM`): every place, that each map is in one, that nearly every arrival lies in the room it leads to, and that each chest has its pin and a mark of its own.

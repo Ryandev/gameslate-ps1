@@ -3,9 +3,11 @@ import { readsThatDontAbort } from '../fake-psx.js';
 import { BOF4_BUILD, BOF4_MODE, BOF4_NOBODY, BOF4_RAM, BOF4_SAVE, BOF4_WALKER } from './addresses.js';
 import { seedBof4Console } from './console.fixtures.js';
 import { BOF4_ALL_GROUPS, BOF4_TRACKED, type Bof4EvidenceGroup } from './evidence.js';
-import { bof4Room, BOF4_ELSEWHERE_ID } from './places.js';
+import { bof4IdOf, bof4Room, BOF4_ELSEWHERE_ID, BOF4_WORLD } from './places.js';
 import { readBof4Raw } from './raw.js';
-import { BOF4_MARKS_SET, bof4Source, bof4SourceFor, bof4State } from './source.js';
+import { BOF4_MARKS_SET } from './there.js';
+import { BOF4_CHESTS_SET, BOF4_FINDS_SET } from './treasure.js';
+import { bof4Source, bof4SourceFor, bof4State } from './source.js';
 
 type Console = ReturnType<typeof seedBof4Console>;
 const stateOf = ({ memory }: Pick<Console, 'memory'>, tracked: ReadonlySet<Bof4EvidenceGroup> = BOF4_ALL_GROUPS) => {
@@ -17,8 +19,8 @@ const without = (group: Bof4EvidenceGroup): Set<Bof4EvidenceGroup> => new Set([.
 describe('BOF4-07: nothing is shown live until a run has shown it', () => {
     it('gives what the runs have shown, nothing without the place, and knows the one release', () => {
         const { memory } = seedBof4Console();
-        expect([...BOF4_TRACKED]).toEqual(['place', 'position', 'party', 'zenny', 'playtime', 'items', 'marks']);
-        expect(stateOf(seedBof4Console(), BOF4_TRACKED)?.counters).not.toHaveProperty('member1_weapon');
+        expect([...BOF4_TRACKED]).toEqual(['place', 'position', 'party', 'gear', 'zenny', 'playtime', 'items', 'marks']);
+        expect(stateOf(seedBof4Console(), BOF4_TRACKED)?.flagSets).not.toHaveProperty(BOF4_CHESTS_SET);
         expect(bof4SourceFor(without('place')).createSession(memory)?.poll()).toBeNull();
         expect(bof4Source.createSession(memory)?.poll()).toMatchObject({ locationId: 'sarai' });
         expect([...bof4Source.supportedBuildIds.keys()]).toEqual([BOF4_BUILD]);
@@ -35,7 +37,9 @@ describe('BOF4-07: nothing is shown live until a run has shown it', () => {
         expect(stateOf(seedBof4Console(), without('position'))).toMatchObject({ locationId: 'sarai', position: null });
         const state = stateOf(seedBof4Console(), without('marks'));
         expect(state).not.toBeNull();
-        expect(state?.flagSets).toBeUndefined();
+        expect(Object.keys(state?.flagSets ?? {})).toEqual([BOF4_CHESTS_SET, BOF4_FINDS_SET]);
+        expect(Object.keys(stateOf(seedBof4Console(), without('treasure'))?.flagSets ?? {})).toEqual([BOF4_MARKS_SET]);
+        expect(stateOf(seedBof4Console(), new Set(['place']))).not.toHaveProperty('flagSets');
     });
 });
 
@@ -58,10 +62,12 @@ describe('BOF4-08: what is read, and from where', () => {
         });
         expect(state?.inventory).toEqual(['item_5', 'weapon_9', 'other_6', 'key_3']);
         expect(state?.flagSets?.[BOF4_MARKS_SET]?.[9]).toBe(0x20);
+        expect(state?.flagSets?.[BOF4_CHESTS_SET]).toEqual([...Array<number>(21).fill(0), 8]);
+        expect(state?.flagSets?.[BOF4_FINDS_SET]).toEqual([0, 0, 0, 0, 0, 2]);
         expect(readBof4Raw(seedBof4Console().memory)?.party[0]?.experience).toBe(7001);
     });
 
-    it('says a scene and a battle apart, stays as it is with the menu open, and has no spot while a map is on its way or isn’t on the Map', () => {
+    it('BOF4-12: says a scene and a battle apart, stays as it is with the menu open, and has no spot while a map is on its way or isn’t on the Map', () => {
         expect(stateOf(seedBof4Console(BOF4_MODE.event))?.phase).toBe('cutscene');
         /* a run showed 3 with the menu open; until then nothing at all was given */
         expect(stateOf(seedBof4Console(3))).toMatchObject({ phase: 'in_stage', locationId: 'sarai', position: { x: 11.75 } });
@@ -70,8 +76,10 @@ describe('BOF4-08: what is read, and from where', () => {
         changing.write(BOF4_RAM.map, 2, 0x201);
         expect(stateOf(changing)).toMatchObject({ locationId: 'sarai', position: null });
         const elsewhere = seedBof4Console();
-        for (const at of [BOF4_RAM.map, BOF4_RAM.loaded]) elsewhere.write(at, 2, 0x805);
-        expect(stateOf(elsewhere)).toMatchObject({ locationId: BOF4_ELSEWHERE_ID, position: null });
+        for (const [map, locationId] of [[0x805, BOF4_WORLD.id], [bof4IdOf('M019'), BOF4_ELSEWHERE_ID]] as const) {
+            for (const at of [BOF4_RAM.map, BOF4_RAM.loaded]) elsewhere.write(at, 2, map);
+            expect(stateOf(elsewhere)).toMatchObject({ locationId, position: null });
+        }
         const lost = seedBof4Console();
         lost.write(BOF4_RAM.walkers + BOF4_WALKER.bytes + BOF4_WALKER.facing, 1, 8);
         expect(stateOf(lost)).toMatchObject({ locationId: 'sarai', position: null });

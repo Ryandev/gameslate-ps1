@@ -1,6 +1,6 @@
 # Breath of Fire IV
 
-On the maintainer's list of games to add; not offered yet (2026-12-31). A first version: the first places from the disc, and the reader.
+On the maintainer's list of games to add; not offered yet (2026-12-31). So far: every place from the disc, with its ways out and its treasure, and the reader.
 
 - **BOF4-01** The maps are built from the US release only; another disc, or none, gives nothing and says which one is needed.
 - **BOF4-02** What can be walked is worked out by the game's own rules: walls, rails and ledges stop, a stair leads to the floor above or
@@ -12,3 +12,12 @@ On the maintainer's list of games to add; not offered yet (2026-12-31). A first 
 - **BOF4-06** A file of the disc that isn't one of the game's containers, or ends too soon, is refused.
 - **BOF4-07** The reader gives a live value only once a run on the game has shown it, group by group, and the README names the run.
 - **BOF4-08** What is read comes from one place each, and nothing is given when a read fails, while a map is loading, or with no game played.
+- **BOF4-09** Every map of the disc is in one place, in the order of the World Map, or named as being in none. A room has a name one can say
+  ("the inn", "room 2"), the same on its floor and on the ways that lead to it; a room that is there again at another time keeps its name. A way
+  out says where it leads: the World Map, the place, the room, or back the way one came. A place met only later is a place of its own, so what
+  it is called is held back until the player has been there.
+- **BOF4-10** Who and what is in a room is read from the map's own list, by the game's own questions about the story. A thing that always stands
+  there and has a shape of its own is drawn where the list puts it; one that is there only at times, or that a scene moves, isn't.
+- **BOF4-11** Every chest, bag and hidden thing has a pin where one can walk to it, with the mark the game keeps for it. The pin says what it is, and
+  what it holds only as other games' do; one that the story takes away is gone from the Map then.
+- **BOF4-12** On the World Map the page says so, in place of a map it hasn't got.

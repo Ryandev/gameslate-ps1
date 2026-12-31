@@ -56,37 +56,22 @@ export function bof4Header(game: Bof4Program, id: number): number | null {
     return map && game.u32(BOF4_HEADERS[map.kind] + map.number * 4);
 }
 
-const [EXIT_BYTES, NO_MORE] = [12, 0xffff];
 /** A place in a map, in cells: a whole number is the middle of one. */
 export interface Bof4Spot {
     readonly x: number;
     readonly z: number;
 }
-export interface Bof4Exit {
-    readonly map: number;
-    readonly section: number;
-    /** The cells one leaves by. */
-    readonly cells: readonly Bof4Spot[];
-    /** Where one arrives; null when the place's own program puts the party down. */
-    readonly arrives: Bof4Spot | null;
+
+/** What a map's lists begin with: where its ways out are, who and what is there, and what can be looked at. */
+export const BOF4_LISTS = { ways: 0, choices: 4, there: 16, spots: 20 } as const;
+
+/** The list a table in a map's program has for one of its sections; null when it has none. */
+export function bof4ListOf(program: Bof4Program, table: number, section: number): number | null {
+    if (!program.has(table + section * 4 + 3)) return null;
+    const list = program.u32(table + section * 4);
+    return program.has(list) ? list : null;
 }
 
-/** The ways out of a section, as the map's own list has them. */
-export function exitsOf(program: Bof4Program, header: number, section: number): Bof4Exit[] {
-    const lists = program.u32(header);
-    if (!program.has(lists)) return [];
-    const list = program.u32(lists + section * 4);
-    const exits: Bof4Exit[] = [];
-    if (!program.has(list)) return exits;
-    for (let at = list; program.u16(at) !== NO_MORE; at += EXIT_BYTES) {
-        const isDown = (program.u8(at + 3) & 1) !== 0;
-        const [x, z] = [program.u8(at + 4), program.u8(at + 5)];
-        const [toX, toZ] = [program.s16(at + 6) / 256, program.s16(at + 8) / 256];
-        exits.push({
-            map: program.u16(at), section: program.u8(at + 2),
-            cells: Array.from({ length: program.u8(at + 10) }, (_, i) => (isDown ? { x, z: z + i } : { x: x + i, z })),
-            arrives: toX === 0 && toZ === 0 ? null : { x: toX, z: toZ },
-        });
-    }
-    return exits;
-}
+/** Cells side by side, to the right or down the map. */
+export const bof4Cells = ({ x, z }: Bof4Spot, count: number, isDown: boolean): Bof4Spot[] =>
+    Array.from({ length: count }, (_, i) => (isDown ? { x, z: z + i } : { x: x + i, z }));

@@ -1,11 +1,17 @@
 import type { AssetOutput, FloorplanDrawingOutput, MapLandmark, MapLayer } from '@mabelguide/sdk';
 import { VIEW_WIDTH, type Vec3 } from '../topdown.js';
+import { treasurePins } from '../treasure-pins.js';
 import { isBof4Exit, type Bof4Block, type Bof4Floor } from './block.js';
 import type { Bof4Ground } from './ground.js';
 import { bof4Drawing } from './outline.js';
 import { BOF4_CELL_PIXELS, paintBof4Floor, type Bof4Window } from './paint.js';
-import { bof4PlaceOf, bof4Room, type Bof4Place } from './places.js';
-import { bof4MapName, type Bof4Exit, type Bof4Spot } from './program.js';
+import { PIN_CATEGORIES } from './pin-categories.js';
+import { bof4Room, BOF4_WORLD, type Bof4Place } from './places.js';
+import { bof4MapName, type Bof4Spot } from './program.js';
+import { bof4RoomKey, bof4WayOut, type Bof4RoomNames } from './rooms.js';
+import type { Bof4Figure } from './there.js';
+import type { Bof4Treasure } from './treasure.js';
+import type { Bof4Exit } from './ways.js';
 
 /*
  * A floor on the Map is the game's own ground from straight above, as its cells lie: x to the right and z down. The
@@ -17,8 +23,11 @@ const MIN_PINS = 3;
 const HEAD_ROOM = 256;
 /** A small room is drawn at twice its textures' size, and a wide field at less, so that no picture is past this. */
 const [SMALL_PX, MOST_PX] = [1024, 1600];
-const WORLD_MAP = 'E005';
 
+/** Something to pick up on a floor, with the disc's own name of it. */
+export interface Bof4Prize extends Bof4Treasure {
+    readonly holds: string;
+}
 export interface Bof4Level {
     readonly place: Bof4Place;
     readonly file: string;
@@ -30,6 +39,10 @@ export interface Bof4Level {
     readonly floors: readonly number[];
     readonly ground: Bof4Ground;
     readonly exits: readonly Bof4Exit[];
+    /** The place's rooms by what they are called. */
+    readonly names: Bof4RoomNames;
+    readonly prizes: readonly Bof4Prize[];
+    readonly figures: readonly Bof4Figure[];
 }
 export const bof4LayerId = ({ file, section, level }: Pick<Bof4Level, 'file' | 'section' | 'level'>): string => `${file.toLowerCase()}-${section}-${level}`;
 
@@ -46,42 +59,39 @@ export function bof4WindowOf({ width, height, walked }: Bof4Ground): Bof4Window 
     return { x, z, width: Math.min(width, right + MARGIN_CELLS) - x, height: Math.min(height, bottom + MARGIN_CELLS) - z };
 }
 
-interface Way {
-    readonly to: string | null;
-    readonly cells: readonly Bof4Spot[];
-}
+/** How far apart, in cells, two ways to the same place are still one: along a clearing's edge every gap in the trees is a way to the World Map. */
+const [NEAR, NEAR_WORLD] = [2, 9];
+const isToWorld = ({ to, leads: [first] }: Bof4Exit): boolean => to === 'world' || (first !== undefined && bof4MapName(first.map) === BOF4_WORLD.file);
+
 /** The ways out, with those that lie side by side and lead to the same made one. */
-function waysOf(exits: readonly Bof4Exit[]): Way[] {
-    const ways: Way[] = [];
-    for (const { map, section, cells } of exits) {
-        const to = `${map}:${section}`;
-        const beside = ways.findIndex(w => w.to === to && w.cells.some(a => cells.some(b => Math.abs(a.x - b.x) + Math.abs(a.z - b.z) <= 2)));
+function waysOf(exits: readonly Bof4Exit[]): Bof4Exit[] {
+    const ways: Bof4Exit[] = [];
+    const keyOf = ({ to, leads }: Bof4Exit): string => `${to} ${leads.map(({ map, section }) => `${map}:${section}`).join(' ')}`;
+    for (const exit of exits) {
+        const beside = ways.findIndex(w => keyOf(w) === keyOf(exit) && w.cells.some(a => exit.cells.some(b => Math.abs(a.x - b.x) + Math.abs(a.z - b.z) <= (isToWorld(exit) ? NEAR_WORLD : NEAR))));
         const known = ways[beside];
-        if (known) ways[beside] = { to, cells: [...known.cells, ...cells] };
-        else ways.push({ to, cells });
+        if (known) ways[beside] = { ...known, cells: [...known.cells, ...exit.cells] };
+        else ways.push(exit);
     }
     return ways;
 }
 
-function wayOut(here: Bof4Place, to: string | null): Pick<MapLandmark, 'label' | 'area'> {
-    const file = to === null ? null : bof4MapName(Number(to.split(':')[0]));
-    if (file === WORLD_MAP) return { label: 'To the World Map' };
-    const there = bof4PlaceOf(file);
-    if (there === undefined) return { label: 'Way out' };
-    return there === here ? { label: 'To another part', area: here.id } : { label: `To ${there.name}`, area: there.id };
-}
+const spotOn = ({ slopes, width }: Bof4Ground, { x, z }: Bof4Spot): Vec3 => [x + 0.5, slopes[z * width + x]?.height ?? 0, z + 0.5];
 
-function exitPins({ place, file, section, level, ground, exits }: Bof4Level): MapLandmark[] {
-    const { width, walked, cells, slopes } = ground;
-    const id = bof4LayerId({ file, section, level });
-    return waysOf(exits).flatMap(({ to, cells: spots }, i): MapLandmark[] => {
-        const open = spots.filter(({ x, z }) => walked[z * width + x] === 1 && isBof4Exit(cells[z * width + x] ?? 0));
+function exitPins(id: string, { place, file, section, ground, exits, names }: Bof4Level): MapLandmark[] {
+    const { width, walked, cells } = ground;
+    return waysOf(exits).flatMap((way, i): MapLandmark[] => {
+        const open = way.cells.filter(({ x, z }) => walked[z * width + x] === 1 && isBof4Exit(cells[z * width + x] ?? 0));
         const middle = open[open.length >> 1];
-        if (!middle) return [];
-        const { x, z } = middle;
-        return [{ id: `exit_${id}_${i}`, ...wayOut(place, to), world: [x + 0.5, slopes[z * width + x]?.height ?? 0, z + 0.5], kind: 'exit' }];
+        return middle ? [{ id: `exit_${id}_${i}`, ...bof4WayOut(place, bof4RoomKey({ file, section }), way, names), world: spotOn(ground, middle), kind: 'exit' }] : [];
     });
 }
+
+const LOOKS = { chest: 'Treasure chest', bag: 'Bag', hidden: 'Something hidden' } as const;
+const prizePins = (id: string, { ground, prizes }: Bof4Level): MapLandmark[] => prizes.flatMap(({ set, mark, look, at, holds, goneWhen }) => treasurePins({
+    id: `${set}_${id}_${mark}`, label: LOOKS[look], world: spotOn(ground, at), kind: 'poi', category: PIN_CATEGORIES.treasure, tint: 'yellow',
+    collectedBy: { bit: { set, index: mark >> 3, mask: 1 << (mark & 7) } }, contents: holds, ...(goneWhen ? { hiddenWhen: goneWhen } : {}),
+}));
 
 export interface Bof4Drawn {
     readonly layer: MapLayer;
@@ -92,7 +102,7 @@ export function bof4Layer(level: Bof4Level): Bof4Drawn {
     const [id, window] = [bof4LayerId(level), bof4WindowOf(ground)];
     const scale = VIEW_WIDTH / Math.max(window.width, window.height);
     const viewBox: [number, number] = [window.width * scale, window.height * scale];
-    const pins = exitPins(level);
+    const pins = [...exitPins(id, level), ...prizePins(id, level)];
     const corners: Vec3[] = [[window.x, 0, window.z], [window.x + window.width, 0, window.z], [window.x, 0, window.z + window.height]];
     const marks = corners.slice(0, Math.max(0, MIN_PINS - pins.length)).map((world, i): MapLandmark => ({ id: `cal_${id}_${i}`, label: 'Map corner', world, kind: 'calibration' }));
     const rooms = floors.map(floor => bof4Room(map, floor));
@@ -109,9 +119,9 @@ export function bof4Layer(level: Bof4Level): Bof4Drawn {
 const cellPixels = (cells: number): number => (cells * BOF4_CELL_PIXELS * 2 <= SMALL_PX ? BOF4_CELL_PIXELS * 2 : Math.min(BOF4_CELL_PIXELS, Math.floor(MOST_PX / cells)));
 
 export function bof4Picture(level: Bof4Level, block: Bof4Block, vram: Uint16Array, section: readonly Bof4Floor[]): AssetOutput {
-    const { ground } = level;
+    const { ground, figures } = level;
     const window = bof4WindowOf(ground);
     const heights = Float32Array.from(ground.slopes, (slope, cell) => (ground.walked[cell] === 1 && slope ? slope.height * (HEAD_ROOM / 2) + HEAD_ROOM : Infinity));
-    const picture = paintBof4Floor(block, vram, section, { ceiling: { width: ground.width, heights }, window, cellPixels: cellPixels(Math.max(window.width, window.height)) });
+    const picture = paintBof4Floor(block, vram, section, { ceiling: { width: ground.width, heights }, window, figures, cellPixels: cellPixels(Math.max(window.width, window.height)) });
     return { kind: 'image', id: bof4LayerId(level), purpose: 'map', encoding: { format: 'webp', lossless: true }, ...picture };
 }

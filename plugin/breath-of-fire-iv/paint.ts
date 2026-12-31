@@ -1,5 +1,6 @@
 import { VRAM_W } from '../psx-gpu.js';
 import { BOF4_CELL, BOF4_TEXTURES, type Bof4Block, type Bof4Corner, type Bof4Face, type Bof4Floor } from './block.js';
+import type { Bof4Figure } from './there.js';
 
 /*
  * A floor of a map as it is seen from straight above, in its own textures and light. Over a cell one can stand in,
@@ -123,10 +124,12 @@ export interface Bof4View {
     readonly ceiling: Bof4Ceiling;
     readonly window: Bof4Window;
     readonly cellPixels?: number;
+    /** What stands there besides the map's own things. */
+    readonly figures?: readonly Bof4Figure[];
 }
 
 /** A floor from above. Things seen through go last. */
-export function paintBof4Floor(block: Bof4Block, vram: Uint16Array, floors: readonly Bof4Floor[], { ceiling, window, cellPixels = BOF4_CELL_PIXELS }: Bof4View): Bof4Picture {
+export function paintBof4Floor(block: Bof4Block, vram: Uint16Array, floors: readonly Bof4Floor[], { ceiling, window, cellPixels = BOF4_CELL_PIXELS, figures = [] }: Bof4View): Bof4Picture {
     const [width, height] = [window.width * cellPixels, window.height * cellPixels];
     const painter = new Painter(vram, ceiling, window, width, height, cellPixels);
     const textures = Array.from({ length: BOF4_TEXTURES }, (_, i): Texture => {
@@ -134,7 +137,7 @@ export function paintBof4Floor(block: Bof4Block, vram: Uint16Array, floors: read
         return { page: ((page & 16) << 4) * VRAM_W + (page & 15) * 64, clut: (clut >> 6) * VRAM_W + (clut & 63) * 16, is256: (page & 0x80) !== 0, mix: MIXES[(page >> 5) & 3] ?? MIXES[0] };
     });
     const parts = floors.map(floor => ({ ...block.facesOf(floor), things: block.thingsOf(floor) }));
-    const all = [...parts.flatMap(p => p.ground), ...parts.flatMap(p => p.faces), ...parts.flatMap(p => p.things)];
+    const all = [...parts.flatMap(p => p.ground), ...parts.flatMap(p => p.faces), ...parts.flatMap(p => p.things), ...figures.flatMap(figure => block.figure(figure))];
     for (const isGlassy of [false, true])
         for (const face of all) {
             const texture = textures[face.texture];

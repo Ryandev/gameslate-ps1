@@ -3,10 +3,13 @@ import type { AssetExtractor } from '@mabelguide/sdk/plugin';
 import { openPsxDisc } from '../psx-iso.js';
 import { BOF4_BUILD } from './addresses.js';
 import { Bof4Disc, type Bof4Map } from './disc.js';
-import { readBof4Ground } from './ground.js';
+import { readBof4Ground, type Bof4Start } from './ground.js';
 import { bof4Layer, bof4Picture, type Bof4Drawn, type Bof4Level } from './map.js';
-import { BOF4_LEFT_OUT, bof4IdOf, BOF4_PLACES, type Bof4Place } from './places.js';
-import type { Bof4Exit, Bof4Spot } from './program.js';
+import { BOF4_LEFT_OUT, BOF4_PLACES, type Bof4Place } from './places.js';
+import { bof4MapName } from './program.js';
+import { bof4RoomKey, bof4RoomNames, inWalkingOrder, type Bof4RoomKind, type Bof4RoomNames } from './rooms.js';
+import { bof4FigureOf, bof4StandsAt, BOF4_THERE } from './there.js';
+import { bof4LootName } from './treasure.js';
 
 /*
  * What the player's disc gives: every section of a place's maps, floor by floor. Each place is a part of its own, and
@@ -16,47 +19,62 @@ const SERIAL = /^SL(?:US-01324|ES-\d{5}|PS-\d{5}|PM-\d{5})\./;
 const PICTURE = 'picture-';
 const HYSTERESIS_MS = 250;
 
-/** Where one comes in, for each section of the place that a way out of it leads to. */
-function arrivalsIn(disc: Bof4Disc, { files }: Bof4Place): Map<string, Bof4Spot[]> {
-    const arrivals = new Map<string, Bof4Spot[]>();
-    const ids = new Map(files.map(file => [bof4IdOf(file), file]));
-    const add = ({ map, section, arrives }: Bof4Exit): void => {
-        const file = ids.get(map);
-        if (file === undefined || arrives === null) return;
-        const key = `${file}:${section}`;
-        arrivals.set(key, [...(arrivals.get(key) ?? []), arrives]);
-    };
-    for (const file of files) for (const [first] of sectionsOf(disc.map(file))) disc.map(file).exits(first.number).forEach(add);
-    return arrivals;
-}
-
 type Section = [first: ReturnType<Bof4Map['block']['floor']>, ...rest: ReturnType<Bof4Map['block']['floor']>[]];
 const sectionsOf = (map: Bof4Map): Section[] =>
     map.block.sections().flatMap(([first, ...rest]): Section[] => (first && !BOF4_LEFT_OUT.has(`${map.file}:${first.number}`) ? [[first, ...rest]] : []));
 
-/** What a room is called: the game names only its places, so a place's rooms are counted. */
-function nameOf(place: Bof4Place, part: number, level: number, isInside: boolean): string {
-    const name = part === 0 ? place.name : `${place.name}, ${isInside ? 'inside' : 'part'} ${part + 1}`;
-    return level === 0 ? name : `${name}, floor ${level + 1}`;
+/** A place's rooms, and where one comes into each: all by `<file>:<section>`. */
+interface Survey {
+    /** In the order they are counted. */
+    readonly names: Bof4RoomNames;
+    /** From the ways that lead there, and by each treasure, for some lie past what only a scene opens. Where there is neither, by the people. */
+    readonly starts: ReadonlyMap<string, readonly Bof4Start[]>;
+}
+function surveyOf(disc: Bof4Disc, { files }: Bof4Place): Survey {
+    const rooms: Bof4RoomKind[] = [];
+    const [arrivals, stands] = [new Map<string, Bof4Start[]>(), new Map<string, Bof4Start[]>()];
+    const add = (to: Map<string, Bof4Start[]>, key: string, spots: readonly Bof4Start[]): void => {
+        if (spots.length > 0) to.set(key, [...(to.get(key) ?? []), ...spots]);
+    };
+    for (const file of files) {
+        const map = disc.map(file);
+        for (const floors of sectionsOf(map)) {
+            const [{ number: section }] = floors;
+            const [key, there, exits] = [bof4RoomKey({ file, section }), map.there(section), map.exits(section)];
+            const has = (kind: number): boolean => there.some(t => t.kind === kind);
+            const leads = exits.flatMap(exit => exit.leads.map(lead => ({ to: bof4RoomKey({ file: bof4MapName(lead.map) ?? '', section: lead.section }), arrives: lead.arrives })));
+            rooms.push({ file, section, floors: floors.map(f => f.number), hasShop: has(BOF4_THERE.seller), hasInn: has(BOF4_THERE.innkeeper), ways: leads.map(lead => lead.to) });
+            add(stands, key, there.flatMap(t => bof4StandsAt(map.program, t)));
+            add(arrivals, key, map.treasures(section, floors.length).map(({ at, floor }) => ({ ...at, floor })));
+            add(arrivals, key, exits.flatMap(exit => exit.cells));
+            for (const { to, arrives } of leads) if (arrives) add(arrivals, to, [arrives]);
+        }
+    }
+    const starts = new Map([...stands, ...arrivals]);
+    /* a way can lead to an upper floor by its own number */
+    for (const { file, section, floors } of rooms) for (const upper of floors.slice(1)) add(starts, bof4RoomKey({ file, section }), arrivals.get(bof4RoomKey({ file, section: upper })) ?? []);
+    return { names: bof4RoomNames(inWalkingOrder(rooms)), starts };
+}
+
+function roomLevels(disc: Bof4Disc, place: Bof4Place, { names, starts }: Survey, map: Bof4Map, section: Section): Bof4Level[] {
+    const [{ number }] = section;
+    const key = bof4RoomKey({ file: map.file, section: number });
+    const name = `${place.name}${names.get(key)?.after ?? ''}`;
+    const prizes = map.treasures(number, section.length).map(t => ({ ...t, holds: bof4LootName(disc.names, t.loot) }));
+    const shared = { place, file: map.file, map: map.id, section: number, exits: map.exits(number), names, figures: map.there(number).flatMap(t => bof4FigureOf(map.program, t) ?? []) };
+    return readBof4Ground(map.block, section, starts.get(key) ?? []).filter(({ walked }) => walked.includes(1)).map((ground, level): Bof4Level => {
+        const floors = section.filter(f => f.cells === ground.floor.cells).map(f => f.number);
+        return { ...shared, level, name: level === 0 ? name : `${name}, floor ${level + 1}`, ground, floors, prizes: prizes.filter(({ floor }) => floors.includes(number + floor)) };
+    });
 }
 
 function levelsOf(disc: Bof4Disc, place: Bof4Place): Bof4Level[] {
-    const arrivals = arrivalsIn(disc, place);
-    let part = 0;
-    return place.files.flatMap(file => {
+    const survey = surveyOf(disc, place);
+    const levels = place.files.flatMap(file => {
         const map = disc.map(file);
-        return sectionsOf(map).flatMap(section => {
-            const [{ number }] = section;
-            const exits = map.exits(number);
-            const starts = [...(arrivals.get(`${file}:${number}`) ?? []), ...exits.flatMap(e => e.cells)];
-            const walked = readBof4Ground(map.block, section, starts).filter(({ walked }) => walked.includes(1));
-            const at = part++;
-            return walked.map((ground, level): Bof4Level => ({
-                place, file, map: map.id, section: number, level, name: nameOf(place, at, level, file.startsWith('S')), ground, exits,
-                floors: section.filter(f => f.cells === ground.floor.cells).map(f => f.number),
-            }));
-        });
+        return sectionsOf(map).flatMap(section => roomLevels(disc, place, survey, map, section));
     });
+    return [...survey.names.keys()].flatMap(key => levels.filter(level => bof4RoomKey(level) === key));
 }
 
 /** A place's floors, kept for the pictures that come one map after another. */
