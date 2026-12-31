@@ -20,7 +20,7 @@ const PARTY: Catalogue['inventoryLayouts'] = SLOTS.map(({ slot, place }) => ({
 }));
 
 const LABELS: Readonly<Record<(typeof SUIKODEN_PERSON_KEYS)[number], string>> = {
-    who: 'Name', level: 'Level', hp: 'HP', maxHp: 'Max HP', magic1: 'Magic level 1 left', magic2: 'Magic level 2 left', magic3: 'Magic level 3 left', magic4: 'Magic level 4 left',
+    who: 'Name', level: 'Level', hp: 'HP', maxHp: 'Max HP', magic1: 'Level 1 spells', magic2: 'Level 2 spells', magic3: 'Level 3 spells', magic4: 'Level 4 spells',
     weapon: 'Weapon level', head: 'Head', body: 'Armor', shield: 'Shield', other: 'Accessory', other2: 'Second accessory',
 };
 const WORN_KEYS: ReadonlySet<string> = new Set(['head', 'body', 'shield', 'other', 'other2']);

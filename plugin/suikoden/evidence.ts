@@ -1,6 +1,7 @@
 /*
  * Which of the values the decoder reads ship as tracked. A group ships only once the README names the run that
- * proved it (.claude/rules/memory-offsets.md). None has been seen on a running game yet, so there is no state.
+ * proved it (.claude/rules/memory-offsets.md). Not here yet: what is held and who has joined, for no run has opened the
+ * party's bag, the vault or the stone with the names.
  */
 export const SUIKODEN_EVIDENCE_GROUPS = [
     /* Whether a game is played, the place and its screen: every state needs it */
@@ -24,6 +25,8 @@ export const SUIKODEN_EVIDENCE_GROUPS = [
 ] as const;
 
 export type SuikodenEvidenceGroup = (typeof SUIKODEN_EVIDENCE_GROUPS)[number];
-export const SUIKODEN_TRACKED: ReadonlySet<SuikodenEvidenceGroup> = new Set<SuikodenEvidenceGroup>();
+export const SUIKODEN_TRACKED: ReadonlySet<SuikodenEvidenceGroup> = new Set<SuikodenEvidenceGroup>([
+    'place', 'position', 'worldMap', 'party', 'fight', 'potch', 'playtime', 'marks',
+]);
 /** Every group on: for decoder tests, and for the runs that prove them. */
 export const SUIKODEN_ALL_GROUPS: ReadonlySet<SuikodenEvidenceGroup> = new Set(SUIKODEN_EVIDENCE_GROUPS);

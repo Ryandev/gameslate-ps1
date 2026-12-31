@@ -79,7 +79,9 @@ export const SUIKODEN_RECORD = {
 export const SUIKODEN_JOINED = { here: 1, gone: 2 } as const;
 
 export const SUIKODEN_FIGHT = { bytes: 0x1000, count: 0x1c, fighters: 0xb94, fighterBytes: 0x54, maxHp: 0x10, hp: 0x12, working: 0xf90, workingBytes: 0xc, record: 0x1c } as const;
-/** The hero in a place looks down, up, left or right; on the World Map up, right, down or left. */
-export const SUIKODEN_FACES = { place: [180, 0, 270, 90], world: [0, 90, 180, 270] } as const;
-export const SUIKODEN_HERO_AT = { bytes: 8, x: 0, y: 1, faces: 4 } as const;
-export const SUIKODEN_WORLD_AT = { bytes: 0x24, faces: 0x23 } as const;
+/** Which way a figure is drawn, by its first byte: down, up, left or right. */
+export const SUIKODEN_FACES = [180, 0, 270, 90] as const;
+/** The hero in a place, and his figure there. */
+export const SUIKODEN_HERO_AT = { bytes: 0xc, x: 0, y: 1, figure: 8 } as const;
+/** His figure on the World Map. The number beside it, at 0x23, is the way of his last step, and says right before he has taken one. */
+export const SUIKODEN_WORLD_AT = { bytes: 0x2c, figure: 0x28 } as const;

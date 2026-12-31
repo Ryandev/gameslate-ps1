@@ -6,6 +6,7 @@ import {
 /* A console with made-up values in it: no save, dump or table of the game's is here. Values that could be read
  * from two places differ between them, so a test tells which was read. */
 const [PROGRAM, ROOT, SCREENS, WORLD, FIGHT, WORKING] = [0x80190000, 0x80011000, 0x80012000, 0x80191000, 0x80192000, 0x8018a000];
+export const [FIGURE, WORLD_FIGURE] = [0x80013000, 0x80013100];
 /** Zone 1's fourth place is Garan, seen on its third screen. */
 export const AT = { zone: 1, area: 3, screen: 2 } as const;
 /** Who has a record, in the records' own order. */
@@ -65,12 +66,17 @@ export function seedSuikodenConsole(mode: number = SUIKODEN_MODE.area) {
     writeU32(SUIKODEN_RAM.screen, SCREENS + SUIKODEN_AREA.screenBytes * AT.screen);
     write(SUIKODEN_RAM.hero + SUIKODEN_HERO_AT.x, 1, 40);
     write(SUIKODEN_RAM.hero + SUIKODEN_HERO_AT.y, 1, 22);
-    write(SUIKODEN_RAM.hero + SUIKODEN_HERO_AT.faces, 1, 3);
+    writeU32(SUIKODEN_RAM.hero + SUIKODEN_HERO_AT.figure, FIGURE);
+    write(FIGURE, 1, 3);
+    /* a number beside it follows him too, but isn't the way he looks */
+    write(SUIKODEN_RAM.hero + 4, 1, 2);
 
     write(SUIKODEN_RAM.worldCorner, 2, 50);
     write(SUIKODEN_RAM.worldCorner + 2, 2, 60);
     writeU32(SUIKODEN_RAM.world, WORLD);
-    write(WORLD + SUIKODEN_WORLD_AT.faces, 1, 3);
+    writeU32(WORLD + SUIKODEN_WORLD_AT.figure, WORLD_FIGURE);
+    write(WORLD_FIGURE, 1, 2);
+    write(WORLD + 0x23, 1, 0);
 
     /* the fight has them in another order than the records, each with some health lost */
     writeU32(SUIKODEN_RAM.fight, mode === SUIKODEN_MODE.fight ? FIGHT : 0);

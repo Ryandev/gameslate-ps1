@@ -1,8 +1,8 @@
 import { guardNotNull } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { readsThatDontAbort } from '../fake-psx.js';
-import { SUIKODEN_BUILD, SUIKODEN_MODE, SUIKODEN_NOT_PLAYING, SUIKODEN_RAM, SUIKODEN_SAVE } from './addresses.js';
-import { FIGHTER_MAX, LOADED, LOST, seedSuikodenConsole } from './console.fixtures.js';
+import { SUIKODEN_BUILD, SUIKODEN_HERO_AT, SUIKODEN_MODE, SUIKODEN_NOT_PLAYING, SUIKODEN_RAM, SUIKODEN_SAVE } from './addresses.js';
+import { FIGHTER_MAX, FIGURE, LOADED, LOST, WORLD_FIGURE, seedSuikodenConsole } from './console.fixtures.js';
 import { SUIKODEN_ALL_GROUPS, SUIKODEN_TRACKED, type SuikodenEvidenceGroup } from './evidence.js';
 import { SUIKODEN_JOINED_SET, SUIKODEN_MARKS_SET, SUIKODEN_MENUS_ID, SUIKODEN_MET_SET } from './places.js';
 import { readSuikodenRaw } from './raw.js';
@@ -21,10 +21,14 @@ const known = (psx: Console) => {
 const without = (group: SuikodenEvidenceGroup): Set<SuikodenEvidenceGroup> => new Set([...SUIKODEN_ALL_GROUPS].filter(g => g !== group));
 
 describe('SUIKO-01: nothing is shown live until a run has shown it', () => {
-    it('gives no state yet, and one with every group on', () => {
+    it('gives what the run of 2026-12-31 showed, and nothing of what is held or who has joined', () => {
         const { memory } = seedSuikodenConsole();
-        expect(SUIKODEN_TRACKED.size).toBe(0);
-        expect(suikodenSource.createSession(memory)?.poll()).toBeNull();
+        expect([...SUIKODEN_ALL_GROUPS].filter(g => !SUIKODEN_TRACKED.has(g))).toEqual(['items', 'joined']);
+        const shipped = suikodenSource.createSession(memory)?.poll();
+        expect(shipped).toMatchObject({ locationId: 'vb4', flags: { bagRead: false }, counters: { member1_hp: 308, potch: 123_456 } });
+        expect(shipped).not.toHaveProperty('inventory');
+        for (const unseen of ['stars', 'castle', 'item_82']) expect(shipped?.counters).not.toHaveProperty(unseen);
+        expect(Object.keys(shipped?.flagSets ?? {})).toEqual([SUIKODEN_MARKS_SET]);
         expect(suikodenSourceFor(SUIKODEN_ALL_GROUPS).createSession(memory)?.poll()).toMatchObject({ locationId: 'vb4' });
         expect([...suikodenSource.supportedBuildIds.keys()]).toEqual([SUIKODEN_BUILD]);
     });
@@ -84,6 +88,15 @@ describe('SUIKO-02: what is read, and from where', () => {
         expect(known(psx).flagSets?.[SUIKODEN_MET_SET]?.[50]).toBe(1);
     });
 
+    it.each([[0, 180], [1, 0], [2, 270], [3, 90]])('looks the way his figure is drawn, in a place and on the World Map: %i', (drawn, headingDeg) => {
+        const place = seedSuikodenConsole();
+        place.write(FIGURE, 1, drawn);
+        expect(known(place).position).toMatchObject({ headingDeg });
+        const world = seedSuikodenConsole(SUIKODEN_MODE.world);
+        world.write(WORLD_FIGURE, 1, drawn);
+        expect(known(world).position).toMatchObject({ headingDeg });
+    });
+
     it('reads the World Map in its own tiles', () => {
         expect(known(seedSuikodenConsole(SUIKODEN_MODE.world))).toMatchObject({ locationId: 'world-b', position: { x: 60.5, z: 68.5, headingDeg: 270, roomId: 0 } });
     });
@@ -112,7 +125,8 @@ describe('SUIKO-07: a fight is where it began, with the health it has', () => {
     it('begun on the World Map, stays on it', () => {
         const psx = seedSuikodenConsole(SUIKODEN_MODE.fight);
         psx.write(SUIKODEN_RAM.save + SUIKODEN_SAVE.onWorld, 1, 1);
-        expect(known(psx)).toMatchObject({ locationId: 'world-b', position: null });
+        expect(known(psx)).toMatchObject({ locationId: 'world-b', position: { x: 60.5, z: 68.5, headingDeg: 180, roomId: 0 } });
+        expect(stateOf(psx, without('worldMap'))).toMatchObject({ locationId: 'world-b', position: null });
     });
 });
 
@@ -143,6 +157,13 @@ describe('SUIKO-03: what can’t be read, or isn’t known, is no state', () => 
         const file = seedSuikodenConsole();
         file.write(LOADED, 2, 102);
         expect(known(file).position).toBeNull();
+        /* seen on the PC: for a second after a save is loaded, all of this is nought */
+        const early = seedSuikodenConsole();
+        early.write(SUIKODEN_RAM.hero, 2, 0);
+        expect(known(early)).toMatchObject({ locationId: 'vb4', position: null });
+        const undrawn = seedSuikodenConsole();
+        undrawn.writeU32(SUIKODEN_RAM.hero + SUIKODEN_HERO_AT.figure, 0);
+        expect(known(undrawn)).toMatchObject({ locationId: 'vb4', position: null });
     });
 
     it('is the title, with nothing of a game, before one is begun', () => {

@@ -124,6 +124,13 @@ function healthInFight(memory: GameMemory): ReadonlyMap<number, { hp: number; ma
     return found;
 }
 
+/** Which way a figure is drawn; null while there is none. */
+function facingOf(memory: GameMemory, figure: number): number | null | Failed {
+    if (!isPointer(figure, 4)) return null;
+    const first = memory.read(at(figure), 1);
+    return first ? (SUIKODEN_FACES[first.readUInt8(0)] ?? null) : FAILED;
+}
+
 /** The hero in a place; null while the screen that is there isn't yet, or no longer, the one he is on. */
 function heroInPlace(memory: GameMemory, screen: number): SuikodenSpot | null | Failed {
     const [root, shown] = [wordAt(memory, SUIKODEN_AREA.root), wordAt(memory, SUIKODEN_RAM.screen)];
@@ -134,28 +141,37 @@ function heroInPlace(memory: GameMemory, screen: number): SuikodenSpot | null | 
     if (shown !== table + SUIKODEN_AREA.screenBytes * screen) return null;
     const hero = memory.read(at(SUIKODEN_RAM.hero), SUIKODEN_HERO_AT.bytes);
     if (!hero) return FAILED;
-    const facingDeg = SUIKODEN_FACES.place[hero.readUInt8(SUIKODEN_HERO_AT.faces)];
-    return facingDeg === undefined ? null : middleOf(hero.readUInt8(SUIKODEN_HERO_AT.x), hero.readUInt8(SUIKODEN_HERO_AT.y), facingDeg);
+    const [x, y] = [hero.readUInt8(SUIKODEN_HERO_AT.x), hero.readUInt8(SUIKODEN_HERO_AT.y)];
+    const facingDeg = facingOf(memory, hero.readUInt32LE(SUIKODEN_HERO_AT.figure));
+    if (facingDeg === FAILED) return FAILED;
+    /* for a second after a save is loaded the screen is there and he isn't on it yet */
+    return facingDeg === null || (x === 0 && y === 0) ? null : middleOf(x, y, facingDeg);
 }
 /** He takes up two halves of a tile each way from his place. */
 const middleOf = (x: number, y: number, facingDeg: number): SuikodenSpot => ({ x: x + 1, y: y + 1, facingDeg });
 
+const HALF = 0.5;
+const cornerSpot = (corner: Bytes, facingDeg: number): SuikodenSpot => ({ x: corner.readUInt16LE(0) + WORLD_STANDS.across + HALF, y: corner.readUInt16LE(2) + WORLD_STANDS.down + HALF, facingDeg });
 function heroOnWorld(memory: GameMemory): SuikodenSpot | null | Failed {
     const [corner, pointer] = [memory.read(at(SUIKODEN_RAM.worldCorner), 4), wordAt(memory, SUIKODEN_RAM.world)];
     if (!corner || pointer === FAILED) return FAILED;
     if (!isPointer(pointer, SUIKODEN_WORLD_AT.bytes)) return null;
-    const world = memory.read(at(pointer), SUIKODEN_WORLD_AT.bytes);
-    if (!world) return FAILED;
-    const facingDeg = SUIKODEN_FACES.world[world.readUInt8(SUIKODEN_WORLD_AT.faces)];
-    const HALF = 0.5;
-    return facingDeg === undefined ? null : { x: corner.readUInt16LE(0) + WORLD_STANDS.across + HALF, y: corner.readUInt16LE(2) + WORLD_STANDS.down + HALF, facingDeg };
+    const figure = wordAt(memory, pointer + SUIKODEN_WORLD_AT.figure);
+    const facingDeg = figure === FAILED ? FAILED : facingOf(memory, figure);
+    if (facingDeg === FAILED) return FAILED;
+    return facingDeg === null ? null : cornerSpot(corner, facingDeg);
+}
+/** A fight begun on the World Map leaves its corner as it was; which way he looked is gone. */
+function heroFromWorld(memory: GameMemory): SuikodenSpot | Failed {
+    const corner = memory.read(at(SUIKODEN_RAM.worldCorner), 4);
+    return corner ? cornerSpot(corner, LOOKS_DOWN) : FAILED;
 }
 
 const LOOKS_DOWN = 180;
 function heroOf(memory: GameMemory, save: Bytes, loaded: number): SuikodenSpot | null | Failed {
     const mode = save.readUInt32LE(SUIKODEN_SAVE.mode);
     if (mode === SUIKODEN_MODE.world) return heroOnWorld(memory);
-    if (save.readUInt8(SUIKODEN_SAVE.onWorld) === 1) return null;
+    if (save.readUInt8(SUIKODEN_SAVE.onWorld) === 1) return mode === SUIKODEN_MODE.fight ? heroFromWorld(memory) : null;
     /* the place's number changes before its file is there */
     const isLoaded = loaded === save.readUInt8(SUIKODEN_SAVE.zone) * SUIKODEN_PROGRAM.zoneStep + save.readUInt8(SUIKODEN_SAVE.area);
     if (mode === SUIKODEN_MODE.area || mode === SUIKODEN_MODE.justBegun) return !isLoaded ? null : heroInPlace(memory, save.readUInt8(SUIKODEN_SAVE.screen));

@@ -76,8 +76,8 @@ function whereIs(raw: SuikodenGame): Where | null {
     return place ? { phase: 'in_stage', locationId: place.id, room: suikodenRoom(file, raw.screen) } : null;
 }
 
-function positionOf({ hero, mode }: SuikodenGame, { phase, room }: Where, tracked: Tracked): GameState['position'] {
-    if (hero === null || phase !== 'in_stage' || !tracked.has(mode === world ? 'worldMap' : 'position')) return null;
+function positionOf({ hero, mode, isOnWorld }: SuikodenGame, { phase, room }: Where, tracked: Tracked): GameState['position'] {
+    if (hero === null || phase !== 'in_stage' || !tracked.has(mode === world || (mode === fight && isOnWorld) ? 'worldMap' : 'position')) return null;
     return { x: hero.x, y: 0, z: hero.y, headingDeg: hero.facingDeg, roomId: room };
 }
 

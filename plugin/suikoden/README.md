@@ -1,7 +1,7 @@
 # Suikoden
 
-Not in the plugin's lists yet: the maps come from the disc and the reader is written, but no run on the game has shown a live
-value (Limitations). `docs/specs/suikoden.md` has the criteria.
+Not in the plugin's lists yet: the maps come from the disc, and a run on the game has shown where the party is and how it is, but not yet what
+is held or who has joined (Limitations). `docs/specs/suikoden.md` has the criteria.
 
 ## Builds & Asset Extraction
 
@@ -33,12 +33,12 @@ Decomp search (2026-12-30), by name and by serial: no decompilation of the game 
 
 | What | Where it's from | How sure |
 |---|---|---|
-| Place, screen, party, levels, health, magic left, things carried and worn, potch, castle, vault, the story's marks, who has joined | One block of memory that the game saves as it is; in `MAIN.EXE` it is at `0x801b8000` | Good for the layout: a shared save read by this reader has the level its own title says, all 108 Stars, and each worn thing where such a thing goes. No run yet |
-| Whether a game is played | Which of the program's routines runs (`0x80181a88`) | Read in the program; no run yet |
-| The hero's spot in a place | `0x80180cb0`: his top left half-tile and which way he looks. It counts only while the screen that is loaded is the one the block names | Read in the program. 1,036 of 1,046 arrivals in the scripts lie on the ground worked out from the other doors, so scripts and ground share one measure |
-| The hero's spot on the World Map | The corner of the ground on the screen (`0x8017383c`) and 10 tiles across, 8 down | Read in the program; the game's own list of places, read that way, falls on the towns in the picture |
-| Health in a fight | The fight's list of who is in it, found by the record each was made from. The record is written when the fight is over | Read in the program; no run yet |
-| The time | The time at the last save, and the pictures shown since it was last counted | Read in the program; no run yet |
+| Place, screen, party, levels, health, magic left, things carried and worn, potch, castle, vault, the story's marks, who has joined | One block of memory that the game saves as it is; in `MAIN.EXE` it is at `0x801b8000` | Good for the layout: a shared save read by this reader has the level its own title says, all 108 Stars, and each worn thing where such a thing goes. The run showed the place, the party, its levels, health and magic, the hero's things, the potch and one mark; not the castle, the vault, the bag or who has joined |
+| Whether a game is played | Which of the program's routines runs (`0x80181a88`) | Seen: the title and its menus read as the title, a loaded game as a game |
+| The hero's spot in a place | `0x80180cb0`: his top left half-tile, and his figure, whose first byte is the way it is drawn. It counts only while the screen that is loaded is the one the block names | Read in the program. 1,036 of 1,046 arrivals in the scripts lie on the ground worked out from the other doors, so scripts and ground share one measure. Seen: walked four ways, with the Map beside the screen |
+| The hero's spot on the World Map | The corner of the ground on the screen (`0x8017383c`) and 10 tiles across, 8 down; the way he looks is his figure's (`0x8017d604`, then `+0x28`) | Seen: beside the Northern Checkpoint and three ways from it |
+| Health in a fight | The fight's list of who is in it, found by the record each was made from. The record is written when the fight is over | Seen: 674, 644 after a blow, and 674 again |
+| The time | The time at the last save, and the pictures shown since it was last counted | Seen: 86:17 on the card's list and as the game begins, and it runs on |
 
 ## Map
 
@@ -62,12 +62,22 @@ Decomp search (2026-12-30), by name and by serial: no decompilation of the game 
 
 ## Limitations
 
-- **Untested in play:** every live value. The game gives no state until a run has shown them (SUIKO-01).
-- **Not tracked:** magic used in a fight until it is over, and whether a menu is open.
+- **Not shown yet:** the bag, the vault, everyone's things together, the castle's level and who has joined. They are read, but no run has opened the
+  game's own pages of them (SUIKO-01), so the things and the Stars stay empty.
+- **Untested in play:** a party of fewer than six, somebody who walks behind, somebody gone for good, the big battles, the duels and the lake.
+- **Not tracked:** whether a menu is open.
+- **Magic:** a line for each of its four levels, where the game writes "8/7/6/3": the app has no line of several numbers.
 - **Not shown:** who can join now, and who can still be missed. The scripts say what each waits for; that isn't read yet.
 - **Not shown:** which way the hero looked as a fight began: his mark points down.
 - **Not supported:** the second US release, and any other region's.
 
 ## Verification
 
-None on a running game yet. `places.disc.test.ts` reads the player's disc (`SUIKODEN_ROM`) and a memory card (`SUIKODEN_SAVE`).
+- **2026-12-31, live on the PC** (RetroArch, headless; the disc above): seven starts from a save shared online (MemCard-Pro-Packs), as it is and
+  put at the Northern Checkpoint with one chest shut again. Beside the screen: Gregminster's palace (later) and the checkpoint, each walked in; the World Map; three fights
+  there and one in the palace; a chest opened, whose mark went on as its book came into the hero's things; the potch, 663979 and 669979; levels, health and magic of all six, and a
+  first level spell used, 8 and then 7; what the hero wears.
+- The run changed the reader in three things: the way he looks is his figure's, not the number beside his spot; for a second after a save is loaded he is
+  nowhere; and a fight begun on the World Map keeps his spot there.
+
+`places.disc.test.ts` reads the player's disc (`SUIKODEN_ROM`) and a memory card (`SUIKODEN_SAVE`).
