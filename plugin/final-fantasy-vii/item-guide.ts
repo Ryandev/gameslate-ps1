@@ -2,7 +2,7 @@ import { guardNotNull, type Condition, type ReferenceEntry } from '@mabelguide/s
 import { FF7_ITEM } from './addresses.js';
 import { ff7Marked } from './find-pins.js';
 import { ff7NamedFromStep } from './guide.js';
-import { ff7ItemPlaceOf, FF7_SECOND_VISIT, type Ff7ItemPlace } from './item-places.js';
+import { FF7_COREL_LATER, ff7ItemPlaceOf, FF7_SECOND_VISIT, type Ff7ItemPlace } from './item-places.js';
 import { FF7_CARRIED, FF7_FOUND, FF7_SHOP_GOODS, FF7_SHOP_LISTS } from './item-sources.js';
 import { FF7_ACCESSORY_WORDS, FF7_ARMOUR_WORDS, FF7_ITEM_WORDS, FF7_KEY_WORDS, FF7_MATERIA_WORDS, FF7_WEAPON_WORDS, type Ff7ThingWords } from './notes/item-words.js';
 import { ff7FieldLocation } from './places.js';
@@ -25,6 +25,10 @@ const COSTA_BAR_OLD = 26;
 const MANY_SHOPS = 5;
 /** The Shinra building's chests that open on the second visit (its fields' scripts ask for story 1008). */
 const SECOND_VISIT_PINS: ReadonlySet<string> = new Set([...(FF7_FOUND.item_187 ?? []), ...(FF7_FOUND.item_157 ?? []), ...(FF7_FOUND.item_173 ?? []), ...(FF7_FOUND.item_241 ?? [])]);
+const LATER_VISITS: ReadonlyMap<string, Ff7ItemPlace> = new Map([
+    ...[...SECOND_VISIT_PINS].map(pin => [pin, FF7_SECOND_VISIT] as const),
+    ...(FF7_FOUND.materia_72 ?? []).map(pin => [pin, FF7_COREL_LATER] as const),
+]);
 
 interface Source {
     readonly how: 'lying' | 'sold';
@@ -64,7 +68,7 @@ function thereNow(place: Ff7ItemPlace, from: number, more: readonly Condition[])
 function lying(pinId: string): Source {
     const [, field, index, bit] = FIND_PIN.exec(pinId) ?? [];
     guardNotNull(field, `"${pinId}" is no pin of a thing`);
-    const place = SECOND_VISIT_PINS.has(pinId) ? FF7_SECOND_VISIT : placeOf(Number(field));
+    const place = LATER_VISITS.get(pinId) ?? placeOf(Number(field));
     const taken = index === undefined ? null : ff7Marked({ index: Number(index), bit: Number(bit) });
     return { how: 'lying', place, from: place.from, pinId, locationId: ff7FieldLocation(Number(field)), when: thereNow(place, place.from, taken ? [{ not: taken }] : []) };
 }
@@ -128,8 +132,11 @@ function toldFirst(id: string, words: Pick<Ff7ThingWords, 'where' | 'foe'>, firs
     return { line: { where: `${WAYS[first.how]} ${first.place.at}.` }, named: first.place };
 }
 
-/** What our words say of later places, each once the story is there. */
-const toldLater = ({ later = [] }: Pick<Ff7ThingWords, 'later'>): NonNullable<ReferenceEntry['rows']> => later.map(({ from, place, how }) => ({ label: place, detail: how, revealWhen: storyAt(from) }));
+/** What our words say of later places, each while it is to be had there. */
+const toldLater = ({ later = [] }: Pick<Ff7ThingWords, 'later'>): NonNullable<ReferenceEntry['rows']> => later.map(({ field, how, from, place, gone }) => {
+    const where = placeOf(field);
+    return { label: place ?? where.name, detail: how, revealWhen: thereNow(where, from ?? where.from, gone ? [{ not: ff7Marked(gone) }] : []) };
+});
 
 function whereOf(id: string, words: Pick<Ff7ThingWords, 'where' | 'foe' | 'later'>): Pick<ReferenceEntry, 'where' | 'droppedBy' | 'rows' | 'pins'> {
     const all = ff7SourcesOf(id);

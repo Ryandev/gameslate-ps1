@@ -96,6 +96,12 @@ describe('Final Fantasy VII: what a tap on a thing says', () => {
         expect(isOpenAt(name, story, where)).toBe(isOpen);
     });
 
+    it('FF7-35: what North Corel has only after the train isn’t looked for on the first visit', () => {
+        expect(cardOf('Ultima').where).toBe('To pick up in North Corel, on a later visit.');
+        expect([pinAt('Ultima', 427), pinAt('Ultima', 1107)]).toEqual([undefined, undefined]);
+        expect(pinAt('Ultima', 1108)).toMatch(/^find_f45[14]_/);
+    });
+
     it('FF7-35: a shop in a place that is shut is not on sale', () => {
         const buster = FF7_ITEMS.filter(i => ff7SourcesOf(i.id).some(s => s.place.name === 'Wall Market' && s.how === 'sold'));
         expect(buster.length).toBeGreaterThan(5);
@@ -125,14 +131,28 @@ describe('Final Fantasy VII: what a tap on a thing says', () => {
         expect(several('Smoggers in Midgar’s fifth reactor have it to steal, and Edgeheads round Wutai drop it.')).toBe(true);
         expect(several('Garudas above Wutai drop it.')).toBe(false);
         expect(FF7_ITEM_GUIDE.filter(e => several(e.where ?? '') || several(e.droppedBy ?? '')).map(e => e.title)).toEqual([]);
-        const later = FF7_ITEMS.flatMap(i => ff7WordsOf(i.id)?.later ?? []);
-        expect(later.length).toBeGreaterThan(12);
-        for (const { from, place: label } of later) for (const place of placesNamed(label)) expect(from, label).toBeGreaterThanOrEqual(place.from);
     });
 
-    it.each([['Smoke Bomb', 566, 'Wutai'], ['Spider Web', 469, 'Gongaga'], ['Deadly Waste', 1250, 'Junon’s tunnels']])('FF7-35: %s is said to be had later too, from %i on', (label, from, where) => {
-        expect(cardOf(label).droppedBy).not.toContain(where);
-        expect([rowsAt(label, 1), rowsAt(label, from - 1), rowsAt(label, from)]).toEqual([[], [], [where]]);
+    const SNOW_BEATEN = { index: 199, bit: 2 };
+    const RUDE_FOUGHT = { index: 389, bit: 2 };
+    /* each later place, the first number it is told at, and the number or the mark it goes at; none where one can always go back */
+    const LATER: readonly (readonly [label: string, where: string, from: number, gone?: number | typeof SNOW_BEATEN])[] = [
+        ['Smoke Bomb', 'Wutai', 566], ['Spider Web', 'Gongaga', 469], ['Ice Crystal', 'The Great Glacier', 677, SNOW_BEATEN], ['Deadly Waste', 'Junon’s tunnels', 1253],
+        ['M-Tentacles', 'Gaea’s Cliff', 677, 999], ['Stardust', 'Under Midgar', 1601, 1604], ['Vagyrisk Claw', 'Cosmo Canyon', 469], ['Light Curtain', 'Da-chao, above Wutai', 566],
+        ['8inch Cannon', 'Under Midgar', 1601, 1604], ['Gigas Armlet', 'The way to the Whirlwind Maze', 677, 1000], ['Dragon Armlet', 'Gaea’s Cliff', 677, 999],
+        ['Ziedrich', 'Rocket Town', 1308, RUDE_FOUGHT], ['Protect Ring', 'The Northern Cave', 1604], ['Master Command', 'Cosmo Canyon', 1389], ['Master Magic', 'Cosmo Canyon', 1389], ['Master Summon', 'Cosmo Canyon', 1389],
+    ];
+    it('FF7-35: the table below has every later place our words name', () => {
+        const ours = FF7_ITEMS.flatMap(i => (ff7WordsOf(i.id)?.later ?? []).map(() => i.label));
+        expect(ours.sort()).toEqual(LATER.map(([label]) => label).sort());
+    });
+    it.each(LATER.map(row => ({ row, label: row[0], where: row[1] })))('FF7-35: $label is said to be had in $where from its own number on, and no longer than it is there', ({ row: [label, where, from, gone] }) => {
+        const LAST = 1999;
+        const isTold = (story: number, marks: Parameters<typeof withMarks>[1][] = []): boolean => rowsAt(label, story, marks).includes(where);
+        expect(`${cardOf(label).where} ${cardOf(label).droppedBy}`).not.toContain(where);
+        expect([isTold(1), isTold(from - 1), isTold(from)]).toEqual([false, false, true]);
+        if (typeof gone === 'number') expect([isTold(gone - 1), isTold(gone), isTold(LAST)]).toEqual([true, false, false]);
+        else expect([isTold(LAST), isTold(from, gone ? [gone] : []), isTold(LAST, gone ? [gone] : [])]).toEqual([true, !gone, !gone]);
     });
 
     it('FF7-35: a shop is pointed at only while it has the thing', () => {

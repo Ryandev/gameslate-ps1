@@ -99,7 +99,7 @@ Four stars, asked by the maintainer on 2026-12-31. First, that Next can't be lef
 - **FF7-35** A tap on a thing in Items says in our words what it does and where it is from: the first place that has it, and
   each later one while the story has reached it and one is still to be had there. What an enemy may give sooner says so
   instead, and what most shops sell says that. Show on map leads to one that is reached, not shut again and not taken.
-  A place shuts where the game's own scripts shut it: Midgar until the key to Sector 5 is held, the Cave of the Gi once left after its fight, Gaea's Cliff after the crater.
+  A place shuts where the game's own scripts shut it: Midgar until the key to Sector 5 is held, the Cave of the Gi once left after its fight, Gaea's Cliff after the crater. Where only one fight gives it, the place goes from the card once that is over.
   Three key items no script gives have no card.
 - **FF7-36** An enemy's card says what it leaves behind, what it has to steal and what it becomes by Morph, as the
   player's disc has it; where the disc has two alike by name and level, only what both carry.

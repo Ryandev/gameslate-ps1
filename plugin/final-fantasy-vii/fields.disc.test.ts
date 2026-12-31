@@ -21,6 +21,7 @@ import { ff7FightsIn, ff7LineUps } from './fights.fixtures.js';
 import { FF7_BANK_BYTES, FF7_ENEMY, FF7_MARKS } from './addresses.js';
 import { FF7_FIGHTS_FILE, ff7EnemyNotes, readFf7Enemies } from './enemies.js';
 import { FF7_BOSSES, FF7_ELEMENTS, FF7_ENEMY_NAMES, ff7EnemyKey } from './enemy-names.js';
+import { ff7WordsOf } from './item-guide.js';
 import { ff7BitsAskedFor, ff7MarkOrders, type Ff7MarkOrder } from './mark-orders.fixtures.js';
 import { ff7Pack } from './pack.js';
 import { FF7_REGISTRY_LOCATIONS, ff7IsWorldField, ff7FieldLocation } from './places.js';
@@ -232,6 +233,19 @@ describe.runIf(file !== undefined)('Final Fantasy VII: a real disc', () => {
                 }
             }
             expect([...writers].sort()).toEqual(['captainHeard: set in 564', 'nibelGuardBeaten: set in 317', 'paradeOver: set in 361', 'planeGone: set in 384', 'trainOver: set in 728', 'trainOver: set in 729', 'trainOver: set in 730']);
+        });
+    });
+
+    it('FF7-38, FF7-35: whoever is fought once leaves a mark that their own field sets and no other field touches', { timeout: SWEEP_MS }, () => {
+        const fought = new Map([
+            ...FF7_BOSS_FIGHTS.flatMap(f => (f.mark ? [[ff7MarkKey(f.mark), f.field] as const] : [])),
+            ...FF7_ITEMS.flatMap(i => ff7WordsOf(i.id)?.later ?? []).flatMap(l => (l.gone ? [[ff7MarkKey(l.gone), l.field] as const] : [])),
+        ]);
+        expect(fought.size).toBe(5);
+        withDisc(disc => {
+            const changes = listFf7Fields(disc).filter(f => !f.floor.name.startsWith('BLACKBG'))
+                .flatMap(({ field, floor }) => ff7MarkOrders(field, readFf7Field(readFf7File(disc, floor)).script)).filter(o => fought.has(o.mark));
+            expect([...new Set(changes.map(o => `${o.mark}: ${o.change} in ${o.field}`))].sort()).toEqual([...fought].map(([mark, field]) => `${mark}: set in ${field}`).sort());
         });
     });
 

@@ -1,12 +1,25 @@
+import type { Ff7Mark } from '../field-finds.js';
+
 /*
  * What each thing does and, where neither a chest nor a shop gives it, how it is had: our own words (FF7-35). By the game's
  * numbers, as `item-names.ts` has the names; three key items no script gives (14, 25 and 26) aren't here. How weapons and materia behave is held to the disc by `items.disc.test.ts`.
  */
+/** A later place: `item-places.ts` says from when to when the field is open, and a row says only what differs. */
 export interface Ff7LaterPlace {
-    readonly from: number;
-    readonly place: string;
+    /** One of the fields it is had in. */
+    readonly field: number;
     readonly how: string;
+    /** It is there only from this story number, later than the place itself. */
+    readonly from?: number;
+    /** What to call the place, where the name in the list says too much or too little. */
+    readonly place?: string;
+    /** The mark the field's script leaves once whoever has it is gone for good. */
+    readonly gone?: Ff7Mark;
 }
+
+/** Fields 684 and 562: each script's own bit, after which nobody stands there. */
+const SNOW_BEATEN: Ff7Mark = { index: 199, bit: 2 };
+const RUDE_FOUGHT: Ff7Mark = { index: 389, bit: 2 };
 
 export interface Ff7ThingWords {
     readonly does: string;
@@ -14,7 +27,7 @@ export interface Ff7ThingWords {
     readonly where?: string;
     /** For what only an enemy has: the first place one with it is met. */
     readonly foe?: string;
-    /** Other places it can be had at, later in the story: each is told from the story number it is reached at. */
+    /** Other places it can be had at, later in the story: each is told while it is to be had there. */
     readonly later?: readonly Ff7LaterPlace[];
 }
 
@@ -22,8 +35,6 @@ const w = (does: string, how: Omit<Ff7ThingWords, 'does'> = {}): Ff7ThingWords =
 const foe = (text: string, ...later: readonly Ff7LaterPlace[]): Omit<Ff7ThingWords, 'does'> => ({ foe: text, ...(later.length === 0 ? {} : { later }) });
 const at = (text: string, ...later: readonly Ff7LaterPlace[]): Omit<Ff7ThingWords, 'does'> => ({ where: text, ...(later.length === 0 ? {} : { later }) });
 
-/** The raid on Midgar. */
-const RAID = 1601;
 const GREENS = 'Feeds a chocobo: catch one in the wild with it, or raise your own.';
 const NUT = 'Makes two chocobos have a chick.';
 const spell = (what: string): string => `In a fight: ${what}. Costs no MP.`;
@@ -50,7 +61,7 @@ export const FF7_ITEM_WORDS: Readonly<Record<number, Ff7ThingWords>> = {
     13: w('Lifts sadness. On someone who isn’t sad it brings fury: the limit gauge fills faster, and blows miss more.'),
     14: w('Calms fury. On someone who isn’t furious it brings sadness: less harm taken, and a slower limit gauge.'),
     15: w('Ends almost every bad state at once.'),
-    16: w('Gets you out of a fight at once, but not one with a boss.', foe('Smoggers in Midgar’s fifth reactor have it to steal.', { from: 566, place: 'Wutai', how: 'Edgeheads round it drop one.' })),
+    16: w('Gets you out of a fight at once, but not one with a boss.', foe('Smoggers in Midgar’s fifth reactor have it to steal.', { field: 575, how: 'Edgeheads round it drop one.' })),
     17: w('Makes one person’s turns come round faster for a fight.', foe('Vices in the Sector 5 slums have it to steal.')),
     18: w('Makes one person stronger and tougher for the rest of a fight. It adds up over four.'),
     19: w('Keeps bad states and other changes off one person for a fight.'),
@@ -59,7 +70,7 @@ export const FF7_ITEM_WORDS: Readonly<Record<number, Ff7ThingWords>> = {
     22: w('Thrown at all enemies: a strong explosion.', foe('Bombs on Mt. Corel have it to steal.')),
     23: w(spell('stops all enemies for a while'), foe('Edgeheads round Wutai drop it.')),
     24: w(spell('may kill each enemy outright'), foe('Death Dealers in the Northern Cave drop it.')),
-    25: w(spell('slows all enemies'), foe('Grashtrikes in Midgar’s train tunnel have it to steal.', { from: 469, place: 'Gongaga', how: 'Kimara Bugs in the jungle have it to steal.' })),
+    25: w(spell('slows all enemies'), foe('Grashtrikes in Midgar’s train tunnel have it to steal.', { field: 514, how: 'Kimara Bugs in the jungle have it to steal.' })),
     26: w(spell('may put all enemies to sleep'), foe('Morph a Crown Lance or a Crysales.')),
     27: w(spell('may silence all enemies'), foe('Bahba Velamyus near Nibelheim drop it.')),
     28: w(spell('may drive all enemies mad, so that they only hit'), foe('Grand Horns near Gongaga drop it.')),
@@ -67,18 +78,18 @@ export const FF7_ITEM_WORDS: Readonly<Record<number, Ff7ThingWords>> = {
     30: w(spell('fire on all enemies'), foe('Dragons on Mt. Nibel drop it.')),
     31: w(spell('great fire on all enemies')),
     32: w(spell('ice on all enemies'), foe('Morph a Jumping, one of the hares near Icicle Inn.')),
-    33: w(spell('great ice on all enemies'), foe('Garudas above Wutai drop it.', { from: 677, place: 'The Great Glacier', how: 'Snow, in one of its caves, drops it.' })),
+    33: w(spell('great ice on all enemies'), foe('Garudas above Wutai drop it.', { field: 684, how: 'Snow, in one of its caves, drops it.', gone: SNOW_BEATEN })),
     34: w(spell('lightning on all enemies'), foe('Needle Kisses on Mt. Corel drop it.')),
     35: w(spell('great lightning on all enemies')),
     36: w(spell('an earthquake under all enemies'), foe('Flower Prongs in the jungle at Gongaga drop it.')),
     37: w(spell('a great earthquake under all enemies'), foe('The Gigas on the way to the Whirlwind Maze drops it.')),
-    38: w(spell('poison on all enemies'), foe('Smoggers in Midgar’s fifth reactor drop it.', { from: 1250, place: 'Junon’s tunnels', how: 'Slaloms drop it.' })),
-    39: w(spell('strong poison on all enemies'), foe('Sneaky Steps in the Cave of the Gi drop it.', { from: 677, place: 'Gaea’s Cliff', how: 'Malboros drop it.' })),
-    40: w(spell('falling stars on the enemies'), foe('Serpents in the sunken plane drop it.', { from: RAID, place: 'Under Midgar', how: 'Behemoths drop it.' })),
+    38: w(spell('poison on all enemies'), foe('Smoggers in Midgar’s fifth reactor drop it.', { field: 390, how: 'Slaloms drop it.', from: 1253, place: 'Junon’s tunnels' })),
+    39: w(spell('strong poison on all enemies'), foe('Sneaky Steps in the Cave of the Gi drop it.', { field: 696, how: 'Malboros drop it.' })),
+    40: w(spell('falling stars on the enemies'), foe('Serpents in the sunken plane drop it.', { field: 733, how: 'Behemoths drop it.', place: 'Under Midgar' })),
     41: w(spell('takes HP from one enemy and gives it to whoever used it'), foe('Black Bats in the cellar of the Shinra mansion drop it.')),
     42: w(spell('takes MP from one enemy and gives it to whoever used it'), foe('Ghosts in the train graveyard drop it, and have it to steal.')),
-    43: w(spell('may turn one enemy to stone'), foe('The leader of the soldiers at Fort Condor drops it.', { from: 469, place: 'Cosmo Canyon', how: 'Bagrisks near it have it to steal.' })),
-    44: w(spell('halves the blows the whole party takes, for a while'), foe('Morph a Sword Dance.', { from: 566, place: 'Da-chao, above Wutai', how: 'Garudas drop it.' })),
+    43: w(spell('may turn one enemy to stone'), foe('The leader of the soldiers at Fort Condor drops it.', { field: 525, how: 'Bagrisks near it have it to steal.' })),
+    44: w(spell('halves the blows the whole party takes, for a while'), foe('Morph a Sword Dance.', { field: 596, how: 'Garudas drop it.' })),
     45: w(spell('halves the harm magic does to the whole party, for a while'), foe('Foulanders above Wutai drop it.')),
     46: w(spell('sends most magic aimed at the party back, for a while'), foe('Mirages in the Shinra mansion drop it.')),
     47: w(spell('strips all enemies of what protects them'), foe('Morph an Evilhead or a Stilva on Gaea’s Cliff.')),
@@ -89,7 +100,7 @@ export const FF7_ITEM_WORDS: Readonly<Record<number, Ff7ThingWords>> = {
     52: w('Ends darkness, which makes blows miss.'),
     53: w('Thrown at one enemy: fire.'),
     54: w('Thrown at one enemy: a strong explosion.'),
-    55: w('Thrown at one enemy: the strongest explosion of its kind.', foe('Attack Squads have it to steal.', { from: RAID, place: 'Under Midgar', how: 'Cromwells drop it.' })),
+    55: w('Thrown at one enemy: the strongest explosion of its kind.', foe('Attack Squads have it to steal.', { field: 733, how: 'Cromwells drop it.', place: 'Under Midgar' })),
     56: w(spell('takes a quarter of one enemy’s HP; most bosses don’t feel it'), foe('Deenglows in the train graveyard drop it.')),
     57: w(spell('halves one enemy’s HP; most bosses don’t feel it'), foe('Flapbeats in the desert round the Gold Saucer drop it, and have it to steal.')),
     58: w(spell('blinds one enemy, so that it misses'), foe('Bad Raps in the sunken plane have it to steal.')),
@@ -159,7 +170,7 @@ export const FF7_ARMOUR_WORDS: Readonly<Record<number, Ff7ThingWords>> = {
     267: w(`${PLAIN} It holds seven materia, none of them linked, and raises Magic a little.`),
     268: w(`${PLAIN} Almost no help against blows and a lot against magic. It raises Magic by 20 and holds four linked pairs.`),
     269: w(`${PLAIN} Very strong against blows, with room for one linked pair.`, foe('Adamantaimais on the beaches near Wutai have it to steal.')),
-    270: w(`${PLAIN} It raises Strength by 30 and does nothing against magic. ${doesNotGrow}`, foe('The wall that comes alive in the Temple of the Ancients drops it.', { from: 677, place: 'The way to the Whirlwind Maze', how: 'The Gigas has it to steal.' })),
+    270: w(`${PLAIN} It raises Strength by 30 and does nothing against magic. ${doesNotGrow}`, foe('The wall that comes alive in the Temple of the Ancients drops it.', { field: 700, how: 'The Gigas has it to steal.', place: 'The way to the Whirlwind Maze' })),
     271: w(`${PLAIN} Strong against blows and magic, with three linked pairs.`),
     272: w(`${PLAIN} Half of all magic misses whoever wears it.`),
     273: w(`${PLAIN} The strongest against magic. It raises Magic by 20.`),
@@ -170,11 +181,11 @@ export const FF7_ARMOUR_WORDS: Readonly<Record<number, Ff7ThingWords>> = {
     278: w(`${PLAIN} Fire heals whoever wears it.`),
     279: w(`${PLAIN} Ice heals whoever wears it.`),
     280: w(`${PLAIN} Lightning heals whoever wears it.`),
-    281: w(`${PLAIN} It halves fire, ice and lightning, and holds three linked pairs.`, foe('The Red Dragon in the Temple of the Ancients drops it.', { from: 677, place: 'Gaea’s Cliff', how: 'Blue Dragons drop it.' })),
+    281: w(`${PLAIN} It halves fire, ice and lightning, and holds three linked pairs.`, foe('The Red Dragon in the Temple of the Ancients drops it.', { field: 698, how: 'Blue Dragons drop it.' })),
     282: w('Armour for Tifa, Aeris and Yuffie. Fire, ice, gravity and holy do nothing to her.'),
     283: w('Armour for the men and Red XIII. Lightning, earth, water and poison do nothing to him.'),
     284: w(`${PLAIN} Half of all blows, and more of the magic, miss whoever wears it. It holds three linked pairs.`),
-    285: w(`${PLAIN} It halves every element and raises Strength and Magic by 20. It holds no materia.`, foe('Rude has it to steal, in the sunken plane.', { from: 1308, place: 'Rocket Town', how: 'Rude has it to steal again at the rocket.' })),
+    285: w(`${PLAIN} It halves every element and raises Strength and Magic by 20. It holds no materia.`, foe('Rude has it to steal, in the sunken plane.', { field: 562, how: 'Rude has it to steal again at the rocket.', from: 1308, gone: RUDE_FOUGHT })),
     286: w(`${PLAIN} No protection at all, but eight single slots.`, at(CHOCOBO_PRIZE)),
     287: w(`${PLAIN} It raises Dexterity by 30 and Luck by 20.`, at(CHOCOBO_PRIZE)),
 };
@@ -206,7 +217,7 @@ export const FF7_ACCESSORY_WORDS: Readonly<Record<number, Ff7ThingWords>> = {
     311: w('Keeps off sudden death and being turned to stone, at once or slowly.'),
     312: w('Whoever wears it hits by themselves all through a fight, harder than usual. You can’t choose for them.'),
     313: w('Raises every attribute a lot, but whoever wears it dies when a count runs out in each fight.', at('Mideel’s weapon shop: try the stuck door on your first visit, and own up to breaking it.')),
-    314: w('Halves the harm of blows and magic from the start of every fight.', foe('The right head of the beast on Gaea’s Cliff has it to steal.', { from: 1604, place: 'The Northern Cave', how: 'Morph a Mover.' })),
+    314: w('Halves the harm of blows and magic from the start of every fight.', foe('The right head of the beast on Gaea’s Cliff has it to steal.', { field: 757, how: 'Morph a Mover.' })),
     315: w('Gives a little HP back with every step.', at(CHOCOBO_PRIZE)),
     316: w('Sends most magic back from the start of every fight, your own healing too.', foe('The boss at the end of the Whirlwind Maze drops it.')),
     317: w('Water heals whoever wears it.'),
@@ -262,7 +273,7 @@ export const FF7_MATERIA_WORDS: Readonly<Record<number, Ff7ThingWords>> = {
     42: w('Take hold of an enemy and choose what it does. A way to learn enemy skills.'),
     43: w('Do again what was done last, at no price. The best partner of a strong summon.'),
     44: w('Learn some attacks of enemies by being hit with them, then use them.'),
-    48: w('All the command materia in one.', at('Kalm: trade the Earth Harp to the collector.', { from: 1389, place: 'Cosmo Canyon', how: 'Grow all the command materia to the top, and touch the Huge Materia of their colour in the observatory.' })),
+    48: w('All the command materia in one.', at('Kalm: trade the Earth Harp to the collector.', { field: 540, how: 'Grow all the command materia to the top, and touch the Huge Materia of their colour in the observatory.', from: 1389 })),
     49: w('Magic of fire, stronger as it grows.'),
     50: w('Magic of ice, stronger as it grows.'),
     51: w('Magic of earth, stronger as it grows. Things that fly don’t feel it.'),
@@ -284,7 +295,7 @@ export const FF7_MATERIA_WORDS: Readonly<Record<number, Ff7ThingWords>> = {
     70: w('Fills someone’s HP, from its second level on. It does nothing at first.'),
     71: w('Keeps all blows and most magic off for a while, from its second level on. It does nothing at first.'),
     72: w('The strongest magic against all enemies, from its second level on. It does nothing at first.'),
-    73: w('Every spell in one materia.', at('Kalm: trade the Earth Harp to the collector.', { from: 1389, place: 'Cosmo Canyon', how: 'Grow all the magic materia to the top, and touch the Huge Materia of their colour in the observatory.' })),
+    73: w('Every spell in one materia.', at('Kalm: trade the Earth Harp to the collector.', { field: 540, how: 'Grow all the magic materia to the top, and touch the Huge Materia of their colour in the observatory.', from: 1389 })),
     74: w(call('a charge that hits all enemies and may stop them'), at('The Chocobo Farm: talk to the chocobos at the fence, and answer.')),
     75: w(call('ice on all enemies')),
     76: w(call('fire on all enemies')),
@@ -301,7 +312,7 @@ export const FF7_MATERIA_WORDS: Readonly<Record<number, Ff7ThingWords>> = {
     87: w(call('fire, ice, lightning and earth on all enemies')),
     88: w(call('the most harm of the three Bahamuts to all enemies'), at('Cosmo Canyon: the blue Huge Materia in the observatory, while you have Bahamut and Neo Bahamut.')),
     89: w(call('thirteen blows on all enemies, the most harm in the game')),
-    90: w('Every summon in one materia.', at('Kalm: trade the Earth Harp to the collector.', { from: 1389, place: 'Cosmo Canyon', how: 'Grow all the summons to the top, and touch the Huge Materia of their colour in the observatory.' })),
+    90: w('Every summon in one materia.', at('Kalm: trade the Earth Harp to the collector.', { field: 540, how: 'Grow all the summons to the top, and touch the Huge Materia of their colour in the observatory.', from: 1389 })),
 };
 
 const DRESS = 'Part of a disguise for Don Corneo’s mansion.';
