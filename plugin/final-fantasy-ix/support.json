@@ -10,7 +10,7 @@
     {
       "id": "SLUS-01295.44df2df8",
       "label": "US Disc 2 (SLUS_012.95)",
-      "verification": "unit_only"
+      "verification": "shared_save"
     },
     {
       "id": "SLUS-01296.44df2df8",
@@ -97,11 +97,11 @@
     },
     "map.playerPosition": {
       "state": "yes",
-      "seen": "Compared with the game’s own screens on one shared save, on discs 1 and 4."
+      "seen": "Compared with the game’s own screens on two shared saves, on discs 1, 2 and 4."
     },
     "map.playerHeading": {
       "state": "yes",
-      "seen": "Compared with the game’s own screens on one shared save, on discs 1 and 4."
+      "seen": "Compared with the game’s own screens on two shared saves, on discs 1, 2 and 4."
     },
     "map.fogOfWar": {
       "state": "no"
@@ -173,11 +173,11 @@
     },
     "items.vitals": {
       "state": "yes",
-      "seen": "Compared with the game’s own screens on one shared save, on discs 1 and 4."
+      "seen": "Compared with the game’s own screens on two shared saves, on discs 1, 2 and 4."
     },
     "items.level": {
       "state": "yes",
-      "seen": "Compared with the game’s own screens on one shared save, on discs 1 and 4."
+      "seen": "Compared with the game’s own screens on two shared saves, on discs 1, 2 and 4."
     },
     "items.gamePictures": {
       "state": "partial",

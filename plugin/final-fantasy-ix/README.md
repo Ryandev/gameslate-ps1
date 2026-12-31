@@ -4,7 +4,7 @@
 
 | Game | Builds | Map & Layers | Camera | Live on Map | Pins & Wayfind | Inventory & Missions | Ref & AI |
 |---|---|---|---|---|---|---|---|
-| [Final Fantasy IX](README.md) | `SLUS-01251.44df2df8` (shared saves), `SLUS-01295.44df2df8` (unit), `SLUS-01296.44df2df8` (unit), `SLUS-01297.44df2df8` (shared saves) | Textured 2D · per-room | pan/zoom, 2D rotate | player (heading+room) | exits, items, objectives, POIs, auto-hide, notes | items (full)+gear+game icons; missions (main+side+collectibles) | ref (3), chips |
+| [Final Fantasy IX](README.md) | `SLUS-01251.44df2df8` (shared saves), `SLUS-01295.44df2df8` (shared saves), `SLUS-01296.44df2df8` (unit), `SLUS-01297.44df2df8` (shared saves) | Textured 2D · per-room | pan/zoom, 2D rotate | player (heading+room) | exits, items, objectives, POIs, auto-hide, notes | items (full)+gear+game icons; missions (main+side+collectibles) | ref (3), chips |
 
 **2.5 stars: 53%**
 
@@ -14,8 +14,8 @@ Not in this game: 3D tilt (Each place is one painting, seen from one side); Heig
 
 <!-- mabel:game-support:end -->
 
-The Map, the party and the bag are read live on the US release's four discs. Discs 1 and 4 were run with a shared save
-(Verification); no whole story has been played beside it.
+The Map, the party and the bag are read live on the US release's four discs. Discs 1, 2 and 4 were run with shared
+saves (Verification); no whole story has been played beside it.
 
 ## Builds & Asset Extraction
 
@@ -57,7 +57,7 @@ read as its page and its title say (below).
 | Gil, items, people's level, HP and MP, time | The program; named, saved, and the published codes agree | Good |
 | Field number, which program runs | The program; named, watched, saved | Good |
 | Health and magic in a fight | The fight's own list of who is in it, which points back at each one's record; named and watched. The record itself keeps what they came with until the fight is won | Good: in the memory kept from two fights Zidane's magic went from 66 to 55 there, as on the screen, while his record said 66 |
-| A guest in the party | A bit of the record they are lent, named; which record each has is ff9-decomp's list. In the shared save the one record that is always a guest's has the bit, and nobody else's | Good for the bit. No run has had a guest in the party |
+| A guest in the party | A bit of the record they are lent, named; which record each has is ff9-decomp's list. In the shared save the one record that is always a guest's has the bit, and nobody else's | Good: on Disc 2 Marcus was in the party, read as a guest, with his own level, HP, MP and stones as on the screen |
 | Who has joined | A bit each, which the scripts set as they add somebody for the first time | Good |
 | Magic stones, who is in the party, key items | The program; named, saved | Good |
 | The menu is open, the game is paused | A bit each, named and watched. As a fight begins the menu's bit is set too, with the one that shuts the menu off, so that isn't a pause | Good |
@@ -132,7 +132,7 @@ read as its page and its title say (below).
 
 ## Verification
 
-**On the game (2026-12-30).** Discs 1 and 4 in RetroArch with Beetle PSX HW, no sound, from one shared save. A list of presses
+**On the game (2026-12-30), the first save.** Discs 1 and 4 in RetroArch with Beetle PSX HW, no sound, from one shared save. A list of presses
 written before each run loaded it, and the decoder, with every group on, was read once a second beside the pictures. On Disc 4 the
 save was as shared. On Disc 1 its place and its story's number were changed on the card, and for the World Map the scripts' marks were
 cleared, so the party and the bag there are a late game's. The saves and pictures are not here.
@@ -150,7 +150,25 @@ cleared, so the party and the bag there are a late game's. The saves and picture
 | `keyItems` | The menu's page of them on Disc 4: 24 names, from Silver Pendant to Green Stone, the same ones in the same order as the read |
 | `finds` | That chest: the mark its script names was set in the same second |
 
-**The same save, read off the card (2026-12-30).** One card from [MemCard-Pro-Packs](https://github.com/Pezz82/MemCard-Pro-Packs)
+**On the game (2026-12-31), the second save.** Disc 2 the same way, from a save by another player: `PS1/Final Fantasy IX/Card1/Card1-2.mcd`
+in [tyisafk/GameSaves](https://github.com/tyisafk/GameSaves) at commit `685ff136e0ed11e9c8c6bc0fa5d589b4fcab550f` (no licence given),
+sha1 `5c3b0a2ede2d63fe370ef6d0801d295f1e664eff`, its eighth save: 12:22 played, outside Quan's Dwelling, with Marcus as a guest. The
+save's own bytes, name and block were left alone; the card's other 14 were taken out of its index, so that the list opened on it.
+
+| Group | Seen on the game's own screen |
+|---|---|
+| `worldMap` | He stands by the cave's mouth, and the read puts him beside the pin of Quan's Dwelling. Four ways walked, the spot and facing changing with each |
+| `party` | Steiner, Dagger and Marcus in the menu: level, HP, MP and magic stones, all as read. In one fight HP fell as the fight's own window had it: Steiner 360, 252, 90, 0; Dagger 222, 132, 82, 22; Marcus 277, 187 |
+| `gil`, `playtime` | 1382 and the clock, in the menu and on the save's own title |
+
+Not seen on Disc 2: the pages of items, key items and gear. The save seems to have the buttons for yes and no swapped, so the presses closed the
+menu instead. The fight wasn't finished either. Disc 3 has not been run: neither player's cards had a save that asks for it.
+
+**Saves read off the cards alone (2026-12-31).** Every US save on that player's nine cards, 126 from 0:26 to 54:27 played, and the four on
+one more player's (`duckstation/saves/Final Fantasy IX (USA)_1.mcd` in [slwolfram/gamesaves](https://github.com/slwolfram/gamesaves), sha1
+`5ae5ddb0bbf5bc1e7cde4b1597acd13c3b4894ef`): all 130 give a state, and the time read is the one the game wrote in each save's title.
+
+**The first save, read off the card (2026-12-30).** One card from [MemCard-Pro-Packs](https://github.com/Pezz82/MemCard-Pro-Packs)
 (`Individual Games/Final Fantasy IX/SLUS-01251/SLUS-01251-1.mcd`, sha1 `02a04aa53943550a2353a8e175abb4baf4e4f196`;
 MIT by its own licence file; its save by XtraT, from GameFAQs), a quick, low-level game just before the end. The save packs the
 memory in the order the game's save routine gives.
@@ -169,6 +187,6 @@ On made-up memory: each read blocked in turn gives no state, in a field, on the 
 
 ### Next
 
-1. Early and middle saves, one with a guest in the party among them, and Discs 2 and 3 in the emulator.
+1. Disc 3 in the emulator, an early save on Disc 1, and the pages of items, key items and gear on Disc 2.
 2. The card game, the ending and Game Over: the numbers of their programs are named, and none was seen.
 3. How many units a metre is (`unitsPerMeter` in `pack.ts` is a stand-in).
