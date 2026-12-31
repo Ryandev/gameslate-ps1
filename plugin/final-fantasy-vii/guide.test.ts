@@ -3,14 +3,14 @@ import { describe, expect, it } from 'vitest';
 import registry from '../registry/games/final-fantasy-vii/manifest.json';
 import { FF7_RAM, FF7_SAVE } from './addresses.js';
 import { seedFf7Console } from './console.fixtures.js';
-import { heldBack, nextIn, stateAt } from './guide.fixtures.js';
+import { heldBack, nextIn, stateAt, withMarks } from './guide.fixtures.js';
 import { WALKTHROUGH } from './notes/walkthrough.js';
 import { ff7Pack } from './pack.js';
 import { FF7_WORLD_NAMED } from './place-story.js';
 import { FF7_MENUS_ID, FF7_SEABED_ID, FF7_SNOWFIELD_ID, FF7_WORLD_ID } from './places.js';
 import { readFf7Raw } from './raw.js';
 import { ff7FieldLocation, ff7State } from './source.js';
-import { FF7_STEP_PLACE, FF7_STEP_SHOWN } from './steps.js';
+import { FF7_STEP_PLACE, FF7_STEP_SHOWN, FF7_TRAIN_OVER } from './steps.js';
 import { FF7_STORY_POINTS } from './story.js';
 
 const { catalogue } = ff7Pack;
@@ -222,6 +222,15 @@ describe('Final Fantasy VII’s guide on its pages', () => {
         /* Fort Condor's Huge Materia can be had before Corel's, and the other way round */
         expect(nextIn(stateAt(1110, undefined, ['key_20']))).toBe('step_corel_train');
         expect(nextIn(stateAt(1110, undefined, ['key_21']))).toBe('step_fort_condor_last');
+    });
+
+    it('FF7-34: goes on from the train once it is over, won or lost', () => {
+        const lost = withMarks(stateAt(1110), FF7_TRAIN_OVER);
+        expect(lost.inventory).toEqual([]);
+        expect(nextIn(lost)).toBe('step_fort_condor_last');
+        /* its own step only: the mark is no proof of what comes before or after */
+        expect(statusOf('step_fort_condor_last', lost)).toBe('unmet');
+        expect(nextIn(stateAt(1110))).toBe('step_corel_train');
     });
 
     it('goes on to the forest with the harp in hand, wherever the player stands', () => {

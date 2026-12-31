@@ -1,5 +1,6 @@
 import type { Catalogue, Condition, ReferenceEntry, ReferenceSection, Walkthrough } from '@mabelguide/sdk';
 import { textsNaming } from '../texts-naming.js';
+import { ff7Marked } from './find-pins.js';
 import { COLLECTIONS } from './notes/collections.js';
 import { ENEMY_SKILLS } from './notes/enemy-skills.js';
 import { HOW_TO } from './notes/how-to.js';
@@ -41,7 +42,7 @@ const STORY_READ: Condition = { any: [{ counter: 'storyProgress', gte: 0 }] };
 function doneOf(step: GuideStep): Pick<Walkthrough['chapters'][number]['steps'][number], 'done'> {
     const shown = FF7_STEP_SHOWN[step.id];
     if (shown === undefined) return {};
-    const over: Condition = { any: [...(shown.holds ?? []).map(has => ({ has })), ...pastFrom(STEPS.indexOf(step))] };
+    const over: Condition = { any: [...(shown.holds ?? []).map(has => ({ has })), ...(shown.ends ? [ff7Marked(shown.ends)] : []), ...pastFrom(STEPS.indexOf(step))] };
     /* `not` keeps a step that isn't over "not tracked" too: `all` alone would call it not done */
     return { done: { any: [{ all: [STORY_READ, over] }, { not: STORY_READ }] } };
 }

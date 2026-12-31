@@ -98,10 +98,10 @@ Where the wiki and the discs differ, the discs are followed: a run of ground til
 - **Not shown:** a fight under the sea or in the snowfield, on the Map: those grounds have none. Items lists the enemies and their HP.
 - **Not shown:** a picture of each thing in Items: the disc has one sign for all items, one for all swords and so on, which would stand where the name does.
 - **Not shown:** that the menu is open on the World Map: the game's own mode word doesn't change there.
+- **Not shown:** that a Huge Materia was lost. The step's text says until when it can be had, and Next goes on.
 - **Can be wrong:** how the enemies of a fight stand round you on the Map: the ring is ours.
 - **Can be wrong:** under the sea and in the snowfield nobody has been seen to move in play: which ground is loaded is known from the decomp's code there. If it were wrong, the marker would be on the overworld.
 - **Can be wrong:** if the red submarine gets away, Next goes on naming its wreck until the player is at Junon's airfield or in Rocket Town, or the plane has left. The step says what to do then.
-- **Can be wrong:** that a Huge Materia was lost isn't read. If the train or the rocket's code is failed, Next goes on naming that step until the story moves past it.
 - **Can be wrong:** a few pictures keep a small patch of flat colour or black where the game draws a moving part: a wall in the cargo ship, a rail in the snow, a floor in the Honey Bee Inn.
 - **Can be wrong:** a place shows as the story first leaves it, so one the story changes keeps its first picture.
 - **Can be wrong:** a player's own names aren't used: Aeris stays Aeris, whatever she was called.

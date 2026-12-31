@@ -22,7 +22,7 @@ import { ff7MarkOrders, type Ff7MarkOrder } from './mark-orders.fixtures.js';
 import { ff7Pack } from './pack.js';
 import { FF7_REGISTRY_LOCATIONS, ff7IsWorldField } from './places.js';
 import { ff7FieldLocation } from './source.js';
-import { FF7_STEP_SHOWN } from './steps.js';
+import { FF7_STEP_SHOWN, FF7_TRAIN_OVER } from './steps.js';
 import { FF7_STORY_POINTS } from './story.js';
 import { ff7Entrances, ff7ScriptedGround, readFf7MeshScripts } from './world-entrances.js';
 import { ff7WorldNames } from './world-map.js';
@@ -196,9 +196,9 @@ describe.runIf(file !== undefined)('Final Fantasy VII: a real disc', () => {
         });
     });
 
-    it('FF7-09, FF7-33: leaves its marks in the save from the fields we say, and none is ever taken back', { timeout: SWEEP_MS }, () => {
+    it('FF7-09, FF7-33, FF7-34: leaves its marks in the save from the fields we say, and none is ever taken back', { timeout: SWEEP_MS }, () => {
         withDisc(disc => {
-            const marks = new Map(Object.entries(FF7_MARKS).map(([name, mark]) => [ff7MarkKey(mark), name]));
+            const marks = new Map(Object.entries({ ...FF7_MARKS, trainOver: FF7_TRAIN_OVER }).map(([name, mark]) => [ff7MarkKey(mark), name]));
             const writers = new Set<string>();
             /* the makers' own test rooms set everything, and nobody plays them */
             for (const { field, floor } of listFf7Fields(disc).filter(f => !f.floor.name.startsWith('BLACKBG'))) {
@@ -206,7 +206,7 @@ describe.runIf(file !== undefined)('Final Fantasy VII: a real disc', () => {
                     if (marks.has(mark)) writers.add(`${marks.get(mark)}: ${change} in ${field}`);
                 }
             }
-            expect([...writers].sort()).toEqual(['captainHeard: set in 564', 'nibelGuardBeaten: set in 317', 'paradeOver: set in 361', 'planeGone: set in 384']);
+            expect([...writers].sort()).toEqual(['captainHeard: set in 564', 'nibelGuardBeaten: set in 317', 'paradeOver: set in 361', 'planeGone: set in 384', 'trainOver: set in 728', 'trainOver: set in 729', 'trainOver: set in 730']);
         });
     });
 

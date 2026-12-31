@@ -1,5 +1,6 @@
 import type { Condition } from '@mabelguide/sdk';
-import type { FF7_MARKS } from './addresses.js';
+import { FF7_BANK_BYTES, type FF7_MARKS } from './addresses.js';
+import type { Ff7Mark } from './field-finds.js';
 import { ff7FieldLocation, FF7_SEABED_ID, FF7_SNOWFIELD_ID, FF7_WORLD_ID } from './source.js';
 
 /*
@@ -18,9 +19,14 @@ export interface StepShown {
     /** A lasting mark of the game's own shows it too, from that story value on. */
     readonly mark?: keyof typeof FF7_MARKS;
     readonly holds?: readonly string[];
+    /** A bit the game sets however the step ends, won or lost: it shows its own step only. */
+    readonly ends?: Ff7Mark;
 }
 
 const HUGE_MATERIA = { corel: 'key_21', seabed: 'key_22', rocket: 'key_23' } as const;
+
+/** The train has been stopped, has run through the town or has crashed: a lost one gives nothing to hold (fields 728 to 730). */
+export const FF7_TRAIN_OVER: Ff7Mark = { index: 4 * FF7_BANK_BYTES + 145, bit: 5 };
 
 /** In the guide's order. A step that isn't here can be skipped, and nothing read shows it. */
 export const FF7_STEP_SHOWN: Readonly<Record<string, StepShown>> = {
@@ -130,7 +136,7 @@ export const FF7_STEP_SHOWN: Readonly<Record<string, StepShown>> = {
     step_junon_cannon: { story: 1025 },
     step_highwind: { story: 1033 },
     step_mideel_first: { story: 1108 },
-    step_corel_train: { story: 1116, holds: [HUGE_MATERIA.corel] },
+    step_corel_train: { story: 1116, holds: [HUGE_MATERIA.corel], ends: FF7_TRAIN_OVER },
     /* the last of its chapter, which the app takes for the whole chapter: ticked by the thing held, it would
      * put Corel behind a player who came here first. The story moves once both are over. */
     step_fort_condor_last: { story: 1116 },

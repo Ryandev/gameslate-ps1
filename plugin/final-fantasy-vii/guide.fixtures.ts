@@ -5,6 +5,8 @@ import { FF7_ALL_GROUPS } from './evidence.js';
 import { ff7Pack } from './pack.js';
 import { readFf7Raw } from './raw.js';
 import { ff7FieldLocation, ff7State } from './source.js';
+import type { Ff7Mark } from './field-finds.js';
+import { FF7_MARKS_SET } from './places.js';
 import { FF7_STEP_SHOWN } from './steps.js';
 import { FF7_PEOPLE, FF7_SAFE_TO_NAME } from './things.js';
 
@@ -18,6 +20,13 @@ export function stateAt(story: number, locationId = ff7FieldLocation(0), invento
     const state = raw && ff7State(raw, 1, FF7_ALL_GROUPS);
     if (!state) throw new Error('the made-up console gives no state');
     return { ...state, locationId, inventory: [...inventory], flags: { ...state.flags, ...flags }, counters: { ...state.counters, storyProgress: story } };
+}
+
+/** The same state with these bits of the save set too. */
+export function withMarks(state: GameState, ...marks: readonly Ff7Mark[]): GameState {
+    const banks = [...(state.flagSets?.[FF7_MARKS_SET] ?? [])];
+    for (const { index, bit } of marks) banks[index] = (banks[index] ?? 0) | (1 << bit);
+    return { ...state, flagSets: { ...state.flagSets, [FF7_MARKS_SET]: banks } };
 }
 
 export const nextIn = (state: GameState): string | undefined =>

@@ -92,3 +92,7 @@ From shared saves loaded beside the app, 2026-12-29:
 - **FF7-33** A step ends when its own job does, by the mark the next scene's script asks for, and its place is where its first
   job is: the parade before the drill, the captain before his house, the key found before it is brought.
   (2026-12-30, the lead's sweep: "Learn the drill" came up only once it was learned)
+
+Four stars, asked by the maintainer on 2026-12-31. First, that Next can't be left behind:
+
+- **FF7-34** Next goes on from Mt. Corel's train once it is over, stopped or not: the game marks each of its ends.
