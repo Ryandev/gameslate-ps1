@@ -2,7 +2,7 @@ import { BOF4_KINDS_SET } from './foe-notes.js';
 import { evaluate } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { readsThatDontAbort } from '../fake-psx.js';
-import { BOF4_BUILD, BOF4_FIGHTER, BOF4_MODE, BOF4_NOBODY, BOF4_RAM, BOF4_RECORD, BOF4_SAVE, BOF4_WALKER } from './addresses.js';
+import { BOF4_BUILD, BOF4_FIGHTER, BOF4_MODE, BOF4_NOBODY, BOF4_RAM, BOF4_RECORD, BOF4_SAVE, BOF4_WALKER, BOF4_WALKERS } from './addresses.js';
 import { PARTY, seedBof4Console, seedBof4Fight } from './console.fixtures.js';
 import { BOF4_ALL_GROUPS, BOF4_TRACKED, type Bof4EvidenceGroup } from './evidence.js';
 import { BOF4_SHAPES_SET } from './masters.js';
@@ -94,6 +94,9 @@ describe('BOF4-08: what is read, and from where', () => {
         const changing = seedBof4Console();
         changing.write(BOF4_RAM.map, 2, 0x201);
         expect(stateOf(changing)).toMatchObject({ locationId: 'sarai', position: null });
+        const unset = seedBof4Console();
+        for (let n = 0; n < BOF4_WALKERS; n++) for (const at of [BOF4_WALKER.x, BOF4_WALKER.z]) unset.write(BOF4_RAM.walkers + n * BOF4_WALKER.bytes + at, 4, 0);
+        expect(stateOf(unset)).toMatchObject({ locationId: 'sarai', position: null });
         const elsewhere = seedBof4Console();
         for (const [map, locationId] of [[0x805, BOF4_WORLD.id], [bof4IdOf('M019'), BOF4_ELSEWHERE_ID]] as const) {
             for (const at of [BOF4_RAM.map, BOF4_RAM.loaded]) elsewhere.write(at, 2, map);

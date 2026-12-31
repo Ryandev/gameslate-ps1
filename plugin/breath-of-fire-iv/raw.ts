@@ -106,7 +106,8 @@ const bytesOf = (save: Bytes, from: number, length: number): number[] => Array.f
 function walkerIn(walkers: Bytes, number: number): Bof4Walker | null {
     const from = number * BOF4_WALKER.bytes;
     const facing = walkers.readUInt8(from + BOF4_WALKER.facing);
-    if (facing >= FACINGS) return null;
+    /* a place that nobody was put in yet is all noughts, and nobody walks in the very corner of a map */
+    if (facing >= FACINGS || [BOF4_WALKER.x, BOF4_WALKER.z].every(offset => walkers.readInt32LE(from + offset) === 0)) return null;
     const cells = (offset: number): number => walkers.readInt32LE(from + offset) / BOF4_ONE;
     return { x: cells(BOF4_WALKER.x) + 0.5, height: cells(BOF4_WALKER.height), z: cells(BOF4_WALKER.z) + 0.5, floor: walkers.readUInt8(from + BOF4_WALKER.floor), facingDeg: facing * FACING_DEG };
 }
