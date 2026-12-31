@@ -73,10 +73,10 @@ What is read, where, and how each is known is in the spec's table.
 
 What ships before a screen has shown it, a line each. [Limitations](#limitations) has the detail.
 
-- **The story’s steps (untested):** no run has seen one tick. Their ends are the marks the disc's own scripts set, and a finished save shared online has every one of them on one of
-  the two roads, but for those after the last fight.
+- **The story’s steps (untested):** all but two of the 195. Those two were seen to tick as their scenes ended, on a card put back to before them (Verification). The others' ends
+  are the marks the disc's own scripts set, and a finished save shared online has every one of them on one of the two roads, but for those after the last fight.
 - **The other road in Tinto (untested):** the finished save took the first. This one is held to the scripts alone.
-- **Joining (untested):** who has joined is read from finished saves and one changed card. No run has seen somebody come in.
+- **Joining (untested):** all but one of those who can join. One was seen to come in, and the count of Stars went up as they did. The others are read the same way, from finished saves.
 - **War battles (untested):** no run has met one, so neither what Mabel shows during it nor who is lost by it has been seen.
 - **Duels (untested):** no run has met one.
 - **Cook-offs (untested):** no run has met one.
@@ -112,5 +112,16 @@ What ships before a screen has shown it, a line each. [Limitations](#limitations
 | A bird on the ground | The mark that puts it back in its nest is off. Putting it back wasn't seen |
 | Viki's list of places to go: its first ten towns | The ten as come to. The page with the one taken off wasn't opened |
 | The headquarters grew as the party came into its hall, and a guard stands in the passage below who comes only at level 4 | Level 3, then level 4 as they came in |
+
+- **The same day, for the story,** in the emulator's PlayStation core by itself on the dev machine, with no window and no sound. The card is the same finished save, put back: every
+  mark that can't be set before a step was taken off it, by the disc's own scripts, and the party stood beside where that step's scene begins. The scenes then ran by themselves:
+
+| What the game showed | What Mabel read |
+|---|---|
+| The fort after its battle, the talk there to its end | Next went from the battle to the step after it |
+| The guards at the gate in Two River let the party by | Next went from the letter to the step after it |
+| Max in South Window says he comes along | The Stars went from 107 to 108 once he had, and not while he still talked |
+| Coronet's item shop: Medicine for 100 bought out of 5000 potch | 5000, then 4900 |
+| A fight on the World Map, six in the party | The six names and healths of its list. Nobody was hurt in it |
 
 `places.disc.test.ts`, `recruits.disc.test.ts` and `story.disc.test.ts` read the player's disc (`SUIKODEN_II_ROM`), and the last a memory card too (`SUIKODEN_II_SAVE`).
