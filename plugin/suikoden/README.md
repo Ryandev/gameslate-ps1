@@ -68,6 +68,7 @@ Decomp search (2026-12-30), by name and by serial: no decompilation of the game 
 - **Pins:** ways out, by where they lead; treasure, by the mark that takes it away. What people give isn't pinned.
 - **World Map:** 160 by 120 tiles a part. Running water is one tile that the game lays under the ground and moves; it is drawn still.
 - **Places that come twice:** Gregminster, Rockland, Lenankamp, Sarady and the palace have a file of their own for the end of the story; they are "(later)".
+- **As one comes to it:** what a scene puts on a screen later isn't drawn where the screen's own script takes it away on every visit.
 - **Left out:** `VE5`, an earlier form of Qlon's caves that nothing in the game leads to.
 
 ## Vitals, Inventory, Missions & Reference
@@ -75,11 +76,13 @@ Decomp search (2026-12-30), by name and by serial: no decompilation of the game 
 - **Party:** a block for each of the six places: who, level, HP, what is left of each magic level, the weapon's level and what is worn.
 - **Things:** what is in the bag, the vault, or with anyone who has joined, by kind.
 - **Stars of Destiny:** the 108, ticked once they have joined; nobody is named before the player has had them along.
-- **Missions:** who can join now, and who waits for something: 55 of the Stars, those who join only when asked. A row says where somebody is and never who.
-  What they want is behind Show how, and is what their own script on the disc asks (`recruits.ts`, held to the disc by `places.disc.test.ts`). The others come with the story.
+- **Missions:** who can join now, and who waits for something: 59 of the Stars, those who join only when asked. A row says where somebody is and never who.
+  What they want is behind Show how, and is what their own script on the disc asks (`recruits.ts`, held to the disc by `places.disc.test.ts`). The others come
+  with the story, or with one of the 59: `story.disc.test.ts` holds that nobody is left out. A row goes when their script won't begin again, and all go once the last march is ordered.
 - **The story:** Main Quests has it in 113 steps, and Next the one to do now: the place, and the one thing that isn't plain there. The game keeps no single count
   of the story; each step ends by a mark of its own, the one the scripts set as it is done. A step is told once the one before is over, and names nobody the
   player hasn't heard of. `story.disc.test.ts` holds each to the disc: its mark, its place, its turn, who and where it names, the way on the World Map.
+  A step shows its place as it was before the story changes it. `words.disc.test.ts` holds each name in the texts to this release's own words, and what enemies drop and chests hold.
 - **Reference:** How to Play.
 
 ## Limitations

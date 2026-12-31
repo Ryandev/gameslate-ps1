@@ -1,35 +1,22 @@
 import fs from 'node:fs';
 import { guard, guardNotNull } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
-import { openPsxDisc } from '../psx-iso.js';
 import { consolePsx } from '../fake-psx.js';
 import * as known from './addresses.js';
 import type { SuikodenArea } from './area.js';
 import { suikodenAssets } from './assets.js';
+import { openRom, ROM, romInput, SAVE, wholeGame } from './disc.fixtures.js';
 import { SuikodenDisc } from './disc.js';
-import { SUIKODEN_PEOPLE } from './names.js';
+import { SUIKODEN_PEOPLE, SUIKODEN_STARS } from './names.js';
 import { suikodenPlaceOf, SUIKODEN_PLACES } from './places.js';
 import { readSuikodenRaw } from './raw.js';
+import { SUIKODEN_RECRUITS } from './recruits.js';
 import { CONDITION, readSuikodenEvents } from './script.js';
 import { SUIKODEN_STEPS, type SuikodenStep } from './story.js';
 import { SUIKODEN_MARKS_FROM } from './visited.js';
 
-/* The story held to the player's own disc, and to a finished save: SUIKODEN_ROM and SUIKODEN_SAVE (.env.local). */
-const [ROM, SAVE] = [process.env.SUIKODEN_ROM, process.env.SUIKODEN_SAVE];
-const wholeGame = 300_000;
-const COMMAND = { text: 0x04, set: 0x09, areaText: 0x1c, clear: 0x29 } as const;
-
-function openDisc() {
-    const fd = fs.openSync(ROM ?? '', 'r');
-    return {
-        name: ROM ?? '',
-        size: fs.fstatSync(fd).size,
-        read(offset: number, length: number): Uint8Array {
-            const bytes = new Uint8Array(length);
-            return bytes.subarray(0, fs.readSync(fd, bytes, 0, length, offset));
-        },
-    };
-}
+/* The story held to the player's own disc, and to a finished save. */
+const COMMAND = { text: 0x04, set: 0x09, areaText: 0x1c, clear: 0x29, recruit: 0x45, house: 0x4b } as const;
 
 /** What a script says, in the game's own letters; the rest of its signs are left as gaps. */
 function wordsAt(file: SuikodenArea['file'], from: number): string {
@@ -53,6 +40,10 @@ interface Scene {
     readonly sets: readonly string[];
     readonly clears: readonly string[];
     readonly words: string;
+    /** Whom it takes in: it says so, or gives them their spot in the headquarters. */
+    readonly joins: readonly number[];
+    /** Whether it waits for the player to talk to somebody. */
+    readonly isAsked: boolean;
 }
 const keyOf = (index: number, mask: number): string => `${index} ${mask}`;
 const markOf = ({ offset, bit }: SuikodenStep): string => keyOf(offset - SUIKODEN_MARKS_FROM, 1 << bit);
@@ -73,8 +64,9 @@ function scenesOf(area: SuikodenArea, screen: number): Scene[] {
             const at = kind === COMMAND.areaText && list !== null ? file.findPointer(list + 4 * b) : list;
             return at === null ? [] : [at];
         });
+        const joins = commands.flatMap(({ kind, args: c }) => (kind === COMMAND.recruit ? [c.at(-1) ?? 0] : kind === COMMAND.house && (c[0] ?? 0) < 3 ? [c[1] ?? 0] : []));
         const needs = [...begins.filter(c => c.kind === CONDITION.isSet).map(c => keyOf(c.args[0] ?? 0, c.args[1] ?? 0)), ...shown];
-        return { file: file.name, needs, sets: marks(COMMAND.set), clears: marks(COMMAND.clear), words: said.map(at => wordsAt(file, at)).join(' ') };
+        return { file: file.name, needs, sets: marks(COMMAND.set), clears: marks(COMMAND.clear), words: said.map(at => wordsAt(file, at)).join(' '), joins, isAsked: begins.some(c => c.kind === CONDITION.talk) };
     });
 }
 
@@ -91,19 +83,13 @@ const NOT_SAID_YET: ReadonlyMap<string, string> = new Map([
 let read: readonly Scene[] | undefined;
 function everyScene(): readonly Scene[] {
     if (read) return read;
-    const disc = new SuikodenDisc(openPsx());
+    const disc = new SuikodenDisc(openRom());
     read = SUIKODEN_PLACES.flatMap(p => p.files).flatMap(file => {
         const area = disc.area(file);
         return area.screens().flatMap(s => scenesOf(area, s.number));
     });
     return read;
 }
-function openPsx() {
-    const disc = openPsxDisc(openDisc());
-    guardNotNull(disc, 'not a PlayStation disc');
-    return disc;
-}
-
 let waits: ReadonlyMap<string, ReadonlySet<string>> | undefined;
 /**
  * Every mark that must be set before this one can be, whichever scene sets it. Worked out from the top: each mark
@@ -149,6 +135,20 @@ describe('Suikoden’s story, on the disc', () => {
         expect(scenes.flatMap(s => s.clears).length).toBeGreaterThan(50);
     }, wholeGame);
 
+    it.runIf(ROM)('SUIKO-12: has a row for every Star whom no step of the story brings', () => {
+        const LAST_BATTLE = 'VAAD';
+        const scenes = everyScene().filter(s => s.file !== LAST_BATTLE);
+        const story = new Set(SUIKODEN_STEPS.flatMap(step => [markOf(step), ...waitsFor(markOf(step))]));
+        const rows = new Set(SUIKODEN_RECRUITS.map(r => r.who));
+        const comesAlong = (s: Scene): boolean => s.sets.some(m => story.has(m)) || (!s.isAsked && s.needs.every(m => story.has(m))) || s.joins.some(who => rows.has(who));
+        const stars = SUIKODEN_PEOPLE.slice(0, SUIKODEN_STARS);
+        const missed = stars.flatMap((name, who) => (rows.has(who) || scenes.some(s => s.joins.includes(who) && comesAlong(s)) ? [] : [name]));
+        expect(missed).toEqual([]);
+        /* those that no step waits for, without their rows */
+        const asked = [10, 12, 31, 40, 78].map(who => scenes.filter(s => s.joins.includes(who)).some(s => s.sets.some(m => story.has(m)) || !s.isAsked));
+        expect(asked).toEqual([false, false, false, false, false]);
+    }, wholeGame);
+
     it.runIf(ROM)('SUIKO-14: has the steps in the order the scripts ask, and says of each other one that they don’t', () => {
         const unasked = SUIKODEN_STEPS.filter((step, i) => {
             const next = SUIKODEN_STEPS[i + 1];
@@ -190,7 +190,7 @@ describe('Suikoden’s story, on the disc', () => {
     it.runIf(ROM)('SUIKO-14: gives the way to a place as it lies on the World Map', () => {
         const DEGREES: Readonly<Record<string, number>> = { north: 0, 'north-east': 45, east: 90, 'south-east': 135, south: 180, 'south-west': 225, west: 270, 'north-west': 315 };
         const HALF_A_QUARTER = 45;
-        const inputs = [openDisc()];
+        const inputs = [romInput()];
         const maps = suikodenAssets.listAssets(inputs, 'files').assets.filter(a => a.id.startsWith('world-')).flatMap(a => suikodenAssets.buildAsset(a.id, inputs));
         const parts = maps.flatMap(o => (o.kind === 'location' ? (o.location.map?.layers ?? []).map(l => l.landmarks.filter(p => p.id.startsWith('place_')).map(p => ({ name: p.label.replace(/^The |, outside$/g, ''), x: p.world[0], y: p.world[2] }))) : []));
         expect(parts.length).toBe(11);
@@ -210,7 +210,7 @@ describe('Suikoden’s story, on the disc', () => {
     }, wholeGame);
 
     it.runIf(ROM)('SUIKO-14: has the plates and the paintings in the order the game asks', () => {
-        const disc = openPsx();
+        const disc = openRom();
         const orderIn = (id: string, words: RegExp, sides: readonly string[]): number[] => {
             const told = words.exec(SUIKODEN_STEPS.find(s => s.id === id)?.text ?? '')?.[1] ?? '';
             return told.split(/, | and then /).map(side => sides.indexOf(side));

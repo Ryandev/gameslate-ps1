@@ -58,7 +58,7 @@ export const SUIKODEN_PLACES: readonly SuikodenPlace[] = [
     place('VB4', 'Garan'),
     place('VB5', 'Castle of Toran'),
     place('VB5G', 'Castle of Toran, caves'),
-    place('VB6', 'Great Forest', { rooms: { 0: 'Entrance', 6: 'Village of the Kobolds' } }),
+    place('VB6', 'Great Forest', { rooms: { 0: 'Entrance', 6: 'Kobold Village' } }),
     place('VB7', 'Castle of Toran, hall'),
     place('VB7A', 'Castle of Toran, great hall'),
     place('VB7D', 'Roadside'),

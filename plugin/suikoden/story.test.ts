@@ -8,7 +8,7 @@ import { SUIKODEN_PLACES } from './places.js';
 import { readSuikodenRaw } from './raw.js';
 import { suikodenSource, suikodenState } from './source.js';
 import { SUIKODEN_STEPS, SUIKODEN_STORY, SUIKODEN_WALKTHROUGH, type SuikodenStep } from './story.js';
-import { SUIKODEN_MARKS_FROM } from './visited.js';
+import { SUIKODEN_MARCH, SUIKODEN_MARKS_FROM } from './visited.js';
 
 const { catalogue } = suikodenPack;
 const shown = SUIKODEN_WALKTHROUGH.chapters.flatMap(chapter => chapter.steps);
@@ -71,8 +71,28 @@ describe('Suikoden’s story', () => {
         const places = new Set(SUIKODEN_PLACES.map(p => p.id));
         expect(shown.filter(s => s.locationId === undefined || !places.has(s.locationId)).map(s => s.id)).toEqual([]);
         const homes = SUIKODEN_STEPS.filter(s => s.at === null);
+        expect(homes.filter(s => s.shown)).toEqual([]);
         expect(homes.length).toBeGreaterThan(20);
         expect(shown.filter(s => s.locationId === 'headquarters-1').map(s => s.id)).toEqual(homes.map(s => s.id));
+    });
+
+    it('SUIKO-14: shows a place as the story has changed it only where the change tells nothing', () => {
+        /* a place that has another form, by its name: the later towns, and the village that is seen three ways */
+        const changed = new Set(SUIKODEN_PLACES.filter(p => /\(later\)|^Village of the Elves, /.test(p.name)).map(p => p.id));
+        expect(changed.size).toBeGreaterThan(8);
+        /* the city and the palace at the end are the same ones in the evening */
+        expect(shown.filter(s => changed.has(s.locationId ?? '')).map(s => s.id)).toEqual(['step_palace_gate', 'step_palace']);
+        expect(shown.find(s => s.id === 'step_elves_again')?.locationId).toBe('vc4');
+    });
+
+    it('SUIKO-14: says how to be ready, and not what is about to happen', () => {
+        const TELLS = /about to|waits? for you|fight waits|can’t be won|bars the way|that night is|fight your way|hurry|attacked|messenger|visitor|bad news/i;
+        expect([...SUIKODEN_STORY.map(c => c.title), ...SUIKODEN_STEPS.map(said)].filter(words => TELLS.test(words))).toEqual([]);
+        const saidBy = (id: string): string => SUIKODEN_STEPS.filter(s => s.id === id).map(said).join();
+        expect(saidBy('step_bad_news')).toMatch(/those you seldom use too: a sharp weapon/);
+        expect(saidBy('step_march')).toMatch(/may still wait to be asked in your own headquarters/);
+        const { offset, bit } = SUIKODEN_STEPS.find(s => s.id === 'step_march') ?? { offset: 0, bit: 0 };
+        expect([offset, bit]).toEqual(SUIKODEN_MARCH);
     });
 
     it('SUIKO-14: names nobody but those it has to, each from a step of their own', () => {
@@ -83,7 +103,7 @@ describe('Suikoden’s story', () => {
         for (const step of SUIKODEN_STEPS) for (const name of people) if (new RegExp(`\\b${name}\\b`).test(said(step)) && !from.has(name)) from.set(name, step.id);
         expect(Object.fromEntries(from)).toEqual({
             Viktor: 'step_lenankamp', Odessa: 'step_odessa_asks', Mathiu: 'step_mathiu', Tai: 'step_dice', Lepant: 'step_call_on_lepant', Flik: 'step_flik_in_kaku', Kimberly: 'step_forgers', Tesla: 'step_forgers',
-            Liukan: 'step_soniere', Pahn: 'step_bad_news', Kun: 'step_boats', Humphrey: 'step_dragon_plan', Joshua: 'step_joshua', Kasumi: 'step_moravia', Krin: 'step_moravia',
+            Liukan: 'step_soniere', Kun: 'step_boats', Humphrey: 'step_dragon_plan', Joshua: 'step_joshua', Kasumi: 'step_moravia', Krin: 'step_moravia',
         });
         /* Next shows a title before anything is opened */
         expect([...SUIKODEN_STORY, ...SUIKODEN_STEPS].map(one => one.title).filter(t => people.some(name => new RegExp(`\\b${name}\\b`).test(t)))).toEqual([]);

@@ -15,6 +15,8 @@ export type SuikodenVisitedPlace = keyof typeof SUIKODEN_VISITED;
 
 /** The marks begin here in a save, and are told by their place among them. */
 export const SUIKODEN_MARKS_FROM = 0x414;
+/** The order for the last march: that night the 108 are counted, and nobody joins after it. */
+export const SUIKODEN_MARCH = [0x434, 0] as const;
 const HEADQUARTERS_SIZES = [1, 2, 3] as const;
 
 /** When the save says a place was come to, by the place's id. */

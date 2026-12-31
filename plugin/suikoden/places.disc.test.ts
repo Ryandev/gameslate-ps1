@@ -2,8 +2,8 @@ import fs from 'node:fs';
 import { guard, guardNotNull } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { consolePsx } from '../fake-psx.js';
-import { openPsxDisc } from '../psx-iso.js';
 import * as known from './addresses.js';
+import { openRom, ROM, romInput, SAVE, wholeGame } from './disc.fixtures.js';
 import { SuikodenDisc } from './disc.js';
 import type { SuikodenArea } from './area.js';
 import { SUIKODEN_ALL_GROUPS } from './evidence.js';
@@ -12,35 +12,15 @@ import { suikodenAssets } from './assets.js';
 import { SUIKODEN_ITEMS } from './names.js';
 import { SUIKODEN_PLACES } from './places.js';
 import { readSuikodenRaw } from './raw.js';
-import { readSuikodenEvents } from './script.js';
+import { CONDITION, readSuikodenEvents, thingsAway } from './script.js';
+import { suikodenMarksBefore } from './story.js';
 import { SUIKODEN_RECRUITS, type SuikodenNeed } from './recruits.js';
 import { suikodenState } from './source.js';
 import { doorsOf, spotsOf, treasuresOf } from './ways.js';
 
-/* On the player's own disc, and on a save somebody shared: SUIKODEN_ROM and SUIKODEN_SAVE (.env.local). */
-const [ROM, SAVE] = [process.env.SUIKODEN_ROM, process.env.SUIKODEN_SAVE];
-const wholeGame = 300_000;
-
-function input(path: string) {
-    const fd = fs.openSync(path, 'r');
-    return {
-        name: path,
-        size: fs.fstatSync(fd).size,
-        read(offset: number, length: number): Uint8Array {
-            const bytes = new Uint8Array(length);
-            return bytes.subarray(0, fs.readSync(fd, bytes, 0, length, offset));
-        },
-    };
-}
-function openDisc(path: string) {
-    const disc = openPsxDisc(input(path));
-    guardNotNull(disc, 'not a PlayStation disc');
-    return disc;
-}
-
 describe('Suikoden’s disc', () => {
     it.runIf(ROM)('SUIKO-01: is the first US release, whose program uses each address that is read', () => {
-        const disc = openDisc(ROM ?? '');
+        const disc = openRom();
         expect(disc.buildId).toBe(known.SUIKODEN_BUILD);
         const file = disc.findFile('MAIN.EXE');
         guardNotNull(file, 'no MAIN.EXE');
@@ -59,7 +39,7 @@ describe('Suikoden’s disc', () => {
     }, wholeGame);
 
     it.runIf(ROM)('SUIKO-08: every screen has ground where the party is set down on it', () => {
-        const disc = new SuikodenDisc(openDisc(ROM ?? ''));
+        const disc = new SuikodenDisc(openRom());
         const missed = new Set<string>();
         const screens: number[] = [];
         for (const file of SUIKODEN_PLACES.flatMap(p => p.files)) {
@@ -78,12 +58,21 @@ describe('Suikoden’s disc', () => {
         expect([...missed].sort()).toEqual(['VA4 6', 'VA9 0', 'VA9 1', 'VE2 0', 'VF1 8', 'VF2 3', 'VF3 1']);
     }, wholeGame);
 
+    it.runIf(ROM)('SUIKO-04: just two screens are drawn without what isn’t there yet: a village’s later look, and one of two boats', () => {
+        const disc = new SuikodenDisc(openRom());
+        const away = SUIKODEN_PLACES.flatMap(place => place.files.flatMap(file => {
+            const area = disc.area(file);
+            return area.screens().map(s => ({ at: `${file} ${s.number}`, count: thingsAway(readSuikodenEvents(area, s.number), suikodenMarksBefore(place.id)).size }));
+        }));
+        expect(away.filter(a => a.count > 0)).toEqual([{ at: 'VI1 0', count: 12 }, { at: 'VS2 0', count: 1 }]);
+    }, wholeGame);
+
     it.runIf(ROM)('SUIKO-09: every way out leads to a named place, and every treasure is a thing with a mark of its own', () => {
-        const inputs = [input(ROM ?? '')];
+        const inputs = [romInput()];
         const layers = suikodenAssets.listAssets(inputs, 'files').assets.filter(a => !a.id.startsWith('picture-')).flatMap(a => suikodenAssets.buildAsset(a.id, inputs)).flatMap(o => (o.kind === 'location' ? (o.location.map?.layers ?? []) : []));
         const pins = layers.flatMap(l => l.landmarks.map(p => ({ ...p, on: l.id })));
         expect(pins.filter(p => p.label === 'Way out' || / something/.test(p.context ?? '')).map(p => p.id)).toEqual([]);
-        const disc = new SuikodenDisc(openDisc(ROM ?? ''));
+        const disc = new SuikodenDisc(openRom());
         const marks = SUIKODEN_PLACES.flatMap(p => p.files).flatMap(file => {
             const area = disc.area(file);
             return area.screens().flatMap(s => treasuresOf(readSuikodenEvents(area, s.number)).map(({ mark: { index, mask }, event }) => ({ mark: `${index} ${mask}`, at: `${file} ${s.number} ${event}` })));
@@ -95,12 +84,17 @@ describe('Suikoden’s disc', () => {
     }, wholeGame);
 });
 
+/** What can be asked, by the game's number; and what says only where one stands, that one presses, or who hasn't joined. */
+const ASKED: ReadonlySet<number> = new Set([0x07, 0x08, 0x0d, 0x0e, 0x10, 0x13, 0x14, 0x16, 0x17, 0x18]);
+const NOT_ASKED: ReadonlySet<number> = new Set([0x01, 0x02, 0x04, 0x05, 0x0b, 0x0c, 0x11]);
 /** What a script asks before it lets somebody join, in the words of recruits.ts; nothing for where one stands or presses. */
 function asked(file: SuikodenArea['file'], list: number | null): string[] {
     const args = [0, 2, 2, 0, 1, 0, 0, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 2, 2, 1, 1, 1, 1, 1];
     const found: string[] = [];
     for (let at = list ?? -1; at >= 0 && file.u8(at) !== 6; at += 1 + (args[file.u8(at)] ?? 0)) {
         const [kind, a, b] = [file.u8(at), file.u8(at + 1), file.u8(at + 2)];
+        if (!ASKED.has(kind) && !NOT_ASKED.has(kind)) found.push(`something of kind ${kind}`);
+        if (kind === CONDITION.isClear) found.push(`clear ${a} ${Math.log2(b)}`);
         if (kind === 0x07) found.push(`mark ${a} ${Math.log2(b)}`);
         if (kind === 0x0d) found.push(`potch ${a * 100}`);
         if (kind === 0x0e) found.push(`with ${a}`);
@@ -113,15 +107,19 @@ function asked(file: SuikodenArea['file'], list: number | null): string[] {
     }
     return found;
 }
-const told = (n: SuikodenNeed): string => ('bit' in n ? `mark ${n.index} ${n.bit}` : n.kind === 'level' ? `level ${n.who} ${n.value}` : `${n.kind} ${n.value}`);
+const told = (n: SuikodenNeed): string => ('bit' in n ? `${n.kind === 'until' || n.kind === 'clear' ? 'clear' : 'mark'} ${n.index} ${n.bit}` : n.kind === 'level' ? `level ${n.who} ${n.value}` : `${n.kind} ${n.value}`);
 /** Only the guides say it: the story has to let the party back into the castle, and no script of the place asks for that. */
 const FROM_GUIDES: Readonly<Record<number, string>> = { 50: 'mark 24 1' };
+/** The script of the room, which sets somebody down there from that mark on, and not their own. */
+const SET_DOWN: Readonly<Record<number, string>> = { 12: 'mark 14 3' };
+/** The first script of these is over once they have been spoken to, and a second goes on asking: it ends no chance. */
+const ASKS_AGAIN: Readonly<Record<number, string>> = { 97: 'clear 160 2' };
 
 describe('who can join', () => {
     it.runIf(ROM)('SUIKO-12: waits for just what the game’s own script asks', () => {
-        const disc = new SuikodenDisc(openDisc(ROM ?? ''));
+        const disc = new SuikodenDisc(openRom());
         const [RECRUIT, SET] = [0x45, 0x09];
-        const wrong = SUIKODEN_RECRUITS.flatMap(recruit => {
+        const wrong = SUIKODEN_RECRUITS.flatMap(recruit => recruit.files.map(file => ({ ...recruit, file }))).flatMap(recruit => {
             const area = disc.area(recruit.file);
             const from = area.file.findPointer(area.screenTable + 16 * recruit.screen) ?? 0;
             const events = readSuikodenEvents(area, recruit.screen);
@@ -132,8 +130,10 @@ describe('who can join', () => {
             const joining = events.filter(e => e.commands.some(c => c.kind === RECRUIT && c.args.includes(recruit.who)));
             /* a wager or a fight comes first, in a script of its own, which leaves a mark the joining asks for */
             const before = events.filter(e => e.commands.some(c => c.kind === SET && (recruit.asks ?? []).some(m => c.args[0] === m.index && c.args[1] === 1 << m.bit)));
-            const scripts = joining.flatMap(e => [asksOf(e), [...asksOf(e), ...before.flatMap(asksOf)]]).map(all => [...new Set(all)].sort());
-            const ours = [...recruit.needs.map(told), ...(recruit.asks ?? []).map(m => `mark ${m.index} ${m.bit}`)].filter(n => n !== FROM_GUIDES[recruit.who]).sort();
+            /* what comes first is done once: it asks that its own mark be clear */
+            const own = new Set((recruit.asks ?? []).map(m => `clear ${m.index} ${m.bit}`));
+            const scripts = joining.flatMap(e => [asksOf(e), [...asksOf(e), ...before.flatMap(asksOf)]]).map(all => [...new Set(all)].filter(n => !own.has(n) && n !== ASKS_AGAIN[recruit.who]).sort());
+            const ours = [...recruit.needs.map(told), ...(recruit.asks ?? []).map(m => `mark ${m.index} ${m.bit}`)].filter(n => n !== FROM_GUIDES[recruit.who] && !(n === SET_DOWN[recruit.who] && events.some(e => !e.isPerson && asksOf(e).includes(n)))).sort();
             return scripts.some(s => s.join() === ours.join()) ? [] : [{ who: recruit.who, ours, scripts }];
         });
         expect(wrong).toEqual([]);

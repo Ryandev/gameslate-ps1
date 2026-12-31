@@ -1,7 +1,8 @@
 /*
  * Which of the values the decoder reads ship as tracked. A group ships only once the README names the run that
- * proved it (.claude/rules/memory-offsets.md). All of them have had one
- * (2026-12-31); a new value starts outside the set until its own run.
+ * proved it (.claude/rules/memory-offsets.md). Each has had one (2026-12-31), but for one value in them: no screen of the
+ * game writes the headquarters' level, so it rests on the save's layout and a finished save. A new value starts outside
+ * the set until its own run.
  */
 export const SUIKODEN_EVIDENCE_GROUPS = [
     /* Whether a game is played, the place and its screen: every state needs it */
@@ -20,7 +21,7 @@ export const SUIKODEN_EVIDENCE_GROUPS = [
     'items',
     /* The story's marks, and what was taken */
     'marks',
-    /* Who has joined, and the castle's size */
+    /* Who has joined, which a run showed; and the headquarters' level, which none has */
     'joined',
 ] as const;
 

@@ -67,6 +67,7 @@ export class SuikodenSection {
     readonly paletteCount: number;
     private readonly sheets = new Map<number, Uint8Array>();
     private readonly looks = new Map<number, SuikodenLook>();
+    private away: ReadonlySet<number> = new Set();
 
     constructor(readonly file: Overlay, readonly at: number) {
         [this.width, this.height] = [file.u16(at), file.u16(at + 2)];
@@ -110,6 +111,11 @@ export class SuikodenSection {
         return (((tile & 1) === 0 ? pair >> 4 : pair & 0xf) >> ((halfY & 1) * 2 + (halfX & 1)) & 1) === 1;
     }
 
+    /** Things that aren't there when somebody comes: they are neither drawn nor in the way. */
+    takeAway(numbers: ReadonlySet<number>): void {
+        this.away = numbers;
+    }
+
     things(): SuikodenThing[] {
         const { file } = this;
         const [count, from] = [file.u16(this.at + 0x24), file.findPointer(this.at + 0x28)];
@@ -118,7 +124,7 @@ export class SuikodenSection {
         return Array.from({ length: count }, (_, number) => {
             const at = from + THING_BYTES * number;
             return { number, x: file.u8(at), y: file.u8(at + 1), kind: file.u8(at + 2), order: file.u8(at + 3), level: file.u8(at + 4) };
-        });
+        }).filter(thing => !this.away.has(thing.number));
     }
 
     /** The sets of pictures for what stands on the ground; people have others, of 32 colours. */

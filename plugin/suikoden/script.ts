@@ -16,7 +16,7 @@ const CONDITION_ARGS: readonly (number | null)[] = [null, 2, 2, 0, 1, 0, null, 2
 export const CONDITION = { xInside: 0x01, yInside: 0x02, facing: 0x04, talk: 0x05, isSet: 0x07, isClear: 0x08, xFromTo: 0x0b, yFromTo: 0x0c } as const;
 
 const COMMAND = {
-    go: 0x03, text: 0x04, set: 0x09, jump: 0x14, choose: 0x15, areaText: 0x1c, join: 0x1f, leave: 0x20, back: 0x23,
+    go: 0x03, text: 0x04, set: 0x09, jump: 0x14, hide: 0x0f, choose: 0x15, areaText: 0x1c, join: 0x1f, leave: 0x20, back: 0x23,
     labelBack: 0x2d, labelOn: 0x2e, labelChoose: 0x2f, own: 0x3d, recruit: 0x45, item: 0x49, money: 0x4c, end: 0xfd,
 } as const;
 
@@ -161,7 +161,7 @@ class Scripts {
             case 0x0d: case 0x3b: return 1 + first;
             case COMMAND.choose: return Math.max(first, 1);
             case COMMAND.labelChoose: return Math.max(first & 0x3f, 1);
-            case 0x0f: case COMMAND.join: case COMMAND.recruit: case 0x47: return first === 0xff ? 2 : 1;
+            case COMMAND.hide: case COMMAND.join: case COMMAND.recruit: case 0x47: return first === 0xff ? 2 : 1;
             case COMMAND.leave: return first === 0xfc || first === 0xfe ? 2 : 1;
             case 0x22: return first === 2 ? 2 : 1;
             case 0x32: {
@@ -210,6 +210,15 @@ export function readSuikodenEvents(area: SuikodenArea, screen: number): Suikoden
             commands: scripts.commands(script),
         }];
     });
+}
+
+/**
+ * The things that a screen's own opening script takes off it whenever anybody is there: what a scene puts there later.
+ * `always` are the marks that are set by then.
+ */
+export function thingsAway(events: readonly SuikodenEvent[], always: ReadonlySet<string>): ReadonlySet<number> {
+    const opening = events.filter(({ begins }) => begins.length > 0 && begins.every(({ kind, args }) => kind === CONDITION.isSet && always.has(args.join(' '))));
+    return new Set(opening.flatMap(({ commands }) => commands.filter(c => c.kind === COMMAND.hide).map(c => c.args.at(-1) ?? 0)));
 }
 
 /** What an event gives: an item by the game's number, or money. */

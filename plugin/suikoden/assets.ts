@@ -2,12 +2,14 @@ import { guard, guardNotNull, isCoreInput, type AssetDescriptor, type AssetList,
 import type { AssetExtractor } from '@mabelguide/sdk/plugin';
 import { openPsxDisc } from '../psx-iso.js';
 import { SUIKODEN_BUILD } from './addresses.js';
+import type { SuikodenArea } from './area.js';
 import { SuikodenDisc } from './disc.js';
 import { readSuikodenGround, type Spot } from './ground.js';
 import { suikodenFloor, suikodenLayerId, suikodenPictureOutput, suikodenWorldFloor, type SuikodenFloor } from './map.js';
 import { paintSuikodenScreen } from './paint.js';
 import { SUIKODEN_PLACES, SUIKODEN_WORLDS, SUIKODEN_ZONES, type SuikodenPlace, type SuikodenWorldPart } from './places.js';
-import { readSuikodenEvents, waysOf } from './script.js';
+import { readSuikodenEvents, thingsAway, waysOf } from './script.js';
+import { suikodenMarksBefore } from './story.js';
 import { doorsOf, spotsOf, treasuresOf } from './ways.js';
 
 /*
@@ -23,10 +25,20 @@ interface FloorOnDisc extends SuikodenFloor {
     readonly screen: number;
 }
 
+/** A place's screens as they are when the player first comes, with what happens on each. */
+function screensOf(area: SuikodenArea, place: SuikodenPlace) {
+    const always = suikodenMarksBefore(place.id);
+    return area.screens().map(screen => {
+        const events = readSuikodenEvents(area, screen.number);
+        screen.section.takeAway(thingsAway(events, always));
+        return { ...screen, events };
+    });
+}
+
 function floorsOf(disc: SuikodenDisc, place: SuikodenPlace): FloorOnDisc[] {
     return place.files.flatMap(file => {
         const area = disc.area(file);
-        const screens = area.screens().map(screen => ({ ...screen, events: readSuikodenEvents(area, screen.number) }));
+        const screens = screensOf(area, place);
         const arrivals = new Map<number, Spot[]>();
         const arrive = (screen: number, spot: Spot): void => void arrivals.set(screen, [...(arrivals.get(screen) ?? []), spot]);
         for (const { events } of screens) for (const event of events) for (const way of waysOf(event)) if (way.to === 'screen' && way.area === null) arrive(way.screen, way);
@@ -51,7 +63,7 @@ function buildPlace(disc: SuikodenDisc, place: SuikodenPlace, isPicture: boolean
     const shapes = isPicture
         ? place.files.flatMap(file => {
             const area = disc.area(file);
-            return area.screens().map(screen => suikodenPictureOutput(suikodenLayerId(file, screen.number), paintSuikodenScreen(area, screen)));
+            return screensOf(area, place).map(screen => suikodenPictureOutput(suikodenLayerId(file, screen.number), paintSuikodenScreen(area, screen)));
         })
         : outlinesOf(floors);
     return [...shapes, locationOf(place.id, place.name, floors)];

@@ -15,15 +15,14 @@ const bit = (set: string, index: number, mask: number): Condition => ({ bit: { s
 
 /** Where the story itself brings somebody in; the others are in recruits.ts. */
 const COMES_AT: readonly [string, readonly number[]][] = [
-    ['Kouan', [0, 30, 39, 44, 15]],
+    ['Kouan', [0, 30, 31, 39, 44, 15]],
     ['Gregminster, at the start', [1, 2, 6, 35]],
     ['Kaku', [3, 17, 32, 38]],
-    ['Your headquarters, as the story goes', [4, 12, 31, 7, 23, 26, 79]],
+    ['Your headquarters, as the story goes', [4, 7, 23, 26, 79]],
     ['Kirov', [5, 13, 24]],
     ['Pannu Yakuta', [9, 25, 75]],
-    ['Your headquarters, on the last evening', [10]],
     ['The Pirates’ Fortress, with their captain', [41, 43]],
-    ['The Village of the Kobolds', [14, 21]],
+    ['The Kobold Village', [14, 21]],
     ['Moravia', [16, 37]],
     ['The Dragon Knights’ Fortress', [19, 29, 77]],
     ['Qlon’s temple', [18]],
@@ -33,7 +32,6 @@ const COMES_AT: readonly [string, readonly number[]][] = [
     ['Neclord’s Castle', [33, 63]],
     ['Antei', [34, 45]],
     ['The Village of the Elves', [36]],
-    ['The Secret Factory', [40, 78]],
     ['The Northern Checkpoint', [42, 83]],
     ['The roadside, after a battle', [48, 49]],
     ['Home, in Gregminster', [8]],

@@ -16,6 +16,9 @@ const folderOf = (letter: string): string => {
     guardNotNull(folder, () => `no folder for "${letter}"`);
     return folder;
 };
+/** Where the file of a place, or of a part of the World Map, is on the disc. */
+export const suikodenAreaPath = (name: string): string => `DATA/${folderOf(ELSEWHERE[name] ?? name.charAt(1))}/${name}.BIN`;
+export const suikodenWorldPath = (letter: string): string => `DATA/${folderOf(ELSEWHERE[letter] ?? letter)}/${letter}_DATA.BIN`;
 
 export type SuikodenFiles = Pick<PsxDisc, 'findFile' | 'readRange'>;
 
@@ -34,7 +37,7 @@ export class SuikodenDisc {
     area(name: string): SuikodenArea {
         const known = this.areas.get(name);
         if (known) return known;
-        const area = new SuikodenArea(name, this.read(`DATA/${folderOf(ELSEWHERE[name] ?? name.charAt(1))}/${name}.BIN`));
+        const area = new SuikodenArea(name, this.read(suikodenAreaPath(name)));
         /* one place at a time: its doors lead mostly to itself, and a place is half a megabyte */
         this.areas.clear();
         this.areas.set(name, area);
@@ -42,8 +45,7 @@ export class SuikodenDisc {
     }
 
     world(letter: string): SuikodenWorld {
-        const name = `${letter}_DATA`;
-        return readSuikodenWorld(name, this.read(`DATA/${folderOf(ELSEWHERE[letter] ?? letter)}/${name}.BIN`));
+        return readSuikodenWorld(`${letter}_DATA`, this.read(suikodenWorldPath(letter)));
     }
 
     private get program(): Overlay {

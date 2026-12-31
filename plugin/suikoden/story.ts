@@ -1,7 +1,7 @@
 /*! Derived from retro-save-docs (CC0-1.0) */
 import type { Condition, Walkthrough } from '@mabelguide/sdk';
 import { SUIKODEN_MARKS_SET } from './places.js';
-import { SUIKODEN_MARKS_FROM } from './visited.js';
+import { SUIKODEN_MARKS_FROM, SUIKODEN_MARCH } from './visited.js';
 
 /*
  * The story, a step at a time: where to go and the one trick, never what happens there. Each step ends by a mark that the
@@ -12,6 +12,8 @@ export interface SuikodenStep {
     readonly id: string;
     /** The place its mark is set in; the headquarters have a file for each size, so there it is null, and the first is shown. */
     readonly at: string | null;
+    /** The place whose name and picture stand by the step, where its own would tell what has become of it. */
+    readonly shown?: string;
     /** The mark that ends it: where it is in a save, and which bit. */
     readonly offset: number;
     readonly bit: number;
@@ -48,7 +50,7 @@ export const SUIKODEN_STORY: readonly SuikodenChapter[] = [
             step('island', 'va4', [0x416, 2], 'Climb to the seer', 'You are here for the Astral Conclusions. One path leads up to the seer’s house. A big fight bars it near the top, so heal just before. Then talk to everyone in the house.'),
             loose('deliver', 'vaa', [0x416, 6], 'Give Kraze what he sent you for', 'You are set down in Gregminster again. Take the Conclusions to Kraze’s room.'),
             step('taxes', 'va2', [0x417, 5], 'Ask about the taxes', 'Rockland is east of Gregminster. Go into the big house at the north end.'),
-            step('bandits', 'va7', [0x418, 0], 'Climb Mt. Seifu', 'Mt. Seifu is east of Rockland. A fight on the way can’t be won: defend until it ends by itself. Heal before the top, where the next one can.'),
+            step('bandits', 'va7', [0x418, 0], 'Climb Mt. Seifu', 'Mt. Seifu is east of Rockland. If a fight on the way is too much for you, defend: it ends by itself. Heal before the top.'),
             step('hand_over', 'va2', [0x418, 1], 'Hand over the bandits', 'Go back into the big house in Rockland.'),
             step('return', 'va1', [0x417, 4], 'Go back to Gregminster', 'Gregminster is west of Rockland. Go in by the gate.'),
             step('wait_at_home', 'va1', [0x419, 5], 'Wait at home', 'Go to your house. Talk to everyone in it, upstairs too, until something happens.'),
@@ -67,7 +69,7 @@ export const SUIKODEN_STORY: readonly SuikodenChapter[] = [
             loose('odessa_asks', 'va3', [0x41c, 0], 'Report to the hideout', 'Go back to the inn in Lenankamp, down behind the clock, and talk to Odessa.'),
             step('tigerwolf', 'va8', [0x41c, 6], 'Cross Mt. Tigerwolf', 'The way up Mt. Tigerwolf is west of Gregminster. Stop at the inn half way. In the night, talk to whoever is still awake.'),
             step('sarady', 'va5', [0x41d, 4], 'Stay in Sarady', 'Sarady is north of where the mountain path ends. Sleep at the inn there.'),
-            step('back_to_hideout', 'va3', [0x41e, 2], 'Go back to Lenankamp', 'Cross the mountain again and heal before you go in. Go to the inn and fight your way down through the hideout, to the far end.'),
+            step('back_to_hideout', 'va3', [0x41e, 2], 'Go back to Lenankamp', 'Cross the mountain again. Heal and see to your weapons, then go to the inn, down behind the clock and on to the far end.'),
             loose('kwaba', 'va6', [0x41e, 4], 'Get through Kwaba', 'The Fortress of Kwaba is south of Lenankamp. Any of the names will do. Then walk on to the south gate.'),
         ],
     },
@@ -80,7 +82,7 @@ export const SUIKODEN_STORY: readonly SuikodenChapter[] = [
             loose('tavern', 'vb2', [0x41f, 4], 'Look for a boat', 'Kaku is south-west of Seika. Ask in the tavern, on the south side.'),
             loose('dice', 'vb2', [0x41f, 6], 'Win the boat', 'Tai Ho is downstairs from the tavern. Save at the inn, then beat him once at dice.'),
             loose('sail', 'vb5', [0x420, 5], 'Cross the lake', 'Tai Ho waits at the docks. Talk to him.'),
-            step('castle', 'vb5g', [0x420, 7], 'Take the castle', 'Go down through the caves to the end. Fire hurts what lives there most, so give somebody a Fire Orb at a rune shop first, and bring medicine. The caves are shut afterwards: open every chest.'),
+            step('castle', 'vb5g', [0x420, 7], 'Take the castle', 'Go down through the caves to the end. Fire hurts what lives there most, so give somebody a Fire Crystal at a rune shop first, and bring medicine. The caves are shut afterwards: open every chest.'),
             loose('first_plan', HQ, [0x437, 2], 'Hear the first plan', 'This is your headquarters now. Talk to Mathiu.'),
         ],
     },
@@ -92,8 +94,8 @@ export const SUIKODEN_STORY: readonly SuikodenChapter[] = [
             loose('bold_plan', 'vb3', [0x421, 2], 'Hear a bolder plan', 'Somebody by the inn has another way in. Talk to him and let him explain.'),
             step('kirinji', 'vb3', [0x421, 4], 'Fetch the sword', 'Talk to him again outside to be let into the mansion. Pass the guards while they look away. The big wheel stops by chance, so step on until it sets you down on the far side.'),
             loose('kirinji_out', 'vb3', [0x421, 6], 'Get out with the sword', 'Go back the way you came, and on to the inn.'),
-            step('eileen', 'vb3', [0x422, 4], 'Follow the master of the house', 'Go out and north after Lepant, into the mansion by the front. Fight through to the room on the right.'),
-            loose('banquet', HQ, [0x428, 0], 'Bring everyone home', 'Go back to your headquarters, talk to those who wait there and agree to the banquet. The fight that night is over after a few turns: defend.'),
+            step('eileen', 'vb3', [0x422, 4], 'Follow the master of the house', 'Go out and north after Lepant, into the mansion by the front. Fight through to the room on the right, and talk to everybody there before you leave.'),
+            loose('banquet', HQ, [0x428, 0], 'Bring everyone home', 'Go back to your headquarters, talk to those who wait there and agree to the banquet. Heal everybody first.'),
             step('swimmer', HQ, [0x423, 3], 'Look at the docks', 'Go down to the docks of your headquarters.'),
         ],
     },
@@ -108,10 +110,10 @@ export const SUIKODEN_STORY: readonly SuikodenChapter[] = [
             loose('dwarves', 'vc2', [0x424, 3], 'Ask the dwarves', 'The Dwarf Trail is east of the Village of the Elves, and comes out by the dwarves’ village. Talk to their chief in the house at the top right, and take up his challenge.'),
             step('vault', 'vc3', [0x424, 5], 'Break into the vault', 'The vault is north of the dwarves’ village. Where two plates lie in the floor, step on the left, right, right, left, left, left, right, right. Heal before the last stairs down, and fight there with wind.'),
             step('vault_shown', 'vc2', [0x424, 6], 'Take your prize to the chief', 'Take what you found to the chief of the dwarves.'),
-            step('elves_again', 'vc5', [0x425, 1], 'Hurry back to the elves', 'Go back through the Dwarf Trail, and into the Village of the Elves.'),
-            step('kobolds_again', 'vb6', [0x426, 3], 'Go back to the kobolds’ village', 'It is north of the Village of the Elves. Heal first: a fight waits there.'),
+            { ...step('elves_again', 'vc5', [0x425, 1], 'Go back to the elves', 'Go back through the Dwarf Trail, and into the Village of the Elves.'), shown: 'vc4' },
+            step('kobolds_again', 'vb6', [0x426, 3], 'Go back to the Kobold Village', 'It is north of the Village of the Elves. Heal first.'),
             loose('first_battle', 'vc6', [0x426, 6], 'Win the first battle', 'A charge beats bows, bows beat magic, and magic beats a charge. Send thieves first, who find out what the enemy will do.'),
-            step('pannu_yakuta', 'vc6', [0x427, 3], 'Climb the castle', 'Rest in the room on the right. The middle door leads up. What guards the top is weak to wind. In the duel, attack beats defend, defend beats a special attack, and that beats attack. Afterwards don’t strike him down, and ask him to join.'),
+            step('pannu_yakuta', 'vc6', [0x427, 3], 'Climb the castle', 'Rest in the room on the right. The middle door leads up. What guards the top is weak to wind. In the duel, attack beats defend, defend beats a desperate attack, and that beats attack. Afterwards don’t strike him down, and ask him to join.'),
             loose('forest_won', 'vc6', [0x427, 0], 'Go back to your people', 'Walk down through the castle and out by the front.'),
         ],
     },
@@ -122,7 +124,7 @@ export const SUIKODEN_STORY: readonly SuikodenChapter[] = [
             step('flik', HQ, [0x4fa, 2], 'Call a meeting', 'Go back to your headquarters, and into the meeting room.'),
             step('flik_in_kaku', 'vb2', [0x4fa, 3], 'Go after who walked out', 'Flik is in a house in Kaku, in the south-west of the town.'),
             loose('west_plan', HQ, [0x4fa, 4], 'Decide where to go', 'Talk to those in the meeting room of your headquarters, and choose to set out.'),
-            step('garan', 'vb4', [0x4da, 1], 'Take Garan', 'Win the battle for the fortress as you won the first. The one after it can’t be won, so don’t try to.'),
+            step('garan', 'vb4', [0x4da, 1], 'Take Garan', 'Win the battle for the fortress as you won the first. If a battle goes against you whatever you do, let it: the story goes on.'),
             step('rapids', 'vd3', [0x4d5, 4], 'Try the river', 'Look round the towns first: Teien is west of Garan, and Rikon is south of Teien. Then take the boat at Rikon’s docks and steer south, as far as it goes.'),
             step('boat_builder', 'vd2', [0x4d4, 5], 'Get a better boat', 'Talk to the boat builder in Teien, in the north-east. Then go with him to the house next door.'),
             step('new_boat', 'vd3', [0x4d5, 3], 'Try the new boat', 'Go back to Rikon. Sleep at the inn, then go to the docks and get into the boat.'),
@@ -139,16 +141,16 @@ export const SUIKODEN_STORY: readonly SuikodenChapter[] = [
     },
     {
         id: 'cavalry',
-        title: 'Bad news',
+        title: 'To arms',
         steps: [
-            step('bad_news', HQ, [0x4fb, 7], 'Hear the messenger', 'First make Pahn strong, and sharpen his weapon: he is about to need both. Then talk to Mathiu in your headquarters and go to the docks.'),
-            step('skirmish', HQ, [0x4fb, 3], 'Stand against the army', 'Go to the meeting room and give the order. This battle can’t be won. In the duel, attack beats defend, defend beats a special attack, and that beats attack. Then sleep in your own room.'),
+            step('bad_news', HQ, [0x4fb, 7], 'Talk it over at home', 'See to everybody first, those you seldom use too: a sharp weapon, good armor and a few levels. Then talk to Mathiu in your headquarters and go to the docks.'),
+            step('skirmish', HQ, [0x4fb, 3], 'Stand against the army', 'Go to the meeting room and give the order. You needn’t win this battle: the story goes on either way. In a duel, attack beats defend, defend beats a desperate attack, and that beats attack. Then sleep in your own room.'),
             step('flik_idea', HQ, [0x4fb, 4], 'Hear a new idea', 'Talk to Flik in the meeting room.'),
             loose('fast_boat', HQ, [0x4fb, 5], 'Take the fast boat', 'Put Tai Ho in the party. Then go to the docks and get into the boat.'),
             step('factory', 'vg3', [0x4db, 5], 'Find the Fire Spears', 'Cross the lake to Kirov, north-west of your headquarters. Kalekka is north of Kirov, and the Secret Factory is north of Kalekka. Talk to the man in charge inside.'),
             step('boats', 'vg1', [0x4dc, 1], 'Get the spears away', 'Keep Tai Ho with you. In Kirov, talk to Kun To in the big house by the harbor.'),
-            loose('cavalry_order', HQ, [0x4fc, 1], 'Order the attack', 'Talk to Mathiu in your headquarters and give the order.'),
-            loose('cavalry_beaten', 'vb7d', [0x436, 2], 'Win the battle and the duel', 'Charge every turn, now that you have the spears. The duel after it is yours to fight: heal and see to your weapon before you give the order.'),
+            loose('cavalry_order', HQ, [0x4fc, 1], 'Order the attack', 'Heal, and see to your own weapon and armor. Then talk to Mathiu in your headquarters and give the order.'),
+            loose('cavalry_beaten', 'vb7d', [0x436, 2], 'Use the spears', 'Charge every turn, now that you have the spears. In a duel, attack beats defend, defend beats a desperate attack, and that beats attack.'),
         ],
     },
     {
@@ -158,11 +160,11 @@ export const SUIKODEN_STORY: readonly SuikodenChapter[] = [
             step('lorimar_order', HQ, [0x4fc, 4], 'Hear a daring plan', 'Talk to Lepant in the meeting room and agree to his plan.'),
             step('lorimar', 've4', [0x4de, 1], 'Look into Lorimar', 'Walk about the fortress, then choose who scouts on with you.'),
             step('warriors', 've1', [0x4df, 4], 'Go to the next village', 'The Warriors’ Village is south-west of Lorimar. In the big house in the north, talk to the chief and to everyone else, then rest.'),
-            step('vampire', 've1', [0x4df, 7], 'Face the visitor', 'Go outside in the morning. This fight can’t be won. When it is over, talk to those in the house.'),
+            step('morning', 've1', [0x4df, 7], 'Go out in the morning', 'Go outside. If a fight there is too much for you, defend: you needn’t win it. Then talk to those in the house.'),
             step('qlon', 've2', [0x4e1, 0], 'Look for a weapon', 'Qlon is west of the Warriors’ Village. Talk to the priest in the temple.'),
             step('cave', 've2', [0x4e1, 2], 'Go through the cave', 'It is behind the temple, and long. Bring medicine and an Escape Talisman. Go to the very end and touch what stands there.'),
             step('hidden_village', 'vi1', [0x4e7, 5], 'Look round this village', 'Follow the boy and talk to him. Then go to the chief’s house, in the north-east, and talk to him.'),
-            step('village_attacked', 'vi1', [0x4e7, 7], 'Go back to the chief', 'Go outside and see what happens in the village. Then go into the chief’s house again.'),
+            step('chief_again', 'vi1', [0x4e7, 7], 'Go back to the chief', 'Go outside and look round the village. Then go into the chief’s house again.'),
             step('sword', 've2', [0x4e1, 4], 'Follow the light', 'Leave by the back of the chief’s house and walk into the light. Answer as you like.'),
             step('sword_shown', 've1', [0x4e0, 0], 'Show the chief the sword', 'The Escape Talisman takes you out of the cave. Go back to the Warriors’ Village and talk to the chief.'),
             step('neclord_gate', 've6', [0x4e2, 0], 'Go to Neclord’s Castle', 'Neclord’s Castle is south-west of the Warriors’ Village. Walk up to the gate.'),
@@ -183,8 +185,8 @@ export const SUIKODEN_STORY: readonly SuikodenChapter[] = [
             step('moonlight_weed', 'vf4', [0x4e5, 1], 'Fetch the moonlight weed', 'The dragon outside the fortress carries you to Seek Valley. Where the path splits in three, the middle way leads on. What guards the weed is weak to earth.'),
             step('weed_brought', 'vf3', [0x4e4, 4], 'Bring back the weed', 'Go back to where the dragon set you down, fly to the fortress and talk to Joshua.'),
             step('garden', 'va9', [0x4e6, 3], 'Pick the black orchid', 'You walk as the boy now. Go south to the first withered plant and touch it. Then go back to the dragon.'),
-            loose('dragons_awake', 'vf3', [0x4e4, 7], 'Make the alliance', 'When the boy wakes, go out and see to the dragons. Then talk to Joshua upstairs.'),
-            step('messenger', HQ, [0x431, 0], 'See who has come', 'Go back to your headquarters, and up to the meeting room.'),
+            loose('dragons_awake', 'vf3', [0x4e4, 7], 'Make the alliance', 'Go out and see to the dragons. Then talk to Joshua upstairs.'),
+            step('messenger', HQ, [0x431, 0], 'Return with the news', 'Go back to your headquarters, and up to the meeting room.'),
         ],
     },
     {
@@ -194,7 +196,7 @@ export const SUIKODEN_STORY: readonly SuikodenChapter[] = [
             step('north_order', HQ, [0x431, 2], 'Give the order to march', 'Sleep in your own room. Then talk to Mathiu and tell him you are ready.'),
             loose('checkpoint', 'vd7', [0x431, 4], 'Take the Northern Checkpoint', 'You have far more troops, so this battle is an easy one. Afterwards take their leader in: he can join you.'),
             loose('moravia', 'vh1', [0x42c, 1], 'Get into Moravia', 'Moravia is north of the Northern Checkpoint. Kasumi and Krin go with you, so see to their weapons first. The prison is on the top floor. Somebody on the way up, on the right, lets you rest and save.'),
-            step('moravia_hall', 'vh1', [0x42c, 2], 'Go back down', 'Go down again to the room where Mathiu was taken.'),
+            step('moravia_hall', 'vh1', [0x42c, 2], 'Go back down', 'Go down again, the way you came.'),
             step('water_or_land', HQ, [0x432, 4], 'Choose the next target', 'Talk to Mathiu in your headquarters, and agree. The evening that follows goes by itself.'),
             step('boats_ready', HQ, [0x4fc, 6], 'Give the order to sail', 'Talk to Mathiu, and tell him to go.'),
         ],
@@ -204,13 +206,13 @@ export const SUIKODEN_STORY: readonly SuikodenChapter[] = [
         title: 'The road to the capital',
         steps: [
             step('floodgate', 'vs2', [0x4ea, 2], 'Close the floodgate', 'It is at the far end of the fortress. What guards it is weak to lightning and earth.'),
-            step('fire', 'vs2', [0x4ea, 5], 'Get out of the fortress', 'Go back the way you came. Heal first: somebody waits for you on the way.'),
+            step('fire', 'vs2', [0x4ea, 5], 'Get out of the fortress', 'Heal, then go back the way you came.'),
             loose('fire_out', 'vs2', [0x4ea, 4], 'Find the others', 'Go on to where you came in.'),
-            step('march', HQ, [0x434, 0], 'Order the last march', 'If you want all 108 Stars, have them with you before you tell Mathiu to march: they are counted that same night.'),
+            step('march', HQ, SUIKODEN_MARCH, 'Order the last march', 'If you want all 108 Stars, have them with you before you tell Mathiu to march: they are counted that same night, and nobody can join after it. Somebody may still wait to be asked in your own headquarters, so look there too. Missions says who can join now.'),
             step('last_order', HQ, [0x434, 7], 'Give the last order', 'Talk to Mathiu when you are ready.'),
             loose('last_battle', 'vaad', [0x435, 6], 'Win the last battle', 'Send thieves or ninja first, to learn what the enemy will do, and answer with what beats it.'),
-            step('palace_gate', 'vac', [0x42d, 3], 'Go to the palace', 'Buy medicine in the city, and the best armor. Heal, then walk up to the palace: somebody bars the way.'),
-            step('palace', 'vad', [0x42e, 3], 'Climb to the garden', 'One way leads up. You can go back out to rest, for the fights you have won stay won. The last place to save is just before the end. There, beat the head on the left first: it heals the others.'),
+            step('palace_gate', 'vac', [0x42d, 3], 'Go to the palace', 'Buy medicine in the city, and the best armor. Heal before you walk up to the palace.'),
+            step('palace', 'vad', [0x42e, 3], 'Climb to the garden', 'One way leads up. You can go back out to rest, for the fights you have won stay won. The last place to save is just before the end. There, beat what is on the left first: it heals the rest.'),
         ],
     },
 ];
@@ -218,6 +220,11 @@ export const SUIKODEN_STORY: readonly SuikodenChapter[] = [
 export const SUIKODEN_STEPS: readonly SuikodenStep[] = SUIKODEN_STORY.flatMap(chapter => chapter.steps);
 
 const markOf = ({ offset, bit }: SuikodenStep): Condition => ({ bit: { set: SUIKODEN_MARKS_SET, index: offset - SUIKODEN_MARKS_FROM, mask: 1 << bit } });
+/** The marks of the steps before the story first comes to a place, which are set whenever anybody is there. */
+export function suikodenMarksBefore(place: string): ReadonlySet<string> {
+    const first = SUIKODEN_STEPS.findIndex(step => step.at === place);
+    return new Set(SUIKODEN_STEPS.slice(0, Math.max(first, 0)).map(({ offset, bit }) => `${offset - SUIKODEN_MARKS_FROM} ${1 << bit}`));
+}
 const neighbour = (one: SuikodenStep, by: number): SuikodenStep | undefined => SUIKODEN_STEPS[SUIKODEN_STEPS.indexOf(one) + by];
 
 function over(one: SuikodenStep): Condition {
@@ -236,6 +243,6 @@ export const SUIKODEN_WALKTHROUGH: Walkthrough = {
         id: `story_${id}`,
         title,
         ...told(steps[0]),
-        steps: steps.map(one => ({ id: one.id, title: one.title, text: one.text, locationId: one.at ?? HQ_SHOWN, ...told(one), done: over(one) })),
+        steps: steps.map(one => ({ id: one.id, title: one.title, text: one.text, locationId: one.shown ?? one.at ?? HQ_SHOWN, ...told(one), done: over(one) })),
     })),
 };

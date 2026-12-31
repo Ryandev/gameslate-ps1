@@ -6,9 +6,9 @@ import { SUIKODEN_ALL_GROUPS } from './evidence.js';
 import { SUIKODEN_ITEMS, SUIKODEN_PEOPLE, SUIKODEN_STARS } from './names.js';
 import { SUIKODEN_CALLS_SET } from './places.js';
 import { readSuikodenRaw, type SuikodenGame, type SuikodenPerson } from './raw.js';
-import { SUIKODEN_CALL, SUIKODEN_RECRUIT_MISSIONS, SUIKODEN_RECRUITS, suikodenCalls, suikodenNamedIn, type SuikodenRecruit } from './recruits.js';
+import { SUIKODEN_CALL, SUIKODEN_RECRUIT_MISSIONS, SUIKODEN_RECRUITS, suikodenCalls, suikodenNamedIn, type SuikodenNeed, type SuikodenRecruit } from './recruits.js';
 import { suikodenState } from './source.js';
-import { SUIKODEN_MARKS_FROM, SUIKODEN_VISITED } from './visited.js';
+import { SUIKODEN_MARCH, SUIKODEN_MARKS_FROM, SUIKODEN_VISITED } from './visited.js';
 
 const LIST = SUIKODEN_PEOPLE.length;
 const person = (who: number, more: Partial<SuikodenPerson> = {}): SuikodenPerson => ({ who, level: 1, hp: 1, maxHp: 1, magic: [0, 0, 0, 0], weaponLevel: 1, things: [], ...more });
@@ -20,8 +20,10 @@ function gameFor({ visited, needs, names = [] }: SuikodenRecruit): SuikodenGame 
     const [marks, joined] = [base.marks.map(() => 0), Array.from({ length: LIST }, () => 0)];
     const [party, people, bag]: [(SuikodenPerson | null)[], SuikodenPerson[], number[]] = [[person(8)], [person(8)], []];
     const set = (index: number, bit: number): void => { marks[index] = (marks[index] ?? 0) | (1 << bit); };
-    const [offset, bit] = SUIKODEN_VISITED[visited];
-    set(offset - SUIKODEN_MARKS_FROM, bit);
+    if (visited !== null) {
+        const [offset, bit] = SUIKODEN_VISITED[visited];
+        set(offset - SUIKODEN_MARKS_FROM, bit);
+    }
     for (const who of names) joined[who] = SUIKODEN_JOINED.here;
     let [castle, potch] = [1, 0];
     for (const n of needs) {
@@ -35,7 +37,9 @@ function gameFor({ visited, needs, names = [] }: SuikodenRecruit): SuikodenGame 
             case 'joined': joined[n.value] = SUIKODEN_JOINED.here; break;
             case 'level': people.unshift(person(n.who, { level: n.value })); break;
             case 'mark':
-            case 'done': set(n.index, n.bit);
+            case 'done': set(n.index, n.bit); break;
+            case 'until':
+            case 'clear':
         }
     }
     return { ...base, marks, joined, party, people, bag, castle, potch };
@@ -53,7 +57,7 @@ describe('who can join Suikoden’s hero', () => {
         const wrong: string[] = [];
         for (const recruit of SUIKODEN_RECRUITS) {
             if (callOf(gameFor(recruit), recruit) !== SUIKODEN_CALL.ready) wrong.push(`${recruit.who} isn’t ready`);
-            for (const without of recruit.needs) {
+            for (const without of recruit.needs.filter(n => n.kind !== 'until' && n.kind !== 'clear')) {
                 const less = gameFor({ ...recruit, needs: recruit.needs.filter(n => n !== without) });
                 /* 80 people is a count that the caller gives */
                 const call = without.kind === 'stars' ? callOf(less, recruit, STARS - 1) : callOf(less, recruit);
@@ -75,6 +79,37 @@ describe('who can join Suikoden’s hero', () => {
             game.joined[marie.who] = mark;
             expect(callOf(game, marie)).toBe(0);
         }
+    });
+
+    it('SUIKO-12: has no row for anybody once the last march is ordered', () => {
+        const open = SUIKODEN_RECRUITS.filter(recruit => {
+            const game = gameFor(recruit);
+            const [offset, bit] = SUIKODEN_MARCH;
+            game.marks[offset - SUIKODEN_MARKS_FROM] = 1 << bit;
+            return callOf(game, recruit) !== 0;
+        });
+        expect(open.map(r => r.who)).toEqual([]);
+    });
+
+    it('SUIKO-12: has no row for somebody who won’t ask again, and one that waits where the player can undo it', () => {
+        const after = (recruit: SuikodenRecruit, kind: SuikodenNeed['kind']): (number | undefined)[] => recruit.needs.flatMap(n => {
+            if (n.kind !== kind || !('bit' in n)) return [];
+            const game = gameFor(recruit);
+            game.marks[n.index] = (game.marks[n.index] ?? 0) | (1 << n.bit);
+            return [callOf(game, recruit)];
+        });
+        const ended = SUIKODEN_RECRUITS.map(r => ({ who: r.who, calls: after(r, 'until') })).filter(r => r.calls.length > 0);
+        expect(ended.map(r => r.who).sort((a, b) => a - b)).toEqual([11, 40, 78, 82, 84, 103]);
+        expect(ended.flatMap(r => r.calls)).toEqual(ended.map(() => 0));
+        const undone = SUIKODEN_CALL.waits;
+        expect(after(find(73), 'clear')).toEqual([undone, undone, undone]);
+    });
+
+    it('SUIKO-12: tells of the one at home from their turn of the story on, with the answers that win them', () => {
+        const sonya = find(10);
+        expect(callOf(gameFor(sonya), sonya)).toBe(SUIKODEN_CALL.ready);
+        expect(callOf(gameFor({ ...sonya, needs: [] }), sonya)).toBe(0);
+        expect(sonya.how).toMatch(/want them to join you, and then that you don’t mind/);
     });
 
     it('SUIKO-12: says a thing is held when somebody in the party has it, and worn only when it is on', () => {

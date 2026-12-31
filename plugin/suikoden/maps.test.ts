@@ -56,6 +56,18 @@ describe('SUIKO-04: a screen is the game’s own ground, pixel for pixel', () =>
         expect(town.at(2 * 4 * 8, 2 * 2 * 8)).toEqual([0, 0, 255, 255]);
     });
 
+    it('leaves out what the screen’s own script takes away whenever anybody is there', () => {
+        /* the mark of the cave that leads to the village, and one that the village sets itself */
+        const [CAVE, OWN] = [[0x4e1 - 0x414, 1 << 2], [0x4e7 - 0x414, 1 << 0]] as const;
+        const hiding = (marks: readonly (readonly number[])[]): MadeUpScreen => ({ ...TOWN, events: [...TOWN.events, { begins: marks.flatMap(m => [0x07, ...m]), script: [0x0f, 0] }] });
+        const [GROUND, THING] = [[255, 0, 0, 255], [0, 0, 255, 255]];
+        const at = (place: string, marks: readonly (readonly number[])[]) => pictureOf(buildSuikodenPart(`picture-${place}`, disc({ [place.toUpperCase()]: areaBytes([hiding(marks)]) })), `${place}-0`).at(2 * 4 * 8, 2 * 2 * 8);
+        expect(at('vi1', [CAVE])).toEqual(GROUND);
+        expect(at('vi1', [CAVE, OWN])).toEqual(THING);
+        expect(at('vi1', [])).toEqual(THING);
+        expect(at('va1', [CAVE])).toEqual(THING);
+    });
+
     it('puts the player where the picture has them', () => {
         const [town] = layersOf(buildSuikodenPart('va1', disc()));
         const [scale = 0, , left, , down, top] = town?.affine ?? [];
