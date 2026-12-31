@@ -1,4 +1,4 @@
-import { guardNotNull, type CollectibleEntry, type CollectibleSet, type Condition } from '@mabelguide/sdk';
+import { evaluate, guardNotNull, type Catalogue, type CollectibleEntry, type CollectibleSet, type Condition, type GameState } from '@mabelguide/sdk';
 import { ff7Marked } from './find-pins.js';
 import { FF7_FOUND } from './item-sources.js';
 import { FF7_THING_NAMES } from './item-names.js';
@@ -67,11 +67,28 @@ export const FF7_HUNTS: readonly CollectibleSet[] = [
         id: 'enemy_skills',
         title: 'Enemy skills',
         noun: 'enemy skill',
+        counter: 'skillsLearned',
         /* the first Enemy Skill materia is in the Shinra building */
         namesSafe: true,
         revealWhen: fromStory(335),
         entries: entriesOf('enemy-skills').map((entry, skill) => ({ ...asRow(entry), collectedBy: learned(FF7_LEARNED.skills + skill) })),
     },
-    { id: 'summon_materia', title: 'Summons', noun: 'summon', namesSafe: true, revealWhen: fromStory(385), entries: entriesOf('summons').map(summonRow) },
-    { id: 'last_limit_breaks', title: 'Last limit breaks', noun: 'limit break', namesSafe: true, revealWhen: fromStory(469), entries: entriesOf('last-limits').map(lastLimitRow) },
+    { id: 'summon_materia', title: 'Summons', noun: 'summon', counter: 'summonsFound', namesSafe: true, revealWhen: fromStory(385), entries: entriesOf('summons').map(summonRow) },
+    { id: 'last_limit_breaks', title: 'Last limit breaks', noun: 'limit break', counter: 'lastLimitsLearned', namesSafe: true, revealWhen: fromStory(469), entries: entriesOf('last-limits').map(lastLimitRow) },
 ];
+
+/** How many of each hunt are found: the card in Items that opens the list, for the app opens one from nowhere else. */
+export const FF7_HUNT_COUNTERS: Catalogue['counters'] = FF7_HUNTS.map(({ counter, title, entries = [] }) => {
+    guardNotNull(counter, () => `${title} has no count to open it by`);
+    return { id: counter, label: title, max: entries.length };
+});
+
+/** Those counts, each only while everything it goes by is read: without the bag, a summon held would count as not found. */
+export function withFf7Hunts(state: GameState): GameState {
+    if (state.inventory === undefined) return state;
+    const counts = FF7_HUNTS.flatMap(({ counter, entries = [] }) => {
+        const found = entries.map(({ collectedBy }) => (collectedBy === undefined ? 'unknown' : evaluate(collectedBy, state, {})));
+        return counter === undefined || found.includes('unknown') ? [] : [[counter, found.filter(f => f === 'met').length] as const];
+    });
+    return { ...state, counters: { ...state.counters, ...Object.fromEntries(counts) } };
+}

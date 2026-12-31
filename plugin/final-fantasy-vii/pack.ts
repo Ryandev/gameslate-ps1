@@ -6,7 +6,7 @@ import { FF7_ENEMY_NOTES_FILE } from './enemies.js';
 import { FF7_ELEMENTS, FF7_ENEMY_NAMES } from './enemy-names.js';
 import { FF7_ENEMY_FILTERS } from './enemy-places.js';
 import { FF7_GUIDE, ff7NamedFromStep } from './guide.js';
-import { FF7_HUNTS } from './hunts.js';
+import { FF7_HUNT_COUNTERS, FF7_HUNTS } from './hunts.js';
 import { FF7_ITEM_GUIDE } from './item-guide.js';
 import { FF7_ENEMY_LIST, FF7_MANUAL, FF7_MANUAL_REFERENCE } from './manual.js';
 import { ff7LeaderCounter, ff7PersonCounter, FF7_WHO_COUNTERS } from './source.js';
@@ -93,6 +93,7 @@ const catalogue: Catalogue = {
             { id: `enemy${n}Level`, label: `Enemy ${n} Level`, amount: true },
         ]),
         ...FF7_HELD_COUNTERS,
+        ...FF7_HUNT_COUNTERS,
     ],
     flagSets: [FF7_MARKS_SET, FF7_LEARNED_SET],
     pinRules: FF7_PIN_PICTURES,
@@ -111,6 +112,7 @@ const catalogue: Catalogue = {
         { kind: 'counters', id: 'battle', title: 'Battle', counters: ['enemiesLeft', ...ENEMIES.flatMap(n => [`enemy${n}Who`, `enemy${n}Hp`, `enemy${n}Weak`])], hideMissing: true },
         PARTY,
         ...FF7_THING_GRIDS,
+        { kind: 'counters', id: 'to_hunt', title: 'Things to hunt', counters: FF7_HUNT_COUNTERS.map(c => c.id), hideMissing: true },
         { kind: 'counters', id: 'journey', title: 'Journey', counters: ['playtimeMs', 'disc'], hideMissing: true },
     ],
     ...FF7_GUIDE,

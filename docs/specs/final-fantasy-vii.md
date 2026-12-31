@@ -124,7 +124,7 @@ Four stars, asked by the maintainer on 2026-12-31. First, that Next can't be lef
 - **FF7-42** The Manual lists every enemy of the player's own disc: what it is weak to, carries and where it is met, with
   filters for bosses and for the part of the world. An enemy is named from the point of the story that comes to its
   place, a boss once it is beaten, and a boss's card says how to win.
-- **FF7-43** Missions lists what a player hunts through the whole game, with what is left: the enemy skills, the summons and
+- **FF7-43** Items counts what a player hunts through the whole game, and a tap on a count lists it, with what is left: the enemy skills, the summons and
   the last limit breaks. Each ticks by the save, says where it is and how to get it, and opens the Map where it lies in one
   place. A hunt is told once it can begin, and lists each thing once it can be had.
 - **FF7-44** Every side quest says what it needs, opens its place on the Map where it has one, and is lost only once it

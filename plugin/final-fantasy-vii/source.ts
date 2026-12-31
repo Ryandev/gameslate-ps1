@@ -4,6 +4,7 @@ import { FF7_ASKED, FF7_BATTLE, FF7_BUILDS, FF7_EMPTY, FF7_GAME_ID, FF7_GROUND, 
 import { FF7_BOSSES, FF7_ELEMENTS, FF7_ENEMY_NAMES, ff7EnemyKey } from './enemy-names.js';
 import { FF7_TRACKED, type Ff7EvidenceGroup } from './evidence.js';
 import { ff7FieldLocation, FF7_LEARNED, FF7_LEARNED_SET, FF7_MARKS_SET, FF7_MENUS_ID, FF7_SEABED_ID, FF7_SNOWFIELD_ID, FF7_WORLD_ID } from './places.js';
+import { withFf7Hunts } from './hunts.js';
 import { withFf7Next } from './next-flag.js';
 import { FF7_STORY_POINTS } from './story.js';
 import { readFf7Raw, type Ff7Character, type Ff7EnemyKind, type Ff7Fighter, type Ff7Raw } from './raw.js';
@@ -243,7 +244,7 @@ export function ff7State(raw: Ff7Raw, asOf: number, tracked: Tracked = FF7_TRACK
     const held = heldOf(raw, tracked);
     const position = positionOf(raw, tracked);
     const isMarked = (mark: keyof typeof FF7_MARKS): boolean => ((raw.banks[FF7_MARKS[mark].index] ?? 0) & (1 << FF7_MARKS[mark].bit)) !== 0;
-    return withFf7Next({
+    return withFf7Hunts(withFf7Next({
         phase,
         provenance,
         locationId: onWorldMap ? worldPlaceOf(raw) : ff7FieldLocation(raw.field),
@@ -270,7 +271,7 @@ export function ff7State(raw: Ff7Raw, asOf: number, tracked: Tracked = FF7_TRACK
                 : {}),
         },
         counters: { ...countersOf(raw, tracked), ...held.counters },
-    });
+    }));
 }
 
 /** The source for a set of builds: with none, it supports none and nothing attaches. */
