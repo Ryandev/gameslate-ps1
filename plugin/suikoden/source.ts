@@ -119,7 +119,7 @@ export function suikodenState(raw: SuikodenRaw, asOf: number, tracked: Tracked =
 export const suikodenSourceFor = (tracked: Tracked = SUIKODEN_TRACKED): GamePlugin => ({
     gameId: SUIKODEN_GAME_ID,
     stateSchemaVersion: 2,
-    capabilities: ['location', 'map_2d', 'inventory', 'stats', 'chat_chips'],
+    capabilities: ['location', 'map_2d', 'inventory', 'stats', 'objectives', 'chat_chips'],
     supportedBuildIds: new Map([[SUIKODEN_BUILD, { region: 'Suikoden (US, first release)' }]]),
     executableHints: [],
     createSession: memory => ({

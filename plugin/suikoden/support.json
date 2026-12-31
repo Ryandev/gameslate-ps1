@@ -173,10 +173,12 @@
       "state": "no"
     },
     "missions.main": {
-      "state": "no"
+      "state": "partial",
+      "note": "The story’s chapters, each ticked as you go. No whole story was played beside it yet."
     },
     "missions.walkthrough": {
-      "state": "no"
+      "state": "partial",
+      "note": "The whole story, 113 steps. When a step ends comes from the disc’s own scripts; no whole story was played beside it yet."
     },
     "missions.side": {
       "state": "partial",

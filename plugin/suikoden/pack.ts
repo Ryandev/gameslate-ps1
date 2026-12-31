@@ -7,6 +7,7 @@ import { SUIKODEN_CALLS_SET, SUIKODEN_GAME_ID, SUIKODEN_JOINED_SET, SUIKODEN_MAR
 import { SUIKODEN_RECRUIT_MISSIONS } from './recruits.js';
 import { SUIKODEN_PERSON_KEYS, suikodenSlotCounter, SUIKODEN_SLOTS } from './source.js';
 import { SUIKODEN_STARS_COUNTER, SUIKODEN_STARS_SET } from './stars.js';
+import { SUIKODEN_WALKTHROUGH } from './story.js';
 import { SUIKODEN_CATALOGUE_ITEMS, SUIKODEN_HELD_COUNTERS, SUIKODEN_SAFE_TO_NAME, SUIKODEN_THING_GRIDS, SUIKODEN_WORN_NAMES } from './things.js';
 
 /* Suikoden's pages. The look is the game's own window: deep blue with a pale gold edge. */
@@ -53,6 +54,7 @@ const catalogue: Catalogue = {
     ],
     collectibles: [SUIKODEN_STARS_SET],
     missions: [...SUIKODEN_RECRUIT_MISSIONS],
+    walkthrough: SUIKODEN_WALKTHROUGH,
     reference: [SUIKODEN_HOW_TO],
     pinRules: [],
     chips: [{

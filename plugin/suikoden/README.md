@@ -4,9 +4,9 @@
 
 | Game | Builds | Map & Layers | Camera | Live on Map | Pins & Wayfind | Inventory & Missions | Ref & AI |
 |---|---|---|---|---|---|---|---|
-| [Suikoden](README.md) | `SLUS-00292.6050fac7` (shared saves) | Textured 2D · multi-floor | pan/zoom, 2D rotate | player (heading+room) | exits, items, auto-hide, notes | items (full)+gear; missions (side+collectibles) | ref (1), chips |
+| [Suikoden](README.md) | `SLUS-00292.6050fac7` (shared saves) | Textured 2D · multi-floor | pan/zoom, 2D rotate | player (heading+room) | exits, items, auto-hide, notes | items (full)+gear; missions (main+side+collectibles) | ref (1), chips |
 
-**2 stars: 44%**
+**2.5 stars: 46%**
 
 Map 12 of 26, Items 4 of 9, Missions 2 of 6, Manual 3 of 14, Chat 1 of 3
 
@@ -41,7 +41,7 @@ Decomp search (2026-12-30), by name and by serial: no decompilation of the game 
 |---|---|---|
 | The player's own disc | | The program was read for this release's addresses, the World Map's running water, and where a fight keeps health |
 | [opensuiko](https://github.com/juhuanan/opensuiko), commit `283abf3014db` | MIT | How places, ground, pictures, packing and the World Map are laid out; what is in the way of somebody walking; what some rooms are |
-| [retro-save-docs](https://github.com/RodrigoFNascimento/retro-save-docs), commit `7a4a02841257` | CC0-1.0 | The saved game's layout, which it tested by loading saves it had changed; the scripts' orders; names of people, places and things |
+| [retro-save-docs](https://github.com/RodrigoFNascimento/retro-save-docs), commit `7a4a02841257` | CC0-1.0 | The saved game's layout, which it tested by loading saves it had changed; the scripts' orders; names of people, places and things; which marks are the story's |
 | [suikoden-recomp](https://github.com/alexbeavs-ps1-ports/suikoden-recomp), commit `65988dc7e54d` | PolyForm Noncommercial | Facts only: some addresses of Rev 1, to look for this release's |
 | [Suikoden-Bizhawk-HUD](https://github.com/ak505188/Suikoden-Bizhawk-HUD) | None given | Facts only: addresses of Rev 1, the same way |
 | A finished save in [MemCard-Pro-Packs](https://github.com/Pezz82/MemCard-Pro-Packs), commit `87f07b48ae0a` | MIT | Read by the test of the reader; nothing of it is here |
@@ -77,15 +77,20 @@ Decomp search (2026-12-30), by name and by serial: no decompilation of the game 
 - **Stars of Destiny:** the 108, ticked once they have joined; nobody is named before the player has had them along.
 - **Missions:** who can join now, and who waits for something: 55 of the Stars, those who join only when asked. A row says where somebody is and never who.
   What they want is behind Show how, and is what their own script on the disc asks (`recruits.ts`, held to the disc by `places.disc.test.ts`). The others come with the story.
-- **Reference:** How to Play. The story has marks, 699 of them, and no single count, so there is no walkthrough yet.
+- **The story:** Main Quests has it in 113 steps, and Next the one to do now: the place, and the one thing that isn't plain there. The game keeps no single count
+  of the story; each step ends by a mark of its own, the one the scripts set as it is done. A step is told once the one before is over, and names nobody the
+  player hasn't heard of. `story.disc.test.ts` holds each to the disc: its mark, its place, its turn, who and where it names, the way on the World Map.
+- **Reference:** How to Play.
 
 ## Limitations
 
 - **Not tracked:** whether a menu is open.
-- **Not shown:** the story's own steps, and who can still be missed for good.
+- **Not shown:** who can still be missed for good.
 - **Not shown:** which way the hero looked as a fight began: his mark points down.
 - **Not shown:** the four levels of magic on one line, as the game writes "8/7/6/3": the app has no line of several numbers.
 - **Can be wrong:** who can join now, while the story keeps a town shut or its people away. The scripts ask for no more than is told here.
+- **Can be wrong:** the picture and the map of a step in the headquarters. They are another place at each level, and a step has one: the first.
+- **Can be wrong:** the story's advice, what to bring and how to win. It is what guides say, and no whole story has been played beside it.
 - **Can be wrong:** the headquarters' level. It is where the save's layout has it, and is 4 with all the Stars as it should be, but no screen of the game writes it.
 - **Can be wrong:** what no run has met: somebody as they join, a party of fewer than six, somebody who walks behind, somebody gone for good, the big battles, the duels and the lake.
 - **Not supported:** a copy of the disc with neither of the two sums above, the second US release, and any other region's.
@@ -104,4 +109,6 @@ Decomp search (2026-12-30), by name and by serial: no decompilation of the game 
   fifteen things with their counts; the Blinking Mirror put into it, which went from the hero's things to the vault's; the first fourteen names on the stone, all read as
   joined. With one Star's mark taken off the card, 107 were read, and the game had her where she waits to be asked.
 
-`places.disc.test.ts` reads the player's disc (`SUIKODEN_ROM`) and a memory card (`SUIKODEN_SAVE`).
+- **2026-12-31, on the disc and a save:** the shared save, made just before the end, has the mark of every step but the last.
+
+`places.disc.test.ts` and `story.disc.test.ts` read the player's disc (`SUIKODEN_ROM`) and a memory card (`SUIKODEN_SAVE`).

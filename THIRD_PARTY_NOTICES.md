@@ -321,5 +321,6 @@ The layout of the saved game, the scripts' orders and conditions, and the names 
 - `plugin/suikoden/places.ts`
 - `plugin/suikoden/recruits.ts`
 - `plugin/suikoden/script.ts`
+- `plugin/suikoden/story.ts`
 - `plugin/suikoden/visited.ts`
 were derived from it (commit 7a4a02841257).

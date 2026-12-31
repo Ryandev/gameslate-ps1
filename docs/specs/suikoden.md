@@ -20,6 +20,9 @@ On the maintainer's list of games to add. A first version, 2026-12-30: read from
   they want behind Show how. What each waits for is what the game's own script asks. There is a row once the place has been come to, the story
   has brought them there, and everyone its words name has been met; it goes when they join.
 - **SUIKO-13** A place counts as come to by the game's own mark for it, so a save played without Mabel names its places too.
+- **SUIKO-14** The story is in Missions and Next, each step the place and what isn't plain there, in our own words. A step is over by a mark the game's
+  own scripts set in that place, and by the next step's too where the scripts don't ask for the first. The steps stand in the order the scripts ask. A step and its chapter
+  are told once the one before is over; its title names nobody, and its text only who and where the game has named by then, or where it sends the player now.
 - **SUIKO-07** A fight stays where it was begun, on the World Map too, and the party's health in it is the fight's own.
 - **SUIKO-08** The outline is the ground the hero can come to, by the game's own rule for what is in the way.
 - **SUIKO-09** Ways out and treasure are what the screen's scripts say. A door is one pin, however many forms the story gives it;
