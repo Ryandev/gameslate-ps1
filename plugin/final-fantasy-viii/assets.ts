@@ -175,12 +175,12 @@ export class Ff8Discs {
         return ff8Icons(this.firstDisc().menuPictures());
     }
 
-    /** Every enemy of these discs, each with its card's picture where it has a card. */
     /** Every place by its name, with who is fought there. */
     fieldFights(): Ff8FieldFights[] {
         return [...this.everyField()].map(([field, { code, random, scripted }]) => ({ field, code, place: this.nameOf(field), random, scripted }));
     }
 
+    /** Every enemy of these discs, each with its card's picture where it has a card. */
     enemies(): AssetOutput[] {
         const first = this.firstDisc();
         const fields = this.fieldFights();

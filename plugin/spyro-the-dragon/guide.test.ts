@@ -82,7 +82,7 @@ describe('Spyro the Dragon’s guide', () => {
     it('SPYRO1-21: a step says what shuts the way to its portal, and every flight how it is reached', () => {
         const text = (id: string): string => steps.find(s => s.id === `through_${id}`)?.text ?? '';
         expect(SPYRO1_PLACES.filter(p => p.kind === 'flight' && !SPYRO1_LEVEL_NOTES[p.id]?.way).map(p => p.id)).toEqual([]);
-        for (const [id, ...said] of [['toasty', 'dragon in front', 'whirlwind'], ['sunny_flight', 'five stones'], ['night_flight', 'cannon', 'rock'], ['icy_flight', 'cannon', 'two fools']] as const) {
+        for (const [id, ...said] of [['toasty', 'dragon in front', 'whirlwind'], ['sunny_flight', 'five stones'], ['night_flight', 'cannon', 'beat its soldier first', 'rock'], ['icy_flight', 'cannon', 'two fools']] as const) {
             expect([id, said.filter(words => !text(id).includes(words))]).toEqual([id, []]);
         }
     });

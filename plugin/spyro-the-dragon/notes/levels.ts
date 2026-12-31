@@ -33,7 +33,7 @@ export const SPYRO1_LEVEL_NOTES: Readonly<Record<string, Spyro1LevelNote>> = {
         way: '',
         flame: 'The tents the soldiers hide in',
         either: 'The soldiers. Those at a cannon turn it with you, so run round it',
-        other: 'A flame at the back of a cannon fires it. It breaks the metal chests and the marked rock',
+        other: 'A flame at the back of a cannon fires it, once its soldier is beaten. It breaks the metal chests and the marked rock',
     },
     dry_canyon: {
         way: 'Many ledges are reached only by a glide from higher up. The key is on one round the corner of the rock. The locked chest stands alone at the far end: glide to it from the roof with the fireworks.',
@@ -57,7 +57,7 @@ export const SPYRO1_LEVEL_NOTES: Readonly<Record<string, Spyro1LevelNote>> = {
         flame: 'The big ones',
         charge: 'The small ones in metal. Step aside and they run over the edge',
     },
-    night_flight: { way: 'A marked rock is in the way. Run round the cannon near the portal to Doctor Shemp until it points at the rock, and flame its back. Then go past where the rock was, and to the right.' },
+    night_flight: { way: 'A marked rock is in the way. At the cannon near the portal to Doctor Shemp, beat its soldier first: it takes no flame from you while he is up. Then push it round until it points at the rock, and flame its back. Then go past where the rock was, and to the right.' },
     magic_crafters: {
         way: '',
         charge: 'The ones in armour with a staff',

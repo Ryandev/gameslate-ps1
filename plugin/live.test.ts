@@ -31,11 +31,15 @@ import {
 import { asRead } from './packs-as-read.fixtures.js';
 import { SOTN_SUBWEAPONS } from './castlevania-sotn/items.js';
 import { FF7_NAMED_ANYWAY, withoutSafeNames } from './final-fantasy-vii/guide.fixtures.js';
+import { seedFf8Console } from './final-fantasy-viii/console.fixtures.js';
 import { FF8_NAMED_ANYWAY, withoutFf8SafeNames } from './final-fantasy-viii/pack.fixtures.js';
 import { withoutFf9SafeNames } from './final-fantasy-ix/pack.fixtures.js';
 import { MGS_NAMED_ANYWAY } from './metal-gear-solid/guide.js';
 import { RE1_NAMED_ANYWAY } from './resident-evil-1/guide.fixtures.js';
 import { RE2_NAMED_ANYWAY } from './resident-evil-2/things.js';
+import { SPYRO1_RAM } from './spyro-the-dragon/addresses.js';
+import { seedSpyro1Console } from './spyro-the-dragon/console.fixtures.js';
+import { SPYRO1_PLACES } from './spyro-the-dragon/places.js';
 import { SUIKODEN_NAMED_ANYWAY } from './suikoden/stars.js';
 import { withoutSuikodenAsked } from './suikoden/pack.fixtures.js';
 import { withoutShSafeNames } from './silent-hill/guide.fixtures.js';
@@ -331,6 +335,14 @@ it('builds live & asset bundles, preserves license headers, and decodes all PS1 
         expect(unread(plugin.live.packs, 'final-fantasy-tactics', fftState)).toEqual([]);
         expect(unread(plugin.live.packs, 'chrono-trigger', ctState)).toEqual([]);
         expect(unread(plugin.live.packs, 'xenogears', xgState)).toEqual([]);
+        /* the sandbox asks a reader only about a disc it knows; the made consoles name none */
+        const polled = (gameId: string, buildId: string, { memory }: ReturnType<typeof consolePsx>) =>
+            plugin.live.sources.find(s => s.gameId === gameId)?.createSession({ ...memory, buildId })?.poll();
+        expect(unread(plugin.live.packs, 'final-fantasy-viii', polled('final-fantasy-viii', 'SLUS-00892.0c172592', seedFf8Console()))).toEqual([]);
+        /* a level's counts are sent once he has been in it, and its steps wait for that too: here he has been in all of them */
+        const spyro = seedSpyro1Console();
+        for (const { at } of SPYRO1_PLACES) spyro.write(SPYRO1_RAM.visited + at, 1, 1);
+        expect(unread(plugin.live.packs, 'spyro-the-dragon', polled('spyro-the-dragon', 'SCUS-94228.c56eb4ee', spyro))).toEqual([]);
 
         for (const pack of plugin.live.packs.map(asRead)) {
             expect(checkCatalogue(pack.catalogue), pack.id).toEqual([]);

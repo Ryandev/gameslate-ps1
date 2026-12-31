@@ -124,3 +124,4 @@ own list of what stands where, and darkspyro.net's walkthrough, read for facts.
   in Artisans: the pause shows the 80 dragons, 12 eggs, 100 treasure of this level and 4 lives that are read. The 14,000 treasure in all that is read wasn't on the screen.
 - **What shuts a way** (2026-12-31): for every portal of the six homes, whether he can walk to it as the disc has the ground at first, and which piece of ground moves in front of it. Four need something
   done first: Toasty, Sunny Flight, Night Flight and Icy Flight. What it takes is from open-spyro's code, the walkthrough and the disc's list; it hasn't been tried in play.
+  Two things rest on the walkthrough alone: that the portal to Icy Flight lies past the doorway the two big ones fill, and that the one to Wild Flight is down the well.
