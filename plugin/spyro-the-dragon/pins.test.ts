@@ -1,5 +1,6 @@
 import { evaluate, type GameState, type MapLandmark } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
+import { SPYRO_FIRST } from '../spyro/formats.js';
 import { madeThings, type MadeThing } from '../spyro/level.fixtures.js';
 import { spyroThings } from '../spyro/things.js';
 import { seedSpyro1Console } from './console.fixtures.js';
@@ -16,7 +17,7 @@ const level = (id: string): Spyro1Level => {
 };
 const HILL = level('stone_hill');
 const at = [1000, 2000, 3000] as const;
-const pinsOf = (things: readonly MadeThing[], here = HILL): MapLandmark[] => spyro1Pins(here, spyroThings(madeThings([0, 0, 0], things)).things, []);
+const pinsOf = (things: readonly MadeThing[], here = HILL): MapLandmark[] => spyro1Pins(here, spyroThings(madeThings([0, 0, 0], things), SPYRO_FIRST).things, []);
 /** The state with these things of the hill taken. */
 function takenState(...indices: number[]): GameState {
     const psx = seedSpyro1Console();

@@ -20,6 +20,9 @@ What the engine's games share (`plugin/spyro/`):
 - **SPYRO-09** Outline is the ground he can walk on and a line where it ends, in the ground's own straight edges. Ground with no way to
   it isn't drawn.
 - **SPYRO-10** A level he flies through has all of its ground, and nothing in it opens.
+- **SPYRO-11** The second game's level is read by the same code: its faces, ground, portals and things, each from where that game has it.
+- **SPYRO-12** A piece's heights count as its game has them: in the second, by two steps, or by a quarter of one in the pieces that say so.
+- **SPYRO-13** A see-through picture that the game adds to what is behind it hides as little as it is dark; one it lays half and half hides half.
 
 Spyro the Dragon's own (`plugin/spyro-the-dragon/`):
 

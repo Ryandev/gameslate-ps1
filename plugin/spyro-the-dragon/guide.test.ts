@@ -2,6 +2,7 @@ import { createEvaluationContext, evaluate, findNextStep, type Condition, type G
 import { describe, expect, it } from 'vitest';
 import { withNamedConditions } from '../named-conditions.js';
 import { asRead } from '../packs-as-read.fixtures.js';
+import { SPYRO_FIRST } from '../spyro/formats.js';
 import { madeThings } from '../spyro/level.fixtures.js';
 import { spyroThings } from '../spyro/things.js';
 import { SPYRO1_RAM } from './addresses.js';
@@ -73,7 +74,7 @@ describe('Spyro the Dragon’s guide', () => {
         for (const levels of SPYRO1_WORLDS) {
             const [home, ...ways] = levels;
             if (!home) throw new Error('no home');
-            const { things } = spyroThings(madeThings([0, 0, 0], [{ type: 250, at: [0, 0, 0] }]));
+            const { things } = spyroThings(madeThings([0, 0, 0], [{ type: 250, at: [0, 0, 0] }]), SPYRO_FIRST);
             const pins = spyro1Pins(home, things, ways.map(({ number }) => ({ level: number, x: 0, y: 0, z: 0 }))).map(p => p.id);
             expect(pinned.filter(s => s.locationId === home.id && !pins.includes(s.pinId ?? '')).map(s => s.id)).toEqual([]);
         }

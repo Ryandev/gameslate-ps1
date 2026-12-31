@@ -1,6 +1,7 @@
 import type { AssetOutput, MapLandmark } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { decodeItype, opName } from '../mips.js';
+import { SPYRO_FIRST } from '../spyro/formats.js';
 import { SPYRO_METRE } from '../spyro/level-map.js';
 import { spyroReach } from '../spyro/reach.js';
 import { spyroThings } from '../spyro/things.js';
@@ -73,7 +74,7 @@ suite('Spyro the Dragon: the disc', () => {
         const read = spyro1File(opened());
         const { view, at } = exeView();
         for (const level of SPYRO1_PLACES) {
-            const { things } = spyroThings(spyro1LevelFile(read, level).things());
+            const { things } = spyroThings(spyro1LevelFile(read, level).things(), SPYRO_FIRST);
             const worth = things.reduce((all, { type, drops }) => all + (SPYRO1_GEMS.get(type) ?? SPYRO1_GEMS.get(drops) ?? 0), 0);
             const pins = landmarksOf(buildSpyro1Level(level.id, read));
             const treasure = pins.filter(p => ['treasure', 'chests', 'carried'].includes(p.category ?? '')).reduce((all, { label }) => all + Number(/\d+/.exec(label)?.[0]), 0);
@@ -104,7 +105,7 @@ suite('Spyro the Dragon: the disc', () => {
         for (const [id, thing] of SPYRO1_BOSS_THINGS) {
             const level = spyro1Place(id);
             if (!level) throw new Error(id);
-            const { things } = spyroThings(spyro1LevelFile(read, level).things());
+            const { things } = spyroThings(spyro1LevelFile(read, level).things(), SPYRO_FIRST);
             let by = things[thing];
             while (by?.type === SPYRO1_THING.rider) by = things[by.word(0)];
             expect([id, by?.type]).toEqual([id, kinds.get(id)]);
@@ -118,9 +119,9 @@ suite('Spyro the Dragon: the disc', () => {
         const off: string[] = [];
         for (const level of SPYRO1_PLACES.filter(l => l.kind !== 'flight')) {
             const file = spyro1LevelFile(read, level);
-            const { start, things } = spyroThings(file.things());
+            const { start, things } = spyroThings(file.things(), SPYRO_FIRST);
             const stands = spyro1Stands(things);
-            const { reached } = spyroReach(spyroGround(file.world()), [start, ...stands]);
+            const { reached } = spyroReach(spyroGround(file.world(), SPYRO_FIRST), [start, ...stands]);
             const isOver = ({ x, y, z }: { x: number; y: number; z: number }): boolean => [-512, 0, 512].some(dx => [-512, 0, 512].some(dy => reached(x + dx, y + dy).some(g => g <= z + 400 && z - g < 4000)));
             const lying = stands.filter(({ type }) => SPYRO1_GEMS.has(type) || LIES.some(kind => kind === type));
             const lost = lying.filter(thing => !isOver(thing));
@@ -143,8 +144,8 @@ suite('Spyro the Dragon: the disc', () => {
         const read = spyro1File(opened());
         for (const level of SPYRO1_PLACES) {
             const file = spyro1LevelFile(read, level);
-            const { start } = spyroThings(file.things());
-            const faces = spyroFaces(file.world());
+            const { start } = spyroThings(file.things(), SPYRO_FIRST);
+            const faces = spyroFaces(file.world(), SPYRO_FIRST);
             let near = Infinity;
             for (let i = 0; i < faces.count; i++) {
                 if (faces.up[i] !== 1) continue;
@@ -161,7 +162,7 @@ suite('Spyro the Dragon: the disc', () => {
         const read = spyro1File(opened());
         for (const level of SPYRO1_PLACES) {
             const file = spyro1LevelFile(read, level);
-            const { colour } = spyroFaces(file.world());
+            const { colour } = spyroFaces(file.world(), SPYRO_FIRST);
             /* 128 leaves a picture as it is, so some of them light it past that; the plain ones hardly ever do */
             const strongest = colour.reduce((all, c) => all + Math.max(c & 255, (c >> 8) & 255, (c >> 16) & 255), 0) / colour.length;
             expect([level.id, strongest > 70]).toEqual([level.id, true]);

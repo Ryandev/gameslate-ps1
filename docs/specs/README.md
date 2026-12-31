@@ -37,6 +37,7 @@ to these games is here.
 | `suikoden.md` | Suikoden: every place and the World Map from the game’s own ground; what of the running game is read; the 108 Stars named once they are met, who can join now, and the story step by step |
 | `suikoden-ii.md` | Suikoden II: every place and the World Map from the game’s own ground; what of the running game is read and how each is known; the 108 Stars named once they are met, who can join now, and what can be missed for good |
 | `sotn.md` | Symphony of the Night: twists kept back, story flags, the percentage, the AI's facts |
+| `spyro-2.md` | Spyro 2: Ripto’s Rage: not offered yet: every level drawn from the game’s own world; its gems, orbs, who gives what and what Moneybags asks, ticked by the game’s own marks |
 | `spyro-the-dragon.md` | Spyro the Dragon: every level drawn from the game’s own world, with what is in it ticked by the game’s own marks; what of the engine the later games will share |
 | `vagrant-story.md` | Vagrant Story: Ref read like the game's manual, opened boss by boss; the maps built in the player's order; foes' health; rooms drawn with the game's own ground |
 | `xenogears.md` | Xenogears: Ref read like the game's manual, Disc 1 opened chapter by chapter; the pins of its chests and gifts; rooms and the World Map drawn with the game's own ground |

@@ -1,22 +1,15 @@
 /*! Derived from theMagicalKarp/open-spyro (CC0-1.0) */
 import { guard } from '@mabelguide/sdk';
-import { spyroListed, spyroSections, spyroView } from './level-file.js';
+import { SPYRO_STEP, type SpyroFaceLook, type SpyroFormat } from './formats.js';
+import { spyroView } from './level-file.js';
 
 /*
  * The world of a level: pieces, each with a rough set of faces for the distance and a fine one for close by. The fine one is
  * read. Everything is in the engine's own units: x east, y north and z up.
  */
-/** The sections of a world's part, in their order. */
-const SECTION = { pieces: 1, special: 3, collision: 4, portals: 6 } as const;
 /** A piece's first bytes: where it is, then how many of everything it has. */
 const PIECE = { y: 8, x: 10, z: 14, fine: 20, roughWords: 23, bytes: 28 } as const;
 const [WORD, FACE_BYTES] = [4, 16];
-/** A corner's numbers and a piece's own place are counted in sixteenths. */
-export const SPYRO_STEP = 16;
-const NO_PICTURE = 0xff;
-const SEE_THROUGH = 0x80;
-const FLIPPED = 0x2;
-const BOTH_SIDES = 0x4;
 
 export interface SpyroFaces {
     readonly count: number;
@@ -51,10 +44,9 @@ function pieceAt(world: Uint8Array, at: number): Piece {
     return { at, corners, colours, faces, fine };
 }
 
-export function spyroFaces(world: Uint8Array): SpyroFaces {
+export function spyroFaces(world: Uint8Array, format: Pick<SpyroFormat, 'world' | 'face' | 'heightStep'>): SpyroFaces {
     const view = spyroView(world);
-    const sections = spyroSections(world, 0, SECTION.pieces + 1);
-    const pieces = spyroListed(world, sections[SECTION.pieces] ?? 0).map(at => pieceAt(world, at));
+    const pieces = format.world(world).pieces.map(at => pieceAt(world, at));
     const count = pieces.reduce((all, { faces }) => all + faces, 0);
     const out = {
         count,
@@ -70,42 +62,45 @@ export function spyroFaces(world: Uint8Array): SpyroFaces {
     let face = 0;
     pieces.forEach((piece, i) => {
         const place = [view.getUint16(piece.at + PIECE.x, true), view.getUint16(piece.at + PIECE.y, true), view.getUint16(piece.at + PIECE.z, true)] as const;
+        const height = format.heightStep(world, piece.at);
         /* two lists of colours: what is laid over the pictures close by, then the plain ones the pictures fade to far away */
         const colours = piece.fine + WORD * piece.corners;
         const faces = colours + 2 * WORD * piece.colours;
         for (let k = 0; k < piece.faces; k++, face++) {
             const at = faces + FACE_BYTES * k;
+            const isTriangle = world[at] === world[at + 1];
             for (let corner = 0; corner < 4; corner++) {
-                const [which, tint] = [world[at + 3 - corner] ?? 0, world[at + WORD + 3 - corner] ?? 0];
+                /* a triangle's last corner is its third again, and its colour nothing the game reads */
+                const from = isTriangle && corner === 3 ? 1 : 3 - corner;
+                const [which, tint] = [world[at + from] ?? 0, world[at + WORD + from] ?? 0];
                 guard(which < piece.corners && tint < piece.colours, 'a face names a corner its piece has not');
                 const packed = view.getUint32(piece.fine + WORD * which, true);
                 const to = 12 * face + 3 * corner;
                 out.at[to] = SPYRO_STEP * (place[0] + (packed >>> 21));
                 out.at[to + 1] = SPYRO_STEP * (place[1] + ((packed >>> 10) & 0x7ff));
-                out.at[to + 2] = SPYRO_STEP * (place[2] + (packed & 0x3ff));
+                out.at[to + 2] = SPYRO_STEP * place[2] + height * (packed & 0x3ff);
                 out.colour[4 * face + corner] = view.getUint32(colours + WORD * tint, true) & 0xffffff;
             }
-            const [picture = 0, turn = 0] = world.subarray(at + 8, at + 10);
-            const flags = world[at + 12] ?? 0;
-            out.isTriangle[face] = world[at] === world[at + 1] ? 1 : 0;
-            out.picture[face] = picture === NO_PICTURE ? -1 : picture & 0x7f;
-            out.isSeeThrough[face] = picture !== NO_PICTURE && (picture & SEE_THROUGH) !== 0 ? 1 : 0;
-            out.turn[face] = turn & 3;
+            const look = format.face(world, at);
+            out.isTriangle[face] = isTriangle ? 1 : 0;
+            out.picture[face] = look.picture;
+            out.isSeeThrough[face] = look.isSeeThrough ? 1 : 0;
+            out.turn[face] = look.turn;
             out.piece[face] = i;
-            out.up[face] = upOf(out.at, face, flags);
+            out.up[face] = upOf(out.at, face, look);
         }
     });
     return out;
 }
 
 /** The game draws a face whose corners go with the clock on the screen, or against it where the face says so. */
-function upOf(at: Int32Array, face: number, flags: number): number {
+function upOf(at: Int32Array, face: number, { isFlipped, isBothSides }: Pick<SpyroFaceLook, 'isFlipped' | 'isBothSides'>): number {
     const x = (corner: number): number => at[12 * face + 3 * corner] ?? 0;
     const y = (corner: number): number => at[12 * face + 3 * corner + 1] ?? 0;
     const turn = (x(1) - x(0)) * (y(2) - y(0)) - (x(2) - x(0)) * (y(1) - y(0)) + ((x(2) - x(0)) * (y(3) - y(0)) - (x(3) - x(0)) * (y(2) - y(0)));
     if (turn === 0) return 0;
-    if ((flags & BOTH_SIDES) !== 0) return 1;
-    return turn < 0 === ((flags & FLIPPED) === 0) ? 1 : -1;
+    if (isBothSides) return 1;
+    return turn < 0 === !isFlipped ? 1 : -1;
 }
 
 /** What Spyro can touch. */
@@ -118,23 +113,20 @@ export interface SpyroGround {
 }
 /** The kind of a special floor that hurts him. */
 const HARMFUL = 0;
-const GROUND = { coded: 4, triangles: 16, zones: 20, codes: 24, bytes: 12 } as const;
+const TRIANGLE_BYTES = 12;
 const NOT_SPECIAL = 0x3f;
 
-export function spyroGround(world: Uint8Array): SpyroGround {
+export function spyroGround(world: Uint8Array, format: Pick<SpyroFormat, 'world'>): SpyroGround {
     const view = spyroView(world);
-    const sections = spyroSections(world, 0, SECTION.collision + 1);
-    const start = (sections[SECTION.collision] ?? 0) + WORD;
-    const kinds = spyroListed(world, sections[SECTION.special] ?? 0).map(at => world[at]);
-    const word = (at: number): number => view.getUint32(start + at, true);
-    const [coded, triangles, zones, codes] = [word(GROUND.coded), start + word(GROUND.triangles), start + word(GROUND.zones), start + word(GROUND.codes)];
-    const count = Math.floor((zones - triangles) / GROUND.bytes);
+    const { special, ground: { coded, triangles, triangleEnd, codes } } = format.world(world);
+    const kinds = special.map(at => world[at]);
+    const count = Math.floor((triangleEnd - triangles) / TRIANGLE_BYTES);
     guard(count > 0 && coded <= count && codes + coded <= world.length, 'the ground of a level is cut short');
     const at = new Int32Array(9 * count);
     const isHarmful = new Uint8Array(count);
     for (let i = 0; i < count; i++) {
         for (let axis = 0; axis < 3; axis++) {
-            const packed = view.getInt32(triangles + GROUND.bytes * i + WORD * axis, true);
+            const packed = view.getInt32(triangles + TRIANGLE_BYTES * i + WORD * axis, true);
             const first = packed & 0x3fff;
             /* a height's two steps go up only, a byte each; the others have a sign and nine bits */
             const [second, third] = axis === 2 ? [(packed >>> 16) & 0xff, packed >>> 24] : [(packed << 9) >> 23, packed >> 23];
@@ -158,23 +150,30 @@ export interface SpyroPortal {
     readonly z: number;
 }
 const PORTAL = { corners: 1, level: 7, words: 8, skyWords: 5 } as const;
+/** The later way: five corners, then what is seen through it, and the level. */
+const LISTED = { bytes: 0x44, corners: 5, level: 0x42 } as const;
 
-export function spyroPortals(world: Uint8Array): SpyroPortal[] {
+export function spyroPortals(world: Uint8Array, format: Pick<SpyroFormat, 'world' | 'portals'>): SpyroPortal[] {
     const view = spyroView(world);
-    /* the list has no length of its own: it follows the sky */
-    const sky = spyroSections(world, 0, SECTION.portals)[SECTION.portals - 1] ?? 0;
-    let at = sky + view.getUint32(sky, true);
+    let at = format.world(world).portals;
+    const middle = (from: number, corners: number, axis: number): number => {
+        let all = 0;
+        for (let i = 0; i < corners; i++) all += view.getInt32(from + WORD * (3 * i + axis), true);
+        return Math.round(all / corners);
+    };
+    const portalAt = (level: number, from: number, corners: number): SpyroPortal => ({ level, x: middle(from, corners, 0), y: middle(from, corners, 1), z: middle(from, corners, 2) });
+    if (format.portals === 'listed') {
+        const list = at + 2 * WORD;
+        const found = Array.from({ length: view.getUint32(at + WORD, true) }, (_, i) => portalAt(view.getUint16(list + LISTED.bytes * i + LISTED.level, true), list + LISTED.bytes * i, LISTED.corners));
+        /* a level that is flown into has one for its own sky, which stands nowhere */
+        return found.filter(({ x, y, z }) => x !== 0 || y !== 0 || z !== 0);
+    }
     const count = view.getUint32(at, true);
     at += WORD;
     return Array.from({ length: count }, () => {
         const corners = view.getUint32(at + WORD * PORTAL.corners, true);
         guard(corners > 0 && corners < 256, () => `a portal has ${corners} corners`);
-        const middle = (axis: number): number => {
-            let all = 0;
-            for (let i = 0; i < corners; i++) all += view.getInt32(at + WORD * (PORTAL.words + 3 * i + axis), true);
-            return Math.round(all / corners);
-        };
-        const portal = { level: view.getInt32(at + WORD * PORTAL.level, true), x: middle(0), y: middle(1), z: middle(2) };
+        const portal = portalAt(view.getInt32(at + WORD * PORTAL.level, true), at + WORD * PORTAL.words, corners);
         at += WORD * (PORTAL.words + 3 * corners + PORTAL.skyWords);
         at += view.getUint32(at, true);
         return portal;

@@ -1,5 +1,6 @@
 import { guard, guardNotNull, isCoreInput, type AssetDescriptor, type AssetList, type AssetOutput, type InputFile } from '@mabelguide/sdk';
 import type { AssetExtractor } from '@mabelguide/sdk/plugin';
+import { SPYRO_FIRST } from '../spyro/formats.js';
 import { openSpyroSlot, type SpyroLevelFile, type SpyroRead } from '../spyro/level-file.js';
 import { spyroLevelMap } from '../spyro/level-map.js';
 import { spyroThings } from '../spyro/things.js';
@@ -33,9 +34,9 @@ export function buildSpyro1Level(id: string, read: SpyroRead): AssetOutput[] {
     const level = spyro1Place(id);
     guard(level !== undefined, () => `unknown Spyro the Dragon part "${id}"`);
     const file = spyro1LevelFile(read, level);
-    const { start, things } = spyroThings(file.things());
-    const portals = spyroPortals(file.world());
-    const { outputs, layer, corners } = spyroLevelMap(file, { id, name: level.name, stands: [start, ...spyro1Stands(things)], alsoShown: [...portals, ...spyro1Pinned(things)], isFlown: level.kind === 'flight', inks: SPYRO1_INKS });
+    const { start, things } = spyroThings(file.things(), SPYRO_FIRST);
+    const portals = spyroPortals(file.world(), SPYRO_FIRST);
+    const { outputs, layer, corners } = spyroLevelMap(file, { format: SPYRO_FIRST, id, name: level.name, stands: [start, ...spyro1Stands(things)], alsoShown: [...portals, ...spyro1Pinned(things)], isFlown: level.kind === 'flight', inks: SPYRO1_INKS });
     const landmarks = [...corners, ...spyro1Pins(level, things, portals)];
     return [
         ...outputs,

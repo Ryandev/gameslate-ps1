@@ -1,5 +1,6 @@
 import type { AssetOutput } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
+import { SPYRO_FIRST } from './formats.js';
 import { madeLevel, madePictures, madeWorld, MADE_LEVEL, type MadeWorld } from './level.fixtures.js';
 import { spyroLevelMap, spyroWorld } from './level-map.js';
 import { SPYRO_LID_STEP, spyroLid } from './lids.js';
@@ -9,7 +10,7 @@ import { spyroGround } from './world.js';
 const INKS = { floor: '#111111', lid: '#222222', edge: '#333333' };
 const { side, ground: GROUND, roof } = MADE_LEVEL;
 const START = { x: 8192 + side / 2, y: 8192 + side / 2, z: GROUND + 350 };
-const mapOf = (level: MadeWorld = madeLevel(), { stands = [START], ...more }: { isFlown?: boolean; stands?: { x: number; y: number; z: number }[] } = {}) => spyroLevelMap({ world: () => madeWorld(level), pictures: madePictures }, { id: 'here', name: 'Here', stands, inks: INKS, ...more });
+const mapOf = (level: MadeWorld = madeLevel(), { stands = [START], ...more }: { isFlown?: boolean; stands?: { x: number; y: number; z: number }[] } = {}) => spyroLevelMap({ world: () => madeWorld(level), pictures: madePictures }, { format: SPYRO_FIRST, id: 'here', name: 'Here', stands, inks: INKS, ...more });
 type Kind<K extends AssetOutput['kind']> = Extract<AssetOutput, { kind: K }>;
 const isKind = <K extends AssetOutput['kind']>(kind: K) => (output: AssetOutput): output is Kind<K> => output.kind === kind;
 function meshOf(outputs: readonly AssetOutput[]) {
@@ -78,13 +79,13 @@ describe('a level as a map', () => {
     it('SPYRO-09: leaves out ground he has no way to, and a slope too steep to stand on', () => {
         const level = madeLevel();
         const far = [[60000, 8192, GROUND], [60000, 12000, GROUND], [64000, 12000, GROUND]] as const;
-        const ground = spyroGround(madeWorld({ ...level, ground: [...level.ground, { corners: far }] }));
+        const ground = spyroGround(madeWorld({ ...level, ground: [...level.ground, { corners: far }] }), SPYRO_FIRST);
         const reach = spyroReach(ground, [START]);
         expect(spyroStandable(ground)).toHaveLength(13);
         /* the roof is no step from anywhere, so it is left out too unless something is known to be on it */
         expect(reach.triangles).toHaveLength(10);
         expect(spyroReach(ground, [START, { x: 61000, y: 11800, z: GROUND }]).triangles).toHaveLength(11);
-        const slope = (rise: number) => spyroStandable(spyroGround(madeWorld({ faces: [], ground: [{ corners: [[0, 0, 0], [0, 1600, 0], [1600, 1600, rise]] }] })));
+        const slope = (rise: number) => spyroStandable(spyroGround(madeWorld({ faces: [], ground: [{ corners: [[0, 0, 0], [0, 1600, 0], [1600, 1600, rise]] }] }), SPYRO_FIRST));
         expect(slope(1600)).toHaveLength(1);
         expect(slope(1760)).toHaveLength(0);
     });

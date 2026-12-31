@@ -14,6 +14,7 @@ License: CC0 1.0 Universal (Public Domain Dedication; the text under rood-revers
 
 RAM symbol addresses and what their values mean, the kinds of things by number, and how a level's file, its
 faces, pictures, ground, portals and things are laid out, in:
+- `plugin/spyro/formats.ts`
 - `plugin/spyro/level-file.ts`
 - `plugin/spyro/pictures.ts`
 - `plugin/spyro/things.ts`
@@ -22,6 +23,53 @@ faces, pictures, ground, portals and things are laid out, in:
 - `plugin/spyro-the-dragon/pins.ts`
 - `plugin/spyro-the-dragon/source.ts`
 were derived from https://github.com/theMagicalKarp/open-spyro (CC0-1.0).
+
+-------------------------------------------------------------------------------
+spyro-2 (Spyro 2: Ripto's Rage! PS1 matching decompilation)
+Source: https://github.com/TheMobyCollective/spyro-2
+License: CC0 1.0 Universal (Public Domain Dedication; the text under rood-reverse below)
+-------------------------------------------------------------------------------
+
+RAM symbol addresses and what their values mean, how a level's file, its faces, pictures, ground, portals and
+things are laid out, and the orders in what people say, in:
+- `plugin/spyro/formats.ts`
+- `plugin/spyro-2/addresses.ts`
+- `plugin/spyro-2/pins.ts`
+- `plugin/spyro-2/source.ts`
+- `plugin/spyro-2/talk.ts`
+were derived from https://github.com/TheMobyCollective/spyro-2 (CC0-1.0).
+
+-------------------------------------------------------------------------------
+S2AP (Spyro 2 Archipelago client)
+Source: https://github.com/Uroogla/S2AP
+License: MIT License
+-------------------------------------------------------------------------------
+
+What a life bottle is, by the game's number, in:
+- `plugin/spyro-2/pins.ts`
+were derived from https://github.com/Uroogla/S2AP (MIT).
+
+MIT License
+
+Copyright (c) 2024 ArsonAssassin
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
 
 -------------------------------------------------------------------------------
 rood-reverse (Vagrant Story PS1 Decompilation & Reverse Engineering Reference)

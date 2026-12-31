@@ -1,0 +1,68 @@
+import { checkCatalogue, createPackViewContext, progressCountProblems, spoilerProblems, themeProblems, themesTooClose, type GameState } from '@mabelguide/sdk';
+import { describe, expect, it } from 'vitest';
+import plugin from '../live.js';
+import { withNamedConditions } from '../named-conditions.js';
+import { asRead } from '../packs-as-read.fixtures.js';
+import { SPYRO2_DOING, SPYRO2_RAM } from './addresses.js';
+import { seedSpyro2Console } from './console.fixtures.js';
+import { SPYRO2_LOOK } from './look.js';
+import { spyro2Pack } from './pack.js';
+import { SPYRO2_PLACES } from './places.js';
+import { readSpyro2Raw } from './raw.js';
+import { spyro2State } from './source.js';
+
+/* as the app will have it once it is listed */
+const { catalogue, ui, describeState } = asRead(withNamedConditions(spyro2Pack));
+function stateOf(doing: number = SPYRO2_DOING.play, change: (psx: ReturnType<typeof seedSpyro2Console>) => void = () => undefined): GameState {
+    const psx = seedSpyro2Console(doing);
+    change(psx);
+    const raw = readSpyro2Raw(psx.memory);
+    const state = raw && spyro2State(raw, 1);
+    if (!state) throw new Error('no state');
+    return state;
+}
+const strip = (state: GameState) => ui?.statusStrip?.(state, createPackViewContext(catalogue, {}, {}));
+
+describe('Spyro 2’s pages', () => {
+    it('SPYRO2-17: is a catalogue the app takes, that gives nothing away', () => {
+        expect(checkCatalogue(catalogue)).toEqual([]);
+        expect(progressCountProblems(catalogue)).toEqual([]);
+        expect(spoilerProblems(catalogue, { entryNames: true })).toEqual([]);
+    });
+
+    it('SPYRO2-17: has a look that reads, unlike any other game’s here', () => {
+        expect(themeProblems(SPYRO2_LOOK)).toEqual([]);
+        const themes = [spyro2Pack, ...plugin.packs.filter(p => p.id !== spyro2Pack.id)].map(p => ({ id: p.id, theme: p.theme ?? {} }));
+        expect(themesTooClose(themes)).toEqual([]);
+    });
+
+    it('SPYRO2-17: has a label for every number that is read, been everywhere', () => {
+        const state = stateOf(SPYRO2_DOING.play, psx => { for (let i = 0; i < 29; i++) psx.write(SPYRO2_RAM.visited + i, 1, 1); });
+        const read = Object.keys(state.counters ?? {});
+        expect(read.sort()).toEqual(catalogue.counters.map(c => c.id).sort());
+        expect(Object.keys(state.flagSets ?? {})).toEqual(catalogue.flagSets);
+    });
+
+    it('SPYRO2-02: shows in one line what is found here of what there is', () => {
+        expect(strip(stateOf())).toEqual({ label: 'Colossus', detail: 'Gems 150 of 400, orbs 2 of 3', detailShort: 'Gems 150 of 400', tone: 'normal' });
+        expect(strip(stateOf(SPYRO2_DOING.play, psx => psx.write(SPYRO2_RAM.level, 4, 26)))).toEqual({ label: 'Crush’s Dungeon', tone: 'normal' });
+        expect(strip(stateOf(SPYRO2_DOING.title))).toBeNull();
+    });
+
+    it('SPYRO2-02: tells the chat the same', () => {
+        expect(describeState?.(stateOf())).toEqual([
+            'at Colossus, in the world of Summer Forest', 'gems found in this level: 150 of 400', 'orbs found in this level: 2 of 3', 'this level’s talisman: his',
+            'in all: gems found 240, gems to spend 312, orbs 7, talismans 2', 'swim under water: learned', 'lives 5', 'Sparx takes 2 more hits',
+        ]);
+        expect(describeState?.(stateOf(SPYRO2_DOING.title))).toEqual([]);
+    });
+
+    it('SPYRO2-07: numbers its levels as the game does, and is in none of the plugin’s lists yet', () => {
+        expect(SPYRO2_PLACES.map(p => p.at)).toEqual(SPYRO2_PLACES.map((_, i) => i));
+        expect(new Set(SPYRO2_PLACES.map(p => p.id)).size).toBe(29);
+        expect(SPYRO2_PLACES.at(-1)).toMatchObject({ number: 66, id: 'riptos_arena', home: 'Winter Tundra' });
+        const sums = Object.fromEntries((['gems_found', 'orbs', 'talismans'] as const).map(id => [id, catalogue.counters.find(c => c.id === id)?.max]));
+        expect(sums).toEqual({ gems_found: 10_000, orbs: 64, talismans: 14 });
+        expect(plugin.packs.map(p => p.id)).not.toContain(spyro2Pack.id);
+    });
+});

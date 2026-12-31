@@ -1,6 +1,7 @@
 import { guard, type AssetOutput, type Condition, type MapLandmark, type MapLayer } from '@mabelguide/sdk';
 import { emptyAtlas, paintTile, type AtlasTile } from '../world-drawing/face-atlas.js';
 import { faceMesh, type MeshFaces } from '../world-drawing/face-mesh.js';
+import type { SpyroFormat } from './formats.js';
 import type { SpyroLevelFile } from './level-file.js';
 import { SPYRO_GROUND, SPYRO_LID_STEP, spyroLid } from './lids.js';
 import { spyroOutline, type SpyroInks } from './outline.js';
@@ -177,6 +178,7 @@ export interface SpyroLevelMap {
 }
 
 export interface SpyroLevelOptions {
+    readonly format: SpyroFormat;
     readonly id: string;
     readonly name: string;
     /** Where he is known to get to: at what is there to take. */
@@ -188,20 +190,21 @@ export interface SpyroLevelOptions {
     readonly inks: SpyroInks;
 }
 
-export function spyroLevelMap(level: Pick<SpyroLevelFile, 'pictures' | 'world'>, { id, name, stands, alsoShown = [], isFlown = false, inks }: SpyroLevelOptions): SpyroLevelMap {
+export function spyroLevelMap(level: Pick<SpyroLevelFile, 'pictures' | 'world'>, { format, id, name, stands, alsoShown = [], isFlown = false, inks }: SpyroLevelOptions): SpyroLevelMap {
     const world = level.world();
-    const ground = spyroGround(world);
+    const ground = spyroGround(world, format);
     const reach = isFlown ? spyroAnywhere(ground) : spyroReach(ground, stands);
     const frame = frameOf(ground, reach.triangles, [...stands, ...alsoShown]);
     const { box, scale, width, height } = frame;
-    const pictures = spyroPictures(world, level.pictures());
+    const pictures = spyroPictures(world, level.pictures(), format);
     const most = new Map<number, number>();
     const brightest = (picture: number): number => {
-        const known = most.get(picture) ?? brightestOf(pictures.picture(picture, false));
+        /* as see-through: a picture that is added has its dots at their fullest then */
+        const known = most.get(picture) ?? brightestOf(pictures.picture(picture, true));
         most.set(picture, known);
         return known;
     };
-    const drawn = drawnFaces(spyroFaces(world), brightest, reach, frame);
+    const drawn = drawnFaces(spyroFaces(world, format), brightest, reach, frame);
     const atlas = painted(drawn, pictures, brightest);
     const [x0, y0] = [MARGIN_DOTS - box.left * scale, MARGIN_DOTS + box.far * scale];
     const drawing = spyroOutline({ ground, reach, frame: { width, height }, place: (x, y) => [x0 + x * scale, y0 - y * scale], cellName, inks });

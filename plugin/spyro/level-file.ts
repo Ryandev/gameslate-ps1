@@ -55,14 +55,15 @@ export function spyroSections(file: Uint8Array, from: number, count: number): nu
     return starts;
 }
 
-/** The records a section lists: how many, then where each is, counted from the word after the section's length. */
-export function spyroListed(file: Uint8Array, section: number): number[] {
+/** The records a section lists: how many, then where each is, counted from the word after the section's length. A table may go before them. */
+export function spyroListed(file: Uint8Array, section: number, table = 0): number[] {
     const view = spyroView(file);
-    const count = view.getUint32(section + WORD, true);
-    const end = section + view.getUint32(section, true);
-    guard(section + WORD * (2 + count) <= end, () => `a list of ${count} runs past its section`);
+    const [from, end] = [section + WORD + table, section + view.getUint32(section, true)];
+    guard(from + WORD <= end, 'a table runs past its section');
+    const count = view.getUint32(from, true);
+    guard(from + WORD * (1 + count) <= end, () => `a list of ${count} runs past its section`);
     return Array.from({ length: count }, (_, i) => {
-        const at = section + WORD + view.getUint32(section + WORD * (2 + i), true);
+        const at = section + WORD + view.getUint32(from + WORD * (1 + i), true);
         guard(at < end, 'a listed record lies past its section');
         return at;
     });
