@@ -84,7 +84,7 @@ In every level the pins add up to what the game says is there: 14,000 treasure i
 The strip along the top has the level and what is found of what there is in it. Items has the whole game's counts, lives and Sparx, and a list by
 level of treasure, dragons and eggs, of the levels he has been in.
 
-Missions goes from world to world: each level in the game's order, the flight, the boss, then the balloonist with what he wants. A step is crossed off by
+Missions goes from world to world: each level in the game's order, the boss, the flight, then the balloonist with what he wants. A step is crossed off by
 the game's own marks: he came home from the level by its whirlwind or has all of it, the flight has paid once, the boss is beaten. A world is told once
 he has been in it, and in the last one each level once its gate opens. What only a full count opens stands on its own at the end.
 

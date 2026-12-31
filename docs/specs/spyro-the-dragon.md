@@ -54,7 +54,7 @@ Round two (asked by the lead, 2026-12-31): Missions, Reference and what is left.
 
 - **SPYRO1-20** A level counts as got through once he came home from it by its whirlwind, or has all of it; a flight once it has paid; a boss once
   he is beaten. Each by the game's own mark. The two levels that open the last world's gates count by the whirlwind alone, as the gates do.
-- **SPYRO1-21** Missions goes from world to world in the game's order: the levels, the flight, the boss, and the balloonist with what he wants. Each step
+- **SPYRO1-21** Missions goes from world to world in the game's order: the levels, the boss, the flight, and the balloonist with what he wants. Each step
   names where its way starts, says what shuts that way on a first visit, and shows it on the Map. The last world ends with the boss, and what only a full count opens comes after, on its own.
 - **SPYRO1-22** A new game is told of no world it hasn't been to: no name of one, nor of a level or a boss in it, is in anything shown.
 - **SPYRO1-23** Side Quests has a quest for every level: all of its treasure, dragons and eggs, or all four kinds of a flight's targets, each part ticked by the game's
@@ -67,7 +67,7 @@ Round three (asked by the lead, 2026-12-31): towards four stars.
 
 - **SPYRO1-25** A level holds Next only while the balloonist's price isn't met. With it met Next is to fly on, and what was left behind stands in Side Quests.
   With it unmet and this world's levels done, Next leads to each place that still holds what is asked, here first and then from the first world on, with its portal,
-  until there is enough. Coming back to an earlier world never moves Next back.
+  until there is enough; a flight that holds none of it isn't waited for, and stands after those, while one that pays what is asked stands before the boss. Coming back to an earlier world never moves Next back.
 - **SPYRO1-26** Reference has how it all began, the story so far and who is who. A world's part of the story and a boss come once he has been there; only the one
   who started it all, whom the opening names, is there from the first.
 - **SPYRO1-27** Reference says what each count on the screen is, of this level or of the whole game as the game draws it, and what Sparx's colours mean.

@@ -53,15 +53,20 @@ function shown(state: GameState): string {
 const NONE = {} as Parameters<NonNullable<NonNullable<typeof ui>['timelines']>>[1];
 
 describe('Spyro the Dragon’s guide', () => {
-    it('SPYRO1-21: goes through every level of every world once, boss after flight, balloonist last', () => {
+    it('SPYRO1-21: goes through every level of every world once, the balloonist last, and a flight before the boss only where it pays what he wants', () => {
         expect(steps.map(s => s.id).filter(id => id.startsWith('through_')).sort()).toEqual(SPYRO1_PLACES.filter(p => p.kind !== 'home').map(p => `through_${p.id}`).sort());
-        expect(chapters[0]?.steps.map(s => s.id).filter(id => !isLeft(id))).toEqual(['first_dragon', 'through_stone_hill', 'through_dark_hollow', 'through_town_square', 'through_sunny_flight', 'through_toasty', 'leave_artisans']);
+        expect(chapters[0]?.steps.map(s => s.id).filter(id => !isLeft(id))).toEqual(['first_dragon', 'through_stone_hill', 'through_dark_hollow', 'through_town_square', 'through_toasty', 'through_sunny_flight', 'leave_artisans']);
         for (const [world, [home]] of SPYRO1_WORLDS.entries()) {
             const last = chapters[world]?.steps.at(-1);
             expect(last?.id).toBe(world === 5 ? 'through_gnasty_gnorc' : `leave_${home?.id}`);
             expect(last?.text).toContain(spyro1WorldAsks(world)?.words ?? 'Gnasty');
             for (const step of (chapters[world]?.steps ?? []).filter(s => !isLeft(s.id))) expect([step.id, step.locationId, step.text.startsWith(`${home?.name},`)]).toEqual([step.id, home?.id, true]);
         }
+        const flightsFirst = SPYRO1_WORLDS.map((levels, world) => {
+            const at = (kind: string): number => chapters[world]?.steps.findIndex(s => s.id === `through_${levels.find(l => l.kind === kind)?.id}`) ?? -1;
+            return at('flight') >= 0 && at('flight') < at('boss');
+        });
+        expect(flightsFirst).toEqual(SPYRO1_WORLDS.map((_, world) => spyro1WorldAsks(world)?.counter === 'treasure'));
         expect(chapters.at(-1)).toMatchObject({ id: 'everything', optional: true });
     });
 
@@ -103,6 +108,8 @@ describe('Spyro the Dragon’s guide', () => {
         expect(nextIn(gameAt(31))).toBe('through_gnorc_cove');
     });
 
+    /** The steps Missions lists now. */
+    const there = (state: GameState): string[] => walkthroughNow({ chapters }, state, createEvaluationContext(catalogue, state)).chapters.flatMap(c => c.steps.map(s => s.id));
     /** What the game counts, in the order the side quests' numbers have it. */
     const KINDS = ['treasure', 'dragons', 'eggs'] as const;
     interface Way { readonly step: string; readonly counts: Readonly<Record<string, number>> }
@@ -169,7 +176,9 @@ describe('Spyro the Dragon’s guide', () => {
             const [asks, [home, ...others]] = [spyro1WorldAsks(world), levels];
             if (!asks || !home) continue;
             const short = inHome(world, asks.gte - 1);
-            const through = { ...Object.fromEntries(Object.entries(short.flags).map(([id, isSet]) => [id, isSet && !id.startsWith('all_')])), ...Object.fromEntries(others.map(({ id }) => [`over_${id}`, true])) };
+            /* a flight he can't get through holds him up only where it pays what is asked */
+            const waited = others.filter(({ kind }) => kind !== 'flight' || asks.counter === 'treasure');
+            const through = { ...Object.fromEntries(Object.entries(short.flags).map(([id, isSet]) => [id, isSet && !id.startsWith('all_')])), ...Object.fromEntries(waited.map(({ id }) => [`over_${id}`, true])) };
             const flags: Record<string, boolean> = { ...through };
             const led: string[] = [];
             for (let next = nextIn({ ...short, flags }); next !== undefined && isLeft(next) && led.length < 40; next = nextIn({ ...short, flags })) {
@@ -182,6 +191,11 @@ describe('Spyro the Dragon’s guide', () => {
             }
             const which = KINDS.indexOf(asks.counter);
             expect(led).toEqual([levels, ...SPYRO1_WORLDS.slice(0, world)].flat().map(({ id }) => id).filter(id => (SPYRO1_HOLDS[id]?.[which] ?? 0) > 0));
+            /* with any one of those still to do, no way back is in the list yet */
+            for (const { id } of waited) {
+                const early = { ...short, flags: { ...through, [`over_${id}`]: false } };
+                expect([id, nextIn(early), there(early).filter(isLeft)]).toEqual([id, `through_${id}`, []]);
+            }
             /* one more of it opens the way on, whatever is left */
             expect(nextIn({ ...short, flags: through, counters: { ...short.counters, [asks.counter]: asks.gte } })).toBe(`leave_${home.id}`);
         }
@@ -249,7 +263,6 @@ describe('Spyro the Dragon’s guide', () => {
 
     it('SPYRO1-25: a level left behind stays crossed off once it is done, and on the title the list is whole', () => {
         const paid = gameAt(2, write => { write(SPYRO1_RAM.dragons, 4, 10); write(SPYRO1_RAM.exited + 1, 1, 1); });
-        const there = (state: GameState): string[] => walkthroughNow({ chapters }, state, createEvaluationContext(catalogue, state)).chapters.flatMap(c => c.steps.map(s => s.id));
         expect(there(paid).slice(0, 3)).toEqual(['first_dragon', 'through_stone_hill', 'leave_artisans']);
         const title = readSpyro1Raw(seedSpyro1Console(SPYRO1_DOING.title).memory);
         const onTitle = title && spyro1State(title, 1);

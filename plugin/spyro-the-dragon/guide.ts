@@ -59,12 +59,12 @@ const holds = (what: 'dragons' | 'treasure' | 'eggs', { id }: Spyro1Level): bool
 
 /**
  * Through with a world's levels and still short of its price, he is led to what he left: in this world first, then from the first on. Each place that holds
- * what the balloonist wants is a step until all of it is found, or he has enough.
+ * what the balloonist wants is a step until all of it is found, or he has enough. A flight that holds none of it isn't waited for.
  */
 function leftBehind(world: number): Walkthrough['chapters'][number]['steps'] {
     const [asks, [home, ...levels] = []] = [spyro1WorldAsks(world), SPYRO1_WORLDS[world]];
     if (!asks || !home) return [];
-    const isShort: Condition[] = [{ not: { at: SPYRO1_MENUS_ID } }, { not: { counter: asks.counter, gte: asks.gte } }, ...levels.map(over)];
+    const isShort: Condition[] = [{ not: { at: SPYRO1_MENUS_ID } }, { not: { counter: asks.counter, gte: asks.gte } }, ...levels.filter(level => level.kind !== 'flight' || holds(asks.counter, level)).map(over)];
     return [home, ...levels, ...SPYRO1_WORLDS.slice(0, world).flat()].filter(level => holds(asks.counter, level)).flatMap((level): Walkthrough['chapters'][number]['steps'] => {
         const from = spyro1Home(level.number);
         if (!from) return [];
@@ -107,7 +107,10 @@ const walkthrough: Walkthrough = {
         const [next] = SPYRO1_WORLDS[world + 1] ?? [];
         const flights = levels.filter(({ kind }) => kind === 'flight');
         const isLast = next === undefined;
-        const way = [...levels.filter(l => l.kind === 'level' && l.id !== SPYRO1_LAST_GATE), ...flights, ...levels.filter(l => l.kind === 'boss')];
+        const asks = spyro1WorldAsks(world);
+        /* where a flight holds nothing of what the balloonist wants, the way back to what does comes before it */
+        const isFlightLast = asks !== undefined && !flights.some(flight => holds(asks.counter, flight));
+        const way = [...levels.filter(l => l.kind === 'level' && l.id !== SPYRO1_LAST_GATE), ...(isFlightLast ? [] : flights), ...levels.filter(l => l.kind === 'boss')];
         const chapter = {
             id: `world_${world + 1}`,
             title,
@@ -119,6 +122,7 @@ const walkthrough: Walkthrough = {
                     ...(level.id === 'gnorc_cove' ? [{ id: 'free_gnexus_dragon', title: `Free the dragon in ${home.name}`, text: `${home.name}, the statue between the gates. The next gate opens once he is free and you have come home from ${level.name} by its whirlwind.`, locationId: home.id, pinId: 'thing_0', done: GNEXUS_DRAGON }] : []),
                 ]),
                 ...leftBehind(world),
+                ...(isFlightLast ? flights.map(flight => stepOf(home, flight, world)) : []),
                 ...(next ? [{ id: `leave_${home.id}`, title: `Fly on from ${home.name}`, text: `${home.name}, at the balloon. The balloonist takes you to the next world once you have ${spyro1WorldAsks(world)?.words ?? ''}. He looks at the whole game’s count, so you needn’t finish everything here first, and he flies back too.`, locationId: home.id, done: been(next) }] : []),
             ],
         };
