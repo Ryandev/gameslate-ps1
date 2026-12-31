@@ -129,6 +129,21 @@ describe('Suikoden II’s disc', () => {
         expect(pins.filter(p => p.id.startsWith('treasure') && !p.id.endsWith('_taken')).length).toBeGreaterThan(150);
     }, wholeGame);
 
+    it.runIf(ROM)('SUIKO2-04: a door within a place names a floor that is on the place’s list', () => {
+        const inputs = [romInput()];
+        const places = suikoden2Assets.listAssets(inputs, 'files').assets.filter(a => !a.id.startsWith('picture-')).flatMap(a => suikoden2Assets.buildAsset(a.id, inputs)).flatMap(o => (o.kind === 'location' ? [o] : []));
+        let within = 0;
+        const unknown = places.flatMap(({ id, location }) => {
+            const layers = location.map?.layers ?? [];
+            const names = new Set(['To another part', ...layers.map(l => `To ${l.name}`)]);
+            const doors = layers.flatMap(l => l.landmarks).filter(p => p.kind === 'exit' && p.area === id);
+            within += doors.length;
+            return doors.filter(p => !names.has(p.label)).map(p => `${p.id}: ${p.label}`);
+        });
+        expect(within).toBeGreaterThan(300);
+        expect(unknown).toEqual([]);
+    }, wholeGame);
+
     it.runIf(ROM)('SUIKO2-09: the World Map’s parts are whole pictures, each with the places that are gone into from it', () => {
         const disc = new Suikoden2Disc(openRom());
         const names = (id: string): string[] => buildSuikoden2Part(id, disc).flatMap(o => (o.kind === 'location' ? (o.location.map?.layers ?? []) : [])).flatMap(l => l.landmarks).filter(p => p.kind === 'exit').map(p => p.label).sort();

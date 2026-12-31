@@ -40,8 +40,10 @@ function groundsOf(area: Suikoden2Area): OnGround[] {
 const oneOfEach = <T>(all: readonly T[], keyOf: (one: T) => string): T[] => [...new Map([...all].reverse().map(one => [keyOf(one), one] as const)).values()].reverse();
 
 function floorsOf(disc: Suikoden2Disc, place: Suikoden2Place): SuikodenFloor[] {
-    return place.files.flatMap(file => {
-        const grounds = groundsOf(disc.area(file));
+    const all = place.files.map(file => ({ file, grounds: groundsOf(disc.area(file)) }));
+    const floorAt = new Map(all.flatMap(({ file, grounds }) => grounds.flatMap(({ screens }) => screens.map(({ number }) => [suikoden2LayerId(file, number), screens[0]?.number] as const))));
+    const floorOf = (file: string, screen: number): number | undefined => floorAt.get(suikoden2LayerId(file, screen));
+    return all.flatMap(({ file, grounds }) => {
         const arrivals = grounds.flatMap(({ screens }) => screens.flatMap(({ events }) => events.flatMap(event => waysOf(event)))).filter(way => way.place === null);
         return grounds.map(({ ground, screens }) => {
             const numbers = screens.map(s => s.number);
@@ -52,7 +54,7 @@ function floorsOf(disc: Suikoden2Disc, place: Suikoden2Place): SuikodenFloor[] {
             const floor = readSuikoden2Ground(ground, starts);
             const doors = oneOfEach(screens.flatMap(({ number, events }) => doorsOf(events, number, floor)), ({ at }) => `${at.x} ${at.y}`);
             const treasures = oneOfEach(screens.flatMap(({ events, figures }) => treasuresOf(events, figures)), ({ mark }) => `${mark.isTaken} ${mark.index} ${mark.mask}`);
-            return suikoden2Floor({ place, file, screens: [first, ...others], ground: floor, doors: oneOfEach(doors, d => String(d.event)), treasures }, disc.names);
+            return suikoden2Floor({ place, file, screens: [first, ...others], ground: floor, doors: oneOfEach(doors, d => String(d.event)), treasures, floorOf }, disc.names);
         });
     });
 }
