@@ -28,7 +28,7 @@ export function re1Phase(raw: Pick<Re1Raw, 'system' | 'status' | 'isTitle' | 'is
     if (isTitle || !isInUse || most === 0 || has(status, RE1_STATUS.demo)) return 'title';
     if (has(system, RE1_SYSTEM.door)) return 'loading';
     if (isDead(raw)) return 'cutscene';
-    if (has(system, RE1_SYSTEM.screen)) return 'paused';
+    if (has(system, RE1_SYSTEM.screen) || has(status, RE1_STATUS.saving)) return 'paused';
     return has(system, RE1_SYSTEM.dark) ? 'loading' : 'in_stage';
 }
 

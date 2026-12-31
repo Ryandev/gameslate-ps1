@@ -46,7 +46,7 @@ game is in this repository.
 
 ## Vitals, Inventory, Missions & Reference
 
-- **Vitals:** the status screen's word, Fine, Caution or Danger, and the story played.
+- **Vitals:** the status screen's word, Fine, Caution, Danger or Poison, and the story played.
 - **Inventory:** what is carried and what is in the item box, in the game's own pictures.
 - **Four ways through**, one for each game, from two guides read whole: Guide Flame's walkthrough, items, map and bosses pages, and the publisher's own 1996 strategy guide on archive.org. Both sites let programs read them. The words are ours
   (`mabel-plugin overlap`: no run of six words in common), and it is two sites, not the three the tool asks for: the others refuse programs or gave no page.
@@ -55,12 +55,11 @@ game is in this repository.
 
 ## Limitations
 
-- **Not tracked:** what no run has shown (`evidence.ts`): being poisoned, when the word for Condition is left out; the maps held, so a floor comes up room by room even with its map; and the marks of the story.
-  Without the story's marks Next goes past two steps, Jill's report in the hall and the power for the laboratory's lift. The lift's own step says it needs its power.
+- **Not tracked:** what no run has shown (`evidence.ts`): the marks of the story. Without them Next goes past two steps, Jill's report in the hall and the power for the laboratory's lift. The lift's own step says it needs its power.
 - **Not shown:** fifteen things that a scene or a drawer brings have no spot in the files, so no pin: the three Pass Codes, the Com. Radio (twice), the Battery, the Blank Book, the Lockpick, what stands ready in the Guardhouse's chemical room (409), Barry's
   Picture, a Pass Number, a Clip in 30A and some Acid Rounds. `pins.disc.test.ts` has their marks.
 - **Not shown:** the two lifts, 200 and 310: their own doors have no place in the room, so nothing says where on a floor they are.
-- **Not shown:** a floor whole from the start: each room comes up as it is walked. Mansion B1, Laboratory B1 and B4 have no map in the game at all.
+- **Not shown:** a floor whole from the start: each room comes up as it is walked, or the floor with its map. Mansion B1, Laboratory B1 and B4 have no map in the game at all.
 - **Not shown:** in How to Play, any button but those we pressed in our own runs. Neither guide that we could read has a list for this release.
 - **Not shown:** "Empty" on a gun that is carried: it has "×0" on its square: the app doesn't use a pack's word for a number there, only in the item box, which reads "Empty".
 - **Not shown:** what the two of them say to each other, which can change who comes along, and the ending. Missions leaves it out, as it would tell the story: a player who leaves a friend behind isn't told so.
@@ -87,6 +86,13 @@ game is in this repository.
   - **Rooms** through doors: the dining room, the corridor beyond and back, the bar, and two of the laboratory. The game's map calls the floors "Mansion 1F" and "Laboratory B3" there, as ours does.
   - **The facing and the spot**: every spot lies on the floor drawn for its room, once moved to where the room lies. Run straight ahead twice, in the dining room and beside the laboratory's lift, the player went the way the state has them face, and by it was steered to doors, a herb and the item box.
     The game's own map has no arrow to compare with.
+  - **A second run** (2026-12-31, half an hour), a new game as Jill from the dining room to the search of the hall, and one of the late saves again:
+    - **Poison**: the screen reads "Poison!" with either of the two marks the program asks, at full health and in Danger. The marks were set in the memory of our own run, and the health then ran down by itself; no bite of a snake was seen.
+    - **The maps held**: with no mark the game draws the two rooms been in, with the first the whole of Mansion 1F, and with the second the way up to 2F and the whole of it. Those two marks were set in memory too. That a map taken sets its own mark is
+      from the shared saves: the three late ones hold all but the Courtyard's, the one whose thing is still where it lay. What the other four show is read off the program.
+    - **Jill's seventh and eighth squares** have the things put there in memory, by the names the screen gives them. Their pictures weren't drawn, as the game draws one only as it is picked up.
+    - **A typewriter** asks for a ribbon and opens the list of saves. The state called that list play, for the system's word has no mark of it; the status word's own mark is read now. No save was written.
+    - **Doors and scenes** from the dining room to the corridor, back, and to the hall, where the search begins.
   - **Next** went from the shot beyond the dining room to the gun in the hall once the corridor had been in.
-- **Not seen**: poison; a map picked up; a mark of the story set in play; a paper picked up; the Lockpick being given; the return to the mansion; the part where another is played; saving at a typewriter; anything in Jill's seventh and eighth squares, which the program says are hers; Chris in Arrange; the easier game a new one
+- **Not seen**: a poisoned bite; a map picked up; a mark of the story set in play; a paper picked up; the Lockpick being given; the return to the mansion; the part where another is played; a save written at a typewriter; the main stairs walked; Chris in Arrange; the easier game a new one
   can be; and the Courtyard, the Guardhouse and the Heliport.

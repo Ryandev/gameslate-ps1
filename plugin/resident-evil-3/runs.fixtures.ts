@@ -14,7 +14,7 @@ export const COMPASS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'] as const;
 const SeenSchema = z
     .object({
         screen: z.enum(['title', 'demo', 'play', 'menu', 'door', 'dark', 'over']),
-        condition: z.enum(['fine', 'caution', 'danger']).optional(),
+        condition: z.enum(['fine', 'caution', 'danger', 'poisoned']).optional(),
         /** Each thing and the figure beside its picture, 1 where there is none. */
         bag: z.record(z.string(), z.number().int()).optional(),
         box: z.record(z.string(), z.number().int()).optional(),

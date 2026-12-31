@@ -19,9 +19,9 @@ from the player's disc. The running game's reader is written from the program an
 - **RE1-09** Every thing is called what the program's own list calls it, a short form written out.
 - **RE1-10** The running game is read for the one build, whole: a read that fails, or a picture that passes meanwhile, gives no state.
 - **RE1-11** Nothing is told to a player before a run has shown it beside the game's own screen, one group of values at a time. A group that no run has shown is left out of the state, and doesn't read as no.
-- **RE1-12** Play is told from the title and its demo, a door, a screen over the game and the end of a game. On the title nothing is told of the last game, though the game leaves its values standing: the title is known by its own program in
+- **RE1-12** Play is told from the title and its demo, a door, a screen over the game, the list of saves at a typewriter too, and the end of a game. On the title nothing is told of the last game, though the game leaves its values standing: the title is known by its own program in
   memory. The dark between the title and the first room is a wait, not play. A room the game hasn't is no state.
-- **RE1-13** Condition is the word the game's own screen has: Fine from half the most health up, Caution above a quarter of it, Danger from there down, and none once the player is dead.
+- **RE1-13** Condition is the word the game's own screen has: Fine from half the most health up, Caution above a quarter of it, Danger from there down, Poison over any of them while the player is poisoned, and none once the player is dead.
 - **RE1-14** The bag, Chris's six squares or Jill's eight, the item box, and of every thing whether it is had. A key counts as one. The short while another is played, their bag isn't told as the player's.
 - **RE1-15** The things taken, the locks undone and the marks of the story are the save's own, by the numbers the disc's scripts have for them.
 - **RE1-16** A room comes up once it has been entered, and a floor whole, in outline, once its map is held. The mansion on the return is the same rooms. The spot is told within the room, with the way the player faces.

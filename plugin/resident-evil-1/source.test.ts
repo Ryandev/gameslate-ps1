@@ -47,11 +47,11 @@ describe('Resident Evil: reading the console', () => {
     });
 
     it('RE1-11: tells a player only what a run has shown', () => {
-        expect(RE1_EVIDENCE_GROUPS.filter(g => !RE1_TRACKED.has(g))).toEqual(['ill', 'maps', 'story']);
+        expect(RE1_EVIDENCE_GROUPS.filter(g => !RE1_TRACKED.has(g))).toEqual(['story']);
         const told = re1Source.createSession(seedRe1Console().memory)?.poll();
         expect(told?.position).toEqual({ x: 10, y: 0, z: 20, headingDeg: 180, roomId: re3RoomNumber(HERE.sheet, HERE.place) });
         expect(told?.flags).toMatchObject({ fine: true, bagRead: true });
-        expect(told?.flags).not.toHaveProperty('poisoned');
+        expect(told?.flags).toMatchObject({ poisoned: false });
         expect(Object.keys(told?.flagSets ?? {}).sort()).toEqual(['doors-unlocked', 'picked-up']);
         expect(decode(seedRe1Console().memory, new Set())).toBeNull();
     });
@@ -81,6 +81,7 @@ describe('Resident Evil: what the player is doing', () => {
         ['the status screen', { system: 0x8000 }, 'paused'],
         ['the item box', { system: 0x1000 }, 'paused'],
         ['a screen over a picture that isn’t shown', { system: RE1_SYSTEM.dark | 0x8000 }, 'paused'],
+        ['the list of saves at a typewriter, which the system’s word says nothing of', { status: RE1_STATUS.saving }, 'paused'],
         ['a game that begins, or a save that is read', { system: RE1_SYSTEM.dark }, 'loading'],
         ['the health run out', { life: -1 }, 'cutscene'],
         ['the end of a game', { system: RE1_SYSTEM.ended }, 'cutscene'],

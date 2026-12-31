@@ -38,6 +38,8 @@ export const RE1_SYSTEM = {
 /** Those of the status word. */
 export const RE1_STATUS = {
     arrange: 0x20000,
+    /** the list of saves, over the game at a typewriter */
+    saving: 0x200000,
     /** the title's demo, played from presses that were kept */
     demo: 0x10000000,
 } as const;

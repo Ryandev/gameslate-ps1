@@ -13,7 +13,7 @@ import { RE1_FLAG_SETS } from './flag-sets.js';
 import { re1Pack } from './pack.js';
 import { readRe1Raw } from './raw.js';
 import { RE1_AREAS } from './rooms-named.js';
-import { RE1_MENUS_ID, re1State } from './source.js';
+import { RE1_EVERY_PLACE, RE1_MENUS_ID, re1State } from './source.js';
 
 /*
  * The runs the README's Verification tells of, laid out as Resident Evil 3's are: `<RE1_RUNS>/<run>/<moment>/`. What a moment's `seen.json`
@@ -79,7 +79,7 @@ describe.runIf(RUNS !== undefined)('Resident Evil: the runs', () => {
                 expect(state.variant, where).toBe(seen.variant);
             }
         }
-        expect([...facts].sort()).toEqual(['area', 'bag', 'caution', 'chris', 'danger', 'dark', 'demo', 'door', 'fine', 'jill', 'jill-arrange', 'menu', 'over', 'play', 'title']);
+        expect([...facts].sort()).toEqual(['area', 'bag', 'caution', 'chris', 'danger', 'dark', 'demo', 'door', 'fine', 'jill', 'jill-arrange', 'menu', 'over', 'play', 'poisoned', 'title']);
     });
 
     it('RE1-30: what the player did on the screen is the one thing that changed', () => {
@@ -96,6 +96,22 @@ describe.runIf(RUNS !== undefined)('Resident Evil: the runs', () => {
         /* the gun put in the item box is there and no longer carried */
         const [before, after] = [toldOf(find('e2/box3')), toldOf(find('e2/box4'))];
         expect([countsOf(before, true)['colt-python'], countsOf(before, false)['colt-python'], countsOf(after, true)['colt-python'], countsOf(after, false)['colt-python']]).toEqual([undefined, 2, 2, undefined]);
+    });
+
+    it('RE1-30: Jill’s seventh and eighth squares are what the screen names there', () => {
+        const squares = (where: string): (string | number | undefined)[][] => {
+            const { inventory, counters } = toldOf(find(where));
+            return (inventory ?? []).slice(6).map(id => [id, counters?.[id]]);
+        };
+        /* the program calls the Sword Key the Mansion Key on this screen, and has no number for it */
+        expect(['r6/bag7', 'v1/sq7', 'v1/sq8'].map(squares)).toEqual([[['shells', 7]], [['shells', 7], ['sword-key', 1]], [['shells', 7], ['sword-key', 1]]]);
+    });
+
+    it('RE1-30: a map that is held brings up the floor the game’s own map drew by it, and no other', () => {
+        const shownOn = (where: string, sheet: number): number => Object.entries(toldOf(find(where)).flags).filter(([id, on]) => on && new RegExp(`^room_${sheet}_\\d+$`).test(id)).length;
+        const whole = (sheet: number): number => RE1_EVERY_PLACE.filter(p => p.sheet === sheet && p.floor === 0).length;
+        /* neither map, the first floor's, the second floor's: only the hall and the dining room had been in */
+        expect(['v1/z', 'v1/z0', 'v1/z1'].map(where => [shownOn(where, 0), shownOn(where, 1)])).toEqual([[2, 0], [whole(0), 0], [2, whole(1)]]);
     });
 
     it('RE1-30: Missions goes on as the story does', () => {
