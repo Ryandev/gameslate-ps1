@@ -188,9 +188,11 @@ export interface SpyroLevelOptions {
     /** He flies all through it, so all of its ground is shown and nothing opens over him. */
     readonly isFlown?: boolean;
     readonly inks: SpyroInks;
+    /** The ground of Outline is shaded by its height, up to so many metres over and under him. */
+    readonly shadeMetres?: number;
 }
 
-export function spyroLevelMap(level: Pick<SpyroLevelFile, 'pictures' | 'world'>, { format, id, name, stands, alsoShown = [], isFlown = false, inks }: SpyroLevelOptions): SpyroLevelMap {
+export function spyroLevelMap(level: Pick<SpyroLevelFile, 'pictures' | 'world'>, { format, id, name, stands, alsoShown = [], isFlown = false, inks, shadeMetres }: SpyroLevelOptions): SpyroLevelMap {
     const world = level.world();
     const ground = spyroGround(world, format);
     const reach = isFlown ? spyroAnywhere(ground) : spyroReach(ground, stands);
@@ -207,7 +209,7 @@ export function spyroLevelMap(level: Pick<SpyroLevelFile, 'pictures' | 'world'>,
     const drawn = drawnFaces(spyroFaces(world, format), brightest, reach, frame);
     const atlas = painted(drawn, pictures, brightest);
     const [x0, y0] = [MARGIN_DOTS - box.left * scale, MARGIN_DOTS + box.far * scale];
-    const drawing = spyroOutline({ ground, reach, frame: { width, height }, place: (x, y) => [x0 + x * scale, y0 - y * scale], cellName, inks });
+    const drawing = spyroOutline({ ground, reach, frame: { width, height }, place: (x, y) => [x0 + x * scale, y0 - y * scale], cellName, inks, ...(shadeMetres === undefined ? {} : { shade: { reach: shadeMetres, heightOf: (z: number) => (z + STANDS_OVER) / SPYRO_METRE } }) });
     const lids = [...new Set([...drawn.lids, ...drawing.layers.flatMap(({ cells = [] }) => cells.map(cell => (cell === cellName(SPYRO_GROUND) ? SPYRO_GROUND : Number(cell.slice(cell.indexOf('_') + 1)))))])].filter(lid => lid !== SPYRO_GROUND).sort((a, b) => a - b);
     /* from another level all of it is there: his height is told in this one alone */
     const isHere: Condition = { at: id };

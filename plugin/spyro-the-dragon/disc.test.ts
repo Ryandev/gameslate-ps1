@@ -1,5 +1,6 @@
-import type { AssetOutput, MapLandmark } from '@mabelguide/sdk';
+import { CollectibleEntrySchema, decodeHeights, strokesAtEveryHeight, type AssetOutput, type MapLandmark } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
+import { z } from 'zod';
 import { decodeItype, opName } from '../mips.js';
 import { SPYRO_FIRST } from '../spyro/formats.js';
 import { SPYRO_METRE } from '../spyro/level-map.js';
@@ -10,8 +11,12 @@ import { SPYRO1_BUILDS, SPYRO1_EGG_LEVELS, SPYRO1_RAM } from './addresses.js';
 import { buildSpyro1Level, spyro1ExtractorFor, spyro1File, spyro1LevelFile } from './assets.js';
 import { openedSpyro1Disc, SPYRO1_DISC } from './discs.fixtures.js';
 import { SPYRO1_GUIDE } from './guide.js';
+import { spyro1Lists } from './lists.js';
+import { SPYRO1_FOES } from './notes/foes.js';
+import { PIN_CATEGORIES } from './pin-categories.js';
 import { SPYRO1_GEMS, SPYRO1_THING, spyro1Stands } from './pins.js';
-import { SPYRO1_BOSS_THINGS, SPYRO1_PLACES, spyro1Place } from './places.js';
+import { SPYRO1_BOSS_KINDS, SPYRO1_BOSS_THINGS, SPYRO1_PLACES, spyro1Place } from './places.js';
+import { SPYRO1_HOLDS } from './side.js';
 
 /*
  * On the player's own disc: each address in the routine `addresses.ts` names beside it, and every level against the game's own tables of
@@ -21,7 +26,7 @@ const EXE_HEAD = 0x800;
 /** Where each routine begins and ends, and which of the addresses it is to load, store or point at. */
 const ROUTINES: Readonly<Record<string, readonly [from: number, to: number, ...names: (keyof typeof SPYRO1_RAM)[]]>> = {
     ResetLevelState: [0x800125fc, 0x80012780, 'treasureIn', 'dragonsIn', 'eggsIn', 'lives', 'sparx', 'treasure', 'dragons', 'eggs', 'key', 'taken'],
-    BuildLoadedLevelRuntime: [0x8001364c, 0x800144c8, 'frames', 'level', 'doing', 'position', 'facing', 'demo', 'key', 'taken', 'sparx'],
+    BuildLoadedLevelRuntime: [0x8001364c, 0x800144c8, 'frames', 'level', 'doing', 'position', 'facing', 'demo', 'key', 'taken', 'sparx', 'things', 'thingsEnd'],
     PauseMenu_Draw: [0x8001b4a0, 0x8001c590, 'treasure', 'dragons', 'eggs', 'treasureIn', 'dragonsMost', 'eggsMost', 'treasureMost'],
     CommitActorKillGems: [0x8003b850, 0x8003b9d4, 'treasure', 'treasureIn', 'taken'],
     BuildSaveGameBuffer: [0x80059900, 0x80059b00, 'treasureIn', 'dragonsIn', 'eggsIn', 'visited', 'exited', 'taken'],
@@ -77,7 +82,7 @@ suite('Spyro the Dragon: the disc', () => {
             const { things } = spyroThings(spyro1LevelFile(read, level).things(), SPYRO_FIRST);
             const worth = things.reduce((all, { type, drops }) => all + (SPYRO1_GEMS.get(type) ?? SPYRO1_GEMS.get(drops) ?? 0), 0);
             const pins = landmarksOf(buildSpyro1Level(level.id, read));
-            const treasure = pins.filter(p => ['treasure', 'chests', 'carried'].includes(p.category ?? '')).reduce((all, { label }) => all + Number(/\d+/.exec(label)?.[0]), 0);
+            const treasure = pins.filter(p => ['treasure', 'chests', 'carried', 'bosses'].includes(p.category ?? '')).reduce((all, { label, context }) => all + Number(/\d+/.exec(`${label} ${context ?? ''}`)?.[0]), 0);
             const count = (category: string): number => pins.filter(p => p.category === category).length;
             /* a flight level pays for its targets, and has none lying in it */
             const isFlight = level.kind === 'flight';
@@ -90,6 +95,12 @@ suite('Spyro the Dragon: the disc', () => {
         }
     });
 
+    it('SPYRO1-23: what a side quest asks for is what the game’s own tables say is in the level', () => {
+        const { view, at } = exeView();
+        const counted = SPYRO1_PLACES.map(({ id, at: i }) => [id, view.getUint16(at(SPYRO1_RAM.treasureMost) + 2 * i, true), view.getUint8(at(SPYRO1_RAM.dragonsMost) + i), i < SPYRO1_EGG_LEVELS ? view.getUint8(at(SPYRO1_RAM.eggsMost) + i) : 0]);
+        expect(SPYRO1_PLACES.map(({ id }) => { const [treasure, dragons = 0, eggs = 0] = SPYRO1_HOLDS[id] ?? [0]; return [id, treasure, dragons, eggs]; })).toEqual(counted);
+    });
+
     it('SPYRO1-21: every step’s pin is on the Map of its home', { timeout: 120_000 }, () => {
         const read = spyro1File(opened());
         const steps = (SPYRO1_GUIDE.walkthrough?.chapters ?? []).flatMap(c => c.steps).filter(s => s.pinId !== undefined);
@@ -98,17 +109,59 @@ suite('Spyro the Dragon: the disc', () => {
         expect(steps.filter(s => !pins.get(s.locationId ?? '')?.includes(s.pinId ?? '')).map(s => s.id)).toEqual([]);
     });
 
+    it('SPYRO1-34: the lists have all 80 dragons and 12 eggs, each on a pin of its level’s Map', { timeout: 120_000 }, () => {
+        const read = spyro1File(opened());
+        const [notes] = spyro1Lists(SPYRO1_PLACES.map(level => [level, spyroThings(spyro1LevelFile(read, level).things(), SPYRO_FIRST).things]));
+        const rows: unknown = notes?.kind === 'notes' ? JSON.parse(notes.json) : null;
+        const { dragons, eggs } = z.object({ dragons: z.array(CollectibleEntrySchema), eggs: z.array(CollectibleEntrySchema) }).parse(rows);
+        expect([dragons.length, eggs.length]).toEqual([80, 12]);
+        const pins = new Map(SPYRO1_PLACES.map(({ id }) => [id, new Set(landmarksOf(buildSpyro1Level(id, read)).map(p => p.id))]));
+        expect([...dragons, ...eggs].filter(({ locationId = '', pinId = '' }) => !pins.get(locationId)?.has(pinId))).toEqual([]);
+    });
+
+    it('SPYRO1-32: the ground of every level is handed over as a picture, a plan and in 3D, with its heights, more than a metre from its lowest to its highest', { timeout: 120_000 }, () => {
+        const read = spyro1File(opened());
+        const flat = SPYRO1_PLACES.filter(place => {
+            const outputs = buildSpyro1Level(place.id, read);
+            expect([place.id, outputs.map(({ kind }) => kind)]).toEqual([place.id, ['image', 'floorplan', 'mesh', 'location']]);
+            const plan = outputs.find(o => o.kind === 'floorplan');
+            if (plan?.kind !== 'floorplan' || !plan.drawing.heights || strokesAtEveryHeight(plan.drawing).length > 0) return true;
+            const { triangles } = decodeHeights(plan.drawing.heights.data);
+            const heights = Array.from({ length: triangles.length / 3 }, (_, i) => triangles[3 * i + 2] ?? 0);
+            return heights.reduce((a, b) => Math.max(a, b)) - heights.reduce((a, b) => Math.min(a, b)) < 1;
+        });
+        expect(flat.map(({ id }) => id)).toEqual([]);
+    });
+
+    it('SPYRO1-29: each boss has his own pin, by name, in his level', { timeout: 120_000 }, () => {
+        const read = spyro1File(opened());
+        const named = [...SPYRO1_BOSS_THINGS.keys()].map(id => [id, landmarksOf(buildSpyro1Level(id, read)).filter(p => p.category === PIN_CATEGORIES.bosses).map(p => p.label)]);
+        expect(named).toEqual([...SPYRO1_BOSS_THINGS.keys()].map(id => [id, [spyro1Place(id)?.name]]));
+    });
+
+    it('SPYRO1-30: every kind that walks about with treasure has a name and a way to beat them', () => {
+        const read = spyro1File(opened());
+        const T = SPYRO1_THING;
+        /* what holds treasure and is no enemy: chests, rocks, plants, the thieves' and the bosses' own */
+        const still: readonly number[] = [194, 195, 390, 312, 401, 329, 497, T.lockedChest, T.rider, T.held, T.thief, 293, 294, 177, 179, ...SPYRO1_GEMS.keys(), ...SPYRO1_BOSS_KINDS.values()];
+        const kinds = new Set(SPYRO1_PLACES.flatMap(place => spyroThings(spyro1LevelFile(read, place).things(), SPYRO_FIRST).things.filter(({ type, drops }) => SPYRO1_GEMS.has(drops) && !still.includes(type)).map(({ type }) => type)));
+        const unnamed = [...kinds].filter(kind => !SPYRO1_FOES.has(kind));
+        expect(kinds.size).toBeGreaterThan(40);
+        expect(unnamed).toEqual([]);
+        /* the two that another turns into */
+        const never = [...SPYRO1_FOES.keys()].filter(kind => !SPYRO1_PLACES.some(place => spyroThings(spyro1LevelFile(read, place).things(), SPYRO_FIRST).things.some(({ type }) => type === kind)));
+        expect(never).toEqual([51, 54]);
+    });
+
     it('SPYRO1-20: the thing that marks a boss as beaten is his own, or one he carries', () => {
         const read = spyro1File(opened());
-        /* by the game's number for the kind; the first world's boss is a kind of the dogs' keeper that only his level has */
-        const kinds = new Map([['toasty', 314], ['doctor_shemp', 371], ['blowhard', 495], ['metalhead', 48], ['jacques', 150], ['gnasty_gnorc', 161]]);
         for (const [id, thing] of SPYRO1_BOSS_THINGS) {
             const level = spyro1Place(id);
             if (!level) throw new Error(id);
             const { things } = spyroThings(spyro1LevelFile(read, level).things(), SPYRO_FIRST);
             let by = things[thing];
             while (by?.type === SPYRO1_THING.rider) by = things[by.word(0)];
-            expect([id, by?.type]).toEqual([id, kinds.get(id)]);
+            expect([id, by?.type]).toEqual([id, SPYRO1_BOSS_KINDS.get(id)]);
             const marked = things[thing];
             expect([id, SPYRO1_GEMS.has(marked?.drops ?? 0)]).toEqual([id, true]);
         }

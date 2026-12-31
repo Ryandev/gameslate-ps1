@@ -4,13 +4,13 @@
 
 | Game | Builds | Map & Layers | Camera | Live on Map | Pins & Wayfind | Inventory & Missions | Ref & AI |
 |---|---|---|---|---|---|---|---|
-| [Spyro the Dragon](README.md) | `SCUS-94228.c56eb4ee` (shared saves) | Textured 2D · single | pan/zoom, 2D rotate | player (heading+room) | exits, items, POIs, auto-hide, notes | counters; missions (main) | ref (3), timeline, chips |
+| [Spyro the Dragon](README.md) | `SCUS-94228.c56eb4ee` (shared saves) | 3D mesh + 2D · single | pan/zoom, 2D rotate, 3D tilt | player (heading), enemies (dots) | exits, items, objectives, POIs, auto-hide, wayfind, notes | counters; missions (main+side+collectibles) | ref (7), chips, wayfind UI |
 
-**2 stars: 41%**
+**4 stars: 81%**
 
-Map 10 of 30, Items 1 of 7, Missions 2 of 7, Manual 6 of 14, Chat 1 of 3
+Map 18 of 27, Items 2 of 2, Missions 5 of 7, Manual 11 of 14, Chat 1 of 3
 
-Not in this game: Rivals and other players (Nobody races you); Tap a stair to change floor (Levels have no floors to change); Equipment (Spyro wears and wields nothing); Level and experience (Spyro has no level); Optional bosses (Every boss belongs to a world)
+Not in this game: Switch floors (A level is one place, with no floors to choose); Floor names as in the game (A level is one place, with no floors to choose); Other floors shown faintly (A level is one place, with no floors to choose); Rivals and other players (Nobody races you); Tap a stair to change floor (Levels have no floors to change); Items carried (Spyro has no bag: what he finds is only counted); Equipment (Spyro wears and wields nothing); Level and experience (Spyro has no level); The game's own pictures (Spyro has no bag: what he finds is only counted); Tap an item for what it does (Spyro has no bag: what he finds is only counted); Where to find each item (Spyro has no bag: what he finds is only counted); Show an item on the map (Spyro has no bag: what he finds is only counted); Optional bosses (Every boss belongs to a world)
 
 <!-- mabel:game-support:end -->
 
@@ -28,7 +28,7 @@ Two copies of the disc are pinned. They differ in 19 bytes, the repair codes of 
 - the one Redump lists: sha1 `cf3ce6bedeb89dfbc40990336180f3b9b0f40d9f`, by `mabel drive sha1` on our image once that sector's codes were worked out anew
   from its data (2026-12-31, by a tool of our own).
 
-The whole build, 35 parts, took 32 s in the app's sandbox on a shared laptop (2026-12-31) and is 30 MB.
+The whole build, 37 parts, took 17 s in the app's sandbox on the gaming PC (2026-12-31) and is 32 MB.
 
 ### Where it's from
 
@@ -72,7 +72,9 @@ the game would let him stand on, in its own straight edges.
 
 What lies over ground he can walk on opens while he is under it: a cave, a tunnel, the rooms of a castle.
 
-Pins are gems with their worth, chests and rocks with what is in them, treasure that something carries, dragons, egg thieves, extra lives, the key,
+The enemies are where they are now, from the game's own list, and tapping one, or a boss, says how to beat it. The game gives them no names, so those are ours. The Map can be shaded by height.
+
+Pins are gems with their worth, chests and rocks with what is in them, enemies with treasure, the bosses, dragons, egg thieves, extra lives, the key,
 portals, ways back, whirlwinds, balloonists with what they ask, and a flight level's targets. All but the last five are ticked by the game's own marks.
 In every level the pins add up to what the game says is there: 14,000 treasure in all, 1,500 of it paid by the flights, 80 dragons and 12 eggs.
 
@@ -85,18 +87,28 @@ Missions goes from world to world: each level in the game's order, the flight, t
 the game's own marks: he came home from the level by its whirlwind or has all of it, the flight has paid once, the boss is beaten. A world is told once
 he has been in it, and in the last one each level once its gate opens. What only a full count opens stands on its own at the end.
 
-Side Quests counts what is left in each level he has been in, with the way to its portal, and what the balloonist still wants.
+A level holds Next only until the balloonist's price is met.
 
-Reference has How to Play, who is in a level by what beats them (once he has been there), and the bosses, each behind a nudge. Which hit works on whom, how many
+Side Quests has one quest for each level: everything in it, or all four kinds of a flight, with the way to its portal. Beside them is what is left where he stands, and what the balloonist still wants.
+
+Reference has how it all began, the story so far, who is who, How to Play, what the screen shows, who is in a level by what beats them (once he has been there, sorted by world and by hit), and the bosses, each behind a nudge. Which hit works on whom, how many
 a boss takes and where he takes them are from the game's code; what they look like, and the ways through the levels, are in our own words from open-spyro, the disc's
 own list of what stands where, and darkspyro.net's walkthrough, read for facts.
+
+## Caveats
+
+What ships before a screen has shown it, a line each. [Limitations](#limitations) has the detail.
+
+- **Enemies on the Map** (untested): where they are and which way they face, live. That matches the game's screen in three runs, in Artisans and Tree Tops, and one that was beaten left at once. Nobody has watched them on the Map while playing.
+- **How to beat an enemy** (untested): what hurts each is from the game's code, but nobody has tried each in play.
+- **The story** (untested): how it all began and the story so far haven't been held against the game's own scenes.
 
 ## Limitations
 
 - **Not tracked:** which targets of a flight are done. The game counts them by kind and marks no single one.
-- **Not shown:** the enemies, fairies, Sparx's butterflies, and what stands about for show. Only the levels themselves are drawn.
+- **Not shown:** fairies, Sparx's butterflies, and what stands about for show. Only the levels themselves are drawn.
 - **Not shown:** the sky, water that moves, and the few pieces of a level that move, change shape or change colour. They are as the level starts.
-- **Can be wrong:** treasure that is carried, and egg thieves. Their pins are where they start.
+- **Can be wrong:** the pins of enemies with treasure, and of egg thieves. They are where these start.
 - **Can be wrong:** a gem that something else has to give up first. Its pin is there from the start, and says so.
 - **Can be wrong:** a hill or a roof opens by how high he is, all of that height at once, not only the part over him.
 - **Can be wrong:** Outline shows as ground what a glide reaches only from somewhere else in the level, or leaves out a ledge with nothing on it.
@@ -122,6 +134,10 @@ own list of what stands where, and darkspyro.net's walkthrough, read for facts.
 - **Leaving a level, and a second shared save** (2026-12-31, on the gaming PC, no input chosen from the screen). The save with 79 dragons was left from the pause menu: the pause,
   the loading and then play in Beast Makers are told apart, and the Map has him beside the portal to Tree Tops, where the game has put him. The save with 80 dragons loads and is played
   in Artisans: the pause shows the 80 dragons, 12 eggs, 100 treasure of this level and 4 lives that are read. The 14,000 treasure in all that is read wasn't on the screen.
+- **Enemies** (2026-12-31): read from the console's memory as two of the runs above saved it, and held against the picture of the same moment. In Artisans the two gnorcs
+  on the hill, and in Tree Tops the big one on the left and the small one behind on the right, are where they are read, and the two on the hill face each other as read. They move while the game
+  runs and stand still while it is paused. In a third run, on the gaming PC, he walks at the small one breathing fire: as it goes up in smoke on the screen, it is gone
+  from what is read, 24 enemies and then 23.
 - **What shuts a way** (2026-12-31): for every portal of the six homes, whether he can walk to it as the disc has the ground at first, and which piece of ground moves in front of it. Four need something
   done first: Toasty, Sunny Flight, Night Flight and Icy Flight. What it takes is from open-spyro's code, the walkthrough and the disc's list; it hasn't been tried in play.
   Two things rest on the walkthrough alone: that the portal to Icy Flight lies past the doorway the two big ones fill, and that the one to Wild Flight is down the well.

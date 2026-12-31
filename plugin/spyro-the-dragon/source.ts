@@ -1,9 +1,10 @@
 /*! Derived from theMagicalKarp/open-spyro (CC0-1.0) */
-import type { GameState } from '@mabelguide/sdk';
+import type { EnemyActor, GameState } from '@mabelguide/sdk';
 import type { GamePlugin } from '@mabelguide/sdk/plugin';
 import { SPYRO_HEIGHT_COUNTER, spyroWorld } from '../spyro/level-map.js';
-import { SPYRO1_BUILDS, SPYRO1_CIRCLE, SPYRO1_DOING, SPYRO1_GAME_ID, SPYRO1_KEY, SPYRO1_TAKEN_BYTES, type Spyro1Build } from './addresses.js';
-import { SPYRO1_BOSS_THINGS, SPYRO1_GATE_LEVELS, SPYRO1_MENUS_ID, SPYRO1_PLACES, SPYRO1_TAKEN, spyro1Count, spyro1Level, spyro1Most, spyro1Over, spyro1Visited, type Spyro1Level } from './places.js';
+import { SPYRO1_BUILDS, SPYRO1_CIRCLE, SPYRO1_DOING, SPYRO1_GAME_ID, SPYRO1_KEY, SPYRO1_TAKEN_BYTES, SPYRO1_THING_RECORD, type Spyro1Build } from './addresses.js';
+import { SPYRO1_BOSS_KINDS, SPYRO1_BOSS_THINGS, SPYRO1_GATE_LEVELS, SPYRO1_MENUS_ID, SPYRO1_PLACES, SPYRO1_TAKEN, spyro1Count, spyro1FoundAll, spyro1Level, spyro1Most, spyro1Over, spyro1Visited, type Spyro1Level } from './places.js';
+import { SPYRO1_FOES } from './notes/foes.js';
 import { readSpyro1Raw, type Spyro1Raw } from './raw.js';
 
 const PHASES: ReadonlyMap<number, GameState['phase']> = new Map([
@@ -60,6 +61,16 @@ function countsOf(raw: Spyro1Raw): Record<string, number> {
     ]);
 }
 
+/** What there is all of, told for every level, for nothing is given away by what isn't found yet. */
+function foundAllOf(raw: Spyro1Raw): Record<string, boolean> {
+    const allOf = (what: 'treasure' | 'dragons' | 'eggs', has: readonly number[], most: readonly number[]) =>
+        SPYRO1_PLACES.flatMap((level): [string, boolean][] => {
+            const [now, all] = [has[level.at], most[level.at]];
+            return now === undefined || all === undefined || all === 0 ? [] : [[spyro1FoundAll(what, level), now >= all]];
+        });
+    return Object.fromEntries([...allOf('treasure', raw.treasureIn, raw.treasureMost), ...allOf('dragons', raw.dragonsIn, raw.dragonsMost), ...allOf('eggs', raw.eggsIn, raw.eggsMost)]);
+}
+
 /** As it is on the Map of the level he is in, which opens what is over him. */
 function countersOf(raw: Spyro1Raw): Record<string, number> {
     return {
@@ -72,6 +83,17 @@ function countersOf(raw: Spyro1Raw): Record<string, number> {
         [SPYRO_HEIGHT_COUNTER]: raw.z,
         ...countsOf(raw),
     };
+}
+
+/** The level's enemies as they are now, its boss among them. */
+function enemiesOf(raw: Spyro1Raw, level: Spyro1Level): EnemyActor[] {
+    return raw.things.flatMap((thing): EnemyActor[] => {
+        const isBoss = SPYRO1_BOSS_KINDS.get(level.id) === thing.type;
+        const label = isBoss ? level.name : SPYRO1_FOES.get(thing.type)?.name;
+        if (label === undefined) return [];
+        const [x, y, z] = spyroWorld(thing);
+        return [{ id: `thing_${thing.index}`, label, x, y, z, headingDeg: spyro1Heading((thing.faces * SPYRO1_CIRCLE) / SPYRO1_THING_RECORD.circle), ...(isBoss ? { boss: true } : {}) }];
+    });
 }
 
 /** Null for what is no state of the game: memory it hasn't filled yet. */
@@ -89,10 +111,12 @@ export function spyro1State(raw: Spyro1Raw, asOf: number): GameState | null {
         provenance,
         locationId: level.id,
         position: phase === 'loading' ? null : { x, y, z, headingDeg: spyro1Heading(raw.facing), roomId: raw.level },
+        enemies: enemiesOf(raw, level),
         objectives: {},
         flags: {
             ...Object.fromEntries(SPYRO1_PLACES.map(place => [spyro1Visited(place), hasBeen(raw, place)])),
             ...Object.fromEntries(SPYRO1_PLACES.filter(({ kind }) => kind !== 'home').map(place => [spyro1Over(place), isOver(raw, place)])),
+            ...foundAllOf(raw),
             keyHeld: raw.key === SPYRO1_KEY.held,
             gameOver: raw.doing === SPYRO1_DOING.gameOver,
         },

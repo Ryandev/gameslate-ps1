@@ -1,4 +1,4 @@
-import type { AssetOutput } from '@mabelguide/sdk';
+import { decodeHeights, isValidAssetOutput, strokesAtEveryHeight, type AssetOutput } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { SPYRO_FIRST } from './formats.js';
 import { madeLevel, madePictures, madeWorld, MADE_LEVEL, type MadeWorld } from './level.fixtures.js';
@@ -10,7 +10,7 @@ import { spyroGround } from './world.js';
 const INKS = { floor: '#111111', lid: '#222222', edge: '#333333' };
 const { side, ground: GROUND, roof } = MADE_LEVEL;
 const START = { x: 8192 + side / 2, y: 8192 + side / 2, z: GROUND + 350 };
-const mapOf = (level: MadeWorld = madeLevel(), { stands = [START], ...more }: { isFlown?: boolean; stands?: { x: number; y: number; z: number }[] } = {}) => spyroLevelMap({ world: () => madeWorld(level), pictures: madePictures }, { format: SPYRO_FIRST, id: 'here', name: 'Here', stands, inks: INKS, ...more });
+const mapOf = (level: MadeWorld = madeLevel(), { stands = [START], ...more }: { isFlown?: boolean; shadeMetres?: number; stands?: { x: number; y: number; z: number }[] } = {}) => spyroLevelMap({ world: () => madeWorld(level), pictures: madePictures }, { format: SPYRO_FIRST, id: 'here', name: 'Here', stands, inks: INKS, ...more });
 type Kind<K extends AssetOutput['kind']> = Extract<AssetOutput, { kind: K }>;
 const isKind = <K extends AssetOutput['kind']>(kind: K) => (output: AssetOutput): output is Kind<K> => output.kind === kind;
 function meshOf(outputs: readonly AssetOutput[]) {
@@ -88,6 +88,22 @@ describe('a level as a map', () => {
         const slope = (rise: number) => spyroStandable(spyroGround(madeWorld({ faces: [], ground: [{ corners: [[0, 0, 0], [0, 1600, 0], [1600, 1600, rise]] }] }), SPYRO_FIRST));
         expect(slope(1600)).toHaveLength(1);
         expect(slope(1760)).toHaveLength(0);
+    });
+
+    it('SPYRO-14: hands over the ground’s heights with their cells, in the metres he is told in, and marks what they stand for', () => {
+        const [plain, shaded] = [undefined, 10].map(shadeMetres => mapOf(madeLevel(), { stands: [START, { x: START.x + side, y: START.y, z: roof }], ...(shadeMetres === undefined ? {} : { shadeMetres }) }).outputs.find(isKind('floorplan'))?.drawing);
+        expect(plain?.heights).toBeUndefined();
+        if (!shaded?.heights) throw new Error('no heights');
+        expect(isValidAssetOutput({ kind: 'floorplan', id: 'here', drawing: shaded })).toBe(true);
+        const { triangles, walls, cells } = decodeHeights(shaded.heights.data);
+        const told = new Set(Array.from({ length: triangles.length / 3 }, (_, i) => Math.round((triangles[3 * i + 2] ?? 0) * 1000)));
+        /* he is told 300 over what he stands on */
+        expect([...told].sort((a, b) => a - b)).toEqual([GROUND, roof].map(z => z + 300).sort((a, b) => a - b));
+        expect(walls.length).toBeGreaterThan(0);
+        expect([...(cells?.names ?? [])].sort()).toEqual(['ground', lidCell].sort());
+        expect(strokesAtEveryHeight(shaded)).toEqual([]);
+        expect(shaded.layers.filter(l => l.ground).map(l => l.fill)).toEqual([INKS.floor, INKS.lid]);
+        expect(shaded.layers.filter(l => l.walls).map(l => l.stroke)).toEqual([INKS.edge, INKS.edge]);
     });
 
     it('SPYRO-10: a level he flies through has all its ground and nothing that opens', () => {

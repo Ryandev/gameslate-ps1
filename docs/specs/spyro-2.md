@@ -2,7 +2,7 @@
 
 Follows the first game (`spyro-the-dragon.md`): the US release, on the same work; started by the lead on 2026-12-31.
 Round one was the reader, proved in the disc's own program, and the Map of every level from the player's own disc. Missions, Next and
-Reference came with round two (SPYRO2-22 on), and the runs of the game are in the pack's README. What the engine's games share is in `spyro-the-dragon.md` (SPYRO-01 to SPYRO-13); this game's own is in `plugin/spyro-2/`.
+Reference came with round two (SPYRO2-22 on), and the runs of the game are in the pack's README. What the engine's games share is in `spyro-the-dragon.md` (SPYRO-01 to SPYRO-14); this game's own is in `plugin/spyro-2/`.
 
 - **SPYRO2-01** The Map has him where the game has him, facing as he does. Lives, Sparx, gems, orbs and talismans are the game's own.
 - **SPYRO2-02** Items says what is found of what there is in each level he has been in, and names no level he hasn't. The strip along the top says it

@@ -4,8 +4,10 @@ import { buildSpyro1Level, spyro1ExtractorFor, spyro1Parts } from './assets.js';
 import { SPYRO1_PLACES } from './places.js';
 
 describe('Spyro the Dragon: building the maps', () => {
-    it('SPYRO1-15: has a part for each level, whose label names none', () => {
-        const parts = spyro1Parts();
+    it('SPYRO1-15: has a part for each level, whose label names none, one for how to beat the enemies and one for what there is to find', () => {
+        const all = spyro1Parts();
+        const parts = all.slice(0, -2);
+        expect(all.slice(-2)).toEqual([{ id: 'enemies', label: 'How to beat the enemies' }, { id: 'finds', label: 'What there is to find' }]);
         expect(parts.map(p => p.locations)).toEqual(SPYRO1_PLACES.map(({ id }) => [id]));
         for (const { label } of parts) expect(label).toMatch(/^Maps, \d+ of 35$/);
     });

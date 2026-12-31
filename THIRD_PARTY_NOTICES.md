@@ -20,6 +20,7 @@ faces, pictures, ground, portals and things are laid out, in:
 - `plugin/spyro/things.ts`
 - `plugin/spyro/world.ts`
 - `plugin/spyro-the-dragon/addresses.ts`
+- `plugin/spyro-the-dragon/notes/foes.ts`
 - `plugin/spyro-the-dragon/pins.ts`
 - `plugin/spyro-the-dragon/source.ts`
 were derived from https://github.com/theMagicalKarp/open-spyro (CC0-1.0).

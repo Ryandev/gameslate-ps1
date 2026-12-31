@@ -45,6 +45,7 @@ import { seedSrConsole } from './soul-reaver/console.fixtures.js';
 import { SPYRO1_RAM } from './spyro-the-dragon/addresses.js';
 import { seedSpyro1Console } from './spyro-the-dragon/console.fixtures.js';
 import { SPYRO1_PLACES } from './spyro-the-dragon/places.js';
+import { SPYRO1_HOLDS } from './spyro-the-dragon/side.js';
 import { SUIKODEN_NAMED_ANYWAY } from './suikoden/stars.js';
 import { withoutSuikodenAsked } from './suikoden/pack.fixtures.js';
 import { withoutSuikoden2Asked } from './suikoden-ii/pack.fixtures.js';
@@ -348,7 +349,11 @@ it('builds live & asset bundles, preserves license headers, and decodes all PS1 
         expect(unread(plugin.live.packs, 'final-fantasy-viii', polled('final-fantasy-viii', 'SLUS-00892.0c172592', seedFf8Console()))).toEqual([]);
         /* a level's counts are sent once he has been in it, and its steps wait for that too: here he has been in all of them */
         const spyro = seedSpyro1Console();
-        for (const { at } of SPYRO1_PLACES) spyro.write(SPYRO1_RAM.visited + at, 1, 1);
+        for (const { at, id } of SPYRO1_PLACES) {
+            spyro.write(SPYRO1_RAM.visited + at, 1, 1);
+            /* what there is stands in the program, and a level without eggs has no mark for having them all */
+            if ((SPYRO1_HOLDS[id]?.[2] ?? 0) > 0) spyro.write(SPYRO1_RAM.eggsMost + at, 1, 1);
+        }
         expect(unread(plugin.live.packs, 'spyro-the-dragon', polled('spyro-the-dragon', 'SCUS-94228.c56eb4ee', spyro))).toEqual([]);
         const spyro2 = seedSpyro2Console();
         for (const { at } of SPYRO2_PLACES) spyro2.write(SPYRO2_RAM.visited + at, 1, 1);

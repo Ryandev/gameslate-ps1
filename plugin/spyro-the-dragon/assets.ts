@@ -7,6 +7,8 @@ import { spyroThings } from '../spyro/things.js';
 import { spyroPortals } from '../spyro/world.js';
 import { openPsxDisc, type PsxDisc } from '../psx-iso.js';
 import { SPYRO1_BUILDS, type Spyro1Build } from './addresses.js';
+import { SPYRO1_FOES_ASSET, spyro1FoeCards } from './foe-notes.js';
+import { spyro1Lists, SPYRO1_LISTS_ASSET, type Spyro1Held } from './lists.js';
 import { SPYRO1_INKS } from './look.js';
 import { SPYRO1_PLACES, spyro1Place, spyro1Visited, type Spyro1Level } from './places.js';
 import { spyro1Pinned, spyro1Pins, spyro1Stands } from './pins.js';
@@ -14,11 +16,17 @@ import { spyro1Pinned, spyro1Pins, spyro1Stands } from './pins.js';
 /* What the player's disc gives: every level from its own world, and what stands in it. */
 const SERIAL = /^S[CL][UEP]S-/;
 const FILE = 'WAD.WAD';
+/** From one storey of a level to the next, and some more. */
+const SHADE_METRES = 10;
 /** A level has two slots of the file, its program and then the rest, from the tenth on. */
 const [FIRST_SLOT, SLOTS_A_LEVEL] = [10, 2];
 
 /** The label is shown while a part is built, so it names no level: that would tell what is still to come. */
-export const spyro1Parts = (): AssetDescriptor[] => SPYRO1_PLACES.map(({ id }, i) => ({ id, label: `Maps, ${i + 1} of ${SPYRO1_PLACES.length}`, locations: [id] }));
+export const spyro1Parts = (): AssetDescriptor[] => [
+    ...SPYRO1_PLACES.map(({ id }, i) => ({ id, label: `Maps, ${i + 1} of ${SPYRO1_PLACES.length}`, locations: [id] })),
+    { id: SPYRO1_FOES_ASSET, label: 'How to beat the enemies' },
+    { id: SPYRO1_LISTS_ASSET, label: 'What there is to find' },
+];
 
 export function spyro1File(disc: Pick<PsxDisc, 'findFile' | 'readRange'>): SpyroRead {
     const file = disc.findFile(FILE);
@@ -36,7 +44,7 @@ export function buildSpyro1Level(id: string, read: SpyroRead): AssetOutput[] {
     const file = spyro1LevelFile(read, level);
     const { start, things } = spyroThings(file.things(), SPYRO_FIRST);
     const portals = spyroPortals(file.world(), SPYRO_FIRST);
-    const { outputs, layer, corners } = spyroLevelMap(file, { format: SPYRO_FIRST, id, name: level.name, stands: [start, ...spyro1Stands(things)], alsoShown: [...portals, ...spyro1Pinned(things)], isFlown: level.kind === 'flight', inks: SPYRO1_INKS });
+    const { outputs, layer, corners } = spyroLevelMap(file, { format: SPYRO_FIRST, id, name: level.name, stands: [start, ...spyro1Stands(things)], alsoShown: [...portals, ...spyro1Pinned(things)], isFlown: level.kind === 'flight', inks: SPYRO1_INKS, shadeMetres: SHADE_METRES });
     const landmarks = [...corners, ...spyro1Pins(level, things, portals)];
     return [
         ...outputs,
@@ -52,6 +60,9 @@ export function buildSpyro1Level(id: string, read: SpyroRead): AssetOutput[] {
         },
     ];
 }
+
+/** What is in every level, without its ground. */
+const heldIn = (read: SpyroRead): Spyro1Held[] => SPYRO1_PLACES.map(level => [level, spyroThings(spyro1LevelFile(read, level).things(), SPYRO_FIRST).things]);
 
 export function spyro1ExtractorFor(builds: readonly Spyro1Build[] = SPYRO1_BUILDS): AssetExtractor {
     let last: { readonly file: InputFile; readonly read: SpyroRead } | null = null;
@@ -74,7 +85,8 @@ export function spyro1ExtractorFor(builds: readonly Spyro1Build[] = SPYRO1_BUILD
         buildAsset: (id, inputs) => {
             const read = open(inputs);
             guardNotNull(read, 'no Spyro the Dragon disc in the chosen files');
-            return buildSpyro1Level(id, read);
+            if (id === SPYRO1_FOES_ASSET) return spyro1FoeCards();
+            return id === SPYRO1_LISTS_ASSET ? spyro1Lists(heldIn(read)) : buildSpyro1Level(id, read);
         },
     };
 }

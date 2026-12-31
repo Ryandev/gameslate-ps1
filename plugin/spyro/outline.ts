@@ -1,11 +1,11 @@
-import type { FloorplanDrawingOutput } from '@mabelguide/sdk';
-import { spyroLid } from './lids.js';
+import { encodeHeights, type FloorplanDrawingOutput } from '@mabelguide/sdk';
+import { SPYRO_GROUND, spyroLid } from './lids.js';
 import type { SpyroReach } from './reach.js';
 import type { SpyroGround } from './world.js';
 
 /*
  * The Map's line drawing: the ground the game holds him up with, and a line along each of its sides where it ends or turns too
- * steep to stand on. The lines are the triangles' own.
+ * steep to stand on. The lines are the triangles' own. With a game's `shade`, the heights go with it, and the app shades the ground by the player's own.
  */
 export interface SpyroInks {
     readonly floor: string;
@@ -13,6 +13,10 @@ export interface SpyroInks {
     readonly edge: string;
 }
 const WIDTH = 0.8;
+/** The line under a shaded ground, which keeps its darkest grey apart from the page. */
+const UNDER_WIDTH = 2;
+/** The app's own ink for a room, which it doesn't draw as a line at every height. */
+const UNDER_INK = '#13263e';
 /** A corner's place as one number: each is a whole count of sixteenths. */
 const [SIXTEENTH, SPAN] = [16, 16384];
 
@@ -23,6 +27,13 @@ export interface SpyroOutlined {
     readonly place: (x: number, y: number) => readonly [number, number];
     readonly cellName: (lid: number) => string;
     readonly inks: SpyroInks;
+    readonly shade?: SpyroShade;
+}
+/** How the ground is shaded by its height, in the unit the player's own is told in. */
+export interface SpyroShade {
+    readonly heightOf: (z: number) => number;
+    /** The difference where the shade stops changing. */
+    readonly reach: number;
 }
 
 interface Side {
@@ -65,7 +76,7 @@ function chained(sides: readonly Side[]): number[][] {
     });
 }
 
-export function spyroOutline({ ground: { at, count }, reach, frame, place, cellName, inks }: SpyroOutlined): FloorplanDrawingOutput {
+export function spyroOutline({ ground: { at, count }, reach, frame, place, cellName, inks, shade }: SpyroOutlined): FloorplanDrawingOutput {
     const corners = new Float64Array(3 * count);
     for (const i of reach.triangles)
         for (let k = 0; k < 3; k++) {
@@ -103,17 +114,45 @@ export function spyroOutline({ ground: { at, count }, reach, frame, place, cellN
         }
     /* where two of these cells meet is no edge, so the lines are those of all the ground together */
     const edges = looseSides(reach.triangles, corners);
+    const ownOf = (lid: number): Side[] => edges.filter(({ from, to }) => owner.get(from)?.get(to) === lid);
+    const spotOf = (corner: number): [number, number, number] => {
+        const flat = Math.floor(corner / SPAN);
+        const [u, v] = place(Math.floor(flat / SPAN) * SIXTEENTH, (flat % SPAN) * SIXTEENTH);
+        return [u, v, shade ? shade.heightOf((corner % SPAN) * SIXTEENTH) : 0];
+    };
+    const wallOf = ({ from, to }: Side): number[] => {
+        const [[ax, ay, a], [bx, by, b]] = [spotOf(from), spotOf(to)];
+        return [ax, ay, bx, by, Math.min(a, b), Math.max(a, b)];
+    };
+    const heights = shade && {
+        reach: shade.reach,
+        data: encodeHeights({
+            triangles: reach.triangles.map(i => [0, 1, 2].flatMap(k => spotOf(corners[3 * i + k] ?? 0))),
+            triangleCells: reach.triangles.map(i => cellName(lidOf.get(i) ?? SPYRO_GROUND)),
+            walls: edges.map(wallOf),
+            wallCells: edges.map(({ from, to }) => cellName(owner.get(from)?.get(to) ?? SPYRO_GROUND)),
+        }),
+    };
+    const asGround = shade ? { ground: true as const } : {};
+    const asWalls = shade ? { walls: true as const } : {};
+    const under = shade
+        ? lids.flatMap(lid => {
+            const own = ownOf(lid);
+            return own.length === 0 ? [] : [{ stroke: UNDER_INK, strokeWidth: UNDER_WIDTH, lineCap: 'round' as const, paths: [pathOf(chained(own))], cells: [cellName(lid)] }];
+        })
+        : [];
     return {
         ...frame,
+        ...(heights ? { heights } : {}),
         /* from the lowest up, each cell's ground and then its lines, so that a bridge lies over what is under it */
-        layers: lids.flatMap(lid => {
+        layers: [...under, ...lids.flatMap(lid => {
             const cells = [cellName(lid)];
-            const own = edges.filter(({ from, to }) => owner.get(from)?.get(to) === lid);
+            const own = ownOf(lid);
             const fill = pathOf(chained(looseSides(byLid.get(lid) ?? [], corners)));
             return [
-                { fill: lid < 0 ? inks.floor : inks.lid, fillRule: 'nonzero' as const, paths: [fill], cells },
-                ...(own.length === 0 ? [] : [{ stroke: inks.edge, strokeWidth: WIDTH, lineCap: 'round' as const, paths: [pathOf(chained(own))], cells }]),
+                { fill: lid < 0 ? inks.floor : inks.lid, fillRule: 'nonzero' as const, paths: [fill], cells, ...asGround },
+                ...(own.length === 0 ? [] : [{ stroke: inks.edge, strokeWidth: WIDTH, lineCap: 'round' as const, paths: [pathOf(chained(own))], cells, ...asWalls }]),
             ];
-        }),
+        })],
     };
 }

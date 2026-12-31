@@ -1,11 +1,11 @@
-import { createEvaluationContext, evaluate, findNextStep, type Condition, type GameState } from '@mabelguide/sdk';
+import { createEvaluationContext, evaluate, findNextStep, walkthroughNow, type Condition, type GameState } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { withNamedConditions } from '../named-conditions.js';
 import { asRead } from '../packs-as-read.fixtures.js';
 import { SPYRO_FIRST } from '../spyro/formats.js';
 import { madeThings } from '../spyro/level.fixtures.js';
 import { spyroThings } from '../spyro/things.js';
-import { SPYRO1_RAM } from './addresses.js';
+import { SPYRO1_DOING, SPYRO1_RAM } from './addresses.js';
 import { seedSpyro1Console } from './console.fixtures.js';
 import { SPYRO1_FIGHTS } from './notes/fights.js';
 import { SPYRO1_LEVEL_NOTES } from './notes/levels.js';
@@ -13,6 +13,7 @@ import { spyro1Pack } from './pack.js';
 import { spyro1Pins } from './pins.js';
 import { SPYRO1_PLACES, SPYRO1_WORLDS, spyro1WorldAsks } from './places.js';
 import { readSpyro1Raw } from './raw.js';
+import { SPYRO1_HOLDS } from './side.js';
 import { spyro1State } from './source.js';
 
 const { catalogue, ui } = asRead(withNamedConditions(spyro1Pack));
@@ -41,7 +42,9 @@ const isTold = (state: GameState, revealWhen: Condition | undefined): boolean =>
 function shown(state: GameState): string {
     const open = chapters.filter(c => isTold(state, c.revealWhen)).flatMap(c => [c.title, ...c.steps.filter(s => isTold(state, s.revealWhen)).flatMap(s => [s.title, s.text])]);
     const refs = catalogue.reference.flatMap(({ title, intro = '', entries }) => [title, intro, ...entries.filter(e => isTold(state, e.revealWhen)).map(e => JSON.stringify(e))]);
-    return JSON.stringify([open, refs, ui?.timelines?.(state, NONE) ?? [], ui?.statusStrip?.(state, NONE) ?? '']);
+    const quests = catalogue.missions.filter(m => isTold(state, m.revealWhen)).map(m => [m.title, m.where, m.detail, m.steps]);
+    const chips = catalogue.reference.flatMap(r => (r.filters ?? []).flatMap(f => f.choices.filter(c => isTold(state, c.revealWhen)).map(c => c.label)));
+    return JSON.stringify([open, refs, quests, chips, ui?.timelines?.(state, NONE) ?? [], ui?.statusStrip?.(state, NONE) ?? '']);
 }
 const NONE = {} as Parameters<NonNullable<NonNullable<typeof ui>['timelines']>>[1];
 
@@ -89,7 +92,6 @@ describe('Spyro the Dragon’s guide', () => {
     });
 
     it('SPYRO1-21: Next goes through all of it in order, and a world is behind him once he has flown on, however much he left', () => {
-        const nextIn = (state: GameState): string | undefined => findNextStep({ chapters }, state, createEvaluationContext(catalogue, state))?.step.id;
         expect(nextIn(gameAt(1, write => write(SPYRO1_RAM.dragons, 4, 0)))).toBe('first_dragon');
         expect(nextIn(gameAt(1))).toBe('through_stone_hill');
         expect(nextIn(gameAt(2, write => write(SPYRO1_RAM.exited + 1, 1, 1)))).toBe('through_dark_hollow');
@@ -131,35 +133,83 @@ describe('Spyro the Dragon’s guide', () => {
         expect(['Twilight Harbor', 'Gnasty Gnorc', 'Gnasty’s Loot'].filter(name => last.includes(name))).toEqual([]);
     });
 
-    it('SPYRO1-23: says what is left where he has been, and sends him to its portal', () => {
-        const state = gameAt(3, write => {
-            write(SPYRO1_RAM.treasureIn + 4, 4, 98);
-            write(SPYRO1_RAM.dragonsIn + 4, 4, 3);
-            for (const [ram, bytes] of [['treasureIn', 120], ['dragonsIn', 3]] as const) write(SPYRO1_RAM[ram] + 8, 4, bytes);
+    /* a world's balloonist and what makes his price: one short of it, and just enough */
+    const PRICES = [['dragons', 10], ['treasure', 1200], ['eggs', 5], ['dragons', 50], ['treasure', 6000]] as const;
+    const nextIn = (state: GameState): string | undefined => findNextStep({ chapters }, state, createEvaluationContext(catalogue, state))?.step.id;
+    /** In a home, with nothing of its world done, and so much of what its balloonist wants. */
+    const inHome = (world: number, has: number, places = 6 * world + 1): GameState =>
+        gameAt(places, write => {
+            write(SPYRO1_RAM.level, 4, 10 * (world + 1));
+            for (const [counter] of PRICES) write(SPYRO1_RAM[counter], 4, 0);
+            write(SPYRO1_RAM.dragons, 4, 1);
+            const asks = PRICES[world];
+            if (asks) write(SPYRO1_RAM[asks[0]], 4, has);
         });
-        const [world, ...rest] = ui?.timelines?.(state, NONE) ?? [];
-        expect(rest).toEqual([]);
-        expect(world?.title).toBe('Left in Artisans');
-        expect(world?.entries).toEqual([
-            { id: 'balloon_artisans', title: 'The balloonist in Artisans', when: 'Wants 10 dragons freed: you have 7', status: 'partial' },
-            { id: 'left_artisans', title: 'Finish Artisans', when: '3 dragons and 100 treasure left', status: 'partial' },
-            { id: 'left_stone_hill', title: 'Go back to Stone Hill', when: '1 dragon and 112 treasure left', status: 'partial', pins: [{ pinId: 'portal_stone_hill', locationId: 'artisans' }] },
-            { id: 'left_dark_hollow', title: 'Dark Hollow', when: 'Everything found', status: 'done' },
-        ]);
+
+    it.each(PRICES.map(([, price], world) => [world, price] as const))('SPYRO1-25: in world %i Next goes on once the balloonist’s price is met, with no boss, flight or level done', (world, price) => {
+        const [first, home] = [SPYRO1_WORLDS[world]?.[1], SPYRO1_WORLDS[world]?.[0]];
+        expect(nextIn(inHome(world, price - 1))).toBe(`through_${first?.id}`);
+        const paid = inHome(world, price);
+        expect(nextIn(paid)).toBe(`leave_${home?.id}`);
+        /* and what is left is still told of, by name, with the way there */
+        for (const level of SPYRO1_WORLDS[world]?.slice(1) ?? []) {
+            const quest = catalogue.missions.find(m => m.id === `all_${level.id}`);
+            expect([level.id, isTold(paid, quest?.revealWhen), evaluate(quest?.done ?? { flag: '' }, paid), quest?.pins?.[0]?.pinId]).toEqual([level.id, true, 'unmet', `portal_${level.id}`]);
+        }
     });
 
-    it('SPYRO1-23: counts eggs, three kinds in one line, and the level he is in without a way to it', () => {
-        const state = gameAt(2, write => {
-            write(SPYRO1_RAM.level, 4, 11);
-            write(SPYRO1_RAM.eggsIn + 4, 4, 0);
-        });
-        expect(ui?.timelines?.(state, NONE)?.[0]?.entries.at(-1)).toEqual({ id: 'left_stone_hill', title: 'Finish Stone Hill', when: '4 dragons, 1 egg and 210 treasure left', status: 'partial' });
+    it('SPYRO1-25: Next doesn’t jump back when he returns to a world he has flown on from', () => {
+        for (const [world] of PRICES.entries()) {
+            const [onward, home] = [SPYRO1_WORLDS[world + 1], SPYRO1_WORLDS[world]?.[0]];
+            if (!onward?.[0] || !onward[1] || !home) throw new Error('no world');
+            for (const at of SPYRO1_WORLDS[world] ?? []) {
+                const back = { ...inHome(world, 0, onward[0].at + 1), locationId: at.id };
+                expect([at.id, nextIn(back)]).toEqual([at.id, `through_${onward[1].id}`]);
+            }
+        }
     });
 
-    it('SPYRO1-23: puts the world he is in first', () => {
-        const inWorld = (number: number) => ui?.timelines?.(gameAt(13, write => write(SPYRO1_RAM.level, 4, number)), NONE).map(t => t.title);
-        expect(inWorld(20)).toEqual(['Left in Peace Keepers', 'Left in Artisans', 'Left in Magic Crafters']);
-        expect(inWorld(11)).toEqual(['Left in Artisans', 'Left in Peace Keepers', 'Left in Magic Crafters']);
+    it('SPYRO1-25: a level left behind stays crossed off once it is done, and on the title the list is whole', () => {
+        const paid = gameAt(2, write => { write(SPYRO1_RAM.dragons, 4, 10); write(SPYRO1_RAM.exited + 1, 1, 1); });
+        const there = (state: GameState): string[] => walkthroughNow({ chapters }, state, createEvaluationContext(catalogue, state)).chapters.flatMap(c => c.steps.map(s => s.id));
+        expect(there(paid).slice(0, 3)).toEqual(['first_dragon', 'through_stone_hill', 'leave_artisans']);
+        const title = readSpyro1Raw(seedSpyro1Console(SPYRO1_DOING.title).memory);
+        const onTitle = title && spyro1State(title, 1);
+        if (!onTitle) throw new Error('no title');
+        expect(there(onTitle)).toEqual(steps.map(s => s.id));
+    });
+
+    it('SPYRO1-23: has a side quest for every level, ticked by the game’s own counts and nothing less', () => {
+        const quests = catalogue.missions;
+        expect(quests.map(m => m.id)).toEqual(SPYRO1_PLACES.map(p => `all_${p.id}`));
+        expect(quests.every(m => m.group === 'side')).toBe(true);
+        const holds = SPYRO1_PLACES.map(p => SPYRO1_HOLDS[p.id] ?? [0]);
+        const sum = (of: number): number => holds.reduce((all, held) => all + (held[of] ?? 0), 0);
+        expect([sum(0), sum(1), sum(2)]).toEqual([14_000, 80, 12]);
+        /* each part alone leaves it open */
+        const hill = quests.find(m => m.id === 'all_stone_hill');
+        const full = [[SPYRO1_RAM.treasureIn, 210], [SPYRO1_RAM.dragonsIn, 4], [SPYRO1_RAM.eggsIn, 1]] as const;
+        const with_ = (missing: number): GameState => gameAt(2, write => full.forEach(([ram, most], i) => write(ram + 4, 4, i === missing ? most - 1 : most)));
+        expect(full.map((_, missing) => evaluate(hill?.done ?? { flag: '' }, with_(missing)))).toEqual(['unmet', 'unmet', 'unmet']);
+        expect(evaluate(hill?.done ?? { flag: '' }, with_(-1))).toBe('met');
+        expect(hill?.steps?.map(s => s.label)).toEqual(['All 200 treasure', 'All 4 dragons', 'The egg']);
+        expect(quests.find(m => m.id === 'all_sunny_flight')).toMatchObject({ title: 'Clear all four kinds in Sunny Flight', done: { flag: 'all_treasure_sunny_flight' } });
+    });
+
+    it('SPYRO1-23: says what is left in the level he is in, and only there', () => {
+        const at = (number: number, left: (write: Write) => void = () => undefined) => ui?.timelines?.(gameAt(3, write => { write(SPYRO1_RAM.level, 4, number); left(write); }), NONE);
+        const hill = at(11, write => { write(SPYRO1_RAM.eggsIn + 4, 4, 0); write(SPYRO1_RAM.treasureIn + 4, 4, 98); write(SPYRO1_RAM.dragonsIn + 4, 4, 3); });
+        expect(hill).toEqual([{
+            id: 'left_here',
+            title: 'Where you are',
+            entries: [
+                { id: 'balloon_artisans', title: 'The balloonist in Artisans', when: 'Wants 10 dragons freed: you have 7', status: 'partial' },
+                { id: 'left_stone_hill', title: 'Finish Stone Hill', when: '1 dragon, 1 egg and 112 treasure left', status: 'partial' },
+            ],
+        }]);
+        const done = at(12, write => { write(SPYRO1_RAM.treasureIn + 8, 4, 120); write(SPYRO1_RAM.dragonsIn + 8, 4, 3); });
+        expect(done?.[0]?.entries.at(-1)).toEqual({ id: 'left_dark_hollow', title: 'Dark Hollow', when: 'Everything found', status: 'done' });
+        expect(ui?.timelines?.({ ...gameAt(1), locationId: 'menus' }, NONE)).toEqual([]);
     });
 
     it('SPYRO1-23: the balloonist is ready at his count, and gone from the list once he has flown', () => {
@@ -170,8 +220,41 @@ describe('Spyro the Dragon’s guide', () => {
         expect(ui?.timelines?.({ ...gameAt(1), flags: {}, counters: {} }, NONE)).toEqual([]);
     });
 
+    it('SPYRO1-26: tells the story as far as he has come, and a person once met', () => {
+        const section = (id: string) => catalogue.reference.find(r => r.id === id)?.entries ?? [];
+        const open = (id: string, state: GameState): string[] => section(id).filter(e => isTold(state, e.revealWhen)).map(e => e.id);
+        for (const [world] of SPYRO1_WORLDS.entries()) expect(open('story_so_far', gameAt(6 * world + 1))).toEqual(SPYRO1_WORLDS.slice(0, world + 1).map(([home]) => `story_${home?.id}`));
+        /* the end only once it is won, not on the way in */
+        expect(open('story_so_far', gameAt(35))).not.toContain('story_after');
+        expect(section('story_so_far').every(e => e.revealWhen !== undefined)).toBe(true);
+        for (const boss of SPYRO1_PLACES.filter(p => p.kind === 'boss' && p.id !== 'gnasty_gnorc')) {
+            expect([boss.id, open('people', gameAt(boss.at)).includes(`who_${boss.id}`), open('people', gameAt(boss.at + 1)).includes(`who_${boss.id}`)]).toEqual([boss.id, false, true]);
+        }
+        expect(open('people', gameAt(35))).not.toContain('who_toasty_after');
+        expect(open('backstory', gameAt(1))).toEqual(['before_spell']);
+    });
+
+    it('SPYRO1-27: says what the counts on the game’s screen are, and Sparx’s four colours', () => {
+        const [counts, sparx] = catalogue.reference.find(r => r.id === 'on_screen')?.entries ?? [];
+        expect(counts?.rows).toHaveLength(6);
+        expect(sparx?.rows?.map(r => r.label)).toEqual(['Gold', 'Blue', 'Green', 'Not there']);
+    });
+
+    it('SPYRO1-28: the enemies can be picked by world and by what beats them', () => {
+        const enemies = catalogue.reference.find(r => r.id === 'enemies');
+        const [world, hit] = enemies?.filters ?? [];
+        expect([world?.startsOnHere, world?.choices.map(c => c.id)]).toEqual([true, SPYRO1_WORLDS.map(([home]) => home?.id)]);
+        expect(hit?.choices.map(c => c.id)).toEqual(['flame', 'charge', 'either', 'other']);
+        for (const entry of enemies?.entries ?? []) {
+            const home = SPYRO1_WORLDS.find(levels => levels.some(l => `enemies_${l.id}` === entry.id))?.[0]?.id;
+            expect([entry.id, entry.filters?.world, entry.filters?.hit?.length]).toEqual([entry.id, [home], entry.rows?.length]);
+        }
+        /* a world he hasn't been to isn't offered */
+        expect(world?.choices.filter(c => isTold(gameAt(7), c.revealWhen)).map(c => c.id)).toEqual(['artisans', 'peace_keepers']);
+    });
+
     it('SPYRO1-24: has the hits that work in a level once he has been in it, and its boss behind a nudge', () => {
-        const [howTo, enemies, bosses] = catalogue.reference;
+        const [howTo, enemies, bosses] = ['how_to_play', 'enemies', 'bosses'].map(id => catalogue.reference.find(r => r.id === id));
         expect(howTo?.entries.every(e => e.revealWhen === undefined)).toBe(true);
         expect(enemies?.entries).toHaveLength(Object.values(SPYRO1_LEVEL_NOTES).filter(n => n.flame ?? n.charge ?? n.either ?? n.other).length);
         const inHill = enemies?.entries.find(e => e.id === 'enemies_stone_hill');

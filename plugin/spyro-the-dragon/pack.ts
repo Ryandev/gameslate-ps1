@@ -1,11 +1,14 @@
 import type { Catalogue, GamePack, GameState, StatusStripView } from '@mabelguide/sdk';
 import { SPYRO_HEIGHT_COUNTER } from '../spyro/level-map.js';
 import { SPYRO1_GAME_ID, SPYRO1_KEY } from './addresses.js';
+import { SPYRO1_FOES_FILE } from './foe-notes.js';
 import { SPYRO1_GUIDE } from './guide.js';
 import { spyro1Timelines } from './left.js';
+import { SPYRO1_LISTS } from './lists.js';
 import { SPYRO1_LOOK } from './look.js';
 import { PIN_CATEGORIES } from './pin-categories.js';
 import { SPYRO1_MENUS_ID, SPYRO1_PLACES, SPYRO1_TAKEN, spyro1Count, spyro1Most, spyro1Place, spyro1Visited, type Spyro1Level } from './places.js';
+import { SPYRO1_SIDE } from './side.js';
 
 /* Spyro the Dragon's pages: the Map, and what is found of what there is, level by level. The guide's pages are in `guide.ts`. */
 type Counted = 'treasure' | 'dragons' | 'eggs';
@@ -49,9 +52,9 @@ const catalogue: Catalogue = {
         /* a level he hasn't been in has no count, so its row isn't there */
         ...KINDS.map(what => ({ kind: 'counters' as const, id: `by_level_${what}`, title: TITLES[what], counters: COUNTED[what].map(level => spyro1Count(what, level)), hideMissing: true })),
     ],
-    missions: [],
+    ...SPYRO1_SIDE,
     ...SPYRO1_GUIDE,
-    collectibles: [],
+    collectibles: SPYRO1_LISTS,
     chips: [
         {
             id: 'whats_left',
@@ -61,12 +64,14 @@ const catalogue: Catalogue = {
         },
     ],
     flagSets: [SPYRO1_TAKEN],
+    actorNotes: { file: SPYRO1_FOES_FILE },
     pinCategories: [
+        { id: PIN_CATEGORIES.bosses, label: 'Bosses', shownByDefault: true, icon: 'enemy', doneWord: 'Beaten' },
         { id: PIN_CATEGORIES.dragons, label: 'Dragons', shownByDefault: true, icon: 'npc', doneWord: 'Found' },
         { id: PIN_CATEGORIES.eggs, label: 'Egg thieves', shownByDefault: true, icon: 'enemy', doneWord: 'Collected' },
         { id: PIN_CATEGORIES.treasure, label: 'Gems', shownByDefault: true, icon: 'bonus', doneWord: 'Collected' },
         { id: PIN_CATEGORIES.chests, label: 'Chests and rocks', shownByDefault: true, icon: 'item' },
-        { id: PIN_CATEGORIES.carried, label: 'Carried treasure', shownByDefault: true, icon: 'enemy', doneWord: 'Collected' },
+        { id: PIN_CATEGORIES.carried, label: 'Enemies with treasure', shownByDefault: true, icon: 'enemy', doneWord: 'Collected' },
         { id: PIN_CATEGORIES.keys, label: 'Keys', shownByDefault: true, icon: 'key', doneWord: 'Collected' },
         { id: PIN_CATEGORIES.lives, label: 'Extra lives', shownByDefault: true, icon: 'health', doneWord: 'Collected' },
         { id: PIN_CATEGORIES.portals, label: 'Portals and ways back', shownByDefault: true, icon: 'exit', stillAPlace: true },

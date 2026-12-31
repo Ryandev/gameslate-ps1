@@ -1,7 +1,16 @@
 import type { Bytes } from '@mabelguide/sdk';
 import { seqlockSample, type GameMemory } from '@mabelguide/sdk/plugin';
-import { SPYRO1_EGG_LEVELS, SPYRO1_LEVELS, SPYRO1_RAM, SPYRO1_TAKEN_BYTES } from './addresses.js';
+import { SPYRO1_DOING, SPYRO1_EGG_LEVELS, SPYRO1_LEVELS, SPYRO1_RAM, SPYRO1_TAKEN_BYTES, SPYRO1_THING_RECORD } from './addresses.js';
 
+/** A thing of the level that is about now: its number is the one it has in the level's file. */
+export interface Spyro1Live {
+    readonly index: number;
+    readonly type: number;
+    readonly x: number;
+    readonly y: number;
+    readonly z: number;
+    readonly faces: number;
+}
 export interface Spyro1Raw {
     readonly doing: number;
     readonly demo: number;
@@ -26,7 +35,12 @@ export interface Spyro1Raw {
     readonly visited: readonly number[];
     readonly exited: readonly number[];
     readonly taken: readonly number[];
+    /** None but while he is in a level: as one is loaded the list is another's. */
+    readonly things: readonly Spyro1Live[];
 }
+
+/** What the game does with a level there. */
+const IN_A_LEVEL: readonly number[] = [SPYRO1_DOING.play, SPYRO1_DOING.pause, SPYRO1_DOING.lists, SPYRO1_DOING.menuOpens, SPYRO1_DOING.save];
 
 const WORD = 4;
 const listed = (count: number, at: (index: number) => number): number[] => Array.from({ length: count }, (_, i) => at(i));
@@ -50,8 +64,24 @@ function readOnce(memory: GameMemory): Spyro1Raw | null {
     };
     const most = read(SPYRO1_RAM.treasureMost, 2 * SPYRO1_LEVELS);
     const [x = 0, y = 0, z = 0] = words(SPYRO1_RAM.position, 3);
+    const doing = word(SPYRO1_RAM.doing);
+    const thingsNow = (): Spyro1Live[] => {
+        const { bytes, does, down, faces, most: mostThings, type, ...spot } = SPYRO1_THING_RECORD;
+        const [from, to] = [word(SPYRO1_RAM.things) >>> 0, word(SPYRO1_RAM.thingsEnd) >>> 0];
+        const count = (to - from) / bytes;
+        /* not a list of whole records, so not a whole sample */
+        if (!Number.isInteger(count) || count < 1 || count > mostThings) isWhole = false;
+        const list = isWhole ? read(from, count * bytes) : null;
+        if (!list) return [];
+        return listed(count, index => index)
+            .filter(index => list.readUInt8(index * bytes + does) < down)
+            .map(index => {
+                const at = index * bytes;
+                return { index, type: list.readInt16LE(at + type), x: list.readInt32LE(at + spot.x), y: list.readInt32LE(at + spot.y), z: list.readInt32LE(at + spot.z), faces: list.readUInt8(at + faces) };
+            });
+    };
     const raw: Spyro1Raw = {
-        doing: word(SPYRO1_RAM.doing),
+        doing,
         demo: word(SPYRO1_RAM.demo),
         level: word(SPYRO1_RAM.level),
         x,
@@ -73,6 +103,7 @@ function readOnce(memory: GameMemory): Spyro1Raw | null {
         visited: bytesAt(SPYRO1_RAM.visited, SPYRO1_LEVELS),
         exited: bytesAt(SPYRO1_RAM.exited, SPYRO1_LEVELS),
         taken: bytesAt(SPYRO1_RAM.taken, SPYRO1_TAKEN_BYTES * SPYRO1_LEVELS),
+        things: IN_A_LEVEL.includes(doing) ? thingsNow() : [],
     };
     return isWhole ? raw : null;
 }

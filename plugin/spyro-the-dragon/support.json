@@ -11,10 +11,10 @@
   "map": {
     "status": "done",
     "assetSource": "local_rom",
-    "geometry": "textured_2d",
+    "geometry": "3d_mesh",
     "layers": "single",
     "actors": {
-      "enemies": "none",
+      "enemies": "dots",
       "npcs": "none",
       "rivalsOrPlayers": "none"
     }
@@ -25,7 +25,11 @@
   ],
   "icons": "none",
   "reference": [
+    "story_so_far",
+    "backstory",
+    "people",
     "how_to_play",
+    "on_screen",
     "enemies",
     "bosses"
   ],
@@ -46,30 +50,33 @@
       "seen": "Seen in the app, on a phone and an iPad, on game states from the runs and on ones made for it."
     },
     "map.hybrid": {
-      "state": "no"
+      "state": "partial",
+      "note": "In the levels whose outline has lines, about three in four."
     },
     "map.tilt3d": {
-      "state": "no"
+      "state": "yes",
+      "seen": "A test finds the ground of all 35 levels in 3D on the disc."
     },
     "map.rotate": {
       "state": "yes",
       "seen": "Every map turns with two fingers, in every game."
     },
     "map.heightShading": {
-      "state": "no"
+      "state": "yes",
+      "seen": "Stone Hill and Tree Tops, drawn from the disc: the higher the ground, the lighter it is."
     },
     "map.floors": {
-      "state": "partial",
-      "note": "No floors to choose: a roof, a hill or a bridge opens while you are under it."
+      "state": "na"
     },
     "map.floorNames": {
-      "state": "no"
+      "state": "na"
     },
     "map.floorsBelow": {
-      "state": "no"
+      "state": "na"
     },
     "map.wholeMap": {
-      "state": "no"
+      "state": "partial",
+      "note": "Each home world and each level is whole. Never two of them together."
     },
     "map.everyArea": {
       "state": "yes",
@@ -87,11 +94,12 @@
       "state": "no"
     },
     "map.secretAreasHidden": {
-      "state": "no"
+      "state": "partial",
+      "note": "The names of worlds and levels wait until you have been there. The ground of the level you are in is all drawn."
     },
     "map.enemies": {
-      "state": "partial",
-      "note": "Those that carry treasure and the egg thieves, where they start. They don’t move on the Map."
+      "state": "yes",
+      "seen": "Compared with the game’s own screen in three runs: they stand where it has them, and one that was beaten left the Map at once."
     },
     "map.enemyPictures": {
       "state": "no"
@@ -100,14 +108,16 @@
       "state": "no"
     },
     "map.enemyTips": {
-      "state": "no"
+      "state": "partial",
+      "note": "Tapping one says how to beat it, for every kind with treasure. Not yet looked at by somebody else."
     },
     "map.bosses": {
-      "state": "partial",
-      "note": "A pin on each boss, where he starts."
+      "state": "yes",
+      "seen": "A test finds each of the six on the disc, by name, in his own level."
     },
     "map.bossTips": {
-      "state": "no"
+      "state": "yes",
+      "seen": "A test holds that each boss’s card says how he is beaten."
     },
     "map.people": {
       "state": "partial",
@@ -128,22 +138,23 @@
       "state": "na"
     },
     "map.pointsOfInterest": {
-      "state": "partial",
-      "note": "Whirlwinds, balloonists with what they ask, and a flight’s targets, which don’t tick."
+      "state": "yes",
+      "seen": "Portals, whirlwinds, balloonists and a flight’s targets, each held by a test."
     },
     "map.clearsFound": {
-      "state": "partial",
-      "note": "By the game’s own mark for each thing. Seen in play for a dragon and three gems."
+      "state": "yes",
+      "seen": "Every pin’s mark was held against three finished games that players shared."
     },
     "map.nextMarked": {
-      "state": "partial",
-      "note": "The portal, boss or person of the step."
+      "state": "yes",
+      "seen": "A test on the disc finds the pin of every step that has one: 31 of 37."
     },
     "map.routes": {
-      "state": "no"
+      "state": "partial",
+      "note": "A straight line to the pin."
     },
     "items.carried": {
-      "state": "no"
+      "state": "na"
     },
     "items.equipment": {
       "state": "na"
@@ -153,34 +164,35 @@
       "seen": "Compared with the game’s own screen in runs from a new game and from a shared save."
     },
     "items.vitals": {
-      "state": "partial",
-      "note": "Lives were compared with the game’s own screen. Sparx was seen only gold."
+      "state": "yes",
+      "seen": "Lives, and Sparx gold and then blue after a hit, compared with the game’s own screen."
     },
     "items.level": {
       "state": "na"
     },
     "items.gamePictures": {
-      "state": "no"
+      "state": "na"
     },
     "items.details": {
-      "state": "no"
+      "state": "na"
     },
     "items.whereToFind": {
-      "state": "no"
+      "state": "na"
     },
     "items.showOnMap": {
-      "state": "no"
+      "state": "na"
     },
     "missions.main": {
       "state": "partial",
-      "note": "The worlds and levels in order, ticked by the game’s own marks. No whole game was played beside it."
+      "note": "The worlds stand in as chapters of the walkthrough."
     },
     "missions.walkthrough": {
-      "state": "partial",
-      "note": "One step for each level, flight, boss and balloonist, with where it starts, not the way through a level."
+      "state": "yes",
+      "seen": "From the first world to the last fight, and every step is ticked by the game’s own marks. No whole game was played beside it."
     },
     "missions.side": {
-      "state": "no"
+      "state": "yes",
+      "seen": "A quest for every level, held by a test against the disc’s own numbers."
     },
     "missions.optionalBosses": {
       "state": "na"
@@ -190,14 +202,15 @@
       "seen": "Seen in the app, on a phone and an iPad, on game states from the runs and on ones made for it."
     },
     "missions.collectibles": {
-      "state": "no"
+      "state": "yes",
+      "seen": "Treasure, dragons and eggs of every level with what is left, held against the disc’s own numbers."
     },
     "missions.showOnMap": {
-      "state": "no"
+      "state": "yes",
+      "seen": "A test on the disc finds the pin of every step that has one: 31 of 37."
     },
     "missions.timeline": {
-      "state": "yes",
-      "seen": "Side Quests, with what is left in each level you have been in. Seen in the app, on a phone and an iPad."
+      "state": "no"
     },
     "ref.controls": {
       "state": "yes",
@@ -208,17 +221,20 @@
       "seen": "Seen in the app, on a phone and an iPad, on game states from the runs and on ones made for it."
     },
     "ref.onScreen": {
-      "state": "no"
+      "state": "yes",
+      "seen": "What each count means is from the game’s own code, held by a test."
     },
     "ref.howToPlay": {
       "state": "yes",
       "seen": "Seen in the app, on a phone and an iPad, on game states from the runs and on ones made for it."
     },
     "ref.moves": {
-      "state": "no"
+      "state": "partial",
+      "note": "Among the buttons, without a page of their own."
     },
     "ref.moveButtons": {
-      "state": "no"
+      "state": "partial",
+      "note": "For the moves among the buttons."
     },
     "ref.enemies": {
       "state": "yes",
@@ -232,28 +248,32 @@
       "seen": "Which hit beats whom is from the game’s own code."
     },
     "ref.enemyFilters": {
-      "state": "no"
+      "state": "yes",
+      "seen": "Held by a test: each choice lists only its own."
     },
     "ref.storySoFar": {
-      "state": "no"
+      "state": "yes",
+      "seen": "Held by a test: each world’s part comes once you have been there."
     },
     "ref.backstory": {
-      "state": "no"
+      "state": "yes",
+      "seen": "Held by a test. Its words weren’t compared with the game’s opening."
     },
     "ref.people": {
-      "state": "no"
+      "state": "yes",
+      "seen": "Held by a test: each is named once met."
     },
     "ref.fillsInAsYouPlay": {
       "state": "yes",
       "seen": "Seen in the app, on a phone and an iPad, on game states from the runs and on ones made for it."
     },
     "chat.knowsYourGame": {
-      "state": "partial",
-      "note": "The level, what is found in it and in all, lives, Sparx and the key."
+      "state": "yes",
+      "seen": "The level, what is found in it and in all, lives, Sparx, the key and Next."
     },
     "chat.suggestions": {
-      "state": "yes",
-      "seen": "Seen in the app, on a phone and an iPad, on game states from the runs and on ones made for it."
+      "state": "partial",
+      "note": "One question of its own."
     },
     "chat.hints": {
       "state": "no"
@@ -265,6 +285,14 @@
     "map.stairLinks": "Levels have no floors to change",
     "items.equipment": "Spyro wears and wields nothing",
     "items.level": "Spyro has no level",
-    "missions.optionalBosses": "Every boss belongs to a world"
+    "missions.optionalBosses": "Every boss belongs to a world",
+    "map.floors": "A level is one place, with no floors to choose",
+    "map.floorNames": "A level is one place, with no floors to choose",
+    "map.floorsBelow": "A level is one place, with no floors to choose",
+    "items.carried": "Spyro has no bag: what he finds is only counted",
+    "items.gamePictures": "Spyro has no bag: what he finds is only counted",
+    "items.details": "Spyro has no bag: what he finds is only counted",
+    "items.whereToFind": "Spyro has no bag: what he finds is only counted",
+    "items.showOnMap": "Spyro has no bag: what he finds is only counted"
   }
 }

@@ -2,7 +2,8 @@ import type { Catalogue, Condition, ReferenceEntry, ReferenceSection, Walkthroug
 import { SPYRO1_FIGHTS } from './notes/fights.js';
 import { SPYRO1_HOW_TO } from './notes/how-to.js';
 import { SPYRO1_LEVEL_NOTES, type Spyro1LevelNote } from './notes/levels.js';
-import { SPYRO1_LAST_GATE, SPYRO1_PLACES, SPYRO1_WORLDS, spyro1Over, spyro1Visited, spyro1WorldAsks, type Spyro1Level } from './places.js';
+import { SPYRO1_BEFORE, SPYRO1_SCREEN, SPYRO1_SO_FAR, SPYRO1_WHO, type Spyro1Told } from './notes/story.js';
+import { SPYRO1_LAST_GATE, SPYRO1_MENUS_ID, SPYRO1_PLACES, SPYRO1_WORLDS, spyro1Over, spyro1Place, spyro1Visited, spyro1WorldAsks, type Spyro1Level } from './places.js';
 
 /*
  * The guide's words (`notes/`) as the app's pages: Missions goes from world to world in the game's order, and Reference has the
@@ -28,11 +29,27 @@ const ENDS = {
 
 /** The first gate of the last world asks for a dragon of the home as well. */
 const GNEXUS_DRAGON: Condition = { counter: 'dragons_gnorc_gnexus', gte: 1 };
+const LAST_HOME = SPYRO1_WORLDS.at(-1)?.[0]?.at;
+
+/** From when a level can be told of: its world's home names it, but the last world's gates open one by one. */
+export function spyro1Told(home: Spyro1Level, level: Spyro1Level): Condition {
+    const before = SPYRO1_PLACES[level.at - 1];
+    if (home.at !== LAST_HOME || level === home || !before || before.kind === 'home') return been(home);
+    return { any: [level.id === 'twilight_harbor' ? { all: [over(before), GNEXUS_DRAGON] } : over(before), been(level)] };
+}
+
+/**
+ * Once he has what the balloonist wants, the way on is Next, whatever is still to do here: that is in Side Quests then, and isn't asked of him again
+ * when he comes back. What he has done stays in the list. With no game going there is nothing to go by, and the list is whole.
+ */
+function untilPaid(world: number, done: Condition): { when?: Condition } {
+    const asks = spyro1WorldAsks(world);
+    return asks ? { when: { any: [{ at: SPYRO1_MENUS_ID }, done, { not: { counter: asks.counter, gte: asks.gte } }] } } : {};
+}
 
 /** The way to a level is its portal in the home; the last world's are shut until the level before it is over. */
-function stepOf(home: Spyro1Level, level: Spyro1Level, isLast: boolean): Walkthrough['chapters'][number]['steps'][number] {
-    const before = SPYRO1_PLACES[level.at - 1];
-    const isShut = isLast && before !== undefined && before.kind !== 'home';
+function stepOf(home: Spyro1Level, level: Spyro1Level, world: number): Walkthrough['chapters'][number]['steps'][number] {
+    const isShut = home.at === LAST_HOME && SPYRO1_PLACES[level.at - 1] !== home;
     return {
         id: `through_${level.id}`,
         title: TO_DO[level.kind](level),
@@ -40,7 +57,8 @@ function stepOf(home: Spyro1Level, level: Spyro1Level, isLast: boolean): Walkthr
         locationId: home.id,
         pinId: `portal_${level.id}`,
         done: over(level),
-        ...(isShut ? { revealWhen: { any: [level.id === 'twilight_harbor' ? { all: [over(before), GNEXUS_DRAGON] } : over(before), been(level)] } } : {}),
+        ...(isShut ? { revealWhen: spyro1Told(home, level) } : {}),
+        ...untilPaid(world, over(level)),
     };
 }
 
@@ -59,7 +77,7 @@ const walkthrough: Walkthrough = {
             steps: [
                 ...(world === 0 ? [{ id: 'first_dragon', title: 'Free your first dragon', text: `${home.name}, right in front of you. Walk into the ring at the green statue’s feet.`, locationId: home.id, done: { counter: 'dragons', gte: 1 } }] : []),
                 ...way.flatMap(level => [
-                    stepOf(home, level, isLast),
+                    stepOf(home, level, world),
                     ...(level.id === 'gnorc_cove' ? [{ id: 'free_gnexus_dragon', title: `Free the dragon in ${home.name}`, text: `${home.name}, the statue between the gates. The next gate opens once he is free and you have come home from ${level.name} by its whirlwind.`, locationId: home.id, pinId: 'thing_0', done: GNEXUS_DRAGON }] : []),
                 ]),
                 ...(next ? [{ id: `leave_${home.id}`, title: `Fly on from ${home.name}`, text: `${home.name}, at the balloon. The balloonist takes you to the next world once you have ${spyro1WorldAsks(world)?.words ?? ''}. He looks at the whole game’s count, so you needn’t finish everything here first, and he flies back too.`, locationId: home.id, done: been(next) }] : []),
@@ -85,6 +103,22 @@ function lastGate(home: Spyro1Level): Walkthrough['chapters'][number] {
     };
 }
 
+/** A part of the tale or a person, once he has come to it. */
+function toldEntry(kind: string, { id, title, lines, been: at, over: won }: Spyro1Told): ReferenceEntry {
+    const [there, beaten] = [at, won].map(level => (level === undefined ? undefined : spyro1Place(level)));
+    const revealWhen = beaten ? over(beaten) : there && been(there);
+    return { id: `${kind}_${id}`, title, notes: [...lines], ...(revealWhen ? { revealWhen } : {}) };
+}
+const before: ReferenceSection = { id: 'backstory', title: 'What came before', badge: '', defaultOpen: false, entries: SPYRO1_BEFORE.map(told => toldEntry('before', told)) };
+const soFar: ReferenceSection = { id: 'story_so_far', title: 'The story so far', badge: '', defaultOpen: false, entries: SPYRO1_SO_FAR.map(told => toldEntry('story', told)) };
+const people: ReferenceSection = { id: 'people', title: 'Who is who', badge: '', defaultOpen: false, entries: SPYRO1_WHO.map(told => toldEntry('who', told)) };
+const onScreen: ReferenceSection = {
+    id: 'on_screen',
+    title: 'On the screen',
+    defaultOpen: false,
+    entries: SPYRO1_SCREEN.map(({ id, title, rows, lines }) => ({ id: `screen_${id}`, title, ...(lines ? { notes: [...lines] } : {}), ...(rows ? { rows: rows.map(row => ({ ...row })) } : {}) })),
+};
+
 const howTo: ReferenceSection = {
     id: 'how_to_play',
     title: 'How to Play',
@@ -102,10 +136,20 @@ const enemies: ReferenceSection = {
     intro: 'What works on whom, in the levels you have been in.',
     badge: '',
     defaultOpen: false,
+    filters: [
+        {
+            id: 'world',
+            label: 'World',
+            startsOnHere: true,
+            choices: SPYRO1_WORLDS.flatMap(([home, ...levels]) => (home ? [{ id: home.id, label: home.name, locationIds: [home.id, ...levels.map(l => l.id)], revealWhen: been(home) }] : [])),
+        },
+        { id: 'hit', label: 'What beats them', choices: HITS.map(([id, label]) => ({ id, label })) },
+    ],
     entries: SPYRO1_PLACES.flatMap((level): ReferenceEntry[] => {
         const note = SPYRO1_LEVEL_NOTES[level.id];
         const rows = HITS.flatMap(([hit, label]) => (note?.[hit] === undefined ? [] : [{ label, detail: note[hit] }]));
-        return rows.length === 0 ? [] : [{ id: `enemies_${level.id}`, title: `In ${level.name}`, revealWhen: been(level), rows }];
+        const filters = { world: SPYRO1_WORLDS.flatMap(([home, ...levels]) => (home && [home, ...levels].includes(level) ? [home.id] : [])), hit: HITS.filter(([hit]) => note?.[hit] !== undefined).map(([hit]) => hit) };
+        return rows.length === 0 ? [] : [{ id: `enemies_${level.id}`, title: `Enemies: ${level.name}`, revealWhen: been(level), filters, rows }];
     }),
 };
 
@@ -120,4 +164,4 @@ const bosses: ReferenceSection = {
     }),
 };
 
-export const SPYRO1_GUIDE: Pick<Catalogue, 'walkthrough' | 'reference'> = { walkthrough, reference: [howTo, enemies, bosses] };
+export const SPYRO1_GUIDE: Pick<Catalogue, 'walkthrough' | 'reference'> = { walkthrough, reference: [soFar, before, people, howTo, onScreen, enemies, bosses] };

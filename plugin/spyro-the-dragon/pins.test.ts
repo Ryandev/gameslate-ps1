@@ -4,6 +4,7 @@ import { SPYRO_FIRST } from '../spyro/formats.js';
 import { madeThings, type MadeThing } from '../spyro/level.fixtures.js';
 import { spyroThings } from '../spyro/things.js';
 import { seedSpyro1Console } from './console.fixtures.js';
+import { SPYRO1_FOES } from './notes/foes.js';
 import { spyro1Pins } from './pins.js';
 import { spyro1Place, type Spyro1Level } from './places.js';
 import { readSpyro1Raw } from './raw.js';
@@ -43,9 +44,18 @@ describe('Spyro the Dragon: what is in a level', () => {
         expect([takenState(0, 1), takenState(0, 1, 2)].map(state => isTicked(pins[0], state))).toEqual(['unmet', 'met']);
     });
 
+    it('SPYRO1-30: the pin of an enemy’s treasure says who has it and how to beat him, and leaves the name to the dot that moves', () => {
+        const [pin] = pinsOf([{ type: 121, at: [1000, 2000, 3000], drops: 0x54 }]);
+        const ram = SPYRO1_FOES.get(121);
+        expect(ram?.tip).toBeTruthy();
+        expect(pin?.label).not.toContain(ram?.name);
+        expect(pin?.context).toContain(`${ram?.name}. ${ram?.tip}`);
+    });
+
     it('SPYRO1-08: a boss is named on his own pin, and on no other', () => {
         const shemp = [{ type: 5, at, drops: 0x55 }, { type: 5, at }, { type: 371, at, drops: 0x57 }];
-        expect(pinsOf(shemp, level('doctor_shemp')).map(p => p.label)).toEqual(['Something carrying 5 treasure', 'Doctor Shemp, with 25 treasure']);
+        expect(pinsOf(shemp, level('doctor_shemp')).map(p => p.label)).toEqual(['Something carrying 5 treasure', 'Doctor Shemp']);
+        expect(pinsOf(shemp, level('doctor_shemp'))[1]).toMatchObject({ category: 'bosses', context: expect.stringContaining('He has 25 treasure') });
         expect(pinsOf(shemp).map(p => p.label)).toEqual(['Something carrying 5 treasure', 'Something carrying 25 treasure']);
     });
 
@@ -57,6 +67,7 @@ describe('Spyro the Dragon: what is in a level', () => {
         [{ type: 174, at, drops: 0x57 }, 'Locked chest with 25 treasure', 'chests'],
         [{ type: 401, at, drops: 0x54 }, 'Rock with 2 treasure', 'chests'],
         [{ type: 48, at, drops: 0x55 }, 'Something carrying 5 treasure', 'carried'],
+        [{ type: 121, at, drops: 0x54 }, 'Treasure worth 2', 'carried'],
         [{ type: 351, at, drops: 0x54, by: -1 }, 'Gem worth 2', 'treasure'],
         [{ type: 250, at }, 'Dragon', 'dragons'],
         [{ type: 33, at, drops: 0x22 }, 'Egg thief', 'eggs'],

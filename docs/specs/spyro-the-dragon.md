@@ -23,6 +23,7 @@ What the engine's games share (`plugin/spyro/`):
 - **SPYRO-11** The second game's level is read by the same code: its faces, ground, portals and things, each from where that game has it.
 - **SPYRO-12** A piece's heights count as its game has them: in the second, by two steps, or by a quarter of one in the pieces that say so.
 - **SPYRO-13** A see-through picture that the game adds to what is behind it hides as little as it is dark; one it lays half and half hides half. In the first game all are half and half.
+- **SPYRO-14** With a reach given, the ground's heights are handed over with the outline, by the piece they are in, and the app shades the ground by them. Without one the outline is as it was.
 
 Spyro the Dragon's own (`plugin/spyro-the-dragon/`):
 
@@ -56,7 +57,25 @@ Round two (asked by the lead, 2026-12-31): Missions, Reference and what is left.
 - **SPYRO1-21** Missions goes from world to world in the game's order: the levels, the flight, the boss, and the balloonist with what he wants. Each step
   names where its way starts, says what shuts that way on a first visit, and shows it on the Map. The last world ends with the boss, and what only a full count opens comes after, on its own.
 - **SPYRO1-22** A new game is told of no world it hasn't been to: no name of one, nor of a level or a boss in it, is in anything shown.
-- **SPYRO1-23** Side Quests says what is left in each level he has been in ("2 dragons, 1 egg and 112 treasure left"), sends him to its portal, and says when
-  everything is found. The balloonist's count is there until he has flown on.
+- **SPYRO1-23** Side Quests has a quest for every level: all of its treasure, dragons and eggs, or all four kinds of a flight's targets, each part ticked by the game's
+  own count against its own number of what there is. It says where the level's portal is and shows it on the Map, and is told once the level is. Where he stands,
+  it says what is left there and what the balloonist still wants.
 - **SPYRO1-24** Reference has the buttons, Sparx's colours, what a gem is worth, chests, and what a flight asks. Who is in a level, by what beats them,
   is there once he has been in it, and so is how its boss is beaten, behind a nudge.
+
+Round three (asked by the lead, 2026-12-31): towards four stars.
+
+- **SPYRO1-25** A level holds Next only while the balloonist's price isn't met. With it met Next is to fly on, and what was left behind stands in Side Quests.
+  Coming back to an earlier world never moves Next back.
+- **SPYRO1-26** Reference has how it all began, the story so far and who is who. A world's part of the story and a boss come once he has been there; only the one
+  who started it all, whom the opening names, is there from the first.
+- **SPYRO1-27** Reference says what each count on the screen is, and what Sparx's colours mean.
+- **SPYRO1-28** Who is in a level can be sorted by world and by what beats them. A world is a choice once he has been in it.
+- **SPYRO1-29** Each boss has a pin with his name in his own level, and its card says how he is beaten. Before that level is entered he is named nowhere.
+- **SPYRO1-30** Every kind of enemy that carries treasure has a name, in our own words since the game gives none, and its card on the Map says how to beat it. The pin of what it carries is named for the treasure, not for the enemy.
+- **SPYRO1-31** The enemies are on the Map where they are now and face the way they do, from the game's own list of what is about. One that is beaten or gone isn't.
+  While a level loads there are none.
+- **SPYRO1-32** Every level has its ground as a picture, as an outline and in 3D, and Outline is shaded by how high the ground is.
+- **SPYRO1-33** The game's README says under Caveats what no screen has shown yet.
+- **SPYRO1-34** Every dragon and every egg has a row, by level, that is crossed off by the game's own mark and opens the Map on its pin. A level's rows are named once
+  he has been there.

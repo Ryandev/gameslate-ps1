@@ -4,6 +4,7 @@ import { spyroWorld } from '../spyro/level-map.js';
 import type { SpyroThing } from '../spyro/things.js';
 import type { SpyroPortal } from '../spyro/world.js';
 import { SPYRO1_KEY, SPYRO1_TAKEN_BYTES } from './addresses.js';
+import { SPYRO1_FOES } from './notes/foes.js';
 import { PIN_CATEGORIES } from './pin-categories.js';
 import { SPYRO1_BOSS_THINGS, spyro1Count, spyro1Home, spyro1Level, SPYRO1_TAKEN, type Spyro1Level, spyro1WorldAsks } from './places.js';
 
@@ -55,12 +56,15 @@ function treasurePin(level: Spyro1Level, by: SpyroThing, held: readonly SpyroThi
     const worth = held.reduce((all, { type, drops }) => all + (SPYRO1_GEMS.get(type) ?? SPYRO1_GEMS.get(drops) ?? 0), 0);
     const base = { world: spyroWorld(by), kind: 'poi', collectedBy: allOf(held.map(({ index }) => takenBit(level, index))) } as const;
     const boss = SPYRO1_BOSS_THINGS.get(level.id);
-    if (held.some(({ index }) => index === boss)) return { ...base, label: `${level.name}, with ${worth} treasure`, category: PIN_CATEGORIES.carried, context: 'How he is beaten is in Reference, under Bosses. He moves on as he is hit, so he may not be where he starts.' };
+    if (held.some(({ index }) => index === boss)) return { ...base, label: level.name, category: PIN_CATEGORIES.bosses, context: `He has ${worth} treasure. He moves on as he is hit, so he may not be where he starts.` };
     if (SPYRO1_GEMS.has(by.type)) return { ...base, label: `Gem worth ${worth}`, category: PIN_CATEGORIES.treasure };
     if (by.type === T.held) return { ...base, label: `Gem worth ${worth}`, category: PIN_CATEGORIES.treasure, context: 'It isn’t lying there from the start: something in this level has to give it up first.' };
     if (by.type === T.lockedChest) return { ...base, label: `Locked chest with ${worth} treasure`, category: PIN_CATEGORIES.chests, context: 'It opens with the key that is in this level.' };
     if (CHESTS.includes(by.type)) return { ...base, label: `Chest with ${worth} treasure`, category: PIN_CATEGORIES.chests };
     if (ROCKS.includes(by.type)) return { ...base, label: `Rock with ${worth} treasure`, category: PIN_CATEGORIES.chests, context: 'It has to be broken.' };
+    const foe = SPYRO1_FOES.get(by.type);
+    /* named for what is left to take: with the enemy's name it would read as a second enemy beside the live one */
+    if (foe) return { ...base, label: `Treasure worth ${worth}`, category: PIN_CATEGORIES.carried, context: `${foe.name}. ${foe.tip} The pin is where it starts, and it may have walked off.` };
     return { ...base, label: `Something carrying ${worth} treasure`, category: PIN_CATEGORIES.carried, context: 'An enemy, or something else in the level that gives it up when it is hit. It walks about, so it may not be where it starts.' };
 }
 

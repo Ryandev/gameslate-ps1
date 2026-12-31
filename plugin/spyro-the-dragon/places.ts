@@ -47,6 +47,8 @@ export const spyro1Home = (number: number): Spyro1Level | undefined => byNumber.
 export const spyro1Visited = ({ id }: Spyro1Level): string => `visited_${id}`;
 /** He is through with the way to it: what else is there to find in it is a side quest. */
 export const spyro1Over = ({ id }: Spyro1Level): string => `over_${id}`;
+/** Each boss by the game's number for his kind (`actor_type.h`); the first world's is a kind of the dogs' keeper that only his level has. */
+export const SPYRO1_BOSS_KINDS: ReadonlyMap<string, number> = new Map([['toasty', 314], ['doctor_shemp', 371], ['blowhard', 495], ['metalhead', 48], ['jacques', 150], ['gnasty_gnorc', 161]]);
 /** The thing of a boss's level whose treasure is his: it is marked as taken once he is beaten. */
 export const SPYRO1_BOSS_THINGS: ReadonlyMap<string, number> = new Map([['toasty', 51], ['doctor_shemp', 2], ['blowhard', 11], ['metalhead', 34], ['jacques', 42], ['gnasty_gnorc', 0]]);
 /** The levels of each world, its home first, in the game's order. */
@@ -71,6 +73,8 @@ export const SPYRO1_GATE_LEVELS: readonly string[] = ['gnorc_cove', 'twilight_ha
 export const SPYRO1_LAST_GATE = 'gnastys_loot';
 /** The counts kept for each level, by what they count. */
 export const spyro1Count = (what: 'treasure' | 'dragons' | 'eggs', { id }: Spyro1Level): string => `${what}_${id}`;
+/** He has all there is of it in a level. */
+export const spyro1FoundAll = (what: 'treasure' | 'dragons' | 'eggs', { id }: Spyro1Level): string => `all_${what}_${id}`;
 export const spyro1Most = (count: string): string => `${count}_most`;
 /** The bits of what is taken, 32 bytes for each level. */
 export const SPYRO1_TAKEN = 'taken';
