@@ -147,7 +147,7 @@
     },
     "map.nextMarked": {
       "state": "yes",
-      "seen": "A test on the disc finds the pin of every step that has one: 31 of 37."
+      "seen": "A test on the disc finds the pin of every step that has one: 93 of 113. The rest are in a home itself or at a balloonist."
     },
     "map.routes": {
       "state": "partial",
@@ -207,7 +207,7 @@
     },
     "missions.showOnMap": {
       "state": "yes",
-      "seen": "A test on the disc finds the pin of every step that has one: 31 of 37."
+      "seen": "A test on the disc finds the pin of every step that has one: 93 of 113. The rest are in a home itself or at a balloonist."
     },
     "missions.timeline": {
       "state": "no"
