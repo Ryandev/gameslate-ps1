@@ -13,7 +13,8 @@ The copy's image is sha1 `1e08ae8df01acf7ee5d9cb6931b5f8c1bc905fcb` (sha1sum of 
 `cf3ce6bedeb89dfbc40990336180f3b9b0f40d9f` (Redump, disc page), for an image of the same size. The files in it are the
 same. In this copy the optional checksum of every video and sound sector (187,705 of the 281,270 sectors) is filled in. Suikoden's copy became the listed one
 with those cleared; this one doesn't (it gives `c2f1858207c1ed8393390ac149b3736678d312f9`, by a script of our own), nor in any of 262,144 mixes of clearing them
-by file, or of the empty sectors at the end in another form. So the listed sum is not known to be of this program, and only this copy's is to be pinned.
+by file, or of the empty sectors at the end in another form. So the listed sum is not known to be of this program, and only this copy's is to be pinned. A copy with the listed sum, read
+once, would settle it; until then the game's line in `standard-discs.test.ts` says this.
 
 The whole build, 35 parts, took 32 s in the app's sandbox on a shared laptop (2026-12-31) and is 30 MB.
 
