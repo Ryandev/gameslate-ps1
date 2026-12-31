@@ -5,6 +5,7 @@ import { FF8_TRACKED, type Ff8EvidenceGroup } from './evidence.js';
 import { FF8_COMMON_CARDS, FF8_ITEMS } from './names.js';
 import { ff8CardId, FF8_GAME_ID, FF8_MARKS_SET, FF8_MENUS_ID, ff8FieldLocation, ff8IsNoPlace, ff8IsWorldField, ff8WorldOf } from './places.js';
 import { readFf8Raw, type Ff8Raw } from './raw.js';
+import { ff8SetCounts } from './sets.js';
 import { ff8PartySize, withFf8Party } from './save.js';
 
 type Tracked = ReadonlySet<Ff8EvidenceGroup>;
@@ -72,8 +73,7 @@ function countersOf(raw: Ff8Raw, tracked: Tracked): Record<string, number> {
         /* none until the exam is passed */
         ...(tracked.has('seed') && save.seedLevel > 0 ? { seedLevel: save.seedLevel } : {}),
         ...(tracked.has('items') ? ofItems(save.items) : {}),
-        /* the first Guardian Force and the first cards are still to come on a new game */
-        ...(tracked.has('guardians') && save.guardians.length > 0 ? { guardians: save.guardians.length } : {}),
+        /* the first cards are still to come on a new game */
         ...(tracked.has('cards') ? ofCards(save.cards) : {}),
         ...partyCounters(raw, tracked),
     };
@@ -113,7 +113,7 @@ export function ff8State(raw: Ff8Raw, asOf: number, tracked: Tracked = FF8_TRACK
     /* no field at all is the console starting up */
     if (raw.part === FF8_PART.intro || (raw.program === FF8_PROGRAM.field && raw.field === 0)) return nowhere('title', asOf);
     if (raw.program === FF8_PROGRAM.field && ff8IsNoPlace(raw.field)) return nowhere('loading', asOf);
-    return {
+    const state: GameState = {
         phase,
         provenance: { source: 'ram', asOf },
         locationId: isOutside(raw) ? ff8WorldOf(tracked.has('story') ? raw.save.story : 0) : ff8FieldLocation(raw.field),
@@ -124,6 +124,7 @@ export function ff8State(raw: Ff8Raw, asOf: number, tracked: Tracked = FF8_TRACK
         flags: tracked.has('fights') ? { inBattle: raw.program === FF8_PROGRAM.battle } : {},
         counters: countersOf(raw, tracked),
     };
+    return { ...state, counters: { ...state.counters, ...ff8SetCounts(state) } };
 }
 
 /**

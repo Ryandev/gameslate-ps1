@@ -1,23 +1,23 @@
 import { guard, type ReferenceEntry } from '@mabelguide/sdk';
+import { ff8CardSide, ff8WhereCard, FF8_CARD_LEVEL } from './card-words.js';
 import { FF8_ITEM_WORDS, type Ff8ItemWords } from './item-words.js';
 import { FF8_CARDS, FF8_COMMON_CARDS, FF8_GUARDIANS } from './names.js';
 import { ff8CardId } from './places.js';
 import { FF8_SHOP_PINS, type Ff8SoldBy } from './shops.js';
-import { ff8PinsOf, FF8_SIDES } from './side-quests.js';
+import { ff8PinsOf, FF8_SIDES, ff8SideFor } from './side-quests.js';
 
 /*
  * What a tap on a thing in Items opens: what it does, where more of it is had, and the nearest place for it on the
  * Map. A thing lies in Items only while it is held, so its page tells of nothing still to come.
  */
-/** Eleven cards a level. The first five levels are enemies one meets, the next two are fights of the story, the rest one of a kind. */
-const [A_LEVEL, ENEMY_LEVELS] = [11, 5];
-
 /** Where something is by a side quest whose prize it is. */
-const sideFor = (reward: string) => FF8_SIDES.find(s => s.reward === reward);
-const pinsAt = (side: ReturnType<typeof sideFor>): Pick<ReferenceEntry, 'pins'> => {
+const pinsAt = (side: ReturnType<typeof ff8SideFor>): Pick<ReferenceEntry, 'pins'> => {
     const pins = side && ff8PinsOf(side);
     return pins && pins.length > 0 ? { pins } : {};
 };
+const needsOf = (side: ReturnType<typeof ff8SideFor>): Pick<ReferenceEntry, 'needsText'> => (side?.needs === undefined ? {} : { needsText: side.needs });
+/** Where the one that comes with the story joins; its row in the list says the same. */
+export const FF8_FIRST_TEST = 'The bottom of the Fire Cavern';
 /** What the city's shop for ammo has, rather than the one for what heals. */
 const SUPPLIES = / Ammo$|^Fuel$|^G-/;
 /** Only the shop in Timber has these. */
@@ -26,6 +26,7 @@ const TIMBER_ONLY = /^(?:Magic|GF|Draw|Item) Scroll$|^Pet Pals Vol\.[34]$/;
 const shopOf = (name: string, where: string): Ff8SoldBy | null => {
     const starts: readonly (readonly [string, Ff8SoldBy])[] = [
         ['The shop in any town.', SUPPLIES.test(name) ? 'supplies' : 'towns'], ['The pet shop in Timber.', TIMBER_ONLY.test(name) ? 'timberPets' : 'pets'],
+        ['The pet shop in Timber, once', 'pets'], ['The shop in any town, once', 'pets'],
         ['A pet shop later', 'laterPets'], ['A book shop later', 'laterBooks'], ['A shop in a city later', where.includes('Familiar') && !SUPPLIES.test(name) ? 'laterBest' : 'later'],
     ];
     return starts.find(([line]) => where.startsWith(line))?.[1] ?? null;
@@ -38,7 +39,7 @@ function itemPage({ name, does, where, uses }: Ff8ItemWords, i: number): Referen
         id: `about_${id}`, title: name, item: id, summary: does, droppedBy: 'No enemy you have met yet.',
         ...(where === undefined ? {} : { where }),
         ...(uses === undefined ? {} : { uses: [...uses] }),
-        ...(shop === null ? pinsAt(sideFor(name)) : { pins: [...FF8_SHOP_PINS[shop]] }),
+        ...(shop === null ? pinsAt(ff8SideFor(name)) : { pins: [...FF8_SHOP_PINS[shop]] }),
     };
 }
 
@@ -67,25 +68,16 @@ function guardianPage(name: string, i: number): ReferenceEntry {
     guard(words !== undefined, () => `no words for ${name}`);
     const [does, learns] = words;
     const side = FF8_SIDES.find(s => s.reward?.split(' and ').includes(name));
-    return { id: `about_guardian_${i}`, title: name, item: `guardian_${i}`, summary: does, uses: [`Worth learning: ${learns.join(', ')}`], revealWhen: { has: `guardian_${i}` }, where: side?.where ?? 'The bottom of the Fire Cavern: he joins you when you win.', ...pinsAt(side) };
+    return { id: `about_guardian_${i}`, title: name, item: `guardian_${i}`, summary: does, uses: [`Worth learning: ${learns.join(', ')}`], revealWhen: { has: `guardian_${i}` }, where: side?.where ?? FF8_FIRST_TEST, ...needsOf(side), ...pinsAt(side) };
 }
 
-/** A side quest whose prize the card is, or is among. */
-const cardSide = (name: string) => FF8_SIDES.find(s => s.reward === `${name} Card`) ?? FF8_SIDES.find(s => s.reward?.endsWith(`the ${name} Card`));
-function whereCard(name: string, i: number): string {
-    const side = cardSide(name);
-    if (side !== undefined) return side.where;
-    if (i >= FF8_COMMON_CARDS) return 'Left by the one it shows, once beaten.';
-    if (Math.floor(i / A_LEVEL) < ENEMY_LEVELS) return 'Weaken the enemy itself and use Card on it, or win it from a player.';
-    return 'Win it from a player who holds cards of its level.';
-}
 function cardPage(name: string, i: number): ReferenceEntry {
-    const [id, level] = [ff8CardId(i), Math.floor(i / A_LEVEL) + 1];
+    const [id, level] = [ff8CardId(i), Math.floor(i / FF8_CARD_LEVEL) + 1];
     return {
-        id: `about_${id}`, title: `${name} Card`, item: id, where: whereCard(name, i),
+        id: `about_${id}`, title: `${name} Card`, item: id, where: ff8WhereCard(name, i),
         summary: i < FF8_COMMON_CARDS ? `A card of level ${level} of 10. There are many of it.` : `A card of level ${level} of 10, and the only one: think before you refine it.`,
-        ...(i < FF8_COMMON_CARDS ? {} : { revealWhen: { has: id } }),
-        ...pinsAt(cardSide(name)),
+        ...(i < FF8_COMMON_CARDS ? {} : { revealWhen: { has: id }, ...needsOf(ff8CardSide(name)) }),
+        ...pinsAt(ff8CardSide(name)),
     };
 }
 

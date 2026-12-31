@@ -7,6 +7,7 @@ import { ff8FaceIcon, ff8GuardianIcon } from './icons.js';
 import { PIN_CATEGORIES } from './pin-categories.js';
 import { FF8_GUARDIANS, FF8_PEOPLE, FF8_SPELLS } from './names.js';
 import { FF8_GAME_ID, FF8_MARKS_SET, FF8_MENUS_ID, FF8_WORLD_ID } from './places.js';
+import { FF8_SETS, FF8_SET_COUNTERS } from './sets.js';
 import { ff8JunctionCounter, ff8PersonCounter, ff8SpellCounter, FF8_WHO_COUNTERS } from './source.js';
 import { FF8_GRIDS, FF8_HELD, FF8_HELD_COUNTERS, FF8_SAFE_TO_NAME } from './things.js';
 
@@ -32,6 +33,9 @@ const magicOf = (name: string, person: number): Layout => ({
     counters: FF8_SPELLS.flatMap((spell, id) => (spell === '' ? [] : [ff8SpellCounter(person, id)])),
 });
 
+/** Fewer are all needed to play with. */
+const MANY_CARDS = 20;
+
 const catalogue: Catalogue = {
     ...FF8_GUIDE,
     items: FF8_HELD,
@@ -42,7 +46,7 @@ const catalogue: Catalogue = {
         { id: 'gil', label: 'Gil' },
         { id: 'playtimeMs', label: 'Time', format: 'playtime' },
         { id: 'seedLevel', label: 'SeeD Level' },
-        { id: 'guardians', label: 'Guardian Forces' },
+        ...FF8_SET_COUNTERS,
         { id: 'cards', label: 'Cards' },
         { id: 'story', label: 'Story progress' },
         ...FF8_GUARDIANS.map((label, id) => ({ id: ff8JunctionCounter(id), label, icon: ff8GuardianIcon(id), display: who, revealWhen: { has: `guardian_${id}` } })),
@@ -53,24 +57,43 @@ const catalogue: Catalogue = {
     inventoryLayouts: [
         ...FF8_WHO_COUNTERS.flatMap((_, place) => FF8_PEOPLE.map((name, person) => cardOf(name, person, place))),
         { kind: 'counters', id: 'junctioned', title: 'Junctioned to', hideMissing: true, counters: FF8_GUARDIANS.map((_, id) => ff8JunctionCounter(id)) },
-        { kind: 'counters', id: 'journey', title: 'Journey', counters: ['playtimeMs', 'seedLevel', 'guardians', 'cards'], hideMissing: true },
+        { kind: 'counters', id: 'journey', title: 'Journey', counters: ['playtimeMs', 'seedLevel', 'cards'], hideMissing: true },
+        { kind: 'counters', id: 'sets', title: 'Collected', counters: FF8_SET_COUNTERS.map(c => c.id), hideMissing: true },
         ...(FF8_GRIDS ?? []),
         ...FF8_PEOPLE.map(magicOf),
     ],
     actorNotes: { file: FF8_FOES_FILE, reference: FF8_FOES_REFERENCE },
-    collectibles: [],
+    collectibles: FF8_SETS,
     pinRules: [],
+    /* none quotes the place: the chat is told it, and a name that another place has too is held back until both are seen */
     chips: [{
         id: 'where_next',
         label: 'Where do I go next?',
-        prompt: 'In Final Fantasy VIII I am at {location}. Where should I go next in the story? Please don’t tell me what happens there.',
+        prompt: 'I am playing Final Fantasy VIII. Where does the story want me next, from where I am now? Please don’t tell me what happens there.',
         when: { not: { at: FF8_MENUS_ID } },
+    }, {
+        id: 'battle_help',
+        label: 'Help with this fight',
+        prompt: 'I am in a fight in Final Fantasy VIII. Ask me which enemy it is if you can’t tell, then say what works on it, going by the magic and the Guardian Forces my party has now.',
+        when: { flag: 'inBattle' },
+    }, {
+        id: 'what_to_junction',
+        label: 'What should I junction?',
+        prompt: 'In Final Fantasy VIII, going by the Guardian Forces I have and the magic each of my party carries, which magic should each junction, and to what? Say which magic is better kept to cast.',
+        when: { all: [{ counter: 'guardians', gte: 1 }, { not: { flag: 'inBattle' } }] },
+    }, {
+        id: 'cards_to_refine',
+        label: 'Which cards can I spare?',
+        prompt: 'In Final Fantasy VIII, which of my cards are worth turning into items once I have Card Mod, and into what? Say which I should keep to play with.',
+        when: { all: [{ counter: 'cards', gte: MANY_CARDS }, { not: { flag: 'inBattle' } }] },
     }],
     pinCategories: [
         { id: PIN_CATEGORIES.draw, label: 'Draw points', shownByDefault: true, icon: 'bonus' },
         { id: PIN_CATEGORIES.save, label: 'Save points', shownByDefault: true, icon: 'health' },
         { id: PIN_CATEGORIES.bosses, label: 'Bosses', shownByDefault: true, icon: 'enemy', doneWord: 'Beaten' },
         { id: PIN_CATEGORIES.shops, label: 'Shops', shownByDefault: true, icon: 'npc' },
+        { id: PIN_CATEGORIES.people, label: 'People', shownByDefault: true, icon: 'npc', doneWord: 'Beaten' },
+        { id: PIN_CATEGORIES.quests, label: 'Side quests', shownByDefault: true, icon: 'secret' },
         { id: PIN_CATEGORIES.items, label: 'Items', shownByDefault: true, icon: 'item', doneWord: 'Collected' },
     ],
     variants: [],

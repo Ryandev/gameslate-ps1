@@ -4,9 +4,9 @@
 
 | Game | Builds | Map & Layers | Camera | Live on Map | Pins & Wayfind | Inventory & Missions | Ref & AI |
 |---|---|---|---|---|---|---|---|
-| [Final Fantasy VIII](README.md) | `SLUS-00892.0c172592` (shared saves), `SLUS-00908.0c172592` (unit), `SLUS-00909.0c172592` (unit), `SLUS-00910.0c172592` (shared saves) | Textured 2D · per-room | pan/zoom, 2D rotate | player (heading) | exits, items, objectives, POIs, auto-hide, notes | items (full)+gear+game icons; missions (main+side) | ref (8), chips |
+| [Final Fantasy VIII](README.md) | `SLUS-00892.0c172592` (shared saves), `SLUS-00908.0c172592` (unit), `SLUS-00909.0c172592` (unit), `SLUS-00910.0c172592` (shared saves) | Textured 2D · per-room | pan/zoom, 2D rotate | player (heading) | exits, items, objectives, POIs, auto-hide, notes | items (full)+gear+game icons; missions (main+side+collectibles) | ref (8), chips |
 
-**2.5 stars: 46%**
+**2.5 stars: 47%**
 
 Map 9 of 24, Items 4 of 9, Missions 0 of 7, Manual 5 of 14, Chat 1 of 3
 
@@ -66,6 +66,8 @@ file, compared here; it was not built here.
 - **Shops:** one mark a shop, at the counter whose script opens it, with what the player's disc has it sell; one counter in Esthar opens five, drawn side by side. What only the Familiar
   ability brings out is said apart. A mark has no times of its own. An item's "Show on Map" leads to a shop only in the steps of the story in which we know the party can
   walk there; in some others it may be possible too, and nothing is shown.
+- **Side quests and people:** a mark where a script sets the quest's bit, and at each person who plays for a rare card, found by the number the script gives the game of cards for them.
+- **Next:** a mark in each step's place but the World Map's: at the boss, at what sets the story's count, or in the middle of the ground.
 - **World Map:** 32 by 24 pieces of the game's own ground and pictures from above, 96 pixels a piece. Outline is land and
   mountains. There are four, by the story's count: the scripts change its ground beside 483, 570 and 1750.
 - **Ways in on the World Map** are pins at the disc's own spots, from when the story opens each to when it shuts it. A place
@@ -79,6 +81,8 @@ file, compared here; it was not built here.
 - **Side quests** tick by a bit that a script of the field named beside it sets, found in that field by the same test; by a
   Guardian Force that has joined; or by a thing held, a rare card too. A magazine that is held
   ticks, and one that was sold doesn't.
+- **Sets:** the 16 Guardian Forces, 110 kinds of card, 15 magazines and the 13 copies of Timber Maniacs are lists of what is left. A card counts while it is held: the game's own
+  list of those once won isn't read.
 - **Missed** is told by the discs: most towns have no field on the fourth. From the count at which its story
   begins, what lies only in them can't be done.
 - **Odin** isn't said to be missable, though Jegged says he is: his ruins and the way in are on the fourth disc, no script there asks
@@ -108,11 +112,14 @@ file, compared here; it was not built here.
   them. Its guardians are named from the hall on. Nor the small visitor of the PuPu Card, who is only ever met on the World Map.
 - **Not shown:** who has a Guardian Force, when it is somebody who isn't in the party.
 - **Not shown:** the draw points already found: the save says only whether each was drawn from lately, not that it was ever seen.
-- **Not shown:** pins for card players, for a dozen things given once by somebody the script puts in place later (three
-  magazines among them), and for one of several things given by chance.
+- **Not shown:** where in its place a side quest is, for those whose script puts somebody there only later: the May magazine, the first one, two of the strange ones, the chocobo
+  forests, the Shumi errands, one copy of Timber Maniacs, the club's Heart, three rare cards (Rinoa, Selphie and Edea), and the magazine Zone wants. They lead to the way in on the World Map, or say the place in words.
 - **Not shown:** the World Map's own draw points: the disc has a list of 128, and where each lies isn't known.
 - **Not shown:** what moves in a picture: water, smoke, people. Two places are all black by design, and a few have a black edge where the
   disc has no picture.
+- **Can be wrong:** where a card player is: the mark is where they stand as the place opens, in the room the story has them in. Some walk about, and some are there only now and then. That the card is still with them is
+  not read: one lost to somebody else moves on.
+- **Can be wrong:** Next's mark, where the story goes on by itself: it is then in the middle of the place, and its card says so.
 - **Can be wrong:** a place is as it opens the first time. One that the story changes keeps its first look, unless the game has a place of its
   own for the change, as most do. A pin in a place the story has shut stays open on that place's own Map.
 - **Can be wrong:** the World Map later in the story. Only the first of the four has been seen beside the game.

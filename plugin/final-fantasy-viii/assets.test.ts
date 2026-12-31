@@ -5,8 +5,10 @@ import { seenThrough } from '../painted-room.js';
 import { FF8_BUILDS } from './addresses.js';
 import { buildFf8Part, ff8DiscsOf, ff8ExtractorFor, ff8Parts, type Ff8Discs } from './assets.js';
 import { CHANGED, discOf, END, gives, leaves, leavesForWorld, menuPictureBytes, pieceBytes, push, stands, watches, type MadeUpDisc, type MadeUpThing } from './files.fixtures.js';
-import { FF8_WORLD_ID } from './places.js';
+import { FF8_CARDS } from './names.js';
+import { ff8CardId, FF8_WORLD_ID } from './places.js';
 import { OP } from './script.js';
+import { ff8HolderOf } from './quest-marks.js';
 
 const NOTHING = [END];
 const names: MadeUpDisc['names'] = [['Nowhere'], [0, '- Inn'], [0, '- Mill'], [0, '- Inn'], ['Harbor'], ['Deleted']];
@@ -303,6 +305,15 @@ describe('FF8-27: the shops on the Map', () => {
         expect(left?.slice(1)).toEqual(right?.slice(1));
         expect((right?.[0] ?? 0) - (left?.[0] ?? 0)).toBeGreaterThan(1);
         expect(pinsOf(counter(0, 39))).toMatchObject([{ id: 'shop_f110_line_0_0', label: 'Pet shop', context: 'Pet House. With Familiar: HP-J Scroll.' }, { id: 'shop_f110_line_0_39', label: 'Junk shop', context: 'Makes better weapons out of parts you find.' }]);
+    });
+    it('FF8-30: share a spot with whoever plays cards there, side by side, and leave room for the last one’s name', () => {
+        const zell = ff8HolderOf('Zell');
+        const both: MadeUpThing = { kind: 'line', scripts: [[...watches([0, -20, 0], [0, -40, 0]), END], NOTHING, [...push(1), [OP.openShop], ...push(zell, 0, 0, 0, 0, 0, 0), [OP.cardGame], END]] };
+        const { layer } = placeOf(made({ 114: { code: 'inn1', place: INN, things: [both] } }, { shops }).fieldMap(114));
+        const [shop, player] = ['shop_f114_line_0_1', 'who_card_zell_f114'].map(id => layer.landmarks.find(l => l.id === id));
+        expect(player).toMatchObject({ label: 'Zell’s mother', category: 'people', collectedBy: { has: ff8CardId(FF8_CARDS.indexOf('Zell')) } });
+        expect(player?.world.slice(1)).toEqual(shop?.world.slice(1));
+        expect(Math.abs((player?.world[0] ?? 0) - (shop?.world[0] ?? 0))).toBeGreaterThan(1);
     });
     it('are in the middle of the ground where the script puts nobody', () => {
         expect(pinsOf(unplaced)).toHaveLength(1);

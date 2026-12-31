@@ -148,7 +148,7 @@
     },
     "map.pointsOfInterest": {
       "state": "partial",
-      "note": "Save points and draw points. Shops and the World Map’s own draw points aren’t marked."
+      "note": "Save points, draw points and shops. The World Map’s own draw points aren’t marked."
     },
     "map.clearsFound": {
       "state": "yes",
@@ -156,7 +156,7 @@
     },
     "map.nextMarked": {
       "state": "partial",
-      "note": "On the World Map, the way in to the place the step leads to."
+      "note": "The way in on the World Map, and in the place what ends the step, or its middle where the story goes on by itself."
     },
     "map.routes": {
       "state": "no"
@@ -215,11 +215,12 @@
       "note": "Side quests say what they need, where they need something."
     },
     "missions.collectibles": {
-      "state": "no"
+      "state": "partial",
+      "note": "Guardian Forces, cards, magazines, Timber Maniacs. Not looked at yet by anybody who didn’t build it."
     },
     "missions.showOnMap": {
       "state": "partial",
-      "note": "For side quests with a way in on the World Map or a find in a place."
+      "note": "The next step and side quests. A dozen quests have only the way in on the World Map, or the place in words."
     },
     "missions.timeline": {
       "state": "na"

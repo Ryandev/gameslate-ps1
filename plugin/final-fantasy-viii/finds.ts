@@ -1,6 +1,7 @@
 import { heightAt } from '../height-shading.js';
 import type { Vec3 } from '../topdown.js';
 import type { Ff8Field } from './field-file.js';
+import { FF8_SAVE } from './addresses.js';
 import { FF8_FIRST_PLACE, ff8IsWorldField } from './places.js';
 import { ff8Opening, scanFf8Script, type Ff8Told } from './script-run.js';
 import { OP, type Ff8Thing } from './script.js';
@@ -17,6 +18,8 @@ const GOES: ReadonlyMap<number, number> = new Map([[OP.mapJump, 4], [OP.mapJump3
 const FIRST_TRAIN = 16;
 /** Two corners of three numbers. */
 const LINE_VALUES = 6;
+/** What a script puts down for a game of cards: who it is against comes first. */
+const CARD_GAME_VALUES = 7;
 
 /** The fights some scripts begin; one whose number isn't written down can't be told. */
 export const ff8ScriptedFights = (told: readonly Ff8Told[]): number[] => [
@@ -57,7 +60,22 @@ export interface Ff8Counter {
     /** By the number a script opens each with. */
     readonly shops: readonly number[];
 }
+/** Somebody or something in a field, and what its scripts do that a mark of ours can stand for. */
+export interface Ff8Spot {
+    readonly key: string;
+    /** Where it stands on a new game, or first of all where it is away then. */
+    readonly at: Vec3;
+    /** Where it stands from later counts of the story on, in their order; none for what never moves. */
+    readonly moves?: readonly { readonly from: number; readonly at: Vec3 }[];
+    /** The save's bits it sets, counted from the scripts' first variable. */
+    readonly marks: readonly number[];
+    /** What it puts the story's count to. */
+    readonly counts: readonly number[];
+    /** Whom one plays cards with there, by the number the save has for whoever holds a rare card. */
+    readonly players: readonly number[];
+}
 export interface Ff8Finds {
+    readonly spots: readonly Ff8Spot[];
     readonly counters: readonly Ff8Counter[];
     readonly fights: readonly Ff8SetFight[];
     readonly exits: readonly Ff8Exit[];
@@ -75,8 +93,8 @@ const last = ({ stack }: Pick<Ff8Told, 'stack'>, count: number): number[] | null
 const middleOf = (a: Vec3, b: Vec3): Vec3 => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2];
 
 /** Where a thing stands as the field opens. The game takes the height from the ground there, and so does this. */
-function standsAt(thing: Ff8Thing, ground: Ff8Field['ground']): Vec3 | null {
-    const placed = ff8Opening(thing).filter(c => c.op === OP.set3 || c.op === OP.set).at(-1);
+function standsAt(thing: Ff8Thing, ground: Ff8Field['ground'], story = 0): Vec3 | null {
+    const placed = ff8Opening(thing, new Map([[FF8_SAVE.story, story]])).filter(c => c.op === OP.set3 || c.op === OP.set).at(-1);
     if (!placed) return null;
     const [x, y, height] = placed.op === OP.set3 ? placed.stack.slice(-3) : placed.stack.slice(-2);
     if (x === undefined || y === undefined) return null;
@@ -154,11 +172,49 @@ function countersOf(thing: Ff8Thing, ground: Ff8Field['ground']): Ff8Counter[] {
     return [{ key: `${thing.kind}_${thing.index}`, at: thing.kind === 'line' ? lineOf(thing) : standsAt(thing, ground), shops: [...new Set(opened)] }];
 }
 
+/** Where it is at this count of the story. */
+export const ff8StandsAt = ({ at, moves = [] }: Pick<Ff8Spot, 'at' | 'moves'>, story: number): Vec3 => moves.filter(m => m.from <= story).at(-1)?.at ?? at;
+const ASKS: readonly number[] = [OP.pushWord, OP.pushSignedWord];
+/** The counts a thing's opening asks about, and the one after each: only there can it open another way. */
+export const ff8CountsAsked = (thing: Ff8Thing): number[] => {
+    const asked = thing.scripts.slice(0, 2).flatMap(code => code.flatMap(({ op, value }, i) => { const next = code[i + 1]; return ASKS.includes(op) && value === FF8_SAVE.story && next?.op === OP.push ? [next.value, next.value + 1] : []; }));
+    return [...new Set(asked)].sort((a, b) => a - b);
+};
+/** Each place it stands in, and from which count; one that is away on a new game begins with the first it comes to. */
+function placesOf(thing: Ff8Thing, ground: Ff8Field['ground']): { from: number; at: Vec3 }[] {
+    const places: { from: number; at: Vec3 }[] = [];
+    for (const from of new Set([0, ...ff8CountsAsked(thing)])) {
+        const at = standsAt(thing, ground, from);
+        if (at !== null && at.join() !== places.at(-1)?.at.join()) places.push({ from, at });
+    }
+    return places;
+}
+
+const putInto = (variable: number) => ({ op, value, stack }: Ff8Told): number[] => {
+    const put = op === OP.popByte || op === OP.popWord || op === OP.popLong ? stack.at(-1) : null;
+    return value === variable && put !== null && put !== undefined ? [put] : [];
+};
+/** What is done by itself as a field opens is no spot to go to, so only what somebody sets off counts. */
+function spotsOf(thing: Ff8Thing, ground: Ff8Field['ground']): Ff8Spot[] {
+    const told = thing.scripts.slice(2).flatMap(scanFf8Script);
+    const once = (numbers: readonly number[]): number[] => [...new Set(numbers)];
+    const spot = {
+        marks: once(told.flatMap(t => (t.marks === undefined ? [] : [t.marks]))),
+        counts: once(told.flatMap(putInto(FF8_SAVE.story))),
+        players: once(told.flatMap(t => { const who = t.op === OP.cardGame ? t.stack.at(0 - CARD_GAME_VALUES) : null; return who === null || who === undefined ? [] : [who]; })),
+    };
+    if (spot.marks.length + spot.counts.length + spot.players.length === 0) return [];
+    const line = thing.kind === 'line' ? lineOf(thing) : null;
+    const [first, ...moves] = line === null ? placesOf(thing, ground) : [{ from: 0, at: line }];
+    return first === undefined ? [] : [{ key: `${thing.kind}_${thing.index}`, at: first.at, ...(moves.length === 0 ? {} : { moves }), ...spot }];
+}
+
 export function ff8Finds(field: Ff8Field, things: readonly Ff8Thing[]): Ff8Finds {
     const others = things.filter(t => t.kind === 'other');
     const finds = things.filter(t => t.kind === 'other' || t.kind === 'line').flatMap(t => findsOf(t, field.ground));
     const allows = (thing: Ff8Thing): boolean => thing.scripts.slice(2).flatMap(scanFf8Script).some(t => t.op === OP.saveEnable && t.stack.at(-1) === 1);
     return {
+        spots: things.flatMap(t => spotsOf(t, field.ground)),
         counters: things.flatMap(t => countersOf(t, field.ground)),
         fights: things.flatMap(t => fightsOf(t, field.ground)),
         exits: exitsOf(field, things),

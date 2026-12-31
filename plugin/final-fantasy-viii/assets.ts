@@ -128,7 +128,7 @@ export class Ff8Discs {
     }
 
     /** One without a name of its own has that of the rooms its makers named alike, or else of the town they are in: of those on a disc with it, if there are any. */
-    private readonly nameOf = (field: number): string => {
+    readonly nameOf = (field: number): string => {
         const known = this.everyField().get(field);
         /* on a disc that isn't here */
         if (known === undefined) return `Field ${field}`;

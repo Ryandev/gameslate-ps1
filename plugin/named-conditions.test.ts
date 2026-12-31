@@ -2,6 +2,7 @@ import { CatalogueSchema, resolveNamedConditions, type Catalogue, type Condition
 import { describe, expect, it } from 'vitest';
 import { sotnPack } from './castlevania-sotn/pack.js';
 import { ff7Pack } from './final-fantasy-vii/pack.js';
+import { ff8Pack } from './final-fantasy-viii/pack.js';
 import plugin from './live.js';
 import { withNamedConditions } from './named-conditions.js';
 import { re2Pack } from './resident-evil-2/pack.js';
@@ -49,6 +50,14 @@ describe('LOAD-04: a condition several places share is told once', () => {
         expect(catalogue.itemGuide?.[0]).toMatchObject({ rows: [{ revealWhen: { ref: 'c0' } }], pins: [{ pinId: 'p', when: { ref: 'c0' } }, { pinId: 'q' }] });
     });
 
+    it('names one a mission’s “Show on Map” asks for', () => {
+        const pack = packOf([later]);
+        const [mission] = ff8Pack.catalogue.missions;
+        if (!mission) throw new Error('no mission');
+        const { catalogue } = withNamedConditions({ ...pack, catalogue: { ...pack.catalogue, missions: [{ ...mission, pins: [{ pinId: 'p', locationId: 'l', when: later }, { pinId: 'q', locationId: 'l' }] }] } });
+        expect(catalogue.missions[0]?.pins).toEqual([{ pinId: 'p', locationId: 'l', when: { ref: 'c0' } }, { pinId: 'q', locationId: 'l' }]);
+    });
+
     it('leaves the pack it is given alone, and hands on one that shares nothing', () => {
         const pack = packOf([later, later]);
         const before = structuredClone(pack.catalogue);
@@ -64,7 +73,7 @@ describe('LOAD-04: a condition several places share is told once', () => {
     });
 
     /* the biggest, the one with names of its own, and the two that share long ones */
-    it.each([sotnPack, ff7Pack, shPack, re2Pack].map(p => [p.id, p] as const))('%s: the app reads back just what the game wrote', (id, pack) => {
+    it.each([sotnPack, ff7Pack, ff8Pack, shPack, re2Pack].map(p => [p.id, p] as const))('%s: the app reads back just what the game wrote', (id, pack) => {
         const told = plugin.packs.find(p => p.id === id)?.catalogue;
         if (!told) throw new Error(`no pack ${id}`);
         expect(Object.keys(told.conditions ?? {}).length).toBeGreaterThan(Object.keys(pack.catalogue.conditions ?? {}).length);

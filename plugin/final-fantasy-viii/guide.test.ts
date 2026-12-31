@@ -5,7 +5,7 @@ import { FF8_ALL_GROUPS, FF8_TRACKED } from './evidence.js';
 import { FF8_HOW_TO } from './how-to.js';
 import { FF8_CARDS, FF8_GUARDIANS, FF8_ITEMS } from './names.js';
 import { ff8Pack } from './pack.js';
-import { FF8_MARKS_SET, ff8FieldLocation, ff8WayInPinId } from './places.js';
+import { FF8_MARKS_SET, ff8FieldLocation, FF8_WORLD_ID, ff8WayInPinId } from './places.js';
 import { readFf8Raw } from './raw.js';
 import { FF8_SIDE_MISSIONS, FF8_SIDES } from './side-quests.js';
 import { ff8State } from './source.js';
@@ -54,12 +54,12 @@ describe('Final Fantasy VIII’s story in steps', () => {
         }
     });
 
-    it('FF8-16: each step one walks, sails or flies to names its way in, open while the step is next', () => {
+    it('FF8-16: each step one walks, sails or flies to has its way in open while it is next, and names a mark, by which the World Map shows that way', () => {
         const walks = FF8_STEPS.filter(s => s.way !== undefined);
         expect(walks.length).toBeGreaterThan(20);
         for (const { id, way, place, until } of walks) {
             const before = FF8_STEPS[FF8_STEPS.findIndex(s => s.id === id) - 1]?.until ?? 0;
-            expect(drawn.find(s => s.id === id), id).toMatchObject({ locationId: place === 'world' ? ff8WorldUntil(until) : ff8FieldLocation(place), pinId: ff8WayInPinId(way ?? -1) });
+            expect(drawn.find(s => s.id === id), id).toMatchObject({ locationId: place === 'world' ? ff8WorldUntil(until) : ff8FieldLocation(place), pinId: place === 'world' ? ff8WayInPinId(way ?? -1) : expect.stringMatching(/^(?:next|boss)_/) });
             const known = FF8_WAYS.find(w => w.way === way);
             guardNotNull(known, `${id} has no way in`);
             expect(known.seen ?? Infinity, id).toBeLessThanOrEqual(before);
@@ -174,11 +174,12 @@ describe('Final Fantasy VIII’s side quests', () => {
             }
         }
         /* neither a Guardian Force nor the throne in the ruins is ever out of reach */
-        expect(FF8_SIDE_MISSIONS.missions.filter(m => m.section === 'Guardian Forces' && m.failed).map(m => m.id)).toEqual([]);
+        expect(FF8_SIDE_MISSIONS.missions.filter(m => m.section === 'Finding Guardian Forces').some(m => m.failed)).toBe(false);
+        expect(FF8_SIDE_MISSIONS.missions.some(m => m.section === 'Finding Guardian Forces')).toBe(true);
         expect(missionOf('occult_1')?.failed).toEqual({ counter: 'story', gte: FF8_TOWNS_SHUT });
     });
 
-    it('FF8-17: leads to a way in that is on the World Map of that time, from the day it is there', () => {
+    it('FF8-17: on the World Map leads to a way in that is there at that time, from the day it is there', () => {
         const led = FF8_SIDES.filter(s => s.way !== undefined);
         expect(led.length).toBeGreaterThan(40);
         for (const { id, way, from } of led) {
@@ -186,7 +187,7 @@ describe('Final Fantasy VIII’s side quests', () => {
             guardNotNull(known, `${id} has no way in`);
             /* a place first come to on foot has its way in later */
             const first = Math.max(from, known.seen ?? Infinity);
-            const open = (story: number) => missionOf(id)?.pins?.find(p => !p.when || says(p.when, stateAt(story)) === 'met');
+            const open = (story: number) => missionOf(id)?.pins?.filter(p => p.locationId.startsWith(FF8_WORLD_ID)).find(p => !p.when || says(p.when, { ...stateAt(story), locationId: ff8WorldUntil(story + 1) }) === 'met');
             expect(open(first), id).toEqual(expect.objectContaining({ pinId: ff8WayInPinId(known.way), locationId: ff8WorldUntil(first + 1) }));
             if (first > from) expect(open(first - 1), id).toBeUndefined();
             /* none once the way in is gone */

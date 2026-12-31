@@ -51,6 +51,11 @@ describe('FF8-26: a tap on a thing in Items', () => {
         expect(['Dark Ammo', 'Demolition Ammo', 'X-Potion', 'Combat King 004', 'Giant’s Ring'].map(title => pinAt(title, 2100))).toEqual([8, 8, 19, 18, 17].map(shop => `shop_f431_line_4_${shop}`));
         expect(pinAt('Dark Ammo', 300)).toBeUndefined();
     });
+    it('points at a shop wherever its page begins with one', () => {
+        const named = FF8_ITEM_GUIDE.filter(e => /^(?:The|A) [^,.]*shop\b/.test(e.where ?? ''));
+        expect(named.length).toBeGreaterThan(40);
+        expect(named.filter(e => !e.pins?.some(p => p.pinId.startsWith('shop_'))).map(e => `${e.title}: ${e.where}`)).toEqual([]);
+    });
     it('points at what lies in a place, by the side quest that tells of it', () => {
         expect(pinAt('Combat King 001', 430)).toBe('find_f965_other_8_0');
         expect(page('Shiva Card').where).toBe('Timber, the editors’ office');

@@ -35,7 +35,7 @@ Asked for by the maintainer. A first version, 2026-12-30, made without starting 
   names no place the story brings later, for the app lists them all. A step's words name nobody who
   is fought; Reference says who, once the player has come to that step.
 - **FF8-16** The World Map has a pin at each way into a place, from the disc's own list, shown from when the story opens it
-  and gone once the story shuts it for good. A step that is reached that way names its pin.
+  and gone once the story shuts it for good. A step reached that way has it open while it is next, and names a mark of its own place, by which the World Map marks the way in.
 - **FF8-17** Side quests tick by the save's own mark, which a script of the field named for each sets, or by what is held.
   Each is told from when it can be done, and no word of it tells more than the story has by then: what only a later part knows is a line of its own from
   that count on. A rare card ticks while it is held. One that lies only in places the last disc doesn't have reads as missed once
@@ -69,3 +69,15 @@ Asked for by the maintainer. A first version, 2026-12-30, made without starting 
 - **FF8-28** The Manual tells what came before from the start; each part of the story, and each person, waits until the story is past all that it tells. No page names
   somebody whose own page is still closed, and who somebody turns out to be is a page of its own.
 - **FF8-29** The Manual says what each limit break and each spell does, with the buttons of Zell's moves as the disc has them.
+- **FF8-30** A side quest's "Show on Map" leads on the World Map to the way in, and anywhere else to the spot itself: what lies there, the fight, whoever plays for the
+  card, or whoever or whatever a script there sets the quest's mark by. Each of those is a mark on the Map from the day the quest can be done, ticked as the quest is, and gone once
+  it is out of reach. Somebody who moves to another room as the story goes on is marked in the room they are in, and in none while they are away; none names somebody whose own page is still closed. One the disc's files give no place in the field leads to the way in alone. A quest that shuts says
+  beforehand till when, and of nothing that happens then.
+- **FF8-31** Next has a mark in the place it sends the player to: the boss's own where the step is that fight, or where a script that somebody sets off there ends the step, or else the middle
+  of the ground, and its card says which. It is drawn while that step is next, and at no other time.
+- **FF8-32** Missions lists what there is a set number of: Guardian Forces, kinds of card, magazines to find and copies of Timber Maniacs, each with where it is, ticked by what ticks
+  its side quest. No list has a side quest heading's name unless the two hold the same things. Inventory counts each, once there is one. A Guardian Force is listed by what to do for it, never by its name.
+- **FF8-33** The chat offers a question for a fight while one is on, and outside one for what to junction, once there is a Guardian Force, and which cards to spare, once there are
+  twenty. Each asks only about what the chat is told: the party's magic, the Guardian Forces and who has them, and the cards.
+- **FF8-34** Every step has a written hint in three answers: something to think about, then the place, then the step's own text with its fight's tip. One hint holds at a time, the next step's, wherever the player is.
+  The registry's file stays empty until the sdk takes a hint with a condition.

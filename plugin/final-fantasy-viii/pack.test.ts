@@ -1,5 +1,5 @@
 import fs from 'node:fs';
-import { checkCatalogue, guardNotNull, resolveNamedConditions, spoilerProblems, themeProblems, type GameState } from '@mabelguide/sdk';
+import { checkCatalogue, evaluate, guardNotNull, resolveNamedConditions, spoilerProblems, themeProblems, type GameState } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { FF8_PROGRAM, FF8_RAM, FF8_SAVE } from './addresses.js';
 import { seedFf8Console } from './console.fixtures.js';
@@ -65,6 +65,20 @@ describe('Final Fantasy VIII’s pages', () => {
         const asked = [...items, ...counters].flatMap(i => (i.icon === undefined ? [] : [i.icon]));
         expect(asked.length).toBeGreaterThan(150);
         expect(asked.filter(i => !icons.has(i))).toEqual([]);
+    });
+
+    it('FF8-33: has questions for a fight, for junctions and for cards, each only when Mabel is told what it asks about', () => {
+        const offered = (state: GameState): string[] => ff8Pack.catalogue.chips.filter(c => !c.when || evaluate(c.when, state) === 'met').map(c => c.id);
+        const at = (inBattle: boolean, counters: Record<string, number>): GameState => ({ ...stateOf(), flags: { inBattle }, counters });
+        expect(offered(at(false, { guardians: 2, cards: 20 }))).toEqual(['where_next', 'what_to_junction', 'cards_to_refine']);
+        expect(offered(at(true, { guardians: 2, cards: 20 }))).toEqual(['where_next', 'battle_help']);
+        expect(offered(at(false, { cards: 19 }))).toEqual(['where_next']);
+        /* a place shares its name with others here, and a question that quotes one is held back while any of them is unseen */
+        expect(ff8Pack.catalogue.chips.filter(c => c.prompt.includes('{location}')).map(c => c.id)).toEqual([]);
+        /* what they go by, under the names the chat is given */
+        const labels = (ff8Pack.catalogue.counters ?? []).filter(c => stateOf().counters?.[c.id] !== undefined).map(c => c.label);
+        expect(labels.filter(l => /^\w+: \w+/.test(l)).length).toBeGreaterThan(0);
+        expect(labels.filter(l => FF8_GUARDIANS.some(g => g === l)).length).toBeGreaterThan(0);
     });
 
     it('FF8-10: holds each Guardian Force’s name back until it has joined', () => {

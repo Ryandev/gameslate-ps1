@@ -13,12 +13,14 @@ interface Gated {
 }
 
 type Entry = NonNullable<Catalogue['itemGuide']>[number];
+type Pinned = Pick<Entry, 'pins'>;
+const gatesOfPins = ({ pins = [] }: Pinned): Gated[] => pins.map(({ when }) => ({ revealWhen: when }));
 /** A thing's card asks in its later places and its pins too: a shop's pin waits for the same on each of its goods. */
-const gatesOfCard = ({ rows = [], pins = [] }: Entry): Gated[] => [...rows, ...pins.map(({ when }) => ({ revealWhen: when }))];
+const gatesOfCard = (entry: Entry): Gated[] => [...(entry.rows ?? []), ...gatesOfPins(entry)];
 
 function gatesIn({ items, counters = [], missions, walkthrough, reference, itemGuide = [] }: Catalogue): Gated[] {
     const chapters = walkthrough?.chapters ?? [];
-    return [...items, ...counters, ...missions, ...chapters, ...chapters.flatMap(c => c.steps), ...reference.flatMap(s => s.entries), ...itemGuide, ...itemGuide.flatMap(gatesOfCard)];
+    return [...items, ...counters, ...missions, ...missions.flatMap(gatesOfPins), ...chapters, ...chapters.flatMap(c => c.steps), ...reference.flatMap(s => s.entries), ...itemGuide, ...itemGuide.flatMap(gatesOfCard)];
 }
 
 /** The conditions a condition is made of; none for a single test, which is no longer than a name. */
@@ -68,10 +70,10 @@ export function withNamedConditions(pack: GamePack): GamePack {
         if (!revealWhen && !done) return place;
         return { ...place, ...(revealWhen ? { revealWhen: told(revealWhen) } : {}), ...(done ? { done: told(done) } : {}) };
     };
+    const pinned = <T extends Pinned & Gated>(place: T): T => ({ ...gated(place), ...(place.pins ? { pins: place.pins.map(pin => (pin.when ? { ...pin, when: told(pin.when) } : pin)) } : {}) });
     const card = (entry: Entry): Entry => ({
-        ...gated(entry),
+        ...pinned(entry),
         ...(entry.rows ? { rows: entry.rows.map(gated) } : {}),
-        ...(entry.pins ? { pins: entry.pins.map(pin => (pin.when ? { ...pin, when: told(pin.when) } : pin)) } : {}),
     });
     const { items, counters, missions, walkthrough, reference, itemGuide, conditions = {} } = catalogue;
     const named = [...names].map(([condition, name]): [string, Condition] => {
@@ -85,7 +87,7 @@ export function withNamedConditions(pack: GamePack): GamePack {
             conditions: { ...conditions, ...Object.fromEntries(named) },
             items: items.map(gated),
             ...(counters ? { counters: counters.map(gated) } : {}),
-            missions: missions.map(gated),
+            missions: missions.map(pinned),
             ...(walkthrough ? { walkthrough: { ...walkthrough, chapters: walkthrough.chapters.map(c => ({ ...gated(c), steps: c.steps.map(gated) })) } } : {}),
             reference: reference.map(section => ({ ...section, entries: section.entries.map(gated) })),
             ...(itemGuide ? { itemGuide: itemGuide.map(card) } : {}),

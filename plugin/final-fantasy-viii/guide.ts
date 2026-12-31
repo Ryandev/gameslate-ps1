@@ -1,10 +1,11 @@
 import type { Catalogue, Condition, ReferenceSection, Walkthrough } from '@mabelguide/sdk';
 import { FF8_HOW_TO } from './how-to.js';
 import { FF8_MANUAL } from './manual.js';
-import { ff8FieldLocation, ff8WayInPinId } from './places.js';
+import { ff8FieldLocation } from './places.js';
+import { ff8StepPinId } from './quest-marks.js';
 import { FF8_SIDE_MISSIONS } from './side-quests.js';
 import { FF8_ALWAYS } from './things.js';
-import { FF8_CHAPTERS, FF8_STEPS } from './steps.js';
+import { FF8_CHAPTERS, FF8_STEPS, type Ff8Step } from './steps.js';
 import { FF8_WORLD_CONDITIONS, ff8WorldUntil } from './world-ways.js';
 
 /* The guide's words as the app's pages, and what the story's count says of them. */
@@ -14,14 +15,16 @@ const conditions: Catalogue['conditions'] = { yes: FF8_ALWAYS, ...FF8_WORLD_COND
 /** Where the count isn't read, a step is neither done nor not. */
 const isPast = (until: number): Condition => ({ counter: 'story', gte: until });
 
+const pinOf = (step: Ff8Step): { pinId?: string } => { const pinId = ff8StepPinId(step); return pinId === undefined ? {} : { pinId }; };
+
 const walkthrough: Walkthrough = {
     chapters: FF8_CHAPTERS.map(({ id, title, steps }) => ({
         id, title,
         steps: steps.map(step => ({
             id: step.id, title: step.title, text: step.text, done: isPast(step.until),
             locationId: step.place === 'world' ? ff8WorldUntil(step.until) : ff8FieldLocation(step.place),
-            /* the app marks a way in only for a step that names a pin, though that pin is on the World Map */
-            ...(step.way === undefined ? {} : { pinId: ff8WayInPinId(step.way) }),
+            /* on the World Map the app marks the way in to that place instead */
+            ...pinOf(step),
         })),
     })),
 };

@@ -179,7 +179,7 @@ describe.skipIf(DISCS.length < 4)('Final Fantasy VIII’s guide, on the four dis
         }).map(([element, name]) => `${id}: ${element}, ${name}`));
         expect(wrong).toEqual([]);
         /* and every advice that speaks of an element is in that table, with each it names */
-        const advice = [...FF8_STEPS.map(s => ({ id: s.id, words: s.fight?.tip ?? '' })), ...FF8_SIDE_SECTIONS.filter(s => s.section === 'Guardian Forces' || s.section === 'Extra fights').flatMap(s => s.sides.map(({ id, detail = '' }) => ({ id, words: detail })))];
+        const advice = [...FF8_STEPS.map(s => ({ id: s.id, words: s.fight?.tip ?? '' })), ...FF8_SIDE_SECTIONS.filter(s => s.section === 'Finding Guardian Forces' || s.section === 'Extra fights').flatMap(s => s.sides.map(({ id, detail = '' }) => ({ id, words: detail })))];
         const spoken = advice.flatMap(({ id, words }) => FF8_ELEMENTS.filter(e => new RegExp(`\\b${e}\\b`, 'i').test(words.replaceAll('Fire Cavern', ''))).map(e => `${id}: ${e}`));
         expect(spoken.sort()).toEqual(Object.entries(SAID).flatMap(([id, rows]) => rows.map(([element]) => `${id}: ${element}`)).sort());
     });

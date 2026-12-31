@@ -5,6 +5,7 @@ import { extent, type MapLandmark } from '@mabelguide/sdk';
 import { paintedCameraMatrix, paintedFloor, seenThrough, type PaintedFloor, type PaintedFrame } from '../painted-room.js';
 import type { Vec3 } from '../topdown.js';
 import { ff8ShopPinId, ff8ShopWords } from './shops.js';
+import { ff8NextPins, ff8QuestPins } from './quest-marks.js';
 import { treasurePins } from '../treasure-pins.js';
 import type { Ff8Ware } from './archive.js';
 import type { Ff8Field } from './field-file.js';
@@ -92,7 +93,7 @@ function cardOf({ label, foes }: Ff8Boss, foeOf: Ff8Naming['foeOf']): Pick<MapLa
     return first === undefined || isAllSaid ? { kind: 'poi' } : { kind: 'enemy', notes: first.key };
 }
 
-function bossPins(number: number, { field, finds }: Ff8FieldParts, { nameOf, foeOf }: Ff8Naming): { readonly at: Vec3; readonly pin: Omit<MapLandmark, 'world'> }[] {
+function bossPins(number: number, { field, finds }: Ff8FieldParts, { nameOf, foeOf }: Ff8Naming): Placed[] {
     return FF8_BOSSES.filter(b => b.field === number).flatMap(boss => {
         const { id, label, fight, since, beaten, gone, tip, twin } = boss;
         const here = finds.fights.filter(f => f.fight === fight);
@@ -109,19 +110,50 @@ function bossPins(number: number, { field, finds }: Ff8FieldParts, { nameOf, foe
     });
 }
 
-/** Shops at one counter are drawn side by side round it, this share of the ground's width apart: on one spot only the last could be tapped. */
-const BESIDE = 0.09;
-function sideBySide(at: Vec3, count: number, { ground }: Ff8Field): Vec3[] {
-    const { min, max } = extent(ground.flat().map(([x]) => x), 'the ground from side to side');
-    const step = BESIDE * (max - min);
-    return Array.from({ length: count }, (_, i): Vec3 => [at[0] + step * (i - (count - 1) / 2), at[1], at[2]]);
+/** Marks at one spot are drawn side by side, these shares of the ground's width apart, the widest that fits: on one spot only the last could be tapped. */
+const BESIDE = [0.09, 0.05, 0.03] as const;
+/** These shares of the picture's width are kept free at each side, for the last one's name; or else the marks alone are on the picture. */
+const NAME_ROOM = [0.15, 0.02] as const;
+function sideBySide(at: Vec3, count: number, { name, field: { camera, ground }, frame }: Ff8FieldParts): Vec3[] {
+    if (count === 1) return [at];
+    const across = ([0, 2] as const).map(axis => { const { min, max } = extent(ground.flat().map(corner => corner[axis]), 'the ground'); return { axis, width: max - min }; });
+    const seen = paintedCameraMatrix(camera, { scale: 1, left: frame.left, top: frame.top });
+    const fits = (place: Vec3, room: number): boolean => {
+        const spot = seenThrough(seen, place);
+        return spot !== null && spot[0] >= room * frame.width && spot[0] <= (1 - room) * frame.width && spot[1] >= 0 && spot[1] <= frame.height;
+    };
+    /* moved as little as it takes, along the ground's width or else its depth */
+    const moves = [0, ...Array.from({ length: count }, (_, i) => [-(i + 1), i + 1]).flat()];
+    for (const room of NAME_ROOM) for (const share of BESIDE) for (const { axis, width } of across) for (const moved of moves) {
+        const row = Array.from({ length: count }, (_, i): Vec3 => { const place: Vec3 = [...at]; place[axis] += share * width * (moved + i - (count - 1) / 2); return place; });
+        if (row.every(place => fits(place, room))) return row;
+    }
+    throw new Error(`${name}: no room for ${count} marks side by side`);
 }
 
-function shopPins(number: number, { field, finds }: Ff8FieldParts, sold: Ff8Naming['sold']): { readonly at: Vec3; readonly pin: Omit<MapLandmark, 'world'> }[] {
+type Placed = { readonly at: Vec3; readonly pin: Omit<MapLandmark, 'world'> };
+/** Next has one step at a time, and a person's later line takes the place of the first: such marks are never seen together. */
+const turnOf = (id: string): string => (id.startsWith('next_') ? 'next' : id.replace(/_later(?=_f\d+$)/, ''));
+/** Each on the picture, and those at one spot side by side. */
+function apart(placed: readonly Placed[], onto: ReturnType<typeof ontoPicture>, parts: Ff8FieldParts): MapLandmark[] {
+    const spots = new Map<string, { readonly world: Vec3; readonly turns: Map<string, Placed['pin'][]> }>();
+    for (const { at, pin } of placed) {
+        const world = onto(at)?.world;
+        if (world === undefined) continue;
+        const spot = spots.get(world.join()) ?? { world, turns: new Map<string, Placed['pin'][]>() };
+        spot.turns.set(turnOf(pin.id), [...(spot.turns.get(turnOf(pin.id)) ?? []), pin]);
+        spots.set(world.join(), spot);
+    }
+    return [...spots.values()].flatMap(({ world, turns }) => {
+        const places = sideBySide(world, turns.size, parts);
+        return [...turns.values()].flatMap((pins, i) => pins.map(pin => ({ ...pin, world: places[i] ?? world })));
+    });
+}
+
+function shopPins(number: number, { field, finds }: Ff8FieldParts, sold: Ff8Naming['sold']): Placed[] {
     return finds.counters.flatMap(({ key, at, shops }) => {
         const place = at ?? middleOfGround(field);
-        const places = place === null ? [] : sideBySide(place, shops.length, field);
-        return places.flatMap((spot, i) => shops.slice(i, i + 1).map(shop => ({ at: spot, pin: { id: ff8ShopPinId(number, key, shop), ...ff8ShopWords(shop, sold[shop] ?? []), kind: 'poi' as const, category: PIN_CATEGORIES.shops, tint: 'green' as const } })));
+        return place === null ? [] : shops.map(shop => ({ at: place, pin: { id: ff8ShopPinId(number, key, shop), ...ff8ShopWords(shop, sold[shop] ?? []), kind: 'poi' as const, category: PIN_CATEGORIES.shops, tint: 'green' as const } }));
     });
 }
 
@@ -138,7 +170,7 @@ function pinsOf(number: number, parts: Ff8FieldParts, naming: Ff8Naming): MapLan
         ...drawPoints.flatMap(point => at(point.at, world => treasurePins({
             id: `draw_f${number}_${point.number}`, label: point.isHidden ? 'Hidden draw point' : 'Draw point', world, kind: 'poi', category: PIN_CATEGORIES.draw, tint: 'purple', contents: spellOf(point.number),
         }))),
-        ...[...bossPins(number, parts, naming), ...shopPins(number, parts, sold)].flatMap(({ at: place, pin }) => at(place, world => [{ ...pin, world }])),
+        ...apart([...bossPins(number, parts, naming), ...shopPins(number, parts, sold), ...ff8QuestPins(number, parts.finds), ...ff8NextPins(number, parts.finds, middleOfGround(parts.field))], onto, parts),
         ...savePoints.flatMap((place, i) => at(place, (world): MapLandmark[] => [{ id: `save_f${number}_${i}`, label: 'Save point', world, kind: 'poi', category: PIN_CATEGORIES.save, tint: 'blue' }])),
         ...finds.flatMap(find => at(find.at, world => treasurePins({
             id: `find_f${number}_${find.key}`, label: 'Item', world, kind: 'poi', category: PIN_CATEGORIES.items, tint: 'yellow',
