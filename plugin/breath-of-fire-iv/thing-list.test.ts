@@ -151,7 +151,7 @@ describe('BOF4-26: where a thing is, once the story has been there', () => {
         expect(wearers(['Ryu', 'Scias', 'Fou-Lu'])).toEqual([undefined, 'Ryu,Scias']);
         expect(wearers(['Fou-Lu'])).toEqual([undefined]);
         expect(wearers(['Ryu', 'Nina', 'Cray', 'Scias', 'Ursula', 'Ershin', 'Fou-Lu'])).toEqual([undefined]);
-        const met = BOF4_STEPS.findIndex(step => step.id === 'step_back_to_ludia') + 1;
+        const met = BOF4_STEPS.findIndex(step => step.id === 'step_dragons_word') + 1;
         const at = rowsOf({ ...PLAIN, wearers: ['Ursula'] }, []);
         expect([at(after(met - 1))[0]?.needs, at(after(met))[0]?.needs]).toEqual([undefined, [['Ursula']]]);
     });
@@ -199,8 +199,10 @@ describe('BOF4-25: what was ever held', () => {
         expect(during(turnAfter('ledge'))).toEqual([0, 1, 6]);
         expect(during(turnAfter('mist') - 1)).toEqual([0, 1, 6]);
         expect(during(turnAfter('mist'))).toEqual([0, 1, 2, 5, 6]);
-        expect(during(turnAfter('crane'))).toEqual([0, 1, 2, 3, 5, 6]);
-        expect(during(turnAfter('back_to_ludia'))).toEqual([0, 1, 2, 3, 4, 5, 6]);
+        expect(during(turnAfter('castle_gate') - 1)).toEqual([0, 1, 2, 5, 6]);
+        expect(during(turnAfter('castle_gate'))).toEqual([0, 1, 2, 3, 5, 6]);
+        expect(during(turnAfter('wait_there') - 1)).toEqual([0, 1, 2, 3, 5, 6]);
+        expect(during(turnAfter('wait_there'))).toEqual([0, 1, 2, 3, 4, 5, 6]);
     });
     it('ticks each row by its own mark, in the order of the lists of what is held', () => {
         const [built] = bof4ThingList(() => PLAIN, []);

@@ -53,15 +53,15 @@ export interface Bof4ThingFacts {
     readonly price: number;
 }
 
-/** By the end of this step the player has met everybody of the party. Who can wear a thing is told from then on, and words that name one of them: any sooner would name somebody. */
-const EVERYBODY_MET = 'back_to_ludia';
+/** In this step the last of the party says who they are; the game has somebody along only after (things.disc.test.ts). Who can wear a thing is told from then on, and words that name one of them: any sooner would name somebody. */
+const EVERYBODY_MET = 'dragons_word';
 
 export const bof4Had = ({ list, item }: Pick<Bof4ThingId, 'list' | 'item'>): Condition => {
     const index = list * BOF4_HAD_PER_LIST + item;
     return { bit: { set: BOF4_HAD_SET, index: index >> 3, mask: 1 << (index & 7) } };
 };
 /** The step by whose end each has come along for certain; none for the one the game begins with. Till then only what the present party wears counts. */
-const ALONG_BY: readonly (string | null)[] = ['ledge', null, 'mist', 'crane', EVERYBODY_MET, 'mist', 'burning'];
+const ALONG_BY: readonly (string | null)[] = ['ledge', null, 'mist', 'castle_gate', 'wait_there', 'mist', 'burning'];
 /**
  * The game's own marks, and what is held or worn now: what somebody comes with, or puts on in the shop, has no mark. While others are
  * played, the rest go on wearing theirs and what they hold lies beside, so both count; what somebody not met yet will bring doesn't.

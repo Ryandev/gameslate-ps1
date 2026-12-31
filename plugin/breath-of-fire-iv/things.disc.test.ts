@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { buildBof4Part } from './assets.js';
 import { openRom, ROM, wholeGame } from './disc.fixtures.js';
 import { Bof4Disc } from './disc.js';
+import { BOF4_SAVE } from './addresses.js';
 import { BOF4_ALL_GROUPS } from './evidence.js';
 import { BOF4_PEOPLE } from './names.js';
 import { savesIn, SAVES } from './saves.fixtures.js';
@@ -80,6 +81,22 @@ describe.runIf(ROM)('BOF4-25: the things, on the disc', () => {
         expect([...at('another_road', 'Aurum'), ...at('repair', 'Aurum')]).toEqual([expect.stringMatching(/^Near Valley, in a bag/), expect.stringMatching(/^Near Valley, in a bag/)]);
         expect(at('raft', 'Scramasax')).toEqual([expect.stringMatching(/^Kyoin, for \d+ zenny in a shop, until the story goes on/)]);
         expect(at('sandflier', 'Scramasax')).toEqual([expect.not.stringContaining('Kyoin')]);
+    }, wholeGame);
+    it('BOF4-26: whoever is last to join is put in the party only by scenes after the one in which they say who they are', () => {
+        const [LAST, REGISTER, LOOK_BACK] = [BOF4_PEOPLE.indexOf('Ursula'), 0x1f, 12];
+        const disc = new Bof4Disc(openRom());
+        /* the number is loaded into a register, and the register stored into one of the party's places */
+        const joins = BOF4_PLACES.flatMap(({ files }) => files).filter(file => {
+            const { program } = disc.map(file);
+            for (let at = program.base + LOOK_BACK * 4; program.has(at + 3); at += 4) {
+                const [store, place] = [program.u32(at), (program.u32(at) & 0xffff) - BOF4_SAVE.party];
+                const loads = 0x24000000 | (((store >>> 16) & REGISTER) << 16) | LAST;
+                if (store >>> 26 === 0x28 && place >= 0 && place < BOF4_SAVE.partySlots && Array.from({ length: LOOK_BACK }, (_, i) => program.u32(at - 4 * (i + 1))).includes(loads)) return true;
+            }
+            return false;
+        });
+        /* the Plains after the meeting, the empty village, the way over the sea, and what follows it; Astana is the one that lies in ruins */
+        expect(joins.sort()).toEqual(['D111', 'D145', 'D146', 'D155', 'E018', 'M013', 'M017', 'M055', 'S030', 'S036', 'S044']);
     }, wholeGame);
     it('each have a sign, and there are not many of them', () => {
         const signs = buildBof4Part(BOF4_SIGNS_ASSET, new Bof4Disc(openRom())).flatMap(out => (out.kind === 'image' ? [out] : []));
