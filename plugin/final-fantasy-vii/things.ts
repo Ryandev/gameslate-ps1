@@ -2,6 +2,7 @@ import type { Catalogue, CatalogueSlot, Condition } from '@mabelguide/sdk';
 import { FF7_ITEM } from './addresses.js';
 import { ff7FaceIcon } from './icons.js';
 import { FF7_THING_NAMES } from './item-names.js';
+import { fromStory } from './story.js';
 
 /*
  * What can be held, by the game's own numbers and names (FF7-06). A slot is drawn only while the
@@ -13,7 +14,7 @@ export const FF7_PEOPLE = ['Cloud', 'Barret', 'Tifa', 'Aeris', 'Red XIII', 'Yuff
 const WHO_JOIN = 9;
 /** The story number each may be named from, so that their name isn't kept back once they have left. */
 const NAMED_FROM: readonly number[] = [1, 1, 48, 140, 284, 387, 446, 523, 535, 335, 335];
-export const FF7_PERSON_NAMED: readonly Condition[] = NAMED_FROM.map(gte => ({ counter: 'storyProgress', gte }));
+export const FF7_PERSON_NAMED: readonly Condition[] = NAMED_FROM.map(fromStory);
 
 /**
  * Always true. The app takes what isn't held now for unseen, and holds back every text that names it. Things

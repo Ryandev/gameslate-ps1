@@ -1,3 +1,5 @@
+import type { Condition } from '@mabelguide/sdk';
+
 /*
  * The values the fields' own scripts give the story word, off a US disc (`readFf7FieldWords`; held to it
  * by `fields.disc.test.ts`), without the makers' test rooms, which set any. Another number isn't a point
@@ -16,3 +18,9 @@ export const FF7_STORY_POINTS: ReadonlySet<number> = new Set([
     1280, 1283, 1286, 1299, 1308, 1311, 1314, 1318, 1388, 1389, 1391, 1392, 1396, 1397, 1398, 1399, 1400, 1566, 1568, 1570, 1572, 1578,
     1580, 1583, 1586, 1589, 1591, 1593, 1596, 1599, 1600, 1601, 1602, 1603, 1604, 1610, 1612, 1614, 1620, 1997, 1998, 1999,
 ]);
+
+/** Once the story has come this far. */
+export const fromStory = (gte: number): Condition => ({ counter: 'storyProgress', gte });
+
+/** Until it has. */
+export const beforeStory = (gte: number): Condition => ({ not: fromStory(gte) });

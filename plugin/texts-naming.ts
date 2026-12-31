@@ -20,22 +20,39 @@ function tidied(name: string): string {
 
 const isInWord = (char: string | undefined): boolean => char !== undefined && LETTER_OR_DIGIT.test(char);
 
-/** Whether it is there as words of its own, not inside a longer one. */
-function hasWords(text: string, name: string): boolean {
-    for (let at = text.indexOf(name); at >= 0; at = text.indexOf(name, at + 1)) {
-        if (!isInWord(text[at - 1]) && !isInWord(text[at + name.length])) return true;
+/** The last of `starts`, which go up, that isn't past `place`. */
+function lastBefore(starts: readonly number[], place: number): number {
+    let [low, high] = [0, starts.length - 1];
+    while (low < high) {
+        const middle = Math.ceil((low + high) / 2);
+        if ((starts[middle] ?? Infinity) <= place) low = middle;
+        else high = middle - 1;
     }
-    return false;
+    return low;
 }
 
 /** For one list of texts: the places in it of those that name a thing, first to last. */
 export function textsNaming(texts: readonly string[]): (name: string) => readonly number[] {
-    const plain = texts.map(folded);
+    /* one text of them all, for most names are in one or two: asking each text for each name was a tenth of the load's steps (LOAD-01) */
+    const starts: number[] = [];
+    let all = '';
+    for (const text of texts) {
+        starts.push(all.length);
+        all += `${folded(text)}\n`;
+    }
     const found = new Map<string, readonly number[]>();
     const search = (name: string): readonly number[] => {
         const words = tidied(name);
         if (words.length < FEWEST_CHARS || words === 'the') return [];
-        return plain.flatMap((text, at) => (hasWords(text, words) ? [at] : []));
+        const naming: number[] = [];
+        for (let at = all.indexOf(words); at >= 0; ) {
+            /* as words of its own, not inside a longer one; the next text is where to go on once it is */
+            const isThere = !isInWord(all[at - 1]) && !isInWord(all[at + words.length]);
+            const text = isThere ? lastBefore(starts, at) : 0;
+            if (isThere) naming.push(text);
+            at = all.indexOf(words, isThere ? (starts[text + 1] ?? all.length) : at + 1);
+        }
+        return naming;
     };
     return name => {
         const known = found.get(name) ?? search(name);

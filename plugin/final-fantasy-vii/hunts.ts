@@ -6,7 +6,8 @@ import { COLLECTIONS } from './notes/collections.js';
 import { ENEMY_SKILLS } from './notes/enemy-skills.js';
 import type { QuestEntry } from './notes/shape.js';
 import { ff7FieldLocation, FF7_LEARNED, FF7_LEARNED_SET } from './places.js';
-import { FF7_PLACE_TOLD_FROM, fromStory } from './side-missions.js';
+import { FF7_PLACE_TOLD_FROM } from './side-missions.js';
+import { fromStory } from './story.js';
 import { FF7_PEOPLE } from './things.js';
 
 /*

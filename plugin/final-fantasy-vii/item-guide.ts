@@ -6,6 +6,7 @@ import { FF7_COREL_LATER, ff7ItemPlaceOf, FF7_SECOND_VISIT, type Ff7ItemPlace } 
 import { FF7_CARRIED, FF7_FOUND, FF7_SHOP_GOODS, FF7_SHOP_LISTS } from './item-sources.js';
 import { FF7_ACCESSORY_WORDS, FF7_ARMOUR_WORDS, FF7_ITEM_WORDS, FF7_KEY_WORDS, FF7_MATERIA_WORDS, FF7_WEAPON_WORDS, type Ff7ThingWords } from './notes/item-words.js';
 import { ff7FieldLocation } from './places.js';
+import { beforeStory, fromStory } from './story.js';
 import { FF7_ITEMS } from './things.js';
 
 /*
@@ -49,18 +50,16 @@ function placeOf(field: number): Ff7ItemPlace {
     return place;
 }
 
-const storyAt = (gte: number): Condition => ({ counter: 'storyProgress', gte });
-
 /** The way there isn't shut: nothing to ask of a place that never is. */
 function isOpen({ until, unless }: Ff7ItemPlace): Condition[] {
     if (until === undefined) return [];
-    const before: Condition = { not: storyAt(until) };
+    const before: Condition = beforeStory(until);
     return [unless === undefined ? before : { any: [before, unless] }];
 }
 
 /** `more`: that it isn't taken, or that a shop still has these goods. */
 function thereNow(place: Ff7ItemPlace, from: number, more: readonly Condition[]): Condition {
-    const all = [storyAt(from), ...isOpen(place), ...more];
+    const all = [fromStory(from), ...isOpen(place), ...more];
     const [only] = all;
     return all.length === 1 && only ? only : { all };
 }
@@ -80,7 +79,7 @@ function sold(pinId: string, list: number): Source {
     guardNotNull(field, `"${pinId}" is no pin of a shop`);
     const place = placeOf(Number(field));
     const from = NEW_LISTS.has(list) ? Math.max(place.from, NEW_GOODS_FROM) : place.from;
-    return { how: 'sold', place, from, pinId, locationId: ff7FieldLocation(Number(field)), when: thereNow(place, from, isOld(list) ? [{ not: storyAt(NEW_GOODS_FROM) }] : []) };
+    return { how: 'sold', place, from, pinId, locationId: ff7FieldLocation(Number(field)), when: thereNow(place, from, isOld(list) ? [beforeStory(NEW_GOODS_FROM)] : []) };
 }
 
 /** Every source by its thing: made in one pass, for the app gives a plugin little time to load (LOAD-01). */
@@ -183,11 +182,13 @@ const TRAIT_WORDS: readonly (readonly [keyof typeof FF7_WEAPON_TRAITS, string])[
     ['noGrowth', 'Materia in it doesn’t grow.'],
 ];
 
+const weaponsWith = (trait: keyof typeof FF7_WEAPON_TRAITS): readonly number[] => FF7_WEAPON_TRAITS[trait];
+
 function weaponWords(number: number): Ff7ThingWords {
     const own = FF7_WEAPON_WORDS[number];
     const kind = WEAPON_KINDS.filter(k => k.first <= number).at(-1);
     guardNotNull(kind, `${number} is no weapon`);
-    const traits = TRAIT_WORDS.filter(([trait]) => FF7_WEAPON_TRAITS[trait].some(n => n === number)).map(([, words]) => words);
+    const traits = TRAIT_WORDS.filter(([trait]) => weaponsWith(trait).includes(number)).map(([, words]) => words);
     return { ...own, does: [kind.what, ...(own?.does ? [own.does] : []), ...traits].join(' ') };
 }
 

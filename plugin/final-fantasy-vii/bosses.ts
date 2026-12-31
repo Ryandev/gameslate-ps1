@@ -7,6 +7,7 @@ import { ff7StepDone, ff7StepFight, ff7StepReached } from './guide.js';
 import { COLLECTIONS } from './notes/collections.js';
 import { PIN_CATEGORIES } from './pin-categories.js';
 import { ff7SideStatus } from './side-missions.js';
+import { fromStory } from './story.js';
 
 /** What the guide says of a fight, from when it may be told, and when it is over. */
 export interface Ff7BossTold {
@@ -20,17 +21,15 @@ export interface Ff7BossTold {
 
 type Told = Pick<Ff7BossFight, 'id' | 'label' | 'step' | 'quest' | 'tip' | 'over' | 'mark' | 'gone'>;
 
-const storyAt = (gte: number): Condition => ({ counter: 'storyProgress', gte });
-
 /** Past it, and never fought: one that was won stays, as beaten. */
 function missedOf({ mark, gone }: Pick<Ff7BossFight, 'mark' | 'gone'>): Condition | undefined {
     if (gone === undefined || mark === undefined) return undefined;
-    return { all: [typeof gone === 'number' ? storyAt(gone) : ff7Marked(gone), { not: ff7Marked(mark) }] };
+    return { all: [typeof gone === 'number' ? fromStory(gone) : ff7Marked(gone), { not: ff7Marked(mark) }] };
 }
 
 function overOf({ step, over, mark }: Pick<Ff7BossFight, 'step' | 'over' | 'mark'>): Condition | undefined {
     if (mark !== undefined) return ff7Marked(mark);
-    if (over !== undefined) return storyAt(over);
+    if (over !== undefined) return fromStory(over);
     return step === undefined ? undefined : ff7StepDone(step);
 }
 

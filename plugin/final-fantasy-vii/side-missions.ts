@@ -6,6 +6,7 @@ import type { QuestEntry } from './notes/shape.js';
 import { SIDE_QUESTS } from './notes/side-quests.js';
 import { FF7_MARKS_SET, ff7FieldLocation } from './places.js';
 import { ff7QuestPlaces, type Ff7QuestPlace } from './quest-spots.js';
+import { beforeStory, fromStory } from './story.js';
 
 /*
  * The side quests Missions lists: those of the guide's lists that something in the save ticks (FF7-25).
@@ -27,8 +28,6 @@ const anyBit = (index: number, mask: number): Condition => ({ bit: { set: FF7_MA
 
 const pinAt = ({ index, bit, field }: Place): Pick<Shown, 'pin'> =>
     field === undefined ? {} : { pin: { locationId: ff7FieldLocation(field), pinId: `find_f${field}_${index}_${bit}` } };
-/** Once the story has come this far. */
-export const fromStory = (gte: number): Condition => ({ counter: 'storyProgress', gte });
 
 const taken = (from: number, place: Place): Shown => ({ from, done: ff7Marked(place), ...pinAt(place) });
 /** Taken where the script marks it, or held: some shared saves were edited to hold everything. */
@@ -245,7 +244,7 @@ type Mission = Catalogue['missions'][number];
 /** While the quest is at this one of its places; nothing for one that never moves. */
 export function atQuestPlace({ from, until }: Pick<Ff7QuestPlace, 'from' | 'until'>): Condition | undefined {
     if (from !== undefined) return fromStory(from);
-    return until === undefined ? undefined : { not: fromStory(until) };
+    return until === undefined ? undefined : beforeStory(until);
 }
 
 function pinOf(place: Ff7QuestPlace): NonNullable<Mission['pins']>[number] {

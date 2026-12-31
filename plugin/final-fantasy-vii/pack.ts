@@ -23,14 +23,11 @@ const FULL_LIMIT = 255;
 const LOW = 0.25;
 
 const enemyNames = Object.fromEntries(FF7_ENEMY_NAMES.map((name, i) => [String(i), name]));
-/** The most elements any enemy on the disc is weak to (`fields.disc.test.ts`). */
-const MOST_WEAK = 3;
-/** "Ice and Holy", for each set of elements the state can give as bits. */
-const weaknesses = Object.fromEntries(
-    Array.from({ length: 1 << FF7_ELEMENTS.length }, (_, mask) => [String(mask), FF7_ELEMENTS.filter((_, i) => (mask & (1 << i)) !== 0)] as const)
-        .filter(([, elements]) => elements.length > 0 && elements.length <= MOST_WEAK)
-        .map(([mask, elements]) => [mask, elements.join(' and ')]),
-);
+/** "Ice and Holy", for a set of elements as the state gives it: a bit for each of `FF7_ELEMENTS`. */
+const elementsIn = (mask: number): string => FF7_ELEMENTS.filter((_, i) => (mask & (1 << i)) !== 0).join(' and ');
+/** The sets the disc's enemies are weak to (`fields.disc.test.ts`): a card's words are all told at the start, once for each enemy of a fight. */
+const WEAK_TO = [1, 2, 4, 8, 9, 32, 33, 41, 64, 128, 129, 132, 160, 256, 257, 384];
+const weaknesses = Object.fromEntries(WEAK_TO.map(mask => [String(mask), elementsIn(mask)]));
 
 const who = Object.fromEntries(FF7_PEOPLE.map((name, i) => [String(i), name]));
 
@@ -214,7 +211,7 @@ function battleFacts({ counters = {} }: GameState): string[] {
     const enemies = ENEMIES.flatMap(n => {
         const [hp, maxHp, level] = [counters[`enemy${n}Hp`], counters[`enemy${n}MaxHp`], counters[`enemy${n}Level`]];
         if (hp === undefined || hp === 0) return [];
-        const weak = weaknesses[String(counters[`enemy${n}Weak`])];
+        const weak = elementsIn(counters[`enemy${n}Weak`] ?? 0);
         return [`${enemyName(counters, n) ?? `enemy ${n}`} (level ${level}${weak ? `, weak to ${weak}` : ''}) ${hp}/${maxHp} HP`];
     });
     return enemies.length > 0 ? [`in battle with ${enemies.join(', ')}`] : ['in battle'];

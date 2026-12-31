@@ -441,7 +441,7 @@ describe.runIf(file !== undefined)('Final Fantasy VII: a real disc', () => {
             const shown = ff7Pack.catalogue.counters.find(c => c.id === 'enemy1Weak')?.display ?? {};
             const masks = kinds.map(k => FF7_ELEMENTS.reduce((mask, _, i) => (k.affinities.some(a => a.what === i && a.how === FF7_ENEMY.weak) ? mask | (1 << i) : mask), 0)).filter(mask => mask !== 0);
             expect(masks.length).toBeGreaterThan(100);
-            expect(masks.filter(mask => !shown[String(mask)])).toEqual([]);
+            expect(Object.keys(shown).map(Number)).toEqual([...new Set(masks)].sort((a, b) => a - b));
         });
     });
 

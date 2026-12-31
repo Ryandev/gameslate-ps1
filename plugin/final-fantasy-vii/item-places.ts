@@ -105,10 +105,8 @@ export const FF7_SECOND_VISIT: Ff7ItemPlace = { ...place('in', 'the Shinra build
 /** What the boy or the seller there has only once the train has come (field 454's script asks for its mark): the race for it begins at this number. */
 export const FF7_COREL_LATER: Ff7ItemPlace = { ...place('in', 'North Corel, on a later visit', 1108, []) };
 
-/** By each run's first field, highest first, so the first run that starts at or before a field is the only one that can hold it. */
-const RUNS = FF7_ITEM_PLACES.flatMap(where => where.fields.map(([first, last]) => ({ first, last, where }))).sort((a, b) => b.first - a.first);
+/** The place of each field, by its number. */
+const PLACE_AT: (Ff7ItemPlace | undefined)[] = Array.from({ length: 1 + FF7_ITEM_PLACES.flatMap(where => where.fields).reduce((most, [, last]) => Math.max(most, last), 0) });
+for (const where of FF7_ITEM_PLACES) for (const [first, last] of where.fields) PLACE_AT.fill(where, first, last + 1);
 
-export function ff7ItemPlaceOf(field: number): Ff7ItemPlace | undefined {
-    const run = RUNS.find(({ first }) => first <= field);
-    return run && field <= run.last ? run.where : undefined;
-}
+export const ff7ItemPlaceOf = (field: number): Ff7ItemPlace | undefined => PLACE_AT[field];

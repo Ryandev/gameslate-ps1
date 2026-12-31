@@ -2,6 +2,7 @@ import type { Condition } from '@mabelguide/sdk';
 import { FF7_BANK_BYTES, type FF7_MARKS } from './addresses.js';
 import type { Ff7Mark } from './field-finds.js';
 import { ff7FieldLocation, FF7_SEABED_ID, FF7_SNOWFIELD_ID, FF7_WORLD_ID } from './places.js';
+import { fromStory } from './story.js';
 
 /*
  * What shows each step of the walkthrough is over. The story word (`storyProgress`) only rises, and the
@@ -315,10 +316,9 @@ const locationsOf = (at: NonNullable<StepShown['at']>[number]): string[] => {
 
 /** What shows the story is past the step: true of every step before it too, for the story runs one way. */
 export function pastFf7Step({ story, from, at, mark }: StepShown): Condition[] {
-    const storyAt = (gte: number): Condition => ({ counter: 'storyProgress', gte });
     return [
-        ...(story === undefined ? [] : [storyAt(story)]),
-        ...(from === undefined || at === undefined ? [] : [{ all: [storyAt(from), { any: at.flatMap(locationsOf).map(id => ({ at: id })) }] }]),
-        ...(from === undefined || mark === undefined ? [] : [{ all: [storyAt(from), { flag: mark }] }]),
+        ...(story === undefined ? [] : [fromStory(story)]),
+        ...(from === undefined || at === undefined ? [] : [{ all: [fromStory(from), { any: at.flatMap(locationsOf).map(id => ({ at: id })) }] }]),
+        ...(from === undefined || mark === undefined ? [] : [{ all: [fromStory(from), { flag: mark }] }]),
     ];
 }

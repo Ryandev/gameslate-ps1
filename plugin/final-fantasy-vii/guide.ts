@@ -1,4 +1,4 @@
-import { guard, type Catalogue, type Condition, type ReferenceEntry, type ReferenceSection, type Walkthrough } from '@mabelguide/sdk';
+import { guardNotNull, type Catalogue, type Condition, type ReferenceEntry, type ReferenceSection, type Walkthrough } from '@mabelguide/sdk';
 import { textsNaming } from '../texts-naming.js';
 import { ff7Marked } from './find-pins.js';
 import { COLLECTIONS } from './notes/collections.js';
@@ -7,11 +7,12 @@ import { HOW_TO } from './notes/how-to.js';
 import { SKILLS_DO, SUMMONS_DO } from './notes/moves.js';
 import type { Fight, GuideStep, QuestEntry, QuestList } from './notes/shape.js';
 import { SIDE_QUESTS } from './notes/side-quests.js';
-import { FF7_PLACE_TOLD_FROM, FF7_SIDE_MISSIONS, ff7SideStatus, fromStory } from './side-missions.js';
+import { FF7_PLACE_TOLD_FROM, FF7_SIDE_MISSIONS, ff7SideStatus } from './side-missions.js';
 import { WALKTHROUGH } from './notes/walkthrough.js';
 import { ff7FieldLocation } from './places.js';
 import { FF7_STEP_GOALS, ff7GoalPin } from './step-goals.js';
 import { FF7_STEP_PLACE, FF7_STEP_SHOWN, pastFf7Step, type StepShown } from './steps.js';
+import { fromStory } from './story.js';
 
 /*
  * The guide's words (`notes/`) as the app's pages, and what the save says of them. A step's
@@ -20,17 +21,32 @@ import { FF7_STEP_PLACE, FF7_STEP_SHOWN, pastFf7Step, type StepShown } from './s
 
 const STEPS: readonly GuideStep[] = WALKTHROUGH.flatMap(c => c.steps);
 
-const SHOWN: readonly StepShown[] = STEPS.map(s => FF7_STEP_SHOWN[s.id] ?? {});
+/** The steps something shows the end of, by their place among all of them. */
+const SHOWN: readonly { readonly at: number; readonly shown: StepShown }[] = STEPS.flatMap(({ id }, at) => {
+    const shown = FF7_STEP_SHOWN[id];
+    return shown ? [{ at, shown }] : [];
+});
+/** Those that a place or a mark shows before the story number moves on, each with its conditions: made once, for many steps ask for them. */
+const ELSEWHERE = SHOWN.flatMap(({ at, shown: { story: _story, ...elsewhere } }) => (elsewhere.from === undefined ? [] : [{ at, from: elsewhere.from, past: pastFf7Step(elsewhere) }]));
 
 /**
  * Everything that shows the story has gone past step `at`. The story word only rises, so the lowest value it can be over by stands for
  * every later one, and for a place told only from that value on: written out for each step, they were a third of all this plugin holds.
  */
-function pastFrom(at: number): Condition[] {
-    const later = SHOWN.slice(at);
-    const lowest = later.reduce((low, { story = Infinity }) => Math.min(low, story), Infinity);
-    const sooner = later.flatMap(({ story: _story, ...elsewhere }) => ((elsewhere.from ?? Infinity) < lowest ? pastFf7Step(elsewhere) : []));
-    return [...(lowest === Infinity ? [] : pastFf7Step({ story: lowest })), ...sooner];
+function findPastFrom(at: number): Condition[] {
+    let lowest = Infinity;
+    for (const { at: later, shown } of SHOWN) if (later >= at && shown.story !== undefined && shown.story < lowest) lowest = shown.story;
+    const past = lowest === Infinity ? [] : [fromStory(lowest)];
+    for (const e of ELSEWHERE) if (e.at >= at && e.from < lowest) for (const shown of e.past) past.push(shown);
+    return past;
+}
+
+/** That the story is past a step, by the step's place. Items, fights and quests ask it of the same steps, so each is made once. */
+const PAST = new Map<number, Extract<Condition, { any: unknown }>>();
+function pastFrom(at: number): Extract<Condition, { any: unknown }> {
+    const past = PAST.get(at) ?? { any: findPastFrom(at) };
+    PAST.set(at, past);
+    return past;
 }
 
 /**
@@ -44,7 +60,7 @@ const STORY_READ: Condition = { any: [{ counter: 'storyProgress', gte: 0 }] };
 function doneOf(step: GuideStep): Pick<Walkthrough['chapters'][number]['steps'][number], 'done'> {
     const shown = FF7_STEP_SHOWN[step.id];
     if (shown === undefined) return {};
-    const over: Condition = { any: [...(shown.holds ?? []).map(has => ({ has })), ...(shown.ends ? [ff7Marked(shown.ends)] : []), ...pastFrom(STEPS.indexOf(step))] };
+    const over: Condition = { any: [...(shown.holds ?? []).map(has => ({ has })), ...(shown.ends ? [ff7Marked(shown.ends)] : []), ...pastFrom(stepAt(step.id)).any] };
     /* `not` keeps a step that isn't over "not tracked" too: `all` alone would call it not done */
     return { done: { any: [{ all: [STORY_READ, over] }, { not: STORY_READ }] } };
 }
@@ -55,9 +71,10 @@ function placeOf(step: GuideStep): { locationId?: string; pinId?: string } {
     return { locationId: typeof place === 'number' ? ff7FieldLocation(place) : place, ...(step.id in FF7_STEP_GOALS ? { pinId: ff7GoalPin(step.id) } : {}) };
 }
 
+const AT = new Map<string, number>(STEPS.map(({ id }, at) => [id, at]));
 function stepAt(id: string): number {
-    const at = STEPS.findIndex(step => step.id === id);
-    guard(at >= 0, () => `the walkthrough has no step ${id}`);
+    const at = AT.get(id);
+    guardNotNull(at, () => `the walkthrough has no step ${id}`);
     return at;
 }
 
@@ -133,8 +150,9 @@ const lists = LISTS.filter(({ id }) => id in JOINED || !Object.values(JOINED).fl
 
 /** The player has come to step `at`: the last one before it that anything shows is over. Always so for the first. */
 function reached(at: number): Pick<ReferenceEntry, 'revealWhen'> {
-    const before = STEPS.slice(0, at).filter(s => FF7_STEP_SHOWN[s.id] !== undefined).at(-1);
-    return before === undefined ? {} : { revealWhen: { any: pastFrom(STEPS.indexOf(before)) } };
+    let before: number | undefined;
+    for (const shown of SHOWN) if (shown.at < at) before = shown.at;
+    return before === undefined ? {} : { revealWhen: pastFrom(before) };
 }
 
 const stepsNaming = textsNaming(STEPS.map(step => `${step.title} ${textOf(step)}`));
