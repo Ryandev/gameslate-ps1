@@ -20,6 +20,11 @@ The US release, `SLUS-00923`, build id `SLUS-00923.54c92e07`. Our copy is the wh
 `d72f2904f666992563f5c8f85a1dcf4236be1ee0`, from `mabel drive sha1` (2026-12-30). Everything is read from the player's own disc on their PC: the rooms' files, the file of the
 game's map and the program. No shape, place or table of the game is in this repository.
 
+**The standard copy, the one Redump lists, isn't read yet:** its sha1 is `c5993ac3ea6efb4181554aa32d8749a7f728a7ad`, and the app refuses it. Ours is
+as long, and five of its 307,043 sectors are damaged: their own checksums are wrong, and the codes beside them can't mend them (2026-12-31). They are one each in
+`STAGE1/R11B.BSS` and `STAGE4/DOOR4B.DO4`, two in the film `INS06.STR` and one in `OPN.STR`. Every other sector with a checksum has the right one, but for the last 150, which are
+blank in ours without any. So ours can't be turned into the standard copy to show that the rest is the same. A copy with that sha1, read once, would settle it.
+
 ### Where the facts come from
 
 - **[biorand/biohazard-utils](https://github.com/biorand/biohazard-utils)** (MIT, read at `6095aee`), for how a room's file is packed.
@@ -91,6 +96,7 @@ One walkthrough for the whole story, with a list of detours.
 - **Can be wrong:** raised floor with nothing under it is taken for floor, for most raised streets have no shape in their file. Where that would run on without end, as in 400 and
   510, only what has a shape under it is drawn.
 - **Not supported:** the game beside the main one, other countries' releases, and the versions for other machines.
+- **Not supported:** the standard copy of the disc (Builds). Only a copy byte for byte like ours is read, so most people's is refused, and the app says why.
 
 ## Verification
 
