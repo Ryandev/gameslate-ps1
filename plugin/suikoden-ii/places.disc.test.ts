@@ -1,0 +1,94 @@
+import crypto from 'node:crypto';
+import { guardNotNull } from '@mabelguide/sdk';
+import { describe, expect, it } from 'vitest';
+import { SUIKODEN2_BUILD } from './addresses.js';
+import { buildSuikoden2Part, suikoden2Assets } from './assets.js';
+import { openRom, ROM, romInput, wholeGame } from './disc.fixtures.js';
+import { suikoden2Path, Suikoden2Disc } from './disc.js';
+import { blockedCells } from './ground.js';
+import { paintSuikoden2Ground } from './paint.js';
+import { SUIKODEN2_PLACES, SUIKODEN2_SCENES, SUIKODEN2_WORLDS } from './places.js';
+import { readSuikoden2Events } from './script.js';
+import { waysOf } from './ways.js';
+
+const FILES = [...SUIKODEN2_PLACES.flatMap(p => p.files), ...SUIKODEN2_SCENES].sort();
+
+describe('Suikoden II’s disc', () => {
+    it.runIf(ROM)('SUIKO2-08: is the US release, by its program, and every place on it is one of ours or a scene', () => {
+        const disc = openRom();
+        expect(disc.buildId).toBe(SUIKODEN2_BUILD);
+        const program = disc.findFile('SLUS_009.58');
+        guardNotNull(program, 'no program');
+        expect(crypto.createHash('sha256').update(disc.readRange(program.lba, program.size)).digest('hex')).toBe('7775119b84e9467a510a62f31543cc346b112a5b788943d535f28179b657f7d1');
+        expect(FILES).toHaveLength(233);
+        expect(FILES.filter(file => disc.findFile(suikoden2Path(file)) === null)).toEqual([]);
+        /* the last of each zone has none after it */
+        const last = new Map(FILES.map(file => [file.charAt(1), Number(file.slice(2))]));
+        expect([...last].filter(([zone, number]) => disc.findFile(suikoden2Path(`V${zone}${String(number + 1).padStart(2, '0')}`)) !== null)).toEqual([]);
+    }, wholeGame);
+
+    it.runIf(ROM)('SUIKO2-02: every ground on it is painted, and every script on it is read to its end', () => {
+        const disc = new Suikoden2Disc(openRom());
+        const count = { grounds: 0, events: 0 };
+        const empty: string[] = [];
+        for (const file of FILES) {
+            const area = disc.area(file);
+            const seen = new Set<number>();
+            for (const screen of area.screens()) {
+                count.events += readSuikoden2Events(area, screen).length;
+                if (seen.has(screen.ground.at)) continue;
+                seen.add(screen.ground.at);
+                count.grounds++;
+                const { pixels } = paintSuikoden2Ground(screen.ground);
+                if (!pixels.some(byte => byte !== 0)) empty.push(`${file} ${screen.number}`);
+            }
+        }
+        expect(empty).toEqual([]);
+        expect(count.grounds).toBeGreaterThan(450);
+        expect(count.events).toBe(21_613);
+    }, wholeGame);
+
+    it.runIf(ROM)('SUIKO2-03: wherever the party is set down it can stand', () => {
+        const disc = new Suikoden2Disc(openRom());
+        const missed = new Set<string>();
+        let arrivals = 0;
+        for (const file of SUIKODEN2_PLACES.flatMap(p => p.files)) {
+            const area = disc.area(file);
+            const screens = area.screens().map(screen => ({ ...screen, events: readSuikoden2Events(area, screen) }));
+            for (const { number, ground } of screens) {
+                const [blocked, width] = [blockedCells(ground), ground.width * 2];
+                for (const { place, screen, x, y } of screens.flatMap(s => s.events).filter(e => e.commands.length <= 10).flatMap(e => waysOf(e))) {
+                    if (place !== null || screen !== number) continue;
+                    arrivals++;
+                    if (blocked[(y - 1) * width + x - 1] === 1 || blocked[(y - 1) * width + x] === 1) missed.add(`${file} ${number}`);
+                }
+            }
+        }
+        expect(arrivals).toBeGreaterThan(1300);
+        /* doorways that are half in the wall: of 1,416 arrivals, twelve */
+        expect([...missed].sort()).toEqual(['VB12 3', 'VB12 4', 'VC06 1', 'VC10 0', 'VH12 1', 'VI12 0', 'VI12 1', 'VK02 3', 'VK02 4']);
+    }, wholeGame);
+
+    it.runIf(ROM)('SUIKO2-04: every way out leads to a named place but seven, which go to a scene; every treasure has the disc’s name for it', () => {
+        const inputs = [romInput()];
+        const layers = suikoden2Assets.listAssets(inputs, 'files').assets.filter(a => !a.id.startsWith('picture-')).flatMap(a => suikoden2Assets.buildAsset(a.id, inputs)).flatMap(o => (o.kind === 'location' ? (o.location.map?.layers ?? []) : []));
+        const pins = layers.flatMap(l => l.landmarks);
+        expect(new Set(pins.map(p => p.id)).size).toBe(pins.length);
+        expect(pins.filter(p => p.label === 'Way out').map(p => p.id)).toHaveLength(7);
+        expect(pins.filter(p => /something/.test(p.context ?? '')).map(p => p.id)).toEqual([]);
+        expect(pins.filter(p => p.id.startsWith('treasure') && !p.id.endsWith('_taken')).length).toBeGreaterThan(150);
+    }, wholeGame);
+
+    it.runIf(ROM)('SUIKO2-09: the World Map’s parts are whole pictures, each with the places that are gone into from it', () => {
+        const disc = new Suikoden2Disc(openRom());
+        const names = (id: string): string[] => buildSuikoden2Part(id, disc).flatMap(o => (o.kind === 'location' ? (o.location.map?.layers ?? []) : [])).flatMap(l => l.landmarks).filter(p => p.kind === 'exit').map(p => p.label).sort();
+        expect(names('world-b')).toEqual(['Mercenary Fortress', 'North Sparrow Pass', 'Radat', 'Ryube', 'Toto']);
+        expect(SUIKODEN2_WORLDS.filter(w => names(w.id).length < 3).map(w => w.id)).toEqual([]);
+        for (const { id } of SUIKODEN2_WORLDS) {
+            const image = buildSuikoden2Part(`picture-${id}`, disc).find(o => o.kind === 'image');
+            guardNotNull(image?.kind === 'image' ? image : null, `no picture of ${id}`);
+            const { pixels } = image?.kind === 'image' ? image : { pixels: new Uint8Array() };
+            expect(pixels.every((byte, i) => i % 4 !== 3 || byte === 255)).toBe(true);
+        }
+    }, wholeGame);
+});

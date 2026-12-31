@@ -14,10 +14,10 @@ import { WORLD_TILES, type SuikodenWorld, type SuikodenWorldPoint } from './worl
  * A screen on the Map is the game's own ground, seen as the game shows it: from above, up is up. The state's place is
  * (x, 0, y) in halves of a tile, and in whole tiles on the World Map, so a layer only makes it larger.
  */
-const FLOOR = '#3b3358';
+export const FLOOR = '#3b3358';
 const WALL = '#e6d9b8';
 const WALL_WIDTH = 2.2;
-const LAND = '#4c5a3c';
+export const LAND = '#4c5a3c';
 const MIN_PINS = 3;
 const TREASURE = 'Treasure';
 /** A small screen's pixels are drawn double, so the app's own smoothing keeps their edges. */
@@ -27,7 +27,7 @@ interface Frame {
     readonly scale: number;
     readonly viewBox: [number, number];
 }
-const frameOf = (width: number, height: number): Frame => {
+export const frameOf = (width: number, height: number): Frame => {
     const scale = VIEW_WIDTH / Math.max(width, height);
     return { scale, viewBox: [width * scale, height * scale] };
 };
@@ -61,7 +61,7 @@ export function outlineOf(cells: Uint8Array, width: number, height: number, scal
     };
 }
 
-function drawingOf(cells: Uint8Array, width: number, height: number, { scale, viewBox }: Frame, fill: string): FloorplanDrawingOutput {
+export function drawingOf(cells: Uint8Array, width: number, height: number, { scale, viewBox }: Frame, fill: string): FloorplanDrawingOutput {
     const outline = outlineOf(cells, width, height, scale);
     const isEmpty = outline.fill.length === 0;
     return {
@@ -71,7 +71,7 @@ function drawingOf(cells: Uint8Array, width: number, height: number, { scale, vi
     };
 }
 
-const cornersFor = (id: string, pins: readonly MapLandmark[], width: number, height: number): MapLandmark[] => {
+export const cornersFor = (id: string, pins: readonly MapLandmark[], width: number, height: number): MapLandmark[] => {
     const corners: Vec3[] = [[0, 0, 0], [width, 0, 0], [0, 0, height]];
     return corners.slice(0, Math.max(0, MIN_PINS - pins.length)).map((world, i): MapLandmark => ({ id: `cal_${id}_${i}`, label: 'Map corner', world, kind: 'calibration' }));
 };
