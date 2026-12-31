@@ -587,8 +587,10 @@ first session (the maintainer approved it as overnight work, 2026-12-16).
   relic, card and heirloom grids, which are Alucard's, and keeps the sub-weapons (`source.test.ts`).
   _(the lead's pass, 2026-12-26: all five relics of Vlad at 1 min 16 s)_
 - **SOTN-122** On the pad of How to Play a button that does nothing until a relic is found says "?" and that it takes
-  something not found yet, at every spoiler level, and its move once the relic is held. It never says "?" while Richter
-  is played, whose buttons no relic wakes, nor for a spell not cast yet (`manual.test.ts`). _(mabelguide#540: the
+  something not found yet, and its move once the relic is held; with spoilers at Everything it says its move from the
+  start, with the relic named as not found yet. Mabel draws both from the move's own row (the core's PADREF-100 to 103);
+  the pack writes no "?" row. Neither shows while Richter is played, whose buttons no relic wakes, nor for a spell not
+  cast yet (`manual.test.ts`). _(mabelguide#540: the
   ticket's Controls page asks for it; L1, R1 and R2 were drawn faint and couldn't be tapped)_
 - **SOTN-123** A step of the walkthrough that names a pin has one pin on its castle's Whole map, in its own area's
   square, with the name, picture and reveal of its Local map's pin. A fight's or a lever's is drawn only while Next is
