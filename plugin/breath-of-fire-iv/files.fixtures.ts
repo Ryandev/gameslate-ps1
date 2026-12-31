@@ -1,5 +1,7 @@
 import { BOF4_STOCK } from './keepers.js';
 import { BOF4_GAME_PROGRAM, BOF4_HEADERS, BOF4_NAMES, BOF4_PARTS } from './addresses.js';
+import { BOF4_FIGHT_PART, BOF4_HARMS } from './foes.js';
+import { BOF4_LISTS } from './program.js';
 
 /* Made-up files in the disc's own layouts: nothing of the game's is here. */
 export const [WALL, EXIT, OPEN, UP, DOWN] = [0x10, 0xa0, 0x00, 0xc0, 0xc4];
@@ -115,9 +117,11 @@ export interface MadeUpLists {
     readonly spots?: readonly (readonly number[])[];
     /** What the story's marks choose from. */
     readonly choices?: readonly (readonly number[])[];
+    /** For each floor's number, the fights one meets by chance, each with how many times of eight. */
+    readonly fights?: readonly (readonly (readonly [fight: number, times: number])[])[];
 }
 /** A map's program with nothing in it but its lists: the ways out, one list for each floor's number, and the others. */
-export function programBytes(lists: readonly (readonly MadeUpExit[])[], { there, spots = [], choices = [] }: MadeUpLists = {}): Uint8Array {
+export function programBytes(lists: readonly (readonly MadeUpExit[])[], { there, spots = [], choices = [], fights = [] }: MadeUpLists = {}): Uint8Array {
     const base = BOF4_PARTS.program;
     const out = new Writer(0x1000);
     const [ways, spotLists, choiceLists] = [0x40, 0x60, 0x80];
@@ -132,6 +136,17 @@ export function programBytes(lists: readonly (readonly MadeUpExit[])[], { there,
         out.u32(choiceLists + i * 4, base + 0xc00 + i * 0x40);
         out.u8(0xc00 + i * 0x40, ...bytes);
     });
+    /* one stretch of ground for each floor, then where each stretch's list of fights is */
+    const [grounds, fightLists] = [0xe00, 0xe20];
+    out.u32(BOF4_LISTS.grounds, base + grounds);
+    out.u32(BOF4_LISTS.fights, base + fightLists);
+    fights.forEach((list, i) => {
+        out.u32(grounds + i * 4, base + 0xe40 + i * 0x10);
+        out.u8(0xe40 + i * 0x10, 1, 1, 9, 9, 0, i, 0, 0, 0xff);
+        out.u32(fightLists + i * 4, base + 0xf00 + i * 0x10);
+        out.u8(0xf00 + i * 0x10, ...list.flat());
+    });
+    if (fights.length > 0) out.u32(grounds + fights.length * 4, 1);
     let at = 0x100;
     lists.forEach((exits, i) => {
         out.u32(ways + i * 4, base + at);
@@ -163,7 +178,8 @@ export const mapBytes = (sections: readonly (readonly MadeUpFloor[])[], lists: r
 /** The game's own program, where every map's lists are at the start of its own. */
 function gameBytes(): Uint8Array {
     const out = new Writer(0x10800);
-    for (const table of Object.values(BOF4_HEADERS)) out.u32(table - BOF4_GAME_PROGRAM.base, ...Array.from({ length: 48 }, () => BOF4_PARTS.program));
+    /* the four tables lie one after another: D, S, M, E */
+    out.u32(BOF4_HEADERS.D - BOF4_GAME_PROGRAM.base, ...Array.from({ length: (BOF4_HEADERS.E - BOF4_HEADERS.D) / 4 + 80 }, () => BOF4_PARTS.program));
     return emi([{ to: BOF4_GAME_PROGRAM.base, bytes: out.bytes }]);
 }
 
@@ -188,8 +204,37 @@ export function stockBytes(): { shops: Uint8Array; fish: Uint8Array } {
     return { shops: shops.bytes, fish: fish.bytes };
 }
 
-export function discOf(maps: Readonly<Record<string, Uint8Array>>) {
+export interface MadeUpFoe {
+    readonly name: string;
+    readonly kind: number;
+    readonly hp: number;
+    readonly zenny?: number;
+    readonly experience?: number;
+    /** Its list, its number there, and the place of how often in the game's own table. */
+    readonly drops?: readonly (readonly [list: number, item: number, often: number])[];
+    /** The game's number for each kind of harm, where it isn't the usual one. */
+    readonly takes?: Readonly<Partial<Record<(typeof BOF4_HARMS)[number], number>>>;
+}
+/** A fight's file. */
+export function fightBytes(foes: readonly MadeUpFoe[]): Uint8Array {
+    const [FOES, FOE_BYTES, USUAL, USUAL_HOLY] = [0xa0, 0x108, 2, 5];
+    const out = new Writer(FOES + 8 * FOE_BYTES);
+    foes.forEach(({ name, kind, hp, zenny = 0, experience = 0, drops = [], takes = {} }, i) => {
+        const at = FOES + i * FOE_BYTES;
+        out.u8(at, ...new TextEncoder().encode(name));
+        out.u16(at + 8, kind);
+        out.u16(at + 0x10, zenny, experience);
+        out.u32(at + 0x28, hp);
+        drops.forEach(([list, item, often], nth) => out.u8(at + 0x38 + nth * 4, item, list, often));
+        out.u8(at + 0xc0, ...BOF4_HARMS.map(harm => takes[harm] ?? (harm === 'Holy' ? USUAL_HOLY : USUAL)));
+    });
+    return emi([{ to: 1, bytes: new Uint8Array(0x900) }, { to: BOF4_FIGHT_PART, bytes: out.bytes }]);
+}
+
+const FILE_SECTORS = 0x1000;
+export function discOf(maps: Readonly<Record<string, Uint8Array>>, fights: Readonly<Record<string, Uint8Array>> = {}) {
     const files = new Map(Object.entries(maps).map(([file, bytes]) => [`BIN/WORLD/AREA${file}.EMI`, bytes]));
+    for (const [file, bytes] of Object.entries(fights)) files.set(`BIN/BWORLD/${file}.EMI`, bytes);
     files.set(BOF4_GAME_PROGRAM.path, gameBytes());
     files.set(BOF4_NAMES.path, emi(Array.from({ length: BOF4_NAMES.part + 1 }, () => ({ to: 1, bytes: namesBytes() }))));
     const stock = stockBytes();
@@ -199,8 +244,11 @@ export function discOf(maps: Readonly<Record<string, Uint8Array>>) {
     return {
         findFile: (path: string) => {
             const size = files.get(path)?.length;
-            return size === undefined ? null : { name: path, lba: names.indexOf(path), size, isDirectory: false };
+            return size === undefined ? null : { name: path, lba: names.indexOf(path) * FILE_SECTORS, size, isDirectory: false };
         },
-        readRange: (lba: number) => files.get(names[lba] ?? '') ?? new Uint8Array(),
+        readRange: (lba: number, size: number) => {
+            const from = (lba % FILE_SECTORS) * 0x800;
+            return (files.get(names[Math.floor(lba / FILE_SECTORS)] ?? '') ?? new Uint8Array()).subarray(from, from + size);
+        },
     };
 }

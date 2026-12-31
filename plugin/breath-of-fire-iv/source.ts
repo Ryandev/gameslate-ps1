@@ -9,6 +9,7 @@ import { BOF4_CHESTS_SET, BOF4_FINDS_SET } from './treasure.js';
 import { BOF4_FEATS, bof4Gave } from './feats.js';
 import { BOF4_MASTERS, BOF4_SHAPES_COUNTER, bof4FeatCounter, bof4GaveCounter, bof4ShapeFlag } from './masters.js';
 import { BOF4_MARKS_SET } from './marks.js';
+import { BOF4_KINDS_SET } from './foe-notes.js';
 import { readBof4Raw, type Bof4Person, type Bof4Raw } from './raw.js';
 
 type Tracked = ReadonlySet<Bof4EvidenceGroup>;
@@ -46,6 +47,7 @@ export function bof4State(raw: Bof4Raw | 'title', asOf: number, tracked: Tracked
     const flagSets = {
         ...(tracked.has('marks') ? { [BOF4_MARKS_SET]: [...raw.marks] } : {}),
         ...(tracked.has('treasure') ? { [BOF4_CHESTS_SET]: [...raw.chests], [BOF4_FINDS_SET]: [...raw.finds] } : {}),
+        ...(tracked.has('kinds') ? { [BOF4_KINDS_SET]: [...raw.kinds] } : {}),
     };
     return {
         phase: raw.mode === BOF4_MODE.event ? 'cutscene' : 'in_stage',

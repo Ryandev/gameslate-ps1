@@ -1,3 +1,4 @@
+import { BOF4_KINDS_SET } from './foe-notes.js';
 import { evaluate } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { readsThatDontAbort } from '../fake-psx.js';
@@ -21,7 +22,7 @@ const without = (group: Bof4EvidenceGroup): Set<Bof4EvidenceGroup> => new Set([.
 describe('BOF4-07: nothing is shown live until a run has shown it', () => {
     it('gives what the runs have shown, nothing without the place, and knows the one release', () => {
         const { memory } = seedBof4Console();
-        expect([...BOF4_TRACKED]).toEqual(['place', 'position', 'party', 'gear', 'zenny', 'playtime', 'items', 'marks', 'treasure', 'masters', 'shapes']);
+        expect([...BOF4_TRACKED]).toEqual(['place', 'position', 'party', 'gear', 'zenny', 'playtime', 'items', 'marks', 'treasure', 'masters', 'kinds', 'shapes']);
         expect(stateOf(seedBof4Console(), BOF4_TRACKED)?.flagSets).toHaveProperty(BOF4_CHESTS_SET);
         expect(bof4SourceFor(without('place')).createSession(memory)?.poll()).toBeNull();
         expect(bof4Source.createSession(memory)?.poll()).toMatchObject({ locationId: 'sarai' });
@@ -39,8 +40,9 @@ describe('BOF4-07: nothing is shown live until a run has shown it', () => {
         expect(stateOf(seedBof4Console(), without('position'))).toMatchObject({ locationId: 'sarai', position: null });
         const state = stateOf(seedBof4Console(), without('marks'));
         expect(state).not.toBeNull();
-        expect(Object.keys(state?.flagSets ?? {})).toEqual([BOF4_CHESTS_SET, BOF4_FINDS_SET]);
-        expect(Object.keys(stateOf(seedBof4Console(), without('treasure'))?.flagSets ?? {})).toEqual([BOF4_MARKS_SET]);
+        expect(Object.keys(state?.flagSets ?? {})).toEqual([BOF4_CHESTS_SET, BOF4_FINDS_SET, BOF4_KINDS_SET]);
+        expect(Object.keys(stateOf(seedBof4Console(), without('treasure'))?.flagSets ?? {})).toEqual([BOF4_MARKS_SET, BOF4_KINDS_SET]);
+        expect(Object.keys(stateOf(seedBof4Console(), without('kinds'))?.flagSets ?? {})).toEqual([BOF4_MARKS_SET, BOF4_CHESTS_SET, BOF4_FINDS_SET]);
         expect(stateOf(seedBof4Console(), new Set(['place']))).not.toHaveProperty('flagSets');
     });
 });

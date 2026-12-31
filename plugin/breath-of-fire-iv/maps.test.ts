@@ -203,10 +203,10 @@ describe('BOF4-05: a place on the Map', () => {
         expect(() => buildBof4Part('picture-x999', disc)).toThrow('unknown Breath of Fire IV part');
     });
 
-    it('lists each place, then each map’s pictures; nothing without the disc', () => {
+    it('lists each place, the enemies, then each map’s pictures; nothing without the disc', () => {
         const ids = bof4Parts().map(p => p.id);
         expect(new Set(ids).size).toBe(ids.length);
-        expect(ids.length).toBe(BOF4_PLACES.length + BOF4_PLACES.flatMap(p => p.files).length);
+        expect(ids.length).toBe(BOF4_PLACES.length + BOF4_PLACES.flatMap(p => p.files).length + 1);
         expect(bof4Assets.listAssets([], 'folder')).toMatchObject({ assets: [], notes: [expect.stringContaining('No Breath of Fire IV disc')] });
     });
 

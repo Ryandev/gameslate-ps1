@@ -1,6 +1,7 @@
 import { noLabelsContext, type Catalogue, type GamePack, type GameState, type PackViewContext, type StatusStripView } from '@mabelguide/sdk';
 import { psxTheme } from '../psx-theme.js';
 import { BOF4_SAVE } from './addresses.js';
+import { BOF4_FOES_FILE, BOF4_FOES_REFERENCE, BOF4_KINDS_SET } from './foe-notes.js';
 import { BOF4_HOW_TO } from './how-to.js';
 import { BOF4_MASTER_COUNTERS, BOF4_MASTER_MISSIONS, BOF4_MASTER_SECTIONS, BOF4_SHAPES, BOF4_SHAPES_COUNTER, BOF4_SHAPES_SET } from './masters.js';
 import { BOF4_PEOPLE } from './names.js';
@@ -52,7 +53,7 @@ const catalogue: Catalogue = {
         ...BOF4_MASTER_COUNTERS,
         { id: BOF4_SHAPES_COUNTER, label: 'Dragon shapes', max: BOF4_SHAPES.length },
     ],
-    flagSets: [BOF4_MARKS_SET, BOF4_CHESTS_SET, BOF4_FINDS_SET],
+    flagSets: [BOF4_MARKS_SET, BOF4_CHESTS_SET, BOF4_FINDS_SET, BOF4_KINDS_SET],
     counterRow: [{ kind: 'count', counter: 'zenny' }],
     inventoryLayouts: [
         ...PARTY,
@@ -64,6 +65,7 @@ const catalogue: Catalogue = {
     missionSections: BOF4_MASTER_SECTIONS,
     walkthrough: BOF4_WALKTHROUGH,
     reference: [BOF4_SIDE_SECTION, BOF4_HOW_TO],
+    actorNotes: { file: BOF4_FOES_FILE, reference: BOF4_FOES_REFERENCE },
     pinRules: [],
     chips: [{
         id: 'where_next',

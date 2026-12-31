@@ -5,6 +5,8 @@ import { BOF4_BUILD } from './addresses.js';
 import { Bof4Disc, type Bof4Map } from './disc.js';
 import { readBof4Ground, type Bof4Start } from './ground.js';
 import type { Bof4Keeper } from './keepers.js';
+import { BOF4_FIGHTS } from './foes.js';
+import { BOF4_BOSSES, bof4FoeCards, bof4FoeNotes, BOF4_FOES_ASSET } from './foe-notes.js';
 import { bof4Layer, bof4Picture, type Bof4Drawn, type Bof4Level } from './map.js';
 import { BOF4_LEFT_OUT, BOF4_PLACES, type Bof4Place } from './places.js';
 import { bof4MapName } from './map-number.js';
@@ -110,15 +112,26 @@ function buildPlace(disc: Bof4Disc, place: Bof4Place, picturesOf: string | null)
 
 const pictureId = (file: string): string => `${PICTURE}${file.toLowerCase()}`;
 
+/** Every kind of enemy: those met by chance, by the places whose maps name their fights, and the story's own. */
+function buildFoes(disc: Bof4Disc): AssetOutput[] {
+    const places = new Map<number, Set<string>>();
+    for (const { id, files } of BOF4_PLACES) for (const file of files) for (const fight of disc.map(file).fights) places.set(fight, (places.get(fight) ?? new Set()).add(id));
+    /* a scene can start one that no map names: it has no place, and is marked all the same */
+    const met = Array.from({ length: BOF4_FIGHTS }, (_, fight) => ({ foes: disc.foes('chance', fight), at: [...(places.get(fight) ?? [])] }));
+    return bof4FoeCards(bof4FoeNotes(met, BOF4_BOSSES.map(({ file }) => ({ file, foes: disc.foes('story', file) })), (list, item) => disc.names.find(list, item)));
+}
+
 /** The parts, in the order they are built, each with the line the player reads while it is. */
 export function bof4Parts(): AssetDescriptor[] {
     return [
         ...BOF4_PLACES.map(({ id, name }) => ({ id, label: `${name}: map`, locations: [id] })),
+        { id: BOF4_FOES_ASSET, label: 'What each enemy is weak to' },
         ...BOF4_PLACES.flatMap(({ id, name, files }) => files.map((file, i) => ({ id: pictureId(file), label: `${name}: picture ${i + 1} of ${files.length}`, locations: [id] }))),
     ];
 }
 
 export function buildBof4Part(id: string, disc: Bof4Disc): AssetOutput[] {
+    if (id === BOF4_FOES_ASSET) return buildFoes(disc);
     const whole = BOF4_PLACES.find(p => p.id === id);
     if (whole) return buildPlace(disc, whole, null);
     const place = BOF4_PLACES.find(p => p.files.some(file => pictureId(file) === id));

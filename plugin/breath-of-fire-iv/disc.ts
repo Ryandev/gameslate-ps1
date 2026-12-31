@@ -2,7 +2,8 @@ import { guardNotNull } from '@mabelguide/sdk';
 import type { PsxDisc } from '../psx-iso.js';
 import { BOF4_GAME_PROGRAM, BOF4_NAMES, BOF4_PARTS } from './addresses.js';
 import { Bof4Block } from './block.js';
-import { readEmi, type EmiPart } from './emi.js';
+import { readEmi, readEmiPart, type EmiPart } from './emi.js';
+import { bof4FightsOf, BOF4_FIGHT_PART, readBof4Fight, type Bof4Foe } from './foes.js';
 import { bof4KeepersOf, BOF4_STOCK, type Bof4Keeper, type Bof4Stock } from './keepers.js';
 import { bof4IdOf } from './places.js';
 import { bof4Header, Bof4Program } from './program.js';
@@ -49,6 +50,11 @@ export class Bof4Map {
         return bof4KeepersOf(this.program, this.there(section), stock, names);
     }
 
+    /** The fights one meets by chance here, by their files' numbers. */
+    get fights(): number[] {
+        return bof4FightsOf(this.program, this.header);
+    }
+
     get vram(): Uint16Array {
         this.seen ??= bof4Vram(this.parts, this.block.moving());
         return this.seen;
@@ -79,6 +85,16 @@ export class Bof4Disc {
         }
         this.last = new Bof4Map(file, this.parts(`BIN/WORLD/AREA${file}.EMI`), this.game);
         return this.last;
+    }
+
+    /** Who stands in a fight: one met by chance, or one of the story's own. */
+    foes(of: 'chance' | 'story', number: number): Bof4Foe[] {
+        const path = `BIN/BWORLD/${of === 'chance' ? 'AREAB' : 'BOSS'}${String(number).padStart(3, '0')}.EMI`;
+        const file = this.disc.findFile(path);
+        guardNotNull(file, () => `the disc has no ${path}`);
+        const part = readEmiPart(path, (sector, bytes) => this.disc.readRange(file.lba + sector, bytes), BOF4_FIGHT_PART);
+        guardNotNull(part, () => `${path} has nobody in it`);
+        return readBof4Fight(part);
     }
 
     /** The part of a file that has a list of so many bytes. */

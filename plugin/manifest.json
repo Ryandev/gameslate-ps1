@@ -815,12 +815,12 @@
     },
     {
       "name": "plaught-armor, and nadiv",
-      "for": "Breath of Fire IV: where its values are kept in memory, and how its lists of who is there are laid out (facts only)",
+      "for": "Breath of Fire IV: where its values are kept in memory, and how its lists of who is there and its enemies are laid out (facts only)",
       "url": "https://github.com/plaught-armor/bof4-recomp"
     },
     {
       "name": "Red Herring",
-      "for": "Breath of Fire IV: a character’s record, who fights, and the masters (facts only)",
+      "for": "Breath of Fire IV: a character’s record, who fights, the masters, and how much each kind of harm does (facts only)",
       "url": "https://github.com/glitch-in-the-herring/bof4-notes"
     },
     {

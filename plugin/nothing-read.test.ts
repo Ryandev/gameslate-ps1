@@ -41,6 +41,7 @@ import { seedRe2Console } from './resident-evil-2/console.fixtures.js';
 import { RE1_BUILD, RE1_RAM, RE1_TITLE_STEPS } from './resident-evil-1/addresses.js';
 import { seedRe1Console } from './resident-evil-1/console.fixtures.js';
 import { BOF4_MODE } from './breath-of-fire-iv/addresses.js';
+import { BOF4_BOSSES, bof4FoeNotes } from './breath-of-fire-iv/foe-notes.js';
 import { seedBof4Console } from './breath-of-fire-iv/console.fixtures.js';
 import { SUIKODEN_RAM } from './suikoden/addresses.js';
 import { seedSuikodenConsole } from './suikoden/console.fixtures.js';
@@ -174,6 +175,11 @@ const SCREENS: Readonly<Record<string, readonly Screen[]>> = {
 
 /* Each list of enemies in Ref, as the map build writes it */
 const ENEMY_LISTS: Readonly<Record<string, () => Readonly<Record<string, ActorFacts>>>> = {
+    /* every number the game can mark, and each fight of the story */
+    'breath-of-fire-iv': () => {
+        const foe = (kind: number, name: string) => ({ kind, name, hp: 1, zenny: 0, experience: 0, drops: [], takes: [] });
+        return bof4FoeNotes([{ foes: Array.from({ length: 256 }, (_, kind) => foe(kind, `Foe ${kind}`)), at: ['sarai'] }], BOF4_BOSSES.map(({ file }) => ({ file, foes: [foe(0, `Boss ${file}`)] })), () => null).actors;
+    },
     'castlevania-sotn': () =>
         Object.fromEntries(Array.from({ length: SOTN_ENEMY_LIST_ENTRIES }, (_, i) => [`entry-${i}`, { name: `Entry ${i}`, seenWhen: enemyListEntered(i) }])),
     'chrono-trigger': () => {
