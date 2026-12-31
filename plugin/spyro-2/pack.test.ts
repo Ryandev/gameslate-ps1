@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import plugin from '../live.js';
 import { withNamedConditions } from '../named-conditions.js';
 import { asRead } from '../packs-as-read.fixtures.js';
+import { caveatAbout, caveatsIn, readReadme } from '../readme-sections.js';
 import { SPYRO2_DOING, SPYRO2_RAM } from './addresses.js';
 import { seedSpyro2Console } from './console.fixtures.js';
 import { SPYRO2_LOOK } from './look.js';
@@ -64,5 +65,12 @@ describe('Spyro 2’s pages', () => {
         const sums = Object.fromEntries((['gems_found', 'orbs', 'talismans'] as const).map(id => [id, catalogue.counters.find(c => c.id === id)?.max]));
         expect(sums).toEqual({ gems_found: 10_000, orbs: 64, talismans: 14 });
         expect(plugin.packs.map(p => p.id)).toContain(spyro2Pack.id);
+    });
+
+    it('HONEST-01: what nobody has seen beside the game is marked (untested) in Caveats', () => {
+        const readme = readReadme(new URL('./README.md', import.meta.url));
+        const unseen = ['An orb', 'A talisman', 'A skill point', 'A price', 'A speedway’s targets', 'A boss', 'The second home'];
+        for (const topic of unseen) expect(caveatAbout(readme, topic), topic).toContain('(untested)');
+        expect(caveatsIn(readme)).toHaveLength(unseen.length);
     });
 });

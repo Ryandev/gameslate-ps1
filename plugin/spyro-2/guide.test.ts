@@ -55,7 +55,7 @@ describe('Spyro 2’s guide', () => {
             const home = SPYRO2_PLACES.find(p => p.id === homes[i]);
             for (const step of of.filter(s => s.id !== 'through_glimmer')) expect([step.id, step.locationId, step.text.startsWith(`${home?.name}. `)]).toEqual([step.id, home?.id, true]);
         }
-        expect(Object.keys(SPYRO2_LEVEL_NOTES).sort()).toEqual(SPYRO2_PLACES.map(p => p.id).filter(id => id !== 'autumn_plains').sort());
+        expect(Object.keys(SPYRO2_LEVEL_NOTES).sort()).toEqual(SPYRO2_PLACES.map(p => p.id).sort());
         expect(textOf('to_dragon_shores')).toContain('once the last boss is beaten');
     });
 
@@ -83,6 +83,24 @@ describe('Spyro 2’s guide', () => {
             if (done && 'counter' in done && 'gte' in done) counters[done.counter] = done.gte ?? 0;
         }
         expect(order).toEqual(steps.map(s => s.id));
+    });
+
+    /* What a way asks for that he gets nowhere before (S2AP's Logic.py, `can_enter_…`), and the talismans of the levels before a boss. */
+    it('SPYRO2-26: no step comes before the move, the door or the talismans its way asks for', () => {
+        const order = steps.map(s => s.id);
+        const levelsOf = (...homes: string[]) => SPYRO2_PLACES.filter(p => p.hasTalisman && homes.includes(p.home)).map(p => `through_${p.id}`);
+        const asks: Readonly<Record<string, readonly string[]>> = {
+            learn_move_swim: ['hurricos', 'aquaria_towers', 'sunny_beach', 'ocean_speedway', 'crushs_dungeon'].map(id => `through_${id}`),
+            learn_move_climb: ['find_8_orbs', ...['scorch', 'fracture_hills', 'magma_cone', 'shady_oasis', 'icy_speedway', 'gulps_overlook'].map(id => `through_${id}`)],
+            find_8_orbs: ['magma_cone', 'shady_oasis', 'icy_speedway', 'gulps_overlook'].map(id => `through_${id}`),
+            learn_move_headbash: ['find_40_orbs', ...['robotica_farms', 'metropolis', 'riptos_arena'].map(id => `through_${id}`)],
+            find_40_orbs: ['through_riptos_arena'],
+            ...Object.fromEntries(levelsOf('Summer Forest').map(id => [`${id} `, ['through_crushs_dungeon']])),
+            ...Object.fromEntries(levelsOf('Autumn Plains').map(id => [`${id} `, ['through_gulps_overlook']])),
+        };
+        const early = Object.entries(asks).flatMap(([first, later]) => later.filter(id => !order.includes(id) || !order.includes(first.trim()) || order.indexOf(id) < order.indexOf(first.trim())).map(id => `${id} before ${first.trim()}`));
+        expect(early).toEqual([]);
+        for (const orbs of [8, 40]) expect(steps.find(s => s.id === `find_${orbs}_orbs`)).toMatchObject({ title: `Have ${orbs} orbs`, text: expect.stringContaining(`${orbs} orbs`), done: { counter: 'orbs', gte: orbs } });
     });
 
     it('SPYRO2-26: a portal that waits for orbs says where to look for more, and a boss is named once his gate is open', () => {
@@ -117,6 +135,8 @@ describe('Spyro 2’s guide', () => {
         expect([world?.title, rest]).toEqual(['Left in Summer Forest', []]);
         const orbs = (i: number): string => { const n = SPYRO2_PLACES[i]?.orbs ?? 0; return `${n} orb${n === 1 ? '' : 's'}`; };
         const later = 'A move you learn later, for some of it';
+        const swimToo = 'Swim under water and a move you learn later, for some of it';
+        expect(ui?.timelines?.(gameAt([FOREST]), NONE)[0]?.entries.find(e => e.id === 'left_summer_forest')?.needsText).toBe(swimToo);
         expect(world?.entries).toEqual([
             { id: 'toll_7', title: 'Moneybags in Summer Forest', when: 'Wants 400 gems for opening the wall: you have 399', status: 'partial', pins: [{ pinId: 'thing_163', locationId: 'summer_forest' }] },
             { id: 'left_summer_forest', title: 'Finish Summer Forest', when: `${orbs(FOREST)} and 400 gems left`, status: 'partial', needsText: later },
@@ -136,6 +156,20 @@ describe('Spyro 2’s guide', () => {
         /* each price is asked where he has been, and nowhere else */
         const everywhere = ui?.timelines?.(gameAt(SPYRO2_PLACES.map(p => p.at)), NONE).flatMap(t => t.entries.map(e => e.id)).filter(id => id.startsWith('toll_')) ?? [];
         expect(everywhere.sort()).toEqual([...SPYRO2_TOLL_LIST.keys()].map(toll => `toll_${toll}`).sort());
+    });
+
+    /* What lies behind each move or door, level by level, in S2AP's Rules.py (its gem and orb rules). What he can't be in the level without isn't there. */
+    it('SPYRO2-28: every level says what some of it waits for, and no other says so', () => {
+        const waits: Readonly<Record<string, string>> = {
+            summer_forest: 'Swim under water and Climb', glimmer: 'Climb', idol_springs: 'Swim under water', sunny_beach: 'Climb', autumn_plains: 'Climb and 8 orbs', zephyr: 'Climb',
+            fracture_hills: 'Headbash', shady_oasis: 'Headbash', winter_tundra: 'Headbash and 40 orbs', cloud_temples: 'Headbash',
+        };
+        const all = SPYRO2_PLACES.map(p => p.at);
+        const told = (change?: (write: Write) => void) => Object.fromEntries((ui?.timelines?.(gameAt(all, change), NONE) ?? []).flatMap(t => t.entries).flatMap(e => (e.needsText ? [[e.id.replace('left_', ''), e.needsText.replace(', for some of it', '')]] : [])));
+        expect(told()).toEqual(waits);
+        const learn = (write: Write) => [4, 5, 6].forEach(toll => write(SPYRO2_RAM.tolls + 4 * toll + 2, 2, 1));
+        const withOrbs = (orbs: number) => told(write => (learn(write), write(SPYRO2_RAM.orbs, 4, orbs)));
+        expect([withOrbs(7), withOrbs(8), withOrbs(39), withOrbs(40)]).toEqual([{ autumn_plains: '8 orbs', winter_tundra: '40 orbs' }, { winter_tundra: '40 orbs' }, { winter_tundra: '40 orbs' }, {}]);
     });
 
     it('SPYRO2-28: puts the world he is in first, and says nothing where nothing is read', () => {

@@ -103,9 +103,23 @@ Missions goes through the three worlds in an order in which every way is open wh
 level is done by the game's own mark, a speedway once it has paid. Side Quests counts what is left in each level he has been in, says whether some of it
 waits for a move, and has what Moneybags still sells there. Reference has How to Play, the skill points by the game's own names, and each boss once he is met.
 
+## Caveats
+
+Built from the game's own program and marks, and not yet seen beside the running game. What it can't do is in [Limitations](#limitations).
+
+- **An orb as you get it** (untested): the count and its pin come from the game's own mark, which finished saves have set.
+- **A talisman as you get it** (untested): the same.
+- **A skill point as you do it** (untested): ticked by the game's own mark for it.
+- **A price as you pay it** (untested): Moneybags' pin and his line in Side Quests go by what the game says he is paid.
+- **A speedway’s targets as you clear them** (untested): only what they paid is counted.
+- **A boss as he falls** (untested): his step is done by the game's own mark.
+- **The second home in play** (untested): Autumn Plains is drawn and counted like the other two.
+
 ## Limitations
 
 - **Not tracked:** which targets of a speedway are done, only what they paid; and how many foes are still to be beaten for a powerup.
+- **Not tracked:** the mark the game sets on 22 things we don't know, none of them set in the finished save we read: 13 in Colossus, 5 in Winter Tundra, 3 in Ocean Speedway and 1 in Skelos Badlands. The 37 boxes and rocks with
+  a mark of their own have a pin, ticked by what comes out of them.
 - **Not shown:** what lifts or throws him but the whirlwinds, and the powerups.
 - **Not shown:** whether a whirlwind blows yet, or the way home is open. Their pins say what each waits for.
 - **Not shown:** the foes, Sparx's butterflies, and what stands about for show. Only the levels themselves are drawn.

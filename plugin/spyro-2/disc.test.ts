@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { decodeItype, opName } from '../mips.js';
 import { SPYRO_SECOND } from '../spyro/formats.js';
 import { SPYRO_METRE } from '../spyro/level-map.js';
+import { spyroView } from '../spyro/level-file.js';
 import { spyroReach } from '../spyro/reach.js';
 import { spyroFaces, spyroGround } from '../spyro/world.js';
 import { SPYRO2_BUILDS, SPYRO2_RAM } from './addresses.js';
@@ -11,7 +12,8 @@ import { openedSpyro2Disc, SPYRO2_DISC } from './discs.fixtures.js';
 import { SPYRO2_THING, spyro2Stands, spyro2Worth } from './pins.js';
 import { SPYRO2_SKILL_POINTS } from './notes/skill-points.js';
 import { SPYRO2_GUIDE } from './guide.js';
-import { SPYRO2_GEMS_A_LEVEL, SPYRO2_MOVES, SPYRO2_PLACES, SPYRO2_TOLL_LIST, spyro2HasGems } from './places.js';
+import { SPYRO2_LEVEL_NOTES } from './notes/levels.js';
+import { SPYRO2_GEMS_A_LEVEL, SPYRO2_MOVES, SPYRO2_PLACES, SPYRO2_TOLL_LIST, spyro2HasGems, type Spyro2Level } from './places.js';
 
 /*
  * On the player's own disc: each address in the routine `addresses.ts` names beside it, and every level against the game's own tables of
@@ -31,6 +33,14 @@ const ROUTINES: Readonly<Record<string, readonly [from: number, bytes: number, .
 /** The game's own lists of what there is, by its place for a level: gems by the hundred, orbs, the kind of its talisman. */
 const SKILL_NAMES = 0x80064720;
 const [GEMS_MOST, ORBS_MOST, TALISMAN_KIND, NUMBERS] = [0x800647f4, 0x80064834, 0x800648f4, 0x80064994];
+
+/** The slots of the file that hold the levels' programs: one a level, the one before its pictures and world. */
+const PROGRAM_SLOT = 14;
+const SKILL_BYTES = 17;
+/** "3 Laps of Supercharge", by its place in the list. */
+const LAPS = 3;
+/** The seaweed's own routine is in the first home's program too: "All Seaweed" is the towers' (S2AP). */
+const ALSO_MARKED: Readonly<Record<string, readonly number[]>> = { summer_forest: [14] };
 
 const suite = SPYRO2_DISC === '' ? describe.skip : describe;
 suite('Spyro 2: the disc', () => {
@@ -114,6 +124,63 @@ suite('Spyro 2: the disc', () => {
         /* the one left out is the one before it again */
         expect([4, 3].map(nameAt)).toEqual([nameAt(3), nameAt(3)]);
         expect(SPYRO2_SKILL_POINTS.map(s => s.at).sort((a, b) => a - b)).toEqual([0, 1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]);
+    });
+
+    /** The whole words of a level's own program: it is in the slot before the level's. */
+    const programOf = ({ at }: Pick<Spyro2Level, 'at'>): number[] => {
+        const read = spyro2File(opened());
+        const words = (from: number, bytes: number): number[] => {
+            const view = spyroView(read(from, bytes));
+            return Array.from({ length: bytes >> 2 }, (_, i) => view.getUint32(4 * i, true));
+        };
+        const [start = 0, bytes = 0] = words(8 * (PROGRAM_SLOT + 2 * at), 8);
+        return words(start, bytes);
+    };
+    /** An address made by two instructions, one right after the other: which register has it, and what the second one is. */
+    const madeAt = (words: readonly number[], i: number): { readonly address: number; readonly op: number; readonly rt: number } | undefined => {
+        const [high, low] = [words[i] ?? 0, words[i + 1] ?? 0];
+        const [{ rt: from, imm }, { op, rs, rt, imm: rest }] = [decodeItype(high), decodeItype(low)];
+        return opName(high) === 'lui' && rs === from ? { address: (((imm & 0xffff) << 16) >>> 0) + rest, op, rt } : undefined;
+    };
+
+    it('SPYRO2-25: each skill point is marked by the program of its own level', () => {
+        const speedways = SPYRO2_PLACES.filter(p => p.kind === 'speedway');
+        for (const level of SPYRO2_PLACES) {
+            const words = programOf(level);
+            const marks = new Set(words.flatMap((_, i) => { const at = (madeAt(words, i)?.address ?? 0) - SPYRO2_RAM.skills; return at >= 0 && at < SKILL_BYTES ? [at] : []; }));
+            /* a run of the supercharge is timed in every level, so where its laps count is S2AP's word */
+            const isTimed = marks.delete(LAPS);
+            if (level.kind === 'level') expect([level.id, isTimed]).toEqual([level.id, true]);
+            /* the speedways share one routine, that counts on from the first one's */
+            const which = level.kind === 'speedway' ? [...marks].map(at => at + speedways.indexOf(level)) : [...marks];
+            const own = SPYRO2_SKILL_POINTS.filter(s => s.level === level.id && s.at !== LAPS).map(s => s.at);
+            expect([level.id, which.sort((a, b) => a - b)]).toEqual([level.id, [...own, ...(ALSO_MARKED[level.id] ?? [])].sort((a, b) => a - b)]);
+        }
+        expect(SPYRO2_SKILL_POINTS.find(s => s.at === LAPS)?.level).toBe('fracture_hills');
+    });
+
+    it('SPYRO2-26, SPYRO2-28: the orbs a way is said to ask for are what its home’s own program compares them with', () => {
+        const asked = (id: string): number[] => {
+            const words = programOf(SPYRO2_PLACES.find(p => p.id === id) ?? { at: -1 });
+            return words.flatMap((_, i) => {
+                const made = madeAt(words, i);
+                if (made?.address !== SPYRO2_RAM.orbs) return [];
+                const next = words.slice(i + 2, i + 8).find(word => opName(word) === 'slti' && decodeItype(word).rs === made.rt);
+                return next === undefined ? [] : [decodeItype(next).imm];
+            });
+        };
+        const told = (home: string, text: string): string[] => [...text.matchAll(/(\d+) orbs/g)].map(([, orbs]) => `${home} ${orbs}`);
+        const said = [
+            ...(SPYRO2_GUIDE.walkthrough?.chapters.flatMap(c => c.steps) ?? []).filter(s => s.id !== 'to_dragon_shores').flatMap(s => [...told(s.locationId ?? '', s.text), ...(s.done && 'counter' in s.done && s.done.counter === 'orbs' ? [`${s.locationId} ${s.done.gte}`] : [])]),
+            ...told('dragon_shores', SPYRO2_LEVEL_NOTES.dragon_shores?.through ?? ''),
+            ...Object.entries(SPYRO2_LEVEL_NOTES).flatMap(([id, { later = [] }]) => later.flatMap(need => (typeof need === 'number' ? [`${id} ${need}`] : []))),
+        ];
+        const homes = ['summer_forest', 'autumn_plains', 'winter_tundra', 'dragon_shores'];
+        const does = homes.flatMap(id => asked(id).map(orbs => `${id} ${orbs}`));
+        expect(said.filter(one => !does.includes(one))).toEqual([]);
+        /* two homes share a routine, so a number one of them says is enough */
+        const numbers = (all: readonly string[]) => [...new Set(all.map(one => Number(one.split(' ')[1])))].sort((a, b) => a - b);
+        expect(numbers(said)).toEqual(numbers(does));
     });
 
     it('SPYRO2-23, SPYRO2-24, SPYRO2-26: every pin a step or a price is sent to is there, and every level walked in has one way home', { timeout: 180_000 }, () => {

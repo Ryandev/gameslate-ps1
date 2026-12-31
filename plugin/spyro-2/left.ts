@@ -22,6 +22,18 @@ function leftIn({ counters = {} }: GameState, level: Spyro2Level): string[] | un
     ];
 }
 
+/** What some of a level still waits for. A move whose home he hasn't seen isn't named, only that there is one. */
+function needsOf({ counters = {} }: GameState, { id }: Spyro2Level): string | undefined {
+    const later = SPYRO2_LEVEL_NOTES[id]?.later ?? [];
+    const isShort = (orbs: number): boolean => counters.orbs === undefined || counters.orbs < orbs;
+    const moves = SPYRO2_MOVES.filter(({ id: move }) => later.includes(move) && counters[move] !== 1);
+    const named = moves.filter(({ id: move }) => counters[move] !== undefined).map(({ label }) => label);
+    const unnamed = named.length === 0 ? 'A move you learn later' : 'a move you learn later';
+    const orbs = later.flatMap(need => (typeof need === 'number' && isShort(need) ? [`${need} orbs`] : []));
+    const needs = [...named, ...(moves.length > named.length ? [unnamed] : []), ...orbs];
+    return needs.length === 0 ? undefined : `${listed(needs)}, for some of it`;
+}
+
 function levelEntry(state: GameState, level: Spyro2Level, home: Spyro2Level): TimelineEntry[] {
     const left = leftIn(state, level);
     /* only a level he has been in has counts */
@@ -30,10 +42,7 @@ function levelEntry(state: GameState, level: Spyro2Level, home: Spyro2Level): Ti
     if (left.length === 0) return [{ id, title: level.name, when: 'Everything found', status: 'done' }];
     const isHere = state.locationId === level.id;
     const title = isHere ? `Finish ${level.name}` : level.kind === 'speedway' ? `Fly ${level.name} again` : `Go back to ${level.name}`;
-    /* a move whose home he hasn't seen isn't named, only that there is one */
-    const later = SPYRO2_MOVES.find(({ id: move }) => move === SPYRO2_LEVEL_NOTES[level.id]?.later);
-    const learned = later && state.counters?.[later.id];
-    const needs = later === undefined || learned === 1 ? undefined : learned === undefined ? 'A move you learn later, for some of it' : `${later.label}, for some of it`;
+    const needs = needsOf(state, level);
     const isPortal = !isHere && level !== home && state.flags[spyro2Visited(home)] === true;
     return [{ id, title, when: `${listed(left)} left`, status: 'partial', ...(needs ? { needsText: needs } : {}), ...(isPortal ? { pins: [{ pinId: `portal_${level.id}`, locationId: home.id }] } : {}) }];
 }

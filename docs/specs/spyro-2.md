@@ -33,8 +33,9 @@ Reference came with round two (SPYRO2-22 on), and the runs of the game are in th
 - **SPYRO2-24** The way home at a level's end is a pin that says what opens it, and a whirlwind one that says whether something has to start it.
 - **SPYRO2-25** The game's skill points are in Reference by the game's own names, each once he has been in its level, ticked by the game's own mark.
 - **SPYRO2-26** Missions goes through each world in an order in which every way is open: levels, speedways, the moves to learn and the boss. A step says what shuts
-  the way to it, and where to look when he is short of orbs. A boss is named once his gate is open.
+  the way to it, and where to look when he is short of orbs. Missions names a boss once his gate is open, Ripto from the start of his world: he is in the game's own title.
+  A place's own name is on the Map, as the game writes it at the gate.
 - **SPYRO2-27** A new game is told of no world it hasn't been to, nor of a move learned there.
-- **SPYRO2-28** Side Quests says what is left in each level he has been in, whether some of it waits for a move, and what Moneybags still sells there, ready once he has
+- **SPYRO2-28** Side Quests says what is left in each level he has been in, what some of it waits for (a move, or so many orbs), and what Moneybags still sells there, ready once he has
   the gems. It sends him to the portal, and to Moneybags.
 - **SPYRO2-29** Reference has the buttons, what is found and what a speedway asks; a learned move's buttons once it is learned; and each boss once he is met, a nudge first.
