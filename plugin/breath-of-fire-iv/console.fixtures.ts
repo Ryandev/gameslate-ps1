@@ -87,3 +87,6 @@ export function seedBof4Console(mode: number = BOF4_MODE.field) {
     save(BOF4_SAVE.shapes.at + 5 * BOF4_SAVE.shapes.bytes, 1, 0x81);
     return psx;
 }
+
+/** A shape's name that is also the first word of a ring's, Aura Ring: the ring's name tells nothing of the shape. */
+export const BOF4_WITHIN_ANOTHER: readonly string[] = ['Aura'];

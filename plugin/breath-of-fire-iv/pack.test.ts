@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import { checkCatalogue, evaluate, guardNotNull, spoilerProblems, themeProblems, type Condition, type GameState } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { BOF4_MODE, BOF4_RAM } from './addresses.js';
-import { seedBof4Console, seedBof4Fight } from './console.fixtures.js';
+import { BOF4_WITHIN_ANOTHER, seedBof4Console, seedBof4Fight } from './console.fixtures.js';
 import { BOF4_ALL_GROUPS } from './evidence.js';
 import { BOF4_NAMES, BOF4_PEOPLE } from './names.js';
 import { bof4Pack } from './pack.js';
@@ -30,7 +30,8 @@ describe('Breath of Fire IV’s pages', () => {
         expect(given.length).toBeGreaterThan(20);
         expect(given.filter(id => !words.has(id))).toEqual([]);
         expect(Object.keys(stateOf().flagSets ?? {})).toEqual(catalogue.flagSets);
-        expect(spoilerProblems(catalogue)).toEqual([]);
+        expect(spoilerProblems(catalogue, { allowedNames: BOF4_WITHIN_ANOTHER })).toEqual([]);
+        expect(spoilerProblems(catalogue)).toEqual([expect.stringContaining('"Aura Ring held"')]);
     });
 
     it('BOF4-18: have everything that can be held once, under its own list', () => {

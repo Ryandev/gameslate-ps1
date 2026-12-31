@@ -88,6 +88,6 @@ export const BOF4_SHAPES_SET: CollectibleSet = {
     id: 'dragon_shapes', title: 'Dragon shapes', noun: 'shape', counter: BOF4_SHAPES_COUNTER,
     entries: BOF4_SHAPES.map(({ name, grown, where, from }, i) => {
         const has: Condition = { flag: bof4ShapeFlag(i) };
-        return { id: bof4ShapeFlag(i), name: grown ? `${name}, once grown ${grown}` : name, where, collectedBy: has, revealWhen: i === 0 ? BOF4_SAFE_TO_NAME : from === undefined ? has : { any: [has, bof4Over(from)] } };
+        return { id: bof4ShapeFlag(i), name: grown ? `${name}, once grown ${grown}` : name, where, collectedBy: has, revealWhen: from === undefined ? has : { any: [has, bof4Over(from)] } };
     }),
 };

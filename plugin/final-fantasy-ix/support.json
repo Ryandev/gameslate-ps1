@@ -71,8 +71,7 @@
       "state": "na"
     },
     "map.rotate": {
-      "state": "yes",
-      "seen": "Every map turns with two fingers, in every game."
+      "state": "no"
     },
     "map.heightShading": {
       "state": "na"

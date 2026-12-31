@@ -39,7 +39,7 @@ On the maintainer's list of games to add. Every place from the disc, the story, 
   each chest and hidden thing they took is one with a pin.
 - **BOF4-22** A shop, an inn and a fish trader have a pin where they stand, which says what is sold or swapped there, read from the disc; one whose goods change with the story has the
   goods of that time, and one the story takes away is gone.
-- **BOF4-23** The shapes a dragon can take are a set of six, each ticked when the game has it. Each says where it is come by, held to the disc. One that lies about for the taking has a
+- **BOF4-23** The shapes a dragon can take are a set of six, each ticked when the game has it. Its count under Journey opens it. Each says where it is come by, held to the disc. One that lies about for the taking has a
   name once the player can go there, and one the story brings has none until it is had.
 - **BOF4-24** Ref lists the enemies, built from the player's disc: health, what harms one more, less or not at all, what heals it, what it pays and leaves and how often, and one
   place it is in. One is named once the game has marked it as beaten, and one of the story's own fights once a step is over that comes after it, or its own mark is set where it can be

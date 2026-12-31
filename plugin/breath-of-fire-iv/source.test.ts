@@ -58,7 +58,7 @@ describe('BOF4-08: what is read, and from where', () => {
     it('BOF4-23: ticks each shape by its own mark, grown or not, and names none that comes later before then', () => {
         const state = stateOf(seedBof4Console());
         const shown = (BOF4_SHAPES_SET.entries ?? []).map(({ name, collectedBy, revealWhen }) => [name, ...[collectedBy, revealWhen].map(when => state && when && evaluate(when, state) === 'met')]);
-        expect(shown).toEqual([['Aura', false, true], ['Kaiser', false, false], ['Wyvern, once grown Weyr', true, true], ['Myrmidon, once grown Knight', false, false], ['Behemoth, once grown Mammoth', false, false], ['Mutant, once grown Punk', true, true]]);
+        expect(shown).toEqual([['Aura', false, false], ['Kaiser', false, false], ['Wyvern, once grown Weyr', true, true], ['Myrmidon, once grown Knight', false, false], ['Behemoth, once grown Mammoth', false, false], ['Mutant, once grown Punk', true, true]]);
     });
 
     it('reads the party in its order, the zenny, the time, what is held and the marks', () => {

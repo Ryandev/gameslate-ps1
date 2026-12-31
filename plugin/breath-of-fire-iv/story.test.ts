@@ -161,9 +161,16 @@ describe('Breath of Fire IV’s Ref', () => {
 
     it('BOF4-23: says where each shape is come by once the player can go there, and names it no sooner', () => {
         const shown = (step: string, has: readonly number[] = []) => (BOF4_SHAPES_SET.entries ?? []).filter(e => e.revealWhen && evaluate(e.revealWhen, { ...upTo(step), flags: { inBattle: false, ...Object.fromEntries(BOF4_SHAPES.map((_, i) => [bof4ShapeFlag(i), has.includes(i)])) } }) === 'met').map(e => e.id);
-        expect([shown('ledge'), shown('ledge', [0]), shown('marlok', [0, 1])]).toEqual([['shape_1'], ['shape_1'], ['shape_1', 'shape_2']]);
-        expect([shown('put_off'), shown('dance'), shown('tide'), shown('out_of_marsh'), shown('fu'), shown('rare_thing'), shown('chickens')]).toEqual([
+        expect([shown('ledge'), shown('ledge', [0]), shown('marlok', [0, 1])]).toEqual([[], ['shape_1'], ['shape_1', 'shape_2']]);
+        expect(['put_off', 'dance', 'tide', 'out_of_marsh', 'fu', 'rare_thing', 'chickens'].map(step => shown(step, [0]))).toEqual([
             ['shape_1', 'shape_3'], ['shape_1', 'shape_3'], ['shape_1', 'shape_3', 'shape_5'], ['shape_1', 'shape_3', 'shape_5'], ['shape_1', 'shape_3', 'shape_5', 'shape_6'], ['shape_1', 'shape_3', 'shape_5', 'shape_6'], ['shape_1', 'shape_3', 'shape_4', 'shape_5', 'shape_6'],
         ]);
+    });
+
+    it('BOF4-23: has each list opened by a count that a card under Items shows', () => {
+        /* the app opens a list only by its count, and one that no card shows is on no page */
+        const drawn = catalogue.inventoryLayouts.flatMap(card => (card.kind === 'counters' ? card.counters : []));
+        expect(catalogue.collectibles.map(set => set.id)).toContain('dragon_shapes');
+        expect(catalogue.collectibles.filter(({ counter }) => counter === undefined || !drawn.includes(counter)).map(set => set.id)).toEqual([]);
     });
 });

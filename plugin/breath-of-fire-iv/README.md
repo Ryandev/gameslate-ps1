@@ -101,7 +101,7 @@ Names of places are the game's own, as its World Map writes them ("N.Chamba").
 - **A step done early:** most scripts ask for no other mark, so each step but a chapter's last was tried before its turn: Next stays where it is (`story.test.ts`). Two chapters can have their last step
   done first; those wait for the step before.
 - **Masters:** each is a side quest from when the story has been there: what they want to see, how much of it the player has, and a step for each gift.
-- **Dragon shapes:** a set of six, each with where it is come by: named once the player can go there, or once they have it where the story brings it. The place is the one whose code gives it
+- **Dragon shapes:** a set of six, opened by its count under Journey, each with where it is come by: named once they have it, or once the player can go there. The place is the one whose code gives it
   (`story.disc.test.ts`).
 - **While you can:** the chests of three places that close for good (three in the Dam, one in Ludia by night, one outside Soma) are side quests, ticked when all are opened and missed once one can't
   be. The Dam and Soma close by a line of the World Map's own, which turns the player away. Two more chests with pins on Soma's Map, in the town itself, are in no quest: no save has opened either, and nothing

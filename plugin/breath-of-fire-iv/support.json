@@ -56,7 +56,7 @@
     },
     "map.rotate": {
       "state": "yes",
-      "seen": "Every map turns with two fingers, in every game."
+      "seen": "A flat map turns with two fingers."
     },
     "map.heightShading": {
       "state": "na"
@@ -196,7 +196,7 @@
     },
     "missions.collectibles": {
       "state": "partial",
-      "note": "The six dragon shapes. Fish and faeries aren’t listed."
+      "note": "The six dragon shapes, under Journey in Items. Fish and faeries aren’t listed."
     },
     "missions.showOnMap": {
       "state": "no"

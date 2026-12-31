@@ -57,7 +57,7 @@ const catalogue: Catalogue = {
     counterRow: [{ kind: 'count', counter: 'zenny' }],
     inventoryLayouts: [
         ...PARTY,
-        { kind: 'counters', id: 'journey', title: 'Journey', counters: ['playtimeMs'], hideMissing: true },
+        { kind: 'counters', id: 'journey', title: 'Journey', counters: ['playtimeMs', BOF4_SHAPES_COUNTER], hideMissing: true },
         ...BOF4_THING_GRIDS,
     ],
     collectibles: [BOF4_SHAPES_SET],
