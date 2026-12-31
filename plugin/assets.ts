@@ -5,6 +5,8 @@ import { ccExtractor } from './chrono-cross/assets.js';
 import { GAME_ID as CC_GAME_ID } from './chrono-cross/source.js';
 import { ctExtractor } from './chrono-trigger/assets.js';
 import { CT_GAME_ID } from './chrono-trigger/source.js';
+import { ffivAssets } from './final-fantasy-iv/assets.js';
+import { FFIV_GAME_ID } from './final-fantasy-iv/places.js';
 import { fftExtractor } from './final-fantasy-tactics/assets.js';
 import { FFT_GAME_ID } from './final-fantasy-tactics/source.js';
 import { FF9_BUILDS } from './final-fantasy-ix/addresses.js';
@@ -56,6 +58,7 @@ const assets: PluginAssetsModule = {
         [SUIKODEN_GAME_ID, () => suikodenAssets],
         [SPYRO1_GAME_ID, () => spyro1ExtractorFor()],
         [SUIKODEN2_GAME_ID, () => suikoden2Assets],
+        [FFIV_GAME_ID, () => ffivAssets],
     ]),
 };
 export default assets;

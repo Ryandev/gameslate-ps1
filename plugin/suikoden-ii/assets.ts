@@ -2,7 +2,8 @@ import { guard, guardNotNull, isCoreInput, type AssetDescriptor, type AssetList,
 import type { AssetExtractor } from '@mabelguide/sdk/plugin';
 import { openPsxDisc } from '../psx-iso.js';
 import type { Spot } from '../suikoden/ground.js';
-import { suikodenPictureOutput, type SuikodenFloor } from '../suikoden/map.js';
+import type { SuikodenFloor } from '../suikoden/map.js';
+import { tilePictureOutput } from '../tile-map.js';
 import { SUIKODEN2_BUILD } from './addresses.js';
 import type { Suikoden2Area, Suikoden2Ground } from './area.js';
 import { Suikoden2Disc } from './disc.js';
@@ -94,7 +95,7 @@ const outlinesOf = (floors: readonly SuikodenFloor[]): AssetOutput[] => floors.m
 function buildPlace(disc: Suikoden2Disc, place: Suikoden2Place, isPicture: boolean): AssetOutput[] {
     const floors = floorsOf(disc, place);
     const shapes = isPicture
-        ? place.files.flatMap(file => groundsOf(disc.area(file)).map(({ ground, screens }) => suikodenPictureOutput(suikoden2LayerId(file, screens[0]?.number ?? 0), paintSuikoden2Ground(ground))))
+        ? place.files.flatMap(file => groundsOf(disc.area(file)).map(({ ground, screens }) => tilePictureOutput(suikoden2LayerId(file, screens[0]?.number ?? 0), paintSuikoden2Ground(ground))))
         : outlinesOf(floors);
     return [...shapes, locationOf(place.id, place.name, floors)];
 }
@@ -105,7 +106,7 @@ function buildWorld(disc: Suikoden2Disc, part: Suikoden2WorldPart, isPicture: bo
     const events = area.screens().flatMap(screen => readSuikoden2Events(area, screen));
     const ground = worldFloor(world, spotsOf(events, world));
     const floor = suikoden2WorldFloor(part, ground, doorsOf(events, 0, ground, ON_THE_WORLD_MAP));
-    return [...(isPicture ? [suikodenPictureOutput(part.id, paintSuikoden2World(world))] : outlinesOf([floor])), locationOf(part.id, part.name, [floor])];
+    return [...(isPicture ? [tilePictureOutput(part.id, paintSuikoden2World(world))] : outlinesOf([floor])), locationOf(part.id, part.name, [floor])];
 }
 
 /** The parts, in the order they are built, each with the line the player reads while it is. */

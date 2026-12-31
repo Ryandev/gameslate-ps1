@@ -42,6 +42,7 @@ from their own PlayStation disc dumps and never committed.
 | [Final Fantasy VIII](plugin/final-fantasy-viii/README.md) | `SLUS-00892.0c172592` (shared saves), `SLUS-00908.0c172592` (unit), `SLUS-00909.0c172592` (unit), `SLUS-00910.0c172592` (shared saves) | Textured 2D · per-room | pan/zoom, 2D rotate | player (heading) | exits, items, objectives, POIs, auto-hide, notes | items (full)+gear+game icons; missions (main+side) | ref (3), chips |
 | [Spyro the Dragon](plugin/spyro-the-dragon/README.md) | `SCUS-94228.c56eb4ee` (shared saves) | Textured 2D · single | pan/zoom, 2D rotate | player (heading+room) | exits, items, POIs, auto-hide, notes | counters; missions (main) | ref (3), timeline, chips |
 | [Suikoden II](plugin/suikoden-ii/README.md) | `SLUS-00958.9eaa9ae8` (shared saves) | Textured 2D · multi-floor | pan/zoom, 2D rotate | player (heading+room) | exits, items, auto-hide, notes | —; missions (side+collectibles) | ref (1), chips |
+| [Final Fantasy IV](plugin/final-fantasy-iv/README.md) | `SLUS-01360.29b021c5` (shared saves) | Textured 2D · multi-floor | pan/zoom, 2D rotate | player (heading+room) | exits, items, objectives, POIs, auto-hide, notes | items (full)+gear; missions (main+side+collectibles) | ref (3), chips |
 
 <!-- mabel:support-table:end -->
 

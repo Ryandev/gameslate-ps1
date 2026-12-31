@@ -20,6 +20,7 @@ import { seedActiveFieldConsole } from './chrono-cross/field.fixtures.js';
 import { CT_DISC_OFFSETS, CT_OVERLAY, CT_RAM, CT_RESIDENT_SIG_WORD0, CT_RESIDENT_SIG_WORD1, CT_US_BUILD } from './chrono-trigger/addresses.js';
 import { ctEnemyNotes } from './chrono-trigger/enemies.js';
 import { consolePsx } from './fake-psx.js';
+import { FFIV_BUILD } from './final-fantasy-iv/addresses.js';
 import { FFT_ADDR_OPEN_DEPTH, FFT_ADDR_OPEN_HANDLERS, FFT_ADDR_OVERLAY_MAIN, FFT_OVERLAY_OPEN_MAGIC, FFT_US_BUILD } from './final-fantasy-tactics/addresses.js';
 import { seedFftBattleConsole } from './final-fantasy-tactics/source.fixtures.js';
 import { FF8_BUILDS, FF8_RAM } from './final-fantasy-viii/addresses.js';
@@ -143,6 +144,7 @@ const SCREENS: Readonly<Record<string, readonly Screen[]>> = {
     suikoden: [['title', 'title', () => change(seedSuikodenConsole(), psx => psx.writeU32(SUIKODEN_RAM.running, 0x800c98ec))]],
     'spyro-the-dragon': [['title', 'title', () => seedSpyro1Console(SPYRO1_DOING.title)]],
     'suikoden-ii': [['title', 'title', () => seedSuikoden2Console(SUIKODEN2_MODE.title)]],
+    'final-fantasy-iv': [['title', 'title', () => consolePsx(FFIV_BUILD)]],
     'resident-evil-2': RE2_BUILDS.flatMap((build, disc): readonly Screen[] => [
         [`boot, disc ${disc + 1}`, 'title', () => consolePsx(build.id)],
         [`title, disc ${disc + 1}`, 'title', () => {

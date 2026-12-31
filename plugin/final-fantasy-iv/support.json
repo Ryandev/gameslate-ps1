@@ -1,0 +1,281 @@
+{
+  "gameId": "final-fantasy-iv",
+  "title": "Final Fantasy IV",
+  "builds": [
+    {
+      "id": "SLUS-01360.29b021c5",
+      "label": "US, first release of Final Fantasy Chronicles (SLUS_013.60)",
+      "verification": "shared_save"
+    }
+  ],
+  "map": {
+    "status": "partial",
+    "assetSource": "local_rom",
+    "geometry": "textured_2d",
+    "layers": "multi_floor",
+    "actors": {
+      "enemies": "none",
+      "npcs": "none",
+      "rivalsOrPlayers": "none"
+    }
+  },
+  "vitals": [
+    "level",
+    "hp",
+    "mp",
+    "experience",
+    "gil",
+    "playtimeMs"
+  ],
+  "icons": "none",
+  "reference": [
+    "how_to_play",
+    "story-fights",
+    "missable"
+  ],
+  "links": [],
+  "features": {
+    "map.follow": {
+      "state": "yes"
+    },
+    "map.notes": {
+      "state": "yes"
+    },
+    "map.render": {
+      "state": "yes",
+      "seen": "Compared with the game’s own screens on runs from one shared save."
+    },
+    "map.outline": {
+      "state": "yes",
+      "seen": "Seen in the app, on a phone and an iPad, on states from the runs and one made from a shared save."
+    },
+    "map.hybrid": {
+      "state": "no"
+    },
+    "map.tilt3d": {
+      "state": "na"
+    },
+    "map.rotate": {
+      "state": "yes",
+      "seen": "Every map turns with two fingers, in every game."
+    },
+    "map.heightShading": {
+      "state": "na"
+    },
+    "map.floors": {
+      "state": "yes",
+      "seen": "Seen in the app, on a phone and an iPad, on states from the runs and one made from a shared save."
+    },
+    "map.floorNames": {
+      "state": "partial",
+      "note": "Most have the name the game shows as you come in. The rest are named after what they are."
+    },
+    "map.floorsBelow": {
+      "state": "na"
+    },
+    "map.wholeMap": {
+      "state": "no"
+    },
+    "map.everyArea": {
+      "state": "yes",
+      "seen": "All 48 places and the three World Maps were built from the US disc."
+    },
+    "map.playerPosition": {
+      "state": "yes",
+      "seen": "Compared with the game’s own screens on runs from one shared save."
+    },
+    "map.playerHeading": {
+      "state": "yes",
+      "seen": "Compared with the game’s own screens on runs from one shared save."
+    },
+    "map.fogOfWar": {
+      "state": "no"
+    },
+    "map.secretAreasHidden": {
+      "state": "no"
+    },
+    "map.enemies": {
+      "state": "na"
+    },
+    "map.enemyPictures": {
+      "state": "na"
+    },
+    "map.enemyHealthBars": {
+      "state": "no"
+    },
+    "map.enemyTips": {
+      "state": "no"
+    },
+    "map.bosses": {
+      "state": "no"
+    },
+    "map.people": {
+      "state": "no"
+    },
+    "map.rivals": {
+      "state": "na"
+    },
+    "map.items": {
+      "state": "partial",
+      "note": "Chests. What people give or a scene brings has no pin."
+    },
+    "map.exits": {
+      "state": "yes",
+      "seen": "Seen in the app, on a phone and an iPad, on states from the runs and one made from a shared save."
+    },
+    "map.stairLinks": {
+      "state": "yes",
+      "seen": "Seen in the app, on a phone and an iPad, on states from the runs and one made from a shared save."
+    },
+    "map.pointsOfInterest": {
+      "state": "partial",
+      "note": "Save points."
+    },
+    "map.clearsFound": {
+      "state": "yes",
+      "seen": "A chest opened in the game: its mark went on as what it held came into the bag."
+    },
+    "map.nextMarked": {
+      "state": "yes",
+      "seen": "Seen in the app, on a phone and an iPad, on states from the runs."
+    },
+    "map.routes": {
+      "state": "no"
+    },
+    "items.carried": {
+      "state": "yes",
+      "seen": "Compared with the game’s own screens on runs from one shared save."
+    },
+    "items.equipment": {
+      "state": "yes",
+      "seen": "What one of the five wears was compared with the game’s Equip page; all are read the same way."
+    },
+    "items.counts": {
+      "state": "yes",
+      "seen": "Compared with the game’s own screens on runs from one shared save."
+    },
+    "items.vitals": {
+      "state": "yes",
+      "seen": "Compared with the game’s own screens on runs from one shared save."
+    },
+    "items.level": {
+      "state": "yes",
+      "seen": "Compared with the game’s own screens on runs from one shared save."
+    },
+    "items.gamePictures": {
+      "state": "no"
+    },
+    "items.details": {
+      "state": "no"
+    },
+    "items.whereToFind": {
+      "state": "partial",
+      "note": "Chests by place, and who learns which spell and how. What shops sell isn’t listed."
+    },
+    "items.showOnMap": {
+      "state": "partial",
+      "note": "Chests."
+    },
+    "missions.main": {
+      "state": "yes",
+      "seen": "Each step’s mark was held to the script on the disc that sets it. One of them was seen to go on in play."
+    },
+    "missions.walkthrough": {
+      "state": "yes",
+      "seen": "Seen in the app, on a phone and an iPad, on states from the runs."
+    },
+    "missions.side": {
+      "state": "partial",
+      "note": "The summons that are won, the tails, the best weapons, and one friend’s errand."
+    },
+    "missions.optionalBosses": {
+      "state": "yes",
+      "seen": "Each was held to the disc’s scripts, and seen in the app."
+    },
+    "missions.requirements": {
+      "state": "yes",
+      "seen": "Seen in the app, on a phone and an iPad, on states from the runs."
+    },
+    "missions.collectibles": {
+      "state": "yes",
+      "seen": "The lists were seen in the app, and one spell was seen learned in the game."
+    },
+    "missions.showOnMap": {
+      "state": "partial",
+      "note": "What has a way in on a World Map."
+    },
+    "missions.timeline": {
+      "state": "na"
+    },
+    "ref.controls": {
+      "state": "partial",
+      "note": "Moving, confirming, going back and the menu: what the runs pressed."
+    },
+    "ref.controllerPicture": {
+      "state": "yes",
+      "seen": "Drawn by the app from the rows above, as for every game here."
+    },
+    "ref.onScreen": {
+      "state": "no"
+    },
+    "ref.howToPlay": {
+      "state": "partial",
+      "note": "The buttons, and a few words on fights and saving."
+    },
+    "ref.moves": {
+      "state": "no"
+    },
+    "ref.moveButtons": {
+      "state": "no"
+    },
+    "ref.enemies": {
+      "state": "no"
+    },
+    "ref.enemyPictures": {
+      "state": "no"
+    },
+    "ref.enemyWeaknesses": {
+      "state": "partial",
+      "note": "For the fights of the story."
+    },
+    "ref.enemyFilters": {
+      "state": "no"
+    },
+    "ref.storySoFar": {
+      "state": "no"
+    },
+    "ref.backstory": {
+      "state": "no"
+    },
+    "ref.people": {
+      "state": "no"
+    },
+    "ref.fillsInAsYouPlay": {
+      "state": "no"
+    },
+    "chat.knowsYourGame": {
+      "state": "yes",
+      "seen": "What the chat is told was read on the runs: the place, who leads, the gil and that a fight is on."
+    },
+    "chat.suggestions": {
+      "state": "partial",
+      "note": "One question to start from."
+    },
+    "chat.hints": {
+      "state": "no"
+    },
+    "map.bossTips": {
+      "state": "no"
+    }
+  },
+  "pictures": [],
+  "notInGameReasons": {
+    "map.tilt3d": "Each place is drawn flat, seen from one side",
+    "map.heightShading": "Each place is drawn flat, with its height painted in",
+    "map.floorsBelow": "No screen lies under another",
+    "map.rivals": "Nobody races you",
+    "map.enemies": "Nearly every enemy is met at random, and is not there to see before the fight",
+    "map.enemyPictures": "Nearly every enemy is met at random, and is not there to see before the fight",
+    "missions.timeline": "Nothing in the game happens at a set time"
+  }
+}

@@ -33,6 +33,7 @@ import { SOTN_SUBWEAPONS } from './castlevania-sotn/items.js';
 import { FF7_NAMED_ANYWAY, withoutSafeNames } from './final-fantasy-vii/guide.fixtures.js';
 import { seedFf8Console } from './final-fantasy-viii/console.fixtures.js';
 import { FF8_NAMED_ANYWAY, withoutFf8SafeNames } from './final-fantasy-viii/pack.fixtures.js';
+import { withoutFfivSafeNames } from './final-fantasy-iv/pack.fixtures.js';
 import { withoutFf9SafeNames } from './final-fantasy-ix/pack.fixtures.js';
 import { MGS_NAMED_ANYWAY } from './metal-gear-solid/guide.js';
 import { RE1_NAMED_ANYWAY } from './resident-evil-1/guide.fixtures.js';
@@ -358,7 +359,7 @@ it('builds live & asset bundles, preserves license headers, and decodes all PS1 
             /* no always-drawn title or chip names what a reveal keeps back; Castlevania's sub-weapons, all named in Ref, wait only for a save (SOTN-111), and one of Chrono Cross's items has the game's own name (CC-28) */
             const allowed: Record<string, readonly string[]> = { 'final-fantasy-vii': FF7_NAMED_ANYWAY, 'castlevania-sotn': SOTN_SUBWEAPONS.map(w => w.label), 'chrono-cross': [pack.title], 'resident-evil-2': RE2_NAMED_ANYWAY, 'metal-gear-solid': MGS_NAMED_ANYWAY, 'resident-evil-1': RE1_NAMED_ANYWAY, suikoden: SUIKODEN_NAMED_ANYWAY, 'suikoden-ii': SUIKODEN2_NAMED_ANYWAY, 'final-fantasy-viii': FF8_NAMED_ANYWAY };
             const allowedNames = allowed[pack.id] ?? [];
-            const asDrawn: Record<string, typeof withoutSafeNames> = { 'castlevania-sotn': withStepsHeldByCastle, 'final-fantasy-vii': withoutSafeNames, 'silent-hill': withoutShSafeNames, 'final-fantasy-ix': withoutFf9SafeNames, suikoden: withoutSuikodenAsked, 'suikoden-ii': withoutSuikoden2Asked, 'final-fantasy-viii': withoutFf8SafeNames };
+            const asDrawn: Record<string, typeof withoutSafeNames> = { 'castlevania-sotn': withStepsHeldByCastle, 'final-fantasy-vii': withoutSafeNames, 'silent-hill': withoutShSafeNames, 'final-fantasy-ix': withoutFf9SafeNames, suikoden: withoutSuikodenAsked, 'suikoden-ii': withoutSuikoden2Asked, 'final-fantasy-viii': withoutFf8SafeNames, 'final-fantasy-iv': withoutFfivSafeNames };
             const checked = asDrawn[pack.id]?.(pack.catalogue) ?? pack.catalogue;
             expect(spoilerProblems(checked, { allowedNames }), pack.id).toEqual([]);
         }

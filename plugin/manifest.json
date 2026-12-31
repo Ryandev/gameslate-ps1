@@ -542,6 +542,32 @@
         }
       ],
       "mapsSince": "0.19.0"
+    },
+    {
+      "id": "final-fantasy-iv",
+      "title": "Final Fantasy IV",
+      "aliases": ["ffiv", "ff4", "final-fantasy-chronicles"],
+      "inputs": [
+        {
+          "label": "Final Fantasy Chronicles, first disc (US, first release, SLUS-01360)",
+          "folders": [
+            "~/.local/share/chimera/content/ps1",
+            "~/Emulation/roms/psx",
+            "~/ROMs/psx",
+            "~/Games/PSX"
+          ],
+          "extensions": [".bin", ".cue", ".iso", ".img"]
+        }
+      ],
+      "builds": [
+        {
+          "id": "SLUS-01360.29b021c5",
+          "name": "SLUS-01360 (Final Fantasy Chronicles US, first release: Final Fantasy IV)",
+          "kind": "image",
+          "sha1s": ["a84f64d3281b8b5122536a8954629629d0efd9a5"]
+        }
+      ],
+      "mapsSince": "0.19.0"
     }
   ],
   "credits": [
@@ -684,6 +710,16 @@
       "name": "despoa and forgonemoos",
       "for": "TAS movie replayed to verify addresses: Castlevania: Symphony of the Night (6684M)",
       "url": "https://tasvideos.org/6684M"
+    },
+    {
+      "name": "ff4 (everything8215)",
+      "for": "Final Fantasy IV disassembly of the Super Nintendo game: where values are and how its data is laid out (facts only)",
+      "url": "https://github.com/everything8215/ff4"
+    },
+    {
+      "name": "AetherKnight and Caves of Narshe",
+      "for": "a shared save used to verify addresses: Final Fantasy IV",
+      "url": "https://www.cavesofnarshe.com/ff4/downloads/"
     },
     {
       "name": "Zod",

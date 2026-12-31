@@ -1,0 +1,172 @@
+{
+  "schemaVersion": 1,
+  "gameId": "final-fantasy-iv",
+  "requiresStateSchema": 2,
+  "title": "Final Fantasy IV",
+  "capabilities": [
+    "location",
+    "map_2d",
+    "inventory",
+    "stats",
+    "chat_chips"
+  ],
+  "locations": {
+    "baron": {
+      "name": "Baron"
+    },
+    "castle-baron": {
+      "name": "Castle Baron"
+    },
+    "waterway": {
+      "name": "Old Waterway"
+    },
+    "mist": {
+      "name": "Mist"
+    },
+    "mist-cave": {
+      "name": "Mist Cave"
+    },
+    "kaipo": {
+      "name": "Kaipo"
+    },
+    "water-cavern": {
+      "name": "Water Cavern"
+    },
+    "waterfall": {
+      "name": "Waterfall"
+    },
+    "damcyan": {
+      "name": "Damcyan Castle"
+    },
+    "antlion": {
+      "name": "Antlion Cave"
+    },
+    "mt-hobs": {
+      "name": "Mt. Hobs"
+    },
+    "fabul": {
+      "name": "Fabul"
+    },
+    "mysidia": {
+      "name": "Mysidia"
+    },
+    "mt-ordeals": {
+      "name": "Mt. Ordeals"
+    },
+    "mythril": {
+      "name": "Mythril Village"
+    },
+    "troia": {
+      "name": "Troia"
+    },
+    "troia-castle": {
+      "name": "Troia Castle"
+    },
+    "magnetic-cavern": {
+      "name": "Magnetic Cavern"
+    },
+    "zot": {
+      "name": "Tower of Zot"
+    },
+    "agart": {
+      "name": "Agart"
+    },
+    "chocobo-village": {
+      "name": "Chocobo Village"
+    },
+    "chocobo-forest-fabul": {
+      "name": "Chocobo Forest"
+    },
+    "chocobo-forest-ordeals": {
+      "name": "Chocobo Forest"
+    },
+    "chocobo-forest-baron": {
+      "name": "Chocobo Forest"
+    },
+    "chocobo-forest-troia": {
+      "name": "Chocobo Forest"
+    },
+    "chocobo-forest-mist": {
+      "name": "Chocobo Forest"
+    },
+    "eblan-castle": {
+      "name": "Eblan Castle"
+    },
+    "cave-eblan": {
+      "name": "Cave Eblan"
+    },
+    "babil": {
+      "name": "Tower of Babil"
+    },
+    "adamant-grotto": {
+      "name": "Adamant Grotto"
+    },
+    "giant": {
+      "name": "Giant of Babil"
+    },
+    "dwarven-castle": {
+      "name": "Dwarven Castle"
+    },
+    "babil-below": {
+      "name": "Tower of Babil"
+    },
+    "babil-underworld": {
+      "name": "Babil-Underworld"
+    },
+    "tomra": {
+      "name": "Tomra"
+    },
+    "kokkol": {
+      "name": "Kokkol’s Smithy"
+    },
+    "cave-of-summons": {
+      "name": "Cave of Summons"
+    },
+    "land-of-summons": {
+      "name": "Land of Summons"
+    },
+    "sealed-cave": {
+      "name": "Sealed Cave"
+    },
+    "sylvan-cave": {
+      "name": "Sylvan Cave"
+    },
+    "lunar-whale": {
+      "name": "Lunar Whale"
+    },
+    "cave-bahamut": {
+      "name": "Cave Bahamut"
+    },
+    "crystal-palace": {
+      "name": "Crystal Palace"
+    },
+    "lunar-path-west": {
+      "name": "Lunar Path"
+    },
+    "lunar-path-east": {
+      "name": "Lunar Path"
+    },
+    "hummingway-cave": {
+      "name": "Hummingway’s Cave"
+    },
+    "lunar-subterrane": {
+      "name": "Lunar Subterrane"
+    },
+    "lunar-core": {
+      "name": "Lunar Core"
+    },
+    "overworld": {
+      "name": "World Map"
+    },
+    "underworld": {
+      "name": "World Map"
+    },
+    "moon": {
+      "name": "World Map"
+    },
+    "menus": {
+      "name": "Menus"
+    }
+  },
+  "items": {}
+}

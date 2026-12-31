@@ -1,11 +1,12 @@
 import { guard, guardNotNull, isCoreInput, type AssetDescriptor, type AssetList, type AssetOutput, type InputFile } from '@mabelguide/sdk';
 import type { AssetExtractor } from '@mabelguide/sdk/plugin';
 import { openPsxDisc } from '../psx-iso.js';
+import { tilePictureOutput } from '../tile-map.js';
 import { SUIKODEN_BUILD } from './addresses.js';
 import type { SuikodenArea } from './area.js';
 import { SuikodenDisc } from './disc.js';
 import { readSuikodenGround, type Spot } from './ground.js';
-import { suikodenFloor, suikodenLayerId, suikodenPictureOutput, suikodenWorldFloor, type SuikodenFloor } from './map.js';
+import { suikodenFloor, suikodenLayerId, suikodenWorldFloor, type SuikodenFloor } from './map.js';
 import { paintSuikodenScreen } from './paint.js';
 import { SUIKODEN_PLACES, SUIKODEN_WORLDS, SUIKODEN_ZONES, type SuikodenPlace, type SuikodenWorldPart } from './places.js';
 import { readSuikodenEvents, thingsAway, waysOf } from './script.js';
@@ -63,7 +64,7 @@ function buildPlace(disc: SuikodenDisc, place: SuikodenPlace, isPicture: boolean
     const shapes = isPicture
         ? place.files.flatMap(file => {
             const area = disc.area(file);
-            return screensOf(area, place).map(screen => suikodenPictureOutput(suikodenLayerId(file, screen.number), paintSuikodenScreen(area, screen)));
+            return screensOf(area, place).map(screen => tilePictureOutput(suikodenLayerId(file, screen.number), paintSuikodenScreen(area, screen)));
         })
         : outlinesOf(floors);
     return [...shapes, locationOf(place.id, place.name, floors)];
@@ -72,7 +73,7 @@ function buildPlace(disc: SuikodenDisc, place: SuikodenPlace, isPicture: boolean
 function buildWorld(disc: SuikodenDisc, part: SuikodenWorldPart, isPicture: boolean): AssetOutput[] {
     const world = disc.world(part.letter);
     const floor = suikodenWorldFloor(part, world, disc.worldPoints(part.zone));
-    return [...(isPicture ? [suikodenPictureOutput(part.id, world.picture(disc.worldWater))] : outlinesOf([floor])), locationOf(part.id, part.name, [floor])];
+    return [...(isPicture ? [tilePictureOutput(part.id, world.picture(disc.worldWater))] : outlinesOf([floor])), locationOf(part.id, part.name, [floor])];
 }
 
 /** The parts, in the order they are built, each with the line the player reads while it is. */

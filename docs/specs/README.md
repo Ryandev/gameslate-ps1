@@ -23,6 +23,7 @@ to these games is here.
 | `heights.md` | Vagrant Story, Chrono Cross, Xenogears and Final Fantasy Tactics: the Map's ground shaded by height |
 | `chrono-cross.md` | Chrono Cross: Ref read like the game's manual, the body swap and Kid's origin kept back |
 | `chrono-trigger.md` | Chrono Trigger: Ref read like the game's manual, Crono's fate and Magus kept back |
+| `final-fantasy-iv.md` | Final Fantasy IV: every floor and the three World Maps drawn from the game's own ground, their ways out and chests; what of the running game is read, and from where |
 | `final-fantasy-vii.md` | Final Fantasy VII: the fields on the game's own paintings, the World Map from its ground, place names off the disc |
 | `final-fantasy-ix.md` | Final Fantasy IX: the fields on the game's own paintings, the World Map from its ground, the party with faces and gear, enemies with pictures, and what a run has shown live |
 | `final-fantasy-viii.md` | Final Fantasy VIII: made off the discs: the fields on the game's own paintings, the World Map from its ground, the story and side quests checked against the scripts, enemies; what a run has shown live |

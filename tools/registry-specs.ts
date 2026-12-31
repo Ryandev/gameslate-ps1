@@ -12,6 +12,7 @@ import { placeReachedWhen } from '../plugin/chrono-cross/missions.ts';
 import { CC_REGISTRY_LOCATIONS } from '../plugin/chrono-cross/places.ts';
 import { CT_REGISTRY_LOCATIONS } from '../plugin/chrono-trigger/places.ts';
 import { FFT_REGISTRY_LOCATIONS } from '../plugin/final-fantasy-tactics/places.ts';
+import { FFIV_PLACES, FFIV_WORLD_NAME, FFIV_WORLDS } from '../plugin/final-fantasy-iv/places.ts';
 import { FF7_REGISTRY_LOCATIONS } from '../plugin/final-fantasy-vii/places.ts';
 import { LOM_REGISTRY_LOCATIONS } from '../plugin/legend-of-mana/places.ts';
 import { MGS_REGISTRY_LOCATIONS } from '../plugin/metal-gear-solid/places.ts';
@@ -172,6 +173,12 @@ const SPECS = [
                 return [id, reachedWhen ? { name, reachedWhen } : { name }];
             }),
         ),
+    },
+    {
+        id: 'final-fantasy-iv',
+        title: 'Final Fantasy IV',
+        capabilities: ['location', 'map_2d', 'inventory', 'stats', 'chat_chips'],
+        locations: Object.fromEntries([...FFIV_PLACES, ...FFIV_WORLDS.map(({ id }) => ({ id, name: FFIV_WORLD_NAME }))].map(({ id, name }) => [id, { name }])),
     },
 ];
 
