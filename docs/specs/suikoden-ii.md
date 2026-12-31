@@ -1,7 +1,7 @@
 # Suikoden II
 
 On the maintainer's list of games to add. So far, 2026-12-31: the disc is read and its places are drawn, the running game is read, and who
-can join, the 108 Stars and what can be missed for good are told. The story's next step isn't told yet.
+can join, the 108 Stars and what can be missed for good are told. So is the story, a step at a time.
 
 - **SUIKO2-01** A file is unpacked to exactly the size it says, by either of the game's two packings, or its part fails with the reason.
   No map is drawn from a guess.
@@ -43,6 +43,12 @@ can join, the 108 Stars and what can be missed for good are told. The story's ne
 
 - **SUIKO2-14** The app's list of places has every place and each part of the World Map, by the game's name. One the game itself
   remembers as a town come to counts as reached by that mark, and no other place does.
+
+- **SUIKO2-15** The story is in Missions and Next, each step the place and what isn't plain there, in our own words. A step ends by one mark, which the game's own
+  scripts set in that place, and ends no other: a mark that is set early leaves Next where the player is, and a step left behind stays Next. The two exceptions are the first night's,
+  whose marks the scripts wipe: the mark that ends that chapter ends them. The road that the answer in Tinto opens is the only one shown. A step and its chapter are told
+  once all before are over; no title names anybody, no text the Hero's two friends, and others and places only once the game has named them or where it sends the player now.
+  It says how to be ready, not what is about to happen, and says before it shuts what shuts for good.
 
 ## The disc
 

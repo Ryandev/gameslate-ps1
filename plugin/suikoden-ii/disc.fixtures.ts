@@ -4,6 +4,8 @@ import { openPsxDisc } from '../psx-iso.js';
 
 /* The player's own disc, for the tests that need it: SUIKODEN_II_ROM (.env.local). */
 export const ROM = process.env.SUIKODEN_II_ROM;
+/** A memory card with a finished game in its first place, for the test that needs one: SUIKODEN_II_SAVE. */
+export const SAVE = process.env.SUIKODEN_II_SAVE;
 /** Room for a test that reads every place on the disc: not a budget. */
 export const wholeGame = 600_000;
 

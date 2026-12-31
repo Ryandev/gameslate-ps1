@@ -4,9 +4,9 @@
 
 | Game | Builds | Map & Layers | Camera | Live on Map | Pins & Wayfind | Inventory & Missions | Ref & AI |
 |---|---|---|---|---|---|---|---|
-| [Suikoden II](README.md) | `SLUS-00958.9eaa9ae8` (shared saves) | Textured 2D · multi-floor | pan/zoom, 2D rotate | player (heading+room) | exits, items, auto-hide, notes | —; missions (side+collectibles) | ref (1), chips |
+| [Suikoden II](README.md) | `SLUS-00958.9eaa9ae8` (shared saves) | Textured 2D · multi-floor | pan/zoom, 2D rotate | player (heading+room) | exits, items, auto-hide, notes | —; missions (main+side+collectibles) | ref (1), chips |
 
-**2 stars: 40%**
+**2 stars: 42%**
 
 Map 12 of 26, Items 2 of 9, Missions 2 of 6, Manual 3 of 14, Chat 1 of 3
 
@@ -14,8 +14,8 @@ Not in this game: 3D tilt (Each place is drawn flat, seen from one side); Height
 
 <!-- mabel:game-support:end -->
 
-Every place and the World Map as the game draws them, the party, the 108 Stars, who can join now and what can be missed for good, read live from the US
-release. Runs from one shared save were compared with the game's screen (Verification). **No whole story has been played beside it, and it doesn't tell the story's next step yet.**
+Every place and the World Map as the game draws them, the party, the story, the 108 Stars, who can join now and what can be missed for good, read live from the US
+release. Runs from one shared save were compared with the game's screen (Verification). **No whole story has been played beside it.**
 `docs/specs/suikoden-ii.md` has the criteria.
 
 ## Builds & Asset Extraction
@@ -63,6 +63,10 @@ What is read, where, and how each is known is in the spec's table.
 - **Missions, who can join:** 64 of the Stars, those who join only when asked, by where they are and never who. What they want is behind Show how, and is what the disc's own
   scripts ask. While the story keeps somebody from it, the row says so, and that nothing is lost.
 - **Missions, "Don't miss":** eight things that are over for good at some turn of the story, each shown only while it can still be had, the hunt a place at a time. An answer that loses somebody is told beside that person. No row says why.
+- **The story:** Main Quests has it in 195 steps, and Next the one to do now: the place, and the one thing that isn't plain there. An answer in Tinto opens one of two roads,
+  and only that one's steps are shown. Each step ends by a mark of its own, the one the scripts set as it is done, and by nothing later, so a mark that came early moves
+  nothing. A step is told once all before it are over. It names nobody the player hasn't heard of, and never the Hero's two friends. `story.disc.test.ts` holds each to the disc:
+  its mark, its place, its turn, who and where it names, the way on the World Map.
 - **Reference:** How to Play.
 
 ## Limitations
@@ -70,10 +74,11 @@ What is read, where, and how each is known is in the spec's table.
 - **Not tracked:** whether a menu is open.
 - **Not tracked:** whether the chests in the Highland camp, the Muse-Highland Checkpoint, Rockaxe Castle and L’Renouille can be come back for. The disc's scripts don't say it plainly,
   so "Don't miss" has no row for them: open them as you pass.
-- **Not shown:** the story's next step. Missions has who can join and what can be missed.
 - **Not shown:** what is in the bag and what anybody wears, nor what magic is left.
 - **Can be wrong:** three of those who can join show under "Waits for something" even when they would come, and their rows say to go and ask, for what they wait for no screen of the game says: how well
   somebody likes the Hero (Banner's inn), how often the party ran from fights (Radat), and who counts as a woman (Kuskus).
+- **Can be wrong:** the story's advice, what to bring and how to win, and any step whose mark the game would let somebody go without: Next would then stay on it. A finished save
+  shared online has every one of them, on one of the two roads; the other is held to the scripts alone, and no whole story has been played beside it.
 - **Can be wrong:** a Star who is lost later keeps their tick, for they did join. The game's stone shows them darkened.
 - **Can be wrong:** what no run has met: somebody as they join, somebody who walks behind, the war battles, the duels and a cook-off.
 - **Can be wrong:** the shops and furniture on the headquarters' maps. They are drawn from the start, and some come only as the people who keep them join.
@@ -97,4 +102,4 @@ What is read, where, and how each is known is in the spec's table.
 | Viki's list of places to go: its first ten towns | The ten as come to. The page with the one taken off wasn't opened |
 | The headquarters grew as the party came into its hall, and a guard stands in the passage below who comes only at level 4 | Level 3, then level 4 as they came in |
 
-`places.disc.test.ts` and `recruits.disc.test.ts` read the player's disc (`SUIKODEN_II_ROM`).
+`places.disc.test.ts`, `recruits.disc.test.ts` and `story.disc.test.ts` read the player's disc (`SUIKODEN_II_ROM`), and the last a memory card too (`SUIKODEN_II_SAVE`).

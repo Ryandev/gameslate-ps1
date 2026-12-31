@@ -12,6 +12,7 @@ import {
 import { SUIKODEN2_RECRUIT_MISSIONS } from './recruits.js';
 import { SUIKODEN2_PERSON_KEYS, SUIKODEN2_SLOTS, suikoden2SlotCounter } from './source.js';
 import { SUIKODEN2_STARS_COUNTER, SUIKODEN2_STARS_SET } from './stars.js';
+import { SUIKODEN2_WALKTHROUGH } from './story.js';
 
 /* Suikoden II's pages. The look is its own menu: a brown map on parchment, with amber lines round dark windows. */
 const LOW = 0.25;
@@ -28,11 +29,6 @@ const memberCounters = ({ slot }: { readonly slot: number }): Catalogue['counter
     ...(key === 'who' ? { display: who, revealWhen: ALWAYS } : { amount: true as const }),
     ...(key === 'hp' ? { max: suikoden2SlotCounter(slot, 'maxHp') } : {}),
 }));
-
-/** Main Quests is the page that opens first: until the story is told there, it says where the rest is. */
-const NO_STORY_YET: Catalogue['missions'][number] = {
-    id: 'no_story_yet', title: 'The story isn’t told here yet', group: 'main', detail: 'Side Quests has who can join you now, and what can be missed for good.', done: { not: ALWAYS },
-};
 
 const catalogue: Catalogue = {
     items: [],
@@ -53,9 +49,10 @@ const catalogue: Catalogue = {
         { kind: 'counters', id: 'journey', title: 'Journey', counters: [SUIKODEN2_STARS_COUNTER.id, 'castle', 'playtimeMs'], hideMissing: true },
     ],
     collectibles: [SUIKODEN2_STARS_SET],
-    missions: [NO_STORY_YET, ...SUIKODEN2_MISSABLE, ...SUIKODEN2_RECRUIT_MISSIONS],
+    missions: [...SUIKODEN2_MISSABLE, ...SUIKODEN2_RECRUIT_MISSIONS],
     reference: [SUIKODEN2_HOW_TO],
     pinRules: [],
+    walkthrough: SUIKODEN2_WALKTHROUGH,
     chips: [{
         id: 'where_next',
         label: 'Where do I go next?',
