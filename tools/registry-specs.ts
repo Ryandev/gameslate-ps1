@@ -18,6 +18,8 @@ import { MGS_REGISTRY_LOCATIONS } from '../plugin/metal-gear-solid/places.ts';
 import { RE1_REGISTRY_LOCATIONS } from '../plugin/resident-evil-1/rooms-named.ts';
 import { RE2_REGISTRY_LOCATIONS } from '../plugin/resident-evil-2/place-names.ts';
 import { SH_REGISTRY_LOCATIONS } from '../plugin/silent-hill/place-names.ts';
+import { SUIKODEN_PLACES, SUIKODEN_WORLDS } from '../plugin/suikoden/places.ts';
+import { SUIKODEN_REACHED } from '../plugin/suikoden/visited.ts';
 import { VS_REGISTRY_LOCATIONS } from '../plugin/vagrant-story/places.ts';
 import { XG_REGISTRY_LOCATIONS } from '../plugin/xenogears/places.ts';
 
@@ -132,6 +134,17 @@ const SPECS = [
         title: 'Resident Evil: Director’s Cut',
         capabilities: ['location', 'map_2d', 'inventory', 'objectives', 'stats', 'chat_chips'],
         locations: withReached('resident-evil-1', named(RE1_REGISTRY_LOCATIONS)),
+    },
+    {
+        id: 'suikoden',
+        title: 'Suikoden',
+        capabilities: ['location', 'map_2d', 'inventory', 'objectives', 'stats', 'chat_chips'],
+        locations: Object.fromEntries(
+            [...SUIKODEN_PLACES, ...SUIKODEN_WORLDS].map(({ id, name }) => {
+                const reachedWhen = SUIKODEN_REACHED.get(id);
+                return [id, reachedWhen ? { name, reachedWhen } : { name }];
+            }),
+        ),
     },
 ];
 

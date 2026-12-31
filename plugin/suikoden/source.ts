@@ -3,8 +3,9 @@ import type { GamePlugin } from '@mabelguide/sdk/plugin';
 import { SUIKODEN_BUILD, SUIKODEN_JOINED, SUIKODEN_MODE } from './addresses.js';
 import { SUIKODEN_TRACKED, type SuikodenEvidenceGroup } from './evidence.js';
 import { SUIKODEN_ITEMS, SUIKODEN_PEOPLE, SUIKODEN_STARS } from './names.js';
-import { SUIKODEN_FILMS, SUIKODEN_GAME_ID, SUIKODEN_JOINED_SET, SUIKODEN_MARKS_SET, SUIKODEN_MENUS_ID, SUIKODEN_MET_SET, suikodenFileOf, suikodenPlaceOf, suikodenRoom, suikodenWorldOf } from './places.js';
+import { SUIKODEN_CALLS_SET, SUIKODEN_FILMS, SUIKODEN_GAME_ID, SUIKODEN_JOINED_SET, SUIKODEN_MARKS_SET, SUIKODEN_MENUS_ID, SUIKODEN_MET_SET, suikodenFileOf, suikodenPlaceOf, suikodenRoom, suikodenWorldOf } from './places.js';
 import { readSuikodenRaw, type SuikodenGame, type SuikodenRaw } from './raw.js';
+import { suikodenCalls } from './recruits.js';
 
 type Tracked = ReadonlySet<SuikodenEvidenceGroup>;
 
@@ -90,6 +91,7 @@ export function suikodenState(raw: SuikodenRaw, asOf: number, tracked: Tracked =
     if (where === null) return null;
     const isRead = tracked.has('items') && tracked.has('party') && tracked.has('joined');
     const held = isRead ? heldOf(raw) : null;
+    const stars = raw.joined.slice(0, SUIKODEN_STARS).filter(isHere).length;
     const known = tracked.has('fight') || raw.mode !== fight ? raw : { ...raw, party: raw.party.map(m => m && { ...m, hp: raw.people.find(p => p.who === m.who)?.hp ?? m.hp }) };
     return {
         phase: where.phase,
@@ -100,13 +102,14 @@ export function suikodenState(raw: SuikodenRaw, asOf: number, tracked: Tracked =
         flagSets: {
             ...(tracked.has('marks') ? { [SUIKODEN_MARKS_SET]: [...raw.marks] } : {}),
             ...(tracked.has('joined') && tracked.has('party') ? { [SUIKODEN_JOINED_SET]: [...raw.joined], [SUIKODEN_MET_SET]: metOf(raw) } : {}),
+            ...(isRead && tracked.has('marks') && tracked.has('potch') ? { [SUIKODEN_CALLS_SET]: suikodenCalls(raw, stars) } : {}),
         },
         objectives: {},
         flags: { bagRead: held !== null, inBattle: raw.mode === fight },
         counters: {
             ...(tracked.has('potch') ? { potch: raw.potch } : {}),
             ...(tracked.has('playtime') ? { playtimeMs: raw.seconds * 1000 } : {}),
-            ...(tracked.has('joined') ? { stars: raw.joined.slice(0, SUIKODEN_STARS).filter(isHere).length, castle: raw.castle } : {}),
+            ...(tracked.has('joined') ? { stars, castle: raw.castle } : {}),
             ...(tracked.has('party') ? partyCounters(known) : {}),
             ...(held?.counters ?? {}),
         },

@@ -1,7 +1,21 @@
-# Suikoden
+# Suikoden (US)
 
-Not in the plugin's lists yet: the maps come from the disc, and a run on the game has shown where the party is and how it is, but not yet what
-is held or who has joined (Limitations). `docs/specs/suikoden.md` has the criteria.
+<!-- mabel:game-support:start -->
+
+| Game | Builds | Map & Layers | Camera | Live on Map | Pins & Wayfind | Inventory & Missions | Ref & AI |
+|---|---|---|---|---|---|---|---|
+| [Suikoden](README.md) | `SLUS-00292.6050fac7` (shared saves) | Textured 2D · multi-floor | pan/zoom, 2D rotate | player (heading+room) | exits, items, auto-hide, notes | items (full)+gear; missions (side+collectibles) | ref (1), chips |
+
+**2 stars: 44%**
+
+Map 12 of 26, Items 4 of 9, Missions 2 of 6, Manual 3 of 14, Chat 1 of 3
+
+Not in this game: 3D tilt (Each place is drawn flat, seen from one side); Height shading (Each place is drawn flat, with its height painted in); Other floors shown faintly (No screen lies under another); Enemies (Nearly every enemy is met at random, and is not there to see before the fight); Enemy pictures (Nearly every enemy is met at random, and is not there to see before the fight); Rivals and other players (Nobody races you); Optional bosses (Every big fight belongs to the story); Timeline or best results (Nothing in the game happens at a set time)
+
+<!-- mabel:game-support:end -->
+
+Every place and the World Map as the game draws them, the party and everything held, the 108 Stars, and who can join now, read live from the first US
+release. Runs from one shared save were compared with the game's screen (Verification). **No whole story has been played beside it.** `docs/specs/suikoden.md` has the criteria.
 
 ## Builds & Asset Extraction
 
@@ -9,8 +23,11 @@ is held or who has joined (Limitations). `docs/specs/suikoden.md` has the criter
 |---|---|---|
 | US, first release | `SLUS-00292.6050fac7` | A copy whose `SLUS_002.92` is sha256 `ba298d28501bb819a000138678ab05602b06a55362803c430dc82995aa6324b2` and `MAIN.EXE` `8b810e7de4e9db0a96aa27686ee492bbfce07c28968bfbd76853698ceb56140d`: opensuiko's "North America 1.0" |
 
-The copy's data track is sha1 `150bd9ab729aba465ce18e3a7044d62b5be3c028` (sha1sum of the image); Redump's record of the first release is
-`266be2ffcabffb83431cc8b68694e43adada48d8` (Redump, disc page), and which of the two a build is known by is settled when the game is registered.
+The standard copy, the one Redump lists, is sha1 `266be2ffcabffb83431cc8b68694e43adada48d8` (`mabel drive sha1`, 2026-12-31, on the copy made as said next).
+
+The copy read here is sha1 `150bd9ab729aba465ce18e3a7044d62b5be3c028` (`mabel drive sha1`, 2026-12-31). It is the standard one but for two things the game
+never reads: it lacks the last three empty sectors, and it has the optional checksum of each of its 13,158 video and sound sectors, which is zero on the
+standard copy. With the three put back and the checksums cleared it gives Redump's size, CRC-32, MD5 and sha1. The disc tests pass on both.
 
 The second US release (Rev 1) keeps things at other addresses and isn't supported.
 
@@ -33,7 +50,7 @@ Decomp search (2026-12-30), by name and by serial: no decompilation of the game 
 
 | What | Where it's from | How sure |
 |---|---|---|
-| Place, screen, party, levels, health, magic left, things carried and worn, potch, castle, vault, the story's marks, who has joined | One block of memory that the game saves as it is; in `MAIN.EXE` it is at `0x801b8000` | Good for the layout: a shared save read by this reader has the level its own title says, all 108 Stars, and each worn thing where such a thing goes. The run showed the place, the party, its levels, health and magic, the hero's things, the potch and one mark; not the castle, the vault, the bag or who has joined |
+| Place, screen, party, levels, health, magic left, things carried and worn, potch, castle, vault, the story's marks, who has joined | One block of memory that the game saves as it is; in `MAIN.EXE` it is at `0x801b8000` | Good for the layout: a shared save read by this reader has the level its own title says, all 108 Stars, and each worn thing where such a thing goes. The runs showed the place, the party, its levels, health and magic, the hero's things, the potch, one mark, the bag, the vault and who has joined; not the castle's level |
 | Whether a game is played | Which of the program's routines runs (`0x80181a88`) | Seen: the title and its menus read as the title, a loaded game as a game |
 | The hero's spot in a place | `0x80180cb0`: his top left half-tile, and his figure, whose first byte is the way it is drawn. It counts only while the screen that is loaded is the one the block names | Read in the program. 1,036 of 1,046 arrivals in the scripts lie on the ground worked out from the other doors, so scripts and ground share one measure. Seen: walked four ways, with the Map beside the screen |
 | The hero's spot on the World Map | The corner of the ground on the screen (`0x8017383c`) and 10 tiles across, 8 down; the way he looks is his figure's (`0x8017d604`, then `+0x28`) | Seen: beside the Northern Checkpoint and three ways from it |
@@ -58,26 +75,33 @@ Decomp search (2026-12-30), by name and by serial: no decompilation of the game 
 - **Party:** a block for each of the six places: who, level, HP, what is left of each magic level, the weapon's level and what is worn.
 - **Things:** what is in the bag, the vault, or with anyone who has joined, by kind.
 - **Stars of Destiny:** the 108, ticked once they have joined; nobody is named before the player has had them along.
-- **Missions and Reference:** none yet. The story has marks, 699 of them, and no single count.
+- **Missions:** who can join now, and who waits for something: 55 of the Stars, those who join only when asked. A row says where somebody is and never who.
+  What they want is behind Show how, and is what their own script on the disc asks (`recruits.ts`, held to the disc by `places.disc.test.ts`). The others come with the story.
+- **Reference:** How to Play. The story has marks, 699 of them, and no single count, so there is no walkthrough yet.
 
 ## Limitations
 
-- **Not shown yet:** the bag, the vault, everyone's things together, the castle's level and who has joined. They are read, but no run has opened the
-  game's own pages of them (SUIKO-01), so the things and the Stars stay empty.
-- **Untested in play:** a party of fewer than six, somebody who walks behind, somebody gone for good, the big battles, the duels and the lake.
 - **Not tracked:** whether a menu is open.
-- **Magic:** a line for each of its four levels, where the game writes "8/7/6/3": the app has no line of several numbers.
-- **Not shown:** who can join now, and who can still be missed. The scripts say what each waits for; that isn't read yet.
+- **Not shown:** the story's own steps, and who can still be missed for good.
 - **Not shown:** which way the hero looked as a fight began: his mark points down.
-- **Not supported:** the second US release, and any other region's.
+- **Not shown:** the four levels of magic on one line, as the game writes "8/7/6/3": the app has no line of several numbers.
+- **Can be wrong:** who can join now, while the story keeps a town shut or its people away. The scripts ask for no more than is told here.
+- **Can be wrong:** the headquarters' level. It is where the save's layout has it, and is 4 with all the Stars as it should be, but no screen of the game writes it.
+- **Can be wrong:** what no run has met: somebody as they join, a party of fewer than six, somebody who walks behind, somebody gone for good, the big battles, the duels and the lake.
+- **Not supported:** a copy of the disc with neither of the two sums above, the second US release, and any other region's.
 
 ## Verification
 
-- **2026-12-31, live on the PC** (RetroArch, headless; the disc above): seven starts from a save shared online (MemCard-Pro-Packs), as it is and
+- **2026-12-31, live on the PC** (RetroArch, headless; the disc above): seven starts from a save shared online (`SLUS-00292-1.mcd` of MemCard-Pro-Packs on GitHub,
+  sha1 `3db71a11fc0c7d24eb9bbd4d5484177b58ff6f4d`), as it is and
   put at the Northern Checkpoint with one chest shut again. Beside the screen: Gregminster's palace (later) and the checkpoint, each walked in; the World Map; three fights
   there and one in the palace; a chest opened, whose mark went on as its book came into the hero's things; the potch, 663979 and 669979; levels, health and magic of all six, and a
   first level spell used, 8 and then 7; what the hero wears.
 - The run changed the reader in three things: the way he looks is his figure's, not the number beside his spot; for a second after a save is loaded he is
   nowhere; and a fight begun on the World Map keeps his spot there.
+
+- **2026-12-31, live on the PC, a second time** (three starts from the same save, put into the headquarters): the bag's six things; the vault's first three pages,
+  fifteen things with their counts; the Blinking Mirror put into it, which went from the hero's things to the vault's; the first fourteen names on the stone, all read as
+  joined. With one Star's mark taken off the card, 107 were read, and the game had her where she waits to be asked.
 
 `places.disc.test.ts` reads the player's disc (`SUIKODEN_ROM`) and a memory card (`SUIKODEN_SAVE`).

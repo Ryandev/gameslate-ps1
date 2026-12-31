@@ -1,10 +1,10 @@
 # Suikoden
 
-On the maintainer's list of games to add. A first version, 2026-12-30: read from the disc and from one shared save. The game
-isn't in the plugin's lists yet: a run on 2026-12-31 showed where the party is and how it is, but not what is held or who has joined.
+On the maintainer's list of games to add. A first version, 2026-12-30: read from the disc and from one shared save. Runs on
+2026-12-31 showed it beside the game, and it went into the plugin's lists.
 
 - **SUIKO-01** The reader is for the first US release only, and gives a live value only once a run on the game has shown it:
-  what is held and who has joined still wait for one.
+  all of its groups have had one.
 - **SUIKO-02** What is read comes from one place each: the place and its screen or the World Map, the hero's spot and facing,
   who is in the party and how they are, the potch, the time, what is held, the story's marks and who has joined.
 - **SUIKO-03** A read that fails gives no state at all, never part of one. Where the running program, the mode, the place or
@@ -16,6 +16,10 @@ isn't in the plugin's lists yet: a run on 2026-12-31 showed where the party is a
 - **SUIKO-06** The 108 Stars are a list with who has joined ticked. Somebody the player hasn't had with them has no name on it,
   nor in the name of a place or a room.
   Somebody gone for good isn't counted.
+- **SUIKO-12** Missions lists who can join now, and who waits for something: each a row that says where somebody is and never who, with what
+  they want behind Show how. What each waits for is what the game's own script asks. There is a row once the place has been come to, the story
+  has brought them there, and everyone its words name has been met; it goes when they join.
+- **SUIKO-13** A place counts as come to by the game's own mark for it, so a save played without Mabel names its places too.
 - **SUIKO-07** A fight stays where it was begun, on the World Map too, and the party's health in it is the fight's own.
 - **SUIKO-08** The outline is the ground the hero can come to, by the game's own rule for what is in the way.
 - **SUIKO-09** Ways out and treasure are what the screen's scripts say. A door is one pin, however many forms the story gives it;

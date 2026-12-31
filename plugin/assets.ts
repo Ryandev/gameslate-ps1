@@ -22,6 +22,8 @@ import { RE2_GAME_ID } from './resident-evil-2/addresses.js';
 import { re2ExtractorFor } from './resident-evil-2/assets.js';
 import { SH_GAME_ID } from './silent-hill/addresses.js';
 import { shExtractorFor } from './silent-hill/assets.js';
+import { suikodenAssets } from './suikoden/assets.js';
+import { SUIKODEN_GAME_ID } from './suikoden/places.js';
 import { vsExtractor } from './vagrant-story/assets.js';
 import { VS_GAME_ID } from './vagrant-story/source.js';
 import { xgExtractor } from './xenogears/assets.js';
@@ -43,6 +45,7 @@ const assets: PluginAssetsModule = {
         [FF9_GAME_ID, () => ff9ExtractorFor(FF9_BUILDS)],
         [MGS_GAME_ID, () => mgsExtractorFor()],
         [RE1_GAME_ID, re1Extractor],
+        [SUIKODEN_GAME_ID, () => suikodenAssets],
     ]),
 };
 export default assets;

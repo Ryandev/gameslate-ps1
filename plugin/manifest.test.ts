@@ -92,6 +92,7 @@ describe('plugin manifest', () => {
         ['resident-evil-2', '0.10.0'],
         ['final-fantasy-ix', '0.13.2'],
         ['metal-gear-solid', '0.13.2'],
+        ['suikoden', '0.15.0'],
     ])('says %s’s maps come out the same since %s or a later release', (id, earliest) => {
         const since = manifest.games.find(g => g.id === id)?.mapsSince;
         expect(since).toMatch(/^\d+\.\d+\.\d+$/);

@@ -36,6 +36,8 @@ import { RE2_BUILDS } from './resident-evil-2/addresses.js';
 import { seedRe2Console } from './resident-evil-2/console.fixtures.js';
 import { RE1_BUILD, RE1_RAM, RE1_TITLE_STEPS } from './resident-evil-1/addresses.js';
 import { seedRe1Console } from './resident-evil-1/console.fixtures.js';
+import { SUIKODEN_RAM } from './suikoden/addresses.js';
+import { seedSuikodenConsole } from './suikoden/console.fixtures.js';
 import { SH_BUILDS, SH_GAME_STATE, SH_SYS_STATE } from './silent-hill/addresses.js';
 import { seedShConsole } from './silent-hill/console.fixtures.js';
 import { VS_ADDR, VS_SLOT0, VS_US_BUILD } from './vagrant-story/addresses.js';
@@ -130,6 +132,7 @@ const SCREENS: Readonly<Record<string, readonly Screen[]>> = {
         ['title', 'title', () => seedMgsConsole('title')],
         ['a save loading', 'title', () => change(seedMgsConsole('title'), psx => psx.writeU32(MGS_RAM.loading, 1))],
     ],
+    suikoden: [['title', 'title', () => change(seedSuikodenConsole(), psx => psx.writeU32(SUIKODEN_RAM.running, 0x800c98ec))]],
     'resident-evil-2': RE2_BUILDS.flatMap((build, disc): readonly Screen[] => [
         [`boot, disc ${disc + 1}`, 'title', () => consolePsx(build.id)],
         [`title, disc ${disc + 1}`, 'title', () => {

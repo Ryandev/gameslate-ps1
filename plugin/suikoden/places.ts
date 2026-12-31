@@ -11,6 +11,8 @@ export const SUIKODEN_MARKS_SET = 'marks';
 export const SUIKODEN_JOINED_SET = 'joined';
 /** Everyone who is or was with the party, on the game's own list or not. */
 export const SUIKODEN_MET_SET = 'met';
+/** Who can join now, and who waits for something: made by the decoder, a byte each. */
+export const SUIKODEN_CALLS_SET = 'calls';
 
 export interface SuikodenPlace {
     readonly id: string;

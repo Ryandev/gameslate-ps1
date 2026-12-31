@@ -89,6 +89,7 @@ const GAMES: Readonly<Record<string, PadNotes>> = {
     'final-fantasy-ix': { sets: ['shared'], heldWith: { 'how_buttons/Run from a battle': ['R1'] } },
     'metal-gear-solid': { sets: ['shared'] },
     'resident-evil-1': { sets: ['shared'] },
+    suikoden: { sets: ['shared'] },
 };
 
 const howTo = (pack: GamePack) => {

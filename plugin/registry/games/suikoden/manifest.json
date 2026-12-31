@@ -1,0 +1,515 @@
+{
+  "schemaVersion": 1,
+  "gameId": "suikoden",
+  "requiresStateSchema": 2,
+  "title": "Suikoden",
+  "capabilities": [
+    "location",
+    "map_2d",
+    "inventory",
+    "objectives",
+    "stats",
+    "chat_chips"
+  ],
+  "locations": {
+    "va1": {
+      "name": "Gregminster"
+    },
+    "vaa": {
+      "name": "Imperial Palace"
+    },
+    "va2": {
+      "name": "Rockland"
+    },
+    "va3": {
+      "name": "Lenankamp"
+    },
+    "va4": {
+      "name": "Magician’s Island"
+    },
+    "va4b": {
+      "name": "The Sky"
+    },
+    "va5": {
+      "name": "Sarady"
+    },
+    "va6": {
+      "name": "Kwaba",
+      "reachedWhen": {
+        "bit": {
+          "set": "marks",
+          "index": 43,
+          "mask": 4
+        }
+      }
+    },
+    "va7": {
+      "name": "Mt. Seifu",
+      "reachedWhen": {
+        "bit": {
+          "set": "marks",
+          "index": 43,
+          "mask": 8
+        }
+      }
+    },
+    "va8": {
+      "name": "Mt. Tigerwolf",
+      "reachedWhen": {
+        "bit": {
+          "set": "marks",
+          "index": 43,
+          "mask": 16
+        }
+      }
+    },
+    "va9": {
+      "name": "Flying Garden"
+    },
+    "vaad": {
+      "name": "Clearing"
+    },
+    "vb1": {
+      "name": "Seika",
+      "reachedWhen": {
+        "bit": {
+          "set": "marks",
+          "index": 39,
+          "mask": 1
+        }
+      }
+    },
+    "vb2": {
+      "name": "Kaku",
+      "reachedWhen": {
+        "bit": {
+          "set": "marks",
+          "index": 39,
+          "mask": 2
+        }
+      }
+    },
+    "vb3": {
+      "name": "Kouan",
+      "reachedWhen": {
+        "bit": {
+          "set": "marks",
+          "index": 39,
+          "mask": 4
+        }
+      }
+    },
+    "vb4": {
+      "name": "Garan",
+      "reachedWhen": {
+        "bit": {
+          "set": "marks",
+          "index": 39,
+          "mask": 8
+        }
+      }
+    },
+    "vb5": {
+      "name": "Castle of Toran"
+    },
+    "vb5g": {
+      "name": "Castle of Toran, caves"
+    },
+    "vb6": {
+      "name": "Great Forest",
+      "reachedWhen": {
+        "bit": {
+          "set": "marks",
+          "index": 39,
+          "mask": 16
+        }
+      }
+    },
+    "vb7": {
+      "name": "Castle of Toran, hall"
+    },
+    "vb7a": {
+      "name": "Castle of Toran, great hall"
+    },
+    "vb7d": {
+      "name": "Roadside"
+    },
+    "vb8": {
+      "name": "Pirates’ Fortress",
+      "reachedWhen": {
+        "bit": {
+          "set": "marks",
+          "index": 39,
+          "mask": 32
+        }
+      }
+    },
+    "vb9": {
+      "name": "Headquarters, by night"
+    },
+    "lake-toran": {
+      "name": "Lake Toran"
+    },
+    "headquarters-1": {
+      "name": "Headquarters",
+      "reachedWhen": {
+        "counter": "castle",
+        "gte": 1
+      }
+    },
+    "headquarters-2": {
+      "name": "Headquarters",
+      "reachedWhen": {
+        "counter": "castle",
+        "gte": 2
+      }
+    },
+    "headquarters-3": {
+      "name": "Headquarters",
+      "reachedWhen": {
+        "counter": "castle",
+        "gte": 3
+      }
+    },
+    "vc1": {
+      "name": "Dwarf Trail",
+      "reachedWhen": {
+        "bit": {
+          "set": "marks",
+          "index": 39,
+          "mask": 64
+        }
+      }
+    },
+    "vc2": {
+      "name": "Village of the Dwarves",
+      "reachedWhen": {
+        "bit": {
+          "set": "marks",
+          "index": 39,
+          "mask": 128
+        }
+      }
+    },
+    "vc3": {
+      "name": "Dwarves’ Vault",
+      "reachedWhen": {
+        "bit": {
+          "set": "marks",
+          "index": 40,
+          "mask": 1
+        }
+      }
+    },
+    "vc4": {
+      "name": "Village of the Elves",
+      "reachedWhen": {
+        "bit": {
+          "set": "marks",
+          "index": 40,
+          "mask": 2
+        }
+      }
+    },
+    "vc5": {
+      "name": "Village of the Elves, below"
+    },
+    "vc6": {
+      "name": "Pannu Yakuta",
+      "reachedWhen": {
+        "bit": {
+          "set": "marks",
+          "index": 40,
+          "mask": 8
+        }
+      }
+    },
+    "vcd": {
+      "name": "Village of the Elves, by dusk"
+    },
+    "vd1": {
+      "name": "Antei",
+      "reachedWhen": {
+        "bit": {
+          "set": "marks",
+          "index": 40,
+          "mask": 16
+        }
+      }
+    },
+    "vd2": {
+      "name": "Teien",
+      "reachedWhen": {
+        "bit": {
+          "set": "marks",
+          "index": 40,
+          "mask": 32
+        }
+      }
+    },
+    "vd3": {
+      "name": "Rikon",
+      "reachedWhen": {
+        "bit": {
+          "set": "marks",
+          "index": 40,
+          "mask": 64
+        }
+      }
+    },
+    "vd4": {
+      "name": "Hermitage",
+      "reachedWhen": {
+        "bit": {
+          "set": "marks",
+          "index": 42,
+          "mask": 32
+        }
+      }
+    },
+    "vd5": {
+      "name": "Soniere",
+      "reachedWhen": {
+        "bit": {
+          "set": "marks",
+          "index": 40,
+          "mask": 128
+        }
+      }
+    },
+    "vd6": {
+      "name": "Scarleticia",
+      "reachedWhen": {
+        "bit": {
+          "set": "marks",
+          "index": 41,
+          "mask": 1
+        }
+      }
+    },
+    "vd7": {
+      "name": "Northern Checkpoint",
+      "reachedWhen": {
+        "bit": {
+          "set": "marks",
+          "index": 41,
+          "mask": 2
+        }
+      }
+    },
+    "ve1": {
+      "name": "Warriors’ Village",
+      "reachedWhen": {
+        "bit": {
+          "set": "marks",
+          "index": 41,
+          "mask": 4
+        }
+      }
+    },
+    "ve2": {
+      "name": "Qlon",
+      "reachedWhen": {
+        "bit": {
+          "set": "marks",
+          "index": 41,
+          "mask": 8
+        }
+      }
+    },
+    "ve3": {
+      "name": "Neclord’s Castle"
+    },
+    "ve4": {
+      "name": "Lorimar",
+      "reachedWhen": {
+        "bit": {
+          "set": "marks",
+          "index": 41,
+          "mask": 16
+        }
+      }
+    },
+    "ve6": {
+      "name": "Neclord’s Castle, outside",
+      "reachedWhen": {
+        "bit": {
+          "set": "marks",
+          "index": 41,
+          "mask": 32
+        }
+      }
+    },
+    "vf1": {
+      "name": "Dragon’s Den",
+      "reachedWhen": {
+        "bit": {
+          "set": "marks",
+          "index": 41,
+          "mask": 64
+        }
+      }
+    },
+    "vf2": {
+      "name": "Seek Valley"
+    },
+    "vf3": {
+      "name": "Dragon Knights’ Fortress",
+      "reachedWhen": {
+        "bit": {
+          "set": "marks",
+          "index": 41,
+          "mask": 128
+        }
+      }
+    },
+    "vf4": {
+      "name": "Seek Valley, below the peak"
+    },
+    "vg1": {
+      "name": "Kirov",
+      "reachedWhen": {
+        "bit": {
+          "set": "marks",
+          "index": 42,
+          "mask": 1
+        }
+      }
+    },
+    "vg2": {
+      "name": "Kalekka",
+      "reachedWhen": {
+        "bit": {
+          "set": "marks",
+          "index": 42,
+          "mask": 2
+        }
+      }
+    },
+    "vg3": {
+      "name": "Secret Factory",
+      "reachedWhen": {
+        "bit": {
+          "set": "marks",
+          "index": 42,
+          "mask": 4
+        }
+      }
+    },
+    "vh1": {
+      "name": "Moravia",
+      "reachedWhen": {
+        "bit": {
+          "set": "marks",
+          "index": 42,
+          "mask": 8
+        }
+      }
+    },
+    "vh2": {
+      "name": "Maneuvers Site"
+    },
+    "vi1": {
+      "name": "Hidden Village"
+    },
+    "vi2": {
+      "name": "Hidden Village (later)"
+    },
+    "vs2": {
+      "name": "Shasarazade",
+      "reachedWhen": {
+        "bit": {
+          "set": "marks",
+          "index": 42,
+          "mask": 16
+        }
+      }
+    },
+    "vs1": {
+      "name": "Shasarazade (later)"
+    },
+    "vac": {
+      "name": "Gregminster (later)",
+      "reachedWhen": {
+        "bit": {
+          "set": "marks",
+          "index": 42,
+          "mask": 64
+        }
+      }
+    },
+    "vad": {
+      "name": "Imperial Palace (later)"
+    },
+    "vz2": {
+      "name": "Rockland (later)",
+      "reachedWhen": {
+        "bit": {
+          "set": "marks",
+          "index": 42,
+          "mask": 128
+        }
+      }
+    },
+    "vz3": {
+      "name": "Lenankamp (later)",
+      "reachedWhen": {
+        "bit": {
+          "set": "marks",
+          "index": 43,
+          "mask": 1
+        }
+      }
+    },
+    "vz5": {
+      "name": "Sarady (later)",
+      "reachedWhen": {
+        "bit": {
+          "set": "marks",
+          "index": 43,
+          "mask": 2
+        }
+      }
+    },
+    "vz1": {
+      "name": "Outside Gregminster"
+    },
+    "world-a": {
+      "name": "World Map, Gregminster"
+    },
+    "world-b": {
+      "name": "World Map, Toran"
+    },
+    "world-c": {
+      "name": "World Map, Great Forest"
+    },
+    "world-d": {
+      "name": "World Map, Antei"
+    },
+    "world-e": {
+      "name": "World Map, Lorimar"
+    },
+    "world-f": {
+      "name": "World Map, Seek Valley"
+    },
+    "world-g": {
+      "name": "World Map, Kalekka"
+    },
+    "world-h": {
+      "name": "World Map, Moravia"
+    },
+    "world-j": {
+      "name": "World Map, Lake Toran"
+    },
+    "world-k": {
+      "name": "World Map, Dunan River"
+    },
+    "world-z": {
+      "name": "World Map, Gregminster (later)"
+    },
+    "menus": {
+      "name": "Menus"
+    }
+  },
+  "items": {}
+}

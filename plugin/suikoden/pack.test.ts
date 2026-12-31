@@ -1,15 +1,18 @@
-import { checkCatalogue, evaluate, spoilerProblems, themeProblems, type GameState } from '@mabelguide/sdk';
+import fs from 'node:fs';
+import { checkCatalogue, evaluate, spoilerProblems, themeProblems, type Condition, type GameState } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { SUIKODEN_MODE, SUIKODEN_RAM } from './addresses.js';
 import { seedSuikodenConsole } from './console.fixtures.js';
 import { SUIKODEN_ALL_GROUPS } from './evidence.js';
 import { SUIKODEN_ITEMS, SUIKODEN_PEOPLE, SUIKODEN_STARS } from './names.js';
+import { withoutSuikodenAsked } from './pack.fixtures.js';
 import { suikodenPack } from './pack.js';
-import { SUIKODEN_MENUS_ID, SUIKODEN_PLACES } from './places.js';
+import { SUIKODEN_MARKS_SET, SUIKODEN_MENUS_ID, SUIKODEN_PLACES, SUIKODEN_WORLDS } from './places.js';
 import { readSuikodenRaw } from './raw.js';
 import { suikodenState } from './source.js';
 import { SUIKODEN_NAMED_ANYWAY, SUIKODEN_STARS_SET } from './stars.js';
 import { SUIKODEN_THING_GRIDS } from './things.js';
+import { SUIKODEN_MARKS_FROM, SUIKODEN_VISITED } from './visited.js';
 
 function stateOf(psx = seedSuikodenConsole()): GameState {
     const raw = readSuikodenRaw(psx.memory);
@@ -43,9 +46,9 @@ describe('Suikoden’s pages', () => {
         /* Viktor joined and is gone; Gremio and Pahn are with the hero from the start, and on no list yet */
         expect(names('revealWhen')).toEqual(['Gremio', 'Pahn', 'Hero', 'Gen', 'Viktor']);
         expect(entries.filter(e => !e.revealWhen)).toEqual([]);
-        expect(spoilerProblems(suikodenPack.catalogue, { allowedNames: SUIKODEN_NAMED_ANYWAY })).toEqual([]);
+        expect(spoilerProblems(withoutSuikodenAsked(suikodenPack.catalogue), { allowedNames: SUIKODEN_NAMED_ANYWAY })).toEqual([]);
         /* one name fewer allowed, and it is seen */
-        expect(spoilerProblems(suikodenPack.catalogue, { allowedNames: SUIKODEN_NAMED_ANYWAY.slice(1) })).not.toEqual([]);
+        expect(spoilerProblems(withoutSuikodenAsked(suikodenPack.catalogue), { allowedNames: SUIKODEN_NAMED_ANYWAY.slice(1) })).not.toEqual([]);
     });
 
     it('SUIKO-06: names nobody of them in the name of a place or a room', () => {
@@ -65,5 +68,20 @@ describe('Suikoden’s pages', () => {
         expect(stateOf(title).locationId).toBe(SUIKODEN_MENUS_ID);
         expect(suikodenPack.ui?.statusStrip?.(stateOf(title))).toBeNull();
         expect(new Set(SUIKODEN_PLACES.map(p => p.id)).size).toBe(SUIKODEN_PLACES.length);
+    });
+});
+
+describe('the game’s registry entry', () => {
+    it('SUIKO-13: names every place, and knows from the save which were come to', () => {
+        const { locations } = JSON.parse(fs.readFileSync(new URL('../registry/games/suikoden/manifest.json', import.meta.url), 'utf8')) as { locations: Record<string, { name: string; reachedWhen?: Condition }> };
+        expect(Object.keys(locations).sort()).toEqual([...SUIKODEN_PLACES, ...SUIKODEN_WORLDS].map(p => p.id).concat(SUIKODEN_MENUS_ID).sort());
+        const state = stateOf();
+        const marks = [...(state.flagSets?.[SUIKODEN_MARKS_SET] ?? [])];
+        const reached = (at: GameState): string[] => Object.entries(locations).flatMap(([id, l]) => (l.reachedWhen && evaluate(l.reachedWhen, at) === 'met' ? [id] : []));
+        expect(reached(state)).toEqual(['headquarters-1', 'headquarters-2']);
+        for (const [id, [offset, bit]] of Object.entries(SUIKODEN_VISITED)) {
+            const seen = marks.map((byte, i) => (i === offset - SUIKODEN_MARKS_FROM ? 1 << bit : byte));
+            expect(reached({ ...state, flagSets: { ...state.flagSets, [SUIKODEN_MARKS_SET]: seen } })).toContain(id);
+        }
     });
 });

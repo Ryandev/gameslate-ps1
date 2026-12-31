@@ -21,14 +21,11 @@ const known = (psx: Console) => {
 const without = (group: SuikodenEvidenceGroup): Set<SuikodenEvidenceGroup> => new Set([...SUIKODEN_ALL_GROUPS].filter(g => g !== group));
 
 describe('SUIKO-01: nothing is shown live until a run has shown it', () => {
-    it('gives what the run of 2026-12-31 showed, and nothing of what is held or who has joined', () => {
+    it('gives what the runs of 2026-12-31 showed, each group named in the README', () => {
         const { memory } = seedSuikodenConsole();
-        expect([...SUIKODEN_ALL_GROUPS].filter(g => !SUIKODEN_TRACKED.has(g))).toEqual(['items', 'joined']);
+        expect([...SUIKODEN_ALL_GROUPS].filter(g => !SUIKODEN_TRACKED.has(g))).toEqual([]);
         const shipped = suikodenSource.createSession(memory)?.poll();
-        expect(shipped).toMatchObject({ locationId: 'vb4', flags: { bagRead: false }, counters: { member1_hp: 308, potch: 123_456 } });
-        expect(shipped).not.toHaveProperty('inventory');
-        for (const unseen of ['stars', 'castle', 'item_82']) expect(shipped?.counters).not.toHaveProperty(unseen);
-        expect(Object.keys(shipped?.flagSets ?? {})).toEqual([SUIKODEN_MARKS_SET]);
+        expect(shipped).toMatchObject({ locationId: 'vb4', flags: { bagRead: true }, counters: { member1_hp: 308, potch: 123_456, stars: 2, castle: 2, item_82: 1 } });
         expect(suikodenSourceFor(SUIKODEN_ALL_GROUPS).createSession(memory)?.poll()).toMatchObject({ locationId: 'vb4' });
         expect([...suikodenSource.supportedBuildIds.keys()]).toEqual([SUIKODEN_BUILD]);
     });

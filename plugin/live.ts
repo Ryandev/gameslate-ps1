@@ -22,6 +22,8 @@ import { re2Pack } from './resident-evil-2/pack.js';
 import { re2Source } from './resident-evil-2/source.js';
 import { shPack } from './silent-hill/pack.js';
 import { shSource } from './silent-hill/source.js';
+import { suikodenPack } from './suikoden/pack.js';
+import { suikodenSource } from './suikoden/source.js';
 import { vsPack } from './vagrant-story/pack.js';
 import { vsSource } from './vagrant-story/source.js';
 import { xenogearsPack } from './xenogears/pack.js';
@@ -29,7 +31,7 @@ import { xenogearsSource } from './xenogears/source.js';
 
 const plugin: PluginModule = {
     id: 'ps1',
-    packs: [ccPack, vsPack, lomPack, sotnPack, fftPack, ctPack, xenogearsPack, ff7Pack, shPack, re2Pack, ff9Pack, mgsPack, re1Pack].map(withNamedConditions),
-    sources: [ccSource, vsSource, lomSource, sotnSource, fftSource, ctSource, xenogearsSource, ff7Source, shSource, re2Source, ff9Source, mgsSource, re1Source],
+    packs: [ccPack, vsPack, lomPack, sotnPack, fftPack, ctPack, xenogearsPack, ff7Pack, shPack, re2Pack, ff9Pack, mgsPack, re1Pack, suikodenPack].map(withNamedConditions),
+    sources: [ccSource, vsSource, lomSource, sotnSource, fftSource, ctSource, xenogearsSource, ff7Source, shSource, re2Source, ff9Source, mgsSource, re1Source, suikodenSource],
 };
 export default plugin;

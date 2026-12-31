@@ -1,8 +1,10 @@
 import { noLabelsContext, type Catalogue, type GamePack, type GameState, type PackViewContext, type StatusStripView } from '@mabelguide/sdk';
 import { psxTheme } from '../psx-theme.js';
+import { SUIKODEN_HOW_TO } from './how-to.js';
 import { SUIKODEN_PEOPLE } from './names.js';
 import { PIN_CATEGORIES } from './pin-categories.js';
-import { SUIKODEN_GAME_ID, SUIKODEN_JOINED_SET, SUIKODEN_MARKS_SET, SUIKODEN_MENUS_ID, SUIKODEN_MET_SET, SUIKODEN_PLACES, SUIKODEN_WORLDS } from './places.js';
+import { SUIKODEN_CALLS_SET, SUIKODEN_GAME_ID, SUIKODEN_JOINED_SET, SUIKODEN_MARKS_SET, SUIKODEN_MENUS_ID, SUIKODEN_MET_SET, SUIKODEN_PLACES, SUIKODEN_WORLDS } from './places.js';
+import { SUIKODEN_RECRUIT_MISSIONS } from './recruits.js';
 import { SUIKODEN_PERSON_KEYS, suikodenSlotCounter, SUIKODEN_SLOTS } from './source.js';
 import { SUIKODEN_STARS_COUNTER, SUIKODEN_STARS_SET } from './stars.js';
 import { SUIKODEN_CATALOGUE_ITEMS, SUIKODEN_HELD_COUNTERS, SUIKODEN_SAFE_TO_NAME, SUIKODEN_THING_GRIDS, SUIKODEN_WORN_NAMES } from './things.js';
@@ -42,7 +44,7 @@ const catalogue: Catalogue = {
         { id: 'playtimeMs', label: 'Time', format: 'playtime' },
         ...SUIKODEN_HELD_COUNTERS,
     ],
-    flagSets: [SUIKODEN_MARKS_SET, SUIKODEN_JOINED_SET, SUIKODEN_MET_SET],
+    flagSets: [SUIKODEN_MARKS_SET, SUIKODEN_JOINED_SET, SUIKODEN_MET_SET, SUIKODEN_CALLS_SET],
     counterRow: [{ kind: 'count', counter: 'potch' }, { kind: 'count', counter: SUIKODEN_STARS_COUNTER.id }],
     inventoryLayouts: [
         ...PARTY,
@@ -50,8 +52,8 @@ const catalogue: Catalogue = {
         ...SUIKODEN_THING_GRIDS,
     ],
     collectibles: [SUIKODEN_STARS_SET],
-    missions: [],
-    reference: [],
+    missions: [...SUIKODEN_RECRUIT_MISSIONS],
+    reference: [SUIKODEN_HOW_TO],
     pinRules: [],
     chips: [{
         id: 'where_next',

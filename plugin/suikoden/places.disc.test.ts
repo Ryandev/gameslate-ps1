@@ -5,6 +5,7 @@ import { consolePsx } from '../fake-psx.js';
 import { openPsxDisc } from '../psx-iso.js';
 import * as known from './addresses.js';
 import { SuikodenDisc } from './disc.js';
+import type { SuikodenArea } from './area.js';
 import { SUIKODEN_ALL_GROUPS } from './evidence.js';
 import { readSuikodenGround, type Spot } from './ground.js';
 import { suikodenAssets } from './assets.js';
@@ -12,6 +13,7 @@ import { SUIKODEN_ITEMS } from './names.js';
 import { SUIKODEN_PLACES } from './places.js';
 import { readSuikodenRaw } from './raw.js';
 import { readSuikodenEvents } from './script.js';
+import { SUIKODEN_RECRUITS, type SuikodenNeed } from './recruits.js';
 import { suikodenState } from './source.js';
 import { doorsOf, spotsOf, treasuresOf } from './ways.js';
 
@@ -90,6 +92,51 @@ describe('Suikoden’s disc', () => {
         const shared = marks.flatMap(m => marks.filter(o => o.mark === m.mark && o.at < m.at).map(o => `${o.at.split(' ')[0]} ${m.at.split(' ')[0]}`));
         expect([...new Set(shared)].sort()).toEqual(['VA2 VZ2', 'VI1 VI2']);
         expect(marks.length).toBeGreaterThan(100);
+    }, wholeGame);
+});
+
+/** What a script asks before it lets somebody join, in the words of recruits.ts; nothing for where one stands or presses. */
+function asked(file: SuikodenArea['file'], list: number | null): string[] {
+    const args = [0, 2, 2, 0, 1, 0, 0, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 2, 2, 1, 1, 1, 1, 1];
+    const found: string[] = [];
+    for (let at = list ?? -1; at >= 0 && file.u8(at) !== 6; at += 1 + (args[file.u8(at)] ?? 0)) {
+        const [kind, a, b] = [file.u8(at), file.u8(at + 1), file.u8(at + 2)];
+        if (kind === 0x07) found.push(`mark ${a} ${Math.log2(b)}`);
+        if (kind === 0x0d) found.push(`potch ${a * 100}`);
+        if (kind === 0x0e) found.push(`with ${a}`);
+        if (kind === 0x10) found.push(`joined ${a}`);
+        if (kind === 0x13) found.push(`level ${a} ${b}`);
+        if (kind === 0x14) found.push(`castle ${b}`);
+        if (kind === 0x16) found.push(`stars ${a}`);
+        if (kind === 0x17) found.push(`carried ${a}`);
+        if (kind === 0x18) found.push(`worn ${a}`);
+    }
+    return found;
+}
+const told = (n: SuikodenNeed): string => ('bit' in n ? `mark ${n.index} ${n.bit}` : n.kind === 'level' ? `level ${n.who} ${n.value}` : `${n.kind} ${n.value}`);
+/** Only the guides say it: the story has to let the party back into the castle, and no script of the place asks for that. */
+const FROM_GUIDES: Readonly<Record<number, string>> = { 50: 'mark 24 1' };
+
+describe('who can join', () => {
+    it.runIf(ROM)('SUIKO-12: waits for just what the game’s own script asks', () => {
+        const disc = new SuikodenDisc(openDisc(ROM ?? ''));
+        const [RECRUIT, SET] = [0x45, 0x09];
+        const wrong = SUIKODEN_RECRUITS.flatMap(recruit => {
+            const area = disc.area(recruit.file);
+            const from = area.file.findPointer(area.screenTable + 16 * recruit.screen) ?? 0;
+            const events = readSuikodenEvents(area, recruit.screen);
+            const asksOf = ({ number, isPerson }: (typeof events)[number]): string[] => {
+                const event = from + 0x18 * number;
+                return [...asked(area.file, area.file.findPointer(event + 0x10)), ...(isPerson ? asked(area.file, area.file.findPointer(event + 0x0c)) : [])];
+            };
+            const joining = events.filter(e => e.commands.some(c => c.kind === RECRUIT && c.args.includes(recruit.who)));
+            /* a wager or a fight comes first, in a script of its own, which leaves a mark the joining asks for */
+            const before = events.filter(e => e.commands.some(c => c.kind === SET && (recruit.asks ?? []).some(m => c.args[0] === m.index && c.args[1] === 1 << m.bit)));
+            const scripts = joining.flatMap(e => [asksOf(e), [...asksOf(e), ...before.flatMap(asksOf)]]).map(all => [...new Set(all)].sort());
+            const ours = [...recruit.needs.map(told), ...(recruit.asks ?? []).map(m => `mark ${m.index} ${m.bit}`)].filter(n => n !== FROM_GUIDES[recruit.who]).sort();
+            return scripts.some(s => s.join() === ours.join()) ? [] : [{ who: recruit.who, ours, scripts }];
+        });
+        expect(wrong).toEqual([]);
     }, wholeGame);
 });
 
