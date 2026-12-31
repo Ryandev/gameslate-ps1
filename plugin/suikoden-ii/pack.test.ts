@@ -1,15 +1,17 @@
-import { checkCatalogue, evaluate, spoilerProblems, themeProblems, type GameState } from '@mabelguide/sdk';
+import fs from 'node:fs';
+import { checkCatalogue, evaluate, spoilerProblems, themeProblems, type Condition, type GameState } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
-import { SUIKODEN2_JOINED, SUIKODEN2_MODE } from './addresses.js';
+import { SUIKODEN2_BEEN, SUIKODEN2_JOINED, SUIKODEN2_MODE, SUIKODEN2_SAVE } from './addresses.js';
 import { FOUGHT_WITH, seedSuikoden2Console } from './console.fixtures.js';
 import { SUIKODEN2_ALL_GROUPS } from './evidence.js';
 import { withoutSuikoden2Asked } from './pack.fixtures.js';
 import { suikoden2Pack } from './pack.js';
 import { SUIKODEN2_PEOPLE } from './people.js';
-import { SUIKODEN2_JOINED_SET, SUIKODEN2_PLACES } from './places.js';
+import { SUIKODEN2_JOINED_SET, SUIKODEN2_MENUS_ID, SUIKODEN2_PLACES, SUIKODEN2_TOWNS_SET, SUIKODEN2_WORLDS } from './places.js';
 import { readSuikoden2Raw } from './raw.js';
 import { suikoden2State } from './source.js';
 import { SUIKODEN2_NAMED_ANYWAY, SUIKODEN2_STARS_SET } from './stars.js';
+import { SUIKODEN2_VISITED } from './visited.js';
 
 function stateOf(mode: number = SUIKODEN2_MODE.field): GameState {
     const raw = readSuikoden2Raw(seedSuikoden2Console(mode).memory);
@@ -71,5 +73,28 @@ describe('SUIKO2-10: the 108 Stars', () => {
         const people = SUIKODEN2_PEOPLE.slice(2).filter(name => name !== '');
         expect(people.length).toBeGreaterThan(100);
         expect(texts.filter(text => people.some(name => new RegExp(`\\b${name.split(' ')[0]}\\b`).test(text)))).toEqual([]);
+    });
+});
+
+describe('the party', () => {
+    it('SUIKO2-10: has a name for everybody the game keeps a record of, who alone can stand in it, and for nobody else', () => {
+        const names = suikoden2Pack.catalogue.counters?.filter(c => c.label === 'Name') ?? [];
+        expect(names).toHaveLength(6);
+        const able = SUIKODEN2_PEOPLE.flatMap((name, who) => (name !== '' && who <= SUIKODEN2_SAVE.people ? [String(who)] : []));
+        for (const { display = {} } of names) expect(Object.keys(display)).toEqual(able);
+    });
+});
+
+describe('the game’s registry entry', () => {
+    it('SUIKO2-14: names every place, and knows from the save which were come to', () => {
+        const { locations } = JSON.parse(fs.readFileSync(new URL('../registry/games/suikoden-ii/manifest.json', import.meta.url), 'utf8')) as { locations: Record<string, { name: string; reachedWhen?: Condition }> };
+        expect(Object.keys(locations).sort()).toEqual([...SUIKODEN2_PLACES, ...SUIKODEN2_WORLDS].map(p => p.id).concat(SUIKODEN2_MENUS_ID).sort());
+        const state = stateOf();
+        const reached = (towns: number[]): string[] =>
+            Object.entries(locations).flatMap(([id, l]) => (l.reachedWhen && evaluate(l.reachedWhen, { ...state, flagSets: { ...state.flagSets, [SUIKODEN2_TOWNS_SET]: towns } }) === 'met' ? [id] : []));
+        const none = Array.from({ length: SUIKODEN2_SAVE.townsBytes }, () => 0);
+        expect(reached(none)).toEqual([]);
+        for (const [id, town] of Object.entries(SUIKODEN2_VISITED)) expect(reached(none.map((_, n) => (n === town ? SUIKODEN2_BEEN : 0))), id).toEqual([id]);
+        expect(reached(none.map(() => 0xff & ~SUIKODEN2_BEEN))).toEqual([]);
     });
 });

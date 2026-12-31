@@ -1,0 +1,529 @@
+{
+  "schemaVersion": 1,
+  "gameId": "suikoden-ii",
+  "requiresStateSchema": 2,
+  "title": "Suikoden II",
+  "capabilities": [
+    "location",
+    "map_2d",
+    "objectives",
+    "stats",
+    "chat_chips"
+  ],
+  "locations": {
+    "va01": {
+      "name": "Tenzan Pass, camp"
+    },
+    "va11": {
+      "name": "Tenzan Pass"
+    },
+    "va25": {
+      "name": "Tenzan Pass (later)"
+    },
+    "va03": {
+      "name": "Kyaro",
+      "reachedWhen": {
+        "bit": {
+          "set": "towns",
+          "index": 1,
+          "mask": 128
+        }
+      }
+    },
+    "va06": {
+      "name": "Kyaro, barracks"
+    },
+    "vb02": {
+      "name": "Mercenary Fortress",
+      "reachedWhen": {
+        "bit": {
+          "set": "towns",
+          "index": 3,
+          "mask": 128
+        }
+      }
+    },
+    "vb14": {
+      "name": "Mercenary Fortress (later)"
+    },
+    "vb15": {
+      "name": "Mercenary Fortress (later, 2)"
+    },
+    "vb10": {
+      "name": "Mercenary Fortress (later, 3)"
+    },
+    "vb03": {
+      "name": "Toto",
+      "reachedWhen": {
+        "bit": {
+          "set": "towns",
+          "index": 4,
+          "mask": 128
+        }
+      }
+    },
+    "vb04": {
+      "name": "Toto (later)"
+    },
+    "vb05": {
+      "name": "Ryube",
+      "reachedWhen": {
+        "bit": {
+          "set": "towns",
+          "index": 5,
+          "mask": 128
+        }
+      }
+    },
+    "vb18": {
+      "name": "Ryube (later)"
+    },
+    "vb06": {
+      "name": "Ryube (later, 2)"
+    },
+    "vb07": {
+      "name": "Unicorn Woods"
+    },
+    "vb08": {
+      "name": "North Sparrow Pass",
+      "reachedWhen": {
+        "bit": {
+          "set": "towns",
+          "index": 6,
+          "mask": 128
+        }
+      }
+    },
+    "vb17": {
+      "name": "North Sparrow Pass (later)"
+    },
+    "vb21": {
+      "name": "North Sparrow Pass (later, 2)"
+    },
+    "vc01": {
+      "name": "Muse",
+      "reachedWhen": {
+        "bit": {
+          "set": "towns",
+          "index": 9,
+          "mask": 128
+        }
+      }
+    },
+    "vc02": {
+      "name": "Muse (later)"
+    },
+    "vc16": {
+      "name": "Muse (later, 2)"
+    },
+    "vc24": {
+      "name": "Muse (later, 3)"
+    },
+    "vc25": {
+      "name": "Muse (later, 4)"
+    },
+    "vc26": {
+      "name": "Muse (later, 5)"
+    },
+    "vc04": {
+      "name": "White Deer Inn",
+      "reachedWhen": {
+        "bit": {
+          "set": "towns",
+          "index": 10,
+          "mask": 128
+        }
+      }
+    },
+    "vc06": {
+      "name": "Coronet",
+      "reachedWhen": {
+        "bit": {
+          "set": "towns",
+          "index": 12,
+          "mask": 128
+        }
+      }
+    },
+    "vc07": {
+      "name": "Muse-Highland Checkpoint",
+      "reachedWhen": {
+        "bit": {
+          "set": "towns",
+          "index": 37,
+          "mask": 128
+        }
+      }
+    },
+    "vc22": {
+      "name": "Muse-Highland Checkpoint (later)"
+    },
+    "vc30": {
+      "name": "Highland camp"
+    },
+    "vc12": {
+      "name": "Sindar Ruins",
+      "reachedWhen": {
+        "bit": {
+          "set": "towns",
+          "index": 47,
+          "mask": 128
+        }
+      }
+    },
+    "vc13": {
+      "name": "Sindar Ruins (later)"
+    },
+    "vd01": {
+      "name": "Kuskus",
+      "reachedWhen": {
+        "bit": {
+          "set": "towns",
+          "index": 13,
+          "mask": 128
+        }
+      }
+    },
+    "vd20": {
+      "name": "Kuskus (later)"
+    },
+    "vd05": {
+      "name": "Radat",
+      "reachedWhen": {
+        "bit": {
+          "set": "towns",
+          "index": 16,
+          "mask": 128
+        }
+      }
+    },
+    "vd08": {
+      "name": "Radat (later)"
+    },
+    "vd03": {
+      "name": "South Window",
+      "reachedWhen": {
+        "bit": {
+          "set": "towns",
+          "index": 14,
+          "mask": 128
+        }
+      }
+    },
+    "vd04": {
+      "name": "North Window",
+      "reachedWhen": {
+        "bit": {
+          "set": "towns",
+          "index": 15,
+          "mask": 128
+        }
+      }
+    },
+    "vd06": {
+      "name": "Cave of the Wind",
+      "reachedWhen": {
+        "bit": {
+          "set": "towns",
+          "index": 17,
+          "mask": 128
+        }
+      }
+    },
+    "vd07": {
+      "name": "Woods, by night"
+    },
+    "ve01": {
+      "name": "Greenhill",
+      "reachedWhen": {
+        "bit": {
+          "set": "towns",
+          "index": 18,
+          "mask": 128
+        }
+      }
+    },
+    "ve03": {
+      "name": "Greenhill, woods"
+    },
+    "ve15": {
+      "name": "Greenhill, woods (later)"
+    },
+    "ve16": {
+      "name": "Greenhill (later)"
+    },
+    "ve13": {
+      "name": "Greenhill (later, 2)"
+    },
+    "ve02": {
+      "name": "Forest Village",
+      "reachedWhen": {
+        "bit": {
+          "set": "towns",
+          "index": 42,
+          "mask": 128
+        }
+      }
+    },
+    "ve04": {
+      "name": "Path to Matilda",
+      "reachedWhen": {
+        "bit": {
+          "set": "towns",
+          "index": 7,
+          "mask": 128
+        }
+      }
+    },
+    "ve09": {
+      "name": "Path to Matilda (later)"
+    },
+    "ve05": {
+      "name": "Muse-Greenhill Checkpoint",
+      "reachedWhen": {
+        "bit": {
+          "set": "towns",
+          "index": 11,
+          "mask": 128
+        }
+      }
+    },
+    "vf01": {
+      "name": "Rokkaku Hamlet",
+      "reachedWhen": {
+        "bit": {
+          "set": "towns",
+          "index": 33,
+          "mask": 128
+        }
+      }
+    },
+    "vf04": {
+      "name": "Gregminster",
+      "reachedWhen": {
+        "bit": {
+          "set": "towns",
+          "index": 24,
+          "mask": 128
+        }
+      }
+    },
+    "vf05": {
+      "name": "Banner",
+      "reachedWhen": {
+        "bit": {
+          "set": "towns",
+          "index": 23,
+          "mask": 128
+        }
+      }
+    },
+    "vf06": {
+      "name": "Banner Pass"
+    },
+    "vg01": {
+      "name": "Tinto",
+      "reachedWhen": {
+        "bit": {
+          "set": "towns",
+          "index": 25,
+          "mask": 128
+        }
+      }
+    },
+    "vg17": {
+      "name": "Tinto (later)"
+    },
+    "vg02": {
+      "name": "Tinto Mine"
+    },
+    "vg03": {
+      "name": "Crom",
+      "reachedWhen": {
+        "bit": {
+          "set": "towns",
+          "index": 19,
+          "mask": 128
+        }
+      }
+    },
+    "vg04": {
+      "name": "Twin Head Pass"
+    },
+    "vg06": {
+      "name": "Drakemouth Village",
+      "reachedWhen": {
+        "bit": {
+          "set": "towns",
+          "index": 20,
+          "mask": 128
+        }
+      }
+    },
+    "vg07": {
+      "name": "Tigermouth Village",
+      "reachedWhen": {
+        "bit": {
+          "set": "towns",
+          "index": 21,
+          "mask": 128
+        }
+      }
+    },
+    "vh02": {
+      "name": "Lakewest",
+      "reachedWhen": {
+        "bit": {
+          "set": "towns",
+          "index": 31,
+          "mask": 128
+        }
+      }
+    },
+    "vh01": {
+      "name": "Two River",
+      "reachedWhen": {
+        "bit": {
+          "set": "towns",
+          "index": 30,
+          "mask": 128
+        }
+      }
+    },
+    "vh12": {
+      "name": "Two River (later)"
+    },
+    "vh13": {
+      "name": "Two River (later, 2)"
+    },
+    "vh03": {
+      "name": "Kobold Village",
+      "reachedWhen": {
+        "bit": {
+          "set": "towns",
+          "index": 32,
+          "mask": 128
+        }
+      }
+    },
+    "vh10": {
+      "name": "Kobold Village, woods"
+    },
+    "vi01": {
+      "name": "Rockaxe",
+      "reachedWhen": {
+        "bit": {
+          "set": "towns",
+          "index": 35,
+          "mask": 128
+        }
+      }
+    },
+    "vi06": {
+      "name": "Rockaxe Castle"
+    },
+    "vi11": {
+      "name": "Muse-Matilda Checkpoint",
+      "reachedWhen": {
+        "bit": {
+          "set": "towns",
+          "index": 36,
+          "mask": 128
+        }
+      }
+    },
+    "vi12": {
+      "name": "Highway Village",
+      "reachedWhen": {
+        "bit": {
+          "set": "towns",
+          "index": 46,
+          "mask": 128
+        }
+      }
+    },
+    "vi13": {
+      "name": "Rakutei Mountain",
+      "reachedWhen": {
+        "bit": {
+          "set": "towns",
+          "index": 34,
+          "mask": 128
+        }
+      }
+    },
+    "vj01": {
+      "name": "L’Renouille",
+      "reachedWhen": {
+        "bit": {
+          "set": "towns",
+          "index": 40,
+          "mask": 128
+        }
+      }
+    },
+    "vj17": {
+      "name": "Sajah",
+      "reachedWhen": {
+        "bit": {
+          "set": "towns",
+          "index": 45,
+          "mask": 128
+        }
+      }
+    },
+    "vk01": {
+      "name": "Headquarters, outside",
+      "reachedWhen": {
+        "bit": {
+          "set": "towns",
+          "index": 41,
+          "mask": 128
+        }
+      }
+    },
+    "vk34": {
+      "name": "Headquarters, outside (later)"
+    },
+    "vk02": {
+      "name": "Headquarters"
+    },
+    "vk29": {
+      "name": "Headquarters (later)"
+    },
+    "world-a": {
+      "name": "World Map, Kyaro"
+    },
+    "world-b": {
+      "name": "World Map, Ryube"
+    },
+    "world-c": {
+      "name": "World Map, Muse"
+    },
+    "world-d": {
+      "name": "World Map, South Window"
+    },
+    "world-e": {
+      "name": "World Map, Greenhill"
+    },
+    "world-g": {
+      "name": "World Map, Tinto"
+    },
+    "world-h": {
+      "name": "World Map, Two River"
+    },
+    "world-i": {
+      "name": "World Map, Rockaxe"
+    },
+    "world-j": {
+      "name": "World Map, Highland"
+    },
+    "world-k": {
+      "name": "World Map, the lake"
+    },
+    "menus": {
+      "name": "Menus"
+    }
+  },
+  "items": {}
+}

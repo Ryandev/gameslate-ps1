@@ -1,6 +1,8 @@
 import { noLabelsContext, type Catalogue, type GamePack, type GameState, type PackViewContext, type StatusStripView } from '@mabelguide/sdk';
 import { psxTheme } from '../psx-theme.js';
-import { PIN_CATEGORIES } from '../suikoden/pin-categories.js';
+import { PIN_CATEGORIES } from './pin-categories.js';
+import { SUIKODEN2_SAVE } from './addresses.js';
+import { SUIKODEN2_HOW_TO } from './how-to.js';
 import { SUIKODEN2_MISSABLE } from './missable.js';
 import { SUIKODEN2_PEOPLE } from './people.js';
 import {
@@ -14,8 +16,8 @@ import { SUIKODEN2_STARS_COUNTER, SUIKODEN2_STARS_SET } from './stars.js';
 /* Suikoden II's pages. The look is its own menu: a brown map on parchment, with amber lines round dark windows. */
 const LOW = 0.25;
 const ORDER = ['First', 'Second', 'Third', 'Fourth', 'Fifth', 'Sixth'] as const;
-/** The party says who somebody is by itself: they are with the player. */
-const who = Object.fromEntries(SUIKODEN2_PEOPLE.map((name, i) => [String(i), name]));
+/** The party says who somebody is by itself: they are with the player. Only those the game keeps a record for can stand in it, and each place in it has the whole list, for the sdk has no way to share one. */
+const who = Object.fromEntries(SUIKODEN2_PEOPLE.flatMap((name, i) => (name === '' || i > SUIKODEN2_SAVE.people ? [] : [[String(i), name]])));
 const ALWAYS = { counter: 'potch', gte: 0 } as const;
 const SLOTS = Array.from({ length: SUIKODEN2_SLOTS }, (_, slot) => ({ slot, place: `${ORDER[slot] ?? slot + 1} in the party` }));
 
@@ -47,7 +49,7 @@ const catalogue: Catalogue = {
     ],
     collectibles: [SUIKODEN2_STARS_SET],
     missions: [...SUIKODEN2_MISSABLE, ...SUIKODEN2_RECRUIT_MISSIONS],
-    reference: [],
+    reference: [SUIKODEN2_HOW_TO],
     pinRules: [],
     chips: [{
         id: 'where_next',

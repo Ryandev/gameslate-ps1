@@ -41,6 +41,8 @@ import { RE1_BUILD, RE1_RAM, RE1_TITLE_STEPS } from './resident-evil-1/addresses
 import { seedRe1Console } from './resident-evil-1/console.fixtures.js';
 import { SUIKODEN_RAM } from './suikoden/addresses.js';
 import { seedSuikodenConsole } from './suikoden/console.fixtures.js';
+import { SUIKODEN2_MODE } from './suikoden-ii/addresses.js';
+import { seedSuikoden2Console } from './suikoden-ii/console.fixtures.js';
 import { SH_BUILDS, SH_GAME_STATE, SH_SYS_STATE } from './silent-hill/addresses.js';
 import { seedShConsole } from './silent-hill/console.fixtures.js';
 import { SPYRO1_DOING } from './spyro-the-dragon/addresses.js';
@@ -140,6 +142,7 @@ const SCREENS: Readonly<Record<string, readonly Screen[]>> = {
     ],
     suikoden: [['title', 'title', () => change(seedSuikodenConsole(), psx => psx.writeU32(SUIKODEN_RAM.running, 0x800c98ec))]],
     'spyro-the-dragon': [['title', 'title', () => seedSpyro1Console(SPYRO1_DOING.title)]],
+    'suikoden-ii': [['title', 'title', () => seedSuikoden2Console(SUIKODEN2_MODE.title)]],
     'resident-evil-2': RE2_BUILDS.flatMap((build, disc): readonly Screen[] => [
         [`boot, disc ${disc + 1}`, 'title', () => consolePsx(build.id)],
         [`title, disc ${disc + 1}`, 'title', () => {

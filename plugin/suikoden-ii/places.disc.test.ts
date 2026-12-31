@@ -9,6 +9,7 @@ import { blockedCells } from './ground.js';
 import { paintSuikoden2Ground } from './paint.js';
 import { SUIKODEN2_PLACES, SUIKODEN2_SCENES, SUIKODEN2_WORLDS } from './places.js';
 import { COMMAND2, readSuikoden2Events, readSuikoden2Figures } from './script.js';
+import { SUIKODEN2_VISITED } from './visited.js';
 import { waysOf } from './ways.js';
 
 /** The hero and his party come before a screen's own figures in a script's count. */
@@ -27,6 +28,29 @@ describe('Suikoden II’s disc', () => {
         /* the last of each zone has none after it */
         const last = new Map(FILES.map(file => [file.charAt(1), Number(file.slice(2))]));
         expect([...last].filter(([zone, number]) => disc.findFile(suikoden2Path(`V${zone}${String(number + 1).padStart(2, '0')}`)) !== null)).toEqual([]);
+    }, wholeGame);
+
+    it.runIf(ROM)('SUIKO2-14: each place has the number the program’s own table gives its town', () => {
+        const disc = openRom();
+        const program = disc.findFile('SLUS_009.58');
+        guardNotNull(program, 'no program');
+        const bytes = disc.readRange(program.lba, program.size);
+        const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+        /* a program's first sector says where the rest goes in memory */
+        const [header, from] = [0x800, view.getUint32(0x18, true)];
+        const at = (address: number): number => address - from + header;
+        const [zones, areaBytes, townAt] = [0x800eba70, 16, 1];
+        const townOf = (file: string): number => {
+            const zone = view.getUint32(at(zones + 4 * (file.charCodeAt(1) - 'A'.charCodeAt(0))), true);
+            return view.getUint8(at(zone + areaBytes * (Number(file.slice(2)) - 1) + townAt));
+        };
+        const wrong = Object.entries(SUIKODEN2_VISITED).filter(([id, town]) => townOf(id.toUpperCase()) !== town);
+        expect(wrong).toEqual([]);
+        /* every number the save has a byte for is some place's, but for those that only a later time of a place has */
+        const [towns, unknown] = [0x30, 0xff];
+        const known = new Set(Object.values(SUIKODEN2_VISITED));
+        const left = SUIKODEN2_PLACES.filter(p => !p.name.includes('later') && !(p.id in SUIKODEN2_VISITED)).map(p => [p.name, townOf(p.id.toUpperCase())] as const);
+        expect(left.filter(([, town]) => town !== 0 && town < towns && town !== unknown && !known.has(town))).toEqual([]);
     }, wholeGame);
 
     it.runIf(ROM)('SUIKO2-02: every ground on it is painted, and every script on it is read to its end', () => {

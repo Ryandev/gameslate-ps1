@@ -40,6 +40,13 @@ const metOf = (raw: Suikoden2Game): number[] => SUIKODEN2_PEOPLE.map((_, who) =>
 const partyCounters = ({ party }: Suikoden2Game): Record<string, number> =>
     Object.fromEntries(party.flatMap((member, slot) => (member === null ? [] : SUIKODEN2_PERSON_KEYS.map(key => [suikoden2SlotCounter(slot, key), member[key]]))));
 
+/** What must be known before it can be said who can join. */
+const CALLS_NEED: readonly Suikoden2EvidenceGroup[] = ['marks', 'towns', 'joined', 'castle', 'party'];
+/** The game without what no run has shown: whoever waits for that is told to wait, never that they can join. */
+const withoutUnproved = (raw: Suikoden2Game, tracked: Tracked): Suikoden2Game => ({
+    ...raw, bag: tracked.has('bag') ? raw.bag : [], ...(tracked.has('asked') ? {} : { liking: [], escapes: 0, kinds: [] }),
+});
+
 /** The state, or null when what is running isn't known, or isn't proven yet. */
 export function suikoden2State(raw: Suikoden2Raw, asOf: number, tracked: Tracked = SUIKODEN2_TRACKED): GameState | null {
     if (!tracked.has('place')) return null;
@@ -49,21 +56,24 @@ export function suikoden2State(raw: Suikoden2Raw, asOf: number, tracked: Tracked
     if (where === null) return null;
     const stars = SUIKODEN2_STAR_PEOPLE.filter(who => hasJoined2(raw, who)).length;
     const isPlaced = raw.hero !== null && tracked.has(isSuikoden2World(raw.zone) ? 'worldMap' : 'position');
-    const isSaved = tracked.has('marks');
+    const isAskable = CALLS_NEED.every(group => tracked.has(group));
     return {
         phase: 'in_stage', provenance, locationId: where.locationId,
         position: isPlaced && raw.hero ? { x: raw.hero.x, y: 0, z: raw.hero.y, headingDeg: raw.hero.facingDeg, roomId: where.room } : null,
         objectives: {},
         flags: { inBattle: raw.isFighting },
         flagSets: {
-            ...(isSaved ? { [SUIKODEN2_MARKS_SET]: [...raw.marks], [SUIKODEN2_TAKEN_SET]: [...raw.taken], [SUIKODEN2_TOWNS_SET]: [...raw.towns] } : {}),
+            ...(tracked.has('marks') ? { [SUIKODEN2_MARKS_SET]: [...raw.marks] } : {}),
+            ...(tracked.has('taken') ? { [SUIKODEN2_TAKEN_SET]: [...raw.taken] } : {}),
+            ...(tracked.has('towns') ? { [SUIKODEN2_TOWNS_SET]: [...raw.towns] } : {}),
             ...(tracked.has('joined') && tracked.has('party') ? { [SUIKODEN2_JOINED_SET]: [...raw.joined], [SUIKODEN2_MET_SET]: metOf(raw) } : {}),
-            ...(isSaved && tracked.has('joined') && tracked.has('party') ? { [SUIKODEN2_CALLS_SET]: suikoden2Calls(raw, stars) } : {}),
+            ...(isAskable ? { [SUIKODEN2_CALLS_SET]: suikoden2Calls(withoutUnproved(raw, tracked), stars) } : {}),
         },
         counters: {
             ...(tracked.has('potch') ? { potch: raw.potch } : {}),
             ...(tracked.has('playtime') ? { playtimeMs: raw.seconds * 1000 } : {}),
-            ...(tracked.has('joined') ? { stars, castle: raw.castle } : {}),
+            ...(tracked.has('joined') ? { stars } : {}),
+            ...(tracked.has('castle') ? { castle: raw.castle } : {}),
             ...(tracked.has('party') && (tracked.has('fight') || !raw.isFighting) ? partyCounters(raw) : {}),
         },
     };

@@ -21,6 +21,8 @@ import { SH_REGISTRY_LOCATIONS } from '../plugin/silent-hill/place-names.ts';
 import { SPYRO1_PLACES, spyro1Visited } from '../plugin/spyro-the-dragon/places.ts';
 import { SUIKODEN_PLACES, SUIKODEN_WORLDS } from '../plugin/suikoden/places.ts';
 import { SUIKODEN_REACHED } from '../plugin/suikoden/visited.ts';
+import { SUIKODEN2_PLACES, SUIKODEN2_WORLDS } from '../plugin/suikoden-ii/places.ts';
+import { SUIKODEN2_REACHED } from '../plugin/suikoden-ii/visited.ts';
 import { VS_REGISTRY_LOCATIONS } from '../plugin/vagrant-story/places.ts';
 import { XG_REGISTRY_LOCATIONS } from '../plugin/xenogears/places.ts';
 
@@ -159,6 +161,17 @@ const SPECS = [
         title: 'Spyro the Dragon',
         capabilities: ['location', 'map_2d', 'objectives', 'stats', 'chat_chips'],
         locations: Object.fromEntries(SPYRO1_PLACES.map(place => [place.id, { name: place.name, reachedWhen: { flag: spyro1Visited(place) } }])),
+    },
+    {
+        id: 'suikoden-ii',
+        title: 'Suikoden II',
+        capabilities: ['location', 'map_2d', 'objectives', 'stats', 'chat_chips'],
+        locations: Object.fromEntries(
+            [...SUIKODEN2_PLACES, ...SUIKODEN2_WORLDS].map(({ id, name }) => {
+                const reachedWhen = SUIKODEN2_REACHED.get(id);
+                return [id, reachedWhen ? { name, reachedWhen } : { name }];
+            }),
+        ),
     },
 ];
 

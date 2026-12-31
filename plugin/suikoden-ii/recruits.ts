@@ -92,7 +92,7 @@ export const SUIKODEN2_RECRUITS: readonly Suikoden2Recruit[] = [
     star(24, 'VB07 2', TOWN.ryube, 'Ryube, in search of a pet', [after(166, 1)], 'Say that you will help, and look through the Unicorn Woods with them.', { asks: [mark(165, 64), mark(160, 4)], ...STORY }),
     star(25, 'VD01 1', TOWN.kuskus, 'Kuskus, on a stage', [need('castle', 3), after(123, 1)], `${THIRD} Say yes to a dance, and keep up with every step.`, { asks: [mark(155, 64)], ...STORY }),
     star(30, 'VB07 0', TOWN.ryube, 'the Unicorn Woods, near the way in', [], 'Put the baby bird on the ground back in its nest, go away and come again. Two join together.', { asks: [mark(207, 16)], ...STORY }),
-    star(27, 'VD17 0', TOWN.southWindow, 'South Window’s inn, with much to say of themselves', [need('with', 18)], 'Come with Nanami in the party and talk to them. Do it soon.', { asks: [mark(93, 64)], ...STORY }),
+    star(27, 'VD17 0', TOWN.southWindow, 'South Window’s inn, with much to say of themselves', [need('with', 18)], 'Come with Nanami in the party and talk to them.', { asks: [mark(93, 64)], ...STORY }),
     star(29, 'VH06 1', TOWN.wingers, 'a house in the Winger district of Two River', [need('castle', 2), need('with', 28)], `${SECOND} Come with Gengen in the party, go away and come again.`, { asks: [mark(217, 4)], ...STORY }),
     star(31, 'VH02 1', TOWN.lakewest, 'Lakewest’s inn, at the dice', [need('castle', 2)], `${SECOND} Win 5,000 potch from them at dice, then talk to them again.`, { asks: [mark(219, 8), mark(219, 32)], ...STORY }),
     star(37, 'VD02 0', TOWN.radat, 'Radat’s east bank, a fisher', [HEADQUARTERS_CALL, after(113, 64)], 'Say that you are ready, and win the duel.', STORY),

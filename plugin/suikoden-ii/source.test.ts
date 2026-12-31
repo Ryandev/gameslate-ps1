@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { SUIKODEN2_MODE } from './addresses.js';
+import { SUIKODEN2_BEEN, SUIKODEN2_MODE, SUIKODEN2_SAVE } from './addresses.js';
 import { BEHIND, FIELD, FOUGHT_WITH, HERO, LEFT, MEMBER, seedSuikoden2Console } from './console.fixtures.js';
 import { SUIKODEN2_ALL_GROUPS, SUIKODEN2_TRACKED, type Suikoden2EvidenceGroup } from './evidence.js';
-import { SUIKODEN2_CALLS_SET, SUIKODEN2_JOINED_SET, SUIKODEN2_MARKS_SET, SUIKODEN2_MENUS_ID, SUIKODEN2_MET_SET } from './places.js';
+import { SUIKODEN2_CALLS_SET, SUIKODEN2_JOINED_SET, SUIKODEN2_MARKS_SET, SUIKODEN2_MENUS_ID, SUIKODEN2_MET_SET, SUIKODEN2_TAKEN_SET, SUIKODEN2_TOWNS_SET } from './places.js';
 import { readSuikoden2Raw } from './raw.js';
+import { SUIKODEN2_CALL, SUIKODEN2_TOWN } from './recruits.js';
 import { suikoden2Source, suikoden2State } from './source.js';
 
 type Console = ReturnType<typeof seedSuikoden2Console>;
@@ -16,26 +17,37 @@ const stateOf = (psx: Console, tracked: ReadonlySet<Suikoden2EvidenceGroup> = SU
 const without = (group: Suikoden2EvidenceGroup): Set<Suikoden2EvidenceGroup> => new Set([...SUIKODEN2_ALL_GROUPS].filter(g => g !== group));
 
 describe('SUIKO2-07: nothing is shown live until a run has shown it', () => {
-    it('gives what the runs of 2026-12-31 showed, and not yet who has joined nor the story’s marks', () => {
-        expect([...SUIKODEN2_ALL_GROUPS].filter(g => !SUIKODEN2_TRACKED.has(g))).toEqual(['marks', 'joined']);
+    it('gives what the runs of 2026-12-31 showed, and not what no screen says', () => {
+        expect([...SUIKODEN2_ALL_GROUPS].filter(g => !SUIKODEN2_TRACKED.has(g))).toEqual(['asked']);
         const shipped = suikoden2Source.createSession(seedSuikoden2Console().memory)?.poll();
-        expect(shipped).toMatchObject({ locationId: 've02', position: { x: 40, y: 0, z: 22, headingDeg: 90, roomId: 1 }, flagSets: {}, counters: { member1_hp: 301, potch: 123_456 } });
-        expect(shipped?.counters).not.toHaveProperty('stars');
+        expect(shipped).toMatchObject({ locationId: 've02', position: { x: 40, y: 0, z: 22, headingDeg: 90, roomId: 1 }, counters: { member1_hp: 301, potch: 123_456, stars: 2 } });
+        expect(Object.keys(shipped?.flagSets ?? {}).sort()).toEqual([SUIKODEN2_CALLS_SET, SUIKODEN2_JOINED_SET, SUIKODEN2_MARKS_SET, SUIKODEN2_MET_SET, SUIKODEN2_TAKEN_SET, SUIKODEN2_TOWNS_SET].sort());
     });
 
     it('leaves each group out by itself', () => {
         const all = stateOf(seedSuikoden2Console());
         expect(all.counters).toMatchObject({ stars: 2, castle: 2, playtimeMs: 7_384_000, member3_level: 32 });
         expect(all.counters).not.toHaveProperty('member2_who');
-        const lacks: readonly [Suikoden2EvidenceGroup, string][] = [['potch', 'potch'], ['playtime', 'playtimeMs'], ['party', 'member1_hp'], ['joined', 'stars'], ['joined', 'castle']];
+        const lacks: readonly [Suikoden2EvidenceGroup, string][] = [['potch', 'potch'], ['playtime', 'playtimeMs'], ['party', 'member1_hp'], ['joined', 'stars'], ['castle', 'castle']];
         for (const [group, counter] of lacks) expect(stateOf(seedSuikoden2Console(), without(group)).counters, counter).not.toHaveProperty(counter);
         expect(stateOf(seedSuikoden2Console(), without('position')).position).toBeNull();
-        expect(stateOf(seedSuikoden2Console(), without('marks')).flagSets).not.toHaveProperty(SUIKODEN2_MARKS_SET);
-        for (const group of ['marks', 'joined', 'party'] as const) expect(stateOf(seedSuikoden2Console(), without(group)).flagSets, group).not.toHaveProperty(SUIKODEN2_CALLS_SET);
+        for (const [group, set] of [['marks', SUIKODEN2_MARKS_SET], ['taken', SUIKODEN2_TAKEN_SET], ['towns', SUIKODEN2_TOWNS_SET]] as const) expect(stateOf(seedSuikoden2Console(), without(group)).flagSets, set).not.toHaveProperty(set);
+        for (const group of ['marks', 'towns', 'joined', 'castle', 'party'] as const) expect(stateOf(seedSuikoden2Console(), without(group)).flagSets, group).not.toHaveProperty(SUIKODEN2_CALLS_SET);
         const world = seedSuikoden2Console();
         world.writeBytes(FIELD, Uint8Array.from([0, 12, 4, 0]));
         expect(stateOf(world)).toMatchObject({ locationId: 'world-e', position: { x: 40 } });
         expect(stateOf(world, without('worldMap')).position).toBeNull();
+    });
+
+    it('SUIKO2-11: has somebody wait, and never says they can join, while what they ask for isn’t given', () => {
+        /* Banner’s inn: come to, its turn of the story come, and well liked */
+        const psx = seedSuikoden2Console();
+        psx.write(SUIKODEN2_SAVE.from + SUIKODEN2_SAVE.towns + SUIKODEN2_TOWN.banner, 1, SUIKODEN2_BEEN);
+        psx.write(SUIKODEN2_SAVE.from + SUIKODEN2_SAVE.marks + 14, 1, 128);
+        psx.write(SUIKODEN2_SAVE.from + SUIKODEN2_SAVE.liking + 39, 1, 5);
+        const callOf = (tracked: ReadonlySet<Suikoden2EvidenceGroup>): number | undefined => stateOf(psx, tracked).flagSets?.[SUIKODEN2_CALLS_SET]?.[39];
+        expect(callOf(SUIKODEN2_ALL_GROUPS)).toBe(SUIKODEN2_CALL.ready);
+        expect(callOf(without('asked'))).toBe(SUIKODEN2_CALL.waits);
     });
 
     it('keeps the place through a fight, with the health of the fight or none', () => {

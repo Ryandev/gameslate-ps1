@@ -30,7 +30,7 @@ export const SUIKODEN2_STAR_PEOPLE: readonly number[] = SUIKODEN2_PEOPLE.flatMap
 
 /** Where the story itself brings somebody in, or somebody comes with one of recruits.ts; the others are there. */
 const COMES_AT: readonly [string, readonly number[]][] = [
-    ['Kyaro', [18]], ['The Mercenary Fortress', [28, 91, 98]], ['Toto', [85]], ['The Unicorn Woods', [26, 52]], ['Muse', [22]], ['Coronet', [19, 20, 21]],
+    ['From the start', [SUIKODEN2_HERO]], ['Kyaro', [18]], ['The Mercenary Fortress', [28, 91, 98]], ['Toto', [85]], ['The Unicorn Woods', [26, 52]], ['Muse', [22]], ['Coronet', [19, 20, 21]],
     ['South Window', [2, 3, 35, 95]], ['Radat', [89]], ['Greenhill', [15, 55, 101]], ['Two River', [54, 88, 117]], ['Gregminster', [5, 12, 73]], ['Rockaxe', [32, 33]],
     ['Tinto', [34, 36, 45, 58, 59, 60, 93, 120]], ['Your headquarters, as the story goes', [53, 87, 92, 118, 122]], ['A war battle', [121]],
     ['The Kobold Village', [8]], ['Highway Village', [10]], ['Kuskus’s harbor', [100]], ['The Muse-Greenhill Checkpoint', [42]], ['Rokkaku Hamlet', [63]],
@@ -54,7 +54,7 @@ export const SUIKODEN2_STARS_SET: CollectibleSet = {
     entries: SUIKODEN2_STAR_PEOPLE.map(who => {
         const when = INSTEAD.get(who);
         return {
-            id: `star_${who}`, name: SUIKODEN2_PEOPLE[who] ?? '', ...(who === SUIKODEN2_HERO ? {} : { where: placeOfJoining(who) }),
+            id: `star_${who}`, name: SUIKODEN2_PEOPLE[who] ?? '', where: placeOfJoining(who),
             ...(when ? { when } : {}), collectedBy: joined(who), revealWhen: bit(SUIKODEN2_MET_SET, who, 1),
         };
     }),

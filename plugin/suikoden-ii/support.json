@@ -1,0 +1,266 @@
+{
+  "gameId": "suikoden-ii",
+  "title": "Suikoden II",
+  "builds": [
+    {
+      "id": "SLUS-00958.9eaa9ae8",
+      "label": "US (SLUS_009.58)",
+      "verification": "shared_save"
+    }
+  ],
+  "map": {
+    "status": "partial",
+    "assetSource": "local_rom",
+    "geometry": "textured_2d",
+    "layers": "multi_floor",
+    "actors": {
+      "enemies": "none",
+      "npcs": "none",
+      "rivalsOrPlayers": "none"
+    }
+  },
+  "vitals": [
+    "level",
+    "hp",
+    "potch",
+    "playtimeMs"
+  ],
+  "icons": "none",
+  "reference": [
+    "how_to_play"
+  ],
+  "links": [],
+  "features": {
+    "map.follow": {
+      "state": "yes"
+    },
+    "map.notes": {
+      "state": "yes"
+    },
+    "map.render": {
+      "state": "yes",
+      "seen": "Seen in the app, on a phone and an iPad, on states from the runs and an early one made from them."
+    },
+    "map.outline": {
+      "state": "yes",
+      "seen": "Seen in the app, on a phone and an iPad, on states from the runs and an early one made from them."
+    },
+    "map.hybrid": {
+      "state": "no"
+    },
+    "map.tilt3d": {
+      "state": "na"
+    },
+    "map.rotate": {
+      "state": "yes",
+      "seen": "Every map turns with two fingers, in every game."
+    },
+    "map.heightShading": {
+      "state": "na"
+    },
+    "map.floors": {
+      "state": "yes",
+      "seen": "Seen in the app, on a phone and an iPad, on states from the runs and an early one made from them."
+    },
+    "map.floorNames": {
+      "state": "partial",
+      "note": "Rooms the game or the guides name have that name. The others are numbered."
+    },
+    "map.floorsBelow": {
+      "state": "na"
+    },
+    "map.wholeMap": {
+      "state": "no"
+    },
+    "map.everyArea": {
+      "state": "yes",
+      "seen": "All 76 places and the ten parts of the World Map were built from the US disc."
+    },
+    "map.playerPosition": {
+      "state": "yes",
+      "seen": "Compared with the game’s own screens on runs from one shared save."
+    },
+    "map.playerHeading": {
+      "state": "yes",
+      "seen": "Compared with the game’s own screens on runs from one shared save."
+    },
+    "map.fogOfWar": {
+      "state": "no"
+    },
+    "map.secretAreasHidden": {
+      "state": "no"
+    },
+    "map.enemies": {
+      "state": "na"
+    },
+    "map.enemyPictures": {
+      "state": "na"
+    },
+    "map.enemyHealthBars": {
+      "state": "no"
+    },
+    "map.enemyTips": {
+      "state": "no"
+    },
+    "map.bosses": {
+      "state": "no"
+    },
+    "map.bossTips": {
+      "state": "no"
+    },
+    "map.people": {
+      "state": "no"
+    },
+    "map.rivals": {
+      "state": "na"
+    },
+    "map.items": {
+      "state": "partial",
+      "note": "Chests and what lies about. What people give has no pin."
+    },
+    "map.exits": {
+      "state": "yes",
+      "seen": "Seen in the app, on a phone and an iPad, on states from the runs and an early one made from them."
+    },
+    "map.stairLinks": {
+      "state": "yes",
+      "seen": "Seen in the app, on a phone and an iPad, on states from the runs and an early one made from them."
+    },
+    "map.pointsOfInterest": {
+      "state": "no"
+    },
+    "map.clearsFound": {
+      "state": "yes",
+      "seen": "A chest opened in the game: its mark went on, and it stood open."
+    },
+    "map.nextMarked": {
+      "state": "no"
+    },
+    "map.routes": {
+      "state": "no"
+    },
+    "items.carried": {
+      "state": "no"
+    },
+    "items.equipment": {
+      "state": "no"
+    },
+    "items.counts": {
+      "state": "no"
+    },
+    "items.vitals": {
+      "state": "yes",
+      "seen": "Compared with the game’s own screens on runs from one shared save."
+    },
+    "items.level": {
+      "state": "yes",
+      "seen": "Compared with the game’s own screens on runs from one shared save."
+    },
+    "items.gamePictures": {
+      "state": "no"
+    },
+    "items.details": {
+      "state": "no"
+    },
+    "items.whereToFind": {
+      "state": "no"
+    },
+    "items.showOnMap": {
+      "state": "no"
+    },
+    "missions.main": {
+      "state": "no"
+    },
+    "missions.walkthrough": {
+      "state": "no"
+    },
+    "missions.side": {
+      "state": "partial",
+      "note": "Who can join you now, what others wait for, and what can be missed for good. Not the other errands."
+    },
+    "missions.optionalBosses": {
+      "state": "na"
+    },
+    "missions.requirements": {
+      "state": "yes",
+      "seen": "Each one’s words were held against the game’s own scripts, on the disc."
+    },
+    "missions.collectibles": {
+      "state": "yes",
+      "seen": "The 108 Stars, beside the game’s own stone tablet."
+    },
+    "missions.showOnMap": {
+      "state": "no"
+    },
+    "missions.timeline": {
+      "state": "na"
+    },
+    "ref.controls": {
+      "state": "yes",
+      "seen": "Seen in the app, on a phone and an iPad, on states from the runs and an early one made from them."
+    },
+    "ref.controllerPicture": {
+      "state": "yes",
+      "seen": "Seen in the app, on a phone and an iPad, on states from the runs and an early one made from them."
+    },
+    "ref.onScreen": {
+      "state": "no"
+    },
+    "ref.howToPlay": {
+      "state": "yes",
+      "seen": "Seen in the app, on a phone and an iPad, on states from the runs and an early one made from them."
+    },
+    "ref.moves": {
+      "state": "no"
+    },
+    "ref.moveButtons": {
+      "state": "no"
+    },
+    "ref.enemies": {
+      "state": "no"
+    },
+    "ref.enemyPictures": {
+      "state": "no"
+    },
+    "ref.enemyWeaknesses": {
+      "state": "no"
+    },
+    "ref.enemyFilters": {
+      "state": "no"
+    },
+    "ref.storySoFar": {
+      "state": "no"
+    },
+    "ref.backstory": {
+      "state": "no"
+    },
+    "ref.people": {
+      "state": "no"
+    },
+    "ref.fillsInAsYouPlay": {
+      "state": "no"
+    },
+    "chat.knowsYourGame": {
+      "state": "yes",
+      "seen": "What the chat is told was read on the runs: the place, who leads, the potch and that a fight is on."
+    },
+    "chat.suggestions": {
+      "state": "partial",
+      "note": "One question to start from."
+    },
+    "chat.hints": {
+      "state": "no"
+    }
+  },
+  "pictures": [],
+  "notInGameReasons": {
+    "map.tilt3d": "Each place is drawn flat, seen from one side",
+    "map.heightShading": "Each place is drawn flat, with its height painted in",
+    "map.floorsBelow": "No screen lies under another",
+    "map.rivals": "Nobody races you",
+    "map.enemies": "Nearly every enemy is met at random, and is not there to see before the fight",
+    "map.enemyPictures": "Nearly every enemy is met at random, and is not there to see before the fight",
+    "missions.optionalBosses": "Every big fight belongs to the story",
+    "missions.timeline": "Nothing in the game happens at a set time"
+  }
+}

@@ -92,6 +92,7 @@ const GAMES: Readonly<Record<string, PadNotes>> = {
     suikoden: { sets: ['shared'] },
     'final-fantasy-viii': { sets: ['shared'], heldWith: { 'how_battle_buttons/Boost a Guardian Force': ['Square'], 'how_battle_buttons/Run away': ['R2'] } },
     'spyro-the-dragon': { sets: ['shared'], withoutButtons: ['how_sparx', 'how_gems', 'how_chests'] },
+    'suikoden-ii': { sets: ['shared'] },
 };
 
 const howTo = (pack: GamePack) => {

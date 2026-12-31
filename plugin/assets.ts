@@ -29,6 +29,8 @@ import { suikodenAssets } from './suikoden/assets.js';
 import { SUIKODEN_GAME_ID } from './suikoden/places.js';
 import { SPYRO1_GAME_ID } from './spyro-the-dragon/addresses.js';
 import { spyro1ExtractorFor } from './spyro-the-dragon/assets.js';
+import { suikoden2Assets } from './suikoden-ii/assets.js';
+import { SUIKODEN2_GAME_ID } from './suikoden-ii/places.js';
 import { vsExtractor } from './vagrant-story/assets.js';
 import { VS_GAME_ID } from './vagrant-story/source.js';
 import { xgExtractor } from './xenogears/assets.js';
@@ -53,6 +55,7 @@ const assets: PluginAssetsModule = {
         [RE1_GAME_ID, re1Extractor],
         [SUIKODEN_GAME_ID, () => suikodenAssets],
         [SPYRO1_GAME_ID, () => spyro1ExtractorFor()],
+        [SUIKODEN2_GAME_ID, () => suikoden2Assets],
     ]),
 };
 export default assets;

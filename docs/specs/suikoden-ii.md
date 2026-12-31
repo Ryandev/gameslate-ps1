@@ -1,7 +1,7 @@
 # Suikoden II
 
 On the maintainer's list of games to add. So far, 2026-12-31: the disc is read and its places are drawn, the running game is read, and who
-can join, the 108 Stars and what can be missed for good are told. The game isn't in the plugin's lists yet, so the app doesn't offer it.
+can join, the 108 Stars and what can be missed for good are told. The story's next step isn't told yet.
 
 - **SUIKO2-01** A file is unpacked to exactly the size it says, by either of the game's two packings, or its part fails with the reason.
   No map is drawn from a guess.
@@ -14,8 +14,8 @@ can join, the 108 Stars and what can be missed for good are told. The game isn't
   name doesn't say what has changed.
 - **SUIKO2-06** What things are called is read from the player's disc as the maps are built.
 - **SUIKO2-07** A read that fails gives no sample at all, nor does a party that the game's own list of its records doesn't bear out.
-  What is read of the running game is shown once a run has proved it: `evidence.ts` says run by run what was seen. The story's marks, the
-  towns, the treasure and who has joined are read but not shown yet, so the Stars and Missions wait for a run that shows them on a screen.
+  What is read of the running game is shown once a run has proved it: `evidence.ts` has the groups, the table below the runs. What no
+  screen of the game says (how well somebody likes the hero, how often the party ran, who counts as a woman) isn't given: whoever waits for that is told to wait, never that they can join.
 - **SUIKO2-08** The reader is for the US release only, SLUS-00958, whose places are all accounted for: drawn, or a scene nobody walks in.
 - **SUIKO2-09** The World Map is the game's own ground in its ten parts, with a pin where each place is gone into. Its water shows the light
   the game draws behind it, which goes from white at the top of the TV to dark at its foot, as a run beside the lake showed: one middle grey here,
@@ -35,18 +35,22 @@ can join, the 108 Stars and what can be missed for good are told. The game isn't
 - **SUIKO2-13** A picture shows nothing that only a scene brings. The scripts show, hide and move figures alone, never a part of the ground, and
   the Map draws the ground alone. So a small thing that a script puts there from the start, a crate or a fire, isn't in the picture.
 
+- **SUIKO2-14** The app's list of places has every place and each part of the World Map, by the game's name. One the game itself
+  remembers as a town come to counts as reached by that mark, and no other place does.
+
 ## The disc
 
 Our copy has every sector's own checksums right. As it is its sha1 is `5a1c6314fb79c2cdab90ccae72f1e7e6fcb89cc4`; with the optional
 sums at the end of the film's sectors cleared, which is all it differs in, it is the standard one, `123ad3a15b3f634afd2ba0144405f9d156417907`.
-Both are pinned when the game goes into the manifest (DISC-01).
+Both are pinned in the manifest (DISC-01).
 
 ## What is read of the running game, and how each is known
 
 "Saves" is retro-save-docs, whose authors changed a save and saw the game show it; "program" is this release's own, read here; "run" is
-what the reader said beside what the screen showed, in four short silent runs on the gaming PC on 2026-12-31: `t1` and `t2` a town, the
-World Map and a fight, `t4` a town, the World Map beside the lake and the menu. `t3` began from a saved game out on the World Map, which
-never finished loading: a run can't begin there.
+what the reader said beside what the screen showed, in short silent runs on the gaming PC on 2026-12-31: `t1` and `t2` a town, the
+World Map and a fight, `t4` a town, the World Map beside the lake and the menu, `t5`, `t7` and `t9` the headquarters' hall and its stone tablet,
+`t10` the Unicorn Woods: a chest opened and the bag, `t12` Viki's list of towns and the headquarters' yard. Three began in a place that never finished loading: `t6` and `t8`, for a saved place loads
+only when the card also says which half of the memory its file is made for, and `t3`, out on the World Map, which wasn't looked into.
 
 | What | Where | Known by |
 |---|---|---|
@@ -61,9 +65,13 @@ never finished loading: a run can't begin there.
 | HP while a fight goes on | the word at `0x80109fc8`, then +0x354, 0x7c bytes for each: +0 who, +0x10 most, +0x12 now | run |
 | Potch | the word at `0x8006a4f8` | saves; program: what a shop takes and gives; run |
 | Play time | three halves at `0x8006aa52` | saves; program: the clock above |
-| Who has joined, the story's marks, towns been in, treasure taken, the headquarters' level, what is carried, how well somebody likes the hero | `addresses.ts` | saves; program: the script runner reads each there. **No run has shown them on a screen** |
-
-A run has still to show who has joined and the marks: the stone tablet in the headquarters lists the Stars.
+| Who has joined | `addresses.ts` | saves; program: the script runner reads it there; `t5`, `t7`, `t9`: 30 names on the tablet, the two darkened ones with a bit of their own |
+| Treasure taken | `addresses.ts` | saves; program; `t10`: one chest's bit went on as the game opened it, its neighbour's stayed off |
+| What is carried | `addresses.ts` | saves; program; `t10`: the menu's first ten things and their counts, and what the chest held come in |
+| The story's marks | `addresses.ts` | saves; program; `t9`: Luc's words at the tablet are said only with one mark on. `t10`: a bird lies on the ground only with one off |
+| Towns been in | `addresses.ts` | saves; program: its table gives each town its number; `t12`: the first ten towns of Viki's list. One not been in wasn't seen missing |
+| The headquarters' level | `addresses.ts` | saves; program; `t12`: the game itself went from 3 to 4 as the party came into the hall, and the guard who comes at 4 stood in the yard |
+| How well somebody likes the hero, how often the party ran, who counts as a woman | `addresses.ts` | saves; program. **No screen says any of it**, so it isn't given |
 
 The program itself, not a script, asks some of what somebody waits for: how many have joined, a weapon of level 14, a party of women or with
 girls in it, somebody of level 30, the headquarters' level for two of them, and how often the party ran from a fight.

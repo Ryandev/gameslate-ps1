@@ -3,8 +3,8 @@ import type { Vec3 } from '../topdown.js';
 import { treasurePins } from '../treasure-pins.js';
 import type { Spot, SuikodenGround } from '../suikoden/ground.js';
 import { cornersFor, drawingOf, FLOOR, frameOf, LAND, type SuikodenFloor } from '../suikoden/map.js';
-import { PIN_CATEGORIES } from '../suikoden/pin-categories.js';
 import { suikoden2Contents, type Suikoden2ThingNames } from './names.js';
+import { PIN_CATEGORIES } from './pin-categories.js';
 import {
     SUIKODEN2_MARKS_SET, SUIKODEN2_TAKEN_SET, suikoden2FileOf, suikoden2PlaceOf, suikoden2Room, suikoden2RoomName, suikoden2WorldOf, type Suikoden2Place, type Suikoden2WorldPart,
 } from './places.js';

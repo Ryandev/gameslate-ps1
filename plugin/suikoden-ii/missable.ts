@@ -35,10 +35,10 @@ const row = (id: string, title: string, detail: string, when: Condition, done: C
 
 export const SUIKODEN2_MISSABLE: readonly CatalogueMission[] = [
     row('favour', 'Muse: a favor in an alley, early on',
-        'By the stairs on the east side of town somebody asks you to hold something. Say yes, walk down the next alley, then go to the south gate. Do it before the night in Muse that has you wait for a friend. It brings a Sound Set, and somebody to look for later.',
+        'By the stairs on the east side of town somebody asks you to hold something. Say yes, walk down the next alley, then go to the south gate. Do it before the story has you wait through a night in Muse. It brings a Sound Set, and somebody to look for later.',
         all(been(SUIKODEN2_TOWN.muse), mark(9, 2), not(mark(10, 64)), not(huntOver)), mark(94, 1)),
     row('chests', 'North Window: six chests in the ruined castle',
-        'Take them on your first way through. The castle doesn’t stay as it is.',
+        'Take them on your first way through. They can’t be had later.',
         all(been(SUIKODEN2_TOWN.northWindow), not({ counter: CASTLE, gte: 1 })), { all: SUIKODEN2_RUIN_CHESTS.masks.map(mask => bit(SUIKODEN2_TAKEN_SET, SUIKODEN2_RUIN_CHESTS.index, mask)) }),
     row('hunt', 'The hunt that runs by the clock',
         'Come to each place in turn with the hunter in the party, before the hours of play it gives. Late once, and the hunt is over.',
