@@ -28,10 +28,23 @@ export const SUIKODEN2_HUNT: readonly { readonly mask: number; readonly where: s
 export const SUIKODEN2_HUNT_MARKS = { index: 94, over: { index: 89, mask: 128 } } as const;
 export const SUIKODEN2_RUIN_CHESTS = { index: 10, masks: [1, 2, 4, 8, 16, 32] } as const;
 const [HUNTER, SHEPHERD, CASTLE] = [6, 102, 'castle'];
+/** The news on the morning after the war. */
+const WAR_OVER = mark(134, 1);
 const huntOver = mark(SUIKODEN2_HUNT_MARKS.over.index, SUIKODEN2_HUNT_MARKS.over.mask);
 
 const row = (id: string, title: string, detail: string, when: Condition, done: Condition, more: Partial<CatalogueMission> = {}): CatalogueMission =>
     ({ id: `miss_${id}`, title, group: 'side', section: 'Don’t miss', detail, when, done, ...more });
+
+const HOUR_MS = 3_600_000;
+/** A row for the place the hunt is at, and no word of the next before it is over. Late is late: the game asks the hours as one comes in, and the hunt ends there. */
+const HUNT_ROWS = SUIKODEN2_HUNT.map(({ mask, where, hours }, i) => {
+    const before = SUIKODEN2_HUNT[i - 1];
+    const stage = mark(SUIKODEN2_HUNT_MARKS.index, mask);
+    return row(`hunt_${i + 1}`, 'The hunt that runs by the clock',
+        `Come with the hunter in the party${hours === null ? '' : `, before ${hours} hours of play`}. Late once, and the hunt is over.`,
+        before ? all(joined(HUNTER), mark(SUIKODEN2_HUNT_MARKS.index, before.mask), not(stage)) : all(joined(HUNTER), not(stage)),
+        stage, { where, failed: hours === null ? huntOver : { any: [huntOver, { counter: 'playtimeMs', gte: hours * HOUR_MS }] } });
+});
 
 export const SUIKODEN2_MISSABLE: readonly CatalogueMission[] = [
     row('favour', 'Muse: a favor in an alley, early on',
@@ -40,18 +53,16 @@ export const SUIKODEN2_MISSABLE: readonly CatalogueMission[] = [
     row('chests', 'North Window: six chests in the ruined castle',
         'Take them on your first way through. They can’t be had later.',
         all(been(SUIKODEN2_TOWN.northWindow), not({ counter: CASTLE, gte: 1 })), { all: SUIKODEN2_RUIN_CHESTS.masks.map(mask => bit(SUIKODEN2_TAKEN_SET, SUIKODEN2_RUIN_CHESTS.index, mask)) }),
-    row('hunt', 'The hunt that runs by the clock',
-        'Come to each place in turn with the hunter in the party, before the hours of play it gives. Late once, and the hunt is over.',
-        joined(HUNTER), mark(SUIKODEN2_HUNT_MARKS.index, 128), {
-            failed: huntOver,
-            steps: SUIKODEN2_HUNT.map(({ mask, where, hours }, i) => ({ id: `stage_${i + 1}`, label: hours === null ? where : `${where}, before ${hours} hours`, done: mark(SUIKODEN2_HUNT_MARKS.index, mask) })),
-        }),
+    ...HUNT_ROWS,
     row('lamb', 'The woods by the Kobold Village: a chest or a lamb',
         'The game keeps one mark for both, so whichever you take, the other is gone. The chest holds a Necklace. The lamb goes to your farm.',
         all(joined(SHEPHERD), not(bit(SUIKODEN2_TAKEN_SET, 6, 8))), bit(SUIKODEN2_TAKEN_SET, 6, 8)),
     row('crystal', 'Tinto: a thank-you from the miners',
         'Talk to the miners in Tinto once the trouble there is over. They keep a Mother Earth Crystal for you, but not for long.',
-        all(been(SUIKODEN2_TOWN.tinto), mark(202, 4), not(mark(134, 1))), bit(SUIKODEN2_TAKEN_SET, 23, 8)),
+        all(been(SUIKODEN2_TOWN.tinto), mark(202, 4), not(WAR_OVER)), bit(SUIKODEN2_TAKEN_SET, 23, 8)),
+    row('war', 'War battles: somebody can be lost for good',
+        'When a unit is beaten, whoever is in it may not come back, and then you never have all 108. Save before each battle, and load it if you lose somebody.',
+        all({ counter: CASTLE, gte: 1 }, not(WAR_OVER)), WAR_OVER),
     row('council', 'All 108 before the council about Rockaxe',
         'The council that sets out for Rockaxe is the last moment that counts. Have all 108 with you before you go to it: more hangs on it than the game says.',
         all({ counter: CASTLE, gte: 3 }, not(mark(129, 8))), { counter: SUIKODEN2_STARS_COUNTER.id, gte: SUIKODEN2_STARS }),

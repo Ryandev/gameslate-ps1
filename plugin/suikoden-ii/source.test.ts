@@ -1,11 +1,13 @@
+import { evaluate } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
-import { SUIKODEN2_BEEN, SUIKODEN2_MODE, SUIKODEN2_SAVE } from './addresses.js';
+import { SUIKODEN2_BEEN, SUIKODEN2_JOINED, SUIKODEN2_MODE, SUIKODEN2_SAVE } from './addresses.js';
 import { BEHIND, FIELD, FOUGHT_WITH, HERO, LEFT, MEMBER, seedSuikoden2Console } from './console.fixtures.js';
 import { SUIKODEN2_ALL_GROUPS, SUIKODEN2_TRACKED, type Suikoden2EvidenceGroup } from './evidence.js';
 import { SUIKODEN2_CALLS_SET, SUIKODEN2_JOINED_SET, SUIKODEN2_MARKS_SET, SUIKODEN2_MENUS_ID, SUIKODEN2_MET_SET, SUIKODEN2_TAKEN_SET, SUIKODEN2_TOWNS_SET } from './places.js';
 import { readSuikoden2Raw } from './raw.js';
 import { SUIKODEN2_CALL, SUIKODEN2_TOWN } from './recruits.js';
 import { suikoden2Source, suikoden2State } from './source.js';
+import { SUIKODEN2_STARS_SET } from './stars.js';
 
 type Console = ReturnType<typeof seedSuikoden2Console>;
 const stateOf = (psx: Console, tracked: ReadonlySet<Suikoden2EvidenceGroup> = SUIKODEN2_ALL_GROUPS) => {
@@ -72,5 +74,23 @@ describe('SUIKO2-10: who has joined, and whom the player has met', () => {
         expect(flagSets?.[SUIKODEN2_JOINED_SET]).toHaveLength(123);
         /* 12 has a name in the game's own list, and hasn't come: the story brings them */
         expect(flagSets?.[SUIKODEN2_MET_SET]?.flatMap((is, who) => (is === 1 ? [who] : []))).toEqual([HERO, 4, MEMBER, LEFT, BEHIND]);
+    });
+
+    it('counts the rows that are ticked: one for a place two have had, 108 with nobody missing and never more', () => {
+        const [RIDLEY, BORIS, VALERIA, KASUMI, VIKI, ABIZBOAH, FEATHER, SIGFRIED] = [117, 122, 12, 73, 4, 49, 50, 72];
+        const DEAD_AND_HERE = 0x95;
+        const countWith = (is: Readonly<Record<number, number>>): [number | undefined, number, number] => {
+            const psx = seedSuikoden2Console();
+            for (let who = 1; who <= SUIKODEN2_SAVE.recruits; who++) psx.write(SUIKODEN2_SAVE.from + SUIKODEN2_SAVE.recruited + who - 1, 1, is[who] ?? SUIKODEN2_JOINED.here);
+            const state = stateOf(psx);
+            const rows = (SUIKODEN2_STARS_SET.entries ?? []).filter(e => e.when === undefined || evaluate(e.when, state) === 'met');
+            return [state.counters?.stars, rows.filter(e => e.collectedBy && evaluate(e.collectedBy, state) === 'met').length, rows.length];
+        };
+        const all = { [KASUMI]: 0, [ABIZBOAH]: 0 };
+        expect(countWith({ ...all, [BORIS]: 0 })).toEqual([108, 108, 108]);
+        expect(countWith({ ...all, [RIDLEY]: DEAD_AND_HERE })).toEqual([108, 108, 108]);
+        expect(countWith({ ...all, [RIDLEY]: DEAD_AND_HERE, [VIKI]: 0 })).toEqual([107, 107, 108]);
+        expect(countWith({ [VALERIA]: 0, [SIGFRIED]: 0, [BORIS]: 0 })).toEqual([108, 108, 108]);
+        expect(countWith({ [VALERIA]: 0, [FEATHER]: 0, [BORIS]: 0 })).toEqual([108, 108, 108]);
     });
 });

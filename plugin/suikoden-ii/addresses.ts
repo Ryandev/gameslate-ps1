@@ -6,7 +6,7 @@
  */
 export const SUIKODEN2_BUILD = 'SLUS-00958.9eaa9ae8';
 
-/** The program's own, read in it, and seen in a running game since (README, run 2). */
+/** The program's own, read in it, and seen in a running game since (README, Verification). */
 export const SUIKODEN2_RAM = {
     /** The start of all the program knows, and where that is. */
     root: 0x8010d6d0,

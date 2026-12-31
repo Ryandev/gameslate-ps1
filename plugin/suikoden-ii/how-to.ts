@@ -32,7 +32,19 @@ export const SUIKODEN2_HOW_TO: ReferenceSection = {
         {
             id: 'how_weapons',
             title: 'Weapons and runes',
-            notes: ['Nobody changes weapon: a smith sharpens the one they have, for potch.', 'One person can carry up to three runes.'],
+            notes: [
+                'Nobody changes weapon: a smith sharpens the one they have, for potch.',
+                'A hammer given to a good smith lets him sharpen weapons further.',
+                'One person can carry up to three runes. Crystals are put on them at a rune shop.',
+            ],
+        },
+        {
+            id: 'how_trade',
+            title: 'Trading',
+            notes: [
+                'A trading post buys and sells goods, and each pays its own price: buy where something is cheap, and carry it to where it is dear.',
+                'People in the streets say what sells well where. What you find and can’t use may be worth a look by an appraiser.',
+            ],
         },
         {
             id: 'how_duels',

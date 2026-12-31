@@ -40,7 +40,7 @@ Decomp search (2026-12-31), by name and by serial: no decompilation of the game 
 |---|---|---|
 | The player's own disc | | The program was read for where it keeps things and for what it asks of the save; the scripts for doors, treasure and who joins |
 | [opensuiko](https://github.com/juhuanan/opensuiko), commit `283abf3014db` | MIT | How the first game's places, ground, pictures and World Map are laid out, which the second's follow in part |
-| [retro-save-docs](https://github.com/RodrigoFNascimento/retro-save-docs), commit `7a4a02841257` | CC0-1.0 | The saved game's layout, which it tested by loading saves it had changed; the scripts' orders; names of people and places |
+| [retro-save-docs](https://github.com/RodrigoFNascimento/retro-save-docs), commit `b8d35e12fa9c` | CC0-1.0 | The saved game's layout, which it tested by loading saves it had changed; the scripts' orders; names of people and places |
 | [suikoden-ii-recomp](https://github.com/alexbeavs-ps1-ports/suikoden-ii-recomp), commit `1f84b845e918` | PolyForm Noncommercial | Facts only: some addresses, each looked for again in the program |
 | [gs2-bugfixes](https://github.com/pyriell/gs2-bugfixes), commit `e657ecafebda` | None given | Facts only: where the program does some things, the same way |
 | A finished save in [MemCard-Pro-Packs](https://github.com/Pezz82/MemCard-Pro-Packs) | MIT | The runs began from it; nothing of it is here |
@@ -62,15 +62,17 @@ What is read, where, and how each is known is in the spec's table.
 - **Stars of Destiny:** the 108, ticked once they have joined. Nobody is named before the player has had them along, or has heard their name where they can be asked.
 - **Missions, who can join:** 64 of the Stars, those who join only when asked, by where they are and never who. What they want is behind Show how, and is what the disc's own
   scripts ask. While the story keeps somebody from it, the row says so, and that nothing is lost.
-- **Missions, "Don't miss":** seven things that are over for good at some turn of the story, each shown only while it can still be had. An answer that loses somebody is told beside that person. No row says why.
+- **Missions, "Don't miss":** eight things that are over for good at some turn of the story, each shown only while it can still be had, the hunt a place at a time. An answer that loses somebody is told beside that person. No row says why.
 - **Reference:** How to Play.
 
 ## Limitations
 
 - **Not tracked:** whether a menu is open.
+- **Not tracked:** whether the chests in the Highland camp, the Muse-Highland Checkpoint, Rockaxe Castle and L’Renouille can be come back for. The disc's scripts don't say it plainly,
+  so "Don't miss" has no row for them: open them as you pass.
 - **Not shown:** the story's next step. Missions has who can join and what can be missed.
 - **Not shown:** what is in the bag and what anybody wears, nor what magic is left.
-- **Can be wrong:** three of those who can join show under "Waits for something" even when they would come, for what they ask no screen of the game says: how well
+- **Can be wrong:** three of those who can join show under "Waits for something" even when they would come, and their rows say to go and ask, for what they wait for no screen of the game says: how well
   somebody likes the Hero (Banner's inn), how often the party ran from fights (Radat), and who counts as a woman (Kuskus).
 - **Can be wrong:** a Star who is lost later keeps their tick, for they did join. The game's stone shows them darkened.
 - **Can be wrong:** what no run has met: somebody as they join, somebody who walks behind, the war battles, the duels and a cook-off.

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { SUIKODEN2_BEEN, SUIKODEN2_JOINED } from './addresses.js';
 import { seedSuikoden2Console } from './console.fixtures.js';
 import { SUIKODEN2_ALL_GROUPS } from './evidence.js';
-import { SUIKODEN2_MISSABLE } from './missable.js';
+import { SUIKODEN2_HUNT, SUIKODEN2_MISSABLE } from './missable.js';
 import { SUIKODEN2_HERO, SUIKODEN2_PEOPLE } from './people.js';
 import { SUIKODEN2_CALLS_SET, SUIKODEN2_JOINED_SET, SUIKODEN2_MARKS_SET, SUIKODEN2_TAKEN_SET, SUIKODEN2_TOWNS_SET } from './places.js';
 import { readSuikoden2Raw, type Suikoden2Game, type Suikoden2Person } from './raw.js';
@@ -163,23 +163,37 @@ describe('SUIKO2-12: what the story takes away for good', () => {
 
     it.each<[string, GameState, GameState]>([
         ['miss_favour', stateWith({ [towns]: been(SUIKODEN2_TOWN.muse), [marks]: bytes(256, [[9, 2]]) }), stateWith({ [towns]: been(SUIKODEN2_TOWN.muse), [marks]: bytes(256, [[9, 2], [10, 64]]) })],
-        ['miss_chests', stateWith({ [towns]: been(SUIKODEN2_TOWN.northWindow) }), stateWith({ [towns]: been(SUIKODEN2_TOWN.northWindow) }, { castle: 1 })],
-        ['miss_hunt', stateWith({ [joined]: bytes(123, [[6, here]]) }), stateWith({})],
+        ['miss_chests', stateWith({ [towns]: been(SUIKODEN2_TOWN.northWindow) }), stateWith({ [towns]: been(SUIKODEN2_TOWN.northWindow), [marks]: bytes(256, [[134, 1]]) }, { castle: 1 })],
+        ['miss_hunt_1', stateWith({ [joined]: bytes(123, [[6, here]]) }), stateWith({})],
+        ['miss_war', stateWith({}, { castle: 1 }), stateWith({ [marks]: bytes(256, [[134, 1]]) }, { castle: 1 })],
         ['miss_lamb', stateWith({ [joined]: bytes(123, [[102, here]]) }), stateWith({ [joined]: bytes(123, [[102, here]]), [taken]: bytes(31, [[6, 8]]) })],
         ['miss_crystal', stateWith({ [towns]: been(SUIKODEN2_TOWN.tinto), [marks]: bytes(256, [[202, 4]]) }), stateWith({ [towns]: been(SUIKODEN2_TOWN.tinto), [marks]: bytes(256, [[202, 4], [134, 1]]) })],
-        ['miss_council', stateWith({}, { castle: 3 }), stateWith({ [marks]: bytes(256, [[129, 8], [20, 2]]) }, { castle: 3 })],
+        ['miss_council', stateWith({ [marks]: bytes(256, [[134, 1]]) }, { castle: 3 }), stateWith({ [marks]: bytes(256, [[129, 8], [20, 2], [134, 1]]) }, { castle: 3 })],
         ['miss_choice', stateWith({ [marks]: bytes(256, [[129, 8]]) }), stateWith({ [marks]: bytes(256, [[129, 8], [20, 2]]) })],
     ])('has %s while it can be had, and not after', (id, open, closed) => {
         expect(rowsAt(open)).toEqual([id]);
         expect(rowsAt(closed)).toEqual([]);
     });
 
-    it('says the hunt has failed when it is late, and is done at its end', () => {
-        const hunt = SUIKODEN2_MISSABLE.find(m => m.id === 'miss_hunt');
-        const at = (...bits: [number, number][]) => { const state = stateWith({ [marks]: bytes(256, bits) }); return [hunt?.failed && evaluate(hunt.failed, state), hunt && evaluate(hunt.done, state)]; };
-        expect(at()).toEqual(['unmet', 'unmet']);
-        expect(at([89, 128])).toEqual(['met', 'unmet']);
-        expect(at([94, 128])).toEqual(['unmet', 'met']);
-        expect(hunt?.steps?.map(s => s.label.match(/before (\d+) hours/)?.[1])).toEqual(['11', '13', '14', '15', undefined, '20']);
+    it('tells of the hunt a place at a time, and says it is missed once that place’s hour has passed', () => {
+        const HOUR = 3_600_000;
+        const hunt = SUIKODEN2_MISSABLE.filter(m => m.id.startsWith('miss_hunt_'));
+        const at = (hours: number, ...bits: [number, number][]): GameState => stateWith({ [joined]: bytes(123, [[6, here]]), [marks]: bytes(256, bits) }, { playtimeMs: hours * HOUR });
+        SUIKODEN2_HUNT.forEach(({ hours }, i) => {
+            const past = SUIKODEN2_HUNT.slice(0, i).map(({ mask }): [number, number] => [94, mask]);
+            const now = at((hours ?? 21) - 0.01, ...past);
+            const [stage, ...others] = hunt.filter(m => m.when && evaluate(m.when, now) === 'met');
+            expect(others).toEqual([]);
+            expect(stage?.id).toBe(`miss_hunt_${i + 1}`);
+            const isMissed = (state: GameState): unknown => stage?.failed && evaluate(stage.failed, state);
+            expect([isMissed(now), hours === null ? 'met' : isMissed(at(hours, ...past)), isMissed(at(0, ...past, [89, 128]))]).toEqual(['unmet', 'met', 'met']);
+            for (const other of SUIKODEN2_HUNT.filter((_, j) => j !== i)) expect(`${stage?.title} ${stage?.where} ${stage?.detail}`).not.toContain(other.where);
+        });
+        expect(hunt.map(m => m.detail?.match(/before (\d+) hours/)?.[1])).toEqual(['11', '13', '14', '15', undefined, '20']);
+    });
+
+    it('SUIKO2-07: says that Mabel can’t see what no run has proved, in the rows of those who wait for it, and in no other', () => {
+        const says = SUIKODEN2_RECRUIT_MISSIONS.filter(m => /Mabel can’t see/.test(m.detail ?? '')).map(m => m.id).sort();
+        expect(says).toEqual([39, 46, 67].flatMap(who => [`join_${who}`, `wait_${who}`]).sort());
     });
 });

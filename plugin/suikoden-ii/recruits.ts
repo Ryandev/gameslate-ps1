@@ -1,6 +1,7 @@
 /*! Derived from retro-save-docs (CC0-1.0) */
 import type { CatalogueMission, Condition } from '@mabelguide/sdk';
 import { SUIKODEN2_BEEN, SUIKODEN2_JOINED } from './addresses.js';
+import { SUIKODEN2_TRACKED } from './evidence.js';
 import { SUIKODEN2_HERO } from './people.js';
 import { SUIKODEN2_CALLS_SET, SUIKODEN2_JOINED_SET } from './places.js';
 import type { Suikoden2Game } from './raw.js';
@@ -201,6 +202,9 @@ export function suikoden2Calls(raw: Suikoden2Game, stars: number): number[] {
     return calls;
 }
 
+/** What no run has proved is never read, so whoever waits for it stands among those who wait, even when they would come. */
+const isUnseen = ({ needs }: Suikoden2Recruit): boolean => !SUIKODEN2_TRACKED.has('asked') && needs.some(n => n.kind === 'likes' || n.kind === 'ran' || n.kind === 'onlyWomen');
+const UNSEEN = 'Mabel can’t see yet whether you have done it, so go and ask.';
 const PAUSED = 'The story keeps them from it for now. Go on with it, and come back: nothing is lost.';
 const SECTIONS = [
     { id: 'join', section: 'Can join now', mask: SUIKODEN2_CALL.ready },
@@ -211,10 +215,11 @@ const SECTIONS = [
 /** A row for each under both headings, and a third for those who have a pause; the game's state says which is there. */
 export const SUIKODEN2_RECRUIT_MISSIONS: readonly CatalogueMission[] = SECTIONS.flatMap(({ id, section, mask }) => {
     const isPause = mask === SUIKODEN2_CALL.paused;
-    return SUIKODEN2_RECRUITS.filter(r => !isPause || r.pause !== undefined).map(({ who, spot, how }): CatalogueMission => {
+    return SUIKODEN2_RECRUITS.filter(r => !isPause || r.pause !== undefined).map((recruit): CatalogueMission => {
+        const { who, spot, how } = recruit;
         const isThere: Condition = { bit: { set: SUIKODEN2_CALLS_SET, index: who, mask } };
         return {
-            id: `${id}_${who}`, title: spot.charAt(0).toUpperCase() + spot.slice(1), group: 'side', section, detail: isPause ? PAUSED : how,
+            id: `${id}_${who}`, title: spot.charAt(0).toUpperCase() + spot.slice(1), group: 'side', section, detail: isPause ? PAUSED : isUnseen(recruit) ? `${how} ${UNSEEN}` : how,
             done: { bit: { set: SUIKODEN2_JOINED_SET, index: who, mask: SUIKODEN2_JOINED.here } }, when: isThere,
         };
     });

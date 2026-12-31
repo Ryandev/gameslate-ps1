@@ -10,18 +10,21 @@ can join, the 108 Stars and what can be missed for good are told. The story's ne
 - **SUIKO2-03** The outline is the ground the hero can come to, by the game's own rule for what is in the way.
 - **SUIKO2-04** Ways out and treasure are what the screen's scripts say. A door is one pin, however many forms the story gives it, and leads
   where it does when one first comes: to what is got ready at the door, or else as the screen opens. One whose place the screen's scripts don't tell isn't shown, nor is somewhere a scene takes the hero. A door within a place
-  names a floor of its list. A treasure is ticked by the mark that says it is taken, and says what it held only once taken, or when the player asks.
+  names a floor of its list. Where many houses stand on one floor, a door there says which house: the inn, the item shop, the smithy, by who trades in it on the disc, and "a house"
+  where nobody does; and the way back says which house it is out of. A treasure is ticked by the mark that says it is taken, and says what it held only once taken, or when the player asks.
 - **SUIKO2-05** A place has the game's name for it. The same place at another time of the story is a place of its own, called "later": its
   name doesn't say what has changed.
 - **SUIKO2-06** What things are called is read from the player's disc as the maps are built.
 - **SUIKO2-07** A read that fails gives no sample at all, nor does a party that the game's own list of its records doesn't bear out.
   What is read of the running game is shown once a run has proved it: `evidence.ts` has the groups, the table below the runs. What no
-  screen of the game says (how well somebody likes the hero, how often the party ran, who counts as a woman) isn't given: whoever waits for that is told to wait, never that they can join.
+  screen of the game says (how well somebody likes the hero, how often the party ran, who counts as a woman) isn't given: whoever waits for that is told to wait, never that they can join, and
+  their row says that Mabel can't see it, so go and ask.
 - **SUIKO2-08** The reader is for the US release only, SLUS-00958, whose places are all accounted for: drawn, or a scene nobody walks in.
 - **SUIKO2-09** The World Map is the game's own ground in its ten parts, with a pin where each place is gone into. Its water shows the light
   the game draws behind it, which goes from white at the top of the TV to dark at its foot, as a run beside the lake showed: one middle grey here,
   for the Map has no top or foot of a TV.
-- **SUIKO2-10** The 108 Stars are 108 rows, ticked by who has joined, whoever takes a place that two can take. A name stays "?" until that
+- **SUIKO2-10** The 108 Stars are 108 rows, ticked by who has joined, whoever takes a place that two can take. How many have joined is the
+  number of ticked rows, never more than 108. A name stays "?" until that
   person has been with the player, or has said it where they can be asked. No place's name and no row's text names anybody. One name
   is the exception, Max, for it is a word of its own.
 - **SUIKO2-11** Missions says who can join, by where they are: "Can join now", "Waits for something" and "Can’t be asked just now". What
@@ -29,10 +32,12 @@ can join, the 108 Stars and what can be missed for good are told. The story's ne
   itself asks. The third is for the two stretches of the story in which the scripts keep them away, and says that nothing is lost. A row is
   there only once the player has been in that town, and names nobody they haven't met. An answer that loses somebody for good is told
   beside that person as a warning, without saying what else follows: there are five on the disc.
-- **SUIKO2-12** "Don’t miss" has what is over for good: a favour early in Muse, six chests in the ruined castle, the hunt by the clock, one
-  treasure that is either a chest or a lamb, a miners' crystal, everybody before the council that sets out for Rockaxe, and one answer
-  that must be given in time. A row comes as it can be done and goes, or is marked missed, as it no longer can. It says what to do, never what
-  it is for when that would tell the story.
+- **SUIKO2-12** "Don’t miss" has what was found to be over for good: a favour early in Muse, six chests in the ruined castle, the hunt by the clock, one
+  treasure that is either a chest or a lamb, a miners' crystal, whoever falls in a war battle, everybody before the council that sets out for Rockaxe,
+  and one answer that must be given in time. A row comes as it can be done and goes, or is marked missed, as it no longer can. The hunt is told a place at a time,
+  and is missed once that place's hour of play has passed. A row says what to do, never what it is for when that would tell the story. The list isn't everything:
+  the disc doesn't say plainly which places shut behind the player, and the README names those with treasure that may.
+
 - **SUIKO2-13** A picture shows nothing that only a scene brings. The scripts show, hide and move figures alone, never a part of the ground, and
   the Map draws the ground alone. So a small thing that a script puts there from the start, a crate or a fire, isn't in the picture.
 

@@ -13,20 +13,30 @@ export const SUIKODEN2_STARS_COUNTER: CatalogueCounter = { id: 'stars', label: '
 
 const bit = (set: string, index: number, mask: number): Condition => ({ bit: { set, index, mask } });
 const joined = (who: number): Condition => bit(SUIKODEN2_JOINED_SET, who, SUIKODEN2_JOINED.here);
-const not = (condition: Condition): Condition => ({ not: condition });
+
+/** When a row is in the list, by who has joined: a number is somebody who has. */
+type Rule = number | { readonly not: Rule } | { readonly all: readonly Rule[] } | { readonly any: readonly Rule[] };
+const conditionOf = (rule: Rule): Condition =>
+    typeof rule === 'number' ? joined(rule) : 'not' in rule ? { not: conditionOf(rule.not) } : 'all' in rule ? { all: rule.all.map(conditionOf) } : { any: rule.any.map(conditionOf) };
+const holds = (rule: Rule, has: (who: number) => boolean): boolean =>
+    typeof rule === 'number' ? has(rule) : 'not' in rule ? !holds(rule.not, has) : 'all' in rule ? rule.all.every(r => holds(r, has)) : rule.any.some(r => holds(r, has));
 
 /** Places of the list that one of two takes, and the two that three beasts share: who has a row, and when. */
 const [VALERIA, KASUMI, RIDLEY, BORIS, ABIZBOAH, FEATHER, SIGFRIED] = [12, 73, 117, 122, 49, 50, 72];
-const INSTEAD: ReadonlyMap<number, Condition> = new Map([
-    [VALERIA, not(joined(KASUMI))], [KASUMI, joined(KASUMI)],
-    [RIDLEY, not(joined(BORIS))], [BORIS, joined(BORIS)],
-    [ABIZBOAH, joined(ABIZBOAH)],
-    [FEATHER, { any: [joined(FEATHER), not({ all: [joined(ABIZBOAH), joined(SIGFRIED)] })] }],
-    [SIGFRIED, { any: [joined(SIGFRIED), not(joined(ABIZBOAH))] }],
+const INSTEAD: ReadonlyMap<number, Rule> = new Map<number, Rule>([
+    [VALERIA, { not: KASUMI }], [KASUMI, KASUMI],
+    [RIDLEY, { not: BORIS }], [BORIS, BORIS],
+    [ABIZBOAH, ABIZBOAH],
+    [FEATHER, { any: [FEATHER, { not: { all: [ABIZBOAH, SIGFRIED] } }] }],
+    [SIGFRIED, { any: [SIGFRIED, { not: ABIZBOAH }] }],
 ]);
 const [LAST_WHO_FIGHTS, FIRST_WHO_DOESNT, LAST_STAR] = [72, 85, 121];
 export const SUIKODEN2_STAR_PEOPLE: readonly number[] = SUIKODEN2_PEOPLE.flatMap((_, who) =>
     ((who >= 1 && who <= LAST_WHO_FIGHTS) || (who >= FIRST_WHO_DOESNT && who <= LAST_STAR) || INSTEAD.has(who) ? [who] : []));
+
+/** How many of the 108 places are taken: the rows that are there and ticked. Somebody whose place another has taken since isn't counted twice. */
+export const suikoden2StarsJoined = (has: (who: number) => boolean): number =>
+    SUIKODEN2_STAR_PEOPLE.filter(who => has(who) && holds(INSTEAD.get(who) ?? who, has)).length;
 
 /** Where the story itself brings somebody in, or somebody comes with one of recruits.ts; the others are there. */
 const COMES_AT: readonly [string, readonly number[]][] = [
@@ -55,7 +65,7 @@ export const SUIKODEN2_STARS_SET: CollectibleSet = {
         const when = INSTEAD.get(who);
         return {
             id: `star_${who}`, name: SUIKODEN2_PEOPLE[who] ?? '', where: placeOfJoining(who),
-            ...(when ? { when } : {}), collectedBy: joined(who), revealWhen: bit(SUIKODEN2_MET_SET, who, 1),
+            ...(when === undefined ? {} : { when: conditionOf(when) }), collectedBy: joined(who), revealWhen: bit(SUIKODEN2_MET_SET, who, 1),
         };
     }),
 };

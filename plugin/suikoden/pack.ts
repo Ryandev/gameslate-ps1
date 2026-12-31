@@ -46,10 +46,10 @@ const catalogue: Catalogue = {
         ...SUIKODEN_HELD_COUNTERS,
     ],
     flagSets: [SUIKODEN_MARKS_SET, SUIKODEN_JOINED_SET, SUIKODEN_MET_SET, SUIKODEN_CALLS_SET],
-    counterRow: [{ kind: 'count', counter: 'potch' }, { kind: 'count', counter: SUIKODEN_STARS_COUNTER.id }],
+    counterRow: [{ kind: 'count', counter: 'potch' }],
     inventoryLayouts: [
         ...PARTY,
-        { kind: 'counters', id: 'journey', title: 'Journey', counters: ['castle', 'playtimeMs'], hideMissing: true },
+        { kind: 'counters', id: 'journey', title: 'Journey', counters: [SUIKODEN_STARS_COUNTER.id, 'castle', 'playtimeMs'], hideMissing: true },
         ...SUIKODEN_THING_GRIDS,
     ],
     collectibles: [SUIKODEN_STARS_SET],

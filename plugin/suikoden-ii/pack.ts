@@ -29,6 +29,11 @@ const memberCounters = ({ slot }: { readonly slot: number }): Catalogue['counter
     ...(key === 'hp' ? { max: suikoden2SlotCounter(slot, 'maxHp') } : {}),
 }));
 
+/** Main Quests is the page that opens first: until the story is told there, it says where the rest is. */
+const NO_STORY_YET: Catalogue['missions'][number] = {
+    id: 'no_story_yet', title: 'The story isn’t told here yet', group: 'main', detail: 'Side Quests has who can join you now, and what can be missed for good.', done: { not: ALWAYS },
+};
+
 const catalogue: Catalogue = {
     items: [],
     counters: [
@@ -39,16 +44,16 @@ const catalogue: Catalogue = {
         { id: 'playtimeMs', label: 'Time', format: 'playtime' },
     ],
     flagSets: [SUIKODEN2_MARKS_SET, SUIKODEN2_TAKEN_SET, SUIKODEN2_TOWNS_SET, SUIKODEN2_JOINED_SET, SUIKODEN2_MET_SET, SUIKODEN2_CALLS_SET],
-    counterRow: [{ kind: 'count', counter: 'potch' }, { kind: 'count', counter: SUIKODEN2_STARS_COUNTER.id }],
+    counterRow: [{ kind: 'count', counter: 'potch' }],
     inventoryLayouts: [
         ...SLOTS.map(({ slot, place }) => ({
             kind: 'counters' as const, id: `member_${slot + 1}`, title: place, hideMissing: true, revealWhen: ALWAYS,
             counters: SUIKODEN2_PERSON_KEYS.filter(key => key !== 'maxHp').map(key => suikoden2SlotCounter(slot, key)),
         })),
-        { kind: 'counters', id: 'journey', title: 'Journey', counters: ['castle', 'playtimeMs'], hideMissing: true },
+        { kind: 'counters', id: 'journey', title: 'Journey', counters: [SUIKODEN2_STARS_COUNTER.id, 'castle', 'playtimeMs'], hideMissing: true },
     ],
     collectibles: [SUIKODEN2_STARS_SET],
-    missions: [...SUIKODEN2_MISSABLE, ...SUIKODEN2_RECRUIT_MISSIONS],
+    missions: [NO_STORY_YET, ...SUIKODEN2_MISSABLE, ...SUIKODEN2_RECRUIT_MISSIONS],
     reference: [SUIKODEN2_HOW_TO],
     pinRules: [],
     chips: [{

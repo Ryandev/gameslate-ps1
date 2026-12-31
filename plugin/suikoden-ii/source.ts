@@ -9,7 +9,7 @@ import {
 } from './places.js';
 import { readSuikoden2Raw, type Suikoden2Game, type Suikoden2Raw } from './raw.js';
 import { everJoined2, hasJoined2, SUIKODEN2_RECRUITS, suikoden2Calls } from './recruits.js';
-import { SUIKODEN2_STAR_PEOPLE } from './stars.js';
+import { suikoden2StarsJoined } from './stars.js';
 
 type Tracked = ReadonlySet<Suikoden2EvidenceGroup>;
 
@@ -54,7 +54,7 @@ export function suikoden2State(raw: Suikoden2Raw, asOf: number, tracked: Tracked
     if (raw === 'title') return { phase: 'title', provenance, locationId: SUIKODEN2_MENUS_ID, position: null, objectives: {}, flags: {}, counters: {} };
     const where = whereIs(raw);
     if (where === null) return null;
-    const stars = SUIKODEN2_STAR_PEOPLE.filter(who => hasJoined2(raw, who)).length;
+    const stars = suikoden2StarsJoined(who => hasJoined2(raw, who));
     const isPlaced = raw.hero !== null && tracked.has(isSuikoden2World(raw.zone) ? 'worldMap' : 'position');
     const isAskable = CALLS_NEED.every(group => tracked.has(group));
     return {
