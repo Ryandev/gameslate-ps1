@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 1,
+  "gameId": "resident-evil-1",
+  "requiresStateSchema": 2,
+  "title": "Resident Evil: Director’s Cut",
+  "capabilities": [
+    "location",
+    "map_2d",
+    "inventory",
+    "objectives",
+    "stats",
+    "chat_chips"
+  ],
+  "locations": {
+    "mansion": {
+      "name": "Mansion",
+      "reachedWhen": {
+        "flag": "area_mansion"
+      }
+    },
+    "courtyard": {
+      "name": "Courtyard",
+      "reachedWhen": {
+        "flag": "area_courtyard"
+      }
+    },
+    "guardhouse": {
+      "name": "Guardhouse",
+      "reachedWhen": {
+        "flag": "area_guardhouse"
+      }
+    },
+    "laboratory": {
+      "name": "Laboratory",
+      "reachedWhen": {
+        "flag": "area_laboratory"
+      }
+    },
+    "heliport": {
+      "name": "Heliport",
+      "reachedWhen": {
+        "flag": "area_heliport"
+      }
+    },
+    "menus": {
+      "name": "Menus"
+    }
+  },
+  "items": {}
+}

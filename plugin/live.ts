@@ -16,6 +16,8 @@ import { mgsSource } from './metal-gear-solid/source.js';
 import { withNamedConditions } from './named-conditions.js';
 import { lomPack } from './legend-of-mana/pack.js';
 import { lomSource } from './legend-of-mana/source.js';
+import { re1Pack } from './resident-evil-1/pack.js';
+import { re1Source } from './resident-evil-1/source.js';
 import { re2Pack } from './resident-evil-2/pack.js';
 import { re2Source } from './resident-evil-2/source.js';
 import { re3Pack } from './resident-evil-3/pack.js';
@@ -29,7 +31,7 @@ import { xenogearsSource } from './xenogears/source.js';
 
 const plugin: PluginModule = {
     id: 'ps1',
-    packs: [ccPack, vsPack, lomPack, sotnPack, fftPack, ctPack, xenogearsPack, ff7Pack, shPack, re2Pack, ff9Pack, mgsPack, re3Pack].map(withNamedConditions),
-    sources: [ccSource, vsSource, lomSource, sotnSource, fftSource, ctSource, xenogearsSource, ff7Source, shSource, re2Source, ff9Source, mgsSource, re3Source],
+    packs: [ccPack, vsPack, lomPack, sotnPack, fftPack, ctPack, xenogearsPack, ff7Pack, shPack, re2Pack, ff9Pack, mgsPack, re3Pack, re1Pack].map(withNamedConditions),
+    sources: [ccSource, vsSource, lomSource, sotnSource, fftSource, ctSource, xenogearsSource, ff7Source, shSource, re2Source, ff9Source, mgsSource, re3Source, re1Source],
 };
 export default plugin;

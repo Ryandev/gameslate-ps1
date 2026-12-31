@@ -15,6 +15,7 @@ import { FFT_REGISTRY_LOCATIONS } from '../plugin/final-fantasy-tactics/places.t
 import { FF7_REGISTRY_LOCATIONS } from '../plugin/final-fantasy-vii/places.ts';
 import { LOM_REGISTRY_LOCATIONS } from '../plugin/legend-of-mana/places.ts';
 import { MGS_REGISTRY_LOCATIONS } from '../plugin/metal-gear-solid/places.ts';
+import { RE1_REGISTRY_LOCATIONS } from '../plugin/resident-evil-1/rooms-named.ts';
 import { RE2_REGISTRY_LOCATIONS } from '../plugin/resident-evil-2/place-names.ts';
 import { RE3_REGISTRY_LOCATIONS } from '../plugin/resident-evil-3/place-names.ts';
 import { SH_REGISTRY_LOCATIONS } from '../plugin/silent-hill/place-names.ts';
@@ -35,7 +36,8 @@ const CommittedSchema = z.object({ locations: z.record(z.object({ reachedWhen: z
  * castlevania-sotn/story.test.ts (SOTN-102), vagrant-story/source.test.ts (VS-23),
  * legend-of-mana's manual.test.ts (LOM-23), final-fantasy-vii/guide.test.ts (FF7-07),
  * silent-hill/guide.test.ts (SH1-16), resident-evil-2/map.test.ts (RE2-37),
- * metal-gear-solid/guide.test.ts (MGS-30) and resident-evil-3/pack.test.ts (RE3-36).
+ * metal-gear-solid/guide.test.ts (MGS-30), resident-evil-3/pack.test.ts (RE3-36)
+ * and resident-evil-1/pack.test.ts (RE1-32).
  */
 function withReached(gameId: string, places: Locations): Locations {
     const file = new URL(`../plugin/registry/games/${gameId}/manifest.json`, import.meta.url);
@@ -132,6 +134,12 @@ const SPECS = [
         title: 'Resident Evil 3: Nemesis',
         capabilities: ['location', 'map_2d', 'inventory', 'objectives', 'stats', 'chat_chips'],
         locations: withReached('resident-evil-3', named(RE3_REGISTRY_LOCATIONS)),
+    },
+    {
+        id: 'resident-evil-1',
+        title: 'Resident Evil: Director’s Cut',
+        capabilities: ['location', 'map_2d', 'inventory', 'objectives', 'stats', 'chat_chips'],
+        locations: withReached('resident-evil-1', named(RE1_REGISTRY_LOCATIONS)),
     },
 ];
 

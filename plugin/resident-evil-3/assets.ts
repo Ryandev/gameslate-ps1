@@ -5,13 +5,14 @@ import { re2RealDots, roomsDrawing } from '../resident-evil-2/room-drawings.js';
 import { re2Joined } from '../resident-evil-2/room-joins.js';
 import { re2SetOut, type Re2FloorOf } from '../resident-evil-2/set-out.js';
 import { RE3_BUILD } from './addresses.js';
-import { re3StepPins, re3WaysOf, re3WithGoals, type Re3Mark } from './goals.js';
+import { re3StepPins, re3WaysOf, re3WithGoals } from './goals.js';
 import { re3ItemPictures, re3PictureFile, RE3_PICTURES_ASSET } from './item-pictures.js';
 import { re3FloorOf, re3PageNumber, re3PageNumberOf } from './pages.js';
 import { re3PinsOf, type Re3Pin } from './pins.js';
 import { isRe3Area, RE3_AREAS, re3CellsOf, re3CutOf, re3Location, re3PageId, re3PagesOf, re3ShiftsOn, type Re3Area, type Re3Page } from './places.js';
 import { readRe3Disc, type Re3Disc } from './rooms-disc.js';
 import { re3RoomsOnSheet } from './rooms-on-map.js';
+import type { Re3Mark } from './step-marks.js';
 
 /*
  * What the player's disc gives: the pictures of the things, and every room, where the game's own map has it, as the floors of the area it is of.

@@ -1,7 +1,7 @@
 import { guard, type Bytes } from '@mabelguide/sdk';
 
 /*
- * The tests that stand around a step of a script, in the two games that share this way of writing them: a branch says how long it is and
+ * The tests that stand around a step of a script, in the three games that share this way of writing them: a branch says how long it is and
  * begins with its tests, and its other branch, where it has one, begins with its last step.
  */
 
@@ -30,19 +30,23 @@ export interface Re2BranchSteps {
     /** A step that has one of the tests after it be enough. Resident Evil 2 has none. */
     readonly either?: number;
     readonly bytes: readonly number[];
+    /** How far a branch goes on from its step, and what a test asks, for a game that has them written another way. */
+    readonly lengthAt?: (this: void, script: Bytes, at: number) => number;
+    readonly testAt?: (this: void, script: Bytes, at: number) => Re2Test;
 }
 
+const lengthIn = (script: Bytes, at: number): number => script.readUInt16LE(at + 2);
 export const re2TestAt = (script: Bytes, at: number): Re2Test => ({ bank: script.readUInt8(at + 1), mark: script.readUInt8(at + 2), value: script.readUInt8(at + 3) });
 
 /** The tests a branch begins with. */
-function testsAt(script: Bytes, from: number, to: number, { test, otherTests, either, bytes }: Re2BranchSteps): (Re2Test | null)[] {
+function testsAt(script: Bytes, from: number, to: number, { test, otherTests, either, bytes, testAt = re2TestAt }: Re2BranchSteps): (Re2Test | null)[] {
     const tests: (Re2Test | null)[] = [];
     let at = from;
     while (at < to) {
         const kind = script.readUInt8(at);
         /* which of them have to be so isn't told apart: the whole of it is one test that isn't known */
         if (kind === either) return [null];
-        if (kind === test) tests.push(re2TestAt(script, at));
+        if (kind === test) tests.push(testAt(script, at));
         else if (otherTests.includes(kind)) tests.push(null);
         else break;
         at += bytes[kind] ?? NaN;
@@ -57,6 +61,7 @@ export interface Re2Branches {
     now(this: void): Re2When[];
 }
 export function re2BranchesOf(script: Bytes, steps: Re2BranchSteps): Re2Branches {
+    const lengthAt = steps.lengthAt ?? lengthIn;
     let open: Branch[] = [];
     return {
         enter: at => {
@@ -65,14 +70,14 @@ export function re2BranchesOf(script: Bytes, steps: Re2BranchSteps): Re2Branches
             if (kind !== steps.when && kind !== steps.otherwise) return false;
             const after = at + (steps.bytes[kind] ?? NaN);
             if (kind === steps.when) {
-                const to = after + script.readUInt16LE(at + 2);
+                const to = after + lengthAt(script, at);
                 open.push({ to, isOther: false, tests: testsAt(script, after, to, steps) });
                 return true;
             }
             /* it is the last step of the branch it is the other of */
             const first = open.filter(b => b.to === after).at(-1);
             guard(first !== undefined, () => `an other branch of nothing at ${at}`);
-            open = [...open.filter(b => b !== first), { to: at + script.readUInt16LE(at + 2), isOther: true, tests: first.tests }];
+            open = [...open.filter(b => b !== first), { to: at + lengthAt(script, at), isOther: true, tests: first.tests }];
             return true;
         },
         now: () => open.map(({ isOther, tests }) => ({ isOther, tests })),

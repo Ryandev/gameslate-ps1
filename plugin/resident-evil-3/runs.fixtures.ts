@@ -13,7 +13,7 @@ export const COMPASS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'] as const;
 /** What was read off a moment's own picture by eye, never worked out from the memory. */
 const SeenSchema = z
     .object({
-        screen: z.enum(['title', 'demo', 'play', 'menu', 'door', 'over']),
+        screen: z.enum(['title', 'demo', 'play', 'menu', 'door', 'dark', 'over']),
         condition: z.enum(['fine', 'caution', 'danger']).optional(),
         /** Each thing and the figure beside its picture, 1 where there is none. */
         bag: z.record(z.string(), z.number().int()).optional(),
@@ -22,6 +22,8 @@ const SeenSchema = z
         area: z.string().optional(),
         coloured: z.number().int().optional(),
         arrow: z.enum(COMPASS).optional(),
+        /** Who is played, and in which game, as the picture of them or the title's choice had it. */
+        variant: z.string().optional(),
         /** What had been picked up and unlocked by then, as the pictures had shown it, by the numbers of the rooms' own files. */
         pickups: z.array(z.number().int()).optional(),
         doors: z.array(z.number().int()).optional(),

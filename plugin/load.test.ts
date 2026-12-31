@@ -23,9 +23,9 @@ const MOST_PATTERNS = 10;
 /** Not a budget: room for the build and the load on a busy machine. */
 const SETUP_MS = 180_000;
 /**
- * Letters of the description. 3.3 million took about a quarter of a second to write out there, which is all the time a call has. The twelve
- * games take 1.80 million (2026-12-31). The rest is for Resident Evil 1 and 3, Final Fantasy VIII and Suikoden: 0.58 million between them
- * once each makes a condition it repeats only once (`named-conditions.ts`), and too little for them while they write it out again each time.
+ * Letters of the description. 3.3 million took about a quarter of a second to write out there, which is all the time a call has. The fourteen
+ * games take 2.09 million (2026-12-31). The rest is for Final Fantasy VIII and Suikoden, once each makes a condition it repeats only once
+ * (`named-conditions.ts`).
  */
 const MOST_DESCRIBED = 2_400_000;
 /** Letters of long conditions one game writes out again. The most is 37 thousand; Resident Evil 2 had 66 with only its things' names made anew each time. */

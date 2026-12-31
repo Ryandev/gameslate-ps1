@@ -1,0 +1,276 @@
+{
+  "gameId": "resident-evil-1",
+  "title": "Resident Evil: Director’s Cut",
+  "builds": [
+    {
+      "id": "SLUS-00747.437c968a",
+      "label": "US, Dual Shock Ver. (SLUS_007.47)",
+      "verification": "unit_only"
+    }
+  ],
+  "map": {
+    "status": "partial",
+    "assetSource": "local_rom",
+    "geometry": "vector_surfaces",
+    "layers": "multi_floor",
+    "actors": {
+      "enemies": "none",
+      "npcs": "none",
+      "rivalsOrPlayers": "none"
+    }
+  },
+  "vitals": [
+    "condition",
+    "bag",
+    "item_box"
+  ],
+  "icons": "rom",
+  "reference": [
+    "how_to_play",
+    "weapons",
+    "supplies",
+    "keys",
+    "creatures",
+    "fights",
+    "puzzles",
+    "papers"
+  ],
+  "links": [],
+  "features": {
+    "map.follow": {
+      "state": "yes"
+    },
+    "map.notes": {
+      "state": "yes"
+    },
+    "map.render": {
+      "state": "na"
+    },
+    "map.outline": {
+      "state": "yes",
+      "seen": "Every floor looked at in the app, on a phone and an iPad."
+    },
+    "map.hybrid": {
+      "state": "na"
+    },
+    "map.tilt3d": {
+      "state": "no"
+    },
+    "map.rotate": {
+      "state": "yes",
+      "seen": "Every map turns with two fingers, in every game."
+    },
+    "map.heightShading": {
+      "state": "no"
+    },
+    "map.floors": {
+      "state": "yes",
+      "seen": "Seen in the app on a phone and an iPad, at three points of the story for each player."
+    },
+    "map.floorNames": {
+      "state": "partial",
+      "note": "From the game’s own map. Only the Mansion’s 1F and the Laboratory’s B3 were compared with its screen."
+    },
+    "map.floorsBelow": {
+      "state": "na"
+    },
+    "map.wholeMap": {
+      "state": "no"
+    },
+    "map.everyArea": {
+      "state": "partial",
+      "note": "All five parts, every room but the two lifts, which nobody walks into."
+    },
+    "map.playerPosition": {
+      "state": "yes",
+      "seen": "In the run, every spot stood at was on the floor of its room."
+    },
+    "map.playerHeading": {
+      "state": "yes",
+      "seen": "The run’s player went the way it points."
+    },
+    "map.fogOfWar": {
+      "state": "yes",
+      "seen": "Rooms come up as you go into them, seen through several doors in the run."
+    },
+    "map.secretAreasHidden": {
+      "state": "yes",
+      "seen": "A room not been in yet is neither drawn nor named."
+    },
+    "map.enemies": {
+      "state": "no"
+    },
+    "map.enemyPictures": {
+      "state": "no"
+    },
+    "map.enemyHealthBars": {
+      "state": "no"
+    },
+    "map.enemyTips": {
+      "state": "no"
+    },
+    "map.bosses": {
+      "state": "no"
+    },
+    "map.bossTips": {
+      "state": "no"
+    },
+    "map.people": {
+      "state": "no"
+    },
+    "map.rivals": {
+      "state": "na"
+    },
+    "map.items": {
+      "state": "partial",
+      "note": "What lies in a room. What is handed over or searched for has no pin."
+    },
+    "map.exits": {
+      "state": "partial",
+      "note": "Locked doors, with the key each needs. Other doors have no mark."
+    },
+    "map.stairLinks": {
+      "state": "no"
+    },
+    "map.pointsOfInterest": {
+      "state": "no"
+    },
+    "map.clearsFound": {
+      "state": "yes",
+      "seen": "A clip, a herb and a locked door left the Map in the run as the game marked them."
+    },
+    "map.nextMarked": {
+      "state": "yes",
+      "seen": "Every step has its mark, held to the disc."
+    },
+    "map.routes": {
+      "state": "no"
+    },
+    "items.carried": {
+      "state": "yes",
+      "seen": "Compared with the game’s own screens in a run of both players’ games."
+    },
+    "items.equipment": {
+      "state": "partial",
+      "note": "Every weapon carried, but not which is in hand."
+    },
+    "items.counts": {
+      "state": "yes",
+      "seen": "Compared with the game’s own screens in a run of both players’ games."
+    },
+    "items.vitals": {
+      "state": "partial",
+      "note": "Fine, Caution and Danger, compared with the game’s own. Poison isn’t told."
+    },
+    "items.level": {
+      "state": "na"
+    },
+    "items.gamePictures": {
+      "state": "partial",
+      "note": "The game’s own pictures, made from the player’s disc. The Lockpick and the Com. Radio have none in the game."
+    },
+    "items.details": {
+      "state": "no"
+    },
+    "items.whereToFind": {
+      "state": "no"
+    },
+    "items.showOnMap": {
+      "state": "no"
+    },
+    "missions.main": {
+      "state": "partial",
+      "note": "The story’s chapters stand in for a list of missions: the walkthrough ticks them as you go."
+    },
+    "missions.walkthrough": {
+      "state": "partial",
+      "note": "The whole story, for Jill and Chris, ordinary and Arrange. Two steps are passed over by Next. Not played through yet."
+    },
+    "missions.side": {
+      "state": "no"
+    },
+    "missions.optionalBosses": {
+      "state": "no"
+    },
+    "missions.requirements": {
+      "state": "no"
+    },
+    "missions.collectibles": {
+      "state": "no"
+    },
+    "missions.showOnMap": {
+      "state": "no"
+    },
+    "missions.timeline": {
+      "state": "na"
+    },
+    "ref.controls": {
+      "state": "partial",
+      "note": "The buttons pressed in our own run of the game. There are more."
+    },
+    "ref.controllerPicture": {
+      "state": "partial",
+      "note": "The buttons pressed in our own run of the game. There are more."
+    },
+    "ref.onScreen": {
+      "state": "no"
+    },
+    "ref.howToPlay": {
+      "state": "yes",
+      "seen": "Seen in the app on a phone and an iPad, at three points of the story for each player."
+    },
+    "ref.moves": {
+      "state": "no"
+    },
+    "ref.moveButtons": {
+      "state": "no"
+    },
+    "ref.enemies": {
+      "state": "yes",
+      "seen": "Seen in the app on a phone and an iPad, at three points of the story for each player."
+    },
+    "ref.enemyPictures": {
+      "state": "no"
+    },
+    "ref.enemyWeaknesses": {
+      "state": "partial",
+      "note": "In how to fight each, where a weapon is best for it."
+    },
+    "ref.enemyFilters": {
+      "state": "no"
+    },
+    "ref.storySoFar": {
+      "state": "no"
+    },
+    "ref.backstory": {
+      "state": "no"
+    },
+    "ref.people": {
+      "state": "no"
+    },
+    "ref.fillsInAsYouPlay": {
+      "state": "yes",
+      "seen": "Seen in the app on a phone and an iPad, at three points of the story for each player."
+    },
+    "chat.knowsYourGame": {
+      "state": "yes",
+      "seen": "The place and the Condition, compared with the game’s own screens."
+    },
+    "chat.suggestions": {
+      "state": "yes",
+      "seen": "Seen in the app on a phone and an iPad, at three points of the story for each player."
+    },
+    "chat.hints": {
+      "state": "no"
+    }
+  },
+  "pictures": [],
+  "notInGameReasons": {
+    "map.rivals": "Nobody races you",
+    "items.level": "Nobody has a level",
+    "missions.timeline": "Nothing in the game happens at a set time",
+    "map.hybrid": "Its rooms are pictures from fixed cameras, with no floor to draw from above",
+    "map.floorsBelow": "Each floor is a page of its own",
+    "map.render": "Its rooms are pictures from fixed cameras, with no floor to draw from above"
+  }
+}

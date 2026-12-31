@@ -18,7 +18,7 @@ import { RE3_MENUS_ID, re3State } from './source.js';
 
 const snapshots = snapshotsIn(RUNS);
 
-const PHASE_OF: Readonly<Record<Seen['screen'], GameState['phase']>> = { title: 'title', demo: 'title', play: 'in_stage', menu: 'paused', door: 'loading', over: 'cutscene' };
+const PHASE_OF: Readonly<Record<Seen['screen'], GameState['phase']>> = { title: 'title', demo: 'title', play: 'in_stage', menu: 'paused', door: 'loading', dark: 'loading', over: 'cutscene' };
 
 /** A player's own middle comes this near to a wall's line, in squares. */
 const BESIDE = 2;

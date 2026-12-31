@@ -2,7 +2,7 @@ import type { GameState } from '@mabelguide/sdk';
 import type { GamePlugin } from '@mabelguide/sdk/plugin';
 import { RE3_BUILD, RE3_CARRIED, RE3_CONDITION, RE3_GAME_ID, RE3_PLAYER_MARKS, RE3_SYSTEM } from './addresses.js';
 import { RE3_TRACKED, type Re3EvidenceGroup } from './evidence.js';
-import { RE3_FLAG_SETS } from './flag-sets.js';
+import { RE3_FLAG_SETS, re3Packed } from './flag-sets.js';
 import { RE3_ITEMS } from './items.js';
 import { re3FloorOf } from './pages.js';
 import { re3AreaFlag, re3AreaOf, RE3_AREAS, re3BeenFlag, re3HaveFlag, re3HereFlag, re3RoomNumber, re3ShownFlag } from './places.js';
@@ -42,7 +42,7 @@ export function re3Condition({ life, marks }: Pick<Re3Raw, 'life' | 'marks'>): '
 
 /** 0 looks along x and a quarter turn from there is down the page, as in Resident Evil 2. */
 const TURN = 4096;
-const headingOf = (facing: number): number => ((((facing * 360) / TURN + 90) % 360) + 360) % 360;
+export const re3HeadingOf = (facing: number): number => ((((facing * 360) / TURN + 90) % 360) + 360) % 360;
 
 const idsIn = (slots: readonly Re3Slot[]): string[] => [...new Set(slots.flatMap(({ id }) => RE3_ITEMS.get(id) ?? []))];
 
@@ -94,18 +94,11 @@ function flagsOf(raw: Re3Raw, here: Re3Place, tracked: Tracked): Record<string, 
     };
 }
 
-/** Mark n at bit n % 8 of byte n / 8. */
-const MARK_BYTES = 32;
-function packed(marks: readonly number[]): number[] {
-    const bytes = Array.from({ length: MARK_BYTES }, () => 0);
-    for (const mark of marks) bytes[mark >> 3] = (bytes[mark >> 3] ?? 0) | (1 << (mark & 7));
-    return bytes;
-}
 const flagSetsOf = (raw: Re3Raw, tracked: Tracked): Record<string, number[]> => ({
-    ...(tracked.has('doors') ? { [RE3_FLAG_SETS.doors]: packed(raw.doorsUnlocked) } : {}),
-    ...(tracked.has('pickups') ? { [RE3_FLAG_SETS.pickups]: packed(raw.pickups) } : {}),
-    ...(tracked.has('latePickups') ? { [RE3_FLAG_SETS.latePickups]: packed(raw.latePickups) } : {}),
-    ...(tracked.has('story') ? { [RE3_FLAG_SETS.story]: packed(raw.story) } : {}),
+    ...(tracked.has('doors') ? { [RE3_FLAG_SETS.doors]: re3Packed(raw.doorsUnlocked) } : {}),
+    ...(tracked.has('pickups') ? { [RE3_FLAG_SETS.pickups]: re3Packed(raw.pickups) } : {}),
+    ...(tracked.has('latePickups') ? { [RE3_FLAG_SETS.latePickups]: re3Packed(raw.latePickups) } : {}),
+    ...(tracked.has('story') ? { [RE3_FLAG_SETS.story]: re3Packed(raw.story) } : {}),
 });
 
 /**
@@ -134,7 +127,7 @@ export function re3State(raw: Re3Raw, asOf: number, readPlaces: () => Re3Places 
         phase,
         provenance,
         locationId,
-        position: isPlaced ? { x: across, y: 0, z: down, headingDeg: headingOf(raw.facing), roomId: re3RoomNumber(here.sheet, here.place) } : null,
+        position: isPlaced ? { x: across, y: 0, z: down, headingDeg: re3HeadingOf(raw.facing), roomId: re3RoomNumber(here.sheet, here.place) } : null,
         ...(tracked.has('bag') ? { inventory: idsIn(things.bag) } : {}),
         objectives: {},
         flags: flagsOf(raw, here, tracked),

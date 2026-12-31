@@ -27,6 +27,7 @@ to these games is here.
 | `final-fantasy-tactics.md` | Final Fantasy Tactics: Ref read like the game's manual, Chapters 1 to 3 opened battle by battle; the battle map's marker and hidden items; battlefields drawn with the game's own ground |
 | `legend-of-mana.md` | Legend of Mana: Ref read like the game's manual |
 | `metal-gear-solid.md` | Metal Gear Solid: every place drawn from the base itself, what the game’s scripts put there, the whole story in steps, who the radar shows, and who and what is kept back until met |
+| `resident-evil-1.md` | Resident Evil: Director’s Cut: the real rooms from the player’s disc, its pins, Missions for its four games, the Manual, and what of the running game is read |
 | `resident-evil-2.md` | Resident Evil 2: what of the running game is read and what is kept back until seen; the floors drawn from their real rooms, the locked doors and what lies about, from the player’s discs |
 | `resident-evil-3.md` | Resident Evil 3: Nemesis: the real rooms from the player’s disc, where the game’s own map lays them; its pins, Missions and Ref, and what of the running game is read |
 | `silent-hill.md` | Silent Hill: what is read, when it is given, and who, what and which ending is kept back; every place drawn from the game’s own world, with its paper map as one more floor |

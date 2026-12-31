@@ -16,6 +16,8 @@ import { MGS_GAME_ID } from './metal-gear-solid/addresses.js';
 import { mgsExtractorFor } from './metal-gear-solid/assets.js';
 import { lomExtractor } from './legend-of-mana/assets.js';
 import { LOM_GAME_ID } from './legend-of-mana/source.js';
+import { RE1_GAME_ID } from './resident-evil-1/addresses.js';
+import { re1Extractor } from './resident-evil-1/assets.js';
 import { RE2_GAME_ID } from './resident-evil-2/addresses.js';
 import { re2ExtractorFor } from './resident-evil-2/assets.js';
 import { RE3_GAME_ID } from './resident-evil-3/addresses.js';
@@ -43,6 +45,7 @@ const assets: PluginAssetsModule = {
         [FF9_GAME_ID, () => ff9ExtractorFor(FF9_BUILDS)],
         [MGS_GAME_ID, () => mgsExtractorFor()],
         [RE3_GAME_ID, re3Extractor],
+        [RE1_GAME_ID, re1Extractor],
     ]),
 };
 export default assets;

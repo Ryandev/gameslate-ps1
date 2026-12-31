@@ -420,6 +420,31 @@
         }
       ],
       "mapsSince": "0.11.0"
+    },
+    {
+      "id": "resident-evil-1",
+      "title": "Resident Evil: Director’s Cut",
+      "inputs": [
+        {
+          "label": "Resident Evil: Director’s Cut, Dual Shock Ver. (US, SLUS-00747)",
+          "folders": [
+            "~/.local/share/chimera/content/ps1",
+            "~/Emulation/roms/psx",
+            "~/ROMs/psx",
+            "~/Games/PSX"
+          ],
+          "extensions": [".bin", ".cue", ".iso", ".img"]
+        }
+      ],
+      "builds": [
+        {
+          "id": "SLUS-00747.437c968a",
+          "name": "SLUS-00747 (Resident Evil: Director’s Cut, Dual Shock Ver., US)",
+          "kind": "image",
+          "sha1s": ["b25935416666d276cb6d539d0e1c53f7e1596798", "08fbc01ae9c3d47aa93d2a99d69fa67a54e4982b"]
+        }
+      ],
+      "mapsSince": "0.15.0"
     }
   ],
   "credits": [
@@ -507,6 +532,11 @@
       "name": "mgs_reversing (FoxdieTeam)",
       "for": "Metal Gear Solid decompilation: what the fields of its memory and files mean (facts only)",
       "url": "https://github.com/FoxdieTeam/mgs_reversing"
+    },
+    {
+      "name": "bio1-ds (MeganGrass)",
+      "for": "Resident Evil: Director’s Cut decompilation: how its files, scripts and saves are laid out, and its addresses (facts only)",
+      "url": "https://github.com/MeganGrass/bio1-ds"
     },
     {
       "name": "RetroArch",

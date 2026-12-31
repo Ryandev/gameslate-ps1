@@ -34,6 +34,8 @@ import { MGS_BUILDS, MGS_RAM } from './metal-gear-solid/addresses.js';
 import { seedMgsConsole } from './metal-gear-solid/console.fixtures.js';
 import { RE2_BUILDS } from './resident-evil-2/addresses.js';
 import { seedRe2Console } from './resident-evil-2/console.fixtures.js';
+import { RE1_BUILD, RE1_RAM, RE1_TITLE_STEPS } from './resident-evil-1/addresses.js';
+import { seedRe1Console } from './resident-evil-1/console.fixtures.js';
 import { RE3_BUILD } from './resident-evil-3/addresses.js';
 import { seedRe3Console } from './resident-evil-3/console.fixtures.js';
 import { SH_BUILDS, SH_GAME_STATE, SH_SYS_STATE } from './silent-hill/addresses.js';
@@ -143,6 +145,14 @@ const SCREENS: Readonly<Record<string, readonly Screen[]>> = {
         ['title', 'title', () => {
             const psx = seedRe3Console();
             psx.setSystem(0);
+            return psx;
+        }],
+    ],
+    'resident-evil-1': [
+        ['boot', 'title', () => consolePsx(RE1_BUILD)],
+        ['title, after a game', 'title', () => {
+            const psx = seedRe1Console();
+            for (const [offset, step] of RE1_TITLE_STEPS) psx.writeU32(RE1_RAM.titleProgram + offset, step);
             return psx;
         }],
     ],

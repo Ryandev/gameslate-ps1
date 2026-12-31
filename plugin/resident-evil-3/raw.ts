@@ -1,6 +1,7 @@
 import { guard, type Bytes } from '@mabelguide/sdk';
 import { seqlockSample, type GameMemory } from '@mabelguide/sdk/plugin';
 import { RE3_BUILD, RE3_CARRIED, RE3_FIGURE, RE3_MARKS, RE3_PLAYER, RE3_RAM, RE3_SLOT } from './addresses.js';
+import { re3MarksIn } from './flag-sets.js';
 import { RE3_SHEETS } from './sheets.js';
 
 export interface Re3Slot {
@@ -39,16 +40,6 @@ export interface Re3Raw {
 }
 
 const at = (guest: number): bigint => BigInt(guest >>> 0);
-const BITS_IN_WORD = 32;
-
-/** The marks that are set in a row of the game's words, which count from the top bit down. */
-function marksIn(bytes: Bytes, first: number, words: number): number[] {
-    return Array.from({ length: words * BITS_IN_WORD }, (_, mark) => mark).filter(mark => {
-        const word = bytes.readUInt32LE(first + 4 * Math.floor(mark / BITS_IN_WORD));
-        return ((word >>> (BITS_IN_WORD - 1 - (mark % BITS_IN_WORD))) & 1) === 1;
-    });
-}
-
 const hasNumber = (figure: number): boolean => figure !== RE3_FIGURE.none && (figure & RE3_FIGURE.kind) !== RE3_FIGURE.endless;
 /** Every slot of a row, an empty one with the number 0, which is no thing's. */
 function slotsIn(carried: Bytes, first: number, slots: number): Re3Slot[] {
@@ -72,7 +63,7 @@ function readOnce(memory: GameMemory): Re3Raw | null {
     const carried = memory.read(at(RE3_RAM.carried), RE3_CARRIED.bytes);
     const marks = memory.read(at(RE3_RAM.marks), RE3_MARKS.bytes);
     if (!system || !door || !player || !room || !carried || !marks) return null;
-    const rowOf = ({ at: first, words }: { readonly at: number; readonly words: number }): number[] => marksIn(marks, first, words);
+    const rowOf = ({ at: first, words }: { readonly at: number; readonly words: number }): number[] => re3MarksIn(marks, first, words);
     return {
         system: system.readUInt32LE(0),
         isDoor: door.readUInt8(0) !== 0,
@@ -86,8 +77,8 @@ function readOnce(memory: GameMemory): Re3Raw | null {
         most: player.readInt16LE(RE3_PLAYER.most),
         marks: player.readUInt16LE(RE3_PLAYER.marks),
         things: thingsIn(carried),
-        roomsBeen: Array.from({ length: RE3_SHEETS }, (_, sheet) => marksIn(carried, RE3_CARRIED.roomsBeen + 4 * RE3_CARRIED.wordsASheet * sheet, RE3_CARRIED.wordsASheet)),
-        mapsHeld: marksIn(carried, RE3_CARRIED.mapsHeld, 1),
+        roomsBeen: Array.from({ length: RE3_SHEETS }, (_, sheet) => re3MarksIn(carried, RE3_CARRIED.roomsBeen + 4 * RE3_CARRIED.wordsASheet * sheet, RE3_CARRIED.wordsASheet)),
+        mapsHeld: re3MarksIn(carried, RE3_CARRIED.mapsHeld, 1),
         story: rowOf(RE3_MARKS.story),
         pickups: rowOf(RE3_MARKS.pickups),
         latePickups: rowOf(RE3_MARKS.latePickups),
