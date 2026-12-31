@@ -1,0 +1,85 @@
+import { guard, type ReferenceEntry } from '@mabelguide/sdk';
+import { FF8_ITEM_WORDS, type Ff8ItemWords } from './item-words.js';
+import { FF8_CARDS, FF8_COMMON_CARDS, FF8_GUARDIANS } from './names.js';
+import { ff8CardId } from './places.js';
+import { FF8_SHOP_PINS } from './shops.js';
+import { ff8PinsOf, FF8_SIDES } from './side-quests.js';
+
+/*
+ * What a tap on a thing in Items opens: what it does, where more of it is had, and the nearest place for it on the
+ * Map. A thing lies in Items only while it is held, so its page tells of nothing still to come.
+ */
+/** Eleven cards a level. The first five levels are enemies one meets, the next two are fights of the story, the rest one of a kind. */
+const [A_LEVEL, ENEMY_LEVELS] = [11, 5];
+
+/** Where something is by a side quest whose prize it is. */
+const sideFor = (reward: string) => FF8_SIDES.find(s => s.reward === reward);
+const pinsAt = (side: ReturnType<typeof sideFor>): Pick<ReferenceEntry, 'pins'> => {
+    const pins = side && ff8PinsOf(side);
+    return pins && pins.length > 0 ? { pins } : {};
+};
+const shopOf = (where: string): keyof typeof FF8_SHOP_PINS | null => {
+    if (where.startsWith('The shop in any town.')) return 'towns';
+    if (where.startsWith('The pet shop in Timber.')) return 'pets';
+    return where.startsWith('A shop in a city later') ? 'later' : null;
+};
+
+function itemPage({ name, does, where, uses }: Ff8ItemWords, i: number): ReferenceEntry {
+    const id = `item_${i + 1}`;
+    const shop = where === undefined ? null : shopOf(where);
+    return {
+        id: `about_${id}`, title: name, item: id, summary: does, droppedBy: 'No enemy you have met yet.',
+        ...(where === undefined ? {} : { where }),
+        ...(uses === undefined ? {} : { uses: [...uses] }),
+        ...(shop === null ? pinsAt(sideFor(name)) : { pins: [...FF8_SHOP_PINS[shop]] }),
+    };
+}
+
+/** What each does when called, and the best of what it can learn. The abilities are the disc's; `items.disc.test.ts` holds them. */
+export const FF8_GUARDIAN_WORDS: Readonly<Record<string, readonly [does: string, learns: readonly string[]]>> = {
+    'Quezacotl': ['Thunder on every enemy.', ['Card', 'Card Mod', 'T Mag-RF', 'Mid Mag-RF']],
+    'Shiva': ['Ice on every enemy.', ['I Mag-RF', 'Doom', 'Str-J', 'Vit-J']],
+    'Ifrit': ['Fire on every enemy.', ['F Mag-RF', 'Ammo-RF', 'Str-J', 'Mad Rush']],
+    'Siren': ['Harm to every enemy, and Silence.', ['L Mag-RF', 'Tool-RF', 'Treatment', 'Move-Find']],
+    'Brothers': ['Earth on every enemy. One that floats isn’t hurt.', ['HP Bonus', 'Cover', 'Defend', 'Str-J']],
+    'Diablos': ['Takes away a share of every enemy’s HP: the higher his level, the more.', ['Enc-None', 'Mug', 'Time Mag-RF', 'Abilityx3']],
+    'Carbuncle': ['Puts Reflect on all of you.', ['Counter', 'Auto-Reflect', 'Recov Med-RF', 'Abilityx3']],
+    'Leviathan': ['Water on every enemy.', ['Recover', 'Auto Potion', 'Supt Mag-RF', 'GFRecov Med-RF']],
+    'Pandemona': ['Wind on every enemy.', ['Initiative', 'Absorb', 'Spd-J', 'Str-J']],
+    'Cerberus': ['The whole party gets Double and Triple.', ['Auto-Haste', 'Expendx2-1', 'Spd-J', 'Hit-J']],
+    'Alexander': ['Holy harm to every enemy.', ['Revive', 'High Mag-RF', 'Med Data', 'Elem-Defx4']],
+    'Doomtrain': ['Poison on every enemy, and nearly every ill.', ['Junk Shop', 'Forbid Med-RF', 'Auto-Shell', 'Absorb']],
+    'Bahamut': ['Great harm to every enemy, whatever its element.', ['Abilityx4', 'Forbid Mag-RF', 'Auto-Protect', 'Rare Item']],
+    'Cactuar': ['The same harm to every enemy whatever it wears, more at each ten levels.', ['HP Bonus', 'Str Bonus', 'Luck-J', 'Eva-J']],
+    'Tonberry': ['Great harm to one enemy.', ['Familiar', 'Call Shop', 'Haggle', 'LV Up', 'LV Down']],
+    'Eden': ['The greatest harm of all, to every enemy.', ['Expendx3-1', 'Devour', 'GFAbl Med-RF', 'Mad Rush']],
+};
+
+function guardianPage(name: string, i: number): ReferenceEntry {
+    const words = FF8_GUARDIAN_WORDS[name];
+    guard(words !== undefined, () => `no words for ${name}`);
+    const [does, learns] = words;
+    const side = FF8_SIDES.find(s => s.reward?.split(' and ').includes(name));
+    return { id: `about_guardian_${i}`, title: name, item: `guardian_${i}`, summary: does, uses: [`Worth learning: ${learns.join(', ')}`], revealWhen: { has: `guardian_${i}` }, where: side?.where ?? 'The bottom of the Fire Cavern: he joins you when you win.', ...pinsAt(side) };
+}
+
+/** A side quest whose prize the card is, or is among. */
+const cardSide = (name: string) => FF8_SIDES.find(s => s.reward === `${name} Card`) ?? FF8_SIDES.find(s => s.reward?.endsWith(`the ${name} Card`));
+function whereCard(name: string, i: number): string {
+    const side = cardSide(name);
+    if (side !== undefined) return side.where;
+    if (i >= FF8_COMMON_CARDS) return 'Left by the one it shows, once beaten.';
+    if (Math.floor(i / A_LEVEL) < ENEMY_LEVELS) return 'Weaken the enemy itself and use Card on it, or win it from a player.';
+    return 'Win it from a player who holds cards of its level.';
+}
+function cardPage(name: string, i: number): ReferenceEntry {
+    const [id, level] = [ff8CardId(i), Math.floor(i / A_LEVEL) + 1];
+    return {
+        id: `about_${id}`, title: `${name} Card`, item: id, where: whereCard(name, i),
+        summary: i < FF8_COMMON_CARDS ? `A card of level ${level} of 10. There are many of it.` : `A card of level ${level} of 10, and the only one: think before you refine it.`,
+        ...(i < FF8_COMMON_CARDS ? {} : { revealWhen: { has: id } }),
+        ...pinsAt(cardSide(name)),
+    };
+}
+
+export const FF8_ITEM_GUIDE: ReferenceEntry[] = [...FF8_ITEM_WORDS.map(itemPage), ...FF8_GUARDIANS.map(guardianPage), ...FF8_CARDS.map(cardPage)];

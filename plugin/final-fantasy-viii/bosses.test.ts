@@ -2,17 +2,13 @@ import { evaluate, type Condition, type GameState } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { FF8_BOSSES } from './bosses.js';
 import { FF8_FOE_TIPS } from './foe-tips.js';
-import { FF8_MARKS_SET } from './places.js';
+import { stateWith } from './pack.fixtures.js';
 import { FF8_SIDES } from './side-quests.js';
 import { FF8_STEPS } from './steps.js';
 import { OP } from './script.js';
 import { ff8CountsAfter } from './story-walk.fixtures.js';
 
 const LONGEST = 400;
-const stateWith = (story: number, marks: Readonly<Record<number, number>> = {}, inventory: string[] = []): GameState => ({
-    phase: 'in_stage', provenance: { source: 'ram', asOf: 0 }, locationId: 'field-1', position: null, objectives: {}, flags: {}, counters: { story }, inventory,
-    flagSets: { [FF8_MARKS_SET]: Array.from({ length: 1024 }, (_, i) => marks[i] ?? 0) },
-});
 const says = (condition: Condition | undefined, state: GameState): string | undefined => condition && evaluate(condition, state);
 
 describe('FF8-24: the bosses’ marks', () => {

@@ -25,7 +25,7 @@ export const OP = {
     pushSignedByte: 0x10, pushSignedWord: 0x11, pushSignedLong: 0x12, pushActor: 0x13,
     set: 0x1d, set3: 0x1e, mapJump: 0x29, mapJump3: 0x2a, discJump: 0x38, battle: 0x69, setLine: 0x39, mapJump0: 0x5c,
     backgroundOnce: 0x95, backgroundOnceMore: 0x96, backgroundLoop: 0x97, backgroundDraw: 0x99, backgroundOff: 0x9a, shade: 0xd0, shadeLoop: 0xd2, scrollMode: 0xdd, scrollRatio: 0x13e,
-    worldJump: 0x10d, addItem: 0x125, saveEnable: 0x12f, setPlace: 0x133, drawPoint: 0x137, cardGame: 0x13a, addGil: 0x151, setDrawPoint: 0x155, setDrawPointId: 0x175,
+    worldJump: 0x10d, addItem: 0x125, openShop: 0x11e, saveEnable: 0x12f, setPlace: 0x133, drawPoint: 0x137, cardGame: 0x13a, addGil: 0x151, setDrawPoint: 0x155, setDrawPointId: 0x175,
 } as const;
 
 function instructionOf(word: number): Ff8Instruction {

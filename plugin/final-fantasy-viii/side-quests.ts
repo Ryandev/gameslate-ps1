@@ -202,7 +202,7 @@ export const FF8_SIDE_SECTIONS: readonly Section[] = [
 export const FF8_SIDES: readonly Side[] = FF8_SIDE_SECTIONS.flatMap(s => s.sides);
 
 /** Which of the World Maps the way in is on, by when; none once it is gone. */
-function pinsOf({ way, find, from }: Side): CatalogueMission['pins'] {
+export function ff8PinsOf({ way, find, from }: Pick<Side, 'way' | 'find' | 'from'>): CatalogueMission['pins'] {
     if (find !== undefined) return [{ locationId: ff8FieldLocation(find.field), pinId: `find_f${find.field}_${find.key}` }];
     if (way === undefined) return undefined;
     /* a place first come to on foot has its way in later than its first day */
@@ -222,7 +222,7 @@ function doneOf({ id, marks = [], needsAll, done }: Side): Condition {
 }
 function missionOf(section: string, side: Side, when?: Condition): CatalogueMission {
     const { id, title, where, needs, reward, detail, from, lostFrom } = side;
-    const pins = pinsOf(side);
+    const pins = ff8PinsOf(side);
     return {
         id: `side_${id}`, title, group: 'side', section, where, done: doneOf(side),
         ...(detail === undefined ? {} : { detail }),

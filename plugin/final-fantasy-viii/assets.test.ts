@@ -288,3 +288,20 @@ describe('FF8-01, FF8-06: what the player’s files give', () => {
         expect(ff8ExtractorFor(FF8_BUILDS).listAssets([], 'files')).toMatchObject({ assets: [], notes: [expect.stringContaining('No Final Fantasy VIII disc found')] });
     });
 });
+
+describe('FF8-27: the shops on the Map', () => {
+    const counter = (...shops: number[]): MadeUpThing => ({ kind: 'line', scripts: [[...watches([0, -20, 0], [0, -40, 0]), END], NOTHING, [...shops.flatMap(shop => [...push(shop), [OP.openShop] as [number]]), END]] });
+    /* nobody stands there as the place opens: the script puts them there later */
+    const unplaced: MadeUpThing = { kind: 'other', scripts: [NOTHING, NOTHING, [...push(1), [OP.openShop], END]] };
+    const shops = { 0: [34, -42], 1: [1, 7] };
+    const pinsOf = (thing: MadeUpThing) => placeOf(made({ 110: { code: 'inn1', place: INN, things: [thing] } }, { shops }).fieldMap(110)).layer.landmarks.filter(l => l.category === 'shops');
+    it('stand at their counter, with what this disc’s list has them sell', () => {
+        expect(pinsOf(counter(1))).toMatchObject([{ id: 'shop_f110_line_0', label: 'Shop', context: 'Potion, Phoenix Down.', world: [0, 0, -30] }]);
+    });
+    it('are one mark where a counter opens several', () => {
+        expect(pinsOf(counter(0, 39))).toMatchObject([{ label: 'Shops', context: 'Pet shop: Pet House. With Familiar: HP-J Scroll. Junk shop: Makes better weapons out of parts you find.' }]);
+    });
+    it('are in the middle of the ground where the script puts nobody', () => {
+        expect(pinsOf(unplaced)).toHaveLength(1);
+    });
+});

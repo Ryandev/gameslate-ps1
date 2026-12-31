@@ -217,10 +217,19 @@ export interface MadeUpDisc {
     /** Who comes into a fight later, after those it begins with. */
     readonly joining?: Readonly<Record<number, readonly number[]>>;
     readonly menuPictures?: Uint8Array;
+    /** What each shop sells, by its number: things by their number, below 0 for one only Familiar shows. */
+    readonly shops?: Readonly<Record<number, readonly number[]>>;
 }
 
 /** A disc's one big file, listed as the game lists it. The first field on it is number 72, which is nobody's place. */
-export function discOf({ fields, names = [['Nowhere']], words = [['Town']], spells = {}, world = {}, foes = [], fights = {}, joining = {}, menuPictures = new Uint8Array(4) }: MadeUpDisc): Ff8Disc {
+const SHOP_LIST = { at: 0x4970, bytes: 32, count: 20 } as const;
+function shopList(shops: Readonly<Record<number, readonly number[]>>): Uint8Array {
+    const file = new Uint8Array(SHOP_LIST.at + SHOP_LIST.bytes * SHOP_LIST.count);
+    for (const [shop, wares] of Object.entries(shops)) wares.forEach((ware, i) => file.set([Math.abs(ware), ware < 0 ? 0 : 0xff], SHOP_LIST.at + SHOP_LIST.bytes * Number(shop) + 2 * i));
+    return file;
+}
+
+export function discOf({ fields, names = [['Nowhere']], words = [['Town']], spells = {}, world = {}, foes = [], fights = {}, joining = {}, menuPictures = new Uint8Array(4), shops = {} }: MadeUpDisc): Ff8Disc {
     const files: { readonly lba: number; readonly bytes: Uint8Array }[] = [];
     let next = 200;
     const lay = (bytes: Uint8Array): { lba: number; size: number } => {
@@ -255,7 +264,7 @@ export function discOf({ fields, names = [['Nowhere']], words = [['Town']], spel
     battle.set(row(lay(allFights)), FIGHTS_AT);
     foes.forEach((foe, i) => { battle.set(row(lay(foeBytes(foe))), ENEMIES_AT + 8 * i); });
     const list = new Uint8Array(SECTOR);
-    const listed: readonly (readonly [at: number, bytes: Uint8Array])[] = [[0x10, packed(fieldProgram)], [0x18, entrances], [0x20, menu], [0xa8, menuPictures], [0xc8, battle], [0xd0, packed(worldProgram)], [0x418, wordList(words)]];
+    const listed: readonly (readonly [at: number, bytes: Uint8Array])[] = [[0x10, packed(fieldProgram)], [0x18, entrances], [0x20, menu], [0x48, shopList(shops)], [0xa8, menuPictures], [0xc8, battle], [0xd0, packed(worldProgram)], [0x418, wordList(words)]];
     for (const [at, bytes] of listed) list.set(row(lay(bytes)), at);
 
     const boot = new Uint8Array(BOOT);

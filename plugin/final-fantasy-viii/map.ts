@@ -4,7 +4,9 @@ import type { Ff8FoePage } from './foe-notes.js';
 import type { MapLandmark } from '@mabelguide/sdk';
 import { paintedCameraMatrix, paintedFloor, seenThrough, type PaintedFloor, type PaintedFrame } from '../painted-room.js';
 import type { Vec3 } from '../topdown.js';
+import { ff8ShopPinId, ff8ShopWords } from './shops.js';
 import { treasurePins } from '../treasure-pins.js';
+import type { Ff8Ware } from './archive.js';
 import type { Ff8Field } from './field-file.js';
 import type { Ff8Exit, Ff8Finds } from './finds.js';
 import { FF8_ITEMS } from './names.js';
@@ -34,6 +36,8 @@ export interface Ff8Naming {
     readonly spellOf: (drawPoint: number) => string | null;
     /** An enemy's page in Reference, by the disc's number for it. */
     readonly foeOf: (enemy: number) => Ff8FoePage | undefined;
+    /** What each shop sells, by its number. */
+    readonly sold: readonly (readonly Ff8Ware[])[];
 }
 
 /** Where a way out leads, named once the player has been there. The game writes "Town- Part": within a town the part says it. */
@@ -105,8 +109,15 @@ function bossPins(number: number, { field, finds }: Ff8FieldParts, { nameOf, foe
     });
 }
 
+function shopPins(number: number, { field, finds }: Ff8FieldParts, sold: Ff8Naming['sold']): { readonly at: Vec3; readonly pin: Omit<MapLandmark, 'world'> }[] {
+    return finds.counters.flatMap(({ key, at, shops }) => {
+        const place = at ?? middleOfGround(field);
+        return place === null ? [] : [{ at: place, pin: { id: ff8ShopPinId(number, key), ...ff8ShopWords(shops, sold), kind: 'poi', category: PIN_CATEGORIES.shops, tint: 'green' } }];
+    });
+}
+
 function pinsOf(number: number, parts: Ff8FieldParts, naming: Ff8Naming): MapLandmark[] {
-    const { nameOf, spellOf } = naming;
+    const { nameOf, spellOf, sold } = naming;
     const { drawPoints, savePoints, finds } = parts.finds;
     const onto = ontoPicture(parts);
     const at = <T>(place: Vec3, pins: (world: Vec3) => T[]): T[] => {
@@ -118,7 +129,7 @@ function pinsOf(number: number, parts: Ff8FieldParts, naming: Ff8Naming): MapLan
         ...drawPoints.flatMap(point => at(point.at, world => treasurePins({
             id: `draw_f${number}_${point.number}`, label: point.isHidden ? 'Hidden draw point' : 'Draw point', world, kind: 'poi', category: PIN_CATEGORIES.draw, tint: 'purple', contents: spellOf(point.number),
         }))),
-        ...bossPins(number, parts, naming).flatMap(({ at: place, pin }) => at(place, world => [{ ...pin, world }])),
+        ...[...bossPins(number, parts, naming), ...shopPins(number, parts, sold)].flatMap(({ at: place, pin }) => at(place, world => [{ ...pin, world }])),
         ...savePoints.flatMap((place, i) => at(place, (world): MapLandmark[] => [{ id: `save_f${number}_${i}`, label: 'Save point', world, kind: 'poi', category: PIN_CATEGORIES.save, tint: 'blue' }])),
         ...finds.flatMap(find => at(find.at, world => treasurePins({
             id: `find_f${number}_${find.key}`, label: 'Item', world, kind: 'poi', category: PIN_CATEGORIES.items, tint: 'yellow',

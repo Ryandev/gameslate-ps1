@@ -60,3 +60,10 @@ Asked for by the maintainer. A first version, 2026-12-30, made without starting 
   tell a turn of the story the mark has plain words instead and opens no page of an enemy. It is ticked by what a script sets for the win; one that can be left behind goes with its step.
 - **FF8-25** Every enemy in the list has a line on how to beat it, in our own words, and what it can be hit by from the player's disc. What a line says of an
   element, an ill, a spell to draw or a Guardian Force is what the enemy's own table has.
+- **FF8-26** A held item, Guardian Force or card opens a page: what it does, what it is good for and where to get it, in our own words, and what drops it from the
+  player's disc. "Show on Map" leads to a place that has it, and only while that place can be reached. What a page says an item does is what the disc's own tables have.
+- **FF8-27** Each shop is a mark on the Map at its counter, open while the story lets the player in, and its card lists what the player's disc has it sell. What only
+  the Familiar ability brings out is told apart.
+- **FF8-28** The Manual tells what came before from the start; each part of the story, and each person, waits until the story is past all that it tells. No page names
+  somebody whose own page is still closed, and who somebody turns out to be is a page of its own.
+- **FF8-29** The Manual says what each limit break and each spell does, with the buttons of Zell's moves as the disc has them.

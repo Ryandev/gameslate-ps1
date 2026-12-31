@@ -3,7 +3,7 @@ import type { AssetExtractor } from '@mabelguide/sdk/plugin';
 import { paintedPicture, type PaintedFloor } from '../painted-room.js';
 import { openPsxDisc } from '../psx-iso.js';
 import type { Ff8Build } from './addresses.js';
-import { Ff8Archive, type Ff8Disc, type Ff8FieldFiles } from './archive.js';
+import { Ff8Archive, type Ff8Disc, type Ff8FieldFiles, type Ff8Ware } from './archive.js';
 import { ff8FrameOf, ff8Laid, ff8OpeningShades, ff8OpeningStates, ff8Slides, ff8TilesShown, paintFf8Field, readFf8Pixels, readFf8Tiles, type Ff8Frame, type Ff8Tile } from './background.js';
 import { readFf8Field, type Ff8Field } from './field-file.js';
 import { ff8Finds, ff8ScriptedFights } from './finds.js';
@@ -62,6 +62,7 @@ export class Ff8Discs {
     readonly fields: ReadonlyMap<number, FieldOnDisc>;
     private inShort: ReadonlyMap<number, FieldInShort> | null = null;
     private words: Ff8Words | null = null;
+    private wares: Ff8Ware[][] | null = null;
     private foes: Ff8FoeBook | null = null;
     private stems: ReadonlyMap<string, string> | null = null;
 
@@ -138,6 +139,7 @@ export class Ff8Discs {
         return FF8_VEHICLES[field] ?? known.name ?? borrowed[0] ?? `Field ${field}`;
     };
 
+    private readonly sold = (): Ff8Ware[][] => (this.wares ??= this.firstDisc().shops());
     private readonly spellOf = (drawPoint: number): string | null => {
         guard(drawPoint > 0 && drawPoint <= DRAW_POINTS.count, () => `there is no draw point ${drawPoint}`);
         return FF8_SPELLS[(this.boot()[DRAW_POINTS.at + drawPoint] ?? 0) & DRAW_POINTS.spell] || null;
@@ -157,7 +159,7 @@ export class Ff8Discs {
     private readonly foeOf = (enemy: number): Ff8FoePage | undefined => this.foeBook().pageOf(enemy);
 
     private floorOf(field: number, { data, things, frame }: ReadField): PaintedFloor {
-        return ff8Floor(field, { name: this.nameOf(field), field: data, frame, finds: ff8Finds(data, things) }, { nameOf: this.nameOf, spellOf: this.spellOf, foeOf: this.foeOf });
+        return ff8Floor(field, { name: this.nameOf(field), field: data, frame, finds: ff8Finds(data, things) }, { nameOf: this.nameOf, spellOf: this.spellOf, foeOf: this.foeOf, sold: this.sold() });
     }
 
     /** For each way out onto the World Map, the first field that has it. */

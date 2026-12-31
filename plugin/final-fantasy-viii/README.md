@@ -4,7 +4,7 @@
 
 | Game | Builds | Map & Layers | Camera | Live on Map | Pins & Wayfind | Inventory & Missions | Ref & AI |
 |---|---|---|---|---|---|---|---|
-| [Final Fantasy VIII](README.md) | `SLUS-00892.0c172592` (shared saves), `SLUS-00908.0c172592` (unit), `SLUS-00909.0c172592` (unit), `SLUS-00910.0c172592` (shared saves) | Textured 2D · per-room | pan/zoom, 2D rotate | player (heading) | exits, items, objectives, POIs, auto-hide, notes | items (full)+gear+game icons; missions (main+side) | ref (3), chips |
+| [Final Fantasy VIII](README.md) | `SLUS-00892.0c172592` (shared saves), `SLUS-00908.0c172592` (unit), `SLUS-00909.0c172592` (unit), `SLUS-00910.0c172592` (shared saves) | Textured 2D · per-room | pan/zoom, 2D rotate | player (heading) | exits, items, objectives, POIs, auto-hide, notes | items (full)+gear+game icons; missions (main+side) | ref (8), chips |
 
 **2.5 stars: 46%**
 
@@ -63,6 +63,8 @@ file, compared here; it was not built here.
 - **Bosses:** 48 marks, each in the field whose script begins the fight. Where nobody stands there as the field opens, it is in the
   middle of the ground. The eight on the red ship each name the place of the other one of their colour, by the pairs the scripts keep. The castle's guardians
   tick by a bit each: two of them have one that the win takes away.
+- **Shops:** one mark a counter, by the script that opens it, with what the player's disc has it sell. A counter is open by the story's count, which was read
+  from the scripts of the way there; what only the Familiar ability brings out is said apart.
 - **World Map:** 32 by 24 pieces of the game's own ground and pictures from above, 96 pixels a piece. Outline is land and
   mountains. There are four, by the story's count: the scripts change its ground beside 483, 570 and 1750.
 - **Ways in on the World Map** are pins at the disc's own spots, from when the story opens each to when it shuts it. A place
@@ -81,6 +83,10 @@ file, compared here; it was not built here.
 - **Odin** isn't said to be missable, though Jegged says he is: his ruins and the way in are on the fourth disc, no script there asks
   for the story's count, and Almar's Guides says he can be had then. Not seen in play.
 - Faces, Guardian Forces and cards are the menu's own pictures. Items have none in the game but a sign for their kind, and are named.
+- **Item pages** are in our words. A test holds what each says it does to the disc's tables: what it heals or cures, the ability it teaches, the move Quistis learns, and
+  what every Guardian Force likes. Where a shop sells it is the disc's list; the enemies that drop it are the enemies' own tables. How an item is refined is told by the wiki's list alone.
+- **The Manual's story** is told a chapter at a time, by the count of the step that ends it: 14 parts, 25 people, four pages of what came before.
+- **Limit breaks:** the buttons of Zell's ten moves and what each gunblade adds are the disc's.
 - An enemy's HP goes by its level, which follows the party's: two levels are given as examples. What it drops, and what can be
   mugged and drawn, is all it has at any level.
 - **How to beat each enemy** is in our words, by the disc's own number for it. A test holds what a line says of an element, an ill, a spell
@@ -101,7 +107,7 @@ file, compared here; it was not built here.
   them. Its guardians are named from the hall on. Nor the small visitor of the PuPu Card, who is only ever met on the World Map.
 - **Not shown:** who has a Guardian Force, when it is somebody who isn't in the party.
 - **Not shown:** the draw points already found: the save says only whether each was drawn from lately, not that it was ever seen.
-- **Not shown:** pins for card players and shops, for a dozen things given once by somebody the script puts in place later (three
+- **Not shown:** pins for card players, for a dozen things given once by somebody the script puts in place later (three
   magazines among them), and for one of several things given by chance.
 - **Not shown:** the World Map's own draw points: the disc has a list of 128, and where each lies isn't known.
 - **Not shown:** what moves in a picture: water, smoke, people. Two places are all black by design, and a few have a black edge where the
@@ -111,6 +117,7 @@ file, compared here; it was not built here.
 - **Can be wrong:** the World Map later in the story. Only the first of the four has been seen beside the game.
 - **Can be wrong:** where a boss's mark is within its place: some come in only as the scene begins. The machine that follows the party out of the tower
   has its mark where it first attacks, and no tick, for the save doesn't say whether it was beaten.
+- **Can be wrong:** what a shop sells is the disc's list as the game begins; nobody has stood at each counter beside Mabel.
 - **Can be wrong:** a save point is told by what its script allows, not by the mark on the floor.
 - **Can be wrong:** the player's own names aren't used: Squall stays Squall, whatever he was called.
 - **Can be wrong:** the missions' order and marks are the discs', their directions two guides'. Nobody has played them beside Mabel.

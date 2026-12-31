@@ -50,7 +50,15 @@ export interface Ff8SetFight {
     readonly fight: number;
     readonly at: Vec3 | null;
 }
+/** Where shops are gone into: one counter may open several. */
+export interface Ff8Counter {
+    readonly key: string;
+    readonly at: Vec3 | null;
+    /** By the number a script opens each with. */
+    readonly shops: readonly number[];
+}
 export interface Ff8Finds {
+    readonly counters: readonly Ff8Counter[];
     readonly fights: readonly Ff8SetFight[];
     readonly exits: readonly Ff8Exit[];
     readonly drawPoints: readonly Ff8DrawPoint[];
@@ -140,11 +148,18 @@ function fightsOf(thing: Ff8Thing, ground: Ff8Field['ground']): Ff8SetFight[] {
     return fights.map(fight => ({ fight, at }));
 }
 
+function countersOf(thing: Ff8Thing, ground: Ff8Field['ground']): Ff8Counter[] {
+    const opened = thing.scripts.flatMap(scanFf8Script).flatMap(t => { const shop = t.op === OP.openShop ? t.stack.at(-1) : null; return shop === null || shop === undefined ? [] : [shop]; });
+    if (opened.length === 0) return [];
+    return [{ key: `${thing.kind}_${thing.index}`, at: thing.kind === 'line' ? lineOf(thing) : standsAt(thing, ground), shops: [...new Set(opened)] }];
+}
+
 export function ff8Finds(field: Ff8Field, things: readonly Ff8Thing[]): Ff8Finds {
     const others = things.filter(t => t.kind === 'other');
     const finds = things.filter(t => t.kind === 'other' || t.kind === 'line').flatMap(t => findsOf(t, field.ground));
     const allows = (thing: Ff8Thing): boolean => thing.scripts.slice(2).flatMap(scanFf8Script).some(t => t.op === OP.saveEnable && t.stack.at(-1) === 1);
     return {
+        counters: things.flatMap(t => countersOf(t, field.ground)),
         fights: things.flatMap(t => fightsOf(t, field.ground)),
         exits: exitsOf(field, things),
         drawPoints: others.flatMap(t => drawPointsOf(t, field.ground)),

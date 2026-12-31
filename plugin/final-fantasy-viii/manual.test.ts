@@ -1,0 +1,74 @@
+import { evaluate, guardNotNull } from '@mabelguide/sdk';
+import { describe, expect, it } from 'vitest';
+import { FF8_BACKSTORY, FF8_DUEL, FF8_MOVES, FF8_PEOPLE_WORDS, FF8_SPELL_WORDS, FF8_STORY } from './manual-text.js';
+import { FF8_ITEM_WORDS } from './item-words.js';
+import { FF8_ITEMS, FF8_PEOPLE, FF8_SPELLS } from './names.js';
+import { ff8Pack } from './pack.js';
+import { stateWith } from './pack.fixtures.js';
+import { FF8_CHAPTERS, FF8_STEPS } from './steps.js';
+
+const section = (id: string) => {
+    const found = ff8Pack.catalogue.reference.find(s => s.id === id);
+    guardNotNull(found, `no page ${id}`);
+    return found;
+};
+const shownAt = (id: string, story: number): string[] => section(id).entries.filter(e => e.revealWhen === undefined || evaluate(e.revealWhen, stateWith(story)) === 'met').map(e => e.id);
+
+describe('FF8-28: the story so far, who is who and what came before', () => {
+    it('tells each part only once a step that ends its chapter is over, one part a chapter', () => {
+        const ends = FF8_CHAPTERS.map(c => c.steps.at(-1)?.until);
+        const steps = new Set(FF8_STEPS.map(s => s.until));
+        expect(FF8_STORY.filter(p => p.from === undefined || !steps.has(p.from)).map(p => p.id)).toEqual([]);
+        const inOrder = FF8_STORY.map(p => p.from ?? 0);
+        expect(inOrder).toEqual([...inOrder].sort((a, b) => a - b));
+        expect(FF8_STORY).toHaveLength(FF8_CHAPTERS.length);
+        expect(ends).toHaveLength(FF8_CHAPTERS.length);
+    });
+    it('begins with nothing but what everybody knows, and is whole before the last castle', () => {
+        expect(shownAt('story_so_far', 0)).toEqual([]);
+        expect(shownAt('people', 0)).toEqual(['person_squall', 'person_seifer', 'person_quistis']);
+        expect(shownAt('backstory', 0)).toHaveLength(4);
+        expect(shownAt('story_so_far', 290)).toEqual(['story_garden', 'story_dollet', 'story_timber']);
+        expect(shownAt('story_so_far', 4020)).toHaveLength(FF8_STORY.length);
+    });
+    it('has everybody who joins the party, and says who somebody turns out to be only later', () => {
+        expect(FF8_PEOPLE.filter((name, face) => !FF8_PEOPLE_WORDS.some(p => p.face === face && p.name.includes(name)))).toEqual([]);
+        expect(shownAt('people', 379)).toContain('person_edea');
+        expect(shownAt('people', 379)).not.toContain('person_edea_later');
+        expect(FF8_PEOPLE_WORDS.filter(p => p.later && p.later.from <= (p.from ?? 0))).toEqual([]);
+    });
+    it('names nobody whose own page is still closed when it opens', () => {
+        /* the dream in the village tells of the small girl before the party meets her grown up */
+        const TOLD_FIRST = ['story_prison: Ellone', 'person_raine: Ellone'];
+        const parts = [...FF8_BACKSTORY.map(p => ({ ...p, id: `backstory_${p.id}` })), ...FF8_STORY.map(p => ({ ...p, id: `story_${p.id}` }))].map(p => ({ id: p.id, from: p.from ?? 0, words: [p.title, p.summary, ...p.notes].join(' ') }));
+        const people = FF8_PEOPLE_WORDS.flatMap(p => [{ id: `person_${p.id}`, from: p.from ?? 0, words: p.summary }, ...(p.later ? [{ id: `person_${p.id}_later`, from: p.later.from, words: p.later.note }] : [])]);
+        const called = ({ name, face }: (typeof FF8_PEOPLE_WORDS)[number]): string => (face === undefined ? name.split(' ').at(-1) : FF8_PEOPLE[face]) ?? name;
+        const early = [...parts, ...people].flatMap(({ id, from, words }) => FF8_PEOPLE_WORDS.filter(p => id !== `person_${p.id}` && (p.from ?? 0) > from && new RegExp(`\\b${called(p)}\\b(?! City)`).test(words)).map(p => `${id}: ${p.name}`));
+        expect(early.sort()).toEqual(TOLD_FIRST.sort());
+    });
+    it('hides no group in Inventory: none has the name of a page that is still closed', () => {
+        const closed = section('people').entries.filter(e => e.revealWhen !== undefined).map(e => e.title);
+        expect((ff8Pack.catalogue.inventoryLayouts ?? []).filter(l => closed.some(name => l.title?.includes(name))).map(l => l.id)).toEqual([]);
+    });
+    it('says on the first page nothing of who ruled in the war', () => {
+        expect(JSON.stringify(section('backstory'))).not.toMatch(/Adel|Edea|Laguna|Ultimecia/);
+    });
+});
+
+describe('FF8-29: the limit breaks and the magic', () => {
+    it('say what each spell in the game does, once', () => {
+        const told = FF8_SPELL_WORDS.flatMap(s => s.lines.flatMap(([name]) => name.split(', ')));
+        expect([...told].sort()).toEqual(FF8_SPELLS.filter(s => s !== '').sort());
+    });
+    it('name for each of Quistis’s moves the thing whose own page teaches it', () => {
+        const lines = FF8_MOVES.find(m => m.id === 'quistis')?.lines ?? [];
+        const taught = FF8_ITEM_WORDS.flatMap(w => { const move = /Teaches Quistis (.*?), for/.exec(w.does)?.[1]; return move === undefined ? [] : [`${move}: ${w.name}`]; });
+        expect(lines.slice(1).map(([name, does]) => `${name}: ${does.split('; ').at(-1)}`)).toEqual(taught);
+        expect(taught.every(t => FF8_ITEMS.includes(t.split(': ')[1] ?? ''))).toBe(true);
+    });
+    it('hold back what a sorceress’s power gives until she has it', () => {
+        expect(shownAt('moves', 3100)).not.toContain('moves_rinoa_later');
+        expect(shownAt('moves', 3167)).toContain('moves_rinoa_later');
+        expect(FF8_DUEL).toHaveLength(10);
+    });
+});

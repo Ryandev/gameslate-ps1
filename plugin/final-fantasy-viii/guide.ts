@@ -1,5 +1,6 @@
 import type { Catalogue, Condition, ReferenceSection, Walkthrough } from '@mabelguide/sdk';
 import { FF8_HOW_TO } from './how-to.js';
+import { FF8_MANUAL } from './manual.js';
 import { ff8FieldLocation, ff8WayInPinId } from './places.js';
 import { FF8_SIDE_MISSIONS } from './side-quests.js';
 import { FF8_ALWAYS } from './things.js';
@@ -42,5 +43,5 @@ export const FF8_GUIDE: Pick<Catalogue, 'conditions' | 'missions' | 'missionSect
     conditions,
     ...FF8_SIDE_MISSIONS,
     walkthrough,
-    reference: [FF8_HOW_TO, fights],
+    reference: [FF8_HOW_TO, ...FF8_MANUAL, fights],
 };

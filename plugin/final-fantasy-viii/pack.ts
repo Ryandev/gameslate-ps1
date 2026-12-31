@@ -2,6 +2,7 @@ import { noLabelsContext, type Catalogue, type GamePack, type GameState, type Pa
 import { psxTheme } from '../psx-theme.js';
 import { FF8_FOES_FILE, FF8_FOES_REFERENCE } from './foe-notes.js';
 import { FF8_GUIDE } from './guide.js';
+import { FF8_ITEM_GUIDE } from './item-guide.js';
 import { ff8FaceIcon, ff8GuardianIcon } from './icons.js';
 import { PIN_CATEGORIES } from './pin-categories.js';
 import { FF8_GUARDIANS, FF8_PEOPLE, FF8_SPELLS } from './names.js';
@@ -34,6 +35,7 @@ const magicOf = (name: string, person: number): Layout => ({
 const catalogue: Catalogue = {
     ...FF8_GUIDE,
     items: FF8_HELD,
+    itemGuide: FF8_ITEM_GUIDE,
     counters: [
         ...FF8_WHO_COUNTERS.map((id, i) => ({ id, label: ['First in the party', 'Second in the party', 'Third in the party'][i] ?? id, display: who })),
         ...FF8_PEOPLE.flatMap(personCounters),
@@ -68,6 +70,7 @@ const catalogue: Catalogue = {
         { id: PIN_CATEGORIES.draw, label: 'Draw points', shownByDefault: true, icon: 'bonus' },
         { id: PIN_CATEGORIES.save, label: 'Save points', shownByDefault: true, icon: 'health' },
         { id: PIN_CATEGORIES.bosses, label: 'Bosses', shownByDefault: true, icon: 'enemy', doneWord: 'Beaten' },
+        { id: PIN_CATEGORIES.shops, label: 'Shops', shownByDefault: true, icon: 'npc' },
         { id: PIN_CATEGORIES.items, label: 'Items', shownByDefault: true, icon: 'item', doneWord: 'Collected' },
     ],
     variants: [],

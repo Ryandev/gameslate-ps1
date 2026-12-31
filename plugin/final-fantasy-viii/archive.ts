@@ -13,7 +13,7 @@ import { readFf8Words, type Ff8Words } from './text.js';
 const SECTOR = 2048;
 const LIST_ROW = 8;
 /** The big file's own list: a place (u32) and a size (u32), at these offsets. */
-const LISTED = { fieldProgram: 0x10, worldEntrances: 0x18, menuProgram: 0x20, menuPictures: 0xa8, battleProgram: 0xc8, worldProgram: 0xd0, words: 0x418 } as const;
+const LISTED = { fieldProgram: 0x10, worldEntrances: 0x18, menuProgram: 0x20, shops: 0x48, menuPictures: 0xa8, battleProgram: 0xc8, worldProgram: 0xd0, words: 0x418 } as const;
 /** The programs are packed, and the list's size for them is not to be trusted by a few bytes. */
 const SPARE = SECTOR;
 /** Where the fields' list is in the unpacked field program: the same on all four discs. */
@@ -21,9 +21,17 @@ const FIELDS_AT = 0x28900;
 const FIELD_ROW = 3 * LIST_ROW;
 /** A field that was never made has a file of one sector, with nothing of a place in it. */
 const LEFTOVER = SECTOR;
+/** What each shop sells, in the file of the shops' own program: so many shops of 16 things, each a thing's number and 0 where only Familiar shows it. */
+const SHOPS = { at: 0x4970, count: 20, goods: 16 } as const;
 /** Where the menu program keeps the names of places: their count, then a u16 offset for each. */
 const PLACE_NAMES_AT = 0x93b8;
 
+/** One thing a shop sells. */
+export interface Ff8Ware {
+    readonly item: number;
+    /** Only shown once a Guardian Force has learned Familiar. */
+    readonly isFamiliar: boolean;
+}
 export interface Ff8File {
     readonly lba: number;
     readonly size: number;
@@ -98,6 +106,16 @@ export class Ff8Archive {
     readonly menuPictures = (): Uint8Array => this.read(this.listed('menuPictures'));
     /** For each way onto the World Map, 24 bytes. */
     readonly worldEntrances = (): Uint8Array => this.read(this.listed('worldEntrances'));
+
+    /** What each shop sells, by the number a field's script opens it with. */
+    shops(): Ff8Ware[][] {
+        const file = this.read(this.listed('shops'));
+        guard(file.length >= SHOPS.at + 2 * SHOPS.goods * SHOPS.count, 'the shops’ file ends inside the list of what they sell');
+        return Array.from({ length: SHOPS.count }, (_, shop) => Array.from({ length: SHOPS.goods }, (__, i): Ff8Ware => {
+            const at = SHOPS.at + 2 * (shop * SHOPS.goods + i);
+            return { item: file[at] ?? 0, isFamiliar: file[at + 1] === 0 };
+        }).filter(w => w.item !== 0));
+    }
 
     /** The names of places, by the number a field's script gives; what the menu and a save show. */
     placeNames(): Ff8Words {
