@@ -69,6 +69,16 @@ const catalogue: Catalogue = {
         label: 'Where do I go next?',
         prompt: 'In Final Fantasy IX I am at {location}. Where should I go next in the story? Please don’t tell me what happens there.',
         when: { not: { at: FF9_MENUS_ID } },
+    }, {
+        id: 'battle_help',
+        label: 'Help with this fight',
+        prompt: 'I am in a fight in Final Fantasy IX at {location}. Ask me which enemy it is if you can’t tell, then say what each of my party should do, going by the HP, the MP and the gear they have now.',
+        when: { flag: 'inBattle' },
+    }, {
+        id: 'what_to_wear',
+        label: 'What should we wear?',
+        prompt: 'In Final Fantasy IX, going by what each of my party wears now and the gear in my bag, what should each change? Say which piece still has an ability worth learning for them.',
+        when: { all: [{ counter: FF9_WHO_COUNTERS[0], gte: 0 }, { not: { flag: 'inBattle' } }] },
     }],
     pinCategories: [{ id: PIN_CATEGORIES.items, label: 'Items', shownByDefault: true, icon: 'item', doneWord: 'Collected' }, { id: PIN_CATEGORIES.buried, label: 'Buried Treasure', shownByDefault: true, icon: 'bonus', doneWord: 'Found' }],
     variants: [],

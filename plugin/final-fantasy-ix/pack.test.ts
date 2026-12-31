@@ -1,4 +1,4 @@
-import { checkCatalogue, spoilerProblems, themeProblems, type GameState } from '@mabelguide/sdk';
+import { checkCatalogue, evaluate, spoilerProblems, themeProblems, type GameState } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { seedFf9Console } from './console.fixtures.js';
 import { FF9_ALL_GROUPS } from './evidence.js';
@@ -23,6 +23,18 @@ describe('Final Fantasy IX’s pages', () => {
         expect(themeProblems(ff9Pack.theme ?? {})).toEqual([]);
         /* what is only marked safe to name holds nothing back: the check is for the rest */
         expect(spoilerProblems(withoutFf9SafeNames(ff9Pack.catalogue))).toEqual([]);
+    });
+
+    it('FF9-28: has a question for a fight, and one for what to wear, each only when Mabel is told what it asks about', () => {
+        const offered = (state: GameState): string[] => ff9Pack.catalogue.chips.filter(c => !c.when || evaluate(c.when, state) === 'met').map(c => c.id);
+        const state = stateOf();
+        expect(offered({ ...state, flags: { inBattle: false } })).toEqual(['where_next', 'what_to_wear']);
+        expect(offered({ ...state, flags: { inBattle: true } })).toEqual(['where_next', 'battle_help']);
+        expect(offered({ ...state, locationId: FF9_MENUS_ID, flags: {}, counters: {} })).toEqual([]);
+        /* what they go by, under the names the chat is given */
+        const labels = new Set(ff9Pack.catalogue.counters?.filter(c => state.counters?.[c.id] !== undefined).map(c => c.label));
+        expect(['Zidane HP', 'Zidane MP', 'Zidane Weapon', 'Zidane Head', 'Zidane Armor'].filter(l => !labels.has(l))).toEqual([]);
+        expect(state.inventory?.length).toBeGreaterThan(0);
     });
 
     it('FF9-09: has every thing by the game’s name, in one list by its kind', () => {
