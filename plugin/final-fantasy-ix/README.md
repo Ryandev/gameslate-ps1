@@ -151,7 +151,8 @@ cleared, so the party and the bag there are a late game's. The saves and picture
 | `finds` | That chest: the mark its script names was set in the same second |
 
 **The same save, read off the card (2026-12-30).** One card from [MemCard-Pro-Packs](https://github.com/Pezz82/MemCard-Pro-Packs)
-(MIT by its own licence file; its save by XtraT, from GameFAQs), a quick, low-level game just before the end. The save packs the
+(`Individual Games/Final Fantasy IX/SLUS-01251/SLUS-01251-1.mcd`, sha1 `02a04aa53943550a2353a8e175abb4baf4e4f196`;
+MIT by its own licence file; its save by XtraT, from GameFAQs), a quick, low-level game just before the end. The save packs the
 memory in the order the game's save routine gives.
 
 - Of 264 things to find in the fields, 207 taken. Those left are what a quick game leaves: the twelve signs' coins, all of

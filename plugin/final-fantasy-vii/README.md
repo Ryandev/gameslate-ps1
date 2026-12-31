@@ -114,6 +114,12 @@ Where the wiki and the discs differ, the discs are followed: a run of ground til
 
 **Shared saves (2026-12-28).** Nineteen saves other players shared for the US release, from Sector 5 to the last cave, on the disc its part of the story is on, in RetroArch with PCSX ReARMed and no sound. A list of presses written before the run loaded each, walked four ways, and opened the menu; the decoder's values were then set beside the screenshots. The saves and pictures are not here.
 
+- The nineteen are on four memory cards from [MemCard-Pro-Packs](https://github.com/Pezz82/MemCard-Pro-Packs) (`Individual Games/Final Fantasy VII/SCUS-94163`), whose readme says each came from GameFAQs:
+  - `SCUS-94163-1.mcd` (sha1 `adbf153e19c59dd51435a4992aa83b99830731d8`): fifteen saves, the fourteen of one player's game and the one from the makers' test rooms
+  - `SCUS-94163-2.mcd` (sha1 `70005cd44d59e1b1cec10ee597e843e724c26063`): two saves
+  - `SCUS-94163-3.mcd` (sha1 `b289c1be58941a2601a95394cbcbb17f0a2462a9`): the edited one
+  - `SCUS-94163-4.mcd` (sha1 `ecd4205118849e56f112121876fcd8413665f9c3`): one save
+
 | Group | Seen on the game's own screen |
 |---|---|
 | `place` | The menu's place name against the name read for that field, in 10 fields. A door on the airship and the way into and out of a town each changed the place; the title, the menu, black screens and three fights read as what they were |

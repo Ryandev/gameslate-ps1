@@ -89,6 +89,14 @@ player is there.
   of all eight is right by the layout used here. In every one that has been played, the time the game wrote down is its count of frames
   divided by sixty, to the second. The difficulty, life, weapons, items and card level are what each stage of the story
   can have. Three saves keep a spot he stood on, and all three are on the floor of the right place on the Map.
+  They are on five memory cards that were shared on GameFAQs, from the Internet Archive's copy (`ps_savegames.zip` in
+  <https://archive.org/details/gamefaqs_savegames>, its folder `Metal Gear Solid/playstation-dexdrive-save-north-america`):
+  - `65.gme` (sha1 `9d97d02202f64f254e831f6812fed8960f820676`): three saves, two of them run in the game: the Underground Passage
+    and the Supply Route
+  - `54.gme` (sha1 `db8de1271620c61d49df95a05e9ca681139d6c9c`): one save, run in the game: the control room
+  - `3179.gme` (sha1 `d8eef358aad575b6815aa2e72d5f4664e6030fec`): two saves, only read
+  - `1034.gme` (sha1 `247e983f6442ff2663841264717d6e5b6f4193b6`) and `1791.gme` (sha1
+    `fc8fd74ed961af8226cb05b48dfd659be1df44ad`): one save each, at the start of a new game, only read
 - **The story marks** (2026-12-30): on the six of those saves that have been played, the story's number is where each save
   stands, and every pin's test has an answer. What a pin then says hasn't been seen beside the game.
 - **Missions** (2026-12-30): each number that ends a step is set by a script of the disc, and each step's pin is on the disc on

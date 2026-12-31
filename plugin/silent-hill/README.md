@@ -120,6 +120,11 @@ Everything here was seen on 2026-12-29 in RetroArch's PCSX-ReARMed with the core
 - **Shared saves:** 24 saves by Darsel, ohnoitschris and Warhawk (their cards in [MemCard-Pro-Packs](https://github.com/Pezz82/MemCard-Pro-Packs), MIT by its own licence file, which says the saves came from GameFAQs and other sites; none is in this repo), from the
   school to the last fight, on Easy, Normal and Hard. Each was loaded from power-on by a recipe written first and followed blind
   (`verify/silent-hill-load-save.steps`), then its paper map and its whole item list were opened. `save-runs.test.ts` reads all 990 snapshots when `SH_SAVE_RUNS` is set.
+  The cards, in that collection's `Individual Games/Silent Hill/SLUS-00707`:
+  - `SLUS-00707-1.mcd` (sha1 `0587a2ee7a47173fdb3d84fb6ae6bfe75a9d95ab`)
+  - `SLUS-00707-2.mcd` (sha1 `27816f0cca82f827ab0ff2c5faa8e402c3f21ed7`)
+  - `SLUS-00707-3.mcd` (sha1 `b31ad1f0a0f5145d336d13effc6b3f43f3d5a941`)
+  - `SLUS-00707-4.mcd` (sha1 `799c04a88081e545fc72dcebb3117e503f4a5b5a`)
 - **A door:** out of the hospital into the street, from one of those saves, snapshots several times a second. The main state went from 11 to 10 with 11 before it, and stayed there
   until the street stood; the map's number changed at once, the sheet and his place a moment later. It reads as loading, with the bag and the story kept, and Harry back on the
   town's sheet after it, on the very spot of the game's arrow (`verify/silent-hill-door.steps`). A saved game loading had 4 before it.
