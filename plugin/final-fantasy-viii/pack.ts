@@ -66,7 +66,7 @@ const catalogue: Catalogue = {
     }],
     pinCategories: [
         { id: PIN_CATEGORIES.draw, label: 'Draw points', shownByDefault: true, icon: 'bonus' },
-        { id: PIN_CATEGORIES.save, label: 'Save points', shownByDefault: true },
+        { id: PIN_CATEGORIES.save, label: 'Save points', shownByDefault: true, icon: 'health' },
         { id: PIN_CATEGORIES.items, label: 'Items', shownByDefault: true, icon: 'item', doneWord: 'Collected' },
     ],
     variants: [],

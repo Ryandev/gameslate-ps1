@@ -15,6 +15,9 @@ import plugin from './live.js';
  * table entry by spread isn't seen; the pack's map test checks the pins it builds.
  */
 
+/** The games whose maps mark where one saves. */
+const SAVE_MARKS = ['castlevania-sotn', 'final-fantasy-iv', 'final-fantasy-viii', 'resident-evil-1', 'xenogears'];
+
 const PinCategoriesModule = z.object({ PIN_CATEGORIES: z.record(z.string(), z.string()) });
 
 interface PinSourceScan {
@@ -174,3 +177,22 @@ it.each(plugin.packs.map(p => [p.id, p] as const))(
         expect(declared.filter(c => !emitted.has(c))).toEqual([]);
     },
 );
+
+it.each(plugin.packs.map(p => [p.id, p] as const))(
+    '%s gives every pin category a mark, and where one saves a mark that is nothing else',
+    (_, pack) => {
+        const categories = pack.catalogue.pinCategories ?? [];
+        /* with none named the Map draws a thing to pick up: a save point read as a chest */
+        expect(categories.filter(c => c.icon === undefined).map(c => c.id)).toEqual([]);
+        const saves = categories.filter(c => /\bsave|memory cube|typewriter/i.test(c.label));
+        const shared = saves.filter(s => categories.some(c => c !== s && c.icon === s.icon));
+        expect(shared.map(c => c.id)).toEqual([]);
+    },
+);
+
+it('knows the games that mark where one saves', () => {
+    const saving = plugin.packs.filter(p =>
+        (p.catalogue.pinCategories ?? []).some(c => /\bsave|memory cube|typewriter/i.test(c.label)),
+    );
+    expect(saving.map(p => p.id).sort()).toEqual(SAVE_MARKS);
+});

@@ -19,6 +19,7 @@ Asked for by the maintainer. A first version, 2026-12-30, made without starting 
 - **FF8-07** The ways out, draw points, save points and things to pick up are what the field's own files say. A thing is
   ticked by the one bit of the save its script sets; with no such bit, or more than one, it is left out. The pin says a
   thing lies there, and which only once it is taken or the player asks; a draw point's spell is kept back the same way.
+  A save point has a mark of its own, never a thing's to pick up.
 - **FF8-08** The World Map is the game's own ground drawn from above, north up, never the map screen the game shows. A
   place with no way in of its own is named on it where it lets the player out, once they have been there.
 - **FF8-09** The World Map is drawn as it is by that point of the story, each change a map of its own that is kept back
