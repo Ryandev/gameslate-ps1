@@ -1,10 +1,10 @@
-import type { Catalogue, Condition, ReferenceEntry, ReferenceSection, Walkthrough } from '@mabelguide/sdk';
+import { guard, type Catalogue, type Condition, type ReferenceEntry, type ReferenceSection, type Walkthrough } from '@mabelguide/sdk';
 import { textsNaming } from '../texts-naming.js';
 import { ff7Marked } from './find-pins.js';
 import { COLLECTIONS } from './notes/collections.js';
 import { ENEMY_SKILLS } from './notes/enemy-skills.js';
 import { HOW_TO } from './notes/how-to.js';
-import type { GuideStep, QuestEntry, QuestList } from './notes/shape.js';
+import type { Fight, GuideStep, QuestEntry, QuestList } from './notes/shape.js';
 import { SIDE_QUESTS } from './notes/side-quests.js';
 import { FF7_SIDE_MISSIONS, ff7SideStatus } from './side-missions.js';
 import { WALKTHROUGH } from './notes/walkthrough.js';
@@ -52,6 +52,20 @@ function placeOf(step: GuideStep): { locationId?: string; pinId?: string } {
     const place = FF7_STEP_PLACE[step.id];
     if (place === undefined) return {};
     return { locationId: typeof place === 'number' ? ff7FieldLocation(place) : place, ...(step.id in FF7_STEP_GOALS ? { pinId: ff7GoalPin(step.id) } : {}) };
+}
+
+function stepAt(id: string): number {
+    const at = STEPS.findIndex(step => step.id === id);
+    guard(at >= 0, () => `the walkthrough has no step ${id}`);
+    return at;
+}
+
+export const ff7StepFight = (id: string): Fight | undefined => STEPS[stepAt(id)]?.fight;
+export const ff7StepReached = (id: string): Condition | undefined => reached(stepAt(id)).revealWhen;
+/** The step's own end; none for one nothing read shows. */
+export function ff7StepDone(id: string): Condition | undefined {
+    const step = STEPS[stepAt(id)];
+    return step && doneOf(step).done;
 }
 
 const textOf = (step: GuideStep): string =>

@@ -15,6 +15,8 @@ import { ff7Floor } from './map.js';
 import { heldBack } from './guide.fixtures.js';
 import { FF7_NAMED_AFTER, FF7_SPELLINGS, FF7_TWICE_NAMED, ff7PlaceName } from './place-names.js';
 import { ff7NamedFrom, ff7ReachedWhen } from './place-story.js';
+import { FF7_BOSS_FIGHTS } from './boss-fights.js';
+import { ff7FightsIn, ff7LineUps } from './fights.fixtures.js';
 import { FF7_BANK_BYTES, FF7_ENEMY, FF7_MARKS } from './addresses.js';
 import { FF7_FIGHTS_FILE, ff7EnemyNotes, readFf7Enemies } from './enemies.js';
 import { FF7_BOSSES, FF7_ELEMENTS, FF7_ENEMY_NAMES, ff7EnemyKey } from './enemy-names.js';
@@ -272,6 +274,25 @@ describe.runIf(file !== undefined)('Final Fantasy VII: a real disc', () => {
             expect(steps.length).toBeGreaterThan(110);
             expect(drawn.sort()).toEqual(steps.map(s => `${s.locationId} ${s.pinId} ${s.title}`).sort());
             expect(inTheAir).toEqual(FF7_GOALS_OFF_THE_GROUND);
+        });
+    });
+
+    it('FF7-38: has each great fight in the script of the field its pin is in, and no other but those without one', { timeout: SWEEP_MS }, () => {
+        withDisc(disc => {
+            const discs = new Ff7Discs([disc]);
+            const lineUps = ff7LineUps(discs.file(FF7_FIGHTS_FILE));
+            const isGreat = (fight: number): boolean => (lineUps.get(fight) ?? []).some(name => FF7_BOSSES.has(name));
+            const inScripts = new Set<string>();
+            /* the makers' own test rooms, and the second reactor's copy of the first one's scene, which nobody comes to */
+            for (const { field, floor } of discs.fields.values()) {
+                if (floor.name.startsWith('BLACKBG') || field === 132) continue;
+                for (const fight of ff7FightsIn(readFf7Field(readFf7File(disc, floor)).script)) if (isGreat(fight)) inScripts.add(`${field}: ${fight}`);
+            }
+            const pinned = FF7_BOSS_FIGHTS.flatMap(({ field, fights }) => fights.map(fight => `${field}: ${fight}`));
+            expect(pinned.filter(fight => !inScripts.has(fight))).toEqual([]);
+            const without = [...inScripts].filter(fight => !pinned.includes(fight));
+            /* two that come out of the sea and the sky, and the last duel, which can't be lost */
+            expect(without.sort()).toEqual(['347: 980', '715: 280', '763: 925']);
         });
     });
 

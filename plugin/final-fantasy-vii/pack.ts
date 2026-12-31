@@ -126,6 +126,7 @@ const catalogue: Catalogue = {
         },
     ],
     pinCategories: [
+        { id: PIN_CATEGORIES.bosses, label: 'Bosses', shownByDefault: true, icon: 'enemy', doneWord: 'Beaten' },
         { id: PIN_CATEGORIES.items, label: 'Items', shownByDefault: true, icon: 'item', doneWord: 'Collected' },
         { id: PIN_CATEGORIES.materia, label: 'Materia', shownByDefault: true, icon: 'powerup', doneWord: 'Collected' },
         { id: PIN_CATEGORIES.key_items, label: 'Key Items', shownByDefault: true, icon: 'key', doneWord: 'Collected' },

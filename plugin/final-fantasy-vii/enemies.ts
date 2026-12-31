@@ -53,23 +53,23 @@ function recordAt(scene: Uint8Array, at: number): Ff7EnemyRecord | null {
     };
 }
 
-/** Every kind of enemy in every fight of the disc. One that is in several fights comes as often. */
-export function readFf7Enemies(file: Uint8Array): Ff7EnemyRecord[] {
+/** Each scene of the file, unpacked, in its order: a fight's number is four times its scene's, and which of the scene's four line-ups. */
+export function readFf7Scenes(file: Uint8Array): Uint8Array[] {
     const view = new DataView(file.buffer, file.byteOffset, file.byteLength);
-    const records: Ff7EnemyRecord[] = [];
+    const scenes: Uint8Array[] = [];
     for (let block = 0; block + BLOCK_BYTES <= file.length; block += BLOCK_BYTES) {
         for (let i = 0; i < SCENES_IN_BLOCK; i++) {
             const word = view.getUint32(block + 4 * i, true);
             if (word === NO_SCENE) break;
-            const scene = gunzip(file.subarray(block + 4 * word, block + BLOCK_BYTES));
-            for (let kind = 0; kind < FF7_ENEMY.kinds; kind++) {
-                const record = recordAt(scene, FF7_SCENE.enemies + kind * FF7_ENEMY.bytes);
-                if (record) records.push(record);
-            }
+            scenes.push(gunzip(file.subarray(block + 4 * word, block + BLOCK_BYTES)));
         }
     }
-    return records;
+    return scenes;
 }
+
+/** Every kind of enemy in every fight of the disc. One that is in several fights comes as often. */
+export const readFf7Enemies = (file: Uint8Array): Ff7EnemyRecord[] =>
+    readFf7Scenes(file).flatMap(scene => Array.from({ length: FF7_ENEMY.kinds }, (_, kind) => recordAt(scene, FF7_SCENE.enemies + kind * FF7_ENEMY.bytes) ?? []).flat());
 
 const elements = ({ affinities }: Ff7EnemyRecord, how: number): string[] =>
     FF7_ELEMENTS.filter((_, what) => affinities.some(a => a.what === what && a.how === how));

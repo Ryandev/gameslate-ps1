@@ -105,3 +105,6 @@ Four stars, asked by the maintainer on 2026-12-31. First, that Next can't be lef
 - **FF7-37** Next has a mark on the Map: the way out, the person, the line or the way in on the World Map that its step
   goes to, at the spot the player's disc has it, for nine steps in ten. It says the step's own title and is there only
   while Next is that step. A step without one has its reason in the test.
+- **FF7-38** Each great fight has a pin where the field's own script starts it, with how to win on its card. The name and
+  the words are there from the point of the story the fight is at, at the player's spoiler level, and the pin is beaten
+  when the save shows it. One whose name tells the story says only "Boss". Six that go about, or are in no field, have none.
