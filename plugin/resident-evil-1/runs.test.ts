@@ -118,6 +118,21 @@ describe.runIf(RUNS !== undefined)('Resident Evil: the runs', () => {
         expect(['hall1/h4', 'f1/tea1'].map(where => nextOf(toldOf(find(where))))).toEqual(['step_first_shot', 'step_beretta']);
     });
 
+    it('RE1-30: the talk in the hall sets its one mark of the story, and Next goes on from it, not before', () => {
+        /* she searched behind the stairs and came back; the third moment is in the talk itself */
+        const states = ['z1/before', 'z1/behind', 'z1/talk', 'z1/talked', 'z1/up2on'].map(where => toldOf(find(where)));
+        expect(states.map(state => marksOn(state, RE1_FLAG_SETS.story))).toEqual([[], [], [], [124], [124]]);
+        expect(states.map(nextOf)).toEqual(['step_lockpick', 'step_lockpick', 'step_lockpick', 'step_blue_jewel', 'step_blue_jewel']);
+    });
+
+    it('RE1-30: the main stairs lead to the hall’s upper floor, which comes up as the game’s own map drew it', () => {
+        const [foot, top] = ['z1/foot', 'z1/up2f'].map(where => toldOf(find(where)));
+        const added = Object.keys(top?.flags ?? {}).filter(id => /^room_\d+_\d+$/.test(id) && top?.flags[id] === true && foot?.flags[id] !== true);
+        expect(added).toEqual(['room_1_3']);
+        /* she goes up looking north, away from the front doors, and comes out the same way */
+        expect([foot, top].map(state => Math.round((state?.position?.headingDeg ?? NaN) / 10) * 10)).toEqual([0, 0]);
+    });
+
     it('RE1-30: every moment has a state, and one room with the player in it while a game is played', () => {
         const rooms = new Set<number>();
         for (const snapshot of snapshots) {

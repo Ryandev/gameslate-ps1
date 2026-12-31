@@ -1,6 +1,7 @@
-import { checkCatalogue, createEvaluationContext, evaluate, findNextStep, namesMatcher, walkthroughNow, type GameState } from '@mabelguide/sdk';
+import { checkCatalogue, createEvaluationContext, evaluate, findNextStep, namesMatcher, walkthroughNow, type Condition, type GameState } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { RE1_TRACKED } from './evidence.js';
+import { RE1_FLAG_SETS } from './flag-sets.js';
 import { momentOf } from './guide.fixtures.js';
 import { ALL, been, JILL, undid, type Re1Sign, type Re1Step, type Re1StoryId } from './notes/shape.js';
 import { RE1_CHAPTERS } from './notes/walkthrough.js';
@@ -53,21 +54,25 @@ describe.each(ALL)('Resident Evil: what to do next, in %s', story => {
             expect(nextIn(momentOf({ story, signs: marksOf(steps.slice(0, steps.indexOf(last) + 1).filter(s => s !== left)) })), left.id).toBe(left.id);
     });
 
-    it('RE1-23: without the marks of the story, which no run has shown, Next goes past the two steps that end by one, and they tick by what comes of them', () => {
+    it('RE1-23: by what a player is told, Next passes over no step, and the two that end by a mark of the story tick by what comes of them too', () => {
         const steps = mainOf(story);
         const isJill = JILL.includes(story);
-        const next = steps.map((_, i) => nextIn(momentOf({ story, signs: marksOf(steps.slice(0, i)) }, RE1_TRACKED)));
-        expect(steps.filter((s, i) => next[i] !== s.id).map(s => s.id)).toEqual([...(isJill ? ['step_lockpick'] : []), 'step_lift_power']);
-        expect(next).not.toContain(undefined);
+        expect(steps.map((_, i) => nextIn(momentOf({ story, signs: marksOf(steps.slice(0, i)) }, RE1_TRACKED)))).toEqual(steps.map(s => s.id));
         const codes = waitsOf(steps.find(s => s.id === 'step_lift_power'), story);
         const told = doneIn(momentOf({ story, signs: [...marksOf(codes), undid(9), been('513')] }, RE1_TRACKED));
         expect(told).toEqual(expect.arrayContaining(['step_lift_power', ...(isJill ? ['step_lockpick'] : [])]));
     });
 
-    it('RE1-23: whoever goes up the last lift without opening the cell isn’t sent back to it, and still is from the passage before', () => {
+    it('RE1-23: whoever goes up the last lift without opening the cell isn’t sent back to it or for its codes, and still is from the passage before', () => {
         const without = marksOf(mainOf(story).filter(s => s.id !== 'step_cell' && s.room !== '303'));
         expect(nextIn(momentOf({ story, signs: without }))).toBe('step_cell');
         expect(nextIn(momentOf({ story, signs: [...without, been('50d')] }))).toBe('step_flare');
+        /* the codes are only for the cell: whoever skipped them with it isn't sent back for one */
+        const codes = waitsOf(mainOf(story).find(s => s.id === 'step_lift_power'), story);
+        expect(codes).toHaveLength(3);
+        const neither = marksOf(mainOf(story).filter(s => s.id !== 'step_cell' && s.room !== '303' && !codes.includes(s)));
+        expect(nextIn(momentOf({ story, signs: neither }))).toBe('step_first_code');
+        expect(nextIn(momentOf({ story, signs: [...neither, been('50d')] }))).toBe('step_flare');
         /* the heliport's own room can be entered from the fountain, long before there is a cell */
         expect(doneIn(momentOf({ story, signs: [been('303')] }))).toEqual([]);
     });
@@ -80,7 +85,24 @@ describe.each(ALL)('Resident Evil: what to do next, in %s', story => {
     });
 });
 
+/** Every question about a mark that the pack asks, wherever in it. */
+function marksAskedIn(part: unknown): Extract<Condition, { bit: unknown }>[] {
+    if (typeof part !== 'object' || part === null) return [];
+    if ('bit' in part) return [part as Extract<Condition, { bit: unknown }>];
+    return Object.values(part).flatMap(marksAskedIn);
+}
+
 describe('Resident Evil: the walkthrough', () => {
+    it('RE1-11: every mark the pack asks about is answered by what a player is told', () => {
+        const asked = marksAskedIn(catalogue);
+        expect([...new Set(asked.map(c => c.bit.set))].sort()).toEqual(Object.values(RE1_FLAG_SETS).sort());
+        for (const story of ALL) {
+            const state = momentOf({ story }, RE1_TRACKED);
+            const ctx = createEvaluationContext(catalogue, state);
+            expect(asked.filter(c => evaluate(c, state, ctx) === 'unknown').map(c => c.bit), story).toEqual([]);
+        }
+    });
+
     it('RE1-23: is one the app takes, each step in the place its room is in', () => {
         expect(checkCatalogue(catalogue)).toEqual([]);
         expect(new Set(STEPS.map(s => s.id)).size).toBe(STEPS.length);

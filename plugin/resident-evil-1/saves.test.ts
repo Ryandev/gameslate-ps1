@@ -67,6 +67,18 @@ describe.runIf(SAVES !== undefined && DISC !== undefined)('Resident Evil: saves 
         expect(seen.size).toBeGreaterThan(25);
     });
 
+    it('RE1-18: the mark of the lift’s power is set by the power room alone, and is on the saves that had been in it and no other', () => {
+        const LIFT_POWER = 45;
+        const { rooms } = openRe1Disc().read;
+        const power = re1RoomNamed('511');
+        const changes = rooms.flatMap(room => room.sets.filter(s => s.bank === RE1_BANK.story && s.mark === LIFT_POWER).map(s => [room.sheet, room.place, s.value]));
+        expect(changes.length).toBeGreaterThan(0);
+        expect(changes.filter(([sheet, place, value]) => sheet !== power.sheet || place !== power.place || value !== 'set')).toEqual([]);
+        const isOn = saves.map(({ raw }) => raw.story.includes(LIFT_POWER));
+        expect(isOn).toEqual(saves.map(({ raw }) => raw.been.includes(markOf(power))));
+        expect([isOn.filter(on => on).length, isOn.length]).toEqual([3, 10]);
+    });
+
     it('RE1-26: Next on each save is a step whose way there is done: the first on a new game, and late in the story no step before it is left', () => {
         const { catalogue } = re1Pack;
         const walkthrough = catalogue.walkthrough ?? { chapters: [] };

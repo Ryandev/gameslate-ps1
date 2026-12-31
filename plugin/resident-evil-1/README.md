@@ -55,7 +55,6 @@ game is in this repository.
 
 ## Limitations
 
-- **Not tracked:** what no run has shown (`evidence.ts`): the marks of the story. Without them Next goes past two steps, Jill's report in the hall and the power for the laboratory's lift. The lift's own step says it needs its power.
 - **Not shown:** fifteen things that a scene or a drawer brings have no spot in the files, so no pin: the three Pass Codes, the Com. Radio (twice), the Battery, the Blank Book, the Lockpick, what stands ready in the Guardhouse's chemical room (409), Barry's
   Picture, a Pass Number, a Clip in 30A and some Acid Rounds. `pins.disc.test.ts` has their marks.
 - **Not shown:** the two lifts, 200 and 310: their own doors have no place in the room, so nothing says where on a floor they are.
@@ -63,6 +62,7 @@ game is in this repository.
 - **Not shown:** in How to Play, any button but those we pressed in our own runs. Neither guide that we could read has a list for this release.
 - **Not shown:** "Empty" on a gun that is carried: it has "×0" on its square: the app doesn't use a pack's word for a number there, only in the item box, which reads "Empty".
 - **Not shown:** what the two of them say to each other, which can change who comes along, and the ending. Missions leaves it out, as it would tell the story: a player who leaves a friend behind isn't told so.
+- **Can be wrong:** the step for the power of the laboratory's lift, which nobody has seen tick in play. It ends by a mark that only the power room's script sets and that no script clears, and of the ten shared saves the three that had been in that room have it, and the seven others don't. It ticks once the lowest floor has been entered, too.
 - **Not supported:** other releases, the first one and the first Director's Cut among them.
 
 ## Verification
@@ -93,6 +93,10 @@ game is in this repository.
     - **Jill's seventh and eighth squares** have the things put there in memory, by the names the screen gives them. Their pictures weren't drawn, as the game draws one only as it is picked up.
     - **A typewriter** asks for a ribbon and opens the list of saves. The state called that list play, for the system's word has no mark of it; the status word's own mark is read now. No save was written.
     - **Doors and scenes** from the dining room to the corridor, back, and to the hall, where the search begins.
+  - **A third run** (2026-12-31, three minutes), Jill's search of the hall and the way up:
+    - **The marks of the story**: she went round behind the stairs and came back, and the talk that gives her the Lockpick began by itself. None was set before it or in the middle of it, and one after: the one the disc's scripts set there. Next said
+      to report until then, and to go up for the jewel from then on. The status screen shows no Lockpick, as on the shared saves.
+    - **The main stairs**, climbed from their south end: she comes out in the hall's upper floor, still facing north, and the game's own map calls it "Mansion 2F" and draws it there, as ours does.
   - **Next** went from the shot beyond the dining room to the gun in the hall once the corridor had been in.
-- **Not seen**: a poisoned bite; a map picked up; a mark of the story set in play; a paper picked up; the Lockpick being given; the return to the mansion; the part where another is played; a save written at a typewriter; the main stairs walked; Chris in Arrange; the easier game a new one
+- **Not seen**: a poisoned bite; a map picked up; the mark for the lift's power set; a paper picked up; a door opened with the Lockpick; the return to the mansion; the part where another is played; a save written at a typewriter; Chris in Arrange; the easier game a new one
   can be; and the Courtyard, the Guardhouse and the Heliport.

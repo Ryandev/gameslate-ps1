@@ -22,6 +22,6 @@ export const RE1_EVIDENCE_GROUPS = [
 ] as const;
 
 export type Re1EvidenceGroup = (typeof RE1_EVIDENCE_GROUPS)[number];
-export const RE1_TRACKED: ReadonlySet<Re1EvidenceGroup> = new Set<Re1EvidenceGroup>(['place', 'position', 'condition', 'ill', 'bag', 'box', 'explored', 'maps', 'doors', 'pickups', 'gameOver']);
+export const RE1_TRACKED: ReadonlySet<Re1EvidenceGroup> = new Set<Re1EvidenceGroup>(['place', 'position', 'condition', 'ill', 'bag', 'box', 'explored', 'maps', 'doors', 'pickups', 'story', 'gameOver']);
 /** Every group on: for the reader's tests, and for the runs that will prove them. */
 export const RE1_ALL_GROUPS: ReadonlySet<Re1EvidenceGroup> = new Set(RE1_EVIDENCE_GROUPS);

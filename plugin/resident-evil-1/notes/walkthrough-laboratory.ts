@@ -36,15 +36,15 @@ export const LABORATORY_CHAPTERS: readonly Re1Chapter[] = [
                 text: 'There is a panel in the wall, with a button behind it. What it opens is by the pillar.',
             },
             {
-                id: 'step_first_code', title: 'Get the first code', place: 'B3, the private room behind the unlocked door', area: 'laboratory', room: '509', stories: ALL, done: [took(82)],
+                id: 'step_first_code', title: 'Get the first code', place: 'B3, the private room behind the unlocked door', area: 'laboratory', room: '509', stories: ALL, done: [took(82)], orDone: [been('50d')],
                 text: 'It is the north door of the small lobby. Stay by the door until the room is quiet. One disk goes into the machine.',
             },
             {
-                id: 'step_second_code', title: 'Get the second code', place: 'B3, the room beside the lift', area: 'laboratory', room: '507', stories: ALL, done: [took(98)],
+                id: 'step_second_code', title: 'Get the second code', place: 'B3, the room beside the lift', area: 'laboratory', room: '507', stories: ALL, done: [took(98)], orDone: [been('50d')],
                 text: 'It is west of the lift, through the south-east door of the round passage. Cover both vents with crates before you use the button, then climb through the shaft. The machine is on the other side.',
             },
             {
-                id: 'step_third_code', title: 'Get the third code', place: 'B3, the second maze', area: 'laboratory', room: '510', stories: ALL, done: [took(90)],
+                id: 'step_third_code', title: 'Get the third code', place: 'B3, the second maze', area: 'laboratory', room: '510', stories: ALL, done: [took(90)], orDone: [been('50d')],
                 text: 'The mazes are south of the lift. Switch on the panel in the first one’s south-west corner to open the way. The machine is in the south-east corner of the second. Watch the ceilings.',
             },
             {

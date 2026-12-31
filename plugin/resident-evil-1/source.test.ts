@@ -47,12 +47,12 @@ describe('Resident Evil: reading the console', () => {
     });
 
     it('RE1-11: tells a player only what a run has shown', () => {
-        expect(RE1_EVIDENCE_GROUPS.filter(g => !RE1_TRACKED.has(g))).toEqual(['story']);
+        expect(RE1_EVIDENCE_GROUPS.filter(g => !RE1_TRACKED.has(g))).toEqual([]);
         const told = re1Source.createSession(seedRe1Console().memory)?.poll();
         expect(told?.position).toEqual({ x: 10, y: 0, z: 20, headingDeg: 180, roomId: re3RoomNumber(HERE.sheet, HERE.place) });
         expect(told?.flags).toMatchObject({ fine: true, bagRead: true });
         expect(told?.flags).toMatchObject({ poisoned: false });
-        expect(Object.keys(told?.flagSets ?? {}).sort()).toEqual(['doors-unlocked', 'picked-up']);
+        expect(Object.keys(told?.flagSets ?? {}).sort()).toEqual(['doors-unlocked', 'picked-up', 'story-marks']);
         expect(decode(seedRe1Console().memory, new Set())).toBeNull();
     });
 
