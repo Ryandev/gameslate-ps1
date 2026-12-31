@@ -2,11 +2,14 @@ import { createEvaluationContext, evaluate, findNextStep, type Condition, type G
 import { describe, expect, it } from 'vitest';
 import { withNamedConditions } from '../named-conditions.js';
 import { asRead } from '../packs-as-read.fixtures.js';
+import { madeThings } from '../spyro/level.fixtures.js';
+import { spyroThings } from '../spyro/things.js';
 import { SPYRO1_RAM } from './addresses.js';
 import { seedSpyro1Console } from './console.fixtures.js';
 import { SPYRO1_FIGHTS } from './notes/fights.js';
 import { SPYRO1_LEVEL_NOTES } from './notes/levels.js';
 import { spyro1Pack } from './pack.js';
+import { spyro1Pins } from './pins.js';
 import { SPYRO1_PLACES, SPYRO1_WORLDS, spyro1WorldAsks } from './places.js';
 import { readSpyro1Raw } from './raw.js';
 import { spyro1State } from './source.js';
@@ -52,6 +55,36 @@ describe('Spyro the Dragon’s guide', () => {
             for (const step of chapters[world]?.steps ?? []) expect([step.id, step.locationId, step.text.startsWith(`${home?.name},`)]).toEqual([step.id, home?.id, true]);
         }
         expect(chapters.at(-1)).toMatchObject({ id: 'everything', optional: true });
+    });
+
+    /* What the balloonists ask, as each home's own code compares it (open-spyro, `update_actors.c`). */
+    it('SPYRO1-21: each balloonist wants what the game’s code asks for, in the step, in Side Quests’ count and on his pin', () => {
+        const asked = [['dragons', 10, '10 dragons'], ['treasure', 1200, '1,200 treasure'], ['eggs', 5, '5 eggs'], ['dragons', 50, '50 dragons'], ['treasure', 6000, '6,000 treasure']] as const;
+        for (const [world, [counter, gte, words]] of asked.entries()) {
+            expect([world, spyro1WorldAsks(world)]).toMatchObject([world, { counter, gte }]);
+            expect(chapters[world]?.steps.at(-1)?.text).toContain(`once you have ${words}`);
+        }
+        expect(spyro1WorldAsks(asked.length)).toBeUndefined();
+    });
+
+    it('SPYRO1-21: every step’s pin is one the Map of its home has', () => {
+        const pinned = steps.filter(s => s.pinId !== undefined);
+        expect(pinned.length).toBeGreaterThan(29);
+        for (const levels of SPYRO1_WORLDS) {
+            const [home, ...ways] = levels;
+            if (!home) throw new Error('no home');
+            const { things } = spyroThings(madeThings([0, 0, 0], [{ type: 250, at: [0, 0, 0] }]));
+            const pins = spyro1Pins(home, things, ways.map(({ number }) => ({ level: number, x: 0, y: 0, z: 0 }))).map(p => p.id);
+            expect(pinned.filter(s => s.locationId === home.id && !pins.includes(s.pinId ?? '')).map(s => s.id)).toEqual([]);
+        }
+    });
+
+    it('SPYRO1-21: a step says what shuts the way to its portal, and every flight how it is reached', () => {
+        const text = (id: string): string => steps.find(s => s.id === `through_${id}`)?.text ?? '';
+        expect(SPYRO1_PLACES.filter(p => p.kind === 'flight' && !SPYRO1_LEVEL_NOTES[p.id]?.way).map(p => p.id)).toEqual([]);
+        for (const [id, ...said] of [['toasty', 'dragon in front', 'whirlwind'], ['sunny_flight', 'five stones'], ['night_flight', 'cannon', 'rock'], ['icy_flight', 'cannon', 'two fools']] as const) {
+            expect([id, said.filter(words => !text(id).includes(words))]).toEqual([id, []]);
+        }
     });
 
     it('SPYRO1-21: Next goes through all of it in order, and a world is behind him once he has flown on, however much he left', () => {

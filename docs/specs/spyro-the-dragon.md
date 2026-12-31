@@ -51,7 +51,7 @@ Round two (asked by the lead, 2026-12-31): Missions, Reference and what is left.
 - **SPYRO1-20** A level counts as got through once he came home from it by its whirlwind, or has all of it; a flight once it has paid; a boss once
   he is beaten. Each by the game's own mark. The two levels that open the last world's gates count by the whirlwind alone, as the gates do.
 - **SPYRO1-21** Missions goes from world to world in the game's order: the levels, the flight, the boss, and the balloonist with what he wants. Each step
-  names where its way starts, and shows it on the Map. The last world ends with the boss, and what only a full count opens comes after, on its own.
+  names where its way starts, says what shuts that way on a first visit, and shows it on the Map. The last world ends with the boss, and what only a full count opens comes after, on its own.
 - **SPYRO1-22** A new game is told of no world it hasn't been to: no name of one, nor of a level or a boss in it, is in anything shown.
 - **SPYRO1-23** Side Quests says what is left in each level he has been in ("2 dragons, 1 egg and 112 treasure left"), sends him to its portal, and says when
   everything is found. The balloonist's count is there until he has flown on.

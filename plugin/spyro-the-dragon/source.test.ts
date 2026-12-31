@@ -72,7 +72,8 @@ describe('Spyro the Dragon: what is read', () => {
     });
 
     it('SPYRO1-20: a boss is over by the mark on what he carried, not by who came home from his level', () => {
-        expect([...SPYRO1_BOSS_THINGS.keys()]).toEqual(SPYRO1_PLACES.filter(({ kind }) => kind === 'boss').map(({ id }) => id));
+        /* The one given up at the last hit, by the disc's list and the hits in open-spyro's code: Toasty gives up another, 11, at the second of his three. */
+        expect([...SPYRO1_BOSS_THINGS]).toEqual([['toasty', 51], ['doctor_shemp', 2], ['blowhard', 11], ['metalhead', 34], ['jacques', 42], ['gnasty_gnorc', 0]]);
         for (const boss of SPYRO1_PLACES.filter(({ kind }) => kind === 'boss')) {
             const psx = seedSpyro1Console();
             psx.write(SPYRO1_RAM.exited + boss.at, 1, 1);

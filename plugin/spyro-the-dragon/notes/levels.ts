@@ -3,7 +3,7 @@
  * game's own code asks of a hit (open-spyro). Where things lie was read from the disc's own list of them.
  */
 export interface Spyro1LevelNote {
-    /** What to look out for on the way: after the place, which every step opens with. */
+    /** What to look out for on the way, first of all what shuts the way to its portal: after the place, which every step opens with. */
     readonly way: string;
     /** Who is in it, by what beats them. */
     readonly flame?: string;
@@ -27,7 +27,8 @@ export const SPYRO1_LEVEL_NOTES: Readonly<Record<string, Spyro1LevelNote>> = {
         way: 'Glide from ledge to ledge. The egg thief is on a ledge of his own past the big fountain: glide round the corner from the stairs. One dragon stands above the whirlwind home.',
         either: 'The bulls. A charge only stuns one, so hit it again',
     },
-    toasty: { way: 'It stays shut until you come home by the whirlwind from Stone Hill, Dark Hollow or Town Square.', flame: 'Shepherds, and the dogs, which take more than one flame' },
+    toasty: { way: 'Its gate opens when two things are done: the dragon in front of it is free, and you have come home by the whirlwind from Stone Hill, Dark Hollow or Town Square.', flame: 'Shepherds, and the dogs, which take more than one flame' },
+    sunny_flight: { way: 'On a first visit a wall hides it. Stand once on each of the five stones by the waterfall. Don’t come back to one that is lit: that puts them all out.' },
     peace_keepers: {
         way: '',
         flame: 'The tents the soldiers hide in',
@@ -56,6 +57,7 @@ export const SPYRO1_LEVEL_NOTES: Readonly<Record<string, Spyro1LevelNote>> = {
         flame: 'The big ones',
         charge: 'The small ones in metal. Step aside and they run over the edge',
     },
+    night_flight: { way: 'A marked rock is in the way. Run round the cannon near the portal to Doctor Shemp until it points at the rock, and flame its back. Then go past where the rock was, and to the right.' },
     magic_crafters: {
         way: '',
         charge: 'The ones in armour with a staff',
@@ -80,6 +82,7 @@ export const SPYRO1_LEVEL_NOTES: Readonly<Record<string, Spyro1LevelNote>> = {
         either: 'The green wizards',
     },
     blowhard: { way: 'It is one long way up with three stops.', either: 'The green wizards' },
+    crystal_flight: { way: 'A dragon stands in front of it, inside the building.' },
     beast_makers: { way: '', flame: 'The boars. A charge at one hurts you', other: 'The metal floors hurt while they glow' },
     terrace_village: { way: 'The green water kills at once, and the metal floors hurt while they glow. After the whirlwind, look back over the ledges you came past.', flame: 'The big ones with a rod', charge: 'The small ones in metal' },
     misty_bog: {
@@ -94,6 +97,7 @@ export const SPYRO1_LEVEL_NOTES: Readonly<Record<string, Spyro1LevelNote>> = {
         either: 'The small ones who throw',
     },
     metalhead: { way: 'Go through his tower room by room. The key is in a cave off the moat, and its chest is behind the waterfall inside.', flame: 'The big ones who kick', charge: 'The small ones of metal, and the green poles' },
+    wild_flight: { way: 'It is down the well, beside the dragon near the portal to Misty Bog. A whirlwind there takes you up again.' },
     dream_weavers: { way: '', flame: 'The tall ones, big or small', charge: 'The ones in metal while they are small. The tall ones too, then', other: 'What the cannon hits grows or shrinks' },
     dark_passage: {
         way: 'The lanterns are carried by fools. Flame a fool and the light comes on: in the light what guards the way is small.',
@@ -108,6 +112,7 @@ export const SPYRO1_LEVEL_NOTES: Readonly<Record<string, Spyro1LevelNote>> = {
         other: 'Knights fall only to the flame of a fairy’s kiss. Beat their wizard first and they stay down',
     },
     jacques: { way: 'Flame a fool and a piece of ground moves for a while. The key is in a cave above: two fools close together lift the way there.', flame: 'The ones without metal', charge: 'The ones in metal' },
+    icy_flight: { way: 'It is on the high ground. Two big ones in metal fill a doorway: shrink them with the cannon and charge them. Up the steps, flame the two fools. Each lifts a piece of ground for a while: jump on from there, and glide.' },
     gnorc_gnexus: { way: '' },
     gnorc_cove: { way: 'Only its whirlwind home opens the next gate, not leaving from the pause menu.', flame: 'The throwers, once their hands are empty', other: 'Charge a metal barrel into the big ones. A flame sets off the red barrels, and those open the metal chests' },
     twilight_harbor: { way: 'Here too only the whirlwind home opens the next gate. Run down the ramp to break the metal chest, then flame the second handle at the bridge. Run down again and the raised bridge throws you into the room above it.', flame: 'The big gunners', either: 'The small gunners. Jump over their shots, as a charge doesn’t stop them' },

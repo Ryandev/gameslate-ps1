@@ -4,7 +4,7 @@
 
 | Game | Builds | Map & Layers | Camera | Live on Map | Pins & Wayfind | Inventory & Missions | Ref & AI |
 |---|---|---|---|---|---|---|---|
-| [Spyro the Dragon](README.md) | `SCUS-94228.c56eb4ee` (unit) | Textured 2D · single | pan/zoom, 2D rotate | player (heading+room) | exits, items, POIs, auto-hide, notes | counters; missions (main) | ref (3), timeline, chips |
+| [Spyro the Dragon](README.md) | `SCUS-94228.c56eb4ee` (shared saves) | Textured 2D · single | pan/zoom, 2D rotate | player (heading+room) | exits, items, POIs, auto-hide, notes | counters; missions (main) | ref (3), timeline, chips |
 
 **2 stars: 41%**
 
@@ -100,7 +100,7 @@ own list of what stands where, and darkspyro.net's walkthrough, read for facts.
 - **Can be wrong:** a gem that something else has to give up first. Its pin is there from the start, and says so.
 - **Can be wrong:** a hill or a roof opens by how high he is, all of that height at once, not only the part over him.
 - **Can be wrong:** Outline shows as ground what a glide reaches only from somewhere else in the level, or leaves out a ledge with nothing on it.
-- **Can be wrong:** not seen in play yet: going from a home into a level and back, by the portal, the pause menu or the whirlwind.
+- **Can be wrong:** not seen in play yet: going from a home into a level by its portal, and coming home by the whirlwind.
 - **Can be wrong:** not seen in play yet: a chest's, an enemy's and an egg's tick, Sparx losing and gaining colour, a key, a flight, a balloonist, a boss, and a hill or roof that opens over him.
 - **Can be wrong:** the key's tick while the game is on its way from one level to another.
 - **Not supported:** the European and Japanese releases, and the remake.
@@ -118,4 +118,9 @@ own list of what stands where, and darkspyro.net's walkthrough, read for facts.
 - **A shared save further on** (2026-12-31), a game with 79 dragons in Tree Tops: all 12 rows of two worlds in the game's own lists equal what is read, treasure, dragons
   and eggs; every level but Tree Tops and Gnasty's Loot is over; a fall takes a life off, and he is back where the level starts.
   The card is `Individual Games/Spyro the Dragon/SCUS-94228/SCUS-94228-1.mcd` of [MemCard-Pro-Packs](https://github.com/Pezz82/MemCard-Pro-Packs)
-  (sha1 `273663402c89720c9a8ccbb94f75cb2463480413`). `SCUS-94228-2.mcd` beside it (sha1 `9ec25f1750ac122d2c6b280ee4f270891952153b`), with all 80 dragons, was only read.
+  (sha1 `273663402c89720c9a8ccbb94f75cb2463480413`). `SCUS-94228-2.mcd` beside it (sha1 `9ec25f1750ac122d2c6b280ee4f270891952153b`), with all 80 dragons, is the next run's.
+- **Leaving a level, and a second shared save** (2026-12-31, on the gaming PC, no input chosen from the screen). The save with 79 dragons was left from the pause menu: the pause,
+  the loading and then play in Beast Makers are told apart, and the Map has him beside the portal to Tree Tops, where the game has put him. The save with 80 dragons loads and is played
+  in Artisans: the pause shows the 80 dragons, 12 eggs, 100 treasure of this level and 4 lives that are read. The 14,000 treasure in all that is read wasn't on the screen.
+- **What shuts a way** (2026-12-31): for every portal of the six homes, whether he can walk to it as the disc has the ground at first, and which piece of ground moves in front of it. Four need something
+  done first: Toasty, Sunny Flight, Night Flight and Icy Flight. What it takes is from open-spyro's code, the walkthrough and the disc's list; it hasn't been tried in play.

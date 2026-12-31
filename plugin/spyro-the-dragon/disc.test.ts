@@ -8,6 +8,7 @@ import { spyroFaces, spyroGround } from '../spyro/world.js';
 import { SPYRO1_BUILDS, SPYRO1_EGG_LEVELS, SPYRO1_RAM } from './addresses.js';
 import { buildSpyro1Level, spyro1ExtractorFor, spyro1File, spyro1LevelFile } from './assets.js';
 import { openedSpyro1Disc, SPYRO1_DISC } from './discs.fixtures.js';
+import { SPYRO1_GUIDE } from './guide.js';
 import { SPYRO1_GEMS, SPYRO1_THING, spyro1Stands } from './pins.js';
 import { SPYRO1_BOSS_THINGS, SPYRO1_PLACES, spyro1Place } from './places.js';
 
@@ -86,6 +87,14 @@ suite('Spyro the Dragon: the disc', () => {
             expect([level.id, count('targets')]).toEqual([level.id, isFlight ? 32 : 0]);
             expect(count('keys')).toBe(things.some(t => t.type === SPYRO1_THING.lockedChest) ? 1 : 0);
         }
+    });
+
+    it('SPYRO1-21: every step’s pin is on the Map of its home', { timeout: 120_000 }, () => {
+        const read = spyro1File(opened());
+        const steps = (SPYRO1_GUIDE.walkthrough?.chapters ?? []).flatMap(c => c.steps).filter(s => s.pinId !== undefined);
+        const pins = new Map([...new Set(steps.map(s => s.locationId ?? ''))].map(home => [home, landmarksOf(buildSpyro1Level(home, read)).map(p => p.id)]));
+        expect(pins.size).toBe(6);
+        expect(steps.filter(s => !pins.get(s.locationId ?? '')?.includes(s.pinId ?? '')).map(s => s.id)).toEqual([]);
     });
 
     it('SPYRO1-20: the thing that marks a boss as beaten is his own, or one he carries', () => {
