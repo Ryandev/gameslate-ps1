@@ -35,6 +35,7 @@ to these games is here.
 | `resident-evil-3.md` | Resident Evil 3: Nemesis: not offered yet: the real rooms from the player’s disc, where the game’s own map lays them; its pins, Missions and Ref, and what of the running game is read |
 | `silent-hill.md` | Silent Hill: what is read, when it is given, and who, what and which ending is kept back; every place drawn from the game’s own world, with its paper map as one more floor |
 | `soul-reaver.md` | Legacy of Kain: Soul Reaver: every place from the game’s own ground, on both sides of the world; the story and the lists by the game’s own marks |
+| `breath-of-fire-iv.md` | Breath of Fire IV: not offered yet: the first places from the game’s own ground, and what of the running game is read |
 | `suikoden.md` | Suikoden: every place and the World Map from the game’s own ground; what of the running game is read; the 108 Stars named once they are met, who can join now, and the story step by step |
 | `suikoden-ii.md` | Suikoden II: every place and the World Map from the game’s own ground; what of the running game is read and how each is known; the 108 Stars named once they are met, who can join now, and what can be missed for good |
 | `sotn.md` | Symphony of the Night: twists kept back, story flags, the percentage, the AI's facts |

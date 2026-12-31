@@ -1,0 +1,44 @@
+import { VRAM_W } from '../psx-gpu.js';
+import { emptyVram } from '../psx-vram.js';
+import { BOF4_PARTS } from './addresses.js';
+import type { EmiPart } from './emi.js';
+
+/*
+ * A map's pictures as they lie in the console's picture memory. They are kept in squares of 32 words, and the part
+ * says where the first goes and how many lie side by side; the colours lie in rows of 256.
+ */
+const [SQUARE, SQUARE_BYTES] = [32, 2048];
+const [ROW_BYTES, ROW_COLOURS] = [0x200, 256];
+/** The colours' first sixteen rows are at 240, and the next at 496. */
+const [FIRST_ROW, ROWS_TOGETHER, NEXT_ROW] = [240, 16, 496];
+
+function putPicture(vram: Uint16Array, { to, bytes }: EmiPart): void {
+    const [left, top, across] = [(to >>> 24) * SQUARE, ((to >> 16) & 0xff) * SQUARE, (to >> 8) & 0xff];
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    for (let square = 0; square * SQUARE_BYTES + SQUARE_BYTES <= bytes.length; square++) {
+        const [x, y] = [left + (square % across) * SQUARE, top + Math.floor(square / across) * SQUARE];
+        for (let i = 0; i < SQUARE * SQUARE; i++) vram[(y + (i >> 5)) * VRAM_W + x + (i & 31)] = view.getUint16(square * SQUARE_BYTES + i * 2, true);
+    }
+}
+
+function putColours(vram: Uint16Array, { to, bytes }: EmiPart): void {
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    const from = (to - BOF4_PARTS.colours) / 2;
+    for (let i = 0; i * 2 + 1 < bytes.length; i++) {
+        const row = Math.floor((from + i) / ROW_COLOURS);
+        const y = row < ROWS_TOGETHER ? FIRST_ROW + row : NEXT_ROW + row - ROWS_TOGETHER;
+        vram[y * VRAM_W + ((from + i) % ROW_COLOURS)] = view.getUint16(i * 2, true);
+    }
+}
+
+const isColours = ({ to }: EmiPart): boolean => to >= BOF4_PARTS.colours && to < BOF4_PARTS.coloursEnd && (to - BOF4_PARTS.colours) % ROW_BYTES === 0;
+
+export function bof4Vram(parts: readonly EmiPart[]): Uint16Array {
+    const vram = emptyVram();
+    for (const part of parts) {
+        if (part.isPicture) putPicture(vram, part);
+        else if (isColours(part)) putColours(vram, part);
+        /* the rest is no picture: the ground, the people, the words, the program */
+    }
+    return vram;
+}

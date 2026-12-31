@@ -1,0 +1,108 @@
+import type { Bytes } from '@mabelguide/sdk';
+import { seqlockSample, type GameMemory } from '@mabelguide/sdk/plugin';
+import { BOF4_MODE, BOF4_NOBODY, BOF4_ONE, BOF4_RAM, BOF4_RECORD, BOF4_SAVE, BOF4_WALKER, BOF4_WALKERS } from './addresses.js';
+
+/* What one sample reads out of the console, before anything is made of it. */
+export interface Bof4Person {
+    /** By the game's own order of its seven. */
+    readonly who: number;
+    readonly level: number;
+    readonly experience: number;
+    readonly hp: number;
+    readonly maxHp: number;
+    readonly ap: number;
+    readonly maxAp: number;
+    readonly weapon: number;
+    readonly armor: number;
+    readonly other: number;
+}
+export interface Bof4Walker {
+    /** In cells; a cell's middle is half past its number, as on the Map. */
+    readonly x: number;
+    readonly height: number;
+    readonly z: number;
+    /** Which of the section's floors. */
+    readonly floor: number;
+    readonly facingDeg: number;
+}
+export interface Bof4Held {
+    readonly list: number;
+    readonly item: number;
+    readonly count: number;
+}
+export interface Bof4Raw {
+    readonly mode: number;
+    readonly map: number;
+    readonly section: number;
+    /** Null while the map isn't the one whose files are there. */
+    readonly leader: Bof4Walker | null;
+    readonly party: readonly Bof4Person[];
+    readonly zenny: number;
+    readonly minutes: number;
+    readonly held: readonly Bof4Held[];
+    readonly marks: readonly number[];
+}
+
+const at = (address: number): bigint => BigInt(address >>> 0);
+const MODES: ReadonlySet<number> = new Set(Object.values(BOF4_MODE));
+const [FACINGS, FACING_DEG, MINUTES] = [8, 45, 60];
+
+function personAt(save: Bytes, who: number): Bof4Person {
+    const base = BOF4_SAVE.records + who * BOF4_SAVE.recordBytes;
+    return {
+        who,
+        level: save.readUInt16LE(base + BOF4_RECORD.level),
+        experience: save.readUInt32LE(base + BOF4_RECORD.experience),
+        hp: save.readUInt32LE(base + BOF4_RECORD.hp),
+        maxHp: save.readUInt32LE(base + BOF4_RECORD.maxHp),
+        ap: save.readUInt32LE(base + BOF4_RECORD.ap),
+        maxAp: save.readUInt32LE(base + BOF4_RECORD.maxAp),
+        weapon: save.readUInt8(base + BOF4_RECORD.weapon),
+        armor: save.readUInt8(base + BOF4_RECORD.armor),
+        other: save.readUInt8(base + BOF4_RECORD.other),
+    };
+}
+
+/** The party in its order, or null while what is there is no party. */
+function partyOf(save: Bytes): Bof4Person[] | null {
+    const slots = Array.from({ length: BOF4_SAVE.partySlots }, (_, i) => save.readUInt8(BOF4_SAVE.party + i)).filter(who => who !== BOF4_NOBODY);
+    const isParty = slots.length > 0 && slots.every(who => who < BOF4_SAVE.recordCount) && new Set(slots).size === slots.length;
+    return isParty ? slots.map(who => personAt(save, who)) : null;
+}
+
+const heldIn = (save: Bytes): Bof4Held[] => BOF4_SAVE.held.flatMap(([from, slots], list) =>
+    Array.from({ length: slots }, (_, i): Bof4Held => ({ list, item: save.readUInt8(from + i * 2), count: save.readUInt8(from + i * 2 + 1) })).filter(({ item, count }) => item !== 0 && count !== 0));
+
+function walkerIn(walkers: Bytes, number: number): Bof4Walker | null {
+    const from = number * BOF4_WALKER.bytes;
+    const facing = walkers.readUInt8(from + BOF4_WALKER.facing);
+    if (facing >= FACINGS) return null;
+    const cells = (offset: number): number => walkers.readInt32LE(from + offset) / BOF4_ONE;
+    return { x: cells(BOF4_WALKER.x) + 0.5, height: cells(BOF4_WALKER.height), z: cells(BOF4_WALKER.z) + 0.5, floor: walkers.readUInt8(from + BOF4_WALKER.floor), facingDeg: facing * FACING_DEG };
+}
+
+function readOnce(memory: GameMemory): Bof4Raw | null {
+    const [mode, where, loaded] = [memory.read(at(BOF4_RAM.mode), 2), memory.read(at(BOF4_RAM.map), 4), memory.read(at(BOF4_RAM.loaded), 2)];
+    if (!mode || !where || !loaded || !MODES.has(mode.readUInt16LE(0)) || mode.readUInt16LE(0) === BOF4_MODE.loading) return null;
+    const [walkers, leader, save] = [memory.read(at(BOF4_RAM.walkers), BOF4_WALKERS * BOF4_WALKER.bytes), memory.read(at(BOF4_RAM.leader), 1), memory.read(at(BOF4_RAM.save), BOF4_SAVE.bytes)];
+    if (!walkers || !leader || !save) return null;
+    const party = partyOf(save);
+    if (party === null) return null;
+    const map = where.readUInt16LE(0);
+    const isThere = loaded.readUInt16LE(0) === map && leader.readUInt8(0) < BOF4_WALKERS;
+    return {
+        mode: mode.readUInt16LE(0), map, section: where.readUInt8(2),
+        leader: isThere ? walkerIn(walkers, leader.readUInt8(0)) : null,
+        party,
+        zenny: save.readUInt32LE(BOF4_SAVE.zenny),
+        minutes: save.readUInt32LE(BOF4_SAVE.hours) * MINUTES + save.readUInt8(BOF4_SAVE.minutes),
+        held: heldIn(save),
+        marks: Array.from({ length: BOF4_SAVE.markWords * 4 }, (_, i) => save.readUInt8(BOF4_SAVE.marks + i)),
+    };
+}
+
+/** One whole sample, or null when a read failed, no game is played, or it moved on while it was taken. */
+export function readBof4Raw(memory: GameMemory): Bof4Raw | null {
+    const tick = (): number | null => memory.read(at(BOF4_RAM.frames), 4)?.readUInt32LE(0) ?? null;
+    return seqlockSample(tick, () => readOnce(memory))?.value ?? null;
+}

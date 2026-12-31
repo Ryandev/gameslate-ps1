@@ -1,0 +1,53 @@
+import { consolePsx } from '../fake-psx.js';
+import { BOF4_MODE, BOF4_NOBODY, BOF4_RAM, BOF4_RECORD, BOF4_SAVE, BOF4_WALKER } from './addresses.js';
+
+/* A console with made-up values in it: no save, dump or table of the game's. Values that could be read from two places
+ * differ between them, so a test tells which was read. */
+export const HERE = { map: 0x1000, section: 2 } as const;
+export const PARTY = [1, 0, 4] as const;
+
+export function seedBof4Console(mode: number = BOF4_MODE.field) {
+    const psx = consolePsx('test');
+    const { write, writeU32 } = psx;
+    write(BOF4_RAM.mode, 2, mode);
+    writeU32(BOF4_RAM.frames, 1234);
+    write(BOF4_RAM.map, 2, HERE.map);
+    write(BOF4_RAM.section, 1, HERE.section);
+    write(BOF4_RAM.loaded, 2, HERE.map);
+    write(BOF4_RAM.leader, 1, 1);
+    for (const n of [0, 1, 2]) {
+        const at = BOF4_RAM.walkers + n * BOF4_WALKER.bytes;
+        writeU32(at + BOF4_WALKER.x, (10 + n) * 65536 + 0x4000);
+        writeU32(at + BOF4_WALKER.height, (2 + n) * 65536);
+        writeU32(at + BOF4_WALKER.z, (20 + n) * 65536);
+        write(at + BOF4_WALKER.floor, 1, n);
+        write(at + BOF4_WALKER.facing, 1, 2 + n);
+    }
+    const save = (offset: number, size: 1 | 2 | 4, value: number): void => write(BOF4_RAM.save + offset, size, value);
+    for (let who = 0; who < BOF4_SAVE.recordCount; who++) {
+        const from = who * BOF4_SAVE.recordBytes;
+        save(from + BOF4_RECORD.level, 2, 10 + who);
+        save(from + BOF4_RECORD.experience, 4, 7000 + who);
+        save(from + BOF4_RECORD.hp, 4, 300 + who);
+        save(from + BOF4_RECORD.maxHp, 4, 400 + who);
+        save(from + BOF4_RECORD.ap, 4, 50 + who);
+        save(from + BOF4_RECORD.maxAp, 4, 60 + who);
+        save(from + BOF4_RECORD.weapon, 1, 70 + who);
+        save(from + BOF4_RECORD.armor, 1, 80 + who);
+        save(from + BOF4_RECORD.other, 1, 90 + who);
+    }
+    for (let slot = 0; slot < BOF4_SAVE.partySlots; slot++) save(BOF4_SAVE.party + slot, 1, PARTY[slot] ?? BOF4_NOBODY);
+    save(BOF4_SAVE.zenny, 4, 123_456);
+    save(BOF4_SAVE.hours, 4, 3);
+    save(BOF4_SAVE.minutes, 1, 25);
+    /* two of a thing, one weapon, a slot that is used up, and one the story gave */
+    for (const [list, slot, item, count] of [[0, 0, 5, 2], [1, 3, 9, 1], [2, 0, 8, 0], [3, 127, 6, 4], [4, 23, 3, 1]] as const) {
+        save(BOF4_SAVE.held[list][0] + slot * 2, 1, item);
+        save(BOF4_SAVE.held[list][0] + slot * 2 + 1, 1, count);
+    }
+    /* what the other party has isn't this one's */
+    save(BOF4_SAVE.held[0][0] + 0x100, 1, 44);
+    save(BOF4_SAVE.held[0][0] + 0x101, 1, 1);
+    save(BOF4_SAVE.marks + 2 * 4 + 1, 1, 0x20);
+    return psx;
+}

@@ -1,0 +1,52 @@
+/*
+ * Where the US release keeps things. The layouts were read in this release's own program; which routine to read, and
+ * most of what is kept in memory, is documented by bof4-recomp (GPL-3.0: facts only, no code of it is here; README).
+ */
+export const BOF4_BUILD = 'SLUS-01324.33c88cff';
+
+/** Where a map's file puts its parts. */
+export const BOF4_PARTS = { block: 0x80069800, colours: 0x80036000, coloursEnd: 0x8003a000, program: 0x801f0800 } as const;
+
+/** In the program that runs while a game is played (`GAME.EMI`, its first part): for each kind of map, its headers by number. */
+export const BOF4_GAME_PROGRAM = { path: 'BIN/SYSTEM/GAME.EMI', base: 0x8018d800 } as const;
+export const BOF4_HEADERS = { S: 0x8019d560, D: 0x8019d2a0, E: 0x8019d734, M: 0x8019d654 } as const;
+
+/*
+ * In memory while a game is played. "Read" is seen in this release's own program; "documented" is bof4-recomp's word for
+ * it, which nothing here has checked. evidence.ts says which a run has shown.
+ */
+export const BOF4_RAM = {
+    /** Documented: what the game is doing. */
+    mode: 0x80114850,
+    /** Documented: a count of the frames. */
+    frames: 0x80116b20,
+    /** Read: the map one is in, and its section. */
+    map: 0x8011c944, section: 0x8011c946,
+    /** Read: the map whose files are there; it lags behind the map while one is loaded. */
+    loaded: 0x80116bc4,
+    /** Read: those who walk about, the party first, and which of them leads. */
+    walkers: 0x80116fb0, leader: 0x801172af,
+    /** Read: the start of what a save keeps. */
+    save: 0x8011a94c,
+} as const;
+
+/** 2, 3 and 4 were seen in a run; the others are documented. What 9 is nobody says, so nothing is read then. */
+export const BOF4_MODE = { loading: 1, field: 2, menu: 3, event: 4, battle: 5, turning: 6, shop: 7, inn: 8, trade: 10 } as const;
+
+/** One who walks about. The place is in cells, with 16 bits after the point, and a whole number is a cell's middle. */
+export const BOF4_WALKER = { bytes: 0xfc, x: 12, height: 16, z: 20, floor: 24, facing: 0x4c } as const;
+export const [BOF4_WALKERS, BOF4_ONE] = [3, 65536];
+
+/** From the start of what a save keeps. */
+export const BOF4_SAVE = {
+    bytes: 0xf50,
+    records: 0, recordBytes: 0x98, recordCount: 7,
+    zenny: 0x434, party: 0x43c, partySlots: 6, hours: 0x444, minutes: 0x448,
+    /** Read: the program's own table of what is held: things, weapons, armor, the rest and what the story gives, each a number and how many. After each of the first four lies the other party's. */
+    held: [[0x44c, 128], [0x64c, 128], [0x84c, 128], [0xa4c, 128], [0xc4c, 24]],
+    /** The story's marks: a word for each part of the story. */
+    marks: 0xe84, markWords: 0x33,
+} as const;
+/** In a character's record. */
+export const BOF4_RECORD = { level: 0xa, experience: 0xc, hp: 0x14, ap: 0x18, maxHp: 0x38, maxAp: 0x3c, weapon: 0x80, armor: 0x81, other: 0x82 } as const;
+export const BOF4_NOBODY = 0xff;

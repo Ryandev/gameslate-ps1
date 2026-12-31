@@ -1,0 +1,98 @@
+import { describe, expect, it } from 'vitest';
+import { readsThatDontAbort } from '../fake-psx.js';
+import { BOF4_BUILD, BOF4_MODE, BOF4_NOBODY, BOF4_RAM, BOF4_SAVE, BOF4_WALKER } from './addresses.js';
+import { seedBof4Console } from './console.fixtures.js';
+import { BOF4_ALL_GROUPS, BOF4_TRACKED, type Bof4EvidenceGroup } from './evidence.js';
+import { bof4Room, BOF4_ELSEWHERE_ID } from './places.js';
+import { readBof4Raw } from './raw.js';
+import { BOF4_MARKS_SET, bof4Source, bof4SourceFor, bof4State } from './source.js';
+
+type Console = ReturnType<typeof seedBof4Console>;
+const stateOf = ({ memory }: Pick<Console, 'memory'>, tracked: ReadonlySet<Bof4EvidenceGroup> = BOF4_ALL_GROUPS) => {
+    const raw = readBof4Raw(memory);
+    return raw && bof4State(raw, 1, tracked);
+};
+const without = (group: Bof4EvidenceGroup): Set<Bof4EvidenceGroup> => new Set([...BOF4_ALL_GROUPS].filter(g => g !== group));
+
+describe('BOF4-07: nothing is shown live until a run has shown it', () => {
+    it('gives what the runs have shown, nothing without the place, and knows the one release', () => {
+        const { memory } = seedBof4Console();
+        expect([...BOF4_TRACKED]).toEqual(['place', 'position', 'party', 'zenny', 'playtime', 'items', 'marks']);
+        expect(stateOf(seedBof4Console(), BOF4_TRACKED)?.counters).not.toHaveProperty('member1_weapon');
+        expect(bof4SourceFor(without('place')).createSession(memory)?.poll()).toBeNull();
+        expect(bof4Source.createSession(memory)?.poll()).toMatchObject({ locationId: 'sarai' });
+        expect([...bof4Source.supportedBuildIds.keys()]).toEqual([BOF4_BUILD]);
+    });
+
+    it.each<[Bof4EvidenceGroup, string]>([['zenny', 'zenny'], ['playtime', 'playtimeMs'], ['party', 'member1_hp'], ['gear', 'member1_level'], ['items', 'item_5']])('leaves %s out while no run has shown it', (group, counter) => {
+        expect(stateOf(seedBof4Console())?.counters?.[counter]).toBeTypeOf('number');
+        const state = stateOf(seedBof4Console(), without(group));
+        expect(state).not.toBeNull();
+        expect(state?.counters?.[counter]).toBeUndefined();
+    });
+
+    it('leaves out the spot and the marks the same way', () => {
+        expect(stateOf(seedBof4Console(), without('position'))).toMatchObject({ locationId: 'sarai', position: null });
+        const state = stateOf(seedBof4Console(), without('marks'));
+        expect(state).not.toBeNull();
+        expect(state?.flagSets).toBeUndefined();
+    });
+});
+
+describe('BOF4-08: what is read, and from where', () => {
+    it('reads the place, who leads, where they stand and on which floor, and which way they look', () => {
+        expect(stateOf(seedBof4Console())).toMatchObject({
+            phase: 'in_stage', locationId: 'sarai', flags: { inBattle: false },
+            position: { x: 11.75, y: 3, z: 21.5, headingDeg: 135, roomId: bof4Room(0x1000, 3) },
+        });
+    });
+
+    it('reads the party in its order, the zenny, the time, what is held and the marks', () => {
+        const state = stateOf(seedBof4Console());
+        expect(state?.counters).toEqual({
+            zenny: 123_456, playtimeMs: 205 * 60_000,
+            member1_who: 1, member1_level: 11, member1_hp: 301, member1_maxHp: 401, member1_ap: 51, member1_maxAp: 61, member1_weapon: 71, member1_armor: 81, member1_other: 91,
+            member2_who: 0, member2_level: 10, member2_hp: 300, member2_maxHp: 400, member2_ap: 50, member2_maxAp: 60, member2_weapon: 70, member2_armor: 80, member2_other: 90,
+            member3_who: 4, member3_level: 14, member3_hp: 304, member3_maxHp: 404, member3_ap: 54, member3_maxAp: 64, member3_weapon: 74, member3_armor: 84, member3_other: 94,
+            item_5: 2, weapon_9: 1, other_6: 4, key_3: 1,
+        });
+        expect(state?.inventory).toEqual(['item_5', 'weapon_9', 'other_6', 'key_3']);
+        expect(state?.flagSets?.[BOF4_MARKS_SET]?.[9]).toBe(0x20);
+        expect(readBof4Raw(seedBof4Console().memory)?.party[0]?.experience).toBe(7001);
+    });
+
+    it('says a scene and a battle apart, stays as it is with the menu open, and has no spot while a map is on its way or isn’t on the Map', () => {
+        expect(stateOf(seedBof4Console(BOF4_MODE.event))?.phase).toBe('cutscene');
+        /* a run showed 3 with the menu open; until then nothing at all was given */
+        expect(stateOf(seedBof4Console(3))).toMatchObject({ phase: 'in_stage', locationId: 'sarai', position: { x: 11.75 } });
+        expect(stateOf(seedBof4Console(BOF4_MODE.battle))?.flags.inBattle).toBe(true);
+        const changing = seedBof4Console();
+        changing.write(BOF4_RAM.map, 2, 0x201);
+        expect(stateOf(changing)).toMatchObject({ locationId: 'sarai', position: null });
+        const elsewhere = seedBof4Console();
+        for (const at of [BOF4_RAM.map, BOF4_RAM.loaded]) elsewhere.write(at, 2, 0x805);
+        expect(stateOf(elsewhere)).toMatchObject({ locationId: BOF4_ELSEWHERE_ID, position: null });
+        const lost = seedBof4Console();
+        lost.write(BOF4_RAM.walkers + BOF4_WALKER.bytes + BOF4_WALKER.facing, 1, 8);
+        expect(stateOf(lost)).toMatchObject({ locationId: 'sarai', position: null });
+    });
+
+    it.each<[string, (psx: Console) => void]>([
+        ['a mode nobody knows', psx => psx.write(BOF4_RAM.mode, 2, 0)],
+        ['loading', psx => psx.write(BOF4_RAM.mode, 2, BOF4_MODE.loading)],
+        ['an empty party', psx => [0, 1, 2].forEach(i => psx.write(BOF4_RAM.save + BOF4_SAVE.party + i, 1, BOF4_NOBODY))],
+        ['the same one twice', psx => psx.write(BOF4_RAM.save + BOF4_SAVE.party + 1, 1, 1)],
+        ['somebody there is no record of', psx => psx.write(BOF4_RAM.save + BOF4_SAVE.party, 1, 7)],
+    ])('reads nothing from %s', (_, change) => {
+        const psx = seedBof4Console();
+        expect(stateOf(psx)).not.toBeNull();
+        change(psx);
+        expect(stateOf(psx)).toBeNull();
+    });
+
+    it('gives nothing when any one read fails', () => {
+        const { reads, survivors } = readsThatDontAbort(seedBof4Console().memory, readBof4Raw);
+        expect(reads).toEqual(expect.arrayContaining([BOF4_RAM.mode, BOF4_RAM.frames, BOF4_RAM.map, BOF4_RAM.loaded, BOF4_RAM.walkers, BOF4_RAM.leader, BOF4_RAM.save]));
+        expect(survivors).toEqual([]);
+    });
+});
