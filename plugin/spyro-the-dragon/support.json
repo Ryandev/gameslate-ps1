@@ -108,8 +108,8 @@
       "state": "no"
     },
     "map.enemyTips": {
-      "state": "partial",
-      "note": "Tapping one says how to beat it, for every kind with treasure. Not yet looked at by somebody else."
+      "state": "yes",
+      "seen": "Looked at on 2026-12-31 by somebody who did not build it: a walking gnorc’s card says how to beat it."
     },
     "map.bosses": {
       "state": "yes",
@@ -128,7 +128,7 @@
     },
     "map.items": {
       "state": "yes",
-      "seen": "Every pin’s mark was held against three finished games that players shared."
+      "seen": "The pins’ marks were held against three finished games that players shared, all but 10 of them set."
     },
     "map.exits": {
       "state": "yes",
@@ -143,7 +143,7 @@
     },
     "map.clearsFound": {
       "state": "yes",
-      "seen": "Every pin’s mark was held against three finished games that players shared."
+      "seen": "The pins’ marks were held against three finished games that players shared: all set but 10 of extra lives, which nobody has to take."
     },
     "map.nextMarked": {
       "state": "yes",
@@ -272,8 +272,8 @@
       "seen": "The level, what is found in it and in all, lives, Sparx, the key and Next."
     },
     "chat.suggestions": {
-      "state": "partial",
-      "note": "One question of its own."
+      "state": "yes",
+      "seen": "A test holds four questions, each where it fits, and that what is sent with one answers it."
     },
     "chat.hints": {
       "state": "no"

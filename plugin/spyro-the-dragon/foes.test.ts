@@ -36,6 +36,30 @@ describe('Spyro the Dragon: the enemies', () => {
         }
     });
 
+    it('SPYRO1-31: the boss of two is one on the Map, from the first hit to the last, and none once he is beaten', () => {
+        const toasty = spyro1Place('toasty');
+        const [first, second] = [11, 51];
+        /** The two of them among what else is there, by what each does and whether he is drawn. */
+        const bossesOf = (one: { does: number }, two: { does: number; drawnFrom: number }) => {
+            const psx = seedSpyro1Console();
+            seedSpyro1Things(psx, Array.from({ length: 52 }, (_, i) => (i === first ? { ...LIVE[0], type: 314, ...one } : i === second ? { ...LIVE[0], type: 314, ...two } : { ...LIVE[1], does: 0x80 })));
+            psx.write(SPYRO1_RAM.level, 4, toasty?.number ?? 0);
+            return stateOf(psx)?.enemies?.map(({ id, label, boss }) => [id, label, boss]);
+        };
+        const [unseen, seen] = [0, 0x28];
+        expect(bossesOf({ does: 0 }, { does: 0, drawnFrom: unseen })).toEqual([['thing_11', 'Toasty', true]]);
+        /* the second hit: the first plays out his part while the second is up already */
+        expect(bossesOf({ does: 11 }, { does: 11, drawnFrom: seen })).toEqual([['thing_51', 'Toasty', true]]);
+        expect(bossesOf({ does: 98 }, { does: 20, drawnFrom: seen })).toEqual([['thing_51', 'Toasty', true]]);
+        expect(bossesOf({ does: 98 }, { does: 0x80, drawnFrom: seen })).toEqual([]);
+    });
+
+    it('SPYRO1-31: one the game doesn’t draw yet isn’t on the Map', () => {
+        const psx = seedSpyro1Console();
+        seedSpyro1Things(psx, [{ ...LIVE[0], drawnFrom: 0 }, LIVE[3]]);
+        expect(stateOf(psx)?.enemies?.map(({ id }) => id)).toEqual(['thing_1']);
+    });
+
     it('SPYRO1-31: none are told while a level is loaded, when the list is no list', () => {
         const psx = seedSpyro1Console(SPYRO1_DOING.load);
         psx.writeU32(SPYRO1_RAM.things, 0);
@@ -58,7 +82,7 @@ describe('Spyro the Dragon: the enemies', () => {
         expect(SPYRO1_THING_RECORD.most).toBeLessThanOrEqual(STATE_LIMITS.listEntries);
     });
 
-    it('SPYRO1-30: every kind’s card says how to beat it, under the name on its pin', () => {
+    it('SPYRO1-30: every named kind’s card says how to beat it, under the name on its pin', () => {
         const [card] = spyro1FoeCards();
         if (card?.kind !== 'notes') throw new Error('no notes');
         const { actors } = ActorNotesFileSchema.parse(JSON.parse(card.json));

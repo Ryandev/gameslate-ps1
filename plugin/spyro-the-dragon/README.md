@@ -6,9 +6,9 @@
 |---|---|---|---|---|---|---|---|
 | [Spyro the Dragon](README.md) | `SCUS-94228.c56eb4ee` (shared saves) | 3D mesh + 2D · single | pan/zoom, 2D rotate, 3D tilt | player (heading), enemies (dots) | exits, items, objectives, POIs, auto-hide, wayfind, notes | counters; missions (main+side+collectibles) | ref (7), chips, wayfind UI |
 
-**4 stars: 81%**
+**4 stars: 82%**
 
-Map 18 of 27, Items 2 of 2, Missions 5 of 7, Manual 11 of 14, Chat 1 of 3
+Map 19 of 27, Items 2 of 2, Missions 5 of 7, Manual 11 of 14, Chat 2 of 3
 
 Not in this game: Switch floors (A level is one place, with no floors to choose); Floor names as in the game (A level is one place, with no floors to choose); Other floors shown faintly (A level is one place, with no floors to choose); Rivals and other players (Nobody races you); Tap a stair to change floor (Levels have no floors to change); Items carried (Spyro has no bag: what he finds is only counted); Equipment (Spyro wears and wields nothing); Level and experience (Spyro has no level); The game's own pictures (Spyro has no bag: what he finds is only counted); Tap an item for what it does (Spyro has no bag: what he finds is only counted); Where to find each item (Spyro has no bag: what he finds is only counted); Show an item on the map (Spyro has no bag: what he finds is only counted); Optional bosses (Every boss belongs to a world)
 
@@ -59,7 +59,8 @@ Each address is found again on the player's own disc, in the routine of the prog
 | The key | One number, for the level he is in: none, held, used. It is lost as a level loads |
 | Which levels he has been in | A mark for each |
 | Which levels he came home from | A mark for each, set by the whirlwind home alone: not by leaving from the pause menu, nor after a flight |
-| Which bosses are beaten | The mark on what each one carried |
+| Which bosses are beaten | The mark on what each one carried. Toasty is two things: the first takes two hits, hands over to the second and stays about unseen, and the second takes the last hit and has the mark |
+| Who is about | A list of records, with where each stands, what it does and from how far it is drawn. One drawn from nowhere isn't there to be seen yet: 26 enemies of Wizard Peak and Metalhead begin so |
 
 A level is one part of the disc's big file, all 35 alike: the picture memory, the world in pieces (a rough shape for the distance and a fine
 one), the ground as triangles, the portals, and a record of 88 bytes for each thing that stands in it. The sky is a dome round the level and isn't drawn.
@@ -74,7 +75,7 @@ What lies over ground he can walk on opens while he is under it: a cave, a tunne
 
 The enemies are where they are now, from the game's own list, and tapping one, or a boss, says how to beat it. The game gives them no names, so those are ours. The Map can be shaded by height.
 
-Pins are gems with their worth, chests and rocks with what is in them, enemies with treasure, the bosses, dragons, egg thieves, extra lives, the key,
+Pins are gems with their worth, chests, rocks and plants with what is in them, enemies with treasure, the bosses, dragons, egg thieves, extra lives, the key,
 portals, ways back, whirlwinds, balloonists with what they ask, and a flight level's targets. All but the last five are ticked by the game's own marks.
 In every level the pins add up to what the game says is there: 14,000 treasure in all, 1,500 of it paid by the flights, 80 dragons and 12 eggs.
 
@@ -87,13 +88,16 @@ Missions goes from world to world: each level in the game's order, the flight, t
 the game's own marks: he came home from the level by its whirlwind or has all of it, the flight has paid once, the boss is beaten. A world is told once
 he has been in it, and in the last one each level once its gate opens. What only a full count opens stands on its own at the end.
 
-A level holds Next only until the balloonist's price is met.
+A level holds Next only until the balloonist's price is met. Short of it with this world's levels done, Next leads to what was left behind, here and in the worlds before, that holds what he wants.
 
 Side Quests has one quest for each level: everything in it, or all four kinds of a flight, with the way to its portal. Beside them is what is left where he stands, and what the balloonist still wants.
 
 Reference has how it all began, the story so far, who is who, How to Play, what the screen shows, who is in a level by what beats them (once he has been there, sorted by world and by hit), and the bosses, each behind a nudge. Which hit works on whom, how many
 a boss takes and where he takes them are from the game's code; what they look like, and the ways through the levels, are in our own words from open-spyro, the disc's
 own list of what stands where, and darkspyro.net's walkthrough, read for facts.
+
+The chat has four questions of the game's own, each where it fits: how to beat the boss of this level, what the balloonist still wants, what beats the enemies here, and what is left. What
+Reference says of the level goes with them.
 
 ## Caveats
 
@@ -113,7 +117,7 @@ What ships before a screen has shown it, a line each. [Limitations](#limitations
 - **Can be wrong:** a hill or a roof opens by how high he is, all of that height at once, not only the part over him.
 - **Can be wrong:** Outline shows as ground what a glide reaches only from somewhere else in the level, or leaves out a ledge with nothing on it.
 - **Can be wrong:** not seen in play yet: going from a home into a level by its portal, and coming home by the whirlwind.
-- **Can be wrong:** not seen in play yet: a chest's, an enemy's and an egg's tick, Sparx losing and gaining colour, a key, a flight, a balloonist, a boss, and a hill or roof that opens over him.
+- **Can be wrong:** not seen in play yet: a chest's, an egg's and an enemy's pin being ticked, Sparx gaining colour, a key, a flight, a balloonist, a boss, and a hill or roof that opens over him.
 - **Can be wrong:** the key's tick while the game is on its way from one level to another.
 - **Not supported:** the European and Japanese releases, and the remake.
 

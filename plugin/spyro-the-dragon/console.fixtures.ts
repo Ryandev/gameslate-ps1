@@ -53,12 +53,14 @@ export interface MadeLive {
     readonly at: readonly [x: number, y: number, z: number];
     readonly faces: number;
     readonly does: number;
+    /** From how far it is drawn; 0 is one nobody sees. */
+    readonly drawnFrom?: number;
 }
 export function seedSpyro1Things({ write, writeU32 }: Pick<Console, 'write' | 'writeU32'>, things: readonly MadeLive[]): void {
     const R = SPYRO1_THING_RECORD;
     writeU32(SPYRO1_RAM.things, LIST_AT);
     writeU32(SPYRO1_RAM.thingsEnd, LIST_AT + R.bytes * things.length);
-    things.forEach(({ type, at: [x, y, z], faces, does }, i) => {
+    things.forEach(({ type, at: [x, y, z], faces, does, drawnFrom = 0x10 }, i) => {
         const at = LIST_AT + R.bytes * i;
         write(at + R.x, 4, x);
         write(at + R.y, 4, y);
@@ -66,5 +68,6 @@ export function seedSpyro1Things({ write, writeU32 }: Pick<Console, 'write' | 'w
         write(at + R.type, 2, type);
         write(at + R.faces, 1, faces);
         write(at + R.does, 1, does);
+        write(at + R.drawnFrom, 1, drawnFrom);
     });
 }

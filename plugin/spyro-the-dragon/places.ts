@@ -51,6 +51,13 @@ export const spyro1Over = ({ id }: Spyro1Level): string => `over_${id}`;
 export const SPYRO1_BOSS_KINDS: ReadonlyMap<string, number> = new Map([['toasty', 314], ['doctor_shemp', 371], ['blowhard', 495], ['metalhead', 48], ['jacques', 150], ['gnasty_gnorc', 161]]);
 /** The thing of a boss's level whose treasure is his: it is marked as taken once he is beaten. */
 export const SPYRO1_BOSS_THINGS: ReadonlyMap<string, number> = new Map([['toasty', 51], ['doctor_shemp', 2], ['blowhard', 11], ['metalhead', 34], ['jacques', 42], ['gnasty_gnorc', 0]]);
+/**
+ * Who stands for him until he is beaten, where that is another thing. The first world's boss is two: the first is hit twice, hands over to the second and
+ * stays about unseen; the second lies unseen under the level until then, takes the last hit, and is the one marked (`GuardState`, `AlarmGuardMode`).
+ */
+export const SPYRO1_BOSS_BEGINS: ReadonlyMap<string, number> = new Map([['toasty', 11]]);
+/** What the first of them does from then on: nothing, and he isn't drawn. */
+export const SPYRO1_BOSS_HANDED_ON = 98;
 /** The levels of each world, its home first, in the game's order. */
 export const SPYRO1_WORLDS: readonly (readonly Spyro1Level[])[] = WORLDS.map((_, world) => SPYRO1_PLACES.slice(LEVELS_A_WORLD * world, LEVELS_A_WORLD * (world + 1)));
 /** What each world's balloonist wants before he flies on, as he says it himself; the last world has nowhere further. */
@@ -67,6 +74,15 @@ const ASKS: readonly Asks[] = [
     { counter: 'treasure', gte: 6000, words: '6,000 treasure' },
 ];
 export const spyro1WorldAsks = (world: number): Asks | undefined => ASKS[world];
+/** Treasure, dragons and eggs of a level, as every guide to the game gives them; `disc.test.ts` holds them against the game's own tables. */
+export const SPYRO1_HOLDS: Readonly<Record<string, readonly [treasure: number, dragons?: number, eggs?: number]>> = {
+    artisans: [100, 4], stone_hill: [200, 4, 1], dark_hollow: [100, 3], town_square: [200, 4, 1], toasty: [100, 1], sunny_flight: [300],
+    peace_keepers: [200, 3, 1], dry_canyon: [400, 4, 1], cliff_town: [400, 3, 1], ice_cavern: [400, 5], doctor_shemp: [300, 1], night_flight: [300],
+    magic_crafters: [300, 3, 2], alpine_ridge: [500, 4, 1], high_caves: [500, 3, 2], wizard_peak: [500, 3, 2], blowhard: [400, 1], crystal_flight: [300],
+    beast_makers: [300, 2], terrace_village: [400, 2], misty_bog: [500, 4], tree_tops: [500, 3], metalhead: [500, 1], wild_flight: [300],
+    dream_weavers: [300, 3], dark_passage: [500, 5], lofty_castle: [400, 3], haunted_towers: [500, 3], jacques: [500, 2], icy_flight: [300],
+    gnorc_gnexus: [200, 2], gnorc_cove: [400, 2], twilight_harbor: [400, 2], gnasty_gnorc: [500], gnastys_loot: [2000],
+};
 /** The levels whose whirlwind home opens the next gate of the last world. */
 export const SPYRO1_GATE_LEVELS: readonly string[] = ['gnorc_cove', 'twilight_harbor'];
 /** The one level that opens only once everything before it is found. */

@@ -3,24 +3,25 @@ import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { decodeItype, opName } from '../mips.js';
 import { SPYRO_FIRST } from '../spyro/formats.js';
+import { spyroSections } from '../spyro/level-file.js';
 import { SPYRO_METRE } from '../spyro/level-map.js';
 import { spyroReach } from '../spyro/reach.js';
 import { spyroThings } from '../spyro/things.js';
 import { spyroFaces, spyroGround } from '../spyro/world.js';
-import { SPYRO1_BUILDS, SPYRO1_EGG_LEVELS, SPYRO1_RAM } from './addresses.js';
+import { SPYRO1_BUILDS, SPYRO1_EGG_LEVELS, SPYRO1_RAM, SPYRO1_THING_RECORD } from './addresses.js';
 import { buildSpyro1Level, spyro1ExtractorFor, spyro1File, spyro1LevelFile } from './assets.js';
 import { openedSpyro1Disc, SPYRO1_DISC } from './discs.fixtures.js';
 import { SPYRO1_GUIDE } from './guide.js';
 import { spyro1Lists } from './lists.js';
+import { SPYRO1_SCREEN } from './notes/story.js';
 import { SPYRO1_FOES } from './notes/foes.js';
 import { PIN_CATEGORIES } from './pin-categories.js';
-import { SPYRO1_GEMS, SPYRO1_THING, spyro1Stands } from './pins.js';
-import { SPYRO1_BOSS_KINDS, SPYRO1_BOSS_THINGS, SPYRO1_PLACES, spyro1Place } from './places.js';
-import { SPYRO1_HOLDS } from './side.js';
+import { SPYRO1_GEMS, SPYRO1_THING, spyro1Pins, spyro1Stands } from './pins.js';
+import { SPYRO1_BOSS_BEGINS, SPYRO1_BOSS_KINDS, SPYRO1_BOSS_THINGS, SPYRO1_HOLDS, SPYRO1_PLACES, spyro1Place } from './places.js';
 
 /*
  * On the player's own disc: each address in the routine `addresses.ts` names beside it, and every level against the game's own tables of
- * what there is. Those are read here from the disc: none of them is written down.
+ * what there is, which are read here from the disc. What `SPYRO1_HOLDS` writes down of them, as every guide does, is held against them too.
  */
 const EXE_HEAD = 0x800;
 /** Where each routine begins and ends, and which of the addresses it is to load, store or point at. */
@@ -73,6 +74,14 @@ suite('Spyro the Dragon: the disc', () => {
         expect(missing).toEqual([]);
         const proved = new Set(Object.values(ROUTINES).flatMap(([, , ...names]) => names));
         expect(Object.keys(SPYRO1_RAM).filter(name => ![...proved].some(p => p === name))).toEqual([]);
+    });
+
+    it('SPYRO1-27: each count that Reference explains is the one the game draws, and no other', () => {
+        const [from, to, lights] = [0x80054600, 0x800557cc, 0x800758e8];
+        const drawn = reaches(from, to);
+        const counts = ['treasure', 'treasureIn', 'dragons', 'dragonsIn', 'eggs', 'eggsIn', 'lives', 'key', 'sparx'] as const;
+        const told = SPYRO1_SCREEN.flatMap(({ rows = [] }) => rows.flatMap(({ of }) => of ?? []));
+        expect([...counts.filter(name => drawn.has(SPYRO1_RAM[name])), ...(drawn.has(lights) ? ['lights'] : [])].sort()).toEqual([...told].sort());
     });
 
     it('SPYRO1-17: every gem, dragon and egg of the game’s own tables is a pin on the Map of its level', { timeout: 120_000 }, () => {
@@ -139,18 +148,46 @@ suite('Spyro the Dragon: the disc', () => {
         expect(named).toEqual([...SPYRO1_BOSS_THINGS.keys()].map(id => [id, [spyro1Place(id)?.name]]));
     });
 
-    it('SPYRO1-30: every kind that walks about with treasure has a name and a way to beat them', () => {
+    it('SPYRO1-30: every kind of enemy with treasure has a name and a way to beat it, but two that only run from him', { timeout: 120_000 }, () => {
         const read = spyro1File(opened());
         const T = SPYRO1_THING;
         /* what holds treasure and is no enemy: chests, rocks, plants, the thieves' and the bosses' own */
-        const still: readonly number[] = [194, 195, 390, 312, 401, 329, 497, T.lockedChest, T.rider, T.held, T.thief, 293, 294, 177, 179, ...SPYRO1_GEMS.keys(), ...SPYRO1_BOSS_KINDS.values()];
+        const still: readonly number[] = [194, 195, 390, 312, 401, 329, 497, T.lockedChest, T.rider, T.held, T.thief, 293, 294, ...SPYRO1_GEMS.keys(), ...SPYRO1_BOSS_KINDS.values()];
         const kinds = new Set(SPYRO1_PLACES.flatMap(place => spyroThings(spyro1LevelFile(read, place).things(), SPYRO_FIRST).things.filter(({ type, drops }) => SPYRO1_GEMS.has(drops) && !still.includes(type)).map(({ type }) => type)));
         const unnamed = [...kinds].filter(kind => !SPYRO1_FOES.has(kind));
         expect(kinds.size).toBeGreaterThan(40);
         expect(unnamed).toEqual([]);
         /* the two that another turns into */
+        /* the pin of what holds treasure and has no name: those two alone */
+        const RUNNERS = [293, 294];
+        const nameless = new Set(SPYRO1_PLACES.flatMap(place => {
+            const { things } = spyroThings(spyro1LevelFile(read, place).things(), SPYRO_FIRST);
+            return spyro1Pins(place, things, []).filter(p => p.label.startsWith('Something')).map(p => things[Number(p.id.slice(6))]?.type);
+        }));
+        expect([...nameless].sort()).toEqual(RUNNERS);
         const never = [...SPYRO1_FOES.keys()].filter(kind => !SPYRO1_PLACES.some(place => spyroThings(spyro1LevelFile(read, place).things(), SPYRO_FIRST).things.some(({ type }) => type === kind)));
         expect(never).toEqual([51, 54]);
+    });
+
+    it('SPYRO1-31: the first world’s boss is two: the one he meets hands over to the one marked, who isn’t drawn until then', () => {
+        const read = spyro1File(opened());
+        for (const place of SPYRO1_PLACES.filter(({ kind }) => kind === 'boss')) {
+            const file = spyro1LevelFile(read, place).things();
+            const { things } = spyroThings(file, SPYRO_FIRST);
+            const view = new DataView(file.buffer, file.byteOffset, file.byteLength);
+            const marked = SPYRO1_BOSS_THINGS.get(place.id) ?? -1;
+            const [begins, kind] = [SPYRO1_BOSS_BEGINS.get(place.id), SPYRO1_BOSS_KINDS.get(place.id)];
+            const his = things.filter(({ type }) => type === kind).map(({ index }) => index);
+            if (begins === undefined) { expect([place.id, his.length]).toEqual([place.id, 1]); continue; }
+            expect([place.id, his]).toEqual([place.id, [begins, marked]]);
+            /* `GuardState`: each names the other, and only the first has something to let go of as he is first hit */
+            const [PARTNER, LETS_GO] = [8, 10];
+            expect([begins, marked].map(i => [things[i]?.word(PARTNER), (things[i]?.word(LETS_GO) ?? -1) >= 0])).toEqual([[marked, true], [begins, false]]);
+            const { bytes, drawnFrom, type } = SPYRO1_THING_RECORD;
+            const section = spyroSections(file, SPYRO_FIRST.things.head, SPYRO_FIRST.things.section + 1)[SPYRO_FIRST.things.section] ?? 0;
+            const record = (i: number): number => section + 8 + i * bytes;
+            expect([begins, marked].map(i => [view.getInt16(record(i) + type, true), view.getUint8(record(i) + drawnFrom) > 0])).toEqual([[kind, true], [kind, false]]);
+        }
     });
 
     it('SPYRO1-20: the thing that marks a boss as beaten is his own, or one he carries', () => {

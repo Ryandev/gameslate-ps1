@@ -1,13 +1,15 @@
 import type { Catalogue, GamePack, GameState, StatusStripView } from '@mabelguide/sdk';
 import { SPYRO_HEIGHT_COUNTER } from '../spyro/level-map.js';
 import { SPYRO1_GAME_ID, SPYRO1_KEY } from './addresses.js';
+import { SPYRO1_FIGHTS } from './notes/fights.js';
+import { SPYRO1_LEVEL_NOTES } from './notes/levels.js';
 import { SPYRO1_FOES_FILE } from './foe-notes.js';
 import { SPYRO1_GUIDE } from './guide.js';
 import { spyro1Timelines } from './left.js';
 import { SPYRO1_LISTS } from './lists.js';
 import { SPYRO1_LOOK } from './look.js';
 import { PIN_CATEGORIES } from './pin-categories.js';
-import { SPYRO1_MENUS_ID, SPYRO1_PLACES, SPYRO1_TAKEN, spyro1Count, spyro1Most, spyro1Place, spyro1Visited, type Spyro1Level } from './places.js';
+import { SPYRO1_MENUS_ID, SPYRO1_PLACES, SPYRO1_TAKEN, SPYRO1_WORLDS, spyro1Count, spyro1Most, spyro1Over, spyro1Place, spyro1Visited, spyro1WorldAsks, type Spyro1Level } from './places.js';
 import { SPYRO1_SIDE } from './side.js';
 
 /* Spyro the Dragon's pages: the Map, and what is found of what there is, level by level. The guide's pages are in `guide.ts`. */
@@ -22,6 +24,16 @@ const COUNTED: Readonly<Record<Counted, readonly Spyro1Level[]>> = {
 };
 const TITLES: Readonly<Record<Counted, string>> = { treasure: 'Treasure by level', dragons: 'Dragons by level', eggs: 'Eggs by level' };
 const KINDS = ['treasure', 'dragons', 'eggs'] as const;
+/** Each home and the world its balloonist flies on to. */
+const WAYS_ON = SPYRO1_WORLDS.flatMap(([home], world) => {
+    const [[next] = [], asks] = [SPYRO1_WORLDS[world + 1], spyro1WorldAsks(world)];
+    return home && next && asks ? [{ home, next, asks }] : [];
+});
+/** What works on whom in a level, a line each. */
+function hitsIn({ id }: Spyro1Level): string[] {
+    const { flame, charge, either, other } = SPYRO1_LEVEL_NOTES[id] ?? {};
+    return [...(flame ? [`by flame: ${flame}`] : []), ...(charge ? [`by charge: ${charge}`] : []), ...(either ? [`by either: ${either}`] : []), ...(other ? [`otherwise: ${other}`] : [])];
+}
 const SPARX = { 0: 'Gone', 1: 'Green', 2: 'Blue', 3: 'Gold' };
 export const SPYRO1_SPARX_MOST = 3;
 
@@ -57,6 +69,24 @@ const catalogue: Catalogue = {
     collectibles: SPYRO1_LISTS,
     chips: [
         {
+            id: 'beat_boss',
+            label: 'How do I beat him?',
+            prompt: 'In Spyro the Dragon on the PlayStation I am in {location}, a boss’s level. How do I beat him?',
+            when: { any: SPYRO1_PLACES.filter(({ kind }) => kind === 'boss').map(level => ({ all: [{ at: level.id }, { not: { flag: spyro1Over(level) } }] })) },
+        },
+        {
+            id: 'fly_on',
+            label: 'What do I need to fly on?',
+            prompt: 'In Spyro the Dragon on the PlayStation I am at {location}. What does the balloonist still want before he flies me to the next world, and where do I best get it?',
+            when: { any: WAYS_ON.map(({ home, next }) => ({ all: [{ at: home.id }, { not: { flag: spyro1Visited(next) } }] })) },
+        },
+        {
+            id: 'who_is_here',
+            label: 'What beats the enemies here?',
+            prompt: 'In Spyro the Dragon on the PlayStation I am at {location}. Which of the enemies here do I flame, and which do I charge?',
+            when: { any: SPYRO1_PLACES.filter(level => hitsIn(level).length > 0).map(({ id }) => ({ at: id })) },
+        },
+        {
             id: 'whats_left',
             label: 'What’s left here?',
             prompt: 'In Spyro the Dragon on the PlayStation I am at {location}. How do I find the treasure and dragons I am still missing here?',
@@ -70,7 +100,7 @@ const catalogue: Catalogue = {
         { id: PIN_CATEGORIES.dragons, label: 'Dragons', shownByDefault: true, icon: 'npc', doneWord: 'Found' },
         { id: PIN_CATEGORIES.eggs, label: 'Egg thieves', shownByDefault: true, icon: 'enemy', doneWord: 'Collected' },
         { id: PIN_CATEGORIES.treasure, label: 'Gems', shownByDefault: true, icon: 'bonus', doneWord: 'Collected' },
-        { id: PIN_CATEGORIES.chests, label: 'Chests and rocks', shownByDefault: true, icon: 'item' },
+        { id: PIN_CATEGORIES.chests, label: 'Chests, rocks and plants', shownByDefault: true, icon: 'item' },
         { id: PIN_CATEGORIES.carried, label: 'Enemies with treasure', shownByDefault: true, icon: 'enemy', doneWord: 'Collected' },
         { id: PIN_CATEGORIES.keys, label: 'Keys', shownByDefault: true, icon: 'key', doneWord: 'Collected' },
         { id: PIN_CATEGORIES.lives, label: 'Extra lives', shownByDefault: true, icon: 'health', doneWord: 'Collected' },
@@ -102,6 +132,20 @@ function statusStrip(state: GameState): StatusStripView | null {
     };
 }
 
+/** What the chat's own questions are answered from: his way through the level, who is in it, its boss, and what the balloonist wants. */
+function knownHere({ flags, counters = {} }: GameState, level: Spyro1Level): string[] {
+    const way = SPYRO1_LEVEL_NOTES[level.id]?.way;
+    const hits = hitsIn(level);
+    const fight = flags[spyro1Over(level)] ? undefined : SPYRO1_FIGHTS[level.id];
+    const on = WAYS_ON.find(({ home, next }) => home === level && !flags[spyro1Visited(next)]);
+    return [
+        ...(way ? [`about this level: ${way}`] : []),
+        ...(hits.length === 0 ? [] : [`what beats the enemies here, ${hits.join('; ')}`]),
+        ...(fight ? [`how its boss is beaten: ${fight.how.join(' ')}`] : []),
+        ...(on ? [`the balloonist here flies on once he has ${on.asks.words}, counted over the whole game; he has ${counters[on.asks.counter] ?? 0}`] : []),
+    ];
+}
+
 function describeState(state: GameState): string[] {
     const level = spyro1Place(state.locationId);
     if (!level) return [];
@@ -118,6 +162,7 @@ function describeState(state: GameState): string[] {
         ...(lives === undefined ? [] : [`lives ${lives}`]),
         ...(sparx === undefined ? [] : [`Sparx takes ${sparx} more hits`]),
         ...(flags.keyHeld ? ['holding this level’s key'] : []),
+        ...knownHere(state, level),
     ];
 }
 

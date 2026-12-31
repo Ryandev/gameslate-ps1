@@ -6,7 +6,7 @@ import type { SpyroPortal } from '../spyro/world.js';
 import { SPYRO1_KEY, SPYRO1_TAKEN_BYTES } from './addresses.js';
 import { SPYRO1_FOES } from './notes/foes.js';
 import { PIN_CATEGORIES } from './pin-categories.js';
-import { SPYRO1_BOSS_THINGS, spyro1Count, spyro1Home, spyro1Level, SPYRO1_TAKEN, type Spyro1Level, spyro1WorldAsks } from './places.js';
+import { SPYRO1_BOSS_BEGINS, SPYRO1_BOSS_THINGS, spyro1Count, spyro1Home, spyro1Level, SPYRO1_TAKEN, type Spyro1Level, spyro1WorldAsks } from './places.js';
 
 /*
  * What is in a level, as pins. Where each is and what it holds is read from the player's disc; written here is only what the game's
@@ -20,6 +20,8 @@ export const SPYRO1_THING = { portalName: 1, exit: 9, life: 14, rider: 13, thief
 const T = SPYRO1_THING;
 const CHESTS: readonly number[] = [194, 195, 390, T.lockedChest];
 const ROCKS: readonly number[] = [312, 401];
+/** They stand where they are. */
+const [PLANT, BELL] = [329, 497];
 /** What a flight level counts, beside its rings and chests: eight of each of four kinds. */
 const TARGETS: readonly number[] = [78, 162, 163, 308, 353, 397];
 const BALLOONISTS: readonly number[] = [187, 188, 189, 190, 191, 192];
@@ -37,8 +39,9 @@ const allOf = (conditions: readonly Condition[]): Condition => {
 };
 
 /** Treasure that is carried by, or falls out with, another thing is counted with that one. */
-function carriers(things: readonly SpyroThing[]): ReadonlyMap<number, SpyroThing[]> {
+function carriers({ id }: Spyro1Level, things: readonly SpyroThing[]): ReadonlyMap<number, SpyroThing[]> {
     const carried = new Map<number, SpyroThing[]>();
+    const [boss, begins] = [SPYRO1_BOSS_THINGS.get(id), SPYRO1_BOSS_BEGINS.get(id)];
     for (const thing of things) {
         if (!SPYRO1_GEMS.has(thing.drops) && !SPYRO1_GEMS.has(thing.type)) continue;
         let by: SpyroThing | undefined = thing;
@@ -47,7 +50,8 @@ function carriers(things: readonly SpyroThing[]): ReadonlyMap<number, SpyroThing
             by = things[by.word(0)];
         }
         guard(by !== undefined, () => `thing ${thing.index} is carried by none`);
-        carried.set(by.index, [...(carried.get(by.index) ?? []), thing]);
+        const who = by.index === boss ? (begins ?? by.index) : by.index;
+        carried.set(who, [...(carried.get(who) ?? []), thing]);
     }
     return carried;
 }
@@ -62,10 +66,12 @@ function treasurePin(level: Spyro1Level, by: SpyroThing, held: readonly SpyroThi
     if (by.type === T.lockedChest) return { ...base, label: `Locked chest with ${worth} treasure`, category: PIN_CATEGORIES.chests, context: 'It opens with the key that is in this level.' };
     if (CHESTS.includes(by.type)) return { ...base, label: `Chest with ${worth} treasure`, category: PIN_CATEGORIES.chests };
     if (ROCKS.includes(by.type)) return { ...base, label: `Rock with ${worth} treasure`, category: PIN_CATEGORIES.chests, context: 'It has to be broken.' };
+    if (by.type === PLANT) return { ...base, label: `Plant with ${worth} treasure`, category: PIN_CATEGORIES.chests, context: 'Hit it and it opens, with the treasure floating above it. It shuts again after a while.' };
+    if (by.type === BELL) return { ...base, label: `Bell with ${worth} treasure`, category: PIN_CATEGORIES.chests, context: 'It gives it up when it is hit.' };
     const foe = SPYRO1_FOES.get(by.type);
     /* named for what is left to take: with the enemy's name it would read as a second enemy beside the live one */
     if (foe) return { ...base, label: `Treasure worth ${worth}`, category: PIN_CATEGORIES.carried, context: `${foe.name}. ${foe.tip} The pin is where it starts, and it may have walked off.` };
-    return { ...base, label: `Something carrying ${worth} treasure`, category: PIN_CATEGORIES.carried, context: 'An enemy, or something else in the level that gives it up when it is hit. It walks about, so it may not be where it starts.' };
+    return { ...base, label: `Something carrying ${worth} treasure`, category: PIN_CATEGORIES.carried, context: 'It runs from you with it, so it may not be where it starts.' };
 }
 
 function otherPin(level: Spyro1Level, thing: SpyroThing): Pin | undefined {
@@ -107,7 +113,7 @@ export const spyro1Pinned = (things: readonly SpyroThing[]): SpyroThing[] => thi
 
 /** A pin's id is the game's own number for the thing, which says nothing of where it is. */
 export function spyro1Pins(level: Spyro1Level, things: readonly SpyroThing[], portals: readonly SpyroPortal[]): MapLandmark[] {
-    const held = carriers(things);
+    const held = carriers(level, things);
     const pins = things.flatMap((thing): MapLandmark[] => {
         const own = held.get(thing.index);
         const pin = own ? treasurePin(level, thing, own) : thing.drops === T.life || PIN_KINDS.includes(thing.type) ? otherPin(level, thing) : undefined;

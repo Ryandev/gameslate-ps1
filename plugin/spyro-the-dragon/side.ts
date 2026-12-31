@@ -1,20 +1,11 @@
 import { guard, type Catalogue, type Condition } from '@mabelguide/sdk';
 import { spyro1Told } from './guide.js';
-import { SPYRO1_LAST_GATE, SPYRO1_WORLDS, spyro1Count, spyro1FoundAll, spyro1Over, spyro1Place, spyro1Visited, type Spyro1Level } from './places.js';
+import { SPYRO1_HOLDS, SPYRO1_LAST_GATE, SPYRO1_WORLDS, spyro1Count, spyro1FoundAll, spyro1Over, spyro1Place, spyro1Visited, type Spyro1Level } from './places.js';
 
 /*
  * Side Quests: everything there is to find in each level, and all four kinds of target in each flight. What he has of it is the game's own
  * count, against the game's own number of what there is.
  */
-/** Treasure, dragons and eggs of a level, as every guide to the game gives them; `disc.test.ts` holds them against the game's own tables. */
-export const SPYRO1_HOLDS: Readonly<Record<string, readonly [treasure: number, dragons?: number, eggs?: number]>> = {
-    artisans: [100, 4], stone_hill: [200, 4, 1], dark_hollow: [100, 3], town_square: [200, 4, 1], toasty: [100, 1], sunny_flight: [300],
-    peace_keepers: [200, 3, 1], dry_canyon: [400, 4, 1], cliff_town: [400, 3, 1], ice_cavern: [400, 5], doctor_shemp: [300, 1], night_flight: [300],
-    magic_crafters: [300, 3, 2], alpine_ridge: [500, 4, 1], high_caves: [500, 3, 2], wizard_peak: [500, 3, 2], blowhard: [400, 1], crystal_flight: [300],
-    beast_makers: [300, 2], terrace_village: [400, 2], misty_bog: [500, 4], tree_tops: [500, 3], metalhead: [500, 1], wild_flight: [300],
-    dream_weavers: [300, 3], dark_passage: [500, 5], lofty_castle: [400, 3], haunted_towers: [500, 3], jacques: [500, 2], icy_flight: [300],
-    gnorc_gnexus: [200, 2], gnorc_cove: [400, 2], twilight_harbor: [400, 2], gnasty_gnorc: [500], gnastys_loot: [2000],
-};
 const told = (n: number): string => (n < 1000 ? `${n}` : `${Math.floor(n / 1000)},${`${n % 1000}`.padStart(3, '0')}`);
 const SECTIONS = ['First world', 'Second world', 'Third world', 'Fourth world', 'Fifth world', 'Last world'];
 

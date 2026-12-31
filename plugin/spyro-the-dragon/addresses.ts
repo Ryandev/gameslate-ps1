@@ -56,8 +56,8 @@ export const SPYRO1_RAM = {
 /** Levels in the game's lists; the eggs' lists end after the third world. */
 export const [SPYRO1_LEVELS, SPYRO1_EGG_LEVELS] = [35, 18];
 export const SPYRO1_TAKEN_BYTES = 32;
-/** A thing's record in the list (`actor_type.h`): where it stands, its kind, which way it faces and what it does. From `down` on it is asleep or gone. */
-export const SPYRO1_THING_RECORD = { bytes: 0x58, x: 0x0c, y: 0x10, z: 0x14, type: 0x36, faces: 0x46, does: 0x48, down: 0x80, most: 512, circle: 256 } as const;
+/** A thing's record in the list (`actor_type.h`): where it stands, its kind, which way it faces, what it does and from how far it is drawn. From `down` on it is asleep or gone, and one that is drawn from nowhere isn't seen. */
+export const SPYRO1_THING_RECORD = { bytes: 0x58, x: 0x0c, y: 0x10, z: 0x14, type: 0x36, faces: 0x46, does: 0x48, drawnFrom: 0x50, down: 0x80, most: 512, circle: 256 } as const;
 export const SPYRO1_CIRCLE = 4096;
 
 export const SPYRO1_DOING = { play: 0, load: 1, pause: 2, lists: 3, respawn: 4, gameOver: 5, flightOver: 7, dragon: 8, arrival: 9, menuOpens: 10, save: 11, talk: 12, title: 13, scene: 14, credits: 15 } as const;

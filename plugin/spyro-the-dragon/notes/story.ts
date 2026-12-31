@@ -1,3 +1,4 @@
+import type { SPYRO1_RAM } from '../addresses.js';
 import type { ReferenceRow } from '@mabelguide/sdk';
 
 /* The tale and who is in it, in our own words. A part that tells of a place or a fight names it, and waits until he has been there or won. */
@@ -51,17 +52,21 @@ export const SPYRO1_WHO: readonly Spyro1Told[] = [
 ];
 
 /** What the game puts on its own screen, and when (open-spyro's `UpdateHudCounters`). */
-export const SPYRO1_SCREEN: readonly { readonly id: string; readonly title: string; readonly rows?: readonly ReferenceRow[]; readonly lines?: readonly string[] }[] = [
+/** A row and the number of the game's it tells of, as the routine that draws the counts reads it (`disc.test.ts`). */
+export interface Spyro1ScreenRow extends ReferenceRow {
+    readonly of?: keyof typeof SPYRO1_RAM | 'lights';
+}
+export const SPYRO1_SCREEN: readonly { readonly id: string; readonly title: string; readonly rows?: readonly Spyro1ScreenRow[]; readonly lines?: readonly string[] }[] = [
     {
         id: 'counts',
         title: 'The counts',
         rows: [
-            { label: 'Gem', detail: 'Treasure found in this level. It rolls in as you pick something up' },
-            { label: 'Dragon', detail: 'Dragons freed in the whole game' },
-            { label: 'Egg', detail: 'Eggs won back in this world' },
-            { label: 'Spyro’s head', detail: 'Lives you have left' },
-            { label: 'Lights round the head', detail: 'What enemies leave when their gem is yours already. 20 make a life' },
-            { label: 'Key', detail: 'You hold this level’s key' },
+            { of: 'treasureIn', label: 'Gem', detail: 'Treasure found in this level. It rolls in as you pick something up' },
+            { of: 'dragons', label: 'Dragon', detail: 'Dragons freed in the whole game' },
+            { of: 'eggs', label: 'Egg', detail: 'Eggs won back in the whole game' },
+            { of: 'lives', label: 'Spyro’s head', detail: 'Lives you have left' },
+            { of: 'lights', label: 'Lights round the head', detail: 'What enemies leave when their gem is yours already. 20 make a life' },
+            { of: 'key', label: 'Key', detail: 'You hold this level’s key' },
         ],
         lines: ['They go away by themselves. Select brings them back.'],
     },

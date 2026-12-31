@@ -5,26 +5,30 @@ import { asRead } from '../packs-as-read.fixtures.js';
 import { SPYRO_FIRST } from '../spyro/formats.js';
 import { madeThings } from '../spyro/level.fixtures.js';
 import { spyroThings } from '../spyro/things.js';
-import { SPYRO1_DOING, SPYRO1_RAM } from './addresses.js';
+import { SPYRO1_DOING, SPYRO1_EGG_LEVELS, SPYRO1_RAM } from './addresses.js';
 import { seedSpyro1Console } from './console.fixtures.js';
 import { SPYRO1_FIGHTS } from './notes/fights.js';
 import { SPYRO1_LEVEL_NOTES } from './notes/levels.js';
+import { SPYRO1_SCREEN } from './notes/story.js';
 import { spyro1Pack } from './pack.js';
 import { spyro1Pins } from './pins.js';
-import { SPYRO1_PLACES, SPYRO1_WORLDS, spyro1WorldAsks } from './places.js';
+import { SPYRO1_HOLDS, SPYRO1_PLACES, SPYRO1_WORLDS, spyro1WorldAsks } from './places.js';
 import { readSpyro1Raw } from './raw.js';
-import { SPYRO1_HOLDS } from './side.js';
 import { spyro1State } from './source.js';
 
 const { catalogue, ui } = asRead(withNamedConditions(spyro1Pack));
 const chapters = catalogue.walkthrough?.chapters ?? [];
 const steps = chapters.flatMap(c => c.steps);
 
+/** The steps that lead back to what he left. */
+const isLeft = (id: string): boolean => id.startsWith('more_');
+
 type Write = ReturnType<typeof seedSpyro1Console>['write'];
 /** A game that has been to the first so many of the game's places, with nothing taken unless it is written. */
 function gameAt(places: number, change: (write: Write) => void = () => undefined): GameState {
     const psx = seedSpyro1Console();
-    for (const { at } of SPYRO1_PLACES) {
+    for (const { at, id } of SPYRO1_PLACES) {
+        if (at < SPYRO1_EGG_LEVELS) psx.write(SPYRO1_RAM.eggsMost + at, 1, SPYRO1_HOLDS[id]?.[2] ?? 0);
         psx.write(SPYRO1_RAM.visited + at, 1, at < places ? 1 : 0);
         psx.write(SPYRO1_RAM.treasureIn + 4 * at, 4, 0);
         psx.write(SPYRO1_RAM.dragonsIn + 4 * at, 4, 0);
@@ -51,12 +55,12 @@ const NONE = {} as Parameters<NonNullable<NonNullable<typeof ui>['timelines']>>[
 describe('Spyro the Dragon’s guide', () => {
     it('SPYRO1-21: goes through every level of every world once, boss after flight, balloonist last', () => {
         expect(steps.map(s => s.id).filter(id => id.startsWith('through_')).sort()).toEqual(SPYRO1_PLACES.filter(p => p.kind !== 'home').map(p => `through_${p.id}`).sort());
-        expect(chapters[0]?.steps.map(s => s.id)).toEqual(['first_dragon', 'through_stone_hill', 'through_dark_hollow', 'through_town_square', 'through_sunny_flight', 'through_toasty', 'leave_artisans']);
+        expect(chapters[0]?.steps.map(s => s.id).filter(id => !isLeft(id))).toEqual(['first_dragon', 'through_stone_hill', 'through_dark_hollow', 'through_town_square', 'through_sunny_flight', 'through_toasty', 'leave_artisans']);
         for (const [world, [home]] of SPYRO1_WORLDS.entries()) {
             const last = chapters[world]?.steps.at(-1);
             expect(last?.id).toBe(world === 5 ? 'through_gnasty_gnorc' : `leave_${home?.id}`);
             expect(last?.text).toContain(spyro1WorldAsks(world)?.words ?? 'Gnasty');
-            for (const step of chapters[world]?.steps ?? []) expect([step.id, step.locationId, step.text.startsWith(`${home?.name},`)]).toEqual([step.id, home?.id, true]);
+            for (const step of (chapters[world]?.steps ?? []).filter(s => !isLeft(s.id))) expect([step.id, step.locationId, step.text.startsWith(`${home?.name},`)]).toEqual([step.id, home?.id, true]);
         }
         expect(chapters.at(-1)).toMatchObject({ id: 'everything', optional: true });
     });
@@ -97,19 +101,90 @@ describe('Spyro the Dragon’s guide', () => {
         expect(nextIn(gameAt(2, write => write(SPYRO1_RAM.exited + 1, 1, 1)))).toBe('through_dark_hollow');
         expect(nextIn(gameAt(7))).toBe('through_dry_canyon');
         expect(nextIn(gameAt(31))).toBe('through_gnorc_cove');
-        /* one step done after the other, each flight on to the next world in its turn */
+    });
+
+    /** What the game counts, in the order the side quests' numbers have it. */
+    const KINDS = ['treasure', 'dragons', 'eggs'] as const;
+    interface Way { readonly step: string; readonly counts: Readonly<Record<string, number>> }
+    /**
+     * A whole game, one step done after the other as Next names them. What a step gives is what its place holds by the side quests' own numbers, all of it or
+     * a tenth, and every count carries over: none is written here.
+     */
+    function walkAll(isAll: boolean): Way[] {
         const begun = gameAt(1);
-        const flags = { ...begun.flags };
-        const counters: Record<string, number> = { ...begun.counters, dragons_gnorc_gnexus: 0 };
-        const start = { ...begun, flags, counters };
-        const order: string[] = [];
-        for (let next = nextIn(start); next !== undefined && order.length < 60; next = nextIn(start)) {
-            order.push(next);
-            const done = steps.find(s => s.id === next)?.done;
-            if (done && 'flag' in done) flags[done.flag] = true;
-            if (done && 'counter' in done) counters[done.counter] = 1;
+        const counters: Record<string, number> = { ...begun.counters, treasure: 0, dragons: 0, eggs: 0, dragons_gnorc_gnexus: 0 };
+        const flags: Record<string, boolean> = Object.fromEntries(Object.entries(begun.flags).map(([id, isSet]) => [id, isSet && id.startsWith('visited_')]));
+        const state = { ...begun, flags, counters };
+        const has = new Map<string, number>();
+        const take = (id: string, much: number): void => {
+            for (const [i, what] of KINDS.entries()) {
+                const all = SPYRO1_HOLDS[id]?.[i] ?? 0;
+                const [before, now] = [has.get(`${what}_${id}`) ?? 0, Math.ceil(all * much)];
+                if (all === 0 || now <= before) continue;
+                has.set(`${what}_${id}`, now);
+                counters[what] = (counters[what] ?? 0) + now - before;
+                counters[`${what}_${id}`] = now;
+                flags[`all_${what}_${id}`] = now === all;
+            }
+        };
+        const walked: Way[] = [];
+        for (let next = nextIn(state); next !== undefined && walked.length < 200; next = nextIn(state)) {
+            if (walked.at(-1)?.step === next) throw new Error(`${next} is done and still Next`);
+            walked.push({ step: next, counts: { ...counters } });
+            const step = steps.find(s => s.id === next);
+            const id = step?.id.replace('through_', '') ?? '';
+            if (next.startsWith('through_')) {
+                take(id, isAll ? 1 : 0.1);
+                flags[`over_${id}`] = true;
+                flags[`visited_${id}`] = true;
+            } else if (isLeft(next)) take(leftPlace(next)?.id ?? '', 1);
+            else if (step?.done && 'flag' in step.done) flags[step.done.flag] = true;
+            else {
+                /* the one dragon of a home that a step names */
+                const home = `dragons_${step?.locationId}`;
+                has.set(home, 1);
+                counters[home] = 1;
+                counters.dragons = (counters.dragons ?? 0) + 1;
+            }
         }
-        expect(order).toEqual(steps.map(s => s.id).filter(id => id !== 'first_dragon'));
+        return walked;
+    }
+    const leftPlace = (step: string) => SPYRO1_PLACES.find(({ id }) => SPYRO1_WORLDS.some(([home]) => step === `more_${home?.id}_${id}`));
+
+    it.each([['all', true], ['a tenth', false]] as const)('SPYRO1-25: a whole game step by step, finding %s of each level: Next never sends him to a balloonist whose price he hasn’t', (_, isAll) => {
+        const walked = walkAll(isAll);
+        for (const [world, [home]] of SPYRO1_WORLDS.entries()) {
+            const [asks, at] = [spyro1WorldAsks(world), walked.findIndex(({ step }) => step === `leave_${home?.id}`)];
+            if (!asks) continue;
+            expect([home?.id, at >= 0, (walked[at]?.counts[asks.counter] ?? 0) >= asks.gte]).toEqual([home?.id, true, true]);
+            /* he is led back only while it isn't met */
+            expect(walked.filter(({ step, counts }) => step.startsWith(`more_${home?.id}_`) && (counts[asks.counter] ?? 0) >= asks.gte)).toEqual([]);
+        }
+        expect(walked.slice(-3).map(({ step }) => step)).toEqual(['through_gnasty_gnorc', 'open_last_gate', 'through_gnastys_loot']);
+        expect(walked.some(({ step }) => isLeft(step))).toBe(true);
+    });
+
+    it('SPYRO1-25: short of the price with a world’s levels done, Next leads to what holds what is asked, here first and then from the first world on, each with its portal', () => {
+        for (const [world, levels] of SPYRO1_WORLDS.entries()) {
+            const [asks, [home, ...others]] = [spyro1WorldAsks(world), levels];
+            if (!asks || !home) continue;
+            const short = inHome(world, asks.gte - 1);
+            const through = { ...Object.fromEntries(Object.entries(short.flags).map(([id, isSet]) => [id, isSet && !id.startsWith('all_')])), ...Object.fromEntries(others.map(({ id }) => [`over_${id}`, true])) };
+            const flags: Record<string, boolean> = { ...through };
+            const led: string[] = [];
+            for (let next = nextIn({ ...short, flags }); next !== undefined && isLeft(next) && led.length < 40; next = nextIn({ ...short, flags })) {
+                const [step, place] = [steps.find(s => s.id === next), leftPlace(next)];
+                const from = SPYRO1_PLACES.find(p => p.kind === 'home' && p.world === place?.world);
+                led.push(place?.id ?? next);
+                expect([next, step?.locationId, step?.pinId]).toEqual([next, from?.id, place === from ? undefined : `portal_${place?.id}`]);
+                expect(step?.text).toContain(asks.words);
+                flags[`all_${asks.counter}_${place?.id}`] = true;
+            }
+            const which = KINDS.indexOf(asks.counter);
+            expect(led).toEqual([levels, ...SPYRO1_WORLDS.slice(0, world)].flat().map(({ id }) => id).filter(id => (SPYRO1_HOLDS[id]?.[which] ?? 0) > 0));
+            /* one more of it opens the way on, whatever is left */
+            expect(nextIn({ ...short, flags: through, counters: { ...short.counters, [asks.counter]: asks.gte } })).toBe(`leave_${home.id}`);
+        }
     });
 
     it('SPYRO1-21: the first gate of the last world waits for its home’s dragon as well as the whirlwind', () => {
@@ -165,6 +240,9 @@ describe('Spyro the Dragon’s guide', () => {
             for (const at of SPYRO1_WORLDS[world] ?? []) {
                 const back = { ...inHome(world, 0, onward[0].at + 1), locationId: at.id };
                 expect([at.id, nextIn(back)]).toEqual([at.id, `through_${onward[1].id}`]);
+                /* nor when that world's levels are all done and the count is short */
+                const through = Object.fromEntries((SPYRO1_WORLDS[world] ?? []).map(({ id }) => [`over_${id}`, true]));
+                expect([at.id, nextIn({ ...back, flags: { ...back.flags, ...through } })]).toEqual([at.id, `through_${onward[1].id}`]);
             }
         }
     });
@@ -176,7 +254,7 @@ describe('Spyro the Dragon’s guide', () => {
         const title = readSpyro1Raw(seedSpyro1Console(SPYRO1_DOING.title).memory);
         const onTitle = title && spyro1State(title, 1);
         if (!onTitle) throw new Error('no title');
-        expect(there(onTitle)).toEqual(steps.map(s => s.id));
+        expect(there(onTitle)).toEqual(steps.map(s => s.id).filter(id => !isLeft(id)));
     });
 
     it('SPYRO1-23: has a side quest for every level, ticked by the game’s own counts and nothing less', () => {
@@ -237,7 +315,19 @@ describe('Spyro the Dragon’s guide', () => {
     it('SPYRO1-27: says what the counts on the game’s screen are, and Sparx’s four colours', () => {
         const [counts, sparx] = catalogue.reference.find(r => r.id === 'on_screen')?.entries ?? [];
         expect(counts?.rows).toHaveLength(6);
-        expect(sparx?.rows?.map(r => r.label)).toEqual(['Gold', 'Blue', 'Green', 'Not there']);
+        /* each row by the number it tells of: whose it is and how far it counts */
+        const said = { treasureIn: ['Treasure', 'this level'], dragons: ['Dragons', 'the whole game'], eggs: ['Eggs', 'the whole game'], lives: ['Lives'], lights: ['20 make a life'], key: ['key', 'this level'] } as const;
+        const rows = SPYRO1_SCREEN.find(({ id }) => id === 'counts')?.rows ?? [];
+        expect(rows.map(({ of }) => of)).toEqual(Object.keys(said));
+        for (const [i, [of, words]] of Object.entries(said).entries()) {
+            const detail = counts?.rows?.[i]?.detail ?? '';
+            expect([of, words.filter(word => !detail.includes(word))]).toEqual([of, []]);
+            expect([of, ['this level', 'this world', 'the whole game'].filter(scope => detail.includes(scope))]).toEqual([of, words.slice(1)]);
+        }
+        /* and his colours by what is read of him: so many hits more */
+        const colours = catalogue.counters.find(({ id }) => id === 'sparx')?.display;
+        expect(sparx?.rows?.map(r => r.label)).toEqual([colours?.[3], colours?.[2], colours?.[1], 'Not there']);
+        expect(sparx?.rows?.map(r => r.detail.split(' ')[0])).toEqual(['Three', 'Two', 'One', 'The']);
     });
 
     it('SPYRO1-28: the enemies can be picked by world and by what beats them', () => {

@@ -3,9 +3,9 @@ import type { EnemyActor, GameState } from '@mabelguide/sdk';
 import type { GamePlugin } from '@mabelguide/sdk/plugin';
 import { SPYRO_HEIGHT_COUNTER, spyroWorld } from '../spyro/level-map.js';
 import { SPYRO1_BUILDS, SPYRO1_CIRCLE, SPYRO1_DOING, SPYRO1_GAME_ID, SPYRO1_KEY, SPYRO1_TAKEN_BYTES, SPYRO1_THING_RECORD, type Spyro1Build } from './addresses.js';
-import { SPYRO1_BOSS_KINDS, SPYRO1_BOSS_THINGS, SPYRO1_GATE_LEVELS, SPYRO1_MENUS_ID, SPYRO1_PLACES, SPYRO1_TAKEN, spyro1Count, spyro1FoundAll, spyro1Level, spyro1Most, spyro1Over, spyro1Visited, type Spyro1Level } from './places.js';
+import { SPYRO1_BOSS_HANDED_ON, SPYRO1_BOSS_KINDS, SPYRO1_BOSS_THINGS, SPYRO1_GATE_LEVELS, SPYRO1_MENUS_ID, SPYRO1_PLACES, SPYRO1_TAKEN, spyro1Count, spyro1FoundAll, spyro1Level, spyro1Most, spyro1Over, spyro1Visited, type Spyro1Level } from './places.js';
 import { SPYRO1_FOES } from './notes/foes.js';
-import { readSpyro1Raw, type Spyro1Raw } from './raw.js';
+import { readSpyro1Raw, type Spyro1Live, type Spyro1Raw } from './raw.js';
 
 const PHASES: ReadonlyMap<number, GameState['phase']> = new Map([
     [SPYRO1_DOING.play, 'in_stage'],
@@ -85,10 +85,18 @@ function countersOf(raw: Spyro1Raw): Record<string, number> {
     };
 }
 
+/** The one that is the boss now. While the first of two hands over, both are drawn: then it is the one who takes the last hit. */
+function bossNow(raw: Spyro1Raw, { id }: Spyro1Level): Spyro1Live | undefined {
+    const kind = SPYRO1_BOSS_KINDS.get(id);
+    const about = raw.things.filter(({ type, does }) => type === kind && does !== SPYRO1_BOSS_HANDED_ON);
+    return about.find(({ index }) => index === SPYRO1_BOSS_THINGS.get(id)) ?? about[0];
+}
+
 /** The level's enemies as they are now, its boss among them. */
 function enemiesOf(raw: Spyro1Raw, level: Spyro1Level): EnemyActor[] {
+    const boss = bossNow(raw, level);
     return raw.things.flatMap((thing): EnemyActor[] => {
-        const isBoss = SPYRO1_BOSS_KINDS.get(level.id) === thing.type;
+        const isBoss = thing === boss;
         const label = isBoss ? level.name : SPYRO1_FOES.get(thing.type)?.name;
         if (label === undefined) return [];
         const [x, y, z] = spyroWorld(thing);

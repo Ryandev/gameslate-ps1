@@ -3,7 +3,7 @@ import { SPYRO1_FIGHTS } from './notes/fights.js';
 import { SPYRO1_HOW_TO } from './notes/how-to.js';
 import { SPYRO1_LEVEL_NOTES, type Spyro1LevelNote } from './notes/levels.js';
 import { SPYRO1_BEFORE, SPYRO1_SCREEN, SPYRO1_SO_FAR, SPYRO1_WHO, type Spyro1Told } from './notes/story.js';
-import { SPYRO1_LAST_GATE, SPYRO1_MENUS_ID, SPYRO1_PLACES, SPYRO1_WORLDS, spyro1Over, spyro1Place, spyro1Visited, spyro1WorldAsks, type Spyro1Level } from './places.js';
+import { SPYRO1_HOLDS, SPYRO1_LAST_GATE, SPYRO1_MENUS_ID, SPYRO1_PLACES, SPYRO1_WORLDS, spyro1FoundAll, spyro1Home, spyro1Over, spyro1Place, spyro1Visited, spyro1WorldAsks, type Spyro1Level } from './places.js';
 
 /*
  * The guide's words (`notes/`) as the app's pages: Missions goes from world to world in the game's order, and Reference has the
@@ -47,6 +47,44 @@ function untilPaid(world: number, done: Condition): { when?: Condition } {
     return asks ? { when: { any: [{ at: SPYRO1_MENUS_ID }, done, { not: { counter: asks.counter, gte: asks.gte } }] } } : {};
 }
 
+const LEFT = {
+    dragons: ({ name }: Spyro1Level) => `Free the dragons left in ${name}`,
+    treasure: ({ name }: Spyro1Level) => `Collect the treasure left in ${name}`,
+    eggs: ({ name }: Spyro1Level) => `Win back the eggs left in ${name}`,
+};
+const holds = (what: 'dragons' | 'treasure' | 'eggs', { id }: Spyro1Level): boolean => {
+    const [treasure = 0, dragons = 0, eggs = 0] = SPYRO1_HOLDS[id] ?? [];
+    return { dragons, treasure, eggs }[what] > 0;
+};
+
+/**
+ * Through with a world's levels and still short of its price, he is led to what he left: in this world first, then from the first on. Each place that holds
+ * what the balloonist wants is a step until all of it is found, or he has enough.
+ */
+function leftBehind(world: number): Walkthrough['chapters'][number]['steps'] {
+    const [asks, [home, ...levels] = []] = [spyro1WorldAsks(world), SPYRO1_WORLDS[world]];
+    if (!asks || !home) return [];
+    const isShort: Condition[] = [{ not: { at: SPYRO1_MENUS_ID } }, { not: { counter: asks.counter, gte: asks.gte } }, ...levels.map(over)];
+    return [home, ...levels, ...SPYRO1_WORLDS.slice(0, world).flat()].filter(level => holds(asks.counter, level)).flatMap((level): Walkthrough['chapters'][number]['steps'] => {
+        const from = spyro1Home(level.number);
+        if (!from) return [];
+        const foundAll: Condition = { flag: spyro1FoundAll(asks.counter, level) };
+        const flown = from === home ? '' : `The balloonist flies you back to ${from.name}.`;
+        const way = level === from ? `${from.name} itself, outside the portals.` : `${from.name}, the portal to ${level.name}.`;
+        return [{
+            id: `more_${home.id}_${level.id}`,
+            title: LEFT[asks.counter](level),
+            text: [way, flown, level === from ? '' : (SPYRO1_LEVEL_NOTES[level.id]?.way ?? ''), `The balloonist in ${home.name} wants ${asks.words}.`].filter(Boolean).join(' '),
+            locationId: from.id,
+            ...(level === from ? {} : { pinId: `portal_${level.id}` }),
+            /* he has been there; it is said for the names in it */
+            revealWhen: been(from),
+            done: foundAll,
+            when: { all: [...isShort, { not: foundAll }] },
+        }];
+    });
+}
+
 /** The way to a level is its portal in the home; the last world's are shut until the level before it is over. */
 function stepOf(home: Spyro1Level, level: Spyro1Level, world: number): Walkthrough['chapters'][number]['steps'][number] {
     const isShut = home.at === LAST_HOME && SPYRO1_PLACES[level.at - 1] !== home;
@@ -80,6 +118,7 @@ const walkthrough: Walkthrough = {
                     stepOf(home, level, world),
                     ...(level.id === 'gnorc_cove' ? [{ id: 'free_gnexus_dragon', title: `Free the dragon in ${home.name}`, text: `${home.name}, the statue between the gates. The next gate opens once he is free and you have come home from ${level.name} by its whirlwind.`, locationId: home.id, pinId: 'thing_0', done: GNEXUS_DRAGON }] : []),
                 ]),
+                ...leftBehind(world),
                 ...(next ? [{ id: `leave_${home.id}`, title: `Fly on from ${home.name}`, text: `${home.name}, at the balloon. The balloonist takes you to the next world once you have ${spyro1WorldAsks(world)?.words ?? ''}. He looks at the whole game’s count, so you needn’t finish everything here first, and he flies back too.`, locationId: home.id, done: been(next) }] : []),
             ],
         };
@@ -116,7 +155,7 @@ const onScreen: ReferenceSection = {
     id: 'on_screen',
     title: 'On the screen',
     defaultOpen: false,
-    entries: SPYRO1_SCREEN.map(({ id, title, rows, lines }) => ({ id: `screen_${id}`, title, ...(lines ? { notes: [...lines] } : {}), ...(rows ? { rows: rows.map(row => ({ ...row })) } : {}) })),
+    entries: SPYRO1_SCREEN.map(({ id, title, rows, lines }) => ({ id: `screen_${id}`, title, ...(lines ? { notes: [...lines] } : {}), ...(rows ? { rows: rows.map(({ label, detail }) => ({ label, detail })) } : {}) })),
 };
 
 const howTo: ReferenceSection = {

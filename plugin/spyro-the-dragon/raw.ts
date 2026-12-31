@@ -10,6 +10,7 @@ export interface Spyro1Live {
     readonly y: number;
     readonly z: number;
     readonly faces: number;
+    readonly does: number;
 }
 export interface Spyro1Raw {
     readonly doing: number;
@@ -66,7 +67,7 @@ function readOnce(memory: GameMemory): Spyro1Raw | null {
     const [x = 0, y = 0, z = 0] = words(SPYRO1_RAM.position, 3);
     const doing = word(SPYRO1_RAM.doing);
     const thingsNow = (): Spyro1Live[] => {
-        const { bytes, does, down, faces, most: mostThings, type, ...spot } = SPYRO1_THING_RECORD;
+        const { bytes, does, down, drawnFrom, faces, most: mostThings, type, ...spot } = SPYRO1_THING_RECORD;
         const [from, to] = [word(SPYRO1_RAM.things) >>> 0, word(SPYRO1_RAM.thingsEnd) >>> 0];
         const count = (to - from) / bytes;
         /* not a list of whole records, so not a whole sample */
@@ -74,10 +75,10 @@ function readOnce(memory: GameMemory): Spyro1Raw | null {
         const list = isWhole ? read(from, count * bytes) : null;
         if (!list) return [];
         return listed(count, index => index)
-            .filter(index => list.readUInt8(index * bytes + does) < down)
+            .filter(index => list.readUInt8(index * bytes + does) < down && list.readUInt8(index * bytes + drawnFrom) > 0)
             .map(index => {
                 const at = index * bytes;
-                return { index, type: list.readInt16LE(at + type), x: list.readInt32LE(at + spot.x), y: list.readInt32LE(at + spot.y), z: list.readInt32LE(at + spot.z), faces: list.readUInt8(at + faces) };
+                return { index, type: list.readInt16LE(at + type), x: list.readInt32LE(at + spot.x), y: list.readInt32LE(at + spot.y), z: list.readInt32LE(at + spot.z), faces: list.readUInt8(at + faces), does: list.readUInt8(at + does) };
             });
     };
     const raw: Spyro1Raw = {

@@ -66,16 +66,20 @@ Round two (asked by the lead, 2026-12-31): Missions, Reference and what is left.
 Round three (asked by the lead, 2026-12-31): towards four stars.
 
 - **SPYRO1-25** A level holds Next only while the balloonist's price isn't met. With it met Next is to fly on, and what was left behind stands in Side Quests.
-  Coming back to an earlier world never moves Next back.
+  With it unmet and this world's levels done, Next leads to each place that still holds what is asked, here first and then from the first world on, with its portal,
+  until there is enough. Coming back to an earlier world never moves Next back.
 - **SPYRO1-26** Reference has how it all began, the story so far and who is who. A world's part of the story and a boss come once he has been there; only the one
   who started it all, whom the opening names, is there from the first.
-- **SPYRO1-27** Reference says what each count on the screen is, and what Sparx's colours mean.
+- **SPYRO1-27** Reference says what each count on the screen is, of this level or of the whole game as the game draws it, and what Sparx's colours mean.
 - **SPYRO1-28** Who is in a level can be sorted by world and by what beats them. A world is a choice once he has been in it.
 - **SPYRO1-29** Each boss has a pin with his name in his own level, and its card says how he is beaten. Before that level is entered he is named nowhere.
-- **SPYRO1-30** Every kind of enemy that carries treasure has a name, in our own words since the game gives none, and its card on the Map says how to beat it. The pin of what it carries is named for the treasure, not for the enemy.
-- **SPYRO1-31** The enemies are on the Map where they are now and face the way they do, from the game's own list of what is about. One that is beaten or gone isn't.
+- **SPYRO1-30** Every kind of enemy that carries treasure has a name, in our own words since the game gives none, and its card on the Map says how to beat it. Two kinds that only run from him with it have none. The pin of what it carries is named for the treasure, not for the enemy.
+- **SPYRO1-31** The enemies are on the Map where they are now and face the way they do, from the game's own list of what is about. One that is beaten or gone isn't, nor one the game doesn't draw yet.
+  A boss is one mark: the first world's is two things that hand over at the second hit, and he is over at the last hit alone.
   While a level loads there are none.
 - **SPYRO1-32** Every level has its ground as a picture, as an outline and in 3D, and Outline is shaded by how high the ground is.
 - **SPYRO1-33** The game's README says under Caveats what no screen has shown yet.
 - **SPYRO1-34** Every dragon and every egg has a row, by level, that is crossed off by the game's own mark and opens the Map on its pin. A level's rows are named once
   he has been there.
+- **SPYRO1-35** The chat has questions of the game's own, each where it fits: how to beat a boss still unbeaten in his level, what the balloonist wants in a home he hasn't flown on from, what beats
+  the enemies of the level, and what is left there. What is sent with one holds what answers it.

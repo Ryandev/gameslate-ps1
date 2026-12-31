@@ -59,6 +59,17 @@ describe('Spyro the Dragon: what is in a level', () => {
         expect(pinsOf(shemp).map(p => p.label)).toEqual(['Something carrying 5 treasure', 'Something carrying 25 treasure']);
     });
 
+    it('SPYRO1-08: a boss of two is one pin, where the first of them stands, ticked once the last hit is taken', () => {
+        const under = [9000, 9000, 0] as const;
+        const things = Array.from({ length: 55 }, (_, i): MadeThing => (i === 11 ? { type: 314, at, drops: 0x55 } : i === 51 ? { type: 314, at: under, drops: 0x55 } : i === 54 ? { type: 13, at: under, drops: 0x55, by: 51 } : { type: 18, at }));
+        const toasty = level('toasty');
+        const pins = pinsOf(things, toasty);
+        expect(pins.map(p => [p.id, p.label, p.world, p.category])).toEqual([['thing_11', 'Toasty', [1, 3, -2], 'bosses']]);
+        expect(pins[0]?.context).toContain('He has 15 treasure');
+        const taken = (...indices: number[]): GameState => ({ ...takenState(), flagSets: { taken: Array.from({ length: 32 * 35 }, (_, i) => indices.filter(n => 32 * toasty.at + (n >> 3) === i).reduce((all, n) => all | (1 << (n & 7)), 0)) } });
+        expect([taken(11), taken(11, 51, 54)].map(state => isTicked(pins[0], state))).toEqual(['unmet', 'met']);
+    });
+
     it('SPYRO1-08: refuses things that carry one another in a ring', () => {
         expect(() => pinsOf([{ type: 13, at, drops: 0x53, by: 1 }, { type: 13, at, drops: 0x53, by: 0 }])).toThrow('ring');
     });
@@ -67,6 +78,8 @@ describe('Spyro the Dragon: what is in a level', () => {
         [{ type: 174, at, drops: 0x57 }, 'Locked chest with 25 treasure', 'chests'],
         [{ type: 401, at, drops: 0x54 }, 'Rock with 2 treasure', 'chests'],
         [{ type: 48, at, drops: 0x55 }, 'Something carrying 5 treasure', 'carried'],
+        [{ type: 329, at, drops: 0x55 }, 'Plant with 5 treasure', 'chests'],
+        [{ type: 497, at, drops: 0x55 }, 'Bell with 5 treasure', 'chests'],
         [{ type: 121, at, drops: 0x54 }, 'Treasure worth 2', 'carried'],
         [{ type: 351, at, drops: 0x54, by: -1 }, 'Gem worth 2', 'treasure'],
         [{ type: 250, at }, 'Dragon', 'dragons'],
