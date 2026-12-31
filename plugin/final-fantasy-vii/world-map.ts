@@ -111,7 +111,7 @@ export interface Ff7WorldMap {
 }
 
 /** `placeNames` are drawn over it, each once the story has reached its place (`ff7WorldNames`). */
-export function ff7WorldMap(map: Uint8Array, placeNames: PlaceName[] = []): Ff7WorldMap {
+export function ff7WorldMap(map: Uint8Array, placeNames: PlaceName[] = [], pins: readonly MapLandmark[] = []): Ff7WorldMap {
     const viewBox: [number, number] = [VIEW_WIDTH, HEIGHT * SCALE];
     const { land, steep } = groundRuns(map);
     const corners: readonly (readonly [string, MapLandmark['world']])[] = [
@@ -143,7 +143,7 @@ export function ff7WorldMap(map: Uint8Array, placeNames: PlaceName[] = []): Ff7W
                         viewBox,
                         headingOffsetDeg: FF7_HEADING_OFFSET_DEG,
                         headingSign: FF7_HEADING_SIGN,
-                        landmarks: corners.map(([id, world]): MapLandmark => ({ id: `cal_world_${id}`, label: 'Map corner', world, kind: 'calibration' })),
+                        landmarks: [...corners.map(([id, world]): MapLandmark => ({ id: `cal_world_${id}`, label: 'Map corner', world, kind: 'calibration' })), ...pins],
                         ...(placeNames.length > 0 ? { placeNames } : {}),
                     },
                 ],

@@ -10,6 +10,7 @@ import { readFf7FieldWords } from './field-script.js';
 import { ff7Icons } from './icons.js';
 import type { PaintedFloor } from '../painted-room.js';
 import { ff7Floor, ff7PictureOutput } from './map.js';
+import { ff7WorldGoalPins } from './step-goals.js';
 import { ff7PlaceName } from './place-names.js';
 import { ff7ReachedWhen } from './place-story.js';
 import { ff7FieldLocation, FF7_WORLD_ID } from './source.js';
@@ -135,7 +136,8 @@ export function buildFf7Part(id: string, discs: Ff7Discs): AssetOutput[] {
     const place = isPicture ? id.slice(PICTURE.length) : id;
     if (place === FF7_WORLD_ID) {
         const ground = discs.file(WORLD_FILE);
-        const { drawing, location } = ff7WorldMap(ground, ff7WorldNames(ff7Entrances(ground, discs.file(WORLD_SCRIPTS_FILE), discs.file(WORLD_FIELDS_FILE)), discs.nameOf));
+        const entrances = ff7Entrances(ground, discs.file(WORLD_SCRIPTS_FILE), discs.file(WORLD_FIELDS_FILE));
+        const { drawing, location } = ff7WorldMap(ground, ff7WorldNames(entrances, discs.nameOf), ff7WorldGoalPins(entrances));
         const shape: AssetOutput = isPicture ? paintFf7World(ground, discs.file(WORLD_PICTURES_FILE)) : { kind: 'floorplan', id: place, drawing };
         return [shape, { kind: 'location', id: place, location }];
     }

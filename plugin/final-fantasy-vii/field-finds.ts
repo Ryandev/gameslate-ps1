@@ -203,3 +203,15 @@ export function readFf7FieldFinds(bytes: Uint8Array): Ff7FieldFinds {
         shops: merged(shops, s => s.sold).map(({ person, spot }) => ({ person, spot })),
     };
 }
+
+/** Each spot a field's people are put on, or the middle of the line they are, by the person: in the order their scripts have them, each once. */
+export function ff7PersonSpots(bytes: Uint8Array): FieldPoint[][] {
+    const script = openFf7Script(bytes);
+    const read = new Orders(script);
+    return ff7PeopleOf(script).map(scripts => {
+        const orders = [...scripts.values()].flat();
+        const placed = oneOfEach(all(orders, read.placedAt), spotKey);
+        const line = middleOf(all(orders, read.lineAt));
+        return placed.length === 0 && line ? [line] : placed;
+    });
+}

@@ -1,0 +1,188 @@
+import { guardNotNull, type MapLandmark } from '@mabelguide/sdk';
+import type { Ff7Exit, FieldPoint } from './field-file.js';
+import { ff7PersonSpots } from './field-finds.js';
+import { WALKTHROUGH } from './notes/walkthrough.js';
+import { ff7FieldLocation, FF7_WORLD_ID } from './source.js';
+import { FF7_STEP_PLACE } from './steps.js';
+import { FF7_SAFE_TO_NAME } from './things.js';
+import type { Ff7Entrance } from './world-entrances.js';
+
+/*
+ * Next's mark on the Map (FF7-37): what in a step's own place the player goes to for it, as the game's own numbers. Where that is
+ * comes off the player's disc. The pin has the step's title and is there only while Next says the same words, so it tells nothing more.
+ */
+type Goal =
+    /** A way out, by its slot in the field's own list. */
+    | { readonly exit: number }
+    /** Somebody or a line on the ground, by its place among the field's people, and which of the spots its scripts put it on, 0 for the first. */
+    | { readonly person: number; readonly spot?: number }
+    /** On the World Map: the way into a field. */
+    | { readonly into: number };
+
+/** A step that isn't here has nothing to point at: step-goals.test.ts says why, for each. */
+export const FF7_STEP_GOALS: Readonly<Record<string, Goal>> = {
+    step_station_guards: { exit: 0 },
+    step_reactor1_down: { exit: 1 },
+    step_reactor1_bomb: { person: 7 },
+    step_reactor1_escape: { exit: 1 },
+    step_sector8_streets: { exit: 0 },
+    step_train_home: { person: 34, spot: 1 },
+    step_seventh_heaven: { person: 20, spot: 1 },
+    step_bar_night: { person: 8 },
+    step_sector7_shops: { person: 9 },
+    step_board_train: { person: 17, spot: 1 },
+    step_train_cars: { person: 29 },
+    step_tunnel_vent: { person: 2 },
+    step_reactor5_bomb: { person: 6 },
+    step_reactor5_buttons: { person: 6 },
+    step_reactor5_bridge: { person: 1 },
+    step_church: { person: 6 },
+    step_church_barrels: { person: 1 },
+    step_sector5_town: { exit: 0 },
+    step_leave_at_night: { exit: 0 },
+    step_sector6_playground: { person: 7 },
+    step_market_leads: { exit: 0 },
+    step_market_dress: { person: 11 },
+    step_market_wig: { person: 12 },
+    step_market_extras: { exit: 3 },
+    step_market_mansion: { person: 14 },
+    step_sewer: { person: 9 },
+    step_train_graveyard: { exit: 0 },
+    step_pillar: { exit: 1 },
+    step_back_to_aeris_house: { person: 8, spot: 4 },
+    step_hq_way_in: { person: 15 },
+    step_hq_59_60: { person: 24 },
+    step_hq_61: { person: 12 },
+    step_hq_62: { person: 26 },
+    step_hq_63_64: { exit: 1 },
+    step_hq_65: { person: 20 },
+    step_hq_66: { person: 25 },
+    step_hq_67_68: { person: 11 },
+    step_hq_leave: { person: 14 },
+    step_cells: { person: 9 },
+    step_blood_trail: { exit: 0 },
+    step_bike_chase: { person: 5 },
+    step_kalm_arrive: { into: 335 },
+    step_kalm_story: { person: 10 },
+    step_kalm_leave: { exit: 9 },
+    step_chocobo_farm: { exit: 1 },
+    step_cross_marsh: { into: 349 },
+    step_mythril_mine: { exit: 1 },
+    step_fort_condor_first: { person: 29 },
+    step_junon_beach: { exit: 3 },
+    step_junon_night: { exit: 0 },
+    step_junon_tower: { person: 12 },
+    step_junon_parade: { person: 10 },
+    step_junon_sendoff: { person: 20 },
+    step_ship_friends: { person: 15 },
+    step_ship_engine: { person: 15 },
+    step_costa_del_sol: { exit: 6 },
+    step_mt_corel: { exit: 1 },
+    step_north_corel: { person: 4 },
+    step_corel_prison: { person: 15 },
+    step_junkyard: { person: 8 },
+    step_chocobo_race: { exit: 0 },
+    step_gongaga: { exit: 0 },
+    step_cosmo_elder: { person: 7 },
+    step_cosmo_fire: { person: 16 },
+    step_cave_gi: { person: 24 },
+    step_nibelheim: { into: 284 },
+    step_shinra_mansion: { exit: 4 },
+    step_mt_nibel: { person: 10 },
+    step_rocket_plane: { exit: 1 },
+    step_rocket_captain: { person: 6 },
+    step_rocket_visit: { person: 23, spot: 4 },
+    step_rocket_escape: { person: 5 },
+    step_keystone_clue: { into: 79 },
+    step_keystone: { person: 5 },
+    step_saucer_night: { person: 13 },
+    step_temple_gate: { person: 6 },
+    step_temple_maze: { exit: 2 },
+    step_temple_stones: { person: 16 },
+    step_temple_clock: { exit: 1 },
+    step_temple_doors: { person: 15 },
+    step_temple_murals: { person: 7 },
+    step_temple_exit: { person: 4 },
+    step_gongaga_wake: { person: 11 },
+    step_bone_village: { person: 4 },
+    step_sleeping_forest: { exit: 3 },
+    step_forgotten_capital: { exit: 1 },
+    step_capital_night: { person: 10 },
+    step_shell_climb: { exit: 2 },
+    step_valley_cave: { exit: 1 },
+    step_icicle_inn: { exit: 5 },
+    step_snowboard: { person: 10 },
+    step_holzoff: { exit: 0 },
+    step_gaea_lower: { person: 4 },
+    step_gaea_upper: { exit: 1 },
+    step_crater_path: { exit: 1 },
+    step_crater_wind: { exit: 2 },
+    step_crater_centre: { person: 18 },
+    step_junon_wake: { exit: 1 },
+    step_junon_chamber: { person: 9 },
+    step_highwind: { person: 12 },
+    step_mideel_first: { person: 11 },
+    step_corel_train: { exit: 1 },
+    step_corel_thanks: { exit: 2 },
+    step_fort_condor_last: { person: 29 },
+    step_mideel_return: { person: 2, spot: 2 },
+    step_junon_reactor: { exit: 0 },
+    step_junon_airport: { person: 16 },
+    step_rocket_launch: { person: 3 },
+    step_cosmo_huge_materia: { person: 7 },
+    step_capital_return: { exit: 0 },
+    step_key_to_crystal: { exit: 0 },
+    step_raid_ducts: { exit: 0 },
+    step_raid_tunnels: { person: 15 },
+    step_raid_hq: { person: 15 },
+    step_raid_left: { person: 13 },
+    step_raid_cannon: { person: 3 },
+    step_disc3_prepare: { person: 5 },
+    step_final_descent: { person: 3 },
+    step_final_split: { exit: 1 },
+    step_final_meeting: { person: 13 },
+    step_final_platforms: { person: 12 },
+    step_final_battle: { person: 12 },
+};
+
+export const ff7GoalPin = (step: string): string => `goal_${step}`;
+
+const TITLES: ReadonlyMap<string, string> = new Map(WALKTHROUGH.flatMap(c => c.steps).map(step => [step.id, step.title]));
+
+function pinFor(step: string, locationId: string, world: MapLandmark['world']): MapLandmark {
+    const label = TITLES.get(step);
+    guardNotNull(label, () => `no step ${step} in the walkthrough`);
+    const id = ff7GoalPin(step);
+    /* Next says the same words, so there is nothing to hold back */
+    return { id, label, world, kind: 'poi', goal: { locationId, pinId: id }, revealWhen: FF7_SAFE_TO_NAME };
+}
+
+function spotOf(goal: Goal, exits: readonly Ff7Exit[], spots: readonly (readonly FieldPoint[])[]): FieldPoint | undefined {
+    if ('exit' in goal) {
+        const line = exits.find(e => e.slot === goal.exit)?.line;
+        return line && [(line[0][0] + line[1][0]) / 2, (line[0][1] + line[1][1]) / 2, (line[0][2] + line[1][2]) / 2];
+    }
+    return 'person' in goal ? spots[goal.person]?.[goal.spot ?? 0] : undefined;
+}
+
+/** The marks of the steps that are in this field. One whose thing the disc hasn't got stops the field: it would point at nothing. */
+export function ff7GoalPins(field: number, { exits, script }: { readonly exits: readonly Ff7Exit[]; readonly script: Uint8Array }, placeOf: (spot: FieldPoint) => [number, number, number]): MapLandmark[] {
+    const steps = Object.entries(FF7_STEP_GOALS).filter(([step]) => FF7_STEP_PLACE[step] === field);
+    if (steps.length === 0) return [];
+    const spots = ff7PersonSpots(script);
+    return steps.map(([step, goal]) => {
+        const spot = spotOf(goal, exits, spots);
+        guardNotNull(spot, () => `field ${field} has nothing where ${step} is`);
+        return pinFor(step, ff7FieldLocation(field), placeOf(spot));
+    });
+}
+
+/** The World Map's: each at the way in the step asks for. */
+export function ff7WorldGoalPins(entrances: readonly Ff7Entrance[]): MapLandmark[] {
+    return Object.entries(FF7_STEP_GOALS).flatMap(([step, goal]) => {
+        if (!('into' in goal)) return [];
+        const way = entrances.find(e => e.field === goal.into);
+        guardNotNull(way, () => `the World Map has no way into ${goal.into}, where ${step} goes`);
+        return [pinFor(step, FF7_WORLD_ID, [Math.round(way.x), 0, 0 - Math.round(way.z)])];
+    });
+}

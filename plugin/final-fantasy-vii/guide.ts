@@ -9,6 +9,7 @@ import { SIDE_QUESTS } from './notes/side-quests.js';
 import { FF7_SIDE_MISSIONS, ff7SideStatus } from './side-missions.js';
 import { WALKTHROUGH } from './notes/walkthrough.js';
 import { ff7FieldLocation } from './source.js';
+import { FF7_STEP_GOALS, ff7GoalPin } from './step-goals.js';
 import { FF7_STEP_PLACE, FF7_STEP_SHOWN, pastFf7Step, type StepShown } from './steps.js';
 
 /*
@@ -47,10 +48,10 @@ function doneOf(step: GuideStep): Pick<Walkthrough['chapters'][number]['steps'][
     return { done: { any: [{ all: [STORY_READ, over] }, { not: STORY_READ }] } };
 }
 
-function placeOf(step: GuideStep): { locationId?: string } {
+function placeOf(step: GuideStep): { locationId?: string; pinId?: string } {
     const place = FF7_STEP_PLACE[step.id];
     if (place === undefined) return {};
-    return { locationId: typeof place === 'number' ? ff7FieldLocation(place) : place };
+    return { locationId: typeof place === 'number' ? ff7FieldLocation(place) : place, ...(step.id in FF7_STEP_GOALS ? { pinId: ff7GoalPin(step.id) } : {}) };
 }
 
 const textOf = (step: GuideStep): string =>

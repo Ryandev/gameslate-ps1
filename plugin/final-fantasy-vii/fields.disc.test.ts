@@ -39,6 +39,8 @@ const DISCS = [1, 2, 3].flatMap(number => {
     return path === undefined ? [] : [{ number, path }];
 });
 const SWEEP_MS = 900_000;
+/** A line hung over the scrapyard's slope, whose middle is above the ground its ends lie on. */
+const FF7_GOALS_OFF_THE_GROUND = ['goal_step_junkyard'];
 /** The rocket's code: the room it is entered in, the bits that keep how that went, and the story number its flight ends with. */
 const ROCKET = { codeRoom: 566, howItWent: [4, 5, 6, 7].map(bit => ff7MarkKey({ index: FF7_BANK_BYTES + 134, bit })), over: 1318, sceneAfter: 742 };
 /** The boot program the decomp rebuilds byte for byte (its `config/`): its addresses are this one's. */
@@ -248,6 +250,28 @@ describe.runIf(file !== undefined)('Final Fantasy VII: a real disc', () => {
             ));
             expect(rows.length).toBeGreaterThan(8);
             expect(rowPinProblems(rows, places)).toEqual([]);
+        });
+    });
+
+    it('FF7-37: has what each step goes to, on the ground, and its mark says no more than Next does', { timeout: SWEEP_MS }, () => {
+        withDisc(disc => {
+            const discs = new Ff7Discs([disc]);
+            const steps = ff7Pack.catalogue.walkthrough?.chapters.flatMap(c => c.steps).filter(s => s.pinId !== undefined) ?? [];
+            const inTheAir: string[] = [];
+            const drawn = [...new Set(steps.map(s => s.locationId ?? ''))].flatMap(place => {
+                const field = discs.fields.get(Number(place.replace('field-', '')));
+                const triangles = field ? readFf7Field(readFf7File(disc, field.floor)).triangles : [];
+                /* a field without what its step goes to stops here, with the step's name */
+                const pins = buildFf7Part(place, discs).flatMap(o => (o.kind === 'location' ? (o.location.map?.layers[0]?.landmarks ?? []) : [])).filter(p => p.goal);
+                for (const { id, world: [x, height, y] } of field ? pins : []) {
+                    const under = groundUnder(triangles, x, y);
+                    if (under.length > 0 && Math.min(...under.map(z => Math.abs(z - height))) > A_STEP) inTheAir.push(id);
+                }
+                return pins.map(p => `${p.goal?.locationId} ${p.id} ${p.label}`);
+            });
+            expect(steps.length).toBeGreaterThan(110);
+            expect(drawn.sort()).toEqual(steps.map(s => `${s.locationId} ${s.pinId} ${s.title}`).sort());
+            expect(inTheAir).toEqual(FF7_GOALS_OFF_THE_GROUND);
         });
     });
 

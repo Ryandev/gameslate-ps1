@@ -9,6 +9,7 @@ import { fightsFile, madeEnemy, sceneOf } from './enemies.fixtures.js';
 import { letters, madeDisc, scriptBytes, triggerBytes } from './field.fixtures.js';
 import { FF7_FIELDS } from './field-file.js';
 import { PICTURE_FILES } from './icons.fixtures.js';
+import { FF7_STEP_GOALS } from './step-goals.js';
 import { enterRow, MADE_TEXTURES, meshBytes, worldMapBytes, worldPicturesBytes, worldScriptsBytes, worldTableBytes } from './world.fixtures.js';
 
 type Disc = Pick<PsxDisc, 'findFile' | 'listDir' | 'readRange'>;
@@ -24,8 +25,10 @@ function withFiles(disc: Disc, more: Record<string, Uint8Array>): Disc {
     };
 }
 const sea = { texture: MADE_TEXTURES.sea, walk: 3 };
+/** The other ways in that steps of the guide go to: a World Map without one stops the build. */
+const STEPS_INTO = Object.values(FF7_STEP_GOALS).flatMap(g => ('into' in g && g.into !== 335 ? [g.into] : []));
 const world = worldMapBytes(() => meshBytes(sea));
-const FILES = { ...PICTURE_FILES, 'WORLD/WM0.MAP': world, 'WORLD/WM0.TXZ': worldPicturesBytes(), 'WORLD/WM0.EV': worldScriptsBytes([{ mesh: 0, script: 4, orders: enterRow(1) }]), 'WORLD/FIELD.TBL': worldTableBytes([335]), 'BATTLE/SCENE.BIN': fightsFile([[sceneOf([madeEnemy('Aa', 1)])]]) };
+const FILES = { ...PICTURE_FILES, 'WORLD/WM0.MAP': world, 'WORLD/WM0.TXZ': worldPicturesBytes(), 'WORLD/WM0.EV': worldScriptsBytes([{ mesh: 0, script: 4, orders: enterRow(1) }, ...STEPS_INTO.map((_, i) => ({ mesh: i + 1, script: 4, orders: enterRow(i + 2) }))]), 'WORLD/FIELD.TBL': worldTableBytes([335, ...STEPS_INTO]), 'BATTLE/SCENE.BIN': fightsFile([[sceneOf([madeEnemy('Aa', 1)])]]) };
 const discs = (...all: readonly Disc[]): Ff7Discs => new Ff7Discs(all);
 const only = (outputs: readonly AssetOutput[], kind: AssetOutput['kind']): AssetOutput => {
     const [found, more] = outputs.filter(o => o.kind === kind);
@@ -97,7 +100,7 @@ describe('Final Fantasy VII: the parts', () => {
         const made = discs(withFiles(madeDisc(335), FILES));
         for (const part of ['world-map', 'picture-world-map']) {
             const place = only(buildFf7Part(part, made), 'location');
-            expect(place.kind === 'location' && place.location.map?.layers[0]?.placeNames, part).toEqual([{ label: 'Made Up Town', world: [4096, 0, -4096], area: 'field-335' }]);
+            expect(place.kind === 'location' && place.location.map?.layers[0]?.placeNames?.filter(n => n.area === 'field-335'), part).toEqual([{ label: 'Made Up Town', world: [4096, 0, -4096], area: 'field-335' }]);
         }
     });
 

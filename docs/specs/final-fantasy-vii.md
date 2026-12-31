@@ -102,3 +102,6 @@ Four stars, asked by the maintainer on 2026-12-31. First, that Next can't be lef
   Three key items no script gives have no card.
 - **FF7-36** An enemy's card says what it leaves behind, what it has to steal and what it becomes by Morph, as the
   player's disc has it; where the disc has two alike by name and level, only what both carry.
+- **FF7-37** Next has a mark on the Map: the way out, the person, the line or the way in on the World Map that its step
+  goes to, at the spot the player's disc has it, for nine steps in ten. It says the step's own title and is there only
+  while Next is that step. A step without one has its reason in the test.
