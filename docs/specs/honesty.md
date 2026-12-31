@@ -16,3 +16,5 @@ The core's rule: `mabel/.claude/rules/memory-offsets.md`, "ship untested with a 
 - **HONEST-03** In every game whose steps wait for a number the story raises, Next never goes back as that number
   rises, and passes no step over.
   (2026-12-29, shared saves of Chrono Trigger: a step that ticked late still sent the player to work long done)
+- **HONEST-04** A test that a game's support record names, "A test: “its name”.", is one of that game's own tests, or one every game
+  shares, under just that name, and it runs. (2026-12-31: ten lines of one record had gone untrue as the game grew)
