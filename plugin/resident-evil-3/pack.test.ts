@@ -4,12 +4,10 @@ import path from 'node:path';
 import { checkCatalogue, createEvaluationContext, createPackViewContext, evaluate, layoutSlotViews, namesMatcher, spoilerProblems, themeProblems, themesTooClose, unseenNames, type GameState } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import plugin from '../live.js';
-import registry from '../registry/games/resident-evil-3/manifest.json' with { type: 'json' };
 import { RE3_PLAYER } from './addresses.js';
 import { seedRe3Console, type Console } from './console.fixtures.js';
 import { RE3_ITEMS } from './items.js';
 import { re3Pack } from './pack.js';
-import { RE3_PLACES } from './place-names.js';
 import { re3AreaFlag, RE3_AREAS, re3BeenFlag, re3HaveFlag, re3Location } from './places.js';
 import { re3PlacesReader } from './program.js';
 import { readRe3Raw } from './raw.js';
@@ -40,7 +38,7 @@ describe('Resident Evil 3’s pages', () => {
         expect(checkCatalogue(catalogue)).toEqual([]);
         expect(spoilerProblems(catalogue, { entryNames: true, allowedNames: [...RE3_NAMED_ANYWAY, ...RE3_WITHIN_ANOTHER] })).toEqual([]);
         expect(themeProblems(re3Pack.theme ?? {})).toEqual([]);
-        expect(themesTooClose(plugin.packs.map(p => ({ id: p.id, theme: p.theme ?? {} })))).toEqual([]);
+        expect(themesTooClose([...plugin.packs, re3Pack].map(p => ({ id: p.id, theme: p.theme ?? {} })))).toEqual([]);
     });
 
     it('RE3-29: gives every value the decoder reads a label', () => {
@@ -131,11 +129,7 @@ describe('Resident Evil 3’s pages', () => {
         expect([findUnboundedCalls(paths, root), findTypeAssertions(paths, root)]).toEqual([undefined, undefined]);
     });
 
-    it('RE3-36: has every area in the registry, named once a room of it is on the Map', () => {
-        const { menus, ...areas } = registry.locations;
-        expect(menus).toEqual({ name: 'Menus' });
-        expect(areas).toEqual(Object.fromEntries(RE3_AREAS.map(id => [id, { name: RE3_PLACES[id].name, reachedWhen: { flag: re3AreaFlag(id) } }])));
-        /* the Map as built says the same */
+    it('RE3-36: names every area once a room of it is on the Map', () => {
         for (const id of RE3_AREAS) expect(re3Location(id, [], { x: 0, y: 0, width: 1, height: 1 }, { pins: () => [], shifts: () => ({}) }).reachedWhen, id).toEqual({ flag: re3AreaFlag(id) });
     });
 

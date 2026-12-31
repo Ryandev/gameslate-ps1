@@ -1,18 +1,7 @@
 # Resident Evil 3: Nemesis
 
-<!-- mabel:game-support:start -->
-
-| Game | Builds | Map & Layers | Camera | Live on Map | Pins & Wayfind | Inventory & Missions | Ref & AI |
-|---|---|---|---|---|---|---|---|
-| [Resident Evil 3: Nemesis](README.md) | `SLUS-00923.54c92e07` (unit) | 2D surfaces · multi-floor | pan/zoom, 2D rotate | player (heading+room) | exits, items, auto-hide, notes | items (full)+gear+game icons; missions (main) | ref (8), chips |
-
-**2 stars: 43%**
-
-Map 12 of 28, Items 4 of 8, Missions 0 of 7, Manual 5 of 14, Chat 2 of 3
-
-Not in this game: Picture of the rooms (Its rooms are pictures from fixed cameras, with no floor to draw from above); Outline over the picture (Its rooms are pictures from fixed cameras, with no floor to draw from above); Other floors shown faintly (Each floor is a page of its own); Rivals and other players (Nobody races you); Level and experience (Jill has no level); Timeline or best results (Nothing in the game happens at a set time)
-
-<!-- mabel:game-support:end -->
+**Not offered yet.** The game is built and was held against two runs of it, but it isn't in the plugin's list. The app reads only a copy of the disc whose sum is pinned, and ours has five damaged sectors, so
+it can't be shown to be the copy most people have. It waits for a copy whose sha1 is the listed one, `c5993ac3ea6efb4181554aa32d8749a7f728a7ad` (Builds). The branch `resident-evil-3-ready` has the game in the list.
 
 ## Builds & Asset Extraction
 
@@ -96,7 +85,7 @@ One walkthrough for the whole story, with a list of detours.
 - **Can be wrong:** raised floor with nothing under it is taken for floor, for most raised streets have no shape in their file. Where that would run on without end, as in 400 and
   510, only what has a shape under it is drawn.
 - **Not supported:** the game beside the main one, other countries' releases, and the versions for other machines.
-- **Not supported:** the standard copy of the disc (Builds). Only a copy byte for byte like ours is read, so most people's is refused, and the app says why.
+- **Not supported:** the standard copy of the disc (Builds). Only a copy byte for byte like ours could be read, so most people's would be refused. That is why the game isn't offered.
 
 ## Verification
 

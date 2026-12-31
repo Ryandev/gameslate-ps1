@@ -397,31 +397,6 @@
       "mapsSince": "0.13.2"
     },
     {
-      "id": "resident-evil-3",
-      "title": "Resident Evil 3: Nemesis",
-      "inputs": [
-        {
-          "label": "Resident Evil 3: Nemesis (US, SLUS-00923)",
-          "folders": [
-            "~/.local/share/chimera/content/ps1",
-            "~/Emulation/roms/psx",
-            "~/ROMs/psx",
-            "~/Games/PSX"
-          ],
-          "extensions": [".bin", ".cue", ".iso", ".img"]
-        }
-      ],
-      "builds": [
-        {
-          "id": "SLUS-00923.54c92e07",
-          "name": "SLUS-00923 (Resident Evil 3: Nemesis US)",
-          "kind": "image",
-          "sha1s": ["d72f2904f666992563f5c8f85a1dcf4236be1ee0"]
-        }
-      ],
-      "mapsSince": "0.11.0"
-    },
-    {
       "id": "resident-evil-1",
       "title": "Resident Evil: Director’s Cut",
       "inputs": [
@@ -500,7 +475,7 @@
     },
     {
       "name": "biohazard-utils (biorand)",
-      "for": "Resident Evil 2: the items' numbers; Resident Evil 3: how a room's file is packed (facts only)",
+      "for": "Resident Evil 2: the items' numbers (facts only)",
       "url": "https://github.com/biorand/biohazard-utils"
     },
     {

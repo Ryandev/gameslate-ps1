@@ -43,10 +43,7 @@ const STANDARD: Readonly<Record<string, string>> = {
 };
 
 /** Why a build's standard copy isn't pinned, in one line. Each goes once it is. */
-const NOT_PINNED: Readonly<Record<string, string>> = {
-    'SLUS-00923.54c92e07':
-        'five sectors of our copy are damaged, so it can’t be shown to be the standard one but for blanks (its README)',
-};
+const NOT_PINNED: Readonly<Record<string, string>> = {};
 
 const ManifestSchema = z.object({
     games: z.array(

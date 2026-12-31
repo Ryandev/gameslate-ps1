@@ -29,6 +29,3 @@ export const RE3_PLACES = {
     'park-winding-path': { name: 'Park, winding path', pages: [{ sheet: 3, floor: 9, name: 'Winding path' }] },
     factory: { name: 'Dead Factory', pages: [{ sheet: 4, floor: 0, name: '1F' }, { sheet: 4, floor: 1, name: '2F' }] },
 } as const satisfies Readonly<Record<string, Place>>;
-
-/** What the title and the menus are filed under. */
-export const RE3_REGISTRY_LOCATIONS: Readonly<Record<string, string>> = Object.fromEntries(Object.entries(RE3_PLACES).map(([id, { name }]) => [id, name]));

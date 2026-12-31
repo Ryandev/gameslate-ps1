@@ -3,6 +3,8 @@
 Asked by the maintainer on 2026-12-29. Its Map comes first: the real rooms, from the player's disc. The running game's reader is
 written from the program and has been held against the start of the story. What wasn't seen on the game's own screen is in the game's README, under Verification.
 
+**Held since 2026-12-31:** the game isn't in the plugin's list until a copy of the disc with the listed sum has been read (`discs.md`, DISC-01).
+
 - **RE3-01** The rooms of the story are read from the player's disc of the US release, named by its serial and its program: what stands in each and what
   its scripts put in it. Another copy, or another disc, is refused with a note that says so. A room file or a table that isn't one stops the build.
 - **RE3-02** A room's shapes are the game's own figures: boxes, round ones, half boxes, slopes and stairs, turned or not, each with its height.

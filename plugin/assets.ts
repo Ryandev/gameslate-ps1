@@ -20,8 +20,6 @@ import { RE1_GAME_ID } from './resident-evil-1/addresses.js';
 import { re1Extractor } from './resident-evil-1/assets.js';
 import { RE2_GAME_ID } from './resident-evil-2/addresses.js';
 import { re2ExtractorFor } from './resident-evil-2/assets.js';
-import { RE3_GAME_ID } from './resident-evil-3/addresses.js';
-import { re3Extractor } from './resident-evil-3/assets.js';
 import { SH_GAME_ID } from './silent-hill/addresses.js';
 import { shExtractorFor } from './silent-hill/assets.js';
 import { vsExtractor } from './vagrant-story/assets.js';
@@ -44,7 +42,6 @@ const assets: PluginAssetsModule = {
         [RE2_GAME_ID, () => re2ExtractorFor()],
         [FF9_GAME_ID, () => ff9ExtractorFor(FF9_BUILDS)],
         [MGS_GAME_ID, () => mgsExtractorFor()],
-        [RE3_GAME_ID, re3Extractor],
         [RE1_GAME_ID, re1Extractor],
     ]),
 };
