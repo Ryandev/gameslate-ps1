@@ -1,10 +1,11 @@
 import { encodeHeights, type FloorplanDrawingOutput, type FloorplanLayer } from '@mabelguide/sdk';
 import { distinctTriangles, GROUND_OUTLINE, outlineOf, shadeRoom, type GroundEdge, type GroundTriangle } from '../height-shading.js';
-import { pxAt, svgAt, type TopDownFit } from '../topdown.js';
+import { pxAt, svgAt, type TopDownFit, type Vec3 } from '../topdown.js';
 import type { SrPlaced } from './layout.js';
 import type { SrRealm } from './level.js';
 import { srSpot, upwardOf } from './spots.js';
 import { srCell } from './stacked.js';
+import { waterInSight } from './waterline.js';
 
 /* A place's shapes and heights, for Outline: the ground each level has on one side of the world, each level a cell. */
 /** Ground is what lies flatter than this: the upward share of a face's own direction. */
@@ -42,13 +43,13 @@ export function srOutline(fit: TopDownFit, grounds: readonly SrGround[]): Floorp
     const levels = [...grounds].sort((a, b) => lowest(a) - lowest(b));
     const edges = edgesOf(levels);
     /* one shape: of its own, each triangle would show its sides */
-    const fill = (colour: string, triangles: readonly GroundTriangle[]): FloorplanLayer[] => (triangles.length > 0 ? [{ fill: colour, fillRule: 'nonzero', paths: [triangles.map(t => `M${t.map(v => svgAt(fit, v)).join('L')}Z`).join('')] }] : []);
+    const fill = (colour: string, shapes: readonly (readonly Vec3[])[]): FloorplanLayer[] => (shapes.length > 0 ? [{ fill: colour, fillRule: 'nonzero', paths: [shapes.map(t => `M${t.map(v => svgAt(fit, v)).join('L')}Z`).join('')] }] : []);
     const line = (stroke: string, strokeWidth: number, own: readonly GroundEdge[]): FloorplanLayer => ({ stroke, strokeWidth, lineCap: 'round', paths: own.map(([a, b]) => `M${svgAt(fit, a)}L${svgAt(fit, b)}`) });
     const layers = levels.flatMap(({ cell, ground, water }, i) => {
         const own = edges[i] ?? [];
         const drawn = shadeRoom({
             at: v => pxAt(fit, v), ground, edges: own, reach: REACH, bridge: { clearance: CLEARANCE, stretch: STRETCH },
-            floor: fill(GROUND, ground), over: fill(WATER, water), walls: own.length > 0 ? [line(GROUND_OUTLINE, 2, own), line(WALL, 1, own)] : [],
+            floor: fill(GROUND, ground), over: fill(WATER, waterInSight(water, ground)), walls: own.length > 0 ? [line(GROUND_OUTLINE, 2, own), line(WALL, 1, own)] : [],
         });
         return drawn.layers.map((layer): FloorplanLayer => ({ ...layer, cells: layer.paths.map(() => cell) }));
     });

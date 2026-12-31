@@ -74,6 +74,17 @@ describe('Soul Reaver’s Map', () => {
         expect(plan.drawing.heights?.data.length).toBeGreaterThan(0);
     });
 
+    it('SR-13: Outline’s blue goes round the ground that stands over the water', () => {
+        const pond: MadeLevel = { ...HALL, name: 'aa1', id: 1, corners: [...HALL.corners, [0, 50, 400], [1000, 50, 400], [500, 100, 400]], faces: [{ of: [0, 1, 2], kind: 8 }, { of: [0, 2, 3], kind: 8 }, { of: [4, 5, 6] }] };
+        const blueOf = (faces: MadeLevel['faces']) => {
+            const plan = srPlaceOutputs(PLACE, [readSrLevel(makeSrLevel({ ...pond, faces }))], () => makeSrPictures()).find(o => o.kind === 'floorplan');
+            guard(plan?.kind === 'floorplan', 'no drawing');
+            return plan.drawing.layers.find(l => l.fill === '#2f6f8f')?.paths.join('').split('M').length ?? 0;
+        };
+        expect(blueOf(pond.faces.slice(0, 2))).toBe(1 + 2);
+        expect(blueOf(pond.faces)).toBeGreaterThan(1 + 2);
+    });
+
     it('SR-06: says nothing of what is still to come while it builds, and why there is nothing to build', () => {
         const labels = srParts().map(p => p.label).join(' ');
         for (const { name } of SR_PLACES) expect(labels).not.toContain(name);
