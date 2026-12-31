@@ -28,6 +28,7 @@ to these games is here.
 | `legend-of-mana.md` | Legend of Mana: Ref read like the game's manual |
 | `metal-gear-solid.md` | Metal Gear Solid: every place drawn from the base itself, what the game’s scripts put there, the whole story in steps, who the radar shows, and who and what is kept back until met |
 | `resident-evil-2.md` | Resident Evil 2: what of the running game is read and what is kept back until seen; the floors drawn from their real rooms, the locked doors and what lies about, from the player’s discs |
+| `resident-evil-3.md` | Resident Evil 3: Nemesis: the real rooms from the player’s disc, where the game’s own map lays them; its pins, Missions and Ref, and what of the running game is read |
 | `silent-hill.md` | Silent Hill: what is read, when it is given, and who, what and which ending is kept back; every place drawn from the game’s own world, with its paper map as one more floor |
 | `sotn.md` | Symphony of the Night: twists kept back, story flags, the percentage, the AI's facts |
 | `vagrant-story.md` | Vagrant Story: Ref read like the game's manual, opened boss by boss; the maps built in the player's order; foes' health; rooms drawn with the game's own ground |

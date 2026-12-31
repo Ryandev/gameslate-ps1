@@ -1,13 +1,14 @@
 import type { Condition, MapLandmark } from '@mabelguide/sdk';
+import { re2IsSure, re2MayBe, type Re2Known } from './branches.js';
 import { RE2_LATE_STAGE, type Re2Build } from './addresses.js';
 import { re2PageOf, type Re2Page } from './pages.js';
 import { re2StepPins, re2WithGoals } from './goals.js';
 import type { Re2Way } from './near-marks.js';
 import { PIN_CATEGORIES } from './pin-categories.js';
 import { re2BeenFlag, re2DoorsCell, re2RoomCell, re2ShownFlag } from './places.js';
-import { RE2_LEAST_REACH, re2IsSure, re2MayBe, type Re2Door, type Re2Found, type Re2Known, type Re2Thing } from './scripts.js';
+import { RE2_LEAST_REACH, type Re2Door, type Re2Found, type Re2Thing } from './scripts.js';
 import { RE2_FLAG_SETS } from './flag-sets.js';
-import { re2SetOut, type Re2FloorOf } from './set-out.js';
+import { re2SetOut, type Re2FloorOf, type Re2SetPin } from './set-out.js';
 import { re2SpotOn, type Re2Floors, type Re2Piece } from './sheets.js';
 import { re2ItemLabel, re2KindOf, re2PinCategoryOf } from './things.js';
 
@@ -49,14 +50,11 @@ const FROM_THIS_SIDE = 254;
 const bitOf = (set: string, mark: number): Condition => ({ bit: { set, index: mark >> 3, mask: 1 << (mark & 7) } });
 const nameOf = ({ stage, room }: Pick<Re2Room, 'stage' | 'room'>): string => `${stage + 1}${room.toString(16).padStart(2, '0')}`;
 
-export interface Re2Pin {
-    readonly page: Re2Page;
-    readonly mark: MapLandmark;
+export interface Re2Pin extends Re2SetPin {
     /** The room it is in, by the number of its file. */
     readonly room: string;
     /** What it is of: a mark for a thing taken, by its set, or a lock. */
     readonly of: { readonly set: string; readonly mark: number };
-    readonly stories: readonly string[];
 }
 type Told = Pick<MapLandmark, 'id' | 'label' | 'category'> & Partial<MapLandmark> & { readonly collectedBy: Condition };
 

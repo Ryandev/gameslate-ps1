@@ -1,6 +1,7 @@
 import { Bytes } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
-import { re2FoundIn, re2MayBe, re2ScriptParts, type Re2Found } from './scripts.js';
+import { re2MayBe } from './branches.js';
+import { re2FoundIn, re2ScriptParts, type Re2Found } from './scripts.js';
 
 /* made-up scripts, in the game's own steps: no room of the game's is here */
 const word = (n: number): number[] => [n & 0xff, (n >> 8) & 0xff];

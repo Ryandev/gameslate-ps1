@@ -14,7 +14,7 @@ export const RE2_SQUARES = 4;
 /** What stands on this many storeys or more is a wall, and what is lower is furniture. */
 const WALL_STOREYS = 3;
 /** How thick a wall is drawn, in squares: two rooms' walls meet between them. */
-const WALL = 8;
+export const RE2_WALL_THICK = 8;
 /** How far past its piece of the page a room may reach. */
 const PAST = 12 * RE2_SQUARES;
 /** The floor is looked for this far round what the player walks up to. */
@@ -30,7 +30,7 @@ export const RE2_NOTHING = 0, RE2_WALL = 1, RE2_FURNITURE = 2;
 /** A square of floor at storey n is this and n. */
 export const RE2_FLOOR_AT = 3;
 
-interface Box {
+export interface PlanBox {
     readonly x: number;
     readonly y: number;
     readonly width: number;
@@ -44,8 +44,8 @@ export interface Re2Plan {
     readonly y: number;
     readonly squares: Uint8Array;
     /** Steps in the room, and stairs to another floor; in squares, as the doorways are. */
-    readonly steps: readonly Box[];
-    readonly doorways: readonly Box[];
+    readonly steps: readonly PlanBox[];
+    readonly doorways: readonly PlanBox[];
 }
 
 export interface Re2RealRoom {
@@ -59,9 +59,11 @@ export interface Re2RealRoom {
     readonly leadsUpOrDown: (to: { readonly stage: number; readonly room: number }) => boolean;
 }
 
-interface Ground {
+interface Squares {
     readonly across: number;
     readonly down: number;
+}
+interface Ground extends Squares {
     /** The middle of a square, in the game's units. */
     readonly at: (x: number, y: number) => readonly [x: number, z: number];
     readonly squareAt: (x: number, z: number) => readonly [x: number, y: number];
@@ -83,7 +85,7 @@ function laid({ across, down, at, squareAt }: Ground, shapes: readonly Re2Shape[
 }
 
 /** The squares joined to `first` that are `isOpen`. */
-function joinedTo(first: number, { across, down }: Ground, isOpen: (square: number) => boolean, seen: Uint8Array): number[] {
+export function joinedTo(first: number, { across, down }: Squares, isOpen: (square: number) => boolean, seen: Uint8Array): number[] {
     const part = [first];
     seen[first] = 1;
     const add = (next: number): void => {
@@ -101,13 +103,13 @@ function joinedTo(first: number, { across, down }: Ground, isOpen: (square: numb
     }
     return part;
 }
-const isOnEdge = (square: number, { across, down }: Ground): boolean => {
+const isOnEdge = (square: number, { across, down }: Squares): boolean => {
     const x = square % across;
     return x === 0 || x === across - 1 || square < across || square >= across * (down - 1);
 };
 
 /** Each square with a marked one within `far` of it, across and down. */
-export function re2Spread(on: Uint8Array, { across, down }: Pick<Ground, 'across' | 'down'>, far: number): Uint8Array {
+export function re2Spread(on: Uint8Array, { across, down }: Squares, far: number): Uint8Array {
     const rows = new Uint8Array(on.length);
     on.forEach((is, square) => {
         if (is === 0) return;
@@ -130,7 +132,7 @@ export function re2Spread(on: Uint8Array, { across, down }: Pick<Ground, 'across
 }
 
 /** Fills what a room has all round it: the inside of a pillar or a block. */
-function fillWalls(squares: Uint8Array, ground: Ground): void {
+export function fillWalls(squares: Uint8Array, ground: Squares): void {
     const seen = new Uint8Array(squares.length);
     squares.forEach((is, square) => {
         if (is !== RE2_NOTHING || seen[square]) return;
@@ -206,8 +208,8 @@ function addStorey(squares: Uint8Array, ground: Ground, room: Re2RealRoom, { sto
     for (const s of besideFloor(n => low[n] === 1 && walls[n] === 0 && ground.isOnPiece(n))) if (squares[s] === RE2_NOTHING) squares[s] = RE2_FURNITURE;
 }
 
-function addWalls(squares: Uint8Array, ground: Ground): void {
-    re2Spread(squares.map(s => (s === RE2_NOTHING ? 0 : 1)), ground, WALL).forEach((is, square) => {
+export function addWalls(squares: Uint8Array, ground: Squares): void {
+    re2Spread(squares.map(s => (s === RE2_NOTHING ? 0 : 1)), ground, RE2_WALL_THICK).forEach((is, square) => {
         if (is === 1 && squares[square] === RE2_NOTHING) squares[square] = RE2_WALL;
     });
 }
@@ -232,7 +234,7 @@ function addFlights(squares: Uint8Array, ground: Ground, shapes: readonly Re2Sha
 }
 
 /** A doorway through the wall nearest to where the door is used from. */
-function doorwayAt(squares: Uint8Array, { across, down }: Ground, [atX, atY]: readonly [number, number]): Box | null {
+export function doorwayAt(squares: Uint8Array, { across, down }: Squares, [atX, atY]: readonly [number, number]): PlanBox | null {
     let best: { readonly x: number; readonly y: number; readonly side: (typeof BESIDE)[number]; readonly far: number } | null = null;
     const [from, to] = [(at: number): number => Math.max(1, Math.floor(at - DOOR.furthest)), (at: number, size: number): number => Math.min(size - 1, Math.ceil(at + DOOR.furthest))];
     for (let y = from(atY); y < to(atY, down); y++) {
@@ -246,12 +248,12 @@ function doorwayAt(squares: Uint8Array, { across, down }: Ground, [atX, atY]: re
     if (!best) return null;
     const { x, y, side: [dx, dy] } = best;
     const [left, top, size] = [Math.round(atX) - DOOR.half, Math.round(atY) - DOOR.half, 2 * DOOR.half];
-    if (dx !== 0) return { x: dx > 0 ? x + 1 : x - WALL, y: top, width: WALL, height: size };
-    return { x: left, y: dy > 0 ? y + 1 : y - WALL, width: size, height: WALL };
+    if (dx !== 0) return { x: dx > 0 ? x + 1 : x - RE2_WALL_THICK, y: top, width: RE2_WALL_THICK, height: size };
+    return { x: left, y: dy > 0 ? y + 1 : y - RE2_WALL_THICK, width: size, height: RE2_WALL_THICK };
 }
 
 /** The part of some steps that is floor. */
-function floorIn(squares: Uint8Array, { across, down, squareAt }: Ground, { x, z, width, depth }: Re2Shape): Box | null {
+function floorIn(squares: Uint8Array, { across, down, squareAt }: Ground, { x, z, width, depth }: Re2Shape): PlanBox | null {
     const [left, bottom] = squareAt(x, z);
     const [right, top] = squareAt(x + width, z + depth);
     let box: { left: number; top: number; right: number; bottom: number } | null = null;
@@ -272,8 +274,8 @@ const isCleared = (shape: Re2Shape, { arrivals }: Re2RealRoom): boolean => {
 };
 
 /** The doorways: each where the door is used from, or, for one a script opens from no spot in the room, where the player comes in by it. */
-function doorwaysOf(squares: Uint8Array, ground: Ground, { id, found, arrivals }: Re2RealRoom, flights: readonly Re2Shape[]): Box[] {
-    const at = ({ x, z }: { readonly x: number; readonly z: number }): Box | null => (flights.some(s => isInShape(s, [x, z])) ? null : doorwayAt(squares, ground, ground.squareAt(x, z)));
+function doorwaysOf(squares: Uint8Array, ground: Ground, { id, found, arrivals }: Re2RealRoom, flights: readonly Re2Shape[]): PlanBox[] {
+    const at = ({ x, z }: { readonly x: number; readonly z: number }): PlanBox | null => (flights.some(s => isInShape(s, [x, z])) ? null : doorwayAt(squares, ground, ground.squareAt(x, z)));
     const isOff = ({ x, z }: { readonly x: number; readonly z: number }): boolean => {
         const [left, top] = ground.squareAt(x, z);
         return left < 0 || top < 0 || left >= ground.across || top >= ground.down;

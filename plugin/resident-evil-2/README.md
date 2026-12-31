@@ -29,7 +29,7 @@ volumes are dated 19 December 1997. The Dual Shock release is `SLUS-00748` and `
 **The game on our copy is the published one.** The data tracks differ in four bytes: the header of the last sector, which is empty and past
 every file, is blank in ours. With its address written in, both tracks give the published sha1 exactly (2026-12-29).
 
-- **It needs an app of its time.** Missions keeps the four stories apart with a rule the app has from sdk 0.56.0, so the plugin asks for that (`minSdk`). An
+- **It needs an app of its time.** Missions keeps the four stories apart with a rule the app has from sdk 0.56.0, and the plugin asks for one newer still (`minSdk`). An
   older app doesn't take this version of the plugin, for any of its games: it says to update the app, and a version already there stays.
 - **Extraction:** the rooms of every floor, in seven parts, one an area, and one part with the pictures of the things. Give it both discs (Limitations).
 

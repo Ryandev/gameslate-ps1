@@ -18,6 +18,8 @@ import { lomPack } from './legend-of-mana/pack.js';
 import { lomSource } from './legend-of-mana/source.js';
 import { re2Pack } from './resident-evil-2/pack.js';
 import { re2Source } from './resident-evil-2/source.js';
+import { re3Pack } from './resident-evil-3/pack.js';
+import { re3Source } from './resident-evil-3/source.js';
 import { shPack } from './silent-hill/pack.js';
 import { shSource } from './silent-hill/source.js';
 import { vsPack } from './vagrant-story/pack.js';
@@ -27,7 +29,7 @@ import { xenogearsSource } from './xenogears/source.js';
 
 const plugin: PluginModule = {
     id: 'ps1',
-    packs: [ccPack, vsPack, lomPack, sotnPack, fftPack, ctPack, xenogearsPack, ff7Pack, shPack, re2Pack, ff9Pack, mgsPack].map(withNamedConditions),
-    sources: [ccSource, vsSource, lomSource, sotnSource, fftSource, ctSource, xenogearsSource, ff7Source, shSource, re2Source, ff9Source, mgsSource],
+    packs: [ccPack, vsPack, lomPack, sotnPack, fftPack, ctPack, xenogearsPack, ff7Pack, shPack, re2Pack, ff9Pack, mgsPack, re3Pack].map(withNamedConditions),
+    sources: [ccSource, vsSource, lomSource, sotnSource, fftSource, ctSource, xenogearsSource, ff7Source, shSource, re2Source, ff9Source, mgsSource, re3Source],
 };
 export default plugin;

@@ -16,7 +16,8 @@ import { re2PageOf } from './pages.js';
 import { re2KnownIn } from './pins.js';
 import { re2WorldOf, type Re2World } from './playthrough.fixtures.js';
 import { readScreen, RUNS, snapshotsIn } from './runs.fixtures.js';
-import { RE2_ROOM_HEADER_BYTES, RE2_STEP_BYTES, re2FoundIn, re2MayBe, re2ScriptParts, re2ScriptsIn, type Re2Found, type Re2Known } from './scripts.js';
+import { re2MayBe, type Re2Known } from './branches.js';
+import { RE2_ROOM_HEADER_BYTES, RE2_STEP_BYTES, re2FoundIn, re2ScriptParts, re2ScriptsIn, type Re2Found } from './scripts.js';
 import { re2RoomOf } from './steps.js';
 import { re2ThingLabel } from './things.js';
 

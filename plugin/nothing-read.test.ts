@@ -34,6 +34,8 @@ import { MGS_BUILDS, MGS_RAM } from './metal-gear-solid/addresses.js';
 import { seedMgsConsole } from './metal-gear-solid/console.fixtures.js';
 import { RE2_BUILDS } from './resident-evil-2/addresses.js';
 import { seedRe2Console } from './resident-evil-2/console.fixtures.js';
+import { RE3_BUILD } from './resident-evil-3/addresses.js';
+import { seedRe3Console } from './resident-evil-3/console.fixtures.js';
 import { SH_BUILDS, SH_GAME_STATE, SH_SYS_STATE } from './silent-hill/addresses.js';
 import { seedShConsole } from './silent-hill/console.fixtures.js';
 import { VS_ADDR, VS_SLOT0, VS_US_BUILD } from './vagrant-story/addresses.js';
@@ -136,6 +138,14 @@ const SCREENS: Readonly<Record<string, readonly Screen[]>> = {
             return psx;
         }],
     ]),
+    'resident-evil-3': [
+        ['boot', 'title', () => consolePsx(RE3_BUILD)],
+        ['title', 'title', () => {
+            const psx = seedRe3Console();
+            psx.setSystem(0);
+            return psx;
+        }],
+    ],
 };
 
 /* Each list of enemies in Ref, as the map build writes it */

@@ -11,7 +11,7 @@ yarn run check   # typecheck, lint:caps, tests (in the core's own sandbox), buil
 yarn check-and-commit -m "type(scope): description" <path>...
 ```
 
-Built against `@mabelguide/sdk` ^0.56.0, which is also its `minSdk`: an app with an older sdk doesn't take this version, for any of
+Built against `@mabelguide/sdk` ^0.59.0, which is also its `minSdk`: an app with an older sdk doesn't take this version, for any of
 its games. It says to update the app, and keeps the version it has.
 
 Each game's registry entry (title, capabilities, location names, hints) is committed in
@@ -37,6 +37,7 @@ from their own PlayStation disc dumps and never committed.
 | [Resident Evil 2](plugin/resident-evil-2/README.md) | `SLUS-00421.d2ff1b37` (unit), `SLUS-00592.666d3824` (unit) | 2D surfaces · multi-floor | pan/zoom, 2D rotate | player (heading+room) | exits, items, auto-hide, notes | items (full)+gear+game icons; missions (main) | ref (8), chips |
 | [Final Fantasy IX](plugin/final-fantasy-ix/README.md) | `SLUS-01251.44df2df8` (shared saves), `SLUS-01295.44df2df8` (unit), `SLUS-01296.44df2df8` (unit), `SLUS-01297.44df2df8` (shared saves) | Textured 2D · per-room | pan/zoom, 2D rotate | player (heading+room) | exits, items, objectives, POIs, auto-hide, notes | items (full)+gear+game icons; missions (main+side+collectibles) | ref (3), chips |
 | [Metal Gear Solid](plugin/metal-gear-solid/README.md) | `SLUS-00594.b8fabd8e` (shared saves), `SLUS-00776.b8fabd8e` (shared saves) | Textured 2D · multi-floor | pan/zoom, 2D rotate | player (heading+room), enemies (dots) | exits, items, POIs, auto-hide, notes | items (full)+gear+game icons; missions (main) | ref (3), chips |
+| [Resident Evil 3: Nemesis](plugin/resident-evil-3/README.md) | `SLUS-00923.54c92e07` (unit) | 2D surfaces · multi-floor | pan/zoom, 2D rotate | player (heading+room) | exits, items, auto-hide, notes | items (full)+gear+game icons; missions (main) | ref (8), chips |
 
 <!-- mabel:support-table:end -->
 

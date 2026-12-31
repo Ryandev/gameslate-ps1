@@ -1,11 +1,17 @@
-import { extent } from '@mabelguide/sdk';
+import { extent, type MapLandmark } from '@mabelguide/sdk';
 import type { Re2Page } from './pages.js';
-import type { Re2Pin } from './pins.js';
 
 /*
  * Where the pins of things are drawn. The game gives the spot to stand on, which on its small pages is often on a wall's line, or
  * on another thing's: each goes to the nearest dot of its room's floor that has floor round it and no other pin close by.
  */
+
+/** What a pin has to have to be set out: its page, and whose it is, for two of different stories are never there together. */
+export interface Re2SetPin {
+    readonly page: Re2Page;
+    readonly mark: MapLandmark;
+    readonly stories: readonly string[];
+}
 
 interface Dot {
     readonly x: number;
@@ -44,12 +50,12 @@ export const re2BestOn = (floor: readonly Re2FloorDot[], at: Dot): Dot =>
         return cost < best.cost ? { dot, cost } : best;
     }, { dot: at, cost: Infinity }).dot;
 
-const isTogether = (a: Re2Pin, b: Re2Pin): boolean => a.page.floor === b.page.floor && a.stories.some(s => b.stories.includes(s));
-const dotOf = ({ mark: { world } }: Re2Pin): Dot => ({ x: world[0], y: world[2] });
+const isTogether = (a: Re2SetPin, b: Re2SetPin): boolean => a.page.floor === b.page.floor && a.stories.some(s => b.stories.includes(s));
+const dotOf = ({ mark: { world } }: Re2SetPin): Dot => ({ x: world[0], y: world[2] });
 
 /** `pins` with every thing on its room's floor and clear of the others that a story has on the page. Doors stay where they are. */
-export function re2SetOut(pins: readonly Re2Pin[], floorOf: Re2FloorOf): Re2Pin[] {
-    const isDoor = ({ mark }: Re2Pin): boolean => mark.category === 'doors';
+export function re2SetOut<Pin extends Re2SetPin>(pins: readonly Pin[], floorOf: Re2FloorOf): Pin[] {
+    const isDoor = ({ mark }: Pin): boolean => mark.category === 'doors';
     const placed = pins.filter(isDoor);
     const things = pins.filter(pin => !isDoor(pin)).map(pin => {
         const at = dotOf(pin);
@@ -58,7 +64,7 @@ export function re2SetOut(pins: readonly Re2Pin[], floorOf: Re2FloorOf): Re2Pin[
         const [first = at, ...rest] = bestFirst(floorOf(pin.page), at);
         /* the first that is clear of the other pins, or in a full room the clearest */
         const best = rest.filter(dot => away(dot, first) <= FURTHEST).reduce<Dot>((chosen, dot) => (room(chosen) >= room(dot) ? chosen : dot), first);
-        const moved: Re2Pin = { ...pin, mark: { ...pin.mark, world: [best.x, 0, best.y] } };
+        const moved: Pin = { ...pin, mark: { ...pin.mark, world: [best.x, 0, best.y] } };
         placed.push(moved);
         return moved;
     });

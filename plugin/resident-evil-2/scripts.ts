@@ -1,4 +1,5 @@
 import { append, extent, guard, type Bytes } from '@mabelguide/sdk';
+import { re2BranchesOf, re2TestAt, type Re2BranchSteps, type Re2Test, type Re2When } from './branches.js';
 
 /*
  * What a room's own scripts put in it, from the room's file on the disc. A script is a row of steps, each a number and as
@@ -12,8 +13,6 @@ export const RE2_STEP_BYTES: readonly number[] = [
     6, 1, 1, 3, 1,
 ];
 const STEP = { filler: 0x00, end: 0x01, when: 0x06, otherwise: 0x07, test: 0x21, set: 0x22, door: 0x3b, thing: 0x4e, doorCornered: 0x68, thingCornered: 0x69 } as const;
-/** Steps that ask something other than a mark: whatever they ask, the answer isn't known here. */
-const OTHER_TESTS: readonly number[] = [0x1c, 0x23, 0x3e, 0x5e];
 /** Both scripts of a room, among the file's list of what it holds. */
 const HEADER = { parts: 8, count: 23, scripts: [16, 17] } as const;
 export const RE2_ROOM_HEADER_BYTES = HEADER.parts + 4 * HEADER.count;
@@ -21,18 +20,6 @@ export const RE2_ROOM_HEADER_BYTES = HEADER.parts + 4 * HEADER.count;
 const CORNERS_MORE = 8;
 const FIELDS = { level: 4, area: 6, item: 14, count: 16, mark: 18, toStage: 22, toRoom: 23, lock: 29, key: 30, arriveX: 14, arriveY: 16, arriveZ: 18, arriveLevel: 25 } as const;
 const HAS_LOCK = 0x80;
-
-/** One test of a mark, by the game's numbers for the bank and the mark. */
-export interface Re2Test {
-    readonly bank: number;
-    readonly mark: number;
-    readonly value: number;
-}
-/** A step is run when all of these are so, or, for the other branch, when not all are. Null is a test not known here. */
-export interface Re2When {
-    readonly isOther: boolean;
-    readonly tests: readonly (Re2Test | null)[];
-}
 
 interface Placed {
     /** The middle of the area it is reached from. */
@@ -122,25 +109,7 @@ function foundIn(step: Bytes, when: readonly Re2When[]): Re2Found[] {
     return [exit, { ...areaOf(step, isCornered), level: exit.level, when, to, kind: 'door', lock: lock & ~HAS_LOCK, key }];
 }
 
-const markAt = (script: Bytes, at: number): Re2Test => ({ bank: script.readUInt8(at + 1), mark: script.readUInt8(at + 2), value: script.readUInt8(at + 3) });
-
-/** The tests a branch begins with. */
-function testsAt(script: Bytes, from: number, to: number): (Re2Test | null)[] {
-    const tests: (Re2Test | null)[] = [];
-    let at = from;
-    while (at < to) {
-        const kind = script.readUInt8(at);
-        if (kind === STEP.test) tests.push(markAt(script, at));
-        else if (OTHER_TESTS.includes(kind)) tests.push(null);
-        else break;
-        at += RE2_STEP_BYTES[kind] ?? NaN;
-    }
-    return tests;
-}
-
-interface Branch extends Re2When {
-    readonly to: number;
-}
+const BRANCHES: Re2BranchSteps = { when: STEP.when, otherwise: STEP.otherwise, test: STEP.test, otherTests: [0x1c, 0x23, 0x3e, 0x5e], bytes: RE2_STEP_BYTES };
 
 /** One script: what it puts in the room, and the scripts it starts, at once or when the player does something. */
 interface Script {
@@ -162,7 +131,7 @@ function readScript(part: Bytes, from: number, to: number, isLast: boolean): Scr
     const found: Re2Found[] = [];
     const sets: Re2Set[] = [];
     const starts: number[] = [];
-    let branches: Branch[] = [];
+    const branches = re2BranchesOf(part, BRANCHES);
     let at = from;
     let lastStep: number | undefined;
     while (at < to) {
@@ -170,26 +139,17 @@ function readScript(part: Bytes, from: number, to: number, isLast: boolean): Scr
         const kind = part.readUInt8(here);
         const bytes = RE2_STEP_BYTES[kind];
         guard(bytes !== undefined && here + bytes <= to, () => `a script goes wrong at ${here}: step ${kind}`);
-        branches = branches.filter(b => here < b.to);
         const after = here + bytes;
-        if (kind === STEP.when) {
-            const end = after + part.readUInt16LE(here + 2);
-            branches.push({ to: end, isOther: false, tests: testsAt(part, after, end) });
-        } else if (kind === STEP.otherwise) {
-            /* it is the last step of the branch it is the other of */
-            const first = branches.filter(b => b.to === after).at(-1);
-            guard(first !== undefined, () => `an other branch of nothing at ${here}`);
-            branches = [...branches.filter(b => b !== first), { to: here + part.readUInt16LE(here + 2), isOther: true, tests: first.tests }];
-        } else {
-            const when = branches.map(({ isOther, tests }) => ({ isOther, tests }));
+        if (!branches.enter(here)) {
+            const when = branches.now();
             append(found, foundIn(part.subarray(here, after), when));
-            if (kind === STEP.set) sets.push({ ...markAt(part, here), when });
+            if (kind === STEP.set) sets.push({ ...re2TestAt(part, here), when });
         }
         append(starts, startedBy(part.subarray(here, after)));
         at = after;
         if (kind !== STEP.filler) lastStep = kind;
         /* the last script of a part is followed by bytes that are none of its; an end inside a branch isn't the script's */
-        if (isLast && kind === STEP.end && branches.length === 0) break;
+        if (isLast && kind === STEP.end && branches.now().length === 0) break;
     }
     return { found, sets, starts, from, end: at, lastStep };
 }
@@ -220,25 +180,3 @@ function runIn(parts: readonly Bytes[]): Script[] {
 export const re2FoundIn = (parts: readonly Bytes[]): Re2Found[] => runIn(parts).flatMap(s => s.found);
 /** The marks they set and clear. */
 export const re2SetsIn = (parts: readonly Bytes[]): Re2Set[] => runIn(parts).flatMap(s => s.sets);
-
-/** Marks whose value is known: undefined for one that isn't. */
-export type Re2Known = (bank: number, mark: number) => number | undefined;
-
-/** What each test comes to; undefined for one that isn't known. */
-const answersTo = (tests: Re2When['tests'], known: Re2Known): (boolean | undefined)[] =>
-    tests.map(t => {
-        const value = t && known(t.bank, t.mark);
-        return t === null || value === undefined || value === null ? undefined : value === t.value;
-    });
-
-/** Whether a step is run whatever the marks that aren't known are. */
-export const re2IsSure = (when: readonly Re2When[], known: Re2Known): boolean =>
-    when.every(({ isOther, tests }) => (isOther ? answersTo(tests, known).includes(false) : answersTo(tests, known).every(a => a === true)));
-
-/** Whether a step may be run at all, whatever the marks that aren't known are. */
-export function re2MayBe(when: readonly Re2When[], known: Re2Known): boolean {
-    return when.every(({ isOther, tests }) => {
-        const answers = answersTo(tests, known);
-        return isOther ? tests.length === 0 || answers.some(a => a !== true) : !answers.includes(false);
-    });
-}

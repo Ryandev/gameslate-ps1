@@ -2,7 +2,8 @@ import { Bytes } from '@mabelguide/sdk';
 import type { PsxDisc } from '../psx-iso.js';
 import { RE2_BUILDS, RE2_OTHERS } from './addresses.js';
 import { re2KnownIn } from './pins.js';
-import { RE2_ROOM_HEADER_BYTES, RE2_STEP_BYTES, re2ScriptParts, re2ScriptsIn, type Re2Known } from './scripts.js';
+import type { Re2Known } from './branches.js';
+import { RE2_ROOM_HEADER_BYTES, RE2_STEP_BYTES, re2ScriptParts, re2ScriptsIn } from './scripts.js';
 
 /*
  * A game of Resident Evil 2 played by its rooms' own scripts, for the tests that have the discs: which rooms can be come to,

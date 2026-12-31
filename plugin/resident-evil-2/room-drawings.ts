@@ -23,16 +23,18 @@ interface Inks {
     readonly steps: string;
 }
 const DOORS = { door: '#e8c65a' } as const;
-const INKS: Readonly<Record<'outline' | 'been' | 'here', Inks>> = {
+/** How a room is drawn: known of only, been in, or with the player in it. */
+export type RoomInk = 'outline' | 'been' | 'here';
+const INKS: Readonly<Record<RoomInk, Inks>> = {
     outline: { ...DOORS, floor: '#161d29', raised: '#1a2331', furniture: '#121822', wall: '#2c3646', edge: '#46546a', steps: '#46546a' },
     been: { ...DOORS, floor: '#1f3a5c', raised: '#2a4c76', furniture: '#152639', wall: '#4d6480', edge: '#9dbbdc', steps: '#9dbbdc' },
     here: { ...DOORS, floor: '#2f5f8f', raised: '#3b75ad', furniture: '#1d3a57', wall: '#7f9dbd', edge: '#e3f0ff', steps: '#e3f0ff' },
 };
-function inksOf(look: Re2Look, isHalves: boolean): Inks {
+function inksOf(look: Re2Look, isHalves: boolean): RoomInk {
     /* the room in two halves has this look only with the player in it, once both were been in */
-    if (isHalves && look === RE2_LOOKS.changedBeen) return INKS.here;
-    if (look === RE2_LOOKS.here || look === RE2_LOOKS.changedHere || look === RE2_LOOKS.otherHalfHere) return INKS.here;
-    return look === RE2_LOOKS.outline || look === RE2_LOOKS.changedOutline ? INKS.outline : INKS.been;
+    if (isHalves && look === RE2_LOOKS.changedBeen) return 'here';
+    if (look === RE2_LOOKS.here || look === RE2_LOOKS.changedHere || look === RE2_LOOKS.otherHalfHere) return 'here';
+    return look === RE2_LOOKS.outline || look === RE2_LOOKS.changedOutline ? 'outline' : 'been';
 }
 
 /** How far apart steps are drawn, in pixels of the page. */
@@ -134,17 +136,27 @@ export function re2RealDots(plan: Re2Plan): Re2FloorDot[] {
 
 const ORDER: readonly (keyof Inks)[] = ['wall', 'floor', 'raised', 'furniture', 'edge', 'steps', 'door'];
 
-export function re2RealDrawing(floor: number, plans: readonly Re2PlacedPlan[], cut: Re2Cut): FloorplanDrawingOutput {
+/** A cell of a room, and how the room is drawn in it. */
+export interface RoomCell {
+    readonly id: string;
+    readonly ink: RoomInk;
+}
+
+export const re2RealDrawing = (floor: number, plans: readonly Re2PlacedPlan[], cut: Re2Cut): FloorplanDrawingOutput =>
+    roomsDrawing(plans, cut, piece => re2CellsOf(floor, piece).map(({ id, drawn }) => ({ id, ink: inksOf(drawn.look, re2IsHalves(floor, piece)) })));
+
+/** The rooms of a floor, each drawn once for every cell it has. */
+export function roomsDrawing(plans: readonly Re2PlacedPlan[], cut: Re2Cut, cellsOf: (piece: number) => readonly RoomCell[]): FloorplanDrawingOutput {
     const parts = plans.flatMap(p => partsOf(p, cut));
-    guard(parts.length > 0, () => `no room of page ${floor} has a floor`);
+    guard(parts.length > 0, 'no room of the page has a floor');
     const layers: FloorplanDrawingOutput['layers'][number][] = [];
     for (const part of ORDER) {
-        for (const inks of Object.values(INKS)) {
-            const on = parts.filter(p => p.part === part).flatMap(p => re2CellsOf(floor, p.piece).filter(c => inksOf(c.drawn.look, re2IsHalves(floor, p.piece)) === inks).map(c => ({ ...p, cell: c.id })));
+        for (const ink of ['outline', 'been', 'here'] as const) {
+            const on = parts.filter(p => p.part === part).flatMap(p => cellsOf(p.piece).filter(c => c.ink === ink).map(c => ({ ...p, cell: c.id })));
             const [first] = on;
             if (!first) continue;
             const paths = { paths: on.map(p => p.path), cells: on.map(p => p.cell) };
-            append(layers, [first.isLine ? { ...paths, stroke: inks[part], strokeWidth: part === 'steps' ? EDGE.steps : EDGE.stroke } : { ...paths, fill: inks[part], fillRule: 'evenodd' as const }]);
+            append(layers, [first.isLine ? { ...paths, stroke: INKS[ink][part], strokeWidth: part === 'steps' ? EDGE.steps : EDGE.stroke } : { ...paths, fill: INKS[ink][part], fillRule: 'evenodd' as const }]);
         }
     }
     return { width: cut.width, height: cut.height, layers };
