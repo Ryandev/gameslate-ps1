@@ -1,5 +1,6 @@
 import { guardNotNull, type Condition, type MapLandmark } from '@mabelguide/sdk';
 import { FF7_BOSS_FIGHTS, ff7BossPinId, type Ff7BossFight } from './boss-fights.js';
+import { ff7Marked } from './find-pins.js';
 import type { FieldPoint } from './field-file.js';
 import { ff7PersonSpots } from './field-finds.js';
 import { ff7StepDone, ff7StepFight, ff7StepReached } from './guide.js';
@@ -13,15 +14,30 @@ export interface Ff7BossTold {
     readonly from: Condition | undefined;
     /** None where nothing in the save shows it. */
     readonly over: Condition | undefined;
+    /** When it is gone for somebody who never had it. */
+    readonly missed: Condition | undefined;
 }
 
-export function ff7BossTold({ id, step, quest, tip, over }: Ff7BossFight): Ff7BossTold {
+const storyAt = (gte: number): Condition => ({ counter: 'storyProgress', gte });
+
+/** Past it, and never fought: one that was won stays, as beaten. */
+function missedOf({ mark, gone }: Pick<Ff7BossFight, 'mark' | 'gone'>): Condition | undefined {
+    if (gone === undefined || mark === undefined) return undefined;
+    return { all: [typeof gone === 'number' ? storyAt(gone) : ff7Marked(gone), { not: ff7Marked(mark) }] };
+}
+
+function overOf({ step, over, mark }: Pick<Ff7BossFight, 'step' | 'over' | 'mark'>): Condition | undefined {
+    if (mark !== undefined) return ff7Marked(mark);
+    if (over !== undefined) return storyAt(over);
+    return step === undefined ? undefined : ff7StepDone(step);
+}
+
+export function ff7BossTold({ id, step, quest, tip, ...ends }: Ff7BossFight): Ff7BossTold {
     const [entry] = COLLECTIONS.flatMap(list => list.entries).filter(e => e.id === quest);
     const status = quest === undefined ? null : ff7SideStatus(quest);
     const how = tip ?? (step === undefined ? entry?.how : ff7StepFight(step)?.tip);
     guardNotNull(how, () => `nothing says how to win the fight ${id}`);
-    const done = over === undefined ? (step === undefined ? status?.done : ff7StepDone(step)) : { counter: 'storyProgress', gte: over };
-    return { tip: how, from: step === undefined ? status?.revealWhen : ff7StepReached(step), over: done };
+    return { tip: how, from: step === undefined ? status?.revealWhen : ff7StepReached(step), over: overOf({ step, ...ends }) ?? status?.done, missed: missedOf(ends) };
 }
 
 /** The pins of the fights in this field: the name and how to win once the player has come to that point of the story. */
@@ -32,7 +48,7 @@ export function ff7BossPins(field: number, script: Uint8Array, placeOf: (spot: F
     return here.map(fight => {
         const spot = spots[fight.person]?.[fight.spot ?? 0];
         guardNotNull(spot, () => `field ${field} has nobody where the fight ${fight.id} is`);
-        const { tip, from, over } = ff7BossTold(fight);
+        const { tip, from, over, missed } = ff7BossTold(fight);
         return {
             id: ff7BossPinId(fight.id),
             label: fight.label,
@@ -42,6 +58,7 @@ export function ff7BossPins(field: number, script: Uint8Array, placeOf: (spot: F
             tint: 'red',
             context: tip,
             ...(over === undefined ? {} : { collectedBy: over }),
+            ...(missed === undefined ? {} : { hiddenWhen: missed }),
             ...(from === undefined ? {} : { revealWhen: from, contextRevealWhen: from }),
         };
     });

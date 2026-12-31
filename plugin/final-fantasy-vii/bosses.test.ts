@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { FF7_BOSS_FIGHTS, FF7_FIGHTS_WITHOUT_A_PIN, FF7_UNNAMED } from './boss-fights.js';
 import { ff7BossPins, ff7BossTold } from './bosses.js';
 import { FF7_BOSSES } from './enemy-names.js';
-import { stateAt } from './guide.fixtures.js';
+import { stateAt, withMarks } from './guide.fixtures.js';
 import { peopleBytes, u16 } from './field.fixtures.js';
 import { ff7Pack } from './pack.js';
 import { FF7_STEP_SHOWN } from './steps.js';
@@ -46,6 +46,33 @@ describe('Final Fantasy VII: the great fights on the Map', () => {
         expect(ff7BossPins(126, peopleBytes(people), asPlace)).toEqual([]);
         expect(() => ff7BossPins(125, peopleBytes([[[]]]), asPlace)).toThrow(/field 125 has nobody where the fight guard_scorpion is/);
         expect(ff7Pack.catalogue.pinCategories?.find(c => c.id === 'bosses')).toMatchObject({ doneWord: 'Beaten' });
+    });
+
+    const TURKS = { index: 385, bit: 3 };
+    const WRECK = { index: 391, bit: 4 };
+    const RAID_OVER = { index: 1152, bit: 2 };
+    const SCHIZO = { index: 134, bit: 2 };
+    it.each([
+        ['turks_gongaga', 598, [], 'open'], ['turks_gongaga', 598, [TURKS], 'beaten'], ['turks_gongaga', 599, [], 'gone'], ['turks_gongaga', 1600, [TURKS], 'beaten'],
+        ['turks_wreck', 1300, [], 'open'], ['turks_wreck', 1300, [WRECK], 'beaten'], ['turks_wreck', 1700, [RAID_OVER], 'gone'], ['turks_wreck', 1700, [RAID_OVER, WRECK], 'beaten'],
+        ['schizo', 700, [], 'open'], ['schizo', 700, [SCHIZO], 'beaten'],
+    ] as const)('FF7-38: %s at %i with %o is %s, wherever the player stands', (id, story, marks, expected) => {
+        const fight = FF7_BOSS_FIGHTS.find(f => f.id === id);
+        if (!fight) throw new Error(id);
+        const [pin] = ff7BossPins(fight.field, peopleBytes(Array.from({ length: fight.person + 1 }, () => [placed(1, 2, 3)])), asPlace);
+        for (const field of [0, 517, 545, 700, fight.field]) {
+            const state = withMarks(stateAt(story, `field-${field}`), ...marks);
+            const isMet = (condition: Condition | undefined): boolean => condition !== undefined && evaluate(condition, state, createEvaluationContext(ff7Pack.catalogue, state)) === 'met';
+            expect(isMet(pin?.collectedBy) ? 'beaten' : isMet(pin?.hiddenWhen) ? 'gone' : 'open', `in ${field}`).toBe(expected);
+        }
+    });
+
+    /* two fights of one step each end by themselves; every other fight is over with its own step */
+    it('FF7-38: no two fights share what shows them beaten', () => {
+        const ends = FF7_BOSS_FIGHTS.map(f => [f.id, JSON.stringify(ff7BossTold(f).over)] as const);
+        expect(ends.filter(([, over], i) => over !== undefined && ends.findIndex(([, other]) => other === over) !== i).map(([id]) => id)).toEqual([]);
+        const steps = FF7_BOSS_FIGHTS.flatMap(f => f.step ?? []);
+        expect(steps.filter((step, i) => steps.indexOf(step) !== i)).toEqual(['step_top_floor_fights']);
     });
 
     it('FF7-38: the fights without a pin are few, and each has its reason', () => {

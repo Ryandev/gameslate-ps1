@@ -25,7 +25,7 @@ import { ff7BitsAskedFor, ff7MarkOrders, type Ff7MarkOrder } from './mark-orders
 import { ff7Pack } from './pack.js';
 import { FF7_REGISTRY_LOCATIONS, ff7IsWorldField, ff7FieldLocation } from './places.js';
 import { FF7_STEP_GOALS } from './step-goals.js';
-import { FF7_STEP_SHOWN, FF7_TRAIN_OVER } from './steps.js';
+import { FF7_STEP_PLACE, FF7_STEP_SHOWN, FF7_TRAIN_OVER } from './steps.js';
 import { FF7_STORY_POINTS } from './story.js';
 import { ff7Entrances, ff7ScriptedGround, readFf7MeshScripts } from './world-entrances.js';
 import { ff7WorldNames } from './world-map.js';
@@ -50,6 +50,18 @@ const ROCKET = { codeRoom: 566, howItWent: [4, 5, 6, 7].map(bit => ff7MarkKey({ 
 const DECOMP_BOOT = { name: 'SCUS_941.63', sha1: 'a95e8b16b97071203b953bb81a33980509262f30' } as const;
 /** The part of the ground's corners that must lie on the picture, over the whole disc. */
 const MOST_OF_THEM = 0.8;
+
+/** Where the way out leads that Next marks, by its step: the slots in `step-goals.ts` are only numbers. */
+const FF7_WAYS_OUT_LEAD_TO: Readonly<Record<string, number>> = {
+    step_station_guards: 117, step_reactor1_down: 121, step_reactor1_escape: 136, step_sector8_streets: 134, step_sector5_town: 172,
+    step_leave_at_night: 191, step_market_leads: 205, step_market_extras: 202, step_train_graveyard: 145, step_pillar: 159, step_hq_63_64: 247,
+    step_blood_trail: 266, step_kalm_leave: 2, step_chocobo_farm: 345, step_mythril_mine: 350, step_junon_beach: 429, step_junon_night: 428,
+    step_costa_del_sol: 444, step_mt_corel: 459, step_chocobo_race: 511, step_gongaga: 519, step_shinra_mansion: 299, step_rocket_plane: 558,
+    step_temple_maze: 606, step_temple_clock: 610, step_sleeping_forest: 619, step_forgotten_capital: 636, step_shell_climb: 627,
+    step_valley_cave: 629, step_icicle_inn: 655, step_holzoff: 686, step_gaea_upper: 699, step_crater_path: 701, step_crater_wind: 710,
+    step_junon_wake: 397, step_corel_train: 461, step_corel_thanks: 455, step_junon_reactor: 418, step_capital_return: 635, step_key_to_crystal: 635,
+    step_raid_ducts: 733, step_final_split: 752,
+};
 
 /** How far off the ground a thing may lie, in a field's units: a person is some 300 tall. */
 const A_STEP = 40;
@@ -277,6 +289,27 @@ describe.runIf(file !== undefined)('Final Fantasy VII: a real disc', () => {
             /* two steps may go to one door */
             expect(drawn.sort()).toEqual([...new Set(steps.map(s => `${s.locationId} ${s.pinId}`))].sort());
             expect(inTheAir).toEqual(FF7_GOALS_OFF_THE_GROUND);
+        });
+    });
+
+    it('FF7-37: the way out Next marks leads where the step goes', () => {
+        withDisc(disc => {
+            const discs = new Ff7Discs([disc]);
+            const leads = Object.entries(FF7_STEP_GOALS).flatMap(([step, goal]) => {
+                if (!('exit' in goal)) return [];
+                const field = discs.fields.get(Number(FF7_STEP_PLACE[step]));
+                const way = field && readFf7Field(readFf7File(disc, field.floor)).exits.find(e => e.slot === goal.exit);
+                return [[step, way?.toField]];
+            });
+            expect(Object.fromEntries(leads)).toEqual(FF7_WAYS_OUT_LEAD_TO);
+        });
+    });
+
+    it('FF7-38: the first of the five masters is weak to wind, as his tip says, and the others to nothing', () => {
+        withDisc(disc => {
+            const { actors } = ff7EnemyNotes(readFf7Enemies(new Ff7Discs([disc]).file(FF7_FIGHTS_FILE)));
+            const masters = ['Gorkii', 'Shake', 'Chekhov', 'Staniv', 'Godo'].map(name => Object.entries(actors).filter(([, card]) => card.name === name).map(([, card]) => card.weakTo ?? []));
+            expect(masters).toEqual([[['Wind']], [[]], [[]], [[]], [[]]]);
         });
     });
 

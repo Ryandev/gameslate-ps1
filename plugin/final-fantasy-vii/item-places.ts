@@ -1,3 +1,6 @@
+import type { Condition } from '@mabelguide/sdk';
+import { ff7FieldLocation } from './places.js';
+
 /*
  * The places a thing can be had at, in the order the story comes to them, for an item's card (FF7-35). A place is
  * told only from the story number it is reached at. The names are ours or the game's own names of towns.
@@ -9,21 +12,32 @@ export interface Ff7ItemPlace {
     readonly from: number;
     /** Out of reach from this number on, for good or for most of the game: nothing there is worth pointing at. */
     readonly until?: number;
+    /** While this holds one can be there all the same. */
+    readonly unless?: Condition;
     readonly fields: readonly (readonly [first: number, last: number])[];
 }
 
-const place = (at: string, name: string, from: number, fields: Ff7ItemPlace['fields'], until?: number): Ff7ItemPlace => ({
+const place = (at: string, name: string, from: number, fields: Ff7ItemPlace['fields'], until?: number, unless?: Condition): Ff7ItemPlace => ({
     at: `${at} ${name}`,
     name: name.charAt(0).toUpperCase() + name.slice(1),
     from,
     fields,
     ...(until === undefined ? {} : { until }),
+    ...(unless === undefined ? {} : { unless }),
 });
 
 /** Midgar's gates shut behind the party. */
 const MIDGAR_LEFT = 335;
-/** The gate to Sector 5 can be opened again with the key from Bone Village. */
+/** The gate to Sector 5 can be opened again with the key from Bone Village, and the way goes on to Wall Market. */
+const WITH_THE_KEY: Condition = { has: 'key_29' };
 const RAID = 1601;
+/** The cave's last fight leaves this number, and from it on the door says that only Bugenhagen can open it, who no longer stands there. */
+const GI_CAVE_LEFT = 514;
+const GI_CAVE = [546, 550] as const;
+/** What lies there can still be taken on the way out of it. */
+const IN_THE_GI_CAVE: Condition = { any: Array.from({ length: GI_CAVE[1] - GI_CAVE[0] + 1 }, (_, i) => ({ at: ff7FieldLocation(GI_CAVE[0] + i) })) };
+/** From this number on the ladder at the foot of the cliff takes nobody up: what is said there changes, and the climb is no longer asked for. */
+const CLIFF_CLIMBED = 999;
 
 export const FF7_ITEM_PLACES: readonly Ff7ItemPlace[] = [
     place('in', 'the first reactor', 1, [[116, 125]], 33),
@@ -32,9 +46,9 @@ export const FF7_ITEM_PLACES: readonly Ff7ItemPlace[] = [
     place('in', 'the Sector 7 slums', 63, [[148, 157]], 236),
     place('in', 'the train tunnel and the pipes above Sector 4', 117, [[161, 169]], 140),
     place('in', 'the fifth reactor', 117, [[126, 132]], 140),
-    place('in', 'the Sector 5 slums', 158, [[170, 190]]),
-    place('in', 'the park of Sector 6', 176, [[191, 194]]),
-    place('in', 'Wall Market', 188, [[195, 205]]),
+    place('in', 'the Sector 5 slums', 158, [[170, 190]], MIDGAR_LEFT, WITH_THE_KEY),
+    place('in', 'the park of Sector 6', 176, [[191, 194]], MIDGAR_LEFT, WITH_THE_KEY),
+    place('in', 'Wall Market', 188, [[195, 205]], MIDGAR_LEFT, WITH_THE_KEY),
     place('in', 'Don Corneo’s mansion', 191, [[206, 211]], MIDGAR_LEFT),
     place('in', 'the sewers', 206, [[212, 213]], MIDGAR_LEFT),
     place('in', 'the train graveyard', 212, [[144, 145]], MIDGAR_LEFT),
@@ -53,7 +67,7 @@ export const FF7_ITEM_PLACES: readonly Ff7ItemPlace[] = [
     place('in', 'Corel Prison', 446, [[471, 482]]),
     place('in', 'Gongaga', 469, [[514, 524]]),
     place('in', 'Cosmo Canyon', 469, [[525, 545]]),
-    place('in', 'the Cave of the Gi', 502, [[546, 550]]),
+    place('in', 'the Cave of the Gi', 502, [GI_CAVE], GI_CAVE_LEFT, IN_THE_GI_CAVE),
     place('in', 'Nibelheim', 523, [[270, 296]]),
     place('in', 'the Shinra mansion', 523, [[297, 310]]),
     place('on', 'Mt. Nibel', 523, [[311, 321]]),
@@ -68,7 +82,7 @@ export const FF7_ITEM_PLACES: readonly Ff7ItemPlace[] = [
     place('in', 'the cave behind the Forgotten Capital', 677, [[628, 629]]),
     place('in', 'Icicle Inn', 677, [[650, 657]]),
     place('on', 'the Great Glacier', 677, [[658, 684]]),
-    place('on', 'Gaea’s Cliff', 677, [[689, 699]]),
+    place('on', 'Gaea’s Cliff', 677, [[689, 699]], CLIFF_CLIMBED),
     place('in', 'the Whirlwind Maze', 677, [[700, 711]], 1000),
     place('in', 'Mideel', 1033, [[712, 713], [717, 722]], 1120),
     place('in', 'Mideel, or what is left of it', 1250, [[714, 714]]),

@@ -2,8 +2,11 @@ import { createEvaluationContext, evaluate, type ReferenceEntry } from '@mabelgu
 import { describe, expect, it } from 'vitest';
 import { stateAt, withMarks } from './guide.fixtures.js';
 import { FF7_ITEM_GUIDE, ff7SourcesOf, ff7WordsOf } from './item-guide.js';
-import { FF7_ITEM_PLACES } from './item-places.js';
+import { FF7_ITEM_PLACES, FF7_SECOND_VISIT, type Ff7ItemPlace } from './item-places.js';
+import { WALKTHROUGH } from './notes/walkthrough.js';
 import { ff7Pack } from './pack.js';
+import { ff7FieldLocation } from './places.js';
+import { FF7_STEP_PLACE } from './steps.js';
 import { FF7_ITEMS } from './things.js';
 
 const { catalogue } = ff7Pack;
@@ -24,6 +27,25 @@ const holds = (when: Parameters<typeof evaluate>[0] | undefined, story: number, 
 };
 const rowsAt = (label: string, story: number, marks: Parameters<typeof withMarks>[1][] = []): string[] => (cardOf(label).rows ?? []).filter(row => holds(row.revealWhen, story, marks)).map(row => row.label);
 const pinAt = (label: string, story: number, marks: Parameters<typeof withMarks>[1][] = []): string | undefined => cardOf(label).pins?.find(pin => holds(pin.when, story, marks))?.pinId;
+
+/** Is there something to pick up at this place, as its cards say: none of it taken, the story at `story`, the player in `field`. */
+function isOpenAt(name: string, story: number, { field = 0, bag = [] }: { readonly field?: number; readonly bag?: readonly string[] } = {}): boolean {
+    const source = FF7_ITEMS.flatMap(i => ff7SourcesOf(i.id)).find(s => s.place.name === name && s.how === 'lying');
+    if (!source) throw new Error(`nothing lies in ${name}`);
+    const state = stateAt(story, ff7FieldLocation(field), bag);
+    return evaluate(source.when, state, createEvaluationContext(catalogue, state)) === 'met';
+}
+
+/** The places a line names, the longest name first, so that "Da-chao, above Wutai" isn't Wutai too. */
+function placesNamed(line: string): Ff7ItemPlace[] {
+    const nameOf = (p: Ff7ItemPlace): string => (p.name === 'Midgar' ? 'under Midgar' : p.name.replace(/^The /, ''));
+    let rest = line;
+    return [...FF7_ITEM_PLACES].sort((a, b) => nameOf(b).length - nameOf(a).length).filter(p => {
+        const isNamed = rest.includes(nameOf(p));
+        rest = rest.replaceAll(nameOf(p), '');
+        return isNamed;
+    });
+}
 
 describe('Final Fantasy VII: what a tap on a thing says', () => {
     it('FF7-35: every thing the game has says what it does and where it is from, but for three it never gives', () => {
@@ -57,7 +79,60 @@ describe('Final Fantasy VII: what a tap on a thing says', () => {
         expect(pinAt('Megalixir', 335)).toBe(first?.pinId);
         expect(pinAt('Megalixir', 335, taken)).toBeUndefined();
         /* what Midgar keeps shut isn't pointed at once it is left */
-        for (const { until, place } of ff7SourcesOf('item_5')) if (place.name === 'The Shinra building') expect(until).toBe(335);
+        for (const { place } of ff7SourcesOf('item_5')) if (place.name === 'The Shinra building') expect(place.until).toBe(335);
+    });
+
+    const KEY = { bag: ['key_29'] };
+    const [IN_THE_CAVE, OUTSIDE] = [{ field: 546 }, { field: 540 }];
+    it.each([
+        ['The Sector 5 slums', 334, {}, true], ['The Sector 5 slums', 340, {}, false], ['The Sector 5 slums', 700, {}, false], ['The Sector 5 slums', 700, KEY, true],
+        ['The park of Sector 6', 334, {}, true], ['The park of Sector 6', 700, {}, false], ['The park of Sector 6', 700, KEY, true],
+        ['Wall Market', 334, {}, true], ['Wall Market', 700, {}, false], ['Wall Market', 700, KEY, true],
+        ['Don Corneo’s mansion', 700, KEY, false],
+        ['The Cave of the Gi', 513, OUTSIDE, true], ['The Cave of the Gi', 514, IN_THE_CAVE, true], ['The Cave of the Gi', 514, OUTSIDE, false],
+        ['Gaea’s Cliff', 998, {}, true], ['Gaea’s Cliff', 999, {}, false],
+        ['The Whirlwind Maze', 999, {}, true], ['The Whirlwind Maze', 1000, {}, false],
+    ] as const)('FF7-35: what lies in %s at %i (%o): to be had %s', (name, story, where, isOpen) => {
+        expect(isOpenAt(name, story, where)).toBe(isOpen);
+    });
+
+    it('FF7-35: a shop in a place that is shut is not on sale', () => {
+        const buster = FF7_ITEMS.filter(i => ff7SourcesOf(i.id).some(s => s.place.name === 'Wall Market' && s.how === 'sold'));
+        expect(buster.length).toBeGreaterThan(5);
+        for (const { label } of buster) expect(rowsAt(label, 500), label).not.toContain('Wall Market');
+    });
+
+    /* lines whose thing the place still gives, and why */
+    const STILL_THERE: Readonly<Record<string, string>> = {
+        step_chocobo_race: 'no script shuts the jockeys’ room; that one is kept out of it later is a guide’s word',
+    };
+    it('FF7-35: what the walkthrough says is lost for good lies in a place that shuts', () => {
+        const held = WALKTHROUGH.flatMap(c => c.steps).flatMap(({ id, missable = [] }) => missable.flatMap(({ what }) => {
+            const at = FF7_STEP_PLACE[id];
+            const isHere = ({ fields }: Ff7ItemPlace): boolean => fields.some(([first, last]) => typeof at === 'number' && first <= at && at <= last);
+            const named = FF7_ITEMS.filter(i => what.includes(i.label)).flatMap(i => ff7SourcesOf(i.id)).filter(s => s.how === 'lying');
+            const here = named.find(s => isHere(s.place) || (id === 'step_raid_hq' && s.place === FF7_SECOND_VISIT));
+            return here ? [{ id, shuts: here.place.until !== undefined }] : [];
+        }));
+        expect(held.length).toBeGreaterThanOrEqual(15);
+        expect(held.map(h => h.id)).toEqual(expect.arrayContaining(['step_cave_gi', 'step_gaea_lower', 'step_temple_maze', 'step_junon_reactor', 'step_raid_hq']));
+        expect(held.filter(h => !h.shuts).map(h => h.id)).toEqual(Object.keys(STILL_THERE));
+    });
+
+    it('FF7-35: what a card says at once names one place, and each later one waits for the story', () => {
+        const several = (line: string): boolean => placesNamed(line).length > 1;
+        /* how the line read that this is here for */
+        expect(several('Smoggers in Midgar’s fifth reactor have it to steal, and Edgeheads round Wutai drop it.')).toBe(true);
+        expect(several('Garudas above Wutai drop it.')).toBe(false);
+        expect(FF7_ITEM_GUIDE.filter(e => several(e.where ?? '') || several(e.droppedBy ?? '')).map(e => e.title)).toEqual([]);
+        const later = FF7_ITEMS.flatMap(i => ff7WordsOf(i.id)?.later ?? []);
+        expect(later.length).toBeGreaterThan(12);
+        for (const { from, place: label } of later) for (const place of placesNamed(label)) expect(from, label).toBeGreaterThanOrEqual(place.from);
+    });
+
+    it.each([['Smoke Bomb', 566, 'Wutai'], ['Spider Web', 469, 'Gongaga'], ['Deadly Waste', 1250, 'Junon’s tunnels']])('FF7-35: %s is said to be had later too, from %i on', (label, from, where) => {
+        expect(cardOf(label).droppedBy).not.toContain(where);
+        expect([rowsAt(label, 1), rowsAt(label, from - 1), rowsAt(label, from)]).toEqual([[], [], [where]]);
     });
 
     it('FF7-35: a shop is pointed at only while it has the thing', () => {

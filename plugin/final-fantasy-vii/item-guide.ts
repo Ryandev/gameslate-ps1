@@ -30,7 +30,6 @@ interface Source {
     readonly how: 'lying' | 'sold';
     readonly place: Ff7ItemPlace;
     readonly from: number;
-    readonly until: number;
     readonly pinId: string;
     readonly locationId: string;
     /** It is there now: reached, not shut again, not taken. One object a shop, so its goods share it (`named-conditions.ts`). */
@@ -48,8 +47,16 @@ function placeOf(field: number): Ff7ItemPlace {
 
 const storyAt = (gte: number): Condition => ({ counter: 'storyProgress', gte });
 
-function thereNow(from: number, until: number, taken: Condition | null): Condition {
-    const all = [storyAt(from), ...(until === Infinity ? [] : [{ not: storyAt(until) }]), ...(taken ? [{ not: taken }] : [])];
+/** The way there isn't shut: nothing to ask of a place that never is. */
+function isOpen({ until, unless }: Ff7ItemPlace): Condition[] {
+    if (until === undefined) return [];
+    const before: Condition = { not: storyAt(until) };
+    return [unless === undefined ? before : { any: [before, unless] }];
+}
+
+/** `more`: that it isn't taken, or that a shop still has these goods. */
+function thereNow(place: Ff7ItemPlace, from: number, more: readonly Condition[]): Condition {
+    const all = [storyAt(from), ...isOpen(place), ...more];
     const [only] = all;
     return all.length === 1 && only ? only : { all };
 }
@@ -59,8 +66,7 @@ function lying(pinId: string): Source {
     guardNotNull(field, `"${pinId}" is no pin of a thing`);
     const place = SECOND_VISIT_PINS.has(pinId) ? FF7_SECOND_VISIT : placeOf(Number(field));
     const taken = index === undefined ? null : ff7Marked({ index: Number(index), bit: Number(bit) });
-    const until = place.until ?? Infinity;
-    return { how: 'lying', place, from: place.from, until, pinId, locationId: ff7FieldLocation(Number(field)), when: thereNow(place.from, until, taken) };
+    return { how: 'lying', place, from: place.from, pinId, locationId: ff7FieldLocation(Number(field)), when: thereNow(place, place.from, taken ? [{ not: taken }] : []) };
 }
 
 const isOld = (list: number): boolean => OLD_LISTS.has(list) || list === COSTA_BAR_OLD;
@@ -69,9 +75,8 @@ function sold(pinId: string, list: number): Source {
     const [, field] = SHOP_PIN.exec(pinId) ?? [];
     guardNotNull(field, `"${pinId}" is no pin of a shop`);
     const place = placeOf(Number(field));
-    const until = Math.min(place.until ?? Infinity, isOld(list) ? NEW_GOODS_FROM : Infinity);
     const from = NEW_LISTS.has(list) ? Math.max(place.from, NEW_GOODS_FROM) : place.from;
-    return { how: 'sold', place, from, until, pinId, locationId: ff7FieldLocation(Number(field)), when: thereNow(from, until, null) };
+    return { how: 'sold', place, from, pinId, locationId: ff7FieldLocation(Number(field)), when: thereNow(place, from, isOld(list) ? [{ not: storyAt(NEW_GOODS_FROM) }] : []) };
 }
 
 /** Every source by its thing: made in one pass, for the app gives a plugin little time to load (LOAD-01). */
@@ -105,14 +110,13 @@ function anyOf(conditions: readonly Condition[]): Condition {
 }
 
 /** Each other place once, while one is still to be had there: not before it is reached, nor once it is taken or shut. */
-function laterRows(sources: readonly Source[], named: Ff7ItemPlace | undefined): Pick<ReferenceEntry, 'rows'> {
+function laterRows(sources: readonly Source[], named: Ff7ItemPlace | undefined): NonNullable<ReferenceEntry['rows']> {
     const byPlace = new Map<Ff7ItemPlace, Source[]>();
     for (const source of sources) if (source.place !== named) byPlace.set(source.place, [...(byPlace.get(source.place) ?? []), source]);
-    const rows = [...byPlace].map(([place, here]) => {
+    return [...byPlace].map(([place, here]) => {
         const hows = [...new Set(here.map(s => WAYS[s.how]))];
         return { label: place.name, detail: `${hows.join('. ')}.`, revealWhen: anyOf(here.map(s => s.when)) };
     });
-    return rows.length === 0 ? {} : { rows };
 }
 
 /** What the card says first of where a thing is from, and the place that line already names. */
@@ -124,12 +128,16 @@ function toldFirst(id: string, words: Pick<Ff7ThingWords, 'where' | 'foe'>, firs
     return { line: { where: `${WAYS[first.how]} ${first.place.at}.` }, named: first.place };
 }
 
-function whereOf(id: string, words: Pick<Ff7ThingWords, 'where' | 'foe'>): Pick<ReferenceEntry, 'where' | 'droppedBy' | 'rows' | 'pins'> {
+/** What our words say of later places, each once the story is there. */
+const toldLater = ({ later = [] }: Pick<Ff7ThingWords, 'later'>): NonNullable<ReferenceEntry['rows']> => later.map(({ from, place, how }) => ({ label: place, detail: how, revealWhen: storyAt(from) }));
+
+function whereOf(id: string, words: Pick<Ff7ThingWords, 'where' | 'foe' | 'later'>): Pick<ReferenceEntry, 'where' | 'droppedBy' | 'rows' | 'pins'> {
     const all = ff7SourcesOf(id);
     const isEverywhere = new Set(all.filter(s => s.how === 'sold').map(s => s.place)).size > MANY_SHOPS;
     const { line, named } = toldFirst(id, words, all[0], isEverywhere);
     /* what most shops sell needs no list of the places it lies at as well */
-    return { ...line, ...(isEverywhere ? {} : laterRows(all, named)), ...pinsOf(all) };
+    const rows = [...(isEverywhere ? [] : laterRows(all, named)), ...toldLater(words)];
+    return { ...line, ...(rows.length === 0 ? {} : { rows }), ...pinsOf(all) };
 }
 
 interface WeaponKind {

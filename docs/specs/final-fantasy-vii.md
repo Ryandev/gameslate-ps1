@@ -99,6 +99,7 @@ Four stars, asked by the maintainer on 2026-12-31. First, that Next can't be lef
 - **FF7-35** A tap on a thing in Items says in our words what it does and where it is from: the first place that has it, and
   each later one while the story has reached it and one is still to be had there. What an enemy may give sooner says so
   instead, and what most shops sell says that. Show on map leads to one that is reached, not shut again and not taken.
+  A place shuts where the game's own scripts shut it: Midgar until the key to Sector 5 is held, the Cave of the Gi once left after its fight, Gaea's Cliff after the crater.
   Three key items no script gives have no card.
 - **FF7-36** An enemy's card says what it leaves behind, what it has to steal and what it becomes by Morph, as the
   player's disc has it; where the disc has two alike by name and level, only what both carry.
@@ -108,7 +109,7 @@ Four stars, asked by the maintainer on 2026-12-31. First, that Next can't be lef
   while Next is that step. A step without one has its reason in the test.
 - **FF7-38** Each great fight has a pin where the field's own script starts it, with how to win on its card. The name and
   the words are there from the point of the story the fight is at, at the player's spoiler level, and the pin is beaten
-  when the save shows it. One whose name tells the story says only "Boss". Six that go about, or are in no field, have none.
+  when the save shows it, by the fight's own mark where the script leaves one. One that is gone unfought has no pin any more. One whose name tells the story says only "Boss". Six that go about, or are in no field, have none.
 - **FF7-39** The Map marks who speaks to the player by a name of their own, each save point, and who gives the party
   their HP and MP back, where the field's own script stands them and only while the story and the save have them there. The
   name is the game's own window's, and waits until the player has been to the place. Where the script asks something the
