@@ -97,11 +97,13 @@ describe.runIf(file !== undefined)('Final Fantasy VII: a real disc', () => {
         withDisc(disc => {
             const discs = new Ff7Discs([disc]);
             const failed: string[] = [];
-            let [corners, onPicture] = [0, 0];
+            let [corners, onPicture, drawn, shaded] = [0, 0, 0, 0];
             for (const { field, floor, pixels } of listFf7Fields(disc)) {
                 try {
                     const read = readFf7Field(readFf7File(disc, floor));
-                    const { layer } = ff7Floor(field, read, paintFf7Field(read.tiles, readFf7File(disc, pixels)), discs);
+                    const { layer, drawing } = ff7Floor(field, read, paintFf7Field(read.tiles, readFf7File(disc, pixels)), discs);
+                    drawn++;
+                    if (drawing.heights) shaded++;
                     for (const [x, y, z] of read.triangles.flat()) {
                         const spot = layer.camera && seenThrough(layer.camera, [x, z, y]);
                         corners++;
@@ -114,6 +116,8 @@ describe.runIf(file !== undefined)('Final Fantasy VII: a real disc', () => {
             }
             expect(failed).toEqual([]);
             expect(onPicture / corners).toBeGreaterThan(MOST_OF_THEM);
+            /* the outline is shaded by how high the ground lies */
+            expect(shaded / drawn).toBeGreaterThan(MOST_OF_THEM);
         });
     });
 

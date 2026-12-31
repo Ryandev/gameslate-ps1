@@ -123,10 +123,13 @@ Four stars, asked by the maintainer on 2026-12-31. First, that Next can't be lef
   lists. The words are ours. A part of the story, and each person, waits until the game has told it.
 - **FF7-42** The Manual lists every enemy of the player's own disc: what it is weak to, carries and where it is met, with
   filters for bosses and for the part of the world. An enemy is named from the point of the story that comes to its
-  place, a boss once it is beaten, and a boss's card says how to win.
+  place, not of the first place in that part of the world, a boss once it is beaten, one that can be gone past only when the
+  save has it beaten, and a boss's card says how to win.
 - **FF7-43** Items counts what a player hunts through the whole game, and a tap on a count lists it, with what is left: the enemy skills, the summons and
   the last limit breaks. Each ticks by the save, says where it is and how to get it, and opens the Map where it lies in one
-  place. A hunt is told once it can begin, and lists each thing once it can be had.
+  place. A hunt is told once it can begin, and lists each thing once it can be had, with where it can be had now: a way that
+  has shut is not named, and a thing gone for good says so. (2026-12-31, the lead's review: Bad Breath still named Gaea's Cliff
+  once that was shut)
 - **FF7-44** Every side quest says what it needs, opens its place on the Map where it has one, and is lost only once it
   really is. Whoever a quest turns on has a pin there, from when the quest may be told until it can't be done.
 - **FF7-45** A way out that a field's scripts make (a door, a ladder, a lift) is marked as those of the field's own table are,
@@ -134,3 +137,4 @@ Four stars, asked by the maintainer on 2026-12-31. First, that Next can't be lef
   that may lead to places of several names isn't marked. Nine in ten of the places one walks between have a way out marked.
   A door to a house the story has taken away is none.
   The World Map's towns have their names and no door each: with both, a phone had room for seven names of eleven.
+- **FF7-46** The support record says yes or half only of what a test holds, and names that test; a number it gives is the pack's.

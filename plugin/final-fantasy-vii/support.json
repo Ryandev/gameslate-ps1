@@ -60,32 +60,35 @@
   "links": [],
   "features": {
     "map.follow": {
-      "state": "yes"
+      "state": "yes",
+      "seen": "A test: “takes the one the player moves out of the field’s people, height up”."
     },
     "map.notes": {
-      "state": "yes"
+      "state": "yes",
+      "seen": "The app’s own, the same in every game: this game has no test of it."
     },
     "map.render": {
       "state": "yes",
-      "seen": "Seen in the app on shared saves."
+      "seen": "A test on the game’s disc: “reads every field, and its camera puts the floor on its picture”."
     },
     "map.outline": {
       "state": "yes",
-      "seen": "Seen in the app on shared saves."
+      "seen": "A test on the game’s disc: “reads every field, and its camera puts the floor on its picture”."
     },
     "map.hybrid": {
       "state": "yes",
-      "seen": "Seen in the app on shared saves."
+      "seen": "A test on the game’s disc: “reads every field, and its camera puts the floor on its picture”."
     },
     "map.tilt3d": {
-      "state": "na"
+      "state": "no"
     },
     "map.rotate": {
       "state": "yes",
-      "seen": "Every map turns with two fingers, in every game."
+      "seen": "The app’s own, the same in every game: this game has no test of it."
     },
     "map.heightShading": {
-      "state": "na"
+      "state": "yes",
+      "seen": "A test on the game’s disc: “reads every field, and its camera puts the floor on its picture”."
     },
     "map.floors": {
       "state": "na"
@@ -97,215 +100,231 @@
       "state": "na"
     },
     "map.wholeMap": {
-      "state": "no"
+      "state": "partial",
+      "note": "The World Map, with the names of its towns and caves. Nothing on it opens a town’s own map.",
+      "seen": "A test: “names each over the map where it is entered, for the app to draw once its place is reached”."
     },
     "map.everyArea": {
       "state": "yes",
-      "seen": "All 703 places and the World Map were read from a US disc."
+      "seen": "A test on the game’s disc: “reads every field, and its camera puts the floor on its picture”."
     },
     "map.playerPosition": {
       "state": "yes",
-      "seen": "Compared with the game’s own screens on shared saves."
+      "seen": "A test: “puts the player where the game’s own numbers are, north up”."
     },
     "map.playerHeading": {
       "state": "yes",
-      "seen": "Compared with the game’s own screens on shared saves."
+      "seen": "A test: “turns a facing the way the game’s own steps go”."
     },
     "map.fogOfWar": {
       "state": "no"
     },
     "map.secretAreasHidden": {
-      "state": "no"
+      "state": "partial",
+      "note": "Names wait until the story comes to a place. The outline of its rooms doesn’t.",
+      "seen": "A test: “no name comes before the step that sends the player there”."
     },
     "map.enemies": {
-      "state": "na"
+      "state": "yes",
+      "seen": "A test: “draws each enemy by the player with its name and bar, until it is beaten or the fight is over”."
     },
     "map.enemyPictures": {
-      "state": "na"
+      "state": "no"
     },
     "map.enemyHealthBars": {
       "state": "yes",
-      "seen": "Seen in the app on two recorded fights: a bar under each enemy’s name."
+      "seen": "A test: “draws each enemy by the player with its name and bar, until it is beaten or the fight is over”."
     },
     "map.enemyTips": {
       "state": "partial",
-      "note": "In a fight an enemy’s card says what it is weak to, resists or absorbs. No advice."
+      "note": "In a fight: what it is weak to, resists and carries. How to win is there for the great ones only.",
+      "seen": "A test: “says what an enemy leaves behind, has to steal and becomes, and of two alike only what both carry”."
     },
     "map.bosses": {
-      "state": "partial",
-      "note": "A boss has its name, health and mark on the Map while you fight it. Where each waits isn’t marked."
+      "state": "yes",
+      "seen": "A test on the game’s disc: “has each great fight in the script of the field its pin is in, and no other but those without one”."
     },
     "map.bossTips": {
-      "state": "partial",
-      "note": "Its card in a fight, as for every enemy. How to win is in the Manual."
+      "state": "yes",
+      "seen": "A test: “a pin has the fight’s name, its card the tip, and both wait for the same point of the story”."
     },
     "map.people": {
-      "state": "no"
+      "state": "yes",
+      "seen": "A test on the game’s disc: “stands four in five of the people with a name, and every save point that isn’t the player’s own”."
     },
     "map.rivals": {
-      "state": "na"
+      "state": "no"
     },
     "map.items": {
       "state": "yes",
-      "seen": "Items, materia and key items seen in the app on shared saves, taken and not."
+      "seen": "A test on the game’s disc: “marks each thing with a bit no other thing has, and puts it on the ground”."
     },
     "map.exits": {
       "state": "yes",
-      "seen": "Seen in the app on shared saves."
+      "seen": "A test on the game’s disc: “nine in ten of the places one walks between have a way out marked, and no two lie on one spot”."
     },
     "map.stairLinks": {
       "state": "na"
     },
     "map.pointsOfInterest": {
-      "state": "partial",
-      "note": "Shops, from the fields’ own scripts. Save points and inns aren’t marked."
+      "state": "yes",
+      "seen": "A test: “marks save points, and who gives the party their HP and MP back”."
     },
     "map.clearsFound": {
       "state": "yes",
-      "seen": "Seen in the app on shared saves: what the save marks as taken is ticked."
+      "seen": "A test: “ticks each by its own bit of the save”."
     },
     "map.nextMarked": {
-      "state": "no"
+      "state": "yes",
+      "seen": "A test: “nine steps in ten have a mark, and every other one has its reason”."
     },
     "map.routes": {
       "state": "no"
     },
     "items.carried": {
       "state": "yes",
-      "seen": "Seen in the app on shared saves."
+      "seen": "A test: “draws a slot by its name for what is held, and none for the rest”."
     },
     "items.equipment": {
-      "state": "yes",
-      "seen": "Seen in the app on shared saves: each weapon, armour and accessory carried or worn."
+      "state": "partial",
+      "note": "What everyone wears is counted with the bag. Who wears it isn’t said.",
+      "seen": "A test: “counts the bag and what everyone who has joined wears, and nobody else”."
     },
     "items.counts": {
       "state": "yes",
-      "seen": "Seen in the app on shared saves."
+      "seen": "A test: “adds up one item in two slots, and leaves a slot of none out”."
     },
     "items.vitals": {
       "state": "yes",
-      "seen": "Compared with the game’s own screens on shared saves, and in a fight where someone was hurt."
+      "seen": "A test: “takes the fight’s HP in a battle, and shows none when it can’t”."
     },
     "items.level": {
       "state": "yes",
-      "seen": "Compared with the game’s own screens on shared saves."
+      "seen": "A test: “reads each of the party from the record that holds their id, and leaves an empty slot out”."
     },
     "items.gamePictures": {
-      "state": "partial",
-      "note": "Everyone’s face. The disc has one sign for each kind of thing and none for a single one, so things keep their names."
+      "state": "no"
     },
     "items.details": {
-      "state": "no"
+      "state": "yes",
+      "seen": "A test: “every thing the game has says what it does and where it is from, but for three it never gives”."
     },
     "items.whereToFind": {
-      "state": "no"
+      "state": "yes",
+      "seen": "A test on the game’s disc: “each thing lies where its card says, and each shop opens the lists it is said to”."
     },
     "items.showOnMap": {
-      "state": "no"
+      "state": "partial",
+      "note": "What lies somewhere or is sold: 286 of 428 things. Gifts, prizes and what enemies leave have no mark.",
+      "seen": "A test: “counts the things whose card opens the Map as the record does”."
     },
     "missions.main": {
       "state": "partial",
-      "note": "The story’s chapters stand in for a list of missions: the walkthrough ticks them as you go."
+      "note": "The story’s chapters stand in for a list of missions: the walkthrough ticks them as you go.",
+      "seen": "A test: “has every step, and never what a note to us gives away”."
     },
     "missions.walkthrough": {
       "state": "yes",
-      "seen": "Seen in the app on shared saves, from Midgar to the last cave. 129 of its 133 steps tick by themselves."
+      "seen": "A test: “four steps of the story in five tick by themselves”."
     },
     "missions.side": {
       "state": "yes",
-      "seen": "Seen in the app on shared saves: 25 side quests, each ticked by its own field of the save."
+      "seen": "A test: “has a tick for every one”."
     },
     "missions.optionalBosses": {
-      "state": "partial",
-      "note": "Six of eight tick in Missions. Midgar Zolom and the sunken plane’s fight are in the Manual, unticked."
+      "state": "yes",
+      "seen": "A test: “four in five of the fights one can choose have a tick in Missions”."
     },
     "missions.requirements": {
-      "state": "yes",
-      "seen": "Seen in the app on shared saves: a side quest says what it needs first."
+      "state": "partial",
+      "note": "Every side quest that needs something says what. The story’s steps say it only in their text.",
+      "seen": "A test: “says what each quest needs, but for those that need nothing”."
     },
     "missions.collectibles": {
-      "state": "partial",
-      "note": "The enemy skills, the summons and the last limit breaks, each with what is left."
+      "state": "yes",
+      "seen": "A test: “has every enemy skill, summon and last limit break, each with where and how”."
     },
     "missions.showOnMap": {
-      "state": "partial",
-      "note": "For the ten side quests whose reward lies in a place with a pin of its own."
+      "state": "yes",
+      "seen": "A test: “opens four quests in five on the Map, and the others can be anywhere”."
     },
     "missions.timeline": {
       "state": "na"
     },
     "ref.controls": {
       "state": "yes",
-      "seen": "Seen in the app on shared saves."
+      "seen": "A test: “gives each row the buttons its own words name, and no others”."
     },
     "ref.controllerPicture": {
       "state": "yes",
-      "seen": "Seen in the app on shared saves."
+      "seen": "A test: “draws the game’s own pad, naming only buttons it has”."
     },
     "ref.onScreen": {
-      "state": "no"
+      "state": "yes",
+      "seen": "A test: “has a picture of a fight’s display with a number at each thing it tells of”."
     },
     "ref.howToPlay": {
       "state": "yes",
-      "seen": "Seen in the app on shared saves."
+      "seen": "A test: “How to Play has four pages of rules beside the buttons”."
     },
     "ref.moves": {
-      "state": "partial",
-      "note": "The 24 enemy skills, the 16 summons and everyone’s last limit break, with where to learn them. Not every spell."
+      "state": "yes",
+      "seen": "A test on the game’s disc: “has every spell, command, limit break, summon and enemy skill the disc names, and no other”."
     },
     "ref.moveButtons": {
-      "state": "no"
+      "state": "na"
     },
     "ref.enemies": {
-      "state": "partial",
-      "note": "The story’s bosses and the optional ones, with how to win. Not the ordinary enemies."
+      "state": "yes",
+      "seen": "A test on the game’s disc: “names in each part of the world those whom its places and its open ground have, and no other”."
     },
     "ref.enemyPictures": {
       "state": "no"
     },
     "ref.enemyWeaknesses": {
-      "state": "partial",
-      "note": "For some bosses, in how to win. In a fight, the enemy’s card on the Map says it."
+      "state": "yes",
+      "seen": "A test on the game’s disc: “calls every enemy of the disc’s fights what the disc does, and has words for all their weaknesses”."
     },
     "ref.enemyFilters": {
-      "state": "no"
+      "state": "yes",
+      "seen": "A test: “says where a kind is met, from when it may be named, and of a great one how to win”."
     },
     "ref.storySoFar": {
-      "state": "no"
+      "state": "yes",
+      "seen": "A test: “tells the story as far as the player is, a part more as each is over”."
     },
     "ref.backstory": {
-      "state": "no"
+      "state": "yes",
+      "seen": "A test: “names nobody in the story, the backstory or another’s lines before that person’s own have opened”."
     },
     "ref.people": {
-      "state": "no"
+      "state": "yes",
+      "seen": "A test: “names nobody in the story, the backstory or another’s lines before that person’s own have opened”."
     },
     "ref.fillsInAsYouPlay": {
-      "state": "partial",
-      "note": "The story’s fights and the side quests in Missions appear as you come to them. The other lists don’t wait."
+      "state": "yes",
+      "seen": "A test: “names no place of a later part of the story in a line, on any page, before the story opens it”."
     },
     "chat.knowsYourGame": {
       "state": "yes",
-      "seen": "What the chat is told was read on shared saves: the place, the party, the gil and any fight."
+      "seen": "A test: “says nothing on the title screen, and only what is read elsewhere”."
     },
     "chat.suggestions": {
       "state": "yes",
-      "seen": "Seen in the app on shared saves."
+      "seen": "A test: “offers each question where it helps”."
     },
     "chat.hints": {
-      "state": "no"
+      "state": "yes",
+      "seen": "A test: “every step of the story has its hints, and the file is what they make”."
     }
   },
   "pictures": [],
   "notInGameReasons": {
-    "map.tilt3d": "Each place is one painting, seen from one side",
-    "map.heightShading": "Each place is one painting, with its height painted in",
     "map.floors": "Each place is one painting, with no floors to choose",
     "map.floorNames": "Places have no floors to name",
     "map.floorsBelow": "Places have no floors to show",
     "map.stairLinks": "Places have no floors to change",
-    "map.rivals": "Nobody races you",
-    "map.enemies": "Nearly every enemy is met at random, and is not there to see before the fight",
-    "map.enemyPictures": "Nearly every enemy is met at random, and is not there to see before the fight",
-    "missions.timeline": "Nothing in the game happens at a set time"
+    "missions.timeline": "Nothing in the game happens at a set time",
+    "ref.moveButtons": "Every move is picked from a menu"
   }
 }
