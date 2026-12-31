@@ -164,13 +164,16 @@
       "seen": "Compared with the game’s own screens on runs from a new game and from shared saves, early, midway and near the end."
     },
     "items.gamePictures": {
-      "state": "no"
+      "state": "partial",
+      "note": "The game’s own signs, in the list of things. One stands for a whole kind, so what is held keeps its name."
     },
     "items.details": {
-      "state": "no"
+      "state": "partial",
+      "note": "What each does, in the game’s own words, in the list under Journey; not on the thing’s own tile."
     },
     "items.whereToFind": {
-      "state": "no"
+      "state": "partial",
+      "note": "The first place that has it, once the story has been there. What a scene, a master or fishing gives has none."
     },
     "items.showOnMap": {
       "state": "no"

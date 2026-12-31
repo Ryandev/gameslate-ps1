@@ -5,13 +5,16 @@ import { BOF4_BUILD } from './addresses.js';
 import { Bof4Disc, type Bof4Map } from './disc.js';
 import { readBof4Ground, type Bof4Start } from './ground.js';
 import type { Bof4Keeper } from './keepers.js';
-import { BOF4_FIGHTS } from './foes.js';
-import { BOF4_BOSSES, bof4FoeCards, bof4FoeNotes, BOF4_FOES_ASSET } from './foe-notes.js';
+import { BOF4_FIGHTS, type Bof4Foe } from './foes.js';
+import { BOF4_BOSSES, bof4FoeCards, bof4FoeNotes, BOF4_FOES_ASSET, BOF4_TOLD_AS } from './foe-notes.js';
 import { bof4Layer, bof4Picture, type Bof4Drawn, type Bof4Level } from './map.js';
 import { BOF4_LEFT_OUT, BOF4_PLACES, type Bof4Place } from './places.js';
 import { bof4MapName } from './map-number.js';
 import { bof4RoomKey, bof4RoomNames, inWalkingOrder, type Bof4RoomKind, type Bof4RoomNames } from './rooms.js';
 import { bof4FigureOf, bof4StandsAt, BOF4_THERE } from './there.js';
+import { BOF4_SIGNS_ASSET, bof4SignIcons } from './signs.js';
+import { bof4ThingList, BOF4_THINGS_ASSET, type Bof4WayTo } from './thing-list.js';
+import { bof4PriceOf, bof4WearersOf } from './thing-rows.js';
 import { bof4LootName } from './treasure.js';
 
 /*
@@ -121,17 +124,41 @@ function buildFoes(disc: Bof4Disc): AssetOutput[] {
     return bof4FoeCards(bof4FoeNotes(met, BOF4_BOSSES.map(({ file }) => ({ file, foes: disc.foes('story', file) })), (list, item) => disc.names.find(list, item)));
 }
 
+/** Every way to come by a thing that the maps and the fights tell. What a scene gives, or a master or a faerie, is in neither. */
+function waysTo(disc: Bof4Disc): Bof4WayTo[] {
+    const onMaps = BOF4_PLACES.flatMap(p => p.files).flatMap(file => waysOn(disc, disc.map(file)));
+    return [...onMaps, ...BOF4_BOSSES.flatMap(({ file, map }) => leftBy(disc.foes('story', file), BOF4_TOLD_AS[map] ?? map))];
+}
+function waysOn(disc: Bof4Disc, map: Bof4Map): Bof4WayTo[] {
+    const { file: at } = map;
+    const inRooms = sectionsOf(map).flatMap((section): Bof4WayTo[] => {
+        const [{ number }] = section;
+        const lying = map.treasures(number, section.length).flatMap(({ look, loot }) => ('item' in loot ? [{ list: loot.list, item: loot.item, how: look, at }] : []));
+        const traded = map.keepers(number, disc.stock, disc.names).flatMap(({ trade, gives }) => (trade === 'inn' ? [] : gives.map(thing => ({ ...thing, how: trade, at }))));
+        return [...lying, ...traded];
+    });
+    return [...inRooms, ...map.fights.flatMap(fight => leftBy(disc.foes('chance', fight), at))];
+}
+const leftBy = (foes: readonly Bof4Foe[], at: string): Bof4WayTo[] => foes.flatMap(({ drops }) => drops.map(({ list, item }) => ({ list, item, how: 'foe' as const, at })));
+
+const buildThings = (disc: Bof4Disc): AssetOutput[] =>
+    bof4ThingList(thing => ({ words: disc.words.of(thing), wearers: bof4WearersOf(disc.game, thing), price: bof4PriceOf(disc.game, thing) }), waysTo(disc));
+
 /** The parts, in the order they are built, each with the line the player reads while it is. */
 export function bof4Parts(): AssetDescriptor[] {
     return [
         ...BOF4_PLACES.map(({ id, name }) => ({ id, label: `${name}: map`, locations: [id] })),
         { id: BOF4_FOES_ASSET, label: 'What each enemy is weak to' },
+        { id: BOF4_THINGS_ASSET, label: 'What each thing does, and where it is' },
+        { id: BOF4_SIGNS_ASSET, label: 'The sign of each thing' },
         ...BOF4_PLACES.flatMap(({ id, name, files }) => files.map((file, i) => ({ id: pictureId(file), label: `${name}: picture ${i + 1} of ${files.length}`, locations: [id] }))),
     ];
 }
 
 export function buildBof4Part(id: string, disc: Bof4Disc): AssetOutput[] {
     if (id === BOF4_FOES_ASSET) return buildFoes(disc);
+    if (id === BOF4_THINGS_ASSET) return buildThings(disc);
+    if (id === BOF4_SIGNS_ASSET) return bof4SignIcons(disc.game, disc.signs);
     const whole = BOF4_PLACES.find(p => p.id === id);
     if (whole) return buildPlace(disc, whole, null);
     const place = BOF4_PLACES.find(p => p.files.some(file => pictureId(file) === id));

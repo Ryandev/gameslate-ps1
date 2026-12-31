@@ -72,7 +72,7 @@ export interface Bof4StoryFight {
 }
 
 /** Nothing is read there, and nobody is named. */
-const NOT_ON_THE_TITLE: Condition = { not: { at: BOF4_MENUS_ID } };
+export const BOF4_NOT_ON_THE_TITLE: Condition = { not: { at: BOF4_MENUS_ID } };
 
 interface Kind {
     readonly foe: Bof4Foe;
@@ -126,7 +126,7 @@ function kindsOf(met: readonly Bof4Met[], story: readonly Bof4StoryFight[]): Kin
     return [...byName.values()].map(({ seen, ...kind }): Kind => {
         const [first, ...more] = seen.values();
         if (first === undefined) return { ...kind, seenWhen: null };
-        return { ...kind, seenWhen: { all: [NOT_ON_THE_TITLE, more.length === 0 ? first : { any: [first, ...more] }] } };
+        return { ...kind, seenWhen: { all: [BOF4_NOT_ON_THE_TITLE, more.length === 0 ? first : { any: [first, ...more] }] } };
     }).sort((a, b) => turnOf(a) - turnOf(b) || a.foe.hp - b.foe.hp);
 }
 

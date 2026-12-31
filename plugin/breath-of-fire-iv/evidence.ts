@@ -15,6 +15,8 @@ export const BOF4_EVIDENCE_GROUPS = [
     'playtime',
     /* The lists of what is held */
     'items',
+    /* Which things were ever held */
+    'had',
     /* The story's marks */
     'marks',
     /* Which chests are opened and which hidden things are found */

@@ -45,8 +45,10 @@ export interface Bof4Raw {
     /** A bit for each chest that is opened, and for each hidden thing that is found. */
     readonly chests: readonly number[];
     readonly finds: readonly number[];
-/** A mark for each kind of enemy that was beaten in a fight met by chance. */
+    /** A mark for each kind of enemy that was beaten in a fight met by chance. */
     readonly kinds: readonly number[];
+    /** A mark for each thing that was ever held. */
+    readonly had: readonly number[];
     readonly deeds: Bof4Deeds;
 }
 
@@ -130,6 +132,7 @@ function readOnce(memory: GameMemory): Bof4Raw | 'title' | null {
         chests: bytesOf(save, BOF4_SAVE.chests, BOF4_SAVE.chestBytes),
         finds: bytesOf(save, BOF4_SAVE.finds, BOF4_SAVE.findBytes),
         kinds: bytesOf(save, BOF4_SAVE.kinds, BOF4_SAVE.kindBytes),
+        had: bytesOf(save, BOF4_SAVE.had, BOF4_SAVE.hadBytes),
         deeds: bof4DeedsIn(save, save.readUInt32LE(BOF4_SAVE.hours), held),
     };
 }

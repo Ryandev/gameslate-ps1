@@ -6,7 +6,7 @@
 |---|---|---|---|---|---|---|---|
 | [Breath of Fire IV](README.md) | `SLUS-01324.33c88cff` (shared saves) | Textured 2D · multi-floor | pan/zoom, 2D rotate | player (heading+room) | exits, items, POIs, auto-hide, notes | items (full)+gear; missions (main+side+collectibles) | ref (3), chips |
 
-**2.5 stars: 47%**
+**2.5 stars: 49%**
 
 Map 12 of 27, Items 5 of 9, Missions 0 of 7, Manual 4 of 14, Chat 1 of 3
 
@@ -83,6 +83,7 @@ Names of places are the game's own, as its World Map writes them ("N.Chamba").
 | Zenny | `0x8011ad80` | documented; run: 500, and 512 after a fight's 12. Laptop: 2064 to 1814 in a shop, 24150 to 24390 by a fight | yes |
 | Time | `0x8011ad90` hours, `0x8011ad94` minutes | documented; run: 0:06 and 0:07. Thirteen saves: up to 74:36, as each save's own title has it | yes |
 | What is held | five lists from `0x8011ad98`; 128 places each, the last 24 | program; run: Healing Herb 3 (1), Aurum 1 (35), King's Sword 1 (weapon 1), and 128 places. Laptop: Ammonia 12 to 13 as one was bought, Healing Herb 44 to 43 to 42 as two were used, HP 1899 to 2199 to 2400 with them, and what was worn going back to its list | yes |
+| Which things were ever held | `0x8011b5dc`, 64 bytes: a bit for each number of the first four lists, 128 a list | program: the routine that hands a thing over sets it, and nothing takes it back. Eleven saves: set for all that is held, but for one bait in one save. Two more saves were made with a cheat and lack nearly all. What somebody comes with has none, so what is held or worn now is counted as well | yes |
 | Which chests are opened, which hidden things are found | `0x8011b63c`, 22 bytes; `0x8011b65c`, 6 bytes | program: the routine that opens a chest sets its bit. Laptop: a chest at Chedo and a hidden thing in the last castle, each of which set its own bit and no other | yes |
 | The story's marks | `0x8011b7d0`, a word for each part | documented; run: the first went on in the scene where the King's Sword is given. Laptop: two steps of the story ended as they were done | yes |
 | What the masters look at | `0x8011b61c` (32 bytes, a bit for each kind of enemy), `0x8011b67c` fights, `0x8011b694` hits, `0x8011b734` damage in a combo, `0x8011b760` in one hit, `0x8011b95c` fishing (30 of 2 bytes), `0x8011b9fc` faeries (20 of 40 bytes) | documented; laptop: the fights rose by one with each fight. Thirteen saves: no master has given more than these allow, but for two in one save | yes |
@@ -95,6 +96,9 @@ Names of places are the game's own, as its World Map writes them ("N.Chamba").
 
 - **Party:** a block for each of the six places: who, level, HP, AP and what is worn. In a fight HP and AP are the fight's own.
 - **Things:** what is held, in the game's five lists, by the names the disc gives. `names.ts` is held to the disc by `story.disc.test.ts`.
+- **What each thing does:** Things found so far, under Journey, opens all 359 there are to use and to wear, in the game's own lists: the sign the game's menus draw, the game's own words with the thing's numbers in
+  them, and once the story has been there, where the first is (a chest, a shop with its price, a fish trader, an enemy). Who can wear it is told from the step in which everybody is met. It is built from the disc on the
+  player's PC (`things.disc.test.ts`). Items that only a scene, a master, a faerie or fishing gives have no place.
 - **The story:** Main Quests has it in 130 steps, and Next the one to do now: the place, and the one thing that isn't plain there. Each step ends by a mark of the game's own, set
   on the way by a script or the code of the place (`story.disc.test.ts`). A step is told once the one before is over. Who the other traveller is that one plays, and what is known of
   the one who leads, is said nowhere.
@@ -123,6 +127,8 @@ What is shown though no screen has borne it out, with the test that holds what c
 - **The chests that go away, as they are missed (untested):** eleven of the thirteen saves are past all three places. None lacks a chest of the Dam's, four lack Ludia's and six lack Soma's. `story.test.ts` holds when each is told, and
   `story.disc.test.ts` what shuts the place.
 - **Where a shape is come by (untested):** nobody walked there. `story.disc.test.ts` holds which place's code gives each.
+- **What a thing does, its price and who can wear it (untested):** the words and numbers are the disc's own, and none was laid beside the game's menu. `thing-list.test.ts` holds how a line is read, and
+  `things.disc.test.ts` that none lacks a number.
 - **How much an enemy's weakness does (untested):** the numbers are the disc's, and what each does is documented; no blow was counted beside the list. `foes.test.ts` holds each number to its word. What an enemy pays was held to two fights only, in `foes.disc.test.ts`.
 - **What a shop sells after the story has changed it (untested):** one shop's list was compared with its screen. `lists.test.ts` holds how the time is chosen, and `places.disc.test.ts` the rest.
 
@@ -131,6 +137,8 @@ What is shown though no screen has borne it out, with the test that holds what c
 - **Not tracked:** what `9` of what the game is doing means. Nothing is read then.
 - **Not shown:** the World Map (left out on purpose: the Map says "On the World Map" there).
 - **Not shown:** the faerie village, each kind of fish caught, and whose pupil anybody is. Trips don't tick.
+- **Not shown:** what a thing does on its own tile under Items: the tile gives its name, and the list the rest. No row opens the Map.
+- **Not shown:** the words of the Royal Armor, for they name the other traveller.
 - **Not shown:** Lyta's fourth gift, for a level the disc's own list there doesn't have.
 - **Not shown:** ten rooms of six maps (`BOF4_LEFT_OUT`), to which nothing leads: their lists point outside the file, or there is next to nothing to see.
 - **Not shown:** where two ways out lead. Two doors (in Ludia's shop and the tent on the Plains) say no more, for the disc has them lead to the very room they are in.

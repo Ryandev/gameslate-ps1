@@ -7,7 +7,9 @@ import { bof4FightsOf, BOF4_FIGHT_PART, readBof4Fight, type Bof4Foe } from './fo
 import { bof4KeepersOf, BOF4_STOCK, type Bof4Keeper, type Bof4Stock } from './keepers.js';
 import { bof4IdOf } from './places.js';
 import { bof4Header, Bof4Program } from './program.js';
+import { BOF4_SIGNS } from './signs.js';
 import { bof4Vram } from './textures.js';
+import { BOF4_LINES, Bof4Words } from './thing-rows.js';
 import { bof4ThereIn, type Bof4There } from './there.js';
 import { bof4ChestsOf, bof4FindsOf, Bof4Names, type Bof4Treasure } from './treasure.js';
 import { bof4ExitsOf, type Bof4Exit } from './ways.js';
@@ -64,8 +66,9 @@ export class Bof4Map {
 /** The maps of a disc. Only the last is kept: together they would fill the sandbox. */
 export class Bof4Disc {
     private last: Bof4Map | null = null;
-    private game: Bof4Program | null = null;
+    private own: Bof4Program | null = null;
     private called: Bof4Names | null = null;
+    private told: Bof4Words | null = null;
     private sold: Bof4Stock | null = null;
 
     constructor(private readonly disc: Pick<PsxDisc, 'findFile' | 'readRange'>) {}
@@ -76,13 +79,31 @@ export class Bof4Disc {
         return readEmi(path, this.disc.readRange(file.lba, file.size));
     }
 
-    map(file: string): Bof4Map {
-        if (this.last?.file === file) return this.last;
-        if (this.game === null) {
+    /** The game's own program. */
+    get game(): Bof4Program {
+        if (this.own === null) {
             const [program] = this.parts(BOF4_GAME_PROGRAM.path);
             guardNotNull(program, 'the game’s own program is empty');
-            this.game = new Bof4Program('the game', program.bytes, BOF4_GAME_PROGRAM.base);
+            this.own = new Bof4Program('the game', program.bytes, BOF4_GAME_PROGRAM.base);
         }
+        return this.own;
+    }
+    /** The parts of the file that has the sheet of signs. */
+    get signs(): EmiPart[] {
+        return this.parts(BOF4_SIGNS.path);
+    }
+    /** The menu's lines about things. */
+    get words(): Bof4Words {
+        if (this.told === null) {
+            const part = this.parts(BOF4_LINES.path).find(p => p.to === BOF4_LINES.to);
+            guardNotNull(part, 'the disc has no lines about things');
+            this.told = new Bof4Words(new Bof4Program('the menu’s lines', part.bytes, part.to), this.game, this.names);
+        }
+        return this.told;
+    }
+
+    map(file: string): Bof4Map {
+        if (this.last?.file === file) return this.last;
         this.last = new Bof4Map(file, this.parts(`BIN/WORLD/AREA${file}.EMI`), this.game);
         return this.last;
     }

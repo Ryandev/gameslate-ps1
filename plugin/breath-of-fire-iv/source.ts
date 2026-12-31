@@ -10,6 +10,7 @@ import { BOF4_FEATS, bof4Gave } from './feats.js';
 import { BOF4_MASTERS, BOF4_SHAPES_COUNTER, bof4FeatCounter, bof4GaveCounter, bof4ShapeFlag } from './masters.js';
 import { BOF4_MARKS_SET } from './marks.js';
 import { BOF4_KINDS_SET } from './foe-notes.js';
+import { bof4EverHad, BOF4_HAD_COUNTER, bof4HadCount, BOF4_HAD_SET } from './thing-list.js';
 import { readBof4Raw, type Bof4Person, type Bof4Raw } from './raw.js';
 
 type Tracked = ReadonlySet<Bof4EvidenceGroup>;
@@ -44,9 +45,11 @@ export function bof4State(raw: Bof4Raw | 'title', asOf: number, tracked: Tracked
     const place = bof4PlaceOf(file);
     const { leader } = raw;
     const held = tracked.has('items') ? heldCounters(raw) : {};
+    const everHad = bof4EverHad(raw);
     const flagSets = {
         ...(tracked.has('marks') ? { [BOF4_MARKS_SET]: [...raw.marks] } : {}),
         ...(tracked.has('treasure') ? { [BOF4_CHESTS_SET]: [...raw.chests], [BOF4_FINDS_SET]: [...raw.finds] } : {}),
+        ...(tracked.has('had') ? { [BOF4_HAD_SET]: everHad } : {}),
         ...(tracked.has('kinds') ? { [BOF4_KINDS_SET]: [...raw.kinds] } : {}),
     };
     return {
@@ -64,6 +67,7 @@ export function bof4State(raw: Bof4Raw | 'title', asOf: number, tracked: Tracked
             ...(tracked.has('party') ? partyCounters(raw, HEALTH) : {}),
             ...(tracked.has('gear') ? partyCounters(raw, GEAR) : {}),
             ...held,
+            ...(tracked.has('had') ? { [BOF4_HAD_COUNTER]: bof4HadCount(everHad) } : {}),
             ...(tracked.has('masters') ? masterCounters(raw) : {}),
             ...(tracked.has('shapes') ? { [BOF4_SHAPES_COUNTER]: raw.deeds.shapes.filter(Boolean).length } : {}),
         },

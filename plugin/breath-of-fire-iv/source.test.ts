@@ -6,6 +6,7 @@ import { BOF4_BUILD, BOF4_FIGHTER, BOF4_MODE, BOF4_NOBODY, BOF4_RAM, BOF4_RECORD
 import { PARTY, seedBof4Console, seedBof4Fight } from './console.fixtures.js';
 import { BOF4_ALL_GROUPS, BOF4_TRACKED, type Bof4EvidenceGroup } from './evidence.js';
 import { BOF4_SHAPES_SET } from './masters.js';
+import { BOF4_HAD_SET } from './thing-list.js';
 import { bof4IdOf, bof4Room, BOF4_ELSEWHERE_ID, BOF4_WORLD } from './places.js';
 import { readBof4Raw } from './raw.js';
 import { BOF4_MARKS_SET } from './marks.js';
@@ -22,14 +23,14 @@ const without = (group: Bof4EvidenceGroup): Set<Bof4EvidenceGroup> => new Set([.
 describe('BOF4-07: nothing is shown live until a run has shown it', () => {
     it('gives what the runs have shown, nothing without the place, and knows the one release', () => {
         const { memory } = seedBof4Console();
-        expect([...BOF4_TRACKED]).toEqual(['place', 'position', 'party', 'gear', 'zenny', 'playtime', 'items', 'marks', 'treasure', 'masters', 'kinds', 'shapes']);
+        expect([...BOF4_TRACKED]).toEqual(['place', 'position', 'party', 'gear', 'zenny', 'playtime', 'items', 'had', 'marks', 'treasure', 'masters', 'kinds', 'shapes']);
         expect(stateOf(seedBof4Console(), BOF4_TRACKED)?.flagSets).toHaveProperty(BOF4_CHESTS_SET);
         expect(bof4SourceFor(without('place')).createSession(memory)?.poll()).toBeNull();
         expect(bof4Source.createSession(memory)?.poll()).toMatchObject({ locationId: 'sarai' });
         expect([...bof4Source.supportedBuildIds.keys()]).toEqual([BOF4_BUILD]);
     });
 
-    it.each<[Bof4EvidenceGroup, string]>([['zenny', 'zenny'], ['playtime', 'playtimeMs'], ['party', 'member1_hp'], ['gear', 'member1_level'], ['items', 'item_5'], ['masters', 'feat_hits'], ['masters', 'gave_1'], ['shapes', 'shapes']])('leaves %s out while no run has shown it', (group, counter) => {
+    it.each<[Bof4EvidenceGroup, string]>([['zenny', 'zenny'], ['playtime', 'playtimeMs'], ['party', 'member1_hp'], ['gear', 'member1_level'], ['items', 'item_5'], ['had', 'thingsHad'], ['masters', 'feat_hits'], ['masters', 'gave_1'], ['shapes', 'shapes']])('leaves %s out while no run has shown it', (group, counter) => {
         expect(stateOf(seedBof4Console())?.counters?.[counter]).toBeTypeOf('number');
         const state = stateOf(seedBof4Console(), without(group));
         expect(state).not.toBeNull();
@@ -40,9 +41,10 @@ describe('BOF4-07: nothing is shown live until a run has shown it', () => {
         expect(stateOf(seedBof4Console(), without('position'))).toMatchObject({ locationId: 'sarai', position: null });
         const state = stateOf(seedBof4Console(), without('marks'));
         expect(state).not.toBeNull();
-        expect(Object.keys(state?.flagSets ?? {})).toEqual([BOF4_CHESTS_SET, BOF4_FINDS_SET, BOF4_KINDS_SET]);
-        expect(Object.keys(stateOf(seedBof4Console(), without('treasure'))?.flagSets ?? {})).toEqual([BOF4_MARKS_SET, BOF4_KINDS_SET]);
-        expect(Object.keys(stateOf(seedBof4Console(), without('kinds'))?.flagSets ?? {})).toEqual([BOF4_MARKS_SET, BOF4_CHESTS_SET, BOF4_FINDS_SET]);
+        expect(Object.keys(state?.flagSets ?? {})).toEqual([BOF4_CHESTS_SET, BOF4_FINDS_SET, BOF4_HAD_SET, BOF4_KINDS_SET]);
+        expect(Object.keys(stateOf(seedBof4Console(), without('treasure'))?.flagSets ?? {})).toEqual([BOF4_MARKS_SET, BOF4_HAD_SET, BOF4_KINDS_SET]);
+        expect(Object.keys(stateOf(seedBof4Console(), without('kinds'))?.flagSets ?? {})).toEqual([BOF4_MARKS_SET, BOF4_CHESTS_SET, BOF4_FINDS_SET, BOF4_HAD_SET]);
+        expect(Object.keys(stateOf(seedBof4Console(), without('had'))?.flagSets ?? {})).toEqual([BOF4_MARKS_SET, BOF4_CHESTS_SET, BOF4_FINDS_SET, BOF4_KINDS_SET]);
         expect(stateOf(seedBof4Console(), new Set(['place']))).not.toHaveProperty('flagSets');
     });
 });
@@ -72,12 +74,15 @@ describe('BOF4-08: what is read, and from where', () => {
             feat_hits: 17, feat_hours: 3, feat_kinds: 3, feat_faeries: 2, feat_fishing: 341, feat_bag: 3, feat_combo: 70_001, feat_blow: 5002, feat_level: 10, feat_fights: 298,
             gave_1: 2, gave_2: 0, gave_3: 0, gave_4: 0, gave_5: 0, gave_6: 0, gave_7: 0, gave_8: 0, gave_9: 0, gave_10: 0, gave_11: 4,
             shapes: 2,
+            /* three the game has marked, two more that are held, and three weapons that are worn: the other numbers worn here have no name */
+            thingsHad: 8,
         });
         expect(state?.flags).toEqual({ inBattle: false, shape_1: false, shape_2: false, shape_3: true, shape_4: false, shape_5: false, shape_6: true });
         expect(state?.inventory).toEqual(['item_5', 'weapon_9', 'other_6', 'key_3']);
         expect(state?.flagSets?.[BOF4_MARKS_SET]?.[9]).toBe(0x20);
         expect(state?.flagSets?.[BOF4_CHESTS_SET]).toEqual([...Array<number>(21).fill(0), 8]);
         expect(state?.flagSets?.[BOF4_FINDS_SET]).toEqual([0, 0, 0, 0, 0, 2]);
+        expect(readBof4Raw(seedBof4Console().memory)).toHaveProperty('had', [0x25, ...Array<number>(62).fill(0), 0x80].map((byte, i) => (i === 16 ? 2 : byte)));
         expect(readBof4Raw(seedBof4Console().memory)).toMatchObject({ party: [{ experience: 7001 }, {}, {}] });
     });
 

@@ -11,6 +11,7 @@ import { BOF4_ELSEWHERE_ID, BOF4_GAME_ID, BOF4_MENUS_ID, BOF4_PLACES, BOF4_WORLD
 import { BOF4_PERSON_KEYS, bof4PersonCounter } from './source.js';
 import { BOF4_WALKTHROUGH, bof4Over } from './story.js';
 import { BOF4_MARKS_SET } from './marks.js';
+import { BOF4_HAD_COUNTER, BOF4_HAD_COUNTERS, BOF4_HAD_SET, BOF4_THINGS_SET } from './thing-list.js';
 import { BOF4_CATALOGUE_ITEMS, BOF4_HELD_COUNTERS, BOF4_SAFE_TO_NAME, BOF4_THING_GRIDS, bof4WornNames } from './things.js';
 import { BOF4_CHESTS_SET, BOF4_FINDS_SET } from './treasure.js';
 
@@ -50,17 +51,18 @@ const catalogue: Catalogue = {
         { id: 'zenny', label: 'Zenny', amount: true },
         { id: 'playtimeMs', label: 'Time', format: 'playtime' },
         ...BOF4_HELD_COUNTERS,
+        ...BOF4_HAD_COUNTERS,
         ...BOF4_MASTER_COUNTERS,
         { id: BOF4_SHAPES_COUNTER, label: 'Dragon shapes', max: BOF4_SHAPES.length },
     ],
-    flagSets: [BOF4_MARKS_SET, BOF4_CHESTS_SET, BOF4_FINDS_SET, BOF4_KINDS_SET],
+    flagSets: [BOF4_MARKS_SET, BOF4_CHESTS_SET, BOF4_FINDS_SET, BOF4_HAD_SET, BOF4_KINDS_SET],
     counterRow: [{ kind: 'count', counter: 'zenny' }],
     inventoryLayouts: [
         ...PARTY,
-        { kind: 'counters', id: 'journey', title: 'Journey', counters: ['playtimeMs', BOF4_SHAPES_COUNTER], hideMissing: true },
+        { kind: 'counters', id: 'journey', title: 'Journey', counters: ['playtimeMs', BOF4_HAD_COUNTER, BOF4_SHAPES_COUNTER], hideMissing: true },
         ...BOF4_THING_GRIDS,
     ],
-    collectibles: [BOF4_SHAPES_SET],
+    collectibles: [BOF4_SHAPES_SET, BOF4_THINGS_SET],
     missions: [...BOF4_LAST_CHANCE_MISSIONS, ...BOF4_MASTER_MISSIONS],
     missionSections: BOF4_MASTER_SECTIONS,
     walkthrough: BOF4_WALKTHROUGH,

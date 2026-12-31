@@ -55,6 +55,8 @@ export const BOF4_SAVE = {
     marks: 0xe84, markWords: 0x33,
     /** Read: a mark for each chest that is opened, and for each hidden thing that is found, by its number. */
     chests: 0xcf0, chestBytes: 0x16, finds: 0xd10, findBytes: 6,
+    /** Read: the routine that hands a thing over sets a mark for it here, for good: the first four lists, one after the other. */
+    had: 0xc90, hadBytes: 0x40,
     /** Documented, and the same in thirteen saves: the most hits and the most damage in one combo, the most in one hit, a mark for each kind of enemy fought, the fights. */
     hits: 0xd48, combo: 0xde8, blow: 0xe14, kinds: 0xcd0, kindBytes: 32, fights: 0xd30,
     /** The same: the points of each kind of fish, and who lives in the faerie village. */

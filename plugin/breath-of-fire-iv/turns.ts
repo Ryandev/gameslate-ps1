@@ -1,4 +1,5 @@
-import { guard } from '@mabelguide/sdk';
+import { guard, type Condition } from '@mabelguide/sdk';
+import { bof4MarkSet } from './marks.js';
 import { BOF4_PLACES } from './places.js';
 import { BOF4_STEPS } from './story.js';
 
@@ -41,3 +42,9 @@ export const BOF4_ROAD = 'road';
 let turns: Map<string, number> | undefined;
 /** The turn a map can first be entered at, or undefined when the disc doesn't tell. */
 export const bof4TurnOf = (file: string): number | undefined => (turns ??= turnsByMap()).get(file);
+/** That the story has been on a map: the step it is first entered in, or passed before the end of, is over. Undefined when the disc doesn't tell. */
+export function bof4BeenOn(file: string): Condition | undefined {
+    const turn = bof4TurnOf(file);
+    const step = turn === undefined ? undefined : BOF4_STEPS[Math.ceil(turn)];
+    return step && bof4MarkSet(step.mark);
+}

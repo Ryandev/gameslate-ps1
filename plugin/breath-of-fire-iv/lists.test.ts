@@ -137,10 +137,10 @@ describe('BOF4-22: who sells, swaps and keeps an inn', () => {
 
     it('has each where they stand, with what they have by the disc’s own names', () => {
         expect(keepersIn([...keeper(5, 4, 6, 0), ...keeper(5, 5, 6, 1), ...keeper(6, 1, 2, 7), ...keeper(21, 3, 3, 6), ...keeper(1, 8, 8, 0), LAST])).toEqual([
-            { trade: 'shop', at: { x: 4, z: 6 }, has: ['thing 1', 'weapon 1'], goneWhen: undefined },
-            { trade: 'shop', at: { x: 5, z: 6 }, has: ['armor 1'], goneWhen: undefined },
-            { trade: 'inn', at: { x: 1, z: 2 }, has: [], goneWhen: undefined },
-            { trade: 'fish', at: { x: 3, z: 3 }, has: Array.from({ length: 8 }, () => 'other 1 for 3 something and 1 something'), goneWhen: undefined },
+            { trade: 'shop', at: { x: 4, z: 6 }, has: ['thing 1', 'weapon 1'], gives: [{ list: 0, item: 1 }, { list: 1, item: 1 }], goneWhen: undefined },
+            { trade: 'shop', at: { x: 5, z: 6 }, has: ['armor 1'], gives: [{ list: 2, item: 1 }], goneWhen: undefined },
+            { trade: 'inn', at: { x: 1, z: 2 }, has: [], gives: [], goneWhen: undefined },
+            { trade: 'fish', at: { x: 3, z: 3 }, has: Array.from({ length: 8 }, () => 'other 1 for 3 something and 1 something'), gives: Array.from({ length: 8 }, () => ({ list: 3, item: 1 })), goneWhen: undefined },
         ]);
     });
     it('is one where the list has them for two answers, and is gone with the last', () => {

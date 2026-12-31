@@ -69,6 +69,10 @@ export function seedBof4Console(mode: number = BOF4_MODE.field) {
     /* a chest and a hidden thing, each by its number */
     save(BOF4_SAVE.chests + 0x15, 1, 0x08);
     save(BOF4_SAVE.finds + 5, 1, 0x02);
+    /* an empty hand, two things and a weapon were held once, and what has no name */
+    save(BOF4_SAVE.had, 1, 0x25);
+    save(BOF4_SAVE.had + 0x10, 1, 0x02);
+    save(BOF4_SAVE.had + BOF4_SAVE.hadBytes - 1, 1, 0x80);
     /* what the masters count, no two alike */
     save(BOF4_SAVE.hits, 1, 17);
     save(BOF4_SAVE.combo, 4, 70_001);
