@@ -7,6 +7,23 @@ Runtime dependencies' own licences ship in `THIRD_PARTY_LICENSES.txt` generated 
 `mabel-plugin build`.
 
 -------------------------------------------------------------------------------
+open-spyro (Spyro the Dragon PS1 matching decompilation)
+Source: https://github.com/theMagicalKarp/open-spyro
+License: CC0 1.0 Universal (Public Domain Dedication; the text under rood-reverse below)
+-------------------------------------------------------------------------------
+
+RAM symbol addresses and what their values mean, the kinds of things by number, and how a level's file, its
+faces, pictures, ground, portals and things are laid out, in:
+- `plugin/spyro/level-file.ts`
+- `plugin/spyro/pictures.ts`
+- `plugin/spyro/things.ts`
+- `plugin/spyro/world.ts`
+- `plugin/spyro-the-dragon/addresses.ts`
+- `plugin/spyro-the-dragon/pins.ts`
+- `plugin/spyro-the-dragon/source.ts`
+were derived from https://github.com/theMagicalKarp/open-spyro (CC0-1.0).
+
+-------------------------------------------------------------------------------
 rood-reverse (Vagrant Story PS1 Decompilation & Reverse Engineering Reference)
 Source: https://github.com/ser-pounce/rood-reverse
 License: CC0 1.0 Universal (Public Domain Dedication)

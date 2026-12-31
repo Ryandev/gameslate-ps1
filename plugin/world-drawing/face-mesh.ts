@@ -22,6 +22,8 @@ export interface MeshFaces {
     readonly at: Float32Array;
     /** u and v of the four, in dots of the picture. */
     readonly uv: ArrayLike<number>;
+    /** The colour each corner lays over the picture, as the bytes red, green, blue, alpha of a number; without it, none. */
+    readonly colour?: Uint32Array;
     readonly tile: Uint16Array;
     /** Which of the floor's squares, or cells, it is in. */
     readonly square: Uint16Array;
@@ -130,7 +132,7 @@ function writeFaces(out: Out, faces: MeshFaces, atlas: Pick<Atlas, 'spots'>): vo
         if (!tile) continue;
         const u = ((faces.uv[2 * corner] ?? 0) - tile.u + INTO_DOT) / tile.width;
         const v = ((faces.uv[2 * corner + 1] ?? 0) - tile.v + INTO_DOT) / tile.height;
-        put(out, HEADER_BYTES / 4 + corner * WORDS, [faces.at[3 * corner] ?? 0, faces.at[3 * corner + 1] ?? 0, faces.at[3 * corner + 2] ?? 0, u, v], tile);
+        put(out, HEADER_BYTES / 4 + corner * WORDS, [faces.at[3 * corner] ?? 0, faces.at[3 * corner + 1] ?? 0, faces.at[3 * corner + 2] ?? 0, u, v, faces.colour?.[corner] ?? WHITE], tile);
     }
 }
 

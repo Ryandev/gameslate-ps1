@@ -1,0 +1,46 @@
+# Spyro the Dragon
+
+Asked by the maintainer on 2026-12-31: support for the US release, with the second and third game to follow on the same work. Round
+one is offline: the reader, found in the disc's own program, and the Map of every level from the player's own disc. What is known, and
+from where, is in the game's README.
+
+What the engine's games share (`plugin/spyro/`):
+
+- **SPYRO-01** A level is read from the disc's one big file: its pictures, its world and what stands in it. A slot that is empty, or a
+  part that is cut short, is refused, never half read.
+- **SPYRO-02** The faces are the near ones, with the colour at each corner, their picture and how it lies on them, and which side of
+  them the game draws.
+- **SPYRO-03** The ground is what the game holds him up with. Water and whatever else hurts is told apart.
+- **SPYRO-04** A picture is put together from its four sharp quarters, each turned as it lies, dot for dot.
+- **SPYRO-05** What stands in a level is read in the game's own order, which is what it marks things as taken by.
+- **SPYRO-06** A portal is where the disc has it, and leads where the disc says.
+- **SPYRO-07** Render is the level itself from above, north up: its faces with their pictures and the game's light on them, none
+  smoothed. Ceilings and undersides, which the game doesn't draw from there either, are left out.
+- **SPYRO-08** A roof, a bridge or a hill over ground he can walk on opens while he is under it. From another level all of it is there.
+- **SPYRO-09** Outline is the ground he can walk on and a line where it ends, in the ground's own straight edges. Ground with no way to
+  it isn't drawn.
+- **SPYRO-10** A level he flies through has all of its ground, and nothing in it opens.
+
+Spyro the Dragon's own (`plugin/spyro-the-dragon/`):
+
+- **SPYRO1-01** The Map has him where the game has him, facing as he does. Lives, Sparx, treasure, dragons, eggs and the key are the game's own.
+- **SPYRO1-02** Items says what is found of what there is in each level he has been in, and names no level he hasn't. The strip along the top says it
+  of the level he is in, and the chat is told the same.
+- **SPYRO1-03** Each thing taken is known by the game's own mark for it, which it keeps in the save.
+- **SPYRO1-04** Play, a pause, a load, a dragon talking and the Game Over are told apart. The title, and what the game plays by itself
+  there, show nothing of the last game.
+- **SPYRO1-05** A read of the game's memory that fails, that a frame goes by in, or that has no level the game knows gives no state at all.
+- **SPYRO1-06** One release is read, the US one. The game is in none of the plugin's lists until a run has shown it right.
+- **SPYRO1-07** Every gem is a pin with what it is worth, ticked by the game's own mark for that gem.
+- **SPYRO1-08** Treasure in a chest, or carried by something, is one pin with what holds it, ticked once all of it is taken.
+- **SPYRO1-09** Dragons, egg thieves, extra lives, whirlwinds, ways back and a flight's targets are pins. What gives him nothing isn't.
+- **SPYRO1-10** A key is ticked while he holds it or has used it, in its own level alone, for the game forgets it as he leaves.
+- **SPYRO1-11** A balloonist's pin says what he wants before he flies on.
+- **SPYRO1-12** The one statue in the last home that frees two dragons is ticked at the second.
+- **SPYRO1-13** A portal is a pin that opens the level it leads to.
+- **SPYRO1-14** Every number read has a label, the pages give nothing away, and the look is no other game's here.
+- **SPYRO1-15** The maps are built level by level, and what is shown meanwhile names none. With the wrong file chosen, it says which one to choose.
+- **SPYRO1-16** Every address is one the program on the player's disc uses for that very thing.
+- **SPYRO1-17** The treasure, dragons and eggs on the Map of a level add up to the game's own count for it, in every level.
+- **SPYRO1-18** What is there to take lies on ground that is drawn, but for what flies, and no pin is off the Map.
+- **SPYRO1-19** The faces drawn and the ground he stands on are one place: he starts on a face in every level he walks in.

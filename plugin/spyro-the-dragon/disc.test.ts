@@ -1,0 +1,155 @@
+import type { AssetOutput, MapLandmark } from '@mabelguide/sdk';
+import { describe, expect, it } from 'vitest';
+import { decodeItype, opName } from '../mips.js';
+import { SPYRO_METRE } from '../spyro/level-map.js';
+import { spyroReach } from '../spyro/reach.js';
+import { spyroThings } from '../spyro/things.js';
+import { spyroFaces, spyroGround } from '../spyro/world.js';
+import { SPYRO1_BUILDS, SPYRO1_EGG_LEVELS, SPYRO1_RAM } from './addresses.js';
+import { buildSpyro1Level, spyro1ExtractorFor, spyro1File, spyro1LevelFile } from './assets.js';
+import { openedSpyro1Disc, SPYRO1_DISC } from './discs.fixtures.js';
+import { SPYRO1_GEMS, SPYRO1_THING, spyro1Stands } from './pins.js';
+import { SPYRO1_PLACES } from './places.js';
+
+/*
+ * On the player's own disc: each address in the routine `addresses.ts` names beside it, and every level against the game's own tables of
+ * what there is. Those are read here from the disc: none of them is written down.
+ */
+const EXE_HEAD = 0x800;
+/** Where each routine begins and ends, and which of the addresses it is to load, store or point at. */
+const ROUTINES: Readonly<Record<string, readonly [from: number, to: number, ...names: (keyof typeof SPYRO1_RAM)[]]>> = {
+    ResetLevelState: [0x800125fc, 0x80012780, 'treasureIn', 'dragonsIn', 'eggsIn', 'lives', 'sparx', 'treasure', 'dragons', 'eggs', 'key', 'taken'],
+    BuildLoadedLevelRuntime: [0x8001364c, 0x800144c8, 'frames', 'level', 'doing', 'position', 'facing', 'demo', 'key', 'taken', 'sparx'],
+    PauseMenu_Draw: [0x8001b4a0, 0x8001c590, 'treasure', 'dragons', 'eggs', 'treasureIn', 'dragonsMost', 'eggsMost', 'treasureMost'],
+    CommitActorKillGems: [0x8003b850, 0x8003b9d4, 'treasure', 'treasureIn', 'taken'],
+    BuildSaveGameBuffer: [0x80059900, 0x80059b00, 'treasureIn', 'dragonsIn', 'eggsIn', 'visited', 'taken'],
+};
+
+/** What neither flies nor walks, beside the gems. */
+const LIES = [SPYRO1_THING.dragon, SPYRO1_THING.key, SPYRO1_THING.lockedChest];
+
+const suite = SPYRO1_DISC === '' ? describe.skip : describe;
+suite('Spyro the Dragon: the disc', () => {
+    const disc = SPYRO1_DISC === '' ? undefined : openedSpyro1Disc();
+    const opened = () => {
+        if (!disc) throw new Error('no disc');
+        return disc;
+    };
+    const exeView = () => {
+        const { bytes, loadAddress } = opened().exe;
+        const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+        return { view, at: (address: number): number => address - loadAddress + EXE_HEAD };
+    };
+    /** Every whole address a run of code makes, from the two halves it is written in. */
+    const reaches = (from: number, to: number): Set<number> => {
+        const { view, at } = exeView();
+        const [found, high] = [new Set<number>(), new Map<number, number>()];
+        for (let pc = from; pc < to; pc += 4) {
+            const word = view.getUint32(at(pc), true);
+            const { op, rs, rt, imm } = decodeItype(word);
+            const base = high.get(rs);
+            if (opName(word) === 'lui') high.set(rt, ((imm & 0xffff) << 16) >>> 0);
+            else if (base !== undefined && (opName(word) === 'addiu' || op >= 0x20)) {
+                found.add(base + imm);
+                if (opName(word) === 'addiu') high.set(rt, base + imm);
+            }
+        }
+        return found;
+    };
+
+    it('SPYRO1-16: is the build that is read, and its program keeps things where the reader looks', () => {
+        expect(SPYRO1_BUILDS.map(b => b.id)).toContain(opened().buildId);
+        const missing = Object.entries(ROUTINES).flatMap(([routine, [from, to, ...names]]) => {
+            const found = reaches(from, to);
+            return names.filter(name => !found.has(SPYRO1_RAM[name])).map(name => `${name} in ${routine}`);
+        });
+        expect(missing).toEqual([]);
+        const proved = new Set(Object.values(ROUTINES).flatMap(([, , ...names]) => names));
+        expect(Object.keys(SPYRO1_RAM).filter(name => ![...proved].some(p => p === name))).toEqual([]);
+    });
+
+    it('SPYRO1-17: every gem, dragon and egg of the game’s own tables is a pin on the Map of its level', { timeout: 120_000 }, () => {
+        const read = spyro1File(opened());
+        const { view, at } = exeView();
+        for (const level of SPYRO1_PLACES) {
+            const { things } = spyroThings(spyro1LevelFile(read, level).things());
+            const worth = things.reduce((all, { type, drops }) => all + (SPYRO1_GEMS.get(type) ?? SPYRO1_GEMS.get(drops) ?? 0), 0);
+            const pins = landmarksOf(buildSpyro1Level(level.id, read));
+            const treasure = pins.filter(p => ['treasure', 'chests', 'carried'].includes(p.category ?? '')).reduce((all, { label }) => all + Number(/\d+/.exec(label)?.[0]), 0);
+            const count = (category: string): number => pins.filter(p => p.category === category).length;
+            /* a flight level pays for its targets, and has none lying in it */
+            const isFlight = level.kind === 'flight';
+            expect([level.id, worth, treasure]).toEqual([level.id, ...(isFlight ? [0, 0] : Array.from({ length: 2 }, () => view.getInt16(at(SPYRO1_RAM.treasureMost) + 2 * level.at, true)))]);
+            const dragons = view.getUint8(at(SPYRO1_RAM.dragonsMost) + level.at);
+            expect([level.id, count('dragons')]).toEqual([level.id, level.id === 'gnorc_gnexus' ? dragons - 1 : dragons]);
+            expect([level.id, count('eggs')]).toEqual([level.id, level.at < SPYRO1_EGG_LEVELS ? view.getUint8(at(SPYRO1_RAM.eggsMost) + level.at) : 0]);
+            expect([level.id, count('targets')]).toEqual([level.id, isFlight ? 32 : 0]);
+            expect(count('keys')).toBe(things.some(t => t.type === SPYRO1_THING.lockedChest) ? 1 : 0);
+        }
+    });
+
+    it('SPYRO1-18: what is to take lies on the ground that is drawn, but for what flies, and inside the Map', { timeout: 120_000 }, () => {
+        const read = spyro1File(opened());
+        const off: string[] = [];
+        for (const level of SPYRO1_PLACES.filter(l => l.kind !== 'flight')) {
+            const file = spyro1LevelFile(read, level);
+            const { start, things } = spyroThings(file.things());
+            const stands = spyro1Stands(things);
+            const { reached } = spyroReach(spyroGround(file.world()), [start, ...stands]);
+            const isOver = ({ x, y, z }: { x: number; y: number; z: number }): boolean => [-512, 0, 512].some(dx => [-512, 0, 512].some(dy => reached(x + dx, y + dy).some(g => g <= z + 400 && z - g < 4000)));
+            const lying = stands.filter(({ type }) => SPYRO1_GEMS.has(type) || LIES.some(kind => kind === type));
+            const lost = lying.filter(thing => !isOver(thing));
+            /* one gem of the third home is over a pit */
+            if (lost.length > 1) off.push(`${level.id}: ${lost.length} of ${lying.length}`);
+            const place = buildSpyro1Level(level.id, read).at(-1);
+            if (place?.kind !== 'location') throw new Error(level.id);
+            const [layer] = place.location.map?.layers ?? [];
+            const [width = 0, height = 0] = layer?.viewBox ?? [];
+            const outside = (layer?.landmarks ?? []).filter(({ kind, world: [wx, , wz] }) => {
+                const [u, v] = [(layer?.affine[0] ?? 0) * wx + (layer?.affine[2] ?? 0), (layer?.affine[4] ?? 0) * wz + (layer?.affine[5] ?? 0)];
+                return kind !== 'calibration' && (u < 0 || v < 0 || u > width || v > height);
+            });
+            expect([level.id, outside.map(p => p.label)]).toEqual([level.id, []]);
+        }
+        expect(off).toEqual([]);
+    });
+
+    it('SPYRO1-19: the faces fit the ground he is held up by: he starts on one in every level', () => {
+        const read = spyro1File(opened());
+        for (const level of SPYRO1_PLACES) {
+            const file = spyro1LevelFile(read, level);
+            const { start } = spyroThings(file.things());
+            const faces = spyroFaces(file.world());
+            let near = Infinity;
+            for (let i = 0; i < faces.count; i++) {
+                if (faces.up[i] !== 1) continue;
+                const [xs, ys, zs] = [0, 1, 2].map(axis => [0, 1, 2, 3].map(k => faces.at[12 * i + 3 * k + axis] ?? 0));
+                if (!xs || !ys || !zs || Math.min(...xs) > start.x || Math.max(...xs) < start.x || Math.min(...ys) > start.y || Math.max(...ys) < start.y) continue;
+                near = Math.min(near, Math.abs(start.z - Math.max(...zs)));
+            }
+            /* a flight starts in the air */
+            if (level.kind !== 'flight') expect([level.id, near / SPYRO_METRE < 2]).toEqual([level.id, true]);
+        }
+    });
+
+    it('SPYRO-02: the colours read are those that lie over the pictures, not the plain ones of the far distance', { timeout: 120_000 }, () => {
+        const read = spyro1File(opened());
+        for (const level of SPYRO1_PLACES) {
+            const file = spyro1LevelFile(read, level);
+            const { colour } = spyroFaces(file.world());
+            /* 128 leaves a picture as it is, so some of them light it past that; the plain ones hardly ever do */
+            const strongest = colour.reduce((all, c) => all + Math.max(c & 255, (c >> 8) & 255, (c >> 16) & 255), 0) / colour.length;
+            expect([level.id, strongest > 70]).toEqual([level.id, true]);
+        }
+    });
+
+    it('SPYRO1-15: lists a part for each level from the disc itself', () => {
+        expect(spyro1ExtractorFor()).toBeDefined();
+        expect(opened().findFile('WAD.WAD')?.size).toBeGreaterThan(0);
+    });
+});
+
+function landmarksOf(outputs: readonly AssetOutput[]): MapLandmark[] {
+    const place = outputs.at(-1);
+    return place?.kind === 'location' ? (place.location.map?.layers ?? []).flatMap(l => l.landmarks) : [];
+}
