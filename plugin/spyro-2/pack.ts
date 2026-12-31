@@ -1,11 +1,13 @@
-import type { Catalogue, GamePack, GameState, StatusStripView } from '@mabelguide/sdk';
+import type { Catalogue, Condition, GamePack, GameState, StatusStripView } from '@mabelguide/sdk';
 import { SPYRO_HEIGHT_COUNTER } from '../spyro/level-map.js';
 import { SPYRO2_GAME_ID } from './addresses.js';
 import { SPYRO2_GUIDE } from './guide.js';
 import { spyro2Timelines } from './left.js';
 import { SPYRO2_LOOK } from './look.js';
+import { SPYRO2_FIGHTS } from './notes/fights.js';
+import { SPYRO2_LEVEL_NOTES } from './notes/levels.js';
 import { PIN_CATEGORIES } from './pin-categories.js';
-import { spyro2Count, spyro2HasGems, SPYRO2_GEMS_A_LEVEL, SPYRO2_MENUS_ID, SPYRO2_MOVES, SPYRO2_ORBS, SPYRO2_PAID, SPYRO2_PLACES, spyro2Place, SPYRO2_SKILLS_DONE, SPYRO2_TAKEN, spyro2Visited, type Spyro2Level } from './places.js';
+import { spyro2Count, spyro2HasGems, SPYRO2_GEMS_A_LEVEL, SPYRO2_MENUS_ID, SPYRO2_MOVES, SPYRO2_ORBS, spyro2Over, SPYRO2_PAID, SPYRO2_PLACES, spyro2Place, SPYRO2_SKILLS_DONE, SPYRO2_TAKEN, spyro2Visited, type Spyro2Level } from './places.js';
 
 /* Spyro 2's pages: the Map, and what is found of what there is, level by level. The guide's pages are in `guide.ts`. */
 type Counted = 'gems' | 'orbs';
@@ -16,6 +18,10 @@ const SUMS = { gems: SPYRO2_GEMS_A_LEVEL * COUNTED.gems.length, orbs: SPYRO2_PLA
 const SPARX = { 0: 'Gone', 1: 'Green', 2: 'Blue', 3: 'Gold' };
 const SPARX_MOST = 3;
 const seen = (level: Spyro2Level) => ({ flag: spyro2Visited(level) });
+
+/** The way through a level, until he has been through it, and how its boss is beaten, until he is. */
+const wayThrough = ({ id, kind }: Spyro2Level): string | undefined => (kind === 'level' ? SPYRO2_LEVEL_NOTES[id]?.through : undefined);
+const toDoIn = (levels: readonly Spyro2Level[]): Condition => ({ any: levels.map(level => ({ all: [{ at: level.id }, { not: { flag: spyro2Over(level) } }] })) });
 
 const catalogue: Catalogue = {
     items: [],
@@ -43,11 +49,24 @@ const catalogue: Catalogue = {
     missions: [],
     ...SPYRO2_GUIDE,
     collectibles: [],
+    /* none quotes the level: the chat is told it, and what answers each (`describeState`) */
     chips: [
+        {
+            id: 'beat_boss',
+            label: 'How do I beat him?',
+            prompt: 'In Spyro 2: Ripto’s Rage on the PlayStation, how do I beat the boss of the level I am in?',
+            when: toDoIn(SPYRO2_PLACES.filter(({ id }) => id in SPYRO2_FIGHTS)),
+        },
+        {
+            id: 'way_through',
+            label: 'How do I get through here?',
+            prompt: 'In Spyro 2: Ripto’s Rage on the PlayStation, how do I get to the end of the level I am in?',
+            when: toDoIn(SPYRO2_PLACES.filter(level => wayThrough(level) !== undefined)),
+        },
         {
             id: 'whats_left',
             label: 'What’s left here?',
-            prompt: 'In Spyro 2: Ripto’s Rage on the PlayStation I am at {location}. How do I find the gems and orbs I am still missing here?',
+            prompt: 'In Spyro 2: Ripto’s Rage on the PlayStation, how do I find the gems and orbs I am still missing in the level I am in?',
             when: { not: { at: SPYRO2_MENUS_ID } },
         },
     ],
@@ -82,6 +101,13 @@ function statusStrip(state: GameState): StatusStripView | null {
     return { label: level.name, ...(found.length === 0 ? {} : { detail: found.join(', '), ...(gems ? { detailShort: `Gems ${gems}` } : {}) }), tone: 'normal' };
 }
 
+/** What the chat's own questions are answered from. */
+function knownHere({ flags }: GameState, level: Spyro2Level): string[] {
+    if (flags[spyro2Over(level)]) return [];
+    const [through, fight] = [wayThrough(level), SPYRO2_FIGHTS[level.id]];
+    return [...(through ? [`the way through this level: ${through}`] : []), ...(fight ? [`how its boss is beaten: ${fight.how.join(' ')}`] : [])];
+}
+
 function describeState(state: GameState): string[] {
     const level = spyro2Place(state.locationId);
     if (!level) return [];
@@ -100,6 +126,7 @@ function describeState(state: GameState): string[] {
         ...SPYRO2_MOVES.flatMap(({ id, label }) => (counters[id] === undefined ? [] : [`${label.toLowerCase()}: ${counters[id] === 0 ? 'not learned' : 'learned'}`])),
         ...(lives === undefined ? [] : [`lives ${lives}`]),
         ...(sparx === undefined ? [] : [`Sparx takes ${sparx} more hits`]),
+        ...knownHere(state, level),
     ];
 }
 

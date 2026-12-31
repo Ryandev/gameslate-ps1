@@ -39,3 +39,5 @@ Reference came with round two (SPYRO2-22 on), and the runs of the game are in th
 - **SPYRO2-28** Side Quests says what is left in each level he has been in, what some of it waits for (a move, or so many orbs), and what Moneybags still sells there, ready once he has
   the gems. It sends him to the portal, and to Moneybags.
 - **SPYRO2-29** Reference has the buttons, what is found and what a speedway asks; a learned move's buttons once it is learned; and each boss once he is met, a nudge first.
+- **SPYRO2-30** Chat offers a question for a boss, and one for the way through a level, each in that level until it is over, beside what is left there. What is sent holds the
+  answer: how he is beaten, or the way through. None quotes the level.

@@ -177,8 +177,8 @@
       "note": "Chests."
     },
     "missions.main": {
-      "state": "yes",
-      "seen": "Each step’s mark was held to the script on the disc that sets it. One of them was seen to go on in play."
+      "state": "partial",
+      "note": "The story’s chapters stand in for a list of missions: the walkthrough ticks them as you go."
     },
     "missions.walkthrough": {
       "state": "yes",

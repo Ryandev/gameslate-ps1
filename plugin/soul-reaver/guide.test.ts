@@ -131,3 +131,52 @@ describe('Soul Reaver’s guide', () => {
         expect(catalogue.collectibles.filter(s => s.namesSafe).map(s => s.id)).toEqual(['health_upgrades', 'glyph_upgrades']);
     });
 });
+
+describe('Soul Reaver: the chat’s questions', () => {
+    const asked = (state: GameState): string[] => catalogue.chips.filter(({ when }) => when === undefined || evaluate(when, state) === 'met').map(({ id }) => id);
+    const sent = (state: GameState): string => srPack.describeState?.(state).join('\n') ?? '';
+    const ALWAYS = ['stuck_here', 'whats_left'];
+    /** Before each fight: the powers he has, what he has come to, and the fight's own place. */
+    const FIGHTS: readonly (Made & { at: string; how: string })[] = [
+        { powers: [], marked: ['skinnr9'], at: 'lair', how: 'lure it into the cage' },
+        { powers: ['phase'], marked: ['pillars6'], at: 'sanctuary', how: 'He is open only while he gathers power' },
+        { powers: ['phase', 'reaver'], lit: ['cathy62'], at: 'cathedral', how: 'Strike a leg when it sticks' },
+        { powers: ['phase', 'reaver', 'climb'], marked: ['tomb1'], at: 'tomb', how: 'throw it into the water' },
+        { powers: ['phase', 'reaver', 'climb', 'force'], marked: ['aluka6'], at: 'abbey', how: 'Shoot out its stained windows' },
+        { powers: ['phase', 'reaver', 'climb', 'force', 'swim'], marked: ['nightb3'], at: 'ruins', how: 'Pull out the three spears' },
+        { powers: ORDER, marked: ['chrono1'], at: 'far-halls', how: 'Three times, each higher up' },
+    ];
+
+    it('SR-24: has one for each fight, once he is before it and until it is won, with how it is won', () => {
+        for (const [i, { at, how, ...made }] of FIGHTS.entries()) {
+            const inPlace = (change: Made): GameState => ({ ...gameWith({ ...made, ...change }), locationId: at });
+            const state = inPlace({});
+            expect([at, asked(state)]).toEqual([at, [...ALWAYS, 'win_fight']]);
+            expect(sent(state)).toContain('how the fight here is won: ');
+            expect(sent(state)).toContain(how);
+            const next = ORDER[i];
+            const others = [inPlace({ marked: [], lit: [] }), ...(next ? [inPlace({ powers: [next] })] : [])];
+            for (const other of others) {
+                expect([at, asked(other)]).toEqual([at, ALWAYS]);
+                expect(sent(other)).not.toContain('fight here');
+            }
+        }
+        expect(asked({ ...gameWith({}), locationId: 'elsewhere' })).toEqual([]);
+        expect(catalogue.chips.filter(({ prompt }) => prompt.includes('{location}'))).toEqual([]);
+    });
+
+    it('SR-24: tells where the upgrades of a place are that he can reach, and only counts the rest', () => {
+        const at = (powers: readonly SrPower[], found: readonly number[] = [], locationId = 'necropolis'): GameState => {
+            const state = gameWith({ powers });
+            const marks = Array.from({ length: 832 }, (_, i) => found.filter(n => n >> 3 === i).reduce((so, n) => so | (1 << (n & 7)), 0));
+            return { ...state, locationId, flagSets: { ...state.flagSets, found: marks } };
+        };
+        const upgrades = (state: GameState): string[] => srPack.describeState?.(state).filter(line => line.includes('upgrade')) ?? [];
+        expect(upgrades(at([]))).toEqual(['upgrades here that wait for a power he hasn’t yet: 2']);
+        expect(upgrades(at(['phase']))).toEqual([expect.stringContaining('a health upgrade he can reach here: At the bottom of the lake by the lair'), 'upgrades here that wait for a power he hasn’t yet: 1']);
+        expect(upgrades(at(['phase', 'climb'], [859, 994]))).toEqual([]);
+        /* one of the two powers it takes isn't enough */
+        expect(upgrades(at(['climb'], [], 'ruined-city'))).toEqual(['upgrades here that wait for a power he hasn’t yet: 1']);
+        expect(upgrades(at(['climb', 'force'], [], 'ruined-city'))).toEqual([expect.stringContaining('On top of the cliff')]);
+    });
+});

@@ -71,3 +71,5 @@ Asked before its first release, the same day:
   It names the disc's files, pictures, routines and items by the game's own ids, as the reader must.
 - **MGS-36** A room that the story opens more of is drawn as it is by then. Until then nothing of the rest is on the Map, at any
   spoiler level: no floor, no door, no way out and nothing to take.
+- **MGS-37** Chat offers a question for a big fight, in its place from the step it is won in until that is over, and one for when the guards have seen him or
+  search for him, beside where to go next. What is sent holds the answer: how the fight here is won, without who it is, and what to do once he is seen. None quotes the place.

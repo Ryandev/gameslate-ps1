@@ -42,3 +42,5 @@ The Map, the guide and what of the running game is read, 2026-12-31. What a run 
   asks only for what is there while it shows.
 - **SR-20** Before a game is begun or loaded the state says the title, and nothing of him.
 - **SR-19** The guide's words name nobody the game brings on later, and a chapter's title waits for the power that opens it. On the title screen no chapter is listed.
+- **SR-24** Chat offers a question for each fight that ends a part of the story, once he is before it and until he has the power it gives, beside the way on and what is left.
+  What is sent holds the answer: how the fight is won, where the upgrades of this place are that he can reach, and only how many wait for a power still to come. None quotes the place.

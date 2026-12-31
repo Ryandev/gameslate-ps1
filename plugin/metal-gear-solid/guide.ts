@@ -78,6 +78,14 @@ const howTo: ReferenceSection = {
     entries: MGS_HOW_TO.map(({ id, title, lines, rows }) => ({ id: `how_${id}`, title, ...(lines ? { notes: [...lines] } : {}), ...(rows ? { rows: rows.map(row => ({ ...row })) } : {}) })),
 };
 
+/** Each fight in a place of the base: when it is his to win, and how, without who it is. */
+export const MGS_FIGHTS_HERE: readonly { readonly when: Condition; readonly tip: string }[] = MGS_STEPS.flatMap((step, at) => {
+    const { revealWhen } = reached(at);
+    return step.fight && step.at !== undefined && revealWhen ? [{ when: { all: [{ at: step.at }, revealWhen, { not: mgsStepOver(step.id) }] }, tip: step.fight.tip }] : [];
+});
+/** What Reference says to do once he is seen. */
+export const MGS_WHEN_SEEN: readonly string[] = MGS_HOW_TO.find(({ id }) => id === 'seen')?.lines ?? [];
+
 /** Who it is can tell, so a line names the place, and the name comes when the player opens it. */
 const fights: ReferenceSection = {
     id: 'fights',

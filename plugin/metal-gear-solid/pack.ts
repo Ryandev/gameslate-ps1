@@ -1,6 +1,6 @@
-import type { Catalogue, GamePack, GameState, StatusStripView } from '@mabelguide/sdk';
+import { evaluate, type Catalogue, type GamePack, type GameState, type StatusStripView } from '@mabelguide/sdk';
 import { MGS_GAME_ID } from './addresses.js';
-import { MGS_GUIDE, mgsNamedFrom } from './guide.js';
+import { MGS_FIGHTS_HERE, MGS_GUIDE, MGS_WHEN_SEEN, mgsNamedFrom } from './guide.js';
 import { MGS_ITEMS, MGS_USED_UP, MGS_WEAPONS, mgsItemId } from './items.js';
 import { MGS_LOOK } from './look.js';
 import { MGS_CARD_LEVEL, MGS_FLAG_SETS, MGS_KEY, MGS_KEY_COLD, MGS_KEY_HOT, MGS_ROOM, MGS_STORY } from './marks.js';
@@ -9,6 +9,8 @@ import { isMgsPlaceId, MGS_FLIGHT, MGS_MENUS_ID, mgsPlaceOnMap } from './places.
 
 /* Metal Gear Solid's pages: the Map, Missions, what is held with the numbers beside it, and Reference. */
 const inPlay = { not: { at: MGS_MENUS_ID } };
+/** They search for him, or see him. */
+const [ON_EVASION, ON_ALERT] = [2, 3];
 const ALERTS: Readonly<Record<string, string>> = { 1: 'Jamming', 2: 'Evasion', 3: 'Alert' };
 const numbered = (names: readonly string[]): Record<string, string> => Object.fromEntries(names.map((name, i) => [String(i), name]));
 
@@ -54,12 +56,25 @@ const catalogue: Catalogue = {
     ],
     ...MGS_GUIDE,
     collectibles: [],
+    /* none quotes the place: the chat is told it, and what answers each (`describeState`) */
     chips: [
         {
             id: 'where_next',
             label: 'Where do I go next?',
-            prompt: 'In Metal Gear Solid on the PlayStation I am at {location}. Where should I go next? Please don’t tell me what happens there.',
+            prompt: 'In Metal Gear Solid on the PlayStation, where should I go next from where I am now? Please don’t tell me what happens there.',
             when: inPlay,
+        },
+        {
+            id: 'win_fight',
+            label: 'How do I win this fight?',
+            prompt: 'I am in a big fight in Metal Gear Solid on the PlayStation. How do I win it, with what I carry now?',
+            when: { any: MGS_FIGHTS_HERE.map(({ when }) => when) },
+        },
+        {
+            id: 'shake_off',
+            label: 'How do I get them off me?',
+            prompt: 'The guards have seen me in Metal Gear Solid on the PlayStation. How do I get away from them from where I am now?',
+            when: { all: [inPlay, { counter: 'alert', gte: ON_EVASION, lte: ON_ALERT }] },
         },
     ],
     flagSets: Object.values(MGS_FLAG_SETS),
@@ -79,7 +94,6 @@ const catalogue: Catalogue = {
 };
 
 const placeName = (id: string): string | null => (isMgsPlaceId(id) ? mgsPlaceOnMap(id).name : null);
-const ON_ALERT = 3;
 
 function statusStrip({ locationId, counters = {}, flags }: GameState): StatusStripView | null {
     const label = placeName(locationId);
@@ -93,7 +107,18 @@ function statusStrip({ locationId, counters = {}, flags }: GameState): StatusStr
     };
 }
 
-function describeState({ locationId, counters = {}, difficulty }: GameState): string[] {
+/** What the chat's own questions are answered from: the fight he is in, and what to do once he is seen. */
+function knownHere(state: GameState): string[] {
+    const alert = state.counters?.alert;
+    const fight = MGS_FIGHTS_HERE.find(({ when }) => evaluate(when, state) === 'met');
+    return [
+        ...(fight ? [`how the fight here is won: ${fight.tip}`] : []),
+        ...(alert === ON_EVASION || alert === ON_ALERT ? [`the guards ${alert === ON_ALERT ? 'have seen him' : 'search for him'}. ${MGS_WHEN_SEEN.join(' ')}`] : []),
+    ];
+}
+
+function describeState(state: GameState): string[] {
+    const { locationId, counters = {}, difficulty } = state;
     const place = placeName(locationId);
     if (place === null) return [];
     const { life, lifeMax, card } = counters;
@@ -101,6 +126,7 @@ function describeState({ locationId, counters = {}, difficulty }: GameState): st
         `at ${place}${difficulty === undefined ? '' : `, on ${difficulty}`}`,
         ...(life === undefined || lifeMax === undefined ? [] : [`life ${life} of ${lifeMax}`]),
         ...(card === undefined ? [] : [card === 0 ? 'no ID card yet' : `ID card level ${card}`]),
+        ...knownHere(state),
     ];
 }
 

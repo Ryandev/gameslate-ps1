@@ -41,6 +41,16 @@ function chapterOf({ id, title, after, gives, steps }: SrChapter): Walkthrough['
     return { id, title, when: IN_PLAY, ...(revealWhen ? { revealWhen } : {}), steps: told };
 }
 
+/**
+ * The fight each part of the story ends in: his from the step before it on, in its place, until he has the power it gives. Nothing the game
+ * keeps says that the last one is over.
+ */
+export const SR_FIGHTS: readonly { readonly when: Condition; readonly how: string }[] = SR_STORY.flatMap(({ gives, steps }) => {
+    const [before, fight] = steps.slice(-2);
+    const won = gives && WON.get(gives);
+    return before?.mark && fight ? [{ when: { all: [{ at: fight.at }, before.mark, ...(won ? [{ not: won }] : [])] }, how: fight.text }] : [];
+});
+
 const upgradeOf = ({ kind, number, level, needs, where }: SrUpgrade): NonNullable<CollectibleSet['entries']>[number] => {
     const place = srPlaceOfLevel(srLevelNumber(level));
     return {

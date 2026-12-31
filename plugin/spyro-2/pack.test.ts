@@ -1,4 +1,4 @@
-import { checkCatalogue, createPackViewContext, progressCountProblems, spoilerProblems, themeProblems, themesTooClose, type GameState } from '@mabelguide/sdk';
+import { checkCatalogue, createPackViewContext, evaluate, progressCountProblems, spoilerProblems, themeProblems, themesTooClose, type GameState } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import plugin from '../live.js';
 import { withNamedConditions } from '../named-conditions.js';
@@ -7,6 +7,8 @@ import { caveatAbout, caveatsIn, readReadme } from '../readme-sections.js';
 import { SPYRO2_DOING, SPYRO2_RAM } from './addresses.js';
 import { seedSpyro2Console } from './console.fixtures.js';
 import { SPYRO2_LOOK } from './look.js';
+import { SPYRO2_FIGHTS } from './notes/fights.js';
+import { SPYRO2_LEVEL_NOTES } from './notes/levels.js';
 import { spyro2Pack } from './pack.js';
 import { SPYRO2_PLACES } from './places.js';
 import { readSpyro2Raw } from './raw.js';
@@ -56,6 +58,23 @@ describe('Spyro 2’s pages', () => {
             'in all: gems found 240, gems to spend 312, orbs 7, talismans 2', 'swim under water: learned', 'lives 5', 'Sparx takes 2 more hits',
         ]);
         expect(describeState?.(stateOf(SPYRO2_DOING.title))).toEqual([]);
+    });
+
+    it('SPYRO2-30: has a question for a boss and for the way through, only until that is done, each with its answer', () => {
+        const asked = (state: GameState): string[] => catalogue.chips.filter(({ when }) => when === undefined || evaluate(when, state) === 'met').map(({ id }) => id);
+        const sent = (state: GameState): string => describeState?.(state).join('\n') ?? '';
+        const at = (id: string, isOver: boolean): GameState => { const state = stateOf(); return { ...state, locationId: id, flags: { ...state.flags, [`over_${id}`]: isOver } }; };
+        const which = (question: string) => SPYRO2_PLACES.filter(({ id }) => asked(at(id, false)).includes(question));
+        expect(which('beat_boss').map(p => p.id)).toEqual(SPYRO2_PLACES.filter(p => p.kind === 'boss').map(p => p.id));
+        expect(which('way_through').map(p => p.id)).toEqual(SPYRO2_PLACES.filter(p => p.kind === 'level').map(p => p.id));
+        for (const { id } of which('beat_boss')) expect(sent(at(id, false))).toContain(`how its boss is beaten: ${SPYRO2_FIGHTS[id]?.how[0]}`);
+        for (const { id } of which('way_through')) expect(sent(at(id, false))).toContain(`the way through this level: ${SPYRO2_LEVEL_NOTES[id]?.through}`);
+        for (const { id } of SPYRO2_PLACES) {
+            expect([id, asked(at(id, true))]).toEqual([id, ['whats_left']]);
+            expect(sent(at(id, true))).not.toMatch(/way through|is beaten/);
+        }
+        expect(asked(stateOf(SPYRO2_DOING.title))).toEqual([]);
+        expect(catalogue.chips.filter(({ prompt }) => prompt.includes('{location}'))).toEqual([]);
     });
 
     it('SPYRO2-07: numbers its levels as the game does, and is offered for the one release that is read', () => {

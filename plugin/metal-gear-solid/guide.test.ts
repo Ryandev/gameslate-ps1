@@ -255,3 +255,32 @@ it('MGS-22: has a number of the story for each step, never under the one before'
     expect(isBack).toEqual(['step_inside', 'step_chief', 'step_stairs', 'step_dish']);
     expect(stateOf({ story: 100 }).counters?.[MGS_STORY]).toBe(100);
 });
+
+describe('Metal Gear Solid: the chat’s questions', () => {
+    const asked = (state: GameState): string[] => catalogue.chips.filter(({ when }) => when === undefined || evaluate(when, state) === 'met').map(({ id }) => id);
+    const sent = (state: GameState): string => mgsPack.describeState?.(state).join('\n') ?? '';
+    const alertIs = (state: GameState, alert: number): GameState => ({ ...state, counters: { ...state.counters, alert } });
+
+    it('MGS-37: has one for a fight, only while it is on, and one for when he is seen, each with its answer', () => {
+        const fights = MGS_STEPS.flatMap(({ id, at, fight }) => (fight && at !== undefined && isStep(id) ? [{ id, at, fight, over: MGS_STEP_OVER[id].story }] : []));
+        expect(fights).toHaveLength(10);
+        for (const { at, fight, over } of fights) {
+            const state = alertIs(stateOf({ story: over - 1, at, bag: ['PSG1'] }), 0);
+            expect([at, asked(state)]).toEqual([at, ['where_next', 'win_fight']]);
+            expect(sent(state)).toContain(`how the fight here is won: ${fight.tip}`);
+            expect(sent(state)).not.toContain(fight.name);
+            /* won, or long before it: neither asked nor told. The way out to the snow ends as he stands in it, so he is never there before its fight */
+            for (const other of [stateOf({ story: over, at }), ...(at === 'snowfield' ? [] : [stateOf({ at })])]) {
+                expect([at, asked(alertIs(other, 0))]).toEqual([at, ['where_next']]);
+                expect(sent(other)).not.toContain('fight here');
+            }
+        }
+        const quiet = stateOf();
+        expect([0, 1, 2, 3, 4].map(n => asked(alertIs(quiet, n)).includes('shake_off'))).toEqual([false, false, true, true, false]);
+        expect(sent(alertIs(quiet, 3))).toContain('the guards have seen him. More guards come and the radar goes blank. Get out of sight');
+        expect(sent(alertIs(quiet, 2))).toContain('the guards search for him.');
+        expect(sent(alertIs(quiet, 1))).not.toContain('guards');
+        expect(asked({ ...alertIs(quiet, 3), locationId: 'menus' })).toEqual([]);
+        expect(catalogue.chips.filter(({ prompt }) => prompt.includes('{location}'))).toEqual([]);
+    });
+});

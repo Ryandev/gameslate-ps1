@@ -255,7 +255,7 @@ describe('Metal Gear Solid: what he has', () => {
         expect(Object.keys(state.counters ?? {}).filter(id => !counters.some(c => c.id === id))).toEqual([]);
         expect((state.inventory ?? []).filter(id => !items.some(i => i.id === id))).toEqual([]);
         expect(mgsPack.ui?.statusStrip?.(state)).toMatchObject({ label: 'Tank Hangar', detail: `Life ${LIFE.now} of ${LIFE.most}` });
-        expect(mgsPack.describeState?.(state)).toEqual(['at Tank Hangar, on hard', `life ${LIFE.now} of ${LIFE.most}`, 'ID card level 3']);
+        expect(mgsPack.describeState?.(state)).toEqual(['at Tank Hangar, on hard', `life ${LIFE.now} of ${LIFE.most}`, 'ID card level 3', expect.stringMatching(/^the guards search for him\. /)]);
     });
 });
 

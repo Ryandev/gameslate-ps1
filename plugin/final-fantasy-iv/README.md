@@ -6,9 +6,9 @@
 |---|---|---|---|---|---|---|---|
 | [Final Fantasy IV](README.md) | `SLUS-01360.29b021c5` (shared saves) | Textured 2D · multi-floor | pan/zoom, 2D rotate | player (heading+room) | exits, items, objectives, POIs, auto-hide, notes | items (full)+gear; missions (main+side+collectibles) | ref (3), chips |
 
-**2.5 stars: 55%**
+**2.5 stars: 54%**
 
-Map 13 of 26, Items 5 of 9, Missions 5 of 7, Manual 1 of 14, Chat 1 of 3
+Map 13 of 26, Items 5 of 9, Missions 4 of 7, Manual 1 of 14, Chat 1 of 3
 
 Not in this game: 3D tilt (Each place is drawn flat, seen from one side); Height shading (Each place is drawn flat, with its height painted in); Other floors shown faintly (No screen lies under another); Enemies (Nearly every enemy is met at random, and is not there to see before the fight); Enemy pictures (Nearly every enemy is met at random, and is not there to see before the fight); Rivals and other players (Nobody races you); Timeline or best results (Nothing in the game happens at a set time)
 
