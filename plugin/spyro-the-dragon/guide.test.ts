@@ -15,8 +15,9 @@ const { catalogue, ui } = asRead(withNamedConditions(spyro1Pack));
 const chapters = catalogue.walkthrough?.chapters ?? [];
 const steps = chapters.flatMap(c => c.steps);
 
+type Write = ReturnType<typeof seedSpyro1Console>['write'];
 /** A game that has been to the first so many of the game's places, with nothing taken unless it is written. */
-function gameAt(places: number, change: (write: ReturnType<typeof seedSpyro1Console>['write']) => void = () => undefined): GameState {
+function gameAt(places: number, change: (write: Write) => void = () => undefined): GameState {
     const psx = seedSpyro1Console();
     for (const { at } of SPYRO1_PLACES) {
         psx.write(SPYRO1_RAM.visited + at, 1, at < places ? 1 : 0);
@@ -63,14 +64,24 @@ describe('Spyro the Dragon’s guide', () => {
         /* one step done after the other, each flight on to the next world in its turn */
         const begun = gameAt(1);
         const flags = { ...begun.flags };
-        const start = { ...begun, flags };
+        const counters: Record<string, number> = { ...begun.counters, dragons_gnorc_gnexus: 0 };
+        const start = { ...begun, flags, counters };
         const order: string[] = [];
         for (let next = nextIn(start); next !== undefined && order.length < 60; next = nextIn(start)) {
             order.push(next);
             const done = steps.find(s => s.id === next)?.done;
             if (done && 'flag' in done) flags[done.flag] = true;
+            if (done && 'counter' in done) counters[done.counter] = 1;
         }
         expect(order).toEqual(steps.map(s => s.id).filter(id => id !== 'first_dragon'));
+    });
+
+    it('SPYRO1-21: the first gate of the last world waits for its home’s dragon as well as the whirlwind', () => {
+        const gate = steps.find(s => s.id === 'through_twilight_harbor')?.revealWhen;
+        const [cove, dragon] = [(write: Write) => write(SPYRO1_RAM.exited + 31, 1, 1), (write: Write) => write(SPYRO1_RAM.dragonsIn + 4 * 30, 4, 1)];
+        expect(isTold(gameAt(32, cove), gate)).toBe(false);
+        expect(isTold(gameAt(32, dragon), gate)).toBe(false);
+        expect(isTold(gameAt(32, write => { cove(write); dragon(write); }), gate)).toBe(true);
     });
 
     it('SPYRO1-22: a new game is told no name of a world it hasn’t been to, and each world only its own', () => {
@@ -118,7 +129,7 @@ describe('Spyro the Dragon’s guide', () => {
     });
 
     it('SPYRO1-23: the balloonist is ready at his count, and gone from the list once he has flown', () => {
-        const ten = (write: ReturnType<typeof seedSpyro1Console>['write']): void => write(SPYRO1_RAM.dragons, 4, 10);
+        const ten = (write: Write): void => write(SPYRO1_RAM.dragons, 4, 10);
         const first = (state: GameState) => ui?.timelines?.(state, NONE)?.[0]?.entries[0];
         expect(first(gameAt(1, ten))).toMatchObject({ id: 'balloon_artisans', when: 'Ready to fly on', status: 'now' });
         expect(first(gameAt(7, ten))?.id).toBe('left_artisans');

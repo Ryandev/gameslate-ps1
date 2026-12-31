@@ -3,7 +3,7 @@ import type { GameState } from '@mabelguide/sdk';
 import type { GamePlugin } from '@mabelguide/sdk/plugin';
 import { SPYRO_HEIGHT_COUNTER, spyroWorld } from '../spyro/level-map.js';
 import { SPYRO1_BUILDS, SPYRO1_CIRCLE, SPYRO1_DOING, SPYRO1_GAME_ID, SPYRO1_KEY, SPYRO1_TAKEN_BYTES, type Spyro1Build } from './addresses.js';
-import { SPYRO1_BOSS_THINGS, SPYRO1_MENUS_ID, SPYRO1_PLACES, SPYRO1_TAKEN, spyro1Count, spyro1Level, spyro1Most, spyro1Over, spyro1Visited, type Spyro1Level } from './places.js';
+import { SPYRO1_BOSS_THINGS, SPYRO1_GATE_LEVELS, SPYRO1_MENUS_ID, SPYRO1_PLACES, SPYRO1_TAKEN, spyro1Count, spyro1Level, spyro1Most, spyro1Over, spyro1Visited, type Spyro1Level } from './places.js';
 import { readSpyro1Raw, type Spyro1Raw } from './raw.js';
 
 const PHASES: ReadonlyMap<number, GameState['phase']> = new Map([
@@ -35,13 +35,13 @@ export const spyro1Heading = (facing: number): number => (((90 - (facing * 360) 
 /** The one he is in counts before the game has marked it. */
 const hasBeen = (raw: Spyro1Raw, { at, number }: Spyro1Level): boolean => raw.visited[at] === 1 || raw.level === number;
 
-/** A boss is over once he is beaten, a flight once it has paid, and any other level once he came home from it by its whirlwind, or has all of it. */
+/** A boss is over once he is beaten, a flight once it has paid, and any other level once he came home from it by its whirlwind, or has all of it. The last world's gates ask for the whirlwind alone. */
 function isOver(raw: Spyro1Raw, { at, id, kind }: Spyro1Level): boolean {
     const boss = SPYRO1_BOSS_THINGS.get(id);
     if (boss !== undefined) return ((raw.taken[SPYRO1_TAKEN_BYTES * at + (boss >> 3)] ?? 0) & (1 << (boss & 7))) !== 0;
     if (kind === 'flight') return (raw.treasureIn[at] ?? 0) > 0;
     const hasAll = raw.treasureIn[at] === raw.treasureMost[at] && raw.dragonsIn[at] === raw.dragonsMost[at] && raw.eggsIn[at] === raw.eggsMost[at];
-    return raw.exited[at] === 1 || (kind === 'level' && hasAll);
+    return raw.exited[at] === 1 || (kind === 'level' && hasAll && !SPYRO1_GATE_LEVELS.includes(id));
 }
 
 /** What there is and what he has of it in each level he has been in, where there is any. */

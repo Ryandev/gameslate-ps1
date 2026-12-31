@@ -65,6 +65,8 @@ const ASKS: readonly Asks[] = [
     { counter: 'treasure', gte: 6000, words: '6,000 treasure' },
 ];
 export const spyro1WorldAsks = (world: number): Asks | undefined => ASKS[world];
+/** The levels whose whirlwind home opens the next gate of the last world. */
+export const SPYRO1_GATE_LEVELS: readonly string[] = ['gnorc_cove', 'twilight_harbor'];
 /** The one level that opens only once everything before it is found. */
 export const SPYRO1_LAST_GATE = 'gnastys_loot';
 /** The counts kept for each level, by what they count. */

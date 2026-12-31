@@ -109,8 +109,8 @@ export const SPYRO1_LEVEL_NOTES: Readonly<Record<string, Spyro1LevelNote>> = {
     },
     jacques: { way: 'Flame a fool and a piece of ground moves for a while. The key is in a cave above: two fools close together lift the way there.', flame: 'The ones without metal', charge: 'The ones in metal' },
     gnorc_gnexus: { way: '' },
-    gnorc_cove: { way: 'You need one dragon free in Gnorc Gnexus as well before the next portal opens.', flame: 'The throwers, once their hands are empty', either: 'The ones on foot who carry another', other: 'Charge a metal barrel into the big ones. A flame sets off the red barrels, and those open the metal chests' },
-    twilight_harbor: { way: 'Run down the ramp to break the metal chest, then flame the second handle at the bridge. Run down again and the raised bridge throws you into the room above it.', flame: 'The big gunners', either: 'The small gunners. Jump over their shots, as a charge doesn’t stop them' },
+    gnorc_cove: { way: 'Only its whirlwind home opens the next gate, not leaving from the pause menu.', flame: 'The throwers, once their hands are empty', other: 'Charge a metal barrel into the big ones. A flame sets off the red barrels, and those open the metal chests' },
+    twilight_harbor: { way: 'Here too only the whirlwind home opens the next gate. Run down the ramp to break the metal chest, then flame the second handle at the bridge. Run down again and the raised bridge throws you into the room above it.', flame: 'The big gunners', either: 'The small gunners. Jump over their shots, as a charge doesn’t stop them' },
     gnasty_gnorc: { way: 'Have some lives ready: a fall begins the fight again.', either: 'The two thieves with the keys' },
     gnastys_loot: { way: 'Here you can fly: jump, and press Cross again. You start low, and get higher with each thing you open. Catch the thieves with the keys, one after another, for the doors.' },
 };

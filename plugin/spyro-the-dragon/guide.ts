@@ -26,6 +26,9 @@ const ENDS = {
     home: '',
 };
 
+/** The first gate of the last world asks for a dragon of the home as well. */
+const GNEXUS_DRAGON: Condition = { counter: 'dragons_gnorc_gnexus', gte: 1 };
+
 /** The way to a level is its portal in the home; the last world's are shut until the level before it is over. */
 function stepOf(home: Spyro1Level, level: Spyro1Level, isLast: boolean): Walkthrough['chapters'][number]['steps'][number] {
     const before = SPYRO1_PLACES[level.at - 1];
@@ -37,7 +40,7 @@ function stepOf(home: Spyro1Level, level: Spyro1Level, isLast: boolean): Walkthr
         locationId: home.id,
         pinId: `portal_${level.id}`,
         done: over(level),
-        ...(isShut ? { revealWhen: { any: [over(before), been(level)] } } : {}),
+        ...(isShut ? { revealWhen: { any: [level.id === 'twilight_harbor' ? { all: [over(before), GNEXUS_DRAGON] } : over(before), been(level)] } } : {}),
     };
 }
 
@@ -55,7 +58,10 @@ const walkthrough: Walkthrough = {
             ...(world === 0 ? {} : { revealWhen: been(home) }),
             steps: [
                 ...(world === 0 ? [{ id: 'first_dragon', title: 'Free your first dragon', text: `${home.name}, right in front of you. Walk into the ring at the green statue’s feet.`, locationId: home.id, done: { counter: 'dragons', gte: 1 } }] : []),
-                ...way.map(level => stepOf(home, level, isLast)),
+                ...way.flatMap(level => [
+                    stepOf(home, level, isLast),
+                    ...(level.id === 'gnorc_cove' ? [{ id: 'free_gnexus_dragon', title: `Free the dragon in ${home.name}`, text: `${home.name}, the statue between the gates. The next gate opens once he is free and you have come home from ${level.name} by its whirlwind.`, locationId: home.id, pinId: 'thing_0', done: GNEXUS_DRAGON }] : []),
+                ]),
                 ...(next ? [{ id: `leave_${home.id}`, title: `Fly on from ${home.name}`, text: `${home.name}, at the balloon. The balloonist takes you to the next world once you have ${spyro1WorldAsks(world)?.words ?? ''}. He looks at the whole game’s count, so you needn’t finish everything here first, and he flies back too.`, locationId: home.id, done: been(next) }] : []),
             ],
         };

@@ -48,7 +48,7 @@ Spyro the Dragon's own (`plugin/spyro-the-dragon/`):
 Round two (asked by the lead, 2026-12-31): Missions, Reference and what is left.
 
 - **SPYRO1-20** A level counts as got through once he came home from it by its whirlwind, or has all of it; a flight once it has paid; a boss once
-  he is beaten. Each by the game's own mark.
+  he is beaten. Each by the game's own mark. The two levels that open the last world's gates count by the whirlwind alone, as the gates do.
 - **SPYRO1-21** Missions goes from world to world in the game's order: the levels, the flight, the boss, and the balloonist with what he wants. Each step
   names where its way starts, and shows it on the Map. The last world ends with the boss, and what only a full count opens comes after, on its own.
 - **SPYRO1-22** A new game is told of no world it hasn't been to: no name of one, nor of a level or a boss in it, is in anything shown.

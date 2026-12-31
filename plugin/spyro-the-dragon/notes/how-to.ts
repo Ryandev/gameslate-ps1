@@ -72,9 +72,10 @@ export const SPYRO1_HOW_TO: readonly Spyro1Topic[] = [
         title: 'Chests',
         rows: [
             { label: 'Wooden', detail: 'Flame or charge' },
-            { label: 'With a fan on top', detail: 'Flame or charge it until the top flies off' },
+            { label: 'Metal', detail: 'Charge it. A flame only shakes it' },
+            { label: 'With a fan on top', detail: 'Flame it again and again until the top flies off' },
             { label: 'With a gem that pops up', detail: 'Flame it, then jump for the gem' },
-            { label: 'Strong, of metal', detail: 'A firework, a cannon, or a charge down a ramp' },
+            { label: 'Metal that no charge breaks', detail: 'A firework, a cannon, or a charge down a ramp' },
             { label: 'Locked', detail: 'The key that is somewhere in the same level' },
         ],
     },

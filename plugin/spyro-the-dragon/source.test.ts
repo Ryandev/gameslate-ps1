@@ -57,6 +57,20 @@ describe('Spyro the Dragon: what is read', () => {
         expect(Object.keys(stateOf(psx).flags)).not.toContain('over_artisans');
     });
 
+    it('SPYRO1-20: the levels that open the last world’s gates are over by the whirlwind alone, as the gates are', () => {
+        for (const id of ['gnorc_cove', 'twilight_harbor']) {
+            const [level, psx] = [SPYRO1_PLACES.find(p => p.id === id), seedSpyro1Console()];
+            if (!level) throw new Error(id);
+            for (const [has, most, bytes] of [['treasureIn', 'treasureMost', 2], ['dragonsIn', 'dragonsMost', 1]] as const) {
+                psx.write(SPYRO1_RAM[most] + bytes * level.at, bytes, 4);
+                psx.write(SPYRO1_RAM[has] + 4 * level.at, 4, 4);
+            }
+            expect(stateOf(psx).flags[spyro1Over(level)]).toBe(false);
+            psx.write(SPYRO1_RAM.exited + level.at, 1, 1);
+            expect(stateOf(psx).flags[spyro1Over(level)]).toBe(true);
+        }
+    });
+
     it('SPYRO1-20: a boss is over by the mark on what he carried, not by who came home from his level', () => {
         expect([...SPYRO1_BOSS_THINGS.keys()]).toEqual(SPYRO1_PLACES.filter(({ kind }) => kind === 'boss').map(({ id }) => id));
         for (const boss of SPYRO1_PLACES.filter(({ kind }) => kind === 'boss')) {

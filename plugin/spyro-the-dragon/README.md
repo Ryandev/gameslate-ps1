@@ -1,7 +1,7 @@
 # Spyro the Dragon
 
-Not in the plugin's lists yet: every level's map comes from the disc and the reader is written, but no run of the game has shown a
-live value (Limitations). `docs/specs/spyro-the-dragon.md` has the criteria.
+**Not offered yet.** The game is built and was held against runs of it, but it isn't in the plugin's lists: the app reads only a copy of the disc whose sum
+is pinned, and ours isn't known to be the one most people have (Builds). `docs/specs/spyro-the-dragon.md` has the criteria.
 
 ## Builds & Asset Extraction
 
@@ -78,18 +78,6 @@ Reference has How to Play, who is in a level by what beats them (once he has bee
 a boss takes and where he takes them are from the game's code; what they look like, and the ways through the levels, are in our own words from open-spyro, the disc's
 own list of what stands where, and darkspyro.net's walkthrough, read for facts.
 
-### One short run on the PC
-
-With a shared save of the middle of the game, silent, pictures beside what is read:
-
-- the disc's id; the title and what it plays by itself; a load; a pause; the lists; the balloonist; a dragon talking;
-- in a home: his spot against a landmark, facing north, east, south and west; the save's counts against the game's own lists, level by level;
-- one gem of each kind, one chest and one enemy's gem taken: each pin ticked, the counts up by its worth;
-- one hit taken and one butterfly eaten: Sparx down and up; a life lost;
-- a level with a key: the key taken, its chest opened;
-- a tunnel in Stone Hill: the hill opens over him and closes behind him;
-- a flight: his spot, and that the strip doesn't jump.
-
 ## Limitations
 
 - **Not tracked:** which targets of a flight are done. The game counts them by kind and marks no single one.
@@ -99,6 +87,8 @@ With a shared save of the middle of the game, silent, pictures beside what is re
 - **Can be wrong:** a gem that something else has to give up first. Its pin is there from the start, and says so.
 - **Can be wrong:** a hill or a roof opens by how high he is, all of that height at once, not only the part over him.
 - **Can be wrong:** Outline shows as ground what a glide reaches only from somewhere else in the level, or leaves out a ledge with nothing on it.
+- **Untested in play:** going from a home into a level and back, by the portal, the pause menu or the whirlwind.
+- **Untested in play:** a chest's, an enemy's and an egg's tick, Sparx losing and gaining colour, a key, a flight, a balloonist, a boss, and a hill or roof that opens over him.
 - **Can be wrong:** the key's tick while the game is on its way from one level to another.
 - **Not supported:** the European and Japanese releases, and the remake.
 
@@ -109,4 +99,10 @@ With a shared save of the middle of the game, silent, pictures beside what is re
 - **The program** (2026-12-31): every address in the routine that uses it, on the disc (`disc.test.ts`).
 - **Every level** (2026-12-31): treasure, dragons and eggs on the Map against the game's own numbers, all 35 equal; the gems, dragons, keys and locked
   chests on ground that is drawn, but for one gem over a pit; he starts on a drawn face in every level he walks in.
-- **No run of the game.** Nothing live has been seen: not a value, not his spot on the Map, not a tick.
+- **Runs of the game** (2026-12-31, the US disc in RetroArch, with no input chosen from the screen). A new game: the title and what it plays by itself, the first scene,
+  play, a dragon talking and a pause are told apart; he starts where the Map has him; facing north, east, south and west is right; the first dragon is counted
+  as he is touched and his pin ticked; three gems picked up tick those three pins, one by one, and the counts are the game's own.
+- **A shared save further on** (2026-12-31), a game with 79 dragons in Tree Tops: all 12 rows of two worlds in the game's own lists equal what is read, treasure, dragons
+  and eggs; every level but Tree Tops and Gnasty's Loot is over; a fall takes a life off, and he is back where the level starts.
+  The card is `Individual Games/Spyro the Dragon/SCUS-94228/SCUS-94228-1.mcd` of [MemCard-Pro-Packs](https://github.com/Pezz82/MemCard-Pro-Packs)
+  (sha1 `273663402c89720c9a8ccbb94f75cb2463480413`). `SCUS-94228-2.mcd` beside it (sha1 `9ec25f1750ac122d2c6b280ee4f270891952153b`), with all 80 dragons, was only read.
