@@ -51,15 +51,16 @@ On the maintainer's list of games to add. Every place from the disc, the story, 
 - **BOF4-26** A thing's row says where it is once the story has been there: the first place that has it, and where that is an enemy that may leave one, the first sure place from its own time
   on. Never a later place, nothing where the time isn't known, and nobody who isn't there now: when a shop shuts, the next place takes its turn. Who can wear it, and words that name somebody, are told once they are met; the other traveller is never named.
 - **BOF4-27** In a fight those still up are on the Map round the player, each with its name, the health it has left and the card of its own kind, two of one name told apart by their
-  health on the disc. One that falls or runs goes, and when the fight ends nobody is there. A failed read shows nothing. One made for a scene, with a million HP, has no bar.
+  health on the disc. One that falls or runs goes, and once none of the party is marked as fighting nobody is there. A failed read shows nothing. One made for a scene, with a million HP, has no bar.
 - **BOF4-28** The magic and the skills are one list, built from the player's disc: what each does in the game's own words, its cost and its element, and whom it reaches. A spell is ticked once one of
   the seven knows it, by the first list of their record, which the menu and a fight show in that order. The second list was seen on no screen, so its skills say "not tracked".
 - **BOF4-29** Ref reads as a manual: what came before, the story so far, who is who, how to play, the screen of a fight with a note on each part, the enemies and what is worth a trip, all in our own
-  words. A chapter is told once its last step is over, and a person once the game has named them. The other traveller is never named.
+  words. A chapter is told once its last step is over by the rule Next has, and a person once the game has named them, as one of the party only from the scene in which they come along. The notes on the
+  screen, which are never held back, name nobody. The other traveller is never named.
 - **BOF4-30** A step that ends by somebody who stands in one spot, or by a spot one comes to, has a mark there while it is Next, and opens its place from Missions. The spot is read from the player's
   disc: it is where the one stands whose own script sets the step's mark, and it is there when its turn comes. The other steps have none.
 - **BOF4-31** The party's block says how much experience the next level takes yet, by the program's own table, as the winnings of a fight show it. At the last level it says nothing.
 - **BOF4-32** The chat has three hints for each step, without an AI: something to think about, the place, and the step's own text. It answers with those of the step that is Next and no other, and no
-  hint names anybody sooner than the steps do.
+  hint names anybody sooner than the steps do. What a hint or a step says of a harm in a fight is what the disc says of it.
 - **BOF4-33** Each fight of the story has a line on how it is won, on its enemies' cards, in our own words and held to what the disc says harms them.
 - **BOF4-34** The one fight of the disc's own that can be passed by is a side quest from when its place can be entered again, ticked by the game's own mark.

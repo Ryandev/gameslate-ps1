@@ -6,7 +6,8 @@ import { openRom, ROM, wholeGame } from './disc.fixtures.js';
 import { Bof4Disc } from './disc.js';
 import { BOF4_ALL_GROUPS } from './evidence.js';
 import { BOF4_BOSSES, BOF4_BOSSES_LEFT_OUT, BOF4_FOES_ASSET, BOF4_TOLD_AS } from './foe-notes.js';
-import { bof4Harms, BOF4_FIGHTS } from './foes.js';
+import { bof4Harms, BOF4_FIGHTS, BOF4_HARMS } from './foes.js';
+import { BOF4_HINT_WORDS } from './hint-words.js';
 import { BOF4_NO_PLACE, BOF4_PLACES } from './places.js';
 import { savesIn, SAVES } from './saves.fixtures.js';
 import { bof4State } from './source.js';
@@ -92,6 +93,57 @@ describe.runIf(ROM)('BOF4-24: the enemies, on the disc', () => {
             /* of the four and of the pair, what is nothing to one is told for another */
             if (file !== 18 && file !== 16) expect([...useless].filter(w => use.includes(w)), `${file}: ${tip}`).toEqual([]);
         }
+    }, wholeGame);
+
+    /*
+     * What the hints and the steps say of a fight, each claim by hand: in the step, the words, whose fight, what is done to them, and what the
+     * disc has to say of it. A line of such a step that speaks of a harm and is in no claim fails too.
+     */
+    const CLAIMS: readonly (readonly [step: string, words: string, files: readonly number[], harm: readonly string[], is: keyof ReturnType<typeof bof4Harms>])[] = [
+        ['burning', 'It likes fire', [3], ['Fire'], 'absorbs'], ['burning', 'takes in fire and is weak to water', [3], ['Water'], 'weakTo'],
+        ['back_to_tavern', 'fire and wind work best', [4], ['Fire', 'Wind'], 'weakTo'],
+        ['mist', 'what cold and wet things hate', [2], ['Fire'], 'weakTo'], ['mist', 'weak to fire and to holy magic', [2], ['Fire', 'Holy'], 'weakTo'], ['mist', 'earth hardly hurts it', [2], ['Earth'], 'resists'],
+        ['mayor', 'weak to fire', [1], ['Fire'], 'weakTo'],
+        ['ambush', 'it likes fire', [14], ['Fire'], 'absorbs'], ['ambush', 'takes in fire and is weak to water', [14], ['Water'], 'weakTo'],
+        ['ymechaf', 'Steel does little here', [6], ['Blades', 'Shots'], 'resists'], ['ymechaf', 'Swords, arrows and earth do little', [6], ['Blades', 'Shots', 'Earth'], 'resists'],
+        ['faeries_again', 'wind works', [8], ['Wind'], 'weakTo'], ['faeries_again', 'blades and earth hardly do', [8], ['Blades', 'Earth'], 'resists'],
+        ['dream', 'very weak to holy magic', [5], ['Holy'], 'weakTo'],
+        ['mt_yogy', 'Earth hurts what lives at the top', [15], ['Earth'], 'weakTo'], ['mt_yogy', 'wind hardly does', [15], ['Wind'], 'resists'],
+        ['cove', 'neither likes fire', [23], ['Fire'], 'weakTo'], ['cove', 'Fire and earth hurt the two', [23], ['Fire', 'Earth'], 'weakTo'],
+        ['throne', 'One likes fire, and so does the next', [21, 22], ['Fire'], 'absorbs'], ['throne', 'shrug off most magic', [24], ['Fire', 'Wind', 'Water', 'Earth'], 'immuneTo'],
+        ['throne', 'water hurts both', [21, 22], ['Water'], 'weakTo'], ['throne', 'fire heals them', [21, 22], ['Fire'], 'absorbs'], ['throne', 'shrug off fire, water, wind and earth', [24], ['Fire', 'Wind', 'Water', 'Earth'], 'immuneTo'],
+        ['emperors_tomb', 'weak to fire', [19], ['Fire'], 'weakTo'], ['emperors_tomb', 'hardly feels blades', [19], ['Blades'], 'resists'],
+        ['chedo', 'Don’t waste your blades', [20], ['Blades'], 'resists'], ['chedo', 'takes little from blows', [20], ['Blades', 'Shots'], 'resists'], ['chedo', 'weak to magic', [20], ['Magic'], 'weakTo'],
+        ['seals', 'fire and wind hurt it', [30], ['Fire', 'Wind'], 'weakTo'], ['seals', 'blades and earth hardly do', [30], ['Blades', 'Earth'], 'resists'],
+    ];
+    /** Told of the whole fight and not of each in it: the four and their opposites, and the pair of whom each is hurt by the other's harm. */
+    const OF_ALL: Readonly<Record<string, readonly string[]>> = {
+        four_pillars: ['Each has an element, and each element has an opposite', 'takes in one element and is very weak to its opposite', 'Water beats fire, and fire water', 'Earth beats wind, and wind earth'],
+        emperors_tomb: ['What a blade can’t hurt, something else can', 'one is hurt by blows only, the other by magic only'],
+        ymechaf: ['use magic of any other kind'], throne: ['use blows'],
+        no_wind: ['The wind is gone'],
+    };
+    const HARM = /\b(steel|swords?|arrows?|blows?|blades?|fire|wind|water|earth|holy|magic|elements?)\b/i;
+    it('BOF4-32: are told of in the hints and the steps as the disc has them', () => {
+        const { disc } = all();
+        const linesOf = (step: string): string => [...(BOF4_HINT_WORDS[step] ?? []), BOF4_STEPS.find(({ id }) => id === `step_${step}`)?.text ?? ''].join(' ');
+        for (const [step, words, files, harm, is] of CLAIMS) {
+            expect(linesOf(step), step).toContain(words);
+            for (const file of files) for (const foe of disc.foes('story', file)) expect(bof4Harms(foe)[is], `${step}: ${words}, ${foe.name}`).toEqual(expect.arrayContaining([...harm]));
+        }
+        const fought = [...new Set(BOF4_BOSSES.flatMap(({ over }) => (over !== null && 'step' in over ? [over.step] : [])))];
+        const unheld = fought.flatMap(step => {
+            const said = [...CLAIMS.filter(([at]) => at === step).map(([, words]) => words), ...(OF_ALL[step] ?? [])];
+            const left = said.reduce((text, words) => text.replace(words, ''), linesOf(step));
+            return HARM.test(left) ? [`${step}: ${left}`] : [];
+        });
+        expect(unheld).toEqual([]);
+        const takes = (file: number, harm: (typeof BOF4_HARMS)[number]) => disc.foes('story', file).map(foe => foe.takes[BOF4_HARMS.indexOf(harm)] ?? NaN);
+        expect(takes(6, 'Magic').every((level, i) => level < (takes(6, 'Blades')[i] ?? 0) && level < (takes(6, 'Shots')[i] ?? 0))).toBe(true);
+        expect([...takes(24, 'Blades'), ...takes(24, 'Shots')].every(level => level <= 2)).toBe(true);
+        const [two, four] = [disc.foes('story', 16).map(bof4Harms), disc.foes('story', 18).map(bof4Harms)];
+        expect(two.map(({ immuneTo }) => ['Blades', 'Magic'].filter(harm => immuneTo.includes(harm))).sort()).toEqual([['Blades'], ['Magic']]);
+        expect(Object.fromEntries(four.map(({ absorbs, weakTo }) => [absorbs.join(), weakTo.join()]))).toEqual({ Fire: 'Water', Water: 'Fire', Wind: 'Earth', Earth: 'Wind' });
     }, wholeGame);
 
     it('are of every fight of the story there is on the disc, or left out by its number with a reason', () => {

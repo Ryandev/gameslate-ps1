@@ -40,7 +40,7 @@ export const BOF4_HINT_WORDS: Readonly<Record<string, readonly [nudge: string, w
     crane: ['Have the hook right over a crate before you let it down.', 'The crane at the Wharf.'],
     ambush: ['You have rested long enough. Something waits outside, and it likes fire.', 'The hut, and the path before it.'],
     causeway: ['The front is watched. Goods go in another way.', 'The crates in Kyoin.'],
-    ymechaf: ['Steel does nothing here.', 'The great gate of the Causeway.'],
+    ymechaf: ['Steel does little here.', 'The great gate of the Causeway.'],
     town_of_soldiers: ['Soldiers drink water too. Where does it come from?', 'The town of Astana.'],
     gondola: ['Somebody is expected here. It might be you.', 'The guard at the Aqueduct.'],
     search_fort: ['Whom you look for has been here.', 'The upper floors of the fort in Astana.'],

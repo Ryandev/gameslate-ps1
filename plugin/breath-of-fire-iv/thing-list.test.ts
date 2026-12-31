@@ -201,8 +201,8 @@ describe('BOF4-25: what was ever held', () => {
         expect(during(turnAfter('mist'))).toEqual([0, 1, 2, 5, 6]);
         expect(during(turnAfter('castle_gate') - 1)).toEqual([0, 1, 2, 5, 6]);
         expect(during(turnAfter('castle_gate'))).toEqual([0, 1, 2, 3, 5, 6]);
-        expect(during(turnAfter('wait_there') - 1)).toEqual([0, 1, 2, 3, 5, 6]);
-        expect(during(turnAfter('wait_there'))).toEqual([0, 1, 2, 3, 4, 5, 6]);
+        expect(during(turnAfter('chek_again') - 1)).toEqual([0, 1, 2, 3, 5, 6]);
+        expect(during(turnAfter('chek_again'))).toEqual([0, 1, 2, 3, 4, 5, 6]);
     });
     it('ticks each row by its own mark, in the order of the lists of what is held', () => {
         const [built] = bof4ThingList(() => PLAIN, []);

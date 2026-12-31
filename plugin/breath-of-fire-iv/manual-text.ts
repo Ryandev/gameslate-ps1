@@ -7,6 +7,8 @@ export interface Bof4Told {
     readonly title: string;
     readonly text: string;
     readonly from?: string;
+    /** What is said in its place from a later step on, once something about it has changed. */
+    readonly then?: { readonly from: string; readonly text: string };
 }
 const told = (id: string, title: string, from: string | undefined, text: string): Bof4Told => ({ id, title, text, ...(from === undefined ? {} : { from }) });
 
@@ -30,7 +32,7 @@ export const BOF4_SO_FAR: Readonly<Record<string, string>> = {
     wyndia: 'The Empire seemed to be looking for Ryu, and nobody knows a dragon better than another. In Wyndia the king let them go on, and at the top of Pung’tap they met the dragon of the wind.',
     chek: 'In Chek, where the gods were once called, Ryu heard why there is no past to remember: Ryu is one half of a dragon whose calling went wrong. And out of Ershin spoke Deis, another of the Endless.',
     sinchon: 'The dragons came when they were called to Sinchon. They take no side, but each will lend Ryu its strength if Ryu seeks it out. Soldiers of the Empire were close by then.',
-    prisoner: 'The soldiers found them in an empty village. Captain Rasso cared for nobody’s life, and the dragon in Ryu broke loose and left little of the place. Ursula, a captain of the Empire too, came along from there.',
+    prisoner: 'The soldiers found them in an empty village. Captain Rasso cared for nobody’s life, and the dragon in Ryu broke loose and left little of the place. They took Ursula, a captain of the Empire too, back to Chek as their prisoner, and there Ursula agreed to help.',
     sea: 'The Causeway would not let them by a second time. They went over Mt. Giga by foot, and in Shikk they found a ship that would sail for the west.',
     pabpab: 'On the islands they healed one of the Pabpab, who know when the sea draws back far enough to walk to the mainland.',
     saldine: 'Night caught them on the flats, and the tide shut them in at Saldine. Cray took it hard, Nina kept calm, and in the end there was a way out.',
@@ -51,7 +53,10 @@ export const BOF4_WHO: readonly Bof4Told[] = [
     told('mami', 'Mami', 'nursed', 'Has a farmhouse in Sonne and takes in somebody who is hurt.'),
     told('abbess', 'The Abbess', 'ice_peak', 'Looks like a child and is not. The Abbess leads Chek and knows how the gods were called.'),
     told('deis', 'Deis', 'dream_talk', 'One of the Endless, whose voice speaks out of Ershin. Deis wants to go home, and to have a body again.'),
-    told('ursula', 'Ursula', 'wait_there', 'A captain of the Empire who follows orders to the letter, and shoots very well. Ursula comes along under orders too.'),
+    {
+        ...told('ursula', 'Ursula', 'wait_there', 'A captain of the Empire who shoots very well and follows orders to the letter. The orders are to find the dragon and bring it back.'),
+        then: { from: 'chek_again', text: 'A captain of the Empire who shoots very well and follows orders to the letter. Ursula comes along to show the way west, to the general who gave them.' },
+    },
     told('rasso', 'Rasso', 'captain', 'A captain of the Empire who enjoys the work.'),
     told('zig', 'Zig', 'mast', 'Captain of the ship at Shikk.'),
     told('yuna', 'Yuna', 'found', 'A scholar at the Empire’s court, who studies the curse and what it can be made of, and pities nobody.'),

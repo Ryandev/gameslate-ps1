@@ -83,7 +83,7 @@ const at = (x: number, y: number): { at: [number, number] } => ({ at: [x / WIDTH
 export const BOF4_CALLOUTS = [
     { label: 'Who is against you', ...at(214, 23), text: 'Each kind by its name, and how many of it are left.' },
     { label: 'Whose order it is', ...at(198, 54), text: 'You give everybody an order first, and then the round is fought. Those with more Agility act sooner.' },
-    { label: 'Orders', ...at(94, 100), text: 'Special opens magic, skills and, for Ryu, dragons. Guard keeps somebody safe for the round, and is how they learn a skill an enemy uses on them.' },
+    { label: 'Orders', ...at(94, 100), text: 'Special opens magic, skills and whatever else that one can do. Guard keeps somebody safe for the round, and is how they learn a skill an enemy uses on them.' },
     { label: 'The one you point at', ...at(22, 161), text: 'The bar under an enemy is the HP it has left. The Map here shows the same for all of them.' },
     { label: 'Those in front', ...at(91, 173), text: 'Green is HP, purple is AP. Only these three fight and can be hit.' },
     { label: 'Those behind', ...at(228, 181), text: 'They get AP back while they rest. You can change who stands in front during a fight.' },

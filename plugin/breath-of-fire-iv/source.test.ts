@@ -124,7 +124,7 @@ describe('BOF4-08: what is read, and from where', () => {
         expect(stateOf(field)?.counters).toMatchObject({ member1_hp: 301 });
     });
 
-    it('BOF4-27: has those still up in a fight round the player, by name, with their health and the card of their kind, and nobody once it is over', () => {
+    it('BOF4-27: has those still up in a fight round the player, by name, with their health and the card of their kind', () => {
         const state = stateOf(seedBof4Fight());
         const { position, enemies = [] } = state ?? {};
         expect(enemies).toMatchObject([
@@ -138,6 +138,9 @@ describe('BOF4-08: what is read, and from where', () => {
             expect([y, roomId]).toEqual([position?.y, position?.roomId]);
         }
         expect(new Set(enemies.map(e => `${e.x} ${e.z}`)).size).toBe(3);
+    });
+
+    it('BOF4-27: has nobody there once none of the party fights, whatever is left of the others', () => {
         expect(stateOf(seedBof4Fight({ goesOn: false }))?.enemies).toEqual([]);
         const field = seedBof4Fight();
         field.write(BOF4_RAM.mode, 2, BOF4_MODE.field);

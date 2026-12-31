@@ -107,11 +107,12 @@ function partyOf(save: Bytes, levels: Bytes, map: number): Bof4Person[] | null {
 }
 
 type Vitals = Pick<Bof4Person, 'hp' | 'maxHp' | 'ap' | 'maxAp'>;
-/** What the fight has of each, by who they are: nobody while none goes on, for the last one's copies are left lying there. */
+const FIGHTERS = Array.from({ length: BOF4_FIGHTER.count }, (_, i) => i * BOF4_FIGHTER.bytes);
+/** Whether a fight goes on: the last one's copies, of both sides, are left lying there. */
+const isFought = (fighters: Bytes): boolean => FIGHTERS.some(from => (fighters.readUInt8(from) & BOF4_FIGHTER.fights) !== 0);
+/** What the fight has of each, by who they are. */
 function fightersIn(fighters: Bytes): Map<number, Vitals> {
-    const slots = Array.from({ length: BOF4_FIGHTER.count }, (_, i) => i * BOF4_FIGHTER.bytes);
-    if (!slots.some(from => (fighters.readUInt8(from) & BOF4_FIGHTER.fights) !== 0)) return new Map();
-    return new Map(slots.flatMap((from): [number, Vitals][] => {
+    return new Map(FIGHTERS.flatMap((from): [number, Vitals][] => {
         const record = from + BOF4_FIGHTER.record;
         const at = (offset: number): number => fighters.readUInt32LE(record + offset);
         /* a place nobody stands in is all noughts, which would be the first of the seven */
@@ -160,7 +161,8 @@ function readOnce(memory: GameMemory): Bof4Raw | 'title' | null {
     const fighters = isFight ? memory.read(at(BOF4_RAM.fighters), BOF4_FIGHTER.count * BOF4_FIGHTER.bytes) : undefined;
     const foes = isFight ? memory.read(at(BOF4_RAM.foes), BOF4_FOE.count * BOF4_FOE.bytes) : undefined;
     if (fighters === null || foes === null) return null;
-    const inFight = fighters ? fightersIn(fighters) : new Map<number, Vitals>();
+    const goesOn = fighters !== undefined && isFought(fighters);
+    const inFight = goesOn ? fightersIn(fighters) : new Map<number, Vitals>();
     const held = heldIn(save, BOF4_SAVE.held);
     const isThere = loaded.readUInt16LE(0) === map && leader.readUInt8(0) < BOF4_WALKERS;
     return {
@@ -176,7 +178,7 @@ function readOnce(memory: GameMemory): Bof4Raw | 'title' | null {
         finds: bytesOf(save, BOF4_SAVE.finds, BOF4_SAVE.findBytes),
         kinds: bytesOf(save, BOF4_SAVE.kinds, BOF4_SAVE.kindBytes),
         had: bytesOf(save, BOF4_SAVE.had, BOF4_SAVE.hadBytes),
-        foes: foes ? foesIn(foes) : [],
+        foes: goesOn && foes ? foesIn(foes) : [],
         deeds: bof4DeedsIn(save, save.readUInt32LE(BOF4_SAVE.hours), held),
     };
 }

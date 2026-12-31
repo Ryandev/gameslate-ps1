@@ -162,6 +162,7 @@ What is shown though no screen has borne it out, with the test that holds what c
 - **Can be wrong:** what else can be missed for good. Only the three places above are shown to close. Others the story leaves may not open again either, and what an enemy drops or somebody swaps
   for a time wasn't looked at.
 - **Can be wrong:** when somebody is first named. The game counts one as along a while before the player meets them, and the party's block then has their name.
+- **Can be wrong:** the end of a fight one runs from or loses. None has been seen. The enemies go once nobody of the party is marked as fighting, as after the fights that were won.
 - **Can be wrong:** where an enemy stands in a fight. That it is there is read; the ring round the player is drawn by us.
 - **Can be wrong:** how far one is with Stoll. They count the different things in the bag, which comes and goes.
 - **Can be wrong:** what no run has shown ([Caveats](#caveats)).

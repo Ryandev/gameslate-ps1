@@ -60,10 +60,10 @@ export const bof4Had = ({ list, item }: Pick<Bof4ThingId, 'list' | 'item'>): Con
     const index = list * BOF4_HAD_PER_LIST + item;
     return { bit: { set: BOF4_HAD_SET, index: index >> 3, mask: 1 << (index & 7) } };
 };
-/** The step by whose end each has come along for certain; none for the one the game begins with. Till then only what the present party wears counts. */
-const ALONG_BY: readonly (string | null)[] = ['ledge', null, 'mist', 'castle_gate', 'wait_there', 'mist', 'burning'];
+/** The step by whose end each has come along for certain, by the numbers of BOF4_PEOPLE; none for the one the game begins with. Till then only what the present party wears counts. */
+export const BOF4_ALONG_BY: readonly (string | null)[] = ['ledge', null, 'mist', 'castle_gate', 'chek_again', 'mist', 'burning'];
 export const bof4Along = <Person extends { readonly who: number }>(everybody: readonly Person[], marks: Bof4Raw['marks']): Person[] => everybody.filter(({ who }) => {
-    const by = ALONG_BY[who];
+    const by = BOF4_ALONG_BY[who];
     return by === null || (by !== undefined && bof4IsSet(marks, bof4StepNamed(by).mark));
 });
 /**

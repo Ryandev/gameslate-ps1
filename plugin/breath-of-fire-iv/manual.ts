@@ -7,20 +7,25 @@ import { BOF4_CALLOUTS, BOF4_SCREEN_ASSET } from './on-screen.js';
 import { bof4Over, BOF4_STORY } from './story.js';
 
 /* Ref read like the game's own manual. The words are in manual-text.ts; here is when each may be read. */
-const entryOf = (kind: string) => ({ id, title, text, from }: Bof4Told): ReferenceEntry => ({ id: `${kind}_${id}`, title, summary: text, ...(from === undefined ? {} : { revealWhen: bof4Over(from) }) });
+const entriesOf = (kind: string) => ({ id, title, text, from, then }: Bof4Told): ReferenceEntry[] => {
+    const first = { id: `${kind}_${id}`, title, summary: text, ...(from === undefined ? {} : { revealWhen: bof4Over(from) }) };
+    if (!then) return [first];
+    const later = bof4Over(then.from);
+    return [{ ...first, when: { not: later } }, { id: `${kind}_${id}_later`, title, summary: then.text, revealWhen: later, when: later }];
+};
 
 /** A chapter's part is told once its last step is over: the last chapter has none, for the game ends with it. */
 const soFar: ReferenceEntry[] = BOF4_STORY.flatMap(({ id, title, steps }) => {
     const [text, last] = [BOF4_SO_FAR[id], steps.at(-1)];
-    return text === undefined || !last ? [] : [entryOf('so_far')({ id, title, text, from: last.id.replace('step_', '') })];
+    return text === undefined || !last ? [] : entriesOf('so_far')({ id, title, text, from: last.id.replace('step_', '') });
 });
 
 const section = (id: string, title: string, entries: ReferenceEntry[]): ReferenceSection => ({ id, title, defaultOpen: false, entries });
 const [BEFORE, SO_FAR, WHO] = ['before', 'so_far', 'who'];
 export const BOF4_MANUAL_SECTIONS: readonly ReferenceSection[] = [
-    section(BEFORE, 'Before the game', BOF4_BACKSTORY.map(entryOf('before'))),
+    section(BEFORE, 'Before the game', BOF4_BACKSTORY.flatMap(entriesOf('before'))),
     section(SO_FAR, 'The story so far', soFar),
-    section(WHO, 'Who is who', BOF4_WHO.map(entryOf('who'))),
+    section(WHO, 'Who is who', BOF4_WHO.flatMap(entriesOf('who'))),
 ];
 
 export const BOF4_MANUAL: Manual = {

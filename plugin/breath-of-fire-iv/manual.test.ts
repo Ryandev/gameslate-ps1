@@ -1,13 +1,15 @@
-import { evaluate, manualReachProblems, ReferenceSectionSchema, type Condition } from '@mabelguide/sdk';
+import { evaluate, manualReachProblems, ReferenceSectionSchema, type Condition, type GameState } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
+import { BOF4_SAVE } from './addresses.js';
 import { bof4HintGraph } from './hint-graph.js';
 import { BOF4_BACKSTORY, BOF4_SO_FAR, BOF4_WHO } from './manual-text.js';
 import { BOF4_MANUAL_SECTIONS } from './manual.js';
+import { BOF4_MARKS_SET } from './marks.js';
 import { BOF4_PEOPLE } from './names.js';
 import { BOF4_CALLOUTS, bof4ScreenOutput } from './on-screen.js';
 import { bof4Pack } from './pack.js';
 import { BOF4_STEPS, BOF4_STORY } from './story.js';
-import { storyStates } from './thing-list.js';
+import { BOF4_ALONG_BY, storyStates } from './thing-list.js';
 
 const THE_OTHER = BOF4_PEOPLE[6];
 /** By the end of which step each has said who they are, or somebody has told of them. A name in the Manual before it would tell it. */
@@ -39,7 +41,9 @@ describe('BOF4-29: Ref read as a manual', () => {
     });
     it('names nobody before the game has, and never says who the other traveller is', () => {
         /* the steps, the missions and the rest of Ref too: a name that waits somewhere may be told elsewhere only after it */
-        const early = [...entries, ...(reference ?? []).flatMap(section => section.entries), ...steps, ...missions].flatMap((entry: Told) => {
+        /* the core holds no note of a picture back, so each is told from the first minute */
+        const callouts = BOF4_CALLOUTS.map((note, i) => ({ id: `note ${i + 1}`, ...note }));
+        const early = [...entries, ...callouts, ...(reference ?? []).flatMap(section => section.entries), ...steps, ...missions].flatMap((entry: Told) => {
             const said = JSON.stringify(entry);
             return Object.entries(NAMED_BY).filter(([name, step]) => new RegExp(`\\b${name}\\b`).test(said) && toldAt(entry) < turnOf(step)).map(([name]) => `${entry.id}: ${name}`);
         });
@@ -49,6 +53,30 @@ describe('BOF4-29: Ref read as a manual', () => {
         expect(tooSoon).toEqual([]);
         for (const { text } of [...BOF4_BACKSTORY, ...BOF4_WHO]) expect(text).not.toContain(THE_OTHER);
         expect(Object.values(BOF4_SO_FAR).join(' ')).not.toMatch(new RegExp(`${THE_OTHER}|emperor`, 'i'));
+    });
+    it('says of nobody that they are one of the party before they have come along, nor afterwards that they aren’t', () => {
+        const JOINED = /\b(comes? along|came along|goes too|at their side|agreed to help|went through the mist with)\b/;
+        const by = Object.fromEntries(BOF4_PEOPLE.map((who, i) => [who, BOF4_ALONG_BY[i]]));
+        const told = entries.flatMap(entry => (entry.summary ?? '').split(/(?<=[.:!?])\s/).filter(said => JOINED.test(said)).flatMap(said => Object.entries(by).filter(([who]) => new RegExp(`\\b${who}\\b`).test(said)).map(([who, step]) => ({ entry, who, step }))));
+        expect(new Set(told.map(({ who }) => who))).toEqual(new Set(['Cray', 'Ryu', 'Ershin', 'Scias', 'Ursula', 'Nina']));
+        expect(told.filter(({ entry, step }) => step && toldAt(entry) < turnOf(step)).map(({ entry, who }) => `${entry.id}: ${who}`)).toEqual([]);
+        /* the one page that changes: a captain who hunts them, until the talk in Chek, and one or the other at any time */
+        const pages = entries.filter(({ title }) => title === 'Ursula');
+        const shownIn = (state: GameState) => pages.filter(({ when }) => !when || evaluate(when, state) === 'met').map(({ id }) => id);
+        const joins = turnOf('chek_again');
+        expect(storyStates().map(shownIn)).toEqual(storyStates().map((_, over) => [over < joins ? 'who_ursula' : 'who_ursula_later']));
+        expect(pages[0]?.summary).not.toMatch(JOINED);
+    });
+    it('tells a chapter whose last step was done early only once the step before it is over', () => {
+        const isTold = (chapter: string, over: readonly string[]): boolean => {
+            const marks = Array<number>(BOF4_SAVE.markWords * 4).fill(0);
+            for (const { mark: [part, bit] } of BOF4_STEPS.filter(s => over.includes(s.id.slice(5)))) marks[part * 4 + (bit >> 3)] = (marks[part * 4 + (bit >> 3)] ?? 0) | (1 << (bit & 7));
+            const [state] = storyStates();
+            const when = entries.find(e => e.id === `so_far_${chapter}`)?.revealWhen;
+            return state !== undefined && when !== undefined && evaluate(when, { ...state, flagSets: { [BOF4_MARKS_SET]: marks } }) === 'met';
+        };
+        expect([isTold('ludia', ['smith']), isTold('ludia', ['smith', 'camp'])]).toEqual([false, true]);
+        expect([isTold('pabpab', ['tide']), isTold('pabpab', ['tide', 'dance'])]).toEqual([false, true]);
     });
     it('has a picture of a fight, with every note on it', () => {
         const picture = bof4ScreenOutput();

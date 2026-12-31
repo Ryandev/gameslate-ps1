@@ -14,7 +14,7 @@ const FOES = [
     { name: 'Moth', first: 0x0a, hp: 68, maxHp: 68, ownHp: 68 }, { name: '???', first: 0x0b, hp: 1_000_000, maxHp: 1_000_000, ownHp: 1_000_000 },
 ] as const;
 
-/** A fight, where the party has other HP than in their records: by default it goes on. */
+/** A fight, where the party has other HP than in their records: by default it goes on. One that is over clears only the party's bits: what the enemies' own say then nobody has seen. */
 export function seedBof4Fight({ goesOn = true } = {}) {
     const psx = seedBof4Console(BOF4_MODE.battle);
     PARTY.forEach((who, slot) => {
@@ -30,7 +30,7 @@ export function seedBof4Fight({ goesOn = true } = {}) {
     });
     FOES.forEach(({ name, first, hp, maxHp, ownHp }, slot) => {
         const at = BOF4_RAM.foes + slot * BOF4_FOE.bytes;
-        psx.write(at, 1, goesOn ? first : 0);
+        psx.write(at, 1, first);
         [...name].forEach((letter, i) => psx.write(at + BOF4_FOE.name + i, 1, letter.charCodeAt(0)));
         for (const [offset, value] of [[BOF4_FOE.hp, hp], [BOF4_FOE.maxHp, maxHp], [BOF4_FOE.ownHp, ownHp]] as const) psx.writeU32(at + offset, value);
     });
