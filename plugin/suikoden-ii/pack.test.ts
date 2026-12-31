@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import { checkCatalogue, evaluate, spoilerProblems, themeProblems, type Condition, type GameState } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
+import { caveatAbout, readReadme } from '../readme-sections.js';
 import { SUIKODEN2_BEEN, SUIKODEN2_JOINED, SUIKODEN2_MODE, SUIKODEN2_SAVE } from './addresses.js';
 import { FOUGHT_WITH, seedSuikoden2Console } from './console.fixtures.js';
 import { SUIKODEN2_ALL_GROUPS } from './evidence.js';
@@ -73,6 +74,13 @@ describe('SUIKO2-10: the 108 Stars', () => {
         const people = SUIKODEN2_PEOPLE.slice(2).filter(name => name !== '');
         expect(people.length).toBeGreaterThan(100);
         expect(texts.filter(text => people.some(name => new RegExp(`\\b${name.split(' ')[0]}\\b`).test(text)))).toEqual([]);
+    });
+});
+
+describe('the README', () => {
+    it('HONEST-01: marks as untested in its Caveats what no run has shown', () => {
+        const readme = readReadme(new URL('./README.md', import.meta.url));
+        for (const topic of ['The story’s steps', 'The other road in Tinto', 'Joining', 'War battles', 'Duels', 'Cook-offs']) expect(caveatAbout(readme, topic), topic).toContain('(untested)');
     });
 });
 

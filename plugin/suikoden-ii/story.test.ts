@@ -33,6 +33,12 @@ const stepsOf = (road: Road): Suikoden2Step[] => SUIKODEN2_STEPS.filter(s => s.r
 const FORK = 'step_tinto_night';
 const marksOf = (road: Road, steps: readonly Suikoden2Step[]): Mark[] => steps.flatMap(s => (s.id === FORK ? [s, SUIKODEN2_ROADS[road]] : [s]));
 const ROADS: readonly Road[] = ['stayed', 'left'];
+const isSame = (a: Mark, b: Mark): boolean => a.index === b.index && a.mask === b.mask;
+/** Every mark that ends a step: its own, its second end, and for the two whose marks are wiped those of the camp's last. */
+const endsOf = (step: Suikoden2Step): Mark[] => {
+    const cliff = SUIKODEN2_STEPS.find(s => s.id === 'step_cliff');
+    return [step, ...(step.or ? [step.or] : []), ...(step.isWiped && cliff ? endsOf(cliff) : [])];
+};
 
 describe('SUIKO2-15: the story', () => {
     it.each(ROADS)('names each step in turn as its mark is set, and nothing once the story is over (%s)', road => {
@@ -50,26 +56,49 @@ describe('SUIKO2-15: the story', () => {
         expect(SUIKODEN2_STEPS.filter(s => Object.values(SUIKODEN2_ROADS).some(r => r.index === s.index && r.mask === s.mask))).toEqual([]);
     });
 
-    it.each(ROADS)('stays on a step, and tells of none after it, when the mark of any later one is set early (%s)', road => {
+    it.each(ROADS)('stays on a step when the mark of any later one is set early, but for one passed by, whose second end that is (%s)', road => {
         const steps = stepsOf(road);
         const wrong: string[] = [];
         for (const [i, step] of steps.entries()) {
             for (const later of steps.slice(i + 1)) {
-                /* the camp's last mark ends what the scripts take back: nobody has it before */
-                if (step.isWiped && later.id === 'step_cliff') continue;
-                const state = after([...marksOf(road, steps.slice(0, i)), ...marksOf(road, [later])]);
-                const next = nextIn(state);
-                if (next !== step.id) wrong.push(`${step.id}: ${later.id} gives ${next}`);
+                const next = nextIn(after([...marksOf(road, steps.slice(0, i)), ...marksOf(road, [later])]));
+                /* those the later mark ends stand together before it, so none in between is lost (below) */
+                const due = steps.slice(i).find(s => s !== later && !endsOf(s).some(end => isSame(end, later)))?.id;
+                if (next !== due) wrong.push(`${step.id}: ${later.id} gives ${next}, not ${due}`);
             }
         }
         expect(wrong).toEqual([]);
         expect(steps.filter(s => s.isWiped).map(s => s.id)).toEqual(['step_sleep', 'step_woods']);
     }, 120_000);
 
-    it.each(ROADS)('leaves no step behind: with one mark missing Next is that step, however far the rest has come (%s)', road => {
+    it.each(ROADS)('ends a step that was passed by with the next that can’t be, or with what shuts it for good, and nothing further on (%s)', road => {
         const steps = stepsOf(road);
-        const left = steps.filter(s => !s.isWiped).filter(step => nextIn(after(marksOf(road, steps.filter(s => s !== step)).concat(step.id === FORK ? [SUIKODEN2_ROADS[road]] : []))) !== step.id);
-        expect(left.map(s => s.id)).toEqual([]);
+        const passable = steps.filter(s => s.or);
+        expect(passable.length).toBeGreaterThan(20);
+        const shuts: string[] = [];
+        for (const step of passable) {
+            const next = steps.slice(steps.indexOf(step) + 1).find(s => !s.or || s === steps.at(-1));
+            if (!step.or || !next) throw new Error(step.id);
+            const { or } = step;
+            if (!isSame(or, next)) shuts.push(step.id);
+            /* the end of a step further on would lose those between */
+            expect(steps.filter(s => s !== next && isSame(or, s)).map(s => s.id), step.id).toEqual([]);
+            const others = marksOf(road, steps.slice(0, steps.indexOf(step)));
+            expect(nextIn(after(others)), step.id).toBe(step.id);
+            expect(nextIn(after([...others, step.or])), step.id).not.toBe(step.id);
+        }
+        expect(shuts).toEqual(['step_letter', 'step_susu', 'step_radat_look']);
+    });
+
+    it.each(ROADS)('goes on from a step passed by, and leaves no other behind, however far the rest has come (%s)', road => {
+        const steps = stepsOf(road);
+        const stuck = steps.filter(s => !s.isWiped).filter(step => {
+            const rest = marksOf(road, steps.filter(s => s !== step)).concat(step.id === FORK ? [SUIKODEN2_ROADS[road]] : []);
+            return nextIn(after(step.or ? [...rest, step.or] : rest)) !== (step.or ? undefined : step.id);
+        });
+        expect(stuck.map(s => s.id)).toEqual([]);
+        /* all of them passed by at once */
+        expect(nextIn(after([...marksOf(road, steps.filter(s => !s.or || s === steps.at(-1))), ...steps.flatMap(s => s.or ?? [])]))).toBeUndefined();
     });
 
     it.each(ROADS)('tells of a step, and of its chapter, only once the one before is over (%s)', road => {
@@ -112,6 +141,7 @@ describe('SUIKO2-15: the story', () => {
         expect(textOf('step_ruined_castle')).toMatch(/all six chests on your way: they can’t be had later/);
         expect(textOf('step_first_battle')).toMatch(/may be gone for good: save before each/);
         expect(textOf('step_council')).toMatch(/all 108 Stars, have them with you before you tell him yes/);
+        expect(textOf('step_tinto_night')).toMatch(/^Try to sleep\. Save first\. .*one answer loses somebody for good\.$/);
         expect(textOf('step_neclord')).toMatch(/miners keep something for you, but not for long/);
         expect(textOf('step_last_answer')).toMatch(/ends the story here/);
     });

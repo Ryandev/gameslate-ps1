@@ -62,12 +62,24 @@ What is read, where, and how each is known is in the spec's table.
 - **Stars of Destiny:** the 108, ticked once they have joined. Nobody is named before the player has had them along, or has heard their name where they can be asked.
 - **Missions, who can join:** 64 of the Stars, those who join only when asked, by where they are and never who. What they want is behind Show how, and is what the disc's own
   scripts ask. While the story keeps somebody from it, the row says so, and that nothing is lost.
-- **Missions, "Don't miss":** eight things that are over for good at some turn of the story, each shown only while it can still be had, the hunt a place at a time. An answer that loses somebody is told beside that person. No row says why.
+- **Missions, "Don't miss":** nine things that are over for good at some turn of the story, each shown only while it can still be had, the hunt a place at a time. An answer that loses somebody is told beside that person. No row says why.
 - **The story:** Main Quests has it in 195 steps, and Next the one to do now: the place, and the one thing that isn't plain there. An answer in Tinto opens one of two roads,
   and only that one's steps are shown. Each step ends by a mark of its own, the one the scripts set as it is done, and by nothing later, so a mark that came early moves
-  nothing. A step is told once all before it are over. It names nobody the player hasn't heard of, and never the Hero's two friends. `story.disc.test.ts` holds each to the disc:
+  nothing. 26 steps are asked for by nothing later in the scripts, so somebody could pass them by: those end too by the mark that shuts them, or by the next step that is asked for. A step is told once all before it are over. It names nobody the player hasn't heard of, and never the Hero's two friends. `story.disc.test.ts` holds each to the disc:
   its mark, its place, its turn, who and where it names, the way on the World Map.
 - **Reference:** How to Play.
+
+## Caveats
+
+What ships before a screen has shown it, a line each. [Limitations](#limitations) has the detail.
+
+- **The story’s steps (untested):** no run has seen one tick. Their ends are the marks the disc's own scripts set, and a finished save shared online has every one of them on one of
+  the two roads, but for those after the last fight.
+- **The other road in Tinto (untested):** the finished save took the first. This one is held to the scripts alone.
+- **Joining (untested):** who has joined is read from finished saves and one changed card. No run has seen somebody come in.
+- **War battles (untested):** no run has met one, so neither what Mabel shows during it nor who is lost by it has been seen.
+- **Duels (untested):** no run has met one.
+- **Cook-offs (untested):** no run has met one.
 
 ## Limitations
 
@@ -77,10 +89,9 @@ What is read, where, and how each is known is in the spec's table.
 - **Not shown:** what is in the bag and what anybody wears, nor what magic is left.
 - **Can be wrong:** three of those who can join show under "Waits for something" even when they would come, and their rows say to go and ask, for what they wait for no screen of the game says: how well
   somebody likes the Hero (Banner's inn), how often the party ran from fights (Radat), and who counts as a woman (Kuskus).
-- **Can be wrong:** the story's advice, what to bring and how to win, and any step whose mark the game would let somebody go without: Next would then stay on it. A finished save
-  shared online has every one of them, on one of the two roads; the other is held to the scripts alone, and no whole story has been played beside it.
+- **Can be wrong:** the story's advice: what to bring and how to win.
 - **Can be wrong:** a Star who is lost later keeps their tick, for they did join. The game's stone shows them darkened.
-- **Can be wrong:** what no run has met: somebody as they join, somebody who walks behind, the war battles, the duels and a cook-off.
+- **Can be wrong:** what no run has met: somebody who walks behind, and what Caveats names.
 - **Can be wrong:** the shops and furniture on the headquarters' maps. They are drawn from the start, and some come only as the people who keep them join.
 - **Not supported:** a copy of the disc with neither of the two sums above, and any other region's.
 

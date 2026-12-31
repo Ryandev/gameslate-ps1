@@ -4,9 +4,15 @@ import { SUIKODEN2_MARKS_SET } from './places.js';
 
 /*
  * The story, a step at a time: where to go and the one trick, never what happens there. Each step ends by a mark that the
- * game's own scripts set, and ends no step but its own: the scripts don't always ask for the step before, so a mark that
- * came early must leave Next where the player is. A step names only whom the player has met.
+ * game's own scripts set, and by no later one: the scripts don't always ask for the step before, so a mark that came
+ * early must leave Next where the player is. But a step that nothing later asks for could be passed by, and Next would
+ * stay on it for good, so it has a second end (`or`). story.disc.test.ts finds those steps in the scripts and holds
+ * each to its second end. A step names only whom the player has met.
  */
+interface Mark {
+    readonly index: number;
+    readonly mask: number;
+}
 export interface Suikoden2Step {
     readonly id: string;
     /** The place its mark is set in, as the story first has it; null for the headquarters, which has a file for each size. */
@@ -17,6 +23,8 @@ export interface Suikoden2Step {
     readonly text: string;
     /** The scripts take its mark back later. The chapter's last mark, which none takes back, ends it as well. */
     readonly isWiped?: true;
+    /** What ends it for somebody who passed it by: the mark that shuts its scene for good, or else the end of the next step that something later asks for. */
+    readonly or?: Mark;
     /** Only on one of the two roads that an answer in Tinto opens. */
     readonly road?: 'stayed' | 'left';
 }
@@ -29,8 +37,10 @@ export interface Suikoden2Chapter {
 const HQ = null;
 /** The app takes a step with no place to be where the player stands. */
 const HQ_SHOWN = 'vk02';
-type Extra = Pick<Suikoden2Step, 'isWiped' | 'road'>;
-const step = (id: string, at: string | null, [index, mask]: readonly [number, number], title: string, text: string, extra: Extra = {}): Suikoden2Step => ({ id: `step_${id}`, at, index, mask, title, text, ...extra });
+type Pair = readonly [number, number];
+type Extra = Pick<Suikoden2Step, 'isWiped' | 'road'> & { readonly or?: Pair };
+const step = (id: string, at: string | null, [index, mask]: Pair, title: string, text: string, { or, ...extra }: Extra = {}): Suikoden2Step =>
+    ({ id: `step_${id}`, at, index, mask, title, text, ...extra, ...(or ? { or: { index: or[0], mask: or[1] } } : {}) });
 /** Which answer was given in Tinto: only one of the two is ever set. */
 export const SUIKODEN2_ROADS = { stayed: { index: 193, mask: 8 }, left: { index: 193, mask: 16 } } as const;
 
@@ -41,7 +51,7 @@ export const SUIKODEN2_STORY: readonly Suikoden2Chapter[] = [
         steps: [
             step('sleep', 'va01', [0, 32], 'Turn in for the night', 'Look round the camp, then go into the tent and talk to your friend.', { isWiped: true }),
             step('woods', 'va01', [1, 128], 'Get out of the camp', 'Follow your friend into the trees. When he stops, listen to him.', { isWiped: true }),
-            step('cliff', 'va01', [5, 128], 'Go back to the camp', 'Go back the way you came, and on past the tents. Either answer will do.'),
+            step('cliff', 'va01', [5, 128], 'Go back to the camp', 'Go back the way you came, and on past the tents. Either answer will do.', { or: [161, 8] }),
         ],
     },
     {
@@ -62,11 +72,11 @@ export const SUIKODEN2_STORY: readonly Suikoden2Chapter[] = [
         id: 'home',
         title: 'The way home',
         steps: [
-            step('troupe', 'vb05', [164, 4], 'Find company for the road', 'Talk to the traveling performers in Ryube, and let them come along: they get you past the guard. If you said no, ask again.'),
-            step('mist', 'vb08', [164, 64], 'Cross the pass', 'North Sparrow Pass is north of Ryube. There is talk of a monster in its mist, so bring medicine and heal before the top.'),
+            step('troupe', 'vb05', [164, 4], 'Find company for the road', 'Talk to the traveling performers in Ryube, and let them come along: they get you past the guard. If you said no, ask again.', { or: [4, 1] }),
+            step('mist', 'vb08', [164, 64], 'Cross the pass', 'North Sparrow Pass is north of Ryube. There is talk of a monster in its mist, so bring medicine and heal before the top.', { or: [4, 1] }),
             step('kyaro', 'va03', [4, 1], 'Go into your town', 'Kyaro is north of North Sparrow Pass.'),
-            step('dojo', 'va03', [4, 2], 'Go home', 'Your home is the dojo. Your sister is there: talk to her.'),
-            step('barracks', 'va06', [5, 1], 'Don’t leave without her', 'Say that you will go for your sister. Look for her in the yard.'),
+            step('dojo', 'va03', [4, 2], 'Go home', 'Your home is the dojo. Your sister is there: talk to her.', { or: [166, 2] }),
+            step('barracks', 'va06', [5, 1], 'Don’t leave without her', 'Say that you will go for your sister. Look for her in the yard.', { or: [166, 2] }),
         ],
     },
     {
@@ -80,7 +90,7 @@ export const SUIKODEN2_STORY: readonly Suikoden2Chapter[] = [
             step('favour', 'vb02', [167, 16], 'Hear what is wanted of you', 'Rest in your room in the fort. Then go to the meeting room upstairs, and say yes to Viktor.'),
             step('tsai', 'vb07', [167, 128], 'Find the man in the woods', 'Tsai lives in the woods north of Ryube: the way in is at the back of the village. Go into his house and say who sent you.'),
             step('fort_warned', 'vb02', [168, 4], 'Tell them he is coming', 'Go back to the fort.'),
-            step('wound', 'vb02', [169, 2], 'Ask to fight', 'Talk to Viktor upstairs and say that you want to fight. He puts you to a test: it is enough to hurt him once.'),
+            step('wound', 'vb02', [169, 2], 'Ask to fight', 'Talk to Viktor upstairs and say that you want to fight. He puts you to a test: it is enough to hurt him once.', { or: [170, 4] }),
             step('battle', 'vb02', [170, 4], 'Stand by the fort', 'Rest, then say that you are ready. If a battle goes against you whatever you do, let it: the story goes on.'),
             step('girl', 'vb02', [170, 8], 'Look for the girl', 'Go back into the fort, and upstairs.'),
         ],
@@ -89,10 +99,10 @@ export const SUIKODEN2_STORY: readonly Suikoden2Chapter[] = [
         id: 'gates',
         title: 'The way into Muse',
         steps: [
-            step('shrine', 'vb03', [171, 16], 'Go through Toto', 'It lies on the way to Muse. Go after the girl, into the shrine.'),
+            step('shrine', 'vb03', [171, 16], 'Go through Toto', 'It lies on the way to Muse. Go after the girl, into the shrine.', { or: [6, 1] }),
             step('gate', 'vc01', [6, 1], 'Ask at the gate', 'Muse is west of Toto. Talk to the guard at the gate, and hear him out.'),
             step('white_deer', 'vc04', [6, 2], 'Take a room', 'The White Deer Inn is east of Muse. Stay the night.'),
-            step('bargain', 'vc04', [6, 8], 'Make a bargain', 'Talk to the innkeeper Alex, and help him with what he plans. He can get you into Muse.'),
+            step('bargain', 'vc04', [6, 8], 'Make a bargain', 'Talk to the innkeeper Alex, and help him with what he plans. He can get you into Muse.', { or: [7, 8] }),
             step('ruins_water', 'vc12', [7, 8], 'Drain the ruins', 'The ruins are behind the inn. Two hollows in the walls want something put into them: search the rooms for what fits, and new ways open.'),
             step('ruins_end', 'vc12', [8, 1], 'Reach the treasure', 'Go where the water was. There is a crystal to save at on the way: heal there, and go on to the end.'),
             step('white_deer_again', 'vc04', [8, 16], 'Go back to the inn', 'Leave the ruins and talk to those at the inn, until somebody hands you a permit.'),
@@ -105,12 +115,12 @@ export const SUIKODEN2_STORY: readonly Suikoden2Chapter[] = [
         steps: [
             step('leona', 'vc01', [9, 4], 'Find those you know', 'Leona keeps a tavern in Muse. Go in, and talk to her in the morning.'),
             step('city_hall', 'vc01', [9, 16], 'Go to city hall', 'Viktor waits inside. While the others talk, look round.'),
-            step('spies', 'vc01', [9, 64], 'Take the errand', 'Look into the room on the east side of city hall, and say that you will go. Then ask at Leona’s who else comes. Missions, under Don’t miss, has a favor in an alley of Muse: do it before you set out.'),
+            step('spies', 'vc01', [9, 64], 'Take the errand', 'Look into the room on the east side of city hall, and say that you will go. Then ask at Leona’s who else comes. Missions, under Don’t miss, has a favor in an alley of Muse: do it before you set out.', { or: [10, 32] }),
             step('camp', 'vc07', [10, 32], 'Look at the enemy’s supplies', 'The Muse-Highland Checkpoint is north of Muse. In the camp keep away from the soldiers: the supplies are in the big tent. If the way out is barred, look for somewhere to hide.'),
             step('report', 'vc01', [11, 8], 'Report in Muse', 'Go to Leona’s tavern, on to city hall, and back.'),
             step('wait', 'vc01', [11, 64], 'Wait by the gate', 'Go to the gate where one comes from the checkpoint. When you are told to rest, stay. In the end, go to the tavern.'),
             step('hill', 'vc01', [12, 4], 'See Jowston Hill', 'Sleep, then go up to Jowston Hill, at the edge of Muse.'),
-            step('after_hill', 'vc01', [12, 16], 'Go back to the tavern', 'Leave the hall and go down to Leona’s.'),
+            step('after_hill', 'vc01', [12, 16], 'Go back to the tavern', 'Leave the hall and go down to Leona’s.', { or: [13, 1] }),
             step('march_out', 'vc01', [13, 1], 'Go out with the army', 'Sleep, meet the others outside the tavern and say when you are ready.'),
             step('anabelle', 'vc01', [13, 16], 'Ask about your grandfather', 'Sleep, then go to city hall and ask for Anabelle.'),
             step('evening', 'vc01', [14, 2], 'Wait for the night', 'Go back to the tavern and talk to those there. If somebody is missing in the evening, look near the gate.'),
@@ -123,9 +133,9 @@ export const SUIKODEN2_STORY: readonly Suikoden2Chapter[] = [
         title: 'Across the lake',
         steps: [
             step('coronet', 'vc06', [15, 2], 'Look for a boat', 'Coronet is south-west of Muse. Ask at the harbor.'),
-            step('coronet_inn', 'vc06', [15, 4], 'Ask at the inn', 'Go to the inn of Coronet, and see who is there.'),
+            step('coronet_inn', 'vc06', [15, 4], 'Ask at the inn', 'Go to the inn of Coronet, and see who is there.', { or: [21, 1] }),
             step('dice', 'vc06', [21, 1], 'Win a crossing', 'Tai Ho is in the house by the water. Save first, then beat him at dice. If you lose, come back.'),
-            step('crossing', 'vc06', [21, 2], 'Fetch the others', 'Tell those at the inn. Then go to the boat.'),
+            step('crossing', 'vc06', [21, 2], 'Fetch the others', 'Tell those at the inn. Then go to the boat.', { or: [80, 2] }),
             step('south_window', 'vd03', [80, 2], 'Go to South Window', 'South Window is south of Kuskus. Walk in.'),
             step('granmeyer', 'vd03', [80, 16], 'See the mayor', 'Meet the others at the inn. City hall is to the east.'),
             step('granmeyer_out', 'vd03', [80, 64], 'Tell the others', 'Go back to the inn.'),
@@ -138,7 +148,7 @@ export const SUIKODEN2_STORY: readonly Suikoden2Chapter[] = [
             step('north_window', 'vd04', [86, 4], 'Look at North Window', 'North Window is north of South Window. Go in and look round.'),
             step('cave', 'vd06', [85, 2], 'Go into the cave', 'The Cave of the Wind is west of South Window. Where the wind blows, wait till it drops. The man near the end wants to come along: let him.'),
             step('sword', 'vd06', [85, 64], 'Reach the sword', 'Heal before the last room. Be polite to what you find, and be ready for its temper.'),
-            step('ruined_castle', 'vd04', [86, 32], 'Go through the castle', 'Go back to North Window and into the castle. Open all six chests on your way: they can’t be had later. Heal before the top.'),
+            step('ruined_castle', 'vd04', [86, 32], 'Go through the castle', 'Go back to North Window and into the castle. Open all six chests on your way: they can’t be had later. Heal before the top.', { or: [87, 4] }),
             step('castle_out', 'vd04', [87, 4], 'Leave the castle', 'Go back out through the town.'),
         ],
     },
@@ -149,7 +159,7 @@ export const SUIKODEN2_STORY: readonly Suikoden2Chapter[] = [
             step('nowhere_to_go', HQ, [110, 16], 'Choose who goes', 'Talk it over in the hall, and choose who comes to Radat.'),
             step('shu', 'vd05', [82, 2], 'Call on a merchant', 'Radat is east of South Window. Apple knows the way: Shu lives in the big house.'),
             step('shu_again', 'vd05', [82, 16], 'Try again', 'Look for him in the tavern, and talk to Apple.'),
-            step('detective', 'vd05', [82, 128], 'Pay for a tip', 'Richmond waits outside. He asks for 1500 potch: sell something if you are short, for there is no other way.'),
+            step('detective', 'vd05', [82, 128], 'Pay for a tip', 'Richmond waits outside. He asks for 1500 potch: sell something if you are short, for there is no other way.', { or: [83, 2] }),
             step('tip', 'vd05', [83, 2], 'Hear what he found', 'Rest at the inn, and wait for him.'),
             step('bridge', 'vd05', [83, 32], 'Wait at the bridge', 'It is on the east side of Radat.'),
             step('sluice', 'vd05', [84, 4], 'Stop the water', 'Talk to the man at the sluice gate, ask him, and don’t give up. In a duel, attack beats defend, defend beats a desperate attack, and that beats attack.'),
@@ -162,7 +172,7 @@ export const SUIKODEN2_STORY: readonly Suikoden2Chapter[] = [
         title: 'The new army',
         steps: [
             step('plan', HQ, [111, 1], 'Hear the plan', 'Go back to North Window, talk to Shu in the hall, and take on what he asks.'),
-            step('first_battle', HQ, [111, 16], 'Fight for the castle', 'Sleep, then go to the hall and say that you are ready. From now on, whoever falls in a war battle may be gone for good: save before each.'),
+            step('first_battle', HQ, [111, 16], 'Fight for the castle', 'Sleep, then go to the hall and say that you are ready. From now on, whoever falls in a war battle may be gone for good: save before each.', { or: [112, 1] }),
             step('story', HQ, [112, 1], 'Listen to an old story', 'You are asked something: you can take until tomorrow. Tonight, go up to your room, then to Viktor’s.'),
             step('leader', HQ, [112, 64], 'Give your answer', 'Sleep, then go to the hall. The story goes on only when you say yes. You may name the army and the castle: think of names you like.'),
             step('morning', HQ, [113, 16], 'Look round your castle', 'Go outside in the morning. From now on you can look for the 108 Stars: Missions has who can join, and where.'),
@@ -175,7 +185,7 @@ export const SUIKODEN2_STORY: readonly Suikoden2Chapter[] = [
         id: 'two_river',
         title: 'Three peoples, one city',
         steps: [
-            step('letter', 'vh01', [177, 32], 'Go to the assembly hall', 'Two River is west of Lakewest. Show your letter to the guards at the hall.'),
+            step('letter', 'vh01', [177, 32], 'Go to the assembly hall', 'Two River is west of Lakewest. Show your letter to the guards at the hall.', { or: [177, 64] }),
             step('thief', 'vh01', [177, 128], 'After the thief', 'He ran to the Kobold district, on the other side of the river. Follow him to the end.'),
             step('makai', 'vh01', [178, 2], 'See the man in charge', 'Go back to the assembly hall, in the human district, and talk to Makai.'),
             step('inn', 'vh01', [178, 16], 'Go to the inn', 'Your room is upstairs, at the back.'),
@@ -183,7 +193,7 @@ export const SUIKODEN2_STORY: readonly Suikoden2Chapter[] = [
             step('ridley_door', 'vh01', [179, 1], 'Look for the Kobolds’ general', 'Ridley lives in the Kobold district. Try his door.'),
             step('passage', 'vh01', [179, 4], 'Chase him again', 'Follow him through the Kobold district until he has nowhere to go, and then further.'),
             step('back_from_ridley', 'vh01', [179, 64], 'Bring word', 'Go back over the river, towards the assembly hall.'),
-            step('susu', 'vh01', [180, 4], 'Meet the elder', 'Leave the hall. You are asked to the winger’s house in the Kobold district: go and hear her.'),
+            step('susu', 'vh01', [180, 4], 'Meet the elder', 'Leave the hall. You are asked to the winger’s house in the Kobold district: go and hear her.', { or: [180, 16] }),
             step('city_fight', 'vh01', [181, 16], 'Rest at the inn', 'Then go where you are asked, and heal whenever you can: it takes a while.'),
             step('allies', 'vh01', [181, 64], 'Go to the hall once more', 'Makai is in the assembly hall.'),
             step('leave_two_river', 'vh01', [182, 1], 'Go back to the boat', 'Leave the city, and answer who runs after you.'),
@@ -218,14 +228,14 @@ export const SUIKODEN2_STORY: readonly Suikoden2Chapter[] = [
             step('knights_plan', HQ, [114, 64], 'Hear the next plan', 'Sleep, then go to the great hall.'),
             step('forest_path', 've04', [16, 1], 'Take the forest path', 'The Path to Matilda is north-east of Greenhill. Follow it to the end.'),
             step('gorudo', 'vi01', [16, 4], 'Meet the lord of the knights', 'Rockaxe is north of the Path to Matilda. Go up to the castle and straight ahead.'),
-            step('alarm', 'vi01', [16, 32], 'Hear what the noise is', 'Sleep in the castle. Go to the lord’s hall again in the morning.'),
+            step('alarm', 'vi01', [16, 32], 'Hear what the noise is', 'Sleep in the castle. Go to the lord’s hall again in the morning.', { or: [17, 2] }),
             step('checkpoint', 'vi01', [17, 2], 'Talk to the captains', 'Go to the border with the knights if you are asked, and afterwards to the lord’s hall.'),
             step('camus_asks', 'vi11', [17, 4], 'Take him along', 'The Muse-Matilda Checkpoint is south-east of Rockaxe. Let Miklotov come with you.'),
             step('muse_again', 'vc01', [17, 32], 'See what became of Muse', 'Go on into Muse, and up Jowston Hill.'),
             step('muse_flight', 'vc01', [18, 1], 'Get out of Muse', 'What stands in your way can be fought. If you can’t win, get away to the gate.'),
             step('knights_break', 'vi01', [18, 16], 'Tell them what you saw', 'Go back to the castle of Rockaxe, and to the lord’s hall.'),
             step('rockaxe_out', 'vi01', [18, 128], 'Leave Rockaxe', 'Go down through the town, and out.'),
-            step('path_back', 've04', [204, 1], 'Through the forest once more', 'It leads to Greenhill. Go through to the end.'),
+            step('path_back', 've04', [204, 1], 'Through the forest once more', 'It leads to Greenhill. Go through to the end.', { or: [115, 1] }),
         ],
     },
     {
@@ -234,14 +244,14 @@ export const SUIKODEN2_STORY: readonly Suikoden2Chapter[] = [
         steps: [
             step('rest', HQ, [115, 1], 'Back in your castle', 'Go to the great hall.'),
             step('radat_news', HQ, [115, 16], 'Hear the news', 'Sleep, then go to the great hall.'),
-            step('radat_look', 'vd05', [116, 2], 'Have a look at Radat', 'Go in from the road, and say that you want to see more. Walk on towards the middle of the town.'),
+            step('radat_look', 'vd05', [116, 2], 'Have a look at Radat', 'Go in from the road, and say that you want to see more. Walk on towards the middle of the town.', { or: [115, 128] }),
             step('radat_battle', HQ, [116, 64], 'Give the order', 'Go to the great hall. Save before you say yes. If the battle goes against you whatever you do, let it.'),
             step('kiba', HQ, [117, 8], 'Try the other plan', 'Sleep, then go to the great hall. Save before you give the order.'),
             step('toran_plan', HQ, [117, 64], 'Agree to a journey', 'Look round outside, then go to the great hall and choose the alliance.'),
-            step('freed', 'vd03', [118, 1], 'Stop at South Window', 'Go to city hall with Freed, as he asks.'),
+            step('freed', 'vd03', [118, 1], 'Stop at South Window', 'Go to city hall with Freed, as he asks.', { or: [118, 2] }),
             step('toran_boat', 'vd05', [118, 2], 'Go down the river', 'Talk to the boatman by the water in Radat.'),
             step('banner', 'vf05', [61, 2], 'Go through Banner', 'Walk through the village to the mountain path, on its far side. Buy medicine first.'),
-            step('banner_pass', 'vf06', [62, 1], 'Cross the mountains', 'Go through Banner Pass. At the border, tell them who you are, and let them take you along.'),
+            step('banner_pass', 'vf06', [62, 1], 'Cross the mountains', 'Go through Banner Pass. At the border, tell them who you are, and let them take you along.', { or: [62, 4] }),
             step('president', 'vf04', [62, 4], 'Meet the president', 'You are in Gregminster. Go into the palace.'),
             step('banner_back', 'vf05', [62, 16], 'Hurry back', 'Go back over the mountains to Banner.'),
         ],
@@ -284,11 +294,11 @@ export const SUIKODEN2_STORY: readonly Suikoden2Chapter[] = [
             step('gustav', 'vg01', [191, 1], 'Promise your help', 'Go to the room at the end of the hall, and agree to fight together.'),
             step('zombies', 'vg01', [191, 32], 'Hold the gate', 'Sleep, then hear the mayor. Go out and down to the gate. Fire runes are a help here.'),
             step('tinto_council', 'vg01', [192, 16], 'Talk it over', 'Go back to the mayor’s house, and hear everybody out.'),
-            step('tinto_night', 'vg01', [193, 4], 'Try to sleep', 'Save first. In the night you are asked something, and either answer will do: the roads differ, and come together again.'),
+            step('tinto_night', 'vg01', [193, 4], 'Try to sleep', 'Save first. You are asked something in the night, and one answer loses somebody for good.'),
             step('mine_scene', 'vg02', [194, 8], 'Look into the mine', 'In the morning, hear those in the house. Then go after the others, to the mine. If a fight there can’t be won, the story goes on.', { road: 'stayed' }),
             step('crom', 'vg03', [194, 64], 'Rest in Crom', 'You are in Crom. Go outside when you can, and see who has come.', { road: 'stayed' }),
             step('sierra', 'vg07', [195, 1], 'Find somebody to help', 'Tigermouth Village is east of Crom. The one you look for wants to see how strong you are: agree, and heal first.', { road: 'stayed' }),
-            step('crom_again', 'vg03', [196, 2], 'Go back to Crom', 'Go to the chief’s house. Sleep, then go down to the others.', { road: 'stayed' }),
+            step('crom_again', 'vg03', [196, 2], 'Go back to Crom', 'Go to the chief’s house. Sleep, then go down to the others.', { road: 'stayed', or: [201, 2] }),
             step('quiet', 'vg03', [196, 64], 'Go quietly', 'Leave Tinto by the gate. Crom is south-west of Tinto: go in, and to the chief’s house.', { road: 'left' }),
             step('crom_out', 'vg03', [197, 64], 'Go on by night', 'Go outside. Heal first.', { road: 'left' }),
             step('crom_pass', 'vg04', [198, 64], 'Go back over the hills', 'Tigermouth Village is east of Crom. Go through it, and through Twin Head Pass.', { road: 'left' }),
@@ -324,7 +334,7 @@ export const SUIKODEN2_STORY: readonly Suikoden2Chapter[] = [
             step('council', HQ, [130, 128], 'Call the council', 'Talk to Shu upstairs, by your room. If you want all 108 Stars, have them with you before you tell him yes: this is the last moment that counts. Missions says who can join now.'),
             step('farewell', HQ, [131, 4], 'See them off', 'Sleep, then go outside.'),
             step('matilda_march', HQ, [131, 16], 'Begin the battle', 'Go to the great hall. Save first.'),
-            step('greenhill_council', 've01', [189, 16], 'Hear the last plan', 'After the battle, the academy in Greenhill is where you meet.'),
+            step('greenhill_council', 've01', [189, 16], 'Hear the last plan', 'After the battle, the academy in Greenhill is where you meet.', { or: [20, 2] }),
             step('rockaxe_castle', 'vi06', [20, 2], 'Climb to the banner', 'Choose who comes, and see to everybody’s armor first. Open the chests as you pass. Heal before the top, and answer quickly when you are asked.'),
             step('rockaxe_end', 'vi06', [20, 128], 'Take the road home', 'The castle has fallen.'),
         ],
@@ -337,7 +347,7 @@ export const SUIKODEN2_STORY: readonly Suikoden2Chapter[] = [
             step('answer', HQ, [132, 2], 'Take your time', 'When you are sure, tell Shu in the great hall that you will go on.'),
             step('own_room', HQ, [132, 4], 'Go upstairs', 'Your own room, by yourself.'),
             step('last_evening', HQ, [132, 16], 'Take a last walk', 'Go out of your room, and listen at the next one. Then go to bed.'),
-            step('march', HQ, [133, 2], 'Lead them out', 'Go to the great hall. From here there is little time to come back: see to everybody first.'),
+            step('march', HQ, [133, 2], 'Lead them out', 'Go to the great hall. From here there is little time to come back: see to everybody first.', { or: [98, 128] }),
             step('checkpoint_camp', 'vc07', [98, 128], 'Move on', 'After the battle you camp at the Muse-Highland Checkpoint. You can still change who comes. Then say that you are ready.'),
             step('capital', 'vj01', [95, 128], 'Pick your party', 'L’Renouille is north-east of the Muse-Highland Checkpoint. Choose the strongest, with one or two who can heal.'),
             step('castle_first', 'vj01', [96, 1], 'Go into the castle', 'Climb, and open the chests as you pass.'),
@@ -352,7 +362,7 @@ export const SUIKODEN2_STORY: readonly Suikoden2Chapter[] = [
         title: 'A new country',
         steps: [
             step('last_morning_home', HQ, [134, 1], 'Wake up', 'You are at home.'),
-            step('called', HQ, [134, 2], 'Go to the great hall', 'Everybody waits there for you.'),
+            step('called', HQ, [134, 2], 'Go to the great hall', 'Everybody waits there for you.', { or: [25, 2] }),
             step('last_answer', HQ, [25, 2], 'Say yes or no', 'Yes ends the story here. You can still leave the hall before you say it, and see once more where it all began.'),
         ],
     },
@@ -362,8 +372,11 @@ export const SUIKODEN2_STEPS: readonly Suikoden2Step[] = SUIKODEN2_STORY.flatMap
 
 const bit = ({ index, mask }: { readonly index: number; readonly mask: number }): Condition => ({ bit: { set: SUIKODEN2_MARKS_SET, index, mask } });
 const CLIFF = SUIKODEN2_STORY[0]?.steps.at(-1);
-/** What the save says of one step, and of no other. */
-const marked = (one: Suikoden2Step): Condition => (one.isWiped && CLIFF ? { any: [bit(one), bit(CLIFF)] } : bit(one));
+/** What the save says of one step. */
+const marked = (one: Suikoden2Step): Condition => {
+    if (one.isWiped && CLIFF) return { any: [bit(one), marked(CLIFF)] };
+    return one.or ? { any: [bit(one), bit(one.or)] } : bit(one);
+};
 /** A step of the road not taken holds nothing up. */
 const passed = (one: Suikoden2Step, mark: Condition): Condition => (one.road ? { any: [mark, bit(SUIKODEN2_ROADS[one.road === 'left' ? 'stayed' : 'left'])] } : mark);
 

@@ -15,6 +15,8 @@ import { SUIKODEN2_ROADS, SUIKODEN2_STEPS, type Suikoden2Step } from './story.js
 interface Scene {
     readonly file: string;
     readonly needs: readonly string[];
+    /** What mustn't be set for it to begin. */
+    readonly shutBy: readonly string[];
     readonly sets: readonly string[];
     readonly clears: readonly string[];
     readonly joins: readonly number[];
@@ -57,6 +59,7 @@ function everyScene(): readonly Scene[] {
             return {
                 file,
                 needs: begins.filter(c => c.kind === CONDITION2.isSet).map(c => keyOf(c.args[0] ?? 0, c.args[1] ?? 0)).filter(mark => !isPassing(mark)),
+                shutBy: begins.filter(c => c.kind === CONDITION2.isClear).map(c => keyOf(c.args[0] ?? 0, c.args[1] ?? 0)),
                 sets: marks(COMMAND2.set), clears: marks(CLEAR),
                 joins: commands.filter(c => c.kind === PERSON && c.args[1] === JOINS).map(c => c.args[0] ?? 0),
                 words: commands.flatMap(linesOf).map(line => wordsAt(area, line)).join(' '),
@@ -75,11 +78,12 @@ function waitsFor(mark: string): ReadonlySet<string> {
     waits ??= everyWait(everyScene());
     return waits.get(mark) ?? new Set();
 }
-function everyWait(scenes: readonly Scene[]): ReadonlyMap<string, ReadonlySet<string>> {
+/** `never` is a mark that isn't set on this road, so what asks for it doesn't come. */
+function everyWait(scenes: readonly Scene[], never?: string): ReadonlyMap<string, ReadonlySet<string>> {
     const ways = new Map<string, (readonly string[])[]>();
-    for (const { sets, needs } of scenes) for (const mark of new Set(sets)) if (!isPassing(mark)) ways.set(mark, [...(ways.get(mark) ?? []), needs]);
+    for (const { sets, needs } of scenes) for (const mark of new Set(sets)) if (!isPassing(mark) && mark !== never) ways.set(mark, [...(ways.get(mark) ?? []), needs]);
     /* a mark no scene can come to set is the program's own, and waits for nothing we know of */
-    const can = new Set(scenes.flatMap(s => s.needs).filter(mark => !ways.has(mark)));
+    const can = new Set(scenes.flatMap(s => s.needs).filter(mark => !ways.has(mark) && mark !== never));
     for (let was = -1; was !== can.size; ) {
         was = can.size;
         for (const [mark, all] of ways) if (all.some(needs => needs.every(n => can.has(n)))) can.add(mark);
@@ -98,6 +102,12 @@ function everyWait(scenes: readonly Scene[]): ReadonlyMap<string, ReadonlySet<st
     return found;
 }
 
+type Road = keyof typeof SUIKODEN2_ROADS;
+/** What each mark waits for on one road: no scene of the other counts. */
+function waitsOn(road: Road): ReadonlyMap<string, ReadonlySet<string>> {
+    return everyWait(everyScene().filter(s => !NOBODY_COMES.has(s.file)), markOf(SUIKODEN2_ROADS[road === 'left' ? 'stayed' : 'left']));
+}
+
 const HQ = 'the headquarters';
 /** The same place at another time of the story is the same place to a step. */
 const plain = (id: string): string => SUIKODEN2_PLACES.find(p => p.id === id)?.name.replace(/ \(later.*\)$/, '') ?? id;
@@ -114,6 +124,8 @@ const ALSO_ELSEWHERE: ReadonlyMap<string, string> = new Map([
     ['step_city_fight', 'the fight is on a ground of its own'],
     ['step_last_answer', 'the other end of the story, which is over then too'],
 ]);
+/** Where the scene of the look at Radat is. "Let's get out of here" sets its second end, and from then on a scene there walks the party out again. */
+const TURNED_AWAY = ['VD05'];
 /** Names a step uses though no scene behind the player has said them, each with why it may. */
 const NOT_SAID_YET: ReadonlyMap<string, string> = new Map([
     ['step_flour: Mercenary Fortress', 'the fort he stands in, to tell the way from'],
@@ -171,6 +183,27 @@ describe('SUIKO2-15: the story, on the disc', () => {
         expect(early).toEqual([...NOT_SAID_YET.keys()]);
         expect(told.size).toBeGreaterThan(45);
     }, wholeGame);
+
+    it.runIf(ROM)('gives a second end to every step that nothing later asks for, and to no other', () => {
+        for (const road of ['stayed', 'left'] as const) {
+            const waits = waitsOn(road);
+            const steps = SUIKODEN2_STEPS.filter(s => s.road === undefined || s.road === road);
+            const passable = steps.slice(0, -1).filter((step, i) => !steps.slice(i + 1).some(later => waits.get(markOf(later))?.has(markOf(step))));
+            /* the two that the camp's last mark ends have its second end */
+            expect(passable.map(s => s.id), road).toEqual(steps.filter(s => s.or ?? s.isWiped).map(s => s.id));
+            for (const step of passable) {
+                if (!step.or || steps.some(s => step.or && markOf(s) === markOf(step.or))) continue;
+                /* not the end of a step: then it shuts the step's own scene, and can't be set before the step is due */
+                const second = markOf(step.or);
+                const own = everyScene().filter(s => s.sets.includes(markOf(step)));
+                expect(own.length, step.id).toBeGreaterThan(0);
+                if (step.id === 'step_radat_look') expect(TURNED_AWAY.filter(file => everyScene().some(s => s.file === file && s.needs.includes(second) && !s.shutBy.includes(second)))).toEqual(TURNED_AWAY);
+                else expect(own.filter(s => !s.shutBy.includes(second)), step.id).toEqual([]);
+                const before = steps[steps.indexOf(step) - 1];
+                expect(before && waits.get(second)?.has(markOf(before)), `${step.id}: ${second}`).toBe(true);
+            }
+        }
+    }, 3 * wholeGame);
 
     it.runIf(ROM)('sends the player for somebody to the place where a scene has them join', () => {
         const places = [...new Set(SUIKODEN2_PLACES.map(p => plain(p.id)))].join('|');

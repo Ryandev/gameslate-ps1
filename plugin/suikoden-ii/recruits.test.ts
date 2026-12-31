@@ -167,6 +167,7 @@ describe('SUIKO2-12: what the story takes away for good', () => {
         ['miss_hunt_1', stateWith({ [joined]: bytes(123, [[6, here]]) }), stateWith({})],
         ['miss_war', stateWith({}, { castle: 1 }), stateWith({ [marks]: bytes(256, [[134, 1]]) }, { castle: 1 })],
         ['miss_lamb', stateWith({ [joined]: bytes(123, [[102, here]]) }), stateWith({ [joined]: bytes(123, [[102, here]]), [taken]: bytes(31, [[6, 8]]) })],
+        ['miss_night', stateWith({ [towns]: been(SUIKODEN2_TOWN.tinto), [marks]: bytes(256, [[191, 1]]) }), stateWith({ [towns]: been(SUIKODEN2_TOWN.tinto), [marks]: bytes(256, [[191, 1 | 32], [193, 4 | 16]]) })],
         ['miss_crystal', stateWith({ [towns]: been(SUIKODEN2_TOWN.tinto), [marks]: bytes(256, [[202, 4]]) }), stateWith({ [towns]: been(SUIKODEN2_TOWN.tinto), [marks]: bytes(256, [[202, 4], [134, 1]]) })],
         ['miss_council', stateWith({ [marks]: bytes(256, [[134, 1]]) }, { castle: 3 }), stateWith({ [marks]: bytes(256, [[129, 8], [20, 2], [134, 1]]) }, { castle: 3 })],
         ['miss_choice', stateWith({ [marks]: bytes(256, [[129, 8]]) }), stateWith({ [marks]: bytes(256, [[129, 8], [20, 2]]) })],

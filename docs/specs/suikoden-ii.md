@@ -33,7 +33,7 @@ can join, the 108 Stars and what can be missed for good are told. So is the stor
   there only once the player has been in that town, and names nobody they haven't met. An answer that loses somebody for good is told
   beside that person as a warning, without saying what else follows: there are five on the disc.
 - **SUIKO2-12** "Don’t miss" has what was found to be over for good: a favour early in Muse, six chests in the ruined castle, the hunt by the clock, one
-  treasure that is either a chest or a lamb, a miners' crystal, whoever falls in a war battle, everybody before the council that sets out for Rockaxe,
+  treasure that is either a chest or a lamb, a miners' crystal, whom an answer in Tinto loses, whoever falls in a war battle, everybody before the council that sets out for Rockaxe,
   and one answer that must be given in time. A row comes as it can be done and goes, or is marked missed, as it no longer can. The hunt is told a place at a time,
   and is missed once that place's hour of play has passed. A row says what to do, never what it is for when that would tell the story. The list isn't everything:
   the disc doesn't say plainly which places shut behind the player, and the README names those with treasure that may.
@@ -44,11 +44,12 @@ can join, the 108 Stars and what can be missed for good are told. So is the stor
 - **SUIKO2-14** The app's list of places has every place and each part of the World Map, by the game's name. One the game itself
   remembers as a town come to counts as reached by that mark, and no other place does.
 
-- **SUIKO2-15** The story is in Missions and Next, each step the place and what isn't plain there, in our own words. A step ends by one mark, which the game's own
-  scripts set in that place, and ends no other: a mark that is set early leaves Next where the player is, and a step left behind stays Next. The two exceptions are the first night's,
-  whose marks the scripts wipe: the mark that ends that chapter ends them. The road that the answer in Tinto opens is the only one shown. A step and its chapter are told
-  once all before are over; no title names anybody, no text the Hero's two friends, and others and places only once the game has named them or where it sends the player now.
-  It says how to be ready, not what is about to happen, and says before it shuts what shuts for good.
+- **SUIKO2-15** The story is in Missions and Next, each step the place and what isn't plain there, in our own words. A step ends by a mark that the game's own
+  scripts set in that place, and not by just any later one: a mark that is set early leaves Next where the player is, and a step left behind stays Next. A step that nothing later
+  in the scripts asks for could be passed by, so it has a second end: the mark that shuts its scene for good, or else the end of the next step that is asked for. Every such step has
+  one and no other has. The first night's two marks are wiped by the scripts, and the end of that chapter ends them. The road that the answer in Tinto opens is the only one shown, and
+  the step before says to save, for one answer loses somebody. A step and its chapter are told once all before are over; no title names anybody, no text the Hero's two friends, and
+  others and places only once the game has named them or where it sends the player now. It says how to be ready, not what is about to happen, and says before it shuts what shuts for good.
 
 ## The disc
 
