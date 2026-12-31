@@ -51,7 +51,7 @@
     },
     "map.rotate": {
       "state": "yes",
-      "seen": "Every map turns with two fingers, in every game."
+      "seen": "Every map of this game turns with two fingers."
     },
     "map.heightShading": {
       "state": "yes",

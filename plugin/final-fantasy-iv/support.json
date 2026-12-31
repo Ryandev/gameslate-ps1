@@ -57,7 +57,7 @@
     },
     "map.rotate": {
       "state": "yes",
-      "seen": "Every map turns with two fingers, in every game."
+      "seen": "Every map of this game turns with two fingers."
     },
     "map.heightShading": {
       "state": "na"
@@ -213,7 +213,7 @@
     },
     "ref.controllerPicture": {
       "state": "yes",
-      "seen": "Drawn by the app from the rows above, as for every game here."
+      "seen": "The pack names the PlayStation’s pad for these rows, and the app draws them on it."
     },
     "ref.onScreen": {
       "state": "no"
