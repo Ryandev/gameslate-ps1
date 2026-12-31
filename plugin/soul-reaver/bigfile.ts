@@ -10,6 +10,10 @@ const SECTOR_BYTES = 2048;
 const [COUNT_BYTES, FOLDER_BYTES, FILE_BYTES, MOST_FOLDERS] = [4, 8, 16, 2000];
 const KINDS = ['drm', 'crm', 'tim', 'smp', 'snd', 'smf', 'snf'] as const;
 const LETTER_FROM = 26;
+/** A level's pictures: 256 lines of 1,024 bytes, after a few numbers that say where in the console's memory they go. */
+export const SR_PICTURE_LINE_BYTES = 1024;
+export const SR_PICTURE_BYTES = SR_PICTURE_LINE_BYTES * 256;
+const PICTURES_HEAD_BYTES = 36;
 
 /** The number the game makes from a file's name: its length, its letters' sum and their mix, and its kind. */
 export function srNameNumber(name: string): number {
@@ -55,12 +59,22 @@ export class SrArchive {
         }
     }
 
+    private levelFile(name: string, kind: 'drm' | 'crm'): Bytes {
+        const entry = this.entries.get(srNameNumber(`\\kain2\\area\\${name.replace(/\d.*$/, '')}\\bin\\${name}.${kind}`));
+        guardNotNull(entry, () => `no level ${name} on the disc`);
+        return this.read(entry.at, entry.size);
+    }
+
+    /** The block of the console's own picture memory that a level fills, line by line. */
+    pictures(name: string): Bytes {
+        const file = this.levelFile(name, 'crm');
+        guard(file.length === PICTURES_HEAD_BYTES + SR_PICTURE_BYTES, () => `the pictures of ${name} are ${file.length} bytes`);
+        return file.subarray(PICTURES_HEAD_BYTES, file.length);
+    }
+
     /** A level's file, without the list of its pointers in front: each pointer counts from what is left. */
     level(name: string): Bytes {
-        const path = `\\kain2\\area\\${name.replace(/\d.*$/, '')}\\bin\\${name}.drm`;
-        const entry = this.entries.get(srNameNumber(path));
-        guardNotNull(entry, () => `no level ${name} on the disc`);
-        const file = this.read(entry.at, entry.size);
+        const file = this.levelFile(name, 'drm');
         /* the list is padded to whole blocks of 512 words, its count included */
         const list = Math.floor((file.readUInt32LE(0) + 512) / 512) * 512 * 4;
         guard(list < file.length, () => `level ${name} is all pointers`);

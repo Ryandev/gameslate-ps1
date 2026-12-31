@@ -58,12 +58,12 @@ describe('Soul Reaver as it runs', () => {
     it('SR-02: he is where he is in his own level, however far the game has moved it', () => {
         const state = stateOf(seed());
         expect(state?.locationId).toBe('underworld');
-        expect(state?.position).toEqual({ x: 1000, z: 1050, y: 1030, headingDeg: 90, roomId: LEVEL * 2 });
+        expect(state?.position).toEqual({ x: 5, y: 5.15, z: -5.25, headingDeg: 90, roomId: LEVEL * 2 });
         expect(stateOf(seed(SR_PLANE.spectral))?.position?.roomId).toBe(LEVEL * 2 + 1);
     });
 
     it('SR-07: his health is what the spiral shows: the coil that holds him in the material realm isn’t counted', () => {
-        expect(stateOf(seed())?.counters).toEqual({ health: 150, healthMax: 200, healthCoils: 2, healthPieces: 6, glyph: 3, glyphMax: 8 });
+        expect(stateOf(seed())?.counters).toEqual({ level: LEVEL, health: 150, healthMax: 200, healthCoils: 2, healthPieces: 6, glyph: 3, glyphMax: 8 });
         expect(stateOf(seed(SR_PLANE.spectral))?.counters).toMatchObject({ health: 60, healthMax: 100 });
         expect(srHealthOf({ health: 99_000, coils: 1, isSpectral: false }).health).toBe(0);
         expect(stateOf(seed())?.flagSets).toEqual({ abilities: [9, 0, 4, 1] });
@@ -79,6 +79,15 @@ describe('Soul Reaver as it runs', () => {
             psx.write(at, size, value);
             expect(readSrRaw(psx.memory)).toBeNull();
         }
+    });
+
+    it('SR-12: says whether he is played, in a menu or paused', () => {
+        const phaseIn = (mode: number) => {
+            const psx = seed();
+            psx.write(SR_RAM.tracker + SR_TRACKER.mode, 2, mode);
+            return stateOf(psx)?.phase;
+        };
+        expect([SR_MODE.playing, SR_MODE.menu, SR_MODE.paused, 3].map(phaseIn)).toEqual(['in_stage', 'menu', 'paused', undefined]);
     });
 
     it('SR-07: says when his health is low, and which side he is on', () => {

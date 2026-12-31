@@ -13,10 +13,10 @@ const SERIAL = /^SL(?:US-00708|ES-\d{5}|PS-\d{5}|PM-\d{5})\./;
 /** The label is shown while a part is built, so it names no place: that would tell what is still to come. */
 export const srParts = (): AssetDescriptor[] => SR_PLACES.map(({ id }, i) => ({ id, label: `Maps, ${i + 1} of ${SR_PLACES.length}`, locations: [id] }));
 
-export function buildSrPart(id: string, archive: Pick<SrArchive, 'level'>): AssetOutput[] {
+export function buildSrPart(id: string, archive: Pick<SrArchive, 'level' | 'pictures'>): AssetOutput[] {
     const place = SR_PLACES.find(p => p.id === id);
     guardNotNull(place, () => `unknown Soul Reaver part "${id}"`);
-    return srPlaceOutputs(place, place.levels.map(name => readSrLevel(archive.level(name))));
+    return srPlaceOutputs(place, place.levels.map(name => readSrLevel(archive.level(name))), name => archive.pictures(name));
 }
 
 function nothingFrom(inputs: readonly InputFile[]): AssetList {

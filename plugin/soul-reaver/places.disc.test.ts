@@ -5,7 +5,8 @@ import { SrArchive } from './bigfile.js';
 import { DISC, openDisc, wholeDisc } from './disc.fixtures.js';
 import { layOutSrLevels } from './layout.js';
 import { readSrLevel } from './level.js';
-import { srPlaceOutputs, upwardOf } from './map.js';
+import { srPlaceOutputs } from './map.js';
+import { upwardOf } from './spots.js';
 import { SR_PLACES, srLevelNumber } from './places.js';
 
 const [GP, FIRST_LOAD] = [28, 0x20];
@@ -63,7 +64,7 @@ describe('Soul Reaver’s disc', () => {
                 expect(here.some(f => upwardOf(f.corners) > 0.9)).toBe(true);
                 if (JSON.stringify(here) === JSON.stringify(there)) still.push(level.name);
             }
-            const plans = srPlaceOutputs(place, levels).flatMap(o => (o.kind === 'floorplan' ? [o.drawing] : []));
+            const plans = srPlaceOutputs(place, levels, name => archive.pictures(name)).flatMap(o => (o.kind === 'floorplan' ? [o.drawing] : []));
             expect(plans).toHaveLength(2);
             for (const { layers } of plans) expect(layers.length).toBeGreaterThan(2);
         }

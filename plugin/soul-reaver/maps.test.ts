@@ -3,10 +3,11 @@ import { guard } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { buildSrPart, srAssets, srParts } from './assets.js';
 import { layOutSrLevels } from './layout.js';
-import { HALL, makeSrLevel, type MadeLevel } from './level.fixtures.js';
+import { HALL, makeSrLevel, makeSrPictures, type MadeLevel } from './level.fixtures.js';
 import { readSrLevel } from './level.js';
-import { srPlaceOutputs, upwardOf } from './map.js';
+import { srPlaceOutputs } from './map.js';
 import { SR_PLACES, srLevelNumber, srPlaceOfLevel, srRoom } from './places.js';
+import { upwardOf } from './spots.js';
 
 const level = (made: MadeLevel) => readSrLevel(makeSrLevel(made));
 const first = level({ ...HALL, name: 'aa1', id: 7, gates: [{ to: 'aa2,5', gate: 1, corner: [1000, 0, 0] }] });
@@ -58,19 +59,18 @@ describe('Soul Reaver’s Map', () => {
     });
 
     it('SR-05: a place has a map for each side, in one frame, and each finds him by the level and the side he is in', () => {
-        const { layers } = locationIn(srPlaceOutputs(PLACE, [first, second]));
+        const { layers } = locationIn(srPlaceOutputs(PLACE, [first, second], () => makeSrPictures()));
         expect(layers.map(l => [l.id, l.rooms])).toEqual([['halls-material', [14, -18]], ['halls-spectral', [15, -17]]]);
-        expect(layers[1]?.roomShift).toEqual({ 15: [0, 0], '-17': [700, -40] });
+        expect(layers[1]?.roomShift).toEqual({ 15: [0, 0], '-17': [3.5, 0.2] });
         expect(layers[0]?.affine).toEqual(layers[1]?.affine);
-        /* further up the page is a larger second number */
-        expect(layers[0]?.affine[4]).toBeLessThan(0);
     });
 
     it('SR-03: draws the ground of both levels, with its heights', () => {
-        const outputs = srPlaceOutputs(PLACE, [first, second]);
+        const outputs = srPlaceOutputs(PLACE, [first, second], () => makeSrPictures());
         const plan = outputs.find(o => o.kind === 'floorplan' && o.id === 'halls-material');
         guard(plan?.kind === 'floorplan', 'no drawing');
-        expect(plan.drawing.layers.find(l => l.ground)?.paths).toHaveLength(4);
+        /* two triangles a hall, in one shape each */
+        expect(plan.drawing.layers.filter(l => l.ground).map(l => l.paths.map(p => p.split('M').length - 1))).toEqual([[2], [2]]);
         expect(plan.drawing.heights?.data.length).toBeGreaterThan(0);
     });
 
@@ -78,7 +78,13 @@ describe('Soul Reaver’s Map', () => {
         const labels = srParts().map(p => p.label).join(' ');
         for (const { name } of SR_PLACES) expect(labels).not.toContain(name);
         expect(srAssets.listAssets([], 'files')).toEqual({ assets: [], notes: ['No Soul Reaver disc found: choose the .bin, .img or .iso file of your US disc.'] });
-        expect(() => buildSrPart('nowhere', { level: () => makeSrLevel({ ...HALL, name: 'aa1', id: 1 }) })).toThrow('unknown Soul Reaver part');
+        expect(() => buildSrPart('nowhere', { level: () => makeSrLevel({ ...HALL, name: 'aa1', id: 1 }), pictures: () => makeSrPictures() })).toThrow('unknown Soul Reaver part');
+    });
+
+    it('SR-11: names a place by what is there, and no person', () => {
+        /* a person's place says whose it is */
+        for (const { name } of SR_PLACES) expect(name).not.toMatch(/[’']s /);
+        expect(SR_PLACES.map(p => p.name)).toContain('The lair past the Necropolis');
     });
 
     it('SR-02: knows a level by the number the game makes from its name', () => {

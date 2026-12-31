@@ -32,20 +32,26 @@ No run has shown any of it yet.
 
 ## Map
 
-- **Places:** the first six: the Underworld, the Lake of the Dead, Raziel's Stronghold, the Necropolis, Melchiah's Lair and his Fortress, 62 of the disc's
+- **Places:** the first six: the Underworld, the Lake of the Dead, the halls past the lake, the Necropolis, the lair past it and the halls beside it, 62 of the disc's
   371 levels. All 371 join through their gates into one world, but for one piece of two.
-- **Both sides:** the game keeps one set of faces and moves some corners when he shifts. The Map has both, and shows the side he is in.
+- **As the game draws it:** the level's own faces and pictures, under the light the game keeps for each corner. The pictures of a level are the
+  block of picture memory its `.crm` file fills, 16 colours each.
+- **Both sides:** the game keeps one set of faces and moves some corners when he shifts, and has a second list of lights for the spectral side.
+  The Map has both, in their own colours, and shows the side he is in.
+- **Over one another:** some levels lie up to 50 metres over others. What is over him is left out while he is under it.
 - **Water** is blue. He can't stay in it on the material side until he has learnt to swim.
-- **Names:** the game's files name no place, so these are what the public guides call them. Which of the files called `skinnr` are the lair and which
-  the fortress is taken from their gates: they are two pieces that don't meet. A run must show it.
+- **Names:** the game's files name no place, and it has no written text that does, only speech. Three are what the public guides agree on; the others
+  say what one sees. None is called after a person: a guide's name for one can come once a mark of the scene that says it is known.
 
 ## Limitations
 
 - **Untested in play:** every live value. The game gives no state until a run has shown them (SR-01).
 - **Drawn too much:** the tops of rocks and walls he can't climb, where they are flat and solid.
+- **Floors within one level:** only whole levels are left out over him. Where a level has a floor over another of its own, the upper one is drawn.
+- **Not quite the console's light:** a beam of light or water is laid over what is behind, where the console adds the two.
 - **Drawn as the game begins:** ground that comes or goes with the story is as it is then, and blocks, doors and moving floors aren't drawn.
 - **One seam:** two caves of the Necropolis that lead into each other lie apart on the Map. The game's own world doesn't close there.
-- **Not shown yet:** the rest of the world, ways out, what can be found, the story, what he has learnt, and the pictures of the ground.
+- **Not shown yet:** the rest of the world, ways out, what can be found, the story and what he has learnt.
 - **Not supported:** any other region's release.
 
 ## Verification

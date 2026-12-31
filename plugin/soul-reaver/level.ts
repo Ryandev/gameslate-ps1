@@ -10,6 +10,19 @@ export interface SrFace {
     readonly corners: readonly [Vec3, Vec3, Vec3];
     readonly isWater: boolean;
 }
+/** A corner of a face as it is drawn: where, the dot of its picture, and the light on it, 128 for as the picture is. */
+export interface SrLitCorner {
+    readonly at: Vec3;
+    readonly dot: readonly [across: number, down: number];
+    readonly light: Vec3;
+}
+export interface SrDrawnFace {
+    readonly corners: readonly [SrLitCorner, SrLitCorner, SrLitCorner];
+    /** Which page of the level's pictures it wears, and with which colours, as the console is told them. */
+    readonly page: number;
+    readonly palette: number;
+    readonly isWater: boolean;
+}
 export interface SrGate {
     /** The level it leads to, and the number of the gate it comes out of there. */
     readonly to: string;
@@ -24,12 +37,16 @@ export interface SrLevel {
     readonly id: number;
     readonly gates: readonly SrGate[];
     readonly faces: (realm: SrRealm) => SrFace[];
+    /** What is seen of it, solid or not. */
+    readonly drawn: (realm: SrRealm) => SrDrawnFace[];
 }
 
 const HEAD = { terrain: 0, name: 0x98, id: 0xf8 } as const;
-const TERRAIN = { corners: 0x10, faces: 0x14, cornerList: 0x1c, faceList: 0x20, gates: 0x30, moved: 0x3c, trees: 0x44, treeList: 0x48 } as const;
+const TERRAIN = { corners: 0x10, faces: 0x14, cornerList: 0x1c, faceList: 0x20, gates: 0x30, pictures: 0x34, moved: 0x3c, lights: 0x40, trees: 0x44, treeList: 0x48 } as const;
 const [CORNER_BYTES, FACE_BYTES, MOVED_BYTES, TREE_BYTES, LEAF_BYTES, GATE_BYTES] = [12, 12, 14, 0x24, 0x30, 0x5c];
 const TREE = { leaves: 4, end: 8, flags: 0x12, id: 0x1a } as const;
+/** A tree nothing is seen of. */
+const NOT_SEEN = 1;
 /** A tree nothing is stopped by: only seen, or gone until the story changes it. */
 const NO_COLLISION = 2;
 /** The tree of the places where something happens, which isn't there to be stood on. */
@@ -47,6 +64,8 @@ function textAt(bytes: Bytes, at: number): string {
     }
     return text;
 }
+/** A light in five bits a colour, as the console packs it. */
+const lightOf = (packed: number): Vec3 => [(packed & 31) << 3, ((packed >> 5) & 31) << 3, ((packed >> 10) & 31) << 3];
 const vec = (bytes: Bytes, at: number): Vec3 => [bytes.readInt16LE(at), bytes.readInt16LE(at + 2), bytes.readInt16LE(at + 4)];
 
 function gatesOf(bytes: Bytes, at: number): SrGate[] {
@@ -76,12 +95,12 @@ export function readSrLevel(bytes: Bytes): SrLevel {
         return corners;
     };
 
-    /** The faces something can stand on or swim in: by the trees the game looks for them in. */
-    const solid = (): number[] => {
+    /** The faces of the trees without a mark: `NO_COLLISION` leaves what something can stand on or swim in, `NOT_SEEN` what is drawn. */
+    const facesWithout = (mark: number): number[] => {
         const found = new Set<number>();
         for (let t = 0; t < of(TERRAIN.trees); t++) {
             const tree = of(TERRAIN.treeList) + t * TREE_BYTES;
-            if (bytes.readInt16LE(tree + TREE.id) === SIGNALS || (bytes.readUInt16LE(tree + TREE.flags) & NO_COLLISION) !== 0) continue;
+            if (bytes.readInt16LE(tree + TREE.id) === SIGNALS || (bytes.readUInt16LE(tree + TREE.flags) & mark) !== 0) continue;
             for (let leaf = bytes.readUInt32LE(tree + TREE.leaves); leaf < bytes.readUInt32LE(tree + TREE.end); leaf += LEAF_BYTES) {
                 const from = bytes.readUInt32LE(leaf + 8);
                 for (let i = 0; i < bytes.readUInt16LE(leaf + 0xc); i++) found.add(from + i * FACE_BYTES);
@@ -90,21 +109,45 @@ export function readSrLevel(bytes: Bytes): SrLevel {
         return [...found];
     };
 
+    const cornerOf = <T>(corners: readonly T[], at: number): T => {
+        const found = corners[bytes.readUInt16LE(at)];
+        guard(found !== undefined, () => `${name}: a face has a corner that isn’t there`);
+        return found;
+    };
+    /** A face's kind, once it is known to be in the list; null for a gate, which is an opening. */
+    const kindOf = (at: number): number | null => {
+        guard(at >= faceList && at < faceList + faceCount * FACE_BYTES, () => `${name}: a face outside its list`);
+        const kind = bytes.readUInt8(at + 6);
+        return (kind & FACE.gate) !== 0 ? null : kind;
+    };
+    const lightsIn = (realm: SrRealm): Vec3[] => {
+        const other = of(TERRAIN.lights);
+        return Array.from({ length: cornerCount }, (_, i) => {
+            if (realm === 'spectral' && other !== 0) return lightOf(bytes.readUInt16LE(other + 2 * i));
+            const at = cornerList + i * CORNER_BYTES + 8;
+            return [bytes.readUInt8(at), bytes.readUInt8(at + 1), bytes.readUInt8(at + 2)];
+        });
+    };
+
     return {
         name,
         id: bytes.readInt32LE(HEAD.id),
         gates: gatesOf(bytes, of(TERRAIN.gates)),
         faces: realm => {
             const corners = cornersIn(realm);
-            const corner = (at: number): Vec3 => {
-                const found = corners[bytes.readUInt16LE(at)];
-                guard(found !== undefined, () => `${name}: a face has a corner that isn’t there`);
-                return found;
-            };
-            return solid().flatMap((at): SrFace[] => {
-                guard(at >= faceList && at < faceList + faceCount * FACE_BYTES, () => `${name}: a face outside its list`);
-                const kind = bytes.readUInt8(at + 6);
-                return (kind & FACE.gate) !== 0 ? [] : [{ corners: [corner(at), corner(at + 2), corner(at + 4)], isWater: (kind & FACE.water) !== 0 }];
+            return facesWithout(NO_COLLISION).flatMap((at): SrFace[] => {
+                const kind = kindOf(at);
+                return kind === null ? [] : [{ corners: [cornerOf(corners, at), cornerOf(corners, at + 2), cornerOf(corners, at + 4)], isWater: (kind & FACE.water) !== 0 }];
+            });
+        },
+        drawn: realm => {
+            const [corners, lights] = [cornersIn(realm), lightsIn(realm)];
+            return facesWithout(NOT_SEEN).flatMap((at): SrDrawnFace[] => {
+                const kind = kindOf(at);
+                if (kind === null) return [];
+                const worn = of(TERRAIN.pictures) + bytes.readUInt16LE(at + 10);
+                const corner = (i: number): SrLitCorner => ({ at: cornerOf(corners, at + 2 * i), dot: [bytes.readUInt8(worn + 4 * i), bytes.readUInt8(worn + 4 * i + 1)], light: cornerOf(lights, at + 2 * i) });
+                return [{ corners: [corner(0), corner(1), corner(2)], palette: bytes.readUInt16LE(worn + 2), page: bytes.readUInt16LE(worn + 6), isWater: (kind & FACE.water) !== 0 }];
             });
         },
     };
