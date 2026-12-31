@@ -31,6 +31,9 @@ export function blockedCells(ground: Suikoden2Ground): Uint8Array {
     return blocked;
 }
 
+export const canStandOn = (blocked: Uint8Array, width: number, height: number, { x, y }: Spot): boolean =>
+    x > 0 && y > 0 && x < width && y <= height && blocked[(y - 1) * width + x - 1] === 0 && blocked[(y - 1) * width + x] === 0;
+
 const STEPS = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const;
 
 /**
@@ -38,7 +41,7 @@ const STEPS = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const;
  * leads to is left out; a screen that says nothing of where one starts has all of it.
  */
 export function floorFrom(blocked: Uint8Array, width: number, height: number, starts: readonly Spot[]): SuikodenGround {
-    const canStand = (x: number, y: number): boolean => x > 0 && y > 0 && x < width && y <= height && blocked[(y - 1) * width + x - 1] === 0 && blocked[(y - 1) * width + x] === 0;
+    const canStand = (x: number, y: number): boolean => canStandOn(blocked, width, height, { x, y });
     const seen = new Uint8Array((width + 1) * (height + 1));
     const queue: number[] = [];
     const visit = (x: number, y: number): boolean => {

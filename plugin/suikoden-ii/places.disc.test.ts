@@ -16,6 +16,8 @@ import { waysOf } from './ways.js';
 const PARTY = 8;
 const FILES = [...SUIKODEN2_PLACES.flatMap(p => p.files), ...SUIKODEN2_SCENES].sort();
 
+const HOUSE = /^(To (a|the)|Out of the) (house|inn|smithy|appraiser|trading post|(item|armor|rune) shop)$/;
+
 describe('Suikoden II’s disc', () => {
     it.runIf(ROM)('SUIKO2-08: is the US release, by its program, and every place on it is one of ours or a scene', () => {
         const disc = openRom();
@@ -136,12 +138,20 @@ describe('Suikoden II’s disc', () => {
         const unknown = places.flatMap(({ id, location }) => {
             const layers = location.map?.layers ?? [];
             const names = new Set(['To another part', ...layers.map(l => `To ${l.name}`)]);
-            const doors = layers.flatMap(l => l.landmarks).filter(p => p.kind === 'exit' && p.area === id);
+            const doors = layers.flatMap(l => l.landmarks).filter(p => p.kind === 'exit' && p.area === id && !HOUSE.test(p.label));
             within += doors.length;
             return doors.filter(p => !names.has(p.label)).map(p => `${p.id}: ${p.label}`);
         });
-        expect(within).toBeGreaterThan(300);
+        expect(within).toBeGreaterThan(200);
         expect(unknown).toEqual([]);
+        /* where many houses stand on one floor, its own name would tell none of its doors apart */
+        const exits = places.flatMap(({ location }) => (location.map?.layers ?? []).flatMap(l => l.landmarks.filter(p => p.kind === 'exit').map(p => ({ floor: `${location.name}, ${l.name}`, label: p.label }))));
+        expect(exits.filter(e => /^To (.* district, i|I)ndoors(?!, upstairs)/.test(e.label))).toEqual([]);
+        const on = (floor: string): string[] => exits.filter(e => e.floor === floor).map(e => e.label).sort();
+        expect(on('Forest Village, Outside')).toEqual(['To a house', 'To a house', 'To a house', 'To the World Map', 'To the armor shop', 'To the inn', 'To the trading post']);
+        expect(on('Headquarters, outside, Outside, grown again')).toEqual(expect.arrayContaining(['To Shops', 'To Tavern, inn and kitchen']));
+        expect(exits.filter(e => e.floor.startsWith('Headquarters, outside') && e.label === 'To Headquarters')).toEqual([]);
+        expect(on('Muse, Indoors')).toEqual(['house', 'smithy', 'inn', 'rune shop', 'item shop', 'armor shop', 'appraiser'].map(house => `Out of the ${house}`).sort());
     }, wholeGame);
 
     it.runIf(ROM)('SUIKO2-09: the World Map’s parts are whole pictures, each with the places that are gone into from it', () => {

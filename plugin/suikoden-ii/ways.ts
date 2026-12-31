@@ -191,3 +191,12 @@ export const spotsOf = (events: readonly Suikoden2Event[], ground: Pick<Suikoden
         return isDoor && x !== null && y !== null ? [{ x: Math.round(middle(x)), y: Math.round(middle(y)) }] : [];
     });
 const SOMEWHERE: Place = { zone: 0, area: 0 };
+
+/** Every half of a tile in which the hero goes through a door: he never stands past it. */
+export function doorwaysOf(events: readonly Suikoden2Event[], ground: Pick<SuikodenGround, 'width' | 'height'>): Spot[] {
+    return events.flatMap(event => {
+        const { x, y } = stretchesOf(event, ground);
+        if (x === null || y === null || event.commands.length > DOOR_COMMANDS || waysOf(event, () => SOMEWHERE).length === 0) return [];
+        return Array.from({ length: Math.max(0, y.to - y.from + 1) }, (_, j) => Array.from({ length: Math.max(0, x.to - x.from + 1) }, (_unused, i) => ({ x: x.from + i, y: y.from + j }))).flat();
+    });
+}

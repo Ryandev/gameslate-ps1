@@ -7,11 +7,12 @@ import { SUIKODEN2_BUILD } from './addresses.js';
 import type { Suikoden2Area, Suikoden2Ground } from './area.js';
 import { Suikoden2Disc } from './disc.js';
 import { readSuikoden2Ground } from './ground.js';
-import { suikoden2Floor, suikoden2LayerId, suikoden2WorldFloor } from './map.js';
+import { floorOfHouse, houseOn, shopsOf } from './houses.js';
+import { suikoden2Floor, suikoden2LayerId, suikoden2WorldFloor, type Suikoden2Arrival } from './map.js';
 import { paintSuikoden2Ground } from './paint.js';
-import { SUIKODEN2_PLACES, SUIKODEN2_WORLDS, type Suikoden2Place, type Suikoden2WorldPart } from './places.js';
+import { suikoden2HasHouses, SUIKODEN2_PLACES, suikoden2PlaceOf, suikoden2RoomName, SUIKODEN2_WORLDS, type Suikoden2Place, type Suikoden2WorldPart } from './places.js';
 import { readSuikoden2Events, readSuikoden2Figures, type Suikoden2Event, type Suikoden2Figure } from './script.js';
-import { doorsOf, spotsOf, treasuresOf, waysOf } from './ways.js';
+import { doorsOf, spotsOf, treasuresOf, waysOf, type Suikoden2Door, type Suikoden2Way } from './ways.js';
 import { paintSuikoden2World, readSuikoden2World, worldFloor } from './world.js';
 
 /*
@@ -39,22 +40,45 @@ function groundsOf(area: Suikoden2Area): OnGround[] {
 }
 const oneOfEach = <T>(all: readonly T[], keyOf: (one: T) => string): T[] => [...new Map([...all].reverse().map(one => [keyOf(one), one] as const)).values()].reverse();
 
+/** Which house a spot is in, on a ground of many. */
+function houseAt({ ground, screens }: OnGround, spot: Spot): string | null {
+    const floor = floorOfHouse(ground, screens.flatMap(s => s.events), spot);
+    return floor && houseOn(floor, screens.flatMap(({ events, figures }) => shopsOf(events, figures)));
+}
+
+/** What a door comes to: the floor, and of many houses on it which. A place's later form can share the first one's houses, so another file is read when a door leads there. */
+function arrivalsOn(disc: Suikoden2Disc, read: Map<string, OnGround[]>): (file: string, way: Suikoden2Way) => Suikoden2Arrival | undefined {
+    const groundsIn = (file: string): OnGround[] => {
+        const known = read.get(file) ?? groundsOf(disc.area(file));
+        read.set(file, known);
+        return known;
+    };
+    return (file, { screen, x, y }) => {
+        const on = groundsIn(file).find(({ screens }) => screens.some(s => s.number === (screen ?? 0)));
+        const [place, first] = [suikoden2PlaceOf(file), on?.screens[0]];
+        if (!on || !first || !place) return undefined;
+        if (screen === null || !suikoden2HasHouses(suikoden2RoomName(place, file, first.number))) return { floor: first.number, house: null };
+        return { floor: first.number, house: houseAt(on, { x, y }) };
+    };
+}
+
 function floorsOf(disc: Suikoden2Disc, place: Suikoden2Place): SuikodenFloor[] {
     const all = place.files.map(file => ({ file, grounds: groundsOf(disc.area(file)) }));
-    const floorAt = new Map(all.flatMap(({ file, grounds }) => grounds.flatMap(({ screens }) => screens.map(({ number }) => [suikoden2LayerId(file, number), screens[0]?.number] as const))));
-    const floorOf = (file: string, screen: number): number | undefined => floorAt.get(suikoden2LayerId(file, screen));
+    const comesTo = arrivalsOn(disc, new Map(all.map(({ file, grounds }) => [file, grounds])));
     return all.flatMap(({ file, grounds }) => {
         const arrivals = grounds.flatMap(({ screens }) => screens.flatMap(({ events }) => events.flatMap(event => waysOf(event)))).filter(way => way.place === null);
-        return grounds.map(({ ground, screens }) => {
+        return grounds.map(on => {
+            const { ground, screens } = on;
             const numbers = screens.map(s => s.number);
             const [first, ...others] = numbers;
             guardNotNull(first, () => `${file}: a ground with no screen`);
+            const houseOf = (door: Suikoden2Door): string | null => (suikoden2HasHouses(suikoden2RoomName(place, file, first)) ? houseAt(on, door.at) : null);
             const size = { width: ground.width * 2, height: ground.height * 2 };
             const starts: Spot[] = [...arrivals.filter(way => way.screen !== null && numbers.includes(way.screen)), ...screens.flatMap(({ events }) => spotsOf(events, size))];
             const floor = readSuikoden2Ground(ground, starts);
             const doors = oneOfEach(screens.flatMap(({ number, events }) => doorsOf(events, number, floor)), ({ at }) => `${at.x} ${at.y}`);
             const treasures = oneOfEach(screens.flatMap(({ events, figures }) => treasuresOf(events, figures)), ({ mark }) => `${mark.isTaken} ${mark.index} ${mark.mask}`);
-            return suikoden2Floor({ place, file, screens: [first, ...others], ground: floor, doors: oneOfEach(doors, d => String(d.event)), treasures, floorOf }, disc.names);
+            return suikoden2Floor({ place, file, screens: [first, ...others], ground: floor, doors: oneOfEach(doors, d => String(d.event)), treasures, comesTo, houseOf }, disc.names);
         });
     });
 }

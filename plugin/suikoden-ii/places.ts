@@ -120,6 +120,9 @@ export const SUIKODEN2_PLACES: readonly Suikoden2Place[] = [
     place(later('Headquarters'), 'K29 K30 K31 K32 K33 K35 K36 K37'),
 ];
 
+/** Whether a floor has many houses on it, each with a door of its own. */
+export const suikoden2HasHouses = (name: string): boolean => /^Indoors|district, indoors$/.test(name);
+
 /** Pictures that only a scene shows, and the ones the game left out: nobody walks there, and the Map has nothing of them. */
 export const SUIKODEN2_SCENES: ReadonlySet<string> = new Set(files([
     'A02 A04 A08 A13 A14 A15 A16 A17 A18 A19 A20 A21 A26 B01 B20 C03 C05 C15 C20 C29 E11 E12 G12 H07 H08 I14',

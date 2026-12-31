@@ -322,6 +322,7 @@ and, for Suikoden II, in:
 - `plugin/suikoden-ii/addresses.ts`
 - `plugin/suikoden-ii/area.ts`
 - `plugin/suikoden-ii/disc.ts`
+- `plugin/suikoden-ii/houses.ts`
 - `plugin/suikoden-ii/overlay.ts`
 - `plugin/suikoden-ii/paint.ts`
 - `plugin/suikoden-ii/script.ts`

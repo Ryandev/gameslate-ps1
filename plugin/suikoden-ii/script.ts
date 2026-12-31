@@ -19,7 +19,7 @@ export const CONDITION2 = {
 } as const;
 
 export const COMMAND2 = {
-    show: 0x00, hide: 0x01, put: 0x02, walk: 0x04, set: 0x09, screen: 0x0c, area: 0x0d, says: 0x18, areaToo: 0x23, load: 0x1f, loaded: 0x20, choose: 0x28, answer: 0x29, together: 0x31, jump: 0x33, take: 0x61, label: 0xff,
+    show: 0x00, hide: 0x01, put: 0x02, walk: 0x04, set: 0x09, screen: 0x0c, area: 0x0d, says: 0x18, areaToo: 0x23, load: 0x1f, loaded: 0x20, choose: 0x28, answer: 0x29, together: 0x31, jump: 0x33, shop: 0x60, take: 0x61, label: 0xff,
 } as const;
 const LABEL_END = 0xfe;
 
@@ -107,7 +107,7 @@ class Scripts {
             case 0x48: return arg(1) === 1 ? 3 : 2;
             case 0x55: return 3 + arg(3);
             case 0x59: return arg(2) === 2 ? 3 : 2;
-            case 0x60: return 7 + arg(7);
+            case COMMAND2.shop: return 7 + arg(7);
             case 0x7b: return arg(1) === 2 || arg(1) === 3 ? 3 : 2;
             case 0x81: return arg(1) === 0 ? 4 : 3;
             default:
