@@ -110,8 +110,8 @@ describe('Final Fantasy VII: things to hunt, with what is left', () => {
         ['Bad Breath', 999, {}, ['Nowhere just now'], ['Gaea']],
         ['Bad Breath', 1604, {}, ['Northern Crater'], ['Gaea']],
         ['Magic Breath', 1604, {}, ['Northern Crater'], ['Gaea']],
-        ['Death Sentence', 522, {}, ['Cave of the Gi'], []],
-        ['Death Sentence', 523, {}, ['Nowhere just now'], ['Cave']],
+        ['Death Sentence', 513, {}, ['Cave of the Gi'], []],
+        ['Death Sentence', 514, {}, ['Nowhere just now'], ['Cave']],
         ['Death Sentence', LATE, {}, ['Forgotten Capital'], ['Cave']],
         ['Trine', 523, {}, ['Mt. Nibel'], ['pagoda']],
         ['Trine', 700, {}, ['pagoda', 'Gaea’s Cliff'], ['Mt. Nibel']],
@@ -132,8 +132,10 @@ describe('Final Fantasy VII: things to hunt, with what is left', () => {
         const row = (name: string, story: number) => rowsAt('last_limit_breaks', stateAt(story)).find(e => e.name.includes(name));
         expect(row('Cloud', 565)).toBeUndefined();
         expect(row('Cloud', 1007)?.needs).toEqual([['Battle points: 51,200']]);
-        expect(row('Cloud', 1008)?.where).toContain('32,000');
-        expect(row('Cloud', 1008)?.needs).toBeUndefined();
+        /* the airship's pilot takes nobody anywhere before 1033 */
+        for (const story of [1008, 1031]) expect(row('Cloud', story)?.where).toBe('Nowhere just now. Another way to it comes later.');
+        expect(row('Cloud', 1033)?.where).toContain('32,000');
+        expect(row('Cloud', 1033)?.needs).toBeUndefined();
         expect(row('Aeris', 565)).toBeUndefined();
         expect(row('Aeris', 566)?.where).toContain('Gongaga');
         expect(row('Aeris', 641)?.where).toContain('can’t be had any more');

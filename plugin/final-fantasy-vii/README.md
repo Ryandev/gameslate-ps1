@@ -4,11 +4,11 @@
 
 | Game | Builds | Map & Layers | Camera | Live on Map | Pins & Wayfind | Inventory & Missions | Ref & AI |
 |---|---|---|---|---|---|---|---|
-| [Final Fantasy VII](README.md) | `SCUS-94163.580ff3b7` (shared saves), `SCUS-94164.580ff3b7` (shared saves), `SCUS-94165.580ff3b7` (shared saves) | Textured 2D · per-room | pan/zoom, 2D rotate | player (heading) | exits, items, objectives, POIs, auto-hide, notes | items (full)+gear+game icons; missions (main+side+collectibles) | ref (16), chips, hints |
+| [Final Fantasy VII](README.md) | `SCUS-94163.580ff3b7` (shared saves), `SCUS-94164.580ff3b7` (shared saves), `SCUS-94165.580ff3b7` (shared saves) | Textured 2D · per-room | pan/zoom | player (heading) | exits, items, objectives, POIs, auto-hide, notes | items (full)+gear+game icons; missions (main+side+collectibles) | ref (16), chips, hints |
 
-**4 stars: 81%**
+**4 stars: 79%**
 
-Map 20 of 28, Items 6 of 9, Missions 5 of 7, Manual 12 of 13, Chat 3 of 3
+Map 19 of 28, Items 6 of 9, Missions 5 of 7, Manual 12 of 13, Chat 3 of 3
 
 Not in this game: Switch floors (Each place is one painting, with no floors to choose); Floor names as in the game (Places have no floors to name); Other floors shown faintly (Places have no floors to show); Tap a stair to change floor (Places have no floors to change); Timeline or best results (Nothing in the game happens at a set time); Buttons for each move (Every move is picked from a menu)
 
@@ -117,7 +117,7 @@ Where the wiki and the discs differ, the discs are followed: a run of ground til
 
 ## Verification
 
-**In the app (2026-12-29).** The Map, Items, Missions, its side quests and Reference, looked at on a phone's and an iPad's size at six points of one player's game: Sector 5, the Shinra building, before the temple, the Forgotten City, disc 2 with the airship, and the last cave. Fights were seen on two recordings.
+**In the app (2026-12-29).** The Map, Items, Missions, its side quests and Reference, looked at on a phone's and an iPad's size at six points of one player's game: Sector 5, the Shinra building, before the temple, the Forgotten City, disc 2 with the airship, and the last cave. Fights were seen on two recordings. Looked at again by the lead, who built none of it (2026-12-31): Wall Market with its doors, their names and the arrow, beside the game, on a phone and an iPad; and the side quests with where, needs, reward and Show on map.
 
 **Shared saves (2026-12-28).** Nineteen saves other players shared for the US release, from Sector 5 to the last cave, on the disc its part of the story is on, in RetroArch with PCSX ReARMed and no sound. A list of presses written before the run loaded each, walked four ways, and opened the menu; the decoder's values were then set beside the screenshots. The saves and pictures are not here.
 

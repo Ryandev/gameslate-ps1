@@ -33,7 +33,7 @@ export const FF7_HUNT_ENDS: Readonly<Record<string, readonly (End | undefined)[]
     'es-laser': [469],
     'es-bad-breath': [999],
     'es-magic-breath': [999],
-    'es-death-sentence': [523],
+    'es-death-sentence': [514],
     'es-trine': [535, { index: 1166, bit: 1 }, 999],
     'es-shadow-flare': [{ index: 123, bit: 0 }],
     'summon-ifrit': [422],

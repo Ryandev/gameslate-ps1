@@ -188,7 +188,7 @@ export const COLLECTIONS: readonly QuestList[] = [
                 when: 'From the time the plane becomes a boat on disc 1.',
                 how: 'Win it with battle points. Points are lost when you leave Battle Square, so earn them in one stay.',
                 needs: 'Battle points: 51,200',
-                later: [{ label: 'Gold Saucer, Battle Square, on disc 2 and 3', how: 'It costs less now: 32,000 battle points, earned in one stay.', from: 1008 }],
+                later: [{ label: 'Gold Saucer, Battle Square, on disc 2 and 3', how: 'It costs less now: 32,000 battle points, earned in one stay.', from: 1033 }],
             },
             {
                 id: 'limit-barret',

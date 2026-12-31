@@ -83,8 +83,7 @@
       "state": "no"
     },
     "map.rotate": {
-      "state": "yes",
-      "seen": "The app’s own, the same in every game: this game has no test of it."
+      "state": "no"
     },
     "map.heightShading": {
       "state": "yes",
@@ -307,7 +306,7 @@
     },
     "chat.knowsYourGame": {
       "state": "yes",
-      "seen": "A test: “says nothing on the title screen, and only what is read elsewhere”."
+      "seen": "A test: “names who is left in the fight, and what each is weak to”."
     },
     "chat.suggestions": {
       "state": "yes",

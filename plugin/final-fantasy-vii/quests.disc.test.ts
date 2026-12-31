@@ -41,6 +41,9 @@ function askedOf(disc: PsxDisc, field: number, person: number, word: { readonly 
         return [{ at, how: HOW[script.bytes[at + 6] ?? -1], than: script.view.getUint16(at + 4, true) }];
     });
 }
+
+/** Who flies the airship until the captain does, on its bridge. */
+const PILOT = { field: 70, person: 17 };
 const spotOf = (id: string): { field: number; person: number } => FF7_QUEST_SPOTS[id] ?? { field: -1, person: -1 };
 
 describe.skipIf(!file)('Final Fantasy VII: side quests and hunts, on the disc', () => {
@@ -56,6 +59,15 @@ describe.skipIf(!file)('Final Fantasy VII: side quests and hunts, on the disc', 
             const second = prices.findIndex((p, i) => i > 0 && p.than < (prices[i - 1]?.than ?? 0) && (prices[i - 1]?.than ?? 0) === 51_200);
             expect(omnislash?.needs).toContain(dearest(changes?.at, prices[second]?.at)[0]?.toLocaleString('en-US'));
             expect(omnislash?.later?.[0]?.how).toContain(dearest(prices[second]?.at)[1]?.toLocaleString('en-US'));
+        });
+    });
+
+    it('FF7-43: Battle Square is told of again once the airship’s pilot takes off, and he won’t before', () => {
+        withDisc(disc => {
+            const back = COLLECTIONS.flatMap(list => list.entries).find(entry => entry.id === 'limit-cloud')?.later?.[0]?.from;
+            const refuses = askedOf(disc, PILOT.field, PILOT.person, STORY).filter(a => a.how === '<').map(a => a.than);
+            /* two answers that he isn't ready, then the one with the choice to go */
+            expect(refuses.slice(0, 2)).toEqual([1031, back]);
         });
     });
 

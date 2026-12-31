@@ -32,6 +32,7 @@ describe('Final Fantasy VII: the Manual', () => {
     });
 
     it('FF7-41: names nobody in the story, the backstory or another’s lines before that person’s own have opened', () => {
+        for (const page of ['backstory', 'story-so-far', 'people']) expect(entriesOf(page).length, page).toBeGreaterThan(5);
         const people = entriesOf('people').map(entry => ({ entry, from: openFrom(entry), names: entry.title.split(/, | and |^The /).filter(name => name.length > 0) }));
         const early = [...entriesOf('backstory'), ...entriesOf('story-so-far'), ...entriesOf('people')].flatMap(entry => {
             const from = openFrom(entry);
