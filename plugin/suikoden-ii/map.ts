@@ -79,7 +79,7 @@ export function suikoden2Floor(on: Suikoden2Room, names: Suikoden2ThingNames): S
     const [first, ...others] = screens;
     const id = suikoden2LayerId(file, first);
     const pins = [
-        ...doors.map((door): MapLandmark => ({ id: `exit_${id}_${door.event}`, ...wayOut(on, door), world: worldOf(door.at), kind: 'exit' })),
+        ...doors.map((door): MapLandmark => ({ id: `exit_${id}_${door.screen}_${door.event}`, ...wayOut(on, door), world: worldOf(door.at), kind: 'exit' })),
         ...treasures.flatMap(({ event, at, gifts, mark }) => treasurePins({
             id: `treasure_${id}_${event}`, label: TREASURE, world: worldOf(at), kind: 'poi', category: PIN_CATEGORIES.treasure, tint: 'yellow',
             collectedBy: { bit: { set: mark.isTaken ? SUIKODEN2_TAKEN_SET : SUIKODEN2_MARKS_SET, index: mark.index, mask: mark.mask } }, contents: suikoden2Contents(gifts, names),

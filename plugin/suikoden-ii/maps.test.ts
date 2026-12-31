@@ -128,7 +128,14 @@ describe('SUIKO2-04: the ways out and what is found are pins', () => {
         const [area, ground] = [areaOf([TOWN, HOUSE]), readSuikoden2Ground(groundOf(TOWN), [{ x: 3, y: 2 }])];
         const [first] = area.screens();
         guardNotNull(first, 'no screen');
-        expect(doorsOf(readSuikoden2Events(area, first), 0, ground)).toEqual([{ event: 1, way: { place: null, screen: 1, x: 2, y: 3 }, at: { x: 3, y: 1.5 } }]);
+        expect(doorsOf(readSuikoden2Events(area, first), 0, ground)).toEqual([{ screen: 0, event: 1, way: { place: null, screen: 1, x: 2, y: 3 }, at: { x: 3, y: 1.5 } }]);
+    });
+
+    it('has every door of the screens that share a ground, though each counts its own events from nought', () => {
+        const other: MadeUpScreen = { ...TOWN, on: 0, figures: [], events: [{ begins: [], script: [] }, { begins: [0x01, 6, 7, 0x02, 6, 7], script: [0x0c, 1, 3, 3] }] };
+        const [town] = layersOf(buildSuikoden2Part('vb05', new Suikoden2Disc(discOf({ ...things, VB05: areaBytes([TOWN, HOUSE, other]) }))));
+        expect(town?.rooms).toEqual([0, 2]);
+        expect(town?.landmarks.filter(p => p.kind === 'exit').map(p => p.id)).toEqual(['exit_vb05-0_0_1', 'exit_vb05-0_2_1']);
     });
 
     it('has a thing that marks itself as taken, by the disc’s own name for it, and nobody who gives one', () => {

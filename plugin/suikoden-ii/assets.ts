@@ -79,7 +79,7 @@ function floorsOf(disc: Suikoden2Disc, place: Suikoden2Place): SuikodenFloor[] {
             const floor = readSuikoden2Ground(ground, starts);
             const doors = oneOfEach(screens.flatMap(({ number, events }) => doorsOf(events, number, floor)), ({ at }) => `${at.x} ${at.y}`);
             const treasures = oneOfEach(screens.flatMap(({ events, figures }) => treasuresOf(events, figures)), ({ mark }) => `${mark.isTaken} ${mark.index} ${mark.mask}`);
-            return suikoden2Floor({ place, file, screens: [first, ...others], ground: floor, doors: oneOfEach(doors, d => String(d.event)), treasures, comesTo, houseOf }, disc.names);
+            return suikoden2Floor({ place, file, screens: [first, ...others], ground: floor, doors, treasures, comesTo, houseOf }, disc.names);
         });
     });
 }

@@ -74,6 +74,8 @@ function stretchesOf({ begins }: Pick<Suikoden2Event, 'begins'>, { width, height
 const middle = ({ from, to }: Stretch): number => (from + to) / 2;
 
 export interface Suikoden2Door {
+    /** Several screens can share one ground, and each counts its events from nought. */
+    readonly screen: number;
     readonly event: number;
     readonly way: Suikoden2Way;
     readonly at: Spot;
@@ -146,7 +148,7 @@ export function doorsOf(events: readonly Suikoden2Event[], screen: number, groun
     });
     const doors: Suikoden2Door[] = [];
     for (const { event, way, at } of found.sort((a, b) => a.later - b.later || a.length - b.length || a.event - b.event)) {
-        if (!doors.some(door => arrivesAt(door.way) === arrivesAt(way) || isNear(door.at, at))) doors.push({ event, way, at });
+        if (!doors.some(door => arrivesAt(door.way) === arrivesAt(way) || isNear(door.at, at))) doors.push({ screen, event, way, at });
     }
     return doors.sort((a, b) => a.event - b.event);
 }

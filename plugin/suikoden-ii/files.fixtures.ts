@@ -51,6 +51,8 @@ export interface MadeUpScreen {
     readonly things?: readonly { readonly x: number; readonly y: number; readonly layer: number }[];
     readonly events?: readonly MadeUpEvent[];
     readonly figures?: readonly MadeUpFigure[];
+    /** The screen whose ground it is on, when not its own. */
+    readonly on?: number;
 }
 export const END = [0xff, 0xfe] as const;
 export const [PERSON, THING] = [1, 3] as const;
@@ -76,10 +78,10 @@ export function areaBytes(screens: readonly MadeUpScreen[]): Uint8Array {
             ...u32(palettes), ...u32(choices), ...u32(walls), ...u32(0), ...u32(0), ...u32(set), ...u32(things.length), ...u32(standing),
         ]);
     });
-    const records = screens.flatMap(({ events = [], figures = [] }, i) => {
+    const records = screens.flatMap(({ events = [], figures = [], on }, i) => {
         const own = events.flatMap(({ begins, script }) => [0, 0, 0, 0, ...u32(file.add([...begins, 0xff])), ...u32(file.add([...script, ...END]))]);
         const people = figures.flatMap(({ x, y, kind }) => [kind, ...new Uint8Array(11), ...u16(x), ...u16(y), 0, 0, 0, 0]);
-        return [i, ...new Uint8Array(7), ...u16(figures.length), ...u16(events.length), ...u32(0), ...u32(file.add(people)), ...u32(file.add(own))];
+        return [on ?? i, ...new Uint8Array(7), ...u16(figures.length), ...u16(events.length), ...u32(0), ...u32(file.add(people)), ...u32(file.add(own))];
     });
     const texts = file.add([0, 0, 0, 0]);
     return file.done(file.add([...u32(file.table([file.add(records), texts])), ...u32(screens.length), ...u32(file.table(grounds))]));

@@ -151,6 +151,8 @@ describe('Suikoden II’s disc', () => {
         expect(on('Forest Village, Outside')).toEqual(['To a house', 'To a house', 'To a house', 'To the World Map', 'To the armor shop', 'To the inn', 'To the trading post']);
         expect(on('Headquarters, outside, Outside, grown again')).toEqual(expect.arrayContaining(['To Shops', 'To Tavern, inn and kitchen']));
         expect(exits.filter(e => e.floor.startsWith('Headquarters, outside') && e.label === 'To Headquarters')).toEqual([]);
+        /* seven houses with a screen each on one ground: two of their ways out have the same number */
+        expect(on('Kobold Village, Indoors')).toEqual(['house', 'house', 'house', 'house', 'inn', 'item shop', 'trading post'].map(house => `Out of the ${house}`));
         expect(on('Muse, Indoors')).toEqual(['house', 'smithy', 'inn', 'rune shop', 'item shop', 'armor shop', 'appraiser'].map(house => `Out of the ${house}`).sort());
     }, wholeGame);
 
