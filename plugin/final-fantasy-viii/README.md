@@ -67,11 +67,11 @@ file, compared here; it was not built here.
 
 ## Vitals, Inventory, Missions & Reference
 
-- **The story** is 117 steps. Each is over at a count one of the discs' scripts sets
-  (`guide.disc.test.ts` looks for each), but for the last, which nothing ends. Twenty are over in
+- **The story** is 116 steps. Each is over at a count one of the discs' scripts sets
+  (`guide.disc.test.ts` looks for each), but for the last, which nothing ends. Twenty-one are over in
   another field than the one the step sends the player to, mostly the next room.
 - **Side quests** tick by a bit that a script of the field named beside it sets, found in that field by the same test; by a
-  Guardian Force that has joined; by a thing held; or by the save's list of rare cards once won. A magazine that is held
+  Guardian Force that has joined; or by a thing held, a rare card too. A magazine that is held
   ticks, and one that was sold doesn't.
 - **Missed** is told by the discs: most towns have no field on the fourth. From the count at which its story
   begins, what lies only in them can't be done.
@@ -80,14 +80,20 @@ file, compared here; it was not built here.
 - Faces, Guardian Forces and cards are the menu's own pictures. Items have none in the game but a sign for their kind, and are named.
 - An enemy's HP goes by its level, which follows the party's: two levels are given as examples. What it drops, and what can be
   mugged and drawn, is all it has at any level.
+- An enemy of a set fight is named once the story's count is past that fight, one met by chance once its place was first left behind. Those who come into
+  a fight later are in too. The World Map's list has three more in places that no fight there uses: they are left out.
 - An enemy is named by the story's count, not by the game's own record of what was scanned: the order of that record's bits isn't proven.
 - **The party** is in the menu's own order, which isn't the order they joined in. The save has both.
+
+- **The title** is told by which part of the program is loaded, as ff8-decomp names them: its own begins with one instruction, the intro's with another,
+  and the field's, the World Map's and the fights' with a table. The last journey's field and party stay in memory at the title, so they can't tell it.
+  So it was in the memory kept from the runs below; after a Game Over it is known from the decompiled code alone.
 
 ## Limitations
 
 - **Not tracked:** HP in a fight. It is left out until the fight is over: the game counts it elsewhere then.
-- **Not tracked:** the rare cards once won. One that you hold is in Inventory, and a side quest for one ticks while it is held.
-  Without the card it has a question mark: Mabel can't tell whether it was won before.
+- **Not shown:** the enemies of the last castle, but for the two at its door: nothing in the save says that the last fight is over, so nothing names
+  them. Nor the small visitor of the PuPu Card, who is only ever met on the World Map.
 - **Not shown:** who has a Guardian Force, when it is somebody who isn't in the party.
 - **Not shown:** the draw points already found: the save says only whether each was drawn from lately, not that it was ever seen.
 - **Not shown:** pins for card players and shops, for a dozen things given once by somebody the script puts in place later (three
@@ -101,6 +107,7 @@ file, compared here; it was not built here.
 - **Can be wrong:** a save point is told by what its script allows, not by the mark on the floor.
 - **Can be wrong:** the player's own names aren't used: Squall stays Squall, whatever he was called.
 - **Can be wrong:** the missions' order and marks are the discs', their directions two guides'. Nobody has played them beside Mabel.
+- **Can be wrong:** a rare card you won and lost again. Its side quest is ticked while you hold the card, and reads as open once somebody else has it.
 - **Not supported:** the European and Japanese releases, and the PC one.
 
 ## Verification
@@ -162,7 +169,7 @@ the disc tests read every field, the World Map, the enemies and the scripts' mar
 
 | Group | What | What would lift it |
 |---|---|---|
-| `cardsWon` | The rare cards once won | A card game won |
+| None | Every group ships | |
 
 ### Next
 

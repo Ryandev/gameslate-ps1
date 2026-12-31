@@ -27,8 +27,6 @@ export const FF8_EVIDENCE_GROUPS = [
     'fights',
     /* The marks the scripts leave of what was taken */
     'finds',
-    /* The rare cards once won, held or not */
-    'cardsWon',
 ] as const;
 
 export type Ff8EvidenceGroup = (typeof FF8_EVIDENCE_GROUPS)[number];

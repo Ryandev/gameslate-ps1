@@ -9,9 +9,9 @@ import { FF8_WORLD_CONDITIONS, ff8WorldUntil } from './world-ways.js';
 /* The guide's words as the app's pages, and what the story's count says of them. */
 
 /** What many lines here ask, written once. */
-const conditions: Catalogue['conditions'] = { always: FF8_ALWAYS, ...FF8_WORLD_CONDITIONS };
+const conditions: Catalogue['conditions'] = { yes: FF8_ALWAYS, ...FF8_WORLD_CONDITIONS };
 /** Where the count isn't read, a step is neither done nor not. */
-const isPast = (until: number): Condition => ({ counter: 'storyProgress', gte: until });
+const isPast = (until: number): Condition => ({ counter: 'story', gte: until });
 
 const walkthrough: Walkthrough = {
     chapters: FF8_CHAPTERS.map(({ id, title, steps }) => ({

@@ -76,14 +76,14 @@ describe('Final Fantasy VIII’s pages', () => {
     it('FF8-11: has a name and a card for each who may walk with the player', () => {
         const labels = new Map(ff8Pack.catalogue.counters?.map(c => [c.id, c.label]));
         expect(FF8_PEOPLE).toHaveLength(FF8_SAVE.party.all);
-        FF8_PEOPLE.forEach((name, who) => { expect([0, 1, 2].map(place => labels.get(`place${place}_person${who}_hp`))).toEqual(Array(3).fill(`${name} HP`)); });
+        FF8_PEOPLE.forEach((name, who) => { expect([0, 1, 2].map(place => labels.get(`p${place}_${who}_hp`))).toEqual(Array(3).fill(`${name} HP`)); });
         expect(ff8Pack.catalogue.counters?.find(c => c.id === 'who')?.display).toEqual(Object.fromEntries(FF8_PEOPLE.map((name, who) => [String(who), name])));
     });
 
     it('FF8-18: has a block for each in the party, in the menu’s order', () => {
         const { inventoryLayouts = [] } = ff8Pack.catalogue;
         const given = stateOf().counters ?? {};
-        const shown = inventoryLayouts.filter(l => l.kind === 'counters' && l.id.startsWith('place_') && l.counters.some(id => id in given));
+        const shown = inventoryLayouts.filter(l => l.kind === 'counters' && /^p\d_/.test(l.id) && l.counters.some(id => id in given));
         expect(shown.map(l => l.title)).toEqual(['Quistis', 'Squall']);
     });
 

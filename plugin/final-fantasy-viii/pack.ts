@@ -5,24 +5,25 @@ import { FF8_GUIDE } from './guide.js';
 import { ff8FaceIcon, ff8GuardianIcon } from './icons.js';
 import { PIN_CATEGORIES } from './pin-categories.js';
 import { FF8_GUARDIANS, FF8_PEOPLE, FF8_SPELLS } from './names.js';
-import { FF8_CARDS_WON_SET, FF8_GAME_ID, FF8_MARKS_SET, FF8_MENUS_ID, FF8_WORLD_ID } from './places.js';
+import { FF8_GAME_ID, FF8_MARKS_SET, FF8_MENUS_ID, FF8_WORLD_ID } from './places.js';
 import { ff8JunctionCounter, ff8PersonCounter, ff8SpellCounter, FF8_WHO_COUNTERS } from './source.js';
 import { FF8_GRIDS, FF8_HELD, FF8_HELD_COUNTERS, FF8_SAFE_TO_NAME } from './things.js';
 
 /* Final Fantasy VIII's pages. The look is the game's own menu: plain grey. */
 const who = Object.fromEntries(FF8_PEOPLE.map((name, i) => [String(i), name]));
 
+/* a thousand of them, so their ids are short (LOAD-03); with no `max` the app takes each for an amount held, which needn't be said */
 const personCounters = (name: string, person: number): Catalogue['counters'] => [
     ...FF8_WHO_COUNTERS.flatMap((_, place) => [
-        { id: ff8PersonCounter(place, person, 'level'), label: `${name} Level`, icon: ff8FaceIcon(person), amount: true as const },
-        { id: ff8PersonCounter(place, person, 'hp'), label: `${name} HP`, amount: true as const },
+        { id: ff8PersonCounter(place, person, 'level'), label: `${name} Level`, icon: ff8FaceIcon(person) },
+        { id: ff8PersonCounter(place, person, 'hp'), label: `${name} HP` },
     ]),
-    ...FF8_SPELLS.flatMap((spell, id) => (spell === '' ? [] : [{ id: ff8SpellCounter(person, id), label: `${name}: ${spell}`, amount: true as const }])),
+    ...FF8_SPELLS.flatMap((spell, id) => (spell === '' ? [] : [{ id: ff8SpellCounter(person, id), label: `${name}: ${spell}` }])),
 ];
 type Layout = NonNullable<Catalogue['inventoryLayouts']>[number];
 /** One for each person in each place: only those three show whose counts are given, and so in the menu's order. */
 const cardOf = (title: string, person: number, place: number): Layout => ({
-    kind: 'counters', id: `place_${place}_person_${person}`, title, hideMissing: true, revealWhen: FF8_SAFE_TO_NAME, counters: [ff8PersonCounter(place, person, 'level'), ff8PersonCounter(place, person, 'hp')],
+    kind: 'counters', id: `p${place}_${person}`, title, hideMissing: true, revealWhen: FF8_SAFE_TO_NAME, counters: [ff8PersonCounter(place, person, 'level'), ff8PersonCounter(place, person, 'hp')],
 });
 /** After everything else, as a person may carry thirty kinds. */
 const magicOf = (name: string, person: number): Layout => ({
@@ -36,16 +37,16 @@ const catalogue: Catalogue = {
     counters: [
         ...FF8_WHO_COUNTERS.map((id, i) => ({ id, label: ['First in the party', 'Second in the party', 'Third in the party'][i] ?? id, display: who })),
         ...FF8_PEOPLE.flatMap(personCounters),
-        { id: 'gil', label: 'Gil', amount: true },
+        { id: 'gil', label: 'Gil' },
         { id: 'playtimeMs', label: 'Time', format: 'playtime' },
-        { id: 'seedLevel', label: 'SeeD Level', amount: true },
-        { id: 'guardians', label: 'Guardian Forces', amount: true },
-        { id: 'cards', label: 'Cards', amount: true },
-        { id: 'storyProgress', label: 'Story progress', amount: true },
+        { id: 'seedLevel', label: 'SeeD Level' },
+        { id: 'guardians', label: 'Guardian Forces' },
+        { id: 'cards', label: 'Cards' },
+        { id: 'story', label: 'Story progress' },
         ...FF8_GUARDIANS.map((label, id) => ({ id: ff8JunctionCounter(id), label, icon: ff8GuardianIcon(id), display: who, revealWhen: { has: `guardian_${id}` } })),
         ...(FF8_HELD_COUNTERS ?? []),
     ],
-    flagSets: [FF8_MARKS_SET, FF8_CARDS_WON_SET],
+    flagSets: [FF8_MARKS_SET],
     counterRow: [{ kind: 'count', counter: 'gil' }],
     inventoryLayouts: [
         ...FF8_WHO_COUNTERS.flatMap((_, place) => FF8_PEOPLE.map((name, person) => cardOf(name, person, place))),

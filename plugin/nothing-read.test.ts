@@ -168,7 +168,7 @@ const ENEMY_LISTS: Readonly<Record<string, () => Readonly<Record<string, ActorFa
     /* one to each field from the first on, and one to each continent */
     'final-fantasy-viii': () => {
         const foe = (n: number) => ({ name: `Foe ${n}`, health: [1, 1, 1, 1] as const, isHpHidden: false, draws: [1], mugs: [], drops: [1], elements: [100, 100, 100, 100, 100, 100, 100, 100] });
-        return ff8FoeNotes({ fights: { enemiesIn: n => [n], foe }, fields: Array.from({ length: 80 }, (_, i) => ({ field: 102 + 10 * i, code: 'bgmon', place: 'Place', random: [i], scripted: [100 + i] })), world: [{ region: 'Balamb', from: 20, numbers: [300] }] }).actors;
+        return ff8FoeNotes({ fights: { enemiesIn: n => [n], laterIn: () => [], foe }, fields: Array.from({ length: 80 }, (_, i) => ({ field: 102 + 10 * i, code: 'bgmon', place: 'Place', random: [i], scripted: [100 + i] })), world: [{ region: 'Balamb', from: 20, numbers: [300] }] }).actors;
     },
     'final-fantasy-ix': () => {
         const foe = (n: number) => ({ name: `Foe ${n}`, level: 1, hp: 1, gil: 0, exp: 1, drops: [1], steals: [], immuneTo: [], absorbs: [], resists: [], weakTo: [], looks: { model: 0, motion: 0, hidden: 0 } });

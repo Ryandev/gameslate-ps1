@@ -1,11 +1,11 @@
 import { createEvaluationContext, evaluate, findNextStep, guardNotNull, padProblems, resolveNamedConditions, type Condition, type GameState } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { seedFf8Console } from './console.fixtures.js';
-import { FF8_ALL_GROUPS } from './evidence.js';
+import { FF8_ALL_GROUPS, FF8_TRACKED } from './evidence.js';
 import { FF8_HOW_TO } from './how-to.js';
 import { FF8_CARDS, FF8_GUARDIANS, FF8_ITEMS } from './names.js';
 import { ff8Pack } from './pack.js';
-import { FF8_CARDS_WON_SET, FF8_MARKS_SET, ff8FieldLocation, ff8WayInPinId } from './places.js';
+import { FF8_MARKS_SET, ff8FieldLocation, ff8WayInPinId } from './places.js';
 import { readFf8Raw } from './raw.js';
 import { FF8_SIDE_MISSIONS, FF8_SIDES } from './side-quests.js';
 import { ff8State } from './source.js';
@@ -16,12 +16,12 @@ const catalogue = resolveNamedConditions(ff8Pack.catalogue);
 const drawn = catalogue.walkthrough?.chapters.flatMap(c => c.steps) ?? [];
 
 /** The made-up console's state at `story`, with nothing held and no mark set but these. */
-function stateAt(story: number, held: readonly string[] = [], marks: Readonly<Record<number, number>> = {}, cardsWon: Readonly<Record<number, number>> = {}): GameState {
+function stateAt(story: number, held: readonly string[] = [], marks: Readonly<Record<number, number>> = {}): GameState {
     const raw = readFf8Raw(seedFf8Console().memory);
     const state = raw && ff8State(raw, 1, FF8_ALL_GROUPS);
     guardNotNull(state, 'the made-up console gives no state');
     const only = (set: string, these: Readonly<Record<number, number>>): number[] => (state.flagSets?.[set] ?? []).map((_, i) => these[i] ?? 0);
-    return { ...state, inventory: [...held], flagSets: { [FF8_MARKS_SET]: only(FF8_MARKS_SET, marks), [FF8_CARDS_WON_SET]: only(FF8_CARDS_WON_SET, cardsWon) }, counters: { ...state.counters, storyProgress: story } };
+    return { ...state, inventory: [...held], flagSets: { [FF8_MARKS_SET]: only(FF8_MARKS_SET, marks) }, counters: { ...state.counters, story: story } };
 }
 const says = (condition: Condition | undefined, state: GameState): string | undefined => condition && evaluate(condition, state, createEvaluationContext(catalogue, state));
 const nextAt = (state: GameState): string | undefined => catalogue.walkthrough && findNextStep(catalogue.walkthrough, state, createEvaluationContext(catalogue, state))?.step.id;
@@ -41,7 +41,7 @@ describe('Final Fantasy VIII’s story in steps', () => {
     });
 
     it('FF8-15: tracks no step and points to none where the count isn’t read', () => {
-        const { storyProgress: _, ...counters } = stateAt(2000).counters ?? {};
+        const { story: _, ...counters } = stateAt(2000).counters ?? {};
         const unread = { ...stateAt(2000), counters };
         expect(drawn.map(s => says(s.done, unread)).filter(s => s !== 'unknown')).toEqual([]);
         expect(nextAt(unread)).toBeUndefined();
@@ -103,12 +103,10 @@ describe('Final Fantasy VIII’s side quests', () => {
         }
     });
 
-    it('FF8-17: a Guardian Force ticks once it has joined, and a rare card while it is held and once it was won', () => {
+    it('FF8-17: a Guardian Force ticks once it has joined, and a rare card while it is held', () => {
         expect(ticked(stateAt(0, [`guardian_${FF8_GUARDIANS.indexOf('Siren')}`]))).toEqual(['side_siren']);
         expect(ticked(stateAt(0, ['guardian_0']))).toEqual([]);
         expect(ticked(stateAt(0, ['guardian_0', 'guardian_1']))).toEqual(['side_desk']);
-        const rare = FF8_CARDS.indexOf('Zell') - 77;
-        expect(ticked(stateAt(0, [], {}, { [rare >> 3]: 1 << (rare & 7) }))).toEqual(['side_card_zell']);
         expect(ticked(stateAt(0, [`card_${FF8_CARDS.indexOf('Zell')}`]))).toEqual(['side_card_zell']);
         expect(ticked(stateAt(0, [`item_${FF8_ITEMS.indexOf('Weapons Mon Apr')}`]))).toEqual(['side_weapons_april']);
     });
@@ -126,6 +124,45 @@ describe('Final Fantasy VIII’s side quests', () => {
         expect(FF8_SIDES.filter(s => /\blater\b|White SeeD Ship/.test(s.where)).map(s => s.where)).toEqual(['White SeeD Ship, the deck']);
     });
 
+    it('FF8-17: a rare card that isn’t held is open and shows where to go, never a question mark, with the groups this version ships', () => {
+        const raw = readFf8Raw(seedFf8Console().memory);
+        const shipped = raw && ff8State(raw, 1, FF8_TRACKED);
+        guardNotNull(shipped, 'the made-up console gives no state');
+        const state = { ...shipped, counters: { ...shipped.counters, story: 912 } };
+        const cards = missions.filter(m => m.section === 'Rare cards');
+        /* the one rare card the made-up console holds */
+        const heldRare = 'angelo';
+        expect(cards.length).toBeGreaterThan(20);
+        expect(cards.filter(m => says(m.done, state) !== (m.id === `side_card_${heldRare}` || m.id === `side_card_${heldRare}_later` ? 'met' : 'unmet')).map(m => m.id)).toEqual([]);
+    });
+
+    it('FF8-17: reads, at the count each line is first told, no name and no turn that the story brings later', () => {
+        const TOLD_FROM: readonly (readonly [RegExp, number])[] = [
+            [/dream|Laguna/, 216], [/Watts|Zone\b|Forest Owls/, 235], [/Caraway|the general/, 350], [/Edea/, 392], [/the key|soldier/, 420],
+            [/Fishermans Horizon|Martine/, 640], [/crater|the bridge|the Garden for good|left the Garden/, 750], [/Edea’s House|Matron|orphan/, 850],
+            [/White SeeD|white ship/, 1300], [/Lunatic Pandora/, 1750], [/Esthar|Odine/, 2000], [/Lunar|Ellone/, 2502], [/the president(?!’)|Aboard/, 3606], [/castle|Ultimecia/, 4000],
+        ];
+        const read = [
+            ...missions.map(m => ({ id: m.id, from: m.revealWhen, words: [m.title, m.where, m.needsText, m.detail, JSON.stringify(m.reward)] })),
+            ...(catalogue.missionSections ?? []).map(s => ({ id: s.section, from: s.revealWhen, words: [s.section, s.note] })),
+        ].map(({ id, from, words }) => ({ id, from: Number(/"gte":(\d+)/.exec(JSON.stringify(from) ?? '')?.[1] ?? 0), words: words.join(' ') }));
+        expect(read.length).toBeGreaterThan(90);
+        expect(read.flatMap(({ id, from, words }) => TOLD_FROM.flatMap(([name, told]) => (from < told && name.test(words) ? [`${id} at ${from}: ${name.exec(words)?.[0]}, told at ${told}`] : [])))).toEqual([]);
+        /* a name that no line has is held by nothing */
+        expect(TOLD_FROM.filter(([name]) => !read.some(r => name.test(r.words))).map(([name]) => name.source)).toEqual([]);
+    });
+
+    it('FF8-17: has the later words of a line in its place from their count on, one of the two at a time, ticked alike', () => {
+        const two = FF8_SIDES.flatMap(s => (s.later ? [{ id: s.id, at: s.later.from }] : []));
+        expect(two.map(t => t.id)).toEqual(['card_seifer', 'card_angelo', 'card_rinoa']);
+        for (const { id, at } of two) {
+            const both = [missionOf(id), missionOf(`${id}_later`)];
+            expect([at - 1, at].map(s => both.map(m => says(m?.when, stateAt(s)))), id).toEqual([['met', 'unmet'], ['unmet', 'met']]);
+            expect(both[1]?.done, id).toEqual(both[0]?.done);
+            expect(both[1]?.pins?.length, id).toBeGreaterThan(0);
+        }
+    });
+
     it('FF8-17: is told only from where the story lets the player do it, and reads as missed once it is shut', () => {
         for (const { id, from, lostFrom } of FF8_SIDES) {
             const mission = missionOf(id);
@@ -138,7 +175,7 @@ describe('Final Fantasy VIII’s side quests', () => {
         }
         /* neither a Guardian Force nor the throne in the ruins is ever out of reach */
         expect(FF8_SIDE_MISSIONS.missions.filter(m => m.section === 'Guardian Forces' && m.failed).map(m => m.id)).toEqual([]);
-        expect(missionOf('occult_1')?.failed).toEqual({ counter: 'storyProgress', gte: FF8_TOWNS_SHUT });
+        expect(missionOf('occult_1')?.failed).toEqual({ counter: 'story', gte: FF8_TOWNS_SHUT });
     });
 
     it('FF8-17: leads to a way in that is on the World Map of that time, from the day it is there', () => {

@@ -105,23 +105,36 @@ export class Ff8Discs {
         return name && name !== NO_NAME ? name : null;
     }
 
+    /**
+     * The names to borrow: by the makers' name for the rooms, and before that by the discs as well. A place the story comes back to has rooms
+     * of its own for each time, on other discs, and the disc may call the first ones something else.
+     */
     private namesByStem(): ReadonlyMap<string, string> {
         const stems = new Map<string, string>();
-        for (const { code, name } of this.everyField().values()) {
+        for (const [field, { code, name }] of this.everyField()) {
             if (name === null) continue;
             const [town = name] = name.split('- ');
-            for (const [stem, called] of [[stemOf(code), name], [code.slice(0, WHERE), town]] as const) if (!stems.has(stem)) stems.set(stem, called);
+            for (const [stem, called] of [[stemOf(code), name], [code.slice(0, WHERE), town]] as const) {
+                for (const key of [stem, ...this.discsOf(field).map(disc => `${stem} ${disc}`)]) if (!stems.has(key)) stems.set(key, called);
+            }
         }
         return stems;
     }
 
-    /** One without a name of its own has that of the rooms its makers named alike, or else of the town they are in. */
+    private discsOf(field: number): number[] {
+        return this.archives.flatMap((archive, disc) => (archive.fields.has(field) ? [disc] : []));
+    }
+
+    /** One without a name of its own has that of the rooms its makers named alike, or else of the town they are in: of those on a disc with it, if there are any. */
     private readonly nameOf = (field: number): string => {
         const known = this.everyField().get(field);
         /* on a disc that isn't here */
         if (known === undefined) return `Field ${field}`;
         this.stems ??= this.namesByStem();
-        return FF8_VEHICLES[field] ?? known.name ?? this.stems.get(stemOf(known.code)) ?? this.stems.get(known.code.slice(0, WHERE)) ?? `Field ${field}`;
+        const alike = [stemOf(known.code), known.code.slice(0, WHERE)];
+        const [disc] = this.discsOf(field);
+        const borrowed = [...alike.map(stem => `${stem} ${disc}`), ...alike].flatMap(key => this.stems?.get(key) ?? []);
+        return FF8_VEHICLES[field] ?? known.name ?? borrowed[0] ?? `Field ${field}`;
     };
 
     private readonly spellOf = (drawPoint: number): string | null => {
@@ -163,9 +176,14 @@ export class Ff8Discs {
     }
 
     /** Every enemy of these discs, each with its card's picture where it has a card. */
+    /** Every place by its name, with who is fought there. */
+    fieldFights(): Ff8FieldFights[] {
+        return [...this.everyField()].map(([field, { code, random, scripted }]) => ({ field, code, place: this.nameOf(field), random, scripted }));
+    }
+
     enemies(): AssetOutput[] {
         const first = this.firstDisc();
-        const fields = [...this.everyField()].map(([field, { code, random, scripted }]): Ff8FieldFights => ({ field, code, place: this.nameOf(field), random, scripted }));
+        const fields = this.fieldFights();
         const notes = ff8FoeNotes({ fights: ff8FightsOn(first), fields, world: new Ff8WorldFiles(first).fights() });
         const cards = ff8CardPictures(first.menuPictures());
         const shown = [...new Set(Object.values(notes.actors).flatMap(a => (a.picture === undefined ? [] : [a.picture])))];

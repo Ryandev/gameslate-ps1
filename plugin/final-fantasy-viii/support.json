@@ -195,11 +195,11 @@
     },
     "missions.walkthrough": {
       "state": "partial",
-      "note": "117 steps, each over at a count the story sets. No whole story was played beside it yet."
+      "note": "116 steps, each over at a count the story sets. No whole story was played beside it yet."
     },
     "missions.side": {
       "state": "partial",
-      "note": "Guardian Forces, cards, magazines and errands. A rare card ticks while you hold it, else it has a question mark."
+      "note": "Guardian Forces, cards, magazines and errands. A rare card ticks while you hold it: one lost again reads as open."
     },
     "missions.optionalBosses": {
       "state": "partial",
@@ -242,7 +242,7 @@
     },
     "ref.enemies": {
       "state": "yes",
-      "seen": "117 kinds, from the four discs, seen in the app."
+      "seen": "127 kinds, from the four discs, seen in the app."
     },
     "ref.enemyPictures": {
       "state": "partial",

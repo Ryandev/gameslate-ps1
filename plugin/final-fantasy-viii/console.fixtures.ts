@@ -48,10 +48,9 @@ export function seedSave(write: (offset: number, size: 1 | 2 | 4, value: number)
     write(marks.at + 450, 1, 0b10);
     write(cards.at, 1, 0x80 | 3);
     write(cards.at + cards.common - 1, 1, 0x80 | 1);
-    /* the second rare one is held, the third was won and is somebody else's again */
+    /* the second rare one is held, the third is somebody else's */
     write(cards.at + cards.common + 1, 1, cards.isHeld);
     write(cards.at + cards.common + 2, 1, 200);
-    write(cards.at + cards.won, 1, 0b110);
 }
 
 export function seedFf8Console(program: number = FF8_PROGRAM.field, previous: number = FF8_PROGRAM.field) {
@@ -62,6 +61,8 @@ export function seedFf8Console(program: number = FF8_PROGRAM.field, previous: nu
     write(FF8_RAM.previousProgram, 2, previous);
     write(FF8_RAM.field, 2, 232);
     write(FF8_RAM.discInDrive, 1, DISC);
+    /* a field's part begins with a table */
+    writeU32(FF8_RAM.part, 0);
     seedSave((offset, size, value) => { write(FF8_RAM.save + offset, size, value); });
     writeU32(FF8_RAM.people, PEOPLE);
     /* each of them somewhere else */

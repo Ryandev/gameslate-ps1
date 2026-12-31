@@ -13,6 +13,8 @@ export interface Ff8Raw {
     readonly program: number;
     readonly previousProgram: number;
     readonly field: number;
+    /** How the part of the game that is loaded begins. */
+    readonly part: number;
     readonly save: Ff8Save;
     /** The disc in the drive, by its number. */
     readonly disc: number;
@@ -55,11 +57,12 @@ function readOnce(memory: GameMemory): Ff8Raw | null {
     const [program, previousProgram, field] = [FF8_RAM.program, FF8_RAM.previousProgram, FF8_RAM.field].map(where => memory.read(at(where), 2));
     const bytes = memory.read(at(FF8_RAM.save), FF8_SAVE.bytes);
     const disc = memory.read(at(FF8_RAM.discInDrive), 1);
-    if (!program || !previousProgram || !field || !bytes || !disc) return null;
+    const part = memory.read(at(FF8_RAM.part), 4);
+    if (!part || !program || !previousProgram || !field || !bytes || !disc) return null;
     const save = readFf8Save(bytes);
     const player = playerIn(memory, program.readInt16LE(0), save.walker);
     if (player === FAILED) return null;
-    return { program: program.readInt16LE(0), previousProgram: previousProgram.readInt16LE(0), field: field.readInt16LE(0), save, disc: disc.readUInt8(0), player };
+    return { program: program.readInt16LE(0), previousProgram: previousProgram.readInt16LE(0), field: field.readInt16LE(0), part: part.readUInt32LE(0), save, disc: disc.readUInt8(0), player };
 }
 
 /** One whole sample, or null when a read failed or the game moved on while it was taken. */

@@ -10,7 +10,7 @@ import { PACKS_AS_READ } from './packs-as-read.fixtures.js';
 const STORY_COUNT: Readonly<Record<string, { counter: string; last: number }>> = {
     'final-fantasy-tactics': { counter: 'storyProgress', last: 99 },
     xenogears: { counter: 'storyProgress', last: 353 },
-    'final-fantasy-viii': { counter: 'storyProgress', last: 5000 },
+    'final-fantasy-viii': { counter: 'story', last: 5000 },
     'final-fantasy-ix': { counter: 'storyProgress', last: 12_000 },
 };
 const OWN_SWEEP: Readonly<Record<string, string>> = {

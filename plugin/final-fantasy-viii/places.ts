@@ -13,11 +13,11 @@ export const FF8_FIRST_FIELD = 72;
 export const ff8IsWorldField = (field: number): boolean => field < FF8_FIRST_FIELD;
 /** The first ones are their makers' own rooms for trying things, where no game goes. */
 export const FF8_FIRST_PLACE = 102;
+/** Two of those are the game's own pages: the one a new game begins on, and Game Over. */
+export const ff8IsNoPlace = (field: number): boolean => field >= FF8_FIRST_FIELD && field < FF8_FIRST_PLACE;
 /** What the scripts keep in the save, as the state's flag set. */
 export const FF8_MARKS_SET = 'marks';
 export const ff8CardId = (card: number): string => `card_${card}`;
-/** The rare cards won at least once, a bit each. */
-export const FF8_CARDS_WON_SET = 'cardsWon';
 export const FF8_MENUS_ID = 'menus';
 /** The World Map's own number for a way in or out, on its pin. */
 export const ff8WayInPinId = (way: number): string => `way_in_${way}`;

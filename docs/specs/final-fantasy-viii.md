@@ -13,7 +13,7 @@ Asked for by the maintainer. A first version, 2026-12-30, made without starting 
   console's own order; the player, the ways out and what lies about are placed on it through the camera it was
   painted from.
 - **FF8-05** A place is called what the disc calls it. A field the disc doesn't name has the name of the rooms its
-  makers named alike, or of the town it is in.
+  makers named alike, or of the town it is in, as the disc it is on calls them: what the story comes back to can have another name by then.
 - **FF8-06** The picture is the field as it opens, with what its script switches in the state the script starts it in. A
   file that isn't laid out as documented stops that one map with the reason; no map is drawn from a guess.
 - **FF8-07** The ways out, draw points, save points and things to pick up are what the field's own files say. A thing is
@@ -36,15 +36,19 @@ Asked for by the maintainer. A first version, 2026-12-30, made without starting 
 - **FF8-16** The World Map has a pin at each way into a place, from the disc's own list, shown from when the story opens it
   and gone once the story shuts it for good. A step that is reached that way names its pin.
 - **FF8-17** Side quests tick by the save's own mark, which a script of the field named for each sets, or by what is held.
-  Each is told from when it can be done. One that lies only in places the last disc doesn't have reads as missed once
+  Each is told from when it can be done, and no word of it tells more than the story has by then: what only a later part knows is a line of its own from
+  that count on. A rare card ticks while it is held. One that lies only in places the last disc doesn't have reads as missed once
   that disc's story begins; one that can still be done never does.
 - **FF8-18** Inventory shows each person's level, HP, Guardian Forces and magic, with their face, and what is held by its
   kind: items, Guardian Forces, magazines, rare and common cards, with the game's own pictures of them from the player's disc.
   Nothing is counted that a new game hasn't begun.
 - **FF8-19** Reference has How to Play, the story's fights, and each enemy with where it lives, what harms it and what it
-  carries, from the player's discs. An enemy is named once the story is past where it first is; the place a line names is
-  one the story has come to by then.
+  carries, from the player's discs. An enemy of a set fight is named once that fight is over, one met by chance once the story is past where it first is,
+  and one that joins a fight later is listed like the rest. What a step or a side quest says about an element is what the enemy's own table has. The place a line names is one
+  the story has come to by then.
 - **FF8-20** While the game asks for another disc it is loading, and no place: neither the one the save is in nor the one
   the player came from.
+- **FF8-22** The title is told by the part of the program that is loaded, never by the last journey's numbers, which stay in memory after a Game Over or a reset.
+  Game Over, and the page a new game begins on, are no place.
 - **FF8-21** While somebody's own page of the menu is open, when the game's list of the party has only them, the party
   stays as it was last seen, with what each has by now.

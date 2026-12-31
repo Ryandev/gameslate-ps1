@@ -100,7 +100,7 @@ export function ff8WorldMap(files: Ff8WorldFiles, stage: number, { names, pins }
         drawing: { width: viewBox[0], height: viewBox[1], layers: [{ fill: LAND_FILL, paths: [land] }, { fill: STEEP_FILL, paths: [steep] }] },
         location: {
             name: 'World Map',
-            ...(from === undefined ? {} : { reachedWhen: { counter: 'storyProgress', gte: from } }),
+            ...(from === undefined ? {} : { reachedWhen: { counter: 'story', gte: from } }),
             map: {
                 viewBox,
                 hysteresisMs: HYSTERESIS_MS,

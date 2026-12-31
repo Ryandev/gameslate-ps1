@@ -1,6 +1,6 @@
 import { ActorNotesFileSchema, guardNotNull, LocationMetaSchema, type AssetOutput } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
-import { ff8FoeNotes } from './foe-notes.js';
+import { ff8FoeNotes, ff8SeenIn } from './foe-notes.js';
 import { seenThrough } from '../painted-room.js';
 import { FF8_BUILDS } from './addresses.js';
 import { buildFf8Part, ff8DiscsOf, ff8ExtractorFor, ff8Parts, type Ff8Discs } from './assets.js';
@@ -110,6 +110,14 @@ describe('FF8-05: a place has the disc’s own name', () => {
         const discs = made(fields);
         expect(Object.keys(fields).map(f => placeOf(discs.fieldMap(Number(f))).name)).toEqual(['Town- Inn', 'Town- Inn', 'Town', 'Field 113', 'Field 114']);
     });
+
+    it('and what a place has become by the disc it is on: rooms made for a later time have its later name', () => {
+        /* the first disc calls them the mill, the second the harbour; two rooms there have no name, one of them with the mill's own stem */
+        const first = discOf({ names, fields: { 110: { code: 'ebroad1', place: MILL }, 111: { code: 'ebroad2' } } });
+        const second = discOf({ names, fields: { 112: { code: 'ebgate1', place: HARBOR }, 113: { code: 'ebroad3' }, 114: { code: 'ebin1' } } });
+        const discs = ff8DiscsOf([first, second]);
+        expect([111, 113, 114].map(f => placeOf(discs.fieldMap(f)).name)).toEqual(['Town- Mill', 'Harbor', 'Harbor']);
+    });
 });
 
 describe('FF8-08: the World Map is the game’s own ground', () => {
@@ -138,7 +146,7 @@ describe('FF8-08: the World Map is the game’s own ground', () => {
         const [GREEN, RED] = [[0, 255, 0], [255, 0, 0]];
         const [column, row] = [CHANGED.place % 32, Math.floor(CHANGED.place / 32)];
         expect([colourAt(0, column, row), colourAt(0, column + 3, row), colourAt(3, column, row)]).toEqual([RED, GREEN, GREEN]);
-        expect(placeOf(world.world(3, false))).toMatchObject({ reachedWhen: { counter: 'storyProgress', gte: 1750 }, layer: { id: 'world-map-3' } });
+        expect(placeOf(world.world(3, false))).toMatchObject({ reachedWhen: { counter: 'story', gte: 1750 }, layer: { id: 'world-map-3' } });
     });
 });
 
@@ -154,13 +162,13 @@ describe('FF8-16: the ways into places from the World Map', () => {
     const pin = (way: number) => layer.landmarks.find(p => p.id === `way_in_${way}`);
 
     it('have the disc’s own spot and name, and open the place', () => {
-        expect(pin(1)).toMatchObject({ label: 'Town', kind: 'exit', world: [100, 7, 200], opensPlace: 'field-106', revealWhen: { counter: 'storyProgress', gte: 40 } });
+        expect(pin(1)).toMatchObject({ label: 'Town', kind: 'exit', world: [100, 7, 200], opensPlace: 'field-106', revealWhen: { counter: 'story', gte: 40 } });
         /* a place these discs don't have gets no pin */
         expect(pin(19)).toBeUndefined();
     });
 
     it('go once the story has shut the place, and stay where it doesn’t', () => {
-        expect(pin(1)?.hiddenWhen).toEqual({ counter: 'storyProgress', gte: 3855 });
+        expect(pin(1)?.hiddenWhen).toEqual({ counter: 'story', gte: 3855 });
         expect([pin(9), pin(16)].map(p => p && p.hiddenWhen)).toEqual([undefined, undefined]);
     });
 
@@ -178,7 +186,9 @@ describe('FF8-19: the enemies, from the player’s own discs', () => {
         { 131: { code: 'bdin1', place: INN, fights: [RANDOM] }, 130: { code: 'bdifrit1', place: MILL, things: [fight(SCRIPTED)] }, 136: { code: 'bdview1' } },
         {
             fights: { [RANDOM]: [0, 1], [SCRIPTED]: [2], [WILD]: [0], [LATER]: [3], [LAMP]: [4] },
-            foes: [{ name: 'Bomb', draws: [1, 1, 2], mugs: [1], drops: [1, 2], elements: { 0: 100, 1: 60, 2: 90, 4: 85 } }, { name: 'Dummy', drops: [1] }, { name: 'Ifrit', isHpHidden: true, drops: [1] }, { name: 'Imp', drops: [1] }, { name: 'Nobody' }],
+            /* one comes into the fight in the cavern later; the same on the World Map is a leftover */
+            joining: { [SCRIPTED]: [5], [WILD]: [6] },
+            foes: [{ name: 'Bomb', draws: [1, 1, 2], mugs: [1], drops: [1, 2], elements: { 0: 100, 1: 60, 2: 90, 4: 85 } }, { name: 'Dummy', drops: [1] }, { name: 'Ifrit', isHpHidden: true, drops: [1] }, { name: 'Imp', drops: [1] }, { name: 'Nobody' }, { name: 'Whelp', drops: [1] }, { name: 'Leftover', drops: [1] }],
             world: { fights: { 0: [WILD], 10: [WILD] }, laterFights: [LATER] }, menuPictures: menuPictureBytes(),
         },
     );
@@ -188,7 +198,7 @@ describe('FF8-19: the enemies, from the player’s own discs', () => {
     const { actors } = ActorNotesFileSchema.parse(JSON.parse(notes.json));
 
     it('are listed once each with where they live, what harms them and what they carry', () => {
-        expect(Object.values(actors).map(a => a.name)).toEqual(['Bomb', 'Ifrit', 'Imp']);
+        expect(Object.values(actors).map(a => a.name)).toEqual(['Bomb', 'Ifrit', 'Whelp', 'Imp']);
         expect(actors.bomb).toMatchObject({
             where: ['Town- Inn', 'World Map: Balamb'], weakTo: ['Ice'], absorbs: ['Fire'], immuneTo: ['Thunder'], resists: ['Poison'],
             drops: [{ item: 'Potion', itemId: 'item_1' }, { item: 'Potion+', itemId: 'item_2' }],
@@ -200,7 +210,7 @@ describe('FF8-19: the enemies, from the player’s own discs', () => {
 
     it('say where only as far as the story has come when they are first named, and not how often one comes back', () => {
         const notes = ff8FoeNotes({
-            fights: { enemiesIn: n => (n < 100 ? [n % 10] : []), foe: n => ({ name: n < 2 ? 'Soldier' : 'Bat', health: [n, 0, 0, 1], isHpHidden: false, draws: [1], mugs: [], drops: [], elements: [] }) },
+            fights: { enemiesIn: n => (n < 100 ? [n % 10] : []), laterIn: () => [], foe: n => ({ name: n < 2 ? 'Soldier' : 'Bat', health: [n, 0, 0, 1], isHpHidden: false, draws: [1], mugs: [], drops: [], elements: [] }) },
             /* the story's step in the cavern is in its last room */
             fields: [{ field: 130, code: 'bdifrit1', place: 'Cavern', random: [], scripted: [] }, { field: 131, code: 'bdin1', place: 'Cavern', random: [2], scripted: [] }, { field: 595, code: 'fe1', place: 'Last Castle', random: [2, 10], scripted: [] }, { field: 166, code: 'bghall1a', place: 'Hall', random: [1], scripted: [] }],
             world: [{ region: 'Trabia', from: 750, numbers: [2] }, { region: 'Esthar', from: 2000, numbers: [2] }],
@@ -212,8 +222,36 @@ describe('FF8-19: the enemies, from the player’s own discs', () => {
 
     it('are named only once the story is past where they are, and never on the title', () => {
         const seen = Object.values(actors).map(a => JSON.stringify(a.seenWhen));
-        expect(seen.map(s => Number(/"gte":(\d+)/.exec(s)?.[1]))).toEqual([20, 30, 3167]);
+        expect(seen.map(s => Number(/"gte":(\d+)/.exec(s)?.[1]))).toEqual([20, 30, 30, 3167]);
         expect(seen.every(s => s.includes('"not"'))).toBe(true);
+    });
+
+    it('are named after their own fight, not after the first or the last thing that happens there', () => {
+        /* rooms where the story comes more than once, by the makers' names for them */
+        const rooms = [
+            { field: 160, code: 'bggate_2', place: 'Gate' }, { field: 219, code: 'bgmon_6', place: 'Center' }, { field: 209, code: 'bgmd4_3', place: 'Below' }, { field: 205, code: 'bgmd2_5', place: 'Below' },
+            { field: 322, code: 'domt2_1', place: 'Hill' }, { field: 339, code: 'dosea_2', place: 'Beach' }, { field: 767, code: 'glwitch1', place: 'Residence' }, { field: 689, code: 'ggkodo4', place: 'Auditorium' },
+            { field: 880, code: 'tgcourt5', place: 'Court' }, { field: 881, code: 'tgcourt2', place: 'Court' }, { field: 350, code: 'ebadele3', place: 'Lunatic Pandora' }, { field: 376, code: 'ebinmid3', place: 'Lunatic Pandora' },
+        ];
+        const seen = ff8SeenIn(rooms);
+        const at = (field: number, fight: number | null): number => seen(rooms.find(r => r.field === field) ?? { field, code: 'zz', place: '' }, fight);
+        /* by the fight itself: the school's divided, the machine on the way back, the two in the residence, those in the pillar */
+        expect([[219, 840], [160, 833], [322, 28], [767, 147], [205, 79], [350, 795], [350, 796]].map(([field = 0, fight = 0]) => at(field, fight))).toEqual([498, 498, 135, 387, 542, 3855, 4000]);
+        /* by the room's own last step, then by the town's last for a set fight and its first for one by chance */
+        expect(at(689, 1)).toBe(900);
+        const other = { field: 882, code: 'tgcourt3', place: 'Court' };
+        expect([seen(other, 1), seen(other, null)]).toEqual([800, 774]);
+        /* from when one can board the pillar, not from its last step's or the caves' first */
+        expect(at(376, null)).toBe(2502);
+    });
+
+    it('count whoever comes into a fight in a place later, and nobody left in an unused place on the World Map', () => {
+        const foe = (n: number) => ({ name: `Foe ${n}`, health: [1, 0, 0, 1] as const, isHpHidden: false, draws: [1], mugs: [], drops: [], elements: [] });
+        const { actors: all } = ff8FoeNotes({
+            fights: { enemiesIn: n => (n < 100 ? [n] : []), laterIn: n => (n < 100 ? [n + 50] : []), foe },
+            fields: [{ field: 131, code: 'bdin1', place: 'Cavern', random: [1], scripted: [2] }], world: [{ region: 'Balamb', from: 20, numbers: [3] }],
+        });
+        expect(Object.values(all).map(a => a.name).sort()).toEqual(['Foe 1', 'Foe 2', 'Foe 3', 'Foe 51', 'Foe 52']);
     });
 
     it('have their card’s picture', () => {

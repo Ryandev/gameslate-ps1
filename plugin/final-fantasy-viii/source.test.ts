@@ -3,11 +3,11 @@ import { Bytes, guardNotNull } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import plugin from '../live.js';
 import { readsThatDontAbort } from '../fake-psx.js';
-import { FF8_BUILDS, FF8_PROGRAM, FF8_RAM, FF8_SAVE, FF8_WALKER } from './addresses.js';
+import { FF8_BUILDS, FF8_PART, FF8_PROGRAM, FF8_RAM, FF8_SAVE, FF8_WALKER } from './addresses.js';
 import { DISC, seedFf8Console, seedSave } from './console.fixtures.js';
 import { FF8_ALL_GROUPS, FF8_EVIDENCE_GROUPS, FF8_TRACKED, type Ff8EvidenceGroup } from './evidence.js';
 import { FF8_PEOPLE } from './names.js';
-import { FF8_CARDS_WON_SET, FF8_GAME_ID, FF8_MARKS_SET, FF8_MENUS_ID, FF8_WORLD_ID } from './places.js';
+import { FF8_FIRST_FIELD, FF8_FIRST_PLACE, FF8_GAME_ID, FF8_MARKS_SET, FF8_MENUS_ID, FF8_WORLD_ID } from './places.js';
 import { readFf8Raw } from './raw.js';
 import { readFf8Save } from './save.js';
 import { ff8Source, ff8SourceFor, ff8State } from './source.js';
@@ -30,15 +30,14 @@ describe('FF8-01: a value is live only once a run has shown it', () => {
         const poll = (psx: Console) => ff8SourceFor(FF8_BUILDS).createSession(psx.memory)?.poll();
         const state = poll(seedFf8Console());
         expect(state).toMatchObject({ phase: 'in_stage', locationId: 'field-232', position: { x: -40, z: 253, headingDeg: 90 }, flags: { inBattle: false } });
-        expect(state?.counters).toMatchObject({ who: 3, place0_person3_hp: 303, magic3_1: 13, gil: 123_456, playtimeMs: 125_000, seedLevel: 10, item_1: 9, cards: 5, guardians: 2, guardian_0_with: 0 });
+        expect(state?.counters).toMatchObject({ who: 3, p0_3_hp: 303, m3_1: 13, gil: 123_456, playtimeMs: 125_000, seedLevel: 10, item_1: 9, cards: 5, guardians: 2, guardian_0_with: 0 });
         expect(state?.inventory).toEqual(['item_1', 'item_33', 'guardian_0', 'guardian_2', 'card_0', 'card_76', 'card_78']);
         expect(state?.flagSets?.[FF8_MARKS_SET]?.[450]).toBe(0b10);
-        expect(state?.flagSets).not.toHaveProperty(FF8_CARDS_WON_SET);
-        expect(state?.counters).toMatchObject({ storyProgress: 350 });
+        expect(state?.counters).toMatchObject({ story: 350 });
         expect(poll(seedFf8Console(FF8_PROGRAM.world))).toMatchObject({ locationId: FF8_WORLD_ID, position: { x: 4000, z: -9000, headingDeg: 90 } });
         const fight = poll(seedFf8Console(FF8_PROGRAM.battle));
         expect(fight).toMatchObject({ locationId: 'field-232', flags: { inBattle: true }, counters: { who: 3 } });
-        expect(fight?.counters).not.toHaveProperty('place0_person3_hp');
+        expect(fight?.counters).not.toHaveProperty('p0_3_hp');
     });
 
     it('has every group either in the README’s table of what was seen or in the one of what wasn’t', () => {
@@ -60,7 +59,7 @@ describe('FF8-01: a value is live only once a run has shown it', () => {
     });
 
     it.each<[Ff8EvidenceGroup, string]>([
-        ['gil', 'gil'], ['playtime', 'playtimeMs'], ['story', 'storyProgress'], ['party', 'place1_person0_hp'], ['spells', 'magic0_1'],
+        ['gil', 'gil'], ['playtime', 'playtimeMs'], ['story', 'story'], ['party', 'p1_0_hp'], ['spells', 'm0_1'],
         ['items', 'item_1'], ['guardians', 'guardians'], ['junctions', 'guardian_0_with'], ['seed', 'seedLevel'], ['cards', 'cards'],
     ])('leaves %s out while no run has shown it', (group, counter) => {
         const psx = seedFf8Console();
@@ -71,9 +70,8 @@ describe('FF8-01: a value is live only once a run has shown it', () => {
     it('gives no list of what is held, no marks and no place while theirs isn’t read', () => {
         expect(known(seedFf8Console()).inventory).toEqual(['item_1', 'item_33', 'guardian_0', 'guardian_2', 'card_0', 'card_76', 'card_78']);
         for (const group of ['items', 'guardians', 'cards'] as const) expect(known(seedFf8Console(), without(group)).inventory).toBeUndefined();
-        expect(Object.keys(known(seedFf8Console()).flagSets ?? {})).toEqual([FF8_MARKS_SET, FF8_CARDS_WON_SET]);
-        expect(Object.keys(known(seedFf8Console(), without('finds')).flagSets ?? {})).toEqual([FF8_CARDS_WON_SET]);
-        expect(Object.keys(known(seedFf8Console(), without('cardsWon')).flagSets ?? {})).toEqual([FF8_MARKS_SET]);
+        expect(Object.keys(known(seedFf8Console()).flagSets ?? {})).toEqual([FF8_MARKS_SET]);
+        expect(known(seedFf8Console(), without('finds')).flagSets).toBeUndefined();
         expect(known(seedFf8Console(), new Set<Ff8EvidenceGroup>(['place'])).flagSets).toBeUndefined();
         expect(known(seedFf8Console(FF8_PROGRAM.battle), without('fights')).flags).toEqual({});
         expect(known(seedFf8Console(), without('position'))).toMatchObject({ position: null, locationId: 'field-232' });
@@ -92,11 +90,36 @@ describe('FF8-02: what is read, and from where', () => {
         const state = known(seedFf8Console());
         expect(state).toMatchObject({ phase: 'in_stage', locationId: 'field-232', position: { x: -40, y: -20, z: 253, headingDeg: 90, roomId: 232 }, flags: { inBattle: false } });
         expect(state.counters).toMatchObject({
-            who: 3, member2Who: 0, place1_person0_level: 8, place1_person0_hp: 300, magic0_1: 10, magic0_21: 30, place0_person3_level: 11, place0_person3_hp: 303, magic3_1: 13,
-            gil: 123_456, playtimeMs: 125_000, storyProgress: 350, seedLevel: 10, guardians: 2, cards: 5, card_0: 3, card_76: 1, item_1: 9, item_33: 1,
+            who: 3, member2Who: 0, p1_0_level: 8, p1_0_hp: 300, m0_1: 10, m0_21: 30, p0_3_level: 11, p0_3_hp: 303, m3_1: 13,
+            gil: 123_456, playtimeMs: 125_000, story: 350, seedLevel: 10, guardians: 2, cards: 5, card_0: 3, card_76: 1, item_1: 9, item_33: 1,
         });
-        for (const id of ['member3Who', 'place0_person1_hp', 'magic0_5', 'item_7', 'card_1', 'card_78', 'guardian_1_with']) expect(state.counters).not.toHaveProperty(id);
+        for (const id of ['member3Who', 'p0_1_hp', 'm0_5', 'item_7', 'card_1', 'card_78', 'guardian_1_with']) expect(state.counters).not.toHaveProperty(id);
         expect(state.flagSets?.[FF8_MARKS_SET]?.[450]).toBe(0b10);
+    });
+
+    it.each(Object.entries(FF8_PROGRAM))('FF8-22: is the title while the title’s part is loaded, though the last journey’s %s is still written there', (_, program) => {
+        /* after a Game Over, a reset in a place, and with another disc in than that journey was on */
+        for (const [field, inDrive] of [[75, DISC], [232, DISC], [232, 1]] as const) {
+            const psx = seedFf8Console(program);
+            psx.write(FF8_RAM.field, 2, field);
+            psx.write(FF8_RAM.discInDrive, 1, inDrive);
+            psx.writeU32(FF8_RAM.part, FF8_PART.title);
+            const state = known(psx);
+            expect(state).toMatchObject({ phase: 'title', locationId: FF8_MENUS_ID, position: null });
+            expect(state.counters ?? {}).toEqual({});
+        }
+    });
+
+    it('FF8-22: is the title in the intro before it, and loading on the page a new game begins on and on Game Over', () => {
+        const at = (field: number, part = 0) => {
+            const psx = seedFf8Console();
+            psx.write(FF8_RAM.field, 2, field);
+            psx.writeU32(FF8_RAM.part, part);
+            return known(psx);
+        };
+        expect(at(232, FF8_PART.intro)).toMatchObject({ phase: 'title', locationId: FF8_MENUS_ID });
+        for (const field of [74, 75, FF8_FIRST_FIELD, FF8_FIRST_PLACE - 1]) expect(at(field), `${field}`).toMatchObject({ phase: 'loading', locationId: FF8_MENUS_ID, position: null });
+        expect(at(FF8_FIRST_PLACE)).toMatchObject({ phase: 'in_stage', locationId: `field-${FF8_FIRST_PLACE}` });
     });
 
     it('has the World Map, a fight, a menu and the title apart', () => {
@@ -108,7 +131,7 @@ describe('FF8-02: what is read, and from where', () => {
         expect(known(seedFf8Console(field, world)).locationId).toBe('field-232');
         expect([menu, cards].map(p => known(seedFf8Console(p)).phase)).toEqual(['paused', 'in_stage']);
         const title = seedFf8Console();
-        title.write(FF8_RAM.field, 2, 0);
+        title.writeU32(FF8_RAM.part, FF8_PART.title);
         expect(known(title)).toMatchObject({ phase: 'title', locationId: FF8_MENUS_ID, counters: {}, position: null });
     });
 
@@ -154,7 +177,7 @@ describe('FF8-02: what is read, and from where', () => {
             expect(session?.poll()?.counters).toMatchObject({ who: 3, member2Who: 0, guardian_0_with: 0 });
             pageOf(psx, 0);
             psx.write(recordAt(3) + FF8_SAVE.people.hp, 2, 111);
-            expect(session?.poll()?.counters).toMatchObject({ who: 3, member2Who: 0, place0_person3_hp: 111, place1_person0_hp: 300, guardian_0_with: 0 });
+            expect(session?.poll()?.counters).toMatchObject({ who: 3, member2Who: 0, p0_3_hp: 111, p1_0_hp: 300, guardian_0_with: 0 });
             /* closed again, with the two in the other order */
             list(psx, [0, 3, 0xff]);
             expect(session?.poll()?.counters).toMatchObject({ who: 0, member2Who: 3 });
@@ -187,8 +210,8 @@ describe('FF8-02: what is read, and from where', () => {
             psx.write(recordAt(record) + FF8_SAVE.people.actsAs, 1, who);
             const { counters } = known(psx);
             expect(counters?.member2Who).toBe(who);
-            expect(counters).toMatchObject({ [`place1_person${who}_hp`]: 300 + record, [`place1_person${who}_level`]: 8 + record });
-            if (record !== who) expect(counters).not.toHaveProperty(`place1_person${record}_hp`);
+            expect(counters).toMatchObject({ [`p1_${who}_hp`]: 300 + record, [`p1_${who}_level`]: 8 + record });
+            if (record !== who) expect(counters).not.toHaveProperty(`p1_${record}_hp`);
         });
     });
 
@@ -198,17 +221,17 @@ describe('FF8-02: what is read, and from where', () => {
         psx.write(recordAt(5) + FF8_SAVE.people.actsAs, 1, 8);
         psx.write(recordAt(6) + FF8_SAVE.people.actsAs, 1, FF8_SAVE.party.all);
         const { counters } = known(psx);
-        expect(counters).toMatchObject({ who: 8, place0_person8_hp: 305, gil: 777 });
-        for (const id of ['member2Who', 'member3Who', 'place1_person6_hp', 'place0_person5_hp', 'place1_person0_hp']) expect(counters).not.toHaveProperty(id);
+        expect(counters).toMatchObject({ who: 8, p0_8_hp: 305, gil: 777 });
+        for (const id of ['member2Who', 'member3Who', 'p1_6_hp', 'p0_5_hp', 'p1_0_hp']) expect(counters).not.toHaveProperty(id);
     });
 
     it('FF8-12: leaves HP out while a fight goes on, as the record waits for its end', () => {
         for (const program of [FF8_PROGRAM.battle, FF8_PROGRAM.battleWon]) {
             const { counters } = known(seedFf8Console(program));
-            expect(counters).toMatchObject({ who: 3, place1_person0_level: 8 });
-            for (const id of ['place1_person0_hp', 'place0_person3_hp']) expect(counters).not.toHaveProperty(id);
+            expect(counters).toMatchObject({ who: 3, p1_0_level: 8 });
+            for (const id of ['p1_0_hp', 'p0_3_hp']) expect(counters).not.toHaveProperty(id);
         }
-        expect(known(seedFf8Console(FF8_PROGRAM.menu)).counters?.place1_person0_hp).toBe(300);
+        expect(known(seedFf8Console(FF8_PROGRAM.menu)).counters?.p1_0_hp).toBe(300);
     });
 
     it('FF8-13: a Guardian Force somebody has junctioned is still held', () => {
@@ -253,7 +276,7 @@ describe('FF8-02: what is read, and from where', () => {
         psx.write(FF8_RAM.save + FF8_SAVE.marks.at + FF8_SAVE.seed, 2, 99);
         psx.writeU32(FF8_RAM.save + FF8_SAVE.people.at + FF8_SAVE.people.exp, 5_000_000);
         expect(known(psx).counters).not.toHaveProperty('seedLevel');
-        expect(known(psx).counters?.place1_person0_level).toBe(100);
+        expect(known(psx).counters?.p1_0_level).toBe(100);
     });
 
     it('reads a memory card’s save as it reads the console', () => {
@@ -269,11 +292,11 @@ describe('FF8-02: what is read, and from where', () => {
 });
 
 describe('FF8-03: a read that fails gives no state at all', () => {
-    it.each([['a field', FF8_PROGRAM.field, 8], ['the World Map', FF8_PROGRAM.world, 8]])('in %s, whichever it is', (_, program, count) => {
+    it.each([['a field', FF8_PROGRAM.field, 9], ['the World Map', FF8_PROGRAM.world, 9]])('in %s, whichever it is', (_, program, count) => {
         const { memory } = seedFf8Console(program);
         const { reads, survivors } = readsThatDontAbort(memory, m => readFf8Raw(m));
         expect(reads).toHaveLength(count);
-        expect(reads).toEqual(expect.arrayContaining([FF8_RAM.frames, FF8_RAM.program, FF8_RAM.previousProgram, FF8_RAM.field, FF8_RAM.save, FF8_RAM.discInDrive]));
+        expect(reads).toEqual(expect.arrayContaining([FF8_RAM.frames, FF8_RAM.program, FF8_RAM.previousProgram, FF8_RAM.field, FF8_RAM.save, FF8_RAM.discInDrive, FF8_RAM.part]));
         expect(survivors).toEqual([]);
     });
 });

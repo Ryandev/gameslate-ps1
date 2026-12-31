@@ -35,7 +35,7 @@ export const ff8ScriptedFights = (told: readonly Ff8Told[]): number[] => [
  * Rooms whose fights come later than the story's first step in their town, or where it never sends anybody: by the first
  * letters of the makers' name for them. The first that fits counts, so the school's own rooms come before the school.
  */
-const [SCHOOL_DIVIDED, SCHOOL_ATTACKED, FREE_TO_SAIL, FREE_TO_FLY] = [494, 862, 750, 3300];
+const [SCHOOL_DIVIDED, SCHOOL_ATTACKED, FREE_TO_SAIL, FREE_TO_FLY] = [494, 882, 750, 3300];
 const LATER_ROOMS: readonly { readonly from: number; readonly rooms: readonly string[] }[] = [
     { from: 17, rooms: ['bgmon'] },
     { from: SCHOOL_ATTACKED, rooms: ['bghall1a', 'bghall2a', 'bgkote_2', 'bgkote_3', 'bgkote_5', 'bgroom'] },
@@ -43,19 +43,38 @@ const LATER_ROOMS: readonly { readonly from: number; readonly rooms: readonly st
     { from: FREE_TO_SAIL, rooms: ['cr', 'cw', 'tm'] },
     { from: FREE_TO_FLY, rooms: ['dd', 'sd'] },
 ];
+/** Some of its rooms have the makers' names of the caves under it, where a dream goes long before anybody knows of it. */
+const PANDORA = { place: 'Lunatic Pandora', from: 2502 } as const;
 const TOWN = 2;
-/** Used from the menu, so in no field. */
-const LAMP = { fight: 811, place: 'In the headmaster’s lamp', seen: 205 } as const;
+/** Begun by the menu or on the World Map, so in no field. */
+const ELSEWHERE = [
+    { fight: 811, place: 'In the headmaster’s lamp', seen: 205 },
+    { fight: 712, place: 'Cactuar Island', seen: FREE_TO_FLY },
+] as const;
+/**
+ * Set fights that the story comes to at another time than its step in their field, or than its last in their town: each
+ * with the count it is over at. `guide.disc.test.ts` holds every set fight to what its own script says.
+ */
+const FIGHT_OVER_AT: ReadonlyMap<number, number> = new Map([
+    [28, 135], [79, 542], [147, 387], [363, 4050], [795, 3855], [796, 4000], [810, 3802],
+    ...[309, 310, 311].map((fight): [number, number] => [fight, 1900]),
+    ...[833, 834, 835, 836, 837, 838, 839, 840, 841].map((fight): [number, number] => [fight, 498]),
+]);
 const AFTER_THE_LAST = 5000;
 
-/** From when a field's enemies may be named: one in a set fight once every step there is over, those by chance once the town has first been left behind. */
-function seenIn(fields: readonly Ff8FieldFights[]): (field: Ff8FieldFights, isRandom: boolean) => number {
+type Room = Pick<Ff8FieldFights, 'field' | 'code' | 'place'>;
+/** From when a field's enemies may be named: those of a set fight once it is over, or else every step there; those by chance once the town has first been left behind. */
+export function ff8SeenIn(fields: readonly Room[]): (room: Room, setFight: number | null) => number {
     const townOf = new Map(fields.map(f => [f.field, f.code.slice(0, TOWN)]));
     /* in the story's order, as the steps are */
     const steps = FF8_STEPS.flatMap(({ place, until }) => (place === 'world' ? [] : [{ place, until, town: townOf.get(place) }]));
-    return ({ field, code }, isRandom) => {
+    return ({ field, code, place }, setFight) => {
+        const over = setFight === null ? undefined : FIGHT_OVER_AT.get(setFight);
+        if (over !== undefined) return over;
+        const isRandom = setFight === null;
         const own = steps.filter(s => s.place === field).at(-1)?.until;
         if (own !== undefined && !isRandom) return own;
+        if (place === PANDORA.place && isRandom) return PANDORA.from;
         const later = LATER_ROOMS.find(({ rooms }) => rooms.some(r => code.startsWith(r)))?.from;
         const near = steps.filter(s => s.town === code.slice(0, TOWN));
         return later ?? (isRandom ? near[0] : near.at(-1))?.until ?? AFTER_THE_LAST;
@@ -82,8 +101,8 @@ export interface Ff8FoeSources {
 }
 function kindsOf({ fights, fields, world }: Ff8FoeSources): Kind[] {
     const kinds = new Map<string, Kind>();
-    const meet = (numbers: readonly number[], seen: number, note: (kind: Kind) => void): void => {
-        const foes = [...new Set(numbers.flatMap(n => fights.enemiesIn(n)))].flatMap(enemy => fights.foe(enemy) ?? []);
+    const meet = (enemies: readonly number[], seen: number, note: (kind: Kind) => void): void => {
+        const foes = [...new Set(enemies)].flatMap(enemy => fights.foe(enemy) ?? []);
         for (const foe of foes.filter(f => carries(f) && !NOBODY.includes(f.name))) {
             const kind = kinds.get(sameAs(foe)) ?? { foe, places: new Map(), regions: new Map(), seen };
             kind.seen = Math.min(kind.seen, seen);
@@ -92,15 +111,16 @@ function kindsOf({ fights, fields, world }: Ff8FoeSources): Kind[] {
         }
     };
     const add = (to: Map<string, number>, name: string, from: number): void => { to.set(name, Math.min(to.get(name) ?? from, from)); };
-    const seen = seenIn(fields);
+    const seen = ff8SeenIn(fields);
+    /* on the World Map the places that nobody begins in hold leftovers */
+    const everyone = (fight: number): number[] => [...fights.enemiesIn(fight), ...fights.laterIn(fight)];
     for (const field of fields) {
-        for (const isRandom of [true, false]) {
-            const from = seen(field, isRandom);
-            meet(isRandom ? field.random : field.scripted, from, kind => { add(kind.places, field.place, from); });
-        }
+        const here = (numbers: readonly number[], from: number): void => { meet(numbers.flatMap(everyone), from, kind => { add(kind.places, field.place, from); }); };
+        here(field.random, seen(field, null));
+        for (const fight of field.scripted) here([fight], seen(field, fight));
     }
-    for (const { region, from, numbers } of world) meet(numbers, from, kind => { add(kind.regions, region, from); });
-    meet([LAMP.fight], LAMP.seen, kind => { add(kind.places, LAMP.place, LAMP.seen); });
+    for (const { region, from, numbers } of world) meet(numbers.flatMap(fights.enemiesIn), from, kind => { add(kind.regions, region, from); });
+    for (const { fight, place, seen: from } of ELSEWHERE) meet(fights.enemiesIn(fight), from, kind => { add(kind.places, place, from); });
     return [...kinds.values()].sort((a, b) => a.seen - b.seen);
 }
 
@@ -144,7 +164,7 @@ function factsOf({ foe, places, regions, seen }: Kind, name: string): ActorFacts
     const [card, draws, mugs] = [ff8CardOf(foe.name), listed(named(FF8_SPELLS, foe.draws), MOST_VALUE), listed(named(FF8_ITEMS, foe.mugs), MOST_VALUE)];
     return {
         name,
-        seenWhen: { all: [NOT_ON_THE_TITLE, { counter: 'storyProgress', gte: seen }] },
+        seenWhen: { all: [NOT_ON_THE_TITLE, { counter: 'story', gte: seen }] },
         where: [...(near.length > 0 ? [listed(near, LONGEST_LINE)] : []), ...(countries.length > 0 ? [`World Map: ${listed(countries, LONGEST_LINE)}`] : [])],
         ...(card === -1 ? {} : { picture: ff8FoePicture(card) }),
         stats: [...healthOf(foe), ...(draws === '' ? [] : [{ label: 'Draw', value: draws }]), ...(mugs === '' ? [] : [{ label: 'Mug', value: mugs }])],

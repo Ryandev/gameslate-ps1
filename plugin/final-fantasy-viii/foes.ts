@@ -66,8 +66,10 @@ export function ff8HealthAt({ health: [a = 0, b = 0, c = 0, d = 0] }: Pick<Ff8Fo
 }
 
 export interface Ff8Fights {
-    /** The enemies of a fight, by their number, each once. */
+    /** The enemies a fight begins with, by their number, each once. */
     readonly enemiesIn: (fight: number) => readonly number[];
+    /** Those that come into it later: called, or after the first ones are beaten. */
+    readonly laterIn: (fight: number) => readonly number[];
     readonly foe: (enemy: number) => Ff8Foe | null;
 }
 export function ff8FightsOn(archive: Pick<Ff8Archive, 'battleProgram' | 'read'>): Ff8Fights {
@@ -75,13 +77,16 @@ export function ff8FightsOn(archive: Pick<Ff8Archive, 'battleProgram' | 'read'>)
     const listed = (at: number): Ff8File => ({ lba: program.getUint32(at, true), size: program.getUint32(at + 4, true) });
     const fights = archive.read(listed(LISTED.fights));
     const known = new Map<number, Ff8Foe | null>();
+    const slotsOf = (fight: number, isOn: boolean): number[] => {
+        const row = fights.subarray(fight * FIGHT.bytes, (fight + 1) * FIGHT.bytes);
+        guard(row.length === FIGHT.bytes, `the disc has no fight ${fight}`);
+        const slots = Array.from({ length: FIGHT.slots }, (_, i) => i).filter(i => (((row[FIGHT.enabled] ?? 0) & (0x80 >> i)) !== 0) === isOn);
+        return [...new Set(slots.map(i => (row[FIGHT.enemies + i] ?? 0) - FIGHT.firstEnemy))];
+    };
     return {
-        enemiesIn: fight => {
-            const row = fights.subarray(fight * FIGHT.bytes, (fight + 1) * FIGHT.bytes);
-            guard(row.length === FIGHT.bytes, `the disc has no fight ${fight}`);
-            const here = Array.from({ length: FIGHT.slots }, (_, i) => i).filter(i => ((row[FIGHT.enabled] ?? 0) & (0x80 >> i)) !== 0);
-            return [...new Set(here.map(i => (row[FIGHT.enemies + i] ?? 0) - FIGHT.firstEnemy))];
-        },
+        enemiesIn: fight => slotsOf(fight, true),
+        /* a slot that nobody is in has the first enemy, the makers' own for trying things */
+        laterIn: fight => slotsOf(fight, false).filter(enemy => enemy > 0),
         foe: enemy => {
             const read = known.get(enemy);
             if (read !== undefined) return read;

@@ -1,6 +1,6 @@
 import { guard, type Catalogue, type CatalogueMission, type Condition } from '@mabelguide/sdk';
-import { FF8_CARDS, FF8_COMMON_CARDS, FF8_GUARDIANS, FF8_ITEMS } from './names.js';
-import { ff8CardId, FF8_CARDS_WON_SET, FF8_MARKS_SET, ff8FieldLocation, ff8WayInPinId } from './places.js';
+import { FF8_CARDS, FF8_GUARDIANS, FF8_ITEMS } from './names.js';
+import { ff8CardId, FF8_MARKS_SET, ff8FieldLocation, ff8WayInPinId } from './places.js';
 import { FF8_TOWNS_SHUT } from './steps.js';
 import { ff8Before, FF8_WAYS, ff8WorldsBy } from './world-ways.js';
 
@@ -34,6 +34,8 @@ interface Side {
     /** What it is by on the Map: a way in on the World Map, or a find in a field. */
     readonly way?: number;
     readonly find?: { readonly field: number; readonly key: string };
+    /** What takes this line's place from a later count on: its words would tell too much before. */
+    readonly later?: Pick<Side, 'title' | 'where' | 'detail' | 'from'> & Pick<Side, 'needs' | 'way'>;
 }
 interface Section {
     readonly section: string;
@@ -42,7 +44,7 @@ interface Section {
     readonly sides: readonly Side[];
 }
 
-const fromStory = (gte: number): Condition => ({ counter: 'storyProgress', gte });
+const fromStory = (gte: number): Condition => ({ counter: 'story', gte });
 const mark = (variable: number, bit: number, field: number): Ff8Mark => ({ variable, bit, field });
 const markOf = ({ variable, bit }: Ff8Mark): Condition => ({ bit: { set: FF8_MARKS_SET, index: variable, mask: bit } });
 const numberOf = (names: readonly string[], name: string): number => {
@@ -52,13 +54,8 @@ const numberOf = (names: readonly string[], name: string): number => {
 };
 const joined = (name: string): Condition => ({ has: `guardian_${numberOf(FF8_GUARDIANS, name)}` });
 const held = (name: string): Condition => ({ has: `item_${numberOf(FF8_ITEMS, name)}` });
-/** A card that is held; and a rare one once won, though it was lost again or made into something. The game keeps no such mark for the others. */
-function won(name: string): Condition {
-    const card = numberOf(FF8_CARDS, name);
-    if (card < FF8_COMMON_CARDS) return { has: ff8CardId(card) };
-    const rare = card - FF8_COMMON_CARDS;
-    return { any: [{ has: ff8CardId(card) }, { bit: { set: FF8_CARDS_WON_SET, index: rare >> 3, mask: 1 << (rare & 7) } }] };
-}
+/** The game also keeps a list of the rare ones once won, which no run has shown. */
+const heldCard = (name: string): Condition => ({ has: ff8CardId(numberOf(FF8_CARDS, name)) });
 
 /* when each can first be done, by the story's count */
 const [EXAM_CAR, NEW_ROOM, ORDERS, TIMBER] = [40, 175, 180, 235];
@@ -86,7 +83,7 @@ const GUARDIANS: readonly Side[] = [
     { id: 'tonberry', title: 'Beat twenty Tonberries', where: 'Centra Ruins', reward: 'Tonberry', from: MOVING, way: 16, done: joined('Tonberry'), detail: 'They are all over the first rooms. Their king comes right after the twentieth, so save after the eighteenth. The count is kept if you go out for more time.' },
     { id: 'doomtrain', title: 'Call the train with a ring', where: 'The ring lies in Tears’ Point; use it anywhere', needs: 'Solomon Ring, and six each of Malboro Tentacle, Steel Pipe and Remedy+', reward: 'Doomtrain', from: ESTHAR, way: 31, done: joined('Doomtrain'), detail: 'Tentacles come from Malboros or their cards, pipes from Wendigos, and Remedy+ from the ability Med LV Up.' },
     { id: 'cactuar', title: 'Catch the giant in the desert', where: 'Cactuar Island, off the south-east of Esthar', reward: 'Cactuar', from: SHIP, done: joined('Cactuar'), detail: 'You see it duck in and out of the sand: walk into it. Water hurts it most. Its needles always do 10,000, so one of you falls each time. Be quick, for it runs when it is weak.' },
-    { id: 'bahamut', title: 'Walk to the light under the sea', where: 'Deep Sea Research Center, the far south-west corner of the world', reward: 'Bahamut', from: SHIP, way: 21, done: joined('Bahamut'), detail: 'Walk only while the light is out. It asks three things: say that you don’t want to fight, then never, and at the last question move down past the two answers to a third that isn’t shown. Two dragons come before it. Wind and holy magic are of use.' },
+    { id: 'bahamut', title: 'Walk to the light under the sea', where: 'Deep Sea Research Center, the far south-west corner of the world', reward: 'Bahamut', from: SHIP, way: 21, done: joined('Bahamut'), detail: 'Walk only while the light is out. It asks three things: say that you don’t want to fight, then never, and at the last question move down past the two answers to a third that isn’t shown. Two dragons come before it, and ice and holy magic hurt them. Nothing hurts the last one more than the rest, and thunder and wind do nothing to it.' },
     { id: 'eden', title: 'Go to the bottom of the sea', where: 'Deep Sea Deposit, under the Research Center', needs: 'The first fight there won; Zell is a help', reward: 'Eden', from: SHIP, way: 21, done: joined('Eden'), detail: `Fly off and land again, and a way down opens. Use one unit of steam on each floor and keep ten for the last panel; with Zell along there are enough. Draw the Guardian Force from what waits there. It is as strong as anything in the game. ${AGAIN}` },
 ];
 
@@ -99,17 +96,17 @@ const MAGAZINES: readonly Side[] = [
     { id: 'weapons_june', title: 'The June weapons magazine', where: 'Missile Base, left by the machine at the gate', reward: 'Weapons Mon Jun', from: 470, done: held('Weapons Mon Jun'), detail: `${WEAPONS('Flame Saber, Gauntlet, Morning Star and Red Scorpion')}` },
     { id: 'weapons_july', title: 'The July weapons magazine', where: 'Balamb Garden, the training center', reward: 'Weapons Mon Jul', from: MOVING, ...shut, find: { field: 215, key: 'other_9_0' }, marks: [mark(450, 4, 215)], done: held('Weapons Mon Jul'), detail: `Take the right-hand way at the fork. It may not lie there before disc 3. ${WEAPONS('Twin Lance, Rising Sun, Bismarck and Crescent Wish')}` },
     { id: 'weapons_august', title: 'The August weapons magazine', where: 'Trabia Garden, just inside the gate', reward: 'Weapons Mon Aug', from: MOVING, ...shut, way: 19, marks: [mark(642, 2, 886)], done: held('Weapons Mon Aug'), detail: `Beside the statue. ${WEAPONS('Punishment, Ehrgeiz, Cardinal and Save the Queen')}` },
-    { id: 'weapons_first', title: 'The very first weapons magazine', where: 'Lunatic Pandora Laboratory, in the third dream there', reward: 'Weapons Mon 1st', from: 1750, lostFrom: 1900, marks: [mark(538, 0x80, 470)], done: held('Weapons Mon 1st'), detail: `Look on the floor while you are the soldier. ${WEAPONS('Shooting Star, Exeter, Strange Vision and Lion Heart, the best there are')}` },
+    { id: 'weapons_first', title: 'The very first weapons magazine', where: 'Lunatic Pandora Laboratory, in the dream there', reward: 'Weapons Mon 1st', from: 1750, lostFrom: 1900, marks: [mark(538, 0x80, 470)], done: held('Weapons Mon 1st'), detail: `Look on the floor while you are the soldier. ${WEAPONS('Shooting Star, Exeter, Strange Vision and Lion Heart, the best there are')}` },
     { id: 'combat_1', title: 'Zell’s first new move', where: 'D-District Prison, in a cell', reward: 'Combat King 001', ...PRISON, find: { field: 965, key: 'other_8_0' }, marks: [mark(451, 1, 965)], done: held('Combat King 001'), detail: `Ask in the cells on each floor.` },
-    { id: 'combat_3', title: 'Zell and the girl with the pigtail', where: 'Balamb', needs: 'Zell in the party', reward: 'Combat King 003', from: MOVING, ...shut, way: 1, marks: [mark(660, 0x40, 108)], done: held('Combat King 003'), detail: `Speak to the girl at the town’s entrance; go in and out until she is there. Then see Zell’s mother, and spend a night at the hotel. On disc 3 at the latest. ${SOLD}` },
+    { id: 'combat_3', title: 'Zell and the girl with the pigtail', where: 'Balamb', needs: 'Zell in the party', reward: 'Combat King 003', from: MOVING, ...shut, way: 1, marks: [mark(660, 0x40, 108)], done: held('Combat King 003'), detail: `Speak to the girl at the town’s entrance; go in and out until she is there. Then see Zell’s mother, and spend a night at the hotel. On disc 3 at the latest.` },
     { id: 'combat_4', title: 'A soldier’s thanks', where: 'Esthar, in the streets', reward: 'Combat King 004', from: ESTHAR, ...shut, way: 26, marks: [mark(683, 4, 408)], done: held('Combat King 004'), detail: `Speak to the wounded soldier once the monsters are in the city. ${SOLD}` },
     { id: 'combat_5', title: 'Zell’s last new move', where: 'Lunatic Pandora', needs: 'The first old key, from the dream in the caves on disc 1', reward: 'Combat King 005', from: 3800, find: { field: 395, key: 'other_9_0' }, marks: [mark(451, 2, 395)], done: held('Combat King 005'), detail: 'Behind the door that the key opens.' },
-    { id: 'pets_1', title: 'A magazine for the dog, from the train', where: 'Timber, the last cabin of the Forest Owls’ train', reward: 'Pet Pals Vol.2', from: TIMBER, lostFrom: 280, find: { field: 895, key: 'line_1_0' }, marks: [mark(536, 0x40, 895)], done: held('Pet Pals Vol.2'), detail: 'Beside the bed. Use it from the menu and the dog learns something new. The pet shop in Timber sells more of them, and the one in Esthar the last two.' },
+    { id: 'pets_1', title: 'A magazine for the dog, from the train', where: 'Timber, the last cabin of the Forest Owls’ train', reward: 'Pet Pals Vol.2', from: TIMBER, lostFrom: 280, find: { field: 895, key: 'line_1_0' }, marks: [mark(536, 0x40, 895)], done: held('Pet Pals Vol.2'), detail: 'Beside the bed. Use it from the menu and the dog learns something new. The pet shop in Timber sells more of them.' },
     { id: 'occult_1', title: 'The first strange magazine', where: 'Balamb Garden, the library', reward: 'Occult Fan I', from: ORDERS, ...shut, find: { field: 147, key: 'line_0_3' }, marks: [mark(661, 2, 147)], detail: 'Look along the shelves. The four of them tell of a train and of things in the sky.' },
     { id: 'occult_2', title: 'The second strange magazine', where: 'Dollet Pub, the owner’s own room', reward: 'Occult Fan II', from: TOWNS, ...shut, way: 3, marks: [mark(536, 0x80, 337)], detail: 'Beat the owner at cards and he shows you his room. Search the pile by the door; go out and in, and search again, until it is there.' },
     { id: 'occult_3', title: 'The third strange magazine', where: 'Fishermans Horizon, the Master Fisherman', reward: 'Occult Fan III', from: FH, ...shut, way: 12, marks: [mark(606, 1, 613)], detail: 'He sits by the water tanks on the way in. Speak to him until he falls asleep, find him in the town after, and say that you are sorry.' },
     { id: 'occult_4', title: 'The fourth strange magazine', where: 'Esthar, the Presidential Palace', reward: 'Occult Fan IV', from: ESTHAR, ...shut, way: 27, marks: [mark(681, 0x40, 533)], detail: 'Speak to one of the guards in the hall a few times: he drops it.' },
-    { id: 'girl_magazine', title: 'Something for Zone', where: 'Timber, the editors’ office', reward: 'Shiva Card', from: TOWNS, ...shut, way: 4, marks: [mark(539, 0x20, 851)], detail: 'A magazine lies in the front room of the office. Keep it until you meet him on the ship on disc 3, and don’t take his money for it.' },
+    { id: 'girl_magazine', title: 'Something for Zone', where: 'Timber, the editors’ office', reward: 'Shiva Card', from: TOWNS, ...shut, way: 4, marks: [mark(539, 0x20, 851)], detail: 'A magazine lies in the front room of the office. Keep it for him: you meet him again much later. Don’t take his money for it.' },
 ];
 
 const CLUB = 'Balamb Garden';
@@ -124,27 +121,27 @@ const CLUB_MEMBERS: readonly Side[] = [
     { id: 'club_king', title: 'Find out who the King is', where: `${CLUB}, your own room`, from: MOVING, ...shut, marks: [mark(475, 0x20, 245)], detail: 'Ask Dr. Kadowaki for a game first. Then rest in your room until somebody wakes you. With all of them beaten, the club comes along on disc 4 and plays for rare cards.' },
 ];
 
-const card = (id: string, name: string, rest: Omit<Side, 'id' | 'done' | 'reward'>): Side => ({ id: `card_${id}`, reward: `${name} Card`, done: won(name), ...rest });
+const card = (id: string, name: string, rest: Omit<Side, 'id' | 'done' | 'reward'>): Side => ({ id: `card_${id}`, reward: `${name} Card`, done: heldCard(name), ...rest });
 const QUEEN = 'Lose the one named here to the Queen of Cards, and let the next town be Dollet: save first, for where she goes is chance. Ask her about her father there.';
 const RARE_CARDS: readonly Side[] = [
     card('quistis', 'Quistis', { title: 'Play her admirer in the cafeteria', where: 'Balamb Garden, the cafeteria', from: 0, detail: 'Three of them sit together at the back.' }),
     card('minimog', 'MiniMog', { title: 'Play the boy who runs round the hall', where: 'Balamb Garden, the hall', from: 0, detail: 'Stand in his way, and press Square.' }),
     card('zell', 'Zell', { title: 'Play Zell’s mother', where: 'Balamb, the Dincht’s', from: NEW_ROOM, way: 1 }),
-    card('seifer', 'Seifer', { title: 'Play the headmaster', where: 'Balamb Garden, his office', from: ORDERS, detail: 'He has it from the morning of your first job. Once he has left the Garden, look for him at Edea’s House.' }),
-    card('angelo', 'Angelo', { title: 'Play Watts', where: 'The Forest Owls’ train', from: TIMBER, detail: 'If you leave the train without it, he has it with him on the White SeeD Ship on disc 3.' }),
+    card('seifer', 'Seifer', { title: 'Play the headmaster', where: 'Balamb Garden, his office', from: ORDERS, detail: 'He has it from the morning of your first job.', later: { from: 912, title: 'Visit the old headmaster for a game of cards', where: 'Edea’s House', way: 18, detail: 'He has left the Garden for good.' } }),
+    card('angelo', 'Angelo', { title: 'Play Watts', where: 'The Forest Owls’ train', from: TIMBER, detail: 'If you leave the train without it, there is a second chance much later.', later: { from: WHITE_SHIP, title: 'Find Watts again on the white ship', where: 'White SeeD Ship', way: 17, detail: 'He still has it, if you never won it.' } }),
     card('siren', 'Siren', { title: 'Play the pub’s owner in Dollet', where: 'Dollet Pub', from: TOWNS, way: 3, detail: 'He plays it in his own room, once you have beaten him in the pub.' }),
-    card('rinoa', 'Rinoa', { title: 'Play the general', where: 'Deling City, Caraway’s Mansion', needs: 'Ifrit Card', from: DELING, way: 8, detail: 'He wants the Ifrit Card: lose it to him, and he plays the other. Win the first back from Martine in Fishermans Horizon.' }),
+    card('rinoa', 'Rinoa', { title: 'Play the general', where: 'Deling City, Caraway’s Mansion', needs: 'Ifrit Card', from: DELING, way: 8, detail: 'He wants the Ifrit Card: lose it to him, and he plays the other.', later: { from: FH, title: 'Win a card from the general, and yours back', where: 'Deling City, Caraway’s Mansion', needs: 'Ifrit Card', way: 8, detail: 'He wants the Ifrit Card: lose it to him, and he plays the other. Martine in Fishermans Horizon has the first one then.' } }),
     card('quezacotl', 'Quezacotl', { title: 'Play the mayor on the sea', where: 'Fishermans Horizon, the Mayor’s Residence', from: 641, way: 12 }),
     card('pandemona', 'Pandemona', { title: 'Play the hotel’s owner in Balamb', where: 'Balamb, outside the hotel', from: TRABIA, way: 1, detail: 'Once the town is free.' }),
     card('selphie', 'Selphie', { title: 'Play Selphie’s friend by the fountain', where: 'Trabia Garden', from: TRABIA, way: 19 }),
     card('edea', 'Edea', { title: 'Play the one behind the house', where: 'Edea’s House', from: 1104, way: 18, detail: 'The rules there are hard, so save first.' }),
-    card('laguna', 'Laguna', { title: 'Play Ellone', where: 'Lunar Base, her room', from: MOON, detail: 'Nobody comes back here later.' }),
+    card('laguna', 'Laguna', { title: 'Play Ellone', where: 'Lunar Base, her room', from: 2534, detail: 'Nobody comes back here later.' }),
     card('alexander', 'Alexander', { title: 'Play Piet', where: 'Lunar Base', from: MOON, detail: 'You need it for the Queen of Cards.' }),
     card('ward', 'Ward', { title: 'Play Dr. Odine', where: 'Esthar, his laboratory or the palace', from: ESTHAR, way: 26 }),
     card('squall', 'Squall', { title: 'Play the president', where: 'Aboard the ship', from: 3606, detail: 'Once he has told you everything and come aboard.' }),
     card('gilgamesh', 'Gilgamesh', { title: 'Play the King of the club', where: 'Balamb Garden', from: MOVING, detail: 'She has it once you know who she is; some say the one before her has it too.' }),
     card('chicobo', 'Chicobo', { title: 'Finish all the chocobo forests', where: 'The Chocobo Sanctuary, east of Trabia', from: MOVING, way: 36, detail: 'It is lent to you for good there, when every forest is done.' }),
-    card('kiros', 'Kiros', { title: 'Make the Queen’s father a first new card', needs: 'MiniMog Card', where: 'The Queen of Cards; then the man in black in Deling City’s shopping street', from: TOWNS, way: 8, detail: QUEEN }),
+    card('kiros', 'Kiros', { title: 'Make the Queen’s father a first new card', needs: 'MiniMog Card', where: 'The Queen of Cards; then the man in black in Deling City’s shopping street', from: DELING, way: 8, detail: QUEEN }),
     card('irvine', 'Irvine', { title: 'Make him a second new card', needs: 'Sacred Card', where: 'The Queen of Cards; then the mayor’s wife in Fishermans Horizon', from: FH, way: 12, detail: QUEEN }),
     card('chubby', 'Chubby Chocobo', { title: 'Make him a third new card', needs: 'Chicobo Card', where: 'The Queen of Cards; then the man on the bench in Balamb Garden', from: MOVING, detail: QUEEN }),
     card('doomtrain', 'Doomtrain', { title: 'Make him a fourth new card', needs: 'Alexander Card', where: 'The Queen of Cards; then the pub’s owner in Timber', from: MOON, way: 4, detail: `${QUEEN} He seldom plays it.` }),
@@ -197,7 +194,7 @@ export const FF8_SIDE_SECTIONS: readonly Section[] = [
     { section: 'Card quests', from: 0, note: 'The club’s members play in order: beat one and look for the next. It is over with disc 3.', sides: CLUB_MEMBERS },
     { section: 'Rare cards', from: 0, note: 'One of each. The Queen of Cards starts at Balamb’s station; her son in Dollet has what you lost to her. What else you miss, the whole card club plays for on disc 4.', sides: RARE_CARDS },
     { section: 'Magazines to find', from: 95, note: 'What each is good for, and where it lies.', sides: MAGAZINES },
-    { section: 'Timber Maniacs', from: EXAM_CAR, note: 'Old copies of a travel magazine. They open pages to read about the man of the dreams.', sides: MANIACS },
+    { section: 'Timber Maniacs', from: EXAM_CAR, note: 'Old copies of a travel magazine. Each opens a page to read at the study panel.', sides: MANIACS },
     { section: 'Chocobo forests', from: MOVING, note: 'Whistle for the small ones with Cross, and change the whistle with Square: one finds, the other calls. With only one left on the ground, speak to it. Then ask its mother to dig.', sides: FORESTS },
     { section: 'Errands', from: TOWNS, note: 'The story asks for none of these.', sides: ERRANDS },
     { section: 'Extra fights', from: SHIP, note: 'For a strong party.', sides: FIGHTS },
@@ -223,7 +220,7 @@ function doneOf({ id, marks = [], needsAll, done }: Side): Condition {
     if (only !== undefined && says.length === 1) return only;
     return needsAll ? { all: says } : { any: says };
 }
-function missionOf(section: string, side: Side): CatalogueMission {
+function missionOf(section: string, side: Side, when?: Condition): CatalogueMission {
     const { id, title, where, needs, reward, detail, from, lostFrom } = side;
     const pins = pinsOf(side);
     return {
@@ -233,11 +230,19 @@ function missionOf(section: string, side: Side): CatalogueMission {
         ...(reward === undefined ? {} : { reward }),
         ...(lostFrom === undefined ? {} : { failed: fromStory(lostFrom) }),
         revealWhen: fromStory(from),
+        ...(when === undefined ? {} : { when }),
         ...(pins === undefined ? {} : { pins }),
     };
 }
 
+/** One line, or two of which the page has one at a time. */
+function missionsOf(section: string, { later, ...side }: Side): CatalogueMission[] {
+    if (later === undefined) return [missionOf(section, side)];
+    const { id, done, reward } = side;
+    return [missionOf(section, side, ff8Before(later.from)), missionOf(section, { ...later, id: `${id}_later`, done, reward }, fromStory(later.from))];
+}
+
 export const FF8_SIDE_MISSIONS: Pick<Catalogue, 'missions' | 'missionSections'> = {
-    missions: FF8_SIDE_SECTIONS.flatMap(({ section, sides }) => sides.map(side => missionOf(section, side))),
+    missions: FF8_SIDE_SECTIONS.flatMap(({ section, sides }) => sides.flatMap(side => missionsOf(section, side))),
     missionSections: FF8_SIDE_SECTIONS.map(({ section, note, from }) => ({ section, note, ...(from === 0 ? {} : { revealWhen: fromStory(from) }) })),
 };

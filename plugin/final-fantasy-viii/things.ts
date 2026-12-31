@@ -7,7 +7,7 @@ import { ff8CardId, FF8_MENUS_ID } from './places.js';
 
 /** Always true: things here come and go, and no ordinary thing's name tells the story. Written once, for every thing says it. */
 export const FF8_ALWAYS: Condition = { any: [{ at: FF8_MENUS_ID }, { not: { at: FF8_MENUS_ID } }] };
-export const FF8_SAFE_TO_NAME: Condition = { ref: 'always' };
+export const FF8_SAFE_TO_NAME: Condition = { ref: 'yes' };
 /** Five, so the longest word of a name fits its tile on a phone. */
 const COLUMNS = 5;
 
@@ -38,7 +38,7 @@ export const FF8_HELD: Catalogue['items'] = [
     /* a rare card is of somebody the player may not have met */
     ...cards.map(({ id, label }, i) => ({ id, label: `${label} Card`, category: 'Cards', icon: ff8CardIcon(i), ...(i < FF8_COMMON_CARDS ? { count: id, revealWhen: FF8_SAFE_TO_NAME } : { revealWhen: { has: id } }) })),
 ];
-export const FF8_HELD_COUNTERS: Catalogue['counters'] = [...KINDS.flatMap(k => k.things), /* of a rare card there is only one */ ...cards.slice(0, FF8_COMMON_CARDS).map(({ id, label }) => ({ id, label: `${label} Card` }))].map(({ id, label }) => ({ id, label: `${label} held`, amount: true as const }));
+export const FF8_HELD_COUNTERS: Catalogue['counters'] = [...KINDS.flatMap(k => k.things), /* of a rare card there is only one */ ...cards.slice(0, FF8_COMMON_CARDS).map(({ id, label }) => ({ id, label: `${label} Card` }))];
 
 const heldSlot = ({ id }: Held): CatalogueSlot => ({ id, when: { has: id } });
 const grid = (id: string, title: string, things: readonly Held[]): NonNullable<Catalogue['inventoryLayouts']>[number] => ({ kind: 'slotGrid', id, title, columns: COLUMNS, count: false, slots: things.map(heldSlot) });

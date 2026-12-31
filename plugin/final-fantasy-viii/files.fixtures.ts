@@ -209,11 +209,13 @@ export interface MadeUpDisc {
     /** The enemies by their number, and who is in each fight, by the fight's. */
     readonly foes?: readonly MadeUpFoe[];
     readonly fights?: Readonly<Record<number, readonly number[]>>;
+    /** Who comes into a fight later, after those it begins with. */
+    readonly joining?: Readonly<Record<number, readonly number[]>>;
     readonly menuPictures?: Uint8Array;
 }
 
 /** A disc's one big file, listed as the game lists it. The first field on it is number 72, which is nobody's place. */
-export function discOf({ fields, names = [['Nowhere']], words = [['Town']], spells = {}, world = {}, foes = [], fights = {}, menuPictures = new Uint8Array(4) }: MadeUpDisc): Ff8Disc {
+export function discOf({ fields, names = [['Nowhere']], words = [['Town']], spells = {}, world = {}, foes = [], fights = {}, joining = {}, menuPictures = new Uint8Array(4) }: MadeUpDisc): Ff8Disc {
     const files: { readonly lba: number; readonly bytes: Uint8Array }[] = [];
     let next = 200;
     const lay = (bytes: Uint8Array): { lba: number; size: number } => {
@@ -243,7 +245,7 @@ export function discOf({ fields, names = [['Nowhere']], words = [['Town']], spel
     const entrances = new Uint8Array(72 * 24);
     for (const [way, field] of Object.entries(world.entrances ?? {})) entrances.set(u16(field), 24 * Number(way) + 6);
     const allFights = new Uint8Array(1024 * 128);
-    for (const [fight, enemies] of Object.entries(fights)) allFights.set(join([0, 0, 0, 0, 0, 0, 0, (0xff00 >> enemies.length) & 0xff], new Uint8Array(0x30), enemies.map(n => n + 0x10)), 128 * Number(fight));
+    for (const [fight, enemies] of Object.entries(fights)) allFights.set(join([0, 0, 0, 0, 0, 0, 0, (0xff00 >> enemies.length) & 0xff], new Uint8Array(0x30), [...enemies, ...(joining[Number(fight)] ?? [])].map(n => n + 0x10)), 128 * Number(fight));
     const battle = new Uint8Array(ENEMIES_AT + 8 * foes.length);
     battle.set(row(lay(allFights)), FIGHTS_AT);
     foes.forEach((foe, i) => { battle.set(row(lay(foeBytes(foe))), ENEMIES_AT + 8 * i); });

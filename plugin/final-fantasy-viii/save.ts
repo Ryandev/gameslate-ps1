@@ -32,8 +32,6 @@ export interface Ff8Save {
     readonly discNeeded: number;
     /** How many of each card, by its number: the common ones, then the rare ones, of which there is one each. */
     readonly cards: readonly number[];
-    /** The rare cards won at least once, a bit each from the lowest. */
-    readonly cardsWon: readonly number[];
     /** The scripts' variables, a byte each. */
     readonly marks: readonly number[];
 }
@@ -101,7 +99,6 @@ export function readFf8Save(save: Bytes): Ff8Save {
             ...upTo(cards.common).map(i => save.readUInt8(cards.at + i) & 0x7f),
             ...upTo(cards.rare).map(i => Number(save.readUInt8(cards.at + cards.common + i) === cards.isHeld)),
         ],
-        cardsWon: upTo(Math.ceil(cards.rare / 8)).map(i => save.readUInt8(cards.at + cards.won + i)),
         marks: upTo(marks.bytes).map(i => save.readUInt8(marks.at + i)),
     };
 }

@@ -58,9 +58,9 @@ export const FF8_WAYS: readonly Way[] = [
 
 const isBefore = (at: number): string => `before${at}`;
 /** A catalogue's names for "the World Map isn't drawn anew yet", which every way in asks. */
-export const FF8_WORLD_CONDITIONS: Readonly<Record<string, Condition>> = Object.fromEntries([...REDRAWN_AT, FF8_TOWNS_SHUT].map(at => [isBefore(at), { not: { counter: 'storyProgress', gte: at } }]));
+export const FF8_WORLD_CONDITIONS: Readonly<Record<string, Condition>> = Object.fromEntries([...REDRAWN_AT, FF8_TOWNS_SHUT].map(at => [isBefore(at), { not: { counter: 'story', gte: at } }]));
 /** True until the story is at `at`. */
-export const ff8Before = (at: number): Condition => (isBefore(at) in FF8_WORLD_CONDITIONS ? { ref: isBefore(at) } : { not: { counter: 'storyProgress', gte: at } });
+export const ff8Before = (at: number): Condition => (isBefore(at) in FF8_WORLD_CONDITIONS ? { ref: isBefore(at) } : { not: { counter: 'story', gte: at } });
 /** The World Map a step on it is on, by the count at which the step is over. */
 export const ff8WorldUntil = (until: number): string => ff8WorldOf(until - 1);
 /** The World Maps that have a way in, each with the count it is left behind at; the last has none, unless the way in goes. */
@@ -70,7 +70,7 @@ export function ff8WorldsBy(way: number): { readonly id: string; readonly before
     return worlds.filter((_, stage) => gone === undefined || (REDRAWN_AT[stage - 1] ?? 0) < gone);
 }
 
-const fromStory = (gte: number): Condition => ({ counter: 'storyProgress', gte });
+const fromStory = (gte: number): Condition => ({ counter: 'story', gte });
 
 /** The field each way in goes to, by the way's number. */
 export function readFf8WayFields(entrances: Uint8Array): number[] {

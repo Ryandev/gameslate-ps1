@@ -1,9 +1,9 @@
 import type { GameState } from '@mabelguide/sdk';
 import type { GamePlugin } from '@mabelguide/sdk/plugin';
-import { FF8_BUILDS, FF8_PROGRAM, type Ff8Build } from './addresses.js';
+import { FF8_BUILDS, FF8_PART, FF8_PROGRAM, type Ff8Build } from './addresses.js';
 import { FF8_TRACKED, type Ff8EvidenceGroup } from './evidence.js';
 import { FF8_COMMON_CARDS, FF8_ITEMS } from './names.js';
-import { ff8CardId, FF8_CARDS_WON_SET, FF8_GAME_ID, FF8_MARKS_SET, FF8_MENUS_ID, ff8FieldLocation, ff8IsWorldField, ff8WorldOf } from './places.js';
+import { ff8CardId, FF8_GAME_ID, FF8_MARKS_SET, FF8_MENUS_ID, ff8FieldLocation, ff8IsNoPlace, ff8IsWorldField, ff8WorldOf } from './places.js';
 import { readFf8Raw, type Ff8Raw } from './raw.js';
 import { ff8PartySize, withFf8Party } from './save.js';
 
@@ -12,8 +12,8 @@ type Tracked = ReadonlySet<Ff8EvidenceGroup>;
 /** Who is in each place of the party, by the game's number for them. */
 export const FF8_WHO_COUNTERS = ['who', 'member2Who', 'member3Who'] as const;
 /** Somebody's level or HP, by the place they have in the party: Inventory has a block for each, in the menu's order. */
-export const ff8PersonCounter = (place: number, who: number, key: 'level' | 'hp'): string => `place${place}_person${who}_${key}`;
-export const ff8SpellCounter = (who: number, spell: number): string => `magic${who}_${spell}`;
+export const ff8PersonCounter = (place: number, who: number, key: 'level' | 'hp'): string => `p${place}_${who}_${key}`;
+export const ff8SpellCounter = (who: number, spell: number): string => `m${who}_${spell}`;
 /** Who has junctioned a Guardian Force, by their number. */
 export const ff8JunctionCounter = (guardian: number): string => `guardian_${guardian}_with`;
 
@@ -68,7 +68,7 @@ function countersOf(raw: Ff8Raw, tracked: Tracked): Record<string, number> {
     return {
         ...(tracked.has('gil') ? { gil: save.gil } : {}),
         ...(tracked.has('playtime') ? { playtimeMs: save.seconds * 1000 } : {}),
-        ...(tracked.has('story') ? { storyProgress: save.story } : {}),
+        ...(tracked.has('story') ? { story: save.story } : {}),
         /* none until the exam is passed */
         ...(tracked.has('seed') && save.seedLevel > 0 ? { seedLevel: save.seedLevel } : {}),
         ...(tracked.has('items') ? ofItems(save.items) : {}),
@@ -80,11 +80,7 @@ function countersOf(raw: Ff8Raw, tracked: Tracked): Record<string, number> {
 }
 
 function flagSetsOf({ save }: Ff8Raw, tracked: Tracked): Pick<GameState, 'flagSets'> {
-    const sets = {
-        ...(tracked.has('finds') ? { [FF8_MARKS_SET]: [...save.marks] } : {}),
-        ...(tracked.has('cardsWon') ? { [FF8_CARDS_WON_SET]: [...save.cardsWon] } : {}),
-    };
-    return Object.keys(sets).length > 0 ? { flagSets: sets } : {};
+    return tracked.has('finds') ? { flagSets: { [FF8_MARKS_SET]: [...save.marks] } } : {};
 }
 
 /** The numbers left out are ones the game never sets while somebody plays. */
@@ -108,11 +104,15 @@ const nowhere = (phase: 'title' | 'loading', asOf: number): GameState => ({ phas
 
 /** The state, or null when what is running isn't known, or isn't proven yet. */
 export function ff8State(raw: Ff8Raw, asOf: number, tracked: Tracked = FF8_TRACKED): GameState | null {
+    if (!tracked.has('place')) return null;
+    /* after a Game Over or a reset the last journey's numbers are all still there, its field and its program too */
+    if (raw.part === FF8_PART.title) return nowhere('title', asOf);
     const phase = PHASES.get(raw.program);
-    if (phase === undefined || !tracked.has('place')) return null;
-    /* the title is shown by the field's program before any field is asked for */
-    if (raw.program === FF8_PROGRAM.field && raw.field === 0) return nowhere('title', asOf);
+    if (phase === undefined) return null;
     if (isAskingForDisc(raw)) return nowhere('loading', asOf);
+    /* no field at all is the console starting up */
+    if (raw.part === FF8_PART.intro || (raw.program === FF8_PROGRAM.field && raw.field === 0)) return nowhere('title', asOf);
+    if (raw.program === FF8_PROGRAM.field && ff8IsNoPlace(raw.field)) return nowhere('loading', asOf);
     return {
         phase,
         provenance: { source: 'ram', asOf },

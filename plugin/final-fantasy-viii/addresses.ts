@@ -33,11 +33,16 @@ export const FF8_RAM = {
     worldPlayer: 0x800c9868,
     /** Which way they are turned there, 4096 to a turn. */
     worldTurn: 0x800c977a,
+    /** Where each part of the game is put as it takes over: the title's, the intro's, the fields', the World Map's, the fights'. */
+    part: 0x80098000,
     /** Which of the four discs is in the drive. */
     discInDrive: 0x8008a3da,
 } as const;
 
 export const FF8_PROGRAM = { none: 0, field: 1, world: 2, battle: 3, battleTest: 4, battleWon: 5, menu: 6, cards: 8, discChange: 9, scriptMenu: 10 } as const;
+
+/** How the title's part and the intro's begin; the others begin with a table, never with code. */
+export const FF8_PART = { title: 0x27bdffe8, intro: 0x27bdffd0 } as const;
 
 /** Inside `FF8_RAM.save`. */
 export const FF8_SAVE = {
@@ -65,7 +70,7 @@ export const FF8_SAVE = {
     /** Which of the field's people each one in the party is. */
     walkers: 0xc2,
     /** How many of each common card, then for each rare one where it is: this number is the player. */
-    cards: { at: 0x12e0, common: 77, rare: 33, isHeld: 0xf0, won: 0x6e },
+    cards: { at: 0x12e0, common: 77, rare: 33, isHeld: 0xf0 },
 } as const;
 
 /** One of a field's people. A place is in 4096ths. */
