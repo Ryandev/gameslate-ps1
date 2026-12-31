@@ -1,4 +1,5 @@
 import { guard, guardNotNull } from '@mabelguide/sdk';
+import type { MeshFaces } from '../../world-drawing/face-mesh.js';
 import { SH_BLOCK_M, type ShPart, type ShPieces, type ShPlacedPiece } from './block.js';
 import { shSquareId, type ShSet, type ShWorld } from './block-sets.js';
 import type { ShDrawnSquare } from './floors.js';
@@ -9,15 +10,7 @@ import type { ShTile } from './textures.js';
  * Every face of a floor that can be seen from above, put where it belongs. A street has over a hundred thousand, and
  * this runs in the app's sandbox, so they are kept as plain lists of numbers.
  */
-export interface ShFaces {
-    readonly count: number;
-    /** x, y and z of four corners, drawn as 0 1 2 and 2 1 3. */
-    readonly at: Float32Array;
-    /** u and v of the four, in dots of the picture. */
-    readonly uv: Uint8Array;
-    readonly tile: Uint16Array;
-    /** Which of the floor's squares it is in. */
-    readonly square: Uint16Array;
+export interface ShFaces extends MeshFaces {
     readonly tiles: readonly ShTile[];
 }
 

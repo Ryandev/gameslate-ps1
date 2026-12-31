@@ -30,6 +30,8 @@ import { seedFf7Console } from './final-fantasy-vii/console.fixtures.js';
 import { LOM_ADDR_GAME_STATE, LOM_ADDR_PRIMARY_OVERLAY, LOM_OVERLAY_TITLE, LOM_US_BUILD } from './legend-of-mana/addresses.js';
 import { seedReadyHero } from './legend-of-mana/source.fixtures.js';
 import plugin from './live.js';
+import { MGS_BUILDS, MGS_RAM } from './metal-gear-solid/addresses.js';
+import { seedMgsConsole } from './metal-gear-solid/console.fixtures.js';
 import { RE2_BUILDS } from './resident-evil-2/addresses.js';
 import { seedRe2Console } from './resident-evil-2/console.fixtures.js';
 import { SH_BUILDS, SH_GAME_STATE, SH_SYS_STATE } from './silent-hill/addresses.js';
@@ -120,6 +122,11 @@ const SCREENS: Readonly<Record<string, readonly Screen[]>> = {
         ['boot', 'title', () => consolePsx(SH_BUILDS[0]?.id ?? '')],
         ['title', 'title', () => seedShConsole(SH_GAME_STATE.title)],
         ['a save loading', 'loading', () => seedShConsole(SH_GAME_STATE.loading, SH_SYS_STATE.play, SH_GAME_STATE.loadMenu)],
+    ],
+    'metal-gear-solid': [
+        ...MGS_BUILDS.map((build, disc): Screen => [`boot, disc ${disc + 1}`, 'title', () => consolePsx(build.id)]),
+        ['title', 'title', () => seedMgsConsole('title')],
+        ['a save loading', 'title', () => change(seedMgsConsole('title'), psx => psx.writeU32(MGS_RAM.loading, 1))],
     ],
     'resident-evil-2': RE2_BUILDS.flatMap((build, disc): readonly Screen[] => [
         [`boot, disc ${disc + 1}`, 'title', () => consolePsx(build.id)],

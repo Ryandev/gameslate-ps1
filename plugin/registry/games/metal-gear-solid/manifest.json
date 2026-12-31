@@ -1,0 +1,218 @@
+{
+  "schemaVersion": 1,
+  "gameId": "metal-gear-solid",
+  "requiresStateSchema": 2,
+  "title": "Metal Gear Solid",
+  "capabilities": [
+    "location",
+    "map_2d",
+    "inventory",
+    "objectives",
+    "stats",
+    "chat_chips"
+  ],
+  "locations": {
+    "loading_dock": {
+      "name": "Loading Dock",
+      "reachedWhen": {
+        "counter": "story",
+        "gte": 9
+      }
+    },
+    "heliport": {
+      "name": "Heliport",
+      "reachedWhen": {
+        "counter": "story",
+        "gte": 19
+      }
+    },
+    "tank_hangar": {
+      "name": "Tank Hangar",
+      "reachedWhen": {
+        "counter": "story",
+        "gte": 64
+      }
+    },
+    "holding_cells": {
+      "name": "Holding Cells",
+      "reachedWhen": {
+        "counter": "story",
+        "gte": 21
+      }
+    },
+    "medical_room": {
+      "name": "Medical Room",
+      "reachedWhen": {
+        "counter": "story",
+        "gte": 158
+      }
+    },
+    "armory": {
+      "name": "Armory",
+      "reachedWhen": {
+        "counter": "story",
+        "gte": 37
+      }
+    },
+    "armory_south": {
+      "name": "Armory South",
+      "reachedWhen": {
+        "counter": "story",
+        "gte": 39
+      }
+    },
+    "canyon": {
+      "name": "Canyon",
+      "reachedWhen": {
+        "counter": "story",
+        "gte": 65
+      }
+    },
+    "warhead_storage": {
+      "name": "Nuclear Warhead Storage Building",
+      "reachedWhen": {
+        "counter": "story",
+        "gte": 70
+      }
+    },
+    "laboratory": {
+      "name": "Laboratory",
+      "reachedWhen": {
+        "counter": "story",
+        "gte": 78
+      }
+    },
+    "laboratory_corridor": {
+      "name": "Laboratory Corridor",
+      "reachedWhen": {
+        "counter": "story",
+        "gte": 76
+      }
+    },
+    "commanders_room": {
+      "name": "Commander’s Room",
+      "reachedWhen": {
+        "counter": "story",
+        "gte": 133
+      }
+    },
+    "caves": {
+      "name": "Caves",
+      "reachedWhen": {
+        "counter": "story",
+        "gte": 143
+      }
+    },
+    "underground_passage": {
+      "name": "Underground Passage",
+      "reachedWhen": {
+        "counter": "story",
+        "gte": 148
+      }
+    },
+    "tower_a": {
+      "name": "Communication Tower A",
+      "reachedWhen": {
+        "counter": "story",
+        "gte": 174
+      }
+    },
+    "tower_a_roof": {
+      "name": "Communication Tower A, roof",
+      "reachedWhen": {
+        "counter": "story",
+        "gte": 176
+      }
+    },
+    "tower_a_wall": {
+      "name": "Communication Tower A, wall"
+    },
+    "walkway": {
+      "name": "Walkway",
+      "reachedWhen": {
+        "counter": "story",
+        "gte": 182
+      }
+    },
+    "tower_b": {
+      "name": "Communication Tower B",
+      "reachedWhen": {
+        "counter": "story",
+        "gte": 185
+      }
+    },
+    "tower_b_lift": {
+      "name": "Communication Tower B, lift"
+    },
+    "tower_b_roof": {
+      "name": "Communication Tower B, roof",
+      "reachedWhen": {
+        "counter": "story",
+        "gte": 188
+      }
+    },
+    "snowfield": {
+      "name": "Snowfield",
+      "reachedWhen": {
+        "counter": "story",
+        "gte": 198
+      }
+    },
+    "blast_furnace": {
+      "name": "Blast Furnace",
+      "reachedWhen": {
+        "counter": "story",
+        "gte": 206
+      }
+    },
+    "cargo_lift": {
+      "name": "Cargo Elevator",
+      "reachedWhen": {
+        "counter": "story",
+        "gte": 207
+      }
+    },
+    "warehouse": {
+      "name": "Warehouse",
+      "reachedWhen": {
+        "counter": "story",
+        "gte": 212
+      }
+    },
+    "warehouse_north": {
+      "name": "Warehouse North",
+      "reachedWhen": {
+        "counter": "story",
+        "gte": 221
+      }
+    },
+    "underground_base": {
+      "name": "Underground Base",
+      "reachedWhen": {
+        "counter": "story",
+        "gte": 236
+      }
+    },
+    "supply_route": {
+      "name": "Supply Route",
+      "reachedWhen": {
+        "counter": "story",
+        "gte": 258
+      }
+    },
+    "escape_route": {
+      "name": "Escape Route",
+      "reachedWhen": {
+        "counter": "story",
+        "gte": 286
+      }
+    },
+    "elsewhere": {
+      "name": "Shadow Moses"
+    },
+    "menus": {
+      "name": "Menus"
+    }
+  },
+  "items": {}
+}

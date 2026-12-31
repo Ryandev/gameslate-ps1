@@ -17,6 +17,7 @@ const OWN_SWEEP: Readonly<Record<string, string>> = {
     'chrono-cross': 'chrono-cross/walkthrough.test.ts, CC-25',
     'chrono-trigger': 'chrono-trigger/source.test.ts, CT-31',
     'final-fantasy-vii': 'final-fantasy-vii/guide.test.ts, FF7-09',
+    'metal-gear-solid': 'metal-gear-solid/guide.test.ts, MGS-21 and MGS-23',
     'vagrant-story': 'vagrant-story/walkthrough.test.ts, VS-24 and VS-26',
 };
 

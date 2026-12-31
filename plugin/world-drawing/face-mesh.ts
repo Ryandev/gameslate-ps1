@@ -1,5 +1,4 @@
-import type { ShFaces } from './faces.js';
-import { SH_ATLAS_MARGIN, SH_WHITE, type ShAtlas } from './textures.js';
+import { ATLAS_MARGIN, ATLAS_WHITE, type Atlas, type AtlasTile } from './face-atlas.js';
 
 /*
  * A floor's faces as the Map's own mesh (GS3D version 3, `gs3d.js` of the sdk), each triangle with the square it is in.
@@ -13,12 +12,24 @@ const MAX_SHORT = 65_535;
 const HELD = 2;
 const WHITE = 0xffffffff;
 /** The app never draws the outer hundredth of a tile, so each is counted from a little outside itself. */
-const OUTSIDE = SH_ATLAS_MARGIN - 1;
+const OUTSIDE = ATLAS_MARGIN - 1;
 /** Into the dot, clear of the line between it and the one before. */
 const INTO_DOT = 0.25;
 
+export interface MeshFaces {
+    readonly count: number;
+    /** x, y and z of four corners, drawn as 0 1 2 and 2 1 3. */
+    readonly at: Float32Array;
+    /** u and v of the four, in dots of the picture. */
+    readonly uv: ArrayLike<number>;
+    readonly tile: Uint16Array;
+    /** Which of the floor's squares, or cells, it is in. */
+    readonly square: Uint16Array;
+    readonly tiles: readonly AtlasTile[];
+}
+
 /** A level rectangle of one colour, in a square. */
-export interface ShPlate {
+export interface FacePlate {
     readonly square: number;
     readonly left: number;
     readonly near: number;
@@ -26,9 +37,9 @@ export interface ShPlate {
     readonly far: number;
     readonly y: number;
 }
-export interface ShPlates {
+export interface FacePlates {
     readonly colour: readonly [red: number, green: number, blue: number];
-    readonly list: readonly ShPlate[];
+    readonly list: readonly FacePlate[];
 }
 
 interface Out {
@@ -73,7 +84,7 @@ function writeCells(bytes: Uint8Array, start: number, cells: readonly number[], 
     }
 }
 
-export function shWorldMesh(faces: ShFaces, atlas: ShAtlas, plates: ShPlates, names: readonly string[]): Uint8Array {
+export function faceMesh(faces: MeshFaces, atlas: Pick<Atlas, 'spots'>, plates: FacePlates, names: readonly string[]): Uint8Array {
     const opaque: number[] = [];
     const seeThrough: number[] = [];
     const cells: { readonly opaque: number[]; readonly seeThrough: number[] } = { opaque: [], seeThrough: [] };
@@ -109,7 +120,7 @@ export function shWorldMesh(faces: ShFaces, atlas: ShAtlas, plates: ShPlates, na
     return bytes.subarray(0, length);
 }
 
-function writeFaces(out: Out, faces: ShFaces, atlas: ShAtlas): void {
+function writeFaces(out: Out, faces: MeshFaces, atlas: Pick<Atlas, 'spots'>): void {
     const tiles = faces.tiles.map((tile, i): Tile & { u: number; v: number } => {
         const spot = atlas.spots[i] ?? { x: 0, y: 0 };
         return { left: spot.x - OUTSIDE, top: spot.y - OUTSIDE, width: tile.right - tile.left + 1 + 2 * OUTSIDE, height: tile.bottom - tile.top + 1 + 2 * OUTSIDE, u: tile.left - OUTSIDE, v: tile.top - OUTSIDE };
@@ -123,10 +134,10 @@ function writeFaces(out: Out, faces: ShFaces, atlas: ShAtlas): void {
     }
 }
 
-function writePlates(out: Out, start: number, { colour, list }: ShPlates): void {
+function writePlates(out: Out, start: number, { colour, list }: FacePlates): void {
     const [red, green, blue] = colour;
     const paint = ((0xff << 24) | (blue << 16) | (green << 8) | red) >>> 0;
-    const tile: Tile = { left: SH_WHITE.x, top: SH_WHITE.y, width: SH_WHITE.side, height: SH_WHITE.side };
+    const tile: Tile = { left: ATLAS_WHITE.x, top: ATLAS_WHITE.y, width: ATLAS_WHITE.side, height: ATLAS_WHITE.side };
     list.forEach(({ left, near, right, far, y }, i) => {
         [[left, near], [right, near], [left, far], [right, far]].forEach(([x = 0, z = 0], k) => {
             put(out, start + (4 * i + k) * WORDS, [x, y, z, 0.5, 0.5, paint], tile);

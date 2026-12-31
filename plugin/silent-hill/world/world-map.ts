@@ -7,7 +7,7 @@ import { shSquareId, type ShSet, type ShSquare, type ShWorld } from './block-set
 import { shFaces, type ShFaces } from './faces.js';
 import { shFloorId, shWorldFloors, type ShDrawnSquare, type ShWorldFloor } from './floors.js';
 import { SH_GRID_M, shDrawnNear, shFillHouses, shGround, shHouses, type ShBounds, type ShGround } from './ground.js';
-import { shWorldMesh } from './mesh.js';
+import { faceMesh } from '../../world-drawing/face-mesh.js';
 import { shOutline, shWalkedOn, type ShOutlined } from './outline.js';
 import { shBySize, shNowhereFloor, shRoomDoors, shRoomsOf } from './nowhere.js';
 import { shSinkHidden } from './overlaps.js';
@@ -151,7 +151,7 @@ function drawFloor(world: ShWorld, set: ShSet, { floor, faces, maps }: { floor: 
     return [
         { kind: 'image', id, purpose: 'atlas', encoding: { format: 'webp', lossless: true }, width: atlas.width, height: atlas.height, pixels: atlas.pixels },
         { kind: 'floorplan', id, drawing },
-        { kind: 'mesh', id, data: shWorldMesh(faces, atlas, { colour: HOUSE_GREY, list: houses }, squares.map(s => s.cell)), atlas: id },
+        { kind: 'mesh', id, data: faceMesh(faces, atlas, { colour: HOUSE_GREY, list: houses }, squares.map(s => s.cell)), atlas: id },
     ];
 }
 

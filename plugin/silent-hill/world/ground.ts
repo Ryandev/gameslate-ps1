@@ -1,5 +1,5 @@
 import type { ShFaces } from './faces.js';
-import type { ShPlate } from './mesh.js';
+import type { FacePlate } from '../../world-drawing/face-mesh.js';
 
 /*
  * What is under the open sky of the streets, seen from above on a grid. In some squares the road has no floor of its own, being
@@ -221,5 +221,5 @@ export function shRectangles({ across, left, near }: ShGround, wanted: (spot: nu
 }
 
 /** The houses of a square, as plates of the mesh. */
-export const shHouses = (ground: ShGround, bounds: ShBounds, square: number): ShPlate[] =>
+export const shHouses = (ground: ShGround, bounds: ShBounds, square: number): FacePlate[] =>
     shRectangles(ground, spot => ground.kind[spot] === HOUSE, bounds).map(box => ({ ...box, square, y: PLATE_Y }));

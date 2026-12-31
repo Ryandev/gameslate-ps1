@@ -1,7 +1,7 @@
 import type { FloorplanDrawingOutput } from '@mabelguide/sdk';
 import { SH_BLOCK_M, type ShBlock } from './block.js';
 import { shSquareId } from './block-sets.js';
-import { shRings, type ShDot, type ShRing } from './contours.js';
+import { gridRings, type GridDot, type GridRing } from '../../world-drawing/grid-edges.js';
 import type { ShDrawnSquare, ShWorldFloor } from './floors.js';
 import { isShRoad, type ShGround } from './ground.js';
 import { shIsOneFrame, shPlaced } from './placing.js';
@@ -43,17 +43,17 @@ const isWalked = (kind: number): boolean => kind === SH_ROAD || kind === SH_FLOO
 const round = (n: number): string => String(Math.round(n * 100) / 100);
 
 /** A square's dots as the drawing's own. */
-function drawnAt({ affine: [a, b, x0, c, d, y0] }: ShWorldFloor, { square, placing }: ShDrawnSquare, spotM: number): (dot: ShDot) => string {
+function drawnAt({ affine: [a, b, x0, c, d, y0] }: ShWorldFloor, { square, placing }: ShDrawnSquare, spotM: number): (dot: GridDot) => string {
     return ([column, row]) => {
         const on = shPlaced(placing, { x: square.x * SH_BLOCK_M + column * spotM, z: square.z * SH_BLOCK_M + row * spotM });
         return `${round(a * on.x + b * on.z + x0)} ${round(c * on.x + d * on.z + y0)}`;
     };
 }
 
-const lineOf = (dots: readonly ShDot[], at: (dot: ShDot) => string): string => `M${dots.map(at).join('L')}`;
-const shapeOf = (rings: readonly ShRing[], at: (dot: ShDot) => string): string => rings.map(ring => `${lineOf(ring.flatMap(({ dots }, i) => (i === 0 ? dots : dots.slice(1))), at)}Z`).join('');
+const lineOf = (dots: readonly GridDot[], at: (dot: GridDot) => string): string => `M${dots.map(at).join('L')}`;
+const shapeOf = (rings: readonly GridRing[], at: (dot: GridDot) => string): string => rings.map(ring => `${lineOf(ring.flatMap(({ dots }, i) => (i === 0 ? dots : dots.slice(1))), at)}Z`).join('');
 
-function isSmall(ring: ShRing, spots: number): boolean {
+function isSmall(ring: GridRing, spots: number): boolean {
     const dots = ring.flatMap(run => run.dots);
     const across = (of: 0 | 1): number => dots.reduce((most, dot) => Math.max(most, dot[of]), 0) - dots.reduce((least, dot) => Math.min(least, dot[of]), Infinity);
     return Math.max(across(0), across(1)) < spots;
@@ -68,8 +68,8 @@ interface Paths {
     readonly walls: string;
 }
 
-function pathsOf(walkable: ShWalkable, square: number, at: (dot: ShDot) => string, postSpots: number): Paths {
-    const rings = (isIn: (kind: number) => boolean): ShRing[] => shRings(walkable, square, isIn, STRAIGHT);
+function pathsOf(walkable: ShWalkable, square: number, at: (dot: GridDot) => string, postSpots: number): Paths {
+    const rings = (isIn: (kind: number) => boolean): GridRing[] => gridRings(walkable, square, isIn, STRAIGHT);
     /* a post is a hole in the ground he walks on: without it, the ground is whole there */
     const walked = rings(isWalked).filter(ring => !isSmall(ring, postSpots));
     const runs = walked.flat();

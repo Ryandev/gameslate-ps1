@@ -14,6 +14,7 @@ import { CT_REGISTRY_LOCATIONS } from '../plugin/chrono-trigger/places.ts';
 import { FFT_REGISTRY_LOCATIONS } from '../plugin/final-fantasy-tactics/places.ts';
 import { FF7_REGISTRY_LOCATIONS } from '../plugin/final-fantasy-vii/places.ts';
 import { LOM_REGISTRY_LOCATIONS } from '../plugin/legend-of-mana/places.ts';
+import { MGS_REGISTRY_LOCATIONS } from '../plugin/metal-gear-solid/places.ts';
 import { RE2_REGISTRY_LOCATIONS } from '../plugin/resident-evil-2/place-names.ts';
 import { SH_REGISTRY_LOCATIONS } from '../plugin/silent-hill/place-names.ts';
 import { VS_REGISTRY_LOCATIONS } from '../plugin/vagrant-story/places.ts';
@@ -32,7 +33,8 @@ const CommittedSchema = z.object({ locations: z.record(z.object({ reachedWhen: z
  * rule for it imports what plain Node can't load. Tests hold the two the same:
  * castlevania-sotn/story.test.ts (SOTN-102), vagrant-story/source.test.ts (VS-23),
  * legend-of-mana's manual.test.ts (LOM-23), final-fantasy-vii/guide.test.ts (FF7-07),
- * silent-hill/guide.test.ts (SH1-16) and resident-evil-2/map.test.ts (RE2-37).
+ * silent-hill/guide.test.ts (SH1-16), resident-evil-2/map.test.ts (RE2-37) and
+ * metal-gear-solid/guide.test.ts (MGS-30).
  */
 function withReached(gameId: string, places: Locations): Locations {
     const file = new URL(`../plugin/registry/games/${gameId}/manifest.json`, import.meta.url);
@@ -117,6 +119,12 @@ const SPECS = [
         title: 'Final Fantasy IX',
         capabilities: ['location', 'map_2d', 'inventory', 'objectives', 'stats', 'chat_chips'],
         locations: { 'world-map': { name: 'World Map' }, 'world-map-later': { name: 'World Map' }, 'world-map-last': { name: 'World Map' } },
+    },
+    {
+        id: 'metal-gear-solid',
+        title: 'Metal Gear Solid',
+        capabilities: ['location', 'map_2d', 'inventory', 'objectives', 'stats', 'chat_chips'],
+        locations: withReached('metal-gear-solid', named(MGS_REGISTRY_LOCATIONS)),
     },
 ];
 

@@ -87,6 +87,7 @@ const GAMES: Readonly<Record<string, PadNotes>> = {
     'silent-hill': { sets: ['shared'], heldWith: { 'how_buttons/Turn right round': ['R1'] } },
     'resident-evil-2': { sets: ['shared'] },
     'final-fantasy-ix': { sets: ['shared'], heldWith: { 'how_buttons/Run from a battle': ['R1'] } },
+    'metal-gear-solid': { sets: ['shared'] },
 };
 
 const howTo = (pack: GamePack) => {

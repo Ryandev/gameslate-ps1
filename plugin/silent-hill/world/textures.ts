@@ -1,4 +1,5 @@
 import { Bytes, guard } from '@mabelguide/sdk';
+import { emptyAtlas, paintTile, type Atlas, type AtlasSpot, type AtlasTile } from '../../world-drawing/face-atlas.js';
 
 /*
  * The parts of the game's pictures that a floor's faces wear, put together as one, the game's own dots as they are.
@@ -55,74 +56,24 @@ function readPalette({ file, colours, rows, palettes }: Tim, row: number, isSeeT
     });
 }
 
-/** A picture in one palette, and as much of it as the faces use, both ends of it in. */
-export interface ShTile {
+/** A picture in one palette, and as much of it as the faces use. */
+export interface ShTile extends AtlasTile {
     readonly picture: string;
     readonly row: number;
-    readonly isSeeThrough: boolean;
-    left: number;
-    top: number;
-    right: number;
-    bottom: number;
-}
-/** Where a tile's first dot is in the picture made. */
-export interface ShTileSpot {
-    readonly x: number;
-    readonly y: number;
-}
-export interface ShAtlas {
-    readonly width: number;
-    readonly height: number;
-    readonly pixels: Uint8Array;
-    readonly spots: readonly ShTileSpot[];
 }
 
-/** Around each tile its edge once more, so that a dot taken between two is never half another tile's. */
-const EDGE = 1;
-/** Every phone's screen takes a picture this big. */
-const MAX_SIDE = 4096;
-/** Room for the app to count a tile from outside its first dot (`mesh.ts`). */
-export const SH_ATLAS_MARGIN = 4;
-
-function pack(tiles: readonly ShTile[], width: number): { spots: ShTileSpot[]; height: number } {
-    const spots: ShTileSpot[] = [];
-    let [x, y, tallest] = [SH_ATLAS_MARGIN, SH_ATLAS_MARGIN, 0];
-    const order = tiles.map((tile, i) => ({ i, across: tile.right - tile.left + 1 + 2 * EDGE, down: tile.bottom - tile.top + 1 + 2 * EDGE })).sort((a, b) => b.down - a.down || a.i - b.i);
-    for (const { i, across, down } of order) {
-        if (x + across > width - SH_ATLAS_MARGIN) [x, y, tallest] = [SH_ATLAS_MARGIN, y + tallest, 0];
-        spots[i] = { x: x + EDGE, y: y + EDGE };
-        x += across;
-        tallest = Math.max(tallest, down);
-    }
-    return { spots, height: y + tallest + SH_ATLAS_MARGIN };
-}
-
-const within = (n: number, last: number): number => Math.max(0, Math.min(last, n));
-
-function draw(tim: Tim, tile: ShTile, { x, y }: ShTileSpot, out: { readonly words: Uint32Array; readonly width: number }): void {
+function draw(tim: Tim, tile: ShTile, spot: AtlasSpot, atlas: Atlas): void {
     const palette = readPalette(tim, tile.row, tile.isSeeThrough);
     const dots = tim.file.data;
-    for (let down = tile.top - EDGE; down <= tile.bottom + EDGE; down++) {
-        const from = within(within(down, tile.bottom), tim.height - 1) * tim.width;
-        let to = (y + down - tile.top) * out.width + x - EDGE;
-        for (let across = tile.left - EDGE; across <= tile.right + EDGE; across++) {
-            const dot = from + within(across < tile.left ? tile.left : Math.min(across, tile.right), tim.width - 1);
-            const byte = tim.isFourBits ? (dots[tim.dots + (dot >> 1)] ?? 0) >> (4 * (dot & 1)) : (dots[tim.dots + dot] ?? 0);
-            out.words[to++] = palette[tim.isFourBits ? byte & 0xf : byte] ?? 0;
-        }
-    }
+    paintTile(atlas, tile, spot, (across, down) => {
+        const dot = Math.min(down, tim.height - 1) * tim.width + Math.min(across, tim.width - 1);
+        const byte = tim.isFourBits ? (dots[tim.dots + (dot >> 1)] ?? 0) >> (4 * (dot & 1)) : (dots[tim.dots + dot] ?? 0);
+        return palette[tim.isFourBits ? byte & 0xf : byte] ?? 0;
+    });
 }
 
-/** A white corner, for a face with a plain colour of its own. */
-export const SH_WHITE = { x: 0, y: 0, side: 3 } as const;
-
-export function shAtlas(tiles: readonly ShTile[], picture: (name: string) => Uint8Array | null): ShAtlas {
-    const dots = tiles.reduce((all, t) => all + (t.right - t.left + 1 + 2 * EDGE) * (t.bottom - t.top + 1 + 2 * EDGE), 0);
-    const width = Math.min(MAX_SIDE, 2 ** Math.ceil(Math.log2(Math.max(Math.sqrt(dots), 512))));
-    const { spots, height } = pack(tiles, width);
-    guard(height <= MAX_SIDE, () => `a floor of Silent Hill’s world needs a picture ${height} dots high`);
-    const words = new Uint32Array(width * height);
-    for (let y = 0; y < SH_WHITE.side; y++) words.fill(0xffffffff, y * width, y * width + SH_WHITE.side);
+export function shAtlas(tiles: readonly ShTile[], picture: (name: string) => Uint8Array | null): Atlas {
+    const atlas = emptyAtlas(tiles);
     /* the tiles of one picture together, so that each is read once */
     const byPicture = new Map<string, number[]>();
     tiles.forEach((tile, i) => { byPicture.set(tile.picture, [...(byPicture.get(tile.picture) ?? []), i]); });
@@ -131,9 +82,9 @@ export function shAtlas(tiles: readonly ShTile[], picture: (name: string) => Uin
         if (!contents) continue;
         const tim = readTim(contents);
         for (const i of all) {
-            const [tile, spot] = [tiles[i], spots[i]];
-            if (tile && spot) draw(tim, tile, spot, { words, width });
+            const [tile, spot] = [tiles[i], atlas.spots[i]];
+            if (tile && spot) draw(tim, tile, spot, atlas);
         }
     }
-    return { width, height, pixels: new Uint8Array(words.buffer), spots };
+    return atlas;
 }

@@ -1,17 +1,23 @@
-import type { ShWalkable } from './walkable.js';
-
 /*
  * The edges of what a grid says, as lines. Each goes round its shape along the sides of the grid's spots, and is then
  * straightened, so that a wall at a slant is one line and not a stair. A line changes where what is behind it does.
  */
-export type ShDot = readonly [column: number, row: number];
+export interface GridKinds {
+    /** Spots along a square's side. */
+    readonly side: number;
+    /** For each square, a row of `side` spots after another, from its corner. */
+    readonly kinds: readonly Uint8Array[];
+    /** The kind of a spot a step past a square's edge; -1 where nothing drawn is joined to it. */
+    readonly past: (square: number, column: number, row: number) => number;
+}
+export type GridDot = readonly [column: number, row: number];
 /** A length of a shape's edge with one thing behind it all along. */
-export interface ShEdgeRun {
+export interface GridEdgeRun {
     readonly behind: number;
-    readonly dots: readonly ShDot[];
+    readonly dots: readonly GridDot[];
 }
 /** One shape's edge, all the way round. */
-export type ShRing = readonly ShEdgeRun[];
+export type GridRing = readonly GridEdgeRun[];
 
 /** The four sides of a spot, each going round it the same way: where from, where to, and which spot is past it. */
 const SIDES = [
@@ -27,7 +33,7 @@ interface Side {
 }
 
 /** How far a dot is from the line between two others. */
-function offLine([x, z]: ShDot, [ax, az]: ShDot, [bx, bz]: ShDot): number {
+function offLine([x, z]: GridDot, [ax, az]: GridDot, [bx, bz]: GridDot): number {
     const [dx, dz] = [bx - ax, bz - az];
     const length = dx * dx + dz * dz;
     const t = length === 0 ? 0 : Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / length));
@@ -35,7 +41,7 @@ function offLine([x, z]: ShDot, [ax, az]: ShDot, [bx, bz]: ShDot): number {
 }
 
 /** The fewest of a line's own dots that stay this near to all the rest. */
-export function shStraightened(dots: readonly ShDot[], near: number): ShDot[] {
+export function straightened(dots: readonly GridDot[], near: number): GridDot[] {
     const keep = new Uint8Array(dots.length);
     keep[0] = 1;
     keep[dots.length - 1] = 1;
@@ -69,7 +75,7 @@ function follow(start: number, sides: Map<number, Side[]>): { readonly at: numbe
 }
 
 /** Every ring round the spots of a square that `isIn`. What is behind each side is a kind, or -1 for nothing drawn. */
-export function shRings({ side, kinds, past }: ShWalkable, square: number, isIn: (kind: number) => boolean, near: number): ShRing[] {
+export function gridRings({ side, kinds, past }: GridKinds, square: number, isIn: (kind: number) => boolean, near: number): GridRing[] {
     const kind = kinds[square] ?? new Uint8Array(0);
     const wide = side + 1;
     const sides = new Map<number, Side[]>();
@@ -90,8 +96,8 @@ export function shRings({ side, kinds, past }: ShWalkable, square: number, isIn:
                 starts.push(start);
             }
         }
-    const dotAt = (at: number): ShDot => [at % wide, Math.floor(at / wide)];
-    const rings: ShRing[] = [];
+    const dotAt = (at: number): GridDot => [at % wide, Math.floor(at / wide)];
+    const rings: GridRing[] = [];
     for (const start of starts) {
         const ring = follow(start, sides);
         if (ring.length === 0) continue;
@@ -99,7 +105,7 @@ export function shRings({ side, kinds, past }: ShWalkable, square: number, isIn:
         const change = ring.findIndex(({ behind }, i) => behind !== ring[(i + ring.length - 1) % ring.length]?.behind);
         const first = Math.max(0, change);
         const inOrder = [...ring.slice(first), ...ring.slice(0, first)];
-        const runs: { behind: number; dots: ShDot[] }[] = [];
+        const runs: { behind: number; dots: GridDot[] }[] = [];
         for (const { at, behind } of inOrder) {
             const last = runs[runs.length - 1];
             if (last?.behind === behind) last.dots.push(dotAt(at));
@@ -110,18 +116,18 @@ export function shRings({ side, kinds, past }: ShWalkable, square: number, isIn:
         }
         const end = inOrder[0];
         if (end) runs[runs.length - 1]?.dots.push(dotAt(end.at));
-        rings.push(runs.map(({ behind, dots }) => ({ behind, dots: runs.length === 1 ? closed(dots, near) : shStraightened(dots, near) })));
+        rings.push(runs.map(({ behind, dots }) => ({ behind, dots: runs.length === 1 ? closed(dots, near) : straightened(dots, near) })));
     }
     return rings;
 }
 
 /** A ring with one thing behind it has no end to straighten between: it is cut at two of its own corners, far from each other. */
-function closed(dots: readonly ShDot[], near: number): ShDot[] {
+function closed(dots: readonly GridDot[], near: number): GridDot[] {
     const ring = dots.slice(1);
-    const furthest = ([x, z]: ShDot): number => ring.reduce((best, dot, i) => (Math.hypot(dot[0] - x, dot[1] - z) > best.off ? { i, off: Math.hypot(dot[0] - x, dot[1] - z) } : best), { i: 0, off: -1 }).i;
+    const furthest = ([x, z]: GridDot): number => ring.reduce((best, dot, i) => (Math.hypot(dot[0] - x, dot[1] - z) > best.off ? { i, off: Math.hypot(dot[0] - x, dot[1] - z) } : best), { i: 0, off: -1 }).i;
     const first = furthest(ring[0] ?? [0, 0]);
     const second = furthest(ring[first] ?? [0, 0]);
     const from = [...ring.slice(first), ...ring.slice(0, first + 1)];
     const half = (second - first + ring.length) % ring.length;
-    return [...shStraightened(from.slice(0, half + 1), near), ...shStraightened(from.slice(half), near).slice(1)];
+    return [...straightened(from.slice(0, half + 1), near), ...straightened(from.slice(half), near).slice(1)];
 }

@@ -11,6 +11,8 @@ import { ff9Pack } from './final-fantasy-ix/pack.js';
 import { ff9Source } from './final-fantasy-ix/source.js';
 import { fftPack } from './final-fantasy-tactics/pack.js';
 import { fftSource } from './final-fantasy-tactics/source.js';
+import { mgsPack } from './metal-gear-solid/pack.js';
+import { mgsSource } from './metal-gear-solid/source.js';
 import { lomPack } from './legend-of-mana/pack.js';
 import { lomSource } from './legend-of-mana/source.js';
 import { re2Pack } from './resident-evil-2/pack.js';
@@ -24,7 +26,7 @@ import { xenogearsSource } from './xenogears/source.js';
 
 const plugin: PluginModule = {
     id: 'ps1',
-    packs: [ccPack, vsPack, lomPack, sotnPack, fftPack, ctPack, xenogearsPack, ff7Pack, shPack, re2Pack, ff9Pack],
-    sources: [ccSource, vsSource, lomSource, sotnSource, fftSource, ctSource, xenogearsSource, ff7Source, shSource, re2Source, ff9Source],
+    packs: [ccPack, vsPack, lomPack, sotnPack, fftPack, ctPack, xenogearsPack, ff7Pack, shPack, re2Pack, ff9Pack, mgsPack],
+    sources: [ccSource, vsSource, lomSource, sotnSource, fftSource, ctSource, xenogearsSource, ff7Source, shSource, re2Source, ff9Source, mgsSource],
 };
 export default plugin;

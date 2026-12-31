@@ -1,0 +1,280 @@
+{
+  "gameId": "metal-gear-solid",
+  "title": "Metal Gear Solid",
+  "builds": [
+    {
+      "id": "SLUS-00594.b8fabd8e",
+      "label": "US disc 1 (SLUS_005.94)",
+      "verification": "shared_save"
+    },
+    {
+      "id": "SLUS-00776.b8fabd8e",
+      "label": "US disc 2 (SLUS_007.76)",
+      "verification": "shared_save"
+    }
+  ],
+  "map": {
+    "status": "partial",
+    "assetSource": "local_rom",
+    "geometry": "textured_2d",
+    "layers": "multi_floor",
+    "actors": {
+      "enemies": "dots",
+      "npcs": "none",
+      "rivalsOrPlayers": "none"
+    }
+  },
+  "vitals": [
+    "life",
+    "cardLevel",
+    "weapon",
+    "item",
+    "alert",
+    "playtimeMs"
+  ],
+  "icons": "rom",
+  "reference": [
+    "how_to_play",
+    "fights",
+    "things"
+  ],
+  "links": [],
+  "features": {
+    "map.follow": {
+      "state": "yes"
+    },
+    "map.notes": {
+      "state": "yes"
+    },
+    "map.render": {
+      "state": "yes",
+      "seen": "Seen in the app, on a phone and an iPad, on game states from the run and on ones made for it."
+    },
+    "map.outline": {
+      "state": "yes",
+      "seen": "Seen in the app, on a phone and an iPad, on game states from the run and on ones made for it."
+    },
+    "map.hybrid": {
+      "state": "no"
+    },
+    "map.tilt3d": {
+      "state": "no"
+    },
+    "map.rotate": {
+      "state": "yes",
+      "seen": "Every map turns with two fingers, in every game."
+    },
+    "map.heightShading": {
+      "state": "no"
+    },
+    "map.floors": {
+      "state": "yes",
+      "seen": "Seen in the app, on a phone and an iPad, on game states from the run and on ones made for it."
+    },
+    "map.floorNames": {
+      "state": "partial",
+      "note": "The Storage Building’s are named as in the game. The others have a number, or a name for what they are."
+    },
+    "map.floorsBelow": {
+      "state": "no"
+    },
+    "map.wholeMap": {
+      "state": "no"
+    },
+    "map.everyArea": {
+      "state": "partial",
+      "note": "29 places. The fight on top of the machine near the end and the drive after it have no map."
+    },
+    "map.playerPosition": {
+      "state": "yes",
+      "seen": "Compared with the game’s own screen in runs of both discs."
+    },
+    "map.playerHeading": {
+      "state": "yes",
+      "seen": "Compared with the game’s own screen in runs of both discs."
+    },
+    "map.fogOfWar": {
+      "state": "no"
+    },
+    "map.secretAreasHidden": {
+      "state": "no"
+    },
+    "map.enemies": {
+      "state": "partial",
+      "note": "Only while the game’s own radar would show them: never on Hard or Extreme, nor in an alert. Seen on both discs."
+    },
+    "map.enemyPictures": {
+      "state": "no"
+    },
+    "map.enemyHealthBars": {
+      "state": "no"
+    },
+    "map.enemyTips": {
+      "state": "no"
+    },
+    "map.bosses": {
+      "state": "no"
+    },
+    "map.bossTips": {
+      "state": "no"
+    },
+    "map.people": {
+      "state": "no"
+    },
+    "map.rivals": {
+      "state": "na"
+    },
+    "map.items": {
+      "state": "partial",
+      "note": "What the game puts out at that point of the story. What people give has no pin."
+    },
+    "map.exits": {
+      "state": "yes",
+      "seen": "Seen in the app, on a phone and an iPad, on game states from the run and on ones made for it."
+    },
+    "map.stairLinks": {
+      "state": "no"
+    },
+    "map.pointsOfInterest": {
+      "state": "partial",
+      "note": "Card doors with the level they ask for, cameras, mines and the switchboard."
+    },
+    "map.clearsFound": {
+      "state": "partial",
+      "note": "By the mark the game leaves. Two things were seen taken in runs, one on each disc."
+    },
+    "map.nextMarked": {
+      "state": "partial",
+      "note": "For the steps that are about one spot, 25 of them."
+    },
+    "map.routes": {
+      "state": "no"
+    },
+    "items.carried": {
+      "state": "yes",
+      "seen": "Compared with the game’s own screen in runs of both discs."
+    },
+    "items.equipment": {
+      "state": "yes",
+      "seen": "Compared with the game’s own screen in runs of both discs."
+    },
+    "items.counts": {
+      "state": "yes",
+      "seen": "Compared with the game’s own screen in runs of both discs."
+    },
+    "items.vitals": {
+      "state": "yes",
+      "seen": "Compared with the game’s own screen in runs of both discs."
+    },
+    "items.level": {
+      "state": "na"
+    },
+    "items.gamePictures": {
+      "state": "yes",
+      "seen": "The game’s own pictures, made from the player’s disc and seen in the app."
+    },
+    "items.details": {
+      "state": "no"
+    },
+    "items.whereToFind": {
+      "state": "partial",
+      "note": "Reference says where one lies, for most weapons and items."
+    },
+    "items.showOnMap": {
+      "state": "no"
+    },
+    "missions.main": {
+      "state": "partial",
+      "note": "The story’s chapters stand in for a list of missions: the walkthrough ticks them as you go."
+    },
+    "missions.walkthrough": {
+      "state": "partial",
+      "note": "The whole story. When a step ends comes from the disc’s own scripts; no whole story was played beside it yet."
+    },
+    "missions.side": {
+      "state": "na"
+    },
+    "missions.optionalBosses": {
+      "state": "na"
+    },
+    "missions.requirements": {
+      "state": "no"
+    },
+    "missions.collectibles": {
+      "state": "no"
+    },
+    "missions.showOnMap": {
+      "state": "no"
+    },
+    "missions.timeline": {
+      "state": "na"
+    },
+    "ref.controls": {
+      "state": "yes",
+      "seen": "Seen in the app, on a phone and an iPad, on game states from the run and on ones made for it."
+    },
+    "ref.controllerPicture": {
+      "state": "yes",
+      "seen": "Seen in the app, on a phone and an iPad, on game states from the run and on ones made for it."
+    },
+    "ref.onScreen": {
+      "state": "no"
+    },
+    "ref.howToPlay": {
+      "state": "yes",
+      "seen": "Seen in the app, on a phone and an iPad, on game states from the run and on ones made for it."
+    },
+    "ref.moves": {
+      "state": "no"
+    },
+    "ref.moveButtons": {
+      "state": "no"
+    },
+    "ref.enemies": {
+      "state": "partial",
+      "note": "Each big fight, once you come to it. Ordinary guards have no page."
+    },
+    "ref.enemyPictures": {
+      "state": "no"
+    },
+    "ref.enemyWeaknesses": {
+      "state": "partial",
+      "note": "In how to win each fight."
+    },
+    "ref.enemyFilters": {
+      "state": "no"
+    },
+    "ref.storySoFar": {
+      "state": "no"
+    },
+    "ref.backstory": {
+      "state": "no"
+    },
+    "ref.people": {
+      "state": "no"
+    },
+    "ref.fillsInAsYouPlay": {
+      "state": "yes",
+      "seen": "Seen in the app, on a phone and an iPad, on game states from the run and on ones made for it."
+    },
+    "chat.knowsYourGame": {
+      "state": "partial",
+      "note": "The place, the difficulty, Life and the card’s level, as read on both discs."
+    },
+    "chat.suggestions": {
+      "state": "yes",
+      "seen": "Seen in the app, on a phone and an iPad, on game states from the run and on ones made for it."
+    },
+    "chat.hints": {
+      "state": "no"
+    }
+  },
+  "pictures": [],
+  "notInGameReasons": {
+    "map.rivals": "Nobody races you",
+    "items.level": "Snake has no level; the ID card’s is shown with the items",
+    "missions.side": "The story is the only mission",
+    "missions.optionalBosses": "Every fight belongs to the story",
+    "missions.timeline": "Nothing in the game happens at a set time"
+  }
+}

@@ -1,3 +1,4 @@
+import type { GridKinds } from '../../world-drawing/grid-edges.js';
 import { SH_BLOCK_M, shFloorRuns, shHeightOf, type ShBlock } from './block.js';
 import { shSquareId, type ShSquare } from './block-sets.js';
 
@@ -39,14 +40,8 @@ export interface ShWalkSquare {
     /** What he can walk on into from it lies next to it on the floor too. */
     readonly isJoined: (next: ShSquare) => boolean;
 }
-export interface ShWalkable {
-    /** Spots along a square's side. */
-    readonly side: number;
-    /** For each square, a row of `side` spots after another, from its corner: one of the kinds above. */
-    readonly kinds: readonly Uint8Array[];
-    /** The kind of a spot a step past a square's edge; -1 where nothing drawn is joined to it. */
-    readonly past: (square: number, column: number, row: number) => number;
-}
+/** Each spot is one of the kinds above. */
+export type ShWalkable = GridKinds;
 
 interface Heights {
     readonly height: Float32Array;
