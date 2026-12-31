@@ -10,8 +10,7 @@ const { catalogue } = ff7Pack;
 const LATE = 1998;
 
 /** The rows of a list at this point of the story. */
-function rowsAt(id: string, state: GameState): CollectibleEntry[] {
-    const ctx = createEvaluationContext(catalogue, state);
+function rowsAt(id: string, state: GameState, ctx = createEvaluationContext(catalogue, state)): CollectibleEntry[] {
     return (catalogue.collectibles.find(s => s.id === id)?.entries ?? []).filter(e => e.when && evaluate(e.when, state, ctx) === 'met');
 }
 function found(id: string, state: GameState): string[] {
@@ -97,8 +96,10 @@ describe('Final Fantasy VII: things to hunt, with what is left', () => {
     it('FF7-43: has one row for each thing at every point of the story, whatever is beaten', () => {
         const beaten: readonly Readonly<Record<number, number>>[] = [{}, { 1166: 1 << 1, 123: 1 }];
         for (const story of FF7_STORY_POINTS) for (const marks of beaten) {
+            const state = withMarks(story, marks);
+            const ctx = createEvaluationContext(catalogue, state);
             for (const { id } of FF7_HUNTS) {
-                const names = rowsAt(id, withMarks(story, marks)).map(e => e.name);
+                const names = rowsAt(id, state, ctx).map(e => e.name);
                 expect(new Set(names).size, `${id} at ${story}`).toBe(names.length);
             }
         }
