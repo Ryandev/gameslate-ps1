@@ -145,7 +145,7 @@
     },
     "items.counts": {
       "state": "partial",
-      "note": "Read from a shared save in the running game. Which power is which is from its program, not seen one by one."
+      "note": "Read from a shared save in the running game. Which power is which is from the disc, not seen one by one."
     },
     "items.vitals": {
       "state": "yes",

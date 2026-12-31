@@ -43,7 +43,7 @@ Three runs have shown each group of these beside the game's own screen (Verifica
 | What he holds, by its kind (not read yet) | `0x800d5664` | 42 places in this program read it. What each kind is, a run must show |
 | What he has found for good | One bit for each thing placed in the world, in the save the game keeps in memory: its blocks start where `0x800d5a28` points | This program's routine that sets a bit walks those blocks and stops at 832 bytes, as soul-re has it. The disc's upgrades each have a number of their own below that |
 | Which warp gates are lit, and where he has been | Blocks of the same save, one for each thing that has happened in a level: five small numbers under a number of its own. In a level with a gate, the first number of event 1 is 1 once it is lit | From soul-re and from the disc's program. A shared endgame save bears it out: 9 of the 14 gates, in 16 of the 20 places |
-| What he can do | One bit for each power and glyph in the word at `0x800d5680`: 0 bars, 1 climb, 2 force, 3 the Soul Reaver, 4 swim, 5 constrict, 15 the Fire Reaver, 18 to 23 the glyphs, 24 the shift | Which bit does what is from soul-re. Which of six bits is which glyph is told from what the program has each one do |
+| What he can do | One bit for each power and glyph in the word at `0x800d5680`: 0 bars, 1 climb, 2 force, 3 the Soul Reaver, 4 swim, 5 constrict, 15 the Fire Reaver, 18 to 23 the glyphs, 24 the shift | The disc says it for each: the room of each fight has an event that gives him that number, and each glyph's own room asks for its number (`learnt.disc.test.ts`). What the events' words mean is from soul-re |
 | Whether a game is played | `0x800d1182`: 0 played, 4 a menu, 6 paused | From soul-re. The run: 0 as he walks and in the game's own scenes, 4 before a game starts, 6 beside the word “Paused” |
 
 ## Map
@@ -72,13 +72,23 @@ Three runs have shown each group of these beside the game's own screen (Verifica
 - **Said by the game's marks only:** that a place was visited is known once something has happened in it. One he only ran through ticks with the next.
 - **The Tunnels, the Citadel and what else is off the story** are in the lists and not in the steps, for nobody needs them to finish.
 
+## Caveats
+
+What ships before a run has shown it happen. The reads themselves are held by the disc and by the shared save (Verification).
+[Limitations](#limitations) has the rest.
+
+- **An upgrade picked up** (untested): four were read as found from a shared save. None was seen going from the Map as he takes it.
+- **A power or glyph learnt** (untested): the disc says which number each is. In a run only the shift, the Soul Reaver and the number of glyphs were seen on the screen; climbing, the bolt, swimming, constricting and the Fire Reaver weren't seen in use.
+- **A fight won** (untested): its step waits for the power that the fight's own room gives.
+- **A step ticked** (untested): the marks each step waits for are on the disc, and a saved game's are read right. In a run only the way out of the Underworld was passed.
+
 ## Limitations
 
 - **Not tracked:** the last fight. It leaves no mark that is known, so its step can't be ticked.
 - **Not shown:** ground that comes or goes with the story is as the game begins, and blocks, doors and moving floors aren't drawn.
 - **Not shown:** ways out.
 - **Can be wrong:** a gate just lit ticks once he leaves its room: the game writes it into its save then.
-- **Can be wrong:** which power or glyph is which. Their number was seen, and the Soul Reaver; the rest is from the program. A tick may name a neighbour.
+- **Can be wrong:** what ticks as you play: an upgrade, a power, a glyph, a fight, a step ([Caveats](#caveats)).
 - **Can be wrong:** drawn too much are the tops of rocks and walls he can't climb, where they are flat and solid.
 - **Can be wrong:** floors within one level. Only whole levels are left out over him. Where a level has a floor over another of its own, the upper one is drawn.
 - **Can be wrong:** dark ground. The game leaves about 2% of its ground all but unlit. Render shows it as dark, so a short passage in the ruins past the canyon
@@ -113,11 +123,11 @@ Underworld and into the caves past it, steered by the values themselves.
 
 - **Read as in the save:** every power, glyph, upgrade, gate and place read from the running game, and Next, are as they are in the card's own file, in all 19 moments.
 - **Glyph energy** read 99 of 99 beside "99", where the new game read 0 of 0 beside "0/0". The game's own upgrades come to 52, so somebody had raised it.
-- **Health** read 100 of 100 beside a full spiral of one coil, and on the material side 400 of 400 beside one of four.
+- **Health** read 100 of 100 beside a full spiral of one coil, and on the material side 400 of 400 beside one of four. That looks raised too: the program gives a coil for every five upgrades, so four upgrades leave him with one.
 - **Upgrades:** four are marked as found, his count says four, and the ring that the pause shows is four parts of five full.
 - **Powers and glyphs:** he carries the Soul Reaver, and the ring of glyphs has the shift and six more, as many as are read. The new game's had the shift alone. The other powers weren't used.
 - **Warp gates:** nine read as lit. The one that the first gate opened on is among them.
 - **The other side:** the world went from green to grey and back as the reading said, and his spot is on the ground of that side.
 - None of these values was written by us, in any run but at the end of run 1.
 
-**Not seen in a run:** an upgrade, a glyph or a power being got, a fight won, and any step of Missions being ticked as it is done.
+**Not seen in a run:** an upgrade, a glyph or a power being got, a fight won ([Caveats](#caveats)).

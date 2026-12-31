@@ -66,14 +66,27 @@ const GATE_AT: ReadonlyMap<number, number> = new Map(SR_GATES.map(({ level }, i)
 /** The game keeps something for these two from its start, before he has been there, so what it keeps for them says nothing. */
 const MARKED_FROM_AFAR: ReadonlySet<number> = new Set(['out1', 'train12'].map(srLevelNumber));
 
-/** The rooms a step ends at, each a level of its own. */
-export const SR_ROOMS = { pit: 'skinnr9', bellTower: 'aluka6', throne: 'nightb3' } as const;
+/**
+ * What lies before the door a step is about, in the place behind it: he is there long before he can pass, so it says nothing of the step.
+ * The hall of the pillars is behind bars; the cathedral behind a round door, in the last of these.
+ */
+export const SR_FRONTS = {
+    sanctuary: ['pillars9', 'pillars8'],
+    cathedral: ['cathy64', 'cathy1', 'cathy2', 'cathy50', 'cathy57', 'cathy58', 'cathy71', 'cathy72', 'cathy73', 'cathy3'],
+} as const;
+
+const behind = (place: keyof typeof SR_FRONTS): readonly string[] => {
+    const front: readonly string[] = SR_FRONTS[place];
+    return SR_PLACES.find(p => p.id === place)?.levels.filter(level => !front.includes(level)) ?? [];
+};
+/** The parts of a place a step ends at, each by its levels. */
+const ROOMS: Readonly<Record<string, readonly string[]>> = { pit: ['skinnr9'], bellTower: ['aluka6'], throne: ['nightb3'], sanctuaryHalls: behind('sanctuary'), cathedralHalls: behind('cathedral') };
 const FLAGS_OF: ReadonlyMap<number, readonly string[]> = new Map(
     SR_PLACES.flatMap(({ id, levels }) =>
-        levels.map(name => [srLevelNumber(name), [srBeenFlag(id), ...Object.entries(SR_ROOMS).flatMap(([room, level]) => (level === name ? [srBeenFlag(room)] : []))]] as const),
+        levels.map(name => [srLevelNumber(name), [srBeenFlag(id), ...Object.entries(ROOMS).flatMap(([room, its]) => (its.includes(name) ? [srBeenFlag(room)] : []))]] as const),
     ),
 );
-const EVERY_FLAG = [...SR_PLACES.map(({ id }) => id), ...Object.keys(SR_ROOMS)].map(srBeenFlag);
+const EVERY_FLAG = [...SR_PLACES.map(({ id }) => id), ...Object.keys(ROOMS)].map(srBeenFlag);
 const BEEN: ReadonlyMap<string, Condition> = new Map(EVERY_FLAG.map(flag => [flag, { flag }] as const));
 /** `id` is a place's, or one of those rooms'. */
 export function srBeen(id: string): Condition {

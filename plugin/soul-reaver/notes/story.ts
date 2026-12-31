@@ -31,8 +31,8 @@ export const SR_STORY: readonly SrChapter[] = [
         title: 'Out of the Underworld',
         gives: 'phase',
         steps: [
-            { id: 'leave_underworld', title: 'Find the way up', text: 'Underworld, past the warp gate. Step on its mark, which also opens the way on, then drink souls until your health is full.', at: 'underworld', mark: srBeen('caves') },
-            { id: 'reach_lake', title: 'Get out to the lake', text: 'The caves past the Underworld, through the portal in the round room. Two vampires wait beyond it. With both gone, shove the block to the wall as a step.', at: 'caves', mark: srBeen('lake') },
+            { id: 'leave_underworld', title: 'Find the way up', text: 'Underworld, past the warp gate. Step on its mark, which also opens the way on.', at: 'underworld', mark: srBeen('caves') },
+            { id: 'reach_lake', title: 'Get out to the lake', text: 'The caves past the Underworld. Drink souls until your health is full, then go through the portal in the round room. Two vampires wait beyond it. With both gone, shove the block to the wall as a step.', at: 'caves', mark: srBeen('lake') },
             { id: 'cross_lake', title: 'Cross the chasm to the west', text: 'Lake of the Dead, over the bridge to the first pillar. Glide from there to the cave on its left.', at: 'lake', mark: srBeen('stronghold') },
             { id: 'through_stronghold', title: 'Get through the old halls', text: 'The halls past the lake. The switch at the top of the tower lets down a bridge.', at: 'stronghold', mark: srBeen('necropolis') },
             { id: 'reach_lair', title: 'Cross the green lake', text: 'Necropolis, down the winding stairs and out past the warp gate. Jump from stone to stone.', at: 'necropolis', mark: srBeen('lair') },
@@ -46,7 +46,7 @@ export const SR_STORY: readonly SrChapter[] = [
         after: 'phase',
         gives: 'reaver',
         steps: [
-            { id: 'enter_sanctuary', title: 'Get into the great hall by the lake', text: 'The caves past the Underworld, at the great door with the flags. Walk through the bars on its right, on the spectral side.', at: 'caves', mark: srBeen('sanctuary') },
+            { id: 'enter_sanctuary', title: 'Get into the great hall by the lake', text: 'Sanctuary of the Clans, at the great door with the flags. Walk through the bars on its right, on the spectral side.', at: 'sanctuary', mark: srBeen('sanctuaryHalls') },
             { id: 'face_kain', title: 'Stand up to Kain', text: 'Sanctuary of the Clans, over the bridge and past two sets of bars. He is open only while he gathers power. Three hits end it.', at: 'sanctuary', mark: srHas('reaver') },
         ],
     },
@@ -56,7 +56,7 @@ export const SR_STORY: readonly SrChapter[] = [
         after: 'reaver',
         gives: 'climb',
         steps: [
-            { id: 'reach_cathedral', title: 'Reach the cathedral', text: 'The caves past the Underworld, through the bars beside the first portal. Strike the round door over the moat with the Soul Reaver.', at: 'caves', mark: srBeen('cathedral') },
+            { id: 'reach_cathedral', title: 'Reach the cathedral', text: 'The caves past the Underworld, through the bars beside the first portal. Strike the round door over the moat with the Soul Reaver.', at: 'caves', mark: srBeen('cathedralHalls') },
             { id: 'open_pipes', title: 'Get the air blowing up the tower', text: 'Silenced Cathedral, above the first updraft. Turn the three valves beyond the room of pipes, then ride the air up to the warp gate.', at: 'cathedral', mark: srGateLit('cathy62'), pin: 'warpg_255' },
             { id: 'beat_cathedral', title: 'Beat what fills the tower', text: 'Silenced Cathedral, up the passage from the high warp gate. Strike a leg when it sticks in the floor. Light the egg it drops at the flame by the door, and throw it back. Three times.', at: 'cathedral', mark: srHas('climb') },
         ],

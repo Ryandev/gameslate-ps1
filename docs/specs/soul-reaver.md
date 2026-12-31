@@ -36,5 +36,9 @@ The Map, the guide and what of the running game is read, 2026-12-31. What a run 
   no other chapter's step. The last fight leaves no mark, so its step says it isn't tracked.
 - **SR-18** Inventory lists the seven powers, the six glyphs, the 15 health and five glyph energy upgrades and the 14 warp gates, each ticked by
   its own mark and, where it lies somewhere, with its pin.
+- **SR-22** Each power and glyph has the number the disc gives it: the room of each fight gives him that power, and each glyph's room asks for
+  that glyph's number, in the place the list names.
+- **SR-23** A step at a door ends on what lies behind the door, never on the ground before it, which he may have crossed long ago; and a step
+  asks only for what is there while it shows.
 - **SR-20** Before a game is begun or loaded the state says the title, and nothing of him.
 - **SR-19** The guide's words name nobody the game brings on later, and a chapter's title waits for the power that opens it. On the title screen no chapter is listed.

@@ -1,6 +1,5 @@
 import { consolePsx } from '../fake-psx.js';
 import { SR_BUILD, SR_EVENT, SR_GATE_LIT, SR_MODE, SR_PLANE, SR_PLAYER, SR_RAM, SR_RAZIEL, SR_SAVED, SR_TRACKER, SR_UNITS } from './addresses.js';
-import { SR_ROOMS } from './marks.js';
 import { srLevelNumber } from './places.js';
 
 /* A console with made-up values in it. The level he is in is the second loaded, and has been moved. */
@@ -29,7 +28,7 @@ export function seedSrConsole(plane: number = SR_PLANE.material) {
         five.forEach((value, n) => (isWide ? write(at + SR_EVENT.wideValues + 2 * n, 2, value) : write(at + SR_EVENT.smallValues + n, 1, value)));
     };
     event(0, 'hubb4', SR_GATE_LIT.event, [SR_GATE_LIT.value, 0, 0, 0, 0]);
-    event(1, SR_ROOMS.pit, 3, [0, 0, 900, 0, 0]);
+    event(1, 'skinnr9', 3, [0, 0, 900, 0, 0]);
     event(2, 'oracle1', SR_GATE_LIT.event, [0, 0, 0, 0, 0]);
     event(3, 'out1', 1, [1, 0, 0, 0, 0]);
     const unit = (i: number, id: number, used: number, level: number): void => {

@@ -2,7 +2,8 @@ import { createEvaluationContext, evaluate, findNextStep, guardNotNull, walkthro
 import { describe, expect, it } from 'vitest';
 import { withNamedConditions } from '../named-conditions.js';
 import { asRead } from '../packs-as-read.fixtures.js';
-import { SR_GATES, SR_GLYPHS, SR_POWERS, srBeenFlags, srGateBytes, type SrPower } from './marks.js';
+import { caveatAbout, caveatsIn, readReadme } from '../readme-sections.js';
+import { SR_FRONTS, SR_GATES, SR_GLYPHS, SR_POWERS, srBeenFlags, srGateBytes, type SrPower } from './marks.js';
 import { SR_STORY } from './notes/story.js';
 import { srPack } from './pack.js';
 import { SR_PLACES, srLevelNumber } from './places.js';
@@ -48,7 +49,7 @@ describe('Soul Reaver’s guide', () => {
         const now = { powers: [...(been.powers ?? [])], marked: [...(been.marked ?? [])], lit: [...(been.lit ?? [])] };
         const look = (): void => { const next = nextIn(gameWith(now)); if (next !== undefined && next !== seen.at(-1)) seen.push(next); };
         look();
-        const way = ['train1', 'cliff1', 'huba1', 'out2', 'skinnr1', 'skinnr9', '+phase', 'pillars1', '+reaver', 'cathy2', '*cathy62', '+climb', 'tomb1', '+force', 'aluka43', 'aluka6', '+swim', 'hubb1', 'nighta1', 'nightb3', '+constrict', 'oracle1', 'chrono1'];
+        const way = ['train1', 'cliff1', 'huba1', 'out2', 'skinnr1', 'skinnr9', '+phase', 'pillars6', '+reaver', 'cathy5', '*cathy62', '+climb', 'tomb1', '+force', 'aluka43', 'aluka6', '+swim', 'hubb1', 'nighta1', 'nightb3', '+constrict', 'oracle1', 'chrono1'];
         for (const thing of way) {
             const power = ORDER.find(p => `+${p}` === thing);
             if (power) now.powers.push(power);
@@ -62,7 +63,32 @@ describe('Soul Reaver’s guide', () => {
     it('SR-17: a place he goes back to doesn’t undo a step, and a place alone ends no other chapter', () => {
         /* the game kept nothing for the lake, but it did for the halls after it */
         expect(nextIn(gameWith({ marked: ['huba1'] }))).toBe('through_stronghold');
-        expect(nextIn(gameWith({ marked: ['cathy2'] }))).toBe('leave_underworld');
+        expect(nextIn(gameWith({ marked: ['cathy5'] }))).toBe('leave_underworld');
+    });
+
+    it('SR-23: a step at a door stays while he is before it, and goes once he is behind it', () => {
+        /* the yard of the great door is on the way to the lake, long before he can pass its bars */
+        for (const [powers, front, behind, step, after] of [
+            [['phase'], SR_FRONTS.sanctuary, 'pillars6', 'enter_sanctuary', 'face_kain'],
+            [['phase', 'reaver'], SR_FRONTS.cathedral, 'cathy5', 'reach_cathedral', 'open_pipes'],
+        ] as const) {
+            expect(nextIn(gameWith({ powers, marked: front }))).toBe(step);
+            for (const here of front) expect([here, nextIn(gameWith({ powers, here }))]).toEqual([here, step]);
+            expect(nextIn(gameWith({ powers, marked: [...front, behind] }))).toBe(after);
+            expect(nextIn(gameWith({ powers, here: behind }))).toBe(after);
+        }
+    });
+
+    it('SR-23: a step asks for souls only where there are some', () => {
+        expect(steps.filter(s => /souls/.test(s.text)).map(s => s.locationId)).not.toContain('underworld');
+        expect(steps.find(s => /souls/.test(s.text))?.id).toBe('reach_lake');
+    });
+
+    it("HONEST-01: the README's Caveats mark what no run has shown untested", () => {
+        const readme = readReadme(new URL('./README.md', import.meta.url));
+        const unseen = ['An upgrade picked up', 'A power or glyph learnt', 'A fight won', 'A step ticked'];
+        for (const topic of unseen) expect(caveatAbout(readme, topic), topic).toContain('(untested)');
+        expect(caveatsIn(readme)).toHaveLength(unseen.length);
     });
 
     it('SR-17: every step says first where it is, by the name on the Map', () => {
