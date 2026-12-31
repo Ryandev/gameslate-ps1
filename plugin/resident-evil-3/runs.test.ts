@@ -97,7 +97,7 @@ describe.runIf(RUNS !== undefined)('Resident Evil 3: the runs', () => {
                 expect(compassOf(state.position?.headingDeg ?? NaN), where).toBe(seen.arrow);
             }
         }
-        expect([...facts].sort()).toEqual(['arrow E', 'arrow N', 'arrow NW', 'arrow W', 'asked, not taken', 'bag', 'box', 'caution', 'coloured', 'danger', 'demo', 'door', 'fine', 'menu', 'over', 'picked up 0', 'picked up 1', 'picked up 2', 'play', 'title', 'took 11', 'took 40', 'took 79', 'unlocked 0', 'unlocked 1']);
+        expect([...facts].sort()).toEqual(['arrow E', 'arrow N', 'arrow NE', 'arrow NW', 'arrow SW', 'arrow W', 'asked, not taken', 'bag', 'box', 'caution', 'coloured', 'danger', 'demo', 'door', 'fine', 'menu', 'over', 'picked up 0', 'picked up 1', 'picked up 2', 'play', 'title', 'took 11', 'took 40', 'took 79', 'unlocked 0', 'unlocked 1']);
     });
 
     it('RE3-14: every moment has a state, and while a game is played one room with the player in it', () => {
@@ -112,7 +112,7 @@ describe.runIf(RUNS !== undefined)('Resident Evil 3: the runs', () => {
         expect(rooms.size).toBeGreaterThan(5);
     });
 
-    it.runIf(process.env.RE3_DISC)('RE3-35: every spot the player stood at, moved by its room’s shift, is on the floor drawn for that room', () => {
+    it.runIf(process.env.RE3_DISC)('RE3-35: every spot the player stood at, moved by its room’s shift, is on the floor drawn for that room', { timeout: 240_000 }, () => {
         const opened = openPsxDisc(fileAt(process.env.RE3_DISC ?? ''));
         if (!opened) throw new Error('no disc');
         const disc = readRe3Disc(opened);

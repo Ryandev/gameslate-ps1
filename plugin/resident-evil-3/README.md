@@ -105,7 +105,7 @@ One walkthrough for the whole story, with a list of detours.
   - **The bag and the item box**, thing by thing: the Hand Gun with its rounds before and after shots, Reloading Tool, Game Inst. A and B, Ink Ribbon, Warehouse Key and Knife, and the knife changed for the gun in
     the box. A thing with no figure on the screen has a zero in its slot's third byte.
   - **The rooms been in**: as many as the game's map has coloured, from one to five.
-  - **The facing**: the arrow on the game's map pointed west four times and north-west once, as the state has it. The spot is right to within a step: she was steered by it to doors, a desk and a key.
+  - **The facing**: the arrow on the game's map pointed west four times, north-west once and south-west once, as the state has it. The spot is right to within a step: she was steered by it to doors, a desk and a key.
   - **The title, its demo, a door, the status screen, the options, the map, the item box and the save's screen** are each told from play.
     The title after a game wasn't seen: the last game's values may stand there, but the title's own program takes the mark of play away as it starts, and by that mark it is told (read off the program in memory).
   - **The marks of what was taken and of the locks**: none at the start, the Ink Ribbon's and the Warehouse Key's once each was in the bag, and the warehouse door's lock once the
@@ -117,7 +117,7 @@ One walkthrough for the whole story, with a list of detours.
   - **Which storey**: the game's map calls the resting room's floor of the Dead Factory 2F and the monitoring room's 1F, and has a 1F and a 2F at the Clock Tower.
   - **The other player**: his face, his bag of four things and an item box of his own with nothing in it, as the state has them.
   - **A weapon without end** has the sign for it on the screen and a count beneath that says nothing: it is told as one, like a thing with no number.
-  - **Where she stood** in the Clock Tower and the Dead Factory is on the floor drawn for those rooms, once moved by each room's shift. The arrow pointed north, east and north-west as the state has it.
+  - **Where she stood** in the Clock Tower and the Dead Factory is on the floor drawn for those rooms, once moved by each room's shift. The arrow pointed north, north-east, east and north-west as the state has it. South and south-east were not seen.
   - A lock's mark was set as the Clock Tower's door was opened with nothing but a press.
 - **Saves of players further on** (`saves.test.ts`, by hand with `RE3_SAVES`): 16 of the US release with a story part done, off 7 shared memory cards, and one from before the start. A save has the marks
   and what is carried as the running game has them. Nine are one story, from the warehouse to its end.
